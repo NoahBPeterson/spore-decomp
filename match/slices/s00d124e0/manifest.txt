@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 # flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 # (no /EHsc: the region has no EH prologues, matching the sibling slices)
+slices/s00d124e0/s00d124e0_lift.cpp  ?FUN_00d124e0@S2_00d124e0@@QAEXH@Z  00d124e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

@@ -98,3 +98,7 @@ extern const char* kAssembledContent = "AssembledContent";  // 0x013f39cc
 } }
 __declspec(align(16)) extern const float g_150ca80[4] = { 1.0f, 1.0f, 1.0f, 1.0f };  // 0x0150ca80
 extern const float kDefaultPaintResolution = 0.028f;  // 0x013f0318
+
+namespace SP { namespace Pollen { extern const wchar_t gTagSeparator[] = L","; } }  // 0x013f027c
+namespace SP { namespace Pollen { extern const unsigned int kSaveTimeout = 0xffffffffu; } }  // 0x013f3cb0
+namespace SP { namespace Pollen { extern const char* kAssembledContentTag = "tag:spore.com,2006:AssembledContent"; } }  // 0x013f3cf0

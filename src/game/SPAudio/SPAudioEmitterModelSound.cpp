@@ -266,9 +266,9 @@ static __forceinline void StepLerp(LerpChannel& ch, float dt)
     float des = ch.desired;
     if (cur != des) {
         float delta = des - cur;
-        float sign = (delta < 0.0f) ? gNegOneFloat : gOneFloat;
-        float step = ch.rate * dt;
+        float sign = (delta >= 0.0f) ? 1.0f : -1.0f;
         float ad = fabsf(delta);
+        float step = ch.rate * dt;
         if (ad < step) step = ad;
         ch.current = step * sign + cur;
     }
@@ -530,6 +530,7 @@ namespace SP { namespace Audio {
 void EmitterModelSoundView::Tick(uint32_t a, float dt)
 {
     (void)a;
+    float gain, pitch;   // one pair for both emitters: they share a stack slot
     if (mPaused != 0) return;
 
     if (mEmitter1.p != 0) {
@@ -537,10 +538,10 @@ void EmitterModelSoundView::Tick(uint32_t a, float dt)
         SetLerpTarget(mLerp1B, mCurve3bc.GetOutputValue(mTuning.f3c), mTuning.f4c);
         StepLerp(mLerp1A, dt);
         StepLerp(mLerp1B, dt);
-        float arg1 = mLerp1B.current * mTuning.f44;
-        float arg0 = mLerp1A.current * mTuning.f40;
-        mEmitter1.p->SetProperty(0x25df0108, arg0, 1);
-        mEmitter1.p->SetProperty(0x71bc3009, arg1, 1);
+        pitch = mLerp1B.current * mTuning.f44;
+        gain = mLerp1A.current * mTuning.f40;
+        mEmitter1.p->SetProperty(0x25df0108, gain, 1);
+        mEmitter1.p->SetProperty(0x71bc3009, pitch, 1);
     }
 
     if (mEmitter2.p != 0) {
@@ -548,10 +549,10 @@ void EmitterModelSoundView::Tick(uint32_t a, float dt)
         SetLerpTarget(mLerp2B, mCurveA84.GetOutputValue(mTuning.f3c), mTuning.f54);
         StepLerp(mLerp2A, dt);
         StepLerp(mLerp2B, dt);
-        float arg1 = mLerp2B.current * mTuning.f44;
-        float arg0 = mLerp2A.current * mTuning.f40;
-        mEmitter2.p->SetProperty(0x25df0108, arg0, 1);
-        mEmitter2.p->SetProperty(0x71bc3009, arg1, 1);
+        pitch = mLerp2B.current * mTuning.f44;
+        gain = mLerp2A.current * mTuning.f40;
+        mEmitter2.p->SetProperty(0x25df0108, gain, 1);
+        mEmitter2.p->SetProperty(0x71bc3009, pitch, 1);
     }
 }
 }}  // namespace SP::Audio

@@ -24,6 +24,10 @@ namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
 namespace Simulator { class ISerializerReadStream; }
 namespace Simulator { bool ReadObjectPtr_017f243b(Simulator::ISerializerReadStream*, void*); }  // 0x00aca060
 void NoOp();  // 0x00c2e4e0
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
@@ -76,9 +80,6 @@ class cApp { public:
 }
 
 namespace SP {
-void* __cdecl WriteUint32(void* stream, const void* p, int n, int z);  // 0x0093aa70
-}
-namespace SP {
 extern void* vtbl_cGameData0;  // 0x0145d060
 }
 namespace SP {
@@ -88,7 +89,7 @@ namespace SP {
 extern "C" void* vtbl_cEditorResource;       // 0x013eb938
 }
 namespace SP {
-extern void* vtbl_Base1;       // 0x013ec458
+extern "C" char g_13ec458[];    // 0x013ec458
 }
 namespace SP {
 int gGameDataCount = 0;     // 0x0167be2c
@@ -104,7 +105,7 @@ struct RefCountBase {  // EA::RefCountVTemplate<int> part at +4 (inline ctor sto
   void* vtbl1;
   int mRefCount;
   RefCountBase() {
-    vtbl1 = &vtbl_Base1;
+    vtbl1 = g_13ec458;
     mRefCount = 0;
   }
 };
@@ -131,7 +132,7 @@ class cGameData_s00b1_81d0 { public:
   void DtorBody();                       // 0x00b184c0
   unsigned GetDefinition();              // 0x00b18530
   void SetOwner(IRef* o);                // 0x00b18550
-  void Write(IStreamB* s);               // 0x00b18590
+  bool Write(IStreamB* s);               // 0x00b18590
   cGameData_s00b1_81d0();                           // 0x00b18660
   cGameData_s00b1_81d0* ScalarDeletingDtor(u8 f);   // 0x00b186b0
 };
@@ -534,7 +535,7 @@ void cGameData_s00b1_81d0::DtorBody()
   gGameDataCount--;
   if (mpOwner)
     mpOwner->Release();
-  mRC.vtbl1 = &vtbl_Base1;
+  mRC.vtbl1 = g_13ec458;
   vtbl0 = &vtbl_cEditorResource;
 }
 
@@ -563,30 +564,28 @@ void cGameData_s00b1_81d0::SetOwner(IRef* o)
 }
 
 // @ 0x00b18590
-void cGameData_s00b1_81d0::Write(IStreamB* s)
+bool cGameData_s00b1_81d0::Write(IStreamB* s)
 {
   unsigned magic;
   IStreamW* __restrict ww = s->GetWriter();
   magic = 0x17f243b;
   void* w = ww->Get18();
-  SP::WriteUint32(w, &magic, 1, 0);
+  EA::IO::WriteUint32((EA::IO::IStream*)w, (const uint32_t*)&magic, 1, 0);
   SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)SP::gVarTable, 0x1a80d26);
-  ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
+  return ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
 }
 
 // @ 0x00b18600
 struct Obj2_00b18600 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* v6(); };
 struct Strm { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual Obj2_00b18600* v8(); };
-extern const char g_01567e48;
-struct R_00b18600 { R_00b18600(void* o, const void* d, const wchar_t* n); bool Read(void* x); unsigned pad[645]; };
 struct C_00b18600 { void Read(Strm* x); };
 void C_00b18600::Read(Strm* x)
 {
     unsigned l;
     void* o = x->v8()->v6();
     EA::IO::ReadInt32((EA::IO::IStream *)o, (int32_t *)&l, 1, 0);
-    R_00b18600 r(this, &g_01567e48, (const wchar_t*)0x01a80d26);
-    r.Read(x);
+    SP::cVarListSerializer r(this, (SP::cDataSerializerGeneric*)SP::gVarTable, 0x1a80d26);
+    r.Serialize(*(SP::cIObjectDatabaseIStream*)x);
 }
 
 // @ 0x00b18660
@@ -614,9 +613,9 @@ void InitGameDataAttributes()
 {
     { Attribute a("mpGameDataOwner", 0x240e421, 0x2c, Simulator::ReadObjectPtr_017f243b, FUN_00bca960, (void (__cdecl*)(const string8_s0131_8c70&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, (ValidateFunction_t)Valid_00b6f550, Simulator::ToXmlObjectPtr); *(Attribute*)&GameData_sAttributes[0] = a; }
     { Attribute a("mIsDestroyed", 0x240e422, 0x21, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, (void (__cdecl*)(char*, void*))&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool); *(Attribute*)&GameData_sAttributes[1] = a; }
-    { Attribute a("mPoliticalID", 0x240e423, 0x30, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[2] = a; }
-    { Attribute a("mDefinitionID", 0x2e9efd3, 0x28, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[3] = a; }
-    { Attribute a("mID", 0x3cdd54b, 0x24, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[4] = a; }
+    { Attribute a("mPoliticalID", 0x240e423, 0x30, Simulator::ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&::ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[2] = a; }
+    { Attribute a("mDefinitionID", 0x2e9efd3, 0x28, Simulator::ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&::ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[3] = a; }
+    { Attribute a("mID", 0x3cdd54b, 0x24, Simulator::ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&::ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[4] = a; }
 }
 }  // namespace Simulator
 

@@ -9,3 +9,4 @@ slices/s00f1faa0/s00f1faa0.cpp  ?FUN_00f20590@@YAXPAUUIEntry@@@Z  00f20590  /O2 
 slices/s00f1faa0/s00f1faa0.cpp  ?FUN_00f205d0@@YAXPAUUIEntry@@@Z  00f205d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f1faa0/s00f1faa0.cpp  ?FUN_00f20990@@YAXPAUCtl2@@PAUIVObj@@@Z  00f20990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f1faa0/s00f1faa0.cpp  ?FUN_00f20a20@@YAXPAUCtl2@@PAUIVObj@@@Z  00f20a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f1faa0/s00f1faa0_lift.cpp  @FUN_00f1faa0@12  00f1faa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

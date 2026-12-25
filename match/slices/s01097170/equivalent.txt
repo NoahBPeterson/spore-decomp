@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 slices/s01097170/s01097170.cpp  ?applyForcesAndBuildAccumulator@hkFixedRigidMotion@@UAEPAVhkVelocityAccumulator@@ABVhkStepInfo@@PAV2@@Z  01097170  /vc71 /O2 /MD /Gy /EHsc /TP
-slices/s01097170/s01097170.cpp  ?clone@hkFixedRigidMotion@@UBEPAVhkMotion@@XZ  010971f0  /vc71 /O2 /MD /Gy /TP

@@ -5,5 +5,4 @@
 006a9790 731 cPropCheat::Execute complete; EH-state/message-temp layout and register choices differ
 006a9b60 950 frame: 2026-12-01: retail has no /GS cookie -- use `flags /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include` for this row. With /GS- the build is 1372 vs 1377, frame 0x28 vs 0x30, and the SEH registration prologue order differs (`mov eax,fs:[0]` before the -1/handler pushes in retail). | Earlier: cPropertyManager::Init complete; all calls/stores present, register allocation and EH-frame layout differ; difftest WEAK (313 valid, 3.5% coverage, no mismatch)
 006aa130 465 regalloc: (2026-12-19) 24 lines left with string classes that have real destructors: only register choice and string slots differ. || cPropertyManager Factory::WriteResource complete; register allocation / string-slot layout differ
-006ab3d0  486  FixedAllocator size-class init ctor: complete (584 bytes vs 600); retail ctor SEH frame and different member init ordering; equiv PASS (400 valid, 100% cov); flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 006a8340  0  other: restored from match/slices/s006a7e40/s006a7e40.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

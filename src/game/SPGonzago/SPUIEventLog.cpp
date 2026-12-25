@@ -23,6 +23,7 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Variant.h"
 // The header's EventMap_s00dd_85c0 cannot carry GetOrInsert (the header is generated and not editable here), so this
 // translation unit carries the local definition of EventMap_s00dd_85c0 and its insert path instead (matching the slice).
 struct Node00d0c930;
@@ -47,6 +48,49 @@ struct UIWindowInterface;
 extern "C" void Pollinator_00806d10(UIWindowInterface*, float*) throw(...);  // 0x00806d10
 void* SPUICreateAnimationSequence(void**, void**);  // 0x007f9340
 void ShutdownLayoutStack();  // 0x00dd5950
+struct AnimationSequence {  // defined in Spui/SPUIAnimation.cpp
+    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8fd0
+};
+struct PtrVec_s00cd0550 {  // defined in SPGonzago/SPTribeModeStrategy.cpp
+    void insert(void**, void**);  // 0x00cd0550
+};
+struct LayoutStack_s00dd_7820 {  // eastl::fixed_vector<cSPUILayout*, 20>
+    cSPUILayout** mpBegin;
+    cSPUILayout** mpEnd;
+    cSPUILayout** mpCapacity;
+    uint32_t mAllocator;
+    cSPUILayout** mpPoolBegin;
+    uint32_t mPad;
+    cSPUILayout* mBuffer[20];
+    void DoInsertValue(cSPUILayout** position, cSPUILayout* const& value) {
+        ((PtrVec_s00cd0550*)this)->insert((void**)position, (void**)&value);  // 0x00cd0550
+    }
+};
+LayoutStack_s00dd_7820 gLayoutStack = { gLayoutStack.mBuffer, gLayoutStack.mBuffer, gLayoutStack.mBuffer + 20, 0,
+                                        gLayoutStack.mBuffer };  // 0x015a2c40
+cSPUILayout* gpAwardIconLayout = 0;  // 0x016a095c
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);                  // 0x009215c0
+void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor);          // 0x00921880
+extern "C" void RBTreeInsert_009216a0(rbtree_node_base* pNode, rbtree_node_base* pNodeParent,
+                                      rbtree_node_base* pNodeAnchor, int side) throw(...);  // 0x009216a0
+}
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const* s, unsigned int seed, int caseFold); } }  // 0x00932e80
+namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); } }  // 0x00a206f0
+namespace SP {
+class cPropertyList;
+namespace Pollen {
+struct PropChangeNotifier {  // defined in SPGonzago/SPProcLevelGen.cpp
+    void* mpFirst;
+    unsigned int mnVersion;
+    bool Notify(SP::cPropertyList* properties);  // 0x006237d0
+};
+}
+extern "C" bool GetPropertyAsKey_006a1250(const void* list, unsigned int key, void* out) throw(...);  // 0x006a1250
+extern "C" bool GetPropertyAsText(const void* list, unsigned int key, cString* out) throw(...);      // 0x006a1360
+bool GetPropertyAsString8(const cPropertyList* list, unsigned int key,
+                          eastl::basic_string<char, eastl::allocator>* out);  // 0x006a13b0
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 
@@ -60,7 +104,7 @@ float gEventFadeDelay;            // delay before the fade animation starts
 extern float g_0143c70;          // 10.0f (time to live)
 extern float g_013eb1bc;         // -1.0f
 float g_01477fbc = 200.0f;         // 100.0f
-extern wchar_t g_01667bac[];     // eastl empty string storage
+extern wchar_t gEmptyString16[];  // eastl empty string storage
 extern "C" const char g_defaultBool;  // 0x015d9c70
 #pragma pack(push, 4)
 
@@ -85,10 +129,6 @@ struct EventSlot {                // AutoRefCount<cFeedbackEvent> stored in the 
         }
     }
 };
-rbtree_node_base* RBTreeIncrement_00921580(const rbtree_node_base* pNode);  // 0x00921580
-rbtree_node_base* RBTreeDecrement_009215c0(const rbtree_node_base* pNode);  // 0x009215c0
-void RBTreeInsert_009216a0(rbtree_node_base* pNode, rbtree_node_base* pNodeParent,
-                           rbtree_node_base* pNodeAnchor, int side);        // 0x009216a0
 struct EventNode_s00dd_85c0 : rbtree_node_base {
     uint32_t mKey;          // +0x10
     EventSlot mValue;       // +0x14
@@ -142,7 +182,7 @@ struct EventMap_s00dd_85c0 {
         else
             side = 1;
         EventPairNode* const pNodeNew = DoCreateNode(value);
-        RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
+        eastl::RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
         ++mnSize;
         return EventIter_s00dd_85c0(pNodeNew);
     }
@@ -163,7 +203,7 @@ struct EventMap_s00dd_85c0 {
         pParent = pLowerBound;
         if (bValueLessThanNode) {
             if (pLowerBound != (EventPairNode*)mAnchor.mpNodeLeft)
-                pLowerBound = (EventPairNode*)RBTreeDecrement_009215c0(pLowerBound);
+                pLowerBound = (EventPairNode*)eastl::RBTreeDecrement(pLowerBound);
             else
                 return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
         }
@@ -175,7 +215,7 @@ struct EventMap_s00dd_85c0 {
     {
         if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
             EventIter_s00dd_85c0 itNext(position);
-            itNext.mpNode = (EventPairNode*)RBTreeIncrement_00921580(itNext.mpNode);
+            itNext.mpNode = (EventPairNode*)RBTreeIncrement((RBNode*)itNext.mpNode);
             if (position.mpNode->mValue.first < value.first && value.first < itNext.mpNode->mValue.first) {
                 if (position.mpNode->mpNodeRight)
                     return DoInsertValueImpl(itNext.mpNode, value, true);
@@ -208,7 +248,6 @@ struct EventMap_s00dd_85c0 {
 };
 
 // ---- items of slice s00dd5a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_016a095c;      // iconic-mode image layout id
 extern float g_01486110;         // +5.0 area padding
 struct Object {
     virtual int AddRef();          // +0x00 slot 0
@@ -314,7 +353,9 @@ void* SPUICreateWindowAnimationTargetSize(AnimRaw* out, void* window, float* pos
                                           void* owner, uint32_t id);                 // 0x007f73e0
 class cSPUIAnimator_s00dd_5a30 {
  public:
-    void* Append(void* anim, void* owner, uint32_t id);          // 0x007f8fd0
+    void Append(void* anim, void* owner, uint32_t id) {          // 0x007f8fd0
+        ((AnimationSequence*)this)->AddAnimation((AnimationStorage const*)anim, (EA::COM::IRefCount*)owner, id);
+    }
 };
 namespace SPUIHelpers {
 float GetElapsedSeconds();                                       // 0x00805080
@@ -509,8 +550,6 @@ struct cFeedbackEvent_s00dd_6a70 {
     char     pad074[0x04];            // +0x74
     cSPUILayout_s00dd_6a70* mpLayout;            // +0x78
 };
-float SPUIHelpers_GetElapsedSeconds();   // 0x00805080
-void           eastl_RBTreeErase(EventNodeBase*, EventNodeBase*);  // 0x00921880
 // ---- items of slice s00dd6a70 end
 
 // ---- items of slice s00dd4b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -547,10 +586,7 @@ class cSPUILayout_s00dd_4b20 { public:
     virtual void v00();                                            // +0x00
     virtual int AddRef();                                          // +0x04
     virtual int Release();                                         // +0x08
-    cSPUILayout_s00dd_4b20* ctor();                                           // 0x00810000 (returns this)
 };
-extern cSPUILayout_s00dd_4b20** gpLayoutStackBegin;                           // 0x015a2c40
-extern cSPUILayout_s00dd_4b20** gpLayoutStackEnd;                             // 0x015a2c44
 // ---- items of slice s00dd4b20 end
 
 // ---- items of slice s00dd6da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -561,9 +597,6 @@ struct EventNode_s00dd_6da0 {
     unsigned mColor;
     unsigned mKey;
 };
-struct cSPUILayout_s00dd_6da0 {
-};
-extern cSPUILayout_s00dd_6da0* DAT_016a095c;
 struct cSPUIEventLog_s00dd_6da0 {
     char pad000[0x30];
     EventNode_s00dd_6da0* mpNodeRight;
@@ -630,9 +663,9 @@ struct Manager_s00dd_7160 : BaseA_s00dd_7160, BaseB_s00dd_7160 {
 // @ 0x00dd5950
 void ShutdownLayoutStack()
 {
-    while (gpLayoutStackBegin != gpLayoutStackEnd) {
-        cSPUILayout_s00dd_4b20* layout = gpLayoutStackEnd[-1];
-        --gpLayoutStackEnd;
+    while (gLayoutStack.mpBegin != gLayoutStack.mpEnd) {
+        cSPUILayout_s00dd_4b20* layout = (cSPUILayout_s00dd_4b20*)gLayoutStack.mpEnd[-1];
+        --gLayoutStack.mpEnd;
         ((cSPUILayout*)layout)->Shutdown(1);
         layout->Release();
     }
@@ -641,15 +674,15 @@ void ShutdownLayoutStack()
 // @ 0x00dd5990
 cSPUILayout_s00dd_4b20* GetEventLogItemLayout()
 {
-    if (gpLayoutStackBegin != gpLayoutStackEnd) {
-        cSPUILayout_s00dd_4b20* layout = gpLayoutStackEnd[-1];
-        --gpLayoutStackEnd;
+    if (gLayoutStack.mpBegin != gLayoutStack.mpEnd) {
+        cSPUILayout_s00dd_4b20* layout = (cSPUILayout_s00dd_4b20*)gLayoutStack.mpEnd[-1];
+        --gLayoutStack.mpEnd;
         ((cSPUILayout*)layout)->SetVisibility(1);
         return layout;
     }
 
-    cSPUILayout_s00dd_4b20* layout = (cSPUILayout_s00dd_4b20*)operator new[](0x18, gEventLogLayoutName, 0, 0, 0, 0);
-    layout = layout ? layout->ctor() : 0;
+    cSPUILayout_s00dd_4b20* layout = (cSPUILayout_s00dd_4b20*)
+        ::new (operator new[](0x18, gEventLogLayoutName, 0, 0, 0, 0)) cSPUILayout();
     layout->AddRef();
     ((cSPUILayout*)layout)->Init(gEventLogItemName, 0x40464100, true, 0x3469e7a3);
     ((cSPUILayout*)layout)->SetVisibility(1);
@@ -781,9 +814,9 @@ cFeedbackEvent::cFeedbackEvent()
     mData3 = 0;
     m60 = 0;
     m64 = 0;
-    mEventString.mpBegin = g_01667bac;
-    mEventString.mpEnd = g_01667bac;
-    mEventString.mpCapacity = g_01667bac + 1;
+    mEventString.mpBegin = gEmptyString16;
+    mEventString.mpEnd = gEmptyString16;
+    mEventString.mpCapacity = gEmptyString16 + 1;
     mpItemLayout = (cSPUILayout_s00dd_5a30*)GetEventLogItemLayout();
     mBackGroundId = 0;
     m90 = g_01477fbc;
@@ -884,8 +917,8 @@ void SP::cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
             want = (ev->m60b != 0) ? false : (id - 0x3fe9970 == (int)ev->mCategory);
         }
         ch->SetFlag(1, want);
-        if (ev->mCategory == 6 && ch->IsFlagSet() && g_016a095c) {
-            void* img = SPUIHelpers::GetImageFromLayout_008061c0(g_016a095c, ev->mScaleIndex);
+        if (ev->mCategory == 6 && ch->IsFlagSet() && gpAwardIconLayout) {
+            void* img = SPUIHelpers::GetImageFromLayout_008061c0((uint32_t)gpAwardIconLayout, ev->mScaleIndex);
             if (img)
                 ((Drawable*)img)->AddRef();
             void* d = ch->GetDrawable();
@@ -1077,7 +1110,7 @@ bool SP::cSPUIEventLog::RestartTimer(unsigned id)
     if (it != (EventNode_s00dd_6a70*)&((EventTree&)mEvents).mAnchor) {
         cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)it->mValue;
         if (ev != 0) {
-            ev->mRestartTime = SPUIHelpers_GetElapsedSeconds();
+            ev->mRestartTime = SPUIHelpers::GetElapsedSeconds();
             return true;
         }
     }
@@ -1135,7 +1168,7 @@ bool SP::cSPUIEventLog::RegisterCloseCallback(unsigned id, int cb)
 }
 
 // @ 0x00dd6bc0
-void SP::cSPUIEventLog::remove_event(unsigned id)
+__declspec(noinline) void SP::cSPUIEventLog::remove_event(unsigned id)
 {
     unsigned key = id;
     EventNode_s00dd_6a70* node = ((EventTree&)mEvents).find(key).mpNode;
@@ -1166,7 +1199,7 @@ void SP::cSPUIEventLog::remove_event(unsigned id)
 
     ((EventTree&)mEvents).mnSize--;
     RBTreeIncrement((RBNode*)node);
-    eastl_RBTreeErase(node, &((EventTree&)mEvents).mAnchor);
+    eastl::RBTreeErase((rbtree_node_base*)node, (rbtree_node_base*)&((EventTree&)mEvents).mAnchor);
     if (node->mValue != 0)
         ((IRefCount*)node->mValue)->Release();
     operator delete[](node);
@@ -1208,9 +1241,9 @@ void EventLogShutdownBase::Shutdown()
             ((cSPUIEventLog*)log)->remove_event(log->mpNodeRight->mKey);
         } while (log->mnSize != 0);
     }
-    if (DAT_016a095c != 0) {
-        ((cSPUILayout*)DAT_016a095c)->Shutdown(1);
-        DAT_016a095c = 0;
+    if (gpAwardIconLayout != 0) {
+        gpAwardIconLayout->Shutdown(1);
+        gpAwardIconLayout = 0;
     }
     ShutdownLayoutStack();
 }
@@ -1249,7 +1282,7 @@ bool SP::cSPUIEventLog::ModifyEventText(unsigned id, const wchar_t* text)
 }
 
 // @ 0x00dd6ec0
-void SP::cSPUIEventLog::add_to_history(cFeedbackEvent* pEvent)
+__declspec(noinline) void SP::cSPUIEventLog::add_to_history(cFeedbackEvent* pEvent)
 {
     cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)pEvent;
     cFeedbackEvent_s00dd_6a70* h = ((cFeedbackEvent_s00dd_6a70*)find_in_history((cFeedbackEvent*)ev));
@@ -1299,13 +1332,9 @@ struct PropertyManager_s00dd_7020 {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual bool GetProperty(unsigned int id, IProperty_s00dd_7020** out);  // +0x30
 };
-struct PropertyList_s00dd_7020 {
-    void AddRef(IProperty_s00dd_7020* p);
-};
-extern PropertyManager_s00dd_7020* PropertyManager_get();     // 0x0067de30
-extern PropertyList_s00dd_7020 g_015a2ca8;                    // 0x015a2ca8
-extern float g_016a09bc;                                      // 0x016a09bc
-extern const char g_013f6b3c[];                               // 0x013f6b3c
+SP::Pollen::PropChangeNotifier g_015a2ca8 = { 0, 0xffffffff };  // 0x015a2ca8
+float g_016a09bc;                                             // 0x016a09bc
+extern "C" const char kAllocNameUI[];                         // 0x013f6b3c
 struct RBNode_s00dd_7020 {
     RBNode_s00dd_7020* mpNodeLeft;
     RBNode_s00dd_7020* mpNodeRight;
@@ -1356,12 +1385,12 @@ cSPUIEventLog_s00dd_7020::cSPUIEventLog_s00dd_7020()
     , mLastUpdateTime(0.0f)
     , mHistorySize(0)
 {
-    if (PropertyManager_get()->GetProperty(0x5c770db7, mpTuningProps.AsPPTypeParam()))
-        g_015a2ca8.AddRef(mpTuningProps.mpObject);
+    if (((PropertyManager_s00dd_7020*)SP::PropertyManager())->GetProperty(0x5c770db7, mpTuningProps.AsPPTypeParam()))
+        g_015a2ca8.Notify((SP::cPropertyList*)mpTuningProps.mpObject);
 
     mLogTopCurrent = g_016a09bc;
     mLogTop = mLogTopCurrent;
-    mpAnimator = new (g_013f6b3c, 0, 0, 0, 0) cSPUIAnimator();
+    mpAnimator = new (kAllocNameUI, 0, 0, 0, 0) cSPUIAnimator();
 }
 
 // @ 0x00dd7160
@@ -1378,7 +1407,6 @@ Manager_s00dd_7160::~Manager_s00dd_7160()
 
 // globals this file uses, with the values the game starts with
 float g_01486110 = 5.0f;  // 0x01486110
-cSPUILayout_s00dd_6da0* DAT_016a095c = 0;  // 0x016a095c
 
 // @ 0x00dd85c0
 EventSlot& EventMap_s00dd_85c0::GetOrInsert(const uint32_t& key)
@@ -1410,10 +1438,6 @@ struct MapNode_s00dd_7620 {
     uint32_t mKey;                // +0x10
     Entry_s00dd_7620* mpValue;    // +0x14
 };
-extern "C" MapNode_s00dd_7620* __cdecl FUN_00921580(MapNode_s00dd_7620* node);  // 0x00921580
-extern "C" void __cdecl FUN_00f47380(void* p);                                   // 0x00f47380
-extern "C" void FUN_00cd0550();                                                  // 0x00cd0550
-extern "C" void FUN_00dd6bc0();                                                  // 0x00dd6bc0
 struct KeyVec_s00dd_7620 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -1427,14 +1451,14 @@ struct KeyVec_s00dd_7620 {
             uint32_t* p = mpEnd++;
             if (p) *p = v;
         } else {
-            ((void(__thiscall*)(KeyVec_s00dd_7620*, uint32_t*, const uint32_t*))FUN_00cd0550)(this, mpEnd, &v);
+            ((PtrVec_s00cd0550*)this)->insert((void**)mpEnd, (void**)&v);
         }
     }
 };
 struct EventLog_s00dd_7620 {
     char pad[0x2c];
     MapNode_s00dd_7620 mHeader;            // +0x2c sentinel (mpLeft = first node, mpParent = root)
-    void RemoveEvent(uint32_t key) { ((void(__thiscall*)(EventLog_s00dd_7620*, uint32_t))FUN_00dd6bc0)(this, key); }
+    void RemoveEvent(uint32_t key) { ((SP::cSPUIEventLog*)this)->remove_event(key); }
     bool Fn(uint32_t ownerId, bool bRemove, uint32_t tag);
 };
 #pragma pack(pop)
@@ -1448,7 +1472,7 @@ bool EventLog_s00dd_7620::Fn(uint32_t ownerId, bool bRemove, uint32_t tag)
     keys.mpFixed = keys.mBuf;
     bool found = false;
 
-    for (MapNode_s00dd_7620* n = mHeader.mpLeft; n != &mHeader; n = FUN_00921580(n)) {
+    for (MapNode_s00dd_7620* n = mHeader.mpLeft; n != &mHeader; n = (MapNode_s00dd_7620*)RBTreeIncrement((RBNode*)n)) {
         Entry_s00dd_7620* e = n->mpValue;
         if (e->mOwner == ownerId && (tag == 0 || tag == e->mTag))
             keys.push_back(e->mKey);
@@ -1476,7 +1500,7 @@ bool EventLog_s00dd_7620::Fn(uint32_t ownerId, bool bRemove, uint32_t tag)
         } while (keys.mpBegin != keys.mpEnd);
     }
     if (keys.mpBegin && keys.mpBegin != keys.mBuf)
-        FUN_00f47380(keys.mpBegin);
+        operator delete[](keys.mpBegin);
     return found;
 }
 
@@ -1485,32 +1509,20 @@ extern "C" char g_147ce34[];
 extern "C" char g_147ce24[];
 extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
-extern "C" char g_147cee0[];    // "UI/spAwardIconLayout"
-extern "C" char g_147cec8[];    // "EventLog_Award_Icons"
-struct cPtrVector_s00dd_7770 {
-    void** mpBegin;
-    void** mpEnd;
-    void** mpCapacity;
-    void PushBackSlow(void** pPos, void** pValue);      // 0x00cd0550
-};
-extern cPtrVector_s00dd_7770 g_15a2c40;                 // 0x015a2c40
+extern "C" char g_147cee0[] = "UI/spAwardIconLayout";    // 0x0147cee0
+extern "C" char g_147cec8[] = "EventLog_Award_Icons";    // 0x0147cec8
 struct IRef_s00dd_7770 {
     virtual void V00();
     virtual void Release();
 };
 struct Vec4_s00dd_7770 { float x, y, z, w; };
-Vec4_s00dd_7770* SPUIHelpers_GetMainWindowArea(Vec4_s00dd_7770* pOut);  // 0x00805ea0
-uint32_t FNV1_String8(const char* s, uint32_t seed, int caseFold);       // 0x00932e80
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* pOut);      // 0x00805ea0
 struct cKey_s00dd_78b0 {
     uint32_t mInstance;
     uint32_t mType;
     uint32_t mGroup;
 };
-struct cAwardLayout_s00dd_78b0 {
-    cAwardLayout_s00dd_78b0* Construct();                                // 0x00810000
-    bool Init(const cKey_s00dd_78b0& key, bool b, uint32_t flags);       // 0x008120d0
-};
-extern cAwardLayout_s00dd_78b0* g_16a095c;                              // 0x016a095c
 struct cFeedbackEvent_s00dd_7770 {
     void* mpVtable;
     void* mpVtable2;
@@ -1530,13 +1542,6 @@ struct cFeedbackEvent_s00dd_7770 {
     void FUN_00dd7770();
     void FUN_00dd78b0();
 };
-struct LayoutStack_s00dd_7820 {
-    cSPUILayout** mpBegin;
-    cSPUILayout** mpEnd;
-    cSPUILayout** mpCapacity;
-    void DoInsertValue(cSPUILayout** position, cSPUILayout* const& value);  // 0x00cd0550
-};
-extern LayoutStack_s00dd_7820 gLayoutStack;                             // 0x015a2c40
 
 // @ 0x00dd7770
 void cFeedbackEvent_s00dd_7770::FUN_00dd7770()
@@ -1544,15 +1549,15 @@ void cFeedbackEvent_s00dd_7770::FUN_00dd7770()
     cSPUILayout* pLayout = mpLayout;
     mpVtable = g_147ce34;
     mpVtable2 = g_147ce24;
-    if (g_15a2c40.mpEnd < g_15a2c40.mpCapacity)
+    if (gLayoutStack.mpEnd < gLayoutStack.mpCapacity)
     {
-        void** __restrict pSlot = g_15a2c40.mpEnd++;
+        cSPUILayout** __restrict pSlot = gLayoutStack.mpEnd++;
         if (pSlot)
             *pSlot = pLayout;
     }
     else
     {
-        g_15a2c40.PushBackSlow(g_15a2c40.mpEnd, (void**)&pLayout);
+        gLayoutStack.DoInsertValue(gLayoutStack.mpEnd, pLayout);
     }
     pLayout->SetVisibility(false);
 
@@ -1590,25 +1595,22 @@ void cFeedbackEvent_s00dd_7770::FUN_00dd78b0()
 {
     PrewarmEventLogItemLayouts();
     Vec4_s00dd_7770 area;
-    SPUIHelpers_GetMainWindowArea(&area);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
     float zero = 0.0f;
     float height = area.w - area.y;
     mRect0 = zero;
     mRect1 = height;
     mRect2 = zero;
     mRect3 = zero;
-    if (g_16a095c)
+    if (gpAwardIconLayout)
         return;
     void* pMem = operator new(0x18, g_147cee0, 0, 0, 0, 0);
-    if (pMem)
-        g_16a095c = ((cAwardLayout_s00dd_78b0*)pMem)->Construct();
-    else
-        g_16a095c = 0;
+    gpAwardIconLayout = ::new (pMem) cSPUILayout();
     cKey_s00dd_78b0 key;
-    key.mInstance = FNV1_String8(g_147cec8, 0x811c9dc5, 1);
+    key.mInstance = EA::Hash::FNV1_String8(g_147cec8, 0x811c9dc5, 1);
     key.mType = 0x510a95b;
     key.mGroup = 0x40464100;
-    g_16a095c->Init(key, false, 0x5b598fa);
+    gpAwardIconLayout->Init(*(const EA::ResourceMan::Key*)&key, false, 0x5b598fa);
 }
 
 // ---- items of slice s00dd7970 begin (stand-ins kept in the file's _s00dd_<addr> style)
@@ -1670,18 +1672,18 @@ cSPUIWindowAnimation_s00dd_7970 SPUICreateWindowAnimationTargetShadeAlpha_s00dd_
 cSPUIWindowAnimation_s00dd_7970 SPUICreateWindowAnimationTargetPosition_s00dd_7970(
     IWindow_s00dd_7970* window, Point_s00dd_7970 target, float startTime, float duration, int interpolation);  // 0x007f80d0
 struct cSPUIAnimator_s00dd_7970 { public:
-    void AddAnimation(const cSPUIWindowAnimation_s00dd_7970& anim, Object_s00dd_7970* owner, uint32_t id);  // 0x007f8d10
+    void AddAnimation(const cSPUIWindowAnimation_s00dd_7970& anim, Object_s00dd_7970* owner, uint32_t id) {  // 0x007f8d10
+        ((SPUIAnimatorImpl*)this)->AddAnimation((AnimationStorage const*)&anim, (EA::COM::IRefCount*)owner, id);
+    }
 };
-bool FUN_00809970();                                             // event log enabled check
-void* GetUniverseContext_01021080();                             // SP::cSPLivingUniverse::GetUniverseContext
-extern float g_016a099c;     // vertical spacing between events
-extern uint32_t g_016a0a6c;  // event alpha while the log is active
-extern bool g_016a0a1c;      // animate layout changes
-extern float g_016a09ac_;    // animation duration
-extern float g_016a0a3c;     // gap after the permanent events
-extern float g_016a0a4c;     // gap after the normal events
-extern float g_016a0a5c;     // iconic-mode lead time
-extern float g_016a0aec;     // fade-out delay
+int HasActiveModalWindow();                                      // 0x00809970
+int GetUniverseContext();                                        // 0x01021080, SP::cSPLivingUniverse
+float g_016a099c;            // vertical spacing between events
+uint32_t g_016a0a6c;         // event alpha while the log is active
+bool g_016a0a1c;             // animate layout changes
+float g_016a0a3c;            // gap after the permanent events
+float g_016a0a4c;            // gap after the normal events
+float g_016a0aec;            // fade-out delay
 extern float g_1485378;      // 0x01485378: 0.0f
 struct cFeedbackEvent_s00dd_7970 : Object_s00dd_7970 {
     uint32_t pad04[2];
@@ -1794,12 +1796,6 @@ struct cSPUIEventLog_s00dd_7970 {
     int mHistorySize;               // +0x64
     cSPUIAnimator_s00dd_7970* mpAnimator;  // +0x68
 
-    void FUN_00dd5a30(cFeedbackEvent_s00dd_7970* ev, bool b);
-    void FUN_00dd5bb0(cFeedbackEvent_s00dd_7970* ev, bool b);
-    void update_event_ui_state(cFeedbackEvent_s00dd_7970* ev);     // 0x00dd60c0
-    void FUN_00dd6570(cFeedbackEvent_s00dd_7970* ev, bool b);
-    void remove_event(uint32_t instanceID);                        // 0x00dd6bc0
-    void FUN_00dd6ec0(cFeedbackEvent_s00dd_7970* ev);
     void Update(bool bForceLayout);
 };
 #pragma pack(pop)
@@ -1812,7 +1808,7 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
     mLastUpdateTime = now;
 
     uint32_t alpha;
-    if (FUN_00809970())
+    if ((char)HasActiveModalWindow())
         alpha = g_016a0a6c;
     else
         alpha = 0xff;
@@ -1856,7 +1852,7 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
                         uint32_t id = ((uint32_t)shade << 8) ^ 0x02b7a911;
                         mpAnimator->AddAnimation(
                             SPUICreateWindowAnimationTargetShadeAlpha_s00dd_7970(
-                                shade, alpha, SPUIHelpers::GetElapsedSeconds(), g_016a09ac_, 0),
+                                shade, alpha, SPUIHelpers::GetElapsedSeconds(), gAlphaFadeDuration, 0),
                             ev, id);
                     } else {
                         shade->SetShadeColor((alpha << 24) + 0x00ffffff);
@@ -1866,14 +1862,14 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
 
             if (ev->mRemoveTime != g_013eb1bc && now > ev->mTimeCreated + ev->mRemoveTime)
                 ev->set(kfRemove);
-            if (ev->mbUniverseBound && ev->mpUniverseContext != GetUniverseContext_01021080())
+            if (ev->mbUniverseBound && ev->mpUniverseContext != (void*)GetUniverseContext())
                 ev->set(kfRemove);
 
             if (!ev->test(kfInvalid) && !ev->test(kfRemove)) {
                 if (ev->test(kfNew)) {
                     window->SetLocation(pos.x, pos.y);
-                    FUN_00dd5bb0(ev, true);
-                    FUN_00dd5a30(ev, false);
+                    ((SP::cSPUIEventLog*)this)->update_ui((cFeedbackEvent*)ev, true);
+                    ((SP::cSPUIEventLog*)this)->show_iconic_text((cFeedbackEvent*)ev, false);
                 }
                 if (bForceLayout || ev->mTargetIconPos.x != top.x || ev->mTargetIconPos.y != top.y ||
                     ev->mTargetBackPos.x != pos.x || ev->mTargetBackPos.y != pos.y) {
@@ -1884,7 +1880,7 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
                         mpAnimator->AddAnimation(
                             SPUICreateWindowAnimationTargetPosition_s00dd_7970(
                                 window, Point_s00dd_7970(pos.x, pos.y),
-                                SPUIHelpers::GetElapsedSeconds(), g_016a09ac_, 0),
+                                SPUIHelpers::GetElapsedSeconds(), gAlphaFadeDuration, 0),
                             ev, id);
                         ev->mTargetBackPos.x = pos.x;
                         ev->mTargetBackPos.y = pos.y;
@@ -1935,23 +1931,23 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
             if (!ev->test(kfExpired)) {
                 if (ev->test(kfNew) || ev->test(kfTextDirty)) {
                     ev->mFlags &= ~((1u << kfNew) | (1u << kfTextDirty));
-                    update_event_ui_state(ev);
+                    ((SP::cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
                 }
                 float timeToLive = ev->mTimeToLive;
                 if (timeToLive != g_013eb1bc) {
                     float endTime = ev->mTimeCreated + timeToLive;
                     if (now > endTime) {
                         ev->set(kfExpired);
-                    } else if (!ev->test(kfIconicMode) && now > endTime + g_016a0a5c) {
+                    } else if (!ev->test(kfIconicMode) && now > endTime + gEventFadeDuration) {
                         ev->set(kfIconicMode);
-                        update_event_ui_state(ev);
-                        FUN_00dd6570(ev, false);
+                        ((SP::cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
+                        ((SP::cSPUIEventLog*)this)->show_text((cFeedbackEvent*)ev, false);
                     }
                 } else if (ev->test(kfHistory)) {
-                    if (!ev->test(kfIconicMode) && now > ev->mTimeCreated + timeToLive + g_016a0a5c) {
+                    if (!ev->test(kfIconicMode) && now > ev->mTimeCreated + timeToLive + gEventFadeDuration) {
                         ev->set(kfIconicMode);
-                        update_event_ui_state(ev);
-                        FUN_00dd6570(ev, false);
+                        ((SP::cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
+                        ((SP::cSPUIEventLog*)this)->show_text((cFeedbackEvent*)ev, false);
                     }
                     IWindow_s00dd_7970* window = ev->mpItemLayout->FindWindowByID(0x035ee914, true);
                     if (mLogTop > window->ToGlobalCoordinates(Point_s00dd_7970(0.0f, 0.0f)).y) {
@@ -1966,18 +1962,18 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
                     }
                 }
             } else if (!ev->test(kfHistory) && !ev->test(kfDoNotAddToHistory)) {
-                FUN_00dd6ec0(ev);
+                ((SP::cSPUIEventLog*)this)->add_to_history((cFeedbackEvent*)ev);
             } else {
                 ev->set(kfRemove);
             }
 
             if (ev->mTimeAnimStarted > g_1485378 && now > ev->mTimeAnimStarted + g_016a0aec)
-                FUN_00dd5bb0(ev, false);
+                ((SP::cSPUIEventLog*)this)->update_ui((cFeedbackEvent*)ev, false);
         }
     }
 
     while (!removeList.empty()) {
-        remove_event(removeList.back()->mInstanceID);
+        ((SP::cSPUIEventLog*)this)->remove_event(removeList.back()->mInstanceID);
         removeList.pop_back();
     }
     removeList.clear();
@@ -2025,26 +2021,27 @@ struct cSPUIWindowAnimation_s00dd_85c0 : cSPUIAnimBase0_s00dd_85c0, cSPUIAnimBas
 cSPUIWindowAnimation_s00dd_85c0 SPUICreateWindowAnimationTargetShadeAlpha_s00dd_85c0(
     IWindow_s00dd_85c0* window, uint32_t alpha, float startTime, float duration, int interpolation);  // 0x007f8290
 struct cSPUIAnimator_s00dd_85c0 { public:
-    void AddAnimation(const cSPUIWindowAnimation_s00dd_85c0& anim, Object_s00dd_85c0* owner, uint32_t id);  // 0x007f8d10
+    void AddAnimation(const cSPUIWindowAnimation_s00dd_85c0& anim, Object_s00dd_85c0* owner, uint32_t id) {  // 0x007f8d10
+        ((SPUIAnimatorImpl*)this)->AddAnimation((AnimationStorage const*)&anim, (EA::COM::IRefCount*)owner, id);
+    }
 };
-extern float g_016a09ac_;       // animation duration (already declared for s00dd7970)
-extern uint32_t g_016a0a7c;    // sound ids per category
-extern uint32_t g_016a0a8c;
-extern uint32_t g_016a0a9c;
-extern uint32_t g_016a0aac;
-extern uint32_t g_016a0abc;
+uint32_t g_016a0a7c;           // sound ids per category
+uint32_t g_016a0a8c;
+uint32_t g_016a0a9c;
+uint32_t g_016a0aac;
+uint32_t g_016a0abc;
 extern uint32_t g_015a2b3c[7];  // category property keys
 extern uint32_t g_015a2b5c[];   // scale property keys
 extern int g_015a2b88;          // number of scale keys
-extern const char g_013ec47c[]; // string compared with the "close callback" property
+extern "C" const char g_13ec47c[]; // string compared with the "close callback" property
 struct Property_s00dd_85c0 {
     uint32_t pad0[4];
     uint16_t mnFlags;     // +0x10 (low byte holds the 0x30 "indirect" bits)
     uint16_t mnType;      // +0x12
-    bool* GetBool();      // 0x0041e920
+    bool* GetBool() { return ((EA::Variant*)this)->GetBool(); }      // 0x0041e920
 };
 struct Key_s00dd_85c0 { uint32_t mInstance, mType, mGroup; };
-struct cPropertyList_s00dd_85c0 {
+class cPropertyList_s00dd_85c0 { public:
     virtual int AddRef();
     virtual int Release();
     virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
@@ -2063,17 +2060,8 @@ inline cPropertyManager_s00dd_85c0* PropertyManager_s00dd_85c0()           // 0x
 {
     return (cPropertyManager_s00dd_85c0*)SP::PropertyManager();
 }
-void GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* p, uint32_t id, bool* out);  // 0x00407190
-bool GetPropertyAsKey_s00dd_85c0(cPropertyList_s00dd_85c0* p, uint32_t id, Key_s00dd_85c0* out);  // 0x006a1250
-struct cString_s00dd_85c0 {
-    cString_s00dd_85c0();                                     // 0x006b5060
-    ~cString_s00dd_85c0();                                    // 0x006b5240
-    const wchar_t* GetText();                                 // 0x006b55c0
-    char data[16];
-};
-void GetPropertyAsText_s00dd_85c0(cPropertyList_s00dd_85c0* p, uint32_t id, cString_s00dd_85c0* out);  // 0x006a1360
+bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* p, uint32_t id, bool& out);  // 0x00407190
 struct String8_s00dd_85c0 { char* mpBegin; char* mpEnd; char* mpCapacity; };
-bool GetPropertyAsString8_s00dd_85c0(cPropertyList_s00dd_85c0* p, uint32_t id, String8_s00dd_85c0* out);  // 0x006a13b0
 inline Property_s00dd_85c0* GetPropertyOfType_s00dd_85c0(cPropertyList_s00dd_85c0* list, uint32_t id, uint32_t type)
 {
     Property_s00dd_85c0* prop;
@@ -2090,7 +2078,9 @@ inline void* PropertyData_s00dd_85c0(Property_s00dd_85c0* prop)
 }
 struct WString_s00dd_85c0 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    void assign(const wchar_t* first, const wchar_t* last);    // 0x00423650
+    void assign(const wchar_t* first, const wchar_t* last) {   // 0x00423650
+        ((eastl::basic_string<wchar_t>*)this)->assign(first, last);
+    }
 };
 typedef void (*EventCallback_s00dd_85c0)(uint32_t instanceID, void* arg);
 void FUN_00ae0b80(uint32_t instanceID, void* arg);
@@ -2121,7 +2111,6 @@ struct cFeedbackEvent_s00dd_85c0 : Object_s00dd_85c0 {
     cSPUILayout_s00dd_85c0* mpItemLayout;     // +0x78
     uint32_t pad7c[6];
 
-    cFeedbackEvent_s00dd_85c0();               // 0x00dd5e90
     bool test(int n) const { return ((mFlags >> n) & 1) != 0; }
     void set(int n) { mFlags |= 1u << n; }
 };
@@ -2155,7 +2144,6 @@ struct EASystemAT_s00dd_85c0 {
     virtual void v15();                                             // +0x3c
     virtual void SetSoundParam(uint32_t paramID, uint32_t value);    // +0x40
 };
-EASystemAT_s00dd_85c0* GetSystemAT_s00dd_85c0();                     // 0x00a206f0
 struct EventNode_s00dd_8640 : rbtree_node_base {
     uint32_t mKey;          // +0x10
     EventSlot mValue;       // +0x14
@@ -2180,7 +2168,7 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
     EventRef_s00dd_85c0 ev;
     bool flag = !bAlways;
     if (list.mpObject->HasProperty(0x46a6e76))
-        GetBoolProperty_s00dd_85c0(list.mpObject, 0x46a6e76, &flag);
+        GetBoolProperty_s00dd_85c0(list.mpObject, 0x46a6e76, flag);
 
     bool reuse = false;
     if (!flag) {
@@ -2203,7 +2191,7 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
         }
     }
     if (!reuse) {
-        cFeedbackEvent_s00dd_85c0* pNew = new ("Simulator/cFeedbackEvent", 0, 0, 0, 0) cFeedbackEvent_s00dd_85c0;
+        cFeedbackEvent_s00dd_85c0* pNew = (cFeedbackEvent_s00dd_85c0*)new ("Simulator/cFeedbackEvent", 0, 0, 0, 0) cFeedbackEvent;
         if (pNew) {
             pNew->AddRef();
             ev.mpObject = pNew;
@@ -2223,16 +2211,16 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
     shade->SetShadeColor(0xffffff);
     ((cSPUIAnimator_s00dd_85c0*)mpAnimator)->AddAnimation(
         SPUICreateWindowAnimationTargetShadeAlpha_s00dd_85c0(
-            shade, mGlobalAlpha, SPUIHelpers::GetElapsedSeconds(), g_016a09ac_, 0),
+            shade, mGlobalAlpha, SPUIHelpers::GetElapsedSeconds(), gAlphaFadeDuration, 0),
         ev.mpObject, ((uint32_t)shade << 8) ^ 0x02b7a911);
     ev.mpObject->mTimeCreated = SPUIHelpers::GetElapsedSeconds();
     ev.mpObject->mTypeID = instanceID;
     ev.mpObject->mGroupID = groupID;
     ev.mpObject->mData = (uint32_t)userData;
 
-    cString_s00dd_85c0 text;
-    GetPropertyAsText_s00dd_85c0(list.mpObject, 0x2bb8697, &text);
-    const wchar_t* begin = text.GetText();
+    SP::cString text;
+    SP::GetPropertyAsText(list.mpObject, 0x2bb8697, &text);
+    const wchar_t* begin = text.c_str();
     const wchar_t* end = begin;
     while (*end)
         ++end;
@@ -2240,7 +2228,7 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
 
     Key_s00dd_85c0 key;
     key.mInstance = key.mType = key.mGroup = 0;
-    if (GetPropertyAsKey_s00dd_85c0(list.mpObject, 0x402cc7d, &key)) {
+    if (SP::GetPropertyAsKey_006a1250(list.mpObject, 0x402cc7d, &key)) {
         for (uint32_t i = 0; i < 7; ++i)
             if (g_015a2b3c[i] == key.mInstance)
                 ev.mpObject->mCategory = i;
@@ -2248,7 +2236,7 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
     if (ev.mpObject->mCategory == 6) {
         Key_s00dd_85c0 key2;
         key2.mInstance = key2.mType = key2.mGroup = 0;
-        if (GetPropertyAsKey_s00dd_85c0(list.mpObject, 0x65fded2, &key2)) {
+        if (SP::GetPropertyAsKey_006a1250(list.mpObject, 0x65fded2, &key2)) {
             for (int i = 0; i < g_015a2b88; ++i)
                 if (g_015a2b5c[i] == key2.mInstance)
                     ev.mpObject->mScaleIndex = i;
@@ -2268,7 +2256,7 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
     if (Property_s00dd_85c0* p = GetPropertyOfType_s00dd_85c0(list.mpObject, 0x680959a, 1))
         ev.mpObject->mbUniverseBound = *(bool*)PropertyData_s00dd_85c0(p);
     if (ev.mpObject->mbUniverseBound)
-        ev.mpObject->mpUniverseContext = GetUniverseContext_01021080();
+        ev.mpObject->mpUniverseContext = (void*)GetUniverseContext();
 
     window->FindWindowByID(ev.mpObject->mCategory + 0x3ffb8f0, true)->AddWinProc(this);
     window->FindWindowByID(ev.mpObject->mCategory + 0x3fe9970, true)->AddWinProc(this);
@@ -2279,11 +2267,12 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
     }
 
     String8_s00dd_85c0 str;
-    str.mpBegin = (char*)g_01667bac;
-    str.mpEnd = (char*)g_01667bac;
-    str.mpCapacity = (char*)(g_01667bac + 1);
-    if (GetPropertyAsString8_s00dd_85c0(list.mpObject, 0x4498e8a, &str) &&
-        strcmp(str.mpBegin, g_013ec47c) != 0) {
+    str.mpBegin = (char*)gEmptyString16;
+    str.mpEnd = (char*)gEmptyString16;
+    str.mpCapacity = (char*)(gEmptyString16 + 1);
+    if (SP::GetPropertyAsString8((const SP::cPropertyList*)list.mpObject, 0x4498e8a,
+                                 (eastl::basic_string<char, eastl::allocator>*)&str) &&
+        strcmp(str.mpBegin, g_13ec47c) != 0) {
         flag = true;
         ev.mpObject->mpCallback = FUN_00ae0b80;
     } else {
@@ -2293,8 +2282,8 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
     if (list.mpObject->HasProperty(0x3a788a6)) {
         Key_s00dd_85c0 snd;
         snd.mInstance = snd.mType = snd.mGroup = 0;
-        GetPropertyAsKey_s00dd_85c0(list.mpObject, 0x3a788a6, &snd);
-        EASystemAT_s00dd_85c0* at = GetSystemAT_s00dd_85c0();
+        SP::GetPropertyAsKey_006a1250(list.mpObject, 0x3a788a6, &snd);
+        EASystemAT_s00dd_85c0* at = (EASystemAT_s00dd_85c0*)EA::Audio::GetSystemAT();
         RecordEvent2(snd.mInstance, at ? at->GetHandle() : 0);
     } else {
         uint32_t sound;
@@ -2307,7 +2296,7 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
             default: sound = 0; break;
         }
         if (sound) {
-            EASystemAT_s00dd_85c0* at = GetSystemAT_s00dd_85c0();
+            EASystemAT_s00dd_85c0* at = (EASystemAT_s00dd_85c0*)EA::Audio::GetSystemAT();
             RecordEvent2(sound, at ? at->GetHandle() : 0);
         }
     }
@@ -2332,24 +2321,23 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
 extern "C" unsigned char g_013c5ce0[];
 extern "C" unsigned char g_014194ac[];
 extern "C" unsigned char g_0147d0bc[];
-extern "C" unsigned char g_016a0a60[];
-extern "C" unsigned char g_016a0a64[];
-extern "C" unsigned char g_016a0a68[];
-extern "C" int __cdecl FUN_00932e80(...);
-extern "C" int __cdecl FUN_011e07ef(...);
+extern "C" unsigned char g_016a0a60[4] = { 0 };
+extern "C" unsigned char g_016a0a64[4] = { 0 };
+extern "C" unsigned char g_016a0a68[4] = { 0 };
+extern "C" int atexit(void (__cdecl*)());
 
 // @ 0x0136b420
 extern "C" void __cdecl FUN_0136b420(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d0bc), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char*)g_0147d0bc, (unsigned int)((int)(-2128831035)), 1);
     *(int*)g_016a0a64 = (int)(t1003);
     t1004 = (int)((int)(*(int*)&g_015a2ca8));
     *(int*)g_016a0a68 = (int)(t1004);
     *(int*)&g_015a2ca8 = (int)((int)g_016a0a60);
     *(int*)g_016a0a60 = (int)((int)g_014194ac);
     g_016a0a6c = 32;
-    FUN_011e07ef((unsigned int)((int)g_013c5ce0));
+    atexit((void (__cdecl*)())(void*)g_013c5ce0);
     return;
 }

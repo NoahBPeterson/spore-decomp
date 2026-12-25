@@ -83,7 +83,7 @@ struct Vector003c {  // defined in SPGonzago/SPCreatureBase.cpp
     void reserve(unsigned int);  // 0x00c199e0
 };
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void MoveToPointAtSpeedPathPlan(void*, Vec3f*, float, float, char);  // 0x00c1c310
+    void MoveToPointAtSpeedPathPlan(void*, Vec3f*, float, float, bool);  // 0x00c1c310
     void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
 };
 struct cLocomotiveObject_s00d8_a2a0 {  // defined in SPGonzago/SPLocomotiveObject.cpp
@@ -490,7 +490,8 @@ struct Ht                      // global instance at 0x01572460
 
 // ---- items of slice s00c2d220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t g_169e381, g_169e37e, g_169e37f;
-extern float g_169e384, g_169e388, g_169e38c, gFlockZ;  // 0x0169e390
+extern float g_169e384;
+extern cSPVector3 gFlockDirection;  // 0x0169e388
 inline bool TestBit(unsigned v, unsigned n) { return ((v >> n) & 1) != 0; }
 #define LO ((Loco*)((char*)c + 0xc0))
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
@@ -1446,7 +1447,7 @@ extern "C" __declspec(noinline) u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBas
             pOut->z = 0.0f;
 
             void* pPlan = ((void*)((::cSPCreatureBase_s00c0_b750*)self)->FUN_00c0b750());
-            ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeedPathPlan(pPlan, (Vec3f*)(pVec + 5), fA, fB, 0);
+            ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeedPathPlan(pPlan, (Vec3f*)(pVec + 5), fA, fB, false);
             void* pField = ((Spatial*)((u8*)self + 0xc0))->GetContext();
             *(i32*)((u8*)pField + 0x5c) = nField;
             *(i32*)((u8*)pField + 0x50) = pVec[0x14];
@@ -3163,15 +3164,15 @@ void __stdcall F00c2d220(Ctx* ctx)
             }
             if (ok) {
                 if (g_169e381 && g_169e37f && !reached) {
-                    float dot = heading.x * g_169e388 + heading.y * g_169e38c + heading.z * gFlockZ;
+                    float dot = heading.x * gFlockDirection.x + heading.y * gFlockDirection.y + heading.z * gFlockDirection.z;
                     if (dot > 0.0f) {
-                        goal.x = pos.x + g_169e388;
-                        goal.y = g_169e38c + pos.y;
-                        goal.z = pos.z + gFlockZ;
+                        goal.x = pos.x + gFlockDirection.x;
+                        goal.y = gFlockDirection.y + pos.y;
+                        goal.z = pos.z + gFlockDirection.z;
                     } else {
-                        goal.x = pos.x - g_169e388;
-                        goal.y = pos.y - g_169e38c;
-                        goal.z = pos.z - gFlockZ;
+                        goal.x = pos.x - gFlockDirection.x;
+                        goal.y = pos.y - gFlockDirection.y;
+                        goal.z = pos.z - gFlockDirection.z;
                     }
                 }
                 retSpeed = FUN_00c29b10((cOrientation*)c, (float*)&heading, (int)&goal, ctx->f10, speed, turn, bit9);
@@ -3190,9 +3191,9 @@ void __stdcall F00c2d220(Ctx* ctx)
             ctx->out.y = *m * dir.y;
             ctx->out.z = *m * dir.z;
         } else {
-            ctx->out.x = g_169e388 * g_169e384;
-            ctx->out.y = g_169e38c * g_169e384;
-            ctx->out.z = gFlockZ * g_169e384;
+            ctx->out.x = gFlockDirection.x * g_169e384;
+            ctx->out.y = gFlockDirection.y * g_169e384;
+            ctx->out.z = gFlockDirection.z * g_169e384;
         }
     } else {
         ctx->out.y = 0.0f;
@@ -3263,8 +3264,6 @@ float g_169e384 = 0.0f;  // 0x0169e384
 unsigned char g_169e37e = 0;  // 0x0169e37e
 unsigned char g_169e37f = 0;  // 0x0169e37f
 unsigned char g_169e381 = 0;  // 0x0169e381
-float g_169e388 = 0.0f;  // 0x0169e388
-float g_169e38c = 0.0f;  // 0x0169e38c
 extern "C" char g_168de1c = 0;  // 0x0168de1c
 
 // Globals this file owns

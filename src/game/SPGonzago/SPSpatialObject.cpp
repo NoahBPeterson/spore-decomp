@@ -476,7 +476,7 @@ struct cVec3 { float x, y, z; cVec3() {} };
 struct cQuat;
 namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(cVec3 const& v, cQuat const& q); } }  // 0x0059aed0
 namespace sp7a0 { struct Vec_s005ab7a0; }
-int IsValidDirection_s005ab7a0(sp7a0::Vec_s005ab7a0 const& v);   // 0x0059ab70
+int IsValidDirection(sp7a0::Vec_s005ab7a0 const& v);   // 0x0059ab70
 
 // @ 0x00c89020
 void SpatialObjS_s00b308f0::func78h(cSPVector3_s00c8_8e30* out)
@@ -484,7 +484,7 @@ void SpatialObjS_s00b308f0::func78h(cSPVector3_s00c8_8e30* out)
     void* owner = (void*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x30))(this);
     cSPVector3_s00c8_8e30 tmp = (const cSPVector3_s00c8_8e30&)mig59acb0::port59aed0::Rotate(
         *(const cVec3*)&g_vec1695294, *(const cQuat*)owner);
-    if ((unsigned char)IsValidDirection_s005ab7a0(*(sp7a0::Vec_s005ab7a0 const*)&tmp))
+    if ((unsigned char)IsValidDirection(*(sp7a0::Vec_s005ab7a0 const*)&tmp))
         *out = tmp;
     else
         *out = g_vec1695294;
@@ -496,7 +496,7 @@ void SpatialObjS_s00b308f0::GetCommunityName(cSPVector3_s00c8_8e30* out)
     void* owner = (void*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x30))(this);
     cSPVector3_s00c8_8e30 tmp = (const cSPVector3_s00c8_8e30&)mig59acb0::port59aed0::Rotate(
         *(const cVec3*)&g_vec16952a0, *(const cQuat*)owner);
-    if ((unsigned char)IsValidDirection_s005ab7a0(*(sp7a0::Vec_s005ab7a0 const*)&tmp))
+    if ((unsigned char)IsValidDirection(*(sp7a0::Vec_s005ab7a0 const*)&tmp))
         *out = tmp;
     else
         *out = g_vec16952a0;

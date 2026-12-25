@@ -83,9 +83,18 @@ void* FUN_006bf7d0(void* a, void* b);                // 0x6bf7d0
 // ---- items of slice s006bede0 end
 
 // ---- items of slice s006bfda0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void  sub_921880(void*, void*);              // RBTreeErase      (cdecl)
-extern void  __fastcall sub_6be890(void*, int, void*, const void*); // lowerBound (set, out, key)
-extern void  __fastcall sub_8dae70(void*, int, void*, void*);       // Erase (set, out next, node)
+struct HoleSet_s008d_a140 {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp
+    void Erase(void**, void*);  // 0x008dae70
+};
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base*, rbtree_node_base*); extern void* gpEmptyBucketArray[]; }
+namespace EA { namespace Trace {
+struct C25f30 {  // defined in UTFSpore_Win32/ZoneObject.cpp
+    C25f30* F(int, int, int);  // 0x00925f30
+}; } }
+static __forceinline void sub_921880(void* node, void* anchor)  // 0x00921880
+{
+    eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)anchor);
+}
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 struct RBSet {
@@ -100,7 +109,6 @@ struct HoleNode {
     void*     color;    // +0x0c
     HoleRec   rec;      // +0x10
 };
-extern void __fastcall FUN_006bfc20(void* set, int edx, void* out, HoleNode* pos, const HoleRec* rec); // 0x6bfc20 insert hole
 struct HoleTable {
     char data[0x20];
     void FUN_006bfda0(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi); // 0x6bfda0
@@ -229,7 +237,7 @@ uint32* HT::eraseNode(uint32* out, uint32 node, uint32* buckets)
 }
 
 // @ 0x006be890
-uint32* HT::lowerBound(uint32* out, uint32* key)
+__declspec(noinline) uint32* HT::lowerBound(uint32* out, uint32* key)
 {
     struct Node {
         Node* right;
@@ -409,10 +417,12 @@ void FUN_006bf240(void*, void*)
 void FUN_006bf2c0(void*, void*, void*)
 {}
 
-extern "C" void* g_emptyBuckets_006bf370[];   // 0x0154df28
 struct NodePool_006bf370 {
     char mData[0x20];
-    NodePool_006bf370(EA::Allocator::ICoreAllocator* allocator, unsigned int units, unsigned int size);   // 0x00925f30
+    __forceinline NodePool_006bf370(EA::Allocator::ICoreAllocator* allocator, unsigned int units, unsigned int size)   // 0x00925f30
+    {
+        reinterpret_cast<EA::Trace::C25f30*>(this)->F((int)allocator, units, size);
+    }
 };
 struct RehashPolicy_006bf370 {
     float mfMaxLoadFactor;
@@ -433,7 +443,7 @@ struct RecordMap_006bf370 {
     RehashPolicy_006bf370 mRehashPolicy;
     PoolAllocator_006bf370 mAllocator;
     RecordMap_006bf370(NodePool_006bf370* pool) : mnElementCount(0), mAllocator(pool) { reset(); }
-    void reset() { mnBucketCount = 1; mpBucketArray = g_emptyBuckets_006bf370; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
+    void reset() { mnBucketCount = 1; mpBucketArray = eastl::gpEmptyBucketArray; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
 };
 struct IndexBase_006bf370 {
     IndexBase_006bf370() {}
@@ -653,7 +663,7 @@ struct HoleTree {
 };
 
 // @ 0x006bfc20
-HoleNode** HoleTree::Insert(HoleNode** result, HoleNode* hint, const HoleRec* value)
+__declspec(noinline) HoleNode** HoleTree::Insert(HoleNode** result, HoleNode* hint, const HoleRec* value)
 {
     DoInsertValueHint(result, hint, value, HoleInsertUniqueTag());
     return result;
@@ -850,7 +860,7 @@ bool HoleTable::FUN_006bff90(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi)
         key.sizeLo  = sizeLo;  key.sizeHi  = sizeHi;
 
         HoleNode* node;
-        sub_6be890(data + 8, 0, &node, &key);               // 0x6be890 lowerBound
+        reinterpret_cast<HT*>(data + 8)->lowerBound((uint32*)&node, (uint32*)&key);  // 0x6be890
         if (node == *(HoleNode**)(data + 0x10))             // set.end()
             return false;
 
@@ -861,7 +871,7 @@ bool HoleTable::FUN_006bff90(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi)
         u32 pEndHi = phi + prev->rec.sizeHi + (pEndLo < plo ? 1 : 0);
 
         HoleNode* erased;
-        sub_8dae70(data + 8, 0, &erased, prev);             // erase prev -> next
+        reinterpret_cast<HoleSet_s008d_a140*>(data + 8)->Erase((void**)&erased, prev);  // erase prev -> next
 
         if (phi < startHi || (phi == startHi && plo < startLo)) {
             // [prevStart, start) stays free.
@@ -870,7 +880,7 @@ bool HoleTable::FUN_006bff90(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi)
             gap.startHi = phi;
             gap.sizeLo  = startLo - plo;
             gap.sizeHi  = (startHi - phi) - (startLo < plo ? 1 : 0);
-            FUN_006bfc20(data + 8, 0, &erased, node, &gap); // 0x6bfc20 insert
+            reinterpret_cast<HoleTree*>(data + 8)->Insert(&erased, node, &gap);  // 0x6bfc20
         }
         if (endHi < pEndHi || (endHi == pEndHi && endLo < pEndLo)) {
             // [end, prevEnd) stays free.
@@ -879,7 +889,7 @@ bool HoleTable::FUN_006bff90(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi)
             gap.startHi = endHi;
             gap.sizeLo  = pEndLo - endLo;
             gap.sizeHi  = (pEndHi - endHi) - (pEndLo < endLo ? 1 : 0);
-            FUN_006bfc20(data + 8, 0, &node, node, &gap);   // 0x6bfc20 insert
+            reinterpret_cast<HoleTree*>(data + 8)->Insert(&node, node, &gap);    // 0x6bfc20
         }
     } else {
         // The range extends past the current extent.

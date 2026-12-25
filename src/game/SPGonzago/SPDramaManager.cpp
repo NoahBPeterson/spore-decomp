@@ -122,8 +122,6 @@ struct cAgentOrderManager { unsigned int FindSlot(int, int, int, int); };   // 0
 namespace SP { struct cGonzagoSimulator_s00b5_b540 { cGonzagoSimulator_s00b5_b540(); }; }  // 0x00b5b6c0
 extern "C" void* FUN_00bc30b0();                        // 0x00bc30b0 cTimeOfDay::Instance
 unsigned int __stdcall FUN_00bc24c0(float);              // 0x00bc24c0
-struct CCreature;
-unsigned int __fastcall FUN_00c13a30(CCreature*, void*, unsigned char);  // 0x00c13a30
 extern "C" void* __fastcall FUN_00c326b0(void*, void*);                 // 0x00c326b0
 extern "C" void* CreatureModeStrategy();                                // 0x00d38840
 struct Obj_s0088_5c90 { int m_885c90(); };                              // 0x00885c90
@@ -4639,7 +4637,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50ef0()
         AnchorIface* cAnchor = (AnchorIface*)((u8*)creature + 0xc0);
         void* v30 = ((PtrThunk1)(*(void***)cAnchor)[0x30 / 4])(cAnchor);
         (*(void(__thiscall*)(void*, void*, void*))(*(u32**)cAnchor)[0x44 / 4])(cAnchor, &rnd, v30);
-        FUN_00c13a30((CCreature*)creature, 0, 1);
+        ((SP::cSPCreatureBase*)creature)->Hover(true);
         if (posse != 0) {
             posse->AddPosseMember(creature);
         }

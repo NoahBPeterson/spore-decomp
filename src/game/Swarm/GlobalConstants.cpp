@@ -50,6 +50,7 @@ extern "C" { unsigned int kVector3One[7]; }  // 0x01678230
 extern "C" { unsigned int kVector2One[6]; }  // 0x01678260
 extern "C" { unsigned int kVector2Zero[5]; }  // 0x0167824c
 extern "C" { unsigned int kMatrix3Identity_1678328[128]; }  // 0x01678328
+extern "C" { unsigned int gSwarmVectorOrigin[3]; }  // 0x0167827c
 extern "C" { unsigned int gRenderFns[32]; }  // 0x016781b0
 extern "C" unsigned int kCubeFaceAxisTable[3] = { 0x20100u, 0x201u, 0x10002u };  // 0x014582d4
 extern "C" { unsigned int gEffectTypes[1]; }  // 0x01675eb8

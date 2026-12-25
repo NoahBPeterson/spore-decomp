@@ -38,9 +38,8 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 inline void* operator new(unsigned int, void* p) { return p; }
 
 // External retail callees and globals (retail addresses in comments)
-extern "C" void __cdecl CopyMemoryBlock(void*, const void*, int);          // 0x011e0744
 extern "C" __declspec(dllimport) int __cdecl isspace(int);                 // 0x013cc508
-extern "C" void* __cdecl GetDefaultAllocator();                            // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0();                   // 0x009512c0
 extern int (*IsWideSpace)(unsigned short, int);                            // 0x00a63a70 (import slot)
 
 extern "C" char g_vtbl_ConsoleWindow_ISerializable[];                      // 0x01441c18
@@ -51,7 +50,7 @@ extern uint8_t g_vtbl_ConsoleScrollbarDrawable_IDrawable[];                // 0x
 float g_MaxLayoutHeight = 100000.0f;                                            // 0x013f6d90
 static const float g_MouseWheelScrollScale = 0.01f;                                      // 0x013eb960
 float g_ScrollbarAlphaScale = 0.0f;                                        // 0x0166b1bc
-extern void* g_EmptyHashBucket;                                            // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }                   // 0x0154df28
 
 namespace EA {
 namespace Text {
@@ -116,13 +115,17 @@ struct Draw2DQuadHelper {
   virtual void FillPolygon(const DrawPoint*, const DrawPoint*, const DrawPoint*, const DrawPoint*); // slot 15 (+0x3c)
 };
 
+namespace EA { namespace UTFWinControls { namespace ScrollbarConstruction {
+class ScrollbarDrawable { public: ScrollbarDrawable(); };                   // 0x009838a0
+}}}
+
 struct ScrollbarDrawableBase {
   void* mpVtblSerializable;                                                // +0x00
   void* mpVtblScrollbarDrawable;                                           // +0x04
   uint32_t mRefCount;                                                      // +0x08
   void* mpVtblDrawable;                                                    // +0x0c
 
-  void BaseCtor();                                                         // 0x009838a0 ScrollbarDrawable::ScrollbarDrawable
+  __forceinline void BaseCtor() { __assume(this != 0); ::new (static_cast<void*>(this)) EA::UTFWinControls::ScrollbarConstruction::ScrollbarDrawable(); }   // 0x009838a0
 };
 
 struct ConsoleScrollbarDrawable : public ScrollbarDrawableBase {
@@ -169,9 +172,10 @@ struct PtrDel {
   void Resize(int count, int arg);                                         // 0x009676f0
   uint32_t Avail(int align);                                               // 0x00967770
   void Free(void* p);                                                      // 0x00fd9450
-  void Destroy();                                                          // 0x007e6690
+  void del();                                                              // 0x007e6690
 };
 
+namespace eastl { class StoredList_00a66170 { public: ~StoredList_00a66170(); }; }   // 0x00620230 intrusive_list_base::~intrusive_list_base
 struct ConsoleLineList {
   ConsoleLine* mpNext;                                                     // +0x00
   ConsoleLine* mpPrev;                                                     // +0x04
@@ -182,7 +186,7 @@ struct ConsoleLineList {
     mpPrev = sentinel;
     mpNext = sentinel;
   }
-  void Destroy();                                                          // 0x00620230 intrusive_list_base::~intrusive_list_base
+  void Destroy() { reinterpret_cast<eastl::StoredList_00a66170*>(this)->~StoredList_00a66170(); }
 };
 
 struct ChannelColorNode {
@@ -195,6 +199,8 @@ struct ChannelColorIter {
   ChannelColorNode* mpNode;                                                // +0x00
   ChannelColorNode** mpBucket;                                             // +0x04
 };
+
+class WideHashtable { public: void DoFreeNodes(void** buckets, unsigned int n); };   // 0x00693230
 
 struct ChannelColorMap {
   uint32_t mFunctors;                                                      // +0x00
@@ -210,13 +216,13 @@ struct ChannelColorMap {
     mRehashPolicy.mfGrowthFactor = 2.0f;
     _ReadWriteBarrier();
     mnBucketCount = 1;
-    mpBuckets = static_cast<ChannelColorNode**>(static_cast<void*>(&g_EmptyHashBucket));
+    mpBuckets = static_cast<ChannelColorNode**>(static_cast<void*>(eastl::gpEmptyBucketArray));
     mnElementCount = 0;
     mRehashPolicy.mnNextResize = 0;
   }
-  void DoFreeNodes(ChannelColorNode** buckets, uint32_t n);                // 0x00693230
-  struct ChannelColorIterV_96ab90 find(const char* const& key);              // 0x0096ab90
   ChannelColorNode* DoFindNodeM(ChannelColorNode* node, const char* const& key, uint32_t hash) const;  // 0x0096a620 (thiscall view, this unused)
+  void DoFreeNodes(ChannelColorNode** buckets, uint32_t n) { reinterpret_cast<WideHashtable*>(this)->DoFreeNodes(reinterpret_cast<void**>(buckets), n); }   // 0x00693230
+  struct ChannelColorIterV_96ab90 find(const char* const& key);              // 0x0096ab90
 
   void Destroy()
   {
@@ -607,7 +613,7 @@ bool ConsoleWindow::Init()
     if (mbHasScrollbar) {
       if (mScrollbar.mpObject == 0) {
         WinScrollbarObj* raw = static_cast<WinScrollbarObj*>(
-            AllocAligned(0x2d0, 8, "UTFWin/ConsoleWindow/Scrollbar", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator()));
+            AllocAligned(0x2d0, 8, "UTFWin/ConsoleWindow/Scrollbar", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0()));
         if (raw != 0)
           raw = raw->Ctor();
         EA::UTFWinControls::IWinScrollbar* sb = raw != 0 ? &raw->mScrollbarIface : 0;
@@ -618,7 +624,7 @@ bool ConsoleWindow::Init()
         sbWin->SetFlag(1, true);
 
         ConsoleScrollbarDrawable* rawDrawable = static_cast<ConsoleScrollbarDrawable*>(
-            AllocAligned(0x2c, 4, "UTFWin/ConsoleWindow/ScrollbarDrawable", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator()));
+            AllocAligned(0x2c, 4, "UTFWin/ConsoleWindow/ScrollbarDrawable", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0()));
         ConsoleScrollbarDrawable* drawable = rawDrawable != 0 ? ::new (rawDrawable) ConsoleScrollbarDrawable() : 0;
         sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
         sbWin->SetFill(static_cast<EA::UTFWin::IDrawable*>(static_cast<void*>(drawable)));
@@ -695,7 +701,7 @@ void ConsoleWindow::AppendW(unsigned short* str, uint32_t color)
   ConsoleLine* node = static_cast<ConsoleLine*>(mAllocator.AllocBlock(need, 8));
   node->mColor = color;
   node->mnLength = len;
-  CopyMemoryBlock(node->mText, str, len * 2);
+  memcpy(node->mText, str, len * 2);
   node->mpPrev = mLineList.mpPrev;
   node->mpNext = sentinel;
   mLineList.mpPrev = node;
@@ -826,7 +832,7 @@ void ConsoleWindow::Destroy()
   mTypesetter.~Typesetter();
   mChannelColors.Destroy();
   mLineList.Destroy();
-  mAllocator.Destroy();
+  mAllocator.del();
   WindowTeardown();
 }
 
@@ -900,7 +906,7 @@ void* __stdcall Factory_ConsoleWindow_CreateInstance(int param1, void* allocator
 {
   (void)param1;
   if (allocator == 0)
-    allocator = GetDefaultAllocator();
+    allocator = GetDefaultAllocator_009512c0();
   void* obj = AllocAligned(sizeof(ConsoleWindow), 4,
                            "UTFWin/EA::UTFWinControls::ConsoleWindow", (EA::Allocator::ICoreAllocator*)allocator);
   if (obj != 0) {

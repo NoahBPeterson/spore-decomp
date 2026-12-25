@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e78e70  128  layout: (2026-12-19) 54 diff lines left once message 0x595e0a8 shares the case of 0x10ed852. Retail still holds a comparison with 0x5cab570 that leads to the default, and its compare tree is deeper than ours, so the original has more cases that do nothing. Earlier: message-ID switch: cl's compare tree differs (case-body layout / duplicate cases). difftest UNSUPPORTED (unresolved refs SP_sOnQuitDesktopButtonClick, SP_sOnButtonSaveClick; callee resolution conflict); symbol now resolved

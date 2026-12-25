@@ -61,9 +61,6 @@ namespace Simulator { bool ReadObjectPtr_4f396a66(Simulator::ISerializerReadStre
 struct Stimulus;
 struct StimulusTarget;
 namespace SP { class cSPCreatureBase; }
-struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
-    bool d560(SP::cSPCreatureBase*, float, float);  // 0x00c0d560
-};
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
     void Set4(float*);  // 0x00c886d0
@@ -1202,7 +1199,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
                         }
                         else
                         {
-                            bStimulate = ((CCB_s00c0_ce80*)pCitizen)->d560((SP::cSPCreatureBase*)pAux,
+                            bStimulate = ((SP::cSPCreatureBase*)pCitizen)->CanHear((SP::cSPCreatureBase*)pAux,
                                                                                 fProbeRadius, 1.0f);
                         }
                     }

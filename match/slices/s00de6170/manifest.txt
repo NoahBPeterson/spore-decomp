@@ -1,3 +1,4 @@
 
 slices/s00de6170/s00de6170.cpp  ?DoInsertValue@HintTree@hint_00de6900@@QAE?AUHintIter@2@U32@ABUHintValue@2@UHintTag@2@@Z  00de6900  /O2 /MD /Gy /TP
 slices/s00de6170/s00de6170.cpp  ??0Directory@port_00de67b0@@QAE@XZ  00de67b0  /O2 /MD /Gy /TP /Isrc/game/include
+slices/s00de6170/s00de6170_lift.cpp  ?FUN_00de6170@S1_00de6170@@QAEXXZ  00de6170  /O2 /MD /Gy /TP /GS-

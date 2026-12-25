@@ -185,3 +185,12 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da9ad0@@YAMPAUcCreature_00da9ad0@@IIE@Z  00da9ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daa740@@YAMPAUCreature_s00da_a530@@@Z  00daa740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db1390@@YAXPAUcCitizen_00db1390@@HHHHPAUcEatState_00db1390@@@Z  00db1390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db9f60@SP@@YAXPAUcHealActionState@1@PBUcSPVector3@@@Z  00db9f60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ??0cGroupMovement_s00db_6e60@@QAE@XZ  00db6c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daac00@@YA_NPAUCreature_s00da_a530@@IIIIPAX@Z  00daac00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?CHIEFTAIN_TOOL_INSPECT_Tick@SP@@YA_NPAVcSPCreatureCitizen_s00da_cd40@1@HHHHPAUToolState@1@@Z  00dace20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?IDLE_VIGNETTE_Activate@SP@@YA_NPAVcSPCreatureCitizen_s00da_cd40@1@HHHHHPAUVignetteMem@1@@Z  00dad0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?IDLE_IN_PLACE_Tick@SP@@YA_NPAUCreature_s00da_a530@@IIIIPAXIM@Z  00daafb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_AREA_INTRUDERS_Decide@@YAMPAX@Z  00da9600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_SAVE_BUNDLE_Activate@@YA_NPAUcCitizen_00db1390@@HHHHPAXPAUcBundleStimulus@@@Z  00db10d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_RESET_TOOL_Tick@@YA_NPAUcSPCreatureBase_s00d9_bee0@@HHHHPAUCONJURE_FOOD_out@@@Z  00d9d5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

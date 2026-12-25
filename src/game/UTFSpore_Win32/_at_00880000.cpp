@@ -316,7 +316,7 @@ TextureInfo_s00889f10::TextureInfo_s00889f10()
     m15c = sz;
     m15e = cz;
     m19f = 1;
-    m08 = sz; m0c = sz; m10 = sz; m14 = sz; m18 = sz; m1c = sz; m20 = sz; m24 = sz; m28 = sz; m2c = sz;
+    memset(&m08, 0, 0x28); // m08..m2c
     memset(m50, 0, 0x100);
     memset(m15f, 0, 0x40);
 }

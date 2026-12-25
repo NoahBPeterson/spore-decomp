@@ -1,6 +1,7 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
 #include "EA/IO/IStream.h"
+#include "EA/Variant.h"
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; }}
 struct UIThing {  // defined in SPGonzago/SPUIGlobalUI.cpp
     void OnClick2();  // 0x00e02e80
@@ -12,7 +13,7 @@ void* operator new(size_t size, const char* name, int flags, unsigned debugFlags
 
 struct W4 { float x, y, z, w; };
 
-namespace EA { namespace Allocator { struct FixedAllocatorBase_s0092_6410 { bool Refill(EA::Allocator::CoreBlock_s0092_6410 *, unsigned int); }; }} using ::EA::Allocator::FixedAllocatorBase_s0092_6410;
+namespace EA { namespace Allocator { struct FixedAllocatorBase_s0092_6410 { bool AddCore(EA::Allocator::CoreBlock_s0092_6410 *, unsigned int); }; }} using ::EA::Allocator::FixedAllocatorBase_s0092_6410;
 
 
 struct P4 { int v; };
@@ -81,8 +82,9 @@ void C_0059ee80::Run() {
 }
 
 // @ 0x005a4150
-struct T_005a4150 { T_005a4150(void*); char d[236]; };
-namespace SP { void* CreateSwatchCamera(void* a) { return new("n", 0, 0u, (const char*)0, 0) T_005a4150(a); } }
+struct cPropertyList_s005a2600;
+struct Cam { Cam(cPropertyList_s005a2600*); char d[236]; };   // 0x005a3220, SPGonzago/SPCinematicManager.cpp
+namespace SP { void* CreateSwatchCamera(void* a) { return new("n", 0, 0u, (const char*)0, 0) Cam(static_cast<cPropertyList_s005a2600*>(a)); } }
 namespace SP { void* CreateSwatchCamera() { return CreateSwatchCamera((void*)0); } }
 
 // @ 0x005c3dc0
@@ -96,10 +98,14 @@ void C_005c3dc0::Run() {
 }
 
 // @ 0x005d6fc0
-struct string16_s00d18860 { void appendCStr(const wchar_t* s); void G(const wchar_t*, const wchar_t*); };
+struct Str16 {
+  wchar_t *b, *e, *c; unsigned x; wchar_t* h;
+  __declspec(noinline) Str16& f(const wchar_t* pb, const wchar_t* pe);
+};
+struct string16_s00d18860 { void appendCStr(const wchar_t* s); };
 void string16_s00d18860::appendCStr(const wchar_t* s) {
   const wchar_t* e = s; while (*e) ++e;
-  G(s, s + (e - s)); }
+  reinterpret_cast<Str16*>(this)->f(s, s + (e - s)); }
 
 // @ 0x005e1f80
 #pragma pack(push, 1)
@@ -128,8 +134,8 @@ struct cEditorPlayModeMgr_s0060_ceb0 { char pad[92]; M_0060ceb0_00c2e4e0* p; voi
 void cEditorPlayModeMgr_s0060_ceb0::Update() { if (p) p->FUN_00c2e4e0(); }
 
 // @ 0x0060d990
-struct VariantOps { char pad[16]; unsigned short a, b; void callee(void*); VariantOps* f(void* p); };
-VariantOps* VariantOps::f(void* p) { b = 9; a = 2; callee(p); return this; }
+struct VariantOps { char pad[16]; unsigned short a, b; VariantOps* f(void* p); };
+VariantOps* VariantOps::f(void* p) { b = 9; a = 2; reinterpret_cast<EA::Variant*>(this)->operator=(*static_cast<const EA::Variant*>(p)); return this; }
 
 // @ 0x006158b0
 extern FixedAllocatorBase_s0092_6410 g_015f53e4;
@@ -138,7 +144,7 @@ extern "C" void** FUN_006158b0() throw(...) {
   do {
     void** p = g_015f53f4;
     if (p) { g_015f53f4 = (void**)*p; return p; }
-  } while (g_015f53e4.Refill(0, 0));
+  } while (g_015f53e4.AddCore(0, 0));
   return 0;
 }
 
@@ -165,8 +171,8 @@ extern unsigned int g_015f5628;
 extern "C" void FUN_0061df30(unsigned int p0) throw(...) { g_015f5628 = p0; }
 
 // @ 0x00621c70
-extern unsigned int g_015f5f9c;
-extern "C" unsigned int FUN_00621c70() throw(...) { return g_015f5f9c; }
+extern void* gAppearance1520f9c;   // 0x015f5f9c, SPEditors/_at_00620000.cpp
+extern "C" unsigned int FUN_00621c70() throw(...) { return reinterpret_cast<unsigned int>(gAppearance1520f9c); }
 
 // @ 0x00621ea0
 struct I_00621ea0 { virtual void v0();  virtual void Release(); };
@@ -253,15 +259,11 @@ struct FeedItem { char pad[0xc3]; bool field; void Ext(); void FUN_00667690(bool
 void FeedItem::FUN_00667690(bool a0) { field = a0; Ext(); }
 
 // @ 0x00671ba0
-struct T00671ba0 { short pad[8]; unsigned short a, b; void Init(int); T00671ba0* FUN_00671ba0(int x); };
-T00671ba0* T00671ba0::FUN_00671ba0(int x) { a = 0; b = 0; Init(x); return this; }
+struct T00671ba0 { short pad[8]; unsigned short a, b; T00671ba0* FUN_00671ba0(int x); };
+T00671ba0* T00671ba0::FUN_00671ba0(int x) { a = 0; b = 0; reinterpret_cast<EA::Variant*>(this)->operator=<unsigned int>(*reinterpret_cast<const unsigned int*>(x)); return this; }
 
 // @ 0x00672750
-extern "C" const char kEastlAllocFile[]; extern const char n_00672750[];
-struct Str16 {
-  wchar_t *b, *e, *c; unsigned x; wchar_t* h;
-  Str16& f(const wchar_t* pb, const wchar_t* pe);
-};
+extern "C" const char kEastlAllocFile[]; extern "C" char const kEditorAllocName[];
 Str16& Str16::f(const wchar_t* pb, const wchar_t* pe) {
   if (pb != pe) {
     const unsigned old = (unsigned)(e - b);
@@ -272,7 +274,7 @@ Str16& Str16::f(const wchar_t* pb, const wchar_t* pe) {
       unsigned nc = cap > 8 ? cap * 2 : 8u;
       nc = mx(nc, len);
       ++nc;
-      wchar_t* nb = (wchar_t*)::operator new[](nc * 2, n_00672750, 0, 0, kEastlAllocFile, 0xd1);
+      wchar_t* nb = (wchar_t*)::operator new[](nc * 2, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
       wchar_t* ne;
       ne = cp(b, e, nb);
       ne = cp(pb, pe, ne);
@@ -319,7 +321,7 @@ extern char* g_016c7b88;
 extern "C" unsigned FUN_00efe5a0() throw(...) { return *(unsigned*)(g_016c7b88 + 4); }
 
 // @ 0x00f084a0
-void FUN_00f07c90();
+extern "C" void FUN_00f07c90();
 void FUN_00f084a0() { FUN_00f07c90(); }
 
 // Globals this file owns

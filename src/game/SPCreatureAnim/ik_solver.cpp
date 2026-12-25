@@ -30,11 +30,23 @@ struct Mat3 {
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" float __cdecl Smoothstep(float a, float b, float t);                                  // 0x009b01e0
-extern "C" Vec3* __cdecl QuaternionVectorTransform(Vec3* out, const Quat* q, const Vec3* v);     // 0x0099c1a0
+namespace nSPCreatureAnim { float __cdecl SmoothBlend(float a, float b, float t); }          // 0x009b01e0
+__forceinline float Smoothstep(float a, float b, float t) { return nSPCreatureAnim::SmoothBlend(a, b, t); }
+struct cSPVector3;
+struct cSPQuaternion;
+namespace nSPCreatureAnim { cSPVector3 __cdecl QuatRotate(const cSPQuaternion& q, const cSPVector3& v); }   // 0x0099c1a0
+typedef Vec3* (__cdecl *QuatRotateOut)(Vec3* out, const Quat* q, const Vec3* v);
+__forceinline Vec3* QuaternionVectorTransform(Vec3* out, const Quat* q, const Vec3* v) { return ((QuatRotateOut)&nSPCreatureAnim::QuatRotate)(out, q, v); }
 extern "C" Quat* __cdecl checkerlib_matrix_to_quaternion(Quat* out, const Mat3* m) throw(...);                         // 0x009a4f10
-extern "C" void  __cdecl Matrix33Conjugate(Mat3* out, const Mat3* a, const Mat3* b);            // 0x009e5c30
-extern "C" Vec3* __cdecl SolvePlaneTarget(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d); // 0x009ed8c0
+void Matrix33_Multiply(float* out, const float* a, const float* b);                             // 0x009e5c30
+namespace mig_s009ed8c0 { namespace checkerlib {
+class vector_3_s009e_d8c0;
+vector_3_s009e_d8c0* SolvePlaneTarget(const vector_3_s009e_d8c0* off, const vector_3_s009e_d8c0* n, const vector_3_s009e_d8c0* anchor,
+                                      vector_3_s009e_d8c0* out, float d);   // 0x009ed8c0
+} }
+typedef Vec3* (*SolvePlaneTargetFn)(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d);
+__forceinline Vec3* SolvePlaneTarget(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d)
+{ return ((SolvePlaneTargetFn)&mig_s009ed8c0::checkerlib::SolvePlaneTarget)(off, n, anchor, out, d); }
 extern "C" Quat* __cdecl QuaternionFromTwoVectors(Quat* out, const Vec3* a, const Vec3* b, int flag); // 0x009ac7a0
 
 int g_splineMinCount = 3;    // 0x01550a3c
@@ -48,6 +60,29 @@ float g_leashAlt = 0.0f;          // 0x0166bff4
 int g_collideFlag = 1;       // 0x01550a68
 int g_holdEnabled = 1;       // 0x01550ad4
 float g_blend = 0.0f;             // 0x0166c000
+
+// IK solver tunables and debug switches
+float g_IKSpineCollinearTolerance = 0.01f;    // 0x01550a0c
+float g_IKSpineGoalInvMass = 0.1f;    // 0x01550a18
+int g_IKSpineIterations = 5;    // 0x01550a1c
+int g_IKParticleIterations = 5;    // 0x01550a20
+int g_IKEnforceAltitudes = 1;    // 0x01550a24
+float g_IKInheritGoalsMin = 0.48f;    // 0x01550a2c
+float g_IKInheritGoalsRate = 0.3f;    // 0x01550a30
+float g_IKInheritGoalsBias = 0.4f;    // 0x01550a34
+int g_IKRelaxSpineAlphas = 1;    // 0x01550a38
+int g_IKDebugConstraintLimit = -1;    // 0x01550a40
+int g_IKSpineSoftMode = 1;    // 0x01550a44
+int g_IKPermuteAltitudesNum = 1;    // 0x01550a48
+int g_IKAltitudeNormalize = 1;    // 0x01550a4c
+int g_IKMaxSerialConstraintCount = 256;    // 0x01550a50
+float g_IKSpineSoftAlphaScale = 0.2f;    // 0x01550a54
+float g_IKInheritGoalsExponent = 0.5f;    // 0x01550a5c
+float g_tension = 1.5f;    // 0x01550a64
+bool g_IKOrderConstraintsBackward = true;    // 0x01551630
+bool g_IKOrderLeavesFirst = true;    // 0x01551631
+int g_IKDebugSplines = 0;    // 0x0166bff8
+void* g_IKDebugCreature = 0;    // 0x0166c948 (creature instance data)
 
 static const float g_negOne = -1.0f;      // 0x013eb1bc (-1.0f)
 extern "C" const float DAT_01485720;   // 0x01485720
@@ -441,14 +476,10 @@ struct IkCreature_s009e_5f50 {
 // ---- items of slice s009f9b40_lift begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned char g_015509fc[];
 extern "C" unsigned char g_01550a28[];
-extern "C" void __cdecl FUN_009eab60(...);
-extern "C" void __cdecl FUN_009f3390(...);
-extern "C" int __cdecl FUN_009f3af0(...);
-extern "C" void __cdecl FUN_009f4660(...);
 // ---- items of slice s009f9b40_lift end
 
 // @ 0x009e5c30
-void Matrix33_Multiply(float* out, const float* a, const float* b)
+__declspec(noinline) void Matrix33_Multiply(float* out, const float* a, const float* b)
 {
     float a0 = a[0], a1 = a[1], a2 = a[2];
     float a3 = a[3], a4 = a[4], a5 = a[5];
@@ -483,6 +514,9 @@ void Matrix33_Multiply(float* out, const float* a, const float* b)
 }
 
 #include <math.h>
+float* NormalizeVec3(float* out, const float* v, float* lengthOut);   // 0x009a49d0
+float* __cdecl FUN_0099c0b0(float* out, const float* a, const float* b);   // 0x0099c0b0
+namespace checkerlib { class vector_4; vector_4 __cdecl Normalize(const vector_4& q, float* pLength); }   // 0x0099cae0
 namespace mig_s009e5f50 {
 // checkerlib 4x4 Gauss-Jordan solver (A x = B in place, partial pivoting, B = numRhs 4-vectors).
 // Built /O2 /arch:SSE.  cl itself unrolls the simple loops by four.
@@ -502,7 +536,7 @@ inline void SwapF(float& a, float& b) { float t = a; a = b; b = t; }
 
 // @ 0x009e6040
 // returns false when the matrix is singular.
-bool LinearSolveInPlace(matrix_4x4& m, vector_4_s009e_5f50* bv, int numRhs)
+__declspec(noinline) bool LinearSolveInPlace(matrix_4x4& m, vector_4_s009e_5f50* bv, int numRhs)
 {
     float* a = m.el;
     float* b = (float*)bv;
@@ -574,7 +608,7 @@ public:
 };
 
 // @ 0x009e5f50
-matrix_3x3_s009e_5f50& matrix_3x3_s009e_5f50::ConcatenateYRotation(float angle)
+__declspec(noinline) matrix_3x3_s009e_5f50& matrix_3x3_s009e_5f50::ConcatenateYRotation(float angle)
 {
     const float s = (float)sin(angle);
     const float c = (float)cos(angle);
@@ -591,6 +625,8 @@ matrix_3x3_s009e_5f50& matrix_3x3_s009e_5f50::ConcatenateYRotation(float angle)
 }
 } // namespace checkerlib
 } // namespace mig_s009e5f50
+
+__forceinline void Mat3::RotateY(float angle) { ((mig_s009e5f50::checkerlib::matrix_3x3_s009e_5f50*)this)->ConcatenateYRotation(angle); }
 
 
 // @ 0x009e6740
@@ -630,7 +666,7 @@ void GoalState::MergeThisBIdx(unsigned childIdx)
 }
 
 // @ 0x009e67c0
-void GoalState::MergeChild(unsigned childState, unsigned childIdx)
+__declspec(noinline) void GoalState::MergeChild(unsigned childState, unsigned childIdx)
 {
     unsigned char childFlags = (unsigned char)childState;
     if ((childFlags & 7) == 4)
@@ -795,7 +831,7 @@ IkBonePair* IkBonePair::ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* t
 }
 
 // @ 0x009e6b40
-void IkBonePair::BuildCoefficients(float a, float b, float c, float d)
+__declspec(noinline) void IkBonePair::BuildCoefficients(float a, float b, float c, float d)
 {
     mCoef98 = a - c;
     mCoef9c = 1.0f / a;
@@ -841,7 +877,7 @@ void IkBonePair::BuildCoefficients(float a, float b, float c, float d)
 }
 
 // @ 0x009e6c60
-void IkCreatureClear(IkCreature* obj)
+__declspec(noinline) void IkCreatureClear(IkCreature* obj)
 {
     obj->m18c = 0;
     obj->m22c = 0xffffffff;
@@ -865,7 +901,7 @@ void IkCreatureClear(IkCreature* obj)
 }
 
 // @ 0x009e6cf0
-void Mat3::BuildOuterProduct(const float* v, float a, float b)
+__declspec(noinline) void Mat3::BuildOuterProduct(const float* v, float a, float b)
 {
     float vy = v[1];
     float vz = v[2];
@@ -887,6 +923,8 @@ void Mat3::BuildOuterProduct(const float* v, float a, float b)
 }
 
 #include <math.h>
+__forceinline void Mat3::SetAxisCosSin(const Vec3& axis, float c, float s) { BuildOuterProduct(&axis.x, c, s); }
+
 namespace mig_s009e6e10 {
 // Slice s009e6e10 -- ik_solver.cpp altitude + soft-distance constraint solvers
 // (nSPCreatureAnim).  Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
@@ -936,8 +974,6 @@ struct creature_body_instance_data_s009e_6e10
 };
 
 // debug switches / tunables (.data)
-extern int g_IKAltitudeNormalize;      // 0x01550a4c (1)
-extern int g_IKPermuteAltitudesNum;    // 0x01550a48 (1)
 
 // fast inverse square root (integer bit hack, as in the original)
 static inline float rsqrt_fast(float x)
@@ -1073,7 +1109,7 @@ void SolveAltitudePlane(creature_body_instance_data_s009e_6e10* b0, creature_bod
 }
 
 // @ 0x009e7510
-void EnforceAltitudes(ik_constraint_s009e_6e10* con, int seed)
+__declspec(noinline) void EnforceAltitudes(ik_constraint_s009e_6e10* con, int seed)
 {
     int n = con->num_altitudes;
     if (n == 3)
@@ -1142,7 +1178,7 @@ void EnforceAltitudes(ik_constraint_s009e_6e10* con, int seed)
 }
 
 // @ 0x009e7840
-void SolveSoftDistance(ik_constraint_s009e_6e10* con, int seed, float weight)
+__declspec(noinline) void SolveSoftDistance(ik_constraint_s009e_6e10* con, int seed, float weight)
 {
     if (con->Flags & 0x80)
         return;
@@ -1193,7 +1229,7 @@ void SolveSoftDistance(ik_constraint_s009e_6e10* con, int seed, float weight)
 }
 
 // @ 0x009e7a60
-void SetConstraintAltitudes(creature_body_instance_data_s009e_6e10* a, creature_body_instance_data_s009e_6e10* b,
+__declspec(noinline) void SetConstraintAltitudes(creature_body_instance_data_s009e_6e10* a, creature_body_instance_data_s009e_6e10* b,
                                    creature_body_instance_data_s009e_6e10* c, creature_body_instance_data_s009e_6e10* d,
                                    ik_constraint_s009e_6e10* con)
 {
@@ -1303,7 +1339,8 @@ inline void QuaternionRelative(vector_4_s009e_7bb0& r, const vector_4_s009e_7bb0
     r.w = ((a.y * b.y + a.z * b.z) + a.x * b.x) + a.w * b.w;
 }
 
-vector_3_s009e_7bb0 QuaternionVectorTransform(const vector_4_s009e_7bb0& q, const vector_3_s009e_7bb0& v);   // 0x0099c1a0 (rotate v by q)
+__forceinline vector_3_s009e_7bb0 QuaternionVectorTransform(const vector_4_s009e_7bb0& q, const vector_3_s009e_7bb0& v)   // 0x0099c1a0
+{ return ((vector_3_s009e_7bb0 (__cdecl*)(const vector_4_s009e_7bb0&, const vector_3_s009e_7bb0&))&::nSPCreatureAnim::QuatRotate)(q, v); }
 vector_4_s009e_7bb0 Normalize(const vector_4_s009e_7bb0& q, float* pLength);                       // 0x0099cae0
 }  // namespace checkerlib
 using namespace checkerlib;
@@ -1321,7 +1358,8 @@ struct ik_goals_data_s009e_7bb0
     unsigned char NumBIdx;       // +0x3
 
     ik_goals_data_s009e_7bb0() : TypeAndFlags(4), Reserved(0), ChildIdx(0xff), NumBIdx(0xff) {}
-    void MergeChild(ik_goals_data_s009e_7bb0 child, unsigned long childIdx);  // 0x009e67c0
+    __forceinline void MergeChild(ik_goals_data_s009e_7bb0 child, unsigned long childIdx)  // 0x009e67c0
+    { ((::GoalState*)this)->MergeChild(*(const unsigned*)&child, childIdx); }
 };
 
 struct goal_pos_rot_s009e_7bb0                                   // size 0x24
@@ -1495,7 +1533,7 @@ template <typename T> inline const T& min_ref(const T& a, const T& b) { return (
 // Folds the extra goal of the root body into its goal and derives the root goal position / orientation;
 // rootRot receives the root orientation relative to the rest pose, rootPos the scaled rest centre.
 // @ 0x009e8210
-void IKComputeRootGoal(creature_instance_data_s009e_7bb0* creature, creature_body_instance_data_s009e_7bb0* root,
+__declspec(noinline) void IKComputeRootGoal(creature_instance_data_s009e_7bb0* creature, creature_body_instance_data_s009e_7bb0* root,
                        vector_4_s009e_7bb0* rootRot, vector_3_s009e_7bb0* rootPos)
 {
     const float scale = creature->requested_scale;
@@ -1622,10 +1660,14 @@ namespace checkerlib
 {
 class vector_3_s009e_8860 { public: float x, y, z; };
 class vector_4_s009e_8860 { public: float x, y, z, w; };
-vector_4_s009e_8860 Normalize(const vector_4_s009e_8860& q, float* pLength);    // 0x0099cae0 (out of line, sret)
-vector_3_s009e_8860 QuaternionVectorTransform(const vector_4_s009e_8860& q, const vector_3_s009e_8860& v); // 0x0099c1a0 (sret)
-void Normalize(vector_4_s009e_8860* out, const vector_4_s009e_8860& q, float* pLength);          // out-pointer form
-void QuaternionVectorTransform(vector_3_s009e_8860* out, const vector_4_s009e_8860& q, const vector_3_s009e_8860& v); // out-pointer form
+__forceinline vector_4_s009e_8860 Normalize(const vector_4_s009e_8860& q, float* pLength)   // 0x0099cae0
+{ return ((vector_4_s009e_8860 (__cdecl*)(const vector_4_s009e_8860&, float*))&::checkerlib::Normalize)(q, pLength); }
+__forceinline vector_3_s009e_8860 QuaternionVectorTransform(const vector_4_s009e_8860& q, const vector_3_s009e_8860& v)   // 0x0099c1a0
+{ return ((vector_3_s009e_8860 (__cdecl*)(const vector_4_s009e_8860&, const vector_3_s009e_8860&))&::nSPCreatureAnim::QuatRotate)(q, v); }
+__forceinline void Normalize(vector_4_s009e_8860* out, const vector_4_s009e_8860& q, float* pLength)          // out-pointer form
+{ ((void (__cdecl*)(vector_4_s009e_8860*, const vector_4_s009e_8860&, float*))&::checkerlib::Normalize)(out, q, pLength); }
+__forceinline void QuaternionVectorTransform(vector_3_s009e_8860* out, const vector_4_s009e_8860& q, const vector_3_s009e_8860& v) // out-pointer form
+{ ((void (__cdecl*)(vector_3_s009e_8860*, const vector_4_s009e_8860&, const vector_3_s009e_8860&))&::nSPCreatureAnim::QuatRotate)(out, q, v); }
 }
 using namespace checkerlib;
 
@@ -1683,7 +1725,7 @@ void ik_utils_DelegateGoals(creature_instance_data_s009e_8860* creature, creatur
                             vector_4_s009e_8860* sumRot, ik_goals_data_s009e_8860* goals);                    // 0x009e7bb0
 
 // @ 0x009e8860
-void IKFinishGoals(creature_instance_data_s009e_8860* creature, creature_body_instance_data_s009e_8860* body)
+__declspec(noinline) void IKFinishGoals(creature_instance_data_s009e_8860* creature, creature_body_instance_data_s009e_8860* body)
 {
     int numDelegated = 0, numPos = 0, numRot = 0;
     vector_3_s009e_8860 sumPos = { 0.0f, 0.0f, 0.0f };
@@ -1942,9 +1984,11 @@ class vector_4_s009e_9430
     void __thiscall assign(const vector_4_s009e_9430* src);   // 0x00572600
 };
 
-vector_4_s009e_9430* __cdecl QuatNormalize(vector_4_s009e_9430* out, const vector_4_s009e_9430* in, float* lenOut);  // 0x0099cae0
-vector_3_s009e_9430* __cdecl QuaternionVectorTransform(vector_3_s009e_9430* out, const vector_4_s009e_9430* q,
-                                            const vector_3_s009e_9430* v);                    // 0x0099c1a0
+__forceinline vector_4_s009e_9430* QuatNormalize(vector_4_s009e_9430* out, const vector_4_s009e_9430* in, float* lenOut)  // 0x0099cae0
+{ return ((vector_4_s009e_9430* (__cdecl*)(vector_4_s009e_9430*, const vector_4_s009e_9430*, float*))&::checkerlib::Normalize)(out, in, lenOut); }
+__forceinline vector_3_s009e_9430* QuaternionVectorTransform(vector_3_s009e_9430* out, const vector_4_s009e_9430* q,
+                                            const vector_3_s009e_9430* v)                    // 0x0099c1a0
+{ return ((vector_3_s009e_9430* (__cdecl*)(vector_3_s009e_9430*, const vector_4_s009e_9430*, const vector_3_s009e_9430*))&::nSPCreatureAnim::QuatRotate)(out, q, v); }
 }  // namespace checkerlib
 using namespace checkerlib;
 
@@ -2254,7 +2298,7 @@ void ComputeSplineNormal(creature_body_instance_data_s009e_9430* self, vector_3_
     out->z = n2 * inv;
 }
 // @ 0x009e9af0
-void IKSumDelegatedGoals(creature_instance_data_s009e_9430* creature, creature_body_instance_data_s009e_9430* body,
+__declspec(noinline) void IKSumDelegatedGoals(creature_instance_data_s009e_9430* creature, creature_body_instance_data_s009e_9430* body,
                          int* count, vector_3_s009e_9430* sumPos, vector_4_s009e_9430* sumRot)
 {
     unsigned long numChildren = body->static_data->num_children;
@@ -2360,7 +2404,8 @@ class vector_4_s009e_a370
 { public:
     float x, y, z, w;
 };
-vector_4_s009e_a370 Normalize(const vector_4_s009e_a370& q, float* pLength);   // 0x0099cae0
+__forceinline vector_4_s009e_a370 Normalize(const vector_4_s009e_a370& q, float* pLength)   // 0x0099cae0
+{ return ((vector_4_s009e_a370 (__cdecl*)(const vector_4_s009e_a370&, float*))&::checkerlib::Normalize)(q, pLength); }
 }  // namespace checkerlib
 using namespace checkerlib;
 
@@ -2394,11 +2439,11 @@ struct creature_body_instance_data_s009e_a370   // size 0x2bc (retail)
 typedef char AssertBodySize[sizeof(creature_body_instance_data_s009e_a370) == 0x2bc ? 1 : -1];
 
 // 0x009e9af0
-void IKSumDelegatedGoals(creature_instance_data_s009e_a370* creature, creature_body_instance_data_s009e_a370* body,
-                         int* count, vector_3_s009e_a370* sumPos, vector_4_s009e_a370* sumRot);
+__forceinline void IKSumDelegatedGoals(creature_instance_data_s009e_a370* creature, creature_body_instance_data_s009e_a370* body, int* count, vector_3_s009e_a370* sumPos, vector_4_s009e_a370* sumRot)
+{ ((void (__cdecl*)(creature_instance_data_s009e_a370*, creature_body_instance_data_s009e_a370*, int*, vector_3_s009e_a370*, vector_4_s009e_a370*))&::mig_s009e9430::nSPCreatureAnim::IKSumDelegatedGoals)(creature, body, count, sumPos, sumRot); }   // 0x009e9af0
 
 // @ 0x009ea370
-void IKFinishRetargetGoals(creature_instance_data_s009e_a370* creature, creature_body_instance_data_s009e_a370* body)
+__declspec(noinline) void IKFinishRetargetGoals(creature_instance_data_s009e_a370* creature, creature_body_instance_data_s009e_a370* body)
 {
     int      count = 0;
     vector_3_s009e_a370 sumPos;
@@ -2602,7 +2647,8 @@ public:
         el[5] = 0.0f; el[6] = 0.0f; el[7] = 0.0f;
         el[8] = 1.0f; el[4] = 1.0f; el[0] = 1.0f;
     }
-    void ConcatenateYRotation(float radians);            // 0x009e5f50
+    __forceinline void ConcatenateYRotation(float radians)            // 0x009e5f50
+    { ((::Mat3*)this)->RotateY(radians); }
 };
 
 class matrix_4x4
@@ -2781,7 +2827,8 @@ struct ik_goals_data_s009e_ab60                                  // size 0x4
             break;
         }
     }
-    void MergeChild(ik_goals_data_s009e_ab60 child, unsigned long childIdx);  // 0x009e67c0
+    __forceinline void MergeChild(ik_goals_data_s009e_ab60 child, unsigned long childIdx)  // 0x009e67c0
+    { ((::GoalState*)this)->MergeChild(*(const unsigned*)&child, childIdx); }
 };
 
 struct creature_body_static_data_s009e_ab60                      // retail layout (partial)
@@ -2884,7 +2931,8 @@ struct ik_constraint_s009e_ab60                                  // size 0x10c (
                   creature_body_instance_data_s009e_ab60* bj, vector_3_s009e_ab60* pj, float invmassJ,
                   float restLength, unsigned long flags);                       // 0x009e6a20
     ik_constraint_s009e_ab60(const ik_constraint_s009e_ab60& other);                                  // 0x009be850
-    void SetSoft(float sMin, float sMax, float deltaMin, float deltaMax);       // 0x009e6b40
+    __forceinline void SetSoft(float sMin, float sMax, float deltaMin, float deltaMax)       // 0x009e6b40
+    { ((::IkBonePair*)this)->BuildCoefficients(sMin, sMax, deltaMin, deltaMax); }
 };
 
 struct creature_instance_data_s009e_ab60                         // retail layout (partial)
@@ -2902,16 +2950,9 @@ struct creature_instance_data_s009e_ab60                         // retail layou
 };
 
 // --- tunables / debug switches (.data) ---
-extern float                   g_IKSpineCollinearTolerance;  // 0x01550a0c (0.01)
-extern float                   g_IKSpineSoftDeltaMin;        // 0x01550a10 (0.2)
-extern float                   g_IKSpineGoalInvMass;         // 0x01550a18 (0.1)
-extern int                     g_IKMinSplineSpineCount;      // 0x01550a3c (3)
-extern float                   g_IKInheritGoalsExponent;     // 0x01550a5c (0.5)
-extern int                     g_IKDebugSplines;             // 0x0166bff8
-extern creature_instance_data_s009e_ab60* g_IKDebugCreature;            // 0x0166c948
 
-void IKComputeRootGoal(creature_instance_data_s009e_ab60* creature, creature_body_instance_data_s009e_ab60* root,
-                       const vector_4_s009e_ab60* rootOrientation, vector_3_s009e_ab60* rootPos);             // 0x009e8210
+__forceinline void IKComputeRootGoal(creature_instance_data_s009e_ab60* creature, creature_body_instance_data_s009e_ab60* root, const vector_4_s009e_ab60* rootOrientation, vector_3_s009e_ab60* rootPos)
+{ ((void (__cdecl*)(creature_instance_data_s009e_ab60*, creature_body_instance_data_s009e_ab60*, const vector_4_s009e_ab60*, vector_3_s009e_ab60*))&::mig_s009e7bb0::nSPCreatureAnim::IKComputeRootGoal)(creature, root, rootOrientation, rootPos); }   // 0x009e8210
 void IKBodyGoal(creature_body_instance_data_s009e_ab60* body, const vector_3_s009e_ab60* restPos, const vector_3_s009e_ab60* jointR,
                 vector_3_s009e_ab60* outPos, vector_4_s009e_ab60* outRot);                                    // 0x009e90a0
 void IKBodyGoalAnchored(creature_body_instance_data_s009e_ab60* body, const vector_3_s009e_ab60* restPos,
@@ -2920,10 +2961,11 @@ void IKBodyGoalAnchoredBlend(creature_body_instance_data_s009e_ab60* body, const
                              const vector_3_s009e_ab60* center, bool hasPos, bool hasRot,
                              bool hasPosExtra, bool hasRotExtra);                       // 0x009e9430
 // Sums the goal positions/orientations delegated to this body by its subtree (name guessed).
-void IKSumDelegatedGoals(creature_instance_data_s009e_ab60* creature, creature_body_instance_data_s009e_ab60* body,
-                         int* count, vector_3_s009e_ab60* sumPos, vector_4_s009e_ab60* sumRot);               // 0x009e9af0
+__forceinline void IKSumDelegatedGoals(creature_instance_data_s009e_ab60* creature, creature_body_instance_data_s009e_ab60* body, int* count, vector_3_s009e_ab60* sumPos, vector_4_s009e_ab60* sumRot)
+{ ((void (__cdecl*)(creature_instance_data_s009e_ab60*, creature_body_instance_data_s009e_ab60*, int*, vector_3_s009e_ab60*, vector_4_s009e_ab60*))&::mig_s009e9430::nSPCreatureAnim::IKSumDelegatedGoals)(creature, body, count, sumPos, sumRot); }   // 0x009e9af0
 // Root pass after the per-body retarget (name guessed).
-void IKFinishRetargetGoals(creature_instance_data_s009e_ab60* creature, creature_body_instance_data_s009e_ab60* root); // 0x009ea370
+__forceinline void IKFinishRetargetGoals(creature_instance_data_s009e_ab60* creature, creature_body_instance_data_s009e_ab60* root)
+{ ((void (__cdecl*)(creature_instance_data_s009e_ab60*, creature_body_instance_data_s009e_ab60*))&::mig_s009ea370::nSPCreatureAnim::IKFinishRetargetGoals)(creature, root); }   // 0x009ea370
 
 // a * conjugate(b): the rotation that takes b to a.
 inline vector_4_s009e_ab60 QuaternionProductConjugate(const vector_4_s009e_ab60& a, const vector_4_s009e_ab60& b)
@@ -2951,7 +2993,7 @@ inline void SetZero(vector_4_s009e_ab60& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f
 inline void Scale(vector_3_s009e_ab60& v, float s) { v.x = v.x * s; v.y = v.y * s; v.z = v.z * s; }
 
 // @ 0x009eab60
-void IKCreatureRetargetGoals(creature_instance_data_s009e_ab60& c, const vector_4_s009e_ab60& rootRot)
+__declspec(noinline) void IKCreatureRetargetGoals(creature_instance_data_s009e_ab60& c, const vector_4_s009e_ab60& rootRot)
 {
     creature_body_instance_data_s009e_ab60* root = &c.Bodies[0];
     vector_3_s009e_ab60 rootPos;
@@ -3115,7 +3157,7 @@ void IKCreatureRetargetGoals(creature_instance_data_s009e_ab60& c, const vector_
             if (k.Flags & 1)
             {
                 k.spine_chord_rest_length = k.spine_chord_rest_length * scaleRatio;
-                if (k.spine_count >= g_IKMinSplineSpineCount)
+                if (k.spine_count >= g_splineMinCount)
                 {
                     Scale(k.spine_spline_i.coef0, scaleRatio);
                     Scale(k.spine_spline_i.coef1, scaleRatio);
@@ -3356,17 +3398,16 @@ struct Anim {
 };
 
 extern "C" {
-    Vec3* __cdecl FUN_0099c1a0(Vec3* out, const Quat* q, const Vec3* v);                  // QuaternionVectorTransform
-    Quat* __cdecl FUN_0099c0b0(Quat* out, const Quat* a, const Quat* b);                  // QuaternionProduct
     void  __cdecl FUN_009ac7a0(Quat* out, const Vec3* a, const Vec3* b, int flag);        // QuaternionFromTwoVectors
-    Vec3* __cdecl FUN_009a49d0(Vec3* out, const Vec3* v, float* lengthOut);               // NormalizeVec3
     // 0x009ec360: register convention in the original (EAX = bone, ESI = quaternion); modeled as
     // ordinary leading arguments.
     void  __cdecl FUN_009ec360(Bone* bone, const Quat* q, const Vec3* tan, const Vec3* up);
 }
-extern float g_stretch;         // 0x01550a10 (0.2)
-extern float g_tension;         // 0x01550a64 (1.5)
-extern int   g_splineMinCount;  // 0x01550a3c (3)
+
+__forceinline Vec3* QuatRotateInto(Vec3* out, const Quat* q, const Vec3* v)
+{ return ((Vec3* (__cdecl*)(Vec3*, const Quat*, const Vec3*))&::nSPCreatureAnim::QuatRotate)(out, q, v); }
+__forceinline Quat* QuatProduct(Quat* out, const Quat* a, const Quat* b) { return (Quat*)::FUN_0099c0b0(&out->x, &a->x, &b->x); }
+__forceinline Vec3* NormalizeInto(Vec3* out, const Vec3* v, float* lengthOut) { return (Vec3*)::NormalizeVec3(&out->x, &v->x, lengthOut); }
 
 struct QuatRect {               // EA::RectT<float> used as a 16-byte copy
     float v[4];
@@ -3404,14 +3445,14 @@ static __forceinline void UpdatePivot(IkSolver* s, Bone* b)
     v.y = b->def->pivot.y * scale;
     v.z = b->def->pivot.z * scale;
     Vec3 tmp;
-    Vec3* r = FUN_0099c1a0(&tmp, &b->quat, &v);
+    Vec3* r = QuatRotateInto(&tmp, &b->quat, &v);
     b->pivotPos.x = b->pos.x - r->x;
     b->pivotPos.y = b->pos.y - r->y;
     b->pivotPos.z = b->pos.z - r->z;
     b->dirty = 1;
 }
 
-void IkSolver::UpdateBone(Bone* b)
+__declspec(noinline) void IkSolver::UpdateBone(Bone* b)
 {
     if ((b->mode & 7) == 4)
         return;
@@ -3425,7 +3466,7 @@ void IkSolver::UpdateBone(Bone* b)
             Bone* e = c->end;
             Vec3 d = b->pos - e->pos;
             float dx = d.x, dy = d.y, dz = d.z;
-            float limit = (g_stretch + 1.0f) * c->reach;
+            float limit = (kLimbRatioGain + 1.0f) * c->reach;
             float dist = Sqrt((dx * dx + dy * dy) + dz * dz) + 1e-08f;
             if (dist > limit) {
                 float s = limit / dist;
@@ -3468,8 +3509,8 @@ void IkSolver::UpdateBone(Bone* b)
                 d.z = e->pos.z - s2->pos.z;
                 Quat q, t1, t2;
                 FUN_009ac7a0(&q, &b->v248, &d, 0);
-                Quat* m = FUN_0099c0b0(&t1, &q, rootQuat);
-                FUN_0099c0b0(&t2, m, &b->def->q118);
+                Quat* m = QuatProduct(&t1, &q, rootQuat);
+                QuatProduct(&t2, m, &b->def->q118);
                 FUN_009ec360(b, &t2, &b->ctxA->startTan, &b->ctxA->startUp);
             } else {
                 Bone* e = a->end;
@@ -3486,11 +3527,11 @@ void IkSolver::UpdateBone(Bone* b)
                     diff.x = e->ctxA->end->pos.x - b->pos.x;
                     diff.y = e->ctxA->end->pos.y - b->pos.y;
                     diff.z = e->ctxA->end->pos.z - b->pos.z;
-                    dir = FUN_009a49d0(&tmp, &diff, 0);
+                    dir = NormalizeInto(&tmp, &diff, 0);
                 } else {
-                    Vec3* r = FUN_0099c1a0(&tmp, &e->ref8->restQuat, &a->endTan);
+                    Vec3* r = QuatRotateInto(&tmp, &e->ref8->restQuat, &a->endTan);
                     x = *r;
-                    dir = FUN_0099c1a0(&tmp, &e->ref8->quat, &a->endTan);
+                    dir = QuatRotateInto(&tmp, &e->ref8->quat, &a->endTan);
                 }
                 Vec3 d0;
                 d0.x = dir->x; d0.y = dir->y; d0.z = dir->z;
@@ -3527,15 +3568,15 @@ void IkSolver::UpdateBone(Bone* b)
                     ((Vec4*)&q)->Normalize(0);
                 }
                 Quat t1, t2;
-                Quat* m = FUN_0099c0b0(&t1, &q, rootQuat);
-                FUN_0099c0b0(&t2, m, &b->def->q118);
+                Quat* m = QuatProduct(&t1, &q, rootQuat);
+                QuatProduct(&t2, m, &b->def->q118);
                 FUN_009ec360(b, &t2, &a->startTan, &a->startUp);
             }
         } else {
             Ctx* c2 = b->ctxB;
             if (c2 != 0) {
                 Quat t;
-                FUN_0099c0b0(&t, &b->ref8->quat, &b->def->q128);
+                QuatProduct(&t, &b->ref8->quat, &b->def->q128);
                 FUN_009ec360(b, &t, &c2->endTan, &c2->endUp);
             } else {
                 ((QuatRect*)&b->quat)->operator=(*(QuatRect*)&b->restQuat);
@@ -3575,6 +3616,8 @@ struct IkBody {
 extern float g_ikHeavyWeight;         // 0x01550a04 (same constant as slice s009f09a0)
 
 } // namespace mig_s009ecac0
+
+__forceinline void IKContext::UpdateBone(Body* p) { ((mig_s009ecac0::IkSolver*)this)->UpdateBone((mig_s009ecac0::Bone*)p); }
 
 
 // @ 0x009ed370
@@ -3664,20 +3707,23 @@ class matrix_3x3_s009e_d8c0
 { public:
     float el[9];
     // Rotation about a unit axis built from cos/sin (Rodrigues).
-    void SetAxisCosSin(const vector_3_s009e_d8c0& axis, float c, float s);   // 0x009e6cf0
+    __forceinline void SetAxisCosSin(const vector_3_s009e_d8c0& axis, float c, float s)   // 0x009e6cf0
+    { ((::Mat3*)this)->BuildOuterProduct((const float*)&axis, c, s); }
 };
 
 // Normalised copy of a vector with an optional length out.
-extern "C" vector_3_s009e_d8c0* __cdecl NormalizeVec3(vector_3_s009e_d8c0* out, const vector_3_s009e_d8c0* in, float* lengthOut);   // 0x009a49d0
+__forceinline vector_3_s009e_d8c0* NormalizeVec3(vector_3_s009e_d8c0* out, const vector_3_s009e_d8c0* in, float* lengthOut)   // 0x009a49d0
+{ return (vector_3_s009e_d8c0*)::NormalizeVec3(&out->x, &in->x, lengthOut); }
 // Two orthonormal vectors perpendicular to `dir`.
-extern "C" void __cdecl PerpPair(const vector_3_s009e_d8c0* dir, vector_3_s009e_d8c0* o1, vector_3_s009e_d8c0* o2);                 // 0x009a4a70
+__forceinline void PerpPair(const vector_3_s009e_d8c0* dir, vector_3_s009e_d8c0* o1, vector_3_s009e_d8c0* o2)                 // 0x009a4a70
+{ ::PerpPair((float*)dir, &o1->x, &o2->x); }
 
 // The point on the plane { x : n.x = d } that is at the same distance from `anchor` as `off`
 // describes:  moved = off + n*d - n*(n.(anchor+off)), perp = off - n*(n.off),
 // disc = (perp.moved)^2 - (|moved|^2 - |off|^2)*|perp|^2,
 // t = (sqrt(disc) - perp.moved) / (|perp|^2 + 1e-8), out = anchor + perp*t + moved.
 // @ 0x009ed8c0
-vector_3_s009e_d8c0* SolvePlaneTarget(const vector_3_s009e_d8c0* off, const vector_3_s009e_d8c0* n, const vector_3_s009e_d8c0* anchor,
+__declspec(noinline) vector_3_s009e_d8c0* SolvePlaneTarget(const vector_3_s009e_d8c0* off, const vector_3_s009e_d8c0* n, const vector_3_s009e_d8c0* anchor,
                            vector_3_s009e_d8c0* out, float d)
 {
     float nx = n->x, ny = n->y, nz = n->z;
@@ -3759,7 +3805,7 @@ struct quaternion
 };
 
 // @ 0x009edcf0
-quaternion* quaternion::FromAxisSC(const vector_3_s009e_d8c0* axis, float s, float c, int flag)
+__declspec(noinline) quaternion* quaternion::FromAxisSC(const vector_3_s009e_d8c0* axis, float s, float c, int flag)
 {
     float px = axis->x * c;
     float py = axis->y * c;
@@ -3779,6 +3825,11 @@ quaternion* quaternion::FromAxisSC(const vector_3_s009e_d8c0* axis, float s, flo
 }
 } // namespace checkerlib
 } // namespace mig_s009ed8c0
+
+__forceinline Quat* Quat::FromAxisSC(const Vec3* axis, float s, float c, int flag)
+{
+    return (Quat*)((mig_s009ed8c0::checkerlib::quaternion*)this)->FromAxisSC((const mig_s009ed8c0::checkerlib::vector_3_s009e_d8c0*)axis, s, c, flag);
+}
 
 
 // @ 0x009eddc0
@@ -4024,7 +4075,7 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
         do {
             Mat3 local, conj, rq, rt, rm;
             QuatToMat3(local, n->localRot.x, n->localRot.y, n->localRot.z, n->localRot.w);
-            Matrix33Conjugate(&conj, &local, &accum);
+            Matrix33_Multiply(conj.m, local.m, accum.m);
 
             QuatToMat3(rq, n->quat.x, n->quat.y, n->quat.z, n->quat.w);
             // rt = rq * conj
@@ -4310,7 +4361,7 @@ void IKContext::FollowBodyRig(Body* node)
 }
 
 // @ 0x009f1730
-void IKContext::ComputeBodyParticles(Body* node)
+__declspec(noinline) void IKContext::ComputeBodyParticles(Body* node)
 {
     struct H {
         static Vec3 Scale(const Vec3& v, float s) {
@@ -4784,6 +4835,7 @@ void __stdcall IKSolveParticles(IKContext* ctx, Body* root)
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+struct IKVec { void Resize(unsigned int n); };   // 0x009c2ef0
 namespace mig_s009f3390 {
 // Slice s009f3390 -- nSPCreatureAnim IK solver iteration helpers (ik_solver.cpp).
 //
@@ -4951,7 +5003,8 @@ struct ik_constraint_s009f_3390                                  // size 0x10c (
     ik_constraint_s009f_3390(creature_body_instance_data_s009f_3390* bi, creature_body_instance_data_s009f_3390* bj,
                   float restLength, unsigned long flags);                       // 0x009e68f0
     ik_constraint_s009f_3390(const ik_constraint_s009f_3390& other);                                  // 0x009be850
-    void SetSoft(float sMin, float sMax, float deltaMin, float deltaMax);       // 0x009e6b40
+    __forceinline void SetSoft(float sMin, float sMax, float deltaMin, float deltaMax)       // 0x009e6b40
+    { ((::IkBonePair*)this)->BuildCoefficients(sMin, sMax, deltaMin, deltaMax); }
 };
 
 struct creature_instance_data_s009f_3390                         // retail layout (partial)
@@ -4968,33 +5021,23 @@ struct creature_instance_data_s009f_3390                         // retail layou
 };
 
 // --- tunables / debug switches (.data) ---
-extern int    g_IKSpineIterations;                 // 0x01550a1c (5)
-extern int    g_IKParticleIterations;              // 0x01550a20 (5)
-extern int    g_IKEnforceAltitudes;                // 0x01550a24 (1)
-extern float  g_IKInheritGoalsMin;                 // 0x01550a2c (0.48)
-extern float  g_IKInheritGoalsRate;                // 0x01550a30 (0.3)
-extern float  g_IKInheritGoalsBias;                // 0x01550a34 (0.4)
-extern int    g_IKRelaxSpineAlphas;                // 0x01550a38 (1)
-extern int    g_IKDebugConstraintLimit;            // 0x01550a40 (-1)
-extern int    g_IKSpineSoftMode;                   // 0x01550a44 (1)
-extern int    g_IKMaxSerialConstraintCount;        // 0x01550a50 (256)
-extern float  g_IKSpineSoftAlphaScale;             // 0x01550a54 (0.2)
-extern bool   g_IKOrderConstraintsBackward;        // 0x01551630 (1): constraints relaxed backward
-extern bool   g_IKOrderLeavesFirst;                // 0x01551631 (1): 009f3af0 body order (leaf first)
-extern int    g_IKDebugSplines;                    // 0x0166bff8
-extern creature_instance_data_s009f_3390* g_IKDebugCreature;  // 0x0166c948
 
 // --- other ik_solver functions (each read their creature/handle from a register) ---
-void IKSolveSoftDistance(ik_constraint_s009f_3390* c, int iteration, float weight);   // 0x009e7840
+__forceinline void IKSolveSoftDistance(ik_constraint_s009f_3390* c, int iteration, float weight)
+{ ((void (__cdecl*)(ik_constraint_s009f_3390*, int, float))&::mig_s009e6e10::nSPCreatureAnim::SolveSoftDistance)(c, iteration, weight); }   // 0x009e7840
 void IKEnforceAltitudesClash(ik_constraint_s009f_3390* c, int iteration);             // 0x009e7510 (unused)
-void IKComputeBodyParticles(creature_instance_data_s009f_3390* c, int zero);          // 0x009f1730
-void IKWriteParticles(void* handle, creature_instance_data_s009f_3390* c);            // 0x009f2970
+__forceinline void IKComputeBodyParticles(creature_instance_data_s009f_3390* c, int zero)          // 0x009f1730
+{ ((::IKContext*)c)->ComputeBodyParticles((::Body*)zero); }
+__forceinline void IKWriteParticles(void* handle, creature_instance_data_s009f_3390* c)            // 0x009f2970
+{ ::IKContext_WriteParticles((::IKContext*)handle, (::BodyStatic**)c); }
 void* IKGetParticleContext(int unused);                                    // 0x009ed560
-void IKSolveParticles(void* ctx, void* particles);                         // 0x009f2a00
+__forceinline void IKSolveParticles(void* ctx, void* particles)                         // 0x009f2a00
+{ ::IKSolveParticles((::IKContext*)ctx, (::Body*)particles); }
 
 // Enforce the altitude limits of one spine-tip body; like IKSolveSpineAlphas its creature
 // argument travels in a register, so this is modeled as a plain single-body helper.
-void IKEnforceAltitudesBody(creature_body_instance_data_s009f_3390* b, int iteration);  // 0x009e7510
+__forceinline void IKEnforceAltitudesBody(creature_body_instance_data_s009f_3390* b, int iteration)
+{ ((void (__cdecl*)(creature_body_instance_data_s009f_3390*, int))&::mig_s009e6e10::nSPCreatureAnim::EnforceAltitudes)(b, iteration); }   // 0x009e7510
 
 // The body whose spine sits above b, one chain level up (0 when b is the chain end).
 inline creature_body_instance_data_s009f_3390* IKSpineParent(creature_body_instance_data_s009f_3390* b)
@@ -5012,7 +5055,7 @@ inline ik_constraint_s009f_3390* IKEndSpineConstraint(creature_body_instance_dat
 // Spine alpha relaxation + distance/inherit solve. `creature` arrives in eax.
 // ---------------------------------------------------------------------------
 // @ 0x009f3390
-void IKSolveSpineAlphas(creature_instance_data_s009f_3390* creature, int unused)
+__declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* creature, int unused)
 {
     const int numBodies    = (int)((creature->Bodies.mpEnd - creature->Bodies.mpBegin)
                                    / (int)sizeof(creature_body_instance_data_s009f_3390));
@@ -5151,7 +5194,7 @@ void IKSolveSpineAlphas(creature_instance_data_s009f_3390* creature, int unused)
 // the altitude limits from the spine tip down. `creature` is at [esp+4].
 // ---------------------------------------------------------------------------
 // @ 0x009f3af0
-void IKSolveDistances(creature_instance_data_s009f_3390* creature, int unused)
+__declspec(noinline) void IKSolveDistances(creature_instance_data_s009f_3390* creature, int unused)
 {
     const int numBodies = (int)((creature->Bodies.mpEnd - creature->Bodies.mpBegin)
                                 / (int)sizeof(creature_body_instance_data_s009f_3390));
@@ -5322,7 +5365,7 @@ creature_body_instance_data_s009f_3390* AddSerialSpineConstraint(
 // Returns false when there is no chain above `body`. Both arguments are on the stack.
 // ---------------------------------------------------------------------------
 // @ 0x009f4100
-bool AddSerialSpineConstraints(eastl::vector_s009f_3390<ik_constraint_s009f_3390, eastl::sp_vector_allocator_s009f_3390>* constraints,
+__declspec(noinline) bool AddSerialSpineConstraints(eastl::vector_s009f_3390<ik_constraint_s009f_3390, eastl::sp_vector_allocator_s009f_3390>* constraints,
                                creature_body_instance_data_s009f_3390* body)
 {
     int count = 0;
@@ -5362,7 +5405,7 @@ namespace nSPCreatureAnim {}
 // eastl vector_s009f_3390<ik_constraint_s009f_3390> grow-and-insert slow path.
 // ---------------------------------------------------------------------------
 // @ 0x009f3e20
-void eastl::vector_s009f_3390<nSPCreatureAnim::ik_constraint_s009f_3390, eastl::sp_vector_allocator_s009f_3390>::DoInsertValue(
+__declspec(noinline) void eastl::vector_s009f_3390<nSPCreatureAnim::ik_constraint_s009f_3390, eastl::sp_vector_allocator_s009f_3390>::DoInsertValue(
     nSPCreatureAnim::ik_constraint_s009f_3390* position, const nSPCreatureAnim::ik_constraint_s009f_3390& value)
 {
     if (mpEnd == mpCapacity)
@@ -5451,7 +5494,11 @@ public:
     }
 
 protected:
-    void DoInsertValue(T* position, const T& value);     // 0x009f3e20 (ik_constraint_s009f_41b0)
+    __forceinline void DoInsertValue(T* position, const T& value)     // 0x009f3e20 (ik_constraint_s009f_41b0)
+    {
+        ((::mig_s009f3390::eastl::vector_s009f_3390< ::mig_s009f3390::nSPCreatureAnim::ik_constraint_s009f_3390, ::mig_s009f3390::eastl::sp_vector_allocator_s009f_3390>*)this)
+            ->DoInsertValue((::mig_s009f3390::nSPCreatureAnim::ik_constraint_s009f_3390*)position, *(const ::mig_s009f3390::nSPCreatureAnim::ik_constraint_s009f_3390*)&value);
+    }
 };
 } // namespace eastl
 
@@ -5600,14 +5647,13 @@ static inline float DistYX_Z(const vector_3_s009f_41b0& a, const vector_3_s009f_
     return (float)sqrt(((double)dy * dy + dx * dx) + (double)dz * dz);
 }
 
-void SetConstraintAltitudes(creature_body_instance_data_s009f_41b0* a, creature_body_instance_data_s009f_41b0* b,
-                            creature_body_instance_data_s009f_41b0* c, creature_body_instance_data_s009f_41b0* d,
-                            ik_constraint_s009f_41b0* con);                                 // 0x009e7a60
+__forceinline void SetConstraintAltitudes(creature_body_instance_data_s009f_41b0* a, creature_body_instance_data_s009f_41b0* b, creature_body_instance_data_s009f_41b0* c, creature_body_instance_data_s009f_41b0* d, ik_constraint_s009f_41b0* con)
+{ ((void (__cdecl*)(creature_body_instance_data_s009f_41b0*, creature_body_instance_data_s009f_41b0*, creature_body_instance_data_s009f_41b0*, creature_body_instance_data_s009f_41b0*, ik_constraint_s009f_41b0*))&::mig_s009e6e10::nSPCreatureAnim::SetConstraintAltitudes)(a, b, c, d, con); }   // 0x009e7a60
 bool ComputeAltitudeLine(const vector_3_s009f_41b0& a, const vector_3_s009f_41b0& b, const vector_3_s009f_41b0& c,
                          float* outDist, vector_3_s009f_41b0* outNormal);                   // 0x009e6e10
 
 // @ 0x009f41b0
-unsigned long AddCrossConstraints(creature_instance_data_s009f_41b0* creature,
+__declspec(noinline) unsigned long AddCrossConstraints(creature_instance_data_s009f_41b0* creature,
                                   creature_body_instance_data_s009f_41b0* body, unsigned long flags)
 {
     ik_constraint_vector& constraints = creature->ik_constraints;
@@ -5729,7 +5775,7 @@ public:
     T& operator[](size_type n) { return *(mpBegin + n); }
     T& back() { return *(mpEnd - 1); }
 
-    void resize(size_type n);                            // 0x009c2ef0 (ik_constraint_s009f_4660)
+    __forceinline void resize(size_type n) { ((::IKVec*)this)->Resize(n); }  // 0x009c2ef0 (ik_constraint_s009f_4660)
 
     void push_back(const T& value)
     {
@@ -5740,7 +5786,11 @@ public:
     }
 
 protected:
-    void DoInsertValue(T* position, const T& value);     // 0x009f3e20 (ik_constraint_s009f_4660)
+    __forceinline void DoInsertValue(T* position, const T& value)     // 0x009f3e20 (ik_constraint_s009f_4660)
+    {
+        ((::mig_s009f3390::eastl::vector_s009f_3390< ::mig_s009f3390::nSPCreatureAnim::ik_constraint_s009f_3390, ::mig_s009f3390::eastl::sp_vector_allocator_s009f_3390>*)this)
+            ->DoInsertValue((::mig_s009f3390::nSPCreatureAnim::ik_constraint_s009f_3390*)position, *(const ::mig_s009f3390::nSPCreatureAnim::ik_constraint_s009f_3390*)&value);
+    }
 };
 } // namespace eastl
 
@@ -5769,7 +5819,8 @@ public:
         el[5] = 0.0f; el[6] = 0.0f; el[7] = 0.0f;
         el[8] = 1.0f; el[4] = 1.0f; el[0] = 1.0f;
     }
-    void ConcatenateYRotation(float radians);            // 0x009e5f50
+    __forceinline void ConcatenateYRotation(float radians)            // 0x009e5f50
+    { ((::Mat3*)this)->RotateY(radians); }
 };
 
 class matrix_4x4
@@ -5881,10 +5932,12 @@ inline vector_3_s009f_4660 QuaternionVectorTransformInverse(const vector_4_s009f
     return QuaternionVectorTransform(QuaternionConjugate(q), v);
 }
 
-vector_4_s009f_4660   matrix_to_quaternion(const matrix_3x3_s009f_4660& m);                                  // 0x009a4f10
+__forceinline vector_4_s009f_4660 matrix_to_quaternion(const matrix_3x3_s009f_4660& m)   // 0x009a4f10
+{ return ((vector_4_s009f_4660 (__cdecl*)(const matrix_3x3_s009f_4660&))&::checkerlib_matrix_to_quaternion)(m); }
 matrix_3x3_s009f_4660 RotationAtoB(const vector_3_s009f_4660& a, const vector_3_s009f_4660& b, float* pCos,
                         const matrix_3x3_s009f_4660* pFallback);                                  // 0x009edb70
-bool       LinearSolveInPlace(matrix_4x4& a, vector_4_s009f_4660* b, int numRhs);                  // 0x009e6040
+__forceinline bool LinearSolveInPlace(matrix_4x4& a, vector_4_s009f_4660* b, int numRhs)                  // 0x009e6040
+{ return ((bool (__cdecl*)(matrix_4x4&, vector_4_s009f_4660*, int))&::mig_s009e5f50::checkerlib::LinearSolveInPlace)(a, b, numRhs); }
 
 // Orthonormal frame with the given column vectors: [n | t | n x t].
 inline matrix_3x3_s009f_4660 FrameFromNormalTangent(const vector_3_s009f_4660& n, const vector_3_s009f_4660& t)
@@ -5948,7 +6001,8 @@ struct ik_goals_data_s009f_4660                                  // size 0x4
             break;
         }
     }
-    void MergeChild(ik_goals_data_s009f_4660 child, unsigned long childIdx);  // 0x009e67c0
+    __forceinline void MergeChild(ik_goals_data_s009f_4660 child, unsigned long childIdx)  // 0x009e67c0
+    { ((::GoalState*)this)->MergeChild(*(const unsigned*)&child, childIdx); }
 };
 
 struct creature_body_static_data_s009f_4660                      // retail layout (partial)
@@ -6051,7 +6105,8 @@ struct ik_constraint_s009f_4660                                  // size 0x10c (
                   creature_body_instance_data_s009f_4660* bj, vector_3_s009f_4660* pj, float invmassJ,
                   float restLength, unsigned long flags);                       // 0x009e6a20
     ik_constraint_s009f_4660(const ik_constraint_s009f_4660& other);                                  // 0x009be850
-    void SetSoft(float sMin, float sMax, float deltaMin, float deltaMax);       // 0x009e6b40
+    __forceinline void SetSoft(float sMin, float sMax, float deltaMin, float deltaMax)       // 0x009e6b40
+    { ((::IkBonePair*)this)->BuildCoefficients(sMin, sMax, deltaMin, deltaMax); }
 };
 
 struct creature_instance_data_s009f_4660                         // retail layout (partial)
@@ -6069,22 +6124,16 @@ struct creature_instance_data_s009f_4660                         // retail layou
 };
 
 // --- tunables / debug switches (.data) ---
-extern float                   g_IKSpineCollinearTolerance;  // 0x01550a0c (0.01)
-extern float                   g_IKSpineSoftDeltaMin;        // 0x01550a10 (0.2)
-extern float                   g_IKSpineGoalInvMass;         // 0x01550a18 (0.1)
-extern int                     g_IKMinSplineSpineCount;      // 0x01550a3c (3)
-extern float                   g_IKInheritGoalsExponent;     // 0x01550a5c (0.5)
-extern int                     g_IKDebugSplines;             // 0x0166bff8
-extern creature_instance_data_s009f_4660* g_IKDebugCreature;            // 0x0166c948
 
 // --- same-TU helpers (`IKCreatureToGoals'::ik_utils / nest) and other ik_solver functions ---
-void ik_utils_Clear(creature_body_instance_data_s009f_4660& body);                                 // 0x009e6c60
-void ik_utils_DelegateGoals(creature_instance_data_s009f_4660* creature, creature_body_instance_data_s009f_4660* body,
-                            int* numDelegated, int* numPos, int* numRot, vector_3_s009f_4660* sumPos,
-                            vector_4_s009f_4660* sumRot, ik_goals_data_s009f_4660* goals);                    // 0x009e7bb0
-void IKComputeRootGoal(creature_instance_data_s009f_4660* creature, creature_body_instance_data_s009f_4660* root,
-                       const vector_4_s009f_4660* rootOrientation, vector_3_s009f_4660* rootPos);             // 0x009e8210
-void IKFinishGoals(creature_instance_data_s009f_4660* creature, creature_body_instance_data_s009f_4660* root); // 0x009e8860
+__forceinline void ik_utils_Clear(creature_body_instance_data_s009f_4660& body)
+{ ((void (__cdecl*)(creature_body_instance_data_s009f_4660&))&::IkCreatureClear)(body); }   // 0x009e6c60
+__forceinline void ik_utils_DelegateGoals(creature_instance_data_s009f_4660* creature, creature_body_instance_data_s009f_4660* body, int* numDelegated, int* numPos, int* numRot, vector_3_s009f_4660* sumPos, vector_4_s009f_4660* sumRot, ik_goals_data_s009f_4660* goals)
+{ ((void (__cdecl*)(creature_instance_data_s009f_4660*, creature_body_instance_data_s009f_4660*, int*, int*, int*, vector_3_s009f_4660*, vector_4_s009f_4660*, ik_goals_data_s009f_4660*))&::mig_s009e7bb0::nSPCreatureAnim::ik_utils_DelegateGoals)(creature, body, numDelegated, numPos, numRot, sumPos, sumRot, goals); }   // 0x009e7bb0
+__forceinline void IKComputeRootGoal(creature_instance_data_s009f_4660* creature, creature_body_instance_data_s009f_4660* root, const vector_4_s009f_4660* rootOrientation, vector_3_s009f_4660* rootPos)
+{ ((void (__cdecl*)(creature_instance_data_s009f_4660*, creature_body_instance_data_s009f_4660*, const vector_4_s009f_4660*, vector_3_s009f_4660*))&::mig_s009e7bb0::nSPCreatureAnim::IKComputeRootGoal)(creature, root, rootOrientation, rootPos); }   // 0x009e8210
+__forceinline void IKFinishGoals(creature_instance_data_s009f_4660* creature, creature_body_instance_data_s009f_4660* root)
+{ ((void (__cdecl*)(creature_instance_data_s009f_4660*, creature_body_instance_data_s009f_4660*))&::mig_s009e8860::nSPCreatureAnim::IKFinishGoals)(creature, root); }   // 0x009e8860
 void IKBodyGoal(creature_body_instance_data_s009f_4660* body, const vector_3_s009f_4660* restPos, const vector_3_s009f_4660* jointR,
                 vector_3_s009f_4660* outPos, vector_4_s009f_4660* outRot);                                    // 0x009e90a0
 void IKBodyGoalAnchored(creature_body_instance_data_s009f_4660* body, const vector_3_s009f_4660* restPos,
@@ -6092,10 +6141,10 @@ void IKBodyGoalAnchored(creature_body_instance_data_s009f_4660* body, const vect
 void IKBodyGoalAnchoredBlend(creature_body_instance_data_s009f_4660* body, const vector_3_s009f_4660* jointR,
                              const vector_3_s009f_4660* center, bool hasPos, bool hasRot,
                              bool hasPosExtra, bool hasRotExtra);                       // 0x009e9430
-bool AddSerialSpineConstraints(eastl::vector_s009f_4660<ik_constraint_s009f_4660, eastl::sp_vector_allocator_s009f_4660>* constraints,
-                               creature_body_instance_data_s009f_4660* body);                     // 0x009f4100
-unsigned long AddCrossConstraints(creature_instance_data_s009f_4660* creature, creature_body_instance_data_s009f_4660* body,
-                                  unsigned long flags);                                 // 0x009f41b0
+__forceinline bool AddSerialSpineConstraints(eastl::vector_s009f_4660<ik_constraint_s009f_4660, eastl::sp_vector_allocator_s009f_4660>* constraints, creature_body_instance_data_s009f_4660* body)
+{ return ((bool (__cdecl*)(eastl::vector_s009f_4660<ik_constraint_s009f_4660, eastl::sp_vector_allocator_s009f_4660>*, creature_body_instance_data_s009f_4660*))&::mig_s009f3390::nSPCreatureAnim::AddSerialSpineConstraints)(constraints, body); }   // 0x009f4100
+__forceinline unsigned long AddCrossConstraints(creature_instance_data_s009f_4660* creature, creature_body_instance_data_s009f_4660* body, unsigned long flags)
+{ return ((unsigned long (__cdecl*)(creature_instance_data_s009f_4660*, creature_body_instance_data_s009f_4660*, unsigned long))&::mig_s009f41b0::nSPCreatureAnim::AddCrossConstraints)(creature, body, flags); }   // 0x009f41b0
 
 // `IKCreatureToGoals'::nest::ComputeSplineNormal (0x009e99a0, register-arg static helper):
 // the body's rest x axis made perpendicular to the tangent.
@@ -6174,7 +6223,7 @@ struct hermite5_d
 typedef eastl::vector_s009f_4660<ik_constraint_s009f_4660, eastl::sp_vector_allocator_s009f_4660> ik_constraint_vector;
 
 // @ 0x009f4660
-void IKCreatureToGoals(creature_instance_data_s009f_4660& c, const vector_4_s009f_4660& rootRot)
+__declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c, const vector_4_s009f_4660& rootRot)
 {
     creature_body_instance_data_s009f_4660* root = c.Bodies.mpBegin;
     const int numBodies = (int)(c.Bodies.mpEnd - c.Bodies.mpBegin);
@@ -6463,7 +6512,7 @@ void IKCreatureToGoals(creature_instance_data_s009f_4660& c, const vector_4_s009
                     k.invmass_i = g_IKSpineGoalInvMass;
                     k.Flags |= 0x540;
                     k.rest_invmass_i = g_IKSpineGoalInvMass;
-                    k.SetSoft(1.0f, 10.0f, g_IKSpineSoftDeltaMin, 0.0f);
+                    k.SetSoft(1.0f, 10.0f, kLimbRatioGain, 0.0f);
                 }
             }
         }
@@ -6537,7 +6586,7 @@ void IKCreatureToGoals(creature_instance_data_s009f_4660& c, const vector_4_s009
 
         // Hermite coefficients (body frame) of the fitted curve.
         vector_3_s009f_4660 ta, tb, tc, td;
-        if (k.spine_count >= g_IKMinSplineSpineCount)
+        if (k.spine_count >= g_splineMinCount)
         {
             // Least squares: the curve through p0/p1 that passes closest to the joints.
             matrix_4x4 A;
@@ -6597,7 +6646,7 @@ void IKCreatureToGoals(creature_instance_data_s009f_4660& c, const vector_4_s009
 
         vector_3_s009f_4660 tangentJ;
         vector_3_s009f_4660 normalJ;
-        if (k.spine_count < g_IKMinSplineSpineCount)
+        if (k.spine_count < g_splineMinCount)
         {
             bj = k.b_j;
             if (bj->ik_end_spine_constraint == 0)
@@ -6628,7 +6677,7 @@ void IKCreatureToGoals(creature_instance_data_s009f_4660& c, const vector_4_s009
 
         vector_3_s009f_4660 tangentI;
         vector_3_s009f_4660 normalI;
-        if (k.spine_count < g_IKMinSplineSpineCount)
+        if (k.spine_count < g_splineMinCount)
         {
             bi = k.b_i;
             if (bi->ik_own_spine_constraint == 0)
@@ -6649,7 +6698,7 @@ void IKCreatureToGoals(creature_instance_data_s009f_4660& c, const vector_4_s009
         }
         k.spine_spline_i.normal = QuaternionVectorTransformInverse(k.b_i->ik_orientation_rest, normalI);
 
-        if (k.spine_count < g_IKMinSplineSpineCount)
+        if (k.spine_count < g_splineMinCount)
         {
             // Short spine: straight chord, orientation slerped (nlerp) between the end frames.
             float t = t0;
@@ -6871,7 +6920,7 @@ extern "C" void __cdecl FUN_009f9b40(int a4)
                         if (il2c_f2 == 0) {
                             if ((unsigned char)*(unsigned char*)((char*)((int)(a4)) + 16) != (unsigned char)0) {
                                 t1024 = (int)((int)&v_l16);
-                                FUN_009eab60((unsigned int)((int)(a4)), (unsigned int)(t1024));
+                                mig_s009eab60::nSPCreatureAnim::IKCreatureRetargetGoals(*(mig_s009eab60::nSPCreatureAnim::creature_instance_data_s009e_ab60*)a4, *(const mig_s009eab60::checkerlib::vector_4_s009e_ab60*)t1024);
                                 break;
                             }
                         }
@@ -6880,7 +6929,7 @@ extern "C" void __cdecl FUN_009f9b40(int a4)
             }
         }
         t1028 = (int)((int)&v_l16);
-        FUN_009f4660((unsigned int)((int)(a4)), (unsigned int)(t1028));
+        mig_s009f4660::nSPCreatureAnim::IKCreatureToGoals(*(mig_s009f4660::nSPCreatureAnim::creature_instance_data_s009f_4660*)a4, *(const mig_s009f4660::checkerlib::vector_4_s009f_4660*)t1028);
         t17 = (int)(t1015 + t1015);
         t1032 = (int)(t17 + (int)7);
         t1033 = (int)((unsigned int)(t1032) >> (int)3);
@@ -6889,9 +6938,9 @@ extern "C" void __cdecl FUN_009f9b40(int a4)
         memcpy((void*)((unsigned int)(t1035)), (const void*)((unsigned int)(t1034)), (unsigned int)((unsigned int)(t1033)));
     } while (0);
     t1039 = (int)((int)&v_l16);
-    FUN_009f3390((unsigned int)((int)(a4)), (unsigned int)(t1039));
+    mig_s009f3390::nSPCreatureAnim::IKSolveSpineAlphas((mig_s009f3390::nSPCreatureAnim::creature_instance_data_s009f_3390*)a4, t1039);
     t1043 = (int)((int)&v_l16);
-    FUN_009f3af0((unsigned int)((int)(a4)), (unsigned int)(t1043));
+    mig_s009f3390::nSPCreatureAnim::IKSolveDistances((mig_s009f3390::nSPCreatureAnim::creature_instance_data_s009f_3390*)a4, t1043);
     *(int*)((char*)((int)(a4)) + 428) += (int)1;
     return;
 }

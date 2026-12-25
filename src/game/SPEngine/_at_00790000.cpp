@@ -44,16 +44,13 @@ struct StubHandle {
 
 // ---- items of slice s00796910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int FUN_011fda50(...);
-extern int (*DAT_01634378_s0079_6910)(...);
 typedef float* (__thiscall* FrameAtProc)(void*, unsigned int);
 // ---- items of slice s00796910 end
 
 // ---- items of slice s00796ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int (*DAT_01634378_s0079_6ed0)(...);
 // ---- items of slice s00796ed0 end
 
 // ---- items of slice s00797a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int (*DAT_01634378_s0079_7a20)(...);
 // ---- items of slice s00797a20 end
 
 // ---- items of slice s00798d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -993,7 +990,7 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
                     curMat[15] * oneVec[3];
       boneFlags = *(int *)(pBoneInfo[2] + boneIndex * 4);
       if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == boneFlags)) {
-        (*DAT_01634378_s0079_6910)(boneFlags,&boneMat[0],0,gBoneCallbackUserData);
+        ((int (*)(...))DAT_01634378)(boneFlags,&boneMat[0],0,gBoneCallbackUserData);
       }
       float *pBind = (float *)(*pBindMats + boneByteOffset);
       float b00 = pBind[0];
@@ -1540,7 +1537,7 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
       iBoneInfo = *(int *)(pBoneData[2] + boneIndex * 4);
       rotRowB3 = rotRowB2;
       if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == iBoneInfo)) {
-        (*DAT_01634378_s0079_6ed0)(iBoneInfo,&worldMat0,&frameScaleX,gBoneCallbackUserData);
+        ((int (*)(...))DAT_01634378)(iBoneInfo,&worldMat0,&frameScaleX,gBoneCallbackUserData);
       }
       pFrame = (float *)(*pBaseMatrices + baseMatrixOffset);
       xRow0 = *pFrame;
@@ -2369,7 +2366,7 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
       scaleCopyZ = boneXformScaleZ;
       crossVecW = crossVecZ;
       if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == tableEntry)) {
-        (*DAT_01634378_s0079_7a20)(tableEntry,&boneWorldM00,&boneXformScaleX,gBoneCallbackUserData);
+        ((int (*)(...))DAT_01634378)(tableEntry,&boneWorldM00,&boneXformScaleX,gBoneCallbackUserData);
       }
       nextScaleStack = (float *)(*pPoseBase + poseByteOffset);
       srcQuatX = nextScaleStack[6];

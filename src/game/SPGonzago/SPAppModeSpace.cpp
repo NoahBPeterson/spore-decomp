@@ -1514,7 +1514,7 @@ namespace SP {
 class cTerraformingManager;
 class cGameNounManager_s00fd_f9f0;
 extern f32  kFloat100;              // 0x013ec4d0  planet-grid scale
-extern u8   DAT_018c43e8;              // 0x018c43e8
+extern char g_cityNounTypeId[];        // 0x018c43e8
 __forceinline i32 FUN_01021230_s00fd_f9f0() { return (i32)SP::GetActiveStarID(); }      // 0x01021230
 extern "C" void  FUN_00fdc340(Vec3_s00fd_f9f0 const* v, f32 scale);                       // 0x00fdc340 UpdateSpaceGrid
 extern "C" void* FUN_00fdb280(void* begin, Vec3_s00fd_f9f0 const* v, u32 flags);          // 0x00fdb280
@@ -1695,7 +1695,13 @@ namespace SP {
 cSPVector3 OrthogonalVector(const cSPVector3& v);
 }
 namespace SP {
-Matrix3 Matrix3FromFacingAndUp(const cSPVector3& facing, const cSPVector3& up);
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& facing, const rw::math::fpu::Vector3Template<float, 0>& up);  // 0x0069b440
+__forceinline Matrix3 Matrix3FromFacingAndUp(const cSPVector3& facing, const cSPVector3& up)
+{
+    Matrix3 m;
+    Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&m, (const rw::math::fpu::Vector3Template<float, 0>&)facing, (const rw::math::fpu::Vector3Template<float, 0>&)up);
+    return m;
+}
 }
 struct SpaceMsg {
     uint32 pad0[2];
@@ -2427,7 +2433,7 @@ public:
     ModelVector mModels;                                           // +0x144
     char pad150[0x15c - 0x150];
     cSPSpaceGameState_s00fd_dba0* mpSpaceGame;                                // +0x15c
-    static cAppModeSpace_s00fd_dba0* sInstance;                               // 0x016d9938
+    static __forceinline cAppModeSpace_s00fd_dba0* Instance() { return (cAppModeSpace_s00fd_dba0*)DAT_016d9938; }// 0x016d9938
 };
 struct PickPriority
 {
@@ -2437,6 +2443,7 @@ struct PickPriority
     PickPriority(uint32_t key, uint32_t mode, int32_t priority)
         : mKey(key), mMode(mode), mPriority(priority) {}
 };
+struct Item12; struct Vec12 { void Insert(Item12* pos, const Item12* value); };  // defined in SPGonzago/_at_00b50000.cpp
 struct PickPriorityVec
 {
     PickPriority* mpBegin;
@@ -2445,7 +2452,7 @@ struct PickPriorityVec
 
     PickPriorityVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 
-    void DoInsertValue(PickPriority* pos, const PickPriority& value);       // 0x00b535d0 (ret 8)
+    __forceinline void DoInsertValue(PickPriority* pos, const PickPriority& value) { ((Vec12*)this)->Insert((Item12*)pos, (const Item12*)&value); }// 0x00b535d0 (ret 8)
 
     void push_back(const PickPriority& value)
     {
@@ -2774,6 +2781,7 @@ typedef AutoRefCount_s00fd_eac0<cMWModel_s00fd_eac0> ModelPtr;
 struct copy_impl_ModelPtr {
     static ModelPtr* do_copy(ModelPtr* first, ModelPtr* last, ModelPtr* result) { return (ModelPtr*)copy_refs_005f4e10((cModelRef*)first, (cModelRef*)last, (cModelRef*)result); }   // 0x005f4e10
 };
+struct Counted; struct CountedPtrVector { void DoInsertValue(Counted** pos, Counted** value); };  // defined in SPGonzago/SPSolarSystem.cpp
 struct ModelVector_s00fd_eac0 {
     ModelPtr* mpBegin;
     ModelPtr* mpEnd;
@@ -2781,7 +2789,7 @@ struct ModelVector_s00fd_eac0 {
     uint32_t mAllocator;
 
     void DoDestroyValues(ModelPtr* first, ModelPtr* last) { ((ModelRefVector*)this)->DoDestroyValues((ModelRefElement*)first, (ModelRefElement*)last); }       // 0x005f3680
-    void DoInsertValue(ModelPtr* position, const ModelPtr& value);   // 0x00423c40
+    __forceinline void DoInsertValue(ModelPtr* position, const ModelPtr& value) { ((CountedPtrVector*)this)->DoInsertValue((Counted**)position, (Counted**)&value); }// 0x00423c40
 
     ModelPtr* erase(ModelPtr* first, ModelPtr* last)
     {
@@ -3028,7 +3036,8 @@ struct KeyVector {
     ResourceKey* mpBegin;                       // +0x00
     ResourceKey* mpEnd;                         // +0x04
     ResourceKey* mpCapacity;                    // +0x08
-    void DoInsertValue(ResourceKey* position, const ResourceKey& value);   // 0x004e3e10 (ret 8)
+    void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value);   // 0x004e3e10 (ret 8)
+    __forceinline void DoInsertValue(ResourceKey* position, const ResourceKey& value) { DoInsertValue((EA::ResourceMan::Key*)position, (const EA::ResourceMan::Key&)value); }
     void push_back(const ResourceKey& value)
     {
         if (mpEnd < mpCapacity)
@@ -5499,7 +5508,7 @@ namespace fdda10ns {
 struct cVectorV { void** begin; void** end; };
 struct Str16S {                                                // eastl string object, 16 bytes
     uint32_t a, b, c, d;
-    void RangeInitialize(const char* s);                       // 0x0057cc10
+    __forceinline void RangeInitialize(const char* s) { ((eastl::basic_string_s0057_bfb0<char, eastl::allocator_s0057_bfb0>*)this)->RangeInitialize(s); }// 0x0057cc10
 };
 struct cDet0D { uint32_t pad0[11]; uint32_t m2c; };            // +0x2c mode state
 struct cSelfC
@@ -5528,7 +5537,7 @@ struct TargetEventS
 {
     int mData[12];
     TargetEventS(const TargetPointS& point, const TargetTurnS& turn); // 0x00ad79d0
-    ~TargetEventS();                                                 // 0x00ad7ad0
+    __forceinline ~TargetEventS() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); }// 0x00ad7ad0
 };
 static __forceinline void* AsTarget(void* object) { return object ? ((::V0c*)object)->Query(0x2f9998c) : 0; }
 }
@@ -6161,7 +6170,7 @@ void cAppModeSpace_s00fd_dba0::TransitionFromPlanetToSolar(bool bUpdateEmpire)
         }
     }
 
-    unsigned __int64 elapsed = ((SP::cSPTimer*)((char*)sInstance + 0xa8))->GetElapsedTime();
+    unsigned __int64 elapsed = ((SP::cSPTimer*)((char*)Instance() + 0xa8))->GetElapsedTime();
     if (elapsed > 144000000)
         ((cAchievementsController*)SP::Achievements::GetController_00675250())->AwardAchievement(0x256184b1);
 
@@ -6532,7 +6541,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fdf9f0()
 
     cGameNounManager_s00fd_f9f0* nm = (cGameNounManager_s00fd_f9f0*)SP::NounManager();
     cDataVec* dv = (cDataVec*)nm->FUN_00b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                               (void*)FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
+                                               (void*)FUN_00acdff0, (void*)FUN_00b1e500, g_cityNounTypeId);
     void*** pB = &dv->mpBegin;
     for (u32 i = 0; i < (u32)(pB[1] - pB[0]); ++i) {
         cSpaceObj* o = (cSpaceObj*)pB[0][i];
@@ -6583,8 +6592,8 @@ struct SimT_s00fdfbc0 { bool AddMission(EaStr16_s00fdfbc0 name, u32 key, int fla
 struct EventLogT_s00fdfbc0 { void PostFeedbackEvent(u32 a, u32 b, int c, int d, int e, int f) { ((SP::cSPUIEventLog*)this)->PostFeedbackEvent(a, b, (const float*)c, d != 0, e, (void*)f); } }; // 0x00dd8640
 struct X10T_s00fdfbc0 { bool FUN_00bba100(); bool FUN_00bb9d40(); void FUN_00bb9b50(); };
 struct AnmT_s00fdfbc0 { int FUN_00c8b5a0(); };                            // 0x00c8b5a0
-struct CamInfoT_s00fdfbc0 { u32 m[6]; void* init(void* a, void* b); void Dtor(); }; // 0x00ad79d0 / 0x00ad7ad0
-struct ActionTargetT_s00fdfbc0 { u32 m[6]; void* init(void* a); void Dtor(); };     // 0x00ad7a30 / 0x00ad7ad0
+struct CamInfoT_s00fdfbc0 { u32 m[6]; void* init(void* a, void* b); __forceinline void Dtor() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); } }; // 0x00ad79d0 / 0x00ad7ad0
+struct ActionTargetT_s00fdfbc0 { u32 m[6]; __forceinline void* init(void* a) { return ((CamInfo*)this)->initDefault(a); } __forceinline void Dtor() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); } };     // 0x00ad7a30 / 0x00ad7ad0
 struct TrigMgrT_s00fdfbc0 { void PostAction(u32 id, void* what, int z) { ((Ns00ae08b0::cTriggerMgr*)this)->PostAction((int)id, (int)what, z); } };  // 0x00ae09b0
 struct TradeT_s00fdfbc0 {
     u32 find(int a); u32 Count(); int GetRareKeyCount(u32 a);
@@ -7102,7 +7111,7 @@ struct Rect_s00fe0f40 { int left, top, right, bottom; };
 
 Vector3_s00fe0f40 normalized_safe_s00fe0f40(const Vector3_s00fe0f40& v);  // 0x00449c20
 
-void operator delete[](void* p);                                           // 0x00f47380
+// operator delete[] is the global one (0x00f47380)
 
 namespace eastl_s00fe0f40 {
 struct ListNodeBase_s00fe0f40 {
@@ -7173,7 +7182,7 @@ public:
     uint32_t pad00[0x24 / 4];
     cTerrainSphere_s00fe0f40* mpTerrain;                                    // +0x24
     void FinishPlanetLoad();                                                // 0x00b84270
-    void ActivatePlanet();                                                  // 0x00b88420
+    __forceinline void ActivatePlanet() { ((SP::cPlanetModel_s00b8_7dc0*)this)->Refresh(); }// 0x00b88420
     float GetMinAltitude();                                                 // 0x00b7e4d0
 };
 

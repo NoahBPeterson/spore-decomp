@@ -255,7 +255,12 @@ static __forceinline Vec2f operator*(const Vec2f& a, float k) { return Vec2f(a.x
 // ---- items of slice s0069a9a0 end
 
 // rw::math::fpu::QuaternionFromMatrix33<float, 0> (SPGonzago/SPCastingManager.cpp)
-RwQuaternion* QuaternionFromMatrix33(RwQuaternion* out, const RwMatrix33* m, float epsilon);  // 0x00472b80
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned>
+QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>* out, const Matrix33Template<T, Aligned>* mat, T epsilon);
+} } }
+static __forceinline RwQuaternion* QuaternionFromMatrix33(RwQuaternion* out, const RwMatrix33* m, float epsilon)  // 0x00472b80
+{ return rw::math::fpu::QuaternionFromMatrix33<float, 0>(out, m, epsilon); }
 
 // Defined here, not in the class: a body in the shared header moves the symbol numbers c2force rows name.
 inline cSPQuaternion::cSPQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
@@ -528,7 +533,7 @@ bool RayIntersectsCylinder(const RwVector3& point, const RwVector3& dir, const R
 
 // @ 0x006994a0
 namespace SP {
-float AngleBetweenNormalizedVectors(const RwVector3& a, const RwVector3& b, const RwVector3& planeNormal)
+__declspec(noinline) float AngleBetweenNormalizedVectors(const RwVector3& a, const RwVector3& b, const RwVector3& planeNormal)
 {
   if (!IsEqual(a, b)) {
     const cSPVector3 cross = cSPVector3(CrossLoop(a, b));
@@ -668,14 +673,14 @@ int ComputeConvexHull(RwVector3* points, int n, RwVector3* out)
 namespace SP {
 bool PointInPolygon(const RwVector3* polygon, int n, const RwVector3& point)
 {
-  const float* pts = &polygon[0].x;
-  const float* pt = &point.x;
-  float px = pt[0], py = pt[1];
   bool inside = false;
+  float px = point.x, py = point.y;
   int prev = n - 1;
   for (int i = 0; i < n; ++i) {
-    float ax = pts[i * 3], ay = pts[i * 3 + 1];
-    float bx = pts[prev * 3], by = pts[prev * 3 + 1];
+    const RwVector3& a = polygon[i];
+    float ax = a.x, ay = a.y;
+    const RwVector3& b = polygon[prev];
+    float bx = b.x, by = b.y;
     if (((ay <= py && py < by) || (by <= py && py < ay)) &&
         px < (bx - ax) * (py - ay) / (by - ay) + ax)
       inside = !inside;
@@ -945,7 +950,6 @@ extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion* out, c
 }  // namespace SP
 
 // ---- items of slice s0069a9a0 (angle helpers) begin
-float SignedAngleBetween(const RwVector3* a, const RwVector3* b, const RwVector3* axis);  // 0x006994a0
 
 // Declarations the functions below use (from _at_00690000.cpp).
 // Stand-in for the 2D vector used by SegmentClosestPoint2D (nonmatching; see nonmatching.txt).
@@ -987,7 +991,7 @@ float SignedAngleNormalized(const RwVector3* a, const RwVector3* b, const RwVect
 {
   const cSPVector3 nb(Normalized(*b));
   const cSPVector3 na(Normalized(*a));
-  return SignedAngleBetween(&na, &nb, axis);
+  return SP::AngleBetweenNormalizedVectors(na, nb, *axis);
 }
 
 // @ 0x0069b840

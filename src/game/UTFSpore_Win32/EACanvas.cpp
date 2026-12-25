@@ -1341,7 +1341,7 @@ void AppCanvas::OnInput(int, int, int)
 void __cdecl FUN_00849230()
 {}
 
-extern "C" char g_1667bac[];  // 0x01667bac: eastl::gEmptyString16
+extern wchar_t gEmptyString16[];  // 0x01667bac: eastl::gEmptyString16
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -1357,10 +1357,10 @@ AppCanvas::AppCanvas()
     b1c = 0;
     m20 = 0;
     _ReadWriteBarrier();
-    msCaption.mpCapacity = (wchar_t*)g_1667bac + 1;
+    msCaption.mpCapacity = gEmptyString16 + 1;
     _ReadWriteBarrier();
-    msCaption.mpBegin = (wchar_t*)g_1667bac;
-    msCaption.mpEnd = (wchar_t*)g_1667bac;
+    msCaption.mpBegin = gEmptyString16;
+    msCaption.mpEnd = gEmptyString16;
     m34 = 0; m38 = 0; m3c = 0; m40 = 0; m44 = 0; m48 = 0;
     _ReadWriteBarrier();
     b4c = 1; b4d = 0; b4e = 0; b4f = 0;

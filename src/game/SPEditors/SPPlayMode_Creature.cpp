@@ -13,6 +13,16 @@ extern const float kZeroA; // 0x1485378
 extern const float kZeroB; // 0x1522600
 #include <math.h>
 #include <new>
+#include "SP/cSPPlayMode_Creature.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+class cAnimatingCreature_s0063_7f80;
+struct cVectorBase { void DtorSharedLibVec(); };   // 0x005c7f10, defined in SPEditors/SmallFunctions.cpp
+struct cVec3 { float x, y, z; };
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
+namespace rw { namespace math { namespace fpu { template <class T, int N> struct Vector3Template; } } }
+float SignedAngleNormalized(const rw::math::fpu::Vector3Template<float, 0>* a, const rw::math::fpu::Vector3Template<float, 0>* b, const rw::math::fpu::Vector3Template<float, 0>* axis);   // 0x0069b760
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct SpRefSlot;
 struct SpHandlerVec {  // defined in SPEditors/SmallFunctions.cpp
     void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
@@ -33,8 +43,6 @@ cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
-Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);      // 0x59aed0
-float __cdecl SignedDot(const Vec3* a, const Vec3* b, const Vec3* axis);  // 0x69b760
 extern const Vec3 kUp;    // 0x15f70e8
 extern const Vec3 kFwd;   // 0x15f7164
 extern const float kZeroA; // 0x1485378
@@ -83,7 +91,8 @@ struct PlayMode {
   char pad[0x7c];
   struct { ARC<PlayModeCreature>* mpBegin; ARC<PlayModeCreature>* mpEnd; } mCreatures;
   void StopWalk(AnimCreature* c, unsigned id);  // 0x62a1a0
-  void FUN_00628960(AnimCreature* c, unsigned id);  // 0x00628960
+  void FUN_00628960(cAnimatingCreature_s0063_7f80* c, unsigned id);  // 0x00628960
+  __forceinline void FUN_00628960(AnimCreature* c, unsigned id) { FUN_00628960((cAnimatingCreature_s0063_7f80*)c, id); }
 };
 struct CasualPath {
 };
@@ -108,7 +117,9 @@ struct PlayModeCreature : RefCountObj {
   ARC<PathT> mPathInWaiting;     // +0x38
   PathVec mPathList;             // +0x3c
 
-  PathT* NewPath(const Vec3* pos, float speed, char type, float reached);  // 0x62cb20
+  __forceinline PathT* NewPath(const Vec3* pos, float speed, char type, float reached) {   // 0x62cb20
+    return (PathT*)((SP::cSPPlayMode_Creature*)this)->CreatePathNode(*(cSPVector3*)pos, speed, type, reached);
+  }
   bool AtFirstTarget(const Vec3* p);                                      // 0x62cbc0
   void BlockOthers();                                                      // 0x62ca80
   void AddPathTarget(PathT* p, bool replace);                              // 0x62ce00
@@ -205,7 +216,7 @@ class cSPCasual_Path : public RefCountVTemplate {
   void RemoveFromOpenList(PathNode* node);
   PathNode* GetBestOpenNode();
   void BlockCircle(float x, float y, float radius, bool blocked);
-  bool GetNextPathPoint(Vec2* out);
+  bool GetNextPathPoint(SP::Audio::cCityMusicNoteEditor::Vec2* out);
   void ExpandNode(PathNode* node);
   bool FindPath(float sx, float sy, float gx, float gy);
 };
@@ -243,15 +254,14 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
     }
   };
   ((Simulator::cAnimatedData*)c->mData)->SetTargetAngle(
-      -SignedDot((const Vec3*)&DirHelper::Make(p, pos, c),
-                 (const Vec3*)&cSPVector3(fx, fy, fz),
-                 &kUp),
+      -SignedAngleNormalized((const RwVector3*)&DirHelper::Make(p, pos, c),
+                 (const RwVector3*)&cSPVector3(fx, fy, fz),
+                 (const RwVector3*)&kUp),
       0);
 }
 
 extern void* gVt13fe1bc;    // 0x13fe1bc
 extern void* gVt13ec458;    // 0x13ec458
-extern void __fastcall VecDtorFn(void*);
 void operator delete[](void*);  // 0x00f47380
 
 struct Vec_0062cd30 {
@@ -334,7 +344,7 @@ struct Obj_s0062_cdb0 {
 void* Obj_s0062_cdb0::FUN_0062cdb0(unsigned flag)
 {
   mpVtable = (void*)&gVt13fe1bc;
-  VecDtorFn((char*)this + 0x3c);
+  ((cVectorBase*)((char*)this + 0x3c))->DtorSharedLibVec();
   if (mp38 != 0)
     mp38->Release();
   if (mp18 != 0)
@@ -474,9 +484,9 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     v18.z = 0.0f;
     v18 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v30, (cSPVector3 const*)&v18);
     v30 = kFwd;
-    v30 = *RotateByQuat(&tmp, &v30, &other->mAnimCreature->mRotation);
+    (cVec3&)v30 = mig59acb0::port59aed0::Rotate((const cVec3&)v30, (const cQuat&)other->mAnimCreature->mRotation);
     v30 = *(Vec3*)Vector3_Normalize((cSPVector3*)&tmp, (cSPVector3 const*)&v30);
-    float dot = SignedDot(&v30, &v18, &kUp);
+    float dot = SignedAngleNormalized((const RwVector3*)&v30, (const RwVector3*)&v18, (const RwVector3*)&kUp);
     float rad = other->mCollisionRadius + mCollisionRadius;
     float ox = v24.x * rad, oy = v24.y * rad, oz = v24.z * rad;
     float nx, ny, nz;
@@ -532,7 +542,7 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     bool done;
     do {
       Vec3 pt;
-      done = ((cSPCasual_Path*)mPath)->GetNextPathPoint((Vec2*)&pt);
+      done = ((cSPCasual_Path*)mPath)->GetNextPathPoint((SP::Audio::cCityMusicNoteEditor::Vec2*)&pt);
       float px = pt.x, py = pt.y;
       if (px != cur.x || py != cur.y || cur.z != 0.0f) {
         PathT* o = new ("Casual", 0, 0, 0, 0) PathT();

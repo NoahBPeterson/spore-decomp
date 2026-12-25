@@ -1,2 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s004ff750/s004ff750.cpp  ?ExportDummyStaticSkeleton@cExportHelper@@QAEXXZ  005001c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
+slices/s004ff750/s004ff750_lift.cpp  ?FUN_004ff750@D_004ff750@@QAEXXZ  004ff750  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-

@@ -145,7 +145,7 @@ struct cGameData_s00b1_81d0 : PlantVirtual, PlantVirtual4 {  // defined in SPGon
     uint8_t mPad08[0x2c];
     cGameData_s00b1_81d0();  // 0x00b18660
     void DtorBody();  // 0x00b184c0
-    void Write(IStreamB*);  // 0x00b18590
+    bool Write(IStreamB*);  // 0x00b18590
 }; }
 void operator delete[](void*);  // 0x00f47380
 struct Big2;

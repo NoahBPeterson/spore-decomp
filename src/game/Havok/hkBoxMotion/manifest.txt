@@ -9,3 +9,4 @@
 ../src/game/Havok/hkBoxMotion.cpp  ?applyForce@hkBoxMotion@@UAEXMABVhkVector4_s00ae_f610@@@Z  01098430  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkBoxMotion.cpp  ?clone@hkBoxMotion@@UBEPAVhkBoxMotion_s0109_8120@@XZ  01098510  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkBoxMotion.cpp  ?applyAngularImpulse@hkBoxMotion@@UAEXABVhkVector4_s00ae_f610@@@Z  01098720  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/hkBoxMotion.cpp  ?applyPointImpulse@hkBoxMotion@@UAEXABVhkVector4_s00ae_f610@@0@Z  010985b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

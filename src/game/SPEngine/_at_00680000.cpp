@@ -10,6 +10,8 @@ extern "C" bool FUN_00753fb0(SP::cJob&, void*);
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
+#include "EA/Allocator/ZoneObject.h"
+#include "EA/IO/FileStream.h"
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
 #include <ctype.h>    // tolower
 #include <intrin.h>   // _ReadWriteBarrier
@@ -42,6 +44,7 @@ namespace EA {
 namespace ArgScript {
 struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
     int NumArguments() const;  // 0x00837f30
+    char const* operator[](int) const;  // 0x00837f20
 }; } }
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -54,6 +57,8 @@ struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachA(void*);  // 0x0087ce00
     int CallA(int);  // 0x0087ced0
     bool ReadB(int, int, int);  // 0x0087d030
+    bool OpenByIdA(int type, int* pResult);   // 0x0087d0b0
+    char OpenByIdB(int type, int arg);        // 0x0087d2a0
 };
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -70,12 +75,13 @@ extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);        // 0x01
 extern "C" void EASTL_dealloc(void* p);                                  // 0x0f47380 EASTL_allocator_deallocate
 extern "C" char g_allocTag[];                                            // 0x013ebc58 "App"
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
-extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
+__forceinline void WriteUint32(void* s, void* p, int n, int flags)         // 0x093aa70
+{ EA::IO::WriteUint32((EA::IO::IStream*)s, (const uint32_t*)p, n, flags); }
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
 extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert) throw(...); // 0x09216a0
-extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
+__forceinline void MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
-extern "C" void  __cdecl CopyN_230(void* first, void* last, void* dest); // 0x00680230
+__forceinline void CopyN_230(void* first, void* last, void* dest); // 0x00680230
 
 // ---- items of slice s00680c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -83,17 +89,15 @@ extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);        // 0x01
 extern "C" void EASTL_dealloc(void* p);                                  // 0x0f47380 EASTL_allocator_deallocate
 extern "C" char g_allocTag[];                                            // 0x013ebc58 "App"
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
-extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
 extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert) throw(...); // 0x09216a0
-extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
-extern "C" void  __cdecl CopyN_230(void* first, void* last, void* dest); // 0x00680230
-struct S8 {
+struct cString8 { void RangeInitialize(int n); };                   // 0x00475ab0
+struct FloatVec { FloatVec& operator=(const FloatVec& x); };        // 0x0050d4e0
+struct S8 : cString8 {
     char* mpBegin;
     char* mpEnd;
     char* mpEndCap;
-    void Init(int n);                       // 0x00475ab0 RangeInitialize
     ~S8() {
         if ((int)(mpEndCap - mpBegin) > 1 && mpBegin)
             EASTL_dealloc(mpBegin);
@@ -104,7 +108,7 @@ struct S8 {
         mpEndCap = 0;
         char* xEnd = x.mpEnd;
         char* xBegin = x.mpBegin;
-        Init((int)(xEnd - xBegin) + 1);
+        RangeInitialize((int)(xEnd - xBegin) + 1);
         char* b = mpBegin;
         MemcpyT(b, xBegin, (uint32_t)(xEnd - xBegin));
         mpEnd = b - xBegin + xEnd;
@@ -151,13 +155,13 @@ struct V48 {
     static CopyResult* UninitializedCopy(CopyResult* out, N48* first, N48* last,
                                          N48* dest, VectorAssignment::CopyTag); // 0x00680420
 };
-struct VF {
+struct VF : FloatVec {
     char* mpBegin;
     char* mpEnd;
     char* mpEndCap;
     void* mTag[2];
     void Reserve(int n, void* tag);                   // 0x004aa350
-    VF& operator=(const VF& x);                       // 0x0050d4e0
+    VF& operator=(const VF& x) { FloatVec::operator=(x); return *this; }   // 0x0050d4e0
     ~VF();
     __forceinline VF(const VF& x) {
         Reserve((int)(x.mpEnd - x.mpBegin) >> 2, (void*)x.mTag);
@@ -367,17 +371,16 @@ extern "C" void  __cdecl SaveObj500(void* self, void* o, IWrt* w);       // 0x06
 extern "C" void  __cdecl SaveObj5c0(void* self, void* o, IWrt* w);       // 0x06805c0
 extern "C" void  __cdecl LoadEntries(void* self, void* out, IRd* r);     // 0x06812c0
 struct PairOut2 { void* first; bool second; };
-struct S8_s0068_1f10 {
+struct S8_s0068_1f10 : cString8 {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
     S8_s0068_1f10() {}
-    void Init(int n);                           // 0x0475ab0 RangeInitialize
     __forceinline S8_s0068_1f10(const S8_s0068_1f10& x) {
         mpBegin = 0; mpEnd = 0; mpCap = 0;
         char* xEnd = x.mpEnd;
         char* xBegin = x.mpBegin;
-        Init((int)(xEnd - xBegin) + 1);
+        RangeInitialize((int)(xEnd - xBegin) + 1);
         char* b = mpBegin;
         MemcpyT(b, xBegin, (uint32_t)(xEnd - xBegin));
         mpEnd = b - xBegin + xEnd;
@@ -409,12 +412,13 @@ struct VV12 {
     VV12() {}
     VV12(const VV12& o);                        // 0x0682740 (below)
 };
-extern "C" char  g_emptyStr[];                          // 0x1667bac (empty string sentinel)
+extern wchar_t gEmptyString16[];                        // 0x1667bac (empty string sentinel)
+static __forceinline char* EmptyChars() { return (char*)gEmptyString16; }
 struct ObjC30_s0068_1f10 {
     S8_s0068_1f10 mStr;                                    // +0x00
     uint32_t padC;                              // +0x0c
     M5a0_s0068_1f10 mVec;                                  // +0x10
-    ObjC30_s0068_1f10() { mStr.mpBegin = g_emptyStr; mStr.mpEnd = g_emptyStr; mStr.mpCap = g_emptyStr + 1; mVec.mpBegin = 0; mVec.mpEnd = 0; mVec.mpCap = 0; }
+    ObjC30_s0068_1f10() { mStr.mpBegin = EmptyChars(); mStr.mpEnd = EmptyChars(); mStr.mpCap = EmptyChars() + 1; mVec.mpBegin = 0; mVec.mpEnd = 0; mVec.mpCap = 0; }
     ObjC30_s0068_1f10(const ObjC30_s0068_1f10& o);                    // 0x0680c30 (out-of-slice)
     ~ObjC30_s0068_1f10();                                             // 0x06809f0 (folded)
 };
@@ -577,13 +581,13 @@ extern "C" void  __cdecl RangeInitialize(void* s, int n);                // 0x04
 // ---- items of slice s00681f10 end
 
 // ---- items of slice s00683f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char  g_emptyStr[];                          // 0x1667bac (empty string sentinel)
+extern wchar_t gEmptyString16[];                        // 0x1667bac (empty string sentinel)
 static inline void** VT(void* p) { return *(void***)p; }
 struct S8_s0068_3f80 {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
-    S8_s0068_3f80() { mpBegin = g_emptyStr; mpEnd = g_emptyStr; mpCap = g_emptyStr + 1; }
+    S8_s0068_3f80() { mpBegin = EmptyChars(); mpEnd = EmptyChars(); mpCap = EmptyChars() + 1; }
 };
 struct V20_s0068_3f80 {
     char* mpBegin;
@@ -610,7 +614,7 @@ struct Buf_s0068_3f80 {
     char* mpEnd;
     char* mpCap;
     uint32_t mAlloc;
-    Buf_s0068_3f80() { mpBegin = g_emptyStr; mpEnd = g_emptyStr; mpCap = g_emptyStr + 1; mAlloc = 0; }
+    Buf_s0068_3f80() { mpBegin = EmptyChars(); mpEnd = EmptyChars(); mpCap = EmptyChars() + 1; mAlloc = 0; }
     ~Buf_s0068_3f80() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
 };
 struct Obj1700_s0068_3f80 {
@@ -759,9 +763,7 @@ struct FactStream {
 };
 struct FactSer {
     bool __thiscall ser_6842c0(int* a, int* b, int c, int d);
-    void FUN_006841a0(void* map, void* writer);   // 0x006841a0 Factory::WriteMapC
     void FUN_00682ca0(void* map, void* writer);   // 0x00682ca0 SerCtx::WriteMap2A10
-    void FUN_00680fc0(void* map, void* writer);   // 0x00680fc0
     void FUN_006823f0(void* vec, void* writer);   // 0x006823f0 SerCtx::WriteVecA
     bool __thiscall ser_684b40(int* a, int* b, int c, int d);
     void FUN_00684a90(void* map, void* reader);   // 0x00684a90 Factory::ReadMapC
@@ -805,9 +807,9 @@ struct VecU32 { uint32_t* b; uint32_t* e; uint32_t* c;
 // ---- items of slice s006870a0 end
 
 // ---- items of slice s00687c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
+extern wchar_t gEmptyString16[];                      // 0x1667bac shared empty string
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
-extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
+extern "C" char const kEastlAllocFile[];             // 0x13ebb38 EASTL/allocator.h path
 extern "C" int __cdecl SetCount(int id) throw(...);          // clamp id against table size (0x687bc0)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
 struct WStr {
@@ -816,7 +818,7 @@ struct WStr {
   wchar_t* mpCapacity;
   void* mAllocUnused;   // stateless allocator member (never stored)
 
-  WStr() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
+  WStr() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
   WStr(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
   WStr(const WStr& x) : mpBegin(0), mpEnd(0), mpCapacity(0) {
     RangeInitialize(x.mpBegin, x.mpEnd);
@@ -833,11 +835,11 @@ struct WStr {
     const int n = (int)(pEnd - pBegin);
     const int cap = n + 1;
     if (cap > 1) {
-      mpBegin = (wchar_t*)operator new(cap * 2, "App", 0, 0, g_allocFile, 0xd1);
+      mpBegin = (wchar_t*)operator new(cap * 2, "App", 0, 0, kEastlAllocFile, 0xd1);
       mpCapacity = mpBegin + cap;
     } else {
-      mpBegin = gEmptyWString;
-      mpCapacity = gEmptyWString + 1;
+      mpBegin = gEmptyString16;
+      mpCapacity = gEmptyString16 + 1;
     }
     memcpy(mpBegin, pBegin, n * 2);
     mpEnd = mpBegin + n;
@@ -897,23 +899,21 @@ struct cRendererCheat {
 
 // ---- shared declarations for the functions migrated from s00680080, s006825c0, s00682be0,
 //      s00682f40, s00684ee0, s006854d0, s006860e0, s00686240, s00687c20, s00688e50, s0068e670
-struct StrMember { ~StrMember(); };                              // 0x006b5240
-struct Holder28 { char pad[0x28]; StrMember mStr; };
+struct Holder28 { char pad[0x28]; SP::cString mStr; };
 struct Holder4 { int pad0; Cls60 mCls; };                         // Cls60 already declared above
 struct C_006826c0 { int FUN_006826c0(unsigned int); };            // 0x006826c0
 struct C_00682be0 { int FUN_00682be0(unsigned int, unsigned int); }; // 0x00682be0 itself
 
-extern "C" void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line); // 0xf473a0
+__forceinline void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line) // 0xf473a0
+{ return ::operator new[](size, area, a, b, file, line); }
 extern "C" void EAFree(void* p) throw();                          // 0xf47380
-extern "C" void* ZoneNew(unsigned size, const char* area, int a, int b, int c, int d); // 0x926020
+__forceinline void* ZoneNew(unsigned size, const char* area, int a, int b, int c, int d) // 0x926020
+{ return EA::Allocator::ZoneObject::operator new(size, area, a, b, (char const*)c, d); }
 extern "C" void* GetManager_s0068_4ee0();                         // 0x0067dcd0
-extern "C" bool EA_IO_IsSubdirectory(void*, int, int);            // 0x00930ab0
+namespace EA { namespace IO { bool IsSubdirectory(const wchar_t* parent, const wchar_t* child, int mode); } }   // 0x00930ab0
 #pragma intrinsic(wcslen)
 
-struct cArguments_s0068_4ee0 {
-  int NumArguments();                                             // 0x00837f30
-  const char* operator[](int);                                    // 0x00837f20
-};
+struct cArguments_s0068_4ee0 : EA::ArgScript::cArguments {};
 struct Variant_s0068_4ee0 { void Destruct(int); };                // 0x0093db80
 struct IRefTarget { virtual void Release(int n); };
 struct S2 {
@@ -929,10 +929,11 @@ int FUN_006850b0(int param1, int* param2, int* param3);
 struct FileStream_s0068_4ee0 {
   char mData[0x22c];
   FileStream_s0068_4ee0(const wchar_t* path);                     // 0x00931e10
-  bool Open(unsigned int flags, int mode, unsigned int a, int b); // 0x009318f0
-  int GetSize();                                                  // 0x00931b70
-  unsigned int Read(void* p, unsigned int size);                  // 0x00931ce0
-  bool Close();                                                   // 0x00931a70
+  __forceinline bool Open(unsigned int flags, int mode, unsigned int a, int b)    // 0x009318f0
+  { return ((EA::IO::FileStream*)this)->EA::IO::FileStream::Open(flags, mode, a, b); }
+  __forceinline int GetSize() { return ((EA::IO::FileStream*)this)->EA::IO::FileStream::GetSize(); }   // 0x00931b70
+  __forceinline unsigned int Read(void* p, unsigned int size) { return ((EA::IO::FileStream*)this)->EA::IO::FileStream::Read(p, size); }   // 0x00931ce0
+  __forceinline bool Close() { return ((EA::IO::FileStream*)this)->EA::IO::FileStream::Close(); }     // 0x00931a70
   ~FileStream_s0068_4ee0();                                       // 0x00931e70
 };
 struct SharedPointer_s0068_4ee0 {
@@ -1021,7 +1022,8 @@ struct VariantVec : VariantVecStorage {
 // s006860e0's own 16-byte wide-string view; the file's WStr above is a different stand-in.
 struct WStr_s0068_60e0 {
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; uint32_t mAlloc;
-  void assign(const wchar_t* first, const wchar_t* last);        // 0x0423650
+  __forceinline void assign(const wchar_t* first, const wchar_t* last)   // 0x0423650
+  { ((eastl::basic_string<wchar_t>*)this)->assign(first, last); }
   WStr_s0068_60e0& operator=(const WStr_s0068_60e0& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
@@ -1066,11 +1068,12 @@ struct HintMap {
     return HintIter(pNodeNew);
   }
 };
+extern "C" char const kEastlAllocFile[];  // 0x13ebb38 allocator.h path
+extern "C" const char kAppZoneName[];     // 0x13ebc58 "App"
 namespace port_006831f0 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0xf473a0
-void __cdecl Deallocate(void* p);                                 // 0xf47380
-extern const char kAllocatorName[];
-extern const char kAllocatorFile[];
+__forceinline void* Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+{ return ::operator new[](size, name, flags, debugFlags, file, line); }   // 0xf473a0
+__forceinline void Deallocate(void* p) { ::operator delete[](p); }            // 0xf47380
 struct Element {
   int mData[24];
   Element(const Element& x);
@@ -1119,7 +1122,8 @@ struct MessageServer_s0068_7c20 {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
   virtual void PostMessage(unsigned id, void* data, int flags);   // +0x14
 };
-extern MessageServer_s0068_7c20* MessageServer();                 // 0x0067dcc0
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { EA::Messaging::Server* MessageServer(); }           // 0x0067dcc0
 extern "C" void* FUN_006bb820();                                  // 0x006bb820
 struct RefObj688d20 {
   virtual void Destroy(int flags);
@@ -1127,7 +1131,6 @@ struct RefObj688d20 {
   char pad[0x14];
   unsigned mCount;                                               // +0x18
 };
-struct Obj6bbc90 { Obj6bbc90(void* param); char pad[0x20]; };
 struct DropSource;
 struct FileListMsg { FileListMsg(DropSource* source); char pad[0x20]; }; // 0x006bbc90
 
@@ -1140,7 +1143,6 @@ struct IReader_s0068_e9a0 {
   virtual int Read(void* dst, int n);                             // +0x30
 };
 extern "C" unsigned int gFmtTag_s0068_e9a0;                       // 0x0140369c
-extern "C" char __cdecl ReadInt32Bool_s0068_e9a0(void*, void*, int, int); // 0x0093a780
 
 // ---- items of slice s0068b150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   uint32;
@@ -1162,7 +1164,7 @@ struct FreeList {
 // ---- items of slice s0068c330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 uint64 __fastcall AtomicRead64(volatile uint64* p);                                           // 0x0068C140
 struct Atomic64 {
-    void Exchange(uint64 v);       // 0x0068C1B0 (thiscall)
+    void Exchange(uint64 v);       // 0x0068C1B0
 };
 struct PopOut {
     void* a;
@@ -1200,16 +1202,16 @@ inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 
 // ---- items of slice s0068d840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_008dd8d0(void* a, void* b) throw(...);                  // 0x08dd8d0
-extern "C" void* GetResourceManager();                               // 0x067dcd0
-extern "C" char DAT_013ebc58[];         // 0x13ebc58 "App"
-extern "C" char kEastlAllocFile[];        // 0x13ebb38 allocator.h path
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }        // 0x067dcd0
+extern "C" const char kAppZoneName[];   // 0x13ebc58 "App"
+extern "C" char const kEastlAllocFile[];  // 0x13ebb38 allocator.h path
 extern "C" void  MemcpyT2(void*, const void*, unsigned);
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef wchar_t        wch;
-extern "C" void* Sub932df0(void* a, u32 b, u32 c, u32 d, u32 e);     // 0x0932df0
-extern "C" int   WriteUint32_s0068_d840(void* io, void* p, int n, int f);       // 0x093aa70
+unsigned __int64 CRC64(unsigned char const* data, int n, unsigned __int64 hash, bool bLast);   // 0x0932df0
 extern "C" void  GetUptime(u32* out) throw(...);                                                      // 0x091ff50
 extern "C" u8    gSerTag[];                                                    // 0x140369c
 typedef bool (__thiscall *StreamFn2)(void* self, const void* p, int n);
@@ -1336,18 +1338,21 @@ struct Citizen {
     u32 f14;      // +0x14 resource count
     void Init(void* out, void* arg3, u32 flags);   // 0x68dd10
 };
+Stream* __fastcall Stream_CtorB(Stream* self);   // 0x87cf40
 struct SerCtx_s0068_d840 {
     char pad[0x14];
-    void ctor87cf40();                          // 0x87cf40
-    bool m87d2a0(int a, int b);                 // 0x87d2a0
+    __forceinline void ctor87cf40() { Stream_CtorB((Stream*)this); }                                  // 0x87cf40
+    __forceinline bool m87d2a0(int a, int b) { return ((Stream*)this)->OpenByIdB(a, b) != 0; }        // 0x87d2a0
 };
 // ---- items of slice s0068d840 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" bool SPKeyFromName(u32* param_1, wch* param_2, u32 param_3, u32 param_4);  // 0x0068d840 (stays in the slice: not this object's)
+namespace EA { namespace ResourceMan { struct Key; } }
+bool SPKeyFromNameW(EA::ResourceMan::Key* key, wchar_t const* name, unsigned int typeId, unsigned int groupId);  // 0x0068d840
 
 // ---- items of slice s0068e670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned long long u64;
+unsigned __int64 CRC64(unsigned char const* data, int n, unsigned __int64 hash, bool bLast);   // 0x0932df0
 extern "C" u64 __cdecl CRC64(const void* data, u32 n, u32 lo, u32 hi, u32 x);   // 0x0932df0
 extern "C" u8  gMagicA[];      // 0x14036a0
 extern "C" u8  gMagicB[];      // 0x14036a8
@@ -1394,7 +1399,7 @@ struct Hinter {
     u32 mRaw[5];
     Hinter();                                                                // 0x87cde0
     ~Hinter();                                                               // 0x87d070
-    char   GetFrame(int kind, u32* out);                                     // 0x87d0b0
+    __forceinline char GetFrame(int kind, u32* out) { return ((Stream*)this)->OpenByIdA(kind, (int*)out); }   // 0x87d0b0
     char   Read(Entry* e, void* dst, int n);                                 // 0x87cf00
     void   Free(Entry* e);                                                   // 0x87cef0
 };
@@ -1444,7 +1449,7 @@ struct Coder_s0068_e670 {
 struct ThreadMutex {
     u32 mRaw[12];                                                            // 0x30 bytes
     ThreadMutex(const void* name, bool b);                                   // 0x09222a0
-    ~ThreadMutex();                                                          // 0x0922130
+    __forceinline ~ThreadMutex() { ((EA::Thread::Mutex*)this)->~Mutex(); }   // 0x0922130
 };
 struct GmeRefCount {
     volatile long mRef;                                                      // +0x04 (vptr at +0x00 is implicit)
@@ -1475,32 +1480,29 @@ struct CJobHolder2 {
 // ---- items of slice s0068e670 end
 
 // ---- items of slice s00682f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char  g_allocTag_13ebb38[];
-extern "C" char  g_fileEASTL_13ebc58[];
 extern "C" void  __cdecl CopyBackward1800(void*, void*, void*);   // 0x0681e40
 extern "C" void* __cdecl MoveBackN1800(void*, void*, void*);      // 0x0681d20
 extern "C" void  __cdecl Destroy1800(void*, void*, void*);        // 0x0680bf0
-extern "C" void  __cdecl Elem1800TailDtor(void*);             // 0x0680730
+__forceinline void Elem1800TailDtor(void* p);                 // 0x0680730
 struct Obj1800CtorT { void ctor(const void* src); };               // 0x0681800
-struct ObjB50AssignT { void assign(const void* src); };            // 0x0681b50
-struct ObjACtorT { void ctor(const void* src); };                  // 0x0681a10 (thiscall)
+struct ObjB50AssignT { __forceinline void assign(const void* src); };   // 0x0681b50
+struct ObjACtorT { __forceinline void ctor(const void* src); };    // 0x0681a10 (thiscall)
 struct LoadEntriesT { };             // 0x06812c0
-struct ReadStrKeyT  { void read(void* out, IRd* r); };             // 0x0680560
+struct ReadStrKeyT  { __forceinline void read(void* out, IRd* r); };   // 0x0680560
 static __forceinline char* S8UninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
     MemcpyT(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
     return pDestination + (pSourceEnd - pSource);
 }
-struct S8_s0068_2f40 {
+struct S8_s0068_2f40 : cString8 {
     char* mpBegin; char* mpEnd; char* mpCap;
     S8_s0068_2f40() {}
-    void Init(int n);                           // 0x0475ab0
     __forceinline S8_s0068_2f40(const S8_s0068_2f40& x) {
         mpBegin = 0; mpEnd = 0; mpCap = 0;
         const char* const pEnd = x.mpEnd;
         const char* const pBegin = x.mpBegin;
         const unsigned n = (unsigned)(pEnd - pBegin);
-        this->Init(n + 1);
+        this->RangeInitialize(n + 1);
         mpEnd = S8UninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
@@ -1616,9 +1618,8 @@ void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, i
 
 struct cString14 {
   void* p0; void* p1; void* p2; void* p3; void* p4;
-  const char* c_str();                       // 0x006b5240
   void CopyCtor(const cString14& src);       // 0x006b56f0
-  void CopyAssign(const cString14& src);     // 0x006b5430
+  __forceinline void CopyAssign(const cString14& src) { *(SP::cString*)this = *(const SP::cString*)&src; }   // 0x006b5430
 };
 
 struct Rec48 {
@@ -1673,11 +1674,7 @@ struct CheatRecordList {
   ~CheatRecordList();
 };
 
-struct SerStr {
-  void* p0; void* p1; void* p2; void* p3; void* p4;
-  SerStr(const SerStr& src);   // 0x006b56f0
-  ~SerStr();                   // 0x006b5240
-};
+struct SerStr : SP::cString {};   // the 0x14-byte string member
 struct SerBits { unsigned w0, w1, w2, w3, w4; };   // bitset<0x9a>
 struct SerRec48 {
   SerBits  mBits0;             // +0x00
@@ -1736,15 +1733,13 @@ struct Rec48Vector : Rec48VectorBase {
 };
 
 // lifted 0x00681b50 (ObjB50 assignment) needs two virtual callees
-struct C_0050d4e0 { void FUN_0050d4e0(unsigned int); };
-struct C_00680e70 { void FUN_00680e70(unsigned int); };
 
 // operator[] (0x00683d10)'s view of a map<int, Obj1700>
-extern "C" uint16_t g_empty1600;        // 0x01667bac  eastl::gEmptyString16
+extern wchar_t gEmptyString16[];        // 0x01667bac  eastl::gEmptyString16
 struct Node2v { Node2v* r; Node2v* l; Node2v* p; uint32_t col; int key; unsigned char val[0x38]; };
 struct M2Str {
   char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
-  M2Str() : mpBegin((char*)&g_empty1600), mpEnd((char*)&g_empty1600), mpCapacity((char*)(&g_empty1600 + 1)) {}
+  M2Str() : mpBegin(EmptyChars()), mpEnd(EmptyChars()), mpCapacity((char*)(gEmptyString16 + 1)) {}
   ~M2Str() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
 };
 struct M2Vec {
@@ -1765,7 +1760,7 @@ struct M2It { Node2v* mpNode; M2It(Node2v* p) : mpNode(p) {} M2It(const M2It& x)
 struct M2TrueType {};
 struct Map2Ops {
   uint32_t pad0; Node2v* anchor; Node2v* begin; Node2v* root;
-  M2It DoInsertValueHint(M2It position, const M2Pair& value, M2TrueType);   // 0x00683390
+  __forceinline M2It DoInsertValueHint(M2It position, const M2Pair& value, M2TrueType);   // 0x00683390
   M2It insert(M2It position, const M2Pair& value) { M2It r = DoInsertValueHint(position, value, M2TrueType()); return M2It(r); }
   M2It lower_bound(const int& key)
   {
@@ -1787,18 +1782,19 @@ struct Map2Ops {
 // @ 0x00680080
 void __fastcall FUN_00680080(Holder28* p, int)
 {
-    p->mStr.~StrMember();
+    p->mStr.~cString();
 }
 
 // @ 0x00680230
-char* FUN_00680230(char* first, char* last, char* out) {
+__declspec(noinline) char* FUN_00680230(char* first, char* last, char* out) {
   while (first != last) {
-    ((cString14*)(first + 0x28))->c_str();
+    ((SP::cString*)(first + 0x28))->~cString();
     first += 0x48;
     out += 0x48;
   }
   return out;
 }
+__forceinline void CopyN_230(void* first, void* last, void* dest) { FUN_00680230((char*)first, (char*)last, (char*)dest); }
 
 // @ 0x00680270
 Rec48* FUN_00680270(Rec48* first, Rec48* last, Rec48* out) {
@@ -1809,14 +1805,16 @@ Rec48* FUN_00680270(Rec48* first, Rec48* last, Rec48* out) {
   }
   return out;
 }
+__forceinline void V48::Free(void* data) { ::operator delete[](data); }
 
 // @ 0x00680300
-Rec48* FUN_00680300(Rec48* first, Rec48* last, Rec48* out) {
+__declspec(noinline) Rec48* FUN_00680300(Rec48* first, Rec48* last, Rec48* out) {
   while (last != first) {
     Copy48(--out, --last);
   }
   return out;
 }
+__forceinline void MoveBack_300(void* first, void* last, void* destLast) { FUN_00680300((Rec48*)first, (Rec48*)last, (Rec48*)destLast); }
 
 // @ 0x00680390
 void __stdcall FUN_00680390(unsigned** pVec, IOStream* pStream) {
@@ -1832,11 +1830,11 @@ void __stdcall FUN_00680390(unsigned** pVec, IOStream* pStream) {
 
 // @ 0x006803f0
 void __stdcall FUN_006803f0(char* first, char* last) {
-  for (; first < last; first += 0x48) ((cString14*)(first + 0x28))->c_str();
+  for (; first < last; first += 0x48) ((SP::cString*)(first + 0x28))->~cString();
 }
 
 // @ 0x00680500
-void __stdcall FUN_00680500(unsigned* pBits, IOStream* pStream) {
+__declspec(noinline) void __stdcall FUN_00680500(unsigned* pBits, IOStream* pStream) {
   unsigned i = 0;
   unsigned bit = 1;
   do {
@@ -1849,7 +1847,7 @@ void __stdcall FUN_00680500(unsigned* pBits, IOStream* pStream) {
 }
 
 // @ 0x00680560
-void __stdcall FUN_00680560(unsigned* pBits, IOStream* pStream) {
+__declspec(noinline) void __stdcall FUN_00680560(unsigned* pBits, IOStream* pStream) {
   unsigned i = 0;
   unsigned bit = 1;
   do {
@@ -1865,9 +1863,10 @@ void __stdcall FUN_00680560(unsigned* pBits, IOStream* pStream) {
     bit = (bit << 1) | (bit >> 31);
   } while ((int)i < 0x9a);
 }
+__forceinline void ReadStrKeyT::read(void* out, IRd* r) { FUN_00680560((unsigned*)out, (IOStream*)r); }
 
 // @ 0x006805c0
-void Ser68::FUN_006805c0(char** pVec, IOStream* pStream) {
+__declspec(noinline) void Ser68::FUN_006805c0(char** pVec, IOStream* pStream) {
   SerRec48* const* const v = (SerRec48* const*)pVec;
   int count = (int)(v[1] - v[0]);
   pStream->Write(&count, 4);
@@ -1891,12 +1890,14 @@ void Ser68::FUN_006805c0(char** pVec, IOStream* pStream) {
 }
 
 // @ 0x00680730
-Vec48_s0068_0730::~Vec48_s0068_0730() {
+__declspec(noinline) Vec48_s0068_0730::~Vec48_s0068_0730() {
   Rec48* last = mpEnd;
   Rec48* first = mpBegin;
   for (; first < last; ++first)
     reinterpret_cast<SP::cString*>(&first->str)->~cString();
 }
+__forceinline M5a0_s0068_1f10::~M5a0_s0068_1f10() { ((Vec48_s0068_0730*)this)->~Vec48_s0068_0730(); }
+__forceinline void Elem1800TailDtor(void* p) { ((Vec48_s0068_0730*)p)->~Vec48_s0068_0730(); }
 
 // @ 0x006809f0
 CheatRecordList::~CheatRecordList() {
@@ -1909,7 +1910,7 @@ Rec48Vector::Rec48Vector(const Rec48Vector& x)
 }
 
 // @ 0x00680b70
-void __stdcall FUN_00680b70(char* first, char* last) {
+__declspec(noinline) void __stdcall FUN_00680b70(char* first, char* last) {
   for (; first < last; first += 0x60) {
     FreeOwned(*(void**)(first + 0x4c));
     FreeOwned(*(void**)(first + 0x38));
@@ -1936,7 +1937,7 @@ void V48::insert(N48* pos, const N48& x)
     } else {
         const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
-        N48* const pNewData = nNewSize ? (N48*)operator new[](nNewSize * sizeof(N48), (char const*)g_allocTag, 0, 0, (char const*)g_fileEASTL, 0xd1) : 0;
+        N48* const pNewData = nNewSize ? (N48*)operator new[](nNewSize * sizeof(N48), g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
         N48* pNewEnd = (N48*)CopyN_1a0(mpBegin, pos, pNewData);
         CopyN_230(mpBegin, pos, pNewData);
         ::new ((void*)pNewEnd) N48(x);
@@ -1952,7 +1953,7 @@ void V48::insert(N48* pos, const N48& x)
 }
 
 // @ 0x00680e70
-V48& V48::operator=(const V48* other)
+__declspec(noinline) V48& V48::operator=(const V48* other)
 {
     return VectorAssignment::assign(*this, *other, &V48::mpBegin, &V48::mpEnd, &V48::mpEndCap);
 }
@@ -2005,7 +2006,8 @@ struct EntryMap {
 };
 static inline void WriteLength(IWrt* stream, unsigned length) { ::WriteUint32(stream, &length, 1, 0); }
 struct EntryWriter {
-    void WriteBlocks(const BlockVector& blocks, IWrt* stream);     // 0x006805c0
+    __forceinline void WriteBlocks(const BlockVector& blocks, IWrt* stream)   // 0x006805c0
+    { ((Ser68*)this)->FUN_006805c0((char**)&blocks, (IOStream*)stream); }
     void WriteMap(const EntryMap& entries, IWrt* stream);
     __forceinline void WriteEntry(const Pair& value, IWrt* stream);
 };
@@ -2029,6 +2031,7 @@ void EntryWriter::WriteMap(const EntryMap& entries, IWrt* stream)
     for (const Node* i = entries.mAnchor.mpNodeLeft; i != &entries.mAnchor; i = (Node*)RBTreeIncrement((RBNode*)i))
         WriteEntry(static_cast<const ValueNode*>(i)->mValue, stream);
 }
+__forceinline BlockVector::~BlockVector() { ((Vec48_s0068_0730*)this)->~Vec48_s0068_0730(); }
 }  // namespace BlockEntryMap
 
 // @ 0x00681250
@@ -2051,11 +2054,9 @@ void __stdcall ReadVecU32(VU32* v, IRd12* s)
 }
 
 // The text at +0x28 of a map entry (a localized string).
-struct EntryText {
-    char pad00[0x14];                       // +0x00
-    EntryText();                            // 0x006b5060
-    ~EntryText();                           // 0x006b5240
-    void Load(int tableId, int instanceId, int flags);   // 0x006b54b0
+struct EntryText : SP::cString {
+    __forceinline void Load(int tableId, int instanceId, int flags)               // 0x006b54b0
+    { SP::cString::Load(tableId, instanceId, (const wchar_t*)flags); }
 };
 struct MapEntry {                           // 0x48 bytes
     S16       mKey;                         // +0x00
@@ -2093,7 +2094,7 @@ Cls1400::~Cls1400()
 {}
 
 // @ 0x00681480
-void MapC2::FreeNodes(Node1480* p)
+__declspec(noinline) void MapC2::FreeNodes(Node1480* p)
 {
     while (p) {
         FreeNodes(p->mpDown);
@@ -2284,14 +2285,16 @@ struct Values_00681a10 {
     Values_00681a10(const Values_00681a10& other);
 };
 // @ 0x00681a10
-Values_00681a10::Values_00681a10(const Values_00681a10& other)
+__declspec(noinline) Values_00681a10::Values_00681a10(const Values_00681a10& other)
     : m00(other.m00), m04(other.m04), m08(other.m08), m0C(other.m0C),
       mFirst(other.mFirst), mSecond(other.mSecond), mThird(other.mThird), mFourth(other.mFourth)
 {
 }
+__forceinline ObjA_s0068_1f10::ObjA_s0068_1f10(const ObjA_s0068_1f10& x) { ((Values_00681a10*)this)->Values_00681a10::Values_00681a10(*(const Values_00681a10*)&x); }
+__forceinline void ObjACtorT::ctor(const void* src) { ((Values_00681a10*)this)->Values_00681a10::Values_00681a10(*(const Values_00681a10*)src); }
 
 // @ 0x00681b50
-ObjB50& ObjB50::operator=(const ObjB50& x)
+__declspec(noinline) ObjB50& ObjB50::operator=(const ObjB50& x)
 {
     char* self = (char*)this;
     char* src = (char*)&x;
@@ -2321,21 +2324,22 @@ ObjB50& ObjB50::operator=(const ObjB50& x)
     int t1028 = *(int*)(src + 92); *(int*)(self + 92) = t1028;
     char* t1029 = src + 96;
     char* t1030 = self + 96;
-    ((C_00680e70*)t1030)->FUN_00680e70((unsigned int)t1029);
+    *(V48*)t1030 = (const V48*)t1029;
     char* t1034 = src + 116;
     char* t1035 = self + 116;
-    ((C_0050d4e0*)t1035)->FUN_0050d4e0((unsigned int)t1034);
+    *(FloatVec*)t1035 = *(const FloatVec*)t1034;
     char* t1039 = src + 136;
     char* t1040 = self + 136;
-    ((C_0050d4e0*)t1040)->FUN_0050d4e0((unsigned int)t1039);
+    *(FloatVec*)t1040 = *(const FloatVec*)t1039;
     char* t1044 = src + 156;
     char* t1045 = self + 156;
-    ((C_0050d4e0*)t1045)->FUN_0050d4e0((unsigned int)t1044);
+    *(FloatVec*)t1045 = *(const FloatVec*)t1044;
     char* t1049 = src + 176;
     char* t1050 = self + 176;
-    ((C_0050d4e0*)t1050)->FUN_0050d4e0((unsigned int)t1049);
+    *(FloatVec*)t1050 = *(const FloatVec*)t1049;
     return *this;
 }
+__forceinline void ObjB50AssignT::assign(const void* src) { *(ObjB50*)this = *(const ObjB50*)src; }
 
 // @ 0x00681c40
 ObjA& ObjA::operator=(const ObjA& x)
@@ -2367,7 +2371,7 @@ ObjA* CopyBackwardA(ObjA* srcFirst, ObjA* srcLast, ObjA* dstLast)
 }
 
 // @ 0x00681f10
-void SerCtx::WriteMap1700(Map2* map, IWrt* w)
+__declspec(noinline) void SerCtx::WriteMap1700(Map2* map, IWrt* w)
 {
     int n = (int)map->mnSize;
     w->Write(&n, 4);
@@ -2498,7 +2502,7 @@ struct VecBase_682740 {
     Elem_682740* mpCapacity;
     VecBase_682740(unsigned n)
     {
-        mpBegin = n ? (Elem_682740*)operator new[](n * sizeof(Elem_682740), (char const*)g_allocTag, 0, 0, (char const*)g_fileEASTL, 0xd1) : 0;
+        mpBegin = n ? (Elem_682740*)operator new[](n * sizeof(Elem_682740), g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + n;
     }
@@ -2792,7 +2796,7 @@ void Vec1800::insert(Obj1800_s0068_2f40* pos, const Obj1800_s0068_2f40& x)
     // Grow: double the old capacity (or 1 when empty).
     int count = (int)((char*)end - (char*)this->begin) / 0xc4;
     int cap = (count == 0) ? 1 : count * 2;
-    char* buf = cap ? (char*)operator new[]((uint32_t)cap * 0xc4, (char const*)g_allocTag_13ebb38, 0, 0, (char const*)g_fileEASTL_13ebc58, 0xd1)
+    char* buf = cap ? (char*)operator new[]((uint32_t)cap * 0xc4, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1)
                     : (char*)0;
 
     Obj1800_s0068_2f40* oldBegin = this->begin;
@@ -2840,7 +2844,7 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
         Element* pNewData;
         if (nNewSize) {
             const unsigned nBytes = nNewSize * sizeof(Element);
-            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            pNewData = (Element*)Allocate(nBytes, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1);
         } else {
             pNewData = 0;
         }
@@ -2858,7 +2862,7 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
 }
 
 // @ 0x00683390
-HintIter HintMap::DoInsertValue(HintIter position, const HintPair& value, HintTag)
+__declspec(noinline) HintIter HintMap::DoInsertValue(HintIter position, const HintPair& value, HintTag)
 {
     if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
         HintIter itNext(position);
@@ -2876,6 +2880,11 @@ HintIter HintMap::DoInsertValue(HintIter position, const HintPair& value, HintTa
         const HintResult itResult(DoInsertUnique(value, HintTag()));
         return itResult.first;
     }
+}
+__forceinline M2It Map2Ops::DoInsertValueHint(M2It position, const M2Pair& value, M2TrueType)
+{
+    HintIter r = ((HintMap*)this)->DoInsertValue(*(HintIter*)&position, *(const HintPair*)&value, HintTag());
+    return *(M2It*)&r;
 }
 
 // @ 0x00683500
@@ -3141,7 +3150,7 @@ FactoryView_683f80::~FactoryView_683f80()
 // @ 0x00684040
 char Factory::Create(int* mgr, int** out, int a, int b)
 {
-    void* mem = operator new[](0x80, (char const*)("App/cConversationFactory"), 0, 0, 0, 0);
+    void* mem = operator new[](0x80, "App/cConversationFactory", 0, 0, 0, 0);
     int* obj = mem ? (int*)((CPropList*)mem)->ctor() : 0;
     int* v = (int*)((void* (__thiscall*)(void*))(*(void***)mgr)[4])(mgr);
     obj[2] = v[0];
@@ -3207,7 +3216,7 @@ struct GroupMap {
     unsigned mnSize;                // +0x14
     int mnAllocator;                // +0x18
     ~GroupMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
-    void DoNukeSubtree(Node* node); // 0x00681480
+    __forceinline void DoNukeSubtree(Node* node) { ((MapC2*)this)->FreeNodes((Node1480*)node); } // 0x00681480
 };
 struct Entry {
     String mName;
@@ -3229,7 +3238,8 @@ struct EntryMap {
 };
 static inline void WriteLength(IWrt* stream, unsigned length) { ::WriteUint32(stream, &length, 1, 0); }
 struct EntryWriter {
-    void WriteGroups(const GroupMap& groups, IWrt* stream);         // 0x00681f10
+    __forceinline void WriteGroups(const GroupMap& groups, IWrt* stream)   // 0x00681f10
+    { ((SerCtx*)this)->WriteMap1700((Map2*)&groups, stream); }
     void WriteMap(const EntryMap& entries, IWrt* stream);
     __forceinline void WriteEntry(const Pair& value, IWrt* stream);
 };
@@ -3261,9 +3271,9 @@ bool FactSer::ser_6842c0(int* a, int* b, int c, int d)
     (void)c; (void)d;
     int i = a ? ((FactQuery*)a)->Find(0x355d6f5) : 0;
     void* u = ((FactStream*)b)->GetWriter();
-    FUN_006841a0((void*)(i + 0x50), u);
+    ((GroupEntryMap::EntryWriter*)this)->WriteMap(*(const GroupEntryMap::EntryMap*)(i + 0x50), (IWrt*)u);
     ((SerCtx*)this)->WriteMap2A10((Map3*)((i + 0x18)), (IWrt*)u);
-    FUN_00680fc0((void*)(i + 0x34), u);
+    ((BlockEntryMap::EntryWriter*)this)->WriteMap(*(const BlockEntryMap::EntryMap*)(i + 0x34), (IWrt*)u);
     ((SerCtx*)this)->WriteVecA((VV12*)((i + 0x6c)), (IWrt*)u);
     return true;
 }
@@ -3807,7 +3817,7 @@ void* FUN_00685620(void* first, void* last, const wchar_t* pName) {
 
 // @ 0x00685710
 bool FUN_00685710(int param1, void** param2) {
-  if (EA_IO_IsSubdirectory(*param2, param1, 4)) {
+  if (EA::IO::IsSubdirectory((const wchar_t*)*param2, (const wchar_t*)param1, 4)) {
     int len = (int)wcslen((const wchar_t*)*param2);
     const wchar_t* __restrict pName = (const wchar_t*)(param1 + len * 2);
     _ReadWriteBarrier();
@@ -3946,7 +3956,7 @@ PairUW::PairUW(const PairUW& o) : key(o.key), str(o.str) {}
 
 // @ 0x006887c0
 BigPair* __stdcall CloneBigPair(const PairUW& o) {
-  BigPair* p = (BigPair*)PairUW::operator new(0x24, "App", 0, 0, g_allocFile, 0xd1);
+  BigPair* p = (BigPair*)PairUW::operator new(0x24, "App", 0, 0, kEastlAllocFile, 0xd1);
   new((void*)&p->pair, 0) PairUW(o);
   return p;
 }
@@ -3978,14 +3988,14 @@ unsigned RefObj688d20::Release() {
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
                      const char* pFile, int line);
 void PostNewMessage6bbc90(void* param) {
-  Obj6bbc90* p = new("App", 0, 0, 0, 0) Obj6bbc90(param);
-  MessageServer()->PostMessage(0x24ce124, p, 0);
+  FileListMsg* p = new("App", 0, 0, 0, 0) FileListMsg((DropSource*)param);
+  ((MessageServer_s0068_7c20*)SP::MessageServer())->PostMessage(0x24ce124, p, 0);
 }
 
 // @ 0x00688e50
 void PostFileListMessage(DropSource* source) {
   FileListMsg* msg = new("App", 0, 0, 0, 0) FileListMsg(source);
-  MessageServer()->PostMessage(0x24ce123, msg, 0);
+  ((MessageServer_s0068_7c20*)SP::MessageServer())->PostMessage(0x24ce123, msg, 0);
 }
 
 // @ 0x0068c140
@@ -3999,7 +4009,7 @@ uint64 __fastcall AtomicRead64(volatile uint64* p)
 }
 
 // @ 0x0068c1b0
-uint64 __fastcall AtomicExchange64(volatile uint64* p, uint64 v)
+__declspec(noinline) uint64 __fastcall AtomicExchange64(volatile uint64* p, uint64 v)
 {
     volatile uint64 old;
     do {
@@ -4007,6 +4017,7 @@ uint64 __fastcall AtomicExchange64(volatile uint64* p, uint64 v)
     } while (_InterlockedCompareExchange64((volatile __int64*)p, (__int64)v, (__int64)old) != (__int64)old);
     return old;
 }
+__forceinline void Atomic64::Exchange(uint64 v) { AtomicExchange64((volatile uint64*)this, v); }
 
 // @ 0x0068c220
 void FreeList::Drain()
@@ -4184,7 +4195,7 @@ extern "C" bool FUN_0068da70(void* p1, void* p2, void* p3, void* p4, void* p5, i
 {
     (void)p5;
     (void)p6;
-    return SPKeyFromName((u32*)p1, (wch*)p2, (u32)p3, (u32)p4);
+    return SPKeyFromNameW((EA::ResourceMan::Key*)p1, (wch*)p2, (u32)p3, (u32)p4);
 }
 
 // @ 0x0068da90
@@ -4208,7 +4219,7 @@ SetNode** RBSet::Insert(SetNode** pOut, SetNode* pos, const int* val, char bAllo
         canInsert = 1;
     else
         canInsert = 0;
-    SetNode* n = (SetNode*)operator new[](0x18, (char const*)DAT_013ebc58, 0, 0, (char const*)kEastlAllocFile, 0xd1);
+    SetNode* n = (SetNode*)operator new[](0x18, kAppZoneName, 0, 0, (char const*)kEastlAllocFile, 0xd1);
     int* pKey = (int*)((char*)n + 0x10);
     if (pKey) {
         pKey[0] = val[0];
@@ -4266,7 +4277,7 @@ void Citizen::Init(void* param_2, void* param_3, u32 param_4)
     if (!mInsertResult.found)
         node->mVal += 1;
     *out = node->mVal;
-    void* mgr = GetResourceManager();
+    void* mgr = SP::ResourceManager();
     if (mgr != 0) {
         while (FUN_006b22f0(out) != 0) {
             node->mVal += 1;
@@ -4525,14 +4536,14 @@ char Coder::Serialize(void* io, int mode)
             r = ((StreamFn2)VFN(io, 0x28))(io, 0, 2);
             if (r) {
                 u32 tmp = len;
-                r = WriteUint32_s0068_d840(io, &tmp, 1, 0) != 0;
+                r = EA::IO::WriteUint32((EA::IO::IStream*)io, (const uint32_t*)&tmp, 1, 0);
                 if (r) {
                     r = ((StreamFn2)VFN(io, 0x38))(io, gSerTag, 4);
                     if (r) {
                         r = ((StreamFn2)VFN(io, 0x38))(io, (void*)f58, (int)len);
                         if (r) {
                             tmp = h;
-                            r = WriteUint32_s0068_d840(io, &tmp, 1, 0) != 0;
+                            r = EA::IO::WriteUint32((EA::IO::IStream*)io, (const uint32_t*)&tmp, 1, 0);
                         }
                     }
                 }
@@ -4580,7 +4591,7 @@ int Coder::Read(void* dst, u32 n)
             }
             if (c != 0) {
                 f38 += n;
-                void* r = Sub932df0(dst, n, f28, f2c, 0);
+                void* r = (void*)CRC64((u8*)dst, n, (unsigned __int64)f2c << 32 | f28, false);
                 *(void**)((char*)this + 0x28) = r;
                 return (int)n;
             }
@@ -4764,9 +4775,9 @@ char Coder_s0068_e670::ReadData(void* io) {
     if (r->Read(hdr, 8) != 8) return 0;
     if (hdr[1] != 0xe6adc7ce && hdr[1] != 0xe6f1a35c) return 0;
     if (hdr[0] == 0) return 0;
-    if (!ReadInt32Bool_s0068_e9a0(r, &crcStored, 1, 0)) return 0;
+    if (!EA::IO::ReadInt32((EA::IO::IStream*)r, (int*)&crcStored, 1, 0)) return 0;
     if (!r->Seek(-(int)(hdr[0] + 0x1c), 2)) return 0;
-    if (!ReadInt32Bool_s0068_e9a0(r, &size, 1, 0)) return 0;
+    if (!EA::IO::ReadInt32((EA::IO::IStream*)r, (int*)&size, 1, 0)) return 0;
     if (size != hdr[0] + 0x10) return 0;
     if (r->Read(&magic, 4) != 4) return 0;
     if (magic != gFmtTag_s0068_e9a0) return 0;

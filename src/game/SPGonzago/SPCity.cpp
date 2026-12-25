@@ -432,7 +432,7 @@ struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void SetOwner(IRef*);  // 0x00b18550
     void DtorBody();  // 0x00b184c0
     cGameData_s00b1_81d0();  // 0x00b18660
-    void Write(IStreamB*);  // 0x00b18590
+    bool Write(IStreamB*);  // 0x00b18590
 }; }
 __forceinline SP::cActionCircle_s00af_ab70* CircleOf(void* p) { return (SP::cActionCircle_s00af_ab70*)p; }
 __forceinline SP::cActionCircle_s00af_9aa0* SlotsOf(void* p) { return (SP::cActionCircle_s00af_9aa0*)p; }

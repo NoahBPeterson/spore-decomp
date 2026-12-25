@@ -28,6 +28,7 @@
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/CompiledState.h"
+#include "rw/graphics/ActiveState.h"
 #include "cSPVector3.h"
 #include "eastl/string.h"
 void operator delete[](void*);  // 0x00f47380
@@ -58,13 +59,16 @@ using SP::cViewer;
 extern "C" long  _InterlockedExchangeAdd(volatile long* addend, long value);
 extern "C" void* VectorDoInsertValue(void* dest, void* position, unsigned int bytes);
 extern "C" void  VectorErase(void*, void*, void*);                 // eastl::vector<...>::erase
-extern "C" void  DestroyBuiltinModelVector(void*);                 // 0x00a23920
+struct RefVec { ~RefVec(); };                                     // 0x00a23920
+struct ARC;
+struct FilterVec { void push_back(const ARC&); };                 // 0x007a6ac0
 extern "C" void  ReleaseAutoRefElement(void*);                     // 0x00576620
-extern "C" void  ClearEffectsResources();                          // 0x006f2620
+namespace port_006f1770 { struct EffectsRenderer { bool ClearAll(); }; }  // 0x006f2620
 extern "C" void  DestroyShadowWorld();                             // 0x00782b00
 extern "C" __declspec(noinline) void  ShutdownGraphicsSubsystems();                     // 0x007a8360
 extern "C" void  ShutdownTextureSubsystems();                      // 0x006ddc90
-extern "C" void  ShutdownMaterialSubsystems();                     // 0x007c3910
+void FUN_007c3910() throw();
+static __forceinline void ShutdownMaterialSubsystems() { FUN_007c3910(); }  // 0x007c3910
 extern "C" void  FUN_0067df60(int) throw(...);                      // 0x0067df60
 extern "C" void  FUN_0067df70(int) throw(...);               // 0x0067df70
 extern "C" void  FUN_0067df80(int) throw(...);                // 0x0067df80
@@ -76,8 +80,8 @@ extern "C" void  FUN_0067dfd0(int) throw(...);                   // 0x0067dfd0
 extern "C" void  FUN_0067e010(int) throw(...);              // 0x0067e010
 extern "C" void  FUN_0067e020(int) throw(...);               // 0x0067e020
 extern "C" void  FUN_0067dfe0(void*) throw(...);               // 0x0067dfe0
-extern "C" void* FUN_0067de10() throw(...);                               // 0x0067de10
-extern "C" void* GetGraphicsSystem();                              // 0x0067dd40
+extern "C" void* SP_MovieSystem() throw(...);                               // 0x0067de10
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); cIGraphicsSystem* GraphicsSystem(); }  // 0x0067dd60, 0x0067dd40
 extern "C" int   TryGetUIntProperty(void* props, int key, int* out);
 extern "C" void* CreateDefaultRenderer();                          // 0x0075fb90
 struct D3DCaps9_007a49e0 {
@@ -100,7 +104,8 @@ extern "C" D3DCaps9_007a49e0* __cdecl GetD3DCaps9();               // 0x011f8af0
 extern IDirect3D9_007a49e0* g_D3D9;                                // 0x016f89c8
 unsigned int g_D3D9AdapterFormat = 0;                           // 0x01712458
 unsigned int g_D3D9DepthStencilFormat = 0;                      // 0x016f8bc4
-extern "C" void* sAppProperties;
+namespace SP { extern cDirectPropertyList* sAppProperties; }        // 0x015fd918
+using SP::sAppProperties;
 int sBufferTexturePropertyKeys[4] = { 108483576, 108483581, 108483585, 108483588 };
 extern char      g_VtblGraphicsSystemIGraphics[];
 extern char      g_VtblGraphicsSystemRefCount[];
@@ -143,9 +148,11 @@ public:
     T* get() const { return mpObject; }
 };
 
+struct cAtomicRefObject;
+struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject*); };  // 0x00576650
 struct TextureHandle {
     cTextureInstance* mpObject;
-    void* SetImageResource(void* resource); // 0x00576650
+    __forceinline void* SetImageResource(void* resource) { return &(*(cAtomicRefPtr*)this = (cAtomicRefObject*)resource); }
     void Release() {
         cTextureInstance* inst = mpObject;
         if (inst == 0)
@@ -171,7 +178,6 @@ struct BufferManagerVtbl {
     virtual void vb12();
     virtual void CreateBuffer(void* pBuffer); // +0x34
 };
-extern "C" BufferManagerVtbl* APP_GetBufferManager(); // 0x0067dd60
 
 struct InnerObject {
     virtual void i00();
@@ -281,7 +287,6 @@ namespace SP {
 struct AppDirectProps {
     static DirectPropertyView* sInstance;
 };
-extern DirectPropertyView* gAppProperties; // 0x015fd918
 
 class cGraphicsSystemRetail {
 public:
@@ -365,7 +370,7 @@ struct BuiltinModelVec {
     void* mCap;
     ~BuiltinModelVec() { Destroy(); }
     void clear() { ((void(__thiscall*)(void*, void*, void*))VectorErase)(this, mBegin, mEnd); }
-    void Destroy(); // 0x00a23920
+    __forceinline void Destroy() { ((RefVec*)this)->~RefVec(); }
 };
 __forceinline long RcAtomicAdd(volatile long* p, long v) { return _InterlockedExchangeAdd(p, v); }
 struct RcMember {
@@ -695,7 +700,7 @@ extern "C" void EmitDisc(cIMeshBuilder* mb, float a, float b, int c, int d) thro
 extern "C" void SP_CreateArrowheadMesh(cIMeshBuilder* mb, float size) throw(...);                             // 0x0071d0d0
 void CreateMesh_d2f0(cIMeshBuilder* mb, float size);                                 // 0x0071d2f0
 extern "C" void BuildMeshFromModel(cMeshData* data, cGameModelResource* model, int a, int b) throw(...);      // 0x0072c0a0
-extern const BuiltinVec3 kOneVector;                                                 // 0x0153b70c
+extern "C" const BuiltinVec3 kOneVector;                                                // 0x0153b70c
 
 struct BuiltinModelVector {
     ScopedRef<cGameModelResource>* mpBegin;
@@ -704,7 +709,7 @@ struct BuiltinModelVector {
     uint32_t mAllocator;
 
     void reserve(unsigned int n);                                                    // 0x007658f0
-    void push_back(const ScopedRef<cGameModelResource>& value);                      // 0x007a6ac0
+    __forceinline void push_back(const ScopedRef<cGameModelResource>& value) { ((::FilterVec*)this)->push_back((const ::ARC&)value); }
     ScopedRef<cGameModelResource>& back() { return *(mpEnd - 1); }
 };
 
@@ -790,7 +795,7 @@ void cGraphicsSystemView::SetDebugParam(unsigned short v)
 unsigned int cGraphicsSystemView::ShouldShowDebug()
 {
     if (mShowDebug != 0) {
-        if (((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0x64574abu))
+        if (sAppProperties->BoolProp(0x64574abu))
             return 1;
     }
     return 0;
@@ -984,7 +989,7 @@ void* cGraphicsSystemView::GetLazyBuffer()
 {
     LazyBuffer* const b = (LazyBuffer*)mLazyBufferObject;
     if ((b->mFlags & 1) == 0) {
-        BufferManagerVtbl* const mgr = APP_GetBufferManager();
+        BufferManagerVtbl* const mgr = (BufferManagerVtbl*)SP::TextureManager();
         mgr->CreateBuffer(b);
     }
     return b->mpValue;
@@ -1059,7 +1064,7 @@ void cGraphicsSystemBakeView::UpdateRendering(int delta)
     if (mEffectsRenderer != 0)
         mEffectsRenderer->UpdateEffects(delta);
     if (mField188) {
-        if (((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x64574ab))
+        if (sAppProperties->BoolProp(0x64574ab))
             UpdateDebugDraw((DebugDrawState*)this);
     }
     mTextureFlags = 0x01010101;
@@ -1084,8 +1089,8 @@ bool cGraphicsSystemBakeView::InitSplatterTexture()
 // @ 0x007a5370
 bool cGraphicsSystemBakeView::InitAnimGifExportTexture()
 {
-    int w = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ed4);
-    int h = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ee8);
+    int w = sAppProperties->GetIntProperty(0x5893ed4);
+    int h = sAppProperties->GetIntProperty(0x5893ee8);
     int size = h * w;
     RectID tmp;
     RectID rect = *mRTTManager->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
@@ -1102,8 +1107,8 @@ bool cGraphicsSystemBakeView::InitAnimGifExportTexture()
 // @ 0x007a5410
 bool cGraphicsSystemBakeView::InitEditGifExportTexture()
 {
-    int w = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ed4);
-    int h = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ee8);
+    int w = sAppProperties->GetIntProperty(0x5893ed4);
+    int h = sAppProperties->GetIntProperty(0x5893ee8);
     int size = h * w;
     RectID tmp;
     RectID rect = *mRTTManager->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
@@ -1269,7 +1274,7 @@ bool cGraphicsSystemBakeView::InitSnapshotTexture()
 // @ 0x007a5990
 bool cGraphicsSystemBakeView::InitLargeThumbnailTexture()
 {
-    int dim = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x8649077);
+    int dim = sAppProperties->GetIntProperty(0x8649077);
     RectID tmp;
     RectID rect = *mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
     mRTTManager->SetRenderTargetName(rect, "LargeThumbnailRTT");
@@ -1411,7 +1416,7 @@ void cGraphicsSystemView::InitBufferTexture(int index)
 void* cGraphicsSystemView::GetBufferTexture(int index, char skipSync)
 {
     if (skipSync == 0) {
-        void* sys = GetGraphicsSystem();
+        void* sys = SP::GraphicsSystem();
         ((void(__thiscall*)(void*, int, int))((*(void***)sys)[0x90 / 4]))(sys, index, 0);
     }
     if (mEffectsBuffers[index] == 0)
@@ -1521,7 +1526,7 @@ bool cGraphicsSystemView::Shutdown()
         }
         DestroyEffectsRendererSystem();
         if (mEffectsResources) {
-            ((void(__thiscall*)(void*))ClearEffectsResources)(mEffectsResources);
+            ((port_006f1770::EffectsRenderer*)mEffectsResources)->ClearAll();
             void* p = mEffectsResources;
             if (p) { mEffectsResources = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
             FUN_0067e010(0);
@@ -1716,22 +1721,20 @@ extern "C" void InitTextRenderer(cTextRenderer* self)
 // Stand-in names carry the slice address so they stay distinct from the header's class.
 #include <wchar.h>
 
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags,
-                                         unsigned debugFlags, const char* file, int line); // 0x00f473a0
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 __declspec(dllimport) int wcsncmp(const wchar_t*, const wchar_t*, unsigned int);
 __declspec(dllimport) wchar_t* wcsncpy(wchar_t*, const wchar_t*, unsigned int);
 extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void*);
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
 
-extern "C" void* FUN_0067dd70_MaterialManager();
-extern "C" unsigned int FUN_00932e80(const char*, unsigned int, int);
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 extern "C" void* FUN_00885ad0(int);
 extern "C" void* FUN_00885bd0_GetStyleManager(int);
-extern "C" void  FUN_0092cb00_Memset32(unsigned int, unsigned int, unsigned int);
+unsigned int* Memset32(unsigned int*, unsigned int, int) throw();     // 0x0092cb00
 
 struct StyleManagerStub_s007a7d50 { void GetStyle(int style, void* out); };
-struct LayoutSettingsStub_s007a7d50 { void SetAll(void* other); };
+struct LayoutSettingsStub_s007a7d50 { LayoutSettingsStub_s007a7d50* AssignFrom(const LayoutSettingsStub_s007a7d50* other); };  // 0x0089d300
+
 struct ObjDevice_s007a7d50 {
     int acquire_011ef750(int mode, int unused, void* data);
     bool release_011ef880(void* data);
@@ -1780,8 +1783,8 @@ struct cTextRenderer_s007a7d50 {
 
     void SetStyle(int style);                        // 0x007a82a0
     void SetStyleScale(float f);                     // 0x007a82d0
-    void EnsureBuffers();                            // 0x007a8310
-    void Init();                                     // 0x007a84d0
+    __declspec(noinline) void EnsureBuffers();       // 0x007a8310
+    __declspec(noinline) void Init();                // 0x007a84d0
     void Release();                                  // 0x007a8530
     void SetFontName(const wchar_t* name);           // 0x007a8550
     void SetFontSize(float size);                    // 0x007a85a0
@@ -1815,15 +1818,15 @@ void cTextRenderer_s007a7d50::EnsureBuffers()
 {
     this->mField08 = 0;
     if (this->mBuffer0 == 0) {
-        this->mBuffer0 = EASTL_allocator_allocate(0x14000, "Graphics", 0, 0, 0, 0);
-        this->mBuffer1 = EASTL_allocator_allocate(0x2000, "Graphics", 0, 0, 0, 0);
+        this->mBuffer0 = ::operator new[](0x14000, "Graphics", 0, 0, 0, 0);
+        this->mBuffer1 = ::operator new[](0x2000, "Graphics", 0, 0, 0, 0);
     }
 }
 
 // @ 0x007a8360
 void ShutdownGraphicsSubsystems()
 {
-    void* p = FUN_0067de10();
+    void* p = SP_MovieSystem();
     if (p) {
         FUN_0067dfe0(0);
         ((void(__thiscall*)(void*))((*(void***)p)[0x0c / 4]))(p);
@@ -1836,13 +1839,13 @@ void cTextRenderer_s007a7d50::Init()
     if (!this->mInitialized) {
         TextRenderWare_s007a7d50* r = this->mRenderImpl;
         this->mInitialized = true;
-        void* mat = FUN_0067dd70_MaterialManager();
-        unsigned int h = FUN_00932e80("generic2D", 0x811c9dc5, 1);
+        void* mat = SP::MaterialManager();
+        unsigned int h = EA::Hash::FNV1_String8("generic2D", 0x811c9dc5, 1);
         void* tex = ((void* (__thiscall*)(void*, unsigned int))((*(void***)mat)[0x28 / 4]))(mat, h);
         *(void**)((char*)r + 0xa380) = tex;
-        *(void**)((char*)r + 0xa37c) = FUN_0067de10();
+        *(void**)((char*)r + 0xa37c) = SP_MovieSystem();
         void* ls = FUN_00885ad0(1);
-        ((LayoutSettingsStub_s007a7d50*)this->mLayout)->SetAll(ls);
+        ((LayoutSettingsStub_s007a7d50*)this->mLayout)->AssignFrom((const LayoutSettingsStub_s007a7d50*)ls);
     }
 }
 
@@ -1963,8 +1966,9 @@ struct RenderObj1a8_s007a7d50 {
     void* mEnd;                 // +0x194
     void* mCap;                 // +0x198
     char pad19c[0x1a8 - 0x19c];
-    static void* operator new(unsigned size, const char* name, int flags, unsigned debugFlags,
-                              const char* file, int line);   // 0x00f473a0
+    static __forceinline void* operator new(unsigned size, const char* name, int flags, unsigned debugFlags,
+                              const char* file, int line)
+    { return ::operator new[](size, name, flags, debugFlags, file, line); }
     static void operator delete(void* p, const char* name, int flags, unsigned debugFlags,
                                 const char* file, int line); // 0x00f47410
     void init_0088ae10(void* arg);
@@ -1999,9 +2003,10 @@ extern "C" void  FUN_00c50ad0(void*, void*, void*);
 extern "C" void* uninitialized_copy_Rec20(void*, void*, void*) throw(...);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
 struct PtrPair {                                // 0x190/0x194 pair owner (eastl vector-like)
 };
+namespace RT { class GlyphCache { public: virtual ~GlyphCache(); }; }  // 0x0088b450
 struct GlyphCacheObj {                          // the 0x1a8-byte object the factory allocates
     void init_0088ae10(void* arg);
-    void dtor_0088b450();
+    __forceinline void dtor_0088b450() { ((RT::GlyphCache*)this)->RT::GlyphCache::~GlyphCache(); }
 };
 struct TextRenderWare {
     char pad000[0xa384];
@@ -2013,7 +2018,7 @@ struct GlyphVec {
     void* cap;      // +8
     void* mAllocatorState;  // +0x0c
     void* mInline;  // +0x10 (the fixed buffer the vector must not free)
-    void InsertAt(void* position, void* value);  // 0x007a8910
+    __declspec(noinline) void InsertAt(void* position, void* value);  // 0x007a8910
 };
 // ---- items of slice s007a7d50 end
 
@@ -2079,6 +2084,10 @@ void GlyphVec::InsertAt(void* position, void* value)
 }
 
 // ---- items of slice s007a8a50 begin (DrawGlyphs; TODO(rewrite): local stubs, replace by canonical classes)
+void SetPrimitive(int a, int b);                                            // 0x006ddde0
+extern "C" int FUN_006dde90(int, int, int, int) throw(...);                // 0x006dde90
+void FUN_006ddee0();                                                        // 0x006ddee0
+
 namespace DrawGlyphsImpl {
 
 struct TextureInfo {                         // EA::Text::TextureInfo
@@ -2167,7 +2176,8 @@ struct GlyphVector {
 
     GlyphVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 256), mpPoolBegin(mBuffer) {}
     ~GlyphVector() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
-    void DoInsertValue(GlyphTextureInfo* position, const GlyphTextureInfo& value);   // 0x007a8910
+    __forceinline void DoInsertValue(GlyphTextureInfo* position, const GlyphTextureInfo& value)
+    { ((GlyphVec*)this)->InsertAt(position, (void*)&value); }
     GlyphTextureInfo& push_back()
     {
         if (mpEnd < mpCapacity) {
@@ -2191,21 +2201,19 @@ struct GlyphVector {
 
 struct AppPropertiesInner { char pad[0x110]; int mField110; };
 struct AppProperties { char pad[0x3c]; AppPropertiesInner* mpInner; };
-extern AppProperties* sAppProperties;                                      // 0x015fd918
 
 void SetTransform(const __m128* pRows, int nRows);                          // 0x005291f0 (cdecl)
-void SetTexture(int stage, unsigned int texture);                           // 0x011f1280 (cdecl)
-void SetPrimitive(int a, int b);                                            // 0x006ddde0 (cdecl)
-int  LockVertices(int nBytes, Vertex** ppVertices, int* pStride, VertexLock* pLock);   // 0x006dde90 (cdecl)
-void CommitVertices();                                                      // 0x006ddee0 (cdecl)
+static __forceinline int LockVertices(int nBytes, Vertex** ppVertices, int* pStride, VertexLock* pLock)
+{ return ::FUN_006dde90(nBytes, (int)ppVertices, (int)pStride, (int)pLock); }  // 0x006dde90
+static __forceinline void CommitVertices() { ::FUN_006ddee0(); }             // 0x006ddee0
 void UnlockVertices(VertexLock* pLock);                                     // 0x006ddef0 (cdecl)
-extern unsigned int gRasterDelta;                                           // 0x016f8b00
+unsigned int gRasterDelta = 0;                                              // 0x016f8b00
 
 struct Render_RenderWare {
     char pad000[0xa37c];
     GlyphCache* mpGlyphCache;                // +0xa37c
     CompiledState** mppCompiledState;        // +0xa380
-    int DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned int nGDECount, const unsigned int* pColorArray, bool bPerGlyphColor);   // 0x007a8a50
+    __declspec(noinline) int DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned int nGDECount, const unsigned int* pColorArray, bool bPerGlyphColor);   // 0x007a8a50
 };
 
 // @ 0x007a8a50  EA::Text::Render_RenderWare::DrawGlyphs (1569 bytes, __thiscall ret 0x10)
@@ -2221,7 +2229,7 @@ int Render_RenderWare::DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned i
         unsigned int color = pColorArray[0];
         unsigned int nColorIndex = 0;
         TextureInfo* pCurrentTexture = 0;
-        float fOffset = (sAppProperties->mpInner->mField110 != 0) ? 0.5f : 0.0f;
+        float fOffset = (((AppProperties*)SP::sAppProperties)->mpInner->mField110 != 0) ? 0.5f : 0.0f;
 
         VertexLock lock;
         __m128 rows[4];
@@ -2262,7 +2270,7 @@ int Render_RenderWare::DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned i
                 int nGlyphs = (int)(pBatchEnd - pBatchBegin);
                 pCurrentTexture = pTexture;
                 (*mppCompiledState)->Dispatch();
-                SetTexture(0, pTexture->mTexture);
+                rw::graphics::ActiveState::SetTexture(0, (const rw::graphics::Raster*)pTexture->mTexture);
                 gRasterDelta |= 1;
                 SetPrimitive(3, 2);
 
@@ -2336,14 +2344,25 @@ struct DrawGlyphsImpl_s007a8a50 {
         char pad000[0xa37c];
         void* mpGlyphCache;                      // +0xa37c
         void* mppCompiledState;                  // +0xa380
-        int DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned int nGDECount,
-                       const unsigned int* pColorArray, bool bPerGlyphColor); // 0x007a8a50
+        __forceinline int DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned int nGDECount,
+                                     const unsigned int* pColorArray, bool bPerGlyphColor)
+        {
+            return ((DrawGlyphsImpl::Render_RenderWare*)this)->DrawGlyphs(
+                (const DrawGlyphsImpl::GlyphDisplayEntry*)pGDEArray, nGDECount, pColorArray, bPerGlyphColor);
+        }
     };
 };
+namespace EA { namespace Text {
+struct TextStyle;
+class FontServer;
+class Layout { public: void SetLayoutFonts(const TextStyle*, Layout*, FontServer*); };  // 0x0088ffa0
+}}
+
 struct FontRunner_s007a8a50 {
     int  MakeGlyphRun(const unsigned short* s, unsigned n, float x, float y,
                       void* font, void* dest);          // 0x0088f860
-    void Reset(void* a, void* b, void* c);              // 0x0088ffa0
+    __forceinline void Reset(void* a, void* b, void* c)
+    { ((EA::Text::Layout*)this)->SetLayoutFonts((const EA::Text::TextStyle*)a, (EA::Text::Layout*)b, (EA::Text::FontServer*)c); }
 };
 
 struct cTextRenderer_s007a8a50 {
@@ -2359,8 +2378,8 @@ struct cTextRenderer_s007a8a50 {
 
     void AddGlyphRun(const unsigned short* s, unsigned n, float x, float y); // 0x007a9080
     void DrawString(float x, float y, const unsigned short* s);              // 0x007a91b0
-    void EnsureBuffers();                                                    // 0x007a8310
-    void Init();                                                             // 0x007a84d0
+    __forceinline void EnsureBuffers() { ((cTextRenderer_s007a7d50*)this)->EnsureBuffers(); }
+    __forceinline void Init() { ((cTextRenderer_s007a7d50*)this)->Init(); }
 };
 
 // @ 0x007a9080
@@ -2379,13 +2398,12 @@ void cTextRenderer_s007a8a50::AddGlyphRun(const unsigned short* s, unsigned n, f
 
     void* font = (void*)*(int*)(*(int*)((char*)mFont + 0x1c) + 0x10);
     int nMade = mFont->MakeGlyphRun(s, n, x, y, font, (char*)mGlyphRuns + mNumRuns * 0x28);
-    FUN_0092cb00_Memset32((unsigned int)((char*)mColors + mNumRuns * 4),
-                          *(unsigned int*)((char*)mStyle + 0x224), (unsigned int)nMade);
+    Memset32((unsigned int*)((char*)mColors + mNumRuns * 4),
+                          *(unsigned int*)((char*)mStyle + 0x224), nMade);
     mNumRuns += nMade;
 }
 
 // ---- items of slice s007a8a50 begin (texture list owner; TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_0067dd60();
 struct TextureItemVector {
     int** mpBegin;               // +0x00
     int** mpEnd;                 // +0x04
@@ -2424,7 +2442,7 @@ bool TextureListOwner::FindAndErase(int* obj)
         for (int i = 0; i < count; ++i) {
             int* p = mItems.mpBegin[i];
             if ((*(unsigned char*)((char*)p + 4) & 1) == 0)
-                ((TextureManagerV*)FUN_0067dd60())->Load(p);
+                ((TextureManagerV*)SP::TextureManager())->Load(p);
             if (*p == key) {
                 mItems.erase(&mItems.mpBegin[i]);
                 return true;

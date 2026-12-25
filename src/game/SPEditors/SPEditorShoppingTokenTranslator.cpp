@@ -25,7 +25,7 @@ struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char    vtbl_013f8798[];
-extern wchar_t g_01667bac[2];
+extern wchar_t gEmptyString16[];  // 0x01667bac
 class cStringTokenTranslator {
  public:
   cStringTokenTranslator();        // 0x006b5870
@@ -34,7 +34,7 @@ class cStringTokenTranslator {
 class cEAWString16 : public eastl::basic_string<wchar_t, eastl::allocator> {
  public:
   __forceinline void InitializeEmpty() {
-    mpBegin = g_01667bac; mpEnd = g_01667bac; mpCapacity = g_01667bac + 1;
+    mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1;
   }
                        // +0x00
                          // +0x04
@@ -67,7 +67,7 @@ class cSPEditorShoppingTokenTranslator : public cStringTokenTranslator {
 };
 // ---- items of slice s005cbfd0 end
 
-extern cSPEditorShoppingTokenTranslator* g_15ee298;   // 0x015ee298: the translator the time strings are written to
+extern "C" cSPEditorShoppingTokenTranslator* g_pTranslator;  // 0x015ee298: the translator the time strings are written to
 extern char g_1517d44[];                              // 0x01517d44: the locale the weekday names come from
 // the local clock: seconds since the epoch, and the parameters of it (7 weekday, 6 year, 2 month, 1 day)
 class cShoppingDateTime {
@@ -186,19 +186,19 @@ bool GetTimeStringStub(__int64 time, cEAWString16* out)
     if (elapsed < 0)
       return true;
     if (elapsed < 60) {
-        g_15ee298->mSeconds = (unsigned int)elapsed;
+        g_pTranslator->mSeconds = (unsigned int)elapsed;
         SP::cString text;
         text.Load(0x7c6511a1, 0x5b175f0, L"*Seconds Ago*");
         out->Append(text.c_str());
     } else if (elapsed < 3600) {
         const __int64 count = elapsed / 60;
-        g_15ee298->mMinutes = (unsigned int)count;
+        g_pTranslator->mMinutes = (unsigned int)count;
         SP::cString text;
         text.Load(0x7c6511a1, 0x5b175f1, L"*Minutes Ago*");
         out->Append(text.c_str());
     } else if (elapsed < 86400) {
         const __int64 count = elapsed / 3600;
-        g_15ee298->mHours = (unsigned int)count;
+        g_pTranslator->mHours = (unsigned int)count;
         SP::cString text;
         text.Load(0x7c6511a1, 0x5b175f2, L"*Hours Ago*");
         out->Append(text.c_str());
@@ -212,7 +212,7 @@ bool GetTimeStringStub(__int64 time, cEAWString16* out)
         cEAWString16 day;
         day.InitializeEmpty();
         GetDayOfWeekStringStub(then.GetParameter(7), &day, true);
-        g_15ee298->mpDayOfWeek = (const wchar_t*)day.mpBegin;
+        g_pTranslator->mpDayOfWeek = (const wchar_t*)day.mpBegin;
         {
           SP::cString text;
           text.Load(0x7c6511a1, 0x5b175ef, L"*Last DayOfWeek*");

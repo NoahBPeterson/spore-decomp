@@ -7,7 +7,7 @@
 ../src/game/Spui/SPUIShader.cpp  ?CopyRectGlobal@@YAXPAH@Z  0082e4c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?RectNotEqual@@YAHPAH0@Z  0082e4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?Pop5@Pool5@@QAEPAUChunk@FixedAllocatorBase@Allocator@EA@@HHHHH@Z  0082e520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?LayerFrameInit@@YIXPAUSPUIShader2D@@HPAVcSPUIShaderProxy@@@Z  0082e550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?Init@LayerFrame@@QAEXPAVcSPUIShaderProxy@@@Z  0082e550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_SetLayer@@YI_NPAVcSPUIShaderProxy@@HH@Z  0082e670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?LayerPoolTick@@YIXPAX@Z  0082e6b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?LayerProcRelease@@YA_NPAVcSPUIShaderProxy@@@Z  0082e6c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

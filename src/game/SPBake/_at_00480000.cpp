@@ -47,14 +47,10 @@ extern "C" int __cdecl FUN_0041dc10(...);
 extern "C" int __cdecl FUN_0041dca0(...);
 struct cSPVector3; extern "C" float VectorLength(const cSPVector3* v);
 extern "C" unsigned char g_015d5db8[];
-extern "C" unsigned char g_015d5f68[];
-extern "C" unsigned char g_015d5f6c[];
-extern "C" unsigned char g_015d5f70[];
-struct C_0043e080 { int FUN_0043e080(unsigned int); };
 struct C_0048c720 { int FUN_0048c720(int); };
-struct C_00487850 { int FUN_00487850(); };
-struct C_00526430 { bool FUN_00526430() const; };
-struct C_0048c610 { int FUN_0048c610(unsigned int); };
+struct VectorU32 { bool empty() const; };                // 0x00526430 (SPBake/SPEditorResource.cpp)
+struct C_0043e080 { int FUN_0043e080(unsigned int); };
+struct D_0048c610 { int FUN_0048c610(int a4); };
 template<class T> __forceinline bool il2c_nz(T v) { return v != 0; }
 template<class T> __forceinline T il2c_k(T v) { return v; }
 #pragma pack(push, 1)
@@ -337,7 +333,6 @@ struct RotationRing {
     void Destroy();            // 0x483e90
     void* AsInterface(uint32_t id); // 0x483ec0
 
-    void BaseConstruct();                               // @ 0x0047d6a0
     void BaseDestroy();                                 // @ 0x0047d870
     void RingShutdown();                                // @ 0x004858b0
 };
@@ -1282,7 +1277,7 @@ void RotationRing::Shutdown()
 // @ 0x00483d40
 RotationRing* RotationRing::Construct()
 {
-    this->BaseConstruct();
+    ((RotationBall*)this)->BaseConstruct();
     this->vptr = &g_ringVtbl0;
     this->vptr2 = &g_ringVtbl1;
     this->mUnk50 = 0;
@@ -1484,7 +1479,7 @@ namespace SP {
 namespace SP {
 cSPVector3 cSPEditorLimbJoint_s0048_7850::GetLowerDirection(int mode)
 {
-    if (mLowerJoints.empty()) {
+    if (((VectorU32*)&mLowerJoints)->empty()) {
         if (mJointBlock->mFlags.test(0xb))
             return mJointBlock->mPosition + mJointBlock->F_43e080();
         if (mode == 1) return mOriginalPosition + DAT_015d5db8 * 0.1f;
@@ -1515,7 +1510,7 @@ struct D_004878e0 { int FUN_004878e0(int a4, int a8); };
 int D_004878e0::FUN_004878e0(int a4, int a8)
 {
     Fr0_004878e0 fb;
-    if ((int)(unsigned char)((C_00526430*)((int)this + 8))->FUN_00526430() != 0) {
+    if ((int)(unsigned char)((VectorU32*)((int)this + 8))->empty() != 0) {
         if (il2c_k((unsigned int)11) < (unsigned int)60) {
             fb.v_l148 = (int)(int)*(int*)((char*)(int)*(int*)(char*)(int)this + (int)(il2c_k((unsigned int)11) >> 5) * 4 + 3528);
             fb.v_l149 = (unsigned char)(unsigned char)(unsigned char)il2c_nz((int)(int)((int)(1 << (int)(unsigned int)(il2c_k((unsigned int)11) % (unsigned int)32)) & fb.v_l148));
@@ -1568,7 +1563,7 @@ int D_004878e0::FUN_004878e0(int a4, int a8)
             }
         }
     } else {
-        fb.v_l8 = ((C_00487850*)(int)this)->FUN_00487850();
+        fb.v_l8 = (int)((SP::cSPEditorLimbJoint_s0048_7850*)this)->FindFirstLimbLowerJoint();
         if (fb.v_l8 != 0) {
             if (a8 == 1) {
                 fb.v_l208 = fb.v_l8 + 40;
@@ -1631,9 +1626,9 @@ int D_004878e0::FUN_004878e0(int a4, int a8)
                     *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l236 + 8);
                     return (a4);
                 } else {
-                    *(float*)(char*)a4 = (float)*(float*)g_015d5f68;
-                    *(float*)((char*)a4 + 4) = (float)*(float*)g_015d5f6c;
-                    *(float*)((char*)a4 + 8) = (float)*(float*)g_015d5f70;
+                    *(float*)(char*)a4 = gJointFallbackDirection.x;
+                    *(float*)((char*)a4 + 4) = gJointFallbackDirection.y;
+                    *(float*)((char*)a4 + 8) = gJointFallbackDirection.z;
                     return (a4);
                 }
             }
@@ -1721,7 +1716,7 @@ struct D_00489bc0 { void FUN_00489bc0(); };
 void D_00489bc0::FUN_00489bc0()
 {
     Fr0_00489bc0 fb;
-    ((C_0048c610*)(int)this)->FUN_0048c610((unsigned int)(int)&fb.v_l28);
+    ((D_0048c610*)(int)this)->FUN_0048c610((int)&fb.v_l28);
     fb.v_l56 = (int)(int)((int)*(int*)((char*)(int)this + 20) + 72);
     fb.v_l16 = *(float*)(char*)fb.v_l56;
     fb.v_l12 = *(float*)((char*)fb.v_l56 + 4);
@@ -1793,7 +1788,6 @@ void cSPEditorLimbStructure_s0048_c0f0::GetLimbOriginalPosition(cSPVector3* out)
 }
 }  // namespace SP
 
-struct D_0048c610 { int FUN_0048c610(int a4); };
 // @ 0x0048c610
 int D_0048c610::FUN_0048c610(int a4)
 {
@@ -1855,5 +1849,3 @@ Vector3_s0048_34d0 g_ringVecB;  // 0x015d5954
 
 // Globals this file owns
 Vec3_s00cb2770 g_zeroVector;   // 0x015d5508
-extern "C" unsigned char g_015d5f6c[4] = {0};   // 0x015d5f6c
-extern "C" unsigned char g_015d5f70[4] = {0};   // 0x015d5f70

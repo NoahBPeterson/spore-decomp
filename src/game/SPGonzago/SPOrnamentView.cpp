@@ -35,7 +35,8 @@ struct cCommodityNode_s0096_00f0 {  // defined in UTFSpore_Win32/SmallFunctions.
     cFxRecord* GetFxRecord();  // 0x009600f0
 };
 struct ILink;
-struct Quat;
+namespace rw { namespace math { namespace fpu { template <class T, int Aligned> class QuaternionTemplate; template <class T, int Aligned> class Matrix33Template; } } }
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quat;
 struct Vec3;
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
@@ -340,7 +341,6 @@ struct cMineralView : cSpatialObjectView {
     cMineralView();
     virtual ~cMineralView();                                            // 0xe8f000
     void OnMouseDown(void* a, void* b);                                 // 0xe8ec30
-    void UpdateMiningTooltip(void* a);                                  // 0xe8ef10
 };
 extern "C" void* __cdecl GetCreatureMissionManager(uint32_t id) throw(...);                                           // 0xd37cb0
 void* __cdecl Viewer();                                                           // App()->vtbl+0x58
@@ -351,7 +351,6 @@ extern "C" uint32_t gNestModelName;          // 0x015a88a8
 extern "C" uint32_t gNestModelName;          // 0x015a88a8
 
 // ---- items of slice s00e8f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00e8ef10();
 extern "C" void FUN_00c90460();
 extern const float kOrnamentMinScale = 10.0f;   // 0x01473c70
 extern const float kOrnamentMaxScale = 20.0f;   // 0x013eecd8
@@ -362,7 +361,6 @@ typedef unsigned int       u32;
 #define VC1(R, o, off, T1, a1)  ((R (__thiscall*)(void*, T1))VS(o, off))((void*)(o), (a1))
 #define VC2(R, o, off, T1, a1, T2, a2) ((R (__thiscall*)(void*, T1, T2))VS(o, off))((void*)(o), (a1), (a2))
 #define VC3(R, o, off, T1, a1, T2, a2, T3, a3) ((R (__thiscall*)(void*, T1, T2, T3))VS(o, off))((void*)(o), (a1), (a2), (a3))
-typedef void (__thiscall *Fn00e8ef10)(void* self, int flag);                      // 0x00e8ef10
 typedef void* (__thiscall *Fn00c90460)(void* self);                               // 0x00c90460
 extern "C" void* FUN_00ac8730(void* handle) throw(...);                                                 // 0x00ac8730
 extern "C" void* FUN_00d08d70() throw(...);                                                             // 0x00d08d70
@@ -440,7 +438,6 @@ public:
     // 0x00e8eb90 (thiscall; ecx = the creating view, arg1 = the QI result, arg2 = the key buffer)
     bool BuildSubKey(void* sub, ModelKey* out);
 
-    cSpatialObjectView_s00e8_f0b0();                         // 0x00e92af0
 
     u32   mField04;                               // +0x04
     u32   mField08;                               // +0x08
@@ -493,12 +490,16 @@ class cInteractableObjectView : public cSpatialObjectView_s00e8_f0b0 {
 public:
     cInteractableObjectView* MakeView(void* gameData);   // 0x00e8fe80
     void Update(void* a, void* b);                // 0x00e8ff10
+    __declspec(noinline) void UpdateAttractorEffect(int flag);  // 0x00e8ef10
 };
 u32 gOrnamentKeyCounter = 0;     // 0x016c53a0
 float GetPropertyFloat(void* mgr, u32 key, float def);
-bool ResourceMan_NotEqual(void* key, void* handle);
-struct cSPUIMeter_e8f0 {
-  void* Init(unsigned a, unsigned b, unsigned c, const wchar_t* name, unsigned d);  // 0x00e06a10 thiscall, ret 0x14, returns this
+namespace EA { namespace ResourceMan { class Key; bool operator!=(const Key& a, const Key& b); } }
+static __forceinline bool ResourceMan_NotEqual(void* key, void* handle) { return *(const EA::ResourceMan::Key*)key != *(const EA::ResourceMan::Key*)handle; }  // 0x005f78f0
+struct cSPUIMeter_e8f0;
+class cSPUILoyaltyMeter {  // defined in SPGonzago/SPUIHealthBar.cpp
+public:
+    cSPUILoyaltyMeter(unsigned int a, int b, unsigned int c, const wchar_t* name, unsigned int d);  // 0x00e06a10
 };
 struct cMineralView_e8f0 {
   uint32_t pad[3];                // base cSpatialObjectView header up to +0xc
@@ -563,15 +564,21 @@ struct XformMsg {
     XformMsg();                           // 0x00434040
 };
 struct cSpatialObject_s00e8_ffa0 {
-    void  CreateEffect(int effId, int p3, int id);    // 0x00c8b130
-    void  CreateEffectB(int effId, int p3, int id);   // 0x00c8b1b0
+    __forceinline void CreateEffect(int effId, int p3, int id) { ((Simulator::cSpatialObject*)this)->CreateAndStartEffect((void*)effId, p3, (void*)id); }  // 0x00c8b130
+    __forceinline void CreateEffectB(int effId, int p3, int id) { ((Simulator::cSpatialObject*)this)->sub_b1b0((void*)effId, p3, (void*)id); }  // 0x00c8b1b0
     void  sub_a020(int id, float f);                  // 0x00c8a020
 };
+namespace SP {
+class cPlanetModel_s00b8_7dc0 {  // defined in SPGonzago/SPPlanetModel.cpp
+public:
+    unsigned int GetCellValue(const ::Vector3* pos);  // 0x00b88590
+};
+}
 struct cPlanetModel_s00b7e3e0 {
     char  pad[0x64];
     u8*   mpTable;                                    // +0x64 per-cell flag table
     bool FUN_00b7e3e0(float *pos);                // 0x00b7e3e0 (thiscall, ret 4)
-    int   GetContinent(const Vec3* pos);              // 0x00b88590 (thiscall, ret 4): cell index
+    __forceinline int GetContinent(const Vec3* pos) { return ((SP::cPlanetModel_s00b8_7dc0*)this)->GetCellValue((const Vector3*)pos); }  // 0x00b88590
 };
 struct cFxRecord {
     u32   pad0;
@@ -587,10 +594,12 @@ struct cGameNounManager_s00e8_ffa0 {
 };
 struct cSPUIMeter_e8ff {};   // vtbl slot 0 = AddRef, slot 1 = Release
 cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
-char*              GetActivePlanet();                  // 0x01021260
+namespace SP { void* GetActivePlanet(); }          // 0x01021260
 u32                SPIDFromName(const char* name);     // 0x00571cf0
-float*             Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
-bool               Vector3_NotEqual(const Vec3* a, const Vec3* b);   // 0x0041dd30
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const Quat& q); }
+static __forceinline float* Matrix3FromQuaternion(float* out, void* q) { return (float*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const Quat*)q); }  // 0x0059c190
+namespace rw { namespace math { namespace fpu { bool operator!=(const ::Vector3& a, const ::Vector3& b); } } }
+static __forceinline bool Vector3_NotEqual(const Vec3* a, const Vec3* b) { return *(const Vector3*)a != *(const Vector3*)b; }  // 0x0041dd30
 extern const u32 kGeyserEffectIds[33] = { 0x16dd36c4, 0x16dd36c5, 0x16dd36c6, 0x16dd36c7, 0x16dd36c0, 0x16dd36c1, 0x656a626f, 0x725f7463, 0x756f7365, 0x5f656372, 0x73796567, 0x6f5f7265, 0x6e616563, 0x7061635f, 0x5f646570, 0x6e6f6369, 0, 0x656a626f, 0x725f7463, 0x756f7365, 0x5f656372, 0x73796567, 0x635f7265, 0x65707061, 0x63695f64, 28271, 0x20100, 513, 0x10002, 0x20100, 0x10002, 513, 0x7f7fffff };                 // 0x014868b0
 namespace SP {
 class cMineralView_s00e8_ffa0 {
@@ -631,7 +640,7 @@ static inline void AssignMeter(cSPUIMeter_e8ff*& dst, cSPUIMeter_e8ff* src)
 static __forceinline void MakeColor(Vec3* out)
 {
     SP::LivingUniverse();
-    u32 c = *(u32*)(GetActivePlanet() + 0x1c4);
+    u32 c = *(u32*)((char*)SP::GetActivePlanet() + 0x1c4);
     out->x = (float)(int)(u8)(c >> 16) * 0.003921569f;
     out->y = (float)(int)(u8)(c >> 8) * 0.003921569f;
     out->z = (float)(int)(u8)c * 0.003921569f;
@@ -820,12 +829,12 @@ void __thiscall cMineralView::OnMouseDown(void* a, void* b)
 }
 
 // @ 0x00e8ef10
-void __thiscall cMineralView::UpdateMiningTooltip(void* a)
+void cInteractableObjectView::UpdateAttractorEffect(int flag)
 {
     if (!mpObject)
         return;
 
-    cSimulatorObject* const pObject = mpObject->GetInteractableObject(0x398420d);
+    cSimulatorObject* const pObject = ((cSpatialObject*)mpObject)->GetInteractableObject(0x398420d);
     if (!pObject)
         return;
 
@@ -840,8 +849,7 @@ void __thiscall cMineralView::UpdateMiningTooltip(void* a)
             canMine = true;
     }
 
-    ((RetailInteractableObject::cInteractableObject*)pObject)->SetModelState(canMine, a);
-    (void)a;
+    ((RetailInteractableObject::cInteractableObject*)pObject)->SetModelState(canMine, flag != 0);
 }
 
 // @ 0x00e8efd0
@@ -874,8 +882,6 @@ struct il2c_vc0_e8f0b0 {
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
     virtual void s8(); virtual void s9(int);
 };
-struct C_00e92af0 { void FUN_00e92af0(); };
-extern "C" int __cdecl FUN_00f473a0(...);
 extern "C" unsigned char g_01460c4c[];
 
 // @ 0x00e8f0b0
@@ -889,11 +895,11 @@ extern "C" int __stdcall FUN_00e8f0b0(int a4)
     int t1019;
     int t1023;
     t1002 = (int)((int)0);
-    t1004 = (int)FUN_00f473a0((unsigned int)((int)72), (unsigned int)((int)g_01460c4c), (unsigned int)(t1002), (unsigned int)(t1002), (unsigned int)(t1002), (unsigned int)(t1002));
+    t1004 = (int)operator new[](72, (const char*)g_01460c4c, t1002, t1002, (const char*)t1002, t1002);
     t1007 = (int)(t1004);
     if (t1007 != t1002) {
         t1008 = (int)(t1007);
-        ((C_00e92af0*)(t1008))->FUN_00e92af0();
+        ((Simulator::cSpatialObjectView*)(t1008))->Simulator::cSpatialObjectView::cSpatialObjectView();
         *(volatile int*)((char*)(t1007)) = (int)((int)g_0148687c);
         *(volatile int*)((char*)(t1007) + 52) = (int)(t1002);
         *(unsigned char*)((char*)(t1007) + 56) = (unsigned char)((unsigned char)(t1002));
@@ -928,11 +934,7 @@ cSPUIMeter_e8f0* cMineralView_e8f0::UpdateLoyaltyBar(cSPUIMeter_e8f0* p, char bS
     if (p == 0) {
       cSPUIMeter_e8f0* np;
       void* mem = operator new[](0x50, (const char*)kAllocNameUI, 0, 0, 0, 0);
-      if (mem) {
-        np = (cSPUIMeter_e8f0*)((cSPUIMeter_e8f0*)mem)->Init(hdr, 0x3ffb28c, 0x4d428c1, L"CivConversionBar", 0xe9f70df9);
-      } else {
-        np = 0;
-      }
+      np = (cSPUIMeter_e8f0*)new (mem) cSPUILoyaltyMeter(hdr, 0x3ffb28c, 0x4d428c1, L"CivConversionBar", 0xe9f70df9);
       ((cSPUIMeter*)np)->SetLinkB((ILink*)v);
       ((cSPUIMeter*)np)->SetSource((ILink*)mpObject);
       return np;
@@ -1081,7 +1083,7 @@ cAnimalTrapView* cAnimalTrapView::MakeView(void* gameData)
         if (BuildSubKey(sub, &key)) {
             cAnimalTrapView* p = (cAnimalTrapView*)operator new[](0x34, "Simulator/cAnimalTrapView", 0, 0, 0, 0);
             if (p != 0) {
-                p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+                ((Simulator::cSpatialObjectView*)p)->Simulator::cSpatialObjectView::cSpatialObjectView();
                 *(void**)p = (void*)g_01486814;
             } else {
                 p = 0;
@@ -1157,7 +1159,7 @@ cTribeFoodMatView* cTribeFoodMatView::MakeView(void* gameData)
         if (BuildKey((cTribeFoodMatView*)sub, &key)) {
             cTribeFoodMatView* p = (cTribeFoodMatView*)operator new[](0x34, "Simulator/cTribeFoodMatView", 0, 0, 0, 0);
             if (p != 0) {
-                p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+                ((Simulator::cSpatialObjectView*)p)->Simulator::cSpatialObjectView::cSpatialObjectView();
                 *(void**)p = (void*)g_01486848;
             } else {
                 p = 0;
@@ -1298,7 +1300,7 @@ cOrnamentView_s00e8_f0b0* cOrnamentView_s00e8_f0b0::MakeView(void* gameData)
             cOrnamentView_s00e8_f0b0* p =
                 (cOrnamentView_s00e8_f0b0*)operator new[](0x34, "Simulator/cOrnamentView", 0, 0, 0, 0);
             if (p != 0) {
-                p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+                ((Simulator::cSpatialObjectView*)p)->Simulator::cSpatialObjectView::cSpatialObjectView();
                 *(void**)p = (void*)g_0146063c;
             } else {
                 p = 0;
@@ -1362,7 +1364,7 @@ cHitSphereView* cHitSphereView::MakeView(void* gameData)
 {
     cHitSphereView* p = (cHitSphereView*)operator new[](0x34, "Simulator/cHitSphereView", 0, 0, 0, 0);
     if (p != 0) {
-        p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+        ((Simulator::cSpatialObjectView*)p)->Simulator::cSpatialObjectView::cSpatialObjectView();
         *(void**)p = (void*)g_01460670;
     } else {
         p = 0;
@@ -1400,7 +1402,7 @@ cSolarHitSphereView* cSolarHitSphereView::MakeView(void* gameData)
     cSolarHitSphereView* p =
         (cSolarHitSphereView*)operator new[](0x34, "Simulator/cSolarHitSphereView", 0, 0, 0, 0);
     if (p != 0) {
-        p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+        ((Simulator::cSpatialObjectView*)p)->Simulator::cSpatialObjectView::cSpatialObjectView();
         *(void**)p = (void*)g_01460920;
     } else {
         p = 0;
@@ -1436,7 +1438,7 @@ cInteractableObjectView* cInteractableObjectView::MakeView(void* gameData)
     cInteractableObjectView* p =
         (cInteractableObjectView*)operator new[](0x34, "Simulator/cInteractableObjectView", 0, 0, 0, 0);
     if (p != 0) {
-        p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+        ((Simulator::cSpatialObjectView*)p)->Simulator::cSpatialObjectView::cSpatialObjectView();
         *(void**)p = (void*)g_014867ac;
     } else {
         p = 0;
@@ -1452,7 +1454,7 @@ cInteractableObjectView* cInteractableObjectView::MakeView(void* gameData)
     }
     if (p != 0 && (b != 0 || a != 0)) {
         VC1(void, p, 0x24, void*, gameData);
-        ((Fn00e8ef10)&FUN_00e8ef10)(p, 1);
+        p->UpdateAttractorEffect(1);
     }
     return p;
 }
@@ -1461,7 +1463,7 @@ cInteractableObjectView* cInteractableObjectView::MakeView(void* gameData)
 void cInteractableObjectView::Update(void* a, void* b)
 {
     HandleSimulationUpdate((int)a, (int)b);
-    ((Fn00e8ef10)&FUN_00e8ef10)(this, 0);
+    UpdateAttractorEffect(0);
     void* obj = mpObject;
     if (obj == 0)
         return;
@@ -1542,7 +1544,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
             XformMsg msg;
             float q[4];
             float tmp[9];
-            float* m = Matrix3FromQuaternion(tmp, ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)q, &pos));
+            float* m = ::Matrix3FromQuaternion(tmp, ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)q, &pos));
             for (int i = 0; i < 9; ++i) msg.rot[i] = m[i];
             msg.pos[0] = pos.x;
             msg.pos[1] = pos.y;
@@ -1709,7 +1711,7 @@ void SP::cTotemPoleView_s00e8_ffa0::HandleSimulationUpdate_90820(int a, int b)
         msg.pos[1] = p->y;
         msg.pos[2] = p->z;
         msg.scale = VCallFloat0(&node->mSpatial, 0x34);
-        Matrix3FromQuaternion(msg.rot, VCall0(&node->mSpatial, 0x30));
+        ::Matrix3FromQuaternion(msg.rot, VCall0(&node->mSpatial, 0x30));
         msg.flags |= 2;
         msg.count++;
 

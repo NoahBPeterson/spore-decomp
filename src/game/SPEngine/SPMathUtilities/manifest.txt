@@ -13,3 +13,4 @@
 ../src/game/SPEngine/SPMathUtilities.cpp  ?AngleBetweenNormalizedVectors@SP@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@00@Z  006994a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?QuaternionFromDirections@SP@@YA?AUcSPQuaternion@@ABV?$Vector3Template@M$0A@@fpu@math@rw@@0@Z  00698180  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?SignedAngleNormalized@@YAMPBV?$Vector3Template@M$0A@@fpu@math@rw@@00@Z  0069b760  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPMathUtilities.cpp  ?PointInPolygon@SP@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@HABV2345@@Z  0069a050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

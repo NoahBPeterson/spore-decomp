@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/EATextOpenType.cpp  ?ReadUint16@OTF@Text@EA@@QAE_NPAG@Z  0089ed70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/EATextOpenType.cpp  @FUN_0089ed90@16  0089ed90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextOpenType.cpp  ?ReadUint16@OTF@Text@EA@@QAE_NPAGI@Z  0089ed90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOpenType.cpp  ??$create_array@UOTFLangSysRecord@Text@EA@@@Allocator@EA@@YAPAUOTFLangSysRecord@Text@1@PAVStackAllocator@01@I@Z  0089f0d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOpenType.cpp  ?Insert@OTFWordVector@@QAEXPAGIABG@Z  008a0fc0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOpenType.cpp  ?Reset@OTFWordVector@@QAEPAU1@IPBG@Z  008a12f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

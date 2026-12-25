@@ -1,3 +1,2 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not yet byte-exact)
-00efdee0  404  planet placement: complete SSE path (call chain, vec3 copy, equality branch, placement/orient/radius calls), register allocation and stack layout differ; equiv UNSUPPORTED (0/400 valid, 396 read faults: the unmodelled simulator object at gSimulator+0x74 is dereferenced unconditionally)
 00efe6a0  294  rating computation: complete (scale, camera frame extraction, dot products, predicate chain); x87 vs SSE dot-product schedule differs; equiv UNSUPPORTED (0/400 valid, 399 read faults through unmodelled objects)

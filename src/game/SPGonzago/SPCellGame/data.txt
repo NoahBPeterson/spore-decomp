@@ -4,6 +4,9 @@
 015a7c40 gCellAxisZ
 015a7c4c gCellDefaultTransform
 015a7c4c kQuatIdentity
+015a7c50 gBasis_15a7c50_s00e7_94f0
+015a7c54 gBasis_15a7c54_s00e7_94f0
+015a7c58 gBasis_15a7c58_s00e7_94f0
 016b3c04 gCellGame
 016b3c08 gspCellGfx
 016b3c0c gCellUI
