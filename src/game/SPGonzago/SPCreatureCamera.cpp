@@ -48,22 +48,31 @@ using SP::cLocalInputState;
 // ---- items of slice s00d20620 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct tVec4 { float x, y, z, w; };
 typedef long double float10;
+// A camera vector: the fpu vector with the operators the camera code uses inline.
+struct CamVector : public Vector3 {
+    CamVector() {}
+    CamVector& operator=(const CamVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    CamVector& operator+=(const Vector3& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    void Set(float vx, float vy, float vz) { x = vx; y = vy; z = vz; }
+};
+static inline CamVector Scale(const CamVector& v, float s)
+{
+    CamVector r;
+    r.x = v.x * s; r.y = v.y * s; r.z = v.z * s;
+    return r;
+}
 struct tCamCtrl {
     char  pad_00[0x1c];
     float m1c;                 // +0x1c
     float m20;                 // +0x20
     float m24;                 // +0x24
     char  pad_28[0x48 - 0x28];
-    float m48;                 // +0x48
-    float m4c;                 // +0x4c
-    float m50;                 // +0x50
+    CamVector mPosition;       // +0x48
     float m54;                 // +0x54
     float m58;                 // +0x58
     float m5c;                 // +0x5c
     char  pad_60[0x94 - 0x60];
-    float m94;                 // +0x94
-    float m98;                 // +0x98
-    float m9c;                 // +0x9c
+    CamVector mBobAxis;        // +0x94
     float ma0;                 // +0xa0
     float ma4;                 // +0xa4
     float ma8;                 // +0xa8
@@ -81,9 +90,7 @@ struct tCamCtrl {
     float m130;                // +0x130
     float m134;                // +0x134
     float m138;                // +0x138
-    float m13c;                // +0x13c
-    float m140;                // +0x140
-    float m144;                // +0x144
+    CamVector mAnchor;         // +0x13c
     char  pad_148[0x17c - 0x148];
     float m17c;                // +0x17c
     char  pad_180[0x188 - 0x180];
@@ -111,6 +118,7 @@ struct tCamCtrl {
     void   FUN_00d20880(const Vector3& a, const tVec4& b); // 0x00d20880
     void   FUN_00d20910(float f);                       // 0x00d20910
     void   FUN_00d20950(unsigned n);                    // 0x00d20950
+    void   FUN_00d20c70();                              // 0x00d20c70
 };
 namespace SP { extern "C" void* CreatureModeStrategy() throw(...); }   // 0x00d38840
 struct cModeTarget {
@@ -1519,9 +1527,28 @@ unsigned char FUN_00d20970(void)
 void FUN_00d209b0(void)
 {}
 
+// Moves the camera (or its anchor) up and down with the walk cycle: near the target slowly and a little, far away faster
+// and further.
 // @ 0x00d20c70
-void FUN_00d20c70(void)
-{}
+void tCamCtrl::FUN_00d20c70()
+{
+    if (!g_158275e)
+        return;
+    const float distance = (float)sqrt(m54 * m54 + m58 * m58 + m5c * m5c);
+    const float t = (SseClamp(distance, g_158276c, g_1582770) - g_158276c) / (g_1582770 - g_158276c);
+    const float eased = (3.0f - t * 2.0f) * t;
+    const float blend = eased * t;
+    const float frequency = (g_1582778 - g_1582774) * blend + g_1582774;
+    const float amplitude = (g_1582780 - g_158277c) * (1.0f - blend) + g_158277c;
+    m24 += frequency * m1c * amplitude * (float)cos(m20 * frequency);
+    m24 = SseClamp(m24, -amplitude, amplitude);
+    const float amount = m24;
+    const bool relative = g_158275f;
+    if (relative)
+        mPosition += Scale(mBobAxis, amount);
+    else
+        mPosition = (mAnchor += Scale(mBobAxis, amount));
+}
 
 // A game object as FUN_00d20e70 sees it: a type test at slot +0xb8, the property owner at +0xac.
 struct cPropertyOwner_d20e70 {
