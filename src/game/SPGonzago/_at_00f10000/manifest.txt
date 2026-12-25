@@ -100,3 +100,4 @@
 ../src/game/SPGonzago/_at_00f10000.cpp  ?RefreshAll@PB_s00f1_ae10@@QAEXXZ  00f1b450  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  ?FireType4@PB@@QAEXPAUPBPacket@@@Z  00f1d430  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  ?FireType5@PB@@QAEXPAUPBPacket@@@Z  00f1d500  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?ScanFrac@cScenarioPlayProgressBar_s00f1_9d10@@QAEMXZ  00f19d10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

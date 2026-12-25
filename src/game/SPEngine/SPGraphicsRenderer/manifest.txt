@@ -38,3 +38,4 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CallFactory@@YAXPAX@Z  0075d920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?BuildPaletteTable@@YGXM@Z  0075dc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?Init@RendererImpl@@QAE_NXZ  0075e830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?MergeLocalLights@@YA_NHHHH@Z  0075dd30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -3044,15 +3044,41 @@ void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void *xf) c
         *normal = RotatePoint3((const __m128 *)xf, (const float *)normal);
 }
 
+// 16-byte vector wrapper; assigning through it makes cl 13.10 store and reload the member.
+struct SegVec {
+    __m128 mV;
+    SegVec &operator=(const __m128 &v) { mV = v; return *this; }
+};
+
+// a x b, arguments by const reference (by-value Cross() allocates the two inputs the other way round)
+static __forceinline __m128 CrossRef(const __m128 &a, const __m128 &b)
+{
+    __m128 c0 = _mm_mul_ps(_mm_shuffle_ps(b, b, 0x09), _mm_shuffle_ps(a, a, 0x12));
+    __m128 c1 = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x09), _mm_shuffle_ps(b, b, 0x12));
+    return _mm_sub_ps(c1, c0);
+}
+
+// Rsqrt2() with the estimate taken before the constants and one variable per Newton step
+static __forceinline __m128 Rsqrt2Steps(__m128 x)
+{
+    __m128 r = _mm_rsqrt_ps(x);
+    __m128 half = Splat(0.5f);
+    __m128 one = Splat(1.0f);
+    __m128 r1 = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    __m128 r2 = _mm_add_ps(r1, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r1, r1))), _mm_mul_ps(r1, half)));
+    return r2;
+}
+
+struct SegFrame { char pad0[0x10]; SegVec edge; SegVec normal; };   // the part of the object this method touches
+
 // @ 0x01201810
 void SegVolume::SetCross(const __m128 *b)
 {
-    char *base = (char *)m;
-    __m128 c = Cross(*(const __m128 *)(base + 0x10), *b);
-    *(__m128 *)(base + 0x20) = c;
-    __m128 len2 = Dot3(*(const __m128 *)(base + 0x20), *(__m128 *)(base + 0x20));
-    if (Get0(len2) > 1.1920929e-07f)
-        *(__m128 *)(base + 0x20) = _mm_mul_ps(*(__m128 *)(base + 0x20), Rsqrt2(Splat(Get0(len2))));
+    SegFrame *f = (SegFrame *)m;
+    f->normal = CrossRef(f->edge.mV, *b);
+    float len2 = Get0(Dot3(f->normal.mV, f->normal.mV));
+    if (len2 > 1.1920929e-07f)
+        f->normal = _mm_mul_ps(f->normal.mV, Rsqrt2Steps(Splat(len2)));
 }
 
 static __forceinline __m128 Dot3_bx(__m128 a, __m128 b)

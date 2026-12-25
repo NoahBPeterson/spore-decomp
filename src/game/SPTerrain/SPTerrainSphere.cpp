@@ -4776,6 +4776,11 @@ struct SPVectorU32 {
     uint32_t* mpCap;                            // +0x8
 
     __forceinline void DoInsertValue(uint32_t* pWhere, const uint32_t& value) { ((SpUIntVector*)this)->DoInsertValue(pWhere, value); }   // 0x004558a0
+    __forceinline void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCap) ::new (mpEnd++) uint32_t(value);
+        else DoInsertValue(mpEnd, value);
+    }
 };
 struct StrandMesh {
     void** mpVtbl;                              // +0x0
@@ -4788,7 +4793,7 @@ struct StrandMesh {
     char pad2[0x2cc - 0x2c4];                   // +0x2c4
     SPVectorU32 mFree;                          // +0x2cc
 
-    void Build();
+    __declspec(noinline) void Build();           // 0x00fac5c0
     int StrandCount() { return mpStrandsEnd - mpStrands; }
     __forceinline uint32_t AllocStrandIndex();                // 0x00fa3ba0
     __forceinline void BuildRibbon(uint32_t index, Strand* p);   // 0x00fabd60
@@ -4800,7 +4805,11 @@ struct Vertex3DVec {
     void* mpEnd;                                // +0x4
     void* mpCap;                                // +0x8
 
-    __forceinline void CopyUninit(void* pBegin, void* pEnd) { ((port_00b85500::Vertex3DVector*)this)->erase((port_00b85500::Vertex3D*)pBegin, (port_00b85500::Vertex3D*)pEnd); }  // 0x00b85500
+    __forceinline ~Vertex3DVec()
+    {
+        ((port_00b85500::Vertex3DVector*)this)->erase((port_00b85500::Vertex3D*)mpBegin, (port_00b85500::Vertex3D*)mpEnd);  // 0x00b85500
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
 };
 struct DecalRecord {
     void* mpOwner;                              // +0x0
@@ -13608,20 +13617,16 @@ uint32_t StrandMesh::AddStrand(Strand* p)
 // @ 0x00facf20
 void StrandMesh::RemoveStrand(uint32_t index)
 {
-    DecalRecord* p = (*(DecalRecord* (__thiscall*)(StrandMesh*, uint32_t))((char*)mpVtbl + 0xc4))(this, index);
+    typedef DecalRecord* (__thiscall* LookupFn)(StrandMesh*, uint32_t);
+    DecalRecord* p = ((LookupFn)mpVtbl[0xc4 / 4])(this, index);
     if (p != 0) {
-        p->mVertices.CopyUninit(p->mVertices.mpBegin, p->mVertices.mpEnd);
-        void* pBegin = p->mVertices.mpBegin;
-        if (pBegin != 0 && ((int*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
-        operator delete[](p);
+        delete p;
+        SPVectorU32& freeList = mFree;
+        mpStrands[index] = 0;
+        const uint32_t freeIndex = index;
+        freeList.push_back(freeIndex);
+        Build();
     }
-    mpStrands[index] = 0;
-    if (mFree.mpEnd < mFree.mpCap)
-        *mFree.mpEnd++ = index;
-    else
-        mFree.DoInsertValue(mFree.mpEnd, index);
-    Build();
 }
 
 // @ 0x00facfc0

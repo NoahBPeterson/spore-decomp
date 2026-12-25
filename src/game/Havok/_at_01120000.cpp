@@ -7350,13 +7350,18 @@ void TimerManager_s0112ce20::RemoveTimer(TimerHandle_s0112ce20* handle)
     handle->mCpuTicks = 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x0112d9b0
 void TimerManager_s0112ce20::ExecuteTimers(int collectionIndex)
 {
     Collection_s0112ce20::Node* node = maCollections[collectionIndex].GetUsedHead();
     while (node)
     {
-        TimerHandle_s0112ce20* handle = (TimerHandle_s0112ce20*)node->mppOwner;
+        // The barrier keeps retail's null test: without it cl folds p ? p : 0.
+        TimerHandle_s0112ce20* handle =
+            node->mppOwner ? (_ReadWriteBarrier(), (TimerHandle_s0112ce20*)node->mppOwner) : 0;
         mpDeferredRemoveNode = 0;
         mpCurrentHandle = handle;
         typedef void (*TimerCallback)(void* context, float time);
@@ -7364,14 +7369,14 @@ void TimerManager_s0112ce20::ExecuteTimers(int collectionIndex)
         Collection_s0112ce20::Node* deferred = mpDeferredRemoveNode;
         mpCurrentHandle = 0;
         node = node->mpNext;
-        if (deferred)
+        if (!deferred)
         {
-            maCollections[miCurrentCollection].RemoveUsedNode(deferred);
-            mpDeferredRemoveNode = 0;
+            handle->mCpuTicks = 0;
         }
         else
         {
-            handle->mCpuTicks = 0;
+            maCollections[miCurrentCollection].RemoveUsedNode(deferred);
+            mpDeferredRemoveNode = 0;
         }
     }
 }
