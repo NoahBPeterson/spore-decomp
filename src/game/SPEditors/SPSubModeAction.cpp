@@ -893,9 +893,108 @@ bool RayPlaneIntersectZ(const Vec3f* origin, const Vec3f* dir, Vec3f* out, float
 bool SP::cSPPlayModeSubModeAction::HasRequiredPart(int a1)
 { return false; }
 
+struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct cQuat { float x, y, z, w; };
+namespace mig59acb0 { namespace port59aed0 { cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
+extern cVec3 gCreatureForward_015f82b8;                                    // 0x015f82b8
+extern const float kAgainstForward_01523e88 = 0.05f;                       // 0x01523e88
+struct Obj2;
+struct GaitState { void FUN_009d3f70(Obj2* p); };                          // 0x009d3f70
+namespace nSPCreatureAnim { struct RetailDynamicsFoot { void GetPositionXYBits(int* a, int* b); }; }   // 0x009ce720
+struct cAnimBodyIdle_s0063_8fd0 {                                          // what an animating creature's +0x17c points at
+    char  pad000[0x74];
+    cVec3 mUp;                                                             // +0x74
+    char  pad080[0x15b8 - 0x80];
+    char  mGait[4];                                                        // +0x15b8
+};
+struct cAnimatingCreatureIdle_s0063_8fd0 {
+    char  pad000[0x10];
+    cQuat mOrientation;                                                    // +0x10
+    char  pad020[0x154 - 0x20];
+    int   m154;                                                            // +0x154
+    char  pad158[0x164 - 0x158];
+    Vector3 m164;                                                          // +0x164
+    char  pad170[0x17c - 0x170];
+    cAnimBodyIdle_s0063_8fd0* mBody;                                       // +0x17c
+    char  pad180[0x184 - 0x180];
+    QueuedBlender* mBlender;                                               // +0x184
+};
+struct cPlayModeAnimationIdle_s0063_8fd0 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual float PlayAnimation(uint32_t creatureID, uint32_t animID, bool loop, bool queue, uint32_t* handle);  // +0xc
+};
+struct cPlayModeIdle_s0063_8fd0 { char pad00[0x14]; float mIdleTime; };    // +0x14
+static inline Vector3 OppositeOf(Vector3 v) { v.x = -v.x; v.y = -v.y; v.z = -v.z; return v; }
+static inline float DotOf(const cVec3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
 // @ 0x00638fd0
-float SP::cSPPlayModeSubModeAction::SetIdleAnimation(SP::cAnimatingCreature * a, unsigned int b, bool c, bool d)
-{ (void)a; (void)b; (void)c; (void)d; return 0.0f; }
+// Start the idle animation that fits what the creature is doing, or a bored one, and return its length.
+float SP::cSPPlayModeSubModeAction::SetIdleAnimation(SP::cAnimatingCreature* creature, unsigned int id, bool bored, bool blend)
+{
+    cSPPlayModeSubModeAction_s0063_9bd0* const self = (cSPPlayModeSubModeAction_s0063_9bd0*)this;
+    cAnimatingCreatureIdle_s0063_8fd0* const animated = (cAnimatingCreatureIdle_s0063_8fd0*)creature;
+    uint32_t animID = 0x4330667;
+    if (creature == (SP::cAnimatingCreature*)self->mAnimCreature)
+        self->mCurrIdleAnimState = 0;
+    int stance = 0, stanceDetail = 0;
+    if (creature) {
+        ((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04ad0(0);
+        ((GaitState*)animated->mBody->mGait)->FUN_009d3f70((Obj2*)animated->mBody);
+        ((nSPCreatureAnim::RetailDynamicsFoot*)animated->mBody->mGait)->GetPositionXYBits(&stance, &stanceDetail);
+    }
+    bool loop = true;
+    const Vector3 against = OppositeOf((const Vector3&)gCreatureForward_015f82b8);
+    const Vector3 backward = (const Vector3&)mig59acb0::port59aed0::Rotate((const cVec3&)against, ((cAnimatingCreatureIdle_s0063_8fd0*)self->mAnimCreature)->mOrientation);
+    if (stance == 2 && DotOf(animated->mBody->mUp, backward) > kAgainstForward_01523e88) {
+        switch (SP::sMathRandom.RandomUint32Uniform(3)) {
+        case 1: animID = 0x4482918; break;
+        case 2: animID = 0x448291f; break;
+        default: animID = 0x4482911; break;
+        }
+        loop = false;
+    } else if (bored) {
+        const uint32_t count = ((cPlayModeIdle_s0063_8fd0*)self->mPlayMode)->mIdleTime > 15.0f ? 9 : 4;
+        do {
+            switch (SP::sMathRandom.RandomUint32Uniform(count)) {
+            case 0: animID = 0x4112345; break;
+            case 1: animID = 0x411238e; break;
+            case 2: animID = 0x41123a5; break;
+            case 3: animID = 0x44d7f20; break;
+            case 4: animID = 0x407986c; break;
+            case 5: animID = 0x4079862; break;
+            case 6: animID = 0x4079874; break;
+            case 7: animID = 0x4079879; break;
+            case 8: animID = 0x4330317; break;
+            }
+        } while (self->mField88 == animID);
+        self->mField88 = animID;
+        if (creature) {
+            animated->m154 = 1;
+            animated->m164 = gZeroVec_01523e7c;
+        }
+    }
+
+    float length;
+    if (blend) {
+        uint32_t handle = 0;
+        length = ((cPlayModeAnimationIdle_s0063_8fd0*)self->mAnim)->PlayAnimation(id, animID, loop, false, &handle);
+        if (creature && animated->mBlender)
+            animated->mBlender->SelectPending(handle);
+    } else {
+        length = ((cPlayModeAnimationIdle_s0063_8fd0*)self->mAnim)->PlayAnimation(id, animID, loop, true, 0);
+    }
+    if (stance == 2) {
+        uint32_t handle = 0;
+        ((cPlayModeAnimationIdle_s0063_8fd0*)self->mAnim)->PlayAnimation(id, 0x4330667, true, false, &handle);
+        if (creature && animated->mBlender)
+            animated->mBlender->SelectPending(handle);
+    }
+    if (stance == 2 && creature == (SP::cAnimatingCreature*)self->mAnimCreature) {
+        self->mRandomIdleTimer = -self->mNextRandomIdleTime;
+        self->mRandomIdleSwitchTimer = length;
+    }
+    return length;
+}
 
 // @ 0x006392e0
 void SP::cSPPlayModeSubModeAction::StartBoredAnimation(unsigned int t)

@@ -18,3 +18,4 @@
 ../src/game/SPEditors/SPSubModeAction.cpp  ?CaptureGIF@cSPPlayModeSubModeAction_s0063_9bd0@@QAEXXZ  00639a10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeAction.cpp  ?HandleButton@cSPPlayModeSubModeAction_s0063_aa90@@QAE_NH@Z  0063aa90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeAction.cpp  ?Update@cSPPlayModeSubModeAction_s0063_9bd0@@QAEXI@Z  0063a0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPSubModeAction.cpp  ?SetIdleAnimation@cSPPlayModeSubModeAction@SP@@QAEMPAUcAnimatingCreature@2@I_N1@Z  00638fd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
