@@ -46,3 +46,5 @@
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?DoInsertValue@Map@CellLogMap@@QAE?AUIterator@2@U32@ABUPair@2@UUniqueKeys@2@@Z  00e84c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ??AMap@CellLogMap@@QAEAA_JABUString@1@@Z  00e84d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e84e40  00e84e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e837c0@SP@@YAMIM@Z  00e837c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82e00@SP@@YAXPAVcTextureInstance@1@0PBM@Z  00e82e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -767,19 +767,12 @@ void __cdecl FUN_00e82de0(uint32_t a, uint32_t b)
 }
 }  // namespace SP
 
-// @ 0x00e82e00
-namespace SP {
-__declspec(noinline) void __cdecl FUN_00e82e00(cEditorState* pState, cEditorState* pOther, int mode)
-{
-    if (!pState || !pOther)
-        return;
-    pState->mMode = (uint32_t)mode;
-    pState->mPosition.mId = pOther->mPosition.mId;
-    pState->mPosition.mGroup = pOther->mPosition.mGroup;
-    pState->mPosition.mName = pOther->mPosition.mName;
-}
-}  // namespace SP
-
+float __cdecl FUN_01041cd0(float a, float b, float c);  // 0x01041cd0 where c lies between a and b
+struct cBumpMapTable {
+    float fastnorm[0x4001];
+    cBumpMapTable(float param);                         // 0x007c24a0
+};
+void FUN_007c2540(uint8_t* pBuffer, int dstStride, int srcCenterOffset, int srcStride, int width, int height, const float* pTable);  // 0x007c2540
 int gFluidWidth_016b44f4;                               // 0x016b44f4 cells of the fluid grid
 int gFluidHeight_016b44f8;                              // 0x016b44f8
 namespace SP {
@@ -790,6 +783,43 @@ static __forceinline rw::graphics::Raster* GetRaster(cTextureInstance* pTexture)
         ((cITextureManager*)SP::TextureManager())->StallUntilLoaded(pTexture);
     return pTexture->mRaster;
 }
+// Writes the fluid grid's densities (a one-cell border around the interior is skipped) into the density texture, and
+// the bump map made from them into the normal texture.
+// @ 0x00e82e00
+void __cdecl FUN_00e82e00(cTextureInstance* pDensityTexture, cTextureInstance* pNormalTexture, const float* pDensities)
+{
+    if (!pDensityTexture || !GetRaster(pDensityTexture) || !pNormalTexture || !GetRaster(pNormalTexture)) {
+        SP::AppSystem()->slot_21();
+        return;
+    }
+
+    rw::graphics::Raster::Locked densityLocked;
+    pDensityTexture->GetRasterForRender()->Lock(2, 0, densityLocked);
+    const int rowWidth = gFluidWidth_016b44f4 + 2;
+    const float* pRow = pDensities + rowWidth + 1;
+    uint8_t* pPixelRow = (uint8_t*)densityLocked.pixelData + (gFluidHeight_016b44f8 - 1) * densityLocked.stride;
+    for (int y = 0; y < gFluidHeight_016b44f8; ++y) {
+        const float* pDensity = pRow;
+        uint8_t* pPixel = pPixelRow;
+        for (int x = 0; x < gFluidWidth_016b44f4; ++x) {
+            float level = SseClamp01(FUN_01041cd0(4.0f, 7.0f, *pDensity));
+            *pPixel = (uint8_t)SseRoundToInt(level * 255.0f);
+            ++pPixel;
+            ++pDensity;
+        }
+        pPixelRow -= densityLocked.stride;
+        pRow += rowWidth;
+    }
+
+    rw::graphics::Raster::Locked normalLocked;
+    GetRaster(pNormalTexture)->Lock(2, 0, normalLocked);
+    static cBumpMapTable bumpMapTable(5.0f);            // 0x016b4578
+    FUN_007c2540((uint8_t*)normalLocked.pixelData, normalLocked.stride, (int)densityLocked.pixelData, densityLocked.stride,
+        gFluidWidth_016b44f4, gFluidHeight_016b44f8, bumpMapTable.fastnorm);
+    GetRaster(pNormalTexture)->Unlock(normalLocked);
+    GetRaster(pDensityTexture)->Unlock(densityLocked);
+}
+
 // Writes the fluid grid's velocities (a one-cell border around the interior is skipped) into the velocity texture.
 // @ 0x00e83040
 void __cdecl FUN_00e83040(cTextureInstance* pTexture, const cSPVector3* pVelocities)
@@ -821,12 +851,9 @@ void __cdecl FUN_00e83040(cTextureInstance* pTexture, const cSPVector3* pVelocit
 
 // @ 0x00e831a0
 namespace SP {
-// FUN_00e82e00 is a large routine in retail (561 bytes) and was never inlined into this forwarder; its stand-in body
-// is tiny, so noinline keeps the direct call the original has.
-__declspec(noinline) void __cdecl FUN_00e82e00(cEditorState* pState, cEditorState* pOther, int mode);
 extern "C" void __cdecl FUN_00e831a0(tLayoutKey* pKey, uint32_t id, uint32_t group) throw(...)
 {
-    FUN_00e82e00((cEditorState*)pKey->mId, (cEditorState*)pKey->mGroup, (int)group);
+    FUN_00e82e00((cTextureInstance*)pKey->mId, (cTextureInstance*)pKey->mGroup, (const float*)group);
     FUN_00e83040((cTextureInstance*)pKey->mName, (const cSPVector3*)id);
 }
 }  // namespace SP
@@ -1117,14 +1144,29 @@ void __cdecl FUN_00e836f0(uint32_t propertyId, float* pFirst, float* pLast)
 }
 }  // namespace SP
 
-// @ 0x00e837c0
 namespace SP {
-float __cdecl FUN_00e837c0()
+// The value of a curve property (a list of time and value pairs) at a time: linear between two points, constant outside.
+// @ 0x00e837c0
+float __cdecl FUN_00e837c0(uint32_t propertyId, float time)
 {
-    cEditorWorld* pWorld = (cEditorWorld*)SP::GamePersistenceManager();
-    if (!pWorld)
+    EA::AutoRefCount<cPropertyList> pList;
+    SP::PropertyManager()->GetPropertyList(0xc951eb63, 0, pList.AsPPTypeParam());
+    if (!pList)
         return 0.0f;
-    return pWorld->mbVisible ? 1.0f : 0.0f;
+    const EA::Variant& value = pList->GetProperty(propertyId);
+    int count = GetElementCount(value);
+    if (count <= 0)
+        return 0.0f;
+    const cCurvePoint* pPoints = GetElements(value);
+    if (pPoints[0].mTime > time)
+        return pPoints[0].mValue;
+    for (int i = 1; i < count; ++i) {
+        if (!(time > pPoints[i].mTime)) {
+            float fraction = FUN_01041cd0(pPoints[i - 1].mTime, pPoints[i].mTime, time);
+            return pPoints[i - 1].mValue + (pPoints[i].mValue - pPoints[i - 1].mValue) * fraction;
+        }
+    }
+    return pPoints[count - 1].mValue;
 }
 }  // namespace SP
 
@@ -1727,8 +1769,13 @@ extern "C" unsigned int __cdecl strlen(const char* p);
 extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned int size);
 #pragma intrinsic(strlen)
 extern const char kEastlAllocatorFile[];                // 0x013ebb38
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* pNode);                 // 0x00921580
+extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pParent, eastl::rbtree_node_base* pAnchor,
+    int insertionSide) throw(...);                      // 0x009216a0
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned int size);
 namespace eastl {
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);  // 0x009215c0
 __declspec(noinline) inline int Compare(const char* p1, const char* p2, size_t n) { return memcmp(p1, p2, n); }  // 0x005f7870
 }
 namespace CellLogMap {
@@ -1793,25 +1840,17 @@ struct Pair {
 __declspec(noinline) Pair::Pair(const String& key, const __int64& value) : first(key), second(value) {}
 // @ 0x00e84850
 __declspec(noinline) Pair::Pair(const Pair& other) : first(other.first), second(other.second) {}
-struct Node {
-    Node* mpNodeRight;                                  // +0x00
-    Node* mpNodeLeft;                                   // +0x04
-    Node* mpNodeParent;                                 // +0x08
-    char  mColor;                                       // +0x0c
-};
+typedef eastl::rbtree_node_base Node;
 struct ValueNode : Node {
     Pair mValue;                                        // +0x10
 };
-Node* __cdecl RBTreeIncrement(const Node* pNode);       // 0x00921580
-Node* __cdecl RBTreeDecrement(const Node* pNode);       // 0x009215c0
-void __cdecl RBTreeInsert(Node* pNode, Node* pParent, Node* pAnchor, int insertionSide);  // 0x009216a0
 struct UniqueKeys {};                                   // eastl::true_type
 struct Iterator {
     Node* mpNode;
     Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
     Iterator(const Iterator& other) : mpNode(other.mpNode) {}
     ValueNode* operator->() const { return (ValueNode*)mpNode; }
-    Iterator& operator++() { mpNode = RBTreeIncrement(mpNode); return *this; }
+    Iterator& operator++() { mpNode = (Node*)::RBTreeIncrement((RBNode*)mpNode); return *this; }
 };
 struct InsertResult {
     Iterator first;
@@ -1841,7 +1880,7 @@ __declspec(noinline) Iterator Map::DoInsertValueImpl(Node* pParent, const Pair& 
         side = 1;
     ValueNode* pNode = (ValueNode*)operator new[](sizeof(ValueNode), SP::DAT_013f09b4, 0, 0, kEastlAllocatorFile, 0xd1);
     ::new (&pNode->mValue) Pair(value);
-    RBTreeInsert(pNode, pParent, &mAnchor, side);
+    RBTreeInsert_009216a0(pNode, pParent, &mAnchor, side);
     ++mnSize;
     return Iterator(pNode);
 }
@@ -1863,7 +1902,7 @@ __declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, UniqueKe
     Node* pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != mAnchor.mpNodeLeft) {
-            pLowerBound = RBTreeDecrement(pLowerBound);
+            pLowerBound = eastl::RBTreeDecrement(pLowerBound);
         } else {
             const Iterator inserted = DoInsertValueImpl(pLowerBound, value, false);
             return InsertResult(inserted, true);
