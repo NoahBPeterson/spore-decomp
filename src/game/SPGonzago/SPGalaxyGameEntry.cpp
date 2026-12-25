@@ -15927,9 +15927,103 @@ void __cdecl FUN_00df0ad0()
 {
 }
 
+struct __declspec(novtable) GalaxyFlowBase_00df0c00 { virtual int OnState(); };
+struct GalaxyFlowListener_00df0c00 { virtual int OnMessage(); };
+struct GalaxyFlowWinProc_00df0c00 { virtual int HandleUIMessage(); };
+struct GalaxyFlowRefCount_00df0c00 {
+    int mnRefCount;
+    GalaxyFlowRefCount_00df0c00() : mnRefCount(0) {}
+    virtual int AddRef();
+};
+struct GalaxyFlowRef_00df0c00 { void* mpObject; GalaxyFlowRef_00df0c00() : mpObject(0) {} };
+struct GalaxyFlowKey_00df0c00 { uint32_t mInstance, mType, mGroup; GalaxyFlowKey_00df0c00() : mInstance(0), mType(0), mGroup(0) {} };
+struct GalaxyFlowVector_00df0c00 {              // eastl::vector
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int   mAllocator[2];
+    GalaxyFlowVector_00df0c00() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct GalaxyFlowPolicy_00df0c00 { float mfMaxLoad; float mfGrowth; uint32_t mnNextResize; GalaxyFlowPolicy_00df0c00() : mfMaxLoad(1.0f), mfGrowth(2.0f), mnNextResize(0) {} };
+struct GalaxyFlowMap_00df0c00 {                 // eastl::hash_map
+    int      mFunctors;
+    void**   mpBuckets;                         // +0x04
+    uint32_t mnBucketCount;                     // +0x08
+    uint32_t mnElementCount;                    // +0x0c
+    GalaxyFlowPolicy_00df0c00 mPolicy;          // +0x10
+    int      mAllocator;                        // +0x1c
+    GalaxyFlowMap_00df0c00() : mnBucketCount(0), mnElementCount(0)
+    {
+        mnBucketCount = 1;
+        mpBuckets = eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mPolicy.mnNextResize = 0;
+    }
+};
+struct GalaxyFlowNode_00df0c00 { GalaxyFlowNode_00df0c00* mpRight; GalaxyFlowNode_00df0c00* mpLeft; GalaxyFlowNode_00df0c00* mpParent; int mColor; };
+struct GalaxyFlowTree_00df0c00 {                // eastl::rbtree
+    int                      mCompare;
+    GalaxyFlowNode_00df0c00  mAnchor;           // +0x04
+    int                      mnSize;            // +0x14
+    int                      mAllocator;
+    GalaxyFlowTree_00df0c00() : mAnchor()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        *(char*)&mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct GalaxyFlowPanel_00df0c00 {               // one of the six new game panels, 0xc0 bytes
+    GalaxyFlowMap_00df0c00    mMap00;           // +0x00
+    GalaxyFlowMap_00df0c00    mMap20;           // +0x20
+    GalaxyFlowMap_00df0c00    mMap40;           // +0x40
+    GalaxyFlowVector_00df0c00 mList60;          // +0x60
+    GalaxyFlowVector_00df0c00 mList74;          // +0x74
+    int                       mWords88[14];
+};
+struct GalaxyFlow_00df0c00 : GalaxyFlowBase_00df0c00, GalaxyFlowListener_00df0c00, GalaxyFlowWinProc_00df0c00, GalaxyFlowRefCount_00df0c00 {
+    GalaxyFlowRef_00df0c00    mRefs[5];         // +0x014
+    cSPUILayout               mLayout;          // +0x028
+    GalaxyFlowTree_00df0c00   mTree40;          // +0x040
+    GalaxyFlowVector_00df0c00 mList5c;          // +0x05c
+    int                       mWord70;
+    int                       mWord74, mWord78, mWord7c;    // +0x074
+    bool                      mbFlag80;         // +0x080
+    bool                      mbFlag81;         // +0x081
+    GalaxyFlowPanel_00df0c00  mPanels[6];       // +0x084
+    int                       mWord504;
+    GalaxyFlowKey_00df0c00    mKey508;          // +0x508
+    GalaxyFlowKey_00df0c00    mKey514;          // +0x514
+    GalaxyFlowTree_00df0c00   mTree520;         // +0x520
+    GalaxyFlowTree_00df0c00   mTree53c;         // +0x53c
+    GalaxyFlowTree_00df0c00   mTree558;         // +0x558
+    GalaxyFlowTree_00df0c00   mTree574;         // +0x574
+    GalaxyFlowTree_00df0c00   mTree590;         // +0x590
+    GalaxyFlowTree_00df0c00   mTree5ac;         // +0x5ac
+    GalaxyFlowTree_00df0c00   mTree5c8;         // +0x5c8
+    GalaxyFlowKey_00df0c00    mKey5e4;          // +0x5e4
+    EA::Stopwatch             mTimer;           // +0x5f0
+    GalaxyFlowKey_00df0c00    mKey608;          // +0x608
+    GalaxyFlowKey_00df0c00    mKey614;          // +0x614
+    GalaxyFlowRef_00df0c00    mRef620;          // +0x620
+    GalaxyFlowRef_00df0c00    mRef624;          // +0x624
+    void*                     mpGameInfo;       // +0x628
+    GalaxyFlow_00df0c00();
+    virtual int OnState();
+    virtual int OnMessage();
+    virtual int HandleUIMessage();
+    virtual int AddRef();
+};
+typedef char GalaxyFlowSize_00df0c00[sizeof(GalaxyFlow_00df0c00) == 0x630 ? 1 : -1];
+
 // @ 0x00df0c00
-void __cdecl FUN_00df0c00()
+// cGalaxyGameEntryUIStateMachine's constructor
+GalaxyFlow_00df0c00::GalaxyFlow_00df0c00()
+    : mWord74(0), mWord78(0), mWord7c(0), mbFlag80(true), mbFlag81(false), mTimer(0, false), mpGameInfo(0)
 {
+    mTimer.SetUnits(4);
 }
 
 // @ 0x00df0f20
