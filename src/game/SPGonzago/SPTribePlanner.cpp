@@ -3638,26 +3638,6 @@ extern "C" PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0* p
     return pOut;
 }
 
-// @ 0x00ce4d60
-extern "C" void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDest, int nCount, PlannerGroup_s00ce_3eb0* pSrc) throw(...)
-{
-    for (int i = 0; i < nCount; ++i) {
-        pDest->mOwnerId = pSrc->mOwnerId;
-        int nSteps = (int)(pSrc->mpStepsEnd - pSrc->mpStepsBegin);
-        PlannerStep* pCopy = nullptr;
-        if (nSteps != 0)
-            pCopy = (PlannerStep*)operator new[](nSteps * 0x58, "Simulator", 0, 0,
-                                               "EASTL/allocator.h", 0xd1);
-        pDest->mpStepsCap = pCopy + nSteps;
-        pDest->mpStepsBegin = pCopy;
-        pDest->mpStepsEnd = pCopy;
-        CopyPlannerStepRange(pSrc->mpStepsBegin, pSrc->mpStepsEnd, pCopy);
-        pDest->mpStepsEnd = pCopy + nSteps;
-        ++pDest;
-        ++pSrc;
-    }
-}
-
 // The element's copy constructor (eastl vector of 0x58-byte steps) as the slice builds it.
 inline void* operator new(unsigned nSize, void* p) { return p; }
 namespace port_00ce4e10_fix {
@@ -3712,9 +3692,18 @@ struct Entry {
 };
 }  // namespace port_00ce4e10_fix
 
-// @ 0x00ce4e10
 typedef port_00ce4e10_fix::Entry FixEntry;
-__declspec(noinline) FixEntry* __cdecl FUN_00ce4e10(const FixEntry* first, const FixEntry* last, FixEntry* result)
+// @ 0x00ce4d60
+extern "C" void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDestGroups, unsigned nCount, PlannerGroup_s00ce_3eb0* pGroup) throw(...)
+{
+    FixEntry* pDest = (FixEntry*)pDestGroups;
+    const FixEntry& value = *(const FixEntry*)pGroup;
+    for (; nCount > 0; --nCount, ++pDest)
+        new ((void*)pDest) FixEntry(value);
+}
+
+// @ 0x00ce4e10
+FixEntry* __cdecl FUN_00ce4e10(const FixEntry* first, const FixEntry* last, FixEntry* result)
 {
     for (; first != last; ++first, ++result)
         new ((void*)result) FixEntry(*first);
