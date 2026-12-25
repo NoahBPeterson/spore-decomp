@@ -26,6 +26,16 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
     void C0bf10(int a, int b, int c, int d, float e, int f, int g, int h, int i, int j, char k);  // 0x00c0bf10
 };
+struct Vec3;
+struct ObstaclePoint;
+bool FUN_00d9a360(ObstaclePoint* io, ObstaclePoint* out);  // 0x00d9a360, the camera's position and the avatar's offset from it across the avatar's axis
+struct Vec3_s00b82470;
+struct cPlanetModel_s00b82470 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Vec3_s00b82470* SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag);  // 0x00b82970
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* a);  // 0x00b7f190
+};
 struct cStimulusContext;
 class cSPCreatureBase;
 cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext* pContext);  // 0x00d99980
@@ -129,7 +139,10 @@ struct Loco {
     PV8 PV2 PV                                        // 0x00 .. 0x28
     virtual Vec3* GetPosition();                      // +0x2c
     virtual void* Slot30();                           // +0x30
-    PV8 PV2                                           // 0x34 .. 0x5c
+    PV4                                               // 0x34 .. 0x40
+    virtual void SetPositionAndOrientation(const cSPVector3& position, const rw::math::fpu::QuaternionTemplate<float, 0>& orientation);  // +0x44
+    virtual bool IsInMotion();                        // +0x48
+    PV4                                               // 0x4c .. 0x58
     virtual Vec3* GetDirection(Vec3* out);            // +0x5c
     PV4 PV                                            // 0x60 .. 0x70
     virtual float GetFootprintRadius();               // +0x74
@@ -335,11 +348,54 @@ void __fastcall FUN_00d6fd70(cBehaviorActor* this_, int unused)
 }
 }  // namespace SP
 
-// @ 0x00d6fef0
 namespace SP {
-void __fastcall FUN_00d6fef0(cBehaviorActor* this_, int unused)
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+extern float kAvatarRange;                            // 0x01582e0c  (50.0)
+static inline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline float Length(const RwVector3& v) { return sqrtf(Dot(v, v)); }
+static inline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline RwVector3 Minus(const RwVector3& a, const RwVector3& b)
 {
-    (void)this_;
+    RwVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static inline void DivideBy(RwVector3& v, const float& divisor)
+{
+    const float scale = 1.0f / divisor;
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+static __forceinline const float& Max(const float& a, const float& b) { return a > b ? a : b; }
+static inline cSPVector3 SnapToSurface(const cSPVector3& position)
+{
+    cSPVector3 surface;
+    ((cPlanetModel_s00b82470*)SP::PlanetModel())->SnapB((Vec3_s00b82470*)&surface, (const Vec3_s00b82470*)&position, 0);
+    return surface;
+}
+struct cSurfaceOrientation : rw::math::fpu::QuaternionTemplate<float, 0> { cSurfaceOrientation() {} };
+
+// Set the creature on the ground on the camera's side of the avatar, at least far enough away to clear both of them.
+// @ 0x00d6fef0
+bool __cdecl FUN_00d6fef0(void* object)
+{
+    cSPCreatureBase_s00d7_0080* self = (cSPCreatureBase_s00d7_0080*)object;
+    cSPVector3 camera, offset;
+    if (FUN_00d9a360((ObstaclePoint*)&camera, (ObstaclePoint*)&offset)) {
+        cSPCreatureBase_s00d7_0080* avatar = (cSPCreatureBase_s00d7_0080*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+        float reach = avatar->mLoco.GetFootprintRadius() + self->mLoco.GetFootprintRadius() + kAvatarRange;
+        float length = Length(offset);
+        if (length > 1.52587890625e-05f)
+            DivideBy(offset, length);
+        const cSPVector3 step = Scaled(offset, Max(length, reach));
+        const cSPVector3 surface = SnapToSurface(Minus(*(const cSPVector3*)avatar->mLoco.GetPosition(), step));
+        self->mLoco.SetPositionAndOrientation(surface,
+            *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&cSurfaceOrientation(), (const ::Vec3*)&surface));
+    }
+    return false;
 }
 }  // namespace SP
 
