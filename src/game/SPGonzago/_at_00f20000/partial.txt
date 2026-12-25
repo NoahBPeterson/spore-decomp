@@ -1,5 +1,4 @@
 # va        diff-bytes  reason
-00f21bb0  187  property fetch returning a 3-dword handle: the unaff_ESI object and the FUN_00f20be0 /
                FUN_00f20c60 branches are approximated.
                approximated (variadic signature unknown).
 00f22070  304  SP::UpdateHeldObject: held-transform extraction and candidate-world query approximated; the

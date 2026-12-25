@@ -220,9 +220,7 @@ public:
     void FUN_00c80180();
     void FUN_00c805b0();
     void FUN_00c80680();
-    void FUN_00c80780();
     bool AddPlantSpecies(tSpeciesKey* pKey);  // 0x00c809d0 (SP::cSimPlanetLowLOD::AddPlantSpecies)
-    void FUN_00c80a80();
 
     uint8_t            pad000[0x4c];                     // +0x000 .. +0x04b
     cPlanet_s00c7_ff90*           mpPlanet;                         // +0x04c
@@ -1803,11 +1801,6 @@ void __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::FUN_00c80680()
 {
 }
 
-// @ 0x00c80780
-void __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::FUN_00c80780()
-{
-}
-
 // @ 0x00c809d0
 bool __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::AddPlantSpecies(tSpeciesKey* pKey)
 {    cSpeciesList* pList = mpPlanet->mpSpeciesList;
@@ -1833,11 +1826,6 @@ bool __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::AddPlantSpecies(tSpeciesKey* pK
     *mSpeciesTable.FUN_00c80110(pKey) = 0;
     ((cTerrainDistributeInfo_s00c7_ff90*)SP::GamePlantManager())->SetInfoFromProps();
     return true;
-}
-
-// @ 0x00c80a80
-void __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::FUN_00c80a80()
-{
 }
 
 // ---- s00c80ce0: UpdateFauna / UpdateFloraAndFauna / SetPlantDensity ----
@@ -1987,7 +1975,10 @@ struct UISpaceCe0 {
 };
 namespace s00b29820 { struct StageManagerCe0 { void Apply(unsigned int); }; }    // 0x00b2a750
 
-struct TuningCe0 { float GetAnimalChanceSpread(); };                              // 0x01049ab0
+struct TuningCe0 {
+    float GetFloraChanceSpread();                                                 // 0x01049a60
+    float GetAnimalChanceSpread();                                                // 0x01049ab0
+};
 static int& gDensityCapCe0 = *(int*)0x01694ba4;
 
 struct SpeciesSlot_s00c80ce0 { Key_s00c80ce0 key; int count; };
@@ -2000,6 +1991,18 @@ __forceinline int FindSpeciesCe0(int count, const Key_s00c80ce0* k, SpeciesTable
 { return FUN_00c7e370(count, (int*)k, (int)t1, (int)t2, (int)t3, (int)t4, (int)t5); }
 #define CELL_CALLBACK_CE0 ((void (*)())0x00c81070)
 
+struct SpeciesRename_s00c80780 {           // species that change their key
+    char pad0[0x28];
+    Key_s00c80ce0* mpFrom; Key_s00c80ce0* mpFromEnd;                              // +0x28
+    char pad30[0x3c - 0x30];
+    Key_s00c80ce0* mpTo;                                                          // +0x3c
+};
+struct KeyVector_s00c80780 { Key_s00c80ce0* mpBegin; Key_s00c80ce0* mpEnd; char pad8[0x14 - 8]; };
+struct SpeciesSwap_s00c80780 {             // the planet, and the species that change
+    char pad0[0x28];
+    KeyVector_s00c80780 mOldAnimals;                                              // +0x28
+    KeyVector_s00c80780 mNewAnimals;                                              // +0x3c
+};
 struct cSimPlanetLowLOD_s00c80ce0 {
     char pad0[0x2058];
     bool mActive;                          // +0x2058
@@ -2010,6 +2013,10 @@ struct cSimPlanetLowLOD_s00c80ce0 {
 
     __forceinline void ForEachCell(cPlanet_s00c80ce0* planet, void (*cb)(), int a, ScratchState_s00c80ce0* st)  // 0x00c7e780
     { ((CS*)this)->FUN_00c7e780((int)planet, (void*)cb, a, (int)st); }
+    void SwapAnimals(SpeciesSwap_s00c80780* swap);                                 // 0x00c80780
+    int UpdateFlora(int, SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
+                    SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
+                    SpeciesTable_s00c80ce0*, ScratchState_s00c80ce0*);              // 0x00c80a80
     int UpdateFauna(int, SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
                     SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
                     SpeciesTable_s00c80ce0*, ScratchState_s00c80ce0*);              // 0x00c80ce0
@@ -2019,6 +2026,82 @@ struct cSimPlanetLowLOD_s00c80ce0 {
     void SetPlantDensity(SpeciesTable_s00c80ce0*, const Key_s00c80ce0*, int,
                          DensityList_s00c80ce0*);                                  // 0x00c81890
 };
+
+struct DeclareParam;
+extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw(...);   // 0x004eb930
+extern const Key_s00c80ce0 g_NoSpeciesKey;                                       // 0x01694bb8
+extern int g_FloraCellCap;                                                       // 0x01694ba8
+static __forceinline Key_s00c80ce0 NoKey() { Key_s00c80ce0 key; key.instance = 0; key.type = 0; key.group = 0; return key; }
+struct KeyWords { uint32_t instance, type; };       // the two words of a key that tell species apart
+static __forceinline KeyWords NoWords() { KeyWords words; words.instance = 0; words.type = 0; return words; }
+// @ 0x00c80a80
+int cSimPlanetLowLOD_s00c80ce0::UpdateFlora(int, SpeciesTable_s00c80ce0* cell,
+    SpeciesTable_s00c80ce0* t2, SpeciesTable_s00c80ce0* t3,
+    SpeciesTable_s00c80ce0* t4, SpeciesTable_s00c80ce0* t5,
+    ScratchState_s00c80ce0* st)
+{
+    int total = 0;
+    for (int i = 0; i < 3; ++i) {
+        Key_s00c80ce0& key = cell->slots[i].key;
+        if (cell->mCount == 1) {
+            key = NoKey();
+            cell->slots[i].count = 0;
+            *mExtinct.IndexExtinct(&key) = 0x31ffaf48;
+            continue;
+        }
+        if (i == 0)
+            ++st->landCell;
+        if (cell->mCount >= 2) {
+            const float roll = (float)SP::sMathRandom.RandomDoubleUniform();
+            if (((TuningCe0*)SP::GetTerraformTuning())->GetFloraChanceSpread() >= roll) {
+                KeyWords choice = NoWords();
+                Key_s00c80ce0 pick;
+                (KeyWords&)pick = choice;
+                pick.group = 0;
+                int pickCount = 0;
+                switch (SP::sMathRandom.RandomUint32Uniform(4)) {
+                case 0: pick = t2->slots[i].key; choice = (KeyWords&)pick; pickCount = t2->slots[i].count; break;
+                case 1: pick = t3->slots[i].key; choice = (KeyWords&)pick; pickCount = t3->slots[i].count; break;
+                case 2: pick = t4->slots[i].key; choice = (KeyWords&)pick; pickCount = t4->slots[i].count; break;
+                case 3: pick = t5->slots[i].key; choice = (KeyWords&)pick; pickCount = t5->slots[i].count; break;
+                }
+                if ((choice.instance != g_NoSpeciesKey.instance || choice.type != g_NoSpeciesKey.type || pick.group != g_NoSpeciesKey.group) && pickCount > 0) {
+                    int& cells = *mFlora.Index(&pick);
+                    if (cells < g_FloraCellCap) {
+                        bool take = FUN_004eb930(*(const DeclareParam*)&key, *(const DeclareParam*)&g_NoSpeciesKey);
+                        if (KeyNeCe0(&key, &g_NoSpeciesKey) && KeyNeCe0(&key, &pick)) {
+                            int& old = *mFlora.Index(&key);
+                            if (cells + 5 < old) {
+                                --old;
+                                take = true;
+                            }
+                        }
+                        if (take) {
+                            cell->slots[i].count = 1;
+                            key.instance = choice.instance;
+                            key.type = choice.type;
+                            key.group = pick.group;
+                            ++cells;
+                            switch (i) {
+                            case 0: st->flags[2] = 1; break;
+                            case 1: st->flags[1] = 1; break;
+                            case 2: st->flags[0] = 1; break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        const int& count = cell->slots[i].count;
+        if (count > 0) {
+            ++*st->flora.Index(&key);
+            total += count;
+        } else {
+            key = NoKey();
+        }
+    }
+    return total;
+}
 
 // @ 0x00c80ce0
 int cSimPlanetLowLOD_s00c80ce0::UpdateFauna(int unused, SpeciesTable_s00c80ce0* t1,
@@ -2287,6 +2370,112 @@ cSPFilterResults_s00c817e0::cSPFilterResults_s00c817e0()
     fauna.mnElements = 0;
     fauna.mNextResize = 0;
 }
+// eastl::hashtable<Key, pair<const Key, int>, ...>, as much of it as SwapAnimals inlines
+struct AnimalIterator_s00c80780 {
+    SpeciesKeyNode* node; SpeciesKeyNode** bucket;
+    explicit AnimalIterator_s00c80780(SpeciesKeyNode** b) : node(*b), bucket(b) {}
+    AnimalIterator_s00c80780() {}
+    __forceinline void IncrementBucket()
+    {
+        ++bucket;
+        while (!*bucket)
+            ++bucket;
+        node = *bucket;
+    }
+    __forceinline void Increment()
+    {
+        node = node->next;
+        while (!node)
+            node = *++bucket;
+    }
+};
+template <class T> static __forceinline void SwapValues(T& a, T& b) { const T value = a; a = b; b = value; }
+struct RehashPolicy_s00c80780 {
+    float maxLoad, growth; uint32_t nextResize;
+    RehashPolicy_s00c80780() : maxLoad(1.0f), growth(2.0f), nextResize(0) {}
+};
+struct AnimalMap_s00c80780 : SP::cSpeciesKeyTable {
+    uint32_t mnElements;                                                          // +0xc
+    RehashPolicy_s00c80780 mRehash;                                               // +0x10
+    uint32_t mAllocator;                                                          // +0x1c
+
+    AnimalMap_s00c80780()
+    {
+        mnBuckets = 1;
+        mpBuckets = (SpeciesKeyNode**)eastl::gpEmptyBucketArray;
+        mnElements = 0;
+        mRehash.nextResize = 0;
+    }
+    __forceinline ~AnimalMap_s00c80780()
+    {
+        ((HtC*)this)->DoFreeNodes(mpBuckets, (void*)mnBuckets);
+        mnElements = 0;
+        if (mnBuckets > 1)
+            operator delete[](mpBuckets);
+    }
+    __forceinline AnimalIterator_s00c80780 begin()
+    {
+        AnimalIterator_s00c80780 it(mpBuckets);
+        if (!it.node)
+            it.IncrementBucket();
+        return it;
+    }
+    __forceinline AnimalIterator_s00c80780 end() { return AnimalIterator_s00c80780(mpBuckets + mnBuckets); }
+    __forceinline int32_t& operator[](const tSpeciesKey& key)
+    {
+        AnimalIterator_s00c80780 found;
+        Find((SpeciesKeyInsertResult*)&found, &key);
+        if (found.node == mpBuckets[mnBuckets]) {
+            SpeciesKeyPair pair;
+            pair.key = key;
+            pair.value = 0;
+            SpeciesKeyInsertTag tag = {};
+            SpeciesKeyInsertResult added;
+            Insert(&added, &pair, tag);
+            return added.node->value;
+        }
+        return found.node->value;
+    }
+    __forceinline void swap(AnimalMap_s00c80780& other)
+    {
+        SwapValues(mRehash, other.mRehash);
+        SwapValues(mpBuckets, other.mpBuckets);
+        SwapValues(mnBuckets, other.mnBuckets);
+        SwapValues(mnElements, other.mnElements);
+    }
+};
+static __forceinline bool operator==(const tSpeciesKey& a, const tSpeciesKey& b) { return a.mField0 == b.mField0 && a.mField4 == b.mField4 && a.mField8 == b.mField8; }
+struct CellCallback_s00c80780 {           // a pointer to a member of a class with two bases
+    void (__stdcall* mpFunction)(int, int, int, int, int*); int mAdjust;
+};
+struct CellFilter_s00c80780 : CS {
+    typedef void (CellFilter_s00c80780::*FilterCells)(int planet, CellCallback_s00c80780 callback, void* data);
+    __forceinline void Filter(int planet, CellCallback_s00c80780 callback, void* data)
+    {
+        (this->*(FilterCells)&CS::FUN_00c7e780)(planet, callback, data);                    // 0x00c7e780
+    }
+};
+
+// @ 0x00c80780
+void cSimPlanetLowLOD_s00c80ce0::SwapAnimals(SpeciesSwap_s00c80780* swap)
+{
+    const int count = swap->mOldAnimals.mpEnd - swap->mOldAnimals.mpBegin;
+    AnimalMap_s00c80780 swapped;
+    AnimalIterator_s00c80780 it = ((AnimalMap_s00c80780&)mFauna).begin();
+    const AnimalIterator_s00c80780 end = ((AnimalMap_s00c80780&)mFauna).end();
+    for (; it.node != end.node; it.Increment()) {
+        for (int i = 0; i < count; ++i) {
+            if (it.node->key == (const tSpeciesKey&)swap->mOldAnimals.mpBegin[i])
+                swapped[(const tSpeciesKey&)swap->mNewAnimals.mpBegin[i]] = it.node->value;
+        }
+    }
+    ((AnimalMap_s00c80780&)mFauna).swap(swapped);
+    CellCallback_s00c80780 rename = { &FUN_00c7ed50, 0 };
+    ((CellFilter_s00c80780*)this)->Filter(0, rename, swap);
+    ((cTerrainDistributeInfo_s00c7_ff90*)SP::GamePlantManager())->SetInfoFromProps();
+    ((s00b29820::StageManagerCe0*)SP::GamePlantManager())->Apply(0xf);
+}
+
 // ---- items of slice s00c80ce0 end
 
 // @ 0x00c817e0

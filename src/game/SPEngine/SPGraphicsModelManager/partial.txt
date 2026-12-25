@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 007457a0  -   deque insert/grow: DoInsertValue dispatch + reallocation path approximated
-00746e50 222 load-entry constructor incomplete
 00747340 373 load-queue slot refresh approximated
 00747640  88 deque entry lookup approximated (helper arg list guessed)
 00748530 327 FilterModelSphere approximated (transform/pick protocol guessed)

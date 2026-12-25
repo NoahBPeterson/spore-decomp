@@ -30,7 +30,7 @@ void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f
 struct Elem50;
 Elem50 * CopyElem50Range(Elem50 *, Elem50 *, Elem50 *);
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+    __declspec(noalias) void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
 namespace SP { struct ModelPtrVector {  // defined in SPEngine/SmallFunctions.cpp
     void resize(int);  // 0x00758ee0
@@ -39,7 +39,7 @@ struct cCellList {  // defined in SPEngine/_at_00700000.cpp
     cCellList* Construct();  // 0x007004d0
 };
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
-    void m4a0(int*, int*);  // 0x006ec4a0
+    __declspec(noalias) void m4a0(int*, int*);  // 0x006ec4a0
 };
 void operator delete[](void*) throw();  // 0x00f47380
 struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
@@ -1513,6 +1513,32 @@ struct MorphMeshInfo {
 extern "C" void __cdecl BuildMeshRenderware(void* source, void* flags, Elem14* meshes, Elem14* streams, int a, int b, int c, int d, int e) throw(...);  // 0x0072b630
 void __cdecl StreamMeshToRw(void* mesh, int stream, void* shaderData, MaterialMap* materials, int a, int b);                  // 0x0072ace0
 
+// eastl vectors of words, whose growth is out of line
+struct IntPushVector : Elem14 {
+  __forceinline void push_back(const int& value) {
+    if (end < cap) {
+      int* const slot = (int*)end;
+      end =  slot + 1;
+      if (slot)
+        *slot = value;
+    } else {
+      ((S8*)this)->m4a0((int*)end, (int*)&value);
+    }
+  }
+};
+// eastl vectors of words, whose growth is out of line
+struct IntPushVector2 : Elem14 {
+  __forceinline void push_back(const int& value) {
+    if (end < cap) {
+      int* const slot = (int*)end;
+      end =  slot + 1;
+      if (slot)
+        *slot = value;
+    } else {
+      ((::SpUIntVector*)this)->DoInsertValue((unsigned int*)(end), (*(unsigned int const*)(&value)));
+    }
+  }
+};
 // @ 0x0075a140
 void Elem50::Rebuild(void* source)
 {
@@ -1534,22 +1560,8 @@ void Elem50::Rebuild(void* source)
       if (r)
         flag = *r;
     }
-    if (c.end < c.cap) {
-      int* slot = c.end;
-      c.end = slot + 1;
-      if (slot)
-        *slot = value;
-    } else {
-      ((S8*)&c)->m4a0(c.end, &value);
-    }
-    if (d.end < d.cap) {
-      int* slot = d.end;
-      d.end = slot + 1;
-      if (slot)
-        *slot = flag;
-    } else {
-      ((::SpUIntVector*)&d)->DoInsertValue((unsigned int*)(d.end), (*(unsigned int const*)(&flag)));
-    }
+    ((IntPushVector*)&c)->push_back(value);
+    ((IntPushVector2*)&d)->push_back(flag);
   }
 }
 

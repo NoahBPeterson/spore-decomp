@@ -515,42 +515,40 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
     }
 }
 
+struct WalkPoint { float x, y, z; WalkPoint() {} WalkPoint(const WalkPoint& p) : x(p.x), y(p.y), z(p.z) {} };
+static __forceinline WalkPoint Sum(const WalkPoint& a, const WalkPoint& b) { WalkPoint r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline WalkPoint Scaled(const WalkPoint& a, float s) { WalkPoint r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+struct WalkBounds {
+    WalkPoint mMin, mMax;
+    __forceinline WalkPoint Centre() const { return Scaled(Sum(mMin, mMax), 0.5f); }
+};
+struct WalkStrategy { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void OnTick(void* time); };                 // +0x10
+struct WalkSpatial { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual const WalkBounds* GetBounds(WalkBounds* out); virtual float GetRadius(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual float GetSpeed(); };   // +0x6c, +0x70, +0xc8
+struct WalkAvatar { u8 mPad00[0xc0]; WalkSpatial mSpatial; };
+typedef void (__thiscall* AddObstacle)(void* manager, const WalkPoint* centre, float radius, int kind, bool a, bool b);
+static __forceinline bool IsBusy() { const int state = ((TriggerMgr*)SP::TribeRelationshipManager())->mState_2c; return state == 1 || state == 2; }
 // @ 0x01016e50
 void cSPSimulatorWalkAround::FUN_01016e50(void* param_2, void* pUnused)
 {
-    (void)pUnused;
     if (mBeamingState != 0)
         FUN_01016ad0();
-    if (mIsWalkingAround && mpStrategy != 0) {
-        void* o = mpStrategy;
-        (**(void(__thiscall**)(void*, void*))(*(void***)o + 4))(o, param_2);
+    if (mIsWalkingAround) {
+        if (WalkStrategy* const strategy = (WalkStrategy*)mpStrategy)
+            strategy->OnTick(param_2);
     }
-    if (mpAvatar != 0) {
-        if (g_169e381 == 0 || g_169e380 == 0) {
+
+    if (WalkAvatar* const avatar = (WalkAvatar*)mpAvatar) {
+        if (g_169e381 && g_169e380)
+            g_169e384 = avatar->mSpatial.GetSpeed();
+        else
             g_169e384 = 0.0f;
-        } else {
-            void* o = (char*)mpAvatar + 0xc0;
-            g_169e384 = (**(float(__thiscall**)(void*))(*(void***)o + 0x32))(o);
-        }
     }
-    if (mpAvatar != 0) {
-        if (SP::ObstacleManager() != 0) {
-            int st = ((TriggerMgr*)SP::TribeRelationshipManager())->mState_2c;
-            if (st != 1 && st != 2) {
-                void* o = (char*)mpAvatar + 0xc0;
-                float tmp[6];
-                float* pf = (**(float*(__thiscall**)(void*, void*))(*(void***)o + 0x1b))(o, tmp);
-                float f1 = pf[0], f2 = pf[4], f3 = pf[5];
-                float f4 = pf[3], f5 = pf[1], f6 = pf[2];
-                float r = (**(float(__thiscall**)(void*, int, int, int))(*(void***)o + 0x1c))(o, 7, 1, 0);
-                FUN_00b76d20(tmp, r, 7, 1, 0);
-                if (mpX_44 != 0) {
-                    AudioSetListener3(mpX_44,
-                                      (f1 + f4) * g_1471064,
-                                      (f2 + f5) * g_1471064,
-                                      (f3 + f6) * g_1471064);
-                }
-            }
-        }
+
+    if (mpAvatar && SP::ObstacleManager() && !IsBusy()) {
+        WalkBounds bounds;
+        const WalkPoint centre = ((WalkAvatar*)mpAvatar)->mSpatial.GetBounds(&bounds)->Centre();
+        ((AddObstacle)&FUN_00b76d20)(SP::ObstacleManager(), &centre, ((WalkAvatar*)mpAvatar)->mSpatial.GetRadius(), 7, true, false);
+        if (mpX_44)
+            AudioSetListener3(mpX_44, centre.x, centre.y, centre.z);
     }
 }
