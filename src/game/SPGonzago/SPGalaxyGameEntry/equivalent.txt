@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?HandleMessage@cGalaxyUIHandler_s00de_e450@@QAE_NIPAX@Z  00dee450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

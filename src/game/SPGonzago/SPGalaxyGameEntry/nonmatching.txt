@@ -52,3 +52,4 @@
 00df32d0  0  other: restored from match/slices/s00df2d80/s00df2d80.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /GS-
 00df8730  1833  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast; complete; same 62 calls/vslots in order, x87 clamp shape + stack-slot/xmm scheduling differ; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00dfc500  0  other: restored from match/slices/s00dfb5b0/s00dfb5b0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00dee450 34 regalloc: c2force-equivalent (one register directive), 798 of 798 bytes, every instruction the same. Left: retail keeps the object in ebp, ours in ebx.

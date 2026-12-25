@@ -3068,7 +3068,6 @@ public:
     void      FUN_00dee9a0(float a, float b);
     void      FUN_00dee770(uint32_t id, void* refObj);
     void      FUN_00dee800(uint32_t id, uint32_t imageId);
-    char      FUN_00dee450(int msg, void* ctx);
     char      FUN_00def050(void* nameObj);
 };
 }
@@ -15031,71 +15030,170 @@ void cGalaxyGameEntryMode::ReleaseOwned()
     ReleaseRef(mpObject00);
 }
 
+#define PV4_s00de_e450 virtual void PVN_s00de_e450(a, __COUNTER__)(); virtual void PVN_s00de_e450(a, __COUNTER__)(); virtual void PVN_s00de_e450(a, __COUNTER__)(); virtual void PVN_s00de_e450(a, __COUNTER__)();
+#define PVN2_s00de_e450(a, b) a##b
+#define PVN_s00de_e450(a, b) PVN2_s00de_e450(a, b)
+#define PV8_s00de_e450 PV4_s00de_e450 PV4_s00de_e450
+#define PV16_s00de_e450 PV8_s00de_e450 PV8_s00de_e450
+namespace SP { namespace Editor {
+class cEditorLaunchData_s005a_8d20 { public: cEditorLaunchData_s005a_8d20(); };          // 0x005a9080
+bool Launch(cEditorLaunchData_s005a_8d20* data);                                       // 0x005a9200
+extern unsigned kValidationLevel_015da7c4[4];                                          // 0x015da7c4
+} }
+extern cSPVector3 g_transformOffset_016a1574;                                        // 0x016a1574, the identity transform's offset
+extern rw::math::fpu::Matrix33Template<float, 0> g_transformRotation_016a1580;         // 0x016a1580, and its rotation
+static inline cSPVector3 SumOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+struct cPublishTransform {
+    uint16_t   mFlags;                                                                 // +0x00
+    uint16_t   mCount;                                                                 // +0x02
+    cSPVector3 mOffset;                                                                // +0x04
+    float      mScale;                                                                 // +0x10
+    float      mRotation[9];                                                           // +0x14
+
+    cPublishTransform() : mFlags(0), mCount(0), mOffset(g_transformOffset_016a1574), mScale(1.0f)
+    {
+        ((rw::math::fpu::Matrix33Template<float, 0>*)mRotation)->Assign(g_transformRotation_016a1580);
+    }
+    void SetIdentity()
+    {
+        mFlags = 0;
+        mCount = 0;
+        mScale = 1.0f;
+        memcpy(mRotation, &g_transformRotation_016a1580, sizeof(mRotation));
+        mOffset = g_transformOffset_016a1574;
+    }
+    void SetScale(float scale) { mScale = scale; mFlags |= 1; ++mCount; }
+    void SetOffset(float x, float y, float z) { mOffset.x = x; mOffset.y = y; mOffset.z = z; mFlags |= 4; ++mCount; }
+    void SetOffsetTo(const cSPVector3& a, const cSPVector3& b) { mOffset.x = a.x + b.x; mOffset.y = a.y + b.y; mOffset.z = a.z + b.z; mFlags |= 4; ++mCount; }
+    void SetOffset(const cSPVector3& offset) { mOffset.x = offset.x; mOffset.y = offset.y; mOffset.z = offset.z; mFlags |= 4; ++mCount; }
+};
+struct cPublishEffect {
+    virtual int AddRef();
+    virtual int Release();
+    virtual bool Start(int flags);                                                     // +0x08
+    virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void SetTransform(const cPublishTransform& transform);                     // +0x18
+};
+struct cPublishEffectRef {
+    cPublishEffect* mpObject;
+    cPublishEffect** AsPointer()
+    {
+        cPublishEffect* const object = mpObject;
+        if (object) {
+            mpObject = 0;
+            object->Release();
+        }
+        return &mpObject;
+    }
+};
+struct cPublishPanel { uint8_t mPad000[0x19c]; cPublishEffectRef mEffect; };            // kGUI_PanelIDs, +0x19c
+struct cPublishEffectsManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool CreateVisualEffect(unsigned id, int flags, cPublishEffect** out);     // +0x2c
+};
+struct cPublishWindow {
+    PV16_s00de_e450 PV8_s00de_e450 PV4_s00de_e450 virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool value);                                        // +0x7c
+};
+struct cPublishApp {
+    PV8_s00de_e450 PV4_s00de_e450 virtual void v30(); virtual void v34();
+    virtual unsigned GetGameMode();                                                    // +0x38
+};
+struct cPublishMessageServer {
+    PV4_s00de_e450 virtual void v10(); virtual void v14();
+    virtual void PostMessage(unsigned id, void* data, void* handler, int flags);       // +0x18
+};
+struct cPublishKey { uint32_t mInstance, mType, mGroup; };
+struct cPublishLaunchData {                                                            // SP::Editor::cEditorLaunchData
+    virtual ~cPublishLaunchData();
+    virtual int AddRef();                                                              // +0x04
+    virtual int Release();                                                             // +0x08
+    uint8_t  mPad04[8];
+    uint32_t m0c;
+    cPublishKey mKey;                                                                  // +0x10
+    uint8_t  mPad1c[8];
+    uint32_t mValidationLevel[4];                                                      // +0x24
+    bool     m34;
+    uint8_t  mPad35[0x64 - 0x35];
+    bool     m64;
+    uint8_t  mPad65[0x6d - 0x65];
+    bool     m6d, m6e, m6f;
+    uint8_t  mPad70[0x90 - 0x70];
+    uint32_t mGameMode;                                                                // +0x90
+};
+struct cPublishMessage { uint8_t mPad00[0x18]; uint8_t mData[0x2c]; bool mbHandled; };    // +0x18, +0x44
+struct cGalaxyUIListener { virtual void OnPublish(const uint8_t* data); };
+// SP::cGalaxyGameEntryUIStateMachine from its message handler, at +0x04 of the object.
+struct cGalaxyUIHandler_s00de_e450 {
+    void*              mpVtbl;
+    cGalaxyUIListener  mListener;                                                      // +0x04
+    uint8_t            mPad08[0x24 - 0x08];
+    char               mLayout[0x70 - 0x24];                                           // +0x24  cSPUILayout
+    int                mFlowState;                                                     // +0x70
+    uint8_t            mPad74[0x500 - 0x74];
+    uint32_t           mEditorID;                                                      // +0x500
+    cPublishKey        mEditorKey;                                                     // +0x504
+    uint8_t            mPad510[0x5e0 - 0x510];
+    int                mDelay;                                                         // +0x5e0
+    uint8_t            mPad5e4[0x624 - 0x5e4];
+    GridObj*           mpGrid;                                                         // +0x624
+
+    bool HandleMessage(unsigned id, void* data);                                       // 0x00dee450
+};
+
 // @ 0x00dee450
-char SP::GalaxyUI::FUN_00dee450(int msg, void* ctx)
+// Publishing from the galaxy screen: show its effect over the grid, then open the editor a few messages later.
+bool cGalaxyUIHandler_s00de_e450::HandleMessage(unsigned id, void* data)
 {
-    if (msg == 0x625e26a) {
-        if (mFlag70 != 0) {
-            ShowPublish(1);
-            float m[9];
-            memcpy_(m, &gDAT_16a1580, sizeof(m));
-            void*     em  = EffectsManagerPtr();
-            PanelIDs_s00de_e450* ids = gkGUI_PanelIDs_s00de_e450;
-            if (ids->mpHandler != 0) {
-                void* h = ids->mpHandler;
-                ids->mpHandler = 0;
-                ((VF0)(*(void***)h)[1])(h);
+    if (id == 0x625e26a) {
+        if (mFlowState) {
+            ((cGalaxyGameEntryImpl*)kGUI_PanelIDs)->ShowPublish(1);
+            cPublishTransform transform;
+            transform.SetIdentity();
+            transform.SetScale(0.05f);
+            const cSPVector3& position = *(const cSPVector3*)&mpGrid->x;
+            transform.SetOffset(position.x + g_transformOffset_016a1574.x, position.y + g_transformOffset_016a1574.y, position.z + g_transformOffset_016a1574.z);
+            ((cPublishEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x3d6ef67, 0, GALAXY_UI_AS(cPublishPanel*)->mEffect.AsPointer());
+            if (cPublishEffect* const effect = GALAXY_UI_AS(cPublishPanel*)->mEffect.mpObject) {
+                effect->SetTransform(transform);
+                GALAXY_UI_AS(cPublishPanel*)->mEffect.mpObject->Start(0);
             }
-            ((VF2P)(*(void***)em)[0x2c / 4])(em, &ids->mpHandler, 0x3d6ef67);
-            if (ids->mpHandler != 0) {
-                void* h = ids->mpHandler;
-                ((VF1)(*(void***)h)[0x18 / 4])(h, (int)(size_t)ctx);
-                ((VF1)(*(void***)h)[0x08 / 4])(h, 0);
-            }
-            void* w = ((cSPUILayout*)&mLayout)->FindWindowByID(0x5384881, 1);
-            ((VF2)(*(void***)w)[0x7c / 4])(w, 1, 1);
+            ((cPublishWindow*)((cSPUILayout*)mLayout)->FindWindowByID(0x5384881, 1))->SetFlag(1, true);
         }
-        return 1;
-    }
-    if (msg == 0x5b5c746) {
-        if (f5e0 == 0) {
-            ShowPublish(0);
-            LaunchData_s00de_e450* d = (LaunchData_s00de_e450*)operator new(0x9c, "App", 0, 0, 0);
-            if (d != 0) {
-                void* app = APP_Ptr();
-                LaunchData_s00de_e450* obj = d->Ctor();
-                if (obj != 0) {
-                    obj->f0c = f500;
-                    obj->f10 = f504;
-                    obj->f14 = f508;
-                    obj->f18 = f50c;
-                    obj->f90 = ((VFI)(*(void***)app)[0x38 / 4])(app);
-                    obj->f88 = 0;
-                    obj->f8c = ((VFI)(*(void***)app)[0x0c / 4])(app);
-                    if (obj->f8c != 0)
-                        ((VF0)(*(void***)(size_t)obj->f8c)[1])((void*)(size_t)obj->f8c);
-                    obj->f94 = (uint32_t)(size_t)&g_simulatorName_13f09b4;   // "Simulator"
-                    obj->f98 = (uint32_t)(size_t)&DAT_013ebc58;   // "App"
-                    obj->f9c = 0;
-                    Editor_Launch();
-                    ((VF0)(*(void***)obj)[1])(obj);
-                }
-            }
-            return 1;
+    } else if (id == 0x5b5c746) {
+        if (mDelay == 0) {
+            ((cGalaxyGameEntryImpl*)kGUI_PanelIDs)->ShowPublish(0);
+            void* const memory = (void*)FUN_00f473a0(0x9c, (const char*)"App", 0, 0, (const char*)0, 0);
+            cPublishLaunchData* const launch = memory ? (cPublishLaunchData*)new (memory) SP::Editor::cEditorLaunchData_s005a_8d20 : 0;
+            if (launch)
+                launch->AddRef();
+            launch->m0c = mEditorID;
+            launch->mKey = mEditorKey;
+            launch->mGameMode = ((cPublishApp*)SP::App())->GetGameMode();
+            launch->mValidationLevel[0] = SP::Editor::kValidationLevel_015da7c4[0];
+            launch->mValidationLevel[1] = SP::Editor::kValidationLevel_015da7c4[1];
+            launch->mValidationLevel[2] = SP::Editor::kValidationLevel_015da7c4[2];
+            launch->mValidationLevel[3] = SP::Editor::kValidationLevel_015da7c4[3];
+            launch->m34 = false;
+            launch->m64 = true;
+            launch->m6d = false;
+            launch->m6e = false;
+            launch->m6f = true;
+            SP::Editor::Launch((SP::Editor::cEditorLaunchData_s005a_8d20*)launch);
+            launch->Release();
+        } else {
+            --mDelay;
+            ((cPublishMessageServer*)SP::MessageServer())->PostMessage(0x5b5c746, 0, 0, 0);
         }
-        f5e0 = f5e0 - 1;
-        void* ms = SP::MessageServer();
-        ((VF3)(*(void***)ms)[0x18 / 4])(ms, 0x5b5c746, 0, 0);
-        return 1;
+    } else if (id == 0x30c11c7) {
+        if (mFlowState) {
+            ((cPublishWindow*)((cSPUILayout*)mLayout)->FindWindowByID(0x5384881, 1))->SetFlag(1, true);
+            if (!((cPublishMessage*)data)->mbHandled)
+                mListener.OnPublish(((cPublishMessage*)data)->mData);
+        }
     }
-    if (msg == 0x30c11c7 && mFlag70 != 0) {
-        void* w = ((cSPUILayout*)&mLayout)->FindWindowByID(0x5384881, 0);
-        ((VF1)(*(void***)w)[0x7c / 4])(w, 1);
-        if (((MsgCtx*)ctx)->mFlag44 == 0)
-            ((VF1P)this->vtbl1[0])(&this->vtbl1, ((MsgCtx*)ctx)->mLocal);
-        return 1;
-    }
-    return 1;
+    return true;
 }
 
 struct Res_s00de_e770 {
