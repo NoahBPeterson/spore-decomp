@@ -6,7 +6,7 @@
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  _GetLayerCamera  00e82730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82760@@YAXXZ  00e82760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e829c0@SP@@YAXI_N@Z  00e829c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82c70@SP@@YAXXZ  00e82c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82c70@SP@@YA_NXZ  00e82c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e82cc0  00e82cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82cd0@SP@@YAEXZ  00e82cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82d10@SP@@YAXI@Z  00e82d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

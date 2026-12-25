@@ -391,7 +391,7 @@ extern void* g_shaderFns[];                // 0x016fa604
 ShaderMgr* g_shaderMgr = 0;             // 0x01619760
 extern "C" int g_psMax;                        // 0x015345b0
 bool g_psFlag = true;                      // 0x015345ac
-uint32_t g_tick = 0;                    // 0x016f8cf8
+namespace SP { extern uint32_t g_FrameCounter; }  // 0x016f8cf8
 PSTable g_psTable;                  // 0x016198a0
 PSEntry* g_curPS = 0;                   // 0x01619760
 StackAllocView g_stackAlloc;        // 0x0161fda4
@@ -952,46 +952,46 @@ extern "C" IPixelShader* __cdecl GetGeneratedPixelShader(void* a, const char* ke
   PSEntry* end = g_psTable.mpEnd;
   int n = (int)(end - base);
   int idx = BinaryFindPixelShader(key, base, n);
-  if (idx < 0) {
-    if (g_psMax != 0 && g_psMax <= n) {
-      int oldest = 0, oi = 0;
-      for (int i = 1; i < n; i++) {
-        if (base[i].mTick < base[oi].mTick) {
-          oldest = i;
-          oi = i;
-        }
-      }
-      PSEntry* e = &base[oldest];
-      if (e->mpPS) {
-        e->mpPS->Release();
-        e->mpPS = 0;
-        base = g_psTable.mpBegin;
-        end = g_psTable.mpEnd;
-      }
-      memmove(&base[oldest], &base[oldest + 1], ((end - base) - oldest - 1) * sizeof(PSEntry));
-      g_psTable.mpEnd--;
-      n = (int)(g_psTable.mpEnd - g_psTable.mpBegin);
-      idx = BinaryFindPixelShader(key, g_psTable.mpBegin, n);
-    }
-    idx = -1 - idx;
-    ((PixelFragRecordVec*)&g_psTable)->PushBack();
-    if (idx < n)
-      memmove(&g_psTable.mpBegin[idx + 1], &g_psTable.mpBegin[idx], (n - idx) * sizeof(PSEntry));
-    g_curPS = &g_psTable.mpBegin[idx];
-    memset(g_curPS, 0, sizeof(PSEntry));
-    if (g_psFlag)
-      GeneratePixelShader(a, key, g_curPS);
-    g_curPS->mTick = g_tick;
-    memcpy(g_curPS, key, 0x20);
-    g_curPS->mCount = (int)(g_vecA.mpEnd - g_vecA.mpBegin);
-    memcpy(g_curPS->mpFrag, g_vecA.mpBegin, (g_vecA.mpEnd - g_vecA.mpBegin) * 4);
-    memcpy(g_curPS->mFlags0, g_vecB.mpBegin, (g_vecB.mpEnd - g_vecB.mpBegin) * 4);
-    for (int i = 0; i < g_curPS->mCount; i++)
-      g_curPS->mFlags |= g_curPS->mpFrag[i]->mFlags;
+  if (idx >= 0) {
+    g_curPS = &base[idx];
+    g_curPS->mTick = SP::g_FrameCounter;
     return g_curPS->mpPS;
   }
+  if (g_psMax != 0 && n >= g_psMax) {
+    int oldest = 0, oi = 0;
+    for (int i = 1; i < n; i++) {
+      if (base[i].mTick < base[oi].mTick) {
+        oldest = i;
+        oi = i;
+      }
+    }
+    PSEntry* e = &base[oldest];
+    if (e->mpPS) {
+      e->mpPS->Release();
+      e->mpPS = 0;
+      end = g_psTable.mpEnd;
+      base = g_psTable.mpBegin;
+    }
+    memmove(&base[oldest], &base[oldest + 1], ((end - base) - oldest - 1) * sizeof(PSEntry));
+    g_psTable.mpEnd--;
+    n = (int)(g_psTable.mpEnd - g_psTable.mpBegin);
+    idx = BinaryFindPixelShader(key, g_psTable.mpBegin, n);
+  }
+  idx = -1 - idx;
+  ((PixelFragRecordVec*)&g_psTable)->PushBack();
+  if (idx < n)
+    memmove(&g_psTable.mpBegin[idx + 1], &g_psTable.mpBegin[idx], (n - idx) * sizeof(PSEntry));
   g_curPS = &g_psTable.mpBegin[idx];
-  g_curPS->mTick = g_tick;
+  memset(g_curPS, 0, sizeof(PSEntry));
+  if (g_psFlag)
+    GeneratePixelShader(a, key, g_curPS);
+  g_curPS->mTick = SP::g_FrameCounter;
+  memcpy(g_curPS, key, 0x20);
+  g_curPS->mCount = (int)(g_vecA.mpEnd - g_vecA.mpBegin);
+  memcpy(g_curPS->mpFrag, g_vecA.mpBegin, (g_vecA.mpEnd - g_vecA.mpBegin) * 4);
+  memcpy(g_curPS->mFlags0, g_vecB.mpBegin, (g_vecB.mpEnd - g_vecB.mpBegin) * 4);
+  for (int i = 0; i < g_curPS->mCount; i++)
+    g_curPS->mFlags |= g_curPS->mpFrag[i]->mFlags;
   return g_curPS->mpPS;
 }
 
@@ -1000,7 +1000,7 @@ extern "C" __declspec(noinline) bool LoadAndSelectPS(void* self, const char* nam
 {
   IPixelShader* ps;
   if (g_curPS && strcmp(g_curPS->mName, name) == 0) {
-    g_curPS->mTick = g_tick;
+    g_curPS->mTick = SP::g_FrameCounter;
     ps = g_curPS->mpPS;
   } else {
     ps = GetGeneratedPixelShader(self, name);

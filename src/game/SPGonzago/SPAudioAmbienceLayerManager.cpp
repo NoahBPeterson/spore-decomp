@@ -1893,6 +1893,24 @@ bool cAmbienceLayerManager_s00e9_ed80::InsertTag(uint32_t key, float x, float y,
     return ((cAmbLayer*)this)->FUN_00e9ed00((cAmbienceTag*)tag);
 }
 
+struct AmbienceLayerRef {
+    cAmbienceLayer* mpObject;
+    AmbienceLayerRef(cAmbienceLayer* p) : mpObject(p) { if (mpObject) mpObject->v08(); }
+    ~AmbienceLayerRef() { if (mpObject) mpObject->v0c(); }
+};
+struct AmbienceLayerVector : RefVector_s00e9_e8f0 {
+    void push_back(const value_type_s00e9_e8f0& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) value_type_s00e9_e8f0(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+// 0x00a355e0 takes its name on the stack and leaves edx alone: a one-member struct is not passed in a register.
+struct AmbienceLayerName { const char* mpName; };
+typedef void (__fastcall* SetAmbienceLayerName)(cAmbienceLayer* pLayer, AmbienceLayerName name);
+
 // @ 0x00e9faa0
 bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
 {
@@ -1900,40 +1918,18 @@ bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
     if (((cAmbienceLayerManager_s00e9_db10*)this)->FindLayerForMode(hash))
         return false;
 
-    cAmbienceLayer* pLayer = 0;
     void* pMem = operator new(0x298, "Audio", 0, 0, 0, 0);
-    if (pMem != 0)
-        pLayer = cAmbienceLayer_operatorNew(pMem);
-    if (pLayer != 0)
-        pLayer->v08();
-    FUN_00a355e0((char*)pLayer, 0, (int)name);
-    ((cAmbienceLayer_s00ed_4890*)pLayer)->FUN_00ed4890(hash);
-    if (!((SP::Audio::cAmbienceLayer*)pLayer)->Init())
-    {
-        if (pLayer != 0)
-            pLayer->v0c();
+    AmbienceLayerRef pLayer(pMem != 0 ? cAmbienceLayer_operatorNew(pMem) : 0);
+
+    AmbienceLayerName layerName = { name };
+    ((SetAmbienceLayerName)&FUN_00a355e0)(pLayer.mpObject, layerName);
+    ((cAmbienceLayer_s00ed_4890*)pLayer.mpObject)->FUN_00ed4890(hash);
+    if (!((SP::Audio::cAmbienceLayer*)pLayer.mpObject)->Init())
         return false;
-    }
-    if (mLayers.mpEnd < mLayers.mpCapacity)
-    {
-        cAmbienceLayer** slot = mLayers.mpEnd;
-        mLayers.mpEnd = slot + 1;
-        if (slot != 0)
-        {
-            *slot = pLayer;
-            if (pLayer != 0)
-                pLayer->v08();
-        }
-    }
-    else
-    {
-        ((RefVector_s00e9_e8f0*)&mLayers)->DoInsertValue((value_type_s00e9_e8f0*)mLayers.mpEnd, *(value_type_s00e9_e8f0*)&pLayer);
-    }
-    float distance = ((cAmbienceLayer_s00a3_4ed0*)pLayer)->FUN_00a34ed0();
+    ((AmbienceLayerVector*)&mLayers)->push_back(*(const value_type_s00e9_e8f0*)&pLayer);
+    float distance = ((cAmbienceLayer_s00a3_4ed0*)pLayer.mpObject)->FUN_00a34ed0();
     if (mfMaxLayerDistance < distance)
         mfMaxLayerDistance = distance;
-    if (pLayer != 0)
-        pLayer->v0c();
     return true;
 }
 

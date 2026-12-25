@@ -16,3 +16,4 @@
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?clear@ClearTwo@@QAEXXZ  008d49b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?release@StrField@@QAEXXZ  008d4c60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?ParseTriggerConfigText@Input@EA@@YAHPAVTriggerMap@12@PBD1PAD@Z  008d5c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?AddCombo@TriggerMap@Input@EA@@QAEXIPBII@Z  008d4920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

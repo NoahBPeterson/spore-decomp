@@ -1786,20 +1786,17 @@ namespace nSPCreatureAnim {
 float biasedSigmoid(float value, float inMin, float inMax, float outMin, float outMax, float exponent)
 {
     float span = inMax - inMin;
-    if (fabsf(span) <= 1e-06f)
-        return (outMin + outMax) * 0.5f;
-    float norm = (value - inMin) / span;
-    if (norm <= 0.0f)
-        norm = 0.0f;
-    else if (norm > 1.0f)
-        norm = 1.0f;
-    float biased;
-    if (norm < 1e-06f) {
-        biased = inMin;
+    float result;
+    if (fabsf(span) <= 1e-06f) {
+        result = (outMin + outMax) * 0.5f;
     } else {
-        biased = static_cast<float>(pow(static_cast<double>(norm), static_cast<double>(exponent))) * span + inMin;
+        float norm = ClampFloat((value - inMin) / span, 0.0f, 1.0f);
+        float biased = inMin;
+        if (norm >= 1e-06f)
+            biased = powf(norm, exponent) * span + inMin;
+        result = SmoothStep5(biased, inMin, inMax, outMin, outMax);
     }
-    return SmoothStep5(biased, inMin, inMax, outMin, outMax);
+    return result;
 }
 }  // namespace nSPCreatureAnim
 

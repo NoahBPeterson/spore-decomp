@@ -1064,8 +1064,8 @@ int cUIHints::SetEnabled(char a, int b) {
 
 // @ 0x0067c450
 void cUIHints::UpdateHintTimers(float dt) {
-  unsigned int bestType = 0xffffffff;
-  unsigned int uBest = 0;
+  int bestPriority = -1;
+  unsigned int bestType = 0;
   cHint* pBest = 0;
   cHint** pCurrent = mHintList.mpBegin;
   cHint** pRangeEnd = mHintList.mpEnd;
@@ -1132,26 +1132,17 @@ void cUIHints::UpdateHintTimers(float dt) {
         }
         break;
       default:
-        break;
+        continue;
     }
     if (mState == 0 || pHint->mbB75 != 0) {
-      unsigned int uType = pHint->mTypeInstance;
-      if (uType == 2) {
-        if (uBest == 2) {
-          if (pHint->mPriority > bestType) {
-            bestType = pHint->mPriority;
-            uBest = uType;
-            pBest = pHint;
-          }
-        } else {
-          bestType = pHint->mPriority;
-          uBest = uType;
-          pBest = pHint;
-        }
-      } else if (uBest != 2) {
-        if (pHint->mPriority > bestType) {
-          bestType = pHint->mPriority;
-          uBest = uType;
+      if (pHint->mTypeInstance == 2 && bestType != 2) {
+        bestType = pHint->mTypeInstance;
+        bestPriority = pHint->mPriority;
+        pBest = pHint;
+      } else if ((pHint->mTypeInstance == 2 && bestType == 2) || (pHint->mTypeInstance != 2 && bestType != 2)) {
+        if ((int)pHint->mPriority > bestPriority) {
+          bestPriority = pHint->mPriority;
+          bestType = pHint->mTypeInstance;
           pBest = pHint;
         }
       }
@@ -1160,10 +1151,9 @@ void cUIHints::UpdateHintTimers(float dt) {
 
   if (pBest != 0) {
     if (pBest->mTypeInstance == 0x1f9e21e8 || mLastUpdateTime - 20.0f > mLastHintTime) {
-      cHint* pVisible = mCur;
-      if (pVisible != 0 && pVisible != pBest) {
-        pVisible->mState = 3;
-        SetVisibility(0, pVisible);
+      if (mCur != 0 && mCur != pBest) {
+        mCur->mState = 3;
+        SetVisibility(0, mCur);
       }
       if (pBest->mState == 3) {
         pBest->mState = 4;

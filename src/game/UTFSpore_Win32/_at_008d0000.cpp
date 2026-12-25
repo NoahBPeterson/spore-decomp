@@ -1662,7 +1662,7 @@ struct RecordVector_008d4520 {
             mpAllocator->Free(block, n * sizeof(Record_008d4520));
     }
     static unsigned int GetNewCapacity(unsigned int n) { return (n > 0) ? (2 * n) : 1; }
-    void DoInsertValue(Record_008d4520* position, const Record_008d4520& value);
+    __declspec(noalias) void DoInsertValue(Record_008d4520* position, const Record_008d4520& value);
 };
 // @ 0x008d4520
 void RecordVector_008d4520::DoInsertValue(Record_008d4520* position, const Record_008d4520& value)

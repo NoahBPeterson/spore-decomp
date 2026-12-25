@@ -3753,40 +3753,40 @@ struct Manager {
 };
 
 extern "C" void __cdecl FUN_00bb4af0(Group_s00bb57b0* g, int arg);                                  // 0x00bb4af0
-extern "C" void __cdecl FUN_00bafae0(Manager* m, Group_s00bb57b0* g, int arg);                      // 0x00bafae0
 __forceinline unsigned FUN_00a68fb0(void* rng, int, unsigned n) { return ((::EA::Random::RandomLinearCongruential*)rng)->RandomUint32Uniform(n); }          // 0x00a68fb0 uniform
+
+inline float VelocityLength(const float* v) { return (float)sqrt(v[0] * v[0] + (v[1] * v[1] + v[2] * v[2])); }
+inline Member* GetMemberByHandle(Manager* mgr, unsigned h)
+{
+    if (h == 0xffffffff)
+        return 0;
+    unsigned idx = h & 0xffffff;
+    Group_s00bb57b0** row = *(Group_s00bb57b0***)(mgr->mpHandleTable + (idx >> 12) * 20);
+    return row[idx & 0xfff]->GetMember(h >> 24);
+}
+struct GroupLayoutPass { void FUN_00bafae0(Group_s00bb57b0* g); };   // 0x00bafae0, called with the manager as this
 
 // @ 0x00bb57b0
 void __fastcall UpdateGroupMembers(Manager* mgr, int, Group_s00bb57b0* group, int arg)
 {
-    FUN_00bb4af0(group, arg);
+    ((::n00bb4100::SP::cStarManager*)mgr)->ActivatePlanetRecordsForQuery((::n00bb4100::SP::cSPGameDataUFO_s00bb4100*)group, arg);
     for (int i = 0; i < group->mCount; ++i)
         if (!group->GetMember(i)->mActive)
             return;
 
-    FUN_00bafae0(mgr, group, arg);
+    ((GroupLayoutPass*)mgr)->FUN_00bafae0(group);
     int id = group->AddRef();
     float lowThreshold  = FUN_00c84c60(id, 1);
     float highThreshold = FUN_00c84c60(id, 2);
 
     for (int i = 0; i < group->mCount; ++i) {
         Member* m = group->GetMember(i);
-        m->mVariantA = (m->mFlags & 2) ? (unsigned char)FUN_00a68fb0(&::SP::sMathRandom, 0, 0xc) : 0xff;
+        m->mVariantA = (unsigned char)((m->mFlags & 2) ? FUN_00a68fb0(&::SP::sMathRandom, 0, 0xc) : 0xffffffff);
         if (m->mKind == 1)
             m->mVariantB = (unsigned char)FUN_00a68fb0(&::SP::sMathRandom, 0, 0xc);
 
-        Member* src = m;
-        if (m->IsLinked()) {
-            unsigned h = m->FUN_00b8da70();
-            if (h == 0xffffffff) {
-                src = 0;
-            } else {
-                char* row = *(char**)(mgr->mpHandleTable + ((h & 0xffffff) >> 12) * 20);
-                Group_s00bb57b0* owner = *(Group_s00bb57b0**)(row + (h & 0xfff) * 4);
-                src = owner->GetMember(h >> 24);
-            }
-        }
-        float len = (float)sqrt(src->mVel[0] * src->mVel[0] + src->mVel[1] * src->mVel[1] + src->mVel[2] * src->mVel[2]);
+        Member* src = ((::Slot_s00b8_dac0*)m)->FUN_b8dac0() ? GetMemberByHandle(mgr, m->FUN_00b8da70()) : m;
+        float len = VelocityLength(src->mVel);
         if (lowThreshold > len && !(m->mFlags & 1))
             m->mFlags |= 0x1000;
         if (len > highThreshold && !(m->mFlags & 1))

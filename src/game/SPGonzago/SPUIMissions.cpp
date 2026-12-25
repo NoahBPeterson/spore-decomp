@@ -4771,8 +4771,10 @@ __declspec(noinline) void cMissionTracker::FUN_00e16090(IMission* m)
         m->GetTitleText(&titleText);
         wTitle->SetCaption(titleText.mpBegin);
         const Rect_s00e1_5c00& titleArea = wTitle->GetRealArea();
-        float h = titleArea.y2 - titleArea.y1;
-        wTitle->SetSize((hasLayout ? rc.x1 : rc.x2) - titleArea.x1, h);
+        if (hasLayout)
+            wTitle->SetSize(rc.x1 - titleArea.x1, titleArea.y2 - titleArea.y1);
+        else
+            wTitle->SetSize(rc.x2 - titleArea.x1, titleArea.y2 - titleArea.y1);
     }
 
     string16 text98;
@@ -5101,9 +5103,8 @@ void cMissionPanel::FUN_00e170f0()
     case 5:
         if (mStateTimer.mStart && ((EA::LimitStopwatch_s005f_e1d0*)&mStateTimer)->IsTimeUp()) {
             cMissionLog* log = g_pGame->mpLog;
-            int noPlayers = (g_pGame->mnPlayerCount == 0);
-            int count = ((S_00f19bc0*)log)->Count();
-            for (int i = 0; i < count; ++i) {
+            bool noPlayers = (g_pGame->mnPlayerCount == 0);
+            for (int i = 0, count = ((S_00f19bc0*)log)->Count(); i < count; ++i) {
                 if (log->IsEntryComplete(i) || noPlayers) {
                     IWindow_s00e1_6a70* w = mpRoot->FindWindowByID(i + 0x795a200, true);
                     if (w)

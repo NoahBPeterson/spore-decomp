@@ -723,27 +723,38 @@ struct TextStyle_s00896800
     float    mfWordSpacing;
 };
 
+inline void ClearText(MatchString_s00895770& text)
+{
+    if (text.mpBegin != text.mpEnd) {
+        *text.mpBegin = 0;
+        text.mpEnd = text.mpBegin;
+    }
+}
+inline bool MatchChar(TextStyleReader_s00895630& reader, char c)
+{
+    if (reader.mScanPos < reader.mScanEnd && c == *reader.mScanPos) {
+        ++reader.mScanPos;
+        return true;
+    }
+    return false;
+}
+inline bool TakeChar(TextStyleReader_s00895630& reader)
+{
+    if (reader.mScanPos < reader.mScanEnd) {
+        reader.mMatchText.push_back(*reader.mScanPos);
+        ++reader.mScanPos;
+        return true;
+    }
+    return false;
+}
+
 // @ 0x008957b0  EA::Text::TextStyleReader::MatchString
 bool TextStyleReader_s00895630::MatchString(char quote)
 {
-    ClearMatch();
-
-    for (;;)
-    {
-        if (!StreamMore())
-            return false;
-
-        if (StreamCurrent() == quote)
-        {
-            StreamAdvance();
-            return true;
-        }
-
-        if (!StreamMore())
-            return false;
-
-        Append(StreamCurrent());
-        StreamAdvance();
+    ClearText(mMatchText);
+    for (;;) {
+        if (MatchChar(*this, quote)) return true;
+        if (!TakeChar(*this)) return false;
     }
 }
 

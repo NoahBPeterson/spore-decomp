@@ -399,7 +399,7 @@ struct PrepOwner {
     virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
     virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
     virtual void p8();
-    virtual void Prepare(int idx, void* a, unsigned short* o0, unsigned short* o1,
+    virtual void Prepare(SP::cRenderTargetRectID rect, unsigned short* o0, unsigned short* o1,
                          unsigned short* o2, unsigned short* o3);  // +0x24
 };
 
@@ -420,7 +420,7 @@ struct SnapshotWrap {
     E28Vec mJobs;                 // +0x88
 
     void Teardown(int a, int b, int c, int d);                              // 0x0076d970
-    void Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag);  // 0x0076da50
+    void Effects_PrepareRender(SP::cRenderTargetRectID rect, PrepOut* out, bool flag);  // 0x0076da50
 };
 
 struct Holder { void* m00[3]; SP::cViewer* mSub; };
@@ -583,17 +583,16 @@ bool cRTTManager::ReleasePage(int index, void* arg)
 }
 
 // @ 0x0076da50
-void SnapshotWrap::Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag)
+void SnapshotWrap::Effects_PrepareRender(SP::cRenderTargetRectID rect, PrepOut* out, bool flag)
 {
-    SceneRec3c* rec = &mSceneArray[idx];
-    JobItem* item = rec->mItem;
+    JobItem* item = mSceneArray[rect.mPageID].mItem;
     if ((item->mFlags & 1) == 0) {
         GetRTTResolver()->Resolve((RTTTexRef*)item);
     }
     out->m40 = item->m0;
     if (flag) {
         unsigned short q0, q1, q2, q3;
-        ((PrepOwner*)this)->Prepare(idx, a, &q0, &q1, &q2, &q3);
+        ((PrepOwner*)this)->Prepare(rect, &q0, &q1, &q2, &q3);
         out->m78 = q0;
         out->m7c = q1;
         out->m80 = q2;

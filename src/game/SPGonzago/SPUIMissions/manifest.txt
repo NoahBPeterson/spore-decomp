@@ -98,3 +98,5 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e2eab0@@YAXPAVtIWindowEx@@IIIIM@Z  00e2eab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?SetupMissionCard@cUIMissionCardPanel_s00e1_7c10@@QAEPAXPAXIID@Z  00e18200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?UpdateProgressWindows@cUIMissionCardPanel@SP@@QAEX_N@Z  00e154d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e170f0@cMissionPanel@@QAEXXZ  00e170f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e16090@cMissionTracker@@QAEXPAVIMission@@@Z  00e16090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

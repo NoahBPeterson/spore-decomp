@@ -372,7 +372,6 @@ struct cSPUISocialRainbow_s00e3_2580 {
     void FUN_00e32c80();
     u8   FUN_00e32de0();
     void FUN_00e32f00();
-    cSPUISocialRainbow_s00e3_2580* FUN_00e330c0();
 };
 struct cB20Arg {
     u8  pad0[0x1c];
@@ -380,10 +379,10 @@ struct cB20Arg {
     s32 m20;    // +0x20
 };
 extern const float kFourHundred;   // 0x013f0e84
-extern f32 g15a5794;
+static f32 g15a5794 = 1.57079637f;    // 0x015a5794
 extern const float kf1477fc0;      // 0x01477fc0
 extern const float g_13ec4d0;      // 0x013ec4d0
-extern f32 g15a5790;
+static f32 g15a5790 = 0.785398185f;   // 0x015a5790
 extern f32 g13eb1bc;
 // ---- items of slice s00e32580 end
 
@@ -1082,74 +1081,87 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
     m26 = 1;
 }
 
+// The rainbow with its member and base classes as the constructor needs them. cSPUISocialRainbow above cannot stand in: it has
+// three vtable pointers where the constructor stores two and then clears mnRefCount (+0x08).
+struct __declspec(novtable) SocialRainbowView { virtual void v0(); };
+struct SocialRainbowWinProc { virtual void v0(); };
+struct SocialRainbowBase : public SocialRainbowView, public SocialRainbowWinProc {
+    int mnRefCount;                            // +0x08
+    SocialRainbowBase() : mnRefCount(0) {}
+};
+struct SocialRainbowVec2 {
+    float x, y;
+    SocialRainbowVec2(float fx, float fy) : x(fx), y(fy) {}
+};
+template <class T> struct SocialRainbowPtr {  // intrusive pointer
+    T* mpObject;
+    SocialRainbowPtr() { mpObject = 0; }
+};
+struct SocialRainbowRounds {                  // eastl::fixed_vector<cRound, 6>
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mpAllocator;
+    char* mpPoolBegin;
+    int   mUnknown14;                            // never written by the constructor
+    char  mBuffer[0x78];
+    SocialRainbowRounds() { mpPoolBegin = mBuffer; mpEnd = mpPoolBegin; mpBegin = mpPoolBegin; mpCapacity = mpBegin + sizeof(mBuffer); }
+};
+struct SocialRainbowSide {
+    SocialRainbowRounds mRounds;              // +0x00
+    float mArcSizeFrom, mArcSize, mArcSizeTarget;  // +0x90
+    bool  mbStopBarAnimation, mbBarDone;         // +0x9c
+    SocialRainbowPtr<void> mpDraw;            // +0xa0
+    __forceinline SocialRainbowSide() : mArcSizeFrom(0.0f), mArcSize(0.0f), mArcSizeTarget(0.0f), mbStopBarAnimation(false), mbBarDone(false) {}
+};
+struct SocialRainbowPoints {                  // eastl::vector<Vec2f>
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void* mpAllocator;
+    SocialRainbowPoints() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct Rainbow_00e330c0 : public SocialRainbowBase {
+    cSPUILayout mLayout;                         // +0x0c
+    bool  mbRebuild, mbInitialized, mbFull;      // +0x24
+    SocialRainbowVec2 mScreenPos;             // +0x28
+    SocialRainbowVec2 mArcCenter;             // +0x30
+    float mArcRadius;                            // +0x38
+    float mArcAngleFrom;                         // +0x3c
+    float mArcAngleTo;                           // +0x40
+    int   mSegmentCount;                         // +0x44
+    cSPUIAnimator mAnimator;                     // +0x48
+    char  mPadAnimator[0x24 - sizeof(cSPUIAnimator)];
+    SocialRainbowPtr<void> mpImageRightBarEndNotch;  // +0x6c
+    SocialRainbowPtr<void> mpImageLeftBarEndNotch;   // +0x70
+    SocialRainbowPtr<void> mpImageBarNotch;          // +0x74
+    SocialRainbowPtr<void> mpImageBar;               // +0x78
+    SocialRainbowPtr<void> mpImageBarBackground;     // +0x7c
+    SocialRainbowPtr<void> mpImageBarHighlight;      // +0x80
+    SocialRainbowPtr<void> mpDebugPointsRenderable;  // +0x84
+    SocialRainbowPoints mDebugPoints;         // +0x88
+    int   mPad98;                                // +0x98
+    int   mState;                                // +0x9c, not set here
+    int   mStateFlagsFull;                       // +0xa0
+    SocialRainbowSide mSideInfos[2];          // +0xa4
+    SocialRainbowPtr<void> mpArcRenderable;          // +0x1ec
+    SocialRainbowPtr<void> mpFullBarRenderable;      // +0x1f0
+    SocialRainbowPtr<void> mpSegmentsRenderable;     // +0x1f4
+    SocialRainbowPtr<void> mpRelationshipIcon;       // +0x1f8
+    SocialRainbowPtr<void> mpStarburst;              // +0x1fc
+    virtual void v0();
+    Rainbow_00e330c0();
+};
+
 // @ 0x00e330c0
-cSPUISocialRainbow_s00e3_2580* cSPUISocialRainbow_s00e3_2580::FUN_00e330c0()
+Rainbow_00e330c0::Rainbow_00e330c0() :
+    mbRebuild(true), mbInitialized(false), mbFull(false),
+    mScreenPos(400.0f, 300.0f),
+    mArcCenter(mScreenPos.x, mScreenPos.y + mArcRadius),   // retail reads mArcRadius before it is set
+    mArcRadius(100.0f), mArcAngleFrom(g15a5790), mArcAngleTo(g15a5794 + g15a5790),
+    mSegmentCount(0), mStateFlagsFull(0)
 {
-    *(volatile void**)&mVtbl2 = (void*)0x13fa72c;
-    m08 = 0;
-    *(volatile void**)&mVtbl = (void*)0x14819b0;
-    *(volatile void**)&mVtbl2 = (void*)0x1481994;
-    ((cSPUILayout*)&mLayout)->cSPUILayout::cSPUILayout();
-
-    m24 = 1;
-    m25 = 0;
-    m26 = 0;
-    m28 = kFourHundred;
-    m2c = kf1477fc0;
-    *(volatile f32*)&m30 = *(volatile f32*)&m28;
-    m34 = kf1477fc0 + m38;
-    m38 = g_13ec4d0;
-    m3c = g15a5790;
-    m40 = g15a5794 + g15a5790;
-    m44 = 0;
-
-    ((cSPUIAnimator*)&mAnimator)->cSPUIAnimator::cSPUIAnimator();
-
-    m6c = 0;
-    m70 = 0;
-    m74 = 0;
-    m78 = 0;
-    m7c = 0;
-    m80 = 0;
-    m84 = 0;
-    m88 = 0;
-    m8c = 0;
-    m90 = 0;
-    mA0 = 0;
-    _ReadWriteBarrier();
-
-    mSide0.mBase = mSide0.mBuf;
-    mSide0.mEnd = mSide0.mBuf;
-    mSide0.mBegin = mSide0.mBuf;
-    *(volatile f32*)&mSide0.m90 = 0.0f;
-    *(volatile f32*)&mSide0.m94 = 0.0f;
-    *(volatile f32*)&mSide0.m98 = 0.0f;
-    mSide0.m9c = 0;
-    mSide0.m9d = 0;
-    mSide0.mCap = mSide0.mBuf + 0x78;
-    mSide0.mObj = 0;
-
-    mSide1.mBase = mSide1.mBuf;
-    mSide1.mEnd = mSide1.mBuf;
-    mSide1.mBegin = mSide1.mBuf;
-    *(volatile f32*)&mSide1.m90 = 0.0f;
-    *(volatile f32*)&mSide1.m94 = 0.0f;
-    *(volatile f32*)&mSide1.m98 = 0.0f;
-    mSide1.m9c = 0;
-    mSide1.m9d = 0;
-    mSide1.mCap = mSide1.mBuf + 0x78;
-    mSide1.mObj = 0;
-
-    m1ec = 0;
-    m1f0 = 0;
-    m1f4 = 0;
-    m1f8 = 0;
-    m1fc = 0;
-    _ReadWriteBarrier();
-
-    ((void (__thiscall*)(void*))VT(&mLayout)[1])(&mLayout);
-
-    return this;
+    mLayout.AddRef();
 }
 
 // @ 0x00e33270

@@ -1024,31 +1024,28 @@ bool FUN_00dc0750(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, 
     return true;
 }
 
+inline cSPVector3 ScaleVector(cSPVector3 v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
 // @ 0x00dc07d0
-bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
+bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* __restrict out)
 {
     out->x = g_9d604;
     out->y = g_9d608;
     char* a = self + 0x34;
-    float* pa = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
-    Vec3 neg;
-    neg.x = pa[0] * kRingWeightA;
-    neg.y = pa[1] * kRingWeightA;
-    neg.z = pa[2] * kRingWeightA;
-    Vec3 loc;
-    float* r = (float*)((PlanetModel_s00dc_3940*)SP::PlanetModel())->MakeRandomWorldPosition((Vec3f*)&loc, (Vec3f*)&neg, g_3eecd8, g_3ec4d0);
-    loc = *(Vec3*)r;
-    UfoData(self)->SetHeading((const cSPVector3*)(&loc));
+    const cSPVector3* p = (const cSPVector3*)(*(void* (__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
+    cSPVector3 v = ScaleVector(*p, -1.0f);
+    v = ((SP::cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(v, g_3eecd8, g_3ec4d0);
+    UfoData(self)->SetHeading(&v);
     ((UFO*)self)->func3daa0(g_9d614);
+    bool* __restrict pbDirty = (bool*)(self + 0x624);
+    *pbDirty = true;
+    *(float*)(self + 0x6b4) = g_9d60c;
+    *(float*)(self + 0x6b8) = g_9d610;
     if (*(int*)(self + 0x714) == 5) {
         *(float*)(self + 0x6b4) = g_9d630;
         *(float*)(self + 0x6b8) = g_9d634;
     }
-    *(float*)(self + 0x6b4) = g_9d60c;
-    bool one = true;
-    *(float*)(self + 0x6b8) = g_9d610;
-    *(bool*)(self + 0x624) = one;
-    return one;
+    return true;
 }
 
 // @ 0x00dc08f0

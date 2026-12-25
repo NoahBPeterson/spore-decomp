@@ -102,7 +102,7 @@ struct PathData {
 class cPathSource {
 public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
-    virtual PathData* GetPathData(float fT);          // +0x28
+    virtual PathData* GetPathData(uint32_t nPath);    // +0x28
 };
 class IEffect;
 class cEffectsManager;
@@ -975,46 +975,36 @@ float FUN_01043310(CurveOwner_s01042450* pOwner, unsigned int nProperty, float t
 }
 
 // @ 0x010433e0
-extern "C" long double FUN_010433e0(cPathSource* pSource, float fT, int iColumn) throw(...)
+float FUN_010433e0(void* pSource, uint32_t nPath, float fT, uint32_t nColumn) throw(...)
 {
     if (!pSource)
-        return 0.0;
-    PathData* pPath = pSource->GetPathData(fT);
+        return 0.0f;
+    PathData* pPath = ((cPathSource*)pSource)->GetPathData(nPath);
     // Retail materialises the element pointer before the flag test (the second arm is dead code:
     // it only yields a non-null pointer when the flag bits are absent).
     float* pData = (pPath->mFlags & 0x30) ? pPath->mpData : (pPath->mbValid ? (float*)pPath : 0);
     if ((pPath->mFlags & 0x30) == 0)
-        return 0.0;
+        return 0.0f;
     int n = pPath->mnCount;
     if (n <= 1)
-        return 0.0;
-    int i1 = 0;
-    int i2 = 0;
+        return 0.0f;
     for (int i = 0; i < n - 1; ++i) {
-        float a = pData[i * 4 + iColumn];
-        float b = pData[(i + 1) * 4 + iColumn];
-        if (fT > a) {
-            if (b < fT)
-                continue;
+        float a = pData[i * 4 + nColumn];
+        float b = pData[(i + 1) * 4 + nColumn];
+        int i1, i2;
+        if (fT > a && fT <= b) {
             i1 = i;
             i2 = i + 1;
-        } else {
-            if (a < fT)
-                continue;
-            if (fT <= b)
-                continue;
+        } else if (fT <= a && fT > b) {
             i1 = i + 1;
             i2 = i;
-        }
-        if (i1 != i2) {
-            const float* pA = &pData[i1 * 4 + iColumn];
-            const float* pB = &pData[i2 * 4 + iColumn];
-            return ((long double)i1 - ((long double)fT - (long double)*pA) /
-                                       ((long double)*pB - (long double)*pA)) /
-                   ((long double)n - 1.0f);
-        }
+        } else
+            continue;
+        if (i1 != i2)
+            return ((float)i1 - (fT - pData[i1 * 4 + nColumn]) / (pData[i2 * 4 + nColumn] - pData[i1 * 4 + nColumn])) /
+                   ((float)n - 1.0f);
     }
-    return 1.0;
+    return 1.0f;
 }
 
 // @ 0x010434c0

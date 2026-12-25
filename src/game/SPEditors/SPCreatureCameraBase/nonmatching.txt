@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00625830 182 InitCameraData; complete, original schedules Vector3 ops differently (stores y,z,x; base edi reuse)
 00625bf0 546 platform velocity integrator; complete, x87/SSE mix and temp scheduling differ
 00625f70 608 COMPLETE FUN_00625f70 (distance/theta/pitch exponential damping + quaternion-rotated look vector); x87/SSE interleave and register allocation differ [equiv: FAIL 5/146 float-rounding only, denormal-range cancellation in desiredPosition.x; call trace and esp match]
 006268a0 485 CalculateCameraToWorldMatrix: complete; cTransform field offsets/matrix expression order (x87 vs SSE) differ

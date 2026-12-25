@@ -159,7 +159,10 @@ struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
     void FUN_00ac0520();  // 0x00ac0520
 };
 namespace SP {
-struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+struct cGameDataSerializable { virtual void v0() = 0; };
+struct cGameDataRefCount { virtual void v1() = 0; };
+struct cGameData_s00b1_81d0 : public cGameDataSerializable, public cGameDataRefCount {  // defined in SPGonzago/SPGameData.cpp
+    unsigned char mPad[0x34 - 8];
     void SetOwner(IRef*);  // 0x00b18550
     bool Write(IStreamB*);  // 0x00b18590
     cGameData_s00b1_81d0();  // 0x00b18660
@@ -185,6 +188,13 @@ struct cLocomotiveObject_s00c4_32e0 {  // defined in SPGonzago/SPLocomotiveObjec
     void Shutdown();  // 0x00c43f90
 }; }
 struct SpatialObjS_s00b308f0 {  // defined in SPGonzago/SPSpatialObject.cpp
+    virtual void vs() = 0;
+    unsigned char mPad04[0x54 - 4];
+    unsigned int m54;                     // +0x54
+    unsigned char mPad58[0x70 - 0x58];
+    bool b70, b71;                        // +0x70, +0x71
+    unsigned char mPad72[0xd4 - 0x72];
+    SpatialObjS_s00b308f0();  // 0x00c89630
     void SetLocalExtents(float*, float);  // 0x00c89160
 };
 namespace Simulator {
@@ -270,6 +280,12 @@ class cLocomotiveObject {
 };
 class cCombatant {
  public:
+    virtual void vc() = 0;
+    unsigned char mPad04[0x2c - 4];
+    float mField2c;                                            // +0x2c
+    unsigned char mPad30[0x38 - 0x30];
+    float mHealth38;                                           // +0x38
+    unsigned char mPad3c[0xc8 - 0x3c];
     cCombatant();                                              // 0x00bfd4e0
     ~cCombatant();                                             // 0x00bfcd00
     char Write(void* s) { return ((SP::cCombatant*)this)->SP::cCombatant::Write(*(SP::cIObjectDatabaseOStream*)s); }  // 0x00bfc4a0
@@ -958,29 +974,15 @@ virtual void s14();
 // ---- items of slice s00bcf6f0 end
 
 // ---- items of slice s00bd1820 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float gExtentMin = -8.0f;           // 0x01437c88
-float gExtentMax = 8.0f;           // 0x013eeda0
-float gPropDefault = 1000.0f;         // 0x013ec5b4
+float gPropDefault = 1000.0f;         // 0x013ec5b4 (used by other files)
 extern wchar_t gEmptyString16[];   // 0x01667bac (static empty eastl wide string)
 extern const wchar_t gBuildingName[] = L"UNINITIALIZED BUILDING NAME"; // 0x01467a64 L"UNINITIALIZED BUILDING NAME"
-extern char cBuilding_vtable0[];                 // 0x014670b8
-extern char cBuilding_vtable1[];                 // 0x014670a4
-extern char cBuilding_vtable2[];                 // 0x01466fe0
-extern char cBuilding_vtable3[];                 // 0x01466fc0
-extern char cBuilding_vtable4[];                 // 0x01466f58
-extern char cBuilding_vtable5[];                 // 0x01466f30
-extern char cPlaceableStructure_baseVtable[];    // 0x01466c14 (interim vptr)
 extern char cBuildingScenario_vtable0[];         // 0x01467c30
 extern char cBuildingScenario_vtable1[];         // 0x01467c1c
 extern char cBuildingScenario_vtable2[];         // 0x01467b58
 extern char cBuildingScenario_vtable3[];         // 0x01467b38
 extern char cBuildingScenario_vtable4[];         // 0x01467ad0
 extern char cBuildingScenario_vtable5[];         // 0x01467aac
-extern "C" void __fastcall ctor_cGameData(void* p);          // 0x00b18660
-extern "C" void __fastcall ctor_cSpatialObject(void* p);     // 0x00c89630
-extern "C" void __fastcall ctor_cInteractionTarget(void* p); // 0x00ac03d0
-extern "C" void __fastcall ctor_cCombatant(void* p);         // 0x00bfd4e0
-extern "C" void __fastcall ctor_cGonzagoTimer(void* p);      // 0x00b63890
 extern "C" void __fastcall dtor_cBuilding(void* p);          // 0x00bd0dd0
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -1104,7 +1106,6 @@ struct cBuilding_s00bd_1820 {
     float mF398;             // +0x398 (Scenario: mfScale)
     cSPMatrix3_s00bd_1820 mMatrix;      // +0x39c (Scenario: mRotation)
 
-    cBuilding_s00bd_1820();                        // 0x00bd1820
     void PushCoord(u32 value);          // 0x00bd1ab0
 };
 // ---- items of slice s00bd1820 end
@@ -4521,104 +4522,112 @@ void cBuildingCityHall_1100::Dtor()
 }  // namespace port_00bd1100
 // ---- items of slice s00bd0510 (PropertyInfoF / building name / city hall dtor) end
 
+// SP::cPlannerPlaceableObject as an interface: retail inlines its empty constructor, which only sets the vtable.
+struct PlaceableInterface {
+    PlaceableInterface() {}
+    virtual ~PlaceableInterface() = 0;
+    virtual unsigned int GetPlaceConfirmedIconEffect() const = 0;
+    virtual unsigned int GetDeletedIconEffect() const = 0;
+    virtual void* AsInterface(EA::COM::InterfaceId) = 0;
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+
+// The event queue, an eastl::deque<unsigned int> with its constructor.
+struct BuildingEventIterator {
+    u32*  mpCurrent;
+    u32*  mpBegin;
+    u32*  mpEnd;
+    u32** mpCurrentArrayPtr;
+    BuildingEventIterator() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+struct BuildingEventQueue {
+    u32** mpPtrArray;
+    u32   mnPtrArraySize;
+    BuildingEventIterator mItBegin;
+    BuildingEventIterator mItEnd;
+    eastl::allocator mAllocator;
+    BuildingEventQueue() : mpPtrArray(0), mnPtrArraySize(0) { ((cCoordArray*)this)->DequeAlloc(0); }
+};
+struct BuildingName : public eastl::string16 {
+    BuildingName() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+    BuildingName& operator=(const wchar_t* p)
+    {
+        const wchar_t* pEnd = p;
+        while (*pEnd)
+            ++pEnd;
+        assign(p, p + (pEnd - p));
+        return *this;
+    }
+};
+template <typename T>
+struct BuildingVector : public eastl::vector<T, eastl::sp_vector_allocator> {
+    BuildingVector() { this->mpBegin = 0; this->mpEnd = 0; this->mpCapacity = 0; }
+};
+
+// SP::cBuilding with its retail layout, up to the last member the constructor sets. SP/cBuilding.h cannot stand in
+// yet: its bases are smaller than retail's, so its members sit at lower offsets.
+class cBuildingBase : public SP::cGameData_s00b1_81d0, public SpatialObjS_s00b308f0, public SP::cInteractionTarget,
+                      public cCombatant, public PlaceableInterface {
+public:
+    EA::AutoRefCount<SP::cGameData> mpInventory;               // +0x1ec (name inferred)
+    EA::AutoRefCount<SP::cGameData> mpOwnerCity;               // +0x1f0
+    bool mIsOn;                                                // +0x1f4
+    BuildingEventQueue mEvents;                                // +0x1f8
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mEffects224;   // +0x224 (type inferred)
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mEffects228;   // +0x228 (type inferred)
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mEffects22c;   // +0x22c (type inferred)
+    bool m230;                                                 // +0x230
+    SP::cGonzagoTimer mAttackTimer;                            // +0x238
+    SP::cGonzagoTimer mDestroyTimer;                           // +0x258
+    BuildingName mName;                                        // +0x278
+    bool mIsMoved;                                             // +0x288
+    bool mConnected;                                           // +0x289
+    int mEffectiveness;                                        // +0x28c
+    int mFreezeCount;                                          // +0x290
+    int mMoneyCount;                                           // +0x294
+    int mHappyCount;                                           // +0x298
+    int mUnhappyCount;                                         // +0x29c
+    BuildingVector<cSPVector3> mDoorOffsets;                   // +0x2a0
+    BuildingVector<cSPVector3> mDoorLocalFacings;              // +0x2b4
+    BuildingVector<cSPVector3> mDoorPositions;                 // +0x2c8
+    BuildingVector<cSPVector3> mDoorFacings;                   // +0x2dc
+    bool mDamageTransformsChanged;                             // +0x2f0
+    BuildingVector<cSPTransform> mDamageTransformsLocal;       // +0x2f4
+    BuildingVector<cSPTransform> mDamageTransformsWorld;       // +0x308
+    SP::cGonzagoTimer mTimer320;                               // +0x320
+
+    cBuildingBase();                                           // 0x00bd1820
+    // SP::cBuilding overrides these functions of its bases; pure here, because only the constructor is written so far.
+    virtual ~cBuildingBase() = 0;
+    virtual void* AsInterface(EA::COM::InterfaceId) = 0;
+    virtual void Shutdown() = 0;
+};
+
 // @ 0x00bd1820
-cBuilding_s00bd_1820::cBuilding_s00bd_1820()
+cBuildingBase::cBuildingBase()
+    : mIsOn(true), m230(false), mIsMoved(true), mConnected(true),
+      mEffectiveness(0), mFreezeCount(0), mMoneyCount(0), mHappyCount(0), mUnhappyCount(0),
+      mDamageTransformsChanged(false)
 {
-    ctor_cGameData(this);
-
-    cSpatialObjectABI* pSpatial = &mSpatial;
-    ctor_cSpatialObject(pSpatial);
-    cInteractionABI* pInteraction = &mInteraction;
-    ctor_cInteractionTarget(pInteraction);
-    cCombatABI* pCombatant = &mCombatant;
-    ctor_cCombatant(pCombatant);
-
-    // Interim cPlaceableStructure-half vptr, then the full base vptr set.
-    mpVtblPlaceable = (void*)&cPlaceableStructure_baseVtable;
-    pCombatant->mpVtbl = (void*)&cBuilding_vtable4;
-    mpVtbl0 = (void*)&cBuilding_vtable0;
-    mpVtbl1 = (void*)&cBuilding_vtable1;
-    pSpatial->mpVtbl = (void*)&cBuilding_vtable2;
-    pInteraction->mpVtbl = (void*)&cBuilding_vtable3;
-    mpVtblPlaceable = (void*)&cBuilding_vtable5;
-
-    mF1ec = 0;
-    mF1f0 = 0;
-    mF1f4 = 1;
-
-    // Zero the inline coordinate-array header, then initialise it with capacity 0.
-    cCoordArray* pCoords = &mCoords;
-    pCoords->mInline[0] = 0;
-    pCoords->mInline[1] = 0;
-    pCoords->mInline[2] = 0;
-    pCoords->mInline[3] = 0;
-    pCoords->mInline[4] = 0;
-    pCoords->mInline[5] = 0;
-    pCoords->mpCurrent = 0;
-    pCoords->mpUnused1c = 0;
-    pCoords->mpCapacity = 0;
-    pCoords->mpUnused24 = 0;
-    pCoords->DequeAlloc(0);
-
-    mF224 = 0;
-    mF228 = 0;
-    mF22c = 0;
-    mF230 = 0;
-    ctor_cGonzagoTimer(&mTimer1);
-    ctor_cGonzagoTimer(&mTimer2);
-
-    mName.mpBegin = gEmptyString16;
-    mName.mpEnd = gEmptyString16;
-    mName.mpCapacity = gEmptyString16 + 1;
-    mF288 = 1;
-    mF289 = 1;
-    mF28c = 0;
-    mF290 = 0;
-    mF294 = 0;
-    mF298 = 0;
-    mF29c = 0;
-    mF2a0 = 0;
-    mF2a4 = 0;
-    mF2a8 = 0;
-    mF2b4 = 0;
-    mF2b8 = 0;
-    mF2bc = 0;
-    mF2c8 = 0;
-    mF2cc = 0;
-    mF2d0 = 0;
-    mF2dc = 0;
-    mF2e0 = 0;
-    mF2e4 = 0;
-    mF2f0 = 0;
-    mF2f4 = 0;
-    mF2f8 = 0;
-    mF2fc = 0;
-    mF308 = 0;
-    mF30c = 0;
-    mF310 = 0;
-    ctor_cGonzagoTimer(&mTimer3);
-
-    mField88 = 7;
-    mbFlagA5 = 1;
+    m54 = 7;
+    b71 = true;
 
     AABB bounds;
-    bounds.minx = gExtentMin;
-    bounds.miny = gExtentMin;
-    bounds.minz = gExtentMin;
-    bounds.maxx = gExtentMax;
-    bounds.maxy = gExtentMax;
-    bounds.maxz = gExtentMax;
-    pSpatial->SetLocalExtents(bounds, 1.0f);
+    bounds.minx = -8.0f;
+    bounds.miny = -8.0f;
+    bounds.minz = -8.0f;
+    bounds.maxx = 8.0f;
+    bounds.maxy = 8.0f;
+    bounds.maxz = 8.0f;
+    SetLocalExtents(&bounds.minx, 1.0f);
 
-    mbFlagA4 = 0;
-    float fProp = ::FUN_00bcea30(0xa4c2f6bd, (unsigned int)0, (unsigned int)((void*)0x17efa840), gPropDefault);
-    mField14c = fProp;
-    mField158 = fProp;
+    b70 = false;
+    float health = ::FUN_00bcea30(0xa4c2f6bd, 0, 0x17efa840, 1000.0f);
+    mField2c = health;
+    mHealth38 = health;
 
-    u32 nLen = 0;
-    while (gBuildingName[nLen] != 0)
-        ++nLen;
-    mName.assign(gBuildingName, gBuildingName + nLen);
+    mName = gBuildingName;
     FUN_00bcebc0();
 }
 

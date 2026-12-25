@@ -141,3 +141,4 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Serialize@cAgentOrder@@QAEDPAUcOutStream@@@Z  00bca4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ??0State44@@QAE@I@Z  00bc9ea0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc22b0@@YIMPAUSoundSlots@@H@Z  00bc22b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ??0SimClass@@QAE@XZ  00bc7380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

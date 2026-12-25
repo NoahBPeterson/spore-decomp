@@ -11386,7 +11386,7 @@ struct MinimapWin { void Update(); };
 struct cUIMissionCard_s00e1_2f80 { void InitForCreature(bool, int); };
 #include "cSPUIPosse.h"
 struct SocialGoalRuntime_s00e3_1a10 { void SetActive(); };
-struct cSPUISocialRainbow_s00e3_2580 { unsigned char FUN_00e32de0(); cSPUISocialRainbow_s00e3_2580* FUN_00e330c0(); };
+struct cSPUISocialRainbow_s00e3_2580 { unsigned char FUN_00e32de0(); };
 struct Strategy { void OnEditorTestFinished(); void OnRestart(); };
 void FUN_00ef00b0();
 namespace mrc_s00f0db40 { struct IFlagObj; char m00f0e250(IFlagObj*); struct CHudThumbnail { void m00f0e380(char); }; struct CHudVisibility { void m00f0e4a0(int); }; struct CHudTail { void m00f0e6c0(); }; }

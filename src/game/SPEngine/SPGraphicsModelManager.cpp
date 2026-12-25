@@ -4014,22 +4014,22 @@ void cModelWorld_s0074_4ad0::SetSomeFloat(Model_s0074_4ad0* model, float v)
 void cModelWorld_s0074_4ad0::SetEffectEnabled(Model_s0074_4ad0* model, char a, char b, int id)
 {
     cMWModelInternal_s0074_4ad0* m = model ? static_cast<cMWModelInternal_s0074_4ad0*>(model) : 0;
+    int arg = (b == 0);
     EffectEntry* e = *(EffectEntry**)((char*)m + 0xdc);
-    if (!e || !e->mpInner)
-        return;
-    do {
-        if (id == 0 || (id == (int)e->mID && e->mPad4 == 0)) {
-            if ((*(uint32_t*)((char*)m + 0xc) >> 0x13) & 1) {
-                int arg = (b == 0);
-                if (a)
-                    e->mpInner->v08(arg);
-                else
-                    e->mpInner->v0C(arg);
+    if (e) {
+        while (e->mpInner) {
+            if (id == 0 || (uint64_t)(uint32_t)id == e->mKey) {
+                if ((uint8_t)(m->mFlags >> 0x13) & 1) {
+                    if (a)
+                        e->mpInner->v08(arg);
+                    else
+                        e->mpInner->v0C(arg);
+                }
+                e->mEnabled = a;
             }
-            e->mEnabled = a;
+            e++;
         }
-        e = (EffectEntry*)((char*)e + 0x48);
-    } while (e->mpInner);
+    }
 }
 
 // @ 0x00744e10

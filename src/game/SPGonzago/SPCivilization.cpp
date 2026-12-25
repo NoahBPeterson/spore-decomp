@@ -1713,7 +1713,8 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
                 if (other != this && other->m8A == 0 && other->m89 == 0) {
                     int myId = GetPoliticalID();
                     int hisId = other->GetPoliticalID();
-                    if (((RelBook*)SP::RelationshipManager())->GetRelLevel(hisId, myId, 1) < 4
+                    RelBook* relations = (RelBook*)SP::RelationshipManager();
+                    if (relations->GetRelLevel(hisId, myId, 1) < 4
                         && other->mCities.mpEnd - other->mCities.mpBegin > 1) {
                         float score = -((cRelationshipManager*)SP::RelationshipManager())
                                             ->CalculateRelationshipPersonality(other, this);
@@ -1724,15 +1725,9 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
                             cCity_s00bf_78d0* city = other->mCities.mpBegin[i];
                             if (((CStub*)this)->FUN_00bf00a0(city->GetContinent(), -1)) {
                                 if (city->m519) {
-                                    if (FUN_00bf0f40() == 1)
-                                        score += 0.75f;
-                                    else
-                                        score += 3.0f;
+                                    score += (FUN_00bf0f40() == 1) ? 0.75f : 3.0f;
                                 } else {
-                                    if (FUN_00bf0f40() == 1)
-                                        score += 1.0f;
-                                    else
-                                        score += 4.0f;
+                                    score += (FUN_00bf0f40() == 1) ? 1.0f : 4.0f;
                                 }
                             }
                         }

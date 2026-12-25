@@ -1,2 +1,1 @@
-00625830  193  InitCameraData; complete, original schedules Vector3 ops differently (stores y,z,x; base edi reuse)
 00625bf0  616  platform velocity integrator; complete. equiv: PASS (400+900 valid, 100% cov) -- the deltas/inv/products/lenSq partials are volatile so the x87 temps round exactly like the original's SSE ops and the original's vz2+vy2+vx2 association is preserved; this also keeps the code off xmm6/xmm7

@@ -1,3 +1,2 @@
 00f3df50 669 complete cX dtor; member-dtor/base-vptr store order differs
-00f3e6d0 262 layout: (2026-12-19) closest has 78 diff lines. Retail shares one return-false block between the first test and the map lookup, and first keeps this, then the map, in edi; ours returns early on its own and keeps this in ebx. Earlier: complete; branch layout differs
 00f3e910 705 complete stats histogram; locals/branch layout differ

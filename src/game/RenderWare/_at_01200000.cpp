@@ -609,20 +609,34 @@ struct SPSegment {
     }
 };
 
+static __forceinline __m128 DotSeg_sv(__m128 a, __m128 b)
+{
+    __m128 m = _mm_mul_ps(a, b);
+    return SplatX_sv(_mm_add_ps(m, _mm_add_ps(_mm_shuffle_ps(m, m, 1), _mm_shuffle_ps(m, m, 2))));
+}
+static __forceinline __m128 RsqrtSeg_sv(__m128 x)
+{
+    __m128 r = _mm_rsqrt_ps(x);
+    const __m128 one = Splat_sv(1.0f);
+    const __m128 half = Splat_sv(0.5f);
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    return r;
+}
+
 // @ 0x012016f0
 SPSegment::SPSegment(const __m128 &a, const __m128 &b)
 {
     p0 = a;
     __m128 d = _mm_sub_ps(b, a);
-    __m128 len2 = Dot3_sv(d, d);
+    __m128 len2 = DotSeg_sv(d, d);
     float l2 = Get0_sv(len2);
     if (l2 > 1.1920929e-07f)
     {
-        __m128 len = _mm_mul_ps(Splat_sv(l2), Rsqrt2_sv(Splat_sv(l2)));
-        len = _mm_andnot_ps(_mm_cmpeq_ps(Splat_sv(l2), _mm_setzero_ps()), len);
-        float L = Get0_sv(len);
-        length = L;
-        p1 = _mm_mul_ps(d, Rcp2_sv(Splat_sv(L)));
+        __m128 x = Splat_sv(l2);
+        __m128 len = _mm_mul_ps(x, RsqrtSeg_sv(x));
+        length = Get0_sv(_mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), x), len));
+        p1 = _mm_mul_ps(d, Rcp2_sv(Splat_sv(length)));
     }
 }
 
@@ -3021,25 +3035,47 @@ static __forceinline __m128 RotatePoint3(const __m128 *m, const float *p)
 // Recompute the (untransformed) face normal from the three vertices when the dirty bit is set,
 // then hand the normal to the caller, optionally rotated by the 3x3 part of `xf`.
 
+// 16-byte vector member; assigning through it stores the value and reads it back.
+struct TriVec {
+    __m128 mV;
+    TriVec &operator*=(__m128 s) { mV = _mm_mul_ps(mV, s); return *this; }
+    TriVec &operator=(const __m128 &v) { mV = v; return *this; }
+};
+// the part of TriangleVolume this method touches
+struct TriFrame { TriVec v0, v1, v2, normal; char pad40[0x1c]; unsigned int flags; };
+
+// a x b, arguments by const reference
+static __forceinline __m128 TriCross(const __m128 & a, const __m128 & b)
+{
+    __m128 c0 = _mm_mul_ps(_mm_shuffle_ps(b, b, 0x09), _mm_shuffle_ps(a, a, 0x12));
+    __m128 c1 = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x09), _mm_shuffle_ps(b, b, 0x12));
+    return _mm_sub_ps(c1, c0);
+}
+
+// two Newton-Raphson steps of rsqrt, the estimate taken before the constants
+static __forceinline __m128 TriRsqrt(__m128 x)
+{
+    __m128 r = _mm_rsqrt_ps(x);
+    __m128 half = Splat(0.5f);
+    __m128 one = Splat(1.0f);
+    __m128 r1 = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    __m128 r2 = _mm_add_ps(r1, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r1, r1))), _mm_mul_ps(r1, half)));
+    return r2;
+}
+
 // @ 0x01202020
 void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void *xf) const
 {
-    char *base = (char *)m;
-    if (*(unsigned char *)(base + 0x5c) & 2)
+    TriFrame *f = (TriFrame *)m;
+    if (f->flags & 2)
     {
-        __m128 v0 = *(__m128 *)(base + 0x00);
-        __m128 e1 = _mm_sub_ps(*(__m128 *)(base + 0x10), v0);
-        __m128 e2 = _mm_sub_ps(*(__m128 *)(base + 0x20), v0);
-        *(__m128 *)(base + 0x30) = Cross(e1, e2);
-        float len2 = Get0(Dot3(*(__m128 *)(base + 0x30), *(__m128 *)(base + 0x30)));
+        f->normal = TriCross(_mm_sub_ps(f->v1.mV, f->v0.mV), _mm_sub_ps(f->v2.mV, f->v0.mV));
+        float len2 = Get0(Dot3(f->normal.mV, f->normal.mV));
         if (len2 > 1.1754944e-38f)
-        {
-            __m128 s = Rsqrt2(Splat(len2));
-            *(__m128 *)(base + 0x30) = _mm_mul_ps(*(__m128 *)(base + 0x30), s);
-        }
-        *(unsigned int *)(base + 0x5c) &= ~2u;
+            f->normal *= TriRsqrt(Splat(len2));
+        f->flags &= ~2u;
     }
-    *normal = *(__m128 *)(base + 0x30);
+    *normal = f->normal.mV;
     if (xf)
         *normal = RotatePoint3((const __m128 *)xf, (const float *)normal);
 }

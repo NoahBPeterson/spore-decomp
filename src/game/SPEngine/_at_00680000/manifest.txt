@@ -110,3 +110,7 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?TryPop@FreeQueue@@QAE_NPAUPopOut@@@Z  0068c330  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Flush@Coder@@QAEXXZ  0068df00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?InitBitmap@Coder_s0068_e670@@QAEHHHHE@Z  0068e8f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?OpenData@Coder_s0068_e670@@QAEDPBD@Z  0068eb50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include /arch:SSE
+../src/game/SPEngine/_at_00680000.cpp  ?Read@Coder@@QAEHPAXI@Z  0068e3b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include /arch:SSE
+../src/game/SPEngine/_at_00680000.cpp  ?DecodeFinish@Coder@@QAE_NXZ  0068e0c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?Verify@Coder@@QAEDD@Z  0068e490  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
