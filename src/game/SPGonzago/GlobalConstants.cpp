@@ -151,6 +151,7 @@ extern const wchar_t g_147a7d4[] = L"cursor-target";  // 0x0147a7d4
 extern const wchar_t kTokenError[] = L"*TOKEN ERROR*";  // 0x0147ae78
 extern const float kF_147b4bc = 37.5f;  // 0x0147b4bc
 namespace SP { extern const float kFlSix = 6.0f; }  // 0x0147b9f0
+extern const float kFleeStepDistance = 15.0f;  // 0x0147bbdc
 extern const float g_kApproachRadius = 0.2f;  // 0x0147c020
 extern const float gInitialBestSq = 3.402823466e+38f;  // 0x0147c030
 extern const float gkFoodSearchMinRadius = 1.5258789e-05f;  // 0x0147c034
