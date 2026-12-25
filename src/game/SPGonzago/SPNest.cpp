@@ -360,6 +360,16 @@ class cNest_s00c6_a550
 };
 }
 namespace SP {
+// counted pointer, as the herd's lists hold their animals and eggs
+template <class T> struct HerdPtr {
+    T* mpObject;
+    explicit HerdPtr(T* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    HerdPtr(const HerdPtr& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HerdPtr() { if (mpObject) mpObject->Release(); }
+    void Copy(const HerdPtr& other) { mpObject = other.mpObject; if (mpObject) mpObject->AddRef(); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
 // eastl vector of pointers, as the herd keeps its animals and eggs
 struct PtrVec_s00c6_c760
 {
@@ -367,7 +377,18 @@ struct PtrVec_s00c6_c760
     void** mpEnd;
     void** mpCap;
     void* erase(void** first, void** last);             // 0x00e25bd0
-    void DoInsertValue(void** pos, void* const* value); // 0x00aea5d0
+    __declspec(noalias) void DoInsertValue(void** pos, void* const* value); // 0x00aea5d0
+    template <class T> void push_back(const HerdPtr<T>& value)
+    {
+        void** const end = mpEnd;
+        if (end < mpCap) {
+            mpEnd = end + 1;
+            if (end)
+                ((HerdPtr<T>*)end)->Copy(value);
+        } else {
+            DoInsertValue(end, (void* const*)&value);
+        }
+    }
 };
 // the part of the species archetype the herd reads
 struct HerdArchetype_s00c6_c760
@@ -2899,40 +2920,32 @@ struct RandomGlobalStub_s00c6_cf10 {
 extern "C" int sTuning_150c8d8;                                           // 0x0150c8d8
 extern "C" u32 g_169e370;                                           // 0x0169e370
 #pragma float_control(precise, off, push)
+// points a counted member at another object, taking the new reference before dropping the old one
+static __forceinline void AssignRef(SP::RefObj*& slot, SP::RefObj* object)
+{
+    if (object != slot) {
+        SP::RefObj* const old = slot;
+        object->AddRef();
+        slot = object;
+        if (old)
+            old->Release();
+    }
+}
 // @ 0x00c6cf10
 void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* rot, bool bFixedHatchTime, int state, void* toHatch)
 {
     SP::cGameNounManager* mgr = SP::NounManager();
     mbEggLayerChanged = 1;
     mbEggStatusChanged = 1;
-    SP::cEgg_s00c6_a550* egg = (SP::cEgg_s00c6_a550*)mgr->CreateNoun((EA::COM::ClassId)0x2a034cd);
-    if (egg)
-        egg->AddRef();
-    SP::RefObj* oldHerd = egg->mpHerd;
-    if (static_cast<SP::RefObj*>(this) != oldHerd) {
-        AddRef();
-        egg->mpHerd = this;
-        if (oldHerd)
-            oldHerd->Release();
-    }
-    void** end = mEggs.mpEnd;
-    if (end < mEggs.mpCap) {
-        mEggs.mpEnd = end + 1;
-        if (end) {
-            *end = egg;
-            if (egg)
-                egg->AddRef();
-        }
-    } else {
-        mEggs.DoInsertValue(end, (void* const*)&egg);
-    }
-    SP::ISpatial* spatial = egg->Spatial();
+    HerdPtr<SP::cEgg_s00c6_a550> egg((SP::cEgg_s00c6_a550*)mgr->CreateNoun((EA::COM::ClassId)0x2a034cd));
+    AssignRef((SP::RefObj*&)egg->mpHerd, static_cast<SP::RefObj*>(this));
+    mEggs.push_back(egg);
     egg->effectShouldUpdate = 1;
-    spatial->SetPosition(pos);
-    spatial->SetOrientation(rot);
+    egg->Spatial()->SetPosition(pos);
+    egg->Spatial()->SetOrientation(rot);
     egg->mState = (SP::cEgg_s00c6_a550::EggState)state;
     if (bFixedHatchTime)
-        SnapToPlanet((char*)egg);
+        SnapToPlanet((char*)egg.mpObject);
     egg->mTimeToHatch = sTuning_150c8d8;
     if (toHatch) {
         SP::RefObj* oldToHatch = egg->mpToHatch;
@@ -2948,11 +2961,13 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
     const SP::Vec3* size = &mpArchetype->mSize;
     float scale = PickScaledValue((float)sqrt((double)(size->x * size->x + size->y * size->y + size->z * size->z)));
     if ((void*)mpArchetype == ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile())
-        scale = (float)(SP::GetCreatureScaleForBrainLevel(g_169e370) * GetRecomputedZoom(0) * scale);
+    {
+        const float brainScale = (float)SP::GetCreatureScaleForBrainLevel(g_169e370);
+        scale = (float)(GetRecomputedZoom(0) * brainScale * scale);
+    }
     egg->mEffectScale = scale;
-    spatial->SetScale(scale);
-    egg->Release();
-    return egg;
+    egg->Spatial()->SetScale(scale);
+    return egg.mpObject;
 }
 #pragma float_control(pop)
 

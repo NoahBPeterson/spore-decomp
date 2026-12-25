@@ -54,3 +54,4 @@
 ../src/game/SPGonzago/SPNest.cpp  ?ClaimEmptyGuardLocation@cHerd_s00c6_b660@SP@@QAEHMPAUVec3@2@@Z  00c6b8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?FUN_00c6a7f0@SP@@YIXPAX0PBMM@Z  00c6a7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?StateStep@cEgg_s00c6_a550@SP@@QAE_NXZ  00c6a6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?AddEggInNest@cHerd_s00c6_a550@SP@@QAEPAXPBUVec3@2@PBUQuat@2@_NHPAX@Z  00c6cf10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
