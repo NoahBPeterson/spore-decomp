@@ -1997,6 +1997,12 @@ struct SpeciesRename_s00c80780 {           // species that change their key
     char pad30[0x3c - 0x30];
     Key_s00c80ce0* mpTo;                                                          // +0x3c
 };
+struct KeyVector_s00c80780 { Key_s00c80ce0* mpBegin; Key_s00c80ce0* mpEnd; char pad8[0x14 - 8]; };
+struct SpeciesSwap_s00c80780 {             // the planet, and the species that change
+    char pad0[0x28];
+    KeyVector_s00c80780 mOldAnimals;                                              // +0x28
+    KeyVector_s00c80780 mNewAnimals;                                              // +0x3c
+};
 struct cSimPlanetLowLOD_s00c80ce0 {
     char pad0[0x2058];
     bool mActive;                          // +0x2058
@@ -2007,6 +2013,7 @@ struct cSimPlanetLowLOD_s00c80ce0 {
 
     __forceinline void ForEachCell(cPlanet_s00c80ce0* planet, void (*cb)(), int a, ScratchState_s00c80ce0* st)  // 0x00c7e780
     { ((CS*)this)->FUN_00c7e780((int)planet, (void*)cb, a, (int)st); }
+    void SwapAnimals(SpeciesSwap_s00c80780* swap);                                 // 0x00c80780
     int UpdateFlora(int, SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
                     SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
                     SpeciesTable_s00c80ce0*, ScratchState_s00c80ce0*);              // 0x00c80a80
@@ -2363,6 +2370,112 @@ cSPFilterResults_s00c817e0::cSPFilterResults_s00c817e0()
     fauna.mnElements = 0;
     fauna.mNextResize = 0;
 }
+// eastl::hashtable<Key, pair<const Key, int>, ...>, as much of it as SwapAnimals inlines
+struct AnimalIterator_s00c80780 {
+    SpeciesKeyNode* node; SpeciesKeyNode** bucket;
+    explicit AnimalIterator_s00c80780(SpeciesKeyNode** b) : node(*b), bucket(b) {}
+    AnimalIterator_s00c80780() {}
+    __forceinline void IncrementBucket()
+    {
+        ++bucket;
+        while (!*bucket)
+            ++bucket;
+        node = *bucket;
+    }
+    __forceinline void Increment()
+    {
+        node = node->next;
+        while (!node)
+            node = *++bucket;
+    }
+};
+template <class T> static __forceinline void SwapValues(T& a, T& b) { const T value = a; a = b; b = value; }
+struct RehashPolicy_s00c80780 {
+    float maxLoad, growth; uint32_t nextResize;
+    RehashPolicy_s00c80780() : maxLoad(1.0f), growth(2.0f), nextResize(0) {}
+};
+struct AnimalMap_s00c80780 : SP::cSpeciesKeyTable {
+    uint32_t mnElements;                                                          // +0xc
+    RehashPolicy_s00c80780 mRehash;                                               // +0x10
+    uint32_t mAllocator;                                                          // +0x1c
+
+    AnimalMap_s00c80780()
+    {
+        mnBuckets = 1;
+        mpBuckets = (SpeciesKeyNode**)eastl::gpEmptyBucketArray;
+        mnElements = 0;
+        mRehash.nextResize = 0;
+    }
+    __forceinline ~AnimalMap_s00c80780()
+    {
+        ((HtC*)this)->DoFreeNodes(mpBuckets, (void*)mnBuckets);
+        mnElements = 0;
+        if (mnBuckets > 1)
+            operator delete[](mpBuckets);
+    }
+    __forceinline AnimalIterator_s00c80780 begin()
+    {
+        AnimalIterator_s00c80780 it(mpBuckets);
+        if (!it.node)
+            it.IncrementBucket();
+        return it;
+    }
+    __forceinline AnimalIterator_s00c80780 end() { return AnimalIterator_s00c80780(mpBuckets + mnBuckets); }
+    __forceinline int32_t& operator[](const tSpeciesKey& key)
+    {
+        AnimalIterator_s00c80780 found;
+        Find((SpeciesKeyInsertResult*)&found, &key);
+        if (found.node == mpBuckets[mnBuckets]) {
+            SpeciesKeyPair pair;
+            pair.key = key;
+            pair.value = 0;
+            SpeciesKeyInsertTag tag = {};
+            SpeciesKeyInsertResult added;
+            Insert(&added, &pair, tag);
+            return added.node->value;
+        }
+        return found.node->value;
+    }
+    __forceinline void swap(AnimalMap_s00c80780& other)
+    {
+        SwapValues(mRehash, other.mRehash);
+        SwapValues(mpBuckets, other.mpBuckets);
+        SwapValues(mnBuckets, other.mnBuckets);
+        SwapValues(mnElements, other.mnElements);
+    }
+};
+static __forceinline bool operator==(const tSpeciesKey& a, const tSpeciesKey& b) { return a.mField0 == b.mField0 && a.mField4 == b.mField4 && a.mField8 == b.mField8; }
+struct CellCallback_s00c80780 {           // a pointer to a member of a class with two bases
+    void (__stdcall* mpFunction)(int, int, int, int, int*); int mAdjust;
+};
+struct CellFilter_s00c80780 : CS {
+    typedef void (CellFilter_s00c80780::*FilterCells)(int planet, CellCallback_s00c80780 callback, void* data);
+    __forceinline void Filter(int planet, CellCallback_s00c80780 callback, void* data)
+    {
+        (this->*(FilterCells)&CS::FUN_00c7e780)(planet, callback, data);                    // 0x00c7e780
+    }
+};
+
+// @ 0x00c80780
+void cSimPlanetLowLOD_s00c80ce0::SwapAnimals(SpeciesSwap_s00c80780* swap)
+{
+    const int count = swap->mOldAnimals.mpEnd - swap->mOldAnimals.mpBegin;
+    AnimalMap_s00c80780 swapped;
+    AnimalIterator_s00c80780 it = ((AnimalMap_s00c80780&)mFauna).begin();
+    const AnimalIterator_s00c80780 end = ((AnimalMap_s00c80780&)mFauna).end();
+    for (; it.node != end.node; it.Increment()) {
+        for (int i = 0; i < count; ++i) {
+            if (it.node->key == (const tSpeciesKey&)swap->mOldAnimals.mpBegin[i])
+                swapped[(const tSpeciesKey&)swap->mNewAnimals.mpBegin[i]] = it.node->value;
+        }
+    }
+    ((AnimalMap_s00c80780&)mFauna).swap(swapped);
+    CellCallback_s00c80780 rename = { &FUN_00c7ed50, 0 };
+    ((CellFilter_s00c80780*)this)->Filter(0, rename, swap);
+    ((cTerrainDistributeInfo_s00c7_ff90*)SP::GamePlantManager())->SetInfoFromProps();
+    ((s00b29820::StageManagerCe0*)SP::GamePlantManager())->Apply(0xf);
+}
+
 // ---- items of slice s00c80ce0 end
 
 // @ 0x00c817e0
