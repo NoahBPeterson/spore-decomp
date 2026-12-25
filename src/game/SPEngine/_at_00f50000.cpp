@@ -43,7 +43,6 @@ namespace EA { namespace Allocator {
 struct CoreBlock_s0092_6410;
 class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410 *, unsigned int); };
 } }
-extern "C" void* __fastcall ZeroLocalInputState(void* self);   // 0x00697960
 extern "C" void* g_particleFreeList;                           // 0x016c9478
 extern "C" float g_1488874;                                    // 0x01488874  0.1f
 void operator delete[](void*);
@@ -545,218 +544,163 @@ void cGameCameraController_s00f502b0::FUN_00f502b0(float deltaTime)
 // ---------------------------------------------------------------------------------------------
 // slice s00f51150 -- simulator construction
 // ---------------------------------------------------------------------------------------------
-extern const float kFive;                            // 0x01486110  5.0f
-extern "C" const float g_13ec4d0;                    // 0x013ec4d0  100.0f
-extern const float kHalfPi;                          // 0x01447a08
-namespace SP { extern const float kHalfDegree; }     // 0x0145cff0
-extern float DAT_0142eae0;                           // 0x0142eae0  700.0f
-extern "C" const float g_one;                        // 0x01485720  1.0f
-namespace s00f523a0 { struct Matrix33_s00f523a0; extern Matrix33_s00f523a0 DAT_016c9174; }
-
 namespace s00f51150 {
 
-struct F1 { float f; };
-
-extern "C" F1 g_13eb1bc, g_1447a28, g_1473c70, g_145cff4;
-extern "C" F1 g_145cfec, g_13f0620, g_1485ac0, g_147b9f0, g_145cfe8;
-
-struct Vec3 {
+struct Vector3 {
     float x, y, z;
-    Vec3() {}
-    Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Quaternion {
+    float x, y, z, w;
+    Quaternion() {}
+    Quaternion(const Quaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct Matrix33 {
+    float m[9];
+    Matrix33(const Matrix33& o);                // 0x0041cb40
+};
+extern Vector3 gZeroVector_16c9058;             // 0x016c9058
+extern Matrix33 gIdentity_16c9174;              // 0x016c9174
+extern Vector3 gInitialDirection_15b0aac;       // 0x015b0aac
+extern Quaternion gInitialOrientation_15b0ab8;  // 0x015b0ab8
+
+// The same class as s00f502b0::cGameCameraController_s00f502b0 (its Update), here with the members its constructor sets.
+template <class T> struct cInterpolationData {
+    bool targetChanged;
+    bool targetMoving;
+    float currentTime;
+    float targetTime;
+    T start, current, end, target;
+    T velocity;
+    T targetVelocity;
+    void Reset(T value);                        // Vector3: 0x00f4f5a0, Quaternion: 0x00f4fe50
+};
+template <> inline void cInterpolationData<float>::Reset(float value)
+{
+    targetChanged = false;
+    targetMoving = false;
+    currentTime = targetTime = 0.0f;
+    start = current = end = target = value;
+    velocity = 0.0f;
+    targetVelocity = 0.0f;
+}
+
+struct PointerVector {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    PointerVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct cSpline {
+    PointerVector mTimes, mPoints, mSlopes;
 };
 
-extern "C" Vec3 g_15b0aac;   // 0x015b0aac
-extern "C" cVec4 g_15b0ab8;   // 0x015b0ab8
+struct cTransform {
+    uint16_t mFlags;
+    uint16_t mVersion;
+    Vector3 mPosition;
+    float mScale;
+    Matrix33 mRotation;
+    cTransform() : mFlags(0), mVersion(0), mPosition(gZeroVector_16c9058), mScale(1.0f), mRotation(gIdentity_16c9174) {}
+};
 
-extern "C" char g_13eb384[], g_148e810[], g_148e7fc[], g_148e7f8[]; extern "C" char kRefCountBaseVtbl[];
-struct VCtor3 { void FUN_00f4f5a0(Vec3 v); };     // 0x00f4f5a0
+struct cLocalInputState {
+    uint32_t mData[18];
+    cLocalInputState();                         // 0x00697960
+};
 
-struct IRefCount_s00f51150 { virtual void AddRef(); };
-struct C00f51150Stub { void* FUN_00f51150(void* param_2); };
+struct IRefCounted {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct RefPtr {
+    IRefCounted* mpObject;
+    RefPtr(IRefCounted* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+};
 
+struct ICameraController { virtual void CameraSlot0(); };
+struct IInputListener { virtual void InputSlot0(); };   // name guessed
+struct RefCountBase {
+    virtual void RefCountSlot0();
+    int mnRefCount;
+    RefCountBase() : mnRefCount(0) {}
+};
+
+class cGameCameraController : public ICameraController, public IInputListener, public RefCountBase {
+ public:
+    cGameCameraController(IRefCounted* owner);
+    virtual void CameraSlot0();
+    virtual void InputSlot0();
+    virtual void RefCountSlot0();
+
+    bool mDoEdgeScroll, mMouseScrollIsActive, mCivScroll, mStopCameraTarget, mUIZoomIn, mUIZoomOut, mUIRotateR;   // +0x10
+    cInterpolationData<float> mCameraAnchorRadius;              // +0x18
+    cInterpolationData<Vector3> mCameraAnchorDirection;         // +0x3c
+    cInterpolationData<Quaternion> mCameraAnchorOrientation;    // +0x90
+    cInterpolationData<float> mCameraDistance;                  // +0xfc
+    cInterpolationData<float> mCameraPitch;                     // +0x120
+    cInterpolationData<float> mCameraYaw;                       // +0x144
+    bool mBallisticMotion;                                      // +0x168
+    bool mAltZoomMode;                                          // +0x169
+    cSpline mDistanceSpline;                                    // +0x16c
+    cSpline mPitchSpline;                                       // +0x1a8
+    cSpline mDirectionSpline;                                   // +0x1e4
+    cSpline mOrientationSpline;                                 // +0x220
+    float mLastDeltaTime;                                       // +0x25c
+    float mLastZoomEffort;                                      // +0x260
+    float mTargetCameraPreRotateX;                              // +0x264
+    float mTargetCameraPreRotateZ;                              // +0x268
+    float mCurrentCameraPreRotateX;                             // +0x26c
+    float mCurrentCameraPreRotateZ;                             // +0x270
+    float mCurrentCameraHeightAboveWater;                       // +0x274
+    float mAnchorInterpolationTime;                             // +0x278
+    float mOrientationInterpolationTime;                        // +0x27c
+    float mThetaInterpolationTime;                              // +0x280
+    float mPhiInterpolationTime;                                // +0x284
+    float mDistanceInterpolationTime;                           // +0x288
+    float m28c, m290, m294, m298, m29c, m2a0, m2a4, m2a8, m2ac, m2b0, m2b4;
+    uint32_t m2b8[5];                                           // +0x2b8, not set here
+    cTransform m2cc;                                            // +0x2cc
+    bool m304;
+    int m308;
+    RefPtr m30c;
+    float m310, m314;
+    bool m318, m319, m31a;
+    cLocalInputState mInputState;                               // +0x31c
+    bool m364, m365;
+    float m368, m36c, m370, m374, m378, m37c;
+    int m380;
+};
 
 // @ 0x00f51150
-void* C00f51150Stub::FUN_00f51150(void* param_2)
+cGameCameraController::cGameCameraController(IRefCounted* owner)
+    : mDoEdgeScroll(true), mMouseScrollIsActive(false), mCivScroll(false), mStopCameraTarget(false),
+      mUIZoomIn(false), mUIZoomOut(false), mUIRotateR(false),
+      mBallisticMotion(false), mAltZoomMode(false),
+      mLastDeltaTime(0.0f), mLastZoomEffort(-1.0f),
+      mTargetCameraPreRotateX(0.0f), mTargetCameraPreRotateZ(0.0f),
+      mCurrentCameraPreRotateX(0.0f), mCurrentCameraPreRotateZ(0.0f), mCurrentCameraHeightAboveWater(5.0f),
+      mAnchorInterpolationTime(0.1f), mOrientationInterpolationTime(0.1f), mThetaInterpolationTime(0.1f),
+      mPhiInterpolationTime(0.1f), mDistanceInterpolationTime(0.1f),
+      m28c(0.0f),
+      m290(0.52359879f),        // 30 degrees
+      m294(10.0f),
+      m298(0.034906585f),       // 2 degrees
+      m29c(0.0087266462f),      // half a degree
+      m2a0(0.0083f), m2a4(100.0f), m2a8(100.0f), m2ac(0.0f),
+      m2b0(1.5707964f),         // 90 degrees
+      m2b4(5.0f),
+      m304(true), m308(0), m30c(owner), m310(1.0f), m314(10000.0f), m318(false), m319(false), m31a(false),
+      m364(true), m365(true), m368(0.7f), m36c(10.0f), m370(1.0f), m374(0.7f), m378(6.0f), m37c(700.0f), m380(0x3e9)
 {
-    char* self = (char*)this;
-    float k260 = g_13eb1bc.f;
-    float zero = 0.0F;
-    float k274 = kFive;
-    float f, g;
-
-    // --- inlined base constructor: GB1 / GameRefCount vtable slots ---
-    *(volatile int*)(self + 4) = (int)g_13eb384;
-    *(volatile int*)(self + 8) = (int)kRefCountBaseVtbl;
-    *(int*)(self + 0xc) = 0;
-    // --- derived vtable ---
-    *(int*)(self + 0) = (int)g_148e810;
-    *(int*)(self + 4) = (int)g_148e7fc;
-    *(int*)(self + 8) = (int)g_148e7f8;
-    *(unsigned char*)(self + 0x10) = 1;
-    *(unsigned char*)(self + 0x11) = 0;
-    *(unsigned char*)(self + 0x12) = 0;
-    *(unsigned char*)(self + 0x13) = 0;
-    *(unsigned char*)(self + 0x14) = 0;
-    *(unsigned char*)(self + 0x15) = 0;
-    *(unsigned char*)(self + 0x16) = 0;
-    *(unsigned char*)(self + 0x168) = 0;
-    *(unsigned char*)(self + 0x169) = 0;
-    *(int*)(self + 0x16c) = 0;
-    *(int*)(self + 0x170) = 0;
-    *(int*)(self + 0x174) = 0;
-
-    *(int*)(self + 0x180) = 0;
-    *(int*)(self + 0x184) = 0;
-    *(int*)(self + 0x188) = 0;
-    *(int*)(self + 0x194) = 0;
-    *(int*)(self + 0x198) = 0;
-    *(int*)(self + 0x19c) = 0;
-    *(int*)(self + 0x1a8) = 0;
-    *(int*)(self + 0x1ac) = 0;
-    *(int*)(self + 0x1b0) = 0;
-    *(int*)(self + 0x1bc) = 0;
-    *(int*)(self + 0x1c0) = 0;
-    *(int*)(self + 0x1c4) = 0;
-    *(int*)(self + 0x1d0) = 0;
-    *(int*)(self + 0x1d4) = 0;
-    *(int*)(self + 0x1d8) = 0;
-    *(int*)(self + 0x1e4) = 0;
-    *(int*)(self + 0x1e8) = 0;
-    *(int*)(self + 0x1ec) = 0;
-    *(int*)(self + 0x1f8) = 0;
-    *(int*)(self + 0x1fc) = 0;
-    *(int*)(self + 0x200) = 0;
-    *(int*)(self + 0x20c) = 0;
-    *(int*)(self + 0x210) = 0;
-    *(int*)(self + 0x214) = 0;
-    *(int*)(self + 0x220) = 0;
-    *(int*)(self + 0x224) = 0;
-    *(int*)(self + 0x228) = 0;
-    *(int*)(self + 0x234) = 0;
-    *(int*)(self + 0x238) = 0;
-    *(int*)(self + 0x23c) = 0;
-    *(int*)(self + 0x248) = 0;
-    *(int*)(self + 0x24c) = 0;
-    *(int*)(self + 0x250) = 0;
-
-    *(float*)(self + 0x25c) = zero;
-    *(float*)(self + 0x260) = k260;
-
-    f = ::g_1488874;
-    *(float*)(self + 0x278) = f;
-    *(float*)(self + 0x27c) = f;
-    *(float*)(self + 0x280) = f;
-    *(float*)(self + 0x284) = f;
-    *(float*)(self + 0x288) = f;
-
-    *(float*)(self + 0x290) = g_1447a28.f;
-    *(float*)(self + 0x294) = g_1473c70.f;
-    *(float*)(self + 0x298) = g_145cff4.f;
-    *(float*)(self + 0x29c) = SP::kHalfDegree;
-
-    f = g_145cfec.f;
-    *(float*)(self + 0x264) = zero;
-    *(float*)(self + 0x268) = zero;
-    *(float*)(self + 0x26c) = zero;
-    *(float*)(self + 0x270) = zero;
-    *(float*)(self + 0x274) = k274;
-    *(float*)(self + 0x28c) = zero;
-    *(float*)(self + 0x2ac) = zero;
-
-    g = kHalfPi;
-    *(float*)(self + 0x2a0) = f;
-    f = g_13ec4d0;
-    *(float*)(self + 0x2b0) = g;
-    *(float*)(self + 0x2a4) = f;
-    *(float*)(self + 0x2a8) = f;
-    *(float*)(self + 0x2b4) = k274;
-
-    *(unsigned short*)(self + 0x2cc) = 0;
-    *(unsigned short*)(self + 0x2ce) = 0;
-    *(float*)(self + 0x2d0) = s00f502b0::cSPVector3_s00f502b0::ZERO.x;
-    *(float*)(self + 0x2d4) = s00f502b0::cSPVector3_s00f502b0::ZERO.y;
-    *(float*)(self + 0x2d8) = s00f502b0::cSPVector3_s00f502b0::ZERO.z;
-    *(float*)(self + 0x2dc) = g_one;
-
-    ((rw::math::fpu::Matrix33Template<float, 0>*)(self + 0x2e0))->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&s00f523a0::DAT_016c9174);
-
-    *(unsigned char*)(self + 0x304) = 1;
-    *(int*)(self + 0x308) = 0;
-    *(void**)(self + 0x30c) = param_2;
-    if (param_2 != 0) {
-        ((IRefCount_s00f51150*)param_2)->AddRef();
-    }
-
-    *(float*)(self + 0x310) = g_one;
-    *(float*)(self + 0x314) = g_13f0620.f;
-    *(unsigned char*)(self + 0x318) = 0;
-    *(unsigned char*)(self + 0x319) = 0;
-    *(unsigned char*)(self + 0x31a) = 0;
-
-    ZeroLocalInputState(self + 0x31c);
-
-    f = g_1485ac0.f;
-    g = g_1473c70.f;
-    *(float*)(self + 0x368) = f;
-    *(float*)(self + 0x374) = f;
-    *(float*)(self + 0x378) = g_147b9f0.f;
-    *(float*)(self + 0x36c) = g;
-    *(float*)(self + 0x37c) = DAT_0142eae0;
-    *(float*)(self + 0x370) = g_one;
-    *(unsigned char*)(self + 0x364) = 1;
-    *(unsigned char*)(self + 0x365) = 1;
-    *(int*)(self + 0x380) = 0x3e9;
-
-    *(unsigned char*)(self + 0x18) = 0;
-    *(unsigned char*)(self + 0x19) = 0;
-    *(float*)(self + 0x20) = zero;
-    *(float*)(self + 0x1c) = zero;
-    *(float*)(self + 0x30) = zero;
-    *(float*)(self + 0x2c) = zero;
-    *(float*)(self + 0x28) = zero;
-    *(float*)(self + 0x24) = zero;
-    *(float*)(self + 0x34) = zero;
-    *(float*)(self + 0x38) = zero;
-
-    ((VCtor3*)(self + 0x3c))->FUN_00f4f5a0(g_15b0aac);
-    ((cMat4*)(self + 0x90))->SetColumns(g_15b0ab8);
-
-    f = g_one;
-    *(float*)(self + 0x114) = f;
-    *(float*)(self + 0x110) = f;
-    *(float*)(self + 0x10c) = f;
-    *(float*)(self + 0x108) = f;
-
-    f = g_145cfe8.f;
-    *(unsigned char*)(self + 0xfc) = 0;
-    *(unsigned char*)(self + 0xfd) = 0;
-    *(float*)(self + 0x104) = zero;
-    *(float*)(self + 0x100) = zero;
-    *(float*)(self + 0x118) = zero;
-    *(float*)(self + 0x11c) = zero;
-    *(unsigned char*)(self + 0x120) = 0;
-    *(unsigned char*)(self + 0x121) = 0;
-    *(float*)(self + 0x128) = zero;
-    *(float*)(self + 0x124) = zero;
-    *(float*)(self + 0x138) = f;
-    *(float*)(self + 0x134) = f;
-    *(float*)(self + 0x130) = f;
-    *(float*)(self + 0x12c) = f;
-    *(float*)(self + 0x13c) = zero;
-    *(float*)(self + 0x140) = zero;
-    *(unsigned char*)(self + 0x144) = 0;
-    *(unsigned char*)(self + 0x145) = 0;
-    *(float*)(self + 0x14c) = zero;
-    *(float*)(self + 0x148) = zero;
-    *(float*)(self + 0x15c) = zero;
-    *(float*)(self + 0x158) = zero;
-    *(float*)(self + 0x154) = zero;
-    *(float*)(self + 0x150) = zero;
-    *(float*)(self + 0x160) = zero;
-    *(float*)(self + 0x164) = zero;
-
-    return self;
+    mCameraAnchorRadius.Reset(0.0f);
+    mCameraAnchorDirection.Reset(gInitialDirection_15b0aac);
+    mCameraAnchorOrientation.Reset(gInitialOrientation_15b0ab8);
+    mCameraDistance.Reset(1.0f);
+    mCameraPitch.Reset(0.26179939f);   // 15 degrees
+    mCameraYaw.Reset(0.0f);
 }
 
 } // namespace s00f51150
