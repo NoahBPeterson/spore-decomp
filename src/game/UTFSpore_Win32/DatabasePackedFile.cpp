@@ -15,6 +15,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/ResourceMan/PFDatabaseHeader.h"
+#include "EA/ResourceMan/PFHeaderRecord.h"
 #include "EA/ResourceMan/PFIndexModifiable.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/PFRecordWrite.h"
@@ -1393,41 +1394,48 @@ bool EA::ResourceMan::DatabasePackedFile::WriteEmptyHeaderRecord()
     return bResult;
 }
 
+inline bool EA::ResourceMan::DatabasePackedFile::InternalWrite(void const* pData, unsigned int nSize)
+{
+    if (mpMemoryLocation)
+        return false;
+    return mpStream.mpObject->Write(pData, nSize);
+}
+
 // @ 0x008d8ee0
 bool EA::ResourceMan::DatabasePackedFile::WriteHeaderRecord()
 {
-    if (!(mnAccessFlags & 2))
-        return false;
-    if (mpMemoryLocation == 0) {
-        if (mpStream.mpObject->GetState() == -2)
-            return false;
+    bool bResult = false;
+    if ((mnAccessFlags & 2) && (mpMemoryLocation || mpStream.mpObject->GetState() != -2)) {
+        if (mbHeaderHasChanged) {
+            if (InternalSetPosition(mnFileStartingOffset)) {
+                char buf[0x60];
+                memset_pf(buf, 0, 0x60);
+                PFHeaderRecord& record = *(PFHeaderRecord*)buf;
+                record.mnFileIdentifier = 0x46504244;
+                record.mnFileVersionMajor = 3;
+                record.mnFileVersionMinor = 0;
+                record.mnUserVersionMajor = mnUserVersionMajor;
+                record.mnUserVersionMinor = mnUserVersionMinor;
+                record.mnOptionFlags = 0;
+                record.mnCreationTime = 0;
+                record.mnUpdatedTime = 0;
+                record.mnIndexRecordType = mHeader.mnIndexRecordType;
+                record.mnIndexRecordEntryCount = mHeader.mnIndexRecordEntryCount;
+                long nIndexPosition = mHeader.mnIndexRecordPosition;
+                record.mnIndexRecordPosition = nIndexPosition;
+                record.mnIndexRecordPositionLow = nIndexPosition > -1 ? 0 : nIndexPosition;
+                record.mnIndexRecordSize = mHeader.mnIndexRecordSize;
+                record.mKeyType = 3;
+                if (InternalWrite(buf, 0x60)) {
+                    mbHeaderHasChanged = false;
+                    bResult = true;
+                }
+            }
+        } else {
+            bResult = true;
+        }
     }
-    if (!mbHeaderHasChanged)
-        return true;
-    if (!InternalSetPosition(mnFileStartingOffset))
-        return false;
-    char buf[0x60];
-    memset_pf(buf, 0, 0x60);
-    uint32_t* b = (uint32_t*)buf;
-    b[0] = 0x46504244;
-    b[1] = 3;
-    b[2] = 0;
-    b[3] = mnUserVersionMajor;
-    b[4] = mnUserVersionMinor;
-    b[8] = mHeader.mnIndexRecordType;
-    b[9] = mHeader.mnIndexRecordEntryCount;
-    b[10] = (mHeader.mnIndexRecordPosition & 0x80000000) ? 0 : mHeader.mnIndexRecordPosition;
-    b[11] = mHeader.mnIndexRecordSize;
-    b[15] = 3;
-    b[16] = mHeader.mnIndexRecordPosition;
-    b[17] = mHeader.mnIndexRecordEntryCount;
-    b[19] = mHeader.mnIndexRecordPosition;
-    if (mpMemoryLocation)
-        return false;
-    if (!mpStream.mpObject->Write((void const *)buf, 0x60))
-        return false;
-    mbHeaderHasChanged = false;
-    return true;
+    return bResult;
 }
 
 // @ 0x008d9000
@@ -2102,46 +2110,49 @@ bool DatabasePackedFile_s008d_a140::OpenRecord(void* pKey, unsigned access, unsi
     return pRecord != 0;
 }
 
+struct AllocTag {
+    AllocTag() {}
+};
+struct IndexReadBuffer {
+    void* mpBegin;                // 0x00
+    void* mpEnd;                  // 0x04
+    void* mpCapacity;             // 0x08
+    unsigned int mAllocator[2];   // 0x0c
+    __declspec(noalias) IndexReadBuffer(unsigned int size, const AllocTag& tag); // 0x00686430
+    ~IndexReadBuffer() {
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+
 // @ 0x008da750
 bool EA::ResourceMan::DatabasePackedFile::ReadIndexRecord()
 {
-    char cFlag = 0;
-    if (mHeader.mnIndexRecordEntryCount == 0) {
+    bool bResult = false;
+    if (mHeader.mnIndexRecordEntryCount != 0) {
+        if (InternalSetPosition((unsigned)mnFileStartingOffset + mHeader.mnIndexRecordPosition)) {
+            IndexReadBuffer buffer(mHeader.mnIndexRecordSize, AllocTag());
+            if (InternalRead(buffer.mpBegin, mHeader.mnIndexRecordSize)) {
+                if (mpIndex == 0)
+                    mpIndex = CreateIndex(3);
+                if (mpIndex != 0)
+                    bResult = mpIndex->ReadFromMemory(buffer.mpBegin, mHeader.mnIndexRecordSize, mHeader.mnIndexRecordEntryCount, 1);
+                if (!VerifyIndexRecordIntegrity() && !mbEnableReadOnCorruptFiles) {
+                    bResult = false;
+                } else if (bResult) {
+                    InitializeHoleTable();
+                    mbIndexHasChanged = false;
+                    bResult = true;
+                }
+            }
+        }
+    } else {
+        bResult = true;
         if (mpIndex == 0)
             mpIndex = CreateIndex(3);
         if (mpIndex->GetSize() == 0)
             InitializeHoleTable();
-        return true;
     }
-    unsigned nPos = (unsigned)mnFileStartingOffset + mHeader.mnIndexRecordPosition;
-    if (((char *)mpMemoryLocation) == 0) {
-        if (!mpStream.mpObject->SetPosition(nPos, (EA::IO::PositionType)0))
-            return false;
-    } else {
-        if (mnMemorySize <= nPos)
-            return false;
-        mnMemoryOffset = nPos;
-    }
-    VecBuf buf;
-    buf.Init((int)mHeader.mnIndexRecordSize, &cFlag);
-    void* pBuf = buf.mpBegin;
-    bool bResult = false;
-    bool bCreated = false;
-    if (InternalRead(pBuf, mHeader.mnIndexRecordSize)) {
-        if (mpIndex == 0)
-            mpIndex = CreateIndex(3);
-        if (mpIndex != 0)
-            bCreated = mpIndex->ReadFromMemory(pBuf, mHeader.mnIndexRecordSize, mHeader.mnIndexRecordEntryCount, 1);
-        if (!VerifyIndexRecordIntegrity() && !mbEnableReadOnCorruptFiles) {
-            bResult = false;
-        } else if (bCreated) {
-            InitializeHoleTable();
-            mbIndexHasChanged = false;
-            bResult = true;
-        }
-    }
-    if (pBuf != 0 && ((int*)pBuf)[-1] != 0)
-        operator delete[](pBuf);
     return bResult;
 }
 

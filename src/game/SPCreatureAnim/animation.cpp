@@ -2770,9 +2770,27 @@ struct AnimRec2 {
   uint8_t mTypeAF;       // +0xaf
   char    pad3[0x24];
   uint    mCount;        // +0xd4
-  char    pad4[4];
+  char*   mpData;        // +0xd8  sample data block
   uint    mNumEntries;   // +0xdc
   AnimEntry* mpEntries;  // +0xe0
+
+  // first entry of kind 0 that has a hash
+  __forceinline AnimEntry* FindSampleEntry() {
+    AnimEntry* entries = mpEntries;
+    uint count = mNumEntries;
+    for (uint i = 0; i < count; ++i) {
+      if ((entries[i].mTypeFlags & 0xf) == 0 && entries[i].mHash != 0)
+        return &entries[i];
+    }
+    return 0;
+  }
+};
+
+struct AnimSample {                                  // stride is AnimEntry::mData12
+  uint    mTime;         // +0x00
+  uint    pad4;
+  uint8_t pad8[2];
+  uint8_t mHasEvent;     // +0x0a
 };
 
 struct TagIdx { uint16_t tag; uint16_t pad; int index; };
@@ -2782,37 +2800,20 @@ __declspec(noinline) int FUN_009a15a0(float unused, float f, AnimRec2* rec, uint
                   uint* arr, Vec8* out) {
   int n = (int)rec->mCount;
   int idx = -1;
-  if (0 < n) {
-    uint i = 0;
-    AnimEntry* e = rec->mpEntries;
-    uint ne = rec->mNumEntries;
-    if (ne > 0) {
-      bool found = false;
-      do {
-        if ((*(uint8_t*)e & 0xf) == 0 && e->mHash != 0) {
-          found = true;
-          break;
-        }
-        ++i;
-        ++e;
-      } while (i < ne);
-      if (!found) e = 0;
-    }
-    int* p = (int*)(e->mData8 + *(int*)((char*)rec + 0xd8));
-    idx = 0;
-    if (0 < n) {
-      do {
-        float fv = (float)*(uint*)p;
-        if (f < fv) return idx;
-        if (((uint8_t*)p)[10] != 0 && arr != 0 && arr[idx] < maxv && out != 0) {
-          TagIdx t;
-          t.tag = tag;
-          t.index = idx;
-          out->push_back((const U64Pair*)&t);
-        }
-        p = (int*)((char*)p + e->mData12);
-        ++idx;
-      } while (idx < n);
+  if (n > 0) {
+    char*& data = rec->mpData;
+    AnimEntry* e = rec->FindSampleEntry();
+    char* p = data + e->mData8;
+    for (idx = 0; idx < n; ++idx) {
+      AnimSample* s = (AnimSample*)p;
+      if (f < (float)s->mTime) break;
+      if (s->mHasEvent != 0 && arr != 0 && arr[idx] < maxv && out != 0) {
+        TagIdx t;
+        t.tag = tag;
+        t.index = idx;
+        out->push_back((const U64Pair*)&t);
+      }
+      p += e->mData12;
     }
   }
   return idx;

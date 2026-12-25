@@ -1026,15 +1026,8 @@ __declspec(noinline) bool INetFileCache_s0094_7d50::MoveEntryToLocation(CacheEnt
                     return ok;
             }
             info->mpMemoryStream->SetSize(info->mnDataSize);
-            if (ok) {
-                unsigned size = info->mnDataSize;
-                const wchar_t* nm = info->msCachedFileName.mpBegin;
-                void* buf = ((void*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData());
-                if (((EA::Internet::INetFileCache*)this)->ReadDataFromFile(nm, (unsigned char*)buf, size))
-                    ok = true;
-                else
-                    ok = false;
-            }
+            ok = ok && ((EA::Internet::INetFileCache*)this)->ReadDataFromFile(info->msCachedFileName.c_str(),
+                (unsigned char*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData(), info->mnDataSize);
         }
         if (add & 2) {
             wstr16* cn = &info->msCachedFileName;
@@ -1043,15 +1036,15 @@ __declspec(noinline) bool INetFileCache_s0094_7d50::MoveEntryToLocation(CacheEnt
                 const char* me = info->msMIMEContentType.mpEnd;
                 if (mb != me) {
                     int ta, tb;
-                    if (MIMEStringToMIMETypes(mb, &ta, &tb, me - mb))
+                    // retail tests only the low byte of the result (the shared declaration returns int)
+                    if ((char)MIMEStringToMIMETypes(mb, &ta, &tb, me - mb))
                         GetNewCacheFileName(ta, tb, cn);
                 }
             }
             if (cn->mpBegin == cn->mpEnd)
                 GetNewCacheFileName(0, 0, cn);
-            unsigned size = info->mnDataSize;
-            void* buf = ((void*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData());
-            ok = ((EA::Internet::INetFileCache*)this)->WriteDataToFile(cn->mpBegin, (unsigned char*)buf, size);
+            ok = ((EA::Internet::INetFileCache*)this)->WriteDataToFile(cn->c_str(),
+                (unsigned char*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData(), info->mnDataSize);
         }
         if (ok) {
             unsigned rem = ~want & info->mnLocation & 3;

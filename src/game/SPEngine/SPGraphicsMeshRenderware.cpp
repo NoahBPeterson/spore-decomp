@@ -55,7 +55,7 @@ extern void* const vtbl_Init0;                                                  
 extern void* const vtbl_Init1;                                                  // @ 0x013ef094
 extern void* const vtbl_Final0;                                                 // @ 0x0140a660
 extern void* const vtbl_Final1;                                                 // @ 0x0140d178
-extern const uint32_t kIndexMasks[];                                            // @ 0x0140d15c
+extern const uint32_t kIndexMasks[];                                            // @ 0x0140d160, by element size - 1
 extern const int kRwPrimTypes[];                                                // @ 0x01536f0c
 extern "C" unsigned int g_primitiveType = 0;                                    // @ 0x016f85a8
 extern unsigned int g_softStateUpdated;                                         // @ 0x016f9110
@@ -90,7 +90,7 @@ int FormatSizeFromRwType(int type);                                             
 int ToD3DDeclType(int type);                                                    // @ 0x00729560
 int ToRwDecl(int semantic, int index);                                          // @ 0x007295f0
 extern "C" int CopyStreamElements(int* dst, int* src, int rows) throw(...);                           // @ 0x007296e0
-extern "C" void CopyStreamElementsIndexed(int* dst, int* src, int* sel, int rows) throw(...);         // @ 0x00729760
+extern "C" void CopyStreamElementsIndexed(struct VertexStream* dst, const struct DataAccessor* src, const struct DataAccessor* idx, int rows) throw(...); // @ 0x00729760
 double ComputeSplitCost(float* boxA, int nodePtr);                              // @ 0x007298b0
 void* LockVertexBufferData(struct VBi* vb, void* p2, void** p3);                // @ 0x00729b20
 void* LockIndexBufferData(struct IBuf* ib, void* p2, void** p3);                // @ 0x00729bd0
@@ -217,8 +217,8 @@ struct DataAccessor {
         }
         return *this;
     }
-    uint32_t Index(int i) const { return *(uint32_t*)(mpData + mStride * i) & kIndexMasks[mFormat]; }
-    template <typename T> T Index(int i) const { return (T)(*(uint32_t*)(mpData + mStride * i) & kIndexMasks[mFormat]); }
+    uint32_t Index(int i) const { return *(uint32_t*)(mpData + mStride * i) & kIndexMasks[mFormat - 1]; }
+    template <typename T> T Index(int i) const { return (T)(*(uint32_t*)(mpData + mStride * i) & kIndexMasks[mFormat - 1]); }
     template <typename T> const T* At(int i) const { return (const T*)(mpData + mStride * i); }
 };
 
@@ -473,7 +473,7 @@ inline VertexBuffer* LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock)
     return vb;
 }
 __forceinline void CopyElement(VertexStream* dst, const DataAccessor* src, int count) { CopyStreamElements((int*)dst, (int*)src, count); }
-__forceinline void CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count) { CopyStreamElementsIndexed((int*)dst, (int*)src, (int*)idx, count); }
+__forceinline void CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count) { CopyStreamElementsIndexed(dst, src, idx, count); }
 IndexBuffer* __cdecl CreateIndexBuffer(const char* fmt, int a, int count, int b, int prim, int c); // @ 0x00762c60
 extern "C" RwMesh* __cdecl CreateMesh(int count) throw(...);                                          // @ 0x00761840
 extern "C" void* __cdecl FUN_007617a0(BuildState* bs) throw(...);                              // @ 0x007617a0
@@ -874,8 +874,12 @@ void KDLocalFixedVector<T,N>::DoInsertValues(T* position, unsigned int n, const 
 inline const cSPVector3& GetVertex(const cEltArrayRef& a, uint32_t i) {
     return *(const cSPVector3*)(a.mData + a.mEltStride * i);
 }
+// MakeKDTree (0x0072c270, not matched yet) still reaches the masks the old way: from the dword in front of
+// kIndexMasks, indexed by element size. The addresses are the same as kIndexMasks[size - 1]; that spelling changes
+// MakeKDTree's frame, so the switch is left for whoever matches it.
+extern "C" const uint32_t g_140d15c[];
 inline uint32_t GetIndex(const cIndexArrayRef& a, int i) {
-    return *(const uint32_t*)(a.mData + a.mEltStride * i) & kIndexMasks[a.mEltSize];
+    return *(const uint32_t*)(a.mData + a.mEltStride * i) & g_140d15c[a.mEltSize];
 }
 extern const signed char kPrimCountBias[];                      // @ 0x0140cf84
 extern const signed char kPrimCountDivisor[];                   // @ 0x0140cf90
@@ -1239,24 +1243,23 @@ extern "C" int CopyStreamElements(int* dst, int* src, int rows) throw(...)
 }
 
 // @ 0x00729760
-extern "C" void CopyStreamElementsIndexed(int* dst, int* src, int* sel, int rows) throw(...)
+// Indexed variant of CopyStreamElements: row i of dst takes the src element that idx names.
+extern "C" void CopyStreamElementsIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int rows) throw(...)
 {
-    if (sel[1] == 0) {
-        CopyStreamElements(dst, src, rows);
-        return;
-    }
-    int srcBase = src[1];
-    int* d = (int*)dst[0];
-    unsigned dstStride = (unsigned)dst[1];
-    unsigned srcStride = *(unsigned short*)((char*)src + 10);
-    unsigned count = *(unsigned short*)((char*)src + 8) >> 2;
-    unsigned mask = kIndexMasks[*(unsigned short*)((char*)sel + 8)];
-    for (int row = 0; row < rows; ++row) {
-        unsigned idx = *(unsigned int*)((char*)sel[1] + *(unsigned short*)((char*)sel + 10) * row);
-        int* s = (int*)(srcBase + (int)((mask & idx) * (srcStride >> 2) * 4));
-        for (unsigned i = 0; i < count; ++i)
-            d[i] = s[i];
-        d = (int*)((char*)d + (dstStride & 0xfffffffc));
+    if (idx->mpData) {
+        const unsigned* srcBase = (const unsigned*)src->mpData;
+        unsigned* d = (unsigned*)dst->mpData;
+        unsigned srcStride = src->mStride >> 2;
+        unsigned count = src->mFormat >> 2;
+        unsigned dstStride = dst->mStride >> 2;
+        for (int row = 0; row < rows; ++row) {
+            const unsigned* s = srcBase + idx->Index(row) * srcStride;
+            for (unsigned i = 0; i < count; ++i)
+                d[i] = s[i];
+            d += dstStride;
+        }
+    } else {
+        CopyStreamElements((int*)dst, (int*)src, rows);
     }
 }
 

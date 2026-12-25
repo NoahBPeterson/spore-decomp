@@ -26,6 +26,7 @@ namespace SP { ::SP::cIApp * App(); }
 #include "sse_helpers.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cIPropertyManager.h"
+#include "SP/MathUtilities.h"
 namespace SP { unsigned int GetTerraformPlanetType(float); }
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
@@ -128,31 +129,15 @@ struct TransformP_s00fbacb0 {
     float mx04, my08, mz0c, mOne10;                     // +0x04..+0x13
     float mMat[9];                                      // +0x14..+0x37
 };
-struct Quaternion_s00fbad70;
+// The caller in SPGonzago/SPSpaceBackgroundSim.cpp declares SetFromQuaternion with this name.
+struct Quaternion_s00fbad70 { float x, y, z, w; };
 struct TerrainMgr_s00fbacb0 {
     char pad00[0x34];
     Vec3 mPos34;                                        // +0x34
     float mBasis40[9];                                  // +0x40
     void SetPosition(const Vec3& p);                    // 0x00fbacb0
-    void SetFromQuaternion(const Vec3& dir, const Quaternion_s00fbad70& q);  // 0x00fbad70
+    void SetFromQuaternion(const Vec3& position, const Quaternion_s00fbad70& q);  // 0x00fbad70
 };
-
-// Stand-ins for 0x00fbad70 (SetFromQuaternion).  The transform laid out by the
-// quaternion setter puts the constant one at +0x14 and the matrix at +0x18,
-// unlike the +0x10/+0x14 layout used by SetPosition.
-struct Quaternion_s00fbad70 { float x, y, z, w; };
-struct Matrix33_s00fbad70 { float m[9]; };
-struct Transform_s00fbad70 {
-    uint16_t field00;                                   // +0x00
-    int16_t counter02;                                  // +0x02
-    float mx04, my08, mz0c;                             // +0x04..+0x0c
-    uint32_t pad10;                                     // +0x10
-    float mOne14;                                       // +0x14
-    Matrix33_s00fbad70 mMat;                            // +0x18..+0x3b
-};
-struct PartTransform { void Invert(); };       // 0x0040efa0
-void Matrix3FromQuaternion_s00fbad70(Matrix33_s00fbad70* out, const Vec3* axis,
-                                     const Quaternion_s00fbad70* q);  // 0x0059c190
 
 // The retail-offset stand-in shared by 0x00fbc130 / 0x00fbc770 / 0x00fbcc20 / 0x00fbcd80.
 struct Key_s00fbc130 { uint32_t mInstance, mType, mGroup; };
@@ -575,6 +560,13 @@ struct TerrainTransform {
     float mfScale;
     Matrix3 mRotation;
 
+    struct NoOffsetTag {};
+    // Leaves mOffset unset, for a caller that sets the translation next.
+    TerrainTransform(NoOffsetTag) : mnFlags(0), mnTransformCount(0)
+    {
+        mfScale = 1.0f;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kMatrix3Identity_16d6db0)));
+    }
     TerrainTransform() : mnFlags(0), mnTransformCount(0)
     {
         mOffset.x = kVector3Zero.x;
@@ -583,6 +575,10 @@ struct TerrainTransform {
         mfScale = 1.0f;
         ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kMatrix3Identity_16d6db0)));
     }
+    // cSPTransform::SetTranslation / GetTranslation / SetRotation, inlined.
+    void SetTranslation(const Vec3& p) { mOffset = p; mnFlags |= cSPTransform::kHasTranslation; mnTransformCount++; }
+    const cSPVector3& GetTranslation() const { return *(const cSPVector3*)&mOffset; }
+    void SetRotation(const Matrix3& r) { mRotation = r; mnFlags |= cSPTransform::kHasRotation; mnTransformCount++; }
 };
 typedef char sizeof_check_TerrainTransform[(sizeof(TerrainTransform) == sizeof(cSPTransform)) ? 1 : -1];
 
@@ -1457,45 +1453,32 @@ void TerrainMgr_s00fbacb0::SetPosition(const Vec3& p)
     ((Matrix33T_s00fbacb0*)&t)->BuildBasis((float*)&mBasis40);
 }
 
-// @ 0x00fbad70
-void TerrainMgr_s00fbacb0::SetFromQuaternion(const Vec3& dir, const Quaternion_s00fbad70& q)
+// Scales its own by-value copy: retail keeps the three components in registers.
+static __forceinline cSPVector3 Normalized_00fbad70(cSPVector3 v)
 {
-    Transform_s00fbad70 t;
-    t.field00 = 0;
-    t.counter02 = 0;
-    t.pad10 = 0;
-    t.mOne14 = DAT_01485720;
-    ((Matrix33T_s00fbacb0*)&t.mMat)->Assign(&kMatrix3Identity_16d6db0);
+    float inv = 1.0f / sqrtf(v.x*v.x + v.y*v.y + v.z*v.z);
+    v.x *= inv; v.y *= inv; v.z *= inv;
+    return v;
+}
 
-    t.field00 |= 4; ++t.counter02;
-    t.mx04 = dir.x; t.my08 = dir.y; t.mz0c = dir.z;
-    Matrix33_s00fbad70 qm;
-    Matrix3FromQuaternion_s00fbad70(&qm, (const Vec3*)&t.mx04, &q);
+// cSPTransform::Invert, under the name SPEditorBaker.cpp defines it by.
+struct PartTransform { void Invert(); };       // 0x0040efa0
 
-    t.field00 |= 2; ++t.counter02;
+// @ 0x00fbad70
+void TerrainMgr_s00fbacb0::SetFromQuaternion(const Vec3& position, const Quaternion_s00fbad70& q)
+{
+    TerrainTransform t((TerrainTransform::NoOffsetTag()));
+    t.SetTranslation(position);
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    t.SetRotation(*(const Matrix3*)SP::Matrix3FromQuaternion(&rotation,
+        *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&q));
     ((PartTransform*)&t)->Invert();
 
-    float inv = 1.0f / sqrtf(t.mx04*t.mx04 + t.my08*t.my08 + t.mz0c*t.mz0c);
-    mPos34.x = t.mx04 * inv;
-    mPos34.y = t.my08 * inv;
-    mPos34.z = t.mz0c * inv;
+    mPos34 = Normalized_00fbad70(t.GetTranslation());
 
-    Transform_s00fbad70 t2;
-    t2.mx04 = kBaseSamplePointX;
-    t2.my08 = kBaseSamplePointY;
-    t2.mz0c = kBaseSamplePointZ;
-    t2.field00 = 0;
-    t2.counter02 = 0;
-    t2.pad10 = 0;
-    t2.mOne14 = DAT_01485720;
-    ((Matrix33T_s00fbacb0*)&t2.mMat)->Assign(&kMatrix3Identity_16d6db0);
-
-    float d2[3];
-    d2[0] = 0.0f; d2[1] = 0.0f; d2[2] = 1.0f;
-    ((Matrix33T_s00fbacb0*)&t2.mMat)->Build((const float*)&mPos34, d2);
-    ((Matrix33T_s00fbacb0*)&t2.mMat)->BuildBasis((float*)&mBasis40);
-
-    (void)qm;
+    TerrainTransform basis;
+    ((XForm2*)&basis)->SetB((int)&mPos34, (int)&Vec3Init(0.0f, 0.0f, 1.0f));
+    ((BasisM*)&basis)->Build(mBasis40);
 }
 
 // Declarations for the TerrainMgr selectors (from _at_00fba330.cpp).

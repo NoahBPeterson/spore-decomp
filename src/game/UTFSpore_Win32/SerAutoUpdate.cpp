@@ -63,6 +63,34 @@ struct KeyHT {            // eastl::hashtable<Key, pair<Key,int>> (multi); membe
     void __thiscall erase(HIter* out, HIter pos);          // 0xb4f930
     void __thiscall DoFreeNodes(HNode** b, unsigned n);    // 0x7611f0
 };
+struct SetNode { Key3 mValue; SetNode* mpNext; };   // 0x10
+struct SetIter {          // eastl::hashtable_iterator<Key, ...>
+    SetNode* mpNode; SetNode** mpBucket;
+    SetIter(SetNode** b) : mpNode(*b), mpBucket(b) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+};
+struct SetConstIter {     // the matching const_iterator, made from an iterator
+    SetNode* mpNode; SetNode** mpBucket;
+    SetConstIter(const SetIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+};
 struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+0x2c
     char alloc[4];
     HNode** buckets;
@@ -72,18 +100,40 @@ struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+
     HIter* __thiscall insert(HIter* out, const Key3* k, char flag);   // 0x8dfcd0
     HIter* __thiscall insert(HIter* out, const Key3* k, false_type);  // 0x8dfcd0
     void __thiscall DoFreeNodes(HNode** b, unsigned n);               // 0x93dc70
+    SetIter begin()
+    {
+        SetIter i((SetNode**)buckets);
+        if (i.mpNode == 0)
+            i.increment_bucket();
+        return i;
+    }
+    SetIter end() { return SetIter((SetNode**)buckets + bcount); }
+    void clear()
+    {
+        DoFreeNodes(buckets, bcount);
+        count = 0;
+    }
 };
 struct PtrVec {
     void** b; void** e; void** c;
     void __thiscall DoInsertValue(void** pos, void** v);   // 0xa80dd0
-    void push_back(void* v)
+    void** begin() { return b; }
+    void** end() { return e; }
+    bool empty() const { return b == e; }
+    void erase(void** first, void** last)
+    {
+        memcpy(first, last, (int)((char*)e - (char*)last));
+        e = e - (last - first);
+    }
+    void clear() { erase(b, e); }
+    void push_back(void* const& v)
     {
         void** p = e;
         if (p < c) {
             e = p + 1;
             if (p) *p = v;
         } else {
-            DoInsertValue(p, &v);
+            DoInsertValue(p, (void**)&v);
         }
     }
 };
@@ -157,51 +207,29 @@ void SerAutoUpdate::AddEntry(Key3* k, int value)
 // @ 0x00998bd0
 void SerAutoUpdate::ProcessChanges()
 {
-    void** first = mListeners.b;
-    void** last = mListeners.e;
-    memcpy(first, last, (int)((char*)mListeners.e - (char*)last));
-    mListeners.e = mListeners.e - (last - first);
+    mListeners.clear();
 
     if (mChanged.count != 0) {
         ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(g_mutexName_1446a78)));
-        HNode** bk = mChanged.buckets;
-        HNode* end = bk[mChanged.bcount];
-        HNode* n = *bk;
-        HNode** nb = bk;
-        if (n == 0) {
-            nb = bk + 1;
-            while (*nb == 0)
-                nb++;
-            n = *nb;
-        }
-        while (n != end) {
+        for (SetConstIter itEnd = mChanged.end(), it = mChanged.begin(); it.mpNode != itEnd.mpNode; it.increment()) {
             HRange r;
-            mFiles.equal_range(&r, (const Key3*)n);
-            HNode* m = r.first;
-            HNode** mb = r.fb;
-            if (m != r.last) {
+            mFiles.equal_range(&r, &it.mpNode->mValue);
+            if (r.first != r.last) {
+                HNode* m = r.first;
+                HNode** mb = r.fb;
                 do {
-                    mListeners.push_back((void*)m->kv.v);
+                    mListeners.push_back((void* const&)m->kv.v);
                     m = m->next;
-                    if (m == 0) {
-                        do { m = *++mb; } while (m == 0);
-                    }
+                    while (m == 0)
+                        m = *++mb;
                 } while (m != r.last);
             }
-            n = (HNode*)n->kv.v;     // set-node next link at +0xc
-            while (n == 0) {
-                nb++;
-                n = *nb;
-            }
         }
-        mChanged.DoFreeNodes(mChanged.buckets, mChanged.bcount);
-        mChanged.count = 0;
+        mChanged.clear();
         ((EA::Thread::Mutex*)&mMutex)->Unlock();
     }
-    void** p = mListeners.b;
-    if (p != mListeners.e) {
-        void** q = mListeners.e;
-        for (; p != q; p++) {
+    if (!mListeners.empty()) {
+        for (void **p = mListeners.begin(), **q = mListeners.end(); p != q; ++p) {
             void* o = *p;
             VF(o, 0, void(__thiscall*)(void*))(o);
         }

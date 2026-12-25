@@ -1934,7 +1934,6 @@ struct Vec3_s00e0_c490 {
     float x, y, z;
     Vec3_s00e0_c490() {}
     Vec3_s00e0_c490(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vec3_s00e0_c490 operator*(float s) const { return Vec3_s00e0_c490(x * s, y * s, z * s); }
 };
 struct IViewSub_s00e0_c490 {
     virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
@@ -1945,7 +1944,7 @@ struct IViewSub_s00e0_c490 {
     virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23();
     virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27();
     virtual void Slot28(); virtual void Slot29(); virtual void Slot30(); virtual void Slot31();
-    virtual void Slot32(); virtual void Slot33(); virtual void Slot34();
+    virtual void Slot32(); virtual void Slot33(); virtual void Slot34(); virtual void Slot35();
     virtual void Refresh();            // +0x90
 };
 struct MinimapView_s00e0_c490 {
@@ -1964,14 +1963,14 @@ struct MinimapView_s00e0_c490 {
     Vec3_s00e0_c490 mUp;               // +0x310
     bool SetAxes(const Vec3_s00e0_c490* dir, const Vec3_s00e0_c490* up);
 };
-static inline float InvAxisLength(const Vec3_s00e0_c490& v) {
-    float sum = v.x * v.x + v.y * v.y + v.z * v.z;
-    sum = sum + kEpsilon;
-    return 1.0f / (float)sqrt((double)sum);
-}
+// v / |v|; the epsilon under the square root keeps a zero vector finite.
 static inline Vec3_s00e0_c490 NormalizeAxis(const Vec3_s00e0_c490& v) {
-    float inv = InvAxisLength(v);
-    return v * inv;
+    float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    Vec3_s00e0_c490 scaled;
+    scaled.x = v.x * inv;
+    scaled.y = v.y * inv;
+    scaled.z = v.z * inv;
+    return Vec3_s00e0_c490(scaled.x, scaled.y, scaled.z);
 }
 
 // 0x00e0c820 / 0x00e0cba0 / 0x00e0ea40: lifted interfaces and globals
