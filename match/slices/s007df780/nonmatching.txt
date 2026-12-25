@@ -3,7 +3,6 @@
 # (arch:SSE, not SSE2 — the original evaluates the 1/sqrt(x^2+y^2+z^2) norm with x87 fsqrt/fdivrp).
 
 # --- the 10 assigned targets, complete but not byte-exact ---
-007df780  -  cSafeDynamicKernelStorage::CreateRandomKernel; comprehensive rewrite (switch on mKernelType, per-type EAllocSwarm 0x10/0x10/0x1c, RandomLinearCongruential draws, x87 norm) [equiv: FAIL - 5/26 valid inputs, out[3]/out[6] = v*v computed in x87 extended precision where ours rounds the intermediate to float first; 1-ulp denormal (1.4e-45 vs 0) — sub-ULP x87 scheduling, not a logic error]
 007dfac0  -  cSafeDynamicKernelStorage::Serialize; complete (262 = 247 oracle bytes + EH) [equiv: PASS - 321 valid inputs, 100.0% coverage]
 
 # --- non-target VAs in this slice's region ---

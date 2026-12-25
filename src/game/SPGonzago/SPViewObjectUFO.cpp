@@ -103,8 +103,8 @@ struct cSPVector3;
 struct D_s004b5690 { void push_back_fixed(const cSPVector3& value); };   // 0x004739d0
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 class cSPUFOGfx;
-struct cTrailSample;
-void FUN_00e99280(cSPUFOGfx*, cTrailSample*);  // 0x00e99280
+struct cSPTransform;
+void FUN_00e99280(cSPUFOGfx*, cSPTransform*);  // 0x00e99280
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cPropertyList; }
@@ -2015,10 +2015,15 @@ public:
 }
 bool FUN_00e991b0(cPropertyObject* pObject);                       // 0x00e991b0
 namespace SP {
+struct cNounPointers {
+    cPropertyObject_s00e9_bb40** mpBegin;
+    cPropertyObject_s00e9_bb40** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cPropertyObject_s00e9_bb40* operator[](int i) const { return mpBegin[i]; }
+};
 struct NounVector {
     void* mpUnused;                                      // +0x00
-    cPropertyObject_s00e9_bb40** mpBegin;                           // +0x04
-    cPropertyObject_s00e9_bb40** mpEnd;                             // +0x08
+    cNounPointers mObjects;                              // +0x04
 };
 }
 namespace SP {
@@ -2137,9 +2142,100 @@ cGameNounManager* NounManager();                         // 0x00b3d300
 namespace SP {
 }
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }
+#include "EA/Allocator/GlobalOperators.h"
+#include "cSPVector3.h"
+#include <new>
+// This copy is not verified against retail.
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)  // 0x0042dee0
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 {
+    T* mpBegin;                // +0x00
+    T* mpEnd;                  // +0x04
+    T* mpCapacity;             // +0x08
+    unsigned int mAllocator[2]; // +0x0c, an A
+    vector_s5690() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s5690()
+    {
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(T* position, const T& value);
+};
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets. This copy is
+// not verified against retail.
+template <class T, class A>
+__declspec(noinline) void vector_s5690<T, A>::DoInsertValue(T* position, const T& value)  // 0x004b5ad0
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> cSPVector3Vector;
 namespace SP {
 struct Vec3Range_s00c4_bdc0 { Vector3* mpBegin; Vector3* mpEnd; };
-Vector3 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vector3* p);  // 0x00c4bdc0
+extern float g_168f5e8;   // 0x0168f5e8
+extern float g_168f5ec;   // 0x0168f5ec
+extern float g_168f5f0;   // 0x0168f5f0
+extern float g_146da4c;   // 0x0146da4c
+// The point of the range nearest to p. This copy is not verified against retail.
+// @ 0x00c4bdc0
+__declspec(noinline) inline Vector3 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vector3* p)  // 0x00c4bdc0
+{
+    Vector3 best;
+    best.x = g_168f5e8;
+    best.y = g_168f5ec;
+    best.z = g_168f5f0;
+    float bestDist = g_146da4c;
+    for (const Vector3* it = range->mpBegin; it != range->mpEnd; ++it) {
+        float dx = it->x - p->x;
+        float dz = it->z - p->z;
+        float dy = it->y - p->y;
+        float d = dz * dz + dx * dx + dy * dy;
+        if (d < bestDist) {
+            best = *it;
+            bestDist = d;
+        }
+    }
+    return best;
+}
 inline Vector3_s00e9_bb40 CentroidOf(const Vector3List& positions, int param)
 {
     Vector3 r = FUN_00c4bdc0((const Vec3Range_s00c4_bdc0*)&positions, (const Vector3*)(size_t)param);
@@ -2466,42 +2562,56 @@ bool FUN_00e991b0(cPropertyObject* pObject)
     return false;
 }
 
-// @ 0x00e99280
-void FUN_00e99280(cSPUFOGfx* pGfx, cTrailSample* pSample)
+#include "cSPTransform.h"
+#include "cSPBoundingBox.h"
+
+static __forceinline float Length(const cSPVector3& v)
 {
-    cLocomotiveObject* pObject = (cLocomotiveObject*)((uint8_t*)pGfx + 0x34);
-    Vector3* pPos = pObject->GetPositionV2c();
-    float fX = pPos->x;
-    float fY = pPos->y;
-    float fZ = pPos->z;
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
 
-    float fInvLen = 1.0f / sqrtf(fX * fX + (fZ * fZ + fY * fY));
-    float fNx = fInvLen * fX;
-    float fNy = fInvLen * fY;
-    float fNz = fInvLen * fZ;
+// Scales its own by-value copy.
+static __forceinline cSPVector3 Normalized(cSPVector3 v)
+{
+    cSPVector3 n(v);
+    float inverse = 1.0f / Length(v);
+    n.x *= inverse;
+    n.y *= inverse;
+    n.z *= inverse;
+    return n;
+}
 
-    Vector3* pVel = ((Vector3*)((Loco_s00d2_0610*)pObject)->GetVelocity());
-    float fScale = pVel->y;
-    pSample->m_nFlags |= 4;
-    pSample->m_nCount++;
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, const float& scale)
+{
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
 
-    Vector3 offset;
-    offset.x = fScale * fNx + fX;
-    offset.y = fScale * fNy + fY;
-    offset.z = fScale * fNz + fZ;
-    pSample->m_fX = offset.x;
-    pSample->m_fY = offset.y;
-    pSample->m_fZ = offset.z;
+static __forceinline void AddTo(cSPVector3& sum, const cSPVector3& v)
+{
+    sum.x += v.x;
+    sum.y += v.y;
+    sum.z += v.z;
+}
 
-    uint8_t quat[16];
-    ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)quat, (Vec3 const*)&offset);
+// @ 0x00e99280
+// Places a trail effect on top of the UFO, upright on the planet.
+void FUN_00e99280(cSPUFOGfx* pGfx, cSPTransform* pTransform)
+{
+    SP::cLocomotiveObject* object = (SP::cLocomotiveObject*)((uint8_t*)pGfx + 0x34);
 
-    float matrix[9];
-    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)matrix, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)quat);
-    pSample->m_nFlags |= 2;
-    pSample->m_nCount++;
-    for (int32_t i = 0; i < 9; i++)
-        pSample->m_aMatrix[i] = matrix[i];
+    cSPVector3 position = object->GetPosition();
+    cSPVector3 up = Normalized(position);
+    AddTo(position, Scaled(up, object->GetLocalExtents().mMax.z));
+    pTransform->mFlags |= cSPTransform::kHasTranslation;
+    pTransform->mModificationCount++;
+    pTransform->mTranslation = position;
+
+    rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+    ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (Vec3 const*)&position);
+
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    SP::Matrix3FromQuaternion(&rotation, orientation);
+    pTransform->SetRotation(*(const cSPMatrix3*)&rotation);
 }
 
 struct Vec3_00e993c0 {
@@ -2967,7 +3077,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A1F0(cSpatialObj* obj)
         mgr->CreateEffect(key, 0, &m_ac.mpObject);
         if (m_ac.mpObject) {
             XformMsg msg;
-            FUN_00e99280((cSPUFOGfx*)obj, (cTrailSample*)&msg);
+            FUN_00e99280((cSPUFOGfx*)obj, (cSPTransform*)&msg);
             m_ac.mpObject->SetTransform(&msg);
             m_ac.mpObject->Start(0);
         }
@@ -2976,7 +3086,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A1F0(cSpatialObj* obj)
     if (m_ac.mpObject) {
         if (m_ac.mpObject->IsActive()) {
             XformMsg msg;
-            FUN_00e99280((cSPUFOGfx*)obj, (cTrailSample*)&msg);
+            FUN_00e99280((cSPUFOGfx*)obj, (cSPTransform*)&msg);
             m_ac.mpObject->SetTransform(&msg);
             return;
         }
@@ -3097,7 +3207,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A6A0(cSpatialObj* obj)
         mgr->CreateEffect((i32)0x4338a32d, 0, &m_b4.mpObject);
         if (m_b4.mpObject) {
             XformMsg msg;
-            FUN_00e99280((cSPUFOGfx*)obj, (cTrailSample*)&msg);
+            FUN_00e99280((cSPUFOGfx*)obj, (cSPTransform*)&msg);
             m_b4.mpObject->SetTransform(&msg);
             m_b4.mpObject->Start(0);
         }
@@ -3467,17 +3577,17 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
     NounVector* nouns = manager->GetGameDataVector(
         (NounFilterFn)&CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(cPropertyObject_s00e9_bb40*))&FUN_00ad4930,
         FUN_00b1e500, 0x2dd8c42);
-    int count = (int)(nouns->mpEnd - nouns->mpBegin);
-    SpVector<Vector3_s00e9_bb40> positions;
-    for (int i = 0; i < count; ++i) {
-        cPropertyObject_s00e9_bb40* noun = nouns->mpBegin[i];
-        if (FUN_00e991b0((cPropertyObject*)noun))
-            positions.push_back(*noun->mLoco.GetPosition());
+    const cNounPointers& items = nouns->mObjects;
+    cSPVector3Vector positions;
+    for (int i = 0, count = items.size(); i < count; i++) {
+        if (FUN_00e991b0((cPropertyObject*)items[i]))
+            positions.push_back(*(const cSPVector3*)items[i]->mLoco.GetPosition());
     }
-    if (positions.mpBegin == positions.mpEnd)
-        return false;
-    *(Vector3*)out = FUN_00c4bdc0((const Vec3Range_s00c4_bdc0*)&positions, (const Vector3*)(size_t)param);
-    return true;
+    if (!positions.empty()) {
+        *(Vector3*)out = FUN_00c4bdc0((const Vec3Range_s00c4_bdc0*)&positions, (const Vector3*)(size_t)param);
+        return true;
+    }
+    return false;
 }
 }  // namespace SP
 

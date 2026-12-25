@@ -1854,51 +1854,72 @@ bool cPackInfoVec::Clear()
     return true;
 }
 
+struct KernelPlaneData { cSPVector3 normal; float offset; };
+struct KernelSphereData { cSPVector3 origin; float radius; };
+struct KernelCylinderData { cSPVector3 origin; cSPVector3 direction; float radius; };
+
+// A value within `variation` of `value`, on either side.
+inline float RandomAround(RandomLinearCongruential& random, const float& value, const float& variation)
+{
+    const double r = random.RandomDoubleUniform();
+    return (float)((r + r - 1.0) * variation + value);
+}
+__forceinline cSPVector3 RandomVector(RandomLinearCongruential& random, const cSPVector3& value, const cSPVector3& variation)
+{
+    cSPVector3 v;
+    v.x = RandomAround(random, value.x, variation.x);
+    v.y = RandomAround(random, value.y, variation.y);
+    v.z = RandomAround(random, value.z, variation.z);
+    return v;
+}
+inline float VectorLength(const cSPVector3& v) { return sqrtf(v.y * v.y + (v.x * v.x + v.z * v.z)); }
+inline cSPVector3 ScaledVector(const cSPVector3& v, float scale)
+{
+    Vector3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+inline cSPVector3 NormalizedVector(const Vector3& v)
+{
+    const float length = VectorLength(v);
+    return ScaledVector(v, 1.0f / length);
+}
+
 // @ 0x007df780
 void* cSafeDynamicKernelStorage::CreateRandomKernel()
 {
-    EA::Random::RandomLinearCongruential_s007d_f780 rng;
-    ((EA::Random::RandomLinearCongruential*)&rng)->SetSeed(0xffffffffu);
-    int type = mKernelType;
-    if (type == 0) {
-        const float* a = (const float*)mKernelData;
-        const float* b = (const float*)mKernelDataVariation;
-        float* out = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
-        double r;
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[2] + a[2]);
-        float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-        out[0] = x * inv; out[1] = y * inv; out[2] = z * inv;
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
-        return out;
+    RandomLinearCongruential random;
+    random.SetSeed(0xffffffffu);
+    switch (mKernelType) {
+    case 0: {
+        const KernelPlaneData* data = (const KernelPlaneData*)mKernelData;
+        const KernelPlaneData* variation = (const KernelPlaneData*)mKernelDataVariation;
+        KernelPlaneData* kernel = (KernelPlaneData*)operator new[](sizeof(KernelPlaneData), "App", 0, 0, 0, 0);
+        (Vector3&)kernel->normal = NormalizedVector(RandomVector(random, data->normal, variation->normal));
+        kernel->offset = RandomAround(random, data->offset, variation->offset);
+        return kernel;
     }
-    if (type == 1) {
-        const float* a = (const float*)mKernelData;
-        const float* b = (const float*)mKernelDataVariation;
-        float* out = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
-        double r;
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
-        return out;
+    case 1: {
+        const KernelSphereData* data = (const KernelSphereData*)mKernelData;
+        const KernelSphereData* variation = (const KernelSphereData*)mKernelDataVariation;
+        KernelSphereData* kernel = (KernelSphereData*)operator new[](sizeof(KernelSphereData), "App", 0, 0, 0, 0);
+        (Vector3&)kernel->origin = RandomVector(random, data->origin, variation->origin);
+        kernel->radius = RandomAround(random, data->radius, variation->radius);
+        kernel->radius *= kernel->radius;  // stored squared
+        return kernel;
     }
-    if (type == 2) {
-        const float* a = (const float*)mKernelData;
-        const float* b = (const float*)mKernelDataVariation;
-        float* out = (float*)operator new[](0x1c, "App", 0, 0, 0, 0);
-        double r;
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[3] + a[3]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[4] + a[4]);
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[5] + a[5]);
-        float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-        out[3] = x * inv; out[4] = y * inv; out[5] = z * inv;
-        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[6] + a[6]; out[6] = (float)(v * v);
-        return out;
+    case 2: {
+        const KernelCylinderData* data = (const KernelCylinderData*)mKernelData;
+        const KernelCylinderData* variation = (const KernelCylinderData*)mKernelDataVariation;
+        KernelCylinderData* kernel = (KernelCylinderData*)operator new[](sizeof(KernelCylinderData), "App", 0, 0, 0, 0);
+        (Vector3&)kernel->origin = RandomVector(random, data->origin, variation->origin);
+        (Vector3&)kernel->direction = NormalizedVector(RandomVector(random, data->direction, variation->direction));
+        kernel->radius = RandomAround(random, data->radius, variation->radius);
+        kernel->radius *= kernel->radius;  // stored squared
+        return kernel;
+    }
     }
     return 0;
 }

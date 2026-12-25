@@ -39,3 +39,4 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  _SortSlotsByDistanceB  00afb340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  _HeapSiftDown_00afb8f0  00afb8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afc2a0@@YAXPAH00UDistCmp@@@Z  00afc2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afa510@@YA?AUcSPVector3@@ABU1@M@Z  00afa510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

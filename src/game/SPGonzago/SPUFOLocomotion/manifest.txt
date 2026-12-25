@@ -1,1 +1,4 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPUFOLocomotion.cpp  ?FUN_0105eb90@cUFOLocomotion@SP@@QAEXPAUMotionOutput@@@Z  0105eb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUFOLocomotion.cpp  _UpdateSolarAvoidance  0105f760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUFOLocomotion.cpp  ?UpdateSolarGalaxyLocomotion@cUFOLocomotion_s0105_f2d0@@QAEXPAVcUFOState@@H@Z  0105f2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

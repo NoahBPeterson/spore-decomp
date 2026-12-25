@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-0081e6c0  979  AutoRefCount temp slots and register allocation differ[equiv: WEAK]; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00824e10  0  other: restored from match/slices/s00824c20/s00824c20.cpp; flags: /O2 /MD /Gy /TP /arch:SSE

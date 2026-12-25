@@ -1,6 +1,8 @@
 #include "game/types.h"
 #include "SP/Accessor.h"
 #include "SP/cILightingManager.h"
+#include "cSPVector2.h"
+#include "cSPVector3.h"
 #include "rw/graphics/EmbeddedState.h"
 #include <math.h>
 #include <string.h>
@@ -40,8 +42,9 @@ public:
     void           Clear();                                                   // 0xfc2830
 };
 __declspec(noinline)
-bool  TerraPaint(float* a, float* b, float* normal, float* out);      // 0xfc2870
-extern "C" float TerraScatter(float* p) throw(...);                                        // 0xfc2ab0
+bool  TerraPaint(const struct TerraVertex* a, const struct TerraVertex* b,
+                 const rw::math::fpu::Vector3Template<float, 0>* normal, struct TerraVertex* out);   // 0xfc2870
+extern "C" float TerraScatter(const cSPVector3* position) throw(...);                                        // 0xfc2ab0
 void  TerraSmooth(float* items, int* count, float* normal);          // 0xfc2c70
 
 // ---------------------------------------------------------------------------
@@ -316,73 +319,96 @@ void RasterState::Clear()
     }
 }
 
-// @ 0x00fc2870
-bool TerraPaint(float* a, float* b, float* normal, float* out)
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2f;
+
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+inline cSPVector2& cSPVector2::operator=(const Vector2f& v) { x = v.x; y = v.y; return *this; }
+
+// One corner of a polygon on the unit sphere: 7 floats.
+struct TerraVertex {
+    Vector3f   mPosition;   // +0x00
+    cSPVector2 mTexCoord;   // +0x0c
+    float      mWeight;     // +0x14
+    float      mUnused18;   // +0x18
+};
+
+inline float DotProduct(const Vector3f& a, const Vector3f& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline cSPVector3 CrossProduct(const Vector3f& a, const Vector3f& b)
 {
-    // t = a x b
-    float t0 = a[1] * b[2] - a[2] * b[1];
-    float t1 = a[0] * b[1] - a[1] * b[0];
-    float t2 = a[2] * b[0] - a[0] * b[2];
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+// Normal of the plane through the origin and two directions.
+inline Vector3f PlaneNormal(const Vector3f& a, const Vector3f& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+inline Vector3f Normalized(const cSPVector3& v)
+{
+    cSPVector3 result(v);
+    const float inverse = 1.0f / sqrtf(DotProduct(v, v));
+    result.x *= inverse;
+    result.y *= inverse;
+    result.z *= inverse;
+    return result;
+}
+inline cSPVector3 NormalizedSafe(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+inline float Saturate(float value)
+{
+    if (value > 1.0f)
+        value = 1.0f;
+    else if (value < 0.0f)
+        value = 0.0f;
+    return value;
+}
+// Angle between two unit vectors, at most a quarter turn.
+inline float AngleBetween(const Vector3f& a, const Vector3f& b) { return acosf(Saturate(DotProduct(a, b))); }
+inline Vector2f Sum(const Vector2f& a, const Vector2f& b) { return cSPVector2(a.x + b.x, a.y + b.y); }
+inline cSPVector2 Difference(const Vector2f& a, const Vector2f& b) { return cSPVector2(a.x - b.x, a.y - b.y); }
+inline cSPVector2 Scaled(const Vector2f& v, float scale) { return cSPVector2(v.x * scale, v.y * scale); }
 
-    // r = t x normal, with the component pairing the original uses
-    float r0 = normal[2] * t2 - normal[1] * t1;
-    float r1 = normal[0] * t1 - normal[2] * t0;
-    float r2 = normal[1] * t0 - normal[0] * t2;
+// @ 0x00fc2870
+// The point where the arc from `a` to `b` crosses the plane through the origin with this normal.
+bool TerraPaint(const TerraVertex* a, const TerraVertex* b, const Vector3f* normal, TerraVertex* out)
+{
+    const cSPVector3 axis = PlaneNormal(a->mPosition, b->mPosition);
+    const cSPVector3 crossing = Normalized(PlaneNormal(axis, *normal));
+    out->mPosition = crossing;
 
-    float len = (float)sqrt((double)(r2 * r2) + (double)(r1 * r1) + (double)(r0 * r0));
-    float inv = (float)(1.0 / (double)len);
-
-    out[0] = r0 * inv;
-    out[1] = r1 * inv;
-    out[2] = r2 * inv;
-
-    // Blend the remaining three floats by the angle between the emitted
-    // direction and a, relative to the angle between b and a.
-    float d0 = out[0] * a[0] + out[1] * a[1] + out[2] * a[2];
-    if (d0 > 1.0f) d0 = 1.0f;
-    else if (d0 < 0.0f) d0 = 0.0f;
-
-    float d1 = b[0] * a[0] + b[1] * a[1] + b[2] * a[2];
-    if (d1 > 1.0f) d1 = 1.0f;
-    else if (d1 < 0.0f) d1 = 0.0f;
-
-    float t = (float)((double)acos((double)d0) / (double)acos((double)d1));
-
-    out[3] = (b[3] - a[3]) * t + a[3];
-    out[4] = a[4] + (b[4] - a[4]) * t;
-    out[5] = (b[5] - a[5]) * t + a[5];
+    const float t = AngleBetween(out->mPosition, a->mPosition) / AngleBetween(b->mPosition, a->mPosition);
+    out->mTexCoord = Sum(a->mTexCoord, Scaled(Difference(b->mTexCoord, a->mTexCoord), t));
+    out->mWeight = a->mWeight + (b->mWeight - a->mWeight) * t;
     return true;
 }
 
+// What SP::LightingManager() returns; only the sun direction query is used.
+struct TerraLighting {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual void GetSunDir(cSPVector3& direction);   // +0x24, 0x00705190
+};
+
 // @ 0x00fc2ab0
-extern "C" float TerraScatter(float* p) throw(...)
+// Local time of day at a position, in seconds: from its angle to the sun around the z axis.
+extern "C" float TerraScatter(const cSPVector3* position) throw(...)
 {
-    float v[6];
-    SP::LightingManager()->GetDefaultWorld();
+    cSPVector3 sunDirection;
+    ((TerraLighting*)SP::LightingManager())->GetSunDir(sunDirection);
 
-    // Two unit directions in the xy plane; the z components stay zero and are
-    // kept explicit so the signed-zero behaviour matches the original.
-    float inv1 = (float)(1.0 / sqrt((double)v[0] * (double)v[0]
-                                    + (double)v[3] * (double)v[3] + 1e-8f));
-    float a0 = inv1 * v[0];
-    float a1 = inv1 * v[3];
-    float z1 = inv1 * 0.0f;
+    const cSPVector3 sun = NormalizedSafe(cSPVector3(sunDirection.x, sunDirection.y, 0.0f));
+    const cSPVector3 local = NormalizedSafe(cSPVector3(position->x, position->y, 0.0f));
+    const cSPVector3 cross = CrossProduct(sun, local);
+    const float sine = DotProduct(cross, cSPVector3(0.0f, 0.0f, 1.0f));
+    const float cosine = DotProduct(sun, local);
 
-    float inv2 = (float)(1.0 / sqrt((double)p[0] * (double)p[0]
-                                    + (double)p[1] * (double)p[1] + 1e-8f));
-    float b0 = inv2 * p[0];
-    float b1 = p[1] * inv2;
-    float z2 = inv2 * 0.0f;
-
-    double x = ((double)b0 * z1 - (double)z2 * a1)
-             + ((double)z2 * a0 - (double)b1 * z1) * 0.0
-             + ((double)b1 * a1 - (double)b0 * a0);
-    double y = (double)z2 * z1 + ((double)b1 * a0 + (double)b0 * a1);
-    double ang = atan2(x, y);
-
-    // Scale chain: (ang*0.31830987 + 1) * 12 * 60 * 60, kept in x87 in one
-    // expression as the original does.
-    return (float)(((ang * 0.31830987f) + 1.0f) * 12.0f * 60.0f * 60.0f);
+    float time = (atan2f(sine, cosine) / 3.14159265f + 1.0f) * 12.0f;   // hours
+    time *= 60.0f;
+    time *= 60.0f;
+    return time;
 }
 
 // @ 0x00fc2c10
@@ -444,9 +470,9 @@ void TerraSmooth(float* items, int* count, float* normal)
         if (prev != cls[j]) {
             float tmp[7];
             if (prev)
-                TerraPaint(cur, items + j * 7, normal, tmp);
+                TerraPaint((TerraVertex*)cur, (TerraVertex*)(items + j * 7), (Vector3f*)normal, (TerraVertex*)tmp);
             else
-                TerraPaint(items + j * 7, cur, normal, tmp);
+                TerraPaint((TerraVertex*)(items + j * 7), (TerraVertex*)cur, (Vector3f*)normal, (TerraVertex*)tmp);
             kept++;
             for (int k = 0; k < 7; k++) *dst++ = tmp[k];
         }

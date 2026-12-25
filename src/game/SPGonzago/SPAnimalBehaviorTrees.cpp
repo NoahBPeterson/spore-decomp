@@ -2532,10 +2532,10 @@ namespace SP {
 }
 namespace SP {
 }
-struct Vec3_s00c289b0;
-float __cdecl f_00c29530(Vec3_s00c289b0* p1, Vec3_s00c289b0* p2, float param3);
+struct cSPVector3;
+float __cdecl f_00c29530(const cSPVector3& position, const cSPVector3& velocity, float param3);
 namespace SP {
-__forceinline float FUN_00c29530(const Vec3Pod* p, const Vec3Pod* v, float s) { return ::f_00c29530((::Vec3_s00c289b0*)p, (::Vec3_s00c289b0*)v, s); }   // 0xc29530
+__forceinline float FUN_00c29530(const Vec3Pod* p, const Vec3Pod* v, float s) { return ::f_00c29530(*(const ::cSPVector3*)p, *(const ::cSPVector3*)v, s); }   // 0xc29530
 }
 namespace SP {
 extern char g_GameModeCreature;                                  // 0x1654c10

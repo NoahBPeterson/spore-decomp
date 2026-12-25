@@ -22,3 +22,8 @@
 ../src/game/SPMovie/slist.cpp  ?InvokeKey@SList_s00fc_c260@rw@@QAEXPAPAX0@Z  00fcce30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPMovie/slist.cpp  ?InsertAt@SList_s00fc_c260@rw@@QAEHPAVIListSource@2@IPAX@Z  00fcc810  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPMovie/slist.cpp  ?InsertSorted@SList_s00fc_c260@rw@@QAEHHPAVICompare@2@H@Z  00fcd210  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/slist.cpp  ?InsertBefore@SList_s00fc_c260@rw@@QAEHPAVIListSource@2@PAVSNode@2@PAX@Z  00fcc5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/slist.cpp  ?InsertAfter@SList_s00fc_c260@rw@@QAEHPAVIListSource@2@PAVSNode@2@PAX@Z  00fcc700  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/slist.cpp  ?Merge@SList_s00fc_c260@rw@@QAEHPAVIListSource@2@PAVICompare@2@PAX@Z  00fcc960  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/slist.cpp  ?Append@SList_s00fc_c260@rw@@QAEHPAVIListSource@2@PAX@Z  00fcc370  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/slist.cpp  ?Prepend@SList_s00fc_c260@rw@@QAEHPAVIListSource@2@PAX@Z  00fcc470  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

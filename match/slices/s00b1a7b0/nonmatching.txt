@@ -1,4 +1,3 @@
 00b1aa50 264 rbtree<int,string> DoCopySubtree (string copy inlined); not tuned; difftest PASS (391/1000 valid, 83% cov; operator new mapped to 0xf473a0)
 00b1add0 237 FindClosestGameData; callee 00b18f90 takes ecx=obj plus a caller-popped stack arg (unknown convention)
-00b1af20 1040 input message handler (Variant string parsing); not tuned; difftest WEAK (1996/2000 valid, no mismatch, 1.8% cov: random msgID never equals 0x2168a93, so the body is never reached)
 00b1b6c0 285 rbtree<int,vector<Elem38>> DoCopySubtree; not tuned; difftest WEAK (354/1000 valid, no mismatch, 21% cov)

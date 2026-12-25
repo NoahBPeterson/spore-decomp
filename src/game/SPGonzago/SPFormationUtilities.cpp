@@ -948,19 +948,28 @@ SP::cActionCircle_s00af_9aa0::tSlot* FUN_00afa4a0(SP::cActionCircle_s00af_9aa0::
   return dst;
 }
 
-// @ 0x00afa510
-void FUN_00afa510(float* out, const float* dir, float radius)
+#include "cSPVector3.h"
+static inline rw::math::fpu::Vector3Template<float, 0> DirectionAdd(const cSPVector3& a, const cSPVector3& b)
 {
-  float dx = dir[0];
-  float dy = dir[1];
-  float dz = dir[2];
-  float inv = 1.0f / (float)sqrt((double)((dx * dx + dy * dy) + dz * dz) + g_fEps);
-  float local[3];
-  cPlanetModel_s00af_9aa0* model = (cPlanetModel_s00af_9aa0*)SP::PlanetModel();
-  float* surf = model->DirectionToSurfacePosition(local, dir);
-  out[0] = surf[0] + (dx * inv) * radius;
-  out[1] = surf[1] + (dy * inv) * radius;
-  out[2] = surf[2] + (dz * inv) * radius;
+  rw::math::fpu::Vector3Template<float, 0> r;
+  r.x = a.x + b.x;
+  r.y = a.y + b.y;
+  r.z = a.z + b.z;
+  return r;
+}
+static inline cSPVector3 DirectionScale(const cSPVector3& v, float s)
+{
+  return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static inline cSPVector3 DirectionNormalize(const cSPVector3& v)
+{
+  const float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + g_fEps);
+  return cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+}
+// @ 0x00afa510
+cSPVector3 FUN_00afa510(const cSPVector3& direction, float altitude)
+{
+  return DirectionAdd(SP::PlanetModel()->DirectionToSurfacePosition(direction), DirectionScale(DirectionNormalize(direction), altitude));
 }
 
 // @ 0x00afa5d0

@@ -5276,36 +5276,37 @@ bool PathSolver::Solve(PathRequest* p)
     return true;
 }
 
+// A path point: a vector class with its own copies, so that they go component by component.
+struct PathPoint : RwVector3 {
+    PathPoint() {}
+    PathPoint(float px, float py, float pz) { x = px; y = py; z = pz; }
+    PathPoint(const PathPoint& v) { x = v.x; y = v.y; z = v.z; }
+    PathPoint& operator=(const PathPoint& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    PathPoint Normalized() const
+    {
+        const float inverse = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f);
+        return PathPoint(x * inverse, y * inverse, z * inverse);
+    }
+    PathPoint operator*(float scale) const { return PathPoint(x * scale, y * scale, z * scale); }
+};
+__forceinline PathPoint& AsPathPoint(RwVector3& position) { return static_cast<PathPoint&>(position); }
+__forceinline float GetPathHeight(cPlanetModel_s00ca_1310* planet, const RwVector3& position)
+{
+    float height;
+    float offset;
+    planet->FUN_00c9ff40(&position, &height, &offset);
+    return height;
+}
+
 // @ 0x00ca1c60
 void PathSolver::FUN_00ca1c60(PathSplineData* p)
 {
-    PathSolver* self = this;
+    // Puts the centre and every node at the height of the path over the planet.
     SP::PlanetModel();
-    RwVector3* center = &p->mCenter;
-    float height;
-    float offset;
-    self->mPlanet->FUN_00c9ff40(center, &height, &offset);
-
-    float inv = 1.0f / sqrtf(((center->x * center->x + center->y * center->y) +
-                              center->z * center->z) + 1e-8f);
-    volatile float vinv = inv;
-    volatile float tx = center->x * vinv;
-    volatile float ty = center->y * vinv;
-    volatile float tz = center->z * vinv;
-    center->x = tx * height;
-    center->y = ty * height;
-    center->z = tz * height;
-
-    int n = p->mpEnd - p->mpBegin;
-    for (int i = 0; i < n; i++) {
-        RwVector3* node = (RwVector3*)((char*)p->mpBegin + i * 0x3c);
-        self->mPlanet->FUN_00c9ff40(node, &height, &offset);
-        float ninv = 1.0f / sqrtf(((node->x * node->x + node->y * node->y) +
-                                   node->z * node->z) + 1e-8f);
-        node->x = (node->x * ninv) * height * offset;
-        node->y = (node->y * ninv) * height * offset;
-        node->z = (node->z * ninv) * height * offset;
-    }
+    AsPathPoint(p->mCenter) = AsPathPoint(p->mCenter).Normalized() * GetPathHeight(mPlanet, p->mCenter);
+    const int count = p->mpEnd - p->mpBegin;
+    for (int i = 0; i < count; i++)
+        AsPathPoint(p->mpBegin[i].mPos) = AsPathPoint(p->mpBegin[i].mPos).Normalized() * GetPathHeight(mPlanet, p->mpBegin[i].mPos);
 }
 
 // @ 0x00ca1dc0

@@ -7347,53 +7347,121 @@ extern "C" void __fastcall FUN_00addd90(char* self, int edx_unused)
 // ================================================================================
 // 0x00adde90 -- cStringContext lookup / insert
 // ================================================================================
-// @ 0x00adde90
-void __fastcall FUN_00adde90(void* self, int /*edx*/, unsigned int /*unused*/, unsigned int* param_2, unsigned int param_4)
-{
-    char* s = (char*)self;
-    if (param_4 == 0) {
-        if (*(int*)(s + 0x118) == *(int*)(s + 0x128))
-            param_4 = *(unsigned int*)(s + 0x148);
-        else {
-            unsigned int iVar5 = *(unsigned int*)(s + 0x128);
-            if (iVar5 == *(unsigned int*)(s + 0x12c))
-                iVar5 = *(unsigned int*)(*(int*)(s + 0x134) - 4) + 0x100;
-            param_4 = *(unsigned int*)(iVar5 - 8);
-        }
+} // namespace s00addb50
+namespace eastl { extern void* gpEmptyBucketArray[]; }                     // 0x0154df28
+namespace s00addb50 {
+
+struct ContextEntry_s00adde90 { unsigned int slot; int value; };
+
+// eastl::deque iterator over 32-entry blocks
+struct ContextIter_s00adde90 {
+    ContextEntry_s00adde90* mpCurrent;
+    ContextEntry_s00adde90* mpBegin;
+    ContextEntry_s00adde90* mpEnd;
+    ContextEntry_s00adde90** mpCurrentArrayPtr;
+    ContextIter_s00adde90(const ContextIter_s00adde90& other)
+    {
+        mpCurrent = other.mpCurrent;
+        mpBegin = other.mpBegin;
+        mpEnd = other.mpEnd;
+        mpCurrentArrayPtr = other.mpCurrentArrayPtr;
     }
-    int* o = (int*)((NameTbl*)self)->Find(0x477df4b, param_4);
-    if (o == 0) {
-        o = (int*)operator new[](0x30, "Simulator/cStringContext", 0, 0, 0, 0);
-        if (o == 0) {
-            o = 0;
-        } else {
-            float f0 = *(const float*)&kOne;
-            o[2] = (int)g_13ec458;
-            o[3] = 0;
-            o[0] = (int)g_145b81c;
-            o[2] = (int)g_145b80c;
-            *(float*)(o + 8) = f0;
-            *(float*)(o + 9) = *(const float*)&g_f1470f1c;
-            o[6] = 1;
-            o[5] = 0x154df28;
-            o[7] = 0;
-            o[10] = 0;
+    bool operator==(const ContextIter_s00adde90& other) const { return mpCurrent == other.mpCurrent; }
+    void Decrement()
+    {
+        if (mpCurrent == mpBegin) {
+            --mpCurrentArrayPtr;
+            mpBegin = *mpCurrentArrayPtr;
+            mpEnd = mpBegin + 32;
+            mpCurrent = mpEnd;
         }
-        ((::s00adbca0::NameTbl*)self)->Insert(0x477df4b, (::s00adbca0::IRef*)o, param_4);
-        if (o == 0)
+        --mpCurrent;
+    }
+};
+struct ContextQueue_s00adde90 {
+    ContextIter_s00adde90 mBegin;                          // +0x00
+    ContextIter_s00adde90 mEnd;                            // +0x10
+    bool empty() const { return mBegin == mEnd; }
+    ContextEntry_s00adde90& back()
+    {
+        ContextIter_s00adde90 it = mEnd;
+        it.Decrement();
+        return *it.mpCurrent;
+    }
+};
+
+struct StringValue_s00adde90 { unsigned int x, y, z; };    // the 12-byte value the map holds
+
+// eastl::hash_map<id, StringValue>
+struct StringMap_s00adde90 {
+    char          mAllocator;                              // +0x00
+    void**        mpBucketArray;                           // +0x04
+    unsigned int  mnBucketCount;                           // +0x08
+    unsigned int  mnElementCount;                          // +0x0c
+    float         mfMaxLoadFactor;                         // +0x10
+    float         mfGrowthFactor;                          // +0x14
+    unsigned int  mnNextResize;                            // +0x18
+    StringMap_s00adde90() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f) { reset(); }
+    void reset() { mnBucketCount = 1; mpBucketArray = eastl::gpEmptyBucketArray; mnElementCount = 0; mnNextResize = 0; }
+};
+struct ContextBase_s00adde90 { const void* vtable; };
+struct ContextRef_s00adde90 {
+    const void* vtable;                                    // +0x00
+    int         mnRefCount;                                // +0x04
+    ContextRef_s00adde90() { vtable = g_13ec458; mnRefCount = 0; }
+};
+// The two interfaces of a cStringContext with its own vtables
+struct ContextInterfaces_s00adde90 : ContextBase_s00adde90 {
+    int                  mField4;                          // +0x04
+    ContextRef_s00adde90 mRef;                             // +0x08
+    ContextInterfaces_s00adde90()
+    {
+        mRef.mnRefCount = 0;   // redundant (mRef's constructor did it); inferred: retail keeps the 0 in ebp, but has no second store
+        vtable = g_145b81c;
+        mRef.vtable = g_145b80c;
+    }
+};
+// Simulator::cStringContext (0x30 bytes)
+struct StringContext_s00adde90 : ContextInterfaces_s00adde90 {
+    StringMap_s00adde90  mMap;                             // +0x10
+    int                  mField2c;                         // +0x2c
+};
+struct Castable_s00adde90 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Reserved();
+    virtual StringContext_s00adde90* Cast(unsigned int type);   // vtable +0x0c
+};
+struct TriggerMgr_s00adde90 {
+    char                   pad000[0x118];
+    ContextQueue_s00adde90 mQueue;                         // +0x118
+    char                   pad138[0x10];
+    unsigned int           mDefaultSlot;                   // +0x148
+};
+
+// @ 0x00adde90
+void __fastcall FUN_00adde90(TriggerMgr_s00adde90* self, int /*edx*/, unsigned int id, const StringValue_s00adde90* value, unsigned int slot)
+{
+    if (slot == 0) {
+        ContextQueue_s00adde90* queue = &self->mQueue;
+        if (!queue->empty())
+            slot = queue->back().slot;
+        else
+            slot = self->mDefaultSlot;
+    }
+
+    Castable_s00adde90* object = (Castable_s00adde90*)((NameTbl*)self)->Find(0x477df4b, slot);
+    if (object == 0) {
+        void* mem = operator new[](sizeof(StringContext_s00adde90), "Simulator/cStringContext", 0, 0, 0, 0);
+        object = (Castable_s00adde90*)new (mem) StringContext_s00adde90;
+        ((::s00adbca0::NameTbl*)self)->Insert(0x477df4b, (::s00adbca0::IRef*)object, slot);
+        if (object == 0)
             return;
     }
-    void* v = (void*)VFN(o, 0xc, TC_ps)(o, (const char*)0x477e049);
-    if (v != 0) {
-        unsigned int a0 = param_2[0];
-        unsigned int a1 = param_2[1];
-        unsigned int a2 = param_2[2];
-        unsigned int out;
-        void* p = ((::s00adbca0::Sub10*)((char*)v + 0x10))->GetValue((unsigned int*)&out);
-        *(unsigned int*)p = a0;
-        ((unsigned int*)p)[1] = a1;
-        ((unsigned int*)p)[2] = a2;
-    }
+
+    StringContext_s00adde90* context = object->Cast(0x477e049);
+    if (context != 0)
+        *(StringValue_s00adde90*)((::s00adbca0::Sub10*)&context->mMap)->GetValue(&id) = *value;
 }
 
 // ================================================================================

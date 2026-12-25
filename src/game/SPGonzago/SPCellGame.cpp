@@ -1345,7 +1345,7 @@ void  FUN_00e5eb20(void* out, int cell);
 char* FUN_00e52910(int a);
 void  FUN_00e62a20(void* p);
 void  FUN_00e658a0(void* a, void* b, void* c, unsigned d);
-extern "C" void     QuaternionFromFacingAndUp_0069b600(float* out, const float* facing, const float* up) throw(...); // 0x0069b600
+extern "C" float*   QuaternionFromFacingAndUp_0069b600(float* out, const float* facing, const float* up) throw(...); // 0x0069b600
 __forceinline void SP_normalized_safe(float* out, float* in) { SP::normalized_safe((Vector3*)out, (const Vector3*)in); }      // 0x00449c20
 float* FUN_0046d660(float* out, float* a, float* b);   // 0x0046d660
 float* FUN_007dcb00(float* out, float* in);            // 0x007dcb00
@@ -1494,7 +1494,10 @@ struct EffectObj {
 struct cCell {
     int mHandle;         // 0x00
     char mFlag4;         // 0x04
-    char pad05[0x48 - 0x5];
+    char pad05[0x8 - 0x5];
+    Vector3f mDestination;   // 0x08
+    rw::math::fpu::QuaternionTemplate<float, 0> mDesiredOrientation;   // 0x14
+    char pad24[0x48 - 0x24];
     short mFlags;        // 0x48
     char pad4a[0x4c - 0x4a];
     Vector3f mPosition;   // 0x4c
@@ -2508,7 +2511,7 @@ int      FUN_00e74a20(int a1, float* pos, int a3, int a4, int a5, float a6,
 void     sAttach(int handle, int idx, int obj, cSPTransform_s00e7_6880* xf, int flag); // 0x00e5f450
 float*   Matrix3FromFacingAndUp(float* out, const float* facing, const float* up); // 0x0069b440
 float*   Matrix3FromQuaternion(float* out, const float* q);        // 0x0059c190
-extern "C" void     QuaternionFromFacingAndUp_0069b600(float* out, const float* facing, const float* up) throw(...); // 0x0069b600
+extern "C" float*   QuaternionFromFacingAndUp_0069b600(float* out, const float* facing, const float* up) throw(...); // 0x0069b600
 // ---- items of slice s00e76880 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -2692,7 +2695,6 @@ extern "C" void   FUN_00e76a80(int self, int other, float dt);             // 0x
 extern "C" void   FUN_00e71c00(int cell, int other, float dt);             // 0x00e71c00
 extern "C" void   FUN_00e6f5b0(int cell, float dt);                        // 0x00e6f5b0
 namespace SP { void   sUpdatePartsBasedAI(float dt); }                                  // 0x00e71300
-extern "C" void   FUN_00e70650(int cell, float dt);                        // 0x00e70650 OrientToAvatar
 extern "C" void   FUN_00e704b0(int cell, int other, float dt);             // 0x00e704b0
 namespace SP { void   sUpdateCellAIChomp(int cell, int other, float dt); }             // 0x00e702d0
 extern "C" void   FUN_00e6f990(int cell, float dt);                        // 0x00e6f990
@@ -8313,6 +8315,44 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
     CellMove(self, &v);
 }
 
+// ---- 0x00e70650
+static __forceinline float SquaredLength(const cSPVector3& v)
+{
+    float sum = v.y * v.y;
+    sum += v.x * v.x;
+    sum += v.z * v.z;
+    return sum;
+}
+static __forceinline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(SquaredLength(v));
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static __forceinline cSPVector3 Negated(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+
+// Turns a cell away from the player's once that is near enough to be noticed, and steps it toward the player's position.
+// @ 0x00e70650
+static __declspec(noinline) void OrientToAvatar(cCell* cell, float dt)
+{
+    cCell* avatar = gspCellGame->mCellPool.GetCell(gspCellGame->mAvatarCellIndex);
+    if (avatar) {
+        cHandleRef handle;
+        const int definition = (int)FUN_00e4cc40(cell->mType, &handle);
+        const cSPVector3 toAvatar = Difference((const cSPVector3&)avatar->mPosition, (const cSPVector3&)cell->mPosition);
+        const float radius = ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->awarenessRadius;
+        if (!(SquaredLength(toAvatar) > radius * radius)) {
+            const cSPVector3 facing = Negated(UnitVector(toAvatar));
+            rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+            cell->mDesiredOrientation = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)QuaternionFromFacingAndUp_0069b600(&orientation.x, &facing.x, gCellAxisZ);
+            cell->mDestination = avatar->mPosition;
+            cell->mFlag4 = 0;
+            StepCell((Cell_s00e6_e8c0*)cell, dt, ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->speed,
+                     ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->turnFactor, FUN_00e67c40((int)cell, definition), 0);
+        }
+    }
+}
+
 // @ 0x00e71520
 void FUN_00e71520(char* cell, int param2, int* param3)
 {
@@ -10143,7 +10183,7 @@ void FUN_00e7a190(int* self, int* other, float dt)
         void* ent = FUN_00e52910_00e52910((int)other);
         switch (*(int*)ent) {
         case 0x1001: SP::sUpdatePartsBasedAI(dt); break;
-        case 0x1003: FUN_00e70650((int)self, dt); return;
+        case 0x1003: OrientToAvatar((cCell*)self, dt); return;
         case 0x1004: FUN_00e704b0((int)self, (int)other, dt); return;
         case 0x1005: SP::sUpdateCellAIChomp((int)self, (int)other, dt); return;
         case 0x1006: FUN_00e7a0a0((int)self, (int)other, dt); return;

@@ -1,3 +1,6 @@
 # source  symbol  original VA  [flags override]
 slices/s00e73390/s00e73390.cpp  ?FUN_00e73dd0@@YAXHPAUcCell@@000@Z  00e73dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e73390/s00e73390.cpp  ?FUN_00e73e50@@YAXM@Z  00e73e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e73390/s00e73390.cpp  ?FUN_00e73390@@YAXHPAUcCell@@HHPAUcCollPart@@0HHH@Z  00e73390  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e73390/s00e73390.cpp  ?FUN_00e738f0@@YAXHPAUcCell@@000@Z  00e738f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e73390/s00e73390.cpp  ?FUN_00e73620@@YAXHPAUcCell@@000@Z  00e73620  /O2 /MD /Gy /TP /arch:SSE /fp:fast

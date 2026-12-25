@@ -10,3 +10,5 @@ slices/s00e5eb20/s00e5eb20_cell.cpp  ?sBlockIsInRange@SP@@YA_NPBUcBlock@@@Z  00e
 slices/s00e5eb20/s00e5eb20_cell.cpp  ?sPull@SP@@YAXHMMPBUVector3@@@Z  00e5f4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e5eb20/s00e5eb20_cell.cpp  ?sRecalcAdvectMap@SP@@YAXXZ  00e5f360  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e5eb20/s00e5eb20_cell.cpp  ?sBlockExtentFillAll@SP@@YAHHPAUcBlockRef@@@Z  00e5fa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellOrientToward@SP@@YA_NHABUcSPVector3@@ABUQuaternion@@MM@Z  00e5ed50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellSetTargetAndCamera@SP@@YA_NHHPAUcCellSpawnParams@@M@Z  00e5f160  /O2 /MD /Gy /TP /arch:SSE /fp:fast

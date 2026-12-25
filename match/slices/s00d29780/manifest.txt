@@ -1,1 +1,3 @@
 slices/s00d29780/s00d29780.cpp  ?PrintDebug@cCreatureCamera@@QAEXPAX@Z  00d2a520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00d29780/s00d29780.cpp  ?LineTest@@YA_NPBXPBUVec3@@PAUcOccluderSet@@@Z  00d29780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00d29780/s00d29780.cpp  ?FindOccluders@@YA_NPBXPBUVec3@@PAUcOccluderSet@@@Z  00d299f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

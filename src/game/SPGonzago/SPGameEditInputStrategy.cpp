@@ -667,11 +667,16 @@ public:
     char      mPad38[0x1a4 - 0x38];
     cUiObject* mpField1a4;                                    // +0x1a4
 };
+namespace SP { class cPlanetModel; cPlanetModel* PlanetModel(); }  // 0x00b3d350
+struct Vec3;
+class cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+public:
+    Quaternion* BuildSurfaceOrientation_2(Quaternion* out, const Vec3* a, const Vec3* b);  // 0x00b7f1f0
+};
 namespace SP {
     class cPlanetModelForMarkerValues {
     public:
         uint32_t GetPlanetKey();                              // 0x00b7e380
-        void*    FUN_00b7f1f0(const void* ctx, void* a2, void* a3);  // 0x00b7f1f0
     };
 }
 namespace SP {
@@ -684,8 +689,7 @@ namespace SP {
     __forceinline cPropertyManagerForMarkerValues* PropertyManagerView();    // 0x0067de30
 }
 namespace SP {
-    void QuaternionFromDirections(Quaternion* out, const Vector3* a,
-                                  const Vector3* b);          // 0x00698180
+    cSPQuaternion QuaternionFromDirections(const Vector3& from, const Vector3& to);  // 0x00698180
 }
 class cSPUILayoutForMarkerValues {
 public:
@@ -713,8 +717,7 @@ public:
     cUiObject*  mpScrollBarA8;                // +0xa8
     char        mPadAc[0xc4 - 0xac];
     Vector3     mFacing;                      // +0xc4   the marker's current facing
-    Vector3     mFrameD0;                     // +0xd0   transform input for FUN_007dcb00
-    char        mPadDc[0xe0 - 0xdc];
+    Quaternion  mAnchorQuaternion;            // +0xd0   the marker's rotation when the drag began
     cSPUILayoutForMarkerValues mLayout;                      // +0xe0
     char        mPadE4[0x104 - 0xe4];
     cUiObject*  mpServer;                     // +0x104  handler registration installed on the server
@@ -735,7 +738,7 @@ public:
 };
 extern void     FUN_00d15350(cNoun* scenario, int32_t index, int32_t value,
                              const wchar_t* text);            // 0x00d15350
-extern "C" void FUN_007dcb00(float* out, const float* a, const float* b);  // 0x007dcb00
+extern "C" float* FUN_007dcb00(float* out, const float* a, const float* b);  // 0x007dcb00
 const float kMarkerAxisX  = 1.0f;
 const float kMarkerAxisY  = 0.0f;
 const float kMarkerAxisZ  = 0.0f;
@@ -1486,7 +1489,7 @@ extern "C" void*  FUN_00ac80d0_00ac80d0(void* object, int classId);             
 extern Vector3*   Vector3_Normalize(Vector3* out, const Vector3* in);  // 0x00436ce0
 extern Vector3*   FUN_0059aed0(Vector3* out, const Vector3* v, const Quaternion* q);  // 0x0059aed0
 __forceinline Quaternion* FUN_0059b060(Quaternion* out, const Vector3* axis, float angle);  // 0x0059b060
-extern "C" void   FUN_007dcb00(float* out, const float* a, const float* b);          // 0x007dcb00
+extern "C" float* FUN_007dcb00(float* out, const float* a, const float* b);          // 0x007dcb00
 extern void       OrthogonalVector(Vector3* out, const Vector3* in);                  // 0x006985b0
 __forceinline Quaternion* QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing,
                                              const Vector3* up);                      // 0x0069b600
@@ -3967,58 +3970,81 @@ void SiftUp(u32* arr, int start, int pos, u32 value, cStrCmp comp)
     cStrCmp_FreeStrings(comp);
 }
 
+inline cSPQuaternion::cSPQuaternion(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+extern "C" Vector3 g_169dc7c;                 // 0x0169dc7c  the axis a marker turns around
+
+inline Vector3 MarkerDifference(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 MarkerScaled(const Vector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline float MarkerDot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float MarkerLength(const Vector3& v)
+{
+    float sum = v.y * v.y;
+    sum += v.z * v.z;
+    sum += v.x * v.x;
+    return sqrtf(sum);
+}
+inline Vector3 MarkerNormalized(const cSPVector3& v)
+{
+    cSPVector3 result(v);
+    const float inverse = 1.0f / MarkerLength(v);
+    result.x *= inverse;
+    result.y *= inverse;
+    result.z *= inverse;
+    return result;
+}
+inline Quaternion RotationAroundAxis(const Vector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const cSPVector3 vector = MarkerScaled(axis, sinf(half));
+    Quaternion result;
+    result.x = vector.x;
+    result.y = vector.y;
+    result.z = vector.z;
+    result.w = cosf(half);
+    return result;
+}
+
 // @ 0x00d16f40
+// Turns the selected marker so that it faces the target.
 void cGameEditInputStrategyForMarkerValues::FUN_00d16f40(Vector3* target)
 {
     if (mpSelectedObjectManipulator->v58() == 0)
         return;
 
-    Vector3* ringPos = (Vector3*)mpSelectedObjectManipulator->v58()->v2c();
-    Vector3 delta;
-    delta.x = target->x - ringPos->x;
-    delta.y = target->y - ringPos->y;
-    delta.z = target->z - ringPos->z;
-    float lenInv = 1.0f / sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-    Vector3 dir;
-    dir.x = delta.x * lenInv;
-    dir.y = delta.y * lenInv;
-    dir.z = delta.z * lenInv;
-    if (mFacing.x * dir.x + mFacing.y * dir.y + mFacing.z * dir.z < kDotThreshold) {
-        Quaternion fromDir;
-        SP::QuaternionFromDirections(&fromDir, &mFacing, &dir);
-        float angle = (float)acos(fromDir.w);
-        angle = angle + angle;
-        Vector3* ringDir = (Vector3*)mpSelectedObjectManipulator->v58()->v2c();
-        float turn = ringDir->x * fromDir.x + ringDir->y * fromDir.y + ringDir->z * fromDir.z;
-        float half = angle * (turn > 0.0f ? 0.5f : -0.5f);
-        float sn = sinf(half);
-        float cs = cosf(half);
-        Quaternion orient;
-        orient.x = sn * kMarkerAxisX;
-        orient.y = sn * kMarkerAxisY;
-        orient.z = sn * kMarkerAxisZ;
-        orient.w = cs;
+    const cSPVector3 direction = MarkerNormalized(MarkerDifference(*target, *(const Vector3*)mpSelectedObjectManipulator->v58()->v2c()));
+    if (MarkerDot(mFacing, direction) < kDotThreshold) {
+        cSPQuaternion turn(SP::QuaternionFromDirections(mFacing, direction));
+        float angle = acosf(turn.w);
+        angle += angle;
+
+        // The same turn around the marker's own axis; the sign says whether it goes up or down.
+        cUiObject* object = mpSelectedObjectManipulator->v58();
+        const cSPVector3 axis(turn.x, turn.y, turn.z);
+        if (MarkerDot(*(const Vector3*)object->v2c(), axis) > 0.0f)
+            (Quaternion&)turn = RotationAroundAxis(g_169dc7c, angle);
+        else
+            (Quaternion&)turn = RotationAroundAxis(g_169dc7c, -angle);
 
         cUiObject* marker = mpSelectedObjectManipulator->v58();
-        float frame[4];
-        FUN_007dcb00(frame, (const float*)&mFrameD0, (const float*)&orient);
-        marker->v3c(frame);
+        {
+            Quaternion product;
+            cSPQuaternion rotation(*(Quaternion*)FUN_007dcb00(&product.x, &mAnchorQuaternion.x, &turn.x));
+            marker->v3c(&rotation);
+        }
 
-        cUiObject* info = marker->vb8(0x36be278);
+        cMarkerInfo* info = (cMarkerInfo*)marker->vb8(0x36be278);
         if (info == 0)
             return;
-        cMarkerInfo* markerInfo = (cMarkerInfo*)info;
-        cUiObject* handler = markerInfo->mpField1a4;
+        cUiObject* handler = info->mpField1a4;
         if (handler == 0)
             return;
-        cUiObjectB* sub = (cUiObjectB*)handler->v0c(0x1186577);
-        if (sub == 0)
+        cUiObject* spatial = handler->v0c(0x1186577);
+        if (spatial == 0)
             return;
-        void* a2 = markerInfo->mSub34.v30();
-        void* a3 = sub->v2c(a2);
-        SP::cPlanetModelForMarkerValues* pm = SP::PlanetModelView();
-        float ctx[4];
-        sub->v3c(pm->FUN_00b7f1f0(ctx, a3, a2));
+        {
+            Quaternion orientation;
+            spatial->v3c(((cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation_2(&orientation, (const Vec3*)spatial->v2c(), (const Vec3*)info->mSub34.v30()));
+        }
     }
 }
 

@@ -938,31 +938,56 @@ void Prim::Update3(float dt, u32 id)
     }
 }
 
+// By value, like the scaling below: retail keeps a copy of the camera position in registers.
+static __forceinline float Length(cSPVector3 v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+static __forceinline cSPVector3 Scaled(cSPVector3 v, const float& scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+    return v;
+}
+
+static __forceinline cSPVector3 Normalized(cSPVector3 v)
+{
+    return Scaled(v, 1.0f / Length(v));
+}
+
+// The same length, summed from z.
+static __forceinline float LengthFromZ(cSPVector3 v)
+{
+    return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x);
+}
+
+static __forceinline cSPVector3 Difference(cSPVector3 a, const cSPVector3& b)
+{
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+    return a;
+}
+
 // @ 0x00ea5bc0
+// The camera's distance from the planet's surface (or water) below it.
 void Prim::Update4(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* viewer = vt::call0<void*>(SP::App(), 0x58);
+    SP::cViewer* viewer = (SP::cViewer*)vt::call0<void*>(SP::App(), 0x58);
     PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
-    float dist = 0.0f;
-    if (viewer != 0 && planet != 0) {
-        if (((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
-            float pos[3];
-            float cam1[3], cam2[3], out[3];
-            ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, (cSPVector3*)cam1, (cSPVector3*)cam2, 0);
-            float invLen = (float)(1.0 / sqrt((double)pos[0] * pos[0]
-                      + ((double)pos[1] * pos[1] + (double)pos[2] * pos[2])));
-            float dir[3];
-            dir[0] = invLen * pos[0];
-            dir[1] = pos[1] * invLen;
-            dir[2] = pos[2] * invLen;
-            float* r = planet->DirectionToSurfaceOrWaterPosition(out, dir);
-            dist = (float)sqrt(((double)(pos[2] - r[2]) * (pos[2] - r[2])
-                    + (double)(pos[1] - r[1]) * (pos[1] - r[1]))
-                    + (double)(pos[0] - r[0]) * (pos[0] - r[0]));
-        }
+    if (viewer != 0 && planet != 0 && ((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
+        cSPVector3 position, forward, up, surface;
+        viewer->GetCameraLocationInfo(&position, &forward, &up, 0);
+        cSPVector3 direction = Normalized(position);
+        const cSPVector3& ground =
+            *(const cSPVector3*)planet->DirectionToSurfaceOrWaterPosition(&surface, &direction.x);
+        SetValueDispatch(this, LengthFromZ(Difference(position, ground)));
+    } else {
+        SetValueDispatch(this, 0.0f);
     }
-    SetValueDispatch(this, dist);
 }
 
 // @ 0x00ea5d60
@@ -1014,28 +1039,22 @@ void Prim::Update8(float dt, u32 id)
 }
 
 // @ 0x00ea60a0
+// The planet's radius at the surface (or water) below the camera.
 void Prim::Update9(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* viewer = vt::call0<void*>(SP::App(), 0x58);
+    SP::cViewer* viewer = (SP::cViewer*)vt::call0<void*>(SP::App(), 0x58);
     PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
-    float v = 0.0f;
-    if (viewer != 0 && planet != 0) {
-        if (((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
-            float pos[3];
-            float cam1[3], cam2[3], out[3];
-            ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, (cSPVector3*)cam1, (cSPVector3*)cam2, 0);
-            float invLen = (float)(1.0 / sqrt((double)pos[0] * pos[0]
-                      + ((double)pos[1] * pos[1] + (double)pos[2] * pos[2])));
-            float dir[3];
-            dir[0] = invLen * pos[0];
-            dir[1] = invLen * pos[1];
-            dir[2] = pos[2] * invLen;
-            float* r = planet->DirectionToSurfaceOrWaterPosition(out, dir);
-            v = (float)sqrt(((double)r[0] * r[0] + (double)r[1] * r[1]) + (double)r[2] * r[2]);
-        }
+    if (viewer != 0 && planet != 0 && ((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
+        cSPVector3 position, forward, up, surface;
+        viewer->GetCameraLocationInfo(&position, &forward, &up, 0);
+        cSPVector3 direction = Normalized(position);
+        const cSPVector3& ground =
+            *(const cSPVector3*)planet->DirectionToSurfaceOrWaterPosition(&surface, &direction.x);
+        SetValueDispatch(this, sqrtf(ground.z * ground.z + ground.y * ground.y + ground.x * ground.x));
+    } else {
+        SetValueDispatch(this, 0.0f);
     }
-    SetValueDispatch(this, v);
 }
 
 // @ 0x00ea6230
