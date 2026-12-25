@@ -4386,25 +4386,13 @@ void hkConstraintSolverSetup_resetSolverBuffers(hkConstraintSolverResources& res
 	HK_RES(res, 0x10) = HK_RES(res, 0xf);
 }
 
-// Vector and matrix with Havok's inline member-wise copy; setZero() copies a zeroed vector into each column.
+// Vector with Havok's inline member-wise copy; the inverse inertia is cleared by copying a zeroed vector into each column.
 class __declspec(align(16)) hkVector4_s010a_4a70
 {
 public:
 	hkReal x, y, z, w;
 	__forceinline void setZero4() { x = y = z = w = 0; }
 	__forceinline void operator=(const hkVector4_s010a_4a70& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
-};
-struct hkMatrix3_s010a_4a70
-{
-	hkVector4_s010a_4a70 m_col0, m_col1, m_col2;
-	__forceinline void setZero()
-	{
-		hkVector4_s010a_4a70 zero;
-		zero.setZero4();
-		m_col0 = zero;
-		m_col1 = zero;
-		m_col2 = zero;
-	}
 };
 struct hkVelocityAccumulator_s010a_4a70
 {
@@ -4416,7 +4404,7 @@ struct hkVelocityAccumulator_s010a_4a70
 	hkVector4_s010a_4a70 m_angularVel;       // 0x20
 	hkVector4_s010a_4a70 m_invMasses;        // 0x30
 	hkVector4_s010a_4a70 m_scratch;          // 0x40
-	hkMatrix3_s010a_4a70 m_invInertia;       // 0x50
+	hkVector4_s010a_4a70 m_invInertia[3];    // 0x50, the columns of an hkMatrix3
 	__forceinline void setFixed()
 	{
 		m_type = 1;
@@ -4425,7 +4413,11 @@ struct hkVelocityAccumulator_s010a_4a70
 		m_linearVel.setZero4();
 		m_angularVel.setZero4();
 		m_scratch.setZero4();
-		m_invInertia.setZero();
+		hkVector4_s010a_4a70 zero;
+		zero.setZero4();
+		m_invInertia[0] = zero;
+		m_invInertia[1] = zero;
+		m_invInertia[2] = zero;
 	}
 };
 

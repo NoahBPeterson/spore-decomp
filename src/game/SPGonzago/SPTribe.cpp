@@ -38,6 +38,7 @@ extern "C" void* gPropertyList;          // 0x01581288
 #include "SP/cString.h"
 #include "SP/GameMode.h"
 #include "SP/cTribePlanner.h"
+#include "SP/LoadSaveHelp.h"
 #include <stddef.h>
 #include "SP/cActionCircle.h"
 #include "SP/cEmptyBubble.h"
@@ -1685,7 +1686,6 @@ extern "C" RwVector3* __cdecl FUN_00b6f0c0(cGameNounManager* mgr);            //
 // ---- items of slice s00c93a40 end
 
 // ---- items of slice s00c947d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-inline void* operator new(unsigned int, void* p) throw() { return p; }
 void* __cdecl operator_new(unsigned size, const char* file, int a, int b, int c, int d);   // 0xf473a0
 inline float AbsFloat(float f) { return f < 0.0f ? -f : f; }
 struct IRefCounted {
@@ -9640,7 +9640,6 @@ HotSpot* HotSpotMap::at(const uint32_t* key)
 }
 
 // ---- AddHotSpotsToProfile (0x00c9ad90) ----
-struct ProfileParent { bool AddChild(unsigned obj, const void* desc, const wchar_t* name); };  // 0x00695b40
 struct ProfileMapPair;
 struct ProfileMapIterator {
     ProfileMapPair*  mpNode;
