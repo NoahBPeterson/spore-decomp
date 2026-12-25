@@ -4275,156 +4275,154 @@ int cSPGameDataUFO::GetNextCollision(Vector3* pOut)
     return 0;
 }
 
-// ---- migrated from slice s00c3bfe0 (partial reconstruction) ----
-namespace mig_s00c3bfe0 {
-
-typedef unsigned int   U32p;
-typedef unsigned char  U8p;
-typedef unsigned short U16p;
-
-struct IRefObject_s00c3bfe0 {};
-struct RefHolder_s00c3bfe0 { IRefObject_s00c3bfe0* mpObject; };
-struct GlobalInvOwner { U32p md00[0xc]; void* mp30; };
-
-void* __cdecl FUN_00ffbe50();        // GetUFOSimulator
-__forceinline void* FUN_004a9b40(void* m, void* q) { return &::SP::QuaternionToMatrix(*(::rw::math::fpu::Matrix33Template<float, 0>*)m, *(const ::rw::math::fpu::QuaternionTemplate<float, 0>*)q); }
-extern GlobalInvOwner* g_pInvOwner16e0d08;
-extern float gF_168e534;
-
-struct Fn0108db30 { void* __thiscall f(); };
-struct Fn00ff3f00 { void* __thiscall f(); };
-static inline void* FUN_00f67d90(void* self) { return ((::SP::cTerrainEditor*)self)->GetCurrentTerrainSphere(); }
-static inline void* FUN_00a1ad60(void* self) { return ((::SP::cSPSimulatorSpaceGame*)self)->GetPlayerInventory(); }
-static inline void* FUN_0108db30(void* self) { return ((Fn0108db30*)self)->f(); }
-static inline void* FUN_00ff3f00(void* self) { return ((Fn00ff3f00*)self)->f(); }
-
-struct FnAD79D0  { void __thiscall f(void*, void*); };
-struct FnAD7AD0  { void __thiscall f(); };
-struct FnAE09B0  { void __thiscall f(int, void*, int); };
-struct FnAE0930  { void __thiscall f(const char*, int, int, int, int, int); };
-struct Fn1066D60 { void __thiscall f(); };
-struct Fn41CB40  { void __thiscall f(void*); };
-struct Fn104BD50p { int __thiscall f(); };
-struct FnToolMgr { void __thiscall f(void*); };
-
-struct cSPGameDataUFO_s00c3bfe0 {
-    RefHolder_s00c3bfe0 mRef7f0;
-    U8p mb77c;
-    U8p mb77d;
-    void* mp780;
-    void* mp788;
+struct ShipPoint_00c3c520 { float x, y, z; };
+// ---- the ship's destruction
+struct ShipPlace_00c3c520 {                     // a placed object: the ship's own base at +0x34, and the inventory's
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();                                            // +0x2c
+    virtual const rw::math::fpu::QuaternionTemplate<float, 0>& GetOrientation();        // +0x30
+    virtual float GetScale();                                                           // +0x34
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual float GetRadius();                                                          // +0x70
+    virtual float GetHeight();                                                          // +0x74
+};
+struct PlayerShip_00c3c520 {                    // what the simulator's GetPlayerInventory returns
+    char pad00[0x34];
+    ShipPlace_00c3c520 mPlace;
+};
+struct ShipEffect_00c3c520 {                    // SP::cIVisualEffect
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual void Start(int hard) = 0;                                                       // +0x08
+    virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0;
+    virtual void SetTransform(const cSPTransform& transform) = 0;                           // +0x18
+    virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3c() = 0; virtual void v40() = 0;
+    virtual void SetFloatParams(int param, const float* values, int count) = 0;             // +0x44
+    virtual void SetIntParams(int param, const uint32_t* values, int count) = 0;            // +0x48
+};
+struct ShipEffects_00c3c520 { virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual bool CreateVisualEffect(uint32_t id, int flags, ShipEffect_00c3c520** effect) = 0; };      // +0x2c
+struct ShipEffectRef_00c3c520 {                 // EA::AutoRefCount<SP::cIVisualEffect>
+    ShipEffect_00c3c520* mpObject;
+    ShipEffect_00c3c520** operator&()
+    {
+        if (mpObject) {
+            ShipEffect_00c3c520* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+struct ShipTool_00c3c520 {
+    virtual void v00() = 0;
+    virtual int AddRef() = 0;                   // +0x04
+    virtual int Release() = 0;                  // +0x08
+};
+struct ShipToolRef_00c3c520 {                   // EA::AutoRefCount of the active tool
+    ShipTool_00c3c520* mpObject;
+    ShipToolRef_00c3c520(ShipTool_00c3c520* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ~ShipToolRef_00c3c520() { if (mpObject) mpObject->Release(); }
+};
+extern "C" void __fastcall FUN_00ad79d0(void* self, int, const void* position, const void* orientation);   // 0x00ad79d0
+typedef void (__thiscall *InitCameraMessage_00c3c520)(void* self, const void* position, const void* orientation);
+struct C_00ad7ad0 { void FUN_00ad7ad0(); };
+struct ShipCameraMessage_00c3c520 {             // the trigger's camera message, 0x30 bytes
+    int   mWords[7];
+    float mHeight;                              // +0x1c
+    float mRadius;                              // +0x20
+    int   mWords24[3];
+    ~ShipCameraMessage_00c3c520() { ((C_00ad7ad0*)this)->FUN_00ad7ad0(); }
+};
+void* __cdecl FUN_00ffbe50();                   // 0x00ffbe50, the player's ship simulator
+static __forceinline PlayerShip_00c3c520* PlayerShip() { return (PlayerShip_00c3c520*)((::SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory(); }
+struct ShipMatrix_00c3c520 { float m[9]; };
+extern const ShipMatrix_00c3c520 kIdentityRotation_00c3c520;        // 0x0168e534
+extern const cSPVector3 kNoTranslation_00c3c520;                     // 0x0168e558
+struct ShipTransform_00c3c520 {                 // cSPTransform, with its constructor in view
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    cSPVector3     mTranslation;
+    float          mScale;
+    ShipMatrix_00c3c520 mRotation;
+    ShipTransform_00c3c520() : mFlags(0), mModificationCount(0), mTranslation(kNoTranslation_00c3c520), mScale(1.0f)
+    { ((rw::math::fpu::Matrix33Template<float, 0>&)mRotation).Assign((const rw::math::fpu::Matrix33Template<float, 0>&)kIdentityRotation_00c3c520); }
+    void SetRotation(const ShipMatrix_00c3c520& r) { mRotation = r; mFlags |= 2; mModificationCount++; }
+    void SetTranslation(const ShipPoint_00c3c520& p) { (ShipPoint_00c3c520&)mTranslation = p; mFlags |= 4; mModificationCount++; }
+    void SetScale(float s) { mScale = s; mModificationCount++; }
+};
+struct DyingShip_00c3c520 {                     // SP::cSPGameDataUFO, as this function sees it
+    char      pad000[0x34];
+    ShipPlace_00c3c520 mPlace;                  // +0x34
+    char      pad038[0x77c - 0x38];
+    bool      mbFlag77c;                        // +0x77c
+    bool      mbFlag77d;                        // +0x77d
+    uint32_t  mColor;                           // +0x780
+    uint32_t  mField784;
+    uint32_t  mSecondColor;                     // +0x788
+    char      pad78c[0x7f0 - 0x78c];
+    ShipEffectRef_00c3c520 mpDeathEffect;       // +0x7f0
     void StartPlayerDeathSequence();
 };
+struct ShipList_00c3c520 { ShipList_00c3c520* mpNext; };
+
+namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }                       // 0x00ae09b0
+struct cTriggerMgr { int PostTrigger(int, int, int, unsigned int*, int, int); };                      // 0x00ae0930
+struct cEmpire_s0108_db30 { void* GetShipList(); };                                                   // 0x0108db30
+namespace SP {
+struct cSPUISpace_s0106_6a40 { void FUN_01066d60(); };                                                // 0x01066d60
+}
+struct cSPToolManager_s0105_0070 { bool UseToolStop(cSPToolManager_s0105_0070*); };                   // 0x0104fa90
 
 // @ 0x00c3c520
-__declspec(noinline) void cSPGameDataUFO_s00c3bfe0::StartPlayerDeathSequence()
+void DyingShip_00c3c520::StartPlayerDeathSequence()
 {
-    U32p camBlock[0x18];
+    ((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+    ::SP::gpSpaceTokenTranslator->mpDestroyedUFO = (::SP::cGameData_s00c3_cd60*)PlayerShip();
 
-    void* nm = ::SP::NounManager();
-    FUN_00f67d90(nm);
-    void* inv = FUN_00a1ad60(FUN_00ffbe50());
-    g_pInvOwner16e0d08->mp30 = inv;
+    ShipCameraMessage_00c3c520 message;
+    ((InitCameraMessage_00c3c520)&FUN_00ad79d0)(&message, &PlayerShip()->mPlace.GetPosition(), &PlayerShip()->mPlace.GetOrientation());
+    message.mHeight = PlayerShip()->mPlace.GetHeight();
+    message.mRadius = PlayerShip()->mPlace.GetRadius();
+    ((Ns00ae08b0::cTriggerMgr*)::SP::TribeRelationshipManager())->PostAction(0x14a4c5f5, (int)&message, 0);
 
-    void* invA = FUN_00a1ad60(FUN_00ffbe50());
-    void* invB = FUN_00a1ad60(FUN_00ffbe50());
-    void* subA = (char*)invA + 0x34;
-    void* subB = (char*)invB + 0x34;
-    typedef void* (__thiscall* VGet)(void*);
-    void* argA = ((VGet)(*(void**)(*(char**)subA + 0x30)))(subA);
-    void* argB = ((VGet)(*(void**)(*(char**)subB + 0x2c)))(subB);
-    ((FnAD79D0*)camBlock)->f(argA, argB);
-
-    void* invF = FUN_00a1ad60(FUN_00ffbe50());
-    void* subF = (char*)invF + 0x34;
-    float fA = ((float (__thiscall*)(void*))(*(void**)(*(char**)subF + 0x74)))(subF);
-    void* invG = FUN_00a1ad60(FUN_00ffbe50());
-    void* subG = (char*)invG + 0x34;
-    float fB = ((float (__thiscall*)(void*))(*(void**)(*(char**)subG + 0x70)))(subG);
-    *(float*)&camBlock[7] = fA;
-    *(float*)&camBlock[8] = fB;
-
-    ((FnAE09B0*)::SP::TribeRelationshipManager())->f(0x14a4c5f5, camBlock, 0);
-
-    void* cnt = FUN_0108db30(FUN_00ffbe50());
-    const char* trig;
-    if (*(int*)cnt == (int)cnt) {
-        int ctx = ::GetUniverseContext();
-        trig = (ctx == 2) ? "SPG_PlayerDestroyed_PrePosse_Galaxy"
-                          : "SPG_PlayerDestroyed_PrePosse_NotGalaxy";
+    ShipList_00c3c520* const allies = (ShipList_00c3c520*)((cEmpire_s0108_db30*)FUN_00ffbe50())->GetShipList();
+    if (allies->mpNext == allies) {
+        if (GetUniverseContext() == 2)
+            ((::cTriggerMgr*)::SP::TribeRelationshipManager())->PostTrigger((int)"SPG_PlayerDestroyed_PrePosse_Galaxy", 1, 0, 0, 0, 0);
+        else
+            ((::cTriggerMgr*)::SP::TribeRelationshipManager())->PostTrigger((int)"SPG_PlayerDestroyed_PrePosse_NotGalaxy", 1, 0, 0, 0, 0);
     } else {
-        trig = "SPG_PlayerDestroyed_PostPosse";
-    }
-    ((FnAE0930*)::SP::TribeRelationshipManager())->f(trig, 1, 0, 0, 0, 0);
-
-    void* effects = ::SP::EffectsManager();
-    if (mRef7f0.mpObject != 0) {
-        IRefObject_s00c3bfe0* pOld = mRef7f0.mpObject;
-        mRef7f0.mpObject = 0;
-        ((void (__thiscall*)(void*))(*(void**)(*(char**)pOld + 4)))(pOld);
-    }
-    ((void (__thiscall*)(void*, int, int, RefHolder_s00c3bfe0*))(*(void**)(*(char**)effects + 0x2c)))
-        (effects, 0x4d42643, 0, &mRef7f0);
-
-    void* p66a0 = FUN_010666a0();
-    ((Fn1066D60*)p66a0)->f();
-
-    if (mb77c) {
-        mb77c = 0;
-        mb77d = 1;
+        ((::cTriggerMgr*)::SP::TribeRelationshipManager())->PostTrigger((int)"SPG_PlayerDestroyed_PostPosse", 1, 0, 0, 0, 0);
     }
 
-    void* tool = FUN_00ff3f00(FUN_00a1ad60(::SP::SpaceGameGet()));
-    if (tool != 0) {
-        ((void (__thiscall*)(void*))(*(void**)(*(char**)tool + 4)))(tool);
-        if (((Fn104BD50p*)tool)->f()) {
-            ((FnToolMgr*)::SP::ToolManager())->f(tool);
-        }
+    ((ShipEffects_00c3c520*)::SP::EffectsManager())->CreateVisualEffect(0x4d42643, 0, &mpDeathEffect);
+    ((::SP::cSPUISpace_s0106_6a40*)FUN_010666a0())->FUN_01066d60();
+    if (mbFlag77c) {
+        mbFlag77c = false;
+        mbFlag77d = true;
     }
 
-    if (mRef7f0.mpObject != 0) {
-        IRefObject_s00c3bfe0* p = mRef7f0.mpObject;
-        U32p pair[2];
-        pair[0] = (U32p)mp780;
-        pair[1] = (U32p)mp788;
-        ((void (__thiscall*)(void*, int, void*, int))(*(void**)(*(char**)p + 0x48)))
-            (p, 6, pair, 2);
+    ShipToolRef_00c3c520 tool((ShipTool_00c3c520*)((::SP::cAppModeEditorBase*)((::SP::cSPSimulatorSpaceGame*)::SP::SpaceGameGet())->GetPlayerInventory())->GetPhysicsWorld());
+    if (tool.mpObject && ((::Fn104BD50*)tool.mpObject)->f())
+        ((cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStop((cSPToolManager_s0105_0070*)tool.mpObject);
 
-        void* loco = (char*)this + 0x34;
-        float trans;
-        trans = ((float (__thiscall*)(void*))(*(void**)(*(char**)((char*)this + 0x34) + 0x34)))(loco);
-        ((void (__thiscall*)(void*, int, void*, int))(*(void**)(*(char**)p + 0x44)))
-            (p, 1, &trans, 1);
-
-        U32p mat[9];
-        ((Fn41CB40*)mat)->f(&gF_168e534);
-        void* q = ((void* (__thiscall*)(void*))(*(void**)(*(char**)((char*)this + 0x34) + 0x30)))(loco);
-        U32p qt[9];
-        void* pm = FUN_004a9b40(qt, q);
-        memcpy(mat, pm, 36);
-
-        void* v = ((void* (__thiscall*)(void*))(*(void**)(*(char**)((char*)this + 0x34) + 0x2c)))(loco);
-        struct ActionArg {
-            U16p flags; U16p count; U32p v0; U32p v1; U32p v2; float f;
-        };
-        ActionArg aa;
-        aa.flags = 4;
-        aa.count = 2;
-        aa.v0 = ((U32p*)v)[0];
-        aa.v1 = ((U32p*)v)[1];
-        aa.v2 = ((U32p*)v)[2];
-        aa.f = trans;
-        ((void (__thiscall*)(void*, ActionArg*))(*(void**)(*(char**)p + 0x18)))(p, &aa);
-        ((void (__thiscall*)(void*, int))(*(void**)(*(char**)p + 8)))(p, 0);
+    if (mpDeathEffect.mpObject) {
+        uint32_t colors[2];
+        colors[0] = mColor;
+        colors[1] = mSecondColor;
+        mpDeathEffect.mpObject->SetIntParams(6, colors, 2);
+        const float scale = mPlace.GetScale();
+        mpDeathEffect.mpObject->SetFloatParams(1, &scale, 1);
+        ShipTransform_00c3c520 transform;
+        ShipMatrix_00c3c520 rotation;
+        transform.SetRotation((const ShipMatrix_00c3c520&)::SP::QuaternionToMatrix((rw::math::fpu::Matrix33Template<float, 0>&)rotation, mPlace.GetOrientation()));
+        transform.SetTranslation((const ShipPoint_00c3c520&)mPlace.GetPosition());
+        transform.SetScale(scale);
+        mpDeathEffect.mpObject->SetTransform((const cSPTransform&)transform);
+        mpDeathEffect.mpObject->Start(0);
     }
-
-    if (tool != 0)
-        ((void (__thiscall*)(void*))(*(void**)(*(char**)tool + 8)))(tool);
-
-    ((FnAD7AD0*)camBlock)->f();
 }
 
-} // namespace mig_s00c3bfe0
 __forceinline void Fn3be70::f(void* p) { ((cSPGameDataUFO_s00c3_ae70*)this)->SetHeading((const cSPVector3*)p); }   // 0x00c3be70
 __forceinline float cSPGameDataUFO_s00c3_ae70::GetScaleFactor() { return ((::mig_s00c3a180::cSPGameDataUFO_s00c3a180*)this)->GetContextScale(); }   // 0x00c3ad40
 __forceinline float cSteered::GetFollowDist() { return ((cSPGameDataUFO_s00c3_ae70*)this)->GetScaleRadius(); }
@@ -4432,7 +4430,7 @@ __forceinline void cSteered::SetTargetDist(float d) { ((UFO*)this)->func3daa0(d)
 __forceinline void cSteered::SetFollow(float w, const cSPVector3* v) { ((UFO*)this)->func3db50(*(void**)&w, (void*)v); }
 __forceinline float cSteerConfig::GetBlend() { return ((cSteerConfig_s00c3_7470*)this)->GetBlend(); }
 __forceinline float cSteerConfig::GetGalaxyWarpTime(int kind, int mode, float dist) { return ((cUFOKinestheticsTuning_s00c3_a180*)this)->GetGalaxyWarpTime(kind, mode, dist); }
-namespace SP { __forceinline void cSPGameDataUFO_s00c3_cd60::StartPlayerDeathSequence() { ((::mig_s00c3bfe0::cSPGameDataUFO_s00c3bfe0*)this)->StartPlayerDeathSequence(); } }   // 0x00c3c520
+namespace SP { __forceinline void cSPGameDataUFO_s00c3_cd60::StartPlayerDeathSequence() { ((::DyingShip_00c3c520*)this)->StartPlayerDeathSequence(); } }   // 0x00c3c520
 
 // @ 0x00c3c810
 void __stdcall FUN_00c3c810(ListNodeBase* pHead, const CollisionInfo* pValue)
