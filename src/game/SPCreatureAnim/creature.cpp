@@ -3328,10 +3328,6 @@ __declspec(noinline) bool SameCaps(const creature_part_caps_holder* a, const cre
 }
 }  // namespace nSPCreatureAnim
 
-// @ 0x009b3180
-void __fastcall FUN_009b3180(void* self)
-{ (void)self; }
-
 // @ 0x009b33f0
 namespace nSPCreatureAnim {
 float __cdecl GetAnimationBlend(int obj) {
@@ -3446,6 +3442,65 @@ struct creature_body_static_view {
 };
 #pragma pack(pop)
 // ---- items of slice s009b3180 end
+
+static __forceinline void SetVec3(cbs_vec3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+struct cbs_empty_caps : cbs_caps { cbs_empty_caps() { memset(data, 0, sizeof(data)); } };
+
+// @ 0x009b3180
+void creature_body_static_view::Clear()
+{
+  name[0] = 0;
+  group_id = 0;
+  instance_id = 0;
+  SetVec3(rest_center, 0.0f, 0.0f, 0.0f);
+  rest_parent_rel_orientation_q.y = 0.0f;
+  rest_parent_rel_orientation_q.z = 0.0f;
+  rest_parent_rel_orientation_q.w = 1.0f;
+  rest_parent_rel_orientation_q.x = 0.0f;
+  // both are the identity
+  rest_orientation_q.x = rest_parent_rel_orientation_q.x;
+  (cbs_vec3&)rest_orientation_q.y = (const cbs_vec3&)rest_parent_rel_orientation_q.y;
+  SetVec3(local_half_extents, 0.0f, 0.0f, 0.0f);
+  SetVec3(local_original_r, 0.0f, 0.0f, 0.0f);
+  caps_block = cbs_empty_caps();
+  first_child_bidx = -1;
+  symmetric_bidx = -1;
+  parent_bidx = -1;
+  bidx = -1;
+  num_all_children = 0;
+  num_children = 0;
+  parent = 0;
+  bone_idx = 0;
+  first_child = 0;
+  field_21c = -1;
+  submesh_bone_name[0] = 0;
+  SetVec3(submesh_origin, 0.0f, 0.0f, 0.0f);
+  SetVec3(field_330, 0.0f, 0.0f, 0.0f);
+  field_33c = -1;
+  left_handed = 0;
+  SetVec3(local_joint_r, 0.0f, 0.0f, 0.0f);
+  SetVec3(parent_local_joint_r, 0.0f, 0.0f, 0.0f);
+  field_35c = 0.0f;
+  field_360 = 0.0f;
+  field_364 = 0.0f;
+  field_368 = 0.0f;
+  field_36c = 0.0f;
+  field_370 = 0;
+  field_371 = 0;
+  SetVec3(field_374, 0.0f, 0.0f, 0.0f);
+  block_380[0] = 0;
+  field_428 = -1;
+  field_42c = 0;
+  field_424 = -1;
+  field_430 = -1;
+  SetVec3(field_434, 0.0f, 0.0f, 0.0f);
+  field_444 = -1;
+  field_440 = -1;
+  // foot_chain_rest_r, its length, and foot_chain_rest_vector
+  SetVec3((cbs_vec3&)field_448, 0.0f, 0.0f, 0.0f);
+  field_454 = 0.0f;
+  SetVec3((cbs_vec3&)field_458, 0.0f, 0.0f, 0.0f);
+}
 
 // @ 0x009b3490
 creature_body_static_view& creature_body_static_view::operator=(
