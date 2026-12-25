@@ -878,3 +878,7 @@ namespace EA { namespace Audio { namespace Eapd { t_symbol gListSymB; } } }  // 
 namespace EA { namespace Audio { namespace Eapd { t_symbol gListSym3; } } }  // 0x01675400
 namespace EA { namespace Audio { namespace Eapd { t_symbol gObjectSym; } } }  // 0x016758a4
 namespace EA { namespace Audio { namespace Eapd { t_symbol gClassLoadSymbol; } } }  // 0x016753ec
+
+// The save function of classes that are not patchable: nothing to write. The linker folded it with the other empty
+// functions at 0x00c2e4e0.
+namespace EA { namespace Audio { namespace Eapd { void class_nosavefn(t_text*, t_binbuf*) {} } } }
