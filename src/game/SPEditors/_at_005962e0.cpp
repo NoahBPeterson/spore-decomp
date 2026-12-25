@@ -3,6 +3,19 @@
 #include <string.h>
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    int GetNextBucketCount(unsigned int);  // 0x00921360
+    int GetBucketCount(int);               // 0x009213c0
+};
+namespace FixedHash {
+unsigned int GetPrevBucketCount(unsigned int);  // 0x00921340
+}
+struct HashBase {  // defined in SPAudio/AudioSound.cpp
+    void DoFreeNodes(void*, unsigned int) throw();  // 0x00a1b6c0
+};
 namespace SP {
 struct cFilterTarget {  // defined in SPEditors/SPCollectableItems.cpp
     bool Rejects(unsigned __int64);  // 0x00595110
@@ -716,7 +729,6 @@ struct sp_vector {
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
 };
 
-uint32_t GetPrevBucketCountOnly(uint32_t n);   // 0x00921340
 extern void* gpEmptyBucketArray[];   // 0x0154df28
 
 // eastl::fixed_hash_map<uint32_t, int, 8, 9>
@@ -739,7 +751,7 @@ struct CategoryCountMap {
     node_type** DoAllocateBuckets(uint32_t n);                                 // 0x005940e0
     void DoRehash(uint32_t nNewBucketCount);                                   // 0x00594150
     int& operator[](const uint32_t& key);                                      // 0x00596130
-    void DoFreeNodes(node_type** pBucketArray, uint32_t n);                    // 0x00A1B6C0
+    void DoFreeNodes(node_type** pBucketArray, uint32_t n) { ((::HashBase*)this)->DoFreeNodes(pBucketArray, n); }
     iterator begin()
     {
         iterator i(mpBucketArray);
@@ -766,7 +778,7 @@ void CategoryCountMap::BaseConstruct(uint32_t nBucketCount, const Hash&, const E
     mRehashPolicy.mfGrowthFactor = 2.0f;
     mRehashPolicy.mnNextResize = 0;
     mAllocator.mpHead = 0;
-    ((eastl::fixed_pool_base*)&mAllocator)->init(mNodeBuffer, 8 * sizeof(node_type), sizeof(node_type), 4, 0);
+    ((::FixedPool*)&mAllocator)->init((unsigned char*)mNodeBuffer, 8 * sizeof(node_type), sizeof(node_type), 4, 0);
     mAllocator.mpPoolBegin = mNodeBuffer;
     mAllocator.mpCapacity = mNodeBuffer + 8 * sizeof(node_type);
     mAllocator.mnNodeSize = sizeof(node_type);
@@ -775,18 +787,18 @@ void CategoryCountMap::BaseConstruct(uint32_t nBucketCount, const Hash&, const E
         mnBucketCount = 1;
         mpBucketArray = (node_type**)gpEmptyBucketArray;
     } else {
-        mnBucketCount = mRehashPolicy.GetBucketCount(nBucketCount);
+        mnBucketCount = ((::PoolRehashPolicy*)&mRehashPolicy)->GetNextBucketCount(nBucketCount);
         mpBucketArray = DoAllocateBuckets(mnBucketCount);
     }
 }
 
 CategoryCountMap::CategoryCountMap(const Hash& hashFunction, const EqualTo& predicate)
 {
-    BaseConstruct(GetPrevBucketCountOnly(9), hashFunction, predicate, mBucketBuffer);
+    BaseConstruct(FixedHash::GetPrevBucketCount(9), hashFunction, predicate, mBucketBuffer);
     mRehashPolicy.mfMaxLoadFactor = 10000.0f;
     mRehashPolicy.mfGrowthFactor = 2.0f;
     mRehashPolicy.mnNextResize = 0;
-    const uint32_t nBuckets = mRehashPolicy.GetBucketCount(mnElementCount);
+    const uint32_t nBuckets = ((::PoolRehashPolicy*)&mRehashPolicy)->GetBucketCount(mnElementCount);
     if (nBuckets > mnBucketCount)
         DoRehash(nBuckets);
 }
