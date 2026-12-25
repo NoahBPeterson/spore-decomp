@@ -48,11 +48,7 @@ class MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
 public:
     void SetResize(int, float);  // 0x0093bb40
 }; } }
-namespace EA {
-namespace IO {
-struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
-    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
-}; } }
+#include "EA/IO/MemoryStreamStandIns.h"
 void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self);  // 0x0093bde0
 using rw::graphics::DeviceInfo;
 using EA::ResourceMan::Key;

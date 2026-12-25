@@ -83,11 +83,7 @@ struct SynthPred { void* p; };
 void FUN_008daef0(unsigned int*, unsigned int*, SynthPred);  // 0x008daef0
 bool CreateTempFileW(wchar_t*, wchar_t const*, wchar_t const*, wchar_t const*);  // 0x00932580
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
-namespace EA {
-namespace IO {
-struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
-    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
-}; } }
+#include "EA/IO/MemoryStreamStandIns.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 using EA::ResourceMan::PFRecordInfo;

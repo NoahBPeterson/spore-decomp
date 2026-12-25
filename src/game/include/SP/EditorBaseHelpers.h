@@ -37,7 +37,7 @@ struct cWString {
     cWString& assign(const wchar_t* pFirst, const wchar_t* pLast);   // 0x00423650
     const wchar_t* c_str() const { return mpBegin; }
     void AllocateSelf(uint32_t n);                // 0x00429760
-    void RangeInitialize(const wchar_t* s);       // 0x00579a90
+    __declspec(noalias) void RangeInitialize(const wchar_t* s);   // 0x00579a90, writes only the string itself
 };
 // A vector of ints (begin, end) cleared by 0x005810a0; adding clear() to eastl::vector changes c2force rows elsewhere.
 struct cBoolVec {

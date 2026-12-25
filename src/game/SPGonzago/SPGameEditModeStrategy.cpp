@@ -925,6 +925,8 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
 
 #include "eastl/string.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/MemoryStreamStandIns.h"
+#include "SP/EditorBaseHelpers.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Manager.h"
@@ -935,7 +937,6 @@ extern "C" char FUN_008ddb90(void* self, int a2, int a3, int a4, int a5);   // 0
 extern "C" void* FUN_006980e0(EA::IO::IStream* stream, unsigned* position) throw(...);      // 0x006980e0
 extern "C" void* FUN_00698100(EA::IO::IStream* stream, unsigned* orientation) throw(...);   // 0x00698100
 extern wchar_t gEmptyString16[];                                        // 0x01667bac
-struct cWString { __declspec(noalias) void RangeInitialize(const wchar_t* s); };            // 0x00579a90
 namespace EA { namespace IO {
 bool WriteUint32(IStream* stream, const uint32_t* data, uint32_t count, int endian);   // 0x0093aa70
 bool WriteUint16(IStream* stream, const uint16_t* data, uint32_t count, int endian);   // 0x0093a9d0
@@ -945,9 +946,8 @@ public:
     void SetResize(int index, float value);                             // 0x0093bb40
     void* mWords[9];
 };
-class MemoryStream_s0093_b9e0 { public: bool SetSizeEx(uint32_t size); };   // 0x0093c130
 } }
-struct MemoryStream_s0093_ba70 { int GetData(); };                      // 0x0093ba70
+struct C_0093ba70 { int Get(); };                                       // 0x0093ba70, the stream's data
 struct ScenarioString : eastl::basic_string<wchar_t> {
     ScenarioString() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
     ScenarioString(const wchar_t* s) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(s); }
@@ -1040,7 +1040,7 @@ bool SaveScenario(const wchar_t* pName)
     ScenarioString fileName;
     fileName.sprintf(L"%ls.scn", pName);
     manager->SetKeyName(key, fileName.c_str());
-    const bool written = ((bool (__cdecl*)(void*, int, int, int, int))FUN_008ddb90)(database, (int)&key, ((MemoryStream_s0093_ba70*)stream.mpObject)->GetData(), stream->GetSize(), 1);
+    const bool written = ((bool (__cdecl*)(void*, int, int, int, int))FUN_008ddb90)(database, (int)&key, ((C_0093ba70*)stream.mpObject)->Get(), stream->GetSize(), 1);
     stream->Close();
     return written;
 }
