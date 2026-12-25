@@ -1,5 +1,4 @@
 00ec0d00 370 9-way stimulus dispatch; jump-table body layout, inline vector walks and leftover-stack-arg c7d090 call diverge
-00ec0f70 732 target-acquire stimulus; 16-byte key frame, nested loops and vtable chain reorder heavily
 00ec11c0 0 other: moved from match/slices/s00ec0a40/s00ec0a40.cpp
 00ec1320 0 other: moved from match/slices/s00ec0a40/s00ec0a40.cpp
 00ec1830 1633 diff complete SP::PICK_UP_OBJECT_Tick state machine fully reconstructed (switch on st->mState, target/box/radius gather, position normalisation, animation/interface calls); instruction selection and scheduling differ throughout the 1.8 KB body. difftest FAIL (5/7 valid inputs: wild read at eip=30000022 via a virtual slot on the synthetic target). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
