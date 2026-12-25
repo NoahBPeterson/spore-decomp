@@ -327,7 +327,9 @@ struct eastl_wstring {
     void Append(const wchar_t* pText);                  // 0x005c3d90
 };
 struct WStr {  // defined in SPGonzago/SPCinematicManager.cpp
+    int mWords[4];
     WStr(const wchar_t* s, int unused);   // 0x0041df50
+    __forceinline ~WStr() { ((WideStr*)this)->DeallocateSelf(); }
 };
 struct eastl_u32vec {
     uint32_t* mpBegin;                                  // +0x00
@@ -403,8 +405,9 @@ public:
 
 virtual void v04();
 virtual void v08();
-    virtual void* v0c();                                // +0x0c (slot 3)
-    PV8 PV8 PV8 PV8 PV4 PV PV                          // slots 3..40
+    virtual void* v0c();                                // +0x08 (slot 2)
+    virtual const wchar_t* GetTextString();             // +0x0c (slot 3)
+    PV4 PV2 PV PV8 PV8 PV8 PV4 PV PV                    // slots 4..40
     virtual void vA4(uint32_t owner);                   // +0xa4 (slot 41)
     virtual void vA8();                                 // +0xa8 (slot 42)
     virtual void vAC(uint32_t owner);                   // +0xac (slot 43)
@@ -1840,78 +1843,87 @@ extern "C" int __cdecl FUN_00dd0dc0(void)
     return 0;
 }
 
+struct PairUW;
+void __fastcall PairDestroy(PairUW* self);                      // 0x006886e0
+struct DisplayToken {                   // pair<uint, wstring>: a token's id and its text
+    uint32_t      mID;
+    eastl_wstring mText;
+    int           mAllocator;
+    __forceinline DisplayToken(uint32_t id)
+    {
+        mText.mpBegin = gEmptyString16;
+        mText.mpEnd = gEmptyString16;
+        mText.mpCapacity = gEmptyString16 + 1;
+        mID = id;
+    }
+    __forceinline ~DisplayToken() { PairDestroy((PairUW*)this); }
+};
+struct TokenManager { PV8 virtual struct TokenFormatter* GetFormatter(); };   // +0x20
+struct TokenFormatter {                 // the localised text formatter
+    PV8 PV2 PV PV
+    virtual void Format(SP::cString* text, const DisplayToken* tokens, int count);   // +0x30
+};
+typedef void (__thiscall* PlanetCall)(void*);
+typedef int (__thiscall* PlanetKind)(void*);
+typedef const wchar_t** (__thiscall* CivText)(void*);
+struct NameAllocator { NameAllocator() {} };
+struct ShownName : WStr {               // the card's text as a wstring
+    __forceinline ShownName(AssetDiscovery_DataCStr* data, const NameAllocator& allocator) : WStr(data->GetTextString(), (int)&allocator) {}
+};
 // @ 0x00dd0e10
 const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
 {
-    eastl_wstring* pText = (eastl_wstring*)v0c();
-    if (pText == 0)
-        return 0;
-
-    switch (mField_84) {
-    case 1:
-        {
-            eastl_wstring local;
-            local.mpBegin = gEmptyString16;
-            local.mpEnd = gEmptyString16;
-            local.mpCapacity = (void*)0x1667bae;
-            if (mField_88 == 2) {
-                local.Append(pText->mpBegin);
-                mString.Load(0xad56080c, 0x95b72bu, L"~Epic");
-            } else if (mField_88 == 3) {
-                local.Append(pText->mpBegin);
-                mString.Load(0xad56080c, 0x94acb6f7u, L"~MiniBoss");
-            } else {
-                return 0;
+    const wchar_t* text = GetTextString();
+    NameAllocator allocator;                         // an empty object
+    if (text) {
+        switch (mField_84) {
+        case 1: {
+            DisplayToken token(0xcaa303ac);
+            switch (mField_88) {
+            case 2:
+                token.mText.Append(text);
+                mString.Load(0xad56080c, 0x595b72b, L"~Epic");
+                break;
+            case 3:
+                token.mText.Append(text);
+                mString.Load(0xad56080c, 0x94acb6f7, L"~MiniBoss");
+                break;
+            default:
+                return text;
             }
-            {
-                IMgr67de40* pMgr = (IMgr67de40*)StatusDisplay();
-                IPropertyHandle* pH = pMgr->v20();
-                ((IHaveProp12*)pH)->GetPropertyAt12(&mString, 0, 1);
+            ((TokenManager*)StatusDisplay())->GetFormatter()->Format(&mString, &token, 1);
+            text = mString.c_str();
+            break;
+        }
+        case 2:
+            if (mField_88 != 0x53dbcf1 && mField_88 != 0x53dbcf3)
+                LoadColorNames(&ShownName(this, allocator), mField_88, 0, &mString);
+            else
+                LoadColorNames(&ShownName(this, allocator), mField_88, 0xe, &mString);
+            text = mString.c_str();
+            break;
+        case 4:
+            if (mField_88 != 0x53dbcf1 && mField_88 != 0x53dbcf3)
+                LoadColorNames(&ShownName(this, allocator), mField_88, 1, &mString);
+            else
+                LoadColorNames(&ShownName(this, allocator), mField_88, 0xd, &mString);
+            text = mString.c_str();
+            break;
+        case 5:
+            if (void* const planet = vB8()) {
+                ((PlanetCall)&FUN_00b8d8f0)(planet);
+                if (void* const record = FUN_00b8de30(planet)) {
+                    if (((PlanetKind)&FUN_00bb9ae0)(record) == 5) {
+                        const unsigned int empire = (unsigned int)((SP::cGameNounManager*)record)->GetAvatar();
+                        if (void* const civ = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empire))
+                            text = *((CivText)&CivData_GetCities)(civ);
+                    }
+                }
             }
-            return mString.c_str();
-        }
-    case 2:
-        {
-            eastl_wstring local;
-            ((WStr*)&local)->WStr::WStr(pText->mpBegin, 0);
-            if (mField_88 == 0x53dbcf1u || mField_88 == 0x53dbcf3u)
-                LoadColorNames(&local, mField_88, 0xe, &mString);
-            else
-                LoadColorNames(&local, mField_88, 0, &mString);
-            ((WideStr*)&local)->DeallocateSelf();
-            return mString.c_str();
-        }
-    case 4:
-        {
-            eastl_wstring local;
-            ((WStr*)&local)->WStr::WStr(pText->mpBegin, 0);
-            if (mField_88 == 0x53dbcf1u || mField_88 == 0x53dbcf3u)
-                LoadColorNames(&local, mField_88, 0xd, &mString);
-            else
-                LoadColorNames(&local, mField_88, 1, &mString);
-            ((WideStr*)&local)->DeallocateSelf();
-            return mString.c_str();
-        }
-    case 5:
-        {
-            void* p = vB8();
-            if (p == 0)
-                return 0;
-            FUN_00b8d8f0(p);
-            void* q = FUN_00b8de30(p);
-            if (q == 0)
-                return 0;
-            if ((uint32_t)(uintptr_t)FUN_00bb9ae0(q) != 5)
-                return 0;
-            void* pAvatar = ((SP::cGameNounManager*)q)->GetAvatar();
-            void* pStar = (StarManagerObj*)SP::StarManager();
-            void* pCiv = (void*)(uintptr_t)((cStarManager_s00ba_8830*)pStar)->GetEmpireByID((uint32_t)(uintptr_t)pAvatar);
-            if (pCiv == 0)
-                return 0;
-            return *(const wchar_t**)CivData_GetCities(pCiv);
+            break;
         }
     }
-    return pText->mpBegin;
+    return text;
 }
 
 // @ 0x00dd1070
