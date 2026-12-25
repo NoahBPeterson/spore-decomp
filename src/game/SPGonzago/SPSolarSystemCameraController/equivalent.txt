@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ??0cSPSpacePlanetCameraController_s0101_9f50@@QAE@PAUIRefCounted@@@Z  0101a9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

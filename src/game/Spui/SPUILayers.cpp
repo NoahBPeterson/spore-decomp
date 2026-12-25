@@ -23,6 +23,7 @@
 #include "cSPBoundingBox.h"
 #include "sse_helpers.h"
 #include "cSPTransform.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include "cSPUILayeredObject.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
@@ -59,28 +60,18 @@ extern "C" char sVtblModelsRenderer1[];                                     // 0
 extern "C" char sVtblModelsRenderer0[];                                     // 0x01417e18
 extern "C" char sVtblLayeredObject[];                                       // 0x01417dc4
 extern "C" char sVtblCustomRendererBase0[];                                 // 0x014426a0
-extern "C" char g_allocName_13f6b3c[];                                              // 0x013f6b3c
+extern "C" const char kAllocNameUI[];                                                 // 0x013f6b3c
 
-extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
+namespace SP { extern cDirectPropertyList* sAppProperties; }                // 0x015fd918
 extern float sDefaultModelRot[9];
 extern float sDefaultModelTx, sDefaultModelTy, sDefaultModelTz;
 
 // Retail helpers and allocators
-void __fastcall ViewerCtor(cViewer* viewer);                                // 0x007c3f70
-void __fastcall ViewerShutdown(cViewer* viewer);                            // 0x007c3ba0
-void __fastcall ViewerDtor(cViewer* viewer);                                // 0x007c4000
 void __fastcall ViewerInit(cViewer* viewer, int unused, int flags);         // 0x007c4dd0
 void __fastcall ViewerSetRect(cViewer* viewer, void* unused, const RectT<int>* rect); // 0x007c4a60
-void __fastcall ViewerSetAspect(cViewer* viewer, void* unused, float aspect); // 0x007c4b50
 void __fastcall ViewerClear(cViewer* viewer, void* unused, int flags);      // 0x007c3c50
-void __fastcall ViewerSetViewport(cViewer* viewer, void* unused, int x, int y, int w, int h); // 0x007c5310
-void __fastcall ViewerSetFov(cViewer* viewer, void* unused, float fov);     // 0x007c53d0
-void __fastcall ViewerSetNearFar(cViewer* viewer, void* unused, float d);   // 0x007c4ba0
-void __fastcall ViewerSnapshot(cViewer* viewer, void* unused, cSPTransform* state); // 0x007c40f0
-void __fastcall ViewerSubmit(cViewer* viewer, void* unused, cSPTransform* state);   // 0x007c4d00
-void __fastcall TransformInit(cSPTransform* state);                           // 0x00409930
 void __fastcall BoundingBox_TransformBy(cSPBoundingBox* box, void* unused, const cSPTransform* xform); // 0x00409dd0
-void __fastcall DestroyFixedLayerVec(void* vec);                            // 0x008e2b20
+struct FixedPtrVec { void Free(); };                                          // 0x008e2b20, UTFSpore_Win32/Document.cpp
 void __fastcall DestroyObjectVec(void* vec);                                // 0x005c7f10
 extern "C" void __cdecl FUN_0082e4b0(SP::cRenderStats* stats) throw(...);                    // 0x0082e4b0
 extern "C" SP::cRenderStats* __cdecl FUN_0082e4a0() throw(...);                          // 0x0082e4a0
@@ -461,7 +452,10 @@ struct LayeredObject {
     void CameraLocZoom(float* outVec3, float* outZoom);                     // 0x0080dfe0
     bool RenderBegin(int id);                                               // 0x0080e270
     LayeredObject* ctor();                                                  // 0x0080e850
-    bool RemoveModel(RetailMWModel* model);                                 // 0x0080e980
+    __forceinline bool RemoveModel(RetailMWModel* model)                    // 0x0080e980
+    {
+        return ((cSPUILayeredObject*)this)->RemoveModel((SP::cMWModel*)model);
+    }
     void dtor();                                                            // 0x0080ead0
     RetailMWModel* AddModel(RetailMWModel* model);                          // 0x0080fc50
 };
@@ -959,28 +953,27 @@ bool LayeredObject::RenderBegin(int id)
     int ix = mLastRect.mLeft;
     int iy = mLastRect.mTop;
 
-    ViewerSetViewport(mpViewer, 0, ix, iy, iw, ih);
+    mpViewer->SetViewport(ix, iy, iw, ih);
     float fw = iw;
     float fh = ih;
-    ViewerSetAspect(mpViewer, 0, fw / fh);
+    mpViewer->SetAspectRatio(fw / fh);
     if (mbOnlyUpdateViewport) return true;
 
-    ViewerSetFov(mpViewer, 0, 50.0f);
-    ViewerSetNearFar(mpViewer, 0, 0.01f);
+    mpViewer->SetViewAngleY(50.0f);
+    mpViewer->SetNearClip(0.01f);
 
     float camPos[3];
     float zoom;
     CameraLocZoom(camPos, &zoom);
 
     cSPTransform cs;
-    TransformInit(&cs);
-    ViewerSnapshot(mpViewer, 0, &cs);
+    mpViewer->GetTransform(&cs);
     cs.mFlags |= 4;
     ++cs.mModificationCount;
     cs.mTranslation.x = camPos[0] - zoom * cs.mRotation.yAxis.x;
     cs.mTranslation.y = camPos[1] - zoom * cs.mRotation.yAxis.y;
     cs.mTranslation.z = camPos[2] - zoom * cs.mRotation.yAxis.z;
-    ViewerSubmit(mpViewer, 0, &cs);
+    mpViewer->SetBasisPtr(&cs);
     return true;
 }
 
@@ -1036,10 +1029,9 @@ void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, 
 // The layered object as a real class: a counted base, members that construct themselves (a vector, the model
 // transform, the last rectangle), a viewer made in the constructor and a counted pointer to its window procedure.
 struct LayerVec3Data_0080e850 { float x, y, z; };
-extern LayerVec3Data_0080e850 gLayerOrigin_0080e850;        // 0x0164cd08
-struct LayerMatrix_0080e850 {
-    float m[9];
-    LayerMatrix_0080e850(const LayerMatrix_0080e850& other);   // 0x0041cb40
+LayerVec3Data_0080e850 gLayerOrigin_0080e850 = { 0.0f, 0.0f, 0.0f };        // 0x0164cd08
+struct LayerMatrix_0080e850 : rw::math::fpu::Matrix33Template<float, 0> {
+    __forceinline LayerMatrix_0080e850(const LayerMatrix_0080e850& other) { Assign(other); }   // 0x0041cb40
 };
 extern LayerMatrix_0080e850 gLayerIdentity_0080e850;       // 0x0164ce30
 struct LayerVec3_0080e850 {
@@ -1132,7 +1124,7 @@ struct LayeredObject_0080e850 : LayerRefCount_0080e850 {
 };
 
 // @ 0x0080e850
-LayeredObject_0080e850::LayeredObject_0080e850()
+__declspec(noinline) LayeredObject_0080e850::LayeredObject_0080e850()
     : mpViewer(0), mpWindow(0), mpExtra28(0),
       mbAttached(false), mbAutoUpdate(false), mbOnlyUpdateViewport(false), mbRenderModel(false), mbApplyWindowColor(true)
 {
@@ -1144,26 +1136,28 @@ LayeredObject_0080e850::LayeredObject_0080e850()
 }
 
 // @ 0x0080e980
-bool LayeredObject::RemoveModel(RetailMWModel* param)
+__declspec(noinline) bool cSPUILayeredObject::RemoveModel(SP::cMWModel* model)
 {
+    RetailMWModel* const param = (RetailMWModel*)model;
+    LayeredObject* const self = (LayeredObject*)this;
     uint32_t i = 0;
-    uint32_t n = mModels.mpEnd - mModels.mpBegin;
+    uint32_t n = self->mModels.mpEnd - self->mModels.mpBegin;
     _ReadWriteBarrier();
     for (; i < n; ++i) {
-        if (mModels.mpBegin[i] == param) {
+        if (self->mModels.mpBegin[i] == param) {
             param->mpWorld->RemoveModel(param, false);
-            RetailMWModel** slot = &mModels.mpBegin[i];
-            RetailMWModel* last = mModels.mpEnd[-1];
+            RetailMWModel** slot = &self->mModels.mpBegin[i];
+            RetailMWModel* last = self->mModels.mpEnd[-1];
             RetailMWModel* old = *slot;
             if (last != old) {
                 if (last) last->mRefCount += 1;
                 *slot = last;
                 if (old) old->Release();
             }
-            mModels.mpEnd -= 1;
-            RetailMWModel* tail = mModels.mpEnd[0];
+            self->mModels.mpEnd -= 1;
+            RetailMWModel* tail = self->mModels.mpEnd[0];
             if (tail) tail->Release();
-            mLastRect.mRight = 0.0f;
+            self->mLastRect.mRight = 0.0f;
             return true;
         }
     }
@@ -1231,12 +1225,12 @@ void LayeredObject::dtor()
         } while (t1012 != *(int*)(t1004_r + 4));
     }
     t1013 = *(int*)(t1002 + 8);
-    ViewerShutdown((cViewer*)t1013);
+    ((cViewer*)t1013)->Shutdown();
     t1019 = *(int*)(t1002 + 8);
     t1020 = 0;
     if (t1019 != t1020) {
         t1021 = t1019;
-        ViewerDtor((cViewer*)t1021);
+        ((cViewer*)t1021)->~cViewer();
         operator delete[]((void*)t1019);
     }
     t1028 = *(int*)(t1002 + 12);
@@ -1297,7 +1291,7 @@ CustomRenderer* CustomRenderer::ctor()
     mpEnd = inl;
     mpBegin = inl;
     mpCap = inl + 5;
-    ViewerCtor(&mViewer);
+    mViewer.SP::cViewer::cViewer();
     mbAutoViewport = 0;
     mViewer.Init(false);
     memset(mViewports, 0, sizeof(mViewports));
@@ -1309,8 +1303,8 @@ CustomRenderer* CustomRenderer::VectorDtor(uint8_t flags)
 {
     mVtbl0 = sVtblCustomRenderer0;
     mVtbl1Ptr = sVtblCustomRenderer1;
-    ViewerShutdown(&mViewer);
-    ViewerDtor(&mViewer);
+    mViewer.Shutdown();
+    mViewer.~cViewer();
     Destroy();
     mVtbl1Ptr = sVtblRefCountBase;
     mVtbl0 = sVtblRendererBase;
@@ -1329,8 +1323,8 @@ void CustomRenderer::ScalarDtor()
     if (mpLightingWorld) mpLightingWorld->Release();
     mVtbl0 = sVtblCustomRenderer0;
     mVtbl1Ptr = sVtblCustomRenderer1;
-    ViewerShutdown(&mViewer);
-    ViewerDtor(&mViewer);
+    mViewer.Shutdown();
+    mViewer.~cViewer();
     Destroy();
     mVtbl1Ptr = sVtblRefCountBase;
     mVtbl0 = sVtblRendererBase;
@@ -1345,7 +1339,7 @@ extern "C" int __cdecl FUN_0080ed50(void)
     int t1006;
     int t1010;
     int t1012;
-    t1002 = (int)operator new[]((unsigned int)((int)612), (const char*)g_allocName_13f6b3c, (int)0, (unsigned int)0, (const char*)0, (int)0);
+    t1002 = (int)operator new[]((unsigned int)((int)612), (const char*)kAllocNameUI, (int)0, (unsigned int)0, (const char*)0, (int)0);
     t1005 = (int)(t1002);
     if (t1005 != (int)0) {
         t1006 = (int)(hs_bind(t1005));
@@ -1394,7 +1388,7 @@ cSPUILayerManager* cSPUILayerManager::VectorDtor(uint8_t flags)
 {
     mVtbl0 = sVtblLayerManager0;
     mVtbl1 = sVtblLayerManager1;
-    DestroyFixedLayerVec(&mLayerInfos);
+    ((FixedPtrVec*)&mLayerInfos)->Free();
     if (mpModelWorld) mpModelWorld->Release();
     DestroyObjectVec(&mRemovedObjects);
     DestroyObjectVec(&mObjects);
@@ -1429,7 +1423,7 @@ void RefPtrVec::Insert1(IRefObject** pos, IRefObject** val)
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, g_allocName_13f6b3c, 0, 0, 0, 0)) : 0;
+    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, kAllocNameUI, 0, 0, 0, 0)) : 0;
     mpBegin = mem;
     mpEnd = mpBegin;
     mpCap = mem + nc;
@@ -1455,7 +1449,7 @@ void LayerEntryVecBase::Insert12(LayerEntry* pos, LayerEntry* val)
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), g_allocName_13f6b3c, 0, 0, 0, 0) : 0;
+    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), kAllocNameUI, 0, 0, 0, 0) : 0;
     (void)mem;
 }
 
@@ -1543,9 +1537,6 @@ struct CountedObject_0080f730 {
     virtual void AddRef();           // +0x04
     virtual void Release();          // +0x08
 };
-struct NewLayeredObject_0080f730 : LayeredObject {
-    NewLayeredObject_0080f730();   // 0x0080e850
-};
 struct LayeredRef_0080f730 {
     LayeredObject* mpObject;
     LayeredRef_0080f730(LayeredObject* object) : mpObject(object) { if (mpObject) ((CountedObject_0080f730*)mpObject)->AddRef(); }
@@ -1588,7 +1579,7 @@ static inline LayeredRefVector_0080f730& LayeredRefs_0080f730(LayeredObjectVec& 
 // @ 0x0080f730
 cSPUILayeredObject* cSPUILayerManager::CreateObject()
 {
-    LayeredObject* const object = new ("UI/cSPUILayeredObject", 0, 0, 0, 0) NewLayeredObject_0080f730;
+    LayeredObject* const object = (LayeredObject*)new ("UI/cSPUILayeredObject", 0, 0, 0, 0) LayeredObject_0080e850;
     LayeredRef_0080f730 ref(object);
     ((LayeredRefVector_0080f730*)&mObjects)->push_back(ref);
     return (cSPUILayeredObject*)object;
@@ -1629,7 +1620,7 @@ void cSPUILayerManager::DrawLayer(unsigned int a, unsigned int b, const cViewer*
 {
     EA::UTFWin::WindowMgr* mgr = GetManager_00957f30();
     if (!mgr) return;
-    cDirectPropertyList* props = sAppProperties;
+    cDirectPropertyList* props = SP::sAppProperties;
     if (props) {
         if (props->mDirectProps[2] == 0) return;
     }

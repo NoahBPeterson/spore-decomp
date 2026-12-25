@@ -2,12 +2,11 @@
 // Object file: SPGonzago/SPCreatureBabyBehavior.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1601760[];
 
 #include "game/types.h"
 #include "SP/cLocomotiveObject.h"
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cGameNounManager.h"
@@ -70,13 +69,13 @@ typedef float          f32;
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 struct Vec3 { f32 x, y, z; };
-extern const f32 g_f13ec4b8;   // 0x013ec4b8  1.0e-8f  (normalise epsilon)
-extern const f32 g_f13f08e4;   // 0x013f08e4  1.25f
+extern const f32 kVectorEpsilon;   // 0x013ec4b8  1.0e-8f  (normalise epsilon)
+extern const f32 gOneF_13f08e4;   // 0x013f08e4  1.25f
 extern const f32 g_f1470f1c;   // 0x01470f1c  2.0f
-extern const f32 g_f147bbdc;   // 0x0147bbdc  15.0f
-extern const f32 g_f1485544;   // 0x01485544  0.75f
+extern const f32 kFleeStepDistance;   // 0x0147bbdc  15.0f
+extern const f32 kGrowFraction;   // 0x01485544  0.75f
 extern "C" const f32 g_f1486110;   // 0x01486110  5.0f
-extern const f32 g_f1488874;   // 0x01488874  0.1f
+extern const f32 g_1488874;   // 0x01488874  0.1f
 struct cBehaviorTreeData;
 struct HomeInfo;
 struct cPlanetModel;
@@ -86,7 +85,6 @@ struct Combatant;
 struct RandomLCG {
 };
 cSPCreatureBase*  __cdecl WatchMemoryBlock(cStimulusContext* block);  // 0x00d999d0
-cSPCreatureBase*  __cdecl FUN_00d99500(void* owner);      // 0x00d99500 (ret 4 -> cdecl, 1 arg)
 extern "C" void*  BuildingTarget(void* pCreature) throw(...);  // 0x00d99500 (defined in _at_00d990a0.cpp)
 float             __cdecl DistanceBetweenBodies(const Vector3* a, float ra, const Vector3* b, float rb, bool clamp);  // 0x00d99a60
 cSPCreatureBase*  __cdecl ExtinguishTarget(cSPCreatureBase* c);       // 0x00d99470
@@ -154,13 +152,13 @@ struct cPlanetModel {
 // ---- items of slice s00d61c20 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const f32 g_f13ec4b8;   // 0x013ec4b8  1.0e-8f  (normalise epsilon)
-extern const f32 g_f13f08e4;   // 0x013f08e4  1.25f
+extern const f32 kVectorEpsilon;   // 0x013ec4b8  1.0e-8f  (normalise epsilon)
+extern const f32 gOneF_13f08e4;   // 0x013f08e4  1.25f
 extern const f32 g_f1470f1c;   // 0x01470f1c  2.0f
-extern const f32 g_f147bbdc;   // 0x0147bbdc  15.0f
-extern const f32 g_f1485544;   // 0x01485544  0.75f
+extern const f32 kFleeStepDistance;   // 0x0147bbdc  15.0f
+extern const f32 kGrowFraction;   // 0x01485544  0.75f
 extern "C" const f32 g_f1486110;   // 0x01486110  5.0f
-extern const f32 g_f1488874;   // 0x01488874  0.1f
+extern const f32 g_1488874;   // 0x01488874  0.1f
 
 // ---- items of slice s00d63560 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define CAT2_(a, b) a##b
@@ -180,6 +178,7 @@ struct Goal {                       // returned by Loco::GetState (FUN_00c41ec0)
     uint32_t mMoveFlags;            // +0x70
 };
 }
+struct Loco_s00d2_0610 { int* GetVelocity(); };   // 0x00d20610, defined in SPGonzago/SmallFunctions.cpp
 namespace SP {
 class Loco_s00d6_3560 {
 public:
@@ -247,8 +246,8 @@ virtual void s60();
 virtual void s61();
     virtual bool PrepareMove();                        // +0xf8
 
-    const Vector3& GetVelocity();                         // 0x00d20610
-    Goal* GetState();                                  // 0x00c41ec0
+    __forceinline const Vector3& GetVelocity() { return *(const Vector3*)((::Loco_s00d2_0610*)this)->GetVelocity(); }   // 0x00d20610
+    __forceinline Goal* GetState() { return (Goal*)((::Spatial*)this)->GetContext(); }   // 0x00c41ec0
     Vector3* GetGoalPosition();                           // 0x00c421f0
 };
 }
@@ -304,11 +303,9 @@ struct FollowState {
 };
 }
 namespace SP {
-int   FUN_00d99500(cSPCreatureBase_s00d6_3560* c);                // cdecl
-}
-namespace SP {
 float FUN_00d99ac0(Loco_s00d6_3560* a, Loco_s00d6_3560* b, int flag);        // cdecl, x87 return
 }
+
 namespace SP {
 void  FindInList(ListIter* out, ListIter first, ListIter last, cSPCreatureBase_s00d6_3560* const* value);   // 0x00d61ce0 (cdecl)
 }
@@ -414,7 +411,8 @@ struct Node {                                // FUN_00d51660 result
     uint32_t flags;                           // +0x6c, bit 4 = valid
     cSPCreatureBase_s00d6_3fd0* GetOwner();              // 0x00ff0420
 };
-Node* FUN_00d51660();
+class cSPDramaManagerObject;
+namespace SP { extern "C" cSPDramaManagerObject* DramaManagerInstance() throw(...); }   // 0x00d51660
 extern "C" uint32_t* CreatureFlags() throw(...);
 namespace nSPBehaviorTree {
  struct behavior_memory_block_s00d6_3fd0 { int state; }; 
@@ -469,10 +467,10 @@ public:
     uint8_t pad5ac_b58[0xb58 - 0x5ac];                 // +0x5ac
     uint32_t mB58;                                     // +0xb58
 
-    cSPCreatureBase_s00d626d0* GetTargetAsCreature();            // 0x00c0ee70
+    __forceinline cSPCreatureBase_s00d626d0* GetTargetAsCreature() { return (cSPCreatureBase_s00d626d0*)((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }  // 0x00c0ee70
     bool FUN_00c0e0c0(int id);                         // ret 4
-    void MoveToPointAtSpeed(int a, const Vec3_s00d626d0* p, float s0, float s1);   // 0x00c1c1d0 (ret 16)
-    HomeInfo_s00d626d0* FUN_00c04590();                          // helper object
+    __forceinline void MoveToPointAtSpeed(int a, const Vec3_s00d626d0* p, float s0, float s1) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)a, (Vec3f*)p, s0, s1); }   // 0x00c1c1d0
+    __forceinline HomeInfo_s00d626d0* FUN_00c04590() { return (HomeInfo_s00d626d0*)((::COps_s00c0_4590*)this)->FUN_00c04590(); }   // helper object
 };
 
 }  // namespace s00d626d0_sp
@@ -513,9 +511,7 @@ class cSPLearnContext_s00d626d0 {
 public:
     cSPCreatureBase_s00d626d0* GetFocusCreature();               // 0x00ff0420
 };
-cSPLearnContext_s00d626d0* FUN_00d51660();                       // 0x00d51660
 struct Node_s00d626d0 { unsigned int flags; Node_s00d626d0* GetOwner(); };  // its result, as 0x00d63fd0 reads it
-Node_s00d626d0* FUN_00d51660(void* any);                           // 0x00d51660, the one-argument form of the call
 
 class cPlanetModel_s00d626d0 {
 public:
@@ -523,7 +519,6 @@ public:
     Vec3_s00d626d0* MakeRandomWorldPosition(Vec3_s00d626d0* out, const Vec3_s00d626d0* center, float minR, float maxR);   // 0x00b81780, ret 16
 };
 
-cSPCreatureBase_s00d626d0* FUN_00d99500(void* p);                         // parent lookup
 static __forceinline cSPCreatureBase* ExtinguishTarget(cSPCreatureBase_s00d626d0* c) { return ::ExtinguishTarget((cSPCreatureBase*)c); }  // 0x00d99470
 static __forceinline float DistanceBetweenBodies(const Vec3_s00d626d0* a, float ra, const Vec3_s00d626d0* b, float rb, bool clamp) { return ::DistanceBetweenBodies((const Vector3*)a, ra, (const Vector3*)b, rb, clamp); }  // 0x00d99a60
 static __forceinline cPlanetModel_s00d626d0* PlanetModel() { return (cPlanetModel_s00d626d0*)::SP::PlanetModel(); }  // 0x00b3d350
@@ -550,7 +545,7 @@ bool __cdecl FUN_00d61d10(cSPCreatureBase* c, int, int, int, int, int* st)
     st[0] = 0;
     st[1] = 0;
     if (c->mFlagF90 != 0) {
-        s32 r = ((EA::Random::RandomLinearCongruential*)(s32)((RandomLCG*)g_1601760))->RandomUint32Uniform(1000);
+        s32 r = SP::sMathRandom.RandomUint32Uniform(1000);
         if (r < 0x15e) {
             st[1] = (int)((CreatureBase*)c)->PlayAnimation(0x315be650, 1, -1);
             return true;
@@ -609,13 +604,13 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     void** ownerSlot = &h->mOwner;
     cSPCreatureBase* owner = (cSPCreatureBase*)*ownerSlot;
 
-    f32 r = c->mLoco.GetFootprintRadius() * g_f13f08e4;
+    f32 r = c->mLoco.GetFootprintRadius() * gOneF_13f08e4;
     f32 len = sqrtf(r * ((f32)c->FUN_00c04590()->m104 * r));
     f32 back = owner->mLoco.GetFootprintRadius() + len;
 
     Vec3 dirTmp;
     Vec3* dir = owner->mLoco.GetDirection(&dirTmp);
-    f32 inv = 1.0f / sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z + g_f13ec4b8);
+    f32 inv = 1.0f / sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z + kVectorEpsilon);
     Vec3 n;
     n.x = dir->x * inv;
     n.y = dir->y * inv;
@@ -658,7 +653,7 @@ bool __cdecl FUN_00d62010(cSPCreatureBase* c, int, int, int, int, int* st)
     cSPCreatureBase* owner = (cSPCreatureBase*)*ownerSlot;
     if (owner == 0)
         return false;
-    if (FUN_00d99500(owner) == 0)
+    if (BuildingTarget(owner) == 0)
         return false;
     if (ExtinguishTarget(((cSPCreatureBase*)((Simulator_cCreatureBase*)owner)->GetTargetAsCreature())) == 0)
         return false;
@@ -672,16 +667,16 @@ bool __cdecl FUN_00d62010(cSPCreatureBase* c, int, int, int, int, int* st)
     Combatant* selfCombat = (Combatant*)((char*)owner + 0x5a8);
     Combatant* otherCombat = (Combatant*)((char*)other + 0x5a8);
     bool strong;
-    if (((SP::cCombatant*)selfCombat)->GetHealthPointPercent() > g_f1485544)
+    if (((SP::cCombatant*)selfCombat)->GetHealthPointPercent() > kGrowFraction)
         strong = true;
     else
         strong = ((SP::cCombatant*)selfCombat)->GetHealthPointPercent() > ((SP::cCombatant*)otherCombat)->GetHealthPointPercent();
 
     if (*st == 0) {
         if (c->mLoco.IsNearGoal()) {
-            f32 r = c->mLoco.GetFootprintRadius() * g_f13f08e4;
+            f32 r = c->mLoco.GetFootprintRadius() * gOneF_13f08e4;
             f32 len = sqrtf(r * ((f32)c->FUN_00c04590()->m104 * r));
-            f32 scale = strong ? 1.0f : g_f13f08e4;
+            f32 scale = strong ? 1.0f : gOneF_13f08e4;
             f32 back = (owner->mLoco.GetFootprintRadius() + len) * scale;
 
             Vec3 dirTmp;
@@ -713,9 +708,9 @@ bool __cdecl FUN_00d62010(cSPCreatureBase* c, int, int, int, int, int* st)
         if (!c->AnimationFinished((u32)st[1]))
             return true;
 
-        f32 r = c->mLoco.GetFootprintRadius() * g_f13f08e4;
+        f32 r = c->mLoco.GetFootprintRadius() * gOneF_13f08e4;
         f32 len = sqrtf(r * ((f32)c->FUN_00c04590()->m104 * r));
-        f32 scale = strong ? 1.0f : g_f13f08e4;
+        f32 scale = strong ? 1.0f : gOneF_13f08e4;
         f32 back = (owner->mLoco.GetFootprintRadius() + len) * scale;
 
         Vec3 dirTmp;
@@ -783,19 +778,19 @@ bool __cdecl FUN_00d624f0(cSPCreatureBase* c, int, int, int, int, int* st)
     f32 dx = b->x - a->x;
     f32 dy = b->y - a->y;
     f32 dz = b->z - a->z;
-    f32 inv = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + g_f13ec4b8);
+    f32 inv = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + kVectorEpsilon);
 
     Vec3 want;
     Vec3* p = c->mLoco.GetPosition();
-    want.x = p->x + dx * inv * g_f147bbdc;
-    want.y = p->y + dy * inv * g_f147bbdc;
-    want.z = p->z + dz * inv * g_f147bbdc;
+    want.x = p->x + dx * inv * kFleeStepDistance;
+    want.y = p->y + dy * inv * kFleeStepDistance;
+    want.z = p->z + dz * inv * kFleeStepDistance;
 
     Vec3 surf;
     PlanetModel()->DirectionToSurfacePosition(&surf, &want);
 
     Vec3 rnd;
-    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, g_f1488874, g_f1486110);
+    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, g_1488874, g_f1486110);
 
     ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
     return true;
@@ -813,8 +808,6 @@ namespace ISliceSP {
 using namespace SP;
 using namespace s00d626d0_sp;
 using s00d626d0_sp::PlanetModel;
-using s00d626d0_sp::FUN_00d99500;
-using ::FUN_00d51660;
 
 namespace {
 __forceinline void SubTo(Vec3_s00d626d0& d, const Vec3_s00d626d0* a, const Vec3_s00d626d0* b)
@@ -868,7 +861,7 @@ __forceinline void Normalize(Vec3& out, const Vec3& d)
 // @ 0x00d626d0
 bool BABY_FLEE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, int* st)
 {
-    cSPCreatureBase_s00d626d0* parent = s00d626d0_sp::FUN_00d99500(*self->FUN_00c04590()->M164());
+    cSPCreatureBase_s00d626d0* parent = (cSPCreatureBase_s00d626d0*)BuildingTarget(*self->FUN_00c04590()->M164());
     if (!parent)
         return false;
     if (*st == 2 && self->mLoco.IsNearGoal())
@@ -983,7 +976,7 @@ bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, in
 {
     // The state pointer is copied at entry, which frees the parameter's home slot for a later temporary (codegen 20.21).
     BehaviourState_s00d626d0* st = state;
-    cSPCreatureBase_s00d626d0* focus = s00d626d0_sp::FUN_00d51660()->GetFocusCreature();
+    cSPCreatureBase_s00d626d0* focus = ((cSPLearnContext_s00d626d0*)::SP::DramaManagerInstance())->GetFocusCreature();
     if (focus == 0)
         return false;
 
@@ -1065,7 +1058,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
     cSPCreatureBase_s00d6_3560* me = self;
     Herd* herd = ((Herd*)((COps_s00c0_4590*)self)->FUN_00c04590());
     cSPCreatureBase_s00d6_3560* leader = herd->mpLeader;
-    if (!FUN_00d99500(leader))
+    if (!BuildingTarget(leader))
         return false;
 
     float dist = FUN_00d99ac0(leader, self, 1);
@@ -1298,7 +1291,7 @@ static __forceinline bool BitSet(uint32_t v, int b)
 bool BehaviorTick_00d63fd0(cSPCreatureBase_s00d6_3fd0* c, double d, unsigned a, unsigned b, behavior_memory_block_s00d6_3fd0* mem, void* x, float dt)
 {
     MB1* m = (MB1*)mem;
-    Node* n = FUN_00d51660();
+    Node* n = (Node*)::SP::DramaManagerInstance();
     bool ok = ((n->flags >> 4) & 1) != 0;
     if (!ok)
         return false;

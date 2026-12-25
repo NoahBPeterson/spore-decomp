@@ -475,6 +475,19 @@ struct FeatureLookup {
 }
 namespace EA {
 namespace Text {
+struct FeatureLookupVector {
+    FeatureLookup* mpBegin;      // +0x00
+    FeatureLookup* mpEnd;        // +0x04
+    FeatureLookup* mpCapacity;   // +0x08
+    void* mpAllocName;           // +0x0c
+    FeatureLookup* mpPoolBegin;  // +0x10
+    char mBuffer[0x60 * 10];     // +0x14 inline pool
+
+    void DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* pLast);          // 0x008a1c20
+    FeatureLookup* erase(FeatureLookup* pFirst, FeatureLookup* pLast);          // 0x008a26d0
+    void insert(FeatureLookup* pPosition, uint32_t nCount, const FeatureLookup& value); // 0x008a2720
+    void resize(uint32_t nSize);                                                // 0x008a2950
+};
 struct FeatureLookupArray {
     FeatureLookup* mpBegin;                 // +0x00
     FeatureLookup* mpEnd;                   // +0x04
@@ -497,27 +510,16 @@ struct FeatureLookupArray {
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     FeatureLookup& operator[](uint32_t i) { return mpBegin[i]; }
 
-    void resize(uint32_t n);                                    // 0x008a2950
-    void DoDestroyValues(FeatureLookup* begin, FeatureLookup* end); // 0x008a1c20
+    __forceinline void resize(uint32_t n)                       // 0x008a2950
+    { ((FeatureLookupVector*)this)->resize(n); }
+    __forceinline void DoDestroyValues(FeatureLookup* begin, FeatureLookup* end) // 0x008a1c20
+    { ((FeatureLookupVector*)this)->DoDestroyValues(begin, end); }
 };
 }
 }
 // ---- s008a1a10 stand-ins: eastl::vector<EA::Text::FeatureLookup> primitives ----
 namespace EA {
 namespace Text {
-struct FeatureLookupVector {
-    FeatureLookup* mpBegin;      // +0x00
-    FeatureLookup* mpEnd;        // +0x04
-    FeatureLookup* mpCapacity;   // +0x08
-    void* mpAllocName;           // +0x0c
-    FeatureLookup* mpPoolBegin;  // +0x10
-    char mBuffer[0x60 * 10];     // +0x14 inline pool
-
-    void DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* pLast);          // 0x008a1c20
-    FeatureLookup* erase(FeatureLookup* pFirst, FeatureLookup* pLast);          // 0x008a26d0
-    void insert(FeatureLookup* pPosition, uint32_t nCount, const FeatureLookup& value); // 0x008a2720
-    void resize(uint32_t nSize);                                                // 0x008a2950
-};
 struct FeatureLookupRange {
     FeatureLookup* mpBegin;   // +0x00
     FeatureLookup* mpEnd;     // +0x04
@@ -633,9 +635,15 @@ struct OTFTagStruct {
 }
 namespace EA {
 namespace Text {
+struct OTFFeatureLookupVector;
 struct OTFGsubGpos {
-    void BuildFeatureLookup(const OTFTagStruct& script, const OTFTagStruct& language,
-                            FeatureLookupArray& array) const;    // 0x008a11c0
+    void BuildFeatureLookup(unsigned int* pScriptTag, unsigned int* pLangSysTag,
+                            OTFFeatureLookupVector* pVector);    // 0x008a11c0
+    __forceinline void BuildFeatureLookup(const OTFTagStruct& script, const OTFTagStruct& language,
+                                          FeatureLookupArray& array) const {
+        ((OTFGsubGpos*)this)->BuildFeatureLookup((unsigned int*)&script, (unsigned int*)&language,
+                                                 (OTFFeatureLookupVector*)&array);
+    }
 };
 }
 }
@@ -674,9 +682,9 @@ void AssignArabicCharProperties(const Char* pText, unsigned nTextLength,
 }
 namespace EA {
 namespace Text {
-void DoGlyphSubstitution(LineLayout_s008a_2a00& lineLayout, unsigned iGlyphBegin,
-                         const FeatureLookupArray& featureLookupArray,
-                         const OTF_s008a_2a00* pOTF);                          // 0x008a2120
+struct FeatureLookupRange;
+void DoGlyphSubstitutionsInLine(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition,
+                                const FeatureLookupRange* pLookups, const OTF* pOTF);   // 0x008a2120
 }
 }
 namespace EA {
@@ -696,15 +704,9 @@ public:
                               
     Item_s008a_2a00* GetScheduleItemFromCharIndex(unsigned charIndex, bool lineRelative);             // 0x008982c0
     void ShapeGeneral(unsigned iCharBegin, unsigned iCharEnd);                             // 0x008a3430
-    void AppendArabicGlyphCluster(unsigned iCharBegin, unsigned charCount,
-                                  const Char* pCharCluster, unsigned charClusterSize,
-                                  const GlyphId* pGlyphCluster, unsigned glyphClusterSize,
-                                  int embeddingLevel, const OTF_s008a_2a00* pOTF);                     // 0x008a1c60
     void CompleteLineLayoutArrays(unsigned iCharBegin, unsigned iCharEnd,
                                   unsigned iGlyphBegin);                                   // 0x008a21e0
     void ShapeArabic(unsigned iCharBegin, unsigned iCharEnd);                             // 0x008a2b10
-    unsigned GetGeneralCharCluster(unsigned iCharBegin, unsigned iCharEnd,
-                                   Char* pCharCluster, unsigned& clusterSize);             // 0x008a2ee0
     void AppendGeneralGlyphCluster(unsigned iCharBegin, unsigned charCount,
                                    const Char* pCharCluster, unsigned charClusterSize,
                                    const GlyphId* pGlyphCluster, unsigned glyphClusterSize,
@@ -857,7 +859,7 @@ void SubstituteGlyphs2(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition, u
 
 // @ 0x008a1c20
 namespace EA { namespace Text {
-void FeatureLookupVector::DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* pLast)
+__declspec(noinline) void FeatureLookupVector::DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* pLast)
 {
   while (pFirst < pLast) {
     OTFLookup** const ppBegin = pFirst->mLookupPtrArray.mpBegin;
@@ -870,7 +872,7 @@ void FeatureLookupVector::DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* 
 
 // @ 0x008a1c60
 namespace EA { namespace Text {
-void ArabicLayout::AppendArabicGlyphCluster(uint32_t nUnused1, uint32_t nForm, const uint16_t* pJointType, uint32_t nUnused2, const uint16_t* pCharCodes, uint32_t nCount, uint32_t nJointFlags, OTF* pOTF)
+__declspec(noinline) void ArabicLayout::AppendArabicGlyphCluster(uint32_t nUnused1, uint32_t nForm, const uint16_t* pJointType, uint32_t nUnused2, const uint16_t* pCharCodes, uint32_t nCount, uint32_t nJointFlags, OTF* pOTF)
 {
   const uint32_t nFormBits = (nForm & 3) << 12;
   const uint32_t nCountBits = (nCount & 7) << 8;
@@ -923,7 +925,7 @@ void ArabicLayout::AppendArabicGlyphCluster(uint32_t nUnused1, uint32_t nForm, c
 
 // @ 0x008a2120
 namespace EA { namespace Text {
-void DoGlyphSubstitutionsInLine(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition,
+__declspec(noinline) void DoGlyphSubstitutionsInLine(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition,
                                 const FeatureLookupRange* pLookups, const OTF* pOTF)
 {
   uint32_t nCount = (uint32_t)(pLookups->mpEnd - pLookups->mpBegin);
@@ -1176,7 +1178,7 @@ void FeatureLookupVector::insert(FeatureLookup* pPosition, uint32_t nCount,
 
 // @ 0x008a2950
 namespace EA { namespace Text {
-void FeatureLookupVector::resize(uint32_t nSize)
+__declspec(noinline) void FeatureLookupVector::resize(uint32_t nSize)
 {
   const uint32_t nCurrent = (uint32_t)(mpEnd - mpBegin);
 
@@ -1253,7 +1255,7 @@ void Typesetter_s008a_2a00::ShapeArabic(unsigned iCharBegin, unsigned iCharEnd)
             Char pCharCluster[32];
             unsigned charClusterSize = 0;
 
-            charCount = GetGeneralCharCluster(i, iCharEnd, pCharCluster, charClusterSize);
+            charCount = ((EA::Text::Typesetter*)this)->GetGeneralCharCluster(i, iCharEnd, pCharCluster, charClusterSize);
 
             for (unsigned c = 0, charsEaten = 0, glyphCount = 0, glyphCountPrev = 0;
                  c < charClusterSize; c += charsEaten) {
@@ -1266,9 +1268,9 @@ void Typesetter_s008a_2a00::ShapeArabic(unsigned iCharBegin, unsigned iCharEnd)
                 charsEaten = pThisReal->GetGlyphsForChar(pCharCluster + c, charClusterSize - c, pInfoReal,
                                                          pGlyphIdArray + glyphCount, glyphCount, 0, 0);
 
-                AppendArabicGlyphCluster(iCharBegin, charCount, pCharCluster + c, charsEaten,
+                ((ArabicLayout*)this)->AppendArabicGlyphCluster(iCharBegin, charCount, (const uint16_t*)(pCharCluster + c), charsEaten,
                                          pGlyphIdArray + glyphCountPrev, glyphCount - glyphCountPrev,
-                                         pAnalysisInfo->mnBidiLevel, pOTF);
+                                         pAnalysisInfo->mnBidiLevel, (OTF*)pOTF);
 
                 glyphCountPrev = glyphCount;
             }
@@ -1279,7 +1281,8 @@ void Typesetter_s008a_2a00::ShapeArabic(unsigned iCharBegin, unsigned iCharEnd)
         SetupArabicGsubLookup(featureLookupArray, pOTF);
         AssignArabicCharProperties(&mLineLayout.mCharArray[iCharBegin], iCharEnd - iCharBegin,
                                    &mLineLayout.mGlyphInfoArray[iGlyphBegin]);
-        DoGlyphSubstitution(mLineLayout, iGlyphBegin, featureLookupArray, pOTF);
+        DoGlyphSubstitutionsInLine((LineLayout_s008a_1a10*)&mLineLayout, iGlyphBegin,
+                                   (const FeatureLookupRange*)&featureLookupArray, (const OTF*)pOTF);
         CompleteLineLayoutArrays(iCharBegin, iCharEnd, iGlyphBegin);
         PlaceGeneralGlyphCluster(iCharBegin, iCharEnd - iCharBegin);
     } else {

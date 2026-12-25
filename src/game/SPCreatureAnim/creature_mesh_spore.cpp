@@ -51,6 +51,12 @@ struct Mat9 {
 };
 
 
+struct cSPVector3;
+struct cSPQuaternion;
+namespace nSPCreatureAnim { cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v); }   // 0x0099c1a0
+struct Counted_s0047_8930;
+struct RefPtr { RefPtr& operator=(Counted_s0047_8930* p); };   // 0x00478db0, SPGonzago/InteractionAgent.cpp
+
 struct Xf {
     Xf();                         // 0x00409930
     uint32_t mReserved0[2];       // +0x00
@@ -265,7 +271,6 @@ struct sp_vector {
 
     void SetBodyCount(unsigned long n);                  // 0x009c8170
     void erase(T* first, T* last);                       // 0x009c6d20
-    void resize(T* end, unsigned long n, const T* v);    // 0x009c6d70
 };
 
 struct BoneVector {
@@ -286,7 +291,6 @@ struct MeshHandle {
     BoneVector mVec;      // +0x08
 
     void Clear();                                        // 0x009c6c30
-    void Assign(cMWModel* m);                            // 0x00478db0
 };
 
 struct BodyMeshVector {
@@ -313,8 +317,7 @@ struct creature_mesh_instance_data {
               ResKey* key, bool eye_lookat);           // 0x009c8050
     bool Init(creature_instance_data* c, cIModelWorld* w, CreatureMeshDesc* data, bool eye_lookat); // 0x009c8230
     void SetStateInWorld(int a, int b, void* world);   // 0x009c6440
-    void UpdateBodyShapes(InstBody* body, cMWModel* model, int sub); // 0x009c5cb0
-    void AttachBodyModel(InstBody* bi, cMWModel* m, int s);    // 0x009c5cb0?
+    __declspec(noinline) void UpdateBodyShapes(InstBody* body, cMWModel* model, int sub); // 0x009c5cb0
     void Update(bone* out, float r, float g, float b, float a, bool p7, bool p8, bool p9); // 0x009c6fc0
 };
 
@@ -327,10 +330,13 @@ void   SetBoneRange(void* first, const void* last, const void* src);            
 void   BoneDefaultCtor(void* self);                                              // 0x011e073e
 Mat9*  QuatMulMat(Mat9* out, const float* quat, const Mat9* m);                  // 0x0099c0b0
 Mat9*  ConvMat(Mat9* out, const Mat9* in);                                       // 0x009a46a0
-Vector3*  QuaternionVectorTrans(Vector3* out, const void* q, const Vector3* v);           // 0x0099c1a0
-Mat9*  MatCopyOut(Mat9* out, const Mat9* in);                                    // 0x009c6660
-Mat9*  Matrix3FromQuaternion(Mat9* out, const float* quat);                      // 0x0059c190
-void   EyeLookAtCallback(void*);                                                 // 0x009c5e90
+typedef Vector3* (*QuatRotateRaw)(Vector3* out, const void* q, const Vector3* v);
+float* Transpose3x3(float* dst, const float* src);                                // 0x009c6660
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+    const rw::math::fpu::QuaternionTemplate<float, 0>& quat);                      // 0x0059c190
+}
+void UpdateBodyShapes2(int, float* m, int, void* state);                         // 0x009c5e90
 void   GetBonePos(void* self, float* out, int, int);                             // 0x009cd580
 // The ground reference used by UpdateBodyShapes2 is the runtime-initialised world
 // up vector (0,0,1,0) at 0x0166c350 (set by 0x01302200 during startup).
@@ -987,7 +993,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                 }
             }
             if (bNew && enable_auto_eye_lookat && model && creature)
-                world->SetCallback(model, EyeLookAtCallback, creature, -1, 0x36932030);
+                world->SetCallback(model, reinterpret_cast<void (*)(void*)>(&UpdateBodyShapes2), creature, -1, 0x36932030);
             mesh_lo.mCount = model->mModificationCount;
         }
 
@@ -1039,19 +1045,19 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                     lv.y = bm->local_origin[1] * s;
                     lv.z = bm->local_origin[2] * s;
                     Vector3 t1;
-                    Vector3* p1 = QuaternionVectorTrans(&t1, &bi->rot, &lv);
+                    Vector3* p1 = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(&t1, &bi->rot, &lv);
                     Vector3 w;
                     w.x = bi->pos[0] + p1->x;
                     w.y = bi->pos[1] + p1->y;
                     w.z = bi->pos[2] + p1->z;
                     Vector3 t2;
-                    Vector3* p2 = QuaternionVectorTrans(&t2, c->quat, &w);
+                    Vector3* p2 = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(&t2, c->quat, &w);
                     Vector3 pos;
                     pos.x = c->pos[0] + p2->x;
                     pos.y = p2->y + c->pos[1];
                     pos.z = p2->z + c->pos[2];
                     Mat9 tmpR;
-                    Mat9* rr = MatCopyOut(&tmpR, &r1);
+                    Mat9* rr = reinterpret_cast<Mat9*>(Transpose3x3(reinterpret_cast<float*>(&tmpR), reinterpret_cast<const float*>(&r1)));
                     *reinterpret_cast<Mat9*>(bmodel->rot) = *rr;
                     bmodel->xflags |= 2;
                     bmodel->xmod += 1;
@@ -1074,7 +1080,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                         if (low) bmodel->groups[bit >> 5] |= mask;
                         else bmodel->groups[bit >> 5] &= ~mask;
                     }
-                    AttachBodyModel(bi, bmodel, 0);
+                    UpdateBodyShapes(bi, bmodel, 0);
                 } else {
                     int sub = bs->sub;
                     if (sub > 0 && sub < nSub) {
@@ -1086,7 +1092,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                         float yy = ((cv3.m[5] * v2 + cv3.m[4] * v1) + cv3.m[3] * v0) + lp.y;
                         Xf xf;
                         Mat9 tmpR;
-                        Mat9* rr = MatCopyOut(&tmpR, &cv3);
+                        Mat9* rr = reinterpret_cast<Mat9*>(Transpose3x3(reinterpret_cast<float*>(&tmpR), reinterpret_cast<const float*>(&cv3)));
                         xf.scale = bs->scale;
                         *reinterpret_cast<Mat9*>(xf.rot) = *rr;
                         xf.t[0] = xx;
@@ -1096,7 +1102,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                         xf.mod += 3;
                         world->SetSubmeshXform(model, sub, &xf);
                         if (bNew)
-                            AttachBodyModel(bi, model, sub);
+                            UpdateBodyShapes(bi, model, sub);
                     }
                 }
             }
@@ -1106,7 +1112,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
 
         cMWModel* m = model;
         Mat9 qr;
-        Mat9* rot = Matrix3FromQuaternion(&qr, creature->quat);
+        Mat9* rot = reinterpret_cast<Mat9*>(SP::Matrix3FromQuaternion(reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>*>(&qr), reinterpret_cast<const rw::math::fpu::QuaternionTemplate<float, 0>&>(creature->quat)));
         *reinterpret_cast<Mat9*>(m->rot) = *rot;
         m->xflags |= 2;
         m->xmod += 1;
@@ -1224,7 +1230,7 @@ bool creature_mesh_instance_data::Bind(creature_instance_data* c, cIModelWorld* 
     if (!mgr->AssignKeyModel(&local, &desc))
         return false;
     cMWModel* m = world->CreateModelGroup(reinterpret_cast<void*>(key->a), reinterpret_cast<void*>(key->c), 0);
-    mesh_lo.Assign(m);
+    reinterpret_cast<RefPtr*>(&mesh_lo)->operator=(reinterpret_cast<Counted_s0047_8930*>(m));
     if (mesh_lo.mObj) {
         mesh_lo.mCount = mesh_lo.mObj->mModificationCount - 1;
         mesh_lo.mObj->mpWorld->SetModelInWorld(mesh_lo.mObj, 0);
@@ -1244,7 +1250,7 @@ void sp_vector<body_mesh_data>::SetBodyCount(unsigned long n)
         tmp.local_origin[1] = 0.0f;
         tmp.local_origin[0] = 0.0f;
         tmp.model = 0;
-        resize(mpEnd, n - size(), &tmp);
+        reinterpret_cast<BodyMeshVector*>(this)->insert_fill(mpEnd, n - size(), &tmp);
         return;
     }
     erase(mpBegin + n, mpEnd);
@@ -1291,7 +1297,7 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
     }
     cIModelWorld* mw = world;
     void* mid = data->modelId;
-    mesh_lo.Assign(CloneMeshInstance((cMWModel *)mid, mw, &mesh_lo.mCount));
+    reinterpret_cast<RefPtr*>(&mesh_lo)->operator=(reinterpret_cast<Counted_s0047_8930*>(CloneMeshInstance((cMWModel *)mid, mw, &mesh_lo.mCount)));
     unsigned* fl = &mesh_lo.mObj->flags;
     if (data->eyeLookat)
         *fl |= 0x1000;

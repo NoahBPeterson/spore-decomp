@@ -189,11 +189,6 @@ struct VariantE {
                    unsigned int nCount);                           // 0x0093dd80
 };
 }
-namespace EA {
-struct VariantCopyAssign {
-    VariantE& Assign(const VariantE& x);                              // 0x00542b80
-};
-}
 namespace SP {
 namespace Feed {
 struct Person_s0054_2980 : EA::RefCountTemplate_s0054_2980<int> {
@@ -346,7 +341,6 @@ void* operator new[](unsigned int size, const char* pName, int flags, unsigned d
 #define EASTL_ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 namespace eastl {
-extern char gEmptyString[];  // 0x01667bac
 }
 namespace eastl {
 struct true_type {};
@@ -372,7 +366,7 @@ public:
   char* mpCapacity;
   allocator_s00b1_c8d0 mAllocator;
 
-  String() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
+  String() : mpBegin((char*)gEmptyString16), mpEnd((char*)gEmptyString16), mpCapacity((char*)gEmptyString16 + 1) {}
   String(const char* p, const allocator_s00b1_c8d0& a = allocator_s00b1_c8d0("EASTL basic_string")) : mAllocator(a) { RangeInitialize(p); }
   ~String() { DeallocateSelf(); }
 
@@ -402,9 +396,9 @@ public:
   void RangeInitialize(const char* p) { RangeInitialize(p, p + strlen(p)); }
 
   void AllocateSelf() {
-    mpBegin = gEmptyString;
-    mpEnd = gEmptyString;
-    mpCapacity = gEmptyString + 1;
+    mpBegin = (char*)gEmptyString16;
+    mpEnd = (char*)gEmptyString16;
+    mpCapacity = (char*)gEmptyString16 + 1;
   }
   void AllocateSelf(size_type n) {
     if (n > 1) {
@@ -503,6 +497,7 @@ struct StringIntPair {  // eastl::pair<const eastl::String, int>
 struct StringIntNode : RBNodeBase {
   StringIntPair mValue;  // +0x10
 };
+struct MapStrFind { void Find(void** ppOut, void* pKey); };  // 0x00b20930
 struct StringIntMap {
   struct iterator {
     StringIntNode* mpNode;
@@ -524,14 +519,19 @@ struct StringIntMap {
     it.mpNode = (StringIntNode*)&mAnchor;
     return it;
   }
-  iterator find(const eastl::String& key);                                                // 0x00b20930
+  iterator find(const eastl::String& key) {                                              // 0x00b20930
+    iterator it;
+    ((MapStrFind*)this)->Find((void**)&it, (void*)&key);
+    return it;
+  }
   insert_return_type DoInsertValue(const StringIntPair& value, eastl::true_type);           // 0x00b1aba0
   insert_return_type insert(const StringIntPair& value) { return DoInsertValue(value, eastl::true_type()); }
   int& operator[](const eastl::String& key);                                              // 0x00b1c220
 };
 extern StringIntMap gMessageNames;  // 0x015682ec
 extern StringIntMap gMenuNames;     // 0x015680cc
-extern EA::ArgScript::FormatParser* gScriptParser;  // 0x0167be98
+struct IArgScriptParser;                            // the parser's interface name where it is defined
+extern IArgScriptParser* gScriptParser;  // 0x0167be98
 struct StateTable {  // state-name container searched by FindState
   uint32_t mData[4];
 };
@@ -540,7 +540,7 @@ int __cdecl GetEventType(const eastl::String& s);             // 0x00b19a90
 int __cdecl GetEventMessage(const eastl::String& s);          // 0x00b1a250
 int __cdecl GetEventKey(const eastl::String& s);              // 0x00b19ef0
 int __cdecl GetKeyModifier(const eastl::String& s);           // 0x00b19a50
-namespace port_00b1a290 { int __cdecl GetObjectType(const eastl::String& s); } using ::port_00b1a290::GetObjectType;            // 0x00b1a290
+namespace port_00b1a290 { struct String; int __cdecl FindByName(const String& s); }  // 0x00b1a290, the object type of a name
 int __cdecl GetObjectFlag(const eastl::String& s);            // 0x00b19ad0
 struct Transition {          // 0x38 bytes
   eastl::String mComment;    // +0x00
@@ -688,15 +688,15 @@ namespace SP { namespace Feed {
 void AtomParser_s0054_2980::EndLink()
 {
     if (mpCurLink) {
-        ((EA::VariantCopyAssign*)&mpCurLink->mValue)->Assign(EA::VariantE());
+        ((EA::Variant*)&mpCurLink->mValue)->operator=(*(const EA::Variant*)&EA::VariantE());
         if (wcscmp(mpCurLink->mType.c_str(), L"int") == 0) {
             int value;
             if (swscanf(mCharacterData.c_str(), L"%d", &value) == 1)
-                mpCurLink->mValue = value;
+                *(EA::Variant*)&mpCurLink->mValue = value;
         } else if (wcscmp(mpCurLink->mType.c_str(), L"float") == 0) {
             float value;
             if (swscanf(mCharacterData.c_str(), L"%f", &value) == 1)
-                mpCurLink->mValue = value;
+                *(EA::Variant*)&mpCurLink->mValue = value;
         }
         if (mpCurLink->mValue.mTypeId == 0)
             mpCurEntry->mLinkList.erase(mpCurLink);
@@ -706,7 +706,7 @@ void AtomParser_s0054_2980::EndLink()
 }}  // namespace SP::Feed
 
 // @ 0x00542b80
-EA::Variant & EA::Variant::operator=(EA::Variant const & x)
+__declspec(noinline) EA::Variant & EA::Variant::operator=(EA::Variant const & x)
 {
     if (mFlags & kfDestruct)
         Destruct(true);
@@ -715,13 +715,13 @@ EA::Variant & EA::Variant::operator=(EA::Variant const & x)
         mTypeId = x.mTypeId;
         mFlags = (x.mFlags & ~kfInvariant) | (mFlags & kfInvariant);
     } else
-        Construct(x, 0);
+        ((EA::VariantE*)this)->Construct(*(const EA::VariantE*)&x, 0);
     return *this;
 }
 
 // @ 0x00542c30
 namespace EA {
-void VariantE::Construct(const VariantE& x, unsigned short flags)
+__declspec(noinline) void VariantE::Construct(const VariantE& x, unsigned short flags)
 {
     if (x.mFlags & kFlagPointer)
         Construct(x.mTypeId, x.mFlags | flags, x.mPointer.mpData, x.mPointer.mnSize, x.mPointer.mnCount);
@@ -748,13 +748,13 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
     }
   } else if (command == "DeclareMessage") {
     if (numArgs > 2) {
-      int id = gScriptParser->ParseInt(args[2]);
+      int id = ((EA::ArgScript::FormatParser*)gScriptParser)->ParseInt(args[2]);
       eastl::String name(args[1]);
       gMessageNames.insert(StringIntPair(name, id));
     }
   } else if (command == "DeclareMenu") {
     if (numArgs > 2) {
-      int id = gScriptParser->ParseInt(args[2]);
+      int id = ((EA::ArgScript::FormatParser*)gScriptParser)->ParseInt(args[2]);
       gMenuNames[args[1]] = id;
     }
   }
@@ -805,7 +805,7 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
     p = args.OptionArguments("Object", 1);
     if (p) {
       eastl::String objectName(p[0]);
-      object = GetObjectType(objectName);
+      object = port_00b1a290::FindByName(*(const port_00b1a290::String*)&objectName);
     }
 
     int objectFlags = 0;
@@ -819,7 +819,7 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
 
     int longMouseMove = 0;
     p = args.OptionArguments("LongMouseMove", &count, 1, 0x7fffffff);
-    if (p) longMouseMove = gScriptParser->ParseInt(p[0]);
+    if (p) longMouseMove = ((EA::ArgScript::FormatParser*)gScriptParser)->ParseInt(p[0]);
 
     int messageId = 0;
     int messageParam = 666;
@@ -833,7 +833,7 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
       } else {
         messageId = it->second;
         if (count > 1)
-          messageParam = gScriptParser->ParseInt(p[1]);
+          messageParam = ((EA::ArgScript::FormatParser*)gScriptParser)->ParseInt(p[1]);
         else if (eventType == 9)
           messageParam = eventMessage;
       }

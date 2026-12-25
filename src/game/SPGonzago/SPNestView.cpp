@@ -54,37 +54,6 @@ struct ModelKey {
 struct cMethodTable {
     void* mSlots[0x80];
 };
-struct cDispatchObject {
-    cMethodTable* mpMethods;                    // 0x00
-
-    void* Call(int nSlot) {
-        return ((void* (*)(void*))mpMethods->mSlots[nSlot >> 2])(this);
-    }
-    void* Call(int nSlot, void* pArg1) {
-        return ((void* (*)(void*, void*))mpMethods->mSlots[nSlot >> 2])(this, pArg1);
-    }
-    void* Call(int nSlot, uint32_t nArg1) {
-        return ((void* (*)(void*, uint32_t))mpMethods->mSlots[nSlot >> 2])(this, nArg1);
-    }
-    void* Call(int nSlot, uint32_t nArg1, uint32_t nArg2) {
-        return ((void* (*)(void*, uint32_t, uint32_t))mpMethods->mSlots[nSlot >> 2])(this, nArg1, nArg2);
-    }
-    void* Call(int nSlot, void* pArg1, uint32_t nArg2) {
-        return ((void* (*)(void*, void*, uint32_t))mpMethods->mSlots[nSlot >> 2])(this, pArg1, nArg2);
-    }
-    void* Call(int nSlot, uint32_t nArg1, void* pArg2) {
-        return ((void* (*)(void*, uint32_t, void*))mpMethods->mSlots[nSlot >> 2])(this, nArg1, pArg2);
-    }
-    void CallVoid(int nSlot, void* pArg1, uint32_t nArg2) {
-        ((void (*)(void*, void*, uint32_t))mpMethods->mSlots[nSlot >> 2])(this, pArg1, nArg2);
-    }
-    float CallFloat(int nSlot) {
-        return ((float (*)(void*))mpMethods->mSlots[nSlot >> 2])(this);
-    }
-    char CallChar(int nSlot) {
-        return ((char (*)(void*))mpMethods->mSlots[nSlot >> 2])(this);
-    }
-};
 struct Frame {
     cMethodTable* mpMethods;                    // 0x00
     uint32_t mFlags;                            // 0x04
@@ -130,7 +99,16 @@ struct cNestHerd_s00e8_df50 {                           // the herd a nest belon
 
 // ---- items of slice s00e8e0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned int, void* p) throw() { return p; }
-void __cdecl Matrix3FromQuaternion(float* pBasis, const void* pQuaternion);   // 0x?
+namespace rw { namespace math { namespace fpu { template <class T, int N> struct QuaternionTemplate; } } }
+namespace SP {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+    const rw::math::fpu::QuaternionTemplate<float, 0>& q);  // 0x0059c190
+}
+__forceinline void Matrix3FromQuaternion(float* pBasis, const void* pQuaternion)
+{
+    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)pBasis,
+        *(const rw::math::fpu::QuaternionTemplate<float, 0>*)pQuaternion);
+}
 struct cSPTransform_s00e8_e0d0;
 struct cEffect;
 struct IRefCounted {
@@ -350,6 +328,7 @@ virtual void vb4();
 
     bool mIsSelected;                      // +0x2c? (scene flags live after the vftable)
 };
+namespace EA { namespace Swarm { void* cResourceOverridesParam_Create(int n); } }  // defined in Swarm/ParticleUtilities.cpp
 struct tEffectParam : IRefCounted {        // EA::Swarm::cResourceOverridesParam
     virtual void v00();
     virtual void Release();                // +0x04
@@ -379,7 +358,10 @@ virtual void v30();
     uint32_t mField34;                     // +0x34
     uint32_t mField38;                     // +0x38
     uint32_t mField3c;                     // +0x3c
-    static tEffectParam* __cdecl Create(int count);   // 0x?
+    static __forceinline tEffectParam* Create(int count)   // 0x00a7a960
+    {
+        return (tEffectParam*)EA::Swarm::cResourceOverridesParam_Create(count);
+    }
 };
 struct cEffect {
     virtual void v00();                    // +0x00
@@ -466,7 +448,12 @@ bool __cdecl IsInteractionMode();                                               
 void __cdecl StartToolEffect(cSimulatorObject* pObject, uint32_t a);              // 0xb48770
 extern "C" bool __cdecl FUN_00b53940(cSimulatorObject* pObject, int a) throw(...);                     // 0xb53940
 void __cdecl RefreshToolVisual(cSimulatorObject* pObject);                        // 0xb470b0
-uint32_t __cdecl GetModelIdForFlash(void* a, int b);                              // SP::ModelManager()->vtbl+0x28
+struct cModelIdSource {                    // the model manager, as far as slot +0x28
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual uint32_t GetModelIdForFlash(int b);
+};
+__forceinline uint32_t GetModelIdForFlash(void* a, int b) { return ((cModelIdSource*)a)->GetModelIdForFlash(b); }
 extern "C" uint32_t gModelWorldName;         // 0x015a8890
 extern uint8_t gGameModePlanet;          // 0x01654c01
 extern "C" uint32_t* gEffectParamA;          // 0x015d96fc table of 12-byte entries

@@ -35,7 +35,7 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetTextureAsync@TextureManagerImpl@@QAEPAXUTextureKey@@H@Z  007ac850  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??1JobSlotGroupObj@@QAE@XZ  007aa660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Update@TextureManagerImpl@@QAEXXZ  007abc90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  @FinishBackgroundLoadImpl@12  007aa430  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?FinishBackgroundLoad@TextureManagerImpl@@QAEXPAUcTextureAsyncInfo@SP@@@Z  007aa430  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?InsertAt@DequeMap@@QAEXIH@Z  007a9ae0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Shutdown@cTextureManager@SP@@UAE_NXZ  007ab460  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??1ArenaNode_007a9eb0@@QAE@XZ  007a9eb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

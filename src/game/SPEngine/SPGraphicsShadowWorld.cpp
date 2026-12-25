@@ -555,7 +555,7 @@ void ShadowWorld::Init(int)
         }
     }
 
-    void* s = EastlAllocate(0x47c, "Graphics", 0, 0, 0, 0);
+    void* s = operator new[](0x47c, "Graphics", 0, 0, 0, 0);
     if (s)
         s = FUN_0077f040(this, 0, blur, 0);
     if (s != mRenderShadow) {
@@ -1639,7 +1639,7 @@ void ShadowSub::TryApply(int other)
     FUN_00777ae0(0x223, 0, 0);
 }
 
-static inline void* AllocateItems_00781a60(size_t size, int flags) { return EastlAllocate(size, "Graphics", flags, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1); }
+static inline void* AllocateItems_00781a60(size_t size, int flags) { return operator new[](size, "Graphics", flags, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1); }
 struct RangeConstant_00781a60 {};
 struct RangeTag_00781a60 : RangeConstant_00781a60 {};
 struct RangeIterator_00781a60 {
@@ -1663,7 +1663,7 @@ struct ShadowVectorBase_00781a60 {
     {
         if (count != 0) {
             const size_t size = count * sizeof(E12);
-            return (E12*)EastlAllocate(size, "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            return (E12*)operator new[](size, "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         }
         return 0;
     }
@@ -1821,7 +1821,7 @@ struct Obj10 : Obj10Primary, Obj10RefCounted {
     int nc;
     Obj10(int v) { nc = v; }
     virtual ~Obj10();
-    static void* operator new(size_t s) { return EastlAllocate(s, "Graphics", 0, 0, 0, 0); }
+    static void* operator new(size_t s) { return operator new[](s, "Graphics", 0, 0, 0, 0); }
 };
 
 // @ 0x00782660
@@ -1876,10 +1876,19 @@ char* __fastcall Func_00782800(char* self, int /*edx*/, char* first, char* last)
 
 struct DetailSlice_00782860 {
     int mData[5];
-    DetailSlice_00782860(const DetailSlice_00782860& x);             // 0x00781a60
-    ~DetailSlice_00782860();                                          // 0x00781b10
-    DetailSlice_00782860& operator=(const DetailSlice_00782860& x);   // 0x00782270
+    __forceinline DetailSlice_00782860(const DetailSlice_00782860& x)               // 0x00781a60
+    {
+        ((ShadowVector_00781a60*)this)->ShadowVector_00781a60::ShadowVector_00781a60(*(const ShadowVector_00781a60*)&x);
+    }
+    __forceinline ~DetailSlice_00782860();                                          // 0x00781b10
+    __forceinline DetailSlice_00782860& operator=(const DetailSlice_00782860& x)    // 0x00782270
+    {
+        ((Vec12*)this)->Assign(*(const Vec12*)&x);
+        return *this;
+    }
 };
+struct Vec12Obj { ~Vec12Obj(); };
+__forceinline DetailSlice_00782860::~DetailSlice_00782860() { ((Vec12Obj*)this)->Vec12Obj::~Vec12Obj(); }
 struct ElementSlice_00782860 {
     int    m00;
     DetailSlice_00782860 mDetail;         // +0x04
@@ -1892,21 +1901,20 @@ struct ElementVectorSlice_00782860 {
     ElementSlice_00782860* mpEnd;
     ElementSlice_00782860* mpCapacity;
 };
-ElementSlice_00782860* UninitializedMoveStartSlice_00782860(ElementSlice_00782860* first, ElementSlice_00782860* last, ElementSlice_00782860* dest);  // 0x00781b80
-void UninitializedMoveCommitSlice_00782860(ElementSlice_00782860* first, ElementSlice_00782860* last, ElementSlice_00782860* dest);  // 0x00781cb0
-ElementSlice_00782860* CopyBackwardSlice_00782860(ElementSlice_00782860* first, ElementSlice_00782860* last, ElementSlice_00782860* resultEnd);  // 0x00782470
+static __forceinline void CopyBackwardSlice_00782860(void* first, void* last, void* resultEnd)   // 0x00782470
+{
+    Func_00782470((E36*)first, (E36*)last, (E36*)resultEnd);
+}
 static __forceinline ElementSlice_00782860* UninitializedMoveSlice_00782860(ElementSlice_00782860* first, ElementSlice_00782860* last, ElementSlice_00782860* dest)
 {
-    ElementSlice_00782860* const result = UninitializedMoveStartSlice_00782860(first, last, dest);
-    UninitializedMoveCommitSlice_00782860(first, last, dest);
+    ElementSlice_00782860* const result = (ElementSlice_00782860*)Func_00781B80((E36*)first, (E36*)last, (E36*)dest);
+    Func_00781CB0((E36*)first, (E36*)last, (E36*)dest);
     return result;
 }
 
 // @ 0x00782860
 void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* value)
 {
-    void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-    void __cdecl Deallocate(void* p);  // 0x00f47380
     ElementVectorSlice_00782860* pVec = (ElementVectorSlice_00782860*)vec;
     ElementSlice_00782860* position = (ElementSlice_00782860*)pos;
     if (pVec->mpEnd != pVec->mpCapacity) {
@@ -1923,7 +1931,7 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
         ElementSlice_00782860* pNewData;
         if (nNewSize) {
             const unsigned nBytes = nNewSize * sizeof(ElementSlice_00782860);
-            pNewData = (ElementSlice_00782860*)Allocate(nBytes, "Graphics", 0, 0,
+            pNewData = (ElementSlice_00782860*)operator new[](nBytes, "Graphics", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         } else {
             pNewData = 0;
@@ -1933,7 +1941,7 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
         ++pNewEnd;
         pNewEnd = UninitializedMoveSlice_00782860(position, pVec->mpEnd, pNewEnd);
         if (pVec->mpBegin && ((int*)pVec->mpBegin)[-1])
-            Deallocate(pVec->mpBegin);
+            operator delete[](pVec->mpBegin);
         pVec->mpBegin = pNewData;
         pVec->mpEnd = pNewEnd;
         pVec->mpCapacity = pNewData + nNewSize;

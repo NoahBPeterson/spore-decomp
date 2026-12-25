@@ -125,11 +125,10 @@ float GetPlantGrowth();
 float GetPlantEffectScale();
 void* GetPlantStage();
 void SetModelEffect(cAnimatingCreature* pCreature, cAnimatingCreature* pModel);
-void ReleaseEffect(cAnimatingCreature* pCreature);
 void* CreateModelInstance(uint32_t nType, uint32_t nGroup, uint32_t nFlags);
 void LoadModelFile(void* pModel);
 void SetCreatureAttachments(cAnimatingCreature* pCreature, void* pModel);
-void* CreateObject(size_t nSize, const char* pName);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 extern void* gVtableGamePlant;
 extern void* g_vtable_0148657c;
 struct PlantComponent { };
@@ -151,8 +150,9 @@ cGamePlantView::cGamePlantView()
     mKey.mGroup = 0x5c4fce4c;
 
     if (mpAnimated != nullptr) {
+        cAnimatingCreature* old = mpAnimated;
         mpAnimated = nullptr;
-        ReleaseEffect(mpAnimated);
+        ((cAnimatingCreature_s00a0_4d20*)old)->Release();
     }
     mpObject = nullptr;
 }
@@ -223,8 +223,9 @@ void cGamePlantView::HandleSimulationUpdate(void* pParam2, uint32_t nParam3)
             }
             SetCreatureAttachments((cAnimatingCreature*)0, nullptr);
             if (mpAnimated != nullptr) {
+                cAnimatingCreature* old = mpAnimated;
                 mpAnimated = nullptr;
-                ReleaseEffect(mpAnimated);
+                ((cAnimatingCreature_s00a0_4d20*)old)->Release();
             }
         }
 
@@ -287,7 +288,7 @@ cGamePlantView* cGamePlantView::Create(cSpatialObject* pObject)
     if (pObject != nullptr)
         pModel = pObject->GetComponent(0xaeb336b4);
 
-    cGamePlantView* pView = (cGamePlantView*)CreateObject(0x40, "Simulator/cGamePlantView");
+    cGamePlantView* pView = (cGamePlantView*)operator new(0x40, "Simulator/cGamePlantView", 0, 0, 0, 0);
     if (pView != nullptr)
         ::new ((void*)pView) cGamePlantView();
 

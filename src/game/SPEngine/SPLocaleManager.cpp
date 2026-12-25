@@ -37,7 +37,11 @@ namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
-extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
+__forceinline EA::Allocator::ICoreAllocator* DefaultCoreAllocator()
+{
+    return static_cast<EA::Allocator::ICoreAllocator*>(EA::Trace::GetDefaultAllocatorX());
+}
 extern wchar_t gEmptyString16[2];                                  // 0x01667bac
 extern wchar_t gPathSep[];                                         // 0x013fa488
 void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -171,7 +175,7 @@ struct List16 {
 struct LocalePair { const wchar_t* mName; const wchar_t* mCode; };
 extern LocalePair g_localeTable[24];                               // 0x0152d6c8
 
-int LocaleCommonPrefix(const wchar_t* a, const wchar_t* b);        // 0x00695c70
+__declspec(noinline) int LocaleCommonPrefix(const wchar_t* a, const wchar_t* b);  // 0x00695c70
 extern "C" bool GetDirString(unsigned hash, void* out, int dflt) throw(...);             // 0x00688830
 
 namespace LocaleLoad {
@@ -181,7 +185,6 @@ struct WStrBuf {
     wchar_t* mBegin; wchar_t* mEnd; wchar_t* mCap; void* mAlloc;
 };
 struct KeyList { KeyListNode* next; KeyListNode* prev; void* alloc; unsigned size; };
-void* GetDefaultAllocator();                                       // 0x00925cb0
 int GetLocaleInfoString(int, int, wchar_t*, int, const WStrBuf*);  // 0x00880910
 }  // namespace LocaleLoad
 
@@ -359,6 +362,12 @@ static void DestroyPackageEntries(PackageDirEntry* entry, PackageDirEntry* end)
     }
 }
 
+namespace eastl {
+struct DequeEntry48;
+struct core_allocator_adapter;
+template <class T, class A, unsigned kSize> struct DequeBase_s005f_7da0 { void DoInit(unsigned int n); };  // SPID.cpp
+}
+
 struct LocaleDeque {
     void* vtbl0;                                                   // +0x00
     void* vtbl1;                                                   // +0x04
@@ -371,12 +380,15 @@ struct LocaleDeque {
     PackageDirEntry* mpLastCap;                                    // +0x20
     PackageDirEntry** mpLastBlock;                                 // +0x24
     EA::Allocator::ICoreAllocator* mpAlloc;                        // +0x28
-    void DoInit(unsigned n);                                       // 0x005f8840
+    __forceinline void DoInit(unsigned n)                          // 0x005f8840
+    {
+        ((eastl::DequeBase_s005f_7da0<eastl::DequeEntry48, eastl::core_allocator_adapter, 4>*)this)->DoInit(n);
+    }
     void Destroy();                                                // 0x005f96c0
 };
 
 // @ 0x00695c70
-extern "C" int FUN_00695c70(const wchar_t* a, const wchar_t* b)
+int SP::LocaleCommonPrefix(const wchar_t* a, const wchar_t* b)
 {
     int i = 0;
     if (a[0] != 0) {
@@ -461,8 +473,9 @@ bool Ctl::check(void* arg)
 }
 
 // @ 0x00695dc0
-extern "C" void __fastcall FUN_00695dc0(SP::LocaleListHead* self)
+__declspec(noinline) void __fastcall ClearLocaleNodeList(void* list)
 {
+    SP::LocaleListHead* self = static_cast<SP::LocaleListHead*>(list);
     SP::LocaleListNode* n = self->mNext;
     while (n != reinterpret_cast<SP::LocaleListNode*>(self)) {
         SP::LocaleListNode* cur = n;
@@ -511,8 +524,6 @@ struct LocaleNodeListF {
     ~LocaleNodeListF();
 };
 
-void __fastcall ClearLocaleNodeList(void* list);                   // 0x00695dc0
-
 inline LocaleNodeListF::LocaleNodeListF(void* alloc)
 {
     mAlloc = alloc;
@@ -549,12 +560,11 @@ inline LocaleNodeListD::LocaleNodeListD(void* alloc)
 }
 
 // Declarations the functions below use (from _at_00690000.cpp).
-void RW_0x695dc0();
 
 // @ 0x00695e70
-void FUN_00695e70()
+void __fastcall FUN_00695e70(void* list)
 {
-    RW_0x695dc0();
+    ClearLocaleNodeList(list);
 }
 
 // @ 0x00695e80
@@ -584,7 +594,7 @@ extern "C" void __fastcall ShutdownLocaleManagerLists(SP::cLocaleManager* self)
         head->mpAlloc->Free(nn, 0xc);
     }
     SP::LocaleListHead* list50 = reinterpret_cast<SP::LocaleListHead*>(&self->mList50);
-    FUN_00695dc0(list50);
+    ClearLocaleNodeList(list50);
     list50->mNext = reinterpret_cast<SP::LocaleListNode*>(list50);
     list50->mPrev = reinterpret_cast<SP::LocaleListNode*>(list50);
 }
@@ -698,7 +708,7 @@ int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list)
 {
     (void)name;
     if (SP::ResourceManager() != 0) {
-        LocaleList_006960f0 copy((CoreAllocator_006960f0*)EA::Allocator::ICoreAllocator::GetDefaultAllocator());
+        LocaleList_006960f0 copy((CoreAllocator_006960f0*)DefaultCoreAllocator());
         copy.Assign(*(const LocaleList_006960f0*)list);
         return ((MessageTarget_006960f0*)SP::ResourceManager())->Dispatch(name, LocaleMessage_006960f0(&copy));
     }
@@ -747,7 +757,6 @@ cLocaleChangeMessage::cLocaleChangeMessage(const FixedString16& id)
 // inline FixedString buffer, restore both base-class vtables, free the object when flagged.
 extern "C" unsigned char g_013eb918[];               // 0x013eb918, LocaleMessageRC vtable
 extern "C" unsigned char g_013f65b4[];               // 0x013f65b4, LocaleRefCountV vtable
-extern "C" void __cdecl FUN_00f47380(unsigned int);  // 0x00f47380, operator delete[]
 extern "C" int __fastcall FUN_006963d0(App::cLocaleChangeMessage* self, int edx_unused, int a4)
 {
     (void)edx_unused;
@@ -755,11 +764,11 @@ extern "C" int __fastcall FUN_006963d0(App::cLocaleChangeMessage* self, int edx_
     int cap = reinterpret_cast<int>(self->mLocaleId.mpCapacity);
     int byteSpan = (cap - begin) & ~1;
     if (byteSpan > 2 && begin != 0 && begin != reinterpret_cast<int>(self->mLocaleId.mpPoolBegin))
-        FUN_00f47380(static_cast<unsigned int>(begin));
+        operator delete[](reinterpret_cast<void*>(begin));
     *reinterpret_cast<int*>(reinterpret_cast<char*>(self) + 4) = reinterpret_cast<int>(g_013f65b4);
     *reinterpret_cast<int*>(self) = reinterpret_cast<int>(g_013eb918);
     if (a4 & 1)
-        FUN_00f47380(reinterpret_cast<unsigned int>(self));
+        operator delete[](self);
     return reinterpret_cast<int>(self);
 }
 
@@ -773,8 +782,8 @@ cLocaleChangeMessage::~cLocaleChangeMessage()
 LocaleManagerDtorView::LocaleManagerDtorView()
 : mbInit(false), field9(false), fieldA(false), fieldC(0), field10(2), field14(2),
       mLocaleId(L"**-**"), mpStringManager(0),
-      mList50(EA::Allocator::ICoreAllocator::GetDefaultAllocator()),
-      mList60(EA::Allocator::ICoreAllocator::GetDefaultAllocator())
+      mList50(DefaultCoreAllocator()),
+      mList60(DefaultCoreAllocator())
 {
 }
 
@@ -872,7 +881,7 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
         unsigned hash = EA::Hash::FNV1_String16(locale->mBegin, 0x811c9dc5, true);
         (void)hash;
 
-        KeyList keys = {0, 0, GetDefaultAllocator(), 0};
+        KeyList keys = {0, 0, EA::Trace::GetDefaultAllocatorX(), 0};
         keys.next = keys.prev = reinterpret_cast<KeyListNode*>(&keys);
         static_cast<ILocaleMgr*>(mgr)->FillKeyList(&keys, 0);
         for (KeyListNode* k = keys.next; k != reinterpret_cast<KeyListNode*>(&keys); k = k->next) {
@@ -896,7 +905,7 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
     }
 
     if (GetDirString(0x06cbed3a, &path, 0)) {
-        void* alloc = GetDefaultAllocator();
+        void* alloc = EA::Trace::GetDefaultAllocatorX();
         LocaleDeque dq;
         dq.vtbl0 = dq.vtbl1 = 0;
         dq.mpFirstBegin = dq.mpFirstEnd = dq.mpFirstCap = 0;
@@ -922,7 +931,7 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
                 ((WideFixedBuf*)&full)->append(path.mBegin, path.mBegin + eastl::CharStrlenW(path.mBegin));
             }
             ((WideFixedBuf*)&full)->append(cur->mpBegin, cur->mpBegin + eastl::CharStrlenW(cur->mpBegin));
-            LocalePackageDB* db = static_cast<LocalePackageDB*>(ZoneObject_new(0x388, "App/DatabasePackedFile", 0, 0, 0, 0));
+            LocalePackageDB* db = static_cast<LocalePackageDB*>(EA::Allocator::ZoneObject::operator new(0x388, "App/DatabasePackedFile", 0, 0, 0, 0));
             if (db) new (db) LocalePackageDB(0, 0);
             if (db) static_cast<LocaleRefSub*>(db)->AddRef();
             db->Init();

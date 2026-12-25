@@ -7,6 +7,7 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPTimer.h"
 #include "EA/Variant.h"
+#include "SP/cGonzagoTimer.h"
 #include "SP/cSolarSystem.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -28,6 +29,8 @@ struct Obj0xc0 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cInteractionAgent_s00ab_f0b0;
 struct cInteraction_s00ab_f0b0 {  // defined in SPGonzago/Interaction.cpp
     bool AddAgent(cInteractionAgent_s00ab_f0b0*);  // 0x00abf640
+    cInteraction_s00ab_f0b0();            // 0x00abf320
+    virtual ~cInteraction_s00ab_f0b0();   // 0x00abf190
 };
 void operator delete[](void*);  // 0x00f47380
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
@@ -98,8 +101,6 @@ struct Queryable {                              // object returned by the behavi
 };
 struct SlowDeathTimer {                         // SP::cGonzagoTimer (0x20 bytes)
     uint8_t mPad00[0x20];
-    void ctor();                                // 0x00b63890
-    void dtor();                                // 0x00b638b0
 };
 struct SlowDeathCore {                          // 0xa0-byte cInteraction-derived behaviour object
     uint32_t mVt0;                              // +0x00
@@ -109,9 +110,6 @@ struct SlowDeathCore {                          // 0xa0-byte cInteraction-derive
     SlowDeathTimer mTimer;                      // +0x78
     int32_t  mAnimId;                           // +0x98
     uint8_t  mPad9C[0xa0 - 0x9c];
-
-    void baseCtor();                            // 0x00abf320
-    void baseDtor();                            // 0x00abf190
 
     void* FUN_01033e60(uint8_t del);
 };
@@ -153,8 +151,6 @@ struct Creature {                               // SP::cSPCreatureBase (partial 
 
     int      GetCurrentAnimationGUID();
     uint32_t PlayAnim(uint32_t anim, int32_t a, int32_t b);
-};
-struct B54 {                                    // object stored at creature+0xb54
 };
 struct DeathView {                              // SP::cSpaceGameBehaviorSlowDeath (behaviour side)
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -214,11 +210,11 @@ void* FUN_01033de0()
 {
     SlowDeathCore* p = (SlowDeathCore*)operator new[](0xa0, (char const*)G_STR_SIMULATOR, 0, 0, 0, 0);
     if (p != 0) {
-        p->baseCtor();
+        ((cInteraction_s00ab_f0b0*)p)->cInteraction_s00ab_f0b0::cInteraction_s00ab_f0b0();
         p->mVt0 = G_VT_BEHAVIOUR_A;
         p->mVt4 = G_VT_BEHAVIOUR_B;
         p->mMode = 0;
-        p->mTimer.ctor();
+        ((SP::cGonzagoTimer*)&p->mTimer)->SP::cGonzagoTimer::cGonzagoTimer();
         p->mAnimId = 0;
         return p;
     }
@@ -230,8 +226,8 @@ void* SlowDeathCore::FUN_01033e60(uint8_t del)
 {
     mVt0 = G_VT_BEHAVIOUR_A;
     mVt4 = G_VT_BEHAVIOUR_B;
-    mTimer.dtor();
-    baseDtor();
+    ((SP::cGonzagoTimer*)&mTimer)->SP::cGonzagoTimer::~cGonzagoTimer();
+    ((cInteraction_s00ab_f0b0*)this)->cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0();
     if ((del & 1) != 0) {
         operator delete[](this);
     }

@@ -28,7 +28,6 @@ FluidVector3 gInitialAcceleration;        // 0x016b39a8
 // ---- items of slice s00e4e8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gKernelRadiusSquared = 1.0f;      // 0x015a7b94
 float g_16b39d0 = 0.0f;             // 0x016b39d0
-void* operator_new__(void* dst, int v, int n);          // 0x011e073e (operator new[])
 void  FUN_00e4dde0(void* a, void* b, int n);            // 0x00e4dde0
 namespace SP { void sFluidUpdate(int p); }              // 0x00e4e8d0
 void  FUN_00e4def0(void* p);                            // 0x00e4def0
@@ -106,7 +105,7 @@ static __declspec(noinline) void FUN_00e4dde0(
     const FluidVec3Local* pA, FluidPartGridLocal* pGrid,
     const FluidVec3Local* pB, const float* pWeight, int nCount)
 {
-    operator_new__(pGrid->mnCount, 0, sizeof(pGrid->mnCount));
+    memset(pGrid->mnCount, 0, sizeof(pGrid->mnCount));
     for (int i = 0; i < nCount; ++i) {
         float fx = (pA[i].x - g_cellX) * gInvCellSizeX;
         int nX = SseFloorToInt(fx);
@@ -425,15 +424,12 @@ struct FluidParticles_s00e4e3c0 {
     FluidVec3_s00e4e3c0 mVelocity[20 * 15];
 };
 
-// 0x00e4dd20: maps a world position to grid coordinates. Retail passes the output
-// pointer in EAX (a static register convention, not expressible in C++).
-void __fastcall FUN_00e4dd20_fastcall(const float* in, float* out);
 
 // @ 0x00e4e3c0
 FluidVec3_s00e4e3c0* __cdecl FluidParticlesSampleVelocity(FluidParticles_s00e4e3c0* fluid, FluidVec3_s00e4e3c0* out, const float* pos)
 {
     float g[2];
-    FUN_00e4dd20_fastcall(pos, g);
+    FUN_00e4dd20(g, (float*)pos);  // retail passes the output pointer in EAX
 
     int ix, iy, dx = 0, dy = 0;
     float wxa = 0.0f, wxb = 0.0f, wya = 0.0f, wyb = 0.0f;
@@ -572,7 +568,7 @@ namespace SP {
 void sFluidUpdate(int param_1)
 {
     char* dst = (char*)(param_1 + 0x15f94);
-    operator_new__(dst, 0, 6000);
+    memset(dst, 0, 6000);
     float* pf = (float*)(param_1 + 4);
     int outer = 0x5dc;
     do {

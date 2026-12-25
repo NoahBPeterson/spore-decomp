@@ -179,7 +179,7 @@ struct OwnerObject {                         // swatch owner (EA::AutoRefCount<I
     virtual void* v2();
     virtual void* Cast(uint32_t typeId);     // slot 3 (+0xC)
 };
-extern cSPColorRGB_s005a_5ec0 gWhiteColor;               // 0x0150F470 {1,1,1}
+namespace SP { struct cSPColorRGB_s005a_4250; extern cSPColorRGB_s005a_4250 gDefaultPaintColor; }   // 0x0150f470 {1,1,1}
 cSPColorRGB_s005a_5ec0* __cdecl HSLToRGB(cSPColorRGB_s005a_5ec0* out, float h, float s, float l);   // 0x0067FE30
 extern "C" bool __cdecl FUN_006a0a70(cPropertyList* list, uint32_t id, int* pCount, cSPColorRGB_s005a_5ec0** pData) throw(...); // 0x006A0A70 (SP::GetPropertyAsColorRGBArray)
 struct PropertyManager {
@@ -246,10 +246,10 @@ public:
     cSPColorSwatch();                          // 0x005a5000
     void Init(cPropertyList* config, cSPColorRGB_s005a_5ec0 color, EA::RectT_s005a_5ec0 area, IWindow_s005a_5ec0* root,
               void* owner);     // 0x005a51c0
-    void SetArea(EA::RectT_s005a_5ec0 area, int flag);    // 0x005a4500
-    void SetExpansionArea(int flag);           // 0x005a4990
+    __forceinline void SetArea(EA::RectT_s005a_5ec0 area, int flag);    // 0x005a4500
+    __forceinline void SetExpansionArea(int flag);           // 0x005a4990
     void AddTooltip(uint32_t id);              // 0x005a4680
-    cSPColorRGB_s005a_5ec0 GetExpansionColor(cSPColorRGB_s005a_5ec0 base, int i, int j);   // 0x005a4250
+    __forceinline cSPColorRGB_s005a_5ec0 GetExpansionColor(cSPColorRGB_s005a_5ec0 base, int i, int j);   // 0x005a4250
     void Accept(int deltaTime, bool selected); // 0x005a63d0
 };
 class cSPEditorColorPicker : public EA::RefCountVTemplate_s005a_5ec0<int>, public EA::COM::IUnknown32_s005a_5ec0 {
@@ -269,7 +269,7 @@ public:
     bool Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, int userData, const ColorVector* colors); // 0x005a5ec0
     void Clear();                      // 0x005a6390
     void Accept(int deltaTime);        // 0x005a6db0
-    EA::RectT_s005a_5ec0 GetSwatchArea(int index, int flag);   // 0x005a4750
+    __forceinline EA::RectT_s005a_5ec0 GetSwatchArea(int index, int flag);   // 0x005a4750
 };
 static inline void PushSwatch(eastl::sp_vector<cSPColorSwatch*>& v, cSPColorSwatch* sw,
                               EA::AutoRefCount<cSPColorSwatch>& ref)
@@ -416,12 +416,13 @@ namespace SP {
 struct cSPColorRGB_s005a_4250 {
     float r, g, b;
     cSPColorRGB_s005a_4250() {}
+    cSPColorRGB_s005a_4250(float red, float green, float blue) : r(red), g(green), b(blue) {}
     cSPColorRGB_s005a_4250(const cSPColorRGB_s005a_4250& c) : r(c.r), g(c.g), b(c.b) {}
     bool operator!=(const cSPColorRGB_s005a_4250& c) const { return r != c.r || g != c.g || b != c.b; }
 };
 }
 namespace SP {
-extern cSPColorRGB_s005a_4250 gDefaultPaintColor;  // 0x0150f470 (12 bytes)
+cSPColorRGB_s005a_4250 gDefaultPaintColor(1.0f, 1.0f, 1.0f);  // 0x0150f470 (12 bytes)
 }
 using SP::cSPColorRGB_s005a_4250;
 class cSPColorSwatch_s005a_4250;
@@ -652,11 +653,11 @@ __declspec(noinline) IWindow_s005a_51c0* CreateImageWindowSwatch(const Key3& ima
     return FromUI(CreateImageWindow(AsKey(image), pos.x, pos.y, AsUI(parent)));
 }
 struct cPropertyList_s005a_51c0;
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }   // 0x00805070
 namespace SP { bool GetPropertyAsKeyInstance(cPropertyList const* list, unsigned int id, unsigned int* out); }   // 0x006a12a0
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);
 struct WindowRaw { WindowRaw* Ctor(); };            // 0x00962a10 EA::UTFWin::Window::Window
 struct LayoutMgr { };   // 0x00810620
-LayoutMgr* GetLayoutManager();   // 0x00805070
 struct EffectSub {
     PV(0) PV(1) PV(2) PV(3)
     virtual IWinProc_s005a_51c0* GetWinProc();               // +0x10
@@ -730,9 +731,6 @@ struct cSPColorRGB_s005a_51c0 {
     bool operator!=(const cSPColorRGB_s005a_51c0& c) const { return r != c.r || g != c.g || b != c.b; }
 };
 }
-namespace SP {
-extern "C" cSPColorRGB_s005a_51c0 gDefaultPaintColor_s005a_51c0;  // 0x0150f470
-}
 using SP::cSPColorRGB_s005a_51c0;
 struct ColorPOD { float r, g, b; };
 class cSPColorSwatch_s005a_51c0 : public EA::UTFWin::IWinProc_s005a_51c0, public EA::RefCountVTemplate_s005a_51c0<int> {
@@ -770,7 +768,7 @@ public:
     virtual int AddRef() { return EA::RefCountVTemplate_s005a_51c0<int>::AddRef(); }
     virtual int Release() { return EA::RefCountVTemplate_s005a_51c0<int>::Release(); }
 
-    void SetColor(const ColorPOD& color);        // 0x005a45d0
+    __forceinline void SetColor(const ColorPOD& color);        // 0x005a45d0
     void SetSelectedColor(void* param);             // 0x005a4b80
     __declspec(noinline) void MainColorSelected();  // 0x005a5960
     void SetFromSwatch(cSPColorSwatch_s005a_51c0* other);      // 0x005a5ae0
@@ -820,7 +818,7 @@ struct SwatchPicker {
     SwatchRC mRC;                                // +0x8 (IRefCount sub-object)
     char pad10[0x4c - 0xc];
     uint32_t mField4c;                           // +0x4c
-    void SetColor(const ColorPOD& c);            // 0x005a4e20
+    __forceinline void SetColor(const ColorPOD& c);            // 0x005a4e20
 };
 struct SwatchMsg5 {
     void* vptr;                                  // +0x00
@@ -890,7 +888,7 @@ void Wrapper::FUN_005a4200(bool flag)
 }
 
 // @ 0x005a4250
-void cSPColorSwatch_s005a_4250::GetExpansionColor(float* out, float a, float b, float c, int d, int e)
+__declspec(noinline) void cSPColorSwatch_s005a_4250::GetExpansionColor(float* out, float a, float b, float c, int d, int e)
 {
     int num = 5;
     if (mColorPickerConfig) {
@@ -942,7 +940,7 @@ void cSPColorSwatch_s005a_4250::GetExpansionColor(float* out, float a, float b, 
 }
 
 // @ 0x005a4500
-void cSPColorSwatch_s005a_4250::SetArea(EA::RectT_s005a_4250 area, bool bStoreOriginal)
+__declspec(noinline) void cSPColorSwatch_s005a_4250::SetArea(EA::RectT_s005a_4250 area, bool bStoreOriginal)
 {
     if (!mWinRoot)
         return;
@@ -965,7 +963,7 @@ void cSPColorSwatch_s005a_4250::SetArea(EA::RectT_s005a_4250 area, bool bStoreOr
 }
 
 // @ 0x005a45d0
-void cSPColorSwatch_s005a_4250::SetColor(const cSPColorRGB_s005a_4250& color)
+__declspec(noinline) void cSPColorSwatch_s005a_4250::SetColor(const cSPColorRGB_s005a_4250& color)
 {
     mDisplayColor = color;
     if (mCustomColor)
@@ -1000,7 +998,7 @@ void SP::cSPColorSwatch::AddTooltip(unsigned int id)
 }
 
 // @ 0x005a4750
-void cSPEditorColorPicker_s005a_4250::GetSwatchArea(cSPColorRGB_s005a_4250* out, int index, int flag)
+__declspec(noinline) void cSPEditorColorPicker_s005a_4250::GetSwatchArea(cSPColorRGB_s005a_4250* out, int index, int flag)
 {
     float scale = 0.1f;
     if (mColorPickerConfig) {
@@ -1096,7 +1094,7 @@ extern "C" const float g_13f6adc = 0.00125f;   // 0x013f6adc, 0.00125f
 extern "C" const float DAT_01485720;   // 0x01485720, 1.0f
 
 // @ 0x005a4990
-void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)
+__declspec(noinline) void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)
 {
     struct H {
         static void Assign(n5a4990::Point& d, const n5a4990::Point& s) {
@@ -1193,7 +1191,7 @@ void cSPColorSwatch_s005a_4250::SetSelectedColor()
 }
 
 // @ 0x005a4e20
-void cSPEditorColorPicker_s005a_4250::SetColor(const cSPColorRGB_s005a_4250& color)
+__declspec(noinline) void cSPEditorColorPicker_s005a_4250::SetColor(const cSPColorRGB_s005a_4250& color)
 {
     mSelectedColor = color;
     if (mColorPickerConfig) {
@@ -1248,6 +1246,11 @@ cSPColorSwatch_s005a_4250::cSPColorSwatch_s005a_4250()
 cSPColorSwatch_s005a_4250::~cSPColorSwatch_s005a_4250()
 {
 }
+
+__forceinline void cSPColorSwatch_s005a_51c0::SetColor(const ColorPOD& color)
+{ ((cSPColorSwatch_s005a_4250*)this)->SetColor(*(const cSPColorRGB_s005a_4250*)&color); }
+__forceinline void SwatchPicker::SetColor(const ColorPOD& c)
+{ ((cSPEditorColorPicker_s005a_4250*)this)->SetColor(*(const cSPColorRGB_s005a_4250*)&c); }
 
 // @ 0x005a51c0
 void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD color, float l, float t, float rr, float bb, IWindow_s005a_51c0* parent, EA::COM::IUnknown32_s005a_51c0* owner)
@@ -1354,7 +1357,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
         if (hasExpansion) {
             void* picker = mOwner ? ((UnkCast*)(EA::COM::IUnknown32_s005a_51c0*)mOwner)->Cast(0xd0d22119) : 0;
             if (picker) {
-                IWindow_s005a_51c0* world = ((IWindow_s005a_51c0*)((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598fa));
+                IWindow_s005a_51c0* world = ((IWindow_s005a_51c0*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa));
                 mWinExpansion = CreateImageWindowSwatch(KHelper::BuildKNoZ(k, key4, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), world);
                 if (mWinExpansion) {
                     if ((uintptr_t)this & 0x100) {
@@ -1424,10 +1427,27 @@ void cSPColorSwatch_s005a_51c0::MainColorSelected()
     msg->Release();
 }
 
+__forceinline void cSPColorSwatch::SetArea(EA::RectT_s005a_5ec0 area, int flag)
+{ ((cSPColorSwatch_s005a_4250*)this)->SetArea(*(const EA::RectT_s005a_4250*)&area, flag != 0); }
+__forceinline void cSPColorSwatch::SetExpansionArea(int flag)
+{ ((cSPColorSwatch_s005a_4250*)this)->SetExpansionArea(flag != 0); }
+__forceinline cSPColorRGB_s005a_5ec0 cSPColorSwatch::GetExpansionColor(cSPColorRGB_s005a_5ec0 base, int i, int j)
+{
+    cSPColorRGB_s005a_5ec0 r;
+    ((cSPColorSwatch_s005a_4250*)this)->GetExpansionColor(&r.r, base.r, base.g, base.b, i, j);
+    return r;
+}
+__forceinline EA::RectT_s005a_5ec0 cSPEditorColorPicker::GetSwatchArea(int index, int flag)
+{
+    EA::RectT_s005a_5ec0 r;
+    ((cSPEditorColorPicker_s005a_4250*)this)->GetSwatchArea((cSPColorRGB_s005a_4250*)&r, index, flag);
+    return r;
+}
+
 // @ 0x005a5a50
 cX::cX()
 : mPtr10(0), mFloat14(0.0f), mFloat18(0.0f),
-           mColor1c(SP::gDefaultPaintColor_s005a_51c0), mInt28(0xffffffff), mInt2c(0xffffffff),
+           mColor1c(*(const cSPColorRGB_s005a_51c0*)&SP::gDefaultPaintColor), mInt28(0xffffffff), mInt2c(0xffffffff),
            mPtr44(0), mPtr4c(0) {}
 
 // @ 0x005a5ae0
@@ -1527,7 +1547,7 @@ bool cSPEditorColorPicker::Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, 
                 if (colorData)
                     c = &colorData[i];
                 else if (i == 0)
-                    c = &gWhiteColor;
+                    c = (cSPColorRGB_s005a_5ec0*)&SP::gDefaultPaintColor;
                 else
                     c = HSLToRGB(&tmp, (float)i / (float)(mNumColors - 1) * 360.0f, 1.0f, 1.0f);
                 cSPColorRGB_s005a_5ec0 color = *c;
@@ -1661,18 +1681,18 @@ void cSPColorSwatch::Accept(int deltaTime, bool selected)
         r.bottom = mOriginalArea.bottom + grow;
         SetArea(r, 0);
         cSPColorRGBA_s005a_63d0 c;
-        c.r = gWhiteColor.r;
-        c.g = gWhiteColor.g;
-        c.b = gWhiteColor.b;
+        c.r = ((const cSPColorRGB_s005a_5ec0*)&SP::gDefaultPaintColor)->r;
+        c.g = ((const cSPColorRGB_s005a_5ec0*)&SP::gDefaultPaintColor)->g;
+        c.b = ((const cSPColorRGB_s005a_5ec0*)&SP::gDefaultPaintColor)->b;
         c.a = 1.0f - mFadeTimer * 2.0f;
         mWinRoot->SetFillColor(ColorRGBAToU32((const float *)&c));
     }
 
     if (mWinFrameGlow) {
         cSPColorRGBA_s005a_63d0 c;
-        c.r = gWhiteColor.r;
-        c.g = gWhiteColor.g;
-        c.b = gWhiteColor.b;
+        c.r = ((const cSPColorRGB_s005a_5ec0*)&SP::gDefaultPaintColor)->r;
+        c.g = ((const cSPColorRGB_s005a_5ec0*)&SP::gDefaultPaintColor)->g;
+        c.b = ((const cSPColorRGB_s005a_5ec0*)&SP::gDefaultPaintColor)->b;
         if (mSelectedTimer > 0.0f)
             c.a = mSelectedTimer / selectedTime;
         else

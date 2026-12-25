@@ -11,16 +11,26 @@
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/string.h"
 #include "rw/graphics/ActiveState.h"
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;  // 0x016f89d0
+extern "C" void* g_vertexDescriptor;                            // 0x016f65a0
+extern wchar_t gEmptyString16[];                                // 0x01667bac
+namespace EA { namespace Allocator { class LinearAllocator; void __fastcall Reset(LinearAllocator*); } }  // 0x00928dc0
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
+struct cAtomicRefObject;
+struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject*); };  // 0x00576650
 struct Vertex;
 struct Block130;
 Block130 * CopyBackwardBlock130(Block130 *, Block130 *, Block130 *);
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
-struct string {  // defined in SPGonzago/InteractionAgent.cpp
+struct MapStr {  // defined in SPGonzago/InteractionAgent.cpp
     void set_capacity(unsigned int);  // 0x0047d240
+};
+struct string {
+    __forceinline void set_capacity(unsigned int n) { ((MapStr*)this)->set_capacity(n); }
 };
 namespace EA {
 namespace Allocator {
-struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+class LinearAllocator { public:  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 struct Vec130 {  // defined in SPEngine/SPGraphicsFragmentVS.cpp
@@ -28,9 +38,7 @@ struct Vec130 {  // defined in SPEngine/SPGraphicsFragmentVS.cpp
 };
 int FUN_00777a10();  // 0x00777a10
 namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadUint16(::EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 void FUN_006fd730(int, int, int);  // 0x006fd730
 void ResetVertexShaderCache();  // 0x006fefa0
 void ReleaseVertexShaders();  // 0x006fefe0
@@ -58,10 +66,9 @@ static inline void SwapVal(T& a, T& b) {
   b = t;
 }
 
-extern "C" char g_emptyStr[];     // 0x01667bac
 extern "C" char g_1667bad[];  // 0x01667bad
 
-struct cString8 { void FUN_00475ab0(int n); };   // 0x00475ab0 basic_string::RangeInitialize (this = the string in ecx)
+struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0 basic_string::RangeInitialize (this = the string in ecx)
 
 namespace SP {
 char* TextCopy(char* dst, const char* src);
@@ -113,8 +120,8 @@ struct FragDecl {
   int32_t mFlags;       // +0x18
 
   FragDecl() {
-    mDecl.mpBegin = g_emptyStr;
-    mDecl.mpEnd = g_emptyStr;
+    mDecl.mpBegin = (char*)gEmptyString16;
+    mDecl.mpEnd = (char*)gEmptyString16;
     mDecl.mpCapacity = g_1667bad;
   }
   FragDecl(const FragDecl& src);  // 0x006fa850
@@ -140,11 +147,7 @@ struct FragDeclVectorBase {
   FragDecl* mpCap;
 
   FragDeclVectorBase() {}
-  FragDeclVectorBase* init(size_t n, const void* alloc);  // 0x006fa770
-  FragDeclVectorBase(const FragDeclVectorBase& other) {
-    size_t n = (size_t)(other.mpEnd - other.mpBegin);
-    init(n, &other.mpCap + 1);
-  }
+  FragDeclVectorBase(const FragDeclVectorBase& other);
   ~FragDeclVectorBase() {
     FreeEastlBlock(mpBegin);
   }
@@ -159,7 +162,7 @@ struct FragDeclVector : FragDeclVectorBase {
   unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
   unsigned capacity() const { return (unsigned)(mpCap - mpBegin); }
 
-  FragDeclVector* init(size_t n, const void* alloc);                                  // 0x006fa770
+  __declspec(noinline) FragDeclVector* init(size_t n, const void* alloc);                               // 0x006fa770
   FragDecl* DoAllocateAndCopy(unsigned n, FragDecl* first, FragDecl* last);           // 0x006fadd0
   void DoDestroy(FragDecl* first, FragDecl* last) throw();                            // 0x006fab90
   FragDecl* erase(FragDecl* first, FragDecl* last);                                   // 0x006fbc00
@@ -170,6 +173,11 @@ struct FragDeclVector : FragDeclVectorBase {
   void resize(unsigned n);                                                            // 0x006fc480
   void set_capacity(unsigned n);                                                      // 0x006fc540
 };
+
+__forceinline FragDeclVectorBase::FragDeclVectorBase(const FragDeclVectorBase& other) {
+  size_t n = (size_t)(other.mpEnd - other.mpBegin);
+  ((FragDeclVector*)this)->init(n, &other.mpCap + 1);
+}
 
 struct FragDeclVecTemp : FragDeclVector {
   int mPad0, mPad1;
@@ -192,7 +200,7 @@ struct PixelFragRecordVec {
 
 struct ImgRef {
   void* p;
-  void Assign(void* v);
+  __forceinline void Assign(void* v) { *(cAtomicRefPtr*)this = (cAtomicRefObject*)v; }
 };
 
 struct OwnedString8 : eastl::string8 {
@@ -225,7 +233,7 @@ struct cPixelFragmentInfo {
 
   cPixelFragmentInfo();                                       // 0x006fafe0
   cPixelFragmentInfo(int) : mFlags(0) {
-    char* e = g_emptyStr;
+    char* e = (char*)gEmptyString16;
     mStr1.mpBegin = e;
     mStr1.mpEnd = e;
     mStr1.mpCapacity = g_1667bad;
@@ -280,7 +288,7 @@ struct StackAllocView {
   char* mpEnd;                               // +0x08
   char* mpCur;                               // +0x0c
   char* mpLast;                              // +0x10
-  void Reset();                              // 0x00928dc0
+  __forceinline void Reset() { EA::Allocator::Reset((EA::Allocator::LinearAllocator*)this); }  // 0x00928dc0
   void* Alloc(unsigned size) {
     size = (size + 7) & ~7u;
     if ((int)((mpEnd - mpCur) - size) < 0 && !((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
@@ -346,22 +354,16 @@ struct ShaderBlob {
 };
 
 // Declarations used by FragRec::Read / FragRec::Write (0x006fcdc0 / 0x006fceb0)
-struct IO;
-extern "C" IO* IOPut(IO* io, const void* p, int n);          // operator<<
-extern "C" IO* IOGetB(IO* io, const void* p, int n);         // byte read
-extern "C" IO* IOWriteU16(IO* io, const uint16_t* p, int n, int f);
-extern "C" IO* IOWriteU32(IO* io, const uint32_t* p, int n, int f);
-extern "C" IO* IOGet16(IO* io, const void* p, int n, int f);
-extern "C" IO* IOGet32(IO* io, const void* p, int n, int f);
 struct IO {
-  IO* Put(uint8_t v)  { return IOPut(this, &v, 1); }
-  IO* Put(int8_t v)   { return IOPut(this, &v, 1); }
-  IO* Put(uint16_t v) { return IOWriteU16(this, &v, 1, 0); }
-  IO* Put(uint32_t v) { return IOWriteU32(this, &v, 1, 0); }
-  IO* Get(uint8_t& v)  { return IOGetB(this, &v, 1); }
-  IO* Get(int8_t& v)   { return IOGetB(this, &v, 1); }
-  IO* Get(uint16_t& v) { return IOGet16(this, &v, 1, 0); }
-  IO* Get(uint32_t& v) { return IOGet32(this, &v, 1, 0); }
+  EA::IO::IStream* S() { return (EA::IO::IStream*)this; }
+  void Put(uint8_t v)  { EA::IO::StreamWrite(S(), &v, 1); }
+  void Put(int8_t v)   { EA::IO::StreamWrite(S(), &v, 1); }
+  void Put(uint16_t v) { EA::IO::WriteUint16(S(), &v, 1, 0); }
+  void Put(uint32_t v) { EA::IO::WriteUint32(S(), &v, 1, 0); }
+  void Get(uint8_t& v)  { EA::IO::ReadBytes(S(), &v, 1); }
+  void Get(int8_t& v)   { EA::IO::ReadBytes(S(), &v, 1); }
+  void Get(uint16_t& v) { EA::IO::ReadUint16(S(), &v, 1, 0); }
+  void Get(uint32_t& v) { EA::IO::ReadInt32(S(), (int32_t*)&v, 1, 0); }
 };
 
 struct FragRec {
@@ -381,20 +383,16 @@ struct FragRec {
 
 // ---- External globals & callees ----
 
-extern unsigned int g_shaderDataDirty[];   // 0x016f89f8
 extern void* g_shaderFns[];                // 0x016fa604
 ShaderMgr* g_shaderMgr = 0;             // 0x01619760
-ShaderDef** g_shaderDefsBegin = 0;      // 0x01619878
-ShaderDef** g_shaderDefsEnd = 0;        // 0x0161987c
 extern "C" int g_psMax;                        // 0x015345b0
 bool g_psFlag = true;                      // 0x015345ac
 uint32_t g_tick = 0;                    // 0x016f8cf8
 PSTable g_psTable;                  // 0x016198a0
 PSEntry* g_curPS = 0;                   // 0x01619760
 StackAllocView g_stackAlloc;        // 0x0161fda4
-extern D3DDevice* g_device;                // 0x016f89d0
 IPixelShader* g_activePS = 0;           // 0x016f89cc
-extern IntVec g_vecA;                      // 0x01619878
+IntVec g_vecA;                             // 0x01619878 (the shader definitions)
 IntVec g_vecB;                      // 0x0161988c
 extern "C" void* gRendererFns = 0;                     // 0x016f6568
 extern unsigned int g_softStateUpdated;    // 0x016f9110
@@ -403,31 +401,29 @@ unsigned int g_rasterDelta = 0;         // 0x016f8b00
 extern unsigned char g_uvMapping[];        // 0x016f85b4
 TexTable* g_texTable = 0;               // 0x016f6ddc
 extern void* g_shaderData[];               // 0x016f65a8
-extern uint32_t* g_vertexDescriptor;       // 0x016f65a0
 extern void* g_rasterShadow[];             // 0x016f5c58
 uint8_t* g_shaderQuality = 0;           // 0x016f6e84
 uint32_t* g_shaderMode = 0;             // 0x016f6db0
 uint32_t g_shaderEnabled = 0;           // 0x016f65b4
 extern "C" uint16_t* g_shaderMaskPtr;          // 0x016f6ee0
-extern cPixelFragmentInfo g_pixelFragments[0x100]; // 0x016198c0
+cPixelFragmentInfo g_pixelFragments[0x100]; // 0x016198c0
 
 extern "C" {
   void* __cdecl RangeCopyCtor(void* dst, const void* first, void* out);              // 0x006fe2d0
   void* __cdecl DoAllocateImpl(void* self, unsigned n, const void* alloc);           // 0x006fa770
   void* __cdecl Vec28CtorImpl(void* out, const void* first, const void* last,
                                void* dst, const void* alloc);                        // 0x006fa8d0
-  void __cdecl opAssign2c0(void* self, void* src);                                   // 0x006fa2c0
   bool __cdecl LoadAndSelectPS(void* self, const char* name);                        // 0x006fb860
   int __cdecl BinaryFindPixelShader(const char* key, const PSEntry* base, unsigned count); // 0x006fdab0
-  void __cdecl FillPixelShader(void* a, const char* key, PSEntry* e);                // 0x006fb310
   extern "C" unsigned __cdecl FUN_00777740(IPixelShader* ps) throw(...);                              // 0x00777740
   extern "C" void __cdecl FUN_00777720(IPixelShader* ps, unsigned size, void* dst) throw(...);           // 0x00777720
   bool __cdecl DispatchVSCB(void* shader);                                           // 0x006fef70
-  void __cdecl ResetVSAttributeState();                                              // 0x011f7850
-  void __cdecl ResetPSState();                                                       // 0x011f6920
-  void* __cdecl GetShaderDataManager();                                              // 0x0067dd60
-  void __cdecl FragDeclVectorInit(void* vec, unsigned n, const void* alloc);         // 0x006fa730
 }
+
+void FUN_011f7850(void) throw();  // ResetVSAttributeState, RenderWare/rwgvertexshader.cpp
+void FUN_011f6920(void) throw();  // ResetPSState, RenderWare/rwgpixelshader.cpp
+static __forceinline void ResetVSAttributeState() { FUN_011f7850(); }
+static __forceinline void ResetPSState() { FUN_011f6920(); }
 
 void __cdecl do_fill28(FragDecl* first, FragDecl* last, const FragDecl& v);           // 0x006fabd0
 FragDecl* __cdecl do_copy28(FragDecl* first, FragDecl* last, FragDecl* result);            // 0x006fac30
@@ -542,7 +538,7 @@ void SetShaderDirty(unsigned int mask, char add)
     if (x == 0)
       continue;
     if (x == 8 && add == 0 &&
-        (g_shaderDataDirty[s->mDirtyId >> 5] & (1u << (s->mDirtyId & 0x1f))) == 0)
+        (rw::graphics::ActiveState::m_shaderDataDirty[s->mDirtyId >> 5] & (1u << (s->mDirtyId & 0x1f))) == 0)
       continue;
     void* fn = g_shaderFns[(unsigned)s->mFnIndex * 8];
     ((void(__cdecl*)(void*, unsigned short, int))fn)(m->objects[i], s->mArg, 0);
@@ -552,16 +548,16 @@ void SetShaderDirty(unsigned int mask, char add)
 // @ 0x006fa250
 bool ShaderNameMatches(const char** name)
 {
-  int count = (int)(g_shaderDefsEnd - g_shaderDefsBegin);
+  int count = (int)((ShaderDef**)g_vecA.mpEnd - (ShaderDef**)g_vecA.mpBegin);
   for (int i = 0; i < count; ++i) {
-    if (strcmp(g_shaderDefsBegin[i]->mName, *name) == 0)
+    if (strcmp(((ShaderDef**)g_vecA.mpBegin)[i]->mName, *name) == 0)
       return true;
   }
   return false;
 }
 
 // @ 0x006fa2c0
-extern "C" void FragmentDeclAssign(int activeState, const char* in) throw(...)
+extern "C" __declspec(noinline) void FragmentDeclAssign(int activeState, const char* in) throw(...)
 {
   int idx = 0;
   if (*(int*)0x16f6dac != 0) {
@@ -633,7 +629,7 @@ extern "C" void FragmentDeclAssign(int activeState, const char* in) throw(...)
 // @ 0x006fa480
 void cPixelFragmentInfo::Serialize(EA::IO::IStream* s)
 {
-  void* mgr = GetShaderDataManager();
+  void* mgr = SP::TextureManager();
   cPixelFragmentInfo* p = g_pixelFragments;
   for (int idx = 0; idx < 0x100; ++idx, ++p) {
     WriteU32(s, p->mField38);
@@ -679,7 +675,7 @@ void cPixelFragmentInfo::Serialize(EA::IO::IStream* s)
 }
 
 // @ 0x006fa730
-extern "C" void* __stdcall allocN(size_t n)
+extern "C" __declspec(noinline) void* __stdcall allocN(size_t n)
 {
   return n ? operator new(n * 0x1c, "Graphics", 0, 0, "", 0xd1) : 0;
 }
@@ -706,7 +702,7 @@ FragDecl::FragDecl(const FragDecl& src)
   const char* e = src.mDecl.mpEnd;
   const unsigned size = (unsigned)(e - s);
 
-  ((cString8*)&mDecl)->FUN_00475ab0((int)(size + 1));
+  ((cString8*)&mDecl)->RangeInitialize((int)(size + 1));
   char* dst = mDecl.mpBegin;
   memcpy(dst, s, size);
   mDecl.mpEnd = dst + size;
@@ -823,7 +819,7 @@ cPixelFragmentInfo::cPixelFragmentInfo()
 {
   mStr1.mpCapacity = g_1667bad;
   _ReadWriteBarrier();
-  char* e = g_emptyStr;
+  char* e = (char*)gEmptyString16;
   mStr1.mpEnd = mStr1.mpBegin = e;
   mStr2.mpEnd = mStr2.mpBegin = e;
   mStr2.mpCapacity = g_1667bad;
@@ -897,10 +893,12 @@ void AddPixelFragmentDeclarations(int a, char* out)
 }
 
 // @ 0x006fb310
-extern "C" void GeneratePixelShader(void* a, void* b) throw(...)
+extern "C" __declspec(noinline) void GeneratePixelShader(void* a, const char* key, PSEntry* e) throw(...)
 {
   (void)a;
-  (void)b;
+  (void)key;
+  (void)e;
+  _ReadWriteBarrier();  // keeps the call while the body is still a skeleton
 }
 
 // @ 0x006fb5c0
@@ -938,7 +936,7 @@ extern "C" IPixelShader* __cdecl GetGeneratedPixelShader(void* a, const char* ke
     g_curPS = &g_psTable.mpBegin[idx];
     memset(g_curPS, 0, sizeof(PSEntry));
     if (g_psFlag)
-      FillPixelShader(a, key, g_curPS);
+      GeneratePixelShader(a, key, g_curPS);
     g_curPS->mTick = g_tick;
     memcpy(g_curPS, key, 0x20);
     g_curPS->mCount = (int)(g_vecA.mpEnd - g_vecA.mpBegin);
@@ -965,7 +963,7 @@ extern "C" __declspec(noinline) bool LoadAndSelectPS(void* self, const char* nam
   }
   bool changed = g_activePS != ps;
   if (g_activePS != ps) {
-    ((SetPSFn)g_device->vtbl[0x1ac / 4])(g_device, ps);
+    ((SetPSFn)((D3DDevice*)g_d3dDevice)->vtbl[0x1ac / 4])(g_d3dDevice, ps);
     g_activePS = ps;
   }
   return changed;
@@ -975,7 +973,7 @@ extern "C" __declspec(noinline) bool LoadAndSelectPS(void* self, const char* nam
 extern "C" __declspec(noinline) bool __cdecl DispatchCB(void* self)
 {
   uint32_t local[8];
-  opAssign2c0(self, local);
+  ((void(__cdecl*)(void*, void*))FragmentDeclAssign)(self, local);
   return LoadAndSelectPS(self, (const char*)local);
 }
 
@@ -1196,7 +1194,7 @@ extern "C" void ReadShaderCache(EA::IO::IStream* s) throw(...)
     if (sz) {
       buf.Fit(sz);
       EA::IO::ReadBytes(s, buf.mpBegin, sz);
-      ((CreatePSFn)g_device->vtbl[0x1a8 / 4])(g_device, buf.mpBegin, &e->mpPS);
+      ((CreatePSFn)((D3DDevice*)g_d3dDevice)->vtbl[0x1a8 / 4])(g_d3dDevice, buf.mpBegin, &e->mpPS);
     }
     EA::IO::ReadInt32(s, &e->mCount, 1, 0);
     FragDecl* decls = (FragDecl*)g_stackAlloc.Alloc((unsigned)e->mCount * sizeof(FragDecl));
@@ -1234,7 +1232,7 @@ struct CapacityVector_006fc540 : FragDeclVector {
 void FragDeclVector::set_capacity(unsigned n)
 {
   if (n != 0xffffffffu && n > size()) {
-    FragDecl* const pNewData = ((FragDecl*(__thiscall*)(FragDeclVector*, unsigned))FragDeclVectorInit)(this, n);
+    FragDecl* const pNewData = ((FragDecl*(__thiscall*)(FragDeclVector*, unsigned))allocN)(this, n);
     FragDecl* const last = mpEnd;
     FragDecl* const first = mpBegin;
     UninitCopy(first, last, pNewData);
@@ -1271,7 +1269,7 @@ void ClearPSFragment(int index)
 // @ 0x006fc780
 void ReadFragmentTable(EA::IO::IStream* io)
 {
-  void* mgr = GetShaderDataManager();
+  void* mgr = SP::TextureManager();
   cPixelFragmentInfo* rec = g_pixelFragments;
   for (int i = 0; i < 0x100; ++i, ++rec) {
     EA::IO::ReadInt32(io, &rec->mField38, 1, 0);
@@ -1336,7 +1334,7 @@ void ReadFragmentTable(EA::IO::IStream* io)
       char* dst;
       char* dstEnd;
       if (hl + 1 < 2) {
-        dst = g_emptyStr;
+        dst = (char*)gEmptyString16;
         dstEnd = g_1667bad;
       } else {
         dst = (char*)operator new(hl + 1, "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1);
@@ -1361,7 +1359,7 @@ int FilterFragmentRegions(int count, void* records, char* out)
     --count;
 
     if (((rec->mReqMask & mask) != rec->mReqMask) || ((rec->mExclMask & mask) != 0) ||
-        (rec->mVertMask != (g_vertexDescriptor[4] & rec->mVertMask))) {
+        (rec->mVertMask != (((uint32_t*)g_vertexDescriptor)[4] & rec->mVertMask))) {
       ++rec;
       continue;
     }
@@ -1463,8 +1461,11 @@ struct Vec25 {
   void set_capacity(unsigned n);                           // 0x006fc540
   void insert_moved(void* pos, unsigned n, const void* src); // 0x006fd330
 };
-struct CellVector {
+struct CellVector_s00d73090 {  // defined in SPGonzago/SPTribeGameBehaviorFish.cpp
     Vertex *erase(Vertex *first, Vertex *last);  // 0x00d73090
+};
+struct CellVector {
+    __forceinline Vertex *erase(Vertex *first, Vertex *last) { return ((CellVector_s00d73090*)this)->erase(first, last); }
 };
 struct Vec1c {
     char* begin;   // +0x00
@@ -1632,7 +1633,7 @@ bool StreamCtx::ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg)
 void __cdecl FUN_006fd730(int stage, int type, int value)
 {
     if (value != g_samplerShadow[stage * 14 + type]) {
-        void* dev = g_device;
+        void* dev = g_d3dDevice;
         void* fn = ((D3DDevice*)dev)->vtbl[0x114 / 4];
         ((void(__stdcall*)(void*, int, int, int))fn)(dev, stage, type, value);
         g_softStateUpdated |= 0x2000000;
@@ -1709,7 +1710,7 @@ extern "C" int __cdecl CommitGraphicsState() throw(...)
     if (state != 0)
       SetShaderDirty(state, b1);
   }
-  unsigned int* d = g_shaderDataDirty;
+  unsigned int* d = rw::graphics::ActiveState::m_shaderDataDirty;
   for (int k = 0x40; k != 0; k--)
     *d++ = 0;
   ResetVSAttributeState();

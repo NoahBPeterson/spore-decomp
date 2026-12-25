@@ -17,41 +17,121 @@ using eastl::basic_string;
 
 void operator delete[](void* p);
 
+namespace eastl {
+// eastl::fixed_string<wchar_t, 16> under the name SPEngine/SPLocaleManager.cpp defines its members with (0x34 bytes).
+struct FixedString16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mOverflowAllocator;
+    wchar_t* mpPoolBegin;
+    wchar_t  mArray[16];
+
+    struct NoInit {};
+    FixedString16() { mpPoolBegin = mArray; mpEnd = mArray; mpBegin = mArray; mpCapacity = mArray + 16; mArray[0] = 0; }
+    explicit FixedString16(NoInit) {}
+    FixedString16(const wchar_t* p);                       // 0x006962a0
+    FixedString16(const FixedString16& x);                 // 0x00696230
+    FixedString16& operator=(const FixedString16& x);      // 0x00696320
+
+    const wchar_t* c_str() const { return mpBegin; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const wchar_t* begin() const { return mpBegin; }
+    const wchar_t* end() const { return mpEnd; }
+    wchar_t operator[](int i) const { return mpBegin[i]; }
+    bool operator==(const FixedString16& o) const {
+        const wchar_t* a = mpBegin;
+        const wchar_t* b = o.mpBegin;
+        while (*a == *b) { if (*a == 0) return true; ++a; ++b; }
+        return false;
+    }
+    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
+    __forceinline void Assign(const FixedString16& x) {
+        if (this != &x) {
+            clear();
+            ((LocBuf*)this)->AppendElement(x.mpBegin, x.mpEnd);
+        }
+    }
+    __forceinline void append(const wchar_t* first, const wchar_t* last) { ((LocBuf*)this)->AppendElement(first, last); }
+    void Free() {
+        wchar_t* p = mpBegin;
+        if (((int)((char*)mpCapacity - (char*)p) & ~1) > 2 && p != 0 && p != mpPoolBegin)
+            operator delete[](p);
+    }
+};
+struct rbtree_node_base;
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);  // 0x009215c0
+}  // namespace eastl
+using eastl::FixedString16;
+
+struct WideFixedBuf {
+    wchar_t* mBegin;
+    wchar_t* mEnd;
+    wchar_t* mCapacity;
+    WideFixedBuf& append(const wchar_t* pBegin, const wchar_t* pEnd); // 0x0042f9d0
+};
+
+struct WFixed {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    WFixed* Append(const wchar_t* s); // 0x006863e0
+};
+
 
 // Callees defined outside this object file
 extern "C" int FUN_0087d5d0(wchar_t* dst, int cap, const wchar_t* src, const wchar_t* srcEnd) throw(...);  // 0x0087d5d0
 extern "C" int __cdecl GetFieldAsString(int idx, const wchar_t* src, wchar_t* dst, int cap, wchar_t sep) throw(...); // 0x0087d620
-void* __cdecl LocNew(unsigned size, const char* name, int flags, int align,
-                     const char* file, int line);                                     // 0x00f473a0
-void* __cdecl LocVecInsert(void* dst, const void* src, unsigned n);
 
 extern "C" __declspec(dllimport) int      __cdecl iswctype_s0087_d6d0(wchar_t, unsigned);
 extern "C"                       int      __cdecl iswctype_s0087_f370(int, int);
 extern "C"                       int      __cdecl iswctype_s0087_e510(int, int);
-extern "C" __declspec(dllimport) int      __cdecl iswctype_s0088_1730(uint16_t c, int type);
 extern "C" __declspec(dllimport) long     __cdecl wcstol(const wchar_t*, wchar_t**, int);
 extern "C" __declspec(dllimport) int      __cdecl tolower(int);
-extern "C" __declspec(dllimport) wchar_t* __cdecl wcschr_s0087_d6d0(const wchar_t*, wchar_t);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_t*, unsigned int);
 extern "C" __declspec(dllimport) wchar_t* __cdecl _wcslwr(wchar_t*);
 extern "C" __declspec(dllimport) char*    __cdecl setlocale(int, const char*);
 extern "C" __declspec(dllimport) int      __cdecl _setmbcp(int);
 struct RBNode; // 0x00921580 node type, spelled unqualified in retail's mangled name
 RBNode* RBTreeIncrement(RBNode*);                                                     // 0x00921580
-extern void*                RBTreeDecrement(void*);                                   // 0x009215c0
 
 extern const wchar_t* g_localeEnUS[];        // 0x01548c20
 extern const wchar_t* g_localeCht[];         // 0x01548ec8
 extern const wchar_t* g_localeAus[];         // 0x01548f28
 extern const wchar_t* g_localeAliases[];     // 0x01548fb8
-wchar_t* g_grpSepBegin = 0;         // 0x016507b0
-extern wchar_t*       g_defaultLangBegin;    // 0x01549118
-extern wchar_t*       g_defaultLangEnd;      // 0x0154911c
-extern wchar_t*       g_defaultCountryBegin; // 0x0154914c
-extern wchar_t*       g_defaultCountryEnd;   // 0x01549150
-extern char           g_localeMapSentinel[]; // 0x01549184
-extern void*          g_localeMapRoot;       // 0x01549188
-extern char           g_availTreeSentinel;   // 0x015491a0
+extern const FixedString16 kDefaultLanguage;  // 0x01549118
+extern const FixedString16 kDefaultCountry;   // 0x0154914c
+extern const FixedString16 kSystemLocale;     // 0x015490e4
+
+// the loaded locale's strings
+FixedString16 gLanguage;                        // 0x016503a0
+FixedString16 gCountry;                         // 0x016503d4
+FixedString16 gLocale;                          // 0x01650408
+FixedString16 gCountryTimeFormat;               // 0x0165043c
+FixedString16 gCountryShortDateFormat;          // 0x01650470
+FixedString16 gCountryLongDateFormat;           // 0x016504a4
+FixedString16 gCountryCurrencyFormat;           // 0x016504d8
+FixedString16 gCountryNegativeCurrencyFormat;   // 0x0165050c
+FixedString16 gCountryNumberFormat;             // 0x01650540
+FixedString16 gCountryNegativeNumberFormat;     // 0x01650574
+FixedString16 gLanguageFullNameFormat;          // 0x016505a8
+FixedString16 gLanguageDayNames;                // 0x016505dc
+FixedString16 gLanguageDayAbbrevNames;          // 0x01650610
+FixedString16 gLanguageMonthNames;              // 0x01650644
+FixedString16 gLanguageMonthAbbrevNames;        // 0x01650678
+FixedString16 gLanguageLocalName;               // 0x016506ac
+FixedString16 gCountryLocalName;                // 0x016506e0
+FixedString16 gLanguageEnglishName;             // 0x01650714
+FixedString16 gCountryEnglishName;              // 0x01650748
+FixedString16 gCountryCurrencySymbol;           // 0x0165077c
+FixedString16 gCountryThousandsSeparator;       // 0x016507b0
+FixedString16 gCountryDecimalSeparator;         // 0x016507e4
+FixedString16 gCountryAmPm;                     // 0x01650818
+int gCountryUsesMetric = 0;                     // 0x0165084c
+int gCountryPaperSize = 0;                      // 0x01650850
+int gCountryCalendarType = 0;                   // 0x01650854
+int gLanguageIsImperial = 0;                    // 0x01650858
+FixedString16 gDataLocale;                      // 0x0165085c
+extern wchar_t gEmptyString16[];                // 0x01667bac
 static __forceinline unsigned CrtStrlen(const wchar_t* str)
 {
     const wchar_t* p = str;
@@ -62,7 +142,10 @@ static __forceinline unsigned CrtStrlen(const wchar_t* str)
 struct CrtLocaleName {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
-    void append(const wchar_t* first, const wchar_t* last);
+    __forceinline void append(const wchar_t* first, const wchar_t* last)
+    {
+        ((WideFixedBuf*)this)->append(first, last);
+    }
     __forceinline void clear()
     {
         if (mpBegin != mpEnd) {
@@ -80,8 +163,6 @@ struct CrtLocaleName {
     }
 };
 CrtLocaleName g_crtLocale;          // 0x016510b8
-extern const wchar_t* g_currencyFmtDefault = 0;  // 0x01650540
-extern const wchar_t* g_currencyFmtAlt = 0;      // 0x01650574
 
 extern int      CompareWideRanges(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*); // 0x005e9260
 struct FormatField; // 0x0087d6d0 -- defined with the locale formatting structs below
@@ -90,11 +171,6 @@ extern "C" bool     Locale_ParseFormat(wchar_t*, FormatField*, int*, wchar_t**) 
 extern "C" char     FUN_0087da10(const wchar_t*, const wchar_t*) throw(...);                                // 0x0087da10
 extern "C" const wchar_t* Locale_FindByShortName(const wchar_t**, const LocView*) throw(...);      // 0x0087dc40
 extern "C" int      Locale_MakeLocaleAvailable(const LocView*, const LocView*) throw(...);          // 0x0087d9a0
-extern void*    GetCanonicalLocaleIdHelper(void*, const wchar_t*);                                 // 0x0087f210
-extern void*    GetCountryIdHelper(void*, int*);                                                   // 0x0087edd0
-extern void*    GetClosestLanguageIdHelper(void*, int*);                                           // 0x0087ee50
-extern void     __fastcall AppendWide(void* self, int edxUnused, const wchar_t* first, const wchar_t* last);     // 0x0042f9d0
-extern void     AppendWideBuffer(void* self, const wchar_t* b, const wchar_t* e);                  // 0x0042f9d0
 extern int __cdecl FormatNumberHelper(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride,
                                        const wchar_t* pFormat); // 0x00881c50
 extern int __cdecl FtoaEnglish16(double a, uint16_t* buf, int n, int radix, int flags);
@@ -109,8 +185,14 @@ struct FixedWString {
     wchar_t* mpInline;
     wchar_t  mBuffer[N];
 
-    LocBuf& AppendElement(const wchar_t* first, const wchar_t* last); // 0x0068cc10
-    void    Append(const wchar_t* first, const wchar_t* last);        // 0x0042f9d0
+    __forceinline LocBuf& AppendElement(const wchar_t* first, const wchar_t* last)
+    {
+        return ((LocBuf*)this)->AppendElement(first, last);           // 0x0068cc10
+    }
+    __forceinline void Append(const wchar_t* first, const wchar_t* last)
+    {
+        ((WideFixedBuf*)this)->append(first, last);                   // 0x0042f9d0
+    }
     void    AppendChar(int ch);                                       // 0x0087fab0
     void    RepeatChar(int count, int ch);                            // 0x0068c8c0
     void*   CopyFrom(const FixedWString* src);                        // 0x0087f550
@@ -158,11 +240,6 @@ void* FixedWString<N>::CopyFrom(const FixedWString* src)
     return this;
 }
 template void* FixedWString<16>::CopyFrom(const FixedWString<16>*);
-
-// eastl::fixed_string<wchar_t, 16>::fixed_string(const wchar_t*): a thiscall constructor
-struct FixedString16Ctor {
-    void* ConstructFrom(const wchar_t* str);   // 0x006962a0
-};
 
 struct LocView {
     wchar_t* mpBegin;
@@ -218,17 +295,13 @@ struct RbtIter {
     RbtNode* node;
 };
 
-struct RbtTree {
-    RbtIter find(int* key); // 0x005e96f0
-};
-extern RbtTree g_localeMapTree; // 0x01549180
-
 struct LocaleTree {
     int   mHeader;   // 0x00
     void* mpAnchor;  // 0x04
     void* mpBegin;   // 0x08
     void* mpRoot;    // 0x0c
-    int   mUnused10; // 0x10
+    unsigned char mColor;   // 0x10
+    unsigned char mPad[3];
     int   mCount;    // 0x14
 
     void    Clear(RbtNode* n);                                                      // 0x0087fe10
@@ -236,8 +309,14 @@ struct LocaleTree {
     void    FindOrInsert(void** out, const wchar_t** key, unsigned flag);           // 0x0087fbe0
     void*   AddOrFind(void** out, RbtNode* hint, const wchar_t** key, char flag);   // 0x00880040
     RbtIter find(const FixedWString<16>* key);                                      // 0x005e96f0
+    FixedWString<512>& operator[](const FixedWString<16>& key);                      // 0x00880610
+
+    RbtNode* begin() { return (RbtNode*)mpBegin; }
+    RbtNode* end() { return (RbtNode*)&mpAnchor; }
+    void clear() { Clear((RbtNode*)mpRoot); mpAnchor = (void*)&mpAnchor; mpBegin = (void*)&mpAnchor; mpRoot = 0; mColor = 0; mCount = 0; }
 };
-extern LocaleTree g_availLocaleTree; // 0x0154919c
+extern LocaleTree sLanguageDataMap; // 0x01549180
+extern LocaleTree sCountryDataMap;  // 0x0154919c
 
 struct NumFmt {
     FixedWString<16> text;  // 0x00
@@ -246,8 +325,22 @@ struct NumFmt {
     int              width; // 0x3c
 };
 
+namespace EA { namespace Locale {
+void* GetLanguageId(FixedWString<16>* dst, int* src);                      // 0x0087ed70
+void* GetCountryId(FixedWString<16>* dst, int* src);                       // 0x0087edd0
+void* GetClosestLanguageId(FixedWString<16>* dst, int* key);               // 0x0087ee50
+void* GetCanonicalLocaleId(FixedWString<16>* dst, const wchar_t* src);     // 0x0087f210
+void* GetCanonicalLocaleId(FixedWString<16>* dst, wchar_t** src);          // 0x0087f350
+char LocaleFormatter_UpdateFormatElements(FormatField* dst, int count, const wchar_t* str); // 0x0087f370
+bool CRTSetLocale(const wchar_t** localeId);                               // 0x0087f900
+namespace {
+int CRTFindAliasDataByLocaleId(const wchar_t** localeId);                  // 0x0087f700
+int GetLocaleTraits(void* a, int b);                                       // 0x00882380
+}
+}}  // namespace EA::Locale
+
 // @ 0x0057cb80
-template <> eastl::fixed_string<wchar_t, 16, true>::~fixed_string()
+template <> __declspec(noinline) eastl::fixed_string<wchar_t, 16, true>::~fixed_string()
 {
     if ((mpCapacity - mpBegin) > 1 && mpBegin != 0)
         mAllocator.deallocate(mpBegin);
@@ -255,7 +348,7 @@ template <> eastl::fixed_string<wchar_t, 16, true>::~fixed_string()
 
 // @ 0x0087d620
 namespace EA { namespace Locale {
-extern "C" int GetFieldAsString(int limit, const wchar_t* str, wchar_t* dst, int cap, wchar_t sep) throw(...)
+__declspec(noinline) extern "C" int GetFieldAsString(int limit, const wchar_t* str, wchar_t* dst, int cap, wchar_t sep) throw(...)
 {
     int i = 0;
     const wchar_t* p = str - 1;
@@ -288,7 +381,7 @@ int GetFieldAsInt(int limit, const wchar_t* str, wchar_t sep)
 }
 
 // @ 0x0087d6d0
-extern "C" bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount, wchar_t** pOut) throw(...)
+__declspec(noinline) extern "C" bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount, wchar_t** pOut) throw(...)
 {
     int          count = 0;
     bool         ret = true;
@@ -300,7 +393,7 @@ extern "C" bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount,
             bool bWidth = false;
             bool bDot = false;
             bool bPrec = false;
-            wchar_t* pc = wcschr_s0087_d6d0(p, L'%');
+            wchar_t* pc = wcschr(p, L'%');
             if (pc == 0) break;
             last = pc;
             f->begin = pc;
@@ -370,27 +463,23 @@ extern "C" bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount,
 }
 
 // @ 0x0087d9a0
-extern "C" int Locale_MakeLocaleAvailable(const LocView* a, const LocView* b) throw(...)
+__declspec(noinline) extern "C" int Locale_MakeLocaleAvailable(const LocView* a, const LocView* b) throw(...)
 {
     return (unsigned)(a->mpEnd - a->mpBegin) == (unsigned)(b->mpEnd - b->mpBegin) &&
            memcmp(a->mpBegin, b->mpBegin, (unsigned)(a->mpEnd - a->mpBegin) * sizeof(wchar_t)) == 0;
 }
 
+static __forceinline bool LocaleEquals(const FixedString16& a, const FixedString16& b)
+{
+    // retail tests only the low byte of the result
+    const char same = (char)Locale_MakeLocaleAvailable((const LocView*)&a, (const LocView*)&b);
+    return same != 0;
+}
+
 // ---- helpers / stand-ins for the migrated locale routines below ----
-struct WString_s0087da90 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    int      mnAllocator;
-    const wchar_t* c_str() const { return mpBegin; }
-};
 extern "C" __declspec(dllimport) unsigned long __stdcall GetUserDefaultLCID();
 extern "C" __declspec(dllimport) int __cdecl _wcsnicmp(const wchar_t*, const wchar_t*, unsigned);
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
-extern "C" bool __cdecl LocaleStringEquals(const WString_s0087da90&, const wchar_t*); // 0x0087d9a0
-extern "C" int  __cdecl GetField(int, const wchar_t*, wchar_t*, int, wchar_t);         // 0x0087d620
-extern const wchar_t gLocaleDefaultName[];                                           // 0x015490e4
-
 struct LocBuf_s0087de40 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -405,12 +494,10 @@ struct LocaleData_s0087dd10 {
     void Free();
 };
 
-extern wchar_t* gGrpSepEnd; // 0x016507b4
-
 // @ 0x0087da90
-extern "C" bool __cdecl FindLocale_s0087da90(LocInfo* pLocale, const WString_s0087da90& name)
+__declspec(noinline) extern "C" bool __cdecl FindLocale_s0087da90(LocInfo* pLocale, const FixedString16& name)
 {
-    if (LocaleStringEquals(name, gLocaleDefaultName)) {
+    if (LocaleEquals(name, kSystemLocale)) {
         pLocale->lcid = GetUserDefaultLCID();
         pLocale->base = (unsigned short)pLocale->lcid;
         pLocale->script = (unsigned short)((pLocale->lcid >> 16) & 0xf);
@@ -418,10 +505,10 @@ extern "C" bool __cdecl FindLocale_s0087da90(LocInfo* pLocale, const WString_s00
     }
     for (const wchar_t* const* p = g_localeEnUS; *p; ++p) {
         wchar_t sName[16];
-        const int n = GetField(0, *p, sName, 16, L'^');
+        const int n = GetFieldAsString(0, *p, sName, 16, L'^');
         if (_wcsnicmp(sName, name.c_str(), n) == 0) {
             wchar_t sNumber[128];
-            GetField(1, *p, sNumber, 128, L'^');
+            GetFieldAsString(1, *p, sNumber, 128, L'^');
             pLocale->base = (unsigned short)wcstoul(sNumber, 0, 16);
             pLocale->script = 0;
             pLocale->lcid = ((unsigned)pLocale->script << 16) | pLocale->base;
@@ -432,7 +519,7 @@ extern "C" bool __cdecl FindLocale_s0087da90(LocInfo* pLocale, const WString_s00
 }
 
 // @ 0x0087dd10
-void LocaleData_s0087dd10::Free()
+__declspec(noinline) void LocaleData_s0087dd10::Free()
 {
     mBuf7.Release();
     mBuf6.Release();
@@ -444,14 +531,14 @@ void LocaleData_s0087dd10::Free()
 }
 
 // @ 0x0087de40
-extern "C" bool Locale_SplitField(int index, wchar_t* s, LocBuf* out, wchar_t sep)
+__declspec(noinline) extern "C" bool Locale_SplitField(int index, wchar_t* s, LocBuf* out, wchar_t sep)
 {
     if (s == 0) return false;
     int i = 0;
     for (;;) {
-        wchar_t* p = wcschr_s0087_d6d0(s, sep);
+        wchar_t* p = wcschr(s, sep);
         if (p == 0) {
-            p = wcschr_s0087_d6d0(s, L'\0');
+            p = wcschr(s, L'\0');
             if (p == 0) return false;
         }
         if (i == index) {
@@ -465,7 +552,7 @@ extern "C" bool Locale_SplitField(int index, wchar_t* s, LocBuf* out, wchar_t se
 }
 
 // @ 0x0087deb0
-extern "C" void Locale_FormatGrouped(LocBuf* out, FormatField* spec, char noSign)
+__declspec(noinline) extern "C" void Locale_FormatGrouped(LocBuf* out, FormatField* spec, char noSign)
 {
     const wchar_t* digits = spec->text.mpBegin;
     wchar_t  buf[0x40];
@@ -511,11 +598,11 @@ extern "C" void Locale_FormatGrouped(LocBuf* out, FormatField* spec, char noSign
         } else if (groups != 0) {
             --groups;
             rem = 0;
-            wchar_t* sep = g_grpSepBegin;
+            wchar_t* sep = gCountryThousandsSeparator.mpBegin;
             wchar_t* q = dst;
             wchar_t c;
             do { c = *sep++; *q++ = c; } while (c != 0);
-            dst += (gGrpSepEnd - g_grpSepBegin);
+            dst += (gCountryThousandsSeparator.mpEnd - gCountryThousandsSeparator.mpBegin);
         }
     }
     *dst = 0;
@@ -525,13 +612,13 @@ extern "C" void Locale_FormatGrouped(LocBuf* out, FormatField* spec, char noSign
 }
 
 // @ 0x0087e060
-extern "C" void Locale_AppendView(LocBuf* self, const LocView* v)
+__declspec(noinline) extern "C" void Locale_AppendView(LocBuf* self, const LocView* v)
 {
     self->AppendElement(v->mpBegin, v->mpEnd);
 }
 
 // @ 0x0087db80
-int Locale_FindInCht(const wchar_t* name, wchar_t* out, int cap)
+__declspec(noinline) int Locale_FindInCht(const wchar_t* name, wchar_t* out, int cap)
 {
     for (const wchar_t** pp = g_localeCht; *pp; ++pp) {
         wchar_t a[0x20];
@@ -579,7 +666,7 @@ extern "C" const wchar_t* Locale_FindByShortName(const wchar_t** table, const Lo
 }
 
 // @ 0x0087e080
-LocBuf* LocBuf::Assign(const wchar_t* s)
+__declspec(noinline) LocBuf* LocBuf::Assign(const wchar_t* s)
 {
     wchar_t* p = mpBegin;
     if (p != s) {
@@ -596,12 +683,12 @@ LocBuf* LocBuf::Assign(const wchar_t* s)
 }
 
 // @ 0x0087e0d0
-LocalePair* LocalePair::Assign(const LocalePair* src)
+__declspec(noinline) LocalePair* LocalePair::Assign(const LocalePair* src)
 {
     first.Init();
     first.AppendElement(src->first.mpBegin, src->first.mpEnd);
     second.Init();
-    AppendWide(&second, 0, src->second.mpBegin, src->second.mpEnd);
+    second.Append(src->second.mpBegin, src->second.mpEnd);
     return this;
 }
 
@@ -633,7 +720,7 @@ bool Locale_FindByLcid(const LocInfo* info, LocBuf* out)
 }
 
 // @ 0x0087e230
-uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out, int cap)
+__declspec(noinline) uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out, int cap)
 {
     for (const wchar_t** pp = g_localeAus; *pp; ++pp) {
         wchar_t a[0x20];
@@ -667,15 +754,15 @@ uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out, int cap)
             uint16_t* buf;
             uint16_t* bufEnd;
             if ((unsigned)(blen + 1) < 2) {
-                buf    = (uint16_t*)g_grpSepBegin;
-                bufEnd = (uint16_t*)g_grpSepBegin + 1;
+                buf    = (uint16_t*)gEmptyString16;
+                bufEnd = (uint16_t*)gEmptyString16 + 1;
             } else {
-                buf = (uint16_t*)LocNew((blen + 1) * 2, "EASTL", 0, 0,
+                buf = (uint16_t*)::operator new[]((blen + 1) * 2, "EASTL", 0, 0,
                         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                         0xd1);
                 bufEnd = buf + (blen + 1);
             }
-            LocVecInsert(buf, b, (unsigned)blen * 2);
+            memcpy(buf, b, (unsigned)blen * 2);
             buf[blen] = 0;
             for (uint16_t* q = buf; q < buf + blen; ++q) {
                 uint16_t c = *q;
@@ -742,7 +829,7 @@ void __fastcall DestroyLangPrefixObj(LangPrefixObj* self)
 
 // @ 0x0087ed70
 namespace EA { namespace Locale {
-void* GetLanguageId(FixedWString<16>* dst, int* src)
+__declspec(noinline) void* GetLanguageId(FixedWString<16>* dst, int* src)
 {
     int begin = src[0];
     int end = src[1];
@@ -758,14 +845,14 @@ void* GetLanguageId(FixedWString<16>* dst, int* src)
     }
     dst->mpCapacity = p + 16;
     *p = 0;
-    dst->AppendElement(g_defaultLangBegin, g_defaultLangEnd);
+    dst->AppendElement(kDefaultLanguage.mpBegin, kDefaultLanguage.mpEnd);
     return dst;
 }
 }}  // namespace EA::Locale
 
 // @ 0x0087edd0
 namespace EA { namespace Locale {
-void* GetCountryId(FixedWString<16>* dst, int* src)
+__declspec(noinline) void* GetCountryId(FixedWString<16>* dst, int* src)
 {
     int begin = src[0];
     unsigned len = (unsigned)((src[1] - begin) >> 1);
@@ -784,7 +871,7 @@ void* GetCountryId(FixedWString<16>* dst, int* src)
         if (len < 2) {
             dst->mpCapacity = p + 16;
             *p = 0;
-            dst->AppendElement(g_defaultCountryBegin, g_defaultCountryEnd);
+            dst->AppendElement(kDefaultCountry.mpBegin, kDefaultCountry.mpEnd);
             return dst;
         }
     }
@@ -797,12 +884,12 @@ void* GetCountryId(FixedWString<16>* dst, int* src)
 
 // @ 0x0087ee50
 namespace EA { namespace Locale {
-void* GetClosestLanguageId(FixedWString<16>* dst, int* key)
+__declspec(noinline) void* GetClosestLanguageId(FixedWString<16>* dst, int* key)
 {
     FixedWString<16> empty;
     empty.Init();
-    RbtIter it = g_localeMapTree.find(key);
-    if (it.node == (RbtNode*)g_localeMapSentinel) {
+    RbtIter it = sLanguageDataMap.find((const FixedWString<16>*)key);
+    if (it.node == sLanguageDataMap.end()) {
         if (((key[1] - key[0]) & -2) == 4) {
             dst->Init();
             dst->AppendElement((const wchar_t*)key[0], (const wchar_t*)key[1]);
@@ -810,8 +897,8 @@ void* GetClosestLanguageId(FixedWString<16>* dst, int* key)
             FixedWString<16> lang;
             GetLanguageId(&lang, key);
             RbtNode* hit = 0;
-            RbtNode* node = (RbtNode*)g_localeMapRoot;
-            while (node != (RbtNode*)g_localeMapSentinel) {
+            RbtNode* node = sLanguageDataMap.begin();
+            while (node != sLanguageDataMap.end()) {
                 FixedWString<16> entry;
                 entry.Init();
                 entry.AppendElement(node->key.mpBegin, node->key.mpEnd);
@@ -840,7 +927,7 @@ void* GetClosestLanguageId(FixedWString<16>* dst, int* key)
 }}  // namespace EA::Locale
 
 // @ 0x0087f100
-LocaleFormatObj* __fastcall InitLocaleFormatObj(LocaleFormatObj* self)
+__declspec(noinline) LocaleFormatObj* __fastcall InitLocaleFormatObj(LocaleFormatObj* self)
 {
     wchar_t* b;
 #define INIT_FIXED(m, n) do { b = (m).mBuffer; (m).mpInline = b; (m).mpEnd = b; (m).mpBegin = b; (m).mpCapacity = b + (n); b[0] = 0; } while (0)
@@ -857,7 +944,7 @@ LocaleFormatObj* __fastcall InitLocaleFormatObj(LocaleFormatObj* self)
 
 // @ 0x0087f210
 namespace EA { namespace Locale {
-void* GetCanonicalLocaleId(FixedWString<16>* dst, const wchar_t* src)
+__declspec(noinline) void* GetCanonicalLocaleId(FixedWString<16>* dst, const wchar_t* src)
 {
     wchar_t buf[6] = {0};
     unsigned count = (unsigned)wcslen(src);
@@ -888,7 +975,7 @@ void* GetCanonicalLocaleId(FixedWString<16>* dst, const wchar_t* src)
 }
 
 // @ 0x0087f350
-void* GetCanonicalLocaleId(FixedWString<16>* dst, wchar_t** src)
+__declspec(noinline) void* GetCanonicalLocaleId(FixedWString<16>* dst, wchar_t** src)
 {
     GetCanonicalLocaleId(dst, *src);
     return dst;
@@ -897,7 +984,7 @@ void* GetCanonicalLocaleId(FixedWString<16>* dst, wchar_t** src)
 
 // @ 0x0087f370
 namespace EA { namespace Locale {
-char LocaleFormatter_UpdateFormatElements(FormatField* dst, int count, const wchar_t* str)
+__declspec(noinline) char LocaleFormatter_UpdateFormatElements(FormatField* dst, int count, const wchar_t* str)
 {
     if (str == 0)
         return 1;
@@ -940,7 +1027,7 @@ char LocaleFormatter_UpdateFormatElements(FormatField* dst, int count, const wch
 }}  // namespace EA::Locale
 
 // @ 0x0087f4f0
-void* FormatField::CopyFrom(FormatField* src)
+__declspec(noinline) void* FormatField::CopyFrom(FormatField* src)
 {
     wchar_t* p = text.mBuffer;
     wchar_t* volatile& buffer = text.mpInline;
@@ -975,16 +1062,16 @@ bool IsLocaleAvailable(const wchar_t** localeId)
 {
     FixedWString<16> canon;
     FixedWString<16> tmp;
-    GetCanonicalLocaleIdHelper(&canon, *localeId);
-    GetCountryIdHelper(&tmp, (int*)&canon);
-    RbtIter it = g_availLocaleTree.find(&tmp);
-    bool missing = (it.node == (RbtNode*)&g_availTreeSentinel);
+    EA::Locale::GetCanonicalLocaleId(&canon, *localeId);
+    GetCountryId(&tmp, (int*)&canon);
+    RbtIter it = sCountryDataMap.find(&tmp);
+    bool missing = (it.node == sCountryDataMap.end());
     tmp.Release();
     if (missing) {
         canon.Release();
         return false;
     }
-    LocView* closest = (LocView*)GetClosestLanguageIdHelper(&tmp, (int*)&canon);
+    LocView* closest = (LocView*)GetClosestLanguageId(&tmp, (int*)&canon);
     wchar_t* begin = closest->mpBegin;
     wchar_t* end   = closest->mpEnd;
     tmp.Release();
@@ -997,12 +1084,12 @@ bool IsLocaleAvailable(const wchar_t** localeId)
 namespace EA { namespace Locale {
 namespace
 {
-int CRTFindAliasDataByLocaleId(const wchar_t** localeId)
+__declspec(noinline) int CRTFindAliasDataByLocaleId(const wchar_t** localeId)
 {
     int (__cdecl* pIsWctype)(unsigned short, unsigned short) = iswctype;
     FixedWString<16> canon;
     wchar_t buf[128];
-    GetCanonicalLocaleIdHelper(&canon, *localeId);
+    EA::Locale::GetCanonicalLocaleId(&canon, *localeId);
     int len = (int)(localeId[1] - localeId[0]);
     if (len == 2) {
         for (const wchar_t** p = g_localeAliases; *p != 0; ++p) {
@@ -1025,10 +1112,9 @@ int CRTFindAliasDataByLocaleId(const wchar_t** localeId)
         const wchar_t* entry = ::Locale_FindByShortName((const wchar_t**)g_localeAliases, (const LocView*)localeId);
         if (entry != 0 && GetFieldAsString(1, entry, buf, 0x80, L'^') > 0 &&
             pIsWctype(buf[0], 0x103) != 0) {
-            FixedWString<16> aliasKey;
-            reinterpret_cast<FixedString16Ctor*>(&aliasKey)->ConstructFrom(buf);
-            entry = ::Locale_FindByShortName((const wchar_t**)g_localeAliases, (const LocView*)&aliasKey);
-            aliasKey.Release();
+            FixedString16 aliasKey(buf);
+                        entry = ::Locale_FindByShortName((const wchar_t**)g_localeAliases, (const LocView*)&aliasKey);
+            aliasKey.Free();
         }
         canon.Release();
         return (int)entry;
@@ -1041,7 +1127,7 @@ int CRTFindAliasDataByLocaleId(const wchar_t** localeId)
 
 // @ 0x0087f900
 namespace EA { namespace Locale {
-bool CRTSetLocale(const wchar_t** localeId)
+__declspec(noinline) bool CRTSetLocale(const wchar_t** localeId)
 {
     const wchar_t* aliasEntry = (const wchar_t*)CRTFindAliasDataByLocaleId(localeId);
     if (aliasEntry != 0) {
@@ -1083,7 +1169,6 @@ struct Loc16_s0087fb40 {
     int      mUnk0c;
     wchar_t* mpInline;
     wchar_t  mBuffer[16];
-    void Assign(const wchar_t** key); // 0x0087e0d0
 };
 struct RbtNode_s0087fb40 {
     RbtNode_s0087fb40* mpLeft;
@@ -1092,7 +1177,7 @@ struct RbtNode_s0087fb40 {
     int mReserved;
     Loc16_s0087fb40 key;
 };
-extern "C" void* __cdecl RBTreeInsert(void* node, void* hint, void* anchor, int before); // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(void* node, void* hint, void* anchor, int before); // 0x009216a0
 
 // @ 0x0087fb40
 __declspec(noinline) void LocaleTree::InsertNew(void** out, RbtNode* hint, const wchar_t** key, char flag)
@@ -1101,12 +1186,12 @@ __declspec(noinline) void LocaleTree::InsertNew(void** out, RbtNode* hint, const
     if (flag == 0 && hint != (RbtNode*)((char*)this + 4) &&
         CompareWideRanges(key[0], key[1], hint->key.mpBegin, hint->key.mpEnd) >= 0)
         cmp = 1;
-    RbtNode* n = (RbtNode*)LocNew(0x458, "EASTL", 0, 0,
+    RbtNode* n = (RbtNode*)::operator new[](0x458, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     if ((char*)n + 0x10 != 0)
-        ((RbtNode_s0087fb40*)n)->key.Assign(key);
-    RBTreeInsert(n, hint, (char*)this + 4, cmp);
+        ((LocalePair*)&((RbtNode_s0087fb40*)n)->key)->Assign((const LocalePair*)key);
+    RBTreeInsert_009216a0(n, hint, (char*)this + 4, cmp);
     mCount++;
     *out = n;
 }
@@ -1148,7 +1233,7 @@ void LocaleTree::FindOrInsert(void** out, const wchar_t** key, unsigned flag)
         if (parent == (RbtNode*)mpBegin)
             needInsert = true;
         else
-            prev = (RbtNode*)RBTreeDecrement(parent);
+            prev = (RbtNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base*)parent);
     }
     if (!needInsert && CompareWideRanges(prev->key.mpBegin, prev->key.mpEnd, key[0], key[1]) >= 0) {
         *out = prev;
@@ -1211,7 +1296,8 @@ template <int N>
 struct Loc : public FixedWString<N> {};
 
 // @ 0x0087fe90
-Loc<16>* FUN_0087fe90(Loc<16>* dst, Loc<16>* lang, Loc<16>* country)
+namespace EA { namespace Locale {
+__declspec(noinline) Loc<16>* MakeLocaleId(Loc<16>* dst, Loc<16>* lang, Loc<16>* country)
 {
     Loc<16> local;
     local.Init();
@@ -1230,9 +1316,10 @@ Loc<16>* FUN_0087fe90(Loc<16>* dst, Loc<16>* lang, Loc<16>* country)
     local.Release();
     return dst;
 }
+}}  // namespace EA::Locale
 
 // @ 0x0087ff90
-char FormatNumberField(FixedWString<16>* dst, NumFmt* fmt)
+__declspec(noinline) char FormatNumberField(FixedWString<16>* dst, NumFmt* fmt)
 {
     wchar_t* begin = fmt->text.mpBegin;
     wchar_t* end   = fmt->text.mpBegin + (fmt->text.mpEnd - fmt->text.mpBegin);
@@ -1301,10 +1388,10 @@ struct LocStr16_s00880170 {
     void*    mAlloc;
     wchar_t* mpPool;
     wchar_t  mBuf[16];
-    void __thiscall AppendElement(const wchar_t* first, const wchar_t* last); // 0x0068cc10
+    __forceinline void AppendElement(const wchar_t* first, const wchar_t* last) { ((LocBuf*)this)->AppendElement(first, last); }
     void __thiscall FillN(int n, wchar_t c);                                 // 0x0068c8c0
-    void __thiscall AssignLit(const wchar_t* s);                             // 0x00696320
-    void __thiscall DeallocateSelf();                                        // 0x0057cb80
+    __forceinline void AssignLit(const FixedString16& s) { *(FixedString16*)this = s; }
+    __forceinline void DeallocateSelf() { ((eastl::fixed_string<wchar_t, 16, true>*)this)->~fixed_string(); }
     void Free() {
         wchar_t* p = mpBegin;
         if (((int)((char*)mpCapacity - (char*)p) & ~1) > 2 && p != 0 && p != mpPool)
@@ -1325,14 +1412,9 @@ struct LocElem_s00880170 {
 struct LocState_s00880170 : LocStr16_s00880170 {
     int pad[2];
     int width;
-    void __thiscall Init(LocElem_s00880170* e);    // 0x0087f4f0
+    __forceinline void Init(LocElem_s00880170* e) { ((FormatField*)this)->CopyFrom((FormatField*)e); }
     void __thiscall AssignNum(const wchar_t* s);   // 0x0087dce0
 };
-extern "C" void __cdecl FormatGroupedElem(LocStr16_s00880170*, LocElem_s00880170*, int); // 0x0087deb0
-extern "C" void __cdecl FormatRawElem(LocStr16_s00880170*, LocElem_s00880170*);          // 0x0087ff90
-extern "C" void __cdecl FormatViewElem(LocStr16_s00880170*, LocElem_s00880170*);         // 0x0087e060
-extern const wchar_t gLocLit0c[]; // 0x0165077c
-extern const wchar_t gLocLit0d[]; // 0x016507e4
 extern const wchar_t gLocLit0e[]; // 0x014278e0
 
 // @ 0x00880170
@@ -1382,36 +1464,36 @@ extern "C" bool __cdecl FormatElement_s00880170(LocStr16_s00880170* out, LocScan
     }
     switch (e->type) {
     case 1:
-        FormatGroupedElem(out, e, 0);
+        Locale_FormatGrouped((LocBuf*)out, (FormatField*)e, 0);
         break;
     case 2: case 3:
-        FormatGroupedElem(out, e, 1);
+        Locale_FormatGrouped((LocBuf*)out, (FormatField*)e, 1);
         break;
     case 4: case 5: case 6: case 7: case 0xb:
-        FormatRawElem(out, e);
+        FormatNumberField((FixedWString<16>*)out, (NumFmt*)e);
         break;
     case 8:
-        FormatViewElem(out, e);
+        Locale_AppendView((LocBuf*)out, (const LocView*)e);
         break;
     case 9: case 10:
         if (e->flags & 0x40)
-            FormatRawElem(out, e);
+            FormatNumberField((FixedWString<16>*)out, (NumFmt*)e);
         else
-            FormatViewElem(out, e);
+            Locale_AppendView((LocBuf*)out, (const LocView*)e);
         break;
     case 0xc:
         if (e->f0 != e->f1) {
-            FormatViewElem(out, e);
+            Locale_AppendView((LocBuf*)out, (const LocView*)e);
         } else {
             st.Init(e);
-            st.AssignLit(gLocLit0c);
+            st.AssignLit(gCountryCurrencySymbol);
             out->AppendElement(st.mpBegin, st.mpEnd);
             st.DeallocateSelf();
         }
         break;
     case 0xd:
         st.Init(e);
-        st.AssignLit(gLocLit0d);
+        st.AssignLit(gCountryDecimalSeparator);
         out->AppendElement(st.mpBegin, st.mpEnd);
         st.DeallocateSelf();
         break;
@@ -1445,7 +1527,7 @@ extern "C" bool __cdecl FormatElement_s00880170(LocStr16_s00880170* out, LocScan
 
 struct Res_s008804d0 {
     wchar_t* b; wchar_t* e; wchar_t* c; wchar_t* pool; wchar_t buf[16];
-    void __thiscall AppendElement(const wchar_t* first, const wchar_t* last); // 0x0068cc10
+    __forceinline void AppendElement(const wchar_t* first, const wchar_t* last) { ((LocBuf*)this)->AppendElement(first, last); }
     void Free() {
         wchar_t* p = b;
         if (((int)((char*)c - (char*)p) & ~1) > 2 && p != 0 && p != pool)
@@ -1453,7 +1535,7 @@ struct Res_s008804d0 {
     }
 };
 // @ 0x008804d0
-extern "C" int __cdecl MakeStringFromFormatElements_s008804d0(wchar_t* outBuf, unsigned cap,
+__declspec(noinline) extern "C" int __cdecl MakeStringFromFormatElements_s008804d0(wchar_t* outBuf, unsigned cap,
                                                               LocScan_s00880170* v,
                                                               LocElem_s00880170* first, int count)
 {
@@ -1493,24 +1575,16 @@ extern "C" int __cdecl MakeStringFromFormatElements_s008804d0(wchar_t* outBuf, u
 extern "C" void* __cdecl MapFind_s00880610(void* self, const void* key);   // 0x00880610 (find half)
 extern "C" void* __cdecl MapInsert_s00880610(void* self, const void* key); // 0x00880610 (insert half)
 // @ 0x00880610
-void* MapIndex_s00880610(void* self, const void* key)
+__declspec(noinline) FixedWString<512>& LocaleTree::operator[](const FixedWString<16>& key)
 {
-    void* found = MapFind_s00880610(self, key);
-    if (found) return found;
-    return MapInsert_s00880610(self, key);
+    void* found = MapFind_s00880610(this, &key);
+    if (found) return *(FixedWString<512>*)found;
+    return *(FixedWString<512>*)MapInsert_s00880610(this, &key);
 }
 
 // ---- stand-ins for the migrated data-string lookups ----
-struct LocMapObj_s00880750 {
-    LocView* Get(const FixedWString<16>* key); // 0x00880610
-};
-extern LocMapObj_s00880750 gCountryMap_s00880750;  // 0x0154919c
-extern LocMapObj_s00880750 gLanguageMap_s00880830; // 0x01549180
-extern "C" void __cdecl MakeCountryKey(void* out, const void* view);  // 0x0087edd0
-extern "C" void __cdecl MakeLanguageKey(void* out, const void* view); // 0x0087ed70
-
 // @ 0x00880750
-extern "C" int __cdecl EA_Locale_GetCountryDataString(const FixedWString<16>* src, int field, bool direct,
+__declspec(noinline) extern "C" int __cdecl EA_Locale_GetCountryDataString(const FixedWString<16>* src, int field, bool direct,
                                                       const void* keyView, wchar_t* out, unsigned cap)
 {
     if (direct) {
@@ -1519,10 +1593,10 @@ extern "C" int __cdecl EA_Locale_GetCountryDataString(const FixedWString<16>* sr
         return (int)((char*)src->mpEnd - (char*)src->mpBegin) >> 1;
     }
     FixedWString<16> key;
-    MakeCountryKey(&key, keyView);
-    LocView* val = gCountryMap_s00880750.Get(&key);
+    EA::Locale::GetCountryId(&key, (int*)keyView);
+    LocView* val = (LocView*)&sCountryDataMap[key];
     if (val->mpBegin != val->mpEnd) {
-        int r = GetField(field, val->mpBegin, out, (int)cap, L'^');
+        int r = GetFieldAsString(field, val->mpBegin, out, (int)cap, L'^');
         key.Release();
         return r;
     }
@@ -1531,7 +1605,7 @@ extern "C" int __cdecl EA_Locale_GetCountryDataString(const FixedWString<16>* sr
 }
 
 // @ 0x00880830
-extern "C" int __cdecl EA_Locale_GetLanguageDataString(const FixedWString<16>* src, int field, bool direct,
+__declspec(noinline) extern "C" int __cdecl EA_Locale_GetLanguageDataString(const FixedWString<16>* src, int field, bool direct,
                                                        const void* keyView, wchar_t* out, unsigned cap)
 {
     if (direct) {
@@ -1540,10 +1614,10 @@ extern "C" int __cdecl EA_Locale_GetLanguageDataString(const FixedWString<16>* s
         return (int)((char*)src->mpEnd - (char*)src->mpBegin) >> 1;
     }
     FixedWString<16> key;
-    MakeLanguageKey(&key, keyView);
-    LocView* val = gLanguageMap_s00880830.Get(&key);
+    EA::Locale::GetLanguageId(&key, (int*)keyView);
+    LocView* val = (LocView*)&sLanguageDataMap[key];
     if (val->mpBegin != val->mpEnd) {
-        int r = GetField(field, val->mpBegin, out, (int)cap, L'^');
+        int r = GetFieldAsString(field, val->mpBegin, out, (int)cap, L'^');
         key.Release();
         return r;
     }
@@ -1552,42 +1626,31 @@ extern "C" int __cdecl EA_Locale_GetLanguageDataString(const FixedWString<16>* s
 }
 
 // ---- stand-ins for the migrated locale-info string lookup ----
-struct LocString_s00880910 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void*    mAlloc;
-    wchar_t* mpPool;
-    wchar_t  mBuf[16];
-    LocString_s00880910() {}
-    LocString_s00880910(const LocString_s00880910& o);                 // 0x00696230
-    LocString_s00880910& operator=(const LocString_s00880910& o);       // 0x0057cb60
-    const wchar_t* c_str() const { return mpBegin; }
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    const wchar_t* begin() const { return mpBegin; }
-    const wchar_t* end() const { return mpEnd; }
-    wchar_t operator[](int i) const { return mpBegin[i]; }
-    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
-    void assign(const wchar_t* b, const wchar_t* e);                   // 0x00423650
-};
-extern const LocString_s00880910 gSystemLocale_s00880910;
-extern LocString_s00880910 gLanguage_s00880910, gCountry_s00880910, gLocale_s00880910;
-extern LocString_s00880910 gF43c_s00880910, gF470_s00880910, gF4a4_s00880910, gF4d8_s00880910,
-                            gF50c_s00880910, gF540_s00880910, gF574_s00880910, gF5a8_s00880910,
-                            gF5dc_s00880910, gF610_s00880910, gF644_s00880910, gF678_s00880910,
-                            gF6ac_s00880910, gF6e0_s00880910, gF714_s00880910, gF748_s00880910,
-                            gF77c_s00880910, gF7b0_s00880910, gF7e4_s00880910, gF818_s00880910;
-extern LocString_s00880910 gDataLocale_s00880910;
-extern "C" char gLangMapAddr_s00880910[];  // 0x01549180
-extern "C" char gCtryMapAddr_s00880910[];  // 0x0154919c
-extern "C" bool __cdecl MakeLocaleAvail(const LocString_s00880910&, const LocString_s00880910&); // 0x0087d9a0
-LocString_s00880910 GetLangFromLocale_s00880910(const LocString_s00880910&);  // 0x0087ed70
-LocString_s00880910 GetCountryFromLocale_s00880910(const LocString_s00880910&); // 0x0087edd0
-LocString_s00880910 CanonicalLocale_s00880910(const LocString_s00880910&);    // 0x0087f350
-extern "C" int __cdecl CountryDataString_s00880910(const LocString_s00880910&, int, bool,
-                                                   const LocString_s00880910&, wchar_t*, unsigned); // 0x00880750
-extern "C" int __cdecl LanguageDataString_s00880910(const LocString_s00880910&, int, bool,
-                                                    const LocString_s00880910&, wchar_t*, unsigned); // 0x00880830
+// The locale strings are returned by value from these.
+static __forceinline FixedString16 LanguageOf(const FixedString16& s)
+{
+    FixedString16 r = FixedString16(FixedString16::NoInit());
+    EA::Locale::GetLanguageId((FixedWString<16>*)&r, (int*)&s);
+    return r;
+}
+static __forceinline FixedString16 CountryOf(const FixedString16& s)
+{
+    FixedString16 r = FixedString16(FixedString16::NoInit());
+    EA::Locale::GetCountryId((FixedWString<16>*)&r, (int*)&s);
+    return r;
+}
+static __forceinline FixedString16 CanonicalOf(const FixedString16& s)
+{
+    FixedString16 r = FixedString16(FixedString16::NoInit());
+    EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&r, (wchar_t**)&s);
+    return r;
+}
+static __forceinline FixedString16 CanonicalIdFromString(const wchar_t* s)
+{
+    FixedString16 r = FixedString16(FixedString16::NoInit());
+    EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&r, s);
+    return r;
+}
 
 static const wchar_t kDefaultLocaleData_s00880910[] =
     L"en^English^English^Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday^"
@@ -1598,104 +1661,104 @@ static const wchar_t kDefaultLocaleData_s00880910[] =
 // @ 0x00880910
 extern "C" int __cdecl GetLocaleInfoString_s00880910(int type, int index, wchar_t* pResult,
                                                      unsigned resultCapacity,
-                                                     const LocString_s00880910& locale)
+                                                     const FixedString16& locale)
 {
-    if (MakeLocaleAvail(locale, gSystemLocale_s00880910) && MakeLocaleAvail(gLocale_s00880910, gSystemLocale_s00880910))
+    if (LocaleEquals(locale, kSystemLocale) && LocaleEquals(gLocale, kSystemLocale))
         return -1;
     wchar_t buf[128] = { 0 };
-    bool direct = MakeLocaleAvail(locale, gLocale_s00880910) || MakeLocaleAvail(locale, gSystemLocale_s00880910);
+    bool direct = LocaleEquals(locale, gLocale) || LocaleEquals(locale, kSystemLocale);
     switch (type) {
     case 0: {
-        LocString_s00880910 s(direct ? gLanguage_s00880910 : GetLangFromLocale_s00880910(locale));
+        FixedString16 s(direct ? gLanguage : LanguageOf(locale));
         wcsncpy(pResult, s.c_str(), resultCapacity);
         pResult[resultCapacity - 1] = 0;
         return (int)s.size();
     }
     case 1: {
-        LocString_s00880910 s(direct ? gCountry_s00880910 : GetCountryFromLocale_s00880910(locale));
+        FixedString16 s(direct ? gCountry : CountryOf(locale));
         wcsncpy(pResult, s.c_str(), resultCapacity);
         pResult[resultCapacity - 1] = 0;
         return (int)s.size();
     }
     case 2: {
-        LocString_s00880910 s(direct ? gLocale_s00880910 : CanonicalLocale_s00880910(locale));
+        FixedString16 s(direct ? gLocale : CanonicalOf(locale));
         wcsncpy(pResult, s.c_str(), resultCapacity);
         pResult[resultCapacity - 1] = 0;
         return (int)s.size();
     }
     case 3:
-        return CountryDataString_s00880910(gF43c_s00880910, 6, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryTimeFormat, 6, direct, &locale, pResult, resultCapacity);
     case 28:
-        if (CountryDataString_s00880910(gF818_s00880910, 5, direct, locale, buf, 128) > 0)
-            return GetField(0, buf, pResult, resultCapacity, L',');
+        if (EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryAmPm, 5, direct, &locale, buf, 128) > 0)
+            return GetFieldAsString(0, buf, pResult, resultCapacity, L',');
         break;
     case 29:
-        if (CountryDataString_s00880910(gF818_s00880910, 5, direct, locale, buf, 128) > 0)
-            return GetField(1, buf, pResult, resultCapacity, L',');
+        if (EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryAmPm, 5, direct, &locale, buf, 128) > 0)
+            return GetFieldAsString(1, buf, pResult, resultCapacity, L',');
         break;
     case 4:
-        return CountryDataString_s00880910(gF470_s00880910, 7, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryShortDateFormat, 7, direct, &locale, pResult, resultCapacity);
     case 5:
-        return CountryDataString_s00880910(gF4a4_s00880910, 8, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryLongDateFormat, 8, direct, &locale, pResult, resultCapacity);
     case 6:
-        return CountryDataString_s00880910(gF4d8_s00880910, 12, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryCurrencyFormat, 12, direct, &locale, pResult, resultCapacity);
     case 7:
-        return CountryDataString_s00880910(gF50c_s00880910, 13, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryNegativeCurrencyFormat, 13, direct, &locale, pResult, resultCapacity);
     case 10:
-        return LanguageDataString_s00880910(gF5a8_s00880910, 8, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetLanguageDataString((const FixedWString<16>*)&gLanguageFullNameFormat, 8, direct, &locale, pResult, resultCapacity);
     case 8:
-        return CountryDataString_s00880910(gF540_s00880910, 16, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryNumberFormat, 16, direct, &locale, pResult, resultCapacity);
     case 9:
-        return CountryDataString_s00880910(gF574_s00880910, 17, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryNegativeNumberFormat, 17, direct, &locale, pResult, resultCapacity);
     case 11:
-        if (CountryDataString_s00880910(gF5dc_s00880910, 3, direct, locale, buf, 128) > 0)
-            return GetField(index - 1, buf, pResult, resultCapacity, L',');
+        if (EA_Locale_GetCountryDataString((const FixedWString<16>*)&gLanguageDayNames, 3, direct, &locale, buf, 128) > 0)
+            return GetFieldAsString(index - 1, buf, pResult, resultCapacity, L',');
     case 12:
-        if (CountryDataString_s00880910(gF610_s00880910, 3, direct, locale, buf, 128) > 0)
-            return GetField(index - 1, buf, pResult, resultCapacity, L',');
+        if (EA_Locale_GetCountryDataString((const FixedWString<16>*)&gLanguageDayAbbrevNames, 3, direct, &locale, buf, 128) > 0)
+            return GetFieldAsString(index - 1, buf, pResult, resultCapacity, L',');
     case 14:
-        if (CountryDataString_s00880910(gF678_s00880910, 3, direct, locale, buf, 128) > 0)
-            return GetField(index - 1, buf, pResult, resultCapacity, L',');
+        if (EA_Locale_GetCountryDataString((const FixedWString<16>*)&gLanguageMonthAbbrevNames, 3, direct, &locale, buf, 128) > 0)
+            return GetFieldAsString(index - 1, buf, pResult, resultCapacity, L',');
     case 13:
-        if (CountryDataString_s00880910(gF644_s00880910, 3, direct, locale, buf, 128) > 0)
-            return GetField(index - 1, buf, pResult, resultCapacity, L',');
+        if (EA_Locale_GetCountryDataString((const FixedWString<16>*)&gLanguageMonthNames, 3, direct, &locale, buf, 128) > 0)
+            return GetFieldAsString(index - 1, buf, pResult, resultCapacity, L',');
     case 15:
-        GetField(3, kDefaultLocaleData_s00880910, buf, 128, L'^');
-        return GetField(index - 1, buf, pResult, resultCapacity, L',');
+        GetFieldAsString(3, kDefaultLocaleData_s00880910, buf, 128, L'^');
+        return GetFieldAsString(index - 1, buf, pResult, resultCapacity, L',');
     case 16:
-        GetField(4, kDefaultLocaleData_s00880910, buf, 128, L'^');
-        return GetField(index - 1, buf, pResult, resultCapacity, L',');
+        GetFieldAsString(4, kDefaultLocaleData_s00880910, buf, 128, L'^');
+        return GetFieldAsString(index - 1, buf, pResult, resultCapacity, L',');
     case 17:
-        GetField(5, kDefaultLocaleData_s00880910, buf, 128, L'^');
-        return GetField(index - 1, buf, pResult, resultCapacity, L',');
+        GetFieldAsString(5, kDefaultLocaleData_s00880910, buf, 128, L'^');
+        return GetFieldAsString(index - 1, buf, pResult, resultCapacity, L',');
     case 18:
-        GetField(6, kDefaultLocaleData_s00880910, buf, 128, L'^');
-        return GetField(index - 1, buf, pResult, resultCapacity, L',');
+        GetFieldAsString(6, kDefaultLocaleData_s00880910, buf, 128, L'^');
+        return GetFieldAsString(index - 1, buf, pResult, resultCapacity, L',');
     case 19:
-        return LanguageDataString_s00880910(gF6ac_s00880910, 2, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetLanguageDataString((const FixedWString<16>*)&gLanguageLocalName, 2, direct, &locale, pResult, resultCapacity);
     case 20:
-        return CountryDataString_s00880910(gF6e0_s00880910, 2, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryLocalName, 2, direct, &locale, pResult, resultCapacity);
     case 21:
-        return LanguageDataString_s00880910(gF714_s00880910, 1, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetLanguageDataString((const FixedWString<16>*)&gLanguageEnglishName, 1, direct, &locale, pResult, resultCapacity);
     case 22:
-        return CountryDataString_s00880910(gF748_s00880910, 1, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryEnglishName, 1, direct, &locale, pResult, resultCapacity);
     case 23:
-        return CountryDataString_s00880910(gF77c_s00880910, 9, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryCurrencySymbol, 9, direct, &locale, pResult, resultCapacity);
     case 24:
-        return CountryDataString_s00880910(gF7b0_s00880910, 10, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryThousandsSeparator, 10, direct, &locale, pResult, resultCapacity);
     case 25:
-        return CountryDataString_s00880910(gF7e4_s00880910, 11, direct, locale, pResult, resultCapacity);
+        return EA_Locale_GetCountryDataString((const FixedWString<16>*)&gCountryDecimalSeparator, 11, direct, &locale, pResult, resultCapacity);
     case 26: {
-        LocString_s00880910 s(direct ? GetLangFromLocale_s00880910(gDataLocale_s00880910)
-                                     : GetLangFromLocale_s00880910(CanonicalLocale_s00880910(locale)));
+        FixedString16 s(direct ? LanguageOf(gDataLocale)
+                                     : LanguageOf(CanonicalOf(locale)));
         const wchar_t* src = s.c_str();
         wchar_t* dst = pResult;
         while ((*dst++ = *src++) != 0) {}
         return (int)s.size();
     }
     case 27: {
-        LocString_s00880910 s(direct ? GetCountryFromLocale_s00880910(gDataLocale_s00880910)
-                                     : GetCountryFromLocale_s00880910(CanonicalLocale_s00880910(locale)));
+        FixedString16 s(direct ? CountryOf(gDataLocale)
+                                     : CountryOf(CanonicalOf(locale)));
         const wchar_t* src = s.c_str();
         wchar_t* dst = pResult;
         while ((*dst++ = *src++) != 0) {}
@@ -1706,16 +1769,6 @@ extern "C" int __cdecl GetLocaleInfoString_s00880910(int type, int index, wchar_
 }
 
 // ---- stand-ins for the migrated locale-info int lookup ----
-struct LocString512_s00881220 {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAlloc; wchar_t* mpPool; wchar_t mBuf[512];
-    const wchar_t* c_str() const { return mpBegin; }
-    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
-    void assign(const wchar_t* b, const wchar_t* e); // 0x00423650
-};
-struct LocaleMap_s00881220 { LocString512_s00881220* Find(const LocString_s00880910* key); };
-extern "C" char gLangMap_s00881220[];  // 0x01549180
-extern "C" char gCtryMap_s00881220[];  // 0x0154919c
-extern "C" LocString_s00880910 __cdecl CanonicalIdFromString(const wchar_t* s); // 0x0087f210
 static inline unsigned WcsLen_s00881220(const wchar_t* s)
 {
     const wchar_t* e = s;
@@ -1723,37 +1776,32 @@ static inline unsigned WcsLen_s00881220(const wchar_t* s)
     return (unsigned)(e - s);
 }
 // @ 0x00881220
-extern "C" void __cdecl GetLocaleInfoInt_s00881220(const wchar_t* a, const wchar_t* b)
+extern "C" __declspec(noinline) void __cdecl GetLocaleInfoInt_s00881220(const wchar_t* a, const wchar_t* b)
 {
-    LocString_s00880910 key;
-    key = CanonicalIdFromString(a);
-    LocString512_s00881220* v = ((LocaleMap_s00881220*)gLangMap_s00881220)->Find(&key);
-    if (v->c_str() != a) {
-        v->clear();
-        v->assign(a, a + WcsLen_s00881220(a));
+    FixedString16 key(CanonicalIdFromString(a));
+    FixedWString<512>* v = &sLanguageDataMap[*(const FixedWString<16>*)&key];
+    if (v->mpBegin != a) {
+        if (v->mpBegin != v->mpEnd) { *v->mpBegin = 0; v->mpEnd = v->mpBegin; }
+        ((basic_string<wchar_t, allocator>*)v)->assign(a, a + WcsLen_s00881220(a));
     }
-    key = CanonicalIdFromString(b);
-    LocString512_s00881220* v2 = ((LocaleMap_s00881220*)gCtryMap_s00881220)->Find(&key);
-    if (v2->c_str() != b) {
-        v2->clear();
-        v2->assign(b, b + WcsLen_s00881220(b));
+    FixedString16 key2(CanonicalIdFromString(b));
+    FixedWString<512>* v2 = &sCountryDataMap[*(const FixedWString<16>*)&key2];
+    if (v2->mpBegin != b) {
+        if (v2->mpBegin != v2->mpEnd) { *v2->mpBegin = 0; v2->mpEnd = v2->mpBegin; }
+        ((basic_string<wchar_t, allocator>*)v2)->assign(b, b + WcsLen_s00881220(b));
     }
 }
 
 // ---- stand-ins for the migrated date-string formatter ----
 struct FmtElem_s008813e0 {
-    LocString_s00880910 s;
+    FixedString16 s;
     int flags; int type; unsigned width; unsigned prec;
     const wchar_t* begin; const wchar_t* end;
 };
 struct LocScan_s008813e0 { const wchar_t* cur; unsigned len; };
-extern "C" char __cdecl ParseFormatForDate(wchar_t*, FmtElem_s008813e0*, int*, wchar_t**); // 0x0087d6d0
-extern "C" char __cdecl UpdateElementsForDate(FmtElem_s008813e0*, int, const wchar_t*);    // 0x0087f370
-extern "C" int  __cdecl MakeStringForDate(wchar_t*, int, LocScan_s008813e0*, FmtElem_s008813e0*, int); // 0x008804d0
-extern "C" void __cdecl AssignDateText(LocString_s00880910*, void*, const wchar_t*);        // 0x0087e080
-extern "C" void __cdecl DateYearPad(int lo, int hi, wchar_t* out); // 0x0092d060
 extern "C" __declspec(dllimport) wchar_t* __cdecl _ltow(long, wchar_t*, int);
 extern const wchar_t gDateFallback_s008813e0[]; // 0x014278e4
+extern "C" uint16_t* UInt64ToStrW(long long v, uint16_t* out, int base) throw(...); // 0x0092d060
 // @ 0x008813e0
 extern "C" int __cdecl SetDateString_s008813e0(int day, int month, int year, wchar_t* out, int cap,
                                                const wchar_t* str, const wchar_t* fmt)
@@ -1763,9 +1811,9 @@ extern "C" int __cdecl SetDateString_s008813e0(int day, int month, int year, wch
     wchar_t* pOut = 0;
     int ret = -1;
     if (fmt != 0) {
-        if (ParseFormatForDate((wchar_t*)fmt, elems, &count, &pOut) != 0) {
+        if (Locale_ParseFormat((wchar_t*)fmt, (FormatField*)elems, &count, &pOut)) {
             if (pOut == 0) {
-                UpdateElementsForDate(elems, 16, str);
+                EA::Locale::LocaleFormatter_UpdateFormatElements((FormatField*)elems, 16, str);
                 LocScan_s008813e0 scan;
                 scan.cur = fmt;
                 scan.len = WcsLen_s00881220(fmt);
@@ -1783,7 +1831,7 @@ extern "C" int __cdecl SetDateString_s008813e0(int day, int month, int year, wch
                             src = num;
                         } else {
                             int id = ((el->flags & 4) != 0) ? 11 : 12;
-                            int n = GetLocaleInfoString_s00880910(id, day, buf, 0x80, gSystemLocale_s00880910);
+                            int n = GetLocaleInfoString_s00880910(id, day, buf, 0x80, kSystemLocale);
                             if (n > 0x80 || n < 0) {
                                 const short* d = (const short*)gDateFallback_s008813e0;
                                 short* o = (short*)buf;
@@ -1798,7 +1846,7 @@ extern "C" int __cdecl SetDateString_s008813e0(int day, int month, int year, wch
                             src = num;
                         } else {
                             int id = ((el->flags & 4) != 0) ? 13 : 14;
-                            int n = GetLocaleInfoString_s00880910(id, month, buf, 0x80, gSystemLocale_s00880910);
+                            int n = GetLocaleInfoString_s00880910(id, month, buf, 0x80, kSystemLocale);
                             if (n > 0x80 || n < 0) {
                                 const short* d = (const short*)gDateFallback_s008813e0;
                                 short* o = (short*)buf;
@@ -1813,7 +1861,7 @@ extern "C" int __cdecl SetDateString_s008813e0(int day, int month, int year, wch
                             src = num;
                         } else {
                             wchar_t ybuf[32];
-                            DateYearPad(year, year >> 31, ybuf);
+                            UInt64ToStrW((long long)year, (uint16_t*)ybuf, 10);
                             const wchar_t* e = ybuf;
                             while (*e) ++e;
                             unsigned len = (unsigned)(e - ybuf);
@@ -1824,9 +1872,9 @@ extern "C" int __cdecl SetDateString_s008813e0(int day, int month, int year, wch
                     default:
                         continue;
                     }
-                    AssignDateText(&el->s, 0, src);
+                    ((LocBuf*)&el->s)->Assign(src);
                 }
-                ret = MakeStringForDate(out, cap, &scan, elems, 16);
+                ret = MakeStringFromFormatElements_s008804d0(out, cap, (LocScan_s00880170*)&scan, (LocElem_s00880170*)elems, 16);
             }
         }
     }
@@ -1837,7 +1885,7 @@ extern "C" int __cdecl SetDateString_s008813e0(int day, int month, int year, wch
 extern "C" void __cdecl DateStringWrapper(int day, int month, int year, wchar_t* out, int cap,
                                           const wchar_t* str)
 {
-    SetDateString_s008813e0(day, month, year, out, cap, str, gF470_s00880910.c_str());
+    SetDateString_s008813e0(day, month, year, out, cap, str, gCountryShortDateFormat.c_str());
 }
 
 // @ 0x00881730
@@ -1879,7 +1927,7 @@ int SetNumberString(double value, wchar_t* pBuffer, int bufferCapacity, const wc
 // @ 0x00881ed0
 void __cdecl FormatCurrencyDefault(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride)
 {
-    const wchar_t* pFmt = g_currencyFmtDefault;
+    const wchar_t* pFmt = gCountryNumberFormat.mpBegin;
     _ReadWriteBarrier();
     FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, pFmt);
 }
@@ -1887,7 +1935,7 @@ void __cdecl FormatCurrencyDefault(double value, wchar_t* pBuffer, int bufferCap
 // @ 0x00881f00
 void __cdecl FormatCurrencyAlt(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride)
 {
-    const wchar_t* pFmt = g_currencyFmtAlt;
+    const wchar_t* pFmt = gCountryNegativeNumberFormat.mpBegin;
     _ReadWriteBarrier();
     FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, pFmt);
 }
@@ -1908,7 +1956,7 @@ extern "C" void __cdecl SetMoneyString_008822e0(double a, int p2, int p3, int p4
     for (;;) {
         uint16_t c = *p;
         if (c != 0x2d && c != 0x2b) {
-            if (iswctype_s0088_1730(c, 4) == 0) {
+            if (iswctype(c, 4) == 0) {
                 uint16_t* q = p + 1;
                 if (*p == 0)
                     q = p;
@@ -1925,31 +1973,13 @@ extern "C" void __cdecl SetMoneyString_008822e0(double a, int p2, int p3, int p4
 namespace EA { namespace Locale { namespace {
 __declspec(noinline) int GetLocaleTraits(void* a, int b)
 {
-    (void)a; (void)b;
+    static volatile int sink;   // keeps the stub's callers calling it
+    sink = (a != 0) + b;
     return 0;
 }
 }}}  // namespace EA::Locale
 
 // ---- stand-ins for the migrated CRT-locale reader ----
-struct LocT16_s008825f0 {
-    unsigned short* mpBegin;
-    unsigned short* mpEnd;
-    unsigned short* mpCapacity;
-    void*           mAlloc;
-    unsigned short* mpPoolBegin;
-    unsigned short  mBuf[16];
-    LocT16_s008825f0() { mpPoolBegin = mBuf; mpEnd = mBuf; mpBegin = mBuf; mpCapacity = mBuf + 16; mBuf[0] = 0; }
-    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
-    void ReleaseHeap() {
-        unsigned short* p = mpBegin;
-        if ((((char*)mpCapacity - (char*)p) & ~1) > 2 && p != 0 && p != mpPoolBegin)
-            operator delete[](p);
-    }
-    void AppendElement(const unsigned short* first, const unsigned short* last); // 0x0068cc10
-    LocT16_s008825f0& operator=(const LocT16_s008825f0& other);                 // 0x00696320
-    LocT16_s008825f0(const LocT16_s008825f0& other);                            // 0x00696230
-    LocT16_s008825f0(const unsigned short* s);                                  // 0x006962a0
-};
 struct LocTraitsStr_s008825f0 {
     unsigned short* mpBegin; unsigned short* mpEnd; unsigned short* mpCapacity;
     void* mAlloc; unsigned short* mpPoolBegin; unsigned short mBuf[16];
@@ -1960,38 +1990,43 @@ struct LocTraits_s008825f0 {
     LocTraitsStr_s008825f0 mLanguage; // +0xce0
     unsigned int tail[5];
 };
-extern "C" void* __cdecl ConvertName(LocT16_s008825f0*, const unsigned short*);       // 0x0087f210
-extern "C" void  __fastcall TraitsInit(void*);                                        // 0x0087f100
-extern "C" void  __cdecl GetTraitsForLocale(void*, const void*);                      // 0x00882380
-extern "C" void* __cdecl ConcatNames(LocT16_s008825f0*, const void*, const void*);    // 0x0087fe90
-extern "C" void  __fastcall TraitsFree(void*);                                        // 0x0087dd10
-extern "C" int   __cdecl SplitFieldT(int, const unsigned short*, unsigned short*, int, unsigned short); // 0x0087d620
-extern "C" unsigned __cdecl FindLowerT(const unsigned short*, unsigned short*, int);  // 0x0087e230
-extern "C" int   __cdecl FindInChtT(const unsigned short*, unsigned short*, int);     // 0x0087db80
-extern unsigned short* gLocaleNameCached_s008825f0;        // 0x016510b8
-extern unsigned short* gLocaleNameEnd_s008825f0;           // 0x016510bc
-extern const unsigned short* const gLocaleNamesTable_s008825f0[]; // 0x01548fb8
 extern const char gEmbeddedVersion_s008825f0[];            // 0x01427914
-extern LocT16_s008825f0 gDefaultLocale_s008825f0;          // 0x015490e4
 static inline int CompareW_s008825f0(const unsigned short* a, const unsigned short* b)
 {
     while (*a == *b) { if (*a == 0) return 0; ++a; ++b; }
     return 1;
 }
 
-// @ 0x008825f0
-LocT16_s008825f0 __cdecl CRTGetLocale_s008825f0()
+static __forceinline void ConvertName(FixedString16* out, const unsigned short* s)
 {
-    if (gLocaleNameCached_s008825f0 != gLocaleNameEnd_s008825f0) {
-        LocT16_s008825f0 conv;
-        ConvertName(&conv, gLocaleNameCached_s008825f0);
-        LocT16_s008825f0 tmp;
+    EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)out, (const wchar_t*)s);
+}
+static __forceinline int SplitFieldT(int index, const unsigned short* s, unsigned short* out, int cap, unsigned short sep)
+{
+    return GetFieldAsString(index, (const wchar_t*)s, (wchar_t*)out, cap, sep);
+}
+static __forceinline unsigned FindLowerT(const unsigned short* name, unsigned short* out, int cap)
+{
+    return Locale_FindLower((const wchar_t*)name, (wchar_t*)out, cap);
+}
+static __forceinline int FindInChtT(const unsigned short* name, unsigned short* out, int cap)
+{
+    return Locale_FindInCht((const wchar_t*)name, (wchar_t*)out, cap);
+}
+
+// @ 0x008825f0
+__declspec(noinline) FixedString16 __cdecl CRTGetLocale_s008825f0()
+{
+    if (g_crtLocale.mpBegin != g_crtLocale.mpEnd) {
+        FixedString16 conv;
+        EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&conv, g_crtLocale.mpBegin);
+        FixedString16 tmp;
         tmp.clear();
-        tmp.AppendElement(conv.mpBegin, conv.mpEnd);
-        conv.ReleaseHeap();
-        LocT16_s008825f0 out;
-        out.AppendElement(tmp.mpBegin, tmp.mpEnd);
-        tmp.ReleaseHeap();
+        tmp.append(conv.mpBegin, conv.mpEnd);
+        conv.Free();
+        FixedString16 out;
+        out.append(tmp.mpBegin, tmp.mpEnd);
+        tmp.Free();
         return out;
     }
     unsigned short bufLang[128], bufCountry[128], bufField[128], bufWord[128];
@@ -2003,17 +2038,17 @@ LocT16_s008825f0 __cdecl CRTGetLocale_s008825f0()
         bool bVersion = (*p == 0) && (*pVers == 0);
         if (bVersion) {
             LocTraits_s008825f0 traits;
-            TraitsInit(&traits);
-            GetTraitsForLocale(&traits, &gDefaultLocale_s008825f0);
+            InitLocaleFormatObj((LocaleFormatObj*)&traits);
+            EA::Locale::GetLocaleTraits(&traits, (int)&kSystemLocale);
             if (traits.mCountry.mpBegin != traits.mCountry.mpEnd &&
                 traits.mLanguage.mpBegin != traits.mLanguage.mpEnd) {
-                LocT16_s008825f0 out;
-                ConcatNames(&out, &traits.mCountry, &traits.mLanguage);
-                TraitsFree(&traits);
+                FixedString16 out;
+                EA::Locale::MakeLocaleId((Loc<16>*)&out, (Loc<16>*)&traits.mCountry, (Loc<16>*)&traits.mLanguage);
+                ((LocaleData_s0087dd10*)&traits)->Free();
                 return out;
             }
-            LocT16_s008825f0 out(gDefaultLocale_s008825f0);
-            TraitsFree(&traits);
+            FixedString16 out(kSystemLocale);
+            ((LocaleData_s0087dd10*)&traits)->Free();
             return out;
         }
         int nLang = 0, nCountry = 0;
@@ -2039,7 +2074,7 @@ LocT16_s008825f0 __cdecl CRTGetLocale_s008825f0()
         bufCountry[nCountry] = 0;
         unsigned int iVar11 = FindLowerT(bufCountry, bufField, 0x80);
         int iVar7 = FindInChtT(bufLang, bufField, 0x80);
-        for (const unsigned short* const* pp = gLocaleNamesTable_s008825f0;
+        for (const unsigned short* const* pp = (const unsigned short* const*)g_localeAliases;
              iVar11 < 0x80 && iVar7 < 0x80 && *pp != 0; ++pp) {
             if (SplitFieldT(3, *pp, bufField, 0x80, L'^') <= 0)
                 continue;
@@ -2057,11 +2092,11 @@ LocT16_s008825f0 __cdecl CRTGetLocale_s008825f0()
                         break;
                     for (;;) {
                         if (CompareW_s008825f0(bufWord, bufLang)) {
-                            LocT16_s008825f0 tok;
-                            tok = *(const LocT16_s008825f0*)*pp;
-                            LocT16_s008825f0 out;
-                            ConvertName(&out, tok.mpBegin);
-                            tok.ReleaseHeap();
+                            FixedString16 tok;
+                            tok = *(const FixedString16*)*pp;
+                            FixedString16 out;
+                            EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&out, tok.mpBegin);
+                            tok.Free();
                             return out;
                         }
                         ++m;
@@ -2082,208 +2117,151 @@ LocT16_s008825f0 __cdecl CRTGetLocale_s008825f0()
                 continue;
         }
     }
-    LocT16_s008825f0 out;
-    out.AppendElement(gDefaultLocale_s008825f0.mpBegin, gDefaultLocale_s008825f0.mpEnd);
+    FixedString16 out;
+    out.append(kSystemLocale.mpBegin, kSystemLocale.mpEnd);
     return out;
 }
 
 // ---- stand-ins for the migrated SetLocale ----
-struct LocString_s00882b30 {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAlloc; wchar_t* mpPool; wchar_t mBuf[16];
-    LocString_s00882b30() {}
-    LocString_s00882b30(const wchar_t* s);
-    LocString_s00882b30(const LocString_s00882b30& o);
-    LocString_s00882b30& operator=(const LocString_s00882b30& o);
-    const wchar_t* c_str() const { return mpBegin; }
-    const wchar_t* begin() const { return mpBegin; }
-    const wchar_t* end() const { return mpEnd; }
-    wchar_t operator[](int i) const { return mpBegin[i]; }
-    bool operator==(const LocString_s00882b30& o) const {
-        const wchar_t* a = mpBegin;
-        const wchar_t* b = o.mpBegin;
-        while (*a == *b) { if (*a == 0) return true; ++a; ++b; }
-        return false;
-    }
-};
-struct LocData_s00882b30 {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAlloc; wchar_t* mpPool; wchar_t mBuf[512];
-    const wchar_t* c_str() const { return mpBegin; }
-    LocData_s00882b30& operator=(const wchar_t* s);
-};
-struct LocMap_s00882b30 {
-    struct value_type { LocString_s00882b30 first; char pad[0x3e0]; };
-    struct iterator {
-        value_type* mpNode;
-        value_type* operator->() const { return mpNode; }
-        value_type& operator*() const { return *mpNode; }
-        bool operator==(const iterator& o) const { return mpNode == o.mpNode; }
-        bool operator!=(const iterator& o) const { return mpNode != o.mpNode; }
-        iterator& operator++();
-    };
-    iterator find(const LocString_s00882b30& key);
-    iterator end();
-    iterator begin();
-    LocData_s00882b30& operator[](const LocString_s00882b30& key);
-};
-extern const LocString_s00882b30 kSystemLocale_s00882b30;
-extern LocMap_s00882b30 gLanguageMap_s00882b30, gCountryMap_s00882b30;
-extern LocString_s00882b30 gLanguage_s00882b30, gCountry_s00882b30, gLocale_s00882b30;
-extern LocString_s00882b30 gF43c_s00882b30, gF470_s00882b30, gF4a4_s00882b30, gF4d8_s00882b30, gF50c_s00882b30,
-                            gF540_s00882b30, gF574_s00882b30, gF5a8_s00882b30, gF5dc_s00882b30, gF610_s00882b30,
-                            gF644_s00882b30, gF678_s00882b30, gF6ac_s00882b30, gF6e0_s00882b30, gF714_s00882b30,
-                            gF748_s00882b30, gF77c_s00882b30, gF7b0_s00882b30, gF7e4_s00882b30, gF818_s00882b30;
-extern int gMeasureA_s00882b30, gMeasureB_s00882b30, gIntC_s00882b30, gFlagD_s00882b30;
-extern LocString_s00882b30 gDataLocale_s00882b30;
-extern LocData_s00882b30 gLanguageData_s00882b30, gCountryData_s00882b30;
-extern wchar_t* gAliasData_s00882b30;
-extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
-extern "C" bool __cdecl SystemLocaleName(LocInfo*, const LocString_s00882b30&);    // 0x0087da90
-LocString_s00882b30 LanguageOf_s00882b30(const LocString_s00882b30&);              // 0x0087ed70
-LocString_s00882b30 CountryOf_s00882b30(const LocString_s00882b30&);               // 0x0087edd0
-extern "C" const wchar_t* __cdecl FindAlias_s00882b30(const LocString_s00882b30&); // 0x0087f700
-extern "C" bool __cdecl SplitFieldIntoLocale(int, const wchar_t*, LocString_s00882b30*, wchar_t); // 0x0087de40
-LocString_s00882b30 __cdecl CrtGetLocale_s00882b30();                              // 0x008825f0
-extern "C" bool __cdecl CrtSetLocale_s00882b30(const LocString_s00882b30&);        // 0x0087f900
+FixedWString<512> gLanguageData;  // 0x01650890
+FixedWString<512> gCountryData;   // 0x01650ca4
+
+static __forceinline RbtNode* FindNode(LocaleTree& map, const FixedString16& key)
+{
+    return map.find((const FixedWString<16>*)&key).node;
+}
+static __forceinline wchar_t* DataOf(LocaleTree& map, const FixedString16& key)
+{
+    return map[*(const FixedWString<16>*)&key].mpBegin;
+}
+static __forceinline void SplitInto(int index, wchar_t* data, FixedString16& out)
+{
+    Locale_SplitField(index, data, (LocBuf*)&out, L'^');
+}
+static __forceinline bool SplitFieldOk(int index, wchar_t* data, FixedString16& out)
+{
+    return Locale_SplitField(index, data, (LocBuf*)&out, L'^');
+}
+static __forceinline void AssignString(FixedWString<512>& dst, const wchar_t* src)
+{
+    ((WFixed*)&dst)->Append(src);
+}
 
 // @ 0x00882b30
-bool __cdecl SetLocale_s00882b30(const LocString_s00882b30& locale, bool bSetCRTLocale, bool bForce)
+__declspec(noinline) bool __cdecl SetLocale_s00882b30(const FixedString16& locale, bool bSetCRTLocale, bool bForce)
 {
-    LocString_s00882b30 name(locale);
-    if (locale == kSystemLocale_s00882b30) {
+    FixedString16 name;
+    name.append(locale.mpBegin, locale.mpEnd);
+    if (locale == kSystemLocale) {
         LocInfo info;
-        if (SystemLocaleName(&info, kSystemLocale_s00882b30) && Locale_FindByLcid(&info, (LocBuf*)&name))
+        if (FindLocale_s0087da90(&info, kSystemLocale) && Locale_FindByLcid(&info, (LocBuf*)&name))
             return SetLocale_s00882b30(name, bSetCRTLocale, bForce);
         return false;
     }
-    if (name == kSystemLocale_s00882b30)
+    if (name == kSystemLocale)
         return true;
-    LocString_s00882b30 language = LanguageOf_s00882b30(name);
-    LocString_s00882b30 country  = CountryOf_s00882b30(name);
-    if (gLanguageMap_s00882b30.find(name) != gLanguageMap_s00882b30.end())
+    FixedString16 language = LanguageOf(name);
+    FixedString16 country  = CountryOf(name);
+    if (FindNode(sLanguageDataMap, name) != sLanguageDataMap.end())
         language = name;
-    else if (gLanguageMap_s00882b30.find(language) == gLanguageMap_s00882b30.end()) {
-        LocMap_s00882b30::iterator it = gLanguageMap_s00882b30.begin();
-        LocString_s00882b30 key;
-        for (; it != gLanguageMap_s00882b30.end(); ++it) {
-            key = it->first;
+    else if (FindNode(sLanguageDataMap, language) == sLanguageDataMap.end()) {
+        RbtNode* it = sLanguageDataMap.begin();
+        FixedString16 key;
+        for (; it != sLanguageDataMap.end(); it = (RbtNode*)RBTreeIncrement((RBNode*)it)) {
+            key = *(const FixedString16*)&it->key;
             if (key[0] == language[0] && key[1] == language[1])
                 break;
         }
-        if (it != gLanguageMap_s00882b30.end())
+        if (it != sLanguageDataMap.end())
             language = key;
     }
-    if (gLanguageMap_s00882b30.find(language) == gLanguageMap_s00882b30.end() ||
-        gCountryMap_s00882b30.find(country) == gCountryMap_s00882b30.end()) {
-        const wchar_t* alias = FindAlias_s00882b30(locale);
+    if (FindNode(sLanguageDataMap, language) == sLanguageDataMap.end() ||
+        FindNode(sCountryDataMap, country) == sCountryDataMap.end()) {
+        const wchar_t* alias = (const wchar_t*)EA::Locale::CRTFindAliasDataByLocaleId((const wchar_t**)&locale);
         if (alias) {
             wchar_t crtName[64];
-            GetField(0, alias, crtName, sizeof(crtName), L'^');
-            if (gLanguageMap_s00882b30.find(LanguageOf_s00882b30(LocString_s00882b30(crtName))) != gLanguageMap_s00882b30.end() &&
-                gCountryMap_s00882b30.find(CountryOf_s00882b30(LocString_s00882b30(crtName))) != gCountryMap_s00882b30.end()) {
-                LocString_s00882b30 canonical(crtName);
+            GetFieldAsString(0, alias, crtName, sizeof(crtName), L'^');
+            if (FindNode(sLanguageDataMap, LanguageOf(FixedString16(crtName))) != sLanguageDataMap.end() &&
+                FindNode(sCountryDataMap, CountryOf(FixedString16(crtName))) != sCountryDataMap.end()) {
+                FixedString16 canonical(crtName);
                 return SetLocale_s00882b30(canonical, bSetCRTLocale, bForce);
             }
         }
         return false;
     }
     wchar_t languageData[512], countryData[512];
-    wcscpy(languageData, gLanguageMap_s00882b30[language].c_str());
-    wcscpy(countryData, gCountryMap_s00882b30[country].c_str());
-    gLanguage_s00882b30 = language;
-    gCountry_s00882b30 = country;
-    gLocale_s00882b30 = name;
-    const wchar_t* alias = FindAlias_s00882b30(locale);
+    wcscpy(languageData, DataOf(sLanguageDataMap, language));
+    wcscpy(countryData, DataOf(sCountryDataMap, country));
+    gLanguage = language;
+    gCountry = country;
+    gLocale = name;
+    const wchar_t* alias = (const wchar_t*)EA::Locale::CRTFindAliasDataByLocaleId((const wchar_t**)&locale);
     if (!alias)
         return false;
     if (bSetCRTLocale) {
         wchar_t crtName[64];
-        GetField(0, alias, crtName, sizeof(crtName), L'^');
+        GetFieldAsString(0, alias, crtName, sizeof(crtName), L'^');
         name = crtName;
-        LocString_s00882b30 current = CrtGetLocale_s00882b30();
-        if (current == name && gLocale_s00882b30 == name)
+        FixedString16 current = CRTGetLocale_s008825f0();
+        if (current == name && gLocale == name)
             return true;
-        if (!CrtSetLocale_s00882b30(name) && !bForce)
+        if (!EA::Locale::CRTSetLocale((const wchar_t**)&name) && !bForce)
             return false;
     }
-    SplitFieldIntoLocale(3, languageData, &gF5dc_s00882b30, L'^');
-    SplitFieldIntoLocale(4, languageData, &gF610_s00882b30, L'^');
-    SplitFieldIntoLocale(5, languageData, &gF644_s00882b30, L'^');
-    SplitFieldIntoLocale(6, languageData, &gF678_s00882b30, L'^');
-    SplitFieldIntoLocale(2, languageData, &gF6ac_s00882b30, L'^');
-    SplitFieldIntoLocale(1, languageData, &gF714_s00882b30, L'^');
-    SplitFieldIntoLocale(6, countryData, &gF43c_s00882b30, L'^');
-    SplitFieldIntoLocale(8, languageData, &gF5a8_s00882b30, L'^');
-    SplitFieldIntoLocale(0x10, countryData, &gF540_s00882b30, L'^');
-    SplitFieldIntoLocale(0x11, countryData, &gF574_s00882b30, L'^');
-    SplitFieldIntoLocale(7, countryData, &gF470_s00882b30, L'^');
-    SplitFieldIntoLocale(8, countryData, &gF4a4_s00882b30, L'^');
-    SplitFieldIntoLocale(0xc, countryData, &gF4d8_s00882b30, L'^');
-    SplitFieldIntoLocale(0xd, countryData, &gF50c_s00882b30, L'^');
-    SplitFieldIntoLocale(2, countryData, &gF6e0_s00882b30, L'^');
-    SplitFieldIntoLocale(1, countryData, &gF748_s00882b30, L'^');
-    SplitFieldIntoLocale(9, countryData, &gF77c_s00882b30, L'^');
-    SplitFieldIntoLocale(10, countryData, &gF7b0_s00882b30, L'^');
-    SplitFieldIntoLocale(0xb, countryData, &gF7e4_s00882b30, L'^');
-    SplitFieldIntoLocale(5, countryData, &gF818_s00882b30, L'^');
-    LocString_s00882b30 field;
+    SplitInto(3, languageData, gLanguageDayNames);
+    SplitInto(4, languageData, gLanguageDayAbbrevNames);
+    SplitInto(5, languageData, gLanguageMonthNames);
+    SplitInto(6, languageData, gLanguageMonthAbbrevNames);
+    SplitInto(2, languageData, gLanguageLocalName);
+    SplitInto(1, languageData, gLanguageEnglishName);
+    SplitInto(6, countryData, gCountryTimeFormat);
+    SplitInto(8, languageData, gLanguageFullNameFormat);
+    SplitInto(0x10, countryData, gCountryNumberFormat);
+    SplitInto(0x11, countryData, gCountryNegativeNumberFormat);
+    SplitInto(7, countryData, gCountryShortDateFormat);
+    SplitInto(8, countryData, gCountryLongDateFormat);
+    SplitInto(0xc, countryData, gCountryCurrencyFormat);
+    SplitInto(0xd, countryData, gCountryNegativeCurrencyFormat);
+    SplitInto(2, countryData, gCountryLocalName);
+    SplitInto(1, countryData, gCountryEnglishName);
+    SplitInto(9, countryData, gCountryCurrencySymbol);
+    SplitInto(10, countryData, gCountryThousandsSeparator);
+    SplitInto(0xb, countryData, gCountryDecimalSeparator);
+    SplitInto(5, countryData, gCountryAmPm);
+    FixedString16 field;
     int v = 2;
-    if (SplitFieldIntoLocale(3, countryData, &field, L'^') && field.begin() != field.end() && towupper(field[0]) == L'L')
+    if (SplitFieldOk(3, countryData, field) && field.begin() != field.end() && towupper(field[0]) == L'L')
         v = 1;
-    if (v == 1) gMeasureA_s00882b30 = 1; else gMeasureA_s00882b30 = 2;
+    if (v == 1) gCountryUsesMetric = 1; else gCountryUsesMetric = 2;
     int v2 = 2;
-    if (SplitFieldIntoLocale(4, countryData, &field, L'^') && field.begin() != field.end() && towupper(field[0]) == L'E')
+    if (SplitFieldOk(4, countryData, field) && field.begin() != field.end() && towupper(field[0]) == L'E')
         v2 = 1;
-    if (v2 == 1) gMeasureB_s00882b30 = 1; else gMeasureB_s00882b30 = 2;
-    gIntC_s00882b30 = GetFieldAsInt(4, alias, L'^');
-    if (SplitFieldIntoLocale(9, languageData, &field, L'^') && field.begin() != field.end() && field[0] == L'I')
-        gFlagD_s00882b30 = 1;
+    if (v2 == 1) gCountryPaperSize = 1; else gCountryPaperSize = 2;
+    gCountryCalendarType = GetFieldAsInt(4, alias, L'^');
+    if (SplitFieldOk(9, languageData, field) && field.begin() != field.end() && field[0] == L'I')
+        gLanguageIsImperial = 1;
     else
-        gFlagD_s00882b30 = 0;
-    const bool bSystemCountry = (CountryOf_s00882b30(locale) == kSystemLocale_s00882b30);
-    gDataLocale_s00882b30 = bSystemCountry ? gLocale_s00882b30 : locale;
-    gLanguageData_s00882b30 = languageData;
-    gCountryData_s00882b30 = countryData;
-    gAliasData_s00882b30 = (wchar_t*)alias;
+        gLanguageIsImperial = 0;
+    const bool bSystemCountry = (CountryOf(locale) == kSystemLocale);
+    gDataLocale = bSystemCountry ? gLocale : locale;
+    AssignString(gLanguageData, languageData);
+    AssignString(gCountryData, countryData);
+    ((WFixed*)&g_crtLocale)->Append(alias);
     return true;
 }
 
 // ---- stand-ins for the migrated locale boot ----
-struct LocString_s00883730 {
-    wchar_t* mpBegin; wchar_t* mpEnd; char pad[0x2c];
-    void AppendElement(const wchar_t*, const wchar_t*); // 0x0068cc10
-    LocString_s00883730& operator=(const LocString_s00883730& o) {
-        if (this != &o) {
-            if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; }
-            AppendElement(o.mpBegin, o.mpEnd);
-        }
-        return *this;
-    }
-};
-extern LocString_s00883730 gLocale_s00883730;         // 0x01650408
-extern const LocString_s00883730 kSystemLocale_s00883730; // 0x015490e4
-extern "C" bool __cdecl LocaleAvail_s00883730(const LocString_s00883730*, const LocString_s00883730*); // 0x0087d9a0
-extern "C" int  __cdecl LocaleInfoInt_s00883730(const wchar_t*, const wchar_t*);  // 0x00881220
-extern "C" void __cdecl SetLocaleId_s00883730(const LocString_s00883730*, int, int); // 0x00882b30
-struct LocMap_s00883730 {
-    void* f00; void* f04; void* f08; void* root;
-    unsigned char color; unsigned char pad[3]; int count; int f18;
-    void Clear(void* node); // 0x0087fe10
-    void clear() { Clear(root); f04 = (void*)&f04; f08 = (void*)&f04; root = 0; color = 0; count = 0; }
-};
-extern LocMap_s00883730 gLanguageMap_s00883730; // 0x01549180
-extern LocMap_s00883730 gCountryMap_s00883730;  // 0x0154919c
-
 // @ 0x00883730
 bool EA_Locale_Init_s00883730()
 {
-    if (LocaleAvail_s00883730(&gLocale_s00883730, &kSystemLocale_s00883730)) {
-        LocaleInfoInt_s00883730(
+    if (LocaleEquals(gLocale, kSystemLocale)) {
+        GetLocaleInfoInt_s00881220(
             L"en^English^English^Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday^Mon.,Tue.,Wed.,Thur.,Fri.,Sat.,Sun.^January,February,March,April,May,June,July,August,September,October,November,December^Jan.,Feb.,Mar.,Apr.,May,June,July,Aug.,Sept.,Oct.,Nov.,Dec.^0^%f %l^",
             L"us^United States^United States^R^E^AM,PM^%h:%<02M:%<02S %<A^%#02m/%#02d/%02y^%>+m %<#d, %<y^$^,^.^%$%W%?p%?02F^%$-%W%?p%?02F^USA^840^%N%?p%?02F^%N%?p%?02F%%");
-        LocaleInfoInt_s00883730(
+        GetLocaleInfoInt_s00881220(
             L"en^English^English^Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday^Mon.,Tue.,Wed.,Thur.,Fri.,Sat.,Sun.^January,February,March,April,May,June,July,August,September,October,November,December^Jan.,Feb.,Mar.,Apr.,May,June,July,Aug.,Sept.,Oct.,Nov.,Dec.^0^%f %l^",
             L"gb^United Kingdom^United Kingdom^L^E^^%02H:%02M:%<02S^%#02d/%#02m/%02y^%>#d %+m %<y^\xA3^,^.^%$%W%?p%?02F^-%$%W%?p%?02F^GBR^826^%N%?p%?02F^%N%?p%?02F%%");
-        SetLocaleId_s00883730(&kSystemLocale_s00883730, 0, 0);
+        SetLocale_s00882b30(kSystemLocale, false, false);
     }
     return true;
 }
@@ -2291,11 +2269,11 @@ bool EA_Locale_Init_s00883730()
 // @ 0x00883780
 char EA_Locale_InstallFallback_s00883780()
 {
-    if (!LocaleAvail_s00883730(&gLocale_s00883730, &kSystemLocale_s00883730)) {
-        SetLocaleId_s00883730(&kSystemLocale_s00883730, 0, 0);
-        gLocale_s00883730 = kSystemLocale_s00883730;
-        gCountryMap_s00883730.clear();
-        gLanguageMap_s00883730.clear();
+    if (!LocaleEquals(gLocale, kSystemLocale)) {
+        SetLocale_s00882b30(kSystemLocale, false, false);
+        gLocale.Assign(kSystemLocale);
+        sCountryDataMap.clear();
+        sLanguageDataMap.clear();
     }
     return 1;
 }
@@ -2314,11 +2292,11 @@ struct CollectableItems_s00e81120 {
     CollectableItems_s00e81120* Create();
     void Init(int a, int b, int c);
 };
-extern char* gspCellGame_s00e81120;
-extern char* gspCellGfx_s00e81120;
+extern char* gCellGame;    // 0x016b3c04  SP::cCellGame*
+extern char* gspCellGfx;   // 0x016b3c08  SP::cCellGfx*
+extern float gCellAxisX[3]; // 0x015a7c28
 extern char* gspCellGameMode_s00e81120;
 extern void* g16b3de0_s00e81120;
-extern float gCamOfsX_s00e81120, gCamOfsY_s00e81120, gCamOfsZ_s00e81120;
 extern "C" void* __cdecl operator_new_s00e81120(unsigned size, const char* name, int, int, int, int);
 extern "C" void* __cdecl operator_new2_s00e81120(void* p, int, int);
 extern char FUN_00b1fbf0();
@@ -2331,9 +2309,8 @@ extern void FUN_00e629a0();
 extern void FUN_00e5da10();
 extern void FUN_00e61140();
 extern void FUN_00e72c80();
-extern void FUN_00e82d30();
+namespace SP { void FUN_00e82d30(); void FUN_00e82d10(unsigned int); void sInitGfx(); }
 extern void FUN_00e59800(int);
-extern void FUN_00e82d10(int);
 extern void FUN_00e675f0();
 extern void FUN_00e7a4a0(void*, int, int, int, int, float);
 extern int  FUN_00e4ee60();
@@ -2345,16 +2322,17 @@ extern void FUN_00e80660(int);
 extern void FUN_00e6e8c0(int);
 extern void FUN_00e79720();
 extern void FUN_00e53580();
-extern void FUN_00e63d10(void*);
+extern void FUN_00e63d10(int);
 extern void FUN_00e4fcd0(void*);
 extern void FUN_00e3c760();
-extern void FUN_00e394f0(float, void*, void*, void*, void*);
+struct IVec;
+namespace rw { namespace math { namespace fpu { template <typename T, int N> class Vector3Template; } } }
+extern IVec* FUN_00e394f0(unsigned int, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*);
 extern void FUN_00e64a00();
 extern void FUN_00e7f9b0();
 extern void FUN_00e66980();
 extern void FUN_00e548d0();
 extern void FUN_00e54270(int);
-extern void FUN_00e5dba0();
 extern void FUN_00e80ba0();
 extern void FUN_00e55120();
 extern void FUN_00e78b20(Vec3_s00e81120*, int, float);
@@ -2370,7 +2348,7 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
     case 9:
         break;
     case 0x20:
-        B(gspCellGfx_s00e81120, 0x16204) = (B(gspCellGfx_s00e81120, 0x16204) == 0);
+        B(gspCellGfx, 0x16204) = (B(gspCellGfx, 0x16204) == 0);
         return 1;
     case 0x21:
         if (FUN_00e50f30() == 0) {
@@ -2389,7 +2367,7 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
         if (FUN_00e50f30() == 0 && (flags & 2) != 0) { FUN_00e7ce10(-0x32, 1); return 1; }
         break;
     case 0x30:
-        if (I(P(gspCellGame_s00e81120, 0x5190), 0xc) == 1) { FUN_00e629a0(); return 1; }
+        if (I(P(gCellGame, 0x5190), 0xc) == 1) { FUN_00e629a0(); return 1; }
         FUN_00e5da10();
         FUN_00e61140();
         return 1;
@@ -2405,7 +2383,7 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
         return 1;
     case 0x42: case 0x4d:
         if (FUN_00e50f30() == 0) {
-            FUN_00e82d30();
+            SP::FUN_00e82d30();
             for (int i = 0x14; i != 0; --i) FUN_00e7d070(3, 0.0f);
             return 1;
         }
@@ -2417,11 +2395,11 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
         FUN_00e59800(1);
         return 1;
     case 0x46:
-        FUN_00e82d10(0x83932384);
-        FUN_00e82d10(0xde776d90);
-        FUN_00e82d10(0x0d0d8ca6);
-        FUN_00e82d10(0x662732af);
-        FUN_00e82d10(0x345fbd9f);
+        SP::FUN_00e82d10(0x83932384);
+        SP::FUN_00e82d10(0xde776d90);
+        SP::FUN_00e82d10(0x0d0d8ca6);
+        SP::FUN_00e82d10(0x662732af);
+        SP::FUN_00e82d10(0x345fbd9f);
         return 1;
     case 0x47:
         FUN_00e675f0();
@@ -2430,10 +2408,10 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
         if (FUN_00e50f30() == 0) { FUN_00e7d070(3, 0.0f); return 1; }
         break;
     case 0x4a:
-        B(gspCellGfx_s00e81120, 0x16205) = (B(gspCellGfx_s00e81120, 0x16205) == 0);
+        B(gspCellGfx, 0x16205) = (B(gspCellGfx, 0x16205) == 0);
         return 1;
     case 0x4b: {
-        int o = (int)((ObjRegistry_s00e81120*)(gspCellGame_s00e81120 + 0x1c))->GetObj(I(gspCellGame_s00e81120, 0x411c));
+        int o = (int)((ObjRegistry_s00e81120*)(gCellGame + 0x1c))->GetObj(I(gCellGame, 0x411c));
         if (o != 0) { FUN_00e7a4a0((void*)o, 0, I(o, 0x108), 1, 0, 0x3c23d70a); return 1; }
         break;
     }
@@ -2450,48 +2428,48 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
         case 6: which = FUN_00e4cce0(0x19, lvl + 1, 1.0f, 0.0f, 1, 0, 0); sel = 12; break;
         default: return 0;
         }
-        int o = (int)((ObjRegistry_s00e81120*)(gspCellGame_s00e81120 + 0x1c))->GetObj(I(gspCellGame_s00e81120, 0x411c));
+        int o = (int)((ObjRegistry_s00e81120*)(gCellGame + 0x1c))->GetObj(I(gCellGame, 0x411c));
         if (o == 0) return 0;
         Vec3_s00e81120 pos;
         pos.x = F(o, 0x4c); pos.y = F(o, 0x50); pos.z = F(o, 0x54);
-        FUN_00e78b20(&pos, I(gspCellGame_s00e81120, 0x411c), 100.0f);
+        FUN_00e78b20(&pos, I(gCellGame, 0x411c), 100.0f);
         Vec3_s00e81120 p2;
-        p2.x = gCamOfsX_s00e81120 * 8.0f + pos.x;
-        p2.y = gCamOfsY_s00e81120 * 8.0f + pos.y;
-        p2.z = gCamOfsZ_s00e81120 * 8.0f + pos.z;
-        FUN_00e74a20(P(gspCellGame_s00e81120, 0x40fc), &p2, 0.0f, which, sel, 1.0f, 0, 1, 0, 0);
+        p2.x = gCellAxisX[0] * 8.0f + pos.x;
+        p2.y = gCellAxisX[1] * 8.0f + pos.y;
+        p2.z = gCellAxisX[2] * 8.0f + pos.z;
+        FUN_00e74a20(P(gCellGame, 0x40fc), &p2, 0.0f, which, sel, 1.0f, 0, 1, 0, 0);
         return 1;
     }
     case 0x52:
-        B(gspCellGame_s00e81120, 0x410c) = (B(gspCellGame_s00e81120, 0x410c) == 0);
-        I(gspCellGame_s00e81120, 0x4110) = 0;
+        B(gCellGame, 0x410c) = (B(gCellGame, 0x410c) == 0);
+        I(gCellGame, 0x4110) = 0;
         break;
     case 0x55:
         for (int i = 2; i < 0xc; ++i)
             if (FUN_00e52b40(i) == 0) FUN_00e5d7b0(i);
         return 1;
     case 0x58: {
-        int o = (int)((ObjRegistry_s00e81120*)(gspCellGame_s00e81120 + 0x1c))->GetObj(I(gspCellGame_s00e81120, 0x411c));
+        int o = (int)((ObjRegistry_s00e81120*)(gCellGame + 0x1c))->GetObj(I(gCellGame, 0x411c));
         if (o == 0) return 0;
         int lvl = FUN_00e4ee60();
         Vec3_s00e81120 pos;
         pos.x = F(o, 0x4c); pos.y = F(o, 0x50); pos.z = F(o, 0x54);
-        FUN_00e78b20(&pos, I(gspCellGame_s00e81120, 0x411c), 100.0f);
+        FUN_00e78b20(&pos, I(gCellGame, 0x411c), 100.0f);
         Vec3_s00e81120 p2;
-        p2.x = gCamOfsX_s00e81120 * 8.0f + pos.x;
-        p2.y = gCamOfsY_s00e81120 * 8.0f + pos.y;
-        p2.z = gCamOfsZ_s00e81120 * 8.0f + pos.z;
+        p2.x = gCellAxisX[0] * 8.0f + pos.x;
+        p2.y = gCellAxisX[1] * 8.0f + pos.y;
+        p2.z = gCellAxisX[2] * 8.0f + pos.z;
         int which = FUN_00e4cce0(0x13, lvl + 1, 1.0f, 0.0f, 1, 0, 0);
-        FUN_00e74a20(P(gspCellGame_s00e81120, 0x40fc), &p2, 0.0f, which, 0, 1.0f, 0, 1, 0, 0);
-        B(gspCellGame_s00e81120, 0x51c0) = 1;
+        FUN_00e74a20(P(gCellGame, 0x40fc), &p2, 0.0f, which, 0, 1.0f, 0, 1, 0, 0);
+        B(gCellGame, 0x51c0) = 1;
         FUN_00e53250();
-        I(gspCellGame_s00e81120, 0x51b4) = 3;
-        I(gspCellGame_s00e81120, 0x51b0) = 0;
-        F(gspCellGame_s00e81120, 0x51b8) = 15.0f;
+        I(gCellGame, 0x51b4) = 3;
+        I(gCellGame, 0x51b0) = 0;
+        F(gCellGame, 0x51b8) = 15.0f;
         return 1;
     }
     case 0x5a: {
-        int o = (int)((ObjRegistry_s00e81120*)(gspCellGame_s00e81120 + 0x1c))->GetObj(I(gspCellGame_s00e81120, 0x411c));
+        int o = (int)((ObjRegistry_s00e81120*)(gCellGame + 0x1c))->GetObj(I(gCellGame, 0x411c));
         if (o != 0) {
             B(o, 0x111) = (B(o, 0x111) == 0);
             return 1;
@@ -2502,21 +2480,22 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
         return 0;
     }
     FUN_00e53580();
-    FUN_00e63d10(P(gspCellGame_s00e81120, 0x5190));
+    FUN_00e63d10(I(gCellGame, 0x5190));
     B(g16b3de0_s00e81120, 0x69) = 0;
     B(g16b3de0_s00e81120, 0x68) = 0;
-    FUN_00e4fcd0((char*)P(gspCellGame_s00e81120, 0x5190) + 0x34);
-    operator_new2_s00e81120((char*)P(gspCellGame_s00e81120, 0x5190) + 0x80, 0, 0x60);
+    FUN_00e4fcd0((char*)P(gCellGame, 0x5190) + 0x34);
+    operator_new2_s00e81120((char*)P(gCellGame, 0x5190) + 0x80, 0, 0x60);
     FUN_00e3c760();
     float scratch[9] = {0};
-    FUN_00e394f0(0x3e2a3040, (char*)P(gspCellGame_s00e81120, 0x5190) + 0x10,
-                 &scratch[2], &scratch[5], &scratch[8]);
+    FUN_00e394f0(0x3e2a3040, (rw::math::fpu::Vector3Template<float, 0>*)((char*)P(gCellGame, 0x5190) + 0x10),
+                 (rw::math::fpu::Vector3Template<float, 0>*)&scratch[2], (rw::math::fpu::Vector3Template<float, 0>*)&scratch[5],
+                 (rw::math::fpu::Vector3Template<float, 0>*)&scratch[8]);
     FUN_00e64a00();
     FUN_00e7f9b0();
     FUN_00e66980();
     FUN_00e548d0();
     FUN_00e54270(0);
-    FUN_00e5dba0();
+    SP::sInitGfx();
     FUN_00e80ba0();
     FUN_00e55120();
     return 1;
@@ -2527,5 +2506,5 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
 #undef P
 
 // globals this file uses, with the values the game starts with
-RbtTree g_localeMapTree;  // 0x01549180
-LocaleTree g_availLocaleTree;  // 0x0154919c
+LocaleTree sLanguageDataMap;  // 0x01549180
+LocaleTree sCountryDataMap;  // 0x0154919c

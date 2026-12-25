@@ -7,7 +7,7 @@
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0Val7ff0Obj@@QAE@PAURCObj@@PAH@Z  00757ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?CreateMorphDynamicDraw@@YAPAUHolder841@@PAH@Z  007585c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?New70@MorphDrawOwner@@QAEPAXXZ  0075a620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?IVecFillN@@YAXUIVecIt@@IABUIVec@@@Z  00758950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?IVecFillN@@YAXUIVecIt@@IABUIVec@@UInsertTag_s00759540@@@Z  00758950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?FindMorphMaterial@@YAPAUMaterialObj@@PAU1@@Z  007580a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?CopyElem50Range@@YAPAUElem50@@PAU1@00@Z  00758e20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?CopyBackwardElem50Range@@YAPAUElem50@@PAU1@00@Z  00758e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

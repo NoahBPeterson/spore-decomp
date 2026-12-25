@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00fda750/s00fda750.cpp  ?FUN_00fda750@S2_00fda750@@QAEXXZ  00fda750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

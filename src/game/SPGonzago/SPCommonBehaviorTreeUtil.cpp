@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
+#include "SP/cViewer.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cActionCircle.h"
 #include "SP/cAnimState.h"
@@ -328,28 +330,24 @@ namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 extern "C" float sqrtf(float);
 extern "C" extern float DAT_0169f2f4;    // 0x0169f2f4
-extern "C" extern float DAT_0169f2a4;    // 0x0169f2a4
-extern "C" extern float DAT_0169f2a8;    // 0x0169f2a8
-extern "C" extern float DAT_0169f2ac;    // 0x0169f2ac
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 extern "C" extern const Matrix33 DAT_0169f300;    // 0x0169f300
 extern "C" extern float DAT_01471064;    // 0x01471064 (0.5f)
-extern "C" extern void* DAT_016c7aa4;    // 0x016c7aa4
+extern "C" void* gpGlobalUI;              // 0x016c7aa4
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
 typedef ObstaclePoint Vec3;
-struct DB {
-    void* FUN_00f3e8a0(int nounID);                    // 0x00f3e8a0 (thiscall: self = *(DAT_016c7aa4+0x74))
-};
-void* FUN_00ac80d0(void* obj, int type);               // 0x00ac80d0
-void* CastCreature(void* obj);                         // 0x00ae66f0
-struct C41Obj { char* Method(); };                     // 0x00c41ec0 (__thiscall)
-void  FUN_0059aed0(void* dst, const void* src, int a); // 0x0059aed0
-void* FUN_00b3d240(...);                               // 0x00b3d240 (query builder)
-namespace SP { cObstacleManager* ObstacleManager(); }                     // 0x00b3d3c0 (obstacle manager getter)
-void* FUN_00b3d350(...);                               // 0x00b3d350 (planet model / query context)
-void  FUN_0059c190(...);                               // 0x0059c190
+namespace s00f3de30 { struct cX {                      // defined in SPGonzago/_at_00f30000.cpp
+    void* FUN_00f3e8a0(int nounID);                    // 0x00f3e8a0 (thiscall: self = *(gpGlobalUI+0x74))
+}; }
+struct IObj;
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj* obj, int type) throw(...);   // 0x00ac80d0
+struct VObj;
+extern "C" void* FUN_00ae66f0(VObj* obj) throw(...);                     // 0x00ae66f0
+struct ContextInfo;
+struct Spatial { ContextInfo* GetContext(); };       // 0x00c41ec0 (__thiscall)
+namespace SP { cObstacleManager* ObstacleManager(); }
+namespace SP { class cGameViewManager; cGameViewManager* GameViewManager(); class cPlanetModel; cPlanetModel* PlanetModel(); }   // 0x00b3d240, 0x00b3d350
 void* FUN_00b815a0(...);                               // 0x00b815a0 (transform point)
-float FUN_00b7e390(...);                               // 0x00b7e390 (distance/radius)
 void* __fastcall FUN_00af9ff0(void* self, void* dummy, int i);  // 0x00af9ff0 (ret 4)
 void  __fastcall FUN_00afa070(void* self, void* dummy, int kind); // 0x00afa070 (ret 4)
 void* __fastcall FUN_00b81630(void* self, void* dummy, void* dst, void* src); // 0x00b81630 (ret 8)
@@ -379,16 +377,17 @@ struct AvatarObj {
 struct NounMgr {
     void* GetAvatar();           // 0x00b1fdb0
 };
-struct Viewer { void __stdcall GetCameraLocationInfo(int, int, int, Vec3* out); }; // 0x007c3d30
 typedef void* (__thiscall *PFN_NoArg)(void*);
 NounMgr*  SP_NounManager();                       // 0x00b3d300
-Vec3*     FUN_0059aed0(Vec3* dst, const float* src, void* a);                  // 0x0059aed0
+struct cVec3 { float x, y, z; cVec3() {} };                  // defined in SPEditors/_at_00590000.cpp
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
 typedef cSPBoundingBox* (__thiscall *PFN_BoundingBox)(void*);   // vtable +0x6c: float* bounds
 typedef bool  (__thiscall *PFN_Test)(void*);            // vtable +0x48/+0x58
 typedef float (__thiscall *PFN_Float)(void*);           // vtable +0x74
 typedef float*(__thiscall *PFN_Bounds)(void*, void*);   // vtable +0x6c: float* bounds
-struct TransformObj { void FUN_00c897e0(void* xf); };  // 0x00c897e0 LocalToWorld
-struct Xf { void FUN_004ff6d0(Vector3f* p); };             // 0x004ff6d0 BackTransform
+struct Transform;
+struct SpatialObjS_s00b308f0 { void LocalToWorldTransform(Transform* out); };   // 0x00c897e0
 static Vector3f boundsCentre(void* obj)
 {
     Vector3f  scratch;
@@ -454,9 +453,6 @@ typedef float (__thiscall *PFN_Radius)(void*);          // vtable +0x74
 typedef float*(__thiscall *PFN_Point)(void*);           // vtable +0x2c
 typedef void  (__thiscall *PFN_Release)(void*);         // vtable +0xc0
 void* __fastcall FUN_00b815a0(void* self, void* dummy, void* dst, float* p); // 0x00b815a0 (ret 8)
-struct PM {
-    float FUN_00b7e390();                       // 0x00b7e390 water height (thiscall)
-};
 class cSpatialObject {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9)
@@ -472,17 +468,6 @@ public:
     uint32_t mFlags50;                                // +0x50
     uint8_t mPad54[8];                                // +0x54 .. +0x5b
     int32_t mField5c;                                 // +0x5c (size 0x60)
-};
-class cPlanetModel;
-cPlanetModel* PlanetModel_s00d9_90a0();                                          // 0x00b3d350
-class cPlanetModel {
-public:
-    float GetWaterHeight();                                           // 0x00b7e390
-    // writes the surface orientation of a position into pOut and returns it.
-    Vector3* BuildSurfaceOrientation2(Vector3* pOut, const Vector3* pDir,
-                                       Vector3* pUp);                  // 0x00b7f250
-    Vector3 DirectionToSurfacePosition(const Vector3& pos);           // 0x00b815a0
-    Vector3 SnapToSurface(const Vector3& pos);                        // 0x00b81630
 };
 // ---- moved from slice s00d9a960 ----
 struct Target_s00d9a960;
@@ -678,12 +663,12 @@ float RecursiveSurfaceProbe(const Vector3* pFrom, const Vector3* pDir, float fLo
     if (fHigh - fLow <= 2.0f)
         return fLow;
     float fMid = (fHigh - fLow) * 0.5f + fLow;
-    cPlanetModel* pPlanet = PlanetModel_s00d9_90a0();
+    SP::cPlanetModel* pPlanet = SP::PlanetModel();
     Vector3 pt;
     pt.x = pFrom->x + pDir->x * fMid;
     pt.y = pFrom->y + pDir->y * fMid;
     pt.z = pFrom->z + pDir->z * fMid;
-    pt = pPlanet->DirectionToSurfacePosition(pt);
+    *(cSPVector3*)&pt = pPlanet->DirectionToSurfacePosition(*(const cSPVector3*)&pt);
     float fWater = pPlanet->GetWaterHeight();
     if (pt.z * pt.z + pt.y * pt.y + pt.x * pt.x > fWater * fWater)
         return RecursiveSurfaceProbe(pFrom, pDir, fMid, fHigh);
@@ -695,11 +680,11 @@ void ProjectToSurface(const Vector3* pFrom, Vector3* pTo)
 {
     if (pFrom->x == pTo->x && pFrom->y == pTo->y && pFrom->z == pTo->z)
         return;
-    cPlanetModel* pPlanet = PlanetModel_s00d9_90a0();
+    SP::cPlanetModel* pPlanet = SP::PlanetModel();
     float fWater = pPlanet->GetWaterHeight();
     float fWaterSq = fWater * fWater;
     if (pFrom->y * pFrom->y + pFrom->z * pFrom->z + pFrom->x * pFrom->x <= fWaterSq) {
-        *pTo = pPlanet->SnapToSurface(*pTo);
+        *(cSPVector3*)pTo = pPlanet->DirectionToSurfaceOrWaterPosition(*(const cSPVector3*)pTo);
         return;
     }
     if (fWaterSq <= pTo->z * pTo->z + pTo->y * pTo->y + pTo->x * pTo->x)
@@ -739,7 +724,7 @@ bool FUN_00d99ff0(void* obj, uint flags)
             if (tag == 0x2e72cae) return true;
             if (tag != 0x3a2511e) break;
             {
-                void* r = FUN_00ac80d0(p, tag);
+                void* r = FUN_00ac80d0_00ac80d0((IObj*)p, tag);
                 if (*(int*)((char*)r + 0x108) == 0) break;
             }
             return true;
@@ -749,11 +734,11 @@ bool FUN_00d99ff0(void* obj, uint flags)
             if (tag == 0x18eb45e || tag == 0x18eb4b7) {
                 if ((flags & 1) == 0) return true;
                 {
-                    char* c = (char*)CastCreature(obj);
+                    char* c = (char*)FUN_00ae66f0((VObj*)obj);
                     if (c[0x137] == 0) return true;
                     if (c[0xb5e] != 0) return true;
                     void* vt = (char*)c + 0xc0;
-                    char* r = ((C41Obj*)vt)->Method();
+                    char* r = (char*)((Spatial*)vt)->GetContext();
                     if (*(int*)(r + 0x5c) == 0) return false;
                     if (((PFN_Query)(*(void***)vt)[0xf8 / 4])(vt)) return true;
                 }
@@ -762,7 +747,7 @@ bool FUN_00d99ff0(void* obj, uint flags)
             break;
         }
         if (tag == 0x18c88e4) {
-            void* r = FUN_00ac80d0(p, tag);
+            void* r = FUN_00ac80d0_00ac80d0((IObj*)p, tag);
             int v = *(int*)((char*)r + 0x228);
             if (v == 0x5b9a06e) return false;
             if (v != 0x5d97f762) return true;
@@ -833,7 +818,7 @@ void FUN_00d9a290(int a1, void* a2, void* a3, int* a4)
     if (a2 == 0) return;
     if (a1 == 0) return;
     *a4 = a1;
-    noun = (int)((DB*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3e8a0(*(int*)a2);
+    noun = (int)((s00f3de30::cX*)*(void**)((char*)gpGlobalUI + 0x74))->FUN_00f3e8a0(*(int*)a2);
     off = a1 * 0x4e0;
     rec = (char*)(*(int*)(noun + 0x70) + off);
     v = *(int*)(rec + 0x4b8);
@@ -842,7 +827,7 @@ void FUN_00d9a290(int a1, void* a2, void* a3, int* a4)
                       (void*)(*(int*)((char*)a2 + 0x28) + a1 * 0x34 + 0x1c))) return;
     a4[1] = FUN_00d9a190((char*)a2 + 0x28 + a1 * 0x34 + 0x1c, (float*)a3);
     {
-        int noun2 = (int)((DB*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3e8a0(*(int*)a2);
+        int noun2 = (int)((s00f3de30::cX*)*(void**)((char*)gpGlobalUI + 0x74))->FUN_00f3e8a0(*(int*)a2);
         if (*(int*)(*(int*)(noun2 + 0x70) + off - 0x28) == 6 &&
             *(int*)(rec + 0x4b8) == 4) {
             a4[3] = *(int*)a3;
@@ -861,7 +846,7 @@ bool FUN_00d9a360(Vec3* io, Vec3* out)
     viewer = ((PFN_NoArg)(*(void***)viewer)[0x1c / 4])(viewer);
     if (viewer == 0 || avatar == 0) return false;
 
-    ((Viewer*)viewer)->GetCameraLocationInfo(0, 0, 0, io);
+    ((SP::cViewer*)viewer)->GetCameraLocationInfo(0, 0, 0, (cSPVector3*)io);
 
     ICamInfo* cam = avatar->mCam;
     Vec3* pos = cam->GetPos();
@@ -870,10 +855,8 @@ bool FUN_00d9a360(Vec3* io, Vec3* out)
     float dz = pos->z - io->z;
     float* fwd = (float*)cam->GetForward();
 
-    Vec3 tmp;
-    float* r = (float*)FUN_0059aed0(&tmp, &DAT_0169f2f4, (void*)fwd);
-    (void)r;
-    float nx = r[0], ny = r[1], nz = r[2];
+    cVec3 r = mig59acb0::port59aed0::Rotate(*(const cVec3*)&DAT_0169f2f4, *(const cQuat*)fwd);
+    float nx = r.x, ny = r.y, nz = r.z;
     float d = nz * dz + nx * dx + ny * dy;
     out->x = dx - d * nx;
     out->y = dy - ny * d;
@@ -904,7 +887,7 @@ Vector3f* FUN_00d9a4a0(Vector3f* out, void* a2, void* obj)
             ref.y = out->y;
             ref.z = (rb->z + *(float*)((char*)rb + 8)) * DAT_01471064;
             c = boundsCentre(o);
-            void* q = FUN_00b3d240(o, &ref, &c, out);
+            void* q = ((void* (*)(...))SP::GameViewManager)(o, &ref, &c, out);
             reprojected = ((Query*)q)->Run();
         }
     }
@@ -917,17 +900,17 @@ Vector3f* FUN_00d9a4a0(Vector3f* out, void* a2, void* obj)
         // uniform scale at +0x4c (the original fills these from .rdata).
         for (int i = 0; i < 0x20; i++) xf[i] = 0.0f;
         ((float*)xf)[0x04] = 0.0f;
-        ((float*)xf)[0x05] = DAT_0169f2a4;
-        ((float*)xf)[0x06] = DAT_0169f2a8;
-        ((float*)xf)[0x07] = DAT_0169f2ac;
+        ((float*)xf)[0x05] = gStimulusDefaultVec.x;
+        ((float*)xf)[0x06] = gStimulusDefaultVec.y;
+        ((float*)xf)[0x07] = gStimulusDefaultVec.z;
         ((float*)xf)[0x08] = 1.0f;
         ((Matrix33*)&xf[0x18])->Assign(DAT_0169f300);
-        ((TransformObj*)o)->FUN_00c897e0(xf);
+        ((SpatialObjS_s00b308f0*)o)->LocalToWorldTransform((Transform*)xf);
 
         cSPBoundingBox* u = ((PFN_BoundingBox)(*(void***)o)[0x68 / 4])(o);
         Vector3f  p1 = boundsCentre((char*)a2 + 0xc0);
-        ((Xf*)xf)->FUN_004ff6d0(&p1);
-        ((Xf*)xf)->FUN_004ff6d0(out);
+        ((const cSPTransform*)xf)->BackTransformPoint(*(cSPVector3*)&p1);
+        ((const cSPTransform*)xf)->BackTransformPoint(*(cSPVector3*)out);
 
         float t = 0.0f;
         if (SP::LineIntersectsBox(p1, *out, *u, &t)) {
@@ -1013,16 +996,16 @@ void FUN_00d9aa20(void* self)
     // The obstacle manager lists the nearby obstacles within `tag` of the centre.
     SP::ObstacleManager()->Query(centre, &nearList, 0x1f, tag, 0, 0);
 
-    void* sorter = FUN_00b3d240();
+    void* sorter = SP::GameViewManager();
     // The query fills the sorted candidate vector using the interaction predicate
     // as its acceptance callback.
     ((PFN_Sort)(*(void***)sorter)[0x48 / 4])(sorter, 0, centre, tag,
                                              &candBegin, 0, scanVisitor, 0);
 
     float m[16];
-    FUN_0059c190(m, s + 0x2c);
-    PM* pm = (PM*)FUN_00b3d350();
-    float water = pm->FUN_00b7e390();
+    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)m, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)(s + 0x2c));
+    SP::cPlanetModel* pm = SP::PlanetModel();
+    float water = pm->GetWaterHeight();
     float waterSq = water * water;
 
     int n = 0;

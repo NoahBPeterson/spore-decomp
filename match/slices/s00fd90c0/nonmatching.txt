@@ -1,5 +1,4 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not byte-exact)
-00fd90c0  177  SP::cMovieSystem::Init: complete; the seven operator-new/ctor
                sites and the MessageServer registrations are present but the
                pointer keeps switching registers and the +0x328 clamp schedule
                differs. difftest: UNSUPPORTED (0 valid inputs; object-heavy).

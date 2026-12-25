@@ -1,3 +1,7 @@
 015d9670 gPlantSummarizerVersion
 015d9674 gSpeciesSummarizerVersion
 015d9950 gSpeciesEditorConfigGroup
+0150c8ac gHealthPerLevel
+0150c8b0 gMaxHealthBonus
+0150c904 gFoodPerVolume
+013f0ce0 gNewlineW
