@@ -462,6 +462,7 @@ class cCreatureBase {
     u8          padb5f[0xb62 - 0xb5f];
     bool        mbFlag_b62;                                  // +0xb62
 
+    SP::cCombatant* GetCombatant() { return (SP::cCombatant*)((char*)this + 0x5a8); }   // the base at +0x5a8
     void* FUN_00c17350(int eff, int one);                    // 0x00c17350
 };
 struct cHerd {
@@ -760,11 +761,30 @@ int __fastcall FUN_00c4c090(cSPMissionBiosphere_s00c4_cb90* this_, int unused)
 }
 }  // namespace SP
 
+// max that picks one of two references, as EASTL's does
+static __forceinline const float& MaxRef(const float& a, const float& b) { return a > b ? a : b; }
 // @ 0x00c4c130
 namespace SP {
-void __fastcall FUN_00c4c130(cSPMissionBase_s00c4_bc00* this_, int unused)
+// Milliseconds left in the current phase: the phase's length less the time already spent in it, never negative.
+int __fastcall FUN_00c4c130(cSPMissionBiosphere_s00c4_cb90* this_, int unused)
 {
-    (void)this_;
+    cPlanetEco* pEco = this_->GetTargetPlanet()->mpEco_13c;
+    switch (this_->mState_1f0) {
+    case kPhaseHerbivore: {
+        float elapsed = ((SP::cSPTimer*)&this_->mTimer_218)->GetElapsedTime() * g_13f9428;
+        void* pProp = this_->mpPropList_180;
+        float remaining = FUN_00c4bf10(pProp, pEco) - elapsed;
+        return SseCeilToInt(MaxRef(remaining, 0.0f) * g_13ec5b4);
+    }
+    case kPhaseNone: {
+        float elapsed = ((SP::cSPTimer*)&this_->mTimer_218)->GetElapsedTime() * g_13f9428;
+        void* pProp = this_->mpPropList_180;
+        float remaining = FUN_00c4bea0(pProp, pEco) - elapsed;
+        return SseCeilToInt(MaxRef(remaining, 0.0f) * g_13ec5b4);
+    }
+    default:
+        return 0;
+    }
 }
 }  // namespace SP
 
@@ -893,11 +913,31 @@ void cSPMissionBiosphere_s00c4_cb90::OnCombatantKilled(void* pParam)
         this_->UpdateEventLog(0, 0xed4727a9);
 }
 
+struct IGameObject_s00c4_c790 : VPad<3, IEmpty> {
+    virtual void* AsInterface(u32 id);                          // vtable +0x0c
+};
+Vector3* RandomDirection3(Vector3* pOut);                       // 0x00b7e560, returns pOut
 // @ 0x00c4c790
 namespace SP {
-void __fastcall FUN_00c4c790(cSPMissionBase_s00c4_bc00* this_, int unused)
+// Kills the reported creature when it belongs to this mission's species and empire.
+void __fastcall FUN_00c4c790(cSPMissionBiosphere_s00c4_cb90* this_, int unused, void* pParam)
 {
-    (void)this_;
+    if (SP::GetActivePlanet() != this_->GetTargetPlanet() || pParam == 0)
+        return;
+    cCreatureBase* pCreature =
+        (cCreatureBase*)((::IGameObject_s00c4_c790*)pParam)->AsInterface(0xd0036e08);
+    if (!pCreature)
+        return;
+    if (((SP::cSPCreatureBase*)pCreature)->GetSpeciesProfile() != this_->mpTargetSpecies_16c)
+        return;
+    int empireID = this_->mPoliticalID_24;
+    if (((::cCreatureBase_s00c0_3180*)pCreature)->GetEmpireID() != empireID)
+        return;
+    this_->UpdateEventLog(2, pCreature->mbFlag_b62 ? 0x0325959a : 0x2e555b9b);
+    cCombatant* pCombatant = pCreature->GetCombatant();
+    Vector3 direction;
+    pCombatant->TakeHit(pCombatant->GetMaxHealthPoints(), 0xffffffff, cCombatant::kExplosive,
+                        *(cSPVector3*)RandomDirection3(&direction), 0);
 }
 }  // namespace SP
 

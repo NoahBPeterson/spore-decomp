@@ -293,7 +293,7 @@ static __forceinline cThumbnailManager::cJobPostFilter* NewJobPostFilter()
 { return new ("Graphics", 0, 0, 0, 0, kNoUnwindNew) cThumbnailManager::cJobPostFilter(); }
 }
 struct TargetBase {
-    struct Raster_s011e_ec00* tex;                    // +0
+    rw::graphics::Raster* tex;                    // +0
     uint32_t flags;                     // +4
 };
 static __forceinline long DecAndGet(volatile long* p)
@@ -315,15 +315,7 @@ struct RcBase {
 };
 struct TargetObj : TargetBase, RcBase {
 };
-struct Locked {                                  // Raster::Lock's out record
-    void* data;
-    int a, b, c, d, e, f;
-};
-struct Raster_s011e_ec00 {
-    Raster_s011e_ec00* Lock(unsigned int level, unsigned char flags, Locked& locked);  // 0x011ef750
-    Raster_s011e_ec00* Unlock(Locked& locked);                                        // 0x011ef880
-};
-typedef Raster_s011e_ec00 Tex;
+typedef rw::graphics::Raster Tex;
 struct AutoTarget {
     TargetObj* p;
     AutoTarget(TargetObj* o) : p(o) { if (o) static_cast<RcBase*>(o)->AddRef(); }
@@ -370,14 +362,14 @@ struct RtJobB {
 };
 static __forceinline void UploadTargetA(TargetObj* obj)
 {
-    Locked info;
+    rw::graphics::Raster::Locked info;
     Tex* t = obj->tex;
     if (t->Lock(2, 0, info)) {
         int wh[2];
         wh[0] = -1;
         wh[1] = -1;
         ((SizeSource*)::SP::ThumbnailManager())->GetSize(wh);
-        ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(wh[0], wh[1], (int)info.data);
+        ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(wh[0], wh[1], (int)info.pixelData);
         if (!(obj->flags & 1))
             ((TargetFactory*)::SP::TextureManager())->Register(obj);
         obj->tex->Unlock(info);
@@ -386,13 +378,13 @@ static __forceinline void UploadTargetA(TargetObj* obj)
 static __forceinline void UploadTargetB(TargetObj* obj)
 {
     Tex* t = obj->tex;
-    Locked info;
+    rw::graphics::Raster::Locked info;
     if (t->Lock(2, 0, info)) {
         int wh[2];
         wh[0] = -1;
         wh[1] = -1;
         ((SizeSource*)::SP::ThumbnailManager())->GetSize(wh);
-        ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(wh[0], wh[1], (int)info.data);
+        ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(wh[0], wh[1], (int)info.pixelData);
         t->Unlock(info);
     }
 }
@@ -4238,10 +4230,10 @@ void ThumbnailJob_007b3090::Finish()
     Texture_007b3090* const texture = ((TextureManager_007b3090*)::SP::TextureManager())->CreateTexture(mpInfo->mnGroup, mpInfo->mnInstance, mpInfo->mnWidth, height, 1, 8, 0x15, 8);
     if (!(texture->mFlags & 1))
         ((TextureManager_007b3090*)::SP::TextureManager())->Stall(texture);
-    Locked locked;
+    rw::graphics::Raster::Locked locked;
     Tex* const raster = texture->mpRaster;
     if (raster->Lock(2, 0, locked)) {
-        ((TargetManager_007b3090*)::SP::GraphicsSystem_0067dda0())->ReadPixels(mpInfo->mnPage, mpInfo->mnAllocation, locked.data);
+        ((TargetManager_007b3090*)::SP::GraphicsSystem_0067dda0())->ReadPixels(mpInfo->mnPage, mpInfo->mnAllocation, locked.pixelData);
         if (!(texture->mFlags & 1))
             ((TextureManager_007b3090*)::SP::TextureManager())->Stall(texture);
         texture->mpRaster->Unlock(locked);
@@ -4276,9 +4268,9 @@ struct IdentityRows {
     IdentityRows& operator=(const IdentityRows& o) { xAxis = o.xAxis; yAxis = o.yAxis; zAxis = o.zAxis; wAxis = o.wAxis; return *this; }
     void SetIdentity()
     {
-        xAxis = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);
-        yAxis = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
-        zAxis = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        xAxis = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+        yAxis = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        zAxis = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
         wAxis = _mm_setzero_ps();
     }
 };
@@ -4313,8 +4305,8 @@ void SP::cThumbnailManager::cAmbOccJob::DrawAOMeshes(SP::cViewer* pViewer, const
 
     const int blendMode = rw::graphics::GlobalState::GetBlendMode();
     SetBlendMode(0x10002);
-    const unsigned int zWrite = g_16f9218;
     const unsigned int zTest = gRS_Mode == 4;
+    const unsigned int zWrite = g_16f9218;
     SetZTest(false);
     SetZWrite(0);
 

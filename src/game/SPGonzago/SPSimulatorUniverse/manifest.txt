@@ -85,3 +85,5 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Read@cSimulatorUniverse_s0100_d0d0@@QAEXPAUcOutStream@@@Z  0100d790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@WarAttackEvent@@QAEM_K@Z  0100dfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?AdjustAwareness@SimUniverse@@QAEXIM@Z  01013a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_010108c0@@YAXPAUtGrobShockData@@0P6A_NABU1@1@Z@Z  010108c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_010109f0@@YAXPAUtGrobShockData@@0P6A_NABU1@1@Z@Z  010109f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

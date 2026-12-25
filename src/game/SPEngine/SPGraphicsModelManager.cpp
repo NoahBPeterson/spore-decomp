@@ -8501,9 +8501,72 @@ __declspec(noinline) uint32_t SlotVectorOccluder::create(const cOccluderInfo& it
     return nIndex;
 }
 
-// @ 0x00750180
-extern "C" void helper_50180(void* self) throw(...)
-{ (void)self; }
+// eastl::deque<LoadQueueEntry>, eight entries to a block
+struct LoadQueueIterator {
+    struct Increment {};
+    struct TrivialFlag {};
+    DequeElem_7920*  mpCurrent;
+    DequeElem_7920*  mpBegin;
+    DequeElem_7920*  mpEnd;
+    DequeElem_7920** mpCurrentArrayPtr;
+    LoadQueueIterator(const LoadQueueIterator& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    LoadQueueIterator(const LoadQueueIterator& x, Increment)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr)
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+            mpCurrent = mpBegin;
+        }
+    }
+    LoadQueueIterator& operator+=(int n) { return *(LoadQueueIterator*)((DequeIter*)this)->Advance(n); }
+    LoadQueueIterator operator+(int n) const { return LoadQueueIterator(*this).operator+=(n); }
+    LoadQueueIterator copy(const LoadQueueIterator& first, const LoadQueueIterator& last, TrivialFlag);       // 0x0074f2c0
+    void copy_backward(const LoadQueueIterator& first, const LoadQueueIterator& last, TrivialFlag);           // 0x0074f330
+};
+inline int operator-(const LoadQueueIterator& a, const LoadQueueIterator& b)
+{
+    return 8 * ((a.mpCurrentArrayPtr - b.mpCurrentArrayPtr) - 1) + (a.mpCurrent - a.mpBegin) + (b.mpEnd - b.mpCurrent);
+}
+struct LoadQueueDeque {
+    DequeElem_7920**  mpPtrArray;                          // +0x00
+    unsigned          mnPtrArraySize;                      // +0x04
+    LoadQueueIterator mItBegin;                            // +0x08
+    LoadQueueIterator mItEnd;                              // +0x18
+    unsigned size() const { return (unsigned)(mItEnd - mItBegin); }
+    void pop_front()
+    {
+        if (mItBegin.mpCurrent + 1 != mItBegin.mpEnd) {
+            DequeElem_7920* const entry = mItBegin.mpCurrent++;
+            if (RCObj_s0074_4ad0* const obj = entry->obj)
+                obj->Release();
+        } else
+            DestroyChunk((int)this);
+    }
+    void pop_back() { ((Stub00747920*)this)->F(); }
+    __declspec(noalias) LoadQueueIterator erase(LoadQueueIterator position);
+};
+
+// @ 0x00750180  eastl::deque::erase: closes the gap from whichever end is nearer
+LoadQueueIterator LoadQueueDeque::erase(LoadQueueIterator position)
+{
+    int i;
+    {   // `next` ends here: the returned temporary reuses its stack slot
+        LoadQueueIterator next(position, LoadQueueIterator::Increment());
+        i = position - mItBegin;
+        if (i < (int)(size() / 2)) {
+            LoadQueueIterator::TrivialFlag flag;
+            next.copy_backward(mItBegin, position, flag);
+            pop_front();
+        } else {
+            LoadQueueIterator::TrivialFlag flag;
+            position.copy(next, mItEnd, flag);
+            pop_back();
+        }
+    }
+    return mItBegin + i;
+}
 
 template <>
 inline eastl::vector<SP::cHierGrid::cCellRef, eastl::sp_vector_allocator>::~vector()
@@ -9566,7 +9629,6 @@ struct LoadDeque_753630 {                                // eastl::deque of queu
   ChunkIterator mItBegin;                                // +0x08
   ChunkIterator mItEnd;                                  // +0x18
   uint32_t      mAllocator;                              // +0x28
-  __declspec(noalias) ChunkIterator erase(ChunkIterator position);   // 0x00750180
 };
 struct LoadOwner_753630 {
   void FUN_00753270(cFeedbackJobs* slot);                // 0x00753270
@@ -9615,7 +9677,7 @@ void LoadQueue_753630::StallUntilLoaded(LoadModel_753630* const& model)
     ChunkIterator it = ChunkFind(mPending.mItBegin, mPending.mItEnd, (int)model);
     if (it.mpCurrent != mPending.mItEnd.mpCurrent) {
       found->Start((void**)it.mpCurrent);
-      mPending.erase(it);
+      reinterpret_cast<LoadQueueDeque&>(mPending).erase(reinterpret_cast<const LoadQueueIterator&>(it));
       mpOwner->FUN_00753270(found);
     }
   }

@@ -363,8 +363,8 @@ void  __cdecl FUN_00c79b20(void* first, void* last, void* out);                 
 void* __cdecl FUN_00c7aca0(void* first, void* last, void* out);                                         // 0x00c7aca0
 void  __cdecl FUN_00c7bea0(void* pos, uint32_t n, void* value);                                         // 0x00c7bea0
 void  __cdecl FUN_00c7be50(void* first, void* last);                                                    // 0x00c7be50
-__declspec(noalias) void  __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670
 extern "C" void __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* alloc);  // 0x00bdaa40
+__declspec(noalias) void* __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670, defined in _at_00c70000.cpp
 void  __cdecl FUN_00ba3ca0(void* p);                                                                    // 0x00ba3ca0
 void* __cdecl FUN_00ba4430(void* self, void* arg);                                                      // 0x00ba4430
 void  __cdecl FUN_00b6f140(float x, float y, float z);                                                  // 0x00b6f140
@@ -1705,9 +1705,6 @@ void FUN_00c7b390();                                // 0x00C7B390
 }
 namespace SP {
 void FUN_00c7b510();                                // 0x00C7B510
-}
-namespace SP {
-void FUN_00c7b670();                                // 0x00C7B670
 }
 namespace SP {
 void FUN_00c7b790();                                // 0x00C7B790
@@ -5285,13 +5282,6 @@ void FUN_00c7b390()
 // @ 0x00c7b510
 namespace SP {
 void FUN_00c7b510()
-{
-}
-}  // namespace SP
-
-// @ 0x00c7b670
-namespace SP {
-void FUN_00c7b670()
 {
 }
 }  // namespace SP

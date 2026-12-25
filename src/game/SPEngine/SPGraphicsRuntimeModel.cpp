@@ -8,6 +8,8 @@
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+#include "rw/ResourceDescriptor.h"
+#include "rw/oldanimation/Controller.h"
 struct Ref;
 struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
     void push_back(Ref const&);  // 0x0041ef20
@@ -143,7 +145,10 @@ extern "C" int FUN_006ac0a0(int a, void* p) throw(...);
 extern "C" void FUN_0072fff0(void* p, RefVec* out) throw(...);
 int FUN_0071ddc0(void* m, int a, int b, int c, int d);
 void FUN_0076fc90(SkelInfo* a, void* idx, int n, int m, void* b, void* c, void* d);
-void FUN_00774110(SInfo* s, void* a, void* rec, int k);
+struct RuntimeBoneMatrices;
+struct RuntimeBoneJob;
+struct cBoundTransformB;
+void CreateRuntimeBoneTransforms(RuntimeBoneMatrices* out, void* cells, RuntimeBoneJob* job, cBoundTransformB* transform);
 bool FUN_0073a110(void* d, void* mesh, GmeObj* o);
 // ---- items of slice s00775760 end
 
@@ -706,12 +711,89 @@ void partial_sort(SortElem* first, SortElem* middle, SortElem* last, SortCompare
     sort_heap(first, middle, compare);
 }
 
-// @ 0x00774110
-void FUN_00774110(int* param_1, unsigned param_2, int* param_3)
+namespace SP {
+class cMultiBlender : public rw::oldanimation::Controller {   // SPGraphicsMultiBlender.cpp
+public:
+    static rw::ResourceDescriptor GetResourceDescriptor(int numNodes, rw::oldanimation::ControllerFormat format, int maxAnims,
+                                                        int addA, int addB);   // 0x0075b190
+    void ResetAll();                                                           // 0x0075b410
+};
+cMultiBlender* __cdecl cMultiBlender_RebuildWrapper(void** slot, int numFrames, rw::oldanimation::ControllerFormat flags, int maxAnims,
+                                                    int usePoseKeys, int* ops, int allocArg);   // 0x0075c9d0
+}
+struct RuntimeBoneMatrix { float m[12]; };                    // 0x30 bytes
+struct RuntimeBoneMatrices {
+    int mCount;                                               // +0x00
+    RuntimeBoneMatrix* mpData;                                // +0x04
+};
+struct RuntimeSkeleton {
+    int mPad00[5];
+    int mNumBones;                                            // +0x14
+};
+struct RuntimeBoneJob {                                       // turns the pose of a controller into bone matrices
+    SP::cMultiBlender* mpController;                          // +0x00
+    void (*mpCompute)(int, int*);                             // +0x04
+    RuntimeBoneMatrix** mpOutput;                             // +0x08
+    RuntimeSkeleton* mpSkeleton;                              // +0x0c
+    int* mpSkin;                                              // +0x10
+};
+struct RetailFxPrimitive_s00fc_cdd0 { void SetKey(int value); };   // 0x00fccdd0: stores the dword at +4
+struct FixupHolder { void Commit(); };                        // 0x01200940
+namespace mig_00927be0 { struct cSPMemPool_s00927be0 {
+    void* LockedAligned(int size, int alignment, int, int, int, int, int, int);   // 0x00928a30
+}; }
+struct LightMemPool {
+    void Release(int block);                                  // 0x009276c0
+};
+extern LightMemPool* g_memPool;                               // 0x016c8b44
+void FUN_00798d30(int poseOverride, int* job);                // 0x00798d30
+void SetGlobalCellId(void* cell);                             // 0x00796650
+void BuildTransformA(cBoundTransformB* transform);            // 0x007966f0
+struct RuntimeResource {
+    void* mMemory[4];
+    RuntimeResource(void* memory) { mMemory[1] = 0; mMemory[2] = 0; mMemory[3] = 0; mMemory[0] = memory; }
+};
+
+static __forceinline RuntimeBoneMatrix* CopyMatrices(const RuntimeBoneMatrix* first, const RuntimeBoneMatrix* last,
+                                                     RuntimeBoneMatrix* dest)
 {
-    (void)param_1;
-    (void)param_2;
-    (void)param_3;
+    for (; first != last; ++first, ++dest)
+        *dest = *first;
+    return dest;
+}
+
+// @ 0x00774110  runs the bone job once with a fresh blender at the rest pose and copies the matrices it writes
+void CreateRuntimeBoneTransforms(RuntimeBoneMatrices* out, void* cells, RuntimeBoneJob* job, cBoundTransformB* transform)
+{
+    int* const skin = job->mpSkin;
+    const int count = out->mCount;
+    RuntimeSkeleton* const skeleton = job->mpSkeleton;
+    rw::oldanimation::ControllerFormat format;
+    format.m_numQuats = 1;
+    format.m_numReals = 6;
+    format.m_numInts = 0;
+    const rw::ResourceDescriptor descriptor = SP::cMultiBlender::GetResourceDescriptor(skeleton->mNumBones, format, 0, 1, 0);
+    RuntimeResource resource(((mig_00927be0::cSPMemPool_s00927be0*)g_memPool)->LockedAligned(
+        descriptor.m_baseResourceDescriptors[0].m_size, descriptor.m_baseResourceDescriptors[0].m_alignment, 0, 0, 0, 0, 0, 0));
+    SP::cMultiBlender* const blender = SP::cMultiBlender_RebuildWrapper(resource.mMemory, skeleton->mNumBones, format, 0,
+                                                                        *skin, (int*)skeleton, 0);
+    ((void (__thiscall*)(SP::cMultiBlender*, rw::oldanimation::ControllerFormat))blender->m_vTable->m_SetOutputFormat)(blender, format);
+    ((void (__thiscall*)(SP::cMultiBlender*))blender->m_vTable->m_Update)(blender);
+
+    SP::cMultiBlender* const oldController = job->mpController;
+    void (* const oldCompute)(int, int*) = job->mpCompute;
+    job->mpController = blender;
+    ((RetailFxPrimitive_s00fc_cdd0*)job)->SetKey((int)&FUN_00798d30);
+    BuildTransformA(transform);
+    SetGlobalCellId(cells);
+    ((FixupHolder*)job)->Commit();
+    ((RetailFxPrimitive_s00fc_cdd0*)job)->SetKey((int)oldCompute);
+    job->mpController = oldController;
+    blender->ResetAll();
+    g_memPool->Release((int)blender);
+
+    const RuntimeBoneMatrix* const matrices = *job->mpOutput;
+    CopyMatrices(matrices, matrices + count, out->mpData);
 }
 
 // @ 0x00774290
@@ -1116,7 +1198,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
             inst->sub_73ba50(FUN_007740f0);
             ((RuntimeModelBuilder*)&g_builder_1630b68)->BuildCellArray(out4);
             Obj15_20070(&S);
-            FUN_00774110(&S, *out4, (BakeRec*)BakeToArena((int)sub), arg8);
+            CreateRuntimeBoneTransforms((RuntimeBoneMatrices*)&S, *out4, (RuntimeBoneJob*)BakeToArena((int)sub), (cBoundTransformB*)arg8);
         } else {
             ((SP::cModelAnimData*)inst->draw)->GetBoneTransforms((SP::cMDBoneTransform*)D.b);
         }

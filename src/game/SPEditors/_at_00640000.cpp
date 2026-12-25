@@ -621,24 +621,19 @@ void cTimelineSporepediaCardData::FUN_00641e40(bool arg)
         k = *key;
         k.typeID = 0x2d5c9af;
         AutoRef<IResource> tmp;
-        IResourceManager* mgr = GetManager();
+        enum { kFound, kRetryAsync, kRetrySync } retry = kFound;
         if (arg) {
-            tmp = 0;
-            mB = 0;
-            if (!mgr->GetResourceEx(&k, &mB, &tmp, 0, 0, 0, 0, 0)) {
-                mgr = GetManager();
-                tmp = 0;
-                mB = 0;
-                mgr->GetResourceEx(key, &mB, &tmp, 0, 0, 0, 0, 0);
-            }
+            if (!GetManager()->GetResourceEx(&k, mB.AsParam(), tmp.AsParam(), 0, 0, 0, 0, 0))
+                retry = kRetryAsync;
         } else {
-            tmp = 0;
-            if (!mgr->GetResource(&k, &tmp, 0, 0, 0, 0)) {
-                mgr = GetManager();
-                tmp = 0;
-                mgr->GetResource(key, &tmp, 0, 0, 0, 0);
-            }
+            if (!GetManager()->GetResource(&k, tmp.AsParam(), 0, 0, 0, 0))
+                retry = kRetrySync;
         }
+        // nothing under the replaced type: ask again with the card's own key
+        if (retry == kRetryAsync)
+            GetManager()->GetResourceEx(key, mB.AsParam(), tmp.AsParam(), 0, 0, 0, 0, 0);
+        else if (retry == kRetrySync)
+            GetManager()->GetResource(key, tmp.AsParam(), 0, 0, 0, 0);
         if (tmp.mpObject)
             Slot0xb0(tmp.mpObject);
     }

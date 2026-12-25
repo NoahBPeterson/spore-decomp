@@ -7142,21 +7142,70 @@ void BehaviorObj::AddFeedback(void* event)
     CallV(event, 0x04);
 }
 
+// A city and the reference-counted list of cities a civilization holds.
+struct cReferencedCity {
+  virtual void AddRef();                               // +0x00
+  virtual void Release();                              // +0x04
+};
+struct cCityListRef { cReferencedCity* mpObject; ~cCityListRef() { if (mpObject) mpObject->Release(); } };
+struct cCityListTag { cCityListTag() {} };
+struct cCityListIterator {
+  cCityListRef* mpRef;
+  explicit cCityListIterator(cCityListRef* pRef) : mpRef(pRef) {}
+  cCityListRef* base() const { return mpRef; }
+};
+extern "C" __declspec(noalias) cCityListIterator __cdecl UninitCopyRefs_00829110(
+    cCityListIterator first, cCityListIterator last, cCityListIterator dest, cCityListTag tag) throw(...);   // 0x00829110
+struct cCityListAllocator { const char* mpName; uint32_t mFlags; };
+struct cCityListBase {
+  cCityListRef* mpBegin;
+  cCityListRef* mpEnd;
+  cCityListRef* mpCapacity;
+  cCityListAllocator mAllocator;
+  int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(size_t n, int a); };   // 0x00b93c60, eastl::VectorBase(n, allocator)
+struct cCityListStorage : cCityListBase {
+  cCityListStorage(uint32_t count, const cCityListAllocator& allocator) { ((V_00b93c60*)this)->init(count, (int)&allocator); }
+  ~cCityListStorage() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct cCityList : cCityListStorage {
+  cCityList(const cCityListBase& other) : cCityListStorage((uint32_t)other.size(), other.mAllocator)
+  {
+    const cCityListIterator end(UninitCopyRefs_00829110(cCityListIterator(other.mpBegin), cCityListIterator(other.mpEnd), cCityListIterator(mpBegin), cCityListTag()));
+    mpEnd = end.base();
+  }
+  ~cCityList() { for (cCityListRef* pRef = mpBegin; pRef < mpEnd; ++pRef) pRef->~cCityListRef(); }
+};
+struct CivVec;
+struct CivView { CivVec* FUN_00bef6c0(); };                                // 0x00bef6c0, the cities of a civilization
+struct cCityVehicles { int FUN_00bd81d0(); };                              // 0x00bd81d0, the vehicle specialty of a city
+void SortCitiesByDistance(cCityListRef* first, cCityListRef* last, cSPVector3 position);   // 0x00dc3170
+
+// The nearest city of the vehicle's civilization it can reach: the first of the wanted specialty (-1 for any), else the
+// nearest of another specialty.
 // @ 0x00dcc440
-__declspec(noinline) void* FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude)
+void* FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude)
 {
-  if (self->mpObj508 == 0)
-    return 0;
-
-  int handle = CallV(self->mpObj508, 0x10);
-  void* nm = SP::NounManager();
-  if (nm == 0)
-    return 0;
-
-  void* first = 0;
-  (void)specialty;
-  (void)exclude;
-  return first;
+  void* fallback = 0;
+  SP::cCivilization* civilization = SP::NounManager()->GetCivilizationById(CallV(&self->mpObj508, 0x10));
+  if (civilization != 0) {
+    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
+    planet->GetContinent((void*)CallV(&self->mLoco, 0x2c));
+    cCityList cities(*(const cCityListBase*)((CivView*)civilization)->FUN_00bef6c0());
+    cSPVector3 position = *(const cSPVector3*)CallV(&self->mLoco, 0x2c);
+    SortCitiesByDistance(cities.mpBegin, cities.mpEnd, position);
+    for (cCityListRef* pRef = cities.mpBegin; pRef != cities.mpEnd; ++pRef) {
+      cReferencedCity* city = pRef->mpObject;
+      if (city != exclude && !((cCity*)city)->IsDestroyed() && FUN_00dc4d40((Obj*)self, (Obj*)city)) {
+        if (specialty == -1 || ((cCityVehicles*)city)->FUN_00bd81d0() == specialty)
+          return city;
+        if (fallback == 0)
+          fallback = city;
+      }
+    }
+  }
+  return fallback;
 }
 
 // @ 0x00dcc5c0
@@ -7487,11 +7536,120 @@ bool __cdecl FUN_00dcd180(BehaviorObj* self, int, int, int, int, float* out)
 }
 }  // namespace SP
 
-// @ 0x00dcd220
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class Allocator> class vector_s5690 { public: void DoInsertValue(T* position, const T& value); };  // 0x004b5ad0
+} }
+struct D_00510350 { void FUN_00510350(int a4, int a8, int a12, int a16); };  // 0x00510350, eastl::vector<cSPVector3>::insert(position, first, last)
+extern void* gpGlobalUI;                                // 0x016c7aa4
 namespace SP {
-void __fastcall FUN_00dcd220(void* this_, int unused)
+class cPlanetModel_s00b8_15a0__match { public: ::cSPVector3* DirectionToSurfacePosition(::cSPVector3* out, ::cSPVector3 const* dir) const; };  // 0x00b815a0
+static inline ::cSPVector3 Scaled(const ::cSPVector3& v, float s) { return ::cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline RwVector3 Sum(const RwVector3& a, const RwVector3& b)
 {
-    (void)this_;
+    RwVector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+struct cRoutePoints {
+    ::cSPVector3* mpBegin;                                // +0x00
+    ::cSPVector3* mpEnd;                                  // +0x04
+    ::cSPVector3* mpCapacity;                             // +0x08
+    uint32_t mAllocator[2];                             // +0x0c
+    cRoutePoints() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void push_back(const ::cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) ::cSPVector3(value);
+        else
+            ((s004b5690::eastl::vector_s5690< ::cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(mpEnd, value);
+    }
+    void insert(::cSPVector3* position, const ::cSPVector3* first, const ::cSPVector3* last)
+    {
+        int tag;
+        ((D_00510350*)this)->FUN_00510350((int)position, (int)first, (int)last, tag);
+    }
+    ::cSPVector3* end() { return mpEnd; }
+};
+// One way to leave the city, and the vehicle's place in it.
+struct cDeparturePath {
+    uint8_t mPad00[0x1c];
+    ::cSPVector3* mpPointsBegin;                          // +0x1c
+    ::cSPVector3* mpPointsEnd;                            // +0x20
+    uint8_t mPad24[0x0c];
+    int mKind;                                          // +0x30
+};
+struct cDeparture {
+    uint32_t mField00;
+    ::cSPVector3 mStart;                                  // +0x04
+    uint8_t mPad10[0x18];
+    cDeparturePath* mpPaths;                            // +0x28
+};
+struct cGameModeData { uint8_t mPad00[0xb8]; int mPathIndex; };                          // +0xb8
+struct cGameGlobals { uint8_t mPad00[0x78]; cGameModeData* mpModeData; };                // +0x78
+struct cVehicleOrderInfo { uint8_t mPad00[0x4b8]; int mOrder; };                         // +0x4b8
+struct cLeaveCityStatus {
+    int mStep;                                          // +0x00
+    float mTime;                                        // +0x04
+    cRoutePoints mRoute;                                // +0x08
+    int mMoveKind;                                      // +0x1c
+    bool mbReady;                                       // +0x20
+    bool mbArrived;                                     // +0x21
+    cLeaveCityStatus() : mStep(0), mTime(0.0f), mbArrived(false) {}
+};
+struct cVehicleLocomotion {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const ::cSPVector3& GetPosition();            // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual ::cSPVector3 GetFacing();                     // +0x5c
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4();
+    virtual void vd8(); virtual void vdc(); virtual void ve0(); virtual void ve4(); virtual void ve8();
+    virtual void Stop();                                // +0xec
+};
+
+// Plan the way out of the city: along the departure path when the vehicle has one, else 64 units straight ahead.
+// @ 0x00dcd220
+bool __cdecl FUN_00dcd220(BehaviorObj* self, int, int, int, int, cLeaveCityStatus* status)
+{
+    if (status)
+        new (status) cLeaveCityStatus;
+
+    const cDeparture* departure = (const cDeparture*)((SP::cCivData*)self)->GetColorID();
+    if (departure) {
+        status->mRoute.push_back(departure->mStart);
+        int index = ((cGameGlobals*)gpGlobalUI)->mpModeData->mPathIndex;
+        status->mRoute.insert(status->mRoute.end(), departure->mpPaths[index].mpPointsBegin, departure->mpPaths[index].mpPointsEnd);
+        switch (((cVehicleOrderInfo*)((CStub_s00c9_ef20*)self)->FUN_00c9f1c0())->mOrder) {
+        case 4:
+            status->mMoveKind = departure->mpPaths[index].mKind == 2 ? 2 : 0;
+            break;
+        case 6:
+            status->mMoveKind = 1;
+            break;
+        default:
+            status->mMoveKind = 0;
+            break;
+        }
+    } else {
+        status->mRoute.push_back(departure->mStart);
+        cVehicleLocomotion* loco = (cVehicleLocomotion*)&self->mLoco;
+        const ::cSPVector3 step = Scaled(loco->GetFacing(), 64.0f);
+        const ::cSPVector3 target = Sum(loco->GetPosition(), step);
+        ::cSPVector3 surface;
+        status->mRoute.push_back(*((const cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, &target));
+        status->mMoveKind = 0;
+    }
+    status->mbReady = true;
+    ((cVehicleLocomotion*)&self->mLoco)->Stop();
+    return true;
 }
 }  // namespace SP
 

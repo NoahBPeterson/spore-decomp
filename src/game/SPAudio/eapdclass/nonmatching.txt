@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a48bf0 275 class_new — full 6-param body (name/helpname/class_addpointer/size/methods/freemethod/default methods/wb/filetypes/gobj/patchable/firstin/savefn/gclasslist) plus the suffix-compare class_addcreator retry. Retail allocates `type` to ebp; ours to edi (register pressure over the 447-byte body). difftest: UNSUPPORTED (0/400 valid, fault(read)=400 — the generated t_symbol/atom pointers are not dereferenceable). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

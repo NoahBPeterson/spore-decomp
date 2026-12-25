@@ -58,6 +58,8 @@ using SP::cGameNounManager;
 using EA::UTFWinControls::IWinText;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GameMode.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Messaging/AutoHandler.h"
 #include "SP/Accessor.h"
 #include "SP/cGameTimeManager.h"
 using SP::cGameTimeManager;
@@ -1677,7 +1679,7 @@ virtual void v4c();
     void SetTargetWindow(void* w);          // 0x00834fa0
     cTextZoomName* Construct();             // 0x008345c0
 };
-// eastl::list<u32>, as far as FUN_0106ea40 uses it
+// eastl::list<u32>, as far as FUN_0106e940 and FUN_0106ea40 use it
 struct ToolNodeBase {
     ToolNodeBase* mpNext;       // +0x00
     ToolNodeBase* mpPrev;       // +0x04
@@ -1686,6 +1688,22 @@ struct ToolNode : ToolNodeBase {
     u32   mValue;       // +0x08
 };
 struct FalseType {};
+// eastl's ListIterator declares a constructor from the non-const iterator: for the iterator itself that is a user copy
+// constructor (by-value arguments are built in place), for the const_iterator only a conversion.
+struct ToolIter {
+    ToolNode* mpNode;
+    ToolIter(const ToolNodeBase* pNode) : mpNode((ToolNode*)pNode) {}
+    ToolIter(const ToolIter& x) : mpNode(x.mpNode) {}
+    u32& operator*() const { return mpNode->mValue; }
+    ToolIter& operator++() { mpNode = (ToolNode*)mpNode->mpNext; return *this; }
+    ToolIter& operator--() { mpNode = (ToolNode*)mpNode->mpPrev; return *this; }
+    bool operator!=(const ToolIter& x) const { return mpNode != x.mpNode; }
+};
+struct ToolConstIter {
+    const ToolNode* mpNode;
+    ToolConstIter(const ToolNodeBase* pNode) : mpNode((const ToolNode*)pNode) {}
+    ToolConstIter(const ToolIter& x) : mpNode(x.mpNode) {}
+};
 struct ToolList {
     ToolNodeBase mNode;         // +0x00  sentinel
     char mAllocator;            // +0x08  eastl::allocator (empty)
@@ -1694,13 +1712,23 @@ struct ToolList {
     {
         mNode.mpNext = &mNode;
         mNode.mpPrev = &mNode;
-        FUN_0106b950(&mNode, x.mNode.mpNext, &x.mNode, FalseType());
+        FUN_0106b950(&mNode, ToolConstIter(x.mNode.mpNext), ToolConstIter(&x.mNode), FalseType());
     }
     ~ToolList() { destroy(); }
-    void FUN_0106b950(ToolNodeBase* pos, const ToolNodeBase* first, const ToolNodeBase* last, FalseType);  // 0x0106b950
+    ToolIter begin() { return ToolIter(mNode.mpNext); }
+    ToolIter end() { return ToolIter(&mNode); }
+    u32& front() { return ((ToolNode*)mNode.mpNext)->mValue; }
+    u32& back() { return ((ToolNode*)mNode.mpPrev)->mValue; }
+    void FUN_0106b950(ToolNodeBase* pos, ToolConstIter first, ToolConstIter last, FalseType);  // 0x0106b950
     void pushBack(const u32& v);                                           // 0x00c58360
     void destroy() { ListFreeAnchor0((eastl::ListNode<void*>*)this); }
 };
+static __forceinline ToolIter FindTool(ToolIter first, ToolIter last, const u32& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
 struct HashNode;
 struct HashIter {
     HashNode*  mpNode;      // +0x00
@@ -2251,6 +2279,8 @@ struct cToolItem_s0107_a510 {                            // inventory item (slot
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void v14();
     virtual uint32_t* GetKey();                          // 0x18
+    uint8_t pad04[0x24 - 0x04];                          // +0x04 .. +0x23
+    int32_t mSlot;                                       // +0x24 the button slot it was given, -1 for none
 };
 struct cInventory_s0107_a510 {                           // cSPPlayerInventory (slots used here)
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
@@ -2334,9 +2364,13 @@ public:
 
     uint8_t  pad010[0x90 - 0x10];                        // +0x010 .. +0x08f
     int32_t  mField90;                                   // +0x090
-    uint8_t  pad094[0xe8 - 0x94];                        // +0x094 .. +0x0e7
+    uint8_t  pad094[0x9c - 0x94];                        // +0x094 .. +0x09b
+    bool     mbKeepSlots;                                // +0x09c tools keep the slot they were given
+    uint8_t  pad09d[0xe8 - 0x9d];                        // +0x09d .. +0x0e7
     bool     mFlagE8;                                    // +0x0e8
-    uint8_t  pad0e9[0x140 - 0xe9];                       // +0x0e9 .. +0x13f
+    uint8_t  pad0e9[0x114 - 0xe9];                       // +0x0e9 .. +0x113
+    EA::Messaging::AutoHandler mMessages;                // +0x114
+    uint8_t  pad128[0x140 - 0x128];                      // +0x128 .. +0x13f
     ToolSet_s0107_a510 mShownTools;                      // +0x140
 };
 }
@@ -5227,6 +5261,7 @@ struct WStr {
     wchar_t* mpInline;      // +0x10
     wchar_t  mBuf[2];       // +0x14
 
+    WStr(const wchar_t* pText, int allocator);   // 0x0041df50, SPGonzago/SPCinematicManager.cpp
     WStr()
     {
         mpInline = mBuf;
@@ -10262,23 +10297,102 @@ __declspec(noinline) void cSPUISpace_s0106_da70::FUN_0106e680(uint32_t id)
     }
 }
 
+// The helpers SetToolTipForItem calls, by the names of their definitions.
+extern "C" void* FUN_00c87070(SP::cSPSpaceInventoryItem* pItem) throw(...);   // 0x00c87070, the item as a cSPSpaceToolData
+struct Citizen_s00bf_3a90 {  // defined in SPGonzago/SmallFunctions.cpp
+    int FUN_00bf3a90();      // 0x00bf3a90, for a tool: the instance of its image key
+};
+void __fastcall GetUseCost(CToolObject* pTool);           // 0x01050020, leaves the cost in eax
+struct IToolStrategy_s0106_e720 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void GetToolTipText(SP::cSPSpaceToolData* pTool, int unused, const wchar_t** ppText);   // +0x20
+};
+
 // @ 0x0106e720
 __declspec(noinline) void cSPUISpace_s0106_da70::SetToolTipForItem(uint32_t toolId, void* pItem)
 {
-    if (pItem == 0) {
+    SP::cSPSpaceInventoryItem* const pInventoryItem = (SP::cSPSpaceInventoryItem*)pItem;
+    SP::cSPUISpace_s0106_f5b0* const pSpace = (SP::cSPUISpace_s0106_f5b0*)this;
+    if (pInventoryItem == 0) {
         if (mpTipWindow)
-            mpTipWindow->v00();
+            ((cUITimedTooltip*)mpTipWindow)->Hide();
         return;
+    }
+    *(SP::cSPSpaceInventoryItem**)((char*)g_16e0d08 + 0x14) = pInventoryItem;
+    switch (pInventoryItem->mItemType) {
+    case SP::kItemTool: {
+        SP::cSPSpaceToolData* const pTool = (SP::cSPSpaceToolData*)FUN_00c87070(pInventoryItem);
+        if (pTool) {
+            Key3 imageKey;
+            imageKey.a = ((Citizen_s00bf_3a90*)pTool)->FUN_00bf3a90();
+            imageKey.b = 0x2f7d0004;
+            imageKey.c = 0x0354663b;
+            const Key3* pImageKey = 0;
+            WString name;
+            // the second argument is the string's empty allocator, which has no storage of its own: retail passes the
+            // address of a parameter
+            ((WStr*)&name)->WStr::WStr(pTool->GetName(), (int)&toolId);
+            const wchar_t* pDescription = 0;
+            if (pTool->GetDescription() != kEmptyString16)
+                pDescription = pTool->GetDescription();
+            if (((int(__fastcall*)(void*))&::GetUseCost)(pTool))
+                ((eastl::string16*)&name)->sprintf(L"%s %s", pTool->GetName(), ((SP::cString*)((char*)this + 0x43c))->c_str());
+            if (((Citizen_s00bf_3a90*)pTool)->FUN_00bf3a90())
+                pImageKey = &imageKey;
+            const wchar_t* pStrategyText = 0;
+            if (FUN_0104f930((CToolObject*)pTool))
+                ((IToolStrategy_s0106_e720*)FUN_0104f930((CToolObject*)pTool))->GetToolTipText(pTool, 0, &pStrategyText);
+            ((cSPUISpace_s0106_78e0*)this)->SetToolTip((void*)toolId, (void*)name.mpBegin, pDescription, (void*)pStrategyText, (void*)pImageKey);
+            name.DeallocateSelf();
+        }
+        break;
+    }
+    case SP::kItemCommodity:
+        ((cSPUISpace_s0106_78e0*)this)->SetToolTip((void*)toolId, (void*)pInventoryItem->GetName(), 0, 0, 0);
+        break;
+    case SP::kItemCargoItem:
+        ((cSPUISpace_s0106_78e0*)this)->SetToolTip((void*)toolId, (void*)pInventoryItem->GetName(), 0, 0, 0);
+        break;
+    case SP::kItemCargoFlora:
+    case SP::kItemCargoFauna:
+    case SP::kItemCargoSentient:
+        if (((cSpeciesMgr*)SP::GetSpeciesManagerInstance())->GetProfile(*(const Key*)&pInventoryItem->GetItemKey())) {
+            *(SP::cSPSpaceInventoryItem**)((char*)g_16e0d08 + 0x14) = pInventoryItem;
+            SP::cString* const pText = (SP::cString*)(pInventoryItem->mItemType == SP::kItemCargoFlora ? &pSpace->s48c : &pSpace->s478);
+            Key3 imageKey = *(const Key3*)&pInventoryItem->GetItemKey();
+            imageKey.b = 0x2f7d0004;
+            ((cSPUISpace_s0106_78e0*)this)->SetToolTip((void*)toolId, (void*)pInventoryItem->GetName(), pText->c_str(), 0, &imageKey);
+        }
+        break;
     }
 }
 
+// Steps an entry of the id array to the next empire of the player's list, wrapping to the first.
 // @ 0x0106e940
-__declspec(noinline) void cSPUISpace_s0106_da70::FUN_0106e940(uint32_t index)
+void cSPUISpace_s0106_da70::FUN_0106e940(uint32_t index)
 {
-    if (index >= (uint32_t)(mpIdArrayEnd - mpIdArray))
+    cSPUISpace_s0106_ea40* self = (cSPUISpace_s0106_ea40*)this;
+    if (index > 2)
+        return;
+    if (self->mIdArray.size() <= (int)index)
         return;
 
-    mpIdArray[index] = index;
+    u32& value = self->mIdArray[index];
+
+    UFO* ufo = (UFO*)::SP::GetUFOSimulator();
+    ToolList lst(*(ToolList*)ufo->GetToolListPtr());
+
+    lst.pushBack(SP_GetPlayerEmpireID());
+
+    ToolIter it = FindTool(lst.begin(), lst.end(), value);
+    if (it != lst.end()) {
+        if (*it == lst.back())
+            value = lst.front();
+        else
+            value = *++it;
+        FUN_0106dd10(index, value);
+    }
 }
 
 // @ 0x0106ea40
@@ -10296,15 +10410,12 @@ __declspec(noinline) void cSPUISpace_s0106_ea40::FUN_0106ea40(u32 index)
 
     lst.pushBack(SP_GetPlayerEmpireID());
 
-    ToolNodeBase* p = lst.mNode.mpNext;
-    while (p != &lst.mNode && !(((ToolNode*)p)->mValue == value))
-        p = p->mpNext;
-
-    if (p != &lst.mNode) {
-        if (((ToolNode*)p)->mValue == ((ToolNode*)lst.mNode.mpNext)->mValue)
-            value = ((ToolNode*)lst.mNode.mpPrev)->mValue;
+    ToolIter it = FindTool(lst.begin(), lst.end(), value);
+    if (it != lst.end()) {
+        if (*it == lst.front())
+            value = lst.back();
         else
-            value = ((ToolNode*)p->mpPrev)->mValue;
+            value = *--it;
         FUN_0106dd10(index, value);
     }
 }
@@ -13777,9 +13888,76 @@ void __thiscall SP::cToolWidget::FUN_0107a6b0()
 {
 }
 
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    // 0x00b96600, vector insert of a 4-byte element.  noalias: retail keeps the vector's fields in registers across the
+    // other calls and reads them again only after this one.
+    __declspec(noalias) void fn(unsigned int* pos, unsigned int* value);
+};
+struct ToolItemVector {                                  // eastl::vector<cToolItem*, sp_vector_allocator>
+    typedef SP::cToolItem_s0107_a510* value_type;
+    value_type* mpBegin;                                 // +0x00
+    value_type* mpEnd;                                   // +0x04
+    value_type* mpCapacity;                              // +0x08
+    uint32_t    mAllocator[2];                           // +0x0c
+
+    ToolItemVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~ToolItemVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) value_type(value);
+        else
+            ((S96600*)this)->fn((unsigned int*)mpEnd, (unsigned int*)&value);
+    }
+};
+static const uint32_t kToolWidgetMessages[4] = { 0x0635ae73, 0x0635ae7e, 0x05e793a6, 0x05e793ad };   // 0x0149c62c
+
+static __forceinline void AddHandlers(EA::Messaging::AutoHandler& messages, EA::Messaging::Server* server,
+                                      EA::Messaging::IHandler* handler, const uint32_t* ids, uint32_t count)
+{
+    messages.mpServer = server;
+    messages.mpHandler = handler;
+    messages.mpIdArray = (unsigned int*)ids;
+    messages.mnIdArrayCount = count;
+    messages.mnPriority = 0;
+    if (server && handler) {
+        for (uint32_t i = 0; i < count; ++i)
+            server->AddHandler(handler, ids[i]);
+    }
+}
+
+// Shows the widget: adds a button for each tool it shows, the ones without a slot of their own last, then starts
+// listening for inventory messages.
 // @ 0x0107a9a0
 void __thiscall SP::cToolWidget::FUN_0107a9a0()
 {
+    if (mFlagE8)
+        return;
+    cInventory_s0107_a510* inventory = FUN_01002bd0()->FUN_00a1ad60();
+    if (inventory) {
+        ToolItemVector unplaced;
+        for (int i = 0, count = inventory->GetItemCount(); i < count; ++i) {
+            cToolItem_s0107_a510* item = inventory->GetItem(i);
+            if (IsToolShown(item)) {
+                if (mbKeepSlots && item->mSlot == -1)
+                    unplaced.push_back(item);
+                else
+                    ((UISpace*)this)->F107a070((ISpaceWin*)item);
+            }
+        }
+        for (uint32_t i = 0, count = unplaced.size(); i < count; ++i)
+            ((UISpace*)this)->F107a070((ISpaceWin*)unplaced.mpBegin[i]);
+        ((UISpace*)this)->F107a300();
+    }
+    AddHandlers(mMessages, SP::MessageServer(), (EA::Messaging::IHandler*)static_cast<ToolMessageHandler*>(this),
+                kToolWidgetMessages, 4);
+    mFlagE8 = true;
+    ((cSPUISpaceTrading*)this)->FUN_01077d30();
 }
 
 // @ 0x0107ab20

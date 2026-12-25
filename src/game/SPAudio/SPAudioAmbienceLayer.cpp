@@ -228,6 +228,8 @@ struct AmbienceTagVector {
 
 struct AmbVec3 {
     float x, y, z;
+    AmbVec3() {}
+    AmbVec3(const AmbVec3& v) { x = v.x; y = v.y; z = v.z; }
 };
 
 __forceinline AmbVec3 Subtract(const AmbVec3& a, const AmbVec3& b)
@@ -237,6 +239,13 @@ __forceinline AmbVec3 Subtract(const AmbVec3& a, const AmbVec3& b)
     vResult.y = a.y - b.y;
     vResult.z = a.z - b.z;
     return vResult;
+}
+
+__forceinline void Subtract(AmbVec3& vResult, const AmbVec3& a, const AmbVec3& b)
+{
+    vResult.x = a.x - b.x;
+    vResult.y = a.y - b.y;
+    vResult.z = a.z - b.z;
 }
 
 struct LerpVector3 {
@@ -458,8 +467,9 @@ extern "C" AmbAutoRefPair* __cdecl CopyAmbRefPairs(AmbAutoRefPair* first, AmbAut
 void LerpVector3::SetDesired(const AmbVec3& vPosition, float dt)
 {
     mTarget = vPosition;
-    const AmbVec3 vOffset = Subtract(mTarget, mCurrent);
-    const float fDistance = (float)sqrt(vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z);
+    AmbVec3 vOffset;
+    Subtract(vOffset, mTarget, mCurrent);
+    const float fDistance = (float)sqrt(vOffset.y * vOffset.y + vOffset.z * vOffset.z + vOffset.x * vOffset.x);
     if (dt != 0.0f && !(fDistance < 1e-6))
         mSpeed = fDistance / dt;
     else
@@ -561,27 +571,26 @@ void cAmbienceLayer::CalculateWeightedAveragePosition()
 
 __forceinline AmbVec3 Add(const AmbVec3& a, const AmbVec3& b)
 {
-    AmbVec3 vResult;
-    vResult.x = a.x + b.x;
-    vResult.y = a.y + b.y;
-    vResult.z = a.z + b.z;
+    AmbVec3 vResult(a);
+    vResult.x += b.x;
+    vResult.y += b.y;
+    vResult.z += b.z;
     return vResult;
 }
-
-__forceinline AmbVec3 Scale(const AmbVec3& v, float f)
+__forceinline AmbVec3 Scale(AmbVec3 v, float f)
 {
-    AmbVec3 vResult;
-    vResult.x = v.x * f;
-    vResult.y = v.y * f;
-    vResult.z = v.z * f;
-    return vResult;
+    v.x *= f;
+    v.y *= f;
+    v.z *= f;
+    return v;
 }
-
-__forceinline float Dot(const AmbVec3& a, const AmbVec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-__forceinline float Length(const AmbVec3& v) { return (float)sqrt(Dot(v, v)); }
-__forceinline AmbVec3 Normalize(const AmbVec3& v)
+__forceinline float Length(const AmbVec3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+__forceinline AmbVec3 operator+(const AmbVec3& a, const AmbVec3& b) { return Add(a, b); }
+__forceinline AmbVec3 operator*(const AmbVec3& v, float f) { return Scale(v, f); }
+__forceinline AmbVec3 Normalize(AmbVec3 v)
 {
-    return Scale(v, 1.0f / (float)sqrt(v.y * v.y + (v.x * v.x + v.z * v.z)));   // the original adds x and z first here
+    const float fLengthSquared = v.y * v.y + (v.x * v.x + v.z * v.z);   // the original adds x and z first here
+    return Scale(v, 1.0f / sqrtf(fLengthSquared));
 }
 
 // Moves the current position towards the target at mSpeed, without passing it.
@@ -590,12 +599,18 @@ void LerpVector3::Update(float dt)
 {
     if (mCurrent.x == mTarget.x && mCurrent.y == mTarget.y && mCurrent.z == mTarget.z)
         return;
-    const AmbVec3 vDirection = Normalize(Subtract(mTarget, mCurrent));
-    const float fDistance = Length(Subtract(mTarget, mCurrent));
+    AmbVec3 vDirection;
+    {
+        const AmbVec3 vToTarget = Subtract(mTarget, mCurrent);
+        vDirection = Normalize(vToTarget);
+    }
+    AmbVec3 vOffset;
+    Subtract(vOffset, mTarget, mCurrent);
+    const float fDistance = Length(vOffset);
     float fStep = mSpeed * dt;
     if (fStep > fDistance)
         fStep = fDistance;
-    mCurrent = Add(mCurrent, Scale(vDirection, fStep));
+    mCurrent = mCurrent + vDirection * fStep;
 }
 
 // @ 0x00a35570
