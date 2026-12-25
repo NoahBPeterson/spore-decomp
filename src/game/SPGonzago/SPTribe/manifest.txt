@@ -119,4 +119,5 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?Write@cTribe@@QAE_NPAVcIObjectDatabaseOStream@SP@@@Z  00c8f820  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?RandomRegionPoint@cTribe_s00c9_7220@@QAE?AUcSPVector3@@IH@Z  00c979e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?RandomRegionPointAt@cTribe_s00c9_7220@@QAE?AUcSPVector3@@IH@Z  00c97b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?Tribe_ReleaseRel@@YIXPAUTribe@@@Z  00c8e490  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?ChooseNewHutModel@cTribe_s00c9_9140@@QAEXXZ  00c99c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

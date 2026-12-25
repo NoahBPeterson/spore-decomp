@@ -51,3 +51,4 @@
 ../src/game/SPEditors/_at_00560000.cpp  ?Set@ConstraintList@FunctionalMatch@SP@m46@@QAEXIPBUConstraint_s005646b0@234@I@Z  005655f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?Set@ConstraintList@FunctionalMatch@SP@m46@@QAEXIUConstraintCursor@234@I@Z  00565660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ??4?$insert_iterator@UUIntVectorSet@m57@@@eastl@m57@@QAEAAV012@ABI@Z  00565a80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00560000.cpp  ??$lower_bound@U?$DequeIterator2@UPod8@m69@@@eastl@m69@@UPod8@3@U?$less@UPod8@m69@@@23@@eastl@m69@@YA?AU?$DequeIterator2@UPod8@m69@@@01@U201@0ABUPod8@1@U?$less@UPod8@m69@@@01@@Z  00569380  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
