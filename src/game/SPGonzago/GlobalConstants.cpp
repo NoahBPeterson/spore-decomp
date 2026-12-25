@@ -712,3 +712,7 @@ namespace port_00b196a0 { extern const float gfZero = 0.0f; }  // 0x01485378
 extern const float kTwo = 2.0f;  // 0x01470f1c
 extern const float kSPSmallFloat = 1.5258789e-05f;  // 0x014749ac
 extern const float kDirectionEpsilon = 1.52587890625e-05f;  // 0x014851ec
+extern const float kTwoToMinus16 = 1.0f / 65536.0f;  // 0x01475160
+extern const float kWeaponPi = 3.1415927f;  // 0x0157d364
+extern const float g_0157e900_cbf = 1.6f;  // 0x0157e900
+extern const float g_0157e904_cbf = 128.0f;  // 0x0157e904

@@ -7,11 +7,6 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_1475194[];
 extern "C" char g_14751a4[];
-extern "C" char g_14751b4[];
-extern "C" char g_14751e0[];
-extern "C" char g_14752a4[];
-extern "C" char g_14752b8[];
-extern "C" char g_145dca8[];
 extern "C" char g_1475eb4[];
 extern "C" char g_1475edc[];
 extern "C" char g_1475ee8[];
@@ -28,20 +23,23 @@ extern EA::Random::RandomLinearCongruential sMathRandom;  // 0x01601760
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cDataSerializationInfo.h"
+#include "SP/cDataSerializerGeneric.h"
 #include "SP/cGameData.h"
 #include "SP/cSPSpaceToolData.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern SP::cDataSerializerGeneric gArtilleryProjectileSerializerList[];   // zero-initialized serializer table (retail size 0x440 bytes)
-extern SP::cDataSerializerGeneric gFlakProjectileSerializerList[];   // zero-initialized serializer table (retail size 0x5a4 bytes)
-extern SP::cDataSerializerGeneric g_157dd7c[];   // 0x0157dd7c
-extern SP::cDataSerializerGeneric gResourceProjectileSerializerList[];   // zero-initialized serializer table (retail size 0x5a0 bytes)
-extern SP::cDataSerializerGeneric gDefaultAoEAreaSerializerList[];   // zero-initialized serializer table (retail size 0x220 bytes)
-extern SP::cDataSerializerGeneric gCulturalProjectileWSerializerList[];   // zero-initialized serializer table (retail size 0x1e0 bytes)
-extern SP::cDataSerializerGeneric gResourceProjectileW2SerializerList[];   // zero-initialized serializer table (retail size 0x130 bytes)
-extern SP::cDataSerializerGeneric gICBMProjectileSerializerList[];   // zero-initialized serializer table (retail size 0x78 bytes)
+SP::cDataSerializerGeneric gArtilleryProjectileSerializerList[7];   // 0x0157d398
+SP::cDataSerializerGeneric gDefaultToolProjectileSerializerList[21];   // 0x0157d890
+SP::cDataSerializerGeneric gToolProjectilePathSerializerList[11];      // 0x0157d540
+SP::cDataSerializerGeneric gFlakProjectileSerializerList[3];
+extern SP::cDataSerializerGeneric g_157dd7c[];
+SP::cDataSerializerGeneric gResourceProjectileSerializerList[24];
+SP::cDataSerializerGeneric gDefaultAoEAreaSerializerList[9];
+SP::cDataSerializerGeneric gCulturalProjectileWSerializerList[8];
+SP::cDataSerializerGeneric gResourceProjectileW2SerializerList[5];
+SP::cDataSerializerGeneric gICBMProjectileSerializerList[2];
 #include <math.h>
 #include "SP/cCommunity.h"
 #include "SP/cDefaultAoEArea.h"
@@ -65,6 +63,12 @@ extern SP::cDataSerializerGeneric gICBMProjectileSerializerList[];   // zero-ini
 // Type-only view of the same object: stand-in classes in this file describe the same retail object as their
 // canonical headers, so forwarding to a real member is a reinterpretation of the same pointer, not a conversion.
 template <class T> static inline T* SpCast(void* p) { return (T*)p; }
+// definitions in SmallFunctions.cpp and SPToolManager.cpp that the stand-in methods below forward to
+struct C_0104cd70 { bool Get(); };                       // 0x0104cd70
+struct CTarget_s0104_cd80 { bool IsValid(); };           // 0x0104cd80
+struct cSPSpaceTool_s0104_cda0 { bool m_104cda0(); };    // 0x0104cda0
+struct CToolObject; struct CPropertyList;
+CPropertyList* __fastcall FUN_0104f930(CToolObject*);    // 0x0104f930
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "SP/cCity.h"
@@ -240,8 +244,8 @@ struct CResourceProjectileW2 {
 // ---- items of slice s00cb2f70 end
 
 // ---- items of slice s00cb44b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1em5;                          // 0x01475160
-extern float g_1em3;                          // 0x013f9428
+extern const float kTwoToMinus16;              // 0x01475160
+extern const float kMilli;                     // 0x013f9428
 typedef unsigned int   uint;
 struct Vector3 { float x, y, z; };
 struct RefCounted {
@@ -278,9 +282,9 @@ struct IObj_s00cc_0700;
 struct Tool {                                  // cSPSpaceToolData
     char pad[0x114];
     EA::AutoRefCount<IObj_s00cc_0700> mpToolOwner;  // +0x114
-    bool IsValid();                            // 0x0104cd80
+    __forceinline bool IsValid() { return SpCast<CTarget_s0104_cd80>(this)->IsValid(); }                            // 0x0104cd80
 };
-struct CTarget { bool IsValid(); };            // 0x0104cd80, thiscall, ret bool
+struct CTarget { __forceinline bool IsValid() { return SpCast<CTarget_s0104_cd80>(this)->IsValid(); } };            // 0x0104cd80, thiscall, ret bool
 struct cLocomotionBase {
     char pad[0x30];
     void* mTarget;                           // +0x30
@@ -409,11 +413,11 @@ void* __cdecl FUN_00c032a0(void*);                    // 0x00c032a0 SP::GetCreat
 void* __cdecl FUN_00ae3350(void*);                    // 0x00ae3350
 __declspec(noinline) u8 __cdecl FUN_00cb6310(void*, u8);   // 0x00cb6310
 __declspec(noinline) u8 __cdecl FUN_00cb6400(void*, u8);   // 0x00cb6400
-extern f32 gF_0157d350;   // 0x0157d350  ( 1.0)
+extern const float g0157d350;   // 0x0157d350  ( 5.0)
 extern f32 gF_01471064;   // 0x01471064  ( 0.5)
 extern f32 gF_013ec4b8;   // 0x013ec4b8  ( 1e-8)
-extern u32 gU_0169a40c;   // 0x0169a40c
-extern u8  gB_0169a408;   // 0x0169a408
+u32 gU_0169a40c;   // 0x0169a40c
+u8  gB_0169a408;   // 0x0169a408
 struct cAimOwner {
     u8    mPad000[0x118];
     void* mpAim;          // 0x118
@@ -532,7 +536,6 @@ void  FUN_00c421b0();                        // 0x00c421b0 thiscall
 void  FUN_00b184c0();                        // 0x00b184c0 thiscall cGameData dtor
 char     g_169a408;   // 0x0169a408  byte flag store
 uint32_t g_169a40c;   // 0x0169a40c
-extern void* g_vft_145dca8[];  // 0x0145dca8  vtable reset stored into +0x504
 struct CtxObj {
     char _p000[0x08];
     char mState;                 // +0x08
@@ -693,7 +696,7 @@ virtual void p48();
     virtual void v54();                             // slot 0x54
 };
 struct IToolData {
-    void* GetStrategy();                            // 0x0104f930
+    __forceinline void* GetStrategy() { return FUN_0104f930(SpCast<CToolObject>(this)); }                            // 0x0104f930
 };
 struct IToolStrategy {
 virtual void t00();
@@ -808,8 +811,8 @@ struct Obj {
     bool   m_104cd20();                      // 0x0104cd20
     bool   m_104cd30();                      // 0x0104cd30
     bool   m_104cd60();                      // 0x0104cd60
-    bool   m_104cda0();                      // 0x0104cda0
-    Obj*   m_104f930();                      // 0x0104f930  cSPSpaceToolData::GetStrategy
+    __forceinline bool m_104cda0() { return SpCast<cSPSpaceTool_s0104_cda0>(this)->m_104cda0(); }                      // 0x0104cda0
+    __forceinline Obj* m_104f930() { return ((Obj*)FUN_0104f930(SpCast<CToolObject>(this))); }                      // 0x0104f930  cSPSpaceToolData::GetStrategy
     float  m_c41f20();                       // 0x00c41f20
     bool   m_c38990(int a);                  // 0x00c38990
     void   m_ae6970();                       // 0x00ae6970  eastl vector destructor
@@ -843,8 +846,8 @@ struct cSPSpaceTool {
     bool  m_104cd20();                       // 0x0104cd20
     bool  m_104cd30();                       // 0x0104cd30
     bool  m_104cd60();                       // 0x0104cd60
-    bool  m_104cda0();                       // 0x0104cda0
-    Obj*  m_104f930();                       // 0x0104f930
+    __forceinline bool m_104cda0() { return SpCast<cSPSpaceTool_s0104_cda0>(this)->m_104cda0(); }                       // 0x0104cda0
+    __forceinline Obj* m_104f930() { return ((Obj*)FUN_0104f930(SpCast<CToolObject>(this))); }                       // 0x0104f930
 };
 struct RefList {
     void*  m00;                              // +0x00
@@ -1877,8 +1880,8 @@ public:
 // ---- items of slice s00cb7e50 end
 
 // ---- items of slice s00cba050 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01470f1c;                     // 0x01470f1c  2.0f   guide arrival radius
-extern float DAT_01486110;                     // 0x01486110  5.0f   ICBM ground clearance
+extern const float kTwo;                       // 0x01470f1c  2.0f   guide arrival radius
+extern const float kFive;                      // 0x01486110  5.0f   ICBM ground clearance
 extern float DAT_0147515c;                     // 0x0147515c  FLT_MAX
 extern float DAT_01471064;                     // 0x01471064  0.5f   radius half
 extern float DAT_013eeda0;                     // 0x013eeda0  8.0f   radius scale
@@ -2575,7 +2578,7 @@ struct cSpaceToolData_s00cc_0700 {
     bool  IsHitScan();             // 0x0104cd60
     bool  DamageFlag();            // 0x0104cd70
     bool  IsReady();               // 0x0104bd50
-    IToolStrategy_s00cc_0700* GetStrategy();  // 0x0104f930
+    __forceinline IToolStrategy_s00cc_0700* GetStrategy() { return ((IToolStrategy_s00cc_0700*)FUN_0104f930(SpCast<CToolObject>(this))); }  // 0x0104f930
 };
 struct VectorV3 { cSPVector3_s00cc_0700* mpBegin; cSPVector3_s00cc_0700* mpEnd; cSPVector3_s00cc_0700* mpCapacity;
     cSPVector3_s00cc_0700& back() { return *(mpEnd - 1); } };
@@ -3265,8 +3268,6 @@ void CResourceProjectileW2::Write(SP::cIObjectDatabaseOStream* s)
 }
 
 namespace EA { namespace IO { class IStream; bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
-extern SP::cDataSerializerGeneric gDefaultToolProjectileSerializerList[];   // 0x0157d890
-extern SP::cDataSerializerGeneric gToolProjectilePathSerializerList[];      // 0x0157d540
 struct CDefaultToolProjectile {
     cGameData mGameData;                                 // +0x00
     union {
@@ -3476,7 +3477,7 @@ void Simulator::cPathFollowingLocomotion_s00cb_a050::UpdateEndPoint(const Vector
 {
     int i = mPath.size() - 1;
     V_cb4ae0 d = (const V_cb4ae0&)p - (const V_cb4ae0&)mPath[i];
-    if (d.SquaredLength() > g_1em5) {
+    if (d.SquaredLength() > kTwoToMinus16) {
         float f = 0.9f;
         mPath[i] = p;
         i--;
@@ -3714,7 +3715,7 @@ struct StraightLoco {
     Vector3* GetVelocity() { return SpCast<Vector3>(SpCast<Loco_s00d2_0610>(this)->GetVelocity()); }                      // 0x00d20610
 };
 
-extern Vector3 gStraightDir; // 0x0169a9e8
+extern Vector3 gVertDir; // 0x0169a9e8
 
 // @ 0x00cb5090
 void __stdcall f00cb5090(Vector3* __restrict self)
@@ -3728,10 +3729,10 @@ void __stdcall f00cb5090(Vector3* __restrict self)
     v.z = vel->z;
     *self = v;
     float len = self->x * self->x + self->y * self->y + self->z * self->z;
-    if (len > g_1em3) {
+    if (len > kMilli) {
         Quaternion q;
         (*(StraightLoco**)((char*)self + 0x14))->SetOrientation(
-            QuaternionFromDirections_s00cb_7e50(&q, &gStraightDir, &v));
+            QuaternionFromDirections_s00cb_7e50(&q, &gVertDir, &v));
     }
 }
 
@@ -3930,7 +3931,7 @@ void cCommunity::FUN_00cb5620(u32 a1)
     MOPS(this)->FUN_00c88670(a1);
     void* obj = mpInteractable;
     if (obj != 0) {
-        f32 k = gF_0157d350;
+        f32 k = g0157d350;
         f32 s = ((f32 (__thiscall*)(void*))VT(this)[0x34 / 4])(this);
         f32 r = k * s;
         MOPS(obj)->FUN_00c3f160((s32)a1, r);
@@ -4171,10 +4172,10 @@ u32 cDefaultBeamProjectile::FUN_00cb5b70()
 // @ 0x00cb5bd0
 void cDefaultAoEArea::FUN_00cb5bd0()
 {
-    mpVtbl = (void*)g_14752b8;
-    mpVtbl2 = (void*)g_14752a4;
-    mpSubVtbl = (void*)g_14751e0;
-    mpVtbl108 = (void*)g_14751b4;
+    mpVtbl = (void*)&gVtbl014752b8;
+    mpVtbl2 = (void*)&gVtbl014752a4;
+    mpSubVtbl = (void*)&gVtbl014751e0;
+    mpVtbl108 = (void*)&gVtbl014751b4;
 
     MOPS((u8*)this + 0x138)->FUN_00b638b0();
 
@@ -4182,7 +4183,7 @@ void cDefaultAoEArea::FUN_00cb5bd0()
     if (p != 0)
         ((void (__thiscall*)(void*))VT(p)[8 / 4])(p);
 
-    mpVtbl108 = (void*)&g_vft_145dca8;
+    mpVtbl108 = (void*)&gVtbl0145dca8;
     MOPS((u8*)this + 0x34)->FUN_00c8a420();
     MOPS(this)->FUN_00b184c0();
 }
@@ -5071,7 +5072,7 @@ ArtilleryProjectile* ArtilleryProjectile::ctor()
     ((void(__thiscall*)(void*)) FUN_00c43860)(&mpVtLoco);
 
     float zero = 0.0f;
-    mpVt4 = (void*)g_vft_145dca8;
+    mpVt4 = (void*)&gVtbl0145dca8;
     mTargetOffset[0] = zero;
     mTargetOffset[1] = zero;
     mTargetOffset[2] = zero;
@@ -5106,7 +5107,7 @@ GameObject* GameObject::_virtual_dtor(unsigned char flags)
     if (p != 0)
         ((void(__thiscall*)(void*)) (*(void***)p)[0x64 / 4])(p);
 
-    mp504 = (void*)g_vft_145dca8;    // vtable pointer reset on the +0x34 subobj
+    mp504 = (void*)&gVtbl0145dca8;    // vtable pointer reset on the +0x34 subobj
     mLoco.Destroy();
     ((void(__thiscall*)(void*)) FUN_00b184c0)(this);
 
@@ -5224,7 +5225,7 @@ struct cStrategy {
     virtual void v2c();
     virtual void OnHit(cTool* pTool, const V3& p, int type, int n);   // 0x30
 };
-struct cTool { cStrategy* FUN_0104f930(); };   // 0x0104f930 GetStrategy
+struct cTool { __forceinline cStrategy* FUN_0104f930() { return ((cStrategy*)::FUN_0104f930(SpCast<CToolObject>(this))); } };   // 0x0104f930 GetStrategy
 __declspec(noalias) int __cdecl FUN_00cb69e0(const V3& from, const V3& dir, float length, cHitRef& hit, V3& point, void* pSource, int flags);   // 0x00cb69e0 CombatLineTest
 static inline bool SameOwner(cOwned* p, cGameBase* g) { return p->GetOwnerID() == g->GetOwnerID(); }
 struct cSpatialBody : cSpatial { uint32_t mPad038[(0x504 - 0x38) / 4]; };
@@ -5450,7 +5451,7 @@ FlakProjectile* FlakProjectile::ctor()
     ((void(__thiscall*)(void*)) FUN_00b18660)(this);
     ((void(__thiscall*)(void*)) FUN_00c43860)((char*)this + 0x34);
 
-    *(void* volatile*)&mpVt4 = (void*)g_vft_145dca8;
+    *(void* volatile*)&mpVt4 = (void*)&gVtbl0145dca8;
     mTargetOffset[0] = 0.0f;
     mTargetOffset[1] = 0.0f;
     mTargetOffset[2] = 0.0f;
@@ -5473,7 +5474,7 @@ FlakProjectile* FlakProjectile::_virtual_dtor(unsigned char flags)
     if (mp518 != 0)
         ((void(__thiscall*)(void*)) (*(void***)mp518)[8 / 4])(mp518);
 
-    mpVt4 = (void*)g_vft_145dca8;
+    mpVt4 = (void*)&gVtbl0145dca8;
     ((Loco*)((char*)this + 0x34))->Destroy();
     ((void(__thiscall*)(void*)) FUN_00b184c0)(this);
 
@@ -5548,13 +5549,6 @@ namespace Weapons_cb7ce0 {
 typedef SP::cIObjectDatabaseIStream Stream;
 bool __cdecl ReadInt32(EA::IO::IStream* pRecord, int* pValues, int nCount, int nEndian);                                // 0x0093a780
 bool __cdecl ReadBool(EA::IO::IStream* pRecord, bool* pValue);                 // 0x0093ac80
-extern const int kAttributesTable[];                                // 0x0157d890
-extern const int kWeaponTable[];                                    // 0x0157d540
-struct Serializer {
-    int mnData0[0x285];
-    Serializer(void* pObject, const int* pTable, unsigned nID);     // 0x00692f90
-    bool Read(Stream* pStream);                                     // 0x00693e10
-};
 struct __declspec(novtable) Object {
     virtual void AddRef();
     virtual void Release();
@@ -5620,15 +5614,15 @@ bool WeaponOwner::Read(Stream* pStream)
     ReadInt32(pRecord, &nVersion, 1, 0);
     ReadBase(pStream);
     mAttributes.Read(pStream);
-    Serializer serializer(this, kAttributesTable, 0x1a80d26);
-    const bool bResult = serializer.Read(pStream);
+    SP::cVarListSerializer serializer(this, gDefaultToolProjectileSerializerList, 0x1a80d26);
+    const bool bResult = serializer.Serialize(*pStream);
     if (pStream->GetGameSerializationVersion() > 0x1f0000) {
         bool bHasWeapon;
         ReadBool(pStream->GetRecord()->GetStream(), &bHasWeapon);
         if (bHasWeapon) {
             mpWeapon = new ("Simulator/cPathFollowingLocomotion", 0, 0, 0, 0) Weapon;
-            Serializer weaponSerializer(mpWeapon, kWeaponTable, 0x1a80d26);
-            weaponSerializer.Read(pStream);
+            SP::cVarListSerializer weaponSerializer(mpWeapon, gToolProjectilePathSerializerList, 0x1a80d26);
+            weaponSerializer.Serialize(*pStream);
             mAttributes.SetWeapon(mpWeapon);
         }
     }
@@ -6168,7 +6162,7 @@ TObj* TObj::FUN_00cb94b0()
     ((TObj*)this)->F_18660();
     TObj* sub = (TObj*)((char*)this + 0x34);
     sub->F_c43860();
-    *(void**)((char*)this + 0x504) = g_145dca8;
+    *(void**)((char*)this + 0x504) = &gVtbl0145dca8;
     float zero = 0.0f;
     *(float*)((char*)this + 0x508) = zero;
     *(float*)((char*)this + 0x50c) = zero;
@@ -6193,7 +6187,7 @@ void* TObj::_virtual_dtor(uint8_t deleteFlags)
         ((void(__thiscall*)(uint32_t))VF(p, 0x64))(p);
     }
     TObj* sub = (TObj*)((char*)this + 0x34);
-    *(uint32_t*)((char*)this + 0x504) = (int)&g_vft_145dca8;
+    *(uint32_t*)((char*)this + 0x504) = (int)&gVtbl0145dca8;
     sub->F_c432e0();
     ((TObj*)this)->F_184c0();
     if ((deleteFlags & 1) != 0) {
@@ -7470,7 +7464,7 @@ bool SP::cResourceProjectile_s00cb_a050::Update()
         float dx = mEndPoint.x - p->x;
         float dy = mEndPoint.y - p->y;
         float dz = mEndPoint.z - p->z;
-        if (sqrtf(dy * dy + (dx * dx + dz * dz)) < DAT_01470f1c) {
+        if (sqrtf(dy * dy + (dx * dx + dz * dz)) < kTwo) {
             pTimer->Start();
             ((cProjectileBase*)((char*)this - 0x504))->ExplodeResource();
         }
@@ -7490,7 +7484,7 @@ bool SP::cICBM::Update()
     float dy = pb->y - pa->y;
     float dz = pb->z - pa->z;
     float dist = sqrtf(dy * dy + (dx * dx + dz * dz));
-    if (dist < DAT_01486110) {
+    if (dist < kFive) {
         ((cProjectileBase*)((char*)this - 0x504))->ExplodeICBM();
         return false;
     }
@@ -7928,7 +7922,7 @@ void Simulator::cGameData_s00cb_b020::FUN_00cbb6f0()
     }
 
     Simulator::cLocomotiveObject_s00cb_b020* pLoco = &mLoco;
-    mpVtable504 = (void*)g_145dca8;
+    mpVtable504 = (void*)&gVtbl0145dca8;
     pLoco->m_c432e0();
     ((Obj*)this)->m_b184c0();
 }
@@ -8169,8 +8163,8 @@ struct cTool {
     cRefT<cObject> mTarget;
     const cRefT<cObject>& GetTarget() const { return mTarget; }
     uint32_t FUN_0104bfa0();       // 0x0104bfa0 life time
-    bool FUN_0104cd20(); bool HasTargetAim() { return SpCast<SpaceTool_s0104_cd30>(this)->Get06(); } bool FUN_0104cd60(); bool FUN_0104cda0();
-    cToolStrategy* FUN_0104f930(); // 0x0104f930
+    bool FUN_0104cd20(); bool HasTargetAim() { return SpCast<SpaceTool_s0104_cd30>(this)->Get06(); } bool FUN_0104cd60(); __forceinline bool FUN_0104cda0() { return SpCast<cSPSpaceTool_s0104_cda0>(this)->m_104cda0(); }
+    __forceinline cToolStrategy* FUN_0104f930() { return ((cToolStrategy*)::FUN_0104f930(SpCast<CToolObject>(this))); } // 0x0104f930
 };
 struct cPath { uint32_t mPad000[0x24 / 4]; int m24; uint32_t mPad028[2]; int m30; void UpdateEndPoint(const V3& target) { SpCast<Simulator::cPathFollowingLocomotion_s00cb_a050>(this)->UpdateEndPoint((const Vector3&)target); } };   // 0x00cb4ae0
 struct cHitNode { cHitNode* mpRight; cHitNode* mpLeft; cHitNode* mpParent; uint8_t mColor; };
@@ -8510,7 +8504,7 @@ struct cTool {
     const cRefT<cObject>& GetTarget() const { return mTarget; }
     float FUN_0104bf60();      // 0x0104bf60 speed
     bool FUN_0104cd40();       // 0x0104cd40
-    bool FUN_0104cd70();       // 0x0104cd70 hurts its owner's side
+    __forceinline bool FUN_0104cd70() { return SpCast<C_0104cd70>(this)->Get(); }       // 0x0104cd70 hurts its owner's side
 };
 struct cTerrain { void FUN_00bbec40(const V3& pos, float radius); };   // 0x00bbec40
 cTerrain* __cdecl FUN_00b3d430();   // 0x00b3d430
@@ -9123,7 +9117,7 @@ struct cPath_cbd620 {
 struct cPlanetModel_cbd620 { float FUN_00b81470(const V_cbd620& a, const V_cbd620& b); };   // 0x00b81470
 static const float s_twoPi_cbd620 = 6.2831855f;
 extern const float g_twoPi_cbd620;
-extern const float gPi_cbd620;   // 0x0157d364
+extern const float kWeaponPi;   // 0x0157d364
 // @ 0x00cbd620
 bool BuildEllipticOrbit_00cbd620(cPositioned_cbd620* pA, cPositioned_cbd620* pB, cPath_cbd620& out, V_cbd620 offset)
 {
@@ -9137,7 +9131,7 @@ bool BuildEllipticOrbit_00cbd620(cPositioned_cbd620* pA, cPositioned_cbd620* pB,
     float halfDist = Length_cbd620(mid - start);
     float arcLen = (float)atan2(s_piOver8, 1.0f) * halfDist;
     V_cbd620 center = mid + normal * arcLen;
-    float angle = gPi_cbd620 + s_piOver8; float step = (gPi_cbd620 + s_piOver8 * 2.0f) * 0.015625f;
+    float angle = kWeaponPi + s_piOver8; float step = (kWeaponPi + s_piOver8 * 2.0f) * 0.015625f;
     float cosScale = halfDist / (float)cos(s_piOver8);
     float sinScale = arcLen / (float)sin(s_piOver8);
     for (int i = 0; i < 64; ++i) {
@@ -9957,8 +9951,6 @@ struct Planet_cbf120 {
     V_cbf120 ToSurface(const V_cbf120& p);                             // 0x00b815a0
     float GetRadius();                                                  // 0x00b7e4d0
 };
-struct Random_cbf120 { float Uniform(); };   // 0x009360d0
-extern Random_cbf120 g_01601760;
 extern const float g_0157e904_cbf, g_0157e900_cbf;
 World_cbf120* FUN_00b3d240_cbf120();       // 0x00b3d240
 Planet_cbf120* FUN_00b3d350_cbf120();      // 0x00b3d350
@@ -10099,8 +10091,8 @@ void __cdecl FindProjectilePath(Object_cbf120* owner, Object_cbf120* target, Pat
     }
 
     if (spread > 0.0f) {
-        float angle = (float)(g_01601760.Uniform() * g_0169aa28);
-        bool clockwise = 0.5f > (float)g_01601760.Uniform();
+        float angle = (float)((float)SP::sMathRandom.RandomDoubleUniform() * g_0169aa28);
+        bool clockwise = 0.5f > (float)(float)SP::sMathRandom.RandomDoubleUniform();
         float amount = spread;
         float step = spread * 0.5f;
         for (int i = 1; i < 31; ++i) {
@@ -10109,7 +10101,7 @@ void __cdecl FindProjectilePath(Object_cbf120* owner, Object_cbf120* target, Pat
             Q_cbf120 q(axis, angle);
             V_cbf120 offset = Cross_cbf120(axis, UnitP_cbf120(p)); offset *= amount;
             (*path)[i].Add0(q.Rotate(offset));
-            double turn = (g_01601760.Uniform() + 1.0f) * 0.2f;
+            double turn = ((float)SP::sMathRandom.RandomDoubleUniform() + 1.0f) * 0.2f;
             if (clockwise) { angle += turn; if (angle > g_0169aa28) angle -= g_0169aa28; } else { angle -= turn; if (angle < 0.0f) angle += g_0169aa28; }
             if (i > 16) amount -= step; else amount += step;
         }
@@ -10198,7 +10190,7 @@ __declspec(noalias) int __cdecl LineTest_s0b40(const V_s0b40& from, const V_s0b4
 void BuildR_s0b40(V_s0b40 from, V_s0b40 to, Path_s0b40& path);   // 0x00cbcc40
 IObj_s00cc_0700* DataR_s0b40(AutoRefCount_s0b40& pp);   // 0x00ad7360
 void FindR_s0b40(IObj_s00cc_0700* owner, IObj_s00cc_0700* target, Path_s0b40& path, V_s0b40 to, int prefs, float spread);   // 0x00cbf120
-struct ToolN_s0b40 { __declspec(noalias) bool IsHitScan(); __declspec(noalias) bool HasTargetAim(); __declspec(noalias) bool DamageFlag(); __declspec(noalias) bool IsReady(); __declspec(noalias) IToolStrategy_s00cc_0700* GetStrategy(); };
+struct ToolN_s0b40 { __declspec(noalias) bool IsHitScan(); __declspec(noalias) bool HasTargetAim(); __declspec(noalias) bool DamageFlag(); __declspec(noalias) bool IsReady(); __declspec(noalias) __forceinline IToolStrategy_s00cc_0700* GetStrategy() { return ((IToolStrategy_s00cc_0700*)FUN_0104f930(SpCast<CToolObject>(this))); } };
 struct cBeamOwner_s0b40 { virtual void o00(); uint32_t pad[(0x34 - 4) / 4]; };
 struct cBeamSpatial_s0b40 : cSpatialView_s0b40 { uint32_t pad[(0xd4 - 4) / 4]; };
 struct cBeamInterface_s0b40 { virtual bool Update() = 0; };
@@ -10739,7 +10731,7 @@ struct cNouns_cc1c30 { void* FUN_00ace2c0(); };   // 0x00ace2c0
 struct cBody_cc1c30 : cDefaultToolProjectile_s00cc_15b0 {
     IVisualEffect* GetEffect() const { return mpEffect; }
 };
-extern const float gPi_cc1c30;   // 0x0157d364
+extern const float kWeaponPi;   // 0x0157d364
 // @ 0x00cc1c30
 bool cDefaultToolProjectile_s00cc_15b0::UpdateBombPhase1()
 {
@@ -10779,7 +10771,7 @@ bool cDefaultToolProjectile_s00cc_15b0::UpdateBombPhase1()
                 }
             }
         }
-        float wave = (1.0f - (float)cos((double)(t * 0.05f) * gPi_cc1c30)) * 0.5f;
+        float wave = (1.0f - (float)cos((double)(t * 0.05f) * kWeaponPi)) * 0.5f;
         cSPVector3_s00cc_15b0 down = -mLocomotive.GetPosition().NormalizedSafe();
         float depth = PlanetModel()->GetRadius() * wave * 2.3f;
         cSPVector3_s00cc_15b0 offset(down.x * depth, down.y * depth, down.z * depth);
@@ -10962,7 +10954,7 @@ void cProjectile_cc22c0::Explode(int kind, cHitObject_cc22c0* pHit)
 
 // Local stand-ins for the retail creature query (slice s00cc22c0).
 void __cdecl FUN_00ad48b0();                  // 0x00ad48b0 ReadObject (noun filter callback)
-extern int gGameDataTag;                      // 0x018ebadc creature noun-query tag
+namespace SP { extern int gGameDataTag; }     // 0x018ebadc creature noun-query tag
 struct Flags_s00cc_22c0 {
     int Test(int nFlag, int nMode);           // 0x00bc96a0
 };
@@ -11005,7 +10997,7 @@ static inline CreatureData_s00cc_22c0* GetCreatures_s00cc_22c0()
 {
     GameData_s00cc_22c0* const pData = (GameData_s00cc_22c0*)NounManager_s00cc_15b0();
     return pData->GetData(FUN_00cd7d10, FUN_00d3d420, FUN_00ad48b0, FUN_00b1e500,
-                          &gGameDataTag);
+                          &SP::gGameDataTag);
 }
 static inline float SquaredDistance_s00cc_22c0(const Vec3_s00cc_22c0& a, const Vec3_s00cc_22c0& b)
 {
@@ -11196,10 +11188,6 @@ bool ToXml_00c6c390(void*, const char*, int);
 bool ToXml_00cbb590(void*, const char*, int);
 bool ToXml_00c41b00(void*, const char*, int);
 
-struct AttrSlot_s01359ed0 { uint32_t d[15]; };
-extern AttrSlot_s01359ed0 cDefaultToolProjectile_sAttributes[20];   // 0x0157d890
-extern AttrSlot_s01359ed0 cToolBase_sAttributes[6];                 // 0x0157d398
-extern AttrSlot_s01359ed0 cPathFollowingLocomotion_sAttributes[10]; // 0x0157d540
 
 #define INTX_ATTR_S(T) Read4<T>, Write4<int>, ReadTextInt<T>, WriteTextInt<T>, AlwaysValid<T>, ToXmlIntT<T>
 #define INT_ATTR_S(T) Read4<T>, Write4<int>, ReadTextInt<T>, WriteTextInt<T>, AlwaysValid<T>, ToXml_0057cde0
@@ -11210,7 +11198,7 @@ extern AttrSlot_s01359ed0 cPathFollowingLocomotion_sAttributes[10]; // 0x0157d54
 #define PTRX_ATTR_S(R, W, V, X) R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, X
 #define PATH_ATTR_S Read_00c41210, Write_00c40e80, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<PathVector_s01359ed0>, ToXml_00c41b00
 
-#define ADD_S(IDX, ...) { Attribute_s01359ed0 a(__VA_ARGS__); *(Attribute_s01359ed0*)&cDefaultToolProjectile_sAttributes[IDX] = a; }
+#define ADD_S(IDX, ...) { Attribute_s01359ed0 a(__VA_ARGS__); *(Attribute_s01359ed0*)&gDefaultToolProjectileSerializerList[IDX] = a; }
 #define ADD_TO_S(TABLE, IDX, ...) { Attribute_s01359ed0 a(__VA_ARGS__); *(Attribute_s01359ed0*)&TABLE[IDX] = a; }
 
 // @ 0x0135a630
@@ -11241,12 +11229,12 @@ void InitDefaultToolProjectileAttributes()
 // @ 0x01359ed0
 void InitToolBaseAttributes()
 {
-    ADD_TO_S(cToolBase_sAttributes, 0, "mpOwner", 0x032128d8, 0x524, PTR_ATTR_S(cGameData_s01359ed0, Read_00bd0d50, Write_00bd17b0, Validate_00bcd450))
-    ADD_TO_S(cToolBase_sAttributes, 1, "mLastPosition", 0x032128d9, 0x518, VEC3_ATTR_S)
-    ADD_TO_S(cToolBase_sAttributes, 2, "mMinDamage", 0x032128da, 0x528, INT_ATTR_S(Int_mMinDamage))
-    ADD_TO_S(cToolBase_sAttributes, 3, "mMaxDamage", 0x032128db, 0x52c, INT_ATTR_S(Int_mMaxDamage))
-    ADD_TO_S(cToolBase_sAttributes, 4, "mDamageType", 0x032128dc, 0x530, INT_ATTR_S(Int_mDamageType))
-    ADD_TO_S(cToolBase_sAttributes, 5, "mTool", 0x032128dd, 0x534, PTR_ATTR_S(cWeapon_s01359ed0, Read_00bceb00, Write_00bd1780, Validate_00c87090))
+    ADD_TO_S(gArtilleryProjectileSerializerList, 0, "mpOwner", 0x032128d8, 0x524, PTR_ATTR_S(cGameData_s01359ed0, Read_00bd0d50, Write_00bd17b0, Validate_00bcd450))
+    ADD_TO_S(gArtilleryProjectileSerializerList, 1, "mLastPosition", 0x032128d9, 0x518, VEC3_ATTR_S)
+    ADD_TO_S(gArtilleryProjectileSerializerList, 2, "mMinDamage", 0x032128da, 0x528, INT_ATTR_S(Int_mMinDamage))
+    ADD_TO_S(gArtilleryProjectileSerializerList, 3, "mMaxDamage", 0x032128db, 0x52c, INT_ATTR_S(Int_mMaxDamage))
+    ADD_TO_S(gArtilleryProjectileSerializerList, 4, "mDamageType", 0x032128dc, 0x530, INT_ATTR_S(Int_mDamageType))
+    ADD_TO_S(gArtilleryProjectileSerializerList, 5, "mTool", 0x032128dd, 0x534, PTR_ATTR_S(cWeapon_s01359ed0, Read_00bceb00, Write_00bd1780, Validate_00c87090))
 }
 
 }  // namespace Simulator
@@ -11355,8 +11343,6 @@ void WriteText_00694fa0(char* pBuffer, void* pData);   // 0x00694fa0
 void WriteText_00694fc0(char* pBuffer, void* pData);   // 0x00694fc0
 template<int kType> void WriteText_00695010(char* pBuffer, void* pData);   // 0x00695010
 void WriteText_00695040(char* pBuffer, void* pData);   // 0x00695040
-struct AttrSlot { uint32_t d[15]; };
-extern AttrSlot sAttributes_0157ddb8[23];   // 0x0157ddb8
 #define ATTR_BEAM_0 Read_00bd0d50, Write_00bd17b0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00bcd450, ToXml_00ac8050<0>
 #define ATTR_BEAM_1 Read_00b6e3a0<1>, Write_00ac88c0<1>, ReadText_006930f0, WriteText_00695010<1>, Validate_00b1fbf0<1>, ToXml_00acbba0<1>
 #define ATTR_BEAM_1B Read_00b6e3a0<10>, Write_00ac88c0<10>, ReadText_006930f0, WriteText_00695010<10>, Validate_00b1fbf0<1>, ToXml_00acbba0<10>
@@ -11368,7 +11354,7 @@ extern AttrSlot sAttributes_0157ddb8[23];   // 0x0157ddb8
 #define ATTR_BEAM_7 Read_00aca060, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050<7>
 #define ATTR_BEAM_8 Read_00bceb00, Write_00bd1780, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00c87090, ToXml_00ac8050<8>
 #define ATTR_BEAM_9 Read_00c41210, Write_00c40e80, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b1fbf0<9>, ToXml_00c41b00
-#define ADD_BEAM(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&sAttributes_0157ddb8[IDX] = a; }
+#define ADD_BEAM(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&gResourceProjectileSerializerList[IDX] = a; }
 
 // @ 0x0135ae10
 void InitBeamProjectileAttributes_0135ae10()
@@ -11488,8 +11474,6 @@ bool ToXml_00595a70(void* pData, const char* pName, int depth);   // 0x00595a70
 bool ToXml_00ac8050(void* pData, const char* pName, int depth);   // 0x00ac8050
 bool ToXml_00acbb80(void* pData, const char* pName, int depth);   // 0x00acbb80
 bool ToXml_00acbba0(void* pData, const char* pName, int depth);   // 0x00acbba0
-struct AttrSlot { uint32_t d[15]; };
-extern AttrSlot sAttributes_0157e358[8];   // 0x0157e358
 // One macro per attribute type: its read, write, readText, writeText, validate and toXml callbacks.
 #define ATTR_TYPE_0 Read_00bceb00, Write_00bd1780, ReadText_00c2e4e0<0>, WriteText_00692fb0, Validate_00c87090, ToXml_00ac8050
 #define ATTR_TYPE_1 Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, Validate_00b1fbf0<0>, ToXml_00acbba0
@@ -11502,14 +11486,14 @@ extern AttrSlot sAttributes_0157e358[8];   // 0x0157e358
 // @ 0x0135b6f0
 void InitAttributes_0135b6f0()
 {
-    ADD_TO(sAttributes_0157e358, 0, "mpTool", 0x04179f65, 0x11c, ATTR_TYPE_0)
-    ADD_TO(sAttributes_0157e358, 1, "mSourceOffset", 0x0417a784, 0x120, ATTR_TYPE_1)
-    ADD_TO(sAttributes_0157e358, 2, "mDamageRadius", 0x041686ea, 0x12c, ATTR_TYPE_2)
-    ADD_TO(sAttributes_0157e358, 3, "mbStopArea", 0x0418f318, 0x130, ATTR_TYPE_3)
-    ADD_TO(sAttributes_0157e358, 4, "mLifeTimer", 0x0418f319, 0x138, ATTR_TYPE_4)
-    ADD_TO(sAttributes_0157e358, 5, "mAccumulatedTime", 0x0418f31a, 0x158, ATTR_TYPE_5)
-    ADD_TO(sAttributes_0157e358, 6, "mCulturalProjectileTime", 0x0418f31c, 0x160, ATTR_TYPE_5)
-    ADD_TO(sAttributes_0157e358, 7, "mLastUpdate", 0x0418f31b, 0x168, ATTR_TYPE_5)
+    ADD_TO(gDefaultAoEAreaSerializerList, 0, "mpTool", 0x04179f65, 0x11c, ATTR_TYPE_0)
+    ADD_TO(gDefaultAoEAreaSerializerList, 1, "mSourceOffset", 0x0417a784, 0x120, ATTR_TYPE_1)
+    ADD_TO(gDefaultAoEAreaSerializerList, 2, "mDamageRadius", 0x041686ea, 0x12c, ATTR_TYPE_2)
+    ADD_TO(gDefaultAoEAreaSerializerList, 3, "mbStopArea", 0x0418f318, 0x130, ATTR_TYPE_3)
+    ADD_TO(gDefaultAoEAreaSerializerList, 4, "mLifeTimer", 0x0418f319, 0x138, ATTR_TYPE_4)
+    ADD_TO(gDefaultAoEAreaSerializerList, 5, "mAccumulatedTime", 0x0418f31a, 0x158, ATTR_TYPE_5)
+    ADD_TO(gDefaultAoEAreaSerializerList, 6, "mCulturalProjectileTime", 0x0418f31c, 0x160, ATTR_TYPE_5)
+    ADD_TO(gDefaultAoEAreaSerializerList, 7, "mLastUpdate", 0x0418f31b, 0x168, ATTR_TYPE_5)
 }
 }
 }  // namespace Weapons_35b6f0
