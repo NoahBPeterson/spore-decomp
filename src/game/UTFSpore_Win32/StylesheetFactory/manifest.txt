@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/StylesheetFactory.cpp  ?Detect@EncodingSniffer@@QAEHPAVIStream@IO@EA@@@Z  00900370  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

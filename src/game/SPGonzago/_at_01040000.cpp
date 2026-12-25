@@ -81,9 +81,23 @@ public:
 };
 // ---- items of slice s0103fe90 end
 
+#include "SP/cSpatialObject.h"
+#include "cSPVector3.h"
+#include "cSPQuaternion.h"
+#include "rw/math/fpu/VectorTemplates.h"
+extern const float kVectorEpsilon;   // 0x013ec4b8  1e-8f
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();              // 0x00cd7d10
+struct cLogHolder;
+extern "C" void Fn_00d3d420(cLogHolder* p) throw(...);
+struct Owner; struct Src;
+void FUN_00acdff0(Owner* o, Src* s);
+struct VObj;
+extern "C" bool FUN_00b1e500(VObj* o, int id);
+namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int a1, int a2, int a3); }; }
+struct CActTarget_s00ad_7ad0 { void Dtor(); };
+extern "C" int __fastcall FUN_00ad79d0(char* self, int edx_unused, int a4, int a8);
 // ---- items of slice s01044360 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float __cdecl SqrtF(float);
-extern "C" float __cdecl FabsF(float);
 namespace SP {
 struct Vector3 { float x, y, z; };
 }
@@ -129,15 +143,7 @@ struct NounQueryResult {
 };
 }
 namespace SP {
-struct cEmbeddedSource {
-    void* mpVtable;                                        // +0x00
-    void* GetKey() {
-        return ((void* (__thiscall*)(cEmbeddedSource*))((void**)mpVtable)[0x2c / 4])(this);
-    }
-    Vector3* GetPosition() {
-        return ((Vector3* (__thiscall*)(cEmbeddedSource*))((void**)mpVtable)[0x2c / 4])(this);
-    }
-};
+typedef SP::cSpatialObject cNounLocation;
 }
 namespace SP {
 struct cItemOwner {
@@ -152,12 +158,12 @@ struct cItemOwner {
 struct cSPPlayerInventory {
     SP::cItemOwner* mpOwner;                               // +0x00
     uint32_t mPad04[0x30 / 4];                             // +0x04
-    SP::cEmbeddedSource mKeySource;                        // +0x34
+    SP::cNounLocation mSpatial;                            // +0x34
 };
 namespace SP {
 struct cLocatedNoun {
     uint32_t mPad00[0x120 / 4];                            // +0x00
-    cEmbeddedSource mPositionSource;                       // +0x120
+    cNounLocation mLocation;                               // +0x120
 };
 }
 namespace SP {
@@ -239,67 +245,108 @@ namespace SP {
 extern "C" void* __cdecl SpaceGameGet() throw(...);                              // 0x00b1e500
 }
 namespace SP {
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
+extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion* out, const RwVector3& facing, const RwVector3& up) throw(...);
+
+// The point and orientation an action is posted for; both functions take their arguments as a member function does.
+typedef void* (__thiscall* InitTarget)(void* target, const RwVector3& position, const RwQuaternion& orientation);
+struct cOrientedTarget {
+    uint32_t mData[12];                                    // 0x30 bytes
+    __forceinline ~cOrientedTarget() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); }
+};
+struct cExactFlag { bool mValue; };
+typedef void* (__cdecl* FindNearestNoun)(GameDataVec* nouns, const RwVector3& position, cExactFlag exact);
+
+static __forceinline float SquareRoot(float x) { return (float)sqrt((double)x); }
+static __forceinline float Absolute(float x) { return (float)fabs((double)x); }
+static __forceinline float Dot(const RwVector3& a, const RwVector3& b)
+{
+    float sum = a.x * b.x;
+    sum += a.y * b.y;
+    sum += a.z * b.z;
+    return sum;
+}
+static __forceinline float SquaredLengthXZY(const RwVector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline RwVector3 Cross(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+static __forceinline RwVector3 Scale(const RwVector3& v, float scale)
+{
+    RwVector3 r;
+    r.x = v.x * scale;
+    r.y = v.y * scale;
+    r.z = v.z * scale;
+    return r;
+}
+static __forceinline cSPVector3 Negate(const RwVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+static __forceinline RwVector3 NormalizePosition(const RwVector3& v)
+{
+    const float scale = 1.0f / SquareRoot(v.x * v.x + v.y * v.y + v.z * v.z + kVectorEpsilon);
+    RwVector3 r;
+    r.x = v.x * scale;
+    r.y = v.y * scale;
+    r.z = v.z * scale;
+    return r;
+}
+static __forceinline RwVector3 NormalizeDirection(cSPVector3 v)
+{
+    return Scale(v, 1.0f / SquareRoot(SquaredLengthXZY(v) + kVectorEpsilon));
+}
+
+// A direction at right angles to up, towards the x axis; from the y axis where up is nearly the x axis itself.
+static __forceinline cSPVector3 FacingFromUp(const cSPVector3& up)
+{
+    cSPVector3 axis(gForwardX, gForwardY, gForwardZ);
+    if (Absolute(Dot(cSPVector3(gForwardX, gForwardY, gForwardZ), up) - 1.0f) < gDotThreshold) {
+        const cSPVector3 other = Negate(cSPVector3(gAltX, gAltY, gAltZ));
+        axis.x = other.x;
+        axis.y = other.y;
+        axis.z = other.z;
+    }
+    const cSPVector3 right = NormalizeDirection(Cross(up, axis));
+    return NormalizeDirection(Cross(right, up));
+}
+static __forceinline void OrientationFromPosition(RwQuaternion* orientation, const RwVector3& position)
+{
+    const cSPVector3 up = NormalizePosition(position);
+    const RwVector3 facing = FacingFromUp(up);
+    QuaternionFromFacingAndUp_0069b600(orientation, facing, up);
+}
+
 static __forceinline bool TravelToSystem(uint32_t actionId)
 {
-    cGameNounManager_s00ae6240* nouns = (cGameNounManager_s00ae6240*)NounManager();
-    NounQueryResult* result = nouns->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00acdff0,
-        (void*)0x00b1e500, (void*)0x018c43e8);
-    if (result->mVector.mpBegin == result->mVector.mpEnd)
-        return false;
-
-    void* simulator = ::SP::GetUFOSimulator();
-    cSPPlayerInventory* inventory = ((cSPSimulatorSpaceGame*)simulator)->GetPlayerInventory();
-    void* key = inventory->mKeySource.GetKey();
-    cLocatedNoun* noun = (cLocatedNoun*)FUN_00ac9310(&result->mVector, key, 0);
-    if (!noun)
-        return false;
-
-    Vector3 pos = *noun->mPositionSource.GetPosition();
-
-    float invLen = 1.0f / SqrtF(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + ::g_13ec4b8);
-    Vector3 forward;
-    forward.x = pos.x * invLen;
-    forward.y = pos.y * invLen;
-    forward.z = pos.z * invLen;
-
-    float axisX = gForwardX;
-    float axisY = gForwardY;
-    float axisZ = gForwardZ;
-    if (FabsF(axisZ * forward.z + (axisY * forward.y + axisX * forward.x) - 1.0f)
-        < gDotThreshold) {
-        axisX = -gAltX;
-        axisY = -gAltY;
-        axisZ = -gAltZ;
+    cGameNounManager_s00ae6240* const nouns = (cGameNounManager_s00ae6240*)NounManager();
+    NounQueryResult* const result = nouns->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
+        (void*)&::FUN_00acdff0, (void*)&::FUN_00b1e500, (void*)0x018c43e8);
+    GameDataVec& cities = result->mVector;
+    if (cities.mpBegin != cities.mpEnd) {
+        cSPPlayerInventory* const inventory = ((cSPSimulatorSpaceGame*)::SP::GetUFOSimulator())->GetPlayerInventory();
+        const RwVector3& here = inventory->mSpatial.GetPosition();
+        cExactFlag exact = { false };
+        cLocatedNoun* const noun = (cLocatedNoun*)((FindNearestNoun)&FUN_00ac9310)(&cities, here, exact);
+        if (noun) {
+            cNounLocation& location = noun->mLocation;
+            RwQuaternion orientation;
+            OrientationFromPosition(&orientation, location.GetPosition());
+            cOrientedTarget target;
+            ((InitTarget)&FUN_00ad79d0)(&target, location.GetPosition(), orientation);
+            ((::Ns00ae08b0::cTriggerMgr*)TribeRelationshipManager())->PostAction((int)actionId, (int)&target, 0);
+            return true;
+        }
     }
-
-    Vector3 right;
-    right.x = axisZ * forward.y - axisY * forward.z;
-    right.y = axisY * forward.x - axisX * forward.y;
-    right.z = axisX * forward.z - axisZ * forward.x;
-    float rightLen = 1.0f / SqrtF(right.x * right.x + right.y * right.y
-                                            + right.z * right.z + ::g_13ec4b8);
-    right.x *= rightLen;
-    right.y *= rightLen;
-    right.z *= rightLen;
-
-    Vector3 up;
-    up.x = right.z * forward.y - right.y * forward.z;
-    up.y = right.y * forward.x - right.x * forward.y;
-    up.z = right.x * forward.z - right.z * forward.x;
-    float upLen = 1.0f / SqrtF(up.x * up.x + up.y * up.y + up.z * up.z + ::g_13ec4b8);
-    up.x *= upLen;
-    up.y *= upLen;
-    up.z *= upLen;
-
-    Quaternion orientation;
-    QuaternionFromFacingAndUp(&orientation, &right, &forward);
-
-    CamInfo info;
-    cActionTarget target;
-    info.init(noun->mPositionSource.GetPosition(), &orientation);
-    ((cTriggerMgr*)TribeRelationshipManager())->PostAction(actionId, &target, 0);
-    return true;
+    return false;
 }
 }
 // ---- items of slice s01044360 end
@@ -849,8 +896,6 @@ void __cdecl FUN_01041f00(MinimapSource* src, cSPUIMinimapWin_s00e0_f050* win)
     win->AddIcon(src, &data, 0, 0);
 }
 
-#pragma float_control(precise, on)
-
 // @ 0x01044360
 namespace SP {
 bool __cdecl FUN_01044360()
@@ -866,6 +911,8 @@ bool __cdecl FUN_01044640()
     return TravelToSystem(0xcb74853c);
 }
 }  // namespace SP
+
+#pragma float_control(precise, on)
 
 char gInterplanetaryDriveItemId[0x90];   // inventory key for the interplanetary drive
 extern "C" char g_142db2a[];

@@ -130,3 +130,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?AddExistingCreatureInternal@cTribe_s00c9_a080@@QAEXPAUcCitizen_s00c9_a080@@H@Z  00c95d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?ShowFishingString@cTribe_s00c9_47d0@@QAEXMPBUcSPVector3@@@Z  00c947d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f660@cTribe@@QAEXH@Z  00c8f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?ResetToolLayout@cTribe_s00c9_47d0@@QAEXXZ  00c951d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -7772,11 +7772,13 @@ __declspec(noinline) void __cdecl FUN_00b6cba0(Label* e, char flag, const Vec2* 
     vec.z = 0.41f;
 
     LabelName text;
-    const wchar_t* name = FUN_00b6baf0(&text, (VObj*)P->mpA)->c_str();
-    if (FUN_00b69010(0.0f, dt, (Obj_s00b6_8720*)e))
-        FUN_00b6a720(e, pos, flag, name, &vec, 0, 0);
-    else
+    VObj* const pObj = (VObj*)P->mpA;
+    const wchar_t* name = FUN_00b6baf0(&text, pObj)->c_str();
+    if (!FUN_00b69010(0.0f, dt, (Obj_s00b6_8720*)e)) {
         FUN_00b686a0((int*)e->mpObj0);
+        return;
+    }
+    FUN_00b6a720(e, pos, flag, name, &vec, 0, 0);
 }
 
 // @ 0x00b6cc50

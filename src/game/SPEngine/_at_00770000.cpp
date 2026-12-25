@@ -30,10 +30,92 @@ extern "C" char g_140e698[];
 #include "SP/NoOp.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cViewer;
-struct TextureRefPtr;
-struct RefPtrVec {  // defined in SPBake/SPSkinnerPaintRender.cpp
-    void DoInsertValue(TextureRefPtr*, TextureRefPtr const&);  // 0x00425a80
+void operator delete[](void*);  // 0x00f47380
+// reference-counted object (atomic count at +8)
+struct AtomicRefCounted {
+  void*         vftable;
+  uint32_t      mField4;
+  volatile long mnRefCount;
+  void AddRef() { _InterlockedIncrement(&mnRefCount); }
+  int  Release() {                            // 0x00402420
+    _InterlockedDecrement(&mnRefCount);
+    if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
+      _InterlockedIncrement(&mnRefCount);
+      return 1;
+    }
+    return _InterlockedExchangeAdd(&mnRefCount, 0);
+  }
 };
+
+// intrusive pointer to a texture instance
+struct TextureRefPtr {
+  SP::cTextureInstance* mp;
+  TextureRefPtr() : mp(0) {}
+  TextureRefPtr(SP::cTextureInstance* p) : mp(p) { if (mp) counted()->AddRef(); }
+  TextureRefPtr(const TextureRefPtr& x) : mp(x.mp) { if (mp) counted()->AddRef(); }
+  ~TextureRefPtr() { if (mp) counted()->Release(); }
+  TextureRefPtr& operator=(const TextureRefPtr& x) {
+    if (x.mp != mp) {
+      AtomicRefCounted* const old = counted();
+      if (x.mp) x.counted()->AddRef();
+      mp = x.mp;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+  AtomicRefCounted* counted() const { return reinterpret_cast<AtomicRefCounted*>(mp); }
+  static void* operator new(size_t, void* place) throw() { return place; }
+};
+void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);   // 0x0042dee0
+namespace mig_s0042e860 {
+struct AtomicPtr_s0042e860;                   // the same intrusive pointer
+AtomicPtr_s0042e860* CopyAssignAtomicBackward(AtomicPtr_s0042e860* first, AtomicPtr_s0042e860* last, AtomicPtr_s0042e860* resultEnd);   // 0x0042eb20
+}
+
+struct RefPtrVec {
+  TextureRefPtr* mpBegin;
+  TextureRefPtr* mpEnd;
+  TextureRefPtr* mpCapacity;
+  uint32_t       mAllocator;
+  void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value);   // 0x00425a80
+  int size() const { return (int)(mpEnd - mpBegin); }
+  void push_back(const TextureRefPtr& value) {
+    if (mpEnd < mpCapacity)
+      new (mpEnd++) TextureRefPtr(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+
+// 0x00425a80 (matched in SPBake/SPSkinnerPaintRender.cpp); its body is visible to push_back's callers.
+// This copy is not verified against retail.
+// @ 0x00425a80  (a visible copy, not verified against retail; its row is with another file)
+__declspec(noinline) inline void RefPtrVec::DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value) {
+  if (mpEnd != mpCapacity) {
+    const TextureRefPtr* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    new (mpEnd) TextureRefPtr(*(mpEnd - 1));
+    typedef mig_s0042e860::AtomicPtr_s0042e860 AtomicPtr;
+    mig_s0042e860::CopyAssignAtomicBackward(reinterpret_cast<AtomicPtr*>(position), reinterpret_cast<AtomicPtr*>(mpEnd - 1),
+                                            reinterpret_cast<AtomicPtr*>(mpEnd));
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const uint32_t nPrevSize = mpEnd - mpBegin;
+    const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+    TextureRefPtr* const pNewData = nNewSize ? static_cast<TextureRefPtr*>(EASTL_Allocate(&mAllocator, nNewSize * sizeof(TextureRefPtr), 4, 0)) : 0;
+    TextureRefPtr* pNewEnd = (position - mpBegin) + static_cast<TextureRefPtr*>(memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin));
+    new (pNewEnd) TextureRefPtr(value);
+    ++pNewEnd;
+    pNewEnd = (mpEnd - position) + static_cast<TextureRefPtr*>(memcpy(pNewEnd, position, (char*)mpEnd - (char*)position));
+    if (mpBegin && ((uint32_t*)mpBegin)[-1])
+      operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+}
 struct Vec8 {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void DoInsertValues(char*, unsigned int, void const*);  // 0x00707d10
 };
@@ -607,7 +689,7 @@ struct Transform : Xform {
 struct ResKey { uint32_t a, b; };
 struct cTextureInstance { void* tex; uint32_t pad; volatile long refCount; };
 struct cAtomicRefObject;
-struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject* p); };  // 0x00576650
+struct cAtomicRefPtr { cAtomicRefObject* mpObject; cAtomicRefPtr& operator=(cAtomicRefObject* object); };  // 0x00576650
 struct TexPtr {
     cTextureInstance* p;
     TexPtr() : p(0) {}
@@ -2135,24 +2217,37 @@ bool cShaderPreviewB::Shutdown()
     return true;
 }
 
+// 0x00576650 (matched in SPEditors/SPAppModeEditorBase.cpp); its body is visible to LoadTexture.
+// This copy is not verified against retail.
+struct cAtomicRefObject : AtomicRefCounted {};
+// @ 0x00576650 ??4cAtomicRefPtr@@QAEAAU0@PAUcAtomicRefObject@@@Z  (a visible copy, not verified against retail; its row is with another file)
+__declspec(noinline) inline cAtomicRefPtr& cAtomicRefPtr::operator=(cAtomicRefObject* object)
+{
+    cAtomicRefObject* old = mpObject;
+    if (object != old) {
+        if (object) object->AddRef();
+        mpObject = object;
+        if (old) old->Release();
+    }
+    return *this;
+}
 // @ 0x00777290
 bool cShaderBase::LoadTexture(ResKey key)
 {
-    if ((key.a & key.b) == 0xffffffff) return false;
-    TexPtr tmp;
-    void* res = GetImageSource()->Lookup(key.a, key.b, 0);
-    if (!res) return false;
-    tmp.Assign(res);
-    if (texVec.mpEnd < texVec.mpCap) {
-        TexPtr* e = texVec.mpEnd;
-        texVec.mpEnd = e + 1;
-        if (e) new (e) TexPtr(tmp);
-    } else {
-        ((::RefPtrVec*)&texVec)->DoInsertValue((TextureRefPtr*)(texVec.mpEnd), (*(TextureRefPtr const*)(&tmp)));
+    if ((key.b & key.a) != 0xffffffff) {
+        const uint32_t id = key.a, group = key.b;
+        TextureRefPtr texture;
+        cAtomicRefObject* resource = (cAtomicRefObject*)GetImageSource()->Lookup(id, group, 0);
+        if (resource) {
+            ((cAtomicRefPtr&)texture) = resource;
+            RefPtrVec& textures = (RefPtrVec&)texVec;
+            textures.push_back(texture);
+            *hash.Find(&key) = textures.size() - 1;
+            return true;
+        }
+        return false;
     }
-    int n = (int)(texVec.mpEnd - texVec.mpBegin);
-    *hash.Find(&key) = n - 1;
-    return true;
+    return false;
 }
 
 // @ 0x007773c0

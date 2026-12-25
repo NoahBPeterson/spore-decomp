@@ -1506,7 +1506,7 @@ struct CStub {
     void  FUN_00bdbe50();                              // 0x00bdbe50
     void  FUN_00bdbf10();                              // 0x00bdbf10
     void  FUN_00bdc050();                              // 0x00bdc050
-    void  FUN_00bdc1a0(int kind, int param);           // 0x00bdc1a0 ret 8
+    void  FUN_00bdc1a0(int kind, const cSPVector3& position);   // 0x00bdc1a0 ret 8
     __forceinline int   FUN_00bd8b80() { return ((int (__thiscall*)(void*))&::FUN_00bd8b80)(this); }                              // 0x00bd8b80 ret 0
     u8    FUN_00bd7e20();                              // 0x00bd7e20 ret 0
     __forceinline u8    FUN_00bda000(int slot) { return ((cCity_s00bd_91e0*)this)->HasLayoutFlag(slot); }                      // 0x00bda000 ret 4
@@ -9098,40 +9098,40 @@ void cSimObject::FillCulturalTargetPoints()
     }
 }
 
+struct cEffectPlayerView {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void PlayEffect(uint32_t effect, const cSPVector3& position, const cSPVector3& facing);   // +0x60
+};
+static inline cSPVector3 ScaledBy(const float& scale, const cSPVector3& v)
+{
+    cSPVector3 scaled;
+    scaled.x = scale * v.x;
+    scaled.y = scale * v.y;
+    scaled.z = scale * v.z;
+    return scaled;
+}
+static inline Vector3 SumOf(const cSPVector3& a, cSPVector3 b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x00bdb0b0
 void cSimObject::EmitCulturalEffect()
 {
-    cCityHall* pHall = mpCityHall;
     mbField2E6 = 0;
-    if (!pHall)
+    if (!mpCityHall)
         return;
-    uint32_t nEffectID;
-    if (mContextState == 0)
-        nEffectID = kCulturalEffect0;
-    else if (mContextState == 1)
-        nEffectID = kCulturalEffect1;
-    else if (mContextState == 2)
-        nEffectID = kCulturalEffect2;
-    else
-        nEffectID = 0;
-    cHallTransform* pTransform = &pHall->mTransform34;
-    cHallTarget* pTarget = pTransform->GetTarget();
-    Vector3* pPosition = pTransform->GetPosition();
-    float fScale = pTarget->mScale;
-    float fInvLen = 1.0f / sqrtf((pPosition->x * pPosition->x + pPosition->y * pPosition->y) +
-                                 pPosition->z * pPosition->z + kSqrtEpsilon_s00bd_a190);
-    Vector3 offset;
-    offset.x = fScale * (fInvLen * pPosition->x);
-    offset.y = fScale * (pPosition->y * fInvLen);
-    offset.z = fScale * (pPosition->z * fInvLen);
-    Vector3* pBase = pTransform->GetPosition();
-    Vector3 position;
-    position.x = offset.x + pBase->x;
-    position.y = offset.y + pBase->y;
-    position.z = offset.z + pBase->z;
-    cDispatcher* pDispatcher = GetDispatcher();
-    void* pXform = pTransform->MakeTransform(&offset);
-    pDispatcher->mpVtbl->pFire(pDispatcher, nEffectID, &position, pXform);
+    uint32_t effect;   // retail leaves it unset for any other state
+    switch (mContextState) {
+    case 0: effect = kCulturalEffect0; break;
+    case 1: effect = kCulturalEffect1; break;
+    case 2: effect = kCulturalEffect2; break;
+    }
+    const SP::cSpatialObject& hall = *(const SP::cSpatialObject*)&mpCityHall->mTransform34;
+    // the point above the middle of the hall, at the height of its model
+    const cSPBoundingBox& extents = hall.GetLocalExtents();
+    const cSPVector3 position = SumOf(hall.GetPosition(), ScaledBy(extents.mMax.z, Normalized_bdaf50(hall.GetPosition())));
+    ((cEffectPlayerView*)SP::GameViewManager())->PlayEffect(effect, position, hall.GetFacing());
 }
 
 // @ 0x00bdb200
@@ -9684,37 +9684,41 @@ void CStub::FUN_00bdc050()
     }
 }
 
-// @ 0x00bdc1a0
-void CStub::FUN_00bdc1a0(int kind, int param)
+static inline float InverseLengthOf(const cSPVector3& v)
 {
-    void* tgt = m590->FUN_00bf1780(kind);
-    timerStop((char*)tgt + 0x88);
-    float v[6];
-    ((void* (__cdecl*)(void*, int, int))&GetCulturalTargetPosition)(v, kind, param);
-    float len = 1.0f / sqrtf(v[0] * v[0] + (v[1] * v[1] + v[2] * v[2]) + kVectorEpsilon);
-    float scale = kUseToolDistanceByKind[kind];
-    float dx = scale * (len * v[0]);
-    float dy = scale * (v[1] * len);
-    float dz = scale * (v[2] * len);
-    float pos[3];
-    float surface[3];
-    float* base = GetPlanetObj()->FUN_00b81630(surface, v);
-    pos[0] = base[0] + dx;
-    pos[1] = base[1] + dy;
-    pos[2] = base[2] + dz;
-    float* circ = m320 ? (float*)((char*)m320 + 0x34) : 0;
-    ((ToolMgrStub*)SP::ToolManager())->UseToolStart(tgt, circ, pos, -1, 0, 0, 1);
+    float squaredLength = v.z * v.z;
+    squaredLength += v.y * v.y;
+    squaredLength += v.x * v.x;
+    return 1.0f / sqrtf(squaredLength + kVectorEpsilon);
+}
+static inline cSPVector3 DirectionOf(cSPVector3 v)
+{
+    const float inverseLength = InverseLengthOf(v);
+    v.x *= inverseLength;
+    v.y *= inverseLength;
+    v.z *= inverseLength;
+    return v;
+}
+static inline void AssignVector(cSPVector3& target, const cSPVector3& v) { target.x = v.x; target.y = v.y; target.z = v.z; }
+typedef eastl::vector<SP::cCivilization*> CivilizationList;
+struct CivilizationListView { CivilizationList& GetCivilizations() { return ((CivilizationList& (__thiscall*)(void*))::FUN_00b25ca0)(this); } };   // of the noun manager
+// @ 0x00bdc1a0
+void CStub::FUN_00bdc1a0(int kind, const cSPVector3& position)
+{
+    void* const tool = m590->FUN_00bf1780(kind);
+    timerStop((char*)tool + 0x88);
+    cSPVector3 target = GetCulturalTargetPosition(kind, position);
+    // aim above the ground, by a distance that depends on the kind
+    const cSPVector3 offset = ScaledBy(kUseToolDistanceByKind[kind], DirectionOf(target));
+    AssignVector(target, SumOf(((SP::cPlanetModel*)SP::PlanetModel())->DirectionToSurfaceOrWaterPosition(target), offset));
+    ((ToolMgrStub*)SP::ToolManager())->UseToolStart(tool, m320 ? (char*)m320 + 0x34 : 0, &target.x, -1, 0, 0, 1);
     if (kind == 1) {
-        void** list = (void**)((NounMgrStub*)nounMgr())->FUN_00b25ca0();
-        void** begin = (void**)*list;
-        int n = (int)((char*)list[1] - (char*)*list) >> 2;
-        for (int i = 0; i < n; ++i) {
-            void* civ = begin[i];
-            if (civ == m590)
-                continue;
-            int id1 = (**(int(__thiscall**)(void*))(vpt(m590) + 0x4c))(m590);
-            int id2 = (**(int(__thiscall**)(void*))(vpt(civ) + 0x4c))(civ);
-            ((RelMgrStub*)SP::RelationshipManager())->FUN_00d06240(id2, id1, 0x5776d99, 1.0f);
+        const CivilizationList& civilizations = ((CivilizationListView*)SP::NounManager())->GetCivilizations();
+        for (int i = 0; i < (int)civilizations.size(); ++i) {
+            const SP::cGameData* const other = civilizations[i];
+            const SP::cGameData* const own = (const SP::cGameData*)m590;
+            if (other != own)
+                SP::RelationshipManager()->RecordEvent(other->GetPoliticalID(), own->GetPoliticalID(), (SP::eRelationshipEvents)0x5776d99, 1.0f);
         }
     }
 }
@@ -14448,7 +14452,7 @@ struct cRaidBeh {
   __forceinline s32   FUN_00bd9bb0() { return ((cCity_s00bd_91e0*)this)->CountEmptyBuildings(); }
   __forceinline u8    FUN_00be2070(void* noun, u32 flag) { return (((::ns00be2070::C2X*)this)->*(u8 (::ns00be2070::C2X::*)(void*, u32))&::ns00be2070::C2X::FUN_00be2070)(noun, flag); }
   __forceinline void FUN_00be53b0(u32 a, u32 b) { ((void* (__thiscall*)(void*, unsigned int, unsigned int))&::S00be4c00::FUN_00be53b0)(this, a, b); }
-  __forceinline void  FUN_00bdc1a0(u32 a, u32 b) { ((::CStub*)this)->FUN_00bdc1a0((int)a, (int)b); }
+  __forceinline void  FUN_00bdc1a0(u32 a, u32 b) { ((::CStub*)this)->FUN_00bdc1a0((int)a, *(const cSPVector3*)b); }
   __forceinline void FUN_00be41b0() { ((::S*)this)->FUN_00be41b0(); }
   __forceinline void FUN_00bdc350() { ::FUN_00bdc350((::SelfB*)this); }
   __forceinline void FUN_00be4400() { ((::S*)this)->FUN_00be4400(); }

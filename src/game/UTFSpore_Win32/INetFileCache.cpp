@@ -35,9 +35,6 @@ template <typename T, typename A, unsigned int N> struct DequeBase_s005f_7da0 { 
 }
 bool CreateDirectoryPath(wchar_t const *);
 bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
-struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int GetData();  // 0x0093ba70
-};
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
@@ -1027,7 +1024,7 @@ __declspec(noinline) bool INetFileCache_s0094_7d50::MoveEntryToLocation(CacheEnt
             }
             info->mpMemoryStream->SetSize(info->mnDataSize);
             ok = ok && ((EA::Internet::INetFileCache*)this)->ReadDataFromFile(info->msCachedFileName.c_str(),
-                (unsigned char*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData(), info->mnDataSize);
+                (unsigned char*)((::EA::IO::MemoryStream*)info->mpMemoryStream)->GetData(), info->mnDataSize);
         }
         if (add & 2) {
             wstr16* cn = &info->msCachedFileName;
@@ -1044,7 +1041,7 @@ __declspec(noinline) bool INetFileCache_s0094_7d50::MoveEntryToLocation(CacheEnt
             if (cn->mpBegin == cn->mpEnd)
                 GetNewCacheFileName(0, 0, cn);
             ok = ((EA::Internet::INetFileCache*)this)->WriteDataToFile(cn->c_str(),
-                (unsigned char*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData(), info->mnDataSize);
+                (unsigned char*)((::EA::IO::MemoryStream*)info->mpMemoryStream)->GetData(), info->mnDataSize);
         }
         if (ok) {
             unsigned rem = ~want & info->mnLocation & 3;

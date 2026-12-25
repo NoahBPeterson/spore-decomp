@@ -18,8 +18,10 @@
 #include "SP/cCivData.h"
 #include "SP/cSpatialObject.h"
 #include <math.h>
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cMWModel.h"
+#include "SP/cMWPickInfo.h"
 #include <stddef.h>
 #include <string.h>
 #include <intrin.h>
@@ -42,6 +44,12 @@
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/AutoRefCount.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cIModelManager.h"
+#include "EA/COM/IUnknown32.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Messaging/AutoHandler.h"
+#include "EA/Messaging/HandlerHelpers.h"
 namespace SP { void* __cdecl GetMissionManager(); }  // 0x00feb9f0
 struct cCivData;
 struct cEmpire;
@@ -380,12 +388,20 @@ public:
     void FUN_00ff7530(uint32_t nTimeLo, uint32_t nTimeHi);          // 0x00ff7530
     void FUN_00ffa900(cSimGameData* pNoun, int32_t nEmpire);        // 0x00ffa900
 };
-struct cSPSimulatorPlayerUFO {
+struct cUFOView_s00fff8e0 { uint8_t mPad00[0x74c]; bool mAtRest; };   // SP::cSPGameDataUFO
+struct IModelWorld_s00fff8e0;
+class cSPSimulatorPlayerUFO {
+public:
+    uint8_t mPad00[0x40];
+    cUFOView_s00fff8e0* mpPlayerUFO;    // +0x40
+    uint8_t mPad44[0x48 - 0x44];
+    float   mMaxTravelDistance;         // +0x48
+    uint8_t mPad4c[0x6c - 0x4c];
+    IModelWorld_s00fff8e0* mpModelWorld;  // +0x6c
+
     bool Write(cOutStream* pStream);    // 0x00ffbe60
     float GetMaxTravelDistance();       // 0x00ffbfc0
-
-    uint8_t mPad00[0x48];
-    float   mMaxTravelDistance;         // +0x48
+    void* GetStarRecordUnderMouse();    // 0x00fff8e0
 };
 class tIStream {
 public:
@@ -766,7 +782,7 @@ extern f32 g14950d4;
 // ---- items of slice s00ffe130 end
 
 // ---- items of slice s00fff8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int g_15b6244;      // float bits 0x015b6244
+static float gLastZoom = -1.0f;  // 0x015b6244
 // Camera-follow and star-visibility tuning read by the UFO's per-frame updates (retail 0x015b6220).
 struct UFOTuning {
     float mMaxFollowTime;        // caps the follow step when the camera chases a target
@@ -779,7 +795,8 @@ extern UFOTuning gUFOTuning;
 extern float gCameraDistanceScale;
 extern unsigned char gForceStarUpdate;
 extern void* gStarRecordUnderMouse;
-extern int gLastHudInfoB, gLastHudInfoA;
+static int gLastHudInfoB = -1;        // 0x015b6248
+static int gLastHudInfoA = -1;        // 0x015b624c
 struct UFOEffectTransform { rw::math::fpu::Matrix33Template<float, 0> mRotation; float mX, mY, mZ; };
 extern UFOEffectTransform gUFOEffectTransform;
 #define VFN_s00ff_f8e0(p, slot) (((void**)*(void**)p)[(slot)/4])
@@ -3170,59 +3187,130 @@ void cSPSimulatorPlayerUFO_s00fff6a0::OnStarMoveDone()
     }
 }
 
-// @ 0x00fff8e0
-void* cSPSimulatorPlayerUFO_GetStarRecordUnderMouse(void* self)
+// ---- helpers for 0x00fff8e0 (cSPSimulatorPlayerUFO::GetStarRecordUnderMouse) ----
+struct Noun_s00c8_7040 { int GetItemInstanceID(); };      // 0x00c87040  the star record's flags
+struct C_005c65e0 { int* Get(); };                        // 0x005c65e0  the star record's position
+struct cCursorInfo_s00fff8e0 { int mPad00[2]; int mX; int mY; };
+struct IRendererView_s00fff8e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual cCursorInfo_s00fff8e0* GetCursorInfo();       // +0x1c
+};
+struct IGalaxyCamera_s00fff8e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual float GetZoom();                              // +0x5c
+};
+struct ICameraController_s00fff8e0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual IGalaxyCamera_s00fff8e0* AsInterface(uint32_t id);   // +0x0c
+};
+struct ICameraManager_s00fff8e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual SP::cViewer* GetViewer();                     // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c();
+    virtual ICameraController_s00fff8e0* GetController(uint32_t id);   // +0x40
+};
+struct IApp_s00fff8e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c();
+    virtual ICameraManager_s00fff8e0* CameraManager();    // +0x50
+};
+struct cTribeRelationships_s00fff8e0 { char mPad00[0x2c]; int mState; };
+struct IAttachment_s00fff8e0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(uint32_t id);               // +0x0c
+};
+// eastl::fixed_vector<SP::cMWModel*, 16>
+struct ModelHits_s00fff8e0 {
+    SP::cMWModel** mpBegin;
+    SP::cMWModel** mpEnd;
+    SP::cMWModel** mpCapacity;
+    uint32_t mOverflowAllocator;
+    SP::cMWModel** mpPoolBegin;
+    uint32_t mUnknown14;
+    SP::cMWModel* mBuffer[16];
+
+    ModelHits_s00fff8e0() { mpBegin = mpEnd = mpPoolBegin = mBuffer; mpCapacity = mBuffer + 16; }
+    ~ModelHits_s00fff8e0() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+};
+struct IModelWorld_s00fff8e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual bool FindModelsAlongLine(const cSPVector3& from, const cSPVector3& to, ModelHits_s00fff8e0* models, const SP::cMWPickInfo& info, float radius);   // +0x34
+};
+static inline void* GetAttachedRecord_s00fff8e0(SP::cMWModel* model)
 {
-    char* t = (char*)self;
-    bool bVar4 = true;
-    int ctx = GetUniverseContext();
-    if (ctx == 2) {
-        void* p = SP::TribeRelationshipManager();
-        int st = *(int*)((char*)p + 0x2c);
-        if (st != 1 && st != 2) {
-            void* app = SP::App();
-            void* q = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0(app, 0x50))(app);
-            void* r = ((void*(__thiscall*)(void*, int))VFN_s00ff_f8e0(q, 0x40))(q, 0x1103192);
-            if (r != 0) {
-                void* m = ((void*(__thiscall*)(void*, int))VFN_s00ff_f8e0(r, 0xc))(r, 0x303154cc);
-                if (m != 0) {
-                    void* hud = Renderer_0067dd50();
-                    int info = ((int(__thiscall*)(void*))VFN_s00ff_f8e0(hud, 0x1c))(hud);
-                    void* rec = *(void**)(t + 0x40);
-                    if (*(unsigned char*)((char*)rec + 0x74c) == 0
-                        || *(int*)((char*)info + 8) != gLastHudInfoA
-                        || *(int*)((char*)info + 0xc) != gLastHudInfoB
-                        || *(float*)((char*)m + 0) != 0.0f) {
-                        gLastHudInfoA = *(int*)((char*)info + 8);
-                        gLastHudInfoB = *(int*)((char*)info + 0xc);
-                        float fv = ((float(__thiscall*)(void*))VFN_s00ff_f8e0(m, 0x5c))(m);
-                        *(float*)&g_15b6244 = fv;
-                    } else {
-                        bVar4 = false;
-                        if (gForceStarUpdate == 0)
-                            return gStarRecordUnderMouse;
-                    }
+    IAttachment_s00fff8e0*& attachment = *(IAttachment_s00fff8e0**)&model->mAttachment;
+    return attachment ? attachment->AsInterface(0x3e4353b) : 0;
+}
+static inline float LengthSquared_s00fff8e0(cSPVector3 v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static inline float Length_s00fff8e0(const cSPVector3& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
+static inline cSPVector3 Subtract_s00fff8e0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 Scale_s00fff8e0(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Add_s00fff8e0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+// keeps the end of the line at most maxLength from its start
+static __forceinline void ClampLine_s00fff8e0(const cSPVector3& from, cSPVector3& to, float maxLength)
+{
+    const cSPVector3 delta = Subtract_s00fff8e0(to, from);
+    const float length = Length_s00fff8e0(delta);
+    if (length > maxLength) {
+        const float scale = maxLength / length;
+        const cSPVector3 end = Add_s00fff8e0(Scale_s00fff8e0(delta, scale), from);
+        to.x = end.x; to.y = end.y; to.z = end.z;
+    }
+}
+
+// @ 0x00fff8e0
+void* cSPSimulatorPlayerUFO::GetStarRecordUnderMouse()
+{
+    bool changed = true;
+    int state;
+    if (GetUniverseContext() == 2
+        && (state = ((cTribeRelationships_s00fff8e0*)SP::TribeRelationshipManager())->mState) != 1 && state != 2) {
+        ICameraController_s00fff8e0* controller = ((IApp_s00fff8e0*)SP::App())->CameraManager()->GetController(0x1103192);
+        if (controller) {
+            IGalaxyCamera_s00fff8e0* camera = controller->AsInterface(0x303154cc);
+            if (camera) {
+                cCursorInfo_s00fff8e0* cursor = ((IRendererView_s00fff8e0*)Renderer_0067dd50())->GetCursorInfo();
+                if (mpPlayerUFO->mAtRest && cursor->mX == gLastHudInfoA && cursor->mY == gLastHudInfoB && camera->GetZoom() == gLastZoom) {
+                    changed = false;
+                } else {
+                    gLastHudInfoA = cursor->mX;
+                    gLastHudInfoB = cursor->mY;
+                    gLastZoom = camera->GetZoom();
                 }
             }
-        } else {
-            gLastHudInfoB = -1;
-            gLastHudInfoA = -1;
         }
     } else {
-        gLastHudInfoB = -1;
-        gLastHudInfoA = -1;
+        gLastHudInfoA = gLastHudInfoB = -1;
     }
-    if (bVar4) {
-        gStarRecordUnderMouse = 0;
-        void* app = SP::App();
-        void* q = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0(app, 0x50))(app);
-        void* v = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0(q, 0x1c))(q);
-        float a[8] = {0};
-        FUN_00fff800(v, v, 0, 0, 0);
-        float dx = a[4] - a[0], dy = a[5] - a[1], dz = a[6] - a[2];
-        float dist = dx * dx + dy * dy + dz * dz;
-        (void)dist;
-        (void)0;
+
+    if (changed || gForceStarUpdate) {
+        ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->GetStarRecordUnderMouse();
+        if (changed) {
+            gStarRecordUnderMouse = 0;
+            cSPVector3 from, to;
+            SP::cViewer* viewer = ((IApp_s00fff8e0*)SP::App())->CameraManager()->GetViewer();
+            viewer->GetWorldLineFromCursor(&from, &to);
+            ClampLine_s00fff8e0(from, to, 1000.0f);
+
+            ModelHits_s00fff8e0 models;
+            mpModelWorld->FindModelsAlongLine(from, to, &models,
+                SP::cMWPickInfo(SP::cMWPickInfo::kLevelBoundingSphere, SP::cMWPickInfo::kFlagModelDependent), 0.0f);
+            for (SP::cMWModel** it = models.mpBegin, ** end = models.mpEnd; it != end; ++it) {
+                void* record = GetAttachedRecord_s00fff8e0(*it);
+                if ((((Noun_s00c8_7040*)record)->GetItemInstanceID() & 2)
+                    || LengthSquared_s00fff8e0(Subtract_s00fff8e0(from, *(const cSPVector3*)((C_005c65e0*)record)->Get())) < 10000.0f) {
+                    gStarRecordUnderMouse = record;
+                    break;
+                }
+            }
+        }
     }
     return gStarRecordUnderMouse;
 }
@@ -3277,39 +3365,95 @@ void PartialSort_fffc90(Ref_fffc90* first, Ref_fffc90* middle, Ref_fffc90* last,
 }
 
 
+// ---- helpers for 0x00fffdd0 ----
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/COM/IUnknown32.h"
+#include "eastl/string.h"
+namespace EA { namespace Locale { int SetNumberString(long long value, wchar_t* pBuffer, int bufferCapacity); } }   // 0x00881ae0
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const Quaternion& q); }   // 0x0059c190
+extern wchar_t gEmptyString16[];                          // 0x01667bac
+struct cSpatial_s00fffdd0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const tXformVec& GetPosition();               // +0x2c
+    virtual const Quaternion& GetOrientation();           // +0x30
+};
+struct cUFO_s00fffdd0 {
+    uint8_t mPad00[0x34];
+    cSpatial_s00fffdd0 mSpatial;                          // +0x34
+};
+// the reference-counted text an effect shows
+struct ITextRef_s00fffdd0 {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct cTextRefCount_s00fffdd0 {
+    virtual ~cTextRefCount_s00fffdd0() {}
+    int mRefCount;
+    cTextRefCount_s00fffdd0() : mRefCount(0) {}
+};
+struct cText16_s00fffdd0 : public eastl::string16 {
+    cText16_s00fffdd0() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+};
+struct cEffectText_s00fffdd0 : public ITextRef_s00fffdd0, public cTextRefCount_s00fffdd0 {
+    cText16_s00fffdd0 mText;                              // +0x0c
+    cEffectText_s00fffdd0() {}
+    virtual int AddRef();
+    virtual int Release();
+    void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line) { return ::operator new[](size, name, flags, debugFlags, file, line); }
+    void operator delete(void*, const char*, int, unsigned, const char*, int) {}
+};
+class cSPSimulatorPlayerUFO_s00fffdd0 {
+public:
+    uint8_t mPad00[0x40];
+    cUFO_s00fffdd0* mpPlayerUFO;                          // +0x40
+
+    void ShowAmountEffect(bool gained, int amount);       // 0x00fffdd0
+};
+
 // @ 0x00fffdd0
-void FUN_00fffdd0(void* self, int p1, int p2)
+void cSPSimulatorPlayerUFO_s00fffdd0::ShowAmountEffect(bool gained, int amount)
 {
-    (void)p1; (void)p2;
-    char* t = (char*)self;
-    int ctx = GetUniverseContext();
-    int key;
-    if (ctx == 0) key = (int)0xb2b0ae6a;
-    else if (ctx == 1) key = (int)0x92d2d44f;
-    else if (ctx == 2) key = (int)0x3e43e2d6;
-    else key = p1;
-    void* fx = SP::EffectsManager();
-    void* out = 0;
-    char ok = ((char(__thiscall*)(void*, int, int, void**))VFN_s00ff_f8e0(fx, 0x2c))(fx, key, 0, &out);
-    if (ok) {
-        ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(out, 8))(out, 0);
-        float m[12];
-        m[4] = gUFOEffectTransform.mX;
-        m[5] = gUFOEffectTransform.mY;
-        m[6] = gUFOEffectTransform.mZ;
-        m[7] = 1.0f;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&m[7])->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gUFOEffectTransform.mRotation)));
-        void* e = *(void**)(t + 0x40);
-        void* q = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0((char*)e + 0x34, 0x2c))((char*)e + 0x34);
-        m[4] = ((float*)q)[0];
-        m[5] = ((float*)q)[1];
-        m[6] = ((float*)q)[2];
-        ((void(__thiscall*)(void*, void*))VFN_s00ff_f8e0(out, 0x14))(out, &m[4]);
+    uint32_t effectID;
+    switch (GetUniverseContext()) {
+    case 0: effectID = 0xb2b0ae6a; break;
+    case 1: effectID = 0x92d2d44f; break;
+    case 2: effectID = 0x3e43e2d6; break;
     }
-    if (out != 0)
-        ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(out, 4))(out, 1);
-    if (out != 0)
-        ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(out, 4))(out, 1);
+
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    if (SP::EffectsManager()->CreateVisualEffect(effectID, 0, effect.AsPPTypeParam())) {
+        effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+
+        tXformMsg transform;
+        transform.mFlags = 0;
+        transform.mCount = 0;
+        transform.mf04 = gUFOEffectTransform.mX;
+        transform.mf08 = gUFOEffectTransform.mY;
+        transform.mf0c = gUFOEffectTransform.mZ;
+        transform.mf10 = kRealOne;
+        transform.mMat.Assign(gUFOEffectTransform.mRotation);
+
+        transform.mOffset = mpPlayerUFO->mSpatial.GetPosition();
+        transform.mFlags |= EA::Swarm::cTransform::kHasTranslation;
+        transform.mCount++;
+        rw::math::fpu::Matrix33Template<float, 0> rotation;
+        transform.mMat = *SP::Matrix3FromQuaternion(&rotation, mpPlayerUFO->mSpatial.GetOrientation());
+        transform.mFlags |= EA::Swarm::cTransform::kHasRotation;
+        transform.mCount++;
+        effect->SetRigidTransform(*(const EA::Swarm::cTransform*)&transform);
+
+        wchar_t number[16];
+        EA::Locale::SetNumberString(amount, number, 16);
+        number[15] = 0;
+        EA::AutoRefCount<cEffectText_s00fffdd0> text(new ("Simulator", 0, 0, 0, 0) cEffectText_s00fffdd0());
+        if (gained)
+            text->mText.sprintf(L"%lc%lc%ls", 0x2692, L'+', number);
+        else
+            text->mText.sprintf(L"%lc%lc%ls", 0x268a, L'+', number);
+        effect->SetUnknownParam(EA::Swarm::cIVisualEffect::kParamUnknownUser4, (EA::COM::IUnknown32*)text.get());
+    }
 }
 
 // @ 0x01000000
@@ -3359,6 +3503,215 @@ __declspec(noinline) void FUN_01000dc0(void)
             return;
         }
     }
+}
+
+// ---- helpers for 0x01000eb0 (cSPSimulatorPlayerUFO::UpdateUFO) ----
+int PlayerHasAnyAutoblaster();                            // 0x010299c0
+int FUN_00ad49b0();                                       // 0x00ad49b0  cGameNounManager's vector of UFOs, this in ecx
+extern "C" bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self);   // 0x00c309e0
+namespace SP { struct cSPSpaceToolData_s0104_bcc0 { double FUN_0104be30(); }; }   // 0x0104be30  the tool's range
+class cSPToolData;
+class cSPToolManager_s0105_0bb0 { public: uint32_t __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3); };   // 0x01050bb0
+struct cSpatial_s01000eb0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual cSPVector3& GetPosition();                    // +0x2c
+};
+struct cCombatant_s01000eb0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual SP::cSPSpaceToolData_s0104_bcc0* GetActiveWeapon();   // +0x14
+};
+struct cUFO_s01000eb0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48();
+    virtual unsigned int GetOwnerID();                    // +0x4c
+    uint8_t mPad04[0x34 - 0x04];
+    cSpatial_s01000eb0 mSpatial;                          // +0x34
+    uint8_t mPad38[0x508 - 0x38];
+    cCombatant_s01000eb0 mCombatant;                      // +0x508
+    uint8_t mPad50c[0x714 - 0x50c];
+    int mType;                                            // +0x714
+    uint8_t mPad718[0x76c - 0x718];
+    int mState;                                           // +0x76c
+};
+struct cUFOVector_s01000eb0 { cUFO_s01000eb0** mpBegin; cUFO_s01000eb0** mpEnd; };
+class cSPSimulatorPlayerUFO_s01000eb0 {
+public:
+    uint8_t mPad00[0x40];
+    cUFO_s01000eb0* mpPlayerUFO;                          // +0x40
+    uint8_t mPad44[0xd4 - 0x44];
+    EA::AutoRefCount<tUFOTarget_s00ffd710> mpTarget;      // +0xd4
+
+    void UpdateUFO();                                     // 0x01000eb0
+    void SetTarget(SP::cSPSpaceToolData_s0104_bcc0* weapon, cCombatant_s01000eb0* target)
+    {
+        ((cSPSimulatorPlayerUFO_s00ff_d220*)this)->FUN_00ffd710((int)weapon, target);
+    }
+};
+#define PLAYER_UFO_s01000eb0 ((cSPSimulatorPlayerUFO_s01000eb0*)g_player16dba14)
+static inline cUFOVector_s01000eb0& GetUFOs_s01000eb0(SP::cGameNounManager* manager)
+{
+    return *(cUFOVector_s01000eb0*)((int (__thiscall*)(void*))FUN_00ad49b0)(manager);
+}
+static inline bool IsHostileOwner_s01000eb0(cUFO_s01000eb0* ufo)
+{
+    cEmpire* empire = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ufo->GetOwnerID());
+    return empire == 0 || cEmpireIsHostileToPlayer(empire);
+}
+static inline float LengthSquared_s01000eb0(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// @ 0x01000eb0
+void cSPSimulatorPlayerUFO_s01000eb0::UpdateUFO()
+{
+    cUFO_s01000eb0* ufo = PLAYER_UFO_s01000eb0->mpPlayerUFO;
+    if (ufo->mState == 3 || !(unsigned char)PlayerHasAnyAutoblaster())
+        return;
+
+    if (ufo->mCombatant.GetActiveWeapon() == 0)
+        ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)this)->OnContextChange(GetUniverseContext());
+    SP::cSPSpaceToolData_s0104_bcc0* weapon = ufo->mCombatant.GetActiveWeapon();
+    if (weapon == 0)
+        return;
+
+    tUFOTarget_s00ffd710* target = PLAYER_UFO_s01000eb0->mpTarget;
+    if (GetUniverseContext() != 0) {
+        if (target) {
+            const float range = (float)weapon->FUN_0104be30();
+            const cSPVector3& targetPos = ((cSpatial_s01000eb0*)target->GetModel())->GetPosition();
+            const cSPVector3& ufoPos = ufo->mSpatial.GetPosition();
+            const cSPVector3 delta(ufoPos.x - targetPos.x, ufoPos.y - targetPos.y, ufoPos.z - targetPos.z);
+            const float distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+            if (distance > range) {
+                PLAYER_UFO_s01000eb0->SetTarget(0, 0);
+                target = 0;
+            }
+        }
+        if (target == 0) {
+            cUFOVector_s01000eb0& ufos = GetUFOs_s01000eb0(SP::NounManager());
+            const cSPVector3& ufoPos = ufo->mSpatial.GetPosition();
+            float closestDistance = 3.402823466e+38f;
+            cUFO_s01000eb0* closest = 0;
+            for (cUFO_s01000eb0** it = ufos.mpBegin; it != ufos.mpEnd; ++it) {
+                cUFO_s01000eb0* candidate = *it;
+                if (candidate->mType == 8 && candidate->mState != 3) {
+                    const cSPVector3& position = candidate->mSpatial.GetPosition();
+                    const cSPVector3 delta(ufoPos.x - position.x, ufoPos.y - position.y, ufoPos.z - position.z);
+                    const float distance = LengthSquared_s01000eb0(delta);
+                    if (closestDistance > distance && IsHostileOwner_s01000eb0(candidate)) {
+                        closestDistance = distance;
+                        closest = candidate;
+                    }
+                }
+            }
+            if (closest) {
+                PLAYER_UFO_s01000eb0->SetTarget(weapon, &closest->mCombatant);
+                target = PLAYER_UFO_s01000eb0->mpTarget;
+            }
+        }
+    }
+    if (target)
+        ((cSPToolManager_s0105_0bb0*)SP::ToolManager())->PlayerUseToolStart((cSPToolData*)weapon, &((cSpatial_s01000eb0*)target->GetModel())->GetPosition().x, 0);
+}
+
+// ---- helpers for 0x01001110 (cSPSimulatorPlayerUFO::Shutdown) ----
+namespace SP { class cMWModel_s005f_2780; }
+namespace EA { template <class T> class AutoRefCount_s005f_2780; }
+namespace eastl { template <class T> class vector_s005f_2780 { public: void DoDestroyValues(T* first, T* last); }; }   // 0x005f3680
+struct ModelRef_s01001110 { SP::cMWModel* mpObject; };
+extern "C" ModelRef_s01001110* copy_refs_005f4e10(ModelRef_s01001110* first, ModelRef_s01001110* last, ModelRef_s01001110* out) throw(...);   // 0x005f4e10
+// eastl::vector<EA::AutoRefCount<SP::cMWModel> >
+struct ModelVector_s01001110 {
+    ModelRef_s01001110* mpBegin;
+    ModelRef_s01001110* mpEnd;
+    ModelRef_s01001110* mpCapacity;
+    uint32_t mAllocator[2];
+
+    int size() const { return (int)(mpEnd - mpBegin); }
+    SP::cMWModel* operator[](int i) const { return mpBegin[i].mpObject; }
+    void DoDestroyValues(ModelRef_s01001110* first, ModelRef_s01001110* last)
+    {
+        typedef EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780> Element;
+        ((eastl::vector_s005f_2780<Element>*)this)->DoDestroyValues((Element*)first, (Element*)last);
+    }
+    ModelRef_s01001110* erase(ModelRef_s01001110* first, ModelRef_s01001110* last)
+    {
+        ModelRef_s01001110* const position = copy_refs_005f4e10(last, mpEnd, first);
+        DoDestroyValues(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct ISimTicker_s01001110 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void RemoveTickable(void* tickable);          // +0x54
+};
+class cSPSimulatorPlayerUFO_s01001110 {
+public:
+    void*   mpVtable;                                     // +0x00
+    uint8_t mPad04[0x2c - 0x04];                          // +0x04
+    EA::Messaging::AutoHandler mAutoHandler;              // +0x2c
+    EA::AutoRefCount<tUFOPlanet_s00ffd710> mpPlayerUFO;   // +0x40
+    uint8_t mPad44[0x58 - 0x44];                          // +0x44
+    ModelVector_s01001110 mHitSpheres;                    // +0x58
+    EA::AutoRefCount<tUFOPlanet_s00ffd710> mpModelWorld;  // +0x6c
+    uint8_t mPad70[0xa8 - 0x70];                          // +0x70
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mEffects[4];  // +0xa8
+    uint8_t mPadB8[0xd0 - 0xb8];                          // +0xb8
+    EA::AutoRefCount<tUFOTarget_s00ffd710> mpD0;          // +0xd0
+    EA::AutoRefCount<tUFOTarget_s00ffd710> mpD4;          // +0xd4
+    EA::AutoRefCount<tUFOTarget_s00ffd710> mpD8;          // +0xd8
+    EA::AutoRefCount<tUFOPlanet_s00ffd710> mpDc;          // +0xdc
+
+    void Shutdown();                                      // 0x01001110
+};
+inline void RemoveAutoHandler_s01001110(EA::Messaging::AutoHandler& handler)
+{
+    if (handler.mpServer) {
+        EA::Messaging::Server* const server = handler.mpServer;
+        handler.mpServer = 0;
+        EA::Messaging::RemoveHandler(server, handler.mpHandler, handler.mpIdArray, handler.mnIdArrayCount, handler.mnPriority);
+    }
+}
+inline void StopEffect_s01001110(EA::AutoRefCount<EA::Swarm::cIVisualEffect>& effect)
+{
+    if (effect && effect->IsRunning())
+        effect->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+    effect = 0;
+}
+
+// @ 0x01001110
+void cSPSimulatorPlayerUFO_s01001110::Shutdown()
+{
+    RemoveAutoHandler_s01001110(mAutoHandler);
+    ((ISimTicker_s01001110*)SP::SimTicker())->RemoveTickable(this);
+
+    mpD0 = 0;
+    mpD4 = 0;
+    mpD8 = 0;
+    mpDc = 0;
+    if (mpPlayerUFO) {
+        SP::NounManager()->RemoveNoun((SP::cGameData*)mpPlayerUFO.get());
+        mpPlayerUFO = 0;
+    }
+
+    for (int i = 0; i < mHitSpheres.size(); ++i) {
+        mHitSpheres[i]->mWorld->SetInWorld(mHitSpheres[i], false);
+        mHitSpheres[i]->mAttachment = 0;
+    }
+    mHitSpheres.clear();
+
+    SP::ModelManager()->RemoveModelWorld(0x56723400);
+    mpModelWorld = 0;
+
+    StopEffect_s01001110(mEffects[0]);
+    StopEffect_s01001110(mEffects[1]);
+    StopEffect_s01001110(mEffects[2]);
+    StopEffect_s01001110(mEffects[3]);
 }
 
 // ---- helpers for 0x01001360 (il2c-lifted, slice s01001360) ----
@@ -4343,7 +4696,7 @@ UFOTuning gUFOTuning = { 3.0f, 0.01f, 3.0f, { 0.03f, 0.015f, 0.1f }, { 0.3f, 0.0
 float gCameraDistanceScale = 5.0f;
 unsigned char gForceStarUpdate = 0;
 void* gStarRecordUnderMouse = 0;
-int gLastHudInfoB = -1, gLastHudInfoA = -1;
+
 UFOEffectTransform gUFOEffectTransform;
 
 // globals this file uses, with the values the game starts with
@@ -4379,6 +4732,5 @@ uint32_t kHealthUpgrade8 = 0;  // 0x016dbea4
 uint32_t kHealthUpgrade9 = 0;  // 0x016dbeb0
 SimUniverse* gSimUniverse = 0;  // 0x016dc798
 extern "C" uint32_t kHealthUpgrade10 = 0;  // 0x016dbebc
-extern "C" int g_15b6244 = -1082130432;  // 0x015b6244
 extern "C" uint32_t kEnergyUpgrade10 = 0;  // 0x016dbe14
 extern "C" int g_id16dbb14 = 0;  // 0x016dbb14

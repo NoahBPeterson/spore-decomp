@@ -1,3 +1,2 @@
-005b8690 274 OnMouseDown: full control flow/calls present; limb-construction inlining and stack slot layout differ
 005b8da0 325 GenerateLimbs: full control flow/calls present; local eastl vector build and inline schedule differ
 005b8fb0 1140 DoOnMouseMove: complete; chk 1111 vs 1140, 846-byte instruction diff (frame 0x54 vs 0x58, matrix/dir temporary slot placement, SSE scheduling of the normal/dot product, maxss/minss clamp lowering differs); equivalence WEAK 355 valid, 27.5% cov, no mismatch. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

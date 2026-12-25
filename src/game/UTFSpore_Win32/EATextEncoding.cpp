@@ -90,7 +90,8 @@ __declspec(noinline) int Strlen32(const int* p)
 
 // @ 0x0093c730
 namespace EA { namespace Text {
-int DetectEncoding(const unsigned char* p, unsigned count)
+// Both callers in retail push two more arguments, which this function does not read.
+int DetectEncoding(const unsigned char* p, unsigned count, int, int)
 {
     int result = 8;
     if (count > 1) {

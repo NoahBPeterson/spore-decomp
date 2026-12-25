@@ -75,3 +75,4 @@
 ../src/game/SPGonzago/_at_00ab0000.cpp  ??0ConfigObj@@QAE@XZ  00abbaa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ??0cRibbonEffect_s00ab9220@@QAE@PAX@Z  00ab9720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ??0cParticlesEffect@Swarm@EA@@QAE@PAUcParticlesDescription_s00ab0590@12@PAX@Z  00ab0790  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ?Accumulate@D@s00abc1a0_ns@@QAEXPAMPAI@Z  00abcc50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

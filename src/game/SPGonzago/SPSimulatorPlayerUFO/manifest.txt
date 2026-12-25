@@ -30,3 +30,7 @@
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffc4e0@@YGHPAUICiv@@PAX@Z  00ffc4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffd710@cSPSimulatorPlayerUFO_s00ff_d220@@QAEXHPAX@Z  00ffd710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?GetMaxTravelDistance@cSPSimulatorPlayerUFO@@QAEMXZ  00ffbfc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?GetStarRecordUnderMouse@cSPSimulatorPlayerUFO@@QAEPAXXZ  00fff8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?ShowAmountEffect@cSPSimulatorPlayerUFO_s00fffdd0@@QAEX_NH@Z  00fffdd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?UpdateUFO@cSPSimulatorPlayerUFO_s01000eb0@@QAEXXZ  01000eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?Shutdown@cSPSimulatorPlayerUFO_s01001110@@QAEXXZ  01001110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

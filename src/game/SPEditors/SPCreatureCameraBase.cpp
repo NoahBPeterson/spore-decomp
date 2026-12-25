@@ -921,48 +921,58 @@ void SP::cCreatureCameraBase::UpdateDesiredLookAt()
     *(cSPVector3_s0062_4fb0*)&mCameraData.avatarPosition = lookAt;
 }
 
+inline cSPVector3 ScaledVector(const cSPVector3& v, float scale)
+{
+    cSPVector3 r;
+    r.x = v.x * scale;
+    r.y = v.y * scale;
+    r.z = v.z * scale;
+    return r;
+}
+inline RwVector3 VectorDifference(const cSPVector3& a, const cSPVector3& b)
+{
+    RwVector3 difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
+inline cSPVector3 VectorSum(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+inline void AddVector(cSPVector3& sum, const cSPVector3& v) { sum.x += v.x; sum.y += v.y; sum.z += v.z; }
+inline void SetVector(cSPVector3& to, cSPVector3 from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+inline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline float VectorLengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
 // @ 0x00625bf0
 #include <math.h>
 namespace SP {
 void cCreatureCameraBase_s0062_4fb0::UpdateVelocity()
 {
-    float f = (float)exp((double)(mCameraData.dt / kHalfLifeTime) * (double)-0.30103f);
-    mCameraData.newPlatformVelocity.x = mCameraData.platformVelocity.x * f;
-    mCameraData.newPlatformVelocity.y = mCameraData.platformVelocity.y * f;
-    mCameraData.newPlatformVelocity.z = mCameraData.platformVelocity.z * f;
-    if (sqrtf(mCameraData.newPlatformVelocity.x * mCameraData.newPlatformVelocity.x +
-              mCameraData.newPlatformVelocity.y * mCameraData.newPlatformVelocity.y +
-              mCameraData.newPlatformVelocity.z * mCameraData.newPlatformVelocity.z) < 0.01f) {
+    SetVector((cSPVector3&)mCameraData.newPlatformVelocity, ScaledVector((cSPVector3&)mCameraData.platformVelocity, (float)exp(mCameraData.dt / kHalfLifeTime * -0.30103f)));
+    if (VectorLength((cSPVector3&)mCameraData.newPlatformVelocity) < 0.01f)
         mCameraData.newPlatformVelocity = kZeroVector;
-    }
-    volatile float dz = mCameraData.desiredPosition.z - mCameraData.platformPosition.z;
-    volatile float dy = mCameraData.desiredPosition.y - mCameraData.platformPosition.y;
-    volatile float dx = mCameraData.desiredPosition.x - mCameraData.platformPosition.x;
-    if (0.01f < sqrtf(dz * dz + dy * dy + dx * dx)) {
-        volatile float inv = 1.0f / kVelocityRate;
-        float maxDelta = kVelocityAccel * mCameraData.dt;
-        volatile float pz = dz * inv;
-        volatile float px = inv * dx;
-        volatile float py = dy * inv;
-        float vz = pz - mCameraData.newPlatformVelocity.z;
-        float vx = px - mCameraData.newPlatformVelocity.x;
-        float vy = py - mCameraData.newPlatformVelocity.y;
-        volatile float lenSq = vz * vz + vy * vy;
-        lenSq = lenSq + vx * vx;
-        if (maxDelta * maxDelta < lenSq) {
-            float s = maxDelta / sqrtf(lenSq);
-            vx = vx * s;
-            vy = vy * s;
-            vz = s * vz;
+
+    // Accelerate towards the velocity that reaches the desired position, by at most kVelocityAccel.
+    cSPVector3 change = VectorDifference((cSPVector3&)mCameraData.desiredPosition, (cSPVector3&)mCameraData.platformPosition);
+    if (VectorLength(change) > 0.01f) {
+        SetVector(change, VectorDifference(ScaledVector(change, 1.0f / kVelocityRate), (cSPVector3&)mCameraData.newPlatformVelocity));
+        const float maxChange = kVelocityAccel * mCameraData.dt;
+        const float lengthSquared = VectorLengthSquared(change);
+        if (lengthSquared > maxChange * maxChange) {
+            const float scale = maxChange / sqrtf(lengthSquared);
+            change.x *= scale;
+            change.y *= scale;
+            change.z *= scale;
         }
-        mCameraData.newPlatformVelocity.x = vx + mCameraData.newPlatformVelocity.x;
-        mCameraData.newPlatformVelocity.y = vy + mCameraData.newPlatformVelocity.y;
-        mCameraData.newPlatformVelocity.z = vz + mCameraData.newPlatformVelocity.z;
+        AddVector((cSPVector3&)mCameraData.newPlatformVelocity, change);
     }
-    float dt = mCameraData.dt;
-    mCameraData.newPlatformPosition.x = mCameraData.platformPosition.x + dt * mCameraData.newPlatformVelocity.x;
-    mCameraData.newPlatformPosition.y = mCameraData.platformPosition.y + mCameraData.newPlatformVelocity.y * dt;
-    mCameraData.newPlatformPosition.z = mCameraData.platformPosition.z + mCameraData.newPlatformVelocity.z * dt;
+
+    const cSPVector3& velocity = (cSPVector3&)mCameraData.newPlatformVelocity;
+    SetVector((cSPVector3&)mCameraData.newPlatformPosition,
+              VectorSum((cSPVector3&)mCameraData.platformPosition,
+                        cSPVector3(velocity.x * mCameraData.dt, velocity.y * mCameraData.dt, velocity.z * mCameraData.dt)));
 }
 }  // namespace SP
 

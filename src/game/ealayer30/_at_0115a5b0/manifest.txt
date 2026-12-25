@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 ../src/game/ealayer30/_at_0115a5b0.cpp  ?GetFrameLength@EALayer3Header@core@audio@rw@@QAEHXZ  0115b440  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/ealayer30/_at_0115a5b0.cpp  ?FlushScratch2@@YAXPAVcMixRamp@@HPAPAM@Z  01159030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/_at_0115a5b0.cpp  ?Reconstruct@@YAXPBMH0PAMH@Z  01158d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

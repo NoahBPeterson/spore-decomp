@@ -171,3 +171,5 @@
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ecc550@@YIXPAX@Z  00ecc550  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00eca4b0@@YAPAHPAHI0@Z  00eca4b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00eca9c0@@YAXXZ  00eca9c0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec1d80@SP@@YA_NPAVcSPCreatureBase@1@HIHMPAUPickupState@1@@Z  00ec1d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec3880@@YA_NPAUCCreature_s00ec30e0@@HHHEPAUCollector_s00ec30e0@@@Z  00ec3880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

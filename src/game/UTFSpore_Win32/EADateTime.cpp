@@ -22,66 +22,17 @@ extern "C" int64_t  __stdcall _allmul(int, int, int, int);          // lib_crt::
 extern "C" const int g_143e494[43] = { 0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365, 0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366, 793138261, 1766211909, 1766090092, 1952671090, 796488303, 1920233029, 1852393081, 1952531556, 97, -1, 1684104530, 1701996868, 1919906915, 1634222969, 1936025454, 87 };   // 0x0143E494: [2][13] cumulative month days, and from +8 (0x0143E49C) the month-end days
 #define kCumMonthDays (g_143e494)       // [2][13]
 static const int* const kCumMonthDaysPlain = (const int*)0x0143E494;   // [2][13], as the other functions here spell it
-#define kMonthDays    (g_143e494 + 2)   // 0x0143E49C [2][13]
 class DateTime {
 public:
     int64_t mnSeconds;   // +0x00
 
-    __declspec(noinline) int GetParameter(int which);                 // 0x92df80
+    int GetParameter(int which) const { return ((const EA::DateTime::DateTime*)this)->GetParameter((EA::DateTime::Parameter)which); }   // 0x0092df80, EADateTime_GetParameter.cpp
     __declspec(noinline) unsigned SetDate(unsigned int year, unsigned int month, int day, int hour,
                      int minute, unsigned int second);                // 0x92e200
 };
 static inline int Hi(int64_t v) { return *((const int*)&v + 1); }
 int __cdecl FUN_0092df40(unsigned int year);  // 0x0092df40 (defined below; used by a stub's inline body)
-static inline int Lo(int64_t v);  // 0x0092df80 (defined below; used by a stub's inline body)
-#if _M_IX86_FP == 1  // 0x92df80 is compiled with /arch:SSE; other rows of this file are not
-__declspec(noinline) int DateTime::GetParameter(int which)
-{
-    switch (which) {
-    case 1: {
-        int64_t days  = mnSeconds / 86400;
-        days += (days / 365 - 1) / 100 - (days / 365 - 1) / 400 - (days / 365 - 1) / 4;
-        return (int)((days - 1) / 365) + 1;
-    }
-    case 2: {
-        const unsigned int year      = (unsigned int)GetParameter(1);
-        const unsigned int dayOfYear = (unsigned int)GetParameter(5);
-        const unsigned char leap     = (unsigned char)FUN_0092df40(year);
-        for (int i = 1; i <= 12; ++i) {
-            if (dayOfYear <= (unsigned int)kMonthDays[leap * 0xd + i - 1])
-                return i;
-        }
-        /* falls through */
-    }
-    case 5: {
-        const unsigned int year = (unsigned int)GetParameter(1);
-        const int64_t days = mnSeconds / 86400;
-        return (int)((unsigned int)days - (year - 1) / 400 - (year - 1) * 365 - (year - 1) / 4 + (year - 1) / 100);
-    }
-    case 6: {
-        const unsigned int year  = (unsigned int)GetParameter(1);
-        const int month = GetParameter(2);
-        const int doy   = GetParameter(5);
-        const unsigned char leap = (unsigned char)FUN_0092df40(year);
-        return doy - kCumMonthDays[leap * 0xd + month];
-    }
-    case 7:
-        return (int)((mnSeconds / 86400) % 7) + 1;
-    case 8:
-        return (int)((mnSeconds / 3600) % 24);
-    case 9:
-        return (int)((mnSeconds / 60) % 60);
-    case 10:
-        return (int)(mnSeconds % 60);
-    case 3:
-        return (GetParameter(5) - 1U) / 7 + 1;
-    case 4:
-        return (GetParameter(6) - 1U) / 7 + 1;
-    default:
-        return 0;
-    }
-}
-#endif
+static inline int Lo(int64_t v);
 // ---- items of slice s0092d3e0 end
 
 // ---- items of slice s0092e3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -100,7 +51,6 @@ int __cdecl FUN_0092df40(unsigned int year)
     return 1;
 }
 
-// @ 0x0092df80
 static inline int Lo(int64_t v)
 { return *(const int*)&v; }
 

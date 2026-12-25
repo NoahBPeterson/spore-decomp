@@ -2246,6 +2246,24 @@ void cSim_s00bb_9ad0::FUN_00bb9ad0(int a0) { field = a0; }
 struct cStarRecord_s00bb_9af0 { char pad[92]; unsigned m; bool TestFlag(unsigned mask); };
 bool cStarRecord_s00bb_9af0::TestFlag(unsigned mask) { return (m & mask) != 0; }
 
+// @ 0x00bb9b00
+namespace n00bb9950 {
+struct String16;
+struct cStarRecord {
+    unsigned char mPad00[0x5c];                                 // +0x00
+    unsigned int mFlags;                                        // +0x5c
+    String16* EnsureName();                                     // _at_00bb0000.cpp
+    void SetFlags(unsigned int mask, bool on);
+};
+void cStarRecord::SetFlags(unsigned int mask, bool on)
+{
+    if (on)
+        mFlags |= mask;
+    else
+        mFlags &= ~mask;
+}
+}
+
 // @ 0x00bb9b80
 #pragma pack(push, 1)
 struct MC_s00bb_9b80 { char pad[0x74]; int field; void* f_00bb9b80(); };
@@ -2425,15 +2443,12 @@ int* C_00bd81a0::Get() { return &field; }
 
 // @ 0x00bd81d0
 #pragma pack(push, 1)
-struct cCity_s00bd_81d0 { char pad[0x540]; int field; int GetVehicleSpecialty(); };
+struct cCity_s00bd_81d0 { char pad[0x2f0]; int mCityData; char pad2f4[0x540 - 0x2f4]; int field; int GetVehicleSpecialty(); void SetCityData(int a0); };
 #pragma pack(pop)
 int cCity_s00bd_81d0::GetVehicleSpecialty() { return field; }
 
 // @ 0x00bd81e0
-#pragma pack(push, 1)
-struct cCity_s00bd_81e0 { char pad[0x2f0]; int field; void SetCityData(int a0); };
-#pragma pack(pop)
-void cCity_s00bd_81e0::SetCityData(int a0) { field = a0; }
+void cCity_s00bd_81d0::SetCityData(int a0) { mCityData = a0; }
 
 // @ 0x00bd81f0
 struct Any;
@@ -3402,7 +3417,6 @@ struct EditObj { char pad[72]; M_00c8b370_00989360* p; void Active(); };
 void EditObj::Active() { ((SP::cStarRecord*)p)->GetStarterWorldID(); }
 
 // @ 0x00c8b540
-namespace n00bb9950 { struct String16; struct cStarRecord { String16* EnsureName(); }; }   // _at_00bb0000.cpp
 struct M_00c8b540_00bb9de0 { __forceinline void FUN_00bb9de0() { ((n00bb9950::cStarRecord*)this)->EnsureName(); } };
 struct Obj48 { char pad[72]; M_00c8b540_00bb9de0* p; void GetName(); };
 void Obj48::GetName() { p->FUN_00bb9de0(); }
@@ -4356,7 +4370,7 @@ int cGameModeState_s0104_bd80::Get17c() { return field; }
 
 // @ 0x0104bd90
 #pragma pack(push, 1)
-struct cSPSpaceToolData_s0104_bd90 { char pad[0x188]; int field; int GetProjectileMotion(); };
+struct cSPSpaceToolData_s0104_bd90 { char pad[0x188]; int field; char pad18c[0x1d0 - 0x18c]; float mDamageRadius; int GetProjectileMotion(); float GetDamageRadius(); };
 #pragma pack(pop)
 int cSPSpaceToolData_s0104_bd90::GetProjectileMotion() { return field; }
 
@@ -4373,10 +4387,7 @@ struct SpaceTool_s0104_bdc0 { char pad[0x1b8]; float field; float Get0b(); };
 float SpaceTool_s0104_bdc0::Get0b() { return field; }
 
 // @ 0x0104be40
-#pragma pack(push, 1)
-struct cSPSpaceToolData_s0104_be40 { char pad[0x1d0]; float field; float GetDamageRadius(); };
-#pragma pack(pop)
-float cSPSpaceToolData_s0104_be40::GetDamageRadius() { return field; }
+float cSPSpaceToolData_s0104_bd90::GetDamageRadius() { return mDamageRadius; }
 
 // @ 0x0104be50
 #pragma pack(push, 1)

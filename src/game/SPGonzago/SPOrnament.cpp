@@ -19,6 +19,7 @@ extern "C" char g_013f94d4[];            // 0x013f94d4
 
 #include "SP/GameNounManagerHelpers.h"
 #include "game/types.h"
+#include "SP/cIModelWorld.h"
 #include "sse_helpers.h"
 #include "SP/cGameData.h"
 #include "SP/DirtyState.h"
@@ -791,6 +792,35 @@ struct SpatialBody {
     uint8_t      pad000[0xd4];           // +0x000..+0xd3
     ModelList    mModels;                // +0xd4
 };
+#include "cSPVector3.h"
+struct SpUIntVector { void DoInsertValue(unsigned int* position, const unsigned int& value); };  // 0x004558a0, defined in UTFSpore_Win32/instantiate.cpp
+struct tSegmentVector {                  // eastl::vector<unsigned int>
+    uint32_t* mpBegin;                   // +0x00
+    uint32_t* mpEnd;                     // +0x04
+    uint32_t* mpCapacity;                // +0x08
+    uint32_t  mAllocator[2];             // +0x0c
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) uint32_t(value);
+        else
+            ((SpUIntVector*)this)->DoInsertValue((unsigned int*)mpEnd, (const unsigned int&)value);
+    }
+};
+struct tColorVector {                    // eastl::vector<cSPColorRGB>
+    cSPVector3* mpBegin;                 // +0x00
+    cSPVector3* mpEnd;                   // +0x04
+    cSPVector3* mpCapacity;              // +0x08
+    uint32_t    mAllocator[2];           // +0x0c
+    void push_back(const cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) cSPVector3(value);
+        else
+            ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(mpEnd, value);
+    }
+};
 struct TotemPole {
     uint32_t     pad00[0xd];             // +0x00..+0x33 (cGameData base)
     SpatialPrefix mSpatial;              // +0x34 (size 0xa0, ends at +0xd4)
@@ -798,13 +828,9 @@ struct TotemPole {
     uint32_t     padD8[0xc];             // +0xd8..+0x107
     ModelList    mModels;                // +0x108 (begin/end/cap)
     uint32_t     pad114[2];              // +0x114..+0x11b
-    uint32_t*    mSegmentsBegin;         // +0x11c
-    uint32_t*    mSegmentsEnd;           // +0x120
-    uint32_t*    mSegmentsCap;           // +0x124
-    uint32_t     pad128[2];              // +0x128..+0x12f
-    Vector3*        mColorsBegin;           // +0x130
-    Vector3*        mColorsEnd;             // +0x134
-    Vector3*        mColorsCap;             // +0x138
+    tSegmentVector mSegments;            // +0x11c
+    tColorVector   mColors;              // +0x130
+    void         AddSegment(unsigned int nMode, const Vector3& rColor); // 0x00c8dc10
     bool         PostDataLoadBase(unsigned int nID) const; // 0x00b183f0 (thiscall)
     bool         PostDataLoad(unsigned int nID);          // 0x00c8df10 (thiscall)
 };
@@ -1525,95 +1551,61 @@ void __cdecl F8db30(IOObject* pStream, Vec0C* pVec)
     pStream->v07();
 }
 
-// @ 0x00c8dc10
-void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const Vector3& rColor)
+static __forceinline cSPVector3 Difference(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Length(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline void UpdateBoundingRadius(SpatialPrefix& spatial)
 {
-    if (pSelf->mpModelFactory_d4 != 0) {
-        IRawIface* pFactory = (IRawIface*)pSelf->mpModelFactory_d4;
+    cSPVector3 center((spatial.mExtentsMin.x + spatial.mExtentsMax.x) * 0.5f,
+                      (spatial.mExtentsMin.y + spatial.mExtentsMax.y) * 0.5f,
+                      (spatial.mExtentsMin.z + spatial.mExtentsMax.z) * 0.5f);
+    cSPVector3 toMax(Difference(spatial.mExtentsMax, center));
+    cSPVector3 toMin(Difference(spatial.mExtentsMin, center));
+    float maxLength = Length(toMax);
+    float minLength = Length(toMin);
+    spatial.mBoundingRadius = tMax(maxLength, minLength);
+}
+static __forceinline void SetFlag(uint32_t& flags, uint32_t bit) { flags |= bit; }
+struct cGameNounRef {
+    virtual void AddRef();                                                             // +0x00
+    virtual void Release();                                                            // +0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void* GetNounObject();                                                     // +0x20
+};
+// @ 0x00c8dc10
+void TotemPole::AddSegment(unsigned int nMode, const Vector3& rColor)
+{
+    if (mpModelFactory_d4) {
+        SP::cIModelWorld* pWorld = (SP::cIModelWorld*)mpModelFactory_d4;
         MWModel* pModel = 0;
         switch (nMode) {
         case 0:
-            pModel = (MWModel*)((void*(__thiscall*)(void*, unsigned int, unsigned int, int))
-                                (*(void***)pFactory)[0x0c / 4])(pFactory, 0xa1001c58, 0xf37c24e6, 2);
+            pModel = (MWModel*)pWorld->CreateModel(0xa1001c58, 0xf37c24e6, 2);
             break;
         case 1:
-            pModel = (MWModel*)((void*(__thiscall*)(void*, unsigned int, unsigned int, int))
-                                (*(void***)pFactory)[0x0c / 4])(pFactory, 0xbcb8a199, 0xf37c24e6, 2);
+            pModel = (MWModel*)pWorld->CreateModel(0xbcb8a199, 0xf37c24e6, 2);
             break;
         }
-        {
-            if (pModel != 0) {
-                unsigned int nSeg = (unsigned int)(pSelf->mSegmentsEnd - pSelf->mSegmentsBegin);
-                ((MWModelSlot*)&pSelf->mModels.mBegin[nSeg])->Assign(pModel);
-                {
-                    MWModel* pOld = (MWModel*)pModel->mpOwner;
-                    if (pOld != (MWModel*)pSelf) {
-                        (*(void(__thiscall**)(void*))*(void***)pSelf)(pSelf);
-                        pModel->mpOwner = pSelf;
-                        if (pOld != 0) {
-                            ((void(__thiscall*)(void*))(*(void***)pOld)[1])(pOld);
-                        }
-                    }
-                }
-                pModel->mAttachment = (void*)((void*(__thiscall*)(void*))(*(void***)pSelf)[0x20 / 4])(pSelf);
-                pModel->mFlags |= 4;
-                pModel->mColor.x = rColor.x;
-                pModel->mColor.y = rColor.y;
-                pModel->mColor.z = rColor.z;
-                if ((pModel->mb06 & 1) != 0) {
-                    pSelf->mSpatial.mExtentsMax.z =
-                        (pModel->mCameraLOD - pModel->mBBoxMaxY) + pSelf->mSpatial.mExtentsMax.z;
-                    {
-                        float fMidX = (pSelf->mSpatial.mExtentsMin.x + pSelf->mSpatial.mExtentsMax.x) * DAT_01471064;
-                        float fMidY = (pSelf->mSpatial.mExtentsMin.y + pSelf->mSpatial.mExtentsMax.y) * DAT_01471064;
-                        float fMidZ = (pSelf->mSpatial.mExtentsMin.z + pSelf->mSpatial.mExtentsMax.z) * DAT_01471064;
-                        float fA = ((pSelf->mSpatial.mExtentsMax.y - fMidY) * (pSelf->mSpatial.mExtentsMax.y - fMidY))
-                                 + ((pSelf->mSpatial.mExtentsMax.z - fMidZ) * (pSelf->mSpatial.mExtentsMax.z - fMidZ))
-                                 + ((pSelf->mSpatial.mExtentsMax.x - fMidX) * (pSelf->mSpatial.mExtentsMax.x - fMidX));
-                        float fB = ((pSelf->mSpatial.mExtentsMin.y - fMidY) * (pSelf->mSpatial.mExtentsMin.y - fMidY))
-                                 + ((pSelf->mSpatial.mExtentsMin.z - fMidZ) * (pSelf->mSpatial.mExtentsMin.z - fMidZ))
-                                 + ((pSelf->mSpatial.mExtentsMin.x - fMidX) * (pSelf->mSpatial.mExtentsMin.x - fMidX));
-                        float fR = (float)sqrt((double)fA);
-                        float fL = (float)sqrt((double)fB);
-                        pSelf->mSpatial.mBoundingRadius = (fL <= fR) ? fR : fL;
-                    }
-                }
-                pSelf->mSpatial.mbFlag_74 = 1;
+        if (pModel) {
+            ((MWModelSlot*)&mModels.mBegin[mSegments.size()])->Assign(pModel);
+            cGameNounRef* pOldOwner = (cGameNounRef*)pModel->mpOwner;
+            if ((cGameNounRef*)this != pOldOwner) {
+                ((cGameNounRef*)this)->AddRef();
+                pModel->mpOwner = this;
+                if (pOldOwner)
+                    pOldOwner->Release();
             }
+            pModel->mAttachment = ((cGameNounRef*)this)->GetNounObject();
+            SetFlag(pModel->mFlags, 4);
+            pModel->mColor = rColor;
+            if (pModel->mb06 & 1) {
+                mSpatial.mExtentsMax.z = mSpatial.mExtentsMax.z + (pModel->mCameraLOD - pModel->mBBoxMaxY);
+                UpdateBoundingRadius(mSpatial);
+            }
+            mSpatial.mbFlag_74 = 1;
         }
     }
-    {
-        uint32_t* pEnd = pSelf->mSegmentsEnd;
-        if (pEnd < pSelf->mSegmentsCap) {
-            pSelf->mSegmentsEnd = pEnd + 1;
-            if (pEnd != 0) {
-                *pEnd = nMode;
-            }
-        } else {
-            U32Vec* pSegVec = (U32Vec*)&pSelf->mSegmentsBegin;
-            pSegVec->mBegin = pSelf->mSegmentsBegin;
-            pSegVec->mEnd = pSelf->mSegmentsEnd;
-            pSegVec->mCap = pSelf->mSegmentsCap;
-            pSegVec->DoInsertValue(pEnd, nMode);
-        }
-    }
-    {
-        Vector3* pEnd = pSelf->mColorsEnd;
-        if (pEnd < pSelf->mColorsCap) {
-            pSelf->mColorsEnd = pEnd + 1;
-            if (pEnd != 0) {
-                pEnd->x = rColor.x;
-                pEnd->y = rColor.y;
-                pEnd->z = rColor.z;
-            }
-        } else {
-            Vec0C* pColVec = (Vec0C*)&pSelf->mColorsBegin;
-            pColVec->mBegin = (uint8_t*)pSelf->mColorsBegin;
-            pColVec->mEnd = (uint8_t*)pSelf->mColorsEnd;
-            pColVec->mCap = (uint8_t*)pSelf->mColorsCap;
-            pColVec->DoInsertValue((uint8_t*)pEnd, rColor);
-        }
-    }
+    mSegments.push_back(nMode);
+    mColors.push_back((const cSPVector3&)rColor);
 }
 
 __forceinline void Vec0C::GrowTo(uint8_t* pEnd, int n, const Vector3& rValue)
@@ -1688,8 +1680,8 @@ bool TotemPole::PostDataLoad(unsigned int nID)
 {
     bool bRet = PostDataLoadBase(nID);
     if (nID < 0x15000b) {
-        unsigned int nSeg = (unsigned int)(mSegmentsEnd - mSegmentsBegin);
-        ((Vec0C*)&mColorsBegin)->resize(nSeg, kSPColorRed);
+        unsigned int nSeg = mSegments.size();
+        ((Vec0C*)&mColors)->resize(nSeg, kSPColorRed);
     }
     return bRet;
 }

@@ -1,0 +1,13 @@
+{
+  "SP::cCivilization": {
+    "insert": [
+      {
+        "after": null,
+        "name": "mRetailUint60",
+        "desc": "arr:3:4:prim:uint",
+        "size": 12
+      }
+    ],
+    "evidence": "the serializer's attribute table (SPGonzago/SPCivilization.cpp) registers mCultureSet +0x6c, mInitialized +0x88, mWealth +0x98, mCities +0x9c, mVehicles +0xb0, mPrimaryColor +0xc4, mCultureId +0xd0, mSelectableObjectVector +0xd4, mHumanAttackTimer +0xe8, mName +0x278, mDistanceToCityMap +0x410; the dev members alone put mCultureSet at +0x60, so 12 bytes without a dev counterpart come before it. Byte-exact 0x00e0f2c0 reads mPrimaryColor at +0xc4. The members after mNemesisCiv (+0x46c) are not settled: GetSuperweaponCooldown 0x00bf17f0 reads a pointer at +0x490."
+  }
+}

@@ -92,7 +92,64 @@ public:
 
 // ---- items of slice s00fec590 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* Info_AddOffset(SP::cDataSerializerGeneric*);
-class SpUIntVector { public: void DoInsertValue(unsigned int*, const unsigned int&); };
+// eastl::vector's growing members. Their bodies are here as well as in their own files: with them in view cl knows that they
+// keep none of the addresses they get. Condensed, not verified against retail.
+template <class V, class T> static __forceinline void InsertVectorValue(V* self, T* position, const T& value)
+{
+    if (self->mpEnd != self->mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < self->mpEnd)
+            ++source;
+        *self->mpEnd = *(self->mpEnd - 1);
+        for (T* p = self->mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++self->mpEnd;
+    } else {
+        const unsigned size = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned capacity = size ? size * 2 : 1;
+        T* const data = (T*)operator new[](capacity * sizeof(T), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
+        T* end = data;
+        for (T* p = self->mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != self->mpEnd; ++p, ++end)
+            *end = *p;
+        if (self->mpBegin && ((unsigned*)self->mpBegin)[-1])
+            operator delete[](self->mpBegin);
+        self->mpBegin = data;
+        self->mpEnd = end;
+        self->mpCapacity = data + capacity;
+    }
+}
+template <class V, class T> static __forceinline void ReserveVector(V* self, T*, unsigned n)
+{
+    if (n > (unsigned)(self->mpCapacity - self->mpBegin)) {
+        T* const data = n ? (T*)operator new[](n * sizeof(T), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* end = data;
+        for (T* p = self->mpBegin; p != self->mpEnd; ++p, ++end)
+            *end = *p;
+        if (self->mpBegin && ((unsigned*)self->mpBegin)[-1])
+            operator delete[](self->mpBegin);
+        self->mpBegin = data;
+        self->mpEnd = end;
+        self->mpCapacity = data + n;
+    }
+}
+class SpUIntVector {
+public:
+    unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity;
+    __declspec(noinline) void DoInsertValue(unsigned* position, const unsigned& value) { InsertVectorValue(this, position, value); }     // 0x004558a0
+};
+struct S96600 {
+    unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity;
+    __declspec(noinline) void fn(unsigned* position, unsigned* value) { InsertVectorValue(this, position, *value); }     // 0x00b96600
+};
+struct V_00d01790 {
+    unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity;
+    __declspec(noinline) void f(unsigned n) { ReserveVector(this, mpBegin, n); }     // 0x00d01790
+};
 struct VObj;
 bool CheckId(VObj *, int);
 struct Record38;
@@ -411,6 +468,37 @@ public:
     void CacheProperties();                                             // 0x00fed0b0
     __forceinline void FUN_00febeb0(cSPMission* pMission) { ((SP::cSPMissionManager*)this)->FUN_00febeb0(pMission); }   // 0x00febeb0
 };
+struct cPropertyRef
+{
+    cProperty* mpObject;
+    void** AsPPVoidParam()
+    {
+        if (mpObject) {
+            cProperty* old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return (void**)&mpObject;
+    }
+};
+static __forceinline bool GetUIntProperty(cProperty* list, uint32_t id, uint32_t& result)
+{
+    cProperty* property;
+    if (list && list->v24(id, (void**)&property) && property->mnType12 == 0xa) {
+        result = *property->GetUInt();
+        return true;
+    }
+    return false;
+}
+static __forceinline bool GetFloatPropertyValue(cProperty* list, uint32_t id, float& result)
+{
+    cProperty* property;
+    if (list && list->v24(id, (void**)&property) && property->mnType12 == 0xd) {
+        result = *((EA::Variant*)property)->GetFloat();
+        return true;
+    }
+    return false;
+}
 static __forceinline bool HasTimerForKey(cTimerList* pList, void* pArg)
 {
     tTimerNode* pEnd = (tTimerNode*)pList;
@@ -462,7 +550,7 @@ public:
 
     // out of line in the original; body is not emitted in this TU
     __forceinline void assign(const SPVector<T>* src) { ((FloatVec*)this)->operator=(*(const FloatVec*)src); }
-    void reserve(uint32_t n);              // 0x004e0880
+    __declspec(noinline) void reserve(uint32_t n) { ReserveVector(this, mpBegin, n); }     // 0x004e0880
     __forceinline void DoInsertKey(T* where, T const& v) { ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)where, (const EA::ResourceMan::Key&)v); }
     void DoInsertPtr(T* where, T const& v);      // 0x00aea5d0
     void DoInsertKey4(T* where, T const& v);     // 0x00b96600
@@ -500,6 +588,7 @@ struct Property
             return this;
         return 0;
     }
+    int GetCount() const { return (mnFlags & 0x30) ? (int)mnCount : (mnType != 0); }
 };
 struct cPropertyList
 {
@@ -647,7 +736,53 @@ struct cStarManagerStub
     uint32_t GetStarEmpireID();                // 0x00885c90
     void*    GetEmpirePropList(void* empire);  // 0x00baf700  ret 4
 };
-struct cVectorMapper { void Assign(uint32_t n); };
+// The two local lists of the mission weight functions; one vector class with a destructor.
+struct cMissionIDVector : SPVector<uint32_t>
+{
+    cMissionIDVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~cMissionIDVector() { if (mpBegin && mpBegin[-1] != 0) operator delete[](mpBegin); }
+    void Reserve(uint32_t n) { ((V_00d01790*)this)->f(n); }
+    void PushBack(const uint32_t& id)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) uint32_t(id);
+        else
+            ((S96600*)this)->fn(mpEnd, (unsigned*)&id);
+    }
+};
+struct cMissionWeightVector : SPVector<uint32_t>
+{
+    cMissionWeightVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~cMissionWeightVector() { if (mpBegin && mpBegin[-1] != 0) operator delete[](mpBegin); }
+    void PushBack(const uint32_t& weight)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) uint32_t(weight);
+        else
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, weight);
+    }
+};
+struct cPropertyListRef
+{
+    cPropertyList* mpObject;
+    void** AsPPVoidParam()
+    {
+        if (mpObject) {
+            cPropertyList* old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return (void**)&mpObject;
+    }
+};
+static __forceinline int FindMissionID(const cMissionIDVector& ids, int count, uint32_t id)
+{
+    for (int i = 0; i < count; ++i) {
+        if (ids.mpBegin[i] == id)
+            return i;
+    }
+    return -1;
+}
 struct TC_PlanetRec { Key* MapToKey(); };
 struct cPlanet
 {
@@ -822,7 +957,7 @@ struct cSPMissionManager_s00fe_d430
 
     // named methods
     uint32_t GetMissionWeightForColony(uint32_t key);          // 0x00fed430
-    uint32_t GetMissionWeightForEmpire(void* empire, uint32_t key);  // 0x00fed640
+    uint32_t GetMissionWeightForEmpire(uint32_t missionID, void* empire);  // 0x00fed640
     void*    GetMissionList();                                 // 0x00fedd50
     int      GetNumNonEventMissions(char includeEventChildren); // 0x00fedd80
     int      GetNumEventMissions();                            // 0x00feddf0
@@ -841,7 +976,6 @@ struct cSPMissionManager_s00fe_d430
     void     InitForGame();                                    // 0x00fedb50
     bool     RemoveMission(cSPMission_s00fe_d430* m);                     // 0x00fedca0
     void     PostLoad();                                       // 0x00fee310
-    __forceinline void CacheProperties() { ((C_00fec590_s01012910*)this)->CacheProperties(); }
 };
 // ---- items of slice s00fed430 end
 
@@ -975,7 +1109,7 @@ struct cSPMissionManager_s00fe_e3d0 {
     __forceinline char FUN_00fecbf0() { return (char)((C_00fec590_s01012910*)this)->FUN_00fecbf0(); }
     __forceinline char FUN_00febd30(int index) { return ((SP::cSPMissionManager*)this)->FUN_00febd30(index); }
     __forceinline int GetMissionWeightForColony(unsigned id) { return ((cSPMissionManager_s00fe_d430*)this)->GetMissionWeightForColony(id); }
-    __forceinline int GetMissionWeightForEmpire(unsigned id, void* empire) { return ((cSPMissionManager_s00fe_d430*)this)->GetMissionWeightForEmpire((void*)id, (uint32_t)empire); }
+    __forceinline int GetMissionWeightForEmpire(unsigned id, void* empire) { return ((cSPMissionManager_s00fe_d430*)this)->GetMissionWeightForEmpire(id, empire); }
     __forceinline float FUN_00fedfe0(unsigned id) { return ((cSPMissionManager_s00fe_d430*)this)->FindListWeightB(id); }
     __forceinline float FUN_00fedf20(unsigned id) { return ((cSPMissionManager_s00fe_d430*)this)->FindListWeightA(id); }
     __forceinline char IsNPCMissionAvailable(void* empire, int index) { return ((SP::cSPMissionManager*)this)->IsNPCMissionAvailable(empire, index); }
@@ -1917,298 +2051,125 @@ __declspec(noinline) void cTimerList::FUN_00fecfc0(const tTimerValue& rValue)
 // @ 0x00fed0b0
 void C_00fec590_s01012910::CacheProperties()
 {
-    cIPropertyManager* pPM = (cIPropertyManager*)SP::PropertyManager();
-    if (mpProp78 != 0) {
-        cProperty* pOld = mpProp78;
-        mpProp78 = 0;
-        pOld->Release();
-    }
-    pPM->v2c(0x1254b050, 0x2ae1a8e, (void**)&mpProp78);
+    ((cIPropertyManager*)SP::PropertyManager())->v2c(0x1254b050, 0x2ae1a8e, ((cPropertyRef*)&mpProp78)->AsPPVoidParam());
+    ((cIPropertyManager*)SP::PropertyManager())->v2c(0xe8e2f4b2, 0x2ae1a8e, ((cPropertyRef*)&mpProp7c)->AsPPVoidParam());
 
-    cIPropertyManager* pPM2 = (cIPropertyManager*)SP::PropertyManager();
-    if (mpProp7c != 0) {
-        cProperty* pOld = mpProp7c;
-        mpProp7c = 0;
-        pOld->Release();
-    }
-    pPM2->v2c(0xe8e2f4b2, 0x2ae1a8e, (void**)&mpProp7c);
-
-    if (mpProp7c != 0) {
-        cProperty* pOut;
-        if (mpProp7c->v24(0x14d805b0, (void**)&pOut) && pOut->mnType12 == 0xa)
-            mnE0 = *pOut->GetUInt();
-    }
-
-    float fValue = 0.0f;
-    if (mpProp7c != 0) {
-        cProperty* pOut;
-        if (mpProp7c->v24(0x14d805b1, (void**)&pOut) && pOut->mnType12 == 0xd)
-            fValue = *((EA::Variant*)pOut)->GetFloat();
-    }
-    mnE4 = (uint32_t)X87RoundToInt64(fValue * g_k1000);
-
-    if (mpProp7c != 0) {
-        cProperty* pOut;
-        if (mpProp7c->v24(0x14d805b2, (void**)&pOut) && pOut->mnType12 == 0xd)
-            fValue = *((EA::Variant*)pOut)->GetFloat();
-    }
-    mnE8 = (uint32_t)X87RoundToInt64(fValue * g_k1000);
-
-    if (mpProp7c != 0) {
-        cProperty* pOut;
-        if (mpProp7c->v24(0x14d805b5, (void**)&pOut) && pOut->mnType12 == 0xa)
-            mnEC = *pOut->GetUInt();
-    }
-
+    GetUIntProperty(mpProp7c, 0x14d805b0, mnE0);
+    float seconds = 0.0f;
+    GetFloatPropertyValue(mpProp7c, 0x14d805b1, seconds);
+    mnE4 = (uint32_t)X87RoundToInt64(seconds * 1000.0f);
+    GetFloatPropertyValue(mpProp7c, 0x14d805b2, seconds);
+    mnE8 = (uint32_t)X87RoundToInt64(seconds * 1000.0f);
+    GetUIntProperty(mpProp7c, 0x14d805b5, mnEC);
     GetPropertyAsKey_006a1250(mpProp7c, 0x14d805b6, &mKeyF0);
     GetPropertyAsKey_006a1250(mpProp7c, 0x14d805b7, &mKeyFC);
 
-    int32_t nCount = 0;
-    uint32_t* pArray = 0;
-    ((bool (__cdecl *)(void* pProp, uint32_t nKey, int32_t* pnCount, uint32_t** ppArray))&SP::GetPropertyAsUint32Array)(mpProp7c, 0x14d805b4, &nCount, &pArray);
-    for (int32_t i = 0; i < nCount; ++i)
-        gCachedMissionSlotValues[i] = pArray[i];
+    uint32_t* values = 0;
+    int32_t count = 0;
+    ((bool (__cdecl *)(void* pProp, uint32_t nKey, int32_t* pnCount, uint32_t** ppArray))&SP::GetPropertyAsUint32Array)(mpProp7c, 0x14d805b4, &count, &values);
+    for (int32_t i = 0; i < count; ++i)
+        gCachedMissionSlotValues[i] = values[i];
+    tKey* keys = 0;
+    int32_t keyCount = 0;
+    {
+        GetPropertyAsKeyArray(mpProp7c, 0x14d805b8, &keyCount, (void**)&keys);
+        for (int32_t i = 0; i < keyCount; ++i)
+            mVec130.push_back(keys[i].mType);
+    }
+    {
+        GetPropertyAsKeyArray(mpProp7c, 0x14d805b9, &keyCount, (void**)&keys);
+        for (int32_t i = 0; i < keyCount; ++i)
+            mVec11c.push_back(keys[i].mType);
+    }
+    {
+        GetPropertyAsKeyArray(mpProp7c, 0x14d805ba, &keyCount, (void**)&keys);
+        for (int32_t i = 0; i < keyCount; ++i)
+            mVec108.push_back(keys[i].mType);
+    }
 
-    {
-        int32_t nRecCount = 0;
-        void* pRecs = 0;
-        GetPropertyAsKeyArray(mpProp7c, 0x14d805b8, &nRecCount, &pRecs);
-        for (int32_t i = 0; i < nRecCount; ++i)
-            mVec130.push_back(((tKey*)pRecs)[i].mType);
-    }
-    {
-        int32_t nRecCount = 0;
-        void* pRecs = 0;
-        GetPropertyAsKeyArray(mpProp7c, 0x14d805b9, &nRecCount, &pRecs);
-        for (int32_t i = 0; i < nRecCount; ++i)
-            mVec11c.push_back(((tKey*)pRecs)[i].mType);
-    }
-    {
-        int32_t nRecCount = 0;
-        void* pRecs = 0;
-        GetPropertyAsKeyArray(mpProp7c, 0x14d805ba, &nRecCount, &pRecs);
-        for (int32_t i = 0; i < nRecCount; ++i)
-            mVec108.push_back(((tKey*)pRecs)[i].mType);
-    }
 }
 
 // @ 0x00fed430
-uint32_t cSPMissionManager_s00fe_d430::GetMissionWeightForColony(uint32_t key)
+uint32_t cSPMissionManager_s00fe_d430::GetMissionWeightForColony(uint32_t missionID)
 {
-    cPropertyList*& props = *(cPropertyList**)&mpProperties;
-    cPropertyList* localProps = mpProperties;
-    if (localProps == 0)
+    cPropertyListRef& properties = *(cPropertyListRef*)&mpProperties;
+    if (!properties.mpObject)
     {
-        cPropertyList* pm = (cPropertyList *)SP::PropertyManager();
-        localProps = mpProperties;
-        if (localProps)
-        {
-            mpProperties = 0;
-            ((RefCounted*)localProps)->Release();
-            props = 0;
-        }
-        pm->GetProperty2(0x1254b050, 0x2ae1a8e, &mpProperties);
-        localProps = mpProperties;
+        cPropertyList* manager = (cPropertyList*)SP::PropertyManager();
+        manager->GetProperty2(0x1254b050, 0x2ae1a8e, properties.AsPPVoidParam());
     }
 
-    uint32_t* keysBegin = 0; uint32_t* keysEnd = 0; uint32_t* keysCap = 0;
-    Property* prop = localProps->GetProperty(0x3f3fa37);
-    ((cVectorMapper*)&keysBegin)->Assign(prop->mnFlags & 0x30 ? prop->mnCount
-                                                       : (uint32_t)(prop->mnType != 0));
-    uint32_t* keys = (uint32_t*)prop->GetValuePtr();
-    uint32_t count = prop->mnFlags & 0x30 ? prop->mnCount
-                                          : (uint32_t)(prop->mnType != 0);
-    if (count > 0)
+    cMissionIDVector missionIDs;
+    Property* property = properties.mpObject->GetProperty(0x3f3fa37);
+    const int count = property->GetCount();
+    missionIDs.Reserve(count);
+    const Key* keys = (const Key*)property->GetValuePtr();
+    for (int i = 0; i < count; ++i)
     {
-        uint32_t n = count;
-        uint32_t* slot = keysBegin;
-        uint32_t* cap = keysEnd;
-        do
-        {
-            uint32_t v = *keys;
-            if (slot < cap)
-            {
-                uint32_t* nxt = slot + 1;
-                keysBegin = nxt;
-                if (slot)
-                    *slot = v;
-            }
-            else
-            {
-                ((SPVector<uint32_t>*)&keysBegin)->DoInsertKey4(slot, v);
-            }
-            keys += 3;
-            --n;
-        } while (n);
+        uint32_t id = keys[i].mType;
+        missionIDs.PushBack(id);
     }
 
-    uint32_t* weightsBegin = 0; uint32_t* weightsEnd = 0; uint32_t* weightsCap = 0;
-    Property* prop2 = localProps->GetProperty(0x3f3fa44);
-    uint32_t wcount = prop2->mnFlags & 0x30 ? prop2->mnCount
-                                            : (uint32_t)(prop2->mnType != 0);
-    ((SPVector<uint32_t>*)&weightsBegin)->reserve(wcount);
-    uint32_t* wsrc = (uint32_t*)prop2->GetValuePtr();
-    if (wcount > 0)
-    {
-        uint32_t n = wcount;
-        uint32_t* slot = weightsBegin;
-        uint32_t* cap = weightsEnd;
-        do
-        {
-            if (slot < cap)
-            {
-                uint32_t* nxt = slot + 1;
-                weightsBegin = nxt;
-                if (slot)
-                    *slot = *wsrc;
-            }
-            else
-            {
-((SpUIntVector*)((SPVector<uint32_t>*)&weightsBegin))->DoInsertValue(slot, *wsrc);
-            }
-            ++wsrc;
-            --n;
-        } while (n);
-    }
+    cMissionWeightVector weights;
+    Property* weightProperty = properties.mpObject->GetProperty(0x3f3fa44);
+    const int weightCount = weightProperty->GetCount();
+    weights.reserve(weightCount);
+    const uint32_t* values = (const uint32_t*)weightProperty->GetValuePtr();
+    for (int i = 0; i < weightCount; ++i)
+        weights.PushBack(values[i]);
 
-    uint32_t* keysData = keysBegin;
-    uint32_t* weightsData = weightsBegin;
-    for (uint32_t i = 0; i < count; ++i)
-    {
-        if (keys[i] == key)
-        {
-            if (i == 0xffffffffu)
-                break;
-            uint32_t result = weightsData[i];
-            if (weightsBegin && weightsBegin[-1] != 0)
-                operator delete(weightsBegin);
-            if (keysBegin && keysBegin[-1] != 0)
-                operator delete(keysBegin);
-            return result;
-        }
-    }
-
-    if (weightsBegin && weightsBegin[-1] != 0)
-        operator delete(weightsBegin);
-    if (keysBegin && keysBegin[-1] != 0)
-        operator delete(keysBegin);
+    int index = FindMissionID(missionIDs, count, missionID);
+    if (index != -1)
+        return weights.mpBegin[index];
     return 0;
 }
 
 // @ 0x00fed640
-uint32_t cSPMissionManager_s00fe_d430::GetMissionWeightForEmpire(void* empire, uint32_t key)
+uint32_t cSPMissionManager_s00fe_d430::GetMissionWeightForEmpire(uint32_t missionID, void* empireObject)
 {
-    cPropertyList*& props = *(cPropertyList**)&mpProperties;
-    cPropertyList* localProps = mpProperties;
-    if (localProps == 0)
+    cPropertyListRef& properties = *(cPropertyListRef*)&mpProperties;
+    if (!properties.mpObject)
     {
-        cPropertyList* pm = (cPropertyList *)SP::PropertyManager();
-        localProps = mpProperties;
-        if (localProps)
-        {
-            mpProperties = 0;
-            ((RefCounted*)localProps)->Release();
-            props = 0;
-        }
-        pm->GetProperty2(0x1254b050, 0x2ae1a8e, &mpProperties);
-        localProps = mpProperties;
+        cPropertyList* manager = (cPropertyList*)SP::PropertyManager();
+        manager->GetProperty2(0x1254b050, 0x2ae1a8e, properties.AsPPVoidParam());
     }
 
-    uint32_t* keysBegin = 0; uint32_t* keysEnd = 0; uint32_t* keysCap = 0;
-    Property* prop = localProps->GetProperty(0x3f3fa37);
-    uint32_t count = prop->mnFlags & 0x30 ? prop->mnCount
-                                          : (uint32_t)(prop->mnType != 0);
-    ((SPVector<uint32_t>*)&keysBegin)->reserve(count);
-    uint32_t* keys = (uint32_t*)prop->GetValuePtr();
-    if (count > 0)
+    cMissionIDVector missionIDs;
+    Property* property = properties.mpObject->GetProperty(0x3f3fa37);
+    const int count = property->GetCount();
+    missionIDs.Reserve(count);
+    const Key* keys = (const Key*)property->GetValuePtr();
+    for (int i = 0; i < count; ++i)
     {
-        uint32_t n = count;
-        uint32_t* slot = keysBegin;
-        uint32_t* cap = keysEnd;
-        do
-        {
-            uint32_t v = *keys;
-            if (slot < cap)
-            {
-                uint32_t* nxt = slot + 1;
-                keysBegin = nxt;
-                if (slot)
-                    *slot = v;
-            }
-            else
-            {
-                ((SPVector<uint32_t>*)&keysBegin)->DoInsertKey4(slot, v);
-            }
-            keys += 3;
-            --n;
-        } while (n);
+        uint32_t id = keys[i].mType;
+        missionIDs.PushBack(id);
     }
 
-    uint32_t propID = 0x5760d54;
-    uint32_t* ep = (uint32_t*)empire;
-    if (ep[0x84 / 4] != ((cStarManagerStub*)(SP::StarManager()))->GetStarEmpireID())
+    SP::cEmpire* empire = (SP::cEmpire*)empireObject;
+    uint32_t weightsID = 0x5760d54;
+    const uint32_t empireID = empire->mPoliticalID;
+    if (empireID != ((cStarManagerStub*)SP::StarManager())->GetStarEmpireID())
     {
-        if (ep[0x5c / 4] != ep[0x60 / 4])
-            propID = 0x5760d66;
-        else if (ep[0x70 / 4] != ep[0x74 / 4])
-            propID = 0x5760d6d;
+        if (!empire->mEnemies.empty())
+            weightsID = 0x5760d66;
+        else if (!empire->mAllies.empty())
+            weightsID = 0x5760d6d;
     }
-
-    cPropertyList* empireProps = (cPropertyList*)((cStarManagerStub*)(SP::StarManager()))->GetEmpirePropList(empire);
-
-    uint32_t* weightsBegin = 0; uint32_t* weightsEnd = 0; uint32_t* weightsCap = 0;
-    if (propID != 0 && empireProps != 0)
+    cPropertyList* empireProperties = (cPropertyList*)((cStarManagerStub*)SP::StarManager())->GetEmpirePropList(empire);
+    if (weightsID != 0 && empireProperties != 0)
     {
-        Property* prop2 = empireProps->GetProperty(propID);
-        uint32_t wcount = prop2->mnFlags & 0x30 ? prop2->mnCount
-                                                : (uint32_t)(prop2->mnType != 0);
-        ((SPVector<uint32_t>*)&weightsBegin)->reserve(wcount);
-        uint32_t* wsrc = (uint32_t*)prop2->GetValuePtr();
-        if (wcount > 0)
-        {
-            uint32_t n = wcount;
-            uint32_t* slot = weightsBegin;
-            uint32_t* cap = weightsEnd;
-            do
-            {
-                if (slot < cap)
-                {
-                    uint32_t* nxt = slot + 1;
-                    weightsBegin = nxt;
-                    if (slot)
-                        *slot = *wsrc;
-                }
-                else
-                {
-((SpUIntVector*)((SPVector<uint32_t>*)&weightsBegin))->DoInsertValue(slot, *wsrc);
-                }
-                ++wsrc;
-                --n;
-            } while (n);
-        }
+        cMissionWeightVector weights;
+        Property* weightProperty = empireProperties->GetProperty(weightsID);
+        const int weightCount = weightProperty->GetCount();
+        weights.reserve(weightCount);
+        const uint32_t* values = (const uint32_t*)weightProperty->GetValuePtr();
+        for (int i = 0; i < weightCount; ++i)
+            weights.PushBack(values[i]);
 
-        uint32_t* keysData = keysBegin;
-        uint32_t* weightsData = weightsBegin;
-        for (uint32_t i = 0; i < count; ++i)
-        {
-            if (keys[i] == key)
-            {
-                if (i == 0xffffffffu)
-                    break;
-                uint32_t result = weightsData[i];
-                if (weightsBegin && weightsBegin[-1] != 0)
-                    operator delete(weightsBegin);
-                if (keysBegin && keysBegin[-1] != 0)
-                    operator delete(keysBegin);
-                return result;
-            }
-        }
+        int index = FindMissionID(missionIDs, count, missionID);
+        if (index != -1)
+            return weights.mpBegin[index];
     }
-
-    if (weightsBegin && weightsBegin[-1] != 0)
-        operator delete(weightsBegin);
-    if (keysBegin && keysBegin[-1] != 0)
-        operator delete(keysBegin);
     return 0;
 }
 
@@ -2316,7 +2277,7 @@ void cSPMissionManager_s00fe_d430::InitForGame()
 {
     ((cSimTicker*)SP::SimTicker())->RegisterMissionManager(this);
 
-    CacheProperties();
+    ((C_00fec590_s01012910*)this)->CacheProperties();
 
     ((cSerializerParser*)MakeRequisiteParser())->SetSerializer();
     ((cMissionRequisitesParser*)MakeRequisiteParser(0x6b5005e))->FillList(&mTutorialMissionReqList);
@@ -2652,7 +2613,7 @@ void cSPMissionManager_s00fe_d430::PostLoad()
 {
     ((cSimTicker*)SP::SimTicker())->RegisterMissionManager(this);
 
-    CacheProperties();
+    ((C_00fec590_s01012910*)this)->CacheProperties();
 
     ((cSerializerParser*)MakeRequisiteParser())->SetSerializer();
     ((cMissionRequisitesParser*)MakeRequisiteParser(0x6b5005e))->FillList(&mTutorialMissionReqList);

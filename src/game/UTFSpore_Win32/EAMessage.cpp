@@ -230,13 +230,7 @@ struct HandlerListOps : public HandlerInfoList {
 };
 
 struct MessageDeque : public MessageDequeBase {
-    int count() const
-    {
-        return (int)(mItBegin.mpEnd - mItBegin.mpCurrent) / 0x18
-             + ((int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) >> 2) * 8
-             + (int)(mItEnd.mpCurrent - mItEnd.mpBegin) / 0x18
-             - 8;
-    }
+    unsigned int size() const { return (unsigned int)DequeIterDiff(mItEnd, mItBegin); }
     void init(int n);                                                       // 0x00883f10
     void grow(unsigned int n, int side);                                    // 0x00883de0
     void pushFrontAux(const Message* value);                                // 0x008842e0
@@ -708,23 +702,23 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
     return found;
 }
 
-// @ 0x00884700
+// @ 0x00884700 ?ProcessQueue@Server@Messaging@EA@@UAEIXZ
 unsigned int EA::Messaging::Server::ProcessQueue()
 {
     unsigned int processed = 0;
     if (this->mbThreadSafetyEnabled)
         this->mQueueMutex.Lock(g_MutexLockTimeout);
 
-    unsigned int size = (unsigned int)static_cast<MessageDeque&>(this->mQueue.mQueue).count();
+    const unsigned int size = static_cast<MessageDeque&>(this->mQueue.mQueue).size();
     unsigned long long target = (unsigned long long)size + this->mnQueueProcessedMessageCount;
 
     if (this->mbThreadSafetyEnabled)
         this->mQueueMutex.Unlock();
 
-    for (;;) {
+    Message msg;
+    do {
         if (this->mbThreadSafetyEnabled)
             this->mQueueMutex.Lock(g_MutexLockTimeout);
-        Message msg;
         bool got = this->mQueue.GetNextMessage(msg);
         if (got) {
             ++this->mnQueueProcessedMessageCount;
@@ -733,7 +727,7 @@ unsigned int EA::Messaging::Server::ProcessQueue()
         if (this->mbThreadSafetyEnabled)
             this->mQueueMutex.Unlock();
         if (!got)
-            return processed;
+            break;
 
         if (msg.mpHandlerRC != 0) {
             msg.mpHandlerRC->HandleMessage(msg.mId, msg.mpMessageRC);
@@ -752,11 +746,8 @@ unsigned int EA::Messaging::Server::ProcessQueue()
         if (msg.mpMessageRC != 0 && this->mbRefCountEnabled)
             msg.mpMessageRC->Release();
 
-        if (this->mbClearQueueEnabled)
-            continue;
-        if (this->mnQueueProcessedMessageCount >= target)
-            return processed;
-    }
+    } while (this->mbClearQueueEnabled || this->mnQueueProcessedMessageCount < target);
+    return processed;
 }
 
 // @ 0x008848a0

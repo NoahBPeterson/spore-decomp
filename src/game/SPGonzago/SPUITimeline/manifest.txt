@@ -71,3 +71,4 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FindPreviousTrack@cSPUITimeline_s00e3_a990@@QAEPAVIWindow@UTFWin@EA@@MPAM@Z  00e3aac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e3be20@cUIManager@@QAEXIMMMMMMMMMD@Z  00e3be20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?CollectAllSpeciesModelKeys@@YAXPAUKeyVector_s00e4_3270@@@Z  00e435c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?Run@EntryPanel_s00e3_ee30@@QAEMMHH@Z  00e3ee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

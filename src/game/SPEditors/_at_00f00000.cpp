@@ -4215,29 +4215,30 @@ bool SetPercentage(Wnd_s00f07c90* panel, uint_s00f07c90 day, char flag)
     return true;
 }
 
+#include "SP/cSpatialObject.h"
+static inline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static inline cSPVector3 DifferenceOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 ScaledBy(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static inline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline float SquaredLength(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
+
 // @ 0x00f08350
 float ScoreFacing_s00f07c90(Wnd_s00f07c90* a, Wnd_s00f07c90* b)
 {
-    float tmp[3];
-    float* dir = b->Slot5c(tmp);
-    float len = dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2];
-    float inv = (float)(1.0 / sqrt((double)len));
-    float nx = dir[0] * inv;
-    float ny = dir[1] * inv;
-    float nz = dir[2] * inv;
-    float* pa = a->GetArea();
-    float dx = b->GetArea()[0] - pa[0];
-    float dy = b->GetArea()[1] - pa[1];
-    float dz = b->GetArea()[2] - pa[2];
-    float dot = dz * nz + dx * nx + dy * ny;
-    if (dot >= 0.0f && a->Flag48()) {
-        float d2 = dx * dx + dy * dy + dz * dz;
-        float px = nx * dot;
-        float py = ny * dot;
-        float pz = nz * dot;
-        return (py * py + pz * pz + px * px) - d2 - d2 * 0.25f;
-    }
-    return -1e7f;
+    const SP::cSpatialObject* const candidate = (const SP::cSpatialObject*)a;
+    const SP::cSpatialObject* const viewer = (const SP::cSpatialObject*)b;
+    const cSPVector3 facing = UnitVector(viewer->GetFacing());
+    const cSPVector3& origin = viewer->GetPosition();
+    const cSPVector3 offset = DifferenceOf(candidate->GetPosition(), origin);
+    const float ahead = DotProduct(offset, facing);
+    if (ahead < 0.0f || !a->Flag48())
+        return -1e7f;
+    const float distance = SquaredLength(offset);
+    return SquaredLength(ScaledBy(facing, ahead)) - distance - distance * 0.25f;
 }
 
 // @ 0x00f084b0
@@ -5767,7 +5768,7 @@ struct TutRow_f0a7e0_s00f09d70 { void* win; int index; int id; int f40; };
 struct TutTable_f0a7e0_s00f09d70 { char pad00[0x10]; TutRow_f0a7e0_s00f09d70 rows[5]; };
 
 // @ 0x00f0a7e0
-bool FUN_00f0a7e0_s00f09d70(int a, int b)
+bool FUN_00f0a7e0(int a, int b)
 {
     for (int i = 0; i < 5; ++i) {
         TutRow_f0a7e0_s00f09d70* row = &((TutTable_f0a7e0_s00f09d70*)reinterpret_cast<char*&>(g_pActiveUIState))->rows[i];
@@ -5790,7 +5791,7 @@ bool FUN_00f0a7e0_s00f09d70(int a, int b)
 }
 
 // @ 0x00f0a8b0
-bool FUN_00f0a8b0_s00f09d70(void* p)
+bool FUN_00f0a8b0(void* p)
 {
     struct Elem4e0_f0a8b0 { char pad[0x4e0]; };
     struct Vec70_f0a8b0 {
@@ -5800,12 +5801,12 @@ bool FUN_00f0a8b0_s00f09d70(void* p)
     struct Mgr70_f0a8b0 { char pad0[0x20]; uint8_t mFlag; char pad1[0x4f]; Vec70_f0a8b0 mVec; };
     if (((Mgr70_f0a8b0*)SMgr_s00f09d70())->mFlag != 0) {
         for (int i = 0; i < ((Mgr70_f0a8b0*)SMgr_s00f09d70())->mVec.size(); ++i) {
-            if (FUN_00f0a7e0_s00f09d70(i, (int)p))
+            if (FUN_00f0a7e0(i, (int)p))
                 return true;
         }
     } else {
         int active = ((int)ScenarioTutorials_GetActive());
-        if (FUN_00f0a7e0_s00f09d70(active, (int)p))
+        if (FUN_00f0a7e0(active, (int)p))
             return true;
     }
     return false;
@@ -5849,7 +5850,7 @@ struct RowRecord_f0a950_s00f09d70 {
 struct RowRecords_f0a950_s00f09d70 { RowRecord_f0a950_s00f09d70* m_begin; RowRecord_f0a950_s00f09d70* m_end; };
 
 // @ 0x00f0a950
-void FUN_00f0a950_s00f09d70(int scenario, int which)
+void FUN_00f0a950(int scenario, int which)
 {
     char* const act = SMgr_s00f09d70()->mBegin + scenario * 0x4e0;
     RowRecords_f0a950_s00f09d70* records;
@@ -5876,23 +5877,35 @@ struct TutorialMgr_f0aa80_s00f09d70 {
 };
 inline TutorialMgr_f0aa80_s00f09d70* TMgr_s00f09d70() { return (TutorialMgr_f0aa80_s00f09d70*)*(void**)(reinterpret_cast<char*&>(gpGlobalUI) + 0x74); }
 
+struct TutorialGroupRow { char m_data[0x4e0]; };
+struct TutorialGroupRows {
+    TutorialGroupRow* mpBegin; TutorialGroupRow* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct TutorialGroupData {
+    char m_pad00[0x70];
+    TutorialGroupRows mGroups;                              // +0x70
+};
+struct ActiveUIStateView {
+    int m_00;
+    TutorialGroupData* mpData;                              // +0x04
+    int m_08;
+    int mPage;                                              // +0x0c
+};
+static inline ActiveUIStateView*& ActiveState() { return (ActiveUIStateView*&)g_pActiveUIState; }
+
 // @ 0x00f0aa80
 void ClearTextSlotSelection()
 {
-    if (!FUN_00f0a8b0_s00f09d70(*(void**)(reinterpret_cast<char*&>(g_pActiveUIState) + 0xc)))
+    if (!FUN_00f0a8b0((void*)ActiveState()->mPage))
         return;
     TMgr_s00f09d70()->FUN_00f45970();
-    ScenarioMgr_s00f09d70* mgr = SMgr_s00f09d70();
-    if (mgr->mFlag == 0) {
-        FUN_00f0a950_s00f09d70(((int)ScenarioTutorials_GetActive()), *(int*)(reinterpret_cast<char*&>(g_pActiveUIState) + 0xc));
+    if (SMgr_s00f09d70()->mFlag != 0) {
+        for (int i = 0; i < ActiveState()->mpData->mGroups.size(); ++i)
+            FUN_00f0a950(i, ActiveState()->mPage);
     } else {
-        int i = 0;
-        if ((int)(mgr->mEnd - mgr->mBegin) / 0x4e0 > 0) {
-            do {
-                FUN_00f0a950_s00f09d70(i, *(int*)(reinterpret_cast<char*&>(g_pActiveUIState) + 0xc));
-                ++i;
-            } while (i < (int)(SMgr_s00f09d70()->mEnd - SMgr_s00f09d70()->mBegin) / 0x4e0);
-        }
+        const int active = (int)ScenarioTutorials_GetActive();
+        FUN_00f0a950(active, ActiveState()->mPage);
     }
     TMgr_s00f09d70()->FUN_00f45a80();
 }

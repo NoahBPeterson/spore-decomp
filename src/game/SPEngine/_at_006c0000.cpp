@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_006c0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/IO/MemoryStream.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/MeshDataFunctions.h"
@@ -342,7 +343,6 @@ extern "C" char g_140a364[];
 extern "C" char g_140a328[];
 
 // MemoryStream stand-in (size 0x24)
-struct MemoryStream_s0093_ba70 { int GetData(); };                                  // 0x93ba70
 namespace EA { namespace IO { struct MemoryStream_s0093_b9e0 {
     bool SetData(void* p, unsigned int size, unsigned char copy, unsigned char freeData, void* alloc); // 0x93be30
 }; }}
@@ -364,7 +364,7 @@ namespace EA { namespace IO { class MemoryStreamOps { public:
     }
     void  Init(const char* name);                 // 0x93bd50 ret 4
     __forceinline void Destroy() { FUN_0093bde0(this); }      // 0x93bde0 ret
-    void* GetPtr() { return (void*)((MemoryStream_s0093_ba70*)this)->GetData(); }
+    void* GetPtr() { return (void*)((::EA::IO::MemoryStream*)this)->GetData(); }
     bool Attach(void *key, unsigned int pos);       // 0x93bf70 ret 8
     void  SetResize(int mode, float factor);      // 0x93bb40 ret 8
 }; }} using ::EA::IO::MemoryStreamOps;
@@ -693,7 +693,7 @@ bool PFRecordV2::DoRead(u32 a, u32 b, u32 n)
             void* sA = (char*)this + 0x24;
             const u32 avail = ((u32(__thiscall*)(void*))(*(void***)sA)[0x1c / 4])(sA);
             u32 size = n; if (size > avail) size = avail;
-            bl = parent->FUN_006bcb50((u32)((MemoryStream_s0093_ba70*)sA)->GetData(), a, b, size);
+            bl = parent->FUN_006bcb50((u32)((::EA::IO::MemoryStream*)sA)->GetData(), a, b, size);
         }
     }
     return bl;

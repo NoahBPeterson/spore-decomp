@@ -10,3 +10,6 @@
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?UpdateAirRaidSiren@SP@@YA_NPAVcCivilization@1@PAVcCity@1@@Z  00d54940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?GetActiveTurretCount@cBehaviorSpaceTurret@@QAEHXZ  00d54ce0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?CountAttackableTurrets@cBehaviorSpaceTurret@@QAEHXZ  00d54d90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?SpaceTurret_SampleHelix@@YAXHAAU?$SpVector@UcSPVector3@@@@UcSPVector3@@11M@Z  00d55060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?SpaceTurret_SampleGrid@@YAXHAAU?$SpVector@UcSPVector3@@@@UcSPVector3@@11M@Z  00d552c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?SpaceTurret_SampleCorners@@YAXHAAU?$SpVector@UcSPVector3@@@@UcSPVector3@@11M@Z  00d554f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

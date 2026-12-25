@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 005b7cf0 403 RepinSimple: matrix temp copies / loop register allocation differ (stack frame 0x4c vs 0x6c)
-005b8690 274 OnMouseDown: full control flow/calls present; limb-construction inlining and stack slot layout differ
 005b8da0 325 regalloc: GenerateLimbs complete; retail builds the local limb vector with begin/end/cap in ebp/ecx/... and keeps the appended element in esi, our cl keeps the vector in a stack temp (frame 0x1c vs retail 0x24) and reloads the cursor from memory for each append; retail also writes `mov [esp+0x14],esi` (the element) that we do not. Control flow and calls all match. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

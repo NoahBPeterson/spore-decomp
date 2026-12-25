@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 0063d170 256 ConstructVideoURL (cdecl bool(in,out)): find_last_of + substr + sprintf with the string passed by value, complete; original keeps the empty-string begin/cap in ebx/ebp and the result flag in memory [equiv: WEAK 166 valid inputs, 100% coverage]
 00df5670 247 flags /O2 /MD /Gy /TP /arch:SSE; difftest FAIL (import: IsDebuggerPresent); cString temporary hoisted to function scope (orig keeps per-block stack frame, sub esp,0x14)
-00f069a0 228 SP::cSPPlayModeSubModeMovie::BeginRecording(unsigned char flag) -> bool: complete (mf8/count gate, FUN_00f04530 refcount acquire, push_back via mVecA slots or DoInsertValue, m38/MOVIE indicator refresh, GameTimeManager::IncPauseGate, mf8/mf9 stores); 266 vs 277 bytes; diff plateaus at 228/266 -- intrusive-refcount inc/dec register and branch shaping differequiv WEAK (386 valid, 17.2% coverage); flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

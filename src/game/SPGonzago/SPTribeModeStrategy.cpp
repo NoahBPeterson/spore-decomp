@@ -1247,12 +1247,12 @@ typedef int            s32;
 typedef float          f32;
 #define VT(p)   (*(void***)(p))
 #define MOPS(p) ((COps*)(p))
+struct TotemPole { void AddSegment(unsigned int nMode, const RwVector3& rColor); };   // 0x00c8dc10, defined in SPGonzago/SPOrnament.cpp
 struct PlannerShutdown { void Shutdown(); };   // 0x00ce0a20 cTribePlanner::Shutdown
 struct COps {
     void* FUN_00bfc5f0() { return (void*)((SP::cGameNounManager*)this)->GetPlayerTribe(); }                          // 0x00bfc5f0 GetPlayerTribe
     void* FUN_00c90460();                          // 0x00c90460
     void* FUN_00c8e820();                          // 0x00c8e820 GetSlot0
-    void  FUN_00c8dc10(u32, void*);                // 0x00c8dc10 TP_AddSegment
     __forceinline void* FUN_00f67d90() { return (void*)((::SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); }                          // 0x00f67d90 GetCurrentTerrainSphere
     void* FUN_00b21340(void*, void*, void*, void*, void*); // 0x00b21340 GetGameDataVector
     void  FUN_00676e90(u32, u32);                  // 0x00676e90 AutoTest
@@ -8295,7 +8295,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdab10()
 
     if (goalId == 1) {
         void* seg = (tribeObj != 0) ? FUN_00b6f0c0(((u32*)tribeObj)[0x8d]) : (void*)0x0157ef60;
-        MOPS(gd)->FUN_00c8dc10(0, seg);
+        ((TotemPole*)gd)->AddSegment(0, *(const RwVector3*)seg);
         void* ctrl = ((void*(__cdecl*)(u32, u32))SP::Achievements::GetController_00675250)(0x8aa440ab, 1);
         MOPS(ctrl)->FUN_00676e90(0x8aa440ab, 1);
         if (tribeObj != 0) {
@@ -8321,7 +8321,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdab10()
         }
     } else if (goalId == 2) {
         void* seg = (tribeObj != 0) ? FUN_00b6f0c0(((u32*)tribeObj)[0x8d]) : (void*)0x0157ef6c;
-        MOPS(gd)->FUN_00c8dc10(1, seg);
+        ((TotemPole*)gd)->AddSegment(1, *(const RwVector3*)seg);
         void* ctrl = ((void*(__cdecl*)(u32, u32))SP::Achievements::GetController_00675250)(0x7859c5da, 1);
         MOPS(ctrl)->FUN_00676e90(0x7859c5da, 1);
         if (tribeObj != 0) {

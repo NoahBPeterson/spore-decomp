@@ -93,7 +93,7 @@
 ../src/game/SPEngine/_at_00680000.cpp  ??0PairUW@@QAE@ABU0@@Z  00688700  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?CloneBigPair@@YGPAUBigPair@@ABUPairUW@@@Z  006887c0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?GetDir4a214a@@YAPB_WXZ  00688cd0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00680000.cpp  ?GetDir4a2150@@YAPB_WXZ  00688cf0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?GetBasePath@@YAPB_WXZ  00688cf0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Release@RefObj688d20@@UAEIXZ  00688d20  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?PostNewMessage6bbc90@@YAXPAX@Z  00688d50  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?PostFileListMessage@@YAXPAUDropSource@@@Z  00688e50  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include

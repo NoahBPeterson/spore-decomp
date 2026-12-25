@@ -10,7 +10,7 @@
 
 namespace SP {
 
-// dev size 0x50 -> retail size 0x50 (re-laid from the PDB, unverified in retail)
+// dev size 0x50 -> retail size 0x40 (0x005809a0 stores the five pointers at +0x2c .. +0x3c: retail has no mUserName)
 // evidence: view s005d53e0 (size 0x40, 8 shared members) rejected: shifts [-12, 0]
 #pragma pack(push, 8)
 class cEditorsTokenTranslator : public SP::cStringTokenTranslator /* +0x0 */ {
@@ -26,11 +26,11 @@ class cEditorsTokenTranslator : public SP::cStringTokenTranslator /* +0x0 */ {
   void SetOldModelName(wchar_t const *);                                 // 0x005d6090
   wchar_t const * GetOldModelName();                                     // dev only
   wchar_t const * GetNewModelName();                                     // dev only
-  void SetYear(wchar_t const *);                                         // dev only
-  void SetMonth(wchar_t const *);                                        // dev only
-  void SetDayOfMonth(wchar_t const *);                                   // dev only
-  void SetTime(wchar_t const *);                                         // dev only
-  void SetAnimatedGIFNamePrefix(wchar_t const *);                        // dev only
+  void SetYear(wchar_t const * p) { mYear = (wchar_t*)p; }               // dev only, inlined in 0x005809a0
+  void SetMonth(wchar_t const * p) { mMonth = (wchar_t*)p; }             // dev only, inlined in 0x005809a0
+  void SetDayOfMonth(wchar_t const * p) { mDayOfMonth = (wchar_t*)p; }   // dev only, inlined in 0x005809a0
+  void SetTime(wchar_t const * p) { mTime = (wchar_t*)p; }               // dev only, inlined in 0x005809a0
+  void SetAnimatedGIFNamePrefix(wchar_t const * p) { mAnimatedGIFNamePrefix = (wchar_t*)p; } // dev only, inlined in 0x005809a0
   cEditorsTokenTranslator();                                             // dev only
   void SetNewModelName(wchar_t const *);                                 // dev only
   void SetUserName(wchar_t const *);                                     // dev only
@@ -39,15 +39,14 @@ class cEditorsTokenTranslator : public SP::cStringTokenTranslator /* +0x0 */ {
   unsigned int mAmount;                                        // 0x008 relaid
   eastl::basic_string<wchar_t,eastl::allocator> mOldModelName; // 0x00c relaid
   eastl::basic_string<wchar_t,eastl::allocator> mNewModelName; // 0x01c relaid
-  eastl::basic_string<wchar_t,eastl::allocator> mUserName;     // 0x02c relaid
-  wchar_t* mYear;                                              // 0x03c relaid
-  wchar_t* mMonth;                                             // 0x040 relaid
-  wchar_t* mDayOfMonth;                                        // 0x044 relaid
-  wchar_t* mTime;                                              // 0x048 relaid
-  wchar_t* mAnimatedGIFNamePrefix;                             // 0x04c relaid
+  wchar_t* mYear;                                              // 0x02c exact:0x005809a0
+  wchar_t* mMonth;                                             // 0x030 exact:0x005809a0
+  wchar_t* mDayOfMonth;                                        // 0x034 exact:0x005809a0
+  wchar_t* mTime;                                              // 0x038 exact:0x005809a0
+  wchar_t* mAnimatedGIFNamePrefix;                             // 0x03c exact:0x005809a0
 };
 #pragma pack(pop)
-// sizeof(cEditorsTokenTranslator) expected 0x50 (unverified)
+// sizeof(cEditorsTokenTranslator) expected 0x40
 
 }  // namespace SP
 

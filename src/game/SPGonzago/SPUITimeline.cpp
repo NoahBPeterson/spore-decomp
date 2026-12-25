@@ -6128,80 +6128,67 @@ void FUN_00e3ede0(KeyVector* pKeys)
 
 // ---- items of slice s00e3ee30 (entry panel keyframe run) ----
 struct Vec4_s00e3_ee30 { float x, y, z, w; };
-struct IObj_s00e3_ee30 {
-  virtual void AddRef();
-  virtual void Release();
-  virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
-  virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-  virtual void s12(); virtual void s13();
-  virtual float* GetVec4();  // +0x38
-  virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
-  virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
-  virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26();
-  virtual void SetVec4(float* v);  // +0x6c
-};
-struct MapIntObj_s00e3_ee30 {
-  IObj_s00e3_ee30*& operator[](const int& key);  // 0x00e3ec20
-};
-struct IntMap_s00e3_ee30 {
-  uint32_t* Slot(int* key);  // 0x00de7630
+struct Handler;
+struct IntMap_s00e3_ee30 {  // entry id -> position in the run
+  const uint32_t& operator[](const int& key) { return (const uint32_t&)(*(MapIndex::Map<int, Handler*>*)this)[key]; }  // 0x00de7630
 };
 extern IntMap_s00e3_ee30 g_15a59fc_s00e3_ee30;  // 0x015a59fc
 extern const float g_1481c9c_s00e3_ee30;        // 0x01481c9c
 struct EntryPanel_s00e3_ee30 {
   char pad0[0xc8];
-  MapIntObj_s00e3_ee30 mKeyframes;  // +0xc8
+  MapIndex::Map<int, IRangeObj*> mKeyframes;  // +0xc8
   float Run(float acc, int key, int end);  // 0x00e3ee30
 };
 
 // @ 0x00e3ee30
 float EntryPanel_s00e3_ee30::Run(float acc, int key, int end) {
-  if (*g_15a59fc_s00e3_ee30.Slot(&key) > *g_15a59fc_s00e3_ee30.Slot(&end))
-    return acc;
-  while (key != end) {
-    IObj_s00e3_ee30* obj = mKeyframes[key];
-    float* p = obj->GetVec4();
-    Vec4_s00e3_ee30 v;
-    v.x = p[0];
-    v.y = p[1];
-    v.z = p[2];
-    v.w = p[3];
-    switch (key) {
-    case 0xbeb528cb:
-      v.z = v.x + acc;
-      obj->SetVec4(&v.x);
-      key = 0x2db6dad3;
-      acc = g_1481c9c_s00e3_ee30;
-      break;
-    case 0xf71fa311:
-      v.z = v.x + acc;
-      obj->SetVec4(&v.x);
-      key = 0xbeb528cb;
-      acc = g_1481c9c_s00e3_ee30;
-      break;
-    case 0xa426730b:
-      v.z = v.x + acc;
-      obj->SetVec4(&v.x);
-      key = 0xad56080c;
-      acc = g_1481c9c_s00e3_ee30;
-      break;
-    case 0xad56080c:
-      v.z = v.x + acc;
-      obj->SetVec4(&v.x);
-      key = 0xf71fa311;
-      acc = g_1481c9c_s00e3_ee30;
-      break;
+  if (g_15a59fc_s00e3_ee30[key] <= g_15a59fc_s00e3_ee30[end]) {
+    while (key != end) {
+      IRangeObj* obj = mKeyframes[key];
+      float* p = obj->r38();
+      Vec4_s00e3_ee30 v;
+      v.x = p[0];
+      v.y = p[1];
+      v.z = p[2];
+      v.w = p[3];
+      switch (key) {
+      case 0xbeb528cb:
+        v.z = v.x + acc;
+        obj->r6C(&v);
+        acc = g_1481c9c_s00e3_ee30;
+        key = 0x2db6dad3;
+        break;
+      case 0xf71fa311:
+        v.z = v.x + acc;
+        obj->r6C(&v);
+        acc = g_1481c9c_s00e3_ee30;
+        key = 0xbeb528cb;
+        break;
+      case 0xa426730b:
+        v.z = v.x + acc;
+        obj->r6C(&v);
+        acc = g_1481c9c_s00e3_ee30;
+        key = 0xad56080c;
+        break;
+      case 0xad56080c:
+        v.z = v.x + acc;
+        obj->r6C(&v);
+        acc = g_1481c9c_s00e3_ee30;
+        key = 0xf71fa311;
+        break;
+      }
+      IRangeObj* obj2 = mKeyframes[key];
+      float* q = obj2->r38();
+      Vec4_s00e3_ee30 w;
+      w.x = q[0];
+      w.y = q[1];
+      w.z = q[2];
+      w.w = q[3];
+      const float width = w.z - w.x;
+      w.x = v.z;
+      w.z = w.x + width;
+      obj2->r6C(&w);
     }
-    IObj_s00e3_ee30* obj2 = mKeyframes[key];
-    float* q = obj2->GetVec4();
-    Vec4_s00e3_ee30 w;
-    w.x = q[0];
-    w.y = q[1];
-    w.z = q[2];
-    w.w = q[3];
-    w.z = (w.z - w.x) + v.z;
-    w.x = v.z;
-    obj2->SetVec4(&w.x);
   }
   return acc;
 }

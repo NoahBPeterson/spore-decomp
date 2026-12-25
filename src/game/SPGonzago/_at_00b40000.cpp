@@ -1774,7 +1774,6 @@ void FUN_00b48f20(float* pAgent, float radiusA, float* pTargetPos, float radiusB
 
 // ---- items of slice s00b4a720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned char g_167eb74;          // 0x0167eb74
-extern "C" bool __stdcall F_b45540(void* a, void* b, void* c, void* d, void* e); // 0xb45540
 extern "C" char __cdecl FUN_00b3fc80(void* node); // 0xb3fc80
 extern const float gNegFltMax;   // -FLT_MAX
 extern float g_167eb90, g_167eb94;
@@ -2069,7 +2068,8 @@ extern void* __fastcall FUN_00b72210(void* ht, int edx, void* val);
 extern uint* __fastcall FUN_00564a10(void* map, int edx, void* key);  // vector_map::operator[]
 void* __cdecl StarGridNextFree(const int* o, int* key);
 extern void  __cdecl  FUN_00b43790(void* a, void* b, void* c, float f);
-extern void  __cdecl  FUN_00b43990(void* a, void* b, void* c, float f);
+struct Contact;
+extern void  __cdecl  FUN_00b43990(void* a, void* b, Contact* c, float f);
 extern void  __cdecl  FUN_00b43bc0(void* a, void* b, void* c, float f);
 extern void  __cdecl  FUN_00b43d50(void* a, void* b, void* c, float f);
 extern void  __cdecl  FUN_00b40a20(void* a, void* b, void* c, float f);
@@ -3812,48 +3812,67 @@ void __cdecl FUN_00b43790(void* a, void* b, void* pOut, float)
     }
 }
 
-// @ 0x00b43990
-void __cdecl FUN_00b43990(void* pShapeA, void* pShapeB, void* pContactVoid, float)
+struct Vector3_s00b3dfa0;
+float FUN_00b3dfa0(const Vector3_s00b3dfa0* p1, const Vector3_s00b3dfa0* p2, const Vector3_s00b3dfa0* p3, const Vector3_s00b3dfa0* p4,
+                   Vector3_s00b3dfa0* out1, Vector3_s00b3dfa0* out2);   // 0x00b3dfa0
+inline cSPVector3& AsVector(Vec3& v) { return *(cSPVector3*)&v; }
+inline void SetVector(Vec3& out, const cSPVector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+inline float SegmentDistance(const cSPVector3& firstA, const cSPVector3& secondA, const cSPVector3& firstB, const cSPVector3& secondB,
+                             cSPVector3& closestA, cSPVector3& closestB)
 {
-    float* pContact = (float*)pContactVoid;
-    float qa[3], qb[3];                // local_c, local_18
-    float qc[3], qd[3];                // local_24, local_30
-    float r1[3];                       // local_48, local_44, local_40
-    float r2[3];                       // local_3c, local_38, local_34
+    return FUN_00b3dfa0((const Vector3_s00b3dfa0*)&firstA, (const Vector3_s00b3dfa0*)&secondA, (const Vector3_s00b3dfa0*)&firstB,
+                        (const Vector3_s00b3dfa0*)&secondB, (Vector3_s00b3dfa0*)&closestA, (Vector3_s00b3dfa0*)&closestB);
+}
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+inline cSPVector3 Scaled(const cSPVector3& v, float s) { cSPVector3 r(v); r.x *= s; r.y *= s; r.z *= s; return r; }
+inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { cSPVector3 r(a); r.x += b.x; r.y += b.y; r.z += b.z; return r; }
+inline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    float square = v.z * v.z;
+    square += v.y * v.y;
+    square += v.x * v.x;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return Scaled(v, inverse);
+}
+inline cSPVector3 Product(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x * b.x, a.y * b.y, a.z * b.z); }
+// How far two shapes reach into each other. The struct is inferred: retail keeps this one float in memory.
+struct Overlap {
+    float mDepth;
+    Overlap(float reach, float distance) : mDepth(reach - distance) {}
+    float Depth() const { return mDepth; }
+};
 
-    FUN_00b42370(pShapeA, qa, qb);
-    FUN_00b42370(pShapeB, qc, qd);
+// @ 0x00b43990
+void __cdecl FUN_00b43990(void* pShapeA, void* pShapeB, Contact* pContact, float)
+{
+    const Collider_s00b43d50* pCapsuleA = (const Collider_s00b43d50*)pShapeA;
+    const Collider_s00b43d50* pCapsuleB = (const Collider_s00b43d50*)pShapeB;
 
-    float f4 = *(float*)((char*)pShapeB + 0x134) * *(float*)((char*)pShapeB + 0x10);
-    float f3 = *(float*)((char*)pShapeA + 0x134) * *(float*)((char*)pShapeA + 0x10);
-    float f5 = f4 + f3;
-    float f2 = FUN_00b3dfa0(qa, qb, qc, qd, r1, r2);
-
-    if (f2 <= f5) {
-        float f7 = r2[2] - r1[2];
-        float f6 = r2[1] - r1[1];
-        float f8 = r2[0] - r1[0];
-        f5 = f5 - f2;
-        f3 = f3 - f5;
-        float f1 = 1.0f / sqrt((f8 * f8 + (f6 * f6 + f7 * f7)) + 1e-08f);
-        f8 = f1 * f8;
-        f6 = f6 * f1;
-        f7 = f7 * f1;
-        pContact[0] = f8 * f3 + r1[0];
-        f4 = f4 - f5;
-        pContact[1] = f6 * f3 + r1[1];
-        pContact[2] = f7 * f3 + r1[2];
-        pContact[0x31] = r2[1] - f6 * f4;
-        pContact[0x32] = r2[2] - f7 * f4;
-        pContact[0x30] = r2[0] - f8 * f4;
-        pContact[0x61] = f8;
-        pContact[0x62] = f6;
-        *(int*)(pContact + 0x60) = 1;                               // pContact+0x180
-        pContact[99]   = f7;
-        pContact[0x65] = f5 * pContact[0x61];
-        pContact[0x66] = pContact[0x62] * f5;
-        pContact[0x67] = pContact[99]   * f5;
-        pContact[100]  = 0.0f;
+    cSPVector3 firstA, secondA;
+    cSPVector3 firstB, secondB;
+    ((CollisionShape*)pShapeA)->GetWorldPoints((Vector3*)&firstA, (Vector3*)&secondA);
+    ((CollisionShape*)pShapeB)->GetWorldPoints((Vector3*)&firstB, (Vector3*)&secondB);
+    const float radiusA = pCapsuleA->mRadius * pCapsuleA->mScale;
+    const float radiusB = pCapsuleB->mRadius * pCapsuleB->mScale;
+    const float reach = radiusA + radiusB;
+    cSPVector3 closestA, closestB;
+    const float distance = SegmentDistance(firstA, secondA, firstB, secondB, closestA, closestB);
+    if (distance <= reach) {
+        const cSPVector3 direction = UnitVector(Difference(closestB, closestA));
+        const Overlap overlap(reach, distance);
+        SetVector(pContact->m_pointA[0], Sum(Scaled(direction, radiusA - overlap.Depth()), closestA));
+        SetVector(pContact->m_pointB[0], Difference(closestB, Scaled(direction, radiusB - overlap.Depth())));
+        pContact->m_count = 1;
+        AsVector(pContact->m_normal) = direction;
+        SetVector(pContact->m_separation, Product(AsVector(pContact->m_normal), cSPVector3(overlap.Depth(), overlap.Depth(), overlap.Depth())));
+        pContact->m_zero = 0.0f;
     }
 }
 
@@ -6097,51 +6116,41 @@ void __stdcall FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorr
     }
 }
 
+inline const float& SmallerOf(const float& a, const float& b) { return (b < a) ? b : a; }
+typedef rw::math::fpu::Vector3Template<float, 0> RwVec;
+static __forceinline RwVec Delta(const cSPVector3& a, const cSPVector3& b) { RwVec r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline float LengthOf(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline cSPVector3 Normalized(const cSPVector3& v)
+{
+    const float inverse = 1.0f / LengthOf(v);
+    cSPVector3 n(v);
+    n.x *= inverse;
+    n.y *= inverse;
+    n.z *= inverse;
+    return n;
+}
+
 // @ 0x00b4b060
 bool B4B060::run(void* a1, void* a2, float* a3, float* a4, float f5, float f6, void* out)
 {
     if (!a1 || !a2)
         return false;
 
-    cSPVector3 delta;
-    delta.x = a4[0];
-    delta.y = a4[1];
-    delta.z = a4[2];
-    delta.x = delta.x - a3[0];
-    delta.y = delta.y - a3[1];
-    delta.z = delta.z - a3[2];
-
-    float* pmin;
-    if (f5 <= f6)
-        pmin = &f5;
-    else
-        pmin = &f6;
-
-    float* plane = (float*)((char*)out + 0x184);
-    float* hit   = (float*)((char*)out + 0x190);
-
-    if (!((cSim_s00b4_8110*)this)->Fn_00b489d0((cSurfaceObj*)a1, (cSurfaceObj*)a2, (Vec3*)&delta.x, *pmin, hit, (Vec3*)plane))
-        return false;
-
-    if (*hit == 0.0f) {
-        u32* p = (u32*)plane;
-        *(u32*)((char*)out + 0x194) = p[0];
-        *(u32*)((char*)out + 0x198) = p[1];
-        *(u32*)((char*)out + 0x19c) = p[2];
+    Contact* contact = (Contact*)out;
+    const cSPVector3& from = *(const cSPVector3*)a3;
+    const cSPVector3& to = *(const cSPVector3*)a4;
+    {
+        const cSPVector3 delta = Delta(to, from);
+        if (!((cSim_s00b4_8110*)this)->Fn_00b489d0((cSurfaceObj*)a1, (cSurfaceObj*)a2, (Vec3*)&delta, SmallerOf(f5, f6), &contact->m_zero, &contact->m_normal))
+            return false;
     }
 
-    float x = plane[0];
-    float y = plane[1];
-    float z = plane[2];
-    float inv = 1.0f / sqrtf((x * x + y * y) + z * z);
-    x = x * inv;
-    plane[0] = x;
-    y = y * inv;
-    plane[1] = y;
-    z = z * inv;
-    plane[2] = z;
+    if (contact->m_zero == 0.0f)
+        contact->m_separation = contact->m_normal;
 
-    return F_b45540(a1, a2, a3, a4, out) != 0;
+    *(cSPVector3*)&contact->m_normal = Normalized(*(const cSPVector3*)&contact->m_normal);
+
+    return ((cObj45540*)this)->Build(a1, a2, a3, a4, (cFOut*)out) ? true : false;
 }
 
 struct HT_00ef7b90 { void** DoAllocateBuckets(unsigned int n); };   // 0x00ef7b90
@@ -6536,7 +6545,7 @@ void __cdecl FUN_00b4be50(char* a, char* b, float f)
         break;
     case 1:
         switch (*(int*)(s + 0xc)) {
-        case 1:  FUN_00b43990(t, s, nrm, f); break;
+        case 1:  FUN_00b43990(t, s, (Contact*)nrm, f); break;
         case 2:  FUN_00b43bc0(t, s, nrm, f); break;
         case 3:  FUN_00b43d50(t, s, nrm, f); break;
         default: return;

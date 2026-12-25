@@ -52,3 +52,4 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01005c60@@YGMI@Z  01005c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?ChangeCameraByOffset@cSPSimulatorSpaceGame@SP@@QAEXMM@Z  01003c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?DestroyNPC_UFOs@cSPSimulatorSpaceGame_s0100_9df0@SP@@QAEXDDH@Z  01009470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?ChaseFromSolarToPlanet@cSPSimulatorSpaceGame_s0100_77e0@@QAEXXZ  01007bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
