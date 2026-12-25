@@ -1,2 +1,7 @@
 0167e908 sBaseTimer
 01687a0c kMadMax
+016a2028 g_swLo
+016a202c g_swHi
+016a1f9c g_fxA
+016a1fa4 g_lastDirX
+016a1fa8 g_lastDirY

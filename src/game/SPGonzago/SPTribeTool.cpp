@@ -49,19 +49,29 @@ void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
+    cGameData_s00b1_81d0();  // 0x00b18660
 }; }
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
 };
-struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
+struct SpatialObjS_s00b308f0 {  // defined in SPGonzago/SPSpatialObject.cpp
+    SpatialObjS_s00b308f0();  // 0x00c89630
     void SetLocalExtents(float*, float);  // 0x00c89160
 };
+struct Spatial;
+extern "C" void __fastcall FUN_00c8a420(Spatial* s) throw(...);  // 0x00c8a420
+void* __fastcall VariantTypeTraits_Key_GetTPTR(EA::Variant* v);  // 0x00454b10
+struct cSpatialObject_s00c8_84f0 { void* Cast_00c884f0(unsigned int type) const; };  // 0x00c884f0
+struct cGameDataX_s00bfd0d0 { void IsDestroyed(bool bSuppress); };  // 0x00bfd0d0
+struct cCreatureAbility_s004d_92b0;
+struct PropertyList_s004d_92b0;
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream*, const uint32_t*, unsigned int, int); } }  // 0x0093aa70
 
 // ---- items of slice s004e12c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PropertyHolder {
@@ -111,7 +121,7 @@ struct AnimOwner {
 };
 struct SubStream {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5)
-    virtual void* vf18();              // +0x18
+    virtual EA::IO::IStream* vf18();   // +0x18
 };
 struct Stream {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
@@ -119,12 +129,8 @@ struct Stream {
     PV(9)
     virtual bool vf28(uint32_t hash, void* p, int n);   // +0x28
     virtual bool vf2c(void* p);                         // +0x2c
-};
-void EA_WriteUint32(void* stream, const uint32_t* p, int a, int b);   // 0x0093aa70
-struct cVarListSerializer {
-    cVarListSerializer(void* owner, void* vtbl, uint32_t hash);       // 0x00692f90
-    bool SerializeRead(Stream* s);                                    // 0x00693e10 (reader variant)
-    uint8_t pad[0xa14];
+    __forceinline SP::cIObjectDatabaseOStream& Out() { return *(SP::cIObjectDatabaseOStream*)this; }
+    __forceinline SP::cIObjectDatabaseIStream& In() { return *(SP::cIObjectDatabaseIStream*)this; }
 };
 struct Worm {                                      // object at cPlanetModel +0x24
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
@@ -151,37 +157,30 @@ struct cSPTimer {                                  // 8 bytes (lives at spatial 
 };
 struct cGonzagoTimer {                             // 0x20 bytes
     uint8_t pad[0x20];
-    void Ctor();                                   // 0x00b63890
-    void Dtor();                                   // 0x00b638b0
+    __forceinline void Ctor() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::cGonzagoTimer(); }    // 0x00b63890
+    __forceinline void Dtor() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::~cGonzagoTimer(); }   // 0x00b638b0
 };
 struct cGameData {
-    void*    vft0;                                 // +0x00
-    void*    vft1;                                 // +0x04
+    char*    vft0;                                 // +0x00
+    char*    vft1;                                 // +0x04
     uint8_t  pad08[0x24];
     void*    mp2c;                                 // +0x2c
     uint8_t  pad30[0x04];
-    void Ctor();                                   // 0x00b18660
     bool Write(Stream* s);                         // 0x00b18590
     bool Read(Stream* s);                          // 0x00b18600
-    void IsDestroyed(uint32_t p);                  // 0x00bfd0d0
 };
 struct cSpatialObject {
-    void*    vft;                                  // +0x00
+    char*    vft;                                  // +0x00
     uint8_t  pad04[0x8c];
-    uint32_t m90;                                  // +0x90 (abs 0xc4)
-    uint32_t m94;                                  // +0x94 (abs 0xc8)
-    uint32_t m98;                                  // +0x98 (abs 0xcc)
+    int      m90;                                  // +0x90 (abs 0xc4)
+    int      m94;                                  // +0x94 (abs 0xc8)
+    int      m98;                                  // +0x98 (abs 0xcc)
     uint8_t  pad9c[0x08];
     uint32_t m0a4;                                 // +0xa4 (abs 0xd8)
     uint32_t m0a8;                                 // +0xa8 (abs 0xdc)
     uint8_t  pad0ac[0x20];
     cSPTimer timer;                                // +0xcc (abs 0x100)
-    void Ctor();                                   // 0x00c89630
-    void SetLocalExtents(uint32_t a, float b);     // 0x00c89160, ret 8
-    bool Write(Stream* s);                         // 0x00c88a90
     bool Read(Stream* s);                          // 0x00c88b00
-    void FUN_00c8a420();                           // 0x00c8a420
-    void* Cast_00c884f0(int typeID);               // 0x00c884f0 (ret 4)
 };
 struct cSpatialObjectV {                           // no-argument +0x2c form
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
@@ -201,23 +200,27 @@ struct cSpatialObjectV2 {                          // one-argument +0x2c / +0x3c
     virtual void  vf3c(void* v);                   // +0x3c
 };
 struct cInteractionTarget {
-    void*    vft;                                  // +0x00
+    char*    vft;                                  // +0x00
     uint8_t  pad04[0x14];
-    void Ctor();                                   // 0x00ac03d0
     void FUN_00ac0450();                           // 0x00ac0450
     void FUN_00ac0520();                           // 0x00ac0520
 };
-struct cCombatant {
-    void*    vft;                                  // +0x000
+struct cCombatant {                                // defined in SPGonzago/SPCombatant.cpp
+    cCombatant();                                  // 0x00bfd4e0
+    ~cCombatant();                                 // 0x00bfcd00
+    void TakeHit(float dmg, int a, uint32_t b, uint32_t c, void* d);   // 0x00bfcdd0, ret 0x14
+};
+struct CombatantPart {                             // the tool's combatant sub-object
+    char*    vft;                                  // +0x000
     uint8_t  pad04[0x34];
     float    m38;                                  // +0x038
     uint8_t  pad3c[0x68];
     DefObj*  mDefObj;                              // +0x0a4 (abs 0x1c4)
     uint32_t mDefID;                               // +0x0a8 (abs 0x1c8)
     uint8_t  padac[0x14];
-    void*    vftC0;                                // +0x0c0 (abs 0x1e0)
+    char*    vftC0;                                // +0x0c0 (abs 0x1e0)
     uint8_t  padc4[0x04];
-    void*    vftC8;                                // +0x0c8 (abs 0x1e8)
+    char*    vftC8;                                // +0x0c8 (abs 0x1e8)
     float    mCc;                                  // +0x0cc (abs 0x1ec)
     uint32_t mD0;                                  // +0x0d0 (abs 0x1f0)
     uint32_t mD4;                                  // +0x0d4 (abs 0x1f4)
@@ -230,10 +233,7 @@ struct cCombatant {
     uint32_t m128;                                 // +0x128 (abs 0x248)
     uint8_t  pad12c[0xa20];
     AnimOwner* mpAnim;                             // +0xb4c (abs 0xc6c)
-    void Ctor();                                   // 0x00bfd4e0
-    bool Write(Stream* s);                         // 0x00bfc4a0
-    void FUN_00bfcd00();                           // 0x00bfcd00
-    void TakeHit(float dmg, int a, uint32_t b, uint32_t c, void* d);   // 0x00bfcdd0, ret 0x14
+    __forceinline cCombatant* Base() { return (cCombatant*)this; }
 };
 struct cTribeToolV {                               // the tool's own virtual slots
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
@@ -253,7 +253,7 @@ struct cTribeTool {
     cGameData          gameData;                   // +0x000
     cSpatialObject     spatial;                    // +0x034
     cInteractionTarget interact;                   // +0x108
-    cCombatant         combatant;                  // +0x120
+    CombatantPart      combatant;                  // +0x120
 
     cTribeTool();
     ~cTribeTool();
@@ -261,7 +261,7 @@ struct cTribeTool {
     void Init(DefObj* p);
     void FUN_00c9d4d0();
     void SetLocalExtents(uint32_t a, float b);
-    void FUN_00c9d5b0(uint32_t p);
+    void FUN_00c9d5b0(bool p);
     void FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d);
     bool GetIsPlayerOwned();
     void GetCastID(int p);
@@ -437,7 +437,10 @@ struct Property {
         return &kDefaultUInt32Value;
     }
     const ResourceKey* GetValueKey();               // inline body below
-    const ResourceKey* GetKeyTPTR();                // 00454b10 VariantTypeTraits<Key>::GetTPTR
+    __forceinline const ResourceKey* GetKeyTPTR()   // 00454b10 VariantTypeTraits<Key>::GetTPTR
+    {
+        return (const ResourceKey*)VariantTypeTraits_Key_GetTPTR((EA::Variant*)this);
+    }
 };
 extern "C" const ResourceKey* DefaultKey() throw(...);            // 006bb640
 inline const ResourceKey* Property::GetValueKey()
@@ -510,12 +513,6 @@ struct UIntVector {
         }
     }
 };
-struct cString_s00c9_de50 {                                     // retail SP::cString (0x14 bytes)
-    uint32_t d[5];
-    cString_s00c9_de50();                                       // 006b5060
-    cString_s00c9_de50(const cString_s00c9_de50& o);                       // 006b56f0
-    ~cString_s00c9_de50();                                      // 006b5240
-};
 struct DefaultRefCounted;
 struct DefaultRefCountedPtr {                        // eastl::intrusive_ptr<DefaultRefCounted>
     DefaultRefCounted* mpObject;
@@ -556,11 +553,11 @@ struct cTribeToolData_s00c9_de50 {
     int      m38, m3c;          // +0x38
     float    mFloat40;          // +0x40
     ResourceKey mKey1, mKey2, mKey3;   // +0x44
-    cString_s00c9_de50  mText;             // +0x68
+    SP::cString  mText;             // +0x68
 
-    cTribeToolData_s00c9_de50(const cString_s00c9_de50& s);
+    cTribeToolData_s00c9_de50(const SP::cString& s);
 };
-__forceinline cTribeToolData_s00c9_de50::cTribeToolData_s00c9_de50(const cString_s00c9_de50& s)
+__forceinline cTribeToolData_s00c9_de50::cTribeToolData_s00c9_de50(const SP::cString& s)
     : mListKey(0, 0, 0), mTypeIndex(0), mSubIndex(0), mKey(0, 0, 0), m20(0), mAbility(), m28(0x2481de5), m2c(0x2481de5),
       m30(0), m34(0), m38(0), m3c(2), mKey1(0, 0, 0), mKey2(0, 0, 0), mKey3(0, 0, 0), mText(s)
 {
@@ -579,13 +576,16 @@ static inline IPropManager* AsSliceManager(SP::cIPropertyManager* p)
     return view.mpSlice;
 }
 namespace SP {
-extern "C" bool GetPropertyAsText(PropertyList* p, uint32_t id, cString_s00c9_de50* pOut) throw(...);           // 006a1360
+extern "C" bool GetPropertyAsText(PropertyList* p, uint32_t id, SP::cString* pOut) throw(...);           // 006a1360
 }
 namespace SP {
-bool ReadAbilityData(cCreatureAbility_s00c9_de50* pAbility, PropertyList* pList);         // 004d92b0
+bool ReadAbilityData(cCreatureAbility_s004d_92b0* pAbility, PropertyList_s004d_92b0* pList);   // 004d92b0
 }
 extern "C" uint32_t FUN_00ac8fa0(PropertyList* p, uint32_t id, int zero) throw(...);        // 00ac8fa0
-extern cTribeToolData_s00c9_de50* gTribeTools_s00c9_de50[12];     // 01699a14
+static __forceinline cTribeToolData_s00c9_de50*& ToolData(unsigned i)   // gTribeTools (01699a14)
+{
+    return ((cTribeToolData_s00c9_de50**)gTribeTools)[i];
+}
 namespace SP {
 class cTribeTool_s00c9_de50 { public:
     static bool LoadTribeToolData();  // 0x00c9de50 (SP::cTribeTool::LoadTribeToolData)
@@ -653,7 +653,7 @@ virtual void v54();
     bool  Write(void* ar);                  // 0x00c448a0
     void  SetValue(float v, int n);         // 0x00c9ece0
     void  SetProperty(float v, int n);      // 0x00c41d20
-    void  FormatName(cString_s00c9_de50* out);         // 0x00c9e5a0
+    void  FormatName(SP::cString* out);         // 0x00c9e5a0
     bool  IsLocalPlayer();                  // 0x00c9e690
 };
 struct cChild5d0 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00abf740
@@ -784,11 +784,11 @@ struct DefaultRefCounted {
 // @ 0x004e19a0
 #include <new>
 struct Triple_004e19a0 { int a, b, c; };
+struct KeyVector { void DoInsertValue(EA::ResourceMan::Key* pos, const EA::ResourceMan::Key& v); };  // 0x004e3e10
 struct TripleVector_004e19a0 {
     char pad0[4];
     Triple_004e19a0* mpEnd;
     Triple_004e19a0* mpCapacity;
-    void DoPushBack_004e19a0(Triple_004e19a0* pos, const Triple_004e19a0* v);  // 0x004e3e10
     void push_back(const Triple_004e19a0& v);
 };
 void TripleVector_004e19a0::push_back(const Triple_004e19a0& v)
@@ -796,7 +796,7 @@ void TripleVector_004e19a0::push_back(const Triple_004e19a0& v)
     if (mpEnd < mpCapacity)
         ::new (mpEnd++) Triple_004e19a0(v);
     else
-        DoPushBack_004e19a0(mpEnd, &v);
+        ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)mpEnd, *(const EA::ResourceMan::Key*)&v);
 }
 
 // @ 0x004e1c30
@@ -825,7 +825,7 @@ void* Node::AsInterface(void* pIID)
     void* p = ((::cGameData_s00b1_8460*)this)->AsInterface((unsigned int)(pIID));
     if (p != 0)
         return p;
-    return ((cSpatialObject*)((uint8_t*)this + 0x34))->Cast_00c884f0((int)pIID);
+    return ((cSpatialObject_s00c8_84f0*)((uint8_t*)this + 0x34))->Cast_00c884f0((unsigned int)pIID);
 }
 
 // @ 0x00c9cf70
@@ -929,18 +929,18 @@ float Node::GetTimeSinceLastUse()
 // @ 0x00c9d230
 cTribeTool::cTribeTool()
 {
-    gameData.Ctor();
-    spatial.Ctor();
-    interact.Ctor();
-    combatant.Ctor();
+    ((SP::cGameData_s00b1_81d0*)&gameData)->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
+    ((SpatialObjS_s00b308f0*)&spatial)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
+    ((SP::cInteractionTarget*)&interact)->SP::cInteractionTarget::cInteractionTarget();
+    combatant.Base()->cCombatant::cCombatant();
 
-    combatant.vftC8 = (void*)0x1466c14;
-    spatial.vft     = (void*)0x14747c0;
-    gameData.vft0   = (void*)0x1474758;
-    gameData.vft1   = (void*)0x1474744;
-    interact.vft    = (void*)0x1474728;
-    combatant.vft   = (void*)0x14746c0;
-    combatant.vftC8 = (void*)0x1474698;
+    combatant.vftC8 = (char*)0x1466c14;
+    spatial.vft     = (char*)0x14747c0;
+    gameData.vft0   = (char*)0x1474758;
+    gameData.vft1   = (char*)0x1474744;
+    interact.vft    = (char*)0x1474728;
+    combatant.vft   = (char*)0x14746c0;
+    combatant.vftC8 = (char*)0x1474698;
 
     combatant.mCc   = 0.0f;
     combatant.mD0   = 0;
@@ -959,12 +959,12 @@ cTribeTool::cTribeTool()
 // @ 0x00c9d3b0
 cTribeTool::~cTribeTool()
 {
-    gameData.vft0   = (void*)g_1474758;
-    gameData.vft1   = (void*)g_1474744;
-    spatial.vft     = (void*)g_14747c0;
-    interact.vft    = (void*)g_1474728;
-    combatant.vft   = (void*)g_14746c0;
-    combatant.vftC8 = (void*)g_1474698;
+    gameData.vft0   = g_1474758;
+    gameData.vft1   = g_1474744;
+    spatial.vft     = g_14747c0;
+    interact.vft    = g_1474728;
+    combatant.vft   = g_14746c0;
+    combatant.vftC8 = g_1474698;
 
     combatant.timer2.Dtor();
     combatant.timer1.Dtor();
@@ -972,10 +972,10 @@ cTribeTool::~cTribeTool()
     if (combatant.mpOwner)
         combatant.mpOwner->Release();
 
-    combatant.vftC8 = (void*)g_1466c14;
-    combatant.FUN_00bfcd00();
+    combatant.vftC8 = g_1466c14;
+    combatant.Base()->~cCombatant();
     interact.FUN_00ac0520();
-    spatial.FUN_00c8a420();
+    FUN_00c8a420((Spatial*)&spatial);
     ((SP::cGameData_s00b1_81d0*)&gameData)->DtorBody();
 }
 
@@ -1049,15 +1049,15 @@ void cTribeTool::FUN_00c9d4d0()
 // @ 0x00c9d570
 void cTribeTool::SetLocalExtents(uint32_t a, float b)
 {
-    ((cSO*)this)->SetLocalExtents((float*)a, b);
+    ((SpatialObjS_s00b308f0*)this)->SetLocalExtents((float*)a, b);
     if (combatant.mDefObj)
         combatant.mDefObj->FUN_00c987b0(combatant.mDefID);
 }
 
 // @ 0x00c9d5b0
-void cTribeTool::FUN_00c9d5b0(uint32_t p)
+void cTribeTool::FUN_00c9d5b0(bool p)
 {
-    gameData.IsDestroyed(p);
+    ((cGameDataX_s00bfd0d0*)&gameData)->IsDestroyed(p);
     ((SP::cSPTimer*)&combatant.mCc)->Stop();
 
     int st = (int)combatant.mDefID;
@@ -1082,7 +1082,7 @@ void cTribeTool::FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d)
 
     bool bl = combatant.m38 > *(float*)0x14745dc;
 
-    combatant.TakeHit(dmg, a, b, c, d);
+    combatant.Base()->TakeHit(dmg, a, b, c, d);
 
     if (SP::GetCurrentGameMode() != SP::kTribeMode)
         return;
@@ -1135,14 +1135,17 @@ void cTribeTool::GetCastID(int p)
         combatant.mDefObj->FUN_00c987b0(combatant.mDefID);
 }
 
+extern "C" char g_tribeToolVars_157c5d0[];   // 0x0157c5d0 cTribeTool variable table
+
 // @ 0x00c9da20
 bool cTribeTool::Write(Stream* s)
 {
     uint32_t tmp = 0x116d858;
-    EA_WriteUint32(s->vf20()->vf18(), &tmp, 1, 0);
+    EA::IO::WriteUint32(s->vf20()->vf18(), &tmp, 1, 0);
 
     bool ok;
-    if (gameData.Write(s) && spatial.Write(s) && combatant.Write(s)) {
+    if (gameData.Write(s) && ((SP::cSpatialObject*)&spatial)->SP::cSpatialObject::Write(s->Out())
+        && ((SP::cCombatant*)&combatant)->SP::cCombatant::Write(s->Out())) {
         if (s->vf2c(combatant.mpOwner))
             ok = true;
         else
@@ -1152,21 +1155,19 @@ bool cTribeTool::Write(Stream* s)
         ok = false;
 
     tmp = spatial.m98;
-    EA_WriteUint32(s->vf20()->vf18(), &tmp, 1, 0);
+    EA::IO::WriteUint32(s->vf20()->vf18(), &tmp, 1, 0);
     tmp = spatial.m90;
-    EA_WriteUint32(s->vf20()->vf18(), &tmp, 1, 0);
+    EA::IO::WriteUint32(s->vf20()->vf18(), &tmp, 1, 0);
     tmp = spatial.m94;
-    EA_WriteUint32(s->vf20()->vf18(), &tmp, 1, 0);
+    EA::IO::WriteUint32(s->vf20()->vf18(), &tmp, 1, 0);
 
-    cVarListSerializer ser(this, (void*)0x157c5d0, 0x1a80d26);
+    SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)g_tribeToolVars_157c5d0, 0x1a80d26);
     if (ok) {
-        if (((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(s))))
+        if (ser.Serialize(s->Out()))
             return true;
     }
     return false;
 }
-
-extern "C" char g_tribeToolVars_157c5d0[];   // 0x0157c5d0 cTribeTool variable table
 
 // @ 0x00c9db70
 // drops the owner reference, then reads it back from the stream
@@ -1182,22 +1183,22 @@ static inline bool ReadOwnerRef(DefObj** owner, Stream* s)
 
 bool cTribeTool::Read(Stream* s)
 {
-    uint32_t tmp;
-    void* io = s->vf20()->vf18();
-    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&tmp, 1, 0);
+    int tmp;
+    EA::IO::IStream* io = s->vf20()->vf18();
+    EA::IO::ReadInt32(io, &tmp, 1, 0);
 
-    bool ok = gameData.Read(s) && spatial.Read(s) && ((SP::cCombatant*)&combatant)->Read((*(SP::cIObjectDatabaseIStream*)(s))) && ReadOwnerRef(&combatant.mpOwner, s);
+    bool ok = gameData.Read(s) && spatial.Read(s) && ((SP::cCombatant*)&combatant)->Read(s->In()) && ReadOwnerRef(&combatant.mpOwner, s);
 
     io = s->vf20()->vf18();
-    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&spatial.m98, 1, 0);
+    EA::IO::ReadInt32(io, &spatial.m98, 1, 0);
     io = s->vf20()->vf18();
-    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&spatial.m90, 1, 0);
+    EA::IO::ReadInt32(io, &spatial.m90, 1, 0);
     io = s->vf20()->vf18();
-    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&spatial.m94, 1, 0);
+    EA::IO::ReadInt32(io, &spatial.m94, 1, 0);
 
-    cVarListSerializer ser(this, g_tribeToolVars_157c5d0, 0x1a80d26);
+    SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)g_tribeToolVars_157c5d0, 0x1a80d26);
     if (ok) {
-        if (ser.SerializeRead(s))
+        if (ser.Serialize(s->In()))
             return true;
     }
     return false;
@@ -1239,7 +1240,7 @@ bool cTribeTool_s00c9_de50::LoadTribeToolData()
     if (!gTribeToolsLoaded) {
         IPropManager* pPropManager = AsSliceManager(PropertyManager());
         for (unsigned i = 0; i < 12; i++) {
-            gTribeTools_s00c9_de50[i] = new("Simulator/cTribeToolData", 0, 0, 0, 0) cTribeToolData_s00c9_de50(cString_s00c9_de50());
+            ToolData(i) = new("Simulator/cTribeToolData", 0, 0, 0, 0) cTribeToolData_s00c9_de50(SP::cString());
         }
         UIntVector ids;
         AsSliceManager(PropertyManager())->GetPropertyListIDs(0x04292f52, ids);
@@ -1255,7 +1256,7 @@ bool cTribeTool_s00c9_de50::LoadTribeToolData()
                 uint32_t typeIndex = *pList.mpObject->GetProperty(kPropTypeIndex)->GetValueUInt32();
                 uint32_t subIndex = *pList.mpObject->GetProperty(kPropSubIndex)->GetValueUInt32();
                 if (typeIndex - 1 <= 10) {
-                    cTribeToolData_s00c9_de50* t = gTribeTools_s00c9_de50[typeIndex];
+                    cTribeToolData_s00c9_de50* t = ToolData(typeIndex);
                     t->mListKey = pList.mpObject->mKey;
                     t->mTypeIndex = typeIndex;
                     t->mSubIndex = subIndex;
@@ -1286,7 +1287,7 @@ bool cTribeTool_s00c9_de50::LoadTribeToolData()
                     PropertyListPtr pAbilityList;
                     if (pPropManager->GetPropertyList(abilityKey.instance, abilityKey.group, &pAbilityList.mpObject)) {
                         AbilityRef ability(new("Simulator/cCreatureAbility", 0, 0, 0, 0) cCreatureAbility_s00c9_de50());
-                        ReadAbilityData(ability.mpObject, pAbilityList.mpObject);
+                        ReadAbilityData((cCreatureAbility_s004d_92b0*)ability.mpObject, (PropertyList_s004d_92b0*)pAbilityList.mpObject);
                         t->mAbility = *(DefaultRefCountedPtr*)&ability;
                     }
                 }
@@ -1304,9 +1305,9 @@ void DestroyTribeToolData()
     if (!gTribeToolsLoaded)
         return;
     for (unsigned i = 0; i < 12; ++i) {
-        cTribeToolData_s00c9_de50* pTool = gTribeTools_s00c9_de50[i];
+        cTribeToolData_s00c9_de50* pTool = ToolData(i);
         if (pTool) {
-            pTool->mText.~cString_s00c9_de50();
+            pTool->mText.~cString();
             DefaultRefCounted* pAbility = pTool->mAbility.mpObject;
             if (pAbility) {
                 int refs = pAbility->mnRefCount - 1;
@@ -1318,13 +1319,13 @@ void DestroyTribeToolData()
             }
             operator delete[](pTool);
         }
-        gTribeTools_s00c9_de50[i] = 0;
+        ToolData(i) = 0;
     }
     gTribeToolsLoaded = false;
 }
 
 // @ 0x00c9e5a0
-void cLoco::FormatName(cString_s00c9_de50* out)
+void cLoco::FormatName(SP::cString* out)
 {
     // mLoco sits at +0x34 of the complete vehicle object.
     cVehicle_s00c9_de50* pOwner = (cVehicle_s00c9_de50*)((char*)this - 0x34);
