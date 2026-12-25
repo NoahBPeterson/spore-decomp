@@ -1,4 +1,3 @@
 00e82e00 561 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 560 bytes - large state-copy routine; body not reconstructed (reduced equivalent), code differs throughout.
 00e83040 339 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 339 bytes - large mode transition routine; body not reconstructed.
-00e831d0 376 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 376 bytes - identifier mapping routine; body not reconstructed (modelled as a small switch).
 00e837c0 332 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 324 bytes - float query routine; body not reconstructed.

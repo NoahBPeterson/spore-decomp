@@ -16,6 +16,12 @@
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/cIPropertyManager.h"
+#include "SP/cITextureManager.h"
+#include "SP/cTextureInstance.h"
+#include "SP/cIAppSystem.h"
+#include "rw/graphics/Raster.h"
+#include "cSPVector3.h"
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
 #include "eastl/string.h"
 // 0x00423650: SPCinematicManager.cpp carries the byte-exact body of this wchar_t
 // specialization.  Emit it here as a COMDAT copy too so this file's call links.
@@ -458,11 +464,26 @@ void D_004e17e0::FUN_004e17e0(int a4)
 }
 }
 
-// @ 0x00e82520
-unsigned FUN_00e82520(float a, float b)
+static __forceinline float ClampChannel(float value)
 {
-    // custom xmm-register convention in the original; logic only
-    return 0;
+    return _mm_cvtss_f32(_mm_min_ss(_mm_max_ss(_mm_setzero_ps(), _mm_set_ss(value)), _mm_set_ss(1.0f)));
+}
+static __forceinline int ChannelToByte(float value)
+{
+    return _mm_cvt_ss2si(_mm_set_ss(value * 255.0f));
+}
+// Packs a vector whose components lie in [minValue, maxValue] into an opaque A8R8G8B8 color.
+// @ 0x00e82520
+static __declspec(noinline) uint32_t PackColor_00e82520(float x, float y, float z, float minValue, float maxValue)
+{
+    float range = maxValue - minValue;
+    float r = ClampChannel((x - minValue) / range);
+    float g = ClampChannel((y - minValue) / range);
+    float b = ClampChannel((z - minValue) / range);
+    int red = ChannelToByte(r);
+    int green = ChannelToByte(g);
+    int blue = ChannelToByte(b);
+    return (((((0xffu << 8) | red) << 8) | green) << 8) | blue;
 }
 
 // @ 0x00e82620
@@ -793,44 +814,89 @@ __declspec(noinline) void __cdecl FUN_00e82e00(cEditorState* pState, cEditorStat
 }
 }  // namespace SP
 
-// @ 0x00e83040
+int gFluidWidth_016b44f4;                               // 0x016b44f4 cells of the fluid grid
+int gFluidHeight_016b44f8;                              // 0x016b44f8
 namespace SP {
-__declspec(noinline) void __cdecl FUN_00e83040(cEditorState* pState, int mode)
+// The raster of a texture, waiting for a background load to finish first.
+static __forceinline rw::graphics::Raster* GetRaster(cTextureInstance* pTexture)
 {
-    if (!pState)
+    if (!(pTexture->mFlags & cTextureInstance::kFlagLoaded))
+        ((cITextureManager*)SP::TextureManager())->StallUntilLoaded(pTexture);
+    return pTexture->mRaster;
+}
+// Writes the fluid grid's velocities (a one-cell border around the interior is skipped) into the velocity texture.
+// @ 0x00e83040
+void __cdecl FUN_00e83040(cTextureInstance* pTexture, const cSPVector3* pVelocities)
+{
+    if (!pTexture || !GetRaster(pTexture)) {
+        SP::AppSystem()->slot_21();
         return;
-    pState->mMode = (uint32_t)mode;
-    pState->mbFlag = mode != 0;
+    }
+
+    rw::graphics::Raster::Locked locked;
+    GetRaster(pTexture)->Lock(2, 0, locked);
+    int pitch = gFluidWidth_016b44f4 + 2;
+    const cSPVector3* pRow = pVelocities + pitch + 1;
+    char* pPixelRow = (char*)locked.pixelData + (gFluidHeight_016b44f8 - 1) * locked.stride;
+    for (int y = 0; y < gFluidHeight_016b44f8; ++y) {
+        const cSPVector3* pVelocity = pRow;
+        uint32_t* pPixel = (uint32_t*)pPixelRow;
+        for (int x = 0; x < gFluidWidth_016b44f4; ++x) {
+            *pPixel = PackColor_00e82520(pVelocity->x, pVelocity->y, pVelocity->z, -1.0f, 1.0f);
+            ++pPixel;
+            ++pVelocity;
+        }
+        pPixelRow -= locked.stride;
+        pRow += pitch;
+    }
+    GetRaster(pTexture)->Unlock(locked);
 }
 }  // namespace SP
 
 // @ 0x00e831a0
 namespace SP {
-// The two callees are large routines in retail (560 and 339 bytes) and were never inlined into this forwarder;
-// these stand-in bodies are tiny, so noinline keeps the two direct calls the original has.
+// FUN_00e82e00 is a large routine in retail (561 bytes) and was never inlined into this forwarder; its stand-in body
+// is tiny, so noinline keeps the direct call the original has.
 __declspec(noinline) void __cdecl FUN_00e82e00(cEditorState* pState, cEditorState* pOther, int mode);
-__declspec(noinline) void __cdecl FUN_00e83040(cEditorState* pState, int mode);
 extern "C" void __cdecl FUN_00e831a0(tLayoutKey* pKey, uint32_t id, uint32_t group) throw(...)
 {
     FUN_00e82e00((cEditorState*)pKey->mId, (cEditorState*)pKey->mGroup, (int)group);
-    FUN_00e83040((cEditorState*)pKey->mName, (int)id);
+    FUN_00e83040((cTextureInstance*)pKey->mName, (const cSPVector3*)id);
 }
 }  // namespace SP
 
-// @ 0x00e831d0
 namespace SP {
-uint32_t __cdecl FUN_00e831d0(int mode)
+// Reads a velocity map from a texture: the color channels, centered and scaled by alpha, become the vectors.
+// @ 0x00e831d0
+bool __cdecl FUN_00e831d0(uint32_t textureId, cSPVector3* pVectors, int width, int height)
 {
-    switch (mode) {
-    case 0:
-        return 0x20f60c49;
-    case 1:
-        return 0xf43a2c4b;
-    case 2:
-        return 0x3f2955cd;
-    default:
-        return 0;
+    cTextureInstance* pTexture = ((cITextureManager*)SP::TextureManager())->GetTexture(textureId, 0,
+        cITextureManager::kUseFlagImmediateLoad);
+    if (!pTexture)
+        return false;
+
+    rw::graphics::Raster::Locked locked;
+    GetRaster(pTexture)->Lock(1, 0, locked);
+    cSPVector3* pRow = pVectors;
+    char* pPixelRow = (char*)locked.pixelData + (height - 1) * locked.stride;
+    for (int y = 0; y < height; ++y) {
+        const uint32_t* pPixel = (const uint32_t*)pPixelRow;
+        cSPVector3* pVector = pRow;
+        for (int x = 0; x < width; ++x) {
+            uint32_t color = *pPixel;
+            cSPVector3 vector(((color >> 16) & 0xff) * (1.0f / 255.0f) - 0.5f,
+                ((color >> 8) & 0xff) * (1.0f / 255.0f) - 0.5f, (color & 0xff) * (1.0f / 255.0f) - 0.5f);
+            float alpha = (color >> 24) * (1.0f / 255.0f);
+            *pVector = cSPVector3(vector.x * alpha, vector.y * alpha, vector.z * alpha);
+            pVector->z = 0.0f;
+            ++pPixel;
+            ++pVector;
+        }
+        pPixelRow -= locked.stride;
+        pRow += width;
     }
+    GetRaster(pTexture)->Unlock(locked);
+    return true;
 }
 }  // namespace SP
 
