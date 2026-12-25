@@ -2013,9 +2013,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
 
     if (m85 != 0) {
         TribeMode* mode = (TribeMode*)SP::TribeModeStrategy();
-        TerrainEditor* editor = (TerrainEditor*)SP::NounManager();
-        cHashTableD* sphere = ((cHashTableD*)((SP::cTerrainEditor*)editor)->GetCurrentTerrainSphere());
-        if (!sphere->Contains(0x56d1871)) {
+        if (!((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x56d1871)) {
             if (mode->TerrainHasKey(0x64be5ff)) {
                 if (!mode->TerrainHasKey(0x53203528) && camera->FUN_00cc8810()) {
                     ((cTribeModeStrategy_s00cd6980*)mode)->RaiseEvent(0x53203528);
@@ -2046,16 +2044,19 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
             Entity* entity = *it;
             if (entity->mSubC0.pv20() != 0) {
                 target->mIcon = entity->mB54->mIcon;
+                AnimTarget* __restrict icon = target;  // __restrict: as below
                 param_2 = 0;
-                target->pv22(&param_2, 0, 0, 0);
+                icon->pv22(&param_2, 0, 0, 0);
                 if (param_2 != (uint32_t)((CCM*)entity)->e040()) {
                     target->pv1(((CCM*)entity)->e040(), 0);
                 }
                 return;
             }
         }
+        // __restrict: the call's vtable load may pass the guid store, as in retail.
+        AnimTarget* __restrict icon = target;
         param_2 = 0;
-        target->pv22(&param_2, 0, 0, 0);
+        icon->pv22(&param_2, 0, 0, 0);
         if (param_2 != 0x2481de5) {
             target->pv1((void*)0x2481de5, 0);
         }
