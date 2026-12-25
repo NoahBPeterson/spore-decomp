@@ -8,6 +8,7 @@
 #include <new>
 #include <string.h>
 #include <math.h>
+#include "sse_helpers.h"
 #include <intrin.h>
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -33,6 +34,12 @@ using rw::math::vpu::Vector3;
 #include "SP/SlotMessage.h"
 #include "Simulator/cSpatialObject.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Messaging/Server.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "rw/math/fpu/VectorTemplates.h"
 using SP::cCommunity;
 struct RefObj3;
 struct IObj_s00c3_f2d0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -582,281 +589,83 @@ struct cByteBuffer {
     uint8_t* mpBegin;                                // +0x00
     uint8_t* mpEnd;                                  // +0x04
 };
-struct HutVec3 { float x, y, z; };
-struct HutQuat { float x, y, z, w; };
-struct HutMat33 { float m[9]; };
-struct IHutSpatial {
-virtual void s00();
-virtual void s01();
-virtual void s02();
-virtual void s03();
-virtual void s04();
-virtual void s05();
-virtual void s06();
-virtual void s07();
-virtual void s08();
-virtual void s09();
-virtual void s0a();
-    virtual HutVec3* GetPosition();                  // +0x2c
-    virtual HutQuat* GetOrientation();               // +0x30
-virtual void s0d();
-virtual void s0e();
-virtual void s0f();
-virtual void s10();
-virtual void s11();
-virtual void s12();
-virtual void s13();
-virtual void s14();
-virtual void s15();
-virtual void s16();
-virtual void s17();
-virtual void s18();
-virtual void s19();
-virtual void s1a();
-virtual void s1b();
-virtual void s1c();
-    virtual float    GetRadius();                    // +0x74
-virtual void s1e();
-virtual void s1f();
-virtual void s20();
-virtual void s21();
-virtual void s22();
-virtual void s23();
-virtual void s24();
-virtual void s25();
-    virtual HutVec3* GetWorldPosition();             // +0x98
-};
-struct cHutCombatant {
-    uint8_t mPad00[0x34];
-    int     mnFlag34;                                // hut+0x154  knocked-out flag
-    float   mfField38;                               // hut+0x158  0 while intact
-    uint8_t mPad3c[0x110 - 0x3c];
-};
-struct IHutNoun {
-virtual void n00();
-virtual void n01();
-virtual void n02();
-virtual void n03();
-virtual void n04();
-virtual void n05();
-virtual void n06();
-virtual void n07();
-virtual void n08();
-virtual void n09();
-virtual void n0a();
-virtual void n0b();
-virtual void n0c();
-virtual void n0d();
-virtual void n0e();
-virtual void n0f();
-virtual void n10();
-virtual void n11();
-virtual void n12();
-    virtual uint32_t HandleHit(int nSource, uint32_t nTag, float fScale);  // +0x4c
-virtual void n14();
-virtual void n15();
-virtual void n16();
-virtual void n17();
-virtual void n18();
-virtual void n19();
-virtual void n1a();
-virtual void n1b();
-virtual void n1c();
-virtual void n1d();
-virtual void n1e();
-virtual void n1f();
-virtual void n20();
-virtual void n21();
-virtual void n22();
-virtual void n23();
-    virtual void* GetCitizenList();                  // +0x90
-};
-struct HutCitizenList {
-    void** mpBegin;                                  // +0x00
-    void** mpEnd;                                    // +0x04
-};
-struct IHutCitizenTarget {
-virtual void c00();
-virtual void c01();
-virtual void c02();
-virtual void c03();
-virtual void c04();
-virtual void c05();
-virtual void c06();
-virtual void c07();
-virtual void c08();
-virtual void c09();
-virtual void c0a();
-virtual void c0b();
-virtual void c0c();
-virtual void c0d();
-virtual void c0e();
-virtual void c0f();
-virtual void c10();
-virtual void c11();
-virtual void c12();
-virtual void c13();
-virtual void c14();
-virtual void c15();
-    virtual bool IsEngaged();                        // +0x58
-};
-struct IHutCitizen {
-virtual void c00();
-virtual void c01();
-virtual void c02();
-virtual void c03();
-virtual void c04();
-virtual void c05();
-virtual void c06();
-virtual void c07();
-virtual void c08();
-virtual void c09();
-virtual void c0a();
-    virtual HutVec3* GetPosition();                  // +0x2c
-virtual void c0c();
-virtual void c0d();
-virtual void c0e();
-virtual void c0f();
-virtual void c10();
-virtual void c11();
-virtual void c12();
-virtual void c13();
-virtual void c14();
-virtual void c15();
-virtual void c16();
-virtual void c17();
-virtual void c18();
-virtual void c19();
-virtual void c1a();
-virtual void c1b();
-    virtual void c1c();
-    virtual float GetRadius();                       // +0x74
-virtual void c1e();
-virtual void c1f();
-virtual void c20();
-virtual void c21();
-virtual void c22();
-virtual void c23();
-virtual void c24();
-virtual void c25();
-
-    uint8_t           mPad04[0xc0 - 0x04];
-    IHutCitizenTarget mHitTarget;                    // +0xc0
-    uint8_t           mPadC4[0xb4c - 0xc4];
-    void*             mpBehaviorTree;                // +0xb4c
-};
-struct IHutInteractor {
-    virtual void  i00();
-    virtual void  Release();                         // +0x04
-    virtual void* GetProbe();                        // +0x08
-    virtual void* GetOwnerRef();                     // +0x0c
-virtual void  i04();
-virtual void i05();
-virtual void i06();
-virtual void i07();
-virtual void  i08();
-virtual void i09();
-virtual void i0a();
-virtual void i0b();
-virtual void  i0c();
-virtual void i0d();
-virtual void i0e();
-virtual void i0f();
-virtual void  i10();
-virtual void i11();
-virtual void i12();
-virtual void i13();
-virtual void  i14();
-virtual void i15();
-virtual void i16();
-    virtual void* GetKey(uint32_t nKey);             // +0x5c
-};
-struct HutXformMsg;
-struct IHutEffect {
-    virtual void e00();
-    virtual void Release();                          // +0x04
-    virtual void e02();                              // +0x08
-virtual void e03();
-virtual void e04();
-virtual void e05();
-    virtual void Send(HutXformMsg* pMsg);            // +0x18
-virtual void e07();
-virtual void e08();
-virtual void e09();
-virtual void e0a();
-virtual void e0b();
-virtual void e0c();
-virtual void e0d();
-virtual void e0e();
-virtual void e0f();
-virtual void e10();
-virtual void e11();
-    virtual void SetTransform(int nKind, const HutVec3* pPos, int nArg);  // +0x48
-};
-struct IHutEffects {
-virtual void f00();
-virtual void f01();
-virtual void f02();
-virtual void f03();
-virtual void f04();
-virtual void f05();
-virtual void f06();
-virtual void f07();
-virtual void f08();
-virtual void f09();
-virtual void f0a();
-    virtual bool CreateEffect(uint32_t nKey, void* pArg, void** ppOut);   // +0x2c
-};
-struct IHutMessageServer {
-virtual void m00();
-virtual void m01();
-virtual void m02();
-virtual void m03();
-virtual void m04();
-    virtual void Send(uint32_t nTag, void* pMsg, void* pArg);              // +0x14
-};
-struct HutMessage {
-    void*    mpVtable;                               // +0x00
-    uint8_t  mPad04[0x04];
-    void*    mpRefs[6];                              // +0x08 (three pairs)
-    uint8_t  mPad20[0x10];
-    uint32_t mnTag;                                  // +0x30
-    uint8_t  mPad34[0x04];
-    uint32_t mnMask;                                 // +0x38
-    uint8_t  mPad3c[0x04];
-    uint32_t mnField40;                              // +0x40
-
-    void SetIRefCount(int nIndex, void* pValue);     // 005726e0
-    void Destruct();                                 // 00421cf0
-};
-struct HutXformMsg {
-    uint16_t mFlags00;                               // +0x00
-    uint16_t mCount02;                               // +0x02
-    HutVec3  mPosition;                              // +0x04
-    uint16_t mFlags08;                               // +0x08
-    uint16_t mCount0a;                               // +0x0a
-    uint8_t  mPad0c[0x10];
-    HutMat33 mMatrix;                                // +0x1c
-};
-static void* const kMsgVtable  = (void*)0x013eb844;
-static const void* const kCitizenKey = (const void*)0x018eb4b7;
-void __fastcall Combatant_TakeHit(void* pCombatant, int nFlags, float fDamage,
-                                  void* pSource, int nType, void* pArg4,
-                                  void* pArg5);      // 00bfcdd0
-extern "C" void*       FUN_00b26930(void* pNoun) throw(...);                               // 00b26930
-struct SAe3d40 { bool __thiscall FUN_00ae3d40(); };                      // on the noun's owner
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }          // 0067ddd0
-extern "C" void*       FUN_00ac80d0_00ac80d0(void* pObj, const void* pKey) throw(...);               // 00ac80d0
-void*       FUN_00bc8000();                                           // 00bc8000 the hit grid
-struct S00bc8400 { void __thiscall FUN_00bc8400(uint32_t nKey, void* pAt, float fRadius,
-                                                float fWeight, void* pProbeRef, void* pHut); };  // cHierGrid::NewEntry
-struct S00bc97f0 { };  // Stimuli::Add
 struct Vector3Ops;
-class CreatureBase { public: bool IsWithinSight(const Vector3Ops& pos, float fRange, float fScale); };  // 00c11480
-struct S00c0d560 { };
-namespace SP { void* GetActivePlanet(); }
-struct S00c8ea40 { };                  // on the noun
+class CreatureBase { public: bool IsWithinSight(const Vector3Ops& position, float distance, float scale); };   // 0x00c11480
+#define PV(n) virtual void v##n();
+struct TribeOwner {                    // the parts of a tribe (cTribe) that a hut's TakeHit calls
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18)
+    virtual unsigned int GetPoliticalID();                               // +0x4c
+    PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35)
+    virtual const struct TribeMemberList& GetMembers();                  // +0x90
+};
+struct BehaviorTreeStimuli {           // the start of a creature's behavior tree data
+    uint8_t  pad[8];
+    Stimuli  mStimuli;                 // +0x08
+};
+struct TribeMember {                   // the parts of a tribe member (cSPCreatureCitizen) that TakeHit reads
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
+    PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23)
+    PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35)
+    PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
+    virtual bool CanSeeCreature(const SP::cSPCreatureBase* other, float scale, float extra) const;    // +0xc0
+    uint8_t  pad004[0xc0 - 0x4];
+    void*    mSpatial;                 // +0x0c0 (cSpatialObject)
+    uint8_t  pad0c4[0xb4c - 0xc4];
+    BehaviorTreeStimuli* mpBehaviorTreeData;   // +0xb4c
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; }
+    SP::cSPCreatureCitizen* AsCitizen() { return (SP::cSPCreatureCitizen*)this; }
+};
+#undef PV
+struct TribeMemberList { TribeMember** mpBegin; TribeMember** mpEnd; };
+struct HitGrid {                       // cHierGrid
+    unsigned NewEntry(uint32_t key, const cSPVector3* position, float radius, float weight, SP::cGameData* attacker,
+                      struct TribeHutObject* target);                    // 0x00bc8400
+};
+HitGrid* GetHitGrid();                                                   // 0x00bc8000
+struct Sim { bool HasId(int id); };                                      // 0x00ae3d40
+extern "C" Sim* FUN_00b26930();                                          // 0x00b26930
+extern "C" SP::cGameData* FUN_00ac80d0_00ac80d0(SP::cGameData* object, int classId) throw(...);   // 0x00ac80d0  object_cast
+namespace SP { void* GetActivePlanet(); }                                // 0x01021260
+namespace EA { namespace COM { class IRefCount; } }
+namespace SP {
+template <int N> class MessageBasicRC_s0057_2580 { public: void SetIRefCount(int index, EA::COM::IRefCount* object); };   // 0x005726e0
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+                                                                 const rw::math::fpu::QuaternionTemplate<float, 0>& q);   // 0x0059c190
+}
+struct MessageBase {                   // UI::BehaviorMessage: the reference-counted part of a message
+    virtual void v0();
+    volatile long mRefCount;
+    MessageBase() { _InterlockedExchange(&mRefCount, 0); }
+};
+struct MessageData {                   // EA::Messaging::MessageBasic<5>
+    union Slot {
+        TribeOwner* mTribe;
+        uint64_t mUint64;
+    };
+    Slot mData[5];
+    uint32_t mId;
+    MessageData(uint32_t id) : mId(id) {}
+};
+struct TribeMessage : MessageData, MessageBase {   // SP::MessageBasicRC<5>; the part with the vtable comes first in memory
+    uint32_t mRCFlags;                 // +0x38
+    __forceinline TribeMessage(uint32_t id) : MessageData(id), mRCFlags(0) {}
+    ~TribeMessage();                   // 0x00421cf0 SlotMessage::Destruct
+    virtual void v0();
+    void SetObject(int index, void* object)
+    {
+        ((SP::MessageBasicRC_s0057_2580<5>*)(MessageBase*)this)->SetIRefCount(index, (EA::COM::IRefCount*)object);
+    }
+};
+struct XformMsg {                      // an effect transform (EA::Swarm::cTransform) with its out-of-line constructor
+    uint16_t mFlags;                   // +0x00
+    uint16_t mModificationCount;       // +0x02
+    cSPVector3 mTranslation;           // +0x04
+    float mScale;                      // +0x10
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;   // +0x14
+    XformMsg();                        // 0x00434040
+    void SetTranslation(const cSPVector3& translation) { mTranslation = translation; mFlags |= 4; ++mModificationCount; }
+    void SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& rotation) { mRotation = rotation; mFlags |= 2; ++mModificationCount; }
+};
 class cPlanet_s00c8_30f0 {  // defined in SPGonzago/SPPlanet.cpp
 public:
     void FUN_00c71370(int pObj);    // 00c71370
@@ -864,17 +673,17 @@ public:
     int  FUN_00c71120();            // 00c71120
 };
 struct S_00c70de0 { void m(void* level); };  // 00c70de0, SmallFunctions.cpp
-HutMat33*   Matrix3FromQuaternion(HutMat33* pOut, const HutQuat* pQuat); // 0059c190
-struct XformMsg { XformMsg(); };                                          // 0x00434040 (SPGonzago/SPUISpace.cpp)
-struct cTribeHut_s00c9_c1b0 {
-    uint32_t      mPad00[13];                        // +0x000
-    IHutSpatial   mSpatial;                          // +0x034
-    uint8_t       mPad38[0x120 - 0x38];
-    cHutCombatant mCombatant;                        // +0x120
-    IHutNoun*     mpNoun;                            // +0x230
-
-    void TakeHit(float fDamage, int nSource, uint32_t nParam3,
-                 uint32_t nParam4, IHutInteractor* pInteract);   // 00c9c8a0
+struct HutCombatant : public SP::cCombatant {          // the hut's combatant part, at hut +0x120
+    struct TribeHutObject* Hut() { return (struct TribeHutObject*)((char*)this - 0x120); }
+    virtual void TakeHit(float damage, unsigned int attackerId, SP::cCombatant::eDamageType type, const cSPVector3& direction,
+                         SP::cCombatant* attacker);    // 0x00c9c8a0
+};
+struct TribeHutObject {                // cTribeHut at its retail offsets
+    uint8_t     pad000[0x34];
+    void*       mSpatial;              // +0x034 (cSpatialObject)
+    uint8_t     pad038[0x230 - 0x38];
+    TribeOwner* mpTribe;               // +0x230
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; }
 };
 // ---- items of slice s00c9c1b0 end
 
@@ -1119,201 +928,113 @@ done:
 }
 
 // @ 0x00c9c8a0
-void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3, uint32_t nParam4, IHutInteractor* pInteract)
+// A hit on a tribe's hut: the tribe remembers who did it and members that notice the attacker react; a hut that is
+// destroyed tells the listeners, and outside the tribal stage it is blown up and removed.
+void HutCombatant::TakeHit(float damage, unsigned int attackerId, SP::cCombatant::eDamageType type, const cSPVector3& direction,
+                           SP::cCombatant* attacker)
 {
-    // "Intact" is captured before the hit is applied: the flag feeds the
-    // already-destroyed branch below.
-    const bool bIntact = mCombatant.mfField38 > 1.5258789e-05f;   // 01474390
+    const bool wasStanding = mHealthPoints > 1.5258789e-05f;
+    const int mode = SP::GetCurrentGameMode();
+    if (mode == SP::kSpaceMode)
+        damage *= 20.0f;
+    SP::cCombatant::TakeHit(damage, attackerId, type, direction, attacker);
 
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
-        fDamage *= 20.0f;                                         // 013eecd8
-
-    Combatant_TakeHit(&mCombatant, 0, fDamage, (void*)nSource, (int)nParam3,
-                      (void*)nParam4, pInteract);
-
-    if (SP::GetCurrentGameMode() == SP::kTribeMode)
-    {
-        if (mpNoun == 0)
+    if (mode == SP::kTribeMode) {
+        TribeOwner* const tribe = Hut()->mpTribe;
+        if (!tribe)
             return;
 
-        if (mCombatant.mfField38 > 0.0f)                          // 01485378
-        {
-            // The hut is still standing: log the hit and let the citizens react.
-            if (nSource != -1)
-            {
-                FUN_00c8e720(nSource);
-                const uint32_t nEvent = mpNoun->HandleHit(nSource, 0x530cf04u, 1.0f);
-                SP::RelationshipManager()
-                    ->RecordEvent(nEvent, nSource, (SP::eRelationshipEvents)0x530cf04u, 1.0f);
+        if (mHealthPoints > 0.0f) {
+            if (attackerId != -1) {
+                FUN_00c8e720(attackerId);
+                SP::RelationshipManager()->RecordEvent(Hut()->mpTribe->GetPoliticalID(), attackerId, (SP::eRelationshipEvents)0x530cf04, 1.0f);
             }
-
-            if (pInteract != 0)
-            {
-                IHutEffect* pEffect = 0;
-
-                IHutCitizen* const pProbe =
-                    (IHutCitizen*)pInteract->GetProbe();
-                void* const pProbeRef = pInteract->GetOwnerRef();
-
-                const float fProbeRadius = pProbe->GetRadius();
-
-                // Grow the hit volume by the hut's own radius and drop a grid
-                // entry for it.
-                float fRadius = fProbeRadius;
-                fRadius += mSpatial.GetRadius();
-                HutVec3* const pAt = mSpatial.GetPosition();
-                ((S00bc8400*)FUN_00bc8000())->FUN_00bc8400(0xb9d14c31u, (void*)pAt, fRadius,
-                                                           kHitGridWeight, pProbeRef, this);
-
-                HutCitizenList* const pCitizens =
-                    (HutCitizenList*)mpNoun->GetCitizenList();
-                void* const pStimulus = pInteract->GetKey(0xee3f516eu);
-                void* const pAux      = pInteract->GetKey(0xce9f6639u);
-                IHutCitizen* const pProbe2 =
-                    (IHutCitizen*)pInteract->GetProbe();
-
-                for (void** ppCitizen = pCitizens->mpBegin;
-                     ppCitizen != pCitizens->mpEnd; ++ppCitizen)
-                {
-                    IHutCitizen* const pCitizen = (IHutCitizen*)*ppCitizen;
-
-                    bool bStimulate = !pCitizen->mHitTarget.IsEngaged();
-
-                    if (!bStimulate)
-                    {
-                        if (fProbeRadius == 0.0f)
-                        {
-                            const HutVec3* const pSelf = pProbe2->GetPosition();
-                            const HutVec3* const pOther = pCitizen->GetPosition();
-
-                            const float fDx = pOther->x - pSelf->x;
-                            const float fDy = pOther->y - pSelf->y;
-                            const float fDz = pOther->z - pSelf->z;
-                            float fDist = fDx * fDx + fDy * fDy + fDz * fDz;
-                            fDist = (float)sqrt((double)fDist);
-
-                            fDist -= pCitizen->GetRadius();
-                            fDist += pProbe2->GetRadius();
-                            if (fDist < 0.0f)
-                                fDist = 0.0f;
-
-                            bStimulate = ((CreatureBase*)pCitizen)->IsWithinSight(*(const Vector3Ops*)pOther,
-                                                                                fDist, 1.0f);
-                        }
-                        else
-                        {
-                            bStimulate = ((SP::cSPCreatureBase*)pCitizen)->CanHear((SP::cSPCreatureBase*)pAux,
-                                                                                fProbeRadius, 1.0f);
+            if (attacker) {
+SP::cSpatialObject* const attackerBody = attacker->AsSpatialObject();
+                SP::cSpatialObject* const spatial = Hut()->AsSpatial();
+                GetHitGrid()->NewEntry(0xb9d14c31, &spatial->GetPosition(), attackerBody->SpatialSlot29() + spatial->SpatialSlot29(), 5.0f, attacker->AsGameData(), Hut());
+                const TribeMemberList& members = Hut()->mpTribe->GetMembers();
+                StimulusTarget* const stimulus = (StimulusTarget*)attacker->AsInterface((EA::COM::InterfaceId)0xee3f516e);
+                const SP::cSPCreatureBase* const creature = (const SP::cSPCreatureBase*)attacker->AsInterface((EA::COM::InterfaceId)0xce9f6639);
+                SP::cSpatialObject* const source = attacker->AsSpatialObject();
+                for (TribeMember** it = members.mpBegin, **end = members.mpEnd; it != end; ++it) {
+                    TribeMember* const member = *it;
+                    SP::cSpatialObject* const body = member->AsSpatial();
+                    bool notices = !body->GetIsPlayerOwned();
+                    if (!notices) {
+                        if (creature) {
+                            notices = member->CanSeeCreature(creature, 1.0f, 0.0f) || member->AsCitizen()->CanHear(creature, 1.0f, 0.0f);
+                        } else {
+                            const cSPVector3& from = source->GetPosition();
+                            const cSPVector3& to = body->GetPosition();
+                            const float dx = to.x - from.x;
+                            const float dy = to.y - from.y;
+                            const float dz = to.z - from.z;
+                            float distance = dx * dx;
+                            distance += dy * dy;
+                            distance += dz * dz;
+                            distance = sqrtf(distance);
+                            distance -= body->SpatialSlot29();
+                            distance += source->SpatialSlot29();
+                            distance = SseMaxZero(distance);
+                            notices = ((CreatureBase*)member)->IsWithinSight((const Vector3Ops&)source->GetPosition(), distance, 1.0f);
                         }
                     }
-
-                    if (bStimulate)
-                        ((Stimuli*)((uint8_t*)pCitizen->mpBehaviorTree + 8))->Add(
-                            0, 0x20000u, 10.0f, (StimulusTarget*)pStimulus);
+                    if (notices)
+                        member->mpBehaviorTreeData->mStimuli.Add(0, 0x20000, 5.0f, stimulus);
                 }
             }
+            if (GetHealthPointPercent() < 0.9f)
+                mDamageState = (SP::cCombatant::eDamageState)1;
+        } else if (wasStanding) {
+            if (attackerId != -1)
+                SP::RelationshipManager()->RecordEvent(tribe->GetPoliticalID(), attackerId, (SP::eRelationshipEvents)0x530cf05, 1.0f);
 
-            // A hut that is nearly knocked out is flagged for the next hit.
-            if (((SP::cCombatant*)&mCombatant)->GetHealthPointPercent() < 0.9f)                  // 013ec4b4
-                mCombatant.mnFlag34 = 1;
-            return;
+            SP::cTribe* attackerTribe = 0;
+            SP::cSPCreatureCitizen* const citizen =
+                (SP::cSPCreatureCitizen*)FUN_00ac80d0_00ac80d0(attacker ? attacker->AsGameData() : 0, 0x18eb4b7);
+            if (citizen)
+                attackerTribe = citizen->GetTribe();
+            TribeMessage message(0x58baddd);
+            message.SetObject(0, Hut()->mpTribe);
+            message.SetObject(1, Hut());
+            message.SetObject(2, attackerTribe);
+            SP::MessageServer()->MessageSend(message.mId, (MessageBase*)&message, 0);
         }
-
-        // The hut is already down: tell the tribe who hit it.
-        if (!bIntact)
-            return;
-
-        if (nSource != -1)
-        {
-            const uint32_t nEvent = mpNoun->HandleHit(nSource, 0x530cf05u, 1.0f);
-            SP::RelationshipManager()
-                ->RecordEvent(nEvent, nSource, (SP::eRelationshipEvents)0x530cf05u, 1.0f);
-        }
-
-        void* const pAttacker = (pInteract != 0) ? pInteract->GetOwnerRef() : 0;
-        void* const pCitizen  = FUN_00ac80d0_00ac80d0(pAttacker, kCitizenKey);
-        void* const pTribe    = (pCitizen != 0)
-                                    ? (void*)((cSPCreatureCitizen*)pCitizen)->GetTribe()
-                                    : 0;
-
-        HutMessage msg;
-        msg.mpVtable  = kMsgVtable;
-        msg.mnTag     = 0x58badddu;
-        msg.mnField40 = 0;
-        msg.SetIRefCount(0, mpNoun);
-        msg.SetIRefCount(1, this);
-        msg.SetIRefCount(2, pTribe);
-        ((IHutMessageServer*)SP::MessageServer())->Send(msg.mnTag, &msg, 0);
-        ((SlotMessage*)&msg)->Destruct();
-        return;
-    }
-
-    // ---------------------------------------------------------------- modes
-    // 0x1654c04 (hut mini-game) and 0x1654c05 (planet tool mode).
-    if (SP::GetCurrentGameMode() != SP::kCivMode &&        // 01654c04
-        SP::GetCurrentGameMode() != SP::kSpaceMode)
-        return;
-
-    if (mCombatant.mfField38 > 0.0f || mpNoun == 0)
-        return;
-
-    if (SP::GetCurrentGameMode() == SP::kCivMode)
-    {
-        if (!((SAe3d40*)FUN_00b26930(mpNoun))->FUN_00ae3d40())
-            return;
-    }
-
-    IHutEffect* pEffect = 0;
-    IHutEffects* const pEffects = (IHutEffects*)SP::EffectsManager();
-    if (pEffects->CreateEffect(0x87d89ca9u, 0, (void**)&pEffect))
-    {
-        // Spawn the destruction effect at the hut's world transform.
-        HutVec3* const pWorld = mSpatial.GetWorldPosition();
-        pEffect->SetTransform(6, pWorld, 2);
-
-        HutMat33 mat;
-        Matrix3FromQuaternion(&mat, mSpatial.GetOrientation());
-
-        HutXformMsg xform;
-        ((XformMsg*)&xform)->XformMsg::XformMsg();
-        xform.mPosition = *mSpatial.GetPosition();
-        xform.mFlags00 |= 4;
-        ++xform.mCount02;
-        xform.mMatrix    = mat;
-        xform.mFlags08 |= 2;
-        ++xform.mCount0a;
-        pEffect->Send(&xform);
-
-        pEffect->Release();
-    }
-
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
-    {
-        void* const pPlanet = SP::GetActivePlanet();
-        if (pPlanet != 0)
-        {
-            void* const pObj = ((S_s00c8_ea40*)mpNoun)->FUN_00c8ea40();
-            if (pObj != 0)
-            {
-                ((cPlanet_s00c8_30f0*)pPlanet)->FUN_00c71370((int)pObj);
-                if (((cPlanet_s00c8_30f0*)pPlanet)->GetTechLevel() == 2 && ((cPlanet_s00c8_30f0*)pPlanet)->FUN_00c71120() == 0)
-                    ((S_00c70de0*)pPlanet)->m((void*)1);
+    } else if (mode == SP::kSpaceMode || mode == SP::kCivMode) {
+        if (mHealthPoints <= 0.0f && Hut()->mpTribe && (mode != SP::kCivMode || FUN_00b26930()->HasId((int)Hut()->mpTribe))) {
+            EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+            if (SP::EffectsManager()->CreateVisualEffect(0x87d89ca9, 0, effect.AsPPTypeParam())) {
+                SP::cSpatialObject* const spatial = Hut()->AsSpatial();
+                const EA::ResourceMan::Key modelKey = spatial->GetModelKey();
+                int modelIDs[2] = { modelKey.mInstance, modelKey.mGroup };
+                effect->SetIntParams((EA::Swarm::cIVisualEffect::tIntParamType)6, modelIDs, 2);
+                XformMsg transform;
+                transform.SetTranslation(spatial->GetPosition());
+                rw::math::fpu::Matrix33Template<float, 0> rotation;
+                SP::Matrix3FromQuaternion(&rotation, (const rw::math::fpu::QuaternionTemplate<float, 0>&)spatial->GetOrientation());
+                transform.SetRotation(rotation);
+                effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+                effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
             }
+            if (mode == SP::kSpaceMode) {
+                cPlanet_s00c8_30f0* const planet = (cPlanet_s00c8_30f0*)SP::GetActivePlanet();
+                if (planet) {
+                    void* const species = ((S_s00c8_ea40*)Hut()->mpTribe)->FUN_00c8ea40();
+                    if (species) {
+                        planet->FUN_00c71370((int)species);
+                        if (planet->GetTechLevel() == 2 && planet->FUN_00c71120() == 0)
+                            ((S_00c70de0*)planet)->m((void*)1);
+                    }
+                }
+                TribeMessage message(0x4b3370f);
+                message.mData[0].mTribe = Hut()->mpTribe;
+                SP::MessageServer()->MessageSend(message.mId, (MessageBase*)&message, 0);
+            }
+            TribeOwner* const tribe = Hut()->mpTribe;
+            SP::NounManager()->RemoveNoun((SP::cGameData*)tribe);
         }
-
-        HutMessage msg;
-        msg.mpVtable  = kMsgVtable;
-        msg.mnTag     = 0x4b3370fu;
-        msg.mnField40 = 0;
-        msg.mpRefs[0] = mpNoun;
-        msg.mnMask    = 0;
-        ((IHutMessageServer*)SP::MessageServer())->Send(msg.mnTag, &msg, 0);
-        ((SlotMessage*)&msg)->Destruct();
     }
-
-    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)mpNoun);
-    if (pEffect != 0)
-        pEffect->Release();
 }
 
 // @ 0x01356230
