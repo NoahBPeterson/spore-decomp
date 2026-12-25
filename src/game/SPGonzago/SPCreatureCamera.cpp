@@ -14,6 +14,7 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include <math.h>
 #include "EA/Variant.h"
+#include "EA/ResourceMan/Key.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPCreatureBase.h"
@@ -561,11 +562,29 @@ struct TerrainMgr {
     int Fn1(int mode, bool flag);              // 0x00b1daf0 (ret 8)
 };
 extern "C" bool GetPropertyAsVector2(cPropertyList_s00d2_47f0* p, uint32_t id, Vec2_s00d2_47f0* out) throw(...);   // 0x006a10c0
-static const unsigned kDead_b1b104 = 0x00b1b104;
-struct Local { Property* prop; uint32_t a; const void* dead; uint32_t b; };
-#define PF(id, dst, mul) if (p && p->GetProperty(id, &loc.prop) && loc.prop->mnType == 0xd) dst = *loc.prop->GetFloat() mul
-#define PB(id, dst) if (p && p->GetProperty(id, &loc.prop) && loc.prop->mnType == 1) dst = *loc.prop->GetBool()
-#define PI(id, dst) if (p && p->GetProperty(id, &loc.prop) && loc.prop->mnType == 9) { uint32_t v = *(uint32_t*)loc.prop->GetInt(); if (v <= 2) dst = v; }
+static const uint32_t kPropertyListType = 0x00b1b104;   // resource type id of a property list
+// Typed property reads.  Each keeps its own Property* local and hands out the address of the value.
+static __forceinline bool FindFloat_s00d2_47f0(cPropertyList_s00d2_47f0* list, uint32_t id, float*& value)
+{
+    Property* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mnType == 0xd) { value = prop->GetFloat(); return true; }
+    return false;
+}
+static __forceinline bool FindBool_s00d2_47f0(cPropertyList_s00d2_47f0* list, uint32_t id, bool*& value)
+{
+    Property* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mnType == 1) { value = prop->GetBool(); return true; }
+    return false;
+}
+static __forceinline bool FindInt_s00d2_47f0(cPropertyList_s00d2_47f0* list, uint32_t id, int*& value)
+{
+    Property* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mnType == 9) { value = prop->GetInt(); return true; }
+    return false;
+}
+#define PF(id, dst, mul) { float* v; if (FindFloat_s00d2_47f0(p, id, v)) dst = *v mul; }
+#define PB(id, dst) { bool* v; if (FindBool_s00d2_47f0(p, id, v)) dst = *v; }
+#define PI(id, dst) { int* v; if (FindInt_s00d2_47f0(p, id, v)) { uint32_t n = *(uint32_t*)v; if (n <= 2) dst = n; } }
 namespace SP {
 class cCreatureCamera_s00d2_47f0 {
 public:
@@ -2126,22 +2145,19 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23840()
 namespace SP {
 void cCreatureCamera_s00d2_47f0::ReloadTuning()
 {
-    Local loc;
-    cPropertyList_s00d2_47f0* p;
-    #define Q(id, dst, mul) if (mConfig && mConfig->GetProperty(id, &loc.prop) && loc.prop->mnType == 0xd) dst = *loc.prop->GetFloat() mul
+    #define Q(id, dst, mul) { float* v; if (FindFloat_s00d2_47f0(mConfig, id, v)) dst = *v mul; }
 
     Q(0x1102b20, this->m_220);
     Q(0x1102b2f, this->m_224);
     #undef Q
     cPropertyManager_s00d2_47f0* pm = (cPropertyManager_s00d2_47f0*)SP::PropertyManager();
-    p = 0;
-    uint32_t keyA = 0xd03a25cf, keyB = 0xad56080c;
+    cPropertyList_s00d2_47f0* p = 0;
+    EA::ResourceMan::Key key(0xd03a25cf, kPropertyListType, 0xad56080c);
     if (SP::GetCurrentGameMode() == 0x1654c10) {
-        keyA = 0x70ec1123; keyB = 0x408a0100;
-        loc.dead = (const void*)kDead_b1b104;
+        key = EA::ResourceMan::Key(0x70ec1123, kPropertyListType, 0x408a0100);
     }
     if (p) { cPropertyList_s00d2_47f0* t = p; p = 0; t->Release(); }
-    if (pm->GetPropertyList(keyA, keyB, &p)) {
+    if (pm->GetPropertyList(key.mInstance, key.mGroup, &p)) {
     PI(0xb060e649, this->m_1ec);
     PF(0xb03ee61d, this->m_218, );
     PF(0x503ee62b, this->m_21c, * kDeg2Rad);

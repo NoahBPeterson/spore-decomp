@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCityGameTuning.cpp  ?FUN_00cf0cf0@cCityGameTuning_s00cf_0cf0@@QAEXXZ  00cf0cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityGameTuning.cpp  ?Init@cCityGameTuning@SP@@QAEXXZ  00cef050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
