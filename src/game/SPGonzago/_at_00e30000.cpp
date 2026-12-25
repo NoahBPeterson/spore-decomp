@@ -2178,10 +2178,78 @@ bool cToolButton::SetTool(uint32_t toolId, uint32_t data)
     return false;
 }
 
+struct CmdObjBase { CmdObjBase* BaseCtor(); };                      // 0x008014a0
+struct cSPUIRolloverCivCityVehicleCtor { cSPUIRolloverCivCityVehicleCtor* Initialize(); int mWords[0x20]; };        // 0x00e2a640
+namespace civroll { struct cSPUIRolloverCivRelationship_s00e2_b9d0 { cSPUIRolloverCivRelationship_s00e2_b9d0(); int mWords[0x40]; }; }   // 0x00e2c920
+struct RolloverCityPanel { RolloverCityPanel(); int mWords[0x2c]; };                    // 0x00e2b8e0
+namespace SP { class cSPUICursorManager; cSPUICursorManager* CursorManager(); }                                     // 0x0067cab0
+struct cSPUILoyaltyMeter_s00e0_79e0 { cSPUILoyaltyMeter_s00e0_79e0(); int mWords[0xd]; };                          // 0x00e079e0
+struct CursorTableView { bool AddCursor(uint32_t id, const wchar_t* name, bool load, int hotspotX, int hotspotY); };   // 0x00802050
+struct RolloverPart {                   // a counted rollover panel
+    virtual int AddRef(); virtual int Release();
+    virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03(); virtual void r04(); virtual void r05();
+    virtual void Hide();                // +0x20
+};
+struct RolloverPartRef {
+    RolloverPart* p;
+    RolloverPartRef() : p(0) {}
+    __forceinline void operator=(void* object)
+    {
+        RolloverPart* const next = (RolloverPart*)object;
+        RolloverPart* const old = p;
+        if (next != old) {
+            if (next)
+                next->AddRef();
+            p = next;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct __declspec(novtable) RolloverCommands {
+    unsigned mFlags;
+    __forceinline RolloverCommands() { ((CmdObjBase*)this)->BaseCtor(); }
+    virtual void c00() = 0;
+};
+struct RolloverListener { RolloverListener() {} virtual bool HandleMessage(unsigned id, void* data) = 0; };
+struct RolloverMessages { virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03(); virtual void m04(); virtual void m05(); virtual void m06(); virtual void m07(); virtual void m08(); virtual void AddListener(RolloverListener* listener, unsigned id); };   // +0x24
+struct cSPUIRollovers : RolloverCommands, RolloverListener {      // 0x28 bytes
+    bool            mbC;                // +0x0c
+    RolloverPartRef mCity;              // +0x10
+    RolloverPartRef mVehicle;           // +0x14
+    RolloverPartRef mRelationship;      // +0x18
+    RolloverPartRef mLoyalty;           // +0x1c
+    bool            m20, m21, m22;      // +0x20
+    int             m24;                // +0x24
+    cSPUIRollovers();                                                                               // 0x00e34f40
+    virtual void c00() = 0;
+};
 // @ 0x00e34f40
-void AssetSwatchUpdate(void* pWidget)
+cSPUIRollovers::cSPUIRollovers()
+    : mbC(false), m24(0)
 {
-    (void)pWidget;
+    mCity = new ("UI/CursorAttachment", 0, 0, 0, 0) RolloverCityPanel;
+    void* const vehicle = operator new(sizeof(cSPUIRolloverCivCityVehicleCtor), "UI/CursorAttachment", 0, 0, 0, 0);
+    mVehicle = vehicle ? ((cSPUIRolloverCivCityVehicleCtor*)vehicle)->Initialize() : 0;
+    mRelationship = new ("UI/CursorAttachment", 0, 0, 0, 0) civroll::cSPUIRolloverCivRelationship_s00e2_b9d0;
+    CursorTableView* const cursors = (CursorTableView*)SP::CursorManager();
+    mLoyalty = new ("UI", 0, 0, 0, 0) cSPUILoyaltyMeter_s00e0_79e0;
+    mLoyalty.p->Hide();
+    cursors->AddCursor(0x3570021, L"cursor_atk", true, 0, 0);
+    cursors->AddCursor(0x3a204b0, L"cursor-no-opt", true, 0, 0);
+    cursors->AddCursor(0x3febe41, L"cursor-more", true, 0, 0);
+    cursors->AddCursor(0x56e3a22, L"cursor_goodie-hut", true, 0, 0);
+    cursors->AddCursor(0x5d53800, L"cursor-claim-spicemine", true, 0, 0);
+    cursors->AddCursor(0x600cd69, L"cursor-camera-translate", true, 0, 0);
+    cursors->AddCursor(0x600cd6a, L"cursor-camera-aim", true, 0, 0);
+    cursors->AddCursor(0x65245dd, L"cur-planner", true, 0, 0);
+    if (RolloverMessages* const messages = (RolloverMessages*)SP::MessageServer()) {
+        messages->AddListener(this, 0x3e9a620);
+        messages->AddListener(this, 0x3e9a625);
+    }
+    m20 = false;
+    m21 = false;
+    m22 = false;
 }
 
 // @ 0x00e36150
