@@ -985,7 +985,7 @@ struct Xf_s0074_9370 {                                                         /
     ZeroVec3_s0074_9370 mTranslation;
     float    mScale;
     Matrix3_s0074_9370  mRotation;
-    Xf_s0074_9370() : mFlags(0), mModCount(0), mScale(g_f1485720), mRotation((*(const Matrix3_s0074_9370*)gIdentity3)) {}
+    Xf_s0074_9370() throw() : mFlags(0), mModCount(0), mScale(g_f1485720), mRotation((*(const Matrix3_s0074_9370*)gIdentity3)) {}
     Xf_s0074_9370& operator=(const Xf_s0074_9370& rhs);                        // 0x00537dc0
 };
 struct CMWInstance_s0074_9370 {
@@ -4713,41 +4713,43 @@ extern "C" void PromotePairLt(Pair8* first, int topPosition, int heapSize, int p
     PromoteF60(first, topPosition, position, value, compare);
 }
 
+struct OwnerObject { virtual int AddRef(); virtual int Release(); };
+struct OwnerRef {                       // an AutoRefCount
+    OwnerObject* p;
+    OwnerRef(OwnerObject* object = 0) : p(object) { if (p) p->AddRef(); }
+    ~OwnerRef() { if (p) p->Release(); }
+};
+struct ModelColor { float r, g, b; ModelColor(const ModelColor& c) : r(c.r), g(c.g), b(c.b) {} };
+struct ModelCorner { float x, y, z; ModelCorner(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct ModelBox {                       // a box around the origin
+    ModelCorner mMin, mMax;
+    ModelBox() : mMin(-1.0f, -1.0f, -1.0f), mMax(1.0f, 1.0f, 1.0f) {}
+};
+struct ModelGroups { int mWords[2]; ModelGroups() { mWords[0] = 0; mWords[1] = 0; } };
+struct ModelBase {                      // SP::cMWModel, 0x94 bytes
+    void*         mpWorld;              // +0x00
+    int           mFlags;               // +0x04
+    Xf_s0074_9370 mTransform;           // +0x08
+    int           mRefCount;            // +0x40
+    ModelGroups   mGroups;              // +0x44
+    ModelColor    mColor;               // +0x4c
+    float         mAlpha;               // +0x58
+    bool          mB5c, mB5d;           // +0x5c, +0x5d
+    int           mUserData;            // +0x60
+    OwnerRef      mOwner;               // +0x64
+    short         mVisibility;          // +0x68
+    float         mRadius;              // +0x6c
+    ModelBox      mBox;                 // +0x70
+    float         mNear, mFar;          // +0x88, +0x8c
+    OwnerRef      mProperties;          // +0x90
+    ModelBase(void* world);
+    ~ModelBase();
+};
 // @ 0x00745f90
-__forceinline void Matrix3Assign_0041cb40(void* dst, const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)dst)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); } // 0x0041cb40
-DrawRecord* DrawRecord_Ctor(DrawRecord* self, void* owner)
+ModelBase::ModelBase(void* world)
+    : mpWorld(world), mFlags(0), mRefCount(0), mColor((const ModelColor&)g_f1537ab0), mAlpha(1.0f), mB5c(false), mB5d(false), mUserData(0),
+      mRadius(1.0f), mNear(3.402823466e+38f), mFar(3.402823466e+38f)
 {
-    self->mOwner = owner;
-    self->mFlags = 0;
-    self->mA = 0;
-    self->mB = 0;
-    self->mPos.x = gModelOrigin[0];
-    self->mPos.y = gModelOrigin[1];
-    self->mPos.z = gModelOrigin[2];
-    self->mScale = g_f1485720;
-    Matrix3Assign_0041cb40(self->mRotation, &g_f162ec38);
-    self->mR0 = 0;
-    self->mR1 = 0;
-    self->mR2 = 0;
-    self->mDir.x = g_f1537ab0;
-    self->mDir.y = g_f1537ab4;
-    self->mDir.z = g_f1537ab8;
-    self->mDirScale = g_f1485720;
-    self->mB0 = false;
-    self->mB1 = false;
-    self->mP0 = 0;
-    self->mP1 = 0;
-    self->mF0 = g_f1485720;
-    self->mF1 = g_f13eb1bc;
-    self->mF2 = g_f13eb1bc;
-    self->mF3 = g_f13eb1bc;
-    self->mF4 = g_f1485720;
-    self->mF5 = g_f1485720;
-    self->mF6 = g_f1485720;
-    self->mF7 = g_f140d674;
-    self->mF8 = g_f140d674;
-    self->mLast = 0;
-    return self;
 }
 
 // @ 0x007460b0
@@ -5232,38 +5234,55 @@ Rec48::Rec48()
     f = 1;
 }
 
+struct CookieSlot {                     // a reference to a model's mesh cookie
+    cCookie* p;
+    CookieSlot() : p(0) {}
+    ~CookieSlot()
+    {
+        if (p) {
+            const int n = p->mRefCount - 1;
+            p->mRefCount = n;
+            if (n == 0) {
+                p->mRefCount = 1;
+                p->DeletingDtor(1);
+            }
+        }
+    }
+};
+struct ModelFlags {                     // bitset<32>
+    unsigned int mWord;
+    ModelFlags() : mWord(0) {}
+    __forceinline void set(unsigned int bit, bool value) { if (bit < 32) { if (value) mWord |= 1u << (bit & 31); else mWord &= ~(1u << (bit & 31)); } }
+};
+struct ModelLinks { void* mpNext; void* mpPrev; ModelLinks() { mpPrev = 0; mpNext = 0; } };
+struct cModelEntry : ModelLinks, ModelBase {      // 0x13c bytes, what cModelNode above reads field by field
+    CookieSlot    mCookies[6];          // +0x9c
+    CookieSlot    mOldCookies[6];       // +0xb4
+    int           mCC;                  // +0xcc
+    short         mD0;                  // +0xd0
+    int           mD4, mD8;             // +0xd4
+    void*         mpEffects;            // +0xdc
+    void*         mpLights;             // +0xe0
+    Xf_s0074_9370 mPrevTransform;       // +0xe4
+    float         mTimeScale;           // +0x11c
+    int           mGridID;              // +0x120
+    float         mEffectRange;         // +0x124
+    bool          m128, m129;           // +0x128
+    short         mLastModificationCount;   // +0x12a
+    ModelFlags    mLastFlags;           // +0x12c
+    int           mLastRenderFrame;     // +0x130
+    void*         mpLightingInfo;       // +0x134
+    ModelFlags    mCreateFlags;         // +0x138
+    cModelEntry(void* world);
+};
 // @ 0x00746e50
-void FUN_00746e50(void* self, void* owner)
+cModelEntry::cModelEntry(void* world)
+    : ModelBase(world), mD4(0), mD8(0), mpEffects(0), mpLights(0), mTimeScale(1.0f), mGridID(-1), mEffectRange(0.0f), m128(false), m129(false), mLastModificationCount(0), mLastRenderFrame(0), mpLightingInfo(0)
 {
-    unsigned char* b = (unsigned char*)self;
-    memset(b, 0, 8);
-    DrawRecord_CtorProto(owner);
-    // vector constructors at +0x9c and +0xb4 (6 RCObj refs each)
-    for (int i = 0; i < 6; ++i) { *(int*)(b + 0x9c + i * 4) = 0; *(int*)(b + 0xb4 + i * 4) = 0; }
-    *(void**)(b + 0xd4) = 0;
-    *(void**)(b + 0xd8) = 0;
-    *(void**)(b + 0xdc) = 0;
-    *(void**)(b + 0xe0) = 0;
-    *(short*)(b + 0xe6) = 0;
-    *(short*)(b + 0xe4) = 0;
-    *(float*)(b + 0xe8) = gModelOrigin[0];
-    *(float*)(b + 0xec) = gModelOrigin[1];
-    *(float*)(b + 0xf0) = gModelOrigin[2];
-    *(float*)(b + 0xf4) = g_f1485720;
-    Matrix3_Assign(b + 0xf8, gIdentity3);
-    *(float*)(b + 0x11c) = g_f1485720;
-    *(int*)(b + 0x120) = -1;
-    *(unsigned char*)(b + 0x128) = 0;
-    *(unsigned char*)(b + 0x129) = 0;
-    *(short*)(b + 0x12a) = 0;
-    *(int*)(b + 0x124) = 0;
-    *(int*)(b + 0x12c) = 0;
-    *(int*)(b + 0x130) = 0;
-    *(int*)(b + 0x134) = 0;
-    *(int*)(b + 0x138) = 0;
-    *(int*)(b + 0x138) |= 0x80000;
-    *(int*)(b + 0xcc) = -1;
-    *(short*)(b + 0xd0) = (short)0xffff;
+    mVisibility = 0;
+    ((ModelFlags&)mFlags).set(19, true);
+    mCC = -1;
+    mD0 = -1;
 }
 
 // @ 0x00746fc0
