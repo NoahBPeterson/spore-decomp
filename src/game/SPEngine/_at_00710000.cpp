@@ -384,7 +384,7 @@ struct MeshBuilder {
     void pushV30(const Vec2& v, int index);     // 0x716780
     void resizeV8(int n, const Vec3& v);        // 0x7168c0
     void resizeV1c(int n, const Vec3& v);       // 0x716930
-    void addPair120(int elemIdx, float value, int delta);        // 0x716e40
+    void addPair120(int elemIdx, int delta, float value);        // 0x716e40
     void addBulk120(int elemIdx, int n, const int* idx, const float* vals); // 0x716ed0
     void pushV188_2(u32 v, int index);   // 0x716bf0
     void pushV188_6(u32 v, int index);   // 0x716c30
@@ -2235,12 +2235,11 @@ void MeshBuilder::addMasked(u8 mask, u32 value)
 }
 
 // @ 0x00716e40
-void MeshBuilder::addPair120(int elemIdx, float value, int delta)
+void MeshBuilder::addPair120(int elemIdx, int delta, float value)
 {
     Elem120& e = p120[elemIdx];
-    u32 index = (u32)(n168 + delta);
-    e.u.push_back(index);
-    e.f.push_back(value);
+    e.u.push_back((u32)(n168 + delta));
+    p120[elemIdx].f.push_back(value);
 }
 
 // @ 0x00716ed0

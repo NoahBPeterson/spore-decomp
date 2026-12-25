@@ -319,7 +319,7 @@ struct RBTree {
     int alloc;
     RBNode anchor;      // right = rightmost, left = leftmost (begin), parent = root
     int size;
-    void Find(RBNode** out, const int* key);   // eastl::rbtree::find (0xe39fb0)
+    __declspec(noalias) void Find(RBNode** out, const int* key);   // eastl::rbtree::find (0xe39fb0)
 };
 struct InNode  { RBNode b; int f10; int f14; int f18; };
 struct OutValue { int f14; RBTree inner; };   // an OutNode's value part (+0x14)
@@ -6218,15 +6218,17 @@ int SparseMatrix::GetCountForKey(int key)
 }
 
 // @ 0x00973a40
-bool SparseMatrix::IsCellUsed(int col, int row)
+__declspec(noinline) bool SparseMatrix::IsCellUsed(int col, int row)
 {
     RBNode* it;
     t.Find(&it, &row);
-    if (it == &t.anchor) return false;
-    OutNode* n = (OutNode*)it;
-    RBNode* in;
-    n->inner.Find(&in, &col);
-    return in != &n->inner.anchor;
+    if (it != &t.anchor) {
+        OutNode* n = (OutNode*)it;
+        RBNode* in;
+        n->inner.Find(&in, &col);
+        if (in != &n->inner.anchor) return true;
+    }
+    return false;
 }
 
 // @ 0x00973a90
@@ -6235,14 +6237,17 @@ bool SparseMatrix::GetCellPtr(int col, int row, void*** out)
     RBNode* it;
     int key = row;
     t.Find(&it, &key);
-    if (it == &t.anchor) return false;
-    OutNode* n = (OutNode*)it;
-    key = col;
-    n->inner.Find((RBNode**)&col, &key);
-    RBNode* in = (RBNode*)col;
-    if (in == &n->inner.anchor) return false;
-    if (out) *out = (void**)&((InNode*)in)->f18;
-    return true;
+    if (it != &t.anchor) {
+        OutNode* n = (OutNode*)it;
+        RBNode* in;
+        key = col;
+        n->inner.Find(&in, &key);
+        if (in != &n->inner.anchor) {
+            if (out) *out = (void**)&((InNode*)in)->f18;
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x00973b00

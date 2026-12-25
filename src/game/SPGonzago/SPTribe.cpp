@@ -4421,13 +4421,12 @@ struct RelObject {
     virtual void v20(); virtual void v21();
     virtual void Release(void* pRel, int nFlags);          // +0x58
 };
+namespace SP { cPlanetModel* PlanetModel(); }                 // 0x00b3d350
+inline ::SP::cITerrainSphere* GetTerrainSphere(::SP::cPlanetModel* pModel) { return pModel->mpISphere; }
 void __fastcall Tribe_ReleaseRel(Tribe* pSelf)
 {
-    RelObject* pObj = 0;
-    if (Sub_b3d350() != 0) {
-        pObj = *(RelObject**)((char*)Sub_b3d350() + 0x24);
-    }
-    if (pObj != 0) {
+    RelObject* pObj = (RelObject*)(::SP::PlanetModel() ? GetTerrainSphere(::SP::PlanetModel()) : 0);
+    if (pObj) {
         pObj->Release(pSelf->mpRel_19d4, 0);
         pSelf->mpRel_19d4 = 0;
     }
