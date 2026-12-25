@@ -12,6 +12,9 @@ extern "C" void FUN_00ae3310();
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cStarManager.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cPlayer.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cGonzagoTimer.h"
@@ -362,8 +365,8 @@ void  __cdecl FUN_00c79b20(void* first, void* last, void* out);                 
 void* __cdecl FUN_00c7aca0(void* first, void* last, void* out);                                         // 0x00c7aca0
 void  __cdecl FUN_00c7bea0(void* pos, uint32_t n, void* value);                                         // 0x00c7bea0
 void  __cdecl FUN_00c7be50(void* first, void* last);                                                    // 0x00c7be50
-__declspec(noalias) void  __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670
 extern "C" void __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* alloc);  // 0x00bdaa40
+__declspec(noalias) void* __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670
 void  __cdecl FUN_00ba3ca0(void* p);                                                                    // 0x00ba3ca0
 void* __cdecl FUN_00ba4430(void* self, void* arg);                                                      // 0x00ba4430
 void  __cdecl FUN_00b6f140(float x, float y, float z);                                                  // 0x00b6f140
@@ -1733,9 +1736,6 @@ void FUN_00c7b390();                                // 0x00C7B390
 }
 namespace SP {
 void FUN_00c7b510();                                // 0x00C7B510
-}
-namespace SP {
-void FUN_00c7b670();                                // 0x00C7B670
 }
 namespace SP {
 void FUN_00c7b790();                                // 0x00C7B790
@@ -5309,12 +5309,55 @@ void FUN_00c7b510()
 }
 }  // namespace SP
 
+typedef EA::AutoRefCount<SP::cSpatialObject> ObjectRef_s00c7_b670;
+struct cGameObject;
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** mpBegin;                                               // +0x00
+    cGameObject** mpEnd;                                                 // +0x04
+    cGameObject** mpCap;                                                 // +0x08
+    cGameObject** erase(cGameObject** pFirst, cGameObject** pLast);      // 0x00b48e40
+};
+struct ObjectRefVector_s00c7_b670 {
+    ObjectRef_s00c7_b670* mpBegin;                                       // +0x00
+    ObjectRef_s00c7_b670* mpEnd;                                         // +0x04
+    ObjectRef_s00c7_b670* mpCapacity;                                    // +0x08
+
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void insert(ObjectRef_s00c7_b670* pPos, uint32_t n, const ObjectRef_s00c7_b670& value)
+    {
+        ((tRefVec*)this)->insert((tAutoRef*)pPos, n, (tAutoRef*)&value);
+    }
+    void erase(ObjectRef_s00c7_b670* pFirst, ObjectRef_s00c7_b670* pLast)
+    {
+        ((cSpatialVec*)this)->erase((cGameObject**)pFirst, (cGameObject**)pLast);
+    }
+    void resize(uint32_t n)
+    {
+        if (n > size())
+            insert(mpEnd, n - size(), ObjectRef_s00c7_b670());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+};
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream* pStream, int32_t* pValues, size_t nCount, int nEndian); } }  // 0x0093a780
+
+// Reads a counted list of object references from a stream; returns the stream.
 // @ 0x00c7b670
-namespace SP {
-void FUN_00c7b670()
+void* __cdecl FUN_00c7b670(void* stream, void* out)
 {
+    SP::cIObjectDatabaseIStream& input = *(SP::cIObjectDatabaseIStream*)stream;
+    ObjectRefVector_s00c7_b670& objects = *(ObjectRefVector_s00c7_b670*)out;
+    uint32_t count;
+    EA::IO::IStream* reader = input.GetRecord()->GetStream();
+    EA::IO::ReadInt32(reader, (int32_t*)&count, 1, 0);
+    objects.resize(count);
+    ObjectRef_s00c7_b670 object;
+    for (uint32_t i = 0; i < count; ++i) {
+        input.ReadSerializableObject((EA::COM::InterfaceId)0x1186577, (void**)object.AsPPTypeParam(), false);
+        objects.mpBegin[i] = object;
+    }
+    return stream;
 }
-}  // namespace SP
 
 // @ 0x00c7b790
 namespace SP {
