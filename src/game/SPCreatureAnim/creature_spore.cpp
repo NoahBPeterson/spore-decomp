@@ -17,6 +17,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/ResourceMan/Key.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
@@ -109,7 +110,9 @@ uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int c
 
 Vec3f* QuaternionVectorTransform(Vec3f* out, const Quat4f* q, const Vec3f* v);         // 0x0099c1a0
 extern "C" Vec3f* FUN_0099c310(Vec3f* out, const Quat4f* q, const Vec3f* v) throw(...);  // 0x0099c310
-Vec3f QuaternionVectorTransformVal(const Quat4f& q, const Vec3f& v);                   // 0x0099c1a0
+__forceinline Vec3f QuaternionVectorTransformVal(const Quat4f& q, const Vec3f& v) {  // 0x0099c1a0
+  return nSPCreatureAnim::QuatRotate((const cSPQuaternion&)q, (const cSPVector3&)v);
+}
 Vec3f QuaternionVectorTransformPtr(const float* q, const float* v);                    // 0x0099c1a0
 Mat33f QuaternionToMatrix(const Quat4f& q);                                            // 0x009a46a0
 
@@ -135,36 +138,29 @@ extern const char kFormatString[];        // 0x013f5b98 ("%s")
 extern const char kDefaultFootName[] = "0x40600000!0x6b2c0771.prop";     // 0x014478ac
 extern const char kFootJointFormat[] = "fake_foot_b%d";     // 0x0144789c
 
-extern const char* kCmdKeywordName;       // 0x01550fe4
-extern const char* kCmdKeywordIsPlant;    // 0x01550fec
-extern const char* kCmdKeywordCalRootIdx; // 0x01550fcc
-extern const char* kCmdKeywordNumBlocks;  // 0x01550ff0
-extern const char* kCmdKeywordBlock;      // 0x01550fc4
+const char* kCmdKeywordIsPlant = "isplant";    // 0x01550fec
+const char* kCmdKeywordCalRootIdx = "cal3DRootBlockIndex"; // 0x01550fcc
+const char* kCmdKeywordNumBlocks = "numBlocks";  // 0x01550ff0
+const char* kCmdKeywordBlock = "block";      // 0x01550fc4
 extern char g_vtbl_crncmd[];               // 0x014474f8
 extern char g_vtbl_isplant[];              // 0x0144745c
 extern char g_vtbl_calrtblki[];            // 0x01447474
 extern char g_vtbl_numblk[];               // 0x0144748c
 extern char g_vtbl_blkblk[];               // 0x014474a4
 
-struct PollenKey {
-  uint32_t instance;
-  uint32_t type;
-  uint32_t group;
-};
-
-const wchar_t* __cdecl GetAssetName(PollenKey* key);                         // 0x00552580
+namespace SP { namespace Pollen {
+const wchar_t* __cdecl GetAssetName(const EA::ResourceMan::Key& key);      // 0x00552580
+} }
 extern "C" int __cdecl Sprintf16(wchar_t* dst, const wchar_t* fmt, ...) throw(...);                // 0x009399c0
-void __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);           // 0x006b8db0
+int __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);            // 0x006b8db0
 int __cdecl Snprintf8(char* dst, unsigned cap, const char* fmt, ...);        // 0x009384e0
 extern "C" float* __cdecl checkerlib_matrix_to_quaternion(float* outQuat, float* inMat3x3) throw(...);        // 0x009a4f10
-void __cdecl FUN_009a9b70(const char* path, int cap, char* out, char** tail);  // 0x009a9b70
+unsigned long __cdecl FUN_009a9b70(const char* path, unsigned long cap, char* out, char** tail);  // 0x009a9b70
 int __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
-void __fastcall FUN_009b3010(void* caps);                                   // 0x009b3010 (thiscall)
 // 0x009c1dc0 is defined in SPCreatureAnim/creature.cpp as CreatureStaticData::Clear(int).
 struct CreatureStaticData {
   void __thiscall Clear(int);                                                // 0x009c1dc0
 };
-void __cdecl InitCommandBase(void* p);                                       // 0x0083c800
 void __cdecl InitBlockCommandBase(void* p);                                  // 0x0083cdd0
 
 // Retail ArgScript::cIParser slots, as in EA/ArgScript/cIParser.h (one more than the dev PDB from slot 19 on)
@@ -272,28 +268,28 @@ class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> {
 }  // namespace EA
 
 namespace BlockKeywords {
-extern const char* name;            // 0x01550fe4
-extern const char* instanceId;      // 0x01550fe8
-extern const char* version;         // 0x01551020
-extern const char* parentIndex;     // 0x01550ff8
-extern const char* symmetricIndex;  // 0x01551018
-extern const char* jointPosition;   // 0x01550fdc
-extern const char* submeshIndex;    // 0x01551014
-extern const char* leftHanded;      // 0x0155101c
-extern const char* cal3DBoneName;   // 0x01550fd0
-extern const char* cal3DOrigin;     // 0x01550fd4
-extern const char* position;        // 0x01550ffc
-extern const char* effectsOrigin;   // 0x01551000
-extern const char* orientation;     // 0x01550ff4
-extern const char* bBoxMin;         // 0x01550fc0
-extern const char* bBoxMax;         // 0x01550fbc
-extern const char* mass;            // 0x01550fe0
-extern const char* scale;           // 0x01551004
-extern const char* soundIDFoot;     // 0x01551008
-extern const char* soundIDMouth;    // 0x0155100c
-extern const char* soundIDWeapon;   // 0x01551010
-extern const char* cap;             // 0x01550fc8
-extern const char* deformChannel;   // 0x01550fd8
+const char* name = "name";            // 0x01550fe4
+const char* instanceId = "instanceId";      // 0x01550fe8
+const char* version = "version";         // 0x01551020
+const char* parentIndex = "parentIndex";     // 0x01550ff8
+const char* symmetricIndex = "symmetricIndex";  // 0x01551018
+const char* jointPosition = "jointPosition";   // 0x01550fdc
+const char* submeshIndex = "submeshIndex";    // 0x01551014
+const char* leftHanded = "leftHanded";      // 0x0155101c
+const char* cal3DBoneName = "cal3DBoneName";   // 0x01550fd0
+const char* cal3DOrigin = "cal3DOrigin";     // 0x01550fd4
+const char* position = "position";        // 0x01550ffc
+const char* effectsOrigin = "effectsOrigin";   // 0x01551000
+const char* orientation = "orientation";     // 0x01550ff4
+const char* bBoxMin = "bBoxMin";         // 0x01550fc0
+const char* bBoxMax = "bBoxMax";         // 0x01550fbc
+const char* mass = "mass";            // 0x01550fe0
+const char* scale = "scale";           // 0x01551004
+const char* soundIDFoot = "soundIDFoot";     // 0x01551008
+const char* soundIDMouth = "soundIDMouth";    // 0x0155100c
+const char* soundIDWeapon = "soundIDWeapon";   // 0x01551010
+const char* cap = "cap";             // 0x01550fc8
+const char* deformChannel = "deformChannel";   // 0x01550fd8
 }  // namespace BlockKeywords
 
 // ---- Unified retail SPCreatureAnim types
@@ -321,15 +317,16 @@ struct DeformEntries {
   DeformSlot mSlots[8];     // +0x04 .. +0xa3
 };
 
-struct PartCaps {
+struct creature_part_caps_holder {
   uint32_t flags0;          // +0x00 (+0x150)
   uint32_t flags1;          // +0x04 (+0x154)
   uint32_t ids[32];         // +0x08 (+0x158)
   uint8_t levels[32];       // +0x88 (+0x1d8)
-  void Set(unsigned long fourcc, int flag);  // 0x009b3090
+  void SetCap(unsigned long fourcc, bool bValue);  // 0x009b3090
+  void RecomputeCreature();                        // 0x009b3010
 };
 
-extern "C" void __cdecl BehaviorTableDedup(PartCaps* caps) throw(...);  // 0x009fc220
+extern "C" void __cdecl BehaviorTableDedup(creature_part_caps_holder* caps) throw(...);  // 0x009fc220
 Vec3f* __cdecl ScaledOffset(Vec3f* out, RetailBodyStaticData* b, float t);  // 0x009b53f0
 
 // Retail creature_body_static_data (0x468 bytes)
@@ -342,7 +339,7 @@ struct RetailBodyStaticData {
   Quat4f rest_parent_rel_orientation;     // +0x128 (z=+0x130, w=+0x134)
   Vec3f local_half_extents;               // +0x138
   Vec3f local_original_r;                 // +0x144
-  PartCaps caps;                          // +0x150 (0xa8 bytes -> +0x1f8)
+  creature_part_caps_holder caps;         // +0x150 (0xa8 bytes -> +0x1f8)
   int bidx;                               // +0x1f8
   int parent_bidx;                        // +0x1fc
   int symmetric_bidx;                     // +0x200
@@ -1994,7 +1991,7 @@ void AppendSyntheticFootBodies(float* pos, uint* idx, RetailCreatureStaticData* 
         e->local_half_extents.x = kFloatSmall;
         e->local_half_extents.y = kFloatSmall;
         e->local_half_extents.z = kFloatSmall;
-        e->caps.Set(0x746f6f66, 1);
+        e->caps.SetCap(0x746f6f66, true);
         e->workspace_radius = kFloatMax;
 
         RetailBodyStaticData* par = &sd->Bodies.mpBegin[e->parent_bidx];
@@ -2119,12 +2116,12 @@ extern "C" char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd,
     sd->group_id = r->groupId;
     sd->type_id = FUN_004bb860(r->verbTypeId);
 
-    PollenKey key;
-    key.instance = r->instanceId;
-    key.type = 0x30bdee3;
+    EA::ResourceMan::Key key;
+    key.mInstance = r->instanceId;
+    key.mType = 0x30bdee3;
     uint32_t baseGroup = r->groupId & 0xe0ffffff;
-    key.group = baseGroup;
-    const wchar_t* assetName = GetAssetName(&key);
+    key.mGroup = baseGroup;
+    const wchar_t* assetName = SP::Pollen::GetAssetName(key);
     if (assetName) {
         const wchar_t* suffix = (baseGroup != r->groupId) ? L" (baby)" : L"";
         Sprintf16(sd->name, L"%s%s", assetName, suffix);
@@ -2375,23 +2372,23 @@ extern "C" int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* 
 
             void** cmd;
             cmd = (void**)operator new[](0x10, "Anim/crncmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_crncmd; }
-            parser->RegisterCommand(kCmdKeywordName, cmd);
+            if (cmd) { new (cmd) cCommandBase; *cmd = g_vtbl_crncmd; }
+            parser->RegisterCommand(BlockKeywords::name, cmd);
 
             cmd = (void**)operator new[](0x10, "Anim/isplantcmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_isplant; }
+            if (cmd) { new (cmd) cCommandBase; *cmd = g_vtbl_isplant; }
             parser->RegisterCommand(kCmdKeywordIsPlant, cmd);
 
             cmd = (void**)operator new[](0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_calrtblki; }
+            if (cmd) { new (cmd) cCommandBase; *cmd = g_vtbl_calrtblki; }
             parser->RegisterCommand(kCmdKeywordCalRootIdx, cmd);
 
             cmd = (void**)operator new[](0x10, "Anim/numblkcmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_numblk; }
+            if (cmd) { new (cmd) cCommandBase; *cmd = g_vtbl_numblk; }
             parser->RegisterCommand(kCmdKeywordNumBlocks, cmd);
 
             cmd = (void**)operator new[](0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
-            if (cmd) { InitBlockCommandBase(cmd); *cmd = (void*)g_vtbl_blkblk; }
+            if (cmd) { InitBlockCommandBase(cmd); *cmd = g_vtbl_blkblk; }
             parser->RegisterCommand(kCmdKeywordBlock, cmd);
 
             parser->ParseBegin();
@@ -2420,7 +2417,7 @@ extern "C" int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* 
             int n2 = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin;
             for (int i = 0; i < n2; ++i) {
                 RetailBodyStaticData* b = &staticData->Bodies.mpBegin[i];
-                FUN_009b3010(&b->caps);
+                b->caps.RecomputeCreature();
                 if (b->caps.flags1 & 4)
                     ++staticData->foot_count;
             }
