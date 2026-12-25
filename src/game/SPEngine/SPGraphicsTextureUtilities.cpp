@@ -486,7 +486,8 @@ static __forceinline void T20UninitFillN(T20* dest, unsigned n, const T20* value
 }
 struct UVec {
     unsigned* b; unsigned* e; unsigned* c;
-    void DoInsertValue(unsigned* pos, const unsigned& v);       // @ 0x004558a0
+    // noalias: Reap's code needs cl to know that v's address is not kept (in the original, probably a visible template body)
+    __declspec(noalias) void DoInsertValue(unsigned* pos, const unsigned& v);   // @ 0x004558a0
     void reserve(unsigned n);                                    // @ 0x004e0880
     void push_back(const unsigned& v) {
         unsigned* p = e;
@@ -2197,21 +2198,20 @@ void C4::assign(void** first, void** last, void* tag)
 // @ 0x007b0e60
 void C20Obj::Reap(int idx)
 {
-    unsigned a;
     begin[idx].h = 0;
-    int p = begin[idx].e;
-    while (p >= 0) {
-        a = begin[p].AllocRect;
-        idx = begin[p].g;
+    idx = begin[idx].e;
+    while (idx >= 0) {
+        unsigned a = begin[idx].AllocRect;
+        unsigned b = begin[idx].g;
         if (begin[a].AllocRect >= 0) return;
         if (begin[a].h) return;
-        if (begin[idx].AllocRect >= 0) return;
-        if (begin[idx].h) return;
-        begin[p].AllocRect = -1;
-        begin[p].g = -1;
+        if (begin[b].AllocRect >= 0) return;
+        if (begin[b].h) return;
+        begin[idx].AllocRect = -1;
+        begin[idx].g = -1;
         fv.push_back(a);
-        fv.push_back(idx);
-        p = begin[p].e;
+        fv.push_back(b);
+        idx = begin[idx].e;
     }
 }
 
