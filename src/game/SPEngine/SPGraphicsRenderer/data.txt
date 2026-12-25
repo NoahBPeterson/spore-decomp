@@ -1,3 +1,4 @@
 01600778 SP::g_renderThreadId
 0162f9c8 g_DeviceGlobal
+016f4ae8 g_rwReallocFn
 016f9448 g_DevCapsDword
