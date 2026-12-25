@@ -3567,15 +3567,82 @@ int EA::ResourceMan::Manager_s008e_0eb0::Shutdown()
     return 1;
 }
 
+// The maps behind the type groups: a group's key to the list of its type ids, and each type id back to its group.
+struct TypeIdAllocator {
+    EA::Allocator::ICoreAllocator* mpCoreAllocator;   // +0x00
+    int                            mnFlags;           // +0x04
+    TypeIdAllocator()
+        : mpCoreAllocator(static_cast<EA::Allocator::ICoreAllocator*>(EA::Trace::GetDefaultAllocatorX())), mnFlags(0) {}
+    TypeIdAllocator(const TypeIdAllocator& other) : mpCoreAllocator(other.mpCoreAllocator), mnFlags(other.mnFlags) {}
+};
+struct TypeIdVectorBase {
+    uint32*         mpBegin;      // +0x00
+    uint32*         mpEnd;        // +0x04
+    uint32*         mpCapacity;   // +0x08
+    TypeIdAllocator mAllocator;   // +0x0c
+
+    TypeIdVectorBase(const TypeIdAllocator& allocator) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator) {}
+    TypeIdVectorBase(uint32 n, const TypeIdAllocator& allocator);   // 0x00888620
+    ~TypeIdVectorBase()
+    {
+        if (mpBegin)
+            CoreFreeRaw(mAllocator.mpCoreAllocator, mpBegin, (mpCapacity - mpBegin) * sizeof(uint32));
+    }
+};
+// The body is here because cl reads from it that the copied vector stays unchanged (its destructor then disappears).
+__declspec(noinline) TypeIdVectorBase::TypeIdVectorBase(uint32 n, const TypeIdAllocator& allocator)
+    : mAllocator(allocator)
+{
+    mpBegin = n ? static_cast<uint32*>(mAllocator.mpCoreAllocator->Alloc(n * sizeof(uint32), 0, mAllocator.mnFlags)) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+}
+struct TypeIdVector : TypeIdVectorBase {
+    TypeIdVector(const TypeIdAllocator& allocator = TypeIdAllocator()) : TypeIdVectorBase(allocator) {}
+    TypeIdVector(const TypeIdVector& other) : TypeIdVectorBase(other.size(), other.mAllocator)
+    {
+        mpEnd = static_cast<uint32*>(memmove_thunk_011e0744(mpBegin, other.mpBegin, other.size() * sizeof(uint32)))
+                + other.size();
+    }
+    uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
+    void resize(uint32 n);                             // 0x00887240
+};
+struct TypeGroupEntry {
+    uint32       mGroup;    // +0x00
+    TypeIdVector mTypes;    // +0x04
+    __forceinline TypeGroupEntry(const uint32& group, const TypeIdVector& types) : mGroup(group), mTypes(types) {}
+};
+struct TypeGroupOfType {
+    uint32 mType;    // +0x00
+    uint32 mGroup;   // +0x04
+    TypeGroupOfType(const uint32& type, const uint32& group) : mType(type), mGroup(group) {}
+};
+struct UniqueKeysTag {};
+template <typename Value>
+struct TypeMap : HashTable {
+    struct Node { Value mValue; Node* mpNext; };
+    struct Iterator {
+        Node*  mpNode;
+        Node** mpBucket;
+        Iterator(const Iterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    };
+    struct InsertResult { Iterator first; bool second; };
+    InsertResult DoInsertValue(const Value& value, UniqueKeysTag);   // 0x008897a0 (groups), 0x008ded00 (types)
+    InsertResult insert(const Value& value) { return DoInsertValue(value, UniqueKeysTag()); }
+};
+
 // @ 0x008e1930
 void EA::ResourceMan::Manager_s008e_0eb0::Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount)
 {
-    reinterpret_cast< ::HashTable&>(mTypeFactoryMap).eraseKey(&nKey);
-
-    for (uint32 i = 0; i < nCount; ++i) {
-        uint32 key = pIds[i];
-        uint32 slot[3] = { 0, 0, 0 };
-        reinterpret_cast< ::HashTable*>(&mTypeToFactoryArrayMap)->HashBase_Insert(reinterpret_cast<void**>(slot), &key, 0);
+    TypeMap<TypeGroupEntry>& groups = reinterpret_cast<TypeMap<TypeGroupEntry>&>(mTypeFactoryMap);
+    groups.eraseKey(&nKey);
+    if (nCount > 0) {
+        TypeGroupEntry entry(nKey, TypeIdVector());
+        TypeIdVector& types = groups.insert(entry).first.mpNode->mValue.mTypes;
+        types.resize(nCount);
+        memmove_thunk_011e0744(types.mpBegin, pIds, nCount * sizeof(uint32));
+        for (uint32 i = 0; i < nCount; ++i)
+            reinterpret_cast<TypeMap<TypeGroupOfType>&>(mTypeToFactoryArrayMap).insert(TypeGroupOfType(pIds[i], nKey));
     }
 }
 
