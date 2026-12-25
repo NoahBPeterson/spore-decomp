@@ -2,4 +2,3 @@
 0099b110 80 complete CreateLazyReference (stack-allocator pool); residual is register allocation around the zero-fill
 0099b660 114 complete XmlReaderState ctor; interleaving of the two StackAllocator calls and field stores differs; difftest PASS
 0099b9e0 80 complete ReadBindings; reader vcalls 0x10/0x14 and 0x113ae10 are caller-cleaned in the original (not expressible)
-0099bc00 460 complete XmlReaderState::Read; residual is block layout of the graph/object dispatch and hash-iterator registers

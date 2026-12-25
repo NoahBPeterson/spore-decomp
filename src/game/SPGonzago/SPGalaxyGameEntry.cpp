@@ -4792,22 +4792,59 @@ public:
 namespace SP {
 void InsertStringEntry(void* pTable, uint32_t nKey, const cString_s00de_23a0& value, bool bFlag);  // 0x00de19a0
 }
+// The game's hash_map<uint32_t, vector<uint32_t>> insert, as _at_00ae0000.cpp defines it.
+namespace Ns00aeb3e0 {
+struct HashNode;
+struct HashInsertResult { HashNode* mpNode; void** mpBucket; bool mbInserted; };
+struct UniqueKeys {};
+struct HashTable {
+    void* Insert(HashInsertResult* __restrict out, const unsigned int* key, UniqueKeys);   // 0x00aeb960
+};
+}
 namespace SP {
 static __forceinline void DeleteArray(void* p) { ::operator delete[](p); }   // 0x00f47380
 }
 struct sHashNode;
 extern sHashNode* gEmptyBucketArray[1];   // 0x0154df28
-struct sU32List {
+// eastl::vector<uint32_t> in its retail layout (0x14 bytes).
+struct sU32Storage {
     uint32_t* mpBegin;      // +0x00
     uint32_t* mpEnd;        // +0x04
     uint32_t* mpCapacity;   // +0x08
-    uint32_t* InsertAt(uint32_t* pWhere, const uint32_t* pValue);   // 0x004558a0
+    uint32_t mAllocator[2]; // +0x0c
+    sU32Storage() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    // VectorBase(n, allocator).  Retail's linker kept another unit's copy (0x004aa350); the body is here because the
+    // compiler has to see that it does not write the source vector through `allocator`.
+    __declspec(noinline) sU32Storage(uint32_t n, const uint32_t& allocator)
+    {
+        (void)allocator;
+        mpBegin = n ? (uint32_t*)::operator new[](n * sizeof(uint32_t)) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+struct sU32List : sU32Storage {
+    // noalias: retail's compiler knew that it keeps no address of the caller's locals, which then share stack slots.
+    __declspec(noalias) void InsertAt(uint32_t* pWhere, const uint32_t* pValue);   // 0x004558a0
+    sU32List() {}
+    sU32List(const sU32List& x)
+        : sU32Storage(x.mpEnd - x.mpBegin, x.mAllocator[0]) {
+        mpEnd = (uint32_t*)memcpy(mpBegin, x.mpBegin, (char*)x.mpEnd - (char*)x.mpBegin) + (x.mpEnd - x.mpBegin);
+    }
+    ~sU32List() {
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            SP::DeleteArray(mpBegin);
+    }
+    void push_back(const uint32_t& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) uint32_t(value);
+        else
+            InsertAt(mpEnd, &value);
+    }
 };
 struct sHashNode {
     uint32_t mnKey;         // +0x00
     sU32List mValues;       // +0x04
-    uint32_t mnPad10;       // +0x10
-    uint32_t mnPad14;       // +0x14
     sHashNode* mpNext;      // +0x18
 };
 struct sTableIterator {
@@ -4817,23 +4854,8 @@ struct sTableIterator {
 struct sKeyValuePair {
     uint32_t mnKey;         // +0x00
     sU32List mValues;       // +0x04
+    __forceinline sKeyValuePair(const uint32_t& key, const sU32List& values) : mnKey(key), mValues(values) {}
 };
-struct sInsertResult {
-    sHashNode* mpNode;      // +0x00
-    sHashNode** mppBucket;  // +0x04
-    uint8_t mbInserted;     // +0x08
-    uint8_t mnPad09[0x03];  // +0x09
-};
-inline void FreeU32List(sU32List& list) {
-    if (list.mpBegin) {
-        int32_t* pHeader = (int32_t*)list.mpBegin - 1;
-        if (*pHeader != 0)
-            SP::DeleteArray(list.mpBegin);
-    }
-    list.mpBegin = 0;
-    list.mpEnd = 0;
-    list.mpCapacity = 0;
-}
 struct sHashTable {
     uint32_t mnFlags;         // +0x00  (left untouched by the ctor)
     sHashNode** mpBuckets;    // +0x04
@@ -4845,8 +4867,12 @@ struct sHashTable {
     uint32_t mnPad1c;         // +0x1c
     sHashTable() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnElementCount(0),
                    mnPad18(0), mnBucketCount(1), mpBuckets(gEmptyBucketArray) {}
-    void Find(sTableIterator* pIt, const uint32_t* pKey) const;           // 0x00aea1b0
-    void Insert(sInsertResult* pOut, const sKeyValuePair* pPair, bool bFindExisting); // 0x00aeb960
+    // noalias: as for sU32List::InsertAt above.
+    __declspec(noalias) void Find(sTableIterator* pIt, const uint32_t* pKey) const;   // 0x00aea1b0
+    __forceinline void Insert(const sKeyValuePair& pair) {
+        Ns00aeb3e0::HashInsertResult result;
+        ((Ns00aeb3e0::HashTable*)this)->Insert(&result, &pair.mnKey, Ns00aeb3e0::UniqueKeys());
+    }
     __forceinline void DestroyBuckets(sHashNode** pBuckets, uint32_t nBucketCount) { ((void (__thiscall*)(void*, sHashNode**, uint32_t))::destroy_hash_buckets)(this, pBuckets, nBucketCount); }     // 0x00aeb030
     __forceinline void DestroyStringBuckets(sHashNode** pBuckets, uint32_t nBucketCount) { ((void (__thiscall*)(void*, sHashNode**, uint32_t))::FUN_00de2350)(this, pBuckets, nBucketCount); } // 0x00de2350
     void Reset() {
@@ -10894,26 +10920,15 @@ __declspec(noinline) void cPropertyTableTriple::Destroy()
 void cPropertyTableTriple::AddValue1(uint32_t nKey, uint32_t nValue)
 {
     sTableIterator it;
-    mTable1.Find(&it, &nKey);
-    if (it.mpNode == mTable1.mpBuckets[mTable1.mnBucketCount]) {
-        sKeyValuePair pair;
-        pair.mnKey = nKey;
-        pair.mValues.mpBegin = 0;
-        pair.mValues.mpEnd = 0;
-        pair.mValues.mpCapacity = 0;
-        pair.mValues.InsertAt(0, &nValue);
-        sInsertResult result;
-        mTable1.Insert(&result, &pair, false);
-        FreeU32List(pair.mValues);
+    sHashTable& table = mTable1;
+    table.Find(&it, &nKey);
+    if (it.mpNode == table.mpBuckets[table.mnBucketCount]) {
+        sU32List values;
+        values.push_back(nValue);
+        sKeyValuePair pair(nKey, values);
+        table.Insert(pair);
     } else {
-        uint32_t* pEnd = it.mpNode->mValues.mpEnd;
-        if (pEnd < it.mpNode->mValues.mpCapacity) {
-            it.mpNode->mValues.mpEnd = pEnd + 1;
-            if (pEnd)
-                *pEnd = nValue;
-        } else {
-            it.mpNode->mValues.InsertAt(pEnd, &nValue);
-        }
+        it.mpNode->mValues.push_back(nValue);
     }
 }
 
@@ -10923,24 +10938,12 @@ void cPropertyTableTriple::AddValue0(uint32_t nKey, uint32_t nValue)
     sTableIterator it;
     mTable0.Find(&it, &nKey);
     if (it.mpNode == mTable0.mpBuckets[mTable0.mnBucketCount]) {
-        sKeyValuePair pair;
-        pair.mnKey = nKey;
-        pair.mValues.mpBegin = 0;
-        pair.mValues.mpEnd = 0;
-        pair.mValues.mpCapacity = 0;
-        pair.mValues.InsertAt(0, &nValue);
-        sInsertResult result;
-        mTable0.Insert(&result, &pair, false);
-        FreeU32List(pair.mValues);
+        sU32List values;
+        values.push_back(nValue);
+        sKeyValuePair pair(nKey, values);
+        mTable0.Insert(pair);
     } else {
-        uint32_t* pEnd = it.mpNode->mValues.mpEnd;
-        if (pEnd < it.mpNode->mValues.mpCapacity) {
-            it.mpNode->mValues.mpEnd = pEnd + 1;
-            if (pEnd)
-                *pEnd = nValue;
-        } else {
-            it.mpNode->mValues.InsertAt(pEnd, &nValue);
-        }
+        it.mpNode->mValues.push_back(nValue);
     }
 }
 

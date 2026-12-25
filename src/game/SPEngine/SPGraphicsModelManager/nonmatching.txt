@@ -5,7 +5,6 @@
 00745140 210 FillColor: switch jump-table/block layout differs [equiv: WEAK (92.6% cov)]
 007456a0 73 slot assign: value-copy/flag branch layout differs [equiv: PASS equiv]
 007460b0 352 FilterModelFrustum register allocation differs
-00746b90 233 cModelWorld::ShutdownModel shape/order differs
 007470c0 142 member release sequence shape differs; equiv: WEAK 81.8% cov
 00748800 691 `anonymous namespace'::FilterModelSphere complete but register/schedule differs
 00748c30 1265 cModelWorld closest-model query: complete (list and spatial-query paths, inlined candidate test x2); register/schedule differs; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

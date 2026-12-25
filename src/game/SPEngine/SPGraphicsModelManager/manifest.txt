@@ -148,3 +148,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?CallOnLoad@cModelWorld@@UAE_NPAUModel@@PAX1@Z  007445b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?StallUntilLoaded@LoadQueue_753630@@QAEXABQAULoadModel_753630@@@Z  00753630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?erase@LoadQueueDeque@@QAE?AULoadQueueIterator@@U2@@Z  00750180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ShutdownModel@cModelWorld@SP@@QAEXAAUcMWModelInternal@2@@Z  00746b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

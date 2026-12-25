@@ -51,12 +51,10 @@
 0156f4b4 gPropDesc_mMessiahTimer
 01601760 gCityRandom_bdc8a0
 0168bd70 gOriginPosition
+0168bd40 gCheatObjectUp
 0168c330 gEffectBaseOrientation
 0168c354 gEffectBasePosition
 0169c1e0 gPerBuildingScale
-0168bd40 DAT_0168bd40
-0168bd44 DAT_0168bd44
-0168bd48 DAT_0168bd48
 0168bd68 DAT_0168bd68
 0168c360 g_IdentityMatrix3
 0168c3ac g_168c3ac

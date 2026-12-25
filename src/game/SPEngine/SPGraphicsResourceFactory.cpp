@@ -344,7 +344,6 @@ struct cAtomicRefObject;
 struct cAtomicRefPtr { cAtomicRefObject* mpObject; cAtomicRefPtr& operator=(cAtomicRefObject* p); };   // 0x00576650
 struct AdapterList { void Remove(void* item); };                               // 0x00714050
 void __cdecl UnionDestroy(void* p, int type);
-void* __stdcall MakeObj762f30(const int* src);
 bool __stdcall CreateByType(void** out, uint32_t type, int sub);
 void __cdecl MsvcrSprintf(char* dst, const char* fmt, ...);
 bool __cdecl SetCachingType(int type, void* obj);
@@ -385,9 +384,37 @@ struct Color3 { int r, g, b; };
 struct KeyDef { int a, b; int key; };
 extern "C" Color3 g_colors[];  // 0x016304bc
 
+unsigned __int64 __fastcall AtomicRead64(volatile unsigned __int64* p);                          // 0x0068c140
+unsigned __int64 __fastcall AtomicExchange64(volatile unsigned __int64* p, unsigned __int64 v);   // 0x0068c1b0
+
+// A lock-free list head: the node pointer in the low half, an ABA counter in the high half.
+struct HandleNode;
+struct HandlePair {
+    HandleNode* mpNode;
+    unsigned int mnCounter;
+
+    HandlePair() {}
+    HandlePair(HandleNode* node) { AtomicExchange64((volatile unsigned __int64*)this, (size_t)node); }
+    HandleNode* Read() { return (HandleNode*)AtomicRead64((volatile unsigned __int64*)this); }
+    __forceinline bool CompareAndSwap(HandleNode* node, HandlePair old)
+    {
+        const unsigned __int64 expected = AtomicRead64((volatile unsigned __int64*)&old);
+        const unsigned __int64 desired =
+            ((expected & 0xffffffff00000000ui64) | (__int64)(int)node) + 0x100000000ui64;
+        return _InterlockedCompareExchange64((volatile __int64*)this, (__int64)desired, (__int64)expected)
+            == (__int64)expected;
+    }
+};
+struct HandleNode {
+    int mKey[2];
+    HandlePair mNext;
+};
+
 struct HandleMap {
-    int mField0; int mField4; int mField8; int mFieldC;
-    void* Insert(void* out, const void* key);
+    HandlePair mFreeList;
+    HandlePair mPending;
+    void* MakeObj762f30(const int* src);
+    HandlePair Insert(const void* key);
     void Append(const void* key);
 };
 
@@ -1594,7 +1621,7 @@ struct Init_00762f30 {
 };
 
 // @ 0x00762f30
-void* __stdcall MakeObj762f30(const int* src)
+void* HandleMap::MakeObj762f30(const int* src)
 {
     if (src != 0) {
         Obj762f30* p = (Obj762f30*)operator new[](0x10, "App", 0, 0, 0, 0);
@@ -1605,38 +1632,24 @@ void* __stdcall MakeObj762f30(const int* src)
 }
 
 // @ 0x00762fa0
-void* HandleMap::Insert(void* out, const void* key)
+HandlePair HandleMap::Insert(const void* key)
 {
-    unsigned __int64 node8 = *(const unsigned __int64*)((char*)this + 0);
-    void* slot = F_68c140(&node8);
-    if (slot == 0) {
-        void* obj = MakeObj762f30((const int*)key);
-        F_68c1b0(out, (unsigned __int64)(size_t)obj);
-        return out;
-    }
-    for (;;) {
-        void* e = F_68c140(&node8);
-        unsigned __int64 inner = *(unsigned __int64*)((char*)e + 8);
-        void* cur = F_68c140(&inner);
-        unsigned __int64 oldv = *(unsigned __int64*)&node8;
-        (void)cur; (void)oldv;
-        unsigned __int64 nw = node8 + 1;
-        unsigned __int64 prev = *(volatile unsigned __int64*)((char*)this + 0);
-        if (_InterlockedCompareExchange64((volatile __int64*)((char*)this + 0),
-                (__int64)nw, (__int64)prev) == (__int64)prev) {
-            unsigned __int64 z = 0;
-            F_68c1b0(&z, 0);
-            void* e3 = F_68c140(&node8);
-            *(int*)((char*)e3 + 8) = (int)(nw & 0xffffffffu);
-            *(int*)((char*)e3 + 0xc) = (int)(nw >> 32);
+    HandlePair head = mFreeList;
+    while (head.Read()) {
+        HandlePair next = head.Read()->mNext;
+        if (mFreeList.CompareAndSwap(next.Read(), head)) {
+            const HandlePair empty(0);
+            head.Read()->mNext = empty;
             if (key) {
-                *(int*)((char*)e3 + 0) = *(const int*)key;
-                *(int*)((char*)e3 + 4) = *((const int*)key + 1);
+                HandleNode* node = head.Read();
+                node->mKey[0] = ((const int*)key)[0];
+                node->mKey[1] = ((const int*)key)[1];
             }
-            *(unsigned __int64*)out = node8;
-            return out;
+            return head;
         }
+        head = mFreeList;
     }
+    return HandlePair((HandleNode*)MakeObj762f30((const int*)key));
 }
 
 // @ 0x00763100
@@ -1649,21 +1662,12 @@ void DeleteEditorRes(EditorRes* p) { delete p; }
 // @ 0x00763130
 void HandleMap::Append(const void* key)
 {
-    int out[2];
-    Insert(out, key);
-    const int* k = (const int*)key;
-    unsigned __int64 node8 = *(const unsigned __int64*)k;
+    HandlePair node = Insert(key);
     for (;;) {
-        void* e = F_68c140(&node8);
-        unsigned __int64 inner = *(unsigned __int64*)((char*)e + 8);
-        void* e2 = F_68c140(&inner);
-        *(int*)((char*)e2 + 8) = k[0];
-        *(int*)((char*)e2 + 0xc) = k[1];
-        unsigned __int64 nw = node8 + 1;
-        unsigned __int64 prev = *(volatile unsigned __int64*)((char*)this + 8);
-        if (_InterlockedCompareExchange64((volatile __int64*)((char*)this + 8),
-                (__int64)nw, (__int64)prev) == (__int64)prev)
-            return;
+        HandlePair tail = mPending;
+        node.Read()->mNext = tail;
+        if (mPending.CompareAndSwap(node.Read(), tail))
+            break;
     }
 }
 

@@ -131,7 +131,7 @@ typedef unsigned int   uint;
 typedef unsigned char  u8;
 struct IStreamB;
 struct Strm;
-namespace SP { struct cGameData_s00b1_81d0 { cGameData_s00b1_81d0(); void DtorBody(); void Write(IStreamB*); }; }
+namespace SP { struct cGameData_s00b1_81d0 { cGameData_s00b1_81d0(); void DtorBody(); bool Write(IStreamB*); }; }
 struct cGameData_s00b1_8600 { void Read(Strm*); };                  // 0x00b18600
 struct cGameData_s00b1_8460 { void* AsInterface(unsigned int) const; };  // 0x00b18460
 struct SpatialObjS_s00b308f0 { SpatialObjS_s00b308f0(); };          // 0x00c89630

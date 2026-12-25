@@ -11,3 +11,4 @@
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?ConcatenateYRotation@matrix_3x3_s009e_5f50@checkerlib@mig_s009e5f50@@QAEAAV123@M@Z  009e5f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?IKContext_WriteParticles@@YGXPAUIKContext@@PAPAUBodyStatic@@@Z  009f2970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?AddSerialSpineConstraints@nSPCreatureAnim@mig_s009f3390@@YA_NPAV?$vector_s009f_3390@Uik_constraint_s009f_3390@nSPCreatureAnim@mig_s009f3390@@Usp_vector_allocator_s009f_3390@eastl@3@@eastl@2@PAUcreature_body_instance_data_s009f_3390@12@@Z  009f4100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ??0matrix_3x3@checkerlib@@QAE@ABVvector_3@1@MM@Z  009e6cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

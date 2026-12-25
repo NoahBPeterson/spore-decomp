@@ -1125,7 +1125,7 @@ static inline bool IsFiniteInline_s0059ab70(float f)
 }
 
 // @ 0x0059ab70
-int IsValidDirection_s005ab7a0(const Vec_s005ab7a0& v)
+int IsValidDirection(const Vec_s005ab7a0& v)
 {
     if (IsFiniteInline_s0059ab70(v.x) && IsFiniteInline_s0059ab70(v.y) && IsFiniteInline_s0059ab70(v.z))
         return 1;

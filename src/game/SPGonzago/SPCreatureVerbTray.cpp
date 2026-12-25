@@ -57,7 +57,7 @@ struct GUIWidget {
     PV4 PV2
     virtual void Slot28(int a, int b);                 // +0x28
     PV8 PV8 PV4
-    virtual void Slot7C(int a, int b);                 // +0x7c
+    virtual void Slot7C(int a, bool b);                 // +0x7c
     PV8 PV4
     virtual int  SlotB0();                             // +0xb0
     virtual void* SlotB4(int a);                       // +0xb4
@@ -469,53 +469,50 @@ int FUN_00d49270(int param_1)
     return 1;
 }
 
-// @ 0x00d49300
 namespace  {
-void sActivatePanel(int param_1)
+inline GUIWidget* GetVerbPanel(unsigned int windowID)
 {
-    GUIWidget* w = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x4c61b50);
-    int mode;
-    if (param_1 == 1) {
-        GUIWidget* a = (w == 0) ? (GUIWidget*)0 : w->Slot0C(0x8ed27e7a);
-        a->Slot28(4, 0);
-        GUIWidget* b = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x4c61dd9);
-        if (b == 0) {
-            ((GUIWidget*)0)->Slot28(4, 1);
-        }
-        else {
-            b->Slot0C(0x8ed27e7a)->Slot28(4, 1);
-        }
-        mode = 0;
+    GUIWidget* w = (GUIWidget*)GetCreatureGUIWindow(windowID);
+    return w ? w->Slot0C(0x8ed27e7a) : 0;
+}
+
+inline int GetOtherMode(int mode)
+{
+    if (mode == 1) {
+        return 0;
+    }
+    return 1;
+}
+
+inline unsigned int GetPanelWindowID(int mode)
+{
+    switch (mode) {
+    case 0:
+        return 0x53efdc8;
+    case 1:
+        return 0x53efdc0;
+    }
+    return 0;
+}
+
+// @ 0x00d49300
+void sActivatePanel(int mode, bool visible)
+{
+    if (mode == 1) {
+        GetVerbPanel(0x4c61b50)->Slot28(4, 0);
+        GetVerbPanel(0x4c61dd9)->Slot28(4, 1);
     }
     else {
-        GUIWidget* a = (w == 0) ? (GUIWidget*)0 : w->Slot0C(0x8ed27e7a);
-        a->Slot28(4, 1);
-        GUIWidget* b = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x4c61dd9);
-        if (b == 0) {
-            ((GUIWidget*)0)->Slot28(4, 0);
-        }
-        else {
-            b->Slot0C(0x8ed27e7a)->Slot28(4, 0);
-        }
-        mode = 1;
+        GetVerbPanel(0x4c61b50)->Slot28(4, 1);
+        GetVerbPanel(0x4c61dd9)->Slot28(4, 0);
     }
-    GUIWidget* g = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(mode == 0 ? (const char*)0x53efdc8 : (const char*)0x53efdc0));
+    GUIWidget* g = (GUIWidget*)GetCreatureGUIWindow(GetPanelWindowID(GetOtherMode(mode)));
     if (g != 0) {
         g->Slot7C(1, 0);
     }
-    const char* name;
-    if (param_1 == 0) {
-        name = (const char*)0x53efdc8;
-    }
-    else if (param_1 == 1) {
-        name = (const char*)0x53efdc0;
-    }
-    else {
-        name = 0;
-    }
-    GUIWidget* h = (GUIWidget*)GetCreatureGUIWindow((unsigned int)name);
+    GUIWidget* h = (GUIWidget*)GetCreatureGUIWindow(GetPanelWindowID(mode));
     if (h != 0) {
-        h->Slot7C(1, 4);
+        h->Slot7C(1, visible);
     }
 }
 }  // namespace 
@@ -1606,7 +1603,6 @@ extern "C" VTManager_s00d4a930* GetManager_00957f30();   // 0x00957f30 UTFWin ma
 struct AbilityInfo;
 unsigned char F_d201f0(AbilityInfo* ability);            // 0x00d201f0 IsAbilityEnabled
 extern "C" void  FUN_00d4a5f0(void* ctx);                // 0x00d4a5f0 root-context setup
-extern "C" void  FUN_00d49300(int, bool);                // 0x00d49300 final panel activation
 extern float const kOne;
 
 // @ 0x00d4a930
@@ -1705,10 +1701,10 @@ void VerbTray_Update(void)
     case 0x1654c01:
     case 0x1654c10:
         if (((SP::cGameNounManager*)SP::NounManager())->GetAvatar())
-            FUN_00d49300(IsHUDHidden(), flag);
+            sActivatePanel(IsHUDHidden(), flag);
         break;
     case 0x1654c02:
-        FUN_00d49300(((cTribeModeStrategy*)SP::TribeModeStrategy())->mSlot390, flag);
+        sActivatePanel(((cTribeModeStrategy*)SP::TribeModeStrategy())->mSlot390, flag);
         break;
     }
 }

@@ -1,0 +1,146 @@
+// 0x00de6be0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00de6170/s00de6170.cpp, src/game/SPGonzago/_at_00de0000.cpp.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+#include <string.h>
+extern "C" unsigned char g_0147e0c4[];
+extern "C" unsigned char g_0147e0d0[];
+extern "C" unsigned char g_0147e0e0[];
+extern "C" unsigned char g_0147e0fc[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+struct C_00810000 { void FUN_00810000(); };
+struct C_00de67b0 { void FUN_00de67b0(); };
+
+#pragma pack(push, 1)
+struct il2c_bc0 { virtual void f();  __forceinline il2c_bc0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1 { virtual void f();  __forceinline il2c_bc1() {  } };
+#pragma pack(pop)
+struct S1_00de6be0 {
+    int f_0;
+};
+extern "C" int __fastcall FUN_00de6be0(char* self, int edx_unused)
+{
+    int t1004;
+    int t1005;
+    int t1013;
+    char* __restrict rp_self = (char*)(self);
+    int n1 = 0;
+    t1004 = (int)self;
+    ((il2c_bc0*)((char*)t1004 + 4))->il2c_bc0::il2c_bc0();
+    ((il2c_bc1*)((char*)t1004 + 8))->il2c_bc1::il2c_bc1();
+    *(int*)rp_self = (int)g_0147e0fc;
+    *(int*)(rp_self + 4) = (int)g_0147e0e0;
+    *(int*)(rp_self + 8) = (int)g_0147e0d0;
+    *(int*)(rp_self + 12) = (int)g_0147e0c4;
+    *(int*)(rp_self + 16) = n1;
+    *(int*)(rp_self + 20) = n1;
+    *(int*)(rp_self + 24) = n1;
+    *(int*)(rp_self + 28) = n1;
+    *(int*)(rp_self + 32) = n1;
+    *(int*)(rp_self + 36) = n1;
+    *(int*)(rp_self + 40) = n1;
+    *(int*)(rp_self + 44) = n1;
+    _ReadWriteBarrier();
+    t1005 = (int)(t1004 + (int)60); int& ax1 = t1005;
+    *(int*)(rp_self + 56) = n1;
+    ((C_00de67b0*)ax1)->FUN_00de67b0();
+    *(unsigned char*)(rp_self + 201) = n1;
+    *(int*)(rp_self + 204) = n1;
+    _ReadWriteBarrier();
+    unsigned char n2 = 1;
+    *(unsigned char*)(rp_self + 200) = n2;
+    *(int*)(rp_self + 216) = (int)g_01667bae;
+    _ReadWriteBarrier();
+    int n3 = (int)g_01667bac;
+    *(int*)(rp_self + 208) = n3;
+    *(int*)(rp_self + 212) = n3;
+    *(unsigned char*)(rp_self + 228) = n2;
+    *(unsigned char*)(rp_self + 259) = n2;
+    *(int*)(rp_self + 224) = n1;
+    *(int*)(rp_self + 232) = n1;
+    *(unsigned char*)(rp_self + 236) = n1;
+    *(unsigned char*)(rp_self + 237) = n1;
+    *(unsigned char*)(rp_self + 238) = n1;
+    *(unsigned char*)(rp_self + 239) = n1;
+    *(int*)(rp_self + 240) = n1;
+    *(unsigned char*)(rp_self + 244) = n1;
+    *(int*)(rp_self + 248) = n1;
+    *(int*)(rp_self + 252) = n1;
+    *(unsigned char*)(rp_self + 256) = n1;
+    *(unsigned char*)(rp_self + 257) = n1;
+    *(unsigned char*)(rp_self + 258) = n1;
+    *(unsigned char*)(rp_self + 260) = n1;
+    *(int*)(rp_self + 264) = n1;
+    *(int*)(rp_self + 268) = 9;
+    *(int*)(rp_self + 272) = n1;
+    *(int*)(rp_self + 276) = n1;
+    *(int*)(rp_self + 280) = n1;
+    _ReadWriteBarrier();
+    S1_00de6be0* obj1 = (S1_00de6be0*)(t1004 + 296);
+    memset((void*)obj1, 0, (unsigned int)16);
+    t1013 = (int)(t1004 + (int)324); int& ax2 = t1013;
+    obj1->f_0 = (int)obj1;
+    *(int*)(rp_self + 300) = (int)obj1;
+    *(int*)(rp_self + 304) = n1;
+    *(unsigned char*)(rp_self + 308) = n1;
+    *(int*)(rp_self + 312) = n1;
+    ((C_00810000*)ax2)->FUN_00810000();
+    float f1 = 0.0f;
+    *(int*)(rp_self + 348) = n1;
+    *(int*)(rp_self + 352) = n1;
+    *(int*)(rp_self + 356) = n1;
+    *(int*)(rp_self + 360) = n1;
+    *(int*)(rp_self + 364) = n1;
+    *(int*)(rp_self + 368) = n1;
+    *(int*)(rp_self + 372) = n1;
+    *(int*)(rp_self + 376) = n1;
+    *(unsigned char*)(rp_self + 380) = n1;
+    *(int*)(rp_self + 388) = n1;
+    *(int*)(rp_self + 392) = n1;
+    *(int*)(rp_self + 396) = n1;
+    *(int*)(rp_self + 400) = n1;
+    *(float*)(rp_self + 404) = f1;
+    *(int*)(rp_self + 408) = n1;
+    *(int*)(rp_self + 412) = n1;
+    *(int*)(rp_self + 416) = n1;
+    *(int*)(rp_self + 420) = n1;
+    *(int*)(rp_self + 424) = n1;
+    *(int*)(rp_self + 428) = n1;
+    *(int*)(rp_self + 432) = n1;
+    *(int*)(rp_self + 436) = n1;
+    *(int*)(rp_self + 440) = n1;
+    *(int*)(rp_self + 444) = n1;
+    *(int*)(rp_self + 448) = n1;
+    *(int*)(rp_self + 452) = n1;
+    *(int*)(rp_self + 456) = n1;
+    *(int*)(rp_self + 460) = n1;
+    *(int*)(rp_self + 464) = n1;
+    *(int*)(rp_self + 468) = n1;
+    *(int*)(rp_self + 472) = n1;
+    *(int*)(rp_self + 476) = n1;
+    *(int*)(rp_self + 480) = n1;
+    *(int*)(rp_self + 492) = n1;
+    *(unsigned char*)(rp_self + 496) = n1;
+    *(unsigned char*)(rp_self + 497) = n1;
+    *(unsigned char*)(rp_self + 501) = n1;
+    *(unsigned char*)(rp_self + 502) = n1;
+    *(int*)(rp_self + 504) = n1;
+    *(int*)(rp_self + 508) = n1;
+    *(unsigned char*)(rp_self + 588) = n1;
+    *(unsigned char*)(rp_self + 589) = n1;
+    *(int*)(rp_self + 592) = n1;
+    _ReadWriteBarrier();
+    S1_00de6be0* obj2 = (S1_00de6be0*)(t1004 + 600);
+    memset((void*)obj2, 0, (unsigned int)16);
+    *(int*)(rp_self + 604) = (int)obj2;
+    *(int*)(rp_self + 608) = n1;
+    *(unsigned char*)(rp_self + 612) = n1;
+    *(int*)(rp_self + 616) = n1;
+    obj2->f_0 = (int)obj2;
+    *(unsigned char*)(rp_self + 624) = n1;
+    *(unsigned char*)(rp_self + 625) = n1;
+    return t1004;
+}

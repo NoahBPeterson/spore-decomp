@@ -19,6 +19,7 @@ using SP::cVarListSerializer;
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "EA/EAString.h"
+#include "EA/AutoRefCount.h"
 extern "C" void* g_13eb394[];
 extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13ec458[];
@@ -64,10 +65,10 @@ using eastl::rbtree_node_base;
 namespace EA { namespace IO {
 class IStream;
 bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);       // 0x0093aa70
+bool ReadInt32(IStream* pStream, int* pData, uint32_t count, int endian);                    // 0x0093a780
 }}
 
 // ---- items of slice s00b6f4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" bool __cdecl ReadInt32(void* stream, void* dst, int count, int endian);          // 0x0093a780
 #define ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define SPORE_NEW(n) operator new[]((n), "Simulator", 0, 0, ALLOC_FILE, 0xd1)
@@ -174,8 +175,25 @@ public:
 struct InsUIntARC {
     void Ins(InsIt* out, NodeUIntARC* value, int flags);                             // 0x00b6f940
 };
+// The +0x48 map's value_type, its insert result and the empty tag its unique-key insert takes by value.
+struct TripleEntry {
+    TripleKey first;
+    EA::AutoRefCount<IRefLite> second;
+    TripleEntry(const TripleKey& k, const EA::AutoRefCount<IRefLite>& v) : first(k), second(v) {}
+};
+struct TripleNode {
+    TripleEntry value;
+    TripleNode* next;
+};
+struct TripleInsertResult {
+    TripleNode* node;
+    TripleNode** bucket;
+    bool inserted;
+};
+struct UniqueKeys {};
 struct InsTripleARC {
-    void Ins(InsIt* out, NodeTripleARC* value, int flags);                           // 0x00b6fe40
+    TripleInsertResult FUN_00b6fe40(const TripleEntry& value, UniqueKeys);             // 0x00b6fe40
+    TripleInsertResult insert(const TripleEntry& value) { return FUN_00b6fe40(value, UniqueKeys()); }
 };
 struct TriOps {
     void __thiscall FreeNodes(void** bucket, unsigned count);                        // 0x00b6fdf0
@@ -648,14 +666,14 @@ extern "C" void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map) throw(...
 {
     ((HashOps*)map)->DoFreeNodes((void**)map->mpBucket, map->mnBucketCount);
     map->mnElementCount = 0;
-    unsigned count = 0;
+    int count = 0;
     IStreamHandle* stream = s->GetStreamHolder()->GetStream();
-    ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, &count, 1, 0);
     IRefLite* obj = 0;
     for (unsigned i = 0; i < count; i++) {
-        unsigned key = 0;
+        int key = 0;
         stream = s->GetStreamHolder()->GetStream();
-        ReadInt32(stream, &key, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)stream, &key, 1, 0);
         s->EndItem();
         if (obj) { obj = 0; obj->Release(); }
         s->ReadObject(0x14066ce5, &obj, 0);
@@ -937,25 +955,24 @@ extern "C" void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map) throw(.
 {
     ((TriOps*)map)->FreeNodes((void**)map->mpBucket, map->mnBucketCount);
     map->mnElementCount = 0;
-    unsigned count = 0;
+    int count = 0;
     IStreamHandle* stream = s->GetStreamHolder()->GetStream();
-    ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, &count, 1, 0);
     for (unsigned i = 0; i < count; i++) {
         TripleKey key;
         key.k0 = 0; key.k1 = 0; key.k2 = 0;
+        EA::AutoRefCount<IRefLite> obj;
         FUN_00ae2ed0(s, &key);
         s->EndItem();
-        IRefLite* obj = 0;
-        s->ReadObject(0x7406a570, 0, 0);
-        s->ReadObject(0x7406a570, &obj, 0);
+        s->ReadObject(0x7406a570, obj.AsPPTypeParam(), 0);
         s->EndItem();
-        NodeTripleARC entry;
-        entry.k0 = key.k0; entry.k1 = key.k1; entry.k2 = key.k2;
-        entry.value = obj;
-        entry.next = 0;
-        InsIt it;
-        ((InsTripleARC*)map)->Ins(&it, &entry, 0);
-        if (obj) obj->Release();
+        TripleInsertResult r = ((InsTripleARC*)map)->insert(TripleEntry(key, obj));
+        if (!r.inserted) {
+            // Without the barrier cl keeps the address of the member across AddRef instead of the node.
+            TripleNode* const node = r.node;
+            _ReadWriteBarrier();
+            node->value.second = obj;
+        }
     }
     s->EndItem();
 }

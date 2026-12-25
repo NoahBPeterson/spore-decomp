@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00c1a3c0  1405  complete TakeDamage override (see nonmatching.txt); equiv was not run on it in this pass (previous pass documented the ordering/register differences)
-00c1a110  303  animation event dispatch; equiv WEAK - 396 valid inputs, 23.0% coverage (the part table lookups stop at the first unmapped +0xb54 dereference)
 00c19ee0  556  not reconstructed; equiv not run (no symbol)
