@@ -226,8 +226,7 @@ uint32_t g_texStageCreate[3];        // 0x016304d4
 uint32_t g_texStageRasterType[3];    // 0x016304c8
 extern "C" char kRasterRecordTypes[];           // 0x0140e000
 static const char g_allocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";            // 0x13ebb38
-extern char g_allocFile_s0076_5f80[];
-extern char g_file[];
+extern "C" char const kEastlAllocFile[];          // 0x013ebb38
 extern "C" unsigned char DAT_015d07a8[];        // 0x15d07a8
 
 extern "C" {
@@ -236,19 +235,12 @@ extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n) throw(..
 extern "C" void* __cdecl FUN_0067de80() throw(...);                                                  // 0x0067de80
 void* __cdecl GetAsyncMgrRaw() throw(...);                                                  // 0x0067de70
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
-void* __cdecl F_11e2fe0(void* scope);
 bool __cdecl F_11e3350(void* stream, void* out, int flags);
-bool __cdecl F_11e34d0(void* scope);
-bool __cdecl F_11e3c50(void* scope, void* cb);
-bool __cdecl F_11e3940(void* scope);
-void __cdecl F_11e2690(void* scope);
 void* __cdecl F_11e0744(void* dst, void* src, int n);
-void* __cdecl memcpy_t(void* dst, const void* src, uint32_t n);
 extern "C" void __cdecl DestroyRenderObjects(void* p) throw(...);
 extern "C" void __cdecl CreateRenderObjects(void* p, int a, int b) throw(...);
 extern "C" void __cdecl DestroySomeRenderObjects(void* p) throw(...);
 extern "C" void __cdecl FUN_006ac0a0(int a, void* b) throw(...);
-void __cdecl cLocalLightInfo_dtor(void* alloc, void* obj);
 char* __cdecl BigMoveBack(char* dst, char* first, char* last, char* src);
 char* __cdecl BigMove(char* dst, char* first, char* last);
 char* __cdecl BigUninitFill(char* dst, uint32_t n, char* value);
@@ -262,8 +254,6 @@ void __cdecl FUN_00763f50(void* a, void* b, void* c);
 void __cdecl FUN_0068f9b0(void* p);
 void __cdecl Reserve765a10(void* vec, uint32_t n);
 void __cdecl VPtrPush(void* vec, const void* v);
-void* __cdecl Fake78050(int v);
-void* __cdecl ResolveColorSlot(void* a, void* b);
 char __cdecl FUN_00769d80v(void* a, void* b, void* c, void* d);
 void __cdecl FUN_0076a3f0();                                                      // 0x0076a3f0 job callback
 char __cdecl FUN_007655f0b(void* a, void* b, void* c);
@@ -319,8 +309,18 @@ struct GraphicsHolder;
 int RasterFixup(RasterReceiver* x, GraphicsHolder* holder);                    // 0x011f06c0
 } }
 namespace rw { namespace core { namespace arena {
-struct ArenaStream;
-struct rwArena { static unsigned int FixupNext(ArenaStream* it); void Release(); };
+struct ArenaStream {
+    uint8_t mBody[0x130];
+    ArenaStream();                                                              // 0x011e2fe0
+    void Detach();                                                              // 0x011e2690
+};
+struct rwArena {
+    static unsigned int FixupNext(ArenaStream* it); void Release();
+    static unsigned int UnfixNext(ArenaStream* it);                             // 0x011e34d0
+    static unsigned int RefixStart(ArenaStream* it,
+                                   void (*writeCB)(const void*, unsigned int, unsigned int));   // 0x011e3c50
+    static unsigned int RefixNext(ArenaStream* it);                             // 0x011e3940
+};
 } } }
 int __cdecl FUN_011e3c70(rw::core::arena::rwArena* arena, rw::core::arena::ArenaStream* it, const unsigned int* desc, unsigned int* result);
 int __fastcall FUN_011f3220(int desc);
@@ -330,17 +330,19 @@ int* FUN_011f36d0(int* object, int descriptor, int count, unsigned int flags);
 unsigned int* FUN_011f5010(unsigned int* object, int* descriptor, unsigned int a, int b, unsigned int c, unsigned int d);
 struct Stream {
     char AttachA(void* p); bool CloseA(); int CallA(int p); bool ReadA(int a, int b, int c); void DestroyA(); bool OpenByIdA(int type, int* result);
+    char AttachB(void* p); bool CloseB(); bool ReadB(int a, int b, int c); char OpenByIdB(int type, int arg); void DestroyB();
 };
 extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...);
+Stream* __fastcall Stream_CtorB(Stream* self);                                  // 0x0087cf40
 int __fastcall JobRelease(void* self, int);
 void __fastcall JobInit(void* self, int, void* arg);
 void __fastcall JobAddDep(void* self, int, void* dep);
 void __fastcall JobGetStatus(void* self, int);
 void __fastcall CtorEditor(void* self, int);
 void __fastcall VecResizeInt(void* self, int, int count, void* value);
-void __fastcall GetImageResource2(void* self, int, int img);
-void __fastcall RefVecPush2(void* self, int, void** p);
-void __fastcall RemoveRC2(void* self, int, void* p);
+struct cAtomicRefObject;
+struct cAtomicRefPtr { cAtomicRefObject* mpObject; cAtomicRefPtr& operator=(cAtomicRefObject* p); };   // 0x00576650
+struct AdapterList { void Remove(void* item); };                               // 0x00714050
 void __cdecl UnionDestroy(void* p, int type);
 void* __stdcall MakeObj762f30(const int* src);
 bool __stdcall CreateByType(void** out, uint32_t type, int sub);
@@ -355,7 +357,6 @@ void __cdecl FUN_764710(void*);
 char __fastcall StartReqA(void* self, int, void** out);
 char __fastcall StartReqB(void* self, int, void** out);
 char __fastcall StartReqC(void* self, int, void** out);
-char __fastcall CreateByType(void* self, int, void** out, void* p5, uint32_t type);
 bool __fastcall SetupJobChain(void* self, int, int unused);
 bool __fastcall CreateRequestJob(void* self, int, void* out);
 bool __fastcall TryLockChain(void* self, int, int unused);
@@ -613,7 +614,6 @@ struct AsyncMgr { void RequestComplete(void* req, void* arg); };
 struct RasterCtx { char Create(void* a, void* b, void* c); };
 struct FactoryRasterHelper;
 namespace SP { struct cGraphicsResourceFactory_s0076_3cb0; }
-struct Ctx63770 { char Fill(void* a, void* b, void* c); };
 
 struct AsyncLoader {
     uint8_t mHead[0xc];
@@ -621,7 +621,6 @@ struct AsyncLoader {
         void* pC;
         RasterCtx* pRasterCtx;
         cGraphicsResourceFactory* p63620;
-        Ctx63770* p63770;
         SP::cGraphicsResourceFactory_s0076_3cb0* pArena;
         FactoryRasterHelper* pRaster;
     };
@@ -646,7 +645,7 @@ void AsyncLoader::Wrap670(int) {
     if (ok) b334 = 1;
 }
 void AsyncLoader::Wrap6c0(int) {
-    if (((Ctx63770*)pC)->Fill(p2c, p28, p14)) b334 = 1;
+    if (p63620->ReadResourceRasterGimex_2_MainThread(*(cGraphicsResourceFactory::cRasterFromGimexLoadState*)p2c, (EA::IO::IStream*)p28, (EA::ResourceMan::Resource*)p14)) b334 = 1;
 }
 
 struct ArenaOwner { void* arena; };
@@ -975,7 +974,7 @@ struct RasterResourceImpl : BaseE {
 RasterResourceImpl::~RasterResourceImpl() {
     if (a18) {
         ((rw::graphics::RasterReceiver*)a18)->D3D9ReleaseResources();
-        cLocalLightInfo_dtor(*(void**)0x016c8b44, (void*)a18);
+        ((LightMemPool*)g_pSPMemPool)->Release((int)a18);
     }
 }
 
@@ -1002,14 +1001,8 @@ struct PngArg2 {
     unsigned char flag18;
 };
 struct PngArg { uint8_t mHead[0x8]; PngArg2* p08; };
-struct PngCtx {
+struct PngCtx : Stream {
     uint8_t mStorage[0x10];
-    void ctor87cf40();
-    void m87cf60(int v);
-    bool m87d2a0(int a, int b);
-    bool m87d030(void* dst, void* src, int n);
-    void m87cff0();
-    void m87d260();
 };
 struct MsgSrv {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -1027,12 +1020,10 @@ struct PngStr {
 };
 struct EditorResStub { EditorResStub(); };
 struct GameModelResStub { GameModelResStub(); };
-struct RasterFromArenaStub { RasterFromArenaStub(void*); };
 struct AutoRef {
     void* p;
     AutoRef& operator=(void* q);
 };
-struct CUnionTarget { void m(); };
 struct VPtr {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -1150,7 +1141,6 @@ struct PaintJobRunner {
 struct VBig2 {
     char* b; char* e; char* c;
     void Resize(uint32_t n);
-    void InsertGrow(char* pos, uint32_t n, void* value);
 };
 struct V7c { char* b; char* e; char* c; __declspec(noinline) void Insert(char* pos, uint32_t n, const char* value); };   // 0x00767350
 struct JobOwner {
@@ -1305,7 +1295,6 @@ struct AsyncReqStateView {
     uint8_t mReserved1c[0xe0];
     uint32_t stateFC;
 };
-struct ConvObj { void* Init(void* res, void* a, void* b, void* c, void* d); };
 struct AsyncResMgr { bool AllocateRequest(void* type, IRef** req, JobRef* job); };
 
 static __forceinline JobMgrView* GetJobManager() { return (JobMgrView*)SP::GetJobManager(); }
@@ -1743,7 +1732,7 @@ bool __cdecl ReadRasterTriplet(IStream* stream, int* p, int io)
 }
 
 // @ 0x007633a0
-Color3 __cdecl ResolveColor(KeyDef* def)
+__declspec(noinline) Color3 __cdecl ResolveColor(KeyDef* def)
 {
     void* p = g_sAppProperties;
     if (*(int*)((char*)(*(int*)((char*)p + 0x3c)) + 0x130) != 0) {
@@ -1880,7 +1869,7 @@ bool cGraphicsResourceFactory::ReadResourceRasterGimex_1(cRasterFromGimexLoadSta
 struct RasterMipView : Raster { void SetMipLevelData(unsigned char*, int); };
 
 // @ 0x00763770
-bool cGraphicsResourceFactory::ReadResourceRasterGimex_2_MainThread(cRasterFromGimexLoadState& load, EA::IO::IStream*, EA::ResourceMan::Resource* resource)
+__declspec(noinline) bool cGraphicsResourceFactory::ReadResourceRasterGimex_2_MainThread(cRasterFromGimexLoadState& load, EA::IO::IStream*, EA::ResourceMan::Resource* resource)
 {
     cRasterFromGimexLoadState* const s = &load;
     OutRaster* const out = (OutRaster*)resource;
@@ -1986,22 +1975,21 @@ __declspec(noinline) bool cGraphicsResourceFactory::WriteResourceArena(EA::Resou
     int* const res = (int*)resource;
     const int flags = (int)out;
     void* stream = *(void**)((char*)res + 0x18);
-    char scope[0x130];
-    F_11e2fe0(scope);
+    rw::core::arena::ArenaStream scope;
     void* arena = 0;
     if (!F_11e3350(stream, &arena, 0)) {
-        F_11e2690(scope);
+        scope.Detach();
         return false;
     }
-    while (F_11e34d0(scope)) {}
+    while (rw::core::arena::rwArena::UnfixNext(&scope)) {}
     g_arena16303f0 = (EA::IO::IStream*)arena;
-    if (!F_11e3c50(scope, (void*)0x763490)) {
-        F_11e2690(scope);
+    if (!rw::core::arena::rwArena::RefixStart(&scope, (void (*)(const void*, unsigned int, unsigned int))0x763490)) {
+        scope.Detach();
         return false;
     }
-    while (F_11e3940(scope)) {}
+    while (rw::core::arena::rwArena::RefixNext(&scope)) {}
     g_arena16303f0 = 0;
-    F_11e2690(scope);
+    scope.Detach();
     (void)flags;
     return true;
 }
@@ -2188,7 +2176,6 @@ struct ExportedObject_00763fd0 {
 };
 struct Arena_00763fd0 {
     int GetNumExportedObjects();   // 0x011e23a0
-    void GetExportedObjectByIndex(int index, ExportedObject_00763fd0* object);   // 0x011e28e0
 };
 struct Reference_00763fd0 {
     char mHead[0x18];
@@ -2200,7 +2187,7 @@ bool __cdecl ClearArenaDisposableRefs(void* arena)
     const int count = ((Arena_00763fd0*)arena)->GetNumExportedObjects();
     for (int i = 0; i < count; ++i) {
         ExportedObject_00763fd0 object;
-        ((Arena_00763fd0*)arena)->GetExportedObjectByIndex(i, &object);
+        ((rw::core::arena::Arena*)arena)->GetExportedObjectByIndex(i, (rw::core::arena::ArenaExportedObject*)&object);
         switch (object.mnType) {
         case 0x20007:
             ((Reference_00763fd0*)object.mpObject)->mpDisposable = 0;
@@ -2502,7 +2489,6 @@ struct ExportedObject_00764df0 {
 };
 struct Arena_00764df0 {
     int GetNumExportedObjects();   // 0x011e23a0
-    void GetExportedObjectByIndex(int index, ExportedObject_00764df0* object);   // 0x011e28e0
 };
 static inline void SetReference_00764df0(RefIface*& reference, RefIface* value)
 {
@@ -2537,7 +2523,7 @@ bool FactoryRasterHelper::CreateRasterFromArena(CreateRasterIn* in, void* z, Cre
             void* cell;
             {
                 ExportedObject_00764df0 object;
-                arena->GetExportedObjectByIndex(i, &object);
+                ((rw::core::arena::Arena*)arena)->GetExportedObjectByIndex(i, (rw::core::arena::ArenaExportedObject*)&object);
                 if (object.mnType != 0x20003)
                     continue;
                 cell = object.mpObject;
@@ -2766,7 +2752,7 @@ void HandleVec::grow(unsigned n)
 }
 
 // @ 0x00765ac0
-PaintLoadBuffers::~PaintLoadBuffers()
+__declspec(noinline) PaintLoadBuffers::~PaintLoadBuffers()
 {
     int n = (int)(v78.e - v78.b);
     for (int i = 0; i < n; i++) {
@@ -2876,7 +2862,7 @@ struct RasterFromArenaRes : RasterFromArenaBase {
 };
 
 // @ 0x00765f10
-RasterFromArenaRes::RasterFromArenaRes(IUnknown32* arg)
+__declspec(noinline) RasterFromArenaRes::RasterFromArenaRes(IUnknown32* arg)
     : f1c(arg)
 {
     f18 = 0;
@@ -3109,21 +3095,21 @@ bool __stdcall PNGWriteCallback(PngArg* arg)
         MsvcrSprintf((char*)buf + 0x65c, s.mpBegin);
     }
     PngCtx ctx;
-    ctx.ctor87cf40();
+    Stream_CtorB(&ctx);
     int v = a->obj10->v6();
-    ctx.m87cf60(v);
-    bool ok = ctx.m87d2a0(4, 1);
+    ctx.AttachB((void*)v);
+    char ok = ctx.OpenByIdB(4, 1);
     if (!ok) {
-        ctx.m87d260();
+        ctx.DestroyB();
         return false;
     }
-    bool wrote = ctx.m87d030(buf, inner->c28, c1c * 4);
-    ctx.m87cff0();
+    bool wrote = ctx.ReadB((int)buf, (int)inner->c28, c1c * 4);
+    ctx.CloseB();
     a->obj10->v9();
     MsgSrv* srv = (MsgSrv*)SP::MessageServer();
     if (srv && a->p14)
         srv->s6(a->p14, 0, 0, 0);
-    ctx.m87d260();
+    ctx.DestroyB();
     return wrote;
 }
 
@@ -3169,7 +3155,7 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
     } else if (type == 0x2f4e681c) {
         if (sub == 0x2f4e681b) {
             void* p = operator new[](0x20, "RenderAsset", 0, 0, 0, 0);
-            ref = p ? (void*)new (p) RasterFromArenaStub(0) : 0;
+            ref = p ? (void*)new (p) RasterFromArenaRes(0) : 0;
         } else {
             void* p = operator new[](0x1c, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) RasterResourceImpl() : 0;
@@ -3190,13 +3176,13 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
 void __cdecl UnionDestroy(void* p, int type)
 {
     if (type == 4) {
-        ((CUnionTarget*)p)->m();
+        ((PaintLoadBuffers*)p)->~PaintLoadBuffers();
         return;
     }
     if (type == 3)
         return;
     if (type == 2) {
-        ((CUnionTarget*)p)->m();
+        ((DualRefPair*)p)->~DualRefPair();
         return;
     }
     if (type == 1) {
@@ -3231,12 +3217,12 @@ void V4::insert(uint32_t* position, uint32_t n, const uint32_t& value)
         uint32_t need = size + n;
         if (need < cap)
             need = cap;
-        uint32_t* nb = need ? (uint32_t*)operator new[](need * 4, "Graphics", 0, 0, g_allocFile_s0076_5f80, 0xd1) : 0;
-        uint32_t* p = (uint32_t*)memcpy_t(nb, mpBegin, (uint32_t)((char*)position - (char*)mpBegin));
+        uint32_t* nb = need ? (uint32_t*)operator new[](need * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        uint32_t* p = (uint32_t*)memcpy(nb, mpBegin, (uint32_t)((char*)position - (char*)mpBegin));
         p = (uint32_t*)((char*)p + ((char*)position - (char*)mpBegin));
         for (uint32_t i = 0; i < n; i++)
             p[i] = value;
-        uint32_t* r = (uint32_t*)memcpy_t(p + n, position, (uint32_t)((char*)mpEnd - (char*)position));
+        uint32_t* r = (uint32_t*)memcpy(p + n, position, (uint32_t)((char*)mpEnd - (char*)position));
         uint32_t* ne = (uint32_t*)((char*)r + ((char*)mpEnd - (char*)position));
         if (mpBegin && mpBegin != mpAlloc)
             operator delete[](mpBegin);
@@ -3249,7 +3235,7 @@ void V4::insert(uint32_t* position, uint32_t n, const uint32_t& value)
         uint32_t right = (uint32_t)(end - position);
         if (n < right) {
             uint32_t* edge = end - n;
-            memcpy_t(end, edge, n * 4);
+            memcpy(end, edge, n * 4);
             mpEnd = end + n;
             memmove(end - (edge - position), position, (uint32_t)((char*)edge - (char*)position));
             for (uint32_t* p = position; p != position + n; ++p)
@@ -3258,7 +3244,7 @@ void V4::insert(uint32_t* position, uint32_t n, const uint32_t& value)
             for (uint32_t* p = end; p != end + (n - right); ++p)
                 *p = v;
             mpEnd = end + (n - right);
-            memcpy_t(mpEnd, position, (uint32_t)((char*)end - (char*)position));
+            memcpy(mpEnd, position, (uint32_t)((char*)end - (char*)position));
             mpEnd += right;
             for (uint32_t* p = position; p != end; ++p)
                 *p = v;
@@ -3445,7 +3431,7 @@ void VBig2::Resize(uint32_t n)
     uint32_t size = (uint32_t)((e - b) / 0xa0);
     if (size < n) {
         char temp[0xa0];
-        InsertGrow(e, n - size, temp);
+        ((ObjStateVector*)this)->DoInsertValues((ObjState_s00763e50*)e, n - size, *(const ObjState_s00763e50*)temp);
         return;
     }
     char* dst = b + n * 0xa0;
@@ -3472,7 +3458,7 @@ void V7c::Insert(char* pos, uint32_t n, const char* value)
         uint32_t need = size + n;
         if (cap > need)
             need = cap;
-        char* nb = need ? (char*)operator new[](need * 0x7c, "Graphics", 0, 0, g_file, 0xd1) : 0;
+        char* nb = need ? (char*)operator new[](need * 0x7c, "Graphics", 0, 0, kEastlAllocFile, 0xd1) : 0;
         char* p = (char*)FUN_00757ee0(b, pos, nb);
         FUN_00757f70(b, pos, nb);
         FUN_00765230(p, (void*)(size_t)n, (void*)value, b);
@@ -3616,19 +3602,18 @@ bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
                 if (!EA::IO::ReadBytes(stream, item, 0x10))
                     return false;
                 int in[3] = {0, 0, 0};
-                int out[3];
                 if (!EA::IO::ReadBytes(stream, &in[0], 4) || !EA::IO::ReadBytes(stream, &in[2], 4))
                     return false;
-                int* r = (int*)ResolveColorSlot(out, in);
-                in[0] = r[0];
-                in[1] = r[1];
-                in[2] = r[2];
+                const Color3 color = ResolveColor((KeyDef*)in);
+                in[0] = color.r;
+                in[1] = color.g;
+                in[2] = color.b;
                 void* mm = (void*)SP::TextureManager();
                 int img = ((int(__thiscall*)(void*, int, int, int))(*(void***)mm)[8])(mm, in[0], in[2], 4);
-                GetImageResource2(item + 4, 0, img);
+                ((cAtomicRefPtr*)(item + 4))->operator=((cAtomicRefObject*)img);
             }
         } else {
-            int size = (int)(size_t)Fake78050((int)kind);
+            int size = tableLookup((unsigned short)kind);
             p = g_pSPMemPool->LockedAlloc(size + 0xc, 0, 0, 0, 0, 0);
             if (p) {
                 *(short*)((char*)p + 4) = (short)kind;
@@ -3670,7 +3655,7 @@ bool __stdcall ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
             }
             return false;
         }
-        RefVecPush2(obj + 0x18, 0, &p);
+        ((RefVector*)(obj + 0x18))->push_back(*(const Ref*)&p);
         if (p) {
             volatile int* rc = (volatile int*)((char*)p + 4);
             if (_InterlockedExchangeAdd((volatile long*)rc, -1) - 1 == 0) {
@@ -3693,7 +3678,7 @@ bool __stdcall ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
                 return false;
             }
             if (local) {
-                RemoveRC2(local, 0, *((void**)slot + 3));
+                ((AdapterList*)local)->Remove(*((void**)slot + 3));
                 void* old = *((void**)slot + 3);
                 if (local != old) {
                     ((void(__thiscall*)(void*))(*(void***)local)[0])(local);
@@ -3748,7 +3733,7 @@ void V7cB::Resize(uint32_t n)
 }
 
 // @ 0x00768370
-AsyncRequestInit::AsyncRequestInit(IRefB* a, IObjRef* b, int* c, IObjRef* d, int e)
+__declspec(noinline) AsyncRequestInit::AsyncRequestInit(IRefB* a, IObjRef* b, int* c, IObjRef* d, int e)
 : m_pC(b), m_pE(d), m_pA(a), m_v18(e), m_v1c(c[0]), m_v20(c[1]), m_v24(c[2])
 {
     m334 = 0;
@@ -4373,14 +4358,14 @@ extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b
 
     IRef* res = 0;
     RecInfo* info = c->Info();
-    if (!CreateByType(a, 0, (void**)&res, d, info->f4)) {
+    if (!AllocateGraphicsResource((void**)&res, (uint32_t)d, info->f4)) {
         if (res)
             res->Release();
         return false;
     }
 
     void* mem = operator new[](0x338, "Graphics", 0, 0, 0, 0);
-    ConvObj* conv = mem ? (ConvObj*)((ConvObj*)mem)->Init(res, a, b, c, d) : 0;
+    AsyncRequestInit* conv = mem ? new (mem) AsyncRequestInit((IRefB*)res, (IObjRef*)a, (int*)b, (IObjRef*)c, (int)d) : 0;
     if (conv)
         ((IRef*)conv)->AddRef();
 
