@@ -1888,15 +1888,15 @@ static __forceinline float Length(const Point& v) { float s = v.x * v.x; s += v.
 static __forceinline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }   // eastl::max
 static __forceinline Point Sum(const Point& a, const Point& b) { Point r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
 static __forceinline Point Scaled(const Point& a, float s) { Point r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
-struct Bounds { Point mMin; Point mMax; Point Centre() const { return Scaled(Sum(mMin, mMax), 0.5f); } };
+struct Bounds { Point mMin; Point mMax; Point Centre() const { return Scaled(Sum(mMin, mMax), DAT_01471064); } };
 // @ 0x00c8e000
 bool cTotemPoleModels::SetModelWorld(void* pWorld)
 {
-    bool loaded = PoleSpatial::SetModelWorld(pWorld);
+    bool loaded = ((Spatial*)((char*)this + 0x34))->LoadModelBase(pWorld);
     AssignCounted(mpWorld, (Counted*)pWorld);
     if (mpModels == mpModelsEnd) {
         PoleModels models(mSegmentCount);
-        ((RefCountVector<CountedRef, 3>*)&mpModels)->resize(mSegmentCount);
+        ((RefCountVector<CountedRef, 4>*)&mpModels)->resize(mSegmentCount);
         for (uint32_t i = 0, count = (uint32_t)(mpKindsEnd - mpKinds); i < count; ++i) {
             const ColorBits& color = mpColors[i];
             PoleModel* model = 0;
