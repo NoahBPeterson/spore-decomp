@@ -39,13 +39,6 @@ struct cPlanetModel_s00b7_ea80 {
 };
 struct C3e8e0 { void f(int* p); };                             // 0x00c3e8e0: sets a plant's model key and profile
 struct PointerVec;
-struct ObstacleMgr {
-    int FindById(unsigned int* pOwner, int a, int b);   // 0xb74e90
-    void* FindById(unsigned a, unsigned b, unsigned c); // 0xb74e90
-    void Remove(void* o); // 0xb74ef0
-    void Query(const float* pos, PointerVec* out, unsigned kind, float height, char flag, const float* extra); // 0xb79c30
-    unsigned __int64 Fn_00b72410(unsigned hi, unsigned lo); // 0xb72410
-};
 struct cGridEntryOwner { void SetActive(bool bActive); };      // 0x00b725e0
 namespace SP { namespace Achievements { __forceinline void* GetController(); } }
 struct Owner; struct Src; extern "C" void FUN_00acdff0(Owner* owner, Src* src);
@@ -5584,7 +5577,6 @@ struct cSPTransform_s00e7_2430 { int copyFrom(int); };                          
 void __fastcall FreeArrayBlock(void**);                                                      // SPEngine/SPGraphicsStaticBufferDraw.cpp
 class cNoun_s00b2_30b0;
 struct cGameNounManager_s00b2_30b0 { ::cNoun_s00b2_30b0* FUN_00b23650(void*, void*, void*, void*, void*); };
-struct cGridEntryOwner { void SetActive(bool); };                                             // SPGonzago/_at_00b70000.cpp
 unsigned __int64 __stdcall Fn_00b72410(unsigned int, unsigned int);
 struct TerrainMgr { int Fn1(int, bool); };                                                    // SPGonzago/_at_00b1d870.cpp
 class cGonzagoSubsystem { public: cGonzagoSubsystem(); };                                     // SPGonzago/SPGonzagoSubsystem.cpp

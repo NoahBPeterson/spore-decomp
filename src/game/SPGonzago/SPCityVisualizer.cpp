@@ -67,7 +67,7 @@ struct V3_s00bc_6360;
 struct SimClass { int CreateEntry(int a, int b, const V3_s00bc_6360* pa, const V3_s00bc_6360* pb); };   // 0x00bc64a0
 class cPlanetModel_s00b7e840 { public: unsigned int GetAverageRadius(float* pos); };          // 0x00b7e840
 class cPlanetModel_s00b7_ea80 { public: float GetRadiusAt(unsigned int dir); };               // 0x00b7ef70
-struct V_00b93c60 { V_00b93c60* init(unsigned int n, int a); };                     // 0x00b93c60
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int n, int a); };                     // 0x00b93c60
 extern "C" void __stdcall FUN_00afa150(void* first, void* last);                  // 0x00afa150
 // definitions elsewhere that the stand-ins below forward to
 struct City_s00bd_7d00 { float FUN_00bd7d00(); };                               // 0x00bd7d00
@@ -7892,7 +7892,6 @@ struct CityObjectSource { SP::cSpatialObject** mpCurrent; explicit CityObjectSou
 struct CityObjectCopyTag { CityObjectCopyTag() {} };
 extern "C" CityObjectIterator __cdecl FUN_00bdaa40(CityObjectSource first, CityObjectSource last, CityObjectSource result, CityObjectCopyTag) throw();  // 0x00bdaa40
 // 0x00b93c60, defined in SPGonzago/SPLinkMissingB.cpp.  It writes only the vector it is called on (noalias), so the copy stays in registers.
-struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int n, int a); };
 struct CityObjectCopy : CityObjectVector {
     CityObjectCopy(const CityObjectVector& x)
     {
