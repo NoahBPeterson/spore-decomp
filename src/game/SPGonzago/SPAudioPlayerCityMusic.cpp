@@ -312,6 +312,7 @@ struct cPlayerCityMusic_s00ea_d1a0 {
 
     // The fields below live past 0x1c4; keep the layout explicit.
     void Reset(char param);  // 0x00ead1a0 (SP::Audio::cPlayerCityMusic::Reset)
+    bool LoadData(void* in);  // 0x00eb0b70 (SP::Audio::cPlayerCityMusic::LoadData)
     void Start(int arg);  // 0x00ead6f0 (SP::Audio::cPlayerCityMusic::Start)
     void Stop();  // 0x00ead7b0 (SP::Audio::cPlayerCityMusic::Stop)
     void SetNotePitch(int idx, int pitch);  // 0x00ead870 (SP::Audio::cPlayerCityMusic::SetNotePitch)
@@ -1007,7 +1008,6 @@ void  __cdecl    FUN_00eb0050(void** out, void* sCont, char* sCur, void* sCont2,
 void  __fastcall FUN_00eb0290(void* self, int, u32 n, u32* value);
 void  __fastcall FUN_00eb0460(void* self);
 void  __fastcall FUN_00eb05a0(void* self);
-u8    __fastcall FUN_00eb0b70(void* self, int, void* in);
 void  __fastcall FUN_00ead660(void* self);                                                   // 0xead660 cResourceCityMusic vector dtor
 void  __fastcall FUN_00eb0d60(void* vec, int, u32 n);
 void  __fastcall FUN_00eb0c30(void* self);
@@ -2780,6 +2780,7 @@ struct MusicRingCursor { char** ring; char* position;
     MusicRingCursor(const MusicRingCursor& x) : ring(x.ring), position(x.position) {}
     MusicRingCursor(const cRingIter& x) : ring((char**)x.mpRing), position((char*)x.mpState) {}
     MusicRingCursor& operator++() { position += 0x6c; if (position == ring[1]) position = ring[0]; return *this; }
+    MusicRingCursor& operator--() { if (position == ring[0]) position = ring[1]; position -= 0x6c; return *this; }
 };
 
 // @ 0x00eaffc0
@@ -3180,9 +3181,9 @@ struct NoteVector_00eb0b70 {
 };
 
 // @ 0x00eb0b70
-u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
+bool SP::Audio::cPlayerCityMusic_s00ea_d1a0::LoadData(void* in_)
 {
-    CityMusic* self = (CityMusic*)self_;
+    CityMusic* self = (CityMusic*)this;
     char*      in   = (char*)in_;
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(0);
     self->mRandomA = *(u32*)(in + 0x14);
@@ -3194,43 +3195,36 @@ u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
         ((IntV*)((char*)self + 0x198))->assign((int const*)(*(void**)(in + 0x58)), (int const*)(*(void**)(in + 0x5c)), *(volatile int*)&in_);
     ((cPlayerCityMusic_s00ea_ffc0*)self)->FUN_00eb05a0();
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(1);
-    return 1;
+    return true;
 }
 
-struct cPlayerCityMusic_s00ea_0910 { void Undo(); void Redo(); };  // 0x00eb0c30 / 0x00eb0c70
+struct cPlayerCityMusic_s00ea_0910 {
+    char            mPad_000[0xd8];
+    char*           mpHistoryBuffer[5];      // +0x0d8  eastl::ring_buffer<cResourceCityMusic>: the vector
+    char*           mpHistoryFirst;          // +0x0ec
+    char*           mpHistoryEnd;            // +0x0f0
+    int             mnHistoryCount;          // +0x0f4
+    MusicRingCursor mHistoryCursor;          // +0x0f8
+    void Undo();  // 0x00eb0c30
+    void Redo();  // 0x00eb0c70
+};
 
 // @ 0x00eb0c30
 void cPlayerCityMusic_s00ea_0910::Undo()
 {
-    CityMusic* self = (CityMusic*)this;
-    if (*(u32*)((char*)self + 0xec) == *(u32*)((char*)self + 0xfc))
+    if (mpHistoryFirst == mHistoryCursor.position)
         return;
-    _ReadWriteBarrier();
-    u32* p = *(u32**)((char*)self + 0xf8);
-    if (*(u32*)((char*)self + 0xfc) == p[0])
-        *(u32*)((char*)self + 0xfc) = p[1];
-    *(u32*)((char*)self + 0xfc) -= 0x6c;
-    void* cur = *(void**)((char*)self + 0xfc);
-    FUN_00eb0b70(self, (int)cur, cur);
+    --mHistoryCursor;
+    ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)this)->LoadData(mHistoryCursor.position);
 }
 
 // @ 0x00eb0c70
 void cPlayerCityMusic_s00ea_0910::Redo()
 {
-    CityMusic* self = (CityMusic*)this;
-    if (*(u32*)((char*)self + 0xf0) == *(u32*)((char*)self + 0xfc))
+    if (mpHistoryEnd == mHistoryCursor.position)
         return;
-    _ReadWriteBarrier();
-    *(u32*)((char*)self + 0xfc) += 0x6c;
-    _ReadWriteBarrier();
-    u32 cur = *(u32*)((char*)self + 0xfc);
-    u32* p = *(u32**)((char*)self + 0xf8);
-    if (cur == p[1]) {
-        cur = p[0];
-        *(u32*)((char*)self + 0xfc) = cur;
-    }
-    _ReadWriteBarrier();
-    FUN_00eb0b70(self, (int)cur, *(void**)((char*)self + 0xfc));
+    ++mHistoryCursor;
+    ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)this)->LoadData(mHistoryCursor.position);
 }
 
 // eastl::distance and eastl::copy as cMusicRing::erase instantiates them. copy keeps both of its

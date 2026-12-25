@@ -1393,11 +1393,45 @@ public:
 // ---- items of slice s00f170c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_slot15ad8a4;                               // 0x015ad8a4 global slot
 uint32_t g_handlerIds15ad8e4[2] = { 0x65ff54a, 0x7cc7f30 };                      // 0x015ad8e4 handler message ids
+// One creature or object class of the scenario being played (0x27e8 bytes each).
+struct ScenarioClassRecord {
+    int  mId;                            // +0x00
+    char pad04[0x27e8 - 0x04];
+};
+struct ScenarioClassList {
+    char                 pad00[0x2bf4];
+    ScenarioClassRecord* mpBegin;        // +0x2bf4
+    ScenarioClassRecord* mpEnd;          // +0x2bf8
+};
+// The plain three pointers that other users of cSphere::Collect declare.
 struct PtrVec {
     void** mpBegin;
     void** mpEnd;
     void** mpCap;
 };
+// eastl::vector<AutoRefCount<cGameData>, sp_vector_allocator> (0x14 bytes); retail inlines this destructor.
+struct ScenarioObjectVector {
+    typedef EA::AutoRefCount<SP::cGameData> Ref;
+    Ref* mpBegin;
+    Ref* mpEnd;
+    Ref* mpCapacity;
+    int  mAllocator[2];
+    ScenarioObjectVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~ScenarioObjectVector() {
+        Ref* last = mpEnd;
+        for (Ref* p = mpBegin; p < last; ++p)
+            p->~Ref();
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            ::operator delete(mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+static __forceinline SP::cSPCreatureBase* CreatureFromGameData(SP::cGameData* object) {
+    return object ? (SP::cSPCreatureBase*)object->AsInterface((EA::COM::InterfaceId)0xd0036e08) : 0;
+}
+static inline bool IsCreatureScripted(const SP::cSPCreatureBase* creature) {   // name guessed
+    return (creature->mGeneralFlags >> 8) & 1;
+}
 
 struct PB;
 
@@ -2093,13 +2127,11 @@ struct CString {
 typedef void* (__thiscall* PFnQI)(void*, uint);
 typedef Vec3* (__thiscall* PFnPos)(void*);
 typedef float (__thiscall* PFnF)(void*);
-typedef void  (__thiscall* PFnSet)(void*, int);
 typedef void  (__thiscall* PFnVoid)(void*);
 typedef void  (__thiscall* PFnSpawn)(void*, uint, Vec3*, Vec3*, int, int, float);
 inline void*  QI_s00f1_ae10(void* p, uint id) { return ((PFnQI)((void**)*(void**)p)[3])(p, id); }   // +0x0c
 inline Vec3*  Pos(void* p)         { return ((PFnPos)((void**)*(void**)p)[0x0b])(p); }  // +0x2c
 inline float  Scalar(void* p)      { return ((PFnF)((void**)*(void**)p)[0x1d])(p); }     // +0x74
-inline void   SetX(void* p, int v) { ((PFnSet)((void**)*(void**)p)[0x12])(p, v); }       // +0x48
 struct Ctr {                       // avatar / mission / interactable object
     void** vtbl;                   // +0x00
     char   pad04[0x18];
@@ -8755,36 +8787,28 @@ void PB_s00f1_ae10::PlaySound(int, int b)
 // @ 0x00f1b450
 void PB_s00f1_ae10::RefreshAll()
 {
-    cSphere* mgr = GlobalUIAs<GBlock>()->f74;
-    char* coll = (char*)mgr->f10;
-    char* it = *(char**)(coll + 0x2bf4);
-    char* endIt = *(char**)(coll + 0x2bf8);
-    while (it != endIt) {
-        int obj = *(int*)it;
-        int v = ByIndex((void*)obj);
-        PtrVec vec;
-        vec.mpBegin = 0;
-        vec.mpEnd = 0;
-        vec.mpCap = 0;
-        mgr->Collect(obj, &vec);
-        int n = (int)(vec.mpEnd - vec.mpBegin);
-        for (int i = 0; i < n; ++i) {
-            void* x = 0;
-            if (vec.mpBegin[i] == 0 ||
-                (x = QI_s00f1_ae10(vec.mpBegin[i], 0xd0036e08)) == 0 ||
-                ((*(uint*)((char*)x + 0xb58) >> 8) & 1) == 0)
-                SetX(vec.mpBegin[i], v);
-            ((Simulator::cScenarioPlayMode_s00f1_9e70*)this)->FUN_00f1a7f0((ObjHdr*)vec.mpBegin[i]);
+    cSphere* scenario = GlobalUIAs<GBlock>()->f74;
+    ScenarioClassList* classes = (ScenarioClassList*)scenario->f10;
+    ScenarioClassRecord* it = classes->mpBegin;
+    ScenarioClassRecord* last = classes->mpEnd;
+    for (; it != last; ++it) {
+        const int classId = it->mId;
+        const int politicalId = ByIndex((void*)classId);
+        ScenarioObjectVector objects;
+        scenario->Collect(classId, (PtrVec*)&objects);
+        const int count = objects.size();
+        int i = 0;
+        if (count != 0) {   // needed: without this test the index and the count swap registers
+            while (i < count) {
+                SP::cSPCreatureBase* creature = CreatureFromGameData(objects.mpBegin[i]);
+                if (creature == 0 || !IsCreatureScripted(creature))
+                    objects.mpBegin[i]->SetPoliticalID(politicalId);
+                ((Simulator::cScenarioPlayMode_s00f1_9e70*)this)->FUN_00f1a7f0((ObjHdr*)objects.mpBegin[i].get());
+                ++i;
+            }
         }
-        for (void** p = vec.mpBegin; p < vec.mpEnd; ++p) {
-            if (*p) ((PFnVoid)((void**)*(void**)*p)[1])(*p);
-        }
-        if (vec.mpBegin && vec.mpBegin[-1] != 0)
-            ::operator delete(vec.mpBegin);
-        it += 0x27e8;
     }
-    Ctr* av = ((Ctr*)(SP::NounManager())->GetAvatar());
-    SetX(av, 1);
+    SP::NounManager()->GetAvatar()->SetPoliticalID(1);
 }
 
 // @ 0x00f1b590

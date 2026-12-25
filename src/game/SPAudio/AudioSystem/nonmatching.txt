@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00a20eb0 248 emitter ordering predicate Less2: complete; tail-block placement and flag-bool materialization differ
 00a21cb0  0  other: restored from match/slices/s00a21130/s00a21130.cpp; flags: /O2 /MD /Gy /TP /arch:SSE2 /fp:fast
 00a24d60  0  other: restored from match/slices/s00a23360/s00a23360.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a252b0 frame: EA::Audio::System::Init: complete; ours 1743 vs retail 1733, frame 0x28 vs 0x2c (4 bytes short) so every stack offset in the listing shifts by 4; adding an unused volatile int did not change the frame and an accessed one grows the code. Loop rotations and alignment differ (retail `lea ecx,[ecx]` padding vs our `lea esp,[esp]`), plus the null test on the handler is folded into the branch (retail loads and tests a register). Not worked further this session

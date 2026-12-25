@@ -332,6 +332,7 @@ extern "C" void* g_1403934[];
 class AllocA {                                    // 0x0c bytes (init allocator view)
 public:
     AllocA(int d) : mpVtbl(g_vtbl_1454fac), mData(d), mpName(g_vtbl_145581c) {}
+    AllocA(const AllocA& other) : mpVtbl(g_vtbl_1454fac), mData(other.mData), mpName(g_vtbl_145581c) {}
     ~AllocA() { mpVtbl = g_1403934; }
     void*       mpVtbl;                           // +0x00
     int         mData;                            // +0x04
@@ -607,9 +608,12 @@ public:
     virtual void Update(double t);                // slot 1 (+0x04)
 };
 
-struct TaskNode {                                 // 0x0c bytes
+struct TaskNode;
+struct TaskNodeLinks {
     TaskNode*   mpNext;                           // +0x00
     TaskNode*   mpPrev;                           // +0x04
+};
+struct TaskNode : public TaskNodeLinks {          // 0x0c bytes
     UpdateTask* mpValue;                          // +0x08
 };
 
@@ -624,24 +628,24 @@ struct TaskListAllocator {                        // 0x0c bytes
     void  Free(void* p)        { reinterpret_cast<IAlloc*>(this)->Free(p); }
 };
 
-class TaskList {                                  // 0x14 bytes
+class TaskList {                                  // 0x14 bytes, an eastl::list
 public:
-    TaskNode*         mpHead;                     // +0x00
-    TaskNode*         mpTail;                     // +0x04
+    TaskNodeLinks     mNode;                      // +0x00
     TaskListAllocator mAlloc;                     // +0x08
 
-    TaskList(int arg) : mpHead(Sentinel()), mpTail(Sentinel()), mAlloc(arg) {}
+    TaskList(int arg) : mNode(), mAlloc(arg) { DoInit(); }   // mNode() as in eastl::ListBase
+    void DoInit() { mNode.mpNext = Sentinel(); mNode.mpPrev = Sentinel(); }
     NOINLINE ~TaskList();                         // 0x00a67e80
-    TaskNode* Sentinel() { return reinterpret_cast<TaskNode*>(this); }
+    TaskNode* Sentinel() { return static_cast<TaskNode*>(&mNode); }
     void PushBack(UpdateTask* t)
     {
         TaskNode* n = static_cast<TaskNode*>(mAlloc.Alloc(sizeof(TaskNode)));
         if (&n->mpValue)
             n->mpValue = t;
         n->mpNext = Sentinel();
-        n->mpPrev = mpTail;
-        mpTail->mpNext = n;
-        mpTail = n;
+        n->mpPrev = mNode.mpPrev;
+        mNode.mpPrev->mpNext = n;
+        mNode.mpPrev = n;
     }
     NOINLINE void RemoveKey(UpdateTask* const* key); // 0x00a68280
 };
@@ -678,9 +682,10 @@ typedef char EapdInitArgsSize[(sizeof(EapdInitArgs) == 0x40) ? 1 : -1];
 class ISystemBase {
 public:
     virtual void* Dtor(int flag);                 // slot 0 (+0x00)
+    ~ISystemBase() {}
 };
 
-class __declspec(novtable) EapdSystemImpl : public ISystemBase { // 0x330 bytes
+class EapdSystemImpl : public ISystemBase { // 0x330 bytes
 public:
     EapdSystemImpl(AllocA& alloc, VoiceManager* voiceMgr); // 0x00a68cb0
     static __forceinline void* operator new(size_t size, IInternalAllocator& allocator) { return allocator.Allocate(size); }
@@ -1243,7 +1248,7 @@ NOINLINE bool CollTableAllocator::Initialize(unsigned n, int a2, int a3)
 // @ 0x00a67e80
 NOINLINE TaskList::~TaskList()
 {
-    for (TaskNode* n = mpHead; n != Sentinel(); ) {
+    for (TaskNode* n = mNode.mpNext; n != Sentinel(); ) {
         TaskNode* cur = n;
         n = n->mpNext;
         mAlloc.Free(cur);
@@ -1288,7 +1293,7 @@ void EapdSystemImpl::Update(double t)
         mdSystemSyncTime = t;
         mdVoiceSyncTime = voice;
     }
-    for (TaskNode* n = mTasks.mpHead; n != mTasks.Sentinel(); n = n->mpNext) {
+    for (TaskNode* n = mTasks.mNode.mpNext; n != mTasks.Sentinel(); n = n->mpNext) {
         n->mpValue->Update(t);
     }
     mCallbackManager.Update();
@@ -1300,7 +1305,7 @@ void EapdSystemImpl::UpdateNoTime()
 {
     double voice = mpVoiceManager->GetVoiceTime();
     EA::Audio::Eapd::clock_setftime(voice);
-    for (TaskNode* n = mTasks.mpHead; n != mTasks.Sentinel(); n = n->mpNext) {
+    for (TaskNode* n = mTasks.mNode.mpNext; n != mTasks.Sentinel(); n = n->mpNext) {
         n->mpValue->Update(voice);
     }
     mCallbackManager.Update();
@@ -1354,7 +1359,7 @@ bool DestroyEapdSystem()
 // @ 0x00a68280
 NOINLINE void TaskList::RemoveKey(UpdateTask* const* key)
 {
-    TaskNode* n = mpHead;
+    TaskNode* n = mNode.mpNext;
     while (n != Sentinel()) {
         UpdateTask* k = n->mpValue;
         n = n->mpNext;
@@ -1547,7 +1552,7 @@ FixedInputManager::FixedInputManager()
 
 // @ 0x00a68cb0
 EapdSystemImpl::EapdSystemImpl(AllocA& alloc, VoiceManager* voiceMgr)
-: mAllocator(alloc.mData),
+: mAllocator(alloc),
       mOverflowAllocator(),
       mAssetManager(mAllocator),
       mSymbolManager(),

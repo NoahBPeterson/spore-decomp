@@ -1,2 +1,1 @@
 00759c80  402  node ctor __fastcall(self,unused,src): zeroes the 0x70 layout, installs vt/vt2, builds the four Sub14s and refcount, deep-copy-constructs Elem14 members via FUN_00738e90(0,0,src[i],dst[i]); equiv FAIL (5/5 valid, 49.7% cov) - execution divergence inside the faked callees
-00759ec0  260  MeshCacheEntry::Dispatch: per-entry lookup, shader state, vertex-descriptor compare and release chain complete; EH/frame and register schedule differ

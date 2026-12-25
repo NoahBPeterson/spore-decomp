@@ -1,2 +1,1 @@
 00a20be0  114  worker drain (Flush): complete; scoped-lock register/ordering differs; difftest WEAK (32% coverage: early return on global g_166d9fc == 0 in the image)
-00a20eb0  267  emitter ordering predicate Less2: complete; tail-block placement and flag-bool materialization differ

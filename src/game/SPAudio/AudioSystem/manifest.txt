@@ -232,3 +232,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a32320@@YAXAAUSwapVector_a32320@@0@Z  00a32320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?MakeAudio@Factory@@QAE_NPBDPAUARC@@HH@Z  00a25190  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?WorkerThread@@YAHPAUWorkerCtx@@@Z  00a228d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Less2@@YA_NPAUSoundOrd@@0@Z  00a20eb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -14,6 +14,8 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cIParser.h"
+#include "EA/AutoRefCount.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/Swarm/SerializeHelpers.h"
 #include "eastl/string.h"
@@ -66,10 +68,6 @@ bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int en
 }
 }
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
-static float ArgToFloat(void* iface, void* arg) {
-  typedef float(__thiscall * F0)(void*, void*);
-  return ((F0)VSLOT(iface, 0x98))(iface, arg);
-}
 static void WriteBytes(void* writer, void* p, int n) {
   typedef void(__thiscall *F0)(void*, void*, int);
   ((F0)VSLOT(writer, 0x38))(writer, p, n);
@@ -83,7 +81,8 @@ struct Vec3Vec {
 };
 struct SwarmEffect {
   virtual ~SwarmEffect();
-  uint32_t f04, f08;
+  int f04;  // reference count
+  uint32_t f08;
   union {
     struct { uint32_t f0c, f10, f14, f18; };
     eastl::basic_string<wchar_t> mStr;   // +0xc: the anonymous text-effect name
@@ -96,6 +95,15 @@ struct SwarmEffect {
       f60, f64, f68, f6c, f70, f74, f78, f7c;
   SwarmEffect();
   static void* operator new(size_t, void* p) { return p; }
+  void AddRef() { ++f04; }
+  void Release() {
+    int n = f04 - 1;
+    f04 = f04 - 1;
+    if (n == 0) {
+      f04 = 1;
+      delete this;
+    }
+  }
 };
 struct Vec3VecFull {
   Vec3* mpBegin;  // +0x0
@@ -110,24 +118,10 @@ void Vec3Copy(Vec3* dst, Vec3* src) {
   dst->y = src->y;
   dst->z = src->z;
 }
-struct GroupModelCommand {
-  char pad0[0x10];
-  void Execute(void* args);
-};
-struct cError_s007e_c220 {
-  unsigned int mData[4];                    // sizeof 0x10, as retail's cError
-  cError_s007e_c220(const char* fmt, ...);  // 0x0052DF30 (variadic: cdecl, this on the stack)
-};
-struct EffGuard {
-  SwarmEffect* p;
-  ~EffGuard() {
-    if (p && --p->f04 == 0) {
-      p->f04 = 1;
-      ((void(__thiscall*)(void*, int))VSLOT(p, 0))(p, 1);
-    }
-  }
-};
-struct EffParserOps {
+class GroupModelCommand : public EA::ArgScript::cCommandBase {
+ public:
+  cEffectsParser_s00a6_f110__g7* mEffectsParser;  // +0xc
+  virtual void Execute(EA::ArgScript::cArguments* args);
 };
     void operator delete(void*); // 0x00f47380
 // ---- items of slice s007ec220 end
@@ -315,29 +309,26 @@ uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value)
 #pragma warning(default:4716)
 
 // @ 0x007ec9e0
-void GroupModelCommand::Execute(void* args)
+void GroupModelCommand::Execute(EA::ArgScript::cArguments* args)
 {
-  void* subArgs;
-  GroupModelCommand* cmd = this;
-  EA::ArgScript::cArguments* A = (EA::ArgScript::cArguments*)args;
-  void** p = ((void**)A->MainArguments((int*)&subArgs, 0, 0x7fffffff));
-  if (subArgs == 0) {
-    SwarmEffect* eff = (SwarmEffect*)operator new(0x80, (const char*)0x13f1fdc, 0, 0, 0, 0);
-    if (eff) new ((void*)eff) SwarmEffect();  // 0x007EC5E0
-    if (eff) ++eff->f04;
-    {
-      EffGuard guard = {eff};
-      void** opt = ((void**)A->OptionArguments((const char*)0x1408a34, 1));
-      if (!opt) throw cError_s007e_c220("Need at least -string for anonymous text effect");
-      eff->mStr.sprintf((const wchar_t*)0x13f3da0, (int)*opt);
-      void** q = ((void**)A->OptionArguments((const char*)0x13f293c, 1));
-      if (q) eff->f28 = ArgToFloat(*(void**)((char*)this + 4), *q);
-      if (A->HasFlag((const char*)0x14143bc)) eff->f08 |= 1;
-      ((cEffectsParser_s00a6_f110__g7*)((EffParserOps*)*(void**)((char*)this + 0xc)))->AddAnonDescription((EA::ArgScript::cArguments *)(args), (int)(0x2f), (int)(eff), (bool)(0));
+  int numArgs;
+  char const* const* argv = args->MainArguments(&numArgs, 0, 0x7fffffff);
+  if (numArgs == 0) {
+    EA::AutoRefCount<SwarmEffect> effect(::new ("Swarm", 0, 0, 0, 0) SwarmEffect());
+    char const* const* option = args->OptionArguments("string", 1);
+    if (option) {
+      effect->mStr.sprintf(L"%hs", *option);
+      option = args->OptionArguments("size", 1);
+      if (option)
+        effect->f28 = mParser->ParseFloat(*option);
+      if (args->HasFlag("parentScale"))
+        effect->f08 |= 1;
+      mEffectsParser->AddAnonDescription(args, 0x2f, (int)effect.get(), false);
+      return;
     }
-    return;
+    throw EA::ArgScript::cError("Need at least -string for anonymous text effect");
   }
-  ((cEffectsParser_s00a6_f110__g7*)*(void**)((char*)cmd + 0xc))->AddDescription((EA::ArgScript::cArguments*)args, (char const*)(*p), 0x2f, 0);
+  mEffectsParser->AddDescription(args, argv[0], 0x2f, 0);
 }
 
 // globals this file uses, with the values the game starts with

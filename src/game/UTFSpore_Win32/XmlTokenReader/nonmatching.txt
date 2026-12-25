@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00902590 143 regalloc: AddString: complete; the id bump, sStrDup, the discarded find and the two DoInsertValue calls are right, but retail keeps the dup pointer in ebp and reuses a single 0x14 frame for the find iterator, the pair and the InsertTag byte (writing byte 0 before each call), where cl spills dup to the stack and needs 0x1c, so 167 vs 163 bytes. Spellings tried: scoped pair blocks (167), pairs built from one another (171), one shared InsertTag (157, loses the per-call byte store), member-wise pair fills -- all change the frame but none reproduces retail's ebp/esi roles. c2force: 7 directives applied, 3 refused, forced build still 167 vs 163 (FAIL). flags: /O2 /MD /Gy /TP /arch:SSE
-009027b0  155  sReadString: complete; register roles (stream/out) and in-place widen loop schedule differ flags: /O2 /MD /Gy /TP /arch:SSE
 00902950  508  ReadToken: complete; register roles and local slot layout differ (alloc failure faithfully not checked) flags: /O2 /MD /Gy /TP /arch:SSE
 00902c20  203  sWriteToken: complete; switch tail / dup-call schedule differs (int vs bool return) flags: /O2 /MD /Gy /TP /arch:SSE
 009020b0  0  other: restored from match/slices/s009013e0/s009013e0.cpp; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

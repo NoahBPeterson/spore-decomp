@@ -67,3 +67,4 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?HasCaptainKeyAncestor@cEmpire_s00c3_2980@SP@@QAE_NABUKey@@@Z  00c328c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?Resize_01065860@cString12@@QAEXI@Z  01065860  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  @cEmpireIsHostileToPlayer@4  00c309e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?AddStar@cEmpire_s00c3_3ab0@SP@@QAEXPAX@Z  00c341a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

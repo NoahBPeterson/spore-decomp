@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   [flags + difftest verdict]
-00dd1aa0 205 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 266 bytes - the confirmation flow is rebuilt from the decompile (property-list path, sentence text, the two CalloutMessageBox key triples, the final broadcast) but the 0x18-byte property-list local and the key copy passed to CalloutMessageBox are placed in different frame slots, so every block is re-registered flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast

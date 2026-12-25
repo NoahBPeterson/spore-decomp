@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "eastl/vector_map_search.h"
 #include <intrin.h>
+#include "SP/cCollisionSound.h"
 #pragma intrinsic(_ReadWriteBarrier)
 #include "EA/COM/IFactory.h"
 #include "sse_helpers.h"
@@ -1234,15 +1235,70 @@ struct KeyMap {                        // at gspCellGame + 0xe0
     KPair* insertAt(KPair* pos, KPair* val);
     int*   operatorIndex(KPair* key);  // 0x00e65730
 };
-struct SoundMap {                      // at gspCellGfx + 0x184
-    KPair* mpBegin;
-    KPair* mpEnd;
-    char   pad08[0x16018 - 8];
-    u8     mbFlag;                     // +0x16018
-    int*   operatorIndex(KPair* key);  // 0x00e65790
-    KPair* insertAt(KPair* pos, KPair* val);
+inline SP::cCollisionSound::cCollisionSound() {}
+inline SP::cCollisionSound::cCollisionSound(const SP::cCollisionSound& o)
+    : idSource(o.idSource), idTarget(o.idTarget), startTimestamp(o.startTimestamp), lastTimestamp(o.lastTimestamp),
+      pos(o.pos), impact(o.impact), impactSound(o.impactSound), dragSound(o.dragSound) {}
+struct SoundEntry {                    // eastl::pair<int, SP::cCollisionSound>
+    int first;
+    SP::cCollisionSound second;
+    SoundEntry(int key, const SP::cCollisionSound& sound) : first(key), second(sound) {}
 };
-extern "C" void* __cdecl FUN_00e61830(void* first, void* last, void* key, u8 flag); // lower_bound
+struct SoundMap {                      // eastl::vector_map over a fixed_vector, at gspCellGfx + 0x184
+    typedef eastl::map_value_compare<int, SoundEntry, eastl::less<int> > Compare;
+
+    SoundEntry* mpBegin;
+    SoundEntry* mpEnd;
+    char   pad08[0x16018 - 8];
+    Compare mCompare;                  // +0x16018
+    SoundEntry* insertElem(SoundEntry* pos, const SoundEntry& value) {   // 0x00e644e0
+        return (SoundEntry*)((VecInsert44*)this)->insert((SoundElem*)pos, (const SoundElem&)value);
+    }
+    SoundEntry* insertAt(SoundEntry* pos, const SoundEntry& value);      // 0x00e65120
+    SP::cCollisionSound& operatorIndex(const int& key);                  // 0x00e65790
+    __forceinline SoundEntry* find(const int& key);
+};
+
+// insertAt and operator[] are defined here, above their callers, and lower_bound (0x00e61830) is eastl's template: the
+// compiler then knows that none of them keeps or changes the key passed by reference, as retail's did in 0x00e67330.
+// @ 0x00e65120
+SoundEntry* SoundMap::insertAt(SoundEntry* pos, const SoundEntry& value)
+{
+    SoundEntry* last = mpEnd;
+    SoundEntry* lower;
+    if (pos != last && mCompare(value, *pos))
+        lower = eastl::lower_bound(mpBegin, pos, value.first, mCompare);
+    else
+        lower = eastl::lower_bound(pos, last, value.first, mCompare);
+    if (lower == last || mCompare(value, *lower))
+        lower = insertElem(lower, value);
+    return lower;
+}
+
+// @ 0x00e65790
+SP::cCollisionSound& SoundMap::operatorIndex(const int& key)
+{
+    SoundEntry* const last = mpEnd;
+    SoundEntry* it = eastl::lower_bound(mpBegin, last, key, mCompare);
+    if (it == last || mCompare(key, *it))
+        it = insertAt(it, SoundEntry(key, SP::cCollisionSound()));
+    return it->second;
+}
+
+__forceinline SoundEntry* SoundMap::find(const int& key)
+{
+    eastl::pair<SoundEntry*, SoundEntry*> range;
+    SoundEntry* lower = eastl::lower_bound(mpBegin, mpEnd, key, mCompare);
+    if (lower == mpEnd || mCompare(key, *lower)) {
+        range.first = lower;
+        range.second = lower;
+    } else {
+        SoundEntry* upper = lower;
+        range.first = lower;
+        range.second = ++upper;
+    }
+    return range.first != range.second ? range.first : mpEnd;
+}
 void __fastcall FUN_00e82130(int* it);                                    // 0x00e82130
 extern "C" void  FUN_00e65480(u32 a, u32 b);                      // 0x00e65480 map erase pair
 void FUN_00e671c0(void* cell);                                    // SP::sBomb_Start
@@ -1253,7 +1309,7 @@ static inline void ReleaseSlot(char* base, int off) {
     if (p) { *(void**)(base + off) = 0; VCall_v(p, 4); }
 }
 struct Pair16 { u16 lo, hi; };
-static inline int MakeKey(int a, int b) {
+static __forceinline int MakeKey(int a, int b) {
     Pair16 k;
     if ((unsigned)a < (unsigned)b) { k.hi = (u16)a; k.lo = (u16)b; }
     else                           { k.hi = (u16)b; k.lo = (u16)a; }
@@ -6476,44 +6532,33 @@ void FUN_00e67100(int hA, int hB, void* pos, float p2, float p3, float p4, float
 }
 
 // @ 0x00e67330
-void FUN_00e67330(int a, int b, float* pos, float radius, int soundId)
+void FUN_00e67330(int a, int b, float* pos, float radius, int timestamp)
 {
     if (!(pos[0] >= F(&gCellGameExtents, 0x00) && pos[0] <= F(&gCellGameExtents, 0x0c) &&
           pos[1] >= F(&gCellGameExtents, 0x04) && pos[1] <= F(&gCellGameExtents, 0x10) &&
           pos[2] >= F(&gCellGameExtents, 0x08) && pos[2] <= F(&gCellGameExtents, 0x14)))
         return;
-    char ref[4];
-    ConstructHandle(ref);
-    const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(ref));
-    if (radius < globals->minDragCollisionSpeed) {
-        ReleaseHandle(ref);
+    cHandleRef ref;
+    const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&ref));
+    if (radius < globals->minDragCollisionSpeed)
         return;
-    }
+    // one sound per unordered pair of cells
+    if ((unsigned)a > (unsigned)b) { int t = a; a = b; b = t; }
     int key = MakeKey(a, b);
     SoundMap* map = (SoundMap*)(gspCellGfx + 0x184);
-    KPair* e = (KPair*)FUN_00e61830(map->mpBegin, map->mpEnd, &key, map->mbFlag);
-    if (e == map->mpEnd || key < e->key) e = map->mpEnd;
-    if (e != *(KPair**)(gspCellGfx + 0x188)) {
-        int* rec = (int*)((SoundMap*)(gspCellGfx + 0x184))->operatorIndex((KPair*)&key);
-        rec[3] = soundId;
-        rec[4] = I(pos, 0);
-        rec[5] = I(pos, 4);
-        rec[6] = I(pos, 8);
-        ReleaseHandle(ref);
-        return;
+    if (map->find(key) != ((SoundMap*)(gspCellGfx + 0x184))->mpEnd) {
+        map->operatorIndex(key).lastTimestamp = timestamp;
+        ((SoundMap*)(gspCellGfx + 0x184))->operatorIndex(key).pos = *(const cSPVector3*)pos;
+    } else {
+        SP::cCollisionSound& sound = map->operatorIndex(key);
+        sound.idTarget = b;
+        sound.startTimestamp = timestamp;
+        sound.lastTimestamp = timestamp;
+        sound.idSource = a;
+        sound.impact = radius > globals->minImpactCollisionSpeed;
+        sound.pos = *(const cSPVector3*)pos;
+        sound.impactSound = sound.dragSound = SP::kSoundNone;
     }
-    int* rec = (int*)((SoundMap*)(gspCellGfx + 0x184))->operatorIndex((KPair*)&key);
-    rec[1] = b;
-    rec[2] = soundId;
-    rec[3] = soundId;
-    rec[0] = a;
-    *(u8*)((char*)rec + 0x1c) = radius < globals->minImpactCollisionSpeed ? 1 : 0;
-    rec[4] = I(pos, 0);
-    rec[5] = I(pos, 4);
-    rec[6] = I(pos, 8);
-    rec[9] = 0;
-    rec[8] = 0;
-    ReleaseHandle(ref);
 }
 
 // @ 0x00e67510

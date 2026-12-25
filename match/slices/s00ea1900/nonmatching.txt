@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00ea1f90  234  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) show; the asset data test and the music load path are unresolved so the body reduces to the ref-count swaps; equiv UNSUPPORTED (unresolved asset and music services)
 00ea2170  244  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) load-save constructor; the viewer and two layout creations are modelled as external creators; equiv UNSUPPORTED (unresolved construction helpers)

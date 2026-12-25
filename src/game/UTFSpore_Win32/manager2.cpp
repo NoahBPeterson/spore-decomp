@@ -410,6 +410,14 @@ struct ModalWindowList {
     }
 
     void __thiscall InsertFront(const ModalWindowPair* value);                                  // 0x0095a820
+    bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    ModalWindowPair& front() { return static_cast<ModalWindowNode*>(mAnchor.mpNext)->mValue; }
+    void erase(ListNode* n) {
+        n->mpPrev->mpNext = n->mpNext;
+        n->mpNext->mpPrev = n->mpPrev;
+        mAlloc->Free(n, sizeof(ModalWindowNode));
+    }
+    void pop_front() { erase(mAnchor.mpNext); }
 };
 
 template <class T>
@@ -1513,54 +1521,47 @@ bool RetailWindowMgr::DispatchUp(RetailWindow* w, WindowMsg* m, bool flag)
 // @ 0x009594b0
 bool RetailWindowMgr::PopFocus(IWindowIface* w, IWindowIface* arg)
 {
-    IWindowIface* oldCur;
-    ModalCallbackIface* oldCb;
-    if (w == 0)
-        return false;
-    if (mModalWindow.mpWindow == w) {
-        oldCur = mModalWindow.mpWindow;
-        oldCb = mModalWindow.mpCallback;
-        ListNode* head = &mModalWindowQueue.mAnchor;
-        if (head->mpNext != head) {
-            ModalWindowNode* node = static_cast<ModalWindowNode*>(head->mpNext);
-            mModalWindow.mpWindow = node->mValue.mpWindow;
-            mModalWindow.mpCallback = node->mValue.mpCallback;
-            if (mModalWindow.mpWindow->GetParent()) {
-                mModalWindow.mpWindow->SetFlag(0x40, 1);
-                mModalWindow.mpWindow->GetParent()->ChildToFront(mModalWindow.mpWindow);
-                SetFocusSlot(0, mModalWindow.mpWindow);
+    if (w) {
+        ModalWindowPair old;
+        if (mModalWindow.mpWindow == w) {
+            old = mModalWindow;
+            if (!mModalWindowQueue.empty()) {
+                mModalWindow = mModalWindowQueue.front();
+                if (mModalWindow.mpWindow->GetParent()) {
+                    mModalWindow.mpWindow->SetFlag(0x40, 1);
+                    mModalWindow.mpWindow->GetParent()->ChildToFront(mModalWindow.mpWindow);
+                    SetFocusSlot(0, mModalWindow.mpWindow);
+                }
+                mModalWindowQueue.pop_front();
+            } else {
+                mModalWindow.mpWindow = 0;
+                mModalWindow.mpCallback = 0;
             }
-            ListNode* first = head->mpNext;
-            first->mpPrev->mpNext = first->mpNext;
-            first->mpNext->mpPrev = first->mpPrev;
-            mModalWindowQueue.mAlloc->Free(first, sizeof(ModalWindowNode));
         } else {
-            mModalWindow.mpWindow = 0;
-            mModalWindow.mpCallback = 0;
+            ListNode* head = &mModalWindowQueue.mAnchor;
+            ListNode* node = head->mpNext;
+            for (;;) {
+                if (node == head)
+                    return false;
+                if (static_cast<ModalWindowNode*>(node)->mValue.mpWindow == w)
+                    break;
+                node = node->mpNext;
+            }
+            old = static_cast<ModalWindowNode*>(node)->mValue;
+            // eastl::list::erase(position): step past the node, then unlink the one before.
+            ListIter it = MakeIter(node->mpNext);
+            node = it.n->mpPrev;
+            node->mpPrev->mpNext = node->mpNext;
+            node->mpNext->mpPrev = node->mpPrev;
+            mModalWindowQueue.mAlloc->Free(node, sizeof(ModalWindowNode));
         }
-    } else {
-        ListNode* head = &mModalWindowQueue.mAnchor;
-        ListNode* node = head->mpNext;
-        if (node == head)
-            return false;
-        while (static_cast<ModalWindowNode*>(node)->mValue.mpWindow != w) {
-            node = node->mpNext;
-            if (node == head)
-                return false;
+        if (old.mpWindow) {
+            if (old.mpCallback)
+                old.mpCallback->OnEndModal(old.mpWindow, arg);
+            return true;
         }
-        ModalWindowNode* match = static_cast<ModalWindowNode*>(node);
-        oldCur = match->mValue.mpWindow;
-        oldCb = match->mValue.mpCallback;
-        node = node->mpNext->mpPrev;
-        node->mpPrev->mpNext = node->mpNext;
-        node->mpNext->mpPrev = node->mpPrev;
-        mModalWindowQueue.mAlloc->Free(node, sizeof(ModalWindowNode));
     }
-    if (oldCur == 0)
-        return false;
-    if (oldCb)
-        oldCb->OnEndModal(oldCur, arg);
-    return true;
+    return false;
 }
 
 // @ 0x009595e0

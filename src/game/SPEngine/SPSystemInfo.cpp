@@ -148,7 +148,6 @@ extern "C" void __cpuidex(int regs[4], int functionId, int subId);
 #pragma intrinsic(__cpuidex)
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
-int   __cdecl EA_Thread_ThreadSleep(void*);                           // 0x922510
 int   __cdecl FUN_006b7d50(unsigned int*, unsigned int*, unsigned int*);
 
 // ---- declarations for the functions moved from slice s006b7880 ----
@@ -177,19 +176,22 @@ float __cdecl GetWindowsCPUSpeed(void)
     DWORD dwPriorityClass = GetPriorityClass(hProcess);
     SetPriorityClass(hProcess, 0x100);
     SetThreadPriority(hThread, 0xf);
-    int sleepMs = 100;
-    EA_Thread_ThreadSleep(&sleepMs);
+    EA::Thread::ThreadSleep(100);
     int64_t freq, start;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&start);
     start += freq / 4;
-    unsigned __int64 tscStart = __rdtsc();
-    int64_t now;
-    do { QueryPerformanceCounter(&now); } while (start > now);
-    unsigned __int64 delta = __rdtsc() - tscStart;
+    int64_t cycles = __rdtsc();
+    // freq's slot doubles as the current counter value while waiting
+    do { QueryPerformanceCounter(&freq); } while (start > freq);
+    // The volatile store and the barrier keep the cycle counts on the stack, as retail has them,
+    // instead of in registers.
+    int64_t elapsed;
+    *(volatile int64_t*)&elapsed = __rdtsc() - cycles;
+    _ReadWriteBarrier();
     SetThreadPriority(hThread, nPriority);
     SetPriorityClass(hProcess, dwPriorityClass);
-    unsigned int speed = (unsigned int)(delta / 250000);
+    unsigned int speed = (unsigned int)(elapsed / 250000);
     if (speed > 1000) speed = ((speed + 50) / 100) * 100;
     unsigned int rem = speed % 100;
     if (speed < 200) {
@@ -197,15 +199,17 @@ float __cdecl GetWindowsCPUSpeed(void)
         if (rem - 0x3e <= 8) speed += 0x42 - rem;
         if (rem - 0x2e <= 8) speed += 0x32 - rem;
         if (rem - 0x1d <= 8) speed += 0x21 - rem;
-    } else if (rem < 0x55) {
-        if (rem < 0x3b) {
-            if (rem < 0x2b) {
-                if (rem < 0x11) {
-                    if (rem < 0x10) speed -= rem;
-                } else speed += 0x21 - rem;
-            } else speed += 0x32 - rem;
-        } else speed += 0x42 - rem;
-    } else speed += 100 - rem;
+    } else if (rem > 0x54) {
+        speed += 100 - rem;
+    } else if (rem > 0x3a) {
+        speed += 0x42 - rem;
+    } else if (rem > 0x2a) {
+        speed += 0x32 - rem;
+    } else if (rem > 0x10) {
+        speed += 0x21 - rem;
+    } else if (rem < 0x10) {
+        speed -= rem;
+    }
     return (float)speed;
 }
 
