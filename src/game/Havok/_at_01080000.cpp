@@ -6226,21 +6226,22 @@ void hkGenericConstraintData_s0108_a3f0::constrainToAngularW( int*& currentComma
 // @ 0x01089a20
 void hkGenericConstraintData_s0108_a3f0::constrainAllAngularW( int*& currentCommand, hkVector4_s0108_a3f0*& currentData, const hkGenericConstraintDataScheme_s0108_a3f0& scheme, hkGenericConstraintDataParameters_s0108_a3f0& vars, const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out ) const
 {
+    // One row per axis; later rows reuse the basis vectors already copied into the earlier infos.
+    hk1dAngularBilateralInfo first;
+    hkCopy4_010898f0(first.m_axisA, vars.m_angularBasisAw[0]);
+    hkCopy4_010898f0(first.m_axisW, vars.m_angularBasisBw[1]);
+    hkCopy4_010898f0(first.m_axisB, vars.m_angularBasisAw[2]);
+    f010aa1e0( &first, &in, &out );
+
     hk1dAngularBilateralInfo info;
-
-    info.m_axisA = vars.m_angularBasisAw[0];
-    info.m_axisW = vars.m_angularBasisBw[1];
-    info.m_axisB = vars.m_angularBasisAw[2];
+    hkCopy4_010898f0(info.m_axisA, vars.m_angularBasisAw[1]);
+    hkCopy4_010898f0(info.m_axisW, vars.m_angularBasisBw[2]);
+    hkCopy4_010898f0(info.m_axisB, first.m_axisA);
     f010aa1e0( &info, &in, &out );
 
-    info.m_axisA = vars.m_angularBasisAw[1];
-    info.m_axisW = vars.m_angularBasisBw[2];
-    info.m_axisB = vars.m_angularBasisAw[0];
-    f010aa1e0( &info, &in, &out );
-
-    info.m_axisA = vars.m_angularBasisAw[2];
-    info.m_axisW = vars.m_angularBasisBw[0];
-    info.m_axisB = vars.m_angularBasisAw[1];
+    hkCopy4_010898f0(info.m_axisW, vars.m_angularBasisBw[0]);
+    hkCopy4_010898f0(info.m_axisB, info.m_axisA);
+    hkCopy4_010898f0(info.m_axisA, first.m_axisB);
     f010aa1e0( &info, &in, &out );
 
     vars.m_currentResult += 3;

@@ -41,6 +41,8 @@ struct WStr6 {
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
     WStr6& Erase(unsigned pos, unsigned n);                        // 0x004228e0
+    unsigned length() const { return (unsigned)(mpEnd - mpBegin); }
+    const wchar_t& operator[](unsigned i) const { return mpBegin[i]; }
 };
 extern "C" char g_143e404[] = " \t\n\rGetModuleFileNameW";
 struct WStringVector {
@@ -211,41 +213,44 @@ unsigned CommandLine::FindSwitch(const wchar_t* sw, bool exact, eastl::basic_str
     return 0xffffffff;
 }
 
-// @ 0x0092b4d0
-void FUN_0092b4d0(WStr6* cmdline, WStr6* args)
+// The elements of an eastl::vector<string16>.
+struct WStr6Array {
+    WStr6* mpBegin;
+    WStr6* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const WStr6& operator[](unsigned i) const { return mpBegin[i]; }
+};
+static inline bool IsArgumentSeparator(wchar_t c)
 {
+    for (int k = 0; k < 4; ++k)
+        if (c == g_143e404[k])
+            return true;
+    return false;
+}
+
+// @ 0x0092b4d0
+// Joins the arguments into one command line.
+void FUN_0092b4d0(WStr6* args, WStr6* cmdline)
+{
+    const WStr6Array& array = *(const WStr6Array*)args;
     cmdline->Erase(0, 0xffffffff);
-    unsigned count = (unsigned)((char*)args->mpEnd - (char*)args->mpBegin) >> 4;
-    for (unsigned i = 0; i < count; ++i) {
-        WStr6* cur = (WStr6*)((char*)args->mpBegin + (i << 4));
-        unsigned len = (unsigned)((char*)cur->mpEnd - (char*)cur->mpBegin) >> 1;
-        bool quote = false;
-        bool plain = false;
-        for (unsigned j = 0; j < len; ++j) {
-            if (quote)
-                break;
-            if (plain)
-                break;
-            wchar_t c = cur->mpBegin[j];
-            bool found = false;
-            for (int k = 0; k < 4; ++k) {
-                if ((int)c == (int)g_143e404[k]) {
-                    found = true;
-                    break;
-                }
-            }
-            if (found)
-                quote = true;
+    for (unsigned i = 0, n = array.size(); i < n; ++i) {
+        bool bSpace = false;
+        bool bText = false;
+        for (unsigned j = 0, len = array[i].length(); j < len && !bSpace && !bText; ++j) {
+            if (IsArgumentSeparator(array[i][j]))
+                bSpace = true;
             else
-                plain = true;
+                bText = true;
         }
-        if (plain) {
-            if (quote)
+        if (bText) {
+            if (bSpace)
                 ((wstring*)cmdline)->push_back(L'"');
-            ((WStr_s0042_92a0*)cmdline)->Append((unsigned short const*)cur->mpBegin, (unsigned short const*)cur->mpEnd);
-            if (quote)
+            const WStr6& arg = array[i];
+            ((WStr_s0042_92a0*)cmdline)->Append((unsigned short const*)arg.mpBegin, (unsigned short const*)arg.mpEnd);
+            if (bSpace)
                 ((wstring*)cmdline)->push_back(L'"');
-            if (i + 1 < count)
+            if (i + 1 < n)
                 ((wstring*)cmdline)->push_back(L' ');
         }
     }

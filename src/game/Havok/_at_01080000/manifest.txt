@@ -180,3 +180,4 @@
 ../src/game/Havok/_at_01080000.cpp  ?setMulInverse@hkRotation_s010a6b50@@QAEXABVhkInertiaMatrix@@ABV1@@Z  01081f20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?hkGenericConstraint_calcAngle@@YIMHPBVhkVector4_s0108_8960@@@Z  01089870  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setInBodySpace@hkLimitedHingeConstraintData@@QAEXABVhkVector4_s0108_a3f0@@00000@Z  0108aec0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?constrainAllAngularW@hkGenericConstraintData_s0108_a3f0@@ABEXAAPAHAAPAVhkVector4_s0108_a3f0@@ABVhkGenericConstraintDataScheme_s0108_a3f0@@AAVhkGenericConstraintDataParameters_s0108_a3f0@@ABVhkConstraintQueryIn_s0108_a3f0@@AAVhkConstraintQueryOut_s0108_a3f0@@@Z  01089a20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

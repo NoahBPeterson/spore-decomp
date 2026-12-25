@@ -150,3 +150,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?erase@LoadQueueDeque@@QAE?AULoadQueueIterator@@U2@@Z  00750180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ShutdownModel@cModelWorld@SP@@QAEXAAUcMWModelInternal@2@@Z  00746b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  _FactoryNew  007453d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FUN_00748ad0@@YA_NPBM0PBUPickSrc@@PBUcBBoxPOD@@0PAUcModelNode@@HPAMM@Z  00748ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
