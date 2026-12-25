@@ -73,3 +73,4 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?FUN_00464480@D_00464480@@QAEXXZ  00464480  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?FUN_00464680@D_00464680@@QAEXXZ  00464680  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  _FUN_00461680  00461680  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?Cleanup@cUploadCleanup@@QAE_NPAUCleanupArg@@@Z  00467ef0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

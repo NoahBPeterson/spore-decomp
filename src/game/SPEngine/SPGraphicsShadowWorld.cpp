@@ -308,9 +308,6 @@ struct RenderConvolutionShadow : ShadowLayer, EA::RefCountTemplate<int> {   // S
             mViewers[i].Shutdown();
         mBasisViewer.Shutdown();
     }
-    void DrawLayer(int a, int b, int c, void* arg4);
-    void BuildBasisMap(int a, int b, void* c);
-    void BuildBasisMapHelper(int a, void* b);
 };
 
 struct Elem12 { void* mObj; int mA; int mB; };
@@ -417,76 +414,6 @@ void ShadowWorld::Apply()
         g_16fa20c = 2;
         g_16fa214 = 0;
     }
-}
-
-void RenderConvolutionShadow::BuildBasisMapHelper(int, void*) {}
-
-void RenderConvolutionShadow::DrawLayer(int, int, int, void* arg4)
-{
-    mShadowWorld->mLightingWorld = (void*)((int)mShadowWorld->mLightingWorld + 1);
-
-    int old = mCounter;
-    mCounter = old + 1;
-    int idx = old % mNumShadowMaps;
-
-    void* em = SP::EffectsManager();
-    ShaderObj* sh = (ShaderObj*)((void*(__thiscall*)(void*))((void**)(*(void**)em))[0x28])(em);
-
-    ShadowMat44 M44;
-    uint32_t M33[9];
-    Matrix44_ctor(&M44, &sh->mMatrix44);
-    Matrix3_Assign(M33, sh->mMatrix34);
-
-    uint32_t s80 = sh->mMatrix34[9];
-    uint32_t s84 = sh->mMatrix34[10];
-    uint32_t s88 = sh->mMatrix34[11];
-    int s966c = g_16f966c;
-    int s9670 = g_16f9670;
-    int s967c = 0, s9680 = 0;
-
-    g_16fa3a8 |= 0x80;
-    g_16f966c = 0;
-    if (1 < mNumShadowMaps) { g_16fa3a8 |= 0x800; s967c = g_16f967c; g_16f967c = 0; }
-    g_16fa3a8 |= 0x100;
-    g_16f9670 = 0;
-    if (1 < mNumShadowMaps) { g_16fa3a8 |= 0x1000; s9680 = g_16f9680; g_16f9680 = 0; }
-
-    uint32_t* v = (uint32_t*)&mViewers[idx];
-    sh->mMatrix34[0] = v[0]; sh->mMatrix34[1] = v[1]; sh->mMatrix34[2] = v[2];
-    sh->mMatrix34[3] = v[4]; sh->mMatrix34[4] = v[5]; sh->mMatrix34[5] = v[6];
-    sh->mMatrix34[6] = v[8]; sh->mMatrix34[7] = v[9]; sh->mMatrix34[8] = v[10];
-    sh->mMatrix34[9] = v[12]; sh->mMatrix34[10] = v[13]; sh->mMatrix34[11] = v[14];
-    sh->mMatrix44 = mViewers[idx].mWorldToClipTransform;
-
-    if (1 < mNumShadowMaps && mDoBlur) {
-        if (idx == 0) {
-            BuildBasisMapHelper(1, arg4);
-        } else {
-            BuildBasisMap(1, 1, arg4);
-            BuildBasisMapHelper(0, arg4);
-            BuildBasisMap(0, 0, arg4);
-            BuildBasisMap(0, 1, arg4);
-        }
-    } else {
-        BuildBasisMapHelper(0, arg4);
-        BuildBasisMap(0, 0, arg4);
-        if (1 < mNumShadowMaps && mShadowWorld->mUnk1ac >= g_140e8f8) {
-            BuildBasisMap(0, 1, arg4);
-            BuildBasisMapHelper(1, arg4);
-            BuildBasisMap(1, 0, arg4);
-        }
-    }
-
-    sh->mMatrix44 = M44;
-    *(Mat34*)sh->mMatrix34 = *(Mat34*)M33;
-    sh->mMatrix34[9] = s80; sh->mMatrix34[10] = s84; sh->mMatrix34[11] = s88;
-    g_16fa3a8 |= 0x80;
-    g_16f966c = s966c;
-    if (1 < mNumShadowMaps) { g_16fa3a8 |= 0x800; g_16f967c = s967c; }
-    g_16fa3a8 |= 0x100;
-    g_16f9670 = s9670;
-    if (1 < mNumShadowMaps) { g_16fa3a8 |= 0x1000; g_16f9680 = s9680; }
-    mShadowWorld->mLightingWorld = (void*)((int)mShadowWorld->mLightingWorld - 1);
 }
 
 void ShadowWorld::Init(int)
@@ -1314,9 +1241,116 @@ void __cdecl FUN_0077fde0()
     texture->AddRef();
 }
 
+namespace rw { namespace math { namespace fpu {
+template <typename T, int Aligned> class Matrix44Template_s0045_df90 { public:
+    float m[16];
+    Matrix44Template_s0045_df90(const Matrix44Template_s0045_df90& m);   // 0x0045dca0
+};
+} } }
+// The transforms the effects are drawn with; the shadow pass swaps in the light's own.
+struct ShadowEffectPosition {
+    float x, y, z;
+    ShadowEffectPosition(const ShadowEffectPosition& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct ShadowInts3 { int x, y, z; };
+struct ShadowInts4 { int x, y, z, w; };
+struct ShadowViewerTransforms {                            // what a viewer starts with
+    ShadowInts4 mAxes[3];                                  // +0x00
+    ShadowInts4 mPosition;                                 // +0x30
+    uint32_t    m40[32];                                   // +0x40
+    rw::math::fpu::Matrix44Template_s0045_df90<float, 0> mWorldToClip;   // +0xc0
+};
+struct ShadowEffectTransforms {
+    uint32_t m00[7];                                       // +0x00
+    rw::math::fpu::Matrix44Template_s0045_df90<float, 0> mWorldToClip;   // +0x1c
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;   // +0x5c
+    ShadowEffectPosition mPosition;                        // +0x80
+    __forceinline void SetView(const ShadowViewerTransforms& view)
+    {
+        (ShadowInts3&)mRotation.xAxis = (const ShadowInts3&)view.mAxes[0];
+        (ShadowInts3&)mRotation.yAxis = (const ShadowInts3&)view.mAxes[1];
+        (ShadowInts3&)mRotation.zAxis = (const ShadowInts3&)view.mAxes[2];
+        (ShadowInts3&)mPosition = (const ShadowInts3&)view.mPosition;
+        mWorldToClip = view.mWorldToClip;
+    }
+};
+struct IShadowEffectsManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual ShadowEffectTransforms* GetTransforms();       // +0xa0
+};
+static __forceinline void BuildBasisMap(ShadowWorldEditor* editor, int light, int map, SP::cRenderStats* stats)
+{
+    ((void (__thiscall*)(ShadowWorldEditor*, int, int, SP::cRenderStats*))FUN_0077f380)(editor, light, map, stats);   // 0x0077f380
+}
+
 // @ 0x0077ff30
-void RenderConvolutionShadow::BuildBasisMap(int, int, void*)
-{}
+void RenderConvolutionShadow::DrawLayer(unsigned int, unsigned int, SP::cViewer const *const *const, SP::cRenderStats* stats)
+{
+    ++(int&)mShadowWorld->mLightingWorld;
+    const int index = mCounter++ % mNumShadowMaps;
+    ShadowEffectTransforms* const transforms = ((IShadowEffectsManager*)SP::EffectsManager())->GetTransforms();
+    const rw::math::fpu::Matrix44Template_s0045_df90<float, 0> worldToClip(transforms->mWorldToClip);
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    rotation.Assign(transforms->mRotation);
+    const ShadowEffectPosition position(transforms->mPosition);
+
+    int first[2], second[2];   // each light's two shadow textures
+    first[0] = g_16f966c;
+    g_16fa3a8 |= 0x80;
+    g_16f966c = 0;
+    if (mNumShadowMaps > 1) {
+        second[0] = g_16f967c;
+        g_16fa3a8 |= 0x800;
+        g_16f967c = 0;
+    }
+    first[1] = g_16f9670;
+    g_16fa3a8 |= 0x100;
+    g_16f9670 = 0;
+    if (mNumShadowMaps > 1) {
+        second[1] = g_16f9680;
+        g_16fa3a8 |= 0x1000;
+        g_16f9680 = 0;
+    }
+
+    transforms->SetView(*(const ShadowViewerTransforms*)&mViewers[index]);
+
+    ShadowWorldEditor* const editor = (ShadowWorldEditor*)this;
+    if (mNumShadowMaps > 1 && mDoBlur) {
+        if (index == 0) {
+            editor->FUN_0077f2c0(1, stats);
+        } else {
+            BuildBasisMap(editor, 1, 1, stats);
+            editor->FUN_0077f2c0(0, stats);
+            BuildBasisMap(editor, 0, 0, stats);
+            BuildBasisMap(editor, 0, 1, stats);
+        }
+    } else {
+        editor->FUN_0077f2c0(0, stats);
+        BuildBasisMap(editor, 0, 0, stats);
+        if (mNumShadowMaps > 1 && mShadowWorld->mUnk1ac >= g_140e8f8) {
+            BuildBasisMap(editor, 0, 1, stats);
+            editor->FUN_0077f2c0(1, stats);
+            BuildBasisMap(editor, 1, 0, stats);
+        }
+    }
+
+    transforms->mWorldToClip = worldToClip;
+    transforms->mRotation = rotation;
+    transforms->mPosition = position;
+    g_16fa3a8 |= 0x80;
+    g_16f966c = first[0];
+    if (mNumShadowMaps > 1) {
+        g_16fa3a8 |= 0x800;
+        g_16f967c = second[0];
+    }
+    g_16fa3a8 |= 0x100;
+    g_16f9670 = first[1];
+    if (mNumShadowMaps > 1) {
+        g_16fa3a8 |= 0x1000;
+        g_16f9680 = second[1];
+    }
+    --(int&)mShadowWorld->mLightingWorld;
+}
 
 // @ 0x00780210
 void LightingRefHolder::SetLightingWorld(IRefCounted* p)

@@ -50,3 +50,4 @@
 ../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  ?ins@V_009970e0@@QAEPAUE_009970e0@@PAU2@ABU2@@Z  009970e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  _FUN_00999780  00999780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  ?FUN_00999fb0@V_00999fb0@@QAEXI@Z  00999fb0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  _FUN_00698100  00698100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
