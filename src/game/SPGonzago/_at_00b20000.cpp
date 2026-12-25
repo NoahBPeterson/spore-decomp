@@ -2,6 +2,7 @@
 // Slice-local types live in slice-named namespaces so the combined
 // translation unit has no cross-slice name collisions.
 
+#include "SP/cObstacle.h"
 #include "SP/cObstacleManager.h"
 #include "SP/cObstacle.h"
 #include "EA/Variant.h"
@@ -45,7 +46,6 @@ struct ObstacleMgr {
     void Query(const float* pos, PointerVec* out, unsigned kind, float height, char flag, const float* extra); // 0xb79c30
     unsigned __int64 Fn_00b72410(unsigned hi, unsigned lo); // 0xb72410
 };
-struct cObstacle { void SetFlag(bool); };                      // 0x00b73de0
 struct cGridEntryOwner { void SetActive(bool bActive); };      // 0x00b725e0
 namespace SP { namespace Achievements { __forceinline void* GetController(); } }
 struct Owner; struct Src; extern "C" void FUN_00acdff0(Owner* owner, Src* src);
