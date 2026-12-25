@@ -3805,15 +3805,17 @@ int SP::cModelAnimData::GetBoneTransforms(cMDBoneTransform* out)
     if (mExternalBoneTable != 0 && mNumExternalBones != 0) {
         int total = (mAnimGroups.empty())
             ? 0 : mAnimGroups.mpEnd[-1].mBoneCount + mAnimGroups.mpEnd[-1].mBoneOffset;
-        int n = Min(mNumExternalBones, total);
+        int numAnimBones = total;
+        int n = Min(mNumExternalBones, numAnimBones);
         CopyMats(mExternalBoneTable, mExternalBoneTable + n, out);
     }
     cMDBoneTransform ident;
     ident.m0.x = kOne; ident.m0.y = 0; ident.m0.z = 0; ident.m0.w = 0;
     ident.m1.x = 0; ident.m1.y = kOne; ident.m1.z = 0; ident.m1.w = 0;
     ident.m2.x = 0; ident.m2.y = 0; ident.m2.z = kOne; ident.m2.w = 0;
+    int i = 0;
     int numRanges = (int)(mAnimGroups.mpEnd - mAnimGroups.mpBegin);
-    for (int i = 0; i < numRanges; ++i) {
+    for (; i < numRanges; ++i) {
         cAnimGroupInfo* r = mAnimGroups.mpBegin + i;
         int lo = 0;
         if (mExternalBoneTable != 0) {
