@@ -2106,7 +2106,7 @@ struct cPlanetModel_s00b8_4270__g8 {
     __forceinline float GetRadiusAt(const RwVector3& p) { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned)&p); }   // 0x00b7ef70
     void  FindSurfacePosition(RwVector3* out);                // 0x00b84730
 };
-void RandomDirection3(RwVector3* out);                       // 0x00b7e560
+RwVector3* RandomDirection3(RwVector3* out);                 // 0x00b7e560 (returns out)
 RwVector3 gNoSurfacePosition;                                 // position returned when there is no surface hit
 // ---- items of slice s00b84270_g8 end
 
@@ -5113,7 +5113,7 @@ float __thiscall cPlanetModel_s00c1_7de0::GetLookAtRange() {
 }
 
 // @ 0x00b7e560
-void RandomDirection3(RwVector3* out)
+RwVector3* RandomDirection3(RwVector3* out)
 {
   float x, y, z;
   volatile float d;
@@ -5135,6 +5135,7 @@ void RandomDirection3(RwVector3* out)
   out->x = inv * x;
   out->y = inv * y;
   out->z = inv * z;
+  return out;
 }
 
 // @ 0x00b7e680

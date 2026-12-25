@@ -916,7 +916,7 @@ void cSPMissionBiosphere_s00c4_cb90::OnCombatantKilled(void* pParam)
 struct IGameObject_s00c4_c790 : VPad<3, IEmpty> {
     virtual void* AsInterface(u32 id);                          // vtable +0x0c
 };
-cSPVector3 RandomDirection3();                                  // 0x00b7e560
+Vector3* RandomDirection3(Vector3* pOut);                       // 0x00b7e560, returns pOut
 // @ 0x00c4c790
 namespace SP {
 // Kills the reported creature when it belongs to this mission's species and empire.
@@ -935,7 +935,9 @@ void __fastcall FUN_00c4c790(cSPMissionBiosphere_s00c4_cb90* this_, int unused, 
         return;
     this_->UpdateEventLog(2, pCreature->mbFlag_b62 ? 0x0325959a : 0x2e555b9b);
     cCombatant* pCombatant = pCreature->GetCombatant();
-    pCombatant->TakeHit(pCombatant->GetMaxHealthPoints(), 0xffffffff, cCombatant::kExplosive, RandomDirection3(), 0);
+    Vector3 direction;
+    pCombatant->TakeHit(pCombatant->GetMaxHealthPoints(), 0xffffffff, cCombatant::kExplosive,
+                        *(cSPVector3*)RandomDirection3(&direction), 0);
 }
 }  // namespace SP
 
