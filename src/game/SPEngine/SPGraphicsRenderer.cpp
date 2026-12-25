@@ -19,6 +19,7 @@
 #include "SP/cLayerInfo.h"
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
+#include "SP/cDirectPropertyList.h"
 #include "EA/Variant.h"
 #include "rw/oldanimation/Controller.h"
 #include "rw/BaseResourceDescriptor.h"
@@ -61,14 +62,13 @@ inline SP::cRenderStats::cRenderStats()
 }
 
 // Retail globals & imports
-extern int* g_DeviceGlobal;        // @ 0x0162f9c8
-extern int* g_PaintDevice;         // @ 0x016f89d0
+int* g_DeviceGlobal;               // @ 0x0162f9c8
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;   // @ 0x016f89d0
 extern int* g_D3D9DeviceB;         // @ 0x016f89c8
-extern int* g_D3D9DeviceC;         // @ 0x016f89d0
 extern int* g_D3D9State;           // @ 0x016f89c8
 extern int* g_DevCaps;             // @ 0x016fa39c
-extern int  g_DevCapsDword;        // @ 0x016f9448
-extern int* g_AppProperties;       // @ 0x015fd918
+int  g_DevCapsDword;               // @ 0x016f9448
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // @ 0x015fd918
 extern int  g_ScreenW;             // @ 0x0171244c
 extern int  g_ScreenH;             // @ 0x01712450
 extern const unsigned int kTimeoutNone; // @ 0x0140dca0 (EA::Thread::kTimeoutNone)
@@ -85,8 +85,7 @@ extern "C" __declspec(dllimport) int __stdcall GetMonitorInfoA(void*, MONITORINF
 extern "C" void  __cdecl D3D9AdapterInfo_GetAdapterString(int);                      // @ 0x011f8310
 namespace EA { namespace Thread { void __cdecl ThreadSleep(unsigned int const& milliseconds); } } // @ 0x00921df0
 extern "C" float __cdecl CIpow_stub(float, float);                                   // @ 0x011e08f0
-extern "C" int   __cdecl SetBoolProperty(int, int);                                  // @ 0x006a17e0
-extern "C" int   __cdecl StateCacheReset();                                          // @ 0x011fd770
+extern int __cdecl StateCacheReset();                                                // @ 0x011fd770
 extern "C" void* __cdecl memset(void*, int, size_t);
 
 static const char kEastlAllocFile[] =
@@ -114,6 +113,8 @@ struct AdapterSet { void* p; unsigned int a, b, c; };
 extern void* GetAdapterInfo(AdapterSet* set, int count);                             // @ 0x011f88c0
 struct LightFormat { unsigned int a, b; ~LightFormat() {} };                         // empty dtor (0x00c2e4e0)
 
+void  __cdecl ShowRaster(int raster);                                                // @ 0x011f8120
+
 namespace SP {
 void  __cdecl ResetGlobalState();                                                    // @ 0x007618e0
 void  __cdecl ClearJobList(void* list);
@@ -123,10 +124,9 @@ void  __cdecl DevStop2();
 void  __cdecl DevStop3();
 void  __cdecl timeEndPeriod_(int);
 struct Raster;
-void  __cdecl ShowRaster(Raster* r);                                                 // @ 0x011f8120
 void  __cdecl RestoreVertexShader();                                                 // @ 0x011f81d0
 extern Raster* g_defaultCameraRaster;                                                // @ 0x015d0838
-extern unsigned g_renderThreadId;                                                    // @ 0x01600778
+unsigned g_renderThreadId;                                                           // @ 0x01600778
 extern char g_shaderActiveState[0x40];                                               // @ 0x016f65a8
 extern char g_shaderDirtyBits[0x57];                                                 // @ 0x016f67a8
 extern char g_shaderStack[0x40];                                                     // @ 0x016f68a8
@@ -622,8 +622,8 @@ void DeviceRelease()
 // @ 0x0075d990
 void PaintSystemInit()
 {
-    if (((IPaintDevice*)g_PaintDevice)->GetResource(8, 0) >= 0)
-        ((IPaintDevice*)g_PaintDevice)->GetResource(8, &g_DeviceGlobal);
+    if (((IPaintDevice*)g_d3dDevice)->GetResource(8, 0) >= 0)
+        ((IPaintDevice*)g_d3dDevice)->GetResource(8, &g_DeviceGlobal);
     ((IMessageServer*)SP::MessageServer())->Post(0x44edd9c, 0, 0);
 }
 
@@ -760,12 +760,9 @@ void __stdcall BuildPaletteTable(float gamma)
         unsigned short v = (unsigned short)SseRoundToInt((float)pow((float)i * (1.0f / 255.0f), gamma) * 65535.0f);
         ramp.green[i] = ramp.blue[i] = ramp.red[i] = v;
     }
-    ((cD3DDevice_0075dc20*)g_D3D9DeviceC)->SetGammaRamp(0, 0, &ramp);
+    ((cD3DDevice_0075dc20*)g_d3dDevice)->SetGammaRamp(0, 0, &ramp);
 }
 
-struct AppProps_75dca0 {
-    void SetBoolProperty(unsigned int id, bool value); // @ 0x006a17e0
-};
 
 struct ID3D9_75dca0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -789,7 +786,7 @@ bool cRenderer_InitShaders()
     }
     if ((*(unsigned char*)(caps + 0xd4) & 1) == 0)
         instancing = false;
-    ((AppProps_75dca0*)g_AppProperties)->SetBoolProperty(0x668d4fa1, instancing);
+    SP::sAppProperties->SetBoolProperty(0x668d4fa1, instancing);
     bool ok = StateCacheReset() != 0;
     return ok;
 }
@@ -841,7 +838,7 @@ bool MergeLocalLights(int adapterIdx, int w, int h, int fmt)
 // @ 0x0075de80
 void RendererImpl::RenderSettings(char useProps)
 {
-    int* props = g_AppProperties;
+    int* props = (int*)SP::sAppProperties;
     if (useProps) {
         bool hasAspect = false;
         if (props != 0) {
@@ -1507,7 +1504,7 @@ void RendererImpl::Render(unsigned int flags)
         SP::RestoreVertexShader();
         mShaderStateDirty = false;
     }
-    SP::ShowRaster(SP::g_defaultCameraRaster);
+    ShowRaster((int)SP::g_defaultCameraRaster);
     if ((*(bool(__thiscall**)(void*))(*(char**)this + 0x88))(this)) {
         SP::ResetRenderPassState(mDebugData);
         int done = 0;

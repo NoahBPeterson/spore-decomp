@@ -89,6 +89,7 @@ extern const unsigned kMaxEntries = 14;  // 0x01459c68
 extern const wchar_t gTreeClumpName[] = L"cTreeClumpData";  // 0x0145c4b0
 namespace SP { extern const float kHalfDegree = 0.008726646f; }  // 0x0145cff0
 extern const float kFloatMax = 3.402823466e+38f;  // 0x014612d8
+extern const float g_1499dac = 3.402823466e+38f;  // 0x01499dac
 extern "C" const float g_146138c = -200.0f;  // 0x0146138c
 extern const float kNeg200 = -200.0f;  // 0x0146138c
 extern "C" const float DAT_01464988 = 0.27f;  // 0x01464988
