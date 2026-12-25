@@ -2906,8 +2906,8 @@ bool SpaceGame_s00c3_7170::testA() { return field; }
 
 // @ 0x00c372b0
 struct M_00c372b0_00feba90 { void FUN_00feba90(); };
-struct SpaceGame { char pad[1976]; M_00c372b0_00feba90 m; void testB(); };
-void SpaceGame::testB() { ((SP::cSPTimer*)&m)->IsRunning(); }
+struct SpaceGame { char pad[1976]; M_00c372b0_00feba90 m; bool testB(); };
+bool SpaceGame::testB() { return ((SP::cSPTimer*)&m)->IsRunning(); }
 
 // @ 0x00c37480
 #pragma pack(push, 1)

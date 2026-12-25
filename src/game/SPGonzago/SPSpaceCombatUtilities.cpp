@@ -1481,80 +1481,142 @@ void PositionPosseMembers()
     }
 }
 
-// @ 0x0102c0c0
-extern "C" void ReleaseCreaturePosse(void* pNoun) throw(...)
+// ---- the UFO lists of the noun manager
+extern "C" void FUN_00acdff0();                                       // 0x00acdff0, collects the cities
+struct SpaceGame { bool testB(); };                                    // 0x00c372b0, SP::cSPGameDataUFO::IsEscapeSequenceRunning
+struct cUFO {                                                         // SP::cSPGameDataUFO
+    virtual int AddRef();
+    virtual int Release();
+    uint8_t mPad004[0x710];
+    int mUFOType;                                                     // +0x714
+    __forceinline bool IsEscapeSequenceRunning() { return ((SpaceGame*)this)->testB(); }
+};
+struct Ufo;
+void __fastcall FUN_00c37270(Ufo* self, void* dummy);                 // 0x00c37270, StartExitSequence
+static __forceinline void StartExitSequence(cUFO* ufo) { ((void (__fastcall*)(cUFO*))FUN_00c37270)(ufo); }
+
+struct cUFOIterator { cUFO** mpCurrent; explicit cUFOIterator(cUFO** p) : mpCurrent(p) {} };
+struct cUFOCopyTag { cUFOCopyTag() {} };
+extern "C" cUFOIterator __cdecl UninitCopyRefs_00829110(cUFOIterator first, cUFOIterator last, cUFOIterator dest, cUFOCopyTag);   // 0x00829110
+
+typedef eastl::vector<SP::cGameData*, eastl::sp_vector_allocator> cNounVector;
+struct cUFOVectorBase {
+    cUFO** mpBegin;
+    cUFO** mpEnd;
+    cUFO** mpCapacity;
+    uint32_t mAllocator[2];
+    cUFOVectorBase() {}
+    cUFOVectorBase(int count, const void*)                            // 0x00b93c60
+    {
+        mpBegin = count ? (cUFO**)operator new[](count * sizeof(cUFO*), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
+    }
+    int size() const { return mpEnd - mpBegin; }
+};
+// eastl::vector<EA::AutoRefCount<SP::cSPGameDataUFO>, eastl::sp_vector_allocator>
+struct cUFOVector : cUFOVectorBase {
+    cUFOVector(const cNounVector& x) : cUFOVectorBase(x.mpEnd - x.mpBegin, &x.mAllocatorSlot)
+    {
+        const cUFOIterator last(UninitCopyRefs_00829110(cUFOIterator((cUFO**)x.mpBegin), cUFOIterator((cUFO**)x.mpEnd), cUFOIterator(mpBegin), cUFOCopyTag()));
+        mpEnd = last.mpCurrent;
+    }
+    ~cUFOVector()
+    {
+        for (cUFO** it = mpBegin; it < mpEnd; ++it) {
+            if (*it)
+                (*it)->Release();
+        }
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct cUFOVectorCopy : cUFOVectorBase {                              // the same vector, copied out of line
+    __declspec(noalias) cUFOVectorCopy(const cNounVector& x);         // 0x00ba95a0
+    __forceinline ~cUFOVectorCopy()
+    {
+        for (cUFO** it = mpBegin; it < mpEnd; ++it) {
+            if (*it)
+                (*it)->Release();
+        }
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+
+typedef SP::cGameNounManager::tGameDataVector tNounData;
+static __forceinline tNounData* GetGameData(SP::cGameNounManager* nouns, void* collect, uint32_t type)
 {
-    if (pNoun == nullptr)
-        return;
-    if (ResolveSpaceObject(pNoun) == 0)
+    return nouns->GetGameDataVector((tNounData* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(tNounData*))Fn_00d3d420,
+                                    (void (__cdecl*)(tNounData*, SP::cGameData*))collect,
+                                    (bool (__cdecl*)(SP::cGameData*, uint32_t))FUN_00b1e500, type);
+}
+class cGalaxyPlanet;
+bool FUN_00fe3b10(cGalaxyPlanet* pPlanet);                            // 0x00fe3b10, IsActivePlanet
+
+// @ 0x0102c0c0
+// Sends the hostile UFOs away from the planet.
+extern "C" void ReleaseCreaturePosse(void* pPlanet) throw(...)
+{
+    if (pPlanet == 0 || !FUN_00fe3b10((cGalaxyPlanet*)pPlanet))
         return;
 
-    cObjectVector* pCreatures = (cObjectVector*)GetCreatureDataVector();
-    (void)pCreatures;
-    cObjectVector list;
-    list.mpBegin = nullptr;
-    list.mpEnd = nullptr;
-    list.mpCapacity = nullptr;
-
-    int nCount = (int)(((uint8_t*)list.mpEnd - (uint8_t*)list.mpBegin) >> 2);
-    for (int i = 0; i < nCount; ++i) {
-        cCreatureData* pData = (cCreatureData*)(intptr_t)list.mpBegin[i];
-        int nState = pData->mnState;
-        if ((nState == 2 || nState == 4 || nState == 5 || nState == 0xb) &&
-            IsTribeOwned(pNoun) == 0)
-            ResetCreatureAction(list.mpBegin[i]);
+    cUFOVectorCopy ufos(GetGameData(SP::NounManager(), (void*)FUN_00ad48b0, 0x18ebadc)->mObjects);
+    int count = ufos.size();
+    for (int i = 0; i < count; ++i) {
+        cUFO* ufo = ufos.mpBegin[i];
+        if (ufo->mUFOType == 2 || ufo->mUFOType == 4 || ufo->mUFOType == 5 || ufo->mUFOType == 11) {
+            if (!ufo->IsEscapeSequenceRunning())
+                StartExitSequence(ufo);
+        }
     }
-    for (void** p = list.mpBegin; p != list.mpEnd; ++p) {
-        if (*p != nullptr)
-            ReleaseRef(*p);
-    }
-    if (list.mpBegin != nullptr && ((uint32_t*)list.mpBegin)[-1] != 0)
-        operator delete[](list.mpBegin);
 }
 
+namespace ba5650 { struct PlanetObj; int __stdcall FUN_00ba6460(PlanetObj* obj); }   // 0x00ba6460, a member of cStarManager that does not use it
+extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);   // 0x00bba790, GetPlanetRecords
+namespace n00bb59b0 { struct cPlanetRecord_s00bb59b0; struct cPlanet; struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* rec, cPlanet** out); }; }   // 0x00bb59b0
+struct cPlanet_s00c8_30f0 {                                           // SP::cPlanet
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual int Release();                                            // slot 48
+    void FUN_00c70bc0(int v);                                         // 0x00c70bc0, SetNumDefenderUFOs
+};
+struct cPlanetHolder {
+    cPlanet_s00c8_30f0* mpObject;
+    cPlanetHolder() : mpObject(0) {}
+    ~cPlanetHolder() { if (mpObject) mpObject->Release(); }
+};
+struct cPlanetRecordVector { n00bb59b0::cPlanetRecord_s00bb59b0** mpBegin; n00bb59b0::cPlanetRecord_s00bb59b0** mpEnd; };
+
 // @ 0x0102c1a0
-void UpdatePosseMembers(void* pNest)
+// Sends the passive UFOs away from every planet of the star and clears the planets' defenders.
+void UpdatePosseMembers(void* pStar)
 {
-    ResolveNoun(pNest);
-    if (ResolveSpaceObject(pNest) == 0)
+    if (!((bool (__thiscall*)(SP::cStarManager*, void*))ba5650::FUN_00ba6460)(SP::StarManager(), pStar))
         return;
 
-    cIntVector* pList = (cIntVector*)GetCreatureCount(nullptr);
-    int nCount = (int)(((uint8_t*)pList->mpEnd - (uint8_t*)pList->mpBegin) >> 2);
-    int nLoop = nCount;
-    for (int i = 0; i < nLoop; ++i) {
-        void* pCreature = (void*)(intptr_t)pList->mpBegin[i];
-        void* pMember = nullptr;
-        ResolveNoun(pCreature);
-        (void)pMember;
-        if (ResolvePlanet(pMember) == 0) {
-            ClearActionGroup(0);
-            continue;
+    SP::cGameNounManager* nouns = SP::NounManager();
+    const cPlanetRecordVector& records = *((cPlanetRecordVector* (__fastcall*)(void*))FUN_00bba790)(pStar);
+    int recordCount = records.mpEnd - records.mpBegin;
+    for (int r = 0; r < recordCount; ++r) {
+        n00bb59b0::cPlanetRecord_s00bb59b0* record = records.mpBegin[r];
+        cPlanetHolder planet;
+        ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet(record, (n00bb59b0::cPlanet**)&planet.mpObject);
+        if (FUN_00fe3b10((cGalaxyPlanet*)planet.mpObject)) {
+            cUFOVector ufos(GetGameData(nouns, (void*)FUN_00ad48b0, 0x18ebadc)->mObjects);
+            int count = ufos.size();
+            for (int i = 0; i < count; ++i) {
+                cUFO* ufo = ufos.mpBegin[i];
+                if (ufo->mUFOType == 6 && !ufo->IsEscapeSequenceRunning())
+                    StartExitSequence(ufo);
+            }
         }
-
-        cObjectVector* pCreatures = (cObjectVector*)GetCreatureDataVector();
-        int nCreatureCount = (int)(((uint8_t*)pCreatures->mpEnd -
-                                    (uint8_t*)pCreatures->mpBegin) >> 2);
-        uint32_t* pBuffer = nullptr;
-        if (nCreatureCount != 0)
-            pBuffer = (uint32_t*)pCreatures->mpBegin;
-        cObjectVector group;
-        group.mpBegin = (void**)pBuffer;
-        group.mpEnd = (void**)pBuffer;
-
-        int nGroup = (int)(((uint8_t*)group.mpEnd - (uint8_t*)group.mpBegin) >> 2);
-        for (int j = 0; j < nGroup; ++j) {
-            cCreatureData* pData = (cCreatureData*)(intptr_t)pBuffer[j];
-            if (pData->mnState == 6 && IsTribeOwned(pMember) == 0)
-                ResetCreatureAction((void*)(intptr_t)pBuffer[j]);
-        }
-        for (void** p = group.mpBegin; p != group.mpEnd; ++p) {
-            if (*p != nullptr)
-                ReleaseRef(*p);
-        }
-        if (pBuffer != nullptr && pBuffer[-1] != 0)
-            operator delete[](pBuffer);
-        ClearActionGroup(0);
+        planet.mpObject->FUN_00c70bc0(0);
     }
 }
 
@@ -1605,39 +1667,78 @@ void DestroyCreature(cCreatureData* pCreature, uint32_t nFlags)
     RemoveNounFromManager(pManager, pCreature);
 }
 
-// @ 0x0102c460
-extern "C" cCreatureData* PickCombatTarget(cCreatureData* pCreature) throw(...)
-{
-    void* pManager = SP::NounManager();
-    (void)pManager;
-    void* pCombatants = GetCombatantDataVector();
-    void* pSource = ((void* (*)(void*))((void**)*(void**)pCreature)[0x2c >> 2])(pCreature);
-    (void)pSource;
-    void* pResult = SelectCombatTargets(pCombatants, pSource);
-    if (pResult == nullptr)
-        return nullptr;
-
-    cObjectVector list;
-    list.mpBegin = nullptr;
-    list.mpEnd = nullptr;
-    list.mpCapacity = nullptr;
-    while (list.mpBegin != list.mpEnd) {
-        uint32_t nPick = RandomUint32Uniform(RandomMath(),
-                                             (int)(((uint8_t*)list.mpEnd -
-                                                    (uint8_t*)list.mpBegin) >> 2));
-        cCreatureData* pCandidate = (cCreatureData*)list.mpBegin[nPick];
-        if (GetCombatantDamageState((uint8_t*)pCandidate + 0x588) == 0) {
-            if (pCandidate == nullptr) {
-                UpdateMissionState(pCreature);
-                return nullptr;
-            }
-            UpdateMissionState(pCandidate);
-            return (cCreatureData*)((uint8_t*)pCandidate + 0x588);
+struct cCityFlag { bool mValue; };
+struct cSpatialPart {                                                 // SP::cSpatialObject, +0x34 of a UFO
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
+    virtual const cSPVector3* GetPosition();                          // +0x2c
+};
+struct cUFOBody { uint8_t mPad000[0x34]; cSpatialPart mSpatial; };
+struct cTurretObject {                                                // SP::cTurret
+    virtual int AddRef();
+    virtual int Release();
+};
+static __forceinline SP::cCombatant* ToCombatant(cTurretObject* turret) { return turret ? (SP::cCombatant*)((char*)turret + 0x588) : 0; }
+struct cTurretRef {
+    cTurretObject* mpObject;
+    cTurretRef& operator=(const cTurretRef& x)
+    {
+        if (x.mpObject != mpObject) {
+            cTurretObject* const pTemp = mpObject;
+            cTurretObject* const pNew = x.mpObject;
+            if (pNew) pNew->AddRef();
+            mpObject = pNew;
+            if (pTemp) pTemp->Release();
         }
-        list.mpEnd = (void**)((uint8_t*)list.mpEnd - 4);
+        return *this;
     }
-    UpdateMissionState(pCreature);
-    return nullptr;
+};
+// The linker merged the vectors of smart pointers: these are the instances that were kept.
+struct FixedPtrVec { void Free(); };                                  // 0x008e2b20, the destructor of a fixed vector
+namespace port_00cbc200 { struct StarVec { void FUN_00cbc200(void* pPos, unsigned int n, const void* pValue); }; }   // 0x00cbc200, DoInsertValues
+namespace EA { namespace Trace { class ILogReporter; } }
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> cMergedRefVector;   // erase: 0x00e25bd0
+// eastl::fixed_vector<EA::AutoRefCount<SP::cTurret>, 32>
+struct cTurretVector {
+    cTurretRef* mpBegin; cTurretRef* mpEnd; cTurretRef* mpCapacity;
+    const char* mpAllocatorName; void* mpPoolBegin;
+    uint32_t mPad14; uint32_t mBuffer[32];
+    cTurretVector() { mpPoolBegin = mBuffer; mpBegin = mpEnd = (cTurretRef*)mBuffer; mpCapacity = mpBegin + 32; }
+    __forceinline ~cTurretVector() { ((FixedPtrVec*)this)->Free(); }
+    __forceinline void insert(cTurretRef* pos, uint32_t n, cTurretObject* const& v) { ((port_00cbc200::StarVec*)this)->FUN_00cbc200(pos, n, &v); }
+    __forceinline void erase(cTurretRef* first, cTurretRef* last) { ((cMergedRefVector*)this)->erase((cMergedRefVector::iterator)first, (cMergedRefVector::iterator)last); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    cTurretRef& operator[](uint32_t n) { return mpBegin[n]; }
+    cTurretRef& back() { return *(mpEnd - 1); }
+    void resize(uint32_t n) { if (n > size()) insert(mpEnd, n - size(), 0); else erase(mpBegin + n, mpEnd); }
+};
+extern "C" void* __cdecl FUN_00ac9310(cNounVector* list, const cSPVector3* position, cCityFlag flag);   // 0x00ac9310, the nearest one
+namespace S00be4c00 { struct cRaidBeh; struct cSlotVec; void __fastcall FUN_00be5700(cRaidBeh* self, void* dummy, cSlotVec* v); }   // 0x00be5700, SP::cCity::GetTurrets
+struct cTurretCity { __forceinline void GetTurrets(cTurretVector* out) { ((void (__thiscall*)(cTurretCity*, cTurretVector*))S00be4c00::FUN_00be5700)(this, out); } };
+
+// @ 0x0102c460
+// A random turret of the city nearest to the UFO that is not damaged, or null.
+extern "C" cCreatureData* PickCombatTarget(cCreatureData* pUFO) throw(...)
+{
+    tNounData* cities = GetGameData(SP::NounManager(), (void*)FUN_00acdff0, 0x18c43e8);
+    cCityFlag flag;
+    const cSPVector3* position = ((cUFOBody*)pUFO)->mSpatial.GetPosition();
+    flag.mValue = false;
+    cTurretCity* city = (cTurretCity*)FUN_00ac9310(&cities->mObjects, position, flag);
+    if (city) {
+        cTurretVector turrets;
+        city->GetTurrets(&turrets);
+        while (!turrets.empty()) {
+            uint32_t index = SP::sMathRandom.RandomUint32Uniform(turrets.size());
+            cTurretObject* turret = turrets[index].mpObject;
+            if (((SP::cCombatant*)((char*)turret + 0x588))->GetDamageState() == 0)
+                return (cCreatureData*)ToCombatant(turret);
+            turrets[index] = turrets.back();
+            turrets.resize(turrets.size() - 1);
+        }
+    }
+    return 0;
 }
 
 // the two virtual slots of the object asked for its type and its creature data
