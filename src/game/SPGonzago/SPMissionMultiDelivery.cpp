@@ -1974,7 +1974,7 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessa
         break;
     }
     }
-    return ((SP::cSPMission*)pHandler)->SP::cSPMission::HandleMessage(nMessage, pData);
+    return ((SP::cSPMission*)((char*)this - 0x34))->SP::cSPMission::HandleMessage(nMessage, pData);
 }
 }  // namespace SP
 

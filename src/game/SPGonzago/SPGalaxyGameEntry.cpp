@@ -140,7 +140,7 @@ struct Swarm {                                     // global swarm container (0x
 struct Gm_s00b7daf0 { void FUN_00b7dec0(); };      // defined in SPGonzago/_at_00b70000.cpp
 namespace s00adf840 { struct Sim { void resetAll(); }; }                // defined in SPGonzago/_at_00ad0000.cpp
 struct cPlanetModel_s00b8_d190 { bool FUN_00b8d8a0(unsigned int a, bool b, unsigned int c); };  // defined in SPGonzago/_at_00b80000.cpp
-namespace n00bb9950 { struct cStarRecord { void* GetPlanetRecord(int index); }; }  // defined in SPGonzago/_at_00bb0000.cpp
+namespace n00bb9950 { struct String16; struct cStarRecord { void* GetPlanetRecord(int index); String16* EnsureName(); }; }  // defined in SPGonzago/_at_00bb0000.cpp
 namespace n00bb6a30 { struct PlanetObj; struct StarSystem { void ActivatePlanet(PlanetObj* planet); void ActivateAllPlanets(); }; }  // SPGonzago/_at_00bb0000.cpp
 namespace n00bbaa80 { struct StarRecordState { void SetStarterWorldID(unsigned int id, bool flag); }; }  // SPGonzago/_at_00bb0000.cpp
 struct StateObj { void FUN_00b33d20(); };          // defined in SPGonzago/_at_00b335d0.cpp
@@ -8503,7 +8503,7 @@ virtual void v64();
     void ClearGames();                                     // 0x00df9510
     void BuildGames();                                     // 0x00df9230
     __declspec(noinline) void ResetGames();                                     // 0x00df95d0
-    void LoadGameRange(cGameInfo_s00df_8730* first, int count);        // 0x00df7ce0
+    int  LoadGameRange(cGameInfo_s00df_8730* first, int count);        // 0x00df7ce0, returns how many it filled in
     void LoadSavedGames(cGameInfo_s00df_8730* first, int count);       // 0x00df7f60
     void SetupRolloverStarEffects();                        // 0x00df8330
 
@@ -18017,9 +18017,95 @@ void cGalaxyGameEntryImpl_s00df_6db0::SetDisplayedEntry(cGalaxyGameEntry* pEntry
   g_16a1344->mpDisplayed = pEntry;
 }
 
-// @ 0x00df7ce0
-void __cdecl FUN_00df7ce0()
+struct GamePoint_00df7ce0 {
+    float x, y, z;
+};
+struct GamePosition_00df7ce0 : GamePoint_00df7ce0 {     // the same, copied field by field
+    __forceinline GamePosition_00df7ce0(const GamePoint_00df7ce0& p) { x = p.x; y = p.y; z = p.z; }
+    __forceinline void operator+=(float d) { x += d; y += d; z += d; }
+    __forceinline void operator*=(float s) { x *= s; y *= s; z *= s; }
+};
+struct GameKey_00df7ce0 { uint32_t mInstance, mType, mGroup; };
+struct GameString_00df7ce0 {                    // eastl::basic_string<wchar_t>
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    __forceinline ~GameString_00df7ce0() { if (mpCapacity - mpBegin > 1 && mpBegin) op_del_array(mpBegin); }
+    __forceinline void operator=(const GameString_00df7ce0& other)
+    {
+        if (&other != this)
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(other.mpBegin, other.mpEnd);
+    }
+};
+struct NewGameFields_00df7ce0 {
+    GameString_00df7ce0 mPath;                  // +0x00
+    GameString_00df7ce0 mStarName;              // +0x10
+    GameString_00df7ce0 mPlanetName;            // +0x20
+    GameKey_00df7ce0 mIconKey;                  // +0x30
+    int      mWords3c[16];
+    int      mStarID;                           // +0x7c
+    GamePoint_00df7ce0 mStarLocation;           // +0x80
+    int      mWords8c[7];
+    int      mType;                             // +0xa8
+    bool     mbSaved;                           // +0xac
+    bool     mbVisibleInGalaxy;                 // +0xad
+    int      mFieldb0;                          // +0xb0
+    int      mIndex;                            // +0xb4
+    void*    mpUIData;                          // +0xb8
+};
+struct cSPUIStringConfig { cSPUIStringConfig(); };                                                     // 0x00b26d00
+struct NewGame_00df7ce0 : NewGameFields_00df7ce0 {     // a game slot being filled in
+    __forceinline NewGame_00df7ce0() { new (this) cSPUIStringConfig; }
+};
+struct GameStar_00df7ce0 {                      // SP::cStarRecord
+    char mData[0x3c];
+    GamePoint_00df7ce0 mPosition;               // +0x3c
+    const GamePoint_00df7ce0* GetPosition();   // SPGonzago/SPClassGetters.cpp
+};
+typedef int (__thiscall *GetStarID_00df7ce0)(void* manager, GameStar_00df7ce0* star);
+struct GameStars_00df7ce0 { GameStar_00df7ce0** mpBegin; GameStar_00df7ce0** mpEnd; };
+static __forceinline uint32_t ReadIcon_00df7ce0(const SP::cPropertyList* list)
 {
+    uint32_t icon = 0;
+    const EA::Variant* value;
+    if (list && list->GetProperty(0x2bd4f5ac, &value) && value->mTypeId == 0xa)
+        icon = *((value->mFlags & 0x30) ? *(const uint32_t* const*)value : (const uint32_t*)value);
+    return icon;
+}
+
+namespace ba5650 { int __stdcall FUN_00ba6230(int star); }                                            // 0x00ba6230
+
+// @ 0x00df7ce0
+// Fills in the games that have not been started yet, one for each starter world's star.
+int cGalaxyGameEntryScreen_s00df_8730::LoadGameRange(cGameInfo_s00df_8730* first, int count)
+{
+    NewGame_00df7ce0 game;
+    game.mbSaved = false;
+    game.mbVisibleInGalaxy = true;
+    const GameStars_00df7ce0& stars = *(const GameStars_00df7ce0*)((cStarManager_s00ba_6300*)::SP::StarManager())->QueryList();
+    int found = stars.mpEnd - stars.mpBegin;
+    if (found > count)
+        found = count;
+    for (int i = 0; i < found; ++i) {
+        GameStar_00df7ce0* const star = stars.mpBegin[i];
+        GamePosition_00df7ce0 position(*star->GetPosition());
+        game.mStarLocation = position;
+        position += 500.0f;
+        position *= 0.001f;
+        game.mStarName = *(const GameString_00df7ce0*)((n00bb9950::cStarRecord*)star)->EnsureName();
+        game.mStarID = ((GetStarID_00df7ce0)&ba5650::FUN_00ba6230)(::SP::StarManager(), star);
+        EA::AutoRefCount<SP::cPropertyList> list;
+        if (((SP::cIPropertyManager*)::SP::PropertyManager())->GetPropertyList(((SP::cStarRecord*)star)->GetStarterWorldID(), 0xe38475d9, &list.AsOutParam())) {
+            const GameKey_00df7ce0 icon = { ReadIcon_00df7ce0(list.mpObject), 0x2f7d0004, 0x2e9a2ca };
+            game.mIconKey = icon;
+        }
+        game.mbVisibleInGalaxy = true;
+        game.mIndex = i;
+        game.mType = 5;
+        first[i] = (const cGameInfo_s00df_8730&)game;
+    }
+    return found;
 }
 
 // @ 0x00df7f60
