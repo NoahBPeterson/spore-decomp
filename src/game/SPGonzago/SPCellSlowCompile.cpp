@@ -376,35 +376,9 @@ struct cString8
     u32  mKey0;        // +0x10
     u32  mKey1;        // +0x14
 
-    void FUN_00475ab0(u32 n);                       // 0x00475ab0
-    cString8* FUN_00e847f0(u32* src, u32* key);
+    void RangeInitialize(int size);                 // 0x00475ab0
 };
 // ---- items of slice s00e83910 end
-
-// ---- items of slice s00e84850 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl memcpy_(void* pDest, const void* pSrc, unsigned int size);   // 0x011e0744
-struct tNameSource {
-    const char* mpFirst;                                 // +0x00
-    const char* mpLast;                                  // +0x04
-    uint8_t     pad008[8];                               // +0x08 .. +0x0f
-    uint32_t    mField10;                                // +0x10
-    uint32_t    mField14;                                // +0x14
-};
-class cLayoutName {
-public:
-    cLayoutName* FUN_00e84850(tNameSource* pSource);
-
-    // eastl::basic_string<char> range initialisation (external).
-    void RangeInitialize(int32_t size);                  // 0x00475ab0
-
-    char*     mpBegin;                                   // +0x00
-    char*     mpEnd;                                     // +0x04
-    char*     mpCapacity;                                // +0x08
-    uint8_t   pad00c[4];                                 // +0x0c
-    uint32_t  mField10;                                  // +0x10
-    uint32_t  mField14;                                  // +0x14
-};
-// ---- items of slice s00e84850 end
 
 // @ 0x004e1780
 void ConstraintVectorDestroy(void* self)
@@ -1618,43 +1592,6 @@ extern "C" void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void*
     server->PostLater(message->mData[10], message, 0, 0);
 }
 
-// @ 0x00e847f0
-cString8* cString8::FUN_00e847f0(u32* src, u32* key)
-{
-    mpBegin = 0;
-    mpEnd = 0;
-    mpCap = 0;
-    const u8* e = (const u8*)src[1];
-    const u8* b = (const u8*)src[0];
-    FUN_00475ab0((u32)(e - b) + 1);
-    u8* dst = mpBegin;
-    FUN_011e0744(dst, b, (u32)(e - b));
-    mpEnd = (u8*)(e + (dst - b));
-    *mpEnd = 0;
-    mKey0 = key[0];
-    mKey1 = key[1];
-    return this;
-}
-
-// @ 0x00e84850
-cLayoutName* __thiscall cLayoutName::FUN_00e84850(tNameSource* pSource)
-{
-    mpBegin = 0;
-    mpEnd = 0;
-    mpCapacity = 0;
-    const char* first = pSource->mpFirst;
-    const char* last = pSource->mpLast;
-    int32_t length = (int32_t)(last - first);
-    RangeInitialize(length + 1);
-    char* dest = mpBegin;
-    memcpy_(dest, first, (unsigned int)length);
-    mpEnd = (char*)((int)dest - (int)first + (int)last);
-    *mpEnd = 0;
-    mField10 = pSource->mField10;
-    mField14 = pSource->mField14;
-    return this;
-}
-
 // @ 0x00e848c0
 i32 FUN_00e84490(u32 param_1, u32 param_2);              // 0x00e84490
 extern "C" void* __cdecl GetController_00675250() throw(...);                            // 0x00675250
@@ -1727,11 +1664,6 @@ void NukeTree::Nuke(NukeNode* n)
     }
 }
 
-// @ 0x00e84a20
-void __cdecl FUN_00e84a20()
-{
-}
-
 inline void* operator new(unsigned int, void* p) { return p; }
 
 struct CellKey {
@@ -1787,19 +1719,223 @@ void __cdecl FUN_00e84bf0()
 {
 }
 
-// @ 0x00e84c80
-void __cdecl FUN_00e84c80()
+// ---------------------------------------------------------------------------
+// The cell game's log: each message is kept once, with the time it was last logged.
+extern "C" __declspec(dllimport) int __cdecl _vsnprintf(char* pBuffer, unsigned int count, const char* pFormat, char* arguments);  // 0x013cc424
+extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64* pTime);  // 0x013cc55c
+extern "C" unsigned int __cdecl strlen(const char* p);
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned int size);
+#pragma intrinsic(strlen)
+extern const char kEastlAllocatorFile[];                // 0x013ebb38
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned int size);
+namespace eastl {
+__declspec(noinline) inline int Compare(const char* p1, const char* p2, size_t n) { return memcmp(p1, p2, n); }  // 0x005f7870
+}
+namespace CellLogMap {
+static __forceinline char* UninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
+    memcpy(pDestination, pSource, pSourceEnd - pSource);
+    return pDestination + (pSourceEnd - pSource);
+}
+struct String {
+    char* mpBegin;                                      // +0x00
+    char* mpEnd;                                        // +0x04
+    char* mpCapacity;                                   // +0x08
+    int   mAllocator;                                   // +0x0c
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + strlen(p)); }
+    __forceinline String(const String& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { CopyRange(other.mpBegin, other.mpEnd); }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned int n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, SP::DAT_013f09b4, 0, 0, kEastlAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void CopyRange(const char* pBegin, const char* pEnd)
+    {
+        ((cString8*)this)->RangeInitialize((int)(pEnd - pBegin) + 1);
+        mpEnd = UninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        AllocateSelf((unsigned int)(pEnd - pBegin) + 1);
+        mpEnd = UninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+template <class T>
+static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+// Three-way order of two strings, the shorter one first when one begins with the other.
+static __forceinline int CompareInline(const String& a, const String& b)
+{
+    const int lengthA = a.mpEnd - a.mpBegin;
+    const int lengthB = b.mpEnd - b.mpBegin;
+    const int result = eastl::Compare(a.mpBegin, b.mpBegin, Min(lengthA, lengthB));
+    return result ? result : lengthA < lengthB ? -1 : lengthA > lengthB;
+}
+__declspec(noinline) bool __cdecl operator<(const String& a, const String& b) { return CompareInline(a, b) < 0; }  // 0x00812210
+struct Pair {
+    String  first;                                      // +0x00
+    __int64 second;                                     // +0x10
+    Pair(const String& key, const __int64& value);      // 0x00e847f0
+    Pair(const Pair& other);                            // 0x00e84850
+};
+// @ 0x00e847f0
+__declspec(noinline) Pair::Pair(const String& key, const __int64& value) : first(key), second(value) {}
+// @ 0x00e84850
+__declspec(noinline) Pair::Pair(const Pair& other) : first(other.first), second(other.second) {}
+struct Node {
+    Node* mpNodeRight;                                  // +0x00
+    Node* mpNodeLeft;                                   // +0x04
+    Node* mpNodeParent;                                 // +0x08
+    char  mColor;                                       // +0x0c
+};
+struct ValueNode : Node {
+    Pair mValue;                                        // +0x10
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);       // 0x00921580
+Node* __cdecl RBTreeDecrement(const Node* pNode);       // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pParent, Node* pAnchor, int insertionSide);  // 0x009216a0
+struct UniqueKeys {};                                   // eastl::true_type
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& other) : mpNode(other.mpNode) {}
+    ValueNode* operator->() const { return (ValueNode*)mpNode; }
+    Iterator& operator++() { mpNode = RBTreeIncrement(mpNode); return *this; }
+};
+struct InsertResult {
+    Iterator first;
+    bool     second;
+    InsertResult(const Iterator& position, bool bInserted) : first(position), second(bInserted) {}
+};
+struct Map {
+    int          mCompare;                              // +0x00
+    Node         mAnchor;                               // +0x04
+    unsigned int mnSize;                                // +0x14
+    Iterator end() const { return Iterator(&mAnchor); }
+    Iterator lower_bound(const String& key) const;                                       // 0x00b19cb0
+    Iterator DoInsertValueImpl(Node* pParent, const Pair& value, bool bForceToLeft);     // 0x00e84990
+    InsertResult DoInsertValue(const Pair& value, UniqueKeys);                           // 0x00e84a20
+    Iterator DoInsertValue(Iterator position, const Pair& value, UniqueKeys);            // 0x00e84c80
+    Iterator insert(Iterator position, const Pair& value) { return DoInsertValue(position, value, UniqueKeys()); }
+    __int64& operator[](const String& key);                                              // 0x00e84d90
+};
+
+// @ 0x00e84990
+__declspec(noinline) Iterator Map::DoInsertValueImpl(Node* pParent, const Pair& value, bool bForceToLeft)
+{
+    int side;
+    if (bForceToLeft || pParent == &mAnchor || value.first < ((ValueNode*)pParent)->mValue.first)
+        side = 0;
+    else
+        side = 1;
+    ValueNode* pNode = (ValueNode*)operator new[](sizeof(ValueNode), SP::DAT_013f09b4, 0, 0, kEastlAllocatorFile, 0xd1);
+    ::new (&pNode->mValue) Pair(value);
+    RBTreeInsert(pNode, pParent, &mAnchor, side);
+    ++mnSize;
+    return Iterator(pNode);
 }
 
-// @ 0x00e84d90
-void __cdecl FUN_00e84d90()
+// @ 0x00e84a20
+__declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, UniqueKeys)
 {
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = CompareInline(value.first, ((ValueNode*)pCurrent)->mValue.first) < 0;
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = pCurrent->mpNodeLeft;
+        else
+            pCurrent = pCurrent->mpNodeRight;
+    }
+    Node* pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mAnchor.mpNodeLeft) {
+            pLowerBound = RBTreeDecrement(pLowerBound);
+        } else {
+            const Iterator inserted = DoInsertValueImpl(pLowerBound, value, false);
+            return InsertResult(inserted, true);
+        }
+    }
+    if (((ValueNode*)pLowerBound)->mValue.first < value.first) {
+        const Iterator inserted = DoInsertValueImpl(pParent, value, false);
+        return InsertResult(inserted, true);
+    }
+    return InsertResult(Iterator(pLowerBound), false);
 }
+
+// Inserts a message beside a hint when it belongs there, anywhere else otherwise.
+// @ 0x00e84c80
+__declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, UniqueKeys)
+{
+    Node* const pLast = mAnchor.mpNodeRight;
+    if (position.mpNode != pLast && position.mpNode != &mAnchor) {
+        Iterator itNext(position);
+        ++itNext;
+        Node* const pPosition = position.mpNode;
+        if (((ValueNode*)pPosition)->mValue.first < value.first && value.first < itNext->mValue.first) {
+            if (pPosition->mpNodeRight)
+                return DoInsertValueImpl(itNext.mpNode, value, true);
+            return DoInsertValueImpl(pPosition, value, false);
+        }
+        const InsertResult result = DoInsertValue(value, UniqueKeys());
+        return result.first;
+    }
+    if (mnSize && ((ValueNode*)pLast)->mValue.first < value.first)
+        return DoInsertValueImpl(pLast, value, false);
+    const InsertResult result = DoInsertValue(value, UniqueKeys());
+    return result.first;
+}
+
+__declspec(noinline) Iterator Map::lower_bound(const String& key) const
+{
+    const Node* pCurrent = mAnchor.mpNodeParent;
+    const Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (CompareInline(((const ValueNode*)pCurrent)->mValue.first, key) >= 0) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+
+// @ 0x00e84d90 ??AMap@CellLogMap@@QAEAA_JABUString@1@@Z
+__declspec(noinline) __int64& Map::operator[](const String& key)
+{
+    Iterator it = lower_bound(key);
+    if (it.mpNode == end().mpNode || key < it->mValue.first) {
+        it = insert(it, Pair(key, 0));
+    }
+    return it->mValue.second;
+}
+}  // namespace CellLogMap
+
+extern CellLogMap::Map gCellLog;                        // 0x015a8748
 
 // @ 0x00e84e40
-extern "C" void __cdecl FUN_00e84e40() throw(...)
+extern "C" void __cdecl FUN_00e84e40(const char* pFormat, ...) throw(...)
 {
+    char message[256];
+    _vsnprintf(message, sizeof(message), pFormat, (char*)(&pFormat + 1));
+    message[sizeof(message) - 1] = 0;
+    CellLogMap::String text(message);
+    const int now = (int)_time64(0);
+    gCellLog[text] = now;
 }
 
 // @ 0x00e84f30
