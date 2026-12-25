@@ -556,9 +556,11 @@ float __cdecl FUN_00c70e20(PlanetData_s00c709d0* pPlanet, int nMode);   // 0x00c
 struct C_00801920 { int Get(); };                                    // 0x00801920
 struct cStarRecordView;
 extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);    // 0x00bba790: the star's planet records
+namespace n00bb57b0 {
 struct Manager;
 struct Group_s00bb57b0;
 void __fastcall UpdateGroupMembers(Manager* mgr, int, Group_s00bb57b0* group, int arg);   // 0x00bb57b0: brings the star's planet records up to date
+}
 typedef const eastl::vector<SP::cPlanetRecord*, eastl::sp_vector_allocator>& (__thiscall* GetPlanetRecordsFn)(cStarRecordView*);
 extern "C" bool  __cdecl FUN_00fefcd0(cStarRecordView*, SP::cPlanetRecord**, bool*, bool*);
 struct spVecF {
@@ -1524,7 +1526,8 @@ __declspec(noinline) bool FUN_00fefcd0(cStarRecordView* pStar, SP::cPlanetRecord
         if ((*it)->type > SP::kSPBarren)
             return false;
     }
-    ((void (__thiscall*)(Manager*, Group_s00bb57b0*, int))UpdateGroupMembers)((Manager*)SP::StarManager(), (Group_s00bb57b0*)pStar, 0);
+    ((void (__thiscall*)(n00bb57b0::Manager*, n00bb57b0::Group_s00bb57b0*, int))n00bb57b0::UpdateGroupMembers)(
+        (n00bb57b0::Manager*)SP::StarManager(), (n00bb57b0::Group_s00bb57b0*)pStar, 0);
 
     const int nType = pStar->GetType();
     const float fInnerRadius = FUN_00c84c60(nType, 1);
