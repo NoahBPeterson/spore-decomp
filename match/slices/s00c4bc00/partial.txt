@@ -1,1 +1,0 @@
-00c4c910  -  stub: placeholder body (ours 1 bytes, retail 630 bytes); needs real source; match/slices/s00c4bc00/s00c4bc00.cpp mentions this address and may hold an earlier draft. Was noted as complete: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 630 bytes - biosphere mission update body not reconstructed.
