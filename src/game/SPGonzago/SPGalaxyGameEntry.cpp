@@ -141,7 +141,7 @@ struct Swarm {                                     // global swarm container (0x
 struct Gm_s00b7daf0 { void FUN_00b7dec0(); };      // defined in SPGonzago/_at_00b70000.cpp
 namespace s00adf840 { struct Sim { void resetAll(); }; }                // defined in SPGonzago/_at_00ad0000.cpp
 struct cPlanetModel_s00b8_d190 { bool FUN_00b8d8a0(unsigned int a, bool b, unsigned int c); };  // defined in SPGonzago/_at_00b80000.cpp
-namespace n00bb9950 { struct cStarRecord { void* GetPlanetRecord(int index); }; }  // defined in SPGonzago/_at_00bb0000.cpp
+namespace n00bb9950 { struct String16; struct cStarRecord { void* GetPlanetRecord(int index); String16* EnsureName(); }; }  // defined in SPGonzago/_at_00bb0000.cpp
 namespace n00bb6a30 { struct PlanetObj; struct StarSystem { void ActivatePlanet(PlanetObj* planet); void ActivateAllPlanets(); }; }  // SPGonzago/_at_00bb0000.cpp
 namespace n00bbaa80 { struct StarRecordState { void SetStarterWorldID(unsigned int id, bool flag); }; }  // SPGonzago/_at_00bb0000.cpp
 struct StateObj { void FUN_00b33d20(); };          // defined in SPGonzago/_at_00b335d0.cpp
@@ -3137,7 +3137,7 @@ public:
     NameString_s00df_fc80 FUN_00defc00();
     __declspec(noinline) void MakeRandomName();  // 0x00defc80 (SP::cGalaxyGameEntryUIStateMachine::MakeRandomName)
     __declspec(noinline) void SetStateSummaryText(int32_t nField, uint32_t nKey, const wchar_t* pText); // 0x00defd10
-    void SelectTheme();  // 0x00defdd0 (SP::cGalaxyGameEntryUIStateMachine::SelectTheme)
+    void SelectTheme(uint32_t theme);  // 0x00defdd0 (SP::cGalaxyGameEntryUIStateMachine::SelectTheme)
     void FillComboBoxes();  // 0x00df00b0 (SP::cGalaxyGameEntryUIStateMachine::FillComboBoxes)
     void UpdateSpecialitySummaryText();  // 0x00df0190 (SP::cGalaxyGameEntryUIStateMachine::UpdateSpecialitySummaryText)
 };  // namespace SP
@@ -8496,7 +8496,7 @@ virtual void v64();
     void ClearGames();                                     // 0x00df9510
     void BuildGames();                                     // 0x00df9230
     __declspec(noinline) void ResetGames();                                     // 0x00df95d0
-    void LoadGameRange(cGameInfo_s00df_8730* first, int count);        // 0x00df7ce0
+    int  LoadGameRange(cGameInfo_s00df_8730* first, int count);        // 0x00df7ce0, returns how many it filled in
     void LoadSavedGames(cGameInfo_s00df_8730* first, int count);       // 0x00df7f60
     void SetupRolloverStarEffects();                        // 0x00df8330
 
@@ -15654,10 +15654,142 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SetStateSummaryText(
 }
 }  // namespace SP
 
+namespace SP { class cPollinator; extern "C" cPollinator* Pollinator_0067cb30(); }     // 0x0067cb30
+template <class T> static __forceinline const T& MinRef_00defdd0(const T& a, const T& b) { return b < a ? b : a; }
+// ---- types of the asset query in 0x00defdd0 and 0x00df2a60
+struct AssetFilter_df2a60;
+enum AssetNotEqual_00defdd0 { kNotEqual_00defdd0 = 0 };
+struct AssetFilterList_df2a60 {             // children of a filter
+    AssetFilter_df2a60* mpBegin;
+    AssetFilter_df2a60* mpEnd;
+    AssetFilter_df2a60* mpCapacity;
+    int mnAllocator[2];
+    inline ~AssetFilterList_df2a60();
+};
+struct AssetFilter_df2a60 {
+    int mnData[4];
+    AssetFilterList_df2a60 mChildren;       // +0x10
+    AssetFilter_df2a60(int nMode);                                          // 0x00558830
+    AssetFilter_df2a60(uint32_t nProperty, int nEqual, uint32_t nValue);    // 0x00558960
+    AssetFilter_df2a60(uint32_t nProperty, AssetNotEqual_00defdd0 nNotEqual, uint32_t nValue);   // 0x00558a20
+    ~AssetFilter_df2a60() {}                                                // 0x006066f0
+};
+inline void DestroyFilters_df2a60(AssetFilter_df2a60* first, AssetFilter_df2a60* last)
+{
+    for (; first < last; ++first)
+        first->~AssetFilter_df2a60();
+}
+inline AssetFilterList_df2a60::~AssetFilterList_df2a60()
+{
+    DestroyFilters_df2a60(mpBegin, mpEnd);
+    if (mpBegin && ((int*)mpBegin)[-1])
+        operator_delete_array(mpBegin);
+}
+struct KeyList_df2a60 : KeyVec {
+    int mnAllocator[2];
+    KeyList_df2a60() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    ~KeyList_df2a60()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator_delete_array(mpBegin);
+    }
+};
+struct AssetDatabase_df2a60 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void FindMatches(KeyVec* pKeys, ...);       // +0x34
+};
+struct GalaxyTheme_00defdd0 {                   // 0x70 bytes
+    const wchar_t* mpText;                      // +0x00
+    int            mWords04[5];
+    const wchar_t* mpTitle;                     // +0x18
+    int            mWords1c[18];
+    uint32_t       mID;                         // +0x64
+    int            mKind;                       // +0x68
+    int            mWord6c;
+};
+struct GalaxyThemes_00defdd0 { GalaxyTheme_00defdd0* mpBegin; GalaxyTheme_00defdd0* mpEnd; };
+struct GalaxyTelemetry_00defdd0 {
+    char mData[0xb4];
+    GalaxyThemes_00defdd0 mSavedThemes;         // +0xb4
+    int  mWordsbc[3];
+    GalaxyThemes_00defdd0 mThemes;              // +0xc8
+};
+struct GalaxyGameInfo_00defdd0 { char mData[0xb0]; uint32_t mThemeID; };          // +0xb0
+struct ThemeButton_00defdd0 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void SetFlag(int flag, bool value); };      // +0x7c
+struct ThemeScreen_00defdd0 {                   // the state machine, as SelectTheme sees it
+    char        mData[0x28];
+    cSPUILayout mLayout;                        // +0x28
+    char        mData40[0x628 - 0x28 - sizeof(cSPUILayout)];
+    GalaxyGameInfo_00defdd0* mpGameInfo;        // +0x628
+    __forceinline void ShowWindow(uint32_t id, bool shown) { ((ThemeButton_00defdd0*)mLayout.FindWindowByID(id, true))->SetFlag(1, shown); }
+};
+
+static __forceinline void FindThree_00defdd0(AssetDatabase_df2a60* database, KeyVec& keys, const AssetFilter_df2a60& first, const AssetFilter_df2a60& second, const AssetFilter_df2a60& last)
+{
+    database->FindMatches(&keys, first, second, last);
+}
+
 // @ 0x00defdd0
 namespace SP {
-void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SelectTheme()
+// Picks the theme of a new game: none, or the entry of the theme list. A chosen theme fills the icon row with its creatures.
+void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SelectTheme(uint32_t theme)
 {
+    ThemeScreen_00defdd0* const screen = (ThemeScreen_00defdd0*)this;
+    if (theme == 0) {
+        screen->mpGameInfo->mThemeID = 0;
+        ((cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ResetThemeIcons();
+        cString text(0x2b7a0311, 0x5b08761, 0);
+        SetStateSummaryText(6, 0x5b08741, text.c_str());
+        screen->ShowWindow(0x57f74f6, false);
+        screen->ShowWindow(0x5beb40d, true);
+        return;
+    }
+    screen->ShowWindow(0x57f74f6, true);
+    screen->ShowWindow(0x5beb40d, false);
+    --theme;
+    const GalaxyThemes_00defdd0* themes = &((GalaxyTelemetry_00defdd0*)Pollinator_0067cb30())->mThemes;
+    if (themes) {
+        const uint32_t count = themes->mpEnd - themes->mpBegin;
+        if (theme >= count) {
+            theme -= count;
+            themes = &((GalaxyTelemetry_00defdd0*)Pollinator_0067cb30())->mSavedThemes;
+        }
+        if (themes && themes->mpBegin != themes->mpEnd) {
+            const GalaxyTheme_00defdd0* const chosen = themes->mpBegin + theme;
+            if (chosen->mKind == 2)
+                SetStateSummaryText(6, 0x5b08741, chosen->mpText);
+            else
+                SetStateSummaryText(6, 0x5b08741, chosen->mpTitle);
+            screen->mpGameInfo->mThemeID = chosen->mID;
+        }
+    }
+    if (screen->mpGameInfo->mThemeID) {
+        KeyList_df2a60 keys;
+        FindThree_00defdd0((AssetDatabase_df2a60*)ObjectTemplateDB(), keys, AssetFilter_df2a60(0x3cc89b1, 0, screen->mpGameInfo->mThemeID),
+                           AssetFilter_df2a60(0x2dd90af, kNotEqual_00defdd0, 0x366a930d), AssetFilter_df2a60(0));
+        if (keys.mpBegin != keys.mpEnd) {
+            ((cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ResetThemeIcons();
+            uint32_t i = 0;
+            const uint32_t count = keys.mpEnd - keys.mpBegin;
+            for (; i < MinRef_00defdd0(gThemeIconCount, count); ++i) {
+                Key key = keys.mpBegin[i % count];
+                key.mnB = 0x2f7d0004;
+                ((GalaxyUI*)this)->FUN_00dee800(0x57f74f6 + i, (uint32_t)&key);
+            }
+        }
+    }
 }
 }  // namespace SP
 
@@ -15784,9 +15916,103 @@ void __cdecl FUN_00df0ad0()
 {
 }
 
+struct __declspec(novtable) GalaxyFlowBase_00df0c00 { virtual int OnState(); };
+struct GalaxyFlowListener_00df0c00 { virtual int OnMessage(); };
+struct GalaxyFlowWinProc_00df0c00 { virtual int HandleUIMessage(); };
+struct GalaxyFlowRefCount_00df0c00 {
+    int mnRefCount;
+    GalaxyFlowRefCount_00df0c00() : mnRefCount(0) {}
+    virtual int AddRef();
+};
+struct GalaxyFlowRef_00df0c00 { void* mpObject; GalaxyFlowRef_00df0c00() : mpObject(0) {} };
+struct GalaxyFlowKey_00df0c00 { uint32_t mInstance, mType, mGroup; GalaxyFlowKey_00df0c00() : mInstance(0), mType(0), mGroup(0) {} };
+struct GalaxyFlowVector_00df0c00 {              // eastl::vector
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int   mAllocator[2];
+    GalaxyFlowVector_00df0c00() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct GalaxyFlowPolicy_00df0c00 { float mfMaxLoad; float mfGrowth; uint32_t mnNextResize; GalaxyFlowPolicy_00df0c00() : mfMaxLoad(1.0f), mfGrowth(2.0f), mnNextResize(0) {} };
+struct GalaxyFlowMap_00df0c00 {                 // eastl::hash_map
+    int      mFunctors;
+    void**   mpBuckets;                         // +0x04
+    uint32_t mnBucketCount;                     // +0x08
+    uint32_t mnElementCount;                    // +0x0c
+    GalaxyFlowPolicy_00df0c00 mPolicy;          // +0x10
+    int      mAllocator;                        // +0x1c
+    GalaxyFlowMap_00df0c00() : mnBucketCount(0), mnElementCount(0)
+    {
+        mnBucketCount = 1;
+        mpBuckets = eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mPolicy.mnNextResize = 0;
+    }
+};
+struct GalaxyFlowNode_00df0c00 { GalaxyFlowNode_00df0c00* mpRight; GalaxyFlowNode_00df0c00* mpLeft; GalaxyFlowNode_00df0c00* mpParent; int mColor; };
+struct GalaxyFlowTree_00df0c00 {                // eastl::rbtree
+    int                      mCompare;
+    GalaxyFlowNode_00df0c00  mAnchor;           // +0x04
+    int                      mnSize;            // +0x14
+    int                      mAllocator;
+    GalaxyFlowTree_00df0c00() : mAnchor()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        *(char*)&mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct GalaxyFlowPanel_00df0c00 {               // one of the six new game panels, 0xc0 bytes
+    GalaxyFlowMap_00df0c00    mMap00;           // +0x00
+    GalaxyFlowMap_00df0c00    mMap20;           // +0x20
+    GalaxyFlowMap_00df0c00    mMap40;           // +0x40
+    GalaxyFlowVector_00df0c00 mList60;          // +0x60
+    GalaxyFlowVector_00df0c00 mList74;          // +0x74
+    int                       mWords88[14];
+};
+struct GalaxyFlow_00df0c00 : GalaxyFlowBase_00df0c00, GalaxyFlowListener_00df0c00, GalaxyFlowWinProc_00df0c00, GalaxyFlowRefCount_00df0c00 {
+    GalaxyFlowRef_00df0c00    mRefs[5];         // +0x014
+    cSPUILayout               mLayout;          // +0x028
+    GalaxyFlowTree_00df0c00   mTree40;          // +0x040
+    GalaxyFlowVector_00df0c00 mList5c;          // +0x05c
+    int                       mWord70;
+    int                       mWord74, mWord78, mWord7c;    // +0x074
+    bool                      mbFlag80;         // +0x080
+    bool                      mbFlag81;         // +0x081
+    GalaxyFlowPanel_00df0c00  mPanels[6];       // +0x084
+    int                       mWord504;
+    GalaxyFlowKey_00df0c00    mKey508;          // +0x508
+    GalaxyFlowKey_00df0c00    mKey514;          // +0x514
+    GalaxyFlowTree_00df0c00   mTree520;         // +0x520
+    GalaxyFlowTree_00df0c00   mTree53c;         // +0x53c
+    GalaxyFlowTree_00df0c00   mTree558;         // +0x558
+    GalaxyFlowTree_00df0c00   mTree574;         // +0x574
+    GalaxyFlowTree_00df0c00   mTree590;         // +0x590
+    GalaxyFlowTree_00df0c00   mTree5ac;         // +0x5ac
+    GalaxyFlowTree_00df0c00   mTree5c8;         // +0x5c8
+    GalaxyFlowKey_00df0c00    mKey5e4;          // +0x5e4
+    EA::Stopwatch             mTimer;           // +0x5f0
+    GalaxyFlowKey_00df0c00    mKey608;          // +0x608
+    GalaxyFlowKey_00df0c00    mKey614;          // +0x614
+    GalaxyFlowRef_00df0c00    mRef620;          // +0x620
+    GalaxyFlowRef_00df0c00    mRef624;          // +0x624
+    void*                     mpGameInfo;       // +0x628
+    GalaxyFlow_00df0c00();
+    virtual int OnState();
+    virtual int OnMessage();
+    virtual int HandleUIMessage();
+    virtual int AddRef();
+};
+typedef char GalaxyFlowSize_00df0c00[sizeof(GalaxyFlow_00df0c00) == 0x630 ? 1 : -1];
+
 // @ 0x00df0c00
-void __cdecl FUN_00df0c00()
+// cGalaxyGameEntryUIStateMachine's constructor
+GalaxyFlow_00df0c00::GalaxyFlow_00df0c00()
+    : mWord74(0), mWord78(0), mWord7c(0), mbFlag80(true), mbFlag81(false), mTimer(0, false), mpGameInfo(0)
 {
+    mTimer.SetUnits(4);
 }
 
 // @ 0x00df0f20
@@ -16208,58 +16434,6 @@ void cGalaxyGameEntryScreen::Update(float fDelta)
     mpStateMachine->DoStartNewGame((int32_t)nMilliseconds);
 }
 
-// ---- types of the asset query in 0x00df2a60
-struct AssetFilter_df2a60;
-struct AssetFilterList_df2a60 {             // children of a filter
-    AssetFilter_df2a60* mpBegin;
-    AssetFilter_df2a60* mpEnd;
-    AssetFilter_df2a60* mpCapacity;
-    int mnAllocator[2];
-    inline ~AssetFilterList_df2a60();
-};
-struct AssetFilter_df2a60 {
-    int mnData[4];
-    AssetFilterList_df2a60 mChildren;       // +0x10
-    AssetFilter_df2a60(int nMode);                                          // 0x00558830
-    AssetFilter_df2a60(uint32_t nProperty, int nEqual, uint32_t nValue);    // 0x00558960
-    ~AssetFilter_df2a60() {}                                                // 0x006066f0
-};
-inline void DestroyFilters_df2a60(AssetFilter_df2a60* first, AssetFilter_df2a60* last)
-{
-    for (; first < last; ++first)
-        first->~AssetFilter_df2a60();
-}
-inline AssetFilterList_df2a60::~AssetFilterList_df2a60()
-{
-    DestroyFilters_df2a60(mpBegin, mpEnd);
-    if (mpBegin && ((int*)mpBegin)[-1])
-        operator_delete_array(mpBegin);
-}
-struct KeyList_df2a60 : KeyVec {
-    int mnAllocator[2];
-    KeyList_df2a60() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
-    ~KeyList_df2a60()
-    {
-        if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete_array(mpBegin);
-    }
-};
-struct AssetDatabase_df2a60 {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2c();
-    virtual void v30();
-    virtual void FindMatches(KeyVec* pKeys, ...);       // +0x34
-};
 // @ 0x00df2a60
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomByMode(int32_t nPendingAction, uint32_t nFilterValue, Key* pBaseKey)
 {
@@ -18006,9 +18180,95 @@ void cGalaxyGameEntryImpl_s00df_6db0::SetDisplayedEntry(cGalaxyGameEntry* pEntry
   g_16a1344->mpDisplayed = pEntry;
 }
 
-// @ 0x00df7ce0
-void __cdecl FUN_00df7ce0()
+struct GamePoint_00df7ce0 {
+    float x, y, z;
+};
+struct GamePosition_00df7ce0 : GamePoint_00df7ce0 {     // the same, copied field by field
+    __forceinline GamePosition_00df7ce0(const GamePoint_00df7ce0& p) { x = p.x; y = p.y; z = p.z; }
+    __forceinline void operator+=(float d) { x += d; y += d; z += d; }
+    __forceinline void operator*=(float s) { x *= s; y *= s; z *= s; }
+};
+struct GameKey_00df7ce0 { uint32_t mInstance, mType, mGroup; };
+struct GameString_00df7ce0 {                    // eastl::basic_string<wchar_t>
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    __forceinline ~GameString_00df7ce0() { if (mpCapacity - mpBegin > 1 && mpBegin) op_del_array(mpBegin); }
+    __forceinline void operator=(const GameString_00df7ce0& other)
+    {
+        if (&other != this)
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(other.mpBegin, other.mpEnd);
+    }
+};
+struct NewGameFields_00df7ce0 {
+    GameString_00df7ce0 mPath;                  // +0x00
+    GameString_00df7ce0 mStarName;              // +0x10
+    GameString_00df7ce0 mPlanetName;            // +0x20
+    GameKey_00df7ce0 mIconKey;                  // +0x30
+    int      mWords3c[16];
+    int      mStarID;                           // +0x7c
+    GamePoint_00df7ce0 mStarLocation;           // +0x80
+    int      mWords8c[7];
+    int      mType;                             // +0xa8
+    bool     mbSaved;                           // +0xac
+    bool     mbVisibleInGalaxy;                 // +0xad
+    int      mFieldb0;                          // +0xb0
+    int      mIndex;                            // +0xb4
+    void*    mpUIData;                          // +0xb8
+};
+struct cSPUIStringConfig { cSPUIStringConfig(); };                                                     // 0x00b26d00
+struct NewGame_00df7ce0 : NewGameFields_00df7ce0 {     // a game slot being filled in
+    __forceinline NewGame_00df7ce0() { new (this) cSPUIStringConfig; }
+};
+struct GameStar_00df7ce0 {                      // SP::cStarRecord
+    char mData[0x3c];
+    GamePoint_00df7ce0 mPosition;               // +0x3c
+    const GamePoint_00df7ce0* GetPosition();   // SPGonzago/SPClassGetters.cpp
+};
+typedef int (__thiscall *GetStarID_00df7ce0)(void* manager, GameStar_00df7ce0* star);
+struct GameStars_00df7ce0 { GameStar_00df7ce0** mpBegin; GameStar_00df7ce0** mpEnd; };
+static __forceinline uint32_t ReadIcon_00df7ce0(const SP::cPropertyList* list)
 {
+    uint32_t icon = 0;
+    const EA::Variant* value;
+    if (list && list->GetProperty(0x2bd4f5ac, &value) && value->mTypeId == 0xa)
+        icon = *((value->mFlags & 0x30) ? *(const uint32_t* const*)value : (const uint32_t*)value);
+    return icon;
+}
+
+namespace ba5650 { int __stdcall FUN_00ba6230(int star); }                                            // 0x00ba6230
+
+// @ 0x00df7ce0
+// Fills in the games that have not been started yet, one for each starter world's star.
+int cGalaxyGameEntryScreen_s00df_8730::LoadGameRange(cGameInfo_s00df_8730* first, int count)
+{
+    NewGame_00df7ce0 game;
+    game.mbSaved = false;
+    game.mbVisibleInGalaxy = true;
+    const GameStars_00df7ce0& stars = *(const GameStars_00df7ce0*)((cStarManager_s00ba_6300*)::SP::StarManager())->QueryList();
+    int found = stars.mpEnd - stars.mpBegin;
+    if (found > count)
+        found = count;
+    for (int i = 0; i < found; ++i) {
+        GameStar_00df7ce0* const star = stars.mpBegin[i];
+        GamePosition_00df7ce0 position(*star->GetPosition());
+        game.mStarLocation = position;
+        position += 500.0f;
+        position *= 0.001f;
+        game.mStarName = *(const GameString_00df7ce0*)((n00bb9950::cStarRecord*)star)->EnsureName();
+        game.mStarID = ((GetStarID_00df7ce0)&ba5650::FUN_00ba6230)(::SP::StarManager(), star);
+        EA::AutoRefCount<SP::cPropertyList> list;
+        if (((SP::cIPropertyManager*)::SP::PropertyManager())->GetPropertyList(((SP::cStarRecord*)star)->GetStarterWorldID(), 0xe38475d9, &list.AsOutParam())) {
+            const GameKey_00df7ce0 icon = { ReadIcon_00df7ce0(list.mpObject), 0x2f7d0004, 0x2e9a2ca };
+            game.mIconKey = icon;
+        }
+        game.mbVisibleInGalaxy = true;
+        game.mIndex = i;
+        game.mType = 5;
+        first[i] = (const cGameInfo_s00df_8730&)game;
+    }
+    return found;
 }
 
 // @ 0x00df7f60

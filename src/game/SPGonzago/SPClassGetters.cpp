@@ -455,3 +455,12 @@ SP::cEmpire * SP::cSPMission::GetOwnerEmpire() const
 
 // Globals this file owns
 extern "C" void * g_16dcd54 = 0;   // 0x016dcd54
+
+// SP::cStarRecord's position getter, which SPGalaxyGameEntry.cpp calls. Retail's linker folded it into 0x005c65e0, a
+// function with the same code (SP::cCivData::GetCities), so it has no address of its own.
+struct GamePoint_00df7ce0;
+struct GameStar_00df7ce0 {
+    char mData[0x3c];                           // the position follows, at +0x3c
+    const GamePoint_00df7ce0* GetPosition();
+};
+const GamePoint_00df7ce0* GameStar_00df7ce0::GetPosition() { return (const GamePoint_00df7ce0*)(mData + 0x3c); }

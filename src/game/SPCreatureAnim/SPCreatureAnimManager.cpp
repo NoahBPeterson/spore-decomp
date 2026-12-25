@@ -2214,7 +2214,9 @@ struct QueuedBlender_s00a0_0980 {
                               uint a6, uint a7, float a8); // 00a010c0
     void FUN_00a01050(unsigned int);  // 0x00a01050
 };
+struct RefB;
 struct XC {
+    int   CountRefs(RefB* object);               // 0x009aa820
     void* FUN_009a34a0();
     void  FUN_009a3220(uint, uint, uint);
     void  FUN_00a00670(bool, int);
@@ -8624,114 +8626,120 @@ unsigned SL71::v0a600()
     return 1;
 }
 
+// The reference holders of an animating creature.
+static __forceinline void ReleaseHeld_00a0a6d0(cAnimatingCreature_s00a0_4d20* p) { p->Release(); }
+static __forceinline void ReleaseHeld_00a0a6d0(creature_instance_data* p) { ((nSPCreatureAnim::creature_instance_data*)p)->Release(); }
+static __forceinline void ReleaseHeld_00a0a6d0(creature_static_data* p) { ((nSPCreatureAnim::creature_static_data_s009c_1f60*)p)->Release(); }
+static __forceinline void AddHeld_00a0a6d0(creature_static_data* p) { ((S_009b3450*)p)->f(); }
+static __forceinline void AddHeld_00a0a6d0(ModelHandle* p) { ++p->mRefCount; }
+static __forceinline void ReleaseHeld_00a0a6d0(ModelHandle* p)
+{
+    if (p->mRefCount > 1)
+        --p->mRefCount;
+    else
+        p->mpOwner->ReleaseModel(p, ((unsigned)p->mFlags >> 31) & 1);
+}
+template <class T> struct HeldMember_00a0a6d0 {
+    T* mpObject;
+    __forceinline void Clear()
+    {
+        T* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            ReleaseHeld_00a0a6d0(old);
+        }
+    }
+};
+template <class T> struct Held_00a0a6d0 {
+    T* mpObject;
+    __forceinline Held_00a0a6d0() : mpObject(0) {}
+    __forceinline Held_00a0a6d0(T* p) : mpObject(p) { if (mpObject) AddHeld_00a0a6d0(mpObject); }
+    __forceinline ~Held_00a0a6d0() { if (mpObject) ReleaseHeld_00a0a6d0(mpObject); }
+    __forceinline void operator=(T* p)
+    {
+        if (p != mpObject) {
+            if (p)
+                AddHeld_00a0a6d0(p);
+            T* const old = mpObject;
+            mpObject = p;
+            if (old)
+                ReleaseHeld_00a0a6d0(old);
+        }
+    }
+};
+struct Creature_00a0a6d0 {                      // anim_creature, as its removal sees it
+    char pad000[0x15c];
+    HeldMember_00a0a6d0<cAnimatingCreature_s00a0_4d20> mOwner;      // +0x15c
+    char pad160[0x17c - 0x160];
+    HeldMember_00a0a6d0<creature_instance_data> mInstance;          // +0x17c
+    Counted* mpModelRef;                        // +0x180
+    queued_blender_s00a0_aca0* mpBlender;       // +0x184
+    char pad188[0x194 - 0x188];
+    int  mIndex;                                // +0x194
+};
+struct World_00a0a6d0 {                         // cSPCreatureAnimWorld
+    char pad00[0x1c];
+    char* mpCache;                              // +0x1c
+    char pad20[4];
+    void** mpCreatures;                         // +0x24
+};
+
 // @ 0x00a0a6d0
+// Takes a creature out of the world, and drops its shared data when nothing but the caches still holds it.
 void SL71::v0a6d0(void* a2)
 {
-    char* self = (char*)this;
-    anim_creature* c = (anim_creature*)a2;
-    if (c == 0 || c->instance == 0)
+    Creature_00a0a6d0* const creature = (Creature_00a0a6d0*)a2;
+    if (!creature || !creature->mInstance.mpObject)
         return;
-    cAnimatingCreature_s00a0_4d20* pOldOwner = *(cAnimatingCreature_s00a0_4d20**)((char*)c + 0x15c);
-    if (pOldOwner)
-    {
-        *(void**)((char*)c + 0x15c) = 0;
-        pOldOwner->Release();
-    }
-    creature_instance_data* pSub = *(creature_instance_data**)((char*)c->instance + 0x294);
-    if (pSub)
-    {
-        *(void**)((char*)c->instance + 0x294) = 0;
-        ((nSPCreatureAnim::creature_instance_data*)pSub)->Release();
-    }
-    creature_static_data* saved = c->instance->mpStatic;
-    if (saved)
-        ((S_009b3450*)saved)->f();
-    if (c->blender)
-    {
-        ((QueuedBlender_s009f_fa00*)c->blender)->ResetAll(1);
-        queued_blender_s00a0_aca0* qb = c->blender;
-        if (qb)
-        {
-            ((anim_qb*)qb)->~anim_qb();
-            operator delete[](qb);
+    creature->mOwner.Clear();
+    ((HeldMember_00a0a6d0<creature_instance_data>*)((char*)creature->mInstance.mpObject + 0x294))->Clear();
+    Held_00a0a6d0<creature_static_data> shared(creature->mInstance.mpObject->mpStatic);
+    if (creature->mpBlender) {
+        ((QueuedBlender_s009f_fa00*)creature->mpBlender)->ResetAll(1);
+        queued_blender_s00a0_aca0* const blender = creature->mpBlender;
+        if (blender) {
+            ((anim_qb*)blender)->~anim_qb();
+            operator delete[](blender);
         }
-        c->blender = 0;
+        creature->mpBlender = 0;
     }
-    if (c->instance->model == 0)
+    if (!creature->mInstance.mpObject->model && creature->mpModelRef)
+        creature->mpModelRef->Release();
+    creature->mpModelRef = 0;
     {
-        Counted* pCounted = *(Counted**)((char*)c + 0x180);
-        if (pCounted)
-            pCounted->Release();
-    }
-    *(void**)((char*)c + 0x180) = 0;
-    creature_model_inst* obj = c->instance->model;
-    ModelHandle* keep = 0;
-    if (obj)
-    {
-        ModelHandle* inner = obj->mpModel;
-        if (inner)
-        {
-            inner->mRefCount++;
-            keep = inner;
+        Held_00a0a6d0<ModelHandle> model;
+        if (creature->mInstance.mpObject->model)
+            model = creature->mInstance.mpObject->model->mpModel;
+        creature_model_inst* const mesh = creature->mInstance.mpObject->model;
+        if (mesh) {
+            mesh->Destruct();
+            operator delete[](mesh);
         }
-    }
-    creature_model_inst* pModel = c->instance->model;
-    if (pModel)
-    {
-        pModel->Destruct();
-        operator delete[](pModel);
-    }
-    c->instance->model = 0;
-    ModelHandle* pKeep = keep;
-    keep = 0;
-    if (pKeep)
-    {
-        if (pKeep->mRefCount > 1)
-            pKeep->mRefCount--;
-        else
-            pKeep->mpOwner->ReleaseModel(pKeep, ((unsigned)pKeep->mFlags >> 31) & 1);
-    }
-    ((nSPCreatureAnim::creature_instance_data*)c->instance)->Deactivate();
-    if (c->instance)
-    {
-        creature_instance_data* pInst = c->instance;
-        c->instance = 0;
-        ((nSPCreatureAnim::creature_instance_data*)pInst)->Release();
-    }
-    if (saved)
-    {
-        int iVar6 = FUN_009aa820((int)saved);
-        int lc = FUN_009a37e0((int)saved);
-        lc = iVar6 + 1 + lc;
-        CacheNode* pNode;
-        char* cache = *(char**)(self + 0x1c);
-        ((RBTreeHead*)(cache + 0x18))->FindLower((void**)&pNode, (unsigned int*)((const uint64_t*)((char*)saved + 0x310)));
-        bool b = (char*)pNode != cache + 0x1c;
-        if (b)
-            lc += 1;
-        if (saved->refcount == lc)
-        {
-            *((uint8*)saved + 0x34c) = 1;
-            if (!b)
-            {
-                nSPCreatureAnim::FUN_009a3f50((int)saved, 0xffffffff);
-                creature_static_data* pS = saved;
-                saved = 0;
-                ((nSPCreatureAnim::creature_static_data_s009c_1f60*)pS)->Release();
+        creature->mInstance.mpObject->model = 0;
+        model = 0;
+        ((nSPCreatureAnim::creature_instance_data*)creature->mInstance.mpObject)->Deactivate();
+        creature->mInstance.Clear();
+        if (shared.mpObject) {
+            int holders = ((XC*)gBakedAnimManager)->CountRefs((RefB*)shared.mpObject) + FUN_009a37e0((int)shared.mpObject) + 1;
+            char* const cache = ((World_00a0a6d0*)this)->mpCache;
+            bool cached = false;
+            void* found;
+            ((RBTreeHead*)(cache + 0x18))->FindLower(&found, (unsigned int*)&shared.mpObject->cache_key);
+            if (found != cache + 0x1c) {
+                ++holders;
+                cached = true;
+            }
+            if (shared.mpObject->refcount == holders) {
+                *((char*)shared.mpObject + 0x34c) = 1;
+                if (!cached) {
+                    nSPCreatureAnim::FUN_009a3f50((int)shared.mpObject, 0xffffffff);
+                    shared = 0;
+                }
             }
         }
+        ((World_00a0a6d0*)this)->mpCreatures[creature->mIndex] = 0;
+        ((cAnimatingCreature_s00a0_4d20*)creature)->Release();
     }
-    (*(int**)(self + 0x24))[c->creatureCount] = 0;
-    ((cAnimatingCreature_s00a0_4d20*)c)->Release();
-    if (keep)
-    {
-        if (keep->mRefCount > 1)
-            keep->mRefCount--;
-        else
-            keep->mpOwner->ReleaseModel(keep, ((unsigned)keep->mFlags >> 31) & 1);
-    }
-    if (saved)
-        ((nSPCreatureAnim::creature_static_data_s009c_1f60*)saved)->Release();
 }
 
 // a property's word, or the default when it is not a number

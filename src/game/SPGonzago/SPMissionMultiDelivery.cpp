@@ -1845,8 +1845,8 @@ tItemInfo_s00c5_7570* __thiscall tItemInfo_s00c5_7570::FUN_00c57a80(cMissionTarg
 }
 }  // namespace SP
 
-// @ 0x00c57ad0
 namespace SP {
+struct DeliveryPoint_00c57ad0 { float x, y, z; };         // a position, copied whole
 struct DeclareParam_s00c5_7ad0 {
     uint32_t mA;                                         // +0x00
     uint32_t mB;                                         // +0x04
@@ -1854,7 +1854,7 @@ struct DeclareParam_s00c5_7ad0 {
 };
 struct ArtifactParams_s00c5_7ad0 {                       // argument of SpawnArtifact
     uint32_t mKey;                                       // +0x00
-    float    mPosition[3];                               // +0x04
+    DeliveryPoint_00c57ad0 mPosition;                    // +0x04
     uint16_t mCount;                                     // +0x10
     uint8_t  mPad12;                                     // +0x12
     uint8_t  mKind;                                      // +0x13 (unset, 5 is stored at +0x12)
@@ -1909,68 +1909,72 @@ extern "C" cSpaceGame_s00c5_7ad0* __cdecl SpaceGameGet() throw(...);    // 0x010
 extern "C" bool __cdecl FUN_004eb930(const DeclareParam_s00c5_7ad0& rA, const DeclareParam_s00c5_7ad0& rB) throw(...);   // 0x004eb930
 }  // namespace SP
 namespace SP {
+static __forceinline void* FindDeliveryEntry_00c57ad0(uint32_t nEmpire, cStarRecordRef* pStar, cSPMissionMultiDelivery_s00c5_62b0* pMission)
+{
+    return CommManager_s00c5_7ad0()->FindEntry(nEmpire, (uint32_t)((::cStarRecordRef_s00ce_6950*)pStar)->GetCommContext(), pMission, -1, -1);
+}
+static __forceinline void AddDeliveryEntry_00c57ad0(uint32_t nEmpire, cStarRecordRef* pStar, cSPMissionMultiDelivery_s00c5_62b0* pMission)
+{
+    CommManager_s00c5_7ad0()->AddEntry(nEmpire, (uint32_t)((::cStarRecordRef_s00ce_6950*)pStar)->GetCommContext(), pMission->GetCommData(0x29cc3817, (int32_t)pMission, 0, false));
+}
+}  // namespace SP
+
+// @ 0x00c57ad0
+namespace SP {
+// An offer was dropped on a buyer's planet, or a planet was entered that a delivery waits on.
 bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessage, void* pData)
 {
-    cDeliveryHandler_s00c5_7ad0* pHandler = (cDeliveryHandler_s00c5_7ad0*)this;
-    cSPMissionMultiDelivery_s00c5_62b0* pMission = (cSPMissionMultiDelivery_s00c5_62b0*)((char*)this - 0x34);
-    if (nMessage == 0x248975f) {
-        tPickupInfo* pInfo = pMission->GetItemInfoForPlanet(((MsgPlanet_s00c5_7ad0*)pData)->mpPlanet);
-        if (pInfo != 0 && !pInfo->mbPickedUp) {
-            cSpawner_s00c5_7ad0* pSpawner = SpaceGameGet()->GetAvatar();
-            if (pSpawner != 0) {
-                ArtifactParams_s00c5_7ad0 params;
-                params.mKey = pHandler->mItemDefinition.mA;
-                params.mPosition[0] = pInfo->mPosition[0];
-                params.mPosition[1] = pInfo->mPosition[1];
-                params.mPosition[2] = pInfo->mPosition[2];
-                params.mField18 = 0;
-                params.mField1C = 0;
-                params.mField20 = 0;
-                params.mField24 = 0;
-                params.mCount = 1;
-                params.mPad12 = 5;
-                params.mScale = 0.0f;
-                params.mField28 = 0x28;
-                cArtifact_s00c5_7ad0* pArtifact = ((cArtifact_s00c5_7ad0*)((::cSPSimPlanetHighLOD_s00ff_5d20*)pSpawner)->SpawnArtifact((cArtifactParams*)&params));
-                const float* pPosition;
-                if (pArtifact != 0) {
-                    pPosition = pArtifact->mSpatial.GetPosition();
-                    pInfo->mPosition[0] = pPosition[0];
-                    pInfo->mPosition[1] = pPosition[1];
-                    pInfo->mPosition[2] = pPosition[2];
-                } else {
-                    pInfo->mPosition[0] = gDeliveryItemDefaultPosition.x;
-                    pInfo->mPosition[1] = gDeliveryItemDefaultPosition.y;
-                    pInfo->mPosition[2] = gDeliveryItemDefaultPosition.z;
-                }
-            }
-        }
-    } else if (nMessage == 0x3029f11) {
-        tPickupInfo* pInfo = pMission->GetItemInfoForPlanet(SP::GetActivePlanet());
-        if (pInfo != 0 && ((MsgEnter_s00c5_7ad0*)pData)->mpSource != 0) {
-            cPlanetFinder_s00c5_7ad0* pFinder = (cPlanetFinder_s00c5_7ad0*)((MsgEnter_s00c5_7ad0*)pData)->mpSource->Query(0x2dd8c33);
-            if (pFinder != 0) {
-                DeclareParam_s00c5_7ad0 declare = pFinder->mDeclare;
+    cDeliveryHandler_s00c5_7ad0* const pHandler = (cDeliveryHandler_s00c5_7ad0*)this;
+    switch (nMessage) {
+    case 0x3029f11: {
+        void* const pActive = SP::GetActivePlanet();
+        cSPMissionMultiDelivery_s00c5_62b0* const pMission = (cSPMissionMultiDelivery_s00c5_62b0*)((char*)this - 0x34);
+        tPickupInfo* const pInfo = pMission->GetItemInfoForPlanet(pActive);
+        if (pInfo) {
+            IQuery_s00c5_7ad0* const pSource = ((MsgEnter_s00c5_7ad0*)pData)->mpSource;
+            cPlanetFinder_s00c5_7ad0* const pFinder = pSource ? (cPlanetFinder_s00c5_7ad0*)pSource->Query(0x2dd8c33) : 0;
+            if (pFinder) {
+                const DeclareParam_s00c5_7ad0 declare = pFinder->mDeclare;
                 if (FUN_004eb930(declare, pHandler->mItemDefinition)) {
                     pInfo->mbPickedUp = true;
-                    pInfo->mPosition[0] = gDeliveryItemDefaultPosition.x;
-                    pInfo->mPosition[1] = gDeliveryItemDefaultPosition.y;
-                    pInfo->mPosition[2] = gDeliveryItemDefaultPosition.z;
-                    cPlanet_s00c5_62b0* pPlanet = pHandler->mpRunnerItems->mpPlanet.mpObject;
-                    cEmpire_s00c5_62b0* pEmpire = ((cEmpire_s00c5_62b0*)((::CPlanet*)pPlanet)->FUN_00c71e30());
-                    uint32_t nEmpireKey = pEmpire->mKey;
-                    cStarRecordRef* pStar = pPlanet->mpStarRecord;
-                    void* pEntry = CommManager_s00c5_7ad0()->FindEntry(nEmpireKey, ((uint32_t)((::cStarRecordRef_s00ce_6950*)pStar)->GetCommContext()), pMission, -1, -1);
-                    if (pEntry == 0) {
-                        void* pComm = pMission->GetCommData(0x29cc3817, 0, pMission, false);
-                        CommManager_s00c5_7ad0()->AddEntry(nEmpireKey, ((uint32_t)((::cStarRecordRef_s00ce_6950*)pStar)->GetCommContext()), pComm);
-                    }
+                    (DeliveryPoint_00c57ad0&)pInfo->mPosition = (const DeliveryPoint_00c57ad0&)gDeliveryItemDefaultPosition;
+                    cPlanet_s00c5_62b0* const pPlanet = pHandler->mpRunnerItems->mpPlanet.mpObject;
+                    cEmpire_s00c5_62b0* const pEmpire = (cEmpire_s00c5_62b0*)((::CPlanet*)pPlanet)->FUN_00c71e30();
+                    if (!FindDeliveryEntry_00c57ad0(pEmpire->mKey, pPlanet->mpStarRecord, pMission))
+                        AddDeliveryEntry_00c57ad0(pEmpire->mKey, pPlanet->mpStarRecord, pMission);
                     ((::cSPMission_s00c4_7a10*)pMission)->TriggerUIUpdate();
                 }
             }
         }
+        break;
     }
-    return ((SP::cSPMission*)pHandler)->SP::cSPMission::HandleMessage(nMessage, pData);
+    case 0x248975f: {
+        tPickupInfo* const pInfo = ((cSPMissionMultiDelivery_s00c5_62b0*)((char*)this - 0x34))->GetItemInfoForPlanet(((MsgPlanet_s00c5_7ad0*)pData)->mpPlanet);
+        if (pInfo && !pInfo->mbPickedUp) {
+            cSpawner_s00c5_7ad0* const pSpawner = SpaceGameGet()->GetAvatar();
+            if (pSpawner) {
+                ArtifactParams_s00c5_7ad0 params;
+                params.mKey = pHandler->mItemDefinition.mA;
+                params.mPosition = (const DeliveryPoint_00c57ad0&)pInfo->mPosition;
+                params.mField1C = 0;
+                params.mField20 = 0;
+                params.mField24 = 0;
+                params.mField28 = 0x28;
+                params.mCount = 1;
+                params.mPad12 = 5;
+                params.mScale = 0.0f;
+                params.mField18 = 0;
+                cArtifact_s00c5_7ad0* const pArtifact = (cArtifact_s00c5_7ad0*)((::cSPSimPlanetHighLOD_s00ff_5d20*)pSpawner)->SpawnArtifact((cArtifactParams*)&params);
+                if (pArtifact)
+                    (DeliveryPoint_00c57ad0&)pInfo->mPosition = *(const DeliveryPoint_00c57ad0*)pArtifact->mSpatial.GetPosition();
+                else
+                    (DeliveryPoint_00c57ad0&)pInfo->mPosition = (const DeliveryPoint_00c57ad0&)gDeliveryItemDefaultPosition;
+            }
+        }
+        break;
+    }
+    }
+    return ((SP::cSPMission*)((char*)this - 0x34))->SP::cSPMission::HandleMessage(nMessage, pData);
 }
 }  // namespace SP
 
