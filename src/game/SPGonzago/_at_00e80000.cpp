@@ -68,7 +68,7 @@ struct Vector3_s00e8_5dc0 {
   Vector3_s00e8_5dc0(const Vector3_s00e8_5dc0& v) : x(v.x), y(v.y), z(v.z) {}
   Vector3_s00e8_5dc0 operator+(const Vector3_s00e8_5dc0& v) const { return Vector3_s00e8_5dc0(x + v.x, y + v.y, z + v.z); }
   Vector3_s00e8_5dc0 operator-(const Vector3_s00e8_5dc0& v) const { return Vector3_s00e8_5dc0(x - v.x, y - v.y, z - v.z); }
-  Vector3_s00e8_5dc0 operator*(float f) const { return Vector3_s00e8_5dc0(x * f, y * f, z * f); }
+  Vector3_s00e8_5dc0 operator*(const float& f) const { return Vector3_s00e8_5dc0(x * f, y * f, z * f); }
 };
 struct Matrix3 {
   Vector3_s00e8_5dc0 r[3];
@@ -292,7 +292,8 @@ void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float
 {
   *center = kZeroVector_16c4584;
   for (int i = 0; i < n; ++i) {
-    Vector3_s00e8_5dc0 w = positions[i] * masses[i];
+    const Vector3_s00e8_5dc0& position = positions[i];
+    Vector3_s00e8_5dc0 w = position * masses[i];
     center->x = center->x + w.x;
     center->y = center->y + w.y;
     center->z = center->z + w.z;
