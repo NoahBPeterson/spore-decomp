@@ -55,3 +55,4 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?DoInsertValue@KeyTree_s0103_c6b0@@QAE?AUKeyIterator_s0103_c6b0@@U2@ABUResourceKey_s0103_c3a0@@UUniqueTag_s0103_c6b0@@@Z  0103c6b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?f_0103a630@A630@@QAE_NPAXUVec3i@@@Z  0103a630  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103dbd0@cPaletteHost@@QAEXE@Z  0103dbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?AdjustTradeValue@cSPSpaceTrading@SP@@QAEH_NPAUcSpaceInventoryItem@@@Z  01039d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

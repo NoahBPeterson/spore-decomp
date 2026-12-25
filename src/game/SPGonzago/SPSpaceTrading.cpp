@@ -2445,7 +2445,7 @@ int SP::cSPSpaceTrading::GetTradeBalance()
 // @ 0x01039d20
 int SP::cSPSpaceTrading::AdjustTradeValue(bool bSetCountToOne, cSpaceInventoryItem* pItem)
 {
-    int itemCount = pItem->mItemCount;
+    const int itemCount = pItem->mItemCount;
     if (bSetCountToOne)
         pItem->mItemCount = 1;
     int value = 0;
@@ -2467,11 +2467,7 @@ int SP::cSPSpaceTrading::AdjustTradeValue(bool bSetCountToOne, cSpaceInventoryIt
             --value;
     }
     int index = pInventory->IndexOf(pItem->mItemType, pItem->GetItemID());
-    if (index == -1) {
-        if (!bSetCountToOne) {
-            pItem->mItemCount = itemCount;
-            return value;
-        }
+    if (index == -1 && bSetCountToOne) {
         bool bFound = false;
         if (!pItem->mTradeState) {
             int userCount = mUserItems.size();
@@ -2486,10 +2482,8 @@ int SP::cSPSpaceTrading::AdjustTradeValue(bool bSetCountToOne, cSpaceInventoryIt
         }
         if (!bFound)
             ++value;
-    } else if (!bSetCountToOne && pItem->mItemCount >= pInventory->GetItemEntry(index)->mItemCount) {
+    } else if (index >= 0 && !bSetCountToOne && pItem->mItemCount >= pInventory->GetItemEntry(index)->mItemCount) {
         --value;
-        pItem->mItemCount = itemCount;
-        return value;
     }
     pItem->mItemCount = itemCount;
     return value;

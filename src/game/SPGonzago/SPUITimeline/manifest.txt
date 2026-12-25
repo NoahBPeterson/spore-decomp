@@ -69,3 +69,4 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?UpdateRange@EntryPanel_s00e4_00f0@@QAEXXZ  00e40250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FindNextTrack@cSPUITimeline_s00e3_a990@@QAEPAVIWindow@UTFWin@EA@@MPAM@Z  00e3a990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FindPreviousTrack@cSPUITimeline_s00e3_a990@@QAEPAVIWindow@UTFWin@EA@@MPAM@Z  00e3aac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e3be20@cUIManager@@QAEXIMMMMMMMMMD@Z  00e3be20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
