@@ -26,3 +26,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?RemoveRecord@DatabasePackedFile@@QAE_NPBVKey@ResourceMan@EA@@@Z  006bcd70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?ReadHeader@DatabasePackedFile@@QAE_NXZ  006bc7a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?WriteHeader@DatabasePackedFile@@QAE_NXZ  006bc970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?MakeIndexModifiable@DatabasePackedFile@@QAEXXZ  006bc1b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

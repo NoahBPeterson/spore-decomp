@@ -1788,28 +1788,15 @@ bool ToXmlScenarioClassAct(void* writer, const char* name, void* value)
 }
 
 // @ 0x00f28880
-extern "C" int fn28880(ISer* ser, const char* name, TextObj* obj) throw(...)
+extern "C" bool fn28880(ISer* ser, const char* name, TextObj* obj) throw(...)
 {
-  if (obj != 0) {
-    bool empty;
-    if (obj->id28 == 0 || obj->id24 == 0) {
-      empty = (obj->ws.b == obj->ws.e);
-    } else {
-      const wchar_t* p = obj->cs.c_str();
-      empty = (p[0] == 0);
-    }
-    if (!empty) {
-      String16 src;
-      WStr w;
-      buildName(name, &src, &w);
-      freeString16(src);
-      if (w.b != w.e) ser->s0(w.b);
-      const wchar_t* val =
-          (obj->id28 != 0 && obj->id24 != 0) ? obj->cs.c_str() : obj->ws.b;
-      ser->s3(val);
-      if (w.b != w.e) ser->s1(w.b);
-      freeWStr(w);
-    }
+  if (obj == 0 || obj->IsEmpty()) return 1;
+  {
+    Simulator::ScenarioFieldName field(
+        name ? EA::ConvertToString16(name, -1) : Simulator::ScenarioFieldName());
+    if (!field.empty()) ser->s0(field.c_str());
+    ser->s3((obj->id28 != 0 && obj->id24 != 0) ? obj->cs.c_str() : obj->ws.b);
+    if (!field.empty()) ser->s1(field.c_str());
   }
   return 1;
 }

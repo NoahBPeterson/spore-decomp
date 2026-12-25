@@ -476,3 +476,6 @@ struct EA {
     void* MainArguments(int); // 0x00838320
 };
 }
+
+// @ 0x01217240 __unwindfunclet$?OnRegister@cVolumeEffectCommand@@QAEXPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007eea90)

@@ -757,6 +757,7 @@ struct __declspec(novtable) ThirdBase {
 class cSound : public EA::Audio::SoundBase, public CurveSource, public ThirdBase {
 public:
     static void* operator new(unsigned int size); // 0x00a41cc0
+    static void operator delete(void* ptr, unsigned int size); // 0x00a41d00
     cSound();
     ~cSound();
 
@@ -3677,3 +3678,6 @@ float g_fDefaultTuneB = 0.01f;  // 0x013eb960
 
 // eastl's shared empty bucket array, as the fixed hash maps name it: a null bucket and the end marker.
 namespace FixedHash { void* gpEmptyBucketArray[2] = { 0, reinterpret_cast<void*>(~0u) }; }  // 0x0154df28
+
+// @ 0x01219e00 __unwindfunclet$?CreateSound@@YG_NPAPAVcSound@Audio@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a42670)

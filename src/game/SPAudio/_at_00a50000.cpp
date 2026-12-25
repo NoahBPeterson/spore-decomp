@@ -324,30 +324,35 @@ extern "C" void __cdecl FUN_00a52840(int a4, int a8, int a12, int a16, int a20)
 
 // ---- group externals (slice s00a52080) ----
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00a529e0
 void* __cdecl FUN_00a529e0(int a, int b, int argc, int* argv)
 {
-  void* inst = EA::Audio::Eapd::canvas_getcurrentinstance();
-  if (argc < 1 || *argv != 2)
-    return 0;
+  char* p = 0;
+  EA::Audio::Eapd::Instance* inst = static_cast<EA::Audio::Eapd::Instance*>(EA::Audio::Eapd::canvas_getcurrentinstance());
+  if (argc >= 1 && *argv == 2) {
   int v1 = argv[1];
   int v2 = argv[2];
-  char* p = (char*)EA::Audio::Eapd::pd_new(spGroupClass);
-  if (!p)
-    return 0;
-  void* out = EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
-  *(void**)(p + 0x28) = out;
-  *(int*)(p + 0x2c) = v1;
-  *(int*)(p + 0x30) = v2;
-  EA::Audio::Eapd::PgSymbol name = { v1, reinterpret_cast<const char*>(v2) };
-  int g = reinterpret_cast<int>(static_cast<EA::Audio::Eapd::Instance*>(inst)->CreateGroup(
-      name, argc - 1, reinterpret_cast<EA::Audio::Eapd::t_atom*>(argv + 3)));
-  *(int*)(p + 0x34) = g;
-  *(void**)(p + 0x38) = inst;
-  if (*(int*)(p + 0x28) != 0 && g != 0)
-    return p;
-  EA::Audio::Eapd::pd_free(p);
-  return 0;
+  p = (char*)EA::Audio::Eapd::pd_new(spGroupClass);
+  if (p) {
+    void* out = EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
+    *(void**)(p + 0x28) = out;
+    *(int*)(p + 0x2c) = v1;
+    *(int*)(p + 0x30) = v2;
+    EA::Audio::Eapd::PgSymbol name = { v1, reinterpret_cast<const char*>(v2) };
+    int g = reinterpret_cast<int>(inst->CreateGroup(
+        name, argc - 1, reinterpret_cast<EA::Audio::Eapd::t_atom*>(argv + 3)));
+    *(int*)(p + 0x34) = g;
+    *(void**)(p + 0x38) = inst;
+    _ReadWriteBarrier();
+    if (*(int*)(p + 0x28) == 0 || g == 0) {
+      EA::Audio::Eapd::pd_free(p);
+      p = 0;
+    }
+  }
+  }
+  return p;
 }
 
 // ---- GroupHelp::Init (slice s00a52080) ----

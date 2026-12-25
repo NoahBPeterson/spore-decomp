@@ -323,11 +323,17 @@ bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
 unsigned int ColorRGBToU32(const float* rgb);  // 0x00458a40
 namespace mig_0067a590 { unsigned int PackColor_67ac80(unsigned int, unsigned int, unsigned int, unsigned int); }  // 0x0067ac80
 namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }  // 0x00921340
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 struct UIntVecOut { void push_back(unsigned int const&); };  // 0x00454860
 struct PendingBatch { bool RemoveHandler(); };  // 0x004039f0
 struct C20Obj { void clear(); };  // 0x007b1950
 struct CursorTable { void SetFlag(int); };  // 0x00801930
-struct PoolRehashPolicy { int GetBucketCount(int); };  // 0x009213c0
+struct PoolRehashPolicy {
+    int GetBucketCount(int);  // 0x009213c0
+    int GetNextBucketCount(unsigned int);  // 0x00921360
+    void GetRehashRequired(unsigned char* out, int buckets, int elements, int adding);  // 0x00921440
+};
+#include "item_hash_table.h"
 struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };  // 0x00a16f40
 namespace ns00b318d0 { struct cGameTimeManager_s00b318d0 { bool TogglePauseGate(unsigned int); }; }  // 0x00b32280
 namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }  // 0x00ae09b0
@@ -2880,12 +2886,89 @@ struct cCreatureTriggerSystem {
     __forceinline void         ReadTrigger(cTriggerRec* rec) { ((void (__thiscall*)(void*, void*))&::FUN_00d46730)(this, rec); }                        // 0x00d46730
 };
 // The items of a set by category: an eastl::fixed_hash_map (CatMap in SPEditors/SPCollectableItems.cpp).
+struct cItemBig;                                // SPEditors/_at_00590000.cpp
+typedef eastl::hashtable_s0059_3840<cItemBig, eastl::fixed_hashtable_allocator> CatHashTable_s00d4_7630;   // DoRehash is 0x00594030
 struct cItemMap_s00d4_7630 {
     struct Empty { Empty() {} };
     cNodePool mPool;                            // +0x000
     u8        pad_34[0x888 - 0x34];             // +0x034
 
-    cItemMap_s00d4_7630(const Empty& hash = Empty(), const Empty& predicate = Empty());   // 0x00598470
+    // The constructor and the table set-up it calls, as in SPEditors/SPCollectableItems.cpp (CatMap).
+    struct RangeHash { RangeHash() {} };
+    struct RangedHash { RangedHash() {} };
+    struct ExtractKey { ExtractKey() {} };
+    struct RehashPolicy {
+        f32 mfMaxLoadFactor;
+        f32 mfGrowthFactor;
+        u32 mnNextResize;
+    };
+    struct RehashPolicyInit : RehashPolicy {
+        RehashPolicyInit(f32 maxLoadFactor, f32 growthFactor = 2.0f)
+        {
+            mfMaxLoadFactor = maxLoadFactor;
+            mfGrowthFactor = growthFactor;
+            mnNextResize = 0;
+        }
+    };
+    struct NodePoolInit : ::FixedPool {
+        void* mpHead;
+        void* mpNext;
+        void* mpBegin;
+        void* mpEnd;
+        u32   mnNodeSize;
+        void* mpOwner;
+    };
+    __declspec(noinline) cItemMap_s00d4_7630(const Empty& hash = Empty(), const Empty& predicate = Empty())   // 0x00598470
+    {
+        {
+            u8* const buffer = (u8*)this + 0x5c;
+            NodePoolInit pool;
+            pool.mpHead = 0;
+            pool.init(buffer, 0x720, 0xe4, 4, 0);
+            pool.mpBegin = buffer;
+            pool.mpEnd = buffer + 0x720;
+            pool.mnNodeSize = 0xe4;
+            pool.mpOwner = pad_34;
+            const int bucketCount = ::FixedHash::GetPrevBucketCount(9);
+            InitTable(bucketCount, hash, RangeHash(), RangedHash(), predicate, ExtractKey(), pool);
+        }
+        SetRehashPolicy(RehashPolicyInit(10000.0f));
+    }
+    __declspec(noinline) void InitTable(u32 bucketCount, const Empty&, const RangeHash&, const RangedHash&,
+                                        const Empty&, const ExtractKey&, const NodePoolInit& pool)            // 0x00594760
+    {
+        RehashPolicy& policy = *(RehashPolicy*)mPool.pad_10;
+        mPool.mCount = 0;
+        mPool.mField_0c = 0;
+        policy.mfMaxLoadFactor = 1.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        void* const buffer = pool.mpHead;
+        NodePoolInit* const nodes = (NodePoolInit*)&mPool.mpFreeHead;
+        nodes->mpHead = 0;
+        nodes->init((u8*)buffer, 0x720, 0xe4, 4, 0);
+        nodes->mpBegin = buffer;
+        nodes->mpEnd = (u8*)buffer + 0x720;
+        nodes->mnNodeSize = 0xe4;
+        nodes->mpOwner = pool.mpOwner;
+        if (bucketCount < 2) {
+            mPool.mField_0c = 0;
+            policy.mnNextResize = 0;
+            mPool.mCount = 1;
+            mPool.mpTail = &eastl::gpEmptyBucketArray;
+        } else {
+            mPool.mCount = ((::PoolRehashPolicy*)&policy)->GetNextBucketCount(bucketCount);
+            mPool.mpTail = DoAllocateBuckets(mPool.mCount);
+        }
+    }
+    void SetRehashPolicy(const RehashPolicy& policy)
+    {
+        *(RehashPolicy*)mPool.pad_10 = policy;
+        const u32 bucketCount = ((::PoolRehashPolicy*)&policy)->GetBucketCount(mPool.mField_0c);
+        if (bucketCount > mPool.mCount)
+            ((CatHashTable_s00d4_7630*)this)->DoRehash(bucketCount);
+    }
+    void** DoAllocateBuckets(u32 count);                                                  // 0x00593fc0
     void DoFreeNodes(void* buckets, u32 count);                                           // 0x00597b30
     ~cItemMap_s00d4_7630()
     {

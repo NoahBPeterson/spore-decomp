@@ -40,3 +40,4 @@
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?W6f6c30@cFilterChain@@QAEXPAUFilterTables@@PAUFilterOp@@HHHHH@Z  006f6c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?W6f71f0@cFilterChain@@QAEXPAUFilterTables@@PAUFilterOp@@HHHHH@Z  006f71f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?GetTimeOfDayNormalized@cFilterChain@@QAEMXZ  006f4580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  __unwindfunclet$?Init@cFilterChain@@QAE_NXZ$0  0120f5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

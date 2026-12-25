@@ -165,3 +165,5 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e67330@@YAXHHPAMMH@Z  00e67330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?insertAt@SoundMap@@QAEPAUSoundEntry@@PAU2@ABU2@@Z  00e65120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?operatorIndex@SoundMap@@QAEAAUcCollisionSound@SP@@ABH@Z  00e65790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sLevelGetTextureCoord@SP@@YAXHPAMPAI1@Z  00e5a850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e72e70@@YAXPAHH@Z  00e72e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

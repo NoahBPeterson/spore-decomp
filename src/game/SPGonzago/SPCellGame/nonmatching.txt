@@ -12,7 +12,6 @@
 00e59c10 105 other: conditional callback dispatch; complete. Retail branches to one tail block that calls FUN_00e50620 with EAX/ESI/EDI (`mov esi,<addr>; xor edi,edi; call`) and no stack argument, and loads the function pointer into ECX before the earlier tests. That is the /LTCG register ABI (docs/codegen.md 11.4); c2f: `order 5<2<...` is refused because our direct call is a memory edge the schedule cannot move.
 00e59ee0 451 SP::sUpdateFluidParticles: complete; loop body SSE schedule, prologue stack-frame shape and xmm4(0.0) placement differ (size mismatch)
 00e5a2a0 250 schedule: view-vector angle helper: complete; only the SIMD dot-product evaluation of the a- and b-vector differs, 392 vs 393 bytes (84 instructions each). Retail folds each product into the accumulators and stores the three components straight out of them; cl keeps one extra movss between the comiss and the store. Declaring vb before va, reversing the two vectors and merging the products into one expression all left the same schedule; c2force lists the reorder but refuses the order directives because the two blocks wait on each other.
-00e5a850 116 other: complete (same calls in order: sGetBoxSizeMultiplier2 cdecl, kLevelSize and gspCellGame loads, x87 mul/div, RoundToInt/cvtss2si pair, both wrap-and-clamp fixups); volatile temps force 32-bit float rounding at the original's store points. Retail rounds `1/size` into SSE (movss xmm0,1.0f; divss xmm0,[esp+8]) while cl emits x87 (fld1/fdivrp) for `1.0f / size`; /EHsc and /arch:SSE2 still give x87, and inlining the products into the calls is worse. The clamp tests are `test eax,eax; jg` in retail, `cmp eax,1; jge` here (cl folds `*out0 < 1`).
 00e61370 276 matrix->vector math operand order/scheduling differs; equiv FAIL: 1 ulp float difference in output
 00e63ac0 264 compact cell array (release dead parts): complete; loop/index register allocation differs
 00e643e0 50 notify cell-owner HUD: complete; arg/eval schedule and null-check layout differ
@@ -43,7 +42,6 @@
 00e725c0 327 link/attach ability: complete; consumes incoming ESI/EDI and pool call-site scheduling differs
 00e727e0 227 combine ability: complete; consumes incoming ESI/EDI
 00e72910 284 detach ability: complete; consumes incoming ESI/EDI
-00e72e70 58 ability-record writer (tag 0x27): complete; tag-boolean register choice (EDI vs EDX) and thiscall push/add ordering differ
 00e74a20 1162 complete (16 calls, same order); stack-slot sharing/spill order differs; callees e6d790/e868f0/e4f9d0 are static in the original (esi/edi/ecx/xmm0 register conventions) and declared cdecl here
 00e76af0 549 SP::sCreateLeakAttachment: rebuilt the facing-normalisation, the Matrix3FromFacingAndUp rotation, the cSPTransform compose and the FUN_00e74a20/sAttach sequence from the decompile, but the original's SSE/x87 register allocation and its inlined transform setup diverge (symbol 695 bytes vs ~640 for the original)
 00e76d70 547 SP::sCreateCellAttachment: the quaternion compose / Matrix3FromQuaternion path and the trailing sAttach were reconstructed from the decompile but do not reproduce the original's register allocation

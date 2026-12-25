@@ -4,7 +4,7 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Factory24@Mgr@@QAEHHHHH@Z  00920110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Factory1c@Mgr@@QAEHHHHH@Z  00920240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?HT_Destroy@@YIXPAPAUHTNode@@@Z  00920410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00920000.cpp  ?insert@HashTable@@QAE?AUHashIter@@ABUHashValue@@_N@Z  009205e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?insert@HashTable@@QAE?AUHashIter@@ABUGroupEntry_00920b30@@UFalseType_00920b30@@@Z  009205e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?ctor@EapdSymbolTable@@QAEPAU1@XZ  009206d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?ComponentAt@@YAPA_WPA_W0H@Z  00920da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?NormalizeSeparators@@YAPAURange@@PAU1@@Z  00920f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -92,3 +92,4 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ??1Condition_s009215c0@Thread@EA@@QAE@XZ  00921e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Create@Semaphore_s00922500@@SAPAV1@PAV1@@Z  009228c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?ShrinkHeap@MemPool_s009272c0@mig_009272c0@@QAEXXZ  00927700  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?LoadGroups@EapdSymbolTable@@QAE_NPAUEapdStream@@PAX@Z  00920b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

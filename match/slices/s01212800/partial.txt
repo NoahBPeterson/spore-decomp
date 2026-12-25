@@ -1,7 +1,6 @@
 # <va> <diff-bytes> <reason>
 01212800 76 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x15005ac); orphaned - enclosing fn EH prolog @0x7582b2; no standalone C++ source
 012129a0 43 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500750); orphaned - enclosing fn EH prolog @0x75b192; no standalone C++ source
-012129d0 50 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500784); orphaned - enclosing fn EH prolog @0x75d4b8; no standalone C++ source
 01212a70 132 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500898); orphaned - enclosing fn EH prolog @0x6eea12; no standalone C++ source
 01212d70 70 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500c14); orphaned - enclosing fn EH prolog @0x764822; no standalone C++ source
 01212dc0 50 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500c74); orphaned - enclosing fn EH prolog @0x764ce2; no standalone C++ source

@@ -5685,13 +5685,7 @@ void FUN_0120ce00(Frame fp)
                         (void*)FUN_00a65a90);
 }
 
-// @ 0x0120cea0  (FuncInfo 0x014fa6b8)
-void FUN_0120cea0(Frame fp)
-{
-    Del(fp, -0x20, g_tag_1403858);
-    Clean<SP::MutexLock>(fp, -0x20);
-    Clean<T_530670>(fp, -0x1c);
-}
+// @ 0x0120cea0 (source in match/slices/s00690da0/s00690da0.cpp)
 
 // @ 0x0120cf90  (FuncInfo 0x014fa7bc)
 void FUN_0120cf90(Frame fp)

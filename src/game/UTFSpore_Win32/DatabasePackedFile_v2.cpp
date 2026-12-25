@@ -459,29 +459,33 @@ void* DatabasePackedFile::AsInterface(uint32 id)
     return pSelf != 0 ? this : 0;
 }
 
+struct IndexLock_006bc1b0 {
+    EA::Thread::Mutex* mpMutex;
+    IndexLock_006bc1b0(EA::Thread::Mutex& mutex, const unsigned int& timeout) : mpMutex(&mutex) { mpMutex->Lock(timeout); }
+    ~IndexLock_006bc1b0() { mpMutex->Unlock(); }
+};
+
 // @ 0x006bc1b0
 void DatabasePackedFile::MakeIndexModifiable()
 {
-    EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
-    if (mpIndex != 0) {
-        if (mpIndex->IsModifiable())
-            return;
-    }
-    PFIndexV2* pNew = CreateIndexV(3);
-    if (mpIndex != 0) {
-        uint32 count = mpIndex->GetSize();
-        if (count != 0) {
-            void* pData = 0;
-            uint32 nSize = 0;
-            if (mpIndex->WriteToMemory(&pData, &nSize, count, 0)) {
-                pNew->ReadFromMemory(pData, nSize, count, 0);
-                mpAllocator->Free(pData, 0);
+    IndexLock_006bc1b0 lock(mIndexMutex, kMutexTimeout);
+    if (!(mpIndex && mpIndex->IsModifiable())) {
+        PFIndexV2* pNew = CreateIndexV(3);
+        if (mpIndex != 0) {
+            uint32 count = mpIndex->GetSize();
+            if (count != 0) {
+                void* pData = 0;
+                uint32 nSize = 0;
+                if (mpIndex->WriteToMemory(&pData, &nSize, count, 0)) {
+                    pNew->ReadFromMemory(pData, nSize, count, 0);
+                    mpAllocator->Free(pData, 0);
+                }
             }
+            DestroyIndexV(mpIndex);
         }
-        DestroyIndexV(mpIndex);
+        mpIndex = pNew;
+        RebuildHoleTableV();
     }
-    mpIndex = pNew;
-    RebuildHoleTableV();
 }
 
 // @ 0x006bc2d0

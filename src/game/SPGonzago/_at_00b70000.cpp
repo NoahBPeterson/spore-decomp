@@ -1132,6 +1132,16 @@ struct HtEntry { u32 lo; u32 hi; Obj* obj; };
 struct HtResult { HtIter it; };
 struct TrueTag {};      // eastl::true_type: no user ctor, so it is stored as a zero byte
 class cPoolHolderA { public: void Resize(uint32_t n); };   // 0x00b5d220 SPGonzago/_at_00b50000.cpp
+struct HtKey { u32 lo; u32 hi; };
+inline bool operator==(const HtKey& a, const HtKey& b) { return *(const unsigned __int64*)&a == *(const unsigned __int64*)&b; }
+struct HtPos {
+    HtNode* node; HtNode** bucket;
+    HtPos(HtNode* n, HtNode** b) : node(n), bucket(b) {}
+    HtPos(const HtPos& o) : node(o.node), bucket(o.bucket) {}
+    explicit HtPos(HtNode** b) : node(*b), bucket(b) {}
+    void increment_bucket() { ++bucket; while (*bucket == 0) ++bucket; node = *bucket; }
+};
+struct HtPair { HtPos first, second; HtPair(const HtPos& x, const HtPos& y) : first(x), second(y) {} };
 struct HashTable {      // eastl fixed hashtable header (full object is 0x43c bytes, see SpawnTable)
     u32      mUnk00;             // +0x00
     HtNode** mpBucketArray;      // +0x04  mBucketCount + 1 slots, the spare one is the end sentinel
@@ -1139,6 +1149,8 @@ struct HashTable {      // eastl fixed hashtable header (full object is 0x43c by
     u32      mElementCount;      // +0x0c
     void Insert(HtResult* out, HtEntry* e, TrueTag t);       // 0x00b75240 thiscall ret 0xc
     void Erase(HtResult* out, HtIter first, HtIter last); // 0x00b764e0 thiscall ret 0x14
+    __forceinline HtNode* DoFindNode(HtNode* p, const unsigned __int64& key) { for (; p; p = p->next) { if (key == *(const unsigned __int64*)&p->lo) return p; } return 0; }
+    struct HtPair Find(const unsigned __int64& key);
     HtResult* Find(HtResult* out, const u32* pKey);         // 0x00b746a0 thiscall ret 8
     HtResult* EndResult(HtResult* out);
     HtResult* FoundResult(HtResult* out, HtNode** bucket, HtNode* node);
@@ -4017,39 +4029,20 @@ void __stdcall FUN_00b74590(int self)
 }
 
 // @ 0x00b746a0
-HtResult* HashTable::Find(HtResult* out, const u32* pKey)
+HtPair HashTable::Find(const unsigned __int64& key)
 {
-    int* const pOut = (int*)out;
-    HtNode** const bucket = mpBucketArray + (pKey[0] % mBucketCount);
-    HtNode* node = *bucket;
-    if (node != 0) {
-        do {
-            if (pKey[0] == node->lo && pKey[1] == node->hi) {
-                HtNode* nx = node->next;
-                while (nx != 0 && pKey[0] == nx->lo && pKey[1] == nx->hi)
-                    nx = nx->next;
-                HtNode** slot = bucket;
-                if (nx == 0) {
-                    slot = bucket + 1;
-                    while (*slot == 0) ++slot;
-                    nx = *slot;
-                }
-                pOut[1] = (int)bucket;
-                pOut[0] = (int)node;
-                pOut[2] = (int)nx;
-                pOut[3] = (int)slot;
-                return out;
-            }
-            node = node->next;
-        } while (node != 0);
+    const u32 n = (u32)key % mBucketCount;
+    HtNode** const head = mpBucketArray + n;
+    HtNode* pNode = DoFindNode(*head, key);
+    if (pNode) {
+        HtNode* p1 = pNode->next;
+        for (; p1; p1 = p1->next) { if (!(key == *(const unsigned __int64*)&p1->lo)) break; }
+        HtPos first(pNode, head);
+        HtPos last(p1, head);
+        if (!p1) last.increment_bucket();
+        return HtPair(first, last);
     }
-    HtNode** const endb = mpBucketArray + mBucketCount;
-    const int v = (int)*endb;
-    pOut[0] = v;
-    pOut[1] = (int)endb;
-    pOut[2] = v;
-    pOut[3] = (int)endb;
-    return out;
+    return HtPair(HtPos(mpBucketArray + mBucketCount), HtPos(mpBucketArray + mBucketCount));
 }
 
 // @ 0x00b74740
@@ -7501,10 +7494,11 @@ bool cPieMenuScreenPosition::GetPosition(float* outX, float* outY)
 // @ 0x00b7cb20
 bool cPieMenuScreenPosition::ShouldBeVisible()
 {
+    bool ret = false;
     PlanetModel_s00b7_bd50* planet = (PlanetModel_s00b7_bd50*)SP::PlanetModel();
-    if (!mpObject || !planet) return false;
+    if (mpObject && planet) {
     float* pos = (float*)VRet(mpObject, 0x2c);
-    float px = pos[0], py = pos[1], pz = pos[2];
+    float p[3]; p[0] = pos[0]; p[1] = pos[1]; p[2] = pos[2];
     VRetF(mpObject, 0x70);
     float f8 = ((const SP::cPlanetModel*)planet)->GetMinAltitude();
     ((GameData*)mpObject)->GetValue();
@@ -7512,11 +7506,12 @@ bool cPieMenuScreenPosition::ShouldBeVisible()
     Viewer* viewer = (Viewer*)VRet(app, 0x58);
     float cam[3];
     viewer->GetCameraLocationInfo(cam, 0, 0, 0);
-    float dx = cam[0] - px, dy = cam[1] - py, dz = cam[2] - pz;
-    float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
+    float d[3]; d[0] = cam[0] - p[0]; d[1] = cam[1] - p[1]; d[2] = cam[2] - p[2];
+    float dist = (float)sqrt((double)(d[2] * d[2] + d[1] * d[1] + d[0] * d[0]));
     if (dist < mBaseDistance) mBaseDistance = dist;
-    if (dist < mBaseDistance * 6.0f && dist < f8 * 2.0f) return true;
-    return false;
+        if (mBaseDistance * 6.0f > dist && f8 * 2.0f > dist) ret = true; else ret = false;
+    }
+    return ret;
 }
 
 // @ 0x00b7cc60
