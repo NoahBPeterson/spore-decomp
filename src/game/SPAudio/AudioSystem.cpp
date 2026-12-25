@@ -16,6 +16,7 @@ extern "C" char g_1452970[];
 #include "SP/cIReleaseCallback.h"
 #include "SP/cResourceBase.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/KeyFilter.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/Audio/Playlist.h"
 #include "EA/Audio/ResponseCurve.h"
@@ -4600,6 +4601,7 @@ struct PlugNode
 };
 struct PlugTable : FixedHashTable
 {
+	char pad34[0x370 - 0x34];         // the fixed node pool (Submix is 0x197c bytes: the new at 0x00a30865)
 	void Begin(PlugIter* out);        // 0x00594410
 	PlugTable(const TagA&, const TagB&);
 	~PlugTable();
@@ -4692,8 +4694,8 @@ struct RefCountTemplate
 };
 struct IMixable
 {
-	virtual void Mixable0();
-	virtual void Mixable1();
+	virtual int AddRef();
+	virtual int Release();
 	virtual void Mixable2();
 };
 struct SecondaryBase
@@ -13377,12 +13379,70 @@ void EA::Audio::System::SetProperty(unsigned int key, float value)
         node->val = value;
 }
 
+// The resource manager calls the audio system makes to enumerate resource keys and load the resources behind them.
+namespace AudioResources {
+struct KeyVector {                                   // eastl::vector<Key, sp_vector_allocator>
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    unsigned int mAllocator[2];
+    KeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct ResourceObject {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct IManager {                                    // EA::ResourceMan::Manager, the slots used here
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, ResourceObject** resource, void* user, void* database,
+                             void* factory, const EA::ResourceMan::Key* actualKey);                     // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual unsigned int GetKeyList(KeyVector* keys, EA::ResourceMan::KeyFilter* filter, void* databases);   // +0x38
+};
+struct SubmixKeyFilter : EA::ResourceMan::KeyFilter {   // vtable 0x01452a08: accepts resource type 0x02c9eff2
+    virtual bool IsKeyIncluded(const EA::ResourceMan::Key& key);                                        // 0x00a21200
+};
+typedef EA::AutoRefCount<Submix_s00a2_f660> SubmixRef;
+struct SubmixVector {                                // eastl::vector of SubmixRef, EA::Audio::System +0x119ba4
+    SubmixRef* mpBegin;
+    SubmixRef* mpEnd;
+    SubmixRef* mpCapacity;
+    __declspec(noinline) void push_back(const SubmixRef& submix)                                        // 0x00a2aac0
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SubmixRef(submix);
+        else
+            ((RcVector*)this)->DoInsertValue((RcPtr*)mpEnd, (const RcPtr*)&submix);
+    }
+};
+}
+
 // @ 0x00a30790
-int __cdecl FUN_00a30790(void)
+bool EA::Audio::System::StartupSubmixes()
 {
-    void* obj = vc0<void*>(0, 0x0);   // EA::Audio::Eapd::Debug::ObjectError()
-    (void)obj;
-    return 0;
+    using namespace AudioResources;
+    IManager* const manager = (IManager*)EA::ResourceMan::GetManager();
+    if (!manager)
+        return false;
+
+    SubmixKeyFilter filter;
+    KeyVector keys;
+    manager->GetKeyList(&keys, &filter, 0);
+    for (EA::ResourceMan::Key *it = keys.mpBegin, *end = keys.mpEnd; it != end; ++it) {
+        EA::AutoRefCount<ResourceObject> resource;
+        EA::ResourceMan::Key key = *it;
+        if (manager->GetResource(key, &resource.mpObject, 0, 0, 0, 0)) {
+            Submix_s00a2_f660* const newSubmix = new ("Audio", 0, 0, 0, 0) Submix_s00a2_f660;
+            SubmixRef submix(newSubmix);
+            if (((Submix_s00a2_af30*)newSubmix)->Init(resource.mpObject)) {
+                ((SubmixVector*)((char*)this + 0x119ba4))->push_back(submix);
+                vcall<void>(this, 0x16c, submix.mpObject);   // AddMixable
+            }
+        }
+    }
+    return true;
 }
 
 // @ 0x00a30940
