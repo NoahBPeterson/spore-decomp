@@ -27,6 +27,9 @@
 #include "cSPTransform.h"
 #include "cSPVector3.h"
 #include "SP/cGonzagoTimer.h"
+#include "EA/RefCountVTemplate.h"
+#include "EA/AutoRefCount.h"
+#include "eastl/map.h"
 #include "SP/cPropertyList.h"
 #include "SP/cDirectPropertyList.h"
 #include "EA/Messaging/Server.h"
@@ -2088,7 +2091,6 @@ public:
     u8     mFlag106;                       // +0x106
 public:
     void  CleanUp();                                    // 0x00d377f0
-    cScenarioEditModeInputStrategy* Construct();        // 0x00d37970
     void  Destroy();                                    // 0x00d37b60
 };
 // ---- items of slice s00d377f0 end
@@ -2489,12 +2491,77 @@ struct MWModelVector_s00d34230 {
     cMWModelPtr_s00d34230* mpBegin;
     cMWModelPtr_s00d34230* mpEnd;
     cMWModelPtr_s00d34230* mpCapacity;
+    MWModelVector_s00d34230() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
+// The parts of SP::cCreatureModeInputStrategy that its constructor builds.
+// eastl::map with the constructor the generated header lacks: rbtree() : mAnchor(), mnSize(0) { reset(); }
+struct cStrategyMap : public eastl::map<int, int> {      // 0x1c bytes
+    cStrategyMap() {
+        memset(&mAnchor, 0, sizeof(mAnchor));
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct cStrategyStateMaps {                      // primary base (+0x00)
+    virtual void s00();
+    cStrategyMap mTree4;                         // +0x04
+    cStrategyMap mTree20;                        // +0x20
+    cStrategyStateMaps() {}
+};
+// The base at +0x3c. Retail constructs it with an out-of-line call to 0x008014a0, which Spui/SmallFunctions.cpp
+// defines as CmdObjBase::BaseCtor: it is called by that name, from a constructor that stores no vtable of its own.
+struct CmdObjBase { CmdObjBase* BaseCtor(); };   // 0x008014a0
+struct __declspec(novtable) CmdObjPart {         // +0x3c
+    virtual void s00();
+    unsigned int mField04;
+    CmdObjPart() { reinterpret_cast<CmdObjBase*>(this)->BaseCtor(); }
+};
+struct IStrategyInterface44 {
+    virtual void s00();
+    IStrategyInterface44() {}
+};
+struct IStrategyListener48 {
+    virtual void s00();
+    IStrategyListener48() {}
+};
+struct cInputStrategyEffect { int AddRef(); int Release(); };
 namespace SP {
-class cCreatureModeInputStrategy {
+class cCreatureModeInputStrategy : public cStrategyStateMaps,
+                                   public CmdObjPart,
+                                   public IStrategyInterface44,
+                                   public IStrategyListener48,
+                                   public EA::RefCountVTemplate<int> {
 public:
-    unsigned char mPad00[0x58];
+    bool mbActive;                               // +0x54
     MWModelVector_s00d34230 mCreatureHitBoxes;   // +0x58
+    unsigned int mHitBoxAllocator[2];            // +0x64
+    cStrategyMap mCommandMap;                    // +0x6c
+    void* mpMessageServer;                       // +0x88
+    void* mpMessageHandler;                      // +0x8c
+    const unsigned int* mpMessageIds;            // +0x90
+    unsigned int mMessageIdCount;                // +0x94
+    int mMessagePriority;                        // +0x98
+    cGonzagoTimer mMouseDownTime;                // +0xa0
+    bool mbMoveOnRelease;                        // +0xc0
+    bool mbMouseMoved;                           // +0xc1
+    void* mpObjC4;                               // +0xc4
+    Vector3_s0059aed0 mGoalC8;                   // +0xc8
+    Vector3_s0059aed0 mGoalD4;                   // +0xd4
+    EA::AutoRefCount<cInputStrategyEffect> mpMovementGoalEffect;   // +0xe0
+    unsigned int mFieldE4[3];                    // +0xe4
+    EA::AutoRefCount<cInputStrategyEffect> mpObjF0;   // +0xf0
+    EA::AutoRefCount<cInputStrategyEffect> mpObjF4;   // +0xf4
+    unsigned int mFieldF8;                       // +0xf8
+    bool mbFieldFC;                              // +0xfc
+    float mField100;                             // +0x100
+    bool mbField104;                             // +0x104
+    bool mbField105;                             // +0x105
+    bool mbHoldMove;                             // +0x106
+
+    cCreatureModeInputStrategy();                // 0x00d37970
     void CleanUpCreatureHitBoxes();              // 0x00d34230
 };
 }
@@ -5025,74 +5092,26 @@ void cScenarioEditModeInputStrategy::CleanUp()
 }
 
 // @ 0x00d37970
-cScenarioEditModeInputStrategy* cScenarioEditModeInputStrategy::Construct()
+SP::cCreatureModeInputStrategy::cCreatureModeInputStrategy()
+    : EA::RefCountVTemplate<int>(0),
+      mbActive(true),
+      mpMessageServer(0),
+      mpMessageHandler(0),
+      mpMessageIds(0),
+      mMessageIdCount(0),
+      mMessagePriority(0),
+      mbMoveOnRelease(true),
+      mbMouseMoved(true),
+      mpObjC4(0),
+      mGoalC8(g_NoGoal),
+      mGoalD4(g_NoGoal),
+      mFieldF8(0x1002),
+      mbFieldFC(true),
+      mField100(0.0f),
+      mbField105(false),
+      mbHoldMove(true)
 {
-    mpVtbl = (void*)0x14771e0;
-
-    mTree4.mEnd = 0; mTree4.mCount = 0; mTree4.mField14 = 0;
-    mTree4.mSelf = &mTree4.mSelf;
-    mTree4.mEnd = &mTree4.mSelf;
-    mTree4.mCount = 0;
-    mTree4.mFlag = 0;
-    mTree4.mField14 = 0;
-
-    mTree20.mCount = 0; mTree20.mEnd = 0; mTree20.mField14 = 0;
-    mTree20.mSelf = &mTree20.mSelf;
-    mTree20.mEnd = &mTree20.mSelf;
-    mTree20.mCount = 0;
-    mTree20.mFlag = 0;
-    mTree20.mField14 = 0;
-
-    ((void(__thiscall*)(void*))0x008014a0)((char*)this + 0x3c);
-
-    mpSubVtbl44 = (void*)0x14426a0;
-    mpSubVtbl48 = (void*)0x13eb384;
-    mpSubVtbl4c = (void*)0x13ec458;
-    mField50 = 0;
-
-    mpVtbl = (void*)0x147a8b4;
-    mpSubVtbl3c = (void*)0x147a89c;
-    mpSubVtbl44 = (void*)0x147a880;
-    mpSubVtbl48 = (void*)0x147a870;
-    mpSubVtbl4c = (void*)0x147a860;
-
-    mFlag54 = 1;
-    mCreatureHitBoxes.mpBegin = 0;
-    mCreatureHitBoxes.mpEnd = 0;
-    mCreatureHitBoxes.mpCapacity = 0;
-
-    mTree6c.mEnd = 0; mTree6c.mCount = 0; mTree6c.mField14 = 0;
-    mTree6c.mSelf = &mTree6c.mSelf;
-    mTree6c.mEnd = &mTree6c.mSelf;
-    mTree6c.mCount = 0;
-    mTree6c.mFlag = 0;
-    mTree6c.mField14 = 0;
-
-    mpHandler88 = 0;
-    mHandler8c = 0;
-    mHandler90 = 0;
-    mHandler94 = 0;
-    mHandler98 = 0;
-    mTimerA0.Ctor();
-
-    mFlagC0 = 1;
-    mFlagC1 = 1;
-    mpObjC4 = 0;
-
-    mVecC8 = *(const RwVector3*)&SP::g_NoGoal;
-    mVecD4 = *(const RwVector3*)&SP::g_NoGoal;
-
-    mpObjE0 = 0;
-    mpObjF0 = 0;
-    mpObjF4 = 0;
-    mFieldF8 = 0x1002;
-    mFlagFc = 1;
-    mFloat100 = 0.0f;
-    mFlag105 = 0;
-    mFlag106 = 1;
-
-    ((void(__thiscall*)(void*))0x00d33c30)(this);
-    return this;
+    ((cCreatureModeInputStrategy_s00d3_2fd0*)this)->RegisterCommandHandlers();
 }
 
 // @ 0x00d37b60

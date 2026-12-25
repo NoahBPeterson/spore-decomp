@@ -577,7 +577,7 @@ struct cSPCameraControllerSolarSystem {
     bool  mbD4;                                // +0xd4
     void  FUN_01017170(float v);               // 0x01017170
     void  FUN_010171b0(float v);               // 0x010171b0
-    float FUN_010175b0(float v);               // 0x010175b0
+    float FUN_010175b0(int ctx, float v);      // 0x010175b0
 };
 struct H00b3d360 { __forceinline void FUN_00b7dec0() { ((Gm_s00b7daf0*)this)->FUN_00b7dec0(); } };                // 0x00b7dec0
 struct H00b3d2a0 { void FUN_00bb5990(); };                // 0x00bb5990
@@ -2806,16 +2806,30 @@ void cSPSimulatorSpaceGame::ChangeCameraByOffset(float a, float b)
 {
     cSPSimulatorSpaceGame* ufo = GetUFOSimulator();          // 0x00ffbe50
     ::cSPPlayerInventory* inv = (::cSPPlayerInventory*)ufo->GetPlayerInventory(); // 0x00a1ad60
-    bool blocked = false;
-    if (inv == 0)
-        blocked = true;
-    else if (inv->FUN_00c37170() != 0)                       // 0x00c37170
-        blocked = true;
-
-    if (blocked) {
+    if (inv == 0 || inv->FUN_00c37170() != 0) {              // 0x00c37170
         int ctx = GetUniverseContext();                      // 0x01021080
-        if (ctx == 0) {
+        switch (ctx) {
+        case 1:
+        case 2: {
             void* app = SP::App();                               // 0x0067dd10
+            void* frame = (*(PFNpv*)((char*)*(void**)app + 0x50))(app);
+            void* g = (*(PFNpv*)((char*)*(void**)frame + 0x38))(frame);
+            if (g != 0) {
+                cSPCameraControllerSolarSystem* cam =
+                    (cSPCameraControllerSolarSystem*)(*(PFNpvu*)((char*)*(void**)g + 0x0c))(g, 0x303154cc);
+                if (cam != 0) {
+                    cam->mf6c = a * 0.005f + cam->mf6c;
+                    cam->mf70 = b * 0.005f + cam->mf70;
+                    _ReadWriteBarrier();
+                    float lim = ((float (__cdecl*)(int, float))&FUN_01017010)(ctx, cam->mf68); // 0x01017010
+                    cam->mf70 = SseClamp(cam->mf70, 0.1f, lim);
+                    cam->mf80 = cam->mf70 - cam->FUN_010175b0(ctx, cam->mf68);  // 0x010175b0
+                }
+            }
+            break;
+        }
+        case 0: {
+            void* app = SP::App();
             void* frame = (*(PFNpv*)((char*)*(void**)app + 0x50))(app);
             void* g = (*(PFNpv*)((char*)*(void**)frame + 0x38))(frame);
             if (g != 0) {
@@ -2826,29 +2840,10 @@ void cSPSimulatorSpaceGame::ChangeCameraByOffset(float a, float b)
                     cam->FUN_010171b0(mfCamOffset_3c * b);   // 0x010171b0
                 }
             }
-        } else if (ctx > 0 && ctx < 3) {
-            void* app = SP::App();
-            void* frame = (*(PFNpv*)((char*)*(void**)app + 0x50))(app);
-            void* g = (*(PFNpv*)((char*)*(void**)frame + 0x38))(frame);
-            if (g != 0) {
-                cSPCameraControllerSolarSystem* cam =
-                    (cSPCameraControllerSolarSystem*)(*(PFNpvu*)((char*)*(void**)g + 0x0c))(g, 0x303154cc);
-                if (cam != 0) {
-                    cam->mf6c = a * 0.005f + cam->mf6c;
-                    cam->mf70 = b * 0.005f + cam->mf70;
-                    float lim = ((float (__cdecl*)(int, float))&FUN_01017010)(ctx, cam->mf68); // 0x01017010
-                    float v = cam->mf70;
-                    if (v < 0.1f) v = 0.1f;
-                    if (v > lim) v = lim;
-                    cam->mf70 = v;
-                    float r = cam->FUN_010175b0(cam->mf68);  // 0x010175b0
-                    cam->mf80 = cam->mf70 - r;
-                    return;
-                }
-            }
+            break;
+        }
         }
     }
-    return;
 }
 
 // ---- helpers for the interceptor-UFO update (slice s01003df0) ----
@@ -4984,10 +4979,12 @@ namespace s010091d0 {
 struct I91Ref { virtual void AddRef(); virtual void Release(); };
 struct A91Ref { I91Ref* mpObject; };
 struct V91AllocHeader { int mnCapacity; };
+struct UFOList91;
 struct V91 {
     A91Ref* mpBegin; A91Ref* mpEnd; A91Ref* mpCapacity;
     void DoInsertPtr(A91Ref* pos, const A91Ref& value) { ((void (__thiscall*)(void*, A91Ref*, const A91Ref&))mig_addr::FUN_00aea5d0)(this, pos, value); }   // 0x00aea5d0
     void DestroyListedUFOs(V91* p);                            // 0x01008600
+    __declspec(noalias) void DestroyListedUFOs(UFOList91* p);  // 0x01008600
     void Destroy() {
         for (A91Ref* p = mpBegin; p < mpEnd; ++p)
             if (p->mpObject) p->mpObject->Release();
@@ -5663,40 +5660,62 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::SolarSystemSpawnNPC_UFOs(float fChanc
         pPlanet->ReleaseObject();
 }
 
+// The list of UFOs to destroy: eastl::vector<intrusive_ptr<cSPGameDataUFO>> (0x14 bytes, two allocator dwords).
+namespace s010091d0 {
+struct UFOList91 {
+    A91Ref* mpBegin; A91Ref* mpEnd; A91Ref* mpCapacity;
+    int mAllocator[2];
+    __forceinline UFOList91() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    __forceinline ~UFOList91() {
+        for (A91Ref* p = mpBegin; p < mpEnd; ++p)
+            if (p->mpObject) p->mpObject->Release();
+        if (mpBegin && reinterpret_cast<V91AllocHeader*>(mpBegin)[-1].mnCapacity != 0)
+            ::operator delete[](mpBegin);
+    }
+    __declspec(noalias) void DoInsertPtr(A91Ref* pos, const A91Ref& value);   // 0x00aea5d0
+};
+static __forceinline void InsertDestroyUFO91(UFOList91& v, UFO91* p) {
+    A91Ref temp; temp.mpObject = (I91Ref*)p; p->AddRef();
+    if (v.mpEnd < v.mpCapacity) {
+        A91Ref* pos = v.mpEnd++;
+        if (pos) { pos->mpObject = (I91Ref*)p; p->AddRef(); }
+    } else {
+        v.DoInsertPtr(v.mpEnd, temp);
+    }
+    if (temp.mpObject) temp.mpObject->Release();
+}
+} // namespace s010091d0
+
 // @ 0x01009470
 void SP::cSPSimulatorSpaceGame_s0100_9df0::DestroyNPC_UFOs(char bParam2, char bParam3, int nFlags)
 {
     Game91* game = (Game91*)this;
-    V91 vecDestroy;
-    vecDestroy.mpBegin = 0; vecDestroy.mpEnd = 0; vecDestroy.mpCapacity = 0;
+    UFOList91 vecDestroy;
 
     for (A91Ref* pElem = game->mNPC_UFOs.mpBegin; pElem != game->mNPC_UFOs.mpEnd; ++pElem) {
         UFO91* pUFO = (UFO91*)pElem->mpObject;
-        if (pUFO->mnState == 3) {
-            if (bParam3 == 0) {
-                DestroyCreature((cCreatureData*)pUFO, (unsigned int)nFlags);
+        switch (pUFO->mnState) {
+        case 8:
+            if (bParam2) {
+                InsertDestroyUFO91(vecDestroy, pUFO);
                 continue;
             }
-        } else if (pUFO->mnState == 8) {
-            if (bParam2 == 0) {
-                if (pUFO->mpTarget != 0) {
-                    int nStarId = pUFO->mpTarget->mnStarId;
-                    GetStarMap()->RemoveVisual((unsigned int)nStarId, 0xb7735c3, 0, 1);
-                }
-                DestroyCreature((cCreatureData*)pUFO, (unsigned int)nFlags);
+            if (pUFO->mpTarget != 0) {
+                int nStarId = pUFO->mpTarget->mnStarId;
+                GetStarMap()->RemoveVisual((unsigned int)nStarId, 0xb7735c3, 0, 1);
+            }
+            break;
+        case 3:
+            if (bParam3) {
+                InsertDestroyUFO91(vecDestroy, pUFO);
                 continue;
             }
-        } else {
-            DestroyCreature((cCreatureData*)pUFO, (unsigned int)nFlags);
-            continue;
+            break;
         }
-        InsertUFO91(vecDestroy, pUFO);
+        DestroyCreature((cCreatureData*)pUFO, (unsigned int)nFlags);
     }
 
     game->mNPC_UFOs.DestroyListedUFOs(&vecDestroy);
-    for (A91Ref* p = vecDestroy.mpBegin; p < vecDestroy.mpEnd; ++p)
-        if (p->mpObject) p->mpObject->Release();
-    vecDestroy.Destroy();
 }
 
 // ---- stand-ins and helpers moved from slice s01009820 (Shutdown) ----

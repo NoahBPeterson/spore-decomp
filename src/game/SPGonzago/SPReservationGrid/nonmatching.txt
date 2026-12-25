@@ -4,4 +4,3 @@
 00cc7d20  0  other: moved from match/slices/s00cc6f50/s00cc6f50.cpp
 00cc8140 144 frame: expanding lower bound produced 163 vs 166 bytes, frame grows to 0x1c vs 0x18. Earlier: cReservationGrid::ReserveRCoord: flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; difftest WEAK (196 valid, 100% cov); size 161 vs 166, key/mpEnd register allocation and local-frame layout differ
 00cc8350 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-00cc86a0  335 /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include: frame: SP::cReservationGrid::RemoveReservedByID is complete (copy every pair whose reserver id differs into a 100-e

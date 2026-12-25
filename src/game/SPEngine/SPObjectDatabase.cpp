@@ -320,7 +320,6 @@ struct AR_s0069eb60 {   // AutoRefCount of a serializable (AddRef = vslot 0, Rel
     AR_s0069eb60() : p(0) {}
     AR_s0069eb60(const AR_s0069eb60& o) : p(o.p) { if (p) ((void(__thiscall*)(void*))(*(void***)p)[0])(p); }
     ~AR_s0069eb60() { if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p); }
-    AR_s0069eb60& operator=(void* v);   // 0x00b5f950
 };
 struct IDPair_s0069eb60 { unsigned first; AR_s0069eb60 second; IDPair_s0069eb60(unsigned k, const AR_s0069eb60& a) : first(k), second(a) {} };
 struct P550; struct P_ecc0;
@@ -486,7 +485,21 @@ template <class T> struct SerRef {
             if (old) old->Release();
         }
     }
+    SerRef& operator=(T* p);
 };
+// The assignment where retail keeps it out of line (onGetSPSerializable calls 0x00b5f950). Retail's linker merged
+// this instantiation with the identical EA::AutoRefCount<IWinText>::operator= that SPUIPropertyEditor.cpp defines;
+// it compiles to retail's bytes at that address.
+template <class T> __declspec(noinline) SerRef<T>& SerRef<T>::operator=(T* p)
+{
+    T* old = mp;
+    if (p != old) {
+        if (p) p->AddRef();
+        mp = p;
+        if (old) old->Release();
+    }
+    return *this;
+}
 struct RBNodeBase {
     RBNodeBase* mpRight;     // +0
     RBNodeBase* mpLeft;      // +4
@@ -514,7 +527,7 @@ struct RBMapBase {
     RBMapBase() : mAnchor() { mAnchor.mpRight = &mAnchor; mAnchor.mpLeft = &mAnchor; mAnchor.mpParent = 0; mAnchor.mColor = 0; mnSize = 0; }
     RBMapBase(const RBMapBase& x);                    // 0x0069e880
     ~RBMapBase() { ((Tree00d0c930*)this)->Erase((Node00d0c930*)mAnchor.mpParent); }
-    RBIter find(const uint32_t& key);                 // 0x00e5c780
+    __declspec(noalias) RBIter find(const uint32_t& key);  // 0x00e5c780
     RBNodeBase* begin() { return mAnchor.mpLeft; }
     RBNodeBase* end() { return &mAnchor; }
 };
@@ -527,6 +540,7 @@ struct IDMap : RBMapBase {
     IDMap(const IDMap& x) : RBMapBase(x) {}
     RBInsertResult DoInsertValue(const IDPair& v, true_type);     // 0x0069e770
     IDInfo& operator[](const uint32_t& key);                       // 0x0069eb60
+    template <class P> RBInsertResult insert(const P& v) { return DoInsertValue(reinterpret_cast<const IDPair&>(v), true_type()); }
 };
 struct ClassInfo {
     uint32_t mReadInstanceCount;   // +0
@@ -1376,30 +1390,40 @@ void* Tree::IndexID(const unsigned* key)
     return (char*)lb + 0x14;
 }
 
+static inline bool operator==(const RBIter& a, const RBIter& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const RBIter& a, const RBIter& b) { return a.mpNode != b.mpNode; }
+
+// The pair put into the new id-map entry, with an empty reference. DoInsertValue never writes its argument, so
+// the reference is still null when the pair is destroyed.
+struct EmptyPair_0069e9e0 {
+    uint32_t first;
+    SerRef<ISerObject> second;
+    EmptyPair_0069e9e0(uint32_t k, const SerRef<ISerObject>& v) : first(k), second(v) {}
+    ~EmptyPair_0069e9e0() { __assume(second.mp == 0); }
+};
+
 // @ 0x0069e9e0
 bool SerCOMSerializer::onGetSPSerializable(ISerObject** out, uint32_t instanceID, uint32_t classID)
 {
     *out = 0;
     RBIter classIt = mI.mClassIDMap.find(classID);
-    if (classIt.mpNode != mI.mClassIDMap.end()) {
+    if (classIt != RBIter(mI.mClassIDMap.end())) {
         ClassNode* classNode = (ClassNode*)classIt.mpNode;
         IDMap& instances = classNode->mValue.second.mInstanceIDMap;
         RBIter idIt = instances.find(instanceID);
-        if (idIt.mpNode == instances.end()) {
+        if (idIt == RBIter(classNode->mValue.second.mInstanceIDMap.end())) {
             void* factory = FUN_00920090();
             *out = (ISerObject*)((void*(__thiscall*)(void*, unsigned, int, int, int))(*(void***)factory)[0x20 / 4])(factory, classID, 0x179c807, 0, 0);
             if (!*out)
                 return false;
-            IDPair value(instanceID);
-            RBInsertResult r = instances.DoInsertValue(value, true_type());
+            RBInsertResult r = instances.insert(EmptyPair_0069e9e0(instanceID, SerRef<ISerObject>()));
             ++classNode->mValue.second.mInstanceCount;
             ++mI.mTotalSerializableCount;
-            ((IDNode*)r.mpNode)->mValue.second.mpSerializable.Assign(*out);
-            ((void(__thiscall*)(void*))(*(void***)*out)[0])(*out);
-            return true;
+            ((IDNode*)r.mpNode)->mValue.second.mpSerializable = *out;
+        } else {
+            *out = ((IDNode*)idIt.mpNode)->mValue.second.mpSerializable.mp;
         }
-        *out = ((IDNode*)idIt.mpNode)->mValue.second.mpSerializable.mp;
-        ((void(__thiscall*)(void*))(*(void***)*out)[0])(*out);
+        (*out)->AddRef();
         return true;
     }
     return false;

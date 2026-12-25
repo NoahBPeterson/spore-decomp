@@ -2630,7 +2630,7 @@ extern "C" void* FUN_00e74a20(int pool, void* pos, int z, int entry);      // 0x
 void FUN_00e79c30(int cell, int other, float dt);  // 0x00e79c30 (stays in the slice: not this object's)
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-int FUN_00e79a00(int cmd, float dt);  // 0x00e79a00 (stays in the slice: not this object's)
+bool FUN_00e79a00(int cmd, float dt);  // 0x00e79a00 (stays in the slice: not this object's)
 
 // ---- items of slice s00e7a190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float const kOne;      // 0x01485720
@@ -9860,28 +9860,27 @@ __declspec(noinline) void sCinematicGoldy_Start()
 }  // namespace SP
 
 // @ 0x00e79a00
-int FUN_00e79a00(int cmd, float dt)
+bool FUN_00e79a00(int cmd, float dt)
 {
-    char* c = gspCellGame->mCellPool.GetSafe(*(int*)(cmd + 0x28));
-    if (c == 0) return 0;
+    cCellCmd_s00e7_94f0* self = (cCellCmd_s00e7_94f0*)cmd;
+    cCell_s00e7_4a20* __restrict c = (cCell_s00e7_4a20* __restrict)gspCellGame->mCellPool.GetCell(self->src28);
+    if (c == 0) return false;
 
-    int flag = *(int*)(cmd + 0x70);
-    float r  = *(float*)(c + 0x58) * gK_1471064;
+    int flag = self->flag70;
+    float radius = c->mTransform.mScale * gK_1471064;
 
-    float scratch[0x6];
-    float* d = FUN_00e5eb20_f(scratch, (int)c);
+    Vector3 axis;
+    Vector3 offset = Scaled(*FUN_00e5eb20(&axis, c), radius);
+    const Vector3& center = c->mTransform.mTranslation;
+    cSPVector3 sum(center.x + offset.x, center.y + offset.y, center.z + offset.z);
+    cSPVector3 point(sum);
 
-    int lvl = *(int*)(c + 0x358);
-    float p[3];
-    p[0] = *(float*)(c + 0x4c) + d[0] * r;
-    p[1] = *(float*)(c + 0x50) + d[1] * r;
-    p[2] = *(float*)(c + 0x54) + d[2] * r;
+    int level = c->mField358;
+    if (level == -1) level = SourceLevel(gspCellGame_s00e6_e8c0, gspCellGame_s00e6_e8c0->mpLevelInfo->mLevel);
 
-    if (lvl == -1) lvl = FUN_00e4ee60();
-
-    FUN_00e771d0(*(int*)(c + 0x108), (int)(c + 0xfc), *(int*)(c + 0x35c), p,
-                 gK_13ec480, lvl, flag, dt, 0, 0);
-    return 1;
+    FUN_00e771d0(c->mDefId, (int)&c->mModelKey, c->mField35c, &point.x,
+                 gK_13ec480, level, flag, dt, 0, 0);
+    return true;
 }
 
 // @ 0x00e79af0

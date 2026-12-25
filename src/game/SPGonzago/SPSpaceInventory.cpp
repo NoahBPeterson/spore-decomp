@@ -320,7 +320,7 @@ struct ItemRefCount : public EA::RefCountVTemplate<int> {
     virtual uint32_t GetType();                          // 0x10
     virtual void SetItemID(const ResourceKey& key);      // 0x14
     virtual const ResourceKey& GetItemID();              // 0x18
-    virtual uint32_t GetPropertyListParent(uint32_t key, VObj174** out); // 0x1c
+    virtual uint32_t GetPropertyListParent();           // 0x1c
     virtual bool IsCargoType() = 0;                          // 0x20
     virtual void Duplicate(cSpaceInventoryItem** pDst) = 0;  // 0x24
     virtual void v28();                                  // 0x28
@@ -922,35 +922,28 @@ void __cdecl CreateItem(cSpaceInventoryItem** ppItem, unsigned nId)
 // @ 0x00c879a0
 bool cSpaceInventoryItem::Read(void* pStream)
 {
-    int32_t version = 0;
+    int32_t version;
     EA::IO::IStream* pIo = (EA::IO::IStream*)((VObj174*)pStream)->v020()->v018();
     EA::IO::ReadInt32(pIo, &version, 1, 0);
-    cSpaceInventoryItem* pItem = static_cast<cSpaceInventoryItem*>(static_cast<cItemSerializable*>(this));
-    SP::cVarListSerializer serializer(pItem, (SP::cDataSerializerGeneric*)&kItemSerializerList, 0x1a80d26);
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&kItemSerializerList, 0x1a80d26);
     bool ok = serializer.Serialize(*(SP::cIObjectDatabaseIStream*)pStream) != 0;
-    VObj174* pPropList = 0;
+    EA::AutoRefCount<VObj174> pPropList;
     switch (mItemType) {
-    case kItemPlant:
-    case kItemSentient:
-        ObjectTemplateDB_0067cb40()->v060(&pItem->GetItemID());
-        break;
-    case kItemTool:
-        pPropList = 0;
-        ((VObj174*)SP::PropertyManager())->v02c(pItem->GetPropertyListParent(0x30608f0b, &pPropList));
-        break;
     case kItemTradingObject:
-        pPropList = 0;
-        ((VObj174*)SP::PropertyManager())->v02c(pItem->GetPropertyListParent(0x34d97fa, &pPropList));
+        ((VObj174*)SP::PropertyManager())->v02c(GetPropertyListParent(), 0x34d97fa, pPropList.AsPPTypeParam());
         break;
     case kItemMultiDeliveryObject:
-        pPropList = 0;
-        ((VObj174*)SP::PropertyManager())->v02c(pItem->GetPropertyListParent(0x37d494e, &pPropList));
+        ((VObj174*)SP::PropertyManager())->v02c(GetPropertyListParent(), 0x37d494e, pPropList.AsPPTypeParam());
         break;
-    default:
+    case kItemTool:
+        ((VObj174*)SP::PropertyManager())->v02c(GetPropertyListParent(), 0x30608f0b, pPropList.AsPPTypeParam());
+        break;
+    case kItemPlant:
+    case kItemSentient:
+        ObjectTemplateDB_0067cb40()->v060(&GetItemID());
         break;
     }
-    pItem->SetPropList((cPropertyList*)pPropList);
-    if (pPropList) pPropList->Release();
+    SetPropList((cPropertyList*)pPropList.get());
     return ok;
 }
 

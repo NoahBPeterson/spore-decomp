@@ -67,3 +67,4 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?fn278f0@@YA_NPAH@Z  00f278f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?GetResourceKey@cSelf_fe0160@SP@@QAEPAUcResourceKey@2@PAVcResourceNoun@2@@Z  00ff0cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?Write@cSelf_fe0160@SP@@QAEXPAVcOutStream@2@@Z  00ff0e20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?fn289d0@@YA_NPAUISer@@PBDPAUObjD@@@Z  00f289d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

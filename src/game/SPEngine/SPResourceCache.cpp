@@ -344,45 +344,46 @@ void CacheEntrySerializer::serialize(void* stream)
     }
 }
 
+// By-value form of EA::IO::WriteUint32: the value goes to the stream through a temporary.
+static __forceinline bool WriteUint32Value(IStream* pStream, uint32_t value)
+{
+    return EA::IO::WriteUint32(pStream, &value, 1, 0);
+}
+
 // @ 0x006af720
 void ResourceCache::AppendToStream(void* s)
 {
     IStream* st = (IStream*)s;
-    int hdr = 0;
-    int size = 0;
     st->SetPosition(0, EA::IO::kPositionTypeBegin);
-    unsigned total = st->GetSize();
-    if (total >= 8 && (total & 3) == 0 &&
-        EA::IO::ReadInt32(st, &hdr, 1, 0) && hdr == 0x4c525531 &&
-        EA::IO::ReadInt32(st, &size, 1, 0) &&
-        size >= 8 && (unsigned)(size + 4) <= total && (size & 3) == 0) {
-        // header looks valid: keep `size`
-    } else {
+    uint32_t total = st->GetSize();
+    int hdr;
+    uint32_t size;
+    if (total < 8 || (total & 3) != 0 ||
+        !EA::IO::ReadInt32(st, &hdr, 1, 0) || hdr != 0x4c525531 ||
+        !EA::IO::ReadInt32(st, (int*)&size, 1, 0) ||
+        size < 8 || size + 4 > total || (size & 3) != 0) {
         st->SetPosition(0, EA::IO::kPositionTypeBegin);
-        int magic = 0x4c525531;
-        EA::IO::WriteUint32(st, (const uint32_t*)&magic, 1, 0);
-        int zero = 0;
-        EA::IO::WriteUint32(st, (const uint32_t*)&zero, 1, 0);
+        WriteUint32Value(st, 0x4c525531);
+        WriteUint32Value(st, 0);
         size = 0;
     }
 
-    IStream* mstream = (IStream*)stream;
-    int msize = mstream->GetSize();
-    int pos = 8;
-    if (size != 0 && (unsigned)(msize + 0xc) > (unsigned)size) {
+    uint32_t msize = ((IStream*)stream)->GetSize();
+    uint32_t pos = 8;
+    if (size != 0 && msize + 0xc > size) {
         st->SetPosition(size, EA::IO::kPositionTypeBegin);
-        int extra = 0;
-        if (EA::IO::ReadInt32(st, &extra, 1, 0) && (extra & 3) == 0 &&
-            (unsigned)(extra + size) <= total)
+        uint32_t extra;
+        EA::IO::ReadInt32(st, (int*)&extra, 1, 0);
+        if ((extra & 3) == 0 && extra + size <= total)
             pos = extra + size + 4;
     }
     st->SetPosition(pos, EA::IO::kPositionTypeBegin);
-    EA::IO::WriteUint32(st, (const uint32_t*)&msize, 1, 0);
-    void* data = (void*)((MemoryStream_s0093_ba70*)stream)->GetData();
-    st->Write(data, msize);
+    WriteUint32Value(st, msize);
+    // Written through the parameter itself, not `st`: with `st` the compiler allocates registers differently.
+    ((IStream*)s)->Write((void*)((MemoryStream_s0093_ba70*)stream)->GetData(), msize);
     st->Flush();
     st->SetPosition(4, EA::IO::kPositionTypeBegin);
-    EA::IO::WriteUint32(st, (const uint32_t*)&pos, 1, 0);
+    WriteUint32Value(st, pos);
 }
 
 struct IResCacheRel { virtual void Slot0(); virtual void Release1(); virtual void Release2(); };

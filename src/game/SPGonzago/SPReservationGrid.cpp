@@ -820,18 +820,19 @@ void cReservationGrid::GetRCluster(void* position, Map121* cluster, u32 face)
 }
 
 // @ 0x00cc86a0
+// Rebuild the map from every entry another id reserved, when `id` held any.
 void __stdcall RemoveReservedByID(Map100* map, u32 id)
 {
-    Map100 temp;
     bool found = false;
-    ReservedPair* const srcEnd = map->mpEnd;
-    for (ReservedPair* p = map->mpBegin; p != srcEnd; ++p) {
-        ReservedPair v = *p;
-        if (v.mSpot.mID == id) {
+    Map100 temp;
+    const ReservedRange src(map->mpBegin, map->mpEnd);
+    for (ReservedPair* p = map->mpBegin; p != src.second; ++p) {
+        const u32 key = p->mKey;
+        const cReservedSpot spot = p->mSpot;
+        if (spot.mID == id) {
             found = true;
         } else {
-            cReservedSpot& dst = temp.Get(v.mKey);
-            dst = v.mSpot;
+            temp.Get(key) = spot;
         }
     }
     if (found) {
@@ -844,6 +845,8 @@ void __stdcall RemoveReservedByID(Map100* map, u32 id)
         }
         map->mCompare = temp.mCompare;
     }
+    // Keeps the compiler from assuming below that temp still points at its inline buffer.
+    _WriteBarrier();
     if (temp.mpBegin && temp.mpBegin != temp.mpInline)
         operator delete(temp.mpBegin);
 }

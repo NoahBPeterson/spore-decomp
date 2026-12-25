@@ -4,3 +4,4 @@
 ../src/game/UTFSpore_Win32/fft1hint.cpp  _FUN_008a8ff0  008a8ff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fft1hint.cpp  ?Delete_FFT1HintClass@@YAXPAUFFT1HintClass@@@Z  008a90f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fft1hint.cpp  ?SetupStemWeights@@YAPAHPAUFFT1HintClass@@HPAHHH11@Z  008a7c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/fft1hint.cpp  ?FlipContourDirection@@YAXPAUGlyphClass@@F@Z  008a77b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

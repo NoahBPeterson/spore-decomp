@@ -29,3 +29,4 @@
 ../src/game/SPEngine/SPResourceCache.cpp  ?StartJob@ResourceCache@@QAEXXZ  006afdd0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ??0Queue_006b0900@@QAE@XZ  006b0900  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?Open@CacheDatabaseAdapter@@QAE_NHPAPAURecordAdapter@@HHHH@Z  006b0130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?AppendToStream@ResourceCache@@QAEXPAX@Z  006af720  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

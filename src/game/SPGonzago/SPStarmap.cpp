@@ -725,8 +725,8 @@ struct cStarMap_s0104_88e0 {
     void FilterHelperSeti(uint32_t which);                   // 0x01046160
     void Helper468f0(uint32_t which);                        // 0x010468f0
     void Helper47300(uint32_t which);                        // 0x01047300
-    void FilterHelperLayer(int32_t index, uint32_t value);   // 0x01044a10
-    void FilterHelperSpecial(uint32_t value);                // 0x01044df0
+    void FilterHelperLayer(int32_t index, bool value);       // 0x01044a10
+    void FilterHelperSpecial(bool value);                    // 0x01044df0
     void FilterHelperRemove(int32_t index);                  // 0x01045c30
     void FilterHelper(int32_t index, int32_t mode);  // 0x01048b40 (SP::cStarMap::FilterHelper)
 };  // namespace SP
@@ -2853,25 +2853,21 @@ void SP::cStarMap_s0104_88e0::FilterHelper(int32_t index, int32_t mode)
     const int32_t kFilterOffPreview = 4;
 
     bool changed = false;
-    uint32_t value = 0;
 
     switch (mode) {
     case kFilterOff:
         if (mFilterStates[index] == kFilterOnPreview) {
             changed = true;
-            value = 1;
             mode = kFilterOn;
         }
         break;
     case kFilterOn:
         changed = true;
-        value = 1;
         if (mFilterStates[index] == kFilterOnPreview)
             mode = kFilterOnPreview;
         break;
     case kFilterPreview:
         changed = true;
-        value = 1;
         if (mFilterStates[index] == kFilterOff) {
             mode = kFilterOffPreview;
         } else if (mFilterStates[index] == kFilterOn) {
@@ -2886,10 +2882,12 @@ void SP::cStarMap_s0104_88e0::FilterHelper(int32_t index, int32_t mode)
     mFilterStates[index] = mode;
 
     if (index >= 0) {
-        if (index <= 1)
-            FilterHelperLayer(index, value);
-        else if (index == 5)
-            FilterHelperSpecial(value);
+        if (index > 1) {
+            if (index == 5)
+                FilterHelperSpecial(changed);
+        } else {
+            FilterHelperLayer(index, changed);
+        }
     }
 
     if (changed) {

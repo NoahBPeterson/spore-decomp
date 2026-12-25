@@ -1452,50 +1452,63 @@ void F_d1fe00(unsigned int abilitySlot)
     }
 }
 
+// eastl::fixed_vector<cSpatialObject*, 16>: vector header, two allocator words, a zeroed flag, the pool.
+struct SpatialFixedVec16 : SpatialVec {
+    unsigned mAllocator[2];                    // +0x0c
+    unsigned mHeapFlag;                        // +0x14
+    void*    mBuffer[16];                      // +0x18
+    __forceinline SpatialFixedVec16()
+    {
+        mHeapFlag = 0;
+        mpBegin = mBuffer;
+        mpEnd   = mBuffer;
+        mpCap   = mBuffer + 16;
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+
+// eastl::max_alt: returns a reference to the larger of the two
+__forceinline const float& MaxAltFloat(const float& a, const float& b) { return (a > b) ? a : b; }
+
 // @ 0x00d200a0
 float F_d200a0(int range)
 {
     float acc = 0.0f;
 
     void* ability = FUN_00d1e830(range);
-    if (ability == 0)
-        return acc;
+    if (ability != 0) {
+        void* caster = FUN_00d1e610();
+        if (caster == 0)
+            return 0.0f;
 
-    void* caster = FUN_00d1e610();
-    if (caster == 0)
-        return 0.0f;
+        // from here on range is the tool slot: what is left of it past the caster's own count
+        range -= ((GetFieldVfn)(*(void***)caster)[0xb0 / 4])(caster);
 
-    void** cvt = *(void***)caster;
-    int    target = range - ((GetFieldVfn)cvt[0xb0 / 4])(caster);
+        SpatialFixedVec16 vec;
 
-    void*      buf[16];
-    SpatialVec vec;
-    vec.mpBegin = buf;
-    vec.mpEnd   = buf;
-    vec.mpCap   = buf + 16;
+        void*  terrain = SP_GetGameTerrainCursor();
+        void** tvt = *(void***)terrain;
+        ((TerrainCursorGetObjectsVfn)tvt[0x5c / 4])(terrain, &vec);
 
-    void*  terrain = SP_GetGameTerrainCursor();
-    void** tvt = *(void***)terrain;
-    ((TerrainCursorGetObjectsVfn)tvt[0x5c / 4])(terrain, &vec);
-
-    int count = vec.mpEnd - vec.mpBegin;
-    for (int i = 0; i < count; i++) {
-        void* so = vec.mpBegin[i];
-        if (so == 0)
-            continue;
-        void** svt = *(void***)so;
-        AbilityCreature* found = (AbilityCreature*)((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
-        if (found == 0)
-            continue;
-        int tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool() - 1;
-        if ((unsigned)tool > 5)
-            continue;
-        if (target != tool)
-            continue;
-        float score = FUN_00d1e7f0((FlagSetObj*)found, (int)ability);
-        acc = (acc > score) ? acc : score;
+        for (unsigned i = 0, count = vec.size(); i < count; i++) {
+            void* so = vec.mpBegin[i];
+            if (so == 0)
+                continue;
+            AbilityCreature* found = (AbilityCreature*)((SpatialCastVfn)(*(void***)so)[0xb8 / 4])(so, 0x4f176642);
+            if (found == 0)
+                continue;
+            // the creature holding tool N scores for slot N - 1
+            switch (((SP::cSPCreatureCitizen*)found)->GetSpecializedTool()) {
+            case 1: if (range == 0) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            case 2: if (range == 1) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            case 3: if (range == 2) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            case 4: if (range == 3) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            case 5: if (range == 4) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            case 6: if (range == 5) acc = MaxAltFloat(acc, FUN_00d1e7f0((FlagSetObj*)found, (int)ability)); break;
+            }
+        }
+        vec.Destroy();
     }
-    vec.Destroy();
     return acc;
 }
 
