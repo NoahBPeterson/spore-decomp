@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00597f00 601 summary loop: duplicate find calls and 64-bit shifts schedule differently flags: /O2 /MD /Gy /TP /GS-
-00598540 1298 EnsureBaseUnlocksForEditor: complete; register allocation/stack slots and inlined hashtable-find/ctz shapes differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

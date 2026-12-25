@@ -3160,50 +3160,6 @@ struct cLightFilter
     void FFD0(float* param_1, float param_2, float param_3);
 };
 
-// @ 0x0114f870
-void cLightFilter::F870(int param_1, float* param_2, float* param_3, float param_4, float* param_5)
-{
-    unsigned int uVar1 = (unsigned int)(long long)((1.0f - param_4) * 65536.0f);
-    unsigned int local = (unsigned int)(long long)(*param_3 * 65536.0f);
-    int n = 0x100;
-    do
-    {
-        *param_3 += param_4;
-        float f3 = (float)(local & 0xffff) * 1.5258e-05f;
-        float f4 = (1.0f - f3) * *(float*)(param_1 + (local >> 16) * 4) + *(float*)(param_1 + 4 + (local >> 16) * 4) * f3;
-        float fr = ((((param_5[1] * param_5[8] + param_5[0] * param_5[7]) + f4 * param_5[6]) + 1e-18f) - param_5[4] * param_5[2]) - param_5[3] * param_5[5];
-        param_5[1] = param_5[0];
-        param_5[3] = param_5[2];
-        param_5[0] = f4;
-        param_5[2] = fr;
-        n--;
-        *param_2 = fr;
-        param_2++;
-        local += uVar1;
-    } while (n != 0);
-}
-
-// @ 0x0114f9d0
-void cLightFilter::F9D0(int a, float b, float c, void* vec, void* vec2)
-{
-    float t = (float)a - b;
-    int i1 = (int)floor((double)t);
-    int i2 = (int)floor((double)(t - c * 256.0f + 256.0f)) + 1;
-    if (i1 < 0 && i2 > 0)
-    {
-        memcpy(vec, (char*)m90 + (ma8 + i1) * 4, -i1 * 4);
-        memcpy((char*)vec - i1 * 4, (void*)m90, i2 * 4 + 4);
-        return;
-    }
-    if (i2 <= 0)
-    {
-        i1 += ma8;
-        i2 += ma8;
-    }
-    memcpy(vec, (char*)m90 + i1 * 4, (i2 - i1) * 4 + 4);
-    (void)vec2;
-}
-
 // @ 0x0114fe20
 void cLightFilter::FE20(int param_2, int param_3)
 {

@@ -52,3 +52,4 @@
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?HandleMessage@cSPUIGlobalOptions_s00e0_33d0@@QAE_NHPAUUIMessage@@@Z  00e039d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?AddRow@BanContent@@QAEXHPB_W0@Z  00e03e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00db0@NetObj@@QAEXM@Z  00e00db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02f00@UIThing@@QAEDHPAX@Z  00e02f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

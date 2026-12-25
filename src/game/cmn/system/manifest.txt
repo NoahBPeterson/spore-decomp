@@ -13,3 +13,4 @@
 ../src/game/cmn/system.cpp  ?find@NodeList@@QAEPAUNode@@I@Z  0112cd30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/system.cpp  ?insert@NodeList@@QAEPAUNode@@PAU2@@Z  0112cd60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/system.cpp  ?pump@System@@QAEXXZ  0112c6e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/system.cpp  ?CreateInstance@System@@SAPAU1@PAUICoreAllocator@@I@Z  0112c9e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

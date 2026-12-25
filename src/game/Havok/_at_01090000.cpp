@@ -288,6 +288,25 @@ public:
 	__forceinline void setTransformedInversePos(const class hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& v)
 	{ setTransformedInversePos(reinterpret_cast<const hkTransform_s0108_13d0&>(t), v); }
 	void setRotatedDir(const struct hkRotation_s010a6b50& r, const hkVector4_s00b6_5b10& v);               // 0x010814a0
+
+	__forceinline void set(float vx, float vy, float vz, float vw = 0.0f) { x = vx; y = vy; z = vz; w = vw; }
+	__forceinline void setNeg4(const hkVector4_s00b6_5b10& v) { x = -v.x; y = -v.y; z = -v.z; w = -v.w; }
+	__forceinline void mul4(float s) { x *= s; y *= s; z *= s; w *= s; }
+	__forceinline void setAddMul4(const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b, float s)
+	{ x = a.x + b.x * s; y = a.y + b.y * s; z = a.z + b.z * s; w = a.w + b.w * s; }
+	__forceinline void setCross(const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b)
+	{
+		const float nx = a.y * b.z - a.z * b.y;
+		const float ny = a.z * b.x - a.x * b.z;
+		const float nz = a.x * b.y - a.y * b.x;
+		set(nx, ny, nz);
+	}
+	__forceinline float lengthSquared3() const { return x * x + y * y + z * z; }
+	__forceinline float lengthInverse3() const
+	{
+		const float lengthSquared = lengthSquared3();
+		return lengthSquared != hk_zero ? 1.0f / sqrtf(lengthSquared) : hk_zero;
+	}
 };
 class hkMatrix3_s0109_4510
 {
@@ -3161,11 +3180,6 @@ hkBool_s0109_38e0__motors hkPointToPathConstraintData::isValid() const
 }
 
 // ---- support for hkPointToPathConstraintData::buildJacobian (0x01094510) ----
-extern const float kOne_s0109_4510;   // 0x01485720
-typedef double hkX87Real_s0109_4510;
-__forceinline float hkStoreF_s0109_4510(hkX87Real_s0109_4510 v) { volatile float f = (float)v; return f; }
-#define hkAbs_s0109_4510(x) ((float)fabs((double)(x)))
-
 class hkBool_s0109_4510 { public: char m_b; hkBool_s0109_4510(bool b) : m_b(b) {} operator bool() const { return m_b != 0; } };
 
 class hkSolverResults_s0109_4510 { public: float m_impulseApplied, m_internalSolverData; };
@@ -3196,18 +3210,24 @@ public:
     virtual void vslot1();
     virtual void vslot2();
     virtual float getNearestPoint(float t0, const hkVector4_s00b6_5b10& pos, hkVector4_s00b6_5b10& out);
-    virtual void getPoint(float t, hkVector4_s00b6_5b10& out);
+    virtual void getTangent(float t, hkVector4_s00b6_5b10& out);
     virtual float getStart();
     virtual float getEnd();
     virtual float getLength(float t);
     virtual void getBinormal(float t, hkVector4_s00b6_5b10& out);
     virtual hkBool_s0109_4510 isClosed();
 };
-class hkPointToPathConstraintData_s0109_4510
+// the per-constraint runtime: the solver results of the up to seven rows, then the last position on the path
+struct hkPointToPathRuntime_s0109_4510
+{
+    hkSolverResults_s0109_4510 m_solverResults[7];
+    float m_pathParam;                                  // +0x38
+};
+// The base class holds the vtable pointer: with the 16-byte aligned transforms in the same class cl would pad it to 16 bytes.
+class hkPointToPathConstraintData_s0109_4510 : public hkReferencedObject_s0109_38e0__motors
 {
 public:
-    virtual ~hkPointToPathConstraintData_s0109_4510();
-    int m_memSizeAndFlags_userData[2];
+    void* m_userData;                                   // +0x08
     hkParametricCurve_s0109_4510* m_path;
     float m_maxFrictionForce;
     signed char m_angularConstrainedDOF;
@@ -3215,117 +3235,106 @@ public:
     hkTransform_s00b6_5b10 m_transform_OS_KS[2];
     virtual void buildJacobian(const hkConstraintQueryIn_s0109_4510& in, hkConstraintQueryOut_s0109_4510& out);
 };
+// A vector perpendicular to v: zero the smallest component, swap the other two and negate one of them.
+__forceinline void hkCalculatePerpendicularVector_s0109_4510(const hkVector4_s00b6_5b10& v, hkVector4_s00b6_5b10& perp)
+{
+    int smallest = 0, other1 = 1, other2 = 2;
+    float least = fabsf(v.x);
+    const float absY = fabsf(v.y);
+    const float absZ = fabsf(v.z);
+    if (absY < least) { other1 = 0; smallest = 1; least = absY; }
+    if (absZ < least) { other2 = smallest; smallest = 2; }
+    perp[smallest] = 0.0f;
+    perp[3] = 0.0f;
+    perp[other1] = v[other2];
+    perp[other2] = -v[other1];
+}
 // ---- end support for 01094510 ----
 
 // @ 0x01094510
 void hkPointToPathConstraintData_s0109_4510::buildJacobian(const hkConstraintQueryIn_s0109_4510& in, hkConstraintQueryOut_s0109_4510& out)
 {
+    typedef hkVector4_s00b6_5b10 Vec4;
+
     hkBeginConstraints_s0109_4510(in, out, in.m_constraintRuntime, 8);
 
-    hkTransform_s00b6_5b10 frame1;
-    frame1.setMul(*in.m_transformB, m_transform_OS_KS[1]);
-    hkTransform_s00b6_5b10 frame0;
-    frame0.setMul(*in.m_transformA, m_transform_OS_KS[0]);
+    hkTransform_s00b6_5b10 pathToWorld;
+    pathToWorld.setMul(*in.m_transformB, m_transform_OS_KS[1]);
+    hkTransform_s00b6_5b10 bodyToWorld;
+    bodyToWorld.setMul(*in.m_transformA, m_transform_OS_KS[0]);
 
-    hkSolverResults_s0109_4510* runtime = in.m_constraintRuntime;
-    float* pathParam = &((float*)runtime)[14];
-    hkVector4_s00b6_5b10 v;
-    v.setTransformedInversePos(frame1, frame0.m_translation);
-    *pathParam = m_path->getNearestPoint(*pathParam, v, v);
-    hkVector4_s00b6_5b10 pointW;
-    pointW.setTransformedPos(frame1, v);
-    m_path->getPoint(*pathParam, v);
-    hkVector4_s00b6_5b10 tangent;
-    tangent.setRotatedDir(frame1.m_rotation, v);
+    hkPointToPathRuntime_s0109_4510* runtime = (hkPointToPathRuntime_s0109_4510*)in.m_constraintRuntime;
 
-    hkVector4_s00b6_5b10 perp;
+    Vec4 pointW;
+    Vec4 tangent;
     {
-        const float a0 = hkAbs_s0109_4510(tangent.x), a1 = hkAbs_s0109_4510(tangent.y), a2 = hkAbs_s0109_4510(tangent.z);
-        int other = 1, mn = 0;
-        float least = a0;
-        if (a1 < a0) { other = 0; mn = 1; least = a1; }
-        int big, small;
-        if (a2 < least) { big = mn; small = 2; } else { big = 2; small = mn; }
-        perp[small] = 0.0f;
-        perp[3] = 0.0f;
-        perp[other] = tangent[big];
-        perp[big] = -tangent[other];
-        const hkX87Real_s0109_4510 len2 = ((hkX87Real_s0109_4510)perp.z * perp.z + (hkX87Real_s0109_4510)perp.y * perp.y) + (hkX87Real_s0109_4510)perp.x * perp.x;
-        hkX87Real_s0109_4510 inv;
-        if (len2 == hk_zero) inv = hk_zero; else inv = 1.0 / sqrt(len2);
-        perp.x = hkStoreF_s0109_4510(perp.x * inv);
-        perp.y = hkStoreF_s0109_4510(perp.y * inv);
-        perp.z = hkStoreF_s0109_4510(perp.z * inv);
-        perp.w = hkStoreF_s0109_4510(perp.w * inv);
+        Vec4 pointOnPath;
+        pointOnPath.setTransformedInversePos(pathToWorld, bodyToWorld.m_translation);
+        runtime->m_pathParam = m_path->getNearestPoint(runtime->m_pathParam, pointOnPath, pointOnPath);
+        pointW.setTransformedPos(pathToWorld, pointOnPath);
     }
-    v.x = perp.z * tangent.y - perp.y * tangent.z;
-    v.y = tangent.z * perp.x - perp.z * tangent.x;
-    v.z = perp.y * tangent.x - tangent.y * perp.x;
+    {
+        Vec4 tangentOnPath;
+        m_path->getTangent(runtime->m_pathParam, tangentOnPath);
+        tangent.setRotatedDir(pathToWorld.m_rotation, tangentOnPath);
+    }
 
-    const hkX87Real_s0109_4510 len = -(hkX87Real_s0109_4510)m_path->getLength(*pathParam);
-    hkVector4_s00b6_5b10 pivot;
-    pivot.x = (float)(tangent.x * len + frame0.m_translation.x);
-    pivot.y = (float)(tangent.y * len + frame0.m_translation.y);
-    pivot.z = (float)(tangent.z * len + frame0.m_translation.z);
-    pivot.w = (float)(tangent.w * len + frame0.m_translation.w);
+    Vec4 perp;
+    hkCalculatePerpendicularVector_s0109_4510(tangent, perp);
+    perp.mul4(perp.lengthInverse3());
+    Vec4 perp2;
+    perp2.setCross(tangent, perp);
+
+    Vec4 pivot;
+    pivot.setAddMul4(bodyToWorld.m_translation, tangent, -m_path->getLength(runtime->m_pathParam));
 
     if (m_maxFrictionForce > hk_zero) {
         hk1dLinearFrictionInfo_s0109_4510 friction;
-        friction.m_pivot = pivot;
         friction.m_constrainedDofW = tangent;
+        friction.m_pivot = pivot;
         friction.m_maxFrictionForce = m_maxFrictionForce;
-        friction.m_lastSolverResults = runtime;
+        friction.m_lastSolverResults = runtime->m_solverResults;
         hk1dLinearFrictionBuildJacobian_s0109_4510(friction, in, out);
     }
 
-    {
-        hk1dLinearBilateralConstraintInfo_s0109_4510 lin;
-        lin.m_pivotA = frame0.m_translation;
-        lin.m_pivotB = pointW;
-        lin.m_constrainedDofW = perp;
-        hk1dLinearBilateralConstraintBuildJacobian_s0109_4510(lin, in, out);
-        lin.m_constrainedDofW.x = v.x;
-        lin.m_constrainedDofW.y = v.y;
-        lin.m_constrainedDofW.z = v.z;
-        lin.m_constrainedDofW.w = 0.0f;
-        hk1dLinearBilateralConstraintBuildJacobian_s0109_4510(lin, in, out);
-    }
+    hk1dLinearBilateralConstraintInfo_s0109_4510 lin;
+    lin.m_pivotA = bodyToWorld.m_translation;
+    lin.m_pivotB = pointW;
+    lin.m_constrainedDofW = perp;
+    hk1dLinearBilateralConstraintBuildJacobian_s0109_4510(lin, in, out);
+    lin.m_constrainedDofW.set(perp2.x, perp2.y, perp2.z);
+    hk1dLinearBilateralConstraintBuildJacobian_s0109_4510(lin, in, out);
 
     if (m_angularConstrainedDOF > 1) {
         hk1dAngularBilateralConstraintInfo_s0109_4510 ang;
         ang.m_zeroErrorAxisAinW = tangent;
-        ang.m_constrainedDofW = frame0.m_rotation.m_col[1];
-        ang.m_perpZeroErrorAxisBinW = frame0.m_rotation.m_col[2];
+        ang.m_perpZeroErrorAxisBinW = bodyToWorld.m_rotation.m_col[2];
+        ang.m_constrainedDofW = bodyToWorld.m_rotation.m_col[1];
         hk1dAngularBilateralConstraintBuildJacobian_s0109_4510(ang, in, out);
 
-        ang.m_constrainedDofW.x = -frame0.m_rotation.m_col[2].x;
-        ang.m_constrainedDofW.y = -frame0.m_rotation.m_col[2].y;
-        ang.m_constrainedDofW.z = -frame0.m_rotation.m_col[2].z;
-        ang.m_constrainedDofW.w = -frame0.m_rotation.m_col[2].w;
-        ang.m_perpZeroErrorAxisBinW = frame0.m_rotation.m_col[1];
+        ang.m_constrainedDofW.setNeg4(bodyToWorld.m_rotation.m_col[2]);
+        ang.m_perpZeroErrorAxisBinW = bodyToWorld.m_rotation.m_col[1];
         hk1dAngularBilateralConstraintBuildJacobian_s0109_4510(ang, in, out);
 
         if (m_angularConstrainedDOF == 3) {
-            m_path->getBinormal(*pathParam, perp);
-            hkVector4_s00b6_5b10 binormalW;
-            binormalW.setRotatedDir(frame1.m_rotation, perp);
-            ang.m_zeroErrorAxisAinW = frame0.m_rotation.m_col[2];
-            ang.m_constrainedDofW = frame0.m_rotation.m_col[0];
-            ang.m_perpZeroErrorAxisBinW.x = -binormalW.x;
-            ang.m_perpZeroErrorAxisBinW.y = -binormalW.y;
-            ang.m_perpZeroErrorAxisBinW.z = -binormalW.z;
-            ang.m_perpZeroErrorAxisBinW.w = -binormalW.w;
+            Vec4 binormal;
+            m_path->getBinormal(runtime->m_pathParam, binormal);
+            Vec4 binormalW;
+            binormalW.setRotatedDir(pathToWorld.m_rotation, binormal);
+            ang.m_perpZeroErrorAxisBinW.setNeg4(binormalW);
+            ang.m_zeroErrorAxisAinW = bodyToWorld.m_rotation.m_col[2];
+            ang.m_constrainedDofW = bodyToWorld.m_rotation.m_col[0];
             hk1dAngularBilateralConstraintBuildJacobian_s0109_4510(ang, in, out);
         }
     }
 
     if (!m_path->isClosed()) {
         hk1dLinearLimitInfo_s0109_4510 limit;
-        limit.m_pivotA = frame0.m_translation;
+        limit.m_pivotA = bodyToWorld.m_translation;
         limit.m_pivotB = pivot;
-        limit.m_constrainedDofW = tangent;
         limit.m_min = m_path->getLength(m_path->getStart());
         limit.m_max = m_path->getLength(m_path->getEnd());
+        limit.m_constrainedDofW = tangent;
         hk1dLinearLimitBuildJacobian_s0109_4510(limit, in, out);
     }
 }

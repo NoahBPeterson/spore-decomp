@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <string.h>
+#include "EA/AutoRefCount.h"
 #include "SP/cInputStrategy.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
@@ -54,10 +55,11 @@ struct CPlanet;
 struct CIntVector;
 struct CToolManager;
 struct CSpaceTokenTranslator;
+extern float gfNegativeOne;                             // 0x013eb1bc
 class CToolManager
 { public:
-    virtual void vfn00();   // slot 0
-    virtual void vfn01();   // slot 1  (Release)
+    virtual void AddRef();
+    virtual void Release();
     virtual void vfn02();   // slot 2
 
     /* 004h */ uint8_t mPad_004[0x638 - 0x04];
@@ -66,15 +68,27 @@ class CToolManager
     /* 64ch */ Vec3     mVec_64c;       // position of the pending interaction
     /* 658h */ uint32_t mField_658;     // pending interaction kind (4/5/other)
     /* 65ch */ uint8_t mPad_65c[0x660 - 0x65c];
-    /* 660h */ float    mField_660;     // pending interaction timer
+    struct cTimer {
+        float mTime;
+        void Advance(float dt) { mTime -= dt; }
+        bool Expired() const { return mTime < 0.0f; }
+    } mTimer;
  public:
+    // Counts the timer down; true once, when it runs out.
+    bool UpdateTimer(uint32_t nMilliseconds)
+    {
+        mTimer.Advance((float)nMilliseconds * 0.001f);
+        if (!mTimer.Expired()) return false;
+        mTimer.mTime = gfNegativeOne;
+        return true;
+    }
     void CollectSpicePile(void *nA, CToolManager *pNoun);
 };
 struct CTool
 {
     virtual void vfn00();               // slot 0
     virtual void vfn01();               // slot 1
-    virtual void vfn02();               // slot 2  (Release)
+    virtual void Release();             // slot 2
     virtual void vfn03();               // slot 3
     virtual void vfn04();               // slot 4
     virtual void vfn05();               // slot 5
@@ -125,10 +139,6 @@ struct CIntVector
     /* 00ch */ uint32_t* mpData;
 
 };
-struct CToolRef
-{
-    CTool* mpTool;
-};
 struct CPlanet
 {
     /* 000h */ uint8_t mPad_000[0x13c];
@@ -144,22 +154,22 @@ struct CSpaceTokenTranslator
 struct cWalkAroundInputStrategy
 {
     /* 000h */ uint8_t mPad_000[0x11c];
-    /* 11ch */ CToolManager*  mField_11c;      // the noun currently tracked
+    /* 11ch */ EA::AutoRefCount<CToolManager> mField_11c;      // the noun currently tracked
 
     void HandleSimulationUpdate(int nDelta);
 };
 Vec3 gnComparePos;                                      // 0x016e395c
-float gfNegativeOne = -1.0f;                            // 0x013eb1bc
+float gfNegativeOne = -1.0f;
 CSpaceTokenTranslator* gpSpaceTokenTranslator;          // 0x016e0d08
 extern "C" SP::cSPSimulatorSpaceGame* SpaceGameGet() throw(...);              // 0x01002bd0
 namespace SP { void* GetActivePlanet(); }
-extern "C" void CreateMultiDeliveryObject(Vec3 key, CToolRef* pOut) throw(...);            // 0x00c878d0 (cdecl)
 void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
 static inline SP::cSPUIEventLog* EventLog() { return (SP::cSPUIEventLog*)SP::EventLog(); }
 
 // Cross-file definitions, spelled exactly as the files that define them do.
 struct Key_s0107_1a00 { int x, y, z; };
 struct cArtifact_s00ad_2620 { Key_s0107_1a00 FUN_00ad2620(); };    // 0x00ad2620, defined in SmallFunctions.cpp
+extern "C" void CreateMultiDeliveryObject(CTool** ppOut, Key_s0107_1a00 key) throw(...);  // 0x00c878d0 (cdecl)
 void** __fastcall ReleaseRefMember(void** self);       // 0x00c463d0, defined in SPMission.cpp
 struct cDescNode;
 struct cDescTree { void Free(cDescNode* pNode); };     // 0x00e4b990, defined in SPAppData.cpp
@@ -507,58 +517,48 @@ cWalkAroundInputStrategy_s0107_b260::~cWalkAroundInputStrategy_s0107_b260()
 void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
 {
     CToolManager* pNoun = mField_11c;
-    if (pNoun != 0)
+    if (mField_11c)
     {
-        pNoun->mField_660 = pNoun->mField_660 - (float)(uint32_t)nDelta * 0.001f;
-        if (pNoun->mField_660 < 0.0f)
+        if (mField_11c->UpdateTimer(nDelta))
         {
-            pNoun->mField_660 = gfNegativeOne;
-
-            if (pNoun->mVec_64c.x != gnComparePos.x ||
-                pNoun->mVec_64c.y != gnComparePos.y ||
-                pNoun->mVec_64c.z != gnComparePos.z)
+            Vec3 target = mField_11c->mVec_64c;    // read through mField_11c, not pNoun
+            if (target.x != gnComparePos.x || target.y != gnComparePos.y || target.z != gnComparePos.z)
             {
-                if (pNoun->mField_638 != 0)
+                if (pNoun->mField_638 > 0)
                 {
                     uint32_t eState = pNoun->mField_658;
-                    CToolRef tool;
-                    tool.mpTool = 0;
                     if (eState == 4)
                     {
                         ((CToolManager*)SP::SpaceTrading())->CollectSpicePile(0, pNoun);
                     }
                     else if (eState == 5)
                     {
-                        Key_s0107_1a00 posKey = ((cArtifact_s00ad_2620*)pNoun)->FUN_00ad2620();
-                        Vec3 pos = *(Vec3*)&posKey;
-                        CreateMultiDeliveryObject(pos, (CToolRef*)ReleaseRefMember((void**)&tool.mpTool));
-                        if (tool.mpTool != 0)
-                            SpaceGameGet()->GetPlayerInventory()->UseTool(tool.mpTool, 0, 1);
-                        if (tool.mpTool != 0)
-                            tool.mpTool->vfn02();
+                        EA::AutoRefCount<CTool> tool;
+                        CreateMultiDeliveryObject((CTool**)ReleaseRefMember((void**)&tool.mpObject),
+                                                  ((cArtifact_s00ad_2620*)pNoun)->FUN_00ad2620());
+                        if (tool.mpObject != 0)
+                            SpaceGameGet()->GetPlayerInventory()->UseTool(tool.mpObject, 0, 1);
                     }
                     else
                     {
-                        Key_s0107_1a00 posKey = ((cArtifact_s00ad_2620*)pNoun)->FUN_00ad2620();
-                        Vec3 pos = *(Vec3*)&posKey;
-                        CToolRef* pToolOut = (CToolRef*)ReleaseRefMember((void**)&tool.mpTool);
-                        if (((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((Key const*)&pos, (cSPSpaceToolData_s0104_e060**)pToolOut))
+                        EA::AutoRefCount<CTool> tool;
+                        if (((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID(
+                                     (Key const*)&((cArtifact_s00ad_2620*)pNoun)->FUN_00ad2620(),
+                                     (cSPSpaceToolData_s0104_e060**)ReleaseRefMember((void**)&tool.mpObject)))
                         {
-                            CTool* pTool = tool.mpTool;
-                            pTool->mField_7c = mField_11c->mField_638;
-                            SpaceGameGet()->GetPlayerInventory()->UseTool(pTool, 0, 1);
+                            tool.mpObject->mField_7c = mField_11c->mField_638;
+                            SpaceGameGet()->GetPlayerInventory()->UseTool(tool.mpObject, 0, 1);
 
                             CIntVector* pInts = (CIntVector*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->f5180(0xf);
                             ((SP::cTelemetryItem*)pInts)->SetDataSize(9);
-                            pInts->mpData[7] = *pTool->vfn06();
+                            uint32_t id = *tool.mpObject->vfn06();
+                            pInts->mpData[7] = id;
                             pInts->mpData[8] = 5;
 
-                            gpSpaceTokenTranslator->mField_3c = pTool->mField_7c;
-                            gpSpaceTokenTranslator->mField_14 = pTool;
+                            gpSpaceTokenTranslator->mField_3c = tool.mpObject->mField_7c;
+                            gpSpaceTokenTranslator->mField_14 = tool.mpObject;
                             EventLog()->PostFeedbackEvent(0xc417e56d, 0x131a9f54, 0, 0, 1, 0);
                         }
-                        if (tool.mpTool != 0)
-                            tool.mpTool->vfn02();
                     }
                 }
             }
@@ -570,14 +570,9 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                 RemoveArtifact(pPlanet->mField_13c, pos, mField_11c->mField_638);
             }
 
-            SP::NounManager()->RemoveNoun((SP::cGameData*)mField_11c);
+            SP::NounManager()->RemoveNoun((SP::cGameData*)mField_11c.get());
 
-            CToolManager* pOld = mField_11c;
-            if (pOld != 0)
-            {
-                mField_11c = 0;
-                pOld->vfn01();
-            }
+            mField_11c = 0;
         }
     }
 

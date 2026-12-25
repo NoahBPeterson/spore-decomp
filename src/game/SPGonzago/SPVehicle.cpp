@@ -11346,7 +11346,7 @@ enum VehiclePurpose_s01357f40 {};
 enum CargoType_s01357f40 {};
 bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*);
 bool Read_00bceb00_s01357f40(ISerializerReadStream*, void*);
-bool Read_00bd0cb0_s01357f40(ISerializerReadStream*, void*);
+bool ReadObjectPtr_02e71a5a(ISerializerReadStream*, void*);
 bool Read_00cab0e0_s01357f40(ISerializerReadStream*, void*);
 bool Read_00ca75e0_s01357f40(ISerializerReadStream*, void*);
 bool Read_00ca9fe0_s01357f40(ISerializerReadStream*, void*);
@@ -11409,7 +11409,7 @@ void InitVehicleAttributes()
     ADD_s01357f40(28, "mbDrone", 0x04cc2134, 0xbce, BOOL_ATTR_s01357f40)
     ADD_s01357f40(29, "mStance", 0x052d8b08, 0xb24, UINT_ATTR_s01357f40, SetDefault_00c9f080_s01357f40, &cVehicle_sStanceDefault, 0)
     ADD_s01357f40(30, "mLocomotionHint", 0x05b56c0d, 0xaf8, UINT_ATTR_s01357f40)
-    ADD_s01357f40(31, "mpHitSphere", 0x065bcd6f, 0xcfc, Read_00bd0cb0_s01357f40, (WriteFunction_t_s01357f40)::FUN_00bca960, (ReadTextFunction_t_s01357f40)::NoOp,
+    ADD_s01357f40(31, "mpHitSphere", 0x065bcd6f, 0xcfc, ReadObjectPtr_02e71a5a, (WriteFunction_t_s01357f40)::FUN_00bca960, (ReadTextFunction_t_s01357f40)::NoOp,
             (WriteTextFunction_t_s01357f40)ClearBuffer, (ValidateFunction_t_s01357f40)Valid_00b6f550, ToXmlObjectPtr)
 }
 }

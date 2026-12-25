@@ -8,3 +8,4 @@
 ../src/game/SPGonzago/SPCellFluid.cpp  ?FluidParticlesSumScalar@@YAMPAUFluidParticles_s00e4e590@@PBM@Z  00e4e590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  ?SP_sCellIndexGetNeighbors@@YAHHPAHM@Z  00e4e230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  ?sUpdateParticle@SP@@YAXPAUcSPFluidParticles@1@H@Z  00e4e660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellFluid.cpp  ?FluidParticlesSampleVelocity@@YA?AUcSPVector3@@PAUcSPFluidParticles@SP@@PBM@Z  00e4e3c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

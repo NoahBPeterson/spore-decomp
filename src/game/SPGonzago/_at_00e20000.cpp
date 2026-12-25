@@ -151,10 +151,15 @@ struct Group : RC {
     uint32 id;           // 0x74
     Sub* At(uint32 i);   // 0x005c1ce0
 };
+struct GroupList {
+    Group** mpBegin;
+    Group** mpEnd;
+    uint32 size() const { return (uint32)(mpEnd - mpBegin); }
+};
 struct Categories {
     char pad[0xc];
-    Group** begin;       // 0x0c
-    Group** end;         // 0x10
+    GroupList groups;    // 0x0c
+    uint32 Count() const { return groups.size(); }
 };
 struct Entry {
     uint32 idx;
@@ -363,7 +368,7 @@ void TestWin::Refresh()
 
     Group* group = 0;
     {
-        uint32 n = (uint32)(cats->end - cats->begin);
+        uint32 n = (uint32)(cats->groups.mpEnd - cats->groups.mpBegin);
         uint32 k = 0;
         if ((int)n <= 0) return;
         for (;;) {
@@ -1134,6 +1139,16 @@ bool Panel12::OnMessage(uint32 msg, void* p)
     return true;
 }
 
+struct LNodeIt {
+    LNode* p;
+    LNodeIt(LNode* n) : p(n) {}
+};
+// The value is taken by reference: the original reads it again inside the loop's guard.
+static inline LNodeIt FindId(LNodeIt first, LNodeIt last, const uint32& v)
+{
+    while (first.p != last.p && !(first.p->val == v)) first.p = first.p->next;
+    return first;
+}
 // @ 0x00e20360
 void TestWinEx::UpdateSlot(uint32 v)
 {
@@ -1153,37 +1168,34 @@ void TestWinEx::UpdateSlot(uint32 v)
     ((::cUIMissionCardPanel_s00e1_d020*)this)->SetTitle((int)(str.c_str()));
     if (checks != 0) {
         uint32 nNodes = 0;
-        for (LNode* n = headNext; (LNode*)&headNext != n; n = n->next) ++nNodes;
-        if (nNodes != 0) {
-            uint32 nCats = (uint32)(cats->end - cats->begin);
-            for (uint32 i = 0; i < nCats; ++i) {
+        for (LNode* n = headNext; n != (LNode*)&headNext; n = n->next) ++nNodes;
+        if (nNodes > 0) {
+            for (uint32 i = 0, nCats = cats->Count(); i < nCats; ++i) {
                 Group* g = ((Group*)((::cSPPalette_s005c_5de0*)cats)->GetCategoryUI(i));
-                uint32 nPages = (uint32)(g->subsEnd - g->subsBegin);
-                for (uint32 j = 0; j < nPages; ++j) {
+                for (uint32 j = 0, nPages = (uint32)(g->subsEnd - g->subsBegin); j < nPages; ++j) {
                     Sub* pg = g->At(j);
-                    uint32 nItems = (uint32)(pg->itemsEnd - pg->itemsBegin);
-                    for (uint32 k = 0; k < nItems; ++k) {
+                    for (uint32 k = 0, nItems = (uint32)(pg->itemsEnd - pg->itemsBegin); k < nItems; ++k) {
                         Item* it = ((Item*)((::cSPPalettePage_s005c_7f00*)pg)->GetItem(k));
                         if (!it || it->a == 0) continue;
-                        LNode* f = FindInList((LNode*)&headNext, it->a);
-                        if (f == (LNode*)&headNext) continue;
-                        uint32 cnt = ((S_00662a10*)checks)->Count();
-                        for (uint32 x = 0; x < cnt; ++x) {
-                            Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x))->FUN_006646c0(g->id));
+                        if ((LNode*)&headNext == FindId(headNext, (LNode*)&headNext, it->a).p) continue;
+                        for (uint32 x = 0, cnt = ((S_00662a10*)checks)->Count(); x < cnt; ++x) {
+                            cSPUIFeedListCategory* c = (cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x);
+                            uint32 gid = g->id;
+                            Eff* e = (Eff*)c->FUN_006646c0(gid);
                             if (e) {
-                                Inner* in = *(Inner**)((char*)e + 0xa0);
-                                MgrCard* d = GetGlobalInfo()->disp;
+                                Inner* in = e->inner;
+                                GlobalInfo* gi = GetGlobalInfo();
+                                MgrCard* d = gi->disp;
                                 d->AddOrUpdate(in->GetId(), (void*)id, 0x2c765c39, 0, 0);
-                                break;
                             }
                         }
                     }
                 }
             }
         }
-        uint32 cnt = ((S_00662a10*)checks)->Count();
-        for (uint32 x = 0; x < cnt; ++x) {
-            Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x))->FUN_006646c0(groupId));
+        for (uint32 x = 0, cnt = ((S_00662a10*)checks)->Count(); x < cnt; ++x) {
+            cSPUIFeedListCategory* c = (cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x);
+            Eff* e = (Eff*)c->FUN_006646c0(groupId);
             if (e) { ((FeedList*)checks)->FUN_00662c10(e); break; }
         }
         ((FeedList*)checks)->FUN_00662920(true);

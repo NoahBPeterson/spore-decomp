@@ -160,6 +160,24 @@ extern "C" void FUN_01156c40(void* self, int a, u8* b, char* c, int* d)
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
+// Layer III side information of one granule of one channel (field names from ISO 11172-3).
+struct BandEntry_s01156960 {
+    u16  mPart23Length;       // +0x00
+    u16  mBigValues;          // +0x02
+    u16  mScalefacCompress;   // +0x04
+    u8   mGlobalGain;         // +0x06
+    u8   mWindowSwitching;    // +0x07
+    u8   mBlockType;          // +0x08
+    u8   mMixedBlock;         // +0x09
+    u8   mRegion0Count;       // +0x0a
+    u8   mRegion1Count;       // +0x0b
+    u8   mTableSelect[3];     // +0x0c
+    u8   mCount1Table;        // +0x0f
+    u8   mSubblockGain[3];    // +0x10
+    u8   mPreflag;            // +0x13
+    u32  mScalefacScale;      // +0x14
+};
+
 class Codec {
 public:
     u8   m00[0x24];
@@ -173,15 +191,15 @@ public:
     u8   mBands;             // +0x48
     u8   m49[0x54 - 0x49];
     void* mpFlags;           // +0x54
+    BandEntry_s01156960 mEntries[2][2];  // +0x58 [channel][granule]
 
     void Refill(int n)
     {
         while (mCnt < n) {
             u8 b = *mRead;
-            u32 term = (u32)b << (0x18 - mCnt);
-            mBits |= term;
-            mCnt = mCnt + 8;
+            mBits |= (u32)b << (0x18 - mCnt);
             mRead = mRead + 1;
+            mCnt = mCnt + 8;
         }
     }
     void AlignBits();
@@ -189,7 +207,7 @@ public:
     int  FUN_01156d70(int a, int b, int c);
     int  FUN_01156df0(int out, int n);
     int  FUN_01157430();
-    bool FUN_01157460(int x);
+    bool FUN_01157460(int granule);
     int  FUN_01163dc0();
 };
 
@@ -255,127 +273,99 @@ int Codec::FUN_01157430()
     return FUN_01163dc0();
 }
 
-// Declarations the functions below use (from _at_01150000.cpp).
-struct BandEntry_s01156960 {
-    u16  sf;
-    u16  u02;
-    u16  u04;
-    u8   b06; u8 b07; u8 b08; u8 b09; u8 b0a; u8 b0b; u8 b0c; u8 b0d;
-    u8   b0e; u8 b0f; u8 b10; u8 b11; u8 b12; u8 b13;
-    u32  u14;
-};
-
 // @ 0x01157460
-bool Codec::FUN_01157460(int x)
+bool Codec::FUN_01157460(int granule)
 {
-    char* base = (char*)this;
     if (mField3b == 0) {
-        if (x == 1) {
+        if (granule == 1) {
             AlignBits();
-            unsigned int i = 0;
-            if (mBands > 0) {
-                do {
-                    unsigned char* e = (unsigned char*)mpFlags + 4 + i * 4;
-                    e[0] = (u8)(mBits >> 0x1f);
-                    e[1] = (u8)(mBits >> 0x1e) & 1;
-                    e[2] = (u8)(mBits >> 0x1d) & 1;
-                    e[3] = (u8)(mBits >> 0x1c) & 1;
-                    i += 1;
-                    mBits = mBits << 4;
-                    mCnt += -4;
-                } while (i < (int)(u32)mBands);
+            for (int i = 0; i < mBands; i++) {
+                u8* flags = (u8*)mpFlags + 4 + i * 4;
+                flags[0] = (u8)(mBits >> 0x1f);
+                flags[1] = (u8)((mBits >> 0x1e) & 1);
+                flags[2] = (u8)((mBits >> 0x1d) & 1);
+                flags[3] = (u8)((mBits >> 0x1c) & 1);
+                mBits <<= 4;
+                mCnt -= 4;
             }
         }
-        if (mBands == 0)
-            return true;
-        BandEntry_s01156960* e = (BandEntry_s01156960*)(base + 0x58 + x * 0x18);
-        unsigned char bands = mBands;
-        int bi = 0;
-        do {
-            e->sf = (u16)ReadBits(0xc);
+        for (int i = 0; i < mBands; i++) {
+            BandEntry_s01156960* entry = &mEntries[i][granule];
+            entry->mPart23Length = (u16)ReadBits(0xc);
             Refill(0x18);
-            u32 bits = mBits;
-            e->u02 = (u16)(bits >> 0x17);
-            e->b06 = (u8)(bits >> 0xf);
-            e->u04 = (u16)((bits >> 0xb) & 0xf);
-            bits = mBits << 0x16;
-            e->b07 = (u8)(bits >> 10) & 1;
+            entry->mBigValues = (u16)(mBits >> 0x17);
+            entry->mGlobalGain = (u8)(mBits >> 0xf);
+            entry->mScalefacCompress = (u16)((mBits >> 0xb) & 0xf);
+            entry->mWindowSwitching = (u8)((mBits >> 10) & 1);
+            mBits <<= 0x16;
+            mCnt -= 0x16;
             Refill(0x18);
-            mBits = bits;
-            if (e->b07 != 0) {
-                e->b08 = (u8)(mBits >> 0x1e);
-                e->b09 = (u8)(mBits >> 0x1d) & 1;
-                e->b0c = *(u8*)(base + 0x33) & 0x1f;
-                e->b0d = (u8)(mBits >> 0x13) & 0x1f;
-                e->b10 = *(u8*)(base + 0x32) & 7;
-                e->b11 = (u8)(mBits >> 0xd) & 7;
-                e->b12 = (u8)(mBits >> 10) & 7;
-                if (e->b08 == 0)
-                    return 0;
-                if (e->b08 == 2 && e->b09 == 0) {
-                    e->b0b = 0x14 - (e->b0a = 8);
+            if (entry->mWindowSwitching != 0) {
+                entry->mBlockType = (u8)(mBits >> 0x1e);
+                entry->mMixedBlock = (u8)((mBits >> 0x1d) & 1);
+                entry->mTableSelect[0] = (u8)((mBits >> 0x18) & 0x1f);
+                entry->mTableSelect[1] = (u8)((mBits >> 0x13) & 0x1f);
+                entry->mSubblockGain[0] = (u8)((mBits >> 0x10) & 7);
+                entry->mSubblockGain[1] = (u8)((mBits >> 0xd) & 7);
+                entry->mSubblockGain[2] = (u8)((mBits >> 10) & 7);
+                if (entry->mBlockType == 0)
+                    return false;
+                if (entry->mBlockType == 2 && entry->mMixedBlock == 0)
+                    entry->mRegion0Count = 8;
+                else
+                    entry->mRegion0Count = 7;
+                entry->mRegion1Count = 20 - entry->mRegion0Count;
+            } else {
+                entry->mTableSelect[0] = (u8)(mBits >> 0x1b);
+                entry->mTableSelect[1] = (u8)((mBits >> 0x16) & 0x1f);
+                entry->mTableSelect[2] = (u8)((mBits >> 0x11) & 0x1f);
+                entry->mRegion0Count = (u8)((mBits >> 0xd) & 0xf);
+                entry->mRegion1Count = (u8)((mBits >> 10) & 7);
+                entry->mBlockType = 0;
+            }
+            entry->mPreflag = (u8)((mBits >> 9) & 1);
+            entry->mScalefacScale = (mBits >> 8) & 1;
+            entry->mCount1Table = (u8)((mBits >> 7) & 1);
+            mBits <<= 0x19;
+            mCnt -= 0x19;
+        }
+    } else {
+        for (int i = 0; i < mBands; i++) {
+            BandEntry_s01156960* entry = &mEntries[i][0];
+            entry->mPart23Length = (u16)ReadBits(0xc);
+            entry->mBigValues = (u16)ReadBits(9);
+            entry->mGlobalGain = (u8)ReadBits(8);
+            entry->mScalefacCompress = (u16)ReadBits(9);
+            entry->mWindowSwitching = (u8)ReadBits(1);
+            if (entry->mWindowSwitching != 0) {
+                entry->mBlockType = (u8)ReadBits(2);
+                entry->mMixedBlock = (u8)ReadBits(1);
+                entry->mTableSelect[0] = (u8)ReadBits(5);
+                entry->mTableSelect[1] = (u8)ReadBits(5);
+                entry->mSubblockGain[0] = (u8)ReadBits(3);
+                entry->mSubblockGain[1] = (u8)ReadBits(3);
+                entry->mSubblockGain[2] = (u8)ReadBits(3);
+                if (entry->mBlockType == 0)
+                    return false;
+                if (entry->mBlockType == 2 && entry->mMixedBlock == 0) {
+                    entry->mRegion0Count = 8;
                 } else {
-                    e->b0b = 0x14 - (e->b0a = 7);
+                    entry->mRegion0Count = 7;
+                    entry->mRegion1Count = 0xd;
                 }
             } else {
-                e->b0c = (u8)(mBits >> 0x1b);
-                e->b0d = (u8)(mBits >> 0x16) & 0x1f;
-                e->b0e = (u8)(mBits >> 0x11) & 0x1f;
-                e->b0a = (u8)(mBits >> 0xd) & 0xf;
-                e->b0b = (u8)(mBits >> 10) & 7;
-                e->b08 = 0;
+                entry->mTableSelect[0] = (u8)ReadBits(5);
+                entry->mTableSelect[1] = (u8)ReadBits(5);
+                entry->mTableSelect[2] = (u8)ReadBits(5);
+                entry->mRegion0Count = (u8)ReadBits(4);
+                entry->mRegion1Count = (u8)ReadBits(3);
+                entry->mBlockType = 0;
             }
-            e->b13 = (u8)(mBits >> 9) & 1;
-            e->u14 = (mBits >> 8) & 1;
-            e->b0f = (u8)(mBits >> 7) & 1;
-            bi += 1;
-            mBits = mBits << 0x19;
-            mCnt += -0x19;
-            e = (BandEntry_s01156960*)((char*)e + 0x30);
-        } while (bi < bands);
-        return 1;
+            entry->mScalefacScale = ReadBits(1);
+            entry->mCount1Table = (u8)ReadBits(1);
+        }
     }
-    if (mBands != 0) {
-        int bands = mBands;
-        int i = 0;
-        char* p = base + 0x5e;
-        do {
-            *(u16*)(p - 6) = (u16)ReadBits(0xc);
-            *(u16*)(p - 4) = (u16)ReadBits(9);
-            *p = (u8)ReadBits(8);
-            *(u16*)(p - 2) = (u16)ReadBits(9);
-            p[1] = (u8)ReadBits(1);
-            if (p[1] != 0) {
-                p[2] = (u8)ReadBits(2);
-                p[3] = (u8)ReadBits(1);
-                p[6] = (u8)ReadBits(5);
-                p[7] = (u8)ReadBits(5);
-                p[0xa] = (u8)ReadBits(3);
-                p[0xb] = (u8)ReadBits(3);
-                p[0xc] = (u8)ReadBits(3);
-                if (p[2] == 0)
-                    return 0;
-                if (p[2] == 2 && p[3] == 0) {
-                    p[4] = 8;
-                } else {
-                    p[4] = 7;
-                    p[5] = 0xd;
-                }
-            } else {
-                p[6] = (u8)ReadBits(5);
-                p[7] = (u8)ReadBits(5);
-                p[8] = (u8)ReadBits(5);
-                p[4] = (u8)ReadBits(4);
-                p[5] = (u8)ReadBits(3);
-                p[2] = 0;
-            }
-            *(u32*)(p + 0xe) = ReadBits(1);
-            p[9] = (u8)ReadBits(1);
-            i += 1;
-            p += 0x30;
-        } while (i < (int)(u32)mBands);
-    }
-    return 1;
+    return true;
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).

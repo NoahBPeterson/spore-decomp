@@ -107,7 +107,7 @@ extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
-namespace Simulator { class ISerializerReadStream; bool Read_00bd0cb0_s01357f40(ISerializerReadStream*, void*); }  // 0x00bd0cb0
+namespace Simulator { class ISerializerReadStream; bool ReadObjectPtr_02e71a5a(ISerializerReadStream*, void*); }  // 0x00bd0cb0
 extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
 struct IRefLite;
 namespace Simulator { bool Valid_00b6f550(unsigned int, ::IRefLite**); }  // 0x00b6f550
@@ -1396,7 +1396,7 @@ void FUN_01356230(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)&Info_AddOffset;
-    d.mFn24 = (void*)&Simulator::Read_00bd0cb0_s01357f40;
+    d.mFn24 = (void*)&Simulator::ReadObjectPtr_02e71a5a;
     d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)&ClearBuffer;

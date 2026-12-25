@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "cSPUIMessageBox.h"
+#include "EA/IO/StreamAdapter.h"
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -37,14 +38,15 @@ void __stdcall FUN_0080a470(Blob* src)
 // ---- atlas map file reader support
 struct AtlasKey {
     uint32_t mInstance, mType, mGroup;
+    AtlasKey() : mInstance(0), mType(0), mGroup(0) {}
+    AtlasKey(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {}
 };
-struct IAtlasStream;
 struct IAtlasRecord {
     virtual void v0();
     virtual void v1();
     virtual void Release();                                         // +0x08
     virtual void v3(); virtual void v4(); virtual void v5();
-    virtual IAtlasStream* GetStream();                              // +0x18
+    virtual EA::IO::IStream* GetStream();                              // +0x18
 };
 struct IAtlasDatabase {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -64,11 +66,29 @@ struct IAtlasResourceManager {
     virtual void v20(); virtual void v21();
     virtual IAtlasDatabase* GetDatabase(AtlasKey* key);             // +0x58
 };
-extern "C" bool ReadInt32(IAtlasStream* s, void* out, int count, int endian);   // 0x0093a780
 
-struct AtlasInsertResult { void* mpNode; void* mpBucket; char mInserted; };
+// one image of the map: the image's key and where it sits in its atlas
+struct AtlasRect {
+    float x0, y0, x1, y1;
+    AtlasRect() {}
+    AtlasRect(const AtlasRect& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
+};
+struct AtlasSize { int32_t mWidth, mHeight; };
+struct AtlasImage {
+    AtlasKey mAtlas;
+    AtlasRect mRect;
+    AtlasSize mSize;
+    AtlasImage(const AtlasKey& atlas, const AtlasRect& rect, const AtlasSize& size) : mAtlas(atlas), mRect(rect), mSize(size) {}
+};
+struct AtlasValue {
+    AtlasKey first;
+    AtlasImage second;
+    AtlasValue(const AtlasKey& key, const AtlasImage& image) : first(key), second(image) {}
+};
+struct AtlasInsertResult { void* mpNode; void* mpBucket; bool mInserted; };
+struct AtlasTrueType {};   // the hashtable's unique-keys tag
 struct AtlasMapTable {
-    void Insert(AtlasInsertResult* out, const Blob* key, int unused);   // 0x0080a620
+    AtlasInsertResult Insert(const AtlasValue& value, AtlasTrueType);   // 0x0080a620
 };
 extern "C" AtlasMapTable g_15446c8;
 
@@ -89,41 +109,28 @@ void FUN_0080a5f0()
 // @ 0x0080a700
 void cSPUIImageAtlasMap_Init()
 {
-    AtlasKey key;
-    key.mInstance = 0xb038bef1;
-    key.mType = 0;
-    key.mGroup = 0x0248e873;
+    AtlasKey key(0xb038bef1, 0, 0x0248e873);
     IAtlasDatabase* db = ((IAtlasResourceManager*)EA::ResourceMan::GetManager())->GetDatabase(&key);
     if (!db)
         return;
     IAtlasRecord* rec;
     if (!db->OpenRecord(&key, &rec, 1, 6, 1, 0))
         return;
-    IAtlasStream* stream = rec->GetStream();
-    int version;
-    if (ReadInt32(stream, &version, 1, 0) && version == 1) {
-        int v0c = 0, v10 = 0, v14 = 0, v18 = 0, v1c = 0, v20 = 0;
-        float f30, f34, f38, f3c;
-        int i40, i44;
-        while (ReadInt32(stream, &v10, 1, 0)) {
-            if (!ReadInt32(stream, &v14, 1, 0)) break;
-            if (!ReadInt32(stream, &v0c, 1, 0)) break;
-            if (!ReadInt32(stream, &v1c, 1, 0)) break;
-            if (!ReadInt32(stream, &v20, 1, 0)) break;
-            if (!ReadInt32(stream, &v18, 1, 0)) break;
-            if (!ReadInt32(stream, &f30, 1, 0)) break;
-            if (!ReadInt32(stream, &f34, 1, 0)) break;
-            if (!ReadInt32(stream, &f38, 1, 0)) break;
-            if (!ReadInt32(stream, &f3c, 1, 0)) break;
-            if (!ReadInt32(stream, &i40, 1, 0)) break;
-            if (!ReadInt32(stream, &i44, 1, 0)) break;
-            Blob blob;
-            blob.i0 = v0c; blob.i1 = v10; blob.i2 = v14; blob.i3 = v18; blob.i4 = v1c; blob.i5 = v20;
-            blob.f0 = f30; blob.f1 = f34; blob.f2 = f38; blob.f3 = f3c;
-            blob.i6 = i40; blob.i7 = i44;
-            AtlasInsertResult result;
-            g_15446c8.Insert(&result, &blob, 0);
-            v0c = v10 = v14 = v18 = v1c = v20 = 0;
+    EA::IO::IStream* stream = rec->GetStream();
+    int32_t version;
+    if (EA::IO::ReadInt32(stream, &version, 1, 0) && version == 1) {
+        for (;;) {
+            AtlasKey image, atlas;
+            AtlasRect rect;
+            AtlasSize size;
+            if (!(EA::IO::ReadInt32(stream, (int32_t*)&image.mType, 1, 0) && EA::IO::ReadInt32(stream, (int32_t*)&image.mGroup, 1, 0)
+                    && EA::IO::ReadInt32(stream, (int32_t*)&image.mInstance, 1, 0) && EA::IO::ReadInt32(stream, (int32_t*)&atlas.mType, 1, 0)
+                    && EA::IO::ReadInt32(stream, (int32_t*)&atlas.mGroup, 1, 0) && EA::IO::ReadInt32(stream, (int32_t*)&atlas.mInstance, 1, 0)
+                    && EA::IO::ReadInt32(stream, (int32_t*)&rect.x0, 1, 0) && EA::IO::ReadInt32(stream, (int32_t*)&rect.y0, 1, 0)
+                    && EA::IO::ReadInt32(stream, (int32_t*)&rect.x1, 1, 0) && EA::IO::ReadInt32(stream, (int32_t*)&rect.y1, 1, 0)
+                    && EA::IO::ReadInt32(stream, &size.mWidth, 1, 0) && EA::IO::ReadInt32(stream, &size.mHeight, 1, 0)))
+                break;
+            g_15446c8.Insert(AtlasValue(image, AtlasImage(atlas, rect, size)), AtlasTrueType());
         }
     }
     db->CloseRecord(rec);

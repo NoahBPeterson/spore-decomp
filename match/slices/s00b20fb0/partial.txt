@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00b214e0  189  clsid-string lookup (eastl vector<bool>::DoInsertValue, FUN_00b20930, operator_new "Simulator"); not emitted
-00b215a0  1250  large game-data-vector builder (nested rbtree/list walks, vtable slot calls, FUN_00b215a0 body); not emitted
 00b21a90  778  large noun/player-tribe reconciliation (rbtree/list walks, vtable slot calls); not emitted

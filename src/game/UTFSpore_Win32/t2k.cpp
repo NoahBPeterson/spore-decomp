@@ -730,17 +730,18 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
             if (sy < 0)
                 sy = -sy;
         }
-        int fx = util_FixMul(sx, (ptSizeX << 16) / 72);
-        int fy = util_FixMul(sy, (ptSizeY << 16) / 72);
+        // 16.16 pixels per em here, rounded to whole pixels below
+        int xPixels = util_FixMul(sx, (ptSizeX << 16) / 72);
+        int yPixels = util_FixMul(sy, (ptSizeY << 16) / 72);
         int upem = upem16;
         int upemFixed = upem << 16;
-        t->xPixelsPerEm16Dot16 = fx;
-        t->yPixelsPerEm16Dot16 = fy;
-        t->xMul = util_FixDiv(fx, upemFixed);
+        t->xPixelsPerEm16Dot16 = xPixels;
+        t->yPixelsPerEm16Dot16 = yPixels;
+        t->xMul = util_FixDiv(xPixels, upemFixed);
         t->yMul = util_FixDiv(t->yPixelsPerEm16Dot16, upemFixed);
-        int xppem = (fx + 0x8000) >> 16;
-        int yppem = (fy + 0x8000) >> 16;
-        if (xppem > 0 && yppem > 0) {
+        xPixels = (xPixels + 0x8000) >> 16;
+        yPixels = (yPixels + 0x8000) >> 16;
+        if (xPixels > 0 && yPixels > 0) {
             m[0] = util_FixDiv(m[0], sx);
             m[2] = util_FixDiv(m[2], sx);
             m[3] = util_FixDiv(m[3], sy);
@@ -752,26 +753,28 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
             m[1] = 0;
         }
         if (t->font != 0) {
-            t->font->xppem = xppem;
-            t->font->yppem = yppem;
+            t->font->xppem = xPixels;
+            t->font->yppem = yPixels;
         }
-        T2K_NewTransformationInternal(t, m, doGridSetup, xppem, yppem);
-        s008cc770::setT2KScaleFactors(xppem, upem, (unsigned char *)&t->xScale);
-        s008cc770::setT2KScaleFactors(yppem, upem, (unsigned char *)&t->yScale);
+        T2K_NewTransformationInternal(t, m, doGridSetup, xPixels, yPixels);
+        s008cc770::setT2KScaleFactors(xPixels, upem, (unsigned char *)&t->xScale);
+        s008cc770::setT2KScaleFactors(yPixels, upem, (unsigned char *)&t->yScale);
         if (t->dropout == 0) {
             int n = s008cef90::GetNumGlyphs_sfntClass((s008cef90::sfntClass *)((sfntClass*)t->font));
             t->dropout = New_dropoutAdaptationClass(n, t->mem);
         }
         DropoutAdaptation* cache = t->dropout;
-        if (cache->xppem != xppem || cache->yppem != xppem) {
-            cache->xppem = xppem;
-            cache->yppem = xppem;
-            if (cache->byteSize > 0)
-                memset(cache->dropX, 0, cache->byteSize);
+        if (cache->xppem != xPixels || cache->yppem != xPixels) {
+            int size = cache->byteSize;
+            unsigned char* dropX = cache->dropX;
+            cache->xppem = xPixels;
+            cache->yppem = xPixels;
+            for (int i = 0; i < size; i++)
+                dropX[i] = 0;
         }
-        int minppem = xppem;
-        if (yppem < minppem)
-            minppem = yppem;
+        int minppem = xPixels;
+        if (yPixels < minppem)
+            minppem = yPixels;
         t->oneHalfFUnit = (minppem << 6) / (upem * 2);
         t->horizontalFontMetricsAreValid = 0;
         t->verticalFontMetricsAreValid = 0;
@@ -789,7 +792,7 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
             hor.underlineThickness = sfnt->underlinePosition;
             ver.underlinePosition = 0;
             ver.underlineThickness = 0;
-            GetFontWideSbitMetrics(sfnt->bloc, sfnt->bdat, xppem, yppem, &hor, &ver);
+            GetFontWideSbitMetrics(sfnt->bloc, sfnt->bdat, xPixels, yPixels, &hor, &ver);
             t->horizontalFontMetricsAreValid = hor.valid;
             t->verticalFontMetricsAreValid = ver.valid;
         }
@@ -799,16 +802,16 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
         }
         if (hor.valid != 0) {
             t->yAscender = hor.ascender << 16;
-            t->yDescender = hor.descender << 16;
-            t->yUnderlinePosition = hor.underlinePosition;
-            t->yLineGap = hor.lineGap << 16;
-            t->xMaxLinearAdvanceWidth = static_cast<unsigned>(hor.maxAdvanceWidth) << 16;
             t->xAscender = 0;
+            t->yDescender = hor.descender << 16;
             t->xDescender = 0;
+            t->yLineGap = hor.lineGap << 16;
             t->xLineGap = 0;
+            t->xMaxLinearAdvanceWidth = static_cast<unsigned>(hor.maxAdvanceWidth) << 16;
             t->yMaxLinearAdvanceWidth = 0;
             t->caretDx = hor.caretDx;
             t->caretDy = hor.caretDy;
+            t->yUnderlinePosition = hor.underlinePosition;
             t->yUnderlineThickness = hor.underlineThickness;
             t->horizontalFontMetricsAreValid = 1;
             if (computed) {
@@ -827,16 +830,16 @@ void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, co
         }
         if (ver.valid != 0) {
             t->vert_xAscender = ver.ascender << 16;
-            t->vert_xDescender = ver.descender << 16;
-            t->xUnderlinePosition = ver.underlinePosition;
-            t->vert_xLineGap = ver.lineGap << 16;
-            t->vert_yMaxLinearAdvanceWidth = static_cast<unsigned>(ver.maxAdvanceWidth) << 16;
             t->vert_yAscender = 0;
+            t->vert_xDescender = ver.descender << 16;
             t->vert_yDescender = 0;
+            t->vert_xLineGap = ver.lineGap << 16;
             t->vert_yLineGap = 0;
+            t->vert_yMaxLinearAdvanceWidth = static_cast<unsigned>(ver.maxAdvanceWidth) << 16;
             t->vert_xMaxLinearAdvanceWidth = 0;
             t->vert_caretDx = ver.caretDx;
             t->vert_caretDy = ver.caretDy;
+            t->xUnderlinePosition = ver.underlinePosition;
             t->xUnderlineThickness = ver.underlineThickness;
             t->verticalFontMetricsAreValid = 1;
             if (computed) {

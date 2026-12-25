@@ -456,11 +456,6 @@ struct EntryPairVector : EntryPairVectorBase {
         mpEnd = mpBegin + n;
     }
     void clear();
-    void insert(EntryPair* pos, const EntryPair& value)  // 0x0091c4d0
-    {
-        reinterpret_cast<Vec16*>(this)->Insert(reinterpret_cast<Elem16_s0091_c4d0*>(pos),
-                                               reinterpret_cast<const Elem16_s0091_c4d0*>(&value));
-    }
 };
 
 struct AddressLess {};
@@ -479,6 +474,15 @@ struct StackAllocator {
     StackAllocator(void* pInitialBlock, unsigned n, void* pAlloc, void* pFree, void* pContext);  // 0x00928cd0
     void Reset(void* p);              // 0x00928c40
     __forceinline bool AllocateNewBlock(unsigned n) { return ((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(n); }
+    __forceinline void* Malloc(unsigned n)
+    {
+        n = (n + 7) & ~7u;
+        if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)n < 0 && !AllocateNewBlock(n))
+            return 0;
+        char* p = mpCurrentObjectBegin;
+        mpCurrentObjectEnd = mpCurrentObjectBegin = p + n;
+        return p;
+    }
     void Destroy();                   // 0x00928dc0
 };
 
@@ -948,8 +952,8 @@ struct EntryPairKey {
     unsigned mPad;              // +0x08
 };
 
-EntryPair* __cdecl LowerBoundPair(EntryPair* first, EntryPair* last,
-                                  const EntryPair* value, unsigned pad);       // 0x007c8160
+extern "C" EntryPair* __cdecl LowerBoundPair_007c8160(EntryPair* first, EntryPair* last,
+                                  const EntryPair* value, AddressLess compare);  // 0x007c8160
 EntryPair* __cdecl LowerBoundKey(EntryPair* first, EntryPair* last,
                                  const void* key, unsigned pad);               // 0x0091bf30
 void* __cdecl MovePairs(const EntryPair* first, const EntryPair* last,
@@ -993,7 +997,7 @@ bool MapFileGCC3::Load()
             file.AddRef();
             EA::IO::StreamBuffer stream(0x2000, 0, reinterpret_cast<EA::IO::IStream_s0093_a9d0*>(&file));
             char line[0x200];
-            char name[0x200];
+            char name[0x100];
             bool inText = false;
             unsigned n = EA::IO::ReadLine(reinterpret_cast<EA::IO::IStream*>(&stream), line, sizeof line);
             while (n < 0xfffffffeu) {
@@ -1014,27 +1018,15 @@ bool MapFileGCC3::Load()
                     if (len >= 0x100)
                         len = 0xff;
                     if (address != 0 && len != 0) {
-                        unsigned need = (len + 8) & ~7u;
-                        char* p;
-                        if ((int)(mStackAllocator.mpCurrentBlockEnd -
-                                  mStackAllocator.mpCurrentObjectBegin) - (int)need < 0 &&
-                            !mStackAllocator.AllocateNewBlock(need)) {
-                            p = 0;
-                        } else {
-                            p = mStackAllocator.mpCurrentObjectBegin;
-                            mStackAllocator.mpCurrentObjectBegin = p + need;
-                            mStackAllocator.mpCurrentObjectEnd = p + need;
-                        }
-                        char* dst = p;
-                        const char* src = name;
-                        while ((*dst++ = *src++) != 0)
-                            ;
+                        char* p = (char*)mStackAllocator.Malloc(len + 1);
+                        strcpy(p, name);
                         EntryPair value;
                         value.mAddress = address;
                         value.mpSymbol = p;
-                        mEntryPairArray.insert(
-                            LowerBoundPair(mEntryPairArray.mpBegin, mEntryPairArray.mpEnd, &value, 0),
-                            value);
+                        reinterpret_cast<Vec16*>(&mEntryPairArray)->Insert(
+                            (Elem16_s0091_c4d0*)LowerBoundPair_007c8160(mEntryPairArray.mpBegin, mEntryPairArray.mpEnd,
+                                                                        &value, AddressLess()),
+                            (const Elem16_s0091_c4d0*)&value);
                     }
                 }
                 n = EA::IO::ReadLine(reinterpret_cast<EA::IO::IStream*>(&stream), line, sizeof line);

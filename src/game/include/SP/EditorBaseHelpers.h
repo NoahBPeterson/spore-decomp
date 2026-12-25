@@ -37,6 +37,9 @@ struct cWString {
     cWString& assign(const wchar_t* pFirst, const wchar_t* pLast);   // 0x00423650
     const wchar_t* c_str() const { return mpBegin; }
     void AllocateSelf(uint32_t n);                // 0x00429760
+#ifdef CWSTRING_RANGEINITIALIZE_NOALIAS   // set by a source whose functions show that cl saw this template's body
+    __declspec(noalias)
+#endif
     void RangeInitialize(const wchar_t* s);       // 0x00579a90
 };
 // A vector of ints (begin, end) cleared by 0x005810a0; adding clear() to eastl::vector changes c2force rows elsewhere.

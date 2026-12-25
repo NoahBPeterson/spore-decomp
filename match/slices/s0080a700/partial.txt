@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (incomplete / approximated source)
-0080a700  -  cSPUIImageAtlasMap::Init (707 bytes): not reconstructed; the atlas map load walks the DDS/page table and the entry array with several virtual calls, so it needs its own pass over the 0x34-byte entry helpers
 0080b4d0  -  FUN_0080b4d0 (475 bytes): not reconstructed

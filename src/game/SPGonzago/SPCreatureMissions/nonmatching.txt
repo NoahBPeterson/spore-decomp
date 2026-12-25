@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00c2ed20 660 complete: per-frame mission update (3 manager lookups, two completion blocks with RecordEvent/triggers/reward scaling, then out1/out2 status keys); float->int truncates where the original uses cvtss2si; difftest UNSUPPORTED (0/400 valid: fault(read) 387, fault 7, fault(write) 6) flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00c2fc10  0  other: restored from match/slices/s00c2f830/s00c2f830.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

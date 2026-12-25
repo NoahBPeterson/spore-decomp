@@ -43,6 +43,7 @@ struct IDirectInput8W_ {
     virtual unsigned long __stdcall AddRef();
     virtual unsigned long __stdcall Release();
     virtual long __stdcall CreateDevice(const void* guid, void** dev, void* outer); // +0x0c
+    virtual long __stdcall EnumDevices(unsigned long type, void* cb, void* ctx, unsigned long flags); // +0x10
 };
 struct DIJOYSTATE_ {
     long lX, lY, lZ, lRx, lRy, lRz;
@@ -54,18 +55,18 @@ struct IDirectInputDevice8W_ {
     virtual long __stdcall QueryInterface(void*, void**);
     virtual unsigned long __stdcall AddRef();
     virtual unsigned long __stdcall Release();
-    virtual long __stdcall s3();
-    virtual long __stdcall s4();
-    virtual long __stdcall s5();
-    virtual long __stdcall s6();
+    virtual long __stdcall GetCapabilities(void* caps);
+    virtual long __stdcall EnumObjects(void* cb, void* ctx, unsigned long flags);
+    virtual long __stdcall GetProperty(const void* prop, void* header);
+    virtual long __stdcall SetProperty(const void* prop, const void* header);
     virtual long __stdcall Acquire();                                   // +0x1c
     virtual long __stdcall Unacquire();
     virtual long __stdcall GetDeviceState(unsigned long cb, void* data); // +0x24
-    virtual long __stdcall s10();
-    virtual long __stdcall s11();
-    virtual long __stdcall s12();
-    virtual long __stdcall s13();
-    virtual long __stdcall s14();
+    virtual long __stdcall GetDeviceData(unsigned long cb, void* data, unsigned long* count, unsigned long flags);
+    virtual long __stdcall SetDataFormat(const void* format);
+    virtual long __stdcall SetEventNotification(void* event);
+    virtual long __stdcall SetCooperativeLevel(void* hwnd, unsigned long flags);
+    virtual long __stdcall GetObjectInfo(void* info, unsigned long obj, unsigned long how);
     virtual long __stdcall s15();
     virtual long __stdcall s16();
     virtual long __stdcall s17();
@@ -639,32 +640,6 @@ bool __stdcall EnumDeviceCallback(void* instanceGuid, void* userData)
     return man->mnDIEnumCount < 4;
 }
 
-// The real DirectInput8 vtable orders (the IDirectInput8W_ / IDirectInputDevice8W_ stubs above are
-// not in slot order); Init uses these.
-struct DI8Real_s008d1df0 {
-    virtual long __stdcall QueryInterface(void*, void**);
-    virtual unsigned long __stdcall AddRef();
-    virtual unsigned long __stdcall Release();
-    virtual long __stdcall CreateDevice(const void* guid, void** dev, void* outer);        // +0x0c
-    virtual long __stdcall EnumDevices(unsigned type, void* cb, void* ctx, unsigned flags); // +0x10
-};
-struct DIDevice8Real_s008d1df0 {
-    virtual long __stdcall QueryInterface(void*, void**);
-    virtual unsigned long __stdcall AddRef();
-    virtual unsigned long __stdcall Release();
-    virtual long __stdcall GetCapabilities(void* caps);                                   // +0x0c
-    virtual long __stdcall EnumObjects(void*, void*, unsigned);                           // +0x10
-    virtual long __stdcall GetProperty(const void*, void*);                               // +0x14
-    virtual long __stdcall SetProperty(const void*, const void*);                         // +0x18
-    virtual long __stdcall Acquire();                                                     // +0x1c
-    virtual long __stdcall Unacquire();                                                   // +0x20
-    virtual long __stdcall GetDeviceState(unsigned long, void*);                          // +0x24
-    virtual long __stdcall GetDeviceData(unsigned long, void*, unsigned long*, unsigned long); // +0x28
-    virtual long __stdcall SetDataFormat(const void* fmt);                                // +0x2c
-    virtual long __stdcall SetEventNotification(void*);                                   // +0x30
-    virtual long __stdcall SetCooperativeLevel(void*, unsigned long);                     // +0x34
-    virtual long __stdcall GetObjectInfo(void* pdidoi, unsigned long obj, unsigned long how); // +0x38
-};
 struct DIDeviceCaps_s008d1df0 { unsigned long dwSize; unsigned long rest[10]; };          // DIDEVCAPS, 0x2c bytes
 struct DIObjectInstance_s008d1df0 { unsigned long dwSize; unsigned char body[0x23c]; };   // DIDEVICEOBJECTINSTANCEW, 0x240 bytes
 
@@ -701,49 +676,40 @@ bool EA::Input::InputMan::Init()
     if (!bXInput) {
         void* hinst = GetModuleHandleA(0);
         if (DirectInput8Create(hinst, 0x800, &IID_IDirectInput8W, (void**)&mpDI, 0) >= 0 &&
-            ((DI8Real_s008d1df0*)mpDI)->EnumDevices(4, (void*)EnumDeviceCallback, this, 1) >= 0 &&
-            mnDIEnumCount != 0) {
+            mpDI->EnumDevices(4, (void*)EnumDeviceCallback, this, 1) >= 0) {
             for (unsigned i = 0; i < mnDIEnumCount; ++i) {
-                EA::Input::Controller* c = &mController[i];
-                c->mpDIController = mpDIEnumControllers[i];
-                DIDevice8Real_s008d1df0* dev = (DIDevice8Real_s008d1df0*)c->mpDIController;
-                dev->SetDataFormat(c_dfDIJoystick2);
-                if (dev->Acquire() >= 0)
-                    c->mbAvailable = true;
+                mController[i].mpDIController = mpDIEnumControllers[i];
+                mController[i].mpDIController->SetDataFormat(c_dfDIJoystick2);
+                if (mController[i].mpDIController->Acquire() >= 0)
+                    mController[i].mbAvailable = true;
                 DIDeviceCaps_s008d1df0 caps;
                 caps.dwSize = 0x2c;
-                dev->GetCapabilities(&caps);
-                c->mAxisMapping[0] = 0;
-                c->mAxisMapping[1] = 1;
-                c->mAxisMapping[2] = 3;
-                c->mAxisMapping[3] = 4;
+                mController[i].mpDIController->GetCapabilities(&caps);
+                mController[i].mAxisMapping[0] = 0;
+                mController[i].mAxisMapping[1] = 1;
+                mController[i].mAxisMapping[2] = 3;
+                mController[i].mAxisMapping[3] = 4;
                 DIObjectInstance_s008d1df0 oi;
-                memset(oi.body, 0, 0x23c);
                 oi.dwSize = 0x240;
-                if (dev->GetObjectInfo(&oi, 0xc, 1) < 0 || dev->GetObjectInfo(&oi, 0x10, 1) < 0) {
-                    if (dev->GetObjectInfo(&oi, 8, 1) < 0 || dev->GetObjectInfo(&oi, 0x14, 1) < 0) {
-                        if (dev->GetObjectInfo(&oi, 8, 1) >= 0 && dev->GetObjectInfo(&oi, 0x18, 1) >= 0) {
-                            c->mAxisMapping[2] = 6;
-                            c->mAxisMapping[3] = 2;
+                memset(oi.body, 0, 0x23c);
+                if (mController[i].mpDIController->GetObjectInfo(&oi, 0xc, 1) < 0 || mController[i].mpDIController->GetObjectInfo(&oi, 0x10, 1) < 0) {
+                    if (mController[i].mpDIController->GetObjectInfo(&oi, 8, 1) < 0 || mController[i].mpDIController->GetObjectInfo(&oi, 0x14, 1) < 0) {
+                        if (mController[i].mpDIController->GetObjectInfo(&oi, 8, 1) >= 0 && mController[i].mpDIController->GetObjectInfo(&oi, 0x18, 1) >= 0) {
+                            mController[i].mAxisMapping[2] = 6;
+                            mController[i].mAxisMapping[3] = 2;
                         }
                     } else {
-                        c->mAxisMapping[2] = 2;
-                        c->mAxisMapping[3] = 5;
+                        mController[i].mAxisMapping[2] = 2;
+                        mController[i].mAxisMapping[3] = 5;
                     }
                 }
             }
         }
     }
 
-    if (mnDIEnumCount < 4) {
-        unsigned i = mnDIEnumCount;
-        EA::Input::Controller* c = &mController[i];
-        do {
-            c->mbXInputDevice = g_bXInputInitialized;
-            c->mnXInputIndex = i - mnDIEnumCount;
-            i++;
-            c++;
-        } while (i < 4);
+    for (unsigned i = mnDIEnumCount; i < 4; ++i) {
+        mController[i].mbXInputDevice = g_bXInputInitialized;
+        mController[i].mnXInputIndex = i - mnDIEnumCount;
     }
     OnControllerAvailability((EA::Input::Controller*)&mKeyboard, mKeyboard.mbAvailable);
     OnControllerAvailability((EA::Input::Controller*)&mMouse, mMouse.mbAvailable);

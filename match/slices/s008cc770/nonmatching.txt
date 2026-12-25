@@ -1,1 +1,0 @@
-008cd1b0 90 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/288 mismatched omit,memory pool) setT2KScaleFactors: reduces the scale ratio to lowest terms, stores period/phase/plane into the 0x12-byte output; cl keeps ebx/esi live differently across the FixDiv call.
