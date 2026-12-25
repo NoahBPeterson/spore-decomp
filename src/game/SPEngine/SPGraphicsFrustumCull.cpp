@@ -27,7 +27,6 @@ struct VertexCtx {
 // ---- items of slice s006ffe00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef rw::math::fpu::Matrix44Template<float, 0> FrustumMat44;
 FrustumMat44* __cdecl TransposePlain(FrustumMat44* dst, const FrustumMat44* src);  // 0x006ffdc0 4x4 transpose
-void  __stdcall FUN_006ffc60(int* plane);                         // 0x006ffc60 plane bisector indices (ret 4)
 namespace SP {
 struct ClipPlane {
     float x, y, z, w;   // +0x00
@@ -38,6 +37,7 @@ namespace SP {
 struct FrustumBuilder {
     ClipPlane planes[6];
     void Build(const void* view);
+    void FUN_006ffc60(int* plane);   // 0x006ffc60 plane bisector indices
 };
 }
 namespace SP {
@@ -110,7 +110,7 @@ int VertexCtx::TestClip2(const float* p, float t)
 }
 
 // @ 0x006ffc60
-void __stdcall FUN_006ffc60(int* p)
+__declspec(noinline) void SP::FrustumBuilder::FUN_006ffc60(int* p)
 {
     float* pf = (float*)p;
     unsigned int mask = 0;
@@ -146,51 +146,51 @@ FrustumMat44* __cdecl TransposePlain(FrustumMat44* dst, const FrustumMat44* src)
     return dst;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> FrustumVec3;
+typedef rw::math::fpu::Vector4Template<float, 0> FrustumVec4;
+// A clip plane's four coefficients as a value.
+struct PlaneVector : public FrustumVec4 {
+    PlaneVector(const PlaneVector& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+    PlaneVector(const FrustumVec4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+    PlaneVector(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+};
+inline PlaneVector Add(const PlaneVector& a, const PlaneVector& b) { return PlaneVector(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+inline PlaneVector Subtract(const PlaneVector& a, const PlaneVector& b) { return PlaneVector(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+inline PlaneVector Negate(const PlaneVector& v) { return PlaneVector(-v.x, -v.y, -v.z, -v.w); }
+inline void SetPlane(SP::ClipPlane& plane, const FrustumVec4& v) { plane.x = v.x; plane.y = v.y; plane.z = v.z; plane.w = v.w; }
+
+inline float Length(const FrustumVec3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline FrustumVec3 Scale(const FrustumVec3& v, float scale)
+{
+    FrustumVec3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+inline void SetNormal(SP::ClipPlane& plane, const FrustumVec3& v) { plane.x = v.x; plane.y = v.y; plane.z = v.z; }
+
 // @ 0x006ffe00
 void SP::FrustumBuilder::Build(const void* view)
 {
-    float tmp[16];
-    float m[16];
-    memcpy(m, TransposePlain((FrustumMat44*)tmp, (const FrustumMat44*)view), 64);
+    FrustumMat44 transposed;
+    FrustumMat44 m;
+    m = *TransposePlain(&transposed, (const FrustumMat44*)view);
 
-    planes[0].x = -(m[0] + m[12]);
-    planes[0].y = -(m[1] + m[13]);
-    planes[0].z = -(m[2] + m[14]);
-    planes[0].w = -(m[3] + m[15]);
-    planes[1].x = -(m[12] - m[0]);
-    planes[1].y = -(m[13] - m[1]);
-    planes[1].z = -(m[14] - m[2]);
-    planes[1].w = -(m[15] - m[3]);
-    planes[2].x = -(m[12] - m[4]);
-    planes[2].y = -(m[13] - m[5]);
-    planes[2].z = -(m[14] - m[6]);
-    planes[2].w = -(m[15] - m[7]);
-    planes[3].x = -(m[4] + m[12]);
-    planes[3].y = -(m[5] + m[13]);
-    planes[3].z = -(m[6] + m[14]);
-    planes[3].w = -(m[7] + m[15]);
-    planes[4].x = -m[8];
-    planes[4].y = -m[9];
-    planes[4].z = -m[10];
-    planes[4].w = -m[11];
-    planes[5].x = -(m[12] - m[8]);
-    planes[5].y = -(m[13] - m[9]);
-    planes[5].z = -(m[14] - m[10]);
-    planes[5].w = -(m[15] - m[11]);
+    SetPlane(planes[0], Negate(Add(m.xAxis, m.wAxis)));
+    SetPlane(planes[1], Negate(Subtract(m.wAxis, m.xAxis)));
+    SetPlane(planes[2], Negate(Subtract(m.wAxis, m.yAxis)));
+    SetPlane(planes[3], Negate(Add(m.yAxis, m.wAxis)));
+    SetPlane(planes[4], Negate(m.zAxis));
+    SetPlane(planes[5], Negate(Subtract(m.wAxis, m.zAxis)));
 
-    const float kOne = 1.0f;
-    for (int i = 0; i < 6; i++) {
-        ClipPlane* p = &planes[i];
-        float x = p->x, y = p->y, z = p->z;
-        float len2 = x * x;
-        len2 += y * y;
-        len2 += z * z;
-        float s = kOne / sqrtf(len2);
-        p->x = x * s;
-        p->y = y * s;
-        p->z = z * s;
-        p->w *= s;
-        FUN_006ffc60((int*)p);
+    for (int i = 0; i < 6; ++i) {
+        ClipPlane& plane = planes[i];
+        const FrustumVec3& normal = (const FrustumVec3&)plane;
+        const float scale = 1.0f / Length(normal);
+        SetNormal(plane, Scale(normal, scale));
+        plane.w *= scale;
+        FUN_006ffc60((int*)&plane);
     }
 }
 

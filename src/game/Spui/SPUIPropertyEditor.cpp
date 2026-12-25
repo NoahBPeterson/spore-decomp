@@ -618,11 +618,6 @@ static inline int MsgArg2(const EA::UTFWin::Message& m)
   return v;
 }
 
-// PUI wrapper preserves the mangled symbol required by the manifest row of 0x0081df10
-struct PUI : public SP::cPropertyUI {
-  void** FindPropertyUIWindow(void** out, int id);
-};
-
 // Constructor layout matching the proved equivalent hash for 0x00820cc0
 struct __declspec(novtable) WinProcBase {
   virtual int AddRef() = 0;
@@ -877,52 +872,21 @@ PropertyVariant* PropertyVariant::InitColorRGBA(const cSPColorRGBA* value)
 }
 
 // @ 0x0081df10
-void** PUI::FindPropertyUIWindow(void** out, int id)
+EA::AutoRefCount<UTFWinWindow> SP::cPropertyUI::FindPropertyUIWindow(unsigned int id)
 {
-  void** __restrict o = out;
   const eastl::vector<EA::COM::IUnknown32*, eastl::sp_vector_allocator>& objs = mLayout.GetObjects();
-  int i = 0;
-  int n = objs.mpEnd - objs.mpBegin;
-  for (; i < n; i++) {
-    {
-      EA::COM::IUnknown32* obj = objs.mpBegin[i];
-      UTFWinWindow* w;
-      if (obj != 0) {
-        obj->AddRef();
-        w = static_cast<UTFWinWindow*>(obj->AsInterface(kIIDWindow));
-      } else {
-        w = 0;
-      }
-      UTFWinWindow* res = w;
-      if (res != 0) {
-        w->AddRef();
-        int wid = w->GetId();
-        if (wid == id) {
-          *o = w;
-          w->AddRef();
-          w->Release();
-          if (obj != 0) obj->Release();
-          return out;
-        }
-        UTFWinWindow* r = AsWindow(w->GetChild(id, true));
-        if (r != w) {
-          if (r != 0) r->AddRef();
-          res = r;
-          w->Release();
-        }
-        if (res != 0) {
-          *o = res;
-          res->AddRef();
-          res->Release();
-          if (obj != 0) obj->Release();
-          return out;
-        }
-      }
-      if (obj != 0) obj->Release();
+  for (int i = 0, n = objs.mpEnd - objs.mpBegin; i < n; i++) {
+    EA::AutoRefCount<EA::COM::IUnknown32> obj(objs.mpBegin[i]);
+    EA::AutoRefCount<UTFWinWindow> w(obj ? static_cast<UTFWinWindow*>(obj->AsInterface(kIIDWindow)) : 0);
+    if (w) {
+      if (w->GetId() == id)
+        return w;
+      w = AsWindow(w->GetChild(id, true));
+      if (w)
+        return w;
     }
   }
-  *o = 0;
-  return out;
+  return 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -1162,33 +1126,35 @@ struct ARC {                                  // EA::AutoRefCount<IW>
 //   (complete; register allocation and spill slots differ)
 // @ 0x0081e6c0
 __declspec(noinline) bool SP::cPropertyUI::Init(const wchar_t* name, int group) {
-  bool ok = mLayout.Init(name, group, true, 0x5b598fa);
-  if (!ok) return ok;
+  if (!mLayout.Init(name, group, true, 0x5b598fa))
+    return false;
   EA::AutoRefCount<UTFWinWindow> root = FindPropertyUIWindow(0x153a7a9);
-  if (!root) return false;
-  root->AddProc(this);
-  root->SetFlag(1, false);
-  EA::AutoRefCount<UTFWinWindow> wnd;
-  wnd = FindPropertyUIWindow(0x153a7c9);
-  mEditorDialog = QueryWinInterface<EA::UTFWinControls::IWinDialog>(wnd, static_cast<EA::COM::InterfaceId>(0x6f0b8ac9));
-  wnd = FindPropertyUIWindow(0x154feb2);
-  mChooserDialog = QueryWinInterface<EA::UTFWinControls::IWinDialog>(wnd, static_cast<EA::COM::InterfaceId>(0x6f0b8ac9));
-  wnd = FindPropertyUIWindow(0x154fec5);
-  mGroupsGrid = QueryWinInterface<EA::UTFWinControls::IWinGrid>(wnd, static_cast<EA::COM::InterfaceId>(0xaf1ee902));
-  mGroupsGrid->ActLikeAListbox(1, 1, true);
-  wnd = FindPropertyUIWindow(0x154fed1);
-  mPropsGrid = QueryWinInterface<EA::UTFWinControls::IWinGrid>(wnd, static_cast<EA::COM::InterfaceId>(0xaf1ee902));
-  mPropsGrid->ActLikeAListbox(1, 1, true);
-  mHolderWindow = FindPropertyUIWindow(0x15b42aa);
-  wnd = FindPropertyUIWindow(0x15a490f);
-  mScrollbar = QueryWinInterface<EA::UTFWinControls::IWinScrollbar>(wnd, static_cast<EA::COM::InterfaceId>(0x2ef0c885));
-  float h = static_cast<float>(mScrollbar->GetMaximumValue());
-  mScrollHeight = h;
-  mScrollbar->SetVisibleRange(SseRoundToInt(h / mScrollRatio), true);
-  wnd = FindPropertyUIWindow(0x15b569f);
-  mTitleText = QueryWinInterface<EA::UTFWinControls::IWinText>(wnd, static_cast<EA::COM::InterfaceId>(0xf15f4bd));
-  mTitleText->AsIWindow()->SetFlag(1, false);
-  return true;
+  if (root) {
+    root->AddProc(this);
+    root->SetFlag(1, false);
+    EA::AutoRefCount<UTFWinWindow> wnd;
+    wnd = FindPropertyUIWindow(0x153a7c9);
+    mEditorDialog = QueryWinInterface<EA::UTFWinControls::IWinDialog>(wnd, static_cast<EA::COM::InterfaceId>(0x6f0b8ac9));
+    wnd = FindPropertyUIWindow(0x154feb2);
+    mChooserDialog = QueryWinInterface<EA::UTFWinControls::IWinDialog>(wnd, static_cast<EA::COM::InterfaceId>(0x6f0b8ac9));
+    wnd = FindPropertyUIWindow(0x154fec5);
+    mGroupsGrid = QueryWinInterface<EA::UTFWinControls::IWinGrid>(wnd, static_cast<EA::COM::InterfaceId>(0xaf1ee902));
+    mGroupsGrid->ActLikeAListbox(1, 1, true);
+    wnd = FindPropertyUIWindow(0x154fed1);
+    mPropsGrid = QueryWinInterface<EA::UTFWinControls::IWinGrid>(wnd, static_cast<EA::COM::InterfaceId>(0xaf1ee902));
+    mPropsGrid->ActLikeAListbox(1, 1, true);
+    mHolderWindow = FindPropertyUIWindow(0x15b42aa);
+    wnd = FindPropertyUIWindow(0x15a490f);
+    mScrollbar = QueryWinInterface<EA::UTFWinControls::IWinScrollbar>(wnd, static_cast<EA::COM::InterfaceId>(0x2ef0c885));
+    float h = static_cast<float>(mScrollbar->GetMaximumValue());
+    mScrollHeight = h;
+    mScrollbar->SetVisibleRange(SseRoundToInt(h / mScrollRatio), true);
+    wnd = FindPropertyUIWindow(0x15b569f);
+    mTitleText = QueryWinInterface<EA::UTFWinControls::IWinText>(wnd, static_cast<EA::COM::InterfaceId>(0xf15f4bd));
+    mTitleText->AsIWindow()->SetFlag(1, false);
+    return true;
+  }
+  return false;
 }
 
 struct TempString16 : public eastl::string16 {

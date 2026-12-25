@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPGonzago/SPCreatureBabyBehavior.cpp  ?BABY_IDLE_Tick@ISliceSP@@YA_NPAVcSPCreatureBase_s00d626d0@s00d626d0_sp@@HHHHPAUBehaviourState_s00d626d0@3@@Z  00d630c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

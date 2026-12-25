@@ -1039,10 +1039,7 @@ extern "C" void* __cdecl FUN_00c099e0(float* pos, void* a, u32 b, void* c, u32 d
 struct cStimulusContext;
 int __cdecl QueryStimulus(cStimulusContext*, u32);  // 0x00d998d0
 extern "C" void* __cdecl FUN_00bc97f0(u32 a, u32 b, float c, u32 d); // 0x00bc97f0
-extern "C" void* __stdcall FUN_00d50040(u32 effectKey, const cSPVector3& pos, float radius, float maxDist); // 0x00d50040
 typedef void (__thiscall *VoidThunk)(void*);
-static inline void AddRefObj(void* o) { ((VoidThunk)(*(void***)o)[0])(o); }
-static inline void ReleaseObj(void* o) { ((VoidThunk)(*(void***)o)[1])(o); }
 typedef void* (__thiscall *PtrThunk1)(void*);
 static inline u32 CallV4c(void* o)
 {
@@ -1092,6 +1089,7 @@ struct cMeteorStrikeEvent_s00d5_0380 {
 
     void InitFromTuning(int flag);                               // 0x00d4af80
     void LoadAndInitMeteorStrikeData(cPropertyList_s00d5_0380* pList);      // 0x00d50380
+    void* FUN_00d50040(u32 effectKey, const cSPVector3& pos, float radius, float maxDist); // 0x00d50040
     u8   FUN_00d505a0(void* pAvatar, float dt);                  // 0x00d505a0
     void ShutdownEvent();                                        // 0x00d50960
     void TickEvent(float dt);                                    // 0x00d509c0
@@ -2328,34 +2326,37 @@ u8 SP::cDramaEventInstanceData_s00d4_bc60::FUN_00d4bd10()
     return 0;
 }
 
+// A model resource key (instance, type, group) that starts out empty.
+struct UFOModelKey { u32 instance, type, group; UFOModelKey() : instance(0), type(0), group(0) {} };
+inline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline cSPVector3 ScaledVector(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline Vector3f ScaledBase(const Vector3f& v, float scale) { Vector3f r; r.x = v.x * scale; r.y = v.y * scale; r.z = v.z * scale; return r; }
+inline void AssignVector(Vector3f& out, const Vector3f& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+
 // @ 0x00d4c1b0
 void* __stdcall FUN_00d4c1b0(Vec3* pos, float scale, char flag)
 {
     cUFO* ufo;
-    if (flag == 0) {
-        Vec3 c; c.x = 0.0f; c.y = 0.0f; c.z = 0.0f;
-        ApplyFilterConstraints(&c, 0);
-        ufo = (cUFO*)SP_CreateUFO(7, (int*)&gVec147aed8, (Vec3*)&c);
+    if (flag) {
+        Vec3* model = (Vec3*)((void* (__fastcall*)(void*))FUN_00c326b0)(((cStarManager_s00ba_8830*)SP::StarManager())->GetByFieldID());
+        int empire = ((Obj_s0088_5c90*)SP::StarManager())->m_885c90();
+        ufo = (cUFO*)SP_CreateUFO(7, &empire, model);
     } else {
-        void* empire = ((cStarManager_s00ba_8830*)SP::StarManager())->GetByFieldID();
-        u32 key = (u32)FUN_00c326b0(empire, 0);
-        int dist = ((Obj_s0088_5c90*)SP::StarManager())->m_885c90();
-        ufo = (cUFO*)SP_CreateUFO(7, &dist, (Vec3*)key);
+        UFOModelKey model;
+        ApplyFilterConstraints(&model, 0);
+        ufo = (cUFO*)SP_CreateUFO(7, (int*)&gVec147aed8, (Vec3*)&model);
     }
 
-    Vec3 orient;
-    cPlanetModel_s00d4_bc60* pm = (cPlanetModel_s00d4_bc60*)SP::PlanetModel();
-    ((::cPlanetModel_s00b7_ea80*)pm)->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&orient, (Vec3 const*)pos);
+    rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+    ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, pos);
 
-    float x = pos->x, y = pos->y, z = pos->z;
-    float len = (float)sqrt((double)(x * x + (y * y + z * z)));
-    float inv = 1.0f / len;
-    len = len + scale;
-    x *= inv; y *= inv; z *= inv;
-    ((UFO*)ufo)->func3daa0(len);
-    x *= len; y *= len; z *= len;
-    Vec3 n; n.x = x; n.y = y; n.z = z;
-    ufo->FUN_00c3aa40(&n, &orient);
+    // `scale` above the given position, along its direction from the planet's centre
+    const cSPVector3& ground = *(const cSPVector3*)pos;
+    const float length = VectorLength(ground);
+    cSPVector3 position = ScaledVector(ground, 1.0f / length);
+    ((UFO*)ufo)->func3daa0(length + scale);
+    AssignVector(position, ScaledBase(position, length + scale));
+    ufo->FUN_00c3aa40((Vec3*)&position, (Vec3*)&orientation);
 
     if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
         *(u32*)((u8*)ufo->mCreature6c8 + 0x5fc) |= 1u;
@@ -3853,41 +3854,45 @@ bool SP::cMeteorStrikeEvent_s00d4_f2e0::ShouldActivate()
     return 0;
 }
 
+inline float SumOfProducts(const cSPVector3& a, const cSPVector3& b) { float r = a.z * b.z; r += a.x * b.x; r += a.y * b.y; return r; }
+inline void ScaleBy(cSPVector3& v, float scale) { v.x *= scale; v.y *= scale; v.z *= scale; }
+inline void SetTranslation(Transform& t, const cSPVector3& position)
+{
+    t.mPos = position;
+    t.mFlags |= 4;
+    t.mRevision++;
+}
+inline void SetRotation(Transform& t, const Matrix3& rotation)
+{
+    (rw::math::fpu::Matrix33Template<float, 0>&)t.mBasis = (const rw::math::fpu::Matrix33Template<float, 0>&)rotation;
+    t.mRevision++;
+    t.mFlags |= 2;
+}
+
 // @ 0x00d50040
-extern "C" void* __stdcall FUN_00d50040(u32 effectKey, const cSPVector3& pos, float radius, float maxDist)
+void* SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50040(u32 effectKey, const cSPVector3& pos, float radius, float maxDist)
 {
     AutoRefCount<EffectHolder> holder;
 
-    EffectsManager* mgr = (EffectsManager*)SP::EffectsManager();
-    bool ok = mgr->CreateEffect(effectKey, 0, AsPPVoidParam(holder));
-    if (ok) {
+    if (((::EffectsManager*)SP::EffectsManager())->CreateEffect(effectKey, 0, AsPPVoidParam(holder))) {
         cSPVector3 p = pos;
         p = ((SP::cPlanetModel_s00d4_f2e0*)SP::PlanetModel())->MakeRandomWorldPosition(p, 0.0f, maxDist);
 
-        rw::math::fpu::QuaternionTemplate<float, 0> quat;
-        ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&quat, (::Vec3 const*)&p);
-
         Matrix3 mat;
+        {
+            rw::math::fpu::QuaternionTemplate<float, 0> quat;
+            SP::Matrix3FromQuaternion(&(rw::math::fpu::Matrix33Template<float, 0>&)mat, *((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&quat, (::Vec3 const*)&p));
+        }
 
-        float fLength = (float)sqrt((double)(p.x * p.x + p.y * p.y + p.z * p.z));
-        float fInv    = 1.0f / fLength;
-        float fScale  = fLength + radius;
-
-        p.x = p.x * fInv;
-        p.y = p.y * fInv;
-        p.z = p.z * fInv;
-        p.x = p.x * fScale;
-        p.y = p.y * fScale;
-        p.z = p.z * fScale;
+        // `radius` above the surface point
+        float length = sqrtf(SumOfProducts(p, p));
+        ScaleBy(p, 1.0f / length);
+        length += radius;
+        ScaleBy(p, length);
 
         Transform t;
-        t.mPos = p;
-        t.mFlags |= 4;
-        t.mRevision++;
-        SP::Matrix3FromQuaternion(&(rw::math::fpu::Matrix33Template<float, 0>&)mat, quat);
-        t.mBasis = mat;
-        t.mRevision++;
-        t.mFlags |= 2;
+        SetTranslation(t, p);
+        SetRotation(t, mat);
 
         holder->SetTransform(&t);
         holder->h08(0);
@@ -4306,6 +4311,65 @@ extern "C" int __fastcall FUN_00d50380(char* self, int edx_unused, int a4)
     return (int)(t1054);
 }
 
+typedef AutoRefCount<EffectHolder> EffectRef;
+struct RCObj;
+extern "C" RCObj** FUN_00ac97a0(RCObj** last, RCObj** first, RCObj** d) throw(...);   // 0x00ac97a0 (copy backward)
+
+// eastl::vector<AutoRefCount<cIVisualEffect>>::DoInsertValue (0x00a0a360). This copy is not verified against retail.
+__declspec(noinline) void SP::Meteors::GrowAndPush(void** position, void** valuePtr)
+{
+    if (mpEnd != mpCap) {
+        const EffectRef* value = (const EffectRef*)valuePtr;
+        if ((void**)value >= position && (void**)value < mpEnd) ++value;
+        new ((void*)mpEnd) EffectRef(*(EffectRef*)(mpEnd - 1));
+        FUN_00ac97a0((RCObj**)position, (RCObj**)(mpEnd - 1), (RCObj**)mpEnd);
+        *(EffectRef*)position = *value;
+        ++mpEnd;
+    } else {
+        const u32 size = (u32)(mpEnd - mpBegin);
+        const u32 capacity = size ? 2 * size : 1;
+        void** const buffer = capacity ? (void**)operator new[](capacity * sizeof(void*), "Simulator", 0, 0, "eastl/allocator.h", 0xd1) : 0;
+        void** const slot = (void**)memcpy(buffer, mpBegin, (u8*)position - (u8*)mpBegin) + (position - mpBegin);
+        new ((void*)slot) EffectRef(*(const EffectRef*)valuePtr);
+        void** const end = (void**)memcpy(slot + 1, position, (u8*)mpEnd - (u8*)position) + (mpEnd - position);
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[]((void*)mpBegin);
+        mpBegin = buffer;
+        mpEnd = end;
+        mpCap = buffer + capacity;
+    }
+}
+inline void PushBack(SP::Meteors& meteors, const EffectRef& value)
+{
+    if (meteors.mpEnd < meteors.mpCap)
+        new ((void*)meteors.mpEnd++) EffectRef(value);
+    else
+        meteors.GrowAndPush(meteors.mpEnd, (void**)&value);
+}
+
+inline float DotProduct(const cSPVector3& a, const cSPVector3& b) { float r = a.y * b.y; r += a.z * b.z; r += a.x * b.x; return r; }
+inline float LengthSquared(const cSPVector3& v) { float r = v.z * v.z; r += v.y * v.y; r += v.x * v.x; return r; }
+// The two below compute the same; retail sums the squares as y, z, x in the first and as z, y, x in the second.
+inline cSPVector3 Normalized(cSPVector3 v)
+{
+    const float inverse = 1.0f / sqrtf(DotProduct(v, v) + kEps);
+    v.x *= inverse; v.y *= inverse; v.z *= inverse;
+    return v;
+}
+inline cSPVector3 NormalizedDirection(cSPVector3 v)
+{
+    float lengthSquared = v.z * v.z;
+    lengthSquared += v.y * v.y;
+    lengthSquared += v.x * v.x;
+    const float inverse = 1.0f / sqrtf(lengthSquared + kEps);
+    v.x *= inverse; v.y *= inverse; v.z *= inverse;
+    return v;
+}
+inline cSPVector3 ScaledByRef(const cSPVector3& v, const float& scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline cSPVector3 Subtract(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3f AddBase(const Vector3f& a, const Vector3f& b) { Vector3f r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+inline double ClampedTo(double v, double lo, double hi) { return (v >= hi) ? hi : (v < lo) ? lo : v; }
+inline float RandomBetween(double lo, double hi) { return (float)ClampedTo(SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo, lo, hi); }
+
 // @ 0x00d505a0
 u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d505a0(void* pAvatar, float dt)
 {
@@ -4317,69 +4381,31 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d505a0(void* pAvatar, float dt)
         return 0;
     }
 
-    AnchorIface* pAnchor = (AnchorIface*)((u8*)pAvatar + 0xc0);
-    float* pAnchorPos = pAnchor->GetPos();
+    const cSPVector3& centre = *(const cSPVector3*)((AnchorIface*)((u8*)pAvatar + 0xc0))->GetPos();
 
     void* app = SP::App();
     void* p50 = ((PtrThunk1)(*(void***)app)[0x50 / 4])(app);
-    cViewer_s00d5_0380* viewer = (cViewer_s00d5_0380*)((PtrThunk1)(*(void***)p50)[0x1c / 4])(p50);
+    SP::cViewer* viewer = (SP::cViewer*)((PtrThunk1)(*(void***)p50)[0x1c / 4])(p50);
 
-    Vector3f v1, v2;
-    v1.x = gVec0169e440[0]; v1.y = gVec0169e440[1]; v1.z = gVec0169e440[2];
-    v2.x = gVec0169e440[0]; v2.y = gVec0169e440[1]; v2.z = gVec0169e440[2];
-
+    cSPVector3 up = *(const cSPVector3*)gVec0169e440;
+    cSPVector3 forward = *(const cSPVector3*)gVec0169e440;
     if (viewer != 0) {
-        ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&v1, (cSPVector3*)&v2, 0, 0);
-        float inv = 1.0f / (float)(sqrt((double)(v1.x * v1.x + (v1.z * v1.z + v1.y * v1.y)) + kEps));
-        v1.x = inv * v1.x;
-        v1.y = v1.y * inv;
-        v1.z = v1.z * inv;
+        viewer->GetCameraLocationInfo(&up, &forward, 0, 0);
+        up = Normalized(up);
     }
+    const cSPVector3 side = Subtract(forward, ScaledVector(up, DotProduct(forward, up)));
+    forward = NormalizedDirection(side);
 
-    float dot = v2.y * v1.y + v2.z * v1.z + v2.x * v1.x;
-    v2.y = v2.y - v1.y * dot;
-    v2.z = v2.z - v1.z * dot;
-    v2.x = v2.x - dot * v1.x;
-
-    float inv2 = 1.0f / (float)(sqrt((double)(v2.x * v2.x + (v2.z * v2.z + v2.y * v2.y)) + kEps));
-    v2.x = v2.x * inv2;
-    v2.y = v2.y * inv2;
-    float z2 = v2.z * inv2;
-    v2.z = z2;
-
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 2; ++i) {
         if (m_meteorCount[i][0] < m_meteorCount[i][1]) {
-            float t = m_timerB0.f[i] - dt;
-            m_timerB0.f[i] = t;
-            if (t <= 0.0f) {
-                double lo = (double)m_rangeA0.v[i].x;
-                double hi = (double)m_rangeA0.v[i].y;
-                double rv = ((EA::Random::RandomLinearCongruential*)((RandomLCG_s00d5_0380*)&SP::sMathRandom))->RandomDoubleUniform() * (hi - lo) + lo;
-                if (rv >= hi) rv = hi; else if (rv < lo) rv = lo;
-                m_timerB0.f[i] = (float)rv;
+            m_timerB0.f[i] -= dt;
+            if (m_timerB0.f[i] <= 0.0f) {
+                m_timerB0.f[i] = RandomBetween(m_rangeA0.v[i].x, m_rangeA0.v[i].y);
 
-                float dist = m_f88.f[i];
-                float px = pAnchorPos[0] + dist * v2.x;
-                float py = pAnchorPos[1] + dist * v2.y;
-                float pz = pAnchorPos[2] + dist * v2.z;
-                Vector3f pos; pos.x = px; pos.y = py; pos.z = pz;
-
-                void* obj = FUN_00d50040(m_u98[i], (const cSPVector3&)pos, m_fB8, m_f90.f[i]);
-                if (obj != 0) AddRefObj(obj);
-
-                Meteors* vec = &m_meteors[i];
-                void** endp = vec->mpEnd;
-                if (endp < vec->mpCap) {
-                    vec->mpEnd = endp + 1;
-                    if (endp != 0) {
-                        *endp = obj;
-                        if (obj != 0) AddRefObj(obj);
-                    }
-                } else {
-                    vec->GrowAndPush(endp, &obj);
-                }
-                m_meteorCount[i][0] = m_meteorCount[i][0] + 1;
-                if (obj != 0) ReleaseObj(obj);
+                const cSPVector3 position = AddBase(centre, ScaledByRef(forward, m_f88.f[i]));
+                EffectRef meteor((EffectHolder*)FUN_00d50040(m_u98[i], position, m_fB8, m_f90.f[i]));
+                PushBack(m_meteors[i], meteor);
+                ++m_meteorCount[i][0];
             }
         }
     }
@@ -4541,101 +4567,87 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50e40(float dt)
     *m_data44.Index(0x5f11011) = elapsed.bits;
 }
 
+// The message a creature template's sink gets: an id and two half words.
+struct TemplateMessage { u32 id; u16 first, second; TemplateMessage(u32 i, u16 a, u16 b) : id(i), first(a), second(b) {} };
+struct CreatureAnchor {
+    virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c(); virtual void a10(); virtual void a14(); virtual void a18();
+    virtual void a1c(); virtual void a20(); virtual void a24(); virtual void a28();
+    virtual const cSPVector3& GetPosition();                                        // +0x2c
+    virtual const void* GetOrientation();                                           // +0x30
+    virtual void a34(); virtual void a38(); virtual void a3c(); virtual void a40();
+    virtual void SetPlacement(const cSPVector3& position, const void* orientation); // +0x44
+};
+struct TemplateSink {
+    virtual void t00(); virtual void t04(); virtual void t08(); virtual void t0c(); virtual void t10(); virtual void t14(); virtual void t18(); virtual void t1c();
+    virtual void t20(); virtual void t24(); virtual void t28(); virtual void t2c(); virtual void t30(); virtual void t34(); virtual void t38(); virtual void t3c();
+    virtual void t40(); virtual void t44(); virtual void t48();
+    virtual void Send(void* profile, const TemplateMessage& message);               // +0x4c
+};
+inline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(LengthSquared(v) + kEps);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+
 // @ 0x00d50ef0
 void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50ef0()
 {
-    Vector3f pos;
-    pos.x = gVec0169e440[0]; pos.y = gVec0169e440[1]; pos.z = gVec0169e440[2];
+    cSPVector3 pos = *(const cSPVector3*)gVec0169e440;
 
-    cGameNounManager_s00d5_0380* mgr = (cGameNounManager_s00d5_0380*)SP::NounManager();
-    void* avatar = ((SP::cGameNounManager*)mgr)->GetAvatar();
-
+    void* avatar = SP::NounManager()->GetAvatar();
     if (avatar != 0) {
-        u8 head[12];
-        Vector3f dir;
-        if (FUN_00d9a360((ObstaclePoint*)head, (ObstaclePoint*)((float*)&dir))) {
-            float len = (float)sqrt((double)(dir.x * dir.x + (dir.y * dir.y + dir.z * dir.z)));
-            if (len > kTiny) {
-                float inv = 1.0f / len;
-                dir.x = dir.x * inv;
-                dir.y = dir.y * inv;
-                dir.z = dir.z * inv;
-            }
-            float sx = dir.x * kSeventy;
-            float sy = dir.y * kSeventy;
-            float sz = dir.z * kSeventy;
-
-            AnchorIface* pAnchor = (AnchorIface*)((u8*)avatar + 0xc0);
-            float* ap = pAnchor->GetPos();
-            Vector3f target;
-            target.x = ap[0] + sx;
-            target.y = ap[1] + sy;
-            target.z = ap[2] + sz;
-
-            u8 surf[16];
-            float* snapped = (float*)((cPlanetModel_s00d5_0380*)SP::PlanetModel())->SnapB(surf, &target, 0);
-            pos.x = snapped[0];
-            pos.y = snapped[1];
-            pos.z = snapped[2];
+        cSPVector3 from;
+        cSPVector3 dir;
+        if (FUN_00d9a360((ObstaclePoint*)&from, (ObstaclePoint*)&dir)) {
+            const float length = VectorLength(dir);
+            if (length > kTiny) ScaleBy(dir, 1.0f / length);
+            const cSPVector3 offset = ScaledVector(dir, kSeventy);
+            const cSPVector3 target = AddBase(((CreatureAnchor*)((u8*)avatar + 0xc0))->GetPosition(), offset);
+            Vector3f surface;
+            (Vector3f&)pos = *(const Vector3f*)((cPlanetModel_s00d5_0380*)SP::PlanetModel())->SnapB(&surface, &target, 0);
         }
     }
 
-    if (pos.x == gVec0169e440[0] && pos.y == gVec0169e440[1] && pos.z == gVec0169e440[2]) {
+    if (pos.x == gVec0169e440[0] && pos.y == gVec0169e440[1] && pos.z == gVec0169e440[2])
         return;
-    }
 
     u32 keyInst = 0;
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)m_pPropList40, 0x1b806155, &keyInst);
 
-    u8 orient[16];
-    ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)orient, (::Vec3 const*)&pos);
+    SpawnedObj* herd;
+    {
+        rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+        ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (::Vec3 const*)&pos);
 
-    u8 out2[16];
-    void* owner = ((::cGameNounManager_s00b2_30b0*)mgr)->FUN_00b23650((void*)(0x1be418e), (void*)(keyInst), 0, &pos, orient);
-    if (owner == 0) return;
+        herd = (SpawnedObj*)((::cGameNounManager_s00b2_30b0*)SP::NounManager())->FUN_00b23650((void*)0x1be418e, (void*)keyInst, 0, &pos, &orientation);
+    }
+    if (herd == 0) return;
+    if (((u32(__thiscall*)(void*))(*(u32**)herd)[0x20 / 4])(herd) != 0x1be418e) return;
 
-    if (((u32(__thiscall*)(void*))(*(u32**)owner)[0x20 / 4])(owner) != 0x1be418e) return;
-
-    SpawnedObj* sp = (SpawnedObj*)owner;
     *m_data44.Index(0x614a7ea) = 0;
-    ((SP::cDramaEventHandle*)this)->Assign((SP::cDramaRefObj**)0x609f2f8, (SP::cDramaRefObj*)owner);
-    sp->m_i124 = -1;
-    sp->m_b128 = 0;
-    sp->m_b192 = 1;
+    ((SP::cDramaEventHandle*)this)->Assign((SP::cDramaRefObj**)0x609f2f8, (SP::cDramaRefObj*)herd);
+    herd->m_i124 = -1;
+    herd->m_b128 = 0;
+    herd->m_b192 = 1;
 
-    void* sub = (void *)GetSetting1();
-    u8 tmp[8];
-    *(u32*)(tmp + 0) = 0x0609b763;
-    *(u16*)(tmp + 4) = 4;
-    *(u16*)(tmp + 6) = 0;
-    (*(void(__thiscall*)(void*, void*, void*))(*(u32**)sub)[0x4c / 4])(sub,
-        (void*)((u8*)sp->m_CreatureA4 + 0x504), tmp);
+    ((TemplateSink*)GetSetting1())->Send((u8*)herd->m_CreatureA4 + 0x504, TemplateMessage(0x0609b763, 0, 4));
 
-    ((PlanetCls*)SP::GetActivePlanet())->FUN_00c74690(&sp->m_v98, 1, 0);
-    MegaManager* b3 = (MegaManager*)SP::CastingManager();
+    ((PlanetCls*)SP::GetActivePlanet())->FUN_00c74690(&herd->m_v98, 1, 0);
+    VO* casting = (VO*)SP::CastingManager();
     cPosseSimulator_s00d5_0380* posse = (cPosseSimulator_s00d5_0380*)PosseSim_Instance();
+    void* profile = herd->m_CreatureA4;
 
-    u32 count = *(u32*)((u8*)sp + 0xf4);
-    for (u32 i = 0; i < count; i++) {
-        Vector3f rnd;
-        Vector3f dirv;
-        ((cPlanetModel_s00d5_0380*)SP::PlanetModel())->MakeRandomWorldPosition(&rnd, &dirv, kThree, g_kTwenty);
+    for (u32 i = 0; i < (u32)herd->mTargetHerdSize; ++i) {
+        cSPVector3 position;
+        ((cPlanetModel_s00d5_0380*)SP::PlanetModel())->MakeRandomWorldPosition(&position, &pos, kThree, g_kTwenty);
+        AssignVector(position, AddBase(ScaledBase(UnitVector(position), kTen), position));
 
-        float inv = 1.0f / (float)(sqrt((double)(rnd.x * rnd.x + (rnd.y * rnd.y + rnd.z * rnd.z)) + kEps));
-        rnd.x = (rnd.x * inv) * kTen + rnd.x;
-        rnd.y = (rnd.y * inv) * kTen + rnd.y;
-        rnd.z = (rnd.z * inv) * kTen + rnd.z;
-
-        void* creature = FUN_00c099e0((float*)&rnd, sp->m_CreatureA4, 1, owner, 0, 1);
-        ((VO*)b3)->FUN_00acd2d0(creature);
-
-        AnchorIface* cAnchor = (AnchorIface*)((u8*)creature + 0xc0);
-        void* v30 = ((PtrThunk1)(*(void***)cAnchor)[0x30 / 4])(cAnchor);
-        (*(void(__thiscall*)(void*, void*, void*))(*(u32**)cAnchor)[0x44 / 4])(cAnchor, &rnd, v30);
+        void* creature = FUN_00c099e0(&position.x, profile, 1, herd, 0, 1);
+        casting->FUN_00acd2d0(creature);
+        CreatureAnchor* anchor = (CreatureAnchor*)((u8*)creature + 0xc0);
+        anchor->SetPlacement(position, anchor->GetOrientation());
         ((SP::cSPCreatureBase*)creature)->Hover(true);
-        if (posse != 0) {
-            posse->AddPosseMember(creature);
-        }
+        if (posse != 0) posse->AddPosseMember(creature);
     }
 }
 

@@ -294,7 +294,7 @@ struct StackAllocView {
     if ((int)((mpEnd - mpCur) - size) < 0 && !((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
       return 0;
     char* p = mpCur;
-    mpCur = p + size;
+    mpCur += size;
     mpLast = mpCur;
     return p;
   }
@@ -324,11 +324,20 @@ struct ByteVec {
   char* mpBegin;
   char* mpEnd;
   char* mpCap;
+  uint32_t mAllocator[2];
   ByteVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-  ~ByteVec() { FreeEastlBlock(mpBegin); }
+  typedef char char_type;
+  void DoDestroyValues(char* first, char* last) {
+    for (; first < last; ++first)
+      first->~char_type();
+  }
+  ~ByteVec() {
+    DoDestroyValues(mpBegin, mpEnd);
+    FreeEastlBlock(mpBegin);
+  }
   void DoInsertValues(char* pos, unsigned n, const char& v);  // 0x004c10e0
   void Fit(unsigned sz) {
-    if ((unsigned)(mpEnd - mpBegin) < sz) {
+    if (sz > (unsigned)(mpEnd - mpBegin)) {
       char zero = 0;
       DoInsertValues(mpEnd, sz - (unsigned)(mpEnd - mpBegin), zero);
     } else {
@@ -337,6 +346,41 @@ struct ByteVec {
     }
   }
 };
+// 0x004c10e0. This copy is condensed (its helpers are written inline) and not verified against retail.
+__declspec(noinline) void ByteVec::DoInsertValues(char* position, unsigned n, const char& value)
+{
+  if (n <= (unsigned)(mpCap - mpEnd)) {
+    if (n > 0) {
+      const char temp = value;
+      const unsigned nExtra = (unsigned)(mpEnd - position);
+      char* const pEnd = mpEnd;
+      if (n < nExtra) {
+        memcpy(mpEnd, mpEnd - n, n);
+        mpEnd += n;
+        memmove(pEnd - (pEnd - n - position), position, pEnd - n - position);
+        memset(position, (unsigned char)temp, n);
+      } else {
+        memset(mpEnd, (unsigned char)temp, n - nExtra);
+        mpEnd += n - nExtra;
+        memcpy(mpEnd, position, pEnd - position);
+        mpEnd += nExtra;
+        memset(position, (unsigned char)temp, pEnd - position);
+      }
+    }
+  } else {
+    const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+    const unsigned nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+    const unsigned nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+    char* const pNewData = nNewSize ? (char*)operator new[](nNewSize, "Editor", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
+    char* pNewEnd = (char*)memcpy(pNewData, mpBegin, position - mpBegin) + (position - mpBegin);
+    memset(pNewEnd, (unsigned char)value, n);
+    pNewEnd = (char*)memcpy(pNewEnd + n, position, mpEnd - position) + (mpEnd - position);
+    FreeEastlBlock(mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCap = pNewData + nNewSize;
+  }
+}
 
 struct TexEntry {
   int index;             // +0x00
@@ -1177,44 +1221,32 @@ inline bool WriteBytesStream(EA::IO::IStream* s, const void* p, unsigned n) {
 // @ 0x006fbf70
 extern "C" void WriteShaderCache(EA::IO::IStream* s) throw(...)
 {
-  uint32_t v = 0;
-  EA::IO::WriteUint32(s, &v, 1, 0);
-  v = (uint32_t)(g_psTable.mpEnd - g_psTable.mpBegin);
-  EA::IO::WriteUint32(s, &v, 1, 0);
+  WriteU32(s, 0);
+  WriteU32(s, (uint32_t)(g_psTable.mpEnd - g_psTable.mpBegin));
   ByteVec buf;
   int n = (int)(g_psTable.mpEnd - g_psTable.mpBegin);
   for (int i = 0; i < n; i++) {
     PSEntry* e = &g_psTable.mpBegin[i];
-    uint32_t w;
     WriteBytesStream(s, e, 0x20);
     if (e->mpPS != 0) {
       unsigned sz = FUN_00777740(e->mpPS);
       buf.Fit(sz);
       FUN_00777720(e->mpPS, sz, buf.mpBegin);
-      w = sz;
-      EA::IO::WriteUint32(s, &w, 1, 0);
+      WriteU32(s, sz);
       WriteBytesStream(s, buf.mpBegin, sz);
     } else {
-      w = 0;
-      EA::IO::WriteUint32(s, &w, 1, 0);
+      WriteU32(s, 0);
     }
-    w = (uint32_t)e->mCount;
-    EA::IO::WriteUint32(s, &w, 1, 0);
+    WriteU32(s, (uint32_t)e->mCount);
     for (int j = 0; j < e->mCount; j++) {
-      uint16_t t0 = e->mpFrag[j]->mDataID;
-      EA::IO::WriteUint16(s, &t0, 1, 0);
-      uint16_t t1 = e->mpFrag[j]->mSourceID;
-      EA::IO::WriteUint16(s, &t1, 1, 0);
-      uint16_t t2 = e->mpFrag[j]->mNumConst;
-      EA::IO::WriteUint16(s, &t2, 1, 0);
-      uint16_t t3 = e->mpFrag[j]->mOffset;
-      EA::IO::WriteUint16(s, &t3, 1, 0);
-      uint32_t t4 = e->mpFrag[j]->mFlags;
-      EA::IO::WriteUint32(s, &t4, 1, 0);
+      WriteU16(s, e->mpFrag[j]->mDataID);
+      WriteU16(s, e->mpFrag[j]->mSourceID);
+      WriteU16(s, e->mpFrag[j]->mNumConst);
+      WriteU16(s, e->mpFrag[j]->mOffset);
+      WriteU32(s, e->mpFrag[j]->mFlags);
     }
     EA::IO::WriteUint32(s, e->mFlags0, e->mCount, 0);
-    w = e->mFlags;
-    EA::IO::WriteUint32(s, &w, 1, 0);
+    WriteU32(s, e->mFlags);
   }
 }
 

@@ -78,3 +78,7 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?DispatchEvent@Layer@@QAEXPAXH00@Z  00b80ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?GetAverageRadius@cPlanetModel_s00b7e840@@QAEIPAM@Z  00b7e840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_ea80@cPlanetModel_s00b7_ea80@@QAEHPBUVec3@@@Z  00b7ea80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?SurfaceDistance@cPlanetModel_s00b82470@@QAEMPBUVec3_s00b82470@@0@Z  00b82e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?DistanceBetweenPoints@cPlanetModel@SP@@QBEMABUcSPVector3@@0@Z  00b81470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_ee70@cPlanetModel_s00b7_ea80@@QAEXPAUVec3@@0@Z  00b7ee70  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?RandomDirection3@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@@Z  00b7e560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

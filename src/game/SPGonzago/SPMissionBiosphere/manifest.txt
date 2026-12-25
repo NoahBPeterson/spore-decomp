@@ -19,3 +19,4 @@
 ../src/game/SPGonzago/SPMissionBiosphere.cpp  ?InitMissionBiosphereAttributes@Simulator@@YAXXZ  0133e850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionBiosphere.cpp  ?FUN_00c4c790@SP@@YIXPAVcSPMissionBiosphere_s00c4_cb90@@HPAX@Z  00c4c790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionBiosphere.cpp  ?FUN_00c4c130@SP@@YIHPAVcSPMissionBiosphere_s00c4_cb90@@H@Z  00c4c130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionBiosphere.cpp  ?FindClosestDiseasedAnimal@cSPMissionBiosphere_s00c4_cb90@@QAEDPAXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00c4cb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

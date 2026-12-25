@@ -355,8 +355,31 @@ int __cdecl GetUniverseContext();                          // 0x01021080
 namespace SP { void* GetActivePlanet(); }                   // 0x01021260
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }  // 0x010212a0
 namespace SP {
-struct Vec3Range_s00c4_bdc0;
-rw::math::fpu::Vector3Template<float, 0> __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const rw::math::fpu::Vector3Template<float, 0>* p);  // 0x00c4bdc0
+struct Vec3Range_s00c4_bdc0 { Vector3* mpBegin; Vector3* mpEnd; };
+extern float g_168f5e8;   // 0x0168f5e8
+extern float g_168f5ec;   // 0x0168f5ec
+extern float g_168f5f0;   // 0x0168f5f0
+extern float g_146da4c;   // 0x0146da4c
+// The point of the range nearest to p. This copy is not verified against retail.
+__declspec(noinline) inline Vector3 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vector3* p)  // 0x00c4bdc0
+{
+    Vector3 best;
+    best.x = g_168f5e8;
+    best.y = g_168f5ec;
+    best.z = g_168f5f0;
+    float bestDist = g_146da4c;
+    for (const Vector3* it = range->mpBegin; it != range->mpEnd; ++it) {
+        float dx = it->x - p->x;
+        float dz = it->z - p->z;
+        float dy = it->y - p->y;
+        float d = dz * dz + dx * dx + dy * dy;
+        if (d < bestDist) {
+            best = *it;
+            bestDist = d;
+        }
+    }
+    return best;
+}
 }
 extern "C" float __cdecl FUN_00c4bea0(void* prop, void* eco);
 extern "C" float __cdecl FUN_00c4bf10(void* prop, void* eco);
@@ -442,6 +465,8 @@ struct cHerdPtrVector {
     cHerd** mpBegin;                                         // +0x00
     cHerd** mpEnd;                                           // +0x04
     cHerd** mpCapacity;                                      // +0x08
+    int     size() const { return mpEnd - mpBegin; }
+    cHerd*  operator[](int i) const { return mpBegin[i]; }
     void    Erase(cHerd** first, cHerd** last)               // 0x00e25bd0
     {
         typedef EA::AutoRefCount<EA::Trace::ILogReporter> Ref;
@@ -465,26 +490,83 @@ class cCreatureBase {
     SP::cCombatant* GetCombatant() { return (SP::cCombatant*)((char*)this + 0x5a8); }   // the base at +0x5a8
     void* FUN_00c17350(int eff, int one);                    // 0x00c17350
 };
+struct cCreatureVector {
+    cCreatureBase** mpBegin;                                 // +0x00
+    cCreatureBase** mpEnd;                                   // +0x04
+    int size() const { return mpEnd - mpBegin; }
+    cCreatureBase* operator[](int i) const { return mpBegin[i]; }
+};
 struct cHerd {
     u8              pad00[0x40];
-    cCreatureBase** mpMembers_40;                            // +0x40
-    cCreatureBase** mpMembersEnd_44;                         // +0x44
+    cCreatureVector mMembers_40;                             // +0x40
 };
-struct cSPVector3;
+#include "EA/Allocator/GlobalOperators.h"
+#include "cSPVector3.h"
+#include <new>
+// This copy is not verified against retail.
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)  // 0x0042dee0
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
 namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
 struct sp_vector_allocator_s5690;
-template <class T, class A> struct vector_s5690 { void DoInsertValue(T* pos, const T& value); };  // 0x004b5ad0
-} }
-struct Vec3Vector {
-    Vector3* mpBegin;                                           // +0x00
-    Vector3* mpEnd;                                             // +0x04
-    Vector3* mpCapacity;                                        // +0x08
-    void  DoInsertValue(Vector3* insertPos, const Vector3* value)   // 0x004b5ad0
+template <class T, class A> struct vector_s5690 {
+    T* mpBegin;                // +0x00
+    T* mpEnd;                  // +0x04
+    T* mpCapacity;             // +0x08
+    unsigned int mAllocator[2]; // +0x0c, an A
+    vector_s5690() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s5690()
     {
-        ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)
-            ->DoInsertValue((cSPVector3*)insertPos, *(const cSPVector3*)value);
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
     }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(T* position, const T& value);
 };
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets. This copy is
+// not verified against retail.
+template <class T, class A>
+__declspec(noinline) void vector_s5690<T, A>::DoInsertValue(T* position, const T& value)  // 0x004b5ad0
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> Vec3Vector;
 struct cSpeciesProfile {                                     // the descriptor stored at mission+0x16c
     u8 pad000[0x504];
     u8 mData_504;                                            // +0x504
@@ -981,35 +1063,20 @@ void __fastcall FUN_00c4c910(cSPMissionBase_s00c4_bc00* this_, int unused)
 // @ 0x00c4cb90
 char cSPMissionBiosphere_s00c4_cb90::FindClosestDiseasedAnimal(void* outHerd, Vector3* outPos)
 {
-    int count = mHerds_248.mpEnd - mHerds_248.mpBegin;
-    Vec3Vector out;
-    out.mpBegin = 0;
-    out.mpEnd = 0;
-    out.mpCapacity = 0;
-    for (int i = 0; i < count; i++) {
-        cHerd* herd = mHerds_248.mpBegin[i];
-        int n = herd->mpMembersEnd_44 - herd->mpMembers_40;
+    const cHerdPtrVector& herds = mHerds_248;
+    Vec3Vector positions;
+    for (int i = 0, count = herds.size(); i < count; i++) {
+        const cCreatureVector& members = mHerds_248[i]->mMembers_40;
+        int n = members.size();
         for (int j = 0; j < n; j++) {
-            cCreatureBase* a = herd->mpMembers_40[j];
-            if (a->mbFlag_b62 && !a->mbFlag_b5e) {
-                const Vector3* pos = a->mLoco_c0.GetPosition();
-                if (out.mpEnd != out.mpCapacity) {
-                    Vector3* slot = out.mpEnd;
-                    out.mpEnd++;
-                    if (slot)
-                        *slot = *pos;
-                } else {
-                    out.DoInsertValue(out.mpEnd, pos);
-                }
-            }
+            cCreatureBase* creature = members[j];
+            if (creature->mbFlag_b62 && !creature->mbFlag_b5e)
+                positions.push_back(*(const cSPVector3*)creature->mLoco_c0.GetPosition());
         }
     }
-    char found = (out.mpBegin != out.mpEnd);
-    if (found) {
-        *outPos = SP::FUN_00c4bdc0((const SP::Vec3Range_s00c4_bdc0*)&out, (const Vector3*)outHerd);
-    }
-    if (out.mpBegin && ((tAllocHeader*)out.mpBegin - 1)->mCount != 0)
-        operator delete[](out.mpBegin);
+    bool found = !positions.empty();
+    if (found)
+        *outPos = SP::FUN_00c4bdc0((const SP::Vec3Range_s00c4_bdc0*)&positions, (const Vector3*)outHerd);
     return found;
 }
 
@@ -1034,9 +1101,9 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
     cHerd** end = mHerds_248.mpEnd;
     while (it != end) {
         cHerd* herd = *it;
-        int n = herd->mpMembersEnd_44 - herd->mpMembers_40;
+        int n = herd->mMembers_40.size();
         for (int j = 0; j < n; j++) {
-            cCreatureBase* a = herd->mpMembers_40[j];
+            cCreatureBase* a = herd->mMembers_40[j];
             if (a && ((cCreatureBase_s00c0_3180*)a)->GetEmpireID() == (int)mPoliticalID_24) {
                 int key[3];
                 int eff;
@@ -1112,9 +1179,10 @@ void cSPMissionBiosphere_s00c4_cb90::OnPlanetDeactivate()
     cHerd** end = mHerds_248.mpEnd;
     while (it != end) {
         cHerd* herd = *it;
-        int n = herd->mpMembersEnd_44 - herd->mpMembers_40;
+        const cCreatureVector& members = herd->mMembers_40;
+        int n = members.size();
         for (int j = 0; j < n; j++) {
-            cCreatureBase* a = herd->mpMembers_40[j];
+            cCreatureBase* a = members[j];
             if (a) {
                 int pid = mPoliticalID_24;
                 if (((cCreatureBase_s00c0_3180*)a)->GetEmpireID() == pid) {

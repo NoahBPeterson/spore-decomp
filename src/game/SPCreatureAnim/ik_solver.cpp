@@ -302,8 +302,8 @@ struct IkCreature {
 
 void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx); // 0x009eddc0
 void __stdcall IKRigidFollow(IKContext* ctx, Body* self);                // 0x009f09a0
-void AccumulateReference(Body* other, Body* self, float* ratio,
-                         Vec3* sumGoal, Vec3* sumCur, float* weight);    // 0x009ed370
+static void __stdcall AccumulateReference(Body* self, Body* other, Vec3* sumGoal, Vec3* sumCur,
+                                        float* ratio, float* weight);    // 0x009ed370
 
 static __forceinline void SetColumns(Mat3& m, const float* a, const float* b, const float* c)
 {
@@ -1132,14 +1132,15 @@ __declspec(noinline) void EnforceAltitudes(ik_constraint_s009e_6e10* con, int se
             int order[4] = { 2, 3, 1, 0 };
             if (i != 0)
             {
-                int p = (g_IKPermuteAltitudesNum * seed + i - 1) % 24;
+                int p = ((numIter - 1) * seed + i - 1) % 24;
                 for (int j = 3; j >= 0; --j)
                 {
-                    int r = p % (j + 1);
-                    p /= (j + 1);
-                    int t = order[j];
-                    order[j] = order[r];
-                    order[r] = t;
+                    int& a = order[p % (j + 1)];
+                    int& b = order[j];
+                    int t = b;
+                    b = a;
+                    a = t;
+                    p /= j + 1;
                 }
             }
             float w = 1.0f / (float)(numIter - i);
@@ -1658,8 +1659,18 @@ namespace mig_s009e8860 {
 
 namespace checkerlib
 {
-class vector_3_s009e_8860 { public: float x, y, z; };
-class vector_4_s009e_8860 { public: float x, y, z, w; };
+class vector_3_s009e_8860
+{
+public:
+    float x, y, z;
+    vector_3_s009e_8860& operator=(const vector_3_s009e_8860& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+class vector_4_s009e_8860
+{
+public:
+    float x, y, z, w;
+    vector_4_s009e_8860& operator=(const vector_4_s009e_8860& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+};
 __forceinline vector_4_s009e_8860 Normalize(const vector_4_s009e_8860& q, float* pLength)   // 0x0099cae0
 { return ((vector_4_s009e_8860 (__cdecl*)(const vector_4_s009e_8860&, float*))&::checkerlib::Normalize)(q, pLength); }
 __forceinline vector_3_s009e_8860 QuaternionVectorTransform(const vector_4_s009e_8860& q, const vector_3_s009e_8860& v)   // 0x0099c1a0
@@ -1911,50 +1922,53 @@ void FUN_009e90a0(creature_body_instance_data_s009e_8860* body, const vector_3_s
     }
 }
 
+inline vector_3_s009e_8860 operator+(const vector_3_s009e_8860& a, const vector_3_s009e_8860& b)
+{
+    vector_3_s009e_8860 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+
+inline vector_3_s009e_8860& operator/=(vector_3_s009e_8860& v, float s)
+{
+    const float inv = 1.0f / s;
+    v.x *= inv;
+    const float y = v.y;
+    v.y = y * inv;
+    v.z *= inv;
+    return v;
+}
+
+// The two helpers of animation.cpp, seen with this slice's vector types.
+typedef vector_4_s009e_8860 (__cdecl* NormalizeFn)(const vector_4_s009e_8860& q, float* pLength);
+typedef vector_3_s009e_8860 (__cdecl* RotateFn)(const vector_4_s009e_8860& q, const vector_3_s009e_8860& v);
+
 // @ 0x009e92f0
 void FUN_009e92f0(creature_body_instance_data_s009e_8860* body, const vector_3_s009e_8860* fallbackPos,
                   const vector_3_s009e_8860* vec, vector_3_s009e_8860* outPos, vector_4_s009e_8860* outRot)
 {
     if (body->ik_blend_rot_weight > 0.0f)
     {
-        vector_4_s009e_8860 r;
-        Normalize(&r, body->ik_blend_rot, 0);
-        body->ik_blend_rot.x = r.x;
-        body->ik_blend_rot.y = r.y;
-        body->ik_blend_rot.z = r.z;
-        body->ik_blend_rot.w = r.w;
+        body->ik_blend_rot = ((NormalizeFn)&::checkerlib::Normalize)(body->ik_blend_rot, 0);
         body->ik_blend_rot_weight = 1.0f;
-        outRot->x = body->ik_blend_rot.x;
-        outRot->y = body->ik_blend_rot.y;
-        outRot->z = body->ik_blend_rot.z;
-        outRot->w = body->ik_blend_rot.w;
+        *outRot = body->ik_blend_rot;
     }
     else
     {
-        outRot->x = body->ik_cached_rot.x;
-        outRot->y = body->ik_cached_rot.y;
-        outRot->z = body->ik_cached_rot.z;
-        outRot->w = body->ik_cached_rot.w;
+        *outRot = body->ik_cached_rot;
     }
 
     if (body->ik_blend_pos_weight > 0.0f)
     {
-        float invN = 1.0f / body->ik_blend_pos_weight;
-        body->ik_blend_pos.x = body->ik_blend_pos.x * invN;
-        body->ik_blend_pos.y = body->ik_blend_pos.y * invN;
-        body->ik_blend_pos.z = invN * body->ik_blend_pos.z;
+        body->ik_blend_pos /= body->ik_blend_pos_weight;
         body->ik_blend_pos_weight = 1.0f;
-        vector_3_s009e_8860 t;
-        QuaternionVectorTransform(&t, *outRot, *vec);
-        outPos->x = body->ik_blend_pos.x + t.x;
-        outPos->y = t.y + body->ik_blend_pos.y;
-        outPos->z = t.z + body->ik_blend_pos.z;
+        *outPos = ((RotateFn)&::nSPCreatureAnim::QuatRotate)(*outRot, *vec) + body->ik_blend_pos;
     }
     else
     {
-        outPos->x = fallbackPos->x;
-        outPos->y = fallbackPos->y;
-        outPos->z = fallbackPos->z;
+        *outPos = *fallbackPos;
     }
 }
 } // namespace nSPCreatureAnim
@@ -3590,36 +3604,52 @@ extern float g_ikHeavyWeight;         // 0x01550a04 (same constant as slice s009
 __forceinline void IKContext::UpdateBone(Body* p) { ((mig_s009ecac0::IkSolver*)this)->UpdateBone((mig_s009ecac0::Bone*)p); }
 
 
-// @ 0x009ed370
-void AccumulateReference(Body* other, Body* self, float* ratio, Vec3* sumGoal, Vec3* sumCur, float* weight)
+// A Vec3 with constructors: what the vector helpers below take and return.
+struct IkDelta : Vec3
 {
-    Vec3 g;
-    g.x = other->particle_goal.x - self->particle_goal.x;
-    g.y = other->particle_goal.y - self->particle_goal.y;
-    g.z = other->particle_goal.z - self->particle_goal.z;
-    Vec3 c;
-    if (other->particle_valid == 0) {
-        c.x = other->particle_rest.x - self->particle_rest.x;
-        c.y = other->particle_rest.y - self->particle_rest.y;
-        c.z = other->particle_rest.z - self->particle_rest.z;
-    } else {
-        c.x = other->pos.x - self->pos.x;
-        c.y = other->pos.y - self->pos.y;
-        c.z = other->pos.z - self->pos.z;
-    }
-    float invC = 1.0f / (sqrt(c.x * c.x + (c.y * c.y + c.z * c.z)) + 1e-08);
-    float lenG = sqrtf(g.x * g.x + (g.z * g.z + g.y * g.y));
-    float invG = 1.0f / (lenG + 1e-08);
-    float w = (other->static_data->flags & 4) ? g_ikHeavyWeight : 1.0f;
-    float k = w * invG;
-    sumGoal->x += g.x * k;
-    sumGoal->y += g.y * k;
-    sumGoal->z += g.z * k;
-    k = w * invC;
-    sumCur->z = c.z * k + sumCur->z;
-    sumCur->x += c.x * k;
-    sumCur->y += c.y * k;
-    *ratio = (w * lenG) * invC + *ratio;
+    IkDelta() {}
+    IkDelta(float px, float py, float pz) { x = px; y = py; z = pz; }
+    IkDelta(const IkDelta& o) { x = o.x; y = o.y; z = o.z; }
+    IkDelta& operator=(const IkDelta& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+inline IkDelta operator-(const Vec3& a, const Vec3& b) { return IkDelta(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline IkDelta operator*(IkDelta v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+inline void operator+=(Vec3& a, const IkDelta& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+
+// Both are the length of the vector; the squares are summed in another order.
+inline float LengthXYZ(const IkDelta& v)
+{
+    const double z = v.z;
+    return (float)sqrt(v.x * v.x + (v.y * v.y + z * z));
+}
+inline float LengthXZY(const IkDelta& v)
+{
+    const double y = v.y;
+    return (float)sqrt(v.x * v.x + (v.z * v.z + y * y));
+}
+
+// @ 0x009ed370
+static __declspec(noinline) void __stdcall AccumulateReference(Body* self, Body* other, Vec3* sumGoal, Vec3* sumCur,
+                                        float* ratio, float* weight)
+{
+    IkDelta goal = other->particle_goal - self->particle_goal;
+    IkDelta current;
+    if (other->particle_valid == 0)
+        current = other->particle_rest - self->particle_rest;
+    else
+        current = other->pos - self->pos;
+
+    const float invCurrent = 1.0f / (LengthXYZ(current) + 1e-8);
+    const float goalLength = LengthXZY(goal);
+    const float invGoal = 1.0f / (goalLength + 1e-8);
+    const float w = (other->static_data->flags & 4) ? g_ikHeavyWeight : 1.0f;
+
+    const float goalScale = w * invGoal;
+    goal = goal * goalScale;
+    *sumGoal += goal;
+    const float currentScale = w * invCurrent;
+    *sumCur += current * currentScale;
+    *ratio += w * goalLength * invCurrent;
     *weight += w;
 }
 
@@ -4125,14 +4155,14 @@ void __stdcall IKRigidFollow(IKContext* ctx, Body* self)
             Body* other = &ctx->creature->bodies[start + i];
             if ((other->goal_mode & 7) == 0) {
                 ++found;
-                AccumulateReference(other, self, &ratio, &sumGoal, &sumCur, &weight);
+                AccumulateReference(self, other, &sumGoal, &sumCur, &ratio, &weight);
             }
         }
         break;
     }
     case 2:
-        AccumulateReference(&ctx->creature->bodies[self->goal_count], self, &ratio,
-                            &sumGoal, &sumCur, &weight);
+        AccumulateReference(self, &ctx->creature->bodies[self->goal_count], &sumGoal, &sumCur,
+                            &ratio, &weight);
         break;
     }
 

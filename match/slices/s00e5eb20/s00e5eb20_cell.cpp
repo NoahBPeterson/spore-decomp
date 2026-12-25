@@ -34,14 +34,14 @@ extern float       gCellBgBox[6];   // 0x016b3ca0
 
 struct cObjectPool;
 struct cCellGame;
-struct cCellGfx;
+struct CellUIView;
 struct cCell;
 struct cAttachment;
 struct cHandleRef;
 struct cAdvectMap;
 
 extern cCellGame* gspCellGame;      // 0x016b3c04
-extern cCellGfx*  gspCellGfx;       // 0x016b3c0c
+extern CellUIView* gCellUI;         // 0x016b3c0c  SP::cCellUI*
 extern int        gCell516c;        // 0x016b3c10  pool-0x54 handle used by the spawn path
 
 // ---- engine helpers referenced by this TU ------------------------------------------------
@@ -116,7 +116,7 @@ struct cCellGame {
   char        mFlag51db;          // +0x51db
 };
 
-struct cCellGfx {
+struct CellUIView {   // the SP::cCellUI members used here
   char  mReserved00[0x80];
   float mField80;                 // +0x80
   char  mReserved84[0xe0 - 0x84];
@@ -343,8 +343,51 @@ void __cdecl sCellSetOrientationHandle(int handle, const Quaternion* orient) {
     sCellSetOrientation(cell, orient);
 }
 
+}  // namespace SP
+
+#include "../../../src/game/include/cSPVector3.h"
+
+struct cVec3 {
+  float x, y, z;
+  cVec3() {}
+  cVec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct cQuat { float x, y, z, w; };
+// 0x0059aed0. It only reads its arguments (noalias: a hint inferred from retail, which keeps the sign mask across the call).
+namespace mig59acb0 { namespace port59aed0 { __declspec(noalias) cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }
+
+// Vector helpers of the cell functions below. Retail loads all three components before the root: Length and
+// NormalizedSafe take a copy.
+inline float Length(cSPVector3 v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline cSPVector3 Scaled(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline cSPVector3 Normalized(const cSPVector3& v) { return Scaled(v, 1.0f / Length(v)); }
+inline cSPVector3 NormalizedSafe(cSPVector3 v) {
+  const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+  return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+inline cSPVector3 Negated(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 Difference(cSPVector3 a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 Offset(const cSPVector3& from, const cSPVector3& to) {
+  return cSPVector3(to.x - from.x, to.y - from.y, to.z - from.z);
+}
+inline rw::math::fpu::Vector3Template<float, 0> Moved(const cSPVector3& position, const cSPVector3& step) {
+  rw::math::fpu::Vector3Template<float, 0> moved;
+  moved.x = position.x + step.x;
+  moved.y = position.y + step.y;
+  moved.z = position.z + step.z;
+  return moved;
+}
+// The cell of a handle, or null when the handle is stale.
+inline cCell* CellOf(int handle) {
+  cObjectPool& cells = gspCellGame->mCells;
+  return (cCell*)cells.GetSafe(handle);
+}
+
+namespace SP {
+
 // @ 0x00e5ed50
-bool __cdecl sCellOrientToward(int handle, const float* from, const Quaternion* orient,
+bool __cdecl sCellOrientToward(int handle, const cSPVector3& from, const Quaternion& orient,
                                float num, float den) {
   cObjectPool& cells = gspCellGame->mCells;
   cCell* cell = (cCell*)cells.GetSafe(handle);
@@ -364,22 +407,12 @@ bool __cdecl sCellOrientToward(int handle, const float* from, const Quaternion* 
   case 0x30:
     cell->mMode = 0x2f;
   }
-  Vector3 axis;
-  axis.x = -gKAxisX;
-  axis.y = -gKAxisY;
-  axis.z = -gKAxisZ;
-  const Vector3 dir = axis * *orient;
-  const float u = gKOne - num / den;
-  const float nz = from[2] + (-dir.z - from[2]) * u;
-  const float ny = from[1] + (-dir.y - from[1]) * u;
-  const float nx = from[0] + (-dir.x - from[0]) * u;
-  const float s = (float)(1.0 / sqrt((double)(ny * ny + nz * nz + nx * nx)));
-  Vector3 facing;
-  facing.x = -(nx * s);
-  facing.y = -(ny * s);
-  facing.z = -(nz * s);
+  // from the direction `orient` faces, turned toward `from`
+  cSPVector3 direction = Negated((const cSPVector3&)mig59acb0::port59aed0::Rotate(
+      (const cVec3&)cSPVector3(-gKAxisX, -gKAxisY, -gKAxisZ), (const cQuat&)orient));
+  direction = Sum(from, Scaled(Difference(direction, from), 1.0f - num / den));
   Quaternion quat;
-  QuaternionFromFacingAndUp(&quat, &facing, &gKUp);
+  QuaternionFromFacingAndUp(&quat, (const Vector3*)&Negated(Normalized(direction)), &gKUp);
   sCellSetOrientation(cell, &quat);
   return true;
 }
@@ -429,48 +462,30 @@ void __cdecl sCellPullToward(int handleA, int handleB, float dist, char skipDist
 // @ 0x00e5f160
 bool __cdecl sCellSetTargetAndCamera(int handleA, int handleB, cCellSpawnParams* params,
                                      float speed) {
-  cCell* a;
-  {
-    cObjectPool& cells = gspCellGame->mCells;
-    a = (cCell*)cells.GetSafe(handleA);
-  }
+  cCell* a = CellOf(handleA);
   if (!a) {
     if (params->mField1c > 8.0f)
       params->mField1c = 8.0f;
   }
-  cCell* b;
-  {
-    cObjectPool& cells = gspCellGame->mCells;
-    b = (cCell*)cells.GetSafe(handleB);
-  }
-  cObjectPool* cells = &gspCellGame->mCells;
-  cCell* cam = (cCell*)cells->GetSafe(gspCellGame->mCell516c);
+  cCell* b = CellOf(handleB);
+  cCell* cam = CellOf(gspCellGame->mCell516c);
   if (cam) {
-    gspCellGfx->mFieldE0 = gspCellGame->mCell516c;
-    gspCellGfx->mFieldF4 = 5.0f;
-    gspCellGfx->mField80 = 10.0f;
+    gCellUI->mFieldE0 = gspCellGame->mCell516c;
+    gCellUI->mFieldF4 = 5.0f;
+    gCellUI->mField80 = 10.0f;
     if (b) {
-      const Vector3& from = b->mPosition;
-      Vector3 delta = {from.x - cam->mPosition.x, from.y - cam->mPosition.y, from.z - cam->mPosition.z};
-      const float s = (float)(1.0 / sqrt((double)(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z + 1e-8f)));
-      const float dirX = delta.x * s;
-      const float dirY = delta.y * s;
-      const float dirZ = delta.z * s;
-      const float targetY = b->mPosition.y + dirY * 10.0f;
-      const float targetZ = b->mPosition.z + dirZ * 10.0f;
-      const float targetX = b->mPosition.x + dirX * 10.0f;
-      b->mTargetZ = targetZ;
-      b->mTargetX = targetX;
-      b->mTargetY = targetY;
-      Vector3 pos;
-      pos.x = b->mPosition.x + dirX * 2.0f * speed;
-      pos.y = b->mPosition.y + dirY * 2.0f * speed;
-      pos.z = b->mPosition.z + dirZ * 2.0f * speed;
-      sCellSetPosition(b, &pos);
+      const cSPVector3& position = (const cSPVector3&)b->mPosition;
+      cSPVector3 direction = Offset((const cSPVector3&)cam->mPosition, position);
+      direction = NormalizedSafe(direction);
+      const cSPVector3 target = Sum(position, Scaled(direction, 10.0f));
+      b->mTargetX = target.x;
+      b->mTargetY = target.y;
+      b->mTargetZ = target.z;
+      const cSPVector3 moved = Moved(position, Scaled(Scaled(direction, 2.0f), speed));
+      sCellSetPosition(b, (const Vector3*)&moved);
     }
   }
-  cells = &gspCellGame->mCells;
-  cCell* player = (cCell*)cells->GetSafe(gspCellGame->mPlayerCell);
+  cCell* player = CellOf(gspCellGame->mPlayerCell);
   if (player) {
     player->mOwner = handleA;
     player->mFlag178 = 1;

@@ -1009,6 +1009,15 @@ bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, in
 // Baby idle tick: the avatar is handed to the creature as its focus object, then it either wanders to a
 // random point around the avatar (far away) or stands a little in front of it (near), and the state is reset.
 
+inline rw::math::fpu::Vector3Template<float, 0> Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline rw::math::fpu::Vector3Template<float, 0> Scaled(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
+inline float InverseLength(const cSPVector3& v) { return 1.0f / sqrtf(LengthSquared(v) + 1e-8f); }
+inline float Length(const cSPVector3& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z) + 1e-8f); }
+// The same unit vector in two forms: they compile differently, and the function below needs both.
+inline cSPVector3 UnitVector(const cSPVector3& v) { return Scaled(v, InverseLength(v)); }
+inline cSPVector3 UnitVectorByLength(const cSPVector3& v) { return Scaled(v, 1.0f / Length(v)); }
+
 // @ 0x00d630c0
 bool BABY_IDLE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, BehaviourState_s00d626d0* st)
 {
@@ -1016,35 +1025,24 @@ bool BABY_IDLE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behavio
     self->SetFocusObject(avatar != 0 ? &avatar->mFocus5a8 : 0, 1, 0);
     ((SP::cSPCreatureBase*)self)->SetForcedIdleAnimation(0x341b7b33);
 
-    Vec3_s00d626d0* pSelf = self->mLoco.GetPosition();
-    Vec3_s00d626d0* pAvatar = avatar->mLoco.GetPosition();
-    Vec3_s00d626d0 d; SubTo(d, pAvatar, pSelf);
-    float dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
-    float reach = self->mLoco.GetFootprintRadius() * 2.0f + 5.0f;
+    const cSPVector3& here = *(const cSPVector3*)self->mLoco.GetPosition();
+    const cSPVector3 d = Difference(*(const cSPVector3*)avatar->mLoco.GetPosition(), here);
+    const float dist2 = LengthSquared(d);
+    const cSPVector3 dir = UnitVector(d);
+    const float reach = self->mLoco.GetFootprintRadius() * 2.0f + 5.0f;
 
     if (dist2 > 100.0f)
     {
-        // far: pick a point 2*radius+5..2*radius+5 around the avatar and face away from it
-        Vec3_s00d626d0 rand;
-        s00d626d0_sp::PlanetModel()->MakeRandomWorldPosition(&rand, pAvatar, reach, reach);
-        Vec3_s00d626d0* pa = avatar->mLoco.GetPosition();
-        Vec3_s00d626d0 dr; SubTo(dr, pa, &rand);
-        Vec3_s00d626d0 dir;
-        Normalize(dir, dr);
-        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&rand), (Vec3f*)(&dir), 1.0f, 2.0f);
+        // far: a random point `reach` away from the avatar, facing it
+        const cSPVector3 point = ((SP::cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(*(const cSPVector3*)avatar->mLoco.GetPosition(), reach, reach);
+        const cSPVector3 facing = UnitVectorByLength(Difference(*(const cSPVector3*)avatar->mLoco.GetPosition(), point));
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&point), (Vec3f*)(&facing), 1.0f, 2.0f);
     }
     else
     {
-        // near: stand `reach` in front of the avatar on the surface, facing the avatar
-        float inv = 1.0f / dist2;
-        Vec3_s00d626d0 off(d.x * inv * reach, d.y * inv * reach, d.z * inv * reach);
-        Vec3_s00d626d0* pa = avatar->mLoco.GetPosition();
-        Vec3_s00d626d0 target(pa->x - off.x, pa->y - off.y, pa->z - off.z);
-        Vec3_s00d626d0 surf;
-        s00d626d0_sp::PlanetModel()->DirectionToSurfacePosition(&surf, &target);
-        Vec3_s00d626d0 dir;
-        Normalize(dir, d);
-        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dir), 1.0f, 2.0f);
+        // near: stand `reach` in front of the avatar on the surface, facing it
+        const cSPVector3 point = ((SP::cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(Difference(*(const cSPVector3*)avatar->mLoco.GetPosition(), Scaled(dir, reach)));
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&point), (Vec3f*)(&dir), 1.0f, 2.0f);
     }
 
     st->mState = 0;

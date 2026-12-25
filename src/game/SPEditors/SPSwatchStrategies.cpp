@@ -7,6 +7,7 @@
 #include "game/types.h"
 #include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
 #include "EA/Swarm/cIEffectsWorld.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cSPCreatureAnimManager.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/UTFWin/CustomWindow.h"
@@ -5810,115 +5811,135 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
 }
 }  // namespace SP
 
+char* __fastcall GetInnerB(char*);  // 0x0080d5f0
+struct cSPSpacePlanetCameraController_s00ffe860 { void SetZoomVelocity(float); };   // 0x010171e0
+// This getter's body is here as well: with it in view cl knows that it does not keep the address it gets. The copy is
+// not verified against retail.
+namespace SP {
+__declspec(noinline) inline bool GetFloatProperty(const cPropertyList* list, uint32_t propertyID, float& result)  // 0x0040cf10
+{
+  const EA::Variant* pProp;
+  if (list && list->GetProperty(propertyID, &pProp) && pProp->mTypeId == EA::Variant::kTypeFloat) {
+    result = *pProp->GetFloat();
+    return true;
+  }
+  return false;
+}
+}
+struct cSwatchCameraProperties {  // cSPSwatch, its two last virtual functions
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+  virtual bool GetPropertyList(SP::cPropertyList** propList);  // +0x78
+  virtual void OnCameraSet();                                  // +0x7c
+};
+struct cSwatchEffectRef {
+  EA::Swarm::cIVisualEffect* mpObject;
+  cSwatchEffectRef& operator=(EA::Swarm::cIVisualEffect* pObject) {
+    if (pObject != mpObject) {
+      EA::Swarm::cIVisualEffect* const pTemp = mpObject;
+      if (pObject) pObject->AddRef();
+      mpObject = pObject;
+      if (pTemp) pTemp->Release();
+    }
+    return *this;
+  }
+};
+struct cSwatchEffectsWorld {
+  virtual int AddRef();
+  virtual int Release();
+  virtual bool CreateVisualEffect(uint32_t id, int flags, EA::Swarm::cIVisualEffect** effect);   // +0x08
+};
+struct cSwatchPropertyListRef {  // EA::AutoRefCount<SP::cPropertyList>
+  SP::cPropertyList* mpObject;
+  cSwatchPropertyListRef() : mpObject(0) {}
+  ~cSwatchPropertyListRef() { if (mpObject) mpObject->Release(); }
+  SP::cPropertyList** AsPPTypeParam() {
+    if (mpObject) {
+      SP::cPropertyList* const pTemp = mpObject;
+      mpObject = 0;
+      pTemp->Release();
+    }
+    return &mpObject;
+  }
+};
+struct cSwatchViewRef {  // the first part of cSwatch3DView
+  bool mVisible;
+  void* mLayeredObject;                                        // +0x04
+  uint32_t pad08[9];
+  void* mModelRenderer;                                        // +0x2c
+  __forceinline void* GetViewer() {
+    if (mLayeredObject)
+      return ((cUILayeredObject_s0093_b6c0*)mLayeredObject)->GetBuffer();
+    if (mModelRenderer)
+      return GetInnerB((char*)mModelRenderer);
+    return 0;
+  }
+};
+extern "C" uint32_t g_151c630;                                 // 0x0151c630
+
 // @ 0x005f6500
 void SP::cSPSwatch::SetEditorCameraController(bool enable)
 {
-  char* const s = (char*)this;
-  void* propList = 0;
-  bool configured = false;
-  do {
-    if (!((bool(__thiscall*)(void*, void**))((*(void***)s)[0x78 / 4]))(s, &propList))
-      break;
+  cSwatchPropertyListRef propList;
+  if (((cSwatchCameraProperties*)this)->GetPropertyList(propList.AsPPTypeParam())) {
+    cSPSwatch_s005f_5f20* const self = (cSPSwatch_s005f_5f20*)this;
+    self->mCamera = 0;
+    SP::GetPropertyAsKeyInstance(propList.mpObject, 0xb4a08d14, &self->mCamera);
 
-    uint32_t* cam = (uint32_t*)(s + 0x174);
-    *cam = 0;
-    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0xb4a08d14, (unsigned int*)cam);
-
-    void* ctrl;
-    if (*(void**)(s + 0x14) != 0)
-      ctrl = ((void*(__thiscall*)(void*))FUN_0093b6c0)(*(void**)(s + 0x14));
-    else {
-      void* tex = *(void**)(s + 0x3c);
-      if (tex == 0)
-        break;
-      ctrl = ((void*(__thiscall*)(void*))FUN_0080d5f0)(tex);
-    }
-    if (ctrl == 0)
-      break;
-    if (*cam == 0)
-      break;
-    if (SwatchManager() == 0)
-      break;
-
-    {
-      void* camMgr = SwatchManager()->GetCameraManager();
-      if (camMgr == 0)
-        break;
-
-      int buf = ((ThisCallExterns*)(s + 0x10))->FUN_005f2740();
-      void* sm = SwatchManager();
-      ((void(__thiscall*)(void*, int))FUN_005f0320)(sm, buf);
-      sm = SwatchManager();
-      void* cmgr = FUN_01137690(sm);
-      ((void(__thiscall*)(void*, uint32_t))((*(void***)cmgr)[0x34 / 4]))(cmgr, *cam);
-      sm = SwatchManager();
-      cmgr = FUN_01137690(sm);
-      void* camera = ((void*(__thiscall*)(void*))((*(void***)cmgr)[0x38 / 4]))(cmgr);
-      if (camera != 0) {
-        float f = *(float*)0x13f9dd4;
-        SP::GetFloatProperty((const SP::cPropertyList *)propList, 0x700db77d, *(float*)&f);
-        void* sm2 = SwatchManager();
-        void* cm2 = FUN_01137690(sm2);
-        void* cam2 = ((void*(__thiscall*)(void*))((*(void***)cm2)[0x38 / 4]))(cm2);
-        void* c = FUN_00572790(cam2);
-        FUN_010171e0(c, f);
-        if (c)
-          ((void(__thiscall*)(void*))((*(void***)c)[0x50 / 4]))(c);
-        ((void(__thiscall*)(void*))SetCenterCameraOffset)(c);
-        bool b = false;
-        GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0 *)propList, 0x937e6619, *(bool*)&b);
-        ((ThisCallExterns*)c)->FUN_005a2000(b);
-
-        uint32_t box = 0;
-        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0xb00db8c8, (unsigned int*)&box);
-        if (box != 0) {
-          void* r = Canvas_0067cad0();
-          ((::cSPUILayerManager*)r)->SetLightingState((unsigned)box);
+    cSwatchViewRef& view = *(cSwatchViewRef*)&self->m3DView;
+    if (view.GetViewer() && self->mCamera && SwatchManager() && SwatchManager()->GetCameraManager()) {
+      ((void(__thiscall*)(void*, int))FUN_005f0320)(SwatchManager(), ((cSPSwatchPlanner*)&view)->GetBuffer());
+      ((SP::cICameraManager*)SwatchManager()->GetCameraManager())->SetActiveController(self->mCamera);
+      if (((SP::cICameraManager*)SwatchManager()->GetCameraManager())->ActiveController()) {
+        SP::cICameraController* controller;
+        {
+          float zoom = 2.0f;
+          SP::GetFloatProperty(propList.mpObject, 0x700db77d, zoom);
+          controller = (SP::cICameraController*)FUN_00572790(((SP::cICameraManager*)SwatchManager()->GetCameraManager())->ActiveController());
+          ((cSPSpacePlanetCameraController_s00ffe860*)controller)->SetZoomVelocity(zoom);
+        }
+        controller->ConfigUpdated();
+        ((void(__thiscall*)(void*))SetCenterCameraOffset)(controller);
+        {
+          bool center = false;
+          GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)propList.mpObject, 0x937e6619, center);
+          ((ThisCallExterns*)controller)->FUN_005a2000(center);
         }
 
-        Key_s005f_5f20 km1;
-        Key_s005f_5f20 km2;
-        if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propList, 0x149c4d75, (EA::ResourceMan::Key*)&km1)) {
-          km1.mGroup = *(uint32_t*)0x151c630;
-          ((ThisCallExterns*)s)->FUN_005f58f0(&km1);
+        uint32_t lighting = 0;
+        SP::GetPropertyAsKeyInstance(propList.mpObject, 0xb00db8c8, &lighting);
+        if (lighting)
+          ((::cSPUILayerManager*)Canvas_0067cad0())->SetLightingState(lighting);
+
+        EA::ResourceMan::Key firstModel;
+        EA::ResourceMan::Key secondModel;
+        if (SP::GetPropertyAsKey_006a1250(propList.mpObject, 0x149c4d75, &firstModel)) {
+          firstModel.mGroup = g_151c630;
+          ((cSPSwatch_s005f_5080*)this)->AddModelKey(firstModel);
         }
-        if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propList, 0x149c4d69, (EA::ResourceMan::Key*)&km2)) {
-          km2.mGroup = *(uint32_t*)0x151c630;
-          ((ThisCallExterns*)s)->FUN_005f58f0(&km2);
+        if (SP::GetPropertyAsKey_006a1250(propList.mpObject, 0x149c4d69, &secondModel)) {
+          secondModel.mGroup = g_151c630;
+          ((cSPSwatch_s005f_5080*)this)->AddModelKey(secondModel);
         }
-        ((void(__thiscall*)(void*))((*(void***)s)[0x7c / 4]))(s);
-        InitAdditionalModels();
+        ((cSwatchCameraProperties*)this)->OnCameraSet();
+        self->InitAdditionalModels();
 
         uint32_t effect = 0;
-        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x35383c76, (unsigned int*)&effect);
-        if (effect != 0) {
-          void** slot = (void**)(s + 0x144);
-          void* old = *slot;
-          if (old != 0) {
-            *slot = 0;
-            ((void(__thiscall*)(void*))((*(void***)old)[4 / 4]))(old);
-          }
-          void* tex = *(void**)(s + 0x3c);
-          void* texObj = (tex != 0) ? ((cSPUIModelsAndEffectsRenderer*)tex)->GetEffectsWorld() : 0;
-          void* pp = ((AutoRefCount*)(s + 0x144))->AsPPTypeParam();
-          if (texObj)
-            ((void(__thiscall*)(void*, uint32_t, int, void*))(
-                ((void**)(*(void***)texObj))[2]))(texObj, effect, 0, pp);
-          void* nv = *slot;
-          if (nv != 0)
-            ((void(__thiscall*)(void*, int))((*(void***)nv)[2]))(nv, 0);
+        SP::GetPropertyAsKeyInstance(propList.mpObject, 0x35383c76, &effect);
+        if (effect) {
+          cSwatchEffectRef& visualEffect = *(cSwatchEffectRef*)&self->pad13c[2];  // +0x144
+          visualEffect = 0;
+          cSwatchEffectsWorld* world = view.mModelRenderer ? (cSwatchEffectsWorld*)((::cSPUIModelsAndEffectsRenderer*)view.mModelRenderer)->GetEffectsWorld() : 0;
+          world->CreateVisualEffect(effect, 0, (EA::Swarm::cIVisualEffect**)((AutoRefCount*)&visualEffect)->AsPPTypeParam());
+          if (visualEffect.mpObject)
+            visualEffect.mpObject->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
         }
       }
-      }
-    configured = true;
-  } while (0);
-  if (configured) {
-    *(uint32_t*)(s + 0x16d) = 0;
-    *(uint8_t*)(s + 0x171) = 0;
-    *(uint8_t*)(s + 0x16c) = enable ? 1 : 0;
+      for (int i = 0; i < 5; ++i)
+        self->mCapturedMouseButtons[i] = false;
+      self->mUseEditorCameraController = enable;
+    }
   }
-  if (propList)
-    ((void(__thiscall*)(void*))((*(void***)propList)[4 / 4]))(propList);
 }
 
 // @ 0x005f67d0

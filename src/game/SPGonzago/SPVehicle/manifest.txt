@@ -132,3 +132,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?DebugChangeWeapons@VehicleObject@@SAXI@Z  00cac1a0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?InitLocomotionByPurpose@VehicleObject@@QAEXXZ  00ca2e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?AddTarget@SimObject@@QAEXPAUSimTarget@@@Z  00cad7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca1c60@PathSolver@@QAEXPAUPathSplineData@@@Z  00ca1c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

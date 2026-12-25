@@ -168,3 +168,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a03da0@@YAPBMPAXPBM1M@Z  00a03da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?OnEndBlock@AnimCommandA@@QAEXD@Z  00a0e690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?ApplyAnimState@cAnimatingCreature_s00a0_4d20@@QAEXI@Z  00a05a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?qb_enable@@YA_NPAVanim_qb@@H@Z  00a01b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

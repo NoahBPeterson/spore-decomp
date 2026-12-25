@@ -12,3 +12,6 @@
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?IKContext_WriteParticles@@YGXPAUIKContext@@PAPAUBodyStatic@@@Z  009f2970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?AddSerialSpineConstraints@nSPCreatureAnim@mig_s009f3390@@YA_NPAV?$vector_s009f_3390@Uik_constraint_s009f_3390@nSPCreatureAnim@mig_s009f3390@@Usp_vector_allocator_s009f_3390@eastl@3@@eastl@2@PAUcreature_body_instance_data_s009f_3390@12@@Z  009f4100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ??0matrix_3x3@checkerlib@@QAE@ABVvector_3@1@MM@Z  009e6cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?FUN_009e92f0@nSPCreatureAnim@mig_s009e8860@@YAXPAUcreature_body_instance_data_s009e_8860@12@PBVvector_3_s009e_8860@checkerlib@2@1PAV452@PAVvector_4_s009e_8860@52@@Z  009e92f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?EnforceAltitudes@nSPCreatureAnim@mig_s009e6e10@@YAXPAUik_constraint_s009e_6e10@12@H@Z  009e7510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?AccumulateReference@@YGXPAUBody@@0PAV?$Vector3Template@M$0A@@fpu@math@rw@@1PAM2@Z  009ed370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

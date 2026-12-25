@@ -4,3 +4,4 @@
 ../src/game/SPGonzago/SurfaceDecalManager.cpp  ?SortDecals@cSurfaceDecalManager@@QAEXPBVcVector3@@PAVcIntVector@@@Z  00afeff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SurfaceDecalManager.cpp  ?Emit@cSurfaceDecal@@QAEXIM@Z  00afef10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SurfaceDecalManager.cpp  ?FindFreeDecal@cSurfaceDecalManager@@QAEPAVcSurfaceDecal@@XZ  00aff070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SurfaceDecalManager.cpp  ?EmitSweep@cSurfaceDecal@@QAEXM@Z  00afe3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

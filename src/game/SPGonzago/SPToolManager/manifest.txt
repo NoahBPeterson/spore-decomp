@@ -46,3 +46,4 @@
 ../src/game/SPGonzago/SPToolManager.cpp  ?func48h@cSPSpaceToolData_s0104_bcc0@SP@@QAE_NXZ  0104ca20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ??1cSPToolManagerImpl@@UAE@XZ  0104f740  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?UseToolUpdate@cSPToolManager_s0105_0070@@QAEDPAU1@HHH@Z  010504a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  ?ComputeToolEffectPosition@@YA?AUcSPVector3@@U1@M@Z  0104e060  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

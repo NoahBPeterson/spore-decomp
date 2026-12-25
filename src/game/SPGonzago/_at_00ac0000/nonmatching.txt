@@ -9,7 +9,6 @@
 00ac3110 857 frame: moved from match/slices/s00ac3110/s00ac3110.cpp; complete terrain-height lookup with water correction; frame and SSE/x87 scheduling differ
 00ac3540 741 schedule: moved from match/slices/s00ac3110/s00ac3110.cpp; complete height difference between two cells; one tail FUN_00ac1510 arg differs on a narrow input class
 00ac38d0 1028 frame: moved from match/slices/s00ac3110/s00ac3110.cpp; complete cell height + distance with water-depth lookup; frame and SSE scheduling differ
-00ac3e30 114 other: moved from match/slices/s00ac3110/s00ac3110.cpp; pure x87 kernel but this build emits SSE and colours xmm4; equivalence-register artifact
 00ac45e0 0 other: moved from match/slices/s00ac4060/s00ac4060.cpp; no status in slice
 00ac4850 0 other: moved from match/slices/s00ac4060/s00ac4060.cpp; no status in slice
 00ac4e10 0 other: moved from match/slices/s00ac4060/s00ac4060.cpp; no status in slice

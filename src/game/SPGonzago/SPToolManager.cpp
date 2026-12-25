@@ -25,6 +25,8 @@ int FUN_01041d30(MinimapSource*);
 #include "EA/Variant.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPlanetModel.h"
+#include "SP/cICameraManager.h"
+#include "SP/cViewer.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPEditorVerbIconTray.h"
 #include "SP/cSPSpaceInventoryItem.h"
@@ -225,8 +227,7 @@ struct cAppModeSpace_s00fd_dba0 {  // defined in SPGonzago/SPAppModeSpace.cpp
 struct CSporeSim {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
     void SyncEmbassy(void*);  // 0x0100aec0
 };
-struct Vec3;
-void ComputeToolEffectPosition(Vec3*, float, float, float, float);  // 0x0104e060
+cSPVector3 ComputeToolEffectPosition(cSPVector3 center, float range);  // 0x0104e060
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
@@ -900,8 +901,6 @@ void* PropertyManager();
 extern "C" void* SpaceGameGet() throw(...);
 cSPUISpace* GetSpaceUI();
 void* CreateEffectInfo();
-void ReadCameraBasis(float* pForward, float* pUp);
-void ComputeToolEffectPosition(Vec3* pOut, float fX, float fY, float fZ, float fRange);
 void* GetEffectInfoBlock();
 uint32_t RandomUint32Uniform(int nRange);
 cSPSpaceToolData_s0104_e060* __fastcall ConstructToolData(void* pMemory);
@@ -2258,44 +2257,44 @@ void cSPSpaceToolData::UpdateTuning()
     }
 }
 
+// The app's camera manager accessor: retail vtable slot 20 (the SP::cIApp header still has the dev build's slot 19).
+struct AppCameraAccess {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual SP::cICameraManager* CameraManager();              // +0x50
+};
+
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline rw::math::fpu::Vector3Template<float, 0> Scaled(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+inline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
+inline float Length(const cSPVector3& v) { return sqrtf(DotProduct(v, v)); }
+inline cSPVector3 UnitVector(const cSPVector3& v) { return Scaled(v, 1.0f / Length(v)); }
+
+// Where a tool aimed with the cursor takes effect: the point where the cursor's ray leaves the sphere of radius
+// `range` around `center`, or, if the ray misses the sphere, the point of the sphere nearest to the ray.
 // @ 0x0104e060
-void ComputeToolEffectPosition(Vec3* pOut, float fX, float fY, float fZ, float fRange)
+cSPVector3 ComputeToolEffectPosition(cSPVector3 center, float range)
 {
-    if (fRange == -1.0f)
-        fRange = 5000.0f;
+    if (range == -1.0f)
+        range = 5000.0f;
 
-    void* pApp = SP::App();
-    (void)pApp;
+    cSPVector3 origin;
+    cSPVector3 direction;
+    const SP::cViewer* viewer = ((AppCameraAccess*)SP::App())->CameraManager()->Viewer();
+    viewer->GetWorldRayFromCursor(&origin, &direction);
 
-    Vec3 origin;
-    Vec3 forward;
-    ReadCameraBasis(&origin.mX, &forward.mX);
-
-    float fDistance = (forward.mZ * (fZ - origin.mZ) + forward.mY * (fY - origin.mY)) +
-                      (fX - origin.mX) * forward.mX;
-    float fPointX = forward.mX * fDistance + origin.mX;
-    float fPointY = forward.mY * fDistance + origin.mY;
-    float fPointZ = forward.mZ * fDistance + origin.mZ;
-
-    float fDx = fX - fPointX;
-    float fDy = fY - fPointY;
-    float fDz = fZ - fPointZ;
-    float fLength = sqrtf(fDx * fDx + (fDy * fDy + fDz * fDz));
-    if (fLength < fRange) {
-        fDistance = sqrtf(fRange * fRange - fLength * fLength) + fDistance;
-        pOut->mY = forward.mY * fDistance + origin.mY;
-        pOut->mZ = forward.mZ * fDistance + origin.mZ;
-        pOut->mX = forward.mX * fDistance + origin.mX;
-        return;
+    const float along = DotProduct(Difference(center, origin), direction);
+    const cSPVector3 closest = Sum(Scaled(direction, along), origin);
+    const float distance = Length(Difference(center, closest));
+    if (range > distance)
+    {
+        const float farthest = sqrtf(range * range - distance * distance) + along;
+        return Sum(Scaled(direction, farthest), origin);
     }
-
-    fDz = fPointZ - fZ;
-    fDy = fPointY - fY;
-    fDx = fPointX - fX;
-    float fScale = 1.0f / sqrtf(fDx * fDx + (fDy * fDy + fDz * fDz));
-    pOut->mY = (fDy * fScale) * fRange + fY;
-    pOut->mZ = (fDz * fScale) * fRange + fZ;
-    pOut->mX = (fScale * fDx) * fRange + fX;
+    return Sum(Scaled(UnitVector(Difference(closest, center)), range), center);
 }
 
 // @ 0x0104e260
@@ -4141,7 +4140,7 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* p
 
                     if (((tHost*)pTool)->FUN_0104bff0() != 0) {
                         float* pf2 = (float*)((void*(__thiscall*)(void*))VFN(pInv2->mSub34, 0x2c))(pInv2->mSub34);
-                        ComputeToolEffectPosition((Vec3*)&pos, pf2[0], pf2[1], pf2[2], pTool->m1cc * pTool->m148);
+                        *(cSPVector3*)&pos = ComputeToolEffectPosition(*(const cSPVector3*)pf2, pTool->m1cc * pTool->m148);
                         result = (uint8_t)((tHost*)this)->FUN_010504a0(pTool, &pos, 0xffffffff, p3);
                         return result;
                     }

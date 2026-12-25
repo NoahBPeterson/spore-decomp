@@ -6268,8 +6268,17 @@ int TOwner::AddElem(void* a, const GaitVector3* p3, const GaitVector4* p4)
     return idx;
 }
 
+// 0x009d69b0. The body is in sight: cl then knows that the vector being copied does not escape. It is not verified against retail
+// (the original returns `this`).
+inline __declspec(noinline) void PtrVec::DoAllocateN(u32 n, void* a)
+{
+    b = n ? (u32*)GAIT_ALLOC(n * 4) : 0;
+    e = b;
+    c = b + n;
+}
+
 // @ 0x009d7dd0
-Item::Item(const Item& o)
+__declspec(noinline) Item::Item(const Item& o)
 {    key = o.key;
     PtrVec& dv = v;
     dv.DoAllocateN(o.v.e - o.v.b, (void*)&o.v.alloc);
@@ -6401,13 +6410,15 @@ struct Vec32 {
         end = p + (bytes >> 2);
     }
 };
+struct Uninitialized {};
 struct StepSub {
     u32*  begin;   // +0x00
     u32*  end;     // +0x04
     u32*  cap;     // +0x08
     void* alloc;   // +0x0c
     StepSub() : begin(0), end(0), cap(0), alloc(0) {}
-    StepSub& operator=(const StepSub& o);                               // 0x009d7bb0
+    StepSub(Uninitialized) {}
+    __forceinline StepSub& operator=(const StepSub& o) { ((PtrVec*)this)->Assign(*(const PtrVec*)&o); return *this; }   // 0x009d7bb0
 };
 struct Step {
     void*  obj;       // +0x00
@@ -6425,21 +6436,9 @@ struct Step {
 
     Step() : obj(0), unused14(0), f18(0.f), f1c(0.f), f20(0.f), b24(0),
              f28(0.f), f2c(0.f), f30(0.f), f34(0.f) {}
-    Step(const Step& o);                                                // 0x009d7dd0
+    __forceinline Step(const Step& o) : sub(Uninitialized()) { ((Item*)this)->Item::Item(*(const Item*)&o); }   // 0x009d7dd0
 
-    Step& operator=(const Step& o) {
-        obj = o.obj;
-        sub = o.sub;
-        f18 = o.f18;
-        f1c = o.f1c;
-        f20 = o.f20;
-        b24 = o.b24;
-        f28 = o.f28;
-        f2c = o.f2c;
-        f30 = o.f30;
-        f34 = o.f34;
-        return *this;
-    }
+    __forceinline Step& operator=(const Step& o) { *(Item*)this = *(const Item*)&o; return *this; }   // 0x009d7e50
 };
 struct GaitSub {
     Step* begin;   // +0x00
@@ -7328,53 +7327,51 @@ extern "C" void __cdecl SwapRecords(S_s009d_9620* a, S_s009d_9620* b) throw(...)
     *a = *b;
     *b = tmp;}
 
+static __forceinline void PushValue(PtrVec_s009d_9620& values, const u32& value)
+{
+    if (values.e < values.c)
+        new (values.e++) u32(value);
+    else
+        ((VecU32*)&values)->DoInsertValue(values.e, value);
+}
+static __forceinline void PushItem(ItemVec_s009d_9620& items, const Item_s009d_9620& item)
+{
+    if (items.e < items.c)
+        new (items.e++) Item(*(const Item*)&item);
+    else
+        ((VectorStep*)&items)->insert((Step*)items.e, *(const Step*)&item);
+}
+
 // @ 0x009da000
 void S_s009d_9620::FillGroups(void* y)
 {
     int n = idx.e - idx.b;
     ((VectorStep*)&items)->erase((Step*)items.b, (Step*)items.e);
     for (int i = 0; i < n; ++i) {
-        char* elem = owner->arr + idx.b[i] * 0x108;
-        char* ybase = *(char**)((char*)y + 0x2e4);
-        u32 ia = *(u32*)(elem + 0x58);
-        char* rec = *(char**)(ybase + ia * 700);
-        u32 ib = *(u32*)(rec + 0x430);
+        u32 elem = (u32)(owner->arr + idx.b[i] * 0x108);
+        char* bones = *(char**)((char*)y + 0x2e4);
+        char* rec = *(char**)(bones + *(u32*)(elem + 0x58) * 700);
+        u32 key = (u32)(bones + *(u32*)(rec + 0x430) * 700);
         Item_s009d_9620 it;
-        it.key = (u32)(ybase + ib * 700);
         it.v.b = 0;
         it.v.c = 0;
+        it.key = key;
         memcpy(0, 0, 0);
         it.v.e = 0;
         it.f18 = 0.0f;
         it.f1c = 0.0f;
         it.f20 = 0.0f;
         it.f34 = 0.0f;
-        u32 elemp = (u32)elem;
-        Item_s009d_9620* f = items.b;
         Item_s009d_9620* last = items.e;
+        Item_s009d_9620* f = items.b;
         for (; f != last; ++f)
             if (it.key == f->key)
                 break;
-        if (f == last) {
-            ((VecU32*)&it.v)->DoInsertValue(0, *(u32*)&elemp);
-            Item_s009d_9620* pe = items.e;
-            if (pe < items.c) {
-                items.e = pe + 1;
-                if (pe)
-                    new (pe) Item_s009d_9620(it);
-            } else {
-                items.DoInsertValue(pe, it);
-            }
+        if (f == items.e) {
+            ((VecU32*)&it.v)->DoInsertValue(0, elem);
+            PushItem(items, it);
         } else {
-            PtrVec_s009d_9620& pv = f->v;
-            u32* pe = pv.e;
-            if (pe < pv.c) {
-                pv.e = pe + 1;
-                if (pe)
-                    *pe = elemp;
-            } else {
-                pv.PushSlow(pe, &elemp);
-            }
+            PushValue(f->v, elem);
         }
     }
 }

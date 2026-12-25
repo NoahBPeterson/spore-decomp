@@ -696,7 +696,7 @@ void cSmoothCameraController::OnUpdateTargetSet()
 }
 
 // @ 0x007dcb00
-extern "C" void FUN_007dcb00(float* out, const float* a, const float* b) throw(...)
+extern "C" float* FUN_007dcb00(float* out, const float* a, const float* b) throw(...)
 {
     float b1 = b[1], b2 = b[2], a1 = a[1], a2 = a[2];
     float b0 = b[0], a0 = a[0], b3 = b[3], a3 = a[3];
@@ -704,6 +704,7 @@ extern "C" void FUN_007dcb00(float* out, const float* a, const float* b) throw(.
     out[0] = (a3 * b0 + b3 * a0) + (b2 * a1 - b1 * a2);
     out[1] = (a3 * b1 + b3 * a1) + (b0 * a2 - b2 * a0);
     out[3] = a3 * b3 - ((b0 * a0 + b2 * a2) + b1 * a1);
+    return out;
 }
 
 // @ 0x007dcc30

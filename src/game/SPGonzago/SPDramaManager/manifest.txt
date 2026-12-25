@@ -98,3 +98,7 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  _FUN_00d4d7f0  00d4d7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?cDramaManagerCtor@@YIPAXPAXH@Z  00d4ea90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?WithinTimeOfDayRange@?A0x2a6e4220@@YA_NMMM@Z  00d4ac40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d505a0@cMeteorStrikeEvent_s00d5_0380@SP@@QAEEPAXM@Z  00d505a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50040@cMeteorStrikeEvent_s00d5_0380@SP@@QAEPAXIABUcSPVector3@@MM@Z  00d50040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d4c1b0@@YGPAXPAUVec3@@MD@Z  00d4c1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50ef0@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXXZ  00d50ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

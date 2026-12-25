@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 006ffdc0 26 float 4x4 transpose: complete; cl rotates/unrolls the 4-row loop differently from the original 4-iteration do/while. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-006ffe00 574 frustum builder Build (?Build@FrustumBuilder@SP@@QAEXPBX@Z): complete C++ body; residual 726 bytes are cl's stack-frame size/EH prologue layout and the resulting store schedule of the 24 copied float lanes (retail keeps a 0xb0 frame and reloads every lane late; ours uses 0x90 and forwards the copy buffer). Equiv PASS (311 valid inputs of 400; 89 discarded on unreadable pointers; 100.0% coverage, 176/176 insns). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

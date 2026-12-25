@@ -65,9 +65,10 @@ struct cSearchHost {  // defined in SPGonzago/SPFormationUtilities.cpp
 };
 struct cSlotVec {  // defined in SPGonzago/SPFormationUtilities.cpp
     tSlot* EraseRange(tSlot*, tSlot*);  // 0x00afc0d0
-    void InsertOne(tSlot*, tSlot*);     // 0x00afc150
+    // noalias is inferred from the order of the original's code around the calls: a vector insert touches only what it is given.
+    __declspec(noalias) void InsertOne(tSlot*, tSlot*);     // 0x00afc150
 };
-void FUN_00afa510(float*, float const*, float);  // 0x00afa510
+cSPVector3 FUN_00afa510(const cSPVector3& direction, float altitude);  // 0x00afa510
 void ShuffleSlots(int*, int*, void*);  // 0x00afb8a0
 extern "C" void SquareToCircle(float*, float, float) throw(...);  // 0x00a7c630
 #pragma intrinsic(sqrt)
@@ -193,6 +194,73 @@ public:
 };
 // ---- items of slice s00afef10 end
 
+namespace EA {
+struct IRefCounted {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+}
+// One slot of an action circle, as the emitters append it (SP::cActionCircle::tSlot, 0x18 bytes).
+class tSlot {
+public:
+    bool mOccupied;                          // +0x00
+    EA::IRefCounted* mpReservingNoun;        // +0x04
+    unsigned int mReservingId;               // +0x08
+    cSPVector3 mPos;                         // +0x0c
+
+    tSlot(const cSPVector3& pos) : mOccupied(false), mpReservingNoun(0), mReservingId(0), mPos(pos) {}
+    ~tSlot() { if (mpReservingNoun) mpReservingNoun->Release(); }
+};
+// SP::cActionCircle::mSlots
+struct tSlotVector : cSlotVec {
+    tSlot* mpBegin;
+    tSlot* mpEnd;
+    tSlot* mpCapacity;
+
+    void clear() { EraseRange(mpBegin, mpEnd); }
+    void push_back(const tSlot& slot)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) tSlot(slot);
+        else
+            InsertOne(mpEnd, (tSlot*)&slot);
+    }
+};
+typedef rw::math::fpu::Vector3Template<float, 0> SurfaceVector;
+
+static inline SurfaceVector SurfaceTimes(const cSPVector3& v, const float& s)
+{
+    SurfaceVector r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static inline SurfaceVector SurfaceDifference(const cSPVector3& a, const cSPVector3& b)
+{
+    SurfaceVector r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static inline cSPVector3 SurfaceNormalize(const cSPVector3& v)
+{
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return SurfaceTimes(v, inv);
+}
+static inline cSPVector3 SurfaceCross(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static inline cSPVector3& operator*=(cSPVector3& v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+
 // @ 0x00afdfe0
 void cSurfaceDecal::EmitRing(float root)
 {
@@ -292,9 +360,8 @@ void cSurfaceDecal::EmitRing(float root)
 		float w2 = (q0 * b2 + q1 * d2) + oz;
 
 		if (*(char*)(self + 0x28) == 0) {
-			float tmp[3];
-			FUN_00afa510(tmp, &p0, rad);
-			w0 = tmp[0]; w1 = tmp[1]; w2 = tmp[2];
+			const cSPVector3& surface = FUN_00afa510((const cSPVector3&)p0, rad);
+			w0 = surface.x; w1 = surface.y; w2 = surface.z;
 		}
 
 		DecalRec rec;
@@ -324,85 +391,29 @@ void cSurfaceDecal::EmitRing(float root)
 // @ 0x00afe3a0
 void cSurfaceDecal::EmitSweep(float spacing)
 {
-	char* self = (char*)this;
-	float* f = (float*)self;
-	ArrayVT* decals = (ArrayVT*)(self + 0x50);
-
-	*(u32*)(self + 0x24) = 4;
+	SP::cActionCircle& circle = *(SP::cActionCircle*)this;
+	circle.mPacking = SP::cActionCircle::kSingleLinePacking;
 	if (SP::PlanetModel() == 0)
 		return;
 
-	char alt = *(char*)(self + 0x28);
+	const cSPVector3 center = circle.mbRelative ? *(const cSPVector3*)gSurfaceOrigin : circle.mCenter;
+	const cSPVector3 up = circle.mbRelative ? *(const cSPVector3*)gSurfaceAltUp : SurfaceNormalize(circle.mCenter);
 
-	float ox, oy, oz;
-	if (alt) { ox = gSurfaceOrigin[0]; oy = gSurfaceOrigin[1]; oz = gSurfaceOrigin[2]; }
-	else     { ox = f[5];         oy = f[6];         oz = f[7];         }
+	tSlotVector& slots = (tSlotVector&)circle.mSlots;
+	slots.clear();
 
-	float a0, a1, a2;
-	if (alt) {
-		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
-	} else {
-		float e0 = f[5], e1 = f[6], e2 = f[7];
-		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + g_13ec4b8);
-		a0 = e0 * inv; a1 = e1 * inv; a2 = e2 * inv;
+	// one slot every two radii along the line through the center, across the facing direction
+	const int count = SseRoundToInt(circle.mRadius / spacing);
+	cSPVector3 step = SurfaceCross(up, circle.mFacing);
+	step *= spacing;
+	step *= 2.0f;
+	cSPVector3 pos = SurfaceDifference(center, SurfaceTimes(step, (float)count * 0.5f));
+	for (int i = 0; i < count; ++i) {
+		slots.push_back(tSlot(circle.mbRelative ? pos : FUN_00afa510(pos, circle.mAltitude)));
+		pos.x = pos.x + step.x;
+		pos.y += step.y;
+		pos.z += step.z;
 	}
-
-	float s0 = f[0], s1 = f[1], s2 = f[2];
-	float rad = f[3];
-
-	float r0 = s1 * a2 - s2 * a1;
-	float r1 = s2 * a0 - s0 * a2;
-	float r2 = s0 * a1 - s1 * a0;
-
-	// step size doubles when the emission direction is the surface normal:
-	// (r0,r1,r2)*spacing*2 with the radius-derived direction when alt, else from the row
-	float k = rad / spacing;
-	int count = (int)k;
-
-	float step0 = r0 * spacing * 2.0f;
-	float step1 = r1 * spacing * 2.0f;
-	float step2 = r2 * spacing * 2.0f;
-
-	float cnt = (float)count * 0.5f;
-	float p0 = ox - step0 * cnt;
-	float p1 = oy - step1 * cnt;
-	float p2 = oz - step2 * cnt;
-
-	((cSlotVec*)decals)->EraseRange((tSlot*)(*(void**)(self + 0x54)), (tSlot*)(*(void**)(self + 0x50)));
-
-	if (count <= 0)
-		return;
-
-	do {
-		if (alt) {
-			DecalRec rec;
-			rec.m_hdr = 0; rec.m_ptr = 0; rec.m_pad1 = 0;
-			rec.m_x = p0; rec.m_y = p1; rec.m_z = p2;
-			void* end = *(void**)(self + 0x54);
-			if (end < *(void**)(self + 0x58)) {
-				*(void**)(self + 0x54) = (char*)end + 0x18;
-				if (end) *(DecalRec*)end = rec;
-			} else {
-				decals->constructAt(end, &rec);
-				if (rec.m_ptr) { void** vt = *(void***)rec.m_ptr; ((void(__thiscall*)(void*))vt[1])(rec.m_ptr); }
-			}
-		} else {
-			float tmp[3];
-			FUN_00afa510(tmp, &p0, rad);
-			DecalRec rec;
-			rec.m_hdr = 0; rec.m_ptr = 0; rec.m_pad1 = 0;
-			rec.m_x = tmp[0]; rec.m_y = tmp[1]; rec.m_z = tmp[2];
-			void* end = *(void**)(self + 0x54);
-			if (end < *(void**)(self + 0x58)) {
-				*(void**)(self + 0x54) = (char*)end + 0x18;
-				if (end) *(DecalRec*)end = rec;
-			} else {
-				decals->constructAt(end, &rec);
-				if (rec.m_ptr) { void** vt = *(void***)rec.m_ptr; ((void(__thiscall*)(void*))vt[1])(rec.m_ptr); }
-			}
-		}
-		p0 += step0; p1 += step1; p2 += step2;
-	} while (--count != 0);
 }
 
 // @ 0x00afe670

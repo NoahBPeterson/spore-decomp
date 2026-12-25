@@ -651,7 +651,9 @@ extern "C" unsigned long __stdcall GetCurrentProcessId();
 extern "C" double __cdecl sqrt(double);
 extern float DAT_016ac208, DAT_016ac20c, DAT_016ac210;   // Translation
 rw::math::fpu::Matrix33Template<float, 0> DAT_016ac214;   // rotation
-extern float DAT_016a0dd0, DAT_016a0dd4, DAT_016a0dd8;   // offset vector
+extern cSPVector3 DAT_016a0dd0;   // offset vector
+inline void VectorAdd(cSPVector3* r, const cSPVector3* a, const cSPVector3* b) { const float x = a->x + b->x, y = a->y + b->y, z = a->z + b->z; r->x = x; r->y = y; r->z = z; }
+inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b) { const cSPVector3* const pb = &b; VectorAdd(&a, &a, pb); return a; }
 float gFramesPerRevolution;
 extern const float kTwoPi = 6.2831855f;
 typedef unsigned int   u32;
@@ -679,13 +681,7 @@ struct SwModel {
   RefObj* mpRef;          // +0x00
   u32    mRefFlags : 31;  // +0x04
   u32    mBit31 : 1;
-  u16    mFlags;          // +0x08
-  s16    mRefCount;       // +0x0a
-  float  mPosX;           // +0x0c
-  float  mPosY;           // +0x10
-  float  mPosZ;           // +0x14
-  float  mAngle;          // +0x18
-  u8     pad1c[0x40 - 0x1c];
+  cSPTransform mTransform; // +0x08
   s32    mRefCountObject; // +0x40
 };
 void SwModel_Release(SwModel* m, bool unk) {
@@ -1408,31 +1404,26 @@ void __fastcall FUN_00e20860(cInstaller* self, s32)
 void __fastcall FUN_00e20d30(SwModelPair* self, s32, float angle)
 {
   if (SwModel* m = self->p0) {
-    m->mRefCount++;
-    m->mAngle = angle;
+    m->mTransform.SetScale(angle);
   }
   if (SwModel* m = self->p1) {
-    m->mRefCount++;
-    m->mAngle = angle;
+    m->mTransform.SetScale(angle);
   }
 }
 
 // @ 0x00e20d60
 void __fastcall FUN_00e20d60(SwModelPair* self, s32, const void* pArg)   // retail pops the argument (ret 4) and never reads it
 {
+  const cSPVector3& offset = DAT_016a0dd0;
   if (SwModel* m = self->p0) {
-    m->mPosX += DAT_016a0dd0;
-    m->mPosY += DAT_016a0dd4;
-    m->mPosZ += DAT_016a0dd8;
-    m->mFlags |= 4;
-    m->mRefCount++;
+    m->mTransform.mTranslation += offset;
+    m->mTransform.mFlags |= cSPTransform::kHasTranslation;
+    m->mTransform.mModificationCount++;
   }
   if (SwModel* m = self->p1) {
-    m->mPosX += DAT_016a0dd0;
-    m->mPosY += DAT_016a0dd4;
-    m->mPosZ += DAT_016a0dd8;
-    m->mFlags |= 4;
-    m->mRefCount++;
+    m->mTransform.mTranslation += offset;
+    m->mTransform.mFlags |= cSPTransform::kHasTranslation;
+    m->mTransform.mModificationCount++;
   }
 }
 
@@ -1869,9 +1860,7 @@ bool cSPUIAssetDiscoveryManager::HandleAssetMessage(uint32_t nMessage, const voi
 }
 
 // globals this file uses, with the values the game starts with
-float DAT_016a0dd0 = 0.0f;  // 0x016a0dd0
-float DAT_016a0dd4 = 0.0f;  // 0x016a0dd4
-float DAT_016a0dd8 = 0.0f;  // 0x016a0dd8
+cSPVector3 DAT_016a0dd0(0.0f, 0.0f, 0.0f);  // 0x016a0dd0
 float DAT_016ac208 = 0.0f;  // 0x016ac208
 float DAT_016ac20c = 0.0f;  // 0x016ac20c
 float DAT_016ac210 = 0.0f;  // 0x016ac210

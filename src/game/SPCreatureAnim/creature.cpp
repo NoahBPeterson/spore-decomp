@@ -4233,19 +4233,18 @@ float nSPCreatureAnim::Solver::AverageSegment()
 // @ 0x009b53f0
 float* Bone_AddScaledVectors(float* out, Bone* b, float k)
 {
-    float f4 = b->mPosX * k;
     if ((b->mFlags150 & 8) != 0) {
-        float f1 = b->mParentOffX * k;
-        float f2 = b->mParentOffY * k;
-        float f3 = b->mParentOffZ * k;
-        float f5 = b->mPosY;
-        out[0] = f4 - f1;
-        float f6 = b->mPosZ;
-        out[1] = f5 * k - f2;
-        out[2] = f6 * k - f3;
+        cSPVector3 parentOffset(b->mParentOffX * k, b->mParentOffY * k, b->mParentOffZ * k);
+        cSPVector3 position;
+        position.x = b->mPosX * k;
+        position.y = b->mPosY * k;
+        out[0] = position.x - parentOffset.x;
+        position.z = b->mPosZ * k;
+        out[1] = position.y - parentOffset.y;
+        out[2] = position.z - parentOffset.z;
         return out;
     }
-    out[0] = f4;
+    out[0] = b->mPosX * k;
     out[1] = b->mPosY * k;
     out[2] = b->mPosZ * k;
     return out;

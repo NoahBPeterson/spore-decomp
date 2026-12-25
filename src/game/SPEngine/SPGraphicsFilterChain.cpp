@@ -105,7 +105,42 @@ struct ByteVector { void DoInsertValue(char* position, const char* value); };   
 }
 struct ByteVector { char* DoAllocateAndCopy(unsigned int n, const char* first, const char* last); };   // 0x00426950
 namespace eastl {
-template <typename T> struct fixed_vector_base { void DoInsertValue(T* position, const T& value); };   // 0x00595870
+template <typename T>
+struct fixed_vector_base {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mOverflowAllocator;
+    void* mpPoolBegin;
+    void DoInsertValue(T* position, const T& value);   // 0x00595870
+};
+// This copy of the body is not verified against retail.
+// @ 0x00595870 ?DoInsertValue@?$fixed_vector_base@_K@eastl@@QAEXPA_KAB_K@Z
+template <typename T>
+__declspec(noinline) void fixed_vector_base<T>::DoInsertValue(T* position, const T& value)
+{
+    if (mpEnd != mpCapacity) {
+        const T* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new (mpEnd) T(*(mpEnd - 1));
+        memmove(mpEnd - (mpEnd - 1 - position), position, (size_t)((const char*)(mpEnd - 1) - (const char*)position));
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
+        const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Editor", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* pNewEnd = (T*)memcpy(pNewData, mpBegin, (size_t)((char*)position - (char*)mpBegin)) + (position - mpBegin);
+        ::new (pNewEnd) T(value);
+        pNewEnd = (T*)memcpy(++pNewEnd, position, (size_t)((char*)mpEnd - (char*)position)) + (mpEnd - position);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
 }
 void __fastcall FUN_006f66d0(int* self);
 struct cImageHost {
@@ -1799,9 +1834,8 @@ void cFilterChain::Dispatch(FilterTables* t, FilterOp* op, int a, int b, int c, 
     }
     if (op->s[0x10]) f[10] = GetCameraMotion();
     if (op->s[0x11] && !mLoaded) {
-        for (int j = 0; j < 2; j++)
-            for (int k = 0; k < 6; k++)
-                if (mFlags[j * 6 + k]) f[j * 6 + k] = mVals[j * 6 + k];
+        for (int k = 0; k < 12; k++)
+            if (mFlags[k]) f[k] = mVals[k];
         mLoaded = 1;
     }
     mCustomSD.SetCustomParam(0, f[0], f[1], f[2], f[3]);
@@ -1819,18 +1853,15 @@ void cFilterChain::Dispatch(FilterTables* t, FilterOp* op, int a, int b, int c, 
     if (op->s[0xd]) {
         m184 = 1;
         s = op->s;
-        float x;
         i = s[0xe];
         if (i != 0xff) {
-            x = t->floats[i];
+            m150 = t->floats[i];
         } else {
             lo = 500.0f; hi = 1800.0f;
             if (s[9] != 0xff) lo = f[4];
             if (s[0xa] != 0xff) hi = f[5];
-            float r = (GetCameraHeight() - lo) / hi;
-            x = f[2] + r * (f[3] - f[2]);
+            m150 = f[2] + (GetCameraHeight() - lo) / hi * (f[3] - f[2]);
         }
-        m150 = x;
         if (!m1a4) m1a8 = f[0];
         m158 = f[1];
     }

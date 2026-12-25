@@ -879,15 +879,23 @@ void Basis3::SetFromMatrix(const Matrix44Rows& source)
     scale = (zLength + yLength + xLength) * 0.33333334f;
 }
 
+#include "cSPMatrix4.h"
+inline cSPVector3 Scaled(const cSPVector3& v, float s) { cSPVector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+inline void SetAxis(rw::math::fpu::Vector4Template<float, 0>& axis, const cSPVector3& v) { axis.x = v.x; axis.y = v.y; axis.z = v.z; }
+extern const float gOne_1485720;   // 1.0f
 // @ 0x006b9440
 void BasisM::Build(float* out)
 {
-    float s = m10;
-    out[0] = rot.m[0] * s; out[1] = rot.m[1] * s; out[2] = rot.m[2] * s;
-    out[4] = rot.m[3] * s; out[5] = rot.m[4] * s; out[6] = rot.m[5] * s;
-    out[8] = rot.m[6] * s; out[9] = rot.m[7] * s; out[10] = rot.m[8] * s;
-    out[12] = f4; out[13] = f8; out[14] = mc;
-    out[3] = 0.0f; out[7] = 0.0f; out[11] = 0.0f; out[15] = 1.0f;
+    const cSPTransform& self = *(const cSPTransform*)this;
+    cSPMatrix4& matrix = *(cSPMatrix4*)out;
+    SetAxis(matrix.xAxis, Scaled((const cSPVector3&)self.mRotation.xAxis, self.mScale));
+    SetAxis(matrix.yAxis, Scaled((const cSPVector3&)self.mRotation.yAxis, self.mScale));
+    SetAxis(matrix.zAxis, Scaled((const cSPVector3&)self.mRotation.zAxis, self.mScale));
+    (cSPVector3&)matrix.wAxis = self.mTranslation;
+    matrix.xAxis.w = 0.0f;
+    matrix.yAxis.w = 0.0f;
+    matrix.zAxis.w = 0.0f;
+    matrix.wAxis.w = gOne_1485720;
 }
 
 // @ 0x006b9510
