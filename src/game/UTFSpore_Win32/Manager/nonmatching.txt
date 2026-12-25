@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 008894a0 315 upstream EAWebKit EAText source; retail allocator/template config differs
-008897a0  0  other: moved from match/slices/s008894a0/s008894a0.cpp
 00889880  0  other: moved from match/slices/s008894a0/s008894a0.cpp
 00889900  0  other: moved from match/slices/s008894a0/s008894a0.cpp
 00889b40  0  other: moved from match/slices/s008894a0/s008894a0.cpp

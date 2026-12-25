@@ -353,7 +353,6 @@ struct HashTable {
     HashInsert18Result insertNode18(void* pKey, HashTag1_s008e0e10 p3); // 0x008e02b0
     HashInsert18Result insertNode1c(void* pKey, void* p3);  // 0x008e0550
     int eraseKey(uint32* pKey);                             // 0x008e0630
-    void** HashBase_Insert(void** ppResult, uint32* pKey, uint32 extra); // 0x008ded00
     EA::ResourceMan::WString* KeyNameOperatorIndex(EA::ResourceMan::Key* pKey); // 0x008e0eb0
     void* eraseNode1c(void* pOut, uint8* pNode, uint8** pBucket);   // 0x008e0f50
     void* eraseNode20(void* pOut, uint8* pNode, uint8** pBucket);   // 0x008e0fe0
@@ -1080,8 +1079,128 @@ extern "C" void __cdecl   Fn7e1b00(FactorySlot_s008e1700* first, FactorySlot_s00
 // Manager/nonmatching.txt carry the reconstruction state; see those slices for the upstream build.
 // @ 0x008894a0  eastl::vector<GlyphTextureInfo>::operator= / assign
 // @ 0x00889610  EA::Text::GlyphCache::TryAllocateTextureArea
-// @ 0x008897a0  fixed_hash_map<string,string,...>::fixed_hash_map
 // @ 0x00889880  basic_string<...>::RangeInitialize
+extern "C" void* __cdecl memmove_thunk_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744
+// eastl::hash_map<uint32, eastl::vector<uint32> > and hash_map<uint32, uint32> with core allocators, as the word-break
+// dictionary (0x00889d90) and the resource manager's type groups (0x008e1930) use them.
+struct IdAllocator {
+    EA::Allocator::ICoreAllocator* mpCoreAllocator;   // +0x00
+    int                            mnFlags;           // +0x04
+    IdAllocator()
+        : mpCoreAllocator(static_cast<EA::Allocator::ICoreAllocator*>(EA::Trace::GetDefaultAllocatorX())), mnFlags(0) {}
+    IdAllocator(const IdAllocator& other) : mpCoreAllocator(other.mpCoreAllocator), mnFlags(other.mnFlags) {}
+};
+struct IdVectorBase {
+    uint32*     mpBegin;      // +0x00
+    uint32*     mpEnd;        // +0x04
+    uint32*     mpCapacity;   // +0x08
+    IdAllocator mAllocator;   // +0x0c
+
+    IdVectorBase(const IdAllocator& allocator) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator) {}
+    IdVectorBase(uint32 n, const IdAllocator& allocator);   // 0x00888620
+    ~IdVectorBase()
+    {
+        if (mpBegin)
+            CoreFreeRaw(mAllocator.mpCoreAllocator, mpBegin, (mpCapacity - mpBegin) * sizeof(uint32));
+    }
+};
+// The body is here because cl reads from it that the copied vector stays unchanged (its destructor then disappears).
+__declspec(noinline) IdVectorBase::IdVectorBase(uint32 n, const IdAllocator& allocator)
+    : mAllocator(allocator)
+{
+    mpBegin = n ? static_cast<uint32*>(mAllocator.mpCoreAllocator->Alloc(n * sizeof(uint32), 0, mAllocator.mnFlags)) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+}
+struct IdVector : IdVectorBase {
+    IdVector(const IdAllocator& allocator = IdAllocator()) : IdVectorBase(allocator) {}
+    IdVector(const IdVector& other) : IdVectorBase(other.size(), other.mAllocator)
+    {
+        mpEnd = static_cast<uint32*>(memmove_thunk_011e0744(mpBegin, other.mpBegin, other.size() * sizeof(uint32)))
+                + other.size();
+    }
+    uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
+    void resize(uint32 n);                              // 0x00887240
+};
+struct IdListEntry {
+    uint32   mKey;    // +0x00
+    IdVector mIds;    // +0x04
+    __forceinline IdListEntry(const uint32& key, const IdVector& ids) : mKey(key), mIds(ids) {}
+    IdListEntry(const IdListEntry& other);              // 0x00889400
+};
+struct IdEntry {
+    uint32 mKey;      // +0x00
+    uint32 mId;       // +0x04
+    IdEntry(const uint32& key, const uint32& id) : mKey(key), mId(id) {}
+};
+struct UniqueKeysTag {};
+template <typename Value>
+struct IdMap : HashTable {
+    struct Node { Value mValue; Node* mpNext; };
+    struct IteratorBase {
+        Node*  mpNode;
+        Node** mpBucket;
+        IteratorBase(Node* node, Node** bucket) : mpNode(node), mpBucket(bucket) {}
+    };
+    struct Iterator : IteratorBase {
+        Iterator(Node* node, Node** bucket) : IteratorBase(node, bucket) {}
+        Iterator(const Iterator& other) : IteratorBase(other.mpNode, other.mpBucket) {}
+    };
+    struct InsertResult {
+        Iterator first;
+        bool     second;
+        InsertResult(const Iterator& position, const bool& inserted) : first(position), second(inserted) {}
+    };
+    InsertResult DoInsertValue(const Value& value, UniqueKeysTag);
+    InsertResult insert(const Value& value) { return DoInsertValue(value, UniqueKeysTag()); }
+    void DoRehashNodes(uint32 n);
+    Node** Buckets() { return reinterpret_cast<Node**>(mpBucketArray); }
+    Node* DoFindNode(Node* node, uint32 key) const
+    {
+        for (; node != 0; node = node->mpNext)
+            if (key == node->mValue.mKey)
+                return node;
+        return 0;
+    }
+    Node* DoAllocateNode(const Value& value)
+    {
+        Node* const node = static_cast<Node*>(CORE_ALLOC_RAW(mpAllocator, sizeof(Node), mpName));
+        ::new (static_cast<void*>(&node->mValue)) Value(value);
+        node->mpNext = 0;
+        return node;
+    }
+};
+template <> inline void IdMap<IdListEntry>::DoRehashNodes(uint32 n) { DoRehashKey(n); }
+
+// 0x008ded00, the id-to-id instance, is only declared here (its bytes match in match/slices/s008ded00): with its body in
+// this file cl reads from it that the entry passed in stays unchanged, and 0x008e1930 keeps a register retail does not.
+template <> IdMap<IdEntry>::InsertResult IdMap<IdEntry>::DoInsertValue(const IdEntry&, UniqueKeysTag);
+
+template <typename Value>
+typename IdMap<Value>::InsertResult IdMap<Value>::DoInsertValue(const Value& value, UniqueKeysTag)
+{
+    const uint32 key = value.mKey;
+    uint32 bucket = key % mnBucketCount;
+    Node* const found = DoFindNode(Buckets()[bucket], key);
+    if (found == 0) {
+        RehashResult_s008e0390 rehash;
+        reinterpret_cast<PoolRehashPolicy&>(mRehash).GetRehashRequired(&rehash.mbGrew, mnBucketCount, mnElementCount, 1);
+        Node* const node = DoAllocateNode(value);
+        if (rehash.mbGrew) {
+            bucket = key % rehash.mnBucketCount;
+            DoRehashNodes(rehash.mnBucketCount);
+        }
+        node->mpNext = Buckets()[bucket];
+        Buckets()[bucket] = node;
+        ++mnElementCount;
+        return InsertResult(Iterator(node, Buckets() + bucket), true);
+    }
+    return InsertResult(Iterator(found, Buckets() + bucket), false);
+}
+
+// @ 0x008897a0
+template IdMap<IdListEntry>::InsertResult IdMap<IdListEntry>::DoInsertValue(const IdListEntry&, UniqueKeysTag);
+
 // @ 0x00889900
 namespace RT
 {
@@ -1727,46 +1846,6 @@ void AutoRefVec::Destroy()
         size_t bytes = (mpCapacity - mpBegin);
         CoreFreeRaw(mAllocator.mpCoreAllocator, mpBegin, bytes * sizeof(AutoRefObj));
     }
-}
-
-// @ 0x008ded00
-void** HashTable::HashBase_Insert(void** ppResult, uint32* pKey, uint32 extra)
-{
-    (void)extra;
-    uint32 hash = *pKey;
-    uint32 idx = hash % mnBucketCount;
-    void** pSlot = &mpBucketArray[idx];
-    char* node = static_cast<char*>(*pSlot);
-    while (node) {
-        if (hash == *reinterpret_cast<uint32*>(node)) {
-            *ppResult = node;
-            *(reinterpret_cast<char*>(ppResult) + 8) = 0;
-            *reinterpret_cast<void**>(reinterpret_cast<char*>(ppResult) + 4) = pSlot;
-            return ppResult;
-        }
-        node = *reinterpret_cast<char**>(node + 8);
-    }
-    RehashResult rehash;
-    rehash.mRequired = 0;
-    mRehash.GetRehashRequired(&rehash, mnBucketCount, mnElementCount, 1);
-    node = static_cast<char*>(CORE_ALLOC_RAW(mpAllocator, 0xc, mpName));
-    if (node) {
-        *reinterpret_cast<uint32*>(node) = *pKey;
-        *reinterpret_cast<uint32*>(node + 4) = *reinterpret_cast<uint32*>(reinterpret_cast<char*>(pKey) + 4);
-    }
-    *reinterpret_cast<void**>(node + 8) = 0;
-    if (rehash.mRequired) {
-        idx = hash % rehash.mnNewCount;
-        DoRehash1(rehash.mnNewCount);
-    }
-    uint32 off = idx * 4;
-    *reinterpret_cast<void**>(node + 8) = *reinterpret_cast<void**>(reinterpret_cast<char*>(mpBucketArray) + off);
-    *reinterpret_cast<void**>(reinterpret_cast<char*>(mpBucketArray) + off) = node;
-    mnElementCount++;
-    *reinterpret_cast<void**>(reinterpret_cast<char*>(ppResult) + 0) = node;
-    *(reinterpret_cast<char*>(ppResult) + 8) = 1;
-    *reinterpret_cast<void**>(reinterpret_cast<char*>(ppResult) + 4) = reinterpret_cast<char*>(mpBucketArray) + off;
-    return ppResult;
 }
 
 // @ 0x008dede0
@@ -2912,7 +2991,6 @@ inline EA::ResourceMan::DbNode* GetNext(EA::ResourceMan::DbNode* pNode)
 {
     return *reinterpret_cast<EA::ResourceMan::DbNode* volatile*>(&pNode->mpNext);
 }
-extern "C" void* __cdecl memmove_thunk_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744
 struct NodeVectorAllocator {
     EA::Allocator::ICoreAllocator* mpCoreAllocator;
     unsigned int mFlags;
@@ -3567,82 +3645,18 @@ int EA::ResourceMan::Manager_s008e_0eb0::Shutdown()
     return 1;
 }
 
-// The maps behind the type groups: a group's key to the list of its type ids, and each type id back to its group.
-struct TypeIdAllocator {
-    EA::Allocator::ICoreAllocator* mpCoreAllocator;   // +0x00
-    int                            mnFlags;           // +0x04
-    TypeIdAllocator()
-        : mpCoreAllocator(static_cast<EA::Allocator::ICoreAllocator*>(EA::Trace::GetDefaultAllocatorX())), mnFlags(0) {}
-    TypeIdAllocator(const TypeIdAllocator& other) : mpCoreAllocator(other.mpCoreAllocator), mnFlags(other.mnFlags) {}
-};
-struct TypeIdVectorBase {
-    uint32*         mpBegin;      // +0x00
-    uint32*         mpEnd;        // +0x04
-    uint32*         mpCapacity;   // +0x08
-    TypeIdAllocator mAllocator;   // +0x0c
-
-    TypeIdVectorBase(const TypeIdAllocator& allocator) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator) {}
-    TypeIdVectorBase(uint32 n, const TypeIdAllocator& allocator);   // 0x00888620
-    ~TypeIdVectorBase()
-    {
-        if (mpBegin)
-            CoreFreeRaw(mAllocator.mpCoreAllocator, mpBegin, (mpCapacity - mpBegin) * sizeof(uint32));
-    }
-};
-// The body is here because cl reads from it that the copied vector stays unchanged (its destructor then disappears).
-__declspec(noinline) TypeIdVectorBase::TypeIdVectorBase(uint32 n, const TypeIdAllocator& allocator)
-    : mAllocator(allocator)
-{
-    mpBegin = n ? static_cast<uint32*>(mAllocator.mpCoreAllocator->Alloc(n * sizeof(uint32), 0, mAllocator.mnFlags)) : 0;
-    mpEnd = mpBegin;
-    mpCapacity = mpBegin + n;
-}
-struct TypeIdVector : TypeIdVectorBase {
-    TypeIdVector(const TypeIdAllocator& allocator = TypeIdAllocator()) : TypeIdVectorBase(allocator) {}
-    TypeIdVector(const TypeIdVector& other) : TypeIdVectorBase(other.size(), other.mAllocator)
-    {
-        mpEnd = static_cast<uint32*>(memmove_thunk_011e0744(mpBegin, other.mpBegin, other.size() * sizeof(uint32)))
-                + other.size();
-    }
-    uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
-    void resize(uint32 n);                             // 0x00887240
-};
-struct TypeGroupEntry {
-    uint32       mGroup;    // +0x00
-    TypeIdVector mTypes;    // +0x04
-    __forceinline TypeGroupEntry(const uint32& group, const TypeIdVector& types) : mGroup(group), mTypes(types) {}
-};
-struct TypeGroupOfType {
-    uint32 mType;    // +0x00
-    uint32 mGroup;   // +0x04
-    TypeGroupOfType(const uint32& type, const uint32& group) : mType(type), mGroup(group) {}
-};
-struct UniqueKeysTag {};
-template <typename Value>
-struct TypeMap : HashTable {
-    struct Node { Value mValue; Node* mpNext; };
-    struct Iterator {
-        Node*  mpNode;
-        Node** mpBucket;
-        Iterator(const Iterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
-    };
-    struct InsertResult { Iterator first; bool second; };
-    InsertResult DoInsertValue(const Value& value, UniqueKeysTag);   // 0x008897a0 (groups), 0x008ded00 (types)
-    InsertResult insert(const Value& value) { return DoInsertValue(value, UniqueKeysTag()); }
-};
-
 // @ 0x008e1930
 void EA::ResourceMan::Manager_s008e_0eb0::Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount)
 {
-    TypeMap<TypeGroupEntry>& groups = reinterpret_cast<TypeMap<TypeGroupEntry>&>(mTypeFactoryMap);
+    IdMap<IdListEntry>& groups = reinterpret_cast<IdMap<IdListEntry>&>(mTypeFactoryMap);
     groups.eraseKey(&nKey);
     if (nCount > 0) {
-        TypeGroupEntry entry(nKey, TypeIdVector());
-        TypeIdVector& types = groups.insert(entry).first.mpNode->mValue.mTypes;
+        IdListEntry entry(nKey, IdVector());
+        IdVector& types = groups.insert(entry).first.mpNode->mValue.mIds;
         types.resize(nCount);
         memmove_thunk_011e0744(types.mpBegin, pIds, nCount * sizeof(uint32));
         for (uint32 i = 0; i < nCount; ++i)
-            reinterpret_cast<TypeMap<TypeGroupOfType>&>(mTypeToFactoryArrayMap).insert(TypeGroupOfType(pIds[i], nKey));
+            reinterpret_cast<IdMap<IdEntry>&>(mTypeToFactoryArrayMap).insert(IdEntry(pIds[i], nKey));
     }
 }
 
