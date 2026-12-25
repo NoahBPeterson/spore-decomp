@@ -8395,20 +8395,25 @@ void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
 namespace EA { namespace Swarm {
 void __thiscall cParticlesEffectView::F7d7a0(cIEffectsWorld_s00f7_caf0* world, cParamFactory* mgr, void* unused)
 {
+    uint32_t maskB = 0;  // dead store: numbering maskB first keeps retail's operand order in the mask test
     mWorld = world;
-    mGlobalParams = world->GetGlobalParams();
-    mBoundingBox.Reset();
+    cGlobalParams_s00f7_caf0* const params = world->GetGlobalParams();
+    const float limit = kFXMaxFloat_s00f7_caf0;  // read before the member store, as in retail
+    mGlobalParams = params;
+    mBoundingBox.mMin = Vector3_s00f7_caf0(limit, limit, limit);
+    mBoundingBox.mMax = Vector3_s00f7_caf0(-limit, -limit, -limit);
     core()->F7d3d0(mgr);
 
     cIParticleStream* p6 = mgr->p14();
-    cIParticleStream* p7 = (cIParticleStream*)world->GetRenderer();
+    // __restrict: the vtable load of s10 may pass the store to block.mStatus.
+    cIParticleStream* __restrict p7 = (cIParticleStream*)world->GetRenderer();
     if (!p7)
         return;
 
     cParticlesDescription_s00f7_caf0* desc = mDesc;
     cEffectStateBlock block = desc->mStateBlock;
     uint32_t maskA = mSurfaceParamMaskA;
-    uint32_t maskB = mSurfaceParamMaskB;
+    maskB = mSurfaceParamMaskB;
     if ((maskA & maskB) != 0xffffffff) {
         block.mField00 = maskA;
         block.mField04 = maskB;
@@ -8421,6 +8426,8 @@ void __thiscall cParticlesEffectView::F7d7a0(cIEffectsWorld_s00f7_caf0* world, c
             block.mStatus = 9;
         p7->s2c(core() ? (cParticleBase1*)((char*)this - 4) : 0, &block, &mModelParticlesID);
         p7->s10(block.mStatus, &mStreamState[0]);
+        mStreamFlag = block.mStatus;
+        return;
     } else {
         if (block.mType == 0x0f) {
             block.mStatus = 0x10;
