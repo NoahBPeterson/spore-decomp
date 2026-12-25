@@ -57,7 +57,7 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?FUN_00f7be20@@YAHHH@Z  00f7be20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?FUN_00f7be60@@YAXXZ  00f7be60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?FUN_00f7bef0@Swarm_s00f7_b520@@QAEXH@Z  00f7bef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainMap.cpp  ?Destroy@cParticlesEffect_s00f7_a710@@QAEXXZ  00f7b460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ??1cParticlesEffect_s00f7_a710@@UAE@XZ  00f7b460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Test@cTerrainEffectMapNormal@@QAEMPBM@Z  00f6f5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?SampleImage@CubeOwner@@QAEMPBM@Z  00f70470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Slope16@CubeOwner@@QAEMPBM@Z  00f70080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -68,3 +68,4 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?DtorD@SimVec12@@QAEPAXH@Z  00f8fbd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?IntersectRaySphere@@YA_NPBM0MPAM1@Z  00f884a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?F7d7a0@cParticlesEffectView@Swarm@EA@@QAEXPAVcIEffectsWorld_s00f7_caf0@23@PAUcParamFactory@23@PAX@Z  00f7d7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ??0cParticlesEffect_s00f7_a710@@QAE@PAUcParticlesDescription_s00f7_9bb0@Swarm@EA@@I@Z  00f7afd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

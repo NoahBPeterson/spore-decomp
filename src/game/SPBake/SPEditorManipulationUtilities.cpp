@@ -4085,12 +4085,26 @@ template <unsigned N> struct Bitset_s0043_7400 {
         if (i < 32) { if (v) Word(i) |= 1u << (i % 32); else Word(i) &= ~(1u << (i % 32)); }
     }
 };
-struct Matrix3_s0043_7400 {
-    float f[3][3];
-    cSPVector3& Row(int i) { return *(cSPVector3*)f[i]; }
+// The base matrix copy (0x0041cb40) is defined inline: retail declines to expand it, and its row temporaries stay reserved in
+// each caller's frame.
+struct Row_s0049_ce40 { float x, y, z; };
+struct RowValue_s0049_ce40 : Row_s0049_ce40 {
+    RowValue_s0049_ce40(const Row_s0049_ce40& o) { x = o.x; y = o.y; z = o.z; }
+};
+struct Matrix33_s0049_ce40 {
+    Row_s0049_ce40 xAxis, yAxis, zAxis;
+    Matrix33_s0049_ce40() {}
+    Matrix33_s0049_ce40(const Matrix33_s0049_ce40& m)                                // 0x0041cb40
+    {
+        xAxis = RowValue_s0049_ce40(m.xAxis);
+        yAxis = RowValue_s0049_ce40(m.yAxis);
+        zAxis = RowValue_s0049_ce40(m.zAxis);
+    }
+};
+struct Matrix3_s0043_7400 : Matrix33_s0049_ce40 {
     Matrix3_s0043_7400() {}
-    void Assign(const Matrix3_s0043_7400& o);  // @ 0x0041cb40
-    Matrix3_s0043_7400(const Matrix3_s0043_7400& o) { Assign(o); }
+    Matrix3_s0043_7400(const Matrix3_s0043_7400& o) : Matrix33_s0049_ce40(o) {}
+    cSPVector3& Row(int i) { return (cSPVector3&)(&xAxis)[i]; }
 };
 struct IOwner {
 virtual void v0();
@@ -4132,8 +4146,6 @@ struct SceneObject_s0043_7400 {
     int GetStateA();              // @ 0x0044aa60
     int GetStateB();              // @ 0x0044aa80
     int GetId();                  // @ 0x0044e7e0
-    __forceinline void Apply1(Matrix3_s0043_7400* m, int z);  // @ 0x00449420
-    __forceinline void Apply2(cSPVector3* v, int z);  // @ 0x00448e90
 
     void SyncTransform(bool p);          // @ 0x00437400
     void ClearNodeState();               // @ 0x00437890
@@ -6480,31 +6492,34 @@ void SnapBlock::UpdateOthers(int skip, bool flag)
 }
 
 // @ 0x00437400
-void SceneObject_s0043_7400::SyncTransform(bool p)
+void SceneObject_s0043_7400::SyncTransform(bool repin)
 {
     bool locked = flags.test(12) && flags.test(31);
     if (!locked && anchor->Ref() && Target() && !Target()->flags.test(10)) {
-        Matrix3_s0043_7400 m;
-        cSPVector3 v;
-        anchor->Compute(&v, &m);
-        if (flags.test(0)) {
-            cSPVector3 neg;
-            m = BuildMatrix(this, *Vector3_Negate(&neg, &m.Row(1)));
+        Matrix3_s0043_7400 rotation;
+        cSPVector3 position;
+        anchor->Compute(&position, &rotation);
+        if (flags.test(0))
+            rotation = BuildMatrix(this, rw::math::fpu::operator-(rotation.Row(1)));
+        int snapType = GetId();
+        bool moved = false;
+        if (snapType != -2) {
+            ApplyTarget(Target(), position, rotation, &position, &rotation, snapType);
+            moved = true;
         }
-        int id = GetId();
-        bool flag = false;
-        if (id != -2) {
-            ApplyTarget(Target(), v, m, &v, &m, id);
-            flag = true;
+        Matrix3_s0043_7400 previousRotation = rotation;
+        bool result = Call(this, &position, &rotation, position, 0, 0);
+        moved = result || moved;
+        if (moved) {
+            // Retail tests the flag and then does nothing: the block's code is gone, its two locals still take their stack.
+            Matrix33 unreadRotation;
+            rw::math::fpu::Vector3Template<float, 0> unreadPosition;
         }
-        Matrix3_s0043_7400 m2 = m;
-        bool r = Call(this, &v, &m, v, 0, 0);
-        flag = r || flag;
-        if (p) {
-            Finish(this, v, m, 0);
+        if (repin) {
+            Finish(this, position, rotation, 0);
         } else {
-            Apply1(&m, 0);
-            Apply2(&v, 0);
+            ((SP::cSPEditorBlock*)this)->SetOrientation((const cSPMatrix3&)rotation, false);
+            ((cSPEditorBlock_s0044_8380*)this)->SetPosition(position, false);
         }
     }
 }
@@ -12077,20 +12092,6 @@ void BuildBlockTransforms(cSPEditorBlock_s0049_c210* block, vector<TrackerRecord
 // its contents. The by-value matrix parameter is copied through the base copy constructor at 0x0041cb40, which
 // is defined inline: retail declined to expand it here, and its locals (three row temporaries and two
 // references) stay reserved in this frame.
-struct Row_s0049_ce40 { float x, y, z; };
-struct RowValue_s0049_ce40 : Row_s0049_ce40 {
-    RowValue_s0049_ce40(const Row_s0049_ce40& o) { x = o.x; y = o.y; z = o.z; }
-};
-struct Matrix33_s0049_ce40 {
-    Row_s0049_ce40 xAxis, yAxis, zAxis;
-    Matrix33_s0049_ce40() {}
-    Matrix33_s0049_ce40(const Matrix33_s0049_ce40& m)                                // 0x0041cb40
-    {
-        xAxis = RowValue_s0049_ce40(m.xAxis);
-        yAxis = RowValue_s0049_ce40(m.yAxis);
-        zAxis = RowValue_s0049_ce40(m.zAxis);
-    }
-};
 struct cSPMatrix3_s0049_ce40 : Matrix33_s0049_ce40 {
     cSPMatrix3_s0049_ce40(const Matrix33_s0049_ce40& m) { *(Matrix33_s0049_ce40*)this = m; }
     cSPMatrix3_s0049_ce40(const cSPMatrix3_s0049_ce40& m) : Matrix33_s0049_ce40(m) {}
@@ -13055,62 +13056,51 @@ cSPEditorBlock_s004a_0b70* FUN_4a0b70(int world, int idx, float scale)
 }
 
 // @ 0x004a0bf0
+// Fills an empty socket with an invisible ("null") grasper, after doing the same for every child block. The socket counts as
+// occupied when a child is a grasper already or sits further from the socket's model than a fraction of the model's bounds.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
 namespace SP { namespace EditorUtils {
+static inline int GetModelWorld(cSPEditorBlock_s004a_0b70* block) { return block->mModelWorld; }
+static inline cSPEditorBlock_s004a_0b70* GetSymmetricBlock(cSPEditorBlock_s004a_0b70* block) { return block->mSymmetricBlock; }
+static inline cMWObject* GetSocketConnectorModel(cSPEditorBlock_s004a_0b70* block) { return (cMWObject*)block->mAttachPoint; }
+
 void FillEmptySocketsWillNullGraspers(cSPEditorBlock_s004a_0b70* block)
 {
     cSPEditorModel_s004a_0b70* model = block->mEditorModel;
-    if (block && model && block->GetAttach()) {
-        cSPEditorBlock_s004a_0b70* nb;
-        int j;
-        int m;
-        int i;
-        int n;
-        vector_s004a_0b70<AutoRefCount_s004a_0b70<cSPEditorBlock_s004a_0b70> >* children;
-        cSPEditorBlock_s004a_0b70* self;
-        bool unplaceable;
-        unplaceable = false;
-        children = &block->mChildren;
-        i = 0;
-        n = (int)(children->mpEnd - children->mpBegin);
-        for (; i < n; i++) {
-            FillEmptySocketsWillNullGraspers((*children)[i]);
-        }
-        j = 0;
-        m = (int)(children->mpEnd - children->mpBegin);
-        for (; j < m; j++) {
-            if ((*children)[j]->mFlags.test(0x14) && (*children)[j]->mFlags.test(0x2d)) {
-                (*children)[j]->OnRemoved(false, false);
-                continue;
-            }
-            if ((*children)[j]->mFlags.test(0xc)) {
-                unplaceable = true;
+    if (block && model && GetSocketConnectorModel(block)) {
+        bool occupied = false;
+        vector_s004a_0b70<AutoRefCount_s004a_0b70<cSPEditorBlock_s004a_0b70> >& children = block->mChildren;
+        for (int i = 0, n = (int)(children.mpEnd - children.mpBegin); i < n; i++)
+            FillEmptySocketsWillNullGraspers(children[i]);
+        for (int i = 0, n = (int)(children.mpEnd - children.mpBegin); i < n; i++) {
+            if (children[i]->mFlags.test(0x14) && children[i]->mFlags.test(0x2d)) {
+                children[i]->OnRemoved(false, false);
+            } else if (children[i]->mFlags.test(0xc)) {
+                occupied = true;
                 break;
-            }
-            cSPVector3_s004a_0b70 v = (*children)[j]->mPosition - block->mAttachPoint->mPosition;
-            if (model->GetBounds() * 0.067f < VectorLength(v)) {
-                unplaceable = true;
+            } else if (VectorLength(cSPVector3(rw::math::fpu::operator-((const cSPVector3&)children[i]->mPosition,
+                           GetSocketConnectorModel(block)->mTransform.mTranslation))) > model->GetBounds() * 0.067f) {
+                occupied = true;
                 break;
             }
         }
-        self = block;
-        if (self) self->AddRef();
-        DeleteInvalidBlocks(self, 0);
-        if (!unplaceable) {
-            int world = block->mModelWorld;
-            float scale = block->GetScaleF();
-            int id = block->GetSomeId();
-            nb = FUN_4a0b70(world, id, scale);
-            model->AddBlock(nb, true);
-            nb->SetBooleanAttribute(0xc, true);
-            if (block->mSymmetricBlock) nb->Split(3);
-            block->Attach(nb);
-            nb->SetOrientation(&block->mAxes[0], 0);
-            nb->SetPosition(&block->mAttachPoint->mPosition, 0);
-            nb->SetAnim(nb->GetAnim());
-            if (ViewAs449< Blk_s0044_bcf0 >(block)->FUN_0044c030()) nb->SetUIState(false, false);
-            SetSymmetricBlocksUIState(nb, 0, 0);
+        ScratchSlots<1>();      // retail keeps one spare stack slot here; which inline expansion leaves it is not known
+        EA::AutoRefCount<cSPEditorBlock_s004a_0b70> heldBlock(block);
+        DeleteInvalidBlocks(heldBlock, 0);
+        if (!occupied) {
+            cSPEditorBlock_s004a_0b70* grasper = FUN_4a0b70(GetModelWorld(block), block->GetSomeId(), block->GetScaleF());
+            model->AddBlock(grasper, true);
+            grasper->SetBooleanAttribute(0xc, true);
+            if (GetSymmetricBlock(block))
+                grasper->Split(3);
+            block->Attach(grasper);
+            ((SP::cSPEditorBlock*)grasper)->SetOrientation(*(const cSPMatrix3*)block->mAxes, false);
+            ((cSPEditorBlock_s0044_8380*)grasper)->SetPosition(GetSocketConnectorModel(block)->mTransform.mTranslation, false);
+            ((cSPEditorBlock_s004a_c610*)grasper)->F_43eb50(((TransformSource*)grasper)->GetAnim());
+            if (((Blk_s0044_bcf0*)block)->FUN_0044c030())
+                ((Blk_s0044_bcf0*)grasper)->Abcf0(false, false);
+            SetSymmetricBlocksUIState(grasper, 0, 0);
         }
-        if (self) self->Release();
     }
 }
 }}  // namespace SP::EditorUtils
@@ -16430,12 +16420,10 @@ __forceinline void TransformSource::SetAnim(float a0) { typedef void (TransformS
 __forceinline float cSPEditorBlock_s0048_5b90::GetRadius() { typedef float (cSPEditorBlock_s0048_5b90::*F)(); return (this->*reinterpret_cast<F>(&::TransformSource::GetAnim))(); }
 namespace SP { __forceinline float cSPEditorBlock_s0044_8380::GetSnapScale() { typedef float (cSPEditorBlock_s0044_8380::*F)(); return (this->*reinterpret_cast<F>(&::TransformSource::GetAnim))(); } }
 __forceinline void TransformSource::SetUniformScale(float a0, int a1) { typedef void (TransformSource::*F)(float, int); (this->*reinterpret_cast<F>(&::D_00440090::FUN_00440090))(a0, a1); }
-__forceinline void SceneObject_s0043_7400::Apply2(cSPVector3* a0, int a1) { typedef void (SceneObject_s0043_7400::*F)(cSPVector3*, int); (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s0044_8380::SetPosition))(a0, a1); }
 __forceinline void Blk934::SetPosition934(const Vec3N* a0, bool a1) { typedef void (Blk934::*F)(const Vec3N*, bool); (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s0044_8380::SetPosition))(a0, a1); }
 __forceinline void Block_s0049_6300::SetPosition(const rw::math::fpu::Vector3Template<float, 0>& a0, bool a1) { typedef void (Block_s0049_6300::*F)(const rw::math::fpu::Vector3Template<float, 0>&, bool); (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s0044_8380::SetPosition))(a0, a1); }
 __forceinline void cSPEditorBlock_s0049_56b0::SetPosition(const Vector3T& a0, bool a1) { typedef void (cSPEditorBlock_s0049_56b0::*F)(const Vector3T&, bool); (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s0044_8380::SetPosition))(a0, a1); }
 __forceinline void cSPEditorBlock_s0049_efc0::SetPosition(const Vector3T_s0049_efc0& a0, bool a1) { typedef void (cSPEditorBlock_s0049_efc0::*F)(const Vector3T_s0049_efc0&, bool); (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s0044_8380::SetPosition))(a0, a1); }
-__forceinline void SceneObject_s0043_7400::Apply1(Matrix3_s0043_7400* a0, int a1) { typedef void (SceneObject_s0043_7400::*F)(Matrix3_s0043_7400*, int); (this->*reinterpret_cast<F>(&::cSPEditorBlock_s0044_8fa0::A49420))(a0, a1); }
 __forceinline cSPVector3 Tracker_s0043_7b00::GetOffsetA(bool a0) { typedef cSPVector3 (Tracker_s0043_7b00::*F)(bool); return (this->*reinterpret_cast<F>(static_cast<TrackerPick>(&::Tracker::GetTrianglePickDirection)))(a0); }
 __forceinline cSPVector3 Tracker_s0043_7b00::GetOffsetB(bool a0) { typedef cSPVector3 (Tracker_s0043_7b00::*F)(bool); return (this->*reinterpret_cast<F>(static_cast<TrackerPick>(&::Tracker::GetTrianglePickOrigin)))(a0); }
 __forceinline Vector3T_s004a_6f10 cSPEditorBlock_s004a_6f10::GetOffsetA(bool a0) { typedef Vector3T_s004a_6f10 (cSPEditorBlock_s004a_6f10::*F)(bool); return (this->*reinterpret_cast<F>(static_cast<TrackerPick>(&::Tracker::GetTrianglePickDirection)))(a0); }

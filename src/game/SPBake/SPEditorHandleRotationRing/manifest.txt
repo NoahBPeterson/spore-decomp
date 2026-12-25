@@ -21,3 +21,4 @@
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?ApplyAnimTime@RetailRotationRing@SP@@QAEXXZ  00485550  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?IsFlagSet@RetailEditorHandle@SP@@QAE_NXZ  0047f290  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?Resume@RetailRotationRing@SP@@QAEXPAUIModelManager@2@PAURetailEditorBlock@@IIIMMM_N2@Z  004849e0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?SetState@RetailEditorHandle@SP@@QAEXH_N@Z  0047ec40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

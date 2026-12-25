@@ -280,9 +280,17 @@ cSPUIAnimator::cAnimation SPUICreateObjectEventAnimation(ObjectAnimEventFn event
 cSPUIAnimator::cAnimation SPUICreateAnimationSequence(AnimationSequence** sequence);  // 0x007f9340
 void __cdecl PostSoundMessage(unsigned int objectId, unsigned int value);  // 0x00572020
 inline cSPVector2::cSPVector2(float a, float b) { x = a; y = b; }
-struct TextZoomName_s00834a00 { void Deactivate(unsigned int flags); void Shutdown(); };  // 0x00834c60, 0x00834e30
+struct Key3 {                             // the by-value key of SetTargetWindow, default-constructed empty
+    unsigned int instance, type, group;
+    Key3() : instance(0), type(0), group(0) {}
+};
+struct TextZoomName_s00834a00 {           // defined in UTFSpore_Win32/_at_00830000.cpp
+    void Deactivate(unsigned int flags);  // 0x00834c60
+    void Shutdown();                      // 0x00834e30
+    bool SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* props, unsigned int param,
+                         Key3 key);       // 0x00834fa0
+};
 namespace EA { class LimitStopwatch_s005f_e1d0 { public: bool IsTimeUp() const; }; }  // 0x005ff1c0
-struct KeyValues { unsigned int mInstance, mType, mGroup; };  // EA::ResourceMan::Key as a plain aggregate
 struct TextZoomName {                     // the name label that zooms in on rollover (UI::TextZoomName)
     virtual ~TextZoomName();
     virtual int AddRef();
@@ -292,7 +300,6 @@ struct TextZoomName {                     // the name label that zooms in on rol
     void Deactivate(unsigned int flags);  // 0x00834c60
     void Shutdown();                      // 0x00834e30
     void Tick(char a);                    // 0x00834930
-    bool SetTargetWindow(void* textWindow, EA::UTFWin::IWindow* parent, int a, int b, KeyValues key);  // 0x00834fa0
     char pad04[0x74];
 };
 inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
@@ -1093,9 +1100,10 @@ void AssetView_fa20::OnRollover()
             if (mAssetData && (AsWindow(mAssetData)->GetFlags() & 1))
                 textWindow = *(EA::AutoRefCount<EA::UTFWin::IWindow>*)&mP6c;
             EA::UTFWin::IWindow* shine = AsWindow(mWinShine);
-            void* text = textWindow ? textWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd) : 0;
-            KeyValues noKey = { 0 };
-            if (mP94->SetTargetWindow(text, shine->GetParent(), 0, 0, noKey))
+            Key3 noKey;
+            if (((TextZoomName_s00834a00*)mP94.get())->SetTargetWindow(
+                    (EA::UTFWin::IWindow*)(textWindow ? textWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd) : 0),
+                    shine->GetParent(), 0, 0, noKey))
                 mP94->Activate(0);
         }
         if (mWinName && fF2) {

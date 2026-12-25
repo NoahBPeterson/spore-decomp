@@ -597,9 +597,27 @@ bool SP::WAIT_FOR_CARCASS_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, in
     return false;
 }
 
-// @ 0x00d70c70
-bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
+// The creature's combatant part, or null for no creature.
+inline SP::Combatant* ToCombatant(SP::cSPCreatureBase_s00d7_0080* creature)
 {
+    if (!creature)
+        return 0;
+    return &creature->mCombatant;
+}
+
+inline Vector3 Subtract(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+
+// @ 0x00d70c70
+bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* agent, int, int, int, int, int* st)
+{
+    SP::cSPCreatureBase_s00d7_0080* self = agent;
     SP::cSPCreatureBase_s00d7_0080* t = self->GetTargetAsCreature();
     if (!(t && t->mB5e)) {
         SP::Stimulus* stim = ((Stimulus*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0x40000, 0));
@@ -608,7 +626,7 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, i
             if (!t)
                 return false;
             if (t->mB5e)
-                self->AssignInteractor(&t->mCombatant, 1, 0);
+                self->AssignInteractor(ToCombatant(t), 1, 0);
         }
     }
     if (!t || !t->mB5e || !t->m135)
@@ -616,15 +634,11 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, i
 
     switch (*st) {
     case 0: {
-        SP::Vec3* sp = self->mLoco.GetPosition();
-        SP::Vec3* tp = t->mLoco.GetPosition();
-        SP::Vec3 d;
-        d.x = tp->x - sp->x;
-        d.y = tp->y - sp->y;
-        d.z = tp->z - sp->z;
-        SP::Vec3 nd;
-        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&nd, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
-        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(t->mLoco.GetPosition()), (Vec3f*)(&nd), SP::kThree, SP::kFive);
+        const Vector3& selfPos = *(const Vector3*)self->mLoco.GetPosition();
+        const Vector3& targetPos = *(const Vector3*)t->mLoco.GetPosition();
+        cSPVector3 delta = Subtract(targetPos, selfPos);
+        cSPVector3 facing;
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(t->mLoco.GetPosition()), (Vec3f*)(SP::normalized_safe(&facing, &delta)), SP::kThree, SP::kFive);
         if (self->mLoco.IsNearGoal()) {
             ((CreatureBase*)self)->PlayAnimation(0x120c5dd9, 1, -1);
             *st = 1;

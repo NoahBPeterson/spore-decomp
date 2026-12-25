@@ -131,3 +131,6 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?IsOpportunityTarget@@YA_NPAUcVehicle@@PAUcInteractable@@1_N2@Z  00dc67d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node7150@@YA_NPAUcVehicle@@HHHHPAUNodeState7150@@@Z  00dc7150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?AttemptRepark@@YAXPAUcVehicle_s00dc9430@@@Z  00dc9430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?ConvertCityOrder_Tick@VehicleTree@SP@@YA_NPAUcVehicle_s00dc_d720@@HHHHPAUState@@@Z  00dcdac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?EstablishTradeRouteOrder_Tick@VehicleTree@SP@@YA_NPAUcVehicle_s00dc_a100@@HHHHPAUTradeMem@@HM@Z  00dca100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc8f30@@YA_NPAUcVehicle_s8f30@@PAUVec3@@@Z  00dc8f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

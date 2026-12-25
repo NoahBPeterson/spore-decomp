@@ -10,7 +10,11 @@
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
+#include "EA/Point2DT.h"
+#include "EA/RectT.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "SP/Accessor.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "Spui/SPUIHelpers.h"
@@ -414,7 +418,10 @@ class cSPUIPopupMenuWin {
   IWindowOps* iWindow;           // +0x004
   char pad08[0x34];              // +0x008..+0x03b
   ChildListNode mChildren;       // +0x03c
-  char pad44[0x19c];             // +0x044..+0x1df
+  char pad44[0x3c];              // +0x044..+0x07f
+  int mId;                       // +0x080, IWindow::GetId
+  int mCommandId;                // +0x084, IWindow::GetCommandId
+  char pad88[0x158];             // +0x088..+0x1df
   MenuSizeMeasurer* mpSubMeasurer; // +0x1e0
   char pad1e4[0x28];             // +0x1e4..+0x20b
   IButtonSubOps btnSub;          // +0x20c
@@ -491,6 +498,7 @@ class cSPUIPopupMenuWin {
   void BaseOnChar(int, unsigned);               // 0x00950ea0
 
   IWindowOps* AsIWindow() { return reinterpret_cast<IWindowOps*>(&iWindow); }
+  EA::UTFWin::IWindow* GetWindow() { return reinterpret_cast<EA::UTFWin::IWindow*>(&iWindow); }
   Typesetter* GetTypesetter() { return reinterpret_cast<Typesetter*>(reinterpret_cast<char*>(this) + 0x280); }
 };
 
@@ -538,6 +546,41 @@ class cSPUIPopupMenuBase : public cSPUIPopupMenuWin {
   virtual void Slot39();
   virtual void Slot40();
   virtual void MeasureItemHeightV(int, float*); // +0xa4
+};
+
+// The interfaces a popup menu asks its child windows for.
+enum PopupMenuInterfaceId {
+  kIIDPopupMenuItem = 0x4c058cf,
+  kIIDPopupMenu = 0x4c058d5
+};
+
+static __forceinline EA::UTFWin::IWindow* ChildWindow(const EA::UTFWin::WindowIterator& it) {
+  return static_cast<EA::UTFWin::IWindow*>(ChildIterToWindow(it.mpNode));
+}
+static __forceinline void* QueryInterface(EA::UTFWin::IWindow* window, PopupMenuInterfaceId id) {
+  return window->AsInterface(static_cast<EA::COM::InterfaceId>(id));
+}
+template <class T>
+static __forceinline T* QueryChild(const EA::UTFWin::WindowIterator& it, PopupMenuInterfaceId id) {
+  EA::UTFWin::IWindow* window = ChildWindow(it);
+  return window ? static_cast<T*>(QueryInterface(window, id)) : 0;
+}
+static __forceinline bool IsPopupMenu(EA::UTFWin::IWindow* window) {
+  bool isMenu = false;
+  if (window) isMenu = QueryInterface(window, kIIDPopupMenu) != 0;
+  return isMenu;
+}
+static __forceinline EA::UTFWin::IWindow* ScrollButtonWindow(cSPUIPopupMenuScrollButton* button) {
+  return asRealPtr<EA::UTFWin::IWindow*>(button->drawableHolder.Get());
+}
+
+struct MenuRect : EA::RectT<float> {
+  MenuRect(float left, float top, float right, float bottom) {
+    mLeft = left;
+    mTop = top;
+    mRight = right;
+    mBottom = bottom;
+  }
 };
 
 struct cAutoPropertyBaseLink {
@@ -707,66 +750,39 @@ cSPUIPopupMenuWin::~cSPUIPopupMenuWin() {
 // @ 0x0081b240
 bool cSPUIPopupMenuWin::MeasureItemHeight(int skip, float* out) {
   if (skip != 0) return false;
-  IWindowOps* self = AsIWindow();
-  void* it;
-  void* end;
-  float cur[2];
-  cur[0] = 0.0f;
-  cur[1] = 0.0f;
-  float maxW = 0.0f;
-  float maxH = 0.0f;
-  struct __declspec(align(64)) StackAlign { int v; };
-  StackAlign dummy;
-  dummy.v = 0;
-  self->ChildBegin(&it);
-  self->ChildEnd(&end);
-  while (it != end) {
-    IWindowOps* obj = static_cast<IWindowOps*>(ChildIterToWindow(it));
-    cSPUIPopupMenuItemWin* item = 0;
-    if (obj != 0) {
-      item = static_cast<cSPUIPopupMenuItemWin*>(obj->AsInterface(0x4c058cf));
-    }
-    if (item == 0) {
-      if (obj != 0) {
-        cSPUIPopupMenuBase* subMenu = static_cast<cSPUIPopupMenuBase*>(obj->AsInterface(0x4c058d5));
-        if (subMenu != 0) {
-          subMenu->MeasureItemHeightV(0, cur);
-        }
-      }
-    } else {
+  EA::Point2DT<float> itemSize(0.0f, 0.0f);
+  EA::Point2DT<float> maxSize(0.0f, 0.0f);
+  EA::UTFWin::WindowIterator it = GetWindow()->ChildBegin();
+  EA::UTFWin::WindowIterator end = GetWindow()->ChildEnd();
+  for (; it.mpNode != end.mpNode; it.mpNode = it.mpNode->mpNext) {
+    if (cSPUIPopupMenuItemWin* item = QueryChild<cSPUIPopupMenuItemWin>(it, kIIDPopupMenuItem)) {
       IWindowOps* itemWin = reinterpret_cast<IWindowOps*>(&item->iWindow);
       const wchar_t* text = itemWin->GetText();
       unsigned len = static_cast<unsigned>(wcslen(text));
       if (text != 0 && len > 0u) {
-        EA::Text::StyleManager* sm = EAGetStyleManager(true);
-        if (sm != 0) {
-          TextStyle* style = sm->GetStyle(itemWin->GetTextStyle(), 0);
-          if (style != 0) {
-            Typesetter* ts = GetTypesetter();
-            LineLayout& ll = ts->GetLineLayout();
-            ll.Clear(true);
-            ts->LayoutLine(text, len, 0.0f, 0.0f, style);
-            cur[0] = ll.mLineMetrics.mfSpace;
-            cur[1] = ll.mLineMetrics.mfBaseline - ll.mLineMetrics.mfDescent;
+        if (EA::Text::StyleManager* styles = EAGetStyleManager(true)) {
+          if (TextStyle* style = styles->GetStyle(itemWin->GetTextStyle(), 0)) {
+            Typesetter* typesetter = GetTypesetter();
+            LineLayout& line = typesetter->GetLineLayout();
+            line.Clear(true);
+            typesetter->LayoutLine(text, len, 0.0f, 0.0f, style);
+            itemSize.x = line.mLineMetrics.mfSpace;
+            itemSize.y = line.mLineMetrics.mfBaseline - line.mLineMetrics.mfDescent;
           }
         }
       }
+    } else if (cSPUIPopupMenuBase* subMenu = QueryChild<cSPUIPopupMenuBase>(it, kIIDPopupMenu)) {
+      subMenu->MeasureItemHeightV(0, &itemSize.x);
     }
-    maxW = MaxRef(maxW, cur[0]);
-    float ceiledH = static_cast<float>(ceil(static_cast<double>(cur[1])));
-    maxH = MaxRef(maxH, ceiledH);
-    it = *static_cast<void**>(it);
+    maxSize.x = MaxRef(maxSize.x, itemSize.x);
+    maxSize.y = MaxRef(maxSize.y, static_cast<float>(ceil(static_cast<double>(itemSize.y))));
   }
-  out[0] = mPadRight + mPadLeft + maxW;
-  out[1] = mPadBottom + mPadTop + maxH;
-  float tmp[2];
-  tmp[0] = 0.0f;
-  tmp[1] = 0.0f;
-  if (mpSubMeasurer != 0) {
-    mpSubMeasurer->Measure(tmp, 0, 0);
-  }
-  out[0] = MaxRef(out[0], tmp[0]);
-  out[1] = MaxRef(out[1], tmp[1]);
+  out[0] = mPadRight + mPadLeft + maxSize.x;
+  out[1] = mPadBottom + mPadTop + maxSize.y;
+  EA::Point2DT<float> fillSize(0.0f, 0.0f);
+  if (MenuSizeMeasurer* measurer = mpSubMeasurer) measurer->Measure(&fillSize.x, 0, 0);
+  out[0] = MaxRef(out[0], fillSize.x);
+  out[1] = MaxRef(out[1], fillSize.y);
   out[0] = MaxRef(out[0], 14.0f);
   out[1] = MaxRef(out[1], 14.0f);
   return true;
@@ -980,38 +996,6 @@ struct KeysWinProc_s81c030 : KeysWP0_s81c030, KeysRC_s81c030 {
   virtual void kr0();
 };
 struct ScrollPt { float x, y; };
-
-struct ItemWin_s81c370 { char pad[0x888]; int mItemId; };
-struct Point2_s81c370 {
-  float x, y;
-  Point2_s81c370() {}
-  Point2_s81c370(float a, float b) : x(a), y(b) {}
-  Point2_s81c370(const Point2_s81c370& o) : x(o.x), y(o.y) {}
-};
-struct WinSlots_s81c370 {
-  virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
-  virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
-  virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
-  virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-  virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-  virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-  virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-  virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-  virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
-  virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
-  virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
-  virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
-  virtual Point2_s81c370 s48(Point2_s81c370);
-};
-static __forceinline bool IsPopupMenuWin(void* p) {
-  bool r = false;
-  if (p) {
-    void* q = ((void* (__thiscall*)(void*, int))VTSLOT81(p, 0xc))(p, 0x4c058d5);
-    r = (q != 0);
-  }
-  return r;
-}
-struct ShowMsg_s81c370 { uint32_t w0, w1; int id; int val; uint32_t w4, w5, w6; };
 
 // @ 0x0081b990
 int cSPUIPopupMenuWin::GetVisibleIndex(bool up) {
@@ -1259,116 +1243,101 @@ void cSPUIPopupMenuWin::UpdateLayout() {
 
 // @ 0x0081c370
 void cSPUIPopupMenuWin::DisplayMenuItems(bool recurse) {
-  void* self = (char*)this + 4;
-  float h;
-  void* par = ((void* (__thiscall*)(void*))VTSLOT81(self, 0x10))(self);
-  if (IsPopupMenuWin(par)) {
-    void* par2 = ((void* (__thiscall*)(void*))VTSLOT81(self, 0x10))(self);
-    Rect4* pr = ((Rect4* (__thiscall*)(void*))VTSLOT81(par2, 0x38))(par2);
-    h = pr->r - pr->l;
+  EA::UTFWin::IWindow* window = GetWindow();
+  float left;
+  const EA::RectT<float>* area;
+  if (IsPopupMenu(window->GetParent())) {
+    area = &window->GetParent()->GetPhysicalArea();
+    left = area->mRight - area->mLeft;
   } else {
-    h = 0.0f;
+    left = 0.0f;
   }
   if (!mbAutoSizeWidth && !mbWidthDirty) {
-    Rect4* wr = ((Rect4* (__thiscall*)(void*))VTSLOT81(self, 0x38))(self);
-    mMaxItemWidth = wr->r - wr->l;
+    area = &window->GetPhysicalArea();
+    mMaxItemWidth = area->mRight - area->mLeft;
   }
-  float left = ((WinSlots_s81c370*)self)->s48(Point2_s81c370(0.0f, 0.0f)).x;
-  Rect4 rB;
-  Rect4* area = GetMainWindowArea(&rB);
-  float aw = area->r - area->l;
-  if (left + mMaxItemWidth > aw) h -= (left + mMaxItemWidth) - aw;
+  float screenX = reinterpret_cast<EA::UTFWin::IWindow*>(&iWindow)->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f)).x;
+  {
+    Rect4 areaStorage;
+    const Rect4* mainArea = GetMainWindowArea(&areaStorage);
+    float mainWidth = mainArea->r - mainArea->l;
+    if (screenX + mMaxItemWidth > mainWidth) left -= (screenX + mMaxItemWidth) - mainWidth;
+  }
 
-  int lo = GetVisibleIndex(true);
-  int hi = GetVisibleIndex(false);
-  void* it;
-  void* end;
-  ((void (__thiscall*)(void*, void*))VTSLOT81(self, 0xcc))(self, &it);
-  ((void (__thiscall*)(void*, void*))VTSLOT81(self, 0xd0))(self, &end);
-  while (it != end) {
-    void* obj = (void*)(kWinChildPoolBase + (int)it);
-    ((void (__thiscall*)(void*, int, int))VTSLOT81(obj, 0x7c))(obj, 1, 1);
-    ItemWin_s81c370* a = ((ItemWin_s81c370* (__thiscall*)(void*, int))VTSLOT81(obj, 0xc))(obj, 0x4c058cf);
-    cSPUIPopupMenuWin* b = ((cSPUIPopupMenuWin* (__thiscall*)(void*, int))VTSLOT81(obj, 0xc))(obj, 0x4c058d5);
-    if (a != 0 || b != 0) {
-      ((void* (__thiscall*)(void*))VTSLOT81(obj, 0x38))(obj);
-      int idx;
-      if (a != 0)
-        idx = a->mItemId;
-      else
-        idx = b->mSubSel;
-      if (idx >= lo && idx <= hi) {
-        float ih = mMaxItemHeight;
-        float top = (float)(idx - mScroll) * ih;
-        rB.l = h;
-        rB.t = top;
-        rB.r = h + mMaxItemWidth;
-        rB.b = ih + top;
-        ((void (__thiscall*)(void*, Rect4*))VTSLOT81(obj, 0x6c))(obj, &rB);
+  int first = GetVisibleIndex(true);
+  int last = GetVisibleIndex(false);
+  EA::UTFWin::WindowIterator it = window->ChildBegin();
+  EA::UTFWin::WindowIterator end = window->ChildEnd();
+  for (; it.mpNode != end.mpNode; it.mpNode = it.mpNode->mpNext) {
+    EA::UTFWin::IWindow* child = ChildWindow(it);
+    child->SetFlag(1, true);
+    cSPUIPopupMenuItemWin* item = static_cast<cSPUIPopupMenuItemWin*>(QueryInterface(child, kIIDPopupMenuItem));
+    cSPUIPopupMenuWin* subMenu = static_cast<cSPUIPopupMenuWin*>(QueryInterface(child, kIIDPopupMenu));
+    if (item != 0 || subMenu != 0) {
+      child->GetPhysicalArea();
+      int index = item != 0 ? item->mChildIndex : subMenu->mSubmenuChildIndex;
+      if (index >= first && index <= last) {
+        float top = static_cast<float>(index - mCenteredItemIndex) * mMaxItemHeight;
+        child->SetPhysicalArea(MenuRect(left, top, left + mMaxItemWidth, top + mMaxItemHeight));
       } else {
-        ((void (__thiscall*)(void*, int, int))VTSLOT81(obj, 0x7c))(obj, 1, 0);
+        child->SetFlag(1, false);
       }
-      if (b != 0 && recurse && idx == mSelected) {
-        int sel = b->mSelected;
-        b->mbF0 = false;
-        b->mbF1 = false;
-        b->mbF2 = false;
-        b->mbF3 = false;
-        b->mScroll = sel;
-        b->DisplayMenuItems(true);
+      if (subMenu != 0 && recurse && index == mSelectedItemIndex) {
+        subMenu->mbF0 = false;
+        subMenu->mbF1 = false;
+        subMenu->mbF2 = false;
+        subMenu->mbF3 = false;
+        subMenu->mCenteredItemIndex = subMenu->mSelectedItemIndex;
+        subMenu->DisplayMenuItems(true);
       }
     }
-    it = *(void**)it;
   }
 
-  if (mUpBtn != 0) {
-    void* p = ((void* (__thiscall*)(void*))VTSLOT81((char*)mUpBtn + 0x20c, 0x10))((char*)mUpBtn + 0x20c);
-    if (!mbF0 && lo == 0) {
-      ((void (__thiscall*)(void*, int, int))VTSLOT81(p, 0x7c))(p, 1, 0);
+  if (mpUpButton != 0) {
+    EA::UTFWin::IWindow* button = ScrollButtonWindow(mpUpButton);
+    if (!mbF0 && first == 0) {
+      button->SetFlag(1, false);
     } else {
-      float t = (float)(mScroll - lo + 1) * mMaxItemHeight * -1.0f;
-      Rect4* pr = ((Rect4* (__thiscall*)(void*))VTSLOT81(p, 0x38))(p);
-      float w2 = pr->r - pr->l;
-      ((void (__thiscall*)(void*, float, float))VTSLOT81(p, 0x64))(p, (mMaxItemWidth - w2) * 0.5f + h, t);
-      ((void (__thiscall*)(void*, int, bool))VTSLOT81(p, 0x7c))(p, 2, !(mbF2 && lo == 0));
+      float top = static_cast<float>(mCenteredItemIndex - first + 1) * mMaxItemHeight * -1.0f;
+      const EA::RectT<float>& buttonArea = button->GetPhysicalArea();
+      float width = buttonArea.mRight - buttonArea.mLeft;
+      button->SetPosition((mMaxItemWidth - width) * 0.5f + left, top);
+      button->SetFlag(2, !(mbF2 && first == 0));
     }
   }
-  if (mDownBtn != 0) {
-    void* p = ((void* (__thiscall*)(void*))VTSLOT81((char*)mDownBtn + 0x20c, 0x10))((char*)mDownBtn + 0x20c);
-    if (!mbF1 && hi == mCount - 1) {
-      ((void (__thiscall*)(void*, int, int))VTSLOT81(p, 0x7c))(p, 1, 0);
+  if (mpDownButton != 0) {
+    EA::UTFWin::IWindow* button = ScrollButtonWindow(mpDownButton);
+    if (!mbF1 && last == mNumItemChildren - 1) {
+      button->SetFlag(1, false);
     } else {
-      Rect4* pr = ((Rect4* (__thiscall*)(void*))VTSLOT81(p, 0x38))(p);
-      float w2 = pr->r - pr->l;
-      ((void (__thiscall*)(void*, float, float))VTSLOT81(p, 0x64))(p, (mMaxItemWidth - w2) * 0.5f + h, (float)(hi - mScroll + 1) * mMaxItemHeight);
-      ((void (__thiscall*)(void*, int, bool))VTSLOT81(p, 0x7c))(p, 2, !(mbF3 && hi == mCount - 1));
+      const EA::RectT<float>& buttonArea = button->GetPhysicalArea();
+      float width = buttonArea.mRight - buttonArea.mLeft;
+      button->SetPosition((mMaxItemWidth - width) * 0.5f + left,
+                          static_cast<float>(last - mCenteredItemIndex + 1) * mMaxItemHeight);
+      button->SetFlag(2, !(mbF3 && last == mNumItemChildren - 1));
     }
   }
   if (mBgWin != 0) {
-    float y1 = (float)(lo - mScroll) * mMaxItemHeight - g_164dd7c;
-    float y2 = (float)(hi - lo + 1) * mMaxItemHeight + g_164dd7c * 2.0f;
-    if (((unsigned char (__thiscall*)(void*))VTSLOT81((char*)mUpBtn + 4, 0x28))((char*)mUpBtn + 4) & 1) {
-      y1 = y1 - mMaxItemHeight;
-      y2 = mMaxItemHeight + y2;
+    float top = static_cast<float>(first - mCenteredItemIndex) * mMaxItemHeight - g_164dd7c;
+    float height = static_cast<float>(last - first + 1) * mMaxItemHeight + g_164dd7c * 2.0f;
+    if (asRealPtr<IWindowOps*>(&mpUpButton->iWindow)->GetFlags() & 1) {
+      top = top - mMaxItemHeight;
+      height = mMaxItemHeight + height;
     }
-    if (((unsigned char (__thiscall*)(void*))VTSLOT81((char*)mDownBtn + 4, 0x28))((char*)mDownBtn + 4) & 1) {
-      y2 = mMaxItemHeight + y2;
+    if (asRealPtr<IWindowOps*>(&mpDownButton->iWindow)->GetFlags() & 1) {
+      height = mMaxItemHeight + height;
     }
-    ((void (__thiscall*)(void*, float, float))VTSLOT81(mBgWin, 0x68))(mBgWin, mMaxItemWidth, y2);
-    ((void (__thiscall*)(void*, float, float))VTSLOT81(mBgWin, 0x64))(mBgWin, h, y1);
-    ((void (__thiscall*)(void*, void*))VTSLOT81(self, 0xec))(self, mBgWin);
+    static_cast<EA::UTFWin::IWindow*>(mBgWin)->SetSize(mMaxItemWidth, height);
+    static_cast<EA::UTFWin::IWindow*>(mBgWin)->SetPosition(left, top);
+    window->ChildToBack(static_cast<EA::UTFWin::IWindow*>(mBgWin));
   }
-  void* mgr = ((void* (__thiscall*)(void*))VTSLOT81(self, 0x14))(self);
-  if (!((bool (__thiscall*)(void*, void*))VTSLOT81(mgr, 0x80))(mgr, self)) {
-    void* q = ((void* (__thiscall*)(void*))VTSLOT81(self, 0x10))(self);
-    if (!IsPopupMenuWin(q))
-      SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)self, 0, 0);
+  if (!window->GetManager()->IsModal(window) && !IsPopupMenu(window->GetParent())) {
+    SPUIHelpers::BeginModal(window, 0, false);
   }
-  ShowMsg_s81c370 msg;
-  msg.id = 0x685a2b9;
-  int cv = *(int*)((char*)this + 0x84);
-  msg.val = cv ? cv : *(int*)((char*)this + 0x80);
-  ((void (__thiscall*)(void*, ShowMsg_s81c370*))VTSLOT81(self, 0x114))(self, &msg);
+  MenuMouseUpMessage message;
+  message.msgId = 0x685a2b9;
+  message.itemId = mCommandId ? mCommandId : mId;
+  AsIWindow()->Notify(&message);
   UpdateMouseFocus(1);
 }
 

@@ -358,6 +358,8 @@ namespace checkerlib {
 class vector_3_s009b_a4c0 { public:
     float x, y, z;
     vector_3_s009b_a4c0& operator=(const vector_3_s009b_a4c0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    vector_3_s009b_a4c0() {}
+    vector_3_s009b_a4c0(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
     vector_3_s009b_a4c0 operator+(const vector_3_s009b_a4c0& o) const {
         vector_3_s009b_a4c0 r;
         r.x = x + o.x;
@@ -365,13 +367,11 @@ class vector_3_s009b_a4c0 { public:
         r.z = z + o.z;
         return r;
     }
-    vector_3_s009b_a4c0 operator*(float s) const {
-        vector_3_s009b_a4c0 r;
-        r.x = x * s;
-        r.y = y * s;
-        r.z = z * s;
-        return r;
-    }
+    vector_3_s009b_a4c0 operator*(float s) const { return vector_3_s009b_a4c0(x * s, y * s, z * s); }
+    vector_3_s009b_a4c0& operator+=(const vector_3_s009b_a4c0& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    float Length() const { return (float)sqrt((double)x * x + (double)y * y + (double)z * z); }
+    // The 1e-08 keeps a zero vector from dividing by zero.
+    vector_3_s009b_a4c0 Normalized() const { const float scale = 1.0f / (Length() + 1e-08f); return *this * scale; }
 };
 }
 namespace checkerlib {
@@ -435,6 +435,7 @@ struct creature_body_static_data_s009b_a4c0 {
 }
 namespace nSPCreatureAnim {
 struct creature_instance_data_s009b_a4c0;
+struct creature_anim;
 }
 namespace nSPCreatureAnim {
 struct creature_body_instance_data_s009b_a4c0 {     // size 0x2bc
@@ -463,7 +464,8 @@ struct body_vector {                     // eastl::vector<creature_body_instance
 }
 namespace nSPCreatureAnim {
 struct creature_instance_data_s009b_a4c0 {
-    uint32_t pad_000[0x18 / 4];
+    creature_anim* static_data;          // +0x000
+    uint32_t pad_004[(0x18 - 0x4) / 4];
     checkerlib::vector_3_s009b_a4c0 position;                   // +0x018
     uint32_t pad_024[(0x3c - 0x24) / 4];
     Vector4 orientation;                // +0x03c
@@ -556,6 +558,8 @@ struct creature_anim {                     // nSPCreatureAnim data
     uint32_t        pad_000[0x384 / 4];
     anim_body_data* anim_bodies_begin;     // +0x384
     anim_body_data* anim_bodies_end;       // +0x388
+    uint32_t        pad_38c[(0x3f4 - 0x38c) / 4];
+    uint8_t         dead;                  // +0x3f4 (disables the wiggle springs)
 };
 }
 namespace nSPCreatureAnim {
@@ -2384,96 +2388,36 @@ static inline Quat qmul(const Quat& a, const Quat& b)
 // ---- items of slice s009bb360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double fmod(double, double);
 #pragma intrinsic(fmod)
-namespace checkerlib {
-class vector_3_s009b_b360 { public:
-    float x, y, z;
-    vector_3_s009b_b360() {}
-    vector_3_s009b_b360(const vector_3_s009b_b360& o) : x(o.x), y(o.y), z(o.z) {}
-    vector_3_s009b_b360& operator=(const vector_3_s009b_b360& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
-}
-namespace checkerlib {
-}
-using checkerlib::vector_3_s009b_b360;
-namespace checkerlib {
-vector_3_s009b_b360* QuaternionVectorTransform(vector_3_s009b_b360* out, const Vector4* q, const vector_3_s009b_b360* v);  // 0x0099c1a0
-}
 namespace nSPCreatureAnim {
-struct creature_static_data_s009b_b360 {
-    uint32_t pad000[0x3f4 / 4];
-    uint8_t  dead;                        // +0x3f4 (disables the wiggle springs)
-    uint8_t  pad3f5[3];
-};
-}
-namespace nSPCreatureAnim {
-struct goal_def_s009b_b360 {                         // only +0x00 is read here
-    unsigned long bidx;                   // +0x00
-};
-}
-namespace nSPCreatureAnim {
-struct goal_state_s009b_b360 {                       // size 0x2c
-    goal_def_s009b_b360* def;                        // +0x00
-    bool      initialized;                // +0x04
-    bool      reset;                      // +0x05
-    uint8_t   pad06[2];
-    vector_3_s009b_b360  vel;                        // +0x08
-    vector_3_s009b_b360  pos;                        // +0x14
-    vector_3_s009b_b360  prev;                       // +0x20
-};
-}
-namespace nSPCreatureAnim {
-struct creature_body_instance_data_s009b_b360 {      // size 0x2bc; only ->pos (+0x10) is read here
-    uint32_t pad000[0x10 / 4];
-    vector_3_s009b_b360 pos;                         // +0x010
-    uint32_t pad01c[(0x2bc - 0x1c) / 4];
-};
-}
-namespace nSPCreatureAnim {
-struct body_vector_s009b_b360 {                      // eastl::vector<creature_body_instance_data>
-    creature_body_instance_data_s009b_b360* mpBegin;     // +0x2e4
-    creature_body_instance_data_s009b_b360* mpEnd;
-    creature_body_instance_data_s009b_b360* mpCapacity;
-    uint32_t mAllocator;
-};
-}
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009b_b360 {
-    creature_static_data_s009b_b360* static_data;    // +0x000
-    uint32_t pad004[(0x18 - 0x4) / 4];
-    vector_3_s009b_b360 position;                    // +0x018
-    uint32_t pad024[(0x3c - 0x24) / 4];
-    Vector4 orientation;                 // +0x03c
-    uint32_t pad04c[(0x2e4 - 0x4c) / 4];
-    body_vector_s009b_b360 Bodies;                   // +0x2e4
+// The goal and wiggle state behind Bodies.
+struct creature_instance_data_s009b_b360 : creature_instance_data_s009b_a4c0 {
     uint32_t pad2f4[(0x168c - 0x2f4) / 4];
     uint8_t  pad168c[2];
     uint8_t  wiggles_enabled;             // +0x168e
     uint8_t  pad68f[1];
     float    wiggle_timer;                // +0x1690
-    goal_state_s009b_b360* states_begin;             // +0x1694
-    goal_state_s009b_b360* states_end;               // +0x1698
+    goal_state* states_begin;             // +0x1694
+    goal_state* states_end;               // +0x1698
     uint32_t states_capacity;             // +0x169c
     uint32_t pad6a0[(0x16a8 - 0x16a0) / 4];
     float    hit_time;                    // +0x16a8
     float    root_time;                   // +0x16ac
     float    hold_time;                   // +0x16b0
-    vector_3_s009b_b360 hit_dir;                     // +0x16b4
+    checkerlib::vector_3_s009b_a4c0 hit_dir;                     // +0x16b4
     float    hit_len;                     // +0x16c0
-    uint32_t hit_wiggle[0x3c / 4];        // +0x16c4 (opaque instance, CreateWiggle)
-    goal_state_s009b_b360 hit_goal;                  // +0x1700
+    wiggle_data hit_wiggle;               // +0x16c4
+    goal_state hit_goal;                  // +0x1700
     uint32_t pad172c[(0x1768 - 0x172c) / 4];
-    goal_state_s009b_b360 root_goal;                 // +0x1768
+    goal_state root_goal;                 // +0x1768
 
-    void UpdateGoalSpring(goal_state_s009b_b360* st, int nSteps, float dt, float t, float rate); // 0x009ba990
     void UpdateHitWiggles(int nSteps, float dt, float t, float rate);
     void UpdateWiggles(float dt, float t);  // 0x009bb4f0 (nSPCreatureAnim::creature_instance_data::UpdateWiggles)
-    void HitBody(unsigned long bidx, const vector_3_s009b_b360& dir, uint32_t a3, bool a4, float a5);  // 0x009bb680 (nSPCreatureAnim::creature_instance_data::HitBody)
+    void HitBody(unsigned long bidx, const checkerlib::vector_3_s009b_a4c0& dir, uint32_t a3, bool a4, float a5);  // 0x009bb680 (nSPCreatureAnim::creature_instance_data::HitBody)
 };
 }
 namespace nSPCreatureAnim {
-bool CreateWiggle(creature_static_data_s009b_b360* sd, unsigned long bidx, void* wiggle, int a4, uint32_t a5, int a6, int a7, int a8, int a9);  // 0x009ba4c0
-void FUN_009ba590(creature_static_data_s009b_b360* sd, void* wiggle);  // 0x009ba590
-void GoalStateInit(creature_instance_data_s009b_b360* c, goal_state_s009b_b360* st, int flag);  // 0x009ba7d0
+bool CreateWiggle(creature_anim* anim, unsigned index, wiggle_data* out, int a4, int a5, int a6, int a7, int a8, int a9);  // 0x009ba4c0
+void ComputeWiggle(creature_anim* anim, wiggle_data* w);  // 0x009ba590
 }
 // ---- items of slice s009bb360 end
 
@@ -6098,13 +6042,7 @@ void creature_instance_data_s009b_a4c0::UpdateGoalSpring(goal_state* st, int nSt
     }
 
     checkerlib::vector_3_s009b_a4c0 target;
-    {
-        checkerlib::vector_3_s009b_a4c0 tmp;
-        checkerlib::vector_3_s009b_a4c0* r = checkerlib::QuaternionVectorTransform(&tmp, &orientation, &lpos);
-        target.x = position.x + r->x;
-        target.y = position.y + r->y;
-        target.z = position.z + r->z;
-    }
+    target = checkerlib::QuaternionVectorTransform(orientation, lpos) + position;
 
     if (!st->initialized) {
         GoalStateInit(this, st, 1);
@@ -6225,7 +6163,7 @@ void creature_instance_data_s009b_b360::UpdateHitWiggles(int nSteps, float dt, f
     float step = (float)nSteps * dt;
     if (hit_time > 0.0f) {
         if (step > 0.0f) {
-            creature_static_data_s009b_b360* sd = static_data;
+            creature_anim* sd = static_data;
             hit_time -= step;
             if (!sd->dead) {
                 if (root_time > 0.0f) {
@@ -6236,7 +6174,7 @@ void creature_instance_data_s009b_b360::UpdateHitWiggles(int nSteps, float dt, f
                         hold_time -= step;
                         _ReadWriteBarrier();
                         float k = hit_len / gHitWiggleHoldTime * gHitWiggleScale * step;
-                        vector_3_s009b_b360 dv;
+                        checkerlib::vector_3_s009b_a4c0 dv;
                         dv.x = hit_dir.x * k;
                         dv.y = hit_dir.y * k;
                         dv.z = hit_dir.z * k;
@@ -6298,56 +6236,27 @@ void creature_instance_data_s009b_b360::UpdateWiggles(float dt, float t)
 
 // @ 0x009bb680
 namespace nSPCreatureAnim {
-void creature_instance_data_s009b_b360::HitBody(unsigned long bidx, const vector_3_s009b_b360& dir, uint32_t a3,
-                                                bool a4, float a5)
+void creature_instance_data_s009b_b360::HitBody(unsigned long bidx, const checkerlib::vector_3_s009b_a4c0& dir,
+                                                uint32_t a3, bool a4, float a5)
 {
-    unsigned long b = bidx;
-    int count = (int)((char*)Bodies.mpEnd - (char*)Bodies.mpBegin) / 0x2bc;
-    if (b >= (unsigned long)count) return;
-    if (a4 && hit_goal.initialized) {
-        if (hit_goal.def->bidx != b) return;
-    }
+    if (bidx >= Bodies.size())
+        return;
+    if (a4 && hit_goal.initialized && hit_goal.def->bidx != bidx)
+        return;
     if (!hit_goal.initialized) {
-        if (CreateWiggle(static_data, b, &hit_wiggle, 1, a3, 0, 1, 0, 0)) {
-            FUN_009ba590(static_data, &hit_wiggle);
+        creature_anim* anim = static_data;
+        if (CreateWiggle(anim, bidx, &hit_wiggle, 1, a3, 0, 1, 0, 0)) {
+            ComputeWiggle(static_data, &hit_wiggle);
             GoalStateInit(this, &hit_goal, 0);
             GoalStateInit(this, &root_goal, 0);
-            int n = (int)((char*)states_end - (char*)states_begin) / 0x2c;
-            if (n > 0) {
-                int left = n;
-                unsigned int off = 0;
-                do {
-                    goal_state_s009b_b360* gs = (goal_state_s009b_b360*)((char*)states_begin + off);
-                    creature_body_instance_data_s009b_b360* body =
-                        &Bodies.mpBegin[gs->def->bidx];
-                    vector_3_s009b_b360 bodyPos = body->pos;
-                    gs->vel.x = 0.0f;
-                    gs->vel.y = 0.0f;
-                    gs->vel.z = 0.0f;
-                    vector_3_s009b_b360 out;
-                    vector_3_s009b_b360* pr = checkerlib::QuaternionVectorTransform(&out, &orientation, &bodyPos);
-                    gs->pos.x = position.x + pr->x;
-                    gs->pos.y = pr->y + position.y;
-                    gs->pos.z = pr->z + position.z;
-                    gs->prev.x = gs->pos.x;
-                    gs->prev.y = gs->pos.y;
-                    gs->prev.z = gs->pos.z;
-                    off += 0x2c;
-                } while (--left);
-            }
+            const int n = states_end - states_begin;
+            for (int i = 0; i < n; ++i)
+                GoalStateInit(this, &states_begin[i], 0);
         }
     }
-    hit_len = (float)sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-    float scale = 1.0f
-        / ((float)sqrt(dir.x * dir.x + (dir.y * dir.y + dir.z * dir.z)) + 1e-08f);
-    vector_3_s009b_b360 d;
-    d.x = dir.x * scale;
-    d.y = scale * dir.y;
-    d.z = dir.z * scale;
-    hit_dir = d;
-    hit_goal.vel.x += dir.x;
-    hit_goal.vel.y += dir.y;
-    hit_goal.vel.z += dir.z;
+    hit_len = dir.Length();
+    hit_dir = dir.Normalized();
+    hit_goal.vel += dir;
     hit_time = a5;
     hold_time = gHitWiggleHoldTime;
     root_time = gRootWiggleTime;

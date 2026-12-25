@@ -93,3 +93,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b9250@creature_instance_data_s009b_8720@nSPCreatureAnim@@SAPAMPAMPBMUTurnGainsRef_s009b_8720@2@@Z  009b9250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?ComposeGaitFileName@GaitInst_s009b_77a0@nSPCreatureAnim@@QAE_NPADPBD1@Z  009b3850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Solver_UpdateSegment@@YAXPAUWiggleAnim@@PAX@Z  009b4ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?HitBody@creature_instance_data_s009b_b360@nSPCreatureAnim@@QAEXKABVvector_3_s009b_a4c0@checkerlib@@I_NM@Z  009bb680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

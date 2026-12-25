@@ -401,7 +401,7 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
     w->Write32(FCC_RIFF[2]);
     uint32_t hdrlSize = 0xc0;
     if (mAudioEncoder)
-        hdrlSize = 0x124;
+        hdrlSize += 0x64;   // the audio stream's strl list: 8 + 0x5c
     w->Write32(hdrlSize);
     w->Write32(FCC_RIFF[3]);
     w->Write32(FCC_RIFF[4]);
@@ -418,9 +418,7 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
         mh.dwSuggestedBufferSize = mVideoEncoder->GetBufferSize();
         if (mAudioEncoder)
         {
-            uint32_t vb = mVideoEncoder->GetBufferSize();
-            uint32_t ab = mAudioEncoder->GetSlot44();
-            if (ab > vb)
+            if (mAudioEncoder->GetSlot44() > mVideoEncoder->GetBufferSize())
                 mh.dwSuggestedBufferSize = mAudioEncoder->GetSlot44();
         }
         mh.dwWidth = mVideoEncoder->GetWidth();
@@ -486,9 +484,7 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
         bi.biPlanes = (uint16_t)mVideoEncoder->GetPlanes();
         bi.biBitCount = (uint16_t)mVideoEncoder->GetBitCount();
         bi.biCompression = FCC_RIFF[11];
-        rw::movie::IVideoEncoder* v = mVideoEncoder;
-        uint32_t bh = v->GetBitCount() * v->GetHeight();
-        bi.biSizeImage = (mVideoEncoder->GetWidth() * bh) >> 3;
+        bi.biSizeImage = (mVideoEncoder->GetWidth() * (mVideoEncoder->GetBitCount() * mVideoEncoder->GetHeight())) >> 3;
         w->Write32(0x28);
         w->Write32(bi.biWidth);
         w->Write32(bi.biHeight);
@@ -514,8 +510,7 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
             AVIStreamHeader sh;
             sh.fccType = FCC_RIFF[13];
             sh.dwScale = mAudioEncoder->GetSlot40();
-            rw::movie::IAudioEncoder* a = mAudioEncoder;
-            sh.dwRate = a->GetSlot40() * a->GetSlot28();
+            sh.dwRate = mAudioEncoder->GetSlot40() * mAudioEncoder->GetSlot28();
             sh.dwLength = mTotalAudioSamples;
             sh.dwSuggestedBufferSize = mAudioEncoder->GetSlot44();
             sh.dwQuality = mAudioEncoder->GetSlot38();

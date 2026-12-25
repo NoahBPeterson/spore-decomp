@@ -16,3 +16,6 @@
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?FUN_010231e0@nSpaceCheats@SP@@YGXPAULayoutNode@12@0@Z  010231e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?FUN_01023270@nSpaceCheats@SP@@YAPAPAHPAPAH0ULayoutRef@12@P6AHHH@Z@Z  01023270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?DoFillInsert@VecSet@@QAEXPAUSetInt@@IABU2@@Z  01024fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCheats.cpp  ?Badge@cCommandCheat@nSpaceCheats@SP@@QAEXPAVcArguments@ArgScript@EA@@@Z  010249f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCheats.cpp  ?Execute@cCommandMission@nSpaceCheats@SP@@UAEXPAVcArguments@ArgScript@EA@@@Z  01023fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCheats.cpp  ?Rename@cCommandCheat@nSpaceCheats@SP@@QAEXPAVcArguments@ArgScript@EA@@@Z  01024630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
