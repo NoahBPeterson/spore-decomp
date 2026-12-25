@@ -1020,7 +1020,6 @@ struct RecMemoryStream_006c0b20 {
     void* mpData;
     char mRest[0x1c];
     void* GetData() const { return mpData; }
-    void Attach(void* data, u32 size);            // 0x0093bf70
     RecMemoryStream_006c0b20(const char* name);   // 0x0093bd50
     ~RecMemoryStream_006c0b20();                  // 0x0093bde0
 };
@@ -1079,7 +1078,7 @@ PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(PFRecordReadC_006c0b20* source, u
     if ((*(volatile u8*)&mStreamFlags & 2) != 0) {
         RecMemoryStream_006c0b20& other = source->mStreamMemory;
         void* volatile data = other.GetData();
-        mStreamMemory.Attach(data, other.GetSize());
+        ((MemoryStreamOps&)mStreamMemory).Attach(data, other.GetSize());
         mStreamMemory.SetPosition(0, 0);
     }
 }
@@ -1231,7 +1230,6 @@ struct RecWMemoryStream_006c0db0 {
     void* mpData;
     char mRest[0x1c];
     void* GetData() const { return mpData; }
-    void Attach(void* data, u32 size);            // 0x0093bf70
     RecWMemoryStream_006c0db0(const char* name);  // 0x0093bd50
     ~RecWMemoryStream_006c0db0();                 // 0x0093bde0
     void SetResize(int mode, float factor) { ((MemoryStreamOps*)this)->SetResize(mode, factor); }

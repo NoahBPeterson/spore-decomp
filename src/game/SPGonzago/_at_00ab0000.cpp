@@ -3673,7 +3673,7 @@ static inline cParticle* AllocateParticle()
                 p->mpNext = 0;
             return p;
         }
-    } while (sParticlePool.AddCore(0, 0));
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410&)sParticlePool).AddCore(0, 0));
     return p;
 }
 // @ 0x00ab0590

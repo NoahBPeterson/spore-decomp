@@ -4064,22 +4064,6 @@ void FUN_00d33930(Ref_d33930* first, Ref_d33930* last, Cmp_d33930 compare)
     }
 }
 
-// @ 0x00d339d0
-namespace SP {
-void __cdecl SortHeap(SortRef* first, SortRef* last, SortCompare comp)
-{
-  while (last - first > 1) {
-    --last;
-    void* value = last->mpObject;
-    AddRefRaw(value);
-    AssignSortRef(*last, first->mpObject);
-    AssignSortRef(*first, value);
-    ReleaseRaw(value);
-    AdjustHeap(first, 0, (int)(last - first), first->mpObject, comp);
-  }
-}
-}  // namespace SP
-
 namespace SP {
 void __cdecl PartialSort(SortRef* first, SortRef* middle, SortRef* last, SortCompare comp); // 0x00d33a60, the old view for the callers
 }  // namespace SP
@@ -4089,7 +4073,14 @@ struct Cmp_d33a60 : Cmp_d31980 {
 };
 void FUN_00d31840(Ref_d31980* first, int topPosition, int heapSize, int position, Ref_d31980 value, Cmp_d33a60 compare); // 0x00d31840 eastl::adjust_heap
 void FUN_00d33930(Ref_d31980* first, Ref_d31980* last, Cmp_d33a60 compare); // 0x00d33930 eastl::make_heap
-void FUN_00d339d0(Ref_d31980* first, Ref_d31980* last, Cmp_d33a60 compare); // 0x00d339d0 eastl::sort_heap
+// @ 0x00d339d0
+void FUN_00d339d0(Ref_d31980* first, Ref_d31980* last, Cmp_d33a60 compare)
+{
+    // eastl::sort_heap
+    for (; last - first > 1; --last)
+        FUN_00d31980(first, last, compare);
+}
+
 // @ 0x00d33a60
 void FUN_00d33a60(Ref_d31980* first, Ref_d31980* middle, Ref_d31980* last, Cmp_d33a60 compare)
 {

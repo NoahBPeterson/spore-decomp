@@ -5202,16 +5202,6 @@ extern "C" void FUN_00b96f40(int param_1, int param_2) throw(...)
     }
 }
 
-class ArithmeticaProgram_b96fa0 {
-public:
-    ArithmeticaProgram_b96fa0();                 // 0x007f1e60
-    ~ArithmeticaProgram_b96fa0();                // 0x007f1d90
-    void  Run();                                 // 0x007f2500
-    float GetValue(const char* name);            // 0x007f2590
-private:
-    int mStorage[0x25];
-};
-bool LoadArithmeticaFile(unsigned instanceID, unsigned groupID, ArithmeticaProgram_b96fa0* program);   // 0x007f2240
 struct CityPurpose_b96fa0 { char pad00[0x34]; SP::eVehiclePurpose mVehicleSpecialty; };   // SP::cCityData as retail lays it out; the member name is inferred
 template <class T> struct PtrVector_b96fa0 {
     T** mpBegin;
@@ -5228,11 +5218,11 @@ struct PlanetRecord_b96fa0 {
 // @ 0x00b96fa0
 void FUN_00b96fa0(void* p)
 {
-    ArithmeticaProgram_b96fa0 program;
+    ArithmeticaProgram_s00b96aa0 program;
     LoadArithmeticaFile(0x18657795, 0x24a4f5a, &program);
-    program.Run();
-    int numHarvesters = SseTruncToInt(program.GetValue("num_harvesters"));
-    int numVehicles = SseTruncToInt(program.GetValue("num_offensive_vehicles"));
+    program.FUN_007f2500();
+    int numHarvesters = SseTruncToInt(((::VarMap_s00b2f870*)&program)->GetVar("num_harvesters"));
+    int numVehicles = SseTruncToInt(((::VarMap_s00b2f870*)&program)->GetVar("num_offensive_vehicles"));
     int i = 0;
     int count = ((PlanetRecord_b96fa0*)p)->GetItems()->size();
     for (; i < count; ++i) {

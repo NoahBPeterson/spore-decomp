@@ -919,6 +919,11 @@ public:
 }
 struct cRenderDevice { uint32_t mPad00; };
 extern cRenderDevice g_renderDevice;                  // 0x015D07B0
+// rw::graphics::IndexBuffer's Lock and Unlock, as RenderWare/_at_011f0000.cpp and RenderWare/rwgdrvindexbuffer.cpp define them
+struct IBuf {
+    unsigned int Lock(unsigned int flags, void* locked);   // 0x011f4f20
+    void* Unlock(void** locked);                           // 0x011f4fd0
+};
 extern rw::graphics::IndexBuffer* g_indexBufferLarge_s00f6_6050;              // 0x016C9698
 extern rw::graphics::IndexBuffer* g_indexBufferSmall_s00f6_6050;              // 0x016C969C
 void* __cdecl CreateRenderBuffer(cRenderDevice* device, int width, int height, int format,
@@ -2306,22 +2311,22 @@ void SP::cDistCellMesh::Init(const void* desc, int indexCount, int numCells)
 
         g_indexBufferLarge_s00f6_6050 = (rw::graphics::IndexBuffer*)CreateRenderBuffer(
             &g_renderDevice, 0xc00, 0xc00, 8, 4, 0);
-        g_indexBufferLarge_s00f6_6050->Lock(2, locked);
+        ((IBuf*)g_indexBufferLarge_s00f6_6050)->Lock(2, &locked);
         uint16_t* triangles = (uint16_t*)locked.indices;
         for (int i = 0; i < 0x400; i++, triangles += 3) {
             triangles[0] = (uint16_t)i;
             triangles[1] = (uint16_t)(i + 1);
             triangles[2] = (uint16_t)(i + 2);
         }
-        g_indexBufferLarge_s00f6_6050->Unlock(locked);
+        ((IBuf*)g_indexBufferLarge_s00f6_6050)->Unlock(&locked.indices);
 
         g_indexBufferSmall_s00f6_6050 = (rw::graphics::IndexBuffer*)CreateRenderBuffer(
             &g_renderDevice, 0x100, 0x100, 8, 5, 0);
-        g_indexBufferSmall_s00f6_6050->Lock(2, locked);
+        ((IBuf*)g_indexBufferSmall_s00f6_6050)->Lock(2, &locked);
         uint16_t* strip = (uint16_t*)locked.indices;
         for (int i = 0; i < 0x100; i++)
             strip[i] = (uint16_t)i;
-        g_indexBufferSmall_s00f6_6050->Unlock(locked);
+        ((IBuf*)g_indexBufferSmall_s00f6_6050)->Unlock(&locked.indices);
     }
 
     mTexture = (void*)LoadTexture((const char*)desc);
