@@ -380,9 +380,12 @@ public:
     void FUN_00ff7530(uint32_t nTimeLo, uint32_t nTimeHi);          // 0x00ff7530
     void FUN_00ffa900(cSimGameData* pNoun, int32_t nEmpire);        // 0x00ffa900
 };
-class cSPSimulatorPlayerUFO {
-public:
+struct cSPSimulatorPlayerUFO {
     bool Write(cOutStream* pStream);    // 0x00ffbe60
+    float GetMaxTravelDistance();       // 0x00ffbfc0
+
+    uint8_t mPad00[0x48];
+    float   mMaxTravelDistance;         // +0x48
 };
 class tIStream {
 public:
@@ -1522,6 +1525,12 @@ void cSPSimPlanetHighLOD::Init()
     if (pServer != 0 && pListener != 0)
         pServer->v24(pListener, 0x057f3749);
     ((tMessageServer*)SP::SimTicker())->v50(this);
+}
+
+// @ 0x00ffbfc0
+float cSPSimulatorPlayerUFO::GetMaxTravelDistance()
+{
+    return mMaxTravelDistance;
 }
 
 // @ 0x00ffbfe0

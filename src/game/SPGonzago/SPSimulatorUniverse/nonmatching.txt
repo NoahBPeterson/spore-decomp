@@ -1,4 +1,5 @@
 # <va>  <diff-bytes>  <reason>
+0100dd40 108 regalloc: complete CalculateRemoteness, 615 of 610 bytes, 96% closeness. Retail keeps the reference position in memory ([esp+8]) and the planet count in ebx; ours keeps the position in ebx, so the count is spilled and the first branch no longer shares the tail of the other two. With a volatile position 36 lines are left.
 01012450  0  other: moved from match/slices/s01011530/s01011530.cpp
 01012540  0  other: moved from match/slices/s01011530/s01011530.cpp
 01012ff0  0  migrate: byte-exact in match/slices/s01012ff0/s01012ff0.cpp, not yet in src/game: timer vtable is stored once instead of twice, so a relocation is missing at offset 221
