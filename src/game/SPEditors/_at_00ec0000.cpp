@@ -5461,41 +5461,55 @@ void* __cdecl FUN_00ecc7d0(void* a1)
     return 0;
 }
 
-// @ 0x00ecc550
-struct PropVtbl_ecbb10 {
-    void (__thiscall* Init)(void*);
-    void (__thiscall* RemoveChild)(void*);
-    unsigned char (__thiscall* GetInt)(void*, int, void**);
-    unsigned char (__thiscall* GetTag)(void*, int, void**);
+struct Property_ecbb10 { char mValue[0x12]; short mType; };
+struct PropertyList_ecbb10 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void slot08(); virtual void slot0c(); virtual void slot10(); virtual void slot14();
+    virtual void slot18(); virtual void slot1c(); virtual void slot20();
+    virtual bool GetProperty(unsigned id, Property_ecbb10*& property);   // +0x24
 };
-struct Prop_ecbb10 { PropVtbl_ecbb10* vt; char pad[0x12 - 4]; short mType; };
+struct PropertyOwner_ecbb10 {
+    virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c();
+    virtual void slot10(); virtual void slot14(); virtual void slot18(); virtual void slot1c();
+    virtual void slot20(); virtual void slot24(); virtual void slot28(); virtual void slot2c();
+    virtual void slot30(); virtual void slot34(); virtual void slot38(); virtual void slot3c();
+    virtual int slot40();
+    char pad04[0x1c];
+    PropertyList_ecbb10* mpPropList;   // +0x20
+    char pad24[0x54];
+    bool mFlag78;
+    int m7c;
+    char m80[4];
+};
+static __forceinline bool TryGetIntProperty_ecbb10(PropertyList_ecbb10* list, unsigned id, int& value)
+{
+    Property_ecbb10* property;
+    if (list->GetProperty(id, property) && property->mType == 9) {
+        value = *(int*)Property_GetInt_0(property);
+        return true;
+    }
+    return false;
+}
+// @ 0x00ecc550
 void __fastcall FUN_00ecc550(void* self)
 {
-    char* s = (char*)self;
+    PropertyOwner_ecbb10* s = (PropertyOwner_ecbb10*)self;
     FUN_00641e10(self);
-    Prop_ecbb10* p = *(Prop_ecbb10**)(s + 0x20);
-    if (p == 0) return;
-    p->vt->Init(p);
+    PropertyList_ecbb10* propList = s->mpPropList;
+    if (propList == 0) return;
+    propList->AddRef();
     {
-        void* out;
-        if ((*(unsigned char (__thiscall**)(Prop_ecbb10*, int, void**))((char**)*(void***)p + 9))(p, 0xec2942cd, &out)
-            && *(short*)((char*)out + 0x12) == 1) {
-            char* b = (char*)Property_GetBool_0(out);
-            if (*b) {
-                *(unsigned char*)(s + 0x78) = 1;
-                f00eed920((int)((*(void*(__thiscall**)(char*))(*(char**)s + 0x40))(s)), (int)(s + 0x80));
-            }
+        Property_ecbb10* property;
+        if (propList->GetProperty(0xec2942cd, property) && property->mType == 1 && *(bool*)Property_GetBool_0(property)) {
+            s->mFlag78 = true;
+            f00eed920(s->slot40(), (int)s->m80);
         }
     }
-    {
-        void* out;
-        if ((*(unsigned char (__thiscall**)(Prop_ecbb10*, int, void**))((char**)*(void***)p + 9))(p, 0x5888ef41, &out)
-            && *(short*)((char*)out + 0x12) == 9) {
-            int* v = (int*)Property_GetInt_0(out);
-            *(int*)(s + 0x7c) = *v;
-        }
-    }
-    p->vt->RemoveChild(p);
+    int value = 0;
+    if (TryGetIntProperty_ecbb10(propList, 0x5888ef41, value))
+        s->m7c = value;
+    propList->Release();
 }
 
 struct V2_ecbb10 { float x, y; };
