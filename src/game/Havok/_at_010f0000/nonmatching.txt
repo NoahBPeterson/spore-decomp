@@ -18,14 +18,11 @@
 010f4c60  0  COMPLETE hk3AxisSweep::updateNodesAfterDelete (shift every node endpoint past the deleted node range); x87/register scheduling differs flags: /vc71 /O2 /MD /Gy /TP
 010f5150  0  COMPLETE hk3AxisSweep::setBitsBasedOnXInterval (clear the bitfield, marker head start, toggle all open endpoints); schedule/frame differs flags: /vc71 /O2 /MD /Gy /TP
 010f58e0  0  complete hk3AxisSweep::addObject; our inlined convert+clamp block is shorter than the original; flags /vc71 /O2 /MD /Gy /TP
-010f5e80  0  complete hk3AxisSweep::removeObject; frame and register allocation differ; flags /vc71 /O2 /MD /Gy /TP
 010f7bf0  0  complete hk3AxisSweep::castRay (prebuilt-Havok toolset, x87 schedule); not byte-exact with cl 15; flags /O2 /MD /Gy /TP
 010f87e0  0  complete hk3AxisSweep::castAabb; x87 schedule, frame and register allocation differ; flags /O2 /MD /Gy /TP
 010f94c0  0  complete hk3AxisSweep ctor (bisected float-to-int correction, node 0, markers, sentinels); x87 dead lanes DCE'd, reg alloc differs; flags /vc71 /O2 /MD /Gy /TP
 010f9ac0  0  complete hk3AxisSweep::queryBatchAabbSub; VC7.1 picks a different frame and callee-saved set; flags /vc71 /O2 /MD /Gy /TP
 010f9f30  0  complete hk3AxisSweep::calcAabbCache; x87 vector spills, frame layout and register allocation differ; flags /vc71 /O2 /MD /Gy /TP
-010faa10  0  regalloc: complete hk3AxisSweep::defragment; identical instruction sequence and stack slots, only register assignment differs; flags /vc71 /O2 /MD /Gy /TP
-010fadd0  0  complete hk3AxisSweep::addObjectBatch; only frame slot order and one register swap differ; flags /vc71 /O2 /MD /Gy /TP
 010fbc50  0  other: moved from s010fadd0
 010fc090  0  other: moved from s010fbd10
 010fc180  0  complete hkAgentNnMachine_processAgent; cl71 merged the command 2 and 4 setup blocks; equiv FAIL 5/48; flags /vc71 /O2 /MD /Gy /TP

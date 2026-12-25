@@ -45,6 +45,7 @@ struct RectT_s008e_7230 {
     {
         mLeft -= l; mTop -= t; mRight += r; mBottom += b;
     }
+    T Width() const { return mRight - mLeft; }
 };
 }
 namespace EA {
@@ -70,7 +71,9 @@ namespace Text {
 class Typesetter_s008e_7230 {
 public:
     ~Typesetter_s008e_7230();                     // 0x0089c540
-    uint32_t mData[0x530 / 4];
+    // cl 8-aligns a local of 64 bytes or more unless its type declares an alignment; the original's locals of this class
+    // are 4-aligned (its eastl::fixed_vector members hold buffers declared with their alignment).
+    __declspec(align(4)) uint32_t mData[0x530 / 4];
 };  // namespace Text
 }
 }
@@ -112,9 +115,10 @@ enum EdgeIndex { kEdgeTop = 0, kEdgeRight = 1, kEdgeBottom = 2, kEdgeLeft = 3 };
 namespace EA {
 namespace XHTML {
 namespace Style {
-struct FontMetrics { public:
+struct LengthContext {
     float mfFontSize, mfEmSize, mfExSize, mfAscent, mfDescent;
 };
+typedef LengthContext FontMetrics;
 }
 }
 }
@@ -126,11 +130,7 @@ struct Length {
     float mValue;   // +0
     int mUnits;     // +4
     float ToPixels(float reference, const LengthContext* context) const;   // 0x008f95c0
-    __forceinline float ToPixels(float reference, const FontMetrics& fm) const
-    { return ToPixels(reference, reinterpret_cast<const LengthContext*>(&fm)); }
     float ToPixelsNonNeg(float reference, const LengthContext* context) const;   // 0x008f9660
-    __forceinline float ToPixelsNonNeg(float reference, const FontMetrics& fm) const
-    { return ToPixelsNonNeg(reference, reinterpret_cast<const LengthContext*>(&fm)); }
 };
 }
 }
@@ -340,6 +340,14 @@ struct RectT_s008e_8af0 {
     }
     T Width() const { return mRight - mLeft; }
     T Height() const { return mBottom - mTop; }
+    // smallest rect holding both a and b
+    void SetUnion(const RectT_s008e_8af0& a, const RectT_s008e_8af0& b)
+    {
+        mLeft = (a.mLeft < b.mLeft) ? a.mLeft : b.mLeft;
+        mTop = (a.mTop < b.mTop) ? a.mTop : b.mTop;
+        mRight = (a.mRight > b.mRight) ? a.mRight : b.mRight;
+        mBottom = (a.mBottom > b.mBottom) ? a.mBottom : b.mBottom;
+    }
     void Inflate(T l, T t, T r, T b)
     {
         mLeft -= l; mTop -= t; mRight += r; mBottom += b;
@@ -351,7 +359,9 @@ namespace Text {
 class Typesetter_s008e_8af0 {
 public:
     ~Typesetter_s008e_8af0();                     // 0x0089c540
-    uint32_t mData[0x530 / 4];
+    // cl 8-aligns a local of 64 bytes or more unless its type declares an alignment; the original's locals of this class
+    // are 4-aligned (its eastl::fixed_vector members hold buffers declared with their alignment).
+    __declspec(align(4)) uint32_t mData[0x530 / 4];
 };  // namespace Text
 }
 }
@@ -1056,27 +1066,29 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
     if (style.HasBoxEdges()) {
         StyleState::Edge& left = style.mEdges[kEdgeLeft];
         StyleState::Edge& right = style.mEdges[kEdgeRight];
+        StyleState::Edge& top = style.mEdges[kEdgeTop];
+        StyleState::Edge& bottom = style.mEdges[kEdgeBottom];
 
-        margin.mLeft = Round(left.mMargin.ToPixels(availWidth, style.mFontMetrics));
-        margin.mRight = Round(right.mMargin.ToPixels(availWidth, style.mFontMetrics));
-        margin.mTop = Round(style.mEdges[kEdgeTop].mMargin.ToPixels(availWidth, style.mFontMetrics));
-        margin.mBottom = Round(style.mEdges[kEdgeBottom].mMargin.ToPixels(availWidth, style.mFontMetrics));
-        border.mLeft = Round(left.mBorder.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-        border.mRight = Round(right.mBorder.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-        border.mTop = Round(style.mEdges[kEdgeTop].mBorder.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-        border.mBottom = Round(style.mEdges[kEdgeBottom].mBorder.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-        padding.mLeft = Round(left.mPadding.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-        padding.mRight = Round(right.mPadding.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-        padding.mTop = Round(style.mEdges[kEdgeTop].mPadding.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-        padding.mBottom = Round(style.mEdges[kEdgeBottom].mPadding.ToPixelsNonNeg(availWidth, style.mFontMetrics));
+        margin.mLeft = Round(left.mMargin.ToPixels(availWidth, &style.mFontMetrics));
+        margin.mRight = Round(right.mMargin.ToPixels(availWidth, &style.mFontMetrics));
+        margin.mTop = Round(top.mMargin.ToPixels(availWidth, &style.mFontMetrics));
+        margin.mBottom = Round(bottom.mMargin.ToPixels(availWidth, &style.mFontMetrics));
+        border.mLeft = Round(left.mBorder.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+        border.mRight = Round(right.mBorder.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+        border.mTop = Round(top.mBorder.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+        border.mBottom = Round(bottom.mBorder.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+        padding.mLeft = Round(left.mPadding.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+        padding.mRight = Round(right.mPadding.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+        padding.mTop = Round(top.mPadding.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+        padding.mBottom = Round(bottom.mPadding.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
 
         if (style.mBoxWidth.mUnits != kUnitsAuto)
-            width = Round(style.mBoxWidth.ToPixelsNonNeg(containerWidth, style.mFontMetrics));
+            width = Round(style.mBoxWidth.ToPixelsNonNeg(containerWidth, &style.mFontMetrics));
         else
             width = (intrinsic.w != 0.0f) ? intrinsic.w : 0.0f;
 
         if (style.mBoxHeight.mUnits != kUnitsAuto)
-            height = Round(style.mBoxHeight.ToPixelsNonNeg(contextRect.mBottom - contextRect.mTop, style.mFontMetrics));
+            height = Round(style.mBoxHeight.ToPixelsNonNeg(contextRect.mBottom - contextRect.mTop, &style.mFontMetrics));
         else
             height = (intrinsic.h != 0.0f) ? intrinsic.h : 0.0f;
 
@@ -1085,7 +1097,7 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
 
         if (style.mDisplay == kDisplayTable) {
             if (style.mBoxWidth.mUnits != kUnitsAuto)
-                width -= padding.mRight + padding.mLeft + border.mRight + border.mLeft;
+                width = width - (padding.mRight + padding.mLeft + border.mRight + border.mLeft);
             else {
                 width = ((::StackingContext*)&sc)->ClampWidth(remaining);
                 style.mBoxWidth.mUnits = kUnitsPixels;
@@ -1108,11 +1120,11 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
             if (excess > margin.mRight + margin.mLeft) {
                 margin.mLeft = 0.0f;
                 margin.mRight = 0.0f;
-            } else if (excess < margin.mRight) {
-                margin.mRight = margin.mRight - excess;
-            } else {
+            } else if (excess >= margin.mRight) {
                 margin.mLeft = margin.mLeft - (excess - margin.mRight);
                 margin.mRight = 0.0f;
+            } else {
+                margin.mRight = margin.mRight - excess;
             }
         } else if (mFloat != kFloatNone) {
             if (style.mBoxWidth.mUnits == kUnitsAuto)
@@ -1162,12 +1174,12 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
     } else {
 
         if (style.mBoxWidth.mUnits != kUnitsAuto)
-            width = style.mBoxWidth.ToPixelsNonNeg(availWidth, style.mFontMetrics);
+            width = style.mBoxWidth.ToPixelsNonNeg(availWidth, &style.mFontMetrics);
         else
             width = (intrinsic.w != 0.0f) ? intrinsic.w : availWidth;
 
         if (style.mBoxHeight.mUnits != kUnitsAuto)
-            height = style.mBoxHeight.ToPixelsNonNeg(availWidth, style.mFontMetrics);
+            height = style.mBoxHeight.ToPixelsNonNeg(availWidth, &style.mFontMetrics);
         else
             height = (intrinsic.h != 0.0f) ? intrinsic.h : 0.0f;
 
@@ -1193,10 +1205,10 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
                          margin.mBottom + margin.mTop;
 
     if (mFloat == kFloatLeft) {
-        mOuterRect.mRight = mOuterRect.mRight - mOuterRect.mLeft + sc.mMarginLeft;
+        mOuterRect.mRight = mOuterRect.Width() + sc.mMarginLeft;
         mOuterRect.mLeft = sc.mMarginLeft;
     } else if (mFloat == kFloatRight) {
-        mOuterRect.mLeft = sc.mMarginRight - (mOuterRect.mRight - mOuterRect.mLeft);
+        mOuterRect.mLeft = sc.mMarginRight - mOuterRect.Width();
         mOuterRect.mRight = sc.mMarginRight;
     }
 
@@ -1582,28 +1594,28 @@ void Block_s008e_8af0::PlaceOutOfFlow(StackingContext_s008e_8af0& sc, Style::Sty
     if (mDisplay == kDisplayListItem)
         availWidth = context.mMarginRight - context.mMarginLeft;
 
-    RectT_s008e_8af0<float> border, padding, margin;
+    RectT_s008e_8af0<float> margin, border, padding;
     StyleState_s008e_8af0::Edge& top = style.mEdges[kEdgeTop];
     StyleState_s008e_8af0::Edge& right = style.mEdges[kEdgeRight];
     StyleState_s008e_8af0::Edge& bottom = style.mEdges[kEdgeBottom];
     StyleState_s008e_8af0::Edge& left = style.mEdges[kEdgeLeft];
 
-    margin.mLeft = Round(left.mMargin.ToPixels(availWidth, style.mFontMetrics));
-    margin.mRight = Round(right.mMargin.ToPixels(availWidth, style.mFontMetrics));
-    margin.mTop = Round(top.mMargin.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-    margin.mBottom = Round(bottom.mMargin.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-    border.mLeft = Round(left.mBorder.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-    border.mRight = Round(right.mBorder.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-    border.mTop = Round(top.mBorder.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-    border.mBottom = Round(bottom.mBorder.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-    padding.mLeft = Round(left.mPadding.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-    padding.mRight = Round(right.mPadding.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-    padding.mTop = Round(top.mPadding.ToPixelsNonNeg(availWidth, style.mFontMetrics));
-    padding.mBottom = Round(bottom.mPadding.ToPixelsNonNeg(availWidth, style.mFontMetrics));
+    margin.mLeft = Round(left.mMargin.ToPixels(availWidth, &style.mFontMetrics));
+    margin.mRight = Round(right.mMargin.ToPixels(availWidth, &style.mFontMetrics));
+    margin.mTop = Round(top.mMargin.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+    margin.mBottom = Round(bottom.mMargin.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+    border.mLeft = Round(left.mBorder.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+    border.mRight = Round(right.mBorder.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+    border.mTop = Round(top.mBorder.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+    border.mBottom = Round(bottom.mBorder.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+    padding.mLeft = Round(left.mPadding.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+    padding.mRight = Round(right.mPadding.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+    padding.mTop = Round(top.mPadding.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
+    padding.mBottom = Round(bottom.mPadding.ToPixelsNonNeg(availWidth, &style.mFontMetrics));
 
     float width;
     if (style.mBoxWidth.mUnits != kUnitsAuto)
-        width = Round(style.mBoxWidth.ToPixelsNonNeg(containerWidth, style.mFontMetrics));
+        width = Round(style.mBoxWidth.ToPixelsNonNeg(containerWidth, &style.mFontMetrics));
     else if (intrinsic.w != 0.0f)
         width = intrinsic.w;
     else {
@@ -1618,13 +1630,13 @@ void Block_s008e_8af0::PlaceOutOfFlow(StackingContext_s008e_8af0& sc, Style::Sty
     }
 
     if ((style.mDisplay == kDisplayTable) && (style.mBoxWidth.mUnits != kUnitsAuto))
-        width -= padding.mRight + padding.mLeft + border.mRight + border.mLeft;
+        width = width - (padding.mRight + padding.mLeft + border.mRight + border.mLeft);
 
     // Horizontal: left/right box offsets resolve against the space left over.
     const float remainingWidth = availWidth - width - margin.mLeft - margin.mRight - padding.mLeft - padding.mRight -
                                  border.mLeft - border.mRight;
-    const float offsetLeft = Round(style.mBoxOffset[kEdgeLeft].ToPixels(remainingWidth, style.mFontMetrics));
-    const float offsetRight = Round(style.mBoxOffset[kEdgeRight].ToPixels(remainingWidth, style.mFontMetrics));
+    const float offsetLeft = Round(style.mBoxOffset[kEdgeLeft].ToPixels(remainingWidth, &style.mFontMetrics));
+    const float offsetRight = Round(style.mBoxOffset[kEdgeRight].ToPixels(remainingWidth, &style.mFontMetrics));
 
     if (style.mBoxOffset[kEdgeLeft].mUnits == kUnitsAuto) {
         if (style.mBoxOffset[kEdgeRight].mUnits == kUnitsAuto) {
@@ -1634,25 +1646,28 @@ void Block_s008e_8af0::PlaceOutOfFlow(StackingContext_s008e_8af0& sc, Style::Sty
             mContentRect.mRight = contextRect.mRight - offsetRight - margin.mRight - border.mRight - padding.mRight;
             mContentRect.mLeft = mContentRect.mRight - width;
         }
+    } else if (style.mBoxOffset[kEdgeRight].mUnits == kUnitsAuto) {
+        mContentRect.mLeft = contextRect.mLeft + offsetLeft + padding.mLeft + border.mLeft + margin.mLeft;
+        mContentRect.mRight = width + mContentRect.mLeft;
     } else {
         mContentRect.mLeft = contextRect.mLeft + offsetLeft + padding.mLeft + border.mLeft + margin.mLeft;
-        if ((style.mBoxOffset[kEdgeRight].mUnits == kUnitsAuto) || (style.mBoxWidth.mUnits != kUnitsAuto))
-            mContentRect.mRight = width + mContentRect.mLeft;
-        else
+        if (style.mBoxWidth.mUnits == kUnitsAuto)
             mContentRect.mRight = contextRect.mRight - offsetRight - margin.mRight - border.mRight - padding.mRight;
+        else
+            mContentRect.mRight = width + mContentRect.mLeft;
     }
 
     float height;
     if (style.mBoxHeight.mUnits != kUnitsAuto)
-        height = Round(style.mBoxHeight.ToPixelsNonNeg(contextRect.Height(), style.mFontMetrics));
+        height = Round(style.mBoxHeight.ToPixelsNonNeg(contextRect.Height(), &style.mFontMetrics));
     else
-        height = (intrinsic.h != 0.0f) ? intrinsic.h : mContentRect.Height();
+        height = (intrinsic.h != 0.0f) ? intrinsic.h : mContentRect.mBottom - mContentRect.mTop;
 
     // Vertical. Note the original tests mBoxWidth (not mBoxHeight) units here too.
     const float remainingHeight = containerHeight - height - margin.mTop - margin.mBottom - padding.mTop -
                                   padding.mBottom - border.mTop - border.mBottom;
-    const float offsetTop = Round(style.mBoxOffset[kEdgeTop].ToPixels(remainingHeight, style.mFontMetrics));
-    const float offsetBottom = Round(style.mBoxOffset[kEdgeBottom].ToPixels(remainingHeight, style.mFontMetrics));
+    const float offsetTop = Round(style.mBoxOffset[kEdgeTop].ToPixels(remainingHeight, &style.mFontMetrics));
+    const float offsetBottom = Round(style.mBoxOffset[kEdgeBottom].ToPixels(remainingHeight, &style.mFontMetrics));
 
     if (style.mBoxOffset[kEdgeTop].mUnits == kUnitsAuto) {
         if (style.mBoxOffset[kEdgeBottom].mUnits == kUnitsAuto) {
@@ -1662,12 +1677,15 @@ void Block_s008e_8af0::PlaceOutOfFlow(StackingContext_s008e_8af0& sc, Style::Sty
             mContentRect.mBottom = contextRect.mBottom - offsetBottom - margin.mBottom - border.mBottom - padding.mBottom;
             mContentRect.mTop = mContentRect.mBottom - height;
         }
+    } else if (style.mBoxOffset[kEdgeBottom].mUnits == kUnitsAuto) {
+        mContentRect.mTop = contextRect.mTop + offsetTop + padding.mTop + border.mTop + margin.mTop;
+        mContentRect.mBottom = height + mContentRect.mTop;
     } else {
         mContentRect.mTop = contextRect.mTop + offsetTop + padding.mTop + border.mTop + margin.mTop;
-        if ((style.mBoxOffset[kEdgeBottom].mUnits == kUnitsAuto) || (style.mBoxWidth.mUnits != kUnitsAuto))
-            mContentRect.mBottom = height + mContentRect.mTop;
-        else
+        if (style.mBoxWidth.mUnits == kUnitsAuto)
             mContentRect.mBottom = contextRect.mBottom - offsetBottom - margin.mBottom - border.mBottom - padding.mBottom;
+        else
+            mContentRect.mBottom = height + mContentRect.mTop;
     }
 
     mPaddingRect = mContentRect;
@@ -1679,15 +1697,8 @@ void Block_s008e_8af0::PlaceOutOfFlow(StackingContext_s008e_8af0& sc, Style::Sty
 
     Layout(context, style);
 
-    mPickRect.mLeft = Min(mBorderRect.mLeft, context.mBoundsRect.mLeft);
-    mPickRect.mTop = Min(mBorderRect.mTop, context.mBoundsRect.mTop);
-    mPickRect.mRight = Max(mBorderRect.mRight, context.mBoundsRect.mRight);
-    mPickRect.mBottom = Max(mBorderRect.mBottom, context.mBoundsRect.mBottom);
-
-    sc.mBoundsRect.mLeft = Min(sc.mBoundsRect.mLeft, mPickRect.mLeft);
-    sc.mBoundsRect.mTop = Min(sc.mBoundsRect.mTop, mPickRect.mTop);
-    sc.mBoundsRect.mRight = Max(sc.mBoundsRect.mRight, mPickRect.mRight);
-    sc.mBoundsRect.mBottom = Max(sc.mBoundsRect.mBottom, mPickRect.mBottom);
+    mPickRect.SetUnion(mBorderRect, context.mBoundsRect);
+    sc.mBoundsRect.SetUnion(sc.mBoundsRect, mPickRect);
 
     mBorderWidth.mLeft = border.mLeft;
     mBorderWidth.mTop = border.mTop;

@@ -275,6 +275,7 @@ class cSPEditorVerbIcon_s005e_5d40 {
   IWindow_s005e_5d40* GetWindow();            // 0x7f54d0
   void Disappear();  // 0x005e3d50 (SP::cSPEditorVerbIcon::Disappear)
   float GetWidth(bool scaled);     // FUN_005e28c0
+  __forceinline float GetHeight(bool scaled) { return ((SP::cSPEditorVerbIcon_s005e_2470*)this)->GetHeight(scaled); }  // 0x005e2910
   Math::Rectangle GetArea();       // FUN_005e2890
 };
 }
@@ -1039,16 +1040,16 @@ void cSPEditorVerbIconTray_s005e_5d40::LayoutTray()
       float top;
       int count = mVerbIcons.size();
       for (int i = 0; i < count; i++) {
-        if (mVerbIcons[i].mpObject) {
+        if (mVerbIcons[i]) {
           cSPEditorVerbIcon_s005e_5d40* icon = mVerbIcons[i];
-          float iconHeight = ((SP::cSPEditorVerbIcon_s005e_2470*)icon)->GetHeight(true);
+          float iconHeight = mVerbIcons[i]->GetHeight(true);
           float iconWidth = mVerbIcons[i]->GetWidth(true);
           float areaWidth = mVerbIcons[i]->GetArea().Width();
           float areaHeight = mVerbIcons[i]->GetArea().Height();
           if (mLayoutJustification == kJustificationRight_s005e_5d40 ||
               mLayoutJustification == kJustificationLeft_s005e_5d40) {
-            top = 0.0f;
             left = x;
+            top = 0.0f;
             x += iconWidth;
           } else if (mLayoutJustification == kJustificationTop_s005e_5d40 ||
                      mLayoutJustification == kJustificationBottom_s005e_5d40) {
@@ -1281,19 +1282,31 @@ bool cSPEditorVerbIconTray_s005e_7830::Update(unsigned int dt)
 }
 }  // namespace SP
 
-// @ 0x005e7390
 namespace SP {
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
 extern "C" char kEastlAllocFile[];                // 0x013ebb38 EASTL allocator name
 
-// vector<unsigned char>(n, value, allocator): retail pops three arguments (the allocator is unused).
+// eastl::vector<bool> as retail lays it out: 0x14 bytes, three pointers and the 8-byte allocator slot.  The allocator
+// argument is an empty object that the constructor never reads.
+struct VerbByteAllocator { VerbByteAllocator() {} };
 struct VerbByteVector {
   unsigned char* mpBegin;
   unsigned char* mpEnd;
   unsigned char* mpCapacity;
-  VerbByteVector(unsigned int n, const unsigned char& value, const uint32_t& allocator);   // 0x005e7390
+  uint32_t mAllocator[2];   // never written
+  __declspec(noinline) VerbByteVector(unsigned int n, const unsigned char& value, const VerbByteAllocator& allocator = VerbByteAllocator());   // 0x005e7390
+  ~VerbByteVector() {
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+  }
+  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  unsigned char& operator[](unsigned int i) { return mpBegin[i]; }
 };
-VerbByteVector::VerbByteVector(unsigned int n, const unsigned char& value, const uint32_t&)
+}  // namespace SP
+
+// @ 0x005e7390
+namespace SP {
+VerbByteVector::VerbByteVector(unsigned int n, const unsigned char& value, const VerbByteAllocator&)
 {
   unsigned char* p = n ? (unsigned char*)operator new[](n, kEditorAllocName, 0, 0, (const char*)kEastlAllocFile, 0xd1) : 0;
   mpBegin = p;
@@ -1678,40 +1691,6 @@ extern "C" void* __cdecl memset(void* dst, int value, unsigned int n);
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 
 namespace eastl {
-struct sp_vector_allocator_s005e_8470 {
-  void* allocate(unsigned int n) { return new unsigned char[n]; }
-  sp_vector_allocator_s005e_8470() {}
-  explicit sp_vector_allocator_s005e_8470(const char*) {}
-  void deallocate(void* p) {
-    if (p && ((int*)p)[-1] != 0) EASTL_allocator_deallocate(p);
-  }
-};
-template <typename T, typename A = sp_vector_allocator_s005e_8470>
-class vector_s005e_8470 {
- public:
-  T* mpBegin;
-  T* mpEnd;
-  T* mpCapacity;
-  A mAllocator;
-  T* DoAllocate(unsigned int n) { return n ? (T*)mAllocator.allocate(n * sizeof(T)) : 0; }
-  __forceinline vector_s005e_8470(const vector_s005e_8470& x) : mAllocator(x.mAllocator) {
-    mpBegin = DoAllocate(x.size());
-    mpEnd = mpBegin;
-    mpCapacity = mpBegin + x.size();
-    mpEnd = uninitialized_copy_ptr(x.mpBegin, x.mpEnd, mpBegin);
-  }
-  vector_s005e_8470(
-      unsigned int n, const T& value,
-      const A& a = A("EASTL vector"));
-  ~vector_s005e_8470() {
-    for (T* p = mpBegin; p < mpEnd; ++p) p->~T();
-    mAllocator.deallocate(mpBegin);
-  }
-  bool empty() const { return mpBegin == mpEnd; }
-  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
-  T& operator[](unsigned int i) { return mpBegin[i]; }
-  const T& operator[](unsigned int i) const { return mpBegin[i]; }
-};
 class WString_s005e_8470 {
  public:
   const wchar_t* c_str() const { return mpBegin; }
@@ -1733,7 +1712,7 @@ struct cCaptionStyle_s005e_8470 {
   virtual void Refresh(int);  // +0x1c
 };
 struct cCaptionWindow_s005e_8470 {
-  virtual void pv00(); virtual void pv04(); virtual void pv08();
+  virtual int AddRef(); virtual int Release(); virtual void pv08();
   virtual void* Cast(uint32_t type);  // +0xc
   virtual void pv10(); virtual void pv14(); virtual void pv18(); virtual void pv1c();
   virtual void pv20(); virtual void pv24(); virtual void pv28(); virtual void pv2c();
@@ -1809,7 +1788,7 @@ class cSPEditorVerbIconTray_s005e_8470 {
   cSPUILayout* mpIconPanel;  // +0x28
   char pad2c[0xc];
   void* mImageGroup;  // +0x38
-  cCaptionWindow_s005e_8470* mpCaptionWindow;  // +0x3c
+  EA::AutoRefCount_s005e_7830<cCaptionWindow_s005e_8470> mpCaptionWindow;  // +0x3c
   char pad40[0x30];
   bool mbCollapsed;       // +0x70
   bool mbHideLevelText;   // +0x71
@@ -1839,15 +1818,14 @@ int SetImage(void* group, void* key, int index); // 0x008068d0
 // @ 0x005e8470
 namespace SP {
 void cSPEditorVerbIconTray_s005e_8470::SetVerbIconList(const eastl::vector<cSPEditorVerbIconData_s005e_8470*>& iconList) {
-  eastl::vector_s005e_8470<bool> used(mVerbIcons.size(), false);
+  VerbByteVector used(mVerbIcons.size(), false);
   const int numUsed = (int)used.size();
   if (numUsed > 0) memset(&used[0], 0, numUsed);
 
   mLevelTotal = 0.0f;
   mDoIconLevelsExist = false;
-  const int count = (int)iconList.size();
   bool bFoundOverride = false;
-  for (int i = 0; i < count; i++) {
+  for (int i = 0, count = (int)iconList.size(); i < count; i++) {
     cSPEditorVerbIconData_s005e_8470* pData = iconList[i];
     if (!pData) continue;
     const uint32_t type = pData->mType;
@@ -1860,10 +1838,14 @@ void cSPEditorVerbIconTray_s005e_8470::SetVerbIconList(const eastl::vector<cSPEd
         mDoIconLevelsExist = mDoIconLevelsExist || bHasLevel;
         if (!mOverrideAggregate) {
           cVerbIconProps_s005e_8470* pProps = GetProps_s005e_8470(pIcon->GetData());
-          if (pProps && pProps->mpScale)
-            mLevelTotal += pIcon->GetLevel(false) * pProps->mpScale->mScale;
-          else
-            mLevelTotal += pIcon->GetLevel(false);
+          cLevelScale_s005e_8470* pScale;
+          if (pProps && (pScale = pProps->mpScale) != 0) {
+            double level = pIcon->GetLevel(false);
+            mLevelTotal += level * pScale->mScale;
+          } else {
+            double level = pIcon->GetLevel(false);
+            mLevelTotal += level;
+          }
         }
         if (slot < numUsed) used[slot] = true;
       }
@@ -1884,7 +1866,7 @@ void cSPEditorVerbIconTray_s005e_8470::SetVerbIconList(const eastl::vector<cSPEd
     }
   }
 
-  for (int i = 0; i < numUsed; i++)
+  for (int i = 0; i < (int)used.size(); i++)
     if (!used[i] && mVerbIcons[i]) RemoveVerbIconInternal(i);
 
   if (mOverrideAggregate && !bFoundOverride) {
@@ -1894,8 +1876,7 @@ void cSPEditorVerbIconTray_s005e_8470::SetVerbIconList(const eastl::vector<cSPEd
 
   mpRepresentativeIcon = 0;
   if (!mbCollapsed && mShowVerbIconWhenCollapsed && mImageGroup) {
-    const int numIcons = (int)mVerbIcons.size();
-    for (int i = 0; i < numIcons; i++) {
+    for (int i = 0, numIcons = (int)mVerbIcons.size(); i < numIcons; i++) {
       cSPEditorVerbIcon_s005e_8470* pIcon = mVerbIcons[i];
       if (pIcon && pIcon->GetData()) {
         uint32_t image;
@@ -1905,9 +1886,13 @@ void cSPEditorVerbIconTray_s005e_8470::SetVerbIconList(const eastl::vector<cSPEd
           image = ((cIconImageData_s005e_8470*)pIcon->GetData())->mImage;
         if (image) {
           mpRepresentativeIcon = pIcon;
-          SetImage(mImageGroup, GetImageKey(image), -1);
+          void* key = GetImageKey(image);
+          SetImage(mImageGroup, key, -1);
           EA::UTFWin::IWindow_s005e_7830* pWindow = mpIconPanel->FindWindowByID(0x5b6b561, true);
-          if (pWindow) pWindow->SetFlag(1, mVerbIcons[i]->GetData()->mType == mAlertID);
+          if (pWindow) {
+            bool bAlert = mVerbIcons[i]->GetData()->mType == mAlertID;
+            pWindow->SetFlag(1, bAlert);
+          }
           break;
         }
       }
@@ -1918,7 +1903,7 @@ void cSPEditorVerbIconTray_s005e_8470::SetVerbIconList(const eastl::vector<cSPEd
     cSPEditorVerbIconData_s005e_8470* pSource = 0;
     if (mpRepresentativeIcon)
       pSource = mpRepresentativeIcon->GetData();
-    else if (mOverrideAggregate && bFoundOverride)
+    else if (mOverrideAggregate && bFoundOverride && mOverrideData)
       pSource = mOverrideData;
     if (pSource) {
       mpCaptionWindow->SetCaption(pSource->GetName(0).c_str());

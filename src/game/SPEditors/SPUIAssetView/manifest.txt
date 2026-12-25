@@ -40,3 +40,4 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  ?InitLayout@AssetView_fa20@@UAEX_N0@Z  0065af90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?InitVerbCollection@AssetView_fa20@@QAEXVKey@ResourceMan@EA@@0PAVIWindow@UTFWin@4@PAPAUSporepediaVerbTray@@PAX@Z  00657640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?IsAnimTargetDifferent@cSPUIAssetView@@QAEHXZ  006577a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  ?OnRollover@AssetView_fa20@@UAEXXZ  00658440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -56,7 +56,7 @@ class cUIHints : public EA::RefCountVTemplate<int>, public EA::UTFWin::IWinProc 
   bool TestNoConditions(const HintConditionVector& conditions);
   bool CheckCancelList(HintConditionVector* pVec);    // 0x0067af10
   inline IWindowOps* FindHintWin(int id);
-  __declspec(noinline) char ParseHints();             // 0x0067b4c0
+  __declspec(noinline) void ParseHints();             // 0x0067b4c0
   void InitHints();                                   // 0x0067ba10
   void Destroy2();                                    // 0x0067bb80
   IWindowOps* GetFlashParent();                       // 0x0067acc0

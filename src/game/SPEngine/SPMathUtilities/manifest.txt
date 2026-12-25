@@ -14,3 +14,6 @@
 ../src/game/SPEngine/SPMathUtilities.cpp  ?QuaternionFromDirections@SP@@YA?AUcSPQuaternion@@ABV?$Vector3Template@M$0A@@fpu@math@rw@@0@Z  00698180  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?SignedAngleNormalized@@YAMPBV?$Vector3Template@M$0A@@fpu@math@rw@@00@Z  0069b760  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?PointInPolygon@SP@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@HABV2345@@Z  0069a050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPMathUtilities.cpp  ?RayIntersectsCylinder@SP@@YA_NABV?$Vector3Template@M$0A@@fpu@math@rw@@000MMPAM1@Z  00698fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPMathUtilities.cpp  ?Matrix3FromFacingAndUp@SP@@YAPAV?$Matrix33Template@M$0A@@fpu@math@rw@@PAV2345@ABV?$Vector3Template@M$0A@@345@1@Z  0069b440  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPMathUtilities.cpp  ?ComputeConvexHull@SP@@YAHPAV?$Vector3Template@M$0A@@fpu@math@rw@@H0@Z  00699a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

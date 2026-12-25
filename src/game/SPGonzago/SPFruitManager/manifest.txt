@@ -17,3 +17,4 @@
 ../src/game/SPGonzago/SPFruitManager.cpp  ?InitTreeFruitAttributes@Simulator@@YAXXZ  013184d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPGonzago/SPFruitManager.cpp  ?InitFruitAttributes@Simulator@@YAXXZ  01318800  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPGonzago/SPFruitManager.cpp  ?GetDefaultValue_B@@YAPAXXZ  00b02590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFruitManager.cpp  ?Fn40f4a0@Obj@@QAE_NPAUMsgIn@@@Z  0040f4a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

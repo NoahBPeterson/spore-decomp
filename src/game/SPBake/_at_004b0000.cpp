@@ -585,18 +585,27 @@ namespace s004b7b80 { double __cdecl FUN_004b8900(EA::Random::RandomLinearCongru
 
 namespace eastl {
 class allocator_s004b6870 { public: allocator_s004b6870() {} };
+// Three stack dwords retail reserves in the vector destructor (inlined library layers that leave no code).
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 template <typename T> class vector_s004b6870 { public:
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
     uint32_t mAllocator[2];
     vector_s004b6870(const allocator_s004b6870& a = allocator_s004b6870());
-    ~vector_s004b6870() { DoDestroyValues(mpBegin, mpEnd); DoFree(); }
+    ~vector_s004b6870() { DoDestroyValues(mpBegin, mpEnd); ScratchSlots<3>(); DoFree(); }
     void DoFree();
     static void DoDestroyValues(T* first, T* last) { for (; first < last; ++first) first->~T(); }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     T& operator[](uint32_t n) { return mpBegin[n]; }
-    void push_back(const T& value);
+    void DoInsertValue(T* position, const T& value);
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
 }
 
@@ -685,9 +694,16 @@ void UpdateModelSkin(cEditorModelObj* model)
     model->Update();
 }
 
-inline void SetSkinColorHSV(cEditorModelObj* model, int i, float h, float s, float v)
+inline float RandomUnitFloat()
 {
-    model->SetSkinColor(i, FUN_0067fe30(h, SkinPaintCurve(s), SkinPaintCurve(v)));
+    return (float)::SP::sMathRandom.RandomDoubleUniform();
+}
+
+inline float MinSkinHue() { return 0.0f; }
+
+inline float RandomSkinHue()
+{
+    return (float)s004b7b80::FUN_004b8900(::SP::sMathRandom, MinSkinHue(), g_13ec4d4);
 }
 
 // @ 0x4b76c0
@@ -701,8 +717,7 @@ void ApplySkinPaintThemeToModel(cEditorModelObj* model, void* theme)
         pReader->Read(theme);
         cThemeNode* node = pReader->GetFirst(0, 0, 0, 0);
         while (node) {
-            switch (node->mType) {
-            case 0xdee3d8a8: {
+            if (node->GetType() == 0xdee3d8a8) {
                 ResourceKey propKey = node->mKey;
                 AutoRefCount<cPropertyList> pList(0);
                 if (SP::PropertyManager()->GetPropertyList(propKey.mInstanceID, g_15d71f8, pList.AsPointerRef())) {
@@ -718,8 +733,6 @@ void ApplySkinPaintThemeToModel(cEditorModelObj* model, void* theme)
                             lists[2].push_back(values[2]);
                     }
                 }
-                break;
-            }
             }
             node = pReader->GetNext(0, 0, 0, 0);
         }
@@ -731,8 +744,8 @@ void ApplySkinPaintThemeToModel(cEditorModelObj* model, void* theme)
             if (i == 0) {
                 if (numValues > 0)
                     model->SetSkinEffect(i, lists[i][0].mEffect);
-                SetSkinColorHSV(model, i, s004b7b80::FUN_004b8900(::SP::sMathRandom, 0.0, g_13ec4d4),
-                                (float)::SP::sMathRandom.RandomDoubleUniform(), (float)::SP::sMathRandom.RandomDoubleUniform());
+                model->SetSkinColor(i, FUN_0067fe30(RandomSkinHue(), SkinPaintCurve(RandomUnitFloat()),
+                                                    SkinPaintCurve(RandomUnitFloat())));
             } else {
                 if (numValues > 0)
                     model->SetSkinEffect(i, lists[i][0].mEffect);

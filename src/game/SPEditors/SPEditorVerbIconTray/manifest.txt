@@ -22,3 +22,5 @@
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?Shutdown@cSPEditorVerbIconTray_s005e_7830@SP@@QAEXXZ  005e76b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?Update@cSPEditorVerbIconTray_s005e_7830@SP@@QAE_NI@Z  005e71d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?SetLevelText@cSPEditorVerbIconTray_s005e_7830@SP@@QAEXM@Z  005e7030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?LayoutTray@cSPEditorVerbIconTray_s005e_5d40@SP@@UAEXXZ  005e6400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?SetVerbIconList@cSPEditorVerbIconTray_s005e_8470@SP@@QAEXABV?$vector@PAVcSPEditorVerbIconData_s005e_8470@SP@@Vallocator@eastl@@@eastl@@@Z  005e8470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

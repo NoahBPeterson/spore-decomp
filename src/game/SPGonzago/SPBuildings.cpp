@@ -929,6 +929,17 @@ struct Spatial {
     virtual void s60();
     virtual void s64();
     virtual const BBox& GetLocalExtents();        // 0x68
+    virtual void s6c();
+    virtual void s70();
+    virtual void s74();
+    virtual void s78();
+    virtual void s7c();
+    virtual void s80();
+    virtual void s84();
+    virtual void s88();
+    virtual void s8c();
+    virtual void s90();
+    virtual void SetModelKey(const void* key);     // 0x94
 };
 struct BldCombatant {
     // BldCombatant is a Combatant subobject (vptr at +0); only the offsets the function needs are modelled.
@@ -3739,7 +3750,6 @@ struct Ctx {
 
 // ---- items of slice s00bcf6f0/fire.cpp begin
 namespace port_00bd0140 {
-struct Vec3_s00bd0140 { float x, y, z; };
 } namespace SP { struct cSPSpaceToolData_s0104_bcc0 {
     virtual void v00();
     virtual void AddRef();                       // +0x04
@@ -3747,15 +3757,11 @@ struct Vec3_s00bd0140 { float x, y, z; };
     bool  IsInUse();                        // 0x0104bd50
     float FUN_0104be20() { return ((C_0104be20*)this)->Get(); }   // 0x0104be20
 }; } namespace port_00bd0140 { using ::SP::cSPSpaceToolData_s0104_bcc0;
-struct ToolMgr_s00bd0140 {
-    void UseToolStop(cSPSpaceToolData_s0104_bcc0* tool) { ((cSPToolManager_s0105_0070*)this)->UseToolStop((cSPToolManager_s0105_0070*)tool); }   // 0x0104fa90
-};
-static __forceinline ToolMgr_s00bd0140* FUN_00b3d390() { return (ToolMgr_s00bd0140*)::SP::ToolManager(); }  // 0x00b3d390
 struct ModelObj_s00bd0140 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
-    virtual const Vec3_s00bd0140& GetPosition(); // +0x2c
+    virtual const cSPVector3& GetPosition();      // +0x2c
 };
 struct IGameDataView_s00bd0140 {
     virtual void v00(); virtual void v04();
@@ -3771,7 +3777,7 @@ struct UFOBase_s00bd0140 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
-    virtual const Vec3_s00bd0140& GetPosition(); // +0x2c
+    virtual const cSPVector3& GetPosition();      // +0x2c
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
@@ -3779,17 +3785,22 @@ struct UFOBase_s00bd0140 {
     virtual float GetScale();                     // +0x70
 };
 } namespace port_00bd0140 { using ::cPlanet_s00c8_30f0;  // 0x00c70e00
-static __forceinline cPlanet_s00c8_30f0* FUN_01021260() { return (cPlanet_s00c8_30f0*)::SP::GetActivePlanet(); }  // 0x01021260
-extern float g_targetRangeScale_s00bd0140;         // 0x013ec4b4
+
+// The game's vector operators: each returns a new vector by value.
+static inline cSPVector3 Scaled(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline float Length(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static inline cSPVector3 Normalized(const cSPVector3& v) { return Scaled(v, 1.0f / Length(v)); }
 
 struct cGameData_s00bd0140 {
     char mPad000[0x48];                           // 0x000
     void* mView48;                                // +0x48
     char mPad04c[0x104 - 0x4c];
-    cSPSpaceToolData_s0104_bcc0* mTool104;                  // +0x104
-    cSPSpaceToolData_s0104_bcc0* mTool108;                  // +0x108
-    cSPSpaceToolData_s0104_bcc0* mTool10c;                  // +0x10c
-    cSPSpaceToolData_s0104_bcc0* mTool110;                  // +0x110
+    EA::AutoRefCount<cSPSpaceToolData_s0104_bcc0> mTool104;  // +0x104
+    EA::AutoRefCount<cSPSpaceToolData_s0104_bcc0> mTool108;  // +0x108
+    EA::AutoRefCount<cSPSpaceToolData_s0104_bcc0> mTool10c;  // +0x10c
+    EA::AutoRefCount<cSPSpaceToolData_s0104_bcc0> mTool110;  // +0x110
     void FireAtTarget(IGameDataView_s00bd0140* view); // 0x00bd0140
     void WriteAsText(IGameDataView_s00bd0140* view);  // 0x00bfc860
 };
@@ -3798,52 +3809,27 @@ struct cGameData_s00bd0140 {
 void cGameData_s00bd0140::FireAtTarget(IGameDataView_s00bd0140* view)
 {
     if (view != mView48 && mTool104 != 0 && mTool104->IsInUse())
-        FUN_00b3d390()->UseToolStop(mTool104);
+        ((cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStop((cSPToolManager_s0105_0070*)mTool104.get());
 
-    cSPSpaceToolData_s0104_bcc0* sel;
-    do {
-        if (SP::GetCurrentGameMode() == 0x1654c05 && FUN_01021260()->FUN_00c70e00() == 5) {
-            if (view == 0 || view->Cast(0xb033b403) == 0) {
-                sel = mTool10c;
-            } else {
-                UFOBase_s00bd0140* base = (UFOBase_s00bd0140*)((char*)this - 0x554);
-                float range = base->GetScale() * g_targetRangeScale_s00bd0140;
-                const Vec3_s00bd0140& p = base->GetPosition();
-                float invLen = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z);
-                Vec3_s00bd0140 off;
-                off.x = p.x * invLen * range;
-                off.y = p.y * invLen * range;
-                off.z = p.z * invLen * range;
-                const Vec3_s00bd0140& origin = base->GetPosition();
-                Vec3_s00bd0140 target;
-                target.x = origin.x + off.x;
-                target.y = origin.y + off.y;
-                target.z = origin.z + off.z;
-                const Vec3_s00bd0140& modelPos = view->GetModel()->GetPosition();
-                Vec3_s00bd0140 delta;
-                delta.x = modelPos.x - target.x;
-                delta.y = modelPos.y - target.y;
-                delta.z = modelPos.z - target.z;
-                float dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-                sel = (dist <= mTool110->FUN_0104be20()) ? mTool10c : mTool110;
-                if (mTool104 != 0 && mTool104->IsInUse() && mTool104 != sel)
-                    FUN_00b3d390()->UseToolStop(mTool104);
-            }
+    if (SP::GetCurrentGameMode() == 0x1654c05 && ((cPlanet_s00c8_30f0*)::SP::GetActivePlanet())->FUN_00c70e00() == 5) {
+        cSPSpaceToolData_s0104_bcc0* tool;
+        if (view != 0 && view->Cast(0xb033b403) != 0) {
+            // Pick the tool by the target's distance from a point ahead of this vehicle, 0.9 of its scale further out.
+            UFOBase_s00bd0140* base = (UFOBase_s00bd0140*)((char*)this - 0x554);
+            float offset = base->GetScale();
+            offset *= 0.9f;
+            cSPVector3 origin = Sum(base->GetPosition(), Scaled(Normalized(base->GetPosition()), offset));
+            float distance = Length(Difference(view->GetModel()->GetPosition(), origin));
+            tool = (distance > mTool110->FUN_0104be20()) ? mTool110.get() : mTool10c.get();
+            if (mTool104 != 0 && mTool104->IsInUse() && mTool104 != tool)
+                ((cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStop((cSPToolManager_s0105_0070*)mTool104.get());
         } else {
-            if (view == 0)
-                break;
-            sel = mTool108;
+            tool = mTool10c;
         }
-
-        cSPSpaceToolData_s0104_bcc0* old = mTool104;
-        if (sel != old) {
-            if (sel != 0)
-                sel->AddRef();
-            mTool104 = sel;
-            if (old != 0)
-                old->Release();
-        }
-    } while (0);
+        mTool104 = tool;
+    } else if (view != 0) {
+        mTool104 = mTool108;
+    }
     WriteAsText(view);
 }
 }  // namespace port_00bd0140
@@ -4164,29 +4150,12 @@ cStarRecordPtr __fastcall PopStarRecord(StarRecordDequeOwner_s00bd1080* self)
 // ---- items of slice s00bd0510 (Combatant::Hit) begin
 namespace port_00bd0510 {
 #define VPAD0510(n) virtual void vpad##n()
-struct Vec3_s00bd0510 {
-    float x, y, z;
-    Vec3_s00bd0510() {}
-    Vec3_s00bd0510(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vec3_s00bd0510(const Vec3_s00bd0510& o) : x(o.x), y(o.y), z(o.z) {}
-};
-struct RawVec3_s00bd0510 { float x, y, z; };
-struct Mat3_s00bd0510 { float m[9]; };
-struct BBox_s00bd0510 { float minx, miny, minz, maxx, maxy, maxz; };
-struct XformMsg_s00bd0510 {
-    unsigned short flags;
-    unsigned short count;
-    RawVec3_s00bd0510 pos;
-    float scale;
-    unsigned int pad14[3];
-    Mat3_s00bd0510 rot;
-};
 struct Effect_s00bd0510 {
     virtual void v00();
     virtual void Release();                              // +0x04
-    virtual void Func8(int a);                           // +0x08
+    virtual void Start(int flag);                        // +0x08
     virtual void v03(); virtual void v04(); virtual void v05();
-    virtual void Apply(XformMsg_s00bd0510* m);           // +0x18
+    virtual void SetTransform(XformMsg* m);              // +0x18
 };
 struct AutoRef_s00bd0510 {
     Effect_s00bd0510* mp;
@@ -4204,24 +4173,7 @@ struct SoundMgr_s00bd0510 {
     VPAD0510(6); VPAD0510(7); VPAD0510(8); VPAD0510(9); VPAD0510(10); VPAD0510(11);
     VPAD0510(12); VPAD0510(13); VPAD0510(14); VPAD0510(15); VPAD0510(16); VPAD0510(17);
     VPAD0510(18); VPAD0510(19); VPAD0510(20); VPAD0510(21); VPAD0510(22); VPAD0510(23);
-    virtual void Play(unsigned int id, const Vec3_s00bd0510* pos, const Vec3_s00bd0510* dir); // +0x60
-};
-struct Spatial_s00bd0510 {
-    VPAD0510(0); VPAD0510(1); VPAD0510(2); VPAD0510(3); VPAD0510(4); VPAD0510(5);
-    VPAD0510(6); VPAD0510(7); VPAD0510(8); VPAD0510(9); VPAD0510(10);
-    virtual Vec3_s00bd0510* GetPosition();               // +0x2c
-    VPAD0510(12); VPAD0510(13); VPAD0510(14); VPAD0510(15); VPAD0510(16); VPAD0510(17);
-    VPAD0510(18); VPAD0510(19); VPAD0510(20); VPAD0510(21); VPAD0510(22); VPAD0510(23);
-    virtual bool IsVisible();                            // +0x48
-    VPAD0510(25); VPAD0510(26); VPAD0510(27); VPAD0510(28); VPAD0510(29); VPAD0510(30);
-    virtual Vec3_s00bd0510* GetFacing(Vec3_s00bd0510* out); // +0x5c
-    VPAD0510(31); VPAD0510(32);
-    virtual BBox_s00bd0510* GetBounds();                 // +0x68
-    VPAD0510(34); VPAD0510(35); VPAD0510(36); VPAD0510(37); VPAD0510(38); VPAD0510(39);
-    VPAD0510(40); VPAD0510(41); VPAD0510(42); VPAD0510(43); VPAD0510(44); VPAD0510(45);
-    VPAD0510(46); VPAD0510(47); VPAD0510(48); VPAD0510(49); VPAD0510(50); VPAD0510(51);
-    VPAD0510(52);
-    virtual void SetTarget(const Vec3_s00bd0510* v);     // +0x94
+    virtual void Play(unsigned int id, const RwVector3& pos, const RwVector3& dir); // +0x60
 };
 struct FlagTarget_s00bd0510 { unsigned char pad[0x8e], mFlag8e; void SetFlag8e(); }; // 0x00bef880
 struct Creature_s00bd0510 {
@@ -4229,7 +4181,7 @@ struct Creature_s00bd0510 {
     VPAD0510(6); VPAD0510(7); VPAD0510(8); VPAD0510(9); VPAD0510(10);
     virtual bool IsDead();                               // +0x2c
     VPAD0510(12); VPAD0510(13); VPAD0510(14); VPAD0510(15); VPAD0510(16); VPAD0510(17);
-    VPAD0510(18); VPAD0510(19);
+    VPAD0510(18);
     virtual int GetOwnerEmpire();                        // +0x4c
     FlagTarget_s00bd0510* GetFlagTarget() { return (FlagTarget_s00bd0510*)((::cVehicle*)this)->bccf20(); }                // 0x00bccf20
 };
@@ -4238,123 +4190,117 @@ struct HitSource_s00bd0510 {
     VPAD0510(6); VPAD0510(7); VPAD0510(8); VPAD0510(9); VPAD0510(10); VPAD0510(11);
     VPAD0510(12); VPAD0510(13); VPAD0510(14); VPAD0510(15); VPAD0510(16); VPAD0510(17);
     VPAD0510(18); VPAD0510(19); VPAD0510(20); VPAD0510(21); VPAD0510(22);
-    virtual int Cast(unsigned int id);                   // +0x5c
+    virtual void* Cast(unsigned int id);                 // +0x5c
 };
-struct Timer_s00bd0510 {
-    bool IsRunning() { return ((SP::cSPTimer*)this)->IsRunning(); }                             // 00feba90
-    unsigned long long GetElapsedTime() { return ((SP::cSPTimer*)this)->GetElapsedTime(); }     // 00bc3190
-    void Restart() { ((SP::cSPTimer*)this)->Restart(); }                                        // 00bc3130
-};
-struct GameSim_s00bd0510 { void* GetPlayerInventory() { return ((::SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); } void Func_ffd830(void* owner) { ((::cSPSimulatorPlayerUFO_s00ff_d220*)this)->FUN_00ffd830(owner); } }; // 0x00a1ad60 / 0x00ffd830
-} namespace ns00be2070 { using namespace ::port_00bd0510; struct C2X {
+} class tU32Tree; struct tStarManager_s00ba_6430 { tU32Tree* GetBadgeTree(); };  // 0x00ba6430 (the linker merged every "return &member at +0x150")
+namespace ns00be2070 { using namespace ::port_00bd0510; struct BoolArgX { uint8_t b; }; struct C2X {
     VPAD0510(0); VPAD0510(1); VPAD0510(2); VPAD0510(3); VPAD0510(4); VPAD0510(5);
     VPAD0510(6); VPAD0510(7); VPAD0510(8); VPAD0510(9); VPAD0510(10); VPAD0510(11);
     VPAD0510(12); VPAD0510(13); VPAD0510(14); VPAD0510(15); VPAD0510(16); VPAD0510(17);
     VPAD0510(18); VPAD0510(19); VPAD0510(20); VPAD0510(21); VPAD0510(22); VPAD0510(23);
     VPAD0510(24); VPAD0510(25); VPAD0510(26);
-    void* Get6c();                                        // +0x6c
-    unsigned char pad[0x6e8 - 0x70];
-    Timer_s00bd0510 mTimer6e8;
+    virtual ::tStarManager_s00ba_6430* GetModelSource();  // +0x6c
+    unsigned char pad[0x6e8 - 8];
+    SP::cSPTimer mTimer6e8;
     void ClearAggro() { ((::cCity_s00bd_91e0*)this)->NotifySectionObject(); }  // 0x00bd9e50
     void Func_bdbf10() { ((::CStub*)this)->FUN_00bdbf10(); }      // 0x00bdbf10
-    void FUN_00be2070(Creature_s00bd0510* c, int a);       // 0x00be2070 (ret 8)
+    void FUN_00be2070(void* obj, BoolArgX unused);       // 0x00be2070 (ret 8)
+    void RemoveAgent(void* agent) { (this->*(void (C2X::*)(void*, int))&C2X::FUN_00be2070)(agent, 0); }
 }; } namespace port_00bd0510 { using ::ns00be2070::C2X;
-struct Spawner_s00bd0510 { void Spawn(int a, int b, int owner, Vec3_s00bd0510 pos, Vec3_s00bd0510 dir); }; // 0x00d5cfd0
-struct SpawnMgr_s00bd0510 { unsigned char pad[0xbc]; Spawner_s00bd0510* mpSpawner; };
-struct RelMgr_s00bd0510 { float RecordFoughtEnemyEvent(int a, int b, unsigned int c, float d) { return ((::SP::cRelationshipManager*)this)->RecordFoughtEnemyEvent(a, b, (::SP::eRelationshipEvents)c, d); } };  // 00d06270
-GameSim_s00bd0510* GetUFOSimulator();                      // 0x00ffbe50
+struct Spawner_s00bd0510 { void Spawn(int a, int b, int owner, cSPVector3 pos, cSPVector3 dir); }; // 0x00d5cfd0
+struct SpawnMgr_s00bd0510 { unsigned char pad[0xbc]; Spawner_s00bd0510* mpSpawner; Spawner_s00bd0510* GetSpawner() { return mpSpawner; } };
 
-
-
-
-
-static __forceinline Vec3_s00bd0510* normalized_safe(Vec3_s00bd0510* out, const Vec3_s00bd0510* v) { return (Vec3_s00bd0510*)::SP::normalized_safe((Vec3_t*)out, (const Vec3_t*)v); }  // 0x00449c20
-static __forceinline Mat3_s00bd0510* Matrix3FromFacingAndUp(Mat3_s00bd0510* out, const Vec3_s00bd0510* facing, const Vec3_s00bd0510* up) { return (Mat3_s00bd0510*)::SP::Matrix3FromFacingAndUp((Mat33_t*)out, *(const Vec3_t*)facing, *(const Vec3_t*)up); }  // 0x0069b440
-
-extern Vec3_s00bd0510 g168b66c_s00bd0510;                  // 0x0168b66c
+static inline void* CastSource(HitSource_s00bd0510* src, unsigned int id) { return src ? src->Cast(id) : 0; }
+static inline cSPVector3 Scaled(const RwVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Sum(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 Product(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x * b.x, a.y * b.y, a.z * b.z); }
+static inline const RwVector3& Normalize(cSPVector3& storage, const cSPVector3& v)
+{
+    const RwVector3* normal = ::SP::normalized_safe(&storage, &v);
+    return *normal;
+}
+static inline cSPVector3 OffsetAlongNormal(cSPVector3 origin, const cSPVector3& offset)
+{
+    cSPVector3 tmp;
+    cSPVector3 result = Sum(origin, Product(Normalize(tmp, origin), offset));
+    return result;
+}
 
 struct Combatant_s00bd0510 {
-    unsigned char pad00[0xd4];
-    Timer_s00bd0510 mTimerD8;                              // +0xd8
-    unsigned char padd8[0x100 - 0xd8 - 1];
-    C2X* mpParent;                            // +0x100
+    unsigned char pad00[0xd8 - 8];
+    SP::cSPTimer mTimerD8;                              // +0xd8
+    unsigned char padd8[0x100 - 0xd8 - 0x20];
+    EA::AutoRefCount<C2X> mpParent;                            // +0x100
     unsigned char pad104[0x128 - 0x104];
-    Timer_s00bd0510 mStunTimer;                            // +0x128
+    SP::cSPTimer mStunTimer;                            // +0x128
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
     virtual void OnHitSource(HitSource_s00bd0510* s);       // +0x1c
+    Creature_s00bd0510* GetVehicle() { return (Creature_s00bd0510*)((char*)this - 0x588); }
+    Spatial* GetSpatial() { return (Spatial*)((char*)this - 0x554); }
     int GetDamageState() { return ((SP::cCombatant*)this)->GetDamageState(); }  // 008e7f80
-    void TakeHit(float dmg, int attacker, int type, unsigned int extra, HitSource_s00bd0510* src); // 0x00bfcdd0
+    void TakeHit(float damage, int empireID, int type, unsigned int extra, HitSource_s00bd0510* src); // 0x00bfcdd0
     void AddStun(int ms) { ((SP::cCombatant*)this)->AddStunTime(ms); }  // 00bfc640
-    void Hit(float dmg, int attacker, int type, unsigned int extra, HitSource_s00bd0510* src); // 0x00bd0510
+    void Hit(float damage, int empireID, int type, unsigned int extra, HitSource_s00bd0510* src); // 0x00bd0510
 };
 
 // @ 0x00bd0510
-void Combatant_s00bd0510::Hit(float dmg, int attacker, int type, unsigned int extra, HitSource_s00bd0510* src)
+void Combatant_s00bd0510::Hit(float damage, int empireID, int type, unsigned int extra, HitSource_s00bd0510* src)
 {
-    Creature_s00bd0510* self = (Creature_s00bd0510*)((char*)this - 0x588);
-    if (self->IsDead())
+    if (GetVehicle()->IsDead())
         return;
     if (type == 0xb || type == 0xe) {
-        AddStun(SseRoundToInt(dmg * 1000.0f));
+        AddStun(SseRoundToInt(damage * 1000.0f));
         return;
     }
-    if (src && src->Cast(0x436f315))
+    if (CastSource(src, 0x436f315))
         return;
 
-    bool countable = type != 0xc && type != 0xa && type != 0x10 && type != 4 && type != 0xf;
+    bool countable = !(type == 0xc || type == 0xa || type == 0x10 || type == 4 || type == 0xf);
     if (SP::GetCurrentGameMode() == 0x1654c05) {
-        void* u = ::FUN_00ae3370(src);
-        if (u && *(int*)((char*)u + 0x714) == 3)
-            attacker = SP::GetPlayerEmpireID();
+        ShipInfo* ship = (ShipInfo*)::FUN_00ae3370(src);
+        if (ship && ship->mKind == 3)
+            empireID = SP::GetPlayerEmpireID();
         if (countable) {
-            void* inv = GetUFOSimulator()->GetPlayerInventory();
-            void* pi = inv ? (void*)((char*)inv + 0x508) : 0;
-            if ((void*)src == pi) {
-                int o = self->GetOwnerEmpire();
-                if (o != SP::GetPlayerEmpireID())
-                    GetUFOSimulator()->Func_ffd830(mpParent);
+            char* inventory = (char*)((::SP::cSPSimulatorSpaceGame*)::SP::GetUFOSimulator())->GetPlayerInventory();
+            if ((void*)src == (inventory ? inventory + 0x508 : 0)) {
+                if (GetVehicle()->GetOwnerEmpire() != SP::GetPlayerEmpireID())
+                    ((::cSPSimulatorPlayerUFO_s00ff_d220*)::SP::GetUFOSimulator())->FUN_00ffd830(mpParent);
             }
         }
     }
     if (countable) {
-        if (attacker == SP::GetPlayerEmpireID())
+        if (empireID == SP::GetPlayerEmpireID())
             mpParent->Func_bdbf10();
         OnHitSource(src);
-        FlagTarget_s00bd0510* ft = self->GetFlagTarget();
-        if (ft)
-            ft->SetFlag8e();
-        if (attacker != -1 && SP::GetCurrentGameMode() == 0x1654c04 && dmg > 0.0f &&
-            self->GetOwnerEmpire() != attacker) {
-            ((::port_00bd0510::RelMgr_s00bd0510*)RelationshipManagerView())->RecordFoughtEnemyEvent(self->GetOwnerEmpire(), attacker, 0x526e501, 1.0f);
-            if (attacker == ::SP::NounManager()->GetPlayerPoliticalID()) {
+        FlagTarget_s00bd0510* flagTarget = GetVehicle()->GetFlagTarget();
+        if (flagTarget)
+            flagTarget->SetFlag8e();
+        if (empireID != -1 && SP::GetCurrentGameMode() == 0x1654c04 && damage > 0.0f &&
+            GetVehicle()->GetOwnerEmpire() != empireID) {
+            ((::SP::cRelationshipManager*)::SP::RelationshipManager())->RecordFoughtEnemyEvent(GetVehicle()->GetOwnerEmpire(), empireID, (::SP::eRelationshipEvents)0x526e501, 1.0f);
+            if (empireID == ::SP::NounManager()->GetPlayerPoliticalID()) {
                 bool skip = false;
                 if (mStunTimer.IsRunning() && mStunTimer.GetElapsedTime() <= 5000)
                     skip = true;
                 if (!skip) {
-                    Spatial_s00bd0510* sp = (Spatial_s00bd0510*)((char*)this - 0x554);
-                    if (sp->IsVisible()) {
+                    if (GetSpatial()->IsOnView()) {
                         AutoRef_s00bd0510 fx;
-                        if (((::port_00bd0510::EffectMgr_s00bd0510*)::SP::EffectsManager())->CreateEffect(0x69a49c25, 0, fx.AsPPTypeParam())) {
-                            XformMsg_s00bd0510 msg;
-                            Spatial_s00bd0510* sp2 = (Spatial_s00bd0510*)((char*)this - 0x554);
-                            float h = sp2->GetBounds()->maxz + 2.0f;
-                            Vec3_s00bd0510 tmp;
-                            Vec3_s00bd0510* n = normalized_safe(&tmp, sp2->GetPosition());
-                            float ox = n->x * h, oy = n->y * h, oz = n->z * h;
-                            Vec3_s00bd0510* p = sp2->GetPosition();
-                            Vec3_s00bd0510 np(p->x + ox, p->y + oy, p->z + oz);
-                            msg.flags |= 4;
-                            msg.count += 1;
-                            msg.pos = *(RawVec3_s00bd0510*)&np;
-                            Vec3_s00bd0510 fwd;
-                            Mat3_s00bd0510 mt;
-                            msg.rot = *Matrix3FromFacingAndUp(&mt, sp2->GetFacing(&fwd), sp2->GetPosition());
-                            msg.flags |= 2;
-                            msg.count += 2;
-                            msg.scale = 4.0f;
-                            fx.mp->Apply(&msg);
-                            fx.mp->Func8(0);
+                        if (((EffectMgr_s00bd0510*)::SP::EffectsManager())->CreateEffect(0x69a49c25, 0, fx.AsPPTypeParam())) {
+                            XformMsg msg;
+                            const RwVector3& extentsMax = GetSpatial()->GetLocalExtents().hi;
+                            float height = extentsMax.z + 2.0f;
+                            cSPVector3 pos;
+                            {
+                                cSPVector3 tmp;
+                                pos = Sum(GetSpatial()->GetPosition(), Scaled(*::SP::normalized_safe(&tmp, &GetSpatial()->GetPosition()), height));
+                            }
+                            msg.SetPos(pos);
+                            Mat33_t rot;
+                            msg.SetRot(*(const Matrix3*)::SP::Matrix3FromFacingAndUp(&rot, GetSpatial()->GetDirection(), GetSpatial()->GetPosition()));
+                            msg.SetScale(4.0f);
+                            fx.mp->SetTransform(&msg);
+                            fx.mp->Start(0);
                         }
                         mStunTimer.Restart();
                     }
@@ -4364,50 +4310,43 @@ void Combatant_s00bd0510::Hit(float dmg, int attacker, int type, unsigned int ex
     }
 
     int before = GetDamageState();
-    TakeHit(dmg, attacker, type, extra, src);
+    TakeHit(damage, empireID, type, extra, src);
     bool killed = false;
     if (GetDamageState() == 2 && before != 2) {
         killed = true;
-        Spatial_s00bd0510* sp = (Spatial_s00bd0510*)((char*)this - 0x554);
-        SoundMgr_s00bd0510* sm = ((::port_00bd0510::SoundMgr_s00bd0510*)::SP::GameViewManager());
-        Vec3_s00bd0510 fwd;
-        sm->Play(0x4c9bc66, sp->GetPosition(), sp->GetFacing(&fwd));
+        ((SoundMgr_s00bd0510*)::SP::GameViewManager())->Play(0x4c9bc66, ((Spatial*)((char*)this - 0x554))->GetPosition(), ((Spatial*)((char*)this - 0x554))->GetDirection());
         mpParent->mTimer6e8.Restart();
         mpParent->ClearAggro();
         if (SP::GetCurrentGameMode() == 0x1654c04) {
             mTimerD8.Restart();
-            sp->SetTarget((const Vec3_s00bd0510*)mpParent->Get6c());
+            ((Spatial*)((char*)this - 0x554))->SetModelKey(mpParent->GetModelSource()->GetBadgeTree());
         } else {
-            mpParent->FUN_00be2070(self, 0);
+            mpParent->RemoveAgent(GetVehicle());
         }
     }
 
-    Spatial_s00bd0510* sp = (Spatial_s00bd0510*)((char*)this - 0x554);
-    if (!sp->IsVisible())
+    if (!GetSpatial()->IsOnView())
         return;
-    int lo, hi;
+    int minCount, maxCount;
     if (killed) {
-        lo = 2; hi = 5;
+        minCount = 2; maxCount = 5;
     } else {
         if (type != 0) return;
-        if (0.33f <= ((float)::RandomRange(1.0f))) return;
-        lo = 1; hi = 2;
+        if (!((float)::RandomRange(1.0f) < 0.33f)) return;
+        minCount = 1; maxCount = 2;
     }
-    BBox_s00bd0510* b = sp->GetBounds();
-    float dx = b->maxx - b->minx;
-    float dy = b->maxy - b->miny;
-    float dz = b->maxz - b->minz;
-    BBox_s00bd0510* b2 = sp->GetBounds();
-    float rx = ((float)::RandomRange(1.0f)) * dx + b2->minx;
-    BBox_s00bd0510* b3 = sp->GetBounds();
-    float ry = ((float)::RandomRange(1.0f)) * dy + b3->miny;
-    float rz = ((float)::RandomRange(1.0f)) * dz;
-    Vec3_s00bd0510 q = *sp->GetPosition();
-    Vec3_s00bd0510 tmp;
-    Vec3_s00bd0510* n = normalized_safe(&tmp, &q);
-    Vec3_s00bd0510 pos(rx * n->x + q.x, q.y + n->y * ry, q.z + n->z * rz);
-    Spawner_s00bd0510* spw = ((::port_00bd0510::SpawnMgr_s00bd0510*)::SP::CastingManager())->mpSpawner;
-    spw->Spawn(lo, hi, self->GetOwnerEmpire(), pos, g168b66c_s00bd0510);
+    const BBox& ext = GetSpatial()->GetLocalExtents();
+    float sizeX = ext.hi.x - ext.lo.x;
+    float sizeY = ext.hi.y - ext.lo.y;
+    float sizeZ = ext.hi.z - ext.lo.z;
+    cSPVector3 offset;
+    const BBox& extX = GetSpatial()->GetLocalExtents();
+    offset.x = (float)::RandomRange(1.0f) * sizeX + extX.lo.x;
+    const BBox& extY = GetSpatial()->GetLocalExtents();
+    offset.y = (float)::RandomRange(1.0f) * sizeY + extY.lo.y;
+    offset.z = (float)::RandomRange(1.0f) * sizeZ;
+    cSPVector3 pos = OffsetAlongNormal(GetSpatial()->GetPosition(), offset);
+    ((SpawnMgr_s00bd0510*)::SP::CastingManager())->GetSpawner()->Spawn(minCount, maxCount, GetVehicle()->GetOwnerEmpire(), pos, (const cSPVector3&)gDefaultOffset);
 }
 }  // namespace port_00bd0510
 // ---- items of slice s00bd0510 (Combatant::Hit) end

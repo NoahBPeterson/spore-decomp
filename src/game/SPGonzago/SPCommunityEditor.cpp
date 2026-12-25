@@ -1730,7 +1730,7 @@ struct INameable_s00d0_e170 {                                        // the +0x3
     virtual void v0();
     virtual const wchar_t* GetName();                     // slot 1
 virtual void v2();
-virtual void v3();
+    virtual const wchar_t* GetDescription();              // slot 3
 virtual void v4();
 virtual void v5();
 virtual void v6();
@@ -2208,10 +2208,11 @@ struct Vector3_s00d1_0840 {
     Vector3_s00d1_0840(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     Vector3_s00d1_0840(const Vector3_s00d1_0840& v) : x(v.x), y(v.y), z(v.z) {}
 };
-inline Vector3_s00d1_0840 operator-(const Vector3_s00d1_0840& a, const Vector3_s00d1_0840& b) { Vector3_s00d1_0840 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
-inline Vector3_s00d1_0840 operator+(const Vector3_s00d1_0840& a, const Vector3_s00d1_0840& b) { Vector3_s00d1_0840 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
-inline Vector3_s00d1_0840 operator*(const Vector3_s00d1_0840& a, float f) { Vector3_s00d1_0840 r; r.x = a.x * f; r.y = a.y * f; r.z = a.z * f; return r; }
-inline Vector3_s00d1_0840 Cross(const Vector3_s00d1_0840& a, const Vector3_s00d1_0840& b) { Vector3_s00d1_0840 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x; return r; }
+__forceinline Vector3_s00d1_0840 DifferenceFromCopy(Vector3_s00d1_0840 a, const Vector3_s00d1_0840& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; return a; }
+__forceinline Vector3_s00d1_0840 operator-(const Vector3_s00d1_0840& a, const Vector3_s00d1_0840& b) { return DifferenceFromCopy(a, b); }
+__forceinline Vector3_s00d1_0840 operator+(const Vector3_s00d1_0840& a, const Vector3_s00d1_0840& b) { return Vector3_s00d1_0840(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline Vector3_s00d1_0840 operator*(const Vector3_s00d1_0840& v, float scale) { return Vector3_s00d1_0840(v.x * scale, v.y * scale, v.z * scale); }
+__forceinline Vector3_s00d1_0840 Cross(const Vector3_s00d1_0840& a, const Vector3_s00d1_0840& b) { return Vector3_s00d1_0840(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 struct BoundingBox {
     Vector3_s00d1_0840 lower;
     Vector3_s00d1_0840 upper;
@@ -2248,6 +2249,7 @@ public:
     uint32_t pad04[(0x6e - 4) / 4];                              // up to +0x6c
     uint16_t pad6c;
     bool mbIsInvalid;                                            // +0x6e
+    __forceinline void SetInvalid(bool bInvalid) { mbIsInvalid = bInvalid; }
 };
 }
 namespace SP {
@@ -2307,6 +2309,7 @@ class cSnapLayout {
 public:
     uint32_t pad[0x50 / 4];
     cSnapEntry* mpEntries;              // +0x50
+    __forceinline void ClearEntry(int index) { mpEntries[index].Clear(); }
 };
 }
 namespace SP {
@@ -2325,9 +2328,6 @@ public:
 };
 }
 namespace SP {
-}
-namespace SP {
-struct cString_s00d1_0840 : cString { uint32_t mPad14[4]; };   // frame 0x24
 }
 namespace SP {
 class cCursorAttachment {
@@ -2366,20 +2366,17 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v); // 0x00449c20
-__forceinline Vector3_s00d1_0840 normalized_safe(const Vector3_s00d1_0840& v) { Vector3_s00d1_0840 r; normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&r, (const rw::math::fpu::Vector3Template<float, 0>*)&v); return r; }
+__declspec(noalias) rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v); // 0x00449c20
+__forceinline const Vector3_s00d1_0840& normalized_safe(Vector3_s00d1_0840& out, const Vector3_s00d1_0840& v) { return *(const Vector3_s00d1_0840*)normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&out, (const rw::math::fpu::Vector3Template<float, 0>*)&v); }
 }
 namespace SP {
-__forceinline Vector3_s00d1_0840 Vector3_Normalize(const Vector3_s00d1_0840& v) { Vector3_s00d1_0840 r; ::Vector3_Normalize((::cSPVector3*)&r, (const ::cSPVector3*)&v); return r; } // 0x00436ce0
+__forceinline const Vector3_s00d1_0840& Vector3_Normalize(Vector3_s00d1_0840& out, const Vector3_s00d1_0840& v) { return *(const Vector3_s00d1_0840*)::Vector3_Normalize((::cSPVector3*)&out, (const ::cSPVector3*)&v); } // 0x00436ce0
 }
 namespace SP {
 __forceinline void* GetObjectSnapInterface(cSpatialObject_s00d1_0840* pObject) { return ::smallfns::FUN_00ae66d0(pObject); } // 0x00ae66d0
 }
 namespace SP {
 cCursorAttachment* CursorAttachment();                   // 0x0067cab0
-}
-namespace SP {
-__forceinline cBuilding_s00d1_0840* interface_cast_building(cSpatialObject_s00d1_0840* p) { return (cBuilding_s00d1_0840*)::FUN_00cf10b0((::VObj*)p); } // 0x00cf10b0
 }
 namespace SP {
 void FUN_00be2440(cCity_s00d1_0840* pCity, int a, int b);           // 0x00be2440 (cdecl)
@@ -2510,19 +2507,19 @@ public:
     int mCurrentSnapPointIndex;             // +0xfc
     int mLastSnapPointIndex;                // +0x100
     int mLastSwapPointIndex;                // +0x104
-    uint32_t pad108[(0x110 - 0x108) / 4];
-    cAnimatedObjectMap mAnimatedObjectMap;  // +0x110 (the map's anchor sits at +0x114)
-    uint32_t pad114[(0x27c - 0x114) / 4];
+    uint32_t pad108[(0x114 - 0x108) / 4];
+    cAnimatedObjectMap mAnimatedObjectMap;  // +0x114
+    uint32_t pad118[(0x27c - 0x118) / 4];
     uint32_t mAttractorEffectID;            // +0x27c
     uint32_t mSnapEffectID;                 // +0x280
     uint32_t mUnsnapEffectID;               // +0x284
     uint32_t mPlunkEffectID;                // +0x288
     uint32_t mRipEffectID;                  // +0x28c
 
-    bool UpdateObjectPlacement(void* pWindow, void* pMessage);  // 0x00d10840 (SP::cCommunityEditor::UpdateObjectPlacement)
+    int UpdateObjectPlacement(void* pWindow, void* pMessage);  // 0x00d10840 (SP::cCommunityEditor::UpdateObjectPlacement)
     bool EndObjectPlacement(void* pWindow, void* pMessage);  // 0x00d10f90 (SP::cCommunityEditor::EndObjectPlacement)
 
-    int GetIndexOfClosestSnapPoint(cSnapLayout* pLayout, Vector3_s00d1_0840 position, int arg, cSpatialObject_s00d1_0840** ppSwapObject); // 0x00d0b710
+    __declspec(noalias) int GetIndexOfClosestSnapPoint(cSnapLayout* pLayout, Vector3_s00d1_0840 position, int arg, cSpatialObject_s00d1_0840** ppSwapObject); // 0x00d0b710
     Vector3_s00d1_0840* SnapPointToPlanetIfNecessary(Vector3_s00d1_0840* pOut, Vector3_s00d1_0840 position, cSpatialObject_s00d1_0840* pObject); // 0x00d09f00
     void CreateOneShotEffect(uint32_t effectID, Vector3_s00d1_0840 position);   // 0x00d0ba80
     void HandleSwapObject();                                         // 0x00d10720
@@ -3651,17 +3648,13 @@ struct Any {
   char sub34[4];                      // embedded sub-object at +0x34 (has its own vtable)
   char pad38[0x192 - 0x38];
   char b192;
-  Any* Bce470();                      // 0x00bce470
-  void C3f160(void* a);               // 0x00c3f160
   __forceinline Any* Bd81f0() { return ((Any_s00bd_81f0*)this)->Bd81f0(); } // 0x00bd81f0
   void Ff14f0(WStr* s);               // 0x00ff14f0
   void Ff1510(WStr* s);               // 0x00ff1510
-  void Be5700(void* vec);             // 0x00be5700
   Any* C71040(int a);                 // 0x00c71040
   void Ff3190(void* a);               // 0x00ff3190
   PtrVec_s00d0_fcc0* Bef6c0();                   // 0x00bef6c0
   void Bd9e50();                      // 0x00bd9e50
-  void E14c10(int a) { ((SP::cUIMissionCardPanel*)this)->SetCardsVisibility(a != 0); }   // 0x00e14c10
   // 0x00cd6e90: HashOwner_s00cd6e90::ClearNodeField4
   __forceinline void Shutdown5bfb90() { ((SP::cSPEditorNaming_s00d0_e170*)this)->Shutdown(); } // 0x005bfb90
   void CityMusicShutdown();           // 0x00ea13e0
@@ -3671,11 +3664,10 @@ struct Any {
   void F5c5c20();                     // 0x005c5c20
   __forceinline void LayoutSetVisibility(int v) { ((cSPUILayout*)this)->SetVisibility(v != 0); } // 0x00810590
   __forceinline Any* FindWindowByID(unsigned id, int a) { return (Any*)((const cSPUILayout*)this)->FindWindowByID(id, a != 0); } // 0x008105b0
-  void DecPauseGate(unsigned id);     // 0x00b32250
+  __forceinline void DecPauseGate(unsigned id) { ((SP::cGameTimeManager*)this)->DecPauseGate(id); } // 0x00b32250
   __forceinline void SetBoolProperty(unsigned key, int v) { ((SP::cDirectPropertyList*)this)->SetBoolProperty(key, v != 0); } // 0x006a17e0
   void RemoveNoun(unsigned id);       // 0x00b225d0
   Any* GetPlayerCivilization();       // 0x00b25fb0
-  void F80dc50();                     // 0x0080dc50
 };
 struct Cam {
   char pad0[0x10];
@@ -3685,7 +3677,6 @@ struct Cam {
   __forceinline void F11870(void* a) { ((cTerrainCameraController*)this)->LoadZoomProgram(a); } // 0x00b11870
   void SetPreRotate(float a, float b);      // 0x00b0f700 (ret 8)
   __forceinline void SetYaw(float y) { ((cTerrainCameraController_s00b1_0200*)this)->FUN_00b10470(y); } // 0x00b10470
-  __forceinline void F13bb0(Vector3* v, int a) { ((::cTerrainCameraController_b137d0*)this)->FUN_00b13bb0((::Quat_b137d0*)v, a); } // 0x00b13bb0
   __forceinline void F10340(float x, float y, float z) { ((cTerrainCameraController_s00b1_0200*)this)->FUN_00b10340(x, y, z); } // 0x00b10340
 };
 __forceinline void SP::cCommunityCamera::SetPreRotate(float x, float z) { ((::Cam*)this)->SetPreRotate(x, z); } // 0x00b0f700
@@ -3695,23 +3686,10 @@ struct VecStub {
   void* c;
   void Erase(void* first, void* last);   // 0x00e25bd0 (vector<AutoRefCount<..>>::erase, ret 8)
 };
-struct Fixed32 {
-  Any** mpBegin;
-  Any** mpEnd;
-  Any** mpCap;
-  void* mName;
-  Any** mpPool;
-  void* mPad;
-  Any* mBuf[32];
-  Fixed32() {
-    mpBegin = mBuf; mpEnd = mBuf; mpPool = mBuf; mpCap = mBuf + 32;
-  }
-};
 Any* NounManager_s00d0_fcc0();                                     // 0x00b3d300
 Any* GetActivePlanet_s00d0_fcc0();                                 // 0x01021260
 void __cdecl FUN_00d49450();                            // 0x00d49450
 Any* FUN_00b3d230_s00d0_fcc0();                                    // 0x00b3d230
-Any* __stdcall AddBoundingBox(void* w);                 // 0x0067cad0 (ret 4)
 Any* FUN_00b3d400_s00d0_fcc0();                                    // 0x00b3d400
 // 0x00cd40b0: SP::TribeModeStrategy
 Any* GameTimeManager_s00d0_fcc0();                                 // 0x00b3d380
@@ -3929,7 +3907,7 @@ struct CE_s00d0_fcc0 {
   int curSlotIndex;       // +0x104
   char pad108[0x114 - 0x108];
   V3Map swapMap;          // +0x114
-  char pad128[0x130 - 0x128];
+  char pad12c[0x130 - 0x12c];
   VecStub vA;             // +0x130
   char pad13c[0x144 - 0x13c];
   VecStub vB;             // +0x144
@@ -6841,6 +6819,47 @@ void* Key2Map::GetOrCreate(const MapKey2& key)
   return node->mValue;
 }
 
+// The city's nouns: a pointer vector with room for 32 entries inside the object, which releases each entry when it dies.
+struct cFixedNounAllocator {
+  void* mName;
+  void* mpPool;
+  cFixedNounAllocator(void* pool) : mpPool(pool) {}
+  cFixedNounAllocator(const cFixedNounAllocator& other) : mpPool(other.mpPool) {}
+};
+struct cFixedNounVectorBase {
+  SP::cSpatialNoun** mpBegin;
+  SP::cSpatialNoun** mpEnd;
+  SP::cSpatialNoun** mpCapacity;
+  cFixedNounAllocator mAllocator;
+  cFixedNounVectorBase(const cFixedNounAllocator& allocator) : mAllocator(allocator) {}
+};
+struct cFixedNounVector : cFixedNounVectorBase {
+  void* mPad;
+  SP::cSpatialNoun* mBuffer[32];
+  cFixedNounVector() : cFixedNounVectorBase(cFixedNounAllocator(mBuffer)) {
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = mpBegin + 32;
+  }
+  __forceinline ~cFixedNounVector() {
+    SP::cSpatialNoun** end = mpEnd;
+    for (SP::cSpatialNoun** it = mpBegin; it < end; ++it)
+      if (*it) VCALL0(void, *it, 4);
+    if (mpBegin && mpBegin != mAllocator.mpPool) operator delete[](mpBegin);
+  }
+  int size() const { return (int)(mpEnd - mpBegin); }
+  SP::cSpatialNoun* operator[](int n) { return mpBegin[n]; }
+};
+
+// Stores p in a counted reference: takes a reference on p and releases the object held before.
+static inline void SetRef(Any*& ref, Any* p) {
+  if (p != ref) {
+    Any* old = ref;
+    if (p) VCALL0(void, p, 0);
+    ref = p;
+    if (old) VCALL0(void, old, 4);
+  }
+}
+
 // @ 0x00d100b0
 void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
 {
@@ -6850,8 +6869,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
     if (NounManager_s00d0_fcc0() != 0) {
       Any* civ = NounManager_s00d0_fcc0()->GetPlayerCivilization();
       if (civ != 0 && GetActivePlanet_s00d0_fcc0() != 0) {
-        int id = VCALL0(int, civ, 0x4c);
-        Any* x = GetActivePlanet_s00d0_fcc0()->C71040(id);
+        Any* x = GetActivePlanet_s00d0_fcc0()->C71040(VCALL0(int, civ, 0x4c));
         if (x != 0)
           x->Ff3190((char*)civ + 0x6c);
         PtrVec_s00d0_fcc0* pv = civ->Bef6c0();
@@ -6881,11 +6899,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
   FUN_0067cac0()->SetEnabled(effByte, 1);
   if (paletteUI != 0) {
     paletteUI->Shutdown5bfb90();
-    Any* p = paletteUI;
-    if (p != 0) {
-      paletteUI = 0;
-      VCALL0(void, p, 4);
-    }
+    SetRef(paletteUI, 0);
   }
   if (sellback != 0) {
     VCALL0(void, sellback, 4);
@@ -6895,50 +6909,35 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
   }
   if (ring != 0) {
     ring->CityMusicShutdown();
-    Any* p = ring;
-    if (p != 0) {
-      ring = 0;
-      VCALL0(void, p, 4);
-    }
+    SetRef(ring, 0);
   }
   D0dea0();
   if (community != 0) {
-    Any* q = (Any*)VCALL1(void*, unsigned, community, 0xc, 0xee9b2232);
-    if (q != 0) {
-      Fixed32 vec;
-      q->b192 = 0;
-      q->Be5700(&vec);
-      int n = (int)(vec.mpEnd - vec.mpBegin);
-      for (int k = 0; k < n; k++) {
-        Any* e = vec.mpBegin[k];
-        if (e != 0 && e->Bce470() != 0) {
-          Any* e2 = vec.mpBegin[k];
-          void* r = VCALL1(void*, float, e2->sub34, 0x2c, 6.0f);
-          e2->Bce470()->C3f160(r);
+    SP::cCity_s00d0_e170* city = (SP::cCity_s00d0_e170*)VCALL1(void*, unsigned, community, 0xc, 0xee9b2232);
+    if (city != 0) {
+      city->mbBeingEdited = false;
+      cFixedNounVector nouns;
+      city->FUN_00be5700((sp_vector_s00d0_e170<SP::cSpatialNoun*>*)&nouns);
+      const int count = nouns.size();
+      for (int k = 0; k < count; ++k) {
+        if (nouns[k] && nouns[k]->FUN_00bce470()) {
+          SP::cSpatialNoun* noun = nouns[k];
+          noun->FUN_00bce470()->FUN_00c3f160(noun->mSpatial.GetPosition(), 6.0f);
         }
       }
-      Any* w = q->Bd81f0();
-      if (w != 0) {
-        void* sub = q->sub34;
+      Any* cityModel = ((Any*)city)->Bd81f0();
+      if (cityModel != 0) {
         {
-          WStr s((const wchar_t*)VCALL0(void*, sub, 4));
-          w->Ff14f0(&s);
+          WStr name(city->mNameable.GetName());
+          cityModel->Ff14f0(&name);
         }
         {
-          WStr s((const wchar_t*)VCALL0(void*, sub, 0xc));
-          w->Ff1510(&s);
+          WStr description(city->mNameable.GetDescription());
+          cityModel->Ff1510(&description);
         }
       }
       if (reasonArg == 0 && FUN_00b3d400_s00d0_fcc0() != 0)
-        FUN_00b3d400_s00d0_fcc0()->E14c10(1);
-      {
-        Any** pc = vec.mpBegin;
-        Any** pe = vec.mpEnd;
-        for (; pc < pe; ++pc)
-          if (*pc) VCALL0(void, *pc, 4);
-        Any** pb = vec.mpBegin;
-        if (pb && pb != vec.mpPool) operator delete[](pb);
-      }
+        ((SP::cUIMissionCardPanel*)FUN_00b3d400_s00d0_fcc0())->SetCardsVisibility(true);
     }
   }
   if (community != 0) {
@@ -6966,11 +6965,8 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
       cam->SetPreRotate(0.0f, 0.0f);
       if (cam->b12 != 0)
         cam->SetYaw(0.0f);
-      if (community == camCommunity) {
-        Vector3 v = camPos;
-        if (FUN_00b3d280_s00d0_fcc0() != 0)
-          FUN_00b3d280_s00d0_fcc0()->F13bb0(&v, 0);
-      }
+      if (community == camCommunity)
+        SetCameraTarget(camPos, false);
       cam->F10340(camX, camY, camZ);
     }
     if (ring != 0)
@@ -6979,17 +6975,9 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
     if (selected != 0) {
       categoryIndex = selected->FindCategoryIndex();
       selected->PaletteShutdown();
-      Any* p = selected;
-      if (p != 0) {
-        selected = 0;
-        VCALL0(void, p, 4);
-      }
+      SetRef(selected, 0);
     }
-    if (limit != 0) {
-      Any* p = limit;
-      limit = 0;
-      VCALL0(void, p, 4);
-    }
+    SetRef(limit, 0);
     if (manip != 0) {
       manip->F5c5c20();
       Any* p = manip;
@@ -7000,11 +6988,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
     }
     if (paletteData != 0) {
       VCALL0(void, paletteData, 0x24);
-      Any* p = paletteData;
-      if (p != 0) {
-        paletteData = 0;
-        VCALL0(void, p, 4);
-      }
+      SetRef(paletteData, 0);
     }
     ((Any*)editorUI)->LayoutSetVisibility(0);
     Any* fx = 0;
@@ -7030,7 +7014,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
   vC.Erase(vC.b, vC.e);
   vD.Erase(vD.b, vD.e);
   D0bf80();
-  AddBoundingBox(winRoot)->F80dc50();
+  ((cSPUILayerManager*)::FUN_0067cad0())->SetLightingState((uint32_t)winRoot);
   SP::g_pCommunityEditor = 0;
   }
 }
@@ -7063,35 +7047,39 @@ void CE_s00d0_fcc0::HandleSwapObject()
 
 // @ 0x00d10840
 namespace SP {
-bool cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMessage)
+int cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMessage)
 {
     cCity_s00d1_0840* pCity = mpCommunity ? (cCity_s00d1_0840*)mpCommunity->Cast(0xee9b2232) : 0;
     if (!mpManipulatedObject)
-        return false;
+        return 0;
     if (!mpCurrentSnapLayout)
-        return false;
+        return 0;
 
-    cSpatialObject_s00d1_0840* pNewSwap = 0;
     Vector3_s00d1_0840 surface = PlanetModel_s00d1_0840()->ToSurface(CameraManager()->Pick(1, mCursorScreenPos));
     Vector3_s00d1_0840 position(surface);
-    mpManipulatedObject->mbIsInvalid = true;
+    mpManipulatedObject->SetInvalid(true);
 
     bool bChanged = false;
-    mCurrentSnapPointIndex = GetIndexOfClosestSnapPoint(mpCurrentSnapLayout, position, 0, &pNewSwap);
+    cSpatialObject_s00d1_0840* pNewSwap = 0;
+    mCurrentSnapPointIndex = GetIndexOfClosestSnapPoint(mpCurrentSnapLayout, surface, 0, &pNewSwap);
 
     if (mCurrentSnapPointIndex != -1)
     {
-        Vector3_s00d1_0840 snapTemp;
-        position = *SnapPointToPlanetIfNecessary(&snapTemp, mpCurrentSnapLayout->mpEntries[mCurrentSnapPointIndex].mPosition, mpManipulatedObject);
-        mpManipulatedObject->mbIsInvalid = false;
+        {
+            Vector3_s00d1_0840 snapTemp;
+            cSnapEntry& entry = mpCurrentSnapLayout->mpEntries[mCurrentSnapPointIndex];
+            position = *SnapPointToPlanetIfNecessary(&snapTemp, entry.mPosition, mpManipulatedObject);
+        }
+        mpManipulatedObject->SetInvalid(false);
         if (mLastSnapPointIndex != mCurrentSnapPointIndex)
         {
             if (mLastSnapPointIndex != -1)
             {
-                mpCurrentSnapLayout->mpEntries[mLastSnapPointIndex].Clear();
+                mpCurrentSnapLayout->ClearEntry(mLastSnapPointIndex);
                 HandleSwapObject();
                 KillSetiEffects(0x63e4b4f4, GetAudioState());
-                CreateOneShotEffect(mUnsnapEffectID, mpCurrentSnapLayout->mpEntries[mLastSnapPointIndex].mPosition);
+                cSnapEntry& lastEntry = mpCurrentSnapLayout->mpEntries[mLastSnapPointIndex];
+                CreateOneShotEffect(mUnsnapEffectID, lastEntry.mPosition);
             }
             IAudioSystem* pAudio = GetSystemAT();
             KillSetiEffects(0x60bad155, pAudio ? pAudio->GetState() : 0);
@@ -7099,28 +7087,33 @@ bool cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMe
             HandleSwapObject();
             if (pNewSwap && pNewSwap != mpManipulatedObject)
             {
+                // Lift the object that has to make room above its snap point.
                 mpSwapObject = pNewSwap;
                 mLastSwapPointIndex = mCurrentSnapPointIndex;
                 float lift = FUN_00bcea30(SPIDFromName("CommunityEditor"), 0, SPIDFromName("DisplacementLiftFactor"), 1.2f);
                 const BoundingBox& extents = mpManipulatedObject->GetLocalExtents();
                 float height = extents.upper.z - extents.lower.z;
-                Vector3_s00d1_0840 offset = Vector3_Normalize(mpSwapObject->GetPosition()) * height * lift;
-                Vector3_s00d1_0840 base = *SnapPointToPlanetIfNecessary(&snapTemp, mpCurrentSnapLayout->mpEntries[mCurrentSnapPointIndex].mPosition, mpSwapObject);
-                mAnimatedObjectMap[mpSwapObject] = base + offset;
-                mpCurrentSnapLayout->mpEntries[mCurrentSnapPointIndex].Clear();
+                Vector3_s00d1_0840 normal;
+                Vector3_s00d1_0840 offset = Vector3_Normalize(normal, mpSwapObject->GetPosition()) * height * lift;
+                Vector3_s00d1_0840 snapTemp;
+                cSnapEntry& swapEntry = mpCurrentSnapLayout->mpEntries[mCurrentSnapPointIndex];
+                mAnimatedObjectMap[mpSwapObject] = *SnapPointToPlanetIfNecessary(&snapTemp, swapEntry.mPosition, mpSwapObject) + offset;
+                mpCurrentSnapLayout->ClearEntry(mCurrentSnapPointIndex);
             }
-            mpCurrentSnapLayout->mpEntries[mCurrentSnapPointIndex].Occupy(GetObjectSnapInterface(mpManipulatedObject));
+            cSnapEntry& entry = mpCurrentSnapLayout->mpEntries[mCurrentSnapPointIndex];
+            entry.Occupy(GetObjectSnapInterface(mpManipulatedObject));
             bChanged = true;
         }
     }
     else
     {
-        if (mLastSnapPointIndex != -1)
+        const int lastIndex = mLastSnapPointIndex;
+        if (lastIndex != -1)
         {
-            mpCurrentSnapLayout->mpEntries[mLastSnapPointIndex].Clear();
+            mpCurrentSnapLayout->ClearEntry(lastIndex);
             HandleSwapObject();
-            IAudioSystem* pAudioNoSnap = GetSystemAT();
-            KillSetiEffects(0x63e4b4f4, pAudioNoSnap ? pAudioNoSnap->GetState() : 0);
+            IAudioSystem* pAudio = GetSystemAT();
+            KillSetiEffects(0x63e4b4f4, pAudio ? pAudio->GetState() : 0);
             CreateOneShotEffect(mUnsnapEffectID, mpCurrentSnapLayout->mpEntries[mLastSnapPointIndex].mPosition);
             bChanged = true;
         }
@@ -7132,11 +7125,11 @@ bool cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMe
     {
         if (mpManipulatedObject->mbIsInvalid)
         {
-            cString_s00d1_0840 text;
+            cString text;
             text.Load(0xdc351566, 0x40000010, L"Sell For ");
-            cSellBackRollover* pRollover = mpSellbackLayout;
-            pRollover->Show(text.c_str(), GetObjectCost(mpManipulatedObject, 1, -1), 1);
-            ((::cSPUICursorManager*)CursorAttachment())->SetCursorAttachment((::cISPUICursorAttachment*)(mpSellbackLayout ? (char*)mpSellbackLayout + 0x78 : 0));
+            cSPEditorSellBackRollover* pRollover = (cSPEditorSellBackRollover*)mpSellbackLayout;
+            pRollover->Show(text.c_str(), GetObjectCost(mpManipulatedObject, 1, -1), true);
+            ((::cSPUICursorManager*)CursorAttachment())->SetCursorAttachment((cSPEditorSellBackRollover*)mpSellbackLayout);
         }
         else
             mpSellbackLayout->HideWin();
@@ -7145,7 +7138,7 @@ bool cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMe
     if (bChanged && pCity)
     {
         pCity->RefreshAfterEdit();
-        if (interface_cast_building(mpManipulatedObject))
+        if (::FUN_00cf10b0((::VObj*)mpManipulatedObject))
             FUN_00be2440(pCity, 0, 0);
     }
 
@@ -7154,19 +7147,23 @@ bool cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMe
     Quaternion orientation;
     if (mpManipulatedObject && mpManipulatedObject->Cast(0x436f315))
     {
-        Vector3_s00d1_0840 dir = normalized_safe(position - pCity->GetPosition());
-        orientation = PlanetModel_s00d1_0840()->BuildSurfaceOrientation(position, dir);
+        // A building set faces away from the middle of its city.
+        Vector3_s00d1_0840 outward;
+        orientation = ((cPlanetModel_s00d1_0840*)PlanetModel())->BuildSurfaceOrientation(position, normalized_safe(outward, position - pCity->GetPosition()));
     }
     else if (mpManipulatedObject && mpManipulatedObject->Cast(0x116d858))
     {
-        Vector3_s00d1_0840 toCenter = normalized_safe(mpCommunity->GetCenter() - position);
-        Vector3_s00d1_0840 up = normalized_safe(position);
-        orientation = PlanetModel_s00d1_0840()->BuildSurfaceOrientation(position, Cross(up, toCenter));
+        // A tool stands sideways to the middle of its community.
+        Vector3_s00d1_0840 up = mpCommunity->GetCenter() - position;
+        Vector3_s00d1_0840 toCenter;
+        normalized_safe(toCenter, up);
+        Vector3_s00d1_0840 side = Cross(normalized_safe(up, position), toCenter);
+        orientation = ((cPlanetModel_s00d1_0840*)PlanetModel())->BuildSurfaceOrientation(position, side);
     }
     else
-        orientation = PlanetModel_s00d1_0840()->BuildSurfaceOrientation(position, mpManipulatedObject->GetDirection());
+        orientation = ((cPlanetModel_s00d1_0840*)PlanetModel())->BuildSurfaceOrientation(position, mpManipulatedObject->GetDirection());
     mpManipulatedObject->SetOrientation(orientation);
-    return false;
+    return 0;
 }
 }  // namespace SP
 

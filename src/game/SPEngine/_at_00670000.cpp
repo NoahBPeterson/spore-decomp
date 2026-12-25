@@ -12,6 +12,21 @@ extern "C" float g_fHalf;
 #include "SP/cString.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "cSPUILayout.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/Pollen/cAssetMetadata.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "cSPColorRGB.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Point2DT.h"
+#include "EA/RectT.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/COM/AutoRefCount.h"
+#include "EA/Messaging/AutoHandler.h"
+#include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/Server.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWinProc.h"
 
 // Definitions in other files that this module calls.
 struct IdVectorDecl;
@@ -496,6 +511,45 @@ extern "C" char g_13ec458[];
 extern "C" char g_1400934[];
 extern "C" char g_1400944[];
 
+namespace SP { namespace Pollen { class IAuthManager; IAuthManager* AuthManager(); } }
+
+// The header only declares it; retail has it inline in each caller.
+inline void EA::Messaging::AutoHandler::AddHandler(Server* pServer, IHandler* pHandler, const unsigned int* pIds, unsigned int nCount)
+{
+    mpServer = pServer;
+    mpHandler = pHandler;
+    mpIdArray = (unsigned int*)pIds;
+    mnIdArrayCount = nCount;
+    mnPriority = 0;
+    if (pServer && pHandler)
+    {
+        for (unsigned int i = 0; i < nCount; ++i)
+            pServer->AddHandler(pHandler, pIds[i]);
+    }
+}
+
+// Retail's eastl::string16 with the constructors, destructor and assignments the shared header leaves out.
+struct WideText : eastl::string16 {
+    WideText() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    WideText(const wchar_t* pText) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(pText); }
+    ~WideText() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    WideText& operator=(const WideText& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    WideText& operator=(const wchar_t* pText);   // 0x005c3d90
+    void clear()
+    {
+        if (mpBegin != mpEnd)
+        {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+};
+
 namespace mig_006708d0 {
 
 struct VObj { void** vt; };
@@ -564,51 +618,62 @@ struct SlideBlock {
     char       pad34[4];
 };
 
-struct GalaxyGameEntry {
-    char     pad00[0x14];
-    cAssetMetadata_s006708d0* mpMetaThumb;
-    AssetKey mKeyA;
-    AssetKey mKeyB;
-    String16 mNameA;
-    unsigned char mHaveNameA;
-    char     pad39[7];
-    AssetKey mKeyC;
-    String16 mNameB;
-    unsigned char mHaveNameB;
-    char     pad61[3];
-    unsigned char mField64;
-    int      mState;
-    int      mField6c;
-    unsigned char mField70;
-
-    void DeleteGame(int reason, SlideBlock* slide);
-    void SetupPage(void* layout, cAssetMetadata_s006708d0* meta);
+// One of the two assets this one was made from; mbEmpty until its author is known.
+struct ParentRow {
+    unsigned __int64 mAssetID;
+    unsigned __int64 mAuthorID;
+    WideText         mAuthorName;
+    bool             mbEmpty;
+    ParentRow() : mAssetID(~0ui64), mAuthorID(~0ui64), mbEmpty(true) {}
 };
 
-__forceinline const AssetKey* FUN_005507a0(cAssetMetadata_s006708d0* self) { return (const AssetKey*)((::S_005507a0*)self)->f(); }
-__forceinline const AssetKey* FUN_00550800(cAssetMetadata_s006708d0* self) { return (const AssetKey*)((::S_00550800*)self)->f(); }
-__forceinline const AssetKey* FUN_00550820(cAssetMetadata_s006708d0* self) { return (const AssetKey*)((::S_00550820*)self)->f(); }
+typedef EA::COM::AutoRefCount<EA::UTFWin::IWindow> WindowRef;
+
+struct GalaxyGameEntry : EA::UTFWin::IWinProc, EA::Messaging::IHandler {
+    void*     mpVtable08;
+    void*     mpVtable0c;
+    int       mnRefCount;
+    EA::COM::AutoRefCount<SP::Pollen::cAssetMetadata> mpMetaThumb;
+    ParentRow mRows[2];      // the parent, the original
+    unsigned  mState;
+    int       mField6c;
+    bool      mField70;
+    WindowRef mpWindow74;
+    WindowRef mpWindow78;
+    WindowRef mpWindow7c;
+    WindowRef mpWindow80;
+    WindowRef mpWindow84;
+    WindowRef mpRowWindow88[2];   // one window per row, here and below
+    WindowRef mpRowWindow90[2];
+    WindowRef mpRowWindow98[2];
+    WindowRef mpRowWindowA0[2];
+    WindowRef mpRowWindowA8[2];
+    WindowRef mpRowWindowB0[2];
+    EA::Messaging::AutoHandler mMessages;
+
+    void ShowParents(char bWaiting) { ((void (__thiscall*)(void*, char))&::FUN_0066f9f0)(this, bWaiting); }
+    // Through a pointer: cl would otherwise expand the body in DeleteGame, where retail calls it.
+    void SendIds(bool bAsset, bool bParent, bool bOriginal)
+    {
+        union { void (mig_0066f9f0::port_006707a0::Sender::*mpMember)(bool, bool, bool); void (__thiscall* mpFunction)(void*, bool, bool, bool); } u;
+        u.mpMember = &mig_0066f9f0::port_006707a0::Sender::SendIds;
+        u.mpFunction(this, bAsset, bParent, bOriginal);
+    }
+    void DeleteGame(int reason, SlideBlock* slide);
+    void SetupPage(cSPUILayout* layout, SP::Pollen::cAssetMetadata* meta);
+};
+
+__forceinline const AssetKey* FUN_005507a0(SP::Pollen::cAssetMetadata* self) { return (const AssetKey*)((::S_005507a0*)self)->f(); }
+__forceinline const AssetKey* FUN_00550800(SP::Pollen::cAssetMetadata* self) { return (const AssetKey*)((::S_00550800*)self)->f(); }
+__forceinline const AssetKey* FUN_00550820(SP::Pollen::cAssetMetadata* self) { return (const AssetKey*)((::S_00550820*)self)->f(); }
 __forceinline bool FUN_00670370(unsigned lo, unsigned hi, const void* field) { return ((bool (__cdecl*)(unsigned, unsigned, const void*))&mig_0066f9f0::FUN_00670370)(lo, hi, field); }
-__forceinline void FUN_006707a0(int a, int b, int c) { typedef void (__cdecl* Fn)(int, int, int); union { void (mig_0066f9f0::port_006707a0::Sender::*m)(bool, bool, bool); Fn f; } u; u.m = &mig_0066f9f0::port_006707a0::Sender::SendIds; u.f(a, b, c); }
-__forceinline int FUN_00670610(GalaxyGameEntry* self) { return ((int (__cdecl*)(GalaxyGameEntry*))&mig_0066f9f0::FUN_00670610)(self); }
 void* GetManager();
 struct cPollinator_s006708d0 { void FUN_00610460(void* p); };
 __forceinline cPollinator_s006708d0* FUN_0067cb30() { return (cPollinator_s006708d0*)SP::Pollinator_0067cb30(); }
-__forceinline void* SP_MessageServer() { return SP::MessageServer(); }
-void* SP_AuthManager();
-__forceinline void FUN_0066f9f0(int a) { ((void (__cdecl*)(int))&::FUN_0066f9f0)(a); }
 
-extern unsigned DAT_014008b4[];
+extern const unsigned int DAT_014008b4[2];   // the messages the page listens to
 
-static __forceinline void FindAndSwap(void** slot, void* layout, void* id) {
-    void* found = (void*)((::cSPUILayout*)layout)->FindWindowByID((unsigned int)id, 1);
-    void* old = *slot;
-    if (found != old) {
-        if (found) ((FnV1)((VObj*)found)->vt[0])(found);
-        *slot = found;
-        if (old) ((FnV1)((VObj*)old)->vt[1])(old);
-    }
-}
+inline bool IsLoggedIn(SP::Pollen::IAuthManager* pAuth) { return ((bool (__thiscall*)(void*))((VObj*)pAuth)->vt[0x24 / 4])(pAuth); }
 
 // @ 0x006708d0
 void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
@@ -646,7 +711,7 @@ void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
             if (wantPrimary && e->assetLo == FUN_005507a0(mpMetaThumb)->lo &&
                 e->assetHi == 0) {
                 if ((e->flags38 & e->flags3c) != 0xffffffffu) {
-                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb)->SetParentAssetID(((unsigned __int64)e->flags3c << 32) | e->flags38);
+                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetParentAssetID(((unsigned __int64)e->flags3c << 32) | e->flags38);
                     changed = true;
                 }
                 unsigned lo = e->altKeyLo, hi = e->altKeyHi;
@@ -654,11 +719,11 @@ void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
                     lo = e->flags38;
                     hi = e->flags3c;
                     if ((lo & hi) != 0xffffffffu) {
-                        ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb)->SetOriginalParentAssetID(((unsigned __int64)hi << 32) | lo);
+                        ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetOriginalParentAssetID(((unsigned __int64)hi << 32) | lo);
                         changed = true;
                     }
                 } else {
-                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb)->SetOriginalParentAssetID(((unsigned __int64)hi << 32) | lo);
+                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetOriginalParentAssetID(((unsigned __int64)hi << 32) | lo);
                     changed = true;
                 }
 
@@ -713,31 +778,31 @@ void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
                 }
                 const AssetKey& k = *FUN_00550820(mpMetaThumb);
                 if (k.lo != wantLo || k.hi != wantHi) {
-                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb)->SetOriginalParentAssetID(((unsigned __int64)wantHi << 32) | wantLo);
+                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetOriginalParentAssetID(((unsigned __int64)wantHi << 32) | wantLo);
                     changed = true;
                 }
-                mKeyA.lo = e->assetLo;
-                mKeyA.hi = e->assetHi;
+                ((AssetKey&)mRows[0].mAssetID).lo = e->assetLo;
+                ((AssetKey&)mRows[0].mAssetID).hi = e->assetHi;
                 cAssetMetadata_s006708d0* meta = e->mpMeta;
-                mKeyB.lo = *(unsigned*)((char*)meta + 0x18);
-                mKeyB.hi = *(unsigned*)((char*)meta + 0x1c);
+                ((AssetKey&)mRows[0].mAuthorID).lo = *(unsigned*)((char*)meta + 0x18);
+                ((AssetKey&)mRows[0].mAuthorID).hi = *(unsigned*)((char*)meta + 0x1c);
                 String16* src = (String16*)((char*)meta + 8);
-                if (src != &mNameA) {
-                    mNameA.assign(src->mBegin, src->mEnd);
+                if (src != (String16*)&mRows[0].mAuthorName) {
+                    ((String16*)&mRows[0].mAuthorName)->assign(src->mBegin, src->mEnd);
                 }
                 wantOne = false;
             }
 
             if (wantTwo && e->assetLo == FUN_00550820(mpMetaThumb)->lo &&
                 e->assetHi == 0) {
-                mKeyC.lo = e->assetLo;
-                mKeyC.hi = e->assetHi;
+                ((AssetKey&)mRows[1].mAssetID).lo = e->assetLo;
+                ((AssetKey&)mRows[1].mAssetID).hi = e->assetHi;
                 cAssetMetadata_s006708d0* meta = e->mpMeta;
-                *(unsigned*)((char*)this + 0x48) = *(unsigned*)((char*)meta + 0x18);
-                *(unsigned*)((char*)this + 0x4c) = *(unsigned*)((char*)meta + 0x1c);
+                ((AssetKey&)mRows[1].mAuthorID).lo = *(unsigned*)((char*)meta + 0x18);
+                ((AssetKey&)mRows[1].mAuthorID).hi = *(unsigned*)((char*)meta + 0x1c);
                 String16* src = (String16*)((char*)meta + 8);
-                if (src != &mNameB) {
-                    mNameB.assign(src->mBegin, src->mEnd);
+                if (src != (String16*)&mRows[1].mAuthorName) {
+                    ((String16*)&mRows[1].mAuthorName)->assign(src->mBegin, src->mEnd);
                 }
                 wantTwo = false;
             }
@@ -745,20 +810,20 @@ void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
     }
 
     int next = mState;
-    switch (mState) {
+    switch ((int)mState) {
         case 1:
             if (wantPrimary) { next = 0; break; }
             if (mField70 == 0) {
                 const AssetKey& k1 = *FUN_00550800(mpMetaThumb);
-                bool r1 = FUN_00670370(k1.lo, k1.hi, &mKeyA);
+                bool r1 = FUN_00670370(k1.lo, k1.hi, &((AssetKey&)mRows[0].mAssetID));
                 const AssetKey& k2 = *FUN_00550820(mpMetaThumb);
-                bool r2 = FUN_00670370(k2.lo, k2.hi, &mKeyC);
+                bool r2 = FUN_00670370(k2.lo, k2.hi, &((AssetKey&)mRows[1].mAssetID));
                 if (!r1) {
                     next = 6;
-                    FUN_006707a0(0, 1, 1);
+                    SendIds(false, true, true);
                     break;
                 }
-                if (!r2) { next = 4; FUN_006707a0(0, 0, 1); break; }
+                if (!r2) { next = 4; SendIds(false, false, true); break; }
                 next = 8;
                 break;
             }
@@ -767,11 +832,11 @@ void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
             break;
         case 2:
             if (wantOne) { next = 0; break; }
-            if ((mKeyC.lo & mKeyC.hi) == 0xffffffffu) {
+            if ((((AssetKey&)mRows[1].mAssetID).lo & ((AssetKey&)mRows[1].mAssetID).hi) == 0xffffffffu) {
                 const AssetKey& k = *FUN_00550820(mpMetaThumb);
-                if (FUN_00670370(k.lo, k.hi, &mKeyC)) { next = 8; break; }
+                if (FUN_00670370(k.lo, k.hi, &((AssetKey&)mRows[1].mAssetID))) { next = 8; break; }
                 next = 4;
-                FUN_006707a0(0, 0, 1);
+                SendIds(false, false, true);
                 break;
             }
             next = 8;
@@ -815,101 +880,62 @@ void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
         if (changed) {
             int* mgr = (int*)GetManager();
             ((void(__thiscall*)(void*, void*, int, int, int, int))((void**)*mgr)[0x20 / 4])(
-                (void*)mgr, (void*)mpMetaThumb, 0, 0, 0, 0);
+                (void*)mgr, (void*)mpMetaThumb.get(), 0, 0, 0, 0);
         }
         if (mState == 8 || mState == 0) {
-            FUN_0066f9f0(0);
+            ShowParents(false);
         }
     }
 }
 
 // @ 0x00670eb0
-void GalaxyGameEntry::SetupPage(void* layout, cAssetMetadata_s006708d0* meta) {
-    cAssetMetadata_s006708d0* old = mpMetaThumb;
-    if (meta != old) {
-        if (meta) ((FnV1)((VObj*)meta)->vt[0])(meta);
-        mpMetaThumb = meta;
-        if (old) ((FnV1)((VObj*)old)->vt[1])(old);
-    }
+void GalaxyGameEntry::SetupPage(cSPUILayout* layout, SP::Pollen::cAssetMetadata* meta)
+{
+    mpMetaThumb = meta;
+    if (mpMetaThumb != 0)
+        mMessages.AddHandler(SP::MessageServer(), this, DAT_014008b4, 2);
 
-    if (mpMetaThumb != 0) {
-        void* server = SP_MessageServer();
-        *(void**)((char*)this + 0xb8) = server;
-        *(void**)((char*)this + 0xbc) = (char*)this + 4;
-        *(void**)((char*)this + 0xc0) = &DAT_014008b4;
-        *(int*)((char*)this + 0xc4) = 2;
-        *(int*)((char*)this + 0xc8) = 0;
-        if (server != 0) {
-            for (unsigned off = 0; off < 8; off += 4) {
-                ((void(__thiscall*)(void*, void*, void*))((void**)*(void**)server)[0x24 / 4])(
-                    server, (char*)this + 4, *(void**)((char*)&DAT_014008b4[0] + off));
-            }
-        }
-    }
-
-    if (layout != 0) {
-        FindAndSwap((void**)((char*)this + 0x74), layout, (void*)0x7ce7500);
-        if (*(void**)((char*)this + 0x74) != 0) {
-            ((void(__thiscall*)(void*, void*))((void**)*(void**)((char*)this + 0x74))[0x104 / 4])(
-                *(void**)((char*)this + 0x74), this);
-        }
-        FindAndSwap((void**)((char*)this + 0x78), layout, (void*)0x7e4d3f0);
-        if (*(void**)((char*)this + 0x78) != 0) {
-            ((void(__thiscall*)(void*, int, int))((void**)*(void**)((char*)this + 0x78))[0x7c / 4])(
-                *(void**)((char*)this + 0x78), 1, 0);
-        }
-        FindAndSwap((void**)((char*)this + 0x7c), layout, (void*)0x7c6d3c0);
-        FindAndSwap((void**)((char*)this + 0x80), layout, (void*)0x7e5fcf0);
-        FindAndSwap((void**)((char*)this + 0x84), layout, (void*)0x7e5fd08);
-        FindAndSwap((void**)((char*)this + 0x88), layout, (void*)0xe5a99ed4);
-        FindAndSwap((void**)((char*)this + 0x90), layout, (void*)0xb014f74c);
-        FindAndSwap((void**)((char*)this + 0x8c), layout, (void*)0xeebd36a1);
-        FindAndSwap((void**)((char*)this + 0x94), layout, (void*)0xe9079479);
-        FindAndSwap((void**)((char*)this + 0x98), layout, (void*)0x53d6fe4a);
-        FindAndSwap((void**)((char*)this + 0xa0), layout, (void*)0x7ce7460);
-        FindAndSwap((void**)((char*)this + 0xa8), layout, (void*)0x7ce7462);
-        FindAndSwap((void**)((char*)this + 0xb0), layout, (void*)0x7ce7461);
-        FindAndSwap((void**)((char*)this + 0x9c), layout, (void*)0x53d6fe3a);
-        FindAndSwap((void**)((char*)this + 0xa4), layout, (void*)0x7ce7450);
-        FindAndSwap((void**)((char*)this + 0xac), layout, (void*)0x7ce7452);
-        FindAndSwap((void**)((char*)this + 0xb4), layout, (void*)0x7ce7451);
+    if (layout != 0)
+    {
+        mpWindow74 = layout->FindWindowByID(0x7ce7500, true);
+        if (mpWindow74 != 0)
+            mpWindow74->AddProc(this);
+        mpWindow78 = layout->FindWindowByID(0x7e4d3f0, true);
+        if (mpWindow78 != 0)
+            mpWindow78->SetFlag(1, false);
+        mpWindow7c = layout->FindWindowByID(0x7c6d3c0, true);
+        mpWindow80 = layout->FindWindowByID(0x7e5fcf0, true);
+        mpWindow84 = layout->FindWindowByID(0x7e5fd08, true);
+        mpRowWindow88[0] = layout->FindWindowByID(0xe5a99ed4, true);
+        mpRowWindow90[0] = layout->FindWindowByID(0xb014f74c, true);
+        mpRowWindow88[1] = layout->FindWindowByID(0xeebd36a1, true);
+        mpRowWindow90[1] = layout->FindWindowByID(0xe9079479, true);
+        mpRowWindow98[0] = layout->FindWindowByID(0x53d6fe4a, true);
+        mpRowWindowA0[0] = layout->FindWindowByID(0x7ce7460, true);
+        mpRowWindowA8[0] = layout->FindWindowByID(0x7ce7462, true);
+        mpRowWindowB0[0] = layout->FindWindowByID(0x7ce7461, true);
+        mpRowWindow98[1] = layout->FindWindowByID(0x53d6fe3a, true);
+        mpRowWindowA0[1] = layout->FindWindowByID(0x7ce7450, true);
+        mpRowWindowA8[1] = layout->FindWindowByID(0x7ce7452, true);
+        mpRowWindowB0[1] = layout->FindWindowByID(0x7ce7451, true);
     }
 
     mField6c = 0;
-    mKeyA.lo = 0xffffffffu; mKeyA.hi = 0xffffffffu;
-    mKeyB.lo = 0xffffffffu; mKeyB.hi = 0xffffffffu;
-    if ((void*)((char*)((void**)gEmptyString16)) != (void*)((char*)this + 0x28)) {
-        mNameA.assign(((void**)gEmptyString16), ((void**)gEmptyString16));
+    mRows[0] = ParentRow();
+    mRows[1] = ParentRow();
+    mState = mig_0066f9f0::FUN_00670610(this);
+    mField70 = false;
+    if (mState == 0)
+    {
+        if (mpWindow74 != 0)
+            mpWindow74->SetFlag(2, false);
     }
-    mHaveNameA = 1;
-    mKeyC.lo = 0xffffffffu; mKeyC.hi = 0xffffffffu;
-    *(unsigned*)((char*)this + 0x48) = 0xffffffffu;
-    *(unsigned*)((char*)this + 0x4c) = 0xffffffffu;
-    if ((void*)((char*)((void**)gEmptyString16)) != (void*)((char*)this + 0x50)) {
-        mNameB.assign(((void**)gEmptyString16), ((void**)gEmptyString16));
-    }
-    mHaveNameB = 1;
-
-    int st = FUN_00670610(this);
-    mState = st;
-    mField70 = 0;
-    if (st == 0) {
-        if (*(void**)((char*)this + 0x74) != 0) {
-            ((void(__thiscall*)(void*, int, int))((void**)*(void**)((char*)this + 0x74))[0x7c / 4])(
-                *(void**)((char*)this + 0x74), 2, 0);
-        }
-        return;
-    }
-    if (st == 8) {
-        FUN_0066f9f0(0);
-        return;
-    }
-    void* auth = SP_AuthManager();
-    if (((unsigned char(__thiscall*)(void*))((void**)*(void**)auth)[0x24 / 4])(auth)) {
-        FUN_0066f9f0(1);
-        return;
-    }
-    FUN_006707a0(mState & 1, (mState >> 1) & 1, (mState >> 2) & 1);
+    else if (mState == 8)
+        ShowParents(false);
+    else if (IsLoggedIn(SP::Pollen::AuthManager()))
+        ShowParents(true);
+    else
+        SendIds((mState & 1) != 0, ((mState >> 1) & 1) != 0, ((mState >> 2) & 1) != 0);
 }
 
 // ---- 0x00671440 : message handler (complete, non-matching) ------------
@@ -1791,6 +1817,22 @@ extern "C" bool __stdcall FUN_00675700(int a4)
 }  // namespace mig_00675700
 
 // ===== migrated from match/slices/s006775f0/s006775f0.cpp =====
+struct CPL { void SetFlag(bool b); };                                    // defined in Spui/_at_00820000.cpp
+struct Variant_s0082_8c30;
+class IRef;
+class cEntryMap { public: bool Set(unsigned int key, const Variant_s0082_8c30* value, unsigned int flags, IRef* ref); };   // defined in Spui/SPUIPropertyLayout.cpp
+struct PropVal_5a74d0 : EA::Variant { PropVal_5a74d0(const cWString& text); };   // defined in SPEditors/SPEditorComplexityMeter.cpp
+unsigned int ColorRGBToU32(const float* c);
+void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char useChildren);
+extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, UIWindowInterface* w, char useChildren) throw(...);
+namespace SP {
+extern "C" bool GetPropertyAsText(const cPropertyList* list, unsigned int key, cString* out) throw(...);
+}
+namespace mig_006775f0 {
+struct SlotEnt : EA::ResourceMan::Key {};
+bool __cdecl GetFloatArray(void* list, unsigned int key, unsigned int* count, SlotEnt** keys);   // 0x006a0ae0: gets an array of keys, despite the name
+}
+
 namespace mig_006775f0 {
 
 typedef unsigned int uint32_t;
@@ -1803,18 +1845,6 @@ extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, uint3
 inline const unsigned& MaxU(const unsigned& a, const unsigned& b) { return (a < b) ? b : a; }
 
 struct CamObj0;
-struct RectF {
-    float mLeft, mTop, mRight, mBottom;
-    int Contains(float x, float y);
-};
-
-struct Vector2_s006775f0 {
-    float x, y;
-    Vector2_s006775f0() {}
-    Vector2_s006775f0(float px, float py) { x = px; y = py; }
-    Vector2_s006775f0(const Vector2_s006775f0& o) { x = o.x; y = o.y; }
-};
-
 struct RefObj {
     virtual void AddRef();
     virtual void Release();
@@ -1847,110 +1877,15 @@ struct RefObj {
     virtual void HandleSelect(void*);
 };
 
-struct CamObj0 {
-    virtual void c00(); virtual void c01(); virtual void c02(); virtual void c03();
-    virtual void c04(); virtual void c05(); virtual void c06(); virtual void c07();
-    virtual void c08(); virtual void c09(); virtual void c0A(); virtual void c0B();
-    virtual void c0C(); virtual void c0D(); virtual void c0E(); virtual void c0F();
-    virtual void c10(); virtual void c11(); virtual void c12(); virtual void c13();
-    virtual void c14(); virtual void c15(); virtual void c16(); virtual void c17();
-    virtual void c18(); virtual void c19(); virtual void c1A(); virtual void c1B();
-    virtual void c1C(); virtual void c1D(); virtual void c1E(); virtual void c1F();
-    virtual void c20(); virtual void c21(); virtual void c22(); virtual void c23();
-    virtual void c24(); virtual void c25(); virtual void c26(); virtual void c27();
-    virtual void c28(); virtual void c29(); virtual void c2A(); virtual void c2B();
-    virtual void c2C(); virtual void c2D(); virtual void c2E(); virtual void c2F();
-    virtual void c30();
-    virtual void ShowVec(Vector2_s006775f0 v, Vector2_s006775f0* out);
-    virtual void c50(); virtual void c51(); virtual void c52(); virtual void c53();
-    virtual void c54(); virtual void c55(); virtual void c56(); virtual void c57();
-    virtual void SetThing(void*);
-};
+typedef EA::ResourceMan::Key Key;
+typedef EA::RectT<float> Rect;
+typedef EA::Point2DT<float> Point;
 
-struct LayoutWin {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v0A(); virtual void v0B();
-    virtual void v0C(); virtual void v0D();
-    virtual void* GetRect();
-    virtual void v0F(); virtual void v10(); virtual void v11(); virtual void v12();
-    virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16();
-    virtual void SetImage(uint32_t);
-    virtual void v18b(); virtual void v19b(); virtual void v19c();
-    virtual void Move(struct RectF*);
-    virtual void v1Cb(); virtual void v1Db(); virtual void v1Eb();
-    virtual void SetState(int a, int b);
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
-    virtual void v28(); virtual void v29(); virtual void v2A(); virtual void v2B();
-    virtual void v2C(); virtual void v2D(); virtual void v2E(); virtual void v2F();
-    virtual void v30();
-    virtual void ShowVec2(Vector2_s006775f0 v, void* p);
-};
-
-class cSPUILayout_s006775f0 { public:
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05();
-    LayoutWin* FindWindowByID(int id, int b);
-};
-
-struct Key { uint32_t instanceID; uint32_t typeID; uint32_t groupID; };
-
-struct PropMgr {
-    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
-    virtual void p04(); virtual void p05(); virtual void p06(); virtual void p07();
-    virtual void p08(); virtual void p09(); virtual void p0A();
-    virtual bool GetOrCreate(uint32_t id, uint32_t group, void* out);
-};
-
-void* __cdecl GetPropertyManager();
-bool  __cdecl GetPropertyAsText(void* src, uint32_t key, void* dst);
-struct SlotEnt { uint32_t a, b, c; };
-bool  __cdecl GetFloatArray(void* src, uint32_t key, uint32_t* cnt, SlotEnt** dst);
-
-struct String16 {
-    char pad[16];
-    String16();
-    ~String16();
-    const wchar_t* c_str();
-};
-
-struct StrTemp {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacityEnd;
-    void RangeInitialize(const wchar_t* psz);
-    ~StrTemp() {
-        if ((((int)((char*)mpCapacityEnd - (char*)mpBegin)) & -2) > 2 && mpBegin)
-            operator delete[](mpBegin);
-    }
-};
-
-void* gpEmptyVec;
-
-struct VecB {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacityEnd;
-    VecB() { mpBegin = &gpEmptyVec; mpEnd = &gpEmptyVec; mpCapacityEnd = (char*)&gpEmptyVec + 2; }
-    ~VecB() {
-        if ((((int)((char*)mpCapacityEnd - (char*)mpBegin)) & -2) > 2 && mpBegin)
-            operator delete[](mpBegin);
-    }
-    void clear() {
-        if (mpBegin != mpEnd) {
-            *(unsigned short*)mpBegin = 0;
-            mpEnd = mpBegin;
-        }
-    }
-    void assign(const wchar_t*);
-};
-
-struct Variant_s006775f0 {
-    char pad[12];
-    int  mFlags;
-    void Init(StrTemp* arg);
-    void Destruct(int a);
+// EA::RectT<float> with the copy constructors the shared header leaves out: retail copies it one float at a time.
+struct FloatRect : Rect {
+    FloatRect(const Rect& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
+    FloatRect(const FloatRect& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
+    float GetWidth() const { return mRight - mLeft; }
 };
 
 struct IWinProcVt {
@@ -1965,48 +1900,36 @@ struct RefCountVt {
 
 class cSPUIPropertyLayout_s006775f0 : public IWinProcVt, public RefCountVt { public:
     char pad8[4];
-    cSPUILayout_s006775f0 mLayout;
-    char pad10[0x14];
+    cSPUILayout mLayout;
     char pad24[0x54];
-    void SetFlag(bool b);
-    void SetCargoKey(uint32_t a, uint32_t b);
     cSPUIPropertyLayout_s006775f0();
     ~cSPUIPropertyLayout_s006775f0();
 };
 
-void __cdecl DoScreenThing(void* a, void* b, void* c);
-void __cdecl GetBoundingScreenRect(void* rect, void* w);
-uint32_t __cdecl FloatToByte(void* v);
-void __cdecl VisitWindowTreeDepthFirst(void* root, bool(__cdecl*cb)(RefObj*, void*), void* ctx);
 void* __cdecl CopyPtrs(void* dst, void* src, uint32_t n);
 bool  __cdecl ThingIsA(void* p);
 
-extern float gS1471064;
-extern float gS1485378;
-extern float gS1486110;
+extern float gS1485378;   // 0.0f
+extern float gS1486110;   // 5.0f: the gap between the window and its anchor
 
 struct cSpaceInventory : cSPUIPropertyLayout_s006775f0 {
-    struct RcN { RefObj* p; RcN() : p(0) {} ~RcN() { if (p) p->Release(); }
-                  void reset() { RefObj* q = p; if (q) { p = 0; q->Release(); } } };
-    RcN      m78;
-    RcN      m7c;
-    RcN      m80;
-    VecB     mVec84;
-    char     pad90[4];
-    int      m94;
-    bool     mb98;
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow;
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow7c;
+    EA::AutoRefCount<SP::cPropertyList> mpProperties;
+    WideText mName;
+    int      mItemType;
+    bool     mbPopupPosition;
     char     pad99[3];
-    uint32_t m9c;
+    uint32_t mItemID;
 
     cSpaceInventory();
     ~cSpaceInventory();
-    void Update(bool bEnable, Key* key, uint32_t c);
+    void Update(bool bShow, const Key* pKey, ::UIWindowInterface* pAnchor);
     bool HandleMsgA(uint32_t a, uint32_t b, uint32_t c, uint32_t d);
     bool HandleMsgB(uint32_t a, uint32_t b, uint32_t c);
     void SetMaxCargoAmount(uint32_t n);
     void ShowInv(uint32_t a);
-    void SelectItem(LayoutWin* w, Key* key);
-    void DoLayoutThing(void* a, Variant_s006775f0* v, int b, int c);
+    void SelectItem(EA::UTFWin::IWindow* pWindow, const Key* pKey);
 };
 
 extern "C" bool __stdcall ShowThing(uint32_t a, uint32_t b, uint32_t c);
@@ -2015,9 +1938,9 @@ extern uint32_t g_152976c;
 // @ 0x006775f0
 cSpaceInventory::cSpaceInventory()
 {
-    m9c = 0;
+    mItemID = 0;
     uint32_t group = g_152976c;
-    mb98 = 1;
+    mbPopupPosition = 1;
     ((::cSPUIPropertyLayout_s0082_7fa0*)this)->SetCargoKey(0x646739ac, group);
     SetMaxCargoAmount(0x125f2c4f);
 }
@@ -2028,170 +1951,143 @@ cSpaceInventory::~cSpaceInventory()
 }
 
 // @ 0x00677700
-void cSpaceInventory::Update(bool bEnable, Key* key, uint32_t c)
+void cSpaceInventory::Update(bool bShow, const Key* pKey, ::UIWindowInterface* pAnchor)
 {
-    m9c = key->instanceID;
-    if (m78.p)
+    mItemID = pKey->mInstance;
+    if (mpWindow == 0)
+        return;
+    ((::CPL*)this)->SetFlag(bShow);
+    if (!bShow)
+        return;
+
+    if (mpWindow->GetParent() != 0)
+        mpWindow->GetParent()->ChildToFront(mpWindow);
+
+    if (SP::PropertyManager()->GetPropertyList(pKey->mInstance, pKey->mGroup, mpProperties.AsPPTypeParam()))
     {
-        SetFlag(bEnable);
-        if (bEnable)
+        SP::cString text;
+        mName.clear();
+        if (SP::GetPropertyAsText(mpProperties, 0x54d95160, &text))
         {
-            if (m78.p->GetCam()) {
-                CamObj0* pCam = m78.p->GetCam();
-                pCam->SetThing(m78.p);
-            }
-            RcN* pSel = &m80;
-            PropMgr* pMgr = (PropMgr*)SP::PropertyManager();
-            pSel->reset();
-            if (pMgr->GetOrCreate(key->instanceID, key->groupID, pSel))
             {
-                String16 str;
-                mVec84.clear();
-                if (GetPropertyAsText(pSel->p, 0x54d95160, &str))
-                {
-                    {
-                        StrTemp t2;
-                        const wchar_t* psz = str.c_str();
-                        t2.mpBegin = 0; t2.mpEnd = 0; t2.mpCapacityEnd = 0;
-                        t2.RangeInitialize(psz);
-                        Variant_s006775f0 v;
-                        v.Init(&t2);
-                        DoLayoutThing((void*)0x6036c70, &v, 1, 0);
-                        if (v.mFlags & 4)
-                            v.Destruct(0);
-                    }
-                    mVec84.assign(str.c_str());
-                }
-                uint32_t color[4];
-                if (SP::GetPropertyAsColorRGB((const SP::cPropertyList*)pSel->p, 0xd4f639cd, &color))
-                {
-                    uint32_t colorByte = FloatToByte(&color);
-                    LayoutWin* w1 = (LayoutWin*)((::cSPUILayout*)&mLayout)->FindWindowByID(0x54f63a3e, 1);
-                    if (w1)
-                        w1->SetImage(colorByte);
-                    LayoutWin* w2 = (LayoutWin*)((::cSPUILayout*)&mLayout)->FindWindowByID(0x667d3f8, 1);
-                    if (w2)
-                        w2->SetImage(colorByte);
-                }
-                LayoutWin* w3 = (LayoutWin*)((::cSPUILayout*)&mLayout)->FindWindowByID(0x603a678, 1);
-                if (w3)
-                {
-                    Key key2;
-                    key2.instanceID = 0; key2.typeID = 0; key2.groupID = 0;
-                    if (SP::GetPropertyAsKey_006a1250((const SP::cPropertyList*)pSel->p, 0x54d95162, &key2))
-                        SelectItem(w3, &key2);
-                }
-                m94 = 0;
-                if (SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)pSel->p, 0x54d95164, (unsigned int*)&m94))
-                {
-                    int page = 0;
-                    switch (m94)
-                    {
-                        case (int)0xa426730b: page = 0x6133600; break;
-                        case (int)0xad56080c: page = 0x6133601; break;
-                        case (int)0xf71fa311: page = 0x6133602; break;
-                        case (int)0xbeb528cb: page = 0x6133603; break;
-                        case (int)0x2db6dad3: page = 0x6133604; break;
-                    }
-                    for (int id = 0x6133600; id < 0x6133605; ++id)
-                    {
-                        LayoutWin* w = (LayoutWin*)((::cSPUILayout*)&mLayout)->FindWindowByID(id, 1);
-                        if (w) {
-                            bool bSel = (id == page);
-                            w->SetState(1, bSel);
-                        }
-                    }
-                }
-                float fWidth = 0.0f;
-                uint32_t count = 0;
-                SlotEnt* arr = 0;
-                GetFloatArray(pSel->p, 0x54d95163, &count, &arr);
-                int nSkip = 4 - (int)count;
-                for (int i = 0; i < 4; ++i)
-                {
-                    bool bValid = (i >= nSkip);
-                    LayoutWin* w = (LayoutWin*)((::cSPUILayout*)&mLayout)->FindWindowByID(0x4c01bbe + i, 1);
-                    if (w)
-                    {
-                        RectF* r = (RectF*)w->GetRect();
-                        fWidth = r->mRight - r->mLeft;
-                        w->SetState(1, bValid);
-                    }
-                    if (bValid)
-                    {
-                        RcN sel2;
-                        PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
-                        sel2.reset();
-                        if (pm2->GetOrCreate(arr[i - nSkip].a, 0x449505af, &sel2))
-                        {
-                            Key k2;
-                            k2.instanceID = 0; k2.typeID = 0; k2.groupID = 0;
-                            if (SP::GetPropertyAsKey_006a1250((const SP::cPropertyList*)sel2.p, 0xd4d959e2, &k2))
-                                SelectItem(w, &k2);
-                            if (m7c.p)
-                                w->SetState(0x10, 0);
-                        }
-                    }
-                }
-                {
-                    LayoutWin* wa = (LayoutWin*)((::cSPUILayout*)&mLayout)->FindWindowByID(0x54f63a3e, 1);
-                    uint32_t kk = 0;
-                    switch ((int)count)
-                    {
-                        case 1: kk = 0xd570ede2; break;
-                        case 2: kk = 0xd570ede1; break;
-                        case 3: kk = 0xd570ede0; break;
-                    }
-                    if (kk)
-                    {
-                        LayoutWin* wb = (LayoutWin*)((::cSPUILayout*)&mLayout)->FindWindowByID((int)kk, 1);
-                        if (wb && wa)
-                        {
-                            if (fWidth > gS1485378)
-                            {
-                                RectF* r1p = (RectF*)wb->GetRect();
-                                RectF rc1 = *r1p;
-                                RectF* r2 = (RectF*)wa->GetRect();
-                                float width1 = rc1.mRight - rc1.mLeft;
-                                float width2 = r2->mRight - r2->mLeft;
-                                float vx = (width2 - width1) * gS1471064 - (float)(3 - (int)count) * fWidth;
-                                RectF nr;
-                                nr.mLeft = vx; nr.mTop = rc1.mTop;
-                                nr.mRight = width1 + vx; nr.mBottom = rc1.mBottom;
-                                wb->Move(&nr);
-                            }
-                        }
-                    }
-                }
+                WideText name(text.c_str());
+                PropVal_5a74d0 value((const cWString&)name);
+                ((::cEntryMap*)this)->Set(0x6036c70, (const Variant_s0082_8c30*)&value, 1, 0);
             }
-            if (c && m78.p && m78.p->GetCam())
+            mName = text.c_str();
+        }
+
+        cSPColorRGB color;
+        if (SP::GetPropertyAsColorRGB(mpProperties, 0xd4f639cd, &color))
+        {
+            unsigned int shade = ColorRGBToU32(&color.x);
+            EA::UTFWin::IWindow* pWindow = mLayout.FindWindowByID(0x54f63a3e, true);
+            if (pWindow != 0)
+                pWindow->SetShadeColor(shade);
+            pWindow = mLayout.FindWindowByID(0x667d3f8, true);
+            if (pWindow != 0)
+                pWindow->SetShadeColor(shade);
+        }
+
+        EA::UTFWin::IWindow* pImage = mLayout.FindWindowByID(0x603a678, true);
+        if (pImage != 0)
+        {
+            Key image;
+            if (SP::GetPropertyAsKey_006a1250(mpProperties, 0x54d95162, &image))
+                SelectItem(pImage, &image);
+        }
+
+        mItemType = 0;
+        if (SP::GetPropertyAsKeyInstance(mpProperties, 0x54d95164, (unsigned int*)&mItemType))
+        {
+            int shown = 0;
+            switch (mItemType)
             {
-                if (!mb98)
+                case (int)0xa426730b: shown = 0x6133600; break;
+                case (int)0xad56080c: shown = 0x6133601; break;
+                case (int)0xf71fa311: shown = 0x6133602; break;
+                case (int)0xbeb528cb: shown = 0x6133603; break;
+                case (int)0x2db6dad3: shown = 0x6133604; break;
+            }
+            for (int id = 0x6133600; id < 0x6133605; ++id)
+            {
+                EA::UTFWin::IWindow* pWindow = mLayout.FindWindowByID(id, true);
+                if (pWindow != 0)
+                    pWindow->SetFlag(1, id == shown);
+            }
+        }
+
+        float width = 0.0f;
+        SlotEnt* items = 0;
+        int count = 0;
+        GetFloatArray(mpProperties, 0x54d95163, (unsigned int*)&count, &items);
+        int first = 4 - count;
+        for (int i = 0; i < 4; ++i)
+        {
+            bool bUsed = i >= first;
+            EA::UTFWin::IWindow* pWindow = mLayout.FindWindowByID(0x4c01bbe + i, true);
+            if (pWindow != 0)
+            {
+                const Rect& area = pWindow->GetPhysicalArea();
+                width = area.mRight - area.mLeft;
+                pWindow->SetFlag(1, bUsed);
+            }
+            if (bUsed)
+            {
+                EA::AutoRefCount<SP::cPropertyList> pItem;
+                if (SP::PropertyManager()->GetPropertyList(items[i - first].mInstance, 0x449505af, pItem.AsPPTypeParam()))
                 {
-                    RectF rect;
-                    GetBoundingScreenRect(&rect, (void*)c);
-                    RectF* r = (RectF*)m78.p->GetRect2();
-                    float width = r->mRight - r->mLeft + gS1486110;
-                    float fx;
-                    if (rect.mLeft >= width)
-                        fx = rect.mLeft - width;
-                    else
-                        fx = rect.mRight + gS1486110;
-                    float fy = rect.mTop + (rect.mBottom - rect.mTop) * gS1471064
-                               - (r->mBottom - r->mTop) * gS1471064;
-                    Vector2_s006775f0 vv(fx, fy);
-                    Vector2_s006775f0 pos;
-                    m78.p->GetCam()->ShowVec(vv, &pos);
-                    m78.p->SetView(pos.x, pos.y);
-                }
-                else
-                {
-                    DoScreenThing((void*)c, m78.p, 0);
+                    Key image;
+                    if (SP::GetPropertyAsKey_006a1250(pItem, 0xd4d959e2, &image))
+                        SelectItem(pWindow, &image);
+                    if (mpWindow7c != 0)
+                        pWindow->SetFlag(0x10, false);
                 }
             }
-            Refresh();
+        }
+
+        EA::UTFWin::IWindow* pFrame = mLayout.FindWindowByID(0x54f63a3e, true);
+        EA::UTFWin::IWindow* pBar = 0;
+        switch (count)
+        {
+            case 1: pBar = mLayout.FindWindowByID(0xd570ede2, true); break;
+            case 2: pBar = mLayout.FindWindowByID(0xd570ede1, true); break;
+            case 3: pBar = mLayout.FindWindowByID(0xd570ede0, true); break;
+        }
+        if (pBar != 0 && pFrame != 0 && width > gS1485378)
+        {
+            FloatRect bar = pBar->GetPhysicalArea();
+            FloatRect frame = pFrame->GetPhysicalArea();
+            FloatRect area = bar;
+            area.mLeft = (frame.GetWidth() - bar.GetWidth()) * g_fHalf - (float)(3 - count) * width;
+            area.mRight = area.mLeft + bar.GetWidth();
+            pBar->SetPhysicalArea(area);
         }
     }
+
+    if (pAnchor != 0 && mpWindow != 0 && mpWindow->GetParent() != 0)
+    {
+        if (mbPopupPosition)
+            PositionPopupWindow(pAnchor, (::UIWindowInterface*)mpWindow.get(), false);
+        else
+        {
+            Rect anchor;
+            SPUIHelpers_GetBoundingScreenRect_00808d20(&anchor.mLeft, pAnchor, false);
+            const Rect& area = mpWindow->GetPhysicalArea();
+            float offset = area.mRight - area.mLeft + gS1486110;
+            float x;
+            if (anchor.mLeft >= offset)
+                x = anchor.mLeft - offset;
+            else
+                x = anchor.mRight + gS1486110;
+            // On its own line: retail adds it into the top edge's register.
+            float halfHeight = (anchor.mBottom - anchor.mTop) * g_fHalf;
+            float y = anchor.mTop + halfHeight - (area.mBottom - area.mTop) * g_fHalf;
+            Point position = mpWindow->GetParent()->ScreenToWindow(Point(x, y));
+            mpWindow->SetPhysicalPosition(position.x, position.y);
+        }
+    }
+    Refresh();
 }
 
 // @ 0x00677d90
@@ -2199,11 +2095,8 @@ bool cSpaceInventory::HandleMsgA(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 {
     bool r = ShowThing(a, 1, 1);
     ShowInv(b);
-    Key key;
-    key.instanceID = d;
-    key.typeID = 0xb1b104;
-    key.groupID = 0xf865c777;
-    Update(1, &key, 0);
+    Key key(d, 0xb1b104, 0xf865c777);
+    Update(true, &key, 0);
     return r;
 }
 
@@ -2212,11 +2105,8 @@ bool cSpaceInventory::HandleMsgB(uint32_t a, uint32_t b, uint32_t c)
 {
     bool r = ShowThing(a, 1, 1);
     ShowInv(b);
-    Key key;
-    key.instanceID = c;
-    key.typeID = 0xb1b104;
-    key.groupID = 0xf865c777;
-    Update(1, &key, 0);
+    Key key(c, 0xb1b104, 0xf865c777);
+    Update(true, &key, 0);
     return r;
 }
 

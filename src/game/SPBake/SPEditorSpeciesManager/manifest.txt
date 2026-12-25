@@ -132,3 +132,5 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?ExtractParameters@cSpeciesSummarizer@SP@@UBE_NABVKey@ResourceMan@EA@@AAV?$vector@UDeclareParam@FunctionalMatch@SP@@Usp_vector_allocator@eastl@@@eastl@@@Z  004dc950  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?HandleMessage@cSPEditorSpeciesManager_s004d_c660@SP@@QAE_NHPAX@Z  004dcee0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?ExtractParameters@cPlantSummarizer@SP@@UBE_NABVKey@ResourceMan@EA@@AAV?$vector@UDeclareParam@FunctionalMatch@SP@@Usp_vector_allocator@eastl@@@eastl@@@Z  004dc760  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetReplacementKeyForArchetype@cSPEditorSpeciesManager_s004d_f2d0@SP@@QAE_NABVKey@ResourceMan@EA@@PAUcSpeciesArchetype_s004d_f2d0@2@AAV345@@Z  004df830  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ??0cSpeciesProfile@@QAE@ABUResKey@@_N@Z  004d3dd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
