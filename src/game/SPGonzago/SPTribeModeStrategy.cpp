@@ -418,6 +418,7 @@ struct CInfoBlock {                                           // result payload 
     float    m10;                                             // +0x10
     float    m14;                                             // +0x14
     int      m18;                                             // +0x18
+    void     Set08(uint32_t value) { m08 = (int)value; }
 };
 struct CRetObj {                                              // object returned by FUN_007ec160
     uint32_t   pad00[0xc / 4];
@@ -5928,7 +5929,7 @@ NOINLINE void FUN_00cd5200()
 }
 
 // @ 0x00cd52e0
-NOINLINE void* __stdcall FUN_00cd52e0(void* a, float b, float c, float d)
+NOINLINE void* __stdcall FUN_00cd52e0(void* a, cSPVector3 position)
 {
     void* result = 0;
     char* tr = (char*)((CActor_s00cd_45c0*)SP::NounManager())->FUN_00bfc5f0();
@@ -5940,11 +5941,10 @@ NOINLINE void* __stdcall FUN_00cd52e0(void* a, float b, float c, float d)
             uint64_t t = ((CTimeMgr*)SP::GameTimeManager())->FUN_00b316c0();
             r->mpInfo->m00 = (int)__aulldiv(t, 1000);
             r->mpInfo->m04 = (*(int(__fastcall**)(char*))(*(int*)tr + 0x74))(tr);
-            float sp = ((CActor_s00cd_45c0*)(tr + 0x20c))->FUN_00cee380();
-            r->mpInfo->m08 = (uint32_t)sp;
-            r->mpInfo->m0c = b;
-            r->mpInfo->m10 = c;
-            r->mpInfo->m14 = d;
+            r->mpInfo->Set08((uint32_t)((CActor_s00cd_45c0*)(tr + 0x20c))->FUN_00cee380());
+            r->mpInfo->m0c = position.x;
+            r->mpInfo->m10 = position.y;
+            r->mpInfo->m14 = position.z;
             r->mpInfo->m18 = (int)FUN_00458a40(FUN_00b6f0c0(*(int*)(tr + 0x234)));
         }
     }

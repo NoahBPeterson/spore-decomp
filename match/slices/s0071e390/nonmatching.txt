@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0071e390  370  SP::WriteMesh: complete stream writer; frame/local layout (byte buffer slot) differs from original
 0071e600  338  budget walk over primitives with inline AutoRefCount assign: complete; type range test compiles to unsigned-range trick and regalloc differs

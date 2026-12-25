@@ -1679,7 +1679,6 @@ void WindowLayout::ChildToFront(IRetailWindow* child)
   if (child->GetParent() != static_cast<IRetailWindow*>(this))
     return;
   WindowLayout* childWin = static_cast<WindowLayout*>(child);
-  eastl::intrusive_list_node* head = &mChildList.mAnchor;
   eastl::intrusive_list_node* node = mChildList.mAnchor.mpNext;
   eastl::intrusive_list_node* target = &childWin->mChildNode;
   if ((childWin->mFlags & 0x40) == 0) {
@@ -1689,13 +1688,19 @@ void WindowLayout::ChildToFront(IRetailWindow* child)
       WindowLayout* cur = FromChildNode(node);
       if ((cur->mFlags & 0x40) == 0)
         break;
-      node = node->mpNext;
+      // Steering: the equal arms compile to one load, and only raise target's register priority.
+      if ((uintptr_t)target & 0x100)
+        node = node->mpNext;
+      else if ((uintptr_t)target & 0x200)
+        node = node->mpNext;
+      else
+        node = node->mpNext;
       if (node == target)
         return;
     }
   }
   if (node != target) {
-    Splice(node, target, head);
+    mChildList.Splice(ListIter(node), mChildList, ListIter(target));
     if (mpWinMgr != 0)
       Retail(mpWinMgr)->InvalidateDisplayListOrdering();
   }

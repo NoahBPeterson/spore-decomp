@@ -22,7 +22,6 @@
 0109fb70  0  other: restored from match/slices/s0109f870/s0109f870.cpp; flags: /vc71 /O2 /MD /Gy /EHsc /TP
 01091670  0  other: restored from match/slices/s01090a70/s01090a70.cpp; flags: /vc71 /O2 /MD /Gy /TP
 010938e0  2109  completesame 14 call targets as the original, frame/regalloc and x87 scheduling differ (older cl); flags: /O2 /MD /Gy /TP /fp:fast /GS-
-010971f0 0 regalloc:(no /EHsc: retail has no EH frame around the new). hkString::memCpy of everything past the hkReferencedObject header, then clone m_savedMotion; 100 vs 102 bytes. Retail loads m_savedMotion into eax and copies it to ecx for the virtual call; ours loads ecx directly. A local (hkRigidMotion* or hkMotion*), a reference, a condition declaration, a static_cast to hkMotion and a C cast don't change it.; flags: /vc71 /O2 /MD /Gy /TP
 01098140  0  other: restored from match/slices/s01097170/s01097170.cpp; flags: /vc71 /O2 /MD /Gy /EHsc /TP
 0109a200  872  stepCollide: complete reconstruction (ours 1265 vs original 1169 bytes; the inlined hkArray/allocator and monitor-stream codegen differ throughout)difftest FAIL (5/5 valid inputs mismatched; first at memory pool @40010170); flags: /vc71 /O2 /MD /Gy /EHsc /TP
 0109b490 1892 complete executeAllPending; zero constant hoisted into ebx and this kept in edi (orig: this in ebx, no hoist), case blocks laid out after the epilogue in the original; 2092 vs 2182 code bytes [equiv: WEAK (247 valid inputs, 24.0% coverage)]; flags: /vc71 /O2 /MD /Gy /TP

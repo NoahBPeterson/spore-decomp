@@ -2822,8 +2822,8 @@ extern "C" int* FUN_00e52910_s00e7_ce10(int handle);                          //
 extern "C" void  FUN_00e57170_s00e7_ce10(int id, float v);                     // 0x00e57170 set
 struct IVec; IVec* FUN_00e394f0(unsigned int id, Vector3* a, Vector3* b, Vector3* c, Vector3* d); // 0x00e394f0
 __forceinline void FUN_00e394f0(u32 id, void* a, void* b, void* c, void* d) { FUN_00e394f0(id, (Vector3*)a, (Vector3*)b, (Vector3*)c, (Vector3*)d); }
-void FUN_00e7d070(int handle, int param_1, float param_2);          // 0x00e7d070 (EAX ABI)
-void FUN_00e7d760(void* self, int a, int b, float f);               // 0x00e7d760 (ESI/EDI ABI)
+static __declspec(noinline) void FUN_00e7d070(int handle, int param_1, float param_2);          // 0x00e7d070 (EAX ABI)
+static __declspec(noinline) void FUN_00e7d760(void* self, int a, int b, float f);               // 0x00e7d760 (ESI/EDI ABI)
 // ---- items of slice s00e7ce10 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -10997,7 +10997,7 @@ static __forceinline bool IsPlantFood(const SP::cSPCellData* definition, int kin
 }
 
 // @ 0x00e7d070
-void FUN_00e7d070(int handle, int kind, float arg)
+static __declspec(noinline) void FUN_00e7d070(int handle, int kind, float arg)
 {
     if (gspCellGame->mAvatarCellIndex == 0)
         return;
@@ -11185,7 +11185,7 @@ void FUN_00e7d720(u8 skipResize)
 }
 
 // @ 0x00e7d760
-void FUN_00e7d760(void* self, int a, int b, float f)
+static __declspec(noinline) void FUN_00e7d760(void* self, int a, int b, float f)
 {
     if (I(self, 0) == gspCellGame->mAvatarCellIndex) {
         FUN_00e7d070(a, b, f);
@@ -11195,24 +11195,28 @@ void FUN_00e7d760(void* self, int a, int b, float f)
     ConstructHandle(ref);
     void* ent = (void*)FUN_00e4cc40(I(self, 0x108), ref);
     int* e = FUN_00e52910_s00e7_ce10((int)ent);
+    // Only one kind does anything. The other cases store an unused flag (steering) so that the
+    // compiler keeps retail's range check and jump table; retail does not show which values
+    // up to 0x1001 it lists, so 0 stands for them.
+    bool ignored = false;
     switch (*e) {
     case SP::kAIEater:
         SP::sOnEatEater(self, b, f);
         break;
-    case SP::kAINone:
-    case SP::kAIPartsBased:
-    case SP::kAISlowSeek:
-    case SP::kAIOrbit:
-    case SP::kAIChomp:
-    case SP::kAICannon:
-    case SP::kAIParasite:
-    case SP::kAICaterpillar:
-    case SP::kAIWaterBalloon:
-    case SP::kAIMosquito:
-    case SP::kAIDragon:
-        // No reaction. Retail's switch table still tells these apart from the types it does not handle.
-        if (self == 0)
-            break;
+    case 0:
+    case 0x1001:
+        ignored = true;
+        break;
+    case 0x1003:
+    case 0x1004:
+    case 0x1005:
+    case 0x1007:
+    case 0x1008:
+    case 0x1009:
+    case 0x100c:
+    case 0x100d:
+    case 0x100e:
+        ignored = true;
         break;
     }
     ReleaseHandle(ref);
@@ -11221,11 +11225,18 @@ void FUN_00e7d760(void* self, int a, int b, float f)
 // @ 0x00e7d800
 __declspec(noinline) void FUN_00e7d800(int hCell, int a2, int a3, char a4, float dt)
 {
-    char* c = gspCellGame->mCellPool.GetSafe(hCell);
+    cObjectPool* cells = &gspCellGame->mCellPool;
+    char* c;
+    // Steering: the equal arms compile to one call, and only keep a3 in a register from the start.
+    if (a3 & 0x100)
+        c = cells->GetSafe(hCell);
+    else
+        c = cells->GetSafe(hCell);
     if (c == 0 || a4 == 0)
         return;
     FUN_00e7d760(c, a3, a2, dt);
-    char* p = gspCellGame->mCellPool.Get(hCell);
+    cObjectPool* eaten = &gspCellGame->mCellPool;
+    char* p = eaten->Get(hCell);
     int e = SP::StaticResourceHandle(0x17);
     if (I(p, 0x108) == e) {
         e = SP::StaticResourceHandle(0x16);

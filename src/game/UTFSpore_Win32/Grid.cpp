@@ -8035,69 +8035,6 @@ bool WinGrid_s0097_6f90::Shutdown()
     return WindowShutdown();
 }
 
-// @ 0x00977830
-bool WinGrid_s0097_6f90::SetDefaultTextColorByColumns(uint index, int start, int count, uint color)
-{
-    if (index >= 8)
-        return false;
-
-    bool ok = true;
-    int end = start + count;
-    for (int col = start; col < end; ++col) {
-        FmtTree_s0097_6f90* fmt = &mFmtRow;
-
-        // lower_bound on the outer row map for row==0
-        byte* rn = B(fmt->anchor.parent);
-        RBN_s0097_6f90* cand = &fmt->anchor;
-        while (rn) {
-            if (((RowNode_s0097_6f90*)rn)->key < 0) {
-                rn = *(byte**)rn;
-            } else {
-                cand = (RBN_s0097_6f90*)rn;
-                rn = *(byte**)(rn + 4);
-            }
-        }
-        if (cand == &fmt->anchor || ((RowNode_s0097_6f90*)cand)->key > 0)
-            cand = &fmt->anchor;
-
-        if (cand != &fmt->anchor) {
-            RowNode_s0097_6f90* rnode = (RowNode_s0097_6f90*)cand;
-            // inner lower_bound for `col`
-            byte* in = B(((TreeHdr_s0097_6f90*)rnode->row)->anchor.parent);
-            RBN_s0097_6f90* icand = (RBN_s0097_6f90*)(rnode->row + 4);
-            while (in) {
-                if (((ColNode_s0097_6f90*)in)->key < col) {
-                    in = *(byte**)in;
-                } else {
-                    icand = (RBN_s0097_6f90*)in;
-                    in = *(byte**)(in + 4);
-                }
-            }
-            if (icand == (RBN_s0097_6f90*)(rnode->row + 0x1c) || col < ((ColNode_s0097_6f90*)icand)->key)
-                icand = (RBN_s0097_6f90*)(rnode->row + 0x1c);
-
-            if (icand != (RBN_s0097_6f90*)(rnode->row + 0x1c)) {
-                *(uint*)((byte*)icand + 0x1c + index * 4) = color;
-                continue;
-            }
-        }
-
-        FmtExtra v;
-        for (int i = 0; i < 0xe; ++i) v.f[i] = 0;
-        ((byte*)&v)[0] = 0xff;
-        ((uint*)((byte*)&v + 0x20))[0] = color;
-        if (!fmt->InsertCellFmt(col, 0, &v, 0))
-            ok = false;
-    }
-    return ok;
-}
-
-// @ 0x00977970
-bool EA::UTFWinControls::WinGrid::SetDefaultTextColorByRows(unsigned int index, unsigned int start, int count, int color)
-{
-    return SetDefaultTextColorByColumns(index, start, count, color);
-}
-
 // Declarations the functions below use (from s00976f90.cpp).
 namespace port_00977d10 {
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; int color; };
@@ -8196,11 +8133,22 @@ struct RBNode { RBNode* right; RBNode* left; RBNode* parent; int color; };
 }
 
 namespace port_00977ab0 {
-struct RBTree { int alloc; RBNode anchor; int size; };
+struct RBTree {
+    int alloc; RBNode anchor; int size;
+    struct KeyIterator Find(const int& key);   // eastl::rbtree::find (0xe39fb0)
+};
 }
 
 namespace port_00977ab0 {
 struct KeyNode { RBNode b; int f10; };
+}
+
+namespace port_00977ab0 {
+// eastl::rbtree_iterator
+struct KeyIterator {
+    KeyNode* mpNode;
+    explicit KeyIterator(KeyNode* node) : mpNode(node) {}
+};
 }
 
 namespace port_00977ab0 {
@@ -8263,11 +8211,42 @@ static inline KeyNode* FindKey(RBTree* t, int key)
 }
 
 namespace port_00977ab0 {
+static inline KeyIterator End(RBTree* t) { return KeyIterator((KeyNode*)&t->anchor); }
+
+// eastl::rbtree::find, inlined
+static __forceinline KeyIterator FindInline(RBTree* t, const int& key)
+{
+    KeyNode* pCurrent = (KeyNode*)t->anchor.parent;
+    KeyNode* pRangeEnd = (KeyNode*)&t->anchor;
+    while (pCurrent) {
+        if (!(pCurrent->f10 < key)) { pRangeEnd = pCurrent; pCurrent = (KeyNode*)pCurrent->b.left; }
+        else                        pCurrent = (KeyNode*)pCurrent->b.right;
+    }
+    if (pRangeEnd != (KeyNode*)&t->anchor && !(key < pRangeEnd->f10))
+        return KeyIterator(pRangeEnd);
+    return KeyIterator((KeyNode*)&t->anchor);
+}
+}
+
+namespace port_00977ab0 {
 struct FmtOuter { RBNode b; int f10; int pad14; RBTree inner; };
 }
 
 namespace port_00977ab0 {
 struct FmtInner { RBNode b; int f10; int pad14; CellFormatExtra v; };
+}
+
+namespace port_00977ab0 {
+// Row lookup of SparseMatrix<CellFormatExtra>; false when the row has no cells.
+static __forceinline bool FindRow(RBTree* rows, int row, FmtOuter** ppRow)
+{
+    KeyIterator it = FindInline(rows, row);
+    if (it.mpNode != End(rows).mpNode) {
+        *ppRow = (FmtOuter*)it.mpNode;
+        return true;
+    }
+    return false;
+}
 }
 
 namespace port_00977ab0 {
@@ -8399,6 +8378,78 @@ bool WinGridView::SetDefaultAlignmentByColumns(int start, int count, unsigned ch
     }
     return ok;
 }
+}
+
+// @ 0x00977830
+bool EA::UTFWinControls::WinGrid::SetDefaultTextColorByColumns(unsigned int color, unsigned int index, int start, int count)
+{
+    using port_00977ab0::RBTree; using port_00977ab0::KeyIterator;
+    using port_00977ab0::FmtOuter; using port_00977ab0::FmtInner;
+    using port_00977ab0::SparseMatrixFmt; using port_00977ab0::CellFormatExtra;
+    if (index < 8) {
+        bool ok = true;
+        int i = start;
+        int last = i + count;
+        if (i < last) {
+            // Steering: the byte offset of nColor[index], made in two steps so that cl keeps it in a variable
+            // of its own (retail's lea eax,[edx*4]) and does not fold the scale into both stores.
+            unsigned int next = index * 4 + 4;
+            for (; i < last; i++) {
+                unsigned int offset = next - 4;
+                FmtOuter* outer;
+                if (port_00977ab0::FindRow((RBTree*)mMatrixDefaultColumnFormatting, 0, &outer)) {
+                    int key = i;
+                    KeyIterator it = outer->inner.Find(key);
+                    if (it.mpNode != port_00977ab0::End(&outer->inner).mpNode) {
+                        *(unsigned int*)((char*)((FmtInner*)it.mpNode)->v.nColor + offset) = color;
+                        continue;
+                    }
+                }
+                CellFormatExtra format;
+                *(unsigned int*)((char*)format.nColor + offset) = color;
+                if (!((SparseMatrixFmt*)mMatrixDefaultColumnFormatting)->Set(i, 0, &format, 0))
+                    ok = false;
+            }
+        }
+        return ok;
+    }
+    return false;
+}
+
+// @ 0x00977970
+bool EA::UTFWinControls::WinGrid::SetDefaultTextColorByRows(unsigned int color, unsigned int index, int start, int count)
+{
+    using port_00977ab0::RBTree; using port_00977ab0::KeyIterator;
+    using port_00977ab0::FmtOuter; using port_00977ab0::FmtInner;
+    using port_00977ab0::SparseMatrixFmt; using port_00977ab0::CellFormatExtra;
+    if (index < 8) {
+        bool ok = true;
+        int i = start;
+        int last = i + count;
+        if (i < last) {
+            // Steering: the byte offset of nColor[index], made in two steps so that cl keeps it in a variable
+            // of its own (retail's lea eax,[edx*4]) and does not fold the scale into both stores.
+            unsigned int next = index * 4 + 4;
+            for (; i < last; i++) {
+                unsigned int offset = next - 4;
+                FmtOuter* outer;
+                if (port_00977ab0::FindRow((RBTree*)mMatrixDefaultRowFormatting, i, &outer)) {
+                    int key = 0;
+                    KeyIterator it = outer->inner.Find(key);
+                    if (it.mpNode != port_00977ab0::End(&outer->inner).mpNode) {
+                        *(unsigned int*)((char*)((FmtInner*)it.mpNode)->v.nColor + offset) = color;
+                        continue;
+                    }
+                }
+                CellFormatExtra format;
+                *(unsigned int*)((char*)format.nColor + offset) = color;
+                if (!((SparseMatrixFmt*)mMatrixDefaultRowFormatting)->Set(0, i, &format, 0))
+                    ok = false;
+            }
+        }
+        return ok;
+    }
+    return false;
 }
 
 namespace port_00977be0 {
