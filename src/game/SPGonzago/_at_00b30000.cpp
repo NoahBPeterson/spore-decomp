@@ -1368,8 +1368,8 @@ struct VarMap_s00b2f870 {
     void SetVar(const char* name, float value);            // 0x007f25c0
     float GetVar(const char* name);                        // 0x007f2590
 };
-extern "C" VarMap_s00b2f870 g_167e7e0_s00b2f870;           // 0x0167e7e0
-#define g_VarMap (&g_167e7e0_s00b2f870)
+extern "C" VarMap_s00b2f870 g_0167e7e0;           // 0x0167e7e0
+#define g_VarMap (&g_0167e7e0)
 typedef void (__thiscall *TF1)(void*, float);
 typedef void (__thiscall *TFV3)(void*, Vector3_s00b2f870*, int, Vector3_s00b2f870);
 // ---- items of slice s00b308f0 (selection / cursor helpers) begin
@@ -2411,8 +2411,8 @@ void cGameTerrainCursor_s00b308f0::funcA0h_(bool b, void* obj)
     gCursorTravel.mTravel = 0.0f;
     GetCursorPosition((int*)&gCursorTravel.mCursorX, (int*)&gCursorTravel.mCursorY);
     gCursorAnchor = mPosition;
-    ((cGameTerrainCursor_s00b308f0*)&g_167e7e0_s00b2f870)->Assign((cGameTerrainCursor_s00b308f0*)&cEmptyProgram_s00b308f0());
-    FUN_007f2240(0x46fe7995, 0, &g_167e7e0_s00b2f870);
+    ((cGameTerrainCursor_s00b308f0*)&g_0167e7e0)->Assign((cGameTerrainCursor_s00b308f0*)&cEmptyProgram_s00b308f0());
+    FUN_007f2240(0x46fe7995, 0, &g_0167e7e0);
     ((VTC8_s00b308f0*)this)->fC8();
     ((SP::cSPTimer*)&gCursorTimer)->Restart();
 }
