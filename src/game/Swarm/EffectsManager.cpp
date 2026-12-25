@@ -4,6 +4,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Stopwatch.h"
+#include "EA/AutoRefCount.h"
 #include "EA/Swarm/cGlobalParams.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/string.h"
@@ -39,6 +40,9 @@ using EA::Swarm::cGlobalParams;
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  cGlobalParams_ctor(void* p);                                        // 0x00a6cdb0
 struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
     void v0a360(void* pos, void* value);  // 0x00a0a360
 };
 extern "C" __declspec(dllimport) int sprintf(char*, const char*, ...);               // 0x013cc4a0
@@ -304,6 +308,7 @@ struct ICollection : IRefCounted {
     uint32_t m04[25];                         // +0x04..+0x68
     CompMap  mCompMap;                        // +0x68
 
+    __forceinline void ForEachRegA(void* mgr) { ((::Ctx*)this)->ForEachRegA((unsigned)mgr); }   // 0x00a69310
     __forceinline void ForEachRegB(void* mgr) { ((::Ctx*)this)->ForEachRegB((unsigned)mgr); }   // 0x00a69380
 };
 
@@ -2658,59 +2663,85 @@ void cEffectsManagerView::GetWorldIDs(UIntVec* vec)
 }
 }}  // namespace EA::Swarm
 
+// The effect collections: an eastl::vector<AutoRefCount<ICollection>>.
+typedef EA::AutoRefCount<EA::Swarm::ICollection> CollectionRef;
+struct CollectionVector : SL71 {
+    int size() const { return (int)(mpEnd - mpBegin); }
+    CollectionRef& operator[](int i) { return ((CollectionRef*)mpBegin)[i]; }
+    void push_back(const CollectionRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) CollectionRef(value);
+        else
+            v0a360(mpEnd, (void*)&value);
+    }
+};
+struct RCObj;
+extern "C" RCObj** FUN_00ac97a0(RCObj** first, RCObj** last, RCObj** destEnd) throw(...);   // 0x00ac97a0 (copy backward)
+
+// 0x00a0a360 (matched in SPCreatureAnim/SPCreatureAnimManager.cpp): DoInsertValue; its body is visible to
+// push_back. This copy is not verified against retail.
+__declspec(noinline) inline void SL71::v0a360(void* pos, void* value)
+{
+    void** position = (void**)pos;
+    if (mpEnd != mpCapacity) {
+        const CollectionRef* source = (const CollectionRef*)value;
+        if ((void**)source >= position && (void**)source < mpEnd)
+            ++source;
+        new ((void*)mpEnd) CollectionRef(*(CollectionRef*)(mpEnd - 1));
+        FUN_00ac97a0((RCObj**)position, (RCObj**)(mpEnd - 1), (RCObj**)mpEnd);
+        *(CollectionRef*)position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned size = (unsigned)(mpEnd - mpBegin);
+        const unsigned capacity = size ? 2 * size : 1;
+        void** const buffer = capacity ? (void**)operator new[](capacity * sizeof(void*), (const char*)kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        void** const slot = (void**)memcpy(buffer, mpBegin, (char*)position - (char*)mpBegin) + (position - mpBegin);
+        new ((void*)slot) CollectionRef(*(const CollectionRef*)value);
+        void** const end = (void**)memcpy(slot + 1, position, (char*)mpEnd - (char*)position) + (mpEnd - position);
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            operator delete[]((void*)mpBegin);
+        mpBegin = buffer;
+        mpEnd = end;
+        mpCapacity = buffer + capacity;
+    }
+}
+
+inline CollectionVector& AsVector(EA::Swarm::ICollection**& begin) { return (CollectionVector&)begin; }
+// Iterators of the effect worlds' hash table
+struct WorldIterator {
+    EA::Swarm::HashNode* mpNode;
+    EA::Swarm::HashNode** mpBucket;
+    WorldIterator(EA::Swarm::HashNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    void IncrementBucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    void Increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+};
+inline WorldIterator WorldsBegin(EA::Swarm::HashTable& table) { WorldIterator i(table.mpBucketArray); if (i.mpNode == 0) i.IncrementBucket(); return i; }
+inline WorldIterator WorldsEnd(EA::Swarm::HashTable& table) { return WorldIterator(table.mpBucketArray + table.mnBucketCount); }
+
 // @ 0x00a6e050
 namespace EA { namespace Swarm {
 bool cEffectsManagerView::AddCollection(ICollection* coll)
 {
-    int count = (int)(mCollectionsEnd - mCollectionsBegin);
-    for (int i = 0; i < count; ++i) {
-        if (mCollectionsBegin[i] == coll)
+    for (int i = 0, count = AsVector(mCollectionsBegin).size(); i < count; ++i)
+        if (AsVector(mCollectionsBegin)[i].mpObject == coll)
             return true;
-    }
 
-    bool inserted = false;
-    for (int i = 0; i < count; ++i) {
-        if (mCollectionsBegin[i] == 0) {
-            ICollection* old = mCollectionsBegin[i];
-            if (coll != old) {
-                if (coll != 0)
-                    coll->AddRef();
-                mCollectionsBegin[i] = coll;
-                if (old != 0)
-                    old->Release();
-            }
-            inserted = true;
+    bool stored = false;
+    for (int i = 0, count = AsVector(mCollectionsBegin).size(); i < count; ++i) {
+        if (AsVector(mCollectionsBegin)[i].mpObject == 0) {
+            AsVector(mCollectionsBegin)[i] = coll;
+            stored = true;
             break;
         }
     }
+    if (!stored)
+        AsVector(mCollectionsBegin).push_back(coll);
 
-    if (!inserted) {
-        if (coll != 0)
-            coll->AddRef();
-        ICollection** slot = mCollectionsEnd;
-        if (slot < mCollectionsCapacity) {
-            mCollectionsEnd = slot + 1;
-            if (slot != 0) {
-                *slot = coll;
-                if (coll != 0)
-                    coll->AddRef();
-            }
-        }
-        else {
-            ((SL71*)&mCollectionsBegin)->v0a360(slot, &coll);
-        }
-        if (coll != 0)
-            coll->Release();
-    }
+    coll->ForEachRegA(this);
 
-    ((Ctx*)this)->ForEachRegA((uint32_t)this);
-    HashNode** bucket = mHash.mpBucketArray;
-    HashNode* node = HashFirst(bucket);
-    HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
-    while (node != end) {
-        ((cDistributeWorldExt_00a92d90*)node->mValue)->RecreateActiveVisualEffects(-1);
-        HashNext(bucket, node);
-    }
+    for (WorldIterator it = WorldsBegin(mHash), end = WorldsEnd(mHash); it.mpNode != end.mpNode; it.Increment())
+        ((cDistributeWorldExt_00a92d90*)it.mpNode->mValue)->RecreateActiveVisualEffects(-1);
     return true;
 }
 }}  // namespace EA::Swarm

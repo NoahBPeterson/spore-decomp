@@ -1,3 +1,2 @@
 00abc650 889 regalloc: behaves like retail (call args idx, vec3*, amt, fade; 2D distance branch; unsigned n conversions); frame uses ebp and register choice differs; sqrt is SSE not x87
 00abca30 281 EnumGroupOverrides: override-id enumeration reconstructed functionally; register/spill layout and inner loop differ from retail; equiv FAIL
-00abcc50 303 schedule: behaves like retail (bit copy of pos, matrix add order); register and schedule differ

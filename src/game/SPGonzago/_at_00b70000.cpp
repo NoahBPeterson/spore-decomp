@@ -857,18 +857,6 @@ struct C74f80 {
 struct C75c00 {
     void __thiscall DoFreeNodes(void* buckets, int nb);         // 0xa1b6c0
 };
-struct C82060 {
-    void __thiscall Run(const cSPVector3* d, const cSPVector3* a, const cSPVector3* dir); // 0xb82060
-};
-struct CXForm {
-    __forceinline void BackTransform(cSPVector3* p) { ((cSPTransform*)this)->BackTransformPoint(*p); }
-};
-struct CVec3v {
-    void** begin;                                               // +0x00
-    void** end;                                                 // +0x04
-    void** cap;                                                 // +0x08
-    void  __thiscall DoInsertValue(void* at, const cSPVector3* v);    // 0x4b5ad0
-};
 struct Blob { char pad[0x38]; float x, y, z; };                 // x@0x38 y@0x3c z@0x40
 struct NodeF { int key; float val; };
 struct ItF { NodeF* n; NodeF** b; };
@@ -2162,6 +2150,7 @@ struct cPlanetModel {
     uchar mPad00[0x24];      // +0x00
     void* mpPlanet24;        // +0x24
     void  Shutdown();                                           // 0x00b8c0f0
+    cSPVector3 FUN_00b82060(const cSPVector3& position, const cSPVector3& direction);  // 0x00b82060
 };
 struct cPlanet;
 void* gPieMenu;
@@ -5279,35 +5268,124 @@ void __cdecl FUN_00b76a60(void** first, void** last, int depth, cSPVector3 p)
         FUN_00b76020(first, last, last, p);
 }
 
-// @ 0x00b76b80
-void __cdecl FUN_00b76b80(const cSPVector3* a, const cSPVector3* b, void* vec, void* xf)
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)  // 0x0042dee0, not verified against retail
 {
-    cSPVector3 d;
-    d.x = b->x - a->x;
-    d.y = b->y - a->y;
-    d.z = b->z - a->z;
-    float len = (d.y * d.y + (d.x * d.x + d.z * d.z)) + 1e-08f;
-    float inv = 1.0f / sqrtf(len);
-    cSPVector3 dir;
-    dir.x = inv * d.x;
-    dir.y = inv * d.y;
-    dir.z = inv * d.z;
-    C82060* pm = (C82060*)SP::PlanetModel();
-    pm->Run(&d, a, &dir);
-    if (d.x != gBoxOrigin.x || d.y != gBoxOrigin.y || d.z != gBoxOrigin.z) {
-        ((CXForm*)xf)->BackTransform(&d);
-        CVec3v* v = (CVec3v*)vec;
-        void** e = v->end;
-        if (e < v->cap) {
-            v->end = e + 3;
-        } else {
-            v->DoInsertValue(e, &d);
-        }
-        float* last3 = (float*)((char*)v->end - 0xc);
-        float dot = (d.y * gProjectionAxis.y + d.z * gProjectionAxis.z) + d.x * gProjectionAxis.x;
-        last3[0] = d.x - dot * gProjectionAxis.x;
-        last3[1] = d.y - dot * gProjectionAxis.y;
-        last3[2] = d.z - dot * gProjectionAxis.z;
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;      // only names the vector's allocator
+template <class T, class A> struct vector_s5690 {
+    T* mpBegin;                // +0x00
+    T* mpEnd;                  // +0x04
+    T* mpCapacity;             // +0x08
+    unsigned int mAllocator[2];  // +0x0c
+    vector_s5690() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s5690()
+    {
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T();
+        else
+            DoInsertValue(mpEnd, T());
+    }
+    T& back() { return *(mpEnd - 1); }
+    void DoInsertValue(T* position, const T& value);
+};
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets.
+template <class T, class A>
+__declspec(noinline) void vector_s5690<T, A>::DoInsertValue(T* position, const T& value)  // 0x004b5ad0, condensed, not verified against retail
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> Vec3Vector_b76b80;
+inline RwVector3 Scaled_b76b80(const RwVector3& v, float f)
+{
+    RwVector3 r;
+    r.x = v.x * f;
+    r.y = v.y * f;
+    r.z = v.z * f;
+    return r;
+}
+inline RwVector3 Normalized_b76b80(const RwVector3& v)
+{
+    return Scaled_b76b80(v, 1.0f / sqrtf(v.y * v.y + (v.x * v.x + v.z * v.z) + 1e-8f));
+}
+inline RwVector3 Difference_b76b80(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+inline float Dot_b76b80(const RwVector3& a, const RwVector3& b)
+{
+    float r = a.y * b.y;
+    r += a.z * b.z;
+    r += a.x * b.x;
+    return r;
+}
+
+// The part of v that lies in the plane across the unit vector n.
+inline RwVector3 InPlane_b76b80(const RwVector3& v, const RwVector3& n)
+{
+    const RwVector3 along = Scaled_b76b80(n, Dot_b76b80(v, n));
+    RwVector3 r;
+    r.z = v.z - along.z;
+    r.y = v.y - along.y;
+    r.x = v.x - along.x;
+    return r;
+}
+
+// @ 0x00b76b80
+void __cdecl FUN_00b76b80(const cSPVector3* a, const cSPVector3* b, Vec3Vector_b76b80* points, const cSPTransform* transform)
+{
+    const cSPVector3 delta = Difference_b76b80(*b, *a);
+    cSPVector3 hit = ((cPlanetModel*)SP::PlanetModel())->FUN_00b82060(*a, Normalized_b76b80(delta));
+    if (hit.x != gBoxOrigin.x || hit[1] != gBoxOrigin[1] || hit[2] != gBoxOrigin[2]) {
+        transform->BackTransformPoint(hit);
+        points->push_back();
+        (RwVector3&)points->back() = InPlane_b76b80(hit, gProjectionAxis);
     }
 }
 

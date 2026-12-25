@@ -3,8 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 #include "SP/cConfigManager.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cIParser.h"
 struct RefObj;
 struct T12;
 namespace EA { namespace ArgScript { class cArguments; } }
@@ -31,10 +33,72 @@ typedef void* (__thiscall *TC_vps)(void*, void* out, const char* s);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 struct cAppState {
 };
-struct cSPVector3;
+#include "EA/Allocator/GlobalOperators.h"
+#include "cSPVector3.h"
+#include <new>
+// This copy is not verified against retail.
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)  // 0x0042dee0
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
 namespace s004b5690 { namespace eastl {
-struct sp_vector_allocator_s5690;
-template <class T, class A> struct vector_s5690 { void DoInsertValue(T* position, const T& value); };   // 0x004b5ad0
+struct sp_vector_allocator_s5690;      // only names the vector's allocator
+template <class T, class A> struct vector_s5690 {
+    T* mpBegin;                // +0x00
+    T* mpEnd;                  // +0x04
+    T* mpCapacity;             // +0x08
+    unsigned int mAllocator[2];  // +0x0c
+    vector_s5690() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s5690()
+    {
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    void clear() { ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd); }   // 0x0050f740
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(T* position, const T& value);
+};
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets. This copy is
+// not verified against retail.
+template <class T, class A>
+__declspec(noinline) void vector_s5690<T, A>::DoInsertValue(T* position, const T& value)  // 0x004b5ad0
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
 }}
 typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> PointVector;
 struct SpVec3 {
@@ -47,152 +111,168 @@ extern const float g_140f7ac;             // 0x140f7ac
 extern const float g_1485720;             // 0x1485720
 // ---- items of slice s00addb50 end
 
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3f;
+
+// The view types of the camera action below are inferred, their names too. _ReadWriteBarrier() emits no code: it keeps cl from
+// dropping the vtable and count that a base constructor stores before the derived one stores its own.
+// The reference-counted interface at +8 of the camera action
+struct ActionResource {
+    const void* mVtable;
+    ActionResource() { mVtable = vtbl_cEditorResource; _ReadWriteBarrier(); }
+    void AddRef() { VFN(this, 0, TC_v0)(this); }
+    void Release() { VFN(this, 4, TC_v0)(this); }
+};
+struct ActionCounted {
+    const void* mVtable;
+    int         mnRefCount;
+    ActionCounted() : mnRefCount(0) { _ReadWriteBarrier(); }
+};
+
+struct CameraActionBase : ActionCounted, ActionResource {
+    CameraActionBase()
+    {
+        ActionCounted::mVtable = g_145b38c;
+        ActionResource::mVtable = g_145b380;
+    }
+};
+
+// The camera action that the command fills in from its arguments
+struct CameraPathAction : CameraActionBase {
+    float        mDistance;            // +0x0c
+    unsigned int mTargetID;            // +0x10
+    cSPVector3   mTargetOffset;        // +0x14
+    cSPVector3   mExtraTargetOffset;   // +0x20
+    bool         mFollow;              // +0x2c
+    char         m2d[0xf];
+    bool         mWait;                // +0x3c
+    bool         m3d;                  // +0x3d
+    bool         mEase;                // +0x3e
+    int          mType;                // +0x40
+    bool         mEndAtStart;          // +0x44
+    char         m48[0xc];
+    float        mFieldOfView;         // +0x54
+    float        mDuration;            // +0x58
+    bool         m5c;                  // +0x5c
+    bool         mSphere;              // +0x5d
+    float        mNearClip;            // +0x60
+    float        mFarClip;             // +0x64
+    int          m68;
+    PointVector  mPath;                // +0x6c
+    cSPVector3   mPosition;            // +0x80
+};
+
+// The message that carries the action to the application state
+struct ActionMessage {
+    const void*     mVtable;
+    volatile long   mnRefCount;        // +0x04
+    ActionResource* mAction;           // +0x08
+    int             m0c[9];
+    unsigned int    mID;               // +0x30
+    int             m34;
+    unsigned int    mFlags;            // +0x38
+    int             m3c;
+    ActionMessage()
+    {
+        mID = 0;
+        mVtable = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&mnRefCount, 0);
+        mFlags = 0;
+        mVtable = vtbl_SlotMessage;
+    }
+    void AddRef() { VFN(this, 4, TC_v0)(this); }
+    void Release() { VFN(this, 8, TC_v0)(this); }
+    void SetAction(ActionResource* action)
+    {
+        if ((mFlags & 1) && mAction)
+            mAction->Release();
+        mAction = action;
+        if (action)
+            action->AddRef();
+        mFlags |= 1;
+    }
+};
+
+// The script command: the parser at +4, the application state manager at +0xc
+struct CameraPathCommand {
+    const void*                 mVtable;
+    EA::ArgScript::cIParser*    mParser;
+    int                         m08;
+    cAppStateManagerOps*        mStateManager;
+};
+
+inline void Assign(Vec3f& out, const Vec3f& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+
 // @ 0x00ade1d0
 void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
 {
-    char* s = (char*)self;
+    CameraPathCommand* command = (CameraPathCommand*)self;
     args->MainArguments(0);
 
-    unsigned int* o = (unsigned int*)operator new(0x8c, "Simulator", 0, 0, 0, 0);
-    if (o != 0) {
-        o[1] = 0;
-        unsigned int* sub = o + 2;                 // +8 sub-object
-        *(unsigned int volatile*)sub = (unsigned int)vtbl_cEditorResource;
-        *o = (unsigned int)g_145b38c;
-        *sub = (unsigned int)g_145b380;
-        o[0x1b] = 0;
-        o[0x1c] = 0;
-        o[0x1d] = 0;
-        VFN(sub, 0, TC_v0)(sub);
-    } else {
-        o = 0;
-    }
+    CameraPathAction* action = new ("Simulator", 0, 0, 0, 0) CameraPathAction;
+    if (action)
+        action->ActionResource::AddRef();
+    action->mPosition = cSPVector3(0.0f, 0.0f, 0.0f);
+    action->mTargetOffset = cSPVector3(0.0f, 0.0f, 0.0f);
+    action->mType = 3;
+    action->mWait = true;
+    action->mEase = false;
+    action->mTargetID = 0;
+    action->mExtraTargetOffset = cSPVector3(0.0f, 0.0f, 0.0f);
+    action->mNearClip = 0.5f;
+    action->mFarClip = 5000.0f;
+    action->mEndAtStart = false;
+    action->mFieldOfView = 0.0f;
+    action->mDuration = 1.0f;
+    action->mFollow = false;
+    action->m3d = false;
+    action->mDistance = 0.0f;
+    action->mSphere = false;
 
-    float zero = 0.0f;
-    float k1471064 = g_1471064;
-    *(float*)((char*)o + 0x80) = zero;
-    *(float*)((char*)o + 0x84) = zero;
-    *(float*)((char*)o + 0x88) = zero;
-    *(float*)((char*)o + 0x14) = zero;
-    *(float*)((char*)o + 0x18) = zero;
-    *(float*)((char*)o + 0x60) = k1471064;
-    *(float*)((char*)o + 0x1c) = zero;
-    *(float*)((char*)o + 0x20) = zero;
-    *(float*)((char*)o + 0x64) = g_140f7ac;
-    *(float*)((char*)o + 0x24) = zero;
-    *(float*)((char*)o + 0x28) = zero;
-    o[0x10] = 3;
-    *(char*)((char*)o + 0x3c) = 1;
-    *(char*)((char*)o + 0x3e) = 0;
-    o[4] = 0;
-    *(char*)((char*)o + 0x44) = 0;
-    *(float*)((char*)o + 0x54) = zero;
-    *(float*)((char*)o + 0x58) = g_1485720;
-    *(char*)((char*)o + 0x2c) = 0;
-    *(char*)((char*)o + 0x3d) = 0;
-    *(float*)((char*)o + 0x0c) = zero;
-    *(char*)((char*)o + 0x5d) = 0;
-
-    unsigned int* m = (unsigned int*)operator new(0x40, "Simulator", 0, 0, 0, 0);
-    if (m != 0) {
-        m[0xc] = 0;
-        *(unsigned int volatile*)m = (unsigned int)vtbl_UI_BehaviorMessage;
-        m[1] = 0;
-        m[0xe] = 0;
-        *m = (unsigned int)vtbl_SlotMessage;
-        VFN(m, 4, TC_v0)(m);
-    } else {
-        m = 0;
-    }
-
-    unsigned int* r = o + 2;
-    if ((m[0xe] & 1) != 0 && (unsigned int*)m[2] != 0)
-        VFN((unsigned int*)m[2], 4, TC_v0)((unsigned int*)m[2]);
-    m[2] = (unsigned int)r;
-    if (r != 0)
-        VFN(r, 0, TC_v0)(r);
-    m[0xe] = m[0xe] | 1;
-    m[0xc] = 0x04448b81;
+    ActionMessage* message = new ("Simulator", 0, 0, 0, 0) ActionMessage;
+    if (message)
+        message->AddRef();
+    message->mID = 0x04448b81;
+    ActionResource* resource = action;
+    message->SetAction(resource);
 
     if (args->HasFlag("noWait"))
-        *(char*)((char*)o + 0x3c) = 0;
+        action->mWait = false;
     if (args->HasFlag("ease"))
-        *(char*)((char*)o + 0x3e) = 1;
+        action->mEase = true;
 
-    const char* const* a;
-    a = args->OptionArguments("target", 1);
-    if (a != 0)
-        o[4] = EA::Hash::FNV1_String8(*a, 0x811c9dc5, 1);
+    const char* const* value;
+    if ((value = args->OptionArguments("target", 1)) != 0)
+    {
+        const char* name = value[0];
+        action->mTargetID = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
+    }
+    if ((value = args->OptionArguments("pos", 1)) != 0)
+        Assign(action->mPosition, command->mParser->ParseVector3(value[0]));
+    if ((value = args->OptionArguments("targetOffset", 1)) != 0)
+        Assign(action->mTargetOffset, command->mParser->ParseVector3(value[0]));
 
-    a = args->OptionArguments("pos", 1);
-    if (a != 0) {
-        unsigned int v[3];
-        VFN(*(void**)(s + 4), 0xa8, TC_vps)(*(void**)(s + 4), v, *a);
-        *(float*)((char*)o + 0x80) = *(float*)&v[0];
-        *(float*)((char*)o + 0x84) = *(float*)&v[1];
-        *(float*)((char*)o + 0x88) = *(float*)&v[2];
+    action->mPath.clear();
+    int count;
+    const char* const* points;
+    if ((points = args->OptionArguments("path", &count, 1, 1000)) != 0) {
+        for (int i = 0; i < count; ++i)
+            action->mPath.push_back(command->mParser->ParseVector3(points[i]));
+    } else if ((points = args->OptionArguments("pathEndStart", &count, 1, 1000)) != 0) {
+        for (int i = 0; i < count; ++i)
+            action->mPath.push_back(command->mParser->ParseVector3(points[i]));
+        action->mEndAtStart = true;
     }
 
-    a = args->OptionArguments("targetOffset", 1);
-    if (a != 0) {
-        unsigned int v[3];
-        VFN(*(void**)(s + 4), 0xa8, TC_vps)(*(void**)(s + 4), v, *a);
-        *(float*)((char*)o + 0x14) = *(float*)&v[0];
-        *(float*)((char*)o + 0x18) = *(float*)&v[1];
-        *(float*)((char*)o + 0x1c) = *(float*)&v[2];
-    }
+    if ((value = args->OptionArguments("fov", 1)) != 0)
+        action->mFieldOfView = command->mParser->ParseFloat(value[0]);
+    if ((value = args->OptionArguments("nearClip", 1)) != 0)
+        action->mNearClip = command->mParser->ParseFloat(value[0]);
+    if ((value = args->OptionArguments("farClip", 1)) != 0)
+        action->mFarClip = command->mParser->ParseFloat(value[0]);
+    if ((value = args->OptionArguments("duration", 1)) != 0)
+        action->mDuration = command->mParser->ParseFloat(value[0]);
 
-    ((Vec12*)((char*)o + 0x6c))->erase((T12*)(*(void**)((char*)o + 0x6c)), (T12*)(*(void**)((char*)o + 0x70)));
-
-    int count = 0;
-    const char* const* e;
-    e = args->OptionArguments("path", &count, 1, 1000);
-    if (e != 0) {
-        for (int i = 0; i < count; ++i) {
-            unsigned int v[3];
-            VFN(*(void**)(s + 4), 0xa8, TC_vps)(*(void**)(s + 4), v, e[i]);
-            float x = *(float*)&v[0], y = *(float*)&v[1], z = *(float*)&v[2];
-            float* dst = *(float**)((char*)o + 0x70);
-            if ((char*)dst < *(char**)((char*)o + 0x74)) {
-                *(float**)((char*)o + 0x70) = dst + 3;
-                if (dst != 0) { dst[0] = x; dst[1] = y; dst[2] = z; }
-            } else {
-                ((PointVector*)((char*)o + 0x6c))->DoInsertValue((cSPVector3*)dst, *(const cSPVector3*)&x);
-            }
-        }
-    } else {
-        e = args->OptionArguments("pathEndStart", &count, 1, 1000);
-        if (e != 0) {
-            for (int i = 0; i < count; ++i) {
-                unsigned int v[3];
-                VFN(*(void**)(s + 4), 0xa8, TC_vps)(*(void**)(s + 4), v, e[i]);
-                float x = *(float*)&v[0], y = *(float*)&v[1], z = *(float*)&v[2];
-                float* dst = *(float**)((char*)o + 0x70);
-                if ((char*)dst < *(char**)((char*)o + 0x74)) {
-                    *(float**)((char*)o + 0x70) = dst + 3;
-                    if (dst != 0) { dst[0] = x; dst[1] = y; dst[2] = z; }
-                } else {
-                    ((PointVector*)((char*)o + 0x6c))->DoInsertValue((cSPVector3*)dst, *(const cSPVector3*)&x);
-                }
-            }
-            *(char*)((char*)o + 0x44) = 1;
-        }
-    }
-
-    a = args->OptionArguments("fov", 1);
-    if (a != 0)
-        *(float*)((char*)o + 0x54) = VFN(*(void**)(s + 4), 0x98, TC_fs)(*(void**)(s + 4), (const char*)*a);
-    a = args->OptionArguments("nearClip", 1);
-    if (a != 0)
-        *(float*)((char*)o + 0x60) = VFN(*(void**)(s + 4), 0x98, TC_fs)(*(void**)(s + 4), (const char*)*a);
-    a = args->OptionArguments("farClip", 1);
-    if (a != 0)
-        *(float*)((char*)o + 0x64) = VFN(*(void**)(s + 4), 0x98, TC_fs)(*(void**)(s + 4), (const char*)*a);
-    a = args->OptionArguments("duration", 1);
-    if (a != 0)
-        *(float*)((char*)o + 0x58) = VFN(*(void**)(s + 4), 0x98, TC_fs)(*(void**)(s + 4), (const char*)*a);
-
-    ((cAppStateManagerOps*)*(void**)(s + 0xc))->AddMessageView(args, (RefObj*)m, 0);
-    VFN(m, 8, TC_v0)(m);
-    VFN(r, 4, TC_v0)(r);
+    command->mStateManager->AddMessageView(args, (RefObj*)message, 0);
+    message->Release();
+    resource->Release();
 }

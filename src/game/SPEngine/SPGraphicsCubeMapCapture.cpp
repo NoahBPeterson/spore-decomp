@@ -12,6 +12,9 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Swarm/cIEffectsManager.h"
 #include "SP/Accessor.h"
+#include "SP/cIModelManager.h"
+#include "SP/cIModelWorld.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 
@@ -128,7 +131,7 @@ virtual void w7(); virtual void w8(); virtual void w9(); virtual void w10(); vir
     virtual void SetName(Handle h, const char* name);                     // +0x48
 };
 struct IGfxService {
-virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25();
+virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void* Layer(unsigned int id) /* +0x58 */; virtual void s23(); virtual void s24(); virtual void s25();
     virtual int GetAttrCount();                                           // +0x68
     virtual void s27();
     virtual Attr* GetAttr(int i);                                         // +0x70
@@ -251,28 +254,29 @@ extern "C" __declspec(nothrow) void* __cdecl memset(void*, int, unsigned int);
 extern "C" __declspec(dllimport) int __cdecl fprintf(void*, const char*, ...);
 extern "C" __declspec(dllimport) void* __cdecl fopen(const char*, const char*);
 extern "C" __declspec(dllimport) int __cdecl fclose(void*);
-extern int   __cdecl FUN_00688cf0(int a);
+const wchar_t* GetBasePath();   // 0x00688cf0
 extern wchar_t gEmptyString16[];
 #pragma function(memcpy)
-void __cdecl operator delete[](void*);   // 0xf47380
-void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
+__declspec(nothrow) void __cdecl operator delete[](void*);   // 0xf47380
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
 struct Vec4 { float v[4]; };
 struct CoeffRef { const void* p; int i; };
 namespace rw { namespace graphics {
 class RasterReceiver {
 public:
-    bool FillSpriteTexture(void* pixels, unsigned int bytes, unsigned int level);   // 0x011f0440
+    bool FillSpriteTexture(void* pixels, unsigned int bytes, unsigned char level);   // 0x011f0440
 };
 } }
 struct CubeFace {
     char pad[0x12];
     unsigned char face;
+    __forceinline void SetFace(int n) { face = (unsigned char)n; }
     __forceinline void FillSpriteTexture(void* pixels, unsigned int bytes, int zero)   // 0x11f0440
     { ((rw::graphics::RasterReceiver*)this)->FillSpriteTexture(pixels, bytes, zero); }
 };
-struct VObj { void** vtbl; };
 struct EStr {
     char *b, *e, *c;
+    int allocator;
     EStr() { b = &(*(char*)&gEmptyString16); e = &(*(char*)&gEmptyString16); c = &(*(char*)&gEmptyString16) + 1; }
     ~EStr()
     {
@@ -281,7 +285,7 @@ struct EStr {
         }
     }
 };
-extern EStr __cdecl ConvertToString8(int v);                               // 0x93c440
+EStr ConvertToString8(const wchar_t* text, int length);                             // 0x93c440
 struct BasicString8;
 BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);  // 0x472fe0
 // ---- items of slice s006e51b0 end
@@ -702,66 +706,57 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
 }
 #pragma function(memcpy)
 
+inline float VectorLength(const float& x, const float& y, const float& z) { return sqrtf(z * z + y * y + x * x + 1e-8f); }
+inline CoeffRef Coeff(const Vec4& v, int i) { CoeffRef r = { &v, i }; return r; }
+
 // @ 0x006e51b0
-extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char* name, int extra, float x, float y, float z) throw(...)
+extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, bool dump, const char* name, bool clamp, cSPVector3 lightDir) throw(...)
 {
-    static const int faceMap[6] = { 5, 1, 4, 0, 3, 2 };
+    int faceMap[6] = { 5, 1, 4, 0, 3, 2 };
     __declspec(align(16)) Vec4 coeffs[25];
     memset(coeffs, 0, sizeof(coeffs));
 
-    // The original sums the squares on the x87 stack (double precision) before fsqrt and
-    // rounds only the root to float; the double arithmetic here reproduces that.
-    float root = (float)sqrt((double)x * x + ((double)y * y + (double)z * z) + (double)1e-08f);
-    float inv = 1.0f / root;
-    x = inv * x;
-    y = y * inv;
-    z = z * inv;
+    const float x = lightDir.x;
+    const float length = VectorLength(x, lightDir.y, lightDir.z);
+    const float scale = 1.0f / length;
+    const float nx = x * scale, ny = lightDir.y * scale, nz = lightDir.z * scale;
+    Vector3 unit;
+    unit.x = nx;
+    unit.y = ny;
+    unit.z = nz;
+    (Vector3&)lightDir = unit;
 
     if (tex) {
-        unsigned int bytes = size * size * 4;
-        for (int f = 0; f < 6; ++f) {
-            void* pix = operator new(bytes, "Graphics", 0, 0, 0, 0);
-            tex->face = (unsigned char)faceMap[f];
-            tex->FillSpriteTexture(pix, bytes, 0);
-            SP::PrefilterCube((rw::math::vpu::Vector4*)coeffs, size, f, (const unsigned char*)pix, x, y, z, extra != 0);  // 0x6e2b50
-            if (pix) {
+        for (short f = 0; f < 6; ++f) {
+            void* pix = operator new[](size * size * 4, "Graphics", 0, 0, 0, 0);
+            tex->SetFace(faceMap[f]);
+            tex->FillSpriteTexture(pix, size * size * 4, 0);
+            SP::PrefilterCube((rw::math::vpu::Vector4*)coeffs, size, f, (const unsigned char*)pix,
+                              lightDir.x, lightDir.y, lightDir.z, clamp);
+            if (pix)
                 operator delete[](pix);
-            }
         }
     }
 
-    VObj* rr = (VObj*)Renderer_0067dd50();
-    ((void(__fastcall*)(VObj*, int, int))rr->vtbl[0x58 / 4])(rr, 0, 0xd);
-    VObj* mm = (VObj *)SP::ModelManager();
-    VObj* sub = ((VObj*(__fastcall*)(VObj*, int))mm->vtbl[0x20 / 4])(mm, 0);
-    ((void(__fastcall*)(VObj*, int, int))sub->vtbl[0x144 / 4])(sub, 0, 0);
+    Renderer_0067dd50()->Layer(13);
+    SP::ModelManager()->GetDefaultWorld()->GetLightingWorld((SP::cIModelWorld::tDrawSet)0);
 
     if (dump) {
-        EStr dir = ConvertToString8(FUN_00688cf0(-1));
+        EStr dir = ConvertToString8(GetBasePath(), -1);
         EStr path;
         StrSprintf((BasicString8*)&path, "%s%s.txt", dir.b, name);
         void* f = fopen(path.b, "w");
         if (f) {
             fprintf(f, "\n         Lighting Coefficients\n\n");
             fprintf(f, "(l,m)       RED        GREEN     BLUE\n");
-            int running = 0;
-            int m0 = 0;
-            int l = 0;
-            do {
-                int l1 = l + 1;
-                if (m0 < l1) {
-                    const Vec4* row = &coeffs[running];
-                    running += l1 - m0;
-                    for (int m = m0; m < l1; ++m, ++row) {
-                        CoeffRef r0 = { row, 0 };
-                        CoeffRef r1 = { row, 1 };
-                        CoeffRef r2 = { row, 2 };
-                        fprintf(f, "  setc ct_%d%d (%9.6f, %9.6f, %9.6f)\n", l, m + l, r0, r1, r2);
-                    }
+            int index = 0;
+            for (int l = 0; l < 5; ++l) {
+                for (int m = -l; m < l + 1; ++m) {
+                    fprintf(f, "  setc ct_%d%d (%9.6f, %9.6f, %9.6f)\n", l, l + m,
+                            Coeff(coeffs[index], 0), Coeff(coeffs[index], 1), Coeff(coeffs[index], 2));
+                    ++index;
                 }
-                m0--;
-                l = l1;
-            } while (m0 > -5);
+            }
             fclose(f);
         }
     }

@@ -213,3 +213,5 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?d240@CCB_s00c0_ce80@@QAEXXZ  00c0d240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c196a0@cSPCreatureBase_s00c1_8b40@@QAEII_N0@Z  00c196a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?OneShotOverheadEffect@CreatureBase@@QAEXI@Z  00c11920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1ffb0@cCreaturePart@@QAEXD@Z  00c1ffb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c22010@cCombatant_s00c2_2010@@QAEHXZ  00c22010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

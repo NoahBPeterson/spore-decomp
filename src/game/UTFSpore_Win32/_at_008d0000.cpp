@@ -35,9 +35,6 @@ bool RemoveDirectoryRecursive(const wchar_t* pPath, char bRecursive); // 0x00932
 #include "EA/SharedLibrary.h"
 #include "rw/graphics/DeviceInfo.h"
 bool CreateDirectoryPath(wchar_t const *);
-struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int GetData();  // 0x0093ba70
-};
 struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
@@ -2149,7 +2146,7 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
     }
     IAllocator* alloc2 = Parent()->GetAllocator();
     if (((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(0, size, 0, 1, alloc2))
-        ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(((void*)((::MemoryStream_s0093_ba70*)ms)->GetData()), offset, (int)size);
+        ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(((void*)((::EA::IO::MemoryStream*)ms)->GetData()), offset, (int)size);
 }
 
 // @ 0x008dd0d0

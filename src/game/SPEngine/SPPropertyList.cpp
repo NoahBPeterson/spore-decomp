@@ -34,8 +34,48 @@ struct CSink {  // defined in SPEngine/_at_006b0000.cpp
     void FUN_006b4fa0(EA::Variant*);  // 0x006b4fa0
     void Accumulate(bool);  // 0x006b4f90
 };
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+// eastl::vector<unsigned int>. DoInsertValue (matched in UTFSpore_Win32/instantiate.cpp) has its body here as well: with it
+// in view cl knows that it keeps none of the addresses it gets. This copy is condensed, not verified against retail.
+struct SpUIntVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    __declspec(noinline) void DoInsertValue(unsigned* position, const unsigned& value)      // 0x004558a0
+    {
+        if (mpEnd != mpCapacity) {
+            const unsigned* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            *mpEnd = *(mpEnd - 1);
+            for (unsigned* p = mpEnd - 1; p != position; --p)
+                *p = *(p - 1);
+            *position = *pValue;
+            ++mpEnd;
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nNewSize = nPrevSize ? nPrevSize * 2 : 1;
+            unsigned* const pNewData = (unsigned*)operator new[](nNewSize * sizeof(unsigned), "App", 0, 0, "EASTL/allocator.h", 0xd1);
+            unsigned* pNewEnd = pNewData;
+            for (unsigned* p = mpBegin; p != position; ++p, ++pNewEnd)
+                *pNewEnd = *p;
+            *pNewEnd = value;
+            ++pNewEnd;
+            for (unsigned* p = position; p != mpEnd; ++p, ++pNewEnd)
+                *pNewEnd = *p;
+            if (mpBegin && mpBegin[-1])
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    void push_back(const unsigned& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) unsigned(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -250,10 +290,6 @@ static PropPair* PairsAllocate(unsigned int n) {
 static void PairsMoveBack(PropPair* dstEnd, PropPair* first, PropPair* last) {
   for (; last != first;) *--dstEnd = *--last;
 }
-static unsigned int* ShrinkUIntEnd(unsigned int* base, unsigned int* end) {
-  int diff = (int)((char*)end - (char*)base);
-  return (unsigned int*)((char*)end - (diff >> 2) * 4);
-}
 
 // VariantMap (kept for 0x006a2cb0 in equivalent.txt and 0x006a28f0 in manifest.txt)
 // The map's value type with eastl::pair's converting constructor, which the shared pair header leaves out
@@ -323,6 +359,22 @@ struct UIntVector {
   unsigned int* mpBegin;
   unsigned int* mpEnd;
   unsigned int* mpCapacity;
+  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  void push_back(const unsigned int& value) { ((SpUIntVector*)this)->push_back(value); }
+  unsigned int* erase(unsigned int* first, unsigned int* last)
+  {
+    memcpy(first, last, (char*)mpEnd - (char*)last);
+    mpEnd -= (last - first);
+    return first;
+  }
+  void clear() { erase(mpBegin, mpEnd); }
+  void Resize(unsigned int n)                  // resize(n) where retail has it inline
+  {
+    if (n > size())
+      DoInsertValues(mpEnd, n - size(), 0u);
+    else
+      erase(mpBegin + n, mpEnd);
+  }
   void resize(unsigned int n);                                                // 0x004cd3c0
   void DoInsertValue(unsigned int* position, const unsigned int& value);      // 0x004558a0
   void DoInsertValues(unsigned int* position, unsigned int n, const unsigned int& value); // 0x004cea40
@@ -2896,37 +2948,16 @@ void SP::cDirectPropertyList::SetProperty(unsigned int key, const EA::Variant& v
 void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::sp_vector_allocator>* ids)
 {
   UIntVector* v = (UIntVector*)ids;
-  memcpy(v->mpBegin, v->mpEnd, 0);
-  v->mpEnd = ShrinkUIntEnd(v->mpBegin, v->mpEnd);
+  v->clear();
   IPropertyManagerInternal* mgr = (IPropertyManagerInternal*)SP::PropertyManager();
-  for (unsigned int i = 1; i < mNumDirectProps; i++) {
-    const EA::Variant* entry = mgr->GetPropertyDef(i);
-    if (entry->mTypeId != 0) {
-      unsigned int* e = v->mpEnd;
-      if (e < v->mpCapacity) {
-        v->mpEnd = e + 1;
-        if (e) *e = i;
-      } else {
-        ((SpUIntVector*)v)->DoInsertValue(e, i);
-      }
-    }
+  for (unsigned int i = 1; i < mNumDirectProps; ++i) {
+    if (mgr->GetPropertyDef(i)->mTypeId != 0)
+      v->push_back(i);
   }
-  unsigned int mapN = (unsigned int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin);
-  unsigned int oldN = (unsigned int)(v->mpEnd - v->mpBegin);
-  unsigned int total = oldN + mapN;
-  if (total > oldN) {
-    unsigned int zero = 0;
-    v->DoInsertValues(v->mpEnd, total - oldN, zero);
-  } else {
-    unsigned int* dst = v->mpBegin + total;
-    memcpy(dst, v->mpEnd, 0);
-    v->mpEnd = ShrinkUIntEnd(dst, v->mpEnd);
-  }
-  unsigned int k = oldN;
-  for (PropPair* it = mPropertyMap.mpBegin; it != mPropertyMap.mpEnd; ++it) {
-    v->mpBegin[k] = it->first;
-    k++;
-  }
+  unsigned int n = v->size();
+  v->Resize(n + (unsigned int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin));
+  for (PropPair* it = mPropertyMap.mpBegin; it != mPropertyMap.mpEnd; ++it)
+    v->mpBegin[n++] = it->first;
 }
 
 #define APP_ALLOCATOR_FILE_006a84f0 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"

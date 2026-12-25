@@ -97,7 +97,7 @@ struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
 struct Sim {  // defined in SPGonzago/_at_00bd70b0_b.cpp
     void FUN_00bd7d10(int, float);  // 0x00bd7d10
 };
-struct cCity_s00bd_81e0 {  // defined in SPGonzago/SmallFunctions.cpp
+struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetCityData(int);  // 0x00bd81e0
 };
 struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -2978,7 +2978,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
             city->mField2E8 = data->mFieldBC;
             city->mField2EC = data->mFieldC0;
             city->SetPoliticalID(politicalID);
-            ((::cCity_s00bd_81e0*)city)->SetCityData((int)(data));
+            ((::cCity_s00bd_81d0*)city)->SetCityData((int)(data));
             city->mSpiceProduction = data->mSpiceProduction;
             ((City*)city)->F73d0(data->mSize, 0);
             ((::Sim*)city)->FUN_00bd7d10(((SP::cCityData*)data)->GetSize(), ((cBuilding_s00b7_e0a0*)data)->GetValue());
@@ -3866,7 +3866,7 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
         if (pFound) {
             void* pMemory = operator new[](0xc4, "Simulator/cCityData", 0, 0, 0, 0);
             cCityData_s00ff_9100* pData = pMemory ? ((cCityData_s00ff_9100*)pMemory)->FUN_00ff23b0(pCity) : 0;
-            ((::cCity_s00bd_81e0*)pCity)->SetCityData((int)(pData));
+            ((::cCity_s00bd_81d0*)pCity)->SetCityData((int)(pData));
             ((cCitySummary*)pFound)->AddRecord((cCityData_s00ff_21d0*)pData);
         } else {
             cCivilization* pCivilization = ((cCivilization*)((::cCity_s00bd_9bf0*)pCity)->GetCivilization());
@@ -3876,7 +3876,7 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
                     pMemory ? ((cCitySummary_s00ff_9100*)pMemory)->FUN_00ff3360(pCivilization) : 0;
                 pActive->FUN_00c710b0(pSummary);
                 ((::ICivilization_s00be_bdd0*)pCivilization)->Fn_00bebdd0((*(V3_ const*)(pProfile->mKey)));
-                ((::cCity_s00bd_81e0*)pCity)->SetCityData((int)(*pSummary->mpField3c));
+                ((::cCity_s00bd_81d0*)pCity)->SetCityData((int)(*pSummary->mpField3c));
             }
         }
     }

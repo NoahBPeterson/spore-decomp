@@ -1094,7 +1094,19 @@ extern "C" bool SetupResources(const wchar_t* base, void* p2, void* p3, char fla
 
 // Declarations the functions below use (from _at_00680000.cpp).
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+    void push_back(const unsigned& value)
+    {
+        if (mpEnd < mpCapacity) {
+            unsigned* const p = mpEnd++;
+            if (p) *p = value;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
 };
 
 struct VecU32G { uint32_t* b; uint32_t* e; uint32_t* c;
@@ -1125,24 +1137,29 @@ extern "C" void Thunk_687a00(int n, uint32_t* base)
     ((VecU32G*)0x0152b5a0)->InsertRange(base, base + n, base);
 }
 
+// One entry of g_array, which is the mpBegin of an eastl::vector.
+struct PackageName {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
+    bool empty() const { return mpBegin == mpEnd; }
+};
+struct PackageEntry {
+    bool mUsed;             // +0x00
+    uint32_t mId;           // +0x04
+    char pad08[0x10];
+    PackageName mName;      // +0x18
+};
+static inline PackageEntry& PackageEntryAt(int i) { return ((PackageEntry*)g_array)[i]; }
+
 // @ 0x00687a20
-extern "C" void Iterate2(VecWStr* v0, VecU32* v1)
+extern "C" void Iterate2(VecWStr* names, VecU32* ids)
 {
-    uint32_t off = 0;
     for (int i = 0; i <= g_count; ++i) {
-        char* e = g_array + off;
-        uint32_t* p = v1->e;
-        if (e[0] != 0 && *(int*)(e + 4) != 0 &&
-            *(int*)(e + 0x18) != *(int*)(e + 0x1c)) {
-            v0->push_back(e + 0x18);
-            if (p < v1->c) {
-                v1->e = p + 1;
-                if (p) *p = *(uint32_t*)(e + 4);
-            } else {
-                ((SpUIntVector*)v1)->DoInsertValue(p, *(const uint32_t*)(e + 4));
-            }
+        const PackageEntry& entry = PackageEntryAt(i);
+        if (entry.mUsed && entry.mId && !entry.mName.empty()) {
+            names->push_back(&entry.mName);
+            const uint32_t id = PackageEntryAt(i).mId;
+            ((SpUIntVector*)ids)->push_back(id);
         }
-        off += 0x28;
     }
 }
 

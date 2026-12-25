@@ -38,3 +38,6 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?RemapX@cPaletteGrid@@QAEMMM@Z  00e0aa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0a9e0@@YINPAUcPaletteGrid@@PAXMM@Z  00e0a9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?DrawIcon@cMinimapOverlay@@QAEXPAXM0@Z  00e0d100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0b990@cSPUIMinimapWin@@QAE_NPAMHPAXD@Z  00e0b990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ??0cSPUIMinimapWin_s00e0_fc90@@QAE@HHABUcSPVector3@@0M_N@Z  00e0fc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?draw_civilization_borders@cDataValue@@QAEXPAVRenderContext_s00e1_0e30@UTFWin@EA@@PAVcSPUIMinimapWin_s00e1_0e30@@@Z  00e0f2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

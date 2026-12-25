@@ -384,7 +384,7 @@ namespace rw { namespace graphics {
 class RasterReceiver {
 public:
     unsigned int D3D9GetMipLevelSize(unsigned char level);                              // 0x011f0000
-    bool FillSpriteTexture(void* pBuffer, unsigned int size, unsigned int zero);        // 0x011f0440
+    bool FillSpriteTexture(void* pBuffer, unsigned int size, unsigned char level);        // 0x011f0440
 };
 } }
 

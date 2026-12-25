@@ -186,3 +186,185 @@ int EALayer3Header::GetFrameLength()
 }
 
 }}}
+
+// The history roll of the subband decoder (0x01158d80 .. 0x011592c0). Its two static functions take register arguments, which
+// cl 15 gives up in a file that uses _mm_empty(), as 0x011586f0 and 0x01158880 in mix/smixfilt.cpp do.
+typedef unsigned char u8;
+typedef unsigned int u32;
+struct SampleSource_s011586f0 {
+    int (__cdecl** vtbl)(SampleSource_s011586f0* self, int n, void* out, void* scratch, int flag);
+};
+class cMixRamp {
+public:
+    void*       vftable;       // +0x00
+    u8          pad04[0x08 - 0x04];
+    SampleSource_s011586f0* mpSource;    // +0x08
+    u8          pad0c[0x1c - 0x0c];
+    const u8*   mpQuantTable;  // +0x1c
+    int         mAllocMode;    // +0x20
+    float       mScaleA;       // +0x24
+    float       mScaleB;       // +0x28
+    int         mBlockSize;    // +0x2c
+    int         mBitsLeft;     // +0x30
+    int         mBitCount;     // +0x34
+    int         mField38;      // +0x38
+    int         mField3c;      // +0x3c
+
+    static int __cdecl FUN_01159130(cMixRamp* self, int n);                              // 0x01159130
+    static int __cdecl FUN_011592c0(cMixRamp* self, int n, const void* a, void* b);      // 0x011592c0
+};
+
+// @ 0x01158d80
+static __declspec(noinline) void Reconstruct(const float* src, int offset, const float* win, float* out, int n)
+{
+    float d, s;
+    const float length = (float)n;
+    if (offset > 0) {
+        d = 1.0f;
+        s = -1.0f / length;
+    } else {
+        s = 1.0f / length;
+        d = 0.0f;
+        offset = -offset;
+    }
+    int i;
+    for (i = offset; i < n; ++i) {
+        out[i - offset] = (1.0f - d) * src[i - offset] + src[i] * d;
+        d += s;
+    }
+    for (i = 0; i < offset; ++i) {
+        out[n - offset + i] = (1.0f - d) * src[n - offset + i] + win[i] * d;
+        d += s;
+    }
+}
+
+// @ 0x01159030
+static __declspec(noinline) void FlushScratch2(cMixRamp* self, int count, float** out)
+{
+    float* src;
+    float* next;
+    if (self->mBitCount > 0) {
+        next = *out;
+        src = (float*)((char*)self + 0x40);
+    } else {
+        src = *out;
+        next = src + self->mBlockSize;
+    }
+    if (count == 0) {
+        memcpy((float*)((char*)self + 0x838), src, self->mBlockSize * sizeof(float));
+        self->mBitsLeft -= self->mBlockSize;
+        self->mField38 = self->mBlockSize;
+        *out = next;
+    } else if (count > 0) {
+        memcpy((float*)((char*)self + 0x838), src, count * sizeof(float));
+        Reconstruct(src, count, next, (float*)((char*)self + 0x838) + count, self->mBlockSize);
+        self->mBitsLeft -= self->mBlockSize;
+        self->mField38 = self->mBlockSize + count;
+        *out = next;
+    } else {
+        Reconstruct(src, count, next, (float*)((char*)self + 0x838), self->mBlockSize);
+        memcpy((float*)((char*)self + 0x838) + self->mBlockSize, next - count, (self->mBlockSize + count) * sizeof(float));
+        self->mBitsLeft -= self->mBlockSize * 2;
+        self->mField38 = self->mBlockSize * 2 + count;
+        *out = next + self->mBlockSize;
+    }
+    self->mBitCount = 0;
+    self->mField3c = 0;
+}
+
+// Retail takes the decoder as its first stack argument (cdecl), not in ecx.
+// @ 0x011592c0
+int __cdecl cMixRamp::FUN_011592c0(cMixRamp* self, int param_2, const void* param_3, void* param_4)
+{
+    int take = self->mField38;
+    if (param_2 <= self->mField38)
+        take = param_2;
+    memcpy(param_4, (char*)self + 0x838 + self->mField3c * 4, take * 4);
+    param_4 = (char*)param_4 + take * 4;
+    self->mField3c += take;
+    self->mField38 -= take;
+    int iVar4 = param_2 - take;
+    if (iVar4 == 0)
+        return take;
+
+    int param_1 = 0;
+    int total = take;
+    if (0 < iVar4) {
+        do {
+            int iVar3 = self->mBlockSize;
+            if (self->mBitsLeft < iVar3)
+                break;
+            if (self->mBitsLeft < iVar3 * 2) {
+                param_1 = 0;
+            } else {
+                u8* pbVar5 = (u8*)self->mpQuantTable;
+                float fVar9 = self->mScaleA;
+                float fVar8 = self->mScaleB;
+                param_1 = iVar3 / 2 + (int)*pbVar5;
+                float fVar7 = (float)iVar3;
+                bool bSkipInc = false;
+                if (1.0f <= fVar9) {
+                    float fVar6 = (fVar8 + fVar7) - fVar7 * fVar9;
+                    fVar8 = ((float)(param_1 + iVar3) + fVar8) - fVar7 * fVar9;
+                    fVar9 = fVar6;
+                    if (fVar6 < 0.0f)
+                        fVar9 = -fVar6;
+                    fVar7 = fVar8;
+                    if (fVar8 < 0.0f)
+                        fVar7 = -fVar8;
+                    if (fVar7 <= fVar9) {
+                        self->mScaleB = fVar8;
+                    } else {
+                        self->mScaleB = fVar6;
+                        param_1 = 0;
+                    }
+                } else {
+                    float fVar6 = (fVar8 + fVar7) - fVar7 * fVar9;
+                    fVar8 = ((float)(iVar3 * 2 - param_1) + fVar8) - (fVar7 * fVar9) * 2.0f;
+                    fVar9 = fVar6;
+                    if (fVar6 < 0.0f)
+                        fVar9 = -fVar6;
+                    fVar7 = fVar8;
+                    if (fVar8 < 0.0f)
+                        fVar7 = -fVar8;
+                    if (fVar9 < fVar7) {
+                        self->mScaleB = fVar6;
+                        param_1 = 0;
+                    } else {
+                        pbVar5 += 2;
+                        param_1 = -param_1;
+                        self->mScaleB = fVar8;
+                        bSkipInc = true;
+                    }
+                }
+                if (!bSkipInc)
+                    ++pbVar5;
+                self->mpQuantTable = pbVar5;
+            }
+            FlushScratch2(self, param_1, (float**)&param_3);
+            int iVar3b = self->mField38;
+            if (iVar4 <= self->mField38)
+                iVar3b = iVar4;
+            memcpy(param_4, (char*)self + 0x838 + self->mField3c * 4, iVar3b * 4);
+            self->mField3c += iVar3b;
+            self->mField38 -= iVar3b;
+            total += iVar3b;
+            param_4 = (char*)param_4 + iVar3b * 4;
+            iVar4 -= iVar3b;
+        } while (0 < iVar4);
+        const void* pvVar2 = param_3;
+        if (0 < param_1) {
+            memcpy((char*)self + 0x40, param_3, self->mBlockSize * 4);
+            self->mBitCount = self->mBlockSize;
+            pvVar2 = (const char*)pvVar2 + self->mBlockSize * 4;
+        }
+        if (0 < iVar4) {
+            if (self->mBitsLeft < iVar4)
+                iVar4 = self->mBitsLeft;
+            memcpy(param_4, pvVar2, iVar4 * 4);
+            self->mBitsLeft -= iVar4;
+            total += iVar4;
+        }
+    }
+    return total;
+}

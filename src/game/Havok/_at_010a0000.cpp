@@ -5031,14 +5031,16 @@ int FUN_010a8b90(Ctx* pCtx)
 }
 
 // @ 0x010a8cb0
-extern "C" bool* f010a8cb0(const Feature* pPoint, const Feature* pPlane, bool* pOut) throw(...)
+static __declspec(noinline) hkBool_s010a_22b0 f010a8cb0(const Feature* pPoint, const Feature* pPlane)
 {
-    float dx = pPoint->m_v0[0] - pPlane->m_v1[0];
-    float dy = pPoint->m_v0[1] - pPlane->m_v1[1];
-    float dz = pPoint->m_v0[2] - pPlane->m_v1[2];
-
-    *pOut = (dz * pPlane->m_v0[2] + dy * pPlane->m_v0[1] + dx * pPlane->m_v0[0]) < kNegTiny;
-    return pOut;
+    Vec4 d;
+    d.x = pPoint->m_v0[0] - pPlane->m_v1[0];
+    d.y = pPoint->m_v0[1] - pPlane->m_v1[1];
+    d.z = pPoint->m_v0[2] - pPlane->m_v1[2];
+    const float dist = d.x * pPlane->m_v0[0] + d.y * pPlane->m_v0[1] + d.z * pPlane->m_v0[2];
+    if (dist >= -0.001f)
+        return false;
+    return true;
 }
 
 // @ 0x010a8cf0
@@ -5331,153 +5333,103 @@ extern "C" void f010a9580(Feature* pCollider, Ctx* pCtx, Feature* pB, int p4, Fe
     f010a90b0(pCtx, pA, (Feature*)pOut, pOut, pB);
 }
 
-// The kernel slice below calls these kernels through the original slice's raw
-// register stubs (a single void* for 0x010a8cb0/0x010a8cf0, and so on).  Cast
-// through the stub signature so the call keeps exactly the arguments the slice
-// passes while binding to the real function above.
-typedef void (__cdecl *Stub_f010a8cb0)(void*);
-typedef void (__cdecl *Stub_f010a8cf0)(void*);
-typedef void (__cdecl *Stub_f010a90b0)(void*, void*, void*, void*);
-typedef void (__cdecl *Stub_f010a9580)(void*, void*, int, void*, void*);
+// The value MarkFeature stores in the feature's slot of the id table.
+inline int& SlotValue(const Rec& rec) { return *(int*)((char*)rec.m_p[2] + 0xc); }
 
 // @ 0x010a98c0
 void f010a98c0(int* p)
 {
+    Ctx* const pCtx = (Ctx*)p;
+    Feature* const pPoint = (Feature*)((char*)pCtx->m_shape + 0x10);
     for (;;) {
-        switch (p[0xc]) {
+        Vec4* const pResult = (Vec4*)((char*)pCtx->m_table + 0x10);
+        switch (pCtx->m_count) {
         case 1:
-            ((Stub_f010a8cf0)f010a8cf0)(p);
+            f010a8cf0(pCtx->m_recs[0].m_p[1], pCtx, pPoint, pResult);
             return;
         case 2: {
-            int scratch[4];
-            ((Stub_f010a8cf0)f010a8cf0)(p);
-            ((Stub_f010a8cb0)f010a8cb0)(scratch);
-            if (*(uint8_t*)scratch) {
-                ((Stub_f010a90b0)f010a90b0)(p, (void*)p[1], (void*)(p[0xe] + 0x10), (void*)(p[0xf] + 0x10));
+            Vec4 point;
+            f010a8cf0(pCtx->m_recs[1].m_p[1], pCtx, pPoint, &point);
+            if (f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1])) {
+                f010a90b0(pCtx, pCtx->m_recs[0].m_p[1], pPoint, pResult, pCtx->m_recs[1].m_p[1]);
                 return;
             }
-            int* dst = (int*)p[0xf];
-            dst[4] = scratch[2];
-            dst[5] = scratch[3];
-            dst[6] = 0;
-            dst[7] = 0;
-            p[0] = p[3];
-            p[1] = p[4];
-            p[2] = p[5];
-            p[0xc] = 1;
-            continue;
+            *pResult = point;
+            pCtx->m_recs[0] = pCtx->m_recs[1];
+            pCtx->m_count = 1;
+            return;
         }
         case 3: {
-            int scratch[8];
-            int* pcur = p + 1;
-            ((Stub_f010a8cf0)f010a8cf0)(p);
-            ((Stub_f010a8cb0)f010a8cb0)(scratch);
-            if (*(uint8_t*)scratch == 0) {
-                ((Stub_f010a8cb0)f010a8cb0)(scratch + 2);
-                if (*(uint8_t*)((char*)scratch + 8) == 0) {
-                    int* dst = (int*)p[0xf];
-                    dst[4] = scratch[2];
-                    dst[5] = scratch[3];
-                    dst[6] = 0;
-                    dst[7] = 0;
-                    p[0] = p[6];
-                    p[1] = p[7];
-                    p[2] = p[8];
-                    p[0xc] = 1;
-                    continue;
+            Vec4 point;
+            f010a8cf0(pCtx->m_recs[2].m_p[1], pCtx, pPoint, &point);
+            if (!f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1]) && !f010a8cb0((Feature*)&point, pCtx->m_recs[1].m_p[1])) {
+                *pResult = point;
+                pCtx->m_recs[0] = pCtx->m_recs[2];
+                pCtx->m_count = 1;
+                return;
+            }
+            int i;
+            for (i = 0; i < 2 && pCtx->m_count >= 3; i++) {
+                Vec4 edge;
+                f010a90b0(pCtx, pCtx->m_recs[i].m_p[1], pPoint, &edge, pCtx->m_recs[2].m_p[1]);
+                if (!f010a8cb0((Feature*)&edge, pCtx->m_recs[1 - i].m_p[1])) {
+                    pCtx->m_recs[1 - i] = pCtx->m_recs[1];
+                    pCtx->m_recs[1] = pCtx->m_recs[2];
+                    pCtx->m_count = 2;
                 }
             }
-            {
-                int i = 0;
-                do {
-                    if (p[0xc] < 3) break;
-                    ((Stub_f010a90b0)f010a90b0)(p, (void*)*pcur, (void*)(p[0xe] + 0x10), scratch);
-                    ((Stub_f010a8cb0)f010a8cb0)((char*)scratch + 12);
-                    if (*(uint8_t*)((char*)scratch + 12) == 0) {
-                        int* e = p + i * -3 + 3;
-                        e[0] = p[3];
-                        e[1] = p[4];
-                        e[2] = p[5];
-                        p[3] = p[6];
-                        p[4] = p[7];
-                        p[5] = p[8];
-                        p[0xc] = 2;
-                        break;
-                    }
-                    i++;
-                    pcur += 3;
-                } while (i < 2);
-                if (i >= 2) {
-                    if (p[0xc] > 2) {
-                        ((Stub_f010a9580)f010a9580)(p, (void*)p[7], 1, (void*)(p[0xe] + 0x10), (void*)(p[0xf] + 0x10));
-                        return;
-                    }
-                }
+            if (pCtx->m_count >= 3) {
+                f010a9580(pCtx->m_recs[0].m_p[1], pCtx, pCtx->m_recs[2].m_p[1], 1, pPoint, pResult, pCtx->m_recs[1].m_p[1]);
+                return;
             }
             continue;
         }
         case 4: {
-            int loc[8];
-            int i = 0;
-            FUN_010a8b90((Ctx*)p);
-            do {
-                ((Stub_f010a9580)f010a9580)(p, (void*)p[10], 0, (void*)(p[0xe] + 0x10), loc);
-                int* e = p + i * 3;
-                ((Stub_f010a8cb0)f010a8cb0)(loc);
-                if (*(uint8_t*)loc == 0) {
-                    e[0] = p[6];
-                    e[1] = p[7];
-                    e[2] = p[8];
-                    p[6] = p[9];
-                    p[7] = p[10];
-                    p[8] = p[0xb];
-                    p[0xc] = 3;
+            Vec4 corner;
+            FUN_010a8b90(pCtx);
+            int i;
+            for (i = 0; i < 3; i++) {
+                f010a9580(pCtx->m_recs[(i + 1) % 3].m_p[1], pCtx, pCtx->m_recs[3].m_p[1], 0, pPoint, &corner, pCtx->m_recs[(i + 2) % 3].m_p[1]);
+                if (!f010a8cb0((Feature*)&corner, pCtx->m_recs[i].m_p[1])) {
+                    pCtx->m_recs[i] = pCtx->m_recs[2];
+                    pCtx->m_recs[2] = pCtx->m_recs[3];
+                    pCtx->m_count = 3;
                     i = 10;
                 }
-                i++;
-            } while (i < 3);
-            if (i >= 10) continue;
-            {
-                float loc40[4];
-                int* src = (int*)p[0xe];
-                loc40[0] = *(float*)((char*)src + 0x10);
-                loc40[1] = *(float*)((char*)src + 0x14);
-                loc40[2] = *(float*)((char*)src + 0x18);
-                loc40[3] = *(float*)((char*)src + 0x1c);
-                int u = p[10];
-                int saved = p[0xc];
-                ((Stub_f010a9580)f010a9580)(p, (void*)p[7], 0, loc40, loc40);
-                if (saved == p[0xc]) ((Stub_f010a9580)f010a9580)(p, (void*)u, 0, loc40, loc40);
-                if (saved == p[0xc]) ((Stub_f010a9580)f010a9580)(p, (void*)u, 0, loc40, loc40);
-                if (saved == p[0xc]) ((Stub_f010a9580)f010a9580)(p, (void*)u, 0, loc40, loc40);
-                int* dst = (int*)p[0xf];
-                dst[4] = *(int*)&loc40[0];
-                dst[5] = *(int*)&loc40[1];
-                dst[6] = *(int*)&loc40[2];
-                dst[7] = *(int*)&loc40[3];
-                int mx = 0;
-                if (-1 < *(int*)(p[2] + 0xc)) mx = *(int*)(p[2] + 0xc);
-                if (mx <= *(int*)(p[5] + 0xc)) mx = *(int*)(p[5] + 0xc);
-                if (mx <= *(int*)(p[8] + 0xc)) mx = *(int*)(p[8] + 0xc);
-                if (mx <= *(int*)(p[0xb] + 0xc)) mx = *(int*)(p[0xb] + 0xc);
-                int k = 0;
-                int* pi = p + 2;
-                do {
-                    if (mx == *(int*)(*pi + 0xc)) {
-                        int* e = p + k * 3;
-                        e[0] = p[9];
-                        e[1] = p[10];
-                        e[2] = p[0xb];
-                        break;
-                    }
-                    k++;
-                    pi += 3;
-                } while (k < 4);
-                p[0xc] = p[0xc] - 1;
-                *(int*)(p[2] + 0xc) = 0;
-                *(int*)(p[5] + 0xc) = 0;
-                *(int*)(p[8] + 0xc) = 0;
             }
+            if (i >= 10)
+                continue;
+            Vec4 result = *(Vec4*)pPoint;
+            Feature* const pLast = pCtx->m_recs[3].m_p[1];
+            Feature* const pThird = pCtx->m_recs[2].m_p[1];
+            Feature* const pSecond = pCtx->m_recs[1].m_p[1];
+            Feature* const pFirst = pCtx->m_recs[0].m_p[1];
+            const int count = pCtx->m_count;
+            f010a9580(pFirst, pCtx, pThird, 0, (Feature*)&result, &result, pSecond);
+            if (count == pCtx->m_count)
+                f010a9580(pFirst, pCtx, pLast, 0, (Feature*)&result, &result, pSecond);
+            if (count == pCtx->m_count)
+                f010a9580(pFirst, pCtx, pLast, 0, (Feature*)&result, &result, pThird);
+            if (count == pCtx->m_count)
+                f010a9580(pSecond, pCtx, pLast, 0, (Feature*)&result, &result, pThird);
+            *pResult = result;
+
+            // drop the plane whose slot (m_p[2]) holds the highest value
+            int highest = 0;
+            for (i = 0; i < 4; i++) {
+                if (highest <= SlotValue(pCtx->m_recs[i]))
+                    highest = SlotValue(pCtx->m_recs[i]);
+            }
+            for (i = 0; i < 4; i++) {
+                if (highest == SlotValue(pCtx->m_recs[i])) {
+                    pCtx->m_recs[i] = pCtx->m_recs[3];
+                    break;
+                }
+            }
+            pCtx->m_count--;
+            SlotValue(pCtx->m_recs[0]) = 0;
+            SlotValue(pCtx->m_recs[1]) = 0;
+            SlotValue(pCtx->m_recs[2]) = 0;
             return;
         }
         default:

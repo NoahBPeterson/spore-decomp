@@ -7774,6 +7774,93 @@ char EventTool_ed60::Dispatch(unsigned id, void* data)
 } // namespace migrated_bae6f0
 
 // ---- migrated from slice s00baf630 ----
+#include "EA/Allocator/GlobalOperators.h"
+#include "EA/ResourceMan/Database.h"
+#include "EA/ResourceMan/Record.h"
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)  // 0x0042dee0, not verified against retail
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace eastl {
+template <class T> class vector_s004c_10e0 {                    // defined in SPBake/_at_004c0000.cpp
+public:
+    T* mpBegin;                                                 // +0x00
+    T* mpEnd;                                                   // +0x04
+    T* mpCapacity;                                              // +0x08
+    uint32_t mAllocator[2];                  // +0x0c
+    vector_s004c_10e0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector_s004c_10e0()
+    {
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+    void clear() { erase(mpBegin, mpEnd); }
+    T* erase(T* first, T* last);
+    void resize(uint32_t n)
+    {
+        if (n > (uint32_t)(mpEnd - mpBegin))
+            DoInsertValues(mpEnd, n - (uint32_t)(mpEnd - mpBegin), T());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+    void DoInsertValues(T* position, uint32_t n, const T& value);  // 0x004c10e0
+};
+template <class T> inline T* vector_s004c_10e0<T>::erase(T* first, T* last)
+{
+    T* position = first;
+    for (T* p = last; p != mpEnd; ++p, ++position)
+        *position = *p;
+    mpEnd -= (last - first);
+    return first;
+}
+template <> inline bool* vector_s004c_10e0<bool>::erase(bool* first, bool* last)
+{
+    memcpy(first, last, (uint32_t)(mpEnd - last));
+    mpEnd -= (last - first);
+    return first;
+}
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets.
+template <> __declspec(noinline) inline void vector_s004c_10e0<bool>::DoInsertValues(bool* position, uint32_t n, const bool& value)  // 0x004c10e0, condensed, not verified against retail
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const bool temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            bool* const pEnd = mpEnd;
+            if (n < nExtra) {
+                memcpy(mpEnd, mpEnd - n, n);
+                mpEnd += n;
+                memmove(pEnd - (pEnd - n - position), position, (uint32_t)(pEnd - n - position));
+                memset(position, (unsigned char)temp, n);
+            } else {
+                memset(mpEnd, (unsigned char)temp, n - nExtra);
+                mpEnd += n - nExtra;
+                memcpy(mpEnd, position, (uint32_t)(pEnd - position));
+                mpEnd += nExtra;
+                memset(position, (unsigned char)temp, (uint32_t)(pEnd - position));
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        bool* const pNewData = nNewSize ? (bool*)EASTL_Allocate(&mAllocator, nNewSize, 1, 0) : 0;
+        bool* pNewEnd = (bool*)memcpy(pNewData, mpBegin, (uint32_t)(position - mpBegin)) + (position - mpBegin);
+        memset(pNewEnd, (unsigned char)value, n);
+        pNewEnd = (bool*)memcpy(pNewEnd + n, position, (uint32_t)(mpEnd - position)) + (mpEnd - position);
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}
 namespace migrated_baf630
 {
 struct MC_s00bb_9b90 {
@@ -7855,73 +7942,50 @@ void Obj790_s00baf790::FUN_00baf790(int param_2, void* param_3, int param_4)
     }
 }
 
-struct Element12_baf880 { char m[0xc]; };
-struct Range3_baf880 { Element12_baf880* begin; Element12_baf880* end; Element12_baf880* cap; };
-struct VObjX_baf880 {
+struct Element12_baf880 { uint32_t mKey[3]; };                  // a resource key
+typedef ::eastl::vector_s004c_10e0<Element12_baf880> KeyVector_baf880;
+typedef ::eastl::vector_s004c_10e0<bool> ByteVector_baf880;
+struct Stream_baf880 {
     virtual void x00(); virtual void x04(); virtual void x08();
     virtual void x0c(); virtual void x10(); virtual void x14();
-    virtual VObjX_baf880* x18(); virtual int x1c(); virtual void x20(); virtual void x24();
-    virtual void x28(int a, int b); virtual void x2c(); virtual void x30(void* a, int b);
-    virtual void x34(); virtual void x38(void* a, int b);
+    virtual void x18(); virtual int GetSize(); virtual void x20(); virtual void x24();
+    virtual void SetPosition(int position, int type); virtual void x2c(); virtual void Read(void* pData, int size);
+    virtual void x34(); virtual void Write(const void* pData, int size);
 };
-struct BitVector_baf880 {
-    bool* mpBegin; bool* mpEnd; bool* mpCapacity;
-    void DoInsertValues(bool* position, uint32_t n, const bool& value);  // 0x4c10e0
+struct Obj880_s00baf880 {
+    unsigned char mPad000[0x224];
+    EA::ResourceMan::Database* mpSource;                                  // +0x224
+    EA::ResourceMan::Database* mpTarget;                                  // +0x228
+    void FUN_00baf880();
 };
-struct Obj224_baf880 {
-    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
-    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
-    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
-    virtual void s30(Range3_baf880* r, int zero);
-    virtual void s34(Element12_baf880* elem, void** out, int a, int b, int c, int d);
-    virtual void s38(); virtual void s3c(); virtual void s40(Element12_baf880* elem);
-};
-struct Obj880_s00baf880 { void FUN_00baf880(); };
 // @ 0x00baf880
 void Obj880_s00baf880::FUN_00baf880()
 {
-    char* self = (char*)this;
-    Range3_baf880 range; range.begin = 0; range.end = 0; range.cap = 0;
-    BitVector_baf880 bits; bits.mpBegin = 0; bits.mpEnd = 0; bits.mpCapacity = 0;
-    void* elRef = 0;
-    void* elOut = 0;
-    (*(Obj224_baf880**)(self + 0x224))->s30(&range, 0);
-    if (range.end != range.begin) {
-        for (uint32_t i = 0; i < (uint32_t)(range.end - range.begin); ++i) {
-            elRef = 0; elOut = 0;
-            (*(Obj224_baf880**)(self + 0x224))->s34(range.begin + i, &elRef, 1, 3, 1, 0);
-            if (elOut != 0) { ((VObjX_baf880*)elOut)->x08(); elOut = 0; }
-            (*(Obj224_baf880**)(self + 0x228))->s34(range.begin + i, &elOut, 2, 4, 1, 0);
-            VObjX_baf880* o1 = ((VObjX_baf880*)elRef)->x18();
-            int n = o1->x1c();
-            int have = (int)(bits.mpEnd - bits.mpBegin);
-            if ((uint32_t)n > (uint32_t)have) {
-                bool value = false;
-                bits.DoInsertValues(bits.mpEnd, (uint32_t)(n - have), value);
-            } else {
-                memcpy(bits.mpBegin + n, bits.mpEnd, 0);
-                bits.mpEnd = bits.mpBegin + n;
-            }
-            o1->x28(0, 0);
-            o1->x30(bits.mpBegin, n);
-            ((VObjX_baf880*)elRef)->x24();
-            VObjX_baf880* o2 = ((VObjX_baf880*)elOut)->x18();
-            o2->x28(0, 0);
-            o2->x38(bits.mpBegin, n);
-            ((VObjX_baf880*)elOut)->x24();
-            (*(Obj224_baf880**)(self + 0x224))->s40(range.begin + i);
-            if (elOut != 0) ((VObjX_baf880*)elOut)->x08();
-            if (elRef != 0) ((VObjX_baf880*)elRef)->x08();
-        }
+    ByteVector_baf880 data;
+    KeyVector_baf880 keys;
+    mpSource->GetKeyList((eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator>*)&keys, 0);
+    for (uint32_t i = 0; i < keys.size(); ++i) {
+        EA::AutoRefCount<EA::ResourceMan::Record> pSourceRecord;
+        EA::AutoRefCount<EA::ResourceMan::Record> pTargetRecord;
+        mpSource->OpenRecord((const EA::ResourceMan::Key&)keys[i], pSourceRecord.AsPPTypeParam(), 1, 3, 1, 0);
+        EA::ResourceMan::Database* const pTarget = mpTarget;
+        pTarget->OpenRecord((const EA::ResourceMan::Key&)keys[i], pTargetRecord.AsPPTypeParam(), 2, 4, 1, 0);
+        Stream_baf880* pStream = (Stream_baf880*)pSourceRecord->GetStream();
+        const int size = pStream->GetSize();
+        data.resize(size);
+        pStream->SetPosition(0, 0);
+        pStream->Read(data.mpBegin, size);
+        pSourceRecord->RecordClose();
+        pStream = (Stream_baf880*)pTargetRecord->GetStream();
+        pStream->SetPosition(0, 0);
+        pStream->Write(data.mpBegin, size);
+        pTargetRecord->RecordClose();
+        mpSource->DeleteRecord((const EA::ResourceMan::Key&)keys[i]);
     }
-    (*(Obj224_baf880**)(self + 0x228))->s24();
-    (*(Obj224_baf880**)(self + 0x224))->s24();
-    range.end = range.begin;
-    (*(Obj224_baf880**)(self + 0x224))->s30(&range, 0);
-    if (range.begin != 0 && *(int*)((char*)range.begin - 4) != 0)
-        operator delete[](range.begin);
-    if (bits.mpBegin != 0 && *(int*)((char*)bits.mpBegin - 4) != 0)
-        operator delete[](bits.mpBegin);
+    mpTarget->Flush();
+    mpSource->Flush();
+    keys.clear();
+    mpSource->GetKeyList((eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator>*)&keys, 0);
 }
 } // namespace migrated_baf630
 

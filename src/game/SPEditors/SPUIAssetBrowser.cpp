@@ -21,6 +21,7 @@ using SP::cString;
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
 #include <new>
+#include <string.h>
 void* __cdecl operator new(unsigned int n, int align, const char* name, void* alloc); // 0x009512d0
 #include "EA/Audio/IPrimitive.h"
 #include "SP/cSPUIAssetGrid.h"
@@ -60,6 +61,7 @@ struct cImportExport_s005f_a8d0 {  // defined in SPEditors/SPThumbnailImportExpo
 }; } }
 struct GridVec_s0064_7f40 {  // defined in SPEditors/SPUIAssetGrid.cpp
     void ClearAssetViews();  // 0x00648aa0
+    void GrowTo(unsigned int n);  // 0x00648bb0
 };
 struct Grid {  // defined in SPEditors/SPUIAssetGrid.cpp
     GridEntry* Find(unsigned int);  // 0x006505d0
@@ -442,9 +444,7 @@ struct cSPUIAssetBrowser {
     bool mb24e;                // +0x24E
 
     int  FUN_00645d90();                                  // 0x00645D90
-    void FUN_00645db0(Elem* other);                       // 0x00645DB0
     void ShowPublishDialog();                                  // 0x00645E20
-    static Elem* FUN_00646030(Elem* first, Elem* last, uint32_t* key);   // 0x00646030
     static void FUN_006460b0(Elem* first, Elem* last, Elem* src);        // 0x006460B0
     static Elem* FUN_00646140(Elem* first, Elem* last, Elem* dst);       // 0x00646140
     static Elem* FUN_006461d0(Elem* first, Elem* last, Elem* dst);       // 0x006461D0
@@ -1519,13 +1519,27 @@ struct GridVec {
     void InsertAt(Entry14* pos, const Entry14& v);   // 0x6485e0 (declared)
     Entry14* InsertSorted(Entry14* pos, const Entry14& v); // 0x648c60 (declared)
     Entry14* FindOrInsert(const Key12& k);           // 0x648ce0
-    void GrowTo(unsigned int n);                     // 0x648bb0
     void ClearAssetViews();                          // 0x648aa0
     void DoInsertValuesEnd(Entry14* pos, unsigned int n, const Entry14& v); // 0x6483d0
 };
-extern "C" Entry14* __cdecl f646030(Entry14* first, Entry14* last, const Key12* key, uint8_t flag);
+// @ 0x00646030
+extern "C" __declspec(noinline) Entry14* __cdecl FUN_00646030(Entry14* first, Entry14* last, const Key12* key, uint8_t flag)
+{
+  int n = (int)(last - first);
+  while (n > 0) {
+    const int half = n >> 1;
+    Entry14* const middle = first + half;
+    if (EntryLess(*middle, *(const Entry14*)key)) {
+      first = middle + 1;
+      n -= half + 1;
+    } else {
+      n = half;
+    }
+  }
+  return first;
+}
 struct GridOps {
-    __forceinline void DestroyRange(Entry14* first, Entry14* last) { FUN_00645ff0((Elem*)first, (Elem*)last); }  // 0x645ff0 (this = GridVec)
+    void DestroyRange(Entry14* first, Entry14* last);  // 0x645ff0 (this = GridVec)
     void Sift(Entry14* first, Entry14* last);          // 0x648380 (this = GridVec)
 };
 typedef void (__thiscall *Fn_v0)(void*);
@@ -1543,14 +1557,21 @@ struct ViewSub;
 struct IViewRef;
 struct HeldRefs_s0064_8d90;
 struct Elem_s0064_8d90 {
-  void Assign_00645db0(const HeldRefs_s0064_8d90* other);   // 0x00645db0 (ret 4; this = the entry's handle pair)
   uint32_t  key0;     // +0x00
   uint32_t  key1;     // +0x04
   uint32_t  key2;     // +0x08
   IViewRef* mpView;   // +0x0c
   IBanObj_s0064_8d90*  mpObj;    // +0x10
+  IViewRef* GetView() const { return mpView; }
+  IBanObj_s0064_8d90* GetAsset() const { return mpObj; }
 };
-struct Key3_s0064_8d90 { uint32_t a, b, c; };
+struct Key3_s0064_8d90 {
+  uint32_t a, b, c;
+  Key3_s0064_8d90() {}
+  Key3_s0064_8d90(const Key3_s0064_8d90& x) : a(x.a), b(x.b), c(x.c) {}
+  Key3_s0064_8d90& operator=(const Key3_s0064_8d90& x) { a = x.a; b = x.b; c = x.c; return *this; }
+  bool IsValid() const { return a || b || c; }
+};
 struct IObj {
   virtual int AddRef();
   virtual int Release();
@@ -1577,36 +1598,215 @@ struct ViewSub {
   uint32_t pad04[3];
 };
 struct ViewSubFull : ViewSub, ViewSubRC {};   // ViewSubRC sits at +0x10
-struct HeldRefs_s0064_8d90 {
-  IViewRef*    mpView;
-  ViewSubFull* mpSub;
-};
 struct IBanObj_s0064_8d90 {
   SV(0) SV(1) SV(2) SV(3) SV(4) SV(5) SV(6) SV(7) SV(8) SV(9) SV(10)
   SV(11) SV(12) SV(13) SV(14) SV(15)
   virtual Key3_s0064_8d90* GetKey();               // slot 16
 };
-struct Vec14_s0064_8d90 {
+struct GridOps;
+struct GridVec;
+struct AssetRange_s0064_8d90 { Elem_s0064_8d90* first; Elem_s0064_8d90* second; };
+inline bool KeyLess(const Key3_s0064_8d90& a, const Key3_s0064_8d90& b)
+{
+  if (a.a == b.a) {
+    if (a.c == b.c)
+      return a.b < b.b;
+    return a.c < b.c;
+  }
+  return a.a < b.a;
+}
+struct Vec14_s0064_8d90 {       // the vector that a vector_map keeps its entries in
   Elem_s0064_8d90* mpBegin;     // +0x00
   Elem_s0064_8d90* mpEnd;       // +0x04
   Elem_s0064_8d90* mpCapacity;  // +0x08
-  int size() const { return (int)(mpEnd - mpBegin); }
+  uint32_t mAllocator[2];       // +0x0c
   Vec14_s0064_8d90(const Vec14_s0064_8d90& src);           // 0x00646c90 (ret 4)
+  ~Vec14_s0064_8d90()
+  {
+    DestroyRange(mpBegin, mpEnd);
+    DoFree(mpBegin);
+  }
+  Elem_s0064_8d90* begin() { return mpBegin; }
+  Elem_s0064_8d90* end() { return mpEnd; }
+  const Elem_s0064_8d90* begin() const { return mpBegin; }
+  const Elem_s0064_8d90* end() const { return mpEnd; }
+  uint32_t size() const { return (uint32_t)(end() - begin()); }
+  Elem_s0064_8d90& operator[](uint32_t i) { return *(begin() + i); }
+  void DestroyRange(Elem_s0064_8d90* first, Elem_s0064_8d90* last) { ((GridOps*)this)->DestroyRange((Entry14*)first, (Entry14*)last); }
+  void erase(Elem_s0064_8d90* first, Elem_s0064_8d90* last)
+  {
+    Elem_s0064_8d90* const position = (Elem_s0064_8d90*)cSPUIAssetBrowser::FUN_00646140((Elem*)last, (Elem*)mpEnd, (Elem*)first);
+    DestroyRange(position, mpEnd);
+    mpEnd -= last - first;
+  }
+  static void DoFree(Elem_s0064_8d90* p)
+  {
+    if (p)
+      operator delete[](p);
+  }
+  void erase(Elem_s0064_8d90* position) { ((GridVec*)this)->EraseAt((Entry14*)position); }
+  void reserve(uint32_t n) { ((Vec14*)this)->reserve(n); }
+  void clear() { erase(begin(), end()); }
+  void swap(Vec14_s0064_8d90& x)
+  {
+    Swap(mpBegin, x.mpBegin);
+    Swap(mpEnd, x.mpEnd);
+    Swap(mpCapacity, x.mpCapacity);
+  }
+  static void Swap(Elem_s0064_8d90*& a, Elem_s0064_8d90*& b) { Elem_s0064_8d90* const t = a; a = b; b = t; }
+  void set_capacity(uint32_t n = 0xffffffff)
+  {
+    if (n == 0xffffffff || n <= size()) {
+      if (n < size())
+        ((GridVec_s0064_7f40*)this)->GrowTo(n);
+      Vec14_s0064_8d90 temp(*this);
+      swap(temp);
+    } else {
+      reserve(n);
+    }
+  }
 };
+// 0x00646c90 (this copy is not verified against retail)
+__declspec(noinline) Vec14_s0064_8d90::Vec14_s0064_8d90(const Vec14_s0064_8d90& src)
+{
+  const uint32_t n = (uint32_t)(src.mpEnd - src.mpBegin);
+  mpBegin = n ? (Elem_s0064_8d90*)operator new[](n * sizeof(Elem_s0064_8d90), "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+  mpEnd = mpBegin;
+  mpCapacity = mpBegin + n;
+  mpEnd = (Elem_s0064_8d90*)UninitCopy_00645450((Ent20*)src.mpBegin, (Ent20*)src.mpEnd, (Ent20*)mpBegin);
+}
+struct AssetMap_s0064_8d90 : Vec14_s0064_8d90 {
+  uint32_t mCompare;            // +0x14
+  Elem_s0064_8d90* lower_bound(const Key3_s0064_8d90& key)
+  {
+    return (Elem_s0064_8d90*)FUN_00646030((Entry14*)begin(), (Entry14*)mpEnd, (const Key12*)&key, *(uint8_t*)&mCompare);
+  }
+  AssetRange_s0064_8d90 equal_range(const Key3_s0064_8d90& key)
+  {
+    Elem_s0064_8d90* const lower = lower_bound(key);
+    AssetRange_s0064_8d90 range;
+    range.first = lower;
+    range.second = lower;
+    if (lower != end() && !KeyLess(key, *(const Key3_s0064_8d90*)lower))
+      range.second = lower + 1;
+    return range;
+  }
+  using Vec14_s0064_8d90::operator[];
+  HeldRefs_s0064_8d90& operator[](const Key3_s0064_8d90& key) { return *(HeldRefs_s0064_8d90*)((GridVec*)this)->FindOrInsert(*(const Key12*)&key); }
+  Elem_s0064_8d90* find(const Key3_s0064_8d90& key)
+  {
+    const AssetRange_s0064_8d90 range = equal_range(key);
+    return range.first != range.second ? range.first : end();
+  }
+};
+template <class T>
+struct HeldRef_s0064_8d90 {     // intrusive pointer
+  T* mpObject;
+  T* get() const { return mpObject; }
+  HeldRef_s0064_8d90() : mpObject(0) {}
+  ~HeldRef_s0064_8d90() { if (get()) get()->Release(); }
+  void Set(T* p) { if (p) { p->AddRef(); mpObject = p; } }
+};
+struct HeldRefs_s0064_8d90 {
+  HeldRef_s0064_8d90<IViewRef>    mpView;
+  HeldRef_s0064_8d90<ViewSubFull> mpSub;
+  HeldRefs_s0064_8d90& operator=(const HeldRefs_s0064_8d90& other);   // 0x00645db0
+};
+// @ 0x00645db0 ??4HeldRefs_s0064_8d90@@QAEAAU0@ABU0@@Z
+__declspec(noinline) HeldRefs_s0064_8d90& HeldRefs_s0064_8d90::operator=(const HeldRefs_s0064_8d90& other)
+{
+  IViewRef* view = other.mpView.mpObject;
+  IViewRef* oldView = mpView.mpObject;
+  if (view != oldView) {
+    if (view) view->AddRef();
+    mpView.mpObject = view;
+    if (oldView) oldView->Release();
+  }
+  ViewSubFull* sub = other.mpSub.mpObject;
+  ViewSubFull* oldSub = mpSub.mpObject;
+  if (sub != oldSub) {
+    if (sub) static_cast<ViewSubRC*>(sub)->AddRef();
+    mpSub.mpObject = sub;
+    if (oldSub) static_cast<ViewSubRC*>(oldSub)->Release();
+  }
+  return *this;
+}
 struct KeyVec_s0064_8d90 {
   IBanObj_s0064_8d90** mpBegin;
   IBanObj_s0064_8d90** mpEnd;
   IBanObj_s0064_8d90** mpCapacity;
-  void Make_00646c00(uint32_t n);                                              // 0x00646c00 (ret 4)
-  void Grow_00630b30(IBanObj_s0064_8d90** pos, IBanObj_s0064_8d90** val);      // 0x00630b30 (ret 8)
+  uint32_t mAllocator[2];
+  KeyVec_s0064_8d90() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  static void DoFree(IBanObj_s0064_8d90** p)
+  {
+    if (p && ((uint32_t*)p)[-1])
+      operator delete[](p);
+  }
+  ~KeyVec_s0064_8d90() { DoFree(mpBegin); }
+  typedef IBanObj_s0064_8d90** iterator;
+  IBanObj_s0064_8d90** begin() const { return mpBegin; }
+  IBanObj_s0064_8d90** end() const { return mpEnd; }
+  bool empty() const { return begin() == end(); }
+  void reserve(uint32_t n);                                                                 // 0x00646c00
+  void DoInsertValue(IBanObj_s0064_8d90** position, IBanObj_s0064_8d90* const& value);      // 0x00630b30
+  void push_back(IBanObj_s0064_8d90* const& value)
+  {
+    if (mpEnd < mpCapacity) {
+      IBanObj_s0064_8d90** p = mpEnd++;
+      new (p) (IBanObj_s0064_8d90*)(value);
+    } else {
+      DoInsertValue(mpEnd, value);
+    }
+  }
 };
-Elem_s0064_8d90* __cdecl ListInsertPos(Elem_s0064_8d90* first, Elem_s0064_8d90* last, Key3_s0064_8d90* key, uint8_t flag); // 0x00646030
+// 0x00646c00 (this copy is not verified against retail)
+__declspec(noinline) void KeyVec_s0064_8d90::reserve(uint32_t n)
+{
+  if (n > (uint32_t)(mpCapacity - mpBegin)) {
+    IBanObj_s0064_8d90** const pNewData = n ? (IBanObj_s0064_8d90**)operator new[](n * sizeof(IBanObj_s0064_8d90*), "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    memcpy(pNewData, mpBegin, (char*)mpEnd - (char*)mpBegin);
+    if (mpBegin && ((uint32_t*)mpBegin)[-1])
+      operator delete[](mpBegin);
+    const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewData + nPrevSize;
+    mpCapacity = pNewData + n;
+  }
+}
+// 0x00630b30: every pointer vector's insert is folded onto it (this copy is not verified against retail)
+__declspec(noinline) void KeyVec_s0064_8d90::DoInsertValue(IBanObj_s0064_8d90** position, IBanObj_s0064_8d90* const& value) {
+  if (mpEnd != mpCapacity) {
+    IBanObj_s0064_8d90* const* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    if (mpEnd)
+      *mpEnd = *(mpEnd - 1);
+    memmove(mpEnd - (mpEnd - 1 - position), position, (char*)(mpEnd - 1) - (char*)position);
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+    const unsigned int nNewSize = nPrevSize ? nPrevSize * 2 : 1;
+    IBanObj_s0064_8d90** const pNewData = nNewSize ? (IBanObj_s0064_8d90**)operator new[](nNewSize * sizeof(IBanObj_s0064_8d90*), "Editor", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    IBanObj_s0064_8d90** pNewEnd = (IBanObj_s0064_8d90**)memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin) + (position - mpBegin);
+    if (pNewEnd)
+      *pNewEnd = value;
+    ++pNewEnd;
+    pNewEnd = (IBanObj_s0064_8d90**)memcpy(pNewEnd, position, (char*)mpEnd - (char*)position) + (mpEnd - position);
+    if (mpBegin && ((int*)mpBegin)[-1])
+      operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+}
 struct AssetVerbParams_s0064_8d90 {   // the Params the asset verbs panel is updated with
   AssetVerbParams_s0064_8d90();                      // 0x006563c0 (ret 0)
   uint32_t f0;
-  uint8_t  b4, b5, b6, pad7;
+  bool     b4, b5, b6, pad7;
   uint32_t f8;
-  uint8_t  bc;
+  bool     bc;
 };
 struct AssetVerbPanel_s0064_8d90 {
   void UpdateItem_006571e0(bool show, const AssetVerbParams_s0064_8d90* p, void* item);              // 0x006571e0 (ret 12)
@@ -1615,44 +1815,49 @@ struct AssetVerbPanel_s0064_8d90 {
 struct FilterMsg {
   uint32_t  pad0[3];
   IViewRef* mpView;  // +0x0c
-  uint8_t   b10;     // +0x10
+  bool     b10;     // +0x10
   uint8_t   pad11[3];
   const float* mpRect; // +0x14
-  uint8_t   b18;     // +0x18
-  uint8_t   b19;     // +0x19
+  bool     b18;     // +0x18
+  bool     b19;     // +0x19
   uint8_t   pad1a[2];
 };
 struct GridEntry {                      // what the grid hands back for an index
   uint32_t k0, k1, k2, pad0c;
   IViewRef* mpView;                     // +0x10
+  const Key3_s0064_8d90& GetKey() const { return *(const Key3_s0064_8d90*)this; }
 };
 struct AssetGrid_s0064_8d90 {
 };
 struct HandlerMap {
 };
+struct ViewBody;
 struct cSPUIAssetBrowserR {
   uint8_t  pad00[0x20];
   uint32_t f20;             // +0x20
-  uint8_t  b24;             // +0x24
+  bool     b24;             // +0x24
   uint8_t  pad25[0x2a - 0x25];
-  uint8_t  b2a;             // +0x2a
+  bool     b2a;             // +0x2a
   uint8_t  pad2b[0xbc - 0x2b];
   AssetGrid_s0064_8d90* mpGrid;        // +0xbc
   uint8_t  padc0[0xc8 - 0xc0];
   AssetVerbPanel_s0064_8d90* mpCallerData;    // +0xc8
-  Vec14_s0064_8d90    mBan;            // +0xcc
-  uint8_t  padf8[0xe0 - 0xd8];
-  uint32_t mpPreloadRef;    // +0xe0
+  AssetMap_s0064_8d90 mBan;            // +0xcc
   uint8_t  padf8b[0x138 - 0xe4];
   HandlerMap mHandlers;     // +0x138
   uint8_t  pad13c[0x1a8 - 0x13c];
   uint32_t f1a8;            // +0x1a8
   uint8_t  pad1ac[0x236 - 0x1ac];
-  uint8_t  b236;            // +0x236
+  bool     b236;            // +0x236
   uint8_t  pad237[0x23d - 0x237];
-  uint8_t  b23d;            // +0x23d
+  bool     b23d;            // +0x23d
 
+  void ShowLargeCardFrom(UIWindowInterface* window);
   void FilterGridEntries(FilterMsg* msg);                      // 0x00648d90
+  AssetGrid_s0064_8d90* GetGrid() const { return mpGrid; }
+  AssetVerbPanel_s0064_8d90* GetVerbPanel() const { return mpCallerData; }
+  SP::cSPUIAssetGrid_s0064_eb60* AssetGrid() const { return (SP::cSPUIAssetGrid_s0064_eb60*)mpGrid; }
+  bool HasHandler(uint32_t typeID) { return *((MapFindInsert*)&mHandlers)->FindOrInsert(&typeID) != 0; }
 };
 struct ViewBody {
   uint8_t  pad00[0x24];
@@ -1660,7 +1865,21 @@ struct ViewBody {
   IObj*    mp28;   // +0x28
   uint8_t  pad2c[0x90 - 0x2c];
   ViewSubFull* mp90;   // +0x90
+  ViewSubFull* GetAsset() const { return mp90; }
+  IObj* GetWindow() const { return mp28; }
 };
+inline ViewBody* Body(IViewRef* view) { return (ViewBody*)view; }
+inline bool HasAsset(IViewRef* view) { return view && Body(view)->GetAsset(); }
+// Opens the large card from the area of a window, or without an origin when there is none.
+__forceinline void cSPUIAssetBrowserR::ShowLargeCardFrom(UIWindowInterface* window)
+{
+  if (window) {
+    float area[4];
+    ((cSPUIAssetBrowser_s0064_70b0*)this)->SetLargeCardVisibililty(true, (const float*)ComputeWindowScreenRect((WindowAreaVec4*)area, window), false);
+  } else {
+    ((cSPUIAssetBrowser_s0064_70b0*)this)->SetLargeCardVisibililty(true, 0, false);
+  }
+}
 // ---- items of slice s00648d90 end
 
 // ---- items of slice s0064c8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2486,10 +2705,6 @@ int cSPUIAssetBrowser::FUN_00645d90()
     return r;
 }
 
-// @ 0x00645db0
-void cSPUIAssetBrowser::FUN_00645db0(Elem* other)
-{ other->a = 0; }
-
 struct SelectedItem { virtual void s0(); virtual void s1(); virtual void s2(); virtual void* GetItem(); };
 struct PublishTarget { void FUN_005cd130(void* item); };     // 0x005cd130
 extern Key3 g152584c;                                        // 0x0152584c
@@ -2524,21 +2739,17 @@ __declspec(noinline) void cSPUIAssetBrowser::ShowPublishDialog()
 }
 
 // @ 0x00645ff0
-__declspec(noinline) void __stdcall FUN_00645ff0(Elem* first, Elem* last)
+__declspec(noinline) void GridOps::DestroyRange(Entry14* first, Entry14* last)
 {
-    for (; first < last; first = (Elem*)((char*)first + 0x14)) {
-        cRefB* q = first->q;
+    for (; first < last; first++) {
+        cRefB* q = ((Elem*)first)->q;
         if (q)
             q->Release();
-        cRefCountA* p = first->p;
+        cRefCountA* p = ((Elem*)first)->p;
         if (p)
             p->Release();
     }
 }
-
-// @ 0x00646030
-Elem* cSPUIAssetBrowser::FUN_00646030(Elem* first, Elem* last, uint32_t* key)
-{ (void)last; (void)key; return first; }
 
 // @ 0x006460b0
 void cSPUIAssetBrowser::FUN_006460b0(Elem* first, Elem* last, Elem* src)
@@ -3194,8 +3405,8 @@ Entry14* GridVec::InsertSorted(Entry14* pos, const Entry14& v)
     if (pos != end)
         less = EntryLess(v, *pos);
     Entry14* where = less
-        ? f646030(mpBegin, pos, (const Key12*)&v, mField14)
-        : f646030(pos, end, (const Key12*)&v, mField14);
+        ? FUN_00646030(mpBegin, pos, (const Key12*)&v, mField14)
+        : FUN_00646030(pos, end, (const Key12*)&v, mField14);
     if (where != end) {
         if (!EntryLess(v, *where))
             return where;
@@ -3207,7 +3418,7 @@ Entry14* GridVec::InsertSorted(Entry14* pos, const Entry14& v)
 __declspec(noinline) Entry14* GridVec::FindOrInsert(const Key12& k)
 {
     Entry14* const end = mpEnd;
-    Entry14* p = f646030(mpBegin, end, &k, mField14);
+    Entry14* p = FUN_00646030(mpBegin, end, &k, mField14);
     if (p != end) {
         bool less;
         if (k.a == p->f00) {
@@ -3234,180 +3445,110 @@ __declspec(noinline) Entry14* GridVec::FindOrInsert(const Key12& k)
 // @ 0x00648d90
 void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
 {
-  cSPUIAssetBrowserR* self = this;
-  IViewRef* msgView = 0;
+  IViewRef* view = 0;
+  bool showCard = false;
   const float* rect = 0;
-  uint8_t  showCard = 0;   // msg->b10
-  uint8_t  b42 = 0;        // msg->b18
-  uint8_t  b43 = 0;        // msg->b19
-
-  if (msg != 0) {
+  bool multiSelect = false;
+  bool range = false;
+  if (msg) {
     showCard = msg->b10;
-    msgView = msg->mpView;
+    view = msg->mpView;
     rect = msg->mpRect;
-    b42 = msg->b18;
-    b43 = msg->b19;
+    multiSelect = msg->b18;
+    range = msg->b19;
   }
-
-  if (msg == 0 || b42 == 0) {
-    // clear the ban list
-    for (int i = 0; i < self->mBan.size(); i++) {
-      if (self->mBan.mpBegin[i].mpView != 0)
-        self->mBan.mpBegin[i].mpView->SetFirstUpdate(0);
+  if (!msg || !multiSelect) {
+    for (int i = 0; i < (int)mBan.size(); i++) {
+      IViewRef* const selected = mBan[i].GetView();
+      if (selected)
+        selected->SetFirstUpdate(0);
     }
-    Elem_s0064_8d90* b = self->mBan.mpBegin;
-    Elem_s0064_8d90* e = self->mBan.mpEnd;
-    Elem_s0064_8d90* d = (Elem_s0064_8d90*)cSPUIAssetBrowser::FUN_00646140((Elem*)e, (Elem*)e, (Elem*)b);
-    FUN_00645ff0((Elem*)d, (Elem*)self->mBan.mpEnd);
-    self->mBan.mpEnd = self->mBan.mpEnd - (e - b);
+    mBan.clear();
   }
-
-  if (msgView != 0 && ((ViewBody*)msgView)->mp90 != 0) {
-    IViewRef* cur = msgView;
-    Key3_s0064_8d90 key;
-    int  idx = -1;
-    int  lim = -1;
-
-    Key3_s0064_8d90* kp = ((ViewBody*)msgView)->mp90->GetKey();
-    key.a = kp->a; key.b = kp->b; key.c = kp->c;
-
-    if (self->mpGrid != 0)
-      idx = ((SP::cSPUIAssetGrid_s0064_eb60*)self->mpGrid)->IndexOfView((SP::cSPAssetView*)msgView);
-
-    if (b43 != 0 && self->mpGrid != 0 && idx >= 0) {
-      int lo = ((cSPUIAssetGrid_s0065_35b0*)self->mpGrid)->GridScanFwd();
-      int hi = ((cSPUIAssetGrid_s0065_35b0*)self->mpGrid)->GridScanRev();
+  if (HasAsset(view)) {
+    Key3_s0064_8d90 key = *Body(view)->GetAsset()->GetKey();
+    IViewRef* current = view;
+    int index = -1;
+    if (GetGrid())
+      index = AssetGrid()->IndexOfView((SP::cSPAssetView*)view);
+    int last = -1;
+    if (range && mpGrid && index >= 0) {
+      const int lo = ((cSPUIAssetGrid_s0065_35b0*)mpGrid)->GridScanFwd();
+      const int hi = ((cSPUIAssetGrid_s0065_35b0*)mpGrid)->GridScanRev();
       if (lo >= 0 && hi >= 0) {
-        lim = (idx < hi) ? lo : hi;
-        if (lim >= 0) {
-          int d = lim - idx;
-          int sgn = d >> 31;
-          ((Vec14*)&self->mBan)->reserve((uint32_t)((d ^ sgn) - sgn) + (uint32_t)self->mBan.size());
-        }
+        if (index >= hi)
+          last = hi;
+        else
+          last = lo;
+        if (last >= 0)
+          mBan.reserve(mBan.size() + abs(last - index));
       }
     }
-
     do {
-      if (self->mpGrid != 0 && idx >= 0) {
-        GridEntry* hit = ((GridEntry*)((SP::cSPUIAssetGrid_s0064_eb60*)self->mpGrid)->GetEntry(idx));
-        if (hit != 0) {
-          key.a = hit->k0;
-          key.b = hit->k1;
-          key.c = hit->k2;
-          cur = hit->mpView;
+      if (GetGrid() && index >= 0) {
+        GridEntry* entry = (GridEntry*)AssetGrid()->GetEntry(index);
+        if (entry) {
+          key = entry->GetKey();
+          current = entry->mpView;
         }
       }
-      if (key.a != 0 || key.b != 0 || key.c != 0) {
-        Elem_s0064_8d90* b = self->mBan.mpBegin;
-        Elem_s0064_8d90* e = self->mBan.mpEnd;
-        Elem_s0064_8d90* inserted = ListInsertPos(b, e, &key, (uint8_t)self->mpPreloadRef);
-        Elem_s0064_8d90* where = e;
-        if (inserted != e) {
-          bool before = key.a < inserted->key0;
-          if (key.a == inserted->key0) {
-            before = key.c < inserted->key2;
-            if (key.c == inserted->key2)
-              before = key.b < inserted->key1;
-          }
-          if (!before && (Elem_s0064_8d90*)((char*)inserted + 0x14) != inserted)
-            where = inserted;
-        }
-        if (where == self->mBan.mpEnd) {
-          cur->SetFirstUpdate(1);
+      if (key.IsValid()) {
+        Elem_s0064_8d90* found = mBan.find(key);
+        if (found == mBan.end()) {
+          current->SetFirstUpdate(1);
           HeldRefs_s0064_8d90 held;
-          held.mpView = 0;
-          held.mpSub = 0;
-          if (cur != 0) {
-            cur->AddRef();
-            held.mpView = cur;
-          }
-          ViewSubFull* sub = ((ViewBody*)cur)->mp90;
-          if (sub != 0) {
-            sub->AddRef();
-            held.mpSub = sub;
-          }
-          ((Elem_s0064_8d90*)((GridVec*)&self->mBan)->FindOrInsert(*(const Key12*)&key))->Assign_00645db0(&held);
-          if (held.mpSub != 0)
-            held.mpSub->Release();
-          if (held.mpView != 0)
-            held.mpView->Release();
-        } else if (b42 != 0 && b43 == 0) {
-          cur->SetFirstUpdate(0);
-          ((GridVec*)&self->mBan)->EraseAt((Entry14*)where);
-          msgView = 0;
+          held.mpView.Set(current);
+          held.mpSub.Set(Body(current)->GetAsset());
+          mBan[key] = held;
+        } else if (multiSelect && !range) {
+          current->SetFirstUpdate(0);
+          mBan.erase(found);
+          view = 0;
         }
       }
-      if (idx >= 0 && lim >= 0) {
-        if (idx < lim) idx++;
-        else if (lim < idx) idx--;
+      if (index >= 0 && last >= 0) {
+        if (last > index)
+          index++;
+        else if (last < index)
+          index--;
       }
-    } while (b42 != 0 && b43 != 0 && lim >= 0 && idx != lim);
+    } while (multiSelect && range && last >= 0 && index != last);
   }
-
-  {
-    // rebuild the ban list as a fresh copy of itself
-    Vec14_s0064_8d90 tmp(self->mBan);
-    Elem_s0064_8d90* oldB = self->mBan.mpBegin;
-    Elem_s0064_8d90* oldE = self->mBan.mpEnd;
-    self->mBan.mpBegin = tmp.mpBegin;
-    self->mBan.mpEnd = tmp.mpEnd;
-    self->mBan.mpCapacity = tmp.mpCapacity;
-    FUN_00645ff0((Elem*)oldB, (Elem*)oldE);
-    if (oldB != 0)
-      operator delete[](oldB);
-
-    if (self->mpCallerData != 0) {
-      KeyVec_s0064_8d90 keys;
-      keys.mpBegin = 0; keys.mpEnd = 0; keys.mpCapacity = 0;
-      keys.Make_00646c00((uint32_t)self->mBan.size());
-      for (uint32_t i = 0; i < (uint32_t)self->mBan.size(); i++) {
-        IBanObj_s0064_8d90* val = self->mBan.mpBegin[i].mpObj;
-        if (keys.mpEnd < keys.mpCapacity) {
-          *keys.mpEnd = val;
-          keys.mpEnd++;
-        } else {
-          keys.Grow_00630b30(keys.mpEnd, &val);
-        }
-      }
+  mBan.set_capacity();
+  if (GetVerbPanel()) {
+    KeyVec_s0064_8d90 keys;
+    keys.reserve(mBan.size());
+    for (uint32_t i = 0; i < (uint32_t)mBan.size(); i++) {
+      IBanObj_s0064_8d90* asset = mBan[i].GetAsset();
+      keys.push_back(asset);
+    }
+    if (keys.empty()) {
       AssetVerbParams_s0064_8d90 params;
-      params.b4 = self->b236;
-      if (keys.mpBegin == keys.mpEnd) {
-        self->mpCallerData->UpdateItem_006571e0(false, &params, 0);
-      } else {
-        params.b5 = self->b24;
-        params.f8 = self->f20;
-        params.f0 = self->f1a8;
-        params.b6 = 0;
-        params.bc = self->b23d;
-        self->mpCallerData->UpdateItems_00656c70(true, &params, &keys);
-      }
-      if (keys.mpBegin != 0 && ((uint32_t*)keys.mpBegin)[-1] != 0)
-        operator delete[](keys.mpBegin);
+      params.b4 = b236;
+      GetVerbPanel()->UpdateItem_006571e0(false, &params, 0);
+    } else {
+      AssetVerbParams_s0064_8d90 params;
+      params.b4 = b236;
+      params.f0 = f1a8;
+      params.b5 = b24;
+      params.f8 = f20;
+      params.b6 = 0;
+      params.bc = b23d;
+      GetVerbPanel()->UpdateItems_00656c70(true, &params, &keys);
     }
   }
-
-  {
-    float rectBuf[4];
-    ViewBody* v = (ViewBody*)msgView;
-    bool vis = false;
-    if (showCard != 0 && msgView != 0 && v->mp90 != 0) {
-      uint32_t typeId = v->mp90->GetTypeID();
-      uint32_t* slot = ((MapFindInsert*)&self->mHandlers)->FindOrInsert(&typeId);
-      if (*slot != 0) {
-        if (rect == 0) {
-          if (self->b2a != 0 && v->mp28 != 0)
-            rect = (float*)ComputeWindowScreenRect((WindowAreaVec4*)rectBuf, (UIWindowInterface*)v->mp28);
-        }
-        ((cSPUIAssetBrowser_s0064_70b0*)self)->SetLargeCardVisibililty(true, rect, false);
-        vis = true;
-      }
-    }
-    if (!vis)
-      ((cSPUIAssetBrowser_s0064_70b0*)self)->SetLargeCardVisibililty(false, 0, true);
+  if (showCard && view && Body(view)->GetAsset() && HasHandler(Body(view)->GetAsset()->GetTypeID())) {
+    if (rect)
+      ((cSPUIAssetBrowser_s0064_70b0*)this)->SetLargeCardVisibililty(true, rect, false);
+    else if (b2a)
+      ShowLargeCardFrom((UIWindowInterface*)Body(view)->GetWindow());
+    else
+      ((cSPUIAssetBrowser_s0064_70b0*)this)->SetLargeCardVisibililty(true, 0, false);
+  } else {
+    ((cSPUIAssetBrowser_s0064_70b0*)this)->SetLargeCardVisibililty(false, 0, true);
   }
-
-  if (self->mpGrid != 0)
-    ((StatsGrid*)self->mpGrid)->UpdateStatsText();
+  if (GetGrid())
+    ((StatsGrid*)GetGrid())->UpdateStatsText();
 }
 
 // ---- items of slice s00649340 begin (stand-ins suffixed _s00649340)

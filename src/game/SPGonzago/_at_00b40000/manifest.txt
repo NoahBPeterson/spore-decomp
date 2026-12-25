@@ -71,3 +71,5 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ??0TerrainShape@@QAE@PAURCNode@@@Z  00b4ffb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4d670@@YAMPAMM0M0@Z  00b4d670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4d220@ns00b4d220@@YIPAXPAD@Z  00b4d220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?run@B4B060@@QAE_NPAX0PAM1MM0@Z  00b4b060  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b43990@@YAXPAX0PAUContact@@M@Z  00b43990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

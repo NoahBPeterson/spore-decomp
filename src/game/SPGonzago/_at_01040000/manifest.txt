@@ -11,3 +11,5 @@
 ../src/game/SPGonzago/_at_01040000.cpp  ?IsGamePaused@@YAXXZ  01041d10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_01040000.cpp  ?FUN_01041f00@@YAXPAUMinimapSource@@PAUcSPUIMinimapWin_s00e0_f050@@@Z  01041f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01040000.cpp  ?FUN_01041d50@@YAXPAUMinimapSource@@PAUcSPUIMinimapWin_s00e0_f050@@@Z  01041d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_01040000.cpp  ?FUN_01044360@SP@@YA_NXZ  01044360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_01040000.cpp  ?FUN_01044640@SP@@YA_NXZ  01044640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

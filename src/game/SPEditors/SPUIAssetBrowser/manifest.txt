@@ -14,7 +14,7 @@
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?DestroyRange@@YAPAUEnt20@@PAU1@00@Z  006454c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?SetCallToActionMessage@Browser@@QAEXPB_W@Z  006455b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?FUN_00645d90@cSPUIAssetBrowser@@QAEHXZ  00645d90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIAssetBrowser.cpp  ?FUN_00645ff0@@YGXPAUElem@@0@Z  00645ff0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetBrowser.cpp  ?DestroyRange@GridOps@@QAEXPAUEntry14@@0@Z  00645ff0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?FUN_00646260@cSPUIAssetBrowser@@QAEXXZ  00646260  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  _sub_646d70@8  00646d70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?Insert118@Owner@@QAE_NII@Z  00646dc0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -53,3 +53,6 @@
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?sub_64c400@@YIXPAUcSPUIAssetBrowserLayout@@HH@Z  0064c400  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  _MakeLaunchData  006447c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?CreateAssetView@cSPUIAssetBrowser@@QAEPAUAssetView_fa20@@PAUAssetData@@@Z  006462b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetBrowser.cpp  ?FilterGridEntries@cSPUIAssetBrowserR@@QAEXPAUFilterMsg@@@Z  00648d90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetBrowser.cpp  ??4HeldRefs_s0064_8d90@@QAEAAU0@ABU0@@Z  00645db0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetBrowser.cpp  _FUN_00646030  00646030  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

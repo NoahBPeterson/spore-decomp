@@ -3557,24 +3557,21 @@ public:
     char  mPad00[0x0c];
     float mField0c;      // +0x0c
 };
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class Allocator> struct vector_s5690 { void DoInsertValue(T* position, const T& value); };  // 0x004b5ad0, defined in SPBake/_at_004b0000.cpp
+} }
 class cVector3Vector {
 public:
-    Vec3f* mpBegin;    // +0x00
-    Vec3f* mpEnd;      // +0x04
-    Vec3f* mpCapacity; // +0x08
+    cSPVector3* mpBegin;    // +0x00
+    cSPVector3* mpEnd;      // +0x04
+    cSPVector3* mpCapacity; // +0x08
 
-    void DoInsertValue(Vec3f* position, const Vec3f* value);  // 0x004b5ad0
-
-    void push_back(const Vec3f& value) {
-        Vec3f* slot = mpEnd;
-        if (slot < mpCapacity) {
-            mpEnd = slot + 1;
-            if (slot != 0) {
-                *slot = value;
-            }
-        } else {
-            DoInsertValue(slot, &value);
-        }
+    void push_back(const cSPVector3& value) {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) cSPVector3(value);
+        else
+            ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(mpEnd, value);
     }
 };
 cVector3Vector gVec168e81c;      // 0x0168e81c
@@ -3918,6 +3915,32 @@ public:
     float              mFieldFb4;      // +0xfb4
     int                mFieldFb8;      // +0xfb8
 };
+#include "SP/tNavigationGoal.h"
+namespace port_00b96360 {                        // defined in SPGonzago/_at_00b90000.cpp
+struct Item;
+struct ForwardTag { ForwardTag() {} };
+struct ItemVector { void DoInsertFromIterator(Item* position, const Item* first, const Item* last, ForwardTag); };  // 0x00b96360
+}
+struct cNavigationPath {                         // eastl::vector<SP::tNavigationWaypoint>
+    SP::tNavigationWaypoint* mpBegin;    // +0x00
+    SP::tNavigationWaypoint* mpEnd;      // +0x04
+    SP::tNavigationWaypoint* mpCapacity; // +0x08
+    int                  mAllocator[2]; // +0x0c
+
+    bool empty() const { return mpBegin == mpEnd; }
+    int  size() const { return mpEnd - mpBegin; }
+    SP::tNavigationWaypoint* begin() { return mpBegin; }
+    SP::tNavigationWaypoint* end() { return mpEnd; }
+    SP::tNavigationWaypoint& front() { return *mpBegin; }
+    SP::tNavigationWaypoint& back() { return *(mpEnd - 1); }
+    void clear() { ((SpVec3c*)this)->erase((T3c*)mpBegin, (T3c*)mpEnd); }
+    void reserve(uint32 count) { ((Vector003c*)this)->reserve(count); }
+    void insert(SP::tNavigationWaypoint* position, const SP::tNavigationWaypoint* first, const SP::tNavigationWaypoint* last)
+    {
+        ((port_00b96360::ItemVector*)this)->DoInsertFromIterator((port_00b96360::Item*)position, (const port_00b96360::Item*)first,
+                                                                 (const port_00b96360::Item*)last, port_00b96360::ForwardTag());
+    }
+};
 class cCreaturePart {
 public:
     void FUN_00c1ffb0(char enable);   // 0x00c1ffb0
@@ -3928,9 +3951,8 @@ public:
     char    mPadEc[0xb0];  // +0xec
     int     mField19c;     // +0x19c   (state bits, bit 2 = "disabled")
     char    mPad1a0[0x88c];// +0x1a0
-    Vec3f* mpCurveBeginA2c; // +0xa2c   (creature's +0xbc0)
-    Vec3f* mpCurveEndA30;   // +0xa30   (creature's +0xbc4)
-    char    mPadA34[0x3d4];   // +0xa34
+    cNavigationPath mSavedPath; // +0xa2c   (creature's +0xbc0)
+    char    mPadA40[0x3c8];   // +0xa40
     int     mFieldE08;     // +0xe08   (creature's +0xf9c)
 };
 class cCreatureFactory {
@@ -4115,14 +4137,6 @@ public:
     void  PartialRepair(float fAmount);  // 0x00bfd1a0
     void  SetHealth(float fValue);       // 0x00f924e0
     int   FUN_00c22010();                // 0x00c22010
-};
-class cFixedVectorInt8 {
-public:
-    int* mpBegin;                // +0x00
-    int* mpEnd;                  // +0x04
-    int* mpCap;                  // +0x08
-    int  mBuffer[8];             // +0x0c
-    void DoInsertValue(int* pPos, const int& value);   // 0x004281d0
 };
 class cSPCreatureBase_s00c2_2010 : public cGameData_s00c2_2010, public cInteractionAgent,
                         public cLocomotiveObject, public cCombatant_s00c2_2010 {
@@ -15658,52 +15672,34 @@ void cSPCreatureBase_s00c1_f580::FUN_00c1fe80()
 struct cRoad;
 int* __fastcall GetApproachPoint(cRoad* road);   // 0x00c421f0
 
+static __forceinline const float& MaxOf(const float& a, const float& b) { return a > b ? a : b; }
 // @ 0x00c1ffb0
 void cCreaturePart::FUN_00c1ffb0(char enable)
 {
-    cSampleC0* samples = (cSampleC0*)((char*)this - 0xd4);
-    cSPCreatureBase_s00c1_f580* owner = (cSPCreatureBase_s00c1_f580*)((char*)this - 0x194);
-
-    if (enable != 0) {
-        if (mpCurveBeginA2c == mpCurveEndA30) {
+    if (enable) {
+        if (mSavedPath.empty())
             return;
-        }
-
-        mField19c &= 0xfffffffb;
-
-        cCurveHolder* holder = ((cCurveHolder*)((Spatial*)samples)->GetContext());
-        cSampleRef*   ref    = (cSampleRef*)::GetApproachPoint((cRoad*)samples);
-        float         limit  = ref->mField0c;
-
-        holder->mPoint14 = *mpCurveBeginA2c;
-        if (holder->mField5c == 0) {
-            holder->mField5c = 1;
-        }
-
-        holder->erase(holder->mpBegin, holder->mpEnd);
-
-        float count = (float)(int)((uint)((char*)mpCurveEndA30
-                                         - (char*)mpCurveBeginA2c) / 0x24 - 1);
-        float clamped = (count > 0.0f) ? count : 0.0f;
-        ((Vector003c*)holder)->reserve((int)clamped);
-
-        holder->fn(holder->mpEnd, (void*)((char*)mpCurveBeginA2c + 0x3c),
-                   mpCurveEndA30, (int)clamped);
-
-        if (holder->mpBegin != holder->mpEnd) {
-            const float kOne = gHKRealOne;
-            float value = (kOne > limit) ? kOne : limit;
-            holder->mpEnd[-2].mField18 = value;
-        }
-
-        ((CCB_s00c0_ce80*)owner)->cff0(mFieldE08);
-        return;
+        mField19c &= ~4;
+        Spatial* locomotion = (Spatial*)((char*)this - 0xd4);
+        SP::tNavigationGoal* goal = (SP::tNavigationGoal*)locomotion->GetContext();
+        float stopDistance = ((SP::tNavigationWaypoint*)GetApproachPoint((cRoad*)locomotion))->stopDistance;
+        (Vec3f&)goal->nextWaypoint.destination = (const Vec3f&)mSavedPath.front().destination;
+        if (goal->movementMode == SP::tNavigationGoal::kNoGoal)
+            goal->movementMode = SP::tNavigationGoal::kStopOnArrival;
+        // The first waypoint is the goal's own, the rest becomes its path.
+        const SP::tNavigationWaypoint* rest = &mSavedPath.mpBegin[1];
+        cNavigationPath& path = (cNavigationPath&)goal->path;
+        path.clear();
+        path.reserve((uint32)SseMaxZero((float)(mSavedPath.size() - 1)));
+        path.insert(path.end(), rest, mSavedPath.end());
+        if (!path.empty())
+            path.back().stopDistance = MaxOf(1.0f, stopDistance);
+        ((CCB_s00c0_ce80*)((char*)this - 0x194))->cff0(mFieldE08);
+    } else {
+        mField19c = 8;
+        gVec168e81c.push_back((const cSPVector3&)mAnchorD4);
+        gVec168e81c.push_back((const cSPVector3&)mAnchorE0);
     }
-
-    // Switch the part off: record the disabled state and remember its anchors.
-    mField19c = 8;
-    gVec168e81c.push_back(mAnchorD4);
-    gVec168e81c.push_back(mAnchorE0);
 }
 
 // @ 0x00c201a0
@@ -15799,57 +15795,54 @@ void cSPCreatureBase_s00c2_2010::FUN_00c21090()
     }
 }
 
+struct IntVec {                                 // eastl::fixed_vector<uint32_t>, defined in SPGonzago/_at_00420000.cpp
+    uint32_t* mpBegin;           // +0x00
+    uint32_t* mpEnd;             // +0x04
+    uint32_t* mpCapacity;        // +0x08
+    uint32_t  mAllocator;        // +0x0c
+    uint32_t* mInline;           // +0x10
+    void Free(uint32_t* old, uint32_t) { if (old && old != mInline) operator delete[](old); }
+    void DoPushBackAux(uint32_t* pos, const uint32_t& value);    // 0x004281d0
+};
+struct cBodyPartList : IntVec {                 // eastl::fixed_vector<int, 16>
+    uint32_t  mPad14;            // +0x14
+    uint32_t  mBuffer[16];       // +0x18
+
+    cBodyPartList() { mInline = mBuffer; mpBegin = mpEnd = mBuffer; mpCapacity = mBuffer + 16; }
+    ~cBodyPartList() { if (mpBegin && mpBegin != mInline) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    uint32_t operator[](uint32_t i) const { return mpBegin[i]; }
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) uint32_t(value);
+        else
+            DoPushBackAux(mpEnd, value);
+    }
+    void append(const UIntVector& items)
+    {
+        uint tag;   // the iterator tag: retail passes it unset
+        ((cUIntVector_s00c1_f580*)this)->insert(mpEnd, (const uint*)items.mpBegin, (const uint*)items.mpEnd, tag);
+    }
+};
+// This object is the combatant part of a creature (+0x5a8).
+static __forceinline cSPCreatureBase_s00c2_2010* CreatureOf(cCombatant_s00c2_2010* combatant) { return (cSPCreatureBase_s00c2_2010*)((char*)combatant - 0x5a8); }
+static __forceinline bool HasFlag388(const cSPCreatureBase_s00c2_2010* creature) { return creature->mp0xE84 && creature->mp0xE84->mb0388; }
+static __forceinline cAnimatingCreature* GetAnimatingCreature(const cSPCreatureBase_s00c2_2010* creature) { return creature->mp0xB54; }
+
 // @ 0x00c22010
 int cCombatant_s00c2_2010::FUN_00c22010()
 {
-    cSPCreatureBase_s00c2_2010* pOwner = (cSPCreatureBase_s00c2_2010*)this;
-    int nResult = -1;
-
-    if (pOwner->mp0xE84 == 0 || pOwner->mp0xE84->mb0388 == 0) {
-        cAnimatingCreature* pAnim = pOwner->mp0xB54;
-        if (pOwner != 0 && pAnim != 0 && pAnim->mp017C != 0) {
-            uint32_t aFlags[4] = { 1, g_kBodyParts, 0, 0 };
-            int aOut[255];
-            int n = FUN_009b2340_s00c2_2010(aOut, 0xff, *(void**)pAnim->mp017C, aFlags, 0, 0);
-            if (n != 0)
-                nResult = aOut[0];
-        }
-    } else {
-        cFixedVectorInt8 vec;
-        vec.mpBegin = vec.mBuffer;
-        vec.mpEnd   = vec.mBuffer;
-        vec.mpCap   = vec.mBuffer + 8;
-
-        cAnimatingCreature* pAnim = pOwner->mp0xB54;
-        if (pOwner != 0 && pAnim != 0 && pAnim->mp017C != 0) {
-            uint32_t aFlags[4] = { 1, g_kBodyParts, 0, 0 };
-            int aOut[255];
-            int n = FUN_009b2340_s00c2_2010(aOut, 0xff, *(void**)pAnim->mp017C, aFlags, 0, 0);
-            if (n != 0)
-                nResult = aOut[0];
-        }
-
-        if (vec.mpEnd < vec.mpCap) {
-            *vec.mpEnd = nResult;
-            if (vec.mpEnd != 0)
-                vec.mpEnd += 1;
-        } else {
-            vec.DoInsertValue(vec.mpEnd, nResult);
-        }
-        if (pOwner->mpSpeciesProfile->mf0590 > 0.0f) {
-            int* p = (int*)pOwner->mpSpeciesProfile->FUN_004d9050(pOwner->mp0xB54);
-            ((cUIntVector_s00c1_f580*)&vec)->insert(vec.mpEnd, (const uint*)p[0], (const uint*)p[1], nResult);
-        }
-        if (pOwner->mpSpeciesProfile->mf0594 > 0.0f) {
-            int* p = (int*)pOwner->mpSpeciesProfile->FUN_004d9030(pOwner->mp0xB54);
-            ((cUIntVector_s00c1_f580*)&vec)->insert(vec.mpEnd, (const uint*)p[0], (const uint*)p[1], nResult);
-        }
-        int nCount = (int)(vec.mpEnd - vec.mpBegin);
-        nResult = vec.mpBegin[sMathRandom.RandomUint32Uniform((uint32_t)nCount)];
-        if (vec.mpBegin != 0 && vec.mpBegin != vec.mBuffer)
-            operator delete[](vec.mpBegin);
+    if (HasFlag388(CreatureOf(this))) {
+        cBodyPartList parts;
+        parts.push_back(FindFirstBodyPart((cSPCreatureBase_s00c1_8b40*)CreatureOf(this)));
+        if (CreatureOf(this)->mpSpeciesProfile->mf0590 > 0.0f)
+            parts.append(*(const UIntVector*)CreatureOf(this)->mpSpeciesProfile->FUN_004d9050(GetAnimatingCreature(CreatureOf(this))));
+        if (CreatureOf(this)->mpSpeciesProfile->mf0594 > 0.0f)
+            parts.append(*(const UIntVector*)CreatureOf(this)->mpSpeciesProfile->FUN_004d9030(GetAnimatingCreature(CreatureOf(this))));
+        return parts[sMathRandom.RandomUint32Uniform(parts.size())];
     }
-    return nResult;
+    return FindFirstBodyPart((cSPCreatureBase_s00c1_8b40*)CreatureOf(this));
 }
 
 // @ 0x00c22210

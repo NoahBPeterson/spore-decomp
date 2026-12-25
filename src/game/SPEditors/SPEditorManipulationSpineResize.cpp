@@ -40,12 +40,21 @@ namespace SP { class cSPEditorBlock_s0048_8600; }
 namespace SP {
 struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void Clear();  // 0x00488980
+    cSPEditorLimbStructure_s0048_8600();  // 0x00488850
     void BuildLimb(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
+    char mMembers[0x54];
 }; }
 namespace SP {
 struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
     void SetFlag(bool, int);  // 0x005d1600
 }; }
+namespace SP {
+struct cSpine76 {  // defined in SPEditors/SPEditorSpine.cpp
+    bool UpdateBlockCoordinates();  // 0x005d1640
+}; }
+struct cSPEditorBlock_s0049_fbd0;
+template <class T> struct LimbVec;
+void GetAllLimbs(cSPEditorBlock_s0049_fbd0*, LimbVec<cSPEditorBlock_s0049_fbd0*>*, bool);  // 0x004a0020
 namespace SPB {
 struct SpineHandle_s005d_4630 {  // defined in SPEditors/SPEditorSpine.cpp
     bool FUN_005d4970();  // 0x005d4970
@@ -498,8 +507,53 @@ class sp_vector_s005b_85d0 {
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
   void DoInsertValue(T* position, const T& value);
+  void push_back(const T& value) {
+    if (mpEnd < mpCapacity) {
+      T* p = mpEnd++;
+      if (p) *p = value;
+    } else {
+      DoInsertValue(mpEnd, value);
+    }
+  }
 };
 }
+namespace eastl {
+// 0x00630b30: every pointer vector's insert is folded onto it. This copy is not verified against retail.
+// @ 0x00630b30 ?DoInsertValue@?$sp_vector_s005b_85d0@PAVIMessageManager@SP@@@eastl@@QAEXPAPAVIMessageManager@SP@@ABQAV34@@Z  (a visible copy, not verified against retail; its row is with another file)
+template <typename T>
+__declspec(noinline) void sp_vector_s005b_85d0<T>::DoInsertValue(T* position, const T& value) {
+  if (mpEnd != mpCapacity) {
+    const T* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    if (mpEnd)
+      *mpEnd = *(mpEnd - 1);
+    T* pLast = mpEnd - 1;
+    memmove(mpEnd - (pLast - position), position, (char*)pLast - (char*)position);
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+    const unsigned int nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+    T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Editor", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    const int nBytesBefore = (char*)position - (char*)mpBegin;
+    T* pNewEnd = (T*)memcpy(pNewData, mpBegin, nBytesBefore);
+    pNewEnd += nBytesBefore >> 2;
+    if (pNewEnd)
+      *pNewEnd = value;
+    ++pNewEnd;
+    const int nBytesAfter = (char*)mpEnd - (char*)position;
+    pNewEnd = (T*)memcpy(pNewEnd, position, nBytesAfter);
+    pNewEnd += nBytesAfter >> 2;
+    if (mpBegin && ((int*)mpBegin)[-1])
+      operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+}
+}  // namespace eastl
 namespace eastl {
 struct true_type {};
 }
@@ -1217,38 +1271,24 @@ cSPEditorManipulationSpineResize_s005b_85d0::cSPEditorManipulationSpineResize_s0
 namespace SP {
 bool cSPEditorManipulationSpineResize_s005b_85d0::OnMouseDown(int button, float x, float y, int modifiers)
 {
-  (void)button;
-  (void)modifiers;
   if (mBlock && mSpine) {
     eastl::sp_vector_s005b_85d0<IMessageManager*> all;
-    all.mpBegin = 0;
-    all.mpEnd = 0;
-    all.mpCapacity = 0;
-    EditorUtils::GetAllLimbs(mBlock, &all, 0);
+    ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mBlock, (LimbVec<cSPEditorBlock_s0049_fbd0*>*)&all, false);
     int count = all.size();
     for (int i = 0; i < count; i++) {
-      cSPEditorLimbStructure_s005b_85d0* limb = new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s005b_85d0();
-      ((SP::cSPEditorLimbStructure_s0048_8600*)limb)->BuildLimb((SP::cSPEditorBlock_s0048_8600*)((cSPEditorLimbStructure_s005b_85d0*)all[i]), 0, 0);
-      if (mLimbs.mpEnd < mLimbs.mpCapacity) {
-        cSPEditorLimbStructure_s005b_85d0** p = mLimbs.mpEnd++;
-        if (p)
-          *p = limb;
-      } else {
-        mLimbs.DoInsertValue(mLimbs.mpEnd, limb);
-      }
+      cSPEditorLimbStructure_s005b_85d0* limb = (cSPEditorLimbStructure_s005b_85d0*)new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s0048_8600();
+      ((cSPEditorLimbStructure_s0048_8600*)limb)->BuildLimb((cSPEditorBlock_s0048_8600*)all[i], false, false);
+      mLimbs.push_back(limb);
     }
     if (((SPB::SpineHandle_s005d_4630*)mSpine)->FUN_005d4970()) {
       mHasRoutes = true;
-      mSpine->Rebuild2();
+      ((cSpine76*)mSpine)->UpdateBlockCoordinates();
       mFrontAnchor = *(float*)((char*)mSpine->mFrontBlock + 0xdc0);
       mBackAnchor = *(float*)((char*)mSpine->mBackBlock + 0xdc0);
     }
-    ((SP::cSpine75*)mSpine)->SetFlag(true, true);
-    cSPEditorSpinePart_s005b_85d0* part = ((cSPEditorSpinePart_s005b_85d0*)((SP::cSpineHelper*)mSpine)->GetHandle((int)(mBlock)));
-    part->SetState(2, 1);
-    UpdatePlanePoint(x, y);
-    if (all.mpBegin && ((int*)all.mpBegin)[-1] != 0)
-      operator delete[](all.mpBegin);
+    ((cSpine75*)mSpine)->SetFlag(true, true);
+    ((cSPEditorSpinePart*)((cSpineHelper*)mSpine)->GetHandle((int)mBlock))->SetState(2, 1);
+    ((cSPEditorManipulationSpineResize*)this)->UpdatePlanePoint(x, y);
   }
   return false;
 }

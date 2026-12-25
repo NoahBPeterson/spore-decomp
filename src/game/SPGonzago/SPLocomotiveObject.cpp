@@ -1732,46 +1732,67 @@ public:
 };
 }  // namespace SP
 
+struct cNavigationGoal { cNavigationGoal* InitToward(float* dest, float* facing, float stopDistance, float acceptableStop); };  // 0x00ad2a50
+
+// The goal MoveToPointAtStandardSpeed sends: it lies on the stack, and its waypoint vector is freed there.
+struct PointGoal : SP::LocRequest {
+    PointGoal() {}      // empty: Toward fills it in
+    __forceinline PointGoal(const ::cSPVector3& dest, float stopDistance, float acceptableStop)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        mDst.x = dest.x;
+        mDst.y = dest.y;
+        mDst.z = dest.z;
+        mGoalStopDistance = stopDistance;
+        mWaypointType = 0;
+        mWaypointFlags = 0;
+        mFacing.x = 0.0f;
+        mFacing.y = 0.0f;
+        mFacing.z = 0.0f;
+        mType = 1;
+        mAcceptableStopDistance = acceptableStop;
+        mField64 = g_13ec4b4;
+        mPrevDistance = g_146cf2c;
+        mElapsed = 0.0f;
+        mField70 = 0;
+    }
+    PointGoal& Toward(const ::cSPVector3& dest, const ::cSPVector3& facing, float stopDistance, float acceptableStop)
+    {
+        return *(PointGoal*)((cNavigationGoal*)this)->InitToward((float*)&dest, (float*)&facing, stopDistance, acceptableStop);
+    }
+};
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3Base;
+inline Vector3Base Difference(const ::cSPVector3& a, const ::cSPVector3& b) { return ::cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3Base Scaled(const ::cSPVector3& v, float f) { return ::cSPVector3(v.x * f, v.y * f, v.z * f); }
+inline float LengthSquared(const ::cSPVector3& v)
+{
+    float sum = v.y * v.y;      // y first, as retail adds them
+    sum += v.x * v.x;
+    sum += v.z * v.z;
+    return sum;
+}
+inline ::cSPVector3 UnitVector(::cSPVector3 v) { return Scaled(v, 1.0f / sqrtf(LengthSquared(v) + g_13ec4b8)); }
+inline ::cSPVector3 DirectionTo(const ::cSPVector3& to, const ::cSPVector3& from) { return UnitVector(Difference(to, from)); }
+inline const PointGoal& GoalToward(const PointGoal& goal, const ::cSPVector3& dest, Vector3Base facing, float stopDistance, float acceptableStop)
+{
+    return ((PointGoal&)goal).Toward(dest, ::cSPVector3(facing), stopDistance, acceptableStop);
+}
+
 // @ 0x00c43490
 namespace SP {
 void cLocoRetail_s00c43490::MoveToPointAtStandardSpeed(const cSPVector3& dest, float stopDistance,
                                                        float acceptableStop, bool useFacing)
 {
-    cLocoRetail_s00c43490* loco = this;
-    const RequestVec3& d = *(const RequestVec3*)&dest;
-    RequestVec3 facing;
-    if (useFacing) {
-        const RequestVec3* pos = loco->GetPosition();
-        float dx = d.x - pos->x;
-        float dy = d.y - pos->y;
-        float dz = d.z - pos->z;
-        float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g_13ec4b8);
-        facing.x = dx * inv;
-        facing.y = dy * inv;
-        facing.z = dz * inv;
-    } else {
-        facing.x = 0.0f;
-        facing.y = 0.0f;
-        facing.z = 0.0f;
-    }
-    LocRequest goal;
-    goal.mpBegin = 0;
-    goal.mpEnd = 0;
-    goal.mpCapacity = 0;
-    goal.mDst = d;
-    goal.mGoalStopDistance = stopDistance;
-    goal.mWaypointType = 0;
-    goal.mWaypointFlags = 0;
-    goal.mFacing = facing;
-    goal.mType = 1;
-    goal.mAcceptableStopDistance = acceptableStop;
-    goal.mField64 = g_13ec4b4;
-    goal.mPrevDistance = g_146cf2c;
-    goal.mElapsed = 0.0f;
-    goal.mField70 = 0;
-    loco->SetGoal(goal);
-    loco->SetDesiredSpeed(loco->GetStandardSpeed(0));
-    loco->mMoveStatusFlags = 0;
+    const ::cSPVector3& point = *(const ::cSPVector3*)&dest;
+    SetGoal(useFacing
+        ? GoalToward(PointGoal(), point, DirectionTo(point, *(const ::cSPVector3*)GetPosition()), stopDistance, acceptableStop)
+        : (const PointGoal&)PointGoal(point, stopDistance, acceptableStop));
+    cLocoRetail_s00c43490* __restrict loco = this;     // compiler hint: retail keeps the vtable across the two calls
+    SetDesiredSpeed(loco->GetStandardSpeed(0));
+    mMoveStatusFlags = 0;
 }
 }  // namespace SP
 // ---- items of slice s00c43490 end

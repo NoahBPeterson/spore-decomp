@@ -145,6 +145,10 @@ struct CObj {
     virtual int AddRef();       // +0x04
     virtual int Release();      // +0x08
 };
+struct WindowSize_s00f1_18e0 : Vec2 {
+    WindowSize_s00f1_18e0(float w, float h) { x = w; y = h; }
+    WindowSize_s00f1_18e0(const WindowSize_s00f1_18e0& other) { x = other.x; y = other.y; }
+};
 struct IWin {
     PV8 PV4 PV2                                  // 0x00 .. 0x34
     virtual float* GetRect();                    // +0x38
@@ -152,7 +156,7 @@ struct IWin {
     virtual void SetVisible(int group, bool on); // +0x7c
     virtual void SetText(const wchar_t* text);   // +0x80
     PV8 PV4 PV2 PV                               // 0x84 .. 0xbc
-    virtual void* FUN_c0(Vec2 size, void* out);  // +0xc0
+    virtual WindowSize_s00f1_18e0 FUN_c0(WindowSize_s00f1_18e0 size);  // +0xc0
 };
 struct InputManager {
     PV PV PV PV
@@ -689,14 +693,27 @@ struct ScreenListener {
 
 // ---- items of slice s00f145a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* do_copy(void* first, void* last, void* result);                           // 0x0062ffd0
-extern "C" void* FUN_01022c60(void* out, void* first, void* last, void* dst, void* extra);  // 0x01022c60
 void SetNumberString(long long value, wchar_t* buf, int cap);                                // 0x00881ae0
 extern "C" void* GetSingleton();                                                           // 0x0067de40
 typedef int   (__thiscall *FnII)(void*, int);
-struct TextZoomName {
-    TextZoomName* Init();                                                // 0x008345c0
+struct Key3 { unsigned int instance, type, group; };
+struct TextZoomName_s00834a00 {                                          // defined in UTFSpore_Win32/_at_00830000.cpp
     void Shutdown();                                                     // 0x00834e30
-    void Setup(int r, int a, void* win, int b, int s0, int s1, int s2);  // 0x00834fa0
+    bool SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* props, unsigned int param,
+                         Key3 key);                                      // 0x00834fa0
+};
+struct TextZoomName {
+    virtual ~TextZoomName();
+    virtual int AddRef();                                                // +0x04
+    virtual int Release();                                               // +0x08
+    char mPad04[0x74];
+    TextZoomName();                                                      // 0x008345c0
+    void Shutdown();                                                     // 0x00834e30
+};
+typedef EA::AutoRefCount<TextZoomName> TextZoomNamePtr;
+struct NameWindow {                                                      // the window that shows a name
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Query(unsigned int id);                                // +0x0c
 };
 struct Vec12 {
     void** mpBegin; void** mpEnd; void** mpCapacity;
@@ -731,13 +748,24 @@ struct Rec70 {
 };
 struct Sub8 {
     void  Clear();      // 0x00e0a640
-    int   Check(int);   // 0x00e0a800
+    bool  Check(int);   // 0x00e0a800
     int   Count();      // 0x00e09c80
     void* At(int);      // 0x00e09c90
 };
 struct Vec78 {
     void* mpBegin; void* mpEnd; void* mpCapacity;
-    void  DoInsertValue(void* pos, void* value);  // 0x00f14270
+    // noalias: the call changes nothing cl holds in a register here (codegen.md 20.6)
+    __declspec(noalias) void DoInsertValue(void* pos, const void* value);  // 0x00f14270
+    void push_back(const TextZoomNamePtr& value)
+    {
+        if (mpEnd < mpCapacity) {
+            TextZoomNamePtr* slot = (TextZoomNamePtr*)mpEnd;
+            mpEnd = slot + 1;
+            new (slot) TextZoomNamePtr(value);
+        } else
+            DoInsertValue(mpEnd, &value);
+    }
+    TextZoomNamePtr& back() { return ((TextZoomNamePtr*)mpEnd)[-1]; }
     void* Erase(void* first, void* last);         // 0x005c2170
 };
 struct RecV {
@@ -761,8 +789,13 @@ struct RecV {
     float f44;   // +0x44
 };
 struct Owner {
+    char  mPad00[8];
+    Sub8  mLayouts;       // +0x08
+    char  mPad09[0x78 - 0x09];
+    Vec78 mZoomNames;     // +0x78
+
     void Reset();                                                     // 0x00f14980
-    void Setup(const wchar_t* text, int flag, uint32_t id);           // 0x00f149d0
+    void Setup(const wchar_t* text, bool flag, uint32_t id);          // 0x00f149d0
     void SetLocalized(int value, const cString& name, uint32_t id);   // 0x00f14b30
     void SetPlain(int seconds, uint32_t id);                          // 0x00f14ba0
     void Update(const RecV& rec);                                     // 0x00f14d90
@@ -2036,7 +2069,7 @@ public:
     void    Release();                        // 0x00f19130
     float   GetProgressF();                   // 0x00f19160
     void*   IsEnabled();                      // 0x00f191a0
-    int     IsActive();                       // 0x00f19b80
+    bool    IsActive();                       // 0x00f19b80
     uint8_t GetByte(int idx);                 // 0x00f19be0
     int     GetField(int idx);                // 0x00f19c00
     int     GetField2(int idx);               // 0x00f19c20
@@ -4071,40 +4104,44 @@ __declspec(noinline) void MinimapOwner::FUN_00f114a0()
     mpMinimap->FUN_00e0e1a0();
 }
 
+struct TimerText_s00f1_18e0 : eastl::basic_string<wchar_t, eastl::allocator> {
+    TimerText_s00f1_18e0() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+    ~TimerText_s00f1_18e0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+
 // @ 0x00f118e0
 void cScenarioTimerHud_s00f1_14a0::FUN_00f118e0(u32 arg)
 {
-    GameTime_s00f1_14a0* gt = (GameTime_s00f1_14a0 *)SP::GameTimeManager();
-    u32 mask = ~(u32)((gt->f48 & 1) != 0);
-    FUN_00f10bd0(0, arg & mask);
-    float t = (float)arg * g_13f9428;
-    FUN_00f0f330(t);
-    FUN_00b6dbd0(t);
-    IWin* w = mpUI->FindWindowByID(0x7e1aea8);
-    bool active = ((PlayBar_s00f1_14a0*)((Root_s00f1_14a0*)gpGlobalUI)->mpBar)->IsActive();
-    if (w)
-        w->SetVisible(1, active);
+    GameTime_s00f1_14a0* time = (GameTime_s00f1_14a0*)SP::GameTimeManager();
+    this->FUN_00f10bd0(0, (time->f48 & 1) ? 0 : arg);          // no time passes for the targets while paused
+    float seconds = (float)arg * g_13f9428;
+    FUN_00f0f330(seconds);
+    FUN_00b6dbd0(seconds);
+
+    PlayBar_s00f1_14a0* bar = ((Root_s00f1_14a0*)gpGlobalUI)->mpBar;
+    IWin* timer = mpUI->FindWindowByID(0x7e1aea8);
+    bool active = bar->IsActive();
+    if (timer)
+        timer->SetVisible(1, active);
     if (active) {
-        string16_s00f1_14a0 s;
-        s.begin = gEmptyString16;
-        s.end = gEmptyString16;
-        s.capacity = g_1667bae;
-        ((PlayBar_s00f1_14a0*)((Root_s00f1_14a0*)gpGlobalUI)->mpBar)->GetTimerText(&s);
-        if (w)
-            w->SetText(s.begin);
-        float p = ((PlayBar_s00f1_14a0*)((Root_s00f1_14a0*)gpGlobalUI)->mpBar)->GetProgressF();
-        bool b = g_1473c70 > p;
-        if (w)
-            w->SetVisible(2, b);
-        float* r = w->GetRect();
-        Vec2 v;
-        v.x = 0.0f;
-        v.y = r[3] - r[1];
-        void* out;
-        void* res = w->FUN_c0(v, &out);
-        mTimerBar.SetValue(*(float*)((char*)res + 4));
+        TimerText_s00f1_18e0 text;
+        bar->GetTimerText((string16_s00f1_14a0*)&text);
+        if (timer)
+            timer->SetText(text.mpBegin);
+        bool low = bar->GetProgressF() < g_1473c70;
+        if (timer)
+            timer->SetVisible(2, low);
+        const float* rect = timer->GetRect();
+        mTimerBar.SetValue(timer->FUN_c0(WindowSize_s00f1_18e0(0.0f, rect[3] - rect[1])).y);
     } else {
-        mTimerBar.SetValue(((Root_s00f1_14a0*)gpGlobalUI)->mD0 == 0 ? g_148bdf0 : g_13eeda0);
+        if (((Root_s00f1_14a0*)gpGlobalUI)->mD0 == 0)
+            mTimerBar.SetValue(g_148bdf0);
+        else
+            mTimerBar.SetValue(g_13eeda0);
     }
     if (mpProgress)
         mpProgress->FUN_00f17f70(arg);
@@ -5523,10 +5560,27 @@ Vec12* Vec12::assign(const Vec12* src)
     return this;
 }
 
+extern "C" char g_147f604[];                                             // the record's vtable
+struct RefIterator_s00f1_4690 {
+    void** current;
+    explicit RefIterator_s00f1_4690(void** p) : current(p) {}
+};
+extern "C" RefIterator_s00f1_4690 __cdecl FUN_01022c60(RefIterator_s00f1_4690, RefIterator_s00f1_4690, RefIterator_s00f1_4690, VectorCopy::Tag); // 0x01022c60
+struct FloatIterator_s00f1_4690 {
+    float* current;
+    explicit FloatIterator_s00f1_4690(float* p) : current(p) {}
+    FloatIterator_s00f1_4690(const FloatIterator_s00f1_4690& other) : current(other.current) {}
+};
+static inline FloatIterator_s00f1_4690 CopyFloats_s00f1_4690(FloatIterator_s00f1_4690 first, FloatIterator_s00f1_4690 last, FloatIterator_s00f1_4690 dest)
+{
+    const uint32_t bytes = (uint32_t)((const char*)last.current - (const char*)first.current);
+    return FloatIterator_s00f1_4690((float*)memcpy(dest.current, first.current, bytes) + (last.current - first.current));
+}
+
 // @ 0x00f14690
 Rec70* Rec70::CopyFrom(const Rec70& src)
 {
-    mpVtbl = (void*)0x147f604;
+    mpVtbl = g_147f604;
 
     mRef4 = src.mRef4;
     if (mRef4)
@@ -5540,20 +5594,17 @@ Rec70* Rec70::CopyFrom(const Rec70& src)
     mField14 = src.mField14;
 
     Vec12* v18 = &mVec18;
-    uint32_t n = (uint32_t)(((char*)src.mVec18.mpEnd - (char*)src.mVec18.mpBegin) >> 2);
-    v18->Allocate(n, (void*)&src.mAlloc24);
-    void* out;
-    FUN_01022c60(&out, src.mVec18.mpBegin, src.mVec18.mpEnd, v18->mpBegin, (void*)&src);
-    v18->mpEnd = static_cast<void**>(out);
+    v18->Allocate(src.mVec18.mpEnd - src.mVec18.mpBegin, (void*)&src.mAlloc24);
+    const RefIterator_s00f1_4690 refsEnd(FUN_01022c60(RefIterator_s00f1_4690(src.mVec18.mpBegin), RefIterator_s00f1_4690(src.mVec18.mpEnd),
+                                                       RefIterator_s00f1_4690(v18->mpBegin), VectorCopy::Tag()));
+    v18->mpEnd = refsEnd.current;
 
     mField2c = src.mField2c;
 
     VecF* v30 = &mVec30;
-    uint32_t fn = (uint32_t)(((char*)src.mVec30.mpEnd - (char*)src.mVec30.mpBegin) >> 2);
-    v30->Allocate(fn, (void*)&src.mVec30.mAlloc);
-    void* r = memcpy(v30->mpBegin, src.mVec30.mpBegin,
-                      (uint32_t)((char*)src.mVec30.mpEnd - (char*)src.mVec30.mpBegin));
-    v30->mpEnd = (char*)r + fn * 4;
+    v30->Allocate((float*)src.mVec30.mpEnd - (float*)src.mVec30.mpBegin, (void*)&src.mVec30.mAlloc);
+    v30->mpEnd = CopyFloats_s00f1_4690(FloatIterator_s00f1_4690((float*)src.mVec30.mpBegin), FloatIterator_s00f1_4690((float*)src.mVec30.mpEnd),
+                                       FloatIterator_s00f1_4690((float*)v30->mpBegin)).current;
 
     mF44 = src.mF44; mF48 = src.mF48; mF4c = src.mF4c;
     mF50 = src.mF50; mF54 = src.mF54; mF58 = src.mF58;
@@ -5616,61 +5667,28 @@ void Owner::Reset()
 }
 
 // @ 0x00f149d0
-void Owner::Setup(const wchar_t* text, int flag, uint32_t id)
+void Owner::Setup(const wchar_t* text, bool flag, uint32_t id)
 {
-    char* self = (char*)this;
-    Sub8* sub = (Sub8*)(self + 8);
-    if (!sub->Check(1))
+    if (!mLayouts.Check(1))
         return;
 
-    void* layout = sub->At(sub->Count() - 1);
+    cSPUILayout* layout = (cSPUILayout*)mLayouts.At(mLayouts.Count() - 1);
+    mZoomNames.push_back(TextZoomNamePtr(new ("Simulator", 0, 0, 0, 0) TextZoomName()));
+    TextZoomName* zoom = mZoomNames.back();
 
-    TextZoomName* zoom = (TextZoomName*)operator new[](0x78, "Simulator", 0, 0, 0, 0);
-    if (zoom)
-        zoom = zoom->Init();
-    else
-        zoom = 0;
+    IWin* panel = (IWin*)layout->FindWindowByID(0x7fb67c0, 1);
+    IWin* label = (IWin*)layout->FindWindowByID(0x7c7e1e0, 1);
+    Key3 key = { 0, 0, 0 };
+    ((TextZoomName_s00834a00*)zoom)->SetTargetWindow(label ? (EA::UTFWin::IWindow*)((NameWindow*)label)->Query(0xf15f4bd) : 0,
+                                                     0, (EA::UTFWin::IWindow*)panel, 1, key);
+    if (panel)
+        panel->SetVisible(2, flag);
+    if (label)
+        label->SetText(text);
 
-    TextZoomName* tmp = zoom;
-    if (zoom)
-        ((FnV)(*(void***)zoom)[1])(zoom);          // AddRef
-
-    Vec78* vec = (Vec78*)(self + 0x78);
-    if (vec->mpEnd < vec->mpCapacity) {
-        TextZoomName** slot = (TextZoomName**)vec->mpEnd;
-        vec->mpEnd = (char*)vec->mpEnd + 4;
-        if (slot) {
-            *slot = zoom;
-            if (zoom)
-                ((FnV)(*(void***)zoom)[1])(zoom);  // AddRef
-        }
-    } else {
-        vec->DoInsertValue(vec->mpEnd, &tmp);
-        zoom = tmp;
-    }
-
-    if (zoom)
-        ((FnV)(*(void***)zoom)[2])(zoom);          // Release
-
-    TextZoomName* z = *(TextZoomName**)((char*)vec->mpEnd - 4);
-
-    void* win1 = ((cSPUILayout*)layout)->FindWindowByID(0x7fb67c0, 1);
-    void* win2 = ((cSPUILayout*)layout)->FindWindowByID(0x7c7e1e0, 1);
-
-    int r = 0;
-    if (win2)
-        r = ((FnII)(*(void***)win2)[3])(win2, 0xf15f4bd);
-
-    z->Setup(r, 0, win1, 1, 0, 0, 0);
-
-    if (win1)
-        ((FnVII)(*(void***)win1)[0x7c / 4])(win1, 2, flag);
-    if (win2)
-        ((FnVI)(*(void***)win2)[0x80 / 4])(win2, (int)text);
-
-    void* w = ((cSPUILayout*)layout)->FindWindowByID((int)id, 1);
-    if (w)
-        ((FnVII)(*(void***)w)[0x7c / 4])(w, 1, 1);
+    IWin* row = (IWin*)layout->FindWindowByID(id, 1);
+    if (row)
+        row->SetVisible(1, true);
 }
 
 // @ 0x00f14b30
@@ -5686,48 +5704,52 @@ void Owner::SetLocalized(int value, const cString& name, uint32_t id)
     Setup(name.c_str(), value != 0, id);
 }
 
+struct StatusTokens_s00f1_4ba0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual void SetToken(const wchar_t* text, int index);   // +0x34
+};
+struct StatusDisplay_s00f1_4ba0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual StatusTokens_s00f1_4ba0* GetTokens();            // +0x20
+};
+
 // @ 0x00f14ba0
 void Owner::SetPlain(int seconds, uint32_t id)
 {
-    bool flag = seconds != 0;
+    const bool visible = seconds != 0;
+    int minutes = seconds / 60;
+    int hours = minutes / 60;
+    minutes %= 60;
+    int days = hours / 24;
+    hours %= 24;
 
-    int totalMinutes = seconds / 60;
-    int hoursFull = totalMinutes / 60;
-    int days = hoursFull / 24;
-    int hours = hoursFull - days * 24;
-    int minutes = totalMinutes - hoursFull * 60;
-    int secs = seconds - totalMinutes * 60;
+    wchar_t secondsText[0x20], minutesText[0x20], hoursText[0x20], daysText[0x20];
+    SetNumberString((long long)(seconds % 60), secondsText, 0x20);
+    ((StatusDisplay_s00f1_4ba0*)GetSingleton())->GetTokens()->SetToken(secondsText, 0);
+    SetNumberString((long long)(minutes), minutesText, 0x20);
+    ((StatusDisplay_s00f1_4ba0*)GetSingleton())->GetTokens()->SetToken(minutesText, 1);
+    SetNumberString((long long)(hours), hoursText, 0x20);
+    ((StatusDisplay_s00f1_4ba0*)GetSingleton())->GetTokens()->SetToken(hoursText, 2);
+    SetNumberString((long long)(days), daysText, 0x20);
+    ((StatusDisplay_s00f1_4ba0*)GetSingleton())->GetTokens()->SetToken(daysText, 3);
 
-    wchar_t buf0[0x20], buf1[0x20], buf2[0x20], buf3[0x20];
-
-    SetNumberString((long long)secs, buf0, 0x20);
-    { void* m = GetSingleton(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
-      ((FnVII)(*(void***)f)[0x34 / 4])(f, (int)buf0, 0); }
-
-    SetNumberString((long long)minutes, buf1, 0x20);
-    { void* m = GetSingleton(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
-      ((FnVII)(*(void***)f)[0x34 / 4])(f, (int)buf1, 1); }
-
-    SetNumberString((long long)hours, buf2, 0x20);
-    { void* m = GetSingleton(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
-      ((FnVII)(*(void***)f)[0x34 / 4])(f, (int)buf2, 2); }
-
-    SetNumberString((long long)days, buf3, 0x20);
-    { void* m = GetSingleton(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
-      ((FnVII)(*(void***)f)[0x34 / 4])(f, (int)buf3, 3); }
-
-    uint32_t nameId;
-    if (days > 0)
-        nameId = 0x773632d;
-    else if (hours > 0)
-        nameId = 0x773632c;
-    else if (minutes > 0)
-        nameId = 0x773632b;
-    else
-        nameId = 0x773632a;
-
-    cString name(0xea25b547, nameId, 0);
-    Setup(name.c_str(), flag, id);
+    if (days > 0) {
+        cString name(0xea25b547, 0x773632d, 0);
+        Setup(name.c_str(), visible, id);
+    } else if (hours > 0) {
+        cString name(0xea25b547, 0x773632c, 0);
+        Setup(name.c_str(), visible, id);
+    } else if (minutes > 0) {
+        cString name(0xea25b547, 0x773632b, 0);
+        Setup(name.c_str(), visible, id);
+    } else {
+        cString name(0xea25b547, 0x773632a, 0);
+        Setup(name.c_str(), visible, id);
+    }
 }
 
 // @ 0x00f14d90
@@ -7683,13 +7705,11 @@ __declspec(noinline) void __thiscall cScenarioPlayProgressBar_s00f1_9ac0::Remove
 
 // @ 0x00f19b80
 namespace UI {
-__declspec(noinline) int cScenarioPlayProgressBar_s00f1_8eb0::IsActive()
+__declspec(noinline) bool cScenarioPlayProgressBar_s00f1_8eb0::IsActive()
 {
     cSphere* mgr = GlobalUIAs<GBlock>()->f74;
     void* p = (void*)mgr->F3be60(mCurrentIndex);
-    if (p && *(uint8_t*)((char*)p + 0x7c) && mProgressMs > 0)
-        return 1;
-    return 0;
+    return p && *(uint8_t*)((char*)p + 0x7c) && mProgressMs > 0;
 }
 }  // namespace UI
 
@@ -9024,26 +9044,52 @@ void PB::GetNameD(int i, EditorObject* out)
     ((FreeName*)this)->Name(((PBEl*)((char*)begin + i * 0x1ac))->aux, out);
 }
 
+struct ActGoal_s00f1_bcf0 {
+    int       mId;                                // +0x00
+    Rec44Name mName;                              // +0x04
+    char      mPad05[0x44 - 0x05];
+};
+struct ActGoalVector_s00f1_bcf0 {
+    ActGoal_s00f1_bcf0* mpBegin;
+    ActGoal_s00f1_bcf0* mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+    ActGoal_s00f1_bcf0& operator[](int i) { return mpBegin[i]; }
+};
+struct ClassAct_s00f1_bcf0 {
+    char                     mPad00[0x18];
+    ActGoalVector_s00f1_bcf0 mGoals;              // +0x18
+};
+struct ScenarioData_s00f1_bcf0 {
+    char mPad00[0x10];
+    int  mpResource;                              // +0x10
+};
+static __forceinline uint32_t Length_s00f1_bcf0(const wchar_t* text)
+{
+    const wchar_t* p = text;
+    while (*p)
+        ++p;
+    return (uint32_t)(p - text);
+}
+
 // @ 0x00f1bcf0
 void cSPEditorVerbTray::GetName(int index, WString_s00f1_bcf0* out)
 {
-    void* g = gpGlobalUI;
-    int v = (int)fn264d0(*(int*)(*(int*)((char*)g + 0x74) + 0x10),
-                         mFieldB8,
-                         *(int*)((char*)mFieldCc + 0x1c));
-    cString_s00f1_bcf0 cs(0x21851ebe, 0x75f8fc0, 0);
+    int act = mFieldB8;
+    void* target = mFieldCc;
+    int resource = (*(ScenarioData_s00f1_bcf0**)((char*)gpGlobalUI + 0x74))->mpResource;
+    ActGoalVector_s00f1_bcf0& goals = ((ClassAct_s00f1_bcf0*)fn264d0(resource, act, *(int*)((char*)target + 0x1c)))->mGoals;
+    cString_s00f1_bcf0 defaultName(0x21851ebe, 0x75f8fc0, 0);
 
-    if (index < (*(int*)(v + 0x1c) - *(int*)(v + 0x18)) / 0x44) {
-        char* rec = (char*)*(void**)(v + 0x18) + index * 0x44;
-        const wchar_t* name = (const wchar_t *)(((Rec44Name*)(rec + 4))->fn26360());
-        out->assign(name, wend(name));
-        if (out->mpEnd != out->mpBegin)
-            return;
-        const wchar_t* t = cs.GetText();
-        out->assign(t, wend(t));
+    if (index < goals.size()) {
+        const wchar_t* name = (const wchar_t*)goals[index].mName.fn26360();
+        out->assign(name, name + Length_s00f1_bcf0(name));
+        if (out->mpEnd - out->mpBegin == 0) {
+            const wchar_t* text = defaultName.GetText();
+            out->assign(text, text + Length_s00f1_bcf0(text));
+        }
     } else {
-        const wchar_t* t = cs.GetText();
-        out->assign(t, wend(t));
+        const wchar_t* text = defaultName.GetText();
+        out->assign(text, text + Length_s00f1_bcf0(text));
     }
 }
 
@@ -11411,7 +11457,6 @@ struct cSPPalettePage_s005c_7f00 { int GetItem(int); };
 struct cVectorBase { void DtorSharedLibVec(); };
 namespace SP { class cSPPaletteItem_s005e_e480; struct cSPPaletteInfo_s005e_e480; class cSPEditorVehicleAbilities; }
 struct SpaceInv { void SetItem(SP::cSPPaletteItem_s005e_e480*, SP::cSPPaletteInfo_s005e_e480*, SP::cSPEditorVehicleAbilities*, bool); };
-struct TextZoomName_s00834a00 { void Shutdown(); };
 struct cCombatant_s00bf_c460 { void SetDamageState(int); };
 struct CSlot38_s00bf_c470 { void DoC470(bool); };
 struct CreatureBase { int PlayAnimation(unsigned int, bool, int); };
@@ -11590,7 +11635,7 @@ __forceinline void TimerBar_s00f1_14a0::SetValue(float a0) { ((::cCreatureTimerB
 __forceinline void s00f0f8f0::ProgressBar::SetWindow(Window_s00f0f8f0* a0) { ((::UI::cScenarioPlayProgressBar*)this)->SetWindow((IWinContainer_s00f1_7f70*)a0); }
 __forceinline void Bar::Reset() { ((::UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->Reset(); }
 __forceinline float PlayBar_s00f1_14a0::GetProgressF() { return ((::UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->GetProgressF(); }
-__forceinline bool PlayBar_s00f1_14a0::IsActive() { return ((::UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->IsActive() != 0; }
+__forceinline bool PlayBar_s00f1_14a0::IsActive() { return ((::UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->IsActive(); }
 __forceinline int cCreatureInfo::ElapsedMs() { return ((::cCreatureInfo_s00f1_9190*)this)->ElapsedMs(); }
 __forceinline int Simulator::cScenarioPlayMode::GetElapsedTimeMS() { return ((::cCreatureInfo_s00f1_9190*)this)->ElapsedMs(); }
 __forceinline void* Bar::EachChild(void* a0, int a1) { return ((::cScenarioPlayProgressBar_s00f1_9660*)this)->EachChild((unsigned int)a0, (unsigned int*)a1); }

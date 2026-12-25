@@ -68,3 +68,4 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ??AVariantMap@SP@@QAEAAUVariant@EA@@ABI@Z  006a2d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?SetProperty@cPropertyList@SP@@UAEXIABUVariant@EA@@@Z  006a2e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?DoInsertValue@pvector@eastl@@QAEXPAU?$pair@IUVariant@EA@@@2@ABU32@@Z  006a22a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?GetPropertyIDs@cDirectPropertyList@SP@@UAEXPAV?$vector@IUsp_vector_allocator@eastl@@@eastl@@@Z  006a3180  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -3566,23 +3566,39 @@ int HappinessDisaster::Start(SP::cPlanetRecord* pPlanetRecord, RunningEventList&
     return 0;
 }
 
+namespace SP {
+struct GrobShockVector {                       // eastl::vector<tGrobShockData>
+    tGrobShockData_s0101_46c0* mpBegin;
+    tGrobShockData_s0101_46c0* mpEnd;
+    tGrobShockData_s0101_46c0* mpCapacity;
+    tGrobShockData_s0101_46c0* begin() { return mpBegin; }
+    tGrobShockData_s0101_46c0* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    tGrobShockData_s0101_46c0* erase(tGrobShockData_s0101_46c0* position)
+    {
+        if (position + 1 < mpEnd)
+            eastl::copy_impl_grob_shock(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->mTimer.~cSPTimer_s0101_46c0();
+        return position;
+    }
+};
+}
+
 // @ 0x01014a00
 namespace SP {
 void __thiscall cSimulatorUniverse_s0101_46c0::UpdateGrobShock(int32_t a1, int32_t a2)
 {
     (void)a1;
     (void)a2;
-    tGrobShockData_s0101_46c0* pStart = mGrobShockBegin;
-    if (pStart == mGrobShockEnd)
+    if (mGrobShockBegin == mGrobShockEnd)
         return;
-    for (tGrobShockData_s0101_46c0* p = pStart; p != mGrobShockEnd; ) {
-        if (((SP::cSPTimer*)&p->mTimer)->GetElapsedTime() < mShockThreshold)
+
+    GrobShockVector& shocks = *(GrobShockVector*)&mGrobShockBegin;
+    for (tGrobShockData_s0101_46c0* it = shocks.begin(); it != shocks.end(); ) {
+        if (((SP::cSPTimer*)&it->mTimer)->GetElapsedTime() < mShockThreshold)
             break;
-        tGrobShockData_s0101_46c0* pNext = p + 1;
-        if (pNext < mGrobShockEnd)
-            eastl::copy_impl_grob_shock(pNext, mGrobShockEnd, p);
-        mGrobShockEnd -= 1;
-        mGrobShockEnd->mTimer.~cSPTimer_s0101_46c0();
+        it = shocks.erase(it);
     }
 }
 }  // namespace SP

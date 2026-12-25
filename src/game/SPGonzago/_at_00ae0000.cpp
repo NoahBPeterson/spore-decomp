@@ -1550,7 +1550,7 @@ struct cCity_s00ae_00d0 {
 
 // 0x00ae3660 is a thiscall whose `this` is not used; it takes the city plus an int.
 struct TribeCtl {
-    void Feedback(cCity_s00ae_00d0* city, int ms, int x);   // 0x00ae3660
+    void Feedback(cCity_s00ae_00d0* city, unsigned int ms, int x);   // 0x00ae3660
 };
 
 // External data.
@@ -1598,31 +1598,29 @@ extern char        DAT_018eb106;
 
 // =============================================================================================
 // 0x00ae3660 -- city creature-count driven feedback (thiscall; this unused, city is arg 0).
+struct cCity_s00bda190 { int CountBuildings(int nDefinitionID, int nPoliticalID); };   // 0x00bda190
+namespace port_00be3f00 { struct Spawner { void Update(float dt); }; }                  // 0x00be3f00
+template <class T> __forceinline const T& MinOf(const T& a, const T& b) { return b < a ? b : a; }
 // @ 0x00ae3660
-void TribeCtl::Feedback(cCity_s00ae_00d0* city, int ms, int x)
+void TribeCtl::Feedback(cCity_s00ae_00d0* city, unsigned int ms, int x)
 {
     (void)x;
-    double dsecs = (double)ms;
-    if (ms < 0)
-        dsecs = dsecs + DAT_013f4fd0;
-    dsecs = dsecs * C_13f9428;
-    float secs = (float)dsecs;
-    if (secs > g_f1470f1c)
-        secs = g_f1470f1c;
+    float secs = ms * 0.001f;
+    if (secs > 2.0f)
+        secs = 2.0f;
 
     float count = (float)((::City_s00bd_8120*)city)->GetCreatureCount();
-    int   c2 = city->Find((void*)&DAT_018eb106, -1) + 1;
-    float thr = g_13ec4d0;     // 100.0f
-    float scaled = (float)(c2 * (int)g_169c088);
-    float* use = scaled < thr ? &scaled : &thr;
+    float scaled = (float)((((::cCity_s00bda190*)city)->CountBuildings((int)&DAT_018eb106, -1) + 1) * (int)g_169c088);
+    float most = 100.0f;
+    float limit = MinOf(most, scaled);
     float out;
-    if (*use > count)
-        out = secs * DAT_01471064;
-    else if (count > *use)
-        out = secs * DAT_014013c0;
+    if (limit > count)
+        out = secs * 0.5f;
+    else if (count > limit)
+        out = secs * -0.25f;
     else
         out = 0.0f;
-    city->SetFeedback(out);
+    ((::port_00be3f00::Spawner*)city)->Update(out);
 }
 
 // ---- slice s00ae2e20 ----
@@ -5392,6 +5390,10 @@ extern "C" void* FUN_00dd1ca0() throw(...);
 #include "SP/cILightingWorld.h"
 #include "SP/cMWModel.h"
 #include "nSPCreatureAnim/creature_static_data.h"
+extern "C" const cSPVector3 g_167ac44;
+extern "C" const cSPMatrix3 g_1566be0;
+#include "SP/cISPCreatureAnimWorld.h"
+#include "EA/UTFWin/IWindow.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 namespace Ns00ae8390 {
 typedef unsigned int   u32;
@@ -5453,13 +5455,40 @@ struct ThSerial { void FUN_00692f90(void* p1, void* p2, u32 p3); int FUN_0069290
 struct ThInit   { void FUN_00dd4260(); };
 
 struct CommScreenKey { u32 instance, type, group; };
-struct CreatureView_s00ae_8820 { char mPad000[0x17c]; nSPCreatureAnim::creature_instance_data* mCreature; };  // SP::cAnimatingCreature, retail has mCreature at +0x17c
+struct SlotColor { float r, g, b; };
+struct SlotCreature {
+  virtual void v00();
+  virtual void PlayAnimation(u32 id, int flags);                  // +0x04
+  char mPad04[0x70];
+  SlotColor mColor;                                               // +0x74
+  float mAlpha;                                                   // +0x80
+  bool mUseColor;                                                 // +0x84
+  char mPad85[0x170 - 0x85];
+  int mSoundId;                                                   // +0x170
+  char mPad174[8];
+  nSPCreatureAnim::creature_instance_data* mCreature;             // +0x17c
+  __forceinline int AddRef() { return ((::S_00a02c30*)this)->f(); }
+  __forceinline void Release() { ((ThAnim2*)this)->FUN_00a05270(); }
+};
+struct CreaturePtr {
+  SlotCreature* mpObject;
+  __forceinline void operator=(SlotCreature* p) {
+    SlotCreature* const old = mpObject;
+    if (p != old) { if (p) p->AddRef(); mpObject = p; if (old) old->Release(); }
+  }
+  __forceinline SlotCreature* operator->() const { return mpObject; }
+};
+__forceinline void SetViewerAspectRatio(::cSPUIModelsAndEffectsRenderer* renderer, float aspect) {
+  ((::SP::cViewer*)::GetInnerB((char*)renderer))->SetAspectRatio(aspect);
+}
 struct Host {
   char mPad00[0x1c];
   ::cSPUIModelsAndEffectsRenderer* mRenderers[2];                 // +0x1c
-  void* mAnimWorlds[2];                                           // +0x24
-  CreatureView_s00ae_8820* mCreatures[2];                              // +0x2c
-  EA::AutoRefCount< ::SP::cMWModel> mModels[2];                     // +0x34
+  ::SP::cISPCreatureAnimWorld* mAnimWorlds[2];                    // +0x24
+  CreaturePtr mCreatures[2];                                      // +0x2c
+  EA::AutoRefCount< ::SP::cMWModel> mModels[2];                   // +0x34
+  char mPad3c[0x7c - 0x3c];
+  bool mSlotEnabled[2];                                           // +0x7c
   static void animRelease(int o) { ((ThAnim2*)(void*)o)->FUN_00a05270(); }
   static void modelsDtor(int o) { ((ThModels2*)(void*)o)->FUN_0080dfc0(); }
   static void modelsRelease(int o) { ((ThModels2*)(void*)o)->FUN_0080df80(); }
@@ -5672,7 +5701,7 @@ void Host::FUN_00ae8820(const CommScreenKey* pKey, cSPColorRGB color, int slot, 
   (::RefPtr&)mModels[slot] = (::Counted_s0047_8930*)world->CreateModel(pKey->instance, pKey->group, 0);
   mModels[slot].mpObject->mColor = color;
   *(u32*)mModels[slot].mpObject->mFlags &= ~(1u << 11);
-  if (mCreatures[slot] != 0) {
+  if (mCreatures[slot].mpObject != 0) {
     const nSPCreatureAnim::creature_static_data* body = mCreatures[slot]->mCreature->static_data.mpObject;
     const float height = body->local_aabb_extent__SCALABLE.z;
     const float size = body->aabb_size__SCALABLE;
@@ -5685,59 +5714,29 @@ void Host::FUN_00ae8820(const CommScreenKey* pKey, cSPColorRGB color, int slot, 
 }
 // @ 0x00ae8d00
 void Host::FUN_00ae8d00(int* a2, int a3, int* vec, int a5, int slot, int* viewer) {
-  int i = slot;
-  PB(this, 0x7c + i) = 1;
-  {
-    void* a = *(void**)PP(this, 0x24 + i * 4);
-    ((void(__thiscall*)(void*, int))(*(void***)a)[0x3c / 4])(a, PI(this, 0x2c + i * 4));
-  }
+  mSlotEnabled[slot] = true;
+  mAnimWorlds[slot]->DestroyCreature((::SP::cAnimatingCreature*)mCreatures[slot].mpObject);
   if (viewer != 0) {
-    int* p = viewer;
-    u32 r = FUN_0080d610(*(void**)PP(this, 0x1c + i * 4));
-    ((void(__thiscall*)(void*, u32))(*(void***)p)[0x88 / 4])(p, r);
-    float* fr = (float*)((void*(__thiscall*)(void*))(*(void***)p)[0x38 / 4])(p);
-    float t = fr[2] - fr[0];
-    float* fr2 = (float*)((void*(__thiscall*)(void*))(*(void***)p)[0x38 / 4])(p);
-    t = t / (fr2[3] - fr2[1]);
-    ((ThViewer*)FUN_0080d5f0(*(void**)PP(this, 0x1c + i * 4)))->FUN_007c4b50(t);
+    ((::EA::UTFWin::IWindow*)viewer)->SetRenderer((::EA::UTFWin::IRenderer*)::GetInnerBase((char*)mRenderers[slot]));
+    const ::EA::RectT<float>& widthArea = ((::EA::UTFWin::IWindow*)viewer)->GetPhysicalArea();
+    const float width = widthArea.mRight - widthArea.mLeft;
+    const ::EA::RectT<float>& heightArea = ((::EA::UTFWin::IWindow*)viewer)->GetPhysicalArea();
+    SetViewerAspectRatio(mRenderers[slot], width / (heightArea.mBottom - heightArea.mTop));
   }
-  {
-    void* a = *(void**)PP(this, 0x24 + i * 4);
-    void* creature;
-    if (*a2 != 0)
-      creature = ((void*(__thiscall*)(void*, int*, int, void*, void*, int))(*(void***)a)[0x30 / 4])(
-          a, a2, 2, (void*)0x0167ac44, (void*)0x01566be0, 1);
-    else
-      creature = ((void*(__thiscall*)(void*, int, int, void*, void*, int, int))(*(void***)a)[0x38 / 4])(
-          a, a5, 2, (void*)0x0167ac44, (void*)0x01566be0, 0, 1);
-    int old = PI(this, 0x2c + i * 4);
-    if (creature != (void*)old) {
-      if (creature != 0) ((ThAnim2*)creature)->FUN_00a02c30();
-      PI(this, 0x2c + i * 4) = (int)creature;
-      if (old != 0) animRelease(old);
-    }
-  }
-  {
-    void* a = *(void**)PP(this, 0x24 + i * 4);
-    ((void(__thiscall*)(void*, int, int, int))(*(void***)a)[0x40 / 4])(a, PI(this, 0x2c + i * 4), 2, 1);
-  }
-  ((ThAnim2*)PI(this, 0x2c + i * 4))->FUN_00a04c80(6);
-  {
-    int c = PI(this, 0x2c + i * 4);
-    PB(*(int*)PS(c, 0x17c), 0x270) = 0;
-    PI(c, 0x170) = a3;
-    c = PI(this, 0x2c + i * 4);
-    PI(c, 0x74) = vec[0];
-    PI(c, 0x78) = vec[1];
-    PI(c, 0x7c) = vec[2];
-    c = PI(this, 0x2c + i * 4);
-    PF(c, 0x80) = 1.0f;
-    c = PI(this, 0x2c + i * 4);
-    PB(c, 0x84) = 1;
-    c = PI(this, 0x2c + i * 4);
-    if (c != 0) ((void(__thiscall*)(void*, int, int))(*(void***)c)[4 / 4])((void*)c, 0x2481de5, 0);
-  }
-  FUN_00ae8970(i);
+  if (*a2 != 0)
+    mCreatures[slot] = (SlotCreature*)mAnimWorlds[slot]->CreateCreature(*(const ::EA::ResourceMan::Key*)a2, 2, g_167ac44, g_1566be0, true);
+  else
+    mCreatures[slot] = (SlotCreature*)mAnimWorlds[slot]->CreateCreature((const wchar_t*)a5, 2, g_167ac44, g_1566be0, false, true);
+  mAnimWorlds[slot]->SetCreatureLOD((::SP::cAnimatingCreature*)mCreatures[slot].mpObject, 2, true);
+  ((ThAnim2*)mCreatures[slot].mpObject)->FUN_00a04c80(6);
+  mCreatures[slot]->mCreature->do_footstep_effects = false;
+  mCreatures[slot]->mSoundId = a3;
+  mCreatures[slot]->mColor = *(const SlotColor*)vec;
+  mCreatures[slot]->mAlpha = 1.0f;
+  mCreatures[slot]->mUseColor = true;
+  if (mCreatures[slot].mpObject != 0)
+    mCreatures[slot]->PlayAnimation(0x2481de5, 0);
+  FUN_00ae8970(slot);
 }
 // @ 0x00ae8970
 void Host::FUN_00ae8970(int idx) {

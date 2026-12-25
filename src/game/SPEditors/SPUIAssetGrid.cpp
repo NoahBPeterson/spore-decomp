@@ -222,6 +222,9 @@ struct C_e740 : PBase1, PBase2 {
     bool b2;           // +0x18
     bool b3;           // +0x19
     C_e740(void* p, bool b1, int n, bool b2, bool b3);
+    __forceinline C_e740() : p(0), b1(false), n(0), b2(false), b3(false) {}
+    virtual int AddRef();
+    virtual int Release();
 };
 struct Node7a0 {
     char pad0[0x10];
@@ -367,6 +370,7 @@ template <typename T>
 struct AutoRefCount {
     T* mpObject;
     AutoRefCount() : mpObject(0) {}
+    AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
     AutoRefCount& operator=(T* p) {
@@ -3190,82 +3194,59 @@ __declspec(noinline) void b09::GridView::ComputeCardLayoutParameters()
 // @ 0x00650190
 bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
 {
-    (void)win;
-    uint32_t type = m->mType;
-    if (type > 0x287259f6u) {
-        if (type != 0x8ef0c8ddu)
-            return false;
-        ScrollFrame_fa20* sf = mpScrollFrame;
-        if (!sf || m->mId != (uint32_t)sf->mId)
-            return false;
-        if (!mbMouseFocusSet) {
-            float fv = (float)sf->mpInner->GetContentHeight();
-            mnScrollDir = (fv > mfScrollActual) ? 1 : 0;
-            mfScrollActual = fv;
-            mfScrollTarget = fv;
-        }
-        if (mnRefreshState == 0)
-            mnRefreshState = 2;
-        return false;
-    }
-
-    if (type == 0x287259f6u) {
-        if (m->mSub == 0x14580f81u) {
-            IAudioSystem_fa20* a = GetSystemAT();
-            RecordEvent2(0xbbc12fc8u, a ? a->SetAudioState() : 0);
-            ((IMsgServer_fa20*)SP::MessageServer())->Post(0xbf7280e2u, 0, 0);
+    switch (m->mType) {
+    case 9:
+        if (m->mId == (uint32_t)mpWinFeedHeader || m->mId == (uint32_t)mpScrollFrame->mpChild || m->mId == (uint32_t)mpWin5c) {
+            float pageFraction = 0.8f;
+            if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool) {
+                const SP::cPropertyList* config = (const SP::cPropertyList*)((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool;
+                pageFraction = SP::GetPropertyFloat(config, 0xfd92843d, 0.8f);
+            }
+            mfScrollTarget -= (float)(int)m->mIndex * pageFraction;
+            mfScrollTarget = SseClamp(mfScrollTarget, 0.0f, mfScrollMax);
+            mbMouseFocusSet = true;
+            UpdateMouseFocus(1);
             return true;
         }
-        for (int i = 0; i < 24; ++i) {
-            if (m->mSub == g_GridWinIDs[i]) {
-                IAudioSystem_fa20* a = GetSystemAT();
-                RecordEvent2(0x3e89cd9eu, a ? a->SetAudioState() : 0);
-                SetEntryState(i, false);
-                return true;
-            }
-        }
-        return false;
-    }
+        break;
 
-    if (type == 6) {
-        bool hit = (m->mId == (uint32_t)mpWinFeedHeader);
-        if (!hit) {
-            ScrollFrame_fa20* sf = mpScrollFrame;
-            if (!sf)
-                return false;
-            hit = (m->mId == (uint32_t)sf->mpChild->GetId());
+    case 6:
+        if (m->mId == (uint32_t)mpWinFeedHeader || (mpScrollFrame && m->mId == (uint32_t)mpScrollFrame->mpChild->GetId())) {
+            AutoRefCount<C_e740> msg(new (g_allocName_13f6b3c, 0, 0, 0, 0) C_e740);
+            ((IMsgServer_fa20*)SP::MessageServer())->Post(0x94174b89, msg.mpObject, 0);
         }
-        if (hit) {
-            EventPayload_fa20* ev = (EventPayload_fa20*)operator new[](0x1c, g_allocName_13f6b3c, 0, 0, 0, 0);
-            if (ev) {
-                ev->m08 = 0;
-                ev->mpVtbl0 = (void**)g_13ff800;
-                ev->mpVtbl4 = g_13ff7fc;
-                ev->m0c = 0;
-                ev->m10 = 0;
-                ev->m14 = 0;
-                ev->m18 = 0;
-                ev->m19 = 0;
-                ((void(__thiscall*)(void*))(*(void** volatile*)ev)[1])(ev);
-            }
-            ((IMsgServer_fa20*)SP::MessageServer())->Post(0x94174b89u, ev, 0);
-            if (ev)
-                ((void(__thiscall*)(void*))(*(void** volatile*)ev)[2])(ev);
-        }
-        return false;
-    }
+        break;
 
-    if (type == 9) {
-        uint32_t id = m->mId;
-        if (id != (uint32_t)mpWinFeedHeader && id != (uint32_t)mpScrollFrame->mpChild && id != (uint32_t)mpWin5c)
+    case 0x287259f6:
+        if (m->mSub != 0x14580f81) {
+            for (int i = 0; i < 24; ++i) {
+                if (m->mSub == g_GridWinIDs[i]) {
+                    IAudioSystem_fa20* audio = GetSystemAT();
+                    RecordEvent2(0x3e89cd9e, audio ? audio->SetAudioState() : 0);
+                    ((SP::cSPUIAssetGrid_s0064_eb60*)this)->SetEntryState(i, false);
+                    return true;
+                }
+            }
             return false;
-        float pct = 0.8f;
-        if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool)
-            pct = SP::GetPropertyFloat((const SP::cPropertyList*)((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool, 0xfd92843d, 0.8f);
-        mfScrollTarget = SseClamp(mfScrollTarget - (float)(int)m->mIndex * pct, 0.0f, mfScrollMax);
-        mbMouseFocusSet = true;
-        UpdateMouseFocus(1);
-        return true;
+        } else {
+            IAudioSystem_fa20* audio = GetSystemAT();
+            RecordEvent2(0xbbc12fc8, audio ? audio->SetAudioState() : 0);
+            ((IMsgServer_fa20*)SP::MessageServer())->Post(0xbf7280e2, 0, 0);
+            return true;
+        }
+
+    case 0x8ef0c8dd:
+        if (mpScrollFrame && m->mId == (uint32_t)mpScrollFrame->mId) {
+            if (!mbMouseFocusSet) {
+                int height = mpScrollFrame->mpInner->GetContentHeight();
+                mnScrollDir = (float)height > mfScrollActual ? 1 : 0;
+                mfScrollActual = (float)height;
+                mfScrollTarget = (float)height;
+            }
+            if (mnRefreshState == 0)
+                mnRefreshState = 2;
+        }
+        break;
     }
     return false;
 }

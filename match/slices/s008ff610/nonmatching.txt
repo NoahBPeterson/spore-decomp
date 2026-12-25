@@ -1,3 +1,2 @@
 00900070  699  ResourceProvider::Request: complete; frame size and temp reuse differ; difftest WEAK (8.5% coverage: random inputs almost never get a protocol handler from GetProtocolHandler, so most runs take the early return)
 008ff7f0  250  CancelAll: complete; frame/temp slot layout differs
-00900370  149  sniff encoding from stream: complete; resize/insert shape differs

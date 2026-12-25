@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <intrin.h>
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cCombatant.h"
@@ -13,7 +14,6 @@
 #include "SP/cIPropertyManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 #include <math.h>
 #include "SP/cTurret.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -73,44 +73,59 @@ class Vec12 {                              // defined in SPGonzago/SPStarManager
 public:
     T12* erase(T12* first, T12* last);     // 0x0050f740
 };
-namespace s004b5690 { namespace eastl {
-struct sp_vector_allocator_s5690;
+// This copy is not verified against retail.
+// @ 0x0042dee0  (a visible copy, not verified against retail; its row is with another file)
+__declspec(noinline) inline void* EASTL_Allocate(void*, unsigned int size, unsigned int alignment, unsigned int offset)   // 0x0042dee0
+{
+    if (alignment <= 8)
+        return operator new[](size, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return operator new[](size, alignment, offset, "Editor", 0, 0, "EASTL/allocator.h", 0xe5);
+}
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;      // only names the vector's allocator
 template <class T, class Allocator> struct vector_s5690 {
-    void DoInsertValue(T* pos, const T& v);                     // 0x004b5ad0
+    T* mpBegin;                                                 // +0x00
+    T* mpEnd;                                                   // +0x04
+    T* mpCapacity;                                              // +0x08
+    unsigned int mAllocator[2];                                       // +0x0c
+    void DoInsertValue(T* position, const T& value);            // 0x004b5ad0
 };
+// The body is here as well: with it in view cl knows that it keeps none of the addresses it gets. This copy is
+// not verified against retail.
+// @ 0x004b5ad0  (a visible copy, not verified against retail; its row is with another file)
+template <class T, class Allocator>
+__declspec(noinline) void vector_s5690<T, Allocator>::DoInsertValue(T* position, const T& value)   // 0x004b5ad0
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (T* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int capacity = size ? size * 2 : 1;
+        T* const data = (T*)EASTL_Allocate(&mAllocator, capacity * sizeof(T), 4, 0);
+        T* end = data;
+        for (T* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (T* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
 } }
+struct D_00473890 { void FUN_00473890(int a4); };               // 0x00473890 vector<cSPVector3>::reserve, defined in SPGonzago/SPPlanetModel.cpp
 typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> SpVectorInsert;
-struct cVector3Array {
-    float* mpBegin;                                             // 0x00
-    float* mpEnd;                                               // 0x04
-    float* mpCapacity;                                          // 0x08
-
-    __forceinline float* erase(float* pFirst, float* pLast)
-    {
-        return (float*)((Vec12*)this)->erase((T12*)pFirst, (T12*)pLast);   // 0x0050f740
-    }
-    void   reserve(uint32_t nCount);                            // 0x00473890 ret 4
-    __forceinline void DoInsertValue(float* pPos, const float* pValue)
-    {
-        ((SpVectorInsert*)this)->DoInsertValue((cSPVector3*)pPos, *(const cSPVector3*)pValue);   // 0x004b5ad0
-    }
-    void   Clear() { erase(mpBegin, mpEnd); }
-    void   Push(const float* pValue)
-    {
-        float* pPos = mpEnd;
-        if (pPos < mpCapacity) {
-            mpEnd = pPos + 3;
-            if (pPos) {
-                pPos[0] = pValue[0];
-                pPos[1] = pValue[1];
-                pPos[2] = pValue[2];
-            }
-        } else {
-            DoInsertValue(pPos, pValue);
-        }
-    }
-};
-int  GetDetailLevelCount();                                     // 0x011e0810
 struct cSlotEntry {
     void* mpObject;                                             // 0x00 AutoRefCount payload
     uint32_t mnFlags;                                           // 0x04
@@ -449,6 +464,7 @@ template <class T> struct SpVector {
     sp_vector_allocator mAllocator;
 
     T* erase(T* first, T* last);
+    void reserve(int count);
     void DoInsertValue(T* pos, const T& v);
     void push_back(const T& v)
     {
@@ -460,6 +476,10 @@ template <class T> struct SpVector {
     void clear() { erase(mpBegin, mpEnd); }
 };
 typedef SpVector<cSPVector3> Vec3Vector;
+template <> __forceinline void Vec3Vector::reserve(int count)
+{
+    ((D_00473890*)this)->FUN_00473890(count);
+}
 template <> __forceinline cSPVector3* Vec3Vector::erase(cSPVector3* first, cSPVector3* last)
 {
     return (cSPVector3*)((Vec12*)this)->erase((T12*)first, (T12*)last);
@@ -575,22 +595,9 @@ __forceinline void MatrixFromTwoVectors(Matrix3* out, const cSPVector3* a, const
 {
     SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const Vector3*)a, *(const Vector3*)b);
 }
-struct cVector3Array;
-void SpaceTurret_SampleHelix(int count, cVector3Array* out, float, float, float, float, float, float, float, float, float, float);
-__forceinline void FUN_00d55060(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r)
-{
-    SpaceTurret_SampleHelix(count, (cVector3Array*)&out, p.x, p.y, p.z, d1.x, d1.y, d1.z, d2.x, d2.y, d2.z, r);
-}
-void SpaceTurret_SampleGrid(int count, cVector3Array* out, float, float, float, float, float, float, float, float, float, float);
-__forceinline void FUN_00d552c0(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r)
-{
-    SpaceTurret_SampleGrid(count, (cVector3Array*)&out, p.x, p.y, p.z, d1.x, d1.y, d1.z, d2.x, d2.y, d2.z, r);
-}
-void SpaceTurret_SampleCorners(unsigned int count, cVector3Array* out, float, float, float, float, float, float, float, float, float, float);
-__forceinline void FUN_00d554f0(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r)
-{
-    SpaceTurret_SampleCorners(count, (cVector3Array*)&out, p.x, p.y, p.z, d1.x, d1.y, d1.z, d2.x, d2.y, d2.z, r);
-}
+void SpaceTurret_SampleHelix(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 axis, cSPVector3 direction, float radius);     // 0x00d55060
+void SpaceTurret_SampleGrid(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 row, cSPVector3 column, float radius);      // 0x00d552c0
+void SpaceTurret_SampleCorners(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 axis1, cSPVector3 axis2, float radius);   // 0x00d554f0
 struct cBehaviorSpaceTurret_s00d5_57f0 : cInteraction_s00ab_f0b0 {
     StateMap mMap;                   // +0x74
     char mPad8c[0xb8 - (0x74 + sizeof(StateMap))];
@@ -1422,70 +1429,133 @@ cBehaviorSpaceTurret::cBehaviorSpaceTurret()
     mbAirRaidDone = 0;
     mnSdrBeamLifetime = 8;}
 
-// @ 0x00d55060
-void SpaceTurret_SampleHelix(int nSamples, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
+static __forceinline Vector3 operator+(const Vector3& a, const Vector3& b)
 {
-    pVertices->Clear();
-    pVertices->reserve(nSamples);
-    float fStep = gsSpaceHelixStep / (float)nSamples;
-    for (int i = 0; i < nSamples; ++i) {
-        float fHalf = (float)i * 0.5f;
-        float fSin = (float)sin(fHalf);
-        float fCos = (float)cos(fHalf);
-        float v[3];
-        v[0] = fArg6 * fSin + fArg3;
-        v[1] = fArg7 * fSin + fArg4;
-        v[2] = fArg8 * fCos + fArg5;
-        pVertices->Push(v);
-        fHalf = fStep;
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline Vector3 operator-(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vector3 operator*(const Vector3& v, const float& s)
+{
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline Vector3 operator-(const Vector3& v)
+{
+    Vector3 r;
+    r.x = -v.x;
+    r.y = -v.y;
+    r.z = -v.z;
+    return r;
+}
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float s)
+{
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+// The name is inferred. The order in which the constructor stores x, z and y is the one that gives retail's code.
+struct RotationQuaternion {
+    float x, y, z, w;
+    RotationQuaternion(cSPVector3 v, float scalar) { x = v.x; z = v.z; y = v.y; w = scalar; }
+};
+static __forceinline RotationQuaternion QuaternionFromAxisAngle(const cSPVector3& axis, float angle)
+{
+    float s = sinf(angle * 0.5f);
+    float c = cosf(angle * 0.5f);
+    return RotationQuaternion(Scaled(axis, s), c);
+}
+static __forceinline cSPVector3 Rotate(RotationQuaternion q, const cSPVector3& v)
+{
+    float yy = q.y * q.y;
+    float xy = q.x * q.y;
+    float yz = q.y * q.z;
+    float xx = q.x * q.x;
+    float zz = q.z * q.z;
+    float xz = q.x * q.z;
+    float wx = q.w * q.x;
+    float wy = q.w * q.y;
+    float wz = q.w * q.z;
+    float rx = (1.0f - (zz + yy) * 2.0f) * v.x + ((xy - wz) * v.y + (wy + xz) * v.z) * 2.0f;
+    float ry = (1.0f - (zz + xx) * 2.0f) * v.y + ((xy + wz) * v.x + (yz - wx) * v.z) * 2.0f;
+    float rz = (1.0f - (xx + yy) * 2.0f) * v.z + ((yz + wx) * v.y + (xz - wy) * v.x) * 2.0f;
+    return cSPVector3(rx, ry, rz);
+}
+
+// @ 0x00d55060
+void SpaceTurret_SampleHelix(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 axis, cSPVector3 direction, float radius)
+{
+    out.clear();
+    out.reserve(count);
+    float step = g_169ebf0 / (float)count;
+    float angle = 0.0f;
+    for (int i = 0; i < count; ++i) {
+        cSPVector3 offset(Rotate(QuaternionFromAxisAngle(axis, angle), direction));
+        out.push_back(center + offset * radius);
+        angle += step;
     }
 }
 
 // @ 0x00d552c0
-void SpaceTurret_SampleGrid(int nSamples, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
+void SpaceTurret_SampleGrid(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 row, cSPVector3 column, float radius)
 {
-    int nCount = GetDetailLevelCount();
-    if (nCount < 1)
-        nCount = 1;
-    pVertices->Clear();
-    pVertices->reserve((uint32_t)(nCount * nCount) / 2);
-    float fStep = (fArg12 / (float)nCount) * 2.0f;
-    for (int i = 0; i < nCount; ++i) {
-        for (int j = 0; j < nCount; ++j) {
-            if (((i & 1) == 0) && ((j & 1) == 0))
-                continue;
-            float v[3];
-            v[0] = fArg3 + (float)j * fStep - fArg12;
-            v[1] = fArg4;
-            v[2] = fArg5 + (float)i * fStep - fArg12;
-            pVertices->Push(v);
+    int side = (int)sqrtf((float)count);
+    if (side < 1)
+        side = 1;
+    out.clear();
+    out.reserve(side * side / 2);
+    cSPVector3 right(row);
+    cSPVector3 up(-column);
+    cSPVector3 halfRight(right * radius);
+    cSPVector3 halfUp(up * radius);
+    cSPVector3 corner(center - halfRight - halfUp);
+    float step = radius / (float)side * 2.0f;
+    for (int i = 0; i < side; ++i) {
+        bool oddRow = (i & 1) > 0;
+        for (int j = 0; j < side; ++j) {
+            bool oddColumn = (j & 1) > 0;
+            if ((oddRow && oddColumn) || (!oddRow && !oddColumn)) {
+                float u = (float)i * step;
+                float v = (float)j * step;
+                cSPVector3 point(corner + up * v + right * u);
+                out.push_back(point);
+            }
         }
     }
 }
 
 // @ 0x00d554f0
-void SpaceTurret_SampleCorners(uint32_t nCount, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
+void SpaceTurret_SampleCorners(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 axis1, cSPVector3 axis2, float radius)
 {
-    pVertices->Clear();
-    float v[3];
-    v[0] = fArg3;
-    v[1] = fArg4;
-    v[2] = fArg5;
-    pVertices->Push(v);
-    if ((int)nCount < 4)
+    out.clear();
+    if (count < 4) {
+        out.push_back(center);
         return;
-    v[0] = fArg3 + fArg9;
-    v[1] = fArg4 + fArg10;
-    v[2] = fArg5 + fArg11;
-    pVertices->Push(v);
-    v[0] = fArg3 + fArg12;
-    v[1] = fArg4 + fArg12;
-    v[2] = fArg5 + fArg12;
-    pVertices->Push(v);
-    v[0] = fArg6;
-    v[1] = fArg7;
-    v[2] = fArg8;
-    pVertices->Push(v);
+    }
+    if (count & 1) {
+        --count;
+        out.push_back(center);
+    }
+    int pointsPerArm = count / 4;
+    float step = radius / (float)pointsPerArm;
+    for (int i = 0; i < pointsPerArm; ++i) {
+        float distance = (float)i * step;
+        out.push_back(center + axis1 * distance);
+        out.push_back(center - axis1 * distance);
+        out.push_back(center + axis2 * distance);
+        out.push_back(center - axis2 * distance);
+    }
 }
 
 // @ 0x00d557f0
@@ -1586,10 +1656,10 @@ void UpdateFirePattern(Vec3Vector& out, int count, cBehaviorSpaceTurret_s00d5_57
     int n = rng->RandomUint32Uniform(half) + half;
     int kind = rng->RandomUint32Uniform(4);
     switch (kind) {
-    case 0: FUN_00d552c0(n, out, dir, row1, row0, 40.0f); break;
-    case 1: FUN_00d554f0(n, out, dir, row1, row0, 40.0f); break;
+    case 0: SpaceTurret_SampleGrid(n, out, dir, row1, row0, 40.0f); break;
+    case 1: SpaceTurret_SampleCorners(n, out, dir, row1, row0, 40.0f); break;
     case 2: SetStarPattern(n, out, dir, row1, 40.0f); break;
-    default: FUN_00d55060(n, out, dir, row2, row1, 40.0f); break;
+    default: SpaceTurret_SampleHelix(n, out, dir, row2, row1, 40.0f); break;
     }
 }
 

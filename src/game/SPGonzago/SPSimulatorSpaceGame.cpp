@@ -4616,77 +4616,86 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromGalaxyToSolar()
     }
 }
 
+struct CopyImpl {  // defined in UTFSpore_Win32/ealog_imp.cpp
+    static EA::AutoRefCount<EA::COM::IUnknown32>* __cdecl do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first,
+                                                                  const EA::AutoRefCount<EA::COM::IUnknown32>* last,
+                                                                  EA::AutoRefCount<EA::COM::IUnknown32>* dest);  // 0x006782c0
+};
+// eastl::vector::erase of the simulator's list of UFOs.
+inline cSPGameDataUFO_s0100_77e0** EraseUFO(cSPSimulatorSpaceGame_s0100_77e0* game, cSPGameDataUFO_s0100_77e0** position)
+{
+    if (position + 1 < game->mUFOsEnd)
+        CopyImpl::do_copy((const EA::AutoRefCount<EA::COM::IUnknown32>*)(position + 1),
+                          (const EA::AutoRefCount<EA::COM::IUnknown32>*)game->mUFOsEnd,
+                          (EA::AutoRefCount<EA::COM::IUnknown32>*)position);
+    --game->mUFOsEnd;
+    cSPGameDataUFO_s0100_77e0* last = *game->mUFOsEnd;
+    if (last)
+        last->Release();
+    return position;
+}
+// Vector helpers of the chase functions.
+inline cSPVector3 operator*(const Vector3& v, const float& scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline cSPVector3 operator+(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3 Negated(const Vector3& v)
+{
+    Vector3 result;
+    result.x = -v.x;
+    result.y = -v.y;
+    result.z = -v.z;
+    return result;
+}
+inline cSPVector3 operator-(const Vector3& v) { return Negated(v); }
+inline Vector3 UnitVector(const Vector3& v)
+{
+    float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    Vector3 result;
+    result.x = v.x * inverse;
+    result.y = v.y * inverse;
+    result.z = v.z * inverse;
+    return result;
+}
+inline cSPVector3 Normalized(const Vector3& v) { return UnitVector(v); }
+inline Vector3 UnitUpVector(const Vector3& v)
+{
+    const float zz = v.z * v.z;
+    float lengthSq = zz + v.y * v.y + v.x * v.x;
+    float inverse = 1.0f / sqrtf(lengthSq);
+    Vector3 result;
+    result.x = v.x * inverse;
+    result.y = v.y * inverse;
+    result.z = v.z * inverse;
+    return result;
+}
+inline cSPVector3 UpVector(const Vector3& v) { return UnitUpVector(v); }
+
 // @ 0x01007bf0
 void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToPlanet()
 {
-    cSPSimulatorSpaceGame_s0100_77e0* self = this;
-    cSPSimulatorSpaceGame_s0100_77e0* sim = GetUFOSimulator_s0100_77e0();
-    sim->BeginChase(0);
-    cSPGameDataUFO_s0100_77e0* player = sim->GetPlayerInventory();
-    const Vector3* playerPos = player->mSpatial.GetPosition();
+    cSPSimulatorSpaceGame_s0100_77e0* simulator = GetUFOSimulator_s0100_77e0();
+    simulator->BeginChase(0);
+    const Vector3& playerPosition = *simulator->GetPlayerInventory()->mSpatial.GetPosition();
+    cSPVector3 up = UpVector(playerPosition);
+    cSPUIMinimapWin* minimap = mpSpaceUI->GetMinimap();
 
-    float upInv = (float)(1.0 / sqrt((double)playerPos->x * (double)playerPos->x
-                                    + (double)playerPos->y * (double)playerPos->y
-                                    + (double)playerPos->z * (double)playerPos->z));
-    Vector3 up;
-    up.x = playerPos->x * upInv;
-    up.y = playerPos->y * upInv;
-    up.z = playerPos->z * upInv;
-
-    cSPUIMinimapWin* win = self->mpSpaceUI->GetMinimap();
-
-    cSPGameDataUFO_s0100_77e0** cur = self->mUFOsBegin;
-    for (;;) {
-        if (cur == self->mUFOsEnd)
-            break;
-        cSPGameDataUFO_s0100_77e0** nxt = cur + 1;
-        cSPGameDataUFO_s0100_77e0* ufo = *cur;
+    for (cSPGameDataUFO_s0100_77e0** it = mUFOsBegin; it != mUFOsEnd;) {
+        cSPGameDataUFO_s0100_77e0* ufo = *it;
         if (ufo->IsDestroyed()) {
-            for (cSPGameDataUFO_s0100_77e0** d = cur, ** s = nxt; s != self->mUFOsEnd; ++s)
-                *d++ = *s;
-            self->mUFOsEnd -= 1;
-            cSPGameDataUFO_s0100_77e0* tail = *self->mUFOsEnd;
-            if (tail)
-                tail->Release();
-            continue;
+            it = EraseUFO(this, it);
+        } else {
+            ++it;
+            if (ufo->mState == 8) {
+                Vector3 random;
+                ufo->mDir694 = *RandomDirection3(&random);
+            }
+            cSPVector3 direction = Normalized(ufo->mDir694);
+            ufo->FlyTowards(&(Normalized(playerPosition + direction * kDist500) * kDist1000));
+            cSPVector3 facing = -direction;
+            Quaternion orientation;
+            ufo->mOrientation = *(const Quaternion*)SP::QuaternionFromFacingAndUp_0069b600(&orientation, &facing, &up);
+            ufo->OnContextChange(0);
+            CreateMinimapIcon(ufo, minimap);
         }
-        ++cur;
-
-        if (ufo->mState == 8) {
-            Vector3 tmp;
-            Vector3* rd = RandomDirection3(&tmp);
-            ufo->mDir694 = *rd;
-        }
-        float inv = (float)(1.0 / sqrt((double)ufo->mDir694.x * (double)ufo->mDir694.x
-                                     + (double)ufo->mDir694.y * (double)ufo->mDir694.y
-                                     + (double)ufo->mDir694.z * (double)ufo->mDir694.z));
-        Vector3 n;
-        n.x = ufo->mDir694.x * inv;
-        n.y = ufo->mDir694.y * inv;
-        n.z = ufo->mDir694.z * inv;
-
-        Vector3 temp;
-        temp.x = playerPos->x + n.x * kDist500;
-        temp.y = playerPos->y + n.y * kDist500;
-        temp.z = playerPos->z + n.z * kDist500;
-        float tempInv = (float)(1.0 / sqrt((double)temp.x * (double)temp.x
-                                          + (double)temp.y * (double)temp.y
-                                          + (double)temp.z * (double)temp.z));
-        Vector3 dest;
-        dest.x = temp.x * tempInv * kDist1000;
-        dest.y = temp.y * tempInv * kDist1000;
-        dest.z = temp.z * tempInv * kDist1000;
-        ufo->FlyTowards(&dest);
-
-        Vector3 facing;
-        facing.x = -n.x;
-        facing.y = -n.y;
-        facing.z = -n.z;
-        Quaternion q;
-        QuaternionFromFacingAndUp(&q, &facing, &up);
-        ufo->mOrientation = q;
-        ufo->OnContextChange(0);
-        CreateMinimapIcon(ufo, win);
     }
 }
 

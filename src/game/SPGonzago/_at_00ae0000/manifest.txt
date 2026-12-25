@@ -110,3 +110,4 @@
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?RemoveContact@cHavokLocomotiveCollisionListener@SP@@QAEXPAG@Z  00aefa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?AddMarkerSimple@cGameplayMarkerView@SP@@QAEPAUtMarker@2@HIABV?$Vector3Template@M$0A@@fpu@math@rw@@V?$QuaternionTemplate@M$0A@@567@PAUtMarkerStyle@2@@Z  00ae4d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae8820@Host@Ns00ae8390@@QAEXPBUCommScreenKey@2@UcSPColorRGB@@HH@Z  00ae8820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae8d00@Host@Ns00ae8390@@QAEXPAHH0HH0@Z  00ae8d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

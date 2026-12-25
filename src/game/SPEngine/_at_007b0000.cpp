@@ -29,7 +29,7 @@ class RasterReceiver
 {
 public:
     unsigned int D3D9GetMipLevelSize(unsigned char level);                              // 0x011F0000
-    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);        // 0x011F0440
+    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level);        // 0x011F0440
 };
 }}
 struct RasterHdr {

@@ -47,3 +47,4 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?Stop@cDistributeEffect_s00a91860@migrated_00a91860@@QAEXH@Z  00a92360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?SquareToRing@Swarm@EA@@YA?AUVec2Sret@12@U312@M@Z  00a88490  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CubeToSphereSurface@Swarm@EA@@YAXPAMPBM@Z  00a88400  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?PinSamplesToSurface@cDistributeEffect@Swarm@EA@@QAEXHH@Z  00a91860  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

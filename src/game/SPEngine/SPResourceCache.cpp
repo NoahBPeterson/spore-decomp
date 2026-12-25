@@ -68,7 +68,6 @@ bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int en
 bool WriteUint64(IStream* pStream, const uint64_t* pData, uint32_t count, int endian); // 0x0093ab10
 }}  // namespace EA::IO
 namespace EA { namespace IO { class MemoryStreamOps { public: void SetResize(int option, float value); }; } }   // 0x0093bb40
-struct MemoryStream_s0093_ba70 { int GetData(); };               // 0x0093ba70
 
 unsigned __int64 __fastcall AtomicExchange64(volatile unsigned __int64* p, unsigned __int64 v) throw();   // 0x0068c1b0
 
@@ -422,7 +421,7 @@ void ResourceCache::AppendToStream(void* s)
     st->SetPosition(pos, EA::IO::kPositionTypeBegin);
     WriteUint32Value(st, msize);
     // Written through the parameter itself, not `st`: with `st` the compiler allocates registers differently.
-    ((IStream*)s)->Write((void*)((MemoryStream_s0093_ba70*)stream)->GetData(), msize);
+    ((IStream*)s)->Write((void*)((::EA::IO::MemoryStream*)stream)->GetData(), msize);
     st->Flush();
     st->SetPosition(4, EA::IO::kPositionTypeBegin);
     WriteUint32Value(st, pos);

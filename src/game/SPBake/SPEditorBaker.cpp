@@ -120,7 +120,7 @@ void BuildEditorCreature(cRetailSkinPart *, EA::ResourceMan::Key *, int, unsigne
 void UpdateModelSlotEntry(int, int, int);
 namespace SP { class cEditorModelObj; }
 namespace SP { namespace EditorUtils { void UpdateModelSkin(SP::cEditorModelObj *); }}
-wchar_t const * GetDir4a2150();
+wchar_t const * GetBasePath();
 int GetSetting1();
 struct ModelOuter_s7387f0;
 void AddAnimGroupsA(ModelOuter_s7387f0 *);
@@ -11321,7 +11321,7 @@ void __cdecl ExportResources(KeyVec_s0041_7210* keys, const wchar_t* dir, const 
     Handler* hdl;
     int handlerIndex;
     resMgr = SP::ResourceManager();
-    appDir = GetDir4a2150();
+    appDir = GetBasePath();
     WString_Init(&srcPath);
     WString_Init(&outPath);
     swprintf_like(&outPath, L"%ls%ls/%ls/", appDir, dir, sub);
@@ -12529,13 +12529,13 @@ void DumpBlockDescriptions(int group, int instance)
 
     IdVec kBlockListProperty;
     WideBufA scratch;
-    FormatPath(&scratch, L"%lsEditors_BlockData.package", GetDir4a2150());
+    FormatPath(&scratch, L"%lsEditors_BlockData.package", GetBasePath());
     PackagePtr ms = new ("Editor", 0, 0, 0, 0) DatabasePackedFile(0, 0);
     ms->SetPath(scratch.c_str());
     ((EA::ResourceMan::DatabasePackedFile*)ms.mp)->SetHoleUse(5, -1.0f);
     ms->Init();
     ms->Open(2, 2, 0);
-    FormatPath(&scratch, L"%lsBlockData/", GetDir4a2150());
+    FormatPath(&scratch, L"%lsBlockData/", GetBasePath());
     CreateDirectoryPath(scratch.c_str());
     IDatabaseDir* filePath = ((IBakerLike*)GetSetting1())->GetDatabaseDir();
 

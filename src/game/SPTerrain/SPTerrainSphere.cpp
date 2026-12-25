@@ -102,7 +102,7 @@ struct Vec12 { T12* erase(T12* first, T12* last); };
 namespace EA { namespace Swarm { class cIVisualEffect; } }
 struct PtrVec { EA::Swarm::cIVisualEffect** erase(EA::Swarm::cIVisualEffect** first, EA::Swarm::cIVisualEffect** last); };
 struct cAtomicRefObject;
-struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject* object); };
+struct cAtomicRefPtr { ~cAtomicRefPtr(); cAtomicRefPtr& operator=(cAtomicRefObject* object); };   // 0x00576620, 0x00576650
 namespace SP { class cMWModel_s005f_2780; }
 namespace EA { template <class T> class AutoRefCount_s005f_2780; }
 namespace eastl { template <class T> struct vector_s005f_2780 { void DoDestroyValues(T* first, T* last); }; }
@@ -141,7 +141,14 @@ struct AtomicRefCounted;
 template <class T> struct intrusive_ptr;
 struct AtomicRefVector { void PushByte(const intrusive_ptr<AtomicRefCounted>& v); };
 struct TextureRefPtr;
-struct RefPtrVec { void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value); };
+struct RefPtrVec {
+  TextureRefPtr* mpBegin;
+  TextureRefPtr* mpEnd;
+  TextureRefPtr* mpCapacity;
+  uint32_t       mAllocator;
+  void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value);   // 0x00425a80
+  void push_back(const TextureRefPtr& value);
+};
 struct Ref;
 struct RefVector { void push_back(const Ref& v); };
 struct Record56Vector { void DoInsertValue(cSPTransform* position, const cSPTransform& value); };
@@ -366,7 +373,7 @@ struct AtomicRefCounted {
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
     int Release()
     {
-        _InterlockedExchangeAdd(&mnRefCount, -1);
+        _InterlockedDecrement(&mnRefCount);
         if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
             _InterlockedIncrement(&mnRefCount);
             return 1;
@@ -1240,7 +1247,6 @@ struct RefVec {
         }
     }
 };
-struct ObjSlot { ResRef* mp; void Release(); };
 struct ModelKeyVec {
     ResKey* mpBegin;
     ResKey* mpEnd;
@@ -3012,7 +3018,7 @@ extern "C" float __cdecl fabsf(float);
 extern const float g_1471064;                                       // 0x01471064
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 #pragma intrinsic(sqrtf, fabsf)
-namespace rw { namespace graphics { class RasterReceiver { public: bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level); }; } }
+namespace rw { namespace graphics { class RasterReceiver { public: bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level); }; } }
 struct Raster_s00f9_df20;
 struct Viewer;
 struct LazyRes {
@@ -11512,39 +11518,93 @@ void cTerrainSphere_s00fa_5610::ClearModels()
     ptr->mpEnd = (void**)((char*)ptr->mpEnd - ptrCount * 4);
 }
 
+// intrusive pointer to a texture instance
+struct TextureRefPtr {
+  SP::cTextureInstance* mp;
+  TextureRefPtr(SP::cTextureInstance* p) : mp(p) { if (mp) counted()->AddRef(); }
+  TextureRefPtr(const TextureRefPtr& x) : mp(x.mp) { if (mp) counted()->AddRef(); }
+  ~TextureRefPtr() { if (mp) counted()->Release(); }
+  TextureRefPtr& operator=(const TextureRefPtr& x) {
+    if (x.mp != mp) {
+      AtomicRefCounted* const old = counted();
+      if (x.mp) x.counted()->AddRef();
+      mp = x.mp;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+  AtomicRefCounted* counted() const { return reinterpret_cast<AtomicRefCounted*>(mp); }
+  static void* operator new(size_t, void* place) throw() { return place; }
+};
+void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);   // 0x0042dee0
+namespace mig_s0042e860 {
+struct AtomicPtr_s0042e860;                   // the same intrusive pointer
+AtomicPtr_s0042e860* CopyAssignAtomicBackward(AtomicPtr_s0042e860* first, AtomicPtr_s0042e860* last, AtomicPtr_s0042e860* resultEnd);   // 0x0042eb20
+}
+
+inline void RefPtrVec::push_back(const TextureRefPtr& value) {
+  if (mpEnd < mpCapacity)
+    new (mpEnd++) TextureRefPtr(value);
+  else
+    DoInsertValue(mpEnd, value);
+}
+// 0x00425a80 (matched in SPBake/SPSkinnerPaintRender.cpp); its body is visible to push_back's callers.
+// This copy is not verified against retail.
+__declspec(noinline) inline void RefPtrVec::DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value) {
+  if (mpEnd != mpCapacity) {
+    const TextureRefPtr* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    new (mpEnd) TextureRefPtr(*(mpEnd - 1));
+    typedef mig_s0042e860::AtomicPtr_s0042e860 AtomicPtr;
+    mig_s0042e860::CopyAssignAtomicBackward(reinterpret_cast<AtomicPtr*>(position), reinterpret_cast<AtomicPtr*>(mpEnd - 1),
+                                            reinterpret_cast<AtomicPtr*>(mpEnd));
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const uint32_t nPrevSize = mpEnd - mpBegin;
+    const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+    TextureRefPtr* const pNewData = nNewSize ? static_cast<TextureRefPtr*>(EASTL_Allocate(&mAllocator, nNewSize * sizeof(TextureRefPtr), 4, 0)) : 0;
+    TextureRefPtr* pNewEnd = (position - mpBegin) + static_cast<TextureRefPtr*>(memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin));
+    new (pNewEnd) TextureRefPtr(value);
+    ++pNewEnd;
+    pNewEnd = (mpEnd - position) + static_cast<TextureRefPtr*>(memcpy(pNewEnd, position, (char*)mpEnd - (char*)position));
+    if (mpBegin && ((uint32_t*)mpBegin)[-1])
+      operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+}
 // @ 0x00fa5ee0
 void cTerrainSphere_s00fa_5610::RequestModelFootprint(cDirectPropertyList_s00fa_5610* list, PtrRefVec* out)
 {
-    Vec3f scale = { 10.0f, 0.0f, 0.1f };
     ResKey key = { 0, 0, 0 };
+    Vec3f scale = { 10.0f, 0.0f, 0.1f };
 
     if (GetPropertyAsVector3(list, 0x3b28c1d, &scale)) {
         if (GetPropertyAsKey(list, 0x442151e, &key)) {
-            IResMgr* mgr = GetResourceManager_s00fa_5610();
-            ResRef* obj = (ResRef*)mgr->v1c(key, 0);
-            if (obj) {
-                obj->AddRef();
-                ((RefVec*)out)->Add(&obj);
-                ((ObjSlot*)&obj)->Release();
+            SP::cTextureInstance* texture = (SP::cTextureInstance*)GetResourceManager_s00fa_5610()->v1c(key, 0);
+            if (texture) {
+                SP::cTextureInstance* reference = texture;
+                ((AtomicRefCounted*)reference)->AddRef();
+                ((AtomicRefVector*)out)->PushByte((const intrusive_ptr<AtomicRefCounted>&)reference);
+                ((cAtomicRefPtr*)&reference)->~cAtomicRefPtr();
             }
         }
     }
     if (GetPropertyAsKey(list, 0x3b28c1b, &key)) {
-        IResMgr* mgr = GetResourceManager_s00fa_5610();
-        ResRef* obj = (ResRef*)mgr->v1c(key, 0);
-        if (obj) {
-            obj->AddRef();
-            ((RefVec*)out)->push_back(obj);
-            obj->Release();
+        SP::cTextureInstance* texture = (SP::cTextureInstance*)GetResourceManager_s00fa_5610()->v1c(key, 0);
+        if (texture) {
+            TextureRefPtr reference(texture);
+            ((RefPtrVec*)out)->push_back(reference);
         }
     }
     if (GetPropertyAsKey(list, 0x3abc381, &key)) {
-        IResMgr* mgr = GetResourceManager_s00fa_5610();
-        ResRef* obj = (ResRef*)mgr->v1c(key, 0);
-        if (obj) {
-            obj->AddRef();
-            ((RefVec*)out)->push_back(obj);
-            obj->Release();
+        SP::cTextureInstance* texture = (SP::cTextureInstance*)GetResourceManager_s00fa_5610()->v1c(key, 0);
+        if (texture) {
+            TextureRefPtr reference(texture);
+            ((RefPtrVec*)out)->push_back(reference);
         }
     }
 }

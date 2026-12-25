@@ -90,8 +90,92 @@ template <class T, class A> class basic_string_s0060_7800 { public: unsigned int
 class cPropertyList_s00dd_85c0;
 bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0*, unsigned int, bool&);  // 0x00407190
 struct cAtomicRefPtr { void* mpObject; ~cAtomicRefPtr(); };                     // 0x00576620
-struct TextureRefPtr;
-struct RefPtrVec { void DoInsertValue(TextureRefPtr*, const TextureRefPtr&); };  // 0x00425a80
+extern "C" long _InterlockedExchangeAdd(volatile long*, long);
+extern "C" long _InterlockedIncrement(volatile long*);
+extern "C" long _InterlockedDecrement(volatile long*);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
+namespace SP { class cTextureInstance; }
+// reference-counted object (atomic count at +8)
+struct AtomicRefCounted {
+    void* mpVtbl;
+    uint32_t mField4;
+    volatile long mnRefCount;                                   // +0x08
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release() {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1)
+            _InterlockedIncrement(&mnRefCount);
+        else
+            _InterlockedExchangeAdd(&mnRefCount, 0);
+    }
+};
+
+// intrusive pointer to a texture instance
+struct TextureRefPtr {
+  SP::cTextureInstance* mp;
+  TextureRefPtr(SP::cTextureInstance* p) : mp(p) { if (mp) counted()->AddRef(); }
+  TextureRefPtr(const TextureRefPtr& x) : mp(x.mp) { if (mp) counted()->AddRef(); }
+  ~TextureRefPtr() { if (mp) counted()->Release(); }
+  TextureRefPtr& operator=(const TextureRefPtr& x) {
+    if (x.mp != mp) {
+      AtomicRefCounted* const old = counted();
+      if (x.mp) x.counted()->AddRef();
+      mp = x.mp;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+  AtomicRefCounted* counted() const { return reinterpret_cast<AtomicRefCounted*>(mp); }
+  static void* operator new(size_t, void* place) throw() { return place; }
+};
+void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);   // 0x0042dee0
+namespace mig_s0042e860 {
+struct AtomicPtr_s0042e860;                   // the same intrusive pointer
+AtomicPtr_s0042e860* CopyAssignAtomicBackward(AtomicPtr_s0042e860* first, AtomicPtr_s0042e860* last, AtomicPtr_s0042e860* resultEnd);   // 0x0042eb20
+}
+
+struct RefPtrVec {
+  TextureRefPtr* mpBegin;
+  TextureRefPtr* mpEnd;
+  TextureRefPtr* mpCapacity;
+  uint32_t       mAllocator;
+  void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value);   // 0x00425a80
+  void push_back(const TextureRefPtr& value) {
+    if (mpEnd < mpCapacity)
+      new (mpEnd++) TextureRefPtr(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+
+// 0x00425a80 (matched in SPBake/SPSkinnerPaintRender.cpp); its body is visible to push_back's callers.
+// This copy is not verified against retail.
+__declspec(noinline) inline void RefPtrVec::DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value) {
+  if (mpEnd != mpCapacity) {
+    const TextureRefPtr* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    new (mpEnd) TextureRefPtr(*(mpEnd - 1));
+    typedef mig_s0042e860::AtomicPtr_s0042e860 AtomicPtr;
+    mig_s0042e860::CopyAssignAtomicBackward(reinterpret_cast<AtomicPtr*>(position), reinterpret_cast<AtomicPtr*>(mpEnd - 1),
+                                            reinterpret_cast<AtomicPtr*>(mpEnd));
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const uint32_t nPrevSize = mpEnd - mpBegin;
+    const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+    TextureRefPtr* const pNewData = nNewSize ? static_cast<TextureRefPtr*>(EASTL_Allocate(&mAllocator, nNewSize * sizeof(TextureRefPtr), 4, 0)) : 0;
+    TextureRefPtr* pNewEnd = (position - mpBegin) + static_cast<TextureRefPtr*>(memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin));
+    new (pNewEnd) TextureRefPtr(value);
+    ++pNewEnd;
+    pNewEnd = (mpEnd - position) + static_cast<TextureRefPtr*>(memcpy(pNewEnd, position, (char*)mpEnd - (char*)position));
+    if (mpBegin && ((uint32_t*)mpBegin)[-1])
+      operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+}
 namespace SP { struct RefCountedAt8; struct PtrVec { RefCountedAt8** erase(RefCountedAt8**); }; }  // 0x00760c40
 namespace SPUIHelpers { bool BeginModal(EA::UTFWin::IWindow*, EA::UTFWin::IModalWindowCallback*, bool); }  // 0x008099a0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -1765,19 +1849,6 @@ struct RefB {
     RefBVtbl* mpVtbl;
     void AddRef() { mpVtbl->AddRef(this); }
     void Release() { mpVtbl->Release(this); }
-};
-struct AtomicRefCounted {
-    void* mpVtbl;
-    uint32_t mField4;
-    volatile long mnRefCount;                                   // +0x08
-    void AddRef() { _InterlockedIncrement(&mnRefCount); }
-    void Release() {
-        _InterlockedDecrement(&mnRefCount);
-        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1)
-            _InterlockedIncrement(&mnRefCount);
-        else
-            _InterlockedExchangeAdd(&mnRefCount, 0);
-    }
 };
 struct IWindow_s00f0_4140;
 struct IWindowVtbl {
@@ -4690,17 +4761,19 @@ struct RefPtrVec {
     void  Release(void* elem);
     __forceinline void  DoInsertValue(void* where, void* val) { ((::RefPtrVec*)this)->DoInsertValue((TextureRefPtr*)where, *(const TextureRefPtr*)val); }
     __forceinline void DestroyRange(void* a, void* b) { ((::VecBase*)this)->DestroyRange((void**)a, (void**)b); }
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    void push_back(const TextureRefPtr& texture) { ((::RefPtrVec*)this)->push_back(texture); }
 };
 struct cDirectPropertyList_s00f0_6ce0 { char m[0x18]; void SetBoolProperty(); };
 class cSPPlayModeSubModeMovie_s00f0_6ce0 : public VtblPart, public MovieHandler { public:
     char   m08[8]; void* mServer; void* mHandlerObj; void* mMsgTable;
-    u32    mMsgCount; u32 m24; u32 mDialog; void* mUI; char m30[8]; void* m38; char m3c[0x18];
+    u32    mMsgCount; u32 m24; u32 mDialog; void* mUI; char m30[8]; EA::UTFWin::IWindow* m38; char m3c[0x18];
     void*  m54; char m58[0x1c]; u32 m74; bool m78; char m79[3]; void* m7c; char m80[0x0c];
     void*  m8c; char m90[0x0c]; void* m9c; char ma0[0x1c];
     bool mbc; bool mbd; bool mbe; bool mbf; bool mc0; bool mc1; bool mc2; bool mc3; bool mc4; char mc5[3];
     u32 mc8; char mcc[4]; RefPtrVec mVecA; char mdc[8]; RefPtrVec mVecB; char mf0[8]; bool mf8; bool mf9; char mfa[6];
     cDirectPropertyList_s00f0_6ce0 mPropList; long long mDeadline;
-    bool  BeginRecording(u8 flag);
+    bool  BeginRecording(bool flag);
     void  ClearIndicatorTextures();
     void  RegisterMessageHandlers();
     void  PostRecordingDone();
@@ -4714,41 +4787,28 @@ class cSPPlayModeSubModeMovie_s00f0_6ce0 : public VtblPart, public MovieHandler 
 };
 
 // @ 0x00f069a0
-bool cSPPlayModeSubModeMovie_s00f0_6ce0::BeginRecording(u8 flag)
+bool cSPPlayModeSubModeMovie_s00f0_6ce0::BeginRecording(bool flag)
 {
-    if (mf8 || (u32) (mVecA.mpEnd - mVecA.mpBegin) > 0x31)
-        return false;
-    void* ref = (void *)(FUN_00f04530(0));
-    if (ref)
-        (*((volatile int*) ((char*) ref + 8)))++;
-    if (mVecA.mpEnd < mVecA.mpCap) {
-        void** slot = mVecA.mpEnd;
-        mVecA.mpEnd = slot + 1;
-        if (slot != 0) {
-            *slot = ref;
-            if (ref)
-                (*((volatile int*) ((char*) ref + 8)))++;
+    const bool canRecord = !mf8 && mVecA.size() < 50;
+    if (canRecord) {
+        {
+            TextureRefPtr texture((SP::cTextureInstance*)FUN_00f04530(0));
+            mVecA.push_back(texture);
         }
-    } else {
-        mVecA.DoInsertValue(mVecA.mpEnd, &ref);
+        if (m38) {
+            EA::UTFWin::IWindow* window = m38->GetChild(0x78d57d8, true);
+            if (window)
+                window->SetFlag(2, false);
+        }
+        Obj4f00* ui = *(Obj4f00**)((char*)::gpGlobalUI + 0x14);
+        if (ui)
+            ui->Method(0);
+        SP::cGameTimeManager* time = SP::GameTimeManager();
+        time->IncPauseGate(0x4bf38a7);
+        mf8 = true;
+        mf9 = flag;
     }
-    if (ref) {
-        volatile int* rc = (volatile int*) ((char*) ref + 8);
-        --*rc;
-        if (*rc < 1)
-            ++*rc;
-    }
-    if (m38 != 0) {
-        void* w = ((FnR2) VT(m38, 0xf0))(m38, (void*) 0x78d57d8, (void*) 1);
-        if (w != 0)
-            ((FnWin2) VT(w, 0x7c))(w, 2, 0);
-    }
-    if (*(u32*) (0x16c7aa4 + 0x14) != 0)
-        FUN_00ed4f00(0);
-    SP::GameTimeManager()->IncPauseGate(0x4bf38a7);
-    mf8 = true;
-    mf9 = (flag != 0);
-    return true;
+    return canRecord;
 }
 
 // @ 0x00f06ac0

@@ -57,7 +57,7 @@ struct MemoryResource;
 class RasterReceiver {
 public:
     void D3D9ReleaseResources();                                                      // 0x011eff60
-    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);      // 0x011f0440
+    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level);      // 0x011f0440
     static RasterReceiver* Initialize(const MemoryResource&, unsigned short, unsigned short,
                                       unsigned char, int, unsigned int);              // 0x011efeb0
 };

@@ -71,3 +71,4 @@
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?ClearIndicatorTextures@cSPPlayModeSubModeMovie_s00f0_6ce0@s00f05ee0_ns@@QAEXXZ  00f06ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ??0cSPPlayModeSubModeMovie_s0063_ba50@@QAE@XZ  0063c200  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?F_00f06d40@Movie_s00f0_6d40@@QAE_NHPAUMsg@@@Z  00f06d40  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPSubModeMovie.cpp  ?BeginRecording@cSPPlayModeSubModeMovie_s00f0_6ce0@s00f05ee0_ns@@QAE_N_N@Z  00f069a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -174,3 +174,6 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ExportPaintTheme@cAppModeEditorBase_s0057_bfb0@SP@@QAE_N_N@Z  0057c590  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00586700@cAppModeEditorBase_s0058_5d40@SP@@QAEXXZ  00586700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?EditorGroundSampler@@YAMPAUcEditorGround@@IABV?$Vector2Template@M$0A@@fpu@math@rw@@PAUVector3@@@Z  00572cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ParseLine@cEditorColladaExportCheat@@QAEXABVcArguments_s0057_6140@ArgScript@EA@@@Z  0057f420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Save@cAppModeEditorBase_s0058_02f0@@QAEX_NH@Z  005802f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?CaptureGIF@cAppModeEditorBase_s0058_5d40@SP@@QAEXPAUEmptyStr_s0058_5d40@2@@Z  005809a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-

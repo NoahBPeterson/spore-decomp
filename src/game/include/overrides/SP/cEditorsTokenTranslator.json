@@ -1,0 +1,35 @@
+{
+  "SP::cEditorsTokenTranslator": {
+    "remove": [
+      "mUserName"
+    ],
+    "decl_overrides": [
+      {
+        "decl": "void SetYear(wchar_t const *)",
+        "replace": "void SetYear(wchar_t const * p) { mYear = (wchar_t*)p; }",
+        "evidence": "inlined in 0x005809a0 (byte-exact): a plain store of the pointer"
+      },
+      {
+        "decl": "void SetMonth(wchar_t const *)",
+        "replace": "void SetMonth(wchar_t const * p) { mMonth = (wchar_t*)p; }",
+        "evidence": "inlined in 0x005809a0 (byte-exact): a plain store of the pointer"
+      },
+      {
+        "decl": "void SetDayOfMonth(wchar_t const *)",
+        "replace": "void SetDayOfMonth(wchar_t const * p) { mDayOfMonth = (wchar_t*)p; }",
+        "evidence": "inlined in 0x005809a0 (byte-exact): a plain store of the pointer"
+      },
+      {
+        "decl": "void SetTime(wchar_t const *)",
+        "replace": "void SetTime(wchar_t const * p) { mTime = (wchar_t*)p; }",
+        "evidence": "inlined in 0x005809a0 (byte-exact): a plain store of the pointer"
+      },
+      {
+        "decl": "void SetAnimatedGIFNamePrefix(wchar_t const *)",
+        "replace": "void SetAnimatedGIFNamePrefix(wchar_t const * p) { mAnimatedGIFNamePrefix = (wchar_t*)p; }",
+        "evidence": "inlined in 0x005809a0 (byte-exact): a plain store of the pointer"
+      }
+    ],
+    "evidence": "0x005809a0 (byte-exact) stores the year, month, day, time and GIF prefix pointers at +0x2c, +0x30, +0x34, +0x38 and +0x3c: retail has no string (0x10 bytes) between mNewModelName (+0x1c) and mYear, so mUserName is gone and the size is 0x40"
+  }
+}

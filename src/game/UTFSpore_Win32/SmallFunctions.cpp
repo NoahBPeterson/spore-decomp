@@ -1,5 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+#include "EA/IO/MemoryStream.h"
 struct WindowIface {
     virtual int v0() = 0;
     virtual int v1() = 0;
@@ -511,9 +512,8 @@ void* cUILayeredObject_s0093_b6c0::GetBuffer() { return field; }
 // @ 0x0093ba70
 #pragma pack(push, 1)
 struct D_0093ba70 { char pad[0x10]; int field; };
-struct MemoryStream_s0093_ba70 { char pad[0x4]; D_0093ba70* p; int GetData(); };
 #pragma pack(pop)
-int MemoryStream_s0093_ba70::GetData() { return p ? p->field : 0; }
+void* EA::IO::MemoryStream::GetData() const { return mpSharedPointer ? (void*)((const D_0093ba70*)mpSharedPointer)->field : 0; }
 
 // @ 0x0093c3e0
 struct S_0093c3e0 { char pad[4]; int v; int f(); };

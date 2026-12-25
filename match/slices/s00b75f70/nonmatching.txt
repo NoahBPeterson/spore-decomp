@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00b76160  552  SP::cSPSimPlanetHighLOD::InitForPlanet; complete, 658B vs 665B; ~15 calls + vcalls over two EASTL containers; block layout differs; equiv: WEAK (233 valid, 11.8% coverage, no mismatch)
-00b76b80  320  regalloc: 2026-12-22: the closest version (trace result pushed to one list, its part along the plane to the other) differs in 23 lines: xmm0 and xmm3 exchanged in the normalise, and the operand order of one product. Earlier: direction a->b projected into the planet-model frame and pushed back-transformed (x87 reciprocal-sqrt); complete, 403B vs 416B; block layout differs; equiv: WEAK (275 valid, 53.6% coverage, no mismatch)

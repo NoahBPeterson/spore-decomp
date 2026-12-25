@@ -178,6 +178,7 @@ namespace SP { class cEditorModelObj; }
 struct SkinDesc;
 namespace SP { class cSPEditorAnimatedEventInfo; }
 namespace App { class PropertyList_s005b_eaf0; }
+namespace EA { namespace ResourceMan { struct Key_s005f_a8d0; } }
 namespace Simulator { class cCollectableItems; }
 namespace SP { namespace Pollen { class IAuthManager; } }
 struct cHint;
@@ -609,6 +610,7 @@ namespace SP {
 namespace Thumbnail {
 struct cImportExport_s005f_a8d0 {  // defined in SPEditors/SPThumbnailImportExport.cpp
     bool CreateExportThumb(void*, void*, void*, int, bool);  // 0x005fa8d0
+    bool RemoveExportThumb(const EA::ResourceMan::Key_s005f_a8d0& key);  // 0x005faec0
 }; } }
 struct cImportExportView {  // defined in SPEditors/SPThumbnailImportExport.cpp
     unsigned char UpdateExportThumb(void*);  // 0x005fb430
@@ -4742,16 +4744,44 @@ struct cString {
     const wchar_t* c_str();      // 0x006b5240
     __forceinline int GetValue() { return (int)((SP::cString*)this)->SP::cString::c_str(); }              // 0x006b55c0
 };
+namespace SP { class cCollectableItems; }
+namespace n5802f0 {
+struct cPaletteSource { char pad00[0x10]; SP::cCollectableItems* mpCollectableItems; };   // +0x10
+struct cPaletteUI { char pad00[0x30]; cPaletteSource* mpSource; };                        // +0x30
+struct cLaunchData { int AddRef(); int Release(); char pad00[0x84]; EA::ResourceMan::Key mPropertyListKey; };          // +0x84
+}
 struct cAppModeEditorBase_s0058_02f0 {
     char pad0[0x24];
     void* mPropList;             // +0x24
-    char pad28[0x2b8 - 0x28];
+    char pad28[0x78 - 0x28];
+    void* mpEditorUI;            // +0x78
+    char pad7c[0x98 - 0x7c];
+    SP::cSPEditorModel* mpEditorSaveModel;                    // +0x98
+    char pad9c[0x18c - 0x9c];
+    uint32_t mAppModeID;         // +0x18c
+    char pad190[0x1a4 - 0x190];
+    int mSaveState;              // +0x1a4
+    char pad1a8[0x1cc - 0x1a8];
+    EA::AutoRefCount<n5802f0::cLaunchData> mpLaunchData;      // +0x1cc
+    char pad1d0[0x2a8 - 0x1d0];
+    uint32_t mModelType;         // +0x2a8
+    uint32_t mSaveAreaID;        // +0x2ac
+    char pad2b0[0x2b8 - 0x2b0];
     float mEditorScale;          // +0x2b8
+    char pad2bc[0x388 - 0x2bc];
+    int mPostSaveAction;         // +0x388
+    char pad38c[0x3bc - 0x38c];
+    n5802f0::cPaletteUI* mpPartsPaletteUI;                    // +0x3bc
+    char pad3c0[0x4b3 - 0x3c0];
+    bool mIsModelDirty;          // +0x4b3
+    char pad4b4[0x4b9 - 0x4b4];
+    bool mb4b9;                  // +0x4b9, record the new key in the old property list
 
     SP::cPropertyList* PropertyList() { return (SP::cPropertyList*)mPropList; }
     __forceinline void SetupThumbnailModelWorld(SP::cIModelWorld* modelWorld, bool isAnimated) { ((::SP::LaunchModeOps*)this)->SetupThumbnailModelWorld((::SP::cIModelWorld_s0057_44b0*)modelWorld, isAnimated); }   // 0x00574da0
     void CaptureThumbnail(SP::cSPEditorModel* editorModel, SP::cIModelWorld* modelWorld, uint32_t resolution, uint32_t cameraID,
                           uint32_t msgDoneId, SP::cTextureInstance* pThumbnailTex);   // 0x00580700
+    void Save(bool createNewVersion, int postSaveAction);  // 0x005802f0 (cAppModeEditorBase::Save)
     bool GetEditorName(string16_s0058_02f0* out);  // 0x005805e0 (cAppModeEditorBase::GetEditorName)
     bool GetDefaultModelName(string16_s0058_02f0* out);  // 0x00580670 (cAppModeEditorBase::GetDefaultModelName)
 };
@@ -14879,60 +14909,113 @@ template <> void vector_s0057_e480<RefElem>::DoInsertValues(RefElem* position, u
 }
 }  // namespace eastl
 
-// @ 0x0057f420
+class cPropertyList_s00dd_85c0;
+namespace SP { namespace Thumbnail { class cImportExport { public: bool GetFolderForType(uint32_t typeID, eastl::basic_string<wchar_t, eastl::allocator>& folder); }; } }   // 0x005f9230
+namespace port_00841000 { struct Console; void Printf(Console* out, const char* fmt, ...); }     // 0x00841000
+bool __cdecl LanguageEquals(const void* self, const wchar_t* key);                               // 0x006ab760, string16 == wchar_t*
+bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, uint32_t id, bool& value);       // 0x00407190
+
 namespace nF420 {
-class cLocalization { public:
-    virtual void l00(); virtual void l04(); virtual void l08(); virtual void l0c(); virtual void l10();
-    virtual void* GetLanguage();   // +0x14
+class cLocaleManager {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void* GetLocaleName();   // +0x14, the string16 "en-us", "en-gb", ...
 };
-cLocalization* GetLocalization();   // 0x0067DE40
-bool FUN_006ab760(void* str, const wchar_t* rhs);   // 0x006AB760
-class cPaintThemeSource { public: void FUN_005f9230(uint32_t id, eastl::wstring_s0059_1fa0* out); };   // 0x005F9230
-cPaintThemeSource* GetPaintThemeSource();   // 0x005F7930
-class cSPEditorModel { public: const wchar_t* FUN_004ae000(); };   // 0x004AE000
-class cSPEditorSkinManager { public: bool FUN_004c58b0(); };            // 0x004C58B0
-class cEditor { public:
+inline cLocaleManager* LocaleManager() { return (cLocaleManager*)::SP::StatusDisplay(); }
+inline bool IsLocale(const wchar_t* name) { return LanguageEquals(LocaleManager()->GetLocaleName(), name); }
+class cEditor {
+public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual cSPEditorModel* GetSaveModel();   // +0x40
+    virtual PathNameRef* GetSaveModel();      // +0x40
     char pad04[0x150 - 0x04];
-    cSPEditorSkinManager* mpSkinManager;      // +0x150
+    SP::cSPEditorSkinManager* mpSkinManager;  // +0x150
     char pad154[0x2a8 - 0x154];
-    uint32_t m2a8;
+    uint32_t mModelType;                      // +0x2a8
     char pad2ac[0x2b0 - 0x2ac];
-    bool mb2b0;
+    bool mbActive;                            // +0x2b0
     char pad2b1[0x31c - 0x2b1];
-    int m31c;
-    bool ExportPaintTheme(bool showDialog);   // 0x0057C590
+    int mEditorMode;                          // +0x31c, 1 is paint mode
 };
-struct cArguments { const char** MainArguments(size_t* pCount, int minCount, int maxCount); };   // 0x00838020
-void Output(int* pOutput, const char* pFormat, ...);   // 0x00841000
-bool GetBoolProperty(void* pPropertyList, uint32_t propertyID, bool* pOut);   // 0x00407190
-extern void* _sAppPreferences_SP;   // 0x015FD91C
 }
 
-static inline int WStrLen_F420(const wchar_t* p)
-{
-    const wchar_t* b = p + 1;
-    const wchar_t* e = p;
-    while (*e++) {}
-    return (int)(e - b);
-}
-
-struct cUnkF420 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    int* mOutput;                       // +0x04
-    uint32_t pad08;
-    uint32_t pad0c;
+class cEditorColladaExportCheat : public EA::ArgScript::ICommand {
+public:
+    port_00841000::Console* mpConsole;  // +0x04
+    char pad8[0x10 - 8];
     nF420::cEditor* mpEditor;           // +0x10
-    void FUN_0057f420(void* args);
+    void ParseLine(const EA::ArgScript::Line& line);
 };
 
-void cUnkF420::FUN_0057f420(void* argsPtr)
+// @ 0x0057f420
+void cEditorColladaExportCheat::ParseLine(const EA::ArgScript::Line& line)
 {
-    (void)argsPtr;
+    if (this)
+        AddRef();
+    size_t numArgs;
+    line.MainArguments(&numArgs, 0, 0x7fffffff);
+
+    // retail compares with en-us twice
+    if (!nF420::IsLocale(L"en-us") && !nF420::IsLocale(L"en-us") && !nF420::IsLocale(L"en-gb")) {
+        port_00841000::Printf(mpConsole, "This cheat is not supported in the current language.\n"
+                              "Launch the game with the command line parameter '-locale:en-us' to use this cheat.\n");
+        Release();
+        return;
+    }
+    if (!mpEditor->mbActive || mpEditor->mModelType != 0x2b978c46) {
+        port_00841000::Printf(mpConsole, "switch to the creature editor or an outfitter before running this cheat\n");
+        Release();
+        return;
+    }
+    if (mpEditor->mEditorMode != 1) {
+        port_00841000::Printf(mpConsole, "switch to paint mode before running this cheat\n");
+        Release();
+        return;
+    }
+
+    const wchar_t* creatureName = mpEditor->GetSaveModel() ? (const wchar_t*)mpEditor->GetSaveModel()->GetFileName() : 0;
+    if (!creatureName || wcslen(creatureName) == 0) {
+        port_00841000::Printf(mpConsole, "creature must have a name before running this cheat\n");
+        Release();
+        return;
+    }
+    if (!mpEditor->mpSkinManager) {
+        Release();
+        return;
+    }
+    if (mpEditor->mpSkinManager->IsSkinPaintRunning()) {
+        port_00841000::Printf(mpConsole, "creature must be finished painting before running this cheat\n");
+        Release();
+        return;
+    }
+    {
+        eastl::wstring_s0059_1fa0 folder;
+        SP::Thumbnail::cImportExport* importExport = (SP::Thumbnail::cImportExport*)GetImportExport();
+        if (importExport) {
+            importExport->GetFolderForType(0x2b978c46, (eastl::string16&)folder);
+            if (folder.mpBegin == folder.mpEnd) {
+                port_00841000::Printf(mpConsole, "export failed\n");
+            } else {
+                wchar_t modelName[260];
+                EA::IO::SplitPath(creatureName, 0, 0, modelName, 0, 4);
+                eastl::wstring_s0059_1fa0 fileName;
+                ((eastl::string16*)&fileName)->sprintf(L"%ls%ls.dae", folder.c_str(), modelName);
+                bool noDialog = false;
+                GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)gpAppPreferences, 0x87c4363, noDialog);
+                bool exported = ((SP::cAppModeEditorBase_s0057_bfb0*)mpEditor)->ExportPaintTheme(!noDialog);
+                port_00841000::Console* console = mpConsole;
+                if (exported)
+                    port_00841000::Printf(console, "exported to %ls\n", fileName.c_str());
+                else
+                    port_00841000::Printf(console, "export failed\n");
+            }
+        } else {
+            port_00841000::Printf(mpConsole, "export failed\n");
+        }
+    }
+    Release();
 }
 
 __forceinline void SP::cAppModeEditorBase_s0057_f6c0::RemoveTorsoFromEffectsMask() { ((SP::cAppModeEditorBase*)this)->SP::cAppModeEditorBase::RemoveTorsoFromEffectsMask(); }
@@ -15131,9 +15214,88 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
 }
 }  // namespace SP
 
+namespace EA { namespace ResourceMan { class Key_s005b_eaf0; class IDatabase; } }
+int GetEditorPropertyList(const EA::ResourceMan::Key& key, App::PropertyList_s005b_eaf0*& result);                                                   // 0x005bf0e0
+bool SaveEditorPropertyList(const EA::ResourceMan::Key_s005b_eaf0& key, App::PropertyList_s005b_eaf0* list, int flags, EA::ResourceMan::IDatabase* db);   // 0x005bf120
+bool CopyEditorPropertyList(const EA::ResourceMan::Key& dst, const EA::ResourceMan::Key& src, App::PropertyList_s005b_eaf0** result, EA::ResourceMan::IDatabase* db);   // 0x005bf3a0
+namespace Simulator { class cCollectableItems_s005beaf0; }
+void SaveCollectableItems(App::PropertyList_s005beaf0* list, Simulator::cCollectableItems_s005beaf0* items);                                         // 0x005bf610
+namespace SP { extern "C" void* ObjectTemplateDB_0067cb40() throw(...); }
+namespace SP { namespace Achievements { extern "C" void* GetController_00675250() throw(...); } }
+namespace SP { struct cAchievementsController { void AutoTest(unsigned id, int n); }; }                                                              // 0x00676e90
+namespace n5802f0 {
+__forceinline void ClearNewFlags(SP::cCollectableItems* items);                    // 0x005942e0, defined after the class
+class cIObjectTemplateDB {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual void InvalidateTemplate(const EA::ResourceMan::Key& key, int b);          // +0x74
+};
+}
+
 // @ 0x005802f0
-void FUN_005802f0()
-{}
+void cAppModeEditorBase_s0058_02f0::Save(bool createNewVersion, int postSaveAction)
+{
+    if (createNewVersion && !mIsModelDirty && mpEditorSaveModel->mKey.mType != 0x2b978c46) {
+        // nothing but the name, the description or the tags changed
+        mSaveState = 0;
+        ((cEditorBase*)this)->SaveMetadata();
+        return;
+    }
+
+    mPostSaveAction = postSaveAction;
+    SP::cSPEditorModel* model = mpEditorSaveModel;
+    EA::ResourceMan::Key oldKey = model->mKey;
+    EA::ResourceMan::Key newKey;
+    uint32_t group = LookupByHash(mModelType);
+    IDGenerator_0067de60()->Generate((uint*)&newKey, mModelType, group);
+
+    if (((cPaletteUI_s005d_c450*)mpEditorUI)->IsActive()) {
+        ((SP::cSPEditorUI_s005d_cd80*)mpEditorUI)->SetInputBlocked(0);
+        ((EditorUI*)mpEditorUI)->EnableBasicEditorButtons(0, 1);
+    }
+    ((::cUIHints*)SP::UIHints())->SetEnabled(0, 1);
+
+    ((SP::cAppModeEditorBase_s0057_f6c0*)this)->SaveModel((const ResourceKey&)newKey, 0);
+    ((TokenTranslator_s005d_6090*)gEditorTokenTranslator)->SetOldModelName(mpEditorSaveModel->GetName());
+
+    EA::ResourceMan::Key defaultListKey;
+    EA::AutoRefCount<SP::cPropertyList> oldList;
+    if (createNewVersion && (unsigned char)GetEditorPropertyList(oldKey, (App::PropertyList_s005b_eaf0*&)oldList.mpObject)) {
+        SP::cPropertyList* newList = new ("Editor/cPropertyList", 0, 0, 0, 0) SP::cPropertyList;
+        if (newList)
+            newList->AddRef();
+        newList->DeepCopy(oldList.mpObject);
+        if (mb4b9) {
+            oldList->SetProperty(0xd8a4bc9, newKey);
+            SaveEditorPropertyList((const EA::ResourceMan::Key_s005b_eaf0&)oldKey, (App::PropertyList_s005b_eaf0*)oldList.mpObject, 0, 0);
+            newList->RemoveProperty(0xd8a4bc9);
+        }
+        n5802f0::cPaletteSource* source = mpPartsPaletteUI->mpSource;
+        if (source && source->mpCollectableItems) {
+            n5802f0::ClearNewFlags(source->mpCollectableItems);
+            SaveCollectableItems((App::PropertyList_s005beaf0*)newList, (Simulator::cCollectableItems_s005beaf0*)source->mpCollectableItems);
+        }
+        SaveEditorPropertyList((const EA::ResourceMan::Key_s005b_eaf0&)newKey, (App::PropertyList_s005b_eaf0*)newList, 0, (EA::ResourceMan::IDatabase*)SP_GetSaveArea(mSaveAreaID));
+        newList->Release();
+    } else {
+        if (mpLaunchData->mPropertyListKey.mInstance != 0)
+            CopyEditorPropertyList(newKey, mpLaunchData->mPropertyListKey, 0, (EA::ResourceMan::IDatabase*)SP_GetSaveArea(mSaveAreaID));
+        else if (GetPropertyAsKey_006a1250(PropertyList(), 0x1b814928, &defaultListKey))
+            CopyEditorPropertyList(newKey, defaultListKey, 0, (EA::ResourceMan::IDatabase*)SP_GetSaveArea(mSaveAreaID));
+    }
+
+    if (!createNewVersion) {
+        if (mAppModeID == 0xa56567f7)
+            ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AutoTest(0x42df8d08, 1);
+    } else {
+        ((SP::Thumbnail::cImportExport_s005f_a8d0*)GetImportExport())->RemoveExportThumb((const EA::ResourceMan::Key_s005f_a8d0&)oldKey);
+        ((n5802f0::cIObjectTemplateDB*)SP::ObjectTemplateDB_0067cb40())->InvalidateTemplate(oldKey, 1);
+    }
+}
 
 // @ 0x005805e0
 bool cAppModeEditorBase_s0058_02f0::GetEditorName(string16_s0058_02f0* out)
@@ -15310,9 +15472,44 @@ void cAppModeEditorBase_s0058_02f0::CaptureThumbnail(SP::cSPEditorModel* editorM
     n580700::ThumbnailManager()->CaptureEditorsThumbnail(modelWorld, (SP::cEditorsThumbnailInfo*)info.get());
 }
 
+#include "EA/DateTime/DateTime.h"
+extern "C" int Sprintf16(short* pDestination, const wchar_t* pFormat, ...) throw(...);                                       // 0x009399c0
+namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char* pDest, unsigned int nDestLength, const wchar_t* pSource, int nSourceLength); } }   // 0x0093cf10
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);                                                   // 0x00472fe0
+
 // @ 0x005809a0
-void FUN_005809a0()
-{}
+void SP::cAppModeEditorBase_s0058_5d40::CaptureGIF(EmptyStr_s0058_5d40* name)
+{
+    eastl::wstring prefix;
+    eastl::wstring year;
+    eastl::wstring month;
+    eastl::wstring dayOfMonth;
+    eastl::wstring time;
+
+    ((eastl::string16*)&prefix)->sprintf(L"%s", L"Spore_GIF_");
+    ((SP::cEditorsTokenTranslator*)gEditorTokenTranslator)->SetAnimatedGIFNamePrefix(prefix.c_str());
+
+    EA::DateTime::DateTime now;
+    now.Set(EA::DateTime::kTimeFrameLocal);
+    ((eastl::string16*)&year)->sprintf(L"%04u", now.GetParameter(EA::DateTime::kParameterYear));
+    ((SP::cEditorsTokenTranslator*)gEditorTokenTranslator)->SetYear(year.c_str());
+    ((eastl::string16*)&month)->sprintf(L"%02u", now.GetParameter(EA::DateTime::kParameterMonth));
+    ((SP::cEditorsTokenTranslator*)gEditorTokenTranslator)->SetMonth(month.c_str());
+    ((eastl::string16*)&dayOfMonth)->sprintf(L"%02u", now.GetParameter(EA::DateTime::kParameterDayOfMonth));
+    ((SP::cEditorsTokenTranslator*)gEditorTokenTranslator)->SetDayOfMonth(dayOfMonth.c_str());
+    ((eastl::string16*)&time)->sprintf(L"%02u-%02u-%02u", now.GetParameter(EA::DateTime::kParameterHour),
+                 now.GetParameter(EA::DateTime::kParameterMinute), now.GetParameter(EA::DateTime::kParameterSecond));
+    ((SP::cEditorsTokenTranslator*)gEditorTokenTranslator)->SetTime(time.c_str());
+
+    SP::cString text;
+    text.Load(0x7518573e, 0x5dc1fd4, L"GIF Name (PLACEHOLDER)");
+    wchar_t name16[260];
+    Sprintf16((short*)name16, L"%s", text.c_str());
+    char name8[260];
+    EA::Text::StrncpyUTF8ToUTF16(name8, 260, name16, -1);
+    StrSprintf((BasicString8*)name, "%s", name8);
+}
 
 // @ 0x00580c10
 void FUN_00580c10(wchar_t* out)
@@ -22760,6 +22957,7 @@ void SP::cCollectableItems::ClearNewFlags()
     for (ItemStatusMap_0059_42e0::iterator it = mItemStatusInfos.begin(), itEnd = mItemStatusInfos.end(); it != itEnd; ++it)
         it->mbNew = false;
 }
+__forceinline void n5802f0::ClearNewFlags(SP::cCollectableItems* items) { items->ClearNewFlags(); }
 
 // @ 0x005b2490
 int SP::cAppModeEditorBase::AddRef()

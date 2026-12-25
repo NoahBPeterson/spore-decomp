@@ -1,4 +1,3 @@
 # va  diff-bytes  reason (complete source, not byte-exact)
 00a6d020 698 cEffectsManager::DoUpdate: complete; whole-body scheduling/register allocation differ (timer branch, hash walk, per-value v54 loop); flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest PENDING
 00a6da80  0  other: restored from match/slices/s00a6d020/s00a6d020.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE
-00a6e050  293  complete; cEffectsManager collect - this-pointer spill choice, the AddRef/Release guard shape and the 0xa72060 hash walk are scheduled differently. difftest FAIL (5 valid, 20.8% coverage); flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

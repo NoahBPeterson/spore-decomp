@@ -106,8 +106,8 @@ namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord() throw
 
 struct Tracked;
 void follow_steering(Tracked *);
-struct Vec3_s00b82470;
-float * advance_radial(float *, void *, Vec3_s00b82470 const *, float);
+class cSPVector3;
+cSPVector3 __cdecl advance_radial(void* unused, const cSPVector3& start, float step);
 struct RBNode;
 RBNode * RBTreeIncrement(RBNode *);
 unsigned int GetEditorConfigValue(unsigned int);
@@ -1020,104 +1020,148 @@ cGameCinematicsCameraController::~cGameCinematicsCameraController()
 	mpVtbl0 = (void*)vtbl_cEditorResource;
 }
 
+namespace eastl { struct true_type {}; }
+#include "cSPVector3.h"
+#include "EA/AutoRefCount.h"
+#include "SP/cSpatialObject.h"
+#include "SP/cViewer.h"
+#include "SP/cICameraManager.h"
+// The views of the camera, the picker and the triggers that 0x00eb6760 goes through.
+struct cApp_00eb6760 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual SP::cICameraManager* CameraManager();   // +0x50
+};
+struct IVisibility_00eb6760 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void SetVisible(int visible); };
+struct cTriggerObject_00eb6760 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08();
+    virtual cTriggerLinked* AsInterface(uint32_t id);   // +0x0c
+    uint8_t mPad04[0x14 - 0x04];
+    IVisibility_00eb6760* mpAttachment;                 // +0x14
+};
+typedef EA::AutoRefCount<SP::cSpatialObject> SpatialRef_00eb6760;
+struct SpatialList_00eb6760 : SpVector<SpatialRef_00eb6760> {
+    SpatialList_00eb6760() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    SpatialRef_00eb6760* begin() { return mpBegin; }
+    SpatialRef_00eb6760* end() { return mpEnd; }
+    ~SpatialList_00eb6760()
+    {
+        for (SpatialRef_00eb6760 *last = mpEnd, *first = mpBegin; first < last; ++first)
+            first->~SpatialRef_00eb6760();
+        FreeSpVectorBase(mpBegin);
+    }
+};
+struct cGameViewManager_00eb6760 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void Pick(const cSPVector3& origin, const cSPVector3& direction, SpatialList_00eb6760& objects, int maxObjects);   // +0x4c
+};
+static __forceinline void ResetTree(RBTree& tree)
+{
+    tree.mAnchor.mpNodeParent = 0;
+    (uint8_t&)tree.mAnchor.mColor = 0;
+    tree.mAnchor.mpValue = 0;
+    tree.mAnchor.mpNodeRight = &tree.mAnchor;
+    tree.mAnchor.mpNodeLeft = &tree.mAnchor;
+}
+namespace eastl { rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode); }
+struct TriggerPtr : IntrusiveObjPtr {
+    TriggerPtr(cTriggerObject_00eb6760* p) { mpObject = (RefObj*)p; p->AddRef(); }
+    ~TriggerPtr() { if (mpObject) ((cTriggerObject_00eb6760*)mpObject)->Release(); }
+};
+struct InsertResult { rbtree_iterator_s00eb5480 first; bool second; InsertResult(const rbtree_iterator_s00eb5480& a, bool b) : first(a), second(b) {} };
+struct TriggerSet : AutoRefSet {
+    // 0x00eb62c0. This copy is not verified against retail.
+    __declspec(noinline) InsertResult DoInsertValue(const IntrusiveObjPtr& value, eastl::true_type)
+    {
+        RbNode* pCurrent = (RbNode*)mAnchor.mpRight;
+        RbNode* pLowerBound = (RbNode*)&mAnchor;
+        RbNode* pParent;
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.mpObject < pCurrent->mValue.mpObject;
+            pLowerBound = pCurrent;
+            if (bValueLessThanNode) pCurrent = (RbNode*)pCurrent->mpLeft;
+            else pCurrent = (RbNode*)pCurrent->mpParent;
+        }
+        pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound != (RbNode*)mAnchor.mpLeft)
+                pLowerBound = (RbNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base*)pLowerBound);
+            else
+                return InsertResult(DoInsertValueImpl(pLowerBound, &value, false), true);
+        }
+        if (pLowerBound->mValue.mpObject < value.mpObject)
+            return InsertResult(DoInsertValueImpl(pParent, &value, false), true);
+        return InsertResult(pLowerBound, false);
+    }
+    InsertResult insert(const IntrusiveObjPtr& value) { return DoInsertValue(value, eastl::true_type()); }
+};
+static __forceinline cTriggerLinked* ObjectCast(SP::cSpatialObject* object, uint32_t id) { return object ? (cTriggerLinked*)object->AsInterface((EA::COM::InterfaceId)id) : 0; }
+static __forceinline float SafeLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f); }
+static __forceinline cSPVector3 SafeUnitVector(const cSPVector3& v)
+{
+    const float inverse = 1.0f / SafeLength(v);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static __forceinline cSPVector3 SumOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 DifferenceOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+
 // @ 0x00eb6760
 void cGameCinematicsCameraController::Update()
 {
-	void* app = (void*)SP::App();
-	void* viewProvider = (*(void*(__thiscall**)(void*))(*(char**)app + 0x50))(app);
-	cViewer_s00eb6490* viewer = (cViewer_s00eb6490*)(*(void*(__thiscall**)(void*))(*(char**)viewProvider + 0x1c))(viewProvider);
+    cSPVector3 cameraPosition, cameraTarget;
+    SP::cViewer* viewer = ((cApp_00eb6760*)SP::App())->CameraManager()->Viewer();
+    viewer->GetCameraLocationInfo(&cameraPosition, &cameraTarget, 0, 0);
 
-	Vector3_s00eb6490 locA, locB, locC, locD;
-	viewer->GetCameraLocationInfo(&locA, &locB, &locC, &locD);
+    // show the triggers hidden last time
+    for (RBNode* node = mTree.mAnchor.mpNodeLeft; node != &mTree.mAnchor; node = RBTreeIncrement(node)) {
+        cTriggerObject_00eb6760* trigger = (cTriggerObject_00eb6760*)node->mpValue;
+        if (trigger) {
+            cTriggerLinked* linked = trigger->AsInterface(0xce9f6639);
+            if (linked) {
+                ((cCreatureData*)linked->mpCreatureData)->mb64 = 1;
+                linked->mbF90 = 1;
+            }
+        }
+        if (trigger->mpAttachment)
+            trigger->mpAttachment->SetVisible(1);
+    }
+    RBTree& tree = mTree;
+    tree.Erase(tree.mAnchor.mpNodeParent);
+    ResetTree(tree);
 
-	for (RBNode* node = mTree.mAnchor.mpNodeLeft; node != &mTree.mAnchor; node = RBTreeIncrement(node))
-	{
-		cTrigger* trig = (cTrigger*)node->mpValue;
-		if (trig != 0)
-		{
-			cTriggerLinked* linked =
-				(cTriggerLinked*)(*(void*(__thiscall**)(void*, uint32_t))(*(char**)trig + 0xc))(trig, 0xce9f6639);
-			if (linked != 0)
-			{
-				((cCreatureData*)linked->mpCreatureData)->mb64 = 1;
-				linked->mbF90 = 1;
-			}
-		}
-		if (trig->mpAttachment != 0)
-		{
-			(*(void(__thiscall**)(void*, int))(*(char**)trig->mpAttachment + 0x10))(trig->mpAttachment, 1);
-		}
-	}
+    const cSPVector3 unit = SafeUnitVector(*(const cSPVector3*)&mSubjectPosition.mCurrent);
+    const cSPVector3 direction = DifferenceOf(SumOf(*(const cSPVector3*)&mSubjectPosition.mCurrent, unit), cameraTarget);
 
-	mTree.Erase(mTree.mAnchor.mpNodeParent);
-	mTree.mAnchor.mpNodeParent = 0;
-	mTree.mAnchor.mColor = 0;
-	mTree.mAnchor.mpValue = 0;
-	mTree.mAnchor.mpNodeRight = &mTree.mAnchor;
-	mTree.mAnchor.mpNodeLeft = &mTree.mAnchor;
-
-	float inv = 1.0f / (float)sqrt((double)mSubjectPosition.mCurrent.x * mSubjectPosition.mCurrent.x
-	                             + (double)mSubjectPosition.mCurrent.y * mSubjectPosition.mCurrent.y
-	                             + (double)mSubjectPosition.mCurrent.z * mSubjectPosition.mCurrent.z + 1e-08);
-	Vector3_s00eb6490 offset;
-	offset.x = (mSubjectPosition.mCurrent.x * inv + mSubjectPosition.mCurrent.x) - locA.x;
-	offset.y = (mSubjectPosition.mCurrent.y + mSubjectPosition.mCurrent.y * inv) - locB.x;
-	offset.z = (mSubjectPosition.mCurrent.z + mSubjectPosition.mCurrent.z * inv) - locC.x;
-
-	void* triggerMgr = SP::TribeRelationshipManager();
-	Vector3_s00eb6490 jobA, jobB, jobC;
-	jobA.x = 0; jobA.y = 0; jobA.z = 0;
-	(void)jobB; (void)jobC;
-	void* jobSrc = SP::GameViewManager();
-	(*(void(__thiscall**)(void*, Vector3_s00eb6490*, Vector3_s00eb6490*, int))(*(char**)jobSrc + 0x4c))(jobSrc, &offset, &jobA, 4);
-
-	cTrigger** begin = (cTrigger**)&jobA;
-	cTrigger** endv = (cTrigger**)&offset;
-	cTrigger** p = begin;
-	if (p != endv)
-	{
-		do {
-			cTrigger* t = *p;
-			bool keep = false;
-			if (t != 0)
-			{
-				keep = (*(void*(__thiscall**)(void*, uint32_t))(*(char**)t + 0xb8))(t, 0xce9f6639) == 0
-				    && (*(void*(__thiscall**)(void*, uint32_t))(*(char**)t + 0xb8))(t, 0xaeb336b4) == 0
-				    && (t->mFlags50 & 0x200) == 0
-				    && !((cTriggerManager*)triggerMgr)->FUN_00adb360(t);
-				if (keep)
-				{
-					cTrigger* sub = (cTrigger*)(*(void*(__thiscall**)(void*, uint32_t))(*(char**)t + 0xb8))(t, 0x17f243b);
-					t = sub;
-					keep = (sub != 0);
-				}
-			}
-			if (keep)
-			{
-				cTriggerLinked* linked =
-					(cTriggerLinked*)(*(void*(__thiscall**)(void*, uint32_t))(*(char**)t + 0xc))(t, 0xce9f6639);
-				if (linked != 0)
-				{
-					((cCreatureData*)linked->mpCreatureData)->mb64 = 0;
-					linked->mbF90 = 0;
-				}
-				if (t->mpAttachment != 0)
-					(*(void(__thiscall**)(void*, int))(*(char**)t->mpAttachment + 0x10))(t->mpAttachment, 0);
-				(*(void(__thiscall**)(void*))(*(char**)t))(t);
-				uint32_t treeKey = (uint32_t)t;
-				((Tree_00eb62c0*)&mTree)->DoInsertValue(treeKey, 0);
-				(*(void(__thiscall**)(void*))(*(char**)t + 4))(t);
-			}
-			p++;
-		} while (p != endv);
-	}
-
-	for (cTrigger** q = begin; q < endv; q++)
-	{
-		if (*q != 0)
-			(*(void(__thiscall**)(void*))(*(char**)*q + 0xc0))(*q);
-	}
-	FreeSpVectorBase(begin);
+    cTriggerManager* triggerManager = (cTriggerManager*)SP::TribeRelationshipManager();
+    SpatialList_00eb6760 objects;
+    ((cGameViewManager_00eb6760*)SP::GameViewManager())->Pick(cameraPosition, direction, objects, 4);
+    for (SpatialRef_00eb6760* it = objects.begin(); it != objects.end(); ++it) {
+        SP::cSpatialObject* object = it->mpObject;
+        if (ObjectCast(object, 0xce9f6639))
+            continue;
+        if (ObjectCast(object, 0xaeb336b4))
+            continue;
+        if (((cTrigger*)object)->mFlags50 & 0x200)
+            continue;
+        if (triggerManager->FUN_00adb360((cTrigger*)object))
+            continue;
+        cTriggerObject_00eb6760* trigger = (cTriggerObject_00eb6760*)object->AsInterface((EA::COM::InterfaceId)0x17f243b);
+        if (!trigger)
+            continue;
+        cTriggerLinked* linked = trigger->AsInterface(0xce9f6639);
+        if (linked) {
+            ((cCreatureData*)linked->mpCreatureData)->mb64 = 0;
+            linked->mbF90 = 0;
+        }
+        if (trigger->mpAttachment)
+            trigger->mpAttachment->SetVisible(0);
+        ((TriggerSet&)mTree).insert(TriggerPtr(trigger));
+    }
 }
 
 // @ 0x00eb6c90
@@ -2792,33 +2836,29 @@ __declspec(noinline) bool __cdecl advance_dispatch(int mode, const Vec3_s00b8247
 	return flag;
 }
 
-// @ 0x00eba860
-float* __cdecl advance_radial(float* p, void* unused, const Vec3_s00b82470* src, float step)
+#include "cSPVector3.h"
+static __forceinline void SetVector(cSPVector3& out, const cSPVector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline float LengthOf(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline cSPVector3 UnitVector(const cSPVector3& v)
 {
-	p[0] = src->x;
-	p[1] = src->y;
-	p[2] = src->z;
+    const float inverse = 1.0f / LengthOf(v);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
 
-	float inv = 1.0f / sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
-
-	Vec3_s00b82470 prop;
-	prop.x = p[0] + p[0] * inv * step;
-	prop.y = p[1] + p[1] * inv * step;
-	prop.z = p[2] + p[2] * inv * step;
-
-	Vec3_s00b82470 next;
-	while (mask_probe_a(&prop.x, p, &next.x) &&
-	       (next.x != p[0] || next.y != p[1] || next.z != p[2])) {
-		p[0] = next.x;
-		p[1] = next.y;
-		p[2] = next.z;
-
-		inv = 1.0f / sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
-		prop.x = p[0] + p[0] * inv * step;
-		prop.y = p[1] + p[1] * inv * step;
-		prop.z = p[2] + p[2] * inv * step;
-	}
-	return p;
+// @ 0x00eba860
+cSPVector3 __cdecl advance_radial(void* unused, const cSPVector3& start, float step)
+{
+    cSPVector3 position(start);
+    cSPVector3 next;
+    cSPVector3 probe = Sum(position, Scaled(UnitVector(position), step));
+    while (mask_probe_a(&probe, &position, &next) &&
+           (next.x != position.x || next.y != position.y || next.z != position.z)) {
+        position = next;
+        SetVector(probe, Sum(position, Scaled(UnitVector(position), step)));
+    }
+    return position;
 }
 
 // ---- continued s00eba650: ray/sphere, camera projection, tracked objects -----------------------
@@ -3176,9 +3216,7 @@ void FUN_00ebb4c0(unsigned* p, int a2, int a3)
         }
     }
     if ((*p & 4) != 0) {
-        Vector3_s00ebb4c0 local_c;
-        float* r = (float*)advance_radial((float *)&local_c, &saved, (const Vec3_s00b82470 *)v, *(float*)(p + 0xb));
-        v[0] = r[0]; v[1] = r[1]; v[2] = r[2];
+        SetVector(*(cSPVector3*)v, advance_radial(&saved, *(const cSPVector3*)v, *(float*)(p + 0xb)));
     }
     *(unsigned char*)(p + 0x10) =
         FUN_00eba7f0(a3, &saved, (int*)v, *p, *(unsigned char*)(p + 0x10));
