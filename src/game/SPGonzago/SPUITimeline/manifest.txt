@@ -64,3 +64,4 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e390d0@@YIXPAUTimeline_s00e3_8ce0@@PAX@Z  00e390d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e39200@@YIXPAUTimeline_s00e3_8ce0@@PAX@Z  00e39200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?ClampToCirclePair@@YA?AUcSPVector2@@U1@PBU1@M1MM@Z  00e3a570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?LoadImage@cSPUITimeline_s00e3_a990@@QAE_NPAVcUIWindow@@PAX@Z  00e3b2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
