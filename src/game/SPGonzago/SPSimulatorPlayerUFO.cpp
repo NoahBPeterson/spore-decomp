@@ -36,6 +36,7 @@
 #include "EA/Variant.h"
 #include "cSPVector3.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSPSpaceToolData.h"
 #include "SP/cTerrainEditor.h"
 #include "Spui/cUIHints.h"
 #include "SP/cTelemetryItem.h"
@@ -475,11 +476,9 @@ char g_szReticleGotoScreen[] = "UI_common_reticle_goto_screen"; // 0x01495114 "U
 class tHost {
 public:
     __forceinline void* FUN_00c71e30() { return ((CPlanet*)this)->FUN_00c71e30(); }                              // 0x00c71e30
-    void*  __thiscall FUN_00a1ad60();                              // 0x00a1ad60 GetPlayerInventory
     void   __thiscall FUN_00c31a00(int n);                         // 0x00c31a00
     __forceinline float FUN_00c389f0(float f) { return ((SP::cSpaceshipUFO*)this)->IncrementEnergy(f); }                       // 0x00c389f0
     float  __thiscall FUN_01005c60(int n);                         // 0x01005c60
-    float  __thiscall FUN_0104be30();                              // 0x0104be30
     __forceinline float FUN_00ce6930() { return ((cSpaceToolData_s00ce_6930*)this)->GetDamageRadius(); }                              // 0x00ce6930
     void*  __thiscall FUN_005c65e0();                              // 0x005c65e0 cCivData::GetCities
     void*  __thiscall FUN_00f67d90();                              // 0x00f67d90 GetCurrentTerrainSphere
@@ -488,7 +487,6 @@ public:
     __forceinline void FUN_01017000() { ((tHost_s0101_7000*)this)->FUN_01017000(); }   // 0x01017000
     __forceinline void FUN_010170e0() { ((cSPCameraControllerSolarSystem*)this)->FUN_010170e0(); }   // 0x010170e0
 };
-__declspec(noinline) void* __thiscall tHost::FUN_00a1ad60() { return ((SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); }
 __declspec(noinline) void* __thiscall tHost::FUN_00f67d90() { return ((SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); }
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
 class cSPGameDataUFO {
@@ -1747,7 +1745,7 @@ __declspec(noinline) float SP::cSPSimulatorPlayerUFO_s00ff_c230::ScaledTravelTim
         if (mHandler == 0)
             return 0.0f;
     }
-    float t = ((tHost*)mHandler)->FUN_0104be30();
+    float t = ((SP::cSPSpaceToolData*)mHandler)->GetMaxRange();
 
     TerrainSphere* sphere = (TerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     if (!((cHashTableD*)sphere)->Contains(0x61f1454)) {
@@ -2179,7 +2177,7 @@ __declspec(noinline) float __thiscall cSPSimulatorPlayerUFO_s00ff_d220::Calculat
     float fScale = kRealOne;
     float fBonus;
 
-    void* pInv = ((tHost*)SpaceGameGet())->FUN_00a1ad60();
+    void* pInv = ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
     if (pInv != 0) {
         void* pItem = InventoryFind(pInv, &kHealthUpgrade10);
         if (pItem == 0) pItem = InventoryFind(pInv, &kHealthUpgrade9);
@@ -2193,14 +2191,15 @@ __declspec(noinline) float __thiscall cSPSimulatorPlayerUFO_s00ff_d220::Calculat
         if (pItem == 0) pItem = InventoryFind(pInv, &kHealthUpgrade1);
         if (pItem != 0) {
             char* pSub = (char*)pItem + 0x0c;
-            void* pRes = ((void*(__thiscall*)(void*, uint32_t))VFN(pSub, 0x0c))(pSub, 0x707459f0);
-            fScale = ((tHost*)pRes)->FUN_0104be30();
+            void* pTool = ((void*(__thiscall*)(void*, uint32_t))VFN(pSub, 0x0c))(pSub, 0x707459f0);
+            // The upgrade tools keep their multiplier in the maximum range property (0x3119246d).
+            fScale = ((SP::cSPSpaceToolData*)pTool)->GetMaxRange();
         }
     }
 
-    uint8_t* pFlags = (uint8_t*)((char*)SpaceGameGet() + 0xc4);
-    if ((*pFlags & 8) != 0) {
-        fScale = ((tHost*)SpaceGameGet())->FUN_01005c60(3) * fScale;
+    uint32_t* pBonuses = &((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->mTraitBonusFlags;
+    if ((*pBonuses & (1 << SP::cSPSimulatorSpaceGame::kTraitPrimeSpecimen)) != 0) {
+        fScale = ((tHost*)SpaceGameGet())->FUN_01005c60(SP::cSPSimulatorSpaceGame::kTraitPrimeSpecimen) * fScale;
     }
 
     float fRate = ((cPlayerPropertySource*)((tHost*)SP::NounManager())->FUN_00f67d90())->GetPropertyComponent(0xc045ed0d);
@@ -2226,7 +2225,7 @@ __declspec(noinline) float __thiscall cSPSimulatorPlayerUFO_s00ff_d220::Calculat
 {
     volatile float fScale = kRealOne;
 
-    void* pInv = ((tHost*)SpaceGameGet())->FUN_00a1ad60();
+    void* pInv = ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
     if (pInv != 0) {
         void* pItem = InventoryFind(pInv, &kEnergyUpgrade10);
         if (pItem == 0) pItem = InventoryFind(pInv, &kEnergyUpgrade9);
@@ -2240,15 +2239,16 @@ __declspec(noinline) float __thiscall cSPSimulatorPlayerUFO_s00ff_d220::Calculat
         if (pItem == 0) pItem = InventoryFind(pInv, &kEnergyUpgrade1);
         if (pItem != 0) {
             char* pSub = (char*)pItem + 0x0c;
-            void* pRes = ((void*(__thiscall*)(void*, uint32_t))VFN(pSub, 0x0c))(pSub, 0x707459f0);
-            fScale = ((tHost*)pRes)->FUN_0104be30();
+            void* pTool = ((void*(__thiscall*)(void*, uint32_t))VFN(pSub, 0x0c))(pSub, 0x707459f0);
+            // The upgrade tools keep their multiplier in the maximum range property (0x3119246d).
+            fScale = ((SP::cSPSpaceToolData*)pTool)->GetMaxRange();
         }
     }
 
-    uint8_t* pFlags = (uint8_t*)SpaceGameGet() + 0xc4;
-    if ((*pFlags & 1) != 0) {
-        float fAdd = ((tHost*)SpaceGameGet())->FUN_01005c60(0);
-        return (fAdd * fScale) * g_13ec4d0;
+    uint32_t* pBonuses = &((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->mTraitBonusFlags;
+    if ((*pBonuses & (1 << SP::cSPSimulatorSpaceGame::kTraitPowerMonger)) != 0) {
+        float fBonus = ((tHost*)SpaceGameGet())->FUN_01005c60(SP::cSPSimulatorSpaceGame::kTraitPowerMonger);
+        return (fBonus * fScale) * g_13ec4d0;
     }
     return fScale * g_13ec4d0;
 }
@@ -2269,7 +2269,7 @@ haveRecord:
         void* pCities = ((tHost*)FUN_01021240())->FUN_005c65e0();
         mf48 = ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->ScaledTravelTime(pCities);
         mf4c = ((tHost*)mpPlanetRecord)->FUN_00ce6930();
-        float fMax = ((tHost*)mpPlanetRecord)->FUN_0104be30();
+        float fMax = ((SP::cSPSpaceToolData*)mpPlanetRecord)->GetMaxRange();
         return mf48 < fMax;
     }
 }
@@ -2277,7 +2277,7 @@ haveRecord:
 // @ 0x00ffdc20
 void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(SP::cPlanet* pPlanet)
 {
-    void* pInv = ((tHost*)SpaceGameGet())->FUN_00a1ad60();
+    void* pInv = ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
     if (((bool(__thiscall*)(void*, uint32_t))VFN(pInv, 0x74))(pInv, (uint32_t)&kInterplanetaryDrive)) {
         ((SP::cSPGameDataUFO*)mpGameDataUFO)->SetDestination(pPlanet);
         ((cSPGameDataUFO*)mpGameDataUFO)->mTimer648.Reset();
@@ -3509,7 +3509,7 @@ __declspec(noinline) void FUN_01000dc0(void)
 int PlayerHasAnyAutoblaster();                            // 0x010299c0
 int FUN_00ad49b0();                                       // 0x00ad49b0  cGameNounManager's vector of UFOs, this in ecx
 extern "C" bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self);   // 0x00c309e0
-namespace SP { struct cSPSpaceToolData_s0104_bcc0 { double FUN_0104be30(); }; }   // 0x0104be30  the tool's range
+namespace SP { struct cSPSpaceToolData_s0104_bcc0 { double GetMaxRange(); }; }   // 0x0104be30  the tool's range
 class cSPToolData;
 class cSPToolManager_s0105_0bb0 { public: uint32_t __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3); };   // 0x01050bb0
 struct cSpatial_s01000eb0 {
@@ -3578,7 +3578,7 @@ void cSPSimulatorPlayerUFO_s01000eb0::UpdateUFO()
     tUFOTarget_s00ffd710* target = PLAYER_UFO_s01000eb0->mpTarget;
     if (GetUniverseContext() != 0) {
         if (target) {
-            const float range = (float)weapon->FUN_0104be30();
+            const float range = (float)weapon->GetMaxRange();
             const cSPVector3& targetPos = ((cSpatial_s01000eb0*)target->GetModel())->GetPosition();
             const cSPVector3& ufoPos = ufo->mSpatial.GetPosition();
             const cSPVector3 delta(ufoPos.x - targetPos.x, ufoPos.y - targetPos.y, ufoPos.z - targetPos.z);

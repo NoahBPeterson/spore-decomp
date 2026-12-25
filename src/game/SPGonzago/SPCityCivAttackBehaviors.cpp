@@ -712,7 +712,7 @@ virtual void v48();
 virtual void v4c();
     virtual void   SetTarget(void* target); // 0x50
 };
-namespace SP { class cSPSpaceToolData_s0104_bcc0 { public: int GetCooldown(); double FUN_0104be30(); }; }
+namespace SP { class cSPSpaceToolData_s0104_bcc0 { public: int GetCooldown(); double GetMaxRange(); }; }
 struct cTool {
     int GetRefireMs() { return ((SP::cSPSpaceToolData_s0104_bcc0*)this)->GetCooldown(); }   // 0x0104bde0
 };
@@ -993,7 +993,7 @@ class cSpaceToolData {
 public:
     int    GetCooldown() { return ((SP::cSPSpaceToolData_s0104_bcc0*)this)->GetCooldown(); }            // 0x0104bde0
     float  GetMinRange() { return ((C_0104be20*)this)->Get(); }                                        // 0x0104be20
-    float  GetMaxRange() { return (float)((SP::cSPSpaceToolData_s0104_bcc0*)this)->FUN_0104be30(); }    // 0x0104be30
+    float  GetMaxRange() { return (float)((SP::cSPSpaceToolData_s0104_bcc0*)this)->GetMaxRange(); }    // 0x0104be30
     float  GetField1e8() { return ((C_00e21850*)this)->Get(); }                                        // 0x00e21850
 };
 class cCombatant_s00d5_6c30__action {
