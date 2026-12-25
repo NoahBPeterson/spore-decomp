@@ -74,13 +74,18 @@ void operator delete(void*, const char* pName, int flags, unsigned debugFlags, c
 #define K_TIMEOUT ((unsigned int)&g_MutexFlags)
 
 // ---- Small local helper structs for unmatched/standalone utilities ----
+struct JobLockTable;
+// The reference-counted lock TryLockJobs hands to the two jobs (constructor 0x0068f1d0, SPJobLock.obj).
 struct JobLock {
-    void* vtbl0;
-    void* vtbl1;
-    void* f08;
-    void* mRefObj;
-    void* mJob;
-    JobLock(void* a, int b, void* c);
+    virtual void AddRef();
+    virtual void Release();
+    int mRefCount[2];
+    JobLockTable* mpTable;
+    cJob* mpJob;
+    JobLock(cJob* pFirst, cJob* pSecond, JobLockTable* pTable);   // 0x0068f1d0
+};
+struct JobLockTable {
+    bool TryLockJobs(cJob** ppFirst, cJob** ppSecond);             // 0x0068f350
 };
 
 struct HObj { void Close(); };
@@ -458,15 +463,15 @@ public:
     cJobManagerCtorView();
 };
 
-// @ 0x0068f350
-extern "C" int TryLockJobs(void* a, cJob** outJob, JobLock** out)
+// @ 0x0068f350 ?TryLockJobs@JobLockTable@@QAE_NPAPAVcJob@SP@@0@Z
+bool JobLockTable::TryLockJobs(cJob** ppFirst, cJob** ppSecond)
 {
-    (void)a; (void)out;
-    cIJobManager* p = GetJobManager();
-    if (!p->CreateJob(outJob)) return 0;
-    p = GetJobManager();
-    if (!p->CreateJob(outJob)) return 0;
-    return 1;
+    if (!GetJobManager()->CreateJob(ppFirst))
+        return false;
+    if (!GetJobManager()->CreateJob(ppSecond))
+        return false;
+    AutoRefCount<JobLock> lock(new("App/JobLock", 0, 0, 0, 0) JobLock(*ppFirst, *ppSecond, this));
+    return true;
 }
 
 // @ 0x0068f450
