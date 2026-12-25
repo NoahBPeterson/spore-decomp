@@ -483,7 +483,7 @@ StaticDefEqualRange_s00895630(const IStaticDefinition_s00895630<T>* first,
     return StaticDefRange_s00895630<T>(first, first);
 }
 
-static const IStaticDefinition_s00895630<float> sUnits_s00895630[] =
+static const IStaticDefinition_s00895630<float> sLengthUnits[] =
 {
     { "cm", 28.346457f }, { "in", 72.0f }, { "mm", 2.8346457f },
     { "pc", 12.0f }, { "pt", 1.0f }, { "px", 1.0f }
@@ -1112,14 +1112,17 @@ bool TextStyleReader_s00895630::ParseFontFamilies(intptr_t pDest)
 // @ 0x008966f0  EA::Text::TextStyleReader::MatchLength
 bool TextStyleReader_s00895630::MatchLength(float* pValue, float defaultLength)
 {
-    if (mToken == TokenFloat || mToken == TokenInteger)
+    const bool isNumber = mToken == TokenFloat || mToken == TokenInteger;
+    if (isNumber)
     {
-        *pValue = (float)strtod(mMatchText.mpBegin, 0);
+        const char* pText = mMatchText.mpBegin;
+        *pValue = (float)strtod(pText, 0);
         Advance();
 
         float unit;
-        if (MatchSymbolTable<float, 6>(sUnits_s00895630, &unit))
+        if (MatchSymbolTable<float, 6>(sLengthUnits, &unit))
             *pValue *= unit;
+        return true;
     }
     else if (MatchSymbol("normal"))
     {
