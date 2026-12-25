@@ -96,3 +96,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?HitBody@creature_instance_data_s009b_b360@nSPCreatureAnim@@QAEXKABVvector_3_s009b_a4c0@checkerlib@@I_NM@Z  009bb680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?QuatFromAxisAngle@@YAPAMMPIAMM@Z  009b9a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?UpdateDeforms@nSPCreatureAnim@@YAXPAUcreature_instance_data@1@@Z  009be150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?Clear@creature_body_static_view@@QAEXXZ  009b3180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2693,7 +2693,7 @@ struct Class12 {
 
     void FUN_00d124e0(void* pArg);
     u8   FUN_00d12910(void* pMsg, int nType);
-    u8   FUN_00d12d00(void* pMsg, int nType);
+    u8   FUN_00d12d00(void* pWindow, const struct EditorMessage_00d12d00* message);
     void FUN_00d12fc0();
 };
 // ---- items of slice s00d124e0 end
@@ -7933,92 +7933,117 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
     return 0;
 }
 
-// @ 0x00d12d00
-u8 Class12::FUN_00d12d00(void* pMsg, int nType)
-{
-    u8* pB = (u8*)pMsg;
-    u32 key0 = *(u32*)(pB + 0x08);
-    u32 key1 = *(u32*)(pB + 0x0c);
-
-    if (key0 != 0x287259f6) {
-        if (key0 == 0x0a && key1 == 1) {
-            int b0 = 0, b1 = 0;
-            void* pSub = *(void**)(pB + 0x18);
-            if (pSub) {
-                void* r = VRet0(pSub, 0x1c);
-                if (r == (void*)0x65f6003) b0 = 1;
-                else if (r == (void*)0x65f6004) b1 = 1;
-            }
-            {
-                void* a = SELF((u8*)this + 0x80)->FUN_00705b0((void*)0x66758d6, (void*)1);
-                if (a) VCall2(a, 0x7c, (void*)1, (void*)b0);
-                SELF((u8*)this - 8)->FUN_00d0a470((void*)0x66758d6, (void*)0x66f3f12);
-            }
-            {
-                void* a = SELF((u8*)this + 0x80)->FUN_00705b0((void*)0x66758d7, (void*)1);
-                if (a) VCall2(a, 0x7c, (void*)1, (void*)b1);
-                SELF((u8*)this - 8)->FUN_00d0a470((void*)0x66758d7, (void*)0x66f3f13);
-            }
-        }
-        return 0;
-    }
-
-    if (key1 == 0x1036a039) {
-        VCall2(GlobalManagerD(), 0x64, (void*)0x3e80, (void*)1);
-        return 1;
-    }
-    if (key1 == 0x44efe63) {
-        void* out = 0;
-        void* other = 0;
-        void* srv = SP::PropertyManager();
-        VCall2(srv, 0x30, (void*)0x6b3f727b, &out);
-        u32 g = SP::GetCurrentGameMode() - 0x1654c02;
-        if (g == 0)      SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)out, 0xd3a9b56, (unsigned int*)&other);
-        else if (g == 2) SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)out, 0x5ca318f3, (unsigned int*)&other);
-        else if (g == 3) SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)out, 0x2fd9f52e, (unsigned int*)&other);
-        if (other) FUN_0064aba0(other);
-        RefRelease(out);
-        return 1;
-    }
-
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+struct EditorMessage_00d12d00 {                 // EA::UTFWin::Message, as the editor's window sees it
+    u32   mWords[2];
+    u32   mType;                                // +0x08
+    int   mCommand;                             // +0x0c
+    u32   mWords10[2];
+    struct EditorButton_00d12d00* mpButton;     // +0x18
+};
+struct EditorButton_00d12d00 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual u32 GetControlID(); };                      // +0x1c
+struct EditorWindow_00d12d00 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void SetFlag(int flag, bool value); };     // +0x7c
+struct EditorInput_00d12d00 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void Trigger(int command, int down); };      // +0x64
+struct EditorSelection_00d12d00 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void* AsInterface(u32 id); };             // +0x0c
+struct EditorPropertyRef_00d12d00 {             // EA::AutoRefCount<SP::cPropertyList>
+    SP::cPropertyList* mpObject;
+    EditorPropertyRef_00d12d00() : mpObject(0) {}
+    ~EditorPropertyRef_00d12d00() { if (mpObject) mpObject->Release(); }
+    SP::cPropertyList** operator&()
     {
-        u32 k = key1 + 0x8b4412c3;
-        if (k > 1)
-            return 0;
-        void* p38 = mp38;
-        if (p38 == 0)
-            return 0;
-        void* ebx = VRet1(p38, 0x0c, (void*)0xee9b2232);
-        if (ebx == 0)
-            return 0;
-        {
-            SP::cCivilization* h = GlobalManagerE()->GetPlayerCivilization();
-            if (h == 0) return 0;
-            void* v = SELF(h)->FUN_00bef6c0();
-            void* beg = *(void**)v;
-            void* end = *(void**)((u8*)v + 4);
-            int n = (int)(((u8*)end - (u8*)beg) / 4);
-            int idx = 0;
-            for (int i = 0; i < n; ++i)
-                if (((void**)beg)[i] == ebx) { idx = i; break; }
-            if (key1 == 0x74bbed3d) {
-                if (++idx >= n) idx = 0;
-            } else {
-                if (--idx < 0) idx = n - 1;
+        if (mpObject) {
+            SP::cPropertyList* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+struct EditorPlaces_00d12d00 { void** mpBegin; void** mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+
+// @ 0x00d12d00
+// The editor's own commands: open the guide page for the current stage, step to the next or previous city, and show
+// which of the two rollover buttons the pointer is on.
+u8 Class12::FUN_00d12d00(void* pWindow, const EditorMessage_00d12d00* message)
+{
+    if (message->mType == 0x287259f6) {
+        switch (message->mCommand) {
+        case 0x44efe63: {
+            unsigned int page = 0;
+            EditorPropertyRef_00d12d00 pages;
+            SP::PropertyManager()->GetPropertyList(0x6b3f727b, &pages);
+            switch ((int)SP::GetCurrentGameMode()) {
+            case 0x1654c05: SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)pages.mpObject, 0x2fd9f52e, &page); break;
+            case 0x1654c04: SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)pages.mpObject, 0x5ca318f3, &page); break;
+            case 0x1654c02: SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)pages.mpObject, 0xd3a9b56, &page); break;
             }
-            void* pElem = ((void**)beg)[idx];
-            if (pElem == 0 || pElem == ebx)
-                return 0;
-            void* sub = (u8*)this - 8;
-            if (!SELF(sub)->FUN_00d0a160())
-                return 0;
-            SELF(sub)->FUN_00d100b0(0, 0);
-            SELF(sub)->FUN_00d0e170(pElem, 1);
-            if (BASEB(this)->mpB4)
-                SELF(BASEB(this)->mpB4)->FUN_005cb240((void*)(u32)mF2ec);
-            return 0;
+            if (page)
+                FUN_0064aba0((void*)page);
+            return true;
+        }
+        case 0x1036a039:
+            ((EditorInput_00d12d00*)SP::GameInputManager())->Trigger(0x3e80, 1);
+            return true;
+        case 0x74bbed3d:
+        case 0x74bbed3e:
+            if (EditorSelection_00d12d00* const selection = (EditorSelection_00d12d00*)mp38) {
+                void* const current = selection->AsInterface(0xee9b2232);
+                if (current) {
+                    SP::cCivilization* const civilization = SP::NounManager()->GetPlayerCivilization();
+                    if (civilization) {
+                        const EditorPlaces_00d12d00& cities = *(const EditorPlaces_00d12d00*)SELF(civilization)->FUN_00bef6c0();
+                        const int count = cities.size();
+                        int index = 0;
+                        for (int i = 0; i < count; ++i) {
+                            if (cities.mpBegin[i] == current) {
+                                index = i;
+                                break;
+                            }
+                        }
+                        if (message->mCommand == 0x74bbed3d) {
+                            if (++index >= count)
+                                index = 0;
+                        } else {
+                            if (--index < 0)
+                                index = count - 1;
+                        }
+                        void* const next = cities.mpBegin[index];
+                        if (next && next != current) {
+                            void* const editor = (u8*)this - 8;
+                            if (((cCommunityEditor_s00d0_a160*)editor)->CanShowPreview()) {
+                                ((CE_s00d0_fcc0*)editor)->Deactivate(0, false);
+                                ((SP::cCommunityEditor_s00d0_e170*)editor)->Activate((SP::cCommunity_s00d0_e170*)next, true);
+                                if (((BaseView*)editor)->mpB4)
+                                    ((SP::XPaletteUI*)((BaseView*)editor)->mpB4)->SetCurrentCategoryIndex((int)mF2ec);
+                            }
+                        }
+                    }
+                }
+            }
+            break;
+        }
+    } else if (message->mType == 10 && message->mCommand == 1) {
+        bool overFirst = false;
+        bool overSecond = false;
+        if (message->mpButton) {
+            const u32 id = message->mpButton->GetControlID();
+            if (id == 0x65f6003)
+                overFirst = true;
+            else if (id == 0x65f6004)
+                overSecond = true;
+        }
+        cSPUILayout* const layout = (cSPUILayout*)((u8*)this + 0x80);
+        if (EditorWindow_00d12d00* const window = (EditorWindow_00d12d00*)layout->FindWindowByID(0x66758d6, true)) {
+            window->SetFlag(1, overFirst);
+            ((cCommunityEditor_s00d0_a160*)((u8*)this - 8))->ShowRolloverWindows(0x66758d6, 0x66f3f12);
+        }
+        if (EditorWindow_00d12d00* const window = (EditorWindow_00d12d00*)layout->FindWindowByID(0x66758d7, true)) {
+            window->SetFlag(1, overSecond);
+            ((cCommunityEditor_s00d0_a160*)((u8*)this - 8))->ShowRolloverWindows(0x66758d7, 0x66f3f13);
         }
     }
+    return false;
 }
 
 // @ 0x00d12fc0
