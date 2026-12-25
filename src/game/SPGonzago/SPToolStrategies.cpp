@@ -2847,10 +2847,10 @@ __declspec(noinline) int __cdecl FUN_010527f0_s010527f0(int a4, int a8, int a12)
     int t1019;
     int t1023;
     int t1025;
-    t1000 = (int)((int)0);
+    t1000 = (int)(0);
     if ((unsigned char)(a12) != (unsigned char)(t1000)) {
-        t1001 = (int)((int)(a4));
-        t1003 = (int)((int)(a8));
+        t1001 = (int)((a4));
+        t1003 = (int)((a8));
         if ((int)*(int*)((char*)(t1001) + 368) != t1003) {
             *(int*)((char*)(t1001) + 368) = (int)(t1003);
             t1004 = (int)((C_00b3d3e0_s010527f0*)(t1001))->FUN_00b3d3e0((unsigned int)(t1003), (unsigned int)(t1000), (unsigned int)(t1000));
@@ -2865,7 +2865,7 @@ __declspec(noinline) int __cdecl FUN_010527f0_s010527f0(int a4, int a8, int a12)
                 t1023 = (int)(t1019);
                 t1025 = (int)((il2c_vc0_s010527f0*)(t1023))->s8();
             } else {
-                t1025 = (int)((int)0);
+                t1025 = (int)(0);
             }
             FUN_00435ed0_s010527f0((unsigned int)((int)FUN_00932e80_s010527f0((unsigned int)((int)g_0149af94_s010527f0), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1))), (unsigned int)(t1025));
             t1000 = (int)(t1018);
@@ -2885,9 +2885,9 @@ __declspec(noinline) void __cdecl AppendScanResult(int a4, int* a8)
     int t1006;
     int t1007;
     int t1010;
-    t1001 = (int)((int)(a8));
+    t1001 = (int)((a8));
     if (t1001 != (int)0) {
-        t1002 = (int)((int)(a4));
+        t1002 = (int)((a4));
         t1006 = (int)FUN_00b3d390((unsigned int)(t1002));
         t1007 = (int)(t1006);
         t1010 = (int)((C_0104c4f0_s01052880*)(t1007))->FUN_0104c4f0();
@@ -3275,7 +3275,7 @@ extern "C" void __stdcall FUN_01053bb0(int a4, int a8)
     int t1007;
     int t1010;
     int t1011;
-    t1001 = (int)((int)(a4));
+    t1001 = (int)((a4));
     t1002 = (int)(*(int*)((char*)(t1001) + 320));
     if (t1002 != (int)0) {
         t1007 = (int)((il2c_vc0_s01053bb0*)(t1002))->s4();
@@ -5103,10 +5103,10 @@ bool __cdecl FUN_01058950_s01058950(int a4)
     bool t1119;
     t1003 = (int)(*(int*)((char*)((int)(a4)) + 292));
     t1004 = (int)((C_006e87e0_s01058950*)(t1003))->FUN_006e87e0();
-    t1007 = (int)((int)0);
+    t1007 = (int)(0);
     if (t1004 != t1007) {
         t1010 = (int)(t1004);
-        t1012 = (int)((il2c_vc0_s01058950*)(t1010))->s3((int)((int)48073779));
+        t1012 = (int)((il2c_vc0_s01058950*)(t1010))->s3((int)(48073779));
         t1015 = (int)(t1012);
         if (t1015 != t1007) {
             if ((unsigned char)*(unsigned char*)((char*)(t1015) + 1630) != (unsigned char)0) {
@@ -5119,19 +5119,19 @@ bool __cdecl FUN_01058950_s01058950(int a4)
                         t1025 = (int)FUN_00b3d260_s01058950();
                         t1029 = (int)(t1025);
                         ((il2c_vc2_s01058950*)(t1029))->s14((int)(t1019));
-                        *(int*)((char*)(t1015) + 548) = (int)((int)4);
+                        *(int*)((char*)(t1015) + 548) = (int)(4);
                         t1034 = (int)(*(int*)((char*)((int)(a4)) + 292));
                         if (t1034 != t1007) {
                             t1035 = (int)(t1034 + (int)284);
                         } else {
-                            t1035 = (int)((int)0);
+                            t1035 = (int)(0);
                         }
                         t1038 = (int)(gAbductBehaviorId);
                         t1039 = (int)(t1019);
                         ((il2c_vc3_s01058950*)(t1039))->s3((int)(t1038), (int)(t1035), (int)(t1007));
                         t1045 = (int)(t1019);
                         t1046 = (int)((il2c_vc4_s01058950*)(t1045))->s8();
-                        t1049 = (int)((int)(a4) + (int)296);
+                        t1049 = (int)((a4) + (int)296);
                         ((C_00b5f950_s01058950*)(t1049))->FUN_00b5f950((unsigned int)(t1046));
                         t1053 = (float)((float)(3.402823466e38f));
                         v_l84 = (float)(t1053);
@@ -5161,7 +5161,7 @@ bool __cdecl FUN_01058950_s01058950(int a4)
                                 v_l68 = (float)(t32);
                                 if (v_l84 > (float)(t32)) {
                                     t1079 = (float)(v_l68);
-                                    t1080 = (int)((int)&v_l80);
+                                    t1080 = (int)(&v_l80);
                                     v_l84 = (float)(t1079);
                                     ((C_00b5f950_s01058950*)(t1080))->FUN_00b5f950((unsigned int)(t1067));
                                 }
@@ -5174,25 +5174,25 @@ bool __cdecl FUN_01058950_s01058950(int a4)
                             }
                             t1084 = (int)(v_l80);
                             if (t1084 != (int)0) {
-                                t1085 = (int)((int)0);
+                                t1085 = (int)(0);
                                 (*(int*)&v_l60[11]) = (int)(t1085);
-                                int v_l64 = (int)((int)vtbl_UI_BehaviorMessage);
-                                t1086 = (int)((int)0);
-                                t1087 = (int)((int)&v_l60);
+                                int v_l64 = (int)(vtbl_UI_BehaviorMessage);
+                                t1086 = (int)(0);
+                                t1087 = (int)(&v_l60);
                                 t1088 = (int)_InterlockedExchange((long volatile*)(t1087), (long)(t1086));
-                                v_l64 = (int)((int)vtbl_SlotMessage);
+                                v_l64 = (int)(vtbl_SlotMessage);
                                 (*(int*)&v_l60[13]) = (int)(t1085);
-                                (*(int*)&v_l60[11]) = (int)((int)51027995);
+                                (*(int*)&v_l60[11]) = (int)(51027995);
                                 (*(int*)&v_l60[1]) = (int)(t1084);
-                                (*(int*)&v_l60[3]) = (int)((int)(-65536));
+                                (*(int*)&v_l60[3]) = (int)((-65536));
                                 (*(int*)&v_l60[5]) = (int)(t1085);
-                                (*(int*)&v_l60[7]) = (int)((int)(-1));
+                                (*(int*)&v_l60[7]) = (int)((-1));
                                 t1089 = (int)((C_00883860_s01058950*)(t1088))->FUN_00883860();
-                                t1094 = (int)((int)&v_l64);
+                                t1094 = (int)(&v_l64);
                                 t1095 = (int)((*(int*)&v_l60[11]));
                                 t1096 = (int)(t1089);
                                 ((il2c_vc6_s01058950*)(t1096))->s5((int)(t1095), (int)(t1094), (int)(t1085));
-                                t1100 = (int)((int)&v_l64);
+                                t1100 = (int)(&v_l64);
                                 ((C_00421cf0_s01058950*)(t1100))->FUN_00421cf0();
                                 t1106 = (int)(t1084);
                                 ((il2c_vc7_s01058950*)(t1106))->s1();
