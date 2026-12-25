@@ -2700,6 +2700,7 @@ void RemoveDegenerateTriangles(cMeshData* mesh)
 
 // @ 0x00725130
 namespace SP {
+int  GetFormatIndex(const cMeshData* meshData, int section, int eltArray);   // 0x0071e040
 void CreateEdges(SP::cMeshData* mesh)
 {
     int posArray = FindElementArray(mesh, 1, 0, 3, 0xe);
@@ -2731,12 +2732,12 @@ void CreateEdges(SP::cMeshData* mesh)
 
     int numSections = (int)(mesh->mSections.mpEnd - mesh->mSections.mpBegin);
     for (int s = 0; s < numSections; s++) {
-        int posFmt = FindFormatEntry(mesh, s, posArray);
+        int posFmt = GetFormatIndex(mesh, s, posArray);
         if (posFmt < 0)
             continue;
 
         SP::cIndexArrayRef adjIdx;
-        int adjFmt = FindFormatEntry(mesh, s, adjArray);
+        int adjFmt = GetFormatIndex(mesh, s, adjArray);
         if (adjFmt >= 0) {
             SP::cMDSection& sec = mesh->mSections.mpBegin[s];
             adjIdx = sec.mEltIndices.mpBegin[sec.mFormat.mpBegin[adjFmt].mIndices];
@@ -2854,11 +2855,15 @@ static inline void ResizeBoundary(eastl::vector<cSPVector2, eastl::sp_vector_all
 static inline void InsertBoundary(eastl::vector<cSPVector2, eastl::sp_vector_allocator>& vec, unsigned n, const cSPVector2& val) {
     ((SpVector<cSPVector2>*)&vec)->DoInsertValues(vec.mpBegin, n, val);
 }
+}  // namespace SP
+struct Model;
+int __cdecl FindMeshStreamIndex(const Model* m, int meshIndex, int semantic, int usageIdx, int number);  // 0x0071e090
+namespace SP {
 void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alignToBoundary)
 {
     CreateClusterInfo();
 
-    int fmtIndex = FindFormatEntry(mMeshData.mpObject, mSection, 1 /*kMDPosition*/, 0, 0);
+    int fmtIndex = FindMeshStreamIndex((const ::Model*)mMeshData.mpObject, mSection, 1 /*kMDPosition*/, 0, 0);
     cEltArrayRef& positions =
         mMeshData.mpObject->mEltArrays.mpBegin[mMeshData.mpObject->mSections.mpBegin[mSection].mFormat.mpBegin[fmtIndex].mElts].mArray;
     cIndexArrayRef& posIndices =
@@ -7207,7 +7212,7 @@ struct EltArray
     uint16_t mEltSize;
     uint16_t mEltStride;
     void*    mRC;
-    void Assign(EltArray* other);   // 0x00424F70 (thiscall, ret 4) — addrefs other->mRC
+    __forceinline void Assign(EltArray* other) { ((::Handle*)this)->Assign((const ::Handle*)other); }   // 0x00424F70, addrefs other->mRC
 };
 
 // 0x20-byte stream entry: 4 ints then an embedded EltArray at +0x10.
@@ -7246,7 +7251,6 @@ void  FUN_006a4600(int, void*);
 void  FUN_007c7a40(int, void*);
 void  FUN_0047cae0(int, int, void*, int);
 int   FUN_00a11310(int, int, int);
-void* EAAlloc(int, const char*, int, int, const char*, int);
 void  EAFree(void*);
 void  FUN_00733a50(void*);
 void  FUN_00733a50_ext(void*);   // 0x00733A50 (external view of the same callee)
@@ -7308,7 +7312,7 @@ void FUN_00733a50(void* p)
         if ((uint32_t)(e->mIndexFmt - 2) <= 2)
         {
             // index path: 3-dword elements, remap each index through FUN_006c2690 into a handle array.
-            CtorObj* res = (CtorObj*)EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
+            CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
             if (res)
                 res->ctor_c0(e->mSrc.mNumElts);
             else
@@ -7331,7 +7335,7 @@ void FUN_00733a50(void* p)
             float scale = 1.0f;
             if (e->mFormat == 10)
                 scale = 0.003921569f;    // 1/255
-            CtorObj* res = (CtorObj*)EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
+            CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
             if (res)
                 res->ctor_640(e->mSrc.mNumElts);
             else
@@ -7359,7 +7363,7 @@ void FUN_00733a50(void* p)
     case 11:
     {
         // int16 pair -> float2
-        CtorObj* res = (CtorObj*)EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
+        CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
         if (res)
             res->ctor_6e0(e->mSrc.mNumElts);
         else
@@ -7387,7 +7391,7 @@ void FUN_00733a50(void* p)
     case 12:
     {
         // two int16 pairs -> float4
-        CtorObj* res = (CtorObj*)EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
+        CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
         if (res)
             res->ctor_640(e->mSrc.mNumElts);
         else
@@ -7756,6 +7760,8 @@ struct RefVector {
 #undef WRITE_HANDLE
 #undef RESET_RANGE
 
+struct SpUIntVector { void DoInsertValue(unsigned int* position, const unsigned int& value); };   // UTFSpore_Win32/instantiate.cpp
+
 namespace s00735350 {
 #include <string.h>
 
@@ -7853,7 +7859,7 @@ struct GroupVec
     int* mEnd;     // +0x04
     int* mCap;     // +0x08
 
-    void DoInsertValue(int* pos, const int* value); // 0x4558a0 (thiscall, ret 8)
+    __forceinline void DoInsertValue(int* pos, const int* value) { ((::SpUIntVector*)this)->DoInsertValue((unsigned int*)pos, *(const unsigned int*)value); } // 0x4558a0
     void push_back(int value)
     {
         if (mEnd < mCap)
@@ -8063,6 +8069,9 @@ void Vec::fill(uint32_t param_2, int* param_3)
 
 }  // namespace s00735350
 
+struct IntVec { void DoPushBackAux(uint32_t* pos, const uint32_t& value); };   // SPGonzago/_at_00420000.cpp
+struct FixedVec4 { void DoInsertValue(unsigned int* pos, const unsigned int& value); };   // SPEngine/SPGraphicsAnimationBaker.cpp
+
 namespace s007361e0 {
 typedef unsigned int size_t_;
 
@@ -8200,7 +8209,7 @@ struct FixedIntVec {
         mOverflow = 0;
         mUnused = 0;
     }
-    void DoInsertValue(int* pos, const int& value);     // 0x004281d0
+    __forceinline void DoInsertValue(int* pos, const int& value) { ((::IntVec*)this)->DoPushBackAux((uint32_t*)pos, *(const uint32_t*)&value); }     // 0x004281d0
     void push_back(int value)
     {
         if (mpEnd != mpCap)
@@ -8732,6 +8741,8 @@ bool __cdecl GenerateMeshTangents(Mesh* mesh) {
 }
 }  // namespace s00736b00
 
+struct Vec16 { void resize(unsigned int n); };   // SPGonzago/InteractionAgent.cpp
+struct Vec32 { void resize(unsigned int n); };   // SPGonzago/InteractionAgent.cpp
 namespace s00737b40 {
 // Small shared types
 // ---------------------------------------------------------------------------
@@ -8998,10 +9009,10 @@ struct KeyVec {
 
 // Out-of-line EASTL vector resizes; `this` is the vector header (begin/end/capacity).
 struct MatVecOps {
-    void Resize(int n);         // 0x004751A0
+    __forceinline void Resize(int n) { ((::Vec16*)this)->resize(n); }   // 0x004751A0
 };
 struct PartVecOps {
-    void Resize(int n);         // 0x00475260
+    __forceinline void Resize(int n) { ((::Vec32*)this)->resize(n); }   // 0x00475260
 };
 
 // Out-of-line constructor for the inline-buffered int vector (size `count`, every element `value`).
@@ -9429,7 +9440,7 @@ struct fixed_ptr_vector {
     int   size() const { return (int)(mpEnd - mpBegin); }
     void* operator[](int i) const { return mpBegin[i]; }
 
-    void DoInsertValue(void** pos, void* const& value);           // 0x006c1570
+    __forceinline void DoInsertValue(void** pos, void* const& value) { ((::FixedVec4*)this)->DoInsertValue((unsigned int*)pos, (const unsigned int&)value); }   // 0x006c1570
     void push_back(void* const& value)
     {
         if (mpEnd < mpCapacity)
@@ -9492,6 +9503,15 @@ struct RemapEntry {
     RemapEntry() : mFrom(0), mTo(0) {}
     RemapEntry(u16 from, u16 to) : mFrom(from), mTo(to) {}
 };
+
+template<> __forceinline void vector<StreamElem>::DoInsertValue(StreamElem* pos, const StreamElem& value)   // 0x00424cf0
+{
+    ((::Vec41*)this)->DoInsertValue((::Elem32*)pos, (const ::Elem32*)&value);
+}
+template<> __forceinline void vector<u32>::DoInsertValue(u32* pos, const u32& value)   // 0x004558a0
+{
+    ((::SpUIntVector*)this)->DoInsertValue(pos, value);
+}
 
 struct IndexData {
     BufferRef          mBuffer;       // +0x00
