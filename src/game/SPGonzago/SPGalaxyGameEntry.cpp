@@ -3143,7 +3143,7 @@ public:
     NameString_s00df_fc80 FUN_00defc00();
     __declspec(noinline) void MakeRandomName();  // 0x00defc80 (SP::cGalaxyGameEntryUIStateMachine::MakeRandomName)
     __declspec(noinline) void SetStateSummaryText(int32_t nField, uint32_t nKey, const wchar_t* pText); // 0x00defd10
-    void SelectTheme();  // 0x00defdd0 (SP::cGalaxyGameEntryUIStateMachine::SelectTheme)
+    void SelectTheme(uint32_t theme);  // 0x00defdd0 (SP::cGalaxyGameEntryUIStateMachine::SelectTheme)
     void FillComboBoxes();  // 0x00df00b0 (SP::cGalaxyGameEntryUIStateMachine::FillComboBoxes)
     void UpdateSpecialitySummaryText();  // 0x00df0190 (SP::cGalaxyGameEntryUIStateMachine::UpdateSpecialitySummaryText)
 };  // namespace SP
@@ -15665,10 +15665,142 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SetStateSummaryText(
 }
 }  // namespace SP
 
+namespace SP { class cPollinator; extern "C" cPollinator* Pollinator_0067cb30(); }     // 0x0067cb30
+template <class T> static __forceinline const T& MinRef_00defdd0(const T& a, const T& b) { return b < a ? b : a; }
+// ---- types of the asset query in 0x00defdd0 and 0x00df2a60
+struct AssetFilter_df2a60;
+enum AssetNotEqual_00defdd0 { kNotEqual_00defdd0 = 0 };
+struct AssetFilterList_df2a60 {             // children of a filter
+    AssetFilter_df2a60* mpBegin;
+    AssetFilter_df2a60* mpEnd;
+    AssetFilter_df2a60* mpCapacity;
+    int mnAllocator[2];
+    inline ~AssetFilterList_df2a60();
+};
+struct AssetFilter_df2a60 {
+    int mnData[4];
+    AssetFilterList_df2a60 mChildren;       // +0x10
+    AssetFilter_df2a60(int nMode);                                          // 0x00558830
+    AssetFilter_df2a60(uint32_t nProperty, int nEqual, uint32_t nValue);    // 0x00558960
+    AssetFilter_df2a60(uint32_t nProperty, AssetNotEqual_00defdd0 nNotEqual, uint32_t nValue);   // 0x00558a20
+    ~AssetFilter_df2a60() {}                                                // 0x006066f0
+};
+inline void DestroyFilters_df2a60(AssetFilter_df2a60* first, AssetFilter_df2a60* last)
+{
+    for (; first < last; ++first)
+        first->~AssetFilter_df2a60();
+}
+inline AssetFilterList_df2a60::~AssetFilterList_df2a60()
+{
+    DestroyFilters_df2a60(mpBegin, mpEnd);
+    if (mpBegin && ((int*)mpBegin)[-1])
+        operator_delete_array(mpBegin);
+}
+struct KeyList_df2a60 : KeyVec {
+    int mnAllocator[2];
+    KeyList_df2a60() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    ~KeyList_df2a60()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator_delete_array(mpBegin);
+    }
+};
+struct AssetDatabase_df2a60 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void FindMatches(KeyVec* pKeys, ...);       // +0x34
+};
+struct GalaxyTheme_00defdd0 {                   // 0x70 bytes
+    const wchar_t* mpText;                      // +0x00
+    int            mWords04[5];
+    const wchar_t* mpTitle;                     // +0x18
+    int            mWords1c[18];
+    uint32_t       mID;                         // +0x64
+    int            mKind;                       // +0x68
+    int            mWord6c;
+};
+struct GalaxyThemes_00defdd0 { GalaxyTheme_00defdd0* mpBegin; GalaxyTheme_00defdd0* mpEnd; };
+struct GalaxyTelemetry_00defdd0 {
+    char mData[0xb4];
+    GalaxyThemes_00defdd0 mSavedThemes;         // +0xb4
+    int  mWordsbc[3];
+    GalaxyThemes_00defdd0 mThemes;              // +0xc8
+};
+struct GalaxyGameInfo_00defdd0 { char mData[0xb0]; uint32_t mThemeID; };          // +0xb0
+struct ThemeButton_00defdd0 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void SetFlag(int flag, bool value); };      // +0x7c
+struct ThemeScreen_00defdd0 {                   // the state machine, as SelectTheme sees it
+    char        mData[0x28];
+    cSPUILayout mLayout;                        // +0x28
+    char        mData40[0x628 - 0x28 - sizeof(cSPUILayout)];
+    GalaxyGameInfo_00defdd0* mpGameInfo;        // +0x628
+    __forceinline void ShowWindow(uint32_t id, bool shown) { ((ThemeButton_00defdd0*)mLayout.FindWindowByID(id, true))->SetFlag(1, shown); }
+};
+
+static __forceinline void FindThree_00defdd0(AssetDatabase_df2a60* database, KeyVec& keys, const AssetFilter_df2a60& first, const AssetFilter_df2a60& second, const AssetFilter_df2a60& last)
+{
+    database->FindMatches(&keys, first, second, last);
+}
+
 // @ 0x00defdd0
 namespace SP {
-void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SelectTheme()
+// Picks the theme of a new game: none, or the entry of the theme list. A chosen theme fills the icon row with its creatures.
+void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SelectTheme(uint32_t theme)
 {
+    ThemeScreen_00defdd0* const screen = (ThemeScreen_00defdd0*)this;
+    if (theme == 0) {
+        screen->mpGameInfo->mThemeID = 0;
+        ((cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ResetThemeIcons();
+        cString text(0x2b7a0311, 0x5b08761, 0);
+        SetStateSummaryText(6, 0x5b08741, text.c_str());
+        screen->ShowWindow(0x57f74f6, false);
+        screen->ShowWindow(0x5beb40d, true);
+        return;
+    }
+    screen->ShowWindow(0x57f74f6, true);
+    screen->ShowWindow(0x5beb40d, false);
+    --theme;
+    const GalaxyThemes_00defdd0* themes = &((GalaxyTelemetry_00defdd0*)Pollinator_0067cb30())->mThemes;
+    if (themes) {
+        const uint32_t count = themes->mpEnd - themes->mpBegin;
+        if (theme >= count) {
+            theme -= count;
+            themes = &((GalaxyTelemetry_00defdd0*)Pollinator_0067cb30())->mSavedThemes;
+        }
+        if (themes && themes->mpBegin != themes->mpEnd) {
+            const GalaxyTheme_00defdd0* const chosen = themes->mpBegin + theme;
+            if (chosen->mKind == 2)
+                SetStateSummaryText(6, 0x5b08741, chosen->mpText);
+            else
+                SetStateSummaryText(6, 0x5b08741, chosen->mpTitle);
+            screen->mpGameInfo->mThemeID = chosen->mID;
+        }
+    }
+    if (screen->mpGameInfo->mThemeID) {
+        KeyList_df2a60 keys;
+        FindThree_00defdd0((AssetDatabase_df2a60*)ObjectTemplateDB(), keys, AssetFilter_df2a60(0x3cc89b1, 0, screen->mpGameInfo->mThemeID),
+                           AssetFilter_df2a60(0x2dd90af, kNotEqual_00defdd0, 0x366a930d), AssetFilter_df2a60(0));
+        if (keys.mpBegin != keys.mpEnd) {
+            ((cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ResetThemeIcons();
+            uint32_t i = 0;
+            const uint32_t count = keys.mpEnd - keys.mpBegin;
+            for (; i < MinRef_00defdd0(gThemeIconCount, count); ++i) {
+                Key key = keys.mpBegin[i % count];
+                key.mnB = 0x2f7d0004;
+                ((GalaxyUI*)this)->FUN_00dee800(0x57f74f6 + i, (uint32_t)&key);
+            }
+        }
+    }
 }
 }  // namespace SP
 
@@ -16219,58 +16351,6 @@ void cGalaxyGameEntryScreen::Update(float fDelta)
     mpStateMachine->DoStartNewGame((int32_t)nMilliseconds);
 }
 
-// ---- types of the asset query in 0x00df2a60
-struct AssetFilter_df2a60;
-struct AssetFilterList_df2a60 {             // children of a filter
-    AssetFilter_df2a60* mpBegin;
-    AssetFilter_df2a60* mpEnd;
-    AssetFilter_df2a60* mpCapacity;
-    int mnAllocator[2];
-    inline ~AssetFilterList_df2a60();
-};
-struct AssetFilter_df2a60 {
-    int mnData[4];
-    AssetFilterList_df2a60 mChildren;       // +0x10
-    AssetFilter_df2a60(int nMode);                                          // 0x00558830
-    AssetFilter_df2a60(uint32_t nProperty, int nEqual, uint32_t nValue);    // 0x00558960
-    ~AssetFilter_df2a60() {}                                                // 0x006066f0
-};
-inline void DestroyFilters_df2a60(AssetFilter_df2a60* first, AssetFilter_df2a60* last)
-{
-    for (; first < last; ++first)
-        first->~AssetFilter_df2a60();
-}
-inline AssetFilterList_df2a60::~AssetFilterList_df2a60()
-{
-    DestroyFilters_df2a60(mpBegin, mpEnd);
-    if (mpBegin && ((int*)mpBegin)[-1])
-        operator_delete_array(mpBegin);
-}
-struct KeyList_df2a60 : KeyVec {
-    int mnAllocator[2];
-    KeyList_df2a60() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
-    ~KeyList_df2a60()
-    {
-        if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete_array(mpBegin);
-    }
-};
-struct AssetDatabase_df2a60 {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2c();
-    virtual void v30();
-    virtual void FindMatches(KeyVec* pKeys, ...);       // +0x34
-};
 // @ 0x00df2a60
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomByMode(int32_t nPendingAction, uint32_t nFilterValue, Key* pBaseKey)
 {
