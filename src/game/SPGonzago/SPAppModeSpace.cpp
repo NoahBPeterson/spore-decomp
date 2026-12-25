@@ -25,6 +25,7 @@
 #include "SP/cRelationshipManager.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cObstacle.h"
+#include "SP/cObstacleManager.h"
 #include <string.h>
 #include "SP/cIModelWorld.h"
 #include "EA/ResourceMan/Key.h"
@@ -757,7 +758,7 @@ template <class T> class vector_s005f_2780 { public: void DoDestroyValues(T*, T*
 namespace SP { class cMWModel_s005f_2780; }
 namespace EA { template <class T> class AutoRefCount_s005f_2780; }
 typedef EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780> ModelRefElement;
-typedef eastl::vector_s005f_2780<ModelRefElement> ModelRefVector;
+typedef eastl::vector_s005f_2780<ModelRefElement> SpaceModelRefVector;
 namespace SP {
 class cAchievementsController { public: char AwardAchievement(unsigned int); };   // 0x00676710
 }
@@ -2398,7 +2399,7 @@ struct ModelVector
     cModelRef* mpBegin;                                    // +0x144 in cAppModeSpace
     cModelRef* mpEnd;
     cModelRef* mpCapacity;
-    void DoDestroyValues(cModelRef* first, cModelRef* last) { ((ModelRefVector*)this)->DoDestroyValues((ModelRefElement*)first, (ModelRefElement*)last); }   // 0x005f3680 (ret 8)
+    void DoDestroyValues(cModelRef* first, cModelRef* last) { ((SpaceModelRefVector*)this)->DoDestroyValues((ModelRefElement*)first, (ModelRefElement*)last); }   // 0x005f3680 (ret 8)
     cModelRef* erase(cModelRef* first, cModelRef* last)
     {
         cModelRef* itDest = copy_refs_005f4e10(last, mpEnd, first);
@@ -2789,7 +2790,7 @@ struct ModelVector_s00fd_eac0 {
     ModelPtr* mpCapacity;
     uint32_t mAllocator;
 
-    void DoDestroyValues(ModelPtr* first, ModelPtr* last) { ((ModelRefVector*)this)->DoDestroyValues((ModelRefElement*)first, (ModelRefElement*)last); }       // 0x005f3680
+    void DoDestroyValues(ModelPtr* first, ModelPtr* last) { ((SpaceModelRefVector*)this)->DoDestroyValues((ModelRefElement*)first, (ModelRefElement*)last); }       // 0x005f3680
     __forceinline void DoInsertValue(ModelPtr* position, const ModelPtr& value) { ((CountedPtrVector*)this)->DoInsertValue((Counted**)position, (Counted**)&value); }// 0x00423c40
 
     ModelPtr* erase(ModelPtr* first, ModelPtr* last)
@@ -5113,9 +5114,6 @@ struct SpaceGridSphere {
     virtual void w28(); virtual void w29(); virtual void w2a(); virtual void w2b();
     virtual int GetItems(SpaceGridItem*** items);                  // +0xb0
 };
-struct ObstacleManagerNear {
-    void QueryNear(const Vector3* center, float radius, unsigned mask, ObstacleList* out);   // 0x00b7a1d0
-};
 static __forceinline Vector3 GridDelta(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 static __forceinline float GridSquare(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 // @ 0x00fdc340
@@ -5141,7 +5139,7 @@ extern "C" void UpdateSpaceGrid(const Vector3& center, float radius) throw(...)
     }
 
     ObstacleList obstacles;
-    ((ObstacleManagerNear*)SP::ObstacleManager())->QueryNear(&center, radius, 0x18, &obstacles);
+    SP::ObstacleManager()->QueryNear((ObstaclePoint*)&center, radius, 0x18, (PointerVec*)&obstacles);
     for (int i = 0, obstacleCount = obstacles.size(); i < obstacleCount; ++i)
         obstacles.mpBegin[i]->SetFlag(true);
 }
