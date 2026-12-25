@@ -4268,9 +4268,9 @@ struct IdentityRows {
     IdentityRows& operator=(const IdentityRows& o) { xAxis = o.xAxis; yAxis = o.yAxis; zAxis = o.zAxis; wAxis = o.wAxis; return *this; }
     void SetIdentity()
     {
-        xAxis = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);
-        yAxis = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
-        zAxis = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        xAxis = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+        yAxis = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        zAxis = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
         wAxis = _mm_setzero_ps();
     }
 };
@@ -4305,8 +4305,8 @@ void SP::cThumbnailManager::cAmbOccJob::DrawAOMeshes(SP::cViewer* pViewer, const
 
     const int blendMode = rw::graphics::GlobalState::GetBlendMode();
     SetBlendMode(0x10002);
-    const unsigned int zWrite = g_16f9218;
     const unsigned int zTest = gRS_Mode == 4;
+    const unsigned int zWrite = g_16f9218;
     SetZTest(false);
     SetZWrite(0);
 
