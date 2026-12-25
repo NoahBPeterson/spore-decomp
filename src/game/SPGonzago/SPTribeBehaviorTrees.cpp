@@ -8703,7 +8703,7 @@ float __cdecl TRIBE_AREA_INTRUDERS_Decide(void* pCreature)
         for (HasB8** it = nearby->mpBegin; it != end; ++it) {
             TribeIntruder* other = (TribeIntruder*)ExtinguishTarget((cSPCreatureBase*)(*it ? (*it)->v_b8(0xce9f6639) : 0));
             if (other && other->GetPoliticalID() != tribeID &&
-                (((::CCB_s00c0_ce80*)self)->d560((SP::cSPCreatureBase*)other, 1.0f, 0.0f) || self->CanSee(other, 1.0f, 0.0f))) {
+                (((SP::cSPCreatureBase*)self)->CanHear((SP::cSPCreatureBase*)other, 1.0f, 0.0f) || self->CanSee(other, 1.0f, 0.0f))) {
                 bool intruding = false;
                 if (other->GetNounID() == 0x18eb45e)
                     intruding = AnimalDistanceSquared(*other->mLoco.v2c(), *pTribePos) < radiusSq;
