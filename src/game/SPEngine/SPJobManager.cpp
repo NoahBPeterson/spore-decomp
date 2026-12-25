@@ -74,15 +74,17 @@ void operator delete(void*, const char* pName, int flags, unsigned debugFlags, c
 #define K_TIMEOUT ((unsigned int)&g_MutexFlags)
 
 // ---- Small local helper structs for unmatched/standalone utilities ----
-struct JobLockTable;
-// The reference-counted lock TryLockJobs hands to the two jobs (constructor 0x0068f1d0, SPJobLock.obj).
-struct JobLock {
+struct JlRecord_68f1d0;   // the callback fields at the start of a cJob
+// The reference-counted lock TryLockJobs hands to the two jobs: the first job's callback releases it, the second is the
+// job it holds (constructor defined in SPEngine/_at_00680000.cpp).
+struct JobLockView_68f1d0 {
     virtual void AddRef();
     virtual void Release();
-    int mRefCount[2];
-    JobLockTable* mpTable;
-    cJob* mpJob;
-    JobLock(cJob* pFirst, cJob* pSecond, JobLockTable* pTable);   // 0x0068f1d0
+    int mBase04;
+    int mRefCount;
+    void* mRefObj;
+    void* mJob;
+    JobLockView_68f1d0(JlRecord_68f1d0* out, void* job, void* refObj);   // 0x0068f1d0
 };
 struct JobLockTable {
     bool TryLockJobs(cJob** ppFirst, cJob** ppSecond);             // 0x0068f350
@@ -470,7 +472,8 @@ bool JobLockTable::TryLockJobs(cJob** ppFirst, cJob** ppSecond)
         return false;
     if (!GetJobManager()->CreateJob(ppSecond))
         return false;
-    AutoRefCount<JobLock> lock(new("App/JobLock", 0, 0, 0, 0) JobLock(*ppFirst, *ppSecond, this));
+    AutoRefCount<JobLockView_68f1d0> lock(
+        new("App/JobLock", 0, 0, 0, 0) JobLockView_68f1d0((JlRecord_68f1d0*)*ppFirst, *ppSecond, this));
     return true;
 }
 
