@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPMissionMultiStep.cpp  ?Destroy@cMissionMultiStep_dtor@@QAEXXZ  00c5a7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiStep.cpp  ?GetTagString@cMissionMultiStep@@QAE_NHPAUMissionWideString@@@Z  00c59e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiStep.cpp  ?GetStepKey@cMissionMultiStep_s00c5_a580@@QAE_NPAX@Z  00c5a610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionMultiStep.cpp  ?Init@cMissionMultiStep@@QAE_NXZ  00c5a990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
