@@ -63,3 +63,4 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?TryStartPlanStep@@YANPAXHHHPAUcStimuli@SP@@PAE@Z  00ce3440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?CheatMembersActivate@@YA_NPAUcCheatArgs_s00ce_3a80@SP@@HHHHHPAUcPlannerArgs_s00ce_3a80@2@@Z  00ce3a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?Attach@TribePlanner_s00ce6260@@QAEXPAUTribe_s00ce6260@@_N@Z  00ce6260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_HUNTING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUHuntState@@PAUWorkerFilter@@M@Z  00ce1c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
