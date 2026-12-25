@@ -18,6 +18,7 @@ extern "C" char g_1417bc0[];
 #include "EA/UTFWin/IWindow.h"
 #include <math.h>
 #include "EA/Variant.h"
+#include "EA/UTFWin/IWindow.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_1471064;
@@ -1434,9 +1435,68 @@ bool AtlasState::Validate()
     return false;
 }
 
+struct UIWindowInterface;
+char SetWindowIconImage(UIWindowInterface* w, int idx, void* img);                 // 0x00806aa0 (retail takes the image second)
+char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);      // 0x008068d0
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
+
+// One item of an info line: the window it fills, and the callback that supplies its value.
+struct LineItemSource_0080b4d0 {
+    enum { kFlagText = 10, kFlagObject = 11 };
+    unsigned int mnWindowId;                                            // +0x00
+    EA::Variant (__cdecl* mpGetValue)(VecRec* record, void* context);   // +0x04
+    int mField08;                                                       // +0x08
+    unsigned int mFlags;                                                // +0x0c
+    int mField10[6];                                                    // +0x10
+    bool HasFlag(int bit) const { return ((mFlags >> bit) & 1) != 0; }
+};
+
+// The value itself, or what it points to when the variant holds a pointer.
+template <typename T> static __forceinline T* VariantData_0080b4d0(EA::Variant& value)
+{
+    return (value.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? static_cast<T*>(value.mPointer.mpData)
+                                                                              : reinterpret_cast<T*>(&value);
+}
+
+// Fills every window of the line with the text, image or child window its callback returns.
 // @ 0x0080b4d0
-void FUN_0080b4d0()
-{ /* not reconstructed */ }
+void Big3::FUN_0080b4d0(int context)
+{
+    LineItemSource_0080b4d0* const items = reinterpret_cast<LineItemSource_0080b4d0*>(pad04 + 8);
+    for (unsigned int i = 0; i < (unsigned int)records.Count(); ++i) {
+        LineItemSource_0080b4d0& item = items[i];
+        VecRec* const record = &records.begin[i];
+        if (!item.mpGetValue)
+            continue;
+        EA::Variant value(static_cast<const EA::Variant&>(item.mpGetValue(record, (void*)context)));
+        if (value.mTypeId == EA::Variant::kTypeUndefined) {
+            // nothing to show
+        } else if (value.mTypeId == EA::Variant::kTypeChar16) {
+            if (item.HasFlag(LineItemSource_0080b4d0::kFlagText))
+                reinterpret_cast<EA::UTFWin::IWindow*>(record->ref)->SetText(VariantData_0080b4d0<wchar_t>(value));
+        } else if (value.mTypeId == EA::Variant::kTypeIUnknown32) {
+            if (item.HasFlag(LineItemSource_0080b4d0::kFlagObject)) {
+                EA::COM::IUnknown32* const object = VariantData_0080b4d0<EA::COM::IUnknown32>(value);
+                if (object) {
+                    void* const image = object->AsInterface((EA::COM::InterfaceId)0x1be6ab3);
+                    if (image) {
+                        UIWindowInterface* const window = (UIWindowInterface*)record->ref;
+                        if (!SetWindowIconImage(window, (int)image, 0))
+                            SetWindowDrawableImage((UIWindowInterface*)record->ref, image, -1);
+                    } else {
+                        EA::UTFWin::IWindow* const child =
+                            static_cast<EA::UTFWin::IWindow*>(object->AsInterface((EA::COM::InterfaceId)0xeeee8218));
+                        if (child) {
+                            SetWindowIconImage((UIWindowInterface*)record->ref, 0, 0);
+                            reinterpret_cast<EA::UTFWin::IWindow*>(record->ref)->ChildAdd(child);
+                            AnchorWindowToWindow_00807340((UIWindowInterface*)record->ref, (UIWindowInterface*)child, 0x300, 0);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 // @ 0x0080b6b0
 void Big3::FUN_0080b6b0()
