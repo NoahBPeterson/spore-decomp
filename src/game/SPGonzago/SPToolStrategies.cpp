@@ -4774,7 +4774,7 @@ struct Resolved_s0105_8460 : Ref_s0105_8460 {
 };
 extern char __cdecl FUN_004bafc0_s01058460(void* key, Resolved_s0105_8460** out);   // 0x004bafc0
 #include "EA/Random/RandomLinearCongruential.h"
-namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom { return ((::EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(n); } }   // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct ItemsPtr_s0105_8460 {
     Items_s0105_8460* mp;
     ItemsPtr_s0105_8460() : mp(0) {}
