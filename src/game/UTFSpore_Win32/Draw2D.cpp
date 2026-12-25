@@ -344,11 +344,11 @@ struct SimpleVectorCell {
   CellData_s0095_4a00** mpCapacity; // +0x8
   int mPad0;             // +0xc
   int mPad1;             // +0x10
-  int mCount;            // +0x14
 
-  void push_back(CellData_s0095_4a00* p) {
+  void push_back(CellData_s0095_4a00* const& p) {
+    CellData_s0095_4a00* const value = p;
     if (mpEnd < mpCapacity)
-      ::new (mpEnd++) CellData_s0095_4a00*(p);
+      ::new (mpEnd++) CellData_s0095_4a00*(value);
     else
       ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&p);
   }
@@ -2534,8 +2534,17 @@ IRenderable_s0095_4a00* Draw2D_s0095_4a00::Flush()
 }
 }}  // namespace EA::UTFWin
 
-// @ 0x009558c0
 namespace EA { namespace SP {
+__forceinline void FreeCell(CellPool* pool, CellData_s0095_4a00* cell)
+{
+  if (cell >= (CellData_s0095_4a00*)pool->mRange1Begin && cell < (CellData_s0095_4a00*)pool->mRange1End)
+    pool->mFree1.push_back(cell);
+  else if (cell >= (CellData_s0095_4a00*)pool->mRange2Begin && cell < (CellData_s0095_4a00*)pool->mRange2End)
+    pool->mFree2.push_back(cell);
+  else
+    ((::MemPool*)gCellReleaser)->Release((int)cell);
+}
+// @ 0x009558c0
 void CellData_s0095_4a00::FUN_009558c0()
 {
   CellSpan* s = mSpansBegin;
@@ -2552,13 +2561,7 @@ void CellData_s0095_4a00::FUN_009558c0()
 
   CellData_s0095_4a00* c = mpCell;
   if (c) {
-    CellPool* pool = gCellPool;
-    if (c >= (CellData_s0095_4a00*)pool->mRange1Begin && c < (CellData_s0095_4a00*)pool->mRange1End)
-      pool->mFree1.push_back(c);
-    else if (c >= (CellData_s0095_4a00*)pool->mRange2Begin && c < (CellData_s0095_4a00*)pool->mRange2End)
-      pool->mFree2.push_back(c);
-    else
-      ((::MemPool*)gCellReleaser)->Release((int)(c));
+    FreeCell(gCellPool, c);
 
     mpCell = 0;
     mPartsCount = 0;

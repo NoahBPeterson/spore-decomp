@@ -31,3 +31,4 @@
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?IntrosortLoop@SP@@YAXPAUSortRef@1@0HUSortCompare@1@@Z  00d33ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?Init@cCreatureModeInputStrategy_s00d3_6940@SP@@QAEXH@Z  00d36940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ??0cCreatureModeInputStrategy@SP@@QAE@XZ  00d37970  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d33a60@@YAXPAURef_d31980@@00UCmp_d33a60@@@Z  00d33a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

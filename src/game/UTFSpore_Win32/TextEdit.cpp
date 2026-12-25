@@ -2351,40 +2351,18 @@ void EA::UTFWinControls::WinTextEdit::TrimUndoList(unsigned n)
 void EA::UTFWinControls::WinTextEdit::TrimRedoList(unsigned n)
 {
     unsigned u = static_cast<unsigned>(DequeSize(mRedoList));
-    if (n >= u)
+    if (u <= n)
         return;
     unsigned count = u - n;
     do {
-        void** cur = mRedoList.mItEnd.mpCurrent;
-        if (cur == mRedoList.mItEnd.mpBegin) {
-            void***& ap = mRedoList.mItEnd.mpCurrentArrayPtr;
-            void** blk = *--ap;
-            cur = blk + 64;
-        }
-        TextUndoAction* a = static_cast<TextUndoAction*>(cur[-1]);
+        TextUndoAction* a = static_cast<TextUndoAction*>(*UndoDecrement_0098bd80(mRedoList.mItEnd).mpCurrent);
         if (a != 0) {
-            if (a->mNewText.mpCapacity - a->mNewText.mpBegin > 1 && a->mNewText.mpBegin != 0)
-                operator delete[](a->mNewText.mpBegin);
-            if (a->mOldText.mpCapacity - a->mOldText.mpBegin > 1 && a->mOldText.mpBegin != 0)
-                operator delete[](a->mOldText.mpBegin);
+            FreeString_0098bd80(a->mNewText);
+            FreeString_0098bd80(a->mOldText);
             operator delete[](a);
         }
-        void** c2 = mRedoList.mItEnd.mpCurrent;
-        void** b2 = mRedoList.mItEnd.mpBegin;
-        if (c2 != b2) {
-            mRedoList.mItEnd.mpCurrent = c2 - 1;
-        } else {
-            if (b2 != 0)
-                operator delete[](b2);
-            void***& ap2 = mRedoList.mItEnd.mpCurrentArrayPtr;
-            void** b = *--ap2;
-            mRedoList.mItEnd.mpBegin = b;
-            void** e = b + 64;
-            mRedoList.mItEnd.mpEnd = e;
-            mRedoList.mItEnd.mpCurrent = e - 1;
-        }
-        count--;
-    } while (count != 0);
+        PopBack_0098bd80(mRedoList);
+    } while (--count != 0);
 }
 
 // @ 0x0098bfc0

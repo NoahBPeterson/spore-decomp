@@ -9718,51 +9718,83 @@ enum { kPacketRef = 0x1186577 };
 
 struct S_00f3bf60 { int get(); };   // 0x00f3bf60, *(g_16c7aa4 + 0x74)
 
+// EASTL's set of event keys an entry has already seen, at PBEl +0x08.
+struct SeenNode_f1d430 { SeenNode_f1d430* mpNodeRight; SeenNode_f1d430* mpNodeLeft; SeenNode_f1d430* mpNodeParent; int mColor; };
+struct SeenIterator_f1d430 {
+    SeenNode_f1d430* mpNode;
+    SeenIterator_f1d430() {}
+    SeenIterator_f1d430(SeenNode_f1d430* p) : mpNode(p) {}
+};
+struct SeenTag_f1d430 { bool mbUnused; };
+struct SeenPair_f1d430 { SeenIterator_f1d430 first; bool second; SeenPair_f1d430() {} };
+struct SeenEvents_f1d430 {
+    uint            mCompare;     // +0x00
+    SeenNode_f1d430 mAnchor;      // +0x04
+    int             mnSize;       // +0x14
+    SeenIterator_f1d430 find(const uint& key);                                  // 0x00e5c780
+    SeenPair_f1d430     DoInsertValue(const uint& key, SeenTag_f1d430 tag);     // 0x00a17a70
+    SeenIterator_f1d430 end() { return SeenIterator_f1d430(&mAnchor); }
+    SeenPair_f1d430     insert(uint key) { SeenTag_f1d430 tag; tag.mbUnused = false; return DoInsertValue(key, tag); }
+    
+};
+static inline bool operator==(SeenIterator_f1d430 a, SeenIterator_f1d430 b) { return a.mpNode == b.mpNode; }
+struct FeedbackEntry_f1d430 {
+    bool  mbDisabled;             // +0x00
+    char  pad01[7];
+    SeenEvents_f1d430 mSeen;      // +0x08
+    char  pad20[4];
+    int   mType;                  // +0x24
+    int   mId;                    // +0x28
+    char  pad2c[0x1ac - 0x2c];
+};
+struct FeedbackOwner_f1d430 {
+    void Add(FeedbackEntry_f1d430* entry, void* event);   // 0x00f1ae10
+};
+
 // @ 0x00f1d430
-// Fires the type-4 feedback events of a scenario: every armed entry with a matching id that
-// has not seen this event yet gets it added, then the event is recorded in the entry's map.
 void PB::FireType4(PBPacket* pPacket)
 {
     if (state != 3)
         return;
     ++mCount;
-    int id = pPacket->mnId;
+    const int id = pPacket->mnId;
     if (id == -1)
         return;
-    for (PBEl* e = begin; e != end; ++e) {
-        if (!e->disabled && e->id == id && e->type == 4) {
-            uint key = pPacket->mnKey;
-            if (e->mEvents.find(key).mpNode == (void*)&e->mEvents.mAnchor) {
-                void* pEvent = pPacket->GetEventRef(kPacketRef, 0);
-                Add(e, pEvent, 0);
-                InsertTag tag;
-                tag.mbAtEnd = false;
-                int it[2];
-                e->mEvents.insert((EvIter*)it, pPacket->mnKey, tag);
+    FeedbackEntry_f1d430* const last = (FeedbackEntry_f1d430*)end;
+    for (FeedbackEntry_f1d430* entry = (FeedbackEntry_f1d430*)begin; entry != last; ++entry) {
+        if (!entry->mbDisabled && entry->mId == id && entry->mType == 4) {
+            bool isNew;
+            {
+            const uint key = pPacket->mnKey;
+            isNew = entry->mSeen.find(key) == entry->mSeen.end();
+            }
+            if (isNew) {
+                ((FeedbackOwner_f1d430*)this)->Add(entry, pPacket->GetEventRef(kPacketRef, 0));
+                entry->mSeen.insert(pPacket->mnKey);
             }
         }
     }
 }
 
 // @ 0x00f1d500
-// Same as the type-4 pass, for type-5 entries; it does not bump the scenario's counter.
 void PB::FireType5(PBPacket* pPacket)
 {
     if (state != 3)
         return;
-    int id = pPacket->mnId;
+    const int id = pPacket->mnId;
     if (id == -1)
         return;
-    for (PBEl* e = begin; e != end; ++e) {
-        if (!e->disabled && e->id == id && e->type == 5) {
-            uint key = pPacket->mnKey;
-            if (e->mEvents.find(key).mpNode == (void*)&e->mEvents.mAnchor) {
-                void* pEvent = pPacket->GetEventRef(kPacketRef, 0);
-                Add(e, pEvent, 0);
-                InsertTag tag;
-                tag.mbAtEnd = false;
-                EvIter it;
-                e->mEvents.insert(&it, pPacket->mnKey, tag);
+    FeedbackEntry_f1d430* const last = (FeedbackEntry_f1d430*)end;
+    for (FeedbackEntry_f1d430* entry = (FeedbackEntry_f1d430*)begin; entry != last; ++entry) {
+        if (!entry->mbDisabled && entry->mId == id && entry->mType == 5) {
+            bool isNew;
+            {
+            const uint key = pPacket->mnKey;
+            isNew = entry->mSeen.find(key) == entry->mSeen.end();
+            }
+            if (isNew) {
+                ((FeedbackOwner_f1d430*)this)->Add(entry, pPacket->GetEventRef(kPacketRef, 0));
+                entry->mSeen.insert(pPacket->mnKey);
             }
         }
     }

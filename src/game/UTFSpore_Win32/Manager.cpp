@@ -2449,56 +2449,110 @@ void* eastl_shim::ChangeSet::DoInsertValue(void* pOut, const void* pValue, void*
     return pOut;
 }
 
+// Node of mTypeToFactoryMap: a resource type and the factories registered for it.
+struct FactoryMapNode {
+    uint32          mType;      // +0x00
+    AutoRefObj*     mpBegin;    // +0x04
+    AutoRefObj*     mpEnd;      // +0x08
+    AutoRefObj*     mpCapacity; // +0x0c
+    char            pad10[8];
+    FactoryMapNode* mpNext;     // +0x18
+};
+
+struct FactoryMapIterator {
+    FactoryMapNode*  mpNode;
+    FactoryMapNode** mpBucket;
+
+    FactoryMapIterator(FactoryMapNode* pNode, FactoryMapNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit FactoryMapIterator(FactoryMapNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    FactoryMapNode* operator->() const { return mpNode; }
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    FactoryMapIterator& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+};
+
+static inline FactoryMapIterator FactoryMapBegin(HashTable& map)
+{
+    FactoryMapIterator i(reinterpret_cast<FactoryMapNode**>(map.mpBucketArray));
+    if (!i.mpNode)
+        i.IncrementBucket();
+    return i;
+}
+
+static inline FactoryMapIterator FactoryMapEnd(HashTable& map)
+{
+    return FactoryMapIterator(reinterpret_cast<FactoryMapNode**>(map.mpBucketArray) + map.mnBucketCount);
+}
+
+static inline void PushBackFactory(CNode_s008e00b0* pList, void* const& pFactory)
+{
+    CNode_s008e00b0* pNew = static_cast<CNode_s008e00b0*>(operator new[](0xc, g_13f2150, 0, 0, kEastlAllocFile, 0xd1));
+    ::new ((void*)&pNew->mpData) void*(pFactory);
+    IntrPushBack_s008e00b0(pList, pNew);
+}
+
+// Typed view of mTypeToFactoryMap.
+struct FactoryMap {
+    uint32           mUnk0;           // +0x00
+    FactoryMapNode** mpBucketArray;   // +0x04
+    uint32           mnBucketCount;   // +0x08
+
+    FactoryMapNode* DoFindNode(FactoryMapNode* pNode, const uint32& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (key == pNode->mType)
+                return pNode;
+        }
+        return 0;
+    }
+    __declspec(noinline) FactoryMapIterator find(const uint32& key);
+};
+
+// @ 0x00aea1b0
+FactoryMapIterator FactoryMap::find(const uint32& key)
+{
+    const uint32 nCount = mnBucketCount;
+    FactoryMapNode** const pBuckets = mpBucketArray;
+    const uint32 nBucket = key % nCount;
+    FactoryMapNode* const pNode = DoFindNode(pBuckets[nBucket], key);
+    return pNode ? FactoryMapIterator(pNode, pBuckets + nBucket) : FactoryMapIterator(pBuckets[nCount], pBuckets + nCount);
+}
+
 // @ 0x008dff30
 int ManagerImpl::Fn8dff30(CNode_s008e00b0* pList, uint32 nKey)
 {
-    typedef char (__thiscall* FnVf34)(void*, int, int, int, int, int, int);
     int nCount = 0;
     if (nKey == 0xffffffffu) {
-        uint32* pSlot = reinterpret_cast<uint32*>(mTypeToFactoryMap.mpBucketArray);
-        uint32 node = *pSlot;
-        if (node == 0) {
-            do { ++pSlot; } while (*pSlot == 0);
-            node = *pSlot;
-        }
-        uint32 end = reinterpret_cast<uint32>(mTypeToFactoryMap.mpBucketArray[mTypeToFactoryMap.mnBucketCount]);
-        while (node != end) {
-            uint32* pNode = reinterpret_cast<uint32*>(node);
-            AutoRefObj* pIt = reinterpret_cast<AutoRefObj*>(pNode[1]);
-            AutoRefObj* pLast = reinterpret_cast<AutoRefObj*>(pNode[2]);
-            while (pIt != pLast) {
-                EA::ResourceMan::Factory* pFac = static_cast<EA::ResourceMan::Factory*>(pIt->mpObject);
+        for (FactoryMapIterator it = FactoryMapBegin(mTypeToFactoryMap), itEnd = FactoryMapEnd(mTypeToFactoryMap); it.mpNode != itEnd.mpNode; ++it) {
+            for (AutoRefObj* pIt = it->mpBegin, *pLast = it->mpEnd; pIt != pLast; ++pIt) {
                 ++nCount;
-                CNode_s008e00b0* pNew = static_cast<CNode_s008e00b0*>(
-                    operator new[](0xc, g_13f2150, 0, 0, kEastlAllocFile, 0xd1));
-                if (pNew) pNew->mpData = pFac;
-                IntrPushBack_s008e00b0(pList, pNew);
-                ++pIt;
-            }
-            node = pNode[6];
-            if (node == 0) {
-                do { ++pSlot; node = *pSlot; } while (node == 0);
+                void* pFactory = pIt->mpObject;
+                PushBackFactory(pList, pFactory);
             }
         }
     } else {
-        void* it[2];
-        HashTable* pMap = &mTypeToFactoryMap;
-        pMap->find(it, &nKey);
-        if (it[0] != pMap->mpBucketArray[pMap->mnBucketCount]) {
-            uint32* pNode = reinterpret_cast<uint32*>(it[0]);
-            AutoRefObj* pIt = reinterpret_cast<AutoRefObj*>(pNode[1]);
-            AutoRefObj* pLast = reinterpret_cast<AutoRefObj*>(pNode[2]);
-            for (; pIt != pLast; ++pIt) {
-                EA::ResourceMan::Factory* pFac = static_cast<EA::ResourceMan::Factory*>(pIt->mpObject);
+        FactoryMap& map = reinterpret_cast<FactoryMap&>(mTypeToFactoryMap);
+        FactoryMapIterator it = map.find(nKey);
+        if (it.mpNode != map.mpBucketArray[map.mnBucketCount]) {
+            FactoryMapNode* pNode = it.mpNode;
+            for (AutoRefObj* pIt = pNode->mpBegin, *pLast = pNode->mpEnd; pIt != pLast; ++pIt) {
                 ++nCount;
-                CNode_s008e00b0* pNew = static_cast<CNode_s008e00b0*>(
-                    operator new[](0xc, g_13f2150, 0, 0, kEastlAllocFile, 0xd1));
-                if (pNew) pNew->mpData = pFac;
-                IntrPushBack_s008e00b0(pList, pNew);
+                void* pFactory = pIt->mpObject;
+                PushBackFactory(pList, pFactory);
             }
         }
     }
-    (void)sizeof(FnVf34);
     return nCount;
 }
 

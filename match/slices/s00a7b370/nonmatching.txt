@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a7b370 1265 complete PathBuilder::Build (arc-length params, widths, tangents -> vertices); x87/SSE scheduling and block layout differ; difftest WEAK after fixing the output clear (0xd73090 is the thiscall vector::erase(first,last) on mpOut, ret 8, not a cdecl free function)
-00a7c450 217 complete Halton3::Next; same member-in-memory behaviour as Halton2

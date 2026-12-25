@@ -198,19 +198,38 @@ struct IntVec {
   void Insert(int* pos, unsigned n, int* val);     // 0x00758680
 };
 
-struct IVec {
+struct IVecAllocator {
+  int mData[2];
+  IVecAllocator(const IVecAllocator&) {}
+  void* allocate(size_t n, int flags = 0) { return operator new[](n, "Graphics", flags, 0, g_EASTLAllocFile, 0xd1); }
+  void* allocate(size_t n, size_t alignment, size_t offset, int flags = 0);
+};
+// eastl::allocate_memory
+inline void* AllocateIVecMemory(IVecAllocator& a, size_t n, size_t alignment, size_t alignmentOffset)
+{
+  if (alignment <= 8)
+    return a.allocate(n);
+  return a.allocate(n, alignment, alignmentOffset);
+}
+// eastl::vector<int, sp_vector_allocator> as its copy constructor builds it: the base allocates, the vector copies.
+struct IVecBase {
   int* mpBegin;
   int* mpEnd;
   int* mpCap;
-  int mAlloc[2];
-  __forceinline IVec(const IVec& x) {
-    int n = (int)(x.mpEnd - x.mpBegin);
-    int* p = n ? (int*)operator new[](n * 4, "Graphics", 0, 0, g_EASTLAllocFile, 0xd1) : 0;
-    mpBegin = p;
-    mpEnd = p;
-    mpCap = p + n;
-    int bytes = (int)((char*)x.mpEnd - (char*)x.mpBegin);
-    mpEnd = (int*)memcpy(p, x.mpBegin, bytes) + (bytes >> 2);
+  IVecAllocator mAllocator;
+  int* DoAllocate(unsigned n) { return n ? (int*)AllocateIVecMemory(mAllocator, n * sizeof(int), 4, 0) : 0; }
+  IVecBase(unsigned n, const IVecAllocator& a) : mAllocator(a) {
+    mpBegin = DoAllocate(n);
+    mpEnd = mpBegin;
+    mpCap = mpBegin + n;
+  }
+};
+struct IVec : IVecBase {
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  IVec(const IVec& x) : IVecBase(x.size(), x.mAllocator) { mpEnd = Copy(x.mpBegin, x.mpEnd, mpBegin); }
+  static int* Copy(const int* first, const int* last, int* dest)
+  {
+    return (int*)memcpy(dest, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
   }
   static void* operator new(size_t, void* q) throw() { return q; }
   static void operator delete(void*, void*) throw() {}

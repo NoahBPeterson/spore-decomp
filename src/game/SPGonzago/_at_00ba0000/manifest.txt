@@ -134,3 +134,6 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba5fd0@ba5650@@YAXPAUPlanetState_ba5fd0@1@@Z  00ba5fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba68f0@ba6750@@YA?AUOrbitRange_ba68f0@1@HHM@Z  00ba68f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Run_00ba3350@W@@QAEXXZ  00ba3350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6a40@@YAXIPAI@Z  00ba6a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FindFirst10@CursorProvider@@QAEPADIUCursorFields@@@Z  00ba5470  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FindFirst24@CursorProvider@@QAEPADIUCursorFields@@@Z  00ba54f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

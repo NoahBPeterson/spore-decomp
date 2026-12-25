@@ -43,7 +43,7 @@ void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d144
 void  tsi_Error(void*, int);                                        // 0x008d10c0
 
 extern "C" void  put_hashClass(T1CharStrings* table, uint32 key, uint16 value, const char* str) throw(...); // 0x008d1c50
-uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
+uint16 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
 
 int16 ReadInt16(void*);                                             // 0x008cc190
 int   PeekInt16(void*, void*, int);                                 // 0x008cc220
@@ -677,17 +677,18 @@ struct PSNameEntry_s008b6f90 {
 extern "C" PSNameEntry_s008b6f90 g_psNameTable[];    // 0x014338c8
 
 // @ 0x008b6f90
-__declspec(noinline) uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b)
+__declspec(noinline) uint16 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b)
 {
-    uint16 r = 0xffff;
-    *code = (int16)r;
+    uint16 notFound = 0xffff;
+    *code = notFound;
     for (uint32 i = 0; i < 0x120; ++i) {
         if (strcmp(g_psNameTable[i].mpszName, reinterpret_cast<const char*>(name)) == 0) {
-            const PSNameEntry_s008b6f90* e = &g_psNameTable[i];
-            *code = e->code2;
-            *a = e->code4;
-            *b = (int16)i;
-            return e->code0;
+            const PSNameEntry_s008b6f90* table = g_psNameTable;
+            *code = table[i].code2;
+            table += i;
+            *a = table->code4;
+            *b = (uint16)i;
+            return table->code0;
         }
     }
     return 0xffff;

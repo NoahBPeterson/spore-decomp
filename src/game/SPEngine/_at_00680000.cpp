@@ -4351,43 +4351,39 @@ bool Coder::EncodeBit(u8 b)
 // @ 0x0068df00
 void Coder::Flush()
 {
-    volatile u32 saved = f44;
-    volatile u8 dl = 0;
+    u8 dl = 0;
+    u32 saved = f44;
     do {
-        u32 cur = f3c;
-        if (f40 <= cur) {
-            do {
-                if ((cur & 1) != 0)
-                    cur = (cur >> 1) ^ f50;
-                else
-                    cur = cur >> 1;
-                f3c = cur;
-                if (cur == f50) {
-                    f44 = f44 << 1;
-                    f48 = f48 << 1;
-                }
-            } while (f40 <= cur);
+        while (f3c >= f40) {
+            if ((f3c & 1) != 0)
+                f3c = (f3c >> 1) ^ f50;
+            else
+                f3c = f3c >> 1;
+            if (f3c == f50) {
+                f44 <<= 1;
+                f48 <<= 1;
+            }
         }
-        f3c = cur;
         if (saved == f44) {
-            u32 h = f30 * 0x1000193;
+        u32 h = f30 * 0x1000193;
             u8* pb = mBuf + f3c;
             f30 = h;
-            f30 = ((((~f48 & f3c) | (*pb & f48))) & 0xff) ^ h;
-            u8 b = (u8)f44;
-            u32 bit = 0 - (u32)((((h >> 0xf) ^ (u32)dl) & 1) != 0);
-            *pb = (u8)(((~b) & *pb) | (u8)(bit & f44));
-            dl = (u8)(dl >> 1);
-            u32 c2 = f3c;
-            if ((c2 & 1) != 0)
-                c2 = (c2 >> 1) ^ f50;
+            f30 = (((~f48 & f3c) | (*pb & f48)) & 0xff) ^ h;
+            u32 tb;
+            if (((f30 >> 0xf) ^ (u32)dl) & 1)
+                tb = f44;
             else
-                c2 = c2 >> 1;
-            f3c = c2;
-            if (c2 == f50) {
-                f44 = f44 << 1;
-                f48 = f48 << 1;
-            }
+                tb = 0;
+            *pb = (u8)((~(u8)f44 & *pb) | tb);
+            dl >>= 1;
+        if ((f3c & 1) != 0)
+            f3c = (f3c >> 1) ^ f50;
+        else
+            f3c = f3c >> 1;
+        if (f3c == f50) {
+            f44 <<= 1;
+            f48 <<= 1;
+        }
         }
     } while (saved == f44);
 }

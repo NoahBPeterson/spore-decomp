@@ -1683,20 +1683,18 @@ WIns* WMap::DoInsertValue(WIns* out, WKV* kv, TagT)
 }
 
 // @ 0x008ffb40
-void ResourceProvider::FinishRequest(ResourceRequest* r0, int stage)
+void ResourceProvider::FinishRequest(ResourceRequest* r, int stage)
 {
-    ResourceRequest* __restrict rq = r0;
+    ResourceRequest* __restrict rq = r;
     Evt evt;
-    evt.url = rq->mpURL;
     evt.obj = 0;
     evt.type = stage;
     evt.id = rq->mRequestId;
+    evt.url = rq->mpURL;
     evt.flag = (mCurrentId != 0 && mCurrentId == evt.id) ? 1 : 0;
-    ResourceRequest* r = r0;
     if (stage == 2) {
         IUnk* res = 0;
-        unsigned& size = reinterpret_cast<unsigned&>(r0);
-        size = 0;
+        unsigned size = 0;
         int rc = CreateResource(reinterpret_cast<unsigned>(&res), reinterpret_cast<unsigned>(&size),
                                 reinterpret_cast<CreateCtx*>(r));
         if (rc == 0) {

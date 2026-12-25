@@ -11,7 +11,6 @@
 
 
 
-00a618c0  menu_new          size 249 vs 247, 168 diff. Equivalence FAIL (5/5 mismatch on execution). Single-tail rewrite improved it (offset table handling and the atom copy loop still differ). Not byte-exact.
 
 
 

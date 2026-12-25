@@ -124,7 +124,7 @@ public:
     virtual void slot_4();
     virtual void slot_5();
     virtual void slot_6();
-    virtual void slot_7();
+    virtual bool EndEntry();                                    // slot 7, +0x1c
     virtual cStreamInterface* GetStreamInterface();             // slot 8, +0x20
 };
 class cStreamInterface {
@@ -939,32 +939,11 @@ struct cCommManager_s01038410 { void ShowCommEvent(uint32_t polID, cStarRecord_s
 
 extern const int kMerchantSchedule_s01038410[10];                                          // 0x14999e0
 
-struct cStreamInterface_s01038410 {
-    void* mpVtable;                                  // +0x00
-    void* GetRawStream()                             // vtable slot 0x18
-    {
-        return ((void* (__thiscall*)(cStreamInterface_s01038410*))((void**)mpVtable)[0x18 / 4])(this);
-    }
-};
-
-struct cStreamHandle_s01038410 {
-    void* mpVtable;                                  // +0x00
-    cStreamInterface_s01038410* GetStreamInterface()           // vtable slot 0x20
-    {
-        return ((cStreamInterface_s01038410* (__thiscall*)(cStreamHandle_s01038410*))((void**)mpVtable)[0x20 / 4])(this);
-    }
-    void EndEntry()                                  // vtable slot 0x1c
-    {
-        ((void (__thiscall*)(cStreamHandle_s01038410*))((void**)mpVtable)[0x1c / 4])(this);
-    }
-};
-
-
 // Reads one uint32 through the stream handle's interface (the per-field pattern).
-static __forceinline void ReadUint32FromStream(cStreamHandle_s01038410* pStream, uint32_t* pValue)
+static inline void ReadUint32FromStream(cStreamHandle* pStream, uint32_t* pValue)
 {
     void* pRaw = pStream->GetStreamInterface()->GetRawStream();
-    EA::IO::ReadInt32((EA::IO::IStream *)pRaw, (int32_t *)pValue, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)pValue, 1, 0);
 }
 
 struct cTradeRouteData_s01038410 {
@@ -1035,6 +1014,21 @@ struct InsertResult_s01038410 {
 struct TradeRouteNode_s01038410 : cRBNodeBase {
     TradeKey_s01038410 mKey;                   // +0x10
     cTradeRouteData_s01038410 mValue;          // +0x18
+
+    // Every field of the route but the vtable pointer.
+    void SetValue(const cTradeRouteData_s01038410& src)
+    {
+        mValue.mPoliticalID1 = src.mPoliticalID1;
+        mValue.mPoliticalID2 = src.mPoliticalID2;
+        mValue.mStarID1 = src.mStarID1;
+        mValue.mStarID2 = src.mStarID2;
+        mValue.mTradeRouteProgress = src.mTradeRouteProgress;
+        mValue.mInDetectableRange = src.mInDetectableRange;
+        mValue.mTimeSinceLastUFOMS = src.mTimeSinceLastUFOMS;
+        mValue.mTimeSinceLastSimMS = src.mTimeSinceLastSimMS;
+        mValue.mRouteLength = src.mRouteLength;
+        mValue.mLastMerchantVoyage = src.mLastMerchantVoyage;
+    }
 };
 
 struct TrueType_s01038410 {
@@ -1425,7 +1419,7 @@ cSpaceTradeRouteManager_s01038410::cSpaceTradeRouteManager_s01038410()
 }
 
 // @ 0x010390d0
-void __cdecl ReadTradeRouteMap(cStreamHandle_s01038410* pStream, TradeRouteMap_s01038410* pMap)
+bool __cdecl ReadTradeRouteMap(cStreamHandle* pStream, TradeRouteMap_s01038410* pMap)
 {
     pMap->Clear((TradeRouteNode_s01038410*)pMap->mAnchor.mpNodeParent);
     pMap->mAnchor.mpNodeRight = (cRBNodeBase*)&pMap->mAnchor;
@@ -1437,9 +1431,9 @@ void __cdecl ReadTradeRouteMap(cStreamHandle_s01038410* pStream, TradeRouteMap_s
     uint32_t count = 0;
     ReadUint32FromStream(pStream, &count);
     for (uint32_t i = 0; i < count; i++) {
+        TradeKey_s01038410 key = { 0, 0 };
         cTradeRouteData_s01038410 data;
         cTradeRouteData_s01038410* pData = &data;
-        TradeKey_s01038410 key = { 0, 0 };
         ReadUint32FromStream(pStream, &key.first);
         ReadUint32FromStream(pStream, &key.second);
         pStream->EndEntry();
@@ -1447,12 +1441,11 @@ void __cdecl ReadTradeRouteMap(cStreamHandle_s01038410* pStream, TradeRouteMap_s
         pStream->EndEntry();
 
         TradeRoutePair_s01038410 value(key, data);
-        InsertResult_s01038410 result;
-        pMap->DoInsertValue(&result, &value, 0);
+        const TradeRouteInsertResult_s01038410 result = ((TradeRouteInserter_s01038410*)pMap)->DoInsertValue(&value, TrueType_s01038410());
         if (!result.inserted)
-            result.node->mValue = data;
+            result.it.mpNode->SetValue(data);
     }
-    pStream->EndEntry();
+    return pStream->EndEntry();
 }
 // ---- items of slice s01038410 end
 

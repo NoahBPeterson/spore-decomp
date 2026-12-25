@@ -39,3 +39,4 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?table_free@Eapd@@YAXPAUTX@1@@Z  00a61e50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?DispatchLookup@Ctx@@QAEHIPAIH@Z  00a691c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ??0EffectDb_s00a6_b650@@QAE@XZ  00a6b8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?menu_new@Eapd@@YAPAXPAX0HPAUt_menuatom@1@@Z  00a618c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
