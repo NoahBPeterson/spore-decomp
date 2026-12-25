@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
+#include "nSPBehaviorTree/Stimuli.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cCombatant.h"
 #include "SP/cLocomotiveObject.h"
@@ -16,7 +18,17 @@ struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimationWithTarget(unsigned int, void*, int);  // 0x00c14910
+    char WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot, int);  // 0x00c14ef0
 };
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    uint32_t InterruptAnimation(uint32_t animID, int slotArg, char pausePlayback);  // 0x00c12310
+};
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void C0bf10(int a, int b, int c, int d, float e, int f, int g, int h, int i, int j, char k);  // 0x00c0bf10
+};
+struct cStimulusContext;
+class cSPCreatureBase;
+cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext* pContext);  // 0x00d99980
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00d6f1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -85,7 +97,13 @@ namespace SP {
 void __cdecl CRY_TO_AVATAR_Tick(cBehaviorActor* pActor, cActionStatus* pStatus);        // 0x00d6f800
 }
 namespace SP {
-void __cdecl AVATAR_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus);         // 0x00d6f910
+class cSPCreatureBase_s00d7_0080;
+struct cAvatarPartyStatus {
+    int32_t mField0;                                                                    // +0x00
+    int32_t mAnimHandle;                                                                // +0x04
+    EA::AutoRefCount<cSPCreatureBase_s00d7_0080> mpAnimal;                              // +0x08 the animal being greeted
+};
+bool __cdecl AVATAR_PARTY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, int, cAvatarPartyStatus* status);  // 0x00d6f910
 }
 namespace SP {
 void __cdecl POSSE_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus);          // 0x00d6fa60
@@ -178,7 +196,9 @@ struct Obj590 { uint32_t pad[0x590 / 4]; float m590; };   // reaches +0x590 (mpB
 namespace SP {
 class cSPCreatureBase_s00d7_0080 {
 public:
-    PV8 PV16 PV8 PV                                   // vtable slots 0 .. 32
+    virtual void AddRef();                            // slot 0
+    virtual void Release();                           // slot 1
+    PV4 PV2 PV16 PV8 PV                               // vtable slots 2 .. 32
     virtual void AssignInteractor(Combatant* c, int a, int b);   // slot 33 = +0x84
 
     uint8_t  pad_004[0xc0 - 0x004];                   // 0x004 .. 0xc0
@@ -265,12 +285,36 @@ void __cdecl CRY_TO_AVATAR_Tick(cBehaviorActor* pActor, cActionStatus* pStatus)
 }
 }  // namespace SP
 
-// @ 0x00d6f910
 namespace SP {
-void __cdecl AVATAR_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus)
+// The creature as retail's class hierarchy has it: the combatant (+0x5a8) is a base class, so a pointer to it is a
+// derived-to-base conversion of the creature pointer.
+struct cCreatureHeadPart { virtual void v00(); uint8_t mPad004[0x5a4]; };
+struct cCreatureParts : cCreatureHeadPart, Combatant {};
+
+// @ 0x00d6f910
+bool __cdecl AVATAR_PARTY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, int, cAvatarPartyStatus* status)
 {
-    (void)pActor;
-    (void)pStatus;
+    uint32_t event;
+    if (status->mAnimHandle
+        && ((CreatureBase_s00c1_4350*)self)->WaitForAnimEventOrEnd(0xa88053eb, &event, 0xd403b867, 0, 1)
+        && status->mpAnimal.mpObject) {
+        ((::Stimuli*)&status->mpAnimal.mpObject->mpBehaviorTree->mStimuli)->Add(0, 0x40000000, kFive, 0);
+        status->mAnimHandle = 0;
+    }
+    cSPCreatureBase_s00d7_0080* animal = (cSPCreatureBase_s00d7_0080*)GetAnimalFromStimulus(
+        (cStimulusContext*)((::Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x40000000));
+    if (animal) {
+        self->AssignInteractor(static_cast<Combatant*>((cCreatureParts*)animal), 1, 0);
+        if (animal->mpBehaviorTree->m1d8 != 0x73fefa0d) {
+            ((C_s00c0_bd70*)animal)->C0bf10(0, 0x40000000, 0x20030030, 0x40040000, 10.0f, 0x100000, 0, 0, 0, 0, 0);
+            ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5403b863, -1, 0);
+        } else {
+            status->mpAnimal = animal;
+            status->mAnimHandle = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0xd403b867, -1, 0);
+        }
+    }
+    ((::Stimuli*)&self->mpBehaviorTree->mStimuli)->ClearAll(0, 0x40000000);
+    return true;
 }
 }  // namespace SP
 
