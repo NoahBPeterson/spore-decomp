@@ -2546,58 +2546,110 @@ void cTribeDisplayStrategy::SetPosseActivity(void* key, int activity)
     }
 }
 
+struct IRefCounted_s00cc_a880 { virtual void AddRef(); virtual void Release(); };
+struct CitizenKey {                                     // AutoRefCount<cSPCreatureCitizen>
+    EntityRef* mpObject;
+    CitizenKey(EntityRef* p) : mpObject(p) { if (p) ((IRefCounted_s00cc_a880*)p)->AddRef(); }
+    ~CitizenKey() { if (mpObject) ((IRefCounted_s00cc_a880*)mpObject)->Release(); }
+};
+struct PosseWindow {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void SetCaption(void* caption);              // +0x88
+    virtual void v35();
+    virtual void v36();
+    virtual void SetImage(void* image, int state);       // +0x94
+};
+struct TribePosse { char pad00[8]; cSPUIPosseItem_s00e2_7310* mItems[6]; };                // +0x08
+struct TribeDisplayView {
+    char       pad00[0x74];
+    cSPUILayout* mpLayout;                              // +0x74
+    TribePosse*  mpPosse;                               // +0x78
+    char       pad7c[0x94 - 0x7c];
+    TreeFind   mCitizens;                               // +0x94
+};
+struct TribeToolInfo { char pad00[0x20]; uint32_t mImage; };                              // +0x20
+inline char* FindCitizen(TreeFind& citizens, EntityRef* ref)
+{
+    EntityRef* key = ref;
+    if (ref)
+        ((IRefCounted_s00cc_a880*)ref)->AddRef();
+    char* found;
+    citizens.find(&found, &key);
+    if (ref)
+        ((IRefCounted_s00cc_a880*)ref)->Release();
+    return found;
+}
+
 // @ 0x00cca880
 void cTribeDisplayStrategy::FUN_00cca880(void* citizen, int a)
 {
-    u8* p = (u8*)this;
-    u8* c = (u8*)citizen;
-    if (c != 0) {
-        (*(void(__thiscall**)(void*))vtbl(c))(c);
-    }
-    u8 nodeOut[4];
-    ((TreeFind*)((char*)p + 0x94))->find(nodeOut, &c);
-    if (c != 0) {
-        (*(void(__thiscall**)(void*))((char*)vtbl(c) + 4))(c);
-    }
-    u8* node = *(u8**)nodeOut;
-    if (node == p + 0x98) {
+    TribeDisplayView* const self = (TribeDisplayView*)this;
+    EntityRef* const ref = (EntityRef*)citizen;
+    char* const node = FindCitizen(self->mCitizens, ref);
+    if (node == (char*)this + 0x98 || !self->mpPosse)
         return;
-    }
-    if (ld32(p, 0x78) == 0) {
+    const int kind = (int)CIT(ref)->FUN_00c22dc0();
+    if (a != kind)
+        ((TribeStrategy_s00cc_8ed0*)self->mpPosse)->FUN_00cc90f0(ref, a);
+    PosseWindow* const window = (PosseWindow*)((TribeStrategy_s00cc_8ed0*)self->mpPosse)->FUN_00cc90a0(*(EntityRef**)(node + 0x14));
+    if (!window)
         return;
+    uint32_t image = 0;
+    if (((SP::cSPCreatureCitizen*)ref)->IsLeader() && kind == 0)
+        image = 0xc37a78d7;
+    else if (kind >= 1)
+        image = ((TribeToolInfo*)FUN_00c9cec0(kind))->mImage;
+    if (image)
+    {
+        cSPUILayout* const layout = self->mpLayout;
+        void* const picture = GetImageFromLayout_008061c0(layout, image);
+        window->SetImage(picture, 0);
     }
-    u32 kind = (u32)CIT(c)->FUN_00c22dc0();
-    if (a != (int)kind) {
-        POSSE(*(void**)((char*)p + 0x78))->FUN_00cc90f0(c, (void*)a);
+    else
+        ((TribeStrategy*)this)->FUN_00cc8a30(window, (Citizen8a30*)ref);
+    void* const caption = FUN_00cc8830((EntityRef_s00cc_7fa0*)ref);
+    window->SetCaption(caption);
+    int slot;
+    if (((SP::cSPCreatureBase*)ref)->IsAdult()) {
+        TribeStrategy* const posse = (TribeStrategy*)self->mpPosse;
+        slot = (int)posse->FUN_00cc88e0(((SP::cSPCreatureCitizen*)ref)->GetSpecializedTool());
     }
-    void* pose = (void*)((TribeStrategy_s00cc_8ed0*)POSSE(*(void**)((char*)p + 0x78)))->FUN_00cc90a0((EntityRef*)(ldu32(node, 0x14)));
-    if (pose == 0) {
-        return;
-    }
-    if (CIT(c)->FUN_00c232d0() != 0 && kind == 0) {
-        void* img = GetImageFromLayout_008061c0(*(cSPUILayout**)((char*)p + 0x74), 0xc37a78d7);
-        (*(void(__thiscall**)(void*, void*, int))((char*)vtbl(pose) + 0x94))(pose, img, 0);
-    } else if ((int)kind >= 1) {
-        void* o = (void*)FUN_00c9cec0(kind);
-        void* img = *(void**)((char*)o + 0x20);
-        if (img != 0) {
-            void* im = GetImageFromLayout_008061c0(*(cSPUILayout**)((char*)p + 0x74), (int)img);
-            (*(void(__thiscall**)(void*, void*, int))((char*)vtbl(pose) + 0x94))(pose, im, 0);
-        } else {
-            ((TribeStrategy*)STRAT(p))->FUN_00cc8a30(pose, (Citizen8a30*)c);
-        }
-    } else {
-        ((TribeStrategy*)STRAT(p))->FUN_00cc8a30(pose, (Citizen8a30*)c);
-    }
-    void* v = FUN_00cc8830((EntityRef_s00cc_7fa0*)c);
-    (*(void(__thiscall**)(void*, void*))((char*)vtbl(pose) + 0x88))(pose, v);
-    if (CIT(c)->FUN_00c0b770() != 0) {
-        void* ps = *(void**)((char*)p + 0x78);
-        u32 k = (u32)POSSE(ps)->FUN_00cc88e0(CIT(c)->FUN_00c22dc0());
-        ((cSPUIPosseItem_s00e2_7310*)POSSE(*(void**)((char*)ps + k * 4 + 8)))->FUN_00e28230();
-    } else {
-        ((cSPUIPosseItem_s00e2_7310*)POSSE(*(void**)((char*)p + 0x78) ? *(void**)((char*)*(void**)((char*)p + 0x78) + 0x8 + 5 * 4) : 0))->FUN_00e28230();
-    }
+    else
+        slot = 5;
+    self->mpPosse->mItems[slot]->FUN_00e28230();
 }
 
 // @ 0x00cca9e0
