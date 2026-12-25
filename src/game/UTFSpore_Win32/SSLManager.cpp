@@ -517,27 +517,27 @@ bio_st* __cdecl BIO_new_file_override(const char* name, const char* mode)
 {
     EA::SSL::FileSystem* fs = g_spSSLManager->mpFileSystem;
     int m1 = 0, m2 = 0;
-    if (strcmp(mode, g_szAPlus) == 0)       { m1 = 3; m2 = 4; }
-    else if (strcmp(mode, g_szA) == 0)      { m1 = 2; m2 = 4; }
-    else if (strcmp(mode, g_szRPlus) == 0)  { m1 = 3; m2 = 3; }
-    else if (strcmp(mode, g_szW) == 0)      { m1 = 2; m2 = 2; }
-    else if (strcmp(mode, g_szWPlus) == 0)  { m1 = 3; m2 = 2; }
-    else if (strcmp(mode, g_szR) == 0)      { m1 = 1; m2 = 3; }
+    if (strcmp(g_szAPlus, mode) == 0)       { m1 = 3; m2 = 4; }
+    else if (strcmp(g_szA, mode) == 0)      { m1 = 2; m2 = 4; }
+    else if (strcmp(g_szRPlus, mode) == 0)  { m1 = 3; m2 = 3; }
+    else if (strcmp(g_szW, mode) == 0)      { m1 = 2; m2 = 2; }
+    else if (strcmp(g_szWPlus, mode) == 0)  { m1 = 3; m2 = 2; }
+    else if (strcmp(g_szR, mode) == 0)      { m1 = 1; m2 = 3; }
     else ERR_put_error(0x20, 0x6d, 0x65, g_szFileName, 0x29e);
 
     EA::IO::IStream* st = fs->OpenFile(name, m1, m2);
-    if (st == 0) {
-        ERR_add_error_data(5, g_szOpenFmt, name, g_szComma, mode, g_szClose);
-        return 0;
-    }
-    st->AddRef();
-    bio_st* bio = BIO_new((bio_method_st*)&g_bioMethodTable);
-    if (bio != 0) {
-        BIO_ctrl(bio, 0x6a, 1, st);
+    if (st) {
+        st->AddRef();
+        bio_st* bio = BIO_new((bio_method_st*)&g_bioMethodTable);
+        if (bio) {
+            BIO_ctrl(bio, 0x6a, 1, st);
+        } else {
+            st->Close();
+            st->Release();
+        }
         return bio;
     }
-    st->Close();
-    st->Release();
+    ERR_add_error_data(5, g_szOpenFmt, name, g_szComma, mode, g_szClose);
     return 0;
 }
 

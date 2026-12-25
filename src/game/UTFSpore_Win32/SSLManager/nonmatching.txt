@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0094f2a0 67 BIO_new_file_override: complete (mode string -> (type,flags) map via inline strcmp chain, fs->OpenFile, BIO_ctrl 0x6a, st slots 0x18/0x08); regalloc differs; difftest WEAK (243 valid, 55.5% coverage)
 0094f4d0 308 file_ctrl: complete (switch cmd 1/2/3/8/9/0xb/0xc/0x6a/0x6b/0x6c, 0x80/0x85 aliases, mode-string open path); large jump table, block layout/regalloc differ; difftest WEAK (398 valid, 43.9% coverage)
 0094f0e0  -  data: was proven equivalent, but the proof was made against the fingerprint before the row was split to the function's real size, so it was removed 2026-11-22; re-prove with tools/contrib/prove.py
 01176b00 0 migrate: byte-exact in match/slices/s01176210/oss_evp_enc.cpp, not yet in src/game: third-party OpenSSL C unit built /TC from work/third_party with a scratch include path

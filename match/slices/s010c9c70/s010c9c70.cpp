@@ -376,9 +376,13 @@ static __forceinline void convexInversePosition(hkVector4& out, const float* m, 
     float dx = v.x - m[12];
     float dy = v.y - m[13];
     float dz = v.z - m[14];
-    out.x = (dz * m[2] + dy * m[1]) + dx * m[0];
-    out.y = (dz * m[6] + dy * m[5]) + dx * m[4];
-    out.z = (dz * m[10] + dy * m[9]) + dx * m[8];
+    const hkVector4Mem* columns = (const hkVector4Mem*)m;
+    const hkVector4Mem& c0 = columns[0];
+    const hkVector4Mem& c1 = columns[1];
+    const hkVector4Mem& c2 = columns[2];
+    out.x = dx * c0.x + dy * c0.y + dz * c0.z;
+    out.y = dx * c1.x + dy * c1.y + dz * c1.z;
+    out.z = dx * c2.x + dy * c2.y + dz * c2.z;
     out.w = 0.0f;
 }
 
@@ -505,7 +509,8 @@ hkBool hkConvexTransformShape::castRay(const hkShapeRayCastInput& in, hkShapeRay
     convexInversePosition(local.m_from, m, in.m_from);
     convexInversePosition(local.m_to, m, in.m_to);
 
-    hkBool hit = m_childShape->castRay(*(const hkShapeRayCastInputFull*)&local, out);
+    // Retail gives the returned byte a dword stack slot of its own.
+    __declspec(align(4)) hkBool hit = m_childShape->castRay(*(const hkShapeRayCastInputFull*)&local, out);
     if (((const hkBoolValue&)hit).m_bool != 0) {
         hkVector4Mem v = out.m_normal;
         ((hkVector4Ops&)out.m_normal).setRotatedDir(*(const hkRotation*)&m_transform, v);

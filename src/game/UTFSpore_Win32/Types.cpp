@@ -55,8 +55,9 @@ extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det);       // 0x00
 
 // @ 0x0095e040
 // Determinant of the upper 3x3 of a matrix stored in rows of four floats. The
-// declaration order of the elements decides the load and spill order.
-float FUN_0095e040(const float* m)
+// declaration order of the elements decides the load and spill order. Inline, as the math library's
+// header template is: Inv3 below still calls it, and must not assume which registers it leaves alone.
+inline float FUN_0095e040(const float* m)
 {
     float m21 = m[9];
     float m10 = m[4];
@@ -395,27 +396,23 @@ void BuildRotation(float* out, float* axis, float angle)
 }
 
 // @ 0x0095f490
+// Inverse of a 3x3 matrix stored in rows of four floats: the transposed cofactors over the determinant.
+// Returns out untouched when the determinant is zero.
 extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det)
 {
-    double d = *det = (float)FUN_0095e040(in);
-    if (d == 0.0)
+    *det = FUN_0095e040(in);
+    if (*det == 0.0f)
         return out;
-    float inv = 1.0f / *det;
-    __declspec(align(16)) float tmp[12];
-    float* p = tmp;
-    volatile int i = 2;
-    volatile int n = 3;
-    do {
-        int a = (i - 1) % 3;
-        int b = i % 3;
-        p[0] = (in[a * 4 + 1] * in[b * 4 + 2] - in[a * 4 + 2] * in[b * 4 + 1]) * inv;
-        p[4] = (in[a * 4 + 2] * in[b * 4] - in[b * 4 + 2] * in[a * 4]) * inv;
-        p[8] = (in[b * 4 + 1] * in[a * 4] - in[a * 4 + 1] * in[b * 4]) * inv;
-        i++;
-        n--;
-        p++;
-    } while (n != 0);
-    ((CM*)out)->BuildMat33(tmp);
+    __declspec(align(16)) float inverse[12];
+    for (int row = 0; row < 3; row++) {
+        for (int col = 0; col < 3; col++) {
+            int row1 = (row + 1) % 3, row2 = (row + 2) % 3;
+            int col1 = (col + 1) % 3, col2 = (col + 2) % 3;
+            inverse[col * 4 + row] = (in[row1 * 4 + col1] * in[row2 * 4 + col2]
+                                    - in[row1 * 4 + col2] * in[row2 * 4 + col1]) / *det;
+        }
+    }
+    out->BuildMat33(inverse);
     return out;
 }
 

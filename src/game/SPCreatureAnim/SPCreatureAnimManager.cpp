@@ -1581,6 +1581,11 @@ struct string16 {
     }
     uint size() const { return (uint)(mpEnd - mpBegin); }
     void assign(const wchar_t* b, const wchar_t* e);      // 0x00423650
+    void assign(const wchar_t* p) {                       // eastl: assign(p, p + CharStrlen(p)), inlined
+        const wchar_t* end = p;
+        while (*end) ++end;
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(p, p + (end - p));
+    }
     __forceinline void append(uint n, wchar_t c) { ((WString*)this)->append(n, c); }                       // 0x0042d2e0
     string16& operator=(const string16& x) { if (&x != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)x.mpBegin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)x.mpEnd))); return *this; }
     void erase(wchar_t* first, wchar_t* last) {
@@ -1605,6 +1610,7 @@ struct Sub;
 struct ItemVec {              // eastl::vector<Item, sp_vector_allocator> (0x14)
     Item* mpBegin; Item* mpEnd; Item* mpCapacity; SpAlloc mAllocator;
     void resize(uint n);                                  // 0x00a0d660
+    uint size() const { return (uint)(mpEnd - mpBegin); }
 };
 struct Sub {                  // 0x18
     ItemVec items;            // +0x00
@@ -1613,6 +1619,8 @@ struct Sub {                  // 0x18
 struct SubVec {               // eastl::vector<Sub, sp_vector_allocator> (0x14)
     Sub* mpBegin; Sub* mpEnd; Sub* mpCapacity; SpAlloc mAllocator;
     void resize(uint n);                                  // 0x00a0e0b0
+    bool empty() const { return mpBegin == mpEnd; }
+    uint size() const { return (uint)(mpEnd - mpBegin); }
     void DestroyRange(Sub* first, Sub* last);             // 0x00a0aca0 (thiscall, ecx unused)
     void assign(const SubVec& o);                         // 0x00a0dd90
     ~SubVec() {
@@ -1648,7 +1656,7 @@ struct EntryMap {
     uint size;
     Entry* GetOrInsert(const uint* key);                  // 0x00a0e530 (thiscall, returns &node->value)
     void Insert(void* out, EntryIter hint, const void* pair, int flag); // 0x00a0e180
-    void Find(RBNode** out, const uint* key);             // 0x00e5c780
+    EntryIter Find(const uint& key);                      // 0x00e5c780
     void DoNukeSubtree(RBNode* root);                     // 0x00a0d9c0
 };
 extern EntryMap gEntryMap;                                // 0x01551a68
@@ -2348,7 +2356,9 @@ struct AnimViewer {
 };
 struct cAnimatingCreature_s00a0_4d20 {
     void**   vtbl;              // +0x000
-    uint8_t  pad004[0x178 - 0x04];
+    uint8_t  pad004[0x10 - 0x04];
+    Node50*  mpModel;          // +0x010 (its +0x50 is the property list)
+    uint8_t  pad014[0x178 - 0x14];
     uint32_t mWorldRegion;      // +0x178
     RigidBody* mRegionObj;      // +0x17c (body / object; +0x2e0 flag)
     uint8_t  pad180[0x184 - 0x180];
@@ -6386,55 +6396,38 @@ void DoAnimationPreload(cSPCreatureAnimManager * a1)
 }
 }  // namespace SP
 
+// EA::Variant::GetInt (0x0041e990) and the value-pointer helper inside it, as retail inlined them here.
+static inline const void* VariantValuePtr(const EA::Variant& v)
+{
+    if (v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return v.mPointer.mpData;
+    return v.mTypeId != EA::Variant::kTypeUndefined ? &v : 0;
+}
+
+static inline const int32_t* VariantIntValue(const EA::Variant& v)
+{
+    if (v.mTypeId == EA::Variant::kTypeInt32 || v.mTypeId == EA::Variant::kTypeVoid)
+        return static_cast<const int32_t*>(VariantValuePtr(v));
+    return (const int32_t*)&g_defaultInt;
+}
+
 // @ 0x00a05a70
 void cAnimatingCreature_s00a0_4d20::ApplyAnimState(uint32_t mode)
 {
     (void)mode;
-    if (mViewer == 0) return;
-    void* iface = *(void**)((char*)mViewer + 0x50);
-    if (iface == 0) return;
+    if (mpModel == 0) return;
+    SP::cPropertyList* pList = mpModel->m_field50;
+    if (pList == 0) return;
 
-    var_t* var = (var_t*)(*(void*(__thiscall**)(void*, uint32_t))(*(void***)iface + 10))(iface, 0xc2dafabb);
-    uint16_t ty = var->type;
-    char* p;
-    if (ty == 9 || ty == 0x10) {
-        if ((var->flags & 0x30) != 0) p = *(char**)var;
-        else p = (ty != 0) ? (char*)var : 0;
-    } else {
-        p = (char*)0x15d9c68;
-    }
-    int32_t cur = *(int32_t*)p;
-
-    if (cur == 1) {
-        var_t v1;
-        v1.type = 0;
-        v1.f14 = 0;
-        int v1_val = 0;
-        *(EA::Variant*)&v1 = v1_val;
-        (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xc2dafabb, &v1);
-        if ((v1.flags & 4) != 0) ((EA::Variant*)&v1)->Destruct(false);
-        var_t v2;
-        v2.type = 0;
-        v2.f14 = 0;
-        int v2_val = 0;
-        *(EA::Variant*)&v2 = v2_val;
-        (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xda61d1c, &v2);
-        if ((v2.flags & 4) != 0) ((EA::Variant*)&v2)->Destruct(false);
-    } else {
-        var_t v1;
-        v1.type = 0;
-        v1.f14 = 0;
-        int v1_val = 1;
-        *(EA::Variant*)&v1 = v1_val;
-        (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xc2dafabb, &v1);
-        if ((v1.flags & 4) != 0) ((EA::Variant*)&v1)->Destruct(false);
-        var_t v2;
-        v2.type = 0;
-        v2.f14 = 0;
-        int v2_val = -1;
-        *(EA::Variant*)&v2 = v2_val;
-        (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xda61d1c, &v2);
-        if ((v2.flags & 4) != 0) ((EA::Variant*)&v2)->Destruct(false);
+    switch (*VariantIntValue(pList->GetProperty(0xc2dafabb))) {
+    case 1:
+        mpModel->m_field50->SetProperty(0xc2dafabb, 0);
+        mpModel->m_field50->SetProperty(0xda61d1c, 0);
+        break;
+    default:
+        mpModel->m_field50->SetProperty(0xc2dafabb, 1);
+        mpModel->m_field50->SetProperty(0xda61d1c, -1);
+        break;
     }
 }
 
@@ -10327,41 +10320,55 @@ Entry* EntryMap::GetOrInsert(const uint* key)
     return &((AnimNode_s00a0_e4c0*)y)->value;
 }
 
+// eastl::rbtree::find, one copy for every map with this node layout in retail. It has to be defined before OnEndBlock:
+// cl then knows that the call writes nothing but its result, and keeps mpContext in a register across it.
+// @ 0x00e5c780
+EntryIter EntryMap::Find(const uint& key)
+{
+    RBNode* current = anchor.parent;
+    RBNode* rangeEnd = &anchor;
+    while (current) {
+        if (!(((AnimNode_s00a0_e4c0*)current)->key < key)) {
+            rangeEnd = current;
+            current = current->left;
+        } else {
+            current = current->right;
+        }
+    }
+    if (rangeEnd != &anchor && !(key < ((AnimNode_s00a0_e4c0*)rangeEnd)->key))
+        return EntryIter(rangeEnd);
+    return EntryIter(&anchor);
+}
+
 // @ 0x00a0e690
 void AnimCommandA::OnEndBlock(char flag)
 {
     if (flag) return;
-    if (mpContext->mEntry.subs.mpBegin == mpContext->mEntry.subs.mpEnd) {
-        PrintError("AnimList parsing error: no existing mChoices!?\n", "AnimList parsing error!");
-        return;
-    }
-    uint n = (uint)(mpContext->mEntry.subs.mpBegin->items.mpEnd
-                  - mpContext->mEntry.subs.mpBegin->items.mpBegin);
-    for (uint i = 0; i < n; i++) {
-        Item* it = &mpContext->mEntry.subs.mpBegin->items.mpBegin[i];
-        wchar_t* full = it->name.mpBegin;
-        wchar_t* slash = wcsrchr(full, L'/');
-        wchar_t* base = slash ? slash + 1 : full;
-        if (i == 0) {
-            wchar_t* end = base;
-            while (*end) ++end;
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&mpContext->mEntry.name)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)base)), (wchar_t const*)((wchar_t const*)((wchar_t const*)end)));
+    if (!mpContext->mEntry.subs.empty()) {
+        uint n = mpContext->mEntry.subs.mpBegin->items.size();
+        for (uint i = 0; i < n; i++) {
+            const wchar_t* full = mpContext->mEntry.subs.mpBegin->items.mpBegin[i].name.mpBegin;
+            const wchar_t* base = wcsrchr(full, L'/');
+            if (base) ++base; else base = full;
+            if (i == 0)
+                mpContext->mEntry.name.assign(base);
+            mpContext->mEntry.subs.mpBegin->items.mpBegin[i].w8 = EA::Hash::FNV1_String16(base, 0x811c9dc5, 1);
+            mpContext->mEntry.subs.mpBegin->items.mpBegin[i].w0 = mpContext->mW0;
+            mpContext->mEntry.subs.mpBegin->items.mpBegin[i].w4 = mpContext->mW4;
         }
-        it->w8 = EA::Hash::FNV1_String16(base, 0x811c9dc5, 1);
-        it->w0 = mpContext->mW0;
-        it->w4 = mpContext->mW4;
-    }
-    if (mpContext->mEntry.i28 == 4) {
-        char buf[1024];
-        sprintf(buf, "animId 0x%08x : No end mode defined", mpContext->mEntry.key);
-        PrintError(buf, "AnimList parsing error!");
-        return;
-    }
-    RBNode* found;
-    mpContext->mpMap->Find(&found, &mpContext->mEntry.key);
-    if (found == &mpContext->mpMap->anchor || mpContext->mEntry.f14 >= ((AnimNode_s00a0_e4c0*)found)->value.f14) {
-        Entry* d = mpContext->mpMap->GetOrInsert(&mpContext->mEntry.key);
-        *d = mpContext->mEntry;
+        if (mpContext->mEntry.i28 == 4) {
+            char buf[1024];
+            sprintf(buf, "animId 0x%08x : No end mode defined", mpContext->mEntry.key);
+            PrintError(buf, "AnimList parsing error!");
+            return;
+        }
+        // keep the entry that was just parsed unless the map already holds a later one
+        EntryIter found = mpContext->mpMap->Find(mpContext->mEntry.key);
+        if (found.p == &mpContext->mpMap->anchor
+                || mpContext->mEntry.f14 >= ((AnimNode_s00a0_e4c0*)found.p)->value.f14)
+            *mpContext->mpMap->GetOrInsert(&mpContext->mEntry.key) = mpContext->mEntry;
+    } else {
+        PrintError("AnimList parsing error: no existing mChoices!?\n", "AnimList parsing error!");
     }
 }
 
@@ -10369,10 +10376,10 @@ void AnimCommandA::OnEndBlock(char flag)
 void AnimCommandB::OnEndBlock(char flag)
 {
     if (flag) return;
-    if (mpContext->mEntry.subs.mpBegin == mpContext->mEntry.subs.mpEnd) return;
+    if (mpContext->mEntry.subs.empty()) return;
     float scale = 1.0f;
     if (mpContext->mF4c > 0.0f) scale = 1.0f / mpContext->mF4c;
-    uint n = (uint)(mpContext->mEntry.subs.mpEnd - mpContext->mEntry.subs.mpBegin);
+    uint n = mpContext->mEntry.subs.size();
     float prev = 0.0f;
     for (uint i = 0; i < n; i++) {
         float v = mpContext->mEntry.subs.mpBegin[i].f14 * scale + prev;
@@ -10386,12 +10393,10 @@ void AnimCommandB::OnEndBlock(char flag)
         PrintError(buf, "AnimList parsing error!");
         return;
     }
-    RBNode* found;
-    mpContext->mpMap->Find(&found, &mpContext->mEntry.key);
-    if (found == &mpContext->mpMap->anchor || mpContext->mEntry.f14 >= ((AnimNode_s00a0_e4c0*)found)->value.f14) {
-        Entry* d = mpContext->mpMap->GetOrInsert(&mpContext->mEntry.key);
-        *d = mpContext->mEntry;
-    }
+    EntryIter found = mpContext->mpMap->Find(mpContext->mEntry.key);
+    if (found.p == &mpContext->mpMap->anchor
+            || mpContext->mEntry.f14 >= ((AnimNode_s00a0_e4c0*)found.p)->value.f14)
+        *mpContext->mpMap->GetOrInsert(&mpContext->mEntry.key) = mpContext->mEntry;
 }
 
 // @ 0x00a0ea10

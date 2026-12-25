@@ -64,7 +64,7 @@ void __cdecl FUN_011f3990();
 namespace rw { namespace graphics {
 class ActiveState_s011f0840 { public: static int Initialize(); };   // 0x011f0840 device-init prologue
 }}
-struct Raster_s011e_ec00 { static void D3D9ReleaseResources(); };   // 0x011efa70 teardown helper
+#include "rw/graphics/Raster.h"
 void __cdecl FUN_011f5980();     // 0x011f5980 teardown helper
 void __cdecl FUN_011f6110();     // 0x011f6110 teardown helper
 void __cdecl FUN_011f77d0();     // 0x011f77d0 teardown helper
@@ -170,7 +170,7 @@ void __cdecl rwg_D3D9ResetAndRestoreDevice()
                 g_shader1 = 0;
             }
             FUN_011f3900();
-            Raster_s011e_ec00::D3D9ReleaseResources();
+            rw::graphics::Raster::D3D9ReleaseResources();
             FUN_011f5980();
             FUN_011f6110();
             FUN_011f77d0();

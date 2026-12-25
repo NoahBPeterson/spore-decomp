@@ -2,3 +2,4 @@
 ../src/game/SPGonzago/SPMissionRequisiteParser.cpp  ?FUN_00fef6d0@@YAPAUcReqElem@@PAU1@00@Z  00fef6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRequisiteParser.cpp  ?FUN_00fef810@@YAPAXPAUcReqElem@@00@Z  00fef810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRequisiteParser.cpp  ?FUN_00fef730@cReqElem@@QAEPAU1@PAU1@@Z  00fef730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionRequisiteParser.cpp  ?FUN_00fef9f0@@YGXIPAX@Z  00fef9f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

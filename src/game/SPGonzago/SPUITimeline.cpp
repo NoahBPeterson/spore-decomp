@@ -932,7 +932,7 @@ struct IEditorHost {
     PV8 PV8 PV8 PV8 PV8 PV2        // slots 0..41
     virtual IEditorData* GetEditorData();          // slot 42 (+0xa8)
 };
-extern "C" void* CreateImageFromResource2(void* pKey, void** ppImage, int a, int b, int c);   // 0x00806230
+extern "C" bool CreateImageFromResource2(const void* pKey, void** ppImage, int a, int b, int c);   // 0x00806230
 struct cCellRecord {
     uint8_t  mPad000[0xe4];
     uint32_t mTerrainKey;      // +0x0e4
@@ -4969,12 +4969,53 @@ void cSPUITimeline_s00e3_a990::HidePanels()
     }
 }
 
+// The image of a timeline entry: an owned reference
+struct cTimelineImage {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct cTimelineImageRef {
+    cTimelineImage* mpObject;
+    cTimelineImageRef(cTimelineImage* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~cTimelineImageRef() { if (mpObject) mpObject->Release(); }
+    cTimelineImage** AsPPTypeParam()
+    {
+        if (mpObject) {
+            cTimelineImage* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+};
+struct cImageArea { float left, top, right, bottom; };
+struct cImageWindow {                                                 // EA::UTFWin::IWindow
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
+    VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11) VSLOT(12)
+    virtual const cImageArea& GetArea();                              // +0x34
+};
+struct UIWindowInterface;
+class cSPUILayout;
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout* layout, int id) throw(...);                       // 0x008061c0
+char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);                               // 0x008068d0
+
 // @ 0x00e3b2a0
+// Shows the image in the window: the layout's own copy, or else one made from the resource at the window's size.
 bool cSPUITimeline_s00e3_a990::LoadImage(cUIWindow* pWindow, void* pResource)
 {
-    (void)pWindow;
-    (void)pResource;
-    return false;
+    if (!pWindow)
+        return false;
+
+    const EA::ResourceMan::Key* key = (const EA::ResourceMan::Key*)pResource;
+    cTimelineImageRef image(mpSourceLayout ? (cTimelineImage*)GetImageFromLayout_008061c0((cSPUILayout*)mpSourceLayout, key->mInstance) : 0);
+    bool loaded = image.mpObject != 0;
+    if (!loaded) {
+        const cImageArea& area = ((cImageWindow*)pWindow)->GetArea();
+        int height = SseRoundToInt(area.bottom - area.top);
+        int width = SseRoundToInt(area.right - area.left);
+        loaded = CreateImageFromResource2(key, (void**)image.AsPPTypeParam(), 0, width, height);
+    }
+    return SetWindowDrawableImage((UIWindowInterface*)pWindow, image.mpObject, -1) && loaded;
 }
 
 // @ 0x00e3b390

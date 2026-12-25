@@ -22,6 +22,9 @@ extern "C" char g_1473354[];
 #include "SP/cPlayer.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSpatialObject.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include <string.h>
@@ -1082,4 +1085,50 @@ void cTargetList::Update()
     Vec3_s00c7_d120 pos = ((Vec3_s00c7_d120* (__thiscall*)(void*))((*(void***)sel)[0x2c / 4]))(sel)[0];
     SortVecImpl((void**)mTargets.mpBegin, (void**)mTargets.mpEnd, pos);
     SortVecImpl((void**)mOtherTargets.mpBegin, (void**)mOtherTargets.mpEnd, pos);
+}
+
+typedef EA::AutoRefCount<SP::cSpatialObject> ObjectRef_s00c7_b670;
+struct tAutoRef;
+class tRefVec {  // defined in SPGonzago/SPPlayer.cpp
+public:
+    void insert(tAutoRef* pPos, uint32_t n, tAutoRef* pValue);           // 0x00c795f0
+};
+struct ObjectRefVector_s00c7_b670 {
+    ObjectRef_s00c7_b670* mpBegin;                                       // +0x00
+    ObjectRef_s00c7_b670* mpEnd;                                         // +0x04
+    ObjectRef_s00c7_b670* mpCapacity;                                    // +0x08
+
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline void erase(ObjectRef_s00c7_b670* pFirst, ObjectRef_s00c7_b670* pLast)
+    {
+        ((cSpatialVec*)this)->erase((cGameObject**)pFirst, (cGameObject**)pLast);
+    }
+    __forceinline void resize(uint32_t n)
+    {
+        if (n > size()) {
+            void* pNone = 0;                                             // the new elements are null references
+            ((tRefVec*)this)->insert((tAutoRef*)mpEnd, n - size(), (tAutoRef*)&pNone);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+};
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream* pStream, int32_t* pValues, size_t nCount, int nEndian); } }  // 0x0093a780
+
+// Reads a counted list of object references from a stream; returns the stream.
+// @ 0x00c7b670
+void* __cdecl FUN_00c7b670(void* stream, void* out)
+{
+    SP::cIObjectDatabaseIStream& input = *(SP::cIObjectDatabaseIStream*)stream;
+    ObjectRefVector_s00c7_b670& objects = *(ObjectRefVector_s00c7_b670*)out;
+    uint32_t count;
+    EA::IO::IStream* reader = input.GetRecord()->GetStream();
+    EA::IO::ReadInt32(reader, (int32_t*)&count, 1, 0);
+    objects.resize(count);
+    ObjectRef_s00c7_b670 object;
+    for (uint32_t i = 0; i < count; ++i) {
+        input.ReadSerializableObject((EA::COM::InterfaceId)0x1186577, (void**)object.AsPPTypeParam(), false);
+        objects.mpBegin[i] = object;
+    }
+    return stream;
 }

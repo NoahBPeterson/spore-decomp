@@ -7,11 +7,7 @@
 005966e0  0  migrate: byte-exact in match/slices/s005962e0/s005962e0.cpp, not yet in src/game: fixed_vector_u64::DoInsertValues needs the slice's fixed_vector base/EASTL stand-ins
 005968b0  0  migrate: byte-exact in match/slices/s005962e0/s005962e0.cpp, not yet in src/game: fixed_vector_u64::DoRealloc needs the slice's overflow allocator stand-in
 00596900  0  migrate: byte-exact in match/slices/s005962e0/s005962e0.cpp, not yet in src/game: GetItems needs the slice's cCollectableItems/StaticInfoMap stand-in layout
-00596a30  265  visibility test and counter pointer handling differ
-00596b70  0  migrate: byte-exact in match/slices/s005962e0/s005962e0.cpp, not yet in src/game: IsSetInState needs the slice's cItemSetTree/cCollectableItems stand-in layout
-00596be0  320  push_back/unique-erase register allocation differs
 00596e40  0  migrate: byte-exact in match/slices/s005962e0/s005962e0.cpp, not yet in src/game: GetItemFlags needs the slice's cCollectableItems/StaticInfoMap stand-in layout
-00596e60  97  counting-map iteration register allocation differs
 00596fc0  0  other: moved from match/slices/s005962e0/s005962e0.cpp
 00597060  0  migrate: byte-exact in match/slices/s005962e0/s005962e0.cpp, not yet in src/game: AreAllSetsLocked needs the slice's cCollectableItems/cItemSetTree stand-in layout
 005970d0  0  migrate: byte-exact in match/slices/s005962e0/s005962e0.cpp, not yet in src/game: LockItemsBeyond needs the slice's cCollectableItems/ItemStatusMap stand-in layout

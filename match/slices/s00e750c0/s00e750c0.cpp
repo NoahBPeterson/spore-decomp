@@ -82,13 +82,14 @@ void FUN_00e750c0(const Vec3* pos, float scale)
         }
         int h = FUN_00932e80(g_1485954, 0x811c9dc5, 1);
         FUN_00628450(I(gspCellGfx, 0x161c8), h, 0, holder);
+        (*(Effect**)(gspCellGfx + 0x160))->Start(1);
     } else {
         if (old) {
             holder->mp = 0;
             old->Release();
         }
         FUN_00628450(I(gspCellGfx, 0x161c8), (int)0xcd13c457, 0, holder);
+        (*(Effect**)(gspCellGfx + 0x160))->Start(1);
     }
-    (*(Effect**)(gspCellGfx + 0x160))->Start(1);
     FUN_00e82130(ref);
 }

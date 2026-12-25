@@ -937,6 +937,18 @@ void SP::cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
     }
 }
 
+// Retail inlines the animation's destructor (with the timer's from Spui/SPUIAnimation.h).
+inline cSPUIAnimator::cAnimation::~cAnimation() {}
+// Defined in Spui/SPUIAnimation.cpp.
+class IWindowMethods;
+struct WindowShadeAnimData;
+template <class DataT> struct AnimationInstance;
+AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShadeAlpha(
+    AnimationInstance<WindowShadeAnimData>* out, IWindowMethods* win,
+    uint32_t target, float duration, float from, int type);  // 0x007f8290
+// The callee fills the caller's temporary and returns its address: a by-value return.
+typedef cSPUIAnimator::cAnimation (*CreateShadeAlphaFn)(IWindow* win, uint32_t target, float duration, float from, int type);
+
 // @ 0x00dd6570
 void SP::cSPUIEventLog::show_text(cFeedbackEvent* ev, bool b)
 {
@@ -945,24 +957,16 @@ void SP::cSPUIEventLog::show_text(cFeedbackEvent* ev, bool b)
     IWindow* text = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x4000548, 1));
     item->SetFlag(1, b);
     text->SetFlag(1, 1);
-    uint32_t alpha;
-    float duration;
-    if (b) {
-        alpha = 0xff;
-        duration = 0.0f;
-    } else {
-        alpha = ev->mAlphaByte;
-        duration = gEventFadeDuration;
-    }
-    uint32_t key = ((uint32_t)item << 8) ^ 0x2b7a911;
-    AnimRaw tmp;
-    float start = gAlphaFadeDuration + SPUIHelpers::GetElapsedSeconds();
-    SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, item, alpha, start, duration, 0, ev, key);
-    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)&tmp, (EA::COM::IRefCount*)ev, key);
-    uint32_t key2 = ((uint32_t)item << 8) ^ 0x2b7a911;
-    float start2 = SPUIHelpers::GetElapsedSeconds();
-    SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, item, b ? 0 : 0xff, start2, gAlphaFadeDuration, 0, ev, key2);
-    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)&tmp, (EA::COM::IRefCount*)ev, key2);
+    float delay = b ? 0.0f : gEventFadeDuration;
+    uint32_t alpha = b ? 0xff : ev->mAlphaByte;
+    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+        (AnimationStorage const*)&((CreateShadeAlphaFn)SPUICreateWindowAnimationTargetShadeAlpha)(
+            icon, alpha, SPUIHelpers::GetElapsedSeconds() + delay, gAlphaFadeDuration, 0),
+        (EA::COM::IRefCount*)ev, ((uint32_t)icon << 8) ^ 0x2b7a911);
+    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+        (AnimationStorage const*)&((CreateShadeAlphaFn)SPUICreateWindowAnimationTargetShadeAlpha)(
+            item, b ? 0xff : 0, SPUIHelpers::GetElapsedSeconds(), gAlphaFadeDuration, 0),
+        (EA::COM::IRefCount*)ev, ((uint32_t)item << 8) ^ 0x2b7a911);
     if (b) {
         ev->mFlags &= ~0x400u;
         ev->mTimeCreated = SPUIHelpers::GetElapsedSeconds();

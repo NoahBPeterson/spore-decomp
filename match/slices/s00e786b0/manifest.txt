@@ -12,3 +12,4 @@ slices/s00e786b0/s00e786b0.cpp  ?SP_sDigestionOutput@@YAXHHM@Z  00e791f0  /O2 /M
 slices/s00e786b0/s00e786b0.cpp  ?SP_sOnEatEater@@YAXHHM@Z  00e79320  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e786b0/s00e786b0.cpp  ?SP_sUpdateAICaterpillar@@YAXHM@Z  00e78fc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00e786b0/s00e786b0.cpp  ?FUN_00e78e40@@YAXXZ  00e78e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00e786b0/s00e786b0.cpp  ?FUN_00e78e70@@YG_NHPAH@Z  00e78e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

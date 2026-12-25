@@ -7,6 +7,7 @@ extern "C" void _ReadWriteBarrier(void);
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1452970[];
 
+#include "sse_helpers.h"
 #include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Hash/HashString.h"
@@ -479,18 +480,6 @@ struct Subscription {
     RBNode anchor;          // +8 (anchor.left is begin at +0xc)
     void   UpdateOutput(Builder* b);
 };
-__forceinline int CeilToInt(float f)
-{
-    __asm {
-        movss    xmm0, f
-        cvtss2si eax, xmm0
-        cvtsi2ss xmm1, eax
-        mov      ecx, eax
-        add      ecx, 1
-        ucomiss  xmm1, xmm0
-        cmovb    eax, ecx
-    }
-}
 namespace EA { namespace Thread { void* GetThreadId(); } }
 __forceinline u32 GetThreadId_() { return (u32)EA::Thread::GetThreadId(); }   // 00921cc0
 struct Stopwatch {
@@ -6076,44 +6065,107 @@ void Subscription::UpdateOutput(Builder* b)
     }
 }
 
+// The audio system's virtual table, as far as its worker thread calls it (EA::Audio::System; names from the dev build).
+struct AudioThreadSystem {
+    virtual void t000();
+    virtual void t004();
+    virtual void t008();
+    virtual void t00c();
+    virtual void t010();
+    virtual void t014();
+    virtual void t018();
+    virtual void t01c();
+    virtual void t020();
+    virtual void t024();
+    virtual void t028();
+    virtual void t02c();
+    virtual void t030();
+    virtual void t034();
+    virtual void t038();
+    virtual void t03c();
+    virtual void t040();
+    virtual void t044();
+    virtual void t048();
+    virtual void t04c();
+    virtual void t050();
+    virtual void t054();
+    virtual void t058();
+    virtual void t05c();
+    virtual void t060();
+    virtual void t064();
+    virtual bool InitAT();                                  // +0x68
+    virtual bool ShutdownAT();                              // +0x6c
+    virtual void t070();
+    virtual void t074();
+    virtual void t078();
+    virtual void t07c();
+    virtual void t080();
+    virtual void t084();
+    virtual void t088();
+    virtual void t08c();
+    virtual void t090();
+    virtual void t094();
+    virtual void t098();
+    virtual void t09c();
+    virtual void t0a0();
+    virtual void t0a4();
+    virtual void t0a8();
+    virtual void t0ac();
+    virtual void t0b0();
+    virtual void t0b4();
+    virtual void t0b8();
+    virtual void t0bc();
+    virtual void Lock();                                    // +0xc0
+    virtual void Unlock();                                  // +0xc4
+    virtual void t0c8();
+    virtual void t0cc();
+    virtual void Tick(float fTotalTime, float fElapsed);    // +0xd0
+    virtual void Update();                                  // +0xd4
+};
+static __forceinline AudioThreadSystem* GetThreadSystem() { return static_cast<AudioThreadSystem*>(gEapdDebug); }
+
 // @ 0x00a228d0
 int __cdecl WorkerThread(WorkerCtx* self)
 {
     g_tid2 = GetThreadId_();
-    void* sys = gEapdDebug;
-    if (sys) {
-        char ok = VCALL(char (__thiscall*)(void*), sys, 0x68)(sys);
-        if (gEapdDebug)
-            VCALL(void (__thiscall*)(void*), gEapdDebug, 0xc0)(gEapdDebug);
-        self->mode = (ok == 0 ? 1 : 0) + 1;
-        if (gEapdDebug)
-            VCALL(void (__thiscall*)(void*), gEapdDebug, 0xc4)(gEapdDebug);
-        self->Init(0);
-        if (ok) {
-            Stopwatch sw(5, 0);
-            ((EA::Stopwatch*)&sw)->Restart();
-            float acc = 0.0f;
-            while (self->stop == 0) {
-                float dt = (float)sw.GetElapsedTimeFloat() * sw.mfStopwatchCyclesToUnitsCoefficient;
-                if (0.02f <= dt) {
-                    if (dt > 0.06f)
-                        dt = 0.06f;
-                    acc += dt;
-                    sw.RestartInline();
-                    VCALL(void (__thiscall*)(void*, float, float), sys, 0xd0)(sys, acc, dt);
-                    VCALL(void (__thiscall*)(void*), sys, 0xd4)(sys);
-                }
-                float e = (float)sw.GetElapsedTimeFloat() * sw.mfStopwatchCyclesToUnitsCoefficient;
-                float rem = 0.02f;
-                if (!(e > 0.02f))
-                    rem = 0.02f - e;
-                rem *= 1000.0f;
-                int ms = CeilToInt(rem);
-                ThreadSleep(&ms);
-            }
-            VCALL(void (__thiscall*)(void*), sys, 0x6c)(sys);
+    AudioThreadSystem* sys = GetThreadSystem();
+    if (!GetThreadSystem())
+        return 0;
+    const bool ok = GetThreadSystem()->InitAT();
+    if (GetThreadSystem())
+        GetThreadSystem()->Lock();
+    AudioThreadSystem* locked = GetThreadSystem();
+    self->mode = ok ? 1 : 2;
+    if (locked)
+        locked->Unlock();
+    self->Init(0);
+    if (!ok)
+        return 0;
+
+    // Early returns keep the stopwatch in the same scope as sys: cl then assumes sys may point at it,
+    // and loads the vtable for Tick after the restart's stores, as the original does.
+    Stopwatch sw(5, 0);
+    ((EA::Stopwatch*)&sw)->Restart();
+    float acc = 0.0f;
+    while (self->stop == 0) {
+        float dt = (float)sw.GetElapsedTimeFloat() * sw.mfStopwatchCyclesToUnitsCoefficient;
+        if (0.02f <= dt) {
+            if (dt > 0.06f)
+                dt = 0.06f;
+            acc += dt;
+            sw.RestartInline();
+            sys->Tick(acc, dt);
+            sys->Update();
         }
+        float e = (float)sw.GetElapsedTimeFloat() * sw.mfStopwatchCyclesToUnitsCoefficient;
+        float rem = 0.02f;
+        if (!(e > 0.02f))
+            rem = 0.02f - e;
+        rem *= 1000.0f;
+        int ms = SseCeilToInt(rem);
+        ThreadSleep(&ms);
     }
+    sys->ShutdownAT();
     return 0;
 }
 

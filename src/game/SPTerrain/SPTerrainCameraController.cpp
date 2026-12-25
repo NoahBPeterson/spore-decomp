@@ -8,8 +8,8 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include "sse_helpers.h"
+#include "cSPVector3.h"
 #include "Spui/cSPUICursorManager.h"
-struct cSPVector3;
 namespace SP {
 struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
     float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
@@ -28,7 +28,6 @@ extern const float g_pi;        // 0x1567dc8
 extern float g_edgeX;           // 0x167bc14
 extern float g_edgeY;           // 0x167bc18
 extern float g_kClamp;          // 0x167bd10
-extern float acosf(float);
 
 // ---- items of slice s00b0f270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -39,7 +38,6 @@ extern const float g_pi;        // 0x1567dc8
 extern float g_edgeX;           // 0x167bc14
 extern float g_edgeY;           // 0x167bc18
 extern float g_kClamp;          // 0x167bd10
-extern float acosf(float);
 struct CCursorAttachmentLayout { void IsSomething(); void SetEnabled(bool); };
 namespace SP {
 class cTerrainCameraController { public:
@@ -167,11 +165,41 @@ struct SpringScalar {
             mbMoving = true;
         }
     }
+
+    // Restarts the movement towards the target, `duration` long, from a standstill.
+    void Reset(float duration)
+    {
+        mDuration = duration;
+        mTargetSpeed *= 0.0f;
+        mPrevious = mTarget;
+        mTime = 0.0f;
+        mbMoving = false;
+    }
+
+    // Ends a running movement a little ahead of where the value is now.
+    void Settle(float duration)
+    {
+        if (mDuration - mTime > 0.0f) {
+            Set(mCurrent + 0.5f * (mSpeed * duration), false);
+            Reset(duration);
+        }
+    }
 };
 static inline const float& Max(const float& a, const float& b) { return a > b ? a : b; }
+// The input manager's key query (vtable slot 6).
+struct IKeyQuery
+{
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual bool IsKeyDown(int key);
+};
 struct cTerrainCameraController_s00b1_0200
 {
-    char  pad_00[0x18];
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13();
+    virtual bool OnMouseMove(float x, float y, int buttons);   // vtable +0x38
+
+    char  pad_04[0x18 - 0x04];
     bool  m18;              // +0x18
     char  pad_19[0xb];
     float m24;              // +0x24
@@ -193,7 +221,14 @@ struct cTerrainCameraController_s00b1_0200
     float m2ac, m2b0, m2b4;                      // +0x2ac..+0x2b4
     char  pad_2b8[0x304 - 0x2b8];
     bool  m304;             // +0x304
-    char  pad_305[0x35c - 0x305];
+    char  pad_305[0x318 - 0x305];
+    bool  m318;             // +0x318
+    bool  mbCursorHidden;   // +0x319
+    char  pad_31a[0x348 - 0x31a];
+    float mMouseX, mMouseY;                      // +0x348
+    char  pad_350[0x388 - 0x350];
+    float mSavedMouseX, mSavedMouseY;            // +0x388, the position when the cursor was hidden
+    bool  mbDisabled;       // +0x390
 
     float* FUN_00b10200();                               // @ 0x00b10200
     float* FUN_00b10260();                               // @ 0x00b10260
@@ -733,10 +768,30 @@ float BezierEval(float* a, float* b, float* c, float* d, float p5, float p6)
   return f3 * (((*d - (t2 * f1 * 3.0f + f2)) / (p5 + p5) + f1 * f3) * f3 + f2) + *a;
 }
 
+// ---- vector arithmetic for the rotation below ----
+static inline cSPVector3 operator*(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+static inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+extern float kSmallRotation;   // 0x01567dbc, 5 degrees
+
 // @ 0x00b0fd00
-extern "C" void RotateTowards_00b0fd00(float* out, float* a, float* b, float t) throw(...)
+// Turns the direction `from` towards `to` by the fraction t: along the arc, or straight when the two are close.
+extern "C" cSPVector3 RotateTowards_00b0fd00(const cSPVector3& from, const cSPVector3& to, float t) throw(...)
 {
-  (void)out; (void)a; (void)b; (void)t;
+  float cosAngle = Dot(from, to);
+  if (cosAngle > cosf(kSmallRotation)) {
+    cSPVector3 result = to;
+    result = result - from;
+    result = result * t;
+    result = result + from;
+    return result;
+  }
+  float angle = acosf(SseClamp(cosAngle, -1.0f, 1.0f));
+  cSPVector3 fromPart = from * sinf((1.0f - t) * angle) * (1.0f / sinf(angle));
+  cSPVector3 toPart = to * sinf(t * angle) * (1.0f / sinf(angle));
+  return fromPart + toPart;
 }
 
 // @ 0x00b0fe90
@@ -866,6 +921,44 @@ void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
     m2a4 = ((VarMap_s00b2f870*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
 }
 
+// @ 0x00b10a90
+void cTerrainCameraController_s00b1_0200::FUN_00b10a90(float dt)
+{
+    // The pitch keys, then the first mouse move after the cursor was hidden.
+    if (mbDisabled)
+        return;
+    IKeyQuery* input = (IKeyQuery*)SP::GameInputManager();
+    if (input) {
+        if (input->IsKeyDown(7)) {
+            m290 = SseClamp(mPitch.mTarget - m29c * dt * 5.0f, m2ac, m2b0);
+            mPitch.Set(m290, false);
+        }
+        if (input->IsKeyDown(8)) {
+            m290 = SseClamp(mPitch.mTarget + m29c * dt * 5.0f, m2ac, m2b0);
+            mPitch.Set(m290, false);
+        }
+    }
+    if (!m318)
+        OnMouseMove(mMouseX, mMouseY, 0);
+    m318 = false;
+}
+
+// @ 0x00b10c40
+void cTerrainCameraController_s00b1_0200::FUN_00b10c40(bool enable)
+{
+    mbCursorHidden = !enable;
+    FUN_0067cab0()->SetCursorVisibility(!enable);
+    if (enable) {
+        mSavedMouseX = mMouseX;
+        mSavedMouseY = mMouseY;
+        FUN_0067cab0()->RunCustomCursorProc(0x67f5c34);
+    } else {
+        mHeading.Settle(0.1f);
+        mPitch.Settle(0.1f);
+    }
+    FUN_0067cab0()->SetCustomCursorEnabled(enable);
+}
+
 // @ 0x00b10200 - alias spellings of FUN_00b10200 used by other translation units
 float* cCameraCtl::GetTargetPosition()
 {
@@ -890,3 +983,4 @@ float g_edgeX = 0.0f;  // 0x0167bc14
 float g_edgeY = 0.0f;  // 0x0167bc18
 extern "C" { char g_167bc78[152]; }  // 0x0167bc78
 float g_kClamp = 0.0f;  // 0x0167bd10
+float kSmallRotation = 0.0872664600610733f;  // 0x01567dbc

@@ -340,7 +340,6 @@ struct C_00ff3ba0 { char pad[0x4c]; int field; int* Get(); };
 // 0x00c37030: defined in SPGonzago/SmallFunctions.cpp as C_00c37030::Get()
 struct C_00c37030 { char pad[0x60]; float field; float Get(); };
 char __fastcall FUN_009b78c0(int this_, int dummy, int param_2, int param_3, int param_4);
-char __fastcall FUN_009b3850(int a, int dummy, void* b, void* c, int d);   // ComposeGaitFileName
 int  __fastcall FUN_009e5b40(int a, int dummy, void* b, int c, int d);
 int  __fastcall FUN_009e18c0(int a, int dummy, void* b, int c, int d);     // LoadGaitFile
 int  __fastcall FUN_009dbe10(int a, int dummy, int b, int c, int d);
@@ -3530,9 +3529,41 @@ creature_body_static_view& creature_body_static_view::operator=(
   return *this;
 }
 
-// @ 0x009b3850
-void __fastcall FUN_009b3850(void* self)
-{ (void)self; }
+namespace nSPCreatureAnim {
+struct GaitInst_s009b_77a0 {                       // creature_instance_data, by the members used here
+    char mPad000[0x2d5];
+    bool mIsEpic;                                  // +0x2d5
+    bool ComposeGaitFileName(char* out, const char* name, const char* suffix);
+};
+
+// @ 0x009b3850   "gait<name>" or "gait_epic<name>", with "_<suffix>" when there is one
+bool GaitInst_s009b_77a0::ComposeGaitFileName(char* out, const char* name, const char* suffix)
+{
+    char prefix[256];
+    bool ok = false;
+    if (out) {
+        if (!name) {
+            Sprintf8(out, "default");
+            ok = true;
+        } else {
+            if (suffix && strlen(suffix) == 0)
+                suffix = 0;
+            if (mIsEpic)
+                Sprintf8(prefix, "gait_epic");
+            else
+                Sprintf8(prefix, "gait");
+            if (suffix) {
+                Sprintf8(out, "%s%s_%s", prefix, name, suffix);
+                ok = true;
+            } else {
+                Sprintf8(out, "%s%s", prefix, name);
+                ok = true;
+            }
+        }
+    }
+    return ok;
+}
+}
 
 // @ 0x009b3920
 namespace nSPCreatureAnim {
@@ -4057,14 +4088,42 @@ static __declspec(noinline) void Bone_ComputeSegment(Solver* self, Solver* other
         *(float*)((char*)self + 0x450) * *(float*)((char*)self + 0x450)));
 }
 
+static __forceinline BoneSegVec3 BoneSeg_Cross(const BoneSegVec3& a, const BoneSegVec3& b)
+{
+    return BoneSegVec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+// Links a node to the middle of the chain below its root: the segments node -> middle -> root, the normal of the plane
+// they span (kept on the middle bone) and the direct vector from the node to its root.
 // @ 0x009b4ef0
-// Stand-in, NOT complete. Walk passes the WiggleAnim in eax and the element in one caller-cleaned stack slot;
-// the element is stored through once and the two helpers take self for both arguments.
 static __declspec(noinline) void Solver_UpdateSegment(WiggleAnim* self, void* p)
 {
-    *(uint32_t*)((char*)p + 0x444) = FUN_009b4d90((nSPCreatureAnim::creature_static_data_s009b_3e40*)self, (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)self);
-    Bone_ComputeSegment((Solver*)self, (Solver*)self);
-    Bone_ComputeSegment((Solver*)self, (Solver*)self);
+    WiggleElem* node = (WiggleElem*)p;
+    // folded-away write through &p: keeps the element argument on the stack, where Walk passes it
+    void** pp = &p;
+    int z = 0;
+    if (z)
+        *pp = 0;
+    node->other = (int)FUN_009b4d90((nSPCreatureAnim::creature_static_data_s009b_3e40*)self,
+        (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)node);
+    WiggleElem* bones = self->beg;
+    Solver* middle = (Solver*)((char*)bones + node->other * 0x468);
+    Solver* root = (Solver*)((char*)bones + node->root * 0x468);
+    Bone_ComputeSegment((Solver*)node, middle);
+    Bone_ComputeSegment(middle, root);
+    BoneSegVec3 normal = BoneSeg_Cross(*(BoneSegVec3*)((char*)middle + 0x448), *(BoneSegVec3*)((char*)node + 0x448));
+    *(float*)((char*)middle + 0x458) = normal.x;
+    *(float*)((char*)middle + 0x45c) = normal.y;
+    *(float*)((char*)middle + 0x460) = normal.z;
+
+    BoneSegVec3 t1;
+    BoneSegVec3 t2;
+    BoneSegVec3* pa = (BoneSegVec3*)FUN_0099c1a0(&t1, (char*)node + 0x118, (char*)node + 0x344);
+    BoneSegVec3 a = BoneSeg_AddV(*pa, *(BoneSegVec3*)&((Solver*)node)->mOffsetX);
+    BoneSegVec3* pb = (BoneSegVec3*)FUN_0099c1a0(&t2, (char*)root + 0x118, (char*)root + 0x344);
+    BoneSegVec3 b = BoneSeg_AddV(*pb, *(BoneSegVec3*)&root->mOffsetX);
+    *(float*)((char*)node + 0x458) = b.x - a.x;
+    *(float*)((char*)node + 0x45c) = b.y - a.y;
+    *(float*)((char*)node + 0x460) = b.z - a.z;
 }
 
 // @ 0x009b5080
@@ -4834,8 +4893,9 @@ void CA::Creature::update_part_states()
   }
 }
 
+// Every caller in retail pushes an eighth argument (0), which the function does not read.
 // @ 0x009b6450
-bool RayCastParts(const float* org, const float* dir, RC::Owner* obj, unsigned* pIndex, float* pT, float* pHit, float* pNormal)
+bool RayCastParts(const float* org, const float* dir, RC::Owner* obj, unsigned* pIndex, float* pT, float* pHit, float* pNormal, int)
 {
   float bestT = FLT_MAX;
   float bestN[3] = {0.0f, 0.0f, 0.0f};
@@ -4979,9 +5039,6 @@ void FUN_009b77a0(float* param_1, int param_2, int param_3, float* param_4, char
     param_1[2] = param_4[2];
 }
 
-namespace nSPCreatureAnim {
-struct GaitInst_s009b_77a0 { char FUN_009b3850(void* b, void* c, int d); };   // 0x009b3850, this = instance
-}
 struct S_009d0c80 { int Count() const; };
 class nSPCreatureAnimDynamics { public: void destroyLayers(); };
 namespace nSPCreatureAnim {
@@ -5019,12 +5076,12 @@ char __fastcall FUN_009b78c0(int param_1, int dummy, int param_2, int param_3, i
     using namespace nSPCreatureAnim;
     if (iVar4 != 7) {
         local_1a4 = 0;
-        char cVar1 = ((GaitInst_s009b_77a0*)param_1)->FUN_009b3850(local_1a0, local_1a8, param_3);
+        char cVar1 = ((GaitInst_s009b_77a0*)param_1)->ComposeGaitFileName(local_1a0, local_1a8, (const char*)param_3);
         if (cVar1 != 0) {
             local_1a4 = ((GaitRec_s009b_77a0*)(param_1 + 0x2f8))->FUN_009e18c0(local_1a0, ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet(), param_4);
         }
         if (local_1a4 == 0) {
-            cVar1 = ((GaitInst_s009b_77a0*)param_1)->FUN_009b3850(local_1a0, local_1a8, 0);
+            cVar1 = ((GaitInst_s009b_77a0*)param_1)->ComposeGaitFileName(local_1a0, local_1a8, 0);
             if (cVar1 != 0) {
                 local_1a4 = ((GaitRec_s009b_77a0*)(param_1 + 0x2f8))->FUN_009e18c0(local_1a0, ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet(), param_4);
             }

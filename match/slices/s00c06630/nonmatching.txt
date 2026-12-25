@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00c06d60   215 eastl depth-limited quicksort (median-of-three): complete; equiv WEAK (31.1%); pivot/partition code shape differs
 00c06f70   701 Simulator::cCreatureBase::Tick (tribe destroy tool): complete; equiv UNSUPPORTED (5 unresolved callees)

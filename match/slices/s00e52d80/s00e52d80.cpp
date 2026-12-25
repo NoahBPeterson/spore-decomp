@@ -17,7 +17,6 @@ extern "C" {
   int      __cdecl FUN_00e4fd30(char*);
   int      __cdecl FUN_00e530e0();
   void     __cdecl FUN_00e53340();
-  void     __cdecl FUN_00e53660(int, int);
   void     __cdecl FUN_00e53b40();
   void     __cdecl FUN_00e569b0();
   void     __cdecl FUN_00e82d10(int);
@@ -42,6 +41,7 @@ extern "C" {
   void     __cdecl FUN_00e3c6f0(bool, int);
   void     __cdecl SetTooltipText(void* w, const wchar_t* text, int a, int b);   // 0x00806de0
 }
+void FUN_00e53660(int flag, bool enable);
 
 extern char g_16b3c04[];
 extern char g_16b3c0c[];
@@ -149,7 +149,11 @@ struct cString17 {
   ~cString17();                                                             // 0x006b5240
   int Load(unsigned tableID, unsigned instanceID, const wchar_t* pDefault);  // 0x006b54b0
   const wchar_t* GetText();                                         // 0x006b55c0
-  unsigned mData[6];
+  unsigned mData[5];
+};
+struct MessageServer17 {                 // EA::Messaging::IServer
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+  virtual void MessagePost(unsigned id, int data, int ref);  // +0x14
 };
 // SP::cDirectPropertyList::SetBoolProperty
 struct cDirectPropertyList17 { void SetBoolProperty(unsigned id, bool v); };  // 0x006a17e0
@@ -386,7 +390,7 @@ void FUN_00e538b0(char flag) {
     ((cMessageServer_00e538b0*)SP_MessageServer())->MessageSend(0x5120264, 0, 0);
     void* w = SubWindow(FindWin(0x447060c));
     Vis(w, 1);
-    FUN_00e53660(2, 1);
+    FUN_00e53660(2, true);
   } else {
     ((cMessageServer_00e538b0*)SP_MessageServer())->MessageSend(0x574f0a6, 0, 0);
   }
@@ -395,8 +399,8 @@ void FUN_00e538b0(char flag) {
 // @ 0x00e53920
 void FUN_00e53920() {
   cCellGame17* pGame = CellGame17();
-  if (((char*)pGame)[0x515c] & 1) FUN_00e53660(1, 0);
-  else FUN_00e53660(1, 1);
+  if (((char*)pGame)[0x515c] & 1) FUN_00e53660(1, false);
+  else FUN_00e53660(1, true);
 }
 
 struct CellModeScreen { void Close(); }; // 0x00e19010
@@ -409,7 +413,7 @@ void FUN_00e53950(char flag) {
     (*(cSPUILayout17**)(*(char**)g_16b3c0c + 0x90))->SetVisibility(0);
     void* o = FUN_00b3d3f0_get();
     ((CellModeScreen*)o)->Close();
-    FUN_00e53660(2, 1);
+    FUN_00e53660(2, true);
   }
 }
 
@@ -421,7 +425,7 @@ void FUN_00e539c0() {
   (*(cSPUILayout17**)(*(char**)g_16b3c0c + 0x90))->SetVisibility(0);
   void* o = FUN_00b3d3f0_get();
   ((CellModeScreen*)o)->Close();
-  FUN_00e53660(2, 1);
+  FUN_00e53660(2, true);
 }
 
 // @ 0x00e53a20
@@ -444,8 +448,8 @@ void FUN_00e53a80() {
 
 // @ 0x00e53ad0
 void FUN_00e53ad0() {
-  if (FUN_00e00ac0()) FUN_00e53660(2, 1);
-  else FUN_00e53660(2, 0);
+  if (FUN_00e00ac0()) FUN_00e53660(2, true);
+  else FUN_00e53660(2, false);
 }
 
 // @ 0x00e53b00
@@ -655,46 +659,56 @@ void FUN_00e5ff70(float dt) {
 }
 
 // @ 0x00e53660
-void FUN_00e53660(int param_1, int param_2) {
+// SP::sSetPause: turns one of the two pause reasons (1 or 2) on or off, then brings the pause button, its tooltip, the
+// three render objects and the listeners in line with the reasons that remain.
+void FUN_00e53660(int flag, bool enable) {
   int state = CellGame17()->mField_515c;
-  int comb = param_2 ? (state | param_1) : (state & ~param_1);
+  int flags;
+  if (enable)
+    flags = state | flag;
+  else
+    flags = state & ~flag;
 
-  cString17 s;
-  void* w = FindWin(0xd305ca84);
-  unsigned loadId;
-  if (comb & 1) {
-    Vis(SubWindow(w), 1);
-    loadId = 0x655200d;
+  cString17 tooltip;
+  if (flags & 1) {
+    Vis(SubWindow(FindWin(0xd305ca84)), 1);
+    tooltip.Load(0xc0152a6d, 0x655200d, 0);
   } else {
-    Vis(SubWindow(w), 0);
-    loadId = 0xf81c278b;
+    Vis(SubWindow(FindWin(0xd305ca84)), 0);
+    tooltip.Load(0xc0152a6d, 0xf81c278b, 0);
   }
-  s.Load(0xc0152a6d, loadId, 0);
-  w = FindWin(0xd305ca84);
-  SetTooltipText(w, s.GetText(), -1, 1);
+  SetTooltipText(FindWin(0xd305ca84), tooltip.GetText(), -1, 1);
 
-  bool visArg;
-  if (comb) {
+  if (flags) {
     GfxVis(GfxObj17()->mpQ_161bc, 1);
     GfxVis(GfxObj17()->mpP_161b4, 1);
     GfxVis(GfxObj17()->mpR_161c8, 1);
-    visArg = (comb == 1);
   } else {
     GfxVis(GfxObj17()->mpQ_161bc, 0);
     GfxVis(GfxObj17()->mpP_161b4, 0);
     GfxVis(GfxObj17()->mpR_161c8, 0);
-    visArg = false;
   }
-  g_15fd918->SetBoolProperty(0x387d0a8, visArg);
+  if (flags == 1)
+    g_15fd918->SetBoolProperty(0x387d0a8, true);
+  else
+    g_15fd918->SetBoolProperty(0x387d0a8, false);
 
-  void* ms = EA_Messaging_GetServer();
-  if (param_1 == 2) {
-    (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x3867294, param_2 ? 1 : 0, 0);
-  } else if (param_1 == 1) {
-    (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x546bbb8, param_2 ? 1 : 0, 0);
-    (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x3867294, param_2 ? 1 : 0, 0);
+  MessageServer17* server = (MessageServer17*)EA_Messaging_GetServer();
+  if (flag == 2) {
+    if (enable)
+      server->MessagePost(0x3867294, 1, 0);
+    else
+      server->MessagePost(0x3867294, 0, 0);
+  } else if (flag == 1) {
+    if (enable) {
+      server->MessagePost(0x546bbb8, 1, 0);
+      server->MessagePost(0x3867294, 1, 0);
+    } else {
+      server->MessagePost(0x546bbb8, 0, 0);
+      server->MessagePost(0x3867294, 0, 0);
+    }
   }
-  CellGame17()->mField_515c = comb;
+  CellGame17()->mField_515c = flags;
 }
 // --- equivalence checker address annotations
 

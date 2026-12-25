@@ -2329,12 +2329,33 @@ namespace eastl {
     T& operator*() const;                                              // 0x5658b0
     DequeIterator2& operator--();                                      // 0x5692d0
     DequeIterator2& operator++();
+    DequeIterator2& operator+=(int n);                                 // 0x56a270
     void SetSubarray(T** pCurrentArrayPtr);                            // 0x569340
   };
   template<class T> inline int operator-(const DequeIterator2<T>& a, const DequeIterator2<T>& b)
   {
     return ((int)DequeIterator2<T>::kSubarraySize * ((a.mpCurrentArrayPtr - b.mpCurrentArrayPtr) - 1)) +
            (a.mpCurrent - a.mpBegin) + (b.mpEnd - b.mpCurrent);
+  }
+  template<class T> DequeIterator2<T>& DequeIterator2<T>::operator+=(int n)
+  {
+    const int subarrayPosition = (mpCurrent - mpBegin) + n;
+
+    if((size_t)subarrayPosition < (size_t)kSubarraySize)
+        mpCurrent += n;
+    else
+    {
+        const int subarrayIndex = ((16777216 + subarrayPosition) / kSubarraySize) - (16777216 / kSubarraySize);
+        SetSubarray(mpCurrentArrayPtr + subarrayIndex);
+        mpCurrent = mpBegin + (subarrayPosition - (subarrayIndex * kSubarraySize));
+    }
+    return *this;
+  }
+  template<class RI> inline int distance_impl(RI first, RI last) { return last - first; }
+  template<class I> int distance(I first, I last)                      // 0x56a090
+  {
+    ScratchSlots<1>();
+    return eastl::distance_impl(first, last);
   }
   template<class T> class deque2 {
   public:
@@ -2374,10 +2395,9 @@ namespace eastl {
     iterator upper_bound(const T& value);
     pair<iterator, bool> insert(const T& value);
   };
-  template<class FI, class T, class Compare> FI upper_bound(FI first, FI last, const T& value, Compare compare); // 0x569380
   template<class T, class C> typename deque_multiset<T,C>::iterator deque_multiset<T,C>::upper_bound(const T& value)
   {
-    return eastl::upper_bound(begin(), end(), value, mCompare);
+    return eastl::lower_bound(begin(), end(), value, mCompare);        // 0x569380
   }
   template<class T, class C> pair<typename deque_multiset<T,C>::iterator, bool> deque_multiset<T,C>::insert(const T& value)
   {
@@ -2958,7 +2978,8 @@ template hashtable<UIntPair>::node_type* hashtable<UIntPair>::DoAllocateNode(con
 template hashtable<UIntPair>::node_type** hashtable<UIntPair>::DoAllocateBuckets(unsigned);
 
 // ---------------------------------------------------------------------- deque
-struct Pod8 { uint32_t a, b; };
+struct Pod8 { float mKey; uint32_t mValue; };
+inline bool operator<(const Pod8& a, const Pod8& b) { return a.mKey < b.mKey; }
 template<> eastl::DequeIterator2<Pod8>::DequeIterator2(const DequeIterator2& x, Decrement);
 // @ 0x005676a0
 template deque2<Pod8>::iterator deque2<Pod8>::insert(deque2<Pod8>::iterator, const Pod8&);
@@ -2966,6 +2987,26 @@ template deque2<Pod8>::iterator deque2<Pod8>::insert(deque2<Pod8>::iterator, con
 template void deque2<Pod8>::DoPopBack();
 // @ 0x005677f0
 template DequeIterator2<Pod8>& DequeIterator2<Pod8>::operator++();
+// @ 0x00569380
+template<> DequeIterator2<Pod8> eastl::lower_bound(DequeIterator2<Pod8> first, DequeIterator2<Pod8> last, const Pod8& value, less<Pod8> compare)
+{
+    int d = eastl::distance(first, last);
+    ScratchSlots<12>();
+    while(d > 0)
+    {
+        DequeIterator2<Pod8> i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if(compare(*i, value))
+        {
+            first = ++i;
+            d -= d2 + 1;
+        }
+        else
+            d = d2;
+    }
+    return first;
+}
 // @ 0x00567860
 template deque_multiset<Pod8>::iterator deque_multiset<Pod8>::upper_bound(const Pod8&);
 
