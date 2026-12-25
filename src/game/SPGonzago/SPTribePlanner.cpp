@@ -2610,6 +2610,81 @@ void __stdcall FUN_00ce2c70(PlannerGroup* pFirst, PlannerGroup* pLast)
     }
 }
 
+struct IPlanPropertyManager {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10)
+    virtual bool GetPropertyList(uint32_t uInstance, uint32_t uGroup, void** ppOut);   // +0x2c
+    VSLOT(12) VSLOT(13) VSLOT(14) VSLOT(15) VSLOT(16) VSLOT(17)
+    virtual bool GetPropertyListIDs(uint32_t uGroup, void* pIds);                      // +0x48
+};
+struct IRefCounted_s00ce_2d20 { virtual void AddRef(); virtual void Release(); };
+struct PlanPropertyList {                               // AutoRefCount<cPropertyList>
+    IRefCounted_s00ce_2d20* mpObject;
+    PlanPropertyList() : mpObject(0) {}
+    ~PlanPropertyList() { if (mpObject) mpObject->Release(); }
+    PlanPropertyList& operator=(const PlanPropertyList& x) { return operator=(x.mpObject); }
+    PlanPropertyList& operator=(IRefCounted_s00ce_2d20* pObject)
+    {
+        if (pObject != mpObject) {
+            IRefCounted_s00ce_2d20* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    void** AsPPVoidParam()
+    {
+        if (mpObject) {
+            IRefCounted_s00ce_2d20* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return (void**)&mpObject;
+    }
+};
+struct PlanIds {                                        // sp_vector<uint32_t>
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t  mAllocator[2];
+    PlanIds() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~PlanIds() { if (mpBegin && ((int32_t*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct PlanTuning {                                     // the mapped value of the plan table
+    uint8_t          mValues[0x40];                     // +0x00
+    PlanPropertyList mPropertyList;                     // +0x40
+};
+struct PlanTuningNode {
+    uint32_t        mTribeId;                           // +0x00
+    PlanTuning      mTuning;                            // +0x04
+    PlanTuningNode* mpNext;                             // +0x48
+};
+struct PlanTuningIterator {
+    PlanTuningNode*  mpNode;
+    PlanTuningNode** mpBucket;
+    PlanTuningIterator(PlanTuningNode* pNode, PlanTuningNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    PlanTuningIterator(PlanTuningNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    PlanTuningIterator(const PlanTuningIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+inline PlanTuningNode* FindPlanNode(PlanTuningNode* pNode, uint32_t uKey)
+{
+    for (; pNode; pNode = pNode->mpNext) {
+        if (uKey == pNode->mTribeId)
+            return pNode;
+    }
+    return 0;
+}
+__forceinline PlanTuningIterator FindPlanTuning(const uint32_t& uKey)
+{
+    const uint32_t uBucket = uKey % g_planCfgBucketCount;
+    PlanTuningNode** const pBuckets = (PlanTuningNode**)g_planCfgBuckets;
+    PlanTuningNode* const pNode = FindPlanNode(pBuckets[uBucket], uKey);
+    return pNode ? PlanTuningIterator(pNode, pBuckets + uBucket) : PlanTuningIterator(pBuckets + g_planCfgBucketCount);
+}
+struct PlanTuningTable { PlanTuning& operator[](const uint32_t& uKey); };                // 0x00ce0ed0
+
 // @ 0x00ce2d20
 namespace SP {
 cTribePlanConfiguration_s00ce_2330 * GetTribePlanConfiguration(unsigned int uTribeId)
@@ -2626,56 +2701,27 @@ cTribePlanConfiguration_s00ce_2330 * GetTribePlanConfiguration(unsigned int uTri
     }
 
     if (g_planCfgBuilt == 0) {
-        uint32_t* pArrayBegin = 0;
-        uint32_t* pArrayEnd = 0;
-        IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
-        pm->GetAllProperties(0x72d02c25, &pArrayBegin);
-
-        void* pValue = 0;
-        uint32_t* pCur = pArrayBegin;
-        while (pCur != pArrayEnd) {
-            uint32_t uKey = *pCur;
-            if (pValue != 0) {
-                void* pOld = pValue;
-                pValue = 0;
-                (*(void (__thiscall**)(void*))(*(int*)pOld + 4))(pOld);
+        PlanIds ids;
+        IPlanPropertyManager* const pManager = (IPlanPropertyManager*)SP::PropertyManager();
+        pManager->GetPropertyListIDs(0x72d02c25, &ids);
+        PlanPropertyList properties;
+        for (uint32_t* it = ids.mpBegin, * const end = ids.mpEnd; it != end; ++it) {
+            const uint32_t uValue = *it;
+            const uint32_t uKey = uValue;
+            if (pManager->GetPropertyList(uValue, 0x72d02c25, properties.AsPPVoidParam())) {
+                PlanTuning& tuning = (*(PlanTuningTable*)g_planTable)[uKey];
+                tuning.mPropertyList = properties;
+                LoadTuning((cTribePlanConfiguration_s00ce_2330*)&tuning);
             }
-            if (pm->GetProperty(uKey, 0x72d02c25, &pValue)) {
-                cTribePlanConfiguration_s00ce_2330* pConfig =
-                    (cTribePlanConfiguration_s00ce_2330*)FUN_00ce0ed0((PlanConfigTable*)g_planTable, 0, &uKey);
-                void* pOldList = pConfig->mpPropertyList;
-                if (pValue != pOldList) {
-                    if (pValue != 0)
-                        (*(void (__thiscall**)(void*))*(int*)pValue)(pValue);
-                    pConfig->mpPropertyList = pValue;
-                    if (pOldList != 0)
-                        (*(void (__thiscall**)(void*))(*(int*)pOldList + 4))(pOldList);
-                }
-                LoadTuning((cTribePlanConfiguration_s00cd_fea0*)pConfig);
-            }
-            ++pCur;
         }
-        if (pValue != 0)
-            (*(void (__thiscall**)(void*))(*(int*)pValue + 4))(pValue);
-        if (pArrayBegin != 0 && ((int32_t*)pArrayBegin)[-1] != 0)
-            operator delete[](pArrayBegin);
     }
 
-    PlanConfigNode* pNode = (PlanConfigNode*)g_planCfgBuckets[uTribeId % g_planCfgBucketCount];
-    PlanConfigNode* pSentinel = (PlanConfigNode*)g_planCfgBuckets[g_planCfgBucketCount];
-    PlanConfigNode* pFound = pNode;
-    while (pFound != 0) {
-        if (uTribeId == pFound->mTribeId)
-            break;
-        pFound = pFound->mpNext;
-    }
-    if (pFound == 0)
-        pFound = pSentinel;
-    if (pFound != pSentinel)
-        return &pFound->mConfiguration;
+    PlanTuningNode* const pNode = FindPlanTuning(uTribeId).mpNode;
+    if (pNode != ((PlanTuningNode**)g_planCfgBuckets)[g_planCfgBucketCount])
+        return (cTribePlanConfiguration_s00ce_2330*)&pNode->mTuning;
     return 0;
 }
-}  // namespace SP
+}
 
 // @ 0x00ce2ee0
 cTribePlanConfiguration_s00ce_2330* cTribePlanData_s00ce_2330::GetConfiguration()
@@ -2685,40 +2731,40 @@ cTribePlanConfiguration_s00ce_2330* cTribePlanData_s00ce_2330::GetConfiguration(
     return mpConfiguration;
 }
 
+inline PlannerGroup* FindPlans(cTribePlanner_s00ce_2330* pPlanner, const uint32_t& uKey)       // vector_map::find
+{
+    PlannerGroup* const pEnd = pPlanner->mpPlansEnd;
+    PlannerGroup* const pFirst = LowerBound(pPlanner->mpPlansBegin, pEnd, &uKey, pPlanner->mPlansCompare);
+    PlannerGroup* const pLast = (pFirst != pEnd && !(uKey < pFirst->mPlanType)) ? pFirst + 1 : pFirst;
+    return pFirst != pLast ? pFirst : pEnd;
+}
+
 // @ 0x00ce2f00
 uint32_t FindFirstEligiblePlanStep(cTribePlannerContext_s00ce_2330* pContext, uint32_t uKey, char bIgnore)
 {
-    cTribePlanner_s00ce_2330* pPlanner = pContext->mpTribePlanner;
-    PlannerGroup* pPlansEnd = pPlanner->mpPlansEnd;
-    PlannerGroup* pFound = LowerBound(pPlanner->mpPlansBegin, pPlansEnd, &uKey, pPlanner->mPlansCompare);
-    PlannerGroup* pGroup = pPlansEnd;
-    if (pFound != pPlansEnd && pFound->mPlanType <= uKey && pFound != pFound + 1)
-        pGroup = pFound;
-
-    if (pGroup == pPlansEnd)
-        return 0xffffffffu;
-
-    cTribePlanData_s00ce_2330* pStepBegin = pGroup->mSteps.mpBegin;
-    cTribePlanData_s00ce_2330* pStepEnd = pGroup->mSteps.mpEnd;
-    uint32_t uCount = (uint32_t)(pStepEnd - pStepBegin);
-    for (uint32_t uIndex = 0; uIndex < uCount; ++uIndex) {
-        cTribePlanData_s00ce_2330* pStep = pStepBegin + uIndex;
-        if (pStep->mpConfiguration == 0)
-            pStep->mpConfiguration = SP::GetTribePlanConfiguration(pStep->mID);
-        cTribePlanConfiguration_s00ce_2330* pConfig = pStep->mpConfiguration;
-        if ((pStep->mFrequency == 0xffffffffu || pStep->mFrequency != 0)
-            && pStep->mbCheck != 0
-            && ((pConfig->mMinRelationshipToTarget == -1 && pConfig->mMaxRelationshipToTarget == -1)
-                || (pConfig->mMinRelationshipToTarget <= pContext->mAttitudeToTarget
-                    && pContext->mAttitudeToTarget <= pConfig->mMaxRelationshipToTarget))
-            && (((pConfig->mNumRequiredAdults <= pContext->mNumAdults
-                  || pContext->mMaxAdults < pConfig->mNumRequiredAdults)
+    cTribePlanner_s00ce_2330* const pPlanner = pContext->mpTribePlanner;
+    PlannerGroup* const pGroup = FindPlans(pPlanner, uKey);
+    if (pGroup != pPlanner->mpPlansEnd) {
+        const uint32_t uCount = (uint32_t)(pGroup->mSteps.mpEnd - pGroup->mSteps.mpBegin);
+        for (uint32_t uIndex = 0; uIndex < uCount; ++uIndex) {
+            cTribePlanData_s00ce_2330& step = pGroup->mSteps.mpBegin[uIndex];
+            const cTribePlanConfiguration_s00ce_2330* const pConfig = step.GetConfiguration();
+            if (step.mFrequency != 0xffffffffu && step.mFrequency <= 0)
+                continue;
+            if (!step.mbCheck)
+                continue;
+            if ((pConfig->mMinRelationshipToTarget != -1 || pConfig->mMaxRelationshipToTarget != -1)
+                && (pConfig->mMinRelationshipToTarget > pContext->mAttitudeToTarget
+                    || pConfig->mMaxRelationshipToTarget < pContext->mAttitudeToTarget))
+                continue;
+            if (((pConfig->mNumRequiredAdults <= pContext->mNumAdults || pConfig->mNumRequiredAdults > pContext->mMaxAdults)
                  && pConfig->mRequiredFood <= pContext->mCurrentFood
                  && (pContext->mToolsMask & pConfig->mRequiredTools) == pConfig->mRequiredTools
                  && pConfig->mMinTargetPopulation <= pContext->mTargetPopulation
-                 && pContext->mTargetPopulation <= pConfig->mMaxTargetPopulation)
-                || bIgnore == 0))
-            return uIndex;
+                 && pConfig->mMaxTargetPopulation >= pContext->mTargetPopulation)
+                || !bIgnore)
+                return uIndex;
+        }
     }
     return 0xffffffffu;
 }

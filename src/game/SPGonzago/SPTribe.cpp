@@ -7753,53 +7753,59 @@ template <typename RandomAccessIterator, typename Compare> inline void sort(Rand
 }
 }  // namespace eastl
 
+struct TribeChatArea {                 // cTribeChatArea
+    cSPVector3 mPosition;              // +0x00
+    float      mRadius;                // +0x0c
+    bool       mbInUse;                // +0x10
+};
+struct TribeChatAreas : SpVector<cTribeChatArea_s00c9_47d0> {
+    void Clear()
+    {
+        cTribeChatArea_s00c9_47d0* const end = mpEnd;
+        cTribeChatArea_s00c9_47d0* const begin = mpBegin;
+        copy_Rec20(end, end, begin);
+        mpEnd -= (end - begin);
+    }
+    TribeChatArea& Area(int i) { return (TribeChatArea&)mpBegin[i]; }
+};
+struct TribeGround : TribeHead, SP::cSpatialObject {
+    char padSpatial[0x294 - 0x120 - sizeof(SP::cSpatialObject)];
+    TribeChatAreas mChatAreas;           // +0x294
+    char pad2a8[0x2d4 - 0x2a8];
+    const SP::cPropertyList* mpPropList; // +0x2d4
+    char pad2d8[0x558 - 0x2d8];
+    ::cReservationGrid mRGrid;           // +0x558
+};
+
 // @ 0x00c95af0
 void SP::cTribe_s00c9_5980::SetupChatAreas()
 {
-    if (!mpTools_2d4) return;
-    (void)mpChatAreas_298;
-    (void)mfScale_268;
-    (void)mTimer_510;
-    (void)mpVec1904_begin;
-    (void)mpVec1904_end;
-    (void)mpStructVec_370;
+    const void* const kChatAreaReservation = (const void*)0x60ba14a;
+    if (!mpTools_2d4)
+        return;
 
-    void* id = FUN_00cc7070(0x60ba14a);
-    FUN_00cc8350((void*)(size_t)0);
-    (void)id;
+    TribeGround* const self = (TribeGround*)this;
+    self->mRGrid.RemoveReservedByID(self->mRGrid.GetReservedList(), kChatAreaReservation);
+    self->mChatAreas.Clear();
 
-    int local_40 = 0;
-    int local_34 = 0;
-    GetPropertyAsVector3Array_006a0990(mpTools_2d4, 0x5786667, &local_40, (const cSPVector3**)&local_34);
-
-    void* planet = SP::PlanetModel();
-    (void)planet;
-
-    ((SpVector<cTribeChatArea_s00c9_47d0>*)((uchar*)this + 0x294))->resize(local_40);
-
-    for (int i = 0; i < local_40; ++i) {
-        uchar* area = (uchar*)(size_t)mpChatAreas_294 + i * 0x14;
-        area[0x10] = 0;
-        *(float*)(area + 0) = 0.0f;
-        *(float*)(area + 4) = 0.0f;
-        *(float*)(area + 8) = 0.0f;
-        *(float*)(area + 0xc) = *(float*)(area + 8);
-        *(float*)(area + 8) = 0.0f;
-
-        float tmp[3];
-        float* pf = (float*)FUN_0059aed0(tmp, area, (void*)(size_t)mpHandle_260);
-        (void)pf;
-
-        float p[3];
-        p[0] = tmp[0]; p[1] = tmp[1]; p[2] = tmp[2];
-        float surf[3];
-        FUN_00b815a0(surf, p);
-        *(float*)(area + 0) = surf[0];
-        *(float*)(area + 4) = surf[1];
-        *(float*)(area + 8) = surf[2];
-
-        void* id2 = FUN_00cc7070(0x60ba14a);
-        FUN_00cc8350(id2);
+    int count = 0;
+    cSPVector3* places = 0;
+    if (SP::GetPropertyAsVector3Array((const SP::cPropertyList*)mpTools_2d4, 0x5786667, &count, (float**)&places)) {
+        cPlanetModel_s00c9_a080* const planet = PlanetModel_s00c9_a080();
+        SP::cSpatialObject* const spatial = (SP::cSpatialObject*)((char*)this + 0x120);
+        const cSPVector3& center = spatial->GetPosition();
+        const Quaternion& orientation = (const Quaternion&)spatial->GetOrientation();
+        self->mChatAreas.resize(count);
+        for (int i = 0; i < count; ++i) {
+            TribeChatArea& area = self->mChatAreas.Area(i);
+            area.mbInUse = false;
+            area.mPosition = places[i];
+            area.mRadius = area.mPosition.z;
+            area.mPosition.z = 0.0f;
+            cSPVector3 rotated;
+            area.mPosition = planet->DirectionToSurfacePosition((const RwVector3&)*(RwVector3*)FUN_0059aed0(&rotated, &area.mPosition, &orientation) + (const RwVector3&)center);
+            self->mRGrid.AddReserved(self->mRGrid.GetReservedList(), (const SP::Vec3*)&area.mPosition, area.mRadius, kChatAreaReservation);
+        }
     }
 }
 
