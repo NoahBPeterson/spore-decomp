@@ -8497,7 +8497,7 @@ virtual void v64();
     void BuildGames();                                     // 0x00df9230
     __declspec(noinline) void ResetGames();                                     // 0x00df95d0
     int  LoadGameRange(cGameInfo_s00df_8730* first, int count);        // 0x00df7ce0, returns how many it filled in
-    void LoadSavedGames(cGameInfo_s00df_8730* first, int count);       // 0x00df7f60
+    int  LoadSavedGames(cGameInfo_s00df_8730* first, int count);       // 0x00df7f60
     void SetupRolloverStarEffects();                        // 0x00df8330
 
     sp_vector_s00df_8730<cGameInfo_s00df_8730> mGames;                           // +0x08
@@ -18267,9 +18267,87 @@ int cGalaxyGameEntryScreen_s00df_8730::LoadGameRange(cGameInfo_s00df_8730* first
     return found;
 }
 
+extern "C" void* __fastcall FUN_00bba790(void* star, int);                                             // 0x00bba790
+struct cStarRecord_s00bb_9af0 { bool TestFlag(unsigned int flag); };                                   // 0x00bb9af0
+struct MC_s00bb_9b80 { void* f_00bb9b80(); };                                                          // 0x00bb9b80
+struct StarState_00df7f60 {                                                                            // two getters retail's linker folded with others
+    int  FUN_00bb9ae0();                                                                               // 0x00bb9ae0
+    bool FUN_00bb9b20();                                                                               // 0x00bb9b20
+};
+struct cGamePersistence_00df7f60 { bool FUN_00b275a0(const wchar_t* path, int* major, int* minor); };  // 0x00b275a0
+extern const wchar_t* g_saveExtension_015689a8;                                                        // 0x015689a8  L".spo"
+extern const int g_saveVersionMajor_0145f8d4;                                                          // 0x0145f8d4  37
+extern const int g_saveVersionMinor_0145f8d8;                                                          // 0x0145f8d8  3
+__declspec(noalias) GameString_00df7ce0 operator+(const GameString_00df7ce0& a, const wchar_t* b);                         // 0x0057cba0
+struct SavedGameName_00df7f60 { char mPad[0x18]; GameString_00df7ce0 mPath; };                         // +0x18
+struct SavedGameNames_00df7f60 { SavedGameName_00df7f60** mpBegin; SavedGameName_00df7f60** mpEnd; };
+struct SavedGame_00df7f60 : NewGame_00df7ce0 {
+    GameKey_00df7ce0& Captain() { return *(GameKey_00df7ce0*)&mWords3c[0]; }                           // +0x3c
+    int& Profile() { return mWords3c[3]; }                                                             // +0x48
+    int& Version() { return mWords8c[0]; }                                                             // +0x8c
+};
+struct SavedStars_00df7f60 { char mPad[0xf0]; GameStars_00df7ce0 mStars; };                            // SP::cStarManager, +0xf0
+
 // @ 0x00df7f60
-void __cdecl GetSavedGames()
+// Fills in the games that have been started, one for each of the player's stars.
+int cGalaxyGameEntryScreen_s00df_8730::LoadSavedGames(cGameInfo_s00df_8730* first, int count)
 {
+    (void)count;
+    SavedGame_00df7f60 game;
+    game.mbSaved = true;
+    const GameKey_00df7ce0 defaultIcon = { 0x6837044, 0x2f7d0004, 0x2605ba3 };
+    game.mIconKey = defaultIcon;
+    game.mType = 5;
+    game.mbVisibleInGalaxy = true;
+    const GameStars_00df7ce0& stars = ((SavedStars_00df7f60*)::SP::StarManager())->mStars;
+    const int found = stars.mpEnd - stars.mpBegin;
+    int i;
+    for (i = 0; i < found; ++i) {
+        GameStar_00df7ce0* const star = ((SavedStars_00df7f60*)::SP::StarManager())->mStars.mpBegin[i];
+        const SavedGameNames_00df7f60& names = *((SavedGameNames_00df7f60* (__thiscall*)(void*))&FUN_00bba790)(star);
+        if (names.mpBegin != names.mpEnd)
+            game.mPath = names.mpBegin[0]->mPath;
+        game.mIndex = i;
+        game.mStarLocation = *star->GetPosition();
+        game.mStarID = ((GetStarID_00df7ce0)&ba5650::FUN_00ba6230)(::SP::StarManager(), star);
+        if (((cStarRecord_s00bb_9af0*)star)->TestFlag(0x80))
+            game.mType = 0;
+        else
+            game.mType = ((StarState_00df7f60*)star)->FUN_00bb9ae0();
+        if (((StarState_00df7f60*)star)->FUN_00bb9b20()) {
+            const GameKey_00df7ce0 none = { 0, 0, 0 };
+            game.Captain() = none;
+            game.Profile() = 0;
+        } else {
+            game.Captain() = *(const GameKey_00df7ce0*)((MC_s00bb_9b80*)star)->f_00bb9b80();
+            game.Profile() = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((const EA::ResourceMan::Key&)game.Captain());
+            game.Captain().mType = 0x2f7d0004;
+        }
+
+        EA::AutoRefCount<SP::cPropertyList> list;
+        if (((SP::cIPropertyManager*)::SP::PropertyManager())->GetPropertyList(((SP::cStarRecord*)star)->GetStarterWorldID(), 0xe38475d9, &list.AsOutParam())) {
+            const GameKey_00df7ce0 icon = { ReadIcon_00df7ce0(list.mpObject), 0x2f7d0004, 0x2e9a2ca };
+            game.mIconKey = icon;
+        }
+
+        if (game.mbSaved) {
+            const GameString_00df7ce0 path(game.mPath + g_saveExtension_015689a8);
+            int major, minor;
+            if (((cGamePersistence_00df7f60*)::SP::GamePersistenceManager())->FUN_00b275a0(path.mpBegin, &major, &minor)) {
+                if (major == g_saveVersionMajor_0145f8d4 && minor == g_saveVersionMinor_0145f8d8)
+                    game.Version() = 0;
+                else
+                    game.Version() = 1;
+            } else {
+                if (major == 0 && minor == 0)
+                    game.Version() = 3;
+                else
+                    game.Version() = 2;
+            }
+        }
+        first[i] = (const cGameInfo_s00df_8730&)game;
+    }
+    return i;
 }
 
 // @ 0x00df82d0
