@@ -9,10 +9,14 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cSPTimer.h"
 #include "SP/cLocomotiveObject.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 struct Vec3f;
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
     void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
@@ -227,7 +231,7 @@ virtual void v07c();
 };
 }
 namespace SP {
-bool __cdecl PATROL_TOOFAR_Decide(cBehaviorActor* pActor, int param, int32_t* pResult); // 0x00d6f430
+float __cdecl PATROL_TOOFAR_Decide(cBehaviorActor* pActor, int, int, uint32_t flags); // 0x00d6f430
 }
 // ---- items of slice s00d6f1c0 end
 
@@ -962,14 +966,59 @@ void __fastcall FUN_00d6f1c0(cBehaviorActor* this_, int unused)
 }
 }  // namespace SP
 
-// @ 0x00d6f430
 namespace SP {
-bool __cdecl PATROL_TOOFAR_Decide(cBehaviorActor* pActor, int param, int32_t* pResult)
+class cPropertyList;
+float GetPropertyFloat(const cPropertyList* list, uint32_t key, float defaultValue);  // 0x004e1c70
+class cCreatureModeStrategy;
+extern cCreatureModeStrategy* g_CreatureModeStrategy;  // 0x0169e294
+// The part of the creature mode's strategy this file reads.
+struct cCreatureModeProperties {
+    uint8_t mPad000[0xb4];
+    const cPropertyList* mpProperties;                  // +0xb4
+};
+// The creature's locomotion part (+0xc0).
+struct cPatrolLocomotion {
+    PV8 PV2 PV
+    virtual const Vector3& GetPosition();               // +0x2c
+    PV8 PV8 PV
+    virtual float GetFootprintRadius();                 // +0x74
+};
+struct cPatrolHerd {
+    uint8_t mPad000[0x108];
+    float mPatrolRadius;                                // +0x108
+    const Vector3& GetPosition() { return *(const Vector3*)((cNearNoun*)this)->GetPosition(); }
+};
+struct cPatrolCreature {
+    uint8_t mPad000[0xc0];
+    cPatrolLocomotion mLocomotion;                      // +0xc0
+    uint8_t mPad0c4[0xb4c - 0xc4];
+    Holder* mpBehavior;                                 // +0xb4c
+    uint8_t mPadb50[0xfc0 - 0xb50];
+    uint8_t mPatrolTimer[0x20];                         // +0xfc0 (SP::cSPTimer)
+    cPatrolHerd* GetHerd() { return (cPatrolHerd*)((COps_s00c0_4590*)this)->FUN_00c04590(); }
+};
+static inline const float& Max(const float& a, const float& b) { return a > b ? a : b; }
+
+// @ 0x00d6f430
+float __cdecl PATROL_TOOFAR_Decide(cBehaviorActor* pActor, int, int, uint32_t flags)
 {
-    (void)pActor;
-    (void)param;
-    if (pResult)
-        *pResult = 0;
-    return true;
+    if (flags & 0x8400)
+        return 0.0f;
+    cPatrolCreature* self = (cPatrolCreature*)pActor;
+    cPatrolHerd* herd = self->GetHerd();
+    float radius = self->mLocomotion.GetFootprintRadius() * 2.0f + Max(30.0f, herd->mPatrolRadius);
+    const Vector3& home = herd->GetPosition();
+    const Vector3& position = self->mLocomotion.GetPosition();
+    cSPVector3 d(position.x - home.x, position.y - home.y, position.z - home.z);
+    if (d.y * d.y + d.x * d.x + d.z * d.z < radius * radius)
+        return 0.0f;
+    const cPropertyList* properties = ((cCreatureModeProperties*)g_CreatureModeStrategy)->mpProperties;
+    float delay = GetPropertyFloat(properties, 0x4bae2a99, 10.0f);
+    if (self->mpBehavior->mStimuli.Find(0x400, 0))
+        return 0.0f;
+    float seconds = (float)((cSPTimer*)self->mPatrolTimer)->GetElapsedTime() * 0.001f;
+    if (!(delay >= seconds))
+        return 1.0f;
+    return 0.0f;
 }
 }  // namespace SP
