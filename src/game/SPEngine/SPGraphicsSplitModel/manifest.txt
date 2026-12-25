@@ -64,3 +64,9 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?ConvertPartsToTwo3@Builder@@QAEXPAUPartLists@@@Z  007a37a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?UninitCopyRecs2@@YA?AUUShortVecRecIter@@U1@00Ufalse_type_a9d0@@@Z  0079b1c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?push_back@SplitSectionVector@@QAEXXZ  0079fe20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?CompileSplitModelElement@@YAXPAUPairVec@@PAUSubmeshRef@@@Z  0079b6b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  __unwindfunclet$?FUN_0079fd20@@YA?AUIndexedRefs@@ABUCountedRefs_0079fd20@@@Z$0  01213bb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  __unwindfunclet$?push_back@SplitSectionVector@@QAEXXZ$0  01213be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  __unwindfunclet$?ConvertPartsToTwo1@Builder@@QAEXPAUPartLists@@@Z$0  01213d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?AddVertex@SplitCtx@@QAEXHH@Z  0079b4b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?AddEdge@SplitCtx@@QAEXHHHM@Z  0079b520  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

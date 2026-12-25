@@ -1,0 +1,1 @@
+../src/game/RenderWare/rwstringn.cpp  ?rw_stdc_StringnCopy@@YAPADPADPBDH@Z  011eba20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

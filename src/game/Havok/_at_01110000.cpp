@@ -7089,14 +7089,27 @@ struct MoppChainNode_s0111_e2c0
 {
 	MoppChainNode_s0111_e2c0* m_parent;   // +0
 	uint8_t  m_b04;                       // +4
-	uint8_t  m_pad05[7];
+	uint8_t  m_pad05[3];
+	int32_t  m_level;                     // +8  (name guessed)
 	float    m_key;                       // +0xc
 	uint32_t m_copies[5];                 // +0x10..+0x24
 	int32_t  m_i24;                       // +0x24
 	int32_t  m_i28;                       // +0x28
 	int32_t  m_nAxes;                     // +0x2c
 	int32_t  m_pad30[2];                  // +0x30
-	uint32_t m_scratch[32];               // +0x38..+0xb8
+	union
+	{
+		uint32_t m_scratch[32];           // +0x38..+0xb8
+		struct                            // member names guessed from assembleNode
+		{
+			uint8_t m_isAssembled;        // +0x38
+			uint8_t m_isVisited;          // +0x39
+			uint8_t m_pad3a[2];
+			uint8_t m_wantsSubdivision;   // +0x3c
+			uint8_t m_pad3d[0x1f];
+			int32_t m_codePosition;       // +0x5c  writer position after this node's code
+		};
+	};
 	uint32_t m_iB8;                       // +0xb8
 	float    m_fbc;                       // +0xbc
 	uint32_t m_u_c0;                      // +0xc0
@@ -7308,7 +7321,18 @@ void MoppPriorityQueue::popAbove(float threshold)
 // ---- MOPP compiler tree walk (slice s0111e2c0) ----
 struct MoppChunk_s0111_e2c0
 {
-	int32_t m_w[0x18];
+	union
+	{
+		int32_t m_w[0x18];
+		struct                                                                       // member names guessed from assembleNode
+		{
+			int32_t m_level;                                                         // +0
+			uint8_t m_isRetrying;                                                    // +4
+			uint8_t m_pad05[3];
+			int32_t m_pad08[11];
+			int32_t m_terminalOffset;                                                // +0x34
+		};
+	};
 	__forceinline void snapBounds();                                                  // 0x0111ce00
 	__forceinline void setFromFloatBox(MoppChainNode_s0111_e2c0* node, const float* xform);  // 0x0111d2b0
 	__forceinline void computeShift();                                                // 0x0111d340
@@ -7359,7 +7383,6 @@ struct MoppCompiler_s0111_e2c0
 	__forceinline void addTerminalReoffset(int v);
 	__forceinline void addFourBytes(void* p);
 	__forceinline void func0111d8e0(int a, int b, int c, int d, int e);
-	__forceinline hkBool_s0111_c7f0 needsExtraProperty(const void* a, const void* b);
 	__forceinline void func0111d560(void* a, void* b, void* c);
 };
 
@@ -7473,111 +7496,107 @@ void MoppCompiler_s0111_e2c0::buildSubTree(MoppChainNode_s0111_e2c0* node, MoppC
 // @ 0x0111e570
 int MoppCompiler_s0111_e2c0::assembleNode(MoppChainNode_s0111_e2c0* node, MoppChunk_s0111_e2c0* parent, MoppChunk_s0111_e2c0* chunk)
 {
-	if (*(uint8_t*)((char*)node + 0x38) != 0)
+	if (node->m_isAssembled != 0)
 		return 3;
 
-	if (chunk->m_w[0] > this->m_i14
-		|| (uint8_t)chunk->m_w[1] != 0
-		|| (chunk->m_w[0] % this->m_i60) != 0)
+	if (chunk->m_level <= m_i14 && chunk->m_isRetrying == 0 && chunk->m_level % m_i60 == 0)
 	{
-		if (*(uint8_t*)((char*)node + 4) != 0)
+		// assemble again with a lower level limit until the node is done or nothing more can be gained
+		chunk->m_isRetrying = 1;
+		int result = -1;
+		int savedLimit = m_i14;
+		while (node->m_isAssembled == 0)
 		{
-			this->markChainVisited(node);
-			if (MCW_s0111_e2c0(node, 8) < 0x16 || chunk->m_w[0] > this->m_i14)
-			{
-				++this->m_i24;
-				int base = MCW_s0111_e2c0(this->m_writer, 0x0c);
-				this->addTerminal(node, parent, chunk);
-				this->addDoubleCuts(node, chunk);
-				MCW_s0111_e2c0(node, 0x5c) = MCW_s0111_e2c0(this->m_writer, 0x0c);
-				int after = MCW_s0111_e2c0(this->m_writer, 0x0c);
-				*(uint8_t*)((char*)node + 0x38) = 1;
-				return after - base;
-			}
-		}
-		else
-		{
-			char out64[20];
-			out64[0] = 0;
-			if (*(uint8_t*)((char*)node + 0x3c) == 1)
-				this->subdivideChunk(parent, chunk, out64);
-			this->chooseLevelForProperty(node, parent, chunk);
-			int n = this->func0111da50(node->m_iB8);
-			int q1, q0;
-			this->func0111db80(node, chunk, &q1, &q0);
-
-			int a = -1;
-			int b = -1;
-			MoppChunk48 child;
-
-			MoppChainNode_s0111_e2c0* cn = node->m_last;
-			if (cn != 0)
-			{
-				((MoppChunk_s0111_e2c0*)&child)->initFromParent(chunk, cn, this->m_xform);
-				b = this->assembleNode(cn, chunk, (MoppChunk_s0111_e2c0*)&child);
-				if (b >= 0)
-				{
-					a = MCW_s0111_e2c0(cn, 0x5c);
-					this->releaseBuffers(cn);
-				}
-			}
-
-			cn = node->m_first;
-			if (cn != 0)
-			{
-				MoppChainNode_s0111_e2c0* cn0 = cn;
-				((MoppChunk_s0111_e2c0*)&child)->initFromParent(chunk, cn0, this->m_xform);
-				int e = this->assembleNode(cn0, chunk, (MoppChunk_s0111_e2c0*)&child);
-				if (e >= 0)
-				{
-					int cnval = MCW_s0111_e2c0(cn0, 0x5c);
-					this->releaseBuffers(cn0);
-					if (b >= 0 && this->needsExtraProperty(node, chunk))
-					{
-						this->markChainVisited(node);
-						++this->m_i24;
-						int base = MCW_s0111_e2c0(this->m_writer, 0x0c);
-						this->func0111d8e0(q0, q1, n, cnval, a);
-						int v = MCW_s0111_e2c0(chunk, 0x34) - MCW_s0111_e2c0(parent, 0x34);
-						if (v != 0)
-							this->addTerminalReoffset(v);
-						this->addPropertiesIfNeeded(node, parent, chunk);
-						this->addDoubleCuts(node, chunk);
-						if (out64[0] != 0)
-							this->addFourBytes(out64);
-						MCW_s0111_e2c0(node, 0x5c) = MCW_s0111_e2c0(this->m_writer, 0x0c);
-						*(uint8_t*)((char*)node + 0x38) = 1;
-						return (MCW_s0111_e2c0(this->m_writer, 0x0c) - base) + e + b;
-					}
-				}
-			}
-		}
-		return -1;
-	}
-
-	(*(uint8_t*)((char*)chunk + 4)) = 1;
-	int saved = this->m_i14;
-	char c = *(uint8_t*)((char*)node + 0x38);
-	int result = -1;
-	while (c == 0)
-	{
-		int base = MCW_s0111_e2c0(this->m_writer, 0x0c);
-		MoppChunk48 tmp;
-		memcpy(&tmp, chunk, 0x48);
-		result = this->assembleNode(node, parent, (MoppChunk_s0111_e2c0*)&tmp);
-		if (this->m_i24 > this->m_i20)
-			break;
-		if (base == MCW_s0111_e2c0(this->m_writer, 0x0c))
-		{
-			if (this->m_i14 < 0)
+			int start = m_writer->m_position;
+			MoppChunk48 attempt;
+			memcpy(&attempt, chunk, sizeof(attempt));
+			result = assembleNode(node, parent, (MoppChunk_s0111_e2c0*)&attempt);
+			if (m_i24 > m_i20)
 				break;
-			this->m_i14 -= this->m_i60;
+			if (start == m_writer->m_position)
+			{
+				if (m_i14 < 0)
+					break;
+				m_i14 -= m_i60;
+			}
 		}
-		c = *(uint8_t*)((char*)node + 0x38);
+		m_i14 = savedLimit;
+		chunk->m_isRetrying = 0;
+		return result;
 	}
-	this->m_i14 = saved;
-	(*(uint8_t*)((char*)chunk + 4)) = 0;
-	return result;
+
+	if (node->m_b04 != 0)
+	{
+		markChainVisited(node);
+		if (node->m_level < 0x16 || chunk->m_level > m_i14)
+		{
+			++m_i24;
+			int start = m_writer->m_position;
+			addTerminal(node, parent, chunk);
+			addDoubleCuts(node, chunk);
+			node->m_codePosition = m_writer->m_position;
+			int end = m_writer->m_position;
+			node->m_isAssembled = 1;
+			return end - start;
+		}
+	}
+	else
+	{
+		char subdivision[20];
+		subdivision[0] = 0;
+		if (node->m_wantsSubdivision == 1)
+			subdivideChunk(parent, chunk, subdivision);
+		chooseLevelForProperty(node, parent, chunk);
+		int direction = func0111da50(node->m_iB8);
+		int cutHi, cutLo;
+		func0111db80(node, chunk, &cutHi, &cutLo);
+
+		int lastPosition = -1;
+		int lastSize = -1;
+		MoppChunk48 child;
+
+		MoppChainNode_s0111_e2c0* last = node->m_last;
+		if (last != 0)
+		{
+			((MoppChunk_s0111_e2c0*)&child)->initFromParent(chunk, last, m_xform);
+			lastSize = assembleNode(last, chunk, (MoppChunk_s0111_e2c0*)&child);
+			if (lastSize >= 0)
+			{
+				lastPosition = last->m_codePosition;
+				releaseBuffers(last);
+			}
+		}
+
+		MoppChainNode_s0111_e2c0* first = node->m_first;
+		if (first != 0)
+		{
+			((MoppChunk_s0111_e2c0*)&child)->initFromParent(chunk, first, m_xform);
+			int firstSize = assembleNode(first, chunk, (MoppChunk_s0111_e2c0*)&child);
+			if (firstSize >= 0)
+			{
+				int firstPosition = first->m_codePosition;
+				releaseBuffers(first);
+				if (lastSize >= 0 && ((MoppAssembler*)this)->needsExtraProperty(node, chunk->m_w))
+				{
+					markChainVisited(node);
+					++m_i24;
+					int start = m_writer->m_position;
+					func0111d8e0(cutLo, cutHi, direction, firstPosition, lastPosition);
+					int reoffset = chunk->m_terminalOffset - parent->m_terminalOffset;
+					if (reoffset != 0)
+						addTerminalReoffset(reoffset);
+					addPropertiesIfNeeded(node, parent, chunk);
+					addDoubleCuts(node, chunk);
+					if (subdivision[0] != 0)
+						addFourBytes(subdivision);
+					node->m_codePosition = m_writer->m_position;
+					node->m_isAssembled = 1;
+					return (m_writer->m_position - start) + firstSize + lastSize;
+				}
+			}
+		}
+	}
+	return -1;
 }
 
 // @ 0x0111e880
@@ -7655,14 +7674,13 @@ void MoppCompiler_s0111_e2c0::build(void* source, MoppChunk_s0111_e2c0* parent, 
 
 // ---- migrated from slice s0111f260 (MOPP query object) ----
 extern "C" char g_14a6108[];   // 0x014a6108  MoppQuery vtable
-#define MCF(p, off) (*(float*)((char*)(p) + (off)))
 #define MCW_s0111_f260(p, off) (*(int32_t*)((char*)(p) + (off)))
 struct __declspec(align(16)) MoppPrimRec
 {
 	uint32_t m_u0;
 	uint32_t m_u4;
-	float    m_key;
-	uint32_t m_uC;
+	float    m_key;                       // low end of the record's extent
+	float    m_keyHi;                     // high end
 	bool operator<(const MoppPrimRec& o) const { return m_key < o.m_key; }
 };
 struct MoppPrimArray
@@ -7864,20 +7882,26 @@ void MoppSortRecs(MoppPrimRec* base, int lo, int hi, MoppLess less)
     } while (true);
 }
 
+// cost of splitting along an axis that is not the longest one; loss is how much shorter it is, 0 to 1
+static inline float splitPenalty(float loss) { return (loss * loss * loss * 16.0f) * 0.05f; }
 // @ 0x0111f4c0
 void hkMoppCompiler_01103670::chooseSplitAxis(MoppChainNode_s0111_e2c0* node, int* order, float* score)
 {
 	if (node != 0)
 	{
+		const MoppFloatBox::Extent* extent = ((const MoppFloatBox*)node)->m_axis;
 		float best = 0.0f;
 		float len[3];
 		int axis = 0;
-		len[0] = MCF(node, 0x10) - MCF(node, 0xc);
+		len[0] = extent[0].m_hi - extent[0].m_lo;
 		if ((MoppAxisBlock*)node->m_iB8 == m_axisCtx)
 			len[0] = len[0] * 0.66f;
-		if (len[0] > 0.0f)
+		if (len[0] > best)
+		{
+			axis = 0;
 			best = len[0];
-		len[1] = MCF(node, 0x18) - MCF(node, 0x14);
+		}
+		len[1] = extent[1].m_hi - extent[1].m_lo;
 		if ((MoppAxisBlock*)node->m_iB8 == m_axisCtx + 1)
 			len[1] = len[1] * 0.66f;
 		if (len[1] > best)
@@ -7885,7 +7909,7 @@ void hkMoppCompiler_01103670::chooseSplitAxis(MoppChainNode_s0111_e2c0* node, in
 			axis = 1;
 			best = len[1];
 		}
-		len[2] = MCF(node, 0x20) - MCF(node, 0x1c);
+		len[2] = extent[2].m_hi - extent[2].m_lo;
 		if ((MoppAxisBlock*)node->m_iB8 == m_axisCtx + 2)
 			len[2] = len[2] * 0.66f;
 		if (len[2] > best)
@@ -7897,24 +7921,20 @@ void hkMoppCompiler_01103670::chooseSplitAxis(MoppChainNode_s0111_e2c0* node, in
 		int a2 = (axis + 2) % 3;
 		order[0] = axis;
 		score[0] = 0.0f;
-		float d;
 		if (len[a1] < len[a2])
 		{
 			order[1] = a2;
-			d = (best - len[a2]) / best;
-			score[1] = d * d * d * 16.0f * 0.05f;
+			score[1] = splitPenalty((best - len[a2]) / best);
 			order[2] = a1;
-			d = (best - len[a1]) / best;
+			score[2] = splitPenalty((best - len[a1]) / best);
 		}
 		else
 		{
 			order[1] = a1;
-			d = (best - len[a1]) / best;
-			score[1] = d * d * d * 16.0f * 0.05f;
+			score[1] = splitPenalty((best - len[a1]) / best);
 			order[2] = a2;
-			d = (best - len[a2]) / best;
+			score[2] = splitPenalty((best - len[a2]) / best);
 		}
-		score[2] = d * d * d * 16.0f * 0.05f;
 		return;
 	}
 	order[0] = 0;
@@ -8210,47 +8230,46 @@ void hkMoppCompiler_01103670::splitBuckets(MoppPrimRec** p0, MoppPrimRec** p1, M
 void hkMoppCompiler_01103670::mergeBuckets(MoppPrimArray* prims, MoppBucketState* state, int32_t arg,
                                        MoppBucketOut* outA, MoppBucketOut* outB)
 {
-	MoppPrimRec* first = prims->m_first;
+	// bucketPass leaves [lowBegin, lowEnd) below the split, [highBegin, eitherBegin) above it
+	// and [eitherBegin, eitherEnd) for records that fit on both sides
 	int32_t extra = prims->m_extra;
-	MoppPrimRec* mid = first + prims->m_count;
-	MoppPrimRec* end = mid + extra;
-	MoppPrimRec* base = first;
-	MoppPrimRec* cursor = first;
-	MoppPrimRec* endA = end;
-	MoppPrimRec* endB = end;
-	MoppPrimRec* midCopy = mid;
-	int32_t counter = 0;
+	int32_t numClipped = 0;
+	MoppPrimRec* lowBegin = prims->m_first;
+	MoppPrimRec* lowEnd = prims->m_first + prims->m_count;
+	MoppPrimRec* highBegin = prims->m_first + (prims->m_count + prims->m_extra);
+	MoppPrimRec* eitherBegin = highBegin;
+	MoppPrimRec* eitherEnd = highBegin;
+	MoppPrimRec* cursor = prims->m_first;
 
-	while (cursor < mid)
+	while (cursor < lowEnd)
 	{
-		float key0 = *((const float*)cursor + 2);
-		float key1 = *((const float*)cursor + 3);
-		int32_t mode;
-		if (key0 < state->m_fBC)
-			mode = (key1 <= state->m_fC0) ? 0 : 2;
-		else
-			mode = (key1 <= state->m_fC0) ? 1 : 3;
-		bucketPass(mode, state, arg, &extra, &counter, &cursor, &mid, &endA, &endB);
+		int32_t mode = 0;
+		if (cursor->m_key < state->m_fBC)
+		{
+			if (cursor->m_keyHi <= state->m_fC0)
+				mode = 1;
+			else
+				mode = 3;
+		}
+		else if (cursor->m_keyHi > state->m_fC0)
+			mode = 2;
+		bucketPass(mode, state, arg, &extra, &numClipped, &cursor, &lowEnd, &highBegin, &eitherBegin);
 	}
 
-	MoppPrimRec* cur = base;
-	endB = end;
-	splitBuckets(&cur, &mid, &endB, &endA, &endB, &endA, state);
+	MoppPrimRec* highEnd = eitherBegin;
+	splitBuckets(&lowBegin, &lowEnd, &highBegin, &highEnd, &eitherBegin, &eitherEnd, state);
 
-	int32_t count = (int32_t)((char*)mid - (char*)cur) / 16;
-	outA->m_count = count;
-	outA->m_remain = hkMath::hkFloatToInt((float)count * (float)extra / (float)prims->m_count);
-	outB->m_count = (int32_t)((char*)endA - (char*)endB) / 16;
-	outB->m_remain = arg - outA->m_remain;
-	outA->m_first = base;
-	MoppPrimRec* dst = mid + outA->m_remain;
-	outB->m_first = dst;
+	outA->m_count = lowEnd - lowBegin;
+	outA->m_remain = hkMath::hkFloatToInt((float)outA->m_count * (float)extra / (float)prims->m_count);
+	outB->m_count = highEnd - highBegin;
+	outB->m_remain = extra - outA->m_remain;
+	outA->m_first = lowBegin;
+	outB->m_first = lowEnd + outA->m_remain;
 	if (outB->m_remain != 0)
 	{
-		while (endB < endA)
-		{
-			*dst++ = *endB++;
-		}
+		MoppPrimRec* dst = outB->m_first;
+		while (highBegin < highEnd)
+			*dst++ = *highBegin++;
 	}
 }
 
@@ -8338,7 +8357,6 @@ void MoppCompiler_s0111_e2c0::addPropertiesIfNeeded(MoppChainNode_s0111_e2c0* no
 void MoppCompiler_s0111_e2c0::addDoubleCuts(MoppChainNode_s0111_e2c0* node, MoppChunk_s0111_e2c0* b) { ((MoppAssembler*)this)->addDoubleCuts(node, b); }
 void MoppCompiler_s0111_e2c0::addTerminalReoffset(int v) { ((MoppAssembler*)this)->addTerminalReoffset(v); }
 void MoppCompiler_s0111_e2c0::addFourBytes(void* p) { ((MoppAssembler*)this)->addFourBytes(p); }
-hkBool_s0111_c7f0 MoppCompiler_s0111_e2c0::needsExtraProperty(const void* a, const void* b) { return ((MoppAssembler*)this)->needsExtraProperty(a, (const int*)b); }
 void MoppCompiler_s0111_e2c0::func0111d7f0(MoppChainNode_s0111_e2c0* node, MoppChunk_s0111_e2c0* chunk) { ((MoppCompiler*)this)->FUN_0111d7f0((MoppCell*)node, (MoppCell*)chunk); }
 int MoppCompiler_s0111_e2c0::func0111da50(int a) { return ((MoppAssembler*)this)->FUN_0111da50((float*)a); }
 void MoppCompiler_s0111_e2c0::func0111db80(MoppChainNode_s0111_e2c0* node, MoppChunk_s0111_e2c0* chunk, int* a, int* b) { ((MoppCompiler*)this)->FUN_0111db80((MoppNode*)node, (MoppCell*)chunk, a, b); }

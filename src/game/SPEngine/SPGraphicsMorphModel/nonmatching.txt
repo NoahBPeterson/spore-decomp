@@ -1,8 +1,6 @@
 # va  diff-bytes  reason
 007598f0  0  other: moved from slices/s00759540/s00759540.cpp
 00759ba0  0  other: moved from slices/s00759540/s00759540.cpp
-00758860 97 eastl vector<0x14> range ctor: allocation + copy complete; DoInsertValue call shape differs flags: /O2 /MD /Gy /EHsc /TP
 00758fc0 296 weight update: threshold compare + zero-tail scan + byte-rounded truncate + resize/fill/copy paths reproduced (thiscall resize, both memcpy calls); equiv: no mismatch (WEAK 197/400 valid), PASS at 800 inputs (402 valid, 89.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00759ec0 150 regalloc: W4 12-16: still 65 lines. Retail loads the four arrays in the order 0x00,0x28,0x3c,0x14. It keeps matKey in ebp and also stores it as the lookup key at [esp+0x18], holds matVal in memory ([esp+0x14]=0 before the matMap test), and spills matEntry to [esp+0x10]. Ours keeps matVal in ebp. Made worse by reordering the decls (65-101) and by an inline Find helper taking key by value (84-134)
 00758680  0  other: restored from match/slices/s00758240/s00758240.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00759c80  402  node ctor __fastcall(self,unused,src): zeroes the 0x70 layout, installs vt/vt2, builds the four Sub14s and refcount, deep-copy-constructs Elem14 members via FUN_00738e90(0,0,src[i],dst[i]); equiv FAIL (5/5 valid, 49.7% cov) - execution divergence inside the faked callees; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

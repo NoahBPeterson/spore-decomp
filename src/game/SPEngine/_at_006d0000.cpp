@@ -1107,450 +1107,384 @@ template bool ProjectByBoneFormat<Disc, FloatWeights<4> >(
 
 }  // namespace VertexProjection
 
+// Number of weights for each vertex in a weight element (4 bytes or 1 to 4 floats).
+inline int WeightCount(int format)
+{
+    if (format >= 1 && format <= 4)
+        return format;
+    return format == 10 ? 4 : 1;
+}
+namespace VertexProjection {
+// Texture coordinates of a point that no bone moves.
+template <class Axis>
+struct UnskinnedCylinder : Cylinder<Axis> {
+    static Vector2 Map(const Vector3& point, const UnskinnedCylinder& cylinder, const TextureInfo& texture)
+    {
+        Vector2 uv;
+        const Vector2 offset(Axis::Cross(point).x - cylinder.mCenterSide, Axis::Cross(point).y - cylinder.mCenterFront);
+        uv.y = cylinder.mHeightScale * Axis::Along(point);
+        const float square = offset.x * offset.x + offset.y * offset.y;
+        const float ratio = offset.x / sqrtf(square);
+        uv.x = cylinder.mAngleScale * acosf(ratio) * 1.2732406f;
+        uv.y = 1.0f - uv.y;
+        const float scale = texture.mScale;
+        uv.x *= scale;
+        uv.y *= scale;
+        return uv;
+    }
+};
+}  // namespace VertexProjection
+
 // @ 0x006da360
 bool BakeType6(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
                Descriptor* posArg, const char* axisArg, int scaleArg)
 {
-    float* out = (float*)outArg;
-    ElemTable* table = (ElemTable*)tableArg;
-    BakeEntry* entries = (BakeEntry*)entriesArg;
-    StreamDesc* pos = (StreamDesc*)posArg;
-    float* axis = (float*)axisArg;
-    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
-
-    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
-    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
-    if (idxPos < 0 || idxCol < 0)
+    typedef VertexProjection::Cylinder<VertexProjection::AxisX> Mapping;
+    typedef VertexProjection::UnskinnedCylinder<VertexProjection::AxisX> UnskinnedMapping;
+    const VertexProjection::Mesh* const mesh = (const VertexProjection::Mesh*)tableArg;
+    const int boneElement = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int matrixElement = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (boneElement >= 0 && matrixElement >= 0)
     {
-        if (count != 0)
+        const VertexProjection::Stream matrices(mesh->GetStream(matrixElement));
+        int weightFormat = 0;
+        const int weightElement = FindElement(tableArg, 10, 0, 0, 0xe);
+        if (weightElement >= 0)
+            weightFormat = mesh->mpElements[weightElement].mUnknown00[2];
+        switch (WeightCount(weightFormat))
         {
-            BakeEntry* e = entries;
-            float* o = out;
-            int n = count;
-            do
-            {
-                float* p = (float*)(pos->base + pos->stride * e->f0);
-                float dOther = p[2] - axis[3];
-                float dNum = p[1] - axis[2];
-                float x = p[0];
-                float scale = scaleInfo->scale;
-                double a = acos((double)dNum / sqrt((double)dOther * dOther + (double)dNum * dNum));
-                float ang = (float)(a * axis[0] * 1.2732406f);
-                float w = BakeSubSS_s006da(1.0f, BakeMulSS_s006da(axis[1], x));
-                o[0] = BakeMulSS_s006da(ang, scale);
-                o[1] = BakeMulSS_s006da(w, scale);
-                e += 1;
-                o += 2;
-            } while (--n);
+            case 1: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::NoWeights>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 2: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<2> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 3: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<3> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 4:
+                if (weightFormat == 10)
+                    return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::ByteWeights4>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+                return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<4> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            default: return false;
         }
-        return true;
     }
-
-    Handle hA = table->mBegin[idxCol].handle;
-    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
-    int w2 = 0;
-    int type = 0;
-    if (idxType < 0)
-        type = 1;
-    else
+    const VertexProjection::VertexIndices* const indices = (const VertexProjection::VertexIndices*)entriesArg;
+    const VertexProjection::Stream* const positions = (const VertexProjection::Stream*)posArg;
+    VertexProjection::Vector2* const out = (VertexProjection::Vector2*)outArg;
+    for (unsigned i = 0; i < (unsigned)count; ++i)
     {
-        w2 = (int)table->mBegin[idxType].w2;
-        type = w2;
-        if (!(w2 >= 1 && w2 <= 4))
-            type = (w2 == 10) ? 4 : 1;
+        const VertexProjection::Vector3 position(*positions->At<VertexProjection::Vector3>(indices[i].mPosition));
+        out[i] = UnskinnedMapping::Map(position, *(const UnskinnedMapping*)axisArg, *(const VertexProjection::TextureInfo*)scaleArg);
     }
-    switch (type)
-    {
-        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisX>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisX>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisX>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 4:
-            if (w2 == 10)
-                return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisX>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisX>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        default: return false;
-    }
+    return true;
 }
 
 // @ 0x006da690
 bool BakeType7(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
                Descriptor* posArg, const char* axisArg, int scaleArg)
 {
-    float* out = (float*)outArg;
-    ElemTable* table = (ElemTable*)tableArg;
-    BakeEntry* entries = (BakeEntry*)entriesArg;
-    StreamDesc* pos = (StreamDesc*)posArg;
-    float* axis = (float*)axisArg;
-    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
-
-    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
-    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
-    if (idxPos < 0 || idxCol < 0)
+    typedef VertexProjection::Cylinder<VertexProjection::AxisY> Mapping;
+    typedef VertexProjection::UnskinnedCylinder<VertexProjection::AxisY> UnskinnedMapping;
+    const VertexProjection::Mesh* const mesh = (const VertexProjection::Mesh*)tableArg;
+    const int boneElement = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int matrixElement = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (boneElement >= 0 && matrixElement >= 0)
     {
-        if (count != 0)
+        const VertexProjection::Stream matrices(mesh->GetStream(matrixElement));
+        int weightFormat = 0;
+        const int weightElement = FindElement(tableArg, 10, 0, 0, 0xe);
+        if (weightElement >= 0)
+            weightFormat = mesh->mpElements[weightElement].mUnknown00[2];
+        switch (WeightCount(weightFormat))
         {
-            BakeEntry* e = entries;
-            float* o = out;
-            int n = count;
-            do
-            {
-                float* p = (float*)(pos->base + pos->stride * e->f0);
-                float dOther = p[0] - axis[3];
-                float dNum = p[2] - axis[2];
-                float x = p[1];
-                float scale = scaleInfo->scale;
-                double a = acos((double)dNum / sqrt((double)dOther * dOther + (double)dNum * dNum));
-                float ang = (float)(a * axis[0] * 1.2732406f);
-                float w = BakeSubSS_s006da(1.0f, BakeMulSS_s006da(axis[1], x));
-                o[0] = BakeMulSS_s006da(ang, scale);
-                o[1] = BakeMulSS_s006da(w, scale);
-                e += 1;
-                o += 2;
-            } while (--n);
+            case 1: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::NoWeights>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 2: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<2> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 3: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<3> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 4:
+                if (weightFormat == 10)
+                    return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::ByteWeights4>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+                return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<4> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            default: return false;
         }
-        return true;
     }
-
-    Handle hA = table->mBegin[idxCol].handle;
-    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
-    int w2 = 0;
-    int type = 0;
-    if (idxType < 0)
-        type = 1;
-    else
+    const VertexProjection::VertexIndices* const indices = (const VertexProjection::VertexIndices*)entriesArg;
+    const VertexProjection::Stream* const positions = (const VertexProjection::Stream*)posArg;
+    VertexProjection::Vector2* const out = (VertexProjection::Vector2*)outArg;
+    for (unsigned i = 0; i < (unsigned)count; ++i)
     {
-        w2 = (int)table->mBegin[idxType].w2;
-        type = w2;
-        if (!(w2 >= 1 && w2 <= 4))
-            type = (w2 == 10) ? 4 : 1;
+        const VertexProjection::Vector3 position(*positions->At<VertexProjection::Vector3>(indices[i].mPosition));
+        out[i] = UnskinnedMapping::Map(position, *(const UnskinnedMapping*)axisArg, *(const VertexProjection::TextureInfo*)scaleArg);
     }
-    switch (type)
-    {
-        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisY>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisY>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisY>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 4:
-            if (w2 == 10)
-                return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisY>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisY>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        default: return false;
-    }
+    return true;
 }
 
 // @ 0x006da9c0
 bool BakeType4(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
                Descriptor* posArg, const char* axisArg, int scaleArg)
 {
-    float* out = (float*)outArg;
-    ElemTable* table = (ElemTable*)tableArg;
-    BakeEntry* entries = (BakeEntry*)entriesArg;
-    StreamDesc* pos = (StreamDesc*)posArg;
-    float* axis = (float*)axisArg;
-    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
-
-    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
-    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
-    if (idxPos < 0 || idxCol < 0)
+    typedef VertexProjection::Cylinder<VertexProjection::AxisZ> Mapping;
+    typedef VertexProjection::UnskinnedCylinder<VertexProjection::AxisZ> UnskinnedMapping;
+    const VertexProjection::Mesh* const mesh = (const VertexProjection::Mesh*)tableArg;
+    const int boneElement = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int matrixElement = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (boneElement >= 0 && matrixElement >= 0)
     {
-        if (count != 0)
+        const VertexProjection::Stream matrices(mesh->GetStream(matrixElement));
+        int weightFormat = 0;
+        const int weightElement = FindElement(tableArg, 10, 0, 0, 0xe);
+        if (weightElement >= 0)
+            weightFormat = mesh->mpElements[weightElement].mUnknown00[2];
+        switch (WeightCount(weightFormat))
         {
-            BakeEntry* e = entries;
-            float* o = out;
-            int n = count;
-            do
-            {
-                float* p = (float*)(pos->base + pos->stride * e->f0);
-                float dOther = p[1] - axis[3];
-                float dNum = p[0] - axis[2];
-                float x = p[2];
-                float scale = scaleInfo->scale;
-                double a = acos((double)dNum / sqrt((double)dOther * dOther + (double)dNum * dNum));
-                float ang = (float)(a * axis[0] * 1.2732406f);
-                float w = BakeSubSS_s006da(1.0f, BakeMulSS_s006da(axis[1], x));
-                o[0] = BakeMulSS_s006da(ang, scale);
-                o[1] = BakeMulSS_s006da(w, scale);
-                e += 1;
-                o += 2;
-            } while (--n);
+            case 1: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::NoWeights>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 2: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<2> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 3: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<3> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 4:
+                if (weightFormat == 10)
+                    return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::ByteWeights4>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+                return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<4> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            default: return false;
         }
-        return true;
     }
-
-    Handle hA = table->mBegin[idxCol].handle;
-    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
-    int w2 = 0;
-    int type = 0;
-    if (idxType < 0)
-        type = 1;
-    else
+    const VertexProjection::VertexIndices* const indices = (const VertexProjection::VertexIndices*)entriesArg;
+    const VertexProjection::Stream* const positions = (const VertexProjection::Stream*)posArg;
+    VertexProjection::Vector2* const out = (VertexProjection::Vector2*)outArg;
+    for (unsigned i = 0; i < (unsigned)count; ++i)
     {
-        w2 = (int)table->mBegin[idxType].w2;
-        type = w2;
-        if (!(w2 >= 1 && w2 <= 4))
-            type = (w2 == 10) ? 4 : 1;
+        const VertexProjection::Vector3 position(*positions->At<VertexProjection::Vector3>(indices[i].mPosition));
+        out[i] = UnskinnedMapping::Map(position, *(const UnskinnedMapping*)axisArg, *(const VertexProjection::TextureInfo*)scaleArg);
     }
-    switch (type)
-    {
-        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisZ>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisZ>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisZ>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 4:
-            if (w2 == 10)
-                return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisZ>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            return VertexProjection::ProjectByBoneFormat<VertexProjection::Cylinder<VertexProjection::AxisZ>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        default: return false;
-    }
+    return true;
 }
+
+namespace VertexProjection {
+inline Vector2& operator+=(Vector2& a, const Vector2& b) { a.x += b.x; a.y += b.y; return a; }
+
+// Texture coordinates of a point that no bone moves.
+template <class Axes>
+struct UnskinnedPlanar : Planar<Axes> {
+    static Vector2 Map(const Vector3& point, const UnskinnedPlanar& plane, const TextureInfo& texture)
+    {
+        Vector2 position;
+        position.x = Axes::U(point);
+        position.y = Axes::V(point);
+        const Vector2 planeScale(plane.mScaleU, plane.mScaleV);
+        Vector2 uv(position * planeScale);
+        uv += Vector2(plane.mOffsetU, plane.mOffsetV);
+        uv.y = 1.0f - uv.y;
+        const float scale = texture.mScale;
+        uv = uv * scale;
+        return uv;
+    }
+};
+}  // namespace VertexProjection
 
 // @ 0x006dacf0
 bool BakeType0(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
                Descriptor* posArg, const char* axisArg, int scaleArg)
 {
-    float* out = (float*)outArg;
-    ElemTable* table = (ElemTable*)tableArg;
-    BakeEntry* entries = (BakeEntry*)entriesArg;
-    StreamDesc* pos = (StreamDesc*)posArg;
-    float* axis = (float*)axisArg;
-    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
-
-    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
-    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
-    if (idxPos < 0 || idxCol < 0)
+    typedef VertexProjection::Planar<VertexProjection::PlaneXY> Mapping;
+    typedef VertexProjection::UnskinnedPlanar<VertexProjection::PlaneXY> UnskinnedMapping;
+    const VertexProjection::Mesh* const mesh = (const VertexProjection::Mesh*)tableArg;
+    const int boneElement = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int matrixElement = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (boneElement >= 0 && matrixElement >= 0)
     {
-        if (count != 0)
+        const VertexProjection::Stream matrices(mesh->GetStream(matrixElement));
+        int weightFormat = 0;
+        const int weightElement = FindElement(tableArg, 10, 0, 0, 0xe);
+        if (weightElement >= 0)
+            weightFormat = mesh->mpElements[weightElement].mUnknown00[2];
+        switch (WeightCount(weightFormat))
         {
-            BakeEntry* e = entries;
-            float* o = out;
-            int n = count;
-            do
-            {
-                float* p = (float*)(pos->base + pos->stride * e->f0);
-                float scale = scaleInfo->scale;
-                float v0 = BakeAddSS_s006da(BakeMulSS_s006da(axis[0], p[0]), axis[2]);
-                float v1 = BakeSubSS_s006da(1.0f, BakeAddSS_s006da(axis[3], BakeMulSS_s006da(axis[1], p[1])));
-                o[0] = BakeMulSS_s006da(v0, scale);
-                o[1] = BakeMulSS_s006da(v1, scale);
-                e += 1;
-                o += 2;
-            } while (--n);
+            case 1: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::NoWeights>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 2: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<2> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 3: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<3> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 4:
+                if (weightFormat == 10)
+                    return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::ByteWeights4>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+                return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<4> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            default: return false;
         }
-        return true;
     }
-
-    Handle hA = table->mBegin[idxCol].handle;
-    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
-    int w2 = 0;
-    int type = 0;
-    if (idxType < 0)
-        type = 1;
-    else
+    const VertexProjection::VertexIndices* const indices = (const VertexProjection::VertexIndices*)entriesArg;
+    const VertexProjection::Stream* const positions = (const VertexProjection::Stream*)posArg;
+    VertexProjection::Vector2* const out = (VertexProjection::Vector2*)outArg;
+    for (unsigned i = 0; i < (unsigned)count; ++i)
     {
-        w2 = (int)table->mBegin[idxType].w2;
-        type = w2;
-        if (!(w2 >= 1 && w2 <= 4))
-            type = (w2 == 10) ? 4 : 1;
+        const VertexProjection::Vector3 position(*positions->At<VertexProjection::Vector3>(indices[i].mPosition));
+        out[i] = UnskinnedMapping::Map(position, *(const UnskinnedMapping*)axisArg, *(const VertexProjection::TextureInfo*)scaleArg);
     }
-    switch (type)
-    {
-        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXY>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXY>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXY>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 4:
-            if (w2 == 10)
-                return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXY>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXY>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        default: return false;
-    }
+    return true;
 }
 
 // @ 0x006db1d0
 bool BakeType1(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
                Descriptor* posArg, const char* axisArg, int scaleArg)
 {
-    float* out = (float*)outArg;
-    ElemTable* table = (ElemTable*)tableArg;
-    BakeEntry* entries = (BakeEntry*)entriesArg;
-    StreamDesc* pos = (StreamDesc*)posArg;
-    float* axis = (float*)axisArg;
-    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
-
-    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
-    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
-    if (idxPos < 0 || idxCol < 0)
+    typedef VertexProjection::Planar<VertexProjection::PlaneXZ> Mapping;
+    typedef VertexProjection::UnskinnedPlanar<VertexProjection::PlaneXZ> UnskinnedMapping;
+    const VertexProjection::Mesh* const mesh = (const VertexProjection::Mesh*)tableArg;
+    const int boneElement = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int matrixElement = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (boneElement >= 0 && matrixElement >= 0)
     {
-        if (count != 0)
+        const VertexProjection::Stream matrices(mesh->GetStream(matrixElement));
+        int weightFormat = 0;
+        const int weightElement = FindElement(tableArg, 10, 0, 0, 0xe);
+        if (weightElement >= 0)
+            weightFormat = mesh->mpElements[weightElement].mUnknown00[2];
+        switch (WeightCount(weightFormat))
         {
-            BakeEntry* e = entries;
-            float* o = out;
-            int n = count;
-            do
-            {
-                float* p = (float*)(pos->base + pos->stride * e->f0);
-                float scale = scaleInfo->scale;
-                float v0 = BakeAddSS_s006da(BakeMulSS_s006da(axis[0], p[0]), axis[2]);
-                float v1 = BakeSubSS_s006da(1.0f, BakeAddSS_s006da(axis[3], BakeMulSS_s006da(axis[1], p[2])));
-                o[0] = BakeMulSS_s006da(v0, scale);
-                o[1] = BakeMulSS_s006da(v1, scale);
-                e += 1;
-                o += 2;
-            } while (--n);
+            case 1: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::NoWeights>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 2: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<2> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 3: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<3> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 4:
+                if (weightFormat == 10)
+                    return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::ByteWeights4>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+                return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<4> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            default: return false;
         }
-        return true;
     }
-
-    Handle hA = table->mBegin[idxCol].handle;
-    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
-    int type = 0;
-    if (idxType < 0)
-        type = 1;
-    else
+    const VertexProjection::VertexIndices* const indices = (const VertexProjection::VertexIndices*)entriesArg;
+    const VertexProjection::Stream* const positions = (const VertexProjection::Stream*)posArg;
+    VertexProjection::Vector2* const out = (VertexProjection::Vector2*)outArg;
+    for (unsigned i = 0; i < (unsigned)count; ++i)
     {
-        int w2 = (int)table->mBegin[idxType].w2;
-        type = w2;
-        if (!(w2 >= 1 && w2 <= 4))
-            type = (w2 == 10) ? 4 : 1;
+        const VertexProjection::Vector3 position(*positions->At<VertexProjection::Vector3>(indices[i].mPosition));
+        out[i] = UnskinnedMapping::Map(position, *(const UnskinnedMapping*)axisArg, *(const VertexProjection::TextureInfo*)scaleArg);
     }
-    switch (type)
-    {
-        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXZ>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXZ>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXZ>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 4:
-            if (type == 10)
-                return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXZ>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneXZ>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        default: return false;
-    }
+    return true;
 }
 
 // @ 0x006db6b0
 bool BakeType2(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
                Descriptor* posArg, const char* axisArg, int scaleArg)
 {
-    float* out = (float*)outArg;
-    ElemTable* table = (ElemTable*)tableArg;
-    BakeEntry* entries = (BakeEntry*)entriesArg;
-    StreamDesc* pos = (StreamDesc*)posArg;
-    float* axis = (float*)axisArg;
-    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
-
-    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
-    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
-    if (idxPos < 0 || idxCol < 0)
+    typedef VertexProjection::Planar<VertexProjection::PlaneYZ> Mapping;
+    typedef VertexProjection::UnskinnedPlanar<VertexProjection::PlaneYZ> UnskinnedMapping;
+    const VertexProjection::Mesh* const mesh = (const VertexProjection::Mesh*)tableArg;
+    const int boneElement = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int matrixElement = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (boneElement >= 0 && matrixElement >= 0)
     {
-        if (count != 0)
+        const VertexProjection::Stream matrices(mesh->GetStream(matrixElement));
+        int weightFormat = 0;
+        const int weightElement = FindElement(tableArg, 10, 0, 0, 0xe);
+        if (weightElement >= 0)
+            weightFormat = mesh->mpElements[weightElement].mUnknown00[2];
+        switch (WeightCount(weightFormat))
         {
-            BakeEntry* e = entries;
-            float* o = out;
-            int n = count;
-            do
-            {
-                float* p = (float*)(pos->base + pos->stride * e->f0);
-                float scale = scaleInfo->scale;
-                float v0 = BakeAddSS_s006da(BakeMulSS_s006da(axis[0], p[1]), axis[2]);
-                float v1 = BakeSubSS_s006da(1.0f, BakeAddSS_s006da(axis[3], BakeMulSS_s006da(axis[1], p[2])));
-                o[0] = BakeMulSS_s006da(v0, scale);
-                o[1] = BakeMulSS_s006da(v1, scale);
-                e += 1;
-                o += 2;
-            } while (--n);
+            case 1: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::NoWeights>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 2: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<2> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 3: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<3> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 4:
+                if (weightFormat == 10)
+                    return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::ByteWeights4>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+                return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<4> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            default: return false;
         }
-        return true;
     }
-
-    Handle hA = table->mBegin[idxCol].handle;
-    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
-    int type = 0;
-    if (idxType < 0)
-        type = 1;
-    else
+    const VertexProjection::VertexIndices* const indices = (const VertexProjection::VertexIndices*)entriesArg;
+    const VertexProjection::Stream* const positions = (const VertexProjection::Stream*)posArg;
+    VertexProjection::Vector2* const out = (VertexProjection::Vector2*)outArg;
+    for (unsigned i = 0; i < (unsigned)count; ++i)
     {
-        int w2 = (int)table->mBegin[idxType].w2;
-        type = w2;
-        if (!(w2 >= 1 && w2 <= 4))
-            type = (w2 == 10) ? 4 : 1;
+        const VertexProjection::Vector3 position(*positions->At<VertexProjection::Vector3>(indices[i].mPosition));
+        out[i] = UnskinnedMapping::Map(position, *(const UnskinnedMapping*)axisArg, *(const VertexProjection::TextureInfo*)scaleArg);
     }
-    switch (type)
-    {
-        case 1: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneYZ>, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneYZ>, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneYZ>, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 4:
-            if (type == 10)
-                return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneYZ>, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            return VertexProjection::ProjectByBoneFormat<VertexProjection::Planar<VertexProjection::PlaneYZ>, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        default: return false;
-    }
+    return true;
 }
+
+namespace VertexProjection {
+inline float Length(Vector2 v) { return sqrtf(v.x * v.x + v.y * v.y); }
+
+// Texture coordinates of a point that no bone moves.
+struct UnskinnedDisc : Disc {
+    static Vector2 Map(const Vector3& point, const UnskinnedDisc& disc, const TextureInfo& texture)
+    {
+        Vector2 uv;
+        const Vector2 offset(point.x - disc.mCenterX, point.y - disc.mCenterY);
+        const float length = Length(offset);
+        uv.y = length * disc.mDistanceScale;
+        const float ratio = offset.x / length;
+        uv.x = disc.mAngleScale * acosf(ratio) * 1.2732406f;
+        uv.y = 1.0f - uv.y;
+        const float scale = texture.mScale;
+        uv.x *= scale;
+        uv.y *= scale;
+        return uv;
+    }
+};
+}  // namespace VertexProjection
 
 // @ 0x006dbba0
 bool BakeType5(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
                Descriptor* posArg, const char* axisArg, int scaleArg)
 {
-    float* out = (float*)outArg;
-    ElemTable* table = (ElemTable*)tableArg;
-    BakeEntry* entries = (BakeEntry*)entriesArg;
-    StreamDesc* pos = (StreamDesc*)posArg;
-    float* axis = (float*)axisArg;
-    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
-
-    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
-    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
-    if (idxPos < 0 || idxCol < 0)
+    typedef VertexProjection::Disc Mapping;
+    typedef VertexProjection::UnskinnedDisc UnskinnedMapping;
+    const VertexProjection::Mesh* const mesh = (const VertexProjection::Mesh*)tableArg;
+    const int boneElement = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int matrixElement = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (boneElement >= 0 && matrixElement >= 0)
     {
-        if (count != 0)
+        const VertexProjection::Stream matrices(mesh->GetStream(matrixElement));
+        int weightFormat = 0;
+        const int weightElement = FindElement(tableArg, 10, 0, 0, 0xe);
+        if (weightElement >= 0)
+            weightFormat = mesh->mpElements[weightElement].mUnknown00[2];
+        switch (WeightCount(weightFormat))
         {
-            BakeEntry* e = entries;
-            float* o = out;
-            int n = count;
-            do
-            {
-                float* p = (float*)(pos->base + pos->stride * e->f0);
-                float scale = scaleInfo->scale;
-                float dOther = p[1] - axis[3];
-                float dNum = p[0] - axis[2];
-                double rad = (double)dOther * dOther + (double)dNum * dNum;
-                double dlen = sqrt(rad);
-                float len = (float)dlen;
-                double a = acos((double)dNum / dlen);
-                float ang = (float)(a * axis[0] * 1.2732406f);
-                float w = BakeSubSS_s006da(1.0f, BakeMulSS_s006da(axis[1], len));
-                o[0] = BakeMulSS_s006da(ang, scale);
-                o[1] = BakeMulSS_s006da(w, scale);
-                e += 1;
-                o += 2;
-            } while (--n);
+            case 1: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::NoWeights>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 2: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<2> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 3: return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<3> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            case 4:
+                if (weightFormat == 10)
+                    return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::ByteWeights4>((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+                return VertexProjection::ProjectByBoneFormat<Mapping, VertexProjection::FloatWeights<4> >((float*)outArg, count, (ElemTable*)tableArg, (BakeEntry*)entriesArg,
+                (StreamDesc*)posArg, (float*)axisArg, (ScaleInfo*)scaleArg, boneElement, weightElement, (Handle*)&matrices);
+            default: return false;
         }
-        return true;
     }
-
-    Handle hA = table->mBegin[idxCol].handle;
-    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
-    int type = 0;
-    if (idxType < 0)
-        type = 1;
-    else
+    const VertexProjection::VertexIndices* const indices = (const VertexProjection::VertexIndices*)entriesArg;
+    const VertexProjection::Stream* const positions = (const VertexProjection::Stream*)posArg;
+    VertexProjection::Vector2* const out = (VertexProjection::Vector2*)outArg;
+    for (unsigned i = 0; i < (unsigned)count; ++i)
     {
-        int w2 = (int)table->mBegin[idxType].w2;
-        type = w2;
-        if (!(w2 >= 1 && w2 <= 4))
-            type = (w2 == 10) ? 4 : 1;
+        const VertexProjection::Vector3 position(*positions->At<VertexProjection::Vector3>(indices[i].mPosition));
+        out[i] = UnskinnedMapping::Map(position, *(const UnskinnedMapping*)axisArg, *(const VertexProjection::TextureInfo*)scaleArg);
     }
-    bool result;
-    switch (type)
-    {
-        case 1: result = VertexProjection::ProjectByBoneFormat<VertexProjection::Disc, VertexProjection::NoWeights>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
-        case 2: result = VertexProjection::ProjectByBoneFormat<VertexProjection::Disc, VertexProjection::FloatWeights<2> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
-        case 3: result = VertexProjection::ProjectByBoneFormat<VertexProjection::Disc, VertexProjection::FloatWeights<3> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
-        case 4:
-            if (type == 10)
-                result = VertexProjection::ProjectByBoneFormat<VertexProjection::Disc, VertexProjection::ByteWeights4>(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            else
-                result = VertexProjection::ProjectByBoneFormat<VertexProjection::Disc, VertexProjection::FloatWeights<4> >(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-            break;
-        default: return false;
-    }
-    return result;
+    return true;
 }
 // ---- end moved functions ----
 

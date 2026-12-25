@@ -837,52 +837,36 @@ void WinGrid::UpdateArea()
 {
     WinGridBase* base = (WinGridBase*)((char*)this - 0x20c);
     float sw, sh, w, h;
-    float limit;
-    float x, y;
-    float pos, height, drawX;
-    GridScroll* row;
-    const float* area;
-
     base->Slot35();
     base->Slot38(&sw, &sh);
     base->Slot39(&w, &h);
-    limit = mRowH * 2.0f;
-    x = mX;
-    if (limit + mX < sw)
+    float x = mX;
+    float y = mY;
+    float limit = mRowH * 2.0f;
+    if (sw > limit + x)
         x = sw;
-    y = mY;
-    if (limit + mY < sh)
+    if (sh > limit + y)
         y = sh;
 
-    if (mpScroll != 0) {
-        row = (GridScroll*)mpScroll->Slot4();
-        if (row->Slot26() & 1) {
+    if (GridScroll* scroll = mpScroll) {
+        if (((GridScroll*)scroll->Slot4())->Slot26() & 1) {
             mpScroll->Slot7(0);
-            row = (GridScroll*)mpScroll->Slot4();
-            area = row->GetArea();
-            pos = area[2] - area[0];
-            row = (GridScroll*)mpScroll->Slot4();
-            area = row->GetArea();
-            height = area[3] - area[1];
-            if (pos > x) {
-                do {
-                    if (pos <= height * 4.0f)
-                        break;
-                    if (pos > w) {
-                        drawX = w;
-                    } else {
-                        drawX = pos - 10.0f;
-                        if (x > pos - 10.0f)
-                            drawX = x;
-                    }
-                    row = (GridScroll*)mpScroll->Slot4();
-                    row->DrawRow(drawX, height);
-                    mpScroll->Slot7(1);
-                    row = (GridScroll*)mpScroll->Slot4();
-                    area = row->GetArea();
-                    height = area[3] - area[1];
-                    pos = drawX;
-                } while (pos > x);
+            const float* area = ((GridScroll*)mpScroll->Slot4())->GetArea();
+            float pos = area[2] - area[0];
+            area = ((GridScroll*)mpScroll->Slot4())->GetArea();
+            float height = area[3] - area[1];
+            while (pos > x && pos > height * 4.0f) {
+                if (pos > w) {
+                    pos = w;
+                } else {
+                    pos -= 10.0f;
+                    if (x > pos)
+                        pos = x;
+                }
+                ((GridScroll*)mpScroll->Slot4())->DrawRow(pos, height);
+                mpScroll->Slot7(1);
+                area = ((GridScroll*)mpScroll->Slot4())->GetArea();
+                height = area[3] - area[1];
             }
             y = (mRowH + height) + y;
             if (pos > x)

@@ -1033,6 +1033,30 @@ struct HashTable {
     MapNode** buckets;                    // +0x04
     int bucketCount;                      // +0x08
     void Find(MapNode** out, uint* key);  // 0x00db4780
+    struct Node;
+    struct iterator_base {
+        Node* mpNode;
+        Node** mpBucket;
+        iterator_base(Node* p, Node** b) : mpNode(p), mpBucket(b) {}
+    };
+    struct iterator : iterator_base {
+        iterator(Node* p, Node** b) : iterator_base(p, b) {}
+        explicit iterator(Node** b) : iterator_base(*b, b) {}
+        iterator(const iterator& x) : iterator_base(x.mpNode, x.mpBucket) {}
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    iterator end() { return iterator((Node**)buckets + bucketCount); }
+    Node* DoFindNode(Node* node, const uint& key) const;
+    iterator find(const uint& key);       // 0x00db4780
+};
+// One key of the table with the list of cursors stored under it.
+struct HashTable::Node {
+    uint mKey;                            // +0x00
+    MapNode* mpListNext;                  // +0x04
+    MapNode* mpListPrev;                  // +0x08
+    int mListSize;                        // +0x0c
+    Node* mpNext;                         // +0x10
+    MapNode* list() { return (MapNode*)&mpListNext; }
 };
 struct ImageCursor {                      // 0x10 bytes, the value stored in a hash node
     int   mFlags;                         // +0x00 (not touched by UpdateEntry)
@@ -1040,13 +1064,14 @@ struct ImageCursor {                      // 0x10 bytes, the value stored in a h
     int   mY;                             // +0x08
     void* mpImage;                        // +0x0c
 };
+struct CursorFields;
 struct CursorProvider {
     char pad00[0xc];
     HashTable table;                      // +0x0c
 
     char* FindByField10(uint key, int match);
-    char* FindFirst10(uint key, int a, int b, int c);
-    char* FindFirst24(uint key, int a, int b, int c);
+    char* FindFirst10(uint key, CursorFields fields);
+    char* FindFirst24(uint key, CursorFields fields);
     char* FindByField24(uint key, int match);
     struct Change { int from[3]; int to[3]; };
     void UpdateEntry(uint key, Change change);
@@ -1504,8 +1529,8 @@ struct cWideString {
 };
 cWideString* ConvertToString16(cWideString* pOut, const char* pText, int nLength);  // 0x0093c5a0
 cWideString* ConvertToString16(cWideString* pOut, const cWideString* pText);        // 0x0093c6d0
-cWideString* PathJoin(cWideString* pOut, const cWideString* pBase,
-                      const wchar_t16* pName);                          // 0x0057cba0
+__declspec(noalias) cWideString* PathJoin(cWideString* pOut, const cWideString* pBase,
+                                          const wchar_t16* pName);      // 0x0057cba0
 struct ISaveStream;
 struct IGameSave {                                                      // save-area object
     virtual char v00(uint32_t nId);
@@ -4285,6 +4310,7 @@ int* __cdecl FUN_00ba5270(int obj, uint arg)
 
 struct CursorRangePos {
     MapNode* node;
+    CursorRangePos(MapNode* n) : node(n) {}
     CursorRangePos(const CursorRangePos& pos) : node(pos.node) {}
 };
 struct CursorFields { int a, b, c; };
@@ -4341,64 +4367,50 @@ char* CursorProvider::FindByField10(uint key, int match)
     return result;
 }
 
-struct CursorIterator {
-    MapNode* node;
-    CursorIterator(MapNode* n) : node(n) {}
-    CursorIterator(const CursorIterator& it) : node(it.node) {}
-};
-struct CursorFilter {
-    int a, b, c;
-    CursorFilter(int x, int y, int z) : a(x), b(y), c(z) {}
-    CursorFilter(const CursorFilter& f) : a(f.a), b(f.b), c(f.c) {}
-};
+inline HashTable::Node* HashTable::DoFindNode(Node* node, const uint& key) const
+{
+    for (; node; node = node->mpNext)
+        if (key == node->mKey)
+            return node;
+    return 0;
+}
 
+// @ 0x00db4780
+__declspec(noinline) HashTable::iterator HashTable::find(const uint& key)
+{
+    const uint count = bucketCount;
+    Node** const table = (Node**)buckets;
+    const uint n = key % count;
+    Node* const node = DoFindNode(table[n], key);
+    return node ? iterator(node, table + n) : iterator(table[count], table + count);
+}
 
 // @ 0x00ba5470
-char* CursorProvider::FindFirst10(uint key, int a, int b, int c)
+char* CursorProvider::FindFirst10(uint key, CursorFields fields)
 {
-    CursorProvider* self = this;
-    MapNode* found[2];
     char* result = 0;
-    HashTable* t = &self->table;
-    t->Find(found, &key);
-    MapNode** buckets = t->buckets;
-    if (found[0] != buckets[t->bucketCount]) {
-        MapNode* head = (MapNode*)((char*)found[0] + 4);
-        void*& res = (void*&)key;
-        ((void(__cdecl*)(void**, CursorIterator, CursorIterator, CursorFilter))FUN_00ba5350_impl)(&res, CursorIterator((MapNode*)head->next), CursorIterator(head), CursorFilter(a, b, c));
-        if (res != head)
-            result = (char*)res + 8;
+    HashTable& cursors = table;
+    HashTable::iterator found = cursors.find(key);
+    if (found != cursors.end()) {
+        MapNode* list = found.mpNode->list();
+        CursorRangePos it = FUN_00ba5350_impl(CursorRangePos(list->next), CursorRangePos(list), fields);
+        if (it.node != list)
+            result = (char*)it.node + 8;
     }
     return result;
 }
 
-struct Cursor24Iterator {
-    MapNode* node;
-    Cursor24Iterator(MapNode* n) : node(n) {}
-    Cursor24Iterator(const Cursor24Iterator& it) : node(it.node) {}
-};
-struct Cursor24Filter {
-    int a, b, c;
-    Cursor24Filter(int x, int y, int z) : a(x), b(y), c(z) {}
-    Cursor24Filter(const Cursor24Filter& f) : a(f.a), b(f.b), c(f.c) {}
-};
-
-
 // @ 0x00ba54f0
-char* CursorProvider::FindFirst24(uint key, int a, int b, int c)
+char* CursorProvider::FindFirst24(uint key, CursorFields fields)
 {
-    CursorProvider* self = this;
-    MapNode* found[2];
     char* result = 0;
-    HashTable* t = &self->table;
-    t->Find(found, &key);
-    MapNode** buckets = t->buckets;
-    if (found[0] != buckets[t->bucketCount]) {
-        MapNode* head = (MapNode*)((char*)found[0] + 4);
-        void*& res = (void*&)key;
-        ((void(__cdecl*)(void**, Cursor24Iterator, Cursor24Iterator, Cursor24Filter))FUN_00ba53b0_impl)(&res, Cursor24Iterator((MapNode*)head->next), Cursor24Iterator(head), Cursor24Filter(a, b, c));
-        if (res != head)
-            result = (char*)res + 8;
+    HashTable& cursors = table;
+    HashTable::iterator found = cursors.find(key);
+    if (found != cursors.end()) {
+        MapNode* list = found.mpNode->list();
+        CursorRangePos it = FUN_00ba53b0_impl(CursorRangePos(list->next), CursorRangePos(list), fields);
+        if (it.node != list)
+            result = (char*)it.node + 8;
     }
     return result;
 }
@@ -5495,20 +5507,38 @@ StarSearchCriteria::StarSearchCriteria()
 }
 
 // @ 0x00ba6a40
+// eastl::bitset<32> and its bit reference.
+struct Bitset32 {
+  struct reference {
+    unsigned* mpBitWord;
+    unsigned  mnBitIndex;
+    reference(unsigned* p, unsigned i) : mpBitWord(p), mnBitIndex(i) {}
+    reference& operator=(bool value) {
+      if (value) *mpBitWord |= 1u << (mnBitIndex & 31);
+      else       *mpBitWord &= ~(1u << (mnBitIndex & 31));
+      return *this;
+    }
+  };
+  unsigned mWord[1];
+  reference operator[](unsigned i) { return reference(&mWord[0], i); }
+};
+
+static __forceinline int StarFlagFor(int kind)
+{
+    switch (kind) {
+    case 1:  return 3;
+    case 2:  return 4;
+    case 3:  return 5;
+    case 0:  return 2;
+    default: return 2;
+    }
+}
+
 void FUN_00ba6a40(unsigned which, unsigned* bits)
 {
   *bits &= 0xffffffbc;
-  for (unsigned i = 0; i <= 3; ++i) {
-    int bit;
-    switch (i) {
-    case 1:  bit = 3; break;
-    case 2:  bit = 4; break;
-    case 3:  bit = 5; break;
-    default: bit = 2; break;
-    }
-    if (i == which) *bits |= 1u << bit;
-    else            *bits &= ~(1u << bit);
-  }
+  for (int i = 0; i <= 3; ++i)
+    (*(Bitset32*)bits)[StarFlagFor(i)] = i == which;
 }
 
 // 0x00ba6ab0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ba6ab0/s00ba6ab0.cpp
@@ -6750,41 +6780,77 @@ void ConstructIntVectorRange(cIntVectorElement* pDest, uint32_t nCount, const cI
 // @ 0x00ba99f0 ??$WriteTypedValue@U?$ValueType@UString8@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUString8@0@PB_W@Z
 template bool ContainerWriter::WriteTypedValue<ContainerWriter::String8Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::String8Type::Value*, const wchar_t*);
 
-// @ 0x00ba9bc0
-// A wide string with eastl's destructor: frees only a heap buffer (more than one character of capacity).
-struct HdbString {
-    wchar_t16* mpBegin;
-    wchar_t16* mpEnd;
-    wchar_t16* mpCapacityEnd;
-    HdbString() {}
-    HdbString(const wchar_t16* pStr) {
-        mpBegin = 0; mpEnd = 0; mpCapacityEnd = 0;
-        ((cWString*)this)->RangeInitialize((wchar_t const*)pStr);
+namespace eastl {
+template <>
+__declspec(noalias) basic_string<wchar_t, allocator>& basic_string<wchar_t, allocator>::assign(const wchar_t* pBegin, const wchar_t* pEnd);
+}
+struct WStr_s0042_92a0 {                                                // defined in SPGonzago/SPCinematicManager.cpp
+    __declspec(noalias) void AllocateSelf(unsigned int nCapacity);      // 0x00429760
+};
+
+// eastl::basic_string<wchar_t> with its constructor from text, copy assignment and destructor.
+struct WideText : eastl::basic_string<wchar_t, eastl::allocator> {
+    WideText() {}
+    WideText(const wchar_t* pText)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(pText);
     }
-    ~HdbString() {
-        if ((mpCapacityEnd - mpBegin) > 1 && mpBegin != 0)
+    WideText& operator=(const WideText& other)
+    {
+        if (&other != this)
+            assign(other.mpBegin, other.mpEnd);
+        return *this;
+    }
+    ~WideText()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
             delete[] mpBegin;
     }
+    void RangeInitialize(const wchar_t* pText);
 };
+
+// The library's RangeInitialize(p), out of line as in retail (whose linker kept one copy, 0x00579a90). The body has to
+// be visible: only then does the compiler know that the address of the string does not escape.
+static __forceinline unsigned int TextLength(const wchar_t* pText)
+{
+    const wchar_t* pCurrent = pText;
+    while (*pCurrent)
+        ++pCurrent;
+    return (unsigned int)(pCurrent - pText);
+}
+static __forceinline wchar_t* CopyText(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+{
+    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+}
+void WideText::RangeInitialize(const wchar_t* pText)
+{
+    const wchar_t* const pTextEnd = pText + TextLength(pText);
+    ((WStr_s0042_92a0*)this)->AllocateSelf((unsigned int)(pTextEnd - pText) + 1);
+    mpEnd = CopyText(pText, pTextEnd, mpBegin);
+    *mpEnd = 0;
+}
+
+// @ 0x00ba9bc0
 bool StarManager_HasDatabaseFile()
 {
-    HdbString namesA(((IGameSave*)SP_GetSaveArea(0x4729a47))->v28());
-    HdbString namesB(((IGameSave*)SP_GetSaveArea(0x4729a47))->v28());
-
+    WideText initiatedPath((const wchar_t*)((IGameSave*)SP_GetSaveArea(0x4729a47))->v28());
+    WideText completedPath((const wchar_t*)((IGameSave*)SP_GetSaveArea(0x4729a47))->v28());
     {
-        HdbString joined;
-        HdbString* pResult = (HdbString*)PathJoin((cWideString*)&joined, (const cWideString*)&namesA, gDbReadInitiated);
-        if (pResult != &namesA) ((eastl::basic_string<wchar_t, eastl::allocator>*)&namesA)->assign((wchar_t const*)pResult->mpBegin, (wchar_t const*)pResult->mpEnd);
+        WideText joined;
+        initiatedPath = *(WideText*)PathJoin((cWideString*)&joined, (const cWideString*)&initiatedPath, gDbReadInitiated);
     }
     {
-        HdbString joined;
-        HdbString* pResult = (HdbString*)PathJoin((cWideString*)&joined, (const cWideString*)&namesB, gDbReadCompleted);
-        if (pResult != &namesB) ((eastl::basic_string<wchar_t, eastl::allocator>*)&namesB)->assign((wchar_t const*)pResult->mpBegin, (wchar_t const*)pResult->mpEnd);
+        WideText joined;
+        completedPath = *(WideText*)PathJoin((cWideString*)&joined, (const cWideString*)&completedPath, gDbReadCompleted);
     }
 
-    if (!EA::IO::File::Exists((const wchar_t *)namesA.mpBegin))
-        return true;
-    return EA::IO::File::Exists((const wchar_t *)namesB.mpBegin);
+    if (EA::IO::File::Exists(initiatedPath.c_str()))
+        return EA::IO::File::Exists(completedPath.c_str());
+    return true;
 }
 
 // @ 0x00ba9d60

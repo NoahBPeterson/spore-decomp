@@ -59,3 +59,5 @@
 ../src/game/SPEngine/SPPropertyManager.cpp  __unwindfunclet$?Init@cPropertyManager@SP@@UAE_NXZ$0  0120dbb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Append@BoolVecOwner@@QAE_NHPAUBoolVec@@@Z  006aa0d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?GetPropertyListIDs@cPropertyManager@SP@@UAE_NIPAV?$vector@IUsp_vector_allocator@eastl@@@eastl@@@Z  006aa910  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  __unwindfunclet$?SetDefaultVariantValue@@YA_NIPAUVariantLocal@@@Z$0  0120d750  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  __unwindfunclet$?ParseVariantValue@@YA_NIPAVcFormatParser@ArgScript@EA@@HPBQBDPAUVariantLocal@@@Z$0  0120d860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

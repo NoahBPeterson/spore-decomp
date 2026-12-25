@@ -99,3 +99,4 @@
 ../src/game/Havok/_at_01120000.cpp  ?Lock@System@s0112be40@@QAEXXZ  0112c600  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?Unlock@System@s0112be40@@QAEXXZ  0112c620  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ??0TimerManager_s0112ce20@s0112ce20@@QAE@XZ  0112da90  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?ExecuteTimers@TimerManager_s0112ce20@s0112ce20@@QAEXH@Z  0112d9b0  /O2 /MD /Gy /TP /Isrc/game/include

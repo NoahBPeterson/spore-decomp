@@ -85,3 +85,5 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateSlotCircles@Viz_s00d6_0ce0@@QAEXXZ  00d60ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?LayoutChanged@Viz_s00d6_0ce0@@QAEXXZ  00d61880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateArtifacts@cCityVisualizer_s00d5_d880@@QAEXXZ  00d5de40  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5bfa0@cCityVisualizer@@QAEXD@Z  00d5bfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?Approach@cFollowBehavior@@QAEMPAUcLocoObj@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@MMM@Z  00d59b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

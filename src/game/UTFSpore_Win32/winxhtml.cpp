@@ -770,29 +770,27 @@ void WinXHTMLRetail::ClearDocument()
     mPage.CancelLoads();
 }
 
+// A rectangle built in place from its four edges.
+struct ViewRect : EA::RectT<float> {
+    ViewRect(float left, float top, float right, float bottom) { mLeft = left; mTop = top; mRight = right; mBottom = bottom; }
+};
+
 // @ 0x009933b0
 bool EA::UTFWinExtras::WinXHTML::OnRebuild(EA::UTFWin::RenderContext& ctx)
 {
     WinXHTMLRetail* state = RetailView(this);
     EA::Drawing::IDrawContext* batch = &ctx.Begin2D(0);
+    const EA::RectT<float>& __restrict area = state->mArea;
 
-    float w = state->mArea.mRight - state->mArea.mLeft;
-    float h = state->mArea.mBottom - state->mArea.mTop;
+    ViewRect dst(0.0f, 0.0f, area.mRight - area.mLeft, area.mBottom - area.mTop);
+    ViewRect src(0.0f, 0.0f, state->mArea.mRight - state->mArea.mLeft, state->mArea.mBottom - state->mArea.mTop);
 
-    EA::RectT<float> src;
-    src.mLeft = 0.0f;
-    src.mTop = 0.0f;
-    src.mRight = w;
-    src.mBottom = h;
-
-    float sx = state->mScrollPosX * -1.0f;
-    float sy = state->mScrollPosY * -1.0f;
-
-    EA::RectT<float> dst;
-    dst.mLeft = sx;
-    dst.mTop = sy;
-    dst.mRight = w + sx;
-    dst.mBottom = h + sy;
+    float scrollX = -state->mScrollPosX;
+    float scrollY = -state->mScrollPosY;
+    dst.mLeft += scrollX;
+    dst.mTop += scrollY;
+    dst.mRight += scrollX;
+    dst.mBottom += scrollY;
 
     state->mPage.Render(batch, dst, src);
     ctx.End2D();

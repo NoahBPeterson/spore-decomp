@@ -214,14 +214,19 @@ struct cTerrainCameraController_s00b1_0200
     SpringScalar mDistance;  // +0xfc
     SpringScalar mPitch;     // +0x120
     SpringScalar mHeading;   // +0x144
-    char  pad_168[0x290 - 0x168];
+    char  pad_168[0x274 - 0x168];
+    float m274;                                  // +0x274 height above water
+    char  pad_278[0x290 - 0x278];
     float m290;                                  // +0x290
     float m294, m298, m29c, m2a0, m2a4;          // +0x294..+0x2a4
     char  pad_2a8[0x2ac - 0x2a8];
     float m2ac, m2b0, m2b4;                      // +0x2ac..+0x2b4
-    char  pad_2b8[0x304 - 0x2b8];
+    int   m2b8[5];                               // +0x2b8
+    char  pad_2cc[0x304 - 0x2cc];
     bool  m304;             // +0x304
-    char  pad_305[0x318 - 0x305];
+    char  pad_305[3];
+    unsigned int m308;      // +0x308 the zoom program's id
+    char  pad_30c[0x318 - 0x30c];
     bool  m318;             // +0x318
     bool  mbCursorHidden;   // +0x319
     char  pad_31a[0x348 - 0x31a];
@@ -901,24 +906,29 @@ void cTerrainCameraController_s00b1_0200::FUN_00b10760(float heading, float pitc
     m304 = true;
 }
 
+extern "C" bool LoadArithmeticaFile_007f2240(void*, void*) throw(...);
+typedef bool (__cdecl* LoadZoomProgram)(unsigned int instance, unsigned int group, void* vars);   // 0x007f2240
 // @ 0x00b108b0
 void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
 {
-    // Reloads the zoom program from the config VarMap_s00b2f870: distance / pitch and the
-    // three mouse sensitivities, then sets up the interpolation targets.
-    if (!*(int*)((char*)this + 0x314)) return;
-    ((SP::cTerrainCameraController*)this)->RunCameraScript(0, 0, 0, 0, 0);
-    float dist = ((VarMap_s00b2f870*)g_167bc78)->GetVar("default_distance");
-    float dd = dist > g_kMinInterpTime ? dist : g_kMinInterpTime;
-    m29c = dd;
-    ((VarMap_s00b2f870*)g_167bc78)->SetVar("distance", m29c);
-    ((VarMap_s00b2f870*)g_167bc78)->SetVar("height_above_water", m2a4);
-    ((SP::cTerrainCameraController*)this)->RunCameraScript(0, 0, 0, 0, 0);
-    float pitch = ((VarMap_s00b2f870*)g_167bc78)->GetVar("pitch") * 0.017453292f;
-    m294 = pitch;
-    m298 = ((VarMap_s00b2f870*)g_167bc78)->GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;
-    m2a0 = ((VarMap_s00b2f870*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
-    m2a4 = ((VarMap_s00b2f870*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
+    if (!m308)
+        return;
+    VarMap_s00b2f870& vars = *(VarMap_s00b2f870*)g_167bc78;
+    m2ac = 0.0f;
+    m2b0 = 0.78539819f;
+    memset(m2b8, 0, sizeof(m2b8));
+    ((LoadZoomProgram)&LoadArithmeticaFile_007f2240)(m308, 0, g_167bc78);
+    ((SP::cTerrainCameraController*)this)->RunCameraScript(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    const float distance = vars.GetVar("default_distance");
+    m294 = Max(distance, +g_kMinInterpTime);
+    mDistance.Set(m294, false);
+    vars.SetVar("distance", mDistance.mTarget);
+    vars.SetVar("height_above_water", m274);
+    ((SP::cTerrainCameraController*)this)->RunCameraScript(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    mPitch.Set(vars.GetVar("pitch") * 0.017453292f, false);
+    m298 = vars.GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;
+    m29c = vars.GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
+    m2a4 = vars.GetVar("mouse_scroll_sensitivity");
 }
 
 // @ 0x00b10a90

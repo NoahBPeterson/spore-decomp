@@ -40,3 +40,4 @@
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?IsItemPickedUpInPlanet@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAE_NXZ  00c57180  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?GetUIShortDescription@cSPMissionTradeRoute@SP@@QAEXPAUWString@2@@Z  00c56bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?GetItemPlanetNameList@cSPMissionMultiDelivery_s00c5_8920@@QAEXPAUcWString@@@Z  00c58920  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?FUN_00c59b50@cMissionMultiStep@@QAEEXZ  00c59b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

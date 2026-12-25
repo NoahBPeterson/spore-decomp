@@ -804,6 +804,12 @@ void BuildBasisMode2(const cSPVector3* inV, Matrix3* outV)
 
 
 inline void BasisNormalize(cSPVector3& v) { v /= BasisLength(v); }
+// The cross product written with component indices.
+inline cSPVector3 BasisCrossIndexed(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]);
+}
+
 // @ 0x00a81b80
 void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV)
 {
@@ -813,12 +819,12 @@ void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV)
     if (fabsf(in.x) > fabsf(in.y)) {
         cSPVector3 side = -cSPVector3(-in.z, 0.0f, in.x);
         BasisNormalize(side);
-        rows[1] = BasisCross(in, side);
+        rows[1] = BasisCrossIndexed(in, side);
         rows[0] = side;
     } else {
         cSPVector3 side(0.0f, in.z, -in.y);
         BasisNormalize(side);
-        rows[0] = BasisCross(side, in);
+        rows[0] = BasisCrossIndexed(side, in);
         rows[1] = side;
     }
 }

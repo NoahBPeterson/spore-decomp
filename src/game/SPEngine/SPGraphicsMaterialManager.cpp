@@ -2173,30 +2173,119 @@ extern "C" void** CopyBackwardWeak14(void** first, void** last, void** dstEnd) t
     }
     return dstEnd;}
 
-// @ 0x0070ec80
-char cMaterialManager_Init(void* self)
+#include "EA/Variant.h"
+#include "rw/graphics/BuildState.h"
+extern bool g_psFlag;                                                   // 0x015345ac
+extern "C" int g_psMax;                                                 // 0x015345b0
+extern "C" unsigned __int64 __rdtsc();
+#pragma intrinsic(__rdtsc)
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(union _LARGE_INTEGER* count);
+struct AppPropertyList { virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03(); virtual void p04(); virtual void p05(); virtual void p06(); virtual void p07(); virtual void p08(); virtual bool GetProperty(unsigned id, EA::Variant*& result); };   // +0x24
+static __forceinline bool ReadAppProperty(unsigned id, bool& value)
 {
-    ActiveStateFlushX();
-    unsigned* props = (unsigned*)PropertyManager();
-    if (props != 0)
+    EA::Variant* property;
+    if (SP::sAppProperties && ((AppPropertyList*)SP::sAppProperties)->GetProperty(id, property) && property->mTypeId == 1) {
+        value = *property->GetBool();
+        return true;
+    }
+    return false;
+}
+static __forceinline bool ReadAppProperty(unsigned id, int& value)
+{
+    EA::Variant* property;
+    if (SP::sAppProperties && ((AppPropertyList*)SP::sAppProperties)->GetProperty(id, property) && property->mTypeId == 9) {
+        value = *property->GetInt();
+        return true;
+    }
+    return false;
+}
+struct StateColor { float r, g, b, a; };
+struct RenderState {                    // rw::graphics::EmbeddedState as it is first filled in
+    unsigned   mSet[2];                 // +0x00
+    char       pad8[0x64 - 8];
+    StateColor mColor;                  // +0x64
+    char       pad74[0x434 - 0x74];
+    unsigned   mTextureSet[2];          // +0x434
+    void*      mTextures[4];            // +0x43c
+    __forceinline void SetColor(const StateColor& color) { mSet[0] |= 0x10; mSet[1] |= 0x10; mColor = color; }
+    __forceinline void SetTexture(int stage, void* texture) { mTextureSet[0] |= 1 << stage; mTextureSet[1] |= 1 << stage; mTextures[stage] = texture; }
+};
+struct FrameTimer {                  // EA::Stopwatch
+    unsigned __int64 mStart;            // +0x00
+    unsigned __int64 mTotal;            // +0x08
+    int              mUnits;            // +0x10
+    float            mScale;            // +0x14
+    __forceinline void Start()
     {
-        char* out;
-        if (props_get(props, 0x5fb85a3, &out) && *(short*)(out + 0x12) == 1)
-            g_dbg[0] = *(char*)PropGetBoolStub();
-        if (props_get(props, 0x5fb85a4, &out) && *(short*)(out + 0x12) == 9)
-            g_dbg2 = *(int*)PropGetIntStub();
-        if (props_get(props, 0x179ada3, &out) && *(short*)(out + 0x12) == 1)
-        {
-            if (*(char*)PropGetBoolStub() != 0)
-            {
-                RegisterInvalidShader();
-                make_the_buffer(self, 0x7ffffffe);
-                return 1;
+        if (!mStart) {
+            if (mUnits == 1) {
+                mStart = __rdtsc();
+            } else {
+                unsigned __int64 now;
+                QueryPerformanceCounter((union _LARGE_INTEGER*)&now);
+                mStart = now;
             }
         }
     }
-    make_the_buffer(self, 0x80000002);
-    return 1;
+};
+struct TextureManager70ec80 { virtual void t00(); virtual void t01(); virtual void t02(); virtual void t03(); virtual void t04(); virtual void t05(); virtual void t06(); virtual void t07(); virtual void t08(); virtual void t09(); virtual void t10(); virtual void t11(); virtual void t12(); virtual void t13(); virtual void t14(); virtual void t15(); virtual void t16(); virtual void t17(); virtual void* CreateTexture(void* source, int flags); };   // +0x48
+struct CrossTextureRef { void* p; };
+struct D0_s7610;
+void* __cdecl FUN_007616f0(int a, int b);                               // 0x007616f0
+extern "C" void* __cdecl FUN_007617a0(int a) throw(...);                // 0x007617a0
+void __cdecl FUN_00761150(D0_s7610* p);                                 // 0x00761150
+void* __cdecl FUN_00761b40();                                           // 0x00761b40
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }   // 0x0067dd60
+void __cdecl FUN_0077e6d0();                                            // 0x0077e6d0
+void FUN_0067d0c0();                                                    // 0x0067d0c0
+struct MaterialManagerInit {
+    char          pad0[0x14];
+    CrossTextureRef mCrossTexture;        // +0x14
+    char          pad18[0x1b4 - 0x18];
+    void*         mDefaultState;        // +0x1b4
+    bool          mStateValid;          // +0x1b8
+    void*         mCurrentState;        // +0x1bc
+    char          pad1c0[0x1d0 - 0x1c0];
+    int           mCurrentMaterial;     // +0x1d0
+    char          pad1d4[0x208 - 0x1d4];
+    FrameTimer mTimer;               // +0x208
+    int           mFrame;               // +0x220
+    bool Init();                                                        // 0x0070ec80
+};
+// @ 0x0070ec80
+bool MaterialManagerInit::Init()
+{
+    ActiveStateFlushX();
+    bool invalid = false;
+    ReadAppProperty(0x5fb85a3, g_psFlag);
+    ReadAppProperty(0x5fb85a4, g_psMax);
+    RenderState* state;
+    if (ReadAppProperty(0x179ada3, invalid) && invalid) {
+        RegisterInvalidShader();
+        state = (RenderState*)FUN_007616f0(0x7ffffffe, 0);
+    } else {
+        state = (RenderState*)FUN_007616f0(0x80000002, 0);
+    }
+    const StateColor white = { 1.0f, 1.0f, 1.0f, 1.0f };
+    state->SetColor(white);
+    state->SetTexture(0, 0);
+    state->SetTexture(1, 0);
+    state->SetTexture(2, 0);
+    state->SetTexture(3, 0);
+    ((rw::graphics::BuildState*)state)->SetPrimitiveType((rw::graphics::PrimitiveType)4, (rw::graphics::Behaviour)0);   // 0x011f9c10
+    void* const compiled = FUN_007617a0((int)state);
+    mDefaultState = compiled;
+    mStateValid = true;
+    mCurrentState = compiled;
+    mCurrentMaterial = -1;
+    FUN_00761150((D0_s7610*)state);
+    void* const cross = FUN_00761b40();
+    ((ImageRef*)&mCrossTexture)->SetFromResource(((TextureManager70ec80*)SP::TextureManager())->CreateTexture(cross, 0));
+    FUN_0077e6d0();
+    FUN_0067d0c0();
+    mTimer.Start();
+    mFrame = 0;
+    return true;
 }
 
 // The two shader lists hold counted references.

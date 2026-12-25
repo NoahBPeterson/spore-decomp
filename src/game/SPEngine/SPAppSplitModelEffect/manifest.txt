@@ -5,3 +5,4 @@
 ../src/game/SPEngine/SPAppSplitModelEffect.cpp  ?HandleMessage@cSplitControllerEffect@@QAEDHPAUVtblObj@@@Z  007e1580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelEffect.cpp  ?Start@cSplitControllerEffect@@QAEXH@Z  007e15b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelEffect.cpp  ?CopyFrom@cSplitControllerEffect@@QAEXPAX@Z  007e1450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelEffect.cpp  ?AddInstance@cSplitControllerEffect@@QAEXHPAX@Z  007e10c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

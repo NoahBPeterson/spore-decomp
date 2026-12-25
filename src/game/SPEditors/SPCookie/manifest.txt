@@ -20,3 +20,4 @@
 ../src/game/SPEditors/SPCookie.cpp  ?erase@CookieList@Pollen@SP@@QAE?AUCookieIterator@23@U423@@Z  0060a5a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCookie.cpp  ?DoInsertValue@FixedCookieVector@@QAEXPAPAVcCookie_s0060_a720@Pollen@SP@@ABQAV234@@Z  0060a600  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCookie.cpp  ??_GCookieHandler_s0060_a720@Pollen@SP@@UAEPAXI@Z  0060a9f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPCookie.cpp  ?ApplyURLDefaults@CookieHandler_s0060_a720@Pollen@SP@@QAE_NPAVcCookie_s0060_a720@23@PBD@Z  0060a720  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

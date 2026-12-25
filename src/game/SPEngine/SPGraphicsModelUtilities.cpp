@@ -5141,36 +5141,40 @@ bool CreateModelInstanceJob::CreateJob(void* out)
     return BuildPartModelJob(out, res.p);
 }
 
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
+#include "EA/AutoRefCount.h"
+
 // @ 0x00754960
 bool CreateModelInstanceImpl(Key* key, ModelResource** out, uint32_t flags)
 {
-    AutoRef ref;
-    void* mgr = SP::ResourceManager();
-    ref.reset();
-    if (!(char)vc6(mgr, 0x0c, (int)key, (int)&ref.p, 0, 0, 0, 0)) return false;
-    ModelResourcePtr res(new ("Graphics", 0, 0, 0, 0) ModelResource());
-    if (key->mType == 0xe6bce5) {
-        res.p->Attach(ref.p);
-    } else if (key->mType == 0x2f4e681b) {
-        void* obj = ref.p;
-        if (!(flags & 1) && HasAnimatedMeshExport((SP::cArenaResource*)obj)) {
-            void* x = CreateCPUBlendModel(obj);
-            Key k = *key;
-            k.mType = 0xe6bce5;
-            FUN_006acfe0(&k, x);
-            SetCachingType(2, obj);
-            SetCachingType(4, x);
-            res.p->Attach(x);
+    EA::AutoRefCount<EA::ResourceMan::Resource> ref;
+    if (SP::ResourceManager()->GetResource(*key, ref.AsPPTypeParam(), 0, 0, 0, 0)) {
+        ModelResourcePtr res(new ("Graphics", 0, 0, 0, 0) ModelResource());
+        if (key->mType == 0xe6bce5) {
+            res.p->Attach(ref.get());
+        } else if (key->mType == 0x2f4e681b) {
+            void* obj = ref.get();
+            if (!(flags & 1) && HasAnimatedMeshExport((SP::cArenaResource*)obj)) {
+                void* x = CreateCPUBlendModel(obj);
+                Key k = *key;
+                k.mType = 0xe6bce5;
+                FUN_006acfe0(&k, x);
+                SetCachingType(2, obj);
+                SetCachingType(4, x);
+                res.p->Attach(x);
+            } else {
+                SetCachingType(4, obj);
+                if (!res.p->Load(obj)) return false;
+            }
         } else {
-            SetCachingType(4, obj);
-            if (!res.p->Load(obj)) return false;
+            return false;
         }
-    } else {
-        return false;
+        *out = res.p;
+        res.p->rc++;
+        return true;
     }
-    *out = res.p;
-    res.p->rc++;
-    return true;
+    return false;
 }
 
 // @ 0x00754ba0

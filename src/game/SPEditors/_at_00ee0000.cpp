@@ -8765,6 +8765,7 @@ struct cGameData_s00b1_81d0 { int* GetDefinition(); };
 struct B20_s00eec5c0      { char pad[0x56c]; float mF56c; };
 struct ObjB20_s00eec5c0   { char pad[0xb20]; B20_s00eec5c0* mB20;  };
 struct ObjB18_s00eec5c0   { char pad[0xb18]; float mB18;  };
+int FUN_00c028b0(int *, char);
 void* __cdecl FUN_00c028b0(void* p, int a);
 float __cdecl FUN_00bcd420();
 __forceinline int CeilToInt_s00eec5c0(float f) { return SseCeilToInt(f); }
@@ -8916,7 +8917,8 @@ __declspec(noinline) float __cdecl f_00eec5c0(void* p)
             break;
         if (!o->mB20)
             break;
-        float v = GetSkinLevelValue((int)(FUN_00c028b0(o->mB20, 0))) + o->mB20->mF56c;
+        _ReadWriteBarrier();
+        float v = GetSkinLevelValue(FUN_00c028b0((int*)o->mB20, (char)0)) + o->mB20->mF56c;
         v = v * *(float*)((char*)entry + 0x48c);
         return (float)CeilToInt_s00eec5c0(v);
     }
@@ -9068,7 +9070,7 @@ __declspec(noinline) int __cdecl f_00eecba0(void* p)
 // ===========================================================================
 struct SubC0_s00eec5c0  { void* vtbl; };
 struct Sub5A8_s00eec5c0 { void* vtbl; void FUN_00f924e0(float f); };
-struct B4cObj_s00eec5c0 { void FUN_00bc97f0(int, float, int, int); };
+struct B4cObj_s00eec5c0 { void FUN_00bc97f0(int, int, float, int); };
 struct SelfObj_s00eec5c0 {
     void* vtbl;                                  // +0x000
     char  pad04[0xc0 - 0x04];
@@ -9095,22 +9097,19 @@ extern float g_16c7944, g_16c7964, g_15d96b8;
 void __cdecl f_00eeccb0(void* p)
 {
     SelfObj_s00eec5c0* self = (SelfObj_s00eec5c0*)p;
+    bool changed = false;
     float f = ((FnVF_eeccb0)((void**)self->mC0.vtbl)[0x34 / 4])(&self->mC0);
-    int state;
-    if (g_16c7944 < f)
-        state = (g_16c7964 < f) ? 2 : 1;
-    else
-        state = 0;
-
-    char changed = 0;
-    if ((state != 0) != self->FUN_00c0b760()) {
-        ((FnVI_eeccb0)((void**)self->vtbl)[0xe8 / 4])(self, state != 0);
-        ((B4cObj_s00eec5c0*)((char*)self->mB4cPtr + 8))->FUN_00bc97f0(0, 1.0f, 0x200000, 0);
-        changed = 1;
+    int state = (f <= g_16c7944) ? 0 : (g_16c7964 >= f) ? 1 : 2;
+    bool young = state == 2;
+    int alive = state != 0;
+    if (alive != self->FUN_00c0b760()) {
+        ((FnVI_eeccb0)((void**)self->vtbl)[0xe8 / 4])(self, alive);
+        ((B4cObj_s00eec5c0*)((char*)self->mB4cPtr + 8))->FUN_00bc97f0(0, 0x200000, 1.0f, 0);
+        changed = true;
     }
-    if ((state == 2) != self->Flag388()) {
+    if (young != self->Flag388()) {
         void* arch;
-        if (state == 2) {
+        if (young) {
             arch = ((SpeciesMgr_s00eec5c0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(0xb3f34049, 0);
             self->SetE84(arch);
             ((FnVI_eeccb0)((void**)self->vtbl)[0xac / 4])(self, 1);
@@ -9120,8 +9119,8 @@ void __cdecl f_00eeccb0(void* p)
             self->SetE84(arch);
             ((FnVI_eeccb0)((void**)self->vtbl)[0xac / 4])(self, 1);
         }
-        ((B4cObj_s00eec5c0*)((char*)self->mB4cPtr + 8))->FUN_00bc97f0(0, 1.0f, 0x200000, 0);
-        changed = 1;
+        ((B4cObj_s00eec5c0*)((char*)self->mB4cPtr + 8))->FUN_00bc97f0(0, 0x200000, 1.0f, 0);
+        changed = true;
     }
     if (!self->mB5e) {
         Sub5A8_s00eec5c0* s = &self->m5a8;
@@ -11045,7 +11044,6 @@ void __fastcall FreeArrayBlock(void **);
 extern "C" void HelpWFun(float*, float*);
 extern "C" void SetWindowImage_00807bb0(IWindow*, const EA::ResourceMan::Key&, int);
 int * FUN_00ac0d80(int *, int *, int *);
-int FUN_00c028b0(int *, char);
 void __fastcall FUN_00c0bbe0(Simulator::cCreatureBase *);
 namespace port_00c9ed80 { int GetToolKind(int); }
 void MakeStimulusDesc(unsigned int, unsigned int, rw::math::fpu::Vector3Template<float, 0> const *, sStimulusDesc *);

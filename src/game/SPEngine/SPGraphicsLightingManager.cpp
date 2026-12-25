@@ -5809,78 +5809,76 @@ void* FreePool::AllocSegment(uint32 nBytes)
 
 }} // namespace EA::Allocator
 
+// Takes a free chunk out of the doubly linked ring it sits in.
+static __forceinline void UnlinkChunk_00926fd0(EA::Allocator::FreeChunk* c)
+{
+    c->fd->bk = c->bk;
+    c->bk->fd = c->fd;
+}
 // @ 0x00926fd0
 void LightMemPool::Sub(int mem)
 {
     if (mem == 0)
         return;
-    char* m = (char*)mem;
-    uint32_t head = *(uint32_t*)(m - 4);
-    uint32_t maxFast = mFlags;
-    m -= 8;
-    uint32_t* p = (uint32_t*)m;
+    EA::Allocator::FreeChunk* p = (EA::Allocator::FreeChunk*)((char*)mem - 8);
+    uint32_t head = p->head;
     uint32_t size = head & 0x7ffffff8u;
-    if (size <= maxFast) {
+    if (size <= mFlags) {
         bool inRange = true;
         if (mTopLimit != 0)
             inRange = (uint32_t)p < mTopLimit;
         if (inRange) {
             mFlags |= 1;
-            uint32_t** bin = (uint32_t**)((uint32_t*)this + (size >> 3));
-            uint32_t* old = *bin;
-            p[1] |= 0x80000004u;
-            p[3] = (uint32_t)old;
+            // Small chunks go on a singly linked fast bin, linked through bk.
+            EA::Allocator::FreeChunk** bin = &((EA::Allocator::FreeChunk**)this)[size >> 3];
+            p->bk = *bin;
+            p->head |= 0x80000004u;
             *bin = p;
             return;
         }
     }
     if ((head & 2) == 0) {
-        uint32_t* next = (uint32_t*)((char*)p + size);
-        uint32_t nextSize = next[1] & 0x7ffffff8u;
+        EA::Allocator::FreeChunk* next = (EA::Allocator::FreeChunk*)((char*)p + size);
+        uint32_t nextSize = next->head & 0x7ffffff8u;
         if ((head & 1) == 0) {
-            uint32_t prevSize = p[0];
+            uint32_t prevSize = p->prev_size;
             size += prevSize;
-            p = (uint32_t*)((char*)p - prevSize);
-            p[1] = size | 1;
-            next[0] = size;
-            *(uint32_t*)(p[2] + 0xc) = p[3];
-            *(uint32_t*)(p[3] + 8) = p[2];
+            p = (EA::Allocator::FreeChunk*)((char*)p - prevSize);
+            p->head = size | 1;
+            next->prev_size = size;
+            UnlinkChunk_00926fd0(p);
         }
-        if (*(unsigned char*)((char*)next + nextSize + 4) & 1) {
-            next[1] &= ~1u;
-            next[0] = size;
+        if (((EA::Allocator::FreeChunk*)((char*)next + nextSize))->head & 1) {
+            next->head &= ~1u;
+            next->prev_size = size;
         } else {
-            *(uint32_t*)(next[2] + 0xc) = next[3];
-            *(uint32_t*)(next[3] + 8) = next[2];
+            UnlinkChunk_00926fd0(next);
             size += nextSize;
-            p[1] = size | 1;
-            *(uint32_t*)((char*)p + size) = size;
+            p->head = size | 1;
+            ((EA::Allocator::FreeChunk*)((char*)p + size))->prev_size = size;
         }
-        if (p == mTopChunk || next == mTopChunk) {
-            mTopChunk = p;
-            SetTop(p, size);
+        if (p == (EA::Allocator::FreeChunk*)mTopChunk || next == (EA::Allocator::FreeChunk*)mTopChunk) {
+            mTopChunk = (uint32_t*)p;
+            SetTop((uint32_t*)p, size);
         } else {
-            uint32_t* last = *(uint32_t**)((char*)this + 0x3c);
-            p[2] = (uint32_t)((char*)this + 0x30);
-            p[3] = (uint32_t)last;
-            *(uint32_t*)((char*)this + 0x3c) = (uint32_t)p;
-            *(uint32_t*)((char*)last + 8) = (uint32_t)p;
+            EA::Allocator::FreeChunk* bin = (EA::Allocator::FreeChunk*)mBinHeaders;
+            EA::Allocator::FreeChunk* last = bin->bk;
+            p->fd = bin;
+            p->bk = last;
+            bin->bk = p;
+            last->fd = p;
         }
         if (size >= 0x10000 && Contains((unsigned)((char*)p + size)) && size >= mMaxTotal)
             Trim(mPageGranularity);
     } else {
-        uint32_t offset = p[0];
-        uint32_t bytes = offset + size + 0x10;
-        char* base = (char*)p - offset;
-        uint32_t** link = (uint32_t**)((char*)p + size + 8);
-        *(uint32_t*)(link[0] + 0xc) = (uint32_t)link[1];
-        *(uint32_t*)(link[1] + 8) = (uint32_t)link[0];
+        uint32_t bytes = p->prev_size + size + 0x10;
+        char* base = (char*)p - p->prev_size;
+        UnlinkChunk_00926fd0((EA::Allocator::FreeChunk*)((char*)p + size));
         mHeapLimit -= bytes;
-        mHeapUsed -= 1;
+        mHeapUsed--;
         VirtualFree(base, 0, 0x8000);
     }
 }
-
 // @ 0x00927140
 bool LightMemPool::CreateSegment(int core, unsigned size, char a4, char a5, int a6, int a7)
 {
@@ -6168,3 +6166,12 @@ float gHemiZH3 = 0.0f;  // 0x01633e58
 float gHemiZH4 = 0.0f;  // 0x01633e5c
 float gHemiZH5 = 0.0f;  // 0x01633e60
 float gHemiZH6 = 0.0f;  // 0x01633e64
+
+// @ 0x0120fa50 __unwindfunclet$?create@SlotVecEnv@@QAEIABUcEnvLightingCacheEntry@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0070c090)
+
+// @ 0x0120fa90 __unwindfunclet$?create@SlotVecCell@@QAEIABUcLocalLightingCacheEntry@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0070c200)
+
+// @ 0x0120fb10 __unwindfunclet$?Create@LWLocalLights@@QAEIABUcLocalLightInfo@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0070cce0)

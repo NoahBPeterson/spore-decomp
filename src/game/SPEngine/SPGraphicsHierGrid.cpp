@@ -429,24 +429,27 @@ bool __cdecl SegmentIntersectsSphere(const cSPVector3& p0, const cSPVector3& p1,
     return false;
 }
 
+inline void Subtract(cSPVector3& v, const cSPVector3& o) { v.x -= o.x; v.y -= o.y; v.z -= o.z; }
+inline void Scale(cSPVector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
+
 // @ 0x00700da0
 unsigned int SP::cHierGrid::PointToCellID(cSPVector3 pos, int level)
 {
-    float dx = (pos.x - mOrigin.x) * mInvSize;
-    float dy = (pos.y - mOrigin.y) * mInvSize;
-    float dz = (pos.z - mOrigin.z) * mInvSize;
+    cSPVector3 delta(pos);
+    Subtract(delta, mOrigin);
+    Scale(delta, mInvSize);
+    pos.x = delta.x;
+    pos.y = delta.y;
+    pos.z = delta.z;
     int n = 1 << level;
     float fn = static_cast<float>(n);
-    float vx = dx * fn;
-    int ix = SseFloorToInt(vx);
+    int ix = SseFloorToInt(fn * pos.x);
     if (ix < 0 || ix >= n)
         return 0xffffffff;
-    float vy = dy * fn;
-    int iy = SseFloorToInt(vy);
+    int iy = SseFloorToInt(fn * pos.y);
     if (iy < 0 || iy >= n)
         return 0xffffffff;
-    float vz = dz * fn;
-    int iz = SseFloorToInt(vz);
+    int iz = SseFloorToInt(fn * pos.z);
     if (iz < 0 || iz >= n)
         return 0xffffffff;
     return ((iz & 0x3ff) << 10 | (iy & 0x3ff)) << 10 | (ix & 0x3ff);

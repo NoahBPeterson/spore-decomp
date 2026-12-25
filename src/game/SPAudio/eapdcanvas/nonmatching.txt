@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
-00a4bd50  21  other: 1041 complete EA::Audio::Eapd::g_canvas_setup; registers the canvas class and installs its widget/selection/draw method table; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; not byte-exact (21 vs 1054 bytes; a one-call stub; the class_new/class_addmethod registration sequence (widget behaviour, drawselect, Tk bindings) is not reproduced)
-00a4bd50  0  other: full body written (g_canvas_setup); retail register/schedule/SEH choices still differ, behaviour follows the retail disassembly
 00a4b140  0  other: moved from match/slices/s00a4a500/s00a4a500.cpp

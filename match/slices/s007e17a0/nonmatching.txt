@@ -1,3 +1,1 @@
 007e2ce0  390  cTransitionCommand instance dispatch; vtable/loop codegen differs; equiv: WEAK (40% coverage, member fix)
-007e29d0  197  regalloc: 2026-12-19: 41 differing lines left with the hashtable insert template that matched 0x00721c30 and a 64-bit key. Earlier: hashtable insert (lookup + grow + relink + rehash); cl keeps key in ebp and reloads key->p/field4 in the walk while mine caches them (ebx/edi); h0 spill slot differs; equiv: PASS (91.6% coverage)
-007e2ae0  216  cAppStateManager copy ctor (2 vector copies + string copy + trailing int); MSVC EH/SEH frame (states 0/1/2) and register schedule differ; equiv: UNSUPPORTED (0 valid inputs; original SEH prologue faults under the harness)

@@ -1738,13 +1738,6 @@ float GetPropertyFloat(const cPropertyList* list, uint32_t key, float defaultVal
 template eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80>::basic_string_s0056_df80(const eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80>&)
 ;
 
-// @ 0x006237a0
-unsigned int SP::cPropertyList::GetModificationCount() const
-{
-  uint32_t parentCount = mParent.mpObject ? mParent.mpObject->GetModificationCount() : 0;
-  return mModificationCount + parentCount;
-}
-
 // @ 0x01313370
 namespace Simulator {
 void InitMainAttributes()

@@ -3,3 +3,4 @@
 ../src/game/SPGonzago/SPGonzagoDebug.cpp  _WriteVec3Vec  007ec580  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGonzagoDebug.cpp  ?erase@String8@Pollen@SP@@QAEPAU123@II@Z  0061e200  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGonzagoDebug.cpp  @FUN_007ec660@8  007ec660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoDebug.cpp  ?Execute@GroupModelCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007ec9e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -401,7 +401,12 @@ extern "C" void* __cdecl Matrix33FromAxisAngle(Matrix3*, int, float) throw(...);
 namespace SP {
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to);   // 0x0069b1c0
 }
-Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
+// A matrix seen as three rows, and the one-pointer handle the multiply takes by value (the handle is inferred from
+// how retail passes and reloads the pointer; its real name is unknown).
+struct MatrixRow { float x, y, z; MatrixRow() {} };
+struct MatrixRows { MatrixRow row[3]; MatrixRows() {} };
+struct MatrixHandle { const MatrixRows* mpMatrix; };
+MatrixRows& __cdecl FUN_006ba620(MatrixRows& dst, MatrixHandle other);   // 0x006ba620
 // The transform callee sits in another translation unit in the original build, so callers see only
 // its prototype: declared opaque here so the compiler keeps `this`/`other` in callee-saved registers.
 Matrix3* __cdecl FUN_006ba620_ext(Matrix3* dst, const float* other);
@@ -994,21 +999,20 @@ void __cdecl FUN_006ba2f0(void* ctx, int count, char* data, int stride)
 }
 
 // @ 0x006ba620
-Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other)
+MatrixRows& __cdecl FUN_006ba620(MatrixRows& dst, MatrixHandle other)   // dst = dst * other
 {
-    float r[9];
-    r[0] = (dst->m[0] * other[0] + dst->m[1] * other[3]) + dst->m[2] * other[6];
-    r[1] = (dst->m[0] * other[1] + dst->m[1] * other[4]) + dst->m[2] * other[7];
-    r[2] = (dst->m[0] * other[2] + dst->m[1] * other[5]) + dst->m[2] * other[8];
-    r[3] = (dst->m[3] * other[0] + dst->m[4] * other[3]) + dst->m[5] * other[6];
-    r[4] = (dst->m[3] * other[1] + dst->m[4] * other[4]) + dst->m[5] * other[7];
-    r[5] = (dst->m[3] * other[2] + dst->m[4] * other[5]) + dst->m[5] * other[8];
-    r[6] = (dst->m[6] * other[0] + dst->m[7] * other[3]) + dst->m[8] * other[6];
-    r[7] = (dst->m[6] * other[1] + dst->m[7] * other[4]) + dst->m[8] * other[7];
-    r[8] = (dst->m[6] * other[2] + dst->m[7] * other[5]) + dst->m[8] * other[8];
-    float* d = dst->m;
-    const float* s = r;
-    for (int i = 0; i < 9; ++i) *d++ = *s++;
+    const MatrixRow& first = dst.row[0];
+    MatrixRows product;
+    product.row[0].x = first.x * other.mpMatrix->row[0].x + first.y * other.mpMatrix->row[1].x + first.z * other.mpMatrix->row[2].x;
+    product.row[0].y = first.x * other.mpMatrix->row[0].y + first.y * other.mpMatrix->row[1].y + first.z * other.mpMatrix->row[2].y;
+    product.row[0].z = first.x * other.mpMatrix->row[0].z + first.y * other.mpMatrix->row[1].z + first.z * other.mpMatrix->row[2].z;
+    product.row[1].x = dst.row[1].x * other.mpMatrix->row[0].x + dst.row[1].y * other.mpMatrix->row[1].x + dst.row[1].z * other.mpMatrix->row[2].x;
+    product.row[1].y = dst.row[1].x * other.mpMatrix->row[0].y + dst.row[1].y * other.mpMatrix->row[1].y + dst.row[1].z * other.mpMatrix->row[2].y;
+    product.row[1].z = dst.row[1].x * other.mpMatrix->row[0].z + dst.row[1].y * other.mpMatrix->row[1].z + dst.row[1].z * other.mpMatrix->row[2].z;
+    product.row[2].x = dst.row[2].x * other.mpMatrix->row[0].x + dst.row[2].y * other.mpMatrix->row[1].x + dst.row[2].z * other.mpMatrix->row[2].x;
+    product.row[2].y = dst.row[2].x * other.mpMatrix->row[0].y + dst.row[2].y * other.mpMatrix->row[1].y + dst.row[2].z * other.mpMatrix->row[2].y;
+    product.row[2].z = dst.row[2].x * other.mpMatrix->row[0].z + dst.row[2].y * other.mpMatrix->row[1].z + dst.row[2].z * other.mpMatrix->row[2].z;
+    dst = product;
     return dst;
 }
 

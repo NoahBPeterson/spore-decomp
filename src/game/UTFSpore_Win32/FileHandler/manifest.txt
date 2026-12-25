@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/FileHandler.cpp  ?StripLeadingDotComponents@@YAXPAUWStr@@@Z  008fcbd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -6,6 +6,7 @@
 #include <new>
 #include "SP/cCity.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameDataListOf.h"
 #include "SP/cPlayer.h"
 #include "SP/cTribe.h"
 #include "SP/cDataSerializationInfo.h"
@@ -3474,28 +3475,103 @@ void FUN_00ff84f0(int first, int last)
     }
 }
 
-// @ 0x00ff8560
-extern "C" __declspec(noinline) void FUN_00ff8560(int param_1, float* param_2, float param_3) throw(...)
-{
-    void* pUniverse = FUN_01021260();
-    int   taken     = (int)FUN_00b8e040(pUniverse, param_1) & 0xff;
-    if (taken == 0)
-        FUN_00ac9200(param_2);
-
-    void* pm   = SP_PropertyManager();
-    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)pm, 0x30608f0bu, (unsigned int*)param_2);
-    void* tool = SP_CreateNoun(SP_NounManager(), 0x4e3fab5u);
-    void* prop = tool ? ((RCObject*)tool)->v0c(0x4e3faaf) : 0;
-    if (prop) {
-        FUN_00c74a30(prop);
-        FUN_00c74860(prop);
-        ((SP::cCombatant*)prop)->SetHealthPoints(0.0f);
+struct ToolPoint {
+    float x, y, z;
+    ToolPoint() {}
+};
+struct S28 {                            // a tool that a planet's record remembers
+    int       mToolID;                  // +0x00
+    ToolPoint mPosition;                // +0x04
+    short     mWord10;                  // +0x10
+    char      mByte12;
+    float     mHealth;                  // +0x14
+    int       m18;                      // +0x18
+    int       m1c[3];                   // +0x1c
+    bool      m28;                      // +0x28
+    S28() { m1c[0] = 0; m1c[1] = 0; m1c[2] = 0; m28 = true; m18 = 0; }
+    void* FUN_00ac9200(S28* from);                              // 0x00ac9200, the copy constructor
+};
+struct VO { void FUN_00acb810(unsigned char* pos, unsigned char* val); };       // 0x00acb810, vector::DoInsertValue
+struct ToolList {
+    S28* mpBegin; S28* mpEnd; S28* mpCapacity;
+    __forceinline void push_back(const S28& tool)
+    {
+        if (mpEnd < mpCapacity) {
+            S28* const end = mpEnd++;
+            if (end)
+                end->FUN_00ac9200((S28*)&tool);
+        } else {
+            ((VO*)this)->FUN_00acb810((unsigned char*)mpEnd, (unsigned char*)&tool);
+        }
     }
-    void* q = 0;
-    SP_QuaternionFromDirections(&q, param_2, 0);
-    if ((unsigned)param_1 == g_placeEmbassy)
-        SP_StarManager(0);
-    FUN_010421c0((MinimapSource*)(FUN_01067e60(FUN_010666a0())), 0);
+};
+struct PropertyListObject { virtual int AddRef(); virtual int Release(); };
+struct PropertyListRef {
+    PropertyListObject* p;
+    PropertyListRef() : p(0) {}
+    ~PropertyListRef() { if (p) p->Release(); }
+    __forceinline PropertyListRef* AsOut() { if (p) { PropertyListObject* const old = p; p = 0; old->Release(); } return this; }
+};
+struct PropertySource { virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03(); virtual void p04(); virtual void p05(); virtual void p06(); virtual void p07(); virtual void p08(); virtual void p09(); virtual void p10(); virtual bool GetPropertyList(unsigned instance, unsigned group, PropertyListRef* out); };   // +0x2c
+struct ToolSpatial {                    // SP::cSpatialObject
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void SetPosition(const ToolPoint& position);  // +0x38
+    virtual void SetOrientation(const cSPQuaternion& rotation);   // +0x3c
+};
+struct ToolBase { virtual void t00(); virtual void t04(); virtual void t08(); virtual void* Cast(unsigned type); char pad4[0x34 - 4]; };   // Cast is +0x0c
+struct ToolObject : ToolBase, ToolSpatial {
+    char  pad38[0x224 - 0x38];
+    int   m224;                         // +0x224
+    char  pad228[0x508 - 0x228];
+    SP::cCombatant* Combatant() { return (SP::cCombatant*)((char*)this + 0x508); }
+};
+struct T_00b1ed80 { void FUN_00c74a30(void* v); };              // 0x00c74a30
+struct CCityGrow_s00c7_4860 { void FUN_00c74860(int a0); };     // 0x00c74860
+struct cPlanetModel_s00b8_d190 { bool FUN_00b8e040(unsigned id); };   // 0x00b8e040
+extern unsigned k_placeembassy;                                 // 0x016db738
+extern const ToolPoint kToolUp;                                 // 0x016dba08
+namespace SP { cSPQuaternion QuaternionFromDirections(const RwVector3& from, const RwVector3& to); }   // 0x00698180
+struct cStarRecordRefView;
+namespace SP { struct cPlayer_s00c7_a1f0 { void FUN_00c7ae80(cStarRecordRefView* star); }; }   // 0x00c7ae80
+typedef cSPQuaternion (__cdecl* RotationBetween)(const ToolPoint& from, const ToolPoint& to);
+static __forceinline ToolPoint Scaled(const ToolPoint& v, float s)
+{
+    ToolPoint r;
+    r.x = v.x;
+    r.y = v.y;
+    r.z = v.z;
+    r.x *= s;
+    r.y *= s;
+    r.z *= s;
+    return r;
+}
+static __forceinline ToolPoint ToolDirection(const ToolPoint& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z)); }
+// @ 0x00ff8560
+extern "C" __declspec(noinline) void FUN_00ff8560(int toolID, float* where, float health) throw(...)
+{
+    const ToolPoint& position = *(const ToolPoint*)where;
+    cPlanetRecordObj* const record = FUN_01021260()->mpRecord;
+    if (!((cPlanetModel_s00b8_d190*)record)->FUN_00b8e040(toolID)) {
+        S28 tool;
+        tool.mPosition = position;
+        tool.mToolID = toolID;
+        tool.mHealth = health;
+        ((ToolList*)((char*)record + 0x134))->push_back(tool);
+    }
+    PropertyListRef list;
+    ((PropertySource*)SP_PropertyManager())->GetPropertyList(toolID, 0x30608f0b, list.AsOut());
+    unsigned int model = 0;
+    SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)list.p, 0x4e3eca1, &model);
+    ToolObject* object = (ToolObject*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x4e3fab5);
+    object = object ? (ToolObject*)object->Cast(0x4e3faaf) : 0;
+    object->SetPosition(position);
+    object->SetOrientation(((RotationBetween)&SP::QuaternionFromDirections)(kToolUp, ToolDirection(position)));
+    ((T_00b1ed80*)object)->FUN_00c74a30((void*)model);
+    ((CCityGrow_s00c7_4860*)object)->FUN_00c74860(toolID);
+    object->m224 = 0;
+    object->Combatant()->SetHealthPoints(health);
+    if (toolID == k_placeembassy)
+        ((SP::cPlayer_s00c7_a1f0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c7ae80((cStarRecordRefView*)record);
+    FUN_010421c0((MinimapSource*)object, (MinimapWin*)((MinimapHost_s0106_7e60*)FUN_010666a0())->GetPanel());
 }
 
 // @ 0x00ff8780
@@ -3867,29 +3943,32 @@ static inline void FUN_00ce8f70_s00ff9390(cGameNoun_s00ff9390* n, void* w) { FUN
 
 void FUN_00ae5ea0();                                           // 0x00ae5ea0
 
+namespace SP { class cCommodityNode; }
+
 // @ 0x00ff9390
 __declspec(noinline) void FUN_00ff9390()
 {
     cGameNounManager_s00ff9390* nouns = NounManager_s00ff9390();
-    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* cities = &nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
-                                                               GameData_acdff0, GameData_b1e500,
-                                                               0x18c43e8)->mData;
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* cities = &nouns->GetGameDataVector(
+        (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cCity>::Create, (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cCity>::Clear,
+        GameData_acdff0, GameData_b1e500, 0x18c43e8)->mData;
     void* ctx = FUN_010666a0_s00ff9390()->FUN_01067e60();
 
     uint32_t cityCount = (uint32_t)(cities->mpEnd - cities->mpBegin);
     for (uint32_t i = 0; i < cityCount; i++)
         FUN_01041d50_s00ff9390((*cities)[i], ctx);
 
-    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* tribes = &nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
-                                                               GameData_accbb0, GameData_b1e500,
-                                                               0x18c6d19)->mData;
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* tribes = &nouns->GetGameDataVector(
+        (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cTribe>::Create, (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cTribe>::Clear,
+        GameData_accbb0, GameData_b1e500, 0x18c6d19)->mData;
     uint32_t tribeCount = (uint32_t)(tribes->mpEnd - tribes->mpBegin);
     for (uint32_t i = 0; i < tribeCount; i++)
         FUN_01041f00_s00ff9390((*tribes)[i], ctx);
 
     nouns = NounManager_s00ff9390();
     PtrVector_s00ff9390<cGameNoun_s00ff9390*>* others = &nouns->GetGameDataVector(
-        GameData_cd7d10, GameData_d3d420, FUN_00ae5ea0, GameData_b1e500, 0x403df5c)->mData;
+        (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cCommodityNode>::Create, (GameDataFn_s00ff9390)&SP::GameDataListOf<SP::cCommodityNode>::Clear,
+        FUN_00ae5ea0, GameData_b1e500, 0x403df5c)->mData;
     uint32_t count = (uint32_t)(others->mpEnd - others->mpBegin);
     cGameNoun_s00ff9390** temp;
     if (count != 0) {

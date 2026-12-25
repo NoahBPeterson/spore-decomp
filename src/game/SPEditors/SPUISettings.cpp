@@ -458,7 +458,6 @@ class cSPUISettings_s005f_f230 {
   EA::LimitStopwatch_s005f_f230 mLimitStopwatch;       // +0x228
 };
 }
-static inline int FloatToInt(float f) { __asm cvtss2si eax, f }
 // ---- items of slice s005ff230 end
 
 // ---- items of slice s00600260 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1975,7 +1974,7 @@ void SP::cSPUISettings::BeginClose()
     window->SetFlag(1, false);
     float closeTime = 0.0f;
     for (IWindow_s005f_f230* child = window->GetNextChild(0); child; child = window->GetNextChild(child)) {
-      EA::UTFWin::IFloatValue* value = (EA::UTFWin::IFloatValue*)child->Cast(0x8f2b630b);
+      EA::UTFWin::IFloatValue* value = child != 0 ? static_cast<EA::UTFWin::IFloatValue*>(child->Cast(0x8f2b630b)) : 0;
       if (value) {
         closeTime = value->GetValue();
         break;
@@ -1984,7 +1983,7 @@ void SP::cSPUISettings::BeginClose()
     SPUIHelpers::EndModal((EA::UTFWin::IWindow *)window, 0, 0);
     IWindow_s005f_f230* w = self->mpLayout->FindWindowByID(0x5c05d20, true);
     if (w) w->SetFlag(0x10, false);
-    ((EA::LimitStopwatch*)&self->mLimitStopwatch)->SetTimeLimit(FloatToInt(closeTime * 1000.0f), true);
+    ((EA::LimitStopwatch*)&self->mLimitStopwatch)->SetTimeLimit(SseRoundToInt(closeTime * 1000.0f), true);
   }
   if (self->mpModal) {
     self->mpModal->Close(0);

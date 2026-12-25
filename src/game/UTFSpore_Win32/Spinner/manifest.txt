@@ -15,3 +15,5 @@
 ../src/game/UTFSpore_Win32/Spinner.cpp  ?RenderComponent@WinSpinner_s0098_5ad0@UTFWinControls@EA@@UAEXHI@Z  00986420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Spinner.cpp  ?PickComponent@WinSpinner_s0098_5ad0@UTFWinControls@EA@@UAEHMM@Z  00986510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Spinner.cpp  ?ScalarDtor@WinSpinner@@QAEPAXI@Z  00987470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Spinner.cpp  ?GetPreferredSize@WinSpinner_s0098_5ad0@UTFWinControls@EA@@QAE_NHPAM@Z  009861a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Spinner.cpp  ?Refresh@WinSpinner_s0098_5ad0@UTFWinControls@EA@@UAEXXZ  00987590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -711,24 +711,27 @@ int __stdcall GIF_open(GINSTANCE** ppInfo, void* stream, int param3, int param4)
 {
     (void)param3;
     (void)param4;
+    int frames = 0;
     GINSTANCE* info = (GINSTANCE*)galloc(sizeof(GINSTANCE));
-    if (!info)
-        return 0;
-    info->gref = 0;
-    info->frames = 0;
-    info->framenum = -1;
-    info->signature = 0x2e474946;
-    info->size = sizeof(GINSTANCE);
-    info->gstream = stream;
-    *ppInfo = info;
-    GifFileType* g = GIFgetinfo(stream, 0, 0, 0);
-    if (g) {
-        info->frames = g->ImageCount;
-        if (DGifCloseFile(g) != 0)
-            return info->frames;
-        return 0;
+    if (info) {
+        memset(info, 0, sizeof(GINSTANCE));
+        info->frames = 0;
+        info->framenum = -1;
+        info->signature = 0x2e474946;
+        info->size = sizeof(GINSTANCE);
+        info->gstream = stream;
+        *ppInfo = info;
+        GifFileType* g = GIFgetinfo(stream, 0, 0, 0);
+        if (g) {
+            frames = g->ImageCount;
+            info->frames = frames;
+            if (!DGifCloseFile(g))
+                frames = 0;
+        } else {
+            frames = 0;
+        }
     }
-    return 0;
+    return frames;
 }
 
 // @ 0x0084cb50

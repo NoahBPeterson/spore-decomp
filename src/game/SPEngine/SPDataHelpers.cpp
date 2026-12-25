@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
+#include "EA/IO/IStream.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
@@ -134,7 +135,8 @@ struct WFixed {
 struct VecBuf {
     int* b; int* e; int* c;
     uint32_t padc, pad10;                    // allocator (0x14-byte object)
-    int* Init(uint32_t n, void* tag);
+    __declspec(noinline) int* Init(uint32_t n, void* tag);
+    VecBuf(uint32_t n, void* tag) { Init(n, tag); }
     ~VecBuf() { if (b && b[-1]) EASTL_dealloc(b); }
 };
 void __cdecl SHA1(const void* data, int len, void* md);                            // 0x0117b180
@@ -601,36 +603,38 @@ extern "C" int OpenRecordAsStream(int arg, int* pOut)
 // @ 0x00686520
 __declspec(noinline) unsigned char DecodeRecord(void* rd, uint32_t key, uint32_t size, uint8_t flag)
 {
-    uint32_t b0, b1, ver, zero, n0, n1;
-    if (EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&ver, 1, 0) && EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&zero, 1, 0) && zero == 0) {
-        flag = 0;
-        EA::IO::ReadUint16((EA::IO::IStream*)rd, (unsigned short*)&b0, 1, 0);
-        EA::IO::ReadUint16((EA::IO::IStream*)rd, (unsigned short*)&b1, 1, 0);
-        EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&n0, 1, 0);
-        EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&n1, 1, 0);
+    EA::IO::IStream* stream = (EA::IO::IStream*)rd;
+    uint16_t b0, b1;
+    int ver, zero;
+    uint32_t n0, n1;
+    unsigned char result = flag;
+    if (EA::IO::ReadInt32(stream, &ver, 1, 0) && EA::IO::ReadInt32(stream, &zero, 1, 0) && zero == 0) {
+        result = 0;
+        EA::IO::ReadUint16(stream, &b0, 1, 0);
+        EA::IO::ReadUint16(stream, &b1, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&n0, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&n1, 1, 0);
         uint32_t sz = n0 * n1;
         if (sz == size) {
-            VecBuf data;
-            data.Init(sz, &flag);
-            if (((int (__thiscall*)(void*, void*, int))VT(rd)[0x30 / 4])(rd, data.b, (int)sz) == (int)sz) {
-                int m = -((int (__thiscall*)(void*, int))VT(rd)[0x24 / 4])(rd, 2);
+            VecBuf data(sz, &flag);
+            if (stream->Read(data.b, sz) == (int)sz) {
+                int m = -stream->GetPosition((EA::IO::PositionType)2);
                 {
-                    VecBuf sig;
-                    sig.Init((uint32_t)m, &flag);
-                    ((int (__thiscall*)(void*, void*, int))VT(rd)[0x30 / 4])(rd, sig.b, m);
+                    VecBuf sig((uint32_t)m, &flag);
+                    stream->Read(sig.b, m);
                     unsigned char digest[20];
                     SHA1(sig.b, m, digest);
                     RSAKey* rsa = (RSAKey*)FUN_01179f50();
                     rsa->n = BN_bin2bn((const void*)key, (int)size, 0);
                     BN_dec2bn(&rsa->e, "65537");
                     if (RSA_verify(0x40, digest, 0x14, data.b, sz, rsa) != 0)
-                        flag = 1;
+                        result = 1;
                 }
             }
         }
     }
-    ((void (__thiscall*)(void*, int, int))VT(rd)[0x28 / 4])(rd, 0, 0);
-    return flag;
+    stream->SetPosition(0, (EA::IO::PositionType)0);
+    return result;
 }
 
 // @ 0x006866f0

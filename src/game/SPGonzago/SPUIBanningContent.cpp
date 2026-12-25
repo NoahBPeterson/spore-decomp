@@ -320,16 +320,6 @@ namespace SP {
 extern cDirectPropertyList* sAppProperties;                        // 0x015fd918
 }
 namespace SP {
-struct cUIPropertyList {                                // 0x24 bytes, built on the stack
-    uint32_t mPropertyId;                              // +0x00
-    uint8_t  pad04[0x14];
-    tUiKey   mKey;                                     // +0x18  the object the asset browser opens on
-};
-}
-namespace SP {
-void __fastcall FUN_00644b10(cUIPropertyList* pList);   // ctor
-}
-namespace SP {
 
 }
 namespace SP {
@@ -353,22 +343,22 @@ namespace SP {
 extern tUiKey     gBanDialogTitle;                      // 0x015a28e4
 }
 namespace SP {
-extern "C" tUiKey     gBanSpaceOk;                          // 0x015a2914
+extern "C" EA::ResourceMan::Key gBanSpaceOk;                          // 0x015a2914
 }
 namespace SP {
-extern "C" tUiKey     gBanSpaceBanned;                      // 0x015a2920
+extern "C" EA::ResourceMan::Key gBanSpaceBanned;                      // 0x015a2920
 }
 namespace SP {
-extern "C" tUiKey     gBanGalaxyOk;                         // 0x015a292c
+extern "C" EA::ResourceMan::Key gBanGalaxyOk;                         // 0x015a292c
 }
 namespace SP {
-extern "C" tUiKey     gBanGalaxyBanned;                     // 0x015a2938
+extern "C" EA::ResourceMan::Key gBanGalaxyBanned;                     // 0x015a2938
 }
 namespace SP {
-extern "C" tUiKey     gBanNotAllowed;                       // 0x015a2944
+extern "C" EA::ResourceMan::Key gBanNotAllowed;                       // 0x015a2944
 }
 namespace SP {
-extern "C" tUiKey     gBanMaxReached;                       // 0x015a2950
+extern "C" EA::ResourceMan::Key gBanMaxReached;                       // 0x015a2950
 }
 namespace SP {
 extern char       gSpaceGameMode;                       // 0x01654c10
@@ -570,6 +560,7 @@ struct cStaticOwner {                                         // 12-byte functio
     void* mField08;                                           // +0x08
     cStaticOwner() : mField00(0), mField04(0), mField08(0) {}
 };
+struct InitBlock { InitBlock* Init(); };         // 0x00644b10, TwoRef's constructor (SPEditors/SPUIAssetBrowser.cpp)
 struct TwoRef {                                   // 0x48-byte launch descriptor
     uint32_t mId;                                             // +0x00
     void*    mApp;                                            // +0x04
@@ -959,14 +950,14 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
         return;
 
     if (sAppProperties->BoolProp(0x9e076129)) {
-        cUIPropertyList list;
-        FUN_00644b10(&list);
-        list.mPropertyId = 0x578c04fa;
-        list.mKey.mId = (uint32_t)pKey[0];
-        list.mKey.mGroup = (uint32_t)pKey[1];
-        list.mKey.mName = (uint32_t)pKey[2];
-        FUN_0064a990((cSPUIAssetBrowserLaunch*)&list);
-        ((::TwoRef*)&list)->Destroy();
+        ::TwoRef launch;
+        ((::InitBlock*)&launch)->Init();
+        launch.mOwner0 = (void*)pKey[0];
+        launch.mId = 0x578c04fa;
+        launch.mOwner1 = (void*)pKey[1];
+        launch.mOwner2 = (void*)pKey[2];
+        FUN_0064a990((cSPUIAssetBrowserLaunch*)&launch);
+        launch.Destroy();
         return;
     }
 
@@ -975,18 +966,30 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
 
     int state = GetBannabilityState(pKey);
     if (state == 0 || state == 2) {
-        tUiKey* pMessage;
-        if (SP::GetCurrentGameMode() == 0x1654c10)
-            pMessage = state ? &gBanSpaceBanned : &gBanSpaceOk;
-        else
-            pMessage = state ? &gBanGalaxyBanned : &gBanGalaxyOk;
+        EA::ResourceMan::Key message;
+        const EA::ResourceMan::Key* pMessage;
+        // retail takes the gBanGalaxy* pair in mode 0x1654c10 and the gBanSpace* pair otherwise
+        if (SP::GetCurrentGameMode() == 0x1654c10) {
+            pMessage = &gBanGalaxyOk;
+            if (state)
+                pMessage = &gBanGalaxyBanned;
+        } else {
+            pMessage = &gBanSpaceOk;
+            if (state)
+                pMessage = &gBanSpaceBanned;
+        }
+        EA::ResourceMan::Key chosen(pMessage->mInstance, pMessage->mType, pMessage->mGroup);
+        message.mGroup = chosen.mGroup;
+        message.mType = chosen.mType;
+        message.mInstance = chosen.mInstance;
 
-        if (!FUN_00809db0(&gBanDialogTitle, pMessage))
+        if (!FUN_00809db0(&gBanDialogTitle, &message))
             gBanModeState = 0x5107b19;
         ((EA::AutoRefCount<EA::UTFWinControls::IWinText>*)&gBanDialogWindowRef)->operator=((EA::UTFWinControls::IWinText*)pObject);
     } else {
-        tUiKey* pMessage = (state == 3) ? &gBanMaxReached : &gBanNotAllowed;
-        FUN_00809db0(&gBanDialogTitle, pMessage);
+        const EA::ResourceMan::Key* pMessage = (state == 3) ? &gBanMaxReached : &gBanNotAllowed;
+        EA::ResourceMan::Key message = *pMessage;
+        FUN_00809db0(&gBanDialogTitle, &message);
         gBanModeState = 0xfffffff1;
     }
     SP::MessageServer()->MessagePost(0x44dae7f, 0, 0, 0);

@@ -915,8 +915,8 @@ inline void matrix_3x3::InitWith(const vector_3& axis, float cosine, float sine)
     el[8] = z2 + (1.0f - z2) * cosine;
 }
 
-// @ 0x009e6cf0  (noinline: retail's callers in this file call it)
-__declspec(noinline) matrix_3x3::matrix_3x3(const vector_3& axis, float cosine, float sine)
+// @ 0x009e6cf0  (noinline: retail's callers in this file call it; inline: a header function, so callers know only its declaration)
+inline __declspec(noinline) matrix_3x3::matrix_3x3(const vector_3& axis, float cosine, float sine)
 {
     InitWith(axis, cosine, sine);
 }
@@ -3672,22 +3672,6 @@ namespace checkerlib
 class vector_3_s009e_d8c0 { public: float x, y, z; };
 class vector_4_s009e_d8c0 { public: float x, y, z, w; };
 
-// A 3x3 rotation matrix, row-major: row r = (el[3r], el[3r+1], el[3r+2]).
-class matrix_3x3_s009e_d8c0
-{ public:
-    float el[9];
-    // Rotation about a unit axis built from cos/sin (Rodrigues).
-    __forceinline void SetAxisCosSin(const vector_3_s009e_d8c0& axis, float c, float s)   // 0x009e6cf0
-    { ((::checkerlib::matrix_3x3*)this)->::checkerlib::matrix_3x3::matrix_3x3((const ::checkerlib::vector_3&)axis, c, s); }
-};
-
-// Normalised copy of a vector with an optional length out.
-__forceinline vector_3_s009e_d8c0* NormalizeVec3(vector_3_s009e_d8c0* out, const vector_3_s009e_d8c0* in, float* lengthOut)   // 0x009a49d0
-{ return (vector_3_s009e_d8c0*)::NormalizeVec3(&out->x, &in->x, lengthOut); }
-// Two orthonormal vectors perpendicular to `dir`.
-__forceinline void PerpPair(const vector_3_s009e_d8c0* dir, vector_3_s009e_d8c0* o1, vector_3_s009e_d8c0* o2)                 // 0x009a4a70
-{ ::PerpPair((float*)dir, &o1->x, &o2->x); }
-
 // The point on the plane { x : n.x = d } that is at the same distance from `anchor` as `off`
 // describes:  moved = off + n*d - n*(n.(anchor+off)), perp = off - n*(n.off),
 // disc = (perp.moved)^2 - (|moved|^2 - |off|^2)*|perp|^2,
@@ -3724,47 +3708,100 @@ __declspec(noinline) vector_3_s009e_d8c0* SolvePlaneTarget(const vector_3_s009e_
     return out;
 }
 
-// Rotation matrix taking direction a onto direction b.  *pCos (if non-null) receives a.b.  When a
-// and b are parallel the identity is returned if they point the same way; otherwise the rotation
-// is 180 degrees about pFallback (used as an axis), or about a fresh axis from PerpPair.
-// @ 0x009edb70
-matrix_3x3_s009e_d8c0 RotationAtoB(const vector_3_s009e_d8c0& a, const vector_3_s009e_d8c0& b, float* pCos, const matrix_3x3_s009e_d8c0* pFallback)
+} // namespace checkerlib
+} // namespace mig_s009ed8c0
+
+namespace checkerlib
 {
-    matrix_3x3_s009e_d8c0 out;
-    float dot = (a.y * b.y + a.x * b.x) + a.z * b.z;
-    if (pCos)
-        *pCos = dot;
+// The value getters matter: a length or dot product written with them reads x from the vector and y, z from copies.
+inline float vector_3::GetX() const { return x; }
+inline float vector_3::GetY() const { return y; }
+inline float vector_3::GetZ() const { return z; }
 
-    vector_3_s009e_d8c0 axis;
-    axis.x = b.z * a.y - b.y * a.z;
-    axis.y = a.z * b.x - b.z * a.x;
-    axis.z = b.y * a.x - a.y * b.x;
-
-    vector_3_s009e_d8c0 naxis;
-    float len = 0.0f;
-    NormalizeVec3(&naxis, &axis, &len);
-
-    if (len > 0.0f)
-    {
-        out.SetAxisCosSin(naxis, dot, len);
-        return out;
-    }
-    if (dot > 0.0f)
-    {
-        out.el[1] = 0.0f; out.el[2] = 0.0f; out.el[3] = 0.0f;
-        out.el[5] = 0.0f; out.el[6] = 0.0f; out.el[7] = 0.0f;
-        out.el[8] = 1.0f; out.el[4] = 1.0f; out.el[0] = 1.0f;
-        return out;
-    }
-    if (pFallback)
-    {
-        out.SetAxisCosSin(*(const vector_3_s009e_d8c0*)pFallback, 1.0f, 0.0f);
-        return out;
-    }
-    PerpPair(&a, &naxis, &axis);
-    out.SetAxisCosSin(axis, 1.0f, 0.0f);
-    return out;
+inline vector_3& vector_3::operator=(const vector_3& v)
+{
+    x = v.x; y = v.y; z = v.z;
+    return *this;
 }
+
+inline vector_3& vector_3::operator*=(float s)
+{
+    x = s * x; y = s * y; z = s * z;
+    return *this;
+}
+
+inline vector_3& vector_3::operator/=(float s) { return *this *= 1.0f / s; }
+
+inline float vector_3::Length() const
+{
+    return (float)sqrt(GetX() * GetX() + (GetY() * GetY() + GetZ() * GetZ()));
+}
+
+inline float DotProduct(const vector_3& a, const vector_3& b)
+{
+    return a.GetX() * b.GetX() + a.GetY() * b.GetY() + a.GetZ() * b.GetZ();
+}
+
+inline void SetXYZ(vector_3& v, const float& x, const float& y, const float& z) { v.x = x; v.y = y; v.z = z; }
+
+// The result of a cross product.  Retail's code needs a constructor that takes its components by reference, which the
+// header's vector_3 does not have.
+struct cross_product_3 : vector_3
+{
+    cross_product_3(const float& x, const float& y, const float& z) { SetXYZ(*this, x, y, z); }
+};
+
+inline cross_product_3 CrossProduct(const vector_3& a, const vector_3& b)
+{
+    return cross_product_3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
+// Scales v to unit length; the small term keeps a zero vector finite.
+inline void NormalizeSafe(vector_3& v) { v /= v.Length() + 1e-8f; }
+
+inline void matrix_3x3::InitIdentity()
+{
+    el[1] = 0.0f; el[2] = 0.0f; el[3] = 0.0f;
+    el[5] = 0.0f; el[6] = 0.0f; el[7] = 0.0f;
+    el[8] = 1.0f; el[4] = 1.0f; el[0] = 1.0f;
+}
+
+inline matrix_3x3::matrix_3x3(mode m)
+{
+    if (m == Identity)
+        InitIdentity();
+}
+
+// The rotation that takes unit direction a onto unit direction b.  *pCos (if given) receives a.b.  Parallel directions
+// give the identity; opposite ones a half turn about *pAxis, or about any axis perpendicular to a if there is none.
+// @ 0x009edb70
+matrix_3x3 RotationAtoB(const vector_3& a, const vector_3& b, float* pCos, const vector_3* pAxis)
+{
+    const float cosine = DotProduct(a, b);
+    if (pCos)
+        *pCos = cosine;
+
+    cross_product_3 axis = CrossProduct(a, b);
+    float sine = 0.0f;
+    vector_3 unitAxis;
+    ::NormalizeVec3(unitAxis.el, axis.el, &sine);
+
+    if (sine > 0.0f)
+        return matrix_3x3(unitAxis, cosine, sine);
+    if (cosine > 0.0f)
+        return matrix_3x3(matrix_3x3::Identity);
+    if (pAxis)
+        return matrix_3x3(*pAxis, -1.0f, 0.0f);
+
+    axis.x = axis.y = axis.z = 0.0f;
+    ::PerpPair(const_cast<float*>(a.el), axis.el, unitAxis.el);
+    return matrix_3x3(axis, -1.0f, 0.0f);
+}
+} // namespace checkerlib
+
+namespace mig_s009ed8c0 {
+namespace checkerlib
+{
 
 // Quaternion from a rotation axis: (axis*c, s + 1), normalised when non-zero.  The 4th argument
 // is not used (the callee pops it with ret 0x10).
@@ -6120,32 +6157,21 @@ __forceinline unsigned long AddCrossConstraints(creature_instance_data_s009f_466
 // the body's rest x axis made perpendicular to the tangent. Retail takes body in eax and out in
 // ecx; the tangent-first parameter order is what gives that.
 // @ 0x009e99a0
-static __declspec(noinline) void ComputeSplineNormal(const vector_3_s009f_4660& t, const creature_body_instance_data_s009f_4660& body, vector_3_s009f_4660& out)
+static __declspec(noinline) void ComputeSplineNormal(const ::checkerlib::vector_3& t, const creature_body_instance_data_s009f_4660& body, ::checkerlib::vector_3& out)
 {
     const vector_4_s009f_4660& q = body.ik_orientation_rest;
-    const float x = q.x, z = q.z, y = q.y;
-    vector_3_s009f_4660 axis;
-    axis.x = 1.0f - (y * y + z * z) * 2.0f;
-    axis.y = (q.w * z + y * x) * 2.0f;
-    axis.z = (z * x - q.w * y) * 2.0f;
-    vector_3_s009f_4660 a;
-    a.x = t.y * axis.z - t.z * axis.y;
-    a.y = t.z * axis.x - t.x * axis.z;
-    a.z = t.x * axis.y - t.y * axis.x;
-    vector_3_s009f_4660 n;
-    n.x = a.y * t.z - a.z * t.y;
-    const float nz = a.x * t.y - a.y * t.x;
-    const float ny = a.z * t.x - a.x * t.z;
-    n.y = ny;
-    n.z = nz;
-    const float inv = 1.0f / ((float)sqrt(n.x * n.x + (ny * ny + nz * nz)) + 1e-8f);
-    const float outX = n.x * inv;
-    const float outY = ny * inv;
-    const float outZ = nz * inv;
-    out.x = outX;
-    out.y = outY;
-    out.z = outZ;
+    ::checkerlib::vector_3 axis;
+    axis.x = 1.0f - (q.y * q.y + q.z * q.z) * 2.0f;
+    const float x = q.x;   // read here, after axis.x: retail's register choice depends on it
+    axis.y = (q.w * q.z + q.y * x) * 2.0f;
+    axis.z = (q.z * x - q.w * q.y) * 2.0f;
+
+    ::checkerlib::cross_product_3 normal = ::checkerlib::CrossProduct(::checkerlib::CrossProduct(t, axis), t);
+    ::checkerlib::NormalizeSafe(normal);
+    out = normal;
 }
+__forceinline void ComputeSplineNormal(const vector_3_s009f_4660& t, const creature_body_instance_data_s009f_4660& body, vector_3_s009f_4660& out)
+{ ComputeSplineNormal((const ::checkerlib::vector_3&)t, body, (::checkerlib::vector_3&)out); }
 
 // Rest position of a body's joint relative to its own rest center frame.
 static inline vector_3_s009f_4660 JointRestPos(const creature_body_static_data_s009f_4660* sd, const vector_3_s009f_4660& jointR,

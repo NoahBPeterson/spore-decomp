@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00483f10 1110 Update: complete; Vec3 member copies use lea/lea inline operator= in original, frame temps differ
-0047ec40  643  SetState: complete (guard, alpha+colour transitions for model and overdraw model, animate vs direct); /Od local slot layout differs (holes after SetFlag pairs); flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

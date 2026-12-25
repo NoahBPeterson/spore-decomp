@@ -45,10 +45,6 @@ extern int DAT_015a9414;   // 0x015a9414
 extern int DAT_015a9424;   // 0x015a9424
 extern int DAT_015a9428;   // 0x015a9428
 extern int DAT_015a942c;   // 0x015a942c
-extern int DAT_016c7290;   // 0x016c7290
-extern int DAT_016c7294;   // 0x016c7294
-extern int DAT_016c7298;   // 0x016c7298
-extern int DAT_016c729c;   // 0x016c729c
 
 // The mode setter is __thiscall(int): `this` in ecx, the mode on the stack.
 struct ObjEB3C70 {
@@ -233,24 +229,32 @@ __declspec(noinline) bool __fastcall FUN_00eb4040(void* obj)
     return false;
 }
 
+// Quaternion copied as four plain dwords (no user-written operator=).
+struct Quat_s00eb_4130 {
+    float x, y, z, w;
+    Quat_s00eb_4130() {}
+    Quat_s00eb_4130(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+struct Block_s00eb_4130 {
+    Quat_s00eb_4130 mStart;        // +0x00
+    Quat_s00eb_4130 mEnd;          // +0x10
+    Quat_s00eb_4130 mCurrent;      // +0x20
+    float mTime;                   // +0x30
+    Quat_s00eb_4130 mDelta;        // +0x34
+};
+extern Quat_s00eb_4130 gZeroQuat;   // 0x016c7290
+
 // @ 0x00eb4130  FUN_00eb4130
 // Fills the 0x44-byte record at `obj` with three {0,0,0,1.0f} rows, a zero and four
 // globals out of .data.
 __declspec(noinline) void __fastcall FUN_00eb4130(void* obj)
 {
-    char* p = (char*)obj;
-
-    U4(p, 0x00) = 0;          U4(p, 0x04) = 0;          U4(p, 0x08) = 0;
-    U4(p, 0x0C) = 0x3F800000u;                                    // 0x01485720 = 1.0f
-    U4(p, 0x10) = 0;          U4(p, 0x14) = 0;          U4(p, 0x18) = 0;
-    U4(p, 0x1C) = 0x3F800000u;
-    U4(p, 0x20) = 0;          U4(p, 0x24) = 0;          U4(p, 0x28) = 0;
-    U4(p, 0x2C) = 0x3F800000u;
-    U4(p, 0x30) = 0;
-    U4(p, 0x34) = (unsigned)DAT_016c7290;
-    U4(p, 0x38) = (unsigned)DAT_016c7294;
-    U4(p, 0x3C) = (unsigned)DAT_016c7298;
-    U4(p, 0x40) = (unsigned)DAT_016c729c;
+    Block_s00eb_4130* p = (Block_s00eb_4130*)obj;
+    p->mEnd = Quat_s00eb_4130(0.0f, 0.0f, 0.0f, 1.0f);
+    p->mCurrent = Quat_s00eb_4130(0.0f, 0.0f, 0.0f, 1.0f);
+    p->mStart = p->mEnd;
+    p->mTime = 0.0f;
+    p->mDelta = gZeroQuat;
 }
 
 struct Vec3_s00eb_41f0 { float x, y, z; __forceinline Vec3_s00eb_41f0(float a, float b, float c) : x(a), y(b), z(c) {} };

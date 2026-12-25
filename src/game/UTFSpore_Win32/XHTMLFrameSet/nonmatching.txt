@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 00996f10 368 JobDeque::erase: complete; iterator-by-value copy/arg schedule differs flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00997350 88 vector_map::insert (FrameMapVM::insert): lower_bound/hash call schedule differs; difftest PASS after making it a thiscall member, passing a {hash, win} pair to the thiscall 0x9970e0 insert, and calling slot 0x104 on win+4 (was on win) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-009979f0 211 regalloc: FrameSet::FindFrames; the stack vector's end pointer is kept in memory where retail holds it in a register through the traversal loop, so the element pushes and the final scan differ; c2force leaves a real difference beyond c2's choices; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

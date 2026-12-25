@@ -324,30 +324,35 @@ extern "C" void __cdecl FUN_00a52840(int a4, int a8, int a12, int a16, int a20)
 
 // ---- group externals (slice s00a52080) ----
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00a529e0
 void* __cdecl FUN_00a529e0(int a, int b, int argc, int* argv)
 {
-  void* inst = EA::Audio::Eapd::canvas_getcurrentinstance();
-  if (argc < 1 || *argv != 2)
-    return 0;
+  char* p = 0;
+  EA::Audio::Eapd::Instance* inst = static_cast<EA::Audio::Eapd::Instance*>(EA::Audio::Eapd::canvas_getcurrentinstance());
+  if (argc >= 1 && *argv == 2) {
   int v1 = argv[1];
   int v2 = argv[2];
-  char* p = (char*)EA::Audio::Eapd::pd_new(spGroupClass);
-  if (!p)
-    return 0;
-  void* out = EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
-  *(void**)(p + 0x28) = out;
-  *(int*)(p + 0x2c) = v1;
-  *(int*)(p + 0x30) = v2;
-  EA::Audio::Eapd::PgSymbol name = { v1, reinterpret_cast<const char*>(v2) };
-  int g = reinterpret_cast<int>(static_cast<EA::Audio::Eapd::Instance*>(inst)->CreateGroup(
-      name, argc - 1, reinterpret_cast<EA::Audio::Eapd::t_atom*>(argv + 3)));
-  *(int*)(p + 0x34) = g;
-  *(void**)(p + 0x38) = inst;
-  if (*(int*)(p + 0x28) != 0 && g != 0)
-    return p;
-  EA::Audio::Eapd::pd_free(p);
-  return 0;
+  p = (char*)EA::Audio::Eapd::pd_new(spGroupClass);
+  if (p) {
+    void* out = EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
+    *(void**)(p + 0x28) = out;
+    *(int*)(p + 0x2c) = v1;
+    *(int*)(p + 0x30) = v2;
+    EA::Audio::Eapd::PgSymbol name = { v1, reinterpret_cast<const char*>(v2) };
+    int g = reinterpret_cast<int>(inst->CreateGroup(
+        name, argc - 1, reinterpret_cast<EA::Audio::Eapd::t_atom*>(argv + 3)));
+    *(int*)(p + 0x34) = g;
+    *(void**)(p + 0x38) = inst;
+    _ReadWriteBarrier();
+    if (*(int*)(p + 0x28) == 0 || g == 0) {
+      EA::Audio::Eapd::pd_free(p);
+      p = 0;
+    }
+  }
+  }
+  return p;
 }
 
 // ---- GroupHelp::Init (slice s00a52080) ----
@@ -1785,13 +1790,23 @@ static inline CollKey MakeCollKey(uint32_t type, uint32_t value, uint32_t sym)
     return k;
 }
 
-// What LookupKey builds on the stack: the zeroed key block's first two dwords, then the caller's key.
+// What the lookups build on the stack: an unlinked list node (its two links zero), then the caller's key. Its
+// destructor is empty, but a local that has one makes cl keep the address of a by-value argument in the frame.
 struct CollLookupKey {
     uint32_t k0;           // +0x00
     uint32_t k1;           // +0x04
     CollKey  key;          // +0x08 .. +0x13 (type, value, sym)
+    CollLookupKey() { k1 = 0; k0 = 0; }
+    ~CollLookupKey() {}
 };
-struct Pair { CollNode* node; CollNode** bucket; };
+// Hash table iterator.
+struct Pair {
+    CollNode*  node;
+    CollNode** bucket;
+    Pair(CollNode* n, CollNode** b) : node(n), bucket(b) {}
+    explicit Pair(CollNode** b) : node(*b), bucket(b) {}
+    Pair(const Pair& x) : node(x.node), bucket(x.bucket) {}
+};
 
 // Doubly linked ring used by the object's ordered list (next +0, prev +4).
 struct RingNode {
@@ -1865,10 +1880,20 @@ public:
     void       FreeChains(unsigned count);                       // 0xa57900
     CollNode** NewBuckets(unsigned count);                       // 0xa57880
     CollNode*  Find(CollNode* head, CollNode* key, unsigned h);  // 0xa579d0
-    Pair*      Lookup(Pair* out, CollNode* key);                 // 0xa57a20
+    // The body is here as well (it is defined in eapdcoll.cpp): with it in view cl knows that the iterator's address is not
+    // kept, which gives the callers their stack slots.
+    // @ 0x00a57a20
+    __declspec(noinline) Pair Lookup(const CollLookupKey& key)
+    {
+        CollNode* const node = (CollNode*)&key;
+        const unsigned c = HashOf(node);
+        const unsigned n = c % mBucketCount;
+        CollNode* const found = Find(mBuckets[n], node, c);
+        return found ? Pair(found, mBuckets + n) : Pair(mBuckets + mBucketCount);
+    }
     CollNode*  AllocNode(CollNode* src);                         // 0xa57aa0
     void       FreeList(CollNode** v, unsigned n);               // 0xa57af0
-    Pair*      EraseNode(CollNode* key, CollNode** bucket, Pair* out);  // 0xa583e0
+    Pair       EraseNode(Pair it);                               // 0xa583e0
 };
 
 // The coll object's receiver: its table starts at receiver+0x150 (receiver `this` at object+0x30), the
@@ -2024,12 +2049,9 @@ bool CollRecv::LookupKey(CollKey k, int* outA, int* outB)
     CollLookupKey key;
     key.key.type = k.type;
     key.key.value = k.value;
-    key.k1 = 0;
-    key.k0 = 0;
     key.key.sym = k.sym;
-    Pair p;
     CollTable* t = &mTable;
-    t->Lookup(&p, (CollNode*)&key);
+    const Pair p = t->Lookup(key);
     if (t->mBuckets[t->mBucketCount] != p.node) {
         *outA = p.node->count;
         *outB = (int)p.node->items;
@@ -2201,19 +2223,15 @@ void PdNth(void* x, t_symbol s, int argc, void* atoms)
 }
 
 // @ 0x00a583e0
-Pair* CollTable::EraseNode(CollNode* key, CollNode** bucket, Pair* out)
+__declspec(noinline) Pair CollTable::EraseNode(Pair it)
 {
-    CollNode* n = key->next;
-    out->bucket = bucket;
-    out->node = n;
-    while (!n) {
-        ++bucket;
-        n = *bucket;
-        out->node = n;
-    }
-    CollNode* head = *bucket;
+    Pair next(it.node->next, it.bucket);
+    while (!next.node)
+        next.node = *++next.bucket;
+    CollNode* const key = it.node;
+    CollNode* head = *it.bucket;
     if (head == key) {
-        *bucket = head->next;
+        *it.bucket = head->next;
     } else {
         CollNode* prev = head;
         CollNode* cur = head->next;
@@ -2229,35 +2247,32 @@ Pair* CollTable::EraseNode(CollNode* key, CollNode** bucket, Pair* out)
             *(CollNode**)key = mFree;
             mFree = key;
             --mElems;
-            return out;
+            return next;
         }
         mAlloc.Free(key);
     }
     --mElems;
-    return out;
+    return next;
 }
 
 // @ 0x00a586d0
 __declspec(noinline) void CollRecv::FUN_00a586d0(Atom key)
 {
-    CollTable* t = &mTable;
-    CollNode k2;
-    k2.k0 = 0;
-    k2.k1 = 0;
-    k2.type = key.a;
-    k2.value = key.b;
-    k2.sym = key.c;
-    Pair p;
-    t->Lookup(&p, &k2);
-    if (p.node != t->mBuckets[t->mBucketCount]) {
-        CollNode* n = p.node;
-        uint32_t next = n->k1;
-        uint32_t prev = n->k0;
-        ((CollNode*)next)->k0 = prev;
-        ((CollNode*)prev)->k1 = next;
-        n->k0 = 0;
-        n->k1 = 0;
-        void* data = n->items;
+    CollTable& table = mTable;
+    CollLookupKey k;
+    k.key.type = key.a;
+    k.key.value = key.b;
+    k.key.sym = key.c;
+    const Pair it = table.Lookup(k);
+    if (it.node != table.mBuckets[table.mBucketCount]) {
+        RingNode* const node = (RingNode*)it.node;
+        RingNode* const prev = node->prev;
+        RingNode* const next = node->next;
+        prev->next = next;
+        next->prev = prev;
+        node->next = 0;
+        node->prev = 0;
+        void* data = it.node->items;
         --mPool.mCount;
         if (data >= mPool.mBegin && data < mPool.mEnd) {
             *(void**)data = mPool.mFree;
@@ -2265,7 +2280,7 @@ __declspec(noinline) void CollRecv::FUN_00a586d0(Atom key)
         } else {
             mPool.mAlloc.Free(data);
         }
-        t->EraseNode(n, p.bucket, &p);
+        table.EraseNode(it);
     }
 }
 

@@ -8734,6 +8734,42 @@ void SL71::v0a6d0(void* a2)
         ((nSPCreatureAnim::creature_static_data_s009c_1f60*)saved)->Release();
 }
 
+// a property's word, or the default when it is not a number
+static __forceinline const void* GetData_00a0a930(const void* p, int type)
+{
+    if (*((const uint8*)p + 0x10) & 0x30)
+        return *(const void* const*)p;
+    return type ? p : 0;
+}
+static __forceinline const unsigned* GetWord_00a0a930(const void* p)
+{
+    const unsigned short type = *(const unsigned short*)((const char*)p + 0x12);
+    if (type == 10 || type == 0x10)
+        return (const unsigned*)GetData_00a0a930(p, type);
+    return &g_164dc58;
+}
+// the feedback events, a map of creatures
+struct PropertySource_00a0a930 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual const void* GetProperty(unsigned id); };
+struct EventTree_00a0a930 {
+    int      mCompare;           // +0x00
+    char*    mAnchor;            // +0x04 (right, left, parent, colour)
+    char*    mpBegin;            // +0x08
+    unsigned mPad[2];
+    unsigned mnSize;             // +0x14
+    __forceinline char* end() { return (char*)&mAnchor; }
+    __forceinline char* erase(char* node)
+    {
+        --mnSize;
+        char* const next = (char*)RBTreeIncrement((RBNode*)node);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)&mAnchor);
+        creature_static_data* const data = *(creature_static_data**)(node + 0x18);
+        if (data)
+            ((nSPCreatureAnim::creature_static_data_s009c_1f60*)data)->Release();
+        operator delete[](node);
+        return next;
+    }
+};
+struct AnimFeedback_00a0a930 { char mPad00[0x18]; EventTree_00a0a930 mEvents; };
 // @ 0x00a0a930
 void SL71::v0a930(int a2)
 {
@@ -8741,49 +8777,24 @@ void SL71::v0a930(int a2)
     ((vt_v)vfn(self, 0x38))((void*)self);
     if (gBakedAnimManager != 0)
         gBakedAnimManager->UpdateFeedback(*(float*)(self + 0x10));
-    void* sobj = *(void**)(self + 0x50);
-    unsigned* node = (unsigned*)((vt_p_i)vfn(sobj, 0x28))(sobj, 0xce55aeb1);
-    short s = *(short*)((char*)node + 0x12);
-    unsigned* pv;
-    if (s == 10 || s == 0x10)
-    {
-        if ((*((uint8*)node + 0x10) & 0x30) == 0)
-            pv = (unsigned*)(-(unsigned)(s != 0) & (unsigned)(size_t)node);
-        else
-            pv = *(unsigned**)node;
-    }
-    else
-        pv = &g_164dc58;
-    unsigned total = *pv;
+    const unsigned total = *GetWord_00a0a930((*(PropertySource_00a0a930**)(self + 0x50))->GetProperty(0xce55aeb1));
     unsigned done = 0;
-    char* it = *(char**)(self + 0x20);
-    if (it == self + 0x1c)
-        return;
-    do
-    {
-        if (total <= done)
-            return;
-        int inst = *(int*)(it + 0x18);
-        if (inst != 0 && *(char*)(inst + 0x34c) != 0)
-        {
-            int n = nSPCreatureAnim::FUN_009a3f50((int)inst, total - done);
-            done += n;
-            if (*(int*)(inst + 0x348) == 1)
-            {
-                *(int*)(self + 0x2c) -= 1;
-                void* next = (void*)RBTreeIncrement((RBNode*)(it));
-                eastl::RBTreeErase((eastl::rbtree_node_base*)it, (eastl::rbtree_node_base*)(self + 0x1c));
-                creature_static_data* sd = *(creature_static_data**)(it + 0x18);
-                if (sd != 0)
-                    ((nSPCreatureAnim::creature_static_data_s009c_1f60*)sd)->Release();
-                operator delete[](it);
-                done += 1;
-                it = (char*)next;
-                continue;
+    for (char* it = ((AnimFeedback_00a0a930*)this)->mEvents.mpBegin; it != ((AnimFeedback_00a0a930*)this)->mEvents.end();) {
+        if (done >= total)
+            break;
+        const int inst = *(int*)(it + 0x18);
+        if (inst != 0 && *(char*)(inst + 0x34c) != 0) {
+            done += nSPCreatureAnim::FUN_009a3f50(inst, total - done);
+            if (*(int*)(inst + 0x348) == 1) {
+                it = ((AnimFeedback_00a0a930*)this)->mEvents.erase(it);
+                ++done;
+            } else {
+                it = (char*)RBTreeIncrement((RBNode*)it);
             }
+        } else {
+            it = (char*)RBTreeIncrement((RBNode*)it);
         }
-        it = (char*)RBTreeIncrement((RBNode*)(it));
-    } while (it != self + 0x1c);
+    }
 }
 
 // @ 0x00a0aa20
@@ -10380,11 +10391,12 @@ void AnimCommandB::OnEndBlock(char flag)
     float scale = 1.0f;
     if (mpContext->mF4c > 0.0f) scale = 1.0f / mpContext->mF4c;
     uint n = mpContext->mEntry.subs.size();
-    float prev = 0.0f;
+    // turn each choice's weight into the running total of the normalised weights
+    float total = 0.0f;
     for (uint i = 0; i < n; i++) {
-        float v = mpContext->mEntry.subs.mpBegin[i].f14 * scale + prev;
-        mpContext->mEntry.subs.mpBegin[i].f14 = v;
-        prev = v;
+        float weight = mpContext->mEntry.subs.mpBegin[i].f14 * scale;
+        mpContext->mEntry.subs.mpBegin[i].f14 = total + weight;
+        total += weight;
     }
     mpContext->mEntry.subs.mpEnd[-1].f14 = 1.0f;
     if (mpContext->mEntry.i28 == 4) {

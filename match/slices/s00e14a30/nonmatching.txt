@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00e14a30  215  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) panel event handler; the collapsed-panel branch re-enters the owning panel through a this-relative call the model cannot express, remaining branches drift; equiv UNSUPPORTED (unresolved GetRecorderState)
-00e154d0  300  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) progress-window refresh; the global game-data chain and the repeated find calls are modelled through unresolved accessors; equiv UNSUPPORTED (unresolved FindGameData / cScenarioProgressBar::GetCount)
 00e15780  341  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) mission-card init; text-zoom construction and the text-control lookup go through unresolved helpers, so the inlined refcount sequences differ; equiv UNSUPPORTED (unresolved FindGameData / placement operator new)

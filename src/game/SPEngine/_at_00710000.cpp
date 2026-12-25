@@ -230,11 +230,14 @@ struct Vec20 {
 void* __cdecl alloc4(int count, const void* first, const void* last);
 void* __cdecl copy4(const void* first, const void* last, void* dst);
 void* __cdecl uninit4(void* dst, const void* first, const void* last);
+// Empty iterator-category tag that insert_range takes by value. The user-written constructor keeps
+// cl from zeroing the temporary.
+struct cIterTag { cIterTag() {} };
 struct Vec4_s0071_4f20 {
     int* mpBegin; int* mpEnd; int* mpCapacity;
     Vec4_s0071_4f20& assign(const Vec4_s0071_4f20& x);
     void  insert(int* position, const int* value);
-    void  insert_range(int* position, const int* first, const int* last, int unused);
+    void  insert_range(int* position, const int* first, const int* last, cIterTag);
 };
 void* __cdecl uninit_copy48(const void* first, const void* last, void* dst);
 void  __cdecl fill48(void* dst, unsigned n, const void* value, void* arg);
@@ -1867,7 +1870,7 @@ static inline int* Copy15(const int* pFirst, const int* pLast, int* pDest)
 static unsigned GetNewCapacity15(unsigned n) { return n > 0 ? 2 * n : 1; }
 
 // @ 0x00715ec0
-void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* last, int)
+void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* last, cIterTag)
 {
     if (first != last) {
         const unsigned n = (unsigned)(last - first);
@@ -1927,24 +1930,6 @@ struct tMDUByte4_s00716110 { u32 mValue; };
 // 8-byte allocator carried inside every vector of this region
 struct spVectorAlloc { u32 mpName; u32 mExtra; };
 
-// inlined int-vector copy: the allocation helper stays an out-of-line call (0x004aa350)
-template<class T> struct spVecInl {
-    T*            mpBegin;
-    T*            mpEnd;
-    T*            mpCapacity;
-    spVectorAlloc mAlloc;
-    void DoAlloc(int n, const spVectorAlloc& a);   // 0x004aa350
-    spVecInl() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~spVecInl();
-    spVecInl(const spVecInl& x) {
-        int n = (int)(x.mpEnd - x.mpBegin);
-        DoAlloc(n, x.mAlloc);
-        int bytes = (int)((char*)x.mpEnd - (char*)x.mpBegin);
-        T* d = mpBegin;
-        mpEnd = (T*)memcpy(d, x.mpBegin, (size_t)bytes) + (bytes >> 2);
-    }
-};
-
 // the cSPVector instantiation's copy ctor/dtor are out of line (0x00473460)
 template<class T> struct spVecExt {
     T*            mpBegin;
@@ -1953,24 +1938,6 @@ template<class T> struct spVecExt {
     spVectorAlloc mAlloc;
     spVecExt(const spVecExt& x);   // 0x00473460
     ~spVecExt();
-};
-
-// array of vector elements: its implicit copy ctor is the __eh_vector_copy_constructor_iterator_ run
-template<class T, int N> struct spVecExtArray {
-    spVecExt<T> mV[N];
-};
-
-// element of SP::cMeshBuilder::mSections
-struct cBuilderSection_s716110 {
-    u32                  mVertexFormat;
-    int                  mNumVertices;
-    spVecInl<int>        mPositionIndices;
-    spVecInl<int>        mNormalIndices;
-    spVecExtArray<cSPVector2_s00716110, 4> mTexCoordIndices;
-    spVecExtArray<tMDUByte4_s00716110, 2>  mColorIndices;
-    spVecInl<int>        mAttribIndices;
-    spVecInl<int>        mVertIndices;
-    cBuilderSection_s716110* CopyConstruct(const cBuilderSection_s716110& x);   // 0x00716110
 };
 
 template<class T> static __forceinline T* CopyTrivialRange(const T* first, const T* last, T* dest)
@@ -1992,6 +1959,19 @@ template<class T> struct spVecCopied {
     }
 };
 
+// element of SP::cMeshBuilder::mSections
+struct cBuilderSection_s716110 {
+    u32                  mVertexFormat;
+    int                  mNumVertices;
+    spVecCopied<int>        mPositionIndices;
+    spVecCopied<int>        mNormalIndices;
+    spVecExt<cSPVector2_s00716110> mTexCoordIndices[4];
+    spVecExt<tMDUByte4_s00716110>  mColorIndices[2];
+    spVecCopied<int>        mAttribIndices;
+    spVecCopied<int>        mVertIndices;
+    cBuilderSection_s716110* CopyConstruct(const cBuilderSection_s716110& x);   // 0x00716110: placement-news the implicit copy ctor
+};
+
 // element of SP::cMeshBuilder::mMorphTargets
 struct cMorphTarget_s7162b0 {
     spVecCopied<int>        mPositionIndices;
@@ -2001,46 +1981,11 @@ struct cMorphTarget_s7162b0 {
     cMorphTarget_s7162b0* CopyConstruct(const cMorphTarget_s7162b0& x);   // 0x007162b0
 };
 
-// @ 0x00716110
+// @ 0x00716110 ??0cBuilderSection_s716110@@QAE@ABU0@@Z
+// Retail's function is the implicit copy constructor; the tex-coord and colour vectors are plain member arrays.
 cBuilderSection_s716110* cBuilderSection_s716110::CopyConstruct(const cBuilderSection_s716110& x)
 {
-    mVertexFormat = x.mVertexFormat;
-    mNumVertices = x.mNumVertices;
-
-    {
-        const int n = (int)(x.mPositionIndices.mpEnd - x.mPositionIndices.mpBegin);
-        mPositionIndices.DoAlloc(n, x.mPositionIndices.mAlloc);
-        const int bytes = (int)((char*)x.mPositionIndices.mpEnd - (char*)x.mPositionIndices.mpBegin);
-        int* const d = mPositionIndices.mpBegin;
-        mPositionIndices.mpEnd = (int*)memcpy(d, x.mPositionIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
-    }
-    {
-        const int n = (int)(x.mNormalIndices.mpEnd - x.mNormalIndices.mpBegin);
-        mNormalIndices.DoAlloc(n, x.mNormalIndices.mAlloc);
-        const int bytes = (int)((char*)x.mNormalIndices.mpEnd - (char*)x.mNormalIndices.mpBegin);
-        int* const d = mNormalIndices.mpBegin;
-        mNormalIndices.mpEnd = (int*)memcpy(d, x.mNormalIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
-    }
-
-    new ((void*)&mTexCoordIndices) spVecExtArray<cSPVector2_s00716110, 4>(x.mTexCoordIndices);
-    new ((void*)&mColorIndices) spVecExtArray<tMDUByte4_s00716110, 2>(x.mColorIndices);
-
-    {
-        const int n = (int)(x.mAttribIndices.mpEnd - x.mAttribIndices.mpBegin);
-        mAttribIndices.DoAlloc(n, x.mAttribIndices.mAlloc);
-        const int bytes = (int)((char*)x.mAttribIndices.mpEnd - (char*)x.mAttribIndices.mpBegin);
-        int* const d = mAttribIndices.mpBegin;
-        mAttribIndices.mpEnd = (int*)memcpy(d, x.mAttribIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
-    }
-    {
-        const int n = (int)(x.mVertIndices.mpEnd - x.mVertIndices.mpBegin);
-        mVertIndices.DoAlloc(n, x.mVertIndices.mAlloc);
-        const int bytes = (int)((char*)x.mVertIndices.mpEnd - (char*)x.mVertIndices.mpBegin);
-        int* const d = mVertIndices.mpBegin;
-        mVertIndices.mpEnd = (int*)memcpy(d, x.mVertIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
-    }
-
-    return this;
+    return new (this) cBuilderSection_s716110(x);
 }
 // @ 0x007162b0
 cMorphTarget_s7162b0* cMorphTarget_s7162b0::CopyConstruct(const cMorphTarget_s7162b0& x) { return new (this) cMorphTarget_s7162b0(x); }
@@ -2180,26 +2125,27 @@ void MeshBuilder::addColors(int n, const Vector4* c, int index)
 // @ 0x00716ad0
 void MeshBuilder::uniqueAdd(int key)
 {
+    EAVec<Vec8_s0071_6110>& entries = vF8;
     n158 = -1;
-    int n = (int)(vF8.mpEnd - vF8.mpBegin);
-    int idx = 0;
-    if (n > 0) {
-        int* p = (int*)vF8.mpBegin;
-        do {
-            if (*p == key) {
-                n158 = idx;
-                break;
-            }
-            ++idx;
-            p += 2;
-        } while (idx < n);
+
+    const int count = (int)(entries.mpEnd - entries.mpBegin);
+    for (int i = 0; i < count; ++i) {
+        if (vF8.mpBegin[i].a == key) {
+            n158 = i;
+            break;
+        }
     }
+
     if (n158 < 0) {
-        n158 = (int)(vF8.mpEnd - vF8.mpBegin);
-        Vec8_s0071_6110 e;
-        e.a = key;
-        e.b = n14c;
-        vF8.push_back(e);
+        n158 = (int)(entries.mpEnd - entries.mpBegin);
+        Vec8_s0071_6110 entry = { key, n14c };
+        if (entries.mpEnd < entries.mpCapacity) {
+            Vec8_s0071_6110* __restrict slot = entries.mpEnd++;
+            if (slot)
+                *slot = entry;
+        } else {
+            entries.DoInsertValue(entries.mpEnd, entry);
+        }
     }
 }
 

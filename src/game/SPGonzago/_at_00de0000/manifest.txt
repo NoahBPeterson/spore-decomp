@@ -8,3 +8,5 @@
 ../src/game/SPGonzago/_at_00de0000.cpp  ??$WriteTree@U?$Map@$$BY02IU?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00de7330  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00de0000.cpp  ??A?$Map@HPAUHandler@@@MapIndex@@QAEAAPAUHandler@@ABH@Z  00de7630  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00de0000.cpp  ?ReadWorldMap@@YAXPAUReader@@PAUWorldMap@@@Z  00de7200  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00de0000.cpp  ?FUN_00de6650@CGGEUserData@@QAEXMM@Z  00de6650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00de0000.cpp  ?FUN_00de63e0@@YIXPAX@Z  00de63e0  /O2 /MD /Gy /TP /Isrc/game/include

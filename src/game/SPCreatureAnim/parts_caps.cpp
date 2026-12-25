@@ -1265,28 +1265,33 @@ struct cDeformBlockCommand_s009fd840 {
     void Execute(ArgArgs* args);                 // 0x009fd840
 };
 
+#include "EA/ArgScript/cIParser.h"
+struct DeformData_s009fd840 { char pad0[8]; DescVec16_s009fcc10* mpDescs; char padC[0x10]; float mLimit; };
+
 // @ 0x009fd840
 void cDeformBlockCommand_s009fd840::Execute(ArgArgs* args)
 {
-    if (*(float*)((char*)(*(void**)((char*)this + 0xc)) + 0x1c) > g_ThresholdLimit) {
-        int r = ((Fn_iv_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x2c / 4])(*(void**)((char*)this + 4));
-        uint32* a = (uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(4 + (r >= 3));
-        DescVec16_s009fcc10* v = *(DescVec16_s009fcc10**)((char*)(*(void**)((char*)this + 0xc)) + 8);
-        v->FUN_009fd530((uint32)(((char*)v->end - (char*)v->begin) >> 4) + 1);
-        Desc16_s009fcc10* d = (Desc16_s009fcc10*)((char*)(*(DescVec16_s009fcc10**)((char*)(*(void**)((char*)this + 0xc)) + 8))->end - 0x10);
-        d->f0 = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
+    struct View { int vt; EA::ArgScript::cIParser* mpParser; int pad8; DeformData_s009fd840* mpData; };
+    View* self = (View*)this;
+    if (!(g_ThresholdLimit >= self->mpData->mLimit)) {
+        int r = self->mpParser->Version();
+        char const* const* a = (char const* const*)((EA::ArgScript::cArguments*)args)->MainArguments(4 + (r >= 3));
+        DescVec16_s009fcc10* v = self->mpData->mpDescs;
+        v->FUN_009fd530((uint32)(v->end - v->begin) + 1);
+        Desc16_s009fcc10* d = self->mpData->mpDescs->end - 1;
+        const char* n = (const char*)a[0]; d->f0 = EA::Hash::FNV1_String8(n, 0x811c9dc5, 1);
         int i = 1;
-        *(float*)&d->f4 = ((Fn_fi_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x98 / 4])(*(void**)((char*)this + 4), a[1]);
+        *(float*)&d->f4 = self->mpParser->ParseFloat((const char*)a[1]);
         if (r >= 3) {
             i = 2;
-            *(float*)&d->f8 = ((Fn_fi_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x98 / 4])(*(void**)((char*)this + 4), a[2]);
+            *(float*)&d->f8 = self->mpParser->ParseFloat((const char*)a[2]);
         }
         else {
             *(float*)&d->f8 = nSPCreatureAnim::kOne;
         }
         d->fc = 0;
-        d->fc |= (((Fn_ii_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x9c / 4])(*(void**)((char*)this + 4), a[i + 1]) == 0) ? 1 : 0;
-        d->fc |= (((Fn_ii_s009fd840)(*(void***)(*(void**)((char*)this + 4)))[0x9c / 4])(*(void**)((char*)this + 4), a[i + 2]) != 0) ? 2 : 0;
+        d->fc |= (self->mpParser->ParseInt((const char*)a[++i]) == 0) ? 1 : 0;
+        d->fc |= (self->mpParser->ParseInt((const char*)a[++i]) != 0) ? 2 : 0;
     }
 }
 

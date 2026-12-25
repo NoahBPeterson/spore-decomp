@@ -1,6 +1,7 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  @FUN_00ea1a30@8  00ea1a30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?Update@cCityMusicLargeAssetView_s00ea_1900@@QAEXH@Z  00ea1b40  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?Hide@cCityMusicLargeAssetView_s00ea_1900@@QAEXXZ  00ea1b00  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?ReleaseWindows@cCityMusicLargeAssetView_s00ea_1900@@QAEXXZ  00ea1b50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?InitLayout@cCityMusicLargeAssetView_s00ea_1900@@QAEXXZ  00ea1ee0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  @FUN_00ea1a30@8  00ea1a30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?Update@cCityMusicLargeAssetView_s00ea_1900@@QAEXH@Z  00ea1b40  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?Hide@cCityMusicLargeAssetView_s00ea_1900@@QAEXXZ  00ea1b00  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?ReleaseWindows@cCityMusicLargeAssetView_s00ea_1900@@QAEXXZ  00ea1b50  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?InitLayout@cCityMusicLargeAssetView_s00ea_1900@@QAEXXZ  00ea1ee0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?Show@cCityMusicLargeAssetView_s00ea_1900@@QAE_NPAVIWindow@UTFWin@EA@@PAVcSPAssetData@@HHH@Z  00ea1f90  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

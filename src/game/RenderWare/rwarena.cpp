@@ -103,7 +103,7 @@ struct SizeAndAlignment_s011e2b30
 
     ArenaDescriptor() { m_slots[0].mnBase = 0; m_slots[0].mnAlignment = 1; }
     operator SizeAndAlignment_s011e2b30*() { return m_slots; }
-    ArenaDescriptor(const SizeAndAlignment_s011e2b30& first);               // 0x006c1320
+    ArenaDescriptor(const SizeAndAlignment_s011e2b30& first) { m_slots[0] = first; }               // 0x006c1320 (folded with a twin)
 }; namespace rw { namespace core { namespace arena { using ::ArenaDescriptor;
 
 struct BaseResources_s011e2b30
@@ -170,23 +170,33 @@ struct AtomSingleton
 };
 
 // Subreference bookkeeping of one iterator (at ArenaStream + 0xe4).
-}}} using namespace ::rw::core::arena; struct RwArenaSubrefsData
+}}} using namespace ::rw::core::arena; struct RwArenaAllocator;
+struct Subrefs_410
 {
-    void Init(AtomSingleton* pSingleton);                           // 0x011eb410
+    char mData[0x40];                                               // +0x00  the record table, then the dictionary
+    Subrefs_410(RwArenaAllocator* a);                               // 0x011eb410
+};
+struct RwArenaSubrefsData : Subrefs_410
+{
+    RwArenaSubrefsData(AtomSingleton* pSingleton) : Subrefs_410((RwArenaAllocator*)pSingleton) {}
     unsigned int AddNewSubreference();                              // 0x011eb490
     SubreferenceRecord* GetRecords();                               // 0x011eb150
     ArenaDictEntry_s011e2b30* GetDict();                                      // 0x011eb160
     unsigned int Size();                                            // 0x011eb170
-    char mData[0x40];                                               // +0x00
+};
+struct Elem;
+struct ArrayOwner
+{
+    Elem** mArray;                                                  // +0x00
+    unsigned int mCount;                                            // +0x04
+    void* mAlloc;                                                   // +0x08
+
+    void Init(void* alloc);                                         // 0x011eaaf0
 }; namespace rw { namespace core { namespace arena { 
 
 // Atom table of one iterator (at ArenaStream + 0xb0).
-struct DynamicAtomTable_s011e2b30
+struct DynamicAtomTable_s011e2b30 : ArrayOwner
 {
-    void Init(AtomSingleton* pSingleton);                           // 0x011eaaf0
-    unsigned int mn00;                                              // +0x00
-    unsigned int mnNumTables;                                       // +0x04
-    unsigned int mn08;                                              // +0x08
 };
 
 struct ArenaSectionTypes
@@ -335,6 +345,24 @@ struct rwArena
     void Release();                                                 // 0x011e40a0
 };
 
+// Where the iterator keeps the cursor it hands to the section callbacks (+0x80, 0x1c bytes).
+struct ArenaStreamCursor
+{
+    rwArena** mpArenaPtr;                 // +0x00
+    unsigned int* mpOrigOffsetPtr;      // +0x04
+    ArenaDictEntry_s011e2b30** mpDictStartPtr;    // +0x08
+    void** mpA4Ptr;                     // +0x0c
+    unsigned int* mpDictEntryPtr;       // +0x10
+    void (**mpWriteCBPtr)(const void*, unsigned int, unsigned int);   // +0x14
+
+    ArenaStreamCursor(ArenaStream* pStream);
+};
+struct ArenaStreamSelf
+{
+    ArenaStream* mpSelf;              // +0x00
+    ArenaStreamSelf(ArenaStream* pStream);
+};
+
 // The unfix/refix cursor handed around by the arena.
 struct ArenaStream
 {
@@ -344,13 +372,8 @@ struct ArenaStream
     RefixContextImpl_s011e2b30 mRefix;            // +0x00c
     rwArena* mpArena;                     // +0x078
     unsigned int mnOffset;              // +0x07c
-    rwArena** mpArenaPtr;                 // +0x080
-    unsigned int* mpOrigOffsetPtr;      // +0x084
-    ArenaDictEntry_s011e2b30** mpDictStartPtr;    // +0x088
-    void** mpA4Ptr;                     // +0x08c
-    unsigned int* mpDictEntryPtr;       // +0x090
-    void (**mpWriteCBPtr)(const void*, unsigned int, unsigned int);   // +0x094
-    ArenaStream* mpSelf;              // +0x098
+    ArenaStreamCursor mCursor;          // +0x080
+    ArenaStreamSelf mSelf;              // +0x098
     unsigned int mnOrigOffset;          // +0x09c
     ArenaDictEntry_s011e2b30* mpDictStart;        // +0x0a0
     void* mpA4;                         // +0x0a4
@@ -359,13 +382,10 @@ struct ArenaStream
     char mPad_0ad[0x03];                // +0x0ad
     DynamicAtomTable_s011e2b30 mAtomTable;        // +0x0b0
     UnfixRefixAtoms* mpUnfixRefixAtoms; // +0x0bc
-    SizeAndAlignment_s011e2b30 mResourceDescriptor[4];   // +0x0c0
+    ArenaDescriptor mResourceDescriptor;   // +0x0c0
     AtomSingleton* mpAtomSingleton;     // +0x0e0
     RwArenaSubrefsData mSubreferences;    // +0x0e4
-    unsigned int mn124;                 // +0x124
-    unsigned int mn128;                 // +0x128
-    unsigned int mn12c;                 // +0x12c
-    unsigned int mn130;                 // +0x130
+    BaseResources_s011e2b30 mBaseResources;       // +0x124
 
     ArenaStream();
     void Detach();                                                   // 0x011e2690
@@ -379,9 +399,24 @@ struct ArenaStream
     {
         SizeAndAlignment_s011e2b30 none[4];
         none[0] = SizeAndAlignment_s011e2b30(0, 1);
-        *(ArenaDescriptor*)mResourceDescriptor = *(ArenaDescriptor*)none;
+        mResourceDescriptor = *(ArenaDescriptor*)none;
     }
 };
+
+__forceinline ArenaStreamCursor::ArenaStreamCursor(ArenaStream* pStream)
+    : mpArenaPtr(&pStream->mpArena), mpOrigOffsetPtr(&pStream->mnOrigOffset), mpDictStartPtr(&pStream->mpDictStart), mpA4Ptr(&pStream->mpA4),
+      mpDictEntryPtr(&pStream->mnDictEntry), mpWriteCBPtr(&pStream->mRefix.mpWriteCB)
+{
+}
+
+__forceinline ArenaStreamSelf::ArenaStreamSelf(ArenaStream* pStream)
+    : mpSelf(pStream)
+{
+    pStream->mnOrigOffset = 0;
+    pStream->mpA4 = 0;
+    pStream->mpDictStart = 0;
+    pStream->mnDictEntry = 0;
+}
 
 // Section header of the manifest's external-arena list.
 struct ArenaSectionTypeRef
@@ -717,38 +752,13 @@ extern "C" char g_15d0348[];     // 0x015d0348 ArenaStream vtable-like tag
 // --------------------------------------------------------------- ArenaStream
 // @ 0x011e2fe0  rw::core::arena::ArenaStream::ArenaStream
 ArenaStream::ArenaStream()
-    : mpResult(0), mp004(0), mp008((void*)g_15d0348), mRefix()
+    : mpResult(0), mp004(0), mp008((void*)g_15d0348), mRefix(), mpArena(0), mnOffset(0),
+      mCursor(this), mSelf(this),
+      mbArenaLocalAtomTableAdded(false), mpUnfixRefixAtoms(0),
+      mResourceDescriptor(SizeAndAlignment_s011e2b30(0, 1)),
+      mpAtomSingleton((AtomSingleton*)rw_atom_singleton_get()), mSubreferences(mpAtomSingleton)
 {
-    mpArena = 0;
-    mnOffset = 0;
-    mpArenaPtr = &mpArena;
-    mpOrigOffsetPtr = &mnOrigOffset;
-    mpDictStartPtr = &mpDictStart;
-    mpA4Ptr = &mpA4;
-    mpDictEntryPtr = &mnDictEntry;
-    mpWriteCBPtr = &mRefix.mpWriteCB;
-    mpSelf = this;
-
-    mnOrigOffset = 0;
-    mpA4 = 0;
-    mpDictStart = 0;
-    mnDictEntry = 0;
-
-    mbArenaLocalAtomTableAdded = false;
-    mpUnfixRefixAtoms = 0;
-
-    for (unsigned int i = 0; i < 4; ++i)
-        mResourceDescriptor[i] = SizeAndAlignment_s011e2b30();
-
-    mpAtomSingleton = (rw::core::arena::AtomSingleton *)rw_atom_singleton_get();
-    mSubreferences.Init(mpAtomSingleton);
-    mn124 = 0;
-    mn128 = 0;
-    mn12c = 0;
-    mn130 = 0;
-    mn124 = 0;
-
-    mAtomTable.Init(mpAtomSingleton);
+    mAtomTable.Init(rw_atom_singleton_get());
     mRefix.mpAtomTable = &mAtomTable;
 }
 
@@ -883,7 +893,7 @@ unsigned int rwArena::UnfixNext(ArenaStream* pIterator)
 
     if (!pIterator->mbArenaLocalAtomTableAdded
         && pIterator->mnDictEntry >= pIterator->mpArena->mnNumUsed
-        && pIterator->mAtomTable.mnNumTables != 0)
+        && pIterator->mAtomTable.mCount != 0)
     {
         union { void* m_slots[4]; } memory;
         ArenaDescriptor size(SizeAndAlignment_s011e2b30(0, 1));

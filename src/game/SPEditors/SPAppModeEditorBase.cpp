@@ -3542,6 +3542,12 @@ struct cSPEditorSkin {
     char pad_38[0x7c - 0x38];
     char* mVertsBegin;                    // +0x7c (20-byte elements)
     char* mVertsEnd;                      // +0x80
+    // the skin has as many vertices as the mesh it was built from
+    __forceinline bool IsMeshValid()
+    {
+        cSkinMeshData* mesh = mpMesh;
+        return mesh && (mVertsEnd - mVertsBegin) / 20 == (mesh->mpEnd - mesh->mpBegin) / 12;
+    }
     void Rebuild0();                      // 0x004CA6E0
     __forceinline void Rebuild1() { ((::SP::cSkinObject_s004c_b340*)this)->BuildMesh(); }                      // 0x004CB340
     void Rebuild2();                      // 0x004CB820
@@ -10646,7 +10652,8 @@ float __cdecl EditorGroundSampler(cEditorGround* editor, uint32_t unused, const 
             } else {
                 if (pNormal)
                     *pNormal = kDefaultNormal;
-                SP::cCreatureStructure* cs = editor->mpCreatureMgr->GetCreatureStructure(editor->mCreatureId);
+                const uint32_t id = editor->mCreatureId;
+                SP::cCreatureStructure* cs = editor->mpCreatureMgr->GetCreatureStructure(id);
                 if (cs) {
                     Point3 v = cs->mOffset;
                     return v.z;
@@ -10654,10 +10661,13 @@ float __cdecl EditorGroundSampler(cEditorGround* editor, uint32_t unused, const 
                 return 0.0f;
             }
         }
-        const float inv = 1.0f / InlineSqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
-        normal.x *= inv;
-        normal.y *= inv;
-        normal.z *= inv;
+        float lengthSquared = normal.y * normal.y;
+        lengthSquared += normal.z * normal.z;
+        lengthSquared += normal.x * normal.x;
+        const Vector3 unit = normal / sqrtf(lengthSquared);
+        normal.x = unit.x;
+        normal.y = unit.y;
+        normal.z = unit.z;
         if (pNormal)
             *pNormal = normal;
     }
@@ -14102,7 +14112,6 @@ bool cAppModeEditorBase_s0057_bfb0::ExportPaintTheme(bool showDialog)
     if (!mEditorSaveModel || !skin)
         return false;
 
-    void* mesh = skin->mpMesh;
     eastl::string16_s0057_bfb0 path;
     cPaintThemeSource* source = GetPaintThemeSource();
     if (source) {
@@ -14114,12 +14123,7 @@ bool cAppModeEditorBase_s0057_bfb0::ExportPaintTheme(bool showDialog)
         EA::IO::SplitPath(mEditorSaveModel->GetFilePath(), 0, 0, fileName, 0, 4);
         const wchar_t* pathStr = path.c_str();
 
-        bool sameTopology;
-        if (skin->mpMesh &&
-            (int)(skin->mVertsEnd - skin->mVertsBegin) / 20 == (int)(skin->mpMesh->mpEnd - skin->mpMesh->mpBegin) / 12)
-            sameTopology = true;
-        else
-            sameTopology = false;
+        bool sameTopology = skin->IsMeshValid();
 
         if (mSaveLoadFactory->HasPaintData() && sameTopology) {
             ((Ed*)mSaveLoadFactory)->Diag5980(pathStr, fileName);
@@ -17626,28 +17630,6 @@ void SP::cAppModeEditorBase_s0058_5d40::InitializeUndoList()
     ((SP::cSPEditorUI_s005d_cd80*)mDevUI)->UpdateUIBasedOnModelSaveability();
 }
 
-// @ 0x00586700
-void SP::cAppModeEditorBase_s0058_5d40::FUN_00586700()
-{
-    uint8_t* bitsA = (uint8_t*)this + 0x4d8;
-    for (int i = 0; i < 0x23; ++i)
-        bitsA[i] = 0;
-    for (int s = 0; s < 6; ++s) {
-        *(int*)((char*)this + 0x4f0 + s * 4) = 0;
-        uint8_t* slot = (uint8_t*)this + 0x50c + s * 0x14;
-        for (int i = 0; i < 0x23; ++i)
-            slot[i] = 0;
-    }
-}
-
-namespace n586800 {
-struct cVarListSerializer {
-    uint32_t mData[0x285];
-    cVarListSerializer* Ctor(const void* owner, const void* desc, uint32_t id);   // 0x00692f90
-    bool Serialize(void* stream);                                                  // 0x00693e10
-};
-extern "C" char g_150d100[];                                                           // 0x0150d100
-}
 // Grow or shrink a byte vector to exactly 0x23 elements (eastl::vector<uint8_t>).
 static __forceinline void ResizeBits_586800(SP::cBitVec_s0058_5d40* v)
 {
@@ -17661,6 +17643,30 @@ static __forceinline void ResizeBits_586800(SP::cBitVec_s0058_5d40* v)
         memcpy(pos, end, (uint32_t)((char*)v->mpEnd - (char*)end));
         v->mpEnd = v->mpEnd + (pos - end);
     }
+}
+
+// @ 0x00586700
+void SP::cAppModeEditorBase_s0058_5d40::FUN_00586700()
+{
+    ResizeBits_586800(&mBits);
+    for (int i = 0; i < 0x23; ++i)
+        mBits.mpBegin[i] = 0;
+    *(int*)((char*)this + 0x4ec) = 0;
+    for (int s = 0; s < 6; ++s) {
+        *(int*)((char*)this + 0x4f0 + s * 4) = 0;
+        ResizeBits_586800(&mSlotBits[s]);
+        for (int i = 0; i < 0x23; ++i)
+            mSlotBits[s].mpBegin[i] = 0;
+    }
+}
+
+namespace n586800 {
+struct cVarListSerializer {
+    uint32_t mData[0x285];
+    cVarListSerializer* Ctor(const void* owner, const void* desc, uint32_t id);   // 0x00692f90
+    bool Serialize(void* stream);                                                  // 0x00693e10
+};
+extern "C" char g_150d100[];                                                           // 0x0150d100
 }
 
 // @ 0x00586800

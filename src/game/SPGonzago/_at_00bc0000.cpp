@@ -79,7 +79,6 @@ extern "C" char g_13ec458[];
 extern "C" unsigned short const* const g_grobTable[];       // 0x01464450
 extern "C" unsigned short const* const g_grobBaseTable[];   // 0x01465d54
 namespace eastl { extern void* gpEmptyBucketArray[]; }
-struct PartTransform { void Invert(); };                    // 0x0040efa0
 struct FloatVec { FloatVec& operator=(const FloatVec&); };  // 0x0050d4e0
 namespace eastl { template <class T> class vector_s004b_11f0 { public: void DoAssignValues(unsigned int n, const T& value); }; }   // 0x004b2030
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v); }   // 0x00449c20
@@ -3775,6 +3774,13 @@ extern "C" void FUN_00bc2670(float len)
     }
 }
 
+struct PartTransform {                  // the same object under the name its functions have
+    unsigned pad0;
+    Vector3  mPosition;                 // +0x04
+    float    mScale;                    // +0x10
+    Matrix3  mRotation;                 // +0x14
+    void Invert();                      // 0x0040efa0
+};
 // A transform as the editor's day/night code builds it: flags, edit count, translation, scale, rotation.
 struct cSPTransform_s00bc2570 {
     __forceinline void Invert() { ((PartTransform*)this)->Invert(); }   // 0x0040efa0
@@ -3784,8 +3790,61 @@ struct cSPTransform_s00bc2570 {
     float    mScale;                    // +0x10
     Matrix3  mRotation;                 // +0x14
 };
-extern Matrix3 g_identity;              // 0x168aa8c
+extern Matrix3 g_168aa8c;               // 0x0168aa8c, the identity
 __forceinline Matrix3* SP_Matrix3FromQuaternion(Matrix3* out, const void* q) { return (Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q); }   // 0x0059c190
+
+// The transform's out-of-line functions have their bodies here as well (they are defined in SPBlobShadow.cpp, _at_00420000.cpp and
+// SPBake/SPEditorBaker.cpp): with them in view cl knows that they keep none of the addresses they get.
+__declspec(noinline) inline void Matrix3::Assign(const float* src)  // 0x0041cb40
+{
+    Vector3* const to = (Vector3*)m;
+    const Vector3* const from = (const Vector3*)src;
+    to[0] = Vector3(from[0]);
+    to[1] = Vector3(from[1]);
+    to[2] = Vector3(from[2]);
+}
+__declspec(noinline) inline Vector3* TransformVector3(Vector3* out, const Vector3* v, const float* m)  // 0x00423160
+{
+    Vector3 tmp;
+    tmp.x = m[0] * v->x + m[3] * v->y + m[6] * v->z;
+    tmp.y = m[1] * v->x + m[4] * v->y + m[7] * v->z;
+    tmp.z = m[2] * v->x + m[5] * v->y + m[8] * v->z;
+    out->x = tmp.x;
+    out->y = tmp.y;
+    out->z = tmp.z;
+    return out;
+}
+extern "C" __declspec(noinline) inline Matrix3* __cdecl Matrix3_Transposed(Matrix3* out, const Matrix3* src)  // 0x0041ded0
+{
+    Matrix3 transposed;
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+            transposed.m[i * 3 + j] = src->m[j * 3 + i];
+    out->Assign(transposed.m);
+    return out;
+}
+extern "C" __declspec(noinline) inline Vector3* ScaleInPlace(Vector3* v, const float* s)  // 0x0041dba0
+{
+    v->x = v->x * *s;
+    v->y = v->y * *s;
+    v->z = v->z * *s;
+    return v;
+}
+extern "C" __declspec(noinline) inline Vector3* __cdecl Unchecked_idl0(Vector3* out, const Vector3* v, const Matrix3* m)  // 0x0041daf0 (vector by matrix)
+{
+    TransformVector3(out, v, m->m);
+    return out;
+}
+__declspec(noinline) inline void PartTransform::Invert()  // 0x0040efa0
+{
+    mScale = DAT_01485720 / mScale;
+    Matrix3 tmp;
+    mRotation = *Matrix3_Transposed(&tmp, &mRotation);
+    const float back = -mScale;
+    ScaleInPlace(&mPosition, &back);
+    Vector3 position;
+    mPosition = *Unchecked_idl0(&position, &mPosition, &mRotation);
+}
 
 // @ 0x00bc2900 — build the (inverse-transformed) rotation matrix of a planet.
 extern "C" void* __cdecl FUN_00bc2900(void* out, void* planet)
@@ -3795,7 +3854,7 @@ extern "C" void* __cdecl FUN_00bc2900(void* out, void* planet)
     xf.mFlags = 0;
     xf.mModCount = 0;
     xf.mScale = 1.0f;
-    xf.mRotation.Assign(g_identity.m);
+    xf.mRotation.Assign(g_168aa8c.m);
 
     V3* pos = (V3*)(*(void* (__thiscall**)(void*))((char*)*(void**)planet + 0x2c))(planet);
     V3 v = *pos;
@@ -5465,26 +5524,41 @@ void SubVec::Insert(Sub* pos, uint32_t n, const Sub& value)
 }
 
 
+struct SimListAlloc : public FixedAlloc_s00bc_6360 {
+    __forceinline SimListAlloc(uint32_t size, uint32_t align, uint32_t blocks)
+        : FixedAlloc_s00bc_6360(size, align, blocks, 0, 0xffffffff, (void*)FUN_006abeb0, (void*)&f_47410, "Simulator/list") {}
+    __forceinline ~SimListAlloc() { Commit(); }
+};
+struct SimList {
+    void* next;
+    void* prev;
+    FixedState alloc;
+    __forceinline SimList(const FixedAlloc_s00bc_6360& a) : alloc(a.st) { next = this; prev = this; }
+};
+struct SimRehashPolicy {
+    float loadF;
+    float growF;
+    uint32_t nextResize;
+    __forceinline SimRehashPolicy() : loadF(1.0f), growF(2.0f), nextResize(0) {}
+};
+struct SimTable {
+    void** buckets;
+    uint32_t bucketCount;
+    uint32_t size;
+    SimRehashPolicy policy;
+    __forceinline void Reset() { bucketCount = 1; buckets = (void**)eastl::gpEmptyBucketArray; size = 0; policy.nextResize = 0; }
+    __forceinline SimTable(uint32_t n) : bucketCount(0), size(0), policy() { if (n < 2) Reset(); }
+};
+
 // @ 0x00bc7380
 SimClass::SimClass()
 {
     BaseCtor();
     vtbl0 = (uint32_t)g_1466898;
     vtbl1 = (uint32_t)g_1466890;
-    uint32_t zero = 0;
-    FixedAlloc_s00bc_6360 fa(0x95c, 4, 0x20, zero, 0xffffffff, (void*)FUN_006abeb0, (void*)&f_47410, "Simulator/list");
-    ListHead* l = &list;
-    l->alloc = fa.st;
-    l->next = (Node2*)l;
-    l->prev = (Node2*)l;
-    fa.Commit();
-    count = zero;
-    map.loadF = 1.0f;
-    map.growF = 2.0f;
-    map.size = zero;
-    map.field18 = zero;
-    map.bucketCount = 1;
-    map.buckets = (void**)eastl::gpEmptyBucketArray;
+    ((SimList*)&list)->SimList::SimList(SimListAlloc(0x95c, 4, 0x20));
+    count = 0;
+    ((SimTable*)((char*)this + 0x4c))->SimTable::SimTable(0);
 }
 
 // @ 0x00bc7440

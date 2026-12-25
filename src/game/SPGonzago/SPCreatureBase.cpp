@@ -4876,7 +4876,8 @@ void ForwardWalkTree(float fA, double dB, void* pC, void* pD, void* pE, void* pF
 float __cdecl RandomRange(float a, float b);  // RandomFloatRange
 int     FUN_00c02710(float);
 float   FUN_00c033d0(char*);
-extern "C" void*   FUN_0059aed0(float*, void*, void*);
+struct Vector3; struct Quaternion;
+extern "C" Vector3 FUN_0059aed0(const Vector3&, const Quaternion&);   // rotate v by q
 extern "C" void*   FUN_00c035f0(void*);
 int     FUN_00c02790(void*);
 float g_015d96b8 = 0.0f;   // 0x015d96b8
@@ -4959,7 +4960,7 @@ struct M
 	void* FUN_004df420();                      // 0x4df420 GetAvatarProfile
 	void* FUN_004e01b0();                      // 0x4e01b0
 	void* FUN_004e0050(int, int);              // 0x4e0050 GetSpeciesArchetype
-	char  FUN_00c037c0(void*, void*, int);     // 0xc037c0 C::attach
+	bool  FUN_00c037c0(void*, bool, int);     // 0xc037c0 C::attach
 	void  FUN_0060d860(void*, void*);          // 0x60d860 UpdateProperty
 	void  FUN_00c0d9b0();                      // 0xc0d9b0 C::apply
 	void* FUN_00c042e0();                      // 0xc042e0
@@ -7282,231 +7283,204 @@ void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 	}
 }
 
-// @ 0x00c099e0
-extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, int flagB)
+// The reference-count pair every counted object here starts its vtable with.
+struct cRefCounted_00c099e0 { virtual void AddRef(); virtual void Release(); };
+__forceinline float ProfileRating_00c099e0(const SP::cSpeciesProfile* profile)
 {
-	char* p2 = (char*)profile;
+	return (*(const float*)((const char*)profile + 0x5b0) + *(const float*)((const char*)profile + 0x56c)) * 0.1f;
+}
+// Only the virtual slots this function calls are named.
+struct cCreatureCalls_00c099e0
+{
+	virtual void v00();
+	virtual void v04();
+	virtual void v08();
+	virtual void v0c();
+	virtual void v10();
+	virtual void v14();
+	virtual void v18();
+	virtual void v1c();
+	virtual void v20();
+	virtual void v24();
+	virtual void v28();
+	virtual void v2c();
+	virtual void v30();
+	virtual void v34();
+	virtual void v38();
+	virtual void v3c();
+	virtual void v40();
+	virtual void v44();
+	virtual void v48();
+	virtual void v4c();
+	virtual void v50();
+	virtual void m54();
+};
+struct cBehaviorCalls_00c099e0
+{
+	virtual void v00();
+	virtual void v04();
+	virtual void v08();
+	virtual void v0c();
+	virtual void v10();
+	virtual void v14();
+	virtual void v18();
+	virtual void v1c();
+	virtual void v20();
+	virtual void v24();
+	virtual void v28();
+	virtual void v2c();
+	virtual void v30();
+	virtual void v34();
+	virtual void m38(SP::cInteractionAgent* agent);
+};
+// cHerd::mHerd, with its growth function kept out of line.
+struct cAnimalVector_00c099e0 {
+	typedef EA::AutoRefCount<cRefCounted_00c099e0> value_type;
+	value_type* mpBegin;
+	value_type* mpEnd;
+	value_type* mpCapacity;
+	__declspec(noalias) void FUN_00aea5d0(value_type* position, const value_type& value);
+	__forceinline void push_back(const value_type& value)
+	{
+		if (mpEnd < mpCapacity)
+			::new((void*)mpEnd++) value_type(value);
+		else
+			FUN_00aea5d0(mpEnd, value);
+	}
+};
+inline Quaternion Multiply(const Quaternion& a, const Quaternion& b)
+{
+	const Vector3& av = *(const Vector3*)&a.x;
+	const Vector3& bv = *(const Vector3*)&b.x;
+	Vector3 v = bv * a.w + av * b.w + av.Cross(bv);
+	return Quaternion(v.x, v.y, v.z, a.w * b.w - ((a.x * b.x + a.z * b.z) + a.y * b.y));
+}
+inline Quaternion operator*(const Quaternion& a, const Quaternion& b) { return Multiply(a, b); }
+// @ 0x00c099e0
+extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(const cSPVector3* position, SP::cSpeciesProfile* profile, int age,
+											   SP::cHerd* herd, bool isAvatar, bool useVignette)
+{
 	void* templateDB = ObjectTemplateDB_0067cb40();
-	int* pProfileSlot = (int*)(p2 + 0x504);
-	vv2(templateDB, 0x58, pProfileSlot, (void*)1);
+	const EA::ResourceMan::Key* speciesKey = &profile->animatedCreatureKey;
+	vv2(templateDB, 0x58, (void*)speciesKey, (void*)1);
+
 	SP::cSPCreatureAnimal* pObject;
-
-	int useFallback = 1;
-	if (flagB != 0)
+	M* vignettes;
+	if (!(useVignette
+		  && (vignettes = (M*)SP::CastingManager(),
+			  pObject = (SP::cSPCreatureAnimal*)vignettes->FUN_00ad20e0(profile, (void*)age)) != 0
+		  && vp0(pObject, 0x20) == (void*)0x18eb45e))
 	{
-		SP::cSPCreatureAnimal* p = (SP::cSPCreatureAnimal*)((M*)SP::CastingManager())->FUN_00ad20e0(profile, pProfileSlot);
-		if (p != 0 && vp0(p, 0x20) == (void*)0x18eb45e)
-		{
-			pObject = p;
-			useFallback = 0;
-		}
-	}
-	if (useFallback)
-	{
-		void* nounMgr = SP::NounManager();
-		int* p = (int*)((SP::cGameNounManager*)nounMgr)->CreateNoun((EA::COM::ClassId)0x18eb45e);
-		if (p == 0)
-			pObject = 0;
-		else
-			pObject = (SP::cSPCreatureAnimal*)vp1(p, 0xc, (void*)0xd0036e08);
+		SP::cGameNounManager* nounManager = (SP::cGameNounManager*)SP::NounManager();
+		int* p = (int*)nounManager->CreateNoun((EA::COM::ClassId)0x18eb45e);
+		pObject = p ? (SP::cSPCreatureAnimal*)vp1(p, 0xc, (void*)0xd0036e08) : 0;
 	}
 
-	*(int*)((char*)pObject + 0xb34) = (int)pProfileSlot;
-	if (*(int*)((char*)pObject + 0x1674) != 0)
-		((SP::cHerd_s00c6_a550*)(void*)*(int*)((char*)pObject + 0x1674))->OnAnimalRemoved(pObject);
-	{
-		int* pOldSlot = (int*)*(int*)((char*)pObject + 0x1674);
-		if (pProfileSlot != pOldSlot)
-		{
-			if (pProfileSlot != 0)
-				vv0(pProfileSlot, 0);
-			*(int*)((char*)pObject + 0x1674) = (int)pProfileSlot;
-			if (pOldSlot != 0)
-				vv0(pOldSlot, 4);
-		}
-	}
+	EA::AutoRefCount<cRefCounted_00c099e0>& creatureHerd =
+		*(EA::AutoRefCount<cRefCounted_00c099e0>*)((char*)pObject + 0x1674);
+	SP::cHerd_s00c6_a550* oldHerd = (SP::cHerd_s00c6_a550*)(void*)creatureHerd.get();
+	pObject->mAge = (SP::CreatureEffects::eCreatureAge)age;
+	if (oldHerd != 0)
+		oldHerd->OnAnimalRemoved(pObject);
+	creatureHerd = (cRefCounted_00c099e0*)herd;
 
-	int avatarProfile = (int)((M*)SP::GetSpeciesManagerInstance())->FUN_004df420();
-	if (pProfileSlot != 0)
+	SP::cSpeciesProfile* avatarProfile = (SP::cSpeciesProfile*)((M*)SP::GetSpeciesManagerInstance())->FUN_004df420();
+	if (herd != 0)
 	{
-		void* e84Value;
-		if (profile == (int*)avatarProfile)
-			e84Value = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetDefaultArchetype();
-		else
-			e84Value = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(*(int*)(p2 + 0x58c),
-													   *(int*)(p2 + 0x5f4));
-		((C_s00c0_bd70*)pObject)->SetE84(e84Value);
+		((C_s00c0_bd70*)pObject)->SetE84(profile == avatarProfile
+			? ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetDefaultArchetype()
+			: ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(herd->mArchetype, herd->mGeneration));
 	}
-	if (flagA != 0)
+	if (isAvatar)
 	{
 		SP::NounManager()->SetAvatar(pObject);
-		void* setting = SP::GetSpeciesManagerInstance();
-		if (profile != (int*)avatarProfile)
-			((SP::cSPEditorSpeciesManager_s004d_f2d0*)setting)->SetAvatarProfile((SP::cSpeciesProfile_s004d_f2d0*)profile);
+		void* speciesManager = SP::GetSpeciesManagerInstance();
+		if (profile != avatarProfile)
+			((SP::cSPEditorSpeciesManager_s004d_f2d0*)speciesManager)->SetAvatarProfile((SP::cSpeciesProfile_s004d_f2d0*)profile);
 	}
 
-	char loadOk = ((M*)pObject)->FUN_00c037c0(profile, (void*)flagA, 0);
-	if (loadOk == 0)
+	if (!((M*)pObject)->FUN_00c037c0(profile, isAvatar, 0))
 	{
 		SP::NounManager()->RemoveNoun(pObject);
 		return 0;
 	}
 
-	char isFlag388 = ((C_s00c0_bd70*)pObject)->Flag388();
-	if (isFlag388 != 0)
+	if (((C_s00c0_bd70*)pObject)->Flag388())
 	{
 		*(float*)((char*)pObject + 0x2a8) = g_015d96b8;
-		int gm = SP::GetCurrentGameMode();
-		int key = 0;
-		if (gm == 0x1654c01)
-			key = 0xf3ff72ef;
-		else if ((gm = SP::GetCurrentGameMode()) == 0x1654c02)
-			key = 0x4f84bd4;
-		if (key != 0)
-		{
-			((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty((unsigned int)key, *(const EA::ResourceMan::Key*)profile);
-		}
+		if (SP::GetCurrentGameMode() == 0x1654c01)
+			((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(0xf3ff72ef, *speciesKey);
+		else if (SP::GetCurrentGameMode() == 0x1654c02)
+			((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(0x4f84bd4, *speciesKey);
 	}
 
-	// LAB_00c09b8c
 	((CCB_s00c0_ce80*)pObject)->d9b0();
-	if (pProfileSlot != 0)
+	if (herd != 0)
 	{
-		int slotValue = (int)((SP::cSPCreatureBase*)pObject)->GetArchetype();
-		if (slotValue == 0)
-		{
-			int* q = *(int**)((char*)pObject + 0xb20);
-			slotValue = (int)FUN_00c02710((*(float*)((char*)q + 0x5b0)
-										+ *(float*)((char*)q + 0x56c)) * 0.1f);
-		}
+		int* archetype = (int*)((SP::cSPCreatureBase*)pObject)->GetArchetype();
+		if (archetype)
+			pObject->mStrengthRating = archetype[0x330 / 4];
 		else
-		{
-			slotValue = *(int*)(slotValue + 0x330);
-		}
-		*(int*)((char*)pObject + 0xb88) = slotValue;
-
-		SP::cSPCreatureAnimal* pv = pObject;
-		vv0(pObject, 0);
-		int* pVecEnd = *(int**)(p2 + 0x548);
-		SP::cSPCreatureAnimal* pStored;
-		if (pVecEnd < *(int**)(p2 + 0x54c))
-		{
-			*(int**)(p2 + 0x548) = pVecEnd + 1;
-			pStored = pObject;
-			if (pVecEnd != 0)
-			{
-				*pVecEnd = (int)pObject;
-				vv0(pObject, 0);
-			}
-		}
-		else
-		{
-			((M*)(p2 + 0x544))->FUN_00aea5d0(pVecEnd, &pv);
-			pStored = pv;
-		}
-		if (pStored != 0)
-			vv0(pStored, 4);
+			pObject->mStrengthRating = FUN_00c02710(ProfileRating_00c099e0(pObject->mProfile));
+		((cAnimalVector_00c099e0*)&herd->mHerd)->push_back(
+			EA::AutoRefCount<cRefCounted_00c099e0>((cRefCounted_00c099e0*)pObject));
 	}
 
-	if (flagA == 0)
+	if (isAvatar)
 	{
 		vv1((char*)pObject + 0x5a8, 0x2c, (void*)1);
-		float baseValue = *(float*)((char*)pObject + 0x5e0);
-		float randomScale = RandomRange(gRandomScaleMin, gRandomScaleMax);
-		((SP::cCombatant*)((char*)pObject + 0x5a8))->SetHealthPoints(randomScale * baseValue);
-		if (pProfileSlot != 0 && *(int*)(p2 + 0x660) != 1 &&
-			SP::GetCurrentGameMode() != 0x1654c10)
-		{
-			int pSpecies = (int)((SP::cSPCreatureBase*)pObject)->GetArchetype();
-			float durationScale = FUN_00c033d0((char*)pSpecies);
-			int maxCount;
-			if (*(int*)(p2 + 0x5f8) < 1 || *(char*)(p2 + 0x588) != 0)
-			{
-				maxCount = 0;
-			}
-			else
-			{
-				float scaledCount = (float)*(int*)(p2 + 0x5f8) * durationScale;
-				maxCount = (int)scaledCount;
-				if ((float)maxCount < scaledCount)
-					maxCount = maxCount + 1;
-			}
-			if (0 < maxCount)
-			{
-				int iVar7b = 0;
-				for (int* it = *(int**)(p2 + 0x544); it != *(int**)(p2 + 0x548); ++it)
-				{
-					if (*it != 0 && (*(unsigned char*)(*it + 0xb58) & 1) != 0)
-						iVar7b = iVar7b + 1;
-				}
-				*(int*)((char*)pObject + 0xb58) |= (unsigned)(iVar7b < maxCount);
-			}
-		}
 	}
 	else
 	{
-		vv1((char*)pObject + 0x5a8, 0x2c, 0);
+		SP::cCombatant* combatant = (SP::cCombatant*)((char*)pObject + 0x5a8);
+		vv1(combatant, 0x2c, (void*)1);
+		float baseValue = *(float*)((char*)pObject + 0x5e0);
+		combatant->SetHealthPoints(RandomRange(gRandomScaleMin, gRandomScaleMax) * baseValue);
+		if (herd != 0 && herd->mCreaturePersonality != 1 && SP::GetCurrentGameMode() != 0x1654c10)
+		{
+			float durationScale = FUN_00c033d0((char*)((SP::cSPCreatureBase*)pObject)->GetArchetype());
+			int count = 0;
+			int maxCount = (herd->mTargetHerdSize > 0 && !herd->mOwnedByAvatar)
+				? SseCeilToInt((float)herd->mTargetHerdSize * durationScale) : 0;
+			if (maxCount > 0)
+			{
+				cAnimalVector_00c099e0* animals = (cAnimalVector_00c099e0*)&herd->mHerd;
+				for (cAnimalVector_00c099e0::value_type* it = animals->mpBegin; it != animals->mpEnd; ++it)
+				{
+					if (it->mpObject != 0 && (((SP::cSPCreatureAnimal*)it->mpObject)->mGeneralFlags & 1) != 0)
+						++count;
+				}
+				pObject->mGeneralFlags |= count < maxCount;
+			}
+		}
 	}
 
-	vv1((char*)pObject + 0xc0, 0x38, (void*)a1);
+	void* loco = (char*)pObject + 0xc0;
+	vv1(loco, 0x38, (void*)position);
 
-	float fAngle = gCreatureHalfPi * g_01471064;
-	float s1 = (float)sin(fAngle);
-	float f38 = gCreatureAxisX[0] * s1;
-	float f3c = gCreatureAxisX[1] * s1;
-	float f40 = s1 * gCreatureAxisX[2];
-	float f44 = (float)cos(fAngle);
+	Quaternion rx = AxisAngle(*(const Vector3*)gCreatureAxisX, gCreatureHalfPi);
+	Quaternion ry = AxisAngle(*(const Vector3*)gCreatureAxisY, gCreatureHalfPi);
+	Vector3 direction;
+	direction = FUN_0059aed0(*(const Vector3*)position, rx * ry);
+	float orientation[4];
+	M* planet = (M*)SP::PlanetModel();
+	planet->FUN_00b7f250(orientation, (void*)position, &direction);
+	vv1(loco, 0x3c, orientation);
 
-	float s2 = (float)sin(fAngle);
-	float co = (float)cos(fAngle);
-	float x0 = s2 * gCreatureAxisY[0];
-	float x1 = s2 * gCreatureAxisY[1];
-	float x2 = s2 * gCreatureAxisY[2];
-	float f20 = x2 * f3c - x1 * f40;
-	float f24 = x0 * f40 - x2 * f38;
-	float f28 = x1 * f38 - x0 * f3c;
-	float f1c = co;
-
-	float m10 = co * f38;
-	float m14 = co * f3c;
-	float m18 = co * f40;
-	float r0 = f44 * x0 + m10 + f20;
-	float r1 = x1 * f44 + m14 + f24;
-	float r2 = x2 * f44 + m18 + f28;
-	float r3 = f1c * f44 - (x2 * f40 + x0 * f38 + x1 * f3c);
-
-	float q[4];
-	q[0] = r0;
-	q[1] = r1;
-	q[2] = r2;
-	q[3] = r3;
-
-	float cosAngle = f44;
-	float w[4];
-	void* pRotated = FUN_0059aed0(q, (void*)a1, w);
-
-	float rotX = ((float*)pRotated)[0];
-	float rotY = ((float*)pRotated)[1];
-	float rotZ = ((float*)pRotated)[2];
-	void* planetModel = SP::PlanetModel();
-	float outTransform[6];
-	((M*)planetModel)->FUN_00b7f250(outTransform, (void*)a1, &rotX);
-	vv1((char*)pObject + 0xc0, 0x3c, outTransform);
-
-	((CAN*)pObject)->fb80(a1, (int)&cosAngle);
+	((CAN*)pObject)->fb80((int)position, (int)orientation);
 	FUN_00c0bbe0((CB*)pObject);
 	((M*)pObject)->FUN_00c042e0();
-	vv0(pObject, 0x54);
+	cCreatureCalls_00c099e0* creature = (cCreatureCalls_00c099e0*)pObject;
 	*(int*)((char*)pObject + 0x2b0) = 0;
-	void* behaviorMgr = SP::BehaviorManager();
-	vv1(behaviorMgr, 0x38, (char*)pObject + 0x58);
+	creature->m54();
+	((cBehaviorCalls_00c099e0*)SP::BehaviorManager())->m38(static_cast<SP::cInteractionAgent*>((SP::cSPCreatureBase*)pObject));
 
-	if (flagA != 0)
+	if (isAvatar)
 	{
 		*(char*)((char*)pObject + 0xbd) = 0;
-		int iVar = *(int*)((char*)pObject + 0xb54);
-		if (iVar != 0)
-			*(int*)(iVar + 0x54) = 2;
+		void* animatingCreature = pObject->mAnimCreature.get();
+		if (animatingCreature != 0)
+			*(int*)((char*)animatingCreature + 0x54) = 2;
 	}
 	FUN_00c035f0(pObject);
 	return pObject;
@@ -8624,28 +8598,55 @@ __declspec(noinline) void __thiscall CCB_s00c0_ce80::d200(int otherCreature, int
     }
 }
 
+extern "C" float g_1473c70;                                 // 0x01473c70
+struct Velocity_s00c0d240 {
+    float x, y, z;
+    Velocity_s00c0d240(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Velocity_s00c0d240() {}
+};
+struct CreatureRef_s00c0d240 {
+    cAnimatingCreature_s00a0_4d20* mpObject;
+    void Set(cAnimatingCreature_s00a0_4d20* object)
+    {
+        if (object != mpObject) {
+            cAnimatingCreature_s00a0_4d20* old = mpObject;
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct AnimMotion_s00c0d240 {                               // the part of the animated creature this function sets
+    char pad00[0x3c];
+    float mScale;                                           // +0x3c
+    char pad40[0x154 - 0x40];
+    int mMode;                                              // +0x154
+    char pad158[4];
+    CreatureRef_s00c0d240 mTarget;                          // +0x15c
+    char pad160[4];
+    Velocity_s00c0d240 mVelocity;                           // +0x164
+};
+struct SpeedSource_s00c0d240 {                              // interface at +0xc0 of the creature
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual float GetSpeed();                               // +0x74
+};
+static __forceinline const float& MaxSpeed_s00c0d240(const float& a, const float& b) { return a > b ? a : b; }
+static __forceinline AnimMotion_s00c0d240* Motion_s00c0d240(void* creature) { return (AnimMotion_s00c0d240*)creature; }
+
 // @ 0x00c0d240
 void __thiscall CCB_s00c0_ce80::d240()
 {
-    void* p = (void*)mAnimCreature.get();
-    if (p != 0) {
-        float scaledSpeed = *(float*)((char*)p + 0x3c) * GF(0x1473c70);
-        float r = (*(float(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x74 / 4]))((char*)this + 0xc0);
-        float af[2]; af[0] = r;
-        float* pf = &scaledSpeed;
-        if (scaledSpeed <= r) pf = af;
-        float neg = -(*pf);
-        *(uint32_t*)((char*)p + 0x154) = 1;
-        void* q = (void*)mAnimCreature.get();
-        *(uint32_t*)((char*)q + 0x164) = 0;
-        *(float*)((char*)q + 0x168) = neg;
-        *(uint32_t*)((char*)q + 0x16c) = 0;
-        void* r2 = (void*)mAnimCreature.get();
-        if (*(int*)((char*)r2 + 0x15c) != 0) {
-            void* contained = *(void**)((char*)r2 + 0x15c);
-            *(uint32_t*)((char*)r2 + 0x15c) = 0;
-            ((cAnimatingCreature_s00a0_4d20*)contained)->Release();
-        }
+    if (Motion_s00c0d240(mAnimCreature.get()) != 0) {
+        float scaled = Motion_s00c0d240(mAnimCreature.get())->mScale * g_1473c70;
+        float speed = -MaxSpeed_s00c0d240(scaled, ((SpeedSource_s00c0d240*)((char*)this + 0xc0))->GetSpeed());
+        Velocity_s00c0d240 velocity(0.0f, speed, 0.0f);
+        Motion_s00c0d240(mAnimCreature.get())->mMode = 1;
+        Motion_s00c0d240(mAnimCreature.get())->mVelocity = velocity;
+        Motion_s00c0d240(mAnimCreature.get())->mTarget.Set(0);
     }
     mbColorIsIdentity = 0;
 }
@@ -10655,42 +10656,45 @@ void* FUN_00c11690(CreatureBase* self, void* unusedArg, void* obj, uint32_t id)
     return (void*)1;
 }
 
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }   // 0x0067ddd0
+static __forceinline cSPVector3 OverheadTimes(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline cSPVector3 OverheadTimesL(float f, const cSPVector3& v) { return cSPVector3(f * v.x, f * v.y, f * v.z); }
+static __forceinline cSPVector3 OverheadNormalized(const cSPVector3& v) { return OverheadTimesL(1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f), v); }
+struct OverheadSum { float x, y, z; };
+static inline cSPVector3 SumByAxis(const float* a, const float* b) { OverheadSum r; r.x = a[0] + b[0]; r.y = a[1] + b[1]; r.z = a[2] + b[2]; return cSPVector3(r.x, r.y, r.z); }
+
 // @ 0x00c11920
 void CreatureBase::OneShotOverheadEffect(uint32_t effectID)
 {
-    void* ref = 0;
-    cEffectsManager* mgr = (cEffectsManager*)SP::EffectsManager();
-    if (!mgr->CreateVisualEffect(effectID, 0, &ref))
-        return;
-    cIVisualEffect* effect = (cIVisualEffect*)ref;
-
-    const Vector3Ops& pos = mSpatial.GetPosition();
-    Vector3Ops dir = pos;
-    float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + 1e-8f);
-    dir = dir * inv;
-    float dist = mSpatial.GetLocalExtents()[5].x + gF_13ec480;
-    Vector3Ops endPos = pos + dir * dist;
-
-    Transform t;
-    t.mFlags = 0;
-    t.mVersion = 0;
-    t.mOffset = endPos;
-    t.mScale = 1.0f;
-    t.mRot.Assign(&gM_168d964);
-    t.mFlags |= 4;
-    t.mVersion++;
-    Matrix3 rot;
-    Matrix3FromQuaternion(&rot, &mSpatial.GetOrientation());
-    t.mRot = rot;
-    t.mFlags |= 2;
-    t.mVersion++;
-    t.mScale = mSpatial.GetScale();
-    t.mVersion++;
-
-    effect->SetTransform(t);
-    effect->Start(0);
-
-    effect->Release();
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    if (SP::EffectsManager()->CreateVisualEffect(effectID, 0, effect.AsPPTypeParam())) {
+        SP::cSpatialObject* spatial = (SP::cSpatialObject*)&mSpatial;
+        cSPVector3 up = OverheadNormalized(spatial->GetPosition());
+        const cSPVector3* top = &spatial->GetLocalExtents().mMax;
+        float height = top->z + 0.2f;
+        const cSPVector3 raise = OverheadTimes(up, height);
+        const float* position = &spatial->GetPosition().x;
+        cSPVector3 above = SumByAxis(position, &raise.x);
+        Transform t;
+        t.mFlags = 0;
+        t.mVersion = 0;
+        t.mOffset.x = gV_168d988.x;
+        t.mOffset.y = gV_168d988.y;
+        t.mOffset.z = gV_168d988.z;
+        t.mScale = 1.0f;
+        t.mRot.Assign(&gM_168d964);
+        t.mOffset = *(const Vector3Ops*)&above;
+        t.mFlags |= 4;
+        t.mVersion++;
+        Matrix3 rot;
+        Matrix3FromQuaternion(&rot, (const Quaternion*)&spatial->GetOrientation());
+        t.SetRotation(rot);
+        effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&t);
+        effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+    }
 }
 
 // @ 0x00c11b50
@@ -13557,33 +13561,32 @@ bool cSPCreatureBase_s00c1_8b40::TryJumpToTarget(const Vec3f* a1, const Vec3f* a
     return true;
 }
 
+static inline bool IsAbilityBitSet(const uint32* bits, uint32 index)
+{
+    if (index < 0x58)
+        return (bits[index >> 5] & (1u << (index & 0x1f))) != 0;
+    return false;
+}
 // @ 0x00c196a0
 uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
 {
     uint32 result = 0xffffffffu;
-    do {
-        uint32* mask = a2 ? mRechargingAbilityBits.mWord : mInUseAbilityBits.mWord;
-        bool inUse = index < 0x58 && (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
-        if (inUse)
-            break;
-        if (mCurrentAttackIdx != 0xffffffffu)
-            break;
-        if (index >= GetAbilityCount())
-            break;
+    uint32* mask = a2 ? mRechargingAbilityBits.mWord : mInUseAbilityBits.mWord;
+    if (!IsAbilityBitSet(mask, index) && mCurrentAttackIdx == 0xffffffffu && index < GetAbilityCount()) {
         AbilityState* st = &mpAbilityStates[index];
         Ability_s00c1_8b40* ab = GetAbility(index);
-        if (!(st->chargeLevel >= 1.0f))
-            break;
-        if (index < 0x58)
-            mask[index >> 5] |= 1u << (index & 0x1f);
-        if (a2 || a3) {
-            st->chargeLevel = 0.0f;
-            ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(ab->mCost);
+        if (st->chargeLevel >= 1.0f) {
+            if (index < 0x58)
+                mask[index >> 5] |= 1u << (index & 0x1f);
+            if (a2 || a3) {
+                st->chargeLevel = 0.0f;
+                ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(ab->mCost);
+            }
+            st->applied = false;
+            mpAnimCreature->mField170 = 0;
+            result = index;
         }
-        st->applied = false;
-        mpAnimCreature->mField170 = 0;
-        result = index;
-    } while (0);
+    }
     return result;
 }
 

@@ -891,7 +891,6 @@ struct SPObject {
     void  FUN_00c49800(MissionWideStringAlloc* out);                           // 0x00c49800
     void  FUN_00c49840(MissionWideStringAlloc* out);                           // 0x00c49840
     void  FUN_00c49890(MissionWideStringAlloc* out);                           // 0x00c49890
-    SPObject();                                              // 0x00c48e90
 };
 typedef char (__thiscall *FnChar)(void*);
 typedef char (__thiscall *FnCharArg)(void*, int);

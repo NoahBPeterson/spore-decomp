@@ -1054,32 +1054,36 @@ GlyphClass* ff_glyph_StrokeGlyph(GlyphClass* g, int32 a, int b, int c, int d)
 void ff_Read2Numbers(InputStream* in, uint16* out)
 {
     uint8 buf[8];
-    int count = 0;
-    int idx = 0;
     uint8 b;
+    int count;
+    int idx;
+    int i;
     out[0] = 0;
     out[1] = 0;
+    count = 0;
+    idx = 0;
     do {
-        b = ReadUnsignedByteMacro(in);
+        if (in->privateBase != 0) {
+            if (in->ReadToRamFunc != 0) {
+                if (in->pos - in->posZero + 1 > in->cacheCount) PrimeT2KInputStream(in);
+                uint32 off = in->pos - in->posZero;
+                b = *(off + in->privateBase);
+                in->pos++;
+            } else b = in->privateBase[in->pos++];
+        } else b = ReadUnsignedByteSlow(in);
         buf[idx] = b >> 1;
         count++;
         if ((b & 1) == 0)
             break;
         idx++;
     } while (idx < 8);
-    if (count - 1 >= 0) {
-        uint16 u0 = out[0];
-        uint16 u1 = out[1];
-        int i = count - 1;
-        do {
-            uint8 c = buf[i];
-            u1 = (uint16)(u1 * 8 | (c & 7));
-            u0 = (uint16)((c >> 3 & 0xf) | (u0 << 4));
-            buf[i] = c >> 7;
-            i--;
-        } while (i >= 0);
-        out[0] = u0;
-        out[1] = u1;
+    for (i = count - 1; i >= 0; i--) {
+        out[1] <<= 3;
+        out[1] |= buf[i] & 7;
+        buf[i] >>= 3;
+        out[0] <<= 4;
+        out[0] |= buf[i] & 0xf;
+        buf[i] >>= 4;
     }
 }
 

@@ -9,3 +9,5 @@
 ../src/game/SPEditors/SPSwatchPlanner.cpp  ?GetImageWindow@cSPSwatchPlanner@SP@@QAEPAVIWindow_s005e_e480@UTFWin@EA@@XZ  005f14a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchPlanner.cpp  ?SetImage@cSPSwatchPlanner@SP@@QAEXABVKey_s005f_07e0@ResourceMan@EA@@@Z  005f1500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchPlanner.cpp  ?HandleMessage@cSPSwatchPlanner@SP@@UAE_NIPAX@Z  005f1630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchPlanner.cpp  ?HandleUIMessage@cSPSwatchPlannerReal@SW@@UAE_NPAVIWindow@2@PBUUIMessage@2@@Z  005f16d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchPlanner.cpp  ?OnRollover@cSPSwatchPlanner@SP@@UAEXXZ  005f1240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

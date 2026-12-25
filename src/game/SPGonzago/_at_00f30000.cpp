@@ -16,7 +16,11 @@ namespace EA { namespace ResourceMan { class Manager; }}
 #include "EA/Variant.h"
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cMWModel.h"
+#include "SP/cSpatialObject.h"
 #include "rw/math/fpu/VectorTemplates.h"
+// Reads only `m` and writes only `this` (0x0041cb40, defined in SPBlobShadow.cpp).
+template <> __declspec(noalias) rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const rw::math::fpu::Matrix33Template<float, 0>& m);
 #include "EA/Random/RandomLinearCongruential.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 namespace eastl { extern void* gpEmptyBucketArray[]; }
@@ -661,7 +665,8 @@ struct FloatVec { FloatVec& operator=(FloatVec const&); };
 namespace SP { struct cSPEditorPart; template <typename T> struct evector { evector(unsigned int, unsigned int const&); }; }
 namespace rw { namespace math { namespace fpu { template <typename T, int N> QuaternionTemplate<T,N>* QuaternionFromMatrix33(QuaternionTemplate<T,N>*, Matrix33Template<T,N> const*, float); } } }
 struct CopyImpl { static EA::AutoRefCount<EA::COM::IUnknown32>* __cdecl do_copy(EA::AutoRefCount<EA::COM::IUnknown32> const*, EA::AutoRefCount<EA::COM::IUnknown32> const*, EA::AutoRefCount<EA::COM::IUnknown32>*); };
-struct V4 { V4* assign(V4*); };
+// noalias overstates it: assign keeps neither pointer, but it does AddRef and Release the entries' effects.
+struct V4 { __declspec(noalias) V4* assign(V4*); };   // 0x00f00b00
 int FUN_00ecc100(int);
 void f_00eec2b0(float*, float*, int, int*, int);
 namespace s00f338c0 {
@@ -1591,7 +1596,7 @@ struct V4 {
     unsigned int mA;                // +0x04
     unsigned int mB;                // +0x08
     float mScale;                   // +0x0c
-    void Assign(const V4* o) throw();       // V4::assign 0x00f00b00
+    __forceinline void Assign(const V4* o) throw() { ((::V4*)this)->assign((::V4*)o); }   // 0x00f00b00
 };
 inline V4* V4ConstructAt(V4* dst, const V4* src)
 {
@@ -2704,6 +2709,9 @@ struct cSPTransform_s00f36450 {
           mScale(::kOne), mRotation(gDefaultRotation) {}
     __forceinline cSPTransform_s00f36450(int)
         : mFlags(0), mModificationCount(0), mRotation(gDefaultRotation) {}
+    __forceinline void SetTranslation(const Vector3_s00f36450& translation) { mTranslation = translation; mFlags |= 4; mModificationCount++; }
+    __forceinline void SetRotation(const Matrix33_s00f36450& rotation) { mRotation = rotation; mFlags |= 2; mModificationCount++; }
+    __forceinline void SetScale(float scale) { mScale = scale; mModificationCount++; }
 };
 struct cSPTransform2 {
     char data[0x38];
@@ -2915,14 +2923,24 @@ struct Effect {
     void SetScale6C(float value);                       // 0x00ecb780
 };
 struct EffectSlot {
-    Effect* mpRef;
+    EA::AutoRefCount<Effect> mpRef;
     Effect* mpEffect;
     uint32_t mValue;
     float mScale;
+    EffectSlot() : mpRef(0), mpEffect(0), mValue(0), mScale(::kOne) {}
 };
 struct EffectSlotVector {
     EffectSlot* mpBegin; EffectSlot* mpEnd; EffectSlot* mpCapacity; sp_vector_allocator_s00f36450 mAllocator;
-    void insert(EffectSlot* pos, const EffectSlot& value);     // 0x00f34f50
+    EffectSlot* begin() { return mpBegin; }
+    EffectSlot& operator[](unsigned n) { return mpBegin[n]; }
+    __forceinline void DoInsertValue(EffectSlot* pos, const EffectSlot& value) { ((::s00f347e0::vecV4*)this)->insert((::s00f347e0::V4*)pos, (const ::s00f347e0::V4*)&value); }   // 0x00f34f50
+    __forceinline void insert(EffectSlot* pos, const EffectSlot& value)
+    {
+        if (pos != mpEnd || mpEnd == mpCapacity)
+            DoInsertValue(pos, value);
+        else
+            ::new(mpEnd++) EffectSlot(value);
+    }
     __forceinline void push_back(const EffectSlot& value) { ((::s00f347e0::vecV4*)this)->push_back((const ::s00f347e0::V4*)&value); }                    // 0x00f35560
 };
 struct EffectManager {
@@ -2952,8 +2970,13 @@ public:
     __forceinline void FillUIntDefaults(uint32_t value) { ((::s00f355b0::cEditor_s00f355b0*)this)->FUN_00f35be0(value); }   // 0x00f35be0
     void ActivateEffect(void* owner, Effect* params, EffectSlot* activation); // 0x00f36450
     EffectSlot* FindSlot(void* owner);                  // 0x00f32790
-    void SpawnEffect(EffectSlot* out, uint32_t key, const cSPTransform_s00f36450& transform,
-                     int count, void* owner);           // 0x00f33d70
+    __forceinline bool SpawnEffect(EffectSlot* out, uint32_t key, const cSPTransform_s00f36450& transform,
+                                   int index, void* owner)
+    {
+        return ((::s00f338c0::cTerrainSphere*)this)->AddTerrainPlacement((::s00f338c0::V4*)out, (int)key,
+            (::s00f338c0::TerrainDesc*)&transform, (uint32_t)index, (::s00f338c0::IWorldObj*)owner);   // 0x00f33d70
+    }
+    __forceinline void AddSlot(const EffectSlot& slot, bool atEnd);
     __forceinline void AppendKeyTransform(const ResourceKey& key, const cSPTransform_s00f36450& transform) { ((::s00f355b0::cEditor_s00f355b0*)this)->FUN_00f359f0(*(const ::s00f355b0::Key*)&key, (::s00f355b0::cSPTransform_s00f355b0*)&transform); } // 0x00f359f0
     void AddTransformForObject(uint32_t instanceID, const Vector3_s00f36450& position,
                                const Quaternion_s00f36450& orientation, float scale); // 0x00f372b0
@@ -3177,92 +3200,68 @@ void cTemplateF368B0::AddTransformForObject(uint32_t instanceID, const Vector3_s
     AppendKeyTransform(key, transform);
 }
 
+// Slots of effects without mbFlag68 stay in front of the others: put `slot` behind the last of them, or at the very end.
+__forceinline void cTemplateF368B0::AddSlot(const EffectSlot& slot, bool atEnd)
+{
+    if (atEnd) {
+        mSlots.push_back(slot);
+    }
+    else {
+        EffectSlotVector& slots = mSlots;
+        int last = -1;
+        unsigned count = (unsigned)(mSlots.mpEnd - mSlots.mpBegin);
+        for (unsigned i = 0; i < count; i++) {
+            if (slots[i].mpEffect->mbFlag68)
+                break;
+            last = (int)i;
+        }
+        mSlotIndex = last + 1;
+        slots.insert(slots.begin() + mSlotIndex, slot);
+    }
+}
+
 // @ 0x00f36450
 void cTemplateF368B0::ActivateEffect(void* owner, Effect* params, EffectSlot* activation)
 {
     ISource* source = SpatialObjectCast(owner);
-    float fade;
-    float scale;
 
-    do {
-        if (params == 0 && activation == 0) {
-            mbActive = false;
-            break;
-        }
+    if (params == 0 && activation == 0) {
+        mbActive = false;
+    }
+    else {
+        float size;
+        float scale;
         if (activation != 0) {
             params = activation->mpEffect;
-            fade = source->GetTime() - 3.0f;
-            fade = (params->mEnd - params->mStart) * fade + params->mStart;
+            size = source->GetTime() - 3.0f;
+            size = (params->mEnd - params->mStart) * size + params->mStart;
             scale = activation->mScale;
         }
         else {
-            fade = (params->mEnd - params->mStart) * params->mTime70 + params->mStart;
+            size = (params->mEnd - params->mStart) * params->mTime70 + params->mStart;
             scale = params->mScale6C;
         }
-        {
-            cSPTransform_s00f36450 transform(0);
-            transform.mTranslation = *source->GetPosition();
-            transform.mFlags |= 4;
-            transform.mModificationCount++;
-            transform.mRotation = Matrix3FromQuaternion(*source->GetOrientation());
-            transform.mModificationCount++;
-            transform.mFlags |= 2;
-            transform.mModificationCount++;
-            transform.mScale = fade;
 
-            EffectSlot slot;
-            slot.mpRef = 0;
-            slot.mpEffect = 0;
-            slot.mValue = 0;
-            slot.mScale = ::kOne;
+        cSPTransform_s00f36450 transform(0);
+        transform.SetTranslation(*source->GetPosition());
+        transform.SetRotation(Matrix3FromQuaternion(*source->GetOrientation()));
+        transform.SetScale(size);
 
-            int count;
-            if (params->mbFlag68 == 0)
-                count = (int)(mKeys.mpEnd - mKeys.mpBegin);
-            else
-                count = (int)(mTransforms2.mpEnd - mTransforms2.mpBegin);
-            SpawnEffect(&slot, params->mKeyInstance, transform, count, owner);
-
-            if (params->mbFlag68 == 0) {
-                unsigned n = (unsigned)(mSlots.mpEnd - mSlots.mpBegin);
-                int index = -1;
-                for (unsigned i = 0; i < n; i++) {
-                    if (mSlots.mpBegin[i].mpEffect->mbFlag68 != 0)
-                        break;
-                    index = (int)i;
-                }
-                mSlotIndex = index + 1;
-                EffectSlot* dest = mSlots.mpBegin + (index + 1);
-                slot.mScale = scale;
-                if (dest == mSlots.mpEnd && mSlots.mpEnd != mSlots.mpCapacity) {
-                    EffectSlot* old = mSlots.mpEnd++;
-                    if (old != 0) {
-                        old->mpRef = slot.mpRef;
-                        if (slot.mpRef != 0)
-                            slot.mpRef->AddRef();
-                        old->mpEffect = slot.mpEffect;
-                        old->mValue = slot.mValue;
-                        old->mScale = slot.mScale;
-                    }
-                }
-                else {
-                    mSlots.insert(dest, slot);
-                }
-            }
-            else {
-                mSlots.push_back(slot);
-            }
-            mbActive = true;
-            if (slot.mpRef != 0)
-                slot.mpRef->Release();
-        }
-    } while (0);
+        EffectSlot slot;
+        int index = params->mbFlag68 ? (int)(mTransforms2.mpEnd - mTransforms2.mpBegin)
+                                     : (int)(mKeys.mpEnd - mKeys.mpBegin);
+        SpawnEffect(&slot, params->mKeyInstance, transform, index, owner);
+        if (!params->mbFlag68)
+            slot.mScale = scale;
+        AddSlot(slot, params->mbFlag68);
+        mbActive = true;
+    }
 
     EffectSlot* found = FindSlot(owner);
     if (found != 0) {
-        float time = source->GetTime() - 3.0f;
-        found->mpEffect->SetTime70(time);
-        found->mpEffect->SetScale6C(found->mScale);
+        Effect* effect = found->mpEffect;
+        effect->SetTime70(source->GetTime() - 3.0f);
+        effect->SetScale6C(found->mScale);
     }
     gEffectManager.Done(owner);
 }
@@ -3285,8 +3284,10 @@ typedef unsigned char  u8_s00f373a0;
 typedef unsigned short u16_s00f373a0;
 typedef unsigned int   u32_s00f373a0;
 
-extern u32_s00f373a0   DAT_016c851c, DAT_016c8520, DAT_016c8524, DAT_016c8528;
-extern u8_s00f373a0    DAT_016c8504, DAT_016c8505;
+struct Vec4 { float x, y, z, w; };
+extern Vec4            DAT_016c851c;
+static bool            DAT_016c8504;   // 0x016c8504: rebuild the sphere through its virtual refresh
+static bool            DAT_016c8505;   // 0x016c8505: keep loading the planet model on every call
 extern "C" void* gpGlobalUI;
 extern u32_s00f373a0   DAT_016c8538;
 extern wchar_t DAT_0148d044[];
@@ -3381,8 +3382,67 @@ struct XForm {
 struct Variant16 { u16_s00f373a0 a, b, c, d; u16_s00f373a0 flags; u16_s00f373a0 pad0; u8_s00f373a0 pad[8]; };
 struct NounRef { void* noun; int* unk4; int idx; };
 
+// The planet's terrain sphere (vtable order as retail calls it) and what it hands out.
+struct TerrainHeights {
+    char  pad0[0x38];
+    float mMaxHeight;                 // +0x38
+    float mWaterHeight;               // +0x3c
+    float mWaterDelta;                // +0x40
+    float mBeachHeight;               // +0x44
+};
+struct TerrainShaderState {
+    char  pad0[0x150];
+    float mBeachStart;                // +0x150
+    float mBeachEnd;                  // +0x154
+};
+struct TerrainStateOwner {
+    char  pad0[0x2f4];
+    TerrainShaderState mShaderState;  // +0x2f4
+};
+struct PlanetSphere {
+    virtual void slot0(); virtual void slot1(); virtual void slot2();
+    virtual TerrainHeights* GetMapSet();                // slot 3
+    virtual TerrainStateOwner* GetStateMgr();           // slot 4
+    virtual void slot5(); virtual void slot6(); virtual void slot7(); virtual void slot8();
+    virtual void slot9(); virtual void slot10(); virtual void slot11(); virtual void slot12();
+    virtual void slot13(); virtual void slot14(); virtual void slot15(); virtual void slot16();
+    virtual void slot17(); virtual void slot18(); virtual void slot19(); virtual void slot20();
+    virtual void slot21(); virtual void slot22(); virtual void slot23(); virtual void slot24();
+    virtual void slot25(); virtual void slot26(); virtual void slot27(); virtual void slot28();
+    virtual void slot29(); virtual void slot30(); virtual void slot31(); virtual void slot32();
+    virtual void slot33(); virtual void slot34(); virtual void slot35(); virtual void slot36();
+    virtual void slot37(); virtual void slot38(); virtual void slot39(); virtual void slot40();
+    virtual void slot41(); virtual void slot42(); virtual void slot43(); virtual void slot44();
+    virtual void slot45(); virtual void slot46(); virtual void slot47(); virtual void slot48();
+    virtual void slot49(); virtual void slot50(); virtual void slot51(); virtual void slot52();
+    virtual void slot53(); virtual void slot54(); virtual void slot55(); virtual void slot56();
+    virtual void slot57(); virtual void slot58(); virtual void slot59(); virtual void slot60();
+    virtual void slot61(); virtual void slot62(); virtual void slot63(); virtual void slot64();
+    virtual void slot65(); virtual void slot66(); virtual void slot67(); virtual void slot68();
+    virtual void SetDefinition(void* propertyList);     // slot 69
+    char pad4[0x880 - 4];
+    bool mbNeedsUpdate;               // +0x880
+};
+struct PropertyListRef {
+    char pad0[8];
+    u32_s00f373a0 mKey[3];            // +0x08
+};
+
 struct SPObj {
-    u8_s00f373a0 raw[0x200];
+    union {
+        u8_s00f373a0 raw[0x200];
+        struct {
+            char             pad0[0xc];
+            PropertyListRef* mpDefinition;      // +0x0c
+            char             pad10[0x18c - 0x10];
+            bool             mbLoadModel;       // +0x18c
+            char             pad18d[3];
+            PlanetSphere*    mpSphere;          // +0x190
+            void*            mpStateMgr;        // +0x194
+            char             pad198[0x1bc - 0x198];
+            Vec4             m1bc;              // +0x1bc
+        };
+    };
     void f373a0(int, int, u32_s00f373a0*, int, int, int);
     void f374a0(void*);
     void f374f0();
@@ -3440,54 +3500,49 @@ void SPObj::f374a0(void* p) {
     }
 }
 
+static __forceinline void RefreshSphere(PlanetSphere* sphere)
+{
+    if (DAT_016c8504)
+        sphere->slot43();
+    else
+        E(sphere)->FUN_00f97660();
+}
+
 // @ 0x00f374f0
 void SPObj::f374f0() {
-    *(u32_s00f373a0*)(raw + 0x1bc) = DAT_016c851c;
-    *(u32_s00f373a0*)(raw + 0x1c0) = DAT_016c8520;
-    *(u32_s00f373a0*)(raw + 0x1c4) = DAT_016c8524;
-    *(u32_s00f373a0*)(raw + 0x1c8) = DAT_016c8528;
-    void* pm = (void*)(*(int*)(raw + 0xc) + 8);
+    u32_s00f373a0* key = mpDefinition->mKey;
+    m1bc = DAT_016c851c;
 
-    if (*(u8_s00f373a0*)(raw + 0x18c) != 0) {
-        void* p = *(void**)(raw + 0x190);
-        if (p) *(u8_s00f373a0*)((char*)p + 0x880) = 1;
-        E(PlanetModel())->FUN_00b8d8a0(pm, false, 1);
-        void* r2 = PlanetModel();
-        *(void**)(raw + 0x190) = *(void**)((char*)r2 + 0x24);
-        if (DAT_016c8505 == 0) *(u8_s00f373a0*)(raw + 0x18c) = 0;
+    if (mbLoadModel) {
+        if (mpSphere)
+            mpSphere->mbNeedsUpdate = true;
+        ((::cPlanetModel_s00b8_d190*)::SP::PlanetModel())->FUN_00b8d8a0((u32_s00f373a0)key, false, 1);
+        void* model = PlanetModel();
+        mpSphere = *(PlanetSphere**)((char*)model + 0x24);
+        if (!DAT_016c8505)
+            mbLoadModel = false;
     } else {
-        void* b = PlanetModel();
-        void* edi = *(void**)(raw + 0x190);
-        if (DAT_016c8504 == 0) {
-            E(edi)->FUN_00f97660();
-        } else {
-            ((void(__thiscall*)(void*))VTP(edi)[0xac / 4])(edi);
-        }
-        ((void(__thiscall*)(void*))VTP(edi)[0xec / 4])(edi);
-        ((void(__thiscall*)(void*))VTP(edi)[0xf8 / 4])(edi);
-        E(*(void**)(raw + 0x194))->FUN_00fb7a90();
-        *(u8_s00f373a0*)((char*)edi + 0x880) = 1;
-        void* p190 = *(void**)(raw + 0x190);
-        ((void(__thiscall*)(void*, void*))VTP(p190)[0x114 / 4])(p190, *(void**)(raw + 0xc));
-        E(edi)->FUN_00f9b8c0(0, 0, 0, 1, ::kFive);
-        void* p190b = *(void**)(raw + 0x190);
-        ((void(__thiscall*)(void*))VTP(p190b)[0xa8 / 4])(p190b);
-        E(b)->FUN_00b87bb0();
-        E(b)->FUN_00b84270();
+        void* model = PlanetModel();
+        PlanetSphere* sphere = mpSphere;
+        RefreshSphere(mpSphere);
+        sphere->slot59();
+        sphere->slot62();
+        E(mpStateMgr)->FUN_00fb7a90();
+        sphere->mbNeedsUpdate = true;
+        mpSphere->SetDefinition(mpDefinition);
+        E(sphere)->FUN_00f9b8c0(0, 0, 0, 1, ::kFive);
+        mpSphere->slot42();
+        E(model)->FUN_00b87bb0();
+        E(model)->FUN_00b84270();
     }
 
-    void* p190 = *(void**)(raw + 0x190);
-    if (p190) {
-        void* iVar5 = ((void*(__thiscall*)(void*))VTP(p190)[0x10 / 4])(p190);
-        void* iVar6 = ((void*(__thiscall*)(void*))VTP(p190)[0x0c / 4])(p190);
-        if (iVar5 != (void*)-0x2f4 && iVar6) {
-            char* c6 = (char*)iVar6;
-            char* c5 = (char*)iVar5;
-            float f1 = *(float*)(c6 + 0x3c);
-            float f2 = *(float*)(c6 + 0x38);
-            float f0 = *(float*)(c6 + 0x40);
-            *(float*)(c5 + 0x444) = (*(float*)(c6 + 0x44) + f1) * f2;
-            *(float*)(c5 + 0x448) = (f0 + f1) * f2;
+    if (mpSphere) {
+        TerrainShaderState* state = &mpSphere->GetStateMgr()->mShaderState;
+        TerrainHeights* heights = mpSphere->GetMapSet();
+        if (state && heights) {
+            float beachEnd = (heights->mWaterDelta + heights->mWaterHeight) * heights->mMaxHeight;
+            state->mBeachStart = (heights->mBeachHeight + heights->mWaterHeight) * heights->mMaxHeight;
+            state->mBeachEnd = beachEnd;
         }
     }
     E(this)->FUN_00f368b0();
@@ -7039,6 +7094,8 @@ struct cSPTransform_s00f3c060 {
     void BackTransformPoint(float* p);  // 0x004FF6D0
     void MakeIdentity();                        // 0x00409930
     void SetTranslation(const cSPVector3_s00f3c060& v);   // 0x00571D40
+    __forceinline void SetRotation(const cSPMatrix3_s00f3c060& rotation) { mRotation = rotation; mFlags |= 2; mModificationCount++; }
+    __forceinline void SetScale(float scale) { mScale = scale; mModificationCount++; }
 };
 #define VP1(p, n) virtual void p##n() = 0;
 #define VP4(p, n) VP1(p, n##0) VP1(p, n##1) VP1(p, n##2) VP1(p, n##3)
@@ -7452,53 +7509,50 @@ unsigned TutorialManager::GetGoalCount(unsigned id)
 // @ 0x00F3C870
 bool __stdcall FUN_00f3c870(void* a, void* b, float pad, bool coarse)
 {
-    if (!a || !b)
+    ::SP::cSpatialObject* objectA = (::SP::cSpatialObject*)a;
+    ::SP::cSpatialObject* objectB = (::SP::cSpatialObject*)b;
+    if (!objectA || !objectB)
         return false;
 
-    const cSPVector3_s00f3c060* pa = (const cSPVector3_s00f3c060*)VCallPtr(a, kVtPosition);
-    float ra = VCallFloat(a, kVtSize) + pad;
-    const cSPVector3_s00f3c060* pb = (const cSPVector3_s00f3c060*)VCallPtr(b, kVtPosition);
-    float rb = VCallFloat(b, kVtSize);
-    float reach = ra + rb;
-    float dx = pa->x - pb->x;
-    float dy = pa->y - pb->y;
-    float dz = pa->z - pb->z;
-    if (reach * reach <= dx * dx + dy * dy + dz * dz)
+    // Broad phase: the bounding spheres, the first one grown by `pad`.
+    float radiusB = 0.0f;
+    const ::cSPVector3& centreA = objectA->GetPosition();
+    float radiusA = objectA->GetRadius() + pad;
+    const ::cSPVector3& centreB = objectB->GetPosition();
+    radiusB = objectB->GetRadius();
+    float dx = centreA.x - centreB.x;
+    float dy = centreA.y - centreB.y;
+    float dz = centreA.z - centreB.z;
+    float reach = radiusA + radiusB;
+    if (!((dx * dx + dy * dy) + dz * dz < reach * reach))
         return false;
 
     if (coarse) {
-        char hit = FUN_00b66b20(a, b, 0.5f);
+        // 0 = undecided, 2 = overlapping.
+        int hit = ((int (__cdecl*)(void*, void*, float))&FUN_00b66b20)(objectA, objectB, 0.5f);
         if (hit)
             return hit == 2;
     }
 
-    void* proxyA = VCallPtr(a, kVtProxy);
-    void* proxyB = VCallPtr(b, kVtProxy);
-    if (!proxyA || !proxyB)
+    ::SP::cMWModel* modelA = objectA->GetModel();
+    ::SP::cMWModel* modelB = objectB->GetModel();
+    if (!modelA || !modelB)
         return false;
 
-    cSPTransform_s00f3c060 ta;
-    ta.MakeIdentity();
-    ta.SetTranslation(*(const cSPVector3_s00f3c060*)VCallPtr(a, kVtPosition));
-    cSPMatrix3_s00f3c060 rot;
-    Matrix3FromQuaternion(&rot, VCallPtr(a, kVtQuaternion));
-    ta.mRotation = rot;
-    ta.mFlags |= 2;
-    ta.mModificationCount++;
-    ta.mScale = VCallFloat(a, kVtSize);
-    ta.mModificationCount++;
+    cSPTransform_s00f3c060 transformA;
+    transformA.MakeIdentity();
+    transformA.SetTranslation((const cSPVector3_s00f3c060&)objectA->GetPosition());
+    cSPMatrix3_s00f3c060 rotation;
+    transformA.SetRotation(*Matrix3FromQuaternion(&rotation, &objectA->GetOrientation()));
+    transformA.SetScale(objectA->GetScale());
 
-    cSPTransform_s00f3c060 tb;
-    tb.MakeIdentity();
-    tb.SetTranslation(*(const cSPVector3_s00f3c060*)VCallPtr(b, kVtPosition));
-    Matrix3FromQuaternion(&rot, VCallPtr(b, kVtQuaternion));
-    tb.mRotation = rot;
-    tb.mFlags |= 2;
-    tb.mModificationCount++;
-    tb.mScale = VCallFloat(b, kVtSize);
-    tb.mModificationCount++;
+    cSPTransform_s00f3c060 transformB;
+    transformB.MakeIdentity();
+    transformB.SetTranslation((const cSPVector3_s00f3c060&)objectB->GetPosition());
+    transformB.SetRotation(*Matrix3FromQuaternion(&rotation, &objectB->GetOrientation()));
+    transformB.SetScale(objectB->GetScale());
 
-    cSPBoundingBox_s00f3c060 box = *(const cSPBoundingBox_s00f3c060*)((char*)proxyA + kProxyBox);
+    cSPBoundingBox_s00f3c060 box = (const cSPBoundingBox_s00f3c060&)modelA->mBoundingBox;
     box.mMin.x -= pad;
     box.mMin.y -= pad;
     box.mMin.z -= pad;
@@ -7506,7 +7560,7 @@ bool __stdcall FUN_00f3c870(void* a, void* b, float pad, bool coarse)
     box.mMax.y += pad;
     box.mMax.z += pad;
 
-    return FUN_0069b910(&box.mMin.x, &ta, (const float*)((char*)proxyB + kProxyBox), &tb);
+    return FUN_0069b910(&box.mMin.x, &transformA, &modelB->mBoundingBox.mMin.x, &transformB);
 }
 
 // @ 0x00F3CB30
@@ -8774,6 +8828,13 @@ unsigned int f_00eecf10(const void*);
 template <class T, class A> struct Vector_s00ee_ebd0;
 struct ListRange;
 void FUN_00eee760(void*, ListRange*);
+// eastl::rbtree::find is one copy in retail for every map with this node layout; SPCreatureAnimManager.cpp defines it.
+struct RBNode;
+struct EntryIter { RBNode* p; };
+struct EntryMap {
+    EntryIter Find(const unsigned int& key);   // 0x00e5c780
+};
+
 namespace s00f3de30 {
 
 struct cX;
@@ -8952,9 +9013,9 @@ struct Vec38 {
     void erase(Row38* pos);   // 0xff1600
 };
 struct RbNode { };
+static __forceinline bool IsNode(::EntryIter it, const RbNode* node) { return it.p == (const ::RBNode*)node; }
 struct RbMap {
     uint32_t pad; RbNode endNode;
-    RbNode** find(RbNode** out, const uint32_t* key);   // 0xe5c780
 };
 struct cTrack { char pad[8]; RbMap map; bool FUN_00edfde0(); };
 struct cInfo { char pad[0x70]; char* mpRowsBegin; char* mpRowsEnd; __forceinline bool fn254d0() { return ((::Obj*)this)->fn254d0(); } };
@@ -9278,40 +9339,45 @@ void cX::F3E6B0(void* p) {
 // ---------------------------------------------------------------------------
 extern char g_typeCombatant;     // 0x13f94d4 (interface id is the address)
 bool cX::FUN_00f3e6d0(cGameData_s00b1_81d0* obj, uint32_t* info, int idx, cTrack* ent) {
-    if (obj->IsDisabled())
-        return false;
-    if (ent == 0) {
-        cTrack* t = FUN_00f3dc70(obj);
-        if (t && t->FUN_00edfde0()) {
-            if (info[0x61] != 0xffffffff) return false;
-            info[0x61] = 0xd;
-            return false;
+    if (!obj->IsDisabled()) {
+        if (ent) {
+            const uint32_t key = obj->id24;
+            RbMap& map = ent->map;
+            if (!IsNode(((::EntryMap*)&map)->Find(key), &map.endNode))
+                return false;
+        } else {
+            cTrack* t = FUN_00f3dc70(obj);
+            if (t && t->FUN_00edfde0()) {
+                if (info[0x61] != 0xffffffff)
+                    return false;
+                info[0x61] = 0xd;
+                return false;
+            }
         }
-    } else {
-        uint32_t k = obj->id24;
-        RbNode* out;
-        RbNode** it = ent->map.find(&out, &k);
-        if (*it != &ent->map.endNode)
-            return false;
-    }
-    cGameData* data = (s00f3de30::cGameData *)obj->GetDefinition();
-    bool bVar;
-    if (data && data->mpRows[idx * 0x4e0 + 2] != 0 && data->FUN_00f25670() && FUN_00f3b2f0(info[0]))
-        bVar = true;
-    else
-        bVar = false;
-    cCombatant* comb = (cCombatant*)obj->QueryInterface((uint32_t)&g_typeCombatant);
-    if (comb && comb->GetDamageState() == 2 && !bVar)
-        return false;
-    if (info[0] - 4 < 2) {
-        cGameData_s00b1_81d0* q = obj->QueryInterface(0xce9f6639);
-        if (q && q->FUN_00c0c0e0()) {
-            if (info[0x61] != 0xffffffff) return false;
-            info[0x61] = 0xf;
-            return false;
+        cGameData* data = (s00f3de30::cGameData *)obj->GetDefinition();
+        bool bVar;
+        if (data && data->mpRows[idx * 0x4e0 + 2] != 0 && data->FUN_00f25670() && FUN_00f3b2f0(info[0]))
+            bVar = true;
+        else
+            bVar = false;
+        cCombatant* comb = (cCombatant*)obj->QueryInterface((uint32_t)&g_typeCombatant);
+        if (!comb || comb->GetDamageState() != 2 || bVar) {
+            switch (info[0]) {
+            case 4:
+            case 5: {
+                cGameData_s00b1_81d0* q = obj->QueryInterface(0xce9f6639);
+                if (q && q->FUN_00c0c0e0()) {
+                    if (info[0x61] == 0xffffffff)
+                        info[0x61] = 0xf;
+                    return false;
+                }
+                break;
+            }
+            }
+            return true;
         }
     }
-    return true;
+    return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -9800,12 +9866,7 @@ char g_disabledFlag;   // 0x016c89a8
 
 // Globals this file owns
 namespace s00f373a0 {
-u8_s00f373a0 DAT_016c8504;   // 0x016c8504
-u8_s00f373a0 DAT_016c8505;   // 0x016c8505
-u32_s00f373a0 DAT_016c851c;   // 0x016c851c
-u32_s00f373a0 DAT_016c8520;   // 0x016c8520
-u32_s00f373a0 DAT_016c8524;   // 0x016c8524
-u32_s00f373a0 DAT_016c8528;   // 0x016c8528
+Vec4 DAT_016c851c;   // 0x016c851c
 }
 namespace s00f3cf10 {
 float g_016c8884;   // 0x016c8884

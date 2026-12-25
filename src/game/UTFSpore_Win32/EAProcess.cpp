@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/EditorBaseHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -57,19 +58,22 @@ bool SearchEnvironmentPath(char const * file, char * buf, char const * env)
 }
 }  // namespace EA::Process
 
-struct OpenFileString {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    OpenFileString(const wchar_t* text) throw();                                 // 0x00579a90
+struct OpenFileString : cWString {
+    OpenFileString(const wchar_t* text) {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(text);
+    }
     unsigned int find(const wchar_t* text, unsigned int pos) const throw();      // 0x00608340
     void insert(wchar_t* where, const wchar_t* first, const wchar_t* last) throw(); // 0x005f7da0
 };
 extern "C" __declspec(dllimport) void* __stdcall LoadLibraryW(const wchar_t*);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
 extern "C" __declspec(dllimport) int __stdcall FreeLibrary(void*);
+typedef unsigned int (__stdcall* ShellExecuteFn)(void*, const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*, int);
 extern "C" void* g_1669940 = 0;                       // 0x01669940 shell32 module handle
-extern "C" unsigned int (__stdcall* g_166993c)(void*, const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*, int); // 0x0166993c ShellExecuteW
+extern "C" ShellExecuteFn g_166993c;                  // 0x0166993c ShellExecuteW
 
 // @ 0x00935e60
 namespace EA {
@@ -78,26 +82,34 @@ bool OpenFile(wchar_t const * url)
 {
     OpenFileString text(url);
     unsigned int result = 0;
+    wchar_t* buffer;    // the string's storage, read before the library is freed
     g_1669940 = LoadLibraryW(L"shell32.dll");
-    if (g_1669940)
-        g_166993c = (unsigned int (__stdcall*)(void*, const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*, int))GetProcAddress(g_1669940, "ShellExecuteW");
-    if (g_166993c) {
-        if (text.find(L"http://", 0) == 0) {
-            const wchar_t* prefix = L"url:";
-            const wchar_t* prefixEnd = prefix;
-            while (*prefixEnd)
-                ++prefixEnd;
-            text.insert(text.mpBegin, prefix, prefix + (prefixEnd - prefix));
-            result = g_166993c(0, L"open", text.mpBegin, 0, 0, 1);
-        } else {
-            result = g_166993c(0, L"open", url, 0, 0, 1);
-        }
+    ShellExecuteFn shellExecute;
+    if (g_1669940) {
+        shellExecute = (ShellExecuteFn)GetProcAddress(g_1669940, "ShellExecuteW");
+        g_166993c = shellExecute;
+    } else
+        shellExecute = g_166993c;
+    if (!shellExecute) {
+        buffer = text.mpBegin;
+    } else if (text.find(L"http://", 0) == 0) {
+        const wchar_t* prefix = L"url:";
+        const wchar_t* prefixEnd = prefix;
+        while (*prefixEnd)
+            ++prefixEnd;
+        text.insert(text.mpBegin, prefix, prefix + (prefixEnd - prefix));
+        buffer = text.mpBegin;
+        result = g_166993c(0, L"open", buffer, 0, 0, 1);
+    } else {
+        result = shellExecute(0, L"open", url, 0, 0, 1);
+        buffer = text.mpBegin;
     }
+    bool opened = result > 0x20;
     if (g_1669940)
         FreeLibrary(g_1669940);
-    bool opened = result > 0x20;
-    if ((((char*)text.mpCapacity - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
-        operator delete[](text.mpBegin);
+    // the string's destructor, written out
+    if (text.mpCapacity - buffer > 1 && buffer)
+        operator delete[](buffer);
     return opened;
 }
 }

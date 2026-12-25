@@ -88,3 +88,9 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?WriteFileSpan@DatabasePackedFile@ResourceMan@EA@@QAE_NPBXJI@Z  008d90e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?WriteHeaderRecord@DatabasePackedFile@ResourceMan@EA@@UAE_NXZ  008d8ee0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?ReadIndexRecord@DatabasePackedFile@ResourceMan@EA@@UAE_NXZ  008da750  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ??0DatabasePackedFile@@QAE@PB_WPAUIAlloc@@@Z  008d9f80  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?ReadSpan@PFRecordRead@@QAEDPAXII@Z  008dc3f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  __unwindfunclet$?CreateRecordWrite@DatabasePackedFileV2@@QAEPAVPFRecordWriteV2@@HI_KABVKey@ResourceMan@EA@@@Z$0  0120e940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  __unwindfunclet$?CreateRecordRead@DatabasePackedFileV2@@QAEPAVPFRecordReadV2@@HABVPFRecordRead@ResourceMan@EA@@ABVKey@45@@Z$0  0120e970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  __unwindfunclet$?CreateIndex@DatabasePackedFileV2@@UAEPAVPFIndex@ResourceMan@EA@@H@Z$0  0120e9a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?ReadHeaderRecord@DatabasePackedFile@ResourceMan@EA@@UAE_NXZ  008d8c50  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

@@ -60,7 +60,26 @@ struct DecoderThunk
 // thiscall helpers located in the core image (resolved by the FUN_<va> name in their mangling)
 struct BitReaderState
 {
-	int  FUN_00a10ef0(int n);          // 0x00a10ef0  bit reader; this = { byte* ptr; int bitpos; }
+	const unsigned char* mpBuffer;
+	unsigned int mPosition;
+	BitReaderState(const unsigned char* buffer) : mpBuffer(buffer), mPosition(0) {}
+	__declspec(noinline) unsigned int FUN_00a10ef0(unsigned int n)          // 0x00a10ef0  bit reader
+	{
+		unsigned int result = 0;
+		if (n > 0) {
+			do {
+				const unsigned int pos = mPosition;
+				unsigned int take = 8 - (pos & 7);
+				if (take > n)
+					take = n;
+				const unsigned char b = mpBuffer[pos >> 3];
+				result = ((b >> (8 - (pos & 7) - take)) & ((1u << take) - 1)) | (result << take);
+				mPosition = pos + take;
+				n -= take;
+			} while (n != 0);
+		}
+		return result;
+	}
 };
 struct MixParser
 {
@@ -718,42 +737,36 @@ char __stdcall FUN_011376a0(uint8_t param_1)
 }
 
 // ---------------------------------------------------------------------------
+// The header of one sound: per-sound record (0x50 bytes) and per-voice record (0x30 bytes) it fills.
+struct SndInfo { int pad0[2]; int mDataOffset; int mLoopOffset; int mLoopStart; char pad14[0x34]; unsigned char mCodec; char mLayout; char pad4a[6]; };
+struct VoiceInfo { int pad0[4]; float mSampleRate; int mSampleCount; int mLoop; char pad1c[0xf]; char mChannels; int pad2c; };
 // @ 0x011376d0
 // ---------------------------------------------------------------------------
 void DecoderThunk::FUN_011376d0(int param_2, int param_3)
 {
-	int param_1 = (int)this;
-	int iVar7 = param_2 * 0x50 + *(int*)(param_1 + 0x58);
-	int iVar6 = param_2 * 0x30 + (uint32_t)*(uint16_t*)(param_1 + 0x1c4) + param_1;
-	int state[2];
-	state[0] = param_3;
-	state[1] = 0;
-	((BitReaderState*)state)->FUN_00a10ef0(4);
-	uint8_t b = (uint8_t)((BitReaderState*)state)->FUN_00a10ef0(4);
-	*(uint8_t*)(iVar7 + 0x48) = b;
-	int c = ((BitReaderState*)state)->FUN_00a10ef0(6);
-	*(char*)(iVar6 + 0x2b) = (char)c + 1;
-	int n = ((BitReaderState*)state)->FUN_00a10ef0(0x12);
-	*(float*)(iVar6 + 0x10) = (float)(uint32_t)n;
-	uint8_t d = (uint8_t)((BitReaderState*)state)->FUN_00a10ef0(2);
-	*(uint8_t*)(iVar7 + 0x49) = d;
-	char e = (char)((BitReaderState*)state)->FUN_00a10ef0(1);
-	*(int*)(iVar6 + 0x14) = ((BitReaderState*)state)->FUN_00a10ef0(0x1d);
-	if (e == 0)
-		*(int*)(iVar6 + 0x18) = -1;
+	VoiceInfo* const v = (VoiceInfo*)((char*)this + *(uint16_t*)((char*)this + 0x1c4)) + param_2;
+	SndInfo* const s = *(SndInfo**)((char*)this + 0x58) + param_2;
+	BitReaderState bits((unsigned char*)param_3);
+	bits.FUN_00a10ef0(4);
+	s->mCodec = (unsigned char)bits.FUN_00a10ef0(4);
+	v->mChannels = (char)(bits.FUN_00a10ef0(6) + 1);
+	v->mSampleRate = (float)bits.FUN_00a10ef0(0x12);
+	s->mLayout = (char)bits.FUN_00a10ef0(2);
+	const char looped = (char)bits.FUN_00a10ef0(1);
+	v->mSampleCount = bits.FUN_00a10ef0(0x1d);
+	if (looped != 0)
+		v->mLoop = bits.FUN_00a10ef0(0x20);
 	else
-		*(int*)(iVar6 + 0x18) = ((BitReaderState*)state)->FUN_00a10ef0(0x20);
-	if (*(char*)(iVar7 + 0x49) == 2)
-		*(int*)(iVar7 + 0x10) = ((BitReaderState*)state)->FUN_00a10ef0(0x20);
-	if (e != 0)
-	{
-		if (*(char*)(iVar7 + 0x49) == 1 ||
-		    (*(char*)(iVar7 + 0x49) == 2 && *(int*)(iVar7 + 0x10) <= *(int*)(iVar6 + 0x18)))
-			*(int*)(iVar7 + 0xc) = ((BitReaderState*)state)->FUN_00a10ef0(0x20);
+		v->mLoop = -1;
+	if (s->mLayout == 2)
+		s->mLoopStart = bits.FUN_00a10ef0(0x20);
+	if (looped != 0) {
+		if (s->mLayout == 1 || (s->mLayout == 2 && v->mLoop >= s->mLoopStart))
+			s->mLoopOffset = bits.FUN_00a10ef0(0x20);
 		else
-			*(int*)(iVar7 + 0xc) = 0;
+			s->mLoopOffset = 0;
 	}
-	*(int*)(iVar7 + 8) = (state[1] >> 3) + param_3;
+	s->mDataOffset = (bits.mPosition >> 3) + param_3;
 }
 
 // ---------------------------------------------------------------------------

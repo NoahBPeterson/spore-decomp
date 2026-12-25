@@ -520,7 +520,6 @@ struct Cand {
 // ---- items of slice s00c368c0 end
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float gF_13ec488 = -0.5f;   // 0x013ec488  0.5f
 static const float gF_1485720 = 1.0f;   // 0x01485720  1.0f
 extern float gF_13eb1bc;   // 0x013eb1bc  -1.0f
 void* g_168e568 = 0;    // 0x0168e568
@@ -1680,39 +1679,6 @@ void C3e700::f()
     ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
 }
 
-// @ 0x00c3e800
-void C3e800::f(void* p2)
-{
-    char* self = (char*)this;
-    char* q = (char*)p2;
-    char* old = *(char**)(self + 0x670);
-    if (q != old) {
-        if (q != 0) ((FnA02c30*)q)->f();
-        *(char**)(self + 0x670) = q;
-        if (old != 0) ((FnA05270*)old)->f();
-    }
-    if (q != 0) {
-        float f = *(float*)(q + 0x3c);
-        void* pIdx = *(void**)(q + 0x17c);
-        void* v = *(void**)pIdx;
-        float buf[6];
-        buf[0] = (*(float*)((char*)v + 0x364) * f) * gF_13ec488;
-        buf[1] = (*(float*)((char*)v + 0x368) * f) * gF_13ec488;
-        buf[2] = 0.0f;
-        buf[3] = -buf[0];
-        buf[4] = -buf[1];
-        buf[5] = *(float*)((char*)v + 0x36c) * f;
-
-        char* sp = self + 0x34;
-        void* sub = *(void**)sp;
-        typedef float(__thiscall* G)(void*);
-        float r = ((G)(*(void**)((char*)sub + 0x34)))(sp);
-        typedef void(__thiscall* Vf)(void*, void*, float);
-        ((Vf)(*(void**)((char*)sub + 0x64)))(sp, buf, r);
-    }
-}
-
-struct PlantKey_s00c3_e8e0 { unsigned int mInstance, mType, mGroup; };
 struct PlantVec3_s00c3_e8e0
 {
     float x, y, z;
@@ -1731,11 +1697,55 @@ struct PlantModel_s00c3_e8e0   // the sub-object at cGamePlant+0x34
 {
     virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();  virtual void v4();
     virtual void v5();  virtual void v6();  virtual void v7();  virtual void v8();  virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual float GetScale(); virtual void v14();
     virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
     virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
     virtual void SetBounds(const PlantBounds_s00c3_e8e0& bounds, float scale);       // +0x64
 };
+
+struct PlantCreatureStaticData { char mPad000[0x364]; PlantVec3_s00c3_e8e0 mBoundsSize; };  // creature_static_data
+struct PlantCreatureInstance { PlantCreatureStaticData* mpStaticData; };                     // creature_instance_data
+struct PlantAnimatingCreature {                                                              // cAnimatingCreature
+    char                   mPad000[0x3c];
+    float                  mScale;       // +0x03c
+    char                   mPad040[0x17c - 0x40];
+    PlantCreatureInstance* mpInstance;   // +0x17c
+};
+struct PlantWithCreature {                                                                   // cGamePlant
+    char                    mPad000[0x34];
+    PlantModel_s00c3_e8e0   mModel;      // +0x034, spatial object
+    char                    mPad038[0x670 - 0x38];
+    PlantAnimatingCreature* mpCreature;  // +0x670
+};
+
+static inline PlantVec3_s00c3_e8e0 operator*(const PlantVec3_s00c3_e8e0& v, float scale)
+{
+    return PlantVec3_s00c3_e8e0(v.x * scale, v.y * scale, v.z * scale);
+}
+
+// @ 0x00c3e800
+// cGamePlant::SetAnimatingCreature: hold the creature that draws this plant and take its bounds, centred in x and y.
+void C3e800::f(void* pCreature)
+{
+    PlantWithCreature* plant = (PlantWithCreature*)this;
+    PlantAnimatingCreature* creature = (PlantAnimatingCreature*)pCreature;
+    PlantAnimatingCreature* old = plant->mpCreature;
+    if (creature != old) {
+        if (creature != 0) ((FnA02c30*)creature)->f();
+        plant->mpCreature = creature;
+        if (old != 0) ((FnA05270*)old)->f();
+    }
+    if (creature != 0) {
+        const PlantVec3_s00c3_e8e0 size = creature->mpInstance->mpStaticData->mBoundsSize * creature->mScale;
+        const float minX = size.x * -0.5f;
+        const float minY = size.y * -0.5f;
+        plant->mModel.SetBounds(PlantBounds_s00c3_e8e0(PlantVec3_s00c3_e8e0(minX, minY, 0.0f),
+                                                       PlantVec3_s00c3_e8e0(-minX, -minY, size.z)),
+                                plant->mModel.GetScale());
+    }
+}
+
+struct PlantKey_s00c3_e8e0 { unsigned int mInstance, mType, mGroup; };
 struct PlantProfile_s00c3_e8e0 { char mPad000[0x554]; PlantVec3_s00c3_e8e0 mDimensions; };
 
 __forceinline void ScaleXY_s00c3(PlantVec3_s00c3_e8e0& v, const float& f) { v.x *= f; v.y *= f; }

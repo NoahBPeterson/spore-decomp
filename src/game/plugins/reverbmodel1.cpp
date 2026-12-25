@@ -501,38 +501,67 @@ void __cdecl FUN_0113a4c0(void* self)
 }
 }}}  // namespace rw::audio::core
 
+#pragma pack(push, 4)
+struct ReverbFilter_0113a5c0 {      // the part of each filter that the set-up reads
+    char mPad00[8];
+    int mnDelaySamples;                             // +0x08
+};
+struct AllPass_0113a5c0 : ReverbFilter_0113a5c0 { char mPad0c[0x18 - 0xc]; };
+struct Comb_0113a5c0 : ReverbFilter_0113a5c0 { char mPad0c[0x24 - 0xc]; };
+struct ReverbModel1_0113a5c0 : public rw::audio::core::PlugIn {
+    char mPad24[4];
+    Attribute_t mAttributes[3];                     // +0x028
+    AllPass_0113a5c0 mAllPass[3];                   // +0x040
+    rw::audio::core::DelayLine mAllPassDelay[3];    // +0x088
+    char mTimer[0x18];                              // +0x13c
+    float mf154;                                    // +0x154
+    float mf158;                                    // +0x158
+    float mf15c;                                    // +0x15c
+    float mf160;                                    // +0x160
+    char mPad164[0x1dc - 0x164];
+    Comb_0113a5c0 mComb[6];                         // +0x1dc
+    rw::audio::core::DelayLine mCombDelay[6];       // +0x2b4
+    char mPad41c[0x434 - 0x41c];
+    float mfAllPassMixGain;                         // +0x434
+    unsigned char mbAllPassConfigured;              // +0x438
+    unsigned char mnAllPassCount;                   // +0x439
+    bool mbTimerAdded;                              // +0x43a
+};
+#pragma pack(pop)
 // @ 0x0113a5c0
 namespace rw { namespace audio { namespace core {
 bool __cdecl FUN_0113a5c0(void* self)
 {
+    ReverbModel1_0113a5c0* const model = (ReverbModel1_0113a5c0*)self;
     if (self) ((RevObj*)self)->F_e10();
-    u8 ch = A<u8>(self, 0x21);
-    A<void*>(self, 0xc) = (char*)self + 0x28;
-    A<char>(self, 0x43a) = 0;
-    u8 mode;
-    if (ch == 1) mode = 1;
-    else if (ch == 2 || ch == 4) mode = 2;
-    else mode = 3;
-    A<u8>(self, 0x439) = mode;
-    A<float>(self, 0x30) = 15.0f;
-    A<float>(self, 0x28) = 0.0f;
-    A<float>(self, 0x38) = 1.0f;
-    A<float>(self, 0x158) = 0.0f;
-    A<float>(self, 0x154) = 0.0f;
-    A<float>(self, 0x160) = 1.0f;
+    int channels = model->mOutputChannels;
+    model->mpAttribute = model->mAttributes;
+    model->mbTimerAdded = false;
+    int allPassCount;
+    if (channels == 1) allPassCount = 1;
+    else if (channels == 2 || channels == 4) allPassCount = 2;
+    else allPassCount = 3;
+    model->mnAllPassCount = (unsigned char)allPassCount;
+    model->mAttributes[0].f32 = 0.0f;
+    model->mAttributes[1].f32 = 15.0f;
+    model->mAttributes[2].f32 = 1.0f;
+    model->mf158 = 0.0f;
+    model->mf154 = 0.0f;
+    model->mf160 = 1.0f;
     for (int i = 0; i < 6; i++)
-        ((DelayLine*)((char*)self + 0x2b4 + i * 0x3c))->Init(1, 0, A<int>(self, 0x1e4 + i * 0x24));
-    for (int i = 0; i < (int)mode; i++)
-        ((DelayLine*)((char*)self + 0x88 + i * 0x3c))->Init(1, 0, A<int>(self, 0x48 + i * 0x18));
-    u8 c = A<u8>(self, 0x21);
-    float f = (c <= 4) ? (float)c : (float)c - 1.0f;
-    A<float>(self, 0x434) = 2.0f / f;
-    A<char>(self, 0x438) = 0;
-    bool ok = ((TimerManager_s00a168c0*)((char*)A<void*>(self, 4) + 0x60))->AddTimer(
-                  (::TimerHandle_0113cbf0*)((char*)self + 0x13c), (void*)&FUN_0113a4c0, self, "ReverbModel1", 1, 1);
-    if (ok)
+        model->mCombDelay[i].Init(1, 0, model->mComb[i].mnDelaySamples);
+    for (int i = 0; i < allPassCount; i++)
+        model->mAllPassDelay[i].Init(1, 0, model->mAllPass[i].mnDelaySamples);
+    if (model->mOutputChannels <= 4)
+        model->mfAllPassMixGain = 2.0f / (float)model->mOutputChannels;
+    else
+        model->mfAllPassMixGain = 2.0f / ((float)model->mOutputChannels - 1.0f);
+    model->mbAllPassConfigured = 0;
+    System* const system = model->mpSystemUseGetSystemAccessor;
+    if (((TimerManager_s00a168c0*)&system->mTimerManager)->AddTimer(
+            (::TimerHandle_0113cbf0*)model->mTimer, (void*)&FUN_0113a4c0, model, "ReverbModel1", 1, 1))
         return false;
-    A<char>(self, 0x43a) = 1;
+    model->mbTimerAdded = true;
     return true;
 }
 }}}  // namespace rw::audio::core

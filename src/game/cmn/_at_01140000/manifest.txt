@@ -63,3 +63,4 @@
 ../src/game/cmn/_at_01140000.cpp  _FUN_01141270  01141270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F900@cLightFilter@@QAEXPAXM@Z  0114ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?FFD0@cLightFilter@@QAEXPAMMM@Z  0114ffd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ??0HELPER_CEALayer3DecF_s01148050@@QAE@XZ  01148e80  /O2 /MD /Gy /TP /Isrc/game/include

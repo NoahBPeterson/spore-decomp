@@ -1252,27 +1252,57 @@ __declspec(noinline) bool BioProtectorSort::CompareAndCheck(cGameNoun* a, cGameN
     bool bA = ((cPlanetModel_s00b8_d190*)a)->FUN_00b8e040(kPlaceBioProtector);
     bool bB = ((cPlanetModel_s00b8_d190*)b)->FUN_00b8e040(kPlaceBioProtector);
     if (bA == bB) {
-        float* pCitiesA = a->GetCivData()->GetCities();
-        float dxA = pCitiesA[0] - mPos[0];
-        float dyA = pCitiesA[1] - mPos[1];
-        float dzA = pCitiesA[2] - mPos[2];
-        float* pCitiesB = b->GetCivData()->GetCities();
-        return dxA * dxA + dyA * dyA + dzA * dzA <
-               (pCitiesB[2] - mPos[2]) * (pCitiesB[2] - mPos[2]) +
-               (pCitiesB[1] - mPos[1]) * (pCitiesB[1] - mPos[1]) +
-               (pCitiesB[0] - mPos[0]) * (pCitiesB[0] - mPos[0]);
+        const NounPos dA = SubPos(a->GetCivData()->GetCities(), mPos);
+        const NounPos dB = SubPos(b->GetCivData()->GetCities(), mPos);
+        float lA = dA.y * dA.y; lA += dA.x * dA.x; lA += dA.z * dA.z;
+        const float lB = dB.x * dB.x + dB.y * dB.y + dB.z * dB.z;
+        return lA < lB;
     }
     return !bA;
 }
 
+struct cSPSimulatorPlayerUFO { float GetMaxTravelDistance(); };   // 0x00ffbfc0
+cSPSimulatorPlayerUFO* __cdecl GetUFOSimulator();                 // 0x00ffbe50
+extern "C" float __cdecl FUN_010434e0(const float* a, const float* b);   // 0x010434e0, the distance on the galaxy's plane
+extern "C" int __fastcall cEmpireFUN_00c30c60(struct cEmpire* empire);   // 0x00c30c60
+struct PlanetList { cCivData** mpBegin; cCivData** mpEnd; int size() const { return (int)(mpEnd - mpBegin); } cCivData* operator[](int n) const { return mpBegin[n]; } };
+typedef bool (__thiscall* EmpireTest)(void*, cEmpire*, cEmpire*);
 // @ 0x0100dd40
-static float Clamp01(float v)
+// how far a planet lies from the others in the list, from 0 to 1: near allies and home pull it down, near enemies push it up
+float CalculateRemoteness(SP::cPlanetRecord* pPlanet, const PlanetRecordVector& planets, bool bCountAllies)
 {
-    if (!(v > 0.0f))
+    float total = 0.0f;
+    const float maxTravel = GetUFOSimulator()->GetMaxTravelDistance();
+    if (maxTravel == 0.0f)
         return 0.0f;
-    if (v > 1.0f)
-        return 1.0f;
-    return v;
+
+    cEmpire* const player = (cEmpire*)SP::GetPlayerEmpire();
+    cCivData* const home = (cCivData*)cEmpireFUN_00c30c60(player);
+    const float* const position = ((cGameNoun*)pPlanet)->GetCivData()->GetCities();
+    const float range = maxTravel * 3.0f;
+    if (pPlanet) {
+        const PlanetList& list = (const PlanetList&)planets;
+        const int count = list.size();
+        int counted = 0;
+        for (int i = 0; i < count; ++i) {
+            cCivData* const planet = list[i];
+            if (planet == home) {
+                total += SseClamp(FUN_010434e0(planet->GetCities(), position) / range, 0.0f, 1.0f);
+                ++counted;
+            } else {
+                cEmpire* const owner = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)((cGameNounManager*)planet)->GetAvatar());
+                if (((EmpireTest)FUN_00d01ff0)(SP::RelationshipManager(), owner, player)) {
+                    total += SseClamp(FUN_010434e0(planet->GetCities(), position) / range, 0.0f, 1.0f);
+                    ++counted;
+                } else if (bCountAllies && ((EmpireTest)FUN_00d01f50)(SP::RelationshipManager(), owner, player)) {
+                    total += SseClamp(1.0f - FUN_010434e0(planet->GetCities(), position) / range, 0.0f, 1.0f);
+                    ++counted;
+                }
+            }
+        }
+        total /= counted;
+    }
+    return SseClamp(total, 0.0f, 1.0f);
 }
 
 // @ 0x0100dfb0

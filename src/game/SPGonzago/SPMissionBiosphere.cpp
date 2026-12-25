@@ -89,6 +89,7 @@ struct GameCreature {  // defined in SPGonzago/_at_00ac0000.cpp
     void FUN_00aca360(void*);  // 0x00aca360
 };
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void OnAccept();  // 0x00c47a10
     void TriggerUIUpdate();  // 0x00c47d80
 };
 namespace SP {
@@ -970,11 +971,97 @@ char __fastcall FUN_00c4c850(cSPMissionBiosphere_s00c4_cb90* this_, int unused,
 }
 }  // namespace SP
 
+#include "SP/cEmpire.h"
+#include "SP/cPlanetRecord.h"
+struct CPlanet { void* FUN_00c71e70(); };                               // 0x00c71e70, starts the planet simulation
+struct cPlanet_s00c7_0c00 { bool FUN_00c70c00(); };                     // 0x00c70c00, true while it runs
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };           // 0x00ce6950
+struct cBioElemSort { uint32_t SortBanners(); };                        // 0x00b8de30, the record's star
+namespace n00bb4f30 { struct cStarItem; class cStarManager { public: void UpdateStarItemTarget(cStarItem* item, void* arg); }; }   // 0x00bb5990
+namespace SP { cEmpire* GetPlayerEmpire(); }                             // 0x01021300
+extern "C" bool __fastcall FUN_00c31bc0(void* self, void* dummy, void* target) throw(...);   // 0x00c31bc0, is target an ally
+namespace Ns00aeb3e0 { int __stdcall FUN_00aeb3e0(int, int, int, int, int, int, int, char); }   // 0x00aeb3e0
+typedef struct ICommEvent* (__thiscall* ShowCommEventFn)(void* manager, unsigned empireID, int starID, void* context,
+                                                         void* conversation, unsigned eventID, int priority, void* source, bool own);
+struct ICommEvent {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+struct IMissionConversation : VPad<41, IEmpty> {
+    virtual void* GetConversationFileID() = 0;                          // vtable +0xa4
+};
+struct IMissionAccept : VPad<99, IEmpty> {
+    virtual void OnAccepted() = 0;                                      // vtable +0x18c
+};
+// The biosphere mission's own fields, as far as accepting it needs them.
+struct BiosphereAccept {
+    char        pad000[0x180];
+    SP::cPropertyList* mpProperties;                                    // +0x180
+    char        pad184[0x1e4 - 0x184];
+    ICommEvent* mpCommEvent;                                            // +0x1e4
+    char        pad1e8[0x1f4 - 0x1e8];
+    int         mStartScore;                                            // +0x1f4
+    int         mStartPlants;                                           // +0x1f8
+    int         mStartAnimals;                                          // +0x1fc
+    int         mStartLevel;                                            // +0x200
+    int         mInfectedCount;                                         // +0x204
+    int         mCuredCount;                                            // +0x208
+    int         mAllowedLosses;                                         // +0x20c
+    __forceinline SP::cPlanet* Planet() { return ((SP::cSPMission*)this)->GetTargetPlanet(); }
+    __forceinline SP::cPlanetRecord* Record() { return *(SP::cPlanetRecord**)((char*)Planet() + 0x13c); }
+    __forceinline void ReadCount(unsigned id, int& value)
+    {
+        EA::Variant* property;
+        if (mpProperties && ((cPropertyList_s00c4_cb90*)mpProperties)->GetProperty(id, (cProperty_s00c4_cb90**)&property) && property->mTypeId == 9)
+            value = *property->GetInt();
+    }
+    __forceinline void SetCommEvent(ICommEvent* event)
+    {
+        ICommEvent* const old = mpCommEvent;
+        if (event != old) {
+            if (event)
+                event->AddRef();
+            mpCommEvent = event;
+            if (old)
+                old->Release();
+        }
+    }
+};
 // @ 0x00c4c910
 namespace SP {
+// Notes how the planet looks when the mission is accepted, starts its simulation and lets the owner say so.
 void __fastcall FUN_00c4c910(cSPMissionBase_s00c4_bc00* this_, int unused)
 {
-    (void)this_;
+    ::cSPMissionBiosphere_s00c4_cb90* const mission = (::cSPMissionBiosphere_s00c4_cb90*)this_;
+    BiosphereAccept* const self = (BiosphereAccept*)this_;
+    ((::cSPMission_s00c4_7a10*)this_)->OnAccept();
+    ((IMissionAccept*)this_)->OnAccepted();
+    ((n00bb4f30::cStarManager*)StarManager())->UpdateStarItemTarget((n00bb4f30::cStarItem*)((SP::cSPMission*)this_)->GetTargetPlanet(), 0);
+    cPlanetRecord* const record = self->Record();
+    self->mStartScore = mission->GetTargetPlanet()->FUN_00c70fb0();
+    self->mStartPlants = record->plantSpecies.size();
+    self->mStartAnimals = record->animalSpecies.size();
+    self->mStartLevel = GetTerraformableLevel(record);
+    ((SP::cSPTimer*)&mission->mTimer_218)->Restart();
+    if (!((cPlanet_s00c7_0c00*)self->Planet())->FUN_00c70c00())
+        ((CPlanet*)self->Planet())->FUN_00c71e70();
+    mission->UpdateEventLog(0, 0xaad9c0b3);
+    mission->UpdateEventLog(2, (void*)self->Planet() != GetActivePlanet() ? 0x8a6aad25 : 0xf8142a0e);
+    ((SP::cSPMission*)this_)->SetSourcePlanet((cPlanetRecord*)mission->GetTargetPlanet()->mpEco_13c);   // 0x00c47140
+    self->ReadCount(0xc8d23e7f, self->mInfectedCount);
+    self->ReadCount(0xbeac6fe1, self->mAllowedLosses);
+    cEmpire* const owner = ((SP::cSPMission*)this_)->GetOwnerEmpire();
+    cEmpire* const player = GetPlayerEmpire();
+    if (owner && (owner == player || ((bool(__thiscall*)(void*, void*))FUN_00c31bc0)(owner, player))) {
+        cPlanetRecord* const contextRecord = self->Record();
+        cPlanetRecord* const starRecord = self->Record();
+        const unsigned empireID = owner->mPoliticalID;
+        self->SetCommEvent(((ShowCommEventFn)Ns00aeb3e0::FUN_00aeb3e0)(GetCommManager(), empireID,
+            ((cBioElemSort*)starRecord)->SortBanners(), ((cStarRecordRef_s00ce_6950*)contextRecord)->GetCommContext(),
+            ((IMissionConversation*)this_)->GetConversationFileID(), 0x8b756f4b, 2, this_, owner == player));
+    }
+    if ((void*)self->Planet() == GetActivePlanet() && ::GetUniverseContext() == 0)
+        mission->UnkC610(false);
 }
 }  // namespace SP
 

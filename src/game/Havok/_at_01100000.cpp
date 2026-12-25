@@ -589,11 +589,6 @@ static const hkVector4_s0110_8460 g_axisMask[8] = {
     { 1.0f, 1.0f, 1.0f, 1.0f },
     { 1.0f, 1.0f, 1.0f, 1.0f },
 };
-static void hkSetBitIfClear(unsigned int* bits, unsigned int bit)
-{
-    if ((*bits & (bit << 1)) == 0)
-        *bits |= bit;
-}
 struct hkSignBytes {
     uint8_t m_lo;
     uint8_t m_hi;
@@ -2224,6 +2219,15 @@ void __cdecl hkAgent1nMachine_Create(hkAgent1nTrack& track)
     sector->m_bytesAllocated = 0x10;
 }
 
+// Frees the array of sector pointers unless it is inline storage (bit 31 of the capacity).
+inline void releaseSectorArray01104760(hkAgent1nTrack* track)
+{
+    if ((track->m_sectorsCapacityAndFlags & 0x80000000) == 0) {
+        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+        mem->deallocateChunk(track->m_sectorsData, (track->m_sectorsCapacityAndFlags & 0x3fffffff) * sizeof(hkAgent1nSector*), 0x14);
+    }
+}
+
 // @ 0x01104760
 extern "C" void __cdecl hkAgent1nMachine_DestroyWalker(
     hkAgent1nTrack* track, const hkCollisionDispatcher_s0110_2fc0* disp, void* constraintOwner)
@@ -2235,44 +2239,43 @@ extern "C" void __cdecl hkAgent1nMachine_DestroyWalker(
 
     for (;;) {
         hkAgent1nMachineEntry* entry = (hkAgent1nMachineEntry*)p;
-        switch (entry->m_streamCommand) {
-        case 2:
-        case 3:
-        case 6: {
-            void* agentData = p + 0x10;
-            p += entry->m_size;
-            disp->m_agent3Func[entry->m_agentType].m_destroyFunc(entry, agentData, constraintOwner);
-            break;
-        }
-
-        case 4:
-        case 5: {
-            void* agentData = p + 0x20;
-            p += entry->m_size;
-            disp->m_agent3Func[entry->m_agentType].m_destroyFunc(entry, agentData, constraintOwner);
-            break;
-        }
-
-        case 0:
-            p += entry->m_size;
-            break;
-
-        case 1:
-            deallocateSector01104760(sector);
-            if (track->m_sectorsCapacityAndFlags >= 0) {
-                hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-                mem->deallocateChunk(track->m_sectorsData,
-                                     (track->m_sectorsCapacityAndFlags & 0x3fffffff) << 2, 0x14);
+        do {
+            switch (entry->m_streamCommand) {
+            case 2:
+            case 3:
+            case 6: {
+                void* agentData = p + 0x10;
+                p += entry->m_size;
+                disp->m_agent3Func[entry->m_agentType].m_destroyFunc(entry, agentData, constraintOwner);
+                break;
             }
-            track->m_sectorsData = 0;
-            track->m_sectorsSize = 0;
-            track->m_sectorsCapacityAndFlags =
-                (track->m_sectorsCapacityAndFlags & 0xc0000000) | 0x80000000;
-            return;
-        }
+
+            case 4:
+            case 5: {
+                void* agentData = p + 0x20;
+                p += entry->m_size;
+                disp->m_agent3Func[entry->m_agentType].m_destroyFunc(entry, agentData, constraintOwner);
+                break;
+            }
+
+            case 0:
+                p += entry->m_size;
+                break;
+
+            case 1:
+                deallocateSector01104760(sector);
+                releaseSectorArray01104760(track);
+                track->m_sectorsData = 0;
+                track->m_sectorsSize = 0;
+                track->m_sectorsCapacityAndFlags =
+                    (track->m_sectorsCapacityAndFlags & 0xc0000000) | 0x80000000;
+                return;
+            }
+        } while (0);
 
         if (p < end)
             continue;
+
         deallocateSector01104760(sector);
         sector = track->m_sectorsData[sectorIndex];
         sectorIndex++;
@@ -3010,21 +3013,19 @@ void buildSectionBits(int value, unsigned int* bits, int n)
 }
 
 // @ 0x011084f0
-void buildSelectedBit(unsigned int value, unsigned int* bits)
+void buildSelectedBit(int value, unsigned int* bits)
 {
     const unsigned int t = value >> 4;
-    const unsigned int b1 = (~(t >> 1)) & 1u;
-    const unsigned int b2 = (~(t >> 2)) & 1u;
     const unsigned int b3 = (~(t >> 3)) & 1u;
+    const unsigned int b2 = (~(t >> 2)) & 1u;
     const unsigned int sel = value & 0xf;
-    unsigned int k;
+    const unsigned int b1 = (~(t >> 1)) & 1u;
     if (sel == 0)
-        k = 2 * b2 + 4 * b1;
+        hkAddBitIfClear(bits, b2 + 2 * b1);
     else if (sel == 1)
-        k = 2 * b3 + 4 * b1 + 8;
+        hkAddBitIfClear(bits, b3 + 2 * b1 + 4);
     else
-        k = 2 * b3 + 4 * b2 + 16;
-    hkSetBitIfClear(bits, 1u << k);
+        hkAddBitIfClear(bits, b3 + 2 * b2 + 8);
 }
 
 // @ 0x01108550

@@ -2354,27 +2354,54 @@ void eastl::pvector::DoInsertValues(PropPair* position, unsigned int n, const Pr
   }
 }
 
+// How vector::DoInsertValue builds an element: the copy constructor of its value type.
+struct PropPairElement {
+  unsigned int first;
+  EA::Variant  second;
+  PropPairElement(const PropPair& x) : first(x.first), second(SecondOf(x)) {}
+  static const EA::Variant& SecondOf(const PropPair& x)
+  {
+    const EA::Variant* const pSecond = &x.second;
+    return *pSecond;
+  }
+};
+
+static inline PropPair* RelocatePairs(PropPair* first, PropPair* last, PropPair* dest)
+{
+  PropPair* const pEnd = UninitializedCopy(first, last, dest);
+  DestructRange(first, last, dest);
+  return pEnd;
+}
+
 // @ 0x006a22a0
 void eastl::pvector::DoInsertValue(PropPair* position, const PropPair& value)
 {
   if (mpEnd != mpCapacity) {
-    PairsMoveBack(mpEnd + 1, position, mpEnd);
-    *position = value;
-    mpEnd = mpEnd + 1;
-    return;
+    const PropPair* pValue = &value;
+    if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
+    ::new (mpEnd) PropPairElement(*(mpEnd - 1));
+    CopyBackward(position, mpEnd - 1, mpEnd);
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
+    const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+    PropPair* pNewData;
+    if (nNewSize) {
+      const size_t nBytes = nNewSize * sizeof(PropPair);
+      pNewData = (PropPair*)operator new[](nBytes, "App", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+    } else {
+      pNewData = 0;
+    }
+    PropPair* pNewEnd = RelocatePairs(mpBegin, position, pNewData);
+    ::new (pNewEnd) PropPairElement(value);
+    ++pNewEnd;
+    pNewEnd = RelocatePairs(position, mpEnd, pNewEnd);
+    if (mpBegin) operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
   }
-  unsigned int n = (unsigned int)(position - mpBegin);
-  unsigned int cur = (unsigned int)(mpEnd - mpBegin);
-  unsigned int newCap = cur ? cur * 2 : 1;
-  PropPair* p = PairsAllocate(newCap);
-  PairsCopyRange(mpBegin, position, p);
-  p[n] = value;
-  PairsCopyRange(position, mpEnd, p + n + 1);
-  PairsDestroyRange(mpBegin, mpEnd);
-  if (mpBegin) operator delete[](mpBegin);
-  mpBegin = p;
-  mpEnd = p + cur + 1;
-  mpCapacity = p + newCap;
 }
 
 struct PropPairRange_006a2470 {
@@ -2757,19 +2784,13 @@ EA::Variant& SP::VariantMap::operator[](const unsigned int& key)
 // @ 0x006a2e20
 void SP::cPropertyList::SetProperty(unsigned int key, const EA::Variant& value)
 {
-  PropPair* end = mPropertyMap.mpEnd;
-  PropPair* it = lower_bound_006a1de0(mPropertyMap.mpBegin, end, key, mPropertyMap.mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it == end) {
-    PropPair v;
-    v.second = value;
-    v.first = key;
-    ((SP::VariantMap*)&mPropertyMap)->insert_pos(it, v);
-  } else {
+  PropPair* it = (PropPair*)mPropertyMap.find(key);
+  if (it != mPropertyMap.mpEnd) {
     it->second = value;
+  } else {
+    VariantMapValue entry(key, value);
+    InsertResult_s006a2c50 result;
+    ((VariantMap_s006a2c50*)&mPropertyMap)->insert(&result, *(const VariantPair_s006a2c50*)&entry);
   }
   mModificationCount++;
 }

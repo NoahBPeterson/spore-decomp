@@ -124,3 +124,5 @@
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?drain@CAStar@@QAEXXZ  00ac4f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00acc610@VO_s00ac_c140@@QAEXPAX@Z  00acc610  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?SurfaceGapByPos2@@YAMPBUVec3Plain_s2310@@UPlanetCellCode@@@Z  00ac2d00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?SurfaceGapByPos@@YAMPBUVec3Plain_s2310@@UPlanetCellCode@@@Z  00ac2a20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  _FUN_00ac08f0  00ac08f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

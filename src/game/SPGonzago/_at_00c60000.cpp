@@ -75,6 +75,7 @@ using SP::cPropertyList;
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 #include "SP/cViewer.h"
 #include "SP/cInteractionAgent.h"
 #include "EA/Stopwatch.h"
@@ -2755,14 +2756,13 @@ struct Quat_ { float x, y, z, w; };
 struct Mat3_ { float m[9]; };
 namespace SP { extern "C" rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromFacingAndUp_0069b600(rw::math::fpu::QuaternionTemplate<float, 0>* out, const RwVector3& facing, const RwVector3& up); }
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& mat, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }  // 0x004a9b40
-typedef Mat3_& (__cdecl* ToMatrixFn)(Mat3_&, const Quat_&);
 extern "C" bool __cdecl NotEqual(const void* a, const void* b);                               // 0x0041dd90
 struct cTargetObject {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
     virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
     virtual void v0a();
-    virtual const Vec3_* GetPosition();                                // +0x2c
-    virtual const Quat_* GetOrientation();                             // +0x30
+    virtual const cSPVector3* GetPosition();                           // +0x2c
+    virtual const rw::math::fpu::QuaternionTemplate<float, 0>* GetOrientation(); // +0x30
 };
 struct cOutSub {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
@@ -2775,6 +2775,10 @@ struct cFlagsBlock { char pad[4]; unsigned mFlags; };                  // +0x04
 struct cArrowMorphHandle {
     char pad0[0x34];
     cOutSub* mpOutVtbl;                                                // placeholder (the sub-object lives at +0x34)
+    char pad38[0xd0 - 0x38];
+    cFlagsBlock* mpFlagsBlock;                                         // +0xd0
+    char padD4[0x118 - 0xd4];
+    cSPTransform mTransform;                                           // +0x118
     void UpdatePosition();                                             // 0x00c64db0
     void UpdateOrientation();                                          // 0x00c64f00
     void Refresh(cTargetObject* target);                               // 0x00c65780
@@ -2910,30 +2914,28 @@ void cArrowMorphHandle::UpdateOrientation()
 // @ 0x00c65780 ?Refresh@cArrowMorphHandle@@QAEXPAUcTargetObject@@@Z
 void cArrowMorphHandle::Refresh(cTargetObject* target)
 {
-    cFlagsBlock* fb = MF(cFlagsBlock*, 0xd0);
-    if (fb) {
-        if (!target) {
-            fb->mFlags &= ~1u;
+    cFlagsBlock* flags = mpFlagsBlock;
+    if (flags) {
+        if (target)
+            flags->mFlags |= 1;
+        else {
+            flags->mFlags &= ~1u;
             return;
         }
-        fb->mFlags |= 1;
     }
     if (!target)
         return;
-    Vec3_ pos = *target->GetPosition();
-    bool moved = !(MF(float, 0x11c) == pos.x && MF(float, 0x120) == pos.y && MF(float, 0x124) == pos.z);
-    MF(unsigned short, 0x118) |= 4;
-    MF(unsigned short, 0x11a)++;
-    MF(float, 0x11c) = pos.x;
-    MF(float, 0x120) = pos.y;
-    MF(float, 0x124) = pos.z;
-    Mat3_ tmp;
-    Mat3_ m = ((ToMatrixFn)SP::QuaternionToMatrix)(tmp, *target->GetOrientation());
-    bool rotated = NotEqual((char*)this + 0x12c, &m) != 0;
-    *(Mat3_*)((char*)this + 0x12c) = m;
-    MF(unsigned short, 0x118) |= 2;
-    MF(unsigned short, 0x11a)++;
-    if (moved || rotated)
+    cSPVector3 position = *target->GetPosition();
+    bool moved = !(mTransform.mTranslation.x == position.x && mTransform.mTranslation.y == position.y &&
+                   mTransform.mTranslation.z == position.z);
+    mTransform.SetTranslation(position);
+    rw::math::fpu::Matrix33Template<float, 0> result;
+    const cSPMatrix3& orientation = (const cSPMatrix3&)SP::QuaternionToMatrix(result, *target->GetOrientation());
+    cSPMatrix3 compared(orientation);
+    bool rotated = NotEqual(&mTransform.mRotation, &compared);
+    bool changed = moved || rotated;
+    mTransform.SetRotation(orientation);
+    if (changed)
         UpdatePosition();
     if (rotated)
         UpdateOrientation();
@@ -3087,21 +3089,27 @@ struct cMover2_s00c65610 {
 __forceinline V3* ConstrainObj::Apply(V3* out, const V3* in)
 { return (V3*)((Tester_s00c650d0*)this)->Test((Vec3*)out, (const Vec3*)in); }
 
+// The moved offset: a vector class whose copies go component by component.
+struct MoverOffset : Vector3 {
+    MoverOffset() {}
+    MoverOffset(float px, float py, float pz) { x = px; y = py; z = pz; }
+    MoverOffset(const MoverOffset& o) { x = o.x; y = o.y; z = o.z; }
+};
+static __forceinline MoverOffset ScaledOffset(const Vector3& v, float s) { return MoverOffset(v.x * s, v.y * s, v.z * s); }
+static __forceinline MoverOffset AddOffset(const Vector3& a, const Vector3& b) { return MoverOffset(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x00c65610
 void cMover2_s00c65610::Apply()
 {
-    float t = MF(float, 0x1b0) * MF(float, 0x1a8) + MF(float, 0x1ac);
-    Vector3 tmp;
-    Vector3& axis = *(Vector3*)((RotateOutFn)mig59acb0::port59aed0::Rotate)(&tmp, &gReferenceUp, &MF(Quaternion, 0x198));
-    Vector3 d;
-    d.y = axis.y * t;
-    d.x = t * axis.x;
-    d.z = axis.z * t;
-    Vector3 p;
-    p.x = MF(float, 0x18c) + d.x;
-    p.y = MF(float, 0x190) + d.y;
-    p.z = MF(float, 0x194) + d.z;
-    ((cSub_s00c65610*)((char*)this + 0x34))->SetPosition(p);
+    const float distance = MF(float, 0x1b0) * MF(float, 0x1a8) + MF(float, 0x1ac);
+    MoverOffset offset;
+    Vector3 position;
+    offset = ScaledOffset(*(Vector3*)((RotateOutFn)mig59acb0::port59aed0::Rotate)(&position, &gReferenceUp, &MF(Quaternion, 0x198)), distance);
+    const MoverOffset moved = AddOffset(MF(Vector3, 0x18c), offset);
+    position.x = moved.x;
+    position.y = moved.y;
+    position.z = moved.z;
+    ((cSub_s00c65610*)((char*)this + 0x34))->SetPosition(position);
 }
 // ---- items of slice s00c65610 end
 

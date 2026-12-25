@@ -1,1 +1,1 @@
-008183a0  284 FUN_008183a0 (pie ray quad/tri draw): complete; xmm allocation differs around inline fsqrt [equiv: UNSUPPORTED fake-arity]
+008183a0  9  schedule: cSPUIPieMenu::DrawItem: c2force-equivalent (one order, two operand swaps); same size and registers as retail. Left: the two multiplications by the inverse length come in the opposite order, and the two sums for the first base corner have swapped operands; multiplying x before y makes c2 square dy first and adds a register copy; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

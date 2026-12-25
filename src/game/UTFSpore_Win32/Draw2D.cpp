@@ -200,6 +200,8 @@ namespace EA {
 namespace UTFWin {
 struct Vertex2DVector : VectorT<Drawing::Vertex2D_s0095_4a00, Vertex2DVector> {
   void DoInsertValue(Drawing::Vertex2D_s0095_4a00* position, const Drawing::Vertex2D_s0095_4a00& value);  // 0x00884d90
+  uint32_t mAllocator;                     // +0xc
+  Drawing::Vertex2D_s0095_4a00* mpPoolBegin;  // +0x10
 };
 }
 }
@@ -214,7 +216,7 @@ namespace EA {
 namespace UTFWin {
 class Renderable2DBuilder_s0095_4a00 { public:
   Vertex2DVector mVerts;  // +0x0 (fixed_vector<Vertex2D,600>)
-  uint32_t pad0[(0x2ef8 - 0xc) / 4];
+  uint32_t pad0[(0x2ef8 - 0x14) / 4];
   PartVector mParts;  // +0x2ef8 (fixed_vector<Renderable2DPart,16>)
 
   void AddVertex(const Drawing::Vertex2D_s0095_4a00& v);         // 0x00952ee0
@@ -344,11 +346,11 @@ struct SimpleVectorCell {
   CellData_s0095_4a00** mpCapacity; // +0x8
   int mPad0;             // +0xc
   int mPad1;             // +0x10
-  int mCount;            // +0x14
 
-  void push_back(CellData_s0095_4a00* p) {
+  void push_back(CellData_s0095_4a00* const& p) {
+    CellData_s0095_4a00* const value = p;
     if (mpEnd < mpCapacity)
-      ::new (mpEnd++) CellData_s0095_4a00*(p);
+      ::new (mpEnd++) CellData_s0095_4a00*(value);
     else
       ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&p);
   }
@@ -2461,6 +2463,42 @@ void Draw2D_s0095_4a00::FillQuadGrad(const Point2D& p0, uint32_t color0, const P
 }
 }}  // namespace EA::UTFWin
 
+// The insert has a body here (retail's, 0x00884d90, is matched in EAMessage.cpp): with one in view cl knows that it keeps none of
+// the addresses it gets. Simple loops stand in for its copy helpers, so this body itself is not verified against retail.
+namespace EA { namespace UTFWin {
+// @ 0x00884d90
+__declspec(noinline) inline void Vertex2DVector::DoInsertValue(Drawing::Vertex2D_s0095_4a00* position, const Drawing::Vertex2D_s0095_4a00& value)
+{
+  typedef Drawing::Vertex2D_s0095_4a00 Vertex;
+  if (mpEnd != mpCapacity) {
+    const Vertex* source = &value;
+    if (source >= position && source < mpEnd)
+      ++source;
+    ::new (mpEnd) Vertex(*(mpEnd - 1));
+    for (Vertex* p = mpEnd - 1; p != position; --p)
+      *p = *(p - 1);
+    *position = *source;
+    ++mpEnd;
+  } else {
+    const uint32_t size = (uint32_t)(mpEnd - mpBegin);
+    const uint32_t capacity = size ? size * 2 : 1;
+    Vertex* const data = (Vertex*)operator new[](capacity * sizeof(Vertex), "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
+    Vertex* end = data;
+    for (Vertex* p = mpBegin; p != position; ++p, ++end)
+      ::new (end) Vertex(*p);
+    ::new (end) Vertex(value);
+    ++end;
+    for (Vertex* p = position; p != mpEnd; ++p, ++end)
+      ::new (end) Vertex(*p);
+    if (mpBegin && mpBegin != mpPoolBegin)
+      operator delete[](mpBegin);
+    mpBegin = data;
+    mpEnd = end;
+    mpCapacity = data + capacity;
+  }
+}
+} }
+
 // @ 0x009553e0
 namespace EA { namespace UTFWin {
 __declspec(noinline) void Draw2D_s0095_4a00::RectBlit(const RectT_s0095_4a00<float>* pDst, const RectT_s0095_4a00<float>* pUV, Text::FontMetrics* pFont)
@@ -2534,8 +2572,17 @@ IRenderable_s0095_4a00* Draw2D_s0095_4a00::Flush()
 }
 }}  // namespace EA::UTFWin
 
-// @ 0x009558c0
 namespace EA { namespace SP {
+__forceinline void FreeCell(CellPool* pool, CellData_s0095_4a00* cell)
+{
+  if (cell >= (CellData_s0095_4a00*)pool->mRange1Begin && cell < (CellData_s0095_4a00*)pool->mRange1End)
+    pool->mFree1.push_back(cell);
+  else if (cell >= (CellData_s0095_4a00*)pool->mRange2Begin && cell < (CellData_s0095_4a00*)pool->mRange2End)
+    pool->mFree2.push_back(cell);
+  else
+    ((::MemPool*)gCellReleaser)->Release((int)cell);
+}
+// @ 0x009558c0
 void CellData_s0095_4a00::FUN_009558c0()
 {
   CellSpan* s = mSpansBegin;
@@ -2552,13 +2599,7 @@ void CellData_s0095_4a00::FUN_009558c0()
 
   CellData_s0095_4a00* c = mpCell;
   if (c) {
-    CellPool* pool = gCellPool;
-    if (c >= (CellData_s0095_4a00*)pool->mRange1Begin && c < (CellData_s0095_4a00*)pool->mRange1End)
-      pool->mFree1.push_back(c);
-    else if (c >= (CellData_s0095_4a00*)pool->mRange2Begin && c < (CellData_s0095_4a00*)pool->mRange2End)
-      pool->mFree2.push_back(c);
-    else
-      ((::MemPool*)gCellReleaser)->Release((int)(c));
+    FreeCell(gCellPool, c);
 
     mpCell = 0;
     mPartsCount = 0;

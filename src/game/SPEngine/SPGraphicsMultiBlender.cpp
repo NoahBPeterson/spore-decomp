@@ -1098,3 +1098,6 @@ void cMultiBlender::Update() {
 }
 
 } // namespace SP
+
+// @ 0x012129a0 __unwindfunclet$?GetResourceDescriptor@cMultiBlender@SP@@SA?AVResourceDescriptor@rw@@HUControllerFormat@oldanimation@4@HHH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0075b190)

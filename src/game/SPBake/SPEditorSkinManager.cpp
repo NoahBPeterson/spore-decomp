@@ -72,6 +72,7 @@ struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
 namespace nSPSkinner {
 struct cPaintSystem {  // defined in SPBake/SPSkinnerPaintSystem.cpp
     void ResetEditorAOCache();  // 0x005227a0
+    void CancelPaintRequest(cPaintRequest*);  // 0x00522a40
 }; }
 extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 
@@ -597,9 +598,69 @@ struct SprintfString8 : public eastl::string8 {
     ~SprintfString8();                                      // 0x00530670
 };
 
+struct C_004e1bf0 { void FUN_004e1bf0(); };                    // 0x004e1bf0
+struct TransformVec_s0041e090 { void clearDtors(); };          // 0x0041e090
+int GetSetting8();                                              // 0x00401080
+struct AtomicRefCounted {  // defined in SPBake/SPEditorBaker.cpp
+    int Release();  // 0x00402420
+};
+// The manager as its destructor sees it: retail's first base has no base of its own.
+namespace SkinManagerDtor {
+struct Unknown { virtual int AddRef(); virtual int Release(); virtual ~Unknown() {} };
+struct Counted { virtual ~Counted() {} int mRefCount; };
+struct PaintRequestObject : EA::RefCountTemplate<int> {         // Release is 0x00453540
+    int AddRef() { return mRefCount++ + 1; }
+};
+struct DrawObject { virtual int AddRef(); virtual int Release(); };
+struct SkinPartData { virtual ~SkinPartData(); char pad4[0xbc - 4]; };
+struct SkinPartObject : SkinPartData, DrawObject {};         // counted through its second base
+template <class T, int Slots> struct Ref {
+    T* mpObject;
+    ~Ref() { ReserveScratchSlots<Slots>(); if (mpObject) mpObject->Release(); }
+};
+template <class T> struct Ref<T, 0> {
+    T* mpObject;
+    ~Ref() { if (mpObject) mpObject->Release(); }
+};
+struct PaintRef : Ref<PaintRequestObject, 3> {
+    void Set(PaintRequestObject* object)
+    {
+        if (object != mpObject) {
+            PaintRequestObject* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+            ReserveScratchSlots<3>();
+        }
+    }
+    PaintRequestObject* Get() const { return mpObject; }
+};
+struct Limbs { int mWords[5]; ~Limbs() { ((SP::LimbSkinVector*)this)->Dtor5f40(); } };
+struct Blocks { int mWords[5]; ~Blocks() { ((C_004e1bf0*)this)->FUN_004e1bf0(); } };
+struct Transforms { int mWords[5]; ~Transforms() { ((TransformVec_s0041e090*)this)->clearDtors(); } };
+struct Manager : Unknown, Counted {
+    void* mApp; void* mModel; void* mWorld;                     // +0x0c
+    Ref<SkinPartObject, 0> mTorsoSkin;                          // +0x18
+    Ref<SkinPartObject, 4> mCompleteSkin;                       // +0x1c
+    Transforms mPreviousTransforms;                             // +0x20
+    Blocks mPreviousBlocks;                                     // +0x34
+    Limbs mLimbSkins;                                           // +0x48
+    PaintRef mPaintRequest;                                     // +0x5c
+    int mDefaultMaterial; int mTextureKey[3];                   // +0x60
+    Ref<AtomicRefCounted, 0> mDiffuseTex, mNormalTex;              // +0x70
+    virtual ~Manager();
+};
+}
 // @ 0x004c2eb0
-SP::cSPEditorSkinManager::~cSPEditorSkinManager()
+SkinManagerDtor::Manager::~Manager()
 {
+    if (((SP::cSPEditorSkinManager*)this)->IsSkinPaintRunning()) {
+        PaintRequestObject* const request = mPaintRequest.Get();
+        ((nSPSkinner::cPaintSystem*)GetSetting8())->CancelPaintRequest((nSPSkinner::cPaintRequest*)request);
+        mPaintRequest.Set(0);
+    }
 }
 
 // @ 0x004c3030
@@ -1011,9 +1072,6 @@ void Ed::Get5910(Tex** a, Tex** b)
 }
 
 // Declarations the functions below use (from _at_004c0000.cpp).
-struct AtomicRefCounted {  // defined in SPBake/SPEditorBaker.cpp
-    int Release();  // 0x00402420
-};
 
 namespace rw { namespace graphics { struct Raster; } }
 bool __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data);  // 0x007b2380

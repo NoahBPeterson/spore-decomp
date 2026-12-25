@@ -2031,34 +2031,6 @@ struct NameMap {
   }
   wstr& operator[](const unsigned int& key);  // @ 0x688ad0
 };
-struct PropList {
-  virtual void v0();
-  virtual void Release();
-  virtual void v2();
-  virtual void v3();
-  virtual void v4();
-  virtual void v5();
-  virtual void v6();
-  virtual bool HasProperty(unsigned int id);  // +0x1c
-  virtual void v8();
-  virtual void v9();
-  virtual void* GetProperty(unsigned int id);  // +0x28 (property record)
-};
-struct PropMgr {
-  virtual void v0();
-  virtual void v1();
-  virtual void v2();
-  virtual void v3();
-  virtual void v4();
-  virtual void v5();
-  virtual void v6();
-  virtual void v7();
-  virtual void v8();
-  virtual void v9();
-  virtual void v10();
-  virtual void v11();
-  virtual bool GetPropertyList(unsigned int id, PropList** out);  // +0x30
-};
 struct StrNode_s00b6_e3d0 : rbtree_node_base {
   unsigned int key;
   const wchar_t* val;
@@ -6559,8 +6531,10 @@ static Vec2* FUN_00b69bd0(Vec2* result, const Vec2* pt, const Vec2* a)
 }
 
 // @ 0x00b69cf0
-static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
+static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* pOut, Vec2* pOut2)
 {
+    Vec2* const& out = pOut;
+    Vec2* const& out2 = pOut2;
     if (ctx->CtxE30()) return 0;
     float r[6];
     r[0] = g_neg05; r[1] = g_neg05; r[2] = 0.0f; r[3] = g_half; r[4] = g_half; r[5] = gkOne;
@@ -7662,14 +7636,14 @@ struct IStarMgr_s00b6ca10 { __forceinline void* GetEmpireByID(int id) { return (
 struct IItem7c_s00b6ca10 {
     CA10_P4(k0) CA10_P4(k1) CA10_P4(k2) CA10_P4(k3) CA10_P4(k4) CA10_P4(k5) CA10_P4(k6)
     virtual void k70(); virtual void k74(); virtual void k78();
-    virtual void Apply(int a, int b);
+    virtual void Apply(int a, bool b);
 };
 struct IUIItem_s00b6ca10 {
     CA10_P4(l0) CA10_P4(l1)
     virtual void lA0(); virtual void lA4();
     virtual int Slot28();
     CA10_P4(l2) CA10_P4(l3) CA10_P4(l4) CA10_P4(l5) CA10_P4(l6)
-    virtual void Apply(int a, int b);
+    virtual void Apply(int a, bool b);
 };
 struct IObjA_s00b6ca10 {
     virtual void a00(); virtual void a04(); virtual void a08();
@@ -7685,7 +7659,7 @@ struct IObjA_s00b6ca10 {
     virtual void Apply(int a, int b);
     virtual void f80();
     virtual void* Slot84();
-    uint8_t pad88[0x128 - 0x88];
+    uint8_t pad88[0x128 - 4];
     IProfile_s00b6ca10* mpProfile;
 };
 struct cTool_s00b6ca10 {
@@ -7752,16 +7726,17 @@ __declspec(noinline) void __cdecl FUN_00b6ca10(Label* e, char flag, const Vec2* 
         VObj* pObj = (VObj*)P->mpA;
         LabelName text;
         const wchar_t* name = FUN_00b6baf0(&text, pObj)->c_str();
+        Obj* o = (Obj*)P->mpA;
         LabelColor color(FUN_00b677e0(pObj));
-        float value = FUN_00b685e0((Obj*)pObj);
+        float value = FUN_00b685e0(o);
         int level = FUN_00b682a0((Obj*)pObj);
         int number = FUN_00b67b90((Obj*)pObj);
-        if (FUN_00b69010(value, dt, (Obj_s00b6_8720*)e)) {
-            FUN_00b6a720(e, pos, flag, name, &color, level, number);
-            ok = true;
-        } else {
+        if (!FUN_00b69010(value, dt, (Obj_s00b6_8720*)e)) {
             FUN_00b686a0((int*)e->mpObj0);
             ok = false;
+        } else {
+            FUN_00b6a720(e, pos, flag, name, &color, level, number);
+            ok = true;
         }
     }
 
@@ -7770,9 +7745,10 @@ __declspec(noinline) void __cdecl FUN_00b6ca10(Label* e, char flag, const Vec2* 
 
     IObjA_s00b6ca10* m = P->mpA;
     bool show;
-    if (m && m->Mode() == 0x52aa6122 && m->mpProfile &&
-        m->mpProfile->mpAvatarProfile == ((ISpeciesMgr_s00b6ca10*)SP::GetSpeciesManagerInstance())->GetAvatarProfile() &&
-        m->mpProfile == (IProfile_s00b6ca10*)GetDesiredAvatarHerd((unsigned char)false)) {
+    IProfile_s00b6ca10* pr;
+    if (m && m->Mode() == 0x52aa6122 && (pr = m->mpProfile) != 0 &&
+        pr->mpAvatarProfile == ((ISpeciesMgr_s00b6ca10*)SP::GetSpeciesManagerInstance())->GetAvatarProfile() &&
+        (pr = m->mpProfile) == (IProfile_s00b6ca10*)GetDesiredAvatarHerd((unsigned char)false)) {
         show = true;
     } else {
         show = false;
@@ -7780,7 +7756,8 @@ __declspec(noinline) void __cdecl FUN_00b6ca10(Label* e, char flag, const Vec2* 
 
     P->mp8c->Apply(1, show);
 
-    IUIItem_s00b6ca10* item = P->mp90 ? (IUIItem_s00b6ca10*)P->mp90->Query(0xeeee8218) : 0;
+    IObjA_s00b6ca10* ui = P->mp90;
+    IUIItem_s00b6ca10* item = ui ? (IUIItem_s00b6ca10*)ui->Query(0xeeee8218) : 0;
     bool vis = ((item->Slot28() & 1) != 0) && !show;
     item->Apply(1, vis);
 }
@@ -8590,58 +8567,40 @@ cSPColorRGB& ColorMap::Index(const unsigned int& key)
 }
 
 // @ 0x00b6eee0
+// The inline array accessors of EA::Variant (GetElements / GetElementCount, declared without bodies in the header).
+struct ColorArrayItem { float r, g, b; };
+static __forceinline ColorArrayItem* VariantColors(const EA::Variant& v) {
+  return (ColorArrayItem*)((v.mFlags & 0x30) ? v.mPointer.mpData : (v.mTypeId ? (void*)&v : 0));
+}
+static __forceinline unsigned int VariantCount(const EA::Variant& v) {
+  return (v.mFlags & 0x30) ? v.mPointer.mElementCount : (v.mTypeId != 0);
+}
+
 __declspec(noinline) void InitColorManager()
 {
   if (g_translator == 0 || g_colorMap.mnSize == 0) {
-    PropList* list = 0;
-    PropMgr* pm = (PropMgr*)SP::PropertyManager();
-    if (list) {
-      PropList* t = list;
-      list = 0;
-      t->Release();
-    }
-    if (pm->GetPropertyList(0x5c770db7, &list) && list->HasProperty(0x5515ffd)) {
-      struct Prop {
-        char* data;
-        int pad[1];
-        unsigned int count;
-        int pad2;
-        unsigned short flags;
-        unsigned short has;
-      };
-      Prop* p = (Prop*)list->GetProperty(0x5515ffd);
-      Vec3* d;
-      unsigned int count;
-      if (p->flags & 0x30) {
-        d = (Vec3*)p->data;
-        count = p->count;
-      } else {
-        d = (Vec3*)(-(unsigned int)(p->has != 0) & (unsigned int)p);
-        count = (p->has != 0);
-      }
+    EA::AutoRefCount<SP::cPropertyList> list;
+    if (((SP::cPropertyManager*)SP::PropertyManager())->GetPropertyList(0x5c770db7, list.AsPPTypeParam()) && list->HasProperty(0x5515ffd)) {
+      const EA::Variant& prop = list->GetProperty(0x5515ffd);
+      ColorArrayItem* d = VariantColors(prop);
+      unsigned int count = VariantCount(prop);
       for (unsigned int i = 0; i < count; i++) {
-        Vec3 v = d[i];
         unsigned int k = 0x53dbcf1 + i;
-        cSPColorRGB& c = g_colorMap.Index(k);
-        c.x = v.x;
-        c.y = v.y;
-        c.z = v.z;
+        ColorArrayItem v = d[i];
+        *(ColorArrayItem*)&g_colorMap.Index(k) = v;
       }
     }
     g_slot01687968 = 0x53dbcf2;
     g_x156b018 = 0x53dbcf3;
-    {
-      SP::cString nm(0xcdf005ab, 0x53dbcf2, L"!!!Color 0");
-      ColorTranslator* t = new ("Simulator", 0, 0, 0, 0) ColorTranslator;
-      ColorTranslator* old = g_translator;
-      if (t != old) {
-        if (t) t->AddRef();
-        g_translator = t;
-        if (old) old->Release();
-      }
-      ((UIMgrHolder*)StatusDisplay())->GetMgr()->Register(g_translator);
+    SP::cString nm(0xcdf005ab, 0x53dbcf2, L"!!!Color 0");
+    ColorTranslator* t = new ("Simulator", 0, 0, 0, 0) ColorTranslator;
+    ColorTranslator* old = g_translator;
+    if (t != old) {
+      if (t) t->AddRef();
+      g_translator = t;
+      if (old) old->Release();
     }
-    if (list) list->Release();
+    ((UIMgrHolder*)StatusDisplay())->GetMgr()->Register(g_translator);
   }
 }
 

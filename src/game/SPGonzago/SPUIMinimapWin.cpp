@@ -25,6 +25,8 @@
 #include "EA/UTFWin/IWindow.h"
 #include "sse_helpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/AutoHandler.h"
+#include "EA/Messaging/Server.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
@@ -96,8 +98,8 @@ extern "C" double __cdecl cos(double);
 typedef unsigned int  u32;
 typedef unsigned char u8;
 struct cPaletteGrid;
-float g_15a4bfc;
-float g_15a4c00;
+float g_15a4bfc = 1.57079637f;
+float g_15a4c00 = 3.14159274f;
 float g_16a2024;
 float g_16a203c;
 float g_15a4cb8;
@@ -238,6 +240,7 @@ struct cPaletteGrid {
     void FUN_00e09d10();    // 0x00e09d10
     bool LayoutCells();     // 0x00e0a270 (declared bool: callers return its eax)
     bool AddPages(u32 count); // 0x00e0a680
+    float RemapX(float x, float y);         // 0x00e0aa80
 };
 struct cPaletteGrid2 {
     u8 pad00[4];
@@ -316,7 +319,6 @@ struct ObjC {                     // 0x24 bytes, ref-counted pointer at 0x14
 
     ObjC* FUN_00e0bdc0(const ObjC& o);                 // 0x00e0bdc0
 };
-double __fastcall FUN_00e0aa80(cPaletteGrid* ecx_this, void* edx, float a, float b);
 struct cSPUIMinimapWin {
     void* mp000;                                       // 0x000
     void* mpObj4;                                      // 0x004  object (vtable at +4)
@@ -346,7 +348,6 @@ struct cSPUIMinimapWin {
     UIWindowInterface* mpField98C;                     // 0x98c  ref-counted
 
     void  FUN_00e0b970();                              // 0x00e0b970
-    __forceinline float RemapX(float x, float y) { return ((float (__thiscall*)(void*, float, float))FUN_00e0aa80)(this, x, y); }
     char  ProjectCenter(float* p2, float* out, void* p4); // 0x00e0bcb0
     void  FUN_00e0be50();                              // 0x00e0be50
     u32   FUN_00e0b990(float* p2, int p3, void* p4, char p5); // 0x00e0b990
@@ -748,27 +749,36 @@ struct WinBase : CamBase1, IWin_s00e0_df70 {
 };
 struct MinimapWin;
 void __fastcall FUN_00e0b230(cPaletteGrid2* ecx_this, void* edx, ISlot* arg);
+struct RefMember {                                   // a counted pointer that starts out empty
+    IRef0* p;
+    RefMember() : p(0) {}
+};
 struct MinimapCamera : WinBase {
-    int f20c;                                        // +0x20c
-    int f210;                                        // +0x210
+    RefMember f20c;                                  // +0x20c
+    RefMember f210;                                  // +0x210
     virtual void AddRef();
     virtual void Release();
     virtual IWin_s00e0_df70* GetParent();
-    MinimapCamera() : f20c(0), f210(0) { ((void(__thiscall*)(void*))(*(void***)this)[0])(this); }
+    MinimapCamera() {}
     __forceinline void SetOwner(MinimapWin* w) { ((void (__thiscall*)(void*, ISlot*))FUN_00e0b230)(this, (ISlot*)w); }
 };
 void MinimapCamera::Release() { ((EA::UTFWin::Image*)this)->EA::UTFWin::Image::Release(); }
 __forceinline void* operator new(unsigned int n, int align, const char* name, void* allocator) { return AllocAligned(n, align, name, (EA::Allocator::ICoreAllocator*)allocator); }
 typedef void (__thiscall *VSlot)(void*);
 static __forceinline void CallSlot(void* p, int i) { ((VSlot)(*(void***)p)[i])(p); }
+template<typename T> static __forceinline void AssignRef(T*& slot, T* value)
+{
+    T* old = slot;
+    if (value != old) {
+        if (value) value->AddRef();
+        slot = value;
+        if (old) old->Release();
+    }
+}
 struct MinimapWin : MinimapVt, IWin_s00e0_df70 {
     char pad_008[0x214 - 8];
     char handler[0x10];             // +0x214  EA::Messaging::AutoHandler
-    void* msgServer;                // +0x224
-    void* handlerPtr;               // +0x228
-    const unsigned* msgTable;       // +0x22c
-    int msgCount;                   // +0x230
-    int m234;                       // +0x234
+    EA::Messaging::AutoHandler mMessages;   // +0x224
     char pad_238;
     unsigned char squareRaster;     // +0x239
     char pad_23a[2];
@@ -958,7 +968,7 @@ struct MinimapWin_s00e0_d100 {
     float mScale;                       // +0x350
 
     __forceinline bool ProjectCenter(const Vector3* pos, Vec2* out, int flag) { return ((cSPUIMinimapWin*)this)->ProjectCenter((float*)pos, (float*)out, (void*)flag) != 0; }
-    __forceinline float RemapX(float x, float y) { return ((float (__thiscall*)(void*, float, float))FUN_00e0aa80)(this, x, y); }
+    __forceinline float RemapX(float x, float y) { return ((cPaletteGrid*)this)->RemapX(x, y); }
     bool DrawCameraArrow(RenderContext* ctx, int unused);  // 0x00e0d2e0 (MinimapWin::DrawCameraArrow)
 };
 static __forceinline float WrapNearest(float x, float ref) {
@@ -1002,7 +1012,7 @@ struct IMinimapIcon {                    // vtable slots used by this slice
     virtual void s70();                  // +0x70
     virtual void s74();                  // +0x74
     virtual void s78();                  // +0x78
-    virtual void s7c(int a, int b);      // +0x7c set visible
+    virtual void s7c(int a, bool b);     // +0x7c set visible
     virtual void s80();                  // +0x80
     virtual void s84();                  // +0x84
     virtual void s88();                  // +0x88
@@ -2089,42 +2099,42 @@ void __cdecl FUN_00e0a9a0(const Vector3* p, u32 a, u32 b)
 // @ 0x00e0a9e0
 double __fastcall FUN_00e0a9e0(cPaletteGrid* ecx_this, void* edx, float a, float b)
 {
-    float s = ecx_this->m218 * b;
-    int i = (int)s;
-    if (s < (float)i)
-        i--;
+    int i = SseFloorToInt(ecx_this->m218 * b);
     if (i < 0)
         i = 0;
     else if (i > 0x80)
         i = 0x80;
-    int range = (int)((0u - (u32)(ecx_this->m239 != 0)) & 0xffffff80u) + 0x100;
-    double p = (double)(u32)ecx_this->mPal[i];
-    double r = (double)range;
-    return (((double)ecx_this->m21C * (double)a - p) * r) / (r - (p + p)) * (double)ecx_this->m220;
+    float p = (float)ecx_this->mPal[i];
+    int range;
+    if (ecx_this->m239)
+        range = 0x80;
+    else
+        range = 0x100;
+    return (ecx_this->m21C * a - p) * range / (range - (p + p)) * ecx_this->m220;
 }
 
 // @ 0x00e0aa80
-__declspec(noinline) double __fastcall FUN_00e0aa80(cPaletteGrid* ecx_this, void* edx, float a, float b)
+__declspec(noinline) float cPaletteGrid::RemapX(float x, float y)
 {
-    float s = ecx_this->m218 * b;
-    int i = (int)s;
-    if (s < (float)i)
-        i--;
+    int i = SseFloorToInt(m218 * y);
     if (i < 0)
         i = 0;
     else if (i > 0x80)
         i = 0x80;
-    int range = (int)((0u - (u32)(ecx_this->m239 != 0)) & 0xffffff80u) + 0x100;
-    double p = (double)(u32)ecx_this->mPal[i];
-    double r = (double)range;
-    return (p + ((r - (p + p)) * (double)ecx_this->m21C * (double)a) / r) * (double)ecx_this->m220;
+    float p = (float)mPal[i];
+    int range;
+    if (m239)
+        range = 0x80;
+    else
+        range = 0x100;
+    return (p + (range - (p + p)) * m21C * x / range) * m220;
 }
 
 // @ 0x00e0ab30
 bool __fastcall FUN_00e0ab30(cPaletteGrid* ecx_this, void* edx, float a, float b, u8* out)
 {
-    if (FUN_00e0aa80(ecx_this, edx, 0.0, b) <= (double)a) {
-        if ((double)a < FUN_00e0aa80(ecx_this, edx, (float)ecx_this->m23C, b)) {
+    if (ecx_this->RemapX(0.0, b) <= (double)a) {
+        if ((double)a < ecx_this->RemapX((float)ecx_this->m23C, b)) {
             *out = 1;
             return false;
         }
@@ -2146,24 +2156,19 @@ bool __fastcall FUN_00e0abc0(cPaletteGrid* ecx_this, void* edx, u32 a, u32 b, u3
     return true;
 }
 
+struct cMinimapDirection { float x, y, z; };
 // @ 0x00e0abe0
-void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, float a, float b, float c, char d)
+void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, cMinimapDirection v, char d)
 {
-    double ang = (double)g_15a4bfc - atan2((double)b, (double)a);
+    double ang = g_15a4bfc - atan2(v.y, v.x);
     float fa = (float)ang;
-    double sph = atan2((double)c, sqrt((double)a * (double)a + (double)b * (double)b));
-    float fv = (float)sph;
+    double len = (double)v.x * (double)v.x;
+    len += (double)v.y * (double)v.y;
+    float fv = (float)atan2((double)v.z, sqrt(len));
 
-    if (d != 0 || fv < ecx_this->m998) {
+    if (d != 0 || fv < ecx_this->m998)
         ecx_this->m998 = fv;
-        if (d != 0) {
-            ecx_this->m990 = fa;
-            ecx_this->m9A0 = fa;
-            ecx_this->m994 = fa;
-            return;
-        }
-    }
-    if (fv > ecx_this->m99C) {
+    if (d != 0 || fv > ecx_this->m99C) {
         ecx_this->m99C = fv;
         if (d != 0) {
             ecx_this->m990 = fa;
@@ -2180,7 +2185,7 @@ void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, float a, float b
     }
     if (fa < ecx_this->m990)
         ecx_this->m990 = fa;
-    else if (fa > ecx_this->m994)
+    if (fa > ecx_this->m994)
         ecx_this->m994 = fa;
 }
 
@@ -2570,7 +2575,7 @@ char cSPUIMinimapWin::ProjectCenter(float* p2, float* pOut, void* p4)
         MapPos_e0bcb0& out = *(MapPos_e0bcb0*)pOut;
         out = ((MapPos_e0bcb0 (__cdecl*)(void*, float*, float*, float*, float, void*))FUN_00e0b580)(sphere->GetMapSet(), p2, mVec338, mVec344, mF350, p4);
         out[1] *= (float)mI240;
-        out[0] = RemapX((float)mI23C * out[0], out[1]);
+        out[0] = ((cPaletteGrid*)this)->RemapX((float)mI23C * out[0], out[1]);
         return 1;
     }
     return 0;
@@ -3536,36 +3541,37 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
     return true;
 }
 
+// By value: retail keeps the offset's two components in registers of their own.
+static __forceinline void OffsetRectangle(UIRectangleF& rectangle, UIPoint offset) { rectangle.Offset(offset.x, offset.y); }
+
 // @ 0x00e0d100
 void cMinimapOverlay::DrawIcon(void* pWindow, float angle, void* pOwner)
 {
-    if (!mpIcon) return;
-    if (angle == 0.0f) {
-        ResetWindowScale((UIWindowInterface*)pWindow);
-    } else {
+    if (!mpIcon)
+        return;
+    if (angle != 0.0f) {
         void* pMode = ((IAppModeTag_s00e0_d100*)SP::App())->GetModeTag();
         ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)pOwner, mpIcon, 0);
         mWindow.sec(mpIcon);
-        const float* pQuad = mpIcon->s38();
-        float quad[4];
-        quad[0] = pQuad[0];
-        quad[1] = pQuad[1];
-        quad[2] = pQuad[2];
-        quad[3] = pQuad[3];
+        UIRectangleF quad(*(const UIRectangleF*)mpIcon->s38());
         float s = sinf(angle);
         float c = cosf(angle);
-        float r = ((uint32_t)pMode == (uint32_t)&g_minimapModeRotating) ? g_iconRadiusAlt : g_iconRadius;
-        quad[0] = quad[0] - r * c;
-        quad[1] = quad[1] - r * s;
-        quad[2] = quad[2] - r * c;
-        quad[3] = quad[3] - r * s;
-        mpIcon->s6c(quad);
+        if (pMode == (void*)&g_minimapModeRotating) {
+            const UIPoint offset(-g_iconRadiusAlt * c, -g_iconRadiusAlt * s);
+            OffsetRectangle(quad, offset);
+        } else {
+            const UIPoint offset(-g_iconRadius * c, -g_iconRadius * s);
+            OffsetRectangle(quad, offset);
+        }
+        mpIcon->s6c(&quad.l);
         AnchorWindowToWindow_00807340((UIWindowInterface*)mpIcon, (UIWindowInterface*)pWindow, 0x300, 0);
-        angle = angle - g_iconAngleOffset;
-        float q2[4] = { 0.0f, 0.0f, 1.0f, angle };
-        SetWindowRotation((UIWindowInterface*)mpIcon, (const F4*)q2);
-        if ((uint32_t)pMode != (uint32_t)&g_minimapModeRotating)
+        angle -= g_iconAngleOffset;
+        F4 rot = { 0.0f, 0.0f, 1.0f, angle };
+        SetWindowRotation((UIWindowInterface*)mpIcon, &rot);
+        if (pMode != (void*)&g_minimapModeRotating)
             SetWindowScale_00808210((UIWindowInterface*)pWindow, g_iconScale);
+    } else {
+        ResetWindowScale((UIWindowInterface*)pWindow);
     }
     mpIcon->s7c(1, angle != 0.0f);
 }
@@ -3587,14 +3593,14 @@ uint32_t cMinimapOverlay::OnTick()
                 pIcon = pGroup->s10()->sf0(key + 1, 1);
                 if (pIcon && !mIconsHidden) {
                     if (now > p->mTime) {
-                        pIcon->s7c(1, 0);
+                        pIcon->s7c(1, false);
                         if (now > p->mTime + 1.0f) {
                             pIcon->s10()->se0(pIcon);
                             pIcon = 0;
                             p->mState = 0;
                         }
                     } else if ((pIcon->s28() & 1) == 0) {
-                        pIcon->s7c(1, 1);
+                        pIcon->s7c(1, true);
                     }
                 }
             }
@@ -3944,63 +3950,47 @@ void MinimapWin::Update()
     }
 }
 
+struct IconPtr {                                            // counted pointer to the loaded icon
+    IRef0* p;
+    IconPtr() : p(0) {}
+    ~IconPtr() { if (p) p->Release(); }
+    void Reset() { if (p) { IRef0* old = p; p = 0; old->Release(); } }
+    IRef0** Put() { Reset(); return &p; }
+};
 // @ 0x00e0e840
 void MinimapWin::build_edge_offsets()
 {
-    int n = squareRaster ? 0x80 : 0x100;
+    unsigned n = squareRaster ? 0x80 : 0x100;
     memset(edge, 0, 0x81);
     unsigned key[3];
     key[0] = 0x361f52ed;
     key[1] = 0x03e421ed;
     key[2] = 0;
-    IRef0* ptr = 0;
+    IconPtr ptr;
     ResMgr* mgr = (ResMgr*)SP::ResourceManager();
-    {
-        IRef0* t = ptr;
-        if (t) { ptr = 0; t->Release(); }
-    }
-    if (mgr->Get(key, &ptr, 0, 0, 0, 0)) {
+    if (mgr->Get(key, ptr.Put(), 0, 0, 0, 0)) {
         int w, h;
         unsigned char* data;
-        // ptr's secondary interface (+0x18) reports width, height and the pixel data
-        ImgInfo* ii = (ImgInfo*)((char*)ptr + 0x18);
+        // the icon's secondary interface (+0x18) reports width, height and the pixel data
+        ImgInfo* ii = (ImgInfo*)((char*)ptr.p + 0x18);
         ii->GetInfo(&w, &h, &data);
         int stride = w * 4;
-        if (w * 2 > n)
-            w = (unsigned)n >> 1;
+        if (w * 2 > (int)n)
+            w = n >> 1;
         if (h * 2 > 0x80)
             h = 0x40;
-        if (h > 0) {
-            unsigned char* d0 = edge;
-            unsigned char* d1 = &edge[0x7f];
-            unsigned char* row = data;
-            int rows = h;
-            do {
-                int j = 0;
-                if (w > 0) {
-                    const unsigned char* px = row + 3;
-                    do {
-                        if (*px != 0)
-                            break;
-                        (*d0)++;
-                        (*d1)++;
-                        j++;
-                        px += 4;
-                    } while (j < w);
-                }
-                row += stride;
-                d0++;
-                d1--;
-                rows--;
-            } while (rows != 0);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (data[x * 4 + 3] != 0)
+                    break;
+                edge[y]++;
+                edge[0x7f - y]++;
+            }
+            data += stride;
         }
         edge[0x80] = edge[0x7f];
     }
-    {
-        IRef0* t = ptr;
-        if (t) { ptr = 0; t->Release(); }
-        if (ptr) ptr->Release();
-    }
+    ptr.Reset();
 }
 
 // @ 0x00e0e9a0
@@ -4090,6 +4080,19 @@ extern "C" int __fastcall FUN_00e0ea40(char* self, int edx_unused, int a4)
     return t1038;
 }
 
+inline void EA::Messaging::AutoHandler::AddHandler(EA::Messaging::Server* server, EA::Messaging::IHandler* handler, unsigned int const* ids, unsigned int count)
+{
+    mpServer = server;
+    mpHandler = handler;
+    mpIdArray = (unsigned int*)ids;
+    mnIdArrayCount = count;
+    mnPriority = 0;
+    if (server && handler) {
+        for (unsigned int i = 0; i < count; i++)
+            server->AddHandler(handler, ids[i]);
+    }
+}
+
 // @ 0x00e0eab0
 bool MinimapWin::Init()
 {
@@ -4133,19 +4136,18 @@ bool MinimapWin::Init()
     m268 = 0;
     m26c = 0;
     bool ok = Initialize();
-    IWin_s00e0_df70* sub = (IWin_s00e0_df70*)((char*)this + 4);   // IWindow subobject (no null test)
     {
         float r[4];
         r[0] = 0.0f;
         r[1] = 0.0f;
         r[2] = (float)width;
         r[3] = (float)height;
-        sub->SetArea(r);
+        SetArea(r);
     }
     build_edge_offsets();
     m35c |= 4;
-    sub->f43(0);
-    sub->f23(-1);
+    f43(0);
+    f23(-1);
     m360 = 0xf000;
     {
         Layout* lay = (Layout*)new(g_147fb90, 0, 0, 0, 0) cSPUILayout();
@@ -4159,48 +4161,22 @@ bool MinimapWin::Init()
     if (((cSPUILayout*)mLayout)->Init(g_147fb74, 0x40464100, 1, 0x5b598fa))
         ((cSPUILayout*)mLayout)->SetVisibility(0);
     {
-        IRef0* nw = (IRef0*)GetImageFromLayout_008061c0((cSPUILayout*)mLayout, 0x5e51b82);
-        IRef0* old = mIconImage;
-        if (nw != old) {
-            if (nw) CallSlot(nw, 0);
-            mIconImage = nw;
-            if (old) CallSlot(old, 1);
-        }
+        cSPUILayout* layout = (cSPUILayout*)mLayout;
+        AssignRef(mIconImage, (IRef0*)GetImageFromLayout_008061c0(layout, 0x5e51b82));
     }
     {
-        IRef0* nw = (IRef0*)GetImageFromLayout_008061c0((cSPUILayout*)mLayout, 0x67b4af8);
-        IRef0* old = mRoadIcon;
-        if (nw != old) {
-            if (nw) CallSlot(nw, 0);
-            mRoadIcon = nw;
-            if (old) CallSlot(old, 1);
-        }
+        cSPUILayout* layout = (cSPUILayout*)mLayout;
+        AssignRef(mRoadIcon, (IRef0*)GetImageFromLayout_008061c0(layout, 0x67b4af8));
     }
     {
-        IRef0* nw = (IRef0*)GetImageFromLayout_008061c0((cSPUILayout*)mLayout, 0x67b4ad8);
-        IRef0* old = mMapImage;
-        if (nw != old) {
-            if (nw) CallSlot(nw, 0);
-            mMapImage = nw;
-            if (old) CallSlot(old, 1);
-        }
+        cSPUILayout* layout = (cSPUILayout*)mLayout;
+        AssignRef(mMapImage, (IRef0*)GetImageFromLayout_008061c0(layout, 0x67b4ad8));
     }
-    {
-        MsgServer* srv = (MsgServer*)SP::MessageServer();
-        void* h = handler;
-        msgServer = srv;
-        handlerPtr = h;
-        msgTable = g_147f678;
-        msgCount = 0x12;
-        m234 = 0;
-        if (srv && h) {
-            for (unsigned i = 0; i < 0x48; i += 4)
-                srv->Register(handler, *(const unsigned*)((const char*)g_147f678 + i));
-        }
-    }
-    SPUIHelpers_SetWindowSPMaterial(sub, g_147fb4c, 0);
-    sub->f31(0x400, 1);
+    mMessages.AddHandler(SP::MessageServer(), (EA::Messaging::IHandler*)handler, g_147f678, 0x12);
+    SPUIHelpers_SetWindowSPMaterial(this, g_147fb4c, 0);
+    f31(0x400, 1);
     MinimapCamera* cam = new(4, g_147fb38, GetDefaultAllocator_009512c0()) MinimapCamera();
+    if (cam) cam->AddRef();
     cam->SetOwner(this);
     IWin_s00e0_df70* csub = (IWin_s00e0_df70*)((char*)cam + 4);
     {
@@ -4212,7 +4188,7 @@ bool MinimapWin::Init()
         csub->SetArea(r);
     }
     csub->f20(0x6c53765);
-    sub->AddChild(csub);
+    AddChild(csub);
     {
         IRef0* old = mCamera;
         IRef0* nw = (IRef0*)cam;

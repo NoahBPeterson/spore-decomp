@@ -1439,19 +1439,20 @@ bool Execute(cPlanet* planet)
 {
     if (planet->FUN_00c713e0()->instanceID == 0)
         return false;
-    ResourceKey key = *planet->FUN_00c713e0();
-    uint32_t group = (key.groupID & 0xe0ff28ff) | 0x2800;
-    key.typeID = 0;
-    if (!PropertyManager()->HasKey(key.instanceID, group))
+    ResourceKey planetKey = *planet->FUN_00c713e0();
+    planetKey.typeID = 0;
+    ResourceKey scriptKey = planetKey;
+    scriptKey.groupID = (scriptKey.groupID & 0xe0ff28ff) | 0x2800;
+    if (!PropertyManager()->HasKey(scriptKey.instanceID, scriptKey.groupID))
         return false;
     intrusive_ptr<EA::COM::IUnknown32_s00c8_30f0> h1;
-    PropertyManager()->QueryObject(key.instanceID, group, h1.reset_out());
+    PropertyManager()->QueryObject(scriptKey.instanceID, scriptKey.groupID, h1.reset_out());
     intrusive_ptr<EA::COM::IUnknown32_s00c8_30f0> h2;
     PropertyManager()->QueryObject(0x752f1cd8, 0x40842000, h2.reset_out());
     if (h1.mpObject && h2.mpObject) {
         ResourceKey k1 = { 0, 0, 0 };
-        ResourceKey k2 = { 0, 0, 0 };
         bool b1 = GetPropertyAsKey((cPropertyList*)h1.mpObject, 0xf9efbb, k1);
+        ResourceKey k2 = { 0, 0, 0 };
         bool b2 = GetPropertyAsKey((cPropertyList*)h2.mpObject, 0xf9efbb, k2);
         if (b1 && b2 && k1.instanceID != k2.instanceID)
             return true;

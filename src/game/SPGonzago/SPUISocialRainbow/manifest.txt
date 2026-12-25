@@ -19,3 +19,4 @@
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?sBltTileCircular@@YAXAAVDraw2D@UTFWin@EA@@MMMIIMMPAVImage@23@M@Z  00e31d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?StartDrain@cSPUISocialRainbow@@QAEXHMM@Z  00e32460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?Stop@cSPUISocialRainbow@@QAEXH@Z  00e324f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ??0Rainbow_00e330c0@@QAE@XZ  00e330c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

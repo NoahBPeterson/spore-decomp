@@ -4299,6 +4299,32 @@ void Vector20::insert(Element20* pos, const Element20* value)
 }
 }  // namespace SP
 
+struct Direction_00b7e840 { float x, y, z; };
+// Texel coordinates on a cube face, clamped at the face edge.
+struct CubeTexel_00b7e840 { int x, y, face; };
+static __forceinline CubeTexel_00b7e840 DirectionToCubeTexel(const Direction_00b7e840& dir, int size, float half)
+{
+  const float ax = fabsf(dir.x);
+  const float ay = fabsf(dir.y);
+  const float az = fabsf(dir.z);
+  CubeTexel_00b7e840 texel;
+  if (az >= ax && az >= ay) {
+    texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+    texel.face = (dir.z >= 0.0f) ? 0 : 1;
+  } else if (ay >= ax) {
+    texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+    texel.face = (dir.y >= 0.0f) ? 4 : 5;
+  } else {
+    texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+    texel.face = (dir.x >= 0.0f) ? 2 : 3;
+  }
+  if (texel.x == size) texel.x = size - 1;
+  if (texel.y == size) texel.y = size - 1;
+  return texel;
+}
 // @ 0x00b88590
 namespace SP {
 uint32_t cPlanetModel_s00b8_7dc0::GetCellValue(const RwVector3* dir)
@@ -4307,34 +4333,8 @@ uint32_t cPlanetModel_s00b8_7dc0::GetCellValue(const RwVector3* dir)
     mContinentMapDirty = false;
     ComputeContinents();
   }
-
-  float x = dir->x;
-  float y = dir->y;
-  float z = dir->z;
-  float ax = (float)fabs((double)x);
-  float ay = (float)fabs((double)y);
-  float az = (float)fabs((double)z);
-
-  int u;
-  int v;
-  int face;
-  if (az >= ax && az >= ay) {
-    u = (int)((x / z + 1.0f) * 64.0f);
-    v = (int)((y / az + 1.0f) * 64.0f);
-    face = z < 0.0f ? 1 : 0;
-  } else if (ay >= ax) {
-    u = (int)((z / y + 1.0f) * 64.0f);
-    v = (int)((x / ay + 1.0f) * 64.0f);
-    face = y < 0.0f ? 5 : 4;
-  } else {
-    u = (int)((y / x + 1.0f) * 64.0f);
-    v = (int)((z / ax + 1.0f) * 64.0f);
-    face = x < 0.0f ? 3 : 2;
-  }
-
-  if (u == 0x80) u = 0x7f;
-  if (v == 0x80) v = 0x7f;
-  unsigned int index = (unsigned int)(((face << 7) + v) << 7) + (unsigned int)u;
+  const CubeTexel_00b7e840 texel = DirectionToCubeTexel(*(const Direction_00b7e840*)dir, 128, 64.0f);
+  unsigned int index = (unsigned int)((texel.face * 128 + texel.y) * 128 + texel.x);
   const uint16_t* cellWords = (const uint16_t*)mContinentMap;
   return cellWords[index * 2 + 1] & 0x3ff;
 }
@@ -5269,32 +5269,6 @@ struct cPlanetModel_s00b7e840 {
   uint32_t* mContinentMap;   // +0x4c
   uint32_t __thiscall GetAverageRadius(float* p);
 };
-struct Direction_00b7e840 { float x, y, z; };
-// Texel coordinates on a cube face, clamped at the face edge.
-struct CubeTexel_00b7e840 { int x, y, face; };
-static __forceinline CubeTexel_00b7e840 DirectionToCubeTexel(const Direction_00b7e840& dir, int size, float half)
-{
-  const float ax = fabsf(dir.x);
-  const float ay = fabsf(dir.y);
-  const float az = fabsf(dir.z);
-  CubeTexel_00b7e840 texel;
-  if (az >= ax && az >= ay) {
-    texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
-    texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
-    texel.face = (dir.z >= 0.0f) ? 0 : 1;
-  } else if (ay >= ax) {
-    texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
-    texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
-    texel.face = (dir.y >= 0.0f) ? 4 : 5;
-  } else {
-    texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
-    texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
-    texel.face = (dir.x >= 0.0f) ? 2 : 3;
-  }
-  if (texel.x == size) texel.x = size - 1;
-  if (texel.y == size) texel.y = size - 1;
-  return texel;
-}
 // @ 0x00b7e840
 uint32_t __thiscall cPlanetModel_s00b7e840::GetAverageRadius(float* p)
 {

@@ -13,3 +13,4 @@
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?D3D9GetTextureStageState@EmbeddedStateView@@QAEHH@Z  011ee870  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?D3D9HasTextureStageState@EmbeddedStateView@@QAEXHHH@Z  011eea30  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?CompiledState_D3D9InitializePair@@YAXPAX0@Z  011ef6f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?CompiledState_D3D9Initialize@@YAPAVCompiledState@graphics@rw@@PAPAV123@PBUState_s011eec00@@1@Z  011eef30  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

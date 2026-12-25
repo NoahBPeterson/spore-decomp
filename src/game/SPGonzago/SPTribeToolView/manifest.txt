@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPTribeToolView.cpp  ?UpdateModel@cTribe_s00c9_a080@SP@@QAEXXZ  00c91a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeToolView.cpp  ?MakeView@cTribeToolView_s00e9_2ca0@@QAEPAVcSpatialObjectView@@PAX@Z  00e93380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

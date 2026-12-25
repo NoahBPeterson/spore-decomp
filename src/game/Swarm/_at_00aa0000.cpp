@@ -94,7 +94,6 @@ extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
 static const float g_minf = 10000.0f;           // 0x13f0620
 static const float g_maxf = -10000.0f;           // 0x1418f90
-extern "C" const float  g_half;           // 0x1565420
 static const double g_neg_one = -1.0;        // 0x1454410
 
 // ---- items of slice s00aa0030 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -134,7 +133,6 @@ extern "C" const float  g_vec_b[3];       // 0x1678f20
 // 0x13f0620
 // 0x1418f90
 extern "C" const uchar  g_ident_mat[0x30]; // 0x1679010
-extern "C" const float  g_half;           // 0x1565420
 // 0x1454410
 struct GObj {
     // 0x000 vtable ptr

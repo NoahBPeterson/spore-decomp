@@ -5,3 +5,4 @@
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ?GetArgs@WStringHolder@@QAEPAUWStr6@@XZ  0092b6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ?Set@SplitBase@@QAEXPBF@Z  0092c0c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ?Set@SplitBase@@QAEXPBD@Z  0092c130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACommandLine.cpp  ?FUN_0092b4d0@@YAXPAUWStr6@@0@Z  0092b4d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

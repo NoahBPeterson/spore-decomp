@@ -998,7 +998,7 @@ struct SnapshotWrap {
     void PushThreeJobs(int a0, int a1, int a2, int a3, float a4, float a5,
                        float a6, float a7, int a8, char a9, char a10,
                        int a11, int a12, int a13);          // @ 0x0076d6e0
-    void Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag); // @ 0x0076da50
+    void Effects_PrepareRender(cRenderTargetRectID rect, PrepOut* out, bool flag); // @ 0x0076da50
 };
 struct CameraOps {
     char    pad00[0x78];
@@ -1450,22 +1450,24 @@ void __cdecl BeginThumbRenderPass()
         *(int*)((int)gpActiveCamera + 0x40) != 0) {
         float f1 = g_13eb1bc / (float)*(unsigned short*)(*(int*)((int)gpActiveCamera + 0x40) + 0xc);
         float f2 = g_1485720 / (float)*(unsigned short*)(*(int*)((int)gpActiveCamera + 0x40) + 0xe);
-        g_spClipMatrixB[0] = g_16f8bec * f1 + g_spClipMatrixB[0];
-        g_worldT[0] = g_16f8bec * f1 + g_worldT[0];
-        g_16f8bf0 = g_16f8bfc * f1 + g_16f8bf0;
-        g_16f8c74 = g_16f8bfc * f1 + g_16f8c74;
-        g_16f8c00 = g_16f8c0c * f1 + g_16f8c00;
-        g_16f8c78 = g_16f8c0c * f1 + g_16f8c78;
-        g_16f8c10 = g_16f8c1c * f1 + g_16f8c10;
-        g_16f8c7c = g_16f8c1c * f1 + g_16f8c7c;
-        g_16f8be4 = g_16f8bec * f2 + g_16f8be4;
-        g_16f8c80 = g_16f8bec * f2 + g_16f8c80;
-        g_16f8bf4 = g_16f8bfc * f2 + g_16f8bf4;
-        g_16f8c84 = g_16f8bfc * f2 + g_16f8c84;
-        g_16f8c04 = g_16f8c0c * f2 + g_16f8c04;
-        g_16f8c88 = g_16f8c0c * f2 + g_16f8c88;
-        g_16f8c14 = g_16f8c1c * f2 + g_16f8c14;
-        g_16f8c8c = g_16f8c1c * f2 + g_16f8c8c;
+        // Shift the view-projection matrix by (f1, f2): add w times the offset to x and y,
+        // then do the same to its transposed copy.
+        g_spClipMatrixB[0] += g_spClipMatrixB[3] * f1;
+        g_spClipMatrixB[4] += g_spClipMatrixB[7] * f1;
+        g_spClipMatrixB[8] += g_spClipMatrixB[11] * f1;
+        g_spClipMatrixB[12] += g_spClipMatrixB[15] * f1;
+        g_spClipMatrixB[1] += g_spClipMatrixB[3] * f2;
+        g_spClipMatrixB[5] += g_spClipMatrixB[7] * f2;
+        g_spClipMatrixB[9] += g_spClipMatrixB[11] * f2;
+        g_spClipMatrixB[13] += g_spClipMatrixB[15] * f2;
+        g_worldT[0] += g_spClipMatrixB[3] * f1;
+        g_worldT[1] += g_spClipMatrixB[7] * f1;
+        g_worldT[2] += g_spClipMatrixB[11] * f1;
+        g_worldT[3] += g_spClipMatrixB[15] * f1;
+        g_worldT[4] += g_spClipMatrixB[3] * f2;
+        g_worldT[5] += g_spClipMatrixB[7] * f2;
+        g_worldT[6] += g_spClipMatrixB[11] * f2;
+        g_worldT[7] += g_spClipMatrixB[15] * f2;
     }
 }
 

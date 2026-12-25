@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a424e0  135  cAudioSystem::UpdateAndTestRunTimePolyphonyForSound (/O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast): register allocation only - original reloads `count` once at the switch merge (`mov esi,[esp+0x20]` at 0x00a425c3) while ours sinks the copy into the two case arms and folds the default/else merge (size 356 vs 344); equiv WEAK (347 valid, 12.4% coverage, no mismatch)

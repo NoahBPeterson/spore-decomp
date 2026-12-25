@@ -16,6 +16,7 @@ typedef EA::Allocator::FixedAllocatorBase::Chunk Chunk;
 using EA::UTFWin::IRenderable;
 #include "EA/UTFWin/DisplayListEntry.h"
 #include "EA/RectT.h"
+#include "EA/Point2DT.h"
 struct RectF;
 typedef EA::UTFWin::DisplayListEntry::RenderData RenderData;
 
@@ -293,10 +294,10 @@ using EA::TileSource;
 void DrawClippedRect(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pRect, void* pObj, RectF_s0095_c260 const* pDst);
 void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, void* pObj,
                   RectF_s0095_c260 const* pClip);
-extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy,
-                  float offx, float offy) throw(...);
+extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj,
+                  EA::Point2DT<float> scale, EA::Point2DT<float> offset) throw(...);
 extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
-                  float sx, float sy, float offx, float offy) throw(...);
+                  EA::Point2DT<float> scale, EA::Point2DT<float> offset) throw(...);
 void FUN_0095c800(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
                   float sx, float offx);
 void FUN_0095c920(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
@@ -368,64 +369,54 @@ void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
 }
 
 // @ 0x0095c420
-extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy, float offx, float offy) throw(...)
+extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, EA::Point2DT<float> scale, EA::Point2DT<float> offset) throw(...)
 {
-  float w = (float)pObj->mWidth * sx;
-  float h = (float)pObj->mHeight * sy;
+  float w = (float)pObj->mWidth * scale.x;
+  float h = (float)pObj->mHeight * scale.y;
   if (1.0f > w || 1.0f > h) return;
-  if (offx > 0.0f) {
-    offx = offx - (float)ceil((double)(offx / w)) * w;
-  } else if (offx <= w) {
-    offx = (float)iat_floor((double)-(offx / w)) * w + offx;
+  if (offset.x > 0.0f) {
+    offset.x = offset.x - (float)ceil((double)(offset.x / w)) * w;
+  } else if (offset.x <= w) {
+    offset.x = (float)iat_floor((double)-(offset.x / w)) * w + offset.x;
   }
-  if (offy > 0.0f) {
-    offy = offy - (float)ceil((double)(offy / h)) * h;
-  } else if (offy <= h) {
-    offy = (float)iat_floor((double)-(offy / h)) * h + offy;
+  if (offset.y > 0.0f) {
+    offset.y = offset.y - (float)ceil((double)(offset.y / h)) * h;
+  } else if (offset.y <= h) {
+    offset.y = (float)iat_floor((double)-(offset.y / h)) * h + offset.y;
   }
-  float y = pDst->mTop + offy;
-  if (y < pDst->mBottom) {
-    do {
-      float x = pDst->mLeft + offx;
-      while (x < pDst->mRight) {
-        float nx = x + w;
-        RectF_s0095_c260 tile(x, y, nx, y + h);
-        DrawClippedRect(pRenderer, &tile, pObj, pDst);
-        x = nx;
-      }
-      y += h;
-    } while (y < pDst->mBottom);
+  EA::Point2DT<float> start(pDst->mLeft + offset.x, pDst->mTop + offset.y);
+  for (float y = start.y; y < pDst->mBottom; y += h) {
+    for (float x = start.x; x < pDst->mRight; x += w) {
+      RectF_s0095_c260 tile(x, y, x + w, y + h);
+      DrawClippedRect(pRenderer, &tile, pObj, pDst);
+    }
   }
 }
 
 // @ 0x0095c5f0
-extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float sx, float sy, float offx, float offy) throw(...)
+extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, EA::Point2DT<float> scale, EA::Point2DT<float> offset) throw(...)
 {
-  float w = ((pUV->mRight - pUV->mLeft) * (float)pObj->mWidth) * sx;
-  float h = ((pUV->mBottom - pUV->mTop) * (float)pObj->mHeight) * sy;
+  float uvW = pUV->mRight - pUV->mLeft;
+  float uvH = pUV->mBottom - pUV->mTop;
+  float w = uvW * (float)pObj->mWidth * scale.x;
+  float h = uvH * (float)pObj->mHeight * scale.y;
   if (1.0f > w || 1.0f > h) return;
-  if (offx > 0.0f) {
-    offx = offx - (float)ceil((double)(offx / w)) * w;
-  } else if (offx <= w) {
-    offx = (float)iat_floor((double)-(offx / w)) * w + offx;
+  if (offset.x > 0.0f) {
+    offset.x = offset.x - (float)ceil((double)(offset.x / w)) * w;
+  } else if (offset.x <= w) {
+    offset.x = (float)iat_floor((double)-(offset.x / w)) * w + offset.x;
   }
-  if (offy > 0.0f) {
-    offy = offy - (float)ceil((double)(offy / h)) * h;
-  } else if (offy <= h) {
-    offy = (float)iat_floor((double)-(offy / h)) * h + offy;
+  if (offset.y > 0.0f) {
+    offset.y = offset.y - (float)ceil((double)(offset.y / h)) * h;
+  } else if (offset.y <= h) {
+    offset.y = (float)iat_floor((double)-(offset.y / h)) * h + offset.y;
   }
-  float y = pDst->mTop + offy;
-  if (y < pDst->mBottom) {
-    do {
-      float x = pDst->mLeft + offx;
-      while (x < pDst->mRight) {
-        float nx = x + w;
-        RectF_s0095_c260 tile(x, y, nx, y + h);
-        FUN_0095c260(pRenderer, &tile, pUV, pObj, pDst);
-        x = nx;
-      }
-      y += h;
-    } while (y < pDst->mBottom);
+  EA::Point2DT<float> start(pDst->mLeft + offset.x, pDst->mTop + offset.y);
+  for (float y = start.y; y < pDst->mBottom; y += h) {
+    for (float x = start.x; x < pDst->mRight; x += w) {
+      RectF_s0095_c260 tile(x, y, x + w, y + h);
+      FUN_0095c260(pRenderer, &tile, pUV, pObj, pDst);
+    }
   }
 }
 
@@ -534,7 +525,7 @@ extern "C" void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 c
   if (left != right && top != bottom) {
     RectF_s0095_c260 dstMid(left, top, right, bottom);
     RectF_s0095_c260 uvMid(ul, ut, ur, ub);
-    FUN_0095c5f0(pRenderer, &dstMid, &uvMid, pObj, sx, sy, 0.0f, 0.0f);
+    FUN_0095c5f0(pRenderer, &dstMid, &uvMid, pObj, EA::Point2DT<float>(sx, sy), EA::Point2DT<float>(0.0f, 0.0f));
   }
 }
 

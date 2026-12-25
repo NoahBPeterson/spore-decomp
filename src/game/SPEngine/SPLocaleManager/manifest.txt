@@ -15,7 +15,8 @@
 ../src/game/SPEngine/SPLocaleManager.cpp  ?BroadcastLocaleChange@cLocaleManager@SP@@QAEXI@Z  00697650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?ClearLocaleNodeList@@YIXPAX@Z  00695dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?NewNode@LocaleListHead@SP@@QAEPAULocaleListNode@2@PAPAX@Z  00695e00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPLocaleManager.cpp  ?BroadcastLocaleChange@SP@@YGHPB_WPAUList16@1@@Z  006960f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLocaleManager.cpp  ?ListKeys@cLocaleManager@SP@@QAEHPAXPAUList16@2@@Z  006960f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?FUN_00695e70@@YIXPAX@Z  00695e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  __unwindfunclet$?NewNode@LocaleListHead@SP@@QAEPAULocaleListNode@2@PAPAX@Z$0  0120de80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?SetFromMatch@cLocaleManager@SP@@UAE_NABUWStr@eastl@@@Z  006968f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLocaleManager.cpp  ?SetLocale@cLocaleManager@SP@@QAE_NABUFixedString16@eastl@@@Z  00697710  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

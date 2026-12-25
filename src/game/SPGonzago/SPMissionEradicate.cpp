@@ -28,6 +28,9 @@ namespace EA { namespace Trace { class ILogReporter; } template <class T> class 
 namespace eastl { struct sp_vector_allocator; }
 int __cdecl GetUniverseContext();  // 0x01021080
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cHerd.h"
+#include "cSPVector3.h"
+#include <new>
 using SP::cPollinator;
 struct MissionWideString;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -74,11 +77,13 @@ struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
 };
 struct cSPMissionFlight101 {  // defined in SPGonzago/SPMissionFlight101.cpp
     void ValidateHerds();  // 0x00c55ca0
+    char mPad000[0x240];
+    eastl::vector<SP::cHerd*, eastl::sp_vector_allocator> mHerds;  // +0x240
 };
 struct cSPVector3;
 namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
 struct sp_vector_allocator_s5690;
-template <class T, class A> struct vector_s5690 { void DoInsertValue(T* pos, const T& value); };  // 0x004b5ad0
+template <class T, class A> struct vector_s5690 { __declspec(noalias) void DoInsertValue(T* pos, const T& value); };  // 0x004b5ad0
 } }
 extern wchar_t gEmptyString16[];  // 0x01667bac
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
@@ -263,6 +268,7 @@ struct WStringN {
   wchar_t* mpBegin;         // +0x00
   wchar_t* mpEnd;           // +0x04
   wchar_t* mpCap;           // +0x08
+  int mAllocator;           // +0x0c  eastl allocator slot (never written here)
 };
 void* __cdecl   FUN_00ffbe50();                         // 0x00ffbe50
 void* __cdecl   RandomDirection3(void* out, void* inv); // 0x00b7e560
@@ -345,6 +351,8 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   void  FUN_00c4fa40();                               // 0x00c4fa40
   void  OnAbduction(void* arg);                       // 0x00c4fc00
   void  DestroyHerds();                               // 0x00c504a0
+  bool  GetClosestDiseasedAnimal(const rw::math::fpu::Vector3Template<float, 0>& from,
+                                 rw::math::fpu::Vector3Template<float, 0>& out);  // 0x00c50300
 };
 extern "C" SP::cGameNounManager* __cdecl SpaceGameGet() throw(...);        // 0x01002bd0
 extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                           // 0x0067cb30
@@ -369,8 +377,29 @@ extern "C" void  __cdecl FUN_00bd8140(void* p, int a) throw(...);         // 0x0
 extern "C" void* __cdecl FUN_00b3d480d(void* p);                // 0x00b3d480
 extern "C" void* __cdecl FUN_00ae33b0(void* p) throw(...);                // 0x00ae33b0 cSPMissionBiosphere::OnAbduction
 namespace SP {
-struct Vec3Range_s00c4_bdc0;
-rw::math::fpu::Vector3Template<float, 0> __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const rw::math::fpu::Vector3Template<float, 0>* p);  // 0x00c4bdc0
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+struct Vec3Range_s00c4_bdc0 { cSPVector3* mpBegin; cSPVector3* mpEnd; };
+extern float g_168f5e8, g_168f5ec, g_168f5f0;  // 0x0168f5e8, the "no point" position
+// The point of the range nearest to *p.  The body is here because retail's caller knows that it only reads the range.
+inline Vector3 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vector3* p)  // 0x00c4bdc0
+{
+    Vector3 best;
+    best.x = g_168f5e8;
+    best.y = g_168f5ec;
+    best.z = g_168f5f0;
+    float bestDistance = 3.402823466e+38f;
+    for (const cSPVector3* it = range->mpBegin; it != range->mpEnd; ++it) {
+        float dx = it->x - p->x;
+        float dz = it->z - p->z;
+        float dy = it->y - p->y;
+        float distance = dz * dz + dx * dx + dy * dy;
+        if (distance < bestDistance) {
+            best = *it;
+            bestDistance = distance;
+        }
+    }
+    return best;
+}
 }
 typedef unsigned char u8;
 class Mob
@@ -888,8 +917,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
     return;
   switch (mState) {
     case 0: {
-      int n = m20c - m210;
-      if (n > 3 || n < 1)
+      if (m20c - m210 > 3 || m20c - m210 <= 0)
         return;
       WStringN s;
       s.mpBegin = gEmptyString16;
@@ -1169,55 +1197,54 @@ char __fastcall FUN_00c501e0(void* ecx_this, void* edx, int tag, eastl::string16
     return (char)((SPObject*)self)->GetTagString(tag, (MissionWideStringAlloc*)out);
 }
 
+// The positions found so far, on the game's sp_vector_allocator: a block is freed only if it has an owner word.
+struct PositionList : SP::Vec3Range_s00c4_bdc0 {
+    cSPVector3* mpCapacity;
+    int mAllocator[2];
+    PositionList() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~PositionList() { if (mpBegin && *((int*)mpBegin - 1) != 0) operator delete[](mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const cSPVector3& value) {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) cSPVector3(value);
+        else
+            ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(mpEnd, value);
+    }
+};
+typedef eastl::vector<SP::cHerd*, eastl::sp_vector_allocator> HerdPtrVector;
+struct CastableObject {
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual void* Cast(uint32_t type);
+};
+struct PositionedObject {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
+    virtual const cSPVector3& GetPosition();
+};
+
 // @ 0x00c50300
-char __fastcall FUN_00c50300(void* ecx_this, void* edx, void* param_2, void* outVec)
+bool cSPMissionEradicate_s00c4_ef00::GetClosestDiseasedAnimal(const rw::math::fpu::Vector3Template<float, 0>& from,
+                                                              rw::math::fpu::Vector3Template<float, 0>& out)
 {
-    (void)edx;
-    int* pList;
-    void* p = (void*)ld32(ecx_this, 0x17c);
-    if (p && (pList = (int*)(*(void* (__thiscall**)(void*, u32))((char*)vtbl(p) + 0xc))(p, 0x4222277u)) != 0)
-        pList = (int*)((char*)pList + 0x240);
-    else
-        pList = (int*)((char*)ecx_this + 0x220);
-    int count = (int)(((char*)pList[1] - (char*)pList[0]) >> 2);
-    struct { void* mpBegin; void* mpEnd; void* mpCap; } v = { 0, 0, 0 };
-    int i = 0;
-    if (count > 0) {
-        do {
-            int sub = *(int*)(pList[0] + i * 4);
-            int n = (int)((*(int*)(sub + 0x44) - *(int*)(sub + 0x40)) >> 2);
-            int j = 0;
-            if (n > 0) {
-                do {
-                    void* a = *(void**)(*(int*)(sub + 0x40) + j * 4);
-                    if (ldb(a, 0xb62) != 0 && ldb(a, 0xb5e) == 0) {
-                        void* pos = (*(void* (__thiscall**)(void*))((char*)vtbl((void*)((char*)a + 0xc0)) + 0x2c))((char*)a + 0xc0);
-                        if (v.mpBegin < v.mpCap) {
-                            v.mpEnd = (char*)v.mpEnd + 12;
-                            if (v.mpBegin) {
-                                *(int*)v.mpBegin = *(int*)pos;
-                                *((int*)v.mpBegin + 1) = *((int*)pos + 1);
-                                *((int*)v.mpBegin + 2) = *((int*)pos + 2);
-                            }
-                        } else {
-                            ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)&v)
-                                ->DoInsertValue((cSPVector3*)v.mpEnd, *(const cSPVector3*)pos);
-                        }
-                    }
-                    j++;
-                } while (j < n);
-            }
-            i++;
-        } while (i < count);
+    // as a step of the multi-step mission (cMissionFlight101) the herds are the parent's
+    CastableObject* parent = (CastableObject*)mp17c;
+    cSPMissionFlight101* flight = parent ? (cSPMissionFlight101*)parent->Cast(0x422227du) : 0;
+    const HerdPtrVector& herds = flight ? flight->mHerds : *(const HerdPtrVector*)&mVec220;
+
+    PositionList positions;
+    for (int i = 0, count = herds.size(); i < count; ++i) {
+        const eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimal>, eastl::sp_vector_allocator>& animals = herds[i]->mHerd;
+        for (int j = 0, n = animals.size(); j < n; ++j) {
+            SP::cSPCreatureAnimal* animal = animals[j].get();
+            // the flag the header calls mbUpdateMotiveEffect (0xb62) picks the diseased animals here
+            if (animal->mbUpdateMotiveEffect && !animal->mbDead)
+                positions.push_back(((PositionedObject*)((char*)animal + 0xc0))->GetPosition());
+        }
     }
-    char b = (v.mpBegin != v.mpEnd);
-    if (b) {
-        typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-        *(Vector3*)outVec = SP::FUN_00c4bdc0((const SP::Vec3Range_s00c4_bdc0*)&v.mpBegin, (const Vector3*)param_2);
-    }
-    if (v.mpBegin && *(int*)((char*)v.mpBegin - 4) != 0)
-        operator delete[](v.mpBegin);
-    return b;
+    bool found = !positions.empty();
+    if (found)
+        out = SP::FUN_00c4bdc0(&positions, &from);
+    return found;
 }
 
 // @ 0x00c50460

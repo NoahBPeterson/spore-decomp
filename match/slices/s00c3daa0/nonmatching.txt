@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include)
 00c3dba0  968  cSPGameDataUFO::InitNPC: complete; jump-table switch on mType714, noun create/cast, weapon enable; register allocation and switch layout differ
-00c3e800  132  cGamePlant::SetAnimatingCreature: complete; multi-pointer transform setup (add eax,0x364 reuse) and float packing schedule differ

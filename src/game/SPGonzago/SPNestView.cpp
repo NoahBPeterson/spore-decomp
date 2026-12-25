@@ -388,12 +388,31 @@ virtual void v48();
 struct Matrix3_s00e8_e420 {
     float m[9];
 };
+float g_16c5370[3];               // 0x016c5370 default position
+extern "C" const Matrix3_s00e8_e420 g_16c534c;   // 0x016c534c identity
 struct cSPTransform_s00e8_e0d0 {                      // render transform handed to an effect
     uint16_t mMask;                        // +0x00
     uint16_t mOrientationMask;             // +0x02
     Vector3 mPosition;                     // +0x04
     float mScale;                          // +0x10
     Matrix3_s00e8_e420 mBasis;             // +0x14 (optional 3x3 basis)
+
+    __forceinline void SetTranslation(const Vector3& p) { mPosition = p; mMask |= 4; mOrientationMask++; }
+    __forceinline void SetRotation(const Matrix3_s00e8_e420& r) { mBasis = r; mMask |= 2; mOrientationMask++; }
+    __forceinline void SetScale(float s) { mScale = s; mOrientationMask++; }
+};
+// the same transform, starting at the default position with the identity basis
+struct cDefaultTransform_s00e8_e420 : cSPTransform_s00e8_e0d0 {
+    __forceinline cDefaultTransform_s00e8_e420()
+    {
+        mMask = 0;
+        mOrientationMask = 0;
+        mPosition.x = g_16c5370[0];
+        mPosition.y = g_16c5370[1];
+        mPosition.z = g_16c5370[2];
+        mScale = 1.0f;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mBasis)->Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)&g_16c534c);
+    }
 };
 struct cGameDataView {
     virtual void v00();                    // +0x00
@@ -459,8 +478,6 @@ extern uint8_t gGameModePlanet;          // 0x01654c01
 extern "C" uint32_t* gEffectParamA;          // 0x015d96fc table of 12-byte entries
 extern "C" uint32_t* gEffectParamB;          // 0x015d99fc
 extern "C" uint32_t* gEffectParamC;          // 0x015d97fc
-float g_16c5370[3];               // 0x016c5370 default position
-extern "C" const Matrix3_s00e8_e420 g_16c534c;   // 0x016c534c identity
 // ---- items of slice s00e8e0d0 end
 
 struct NestModelKey : ModelKey {
@@ -598,38 +615,32 @@ void __thiscall cNestView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
     cSpatialObjectView_s00e8_e0d0::HandleSimulationUpdate(a, b);
 }
 
-// @ 0x00e8e420
-void __thiscall cEggView_s00e8_e0d0::CreateAndStartScaledEffect(uint32_t effectID, uint32_t a, float scale, int index)
+__forceinline cEffect* CreateEffect_s00e8_e420(Simulator::cSpatialObject* object, uint32_t effectID, uint32_t a)
 {
     typedef cEffect* (__thiscall Simulator::cSpatialObject::*CreateEffect4Fn)(uint32_t, void*, uint32_t, void*);
     CreateEffect4Fn fnCreateEffect4 = (CreateEffect4Fn)&Simulator::cSpatialObject::CreateEffect4;
-    cEffect* const pEffect = (((Simulator::cSpatialObject*)mpObject)->*fnCreateEffect4)(effectID, 0, a, 0);
+    return (object->*fnCreateEffect4)(effectID, 0, a, 0);
+}
+
+// @ 0x00e8e420
+void __thiscall cEggView_s00e8_e0d0::CreateAndStartScaledEffect(uint32_t effectID, uint32_t a, float scale, int index)
+{
+    cEffect* const pEffect = CreateEffect_s00e8_e420((Simulator::cSpatialObject*)mpObject, effectID, a);
     if (!pEffect)
         return;
 
     pEffect->v00();
 
-    cSPTransform_s00e8_e0d0 transform;
-    transform.mPosition.x = g_16c5370[0];
-    transform.mPosition.y = g_16c5370[1];
-    transform.mPosition.z = g_16c5370[2];
-    transform.mMask = 0;
-    transform.mOrientationMask = 0;
-    transform.mScale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&transform.mBasis)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_16c534c)));
+    cDefaultTransform_s00e8_e420 transform;
+    transform.SetTranslation(mpObject->GetPosition());
 
-    transform.mPosition = mpObject->GetPosition();
-    transform.mMask |= 4;
-    transform.mOrientationMask += 1;
+    Matrix3_s00e8_e420 basis;
+    Matrix3FromQuaternion(basis.m, mpObject->GetOrientation());
+    transform.SetRotation(basis);
+    transform.SetScale(scale);
 
-    float basis[9];
-    Matrix3FromQuaternion(basis, mpObject->GetOrientation());
-    memcpy(transform.mBasis.m, basis, sizeof(basis));
-    transform.mMask |= 2;
-    transform.mOrientationMask += 2;
-    transform.mScale = scale;
-
-    pEffect->SetTransform(&transform);
+    cEffect* __restrict effect = pEffect;
+    effect->SetTransform(&transform);
 
     tEffectParam* const pParam = tEffectParam::Create(3);
     if (pParam)

@@ -64,3 +64,6 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Store@ValueFlagPair@@QAEPAU1@PAX@Z  00897600  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Set@TripleFloat@@QAEXMMM@Z  00897640  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoAllocateAndCopy@?$cvec@UAnalysisInfo@Text@EA@@@Text@EA@@QAEPAUAnalysisInfo@23@IPBU423@0@Z  00898d70  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Assign@ValueFlagPair@@QAEXPAX@Z  00897620  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ??0Typesetter_lift@ns0089d3b0@@QAE@PAX@Z  0089d820  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Justify@Typesetter@Text@EA@@QAEXXZ  0089b900  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include /fp:fast

@@ -162,6 +162,13 @@ struct Entry {
 }
 namespace EA {
 namespace CallbackSystem {
+static inline Entry* CopyEntries(Entry* first, Entry* last, Entry* result)
+{
+    for (; first != last; ++result, ++first) {
+        *result = *first;
+    }
+    return result;
+}
 struct EntryVec {
     Entry* b;
     Entry* e;
@@ -175,15 +182,13 @@ struct EntryVec {
             operator delete[](b);
         }
     }
-    void erase(Entry* first, Entry* last)
+    Entry* erase(Entry* position)
     {
-        Entry* const lastSrc = e;
-        Entry* dest = first;
-        Entry* src = last;
-        for (; src != lastSrc; ++src, ++dest) {
-            *dest = *src;
+        if (position + 1 < e) {
+            CopyEntries(position + 1, e, position);
         }
-        e = e - (last - first);
+        --e;
+        return position;
     }
 };
 }
@@ -454,8 +459,8 @@ bool Init()
 }
 }}  // namespace EA::CallbackSystem
 
-// @ 0x0092a220
 template <class T> static inline const T& MinRef(const T& a, const T& b) { return b < a ? b : a; }
+// @ 0x0092a220
 namespace EA { namespace CallbackSystem {
 int CallbackProcessor::Run(void* ctx)
 {
@@ -463,7 +468,7 @@ int CallbackProcessor::Run(void* ctx)
     if (mbRunning) {
         do {
             ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeNone)));
-            _InterlockedExchangeAdd((long*)mpCounterA, 1);
+            _InterlockedIncrement((long*)mpCounterA);
             if (mEntries.b != mEntries.e) {
                 int c0 = _InterlockedExchangeAdd((long*)mpCounterA, 0);
                 int now = (int)((EA::Stopwatch*)mpStopwatch)->GetElapsedTime();
@@ -481,10 +486,11 @@ int CallbackProcessor::Run(void* ctx)
                 k1.pNextDue = &mNextDue1;
                 k2.now = c1;
                 k2.pNextDue = &unused;
-                Entry* e = mEntries.b;
-                while (e != mEntries.e) {
+                Entry* next = mEntries.b;
+                while (next != mEntries.e) {
+                    Entry* e = next;
+                    next = e + 1;
                     Callback* cb = e->cb;
-                    Entry* next = e + 1;
                     Clock* pc = 0;
                     if (cb) {
                         switch (cb->mTimeType) {
@@ -508,28 +514,16 @@ int CallbackProcessor::Run(void* ctx)
                                         e->nextTime += (int)((EA::Random::RandomLinearCongruential*)&mRandom)->RandomUint32Uniform(j * 2) - j;
                                     }
                                     if (mbThreaded) {
-                                        int nt = e->nextTime;
-                                        if (*pc->pNextDue > nt) {
-                                            *pc->pNextDue = nt;
+                                        if (*pc->pNextDue > e->nextTime) {
+                                            *pc->pNextDue = e->nextTime;
                                         }
                                     }
                                 }
                             }
                         }
                     } else {
-                        Entry* end = mEntries.e;
-                        if (next < end) {
-                            Entry* d = e;
-                            do {
-                                *d = *next;
-                                ++next;
-                                ++d;
-                            } while (next != end);
-                        }
-                        mEntries.e = mEntries.e - 1;
-                        next = e;
+                        next = mEntries.erase(e);
                     }
-                    e = next;
                 }
             }
             ((EA::Thread::Mutex*)&mMutex)->Unlock();
@@ -539,9 +533,9 @@ int CallbackProcessor::Run(void* ctx)
             int sleepMs = 0x7fffffff;
             if (mEntries.b != mEntries.e) {
                 int el = (int)((EA::Stopwatch*)mpStopwatch)->GetElapsedTime();
-                int a = mNextDue0 - el;
                 int b = (int)((float)(mNextDue1 - el) * mfScale);
-                int v = ::MinRef(a, b);
+                int a = mNextDue0 - el;
+                int v = ::MinRef(b, a);
                 if (v < 0) {
                     v = 0;
                 }

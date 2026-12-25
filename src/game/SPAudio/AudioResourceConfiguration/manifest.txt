@@ -29,3 +29,4 @@
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?SetDifferenceKeys@@YAPAVKey@ResourceMan@EA@@PAV123@0000@Z  00a18470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?SetUnionKeys@@YAPAVKey@ResourceMan@EA@@PAV123@0000@Z  00a18520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?SetProperty@ConfigurationInterface@@UAEXIPBUVariant@EA@@@Z  00a19600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioResourceConfiguration.cpp  ?Read@ResourceConfiguration@Audio@EA@@QAE_NPAVIStream@IO@3@@Z  00a19e90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

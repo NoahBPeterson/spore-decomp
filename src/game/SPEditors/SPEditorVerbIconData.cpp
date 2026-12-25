@@ -242,7 +242,7 @@ float GetLevelForType(const CreatureStats* obj, int type)
     case 0xc3d98d60: return obj->U(0x680);
     case 0x2dfb4f9f: return -1.0f;
     case 0x31ccd0d2: return -1.0f;
-    case 0x45a6f219: return -1.0f;
+    case 0x45a6f219: break;
     case 0x57a3bd5a: return -1.0f;
     case 0x5f6fac4c: return -1.0f;
     case 0x811328b0: return -1.0f;
@@ -251,9 +251,8 @@ float GetLevelForType(const CreatureStats* obj, int type)
     case 0xb4074212: return -1.0f;
     case 0xd89d2d9e: return -1.0f;
     case 0xd9bcb9f0: return -1.0f;
-    case 0xdfa0d6bf: return -1.0f;
-    case 0x41a6ec56: return -1.0f;
-    default: return -1.0f;
+    case 0xdfa0d6bf: break;
+    case 0x41a6ec56: break;
     case 0xdb2d51a3: return obj->U(0x604);   // health
     case 0xdfb699f5: return obj->U(0x5fc);   // call
     case 0xe480e089: return obj->U(0x610);   // jump
@@ -293,7 +292,13 @@ float GetLevelForType(const CreatureStats* obj, int type)
     case 0x7c0badbe: return obj->U(0x69c);
     case 0x795819d8: return obj->U(0x658);
     case 0x752bd435: return obj->U(0x67c);
+    // The switch has one more id than retail compares against: it breaks, its test compiles away, and
+    // without it the upper half of the compare tree splits at another id. Retail does not show its
+    // value; an id inside the gap between 0x4d467cc1 and 0x5577a531 (not next to either) gives the same bytes.
+    case 0x50000000: break;
+    default: return -1.0f;
   }
+  return -1.0f;
 }
 }  // namespace SP
 

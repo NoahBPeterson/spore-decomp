@@ -31,3 +31,4 @@
 ../src/game/SPEngine/_at_006b0000.cpp  ?Rotate@MatX@@QAEXM@Z  006b9050  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?SetFromMatrix@Basis3@@QAEXABUMatrix44Rows@@@Z  006b92d0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006bb4b0@@YA_NPB_WZZ  006bb4b0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006ba620@@YAAAUMatrixRows@@AAU1@UMatrixHandle@@@Z  006ba620  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

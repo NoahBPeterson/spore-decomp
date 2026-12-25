@@ -54,7 +54,11 @@ struct Mutex {
 extern unsigned int g_timeout_14f6558;                       // 0x014f6558
 
 // ---- callees (no recovered mangled names; named by address) ----------------
-u32*  getfreerequest(void* self);                 // 0x011e6660
+struct StreamState;
+struct StreamRequest;
+// A request that was taken off the free list, or none.
+struct RequestHandle { StreamRequest* m_request; };
+static RequestHandle getfreerequest(StreamState* stream);   // 0x011e6660
 void  queuerequest(void* self, void* request);    // 0x011e66d0
 char* rw_stdc_StringnCopy(char* dst, const char* src, int n); // 0x011eba20
 void  FUN_011ea8f0(void* dst, int n);                         // 0x011ea8f0
@@ -321,7 +325,7 @@ inline void* AllocateMemory(u32 size, u32 alignment)
 // ===========================================================================
 
 // ---- from the filesys request queue (match/slices/s011e5a10) ----------------
-extern u32 g_requestIdCounter;            // 0x016f4b14  request id counter (incremented by 0x100)
+static u32 g_requestIdCounter;            // 0x016f4b14  request id counter (incremented by 0x100)
 u64   AsyncOp_GetSize(void* op);                             // 0x011ea7c0
 struct AsyncOpTarget { void Open(void* a, void* cb, void* b, void* c, void* d); }; // 0x011e8a40
 
@@ -377,22 +381,27 @@ extern "C" void __cdecl il2c_caller_011e6600(int t1003, int a4)
 // 0x011e6660 -- rw::core::filesys::getfreerequest: pop a request record from
 // the free list, stamping a fresh id into its low byte.
 // ===========================================================================
-// @ 0x011e6660
-u32* __fastcall getfreerequest_s011e5a10(void* self)
+// Holds a mutex for a scope.
+struct MutexLock
 {
-    ((Mutex*)((char*)self + 4))->Lock(&g_timeout_14f6558);
-    u32* r = (u32*)ld32(self, 0x98);
-    if (r == 0) {
-        ((Mutex*)((char*)self + 4))->Unlock();
-        return 0;
-    }
-    st32(self, 0x98, ld32(r, 0xc));
+    Mutex& m_mutex;
+    MutexLock(Mutex& mutex) : m_mutex(mutex) { m_mutex.Lock(&g_timeout_14f6558); }
+    ~MutexLock() { m_mutex.Unlock(); }
+};
+
+// @ 0x011e6660
+static __declspec(noinline) RequestHandle getfreerequest(StreamState* stream)
+{
+    MutexLock lock(stream->m_mutex);
+    RequestHandle free = { stream->m_freeRequests };
+    if (!free.m_request)
+        return free;
+    stream->m_freeRequests = free.m_request->m_next;
     g_requestIdCounter += 0x100;
     if (g_requestIdCounter == 0)
         g_requestIdCounter = 0x100;
-    *r = (*r & 0xff) | g_requestIdCounter;
-    ((Mutex*)((char*)self + 4))->Unlock();
-    return r;
+    free.m_request->m_id = (free.m_request->m_id & 0xff) | g_requestIdCounter;
+    return free;
 }
 // 0x011e66d0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s011e5a10/s011e5a10.cpp.
@@ -604,7 +613,7 @@ void startnextrequest(void* s, u32 arg)
 u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u64 offset, u32 c, u32 d)
 {
     void* impl = (void*)ld32(self, 4);
-    u32* r = getfreerequest(impl);
+    u32* r = (u32*)getfreerequest((StreamState*)impl).m_request;
     if (!r) return 0;
     st32(r, 0x10, 0);
     rw_stdc_StringnCopy((char*)r + 0x14, name, 0xff);
@@ -634,7 +643,7 @@ u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u64 offset, u
 u32 __fastcall Stream_QueueMem(void* self, int, u32 a, i32 b, u32 c, u32 d)
 {
     void* impl = (void*)ld32(self, 4);
-    u32* r = getfreerequest(impl);
+    u32* r = (u32*)getfreerequest((StreamState*)impl).m_request;
     if (!r) return 0;
     st32(r, 0x114, a);
     const __int64 size = b;

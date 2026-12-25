@@ -10,3 +10,5 @@
 ../src/game/SPAudio/eapdclock.cpp  ?clock_getlogicaltimeafter@Eapd@Audio@EA@@YANM@Z  00a49240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdclock.cpp  _clock_free  00a49260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdclock.cpp  ?clock_set@Eapd@Audio@EA@@YAXPAUt_clock@123@N@Z  00a490f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdclock.cpp  ?clock_setftime@Eapd@Audio@EA@@YAXN@Z  00a492c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdclock.cpp  ?sched_tick@Eapd@Audio@EA@@YAXM@Z  00a492e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

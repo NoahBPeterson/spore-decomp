@@ -5,6 +5,7 @@
 #include "sse_helpers.h"
 #include "rw/graphics/CompiledState.h"
 #include "SP/cTerrainMapSet.h"
+#include "eastl/memory.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // Functions whose source lives in other slices (kept as markers until moved):
@@ -22,7 +23,6 @@ void * operator new[](unsigned int, char const *, int, unsigned int, char const 
 // @ 0x00fb4e10
 // @ 0x00fb50d0
 // @ 0x00fb6850
-// @ 0x00fb6fb0
 // @ 0x00fb75b0
 // @ 0x00fb77b0
 // @ 0x00fb78f0
@@ -983,6 +983,11 @@ struct cTerrainSphere { int GetKeyD(int); };                                    
 struct Bone;
 struct BoneVector { void* mBegin; void* mEnd; Bone* erase(Bone* first, Bone* last); };                 // SPCreatureAnim/creature_mesh_spore.cpp
 namespace SP { struct cTerrainSphereQuad_s00fa_a5c0 { bool BuildAtmosphereVertices(); }; }   // SPTerrain/_at_00fa0000.cpp
+// One copy in retail for every 0x110-byte record (SPTerrain/SPTerrainSphere.cpp defines them).
+struct Blob110;
+struct ImpostorRecord110;
+namespace eastl { template <> Blob110* copy_backward_impl::do_copy<Blob110>(Blob110* first, Blob110* last, Blob110* destEnd); }   // 0x00fb65f0
+void* __cdecl DestroyImpostorRange(ImpostorRecord110* first, ImpostorRecord110* last, ImpostorRecord110* out);   // 0x00fa1b10
 namespace s00fb6630 {
 struct cSPVector2_s00fb6630 { float x, y; };
 
@@ -1043,11 +1048,17 @@ struct cRibbonUnmorphedVert_s00fb6630 { uint32_t mPad[0x0c]; };        // 0x30 b
 
 // eastl::copy / UninitializedCopy / DestructElements / CopyIntoSlot (out of line in retail)
 cRibbonFacePoly* VectorCopy(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest);            // 0xfb65b0
-cRibbonFacePoly* VectorCopyBackward(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* destEnd); // 0xfb65f0
+__forceinline cRibbonFacePoly* VectorCopyBackward(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* destEnd)
+{
+    return (cRibbonFacePoly*)eastl::copy_backward_impl::do_copy((Blob110*)first, (Blob110*)last, (Blob110*)destEnd);
+}
 cRibbonFacePoly* CopyIntoSlot(cRibbonFacePoly** slot, cRibbonFacePoly* first, cRibbonFacePoly* last,
                               cRibbonFacePoly* dest);                                                        // 0xfb6690
 cRibbonFacePoly* UninitializedCopy(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest);     // 0xfa9b10
-cRibbonFacePoly* DestructElements(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest);      // 0xfa1b10
+__forceinline cRibbonFacePoly* DestructElements(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest)
+{
+    return (cRibbonFacePoly*)DestroyImpostorRange((ImpostorRecord110*)first, (ImpostorRecord110*)last, (ImpostorRecord110*)dest);
+}
 
 // eastl::vector<cRibbonFacePoly, sp_vector_allocator> -- the quad's ribbon polygon cache.
 struct PolyVector
@@ -1322,6 +1333,77 @@ static __forceinline cRibbonFacePoly* RFPUninitCopy(cRibbonFacePoly* first, cRib
     RFPNotTrivial tag;
     const RFPGI i(RFPUninitCopyImpl(RFPGI(first), RFPGI(last), RFPGI(dest), tag));
     return i.mpCurrent;
+}
+
+// The copy loop behind eastl::uninitialized_copy; insert() below was compiled with its body in sight. This is 0x00fb6690.
+__declspec(noinline) RFPGI RFPUninitCopyImpl(RFPGI first, RFPGI last, RFPGI dest, RFPNotTrivial)
+{
+    RFPGI current(dest);
+    for (; first.mpCurrent != last.mpCurrent; ++first.mpCurrent, ++current.mpCurrent)
+        ::new ((void*)current.mpCurrent) cRibbonFacePoly(*first.mpCurrent);
+    return current;
+}
+extern "C" const char g_13ebb38[];
+// eastl::uninitialized_move: copy to dest, then destroy the source range.
+static __forceinline cRibbonFacePoly* RFPUninitMove(cRibbonFacePoly* first, cRibbonFacePoly* last, const RFPGI& dest)
+{
+    cRibbonFacePoly* const result = UninitializedCopy(first, last, dest.mpCurrent);
+    DestructElements(first, last, dest.mpCurrent);
+    return result;
+}
+static __forceinline RFPGI RFPUninitCopyIt(const cRibbonFacePoly* first, const cRibbonFacePoly* last, cRibbonFacePoly* dest)
+{
+    RFPNotTrivial tag;
+    return RFPUninitCopyImpl(RFPGI((cRibbonFacePoly*)first), RFPGI((cRibbonFacePoly*)last), RFPGI(dest), tag);
+}
+static __forceinline cRibbonFacePoly* RFPUninitMove(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest)
+{
+    cRibbonFacePoly* const result = UninitializedCopy(first, last, dest);
+    DestructElements(first, last, dest);
+    return result;
+}
+static __forceinline cRibbonFacePoly* RFPCopyPtr(const cRibbonFacePoly* first, const cRibbonFacePoly* last, cRibbonFacePoly* dest)
+{
+    const RFPGI i(RFPUninitCopyIt(first, last, dest));
+    return i.mpCurrent;
+}
+
+// @ 0x00fb6fb0 ?insert@PolyVector@s00fb6630@@QAEXPAUcRibbonFacePoly@2@PBU32@1ABU12@@Z
+void PolyVector::insert(cRibbonFacePoly* position, const cRibbonFacePoly* first,
+                        const cRibbonFacePoly* last, const PolyVector&)
+{
+    if (first != last) {
+        const unsigned int n = (unsigned int)(last - first);
+        if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+            const unsigned int nExtra = (unsigned int)(mpEnd - position);
+            cRibbonFacePoly* const pEnd = mpEnd;
+            if (n < nExtra) {
+                RFPCopyPtr(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                VectorCopyBackward(position, pEnd - n, pEnd);
+                VectorCopy((cRibbonFacePoly*)first, (cRibbonFacePoly*)last, position);
+            } else {
+                const cRibbonFacePoly* const split = first + nExtra;
+                RFPCopyPtr(split, last, pEnd);
+                mpEnd += n - nExtra;
+                RFPCopyPtr(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                VectorCopyBackward((cRibbonFacePoly*)first, (cRibbonFacePoly*)split, position + nExtra);
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+            const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            cRibbonFacePoly* const pNewData = nNewSize ? (cRibbonFacePoly*)operator new[](nNewSize * sizeof(cRibbonFacePoly), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+            cRibbonFacePoly* const pMid = RFPUninitMove(mpBegin, position, pNewData);
+            cRibbonFacePoly* const pNewEnd = RFPUninitMove(position, mpEnd, RFPUninitCopyIt(first, last, pMid));
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                operator delete[](mpBegin);
+            mpEnd = pNewEnd;
+            mpBegin = pNewData;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
 }
 
 // @ 0x00fb71c0 ??4PolyVector@@QAEAAU0@ABU0@@Z

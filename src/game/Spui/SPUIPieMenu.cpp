@@ -17,8 +17,10 @@ extern "C" char g_0122d76c[];                    // 0x0122d76c
 #include "game/types.h"
 #include <new>
 #include <math.h>
+#include "EA/AutoRefCount.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/DateTime/DateTime.h"
+#include "EA/Point2DT.h"
 #include "EA/RectT.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
@@ -84,12 +86,7 @@ static inline void ReleaseRef(T*& slot) {
     }
 }
 
-struct Point2D {
-    float x, y;
-    Point2D() {}
-    Point2D(float px, float py) : x(px), y(py) {}
-    Point2D(const Point2D& o) : x(o.x), y(o.y) {}
-};
+typedef EA::Point2DT<float> Point2D;
 
 struct PieRect : public EA::RectT<float> {
     PieRect() {}
@@ -387,13 +384,6 @@ struct PieIconVector : public eastl::VectorBase<PieWindow*, eastl::sp_vector_all
     void DoInsertValue(PieWindow** pos, PieWindow** val);               // 0x004b6000
 };
 
-template <typename T>
-struct OwnedRefPtr {
-    T* p;
-    OwnedRefPtr() : p(0) {}
-    ~OwnedRefPtr() { if (p) p->Release(); }
-};
-
 struct ScopedAutoRef {
     PieWindow* p;
     ScopedAutoRef(PieWindow* q) : p(q) { if (q) q->AddRef(); }
@@ -462,10 +452,10 @@ public:
 
     PieItemVector mItems;               // +0x0c (0x14 bytes)
     int mItemCount;                     // +0x20
-    OwnedRefPtr<PieWindow> mpRootWin;   // +0x24
+    EA::AutoRefCount<PieWindow> mpRootWin;   // +0x24
     PieIconVector mIcons;               // +0x28 (0x14 bytes)
-    OwnedRefPtr<PieWindow> mpCenterWin; // +0x3c
-    OwnedRefPtr<PieWindow> mpBoundsWin; // +0x40
+    EA::AutoRefCount<PieWindow> mpCenterWin; // +0x3c
+    EA::AutoRefCount<PieWindow> mpBoundsWin; // +0x40
     Key mLayoutKey;                     // +0x44
     Key mItemLayoutKey;                 // +0x50
     bool mbLayoutDirty;                 // +0x5c
@@ -476,11 +466,9 @@ public:
     cSPUILayout mItemLayout;            // +0x7c
     cSPUILayout mMenuLayout;            // +0x94
     bool mbActive;                      // +0xac
-    OwnedRefPtr<IScreenTracker> mpScreenObj; // +0xb0
-    float mScrX;                        // +0xb4
-    float mScrY;                        // +0xb8
-    float mOffX;                        // +0xbc
-    float mOffY;                        // +0xc0
+    EA::AutoRefCount<IScreenTracker> mpScreenObj; // +0xb0
+    Point2D mScr;                       // +0xb4
+    Point2D mOff;                       // +0xbc
     bool mbUseImageIcons;               // +0xc4
     bool mbStartAtTop;                  // +0xc5
 
@@ -496,7 +484,7 @@ public:
     void RemoveAllItems();                                              // 0x00818c80
     bool DoMessage(PieWindow* win, PieMessage* msg);                    // 0x00818d20
     void RebuildLayout();                                               // 0x00819360
-    void Show(Point2D pos, IScreenTracker* tracker, int maxPerCircle);  // 0x00819ad0
+    void Show(float x, float y, IScreenTracker* tracker, int maxPerCircle);  // 0x00819ad0
     void ReloadIcons();                                                 // 0x00819f90
     bool Init(const Key* k1, const Key* k2, bool useImageIcons, PieWindow* parent, bool startAtTop); // 0x0081a350
     bool Shutdown();                                                    // 0x0081a6d0
@@ -697,9 +685,9 @@ bool cSPUIPieMenu::SetHoverCallback(PieMenuItemWinProc::HoverCallbackFn cb, void
 // @ 0x00818330
 void cSPUIPieMenu::Hide()
 {
-    PieWindow* root = mpRootWin.p;
+    PieWindow* root = mpRootWin.mpObject;
     if (root) root->SetFlag(1, 0);
-    ReleaseRef(mpScreenObj.p);
+    ReleaseRef(mpScreenObj.mpObject);
     UpdateMouseFocus(1);
 }
 
@@ -708,7 +696,7 @@ bool cSPUIPieMenu::ContainsWindow(PieWindow* win)
 {
     bool result = false;
     if (win) {
-        PieWindow* root = mpRootWin.p;
+        PieWindow* root = mpRootWin.mpObject;
         if (win != root) {
             if (!root->IsChild(win)) return false;
         }
@@ -717,38 +705,39 @@ bool cSPUIPieMenu::ContainsWindow(PieWindow* win)
     return result;
 }
 
+static inline Point2D Perpendicular(const Point2D& d) { return Point2D(-d.y, d.x); }
+
 #pragma float_control(precise, off, push)
 // @ 0x008183a0
+// Draws a ray as a triangle: its tip at `from`, its `width` wide base centred on `to`.
 __declspec(noinline) void cSPUIPieMenu::DrawItem(IPieDraw* dr, const Point2D& from, const Point2D& to, int c1, int c2, float width, EA::COM::IUnknown32* tex)
 {
-    const float* const p2 = &from.x;
-    const float* const p3 = &to.x;
-    PieVert v[3];
-    float pts[4];
-    pts[0] = p3[0];
-    pts[1] = p3[1];
-    v[0].x = p2[0];
-    v[0].y = p2[1];
-    float dx = pts[0] - v[0].x;
-    float dy = -(pts[1] - v[0].y);
-    float inv = 1.0f / static_cast<float>(sqrt(static_cast<double>(dy * dy + dx * dx)));
-    float half = width * 0.5f;
-    float ux = dy * inv;
-    float uy = dx * inv;
-    float nx = ux * half;
-    float ny = uy * half;
-    pts[2] = nx + pts[0];
-    pts[3] = ny + pts[1];
-    pts[0] = pts[0] - nx;
-    pts[1] = pts[1] - ny;
+    float dx = to.x;
+    float dy = to.y;
+    Point2D base(to);
+    dx -= from.x;
+    dy -= from.y;
+    Point2D side = Perpendicular(Point2D(dx, dy));
+    float halfWidth = width * 0.5f;
+    float invLength = 1.0f / static_cast<float>(sqrt(static_cast<double>(side.x * side.x + side.y * side.y)));
+    side.y *= invLength;
+    side.x *= invLength;
+    Point2D left, right;
+    side.x *= halfWidth;
+    left.x = side.x + base.x;
+    side.y *= halfWidth;
+    left.y = side.y + base.y;
+    right.x = base.x - side.x;
+    right.y = base.y - side.y;
     if (tex) {
-        v[0].c = c1; v[0].u = 1.0f; v[0].v = 0.5f;
-        v[1].x = pts[2]; v[1].y = pts[3]; v[1].c = c2; v[1].u = 0.0f; v[1].v = 0.0f;
-        v[2].x = pts[0]; v[2].y = pts[1]; v[2].c = c2; v[2].u = 0.0f; v[2].v = 1.0f;
+        PieVert v[3];
+        v[0].x = from.x; v[0].y = from.y; v[0].c = c1; v[0].u = 1.0f; v[0].v = 0.5f;
+        v[1].x = left.x; v[1].y = left.y; v[1].c = c2; v[1].u = 0.0f; v[1].v = 0.0f;
+        v[2].x = right.x; v[2].y = right.y; v[2].c = c2; v[2].u = 0.0f; v[2].v = 1.0f;
         dr->FillTriList(v, 1, tex);
-        return;
+    } else {
+        dr->FillTriGrad(&from.x, c1, &left.x, c2, &right.x, c2);
     }
-    dr->FillTriGrad(p2, c1, &pts[2], c2, &pts[0], c2);
 }
 #pragma float_control(pop)
 
@@ -973,6 +962,15 @@ void cSPUIPieMenu::RemoveAllItems()
     }
 }
 
+static inline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static inline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+static inline void InflateRect(EA::RectT<float>& rect, float dx, float dy) {
+    rect.mLeft -= dx;
+    rect.mTop -= dy;
+    rect.mRight += dx;
+    rect.mBottom += dy;
+}
+
 // @ 0x00818d20
 bool cSPUIPieMenu::DoMessage(PieWindow* /*win*/, PieMessage* msg)
 {
@@ -984,49 +982,45 @@ bool cSPUIPieMenu::DoMessage(PieWindow* /*win*/, PieMessage* msg)
     if (type == 0xd) {
         RenderContext* rctx = msg->mpCtx;
         IPieDraw* draw = static_cast<IPieDraw*>(static_cast<void*>(&rctx->Begin2D(0)));
-        for (u32 i = 0; i < static_cast<u32>(mItems.mpEnd - mItems.mpBegin); ++i) {
+        for (u32 i = 0; i < static_cast<u32>(mItems.GetCount()); ++i) {
             cPieMenuItemInfo* it = &mItems.mpBegin[i];
             if (it->mItem.mID != 0xffffffff && it->mLevel <= 0) {
-                Point2D A(it->mArea.mLeft + it->mItem.mAnchorX, it->mArea.mTop + it->mItem.mAnchorY);
+                Point2D itemPos(it->mItem.mAnchorX, it->mItem.mAnchorY);
+                itemPos.x += it->mArea.mLeft;
+                itemPos.y += it->mArea.mTop;
                 if (it->mItem.mpRayImage)
-                    DrawItem(draw, Point2D(mOffX + mScrX, mOffY + mScrY), A, -1, -1, it->mItem.mRayWidth, it->mItem.mpRayImage);
+                    DrawItem(draw, Point2D(mOff.x + mScr.x, mOff.y + mScr.y), itemPos, -1, -1, it->mItem.mRayWidth, it->mItem.mpRayImage);
                 else
-                    DrawItem(draw, Point2D(mOffX + mScrX, mOffY + mScrY), A, 0xafffffff, 0x5f3f3f5f, it->mItem.mRayWidth, 0);
+                    DrawItem(draw, Point2D(mOff.x + mScr.x, mOff.y + mScr.y), itemPos, 0xafffffff, 0x5f3f3f5f, it->mItem.mRayWidth, 0);
             }
         }
         rctx->End2D();
         return false;
     }
-    if (type == 0xc && mpScreenObj.p) {
-        if (mpScreenObj.p->GetScreenPos(&mScrX, &mScrY)) {
-            Point2D mapped = mpRootWin.p->ScreenToWindow(Point2D(mScrX, mScrY));
-            mScrX = mapped.x;
-            mScrY = mapped.y;
-            mpRootWin.p->Invalidate();
-            if (mpCenterWin.p) {
-                PieWindow* cw = mpCenterWin.p;
-                const EA::RectT<float>& r1 = cw->GetArea();
-                float hh = r1.mBottom - r1.mTop;
-                const EA::RectT<float>& r2 = cw->GetArea();
-                cw->SetPosition((mOffX + mScrX) - (r2.mRight - r2.mLeft) * 0.5f,
-                                (mOffY + mScrY) - hh * 0.5f);
+    if (type == 0xc && mpScreenObj) {
+        if (mpScreenObj->GetScreenPos(&mScr.x, &mScr.y)) {
+            mScr = mpRootWin->ScreenToWindow(mScr);
+            mpRootWin->Invalidate();
+            if (mpCenterWin) {
+                const EA::AutoRefCount<PieWindow>& center = mpCenterWin;
+                PieWindow* centerWin = center;
+                const EA::RectT<float>& area = centerWin->GetArea();
+                float height = area.mBottom - area.mTop;
+                const EA::RectT<float>& area2 = centerWin->GetArea();
+                centerWin->SetPosition(mOff.x + mScr.x - (area2.mRight - area2.mLeft) * 0.5f, mOff.y + mScr.y - height * 0.5f);
             }
-            const EA::RectT<float>& r3 = mpCenterWin.p->GetPhysicalArea();
-            Point2D o2 = mpCenterWin.p->WindowToScreen(Point2D((r3.mRight - r3.mLeft) * 0.5f, (r3.mBottom - r3.mTop) * 0.5f));
-            PieWindow* par2 = mpCenterWin.p->GetManager()->GetRootWindow();
-            Point2D t = par2->ScreenToWindow(Point2D(o2.x, o2.y));
-            o2.x = t.x;
-            o2.y = t.y;
-            PieRect area;
-            SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
-            float wd = (area.mRight - area.mLeft) * 0.2f;
-            float ht = (area.mBottom - area.mTop) * 0.2f;
-            area.mLeft -= wd;
-            area.mTop -= ht;
-            area.mRight += wd;
-            area.mBottom += ht;
-            if (!mpScreenObj.p->IsValid() || !((SP::cSPSwatchPlanner*)&area)->Contains(&o2.x)) {
-                mpScreenObj.p->Drop();
+            PieRect centerArea(mpCenterWin->GetPhysicalArea());
+            Point2D centerSize(centerArea.mRight - centerArea.mLeft, centerArea.mBottom - centerArea.mTop);
+            Point2D centerPos = mpCenterWin->WindowToScreen(Point2D(centerSize.x * 0.5f, centerSize.y * 0.5f));
+            centerPos = mpCenterWin->GetManager()->GetRootWindow()->ScreenToWindow(centerPos);
+
+            // Drop the tracked object once it is well outside the main window.
+            PieRect mainArea;
+            SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
+            InflateRect(mainArea, RectWidth(mainArea) * 0.2f, RectHeight(mainArea) * 0.2f);
+            // Contains returns its result in al only (its definition is declared int).
+            if (!mpScreenObj->IsValid() || !static_cast<char>(((SP::cSPSwatchPlanner*)&mainArea)->Contains(&centerPos.x))) {
+                mpScreenObj->Drop();
                 Hide();
             }
         }
@@ -1204,9 +1198,9 @@ void cSPUIPieMenu::RebuildLayout()
             }
         }
     }
-    if (mpBoundsWin.p) {
+    if (mpBoundsWin.mpObject) {
         PieRect e(-R, -R, R, R);
-        mpBoundsWin.p->SetPhysicalArea(e);
+        mpBoundsWin.mpObject->SetPhysicalArea(e);
     }
     mbLayoutDirty = false;
 }
@@ -1258,52 +1252,47 @@ bool cSPUIPieMenuItem::Init(PieWindow* parentWin, const Key* key, bool useImageI
 }
 
 // @ 0x00819ad0
-void cSPUIPieMenu::Show(Point2D pos, IScreenTracker* tracker, int maxPerCircle)
+void cSPUIPieMenu::Show(float x, float y, IScreenTracker* tracker, int maxPerCircle)
 {
-    AssignRef(mpScreenObj.p, tracker);
+    mpScreenObj = tracker;
     if (mMaxPerCircle != maxPerCircle) {
         mbLayoutDirty = true;
         if (maxPerCircle > 0) mMaxPerCircle = maxPerCircle;
     }
     if (mbLayoutDirty) RebuildLayout();
-    mpRootWin.p->SetFlag(1, 1);
-    PieWindow* par = mpRootWin.p->GetParent();
-    Point2D pt = par->ScreenToWindow(pos);
+    mpRootWin->SetFlag(1, 1);
+    Point2D pt = mpRootWin->GetParent()->ScreenToWindow(Point2D(x, y));
+
+    // Shift the menu so that all its items stay inside the parent window.
     float offx = 0.0f, offy = 0.0f;
-    PieRect rc(mExtents.mLeft, mExtents.mTop, mExtents.mRight, mExtents.mBottom);
-    rc.mLeft += pt.x;
-    rc.mTop += pt.y;
-    rc.mRight += pt.x;
-    rc.mBottom += pt.y;
-    PieWindow* par2 = mpRootWin.p->GetParent();
-    PieRect sr(par2->GetPhysicalArea());
-    float sw = sr.mRight - sr.mLeft;
-    float sh = sr.mBottom - sr.mTop;
-    if (rc.mRight - rc.mLeft > sw) offx = (sw - rc.mLeft - rc.mRight) * 0.5f;
-    else if (0.0f > rc.mLeft) offx = -rc.mLeft;
-    else if (rc.mRight > sw) offx = sw - rc.mRight;
-    if (rc.mBottom - rc.mTop > sh) offy = (sh - rc.mTop - rc.mBottom) * 0.5f;
-    else if (0.0f > rc.mTop) offy = -rc.mTop;
-    else if (rc.mBottom > sh) offy = sh - rc.mBottom;
-    mpRootWin.p->SetPosition(pt.x + offx, pt.y + offy);
-    Point2D v(pos);
-    if (mpScreenObj.p) mpScreenObj.p->GetScreenPos(&v.x, &v.y);
-    float dy = pos.y - v.y;
-    float dx = pos.x - v.x;
-    mOffX = dx;
-    mOffY = dy;
-    Point2D np = mpRootWin.p->ScreenToWindow(v);
-    mScrX = np.x;
-    mScrY = np.y;
-    mpRootWin.p->Invalidate();
-    PieWindow* c = mpCenterWin.p;
-    if (c) {
-        const EA::RectT<float>& r1 = c->GetArea();
-        float h = r1.mBottom - r1.mTop;
-        const EA::RectT<float>& r2 = c->GetArea();
-        float sy = mScrY + mOffY;
-        float sx = mScrX + mOffX;
-        c->SetPosition(sx - (r2.mRight - r2.mLeft) * 0.5f, sy - h * 0.5f);
+    PieRect extents(mExtents);
+    extents.mLeft += pt.x;
+    extents.mTop += pt.y;
+    extents.mRight += pt.x;
+    extents.mBottom += pt.y;
+    PieRect screen(mpRootWin->GetParent()->GetPhysicalArea());
+    float screenWidth = screen.mRight - screen.mLeft;
+    float screenHeight = screen.mBottom - screen.mTop;
+    if (extents.mRight - extents.mLeft > screenWidth) offx = (screenWidth - extents.mLeft - extents.mRight) * 0.5f;
+    else if (0.0f > extents.mLeft) offx = -extents.mLeft;
+    else if (extents.mRight > screenWidth) offx = screenWidth - extents.mRight;
+    if (extents.mBottom - extents.mTop > screenHeight) offy = (screenHeight - extents.mTop - extents.mBottom) * 0.5f;
+    else if (0.0f > extents.mTop) offy = -extents.mTop;
+    else if (extents.mBottom > screenHeight) offy = screenHeight - extents.mBottom;
+    mpRootWin->SetPosition(pt.x + offx, pt.y + offy);
+
+    Point2D trackedPos(x, y);
+    if (mpScreenObj) mpScreenObj->GetScreenPos(&trackedPos.x, &trackedPos.y);
+    mOff.x = x - trackedPos.x;
+    mOff.y = y - trackedPos.y;
+    mScr = mpRootWin->ScreenToWindow(trackedPos);
+    mpRootWin->Invalidate();
+    PieWindow* centerWin = mpCenterWin;
+    if (centerWin) {
+        const EA::RectT<float>& area = centerWin->GetArea();
+        float height = area.mBottom - area.mTop;
+        const EA::RectT<float>& area2 = centerWin->GetArea();
+        centerWin->SetPosition(mScr.x + mOff.x - (area2.mRight - area2.mLeft) * 0.5f, mScr.y + mOff.y - height * 0.5f);
     }
     UpdateMouseFocus(1);
 }
@@ -1348,13 +1337,13 @@ void PieItemVector::DestroyRange(cPieMenuItemInfo* first, cPieMenuItemInfo* last
 // @ 0x00819f90
 void cSPUIPieMenu::ReloadIcons()
 {
-    if (mpCenterWin.p) {
-        mpRootWin.p->ChildRemove(mpCenterWin.p);
-        ReleaseRef(mpCenterWin.p);
+    if (mpCenterWin.mpObject) {
+        mpRootWin.mpObject->ChildRemove(mpCenterWin.mpObject);
+        ReleaseRef(mpCenterWin.mpObject);
     }
-    if (mpBoundsWin.p) {
-        mpRootWin.p->ChildRemove(mpBoundsWin.p);
-        ReleaseRef(mpBoundsWin.p);
+    if (mpBoundsWin.mpObject) {
+        mpRootWin.mpObject->ChildRemove(mpBoundsWin.mpObject);
+        ReleaseRef(mpBoundsWin.mpObject);
     }
     PieIconVector* icons = &mIcons;
     icons->erase(icons->mpBegin, icons->mpEnd);
@@ -1367,9 +1356,9 @@ void cSPUIPieMenu::ReloadIcons()
         if (q) {
             u32 id = q->GetId();
             if (id == 0x123ef00) {
-                AssignRef(mpCenterWin.p, q);
+                AssignRef(mpCenterWin.mpObject, q);
             } else if (id == 0x8096020) {
-                AssignRef(mpBoundsWin.p, q);
+                AssignRef(mpBoundsWin.mpObject, q);
             } else if (id != 0) {
                 PieWindow* icon = q;
                 q->AddRef();
@@ -1384,23 +1373,23 @@ void cSPUIPieMenu::ReloadIcons()
             }
         }
     }
-    if (mpBoundsWin.p) {
-        mpRootWin.p->ChildAdd(mpBoundsWin.p);
-        PieWindow* c = mpBoundsWin.p;
+    if (mpBoundsWin.mpObject) {
+        mpRootWin.mpObject->ChildAdd(mpBoundsWin.mpObject);
+        PieWindow* c = mpBoundsWin.mpObject;
         const EA::RectT<float>& r1 = c->GetArea();
         float h = r1.mBottom - r1.mTop;
         const EA::RectT<float>& r2 = c->GetArea();
         c->SetPosition((r2.mRight - r2.mLeft) * -0.5f, h * -0.5f);
-        mpBoundsWin.p->SetFlag(0x10, 1);
+        mpBoundsWin.mpObject->SetFlag(0x10, 1);
     }
-    if (mpCenterWin.p) {
-        mpRootWin.p->ChildAdd(mpCenterWin.p);
-        PieWindow* c = mpCenterWin.p;
+    if (mpCenterWin.mpObject) {
+        mpRootWin.mpObject->ChildAdd(mpCenterWin.mpObject);
+        PieWindow* c = mpCenterWin.mpObject;
         const EA::RectT<float>& r1 = c->GetArea();
         float h = r1.mBottom - r1.mTop;
         const EA::RectT<float>& r2 = c->GetArea();
         c->SetPosition((r2.mRight - r2.mLeft) * -0.5f, h * -0.5f);
-        mpCenterWin.p->SetFlag(0x10, 1);
+        mpCenterWin.mpObject->SetFlag(0x10, 1);
     }
 }
 
@@ -1430,15 +1419,15 @@ bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWin
     } else {
         w = 0;
     }
-    AssignRef(mpRootWin.p, w);
-    mpRootWin.p->AddProc(this);
-    mpRootWin.p->SetFlag(0x10, 1);
-    mpRootWin.p->SetFlag(1, 0);
-    mpRootWin.p->SetFillColor(0);
+    AssignRef(mpRootWin.mpObject, w);
+    mpRootWin.mpObject->AddProc(this);
+    mpRootWin.mpObject->SetFlag(0x10, 1);
+    mpRootWin.mpObject->SetFlag(1, 0);
+    mpRootWin.mpObject->SetFillColor(0);
     if (!parent) parent = ((PieWindow*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f7));
-    parent->ChildAdd(mpRootWin.p);
-    mpRootWin.p->SetPosition(0.0f, 0.0f);
-    mpRootWin.p->SetSize(1.0f, 1.0f);
+    parent->ChildAdd(mpRootWin.mpObject);
+    mpRootWin.mpObject->SetPosition(0.0f, 0.0f);
+    mpRootWin.mpObject->SetSize(1.0f, 1.0f);
     mbUseImageIcons = useImageIcons;
     mbStartAtTop = startAtTop;
     Key* pk = &mLayoutKey;
@@ -1506,10 +1495,10 @@ bool cSPUIPieMenu::Shutdown()
     mItemCount = 0;
     mMenuLayout.Shutdown(true);
     mItemLayout.Shutdown(true);
-    PieWindow* p = mpRootWin.p->GetParent();
-    p->ChildDelete(mpRootWin.p);
-    ReleaseRef(mpRootWin.p);
-    ReleaseRef(mpScreenObj.p);
+    PieWindow* p = mpRootWin.mpObject->GetParent();
+    p->ChildDelete(mpRootWin.mpObject);
+    ReleaseRef(mpRootWin.mpObject);
+    ReleaseRef(mpScreenObj.mpObject);
     return true;
 }
 
@@ -1524,7 +1513,7 @@ cPieMenuItemInfo* cSPUIPieMenu::GetUnusedItem()
             mItems.PushBack(PieMenuItemInit());
             cSPUIPieMenuItem* item = &mItems.mpEnd[-1].mItem;
             const Key* key = &mItemLayoutKey;
-            PieWindow* parent = mpRootWin.p;
+            PieWindow* parent = mpRootWin.mpObject;
             if (!item->Init(parent, key, mbUseImageIcons, 0xffffffff, false, 0, 0, false))
                 return 0;
             if (found < 0)

@@ -18,6 +18,7 @@ extern "C" char g_vtblWinState0[];     // 0x1415fe8
 extern "C" char g_vtblWinState4[];     // 0x1415fd4
 extern "C" char g_vtblWinStateC[];     // 0x1415fc4
 
+#include "EA/UTFWinControls/IWinButton.h"
 #include "game/types.h"
 #include <cstddef>
 #include <math.h>
@@ -571,7 +572,7 @@ bool State::Activate(int v)
         case 9: {
             void* btn = FUN_005ca960(tgt);
             if (btn != 0 && VCallI(btn, 0x18) != 1) {
-                VCallI2(btn, 0x28, 4, (unsigned)(intptr_t)mpSlot == 8);
+                ((EA::UTFWinControls::IWinButton*)btn)->SetButtonStateFlag(4, (unsigned)(intptr_t)mpSlot == 8);
                 VCallV(tgt, 0x90);
             }
             break;
@@ -580,7 +581,7 @@ bool State::Activate(int v)
         case 11: {
             void* btn = FUN_005ca960(tgt);
             if (btn != 0) {
-                VCallI2(btn, 0x28, 8, (unsigned)(intptr_t)mpSlot == 10);
+                ((EA::UTFWinControls::IWinButton*)btn)->SetButtonStateFlag(8, (unsigned)(intptr_t)mpSlot == 10);
                 VCallV(tgt, 0x90);
             }
             break;
@@ -589,7 +590,7 @@ bool State::Activate(int v)
         case 13: {
             void* btn = FUN_005ca960(tgt);
             if (btn != 0) {
-                VCallI2(btn, 0x28, 2, (unsigned)(intptr_t)mpSlot == 12);
+                ((EA::UTFWinControls::IWinButton*)btn)->SetButtonStateFlag(2, (unsigned)(intptr_t)mpSlot == 12);
                 VCallV(tgt, 0x90);
             }
             break;

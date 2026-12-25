@@ -1589,8 +1589,24 @@ struct HitTestMessage_s0096_0fe0 {
   unsigned int mReserved14;     // +0x14
   bool* mpResult;               // +0x18
 };
-struct ClipRect_s0096_0fe0 : EA::RectT<float> {
-  bool Intersect(const EA::RectT<float>& a, const EA::RectT<float>& b);   // 0x00634b60
+// The body has to be visible here: with only a declaration cl loads the point later, after the clip test.
+struct RectF : EA::RectT<float> {
+  // 0x00634b60 (matched in SPEditors/SPPlayModeUI.cpp)
+  __declspec(noinline) bool Intersect(const RectF& a, const RectF& b)
+  {
+    if (b.mLeft >= a.mRight || a.mLeft >= b.mRight || b.mTop >= a.mBottom || a.mTop >= b.mBottom) {
+      mTop = 0.0f;
+      mRight = 0.0f;
+      mLeft = 0.0f;
+      mBottom = 0.0f;
+      return false;
+    }
+    mLeft = (a.mLeft > b.mLeft) ? a.mLeft : b.mLeft;
+    mTop = (a.mTop > b.mTop) ? a.mTop : b.mTop;
+    mRight = (a.mRight < b.mRight) ? a.mRight : b.mRight;
+    mBottom = (a.mBottom < b.mBottom) ? a.mBottom : b.mBottom;
+    return true;
+  }
 };
 // @ 0x00960fe0
 bool WindowLayout::IsPointInWindow(Point2F pt)
@@ -1599,9 +1615,9 @@ bool WindowLayout::IsPointInWindow(Point2F pt)
   float halfH = (mPhysicalArea.mBottom - mPhysicalArea.mTop) * 0.5f;
   if (fabsf(pt.x - halfW) > halfW || fabsf(pt.y - halfH) > halfH)
     return false;
-  ClipRect_s0096_0fe0 clipRect;
+  RectF clipRect;
   if (GetClipArea(clipRect)) {
-    EA::RectT<float> bounds;
+    RectF bounds;
     bounds.mLeft = 0.0f;
     bounds.mTop = 0.0f;
     bounds.mRight = mPhysicalArea.mRight - mPhysicalArea.mLeft;
@@ -2272,9 +2288,9 @@ void WindowLayout::AddProc(EA::UTFWin::IWinProc* proc)
         return;
       }
       int curPrio = existing->GetPriority();
-      if (curPrio <= prio && bestPrio < curPrio) {
-        bestPos = it;
+      if (curPrio <= prio && curPrio > bestPrio) {
         bestPrio = curPrio;
+        bestPos = it;
       }
     }
     it = it->mpNext;
@@ -2283,19 +2299,26 @@ void WindowLayout::AddProc(EA::UTFWin::IWinProc* proc)
   unsigned int mask = proc->GetEventMask();
   WinProcNode* node = static_cast<WinProcNode*>(
       mWinProcList.mpAllocator->Alloc(sizeof(WinProcNode), 0, mWinProcList.mAllocFlags));
-  if (node != 0) {
-    node->mpProc = proc;
-    node->mEventMask = mask;
+  struct Pair { EA::UTFWin::IWinProc* proc; unsigned int mask; };
+  Pair* slot = reinterpret_cast<Pair*>(&node->mpProc);
+  if (slot != 0) {
+    slot->proc = proc;
+    slot->mask = mask;
   }
   node->mpNext = static_cast<WinProcNode*>(bestPos);
   node->mpPrev = bestPos->mpPrev;
   bestPos->mpPrev->mpNext = node;
   bestPos->mpPrev = node;
   CheckWinProcsForTick();
-  EA::UTFWin::Message emptyMsg;
-  proc->DoMessage(this, emptyMsg);
-  if (mpWinMgr != 0)
-    proc->DoMessage(this, emptyMsg);
+  EA::UTFWin::Message msg;
+  msg.mSrc = this;
+  msg.mType = 0x1000;
+  proc->DoMessage(this, msg);
+  if (mpWinMgr != 0) {
+    msg.mSrc = this;
+    msg.mType = 0x11;
+    proc->DoMessage(this, msg);
+  }
 }
 
 // @ 0x00962100

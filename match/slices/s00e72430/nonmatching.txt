@@ -1,5 +1,3 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast; diffs are cmpobj exact-symbol byte counts)
 00e725c0  327  link/attach ability: complete; consumes incoming ESI/EDI and pool call-site scheduling differs
 00e727e0  186  combine ability: complete; consumes incoming ESI/EDI
-00e72910  292  detach ability: complete; consumes incoming ESI/EDI
-00e72e70  58  ability-record writer (tag 0x27): complete; tag-boolean register choice (EDI vs EDX) and thiscall push/add ordering differ

@@ -752,3 +752,6 @@ bool cGraphicsSystem::Init()
     mDebugFlushState = _sAppProperties->mpInner->mFlag != 0;
     return true;
 }
+
+// @ 0x012133a0 __unwindfunclet$?CtorBody@cTextRenderer@@QAEPAU1@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x007a8390)

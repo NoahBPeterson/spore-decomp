@@ -110,3 +110,7 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbe5f0@SimSelf@@QAEHPAUPlanetRecord@@@Z  00bbe5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?ActivatePlanet@StarSystem@n00bb6a30@@QAEXPAUPlanetObj@2@@Z  00bb7510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?CompareStarA@@YA_NHH@Z  00bbcd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?CheckHomeWorldTerrainConsistency@StarRecordState@n00bbaa80@@QAE_N_N@Z  00bbaa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?GenerateGrob@SM@n00bb1bd0@@QAEXXZ  00bb2610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb24d0@SM@n00bb1bd0@@QAE_NPAX@Z  00bb24d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?UpdateGroupMembers@n00bb57b0@@YIXPAUManager@1@HPAUGroup_s00bb57b0@1@H@Z  00bb57b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

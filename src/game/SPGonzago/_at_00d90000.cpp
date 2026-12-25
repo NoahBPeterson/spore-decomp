@@ -1169,66 +1169,78 @@ float __cdecl FUN_00d9c5a0(Creature_s00d9c5a0* pCreature)
     return 0.0f;
 }
 
+struct CombatantPart_d9c6f0 { u8 mPad[4]; };                // SP::cCombatant as a base of the two nouns below
+struct CreatureNoun_d9c6f0 { u8 mPad[0x5a8]; };
+struct CreatureTarget_d9c6f0 : CreatureNoun_d9c6f0, CombatantPart_d9c6f0 {};   // combatant at +0x5a8
+struct BundleNoun_d9c6f0 { u8 mPad[0x34]; };
+struct BundleTarget_d9c6f0 : BundleNoun_d9c6f0, CombatantPart_d9c6f0 {         // combatant at +0x34
+    u8  mPad38[0x12c - 0x38];
+    int mType;                                               // +0x12c
+};
+__forceinline cLocomotiveObject_s00d9_bee0* Locomotion(Simulator_cCreatureBase* pCreature) { return &pCreature->mLoco_c0; }
+
 // @ 0x00d9c6f0
 bool __cdecl FUN_00d9c6f0(Simulator_cCreatureBase* c, int, int, int, int, CONJURE_FOOD_out* out)
 {
-    void* h = c->mpTree_b4c->mStimuli_08.Find(0x8000000, 0);
-    if (h == 0) {
+    void* stimulus = c->mpTree_b4c->mStimuli_08.Find(0x8000000, 0);
+    if (!stimulus) {
         FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 0x14);
         return false;
     }
-    void* r = BuildingTarget(WatchMemoryBlock((cStimulusContext*)h));
-    if (r == 0) {
+    CreatureTarget_d9c6f0* target = (CreatureTarget_d9c6f0*)BuildingTarget(WatchMemoryBlock((cStimulusContext*)stimulus));
+    if (!target) {
         FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 0x14);
         return false;
     }
-    c->FUN_84((u8*)r + 0x5a8, 1, 2);
-    ((VO*)SP::CastingManager())->FUN_00acd2d0(r);
 
-    cMemoryBlock* mb = c->mpTree_b4c->mpBlock_600;
-    mb->mpOwner = c;
-    for (u32 i = 0; i < mb->mCount; ++i) {
-        cMemoryBlockSlot* s = &mb->mSlots_20[i];
-        if (s->mbUsed && s->mpObject != c) {
-            cBehaviorTree* t = ((Simulator_cCreatureBase*)s->mpObject)->mpTree_b4c;
-            ((cAgentOrderManager*)t)->PopFront();
-            t->mStimuli_08.ClearAll(0x1d3fbffa, 0x8124080);
+    CombatantPart_d9c6f0* targetCombatant = target;
+    c->FUN_84(targetCombatant, 1, 2);
+    ((VO*)SP::CastingManager())->FUN_00acd2d0(target);
+    cMemoryBlock* order = c->mpTree_b4c->mpBlock_600;
+    order->mpOwner = c;
+    for (u32 i = 0; i < order->mCount; ++i) {
+        cMemoryBlockSlot* s = &order->mSlots_20[i];
+        if (s->mbUsed) {
+            Simulator_cCreatureBase* other = (Simulator_cCreatureBase*)s->mpObject;
+            if (other != c) {
+                ((cAgentOrderManager*)other->mpTree_b4c)->PopFront();
+                other->mpTree_b4c->mStimuli_08.ClearAll(0x1d3fbffa, 0x8124080);
+            }
         }
     }
 
-    cCombatTarget* ct = (cCombatTarget*)c->mCombatPart_34.FUN_00cee330();
-    if (ct == 0) {
+    BundleTarget_d9c6f0* bundle = (BundleTarget_d9c6f0*)c->mCombatPart_34.FUN_00cee330();
+    if (!bundle) {
         out->mAnimHandle = (void*)((CreatureBase*)c)->PlayAnimation(0x2c39200, true, c->mStealthTime_fc8);
         out->mState = 1;
-        out->mField_08 = 0;
-        return true;
-    }
-    if (ct->mType_12c != 6) {
-        u32 mask = c->mStealthTime_fc8;
-        void* slot = c->FindSlotByCombatant((int)((u8*)ct + 0x34), 0);
-        if (slot != 0)
-            mask = *(u32*)slot;
-        out->mAnimHandle = (void*)((CreatureBase*)c)->PlayAnimation(0x4ffb325, true, (int)mask);
+    } else if (bundle->mType != 6) {
+        u32 variant = c->mStealthTime_fc8;
+        CombatantPart_d9c6f0* bundleCombatant = bundle;
+        u32* slot = (u32*)c->FindSlotByCombatant((int)bundleCombatant, 0);
+        if (slot)
+            variant = *slot;
+        out->mAnimHandle = (void*)((CreatureBase*)c)->PlayAnimation(0x4ffb325, true, variant);
         out->mState = 0;
-        out->mField_08 = 0;
-        return true;
+    } else {
+        const Vec3* pTargetPos = Locomotion((Simulator_cCreatureBase*)c->GetTargetAsCreature())->GetPosition();
+        const Vec3* pPos = Locomotion(c)->GetPosition();
+        Vec3 d;
+        d.x = pTargetPos->x - pPos->x;
+        d.y = pTargetPos->y - pPos->y;
+        d.z = pTargetPos->z - pPos->z;
+        float distSq = d.x * d.x;
+        distSq += d.y * d.y;
+        distSq += d.z * d.z;
+        float inv = 1.0f / (float)sqrt(distSq + g_13ec4b8);
+        Vec3 dir;
+        dir.x = inv * d.x;
+        dir.y = inv * d.y;
+        dir.z = inv * d.z;
+        float targetRadius = Locomotion((Simulator_cCreatureBase*)c->GetTargetAsCreature())->GetRadius();
+        float reach = Locomotion(c)->GetRadius() + targetRadius + kOne;
+        c->MoveToPointAndFacingAtSpeed(2, pTargetPos, &dir, reach, reach);
+        out->mState = 2;
     }
-    // close enough: align, then face and approach
-    const Vec3* tp = ((Simulator_cCreatureBase*)c->GetTargetAsCreature())->mLoco_c0.GetPosition();
-    const Vec3* sp = c->mLoco_c0.GetPosition();
-    float dx = tp->x - sp->x;
-    float dy = tp->y - sp->y;
-    float dz = tp->z - sp->z;
-    float inv = 1.0f / sqrtf((dz * dz + dy * dy) + dx * dx + g_13ec4b8);
-    Vec3 dir;
-    dir.x = inv * dx;
-    dir.y = inv * dy;
-    dir.z = inv * dz;
-    float r2 = ((Simulator_cCreatureBase*)c->GetTargetAsCreature())->mLoco_c0.GetRadius();
-    float r1 = c->mLoco_c0.GetRadius();
-    float rad = r1 + r2 + kOne;
-    c->MoveToPointAndFacingAtSpeed(2, tp, &dir, rad, rad);
-    out->mState = 2;
     out->mField_08 = 0;
     return true;
 }

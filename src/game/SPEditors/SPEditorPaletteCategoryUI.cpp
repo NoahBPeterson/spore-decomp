@@ -2669,14 +2669,21 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
 }
 }  // namespace SP
 
+namespace SP {
+struct PageList_s005c_50b0 {
+  cSPPalettePage_s005c_4500** mpBegin;
+  cSPPalettePage_s005c_4500** mpEnd;
+  int size() const { return (int)(mpEnd - mpBegin); }
+};
+}
 // @ 0x005c50b0
 namespace SP {
 bool cSPPaletteCategoryUI_s005c_4500::SelectPalette(int index)
 {
   PaletteVec& v = mPalettes;
-  if ((int)(v.mpEnd - v.mpBegin) == 0) return false;
+  if ((int)(mPalettes.mpEnd - mPalettes.mpBegin) == 0) return false;
   if (index == -1) {
-    int n = (int)(mData->mPagesEnd - mData->mPagesBegin);
+    int n = ((PageList_s005c_50b0*)&mData->mPagesBegin)->size();
     for (int i = 0; i < n; i++) {
       if (mData->GetPage(i)->mPaintId == mCurrentPackId) {
         index = i;
@@ -2685,9 +2692,9 @@ bool cSPPaletteCategoryUI_s005c_4500::SelectPalette(int index)
     }
   }
   cSPPalettePageUI_s005c_4500* page = v.mpBegin[index].p;
-  if (page) vc0(page, 0);
   PaletteRef e;
   e.p = page;
+  if (page) vc0(page, 0);
   e.a = true;
   e.b = true;
   e.c = true;
@@ -2703,7 +2710,7 @@ bool cSPPaletteCategoryUI_s005c_4500::SelectPalette(int index)
   } else {
     v.DoPushBack(v.mpEnd, &e);
   }
-  if (page) vc0(page, 4);
+  if (e.p) vc0(e.p, 4);
   if (mWinPageButtons && (int)(v.mpEnd - v.mpBegin) > 1 && !(vc0(mWinPageButtons, 0x28) & 1)) {
     vc2(mWinPageButtons, 0x7c, 1, 1);
     ((SP::cSPPaletteCategoryUI_0059_1690*)this)->SetWindowPositions();

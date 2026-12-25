@@ -136,6 +136,7 @@ struct EffectString : eastl::basic_string<char, eastl::allocator> {
             mpEnd = mpBegin;
         }
     }
+    void Assign(const char* text) { assign(text, text + strlen(text)); }
     void reserve(uint32_t n);        // 0x0047c600
     EffectString& operator=(const EffectString& x)
     {
@@ -685,36 +686,56 @@ void rwForceEmit_cSPSkinPaintDistributeEffectCommand_dtor(cSPSkinPaintDistribute
 }
 #pragma auto_inline(on)
 
+// EA::AutoRefCount of a description being filled in.
+struct DistributeDescriptionRef {
+    cSPSkinPaintDistributeDescription* mpObject;
+    DistributeDescriptionRef(cSPSkinPaintDistributeDescription* object) : mpObject(object)
+    {
+        ScratchSlots<1>();
+        if (mpObject)
+            AddRef(mpObject);
+    }
+    ~DistributeDescriptionRef()
+    {
+        ScratchSlots<3>();
+        if (mpObject)
+            mpObject->Release();
+    }
+    cSPSkinPaintDistributeDescription* operator->() const { return mpObject; }
+    static int AddRef(cSPSkinPaintDistributeDescription* object) { return object->mRefCount++ + 1; }
+};
+
 // @ 0x0052fe20
 void cSPSkinPaintDistributeInlineCommand::Execute(cArguments* args)
 {
-    int count = 0;
-    const char* const* mainArgs = args->MainArguments(&count, 0, 1);
+    int count;
+    const char* const* options = args->MainArguments(&count, 0, 1);
     if (count < 1) {
-        cSPSkinPaintDistributeDescription* made =
-            new ("Skinner/Swarm", 0, 0, 0, 0) cSPSkinPaintDistributeDescription();
-        if (made)
-            made->mRefCount += 1;
-        const char* const* effectOpt = args->OptionArguments("effect", 1);
-        if (!effectOpt)
+        DistributeDescriptionRef description(new ("Skinner/Swarm", 0, 0, 0, 0) cSPSkinPaintDistributeDescription());
+        description->mEffect.clear();
+        description->mSpacing = 0.2f;
+        description->mLimit = 0xffffffff;
+        description->mRegionFlags = 0xffffffff;
+        description->mNonRandom = false;
+        description->mCenterOnly = false;
+        description->mExtraCover = false;
+        description->mInvertRegions = false;
+        options = args->OptionArguments("effect", 1);
+        if (options)
+            description->mEffect.Assign(options[0]);
+        else
             throw cError("must specify block name or use inline -effect ... syntax");
-        const char* s = effectOpt[0];
-        const char* e = s;
-        while (*e) ++e;
-        made->mEffect.assign(s, e);
-        const char* const* spacingOpt = args->OptionArguments("spacing", 1);
-        if (spacingOpt)
-            made->mSpacing = AsRetailParser(mParser)->ParseFloat(spacingOpt[0]);
-        const char* const* limitOpt = args->OptionArguments("limit", 1);
-        if (limitOpt)
-            made->mLimit = AsRetailParser(mParser)->ParseInt(limitOpt[0]);
-        made->mExtraCover = args->HasFlag("cover");
-        made->mNonRandom = args->HasFlag("ordered");
-        mState->AddAnonDescription(args, 0x23, made, 0);
-        if (made)
-            made->Release();
+        options = args->OptionArguments("spacing", 1);
+        if (options)
+            description->mSpacing = static_cast<RetailArgScriptParser*>(static_cast<void*>(mParser))->ParseFloat(options[0]);
+        options = args->OptionArguments("limit", 1);
+        if (options)
+            description->mLimit = static_cast<RetailArgScriptParser*>(static_cast<void*>(mParser))->ParseInt(options[0]);
+        description->mExtraCover = args->HasFlag("cover");
+        description->mNonRandom = args->HasFlag("ordered");
+        mState->AddAnonDescription(args, 0x23, description.mpObject, 0);
     } else {
-        mState->AddDescription(args, mainArgs[0], 0x23, 0);
+        mState->AddDescription(args, options[0], 0x23, 0);
     }
 }
 

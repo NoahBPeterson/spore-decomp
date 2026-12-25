@@ -204,8 +204,9 @@ struct cSPUITimeline {
     void FUN_00e42100();                                   // 0x00e42100
     void FUN_00e43280();                                   // 0x00e43280
 };
-struct cSPUITimelineShutdown {
-    uint32_t         mPad00;                               // +0x00 (body +0x00)
+static __forceinline void Clear_e44a30(IWindow*& p) { if (IWindow* t = p) { p = 0; t->Release(); } }
+struct cSPUITimelineShutdownBase {
+    virtual void Destroy();                                // 0x00e44a30
     uint32_t         mPad04;                               // +0x04 (body +0x04)
     uint32_t         mPad08[5];                            // +0x08 .. +0x1b (body +0x00 .. +0x13)
     void*            mpCallbackTarget;                     // +0x1c (body +0x14)
@@ -244,13 +245,11 @@ struct cSPUITimelineShutdown {
     uint32_t         mPad464[2];                           // +0x464 .. +0x46b (body +0x45c .. +0x463)
     Vec12           mCreatureKeys;                        // +0x46c (body +0x464)
 
-    __forceinline cSPUITimeline* Body() { return (cSPUITimeline*)((char*)this - 8); }
-    __forceinline void* SelfOrNull() {
-        cSPUITimeline* b = Body();
-        return b ? (void*)b->Self() : (void*)0;
-    }
-
-    void Destroy();                                        // 0x00e44a30
+};
+struct cTimelineHead_e44a30 { virtual void h0(); };
+struct cTimelineWindow_e44a30 { virtual void w0(); };
+struct cSPUITimelineShutdown : cTimelineHead_e44a30, cTimelineWindow_e44a30, cSPUITimelineShutdownBase {
+    virtual void Destroy();
 };
 // ---- items of slice s00e44200 end
 
@@ -1676,10 +1675,9 @@ bool cSPUITimeline::HandleTimelineMessage(uint32_t msgID, void* payload)
 // @ 0x00e44a30
 void cSPUITimelineShutdown::Destroy()
 {
-    Body()->Show(0);
+    ((cSPUITimeline*)this)->Show(0);
 
-    cSPUITimeline* body = Body();
-    void* callback = body ? (void*)&mpCallbackTarget : (void*)0;
+    void* callback = this ? (void*)&mpCallbackTarget : (void*)0;
     cRenderTargetUser* targets = StatusDisplay()->GetRenderTargets();
     targets->SetCallbackTarget(callback);
 
@@ -1697,13 +1695,13 @@ void cSPUITimelineShutdown::Destroy()
     }
 
     if (mpTribeWindow)
-        mpTribeWindow->SetParent(body ? body->Self() : 0);
+        mpTribeWindow->SetParent((IWindow*)static_cast<cTimelineWindow_e44a30*>(this));
     if (mpWindowB)
-        mpWindowB->SetParent(body ? body->Self() : 0);
+        mpWindowB->SetParent((IWindow*)static_cast<cTimelineWindow_e44a30*>(this));
     if (mpCreatureWindow)
-        mpCreatureWindow->SetParent(body ? body->Self() : 0);
+        mpCreatureWindow->SetParent((IWindow*)static_cast<cTimelineWindow_e44a30*>(this));
     if (mpWindowA)
-        mpWindowA->SetParent(body ? body->Self() : 0);
+        mpWindowA->SetParent((IWindow*)static_cast<cTimelineWindow_e44a30*>(this));
 
     if (mpPaletteItem) {
         mpPaletteItem->Shutdown();
@@ -1739,18 +1737,10 @@ void cSPUITimelineShutdown::Destroy()
     }
 
     for (int i = 0; i < 10; ++i) {
-        if (mpRowWindows[i]) {
-            if (IWindow* window = mpRowWindows[i]) {
-                mpRowWindows[i] = 0;
-                window->Release();
-            }
-        }
-        if (mpRowIcons[i]) {
-            if (IWindow* icon = mpRowIcons[i]) {
-                mpRowIcons[i] = 0;
-                icon->Release();
-            }
-        }
+        if (mpRowWindows[i])
+            Clear_e44a30(mpRowWindows[i]);
+        if (mpRowIcons[i])
+            Clear_e44a30(mpRowIcons[i]);
         if (IWindow* extra = mpRowExtras[i]) {
             extra->BeforeRelease();
             if (IWindow* released = mpRowExtras[i]) {

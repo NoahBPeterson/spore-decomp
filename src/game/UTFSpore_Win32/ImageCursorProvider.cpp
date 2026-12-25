@@ -617,6 +617,10 @@ ImageCursor* Table::Index(const unsigned* key)
 }
 }  // namespace Cur
 
+namespace Cur {
+__forceinline void ClearTable(Table& t) { t.DoFreeNodes(t.mpBucketArray, t.mnBucketCount); t.mnElementCount = 0; }
+}
+
 // @ 0x0097e140
 namespace Cur {
 bool CursorListMarshaller_Read(ReadOwner* self, ReadList* list)
@@ -624,27 +628,17 @@ bool CursorListMarshaller_Read(ReadOwner* self, ReadList* list)
     Provider* prov = self->mpProvider;
     ReadEntry* e = list->mpBegin;
     unsigned n = list->mnCount;
-    Table* t = &prov->mCursorMap;
-    t->DoFreeNodes(t->mpBucketArray, t->mnBucketCount);
-    t->mnElementCount = 0;
-    if (n) {
-        do {
+    ClearTable(prov->mCursorMap);
+    for (unsigned i = 0; i < n; ++i, ++e) {
+        if (e->img) {
+            unsigned key = e->key;
             IRef* img = e->img;
-            if (img) {
-                unsigned key = e->key;
-                ImageCursor* c = t->Index(&key);
-                IRef* old = c->mpImage.p;
-                if (img != old) {
-                    if (img) img->AddRef();
-                    c->mpImage.p = img;
-                    if (old) old->Release();
-                }
-                c->mX = e->x;
-                c->mY = e->y;
-                e->img->Release();
-            }
-            ++e;
-        } while (--n);
+            ImageCursor* c = prov->mCursorMap.Index(&key);
+            c->mpImage = img;
+            c->mX = e->x;
+            c->mY = e->y;
+            e->img->Release();
+        }
     }
     return true;
 }

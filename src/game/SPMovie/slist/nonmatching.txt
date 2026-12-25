@@ -3,6 +3,4 @@
 00fcc470 268 Prepend(src,ctx): prepends src chain before mHead; SetData(value,size,ctx); loop shape/regalloc differ. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (218 valid, 22.7% coverage)
 00fcc5c0 246 InsertBefore(src,at,ctx): forward chain + GetPrev splice; frame/regalloc differ. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid, fake-arity/read discards)
 00fcc700 222 InsertAfter(src,at,ctx): forward chain + splice after at; mTail=last; frame/regalloc differ. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid)
-00fcc810 261 InsertAt(src,idx): alloc nodes, splice at idx via IList vtable slot +0x30; frame/regalloc differ. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (302 valid, 7.4% coverage)
 00fcc960 306 Merge(src,cmp,ctx): clone src chain then merge splice with cmp slot0; regalloc differs. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid)
-00fcd210 219 regalloc: W4 12-16: still 64-74 lines. Retail spills pNew to [esp+0xc] and prev to [esp+0x10] (sub esp,8), keeps the done flag in the dead param slot b, and uses ebp for the comparator vtable, pushing ebx only inside the non-empty-list block. Inlining GetData() into the Compare call moved prev to the stack but nothing else. Loop forms (while, for+break, if+do) unchanged

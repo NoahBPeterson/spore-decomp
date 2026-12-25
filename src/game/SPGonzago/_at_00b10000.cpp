@@ -153,8 +153,8 @@ struct SmoothFloat_b118a0 {
 // ---- items of slice s00b12890 begin ----
 struct Vector3_b12890 { float x, y, z; };
 struct Quat_b12890 { float x, y, z, w; };
-struct F3_b12890 { float x, y, z; F3_b12890(float a,float b,float c):x(a),y(b),z(c){} F3_b12890(const F3_b12890& o):x(o.x),y(o.y),z(o.z){} };
-struct F4_b12890 { float x, y, z, w; F4_b12890(float a,float b,float c,float d):x(a),y(b),z(c),w(d){} F4_b12890(const F4_b12890& o):x(o.x),y(o.y),z(o.z),w(o.w){} };
+struct F3_b12890 { float x, y, z; F3_b12890(){} F3_b12890(float a,float b,float c):x(a),y(b),z(c){} F3_b12890(const F3_b12890& o):x(o.x),y(o.y),z(o.z){} };
+struct F4_b12890 { float x, y, z, w; F4_b12890(){} F4_b12890(float a,float b,float c,float d):x(a),y(b),z(c),w(d){} F4_b12890(const F4_b12890& o):x(o.x),y(o.y),z(o.z),w(o.w){} };
 template<class T> struct Interp_b12890
 {
     bool  targetChanged;
@@ -1117,132 +1117,107 @@ namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(
 static __forceinline void Matrix3FromQuaternion(cSPMatrix3_b12890* out, const float* q) { SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q); }  // 0x0059c190
 Quat_b12890* FUN_007dcb00(Quat_b12890* out, const Quat_b12890* in, const Quat_b12890* rot); // 0x007dcb00
 
-// @ 0x00b12890
-cTerrainCameraController_b12890* cTerrainCameraController_b12890::Construct(void* p)
+struct ICameraController_b12890 { virtual void CameraSlot0(); };
+struct IInputListener_b12890 { virtual void InputSlot0(); };
+struct RefCountBase_b12890 {
+    virtual void RefCountSlot0();
+    int mnRefCount;
+    RefCountBase_b12890() : mnRefCount(0) {}
+};
+struct IRefCounted_b12890 { virtual void AddRef(); virtual void Release(); };
+struct RefPtr_b12890 {
+    IRefCounted_b12890* mpObject;
+    RefPtr_b12890(IRefCounted_b12890* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+};
+template <class T> struct Data_b12890 {
+    bool targetChanged;
+    bool targetMoving;
+    float currentTime;
+    float targetTime;
+    T start, current, end, target;
+    T velocity;
+    T targetVelocity;
+    void Reset(T value);
+};
+template <> inline void Data_b12890<float>::Reset(float value)
 {
-    vptr1 = VT_13eb384;
-    vptr2 = VT_13ef094;
-    m0c = 0;
-    vptr0 = VT_145cf88;
-    vptr1 = VT_145cf78;
-    vptr2 = VT_14667ec;
-    m10 = true;
-    m11 = m12 = m13 = m14 = m15 = m16 = m17 = false;
-    mBallisticMotion = false;
-    mAltZoomMode = false;
+    targetChanged = false;
+    targetMoving = false;
+    currentTime = targetTime = 0.0f;
+    start = current = end = target = value;
+    velocity = 0.0f;
+    targetVelocity = 0.0f;
+}
+struct PointerVector_b12890 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    PointerVector_b12890() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct cSpline_b12890 { PointerVector_b12890 mTimes, mPoints, mSlopes; };
+extern F3_b12890 gZeroVector_167bbf8;
+extern F3_b12890 gInitialDirection_1567de4;
+extern F4_b12890 gInitialOrientation_1567df0;
+struct cRotation_b12890 : cSPMatrix3_b12890 { cRotation_b12890() { Assign(G_167bd14); } };
+struct cInputStorage_b12890 {
+    uint32_t mData[18];
+    cInputStorage_b12890() { ZeroLocalInputState(this); }
+};
+struct cTerrainCameraCtor_b12890 : ICameraController_b12890, IInputListener_b12890, RefCountBase_b12890 {
+    cTerrainCameraCtor_b12890(IRefCounted_b12890* config);
+    virtual void CameraSlot0();
+    virtual void InputSlot0();
+    virtual void RefCountSlot0();
+    bool m10, m11, m12, m13, m14, m15, m16, m17;
+    Data_b12890<float> mCameraAnchorRadius;
+    Data_b12890<F3_b12890> mCameraAnchorDirection;
+    Data_b12890<F4_b12890> mCameraAnchorOrientation;
+    Data_b12890<float> mCameraDistance;
+    Data_b12890<float> mCameraPitch;
+    Data_b12890<float> mCameraYaw;
+    bool mBallisticMotion, mAltZoomMode;
+    cSpline_b12890 mDistanceSpline, mPitchSpline, mDirectionSpline, mOrientationSpline;
+    float f25c, f260, f264, f268, f26c, f270, f274, f278, f27c, f280, f284, f288, f28c;
+    float f290, f294, f298, f29c, f2a0, f2a4, f2a8, f2ac, f2b0, f2b4;
+    uint32_t m2b8[5];
+    uint16_t mTransformFlags;
+    uint16_t mTransformModificationCount;
+    F3_b12890 mTranslation;
+    float mScale;
+    cRotation_b12890 mRotation;
+    bool m304;
+    int m308;
+    RefPtr_b12890 m30c;
+    float m310, m314;
+    bool m318, m319, m31a, m31b;
+    cInputStorage_b12890 mInputState;
+    bool m364, m365;
+    float f368, f36c, f370, f374, f378, f37c, f380;
+    int m384;
+    float f388, f38c;
+    bool m390;
+};
 
-    mDistanceSpline.times.begin = 0; mDistanceSpline.times.end = 0; mDistanceSpline.times.cap = 0;
-    mDistanceSpline.points.begin = 0; mDistanceSpline.points.end = 0; mDistanceSpline.points.cap = 0;
-    mDistanceSpline.slopes.begin = 0; mDistanceSpline.slopes.end = 0; mDistanceSpline.slopes.cap = 0;
-    mPitchSpline.times.begin = 0; mPitchSpline.times.end = 0; mPitchSpline.times.cap = 0;
-    mPitchSpline.points.begin = 0; mPitchSpline.points.end = 0; mPitchSpline.points.cap = 0;
-    mPitchSpline.slopes.begin = 0; mPitchSpline.slopes.end = 0; mPitchSpline.slopes.cap = 0;
-    mDirectionSpline.times.begin = 0; mDirectionSpline.times.end = 0; mDirectionSpline.times.cap = 0;
-    mDirectionSpline.points.begin = 0; mDirectionSpline.points.end = 0; mDirectionSpline.points.cap = 0;
-    mDirectionSpline.slopes.begin = 0; mDirectionSpline.slopes.end = 0; mDirectionSpline.slopes.cap = 0;
-    mOrientationSpline.times.begin = 0; mOrientationSpline.times.end = 0; mOrientationSpline.times.cap = 0;
-    mOrientationSpline.points.begin = 0; mOrientationSpline.points.end = 0; mOrientationSpline.points.cap = 0;
-    mOrientationSpline.slopes.begin = 0; mOrientationSpline.slopes.end = 0; mOrientationSpline.slopes.cap = 0;
-
-    f260 = -1.0f;
-    f278 = 0.1f; f27c = 0.1f; f280 = 0.1f; f284 = 0.1f; f288 = 0.1f;
-    f290 = 0.52359879f;
-    f294 = 10.0f;
-    f298 = 0.034906585f;
-    f25c = 0.0f;
-    f264 = 0.0f; f268 = 0.0f; f26c = 0.0f; f270 = 0.0f;
-    f274 = 5.0f;
-    f28c = 0.0f;
-    f29c = 0.0087266462f;
-    f2a0 = 0.0082999999f;
-    f2ac = 0.0f;
-    f2a4 = 100.0f;
-    f2b0 = 1.5707964f;
-    f2a8 = 1500.0f;
-    f2b4 = 5.0f;
-
-    mCameraToWorld.mModificationCount = 0;
-    mCameraToWorld.mFlags = 0;
-    mCameraToWorld.mTranslation.x = G_167bbf8;
-    mCameraToWorld.mTranslation.y = G_167bbfc;
-    mCameraToWorld.mTranslation.z = G_167bc00;
-    mCameraToWorld.mScale = 1.0f;
-    mCameraToWorld.mRotation.Assign(G_167bd14);
-
-    mTransformNeedsUpdating = true;
-    mCameraZoomProgramID = 0;
-    mConfig = p;
-    if (p)
-        (**(void(__thiscall***)(void*))p)(p);   // AddRef (vfn0)
-    mNearClip = 1.0f;
-    mFarClip = 10000.0f;
-    mMouseMovedThisFrame = false;
-    mIgnoreMouseMiddleButton = true;
-    mForceUpdate = false;
-
-    mLocalInputState.Init();
-
-    f368 = 0.3f;
-    f36c = 15.0f;
-    f370 = 1.0f;
-    f374 = 0.7f;
-    f378 = 6.0f;
-    f37c = 700.0f;
-    f380 = 100.0f;
-    mLocalInputState.flag364 = true;
-    mLocalInputState.flag365 = true;
-    m384 = 0x3e9;
-    f388 = 0.0f;
-    f38c = 0.0f;
-    m390 = false;
-
-    mCameraAnchorRadius.targetChanged = false;
-    mCameraAnchorRadius.targetMoving = false;
-    mCameraAnchorRadius.currentTime = 0.0f;
-    mCameraAnchorRadius.targetTime = 0.0f;
-    mCameraAnchorRadius.start = 0.0f;
-    mCameraAnchorRadius.current = 0.0f;
-    mCameraAnchorRadius.end = 0.0f;
-    mCameraAnchorRadius.target = 0.0f;
-    mCameraAnchorRadius.velocity = 0.0f;
-    mCameraAnchorRadius.targetVelocity = 0.0f;
-
-    mCameraAnchorDirection.Set3(F3_b12890(G_1567de4, G_1567de8, G_1567dec));
-    mCameraAnchorOrientation.Set4(F4_b12890(G_1567df0, G_1567df4, G_1567df8, G_1567dfc));
-
-    mCameraDistance.targetChanged = false;
-    mCameraDistance.targetMoving = false;
-    mCameraDistance.targetTime = 0.0f;
-    mCameraDistance.currentTime = 0.0f;
-    mCameraDistance.start = 1.0f;
-    mCameraDistance.current = 1.0f;
-    mCameraDistance.end = 1.0f;
-    mCameraDistance.target = 1.0f;
-    mCameraDistance.velocity = 0.0f;
-    mCameraDistance.targetVelocity = 0.0f;
-
-    mCameraPitch.targetChanged = false;
-    mCameraPitch.targetMoving = false;
-    mCameraPitch.targetTime = 0.0f;
-    mCameraPitch.currentTime = 0.0f;
-    mCameraPitch.start = 0.26179939f;
-    mCameraPitch.current = 0.26179939f;
-    mCameraPitch.end = 0.26179939f;
-    mCameraPitch.target = 0.26179939f;
-    mCameraPitch.velocity = 0.0f;
-    mCameraPitch.targetVelocity = 0.0f;
-
-    mCameraYaw.targetChanged = false;
-    mCameraYaw.targetMoving = false;
-    mCameraYaw.targetTime = 0.0f;
-    mCameraYaw.currentTime = 0.0f;
-    mCameraYaw.start = 0.0f;
-    mCameraYaw.current = 0.0f;
-    mCameraYaw.end = 0.0f;
-    mCameraYaw.target = 0.0f;
-    mCameraYaw.velocity = 0.0f;
-    mCameraYaw.targetVelocity = 0.0f;
-    return this;
+// @ 0x00b12890
+cTerrainCameraCtor_b12890::cTerrainCameraCtor_b12890(IRefCounted_b12890* config)
+    : m10(true), m11(false), m12(false), m13(false), m14(false), m15(false), m16(false), m17(false),
+      mBallisticMotion(false), mAltZoomMode(false),
+      f25c(0.0f), f260(-1.0f), f264(0.0f), f268(0.0f), f26c(0.0f), f270(0.0f), f274(5.0f),
+      f278(0.1f), f27c(0.1f), f280(0.1f), f284(0.1f), f288(0.1f), f28c(0.0f),
+      f290(0.52359879f), f294(10.0f), f298(0.034906585f), f29c(0.0087266462f),
+      f2a0(0.0083f), f2a4(100.0f), f2a8(1500.0f), f2ac(0.0f), f2b0(1.5707964f), f2b4(5.0f),
+      mTransformFlags(0), mTransformModificationCount(0), mTranslation(gZeroVector_167bbf8), mScale(1.0f),
+      m304(true), m308(0), m30c(config), m310(1.0f), m314(10000.0f), m318(false), m319(true), m31b(false),
+      m364(true), m365(true), f368(0.3f), f36c(15.0f), f370(1.0f), f374(0.7f), f378(6.0f), f37c(700.0f), f380(100.0f),
+      m384(0x3e9), f388(0.0f), f38c(0.0f), m390(false)
+{
+    mCameraAnchorRadius.Reset(0.0f);
+    mCameraAnchorDirection.Reset(gInitialDirection_1567de4);
+    mCameraAnchorOrientation.Reset(gInitialOrientation_1567df0);
+    mCameraDistance.Reset(1.0f);
+    mCameraPitch.Reset(0.26179939f);
+    mCameraYaw.Reset(0.0f);
 }
 
 // @ 0x00b12dd0

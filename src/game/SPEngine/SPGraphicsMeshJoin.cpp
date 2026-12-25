@@ -8133,43 +8133,57 @@ void FUN_00735a90(void* param_1)
     } while (--remaining != 0);
 }
 
-// @ 0x00736090
-__declspec(noinline) void Vec::fill(uint32_t param_2, int* param_3)
+static __forceinline int* FillCount(int* first, uint32_t n, const int& value)
 {
-    uint32_t capacity = (uint32_t)(int*)((char*)mCap - (char*)mBegin) >> 2;
-    if (param_2 > capacity)
+    const int temp = value;
+    while (n-- > 0)
+        *first++ = temp;
+    return first;
+}
+static __forceinline void FillUntil(int* first, int* last, const int& value)
+{
+    const int temp = value;
+    for (; first != last; ++first)
+        *first = temp;
+}
+// temporary of the reallocating path: its base allocates and frees, as eastl::VectorBase with a fixed allocator
+struct VecFillStorage {
+    int* mBegin;
+    int* mEnd;
+    int* mCap;
+    unsigned mAllocator;
+    int* mInlineBegin;
+    int mPad;
+    __forceinline VecFillStorage(uint32_t n, int* allocator) { ((::SpanAlloc*)this)->Init(n, allocator); }
+    ~VecFillStorage() { if (mBegin && mBegin != mInlineBegin) operator delete[](mBegin); }
+};
+struct VecFillTemp : VecFillStorage {
+    __forceinline VecFillTemp(uint32_t n, const int& value, int* allocator) : VecFillStorage(n, allocator)
     {
-        Vec tmp;
-        tmp.DoAllocate(param_2, (int*)&mEmptyRef);
-        int v = *param_3;
-        for (uint32_t i = 0; i < param_2; ++i)
-            tmp.mBegin[i] = v;
-        tmp.mEnd = (int*)((char*)tmp.mBegin + param_2 * 4);
-        this->FUN_007353c0(&tmp);
-        if (tmp.mBegin != 0 && tmp.mBegin != (int*)tmp.mEmptyRef)
-            EAFree(tmp.mBegin);
-        return;
+        const int v = value;
+        int* const p = mBegin;
+        FillCount(p, n, v);
+        mEnd = p + n;
     }
-
-    uint32_t size = (uint32_t)(int*)((char*)mEnd - (char*)mBegin) >> 2;
-    if (param_2 > size)
-    {
-        int v = *param_3;
-        for (uint32_t i = 0; i < size; ++i)
-            mBegin[i] = v;
-        for (uint32_t i = size; i < param_2; ++i)
-            mBegin[i] = v;
-        mEnd = (int*)((char*)mBegin + param_2 * 4);
-        return;
+};
+// @ 0x00736090
+__declspec(noinline) void Vec::fill(uint32_t n, int* pValue)
+{
+    const int& value = *pValue;
+    if (n > (uint32_t)(mCap - mBegin)) {
+        VecFillTemp tmp(n, value, (int*)&mEmptyRef);
+        FUN_007353c0((Vec*)&tmp);
+    } else if (n > (uint32_t)(mEnd - mBegin)) {
+        FillUntil(mBegin, mEnd, value);
+        FillCount(mEnd, n - (uint32_t)(mEnd - mBegin), value);
+        mEnd += n - (uint32_t)(mEnd - mBegin);
+    } else {
+        FillCount(mBegin, n, value);
+        int* const first = mBegin + n;
+        int* const last = mEnd;
+        memmove(first, last, (char*)mEnd - (char*)last);
+        mEnd -= last - first;
     }
-
-    int v = *param_3;
-    for (uint32_t i = 0; i < param_2; ++i)
-        mBegin[i] = v;
-    int* newEnd = (int*)((char*)mBegin + param_2 * 4);
-    FUN_011e0744(newEnd, mEnd, 0);
-    int tail = (int)((char*)mEnd - (char*)newEnd) >> 2;
-    mEnd = mEnd - tail;
 }
 
 }  // namespace s00735350

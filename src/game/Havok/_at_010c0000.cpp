@@ -6489,38 +6489,61 @@ float hkTransformShape_s010c54b0::getMaximumProjection(const hkVector4_s010c54b0
     return (sp.z * dir.z + sp.x * dir.x) + sp.y * dir.y;
 }
 
+// One monitor-stream record: tag and tick count, if the stream still has room.
+struct hkMonitorCommand_s010c54b0 { const char* m_tag; uint32_t m_time; uint32_t m_pad; };
+static __forceinline void hkMonitorWrite_s010c54b0(const char* tag)
+{
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
+        hkMonitorCommand_s010c54b0* command = (hkMonitorCommand_s010c54b0*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        command->m_tag = tag;
+        { volatile uint32_t ticks = HK_READ_TICKS(); command->m_time = ticks; }
+        TlsSetValue(g_hkMonitorStreamCurrentTls, command + 1);
+    }
+}
+
+// The local ray is 16-byte aligned, which is why retail aligns the frame.
+class __declspec(align(16)) hkAlignedVector4_s010c54b0 : public hkVector4_s010c54b0
+{ public:
+    __forceinline void setTransformedInversePos(const hkTransform_s010c54b0& t, const hkVector4_s010c54b0& v)
+    {
+        float dx = v.x - t.m[12];
+        float dy = v.y - t.m[13];
+        float dz = v.z - t.m[14];
+        const hkVector4_s010c54b0* columns = (const hkVector4_s010c54b0*)t.m;
+        const hkVector4_s010c54b0& c0 = columns[0];
+        const hkVector4_s010c54b0& c1 = columns[1];
+        const hkVector4_s010c54b0& c2 = columns[2];
+        x = dx * c0.x + dy * c0.y + dz * c0.z;
+        y = dx * c1.x + dy * c1.y + dz * c1.z;
+        z = dx * c2.x + dy * c2.y + dz * c2.z;
+        w = 0.0f;
+    }
+};
+struct hkAlignedRayCastInput_s010c54b0
+{
+    hkAlignedVector4_s010c54b0 m_from;
+    hkAlignedVector4_s010c54b0 m_to;
+    hkAlignedVector4_s010c54b0 m_extra;
+};
+
 // @ 0x010c5650
 hkBool_s010c54b0 hkTransformShape_s010c54b0::castRay(const hkShapeRayCastInput_s010c54b0& in, hkShapeRayCastOutput_s010c54b0& out) const
 {
-    hkMonitorTimer_s010c54b0 timer;
-    timer.enter();
+    hkMonitorWrite_s010c54b0(hkMonitorTimerTtrcTransform);
 
-    hkShapeRayCastInput_s010c54b0 local = in;
-    local.m_from.w = 0.0f;
-    local.m_to.w = 0.0f;
-    local.m_extra.x = 0.0f;
+    hkAlignedRayCastInput_s010c54b0 local = (const hkAlignedRayCastInput_s010c54b0&)in;
+    local.m_from.setTransformedInversePos(m_transform, in.m_from);
+    local.m_to.setTransformedInversePos(m_transform, in.m_to);
 
-    float dx = in.m_from.x - m_transform.m[12];
-    float dy = in.m_from.y - m_transform.m[13];
-    float dz = in.m_from.z - m_transform.m[14];
-    local.m_from.x = dx * m_transform.m[0] + (dy * m_transform.m[1] + dz * m_transform.m[2]);
-    local.m_from.y = dx * m_transform.m[4] + (dy * m_transform.m[5] + dz * m_transform.m[6]);
-    local.m_from.z = dx * m_transform.m[8] + (dy * m_transform.m[9] + dz * m_transform.m[10]);
-
-    dx = in.m_to.x - m_transform.m[12];
-    dy = in.m_to.y - m_transform.m[13];
-    dz = in.m_to.z - m_transform.m[14];
-    local.m_to.x = dx * m_transform.m[0] + (dy * m_transform.m[1] + dz * m_transform.m[2]);
-    local.m_to.y = dx * m_transform.m[4] + (dy * m_transform.m[5] + dz * m_transform.m[6]);
-    local.m_to.z = dx * m_transform.m[8] + (dy * m_transform.m[9] + dz * m_transform.m[10]);
-
-    hkBool_s010c54b0 hit = m_shape->castRay(local, out);
+    // Retail gives the returned byte a dword stack slot of its own.
+    __declspec(align(4)) hkBool_s010c54b0 hit = m_shape->castRay((const hkShapeRayCastInput_s010c54b0&)local, out);
     if (hit.m_bool != 0) {
-        hkVector4_s010c54b0 v = out.m_normal;
-        out.m_normal.setRotatedDir(*(const hkRotation_s010c54b0*)&m_transform, v);
+        hkVector4_s010c54b0 normal = out.m_normal;
+        out.m_normal.setRotatedDir((const hkRotation_s010c54b0&)m_transform, normal);
     }
 
-    timer.leave();
+    hkMonitorWrite_s010c54b0((const char*)g_hkTimerEndTag1);
     return hit;
 }
 

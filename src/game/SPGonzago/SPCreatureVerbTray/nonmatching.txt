@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
 00d49820  0  other: moved from match/slices/s00d48f20/s00d48f20.cpp
-00d49950 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-00d49f80 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00d4a930  780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-: schedule: complete source in verbtray.cpp (mode dispatch, UTFWin root context, 5x5 verb-slot walk with both switches, ability list float test, final panel activation); 784 vs 780 bytes. Differs: c2 does not shrink-wrap the ebx/ebp/esi pushes into the loop, duplicates the final mode switch's epilogues, lays out the first mode switch's tribe block after the loop, and orders the a/flag stack slots +0xc/+8 instead of +8/+4; prove.py UNKNOWN (switch tables).

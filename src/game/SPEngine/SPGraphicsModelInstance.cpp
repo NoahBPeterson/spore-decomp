@@ -413,12 +413,16 @@ struct cVecInt3Vector {
     void DoInsertValue(cVecInt3* pos, const cVecInt3& value); // 0x007409d0
 };
 
+// Empty iterator-category tag that insert_range takes by value. The user-written constructor keeps
+// cl from zeroing the temporary.
+struct cIterTag { cIterTag() {} };
+
 struct PairVec {
     InsBE* mpBegin;
     InsBE* mpEnd;
     InsBE* mpCapacity;
     void DoInsertValues(InsBE* pos, uint32_t n, const InsBE& value); // 0x00740b00
-    void DoInsertRange(InsBE* pos, InsBE* first, InsBE* last, int tag); // 0x00740cc0
+    void DoInsertRange(InsBE* pos, InsBE* first, InsBE* last, cIterTag); // 0x00740cc0
 };
 
 struct cRefPairVector {
@@ -593,14 +597,9 @@ struct cKDArray {
     uint32_t mAlloc[2];
 };
 
-struct cVecIntInsert {
-    int* mpBegin; int* mpEnd; int* mpCap;
-    void insert_range(int* pos, const int* first, const int* last, void* src); // 0x00715ec0
-};
-
-struct cVecIntInsert2 {
-    int* mpBegin; int* mpEnd; int* mpCap;
-    void insert_range(int* pos, const int* first, const int* last, void* src); // 0x00740cc0
+struct Vec4_s0071_4f20 {                // defined in _at_00710000.cpp
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    void insert_range(int* position, const int* first, const int* last, cIterTag); // 0x00715ec0
 };
 
 struct cRefVecAssign { void Assign(const void* src); };     // 0x0041ebe0
@@ -1680,18 +1679,23 @@ struct cGameModelRes {
     char* mMeshEntriesEnd;
 };
 
+struct cDynDrawSource {
+    virtual void AddRef();
+    virtual void Release();
+    virtual cIRefCount* Get();
+};
+
 struct cSrcModelAnim : cIRefCount {
     uint32_t mPad04[5];
-    int* v18; int* v1c;
-    char mPad20[0xb8 - 0x20];
-    int* vb8; int* vbc;
-    char mPadc0[0xe0 - 0xc0];
-    int* ve0; int* ve4;
-    char mPade8[0xf4 - 0xe8];
+    eastl::vector<int> v18;                       // +0x18
+    char mPad2c[0xb8 - 0x18 - sizeof(eastl::vector<int>)];
+    eastl::vector<int> vb8;                       // +0xb8
+    char mPadcc[0xe0 - 0xb8 - sizeof(eastl::vector<int>)];
+    eastl::vector<int> ve0;                       // +0xe0
     char rv_f4[0x11c - 0xf4];
     int i11c, i120, i124, i128, i12c, i130;
     float f134;
-    struct { virtual void AddRef(); virtual void Release(); virtual cIRefCount* Get(); }* o138;
+    cDynDrawSource* o138;
     void* p13c;
 };
 
@@ -2008,14 +2012,16 @@ void cModelAnimData::MoveToTime(int key, int grp, float t)
 namespace SP {
 void cModelAnimData::SetWeight(int key, int grp, float w)
 {
-    if (grp >= 0 && grp < (int)(mAnimGroups.mpEnd - mAnimGroups.mpBegin) && mEntryBegin != mEntryEnd && (mFlags8 & 0x20)) {
+    if (IsValidGroup(grp) && mEntryBegin != mEntryEnd && (mFlags8 & 0x20)) {
         cAnimGroupInfo* g = &mAnimGroups.mpBegin[grp];
         int last = g->mAnimCount + g->mAnimOffset;
         int first = g->mAnimOffset;
         int b0 = g->mBindingIdx;
-        int b1 = b0;
+        int b1;
         if (g->mBindingIdx != -1)
             b1 = b0 + 1;
+        else
+            b1 = b0;
         for (int i = first; i < last; i++) {
             if (mEntryBegin[i].mKey == key) {
                 cAnimDef* d = mEntryBegin[i].mDef;
@@ -3995,9 +4001,8 @@ void PairVec::DoInsertValues(InsBE* position, uint32_t n, const InsBE& value)
 // uninitialized-copy helper used by the insert-range grow path (slice spelling: plain pointer return)
 InsBE* __cdecl InsertRangeUninitCopyPtr(InsBE* first, InsBE* last, InsBE* dest);
 // @ 0x00740cc0
-void PairVec::DoInsertRange(InsBE* pos, InsBE* first, InsBE* last, int tag)
+void PairVec::DoInsertRange(InsBE* pos, InsBE* first, InsBE* last, cIterTag)
 {
-    (void)tag;
     if (first != last) {
         uint32_t n = (uint32_t)(last - first);
         if (n <= (uint32_t)(mpCapacity - mpEnd)) {
@@ -4307,17 +4312,17 @@ void SP::cModelInstanceRetail::ConstructFromModelInfo(void* srcVoid)
     *(int*)&mBoundingBox.mMin.y = src->i120;
     *(int*)&mBoundingBox.mMin.z = src->i124;
     mBoundingRadius = src->f134;
-    if (src->o138) {
-        SetRC((cObjEC*&)mDynamicDraw.p, (cObjEC*)src->o138->Get());
+    if (cDynDrawSource* source = src->o138) {
+        SetRC((cObjEC*&)mDynamicDraw.p, (cObjEC*)source->Get());
         ((cObjEC*)mDynamicDraw.p)->Apply((char*)this + 0x30);
     }
     ((cRefVecAssign*)&mResourceInfo.refs)->Assign(&src->rv_f4);
-    if (src->v18 != src->v1c) {
-        ((cVecIntInsert*)&mResourceInfo.a)->insert_range((int*)mResourceInfo.a.mpBegin, src->v18, src->v1c, src);
-        ((cVecIntInsert*)&mResourceInfo.c)->insert_range((int*)mResourceInfo.c.mpBegin, src->vb8, src->vbc, src);
+    if (!src->v18.empty()) {
+        ((Vec4_s0071_4f20*)&mResourceInfo.a)->insert_range((int*)mResourceInfo.a.mpBegin, src->v18.begin(), src->v18.end(), cIterTag());
+        ((Vec4_s0071_4f20*)&mResourceInfo.c)->insert_range((int*)mResourceInfo.c.mpBegin, src->vb8.begin(), src->vb8.end(), cIterTag());
     }
-    if (src->ve0 != src->ve4)
-        ((cVecIntInsert2*)&mResourceInfo.b)->insert_range(mResourceInfo.b.mpBegin, src->ve0, src->ve4, src);
+    if (!src->ve0.empty())
+        ((PairVec*)&mResourceInfo.b)->DoInsertRange((InsBE*)mResourceInfo.b.mpBegin, (InsBE*)src->ve0.begin(), (InsBE*)src->ve0.end(), cIterTag());
     if (src->p13c)
         LoadExportedBoneTable((cSrcModel*)src->p13c);
 }

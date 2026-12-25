@@ -70,12 +70,6 @@ struct Point2 {
   float y;
 };
 
-struct RectF {
-  float mLeft, mTop, mRight, mBottom;
-  float Width() const { return mRight - mLeft; }
-  float Height() const { return mBottom - mTop; }
-};
-
 // Local Draw2D view for virtual slots that are undeclarable in Draw2D.h (FillQuad / Blt).
 struct Draw2DOps {
   virtual void v0();
@@ -372,7 +366,6 @@ using EA::UTFWin::DrawableInterface;
 using EA::UTFWin::Image;
 using EA::UTFWin::MultiHeapObject;
 using EA::UTFWin::Point2;
-using EA::UTFWin::RectF;
 using EA::UTFWin::RenderContext;
 using EA::UTFWin::WindowBase;
 using EA::UTFWin::WindowInterface;
@@ -704,21 +697,37 @@ void WinButton::EmbeddedCalcSize(char multiline)
     SetPhysicalArea(rect);
 }
 
+static inline float Width(const RectT<float>& rect) { return rect.mRight - rect.mLeft; }
+static inline float Height(const RectT<float>& rect) { return rect.mBottom - rect.mTop; }
+
+static inline void SetRectEdges(RectT<float>& rect, float left, float top, float right, float bottom)
+{
+    rect.mLeft = left;
+    rect.mTop = top;
+    rect.mRight = right;
+    rect.mBottom = bottom;
+}
+
+static inline void SetHorizontalEdges(RectT<float>& rect, float left, float right)
+{
+    rect.mLeft = left;
+    rect.mRight = right;
+}
+
+static inline void SetVerticalEdges(RectT<float>& rect, float top, float bottom)
+{
+    rect.mTop = top;
+    rect.mBottom = bottom;
+}
+
 // @ 0x009653f0
 void WinButton::Refresh()
 {
-    mDrawableRect.mLeft = 0.0f;
-    mDrawableRect.mTop = 0.0f;
-    mDrawableRect.mRight = ((const RectF*)&mArea)->Width();
-    mDrawableRect.mBottom = ((const RectF*)&mArea)->Height();
+    float width = Width(mArea);
+    float height = Height(mArea);
 
-    mCaptionRect.mLeft = 0.0f;
-    mCaptionRect.mTop = 0.0f;
-    mCaptionRect.mRight = ((const RectF*)&mArea)->Width();
-    mCaptionRect.mBottom = ((const RectF*)&mArea)->Height();
-
-    float width = ((const RectF*)&mArea)->Width();
-    float height = ((const RectF*)&mArea)->Height();
+    SetRectEdges(mDrawableRect, 0.0f, 0.0f, Width(mArea), Height(mArea));
+    SetRectEdges(mCaptionRect, 0.0f, 0.0f, Width(mArea), Height(mArea));
 
     if ((mButtonFlags & (kBtnFlagFixedWidth | kBtnFlagFixedHeight)) != 0) {
         Point2 size;
@@ -727,34 +736,29 @@ void WinButton::Refresh()
         DrawableInterface* drawable = mpFillDrawable;
         if (drawable != 0)
             drawable->GetNaturalSize(&size, 0, 0);
-        if ((mButtonFlags & kBtnFlagFixedWidth) != 0 && width > size.x) {
+
+        const uint32_t flags = mButtonFlags;
+        if ((flags & kBtnFlagFixedWidth) != 0 && width > size.x) {
             switch (mAlignment) {
             case kBtnAlignmentLeft:
-                mDrawableRect.mLeft = 0.0f;
-                mDrawableRect.mRight = size.x;
-                mCaptionRect.mLeft = size.x;
-                mCaptionRect.mRight = width;
+                SetHorizontalEdges(mDrawableRect, 0.0f, size.x);
+                SetHorizontalEdges(mCaptionRect, size.x, width);
                 break;
             case kBtnAlignmentRight:
-                mDrawableRect.mLeft = width - size.x;
-                mDrawableRect.mRight = width;
-                mCaptionRect.mLeft = 0.0f;
-                mCaptionRect.mRight = width - size.x;
+                SetHorizontalEdges(mDrawableRect, width - size.x, width);
+                SetHorizontalEdges(mCaptionRect, 0.0f, width - size.x);
                 break;
             case kBtnAlignmentCenter: {
                 float left = (width - size.x) * 0.5f;
-                mDrawableRect.mLeft = left;
-                mDrawableRect.mRight = left + size.x;
-                mCaptionRect.mLeft = left;
-                mCaptionRect.mRight = left + size.x;
+                SetHorizontalEdges(mDrawableRect, left, left + size.x);
+                SetHorizontalEdges(mCaptionRect, left, left + size.x);
                 break;
             }
             }
         }
-        if ((mButtonFlags & kBtnFlagFixedHeight) != 0 && height > size.y) {
+        if ((flags & kBtnFlagFixedHeight) != 0 && height > size.y) {
             float top = (height - size.y) * 0.5f;
-            mDrawableRect.mTop = top;
-            mDrawableRect.mBottom = top + size.y;
+            SetVerticalEdges(mDrawableRect, top, top + size.y);
         }
     }
 

@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "sse_helpers.h"
+#include "fixed_hash_map.h"
+#include "SP/cGonzagoTimer.h"
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include <new>
@@ -88,14 +90,15 @@ struct AnimationStorage;
 char * CopyTaskRangeBack(char *, char *, char *);
 void TaskHudAction(int, int, unsigned int, char);
 struct Wnd_s00f07c90;
-bool SelectPanel(Wnd_s00f07c90 *);
+struct Vector2_s00f0bb90;
+bool SelectPanel(Wnd_s00f07c90 *, Vector2_s00f0bb90 *);
 char IsScenarioEntryOpen();
 void SetWindowFlag(unsigned int);
 struct ScenarioCoordinatePair;
 void SetScenarioCoordinates(void *, ScenarioCoordinatePair const *);
 void ResetPanels();
 void DragPanels(void *);
-int NextValidCounter(void *, int *);
+void NextValidCounter(void *, int *);
 struct Rec_s00f07c90;
 struct Wnd_s00f07c90;
 Wnd_s00f07c90 * FindBestEntry(Rec_s00f07c90 *, int, void *, void *, void *);
@@ -1099,6 +1102,21 @@ void* __cdecl FUN_00f001b0(int a, void* b)
     return result;
 }
 
+struct Node_f002d0 {
+    uint32_t mFlags : 30;
+    uint32_t mbEnd  : 1;
+    uint32_t mbSkip : 1;
+    bool IsEnd() const { return mbEnd; }
+    bool IsSkip() const { return mbSkip; }
+    uint32_t mId;
+    uint8_t  mPad[0x230];
+};
+struct It_f002d0 {
+    Node_f002d0* mpNode;
+    It_f002d0(Node_f002d0* n) : mpNode(n) {}
+    It_f002d0& operator++() { do { if ((mpNode++)->IsEnd()) break; } while (mpNode->IsSkip()); return *this; }
+    bool operator!=(const It_f002d0& o) const { return o.mpNode != mpNode; }
+};
 // @ 0x00f002d0
 uint32_t* __cdecl FUN_00f002d0(uint32_t* p)
 {
@@ -1106,19 +1124,21 @@ uint32_t* __cdecl FUN_00f002d0(uint32_t* p)
     uint32_t* r = (uint32_t*)FUN_00ff3f00(mgr);
     if (r == p)
         return p;
-    char* base = *(char**)(mgr + 0x10);
     bool b = false;
     uint32_t* first = 0;
-    uint32_t* e;
+    Node_f002d0* n;
+    char* base = *(char**)(mgr + 0x10);
     if (*(uint32_t*)(base + 0x2c24) < 0x3fffffff)
-        e = (uint32_t*)(*(uint32_t*)(base + 0x2c24) * 0x238 + *(int*)(base + 0x2c10));
+        n = (Node_f002d0*)(*(char**)(base + 0x2c10)) + *(uint32_t*)(base + 0x2c24);
     else
-        e = *(uint32_t**)(base + 0x2c14);
-    uint32_t* end = *(uint32_t**)(base + 0x2c14);
-    if (end != e) {
+        n = *(Node_f002d0**)(base + 0x2c14);
+    It_f002d0 e(n);
+    It_f002d0 end(*(Node_f002d0**)(base + 0x2c14));
+    if (e != end) {
+        uint32_t id = *p;
         do {
-            uint32_t* q = e + 1;
-            if (e[1] == *p) {
+            if (e.mpNode->mId == id) {
+                uint32_t* q = &e.mpNode->mId;
                 if (q == p) {
                     b = true;
                 } else {
@@ -1128,14 +1148,8 @@ uint32_t* __cdecl FUN_00f002d0(uint32_t* p)
                         first = q;
                 }
             }
-            uint32_t v;
-            do {
-                v = *e;
-                e += 0x8e;
-                if ((v >> 0x1e) & 1)
-                    break;
-            } while ((int)*e < 0);
-        } while (end != e);
+            ++e;
+        } while (e != end);
         if (first != 0)
             return first;
     }
@@ -4242,7 +4256,7 @@ bool IsCounterValid(RecDB_s00f07c90* a, int counter)
 }
 
 // @ 0x00f08550
-bool SameDayEntries_s00f07c90(RecDB_s00f07c90* a, int j, int i)
+bool SameDayEntries(RecDB_s00f07c90* a, int j, int i)
 {
     for (int n = 0; n < 5; ++n) {
         if (!Days_s00f07c90(a)[j].m_alternates[n].sub.Same(&Days_s00f07c90(a)[i].m_alternates[n].sub))
@@ -4252,20 +4266,19 @@ bool SameDayEntries_s00f07c90(RecDB_s00f07c90* a, int j, int i)
 }
 
 // @ 0x00f085b0
-int AdvanceCounter_s00f07c90(RecDB_s00f07c90* a, int* counter)
+void AdvanceCounter(RecDB_s00f07c90* a, int* counter)
 {
-    int c = *counter;
-    int dayNo = c / 1000;
-    if (dayNo - 1 == (int)((a->daysEnd - a->days) / 0x4e0) - 1) {
+    const int dayNumber = *counter / 1000;
+    if (dayNumber - 1 == Days_s00f07c90(a).size() - 1) {
         *counter = -1;
-        return dayNo - 1;
+    } else {
+        const int day = dayNumber - 1;
+        if (SameDayEntries(a, day, day + 1)) {
+            *counter += 1000;
+        } else {
+            *counter = (*counter + 1000) & 0xfffffff0;
+        }
     }
-    if (SameDayEntries_s00f07c90(a, dayNo - 1, dayNo)) {
-        *counter = c + 1000;
-        return 1;
-    }
-    *counter = (c + 1000) & 0xfffffff0;
-    return 0;
 }
 
 // @ 0x00f08680
@@ -4275,37 +4288,27 @@ void CoerceCounter(RecDB_s00f07c90* a, int* counter)
         return;
     int maxDay = *(int*)(reinterpret_cast<Global7aa4_s00f07c90*&>(gpGlobalUI)->day78 + 0xb8);
     while (*counter != -1 && *counter / 1000 - 1 < maxDay) {
-        AdvanceCounter_s00f07c90(a, counter);
+        AdvanceCounter(a, counter);
     }
 }
 
 // @ 0x00f086d0
-int NextValidCounter(void* a, int* counter)
+void NextValidCounter(void* a, int* counter)
 {
     CoerceCounter((RecDB_s00f07c90*)a, counter);
-    int res = 0;
     UpdateScenarioState(a, counter);
-    if (*counter != -1) {
-        while (!IsCounterValid((RecDB_s00f07c90*)a, *counter)) {
-            if (*counter == 0) {
-                *counter = 1000;
-                res = 0;
-            } else {
-                int v = *counter + 1;
-                *counter = v;
-                while (v % 1000 > 4) {
-                    res = AdvanceCounter_s00f07c90((RecDB_s00f07c90*)a, counter);
-                    if (*counter == -1)
-                        return res;
-                    v = *counter;
-                    res = v / 1000;
-                }
+    while (*counter != -1 && !IsCounterValid((RecDB_s00f07c90*)a, *counter)) {
+        if (*counter == 0) {
+            *counter = 1000;
+        } else {
+            ++*counter;
+            while (*counter % 1000 >= 5) {
+                AdvanceCounter((RecDB_s00f07c90*)a, counter);
+                if (*counter == -1)
+                    return;
             }
-            if (*counter == -1)
-                return res;
         }
     }
-    return res;
 }
 
 // @ 0x00f08750
@@ -4424,7 +4427,7 @@ static inline Entry_s00f07c90* FindEntry_s00f08b70(UIState_s00f07c90* g, Wnd_s00
     }
     return 0;
 }
-bool SelectPanel(Wnd_s00f07c90* w)
+bool SelectPanel(Wnd_s00f07c90* w, Vector2_s00f0bb90* offset)
 {
     Entry_s00f07c90* e = FindEntry_s00f08b70(reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState), w);
     if (e == 0)
@@ -5874,7 +5877,7 @@ struct TutorialMgr_f0aa80_s00f09d70 {
 inline TutorialMgr_f0aa80_s00f09d70* TMgr_s00f09d70() { return (TutorialMgr_f0aa80_s00f09d70*)*(void**)(reinterpret_cast<char*&>(gpGlobalUI) + 0x74); }
 
 // @ 0x00f0aa80
-void FUN_00f0aa80_s00f09d70()
+void ClearTextSlotSelection()
 {
     if (!FUN_00f0a8b0_s00f09d70(*(void**)(reinterpret_cast<char*&>(g_pActiveUIState) + 0xc)))
         return;
@@ -6187,7 +6190,7 @@ struct UIState_s00f0ac40 {
     void* layout; Ctx_s00f0ac40* ctx; char* owner; int mode;
     Entry_s00f0ac40 entries[5]; uint_s00f0ac40 pad[8]; Tool_s00f0ac40* tool;
 };
-void FUN_00f0aa80_s00f09d70();
+void ClearTextSlotSelection();
 extern "C" void* SPUIHelpers_SetButtonState_s00f0ac40(IWin_s00f0ac40* w, int b);
 extern "C" void SPUIHelpers_SetImageIcon_s00f0ac40(IWin_s00f0ac40* w, void* img, int b);
 struct WinMgr_s00f0ac40 {
@@ -6291,7 +6294,7 @@ void RecVec_s00f0ac40::resize5(uint_s00f0ac40 n)
 }
 
 // @ 0x00f0b420
-Rec_s00f0ac40* GetListRec_s00f0ac40(int index)
+Rec_s00f0ac40* GetSlotRecord(int index)
 {
     RecVec_s00f0ac40* list = 0;
     int active = ((int)ScenarioTutorials_GetActive());
@@ -6320,10 +6323,10 @@ static Entry_s00f0ac40* FindEntry_s00f0ac40(IWin_s00f0ac40* w)
 }
 
 // @ 0x00f0b4d0
-void ShowEntry_s00f0ac40(IWin_s00f0ac40* w)
+void ShowSlotEntry(IWin_s00f0ac40* w)
 {
     Entry_s00f0ac40* e = FindEntry_s00f0ac40(w);
-    Rec_s00f0ac40* r = GetListRec_s00f0ac40(e->idx);
+    Rec_s00f0ac40* r = GetSlotRecord(e->idx);
     e->savedA = r->kind; e->savedB = r->icon;
     w->SetFlags(-1);
     IWin_s00f0ac40* a = w->FindChild(0xcefa1100, 0);
@@ -6354,10 +6357,10 @@ void ShowEntry_s00f0ac40(IWin_s00f0ac40* w)
 }
 
 // @ 0x00f0b690
-void HideEntry_s00f0ac40(IWin_s00f0ac40* w)
+void HideSlotEntry(IWin_s00f0ac40* w)
 {
     Entry_s00f0ac40* e = FindEntry_s00f0ac40(w);
-    Rec_s00f0ac40* r = GetListRec_s00f0ac40(e->idx);
+    Rec_s00f0ac40* r = GetSlotRecord(e->idx);
     e->savedA = r->kind; e->savedB = r->icon;
     w->SetFlags(0x77ffffff); w->SetVisible(1, 1);
     IWin_s00f0ac40* a = w->FindChild(0xcefa1100, 0);
@@ -6384,22 +6387,22 @@ void HideEntry_s00f0ac40(IWin_s00f0ac40* w)
 }
 
 // @ 0x00f0b8b0
-__declspec(noinline) void RefreshEntries_s00f0ac40()
+__declspec(noinline) void RefreshSlotEntries()
 {
     struct Tree { static bool Contains(IWin_s00f0ac40* p, IWin_s00f0ac40* w) { for (; p; p = p->GetParent()) { if (p == w) return true; } return false; } };
     if (reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState) == 0) return;
     IWin_s00f0ac40* list = WindowManagerOps()->GetWindowList(0);
     for (int i = 0; i < 5; i++) {
         Entry_s00f0ac40* e = &reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->entries[i];
-        Rec_s00f0ac40* r = GetListRec_s00f0ac40(e->idx);
-        if (r->sub.Flags() > 0u || Tree::Contains(list, e->win)) ShowEntry_s00f0ac40(e->win);
-        else HideEntry_s00f0ac40(e->win);
+        Rec_s00f0ac40* r = GetSlotRecord(e->idx);
+        if (r->sub.Flags() > 0u || Tree::Contains(list, e->win)) ShowSlotEntry(e->win);
+        else HideSlotEntry(e->win);
     }
 }
 
 
 // @ 0x00f0b940
-void SetToolMode_s00f0ac40(int mode)
+void SetTextToolMode(int mode)
 {
     IWin_s00f0ac40* w;
     switch (mode) {
@@ -6417,7 +6420,7 @@ void SetToolMode_s00f0ac40(int mode)
     do { i++; if (e->idx == 0) { cur = g->entries[i - 1].win; break; } e++; } while (i < 5);
     IWin_s00f0ac40* x = cur->FindChild(0xcefa1100, 1);
     WindowManagerOps()->SetWindowList(0, x);
-    RefreshEntries_s00f0ac40();
+    RefreshSlotEntries();
 }
 
 struct ToolBoxes_s00f0ac40 { void FUN_0080d710(IWin_s00f0ac40* panel, int a, char b); };
@@ -6438,13 +6441,13 @@ void FinishTool_s00f0ac40()
         tool->b = 0; tool->state = 4; tool->panel->SetFlags(-1);
         IWin_s00f0ac40* y = reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->tool->panel->FindChild(0xcefa1100, 1);
         y->SetImage(((const unsigned int*)kEmptyString16));
-        FUN_00f0aa80_s00f09d70();
+        ClearTextSlotSelection();
         WindowManagerOps()->SetWindowList(0, w);
-        RefreshEntries_s00f0ac40();
+        RefreshSlotEntries();
     } else {
         IWin_s00f0ac40* y = reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->tool->panel->FindChild(0xcefa1100, 1);
         reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->tool = 0;
-        FUN_00f0aa80_s00f09d70();
+        ClearTextSlotSelection();
         WindowManagerOps()->SetWindowList(0, y);
     }
     reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->tool = 0;
@@ -6519,6 +6522,7 @@ struct cGlobalUIManager_s00f0bb90 {
     char pad_74_d4[0xd4 - 0x78];
     cScenarioTutorialsChecklistUI_s00f0bb90* mpChecklist;              // +0xd4
 };
+struct Message_s00f0bb90;
 struct cMarkerTextDialog_s00f0bb90 {
     struct Slot {
         IWindow_s00f0bb90* mpWindow;
@@ -6540,19 +6544,24 @@ struct cMarkerTextDialog_s00f0bb90 {
 };
 extern cMarkerTextDialog_s00f0bb90* g_pDialog1;  // 0x016c7d94
 extern cMarkerTextDialog_s00f0bb90* g_pDialog2;  // 0x016c7d98
-void FUN_00f0aa80_s00f09d70();
-void RefreshEntries_s00f0ac40();
+void ClearTextSlotSelection();
+void RefreshSlotEntries();
 void FinishTool_s00f0ac40();
-void SetToolMode_s00f0ac40(int mode);
-void FUN_00f0bec0_s00f0bb90(IWindow_s00f0bb90* win);
+void SetTextToolMode(int mode);
+void EditTextSlot(IWindow_s00f0bb90* win);
 void FUN_00f0c000_s00f0bb90(cMarkerTextDialog_s00f0bb90::Slot* slot);
-void FUN_00f0c210_s00f0bb90();
 void FUN_00f0c310_s00f0bb90(float dt);
+// The window procedure of the marker text panel.
+struct cMarkerTextWinProc_s00f0bb90 {
+    bool HandleUIMessage(IWindow_s00f0bb90* pWindow, const Message_s00f0bb90& msg);   // 0x00f0c680
+    void ShowTextHint();                                                              // 0x00f0c210
+};
 void* FUN_00f0b420_s00f0bb90(int index);
 int FUN_00f078b0_s00f0bb90(const Vector2_s00f0bb90* v, float dy);
 bool IsKeyDown(unsigned int, unsigned int);
 char FUN_008d2fb0_s00f0bb90(int);
-void SPUIHelpers_BeginModal_s00f0bb90(IWindow_s00f0bb90*, int, int);
+namespace EA { namespace UTFWin { class IModalWindowCallback; } }
+namespace SPUIHelpers { bool BeginModal(EA::UTFWin::IWindow*, EA::UTFWin::IModalWindowCallback*, bool); }   // 0x008099a0
 void SPUIHelpers_EndModal_s00f0bb90(IWindow_s00f0bb90*, int, int);
 
 // @ 0x00f0bb90
@@ -6604,7 +6613,7 @@ void ShowItemPanel(int* param) {
     dialog->mpOwner = param;
     dialog->mId = v;
     dialog->mMode = 3;
-    SPUIHelpers_BeginModal_s00f0bb90(win, 0, 1);
+    SPUIHelpers::BeginModal((EA::UTFWin::IWindow*)win, 0, true);
     cSPUILayout* layout3 = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpLayout;
     IWindow_s00f0bb90* w2 = (IWindow_s00f0bb90 *)(layout3->FindWindowByID(0xcefa0002, true));
     if (w2 != 0) {
@@ -6623,7 +6632,7 @@ void ShowItemPanel(int* param) {
     IWindow_s00f0bb90* w4 = slotWin->FindWindowByID(0xcefa1100, true);
     IWindowManager_s00f0bb90* wm = WindowManagerOps2();
     wm->v4C(0, w4);
-    RefreshEntries_s00f0ac40();
+    RefreshSlotEntries();
 }
 
 // @ 0x00f0bd90
@@ -6637,7 +6646,7 @@ void FUN_00f0bd90_s00f0bb90(int arg1, int arg2) {
     cMarkerTextDialog_s00f0bb90* d2 = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
     d2->mId = arg1;
     d2->mpOwner = 0;
-    SetToolMode_s00f0ac40(arg2);
+    SetTextToolMode(arg2);
 }
 
 // @ 0x00f0bdf0
@@ -6663,7 +6672,7 @@ void Tutorial_Prepare(int id) {
         FUN_00f0bb90_s00f0bb90();
         return;
     }
-    RefreshEntries_s00f0ac40();
+    RefreshSlotEntries();
 }
 
 // @ 0x00f0bea0
@@ -6674,7 +6683,7 @@ void FUN_00f0bea0_s00f0bb90() {
 }
 
 // @ 0x00f0c210
-void FUN_00f0c210_s00f0bb90() {
+void cMarkerTextWinProc_s00f0bb90::ShowTextHint() {
     IUISystem_s00f0bb90* sys = ((IUISystem_s00f0bb90*)::EA::Audio::GetSystemAT());
     int v = sys ? sys->v20() : 0;
     sys = ((IUISystem_s00f0bb90*)::EA::Audio::GetSystemAT());
@@ -6718,11 +6727,11 @@ struct IWindowCtx_s00f0bb90 {
 void FUN_00f0b4d0_s00f0bb90(void*);
 void FUN_00f077c0_s00f0bb90(IWindow_s00f0bb90*);
 void FUN_00f0ab50_s00f0bb90(IWindow_s00f0bb90*);
-int FUN_00edc9e0_s00f0bb90(void*, int);
+int FUN_00edc9e0(void*, int);
 float FUN_00f07960_s00f0bb90(float, float, uint32_t_s00f0bb90);
 
 // @ 0x00f0bec0
-void FUN_00f0bec0_s00f0bb90(IWindow_s00f0bb90* param) {
+void EditTextSlot(IWindow_s00f0bb90* param) {
     IWindow_s00f0bb90* parent = param->GetParent();
     cMarkerTextDialog_s00f0bb90* d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
     cMarkerTextDialog_s00f0bb90::Slot* slot = d->mSlots;
@@ -6785,8 +6794,8 @@ void FUN_00f0c000_s00f0bb90(cMarkerTextDialog_s00f0bb90::Slot* param) {
             if (&d->mSlots[i] != param && d->mSlots[i].mIndex >= idx)
                 d->mSlots[i].mIndex++;
     }
-    FUN_00f0aa80_s00f09d70();
-    RefreshEntries_s00f0ac40();
+    ClearTextSlotSelection();
+    RefreshSlotEntries();
 }
 
 // @ 0x00f0c310
@@ -6861,44 +6870,40 @@ void FUN_00f0c310_s00f0bb90(float dt) {
     }
 }
 
-static __forceinline bool AddSlotWindowToManager_s00f0bb90(cMarkerTextDialog_s00f0bb90* d, int mode) {
-    IWindow_s00f0bb90* win = 0;
+static __forceinline bool AddSlotWindowToManager_s00f0bb90(int mode) {
+    cMarkerTextDialog_s00f0bb90* d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
     d->mMode = mode;
-    int i = 0;
-    int* pIdx = &d->mSlots[0].mIndex;
-    do {
-        i++;
-        if (*pIdx == 0) {
-            win = d->mSlots[i - 1].mpWindow;
+    IWindow_s00f0bb90* win = 0;
+    for (int i = 0; i < 5; i++) {
+        if (d->mSlots[i].mIndex == 0) {
+            win = d->mSlots[i].mpWindow;
             break;
         }
-        pIdx += 4;
-    } while (i < 5);
+    }
     IWindow_s00f0bb90* found = win->FindWindowByID(0xcefa1100, true);
     IWindowManager_s00f0bb90* wm = WindowManagerOps2();
     wm->v4C(0, found);
-    RefreshEntries_s00f0ac40();
+    RefreshSlotEntries();
     return true;
 }
 
 // @ 0x00f0c680
-bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
+bool cMarkerTextWinProc_s00f0bb90::HandleUIMessage(IWindow_s00f0bb90* pWindow, const Message_s00f0bb90& msg) {
     (void)pWindow;
-    int out[2];
-    uint32_t_s00f0bb90 type = msg->mType;
-    int cmd = msg->field0C;
+    uint32_t_s00f0bb90 type = msg.mType;
+    int cmd = msg.field0C;
     switch (type) {
     case 0x18: {
-        IWindow_s00f0bb90* src = msg->mpSource;
+        IWindow_s00f0bb90* src = msg.mpSource;
         if (src == 0) return false;
         if (src->GetControlID() != 0xcefa1100) return false;
-        FUN_00f0aa80_s00f09d70();
-        RefreshEntries_s00f0ac40();
+        ClearTextSlotSelection();
+        RefreshSlotEntries();
         return false;
     }
     case 1:
-        if (msg->field10 != 0x1b) return false;
-        FUN_00f0c210_s00f0bb90();
+        if (msg.field10 != 0x1b) return false;
+        ShowTextHint();
         return true;
     case 0x1b:
         break;
@@ -6912,12 +6917,12 @@ bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
                 IWindow_s00f0bb90* c = w->Cast(0x8ed27e7a);
                 if (c != 0) c->v28(4, 1);
             }
-            return AddSlotWindowToManager_s00f0bb90(reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState), 2);
+            return AddSlotWindowToManager_s00f0bb90(2);
         }
         case (int)0xcefa0000: {
             int r = GetRecorderState();
             RecordEvent2(0xe76c9b4f, r);
-            SetToolMode_s00f0ac40(1);
+            SetTextToolMode(1);
             return true;
         }
         case (int)0xcefa0002: {
@@ -6930,32 +6935,30 @@ bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
         case (int)0xcefa1220:
         case (int)0xcefa1240: {
             IUISystem_s00f0bb90* sys = ((IUISystem_s00f0bb90*)::EA::Audio::GetSystemAT());
-            int r;
-            if (sys == 0) r = 0;
-            else r = sys->v20();
+            int r = sys ? sys->v20() : 0;
             RecordEvent2(0xe76c9b4f, r);
-            FUN_00f077c0_s00f0bb90(msg->mpSource);
-            FUN_00f0aa80_s00f09d70();
-            RefreshEntries_s00f0ac40();
-            IWindow_s00f0bb90* p = msg->mpSource->GetParent();
+            FUN_00f077c0_s00f0bb90(msg.mpSource);
+            ClearTextSlotSelection();
+            RefreshSlotEntries();
+            IWindow_s00f0bb90* p = msg.mpSource->GetParent();
             IWindow_s00f0bb90* found = p->FindWindowByID(0xcefa1100, false);
             IWindowManager_s00f0bb90* wm = WindowManagerOps2();
             wm->v4C(0, found);
             return true;
         }
         case 0x595e0a8:
-            FUN_00f0c210_s00f0bb90();
+            ShowTextHint();
             return true;
         case 0x595e0b9: {
             SetWindowFlag(0);
-            IWindow_s00f0bb90* p = ((IWindowCtx_s00f0bb90*)msg->mpSource)->GetParentCtx(&out[1]);
-            SelectPanel((Wnd_s00f07c90 *)p);
+            Vector2_s00f0bb90 offset;
+            SelectPanel((Wnd_s00f07c90*)msg.mpSource->GetParent(), &offset);
             return true;
         }
         case 0x742cbe0: case 0x742cbe1: case 0x742cbe2: case 0x742cbe3: case 0x742cbe4: {
             int r = GetRecorderState();
             RecordEvent2(0xcc089e57, r);
-            FUN_00f0ab50_s00f0bb90(msg->mpSource);
+            FUN_00f0ab50_s00f0bb90(msg.mpSource);
             return true;
         }
         case 0x742bdd0: {
@@ -6963,10 +6966,10 @@ bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
             RecordEvent2(0x6e649e21, r);
             if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpSelectedWindow != 0) {
                 ResetPanels();
-                RefreshEntries_s00f0ac40();
+                RefreshSlotEntries();
                 return true;
             }
-            FUN_00f0bec0_s00f0bb90(msg->mpSource);
+            EditTextSlot(msg.mpSource);
             SetWindowFlag(0);
             return true;
         }
@@ -6974,17 +6977,17 @@ bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
         break;
     case 0x1c: {
         if (cmd != 0) return false;
-        IWindow_s00f0bb90* dest = msg->mpDest;
+        IWindow_s00f0bb90* dest = msg.mpDest;
         if (dest->GetControlID() == (int)0xcefa1100) {
-            FUN_00f0aa80_s00f09d70();
-            RefreshEntries_s00f0ac40();
+            ClearTextSlotSelection();
+            RefreshSlotEntries();
         }
         IWindow_s00f0bb90* mw = WindowManagerOps2()->GetMainWindowIndex(0);
         if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpSelectedWindow != 0 &&
-            FUN_00edc9e0_s00f0bb90(mw, 0x1742be59) == 0 &&
-            FUN_00edc9e0_s00f0bb90(mw, 0x1742be58) == 0) {
+            FUN_00edc9e0(mw, 0x1742be59) == 0 &&
+            FUN_00edc9e0(mw, 0x1742be58) == 0) {
             ResetPanels();
-            RefreshEntries_s00f0ac40();
+            RefreshSlotEntries();
         }
         if (IsScenarioEntryOpen() != 0)
             FUN_00f0bb90_s00f0bb90();
@@ -6994,8 +6997,8 @@ bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
         return false;
     }
 
-    if (msg->field0C != 0) return false;
-    IWindow_s00f0bb90* w = msg->mpDest;
+    if (msg.field0C != 0) return false;
+    IWindow_s00f0bb90* w = msg.mpDest;
     switch (w->GetControlID()) {
     case (int)0xcefa1230:
     case (int)0xcefa1100:
@@ -9012,6 +9015,12 @@ void cSPUISpace::Destructor()
 } // namespace mrc_s00f0ea20
 
 // ---- moved from slice s00f0f8f0_g7 (cSPUISpace Sporepedia HUD) ----
+struct TimerOwner { TimerOwner* Ctor(); };                  // SPGonzago/_at_00af0000.cpp, 0x00af14b0
+struct cTimerBarHost_s00d2ba60 {                            // SPGonzago/SPCreatureDisplayStrategy.cpp
+    uint8_t mVisible;
+    uint8_t mPad01[0x78 - 1];
+    cTimerBarHost_s00d2ba60();                              // 0x00d2ba60
+};
 namespace mrc_s00f0f8f0 {
 
 #define CAT2(a, b) a##b
@@ -9461,55 +9470,73 @@ uint32_t* cTree::MapEntry(const uint32_t* pKey)
     return &it.mpNode->mValue;
 }
 
+namespace SpaceUI {
+// The display strategy base: TimerOwner::Ctor is its whole constructor and sets its vtable.
+struct __declspec(novtable) DisplayStrategy {
+    uint8_t mPad04[0x38 - 4];
+    DisplayStrategy() { reinterpret_cast< ::TimerOwner*>(this)->Ctor(); }
+    virtual void v00() = 0;
+};
+struct WinProc { WinProc() {} virtual void v00() = 0; };
+struct MessageListener { MessageListener() {} virtual void v00() = 0; };
+struct CountedBase { CountedBase() : mRefCount(0) {} virtual void v00() = 0; int mRefCount; };
+template <class T> struct RefPointer { T* mpObject; RefPointer() : mpObject(0) {} };
+struct TreeNode { TreeNode* mpRight; TreeNode* mpLeft; TreeNode* mpParent; char mColor; };
+struct Tree {
+    int mCompare;
+    TreeNode mAnchor;
+    unsigned int mnSize;
+    Tree() : mAnchor(), mnSize(0) { Reset(); }
+    void Reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct cSPUISpace : DisplayStrategy, WinProc, MessageListener, CountedBase {
+    void* m48;
+    void* m4c;
+    void* m50;
+    void* m54;
+    bool m58;
+    bool m59;
+    RefPointer<void> mGlobalUI;
+    RefPointer<void> mPosse;
+    RefPointer<void> mRainbow;
+    RefPointer<void> mProgressBar;
+    uint8_t m6c[4];
+    SP::cGonzagoTimer mTimer70;
+    SP::cGonzagoTimer mTimer90;
+    cTimerBarHost_s00d2ba60 mTimerBar;
+    RefPointer<void> m128;
+    RefPointer<void> mRewardUI;
+    float m130;
+    float m134;
+    float m138;
+    bool m13c;
+    RefPointer<void> mEffect140;
+    RefPointer<void> mEffect144;
+    RefPointer<void> mCard;
+    FixedHash::FixedHashMap<16, 12> mTable;                                                                            // 0x00d2d5c0
+    void* m2dc;
+    void* mMinimap;
+    float mTimer;
+    bool mFlag2e8;
+    Tree mTree;
+    cSPUISpace();
+};
+
 // @ 0x00f0fef0
 cSPUISpace::cSPUISpace()
+    : m48(0), m4c(0), m50(0), m54(0), m58(true), m59(true),
+      m130(0.0f), m134(0.0f), m138(0.0f), m13c(true),
+      m2dc(0), mMinimap(0), mTimer(0.0f), mFlag2e8(false)
 {
-    mTimerOwner.Ctor();
-    *(void* volatile*)&mAgg.mVtbl        = &g_vtbl_PA_Agg;
-    *(void* volatile*)&mListener.mVtbl   = &g_vtbl_cListenerBase;
-    *(void* volatile*)&mSummarizer.mVtbl = &g_vtbl_cContentValidationSummarizer;
-    int zero = 0;
-    *(int volatile*)&m44 = zero;
-    *(void* volatile*)&mTimerOwner.mVtbl = &g_vtbl_cSPUISpace;
-    *(void* volatile*)&mAgg.mVtbl        = &g_vtbl_cSPUISpace38;
-    *(void* volatile*)&mListener.mVtbl   = &g_vtbl_cSPUISpace3c;
-    *(void* volatile*)&mSummarizer.mVtbl = &g_vtbl_cSPUISpace40;
-    m48 = (void*)zero;
-    m4c = (void*)zero;
-    m50 = (void*)zero;
-    m54 = (void*)zero;
-    m58 = 1;
-    m59 = 1;
-    mGlobalUI = (GlobalUI*)zero;
-    mPosse = (void*)zero;
-    mRainbow = (void*)zero;
-    mProgressBar = (void*)zero;
-    mTimer70.Ctor();
-    mTimer90.Ctor();
-    mTimerBar.Ctor();
-    m128 = (void*)zero;
-    mRewardUI = (void*)zero;
-    m130 = 0.0f;
-    m134 = 0.0f;
-    m138 = 0.0f;
-    m13c = 1;
-    mEffect140 = (void*)zero;
-    mEffect144 = (void*)zero;
-    uint8_t GetRehashRequired = 0;
-    mTable.Ctor(&GetRehashRequired, &GetRehashRequired);
-    m2dc = (void*)zero;
-    mMinimap = (cSPUIMinimapWin*)zero;
-    mFlag2e8 = 0;
-    mTimer = 0.0f;
-    mTree.mRight  = (void*)zero;
-    mTree.mParent = (void*)zero;
-    *(uint32_t*)&mTree.mColor = 0;
-    mTree.mRight  = &mTree.mLeft;
-    mTree.mLeft   = &mTree.mLeft;
-    mTree.mParent = (void*)zero;
-    mTree.mColor  = 0;
-    mTree.mSize   = 0;
 }
+}  // namespace SpaceUI
 
 #undef P16
 #undef P8
@@ -9712,7 +9739,7 @@ __forceinline void InsertDestroyMoved_s00f0ac40(InsertRec_s00f0ac40* a, InsertRe
 __forceinline void FUN_00f07fd0_s00f09d70(void* a, void* b, char c) { SetPercentage(static_cast<Wnd_s00f07c90*>(a), reinterpret_cast<unsigned>(b), c); }
 __forceinline float FUN_00f08350_s00f09d70(void* a, void* b) { return ScoreFacing_s00f07c90(static_cast<Wnd_s00f07c90*>(a), static_cast<Wnd_s00f07c90*>(b)); }
 __forceinline int FUN_00f084b0(int a, int b) { return IsCounterValid(reinterpret_cast<RecDB_s00f07c90*>(a), b); }
-__forceinline void __cdecl AdvanceScenarioState(void* a, int* counter) { AdvanceCounter_s00f07c90(static_cast<RecDB_s00f07c90*>(a), counter); }
+__forceinline void __cdecl AdvanceScenarioState(void* a, int* counter) { AdvanceCounter(static_cast<RecDB_s00f07c90*>(a), counter); }
 __forceinline void C_00f09090_s00f09580::FUN_00f09090(unsigned int a, unsigned int n) { reinterpret_cast<HashTable*>(this)->clearBuckets(reinterpret_cast<IWin_s00f08c20**>(a), n); }
 __forceinline InsertRet_s00f08c20 StyleHashTbl_s00f08c20::insert(const void* value, uint_s00f08c20 unused) { return reinterpret_cast<HashTable*>(this)->insert(value, unused); }
 __forceinline void InsertFill_s00f0ac40(InsertRec_s00f0ac40* a, InsertRec_s00f0ac40* b, const InsertRec_s00f0ac40* v) { CopyTaskRange(reinterpret_cast<char*>(a), reinterpret_cast<char*>(b), reinterpret_cast<char*>(const_cast<InsertRec_s00f0ac40*>(v))); }
@@ -9721,10 +9748,10 @@ __forceinline int* HashTbl_s00f09d70::TaskGroupLookup(int* key) { return reinter
 __forceinline InsertRec_s00f0ac40* InsertUninitMove_s00f0ac40(InsertRec_s00f0ac40* a, InsertRec_s00f0ac40* b, InsertRec_s00f0ac40* c) { return reinterpret_cast<InsertRec_s00f0ac40*>(FUN_00f09db0(reinterpret_cast<Elem44_s00f09d70*>(a), reinterpret_cast<Elem44_s00f09d70*>(b), reinterpret_cast<Elem44_s00f09d70*>(c))); }
 __forceinline int __cdecl GetScenarioValue(ScenarioObjectView* o) { return FUN_00f0a5a0(reinterpret_cast<int>(o)); }
 __forceinline char FUN_00f0a640_s00f09d70(int p) { return IsScenarioValueWithinLimit(reinterpret_cast<ScenarioObjectView*>(p)); }
-__forceinline void C_00f0aa80::FUN_00f0aa80() { FUN_00f0aa80_s00f09d70(); }
+__forceinline void C_00f0aa80::FUN_00f0aa80() { ClearTextSlotSelection(); }
 __forceinline void FUN_00f0ab50_s00f0bb90(IWindow_s00f0bb90* w) { FUN_00f0ab50(reinterpret_cast<int>(w)); }
-__forceinline void* FUN_00f0b420_s00f0bb90(int index) { return GetListRec_s00f0ac40(index); }
-__forceinline void FUN_00f0b4d0_s00f0bb90(void* w) { ShowEntry_s00f0ac40(static_cast<IWin_s00f0ac40*>(w)); }
+__forceinline void* FUN_00f0b420_s00f0bb90(int index) { return GetSlotRecord(index); }
+__forceinline void FUN_00f0b4d0_s00f0bb90(void* w) { ShowSlotEntry(static_cast<IWin_s00f0ac40*>(w)); }
 __forceinline void cScenarioPlayProgressBar::FUN_00f1dd90(int i) { reinterpret_cast<PB*>(this)->Handle(i); }
 __forceinline void cScenarioPlayProgressBar::FUN_00f1f4e0(int i) { reinterpret_cast<CardLayout*>(this)->FUN_00f1f4e0(i); }
 __forceinline char Ctx_s00f0ac40::Check() { return reinterpret_cast<Obj*>(this)->fn25670(); }

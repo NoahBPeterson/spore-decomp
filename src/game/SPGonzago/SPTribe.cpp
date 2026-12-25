@@ -38,6 +38,7 @@ extern "C" void* gPropertyList;          // 0x01581288
 #include "SP/cString.h"
 #include "SP/GameMode.h"
 #include "SP/cTribePlanner.h"
+#include "SP/LoadSaveHelp.h"
 #include <stddef.h>
 #include "SP/cActionCircle.h"
 #include "SP/cEmptyBubble.h"
@@ -1685,7 +1686,6 @@ extern "C" RwVector3* __cdecl FUN_00b6f0c0(cGameNounManager* mgr);            //
 // ---- items of slice s00c93a40 end
 
 // ---- items of slice s00c947d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-inline void* operator new(unsigned int, void* p) throw() { return p; }
 void* __cdecl operator_new(unsigned size, const char* file, int a, int b, int c, int d);   // 0xf473a0
 inline float AbsFloat(float f) { return f < 0.0f ? -f : f; }
 struct IRefCounted {
@@ -2858,9 +2858,6 @@ bool Validate_00b6f550();
 }
 namespace Simulator {
 bool Validate_00b6f860();
-}
-namespace Simulator {
-bool Validate_00c9ad90();
 }
 namespace Simulator {
 bool ToXml_00c41b00(void* pData, const char* pName, int depth);
@@ -4654,6 +4651,7 @@ bool __fastcall FUN_00c8e870(Tribe* pSelf)
 // @ 0x00c8e890
 Vec6* __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
 {
+    Vec6* __restrict result = pOut;
     Vec6 empty;
     empty.w[0] = 0;
     empty.w[1] = 0;
@@ -4669,19 +4667,19 @@ Vec6* __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
     } else if (nKind == 9) {
         nRow = 2;
     } else {
-        *pOut = empty;
-        return pOut;
+        *result = empty;
+        return result;
     }
     const Vec6& row = pSelf->mSegmentTable_1868[nRow];
-    pOut->w[0] = row.w[0];
-    pOut->w[1] = row.w[1];
-    pOut->w[2] = row.w[2];
-    pOut->w[3] = row.w[3];
+    result->w[0] = row.w[0];
+    result->w[1] = row.w[1];
+    result->w[2] = row.w[2];
+    result->w[3] = row.w[3];
     uint32_t b = row.w[5];
     uint32_t a = row.w[4];
-    pOut->w[4] = a;
-    pOut->w[5] = b;
-    return pOut;
+    result->w[4] = a;
+    result->w[5] = b;
+    return result;
 }
 
 inline bool GridHasA_8e930(const Grid* g) { if (g == 0) return false; return g->mCountA_60c > 0u; }
@@ -7593,6 +7591,8 @@ void SP::cTribe_s00c9_5980::SetupChatAreas()
     }
 }
 
+struct S_00ad8220;
+extern "C" S_00ad8220** FUN_00ad8220(S_00ad8220** first, S_00ad8220** last, S_00ad8220** dest) throw(...);
 namespace port_00c95cc0 {
 struct RefObject {
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05();
@@ -7612,6 +7612,17 @@ struct ObjectPtr {
     RefObject* mpObject;
     ObjectPtr(RefObject* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
     ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        RefObject* const object = x.mpObject;
+        RefObject* const old = mpObject;
+        if (object != old) {
+            if (object) object->AddRef();
+            mpObject = object;
+            if (old) old->Release();
+        }
+        return *this;
+    }
     bool operator==(const RefObject* object) const { return mpObject == object; }
     ~ObjectPtr() { if (mpObject) mpObject->Release(); }
 };
@@ -7621,7 +7632,36 @@ struct ObjectVector {
     ObjectPtr* mpCapacity;
     ObjectPtr* begin() { return mpBegin; }
     ObjectPtr* end() { return mpEnd; }
-    void DoInsertValue(ObjectPtr* position, const ObjectPtr& value);     // 0x00bab900
+    // @ 0x00bab900
+    __declspec(noinline) void DoInsertValue(ObjectPtr* position, const ObjectPtr& value)
+    {
+        if (mpEnd != mpCapacity) {
+            const ObjectPtr* source = &value;
+            if (source >= position && source < mpEnd)
+                ++source;
+            if (mpEnd)
+                ::new ((void*)mpEnd) ObjectPtr(*(mpEnd - 1));
+            FUN_00ad8220((S_00ad8220**)position, (S_00ad8220**)(mpEnd - 1), (S_00ad8220**)mpEnd);
+            *position = *source;
+            ++mpEnd;
+        } else {
+            const unsigned oldSize = mpEnd - mpBegin;
+            const unsigned newSize = oldSize > 0 ? 2 * oldSize : 1;
+            ObjectPtr* const newData = newSize ? (ObjectPtr*)operator_new(newSize * sizeof(ObjectPtr), "Simulator", 0, 0, kEastlAllocFile, 0xd1) : 0;
+            const int before = (char*)position - (char*)mpBegin;
+            ObjectPtr* newEnd = (ObjectPtr*)memcpy(newData, mpBegin, before) + (before >> 2);
+            if (newEnd)
+                ::new ((void*)newEnd) ObjectPtr(value);
+            ++newEnd;
+            const int after = (char*)mpEnd - (char*)position;
+            newEnd = (ObjectPtr*)memcpy(newEnd, position, after) + (after >> 2);
+            if (mpBegin && ((int*)mpBegin)[-1])
+                operator delete[](mpBegin);
+            mpBegin = newData;
+            mpEnd = newEnd;
+            mpCapacity = newData + newSize;
+        }
+    }
     void push_back(const ObjectPtr& value)
     {
         if (mpEnd < mpCapacity)
@@ -7911,8 +7951,8 @@ void* SP::cTribe_s00c9_5980::GetStructures()
     structures->FUN_00b48e40(structures->begin(), structures->end());
     if (mpObject_368) {
         StructureSource* source = (StructureSource*)((uchar*)mpObject_368 + 0x120);
-        RefObject* object = source->GetStructure();
-        RefObject* value = object;
+        RefObject* value = source->GetStructure();
+        RefObject* object = value;
         if (object) object->AddRef();
         ObjectPtr* end = structures->end();
         if (end < structures->mpCapacity) {
@@ -9642,6 +9682,42 @@ HotSpot* HotSpotMap::at(const uint32_t* key)
 }
 }
 
+// ---- AddHotSpotsToProfile (0x00c9ad90) ----
+struct ProfileMapPair;
+struct ProfileMapIterator {
+    ProfileMapPair*  mpNode;
+    ProfileMapPair** mpBucket;
+    ProfileMapIterator() {}
+    ProfileMapIterator(ProfileMapPair* node, ProfileMapPair** bucket) : mpNode(node), mpBucket(bucket) {}
+    bool operator!=(const ProfileMapIterator& x) const { return mpNode != x.mpNode; }
+};
+struct ProfileMap {                                       // eastl::hash_map of serialized objects
+    uint32_t         mReserved00;
+    ProfileMapPair** mpBucketArray;                       // +0x04
+    uint32_t         mnBucketCount;                       // +0x08
+    ProfileMapIterator end() { return ProfileMapIterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    __declspec(noalias) ProfileMapIterator find(const uint32_t& key);   // 0x00645ed0
+};
+extern ProfileMap gProfileNodes;                          // 0x0152d69c
+extern char g_hotSpotListType;                            // 0x0157b7d0
+
+// @ 0x00c9ad90
+// Adds every fishing hot spot to the serializer profile tree, unless the map is not in it. It relies on at() above
+// being visible: cl then keeps the loop index in a register.
+bool AddHotSpotsToProfile(ProfileParent* parent, mig_c9aa10::HotSpotMap* hotSpots)
+{
+    ProfileMapIterator it = gProfileNodes.find((const uint32_t&)hotSpots);
+    if (it != gProfileNodes.end()) {
+        if (hotSpots) {
+            for (uint32_t i = 0, n = (uint32_t)(hotSpots->mpEnd - hotSpots->mpBegin); i < n; ++i) {
+                mig_c9aa10::HotSpot* spot = hotSpots->at(&i);
+                parent->AddChild((uint32_t)spot, &g_hotSpotListType, L"cFishingHotSpot");
+            }
+        }
+    }
+    return true;
+}
+
 // ---- HotSpotMap_Read (0x00c9ab30): self-contained slice types ----
 namespace mig_c9ab30 {
 struct IRef {
@@ -10317,7 +10393,7 @@ void InitTribeAttributes()
     ATTR("mGiftRelationshipDecayTimer", 0x95701374, 0x2cc, ::Info_AddOffset,
          Read4<float>, Write_00ac88f0, ::ParseFloat, ::FormatFloat, AlwaysValid<float>, ToXmlFloat, 32)
     ATTR("cTribe::sFishHotSpots", 0x06a7f44e, &::g_hotSpots, StaticOffset,
-         (ReadFunction_t)mig_c9ab30::HotSpotMap_Read, (WriteFunction_t)::FUN_00c92a90, ReadText_00c2e4e0_r33, WriteText_00694bd0, Validate_00c9ad90, 0, 33)
+         (ReadFunction_t)mig_c9ab30::HotSpotMap_Read, (WriteFunction_t)::FUN_00c92a90, ReadText_00c2e4e0_r33, WriteText_00694bd0, (ValidateFunction_t)::AddHotSpotsToProfile, 0, 33)
     ATTR("cTribe::sFishTimer", 0x06c250f5, &::g_hotSpotTimer, StaticOffset,
          ReadTimer, WriteTimer, (ReadTextFunction_t)::NoOp, ::ClearBuffer, Validate_00ae3310, 0, 34)
     ATTR("cTribe::sFishEndTime", 0x06c25111, &::g_NextFishTime, StaticOffset,

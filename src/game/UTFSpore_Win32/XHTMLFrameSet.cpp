@@ -199,22 +199,23 @@ struct MessageDeque {
 
 template <class T> inline const T& eastl_max(const T& a, const T& b) { return a > b ? a : b; }
 
-struct WindowPtrStack {
-    WindowOps** mpBegin;
-    WindowOps** mpEnd;
-    WindowOps** mpCapacity;
+// the window stack of Attach: eastl::vector<WindowOps*> (begin, end, capacity, 8-byte allocator slot)
+struct WindowPtrStack : eastl::VectorBase<WindowOps*> {
+    WindowPtrStack() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
 
-    void __thiscall DoInsertValue(WindowOps** pos, WindowOps** value); // 0x00630b30
-    void push_back(WindowOps* value)
+    // noalias: cl keeps mpEnd in a register across the traversal's virtual calls, as retail does
+    __declspec(noalias) void __thiscall DoInsertValue(WindowOps** pos, WindowOps** value); // 0x00630b30
+    void push_back(WindowOps* const& value)
     {
-        WindowOps** p = mpEnd;
-        if (p < mpCapacity) {
-            mpEnd = p + 1;
-            if (p) *p = value;
+        if (mpEnd < mpCapacity) {
+            ::new (mpEnd++) WindowOps*(value);
         } else {
-            DoInsertValue(p, &value);
+            DoInsertValue(mpEnd, const_cast<WindowOps**>(&value));
         }
     }
+    bool empty() const { return mpBegin == mpEnd; }
+    WindowOps*& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
 };
 
 inline cXHTMLFrameSet::FrameMapEntry* cXHTMLFrameSet::FindFrame(uint32_t hash, FrameMapEntry* end)
@@ -781,12 +782,10 @@ bool cXHTMLFrameSet::Attach(WindowOps* root, uint32_t id)
 {
     if (root) {
         WindowPtrStack st;
-        st.mpBegin = 0;
-        st.mpEnd = 0;
-        st.mpCapacity = 0;
-        st.DoInsertValue(0, &root);
-        while (st.mpBegin != st.mpEnd) {
-            WindowOps* w = *--st.mpEnd;
+        st.push_back(root);
+        while (!st.empty()) {
+            WindowOps* w = st.back();
+            st.pop_back();
             if (w->GetId() == id)
                 w = ReplaceWithXHTML(w);
             int cur, end;

@@ -307,8 +307,8 @@ bool cCommandGameplayMarkerTemplate::Parse(const wchar_t** ppArguments)
         return false;
 
     mArguments.SplitIntoArguments(*ppArguments);
-    void* pUnused = 0;
-    const wchar_t** pArgs = (const wchar_t**)((const EA::ArgScript::cArguments*)&mArguments)->MainArguments((int*)&pUnused, 2, 2);
+    int nArguments = 0;
+    const wchar_t** pArgs = (const wchar_t**)((const EA::ArgScript::cArguments*)&mArguments)->MainArguments(&nArguments, 2, 2);
 
     if (ascii_stricmp((const char*)pArgs[0], "triggerSourceFromDefinition") == 0) {
         mpParser->v094(pArgs[1]);
@@ -319,32 +319,24 @@ bool cCommandGameplayMarkerTemplate::Parse(const wchar_t** ppArguments)
         return true;
     }
 
-    uint32_t nType = (uint32_t)ParseTypeEnum((const char*)pArgs[0]);
+    const uint32_t nType = (uint32_t)ParseTypeEnum((const char*)pArgs[0]);
     cNoun* pMarker = mpGameplayMarker;
     switch (nType) {
-    case 1: {
-        bool bValue = mpParser->v094(pArgs[1]);
-        pMarker->mValues[pMarker->mValueCount] = bValue ? 1 : 0;
-        ++pMarker->mValueCount;
+    case 1:
+        pMarker->mValues[pMarker->mValueCount++] = mpParser->v094(pArgs[1]) ? 1 : 0;
         return true;
-    }
-    case 9: {
-        int32_t nValue = (int32_t)mpParser->v09c(pArgs[1]);
-        pMarker->mValues[pMarker->mValueCount] = nValue;
-        ++pMarker->mValueCount;
+    case 9:
+        pMarker->mValues[pMarker->mValueCount++] = (int32_t)mpParser->v09c(pArgs[1]);
         return true;
-    }
-    case 13: {
-        float fValue = mpParser->v098(pArgs[1]);
-        *(float*)&pMarker->mValues[pMarker->mValueCount] = fValue;
-        ++pMarker->mValueCount;
+    case 10:
+        pMarker->mValues[pMarker->mValueCount++] = (int32_t)mpParser->v09c(pArgs[1]);
         return true;
-    }
-    default: {
-        pMarker->mValues[pMarker->mValueCount] = (int32_t)mpParser->v09c(pArgs[1]);
-        ++pMarker->mValueCount;
+    case 13:
+        *(float*)&pMarker->mValues[pMarker->mValueCount++] = mpParser->v098(pArgs[1]);
         return true;
-    }
+    default:
+        pMarker->mValues[pMarker->mValueCount++] = (int32_t)mpParser->v09c(pArgs[1]);
+        return true;
     }
 }
 

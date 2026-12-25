@@ -69,8 +69,8 @@ struct UintArray {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
-    BasicString* assign(char const*, char const*);  // 0x00454cb0
-    BasicString* append(char const*, char const*);  // 0x00455d60
+    __declspec(noalias) BasicString* assign(char const*, char const*);  // 0x00454cb0
+    __declspec(noalias) BasicString* append(char const*, char const*);  // 0x00455d60
 };
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -1936,49 +1936,51 @@ void cInitCommand::Init()
     }
 }
 
+typedef void (__thiscall* SetParserFlags)(IParser* parser, unsigned flags);
+struct OptionPath : EaString {
+    int mAllocator;
+    __forceinline void assign(const char* text) { ((BasicString*)this)->assign(text, text + strlen(text)); }
+};
+template <class T> static __forceinline void Hold(T*& slot, T* object)      // AutoRefCount::operator=
+{
+    T* const old = slot;
+    if (object != old) {
+        if (object)
+            object->AddRef();
+        slot = object;
+        if (old)
+            old->Release();
+    }
+}
 // @ 0x007c9320 ?SetScriptPath@cConfigManager@@QAEXPBD@Z
 void cConfigManager::SetScriptPath(const char* path)
 {
-    if (!mFileParser) {
-        IFileParser* fp = CreateFileParser();
-        IFileParser* oldFp = mFileParser;
-        if (fp != oldFp) {
-            if (fp)
-                fp->AddRef();
-            mFileParser = fp;
-            if (oldFp)
-                oldFp->Release();
-        }
-        fp->v2();
-        IParser* pa = CreateParser();
-        IParser* oldPa = mScriptParser;
-        if (pa != oldPa) {
-            if (pa)
-                pa->AddRef();
-            mScriptParser = pa;
-            if (oldPa)
-                oldPa->Release();
-        }
-        mFileParser->SetParser(mScriptParser);
+    IFileParser* const current = mFileParser;
+    if (!current) {
+        Hold(mFileParser, CreateFileParser());
+        mFileParser->v2();
+        Hold(mScriptParser, CreateParser());
+        IFileParser* const files = mFileParser;
+        IParser* const scripts = mScriptParser;
+        files->SetParser(scripts);
         mScriptParser->Reset(0, 0);
         mScriptParser->AddState(&mState);
+        ICheatSub* const cheats = ((ICheat*)::SP::CheatManager())->GetSub();
         IParser* const parser = mScriptParser;
-        void* const* const pSetFlags = (void* const*)((char*)*(void**)parser + 0xbc);   // IParser::SetFlags slot
-        const unsigned flags = ((ICheat*)::SP::CheatManager())->GetSub()->GetValue();
-        ((void(__thiscall*)(IParser*, unsigned))*pSetFlags)(parser, flags);
-        RegisterConfigScriptCommands(mScriptParser);
+        SetParserFlags const* const setFlags = (SetParserFlags const*)(*(char**)parser + 0xbc);   // IParser::SetFlags
+        (*setFlags)(parser, cheats->GetValue());
+        IParser* const commands = mScriptParser;
+        RegisterConfigScriptCommands(commands);
     }
     mFileParser->Begin();
 
-    EaString options;
-    ((BasicString*)&options)->assign(path, path + strlen(path));
-    options.append("Options.txt", "Options.txt" + 11);
-    mFileParser->SetPath(options.mpBegin, 4);
-
-    EaString config;
-    ((BasicString*)&config)->assign(path, path + strlen(path));
-    config.append("ConfigManager.txt", "ConfigManager.txt" + 17);
-    mFileParser->SetPath(config.mpBegin, 5);
+    OptionPath file;
+    file.assign(path);
+    file.append("Options.txt", "Options.txt" + 11);
+    mFileParser->SetPath(file.mpBegin, 4);
+    file.assign(path);
+    file.append("ConfigManager.txt", "ConfigManager.txt" + 17);
+    mFileParser->SetPath(file.mpBegin, 5);
 }
 
 // @ 0x007c94f0

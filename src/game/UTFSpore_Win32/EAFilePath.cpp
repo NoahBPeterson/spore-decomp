@@ -725,33 +725,23 @@ extern "C" wchar_t* FUN_009309b0(wchar_t* dest, const wchar_t* src, const wchar_
 namespace EA { namespace IO {
 wchar_t* FUN_00930a30(const wchar_t* src, wchar_t* dst, wchar_t sep)
 {
-    wchar_t* ret = dst;
     const wchar_t* p = src;
-    bool needSep = true;
-    if (*p != 0) {
-        do {
-            wchar_t c = *p;
-            if (((c == L'\\' || c == L'/' || c == L':') && c != L':'))
-                *dst = sep;
-            else
-                *dst = c;
-            p++;
-            dst++;
-        } while (*p != 0);
-        if (p != src) {
-            wchar_t last = p[-1];
-            if (last == L'\\' || last == L'/' || last == L':')
-                needSep = false;
-        }
+    wchar_t* out = dst;
+    while (*p) {
+        const wchar_t c = *p;
+        if (IsSepChar(c) && c != L':')
+            *out = sep;
+        else
+            *out = c;
+        ++p;
+        ++out;
     }
-    if (needSep) {
-        *dst = sep;
-        dst++;
-    }
-    *dst = 0;
-    return ret;
+    if (p == src || !IsSepChar(p[-1]))
+        *out++ = sep;
+    *out = 0;
+    return dst;
 }
-}}  // namespace EA::IO
+}}
 
 // @ 0x00930ab0
 namespace EA { namespace IO {

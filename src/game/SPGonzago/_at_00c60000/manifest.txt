@@ -98,3 +98,5 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn64460@PathObj@@QAEXPAX@Z  00c64460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn68190@PathObj_s00c6_7560__g7@@QAEXPAX@Z  00c68190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f660@@YIPAXPAX0@Z  00c6f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Refresh@cArrowMorphHandle@@QAEXPAUcTargetObject@@@Z  00c65780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Apply@cMover2_s00c65610@@QAEXXZ  00c65610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

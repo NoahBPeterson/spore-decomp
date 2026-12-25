@@ -44,6 +44,7 @@ extern "C" char g_1495c98[];
 #include "SP/cVehicle.h"
 #include "SP/cSPMission.h"
 #include "eastl/string.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cSPGameDataUFO.h"
 using SP::cSPGameDataUFO;
 #include "rw/math/vpu/Quaternion.h"
@@ -1466,42 +1467,68 @@ public:
 }; namespace eastl { using ::WideStr;
 }
 namespace eastl {
-class sim_string_s0102_3fc0 {
+}
+extern "C" int __cdecl memcmp(const void* a, const void* b, size_t n);
+#pragma intrinsic(memcmp)
+namespace eastl {
+// eastl::basic_string<char> on the "Simulator" heap: EASTL's own constructor and destructor steps, all inlined.
+class sim_string_s0102_3fc0 : public basic_string<char> {
 public:
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-    sim_allocator mAllocator;
-
-    __forceinline sim_string_s0102_3fc0(const char* p) { RangeInit(p, p + strlen(p)); }
-    __forceinline void RangeInit(const char* pBegin, const char* pEnd)
+    __forceinline sim_string_s0102_3fc0(const char* p)
     {
-        const size_t n = (size_t)(pEnd - pBegin);
-        AllocateSelf(n);
-        memcpy(mpBegin, pBegin, n);
-        mpEnd = mpBegin + (pEnd - pBegin);
-        *mpEnd = 0;
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(p);
     }
     ~sim_string_s0102_3fc0() { DeallocateSelf(); }
-    __forceinline void AllocateSelf(size_t nLen)
+
+    __forceinline void RangeInitialize(const char* pBegin) { RangeInitialize(pBegin, pBegin + strlen(pBegin)); }
+    static __forceinline char CharToLower(char c) { return (char)tolower((uint8_t)c); }
+    __forceinline void make_lower()
     {
-        if (nLen + 1 > 1) {
-            mpBegin = (char*)mAllocator.allocate(nLen + 1);
-            mpCapacity = mpBegin + nLen + 1;
+        for (char* p = mpBegin; p < mpEnd; ++p)
+            *p = CharToLower(*p);
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const size_t n = (size_t)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = UninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline void AllocateSelf(size_t n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)sim_allocator().allocate(n);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
         } else {
             mpBegin = (char*)gEmptyString16;
-            mpCapacity = (char*)gEmptyString16 + 1;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
         }
     }
-    void DeallocateSelf()
+    static __forceinline char* UninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+    {
+        memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    __forceinline void DeallocateSelf()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            mAllocator.deallocate(mpBegin);
+            sim_allocator().deallocate(mpBegin);
     }
 };
 }
 namespace eastl {
-bool operator==(const sim_string_s0102_3fc0& a, const char* b);            // 0x00555020
+// The body is here, as in EASTL's header (0x00555020 is compiled in UTFSpore_Win32/INetFileCache.cpp): cl then knows
+// that the comparison does not change or keep the string.
+template <class T> bool operator==(const basic_string<T>& a, const T* p)
+{
+    const uint32_t n = (uint32_t)strlen(p);
+    return (a.length() == n) && (memcmp(a.c_str(), p, n) == 0);
+}
 }
 namespace EA {
 namespace ArgScript {
@@ -1635,8 +1662,19 @@ using ::FUN_01021240;                                                       // 0
 }
 namespace SP {
 namespace nSpaceCheats {
-eastl::WideStr* ConvertToString16(eastl::WideStr* dst, const eastl::sim_string_s0102_3fc0* src); // 0x0093c6d0
+// The name as UTF-16, with its destructor in sight: retail inlines it once in Rename and calls it once.
+struct RenameString16 : public eastl::basic_string<wchar_t> {
+    RenameString16() {}   // ConvertToString16 constructs it
+    ~RenameString16()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
 }
+}
+namespace EA {
+eastl::basic_string<wchar_t>* ConvertToString16(eastl::basic_string<wchar_t>* pOut, const eastl::basic_string<char>& s);  // 0x0093c6d0
 }
 namespace SP {
 }
@@ -1656,53 +1694,26 @@ struct RenamePlanetRecord {
 };
 }
 }
-namespace SP {
-namespace nSpaceCheats {
-struct PlanetKeyNode {
-    PlanetKeyNode* mpLeft;                                                  // +0x00
-    PlanetKeyNode* mpRight;                                                 // +0x04
-    PlanetKeyNode* mpParent;                                                // +0x08
-    uint32_t       mColor;                                                  // +0x0c
-    uint32_t       mKey;                                                    // +0x10
+// badge id -> count, on the "Simulator" heap.  The copy constructor is compiled in SPGonzago/SmallFunctions.cpp.
+struct T_00d01a40 : public eastl::map<uint32_t, uint32_t> {
+    T_00d01a40(const T_00d01a40& x);                                        // 0x00d01a40
+    ~T_00d01a40() { ((WorldMapStorage*)this)->DoNukeSubtree(mAnchor.mpNodeParent); }
 };
-}
-}
-namespace SP {
-namespace nSpaceCheats {
-struct PlanetKeySet {
-    PlanetKeyNode* mpSentinel;                                              // +0x00
-    PlanetKeyNode* mpBegin;                                                 // +0x04
-    PlanetKeyNode* mpRoot;                                                  // +0x08
-    uint32_t       mColor;                                                  // +0x0c
-    void Init(uint32_t key);                                                // 0x00d01a40
-    void DoNukeSubtree(PlanetKeyNode* node);                                // 0x009a9600
-};
-}
-}
-namespace SP {
-namespace nSpaceCheats {
-struct PlanetKeyIter {
-    PlanetKeyNode* mpNode;
+typedef T_00d01a40 BadgeCountMap;
+struct BadgeCountIterator : public BadgeCountMap::iterator {
+    BadgeCountIterator(const BadgeCountMap::iterator& x) : BadgeCountMap::iterator(x) {}
     void Increment();                                                       // 0x01022b90
 };
-}
-}
-namespace SP {
-namespace nSpaceCheats {
-}} namespace SP { struct cSPBadgeManager {
-    uint32_t GetPlanetKey();                                                // 0x00b7e380
+namespace SP { struct cSPBadgeManager {
+    uint32_t      mPad000[0x2c / 4];                                        // +0x00
+    BadgeCountMap mEventCounts;                                             // +0x2c
+    // retail shares this getter's code (0x00b7e380) with other classes' getters of a member at +0x2c
+    __declspec(noinline) const BadgeCountMap& GetEventCounts() const { return mEventCounts; }
     void     UnlockBadge(uint32_t id);                                      // 0x00fe5a20
-    int      CheckBadge(uint32_t id, int n);                                // 0x00fe45f0
+    const wchar_t* FUN_00fe45f0(uint32_t nBadge, bool bIgnoreStatus) const; // 0x00fe45f0
     void GrantBadge(unsigned int id, int n);                                     // 0x00fe5430
     void FUN_00fe5430(unsigned int id, int n);                                   // 0x00fe5430
 }; } namespace SP { namespace nSpaceCheats { using ::SP::cSPBadgeManager;
-}
-}
-namespace SP {
-namespace nSpaceCheats {
-struct cSpaceGameImpl {
-    cSPBadgeManager* GetPlayerTribe();                                         // 0x00bfc5f0
-};
 }
 }
 namespace SP {
@@ -1711,8 +1722,8 @@ struct cCommandCheat {
     virtual void vf00();
     virtual const char* vf04(int arg);
     EA::ArgScript::FormatParser_s0102_3fc0* mpFormatParser;                            // +0x04
-    void Rename(EA::ArgScript::cArgumentsView* args);                           // 0x01024630
-    void Badge(EA::ArgScript::cArgumentsView* args);                            // 0x010249F0
+    void Rename(EA::ArgScript::cArguments* args);                           // 0x01024630
+    void Badge(EA::ArgScript::cArguments* args);                            // 0x010249F0
 };
 }
 }
@@ -1805,8 +1816,6 @@ __forceinline void eastl::sim_map<K, V>::DoNuke(rbtree_node_s0102_5840<K, V>* pN
 { ((::WorldMapStorage*)this)->DoNukeSubtree((::eastl::rbtree_node_base*)pNode); }
 __forceinline void SP::nSpaceCheats::LayoutNode::DoNukeSubtree(void* key)
 { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)key); }
-__forceinline void SP::nSpaceCheats::PlanetKeySet::DoNukeSubtree(PlanetKeyNode* node)
-{ ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)node); }
 __forceinline void eastl::string::make_lower() { ((::ByteRange*)this)->make_lower(); }
 __forceinline void eastl::sim_string16::DeallocateSelf() { ((::WideStr*)this)->DeallocateSelf(); }
 __forceinline int EA::ArgScript::cArgumentsView::NumArguments() { return ((EA::ArgScript::cArguments*)this)->NumArguments(); }
@@ -1839,8 +1848,6 @@ __forceinline void SP::HashOwner::ActivatePlanetRecordsForQuery(cStarRecordView*
 __forceinline void SP::HashOwner::GetOrActivatePlanet(cPlanetRecordView* planet, cPlanetView** out)
 { ((::n00bb59b0::cStarManager*)this)->GetOrActivatePlanet((::n00bb59b0::cPlanetRecord_s00bb59b0*)planet, (::n00bb59b0::cPlanet**)out); }
 __forceinline void SP::cStarRecordView::SetPlanetsDirty(bool b) { ((::cPlayerInner_s00bb_9be0*)this)->SetPlanetsDirty(b); }
-__forceinline SP::cSPBadgeManager* SP::nSpaceCheats::cSpaceGameImpl::GetPlayerTribe()
-{ return (SP::cSPBadgeManager*)((SP::cGameNounManager*)this)->GetPlayerTribe(); }
 __forceinline eastl::sim_vector<SP::cStarRecordView*>& SP::cEmpireView::GetStars()
 { return (eastl::sim_vector<SP::cStarRecordView*>&)((SP::cEmpire*)this)->GetStars(); }
 __forceinline SP::cStarRecordView* SP::cEmpireView::GetHomeStarRecord()
@@ -2083,7 +2090,7 @@ struct ListedNoun_s01022fd0 : NounListHead_s01022fd0, NounListLink_s01022fd0 {};
 struct cCommandMission {
     virtual void ParseLine(EA::ArgScript::cArgumentsView* args);
     virtual void vf04(); virtual void vf08();
-    virtual void Execute(EA::ArgScript::cArgumentsView* args); // 0x01023FC0
+    virtual void Execute(EA::ArgScript::cArguments* args); // 0x01023FC0
     EA::ArgScript::FormatParser_s0102_3fc0* mpFormatParser;      // +0x04
     void* VerifyMission(uint32_t id);                            // 0x01022FD0
 };
@@ -2259,42 +2266,80 @@ struct cCommandToolCheat {
     EA::ArgScript::FormatParser_s0102_3fc0* mpFormatParser;           // +0x04
 };
 // cCommandMission::Execute (0x01023FC0) collaborators
-struct cSPMission_s01023fc0 {
+struct cSPMissionRefs_s01023fc0 {
+    virtual int AddRef();                                            // vtable +0x00
+    virtual int Release();                                           // vtable +0x04
+};
+struct cSPMissionTitle_s01023fc0 : VPad<38, cSPMissionRefs_s01023fc0> {
+    virtual eastl::WideStr* GetName(eastl::WideStr* out);            // vtable +0xA0
+};
+struct cSPMission_s01023fc0 : VPad<46, cSPMissionTitle_s01023fc0> {
+    virtual void Fulfill();                                          // vtable +0x15C
     void Accept();                                                   // 0x00C485B0
     void Complete();                                                 // 0x00C485E0
-    void Fulfill();                                                  // 0x00C485F0
     void Abort();                                                    // 0x00C485D0
     void Fail();                                                     // 0x00C485F0
+    uint32_t mPad004[(0x17c - 4) / 4];
     void* mpParentMission;                                           // +0x17C
-    eastl::WideStr* GetName(eastl::WideStr* out); // 0xA0
 };
-struct MissionList_s01023fc0 {
-    cSPMission_s01023fc0** mpBegin;
-    cSPMission_s01023fc0** mpEnd;
-    cSPMission_s01023fc0** mpCapacity;
-    uint32_t mExtra[2];
+
+// eastl::vector<EA::AutoRefCount<cSPMission> > on the "Simulator" heap.  The bodies of its copy constructor and
+// destructor are here, as in EASTL's headers: cl then knows that neither call keeps the list's address.
+typedef EA::AutoRefCount<cSPMission_s01023fc0> MissionRef;
+struct MissionRefIterator {                                          // eastl::generic_iterator
+    MissionRef* mpRef;
+    MissionRefIterator(MissionRef* p) : mpRef(p) {}
+    MissionRefIterator(const MissionRefIterator& x) : mpRef(x.mpRef) {}
+};
+struct MissionRefCopyTag {};                                         // eastl::false_type
+extern "C" MissionRefIterator __cdecl UninitCopyRefs_00829110(const MissionRef* first, const MissionRef* last,
+                                                              MissionRef* dest, MissionRefCopyTag);   // Spui/SPUIHelpers.cpp
+struct MissionVectorBase {
+    MissionRef* mpBegin;
+    MissionRef* mpEnd;
+    MissionRef* mpCapacity;
+    uint32_t mAllocator[2];
+    MissionVectorBase(size_t n, const uint32_t* /*allocator*/)      // 0x00B93C60
+    {
+        mpBegin = n ? (MissionRef*)operator new[](n * sizeof(MissionRef), "Simulator", 0, 0, EASTL_SIM_FILE, 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+struct MissionVector : public MissionVectorBase {
+    MissionVector(const MissionVector& x)                            // 0x00BA95A0
+        : MissionVectorBase(x.size(), x.mAllocator)
+    {
+        MissionRefCopyTag tag;
+        const MissionRefIterator end(UninitCopyRefs_00829110(x.mpBegin, x.mpEnd, mpBegin, tag));
+        mpEnd = end.mpRef;
+    }
+    ~MissionVector()                                                 // 0x00AE6970
+    {
+        MissionRef* const last = mpEnd;
+        for (MissionRef* it = mpBegin; it < last; ++it)
+            it->~AutoRefCount();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
 };
 struct cSPMissionManager_s01023fc0 {
-    cSPMission_s01023fc0* CreateMissionFromID(uint32_t id, void* planetRecord, void* target, int flag); // 0x00FEC590
-    MissionList_s01023fc0* GetMissionList();                         // 0x00FEDD50
-    int GetNumNonEventMissions(bool b);                               // 0x00FEDD80
-    int GetNumEventMissions();                                        // 0x00FEDDF0
     bool ToggleDebugDraw();                                           // 0x00FEBA50
     void SetNextMissionID(uint32_t id);                               // 0x007CD950
 };
-static __forceinline cSPMissionManager_s01023fc0* GetMissionManager_s01023fc0() { return (cSPMissionManager_s01023fc0*)::SP::GetMissionManager(); }
 }} struct CPlanet {
     uint32_t pad[0x13c / 4];
     void* mpPlanetRecord;                                            // +0x13C
-    void* GetOrbitTarget();                                          // 0x00C71E30
+    void* GetPlanetRecord() const { return mpPlanetRecord; }
+    void* GetEmpire();                                               // 0x00C71E30
     void* FUN_00c71e30();                                            // 0x00C71E30
 }; namespace SP { namespace nSpaceCheats { using ::CPlanet;
 }} struct cPanel { void ShowMissionUI(void* arg); }; namespace SP { namespace nSpaceCheats { using ::cPanel;       // 0x00E190C0
 
 }}
 
-__forceinline void* CPlanet::GetOrbitTarget() { return FUN_00c71e30(); }
+__forceinline void* CPlanet::GetEmpire() { return FUN_00c71e30(); }
 __forceinline SP::cEmpireView* SP::cPlanetView::GetEmpire()
 { return (SP::cEmpireView*)((::CPlanet*)this)->FUN_00c71e30(); }
 struct cSPMissionManager_s00fe_d430 {
@@ -2304,17 +2349,6 @@ struct cSPMissionManager_s00fe_d430 {
 };
 namespace SP { namespace nSpaceCheats {
 __forceinline void cSPMission_s01023fc0::Accept() { ((::SP::cSPMission*)this)->Accept(); }
-__forceinline cSPMission_s01023fc0* cSPMissionManager_s01023fc0::CreateMissionFromID(uint32_t id, void* planetRecord, void* target, int flag)
-{
-    return (cSPMission_s01023fc0*)((::C_00fec590_s01012910*)this)->CreateMissionFromID(id, (unsigned int)planetRecord,
-                                                                                       (unsigned int)target, flag);
-}
-__forceinline MissionList_s01023fc0* cSPMissionManager_s01023fc0::GetMissionList()
-{ return (MissionList_s01023fc0*)((::cSPMissionManager_s00fe_d430*)this)->GetMissionList(); }
-__forceinline int cSPMissionManager_s01023fc0::GetNumNonEventMissions(bool b)
-{ return ((::cSPMissionManager_s00fe_d430*)this)->GetNumNonEventMissions(b); }
-__forceinline int cSPMissionManager_s01023fc0::GetNumEventMissions()
-{ return ((::cSPMissionManager_s00fe_d430*)this)->GetNumEventMissions(); }
 }}
 
 // @ 0x010234a0
@@ -2370,26 +2404,27 @@ void cCommandAri::Execute(EA::ArgScript::cArguments* args)
 
 // @ 0x01023fc0
 namespace SP { namespace nSpaceCheats {
-void cCommandMission::Execute(EA::ArgScript::cArgumentsView* args)
+void cCommandMission::Execute(EA::ArgScript::cArguments* args)
 {
     int numArgs = args->NumArguments();
     if (numArgs <= 1)
         return;
 
-    eastl::sim_string_s0102_3fc0 sub(args->operator[](1));
+    eastl::sim_string_s0102_3fc0 sub((*args)[1]);
 
     if (sub == "create") {
         if (numArgs > 2) {
             if (SP::SpaceGameGet()) {
-                CPlanet* planet = (CPlanet*)ActivePlanetView();
+                CPlanet* planet = (CPlanet*)SP::GetActivePlanet();
                 if (!planet) {
                     EA::ArgScript::Output(mpFormatParser, "You need to be planet-side to create a mission\n");
                     return;
                 }
-                eastl::string typeName(args->operator[](2));
-                void* target = planet->GetOrbitTarget();
-                cSPMission_s01023fc0* mission = GetMissionManager_s01023fc0()->CreateMissionFromID(
-                    SPIDFromName(typeName.c_str()), planet->mpPlanetRecord, target, 0);
+                eastl::string typeName((*args)[2]);
+                cSPMission_s01023fc0* mission = (cSPMission_s01023fc0*)
+                    ((C_00fec590_s01012910*)SP::GetMissionManager())->CreateMissionFromID(
+                        SPIDFromName(typeName.c_str()), (unsigned int)planet->GetPlanetRecord(),
+                        (unsigned int)planet->GetEmpire(), 0);
                 if (mission) {
                     mission->Accept();
                     EA::ArgScript::Output(mpFormatParser, "Mission 0x%X is created.\n", mission);
@@ -2404,9 +2439,9 @@ void cCommandMission::Execute(EA::ArgScript::cArgumentsView* args)
         }
     } else if (sub == "complete") {
         if (numArgs > 2) {
-            uint32_t id = mpFormatParser->ParseInt(args->operator[](2));
+            uint32_t id = mpFormatParser->ParseInt((*args)[2]);
             if (id) {
-                if (NounManager()) {
+                if (SP::NounManager()) {
                     cSPMission_s01023fc0* mission = (cSPMission_s01023fc0*)VerifyMission(id);
                     if (mission) {
                         mission->Complete();
@@ -2425,9 +2460,9 @@ void cCommandMission::Execute(EA::ArgScript::cArgumentsView* args)
         }
     } else if (sub == "fulfill") {
         if (numArgs > 2) {
-            uint32_t id = mpFormatParser->ParseInt(args->operator[](2));
+            uint32_t id = mpFormatParser->ParseInt((*args)[2]);
             if (id) {
-                if (NounManager()) {
+                if (SP::NounManager()) {
                     cSPMission_s01023fc0* mission = (cSPMission_s01023fc0*)VerifyMission(id);
                     if (mission) {
                         mission->Fulfill();
@@ -2444,9 +2479,9 @@ void cCommandMission::Execute(EA::ArgScript::cArgumentsView* args)
         }
     } else if (sub == "abort") {
         if (numArgs > 2) {
-            uint32_t id = mpFormatParser->ParseInt(args->operator[](2));
+            uint32_t id = mpFormatParser->ParseInt((*args)[2]);
             if (id) {
-                if (NounManager()) {
+                if (SP::NounManager()) {
                     cSPMission_s01023fc0* mission = (cSPMission_s01023fc0*)VerifyMission(id);
                     if (mission) {
                         mission->Abort();
@@ -2465,14 +2500,15 @@ void cCommandMission::Execute(EA::ArgScript::cArgumentsView* args)
         }
     } else if (sub == "fail") {
         if (numArgs > 2) {
-            uint32_t id = mpFormatParser->ParseInt(args->operator[](2));
+            uint32_t id = mpFormatParser->ParseInt((*args)[2]);
             if (id) {
-                if (NounManager()) {
+                if (SP::NounManager()) {
                     cSPMission_s01023fc0* mission = (cSPMission_s01023fc0*)VerifyMission(id);
-                    if (mission)
+                    if (mission) {
                         mission->Fail();
-                    else
+                    } else {
                         EA::ArgScript::Output(mpFormatParser, "No mission with ID:0x%X\n", id);
+                    }
                 } else {
                     EA::ArgScript::Output(mpFormatParser, "Noun Manager Error\n");
                 }
@@ -2483,27 +2519,29 @@ void cCommandMission::Execute(EA::ArgScript::cArgumentsView* args)
             EA::ArgScript::Output(mpFormatParser, "Usage: mission fail <id>\n");
         }
     } else if (sub == "list") {
-        MissionList_s01023fc0 list(*GetMissionManager_s01023fc0()->GetMissionList());
-        for (cSPMission_s01023fc0** it = list.mpBegin; it != list.mpEnd; ++it) {
-            cSPMission_s01023fc0* mission = *it;
+        MissionVector list(
+            *(const MissionVector*)((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList());
+        for (MissionRef* it = list.mpBegin; it != list.mpEnd; ++it) {
+            cSPMission_s01023fc0* mission = it->get();
             eastl::WideStr name;
             const char* suffix = mission->mpParentMission ? "(sub-mission)" : "";
-            const wchar_t* text = mission->GetName(&name)->c_str();
-            EA::ArgScript::Output(mpFormatParser, "\t- ID:0x%X, %ls %s\n", mission, text, suffix);
+            EA::ArgScript::Output(mpFormatParser, "\t- ID:0x%X, %ls %s\n", mission, mission->GetName(&name)->c_str(),
+                                  suffix);
         }
         EA::ArgScript::Output(mpFormatParser, "Total %d missions. ", list.size());
         EA::ArgScript::Output(mpFormatParser, "(Regular: %d, Event: %d)\n",
-            GetMissionManager_s01023fc0()->GetNumNonEventMissions(false), GetMissionManager_s01023fc0()->GetNumEventMissions());
+            ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetNumNonEventMissions(false),
+            ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetNumEventMissions());
     } else if (sub == "debugdraw" || sub == "dd") {
-        if (GetMissionManager_s01023fc0()->ToggleDebugDraw())
+        if (((cSPMissionManager_s01023fc0*)SP::GetMissionManager())->ToggleDebugDraw())
             EA::ArgScript::Output(mpFormatParser, "Enabled debug draw mission lines.\n");
         else
             EA::ArgScript::Output(mpFormatParser, "Disabled debug draw mission lines.\n");
     } else if (sub == "next") {
-        eastl::string typeName(args->operator[](2));
-        GetMissionManager_s01023fc0()->SetNextMissionID(SPIDFromName(typeName.c_str()));
+        eastl::string typeName((*args)[2]);
+        ((cSPMissionManager_s01023fc0*)SP::GetMissionManager())->SetNextMissionID(SPIDFromName(typeName.c_str()));
     } else if (sub == "ui") {
-        ((::SP::nSpaceCheats::cPanel*)::SP::MissionUI())->ShowMissionUI(0);
+        ((cPanel*)SP::MissionUI())->ShowMissionUI(0);
     } else {
         EA::ArgScript::Output(mpFormatParser, "Command 'mission' did not understand argument");
     }
@@ -2512,40 +2550,40 @@ void cCommandMission::Execute(EA::ArgScript::cArgumentsView* args)
 
 // @ 0x01024630
 namespace SP { namespace nSpaceCheats {
-void cCommandCheat::Rename(EA::ArgScript::cArgumentsView* args)
+void cCommandCheat::Rename(EA::ArgScript::cArguments* args)
 {
-    int n = args->NumArguments();
-    if (n != 3) {
-        if (n == 1)
-            EA::ArgScript::Output(mpFormatParser, vf04(1));
-        else
-            EA::ArgScript::Output(mpFormatParser, "Error: must have two arguments\n");
-        return;
-    }
-    eastl::sim_string_s0102_3fc0 which(args->operator[](1));
-    eastl::sim_string_s0102_3fc0 name(args->operator[](2));
-    for (char* p = which.mpBegin; p < which.mpEnd; ++p)
-        *p = (char)tolower((unsigned char)*p);
-    if (which == "star") {
-        RenameStarRecord* rec = (RenameStarRecord*)FUN_01021240();
-        if (!rec) {
-            EA::ArgScript::Output(mpFormatParser, "Error: must be at a star\n");
+    int numArgs = args->NumArguments();
+    if (numArgs == 3) {
+        eastl::sim_string_s0102_3fc0 which((*args)[1]);
+        eastl::sim_string_s0102_3fc0 name((*args)[2]);
+        which.make_lower();
+        if (which == "star") {
+            RenameStarRecord* rec = (RenameStarRecord*)FUN_01021240();
+            if (rec) {
+                RenameString16 name16;
+                rec->Rename((eastl::WideStr*)EA::ConvertToString16(&name16, (const eastl::basic_string<char>&)name));
+            }
+            else
+                EA::ArgScript::Output(mpFormatParser, "Error: must be at a star\n");
+        } else if (which == "planet") {
+            RenamePlanetRecord* rec = (RenamePlanetRecord*)SP::GetActivePlanetRecord();
+            if (rec) {
+                if (!(rec->mFlags & 1)) {
+                    RenameString16 name16;
+                    rec->Rename((eastl::WideStr*)EA::ConvertToString16(&name16, (const eastl::basic_string<char>&)name));
+                }
+                else
+                    EA::ArgScript::Output(mpFormatParser, "Error: you cannot rename a saved game\n");
+            } else {
+                EA::ArgScript::Output(mpFormatParser, "Error: must be at a planet\n");
+            }
         } else {
-            eastl::WideStr name16;
-            rec->Rename(ConvertToString16(&name16, &name));
+            EA::ArgScript::Output(mpFormatParser, "Error: first argument must be 'star' or 'planet'\n");
         }
-    } else if (which == "planet") {
-        RenamePlanetRecord* rec = (RenamePlanetRecord*)SP::GetActivePlanetRecord();
-        if (!rec) {
-            EA::ArgScript::Output(mpFormatParser, "Error: must be at a planet\n");
-        } else if (rec->mFlags & 1) {
-            EA::ArgScript::Output(mpFormatParser, "Error: you cannot rename a saved game\n");
-        } else {
-            eastl::WideStr name16;
-            rec->Rename(ConvertToString16(&name16, &name));
-        }
+    } else if (numArgs == 1) {
+        EA::ArgScript::Output(mpFormatParser, vf04(1));
     } else {
-        EA::ArgScript::Output(mpFormatParser, "Error: first argument must be 'star' or 'planet'\n");
+        EA::ArgScript::Output(mpFormatParser, "Error: must have two arguments\n");
     }
 }
 }}  // namespace SP::nSpaceCheats
@@ -2568,12 +2606,11 @@ void FUN_01024920(int** begin, int** end, int depth, LayoutRefCmp cmp)
 
 // @ 0x010249f0
 namespace SP { namespace nSpaceCheats {
-void cCommandCheat::Badge(EA::ArgScript::cArgumentsView* args)
+void cCommandCheat::Badge(EA::ArgScript::cArguments* args)
 {
-    cSpaceGameImpl* game = (cSpaceGameImpl*)SpaceGameGet();
-    cSPBadgeManager* tribe = game->GetPlayerTribe();
-    eastl::sim_string_s0102_3fc0 which(args->operator[](1));
-    int badge = (int)(unsigned)args;   // unmatched names keep the args pointer (as in the binary)
+    cSPBadgeManager* badges = (cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe();
+    eastl::sim_string_s0102_3fc0 which((*args)[1]);
+    uint32_t badge;   // the original leaves it unset for a name it does not know, and after "level"
     if (which == "colonize")
         badge = 0;
     else if (which == "rare")
@@ -2611,27 +2648,20 @@ void cCommandCheat::Badge(EA::ArgScript::cArgumentsView* args)
     else if (which == "defend")
         badge = 0x12;
     else if (which == "level") {
-        if (args->operator[](2) != 0) {
-            int level = mpFormatParser->ParseInt(args->operator[](2));
-            PlanetKeySet set;
-            set.Init(tribe->GetPlanetKey());
-            PlanetKeyNode* it = set.mpBegin;
-            while (it != (PlanetKeyNode*)&set) {
-                uint32_t id = it->mKey;
-                if (tribe->CheckBadge(id, 1) == level)
-                    tribe->UnlockBadge(id);
-                PlanetKeyIter iter;
-                iter.mpNode = it;
-                iter.Increment();
-                it = iter.mpNode;
+        if ((*args)[2]) {
+            int level = mpFormatParser->ParseInt((*args)[2]);
+            BadgeCountMap counts(badges->GetEventCounts());
+            for (BadgeCountIterator it = counts.begin(); it != counts.end(); it.Increment()) {
+                uint32_t id = it->first;
+                if ((int)badges->FUN_00fe45f0(id, true) == level)
+                    badges->UnlockBadge(id);
             }
-            set.DoNukeSubtree(set.mpRoot);
-            badge = (int)(unsigned)args;   // original keeps the args pointer in this slot
         }
     }
-    if (args->operator[](2) != 0) {
-        for (int k = mpFormatParser->ParseInt(args->operator[](2)); k != 0; --k)
-            tribe->GrantBadge(badge, 1);
+    if ((*args)[2]) {
+        int count = mpFormatParser->ParseInt((*args)[2]);
+        while (count--)
+            badges->GrantBadge(badge, 1);
     }
 }
 }}  // namespace SP::nSpaceCheats

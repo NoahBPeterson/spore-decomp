@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 # Complete, behaviourally-equivalent source (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast, .cpp header comment).
-00a492e0  95  sched_tick — `base = (nexttime>0) ? s_realtime : s_systime - s_realtime;` (clamped to 0x145440c), s_systime=base, then drain due clocks (s_time=c_settime; if c_set==1 unlink; c_set=0; sys_lock; method(owner)). FP value juggling differs. difftest: WEAK (400/400 valid, 48.0% coverage).

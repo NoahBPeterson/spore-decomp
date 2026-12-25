@@ -19,7 +19,7 @@ extern unsigned long g_hkThreadMemoryTlsIndex;
 extern int vtbl_014a1aa8;
 extern int vtbl_013ef094;
 extern "C" double __cdecl fabs(double);
-extern const float hk_identityBasis[12];                       // 0x015b9b20
+extern "C" hkVector4 hk_identityBasis[4];                        // 0x015b9b20
 extern const float hk_zero;                                    // 0x01485378
 #pragma intrinsic(fabs)
 
@@ -35,7 +35,7 @@ struct __declspec(align(16)) PulleyJacobianData {
 extern int vtbl_014a1aa8;
 extern int vtbl_013ef094;
 extern "C" double __cdecl fabs(double);
-extern const float hk_identityBasis[12];                       // 0x015b9b20
+extern "C" hkVector4 hk_identityBasis[4];                        // 0x015b9b20
 extern const float hk_zero;                                    // 0x01485378
 // ---- items of slice s01091a60 end
 
@@ -87,10 +87,6 @@ class hkTransform_s0109_4510
 // ---- items of slice s01094510 end
 
 // ---- items of slice s01095320 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float DAT_0147bc20;                   // comparison constant
-float DAT_015b9b30 = 0.0f;                          // binormal basis x
-float DAT_015b9b34 = 1.0f;                          // binormal basis y
-float DAT_015b9b38 = 0.0f;                          // binormal basis z
 class hkMath { public: static int hkFloatToInt(float f); };  // 0x0120ad30
 // 0x01088500 is hkRigidMotion::hkRigidMotion(position, rotation): a base constructor, so it takes `this` in ecx,
 // takes the two references on the stack and pops them itself (ret 8).  The same member also names the two fields the
@@ -145,7 +141,7 @@ __forceinline void setRotatedDir(hkVector4& d, const hkRotation_s0109_60e0& r, c
 // ---- items of slice s01090a70 end
 
 // @ 0x01095320
-void hkLinearParametricCurve::getTangent(float t, hkVector4& out)
+void hkLinearParametricCurve::getTangent(float t, hkVector4& out) const
 {
     const float scale = m08;
     int idx = hkMath::hkFloatToInt(t);
@@ -222,23 +218,48 @@ float hkLinearParametricCurve::getEnd()
 
 
 
-// @ 0x010957d0
-void hkLinearParametricCurve::getBinormal(float t, hkVector4& out)
+// drops the smallest-magnitude component of v and swaps/negates the other two
+static __forceinline void calculatePerpendicularVector(const hkVector4& v, hkVector4& out)
 {
-    hkVector4 tmp;
-    ((void(*)(void*, float, hkVector4&))(*(void***)this)[4])(this, t, tmp);
-    float d = tmp.z * DAT_015b9b38 + tmp.x * DAT_015b9b30 + tmp.y * DAT_015b9b34;
-    if (d < DAT_0147bc20) {
-        out.x = tmp.z * *(float*)((char*)this + 0x10) - tmp.y * *(float*)((char*)this + 0x18);
-        out.y = tmp.x * *(float*)((char*)this + 0x18) - tmp.z * *(float*)((char*)this + 0x14);
-        out.z = tmp.y * *(float*)((char*)this + 0x14) - tmp.x * *(float*)((char*)this + 0x10);
-        out.w = 0.0f;
-        return;
+    int least = 0;
+    int first = 1;
+    int second = 2;
+    float minAbs = fabsf(v.x);
+    const float absY = fabsf(v.y);
+    const float absZ = fabsf(v.z);
+    if (absY < minAbs) {
+        first = 0;
+        least = 1;
+        minAbs = absY;
     }
-    out.x = DAT_015b9b30;
-    out.y = DAT_015b9b34;
-    out.z = DAT_015b9b38;
+    if (absZ < minAbs) {
+        second = least;
+        least = 2;
+    }
+    out(least) = 0.0f;
     out.w = 0.0f;
+    out(first) = v(second);
+    out(second) = -v(first);
+}
+
+// @ 0x010957d0
+void hkLinearParametricCurve::getBinormal(float t, hkVector4& out) const
+{
+    __declspec(align(16)) hkVector4 tangent;
+    getTangent(t, tangent);
+    const hkVector4& up = hk_identityBasis[1];
+    if ((up.x * tangent.x + up.z * tangent.z) + up.y * tangent.y < 0.98f) {
+        // cross product, evaluated y, z, x (hkVector4::setCross evaluates x first and does not match)
+        const hkVector4& dir = m_dirNotParallelToTangentAlongWholePath;
+        const float ny = tangent.z * dir.x - tangent.x * dir.z;
+        const float nz = tangent.x * dir.y - tangent.y * dir.x;
+        const float nx = tangent.y * dir.z - tangent.z * dir.y;
+        out.set(nx, ny, nz, 0.0f);
+    } else {
+        calculatePerpendicularVector(tangent, out);
+    }
+    const float len2 = out.lengthSquared3();
+    out.mul4(len2 != 0.0f ? 1.0f / sqrtf(len2) : 0.0f);
 }
 
 // copies one vector, member by member

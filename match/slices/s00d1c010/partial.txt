@@ -1,2 +1,1 @@
 00d1c610 971 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest FAIL (5/5 valid mismatch; eax&0xffff); stub returns 0 -- the 971-byte scenario-record loader / interface_cast body is not implemented (3 vs 971 bytes)
-00d1cb00 744 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (400 valid, 5.4% cov); stub returns 0 -- SaveScenario (resource-manager record walk) is not implemented (3 vs 744 bytes)

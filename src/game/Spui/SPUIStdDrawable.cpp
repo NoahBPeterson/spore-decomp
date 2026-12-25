@@ -526,6 +526,18 @@ float *SPUIStdDrawable::GetImageIconOffset(float *out, unsigned int index)
     return out;
 }
 
+struct SliceRect_00830d90 : RectT<float> {      // a rectangle with the copy written out
+    SliceRect_00830d90(const RectT<float> &other)
+    {
+        mLeft = other.mLeft;
+        mTop = other.mTop;
+        mRight = other.mRight;
+        mBottom = other.mBottom;
+    }
+};
+typedef void (__cdecl *BltEdgeStretchFn_00830d90)(EA::UTFWin::Draw2D &, const RectT<float> &, const RectT<float> &, Image *,
+                                                 const RectT<float> &, EA::UTFWin::Point2D_tmp);
+
 // @ 0x00830d90
 void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<float> &area, StdDrawableImageInfo *info,
                                         unsigned int color, int mode)
@@ -536,32 +548,31 @@ void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<fl
     uvRect.mRight = 1.0f;
     uvRect.mBottom = 1.0f;
 
-    RectT<float> edge;
-    edge.mLeft = mSliceProportions.mLeft;
-    edge.mTop = mSliceProportions.mTop;
-    edge.mRight = 1.0f - mSliceProportions.mRight;
-    edge.mBottom = 1.0f - mSliceProportions.mBottom;
+    SliceRect_00830d90 edge(mSliceProportions);
+    edge.mRight = 1.0f - edge.mRight;
+    edge.mBottom = 1.0f - edge.mBottom;
 
     draw.SetColor(color);
 
     RectT<float> rect;
+    Image *image;
     if (mode == 0) {
-        Image *image = info->mpImage.mpObject;
+        image = info->mpImage.mpObject;
         ScaleAndOffsetRect(&rect.mLeft, const_cast<float *>(&area.mLeft), &info->mImageScale.x, &info->mImageOffset.x);
+        const EA::UTFWin::Point2D_tmp &scale = reinterpret_cast<const EA::UTFWin::Point2D_tmp &>(mScale);
         switch (mScalingType) {
         case 1:
             draw.Blt(rect, image, uvRect);
             return;
         case 2:
-            EA::UTFWin::Drawing::BltEdgeStretch((EA::UTFWin::Canvas *)&draw, &rect.mLeft, &uvRect.mLeft,
-                                                (EA::UTFWin::Image_s0095_d000 *)image, &edge.mLeft, mScale.x, mScale.y);
+            ((BltEdgeStretchFn_00830d90)&EA::UTFWin::Drawing::BltEdgeStretch)(draw, rect, uvRect, image, edge, scale);
             return;
         case 3:
-            EA::UTFWin::Drawing::FUN_0095c5f0(draw, rect, uvRect, image, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y),
+            EA::UTFWin::Drawing::FUN_0095c5f0(draw, rect, uvRect, image, scale,
                                           EA::UTFWin::Point2D_tmp(0.0f, 0.0f));
             return;
         case 4:
-            EA::UTFWin::Drawing::FUN_0095ca40(draw, rect, uvRect, image, edge, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y));
+            EA::UTFWin::Drawing::FUN_0095ca40(draw, rect, uvRect, image, edge, scale);
             return;
         }
         return;
@@ -569,18 +580,17 @@ void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<fl
     if (mode != 1)
         return;
 
-    Image *icon = info->mpIcon.mpObject;
+    image = info->mpIcon.mpObject;
     uint32_t flags = info->mFlags1C;
-    float offset[2];
-    offset[0] = info->mIconOffset.x + info->mImageOffset.x;
     float scale[2];
+    float offset[2];
     scale[0] = info->mIconScale.x * info->mImageScale.x;
     scale[1] = info->mIconScale.y * info->mImageScale.y;
+    offset[0] = info->mIconOffset.x + info->mImageOffset.x;
     offset[1] = info->mIconOffset.y + info->mImageOffset.y;
     if (flags == 0) {
-        const int *size = reinterpret_cast<const int *>(icon->mSize);
-        scale[0] = static_cast<float>(size[0]) * mOODrawAreaSize.x * scale[0];
-        scale[1] = static_cast<float>(size[1]) * mOODrawAreaSize.y * scale[1];
+        scale[0] = static_cast<float>(((const int *)image->mSize)[0]) * mOODrawAreaSize.x * scale[0];
+        scale[1] = static_cast<float>(((const int *)image->mSize)[1]) * mOODrawAreaSize.y * scale[1];
     }
     ScaleAndOffsetRect(&rect.mLeft, const_cast<float *>(&area.mLeft), scale, offset);
     if (flags == 0) {
@@ -589,7 +599,7 @@ void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<fl
         rect.mTop = static_cast<float>(iat_floor(rect.mTop));
         rect.mBottom = static_cast<float>(iat_floor(rect.mBottom));
     }
-    draw.Blt(rect, icon, uvRect);
+    draw.Blt(rect, image, uvRect);
 }
 
 // @ 0x00831030

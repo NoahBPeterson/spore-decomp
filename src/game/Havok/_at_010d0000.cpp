@@ -867,16 +867,19 @@ class hkTransform_s010d_cd40 { public:
     __forceinline void setMulInverseMul(const hkTransform_s010d_cd40& a, const hkTransform_s010d_cd40& b)
     { ((hkTransform_s00b6_5b10&)*this).setMulInverseMul((const hkTransform_s00b6_5b10&)a, (const hkTransform_s00b6_5b10&)b); }
 };
+struct hkCopy32 { unsigned int w[8]; hkCopy32& copyFrom(const hkCopy32& s); };   // 0x01101fd0: the 32-byte value copy
 class hkContactPoint_s010d_cd40 { public:
     hkVector4_s010d_cd40 m_position;
     hkVector4_s010d_cd40 m_separatingNormal;   // w = distance
     void setFlipped(const hkContactPoint_s010d_cd40& other);
+    __forceinline void assign(const hkContactPoint_s010d_cd40& other) { ((hkCopy32*)this)->copyFrom((const hkCopy32&)other); }
 };
 struct hkProcessCdPoint_s010d_cd40 { hkContactPoint_s010d_cd40 m_contact; uint32_t m_extra[4]; };   // 0x30 bytes
 class hkReferencedObject_s010d_cd40 { public:
     virtual void* hkReferencedObject_deletingDtor(unsigned int flags);   // vtable slot 0 (scalar deleting destructor)
     uint16_t m_memSizeAndFlags;
     int16_t  m_referenceCount;
+    hkReferencedObject_s010d_cd40() : m_referenceCount(1) {}
 };
 enum { HK_MEMORY_CLASS_COLLIDE = 0x1c };
 #define HK_DECLARE_AGENT_ALLOCATOR \
@@ -889,9 +892,12 @@ class hkSphere { public: hkVector4_s010d_cd40 m_pos; };                         
 struct hkCollisionSpheresInfo { int m_numSpheres; hkBool m_useBuffer; };      // hkSphereRepShape::hkCollisionSpheresInfo
 class hkShape_s010d_cd40 : public hkReferencedObject_s010d_cd40 { public:
     uint32_t m_userData;                       // +8
+    hkShape_s010d_cd40() : m_userData(0) {}
 };
+extern float g_15ba104;                        // 0x015ba104: the default radius of a convex shape
 class hkConvexShape_s010d_cd40 : public hkShape_s010d_cd40 { public:
     float m_radius;                            // +0xc
+    hkConvexShape_s010d_cd40(float radius = g_15ba104) : m_radius(radius) {}
 virtual void s1();
 virtual void s2();
 virtual void s3();
@@ -910,7 +916,8 @@ struct hkConvexListConvexShape : hkConvexShape_s010d_cd40 {
     hkConvexShapeRef* m_subShapesData;         // +0x10
     int m_subShapesSize;                       // +0x14
     hkConvexListConvexShape() {}
-    inline hkConvexListConvexShape(const hkConvexListShape& list);                 // temp view used by the agents
+    hkConvexListConvexShape(hkConvexShapeRef* children, int count, float radius) : hkConvexShape_s010d_cd40(radius), m_subShapesData(children), m_subShapesSize(count) {}
+    inline void setHull(const hkConvexListShape& list);                            // temp view used by the agents
     virtual void getCollisionSpheresInfo(hkCollisionSpheresInfo& info) const;
     virtual const hkSphere* getCollisionSpheres(hkSphere* sphereBuffer) const;
     virtual void getSupportingVertex(const hkVector4_s010d_cd40& dir, hkCdVertex& supportingVertexOut) const;
@@ -921,15 +928,16 @@ struct hkConvexListShape : hkConvexListConvexShape {
     int m_subShapesCapacity;                   // +0x18
     float m_minDistanceToUseConvexHullForGsk;  // +0x1c
 };
-inline hkConvexListConvexShape::hkConvexListConvexShape(const hkConvexListShape& list)
+inline void hkConvexListConvexShape::setHull(const hkConvexListShape& list)
 {
-    m_userData = 0;
-    m_referenceCount = 1;
-    m_radius = list.m_subShapesData[0].m_shape->m_radius;
+    float radius = list.m_subShapesData[0].m_shape->m_radius;
     m_subShapesData = list.m_subShapesData;
     m_subShapesSize = list.m_subShapesSize;
+    m_radius = radius;
 }
 class hkCdBody_s010e0000 { public:
+    hkCdBody_s010e0000(const hkCdBody_s010e0000* parent) : m_motion(parent->m_motion), m_parent(parent) {}
+    void setShape(const hkShape_s010d_cd40* shape, uint32_t key) { m_shape = shape; m_shapeKey = key; }
     const hkShape_s010d_cd40* m_shape;                    // +0
     uint32_t m_shapeKey;                       // +4
     const hkTransform_s010d_cd40* m_motion;               // +8
@@ -959,6 +967,7 @@ class hkCdBodyPairCollector_s010d_cd40 { public:
     virtual void hkCdBodyPairCollector_v0();
     virtual void addCdBodyPair(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b) = 0;
     hkBool m_earlyOut;                         // +4
+    hkCdBodyPairCollector_s010d_cd40() { m_earlyOut = 0; }
 };
 struct hkProcessCollisionOutput_s010d_cd40 {
     hkProcessCdPoint_s010d_cd40* m_firstFreeContactPoint; // +0
@@ -1051,7 +1060,7 @@ class hkSymmetricAgentFlipCollector : public hkCdPointCollector_s010d_cd40 { pub
 };
 class hkSymmetricAgentFlipBodyCollector : public hkCdBodyPairCollector_s010d_cd40 { public:     // vtable 0x014a43b4
     hkCdBodyPairCollector_s010d_cd40& m_original;                                  // +8
-    hkSymmetricAgentFlipBodyCollector(hkCdBodyPairCollector_s010d_cd40& c) : m_original(c) { m_earlyOut = 0; }
+    hkSymmetricAgentFlipBodyCollector(hkCdBodyPairCollector_s010d_cd40& c) : m_original(c) {}
     virtual void addCdBodyPair(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b);
 };
 class hkSymmetricAgentFlipCastCollector : public hkCdPointCollector_s010d_cd40 { public:        // vtable 0x014a43ac
@@ -1078,18 +1087,18 @@ class hkClosestCdPointCollector_s010d_cd40 : public hkCdPointCollector_s010d_cd4
     hkContactPoint_s010d_cd40 m_hitContact;                                        // +0x10 (distance = w @ +0x2c)
     const hkCdBody_s010e0000* m_hitRootA;                                         // +0x30 (null: no hit)
     uint32_t m_pad3[3];
-    hkClosestCdPointCollector_s010d_cd40() { m_earlyOutDistance = HK_REAL_MAX; m_hitContact.m_separatingNormal.w = HK_REAL_MAX; m_hitRootA = 0; }
+    hkClosestCdPointCollector_s010d_cd40() { m_hitRootA = 0; m_hitContact.m_separatingNormal.w = HK_REAL_MAX; m_earlyOutDistance = HK_REAL_MAX; }
     virtual void addCdPoint(const hkCdPoint_s010d_cd40& point);
 };
 struct hkConvexListHullPenetrationCollector : hkCdBodyPairCollector_s010d_cd40 {   // vtable 0x014a4abc
     hkConvexListHullPenetrationCollector() { m_earlyOut = 0; }
     virtual void addCdBodyPair(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b);
 };
-struct hkConvexListHullCastCollector : hkCdPointCollector_s010d_cd40 {            // vtable 0x014a4ac4
+struct __declspec(align(16)) hkConvexListHullCastCollector : hkCdPointCollector_s010d_cd40 {            // vtable 0x014a4ac4
     hkBool m_hit;                                                       // +8
-    uint32_t m_pad[0xa - 3];
+    uint32_t m_pad;
     hkContactPoint_s010d_cd40 m_contact;                                           // +0x10 (distance w @ +0x2c)
-    hkConvexListHullCastCollector() { m_earlyOutDistance = HK_REAL_MAX; m_hit = 0; m_contact.m_separatingNormal.w = HK_REAL_MAX; }
+    hkConvexListHullCastCollector() { m_hit = 0; m_contact.m_separatingNormal.w = HK_REAL_MAX; m_earlyOutDistance = HK_REAL_MAX; }
     virtual void addCdPoint(const hkCdPoint_s010d_cd40& point);
 };
 struct hkConvexListAgent : hkPredGskfAgent {
@@ -1130,12 +1139,10 @@ extern void __cdecl hkConvexListAgent_staticGetClosestPointsChildren(const hkCdB
 extern void __cdecl hkConvexListAgent_staticLinearCastChildren(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010d_cd40&, hkCdPointCollector_s010d_cd40*); // FUN_010dd450
 struct hkConvexListHullBody : hkCdBody_s010e0000 {
     hkConvexListConvexShape m_hull;
-    hkConvexListHullBody(const hkCdBody_s010e0000& B) : m_hull(*(const hkConvexListShape*)B.m_shape)
+    hkConvexListHullBody(const hkCdBody_s010e0000& B) : hkCdBody_s010e0000(&B)
     {
-        m_shape = &m_hull;
-        m_shapeKey = B.m_shapeKey;
-        m_motion = B.m_motion;
-        m_parent = &B;
+        m_hull.setHull(*(const hkConvexListShape*)B.m_shape);
+        setShape(&m_hull, B.m_shapeKey);
     }
 };
 // ---- items of slice s010dcd40 end
@@ -5653,10 +5660,12 @@ hkConvexListAgent::hkConvexListAgent(const hkCdBody_s010e0000& bodyA, const hkCd
 {
     m_dispatcher = input.m_dispatcher;
     m_inGskMode = 1;
-    hkConvexListHullBody hullB(bodyB);
-    hkTransform_s010d_cd40 aTb;
+    const hkConvexListShape* list = (const hkConvexListShape*)bodyB.m_shape;
+    hkConvexListConvexShape hull(list->m_subShapesData, list->m_subShapesSize, list->m_subShapesData[0].m_shape->m_radius);
+    const hkConvexShape_s010d_cd40* shapeA = (const hkConvexShape_s010d_cd40*)bodyA.m_shape;
+    __declspec(align(16)) hkTransform_s010d_cd40 aTb;
     aTb.setMulInverseMul(*bodyA.m_motion, *bodyB.m_motion);
-    m_cache.init((const hkConvexShape_s010d_cd40*)bodyA.m_shape, &hullB.m_hull, aTb);
+    m_cache.init(shapeA, &hull, aTb);
     m_separatingNormal.w = -1.0f;            // 0xbf800000
     m_timeOfSeparatingNormal = -1.0f;
 }
@@ -5689,10 +5698,10 @@ void hkConvexListAgent::staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, 
             const hkConvexListShape* list = (const hkConvexListShape*)bodyB.m_shape;
             // binary: fcomp + test ah,0x41 / jne => children path unless (hullDistance > minDistance), NaN goes to children
             if (hull.m_hitContact.m_separatingNormal.w > list->m_minDistanceToUseConvexHullForGsk) {
-                hkCdPoint_s010d_cd40 point;
-                point.m_contact = hull.m_hitContact;
+                __declspec(align(16)) hkCdPoint_s010d_cd40 point;
                 point.m_cdBodyA = &bodyA;
                 point.m_cdBodyB = &bodyB;
+                point.m_contact.assign(hull.m_hitContact);
                 collector.addCdPoint(point);
             } else {
                 HK_TIMER_SPLIT_LIST("Stchildren");
@@ -5707,13 +5716,15 @@ void hkConvexListAgent::staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, 
 void hkConvexListAgent::staticGetPenetrations(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010d_cd40& input, hkCdBodyPairCollector_s010d_cd40& collector)
 {
     HK_TIMER_BEGIN_LIST("LtCvxList", "checkHull");
-    hkConvexListHullBody hullB(bodyB);
-    hkConvexListHullPenetrationCollector penetration;
-    hkGskBaseAgent::staticGetPenetrations(bodyA, hullB, input, penetration);
-    if (penetration.m_earlyOut) {
-        HK_TIMER_SPLIT_LIST("Stchildren");
-        hkSymmetricAgentFlipBodyCollector flip(collector);
-        hkShapeCollectionAgent_staticGetPenetrations(bodyB, bodyA, input, flip);
+    {
+        hkConvexListHullBody hullB(bodyB);
+        hkConvexListHullPenetrationCollector penetration;
+        hkGskBaseAgent::staticGetPenetrations(bodyA, hullB, input, penetration);
+        if (penetration.m_earlyOut) {
+            HK_TIMER_SPLIT_LIST("Stchildren");
+            hkSymmetricAgentFlipBodyCollector flip(collector);
+            hkShapeCollectionAgent_staticGetPenetrations(bodyB, bodyA, input, flip);
+        }
     }
     HK_TIMER_END_LIST();
 }

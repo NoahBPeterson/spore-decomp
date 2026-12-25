@@ -21,6 +21,7 @@ extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 #include "SP/cLocomotiveObject.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cCity.h"
+#include "SP/cCivilization.h"
 #include "SP/cActionCircle.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPCreatureBase.h"
@@ -29,6 +30,10 @@ extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
 #include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cTransform.h"
 #include "SP/cPlanet.h"
 using SP::cSPTimer;
 #include "eastl/allocator.h"
@@ -277,20 +282,6 @@ namespace SP {
 bool __stdcall CanJoin(void* pObject, int nUnused);         // 0x00d54730
 }
 namespace SP {
-struct EffectParams;
-}
-namespace SP {
-struct IVisualEffect
-{
-    PV(0)
-    virtual void Release();                                 // +0x04
-    virtual void Start(int bImmediate);                     // +0x08
-    virtual void Stop(int bImmediate);                      // +0x0c
-    PV(4) PV(5)
-    virtual void SetParams(const EffectParams* pParams);    // +0x18
-};
-}
-namespace SP {
 template <class T>
 struct AutoRef {                                            // EA::RefCounted::AutoRefCount
     T* mpObject;                                            // +0x00
@@ -309,7 +300,7 @@ namespace SP {
 extern cSPTimer                  sAirRaidTimer;                        // 0x0169ebc0
 }
 namespace SP {
-AutoRef<IVisualEffect> spAirRaidEffect;                     // 0x0169ebe0 (AutoRefCount)
+EA::AutoRefCount<EA::Swarm::cIVisualEffect> spAirRaidEffect;   // 0x0169ebe0
 }
 namespace SP {
 void StopAirRaidEffect();                                   // 0x00d54760
@@ -328,29 +319,6 @@ struct PropertySet
 }
 namespace SP {
 cIPropertyManager* PropertyManager();                       // 0x0067de30
-}
-namespace SP {
-struct Matrix33 : rw::math::fpu::Matrix33Template<float, 0>
-{
-};
-}
-namespace SP {
-struct EffectParams                                         // what SetParams takes
-{
-    uint16_t mFlags;                                        // +0x00
-    uint16_t mCount;                                        // +0x02
-    Vector3  mPosition;                                     // +0x04
-    float    mScale;                                        // +0x10
-    Matrix33 mMatrix;                                       // +0x14
-};
-}
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP {
-struct IEffectsManager
-{
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual IVisualEffect* CreateEffect(uint32_t nID, void* pOwner, IVisualEffect** ppOut);   // +0x2c
-};
 }
 namespace SP {
 EA::Swarm::cIEffectsManager* EffectsManager();              // 0x0067ddd0
@@ -429,24 +397,37 @@ struct cBehaviorSpaceTurret_s00d5_3b50
     int      mSdrBeamLifetime;                              // +0xc8
     uint32_t mPadCC;
     uint64_t mWeaponTimerMS;                                // +0xd0
-    char     padD8[0x120 - 0xd8];
-    TurretTransform mTransform;                             // +0x120
 
     __declspec(noinline) void UpdateWeaponData();           // 0x00d547e0
-    void UpdateAirRaidSiren();                              // 0x00d54940
 };
 }
 namespace SP {
-__declspec(noinline) bool __cdecl UpdateAirRaidSiren(cBehaviorSpaceTurret_s00d5_3b50* pTurret);   // 0x00d54940
+__declspec(noinline) bool __cdecl UpdateAirRaidSiren(cCivilization* pCiv, cCity* pCity);   // 0x00d54940
 }
 namespace SP {
 __declspec(noinline) void __cdecl ClearAllTargets(SlotVector* pVec);                   // 0x00d54c10
 }
 namespace SP {
-Vector3 sAirRaidSirenOffset;                                // 0x0169ec18
+Vector3 sAirRaidSirenOffset;                                // 0x0169ec18, this file's zero vector
 }
 namespace SP {
-Matrix33 sAirRaidSirenMatrix;                               // 0x0169ebf4
+rw::math::fpu::Matrix33Template<float, 0> sAirRaidSirenMatrix;   // 0x0169ebf4, this file's identity matrix
+}
+// Retail inlines these dev-only members.
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = SP::sAirRaidSirenOffset.x;
+    mTranslation.y = SP::sAirRaidSirenOffset.y;
+    mTranslation.z = SP::sAirRaidSirenOffset.z;
+    mScale = 1.0f;
+    mRotation.Assign(SP::sAirRaidSirenMatrix);
+}
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
 }
 static int SlotEnd(SP::SlotVector* pVec)
 {
@@ -1231,8 +1212,8 @@ bool __stdcall SP::CanJoin(void* pObject, int nUnused)
 void SP::StopAirRaidEffect()
 {
     SP::sAirRaidTimer.Stop();
-    if (SP::spAirRaidEffect.mpObject)
-        SP::spAirRaidEffect.mpObject->Stop(0);
+    if (SP::spAirRaidEffect)
+        SP::spAirRaidEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
 }
 
 // @ 0x00d54780
@@ -1290,43 +1271,33 @@ StatePair::StatePair(const int& key, const cSpaceTurretStateInfo& src)
 }
 
 // @ 0x00d54940
-bool __cdecl SP::UpdateAirRaidSiren(SP::cBehaviorSpaceTurret_s00d5_3b50* pTurret)
+// Starts the siren effect over the city on the first call; true once the siren has sounded for its full time.
+bool __cdecl SP::UpdateAirRaidSiren(SP::cCivilization* pCiv, SP::cCity* pCity)
 {
-    if (!SP::sAirRaidTimer.IsRunning()) {
-        SP::sAirRaidTimer.Restart();
-        if (!SP::spAirRaidEffect.mpObject) {
-            SP::IEffectsManager* pMgr = (SP::IEffectsManager*)SP::EffectsManager();
-            SP::spAirRaidEffect.reset();
-            pMgr->CreateEffect(0x9254cd2, 0, &SP::spAirRaidEffect.mpObject);
-            if (!SP::spAirRaidEffect.mpObject)
-                return false;
+    bool bSirenDone = true;
+    if (!sAirRaidTimer.IsRunning()) {
+        sAirRaidTimer.Restart();
+        if (!spAirRaidEffect)
+            EffectsManager()->CreateVisualEffect(0x9254cd2, 0, spAirRaidEffect.AsPPTypeParam());
+        if (spAirRaidEffect) {
+            spAirRaidEffect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+
+            EA::Swarm::cTransform transform;
+            transform.SetTranslation(pCity->GetPosition());
+            spAirRaidEffect->SetSourceTransform(transform);
         }
-
-        SP::spAirRaidEffect.mpObject->Start(0);
-
-        SP::EffectParams params;
-        params.mPosition.x = SP::sAirRaidSirenOffset.x;
-        params.mPosition.y = SP::sAirRaidSirenOffset.y;
-        params.mPosition.z = SP::sAirRaidSirenOffset.z;
-        params.mFlags = 0;
-        params.mCount = 0;
-        params.mScale = 1.0f;
-        params.mMatrix.Assign(SP::sAirRaidSirenMatrix);
-        const Vector3* pPos = pTurret->mTransform.GetTranslation();
-        params.mPosition = *pPos;
-        params.mFlags |= 4;
-        params.mCount += 1;
-        SP::spAirRaidEffect.mpObject->SetParams(&params);
-        return false;
+        bSirenDone = false;
+    } else {
+        unsigned long long nSirenTime = ((cSPSpaceCombatTuning*)GetSpaceCombatTuning())->GetAirRaidSirenTimeMS();
+        if (sAirRaidTimer.GetElapsedTime() < nSirenTime) {
+            bSirenDone = false;
+        } else {
+            sAirRaidTimer.Stop();
+            if (spAirRaidEffect)
+                spAirRaidEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+        }
     }
-
-    unsigned long long nSirenTime = ((SP::cSPSpaceCombatTuning*)SP::GetSpaceCombatTuning())->GetAirRaidSirenTimeMS();
-    if (SP::sAirRaidTimer.GetElapsedTime() < nSirenTime)
-        return false;
-    SP::sAirRaidTimer.Stop();
-    if (SP::spAirRaidEffect.mpObject)
-        SP::spAirRaidEffect.mpObject->Stop(0);
-    return true;
+    return bSirenDone;
 }
 
 // @ 0x00d54c10
@@ -1348,52 +1319,68 @@ void __cdecl SP::ClearAllTargets(SP::SlotVector* pVec)
     }
 }
 
+struct TurretAgent { virtual int AddRef(); virtual int Release(); virtual void* AsInterface(void* type); };
+struct TurretAgentPtr {
+    TurretAgent* mpObject;
+    operator TurretAgent*() const { return mpObject; }
+    TurretAgent* operator->() const { return mpObject; }
+};
+struct TurretSlot { int mnID; TurretAgentPtr mpAgent; };
+struct TurretSlotBlock { TurretSlot mSlots[128]; };
+struct TurretSlotVector;
+struct TurretSlotIterator {
+    const TurretSlotVector* mpVector;
+    uint32_t                mnIndex;
+    TurretSlotIterator(const TurretSlotVector* v, uint32_t i) { mnIndex = i; mpVector = v; }
+    TurretSlotIterator& operator++() { ((::SlotIter*)this)->increment(); return *this; }
+    bool operator!=(const TurretSlotIterator& other) const { return (const char*)mpVector + mnIndex != (const char*)other.mpVector + other.mnIndex; }
+    const TurretAgentPtr& operator*() const;
+};
+struct TurretSlotVector {
+    TurretSlotBlock** mpBlocks;                                 // +0x00
+    TurretSlotBlock** mpBlocksEnd;                              // +0x04
+    uint32_t          mnUnk08[3];
+    uint32_t          mnLastBlockSize;                          // +0x14
+    uint32_t          mnFirstUsed;                              // +0x18
+    uint32_t EndIndex() const { return ((uint32_t)(mpBlocksEnd - mpBlocks) << 7) + mnLastBlockSize - 127; }
+    TurretSlotIterator begin() const
+    {
+        if (mnFirstUsed < 0x3fffffff)
+            return TurretSlotIterator(this, mnFirstUsed);
+        return end();
+    }
+    TurretSlotIterator end() const { return TurretSlotIterator(this, EndIndex()); }
+};
+inline const TurretAgentPtr& TurretSlotIterator::operator*() const { return mpVector->mpBlocks[mnIndex >> 7]->mSlots[mnIndex & 127].mpAgent; }
+static inline cCombatant* AsCombatant(const TurretAgentPtr& pAgent) { return pAgent ? (cCombatant*)pAgent->AsInterface(&gInteractionAgentTypeInfo) : 0; }
 // @ 0x00d54ce0
 int cBehaviorSpaceTurret::GetActiveTurretCount()
 {
-    int nCount = 0;
-    for (cSlotIterator it = mAgentList.Begin(); it != mAgentList.End();
-         it.Increment()) {
-        cSlotEntry* pEntry =
-            &((cAgentSlotVector*)it.mpBase)->mpBlocks[it.mnIndex >> 7]
-                 ->mEntries[it.mnIndex & 0x7f];
-        cInteractionAgent* pAgent = (cInteractionAgent*)pEntry->mpObject;
-        cCombatant* pCombatant;
-        if (pAgent != 0)
-            pCombatant = ((cCombatant* (__thiscall*)(cInteractionAgent*, void*))
-                              ((void**)pAgent->mpVtable)[0x08 / 4])(
-                pAgent, &gInteractionAgentTypeInfo);
-        else
-            pCombatant = 0;
-        if (pCombatant->GetDamageState() != 2)
-            ++nCount;
+    const TurretSlotVector& agents = (const TurretSlotVector&)mAgentList;
+    const TurretSlotIterator first = agents.begin();
+    const TurretSlotIterator last = agents.end();
+    int count = 0;
+    for (TurretSlotIterator it = first; last != it; ++it) {
+        cCombatant* const combatant = AsCombatant(*it);
+        if (combatant->GetDamageState() != 2)
+            ++count;
     }
-    return nCount;
+    return count;
 }
 
 // @ 0x00d54d90
 int cBehaviorSpaceTurret::CountAttackableTurrets()
 {
-    int nCount = 0;
-    for (cSlotIterator it = mAgentList.Begin(); it != mAgentList.End();
-         it.Increment()) {
-        cSlotEntry* pEntry =
-            &((cAgentSlotVector*)it.mpBase)->mpBlocks[it.mnIndex >> 7]
-                 ->mEntries[it.mnIndex & 0x7f];
-        cInteractionAgent* pAgent = (cInteractionAgent*)pEntry->mpObject;
-        cCombatant* pCombatant;
-        if (pAgent != 0)
-            pCombatant = ((cCombatant* (__thiscall*)(cInteractionAgent*, void*))
-                              ((void**)pAgent->mpVtable)[0x08 / 4])(
-                pAgent, &gInteractionAgentTypeInfo);
-        else
-            pCombatant = 0;
-        if (pCombatant->GetDamageState() != 2) {
-            if (((pCombatant)->IsStunned()))
-                ++nCount;
-        }
+    const TurretSlotVector& agents = (const TurretSlotVector&)mAgentList;
+    const TurretSlotIterator first = agents.begin();
+    const TurretSlotIterator last = agents.end();
+    int count = 0;
+    for (TurretSlotIterator it = first; last != it; ++it) {
+        cCombatant* const combatant = AsCombatant(*it);
+        if (combatant->GetDamageState() != 2 && (char)combatant->IsStunned())
+            ++count;
     }
-    return nCount;
+    return count;
 }
 
 // @ 0x00d54e50
@@ -1846,7 +1833,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
 
     if (!mbAirRaidOn) {
         if (bAttack)
-            bAttack = SP::UpdateAirRaidSiren((SP::cBehaviorSpaceTurret_s00d5_3b50*)this);
+            bAttack = SP::UpdateAirRaidSiren((SP::cCivilization*)pCiv, (SP::cCity*)pTarget);
         else
             StopAirRaidEffect();
     } else if (!bAttack) {

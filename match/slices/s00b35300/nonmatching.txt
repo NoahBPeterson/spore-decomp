@@ -1,2 +1,1 @@
-00b35300 741 complete; register allocation differs (this in edi vs ebx, t/gp swapped); flags /O2 /MD /Gy /TP /arch:SSE
 00b35d30 409 complete; frame 0x20 vs 0x24, register allocation

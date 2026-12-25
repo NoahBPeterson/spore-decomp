@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 009d29b0  346  DistanceBetween: complete; Vec3 subtract flavour (x87 dx, SSE-rounded dy/dz) and frame differ; dy/dz forced to float with Reload; sum order (dy*dy+dz*dz+dx*dx) fixed. difftest FAIL-KEPT ecx: the original saves/restores ecx (`push ecx`/`pop ecx`, 0x9d29b0/0x9d2b6f) but ours allocates a 0x10-byte frame and keeps ecx as scratch, so 5/36 inputs leave ecx=0x1556556 where the original leaves the entry value; removing the write needs explicit `push ecx`/`pop ecx` in __asm (forbidden)
 009d2b90  168  PathSection::ComputeLength: complete; mixed x87/SSE subtract flavour differs (dx kept as double, dy/dz/ey/ez forced to float with Reload); difftest PASS after fixing the endpoint sum order and the float rounding of dx (must stay unrounded) and dy/dz (must be rounded)
-009d2c80  148  AssignWeights: complete; register allocation and frame differ; difftest PASS after fixing the clamp order (0 < t tested first, so NaN clamps to 0) and computing 1/len once as a float
 009d2dd0  243  PathSection::Setup: complete; register allocation differs

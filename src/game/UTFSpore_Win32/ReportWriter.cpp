@@ -144,14 +144,6 @@ typedef int (__stdcall *EnumProcessModules_t)(void*, void**, unsigned, unsigned*
 typedef int (__stdcall *GetModuleFileNameExA_t)(void*, void*, char*, unsigned);
 typedef int (__stdcall *GetModuleBaseNameA_t)(void*, void*, char*, unsigned);
 typedef int (__stdcall *GetModuleInformation_t)(void*, void*, void*, unsigned);
-static inline void AppendQuote(char* s)
-{
-    // terminate one past the end, then put the closing quote over the old terminator
-    unsigned n1 = CStrLen(s);
-    s[n1 + 1] = 0;
-    unsigned n2 = CStrLen(s);
-    s[n2] = '"';
-}
 struct cAddressRepCache {                             // EA::Callstack::AddressRepCache (0x44 bytes)
     uint32_t d[0x11];
     cAddressRepCache();                               // 0x0091b2f0
@@ -618,11 +610,13 @@ bool EA::Debug::ReportWriter::WriteModuleList()
             q1[0] = '"';
             if (!gmb(proc, mods[i], q1 + 1, 0x104))
                 strcpy(q1 + 1, "<unknown>");
-            AppendQuote(q1);
-            q2[0] = '"';
+            q1[strlen(q1) + 1] = 0;
+            q1[strlen(q1)] = '"';
+            q2[0] = '"';  // retail quotes q1 again below: the length is q2's, the buffer q1
             if (!gmf(proc, mods[i], q2 + 1, 0x104))
                 strcpy(q2 + 1, "<unknown>");
-            AppendQuote(q2);
+            q1[strlen(q2) + 1] = 0;
+            q1[strlen(q2)] = '"';
             sprintf(out, "base 0x%08x size 0x%08x entry 0x%08x %-48s %s",
                     (unsigned)mi.lpBaseOfDll, mi.SizeOfImage, (unsigned)mi.EntryPoint, q1, q2);
             WriteText(out, 1);

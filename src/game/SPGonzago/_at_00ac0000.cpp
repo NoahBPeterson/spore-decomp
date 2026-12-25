@@ -1283,37 +1283,26 @@ int ThiscallStub::FUN_00ac0810(void* a, void* b)
     return 0;
 }
 
+struct SearchPoint { float x, y, z; SearchPoint() {} SearchPoint(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct SearchPoints { SearchPoint* mpBegin; SearchPoint* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+static __forceinline SearchPoint operator-(const SearchPoint& a, const SearchPoint& b) { SearchPoint r; r.x = a.x; r.y = a.y; r.z = a.z; r.x -= b.x; r.y -= b.y; r.z -= b.z; return r; }
+static __forceinline float LengthSquared(const SearchPoint& v) { float s = v.z * v.z; s += v.x * v.x; s += v.y * v.y; return s; }
 // @ 0x00ac08f0
 extern "C" int __cdecl FUN_00ac08f0(int* range, float* query) throw(...)
 {
-    float best = G_1459c44;
-    float qx = query[0];
-    float qy = query[1];
-    float qz = query[2];
-    int n = (range[1] - range[0]) / 12;
-    int idx = 0;
-    int bestIdx = -1;
-    float* p = (float*)range[0];
-    for (; idx < n - 3; idx += 4, p += 12) {
-        float d0 = (p[0] - qx) * (p[0] - qx) + (p[1] - qy) * (p[1] - qy)
-                 + (p[2] - qz) * (p[2] - qz);
-        if (d0 < best) { best = d0; bestIdx = idx; }
-        float d1 = (p[3] - qx) * (p[3] - qx) + (p[4] - qy) * (p[4] - qy)
-                 + (p[5] - qz) * (p[5] - qz);
-        if (d1 < best) { best = d1; bestIdx = idx + 1; }
-        float d2 = (p[6] - qx) * (p[6] - qx) + (p[7] - qy) * (p[7] - qy)
-                 + (p[8] - qz) * (p[8] - qz);
-        if (d2 < best) { best = d2; bestIdx = idx + 2; }
-        float d3 = (p[9] - qx) * (p[9] - qx) + (p[10] - qy) * (p[10] - qy)
-                 + (p[11] - qz) * (p[11] - qz);
-        if (d3 < best) { best = d3; bestIdx = idx + 3; }
+    const SearchPoints& points = *(const SearchPoints*)range;
+    const SearchPoint& target = *(const SearchPoint*)query;
+    float best = 3.402823466e+38f;
+    int nearest = -1;
+    const int count = points.size();
+    for (int i = 0; i < count; ++i) {
+        const float distance = LengthSquared(points.mpBegin[i] - target);
+        if (distance < best) {
+            nearest = i;
+            best = distance;
+        }
     }
-    for (; idx < n; idx += 1, p += 3) {
-        float d = (p[0] - qx) * (p[0] - qx) + (p[1] - qy) * (p[1] - qy)
-                + (p[2] - qz) * (p[2] - qz);
-        if (d < best) { best = d; bestIdx = idx; }
-    }
-    return bestIdx;
+    return nearest;
 }
 
 // @ 0x00ac0b00
@@ -2052,20 +2041,34 @@ float __cdecl DistanceUnderWater(uint a, uint b)
     return g_FltMax;
 }
 
+// Packed planet cell, passed by value: column in bits 0-7, row in bits 8-15, cube face from bit 17.
+struct PlanetCellCode {
+    uint mCode;
+    __forceinline int Face() const   { return (int)(mCode >> 0x11); }
+    __forceinline int Column() const { return (int)(mCode & 0xff); }
+    __forceinline int Row() const    { return (int)((mCode >> 8) & 0xff); }
+    __forceinline uint Index() const { return ((Row() + Face() * 128) << 7) + Column(); }
+};
+
 // @ 0x00ac2a20
-float __cdecl SurfaceGapByPos(const Vec3Plain_s2310* v, uint code)
+float __cdecl SurfaceGapByPos(const Vec3Plain_s2310* v, PlanetCellCode cell)
 {
     ModelHolder_s2310* holder = PlanetModel_s2310();
-    if ((holder->mCells[CellIndex_s2310(code)] & 0x58000000) != 0)
+    if ((holder->mCells[cell.Index()] & 0x58000000) != 0)
         return g_FltMax;
-    float x = v->x, y = v->y, z = v->z;
-    float inv = 1.0f / sqrtf(z * z + (y * y + x * x));
-    float nx = x * inv, ny = y * inv, nz = z * inv;
-    float na[4];
-    SampleSurfaceNormal(CodeFace_s2310(code), CodeU_s2310(code), CodeV_s2310(code), na);
-    float dx = na[0] - nx, dy = na[1] - ny, dz = na[2] - nz;
-    float d = sqrtf(dz * dz + (dy * dy + dx * dx)) * holder->GetWaterHeight();
-    return d;
+    float z = v->z, y = v->y, x = v->x;
+    float inv = 1.0f / sqrtf(x * x + y * y + z * z);
+    Vec3Plain_s2310 dir;
+    dir.x = v->x * inv;
+    dir.y = v->y * inv;
+    dir.z = v->z * inv;
+    Vec3Plain_s2310 normal;
+    SampleSurfaceNormal(cell.Face(), cell.Column(), cell.Row(), &normal.x);
+    Vec3Plain_s2310 gap;
+    gap.x = normal.x - dir.x;
+    gap.y = normal.y - dir.y;
+    gap.z = normal.z - dir.z;
+    return sqrtf(gap.z * gap.z + gap.y * gap.y + gap.x * gap.x) * holder->GetWaterHeight();
 }
 
 // @ 0x00ac2b40
@@ -2092,15 +2095,6 @@ float __cdecl DistanceByHeight(uint a, uint b)
     float dx = nb[0] - na[0], dy = nb[1] - na[1], dz = nb[2] - na[2];
     return sqrtf(dz * dz + (dy * dy + dx * dx)) * holder->GetWaterHeight2();
 }
-
-// Packed planet cell, passed by value: column in bits 0-7, row in bits 8-15, cube face from bit 17.
-struct PlanetCellCode {
-    uint mCode;
-    __forceinline int Face() const   { return (int)(mCode >> 0x11); }
-    __forceinline int Column() const { return (int)(mCode & 0xff); }
-    __forceinline int Row() const    { return (int)((mCode >> 8) & 0xff); }
-    __forceinline uint Index() const { return ((Row() + Face() * 128) << 7) + Column(); }
-};
 
 // @ 0x00ac2d00
 float __cdecl SurfaceGapByPos2(const Vec3Plain_s2310* v, PlanetCellCode cell)
