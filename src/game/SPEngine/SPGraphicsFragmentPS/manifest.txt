@@ -29,3 +29,4 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?Resize@Vec1c@@QAEXI@Z  006fd520  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?FUN_006fd730@@YAXHHH@Z  006fd730  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ??1cPixelFragmentInfo@@QAE@XZ  006fb040  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?AddPixelFragmentDeclarations@@YAPADPADHPAHH@Z  006fb1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
