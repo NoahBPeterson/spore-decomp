@@ -35,7 +35,7 @@ using SP::cRotationRing;
 extern float g_defR;            // 0x016c5a60
 extern float g_defG;            // 0x016c5a64
 extern float g_defB;            // 0x016c5a68
-float g_k13ebc68 = 18.0f;        // 0x013ebc68  (1.0f)
+float g_k13ebc68 = 18.0f;        // 0x013ebc68
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 extern "C" void  __cdecl DefaultVector3() throw(...);                                       // 0x006bb5e0
 extern "C" void  __cdecl FUN_006bb600() throw(...);                                       // 0x006bb600
@@ -575,7 +575,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     *(uint32_t*)((char*)mModel + 4) |= 1u;
 
     float ringScale = FUN_00bcea30(id("CommunityEditor"), 0,
-                                   id("CityRotationRingScaleFactor"), 1.0f);
+                                   id("CityRotationRingScaleFactor"), g_k13ebc68);
     Vector3 ringOffset;
     GetPropertyV3a(&ringOffset, id("CommunityEditor"), 0,
                    id("CityRotationRingOffset"), *(Vector3*)0x016c5ac0);
