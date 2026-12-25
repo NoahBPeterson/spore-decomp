@@ -125,6 +125,7 @@ struct PlayModeCreature : RefCountObj {
   void AddPathTarget(PathT* p, bool replace);                              // 0x62ce00
 
   bool MoveTo(int unused, int unused2, bool go, bool follow);  // @ 0x0062d0f0
+  void UpdateMovement(unsigned int milliseconds);              // @ 0x0062cef0
 };
 static inline bool Empty(const PathVec& v) { return ((((char*)v.mpEnd - (char*)v.mpBegin) >> 2) == 0); }
 static __forceinline void ClearList(PathVec& v) {
@@ -392,58 +393,58 @@ void PlayModeCreature::AddPathTarget(PathT* p, bool replace)
   if (tmp.p != 0) tmp.p->Release();
 }
 
-// @ 0x0062cef0
-void __fastcall FUN_0062cef0(void* self, int unused, unsigned int dtMs)
+typedef void (__thiscall* UpdateTarget)(PlayModeCreature* self, const Vec3* target, int teleport);   // 0x0062cc20
+static __forceinline bool Reached(const AnimCreature* creature, const PathT* path)
 {
-  PlayModeCreature* c = (PlayModeCreature*)self;
-  if (!c->mAnimCreature) return;
-  float dt = dtMs * 0.001f;
-  if (c->mWaitAfter > 0.0f) {
-    c->mWaitAfter -= dt;
-    if (c->mWaitAfter < 0.0f) c->mWaitAfter = 0.0f;
+  const float x = creature->mPosition.x - path->mTarget.x;
+  const float y = creature->mPosition.y - path->mTarget.y;
+  const float z = creature->mPosition.z - path->mTarget.z;
+  return path->mReached >= sqrtf(x * x + y * y + z * z);
+}
+static __forceinline unsigned int PathCount(const PathVec& list) { return (unsigned int)(list.mpEnd - list.mpBegin); }
+static __forceinline void PopFront(PathVec& list) { ((App::TranslatorVector*)&list)->erase((App::intrusive_ptr*)list.mpBegin); }
+static __forceinline Vec3 TargetOf(const AnimData* data) { return data->mTargetPosition; }
+// @ 0x0062cef0
+void PlayModeCreature::UpdateMovement(unsigned int milliseconds)
+{
+  AnimCreature* const creature = mAnimCreature;
+  if (!creature)
+    return;
+  const float seconds = milliseconds * 0.001f;
+  if (mWaitAfter > 0.0f) {
+    mWaitAfter -= seconds;
+    if (mWaitAfter < 0.0f)
+      mWaitAfter = 0.0f;
   }
-  if (Empty(c->mPathList)) {
-    PathT* w = c->mPathInWaiting.p;
-    if (!w) return;
-    c->mPathWaitTime -= dt;
-    if (c->mPathWaitTime > 0.0f) return;
-    w->mReached = (float)w->mCount * 0.3f + w->mReached + 0.6f;
-    float ax = c->mAnimCreature->mPosition.x;
-    float ay = c->mAnimCreature->mPosition.y;
-    float az = c->mAnimCreature->mPosition.z;
-    float dx = ax - w->mTarget.x;
-    float dy = ay - w->mTarget.y;
-    float dz = az - w->mTarget.z;
-    if (w->mReached < sqrtf(dx * dx + dy * dy + dz * dz)) {
-      w->mCount = w->mCount + 1;
-      c->AddPathTarget(c->mPathInWaiting.p, 0);
-      c->mPathWaitTime = 0.5f;
-      return;
+  if (!Empty(mPathList)) {
+    if (Reached(creature, mPathList.mpBegin[0].p)) {
+      if (PathCount(mPathList) > 1) {
+        ((UpdateTarget)&FUN_0062cc20)(this, &mPathList.mpBegin[1].p->mTarget, 0);
+        mPathList.mpBegin[1].p->mTarget = TargetOf(mData);
+      } else {
+        if (mPathList.mpBegin[0].p->mType == 1)
+          mWaitAfter = 2.0f;
+        mPlayMode->StopWalk(creature, mCreatureID);
+        mPathInWaiting.Reset();
+      }
+      PopFront(mPathList);
     }
-    if (w->mType == 1) c->mWaitAfter = 2.0f;
-    c->mPlayMode->StopWalk(c->mAnimCreature, c->mCreatureID);
-    c->mPathInWaiting.Reset();
-    return;
+  } else if (mPathInWaiting.p) {
+    mPathWaitTime -= seconds;
+    if (mPathWaitTime <= 0.0f) {
+      mPathInWaiting.p->mReached += mPathInWaiting.p->mCount * 0.3f + 0.6f;
+      if (Reached(mAnimCreature, mPathInWaiting.p)) {
+        if (mPathInWaiting.p->mType == 1)
+          mWaitAfter = 2.0f;
+        mPlayMode->StopWalk(mAnimCreature, mCreatureID);
+        mPathInWaiting.Reset();
+      } else {
+        ++mPathInWaiting.p->mCount;
+        AddPathTarget(mPathInWaiting.p, false);
+        mPathWaitTime = 0.5f;
+      }
+    }
   }
-  PathT* first = c->mPathList.mpBegin[0].p;
-  float ax = c->mAnimCreature->mPosition.x;
-  float ay = c->mAnimCreature->mPosition.y;
-  float az = c->mAnimCreature->mPosition.z;
-  float dx = ax - first->mTarget.x;
-  float dy = ay - first->mTarget.y;
-  float dz = az - first->mTarget.z;
-  if (first->mReached < sqrtf(dx * dx + dy * dy + dz * dz)) return;
-  unsigned count = (unsigned)(c->mPathList.mpEnd - c->mPathList.mpBegin);
-  if (count > 1) {
-    FUN_0062cc20(c, 0, &c->mPathList.mpBegin[1].p->mTarget, 0);
-    c->mPathList.mpBegin[1].p->mTarget = c->mData->mTargetPosition;
-    ((App::TranslatorVector*)&c->mPathList)->erase((App::intrusive_ptr*)c->mPathList.mpBegin);
-    return;
-  }
-  if (first->mType == 1) c->mWaitAfter = 2.0f;
-  c->mPlayMode->StopWalk(c->mAnimCreature, c->mCreatureID);
-  c->mPathInWaiting.Reset();
-  ((App::TranslatorVector*)&c->mPathList)->erase((App::intrusive_ptr*)c->mPathList.mpBegin);
 }
 
 // @ 0x0062d0f0

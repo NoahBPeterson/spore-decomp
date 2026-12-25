@@ -4,3 +4,4 @@
 ../src/game/SPEditors/SPPlayMode_Creature.cpp  ?FUN_0062cd30@@YIPAXPAX@Z  0062cd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode_Creature.cpp  ?FUN_0062cdb0@Obj_s0062_cdb0@@QAEPAXI@Z  0062cdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode_Creature.cpp  ?Build@GridTable@@QAEXMM@Z  0062d8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode_Creature.cpp  ?UpdateMovement@PlayModeCreature@@QAEXI@Z  0062cef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
