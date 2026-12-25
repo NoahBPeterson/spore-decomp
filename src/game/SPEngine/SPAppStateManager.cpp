@@ -2371,11 +2371,85 @@ SP::cAppStateManager::cAppStateManager()
     mLCName.mpCapacity = kEmptyString + 1;
 }
 
+namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }   // 0x008408d0
+struct AppPropsFields { AppPropsFields(); void* mpVtbl; };                 // 0x0083cdd0, the block commands' base
+extern "C" char g_14131f0[], g_141337c[], g_14134e0[], g_14134f8[], g_14131d8[], g_14131c8[];
+struct cStateBlock_s007e5430 : AppPropsFields {
+    int mPad04[(0x34 - 0x04) / 4];
+    cStateBlock_s007e5430() { mpVtbl = g_14131f0; }                        // vtable 0x014131f0
+};
+struct cTransitionBlock_s007e5430 : AppPropsFields {
+    int mPad04[(0x3c - 0x04) / 4];
+    cTransitionBlock_s007e5430() { mpVtbl = g_141337c; }                   // vtable 0x0141337c
+};
+struct cCommandHead_s007e5430 {                                            // EA::ArgScript::cCommandBase, 0x10 bytes
+    void* mpVtbl; int mPad04[3];
+    __forceinline cCommandHead_s007e5430() { ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase(); }
+};
+struct cSetCommand_s007e5430 : cCommandHead_s007e5430 { cSetCommand_s007e5430() { mpVtbl = g_14134e0; } };
+struct cUnsetCommand_s007e5430 : cCommandHead_s007e5430 { cUnsetCommand_s007e5430() { mpVtbl = g_14134f8; } };
+struct cLoadCommand_s007e5430 : cCommandHead_s007e5430 { cLoadCommand_s007e5430() { mpVtbl = g_14131d8; } };
+struct cHashFunction_s007e5430 {
+    void* mpVtbl; int mnRefCount;
+    __forceinline cHashFunction_s007e5430() : mnRefCount(0) { mpVtbl = g_14131c8; }
+};
+namespace port_0083df90 { struct RefObject; struct ObjectMap { void Register(const char* name, RefObject* object); }; }   // 0x0083df90
+extern const char* g_kState_0153f5f0;                                      // 0x0153f5f0
+extern const char* g_kTransition_0153f5f4;                                 // 0x0153f5f4
+extern const char* g_kSet_0153f644;                                        // 0x0153f644
+extern const char* g_kUnset_0153f648;                                      // 0x0153f648
+extern const unsigned int g_1413180[18];                                   // 0x01413180, the messages the manager handles
+struct cCheatManager_s007e5430 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void* GetCheat(const char* name);                              // +0x28
+};
+struct cMessageServer_s007e5430 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void AddHandler(void* handler, unsigned int id);               // +0x24
+};
+struct cHandlers_s007e5430 {                                               // EA::Messaging::AutoHandler
+    cMessageServer_s007e5430* mpServer; void* mpHandler; const unsigned int* mpIds; unsigned int mnCount; int mnPriority;
+    void Add(cMessageServer_s007e5430* server, void* handler, const unsigned int* ids, unsigned int count)
+    {
+        mpServer = server;
+        mpHandler = handler;
+        mpIds = ids;
+        mnCount = count;
+        mnPriority = 0;
+        if (server && handler) {
+            for (unsigned int i = 0; i < count; ++i)
+                server->AddHandler(handler, ids[i]);
+        }
+    }
+};
+
 // @ 0x007e5430
-void cAppStateManagerInit(void* self)
+bool SP::cAppStateManager::Init(const char* cheatName)
 {
-    (void)self;
-    (void)SP_CheatManager();
+    mParser = (EA::ArgScript::cIParser*)EA::ArgScript::CreateParser();
+    mParser->Init();
+    mParser->SetState(this);
+
+    mStateCommand = (EA::ArgScript::cIBlockCommand*)new ("App", 0, 0, 0, 0) cStateBlock_s007e5430;
+    mTransitionCommand = (EA::ArgScript::cIBlockCommand*)new ("App", 0, 0, 0, 0) cTransitionBlock_s007e5430;
+    mParser->RegisterCommand(g_kState_0153f5f0, mStateCommand);
+    mParser->RegisterCommand(g_kTransition_0153f5f4, mTransitionCommand);
+    mParser->RegisterCommand(g_kSet_0153f644, (EA::ArgScript::cICommand*)new ("App", 0, 0, 0, 0) cSetCommand_s007e5430);
+    mParser->RegisterCommand(g_kUnset_0153f648, (EA::ArgScript::cICommand*)new ("App", 0, 0, 0, 0) cUnsetCommand_s007e5430);
+    mParser->RegisterCommand((const char*)g_kLoad, (EA::ArgScript::cICommand*)new ("App", 0, 0, 0, 0) cLoadCommand_s007e5430);
+    ((port_0083df90::ObjectMap*)&mParser->Expression())->Register("hash", (port_0083df90::RefObject*)new ("App", 0, 0, 0, 0) cHashFunction_s007e5430);
+
+    if (!cheatName)
+        cheatName = "state";
+    if (!((cCheatManager_s007e5430*)SP::CheatManager())->GetCheat(cheatName)) {
+        new ("App", 0, 0, 0, 0) SP::cAppStateCheat(this);
+        SP::CheatManager();
+        mCheatName = (char*)cheatName;
+    }
+    ((cHandlers_s007e5430*)&mAutoMessages)->Add((cMessageServer_s007e5430*)SP::MessageServer(), static_cast<EA::Messaging::IHandlerRC*>(this), g_1413180, 18);
+    return true;
 }
 
 // @ 0x007e5830 ?erase@cActionsVecErase@@QAEPAUcActionsLocal@@PAU2@0@Z
