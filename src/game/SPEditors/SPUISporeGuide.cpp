@@ -1467,10 +1467,19 @@ bool sBuildXHTMLDocument(unsigned instance, cGuideDocument* document)
     return true;
 }
 
-// The detokenizer's constructor, still to be written. It stays below its caller: the compiler drops a call to a function it has seen to be empty.
+// The detokenizer's constructor, as far as it is known: the properties it keeps, then its strings, all empty. The variables are not read yet.
 // @ 0x00673c50
-void cGuideDetokenizer::FUN_00673c50(void* properties)
-{ (void)properties; }
+__declspec(noinline) void cGuideDetokenizer::FUN_00673c50(void* properties)
+{
+    mData[0x5c / 4] = (unsigned)properties;
+    if (properties)
+        ((cGuideObject*)properties)->AddRef();
+    mData[0x60 / 4] = 0;
+    new (&mData[0x64 / 4]) cGuideString;
+    new (&mData[0x74 / 4]) cGuideString;
+    new (&mData[0x84 / 4]) cGuideString;
+    mData[0x94 / 4] = 0;
+}
 
 // @ 0x00675080
 void SP::cSPUISporeGuidePage::LoadSporeGuidePage(unsigned int a)
