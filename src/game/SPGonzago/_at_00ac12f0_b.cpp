@@ -77,8 +77,63 @@ static __forceinline int CubeCell(const float* p, int* pu, int* pv) {
   return face;
 }
 
-// @ 0x00ac12f0   the 8 neighbors of a packed cell word (face<<17 | y<<8 | x), wrapping across faces
-int __cdecl FUN_00ac12f0(uint32_t cell, uint32_t* out);
+extern int g_NeighborFaceChanges;   // 0x0167a2c8
+
+// A packed terrain cell word.
+struct CellWord {
+  uint32_t x : 8;
+  uint32_t y : 8;
+  uint32_t taken : 1;
+  uint32_t face : 15;
+};
+struct CellPos { int x, y, face; };
+
+// @ 0x00ac12f0   the 8 neighbors of a packed cell word, wrapping across faces; returns how many exist
+int __cdecl FUN_00ac12f0(CellWord cell, uint32_t* out)
+{
+  if (cell.y - 1u < 0x7eu && cell.x - 1u < 0x7eu) {
+    // inside the face: no wrapping needed
+    cell.taken = 0;
+    const uint32_t word = (uint32_t&)cell;
+    const uint32_t left = word - 1;
+    const uint32_t down = word - 0x100;
+    const uint32_t right = word + 1;
+    out[0] = left;
+    out[1] = down;
+    out[2] = right;
+    out[3] = word + 0x100;
+    out[4] = left - 0x100;
+    out[5] = down + 1;
+    out[6] = right + 0x100;
+    out[7] = left + 0x100;
+    return 8;
+  }
+  CellWord neighbor;   // retail never sets its `taken` bit on this path
+  int count = 0;
+  const int kOffsets[8][2] = { {-1, 0}, {0, -1}, {1, 0}, {0, 1}, {-1, -1}, {1, -1}, {1, 1}, {-1, 1} };
+  for (int i = 0; i < 8; ++i) {
+    CellPos p;
+    p.x = p.y = p.face = 0;   // dead stores, but they set the order cl evaluates x | y in
+    p.x = cell.x + kOffsets[i][0];
+    p.y = cell.y + kOffsets[i][1];
+    p.face = cell.face;
+    int wraps = 0;
+    if ((p.x | p.y) & ~0x7f)
+      wraps = SP::WrapCubeFace(0x80, (uint32_t*)&p.face, (uint32_t*)&p.x, (uint32_t*)&p.y, 0, 0);
+    if (wraps < 2) {
+      ++count;
+      if (p.face != cell.face)
+        ++g_NeighborFaceChanges;
+      neighbor.x = p.x;
+      neighbor.y = p.y;
+      neighbor.face = p.face;
+      out[i] = (uint32_t&)neighbor;
+    } else {
+      out[i] = 0xe0000;   // past a cube corner: no such cell
+    }
+  }
+  return count;
+}
 
 // @ 0x00ac1490   fill n 16-byte blocks with one float (non-temporal stores)
 
