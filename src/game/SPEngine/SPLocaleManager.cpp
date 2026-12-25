@@ -316,6 +316,8 @@ public:
     bool GetDefaultLanguage(const FixedString16& locale);          // 0x00696a60
     bool Load(const LocaleLoad::WStrBuf* locale, bool bFlag);      // 0x00696c80
     void BroadcastLocaleChange(unsigned int arg);                  // 0x00697650
+    bool SetLocale(const FixedString16& locale);                   // 0x00697710
+    int ListKeys(void* keys, List16* list);                        // 0x006960f0
 };
 
 class LocaleBroadcastBase {
@@ -700,17 +702,16 @@ struct MessageTarget_006960f0 {
     virtual void Slot10();
     virtual void Slot11();
     virtual void Slot12();
-    virtual int Dispatch(const void* name, const LocaleMessage_006960f0& message);   // +0x34
+    virtual int Dispatch(void* keys, const LocaleMessage_006960f0& message);   // +0x34
 };
 // @ 0x006960f0
 namespace SP {
-int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list)
+int cLocaleManager::ListKeys(void* keys, List16* list)      // the keys that the databases of a list hold
 {
-    (void)name;
     if (SP::ResourceManager() != 0) {
         LocaleList_006960f0 copy((CoreAllocator_006960f0*)DefaultCoreAllocator());
         copy.Assign(*(const LocaleList_006960f0*)list);
-        return ((MessageTarget_006960f0*)SP::ResourceManager())->Dispatch(name, LocaleMessage_006960f0(&copy));
+        return ((MessageTarget_006960f0*)SP::ResourceManager())->Dispatch(keys, LocaleMessage_006960f0(&copy));
     }
     return 0;
 }
@@ -857,13 +858,101 @@ bool cLocaleManager::GetDefaultLanguage(const FixedString16& locale)
     return EA::IO::Directory::Exists(path.mpBegin);
 }
 
+}  // namespace SP
+namespace EA { namespace Locale {
+bool IsLocaleAvailable(const wchar_t** localeId);                                   // 0x0087f5e0
+} }
+using eastl::FixedString16;
+bool __cdecl SetLocale_s00882b30(const FixedString16& locale, bool bSetCRTLocale, bool bForce);   // 0x00882b30
+namespace port_008d68c0 { struct Object; struct ObjectOwner { bool SetListed(Object* pObject, bool bListed); }; }   // 0x008d68c0
+port_008d68c0::ObjectOwner* LocaleObjectOwner();                                    // 0x008d5f40
+struct LocaleObject {                   // a record's second base: counted, and castable
+    virtual int AddRef();
+    virtual int Release();
+    virtual void o08();
+    virtual void* Cast(unsigned int type);      // +0x0c
+};
+struct LocaleDatabase {                 // EA::ResourceMan::DatabasePackedFile and the like
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual unsigned int GetRefCount();         // +0x10
+};
+struct LocaleRecord : LocaleDatabase, LocaleObject {};
+struct LocaleKey { unsigned int mWords[3]; };
+struct LocaleKeys {                     // vector<ResourceMan::Key>
+    LocaleKey* mpBegin; LocaleKey* mpEnd; LocaleKey* mpCapacity;
+    int mAllocator[2];
+    LocaleKeys() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~LocaleKeys() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct LocaleResource { virtual int AddRef(); virtual int Release(); };
+struct LocaleResourceRef {
+    LocaleResource* p;
+    LocaleResourceRef() : p(0) {}
+    ~LocaleResourceRef() { if (p) p->Release(); }
+};
+struct LocaleResources {                // EA::ResourceMan::IManager
+    virtual void w000(); virtual void w001(); virtual void w002();
+    virtual bool GetResource(const LocaleKey& key, LocaleResourceRef* out, int, int, int, int);   // +0x0c
+    virtual void w10(); virtual void w14();
+    virtual bool SetResource(const LocaleKey& key, LocaleResource* resource, int, int, int);      // +0x18
+    virtual void x00(); virtual void x01(); virtual void x02(); virtual void x03(); virtual void x04(); virtual void x05(); virtual void x06(); virtual void x07(); virtual void x08(); virtual void x09(); virtual void x10(); virtual void x11(); virtual void x12();
+    virtual bool RegisterDatabase(bool add, LocaleRecord* database, int priority);                // +0x50
+};
+struct LocaleNode { LocaleNode* mpNext; LocaleNode* mpPrev; LocaleRecord* mpValue; };
+struct LocaleAllocator { virtual void a00(); virtual void a01(); virtual void a02(); virtual void Free(void* p, unsigned int size); };                      // +0x0c
+struct LocaleRecords {                  // list<AutoRefCount<database>>
+    LocaleNode* mpNext; LocaleNode* mpPrev; LocaleAllocator* mpAllocator;
+    bool empty() const { return mpNext == (const LocaleNode*)this; }
+    LocaleRecord* back() const { return mpPrev->mpValue; }
+    __forceinline void pop_back()
+    {
+        LocaleNode* const node = mpPrev;
+        node->mpPrev->mpNext = node->mpNext;
+        node->mpNext->mpPrev = node->mpPrev;
+        if (LocaleRecord* const value = node->mpValue)
+            value->Release();
+        mpAllocator->Free(node, sizeof(LocaleNode));
+    }
+};
 // @ 0x00697710
-bool cLocaleManagerSetLocale(void* self, void* arg)
+bool SP::cLocaleManager::SetLocale(const FixedString16& locale)
 {
-    (void)self;
-    (void)arg;
+    if (!EA::Locale::IsLocaleAvailable((const wchar_t**)&locale))
+        return false;
+    GetDefaultLanguage(locale);
+    if (!EA::Locale::CompareLocaleIds((int*)&locale, (int*)&mLocaleId, 1)) {
+        if (!SetLocale_s00882b30(locale, false, false))
+            return false;
+        const FixedString16 previous(mLocaleId);
+        mLocaleId = locale;
+        LocaleResources* const manager = (LocaleResources*)SP::ResourceManager();
+        LocaleKeys keys;
+        ListKeys(&keys, &mList50);
+        while (!((LocaleRecords&)mList50).empty()) {
+            LocaleRecord* const record = ((LocaleRecords&)mList50).back();
+            const unsigned int references = record->GetRefCount();
+            ((LocaleRecords&)mList50).pop_back();
+            if (references > 1) {
+                if (void* const object = ((LocaleObject*)record)->Cast(0x226a1de)) {
+                    if (port_008d68c0::ObjectOwner* const owner = LocaleObjectOwner())
+                        owner->SetListed((port_008d68c0::Object*)object, false);
+                }
+                manager->RegisterDatabase(false, record, fieldC);
+            }
+        }
+        if (Load((const SP::LocaleLoad::WStrBuf*)&mLocaleId, false)) {
+            for (LocaleKey *key = keys.mpBegin, *end = keys.mpEnd; key != end; ++key) {
+                LocaleResourceRef resource;
+                if (manager->GetResource(*key, &resource, 0, 0, 0, 0))
+                    manager->SetResource(*key, resource.p, 0, 0, 0);
+            }
+        }
+        BroadcastLocaleChange((unsigned int)&mLocaleId);
+    }
     return true;
 }
+
+namespace SP {
 
 // @ 0x00696c80
 bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
