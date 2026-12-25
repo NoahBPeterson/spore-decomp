@@ -30,6 +30,7 @@ extern "C" char g_1470128[];
 #include "SP/cPropertyList.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/cPlayerViews.h"
 #include <math.h>
 #include <new>
 #include <string.h>
@@ -1082,9 +1083,8 @@ void* FUN_00c5fe00()
 }
 
 struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0, SPGonzago/InteractionAgent.cpp
-struct cHashTableD { bool __thiscall Contains(unsigned int nKey); };   // 0x00c772c0, SPGonzago/SPPlayer.cpp
 struct CActTarget_s00ad_7ad0 { void Dtor(); };      // 0x00ad7ad0, SPGonzago/SmallFunctions.cpp
-struct cTriggerMgr { void PostAction(int nId, int pTarget, int nFlags); };   // 0x00ae09b0, SPGonzago/_at_00ae0000.cpp
+namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int nId, int pTarget, int nFlags); }; }   // 0x00ae09b0, SPGonzago/_at_00ae0000.cpp
 namespace SP { void* TribeRelationshipManager(); void* GetActivePlanet(); }   // 0x00b3d4d0, 0x01021260
 
 // An eastl::string passed by value.
@@ -1134,7 +1134,7 @@ void cSPMissionStory201::Update(int nMode)
     if (pPlanet == GetScannedPlanet() && !HasGameEventOccurred(0x4922e1e)) {
         if (((CSporeSim*)SpaceGameGet())->AddMission("SPG_Story201EnteredUFOWreckPlanet", 0x4922e1e, 1)) {
             cSpatialActionTarget target(FUN_00c5fd90());
-            ((cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x1838a3f5, (int)&target, 0);
+            ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x1838a3f5, (int)&target, 0);
         }
     }
 
@@ -1144,7 +1144,7 @@ void cSPMissionStory201::Update(int nMode)
     if (pPlanet == (cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet() && !HasGameEventOccurred(0x4922e20)) {
         if (((CSporeSim*)SpaceGameGet())->AddMission("SPG_Story201EnteredRuinPlanet", 0x4922e20, 1)) {
             cSpatialActionTarget target(FUN_00c5fe00());
-            ((cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x1838a3f5, (int)&target, 0);
+            ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x1838a3f5, (int)&target, 0);
         }
     }
 }
