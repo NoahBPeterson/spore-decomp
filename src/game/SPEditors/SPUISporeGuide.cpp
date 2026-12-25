@@ -106,9 +106,6 @@ struct FillVec {
     unsigned* FillInsert(unsigned count, unsigned value);
 };
 struct WString;
-struct Detokenizer_s0067_3c50 {
-    void Ctor();
-};
 // ---- items of slice s00673c50 end
 
 // ---- items of slice s00674640 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1074,10 +1071,6 @@ extern "C" void __fastcall FUN_00673b00(char* self, int edx_unused, int a4, int 
     return;
 }
 
-// @ 0x00673c50
-void Detokenizer_s0067_3c50::Ctor()
-{ }
-
 // @ 0x00674170
 extern "C" void* FillN_00674170(unsigned short* first, unsigned n, unsigned short value) throw(...)
 {
@@ -1473,6 +1466,11 @@ bool sBuildXHTMLDocument(unsigned instance, cGuideDocument* document)
     document->Append(footer.mpBegin);
     return true;
 }
+
+// The detokenizer's constructor, still to be written. It stays below its caller: the compiler drops a call to a function it has seen to be empty.
+// @ 0x00673c50
+void cGuideDetokenizer::FUN_00673c50(void* properties)
+{ (void)properties; }
 
 // @ 0x00675080
 void SP::cSPUISporeGuidePage::LoadSporeGuidePage(unsigned int a)
