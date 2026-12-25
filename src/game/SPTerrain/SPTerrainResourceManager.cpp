@@ -20,6 +20,8 @@
 #include <new>
 #include <wchar.h>
 #include "EA/IO/FileUtil.h"
+#include "EA/ResourceMan/Manager.h"
+#include "eastl/string.h"
 extern wchar_t gEmptyString16[];
 extern "C" void* const kRefCountBaseVtbl[];
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
@@ -575,54 +577,52 @@ bool __fastcall cTerrainResourceManager_ClearVectors(cTerrainResourceManager* se
 }
 
 // @ 0x00f93c40
-extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrainResourceManager* self, int, int saveId)
+// saveName: the planet save's name (nullptr: just unmount the current one).
+extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrainResourceManager* self, int, const wchar_t* saveName)
 {
-    void* mgr = SP::ResourceManager();
-    DatabasePackedFile* db = self->mpDatabase;
-    if (db) {
-        ((VCallI3)(*(void***)mgr)[0x50 / 4])(mgr, 0, (int)db, 0);
-        db->Close();
-        ((VCallI0)(*(void***)db)[8 / 4])(db);
-        db = self->mpDatabase;
-        if (db) {
+    EA::ResourceMan::Manager* mgr = SP::ResourceManager();
+    if (self->mpDatabase) {
+        mgr->RegisterDatabase(false, self->mpDatabase, 0);
+        self->mpDatabase->Close();
+        self->mpDatabase->Shutdown();
+        // mpDatabase = 0, as the inlined ref-count assignment: the member is compared, then read again as the old object.
+        if (self->mpDatabase) {
+            DatabasePackedFile* old = self->mpDatabase;
             self->mpDatabase = 0;
-            ((VCallI0)(*(void***)((char*)db + 4))[4 / 4])((char*)db + 4);
+            if (old)
+                old->Release();
         }
     }
     ((VCallI0)(*(void***)self)[0x24 / 4])(self);
-    if (saveId == 0)
+    if (saveName == 0)
         return 1;
 
-    void* str[3];
-    str[0] = reinterpret_cast<wchar_t*&>(gEmptyString16);
-    str[1] = reinterpret_cast<wchar_t*&>(gEmptyString16);
-    str[2] = (void*)0x1667bae;
-    void* sa = SP_GetSaveArea(0x4729a47);
-    void* name = (void*)((VCallP1)(*(void***)sa)[0x28 / 4])(sa, saveId);
-    WStr_Format(str, (const wchar_t*)0x14901e4, name); // L"%ls%ls.pld"
+    eastl::string16 path;
+    path.mpBegin = gEmptyString16;
+    path.mpEnd = gEmptyString16;
+    path.mpCapacity = gEmptyString16 + 1;
+    path.sprintf(L"%ls%ls.pld", ((EA::ResourceMan::Database*)SP_GetSaveArea(0x4729a47))->GetLocation(), saveName);
 
     unsigned char result = 0;
-    if (EA::IO::File::Exists((const wchar_t*)str[0])) {
-        void* raw = EA::Allocator::ZoneObject::operator new(0x388, "Terrain/ResourceManager/DatabasePackedFile", 0, 0, 0, 0);
-        DatabasePackedFile* newDb = raw ? DatabasePackedFile_ctor(raw, 0, 0) : 0;
+    if (EA::IO::File::Exists(path.c_str())) {
+        DatabasePackedFile* newDb = new ("Terrain/ResourceManager/DatabasePackedFile", 0, 0, 0, 0) DatabasePackedFile(0, 0);
         DatabasePackedFile* oldDb = self->mpDatabase;
         if (newDb != oldDb) {
             if (newDb)
-                ((VCallI0)(*(void***)((char*)newDb + 4))[0])((char*)newDb + 4);
+                newDb->AddRef();
             self->mpDatabase = newDb;
             if (oldDb)
-                ((VCallI0)(*(void***)((char*)oldDb + 4))[4 / 4])((char*)oldDb + 4);
+                oldDb->Release();
         }
-        DatabasePackedFile* cur = self->mpDatabase;
-        cur->Init();
-        cur->SetLocation((const wchar_t*)str[0]);
-        if (cur->Open(1, 3, 0)) {
-            ((VCallI3)(*(void***)mgr)[0x50 / 4])(mgr, 1, (int)cur, 0xfffffc18);
+        self->mpDatabase->Init();
+        self->mpDatabase->SetLocation(path.c_str());
+        if (self->mpDatabase->Open(1, 3, 0)) {
+            mgr->RegisterDatabase(true, self->mpDatabase, -1000);
             result = 1;
         }
     }
-    if ((((unsigned int)((char*)str[2] - (char*)str[0]) & ~1u) > 2) && str[0])
-        operator delete[](str[0]);
+    if (path.mpCapacity - path.mpBegin > 1 && path.mpBegin)
+        operator delete[](path.mpBegin);
     return result;
 }
 

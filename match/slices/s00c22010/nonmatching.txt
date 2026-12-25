@@ -1,3 +1,2 @@
 00c22010 420 large cCombatant multi-path scalar codegen not byte-reproducible (504 vs 510)
 00c22470 115 early 'return true' block inline vs trailing; p1 register ebp vs ebx (188 vs 184)
-00c22560 233 switch case blocks laid out inline vs trailing + local init/call-arg setup reordered (344 vs 268)

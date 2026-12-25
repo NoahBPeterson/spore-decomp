@@ -13,6 +13,8 @@
 #include "map_index.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "eastl/map.h"
+#include "eastl/vector.h"
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 struct RBNode;
@@ -82,7 +84,9 @@ struct cCmdObj {
 
 struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0, SPGonzago/InteractionAgent.cpp
 
+struct Elem14_s009fcac0;
 struct Elem14 {
+    Elem14(const Elem14_s009fcac0& o);        // copy of a heap element, inlined by adjust_heap_elem
     void*  b;
     void*  e;
     void*  c;
@@ -567,7 +571,7 @@ uint32 PackFourCC(const char* p)
 
 // declarations shared with _at_009f0000.cpp (moved with the functions below)
 struct RBFind { void find(uint32* out, const uint32* key); };   // 0x00e5c780 (thiscall, ret 8)
-namespace nSPCreatureAnim { struct creature_part_caps_holder { void RecomputeCreature(); }; } using ::nSPCreatureAnim::creature_part_caps_holder;                // 0x009b3010 (thiscall)
+namespace nSPCreatureAnim { struct creature_part_caps_holder { uint32_t mUnk0[2]; uint32_t mSlots[0x20]; unsigned char mSlotFlags[0x20]; void RecomputeCreature(); }; } using ::nSPCreatureAnim::creature_part_caps_holder;                // 0x009b3010 (thiscall)
 extern void* gFeedbackNameTree;
 extern void* gBehaviorKeyTree;
 extern void* gDefaultBehavior;
@@ -587,47 +591,53 @@ int FeedbackLookupName(const char* name)
     return 0;
 }
 
+// behaviour group id -> the behaviour ids it expands to
+struct BehaviorGroupMap : eastl::map<uint32, eastl::vector<uint32> > {
+    __forceinline iterator lookup(const uint32& key)
+    {
+        node_type* current = (node_type*)mAnchor.mpNodeParent;
+        eastl::rbtree_node_base* lower = &mAnchor;
+        while (current) {
+            if (!(current->mValue.first < key)) {
+                lower = current;
+                current = (node_type*)current->mpNodeLeft;
+            } else {
+                current = (node_type*)current->mpNodeRight;
+            }
+        }
+        iterator it(lower);
+        if (it == end() || key < it->first)
+            it = end();
+        return it;
+    }
+};
+
 // @ 0x009fc140
+// self is a creature_part_caps_holder, cast at each use: a local pointer copy of it moves count's stack home.
 void BehaviorTableExpand(int self)
 {
-    char* p = (char*)self;
-    int i = 0;
-    while (*(int*)(p + 8 + i * 4) != 0) {
-        ++i;
-        if (i >= 0x20)
+    int count;  // left unset when every slot is taken, as in retail
+    for (int i = 0; i < 0x20; ++i) {
+        if (((creature_part_caps_holder*)self)->mSlots[i] == 0) {
+            count = i;
             break;
+        }
     }
-    int j = 0;
-    char* flags = p + 0x88;
-    for (; j < 0x20; ++j) {
-        uint32 key = *(uint32*)(p + 8 + j * 4);
+    for (int j = 0; j < 0x20; ++j) {
+        const uint32 key = ((creature_part_caps_holder*)self)->mSlots[j];
         if (key == 0)
             break;
-        char* tree = (char*)gBehaviorGroupTree;
-        char* head = tree + 4;
-        char* node = *(char**)(tree + 0xc);
-        char* parent = head;
-        while (node) {
-            if (*(uint32*)(node + 0x10) < key) {
-                node = *(char**)node;
-            } else {
-                parent = node;
-                node = *(char**)(node + 4);
-            }
-        }
-        if (parent == head || key < *(uint32*)(parent + 0x10))
-            parent = head;
-        if (parent != head) {
-            uint32 cnt = (uint32)((*(char**)(parent + 0x18) - *(char**)(parent + 0x14)) >> 2);
-            char* vb = *(char**)(parent + 0x14);
-            for (uint32 k = 0; k < cnt; ++k) {
-                *(uint32*)(p + 8 + i * 4) = *(uint32*)(vb + k * 4);
-                *(char*)(p + 0x88 + i) = flags[j];
-                ++i;
+        BehaviorGroupMap* groups = (BehaviorGroupMap*)gBehaviorGroupTree;
+        BehaviorGroupMap::iterator it = groups->lookup(key);
+        if (it != groups->end()) {
+            for (uint32 k = 0; k < it->second.size(); ++k) {
+                ((creature_part_caps_holder*)self)->mSlots[count] = it->second[k];
+                ((creature_part_caps_holder*)self)->mSlotFlags[count] = ((creature_part_caps_holder*)self)->mSlotFlags[j];
+                ++count;
             }
         }
     }
-    ((creature_part_caps_holder*)p)->RecomputeCreature();
+    ((creature_part_caps_holder*)self)->RecomputeCreature();
 }
 
 // @ 0x009fc220
@@ -1168,42 +1178,6 @@ void DescVec16_s009fcc10::DoInsertValues(Desc16_s009fcc10* position, uint32 n, c
     }
 }
 
-static void promote_heap_elem_s009fd040(Elem14_s009fcac0* first, int topPosition, int position, Elem14_s009fcac0 value, ElemCmp_s009fcac0 compare)
-{
-    int parentPosition = (position - 1) >> 1;
-    while ((position > topPosition) && compare(first[parentPosition], value)) {
-        first[position] = first[parentPosition];
-        position = parentPosition;
-        parentPosition = (position - 1) >> 1;
-    }
-    first[position] = value;
-}
-
-// @ 0x009fd040
-void adjust_heap_elem(Elem14_s009fcac0* first, int topPosition, int heapSize, int position, Elem14_s009fcac0 value, ElemCmp_s009fcac0 compare)
-{
-    int childPosition = (2 * position) + 2;
-    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
-        if (compare(first[childPosition], first[childPosition - 1]))
-            --childPosition;
-        first[position] = first[childPosition];
-        position = childPosition;
-    }
-    if (childPosition == heapSize) {
-        first[position] = first[childPosition - 1];
-        position = childPosition - 1;
-    }
-    promote_heap_elem_s009fd040(first, topPosition, position, value, compare);
-}
-
-// @ 0x009fd1a0
-void pop_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s009fcac0 compare)
-{
-    Elem14_s009fcac0 tempBottom(*(last - 1));
-    *(last - 1) = *first;
-    adjust_heap_elem(first, 0, (int)(last - first) - 1, 0, tempBottom, compare);
-}
-
 static __forceinline void ElemInitRange_s009fd3d0(Elem14_s009fcac0* d, const char* first, const char* last)
 {
     const uint32 n = (uint32)(last - first) + 1;
@@ -1221,6 +1195,38 @@ static __forceinline void ElemInitRange_s009fd3d0(Elem14_s009fcac0* d, const cha
     d->e = dest + (last - first);
     *(char*)d->e = 0;
 }
+__forceinline Elem14::Elem14(const Elem14_s009fcac0& o)
+{
+    b = 0; e = 0; c = 0;
+    ElemInitRange_s009fd3d0((Elem14_s009fcac0*)this, (const char*)o.b, (const char*)o.e);
+    val = o.val;
+}
+
+// @ 0x009fd040
+void adjust_heap_elem(Elem14_s009fcac0* first, int topPosition, int heapSize, int position, Elem14_s009fcac0 value, ElemCmp_s009fcac0 compare)
+{
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(first[childPosition], first[childPosition - 1]))
+            --childPosition;
+        first[position] = first[childPosition];
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        first[position] = first[childPosition - 1];
+        position = childPosition - 1;
+    }
+    ElemHeapSiftUp((int)first, topPosition, position, value, (bool (*)(Elem14*, Elem14*))compare);
+}
+
+// @ 0x009fd1a0
+void pop_heap_elem(Elem14_s009fcac0* first, Elem14_s009fcac0* last, ElemCmp_s009fcac0 compare)
+{
+    Elem14_s009fcac0 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    adjust_heap_elem(first, 0, (int)(last - first) - 1, 0, tempBottom, compare);
+}
+
 struct HeapElem14_s009fd3d0 : Elem14_s009fcac0 {
     __forceinline HeapElem14_s009fd3d0(const Elem14_s009fcac0& o) { b = 0; e = 0; c = 0; ElemInitRange_s009fd3d0(this, (const char*)o.b, (const char*)o.e); val = o.val; }
     ~HeapElem14_s009fd3d0() {}

@@ -523,10 +523,10 @@ static __forceinline void SortStemPairs(hints_t* hs)
 // @ 0x008a77b0
 void FlipContourDirection(GlyphClass* g, short dir)
 {
-    short* p0;
-    short* p1;
-    int*   q0;
-    int*   q1;
+    short* p0 = 0;
+    short* p1 = 0;
+    int*   q0 = 0;
+    int*   q1 = 0;
     if (dir == 0) {
         p0 = g->oox;
         p1 = g->ooy;
@@ -537,29 +537,29 @@ void FlipContourDirection(GlyphClass* g, short dir)
     for (short i = 0; i < g->contourCount; i++) {
         short sp = g->sp[i];
         short ep = g->ep[i];
-        short n = (short)((unsigned short)((ep - sp) / 2));
-        short j = sp + 1;
+        short n = (short)((ep - sp) / 2);
+        sp++;
         if (dir == 0) {
-            while (n--) {
-                short t0 = p0[j];
-                short t1 = p1[j];
-                p0[j] = p0[ep];
-                p1[j] = p1[ep];
-                p0[ep] = t0;
-                p1[ep] = t1;
-                j++;
-                ep--;
+            for (short k = 0; k < n; k++) {
+                short a = sp + k;
+                short b = ep - k;
+                short t0 = p0[a];
+                short t1 = p1[a];
+                p0[a] = p0[b];
+                p1[a] = p1[b];
+                p0[b] = t0;
+                p1[b] = t1;
             }
         } else {
-            while (n--) {
-                int t0 = q0[j];
-                int t1 = q1[j];
-                q0[j] = q0[ep];
-                q1[j] = q1[ep];
-                q0[ep] = t0;
-                q1[ep] = t1;
-                j++;
-                ep--;
+            for (short k = 0; k < n; k++) {
+                short a = sp + k;
+                short b = ep - k;
+                int t0 = q0[a];
+                int t1 = q1[a];
+                q0[a] = q0[b];
+                q1[a] = q1[b];
+                q0[b] = t0;
+                q1[b] = t1;
             }
         }
     }

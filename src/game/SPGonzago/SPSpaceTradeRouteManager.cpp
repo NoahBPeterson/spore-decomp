@@ -1549,13 +1549,13 @@ struct RouteMap_010393a0 {
             *(const TradeKey*)&key);
     }
 };
+// Retail calls 0x01037c30 as a member (ecx = this) with the position by value: declared only here, and
+// aliased for the link to the definition above.
+#pragma comment(linker, "/alternatename:?UpdateRouteLength@RouteManager_010393a0@@QAEXPAUcTradeRouteData_s0103_93a0@@UVec3_010393a0@@@Z=?TradeRoute_UpdateProximity@@YG_NPAVcTradeRouteData@@MMM@Z")
 struct RouteManager_010393a0 {
     void* mpVtable;
     RouteMap_010393a0 mRoutes;                    // +0x04
-    void UpdateRouteLength(cTradeRouteData_s0103_93a0* route, Vec3_010393a0 position)    // 0x01037c30
-    {
-        TradeRoute_UpdateProximity((cTradeRouteData*)route, position.x, position.y, position.z);
-    }
+    void UpdateRouteLength(cTradeRouteData_s0103_93a0* route, Vec3_010393a0 position);   // 0x01037c30
     bool HasRoute(uint32_t star1, uint32_t star2)
     {
         if (star1 > star2) {

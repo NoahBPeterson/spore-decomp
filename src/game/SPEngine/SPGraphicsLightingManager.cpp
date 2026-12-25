@@ -5884,69 +5884,72 @@ void LightMemPool::Sub(int mem)
 // @ 0x00927140
 bool LightMemPool::CreateSegment(int core, unsigned size, char a4, char a5, int a6, int a7)
 {
-    uint32_t* base = reinterpret_cast<uint32_t*>(core);
-    void* lock = mCS;
+    CriSec* lock = mCS;
     if (lock != 0) {
         EnterCriticalSection(lock);
-        ((uint32_t*)lock)[6] += 1;
+        lock->ref += 1;
     }
-    uint32_t* p;
-    if (base == 0) {
-        if (size != 0) {
-            p = NewSegment((mAuxPtr - 1 + size) & ~(mAuxPtr - 1), 1);
-            if (p != 0) {
-                SetTopAndLink(p, 1);
-                if (lock != 0) {
-                    ((uint32_t*)lock)[6] -= 1;
-                    LeaveCriticalSection(lock);
-                }
-                return true;
+    if (core != 0) {
+        if (size >= 0x40) {
+            if (size % mAuxPtr != 0)
+                size &= ~(mAuxPtr - 1);
+            if ((size & 0xf) != 0)
+                size = size / 16 * 16;
+            EA::Allocator::SegNode* seg = reinterpret_cast<EA::Allocator::SegNode*>(core);
+            seg->mAlignedBase = ((uint32_t)seg + 0x27) & 0xfffffff8u;
+            seg->mFlagD = a4;
+            seg->mFlagE = a4;
+            seg->mFlagF = a5;
+            EA::Allocator::SegNode* head = reinterpret_cast<EA::Allocator::SegNode*>(mSegSentinel);
+            seg->mpPrev = head;
+            seg->mSizeA = size;
+            seg->mSizeB = size;
+            seg->mFlagC = 0;
+            seg->mUnk10 = a6;
+            seg->mUnk14 = a7;
+            seg->mpNext = head->mpNext;
+            head->mpNext = seg;
+            seg->mpNext->mpPrev = seg;
+            if (a6 == 0) {
+                MEMORY_BASIC_INFORMATION_s0092_7140 info;
+                info.BaseAddress = seg;
+                VirtualQuery(seg, &info, sizeof(info));
+                if (info.State == 0x2000)
+                    seg->mSizeA = 0;
             }
+            EA::Allocator::FreeChunk* chunk = reinterpret_cast<EA::Allocator::FreeChunk*>(seg->mAlignedBase);
+            uint32_t avail = (uint32_t)seg + size - (uint32_t)chunk;
+            bool prevInUse = true;  // nothing in front of the first chunk to merge with
+            chunk->head = prevInUse ? avail | 1 : avail;
+            uint32_t fenceOffset = ((chunk->head & 0x7ffffff8u) - 9) & 0xfffffff8u;
+            chunk->head = (chunk->head & 0x80000007u) | fenceOffset;
+            chunk->prev_size = 0;
+            EA::Allocator::FreeChunk* fence = reinterpret_cast<EA::Allocator::FreeChunk*>((char*)chunk + fenceOffset);
+            fence->head = 8;
+            fence->prev_size = fenceOffset;
+            EA::Allocator::FreeChunk* endFence = reinterpret_cast<EA::Allocator::FreeChunk*>((char*)chunk + fenceOffset + 8);
+            endFence->prev_size = 8;
+            endFence->head = 9;
+            SetTopAndLink(reinterpret_cast<uint32_t*>(chunk), (char)(mTopChunk != mBinHeaders));
+            if (lock != 0) {
+                lock->ref -= 1;
+                LeaveCriticalSection(lock);
+            }
+            return true;
         }
-    } else if (size > 0x3f) {
-        if (size % mAuxPtr != 0)
-            size &= ~(mAuxPtr - 1);
-        if ((size & 0xf) != 0)
-            size &= 0xfffffff0u;
-        base[0] = ((uint32_t)base + 0x27) & 0xfffffff8u;
-        *(unsigned char*)((char*)base + 0xd) = (unsigned char)a4;
-        *(unsigned char*)((char*)base + 0xe) = (unsigned char)a4;
-        *(unsigned char*)((char*)base + 0xf) = (unsigned char)a5;
-        *(uint32_t**)((char*)base + 0x1c) = (uint32_t*)((char*)this + 0x448);
-        base[1] = size;
-        base[2] = size;
-        *(unsigned char*)(base + 3) = 0;
-        base[4] = a6;
-        base[5] = a7;
-        base[6] = (uint32_t)mSegHead;
-        mSegHead = base;
-        *(uint32_t*)(base[6] + 0x1c) = (uint32_t)base;
-        if (a6 == 0) {
-            MEMORY_BASIC_INFORMATION_s0092_7140 info;
-            info.BaseAddress = base;
-            VirtualQuery(base, &info, 0x1c);
-            if (info.State == 0x2000)
-                base[1] = 0;
+    } else if (size > 0) {
+        uint32_t* p = NewSegment((mAuxPtr - 1 + size) & ~(mAuxPtr - 1), 1);
+        if (p != 0) {
+            SetTopAndLink(p, 1);
+            if (lock != 0) {
+                lock->ref -= 1;
+                LeaveCriticalSection(lock);
+            }
+            return true;
         }
-        p = (uint32_t*)base[0];
-        uint32_t top = (uint32_t)base + (size - (uint32_t)p);
-        uint32_t size8 = top & 0x7ffffff8u;
-        uint32_t prevSize = size8 - 0x10;
-        p[1] = (top & 0x80000007u) | 1 | prevSize;
-        p[0] = 0;
-        *(uint32_t*)((char*)p + size8 - 0xc) = 8;
-        *(uint32_t*)((char*)p + prevSize) = prevSize;
-        *(uint32_t*)((char*)p + size8 - 8) = 8;
-        *(uint32_t*)((char*)p + size8 - 4) = 9;
-        SetTopAndLink(p, (char)(mTopChunk != (uint32_t*)((char*)this + 0x30)));
-        if (lock != 0) {
-            ((uint32_t*)lock)[6] -= 1;
-            LeaveCriticalSection(lock);
-        }
-        return true;
     }
     if (lock != 0) {
-        ((uint32_t*)lock)[6] -= 1;
+        lock->ref -= 1;
         LeaveCriticalSection(lock);
     }
     return false;

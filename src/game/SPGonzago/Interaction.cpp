@@ -129,15 +129,15 @@ struct AgentMap {
     AgentNode* node = mpRoot;
     AgentNode* candidate = sentinel();
     while (node) {
-      if (node->mpKey < key) {
-        node = node->mpLeft;
-      } else {
+      if (!(node->mpKey < key)) {
         candidate = node;
         node = node->mpRight;
+      } else {
+        node = node->mpLeft;
       }
     }
-    if (candidate != sentinel() && key < candidate->mpKey) candidate = sentinel();
-    return candidate;
+    if (candidate != sentinel() && !(key < candidate->mpKey)) return candidate;
+    return sentinel();
   }
   AgentNode** find(AgentNode** out, cInteractionAgent* const& key);
   void erase(cInteractionAgent** key);
@@ -153,7 +153,7 @@ struct AgentFilterRange {
   SlotIter mEnd;          // +0x08
   IsAgentActive_s00ab_e110 mPred;    // +0x10
   __declspec(noinline) AgentFilterRange(SlotVector* v, IsAgentActive_s00ab_e110* pred);
-  void advance();
+  AgentFilterRange& advance();
 };
 struct IsAgentActive {
   cInteraction* mpOwner;  // +0x00
@@ -429,7 +429,7 @@ public:
     void init(uint32_t nCount);         // 0x00ca09f0
     void destroy();                     // 0x00abf900
     void pop_back();                    // 0x00abf980
-    int32_t size() const
+    uint32_t size() const
     {
         return ((int32_t)(mpLastBlockSlot - mpFirstBlockSlot) - 1) * 64
              + (int32_t)(mpEnd - mpLastBlock)
@@ -679,26 +679,38 @@ NOINLINE SlotIter SlotVector::begin()
   return it;
 }
 
-// @ 0x00abeb20
-void AgentFilterRange::advance()
+// iterator inequality; the two iterators are taken by value
+static inline bool SlotIterNotEqual(SlotIter a, SlotIter b)
 {
-  for (;;) {
-    mBegin.increment();
-    if ((u32)mEnd.mpOwner + mEnd.mIndex == (u32)mBegin.mpOwner + mBegin.mIndex) return;
-    cInteractionAgent* agent = (cInteractionAgent*)mBegin.mpOwner->entry(mBegin.mIndex)->mpData;
-    cInteraction_s00ab_e110* owner = mPred.mpOwner;
-    if (!owner) return;
-    if (mPred.mCheckMap) {
+  u32 sa = a.mIndex + (u32)a.mpOwner;
+  u32 sb = (u32)b.mpOwner + b.mIndex;
+  return sb != sa;
+}
+
+static inline bool IsActive(const IsAgentActive_s00ab_e110& pred, cInteractionAgent* agent)
+{
+  cInteraction_s00ab_e110* owner = pred.mpOwner;
+  if (owner) {
+    if (pred.mCheckMap) {
       AgentNode* node = owner->mAgentData.lower_bound(agent);
-      if (node == owner->mAgentData.sentinel()) return;
-      if (node->mData.mState == 0) return;
+      if (node == owner->mAgentData.sentinel()) return true;
+      if (node->mData.mState == 0) return true;
     }
     AgentNode* node = owner->mAgentData.lower_bound(agent);
-    if (node == owner->mAgentData.sentinel()) continue;
-    if (node->mData.mState != 0) continue;
-    if (node->mData.mSleepTimeout != 0) continue;
-    return;
+    if (node == owner->mAgentData.sentinel()) return false;
+    if (node->mData.mState != 0) return false;
+    if (node->mData.mSleepTimeout != 0) return false;
   }
+  return true;
+}
+
+// @ 0x00abeb20
+AgentFilterRange& AgentFilterRange::advance()
+{
+  while (SlotIterNotEqual(mBegin.increment(), mEnd) &&
+         !IsActive(mPred, (cInteractionAgent*)mBegin.mpOwner->entry(mBegin.mIndex)->mpData)) {
+  }
+  return *this;
 }
 
 // @ 0x00abec00
@@ -1158,24 +1170,15 @@ cInteraction* cInteractionAgent::GetPrimaryInteraction() const
 // @ 0x00abfac0
 void cInteractionStack::NotifyAll()
 {
-    cInteraction_s00ab_f0b0* pCurrent = 0;
+    EA::AutoRefCount<SP::cInteraction> pCurrent;
     while (mObjects.size() != 0)
     {
-        cInteraction_s00ab_f0b0* pObject = v20();
-        if (pObject != pCurrent)
-        {
-            if (pObject != 0)
-                pObject->v04();
-            cInteraction_s00ab_f0b0* pOld = pCurrent;
-            pCurrent = pObject;
-            if (pOld != 0)
-                pOld->v04();
-        }
+        pCurrent = reinterpret_cast<SP::cInteraction*>(v20());
+        cInteraction_s00ab_f0b0* pInteraction = reinterpret_cast<cInteraction_s00ab_f0b0*>(pCurrent.get());
         AgentFilterRange_s00ab_f0b0 range;
-        pCurrent->FindAgent(&range, (cInteractionAgent_s00ab_f0b0*)this);
-        if (range.mBegin != range.mEnd)
-            pCurrent->v44(range);
+        pInteraction->FindAgent(&range, (cInteractionAgent_s00ab_f0b0*)this);
+        uint32_t nEnd = (uint32_t)range.mEnd.mpVector + range.mEnd.mnIndex;
+        if ((uint32_t)range.mBegin.mpVector + range.mBegin.mnIndex != nEnd)
+            pInteraction->v44(range);
     }
-    if (pCurrent != 0)
-        pCurrent->v04();
 }

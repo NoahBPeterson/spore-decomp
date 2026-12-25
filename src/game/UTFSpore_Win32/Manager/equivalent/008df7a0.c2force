@@ -1,0 +1,4 @@
+# 0x008df7a0: c2's choices that make cl 15.00 build retail's bytes from Manager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?ReloadResource@ManagerImpl@@QAE_NABVKey@ResourceMan@EA@@PAVResource@34@PAXPAVDatabase@34@PAVFactory@34@@Z pMap edi
+reg ?ReloadResource@ManagerImpl@@QAE_NABVKey@ResourceMan@EA@@PAVResource@34@PAXPAVDatabase@34@PAVFactory@34@@Z pFound edi

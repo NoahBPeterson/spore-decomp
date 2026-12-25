@@ -2659,20 +2659,22 @@ void FootPair::BlendFeet(float* outPos, float* outQuat, RetailDynamicsFoot* foot
     outQuat[3] = res.w;
 }
 
+// The bone's direction scaled by its owner's step factor.
+static __forceinline cSPVector3 ScaleDir_009cfd40(const float* d, const float& s)
+{
+    return cSPVector3(d[0] * s, d[1] * s, d[2] * s);
+}
+
 // @ 0x009cfd40
 void Host40::ApplyVelocity(float* dir, void* a3, float dt)
 {
+    float last = f4->f48;
+    if (last >= dt)
+        return;
     VelocityNode* b = f4;
-    if (b->f48 < dt) {
-        dt = dt - b->f48;
-        b->f4c = dt;
-        float c = b->p04->c;
-        float v[3];
-        v[0] = dir[0] * c;
-        v[1] = dir[1] * c;
-        v[2] = dir[2] * c;
-        b->Integrate(dt, v, a3);
-    }
+    dt -= last;
+    b->f4c = dt;
+    b->Integrate(dt, (float*)&ScaleDir_009cfd40(dir, f4->p04->c), a3);
 }
 
 // @ 0x009cfdc0
@@ -3599,11 +3601,23 @@ void nSPCreatureAnimDynamics::accumulate(float dt, const AnimPhaseData* data)
     m_field10[13] += data->m_f98 * dt;
 }
 
+// Squared length of the 2D vector at p (a bone's +0x70 / +0x74 pair).
+static __inline float LengthSq_009d19b0(const float* p)
+{
+    return p[0] * p[0] + p[1] * p[1];
+}
+
+// The smaller of two element counts, by reference.
+static __inline const unsigned& MinCount_009d19b0(const unsigned& a, const unsigned& b)
+{
+    return a < b ? a : b;
+}
+
 // @ 0x009d19b0
 void nSPCreatureAnimDynamics::computeAngles(const AnimPhaseData* data)
 {
     float v = m_field64;
-    if (v < g_dynClampLo_0166c090)
+    if (!(v > g_dynClampLo_0166c090))
         v = g_dynClampLo_0166c090;
     if (v > g_dynClampHi_0166c098)
         v = g_dynClampHi_0166c098;
@@ -3611,10 +3625,7 @@ void nSPCreatureAnimDynamics::computeAngles(const AnimPhaseData* data)
 
     if (data->m_count != -1)
     {
-        int nIdx = (int)(m_activeBonesEnd - m_activeBones);
-        int n12 = (int)(data->m_end - data->m_begin);
-        int limit = (unsigned)nIdx < (unsigned)n12 ? nIdx : n12;
-        if (limit != 0)
+        if (MinCount_009d19b0(m_activeBonesEnd - m_activeBones, data->m_end - data->m_begin) != 0)
         {
             int nLayers = (int)(m_layersEnd - m_layers);
             int used = 0;
@@ -3622,16 +3633,13 @@ void nSPCreatureAnimDynamics::computeAngles(const AnimPhaseData* data)
             {
                 AnimDynamicsLayer& layer = m_layers[L];
                 int cnt = (int)(layer.m_end - layer.m_begin);
-                for (int k = 0; k < cnt; k++)
+                int n = (int)(data->m_end - data->m_begin);
+                for (int k = 0; k < cnt && used < n; k++)
                 {
-                    if (used >= n12)
-                        break;
                     AnimBone* b = layer.m_begin[k];
-                    float y = b->m_field70;
-                    float x = b->m_field74;
-                    if (x * x + y * y > g_animEpsilon_014479b0)
+                    if (LengthSq_009d19b0(&b->m_field70) > g_animEpsilon_014479b0)
                     {
-                        float angle = atan2f(y, x) * g_angleScale_0166c78c;
+                        float angle = atan2f(b->m_field70, b->m_field74) * g_angleScale_0166c78c;
                         b->m_field6C = angle - (float)iat_floor(angle);
                     }
                     else
