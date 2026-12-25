@@ -1,2 +1,1 @@
-00f133d0 408 /O2 /MD /Gy /TP equiv FAIL -- complete but not byte-exact (size 392 vs 473); orig returns a nonzero leftover eax, ours returns 0 on the same input (5/5 mismatch, eax); 11.8% coverage
 00f135b0 448 /O2 /MD /Gy /TP equiv UNSUPPORTED -- incomplete reconstruction (size 188 vs 503); 0/400 valid (fault(read)=310, ours-abi-broken(fake)=65, fake-arity=25)

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00ad8300/s00ad8300.cpp  ?FUN_00ad8300@S4_00ad8300@@QAEXXZ  00ad8300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

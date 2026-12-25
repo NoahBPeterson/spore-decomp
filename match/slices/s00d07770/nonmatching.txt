@@ -1,2 +1,1 @@
-00d082a0 490 equivalence UNSUPPORTED (only 0/400 inputs valid)
 00d07e40 823 nonmatching: C103::CanAffordEmpire; 871 vs 935 bytes. difftest FAIL 5/5 (execution fault at 006a12a8); flags /O2 /MD /Gy /EHsc /TP /arch:SSE

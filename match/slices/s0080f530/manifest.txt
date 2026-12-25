@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s0080f530/s0080f530.cpp  ?FUN_0080f530@S2_0080f530@@QAE_NXZ  0080f530  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS-
