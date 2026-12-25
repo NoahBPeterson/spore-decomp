@@ -24,6 +24,7 @@
 #include "SP/cDataSerializerGeneric.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cTerrainSphere.h"
+#include "SP/cObstacle.h"
 #include <string.h>
 #include "SP/cIModelWorld.h"
 #include "EA/ResourceMan/Key.h"
@@ -5051,38 +5052,98 @@ void cAppModeSpace_s00fd_bd60::LoadNewGamePlanet()
     (void)pPlanet;
 }
 
+// The nearby obstacles, filled by SP::cObstacleManager::QueryNear (0x00b7a1d0).
+struct ObstacleList {
+    ::cObstacle** mpBegin;
+    ::cObstacle** mpEnd;
+    ::cObstacle** mpCapacity;
+    int             mAllocator[2];
+    ObstacleList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~ObstacleList() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct SpaceGridItem;
+struct SpaceGridOwner {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
+    virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
+    virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37();
+    virtual void v38(); virtual void v39(); virtual void v3a(); virtual void v3b();
+    virtual void v3c(); virtual void v3d(); virtual void v3e(); virtual void v3f();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void v48(); virtual void v49(); virtual void v4a(); virtual void v4b();
+    virtual void v4c(); virtual void v4d(); virtual void v4e(); virtual void v4f();
+    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53();
+    virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57();
+    virtual void v58(); virtual void v59(); virtual void v5a();
+    virtual void Refresh(SpaceGridItem* item, int a);              // +0x16c
+};
+struct SpaceGridItem {
+    SpaceGridOwner* mpOwner;                                       // +0x00
+    unsigned int    mFlags;                                        // +0x04
+    int             reserved08;
+    Vector3         mPosition;                                     // +0x0c
+    char            reserved18[0x6c - 0x18];
+    float           mRadius;                                       // +0x6c
+    char            reserved70[0x90 - 0x70];
+    SP::cPropertyList* mpPropertyList;                             // +0x90
+};
+struct SpaceGridSphere {
+    virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03();
+    virtual void w04(); virtual void w05(); virtual void w06(); virtual void w07();
+    virtual void w08(); virtual void w09(); virtual void w0a(); virtual void w0b();
+    virtual void w0c(); virtual void w0d(); virtual void w0e(); virtual void w0f();
+    virtual void w10(); virtual void w11(); virtual void w12(); virtual void w13();
+    virtual void w14(); virtual void w15(); virtual void w16(); virtual void w17();
+    virtual void w18(); virtual void w19(); virtual void w1a(); virtual void w1b();
+    virtual void w1c(); virtual void w1d(); virtual void w1e(); virtual void w1f();
+    virtual void w20(); virtual void w21(); virtual void w22(); virtual void w23();
+    virtual void w24(); virtual void w25(); virtual void w26(); virtual void w27();
+    virtual void w28(); virtual void w29(); virtual void w2a(); virtual void w2b();
+    virtual int GetItems(SpaceGridItem*** items);                  // +0xb0
+};
+struct ObstacleManagerNear {
+    void QueryNear(const Vector3* center, float radius, unsigned mask, ObstacleList* out);   // 0x00b7a1d0
+};
+static __forceinline Vector3 GridDelta(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline float GridSquare(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 // @ 0x00fdc340
-extern "C" void UpdateSpaceGrid(cAppModeSpace_s00fd_bd60* pMode, float fRadius, const Vec3* pCenter) throw(...)
+// Refreshes the grid items near `center` that do not opt out of it, then flags the obstacles there.
+extern "C" void UpdateSpaceGrid(const Vector3& center, float radius) throw(...)
 {
-    void* pGrid = SP::ActiveTerrainSphere();
-    UpdateGridCells(pGrid, 0, fRadius);
-
-    int nCount = 0;
-    void* pCells = nullptr;
-    if (nCount > 0) {
-        for (int i = 0; i < nCount; ++i) {
-            void* pCell = ((void**)pCells)[i];
-            (void)pCell;
-            bool bInside = true;
-            float fDx = pCenter->mX - 0.0f;
-            float fDy = pCenter->mY - 0.0f;
-            float fDz = pCenter->mZ - 0.0f;
-            if (bInside) {
-                ResetGridHighlight();
-                if (fDx * fDx + fDy * fDy + fDz * fDz < fRadius * fRadius)
-                    DrawGridRing(0);
-            }
+    SpaceGridSphere* const sphere = (SpaceGridSphere*)SP::ActiveTerrainSphere();
+    SpaceGridItem** items = 0;
+    const int itemCount = sphere->GetItems(&items);
+    for (int i = 0; i < itemCount; ++i) {
+        SpaceGridItem* const item = items[i];
+        const EA::Variant* property;
+        if (item->mpPropertyList && item->mpPropertyList->GetProperty(0x3f6d22a, &property) && property->mTypeId == 1
+            && *((property->mFlags & 0x30) ? *(const bool* const*)property : (const bool*)property))
+            continue;
+        const float distance = GridSquare(GridDelta(center, item->mPosition));
+        const float reach = item->mRadius + radius;
+        if (distance < reach * reach) {
+            item->mFlags &= ~1u;
+            _ReadWriteBarrier();   // steering: keeps the store before the load of the owner
+            item->mpOwner->Refresh(item, 0);
         }
     }
 
-    void* pOverlay = nullptr;
-    UpdateGridOverlay(fRadius, 0, pOverlay);
-    int nRings = 0;
-    for (int i = 0; i < nRings; ++i)
-        DrawGridRing(1);
-    if (pOverlay != nullptr)
-        ::operator delete[](pOverlay);
-    (void)pMode;
+    ObstacleList obstacles;
+    ((ObstacleManagerNear*)SP::ObstacleManager())->QueryNear(&center, radius, 0x18, &obstacles);
+    for (int i = 0, obstacleCount = obstacles.size(); i < obstacleCount; ++i)
+        obstacles.mpBegin[i]->SetFlag(true);
 }
 
 // @ 0x00fdc490
