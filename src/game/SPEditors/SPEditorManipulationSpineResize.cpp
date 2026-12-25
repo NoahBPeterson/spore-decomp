@@ -231,9 +231,10 @@ namespace EditorUtils {
 void RepinBlockToTorso(cSPEditorBlock_s004a_c610* block, cSPVector3_s005b_7460 pos, cSPMatrix3_s005b_7460 orient, int flag);
 }
 }
+extern "C" void __cdecl FUN_0049fee0(int a4, int a8);
 namespace SP {
 namespace EditorUtils {
-void UnpinBlock(cSPEditorBlock_s004a_c610* block, int flag);  // FUN_0049fee0
+__forceinline void UnpinBlock(cSPEditorBlock_s004a_c610* block, int flag) { ::FUN_0049fee0((int)block, flag); }
 }
 }
 namespace EA {
@@ -304,8 +305,12 @@ struct rbtree_node_base_s005b_7460 {
   char mColor;
 };
 }
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* n);
 namespace eastl {
-rbtree_node_base_s005b_7460* RBTreeIncrement(const rbtree_node_base_s005b_7460* pNode);
+__forceinline rbtree_node_base_s005b_7460* RBTreeIncrement(const rbtree_node_base_s005b_7460* pNode) {
+  return (rbtree_node_base_s005b_7460*)::RBTreeIncrement((::RBNode*)pNode);
+}
 }
 namespace eastl {
 extern "C" void RBTreeInsert_009216a0(rbtree_node_base_s005b_7460* pNode, rbtree_node_base_s005b_7460* pNodeParent, rbtree_node_base_s005b_7460* pNodeAnchor, int insertionSide) throw(...);
@@ -507,7 +512,9 @@ struct rbtree_node_base_s005b_85d0 {
 };
 }
 namespace eastl {
-rbtree_node_base_s005b_85d0* RBTreeIncrement(const rbtree_node_base_s005b_85d0* pNode);
+__forceinline rbtree_node_base_s005b_85d0* RBTreeIncrement(const rbtree_node_base_s005b_85d0* pNode) {
+  return (rbtree_node_base_s005b_85d0*)::RBTreeIncrement((::RBNode*)pNode);
+}
 rbtree_node_base_s005b_85d0* RBTreeDecrement(const rbtree_node_base_s005b_85d0* pNode);
 }
 namespace eastl {
@@ -611,9 +618,13 @@ namespace EditorUtils {
 void GetAllLimbs(IMessageManager* block, eastl::sp_vector_s005b_85d0<IMessageManager*>* out, int flag);  // FUN_004a0020
 }
 }
+namespace SP { struct EditorBlock; }
+SP::EditorBlock* GetFirstFootBlock(SP::EditorBlock* block);  // 0x004a9840
 namespace SP {
 namespace EditorUtils {
-IMessageManager* GetFirstFootBlock(IMessageManager* block);                                   // FUN_004a9840
+__forceinline IMessageManager* GetFirstFootBlock(IMessageManager* block) {
+  return (IMessageManager*)::GetFirstFootBlock((struct SP::EditorBlock*)block);
+}
 }
 }
 namespace EA {
@@ -804,7 +815,9 @@ class cSPEditorManipulationSpineResize_s005b_85d0 : public cSPEditorManipulation
   bool HighlightDeleteBlockers(IMessageManager* block);  // 0x005b8f20 (SP::cSPEditorManipulationSpineResize::HighlightDeleteBlockers)
   bool RepinBlocks();  // 0x005b8950 (SP::cSPEditorManipulationSpineResize::RepinBlocks)
   void DoOnMouseMove();  // 0x005b8fb0 (SP::cSPEditorManipulationSpineResize::DoOnMouseMove)
-  void SetBlockHighlight(IMessageManager* block, bool highlight);  // 0x005b7f70 (SP::cSPEditorManipulationSpineResize::SetBlockHighlight)
+  __forceinline void SetBlockHighlight(IMessageManager* block, bool highlight) {
+    ((cSPEditorManipulationSpineResize*)this)->SetBlockHighlight((cSPEditorBlock_s004a_c610*)block, highlight);
+  }
   void Update(float dt);  // 0x005b9430 (SP::cSPEditorManipulationSpineResize::Update)
 };
 }
