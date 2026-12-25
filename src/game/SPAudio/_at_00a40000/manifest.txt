@@ -7,7 +7,6 @@
 ../src/game/SPAudio/_at_00a40000.cpp  ?binbuf_vectortext@Eapd@Audio@EA@@YAXHPBUt_atom@123@PADH@Z  00a46bc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a40000.cpp  ?pd_defaultbang@Eapd@Audio@EA@@YAXPAPAUt_class@123@@Z  00a47cb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a40000.cpp  _pd_defaultlist  00a47d70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a40000.cpp  ?clock_setftime@Eapd@Audio@EA@@YAXN@Z  00a492c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a40000.cpp  ?conf_init@Eapd@Audio@EA@@YA_NXZ  00a495e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a40000.cpp  _inlet_setempty  00a49720  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a40000.cpp  ?glist_retext@Eapd@Audio@EA@@YAXPAUt_glist@123@PAUt_text@123@@Z  00a4d3e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -470,50 +470,41 @@ void __cdecl BuildVsName(int a, int b)
     r[b] = 0;
 }
 
-// @ 0x006fe430
+inline int NumElems(const FragElemVec& v) { return (int)(v.mpEnd - v.mpBegin); }
+inline const char* CStr(const EString& s) { return s.begin; }
+inline const char* CStr(const FragElem& s) { return s.mpBegin; }
+inline unsigned Length(const EString& s) { return (unsigned)(s.end - s.begin); }
+inline unsigned Length(const FragElem& s) { return (unsigned)(s.mpEnd - s.mpBegin); }
+
+// Writes one value to the stream; the parameter is the buffer the stream call reads.
+static __forceinline void PutUint8(void* stream, unsigned char value) { StreamWrite(stream, &value, 1); }
+static __forceinline void PutUint16(void* stream, unsigned short value) { WriteUint16(stream, &value, 1, 0); }
+static __forceinline void PutUint32(void* stream, unsigned int value) { EA_WriteUint32(stream, &value, 1, 0); }
+
+// @ 0x006fe430  saves the vertex fragment table; entry 0 is the "no fragment" entry and is skipped
 void __cdecl WriteVSFragments(void* stream)
 {
-    unsigned char* p = (unsigned char*)0x0162477C;
-    do {
-        int v = *(int*)(p + 0x10);
-        EA_WriteUint32(stream, &v, 1, 0);
-        v = *(int*)(p + 0x14);
-        EA_WriteUint32(stream, &v, 1, 0);
-        unsigned char c = *(unsigned char*)(p + 0x19);
-        StreamWrite(stream, &c, 1);
-        c = *(unsigned char*)(p + 0x1a);
-        StreamWrite(stream, &c, 1);
-        c = *(unsigned char*)(p + 0x18);
-        StreamWrite(stream, &c, 1);
-        v = *(int*)(p - 0x28);
-        EA_WriteUint32(stream, &v, 1, 0);
-        WriteCString(stream, *(void**)(p - 0x24),
-                        *(int*)(p - 0x20) - *(int*)(p - 0x24), 0);
-        WriteCString(stream, *(void**)(p - 0x14),
-                        *(int*)(p - 0x10) - *(int*)(p - 0x14), 0);
-        v = (*(int*)(p) - *(int*)(p - 4)) / 0x1c;
-        EA_WriteUint32(stream, &v, 1, 0);
-        v = (*(int*)(p) - *(int*)(p - 4)) / 0x1c;
-        if (v > 0) {
-            int off = 0;
-            do {
-                FragElem* e = (FragElem*)(*(int*)(p - 4) + off);
-                WriteCString(stream, e->mpBegin, e->mpEnd - e->mpBegin, 0);
-                unsigned short u = e->mField10;
-                WriteUint16(stream, &u, 1, 0);
-                u = e->mField12;
-                WriteUint16(stream, &u, 1, 0);
-                u = e->mField14;
-                WriteUint16(stream, &u, 1, 0);
-                u = e->mField16;
-                WriteUint16(stream, &u, 1, 0);
-                unsigned int d = e->mField18;
-                EA_WriteUint32(stream, &d, 1, 0);
-                off += 0x1c;
-            } while (--v);
+    for (int i = 1; i < 256; i++) {
+        const cVertexFragmentInfo& info = (const cVertexFragmentInfo&)g_fragTable[i];
+        PutUint32(stream, info.f38);
+        PutUint32(stream, info.f3c);
+        PutUint8(stream, info.b41);
+        PutUint8(stream, info.b42);
+        PutUint8(stream, info.b40);
+        PutUint32(stream, info.f00);
+        WriteCString(stream, CStr(info.name), Length(info.name), 0);
+        WriteCString(stream, CStr(info.uni), Length(info.uni), 0);
+        PutUint32(stream, NumElems(info.vec));
+        for (int j = 0, n = NumElems(info.vec); j < n; j++) {
+            const FragElem& elem = info.vec.mpBegin[j];
+            WriteCString(stream, CStr(elem), Length(elem), 0);
+            PutUint16(stream, elem.mField10);
+            PutUint16(stream, elem.mField12);
+            PutUint16(stream, elem.mField14);
+            PutUint16(stream, elem.mField16);
+            PutUint32(stream, elem.mField18);
         }
-        p += 0x44;
-    } while ((int)p < 0x1628B38);
+    }
 }
 
 // @ 0x006fe600
@@ -637,10 +628,7 @@ void __cdecl AppendVsParam(int a, int b)
 }
 
 inline bool HasElems(const FragElemVec& v) { return v.mpBegin != v.mpEnd; }
-inline int NumElems(const FragElemVec& v) { return (int)(v.mpEnd - v.mpBegin); }
 inline bool IsEmpty(const EString& s) { return s.begin == s.end; }
-inline const char* CStr(const EString& s) { return s.begin; }
-inline const char* CStr(const FragElem& s) { return s.mpBegin; }
 // @ 0x006fe960
 char* AddFragmentDeclarations(char* buf, int idx, int* reg)
 {

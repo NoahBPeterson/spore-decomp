@@ -70,7 +70,6 @@ void  operator delete(void* p, const char* name, int a, int b, int c, int d);   
 void  operator delete(void* p);
 void  operator delete[](void* p) throw();   // 0x00f47380
 
-extern "C" void* eastl_copy(void* out, void* f, void* l, void* d, void* a); // 0x0076ffd0
 extern "C" void* AutoRefGrow_007e25a0(unsigned n, void* a, void* b);  // 0x007e25a0
 extern "C" void  AutoRefDestroy_007e1a50(void* a, void* b);           // 0x007e1a50
 extern "C" void* TransitionMapLookup_007e30f0(void* p);               // 0x007e30f0
@@ -294,7 +293,6 @@ struct UintVecView;   // eastl::vector<unsigned int, sp_vector_allocator>
 struct cAppStateManagerOps : public cAppStateManager {
     int StateIDFromNameView(const char* name);
     void GetStateNames(StrVecView* names, UintVecView* ids);   // 0x007e4e00
-    cAppStateManagerOps* CopyCtor(char* src);      // 0x007e2ae0
     void PerformActionsView(int idx);
     void DoStateTransitionView(int a, int b);
     void AddActionView(cArguments* args, RefObj* msg);
@@ -387,6 +385,8 @@ struct AMVecDtor_s007e2680 {
 };
 struct PodVecDtor_s007e2680 {
     void* mpBegin; void* mpEnd; void* mpCapacity; void* a10; void* a14;
+    PodVecDtor_s007e2680() {}
+    __forceinline PodVecDtor_s007e2680(const PodVecDtor_s007e2680& o);
     ~PodVecDtor_s007e2680() throw() {
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
@@ -398,6 +398,8 @@ struct PodVecDtor_s007e2680 {
 };
 struct StringDtor_s007e2680 {
     char* mpBegin; char* mpEnd; char* mpCapacity; void* mAllocator;
+    StringDtor_s007e2680() {}
+    __forceinline StringDtor_s007e2680(const StringDtor_s007e2680& o);
     ~StringDtor_s007e2680() throw() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
             operator delete[](mpBegin);
@@ -415,7 +417,6 @@ struct cActionsLocal {
     int                   mNextState;       // +0x4c
     cActionsLocal();                  // 0x007e2600
     ~cActionsLocal();                 // 0x007e2680
-    cActionsLocal* CopyConstruct(const cActionsLocal& o);   // 0x007e2ae0: the copy constructor, run on raw memory
     cActionsLocal& operator=(const cActionsLocal& o);
 };
 struct AMMsgVec {
@@ -1375,35 +1376,72 @@ void* HashTable3::insert(void* pOut, const HKey* key, void* hint)
     return pOut;
 }
 
-struct RawVec {
-    char* mpBegin; char* mpEnd; char* mpCap; void* mpAlloc;
-};
 struct cString8 {
     char* mpBegin; char* mpEnd; char* mpCap;
     void RangeInitialize(int n); // 0x00475ab0
 };
-// @ 0x007e2ae0
-cAppStateManagerOps* cAppStateManagerOps::CopyCtor(char* src)
+
+// The member copy constructors of cActions, all inlined into its copy constructor. The two
+// message vectors use the out-of-line 8-byte vector copy (0x007e2520).
+// The handler vector's element copy is the eastl::uninitialized_copy instance at 0x0076ffd0.
+extern "C" __declspec(noalias) RefEntryIt FUN_0076ffd0(RefEntryIt first, RefEntryIt last, RefEntryIt dest, VectorCopy::Tag);
+inline Pair8_s007e2520* UninitializedCopyHandlers_s007e2ae0(Pair8_s007e2520* first, Pair8_s007e2520* last, Pair8_s007e2520* result)
 {
-    new (this) VecCopy2(*(const VecCopy2*)src);
-    new ((char*)this + 0x14) VecCopy2(*(const VecCopy2*)(src + 0x14));
-    RawVec* dstVec = (RawVec*)((char*)this + 0x28);
-    int n = (*(int*)(src + 0x2c) - *(int*)(src + 0x28)) >> 3;
-    ((::V_006a40a0*)dstVec)->init(n, (int)(src + 0x34));
-    void* pEnd = 0;
-    eastl_copy(&pEnd, src + 0x28, src + 0x2c, dstVec->mpBegin, src);
-    dstVec->mpEnd = (char*)pEnd;
-    cString8* dstStr = (cString8*)((char*)this + 0x3c);
-    dstStr->mpBegin = 0;
-    dstStr->mpEnd = 0;
-    dstStr->mpCap = 0;
-    unsigned len = *(int*)(src + 0x40) - *(int*)(src + 0x3c);
-    dstStr->RangeInitialize(len + 1);
-    memcpy(dstStr->mpBegin, *(void**)(src + 0x3c), len);
-    dstStr->mpEnd = dstStr->mpBegin + len;
-    dstStr->mpBegin[len] = 0;
-    *(int*)((char*)this + 0x4c) = *(int*)(src + 0x4c);
-    return this;
+    const RefEntryIt i(FUN_0076ffd0(RefEntryIt((RefEntry*)first), RefEntryIt((RefEntry*)last), RefEntryIt((RefEntry*)result), VectorCopy::Tag()));
+    return (Pair8_s007e2520*)i.p;
+}
+
+PodVecDtor_s007e2680::PodVecDtor_s007e2680(const PodVecDtor_s007e2680& o)
+{
+    PairVecBase_s007e2520* const self = (PairVecBase_s007e2520*)this;
+    const PairVecBase_s007e2520& x = *(const PairVecBase_s007e2520*)&o;
+    const unsigned n = x.size();
+    ((V_006a40a0*)self)->init(n, (int)&x.mAllocator);
+    self->mpEnd = UninitializedCopyHandlers_s007e2ae0(x.mpBegin, x.mpEnd, self->mpBegin);
+}
+
+// eastl::basic_string's copy helpers (char8 instantiation).
+static __forceinline char* CharStringUninitializedCopy_s007e2ae0(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+static __forceinline void RangeInitialize_s007e2ae0(cString8* self, const char* pBegin, const char* pEnd)
+{
+    const unsigned n = (unsigned)(pEnd - pBegin);
+    self->RangeInitialize(n + 1);
+    self->mpEnd = CharStringUninitializedCopy_s007e2ae0(pBegin, pEnd, self->mpBegin);
+    *self->mpEnd = 0;
+}
+
+StringDtor_s007e2680::StringDtor_s007e2680(const StringDtor_s007e2680& o)
+    : mpBegin(0), mpEnd(0), mpCapacity(0)
+{
+    RangeInitialize_s007e2ae0((cString8*)this, o.mpBegin, o.mpEnd);
+}
+
+// cActions as its copy constructor sees it: the two message vectors are copied by the
+// out-of-line 8-byte vector copy constructor, the other members are copied inline. The second
+// word of each vector's allocator is not copied.
+struct cActionsCopy_s007e2ae0 {
+    VecCopy2             mEntryMessages;    // +0x00
+    void*                mEntryAllocatorExtra;
+    VecCopy2             mExitMessages;     // +0x14
+    void*                mExitAllocatorExtra;
+    PodVecDtor_s007e2680 mHandler;          // +0x28
+    StringDtor_s007e2680 mName;             // +0x3c
+    int                  mNextState;        // +0x4c
+    cActionsCopy_s007e2ae0(const cActionsCopy_s007e2ae0& o);   // 0x007e2ae0
+};
+
+// @ 0x007e2ae0
+cActionsCopy_s007e2ae0::cActionsCopy_s007e2ae0(const cActionsCopy_s007e2ae0& o)
+    : mEntryMessages(o.mEntryMessages),
+      mExitMessages(o.mExitMessages),
+      mHandler(o.mHandler),
+      mName(o.mName),
+      mNextState(o.mNextState)
+{
 }
 
 // @ 0x007e2ce0
@@ -2324,7 +2362,7 @@ extern "C" void __cdecl FUN_007e2ca0(cActionsLocal* first, cActionsLocal* last, 
 // inserting into an eastl::vector<cActionsLocal> (the same shape as 0x007e32c0).
 struct AMVecElement_s007e5890 {
     char mData[0x50];                                     // sizeof(cActionsLocal)
-    __forceinline AMVecElement_s007e5890(const AMVecElement_s007e5890& o) { ((cAppStateManagerOps*)this)->CopyCtor((char*)&o); }
+    __forceinline AMVecElement_s007e5890(const AMVecElement_s007e5890& o) { ((cActionsCopy_s007e2ae0*)this)->cActionsCopy_s007e2ae0::cActionsCopy_s007e2ae0(*(const cActionsCopy_s007e2ae0*)&o); }
     AMVecElement_s007e5890& operator=(const AMVecElement_s007e5890& o);
     __forceinline ~AMVecElement_s007e5890() { ((cActionsLocal*)this)->~cActionsLocal(); }
 };

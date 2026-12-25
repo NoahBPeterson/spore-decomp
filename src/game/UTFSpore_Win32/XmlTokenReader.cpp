@@ -551,49 +551,48 @@ bool EA::XML::WriteString(EA::IO::IStream* pStream, const wchar_t* sIn, TokenIOC
     return pStream->GetState() == 0;
 }
 
+static inline unsigned WideLength(const wchar_t* s)
+{
+    const wchar_t* p = s;
+    while (*p != 0)
+        ++p;
+    return (unsigned)(p - s);
+}
+
 // @ 0x009027b0
 bool EA::XML::ReadString(EA::IO::IStream* pStream, BasicString16* out, TokenIOContext* ctx)
 {
     out->resize(0);
-    unsigned remaining = 0;
+    int remaining = 0;
     EA::IO::ReadInt32(pStream, (int32_t*)&remaining, 1, 0);
-    if ((int)remaining < 0) {
+    if (remaining & 0x80000000) {
+        // High bit set: a reference to a string read earlier.
         HashB* t = ctx->mStringsB;
         unsigned key = remaining & 0x7fffffff;
         HIter it = t->Find(key);
-        const wchar_t* str = 0;
-        if (it.mpNode != t->mpBucket[t->mnBucketCount])
-            str = ((IdStrPair*)it.mpNode)->second;
-        const wchar_t* e = str;
-        while (*e != 0)
-            ++e;
-        ((WideFixedBuf*)out)->append(str, e);
-    } else if ((int)remaining > 0) {
+        const wchar_t* str = it.mpNode != t->mpBucket[t->mnBucketCount] ? ((IdStrPair*)it.mpNode)->second : 0;
+        ((WideFixedBuf*)out)->append(str, str + WideLength(str));
+    } else if (remaining > 0) {
         unsigned id = 0;
         EA::IO::ReadInt32(pStream, (int32_t*)&id, 1, 0);
-        char isWide = 0;
-        EA::IO::ReadBool8(pStream, (bool*)&isWide);
-        unsigned lim = 0x20;
+        bool isWide = false;
+        EA::IO::ReadBool8(pStream, &isWide);
+        int chunk = 0x20;
         unsigned unit = (isWide != 0) + 1;
         wchar_t wb[32];
-        while ((int)remaining > 0) {
-            const unsigned* np = ((int)remaining <= 0x20) ? &remaining : &lim;
-            unsigned got = (unsigned)pStream->Read(wb, (unsigned)(*np * unit));
+        while (remaining > 0) {
+            const int& n = (chunk < remaining) ? chunk : remaining;
+            unsigned got = (unsigned)pStream->Read(wb, n * unit);
             if (got == 0xffffffffu)
                 return false;
             got = got / unit;
             remaining -= got;
-            if (isWide == 0) {
+            if (!isWide) {
+                // Widen the bytes to characters in place, back to front.
                 wchar_t* d = wb + got;
                 const char* sp = (const char*)wb + got;
-                if (wb < d) {
-                    do {
-                        char c = sp[-1];
-                        --sp;
-                        --d;
-                        *d = (wchar_t)(short)c;
-                    } while (wb < d);
-                }
+                while (d > wb)
+                    *--d = *--sp;
             }
             ((WideFixedBuf*)out)->append(wb, wb + got);
         }

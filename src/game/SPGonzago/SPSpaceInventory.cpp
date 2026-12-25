@@ -24,6 +24,7 @@ bool FUN_00c87630(struct VSink*, struct VObj3**);   // 0x00c87630
 #include "SP/cCommunity.h"
 #include "SP/cSpatialObject.h"
 #include <math.h>
+#include "EA/AutoRefCount.h"
 #include "EA/Variant.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPlanetModel.h"
@@ -392,6 +393,13 @@ template <class T> struct AutoRefCount {
     ~AutoRefCount() throw() { T* p = mpObject; if (p) p->Release(); }
     AutoRefCount* Reset();                  // 0x00c463d0
 };
+template <class It, class T> inline It FindItem(It first, It last, const T& value)
+{
+    for (; first != last; ++first)
+        if (*first == value)
+            return first;
+    return first;
+}
 struct InvVec {
     cSpaceInventoryItem** mpBegin;   // 0x00
     cSpaceInventoryItem** mpEnd;     // 0x04
@@ -399,14 +407,13 @@ struct InvVec {
     struct Alloc { char* mpName; uint32_t mFlags; } mAllocator;  // 0x0c
     ~InvVec() throw();                                      // 0x005c7f10
     __forceinline int size() const { return (int)(mpEnd - mpBegin); }
-    void InsertAt(cSpaceInventoryItem** p, void* v) throw(); // 0x00f14270
+    __declspec(noalias) void InsertAt(cSpaceInventoryItem** p, const void* v) throw(); // 0x00f14270
     cSpaceInventoryItem** Erase(cSpaceInventoryItem** first, cSpaceInventoryItem** last); // 0x005c2170
-    __forceinline void push_back(cSpaceInventoryItem* p) {
-        AutoRefCount<cSpaceInventoryItem> value(p);
+    __forceinline cSpaceInventoryItem** begin() { return mpBegin; }
+    __forceinline cSpaceInventoryItem** end() { return mpEnd; }
+    __forceinline void push_back(const EA::AutoRefCount<cSpaceInventoryItem>& value) {
         if (mpEnd < mpCapacity) {
-            AutoRefCount<cSpaceInventoryItem>* pSlot = (AutoRefCount<cSpaceInventoryItem>*)mpEnd++;
-            pSlot->mpObject = p;
-            if (p) p->AddRef();
+            new (mpEnd++) EA::AutoRefCount<cSpaceInventoryItem>(value);
         } else {
             InsertAt(mpEnd, &value);
         }
@@ -414,10 +421,6 @@ struct InvVec {
 };
 cSpaceInventoryItem** VecDoCopy(cSpaceInventoryItem** first, cSpaceInventoryItem** last,
                                 cSpaceInventoryItem** result);   // 0x0062ffd0
-struct ItemPtrRef {
-    cSpaceInventoryItem* mpObject;
-    ItemPtrRef(cSpaceInventoryItem* p) throw() { mpObject = p; p->AddRef(); }
-};
 struct cISerializableObject {
     virtual ~cISerializableObject();
 virtual void v004() = 0;
@@ -1110,79 +1113,67 @@ bool cSpaceInventory::TakeFromInventory(uint32_t index, AutoRefCount<cSpaceInven
 // @ 0x00c88060
 bool cSpaceInventory::AddItem(cSpaceInventoryItem* pItem, cSpaceInventoryItem* pResource, bool bAdd)
 {
-    cSpaceInventoryItem** pp = mInventoryItems.mpBegin;
-    while (pp != mInventoryItems.mpEnd) {
-        if (*pp == pItem)
-            break;
-        ++pp;
-    }
-    if (pp != mInventoryItems.mpEnd)
-        return false;
-    int count = (int)(mInventoryItems.mpEnd - mInventoryItems.mpBegin);
-    for (int i = 0; i < count; i++) {
-        cSpaceInventoryItem* p = mInventoryItems.mpBegin[i];
-        const ResourceKey& kB = pItem->GetItemID();
-        const ResourceKey& kA = p->GetItemID();
-        if (kA.mInstanceID == kB.mInstanceID && kA.mTypeID == kB.mTypeID &&
-            kA.mGroupID == kB.mGroupID && p->mItemType == pItem->mItemType) {
-            if (p->mItemType == kItemTool) {
-                cSpaceInventoryItem* pToolA = (cSpaceInventoryItem*)static_cast<cItemSerializable*>(p)->Cast(0x707459f0);
-                cSpaceInventoryItem* pToolB = (cSpaceInventoryItem*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
-                if (((ToolInst_s0104_cbc0*)pToolA)->HasFlag()) {
-                    if (!bAdd)
+    if (FindItem(mInventoryItems.begin(), mInventoryItems.end(), pItem) == mInventoryItems.end()) {
+        int count = mInventoryItems.size();
+        for (int i = 0; i < count; i++) {
+            cSpaceInventoryItem* p = mInventoryItems.mpBegin[i];
+            const ResourceKey& kB = pItem->GetItemID();
+            const ResourceKey& kA = p->GetItemID();
+            if (kA.mInstanceID == kB.mInstanceID && kA.mTypeID == kB.mTypeID &&
+                kA.mGroupID == kB.mGroupID && p->mItemType == pItem->mItemType) {
+                if (p->mItemType == kItemTool) {
+                    cSpaceInventoryItem* pToolA = (cSpaceInventoryItem*)static_cast<cItemSerializable*>(p)->Cast(0x707459f0);
+                    cSpaceInventoryItem* pToolB = (cSpaceInventoryItem*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
+                    if (((ToolInst_s0104_cbc0*)pToolA)->HasFlag()) {
+                        if (bAdd)
+                            ((SP::cSPSpaceToolData_s0104_bcc0*)pToolA)->FUN_0104cbd0(((cTool_s00a0_2d30*)pToolB)->GetStackCount());
                         return true;
-                    int n = ((cTool_s00a0_2d30*)pToolB)->GetStackCount();
-                    ((SP::cSPSpaceToolData_s0104_bcc0*)pToolA)->FUN_0104cbd0(n);
-                    return true;
+                    }
                 }
-            }
-            if (p->mbIsUnique)
-                return false;
-            if (mMaxItemCountPerItem != -1 && (int)p->mItemCount >= mMaxItemCountPerItem)
-                return false;
-            if (!bAdd)
+                if (p->mbIsUnique)
+                    return false;
+                if (mMaxItemCountPerItem != -1 && (int)p->mItemCount >= mMaxItemCountPerItem)
+                    return false;
+                if (bAdd) {
+                    p->mItemCount += pItem->mItemCount;
+                    if (mMaxItemCountPerItem != -1 && (int)p->mItemCount > mMaxItemCountPerItem) {
+                        pItem->mItemCount += mMaxItemCountPerItem - p->mItemCount;
+                        p->mItemCount = mMaxItemCountPerItem;
+                    }
+                }
                 return true;
-            p->mItemCount += pItem->mItemCount;
-            if (mMaxItemCountPerItem != -1 && (int)p->mItemCount > mMaxItemCountPerItem) {
-                pItem->mItemCount += mMaxItemCountPerItem - p->mItemCount;
-                p->mItemCount = mMaxItemCountPerItem;
             }
-            return true;
         }
-    }
-    if (pItem->mItemType == kItemNone || pItem->mItemType == kItemPlant || pItem->mItemType == kItemSentient ||
-        pItem->mItemType == kItemTradingObject || pItem->mItemType == kItemMultiDeliveryObject) {
-        if (pResource != 0) {
-            if (!CargoSlotIsFree(pResource))
-                return false;
-            pItem->mpCargoSlot = pResource;
-        } else {
-            cSpaceInventoryItem* pOut;
-            if (!GetFreeCargoSlot(pOut))
-                return false;
-            pItem->mpCargoSlot = pOut;
-        }
-    }
-    if (bAdd) {
-        ItemPtrRef ref(pItem);
-        if (mInventoryItems.mpEnd < mInventoryItems.mpCapacity) {
-            AutoRefCount<cSpaceInventoryItem>* pSlot = (AutoRefCount<cSpaceInventoryItem>*)mInventoryItems.mpEnd++;
-            if (pSlot) {
-                pSlot->mpObject = pItem;
-                pItem->AddRef();
+        if (pItem->mItemType == kItemNone || pItem->mItemType == kItemPlant || pItem->mItemType == kItemSentient ||
+            pItem->mItemType == kItemTradingObject || pItem->mItemType == kItemMultiDeliveryObject) {
+            if (pResource) {
+                if (CargoSlotIsFree(pResource))
+                    pItem->mpCargoSlot = pResource;
+                else
+                    return false;
+            } else {
+                if (GetFreeCargoSlot(pResource))
+                    pItem->mpCargoSlot = pResource;
+                else
+                    return false;
             }
-        } else {
-            mInventoryItems.InsertAt(mInventoryItems.mpEnd, &ref);
         }
-        ref.mpObject->Release();
-        if (mMaxItemCountPerItem != -1 && (int)pItem->mItemCount > mMaxItemCountPerItem)
-            pItem->mItemCount = mMaxItemCountPerItem;
-        if (pItem->mItemType == kItemNone)
-            ba5650::FUN_00ba57f0((int*)&pItem->GetItemID(), 3);
-        else if (pItem->mItemType == kItemPlant)
-            ba5650::FUN_00ba5650((int*)&pItem->GetItemID(), 3);
+        if (bAdd) {
+            mInventoryItems.push_back(EA::AutoRefCount<cSpaceInventoryItem>(pItem));
+            if (mMaxItemCountPerItem != -1 && (int)pItem->mItemCount > mMaxItemCountPerItem)
+                pItem->mItemCount = mMaxItemCountPerItem;
+            switch (pItem->mItemType) {
+            case kItemNone:
+                ba5650::FUN_00ba57f0((int*)&pItem->GetItemID(), 3);
+                break;
+            case kItemPlant:
+                ba5650::FUN_00ba5650((int*)&pItem->GetItemID(), 3);
+                break;
+            }
+        }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x00c88310

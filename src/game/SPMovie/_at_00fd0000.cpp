@@ -63,7 +63,9 @@ struct Vp6Ctx
     u32  mPredBaseC4;           // +0xc4
     u32  mPredBaseC8;           // +0xc8
     u32  mPredBaseCC;           // +0xcc
-    u32  padd0[(0x158 - 0xd0) / 4];  // +0xd0
+    u32  padd0[(0x10c - 0xd0) / 4];  // +0xd0
+    u32  mBitReader[6];         // +0x10c (a BitState)
+    u32  pad124[(0x158 - 0x124) / 4]; // +0x124
     u32  mWidth158;             // +0x158
     u32  mWidth15c;             // +0x15c
     u32  mSpans160;             // +0x160
@@ -78,9 +80,17 @@ struct Vp6Ctx
     u8   mQuant330;             // +0x330
     u8   pad331[(0x350 - 0x331)];
     u32  mCoeff350;             // +0x350
+    u32  pad354;                // +0x354
     u32  mRows358;              // +0x358
-    u8   pad35c[(0x3b62 - 0x35c)];
+    u8   pad35c[(0x37a0 - 0x35c)];
+    u8   mVectorDct[2];         // +0x37a0 (per component: x, y)
+    u8   mVectorSig[2];         // +0x37a2
+    u8   mVectorPdi[2][7];      // +0x37a4 short-vector tree probabilities
+    u8   mVectorFdv[2][8];      // +0x37b2 long-vector bit probabilities
+    u8   pad37c2[(0x3b62 - 0x37c2)];
     u8   mDecode3b62;           // +0x3b62
+
+    BitState* Bits() { return (BitState*)mBitReader; }
 };
 
 // Callees and tables used by the reconstruction driver and the pixel filters.
@@ -828,7 +838,7 @@ extern unsigned char DAT_014936d0[];
 // Bitstream reader helpers used by the audio-frame decoder (s00fd36c0).
 void FUN_00fd3e90(int);
 void FUN_00fd4170(int);
-void FUN_00fd4340(int, unsigned char);
+void FUN_00fd4340(Vp6Ctx*, unsigned char);
 
 // Frame-header / buffer helpers used by the VP6 setup decoder (s00fd45f0).
 extern "C" unsigned char g_01492cf0[];
@@ -848,9 +858,7 @@ extern const unsigned char DAT_01492544[];
 extern const int DAT_01492600[];
 extern const unsigned char DAT_01492708[];
 extern const int DAT_01492ac8[20];
-extern const unsigned char DAT_01492b19[];
-extern const unsigned char DAT_01492b1a[];
-extern const unsigned char DAT_01492b21[];
+extern const u8 DAT_01492b18[2][17];      // motion-vector update-flag probabilities, per component
 extern const unsigned short DAT_01492b48;
 extern const unsigned short DAT_01492b5c;
 extern const unsigned short DAT_01492b60;
@@ -1610,7 +1618,7 @@ __declspec(noinline) void FUN_00fd3c10(int p)
     else
     {
         FUN_00fd4170(p);
-        FUN_00fd4340(p, *(unsigned char*)(p + 0x3b62));
+        FUN_00fd4340((Vp6Ctx*)p, *(unsigned char*)(p + 0x3b62));
         *(int*)(p + 0x1a0) = 0;
     }
 
@@ -1804,97 +1812,42 @@ void FUN_00fd4170(int p)
     FUN_00fd3e90(p);
 }
 
-// @ 0x00fd4340
-void FUN_00fd4340(int p, unsigned char mode)
+// Reads one 7-bit model probability: doubled, and never zero.
+static inline void ReadVectorProb(BitState* bits, u8& prob)
 {
-    int* s = (int*)(p + 0x10c);
-    int i = 0;
-    const unsigned char* t = DAT_01492b19;
+    unsigned int value = 0;
+    for (int k = 6; k >= 0; k--)
+        value |= (unsigned int)DecodeBitProb(bits) << k;
+    u8 doubled = (u8)(value * 2);
+    prob = doubled;
+    if (doubled == 0)
+        prob = 1;
+}
 
-    (void)mode;
-
-    do
+// @ 0x00fd4340
+void FUN_00fd4340(Vp6Ctx* ctx, unsigned char /*mode*/)
+{
+    // Each component (x, y) has 17 update-flag probabilities: sig, dct, 7 pdi, 8 fdv.
+    for (int i = 0; i < 2; i++)
     {
-        if (DecodeBit((BitState *)((int)s), t[-1]) != 0)
-        {
-            unsigned int v = 0;
-            int k;
-            for (k = 6; k >= 0; k--)
-                v |= (unsigned int)FUN_00fcef80((int)s) << k;
-            unsigned char c = (unsigned char)(v * 2);
-            *(unsigned char*)(i + 0x37a2 + p) = c;
-            if (c == 0)
-                *(unsigned char*)(i + 0x37a2 + p) = 1;
-        }
-        if (DecodeBit((BitState *)((int)s), t[0]) != 0)
-        {
-            unsigned int v = 0;
-            int k;
-            for (k = 6; k >= 0; k--)
-                v |= (unsigned int)FUN_00fcef80((int)s) << k;
-            unsigned char c = (unsigned char)(v * 2);
-            *(unsigned char*)(i + 0x37a0 + p) = c;
-            if (c == 0)
-                *(unsigned char*)(i + 0x37a0 + p) = 1;
-        }
-        t += 0x11;
-        i++;
-    } while (t < DAT_01492b19 + 0x22);
-
-    {
-        unsigned char* d = (unsigned char*)(p + 0x37a4);
-        const unsigned char* base = DAT_01492b1a;
-        do
-        {
-            int j = 0;
-            const unsigned char* src = base;
-            do
-            {
-                if (DecodeBit((BitState *)((int)s), *src) != 0)
-                {
-                    unsigned int v = 0;
-                    int k;
-                    for (k = 6; k >= 0; k--)
-                        v |= (unsigned int)FUN_00fcef80((int)s) << k;
-                    unsigned char c = (unsigned char)(v * 2);
-                    d[j] = c;
-                    if (c == 0)
-                        d[j] = 1;
-                }
-                j++;
-                src++;
-            } while (j < 7);
-            d += 7;
-            base += 0x11;
-        } while (base < DAT_01492b19 + 0x23);
+        if (DecodeBit(ctx->Bits(), DAT_01492b18[i][0]) != 0)
+            ReadVectorProb(ctx->Bits(), ctx->mVectorSig[i]);
+        if (DecodeBit(ctx->Bits(), DAT_01492b18[i][1]) != 0)
+            ReadVectorProb(ctx->Bits(), ctx->mVectorDct[i]);
     }
-
+    for (int i = 0; i < 2; i++)
     {
-        unsigned char* d = (unsigned char*)(p + 0x37b2);
-        const unsigned char* base = DAT_01492b21;
-        do
-        {
-            int j = 0;
-            const unsigned char* src = base;
-            do
-            {
-                if (DecodeBit((BitState *)((int)s), *src) != 0)
-                {
-                    unsigned int v = 0;
-                    int k;
-                    for (k = 6; k >= 0; k--)
-                        v |= (unsigned int)FUN_00fcef80((int)s) << k;
-                    unsigned char c = (unsigned char)(v * 2);
-                    d[j] = c;
-                    if (c == 0)
-                        d[j] = 1;
-                }
-                j++;
-                src++;
-            } while (j < 8);
-            d += 8;
-            base += 0x11;
-        } while (base < DAT_01492b19 + 0x2a);
+        int update = 2;
+        for (unsigned int j = 0; j < 7; j++, update++)
+            if (DecodeBit(ctx->Bits(), DAT_01492b18[i][update]) != 0)
+                ReadVectorProb(ctx->Bits(), ctx->mVectorPdi[i][j]);
+    }
+    for (int i = 0; i < 2; i++)
+    {
+        int update = 9;
+        for (unsigned int j = 0; j < 8; j++, update++)
+            if (DecodeBit(ctx->Bits(), DAT_01492b18[i][update]) != 0)
+                ReadVectorProb(ctx->Bits(), ctx->mVectorFdv[i][j]);
     }
 }
 

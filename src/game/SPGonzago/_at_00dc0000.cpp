@@ -51,6 +51,7 @@ extern "C" void* GetBestUFOTarget(void*, unsigned, int);     // 0x0102bc90
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 #include "SP/StimulusUtil.h"
+#include "SP/GameDataListOf.h"
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT * CreateGameDataVector();
 int GetSetting1();
@@ -1809,6 +1810,7 @@ struct NounList_00dc3f10 {
     int size() const { return (int)(mpEnd - mpBegin); }
     Noun_00dc3f10* operator[](int i) const { return mpBegin[i]; }
 };
+namespace SP { class cSPPlanetaryArtifact; class cSPGameDataUFO; }
 inline float Distance_00dc3f10(Spatial_00dc3f10& a, Spatial_00dc3f10& b)
 {
     const Vec3_00dc3f10 offset = a.GetPosition() - b.GetPosition();
@@ -1829,15 +1831,15 @@ __forceinline bool IsTaken_00dc3f10(const NounList_00dc3f10& others, void* self,
 double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
 {
     cGameNounManager* const manager = NounManager_s00dc_3940();
-    const NounList_00dc3f10& nouns = (const NounList_00dc3f10&)manager->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42)->mData;
+    const NounList_00dc3f10& nouns = (const NounList_00dc3f10&)manager->GetGameDataVector((void*)&SP::GameDataListOf<SP::cSPPlanetaryArtifact>::Create, (void*)&SP::GameDataListOf<SP::cSPPlanetaryArtifact>::Clear, (void*)&FUN_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42)->mData;
     Noun_00dc3f10* nearest = 0;
-    float nearestDistance = k3f10_near;
     const int count = nouns.size();
+    float nearestDistance = k3f10_near;
     for (int i = 0; i < count; i++) {
         if (nouns[i]->mState == 4) {
             const float distance = Distance_00dc3f10(nouns[i]->mSpatial, ((Noun_00dc3f10*)self)->mSpatial);
             if (nearestDistance >= distance) {
-                const NounList_00dc3f10& others = (const NounList_00dc3f10&)manager->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc)->mData;
+                const NounList_00dc3f10& others = (const NounList_00dc3f10&)manager->GetGameDataVector((void*)&SP::GameDataListOf<SP::cSPGameDataUFO>::Create, (void*)&SP::GameDataListOf<SP::cSPGameDataUFO>::Clear, (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc)->mData;
                 if (!IsTaken_00dc3f10(others, self, nouns, i)) {
                     nearest = nouns[i];
                     nearestDistance = distance;

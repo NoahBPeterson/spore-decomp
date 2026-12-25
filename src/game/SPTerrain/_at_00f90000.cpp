@@ -15,6 +15,7 @@
 #include "cSPTransform.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "EA/ResourceMan/Key.h"
 #include "SP/cDirectPropertyList.h"
 #include "cSPColorRGBA.h"
 extern EA::Random::RandomLinearCongruential sRandom;   // 0x016778dc
@@ -105,9 +106,9 @@ extern "C" int   FUN_008380b0(void*, const char*);
 extern "C" void* FUN_0068d840(void*, const wchar16*, int, int);
 extern "C" void  FUN_00a6fd40(void*, void*, int, void*, int);
 extern "C" int   FUN_0013cc50c(const wchar16*, const wchar16*);
-extern "C" int   FUN_006a0ae0(void*, int, void*, void*);
-extern "C" void  FUN_006a0c30(void*, int, void*, void*);
-extern "C" void  FUN_006a0840(void*, int, void*, void*);
+extern "C" bool  FUN_006a0ae0(const SP::cPropertyList* list, uint32_t id, int* count, EA::ResourceMan::Key** keys);   // GetPropertyAsKeyArray
+extern "C" bool  FUN_006a0c30(const SP::cPropertyList* list, uint32_t id, int* count, cSPTransform** transforms);       // GetPropertyAsTransformArray
+extern "C" bool  FUN_006a0840(const SP::cPropertyList* list, uint32_t id, int* count, uint32_t** values);               // GetPropertyAsUint32Array
 struct PtrVec {
     void* mpBegin;
     void* mpEnd;
@@ -189,54 +190,77 @@ extern "C" int __fastcall FUN_00f94f80(int self, int)
     return 1;
 }
 
+// The property ids of a terrain script, one row per script type: effect keys, transforms, durations, random seeds,
+// effect parameters, terrain editor depths (the second type has no depths).
+extern const uint32_t g_15b1028[2][6];              // 0x015b1028
+
+// Plays the effects a terrain script's property list names, one after the other.
+struct cTerrainScriptEffect {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void Finish(int v);                     // +0x0c
+    void ApplyEffect(float dt, void* a, void* b);   // 0x00f955f0
+    void FUN_00f95540();                            // 0x00f95540
+    void FUN_00f94fa0();                            // 0x00f94fa0
+
+    char pad04[0x20 - 0x04];
+    int mCurrentEffect;                             // +0x20
+    char pad24[0xbc - 0x24];
+    SP::cPropertyList* mpProperties;                // +0xbc
+    int mPropertiesModificationCount;               // +0xc0
+    int mEffectCount;                               // +0xc4
+    EA::ResourceMan::Key* mpEffectKeys;             // +0xc8
+    cSPTransform* mpTransforms;                     // +0xcc
+    float* mpDurations;                             // +0xd0
+    uint32_t* mpRandomSeeds;                        // +0xd4
+    float* mpEffectParams;                          // +0xd8
+    float* mpEditorDepths;                          // +0xdc
+    int mScriptType;                                // +0xe0
+};
+
 // @ 0x00f94fa0
-extern "C" __declspec(noinline) void __fastcall FUN_00f94fa0(int* self)
+// Reads the script's arrays from its property list again. An array whose length is not the number of effects is dropped.
+extern "C" void __fastcall FUN_00f94fa0(cTerrainScriptEffect* self)
 {
-    int model = self[0x2f];
-    int* vecHead = self + 0x31;
-    self[0x32] = 0;
-    *vecHead = 0;
-    self[0x33] = 0;
-    self[0x34] = 0;
-    self[0x35] = 0;
-    self[0x36] = 0;
-    self[0x37] = 0;
+    SP::cPropertyList* properties = self->mpProperties;
+    self->mpEffectKeys = 0;
+    self->mEffectCount = 0;
+    self->mpTransforms = 0;
+    self->mpDurations = 0;
+    self->mpRandomSeeds = 0;
+    self->mpEffectParams = 0;
+    self->mpEditorDepths = 0;
 
-    int mc = 0;
-    if (*(int*)(model + 0x30))
-        mc = ((SP::cPropertyList*)*(void**)(model + 0x30))->GetModificationCount();
-    self[0x30] = *(int*)(model + 0x34) + mc;
+    self->mPropertiesModificationCount = properties->mModificationCount
+        + (properties->mParent ? properties->mParent->GetModificationCount() : 0);
 
-    int off = self[0x38] * 0x18;
-    int* table = (int*)((char*)0x15b1028 + off);
-    FUN_006a0ae0((void*)model, table[0], vecHead, self + 0x32);
+    const uint32_t* propertyIDs = g_15b1028[self->mScriptType];
+    FUN_006a0ae0(properties, propertyIDs[0], &self->mEffectCount, &self->mpEffectKeys);
 
-    int* local = self;
-    local = (int*)0;
-    FUN_006a0c30((void*)self[0x2f], table[1], &local, self + 0x33);
-    if (local != (int*)*vecHead)
-        self[0x33] = 0;
+    int count = 0;
+    FUN_006a0c30(self->mpProperties, propertyIDs[1], &count, &self->mpTransforms);
+    if (count != self->mEffectCount)
+        self->mpTransforms = 0;
 
-    SP::GetPropertyAsFloatArray((const SP::cPropertyList *)((void*)self[0x2f]), table[2], (int *)&local, (float **)(self + 0x34));
-    if (local != (int*)*vecHead)
-        self[0x34] = 0;
+    SP::GetPropertyAsFloatArray(self->mpProperties, propertyIDs[2], &count, &self->mpDurations);
+    if (count != self->mEffectCount)
+        self->mpDurations = 0;
 
-    FUN_006a0840((void*)self[0x2f], table[3], &local, self + 0x35);
-    if (local != (int*)*vecHead)
-        self[0x35] = 0;
+    FUN_006a0840(self->mpProperties, propertyIDs[3], &count, &self->mpRandomSeeds);
+    if (count != self->mEffectCount)
+        self->mpRandomSeeds = 0;
 
-    SP::GetPropertyAsFloatArray((const SP::cPropertyList *)((void*)self[0x2f]), table[4], (int *)&local, (float **)(self + 0x36));
-    if (local != (int*)*vecHead)
-        self[0x36] = 0;
+    SP::GetPropertyAsFloatArray(self->mpProperties, propertyIDs[4], &count, &self->mpEffectParams);
+    if (count != self->mEffectCount)
+        self->mpEffectParams = 0;
 
-    if (self[0x38] == 0) {
-        SP::GetPropertyAsFloatArray((const SP::cPropertyList *)((void*)self[0x2f]), table[5], (int *)&local, (float **)(self + 0x37));
-        if (local != (int*)*vecHead)
-            self[0x37] = 0;
+    if (self->mScriptType == 0) {
+        SP::GetPropertyAsFloatArray(self->mpProperties, propertyIDs[5], &count, &self->mpEditorDepths);
+        if (count != self->mEffectCount)
+            self->mpEditorDepths = 0;
     }
 
-    if (self[8] != 0 && (int)*vecHead <= self[8])
-        ((FnVI)(*(void***)self)[0xc / 4])(self, 1);
+    if (self->mCurrentEffect != 0 && self->mEffectCount <= self->mCurrentEffect)
+        self->Finish(1);
 }
 
 // @ 0x00f95150
@@ -269,7 +293,7 @@ extern "C" void __fastcall FUN_00f95150(char* self, int, int a2, int a3, int a4)
         old->Release();
     }
     if (pm->GetPropertyList(*(int*)(*(int*)(self + 0xc) + 0xc), *(int*)(*(int*)(self + 0xc) + 0x14), slot))
-        FUN_00f94fa0((int*)self);
+        FUN_00f94fa0((cTerrainScriptEffect*)self);
 }
 
 // @ 0x00f951e0
@@ -318,7 +342,7 @@ extern "C" bool __fastcall FUN_00f95230(char* self, int, int code, int* desc, in
         old->Release();
     }
     if (pm->GetPropertyList(desc[0], desc[1], slot))
-        FUN_00f94fa0((int*)self);
+        FUN_00f94fa0((cTerrainScriptEffect*)self);
     return true;
 }
 
@@ -646,13 +670,8 @@ struct cEffectScript {
     unsigned mFlags;                                // +0x08
 };
 
-struct cTerrainScriptEffect {
-    virtual void v00(); virtual void v04(); virtual void v08();
-    virtual void Finish(int v);                     // +0x0c
-    void ApplyEffect(float dt, void* a, void* b);   // 0x00f955f0
-    void FUN_00f95540() { ::FUN_00f95540((Owner_s00f95540*)this); }   // 0x00f95540
-    void FUN_00f94fa0() { ::FUN_00f94fa0((int*)this); }               // 0x00f94fa0
-};
+inline void cTerrainScriptEffect::FUN_00f95540() { ::FUN_00f95540((Owner_s00f95540*)this); }
+inline void cTerrainScriptEffect::FUN_00f94fa0() { ::FUN_00f94fa0(this); }
 
 // the 11 cTerrainOverlay instances RegisterTerrainOverlays() initialises (one name per base address)
 extern char g_16fec00[];   // 0x016fec00

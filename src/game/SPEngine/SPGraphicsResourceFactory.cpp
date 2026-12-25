@@ -55,6 +55,7 @@
 #include "SP/Accessor.h"
 #include "SPGonzago/SPBlobShadow.h"
 #include "cSPUILayeredObject.h"
+#include "atomic_helpers.h"
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
     void push_back(Triple_004e19a0 const&);  // 0x004e19a0
@@ -401,8 +402,7 @@ struct HandlePair {
         const unsigned __int64 expected = AtomicRead64((volatile unsigned __int64*)&old);
         const unsigned __int64 desired =
             ((expected & 0xffffffff00000000ui64) | (__int64)(int)node) + 0x100000000ui64;
-        return _InterlockedCompareExchange64((volatile __int64*)this, (__int64)desired, (__int64)expected)
-            == (__int64)expected;
+        return AtomicSetIfEqual64((volatile unsigned __int64*)this, desired, expected);
     }
 };
 struct HandleNode {

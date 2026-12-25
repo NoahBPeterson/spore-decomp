@@ -1,3 +1,2 @@
 00fd36c0 1122 /O2 /MD /Gy /TP; difftest FAIL (17 valid, 63.9% cov; first mismatch is the returned byte, ours 0x00 vs orig 0x3f): ours 1322 vs 1359 bytes, large inlined range-decoder loop, block layout and register pressure differ
 00fd3e90 467 regalloc: behaviour fixed 2026-12-10 (the row pointer pbVar4, not pbVar5, feeds the first division; the output pointer is restarted for each outer row, advancing by 9 only); emulator PASS. flags /O2 /MD /Gy /TP; frame and divisor temporaries differ
-00fd4340 263 /O2 /MD /Gy /TP; difftest WEAK PASS (150 valid, 75.9% cov; values agree): ours 490 vs 467 bytes, the 7/8-wide inner loops are strength-reduced to base-minus-index form and one extra stack local is allocated

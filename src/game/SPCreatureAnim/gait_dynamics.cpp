@@ -3259,7 +3259,7 @@ struct Bone { uint32_t pad[0x43]; float x, y, z; uint32_t pad2[(0x1f8 - 0x10c - 
 struct Waypoint {                  // 0x30 bytes
     WaypointInfo* info;            // +0x00
     Bone** bone;                   // +0x04
-    float x, y, z;                 // +0x08
+    cSPVector3 mPosition;          // +0x08
     uint32_t pad14[(0x24 - 0x14) / 4];
     float mWeightA;                // +0x24
     float mWeightB;                // +0x28
@@ -4098,13 +4098,13 @@ float __stdcall DistanceBetween(WaypointList* v, Waypoint* cur, bool useScale)
     float after = 0.0f;
     for (int i = idx - 1; i >= 0; --i) {
         Waypoint* w = &begin[i];
-        if (w->info->mFlag != 0 || i == 0 || w->z < cur->z) {
+        if (w->info->mFlag != 0 || i == 0 || w->mPosition.z < cur->mPosition.z) {
             if (useScale) {
-                before = w->z * kWaypointScale;
+                before = w->mPosition.z * kWaypointScale;
             } else {
-                float dx = cur->x - w->x;
-                float dy = cur->y - w->y;
-                float dz = cur->z - w->z;
+                float dx = cur->mPosition.x - w->mPosition.x;
+                float dy = cur->mPosition.y - w->mPosition.y;
+                float dz = cur->mPosition.z - w->mPosition.z;
                 dy = Reload(dy);   // the original rounds dy/dz to float (SSE subss + spill) but keeps dx on the x87 stack
                 dz = Reload(dz);
                 before = Sqrt(dy * dy + dz * dz + dx * dx);
@@ -4114,13 +4114,13 @@ float __stdcall DistanceBetween(WaypointList* v, Waypoint* cur, bool useScale)
     }
     for (int i = idx + 1; i < count; ++i) {
         Waypoint* w = &begin[i];
-        if (w->info->mFlag != 0 || i == count - 1 || w->z < cur->z) {
+        if (w->info->mFlag != 0 || i == count - 1 || w->mPosition.z < cur->mPosition.z) {
             if (useScale) {
-                after = w->z * kWaypointScale;
+                after = w->mPosition.z * kWaypointScale;
             } else {
-                float dx = cur->x - w->x;
-                float dy = cur->y - w->y;
-                float dz = cur->z - w->z;
+                float dx = cur->mPosition.x - w->mPosition.x;
+                float dy = cur->mPosition.y - w->mPosition.y;
+                float dz = cur->mPosition.z - w->mPosition.z;
                 dy = Reload(dy);
                 dz = Reload(dz);
                 after = Sqrt(dx * dx + dy * dy + dz * dz);
@@ -4140,9 +4140,9 @@ float __stdcall DistanceBetween(WaypointList* v, Waypoint* cur, bool useScale)
 // @ 0x009d2b90
 float PathSection::ComputeLength(WaypointList* v, Waypoint* a, Waypoint* b)
 {
-    double dx = (double)a->x - b->x;   // x87, never rounded to float
-    float dy = a->y - b->y;
-    float dz = a->z - b->z;
+    double dx = (double)a->mPosition.x - b->mPosition.x;   // x87, never rounded to float
+    float dy = a->mPosition.y - b->mPosition.y;
+    float dz = a->mPosition.z - b->mPosition.z;
     dy = Reload(dy);   // dy/dz rounded to float (SSE in the original), dx stays on the x87 stack
     dz = Reload(dz);
     float total = 0.0f;
@@ -4167,30 +4167,25 @@ float PathSection::ComputeLength(WaypointList* v, Waypoint* a, Waypoint* b)
     return (float)sqrt(dy * dy + dz * dz + dx * dx) * kBlendFar + total * kBlendNear;
 }
 
-// @ 0x009d2c80
+// Distance between two positions on the ground plane.
+static __forceinline float DistanceXY(const cSPVector3& p, const cSPVector3& q)
+{
+    float dx = p.x - q.x;
+    float dy = p.y - q.y;
+    return Sqrt(dx * dx + dy * dy);
+}
+
+// @ 0x009d2c80  blends each waypoint between the section's ends by how much closer it is to b than to a
 void PathSection::AssignWeights(WaypointList* v, Waypoint* a, Waypoint* b)
 {
-    float dx = a->x - b->x;
-    float dy = a->y - b->y;
+    float length = DistanceXY(a->mPosition, b->mPosition);
     a->mWeightA = 0.0f;
     a->mWeightB = 0.0f;
     a->mWeightC = 1.0f;
-    float len = Sqrt(dy * dy + dx * dx);
     for (uint32_t i = mStart + 1; i < mEnd; ++i) {
         Waypoint* p = &v->mBegin[i];
-        float inv = 1.0f / len;
-        float ax = p->x - a->x;
-        float bx = p->x - b->x;
-        float ay = p->y - a->y;
-        float by = p->y - b->y;
-        float t = ((Sqrt(ay * ay + ax * ax) - Sqrt(by * by + bx * bx)) * inv + 1.0f) * 0.5f;
-        // NaN (a == b) clamps to 0: the original tests 0 < t first
-        if (0.0f < t) {
-            if (1.0f < t)
-                t = 1.0f;
-        } else {
-            t = 0.0f;
-        }
+        float difference = DistanceXY(p->mPosition, a->mPosition) - DistanceXY(p->mPosition, b->mPosition);
+        float t = ClampFloat((difference / length + 1.0f) * 0.5f, 0.0f, 1.0f);
         p->mWeightA = t;
         p->mWeightB = Sin(t * 3.1415927f);
         p->mWeightC = Cos(t * 3.1415927f);

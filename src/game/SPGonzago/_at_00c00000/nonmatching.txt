@@ -11,7 +11,6 @@
 00c03c90 0  other: moved from match/slices/s00c035f0/s00c035f0.cpp
 00c03d60 0  other: moved from match/slices/s00c035f0/s00c035f0.cpp
 00c03f90 0  other: moved from match/slices/s00c035f0/s00c035f0.cpp
-00c04010 126 layout: W4 12-16: 41 lines down to 16 (best in W4 scratch 00c04010_best.cpp). Fix: drop the cached prof local and re-read *(this+0xb20) at each use. Retail reloads edi=[esi+0xb20] after the calls in each branch, and only the comparison uses it before. Left: only the stack-slot swap of local_8 and local_4 (retail has local_8 at the lower slot). Unchanged by declaration order, return operand order, or a sum temp
 00c037c0 0  other: moved from match/slices/s00c035f0/s00c035f0.cpp
 00c042e0 537 non-byte-exact; animation-string switch (herd+0x15c cases 1/7/9/0xb, 0xb58 bit 8/9 and bit 0x4000 paths) and the per-game-mode flag-OR writes to [b4c+0x5fc] differ in block order and vtable-slot load shape; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include; equiv UNSUPPORTED (0/400 inputs valid: fault(read)=247, fault(write)=72, fault(pool-limit)=67)
 00c05810   477  Simulator::cSPCreatureBase::func58h: complete; equiv UNSUPPORTED (13 unresolved callees); 64-bit timer compare and vtable slot dispatch schedules differ; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

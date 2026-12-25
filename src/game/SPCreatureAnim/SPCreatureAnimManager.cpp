@@ -10380,11 +10380,12 @@ void AnimCommandB::OnEndBlock(char flag)
     float scale = 1.0f;
     if (mpContext->mF4c > 0.0f) scale = 1.0f / mpContext->mF4c;
     uint n = mpContext->mEntry.subs.size();
-    float prev = 0.0f;
+    // turn each choice's weight into the running total of the normalised weights
+    float total = 0.0f;
     for (uint i = 0; i < n; i++) {
-        float v = mpContext->mEntry.subs.mpBegin[i].f14 * scale + prev;
-        mpContext->mEntry.subs.mpBegin[i].f14 = v;
-        prev = v;
+        float weight = mpContext->mEntry.subs.mpBegin[i].f14 * scale;
+        mpContext->mEntry.subs.mpBegin[i].f14 = total + weight;
+        total += weight;
     }
     mpContext->mEntry.subs.mpEnd[-1].f14 = 1.0f;
     if (mpContext->mEntry.i28 == 4) {

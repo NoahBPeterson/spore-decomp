@@ -438,8 +438,8 @@ virtual void v0();
 virtual void v1();
   virtual bool Open(void* stream, void* arg);            // +8
   virtual bool Next();                                   // +0xc
-  virtual const void* GetPos(void* ctx);                 // +0x10
-  virtual void* GetLine(const void* pos);                // +0x14 (ctx -> pos)
+  virtual int GetLineNumber();                           // +0x10 (name inferred from the error callback's arguments)
+  virtual int GetColumnNumber();                         // +0x14 (likewise)
   const wchar_t* GetAttribute(const wchar_t* name);      // 0x00900720
   int            GetTokenType();                         // 0x00900660  (1 = element, 2 = end element)
   const wchar_t* GetName();                              // 0x00900690
@@ -476,7 +476,7 @@ struct XmlReaderState_s0099_afe0 {
   const void* vptr;                                      // +0
   char allocA[0x24];                                     // +4   StackAllocator mAllocator
   char allocB[0x24];                                     // +0x28 StackAllocator mTempAllocator
-  void (__cdecl* mErrorCallback)(uint32_t, void*);       // +0x4c
+  void (__cdecl* mErrorCallback)(uint32_t result, uint32_t sourcePath, int line, int column, void* context);   // +0x4c
   void* mpCallbackContext;                               // +0x50
   uint32_t mNextTempID;                                  // +0x54
   uint32_t mResult;                                      // +0x58
@@ -1313,17 +1313,17 @@ bool XmlReaderState_s0099_afe0::ReadBindings()
   }
   uint32_t handler = wcstoul(handlerStr, 0, 0);
   HandlerItem item;
-  for (IDataBinder** it = mBinders->begin; it != mBinders->end; ++it) {
+  for (IDataBinder** it = mBinders->begin; ; ++it) {
+    if (it == mBinders->end)
+      break;
     if ((*it)->GetHandler(handler, &item))
-      return ReadPropertyList(&item, &mLazyReferences);
+      return ReadPropertyList(&item, &mLazyReferences) ? true : false;
   }
+  // Report(0x2fc50008), inlined by retail here. The reader's +0x44 getter (its source path) is GetPropThemeID to the linker.
   mResult = 0x2fc50008;
-  if (mErrorCallback) {
-    XmlReader* r = mReader;
-    void* line = r->GetLine(mpCallbackContext);
-    const void* pos = r->GetPos(line);
-    mErrorCallback(mResult, (void*)(uintptr_t)((SP::cSPEditorPaintTheme*)pos)->GetPropThemeID());
-  }
+  if (mErrorCallback)
+    mErrorCallback(mResult, ((SP::cSPEditorPaintTheme*)mReader)->GetPropThemeID(), mReader->GetLineNumber(),
+                   mReader->GetColumnNumber(), mpCallbackContext);
   return false;
 }
 

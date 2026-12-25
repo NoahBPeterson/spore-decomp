@@ -6,12 +6,20 @@
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "cSPUILayout.h"
+#include "cSPVector3.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 extern "C" char g_13ec458[];
 extern "C" char vtbl_cEditorResource[];
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
+namespace SP { namespace Audio {
+struct cPlayerCityMusic_s00ea_d1a0 {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    bool LoadData(void*);  // 0x00eb0b70 (SP::Audio::cPlayerCityMusic::LoadData)
+}; } }
 struct cPlayerCityMusic_s00ea_cda0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetState(int);  // 0x00eacda0
 };
@@ -24,7 +32,6 @@ struct C_00ea4b40_s00ea26f0 {  // defined in SPGonzago/SPAudioCityMusicViewer.cp
     void FUN_00ea4b40();  // 0x00ea4b40
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-unsigned char __fastcall FUN_00eb0b70(void*, int, void*);  // 0x00eb0b70
 using EA::UTFWin::IWindow;
 using EA::UTFWin::IWinProc;
 
@@ -102,8 +109,13 @@ class cSPUILayout_s00ea_1900 : public cSPUILayout {
 public:
     void SetReloadCallback(void* pCallback, void* pOwner);  // 0x00810090 (cSPUILayout::SetReloadCallback)
 };
-class cSPAssetData : public IRefCounted {
+class AssetDataInterface {                  // SP::cISPAssetData's virtual interface (retail has a slot its header lacks)
 public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
     virtual void v14();
     virtual void v18();
     virtual void* GetMetadata();
@@ -115,16 +127,18 @@ public:
     virtual void v34();
     virtual void v38();
     virtual void v3c();
-    virtual IRefCounted* GetResourceKey(IRefCounted** ppOut, int a, int b, int c, int d);  // +0x40
+    virtual const EA::ResourceMan::Key& GetResourceKey();  // +0x40
+    EA::ResourceMan::Key mResourceKey;      // 0x04
 };
-struct Vec3_s00ea_1f90 { float mX, mY, mZ; };
+class cSPAssetData : public AssetDataInterface, public IRefCounted {  // reference counting interface at +0x10
+};
 class cPlayerCityMusic : public IRefCounted {
 public:
     virtual void v14();
     virtual void v18();
     virtual void v1c();
     virtual void v20();
-    virtual void SetPosition(Vec3_s00ea_1f90* pPos);  // +0x24
+    virtual void Start(const cSPVector3& position);  // +0x24
     void Play(bool bPlay);
     bool LoadData(void* pData);
     void PlayMelody(int a);
@@ -177,13 +191,6 @@ public:
 void* CenterWindowInRect(void* pLayout, void* pArea);
 extern "C" void SetWindowAreaToParent_00806bf0(IWindow* pWindow) throw(...);
 void ReloadCallback(cCityMusicLargeAssetView_s00ea_1900* pView, cSPUILayout_s00ea_1900* pLayout, bool bBind);
-class IResourceManager_s00ea_1f90 {
-public:
-    virtual void r00();
-    virtual void r04();
-    virtual void r08();
-    virtual bool Has(IRefCounted* pKey);  // +0x0c
-};
 void* GetResourceManager();
 bool IsMetadataValid(cSPAssetData* pData);
 struct cPlayerCityMusic_s00eb_0ea0 {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
@@ -552,45 +559,33 @@ void ReloadCallback(cCityMusicLargeAssetView_s00ea_1900* pView, cSPUILayout_s00e
         pView->ReleaseWindows();
 }
 
+// What EA::AutoRefCount<T>'s assignment does, for the members this class still declares as plain pointers.
+template <class T> inline void AssignRef(T*& slot, T* pObject)
+{
+    if (pObject != slot) {
+        T* const pOld = slot;
+        if (pObject != nullptr)
+            pObject->AddRef();
+        slot = pObject;
+        if (pOld != nullptr)
+            pOld->Release();
+    }
+}
+
 // @ 0x00ea1f90
 bool cCityMusicLargeAssetView_s00ea_1900::Show(IWindow* pParent, cSPAssetData* pData, int unused2, int unused3, int unused4)
 {
     mShown35 = 1;
-
-    cSPAssetData* pOldData = mpAssetData;
-    if (pData != pOldData) {
-        if (pData != nullptr)
-            pData->AddRef();
-        mpAssetData = pData;
-        if (pOldData != nullptr)
-            pOldData->Release();
-    }
-
-    IWindow* pOldParent = mpParentWindow;
-    if (pParent != pOldParent) {
-        if (pParent != nullptr)
-            pParent->AddRef();
-        mpParentWindow = pParent;
-        if (pOldParent != nullptr)
-            pOldParent->Release();
-    }
+    AssignRef(mpAssetData, pData);
+    AssignRef(mpParentWindow, pParent);
 
     InitLayout();
 
-    IRefCounted* pKey = nullptr;
-    IResourceManager_s00ea_1f90* pManager = (IResourceManager_s00ea_1f90*)SP::ResourceManager();
-    if (pKey != nullptr) {
-        IRefCounted* pTemp = pKey;
-        pKey = nullptr;
-        pTemp->Release();
-    }
-    if (pManager->Has(pData->GetResourceKey(&pKey, 0, 0, 0, 0))) {
-        FUN_00eb0b70(mpMusic, 0, pKey);
+    EA::AutoRefCount<EA::ResourceMan::Resource> pRes;
+    if (SP::ResourceManager()->GetResource(pData->GetResourceKey(), pRes.AsPPTypeParam(), 0, 0, 0, 0)) {
+        ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)mpMusic)->LoadData(pRes.mpObject);
         ((cPlayerCityMusic_s00ea_cda0*)mpMusic)->SetState(0x7b1e9d20);
-        Vec3_s00ea_1f90 pos = { 0.0f, 0.0f, 0.0f };
-        mpMusic->SetPosition(&pos);
+        mpMusic->Start(cSPVector3(0.0f, 0.0f, 0.0f));
     }
-    if (pKey != nullptr)
-        pKey->Release();
     return true;
 }

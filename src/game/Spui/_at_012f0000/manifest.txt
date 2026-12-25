@@ -34,3 +34,4 @@
 ../src/game/Spui/_at_012f0000.cpp  ?init_16519ac@@YAXXZ  012fff30  /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/Spui/_at_012f0000.cpp  ?init_1651994@@YAXXZ  012fff90  /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/Spui/_at_012f0000.cpp  ?init_16679d0@@YAXXZ  012fffc0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164e9f8@@YAXXZ  012fdc00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

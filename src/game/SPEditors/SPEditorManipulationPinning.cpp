@@ -854,18 +854,21 @@ void cSPEditorManipulationPinning::Init(const EA::AutoRefCount<RWXform>& block, 
     mOriginalParent = mBlock.mpObject->mParent;
     if (mBlock.mpObject->mEditorModel)
       mEffectScale = mBlock.mpObject->mEditorModel->GetScale() * 0.0625f;
-    const float nx = -mouseOffset.x;
-    const float ny = -mouseOffset.y;
-    const float nz = -mouseOffset.z;
+    // The inverse (transposed) rotation applied to the negated mouse offset.
+    cSPVector3 n(-mouseOffset.x, -mouseOffset.y, -mouseOffset.z);
     cSPMatrix3_s005b_1e30 invTmp;
     cSPMatrix3_s005b_1e30* inv = Matrix3_Transposed(&invTmp, block->mRot);
     const float* m = inv->m;
-    mMouseOffset3D.x = (m[6] * nz + m[3] * ny) + m[0] * nx;
-    mMouseOffset3D.y = (m[7] * nz + m[4] * ny) + m[1] * nx;
-    mMouseOffset3D.z = (m[8] * nz + m[5] * ny) + m[2] * nx;
+    cSPVector3 r(m[0] * n.x + m[3] * n.y + m[6] * n.z,
+                 m[1] * n.x + m[4] * n.y + m[7] * n.z,
+                 m[2] * n.x + m[5] * n.y + m[8] * n.z);
+    cSPVector3& offset = mMouseOffset3D;
+    offset.x = r.x;
+    offset.y = r.y;
+    offset.z = r.z;
     RWXform* b = mBlock.mpObject;
     if (b->mParent == 0)
-      b->SetVecC(GetBlockVecC(b));
+      ((m00437b00::RWXform*)b)->SetVecC(GetBlockVecC(b));
   }
   mUseOffset = true;
   mDidNotStack = true;
