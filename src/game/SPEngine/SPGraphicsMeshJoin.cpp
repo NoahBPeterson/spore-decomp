@@ -1804,12 +1804,33 @@ Chart68Copy* Chart68Copy::CopyChart68(const Chart68Copy& o)
     v50.CopyFrom(o.v50);
     return this;
 }
-// @ 0x00722010
-void __cdecl InitChartHash(ChartHash* this_)
+// eastl::vector's header declares no default constructor, so the vectors below are emptied by hand, in address order.
+template <class Vector>
+static __forceinline int EmptyVector(Vector& v)
 {
-    this_->mBuckets = 0;
-    this_->mCapacity = 0;
-    this_->mCount = 0;
+    v.mpBegin = 0;
+    v.mpEnd = 0;
+    v.mpCapacity = 0;
+    return 0;
+}
+
+// The owner empties mHeapEntries.
+inline SP::cHeap::cHeap() {}
+
+// @ 0x00722010 ??0cMeshClusterer@SP@@QAE@XZ
+cMeshClusterer::cMeshClusterer()
+    : mMeshData(),
+      mClusterIndices(EmptyVector(mClusterInfo), 0, 4, 0, false),
+      mNumClusterElements(0),
+      mClusterFaces(0, 0, 4, 0, false)
+{
+    mSection = 0;
+    EmptyVector(mFaceClusters);
+    EmptyVector(mDualEdges);
+    EmptyVector(mEdgeHeap.mHeapEntries);
+    mMaxError = -1.0f;
+    mNumClusters = 0;
+    mCostType = 0;
 }
 
 // @ 0x007220c0

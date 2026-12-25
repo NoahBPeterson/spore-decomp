@@ -373,8 +373,8 @@ struct S_00550840 { char pad[72]; char m; void* f(); };
 void* S_00550840::f() { return &m; }
 
 // @ 0x005508c0
-struct PollinatorAssetMetadata_s0055_08c0 { char pad[136]; unsigned f; inline unsigned In() const { return f; } unsigned GetSummary(); };
-unsigned PollinatorAssetMetadata_s0055_08c0::GetSummary() { return In(); }
+struct AssetMetadataSummary { char pad[136]; unsigned f; inline unsigned In() const { return f; } unsigned GetSummary(); };
+unsigned AssetMetadataSummary::GetSummary() { return In(); }
 
 // @ 0x00550970
 struct cThumbnail { char pad[116]; unsigned char b; unsigned char get(); };

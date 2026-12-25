@@ -195,3 +195,4 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_AREA_INTRUDERS_Decide@@YAMPAX@Z  00da9600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_SAVE_BUNDLE_Activate@@YA_NPAUcCitizen_00db1390@@HHHHPAXPAUcBundleStimulus@@@Z  00db10d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_RESET_TOOL_Tick@@YA_NPAUcSPCreatureBase_s00d9_bee0@@HHHHPAUCONJURE_FOOD_out@@@Z  00d9d5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8c40@@YAMPAVcSPCreatureBase@SP@@@Z  00da8c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

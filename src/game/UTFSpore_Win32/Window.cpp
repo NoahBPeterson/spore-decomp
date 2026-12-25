@@ -443,7 +443,7 @@ struct WindowLayout : public EA::UTFWin::WindowNode,      // +0x08..+0x27
   virtual ~WindowLayout();                                // 0x00962740
   virtual bool Init() = 0;                                    // slot 6
   virtual bool Shutdown();                                // 0x00961e80
-  virtual bool DoMessage();                               // 0x00960410
+  virtual bool DoMessage(EA::UTFWin::Message const& msg); // 0x00960410
   virtual bool OnRebuild(EA::UTFWin::RenderContext& rc);  // 0x00960310
 
   // IWindow virtual overrides (secondary base at +0x04)
@@ -1115,9 +1115,60 @@ bool WindowLayout::OnRebuild(EA::UTFWin::RenderContext& rc)
   return true;
 }
 
+// The messages a window answers itself, as its virtual DoMessage reads them (retail numbers the hit test and size
+// query one above the development build's EA::UTFWin::Message::Type).
+struct WindowMessage {
+  enum Type { kRebuild = 13, kHitTest = 20, kCalcSizeQuery = 22 };
+  EA::UTFWin::IWindow* mSrc;                       // +0x00
+  EA::UTFWin::IWindow* mDst;                       // +0x04
+  unsigned int mType;                              // +0x08
+  union {
+    struct { float mX, mY; } mHitTest;             // +0x0c
+    unsigned int mUnknown0c;                       // +0x0c, kCalcSizeQuery: answered only when 0
+  };
+  unsigned int mUnused14;                          // +0x14
+  union {
+    EA::UTFWin::RenderContext* mpRenderContext;    // +0x18, kRebuild
+    bool* mpHit;                                   // +0x18, kHitTest
+    EA::Point2DT<float>* mpSize;                   // +0x18, kCalcSizeQuery
+  };
+};
+// The two IDrawable query slots whose signatures the generated IDrawable.h cannot declare.
+class DrawableQueries {
+ public:
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual ~DrawableQueries() {}
+  virtual void* AsInterface(EA::COM::InterfaceId iid) = 0;
+  virtual void CreateRenderables(EA::UTFWin::RenderContext& rc, EA::RectT<float> const& area,
+                                 EA::UTFWin::DrawParams const& params) = 0;
+  virtual bool HitTest(EA::RectT<float> const& area, EA::Point2DT<int> const& point,
+                       EA::UTFWin::DrawParams const& params) const = 0;
+  virtual bool GetNaturalSize(EA::Point2DT<float>& size, unsigned int state, unsigned int index) const = 0;
+};
+
 // @ 0x00960410
-bool WindowLayout::DoMessage()
+bool WindowLayout::DoMessage(EA::UTFWin::Message const& msg)
 {
+  const WindowMessage& message = reinterpret_cast<const WindowMessage&>(msg);
+  if (message.mType == WindowMessage::kRebuild)
+    return OnRebuild(*message.mpRenderContext);
+  if (message.mType == WindowMessage::kCalcSizeQuery) {
+    DrawableQueries* const& drawable = reinterpret_cast<DrawableQueries* const&>(mpFillDrawable);
+    if (drawable != 0 && message.mUnknown0c == 0)
+      return drawable->GetNaturalSize(*message.mpSize, 0, 0);
+  } else if (message.mType == WindowMessage::kHitTest && mbDrawableRequiresHitTest) {
+    DrawableQueries* const& drawable = reinterpret_cast<DrawableQueries* const&>(mpFillDrawable);
+    if (drawable != 0) {
+      EA::UTFWin::DrawParams params = { 0, 0, 0, 0xffffffff };
+      DrawArea area(0.0f, 0.0f,
+                    mPhysicalArea.mRight - mPhysicalArea.mLeft,
+                    mPhysicalArea.mBottom - mPhysicalArea.mTop);
+      *message.mpHit = drawable->HitTest(area, EA::Point2DT<int>(static_cast<int>(message.mHitTest.mX),
+                                                                 static_cast<int>(message.mHitTest.mY)), params);
+      return true;
+    }
+  }
   return false;
 }
 

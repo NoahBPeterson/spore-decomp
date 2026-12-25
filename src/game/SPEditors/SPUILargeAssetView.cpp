@@ -15,6 +15,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Messaging/Server.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cSPSwatch.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 using EA::UTFWin::IWindow;
@@ -768,13 +769,13 @@ struct cSPUILargeAssetView_s0066_daf0 {
     bool mHasResource;                                      // +0xAB
     bool mIsEditable;                                       // +0xAC
     float mSwatchZoom;                                      // +0xB0
-    uint32_t field_b4;
+    uint32_t mPlayingAnimation;
     bool field_b8;
     uint32_t field_bc, field_c0, field_c4, field_c8, field_cc;
     void FUN_0066cbd0(bool isOnline);                       // 0x0066cbd0 (constructor body)
 
     __declspec(noinline) void UpdateDescription();         // 0066D280
-    void SetupAdventure();                                  // 0066C9E0
+    void PlayRandomAnimation();                             // 0x0066c9e0
     void LoadAssetViewLarge();
 };
 }
@@ -1057,9 +1058,51 @@ bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pDat
 void __fastcall FUN_0066c720(void* self)
 { (void)self; }
 
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
+
+// the animations a creature on a large card may play, by stage
+static const uint32_t kCellAnimations[2] = { 0x5da8e7d, 0x5dfdedd };
+static const uint32_t kCreatureAnimations[9] = {
+    0x4112345, 0x44d7f20, 0x411238e, 0x41123a5, 0x42dd0ee, 0x4330328, 0x519e1be, 0x4079874, 0x5df99c1 };
+static const uint32_t kTribeAnimations[9] = {
+    0x4112345, 0x44d7f20, 0x411238e, 0x41123a5, 0x5df9bef, 0x5dfcd7d, 0x4330317, 0x5418e2d, 0x519e1be };
+static const uint32_t kCivilizationAnimations[10] = {
+    0x4112345, 0x44d7f20, 0x411238e, 0x41123a5, 0x5dfd317, 0x5dfcd7d, 0x4330317, 0x5418e2d, 0x519e1be, 0x4ffa018 };
+static const uint32_t kSpaceAnimations[9] = {
+    0x4112345, 0x44d7f20, 0x411238e, 0x41123a5, 0x5dfd317, 0x4330317, 0x5418e2d, 0x4ffa018, 0x5dfdb89 };
+
 // @ 0x0066c9e0
-void __fastcall FUN_0066c9e0(void* self)
-{ (void)self; }
+// Plays a random animation that fits the kind of creature on the card.
+void SP::cSPUILargeAssetView_s0066_daf0::PlayRandomAnimation()
+{
+    if (!mAssetData || !mSwatch)
+        return;
+    uint32_t animation = 0x4112345;
+    switch (mAssetData->GetModelType()) {
+    case 0xdfad9f51:                                        // cell
+        animation = kCellAnimations[sMathRandom.RandomUint32Uniform(0x7fffffff) % 2];
+        break;
+    case 0x9ea3031a:                                        // creature
+        animation = kCreatureAnimations[sMathRandom.RandomUint32Uniform(0x7fffffff) % 9];
+        break;
+    case 0x372e2c04:                                        // tribe
+        animation = kTribeAnimations[sMathRandom.RandomUint32Uniform(0x7fffffff) % 9];
+        break;
+    case 0xccc35c46:                                        // civilization
+        animation = kCivilizationAnimations[sMathRandom.RandomUint32Uniform(0x7fffffff) % 10];
+        break;
+    case 0x4178b8e8:                                        // adventurer
+    case 0x65672ade:                                        // space
+        animation = kSpaceAnimations[sMathRandom.RandomUint32Uniform(0x7fffffff) % 9];
+        break;
+    case 0x37148141:
+    case 0xb8669ec9:
+    case 0xbcd73e89:
+        animation = 0x5da8e82;
+        break;
+    }
+    mPlayingAnimation = mSwatch->SetImage(animation, true);
+}
 
 // @ 0x0066cb70
 Cb70* Cb70::FUN_0066cb70(unsigned flags)
@@ -1127,7 +1170,7 @@ void SP::cSPUILargeAssetView_s0066_daf0::FUN_0066cbd0(bool isOnline)
     mHasResource = false;
     mIsEditable = false;
     mSwatchZoom = kHalf;
-    field_b4 = 0;
+    mPlayingAnimation = 0;
     field_b8 = false;
     field_bc = 0; field_c0 = 0; field_c4 = 0; field_c8 = 0; field_cc = 0;
 }
@@ -1736,7 +1779,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                     mWinRoot->SetCursorID(0x1002);
             }
             if (isAdventure)
-                SetupAdventure();
+                PlayRandomAnimation();
             ((IModelManager*)ModelManager())->SetPreviewModel(mSwatch->mModel.GetModel());
         }
     }

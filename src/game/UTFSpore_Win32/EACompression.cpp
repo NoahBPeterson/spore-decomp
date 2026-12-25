@@ -41,9 +41,84 @@ void EA::Util::WriteToBigEndian(void * dst, unsigned int value, int size)
 }  // namespace EA::Util
 
 // @ 0x0092c340
-int DecodeUnchecked(unsigned char* dst, unsigned hint, unsigned char* src)
+// RefPack::DecodeUnchecked: expands `src` into `dst` without bounds checks and returns the unpacked size.
+int DecodeUnchecked(unsigned char* dst, unsigned /*hint*/, unsigned char* src)
 {
-    (void)dst; (void)hint; (void)src; return 0;
+    const unsigned char* in = src;
+    unsigned char* out = dst;
+    int size = 0;
+    if (in) {
+        unsigned type = *in++;
+        type = (type << 8) + *in++;
+        if (type & 0x8000) {             // 4-byte sizes
+            if (type & 0x100)            // the packed size comes first
+                in += 4;
+            size = *in++;
+            size = (size << 8) + *in++;
+            size = (size << 8) + *in++;
+            size = (size << 8) + *in++;
+        } else {
+            if (type & 0x100)
+                in += 3;
+            size = *in++;
+            size = (size << 8) + *in++;
+            size = (size << 8) + *in++;
+        }
+
+        for (;;) {
+            const unsigned char first = *in++;
+            if (!(first & 0x80)) {       // short form: 2 bytes
+                const unsigned char second = *in++;
+                unsigned run = first & 3;
+                while (run--)
+                    *out++ = *in++;
+                const unsigned char* ref = out - 1 - second - ((first & 0x60) << 3);
+                run = ((first & 0x1c) >> 2) + 3 - 1;
+                do {
+                    *out++ = *ref++;
+                } while (run--);
+                continue;
+            }
+            if (!(first & 0x40)) {       // int form: 3 bytes
+                const unsigned char second = *in++;
+                const unsigned char third = *in++;
+                unsigned run = second >> 6;
+                while (run--)
+                    *out++ = *in++;
+                const unsigned char* ref = out - 1 - ((second & 0x3f) << 8) - third;
+                run = (first & 0x3f) + 4 - 1;
+                do {
+                    *out++ = *ref++;
+                } while (run--);
+                continue;
+            }
+            if (!(first & 0x20)) {       // very int form: 4 bytes
+                const unsigned char second = *in++;
+                const unsigned char third = *in++;
+                const unsigned char fourth = *in++;
+                unsigned run = first & 3;
+                while (run--)
+                    *out++ = *in++;
+                const unsigned char* ref = out - 1 - ((first & 0x10) >> 4 << 16) - (second << 8) - third;
+                run = ((first & 0x0c) >> 2 << 8) + fourth + 5 - 1;
+                do {
+                    *out++ = *ref++;
+                } while (run--);
+                continue;
+            }
+            unsigned run = ((first & 0x1f) << 2) + 4;    // literal run
+            if (run <= 112) {
+                while (run--)
+                    *out++ = *in++;
+                continue;
+            }
+            run = first & 3;             // end of data, with up to 3 literals
+            while (run--)
+                *out++ = *in++;
+            break;
+        }
+    }
+    return size;
 }
 
 // @ 0x0092c510

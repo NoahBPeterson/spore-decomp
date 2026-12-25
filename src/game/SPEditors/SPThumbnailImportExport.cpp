@@ -146,7 +146,7 @@ struct DequeIterator_s005f_8fe0 {
 }
 namespace eastl {
 template <typename T, typename Allocator, unsigned kDequeSubarraySize>
-struct DequeBase_s005f_8fe0 { private:
+struct DequeBase_s005f_7da0 { private:
  public:
   typedef DequeIterator_s005f_8fe0<T, Allocator, kDequeSubarraySize> iterator;
   T** mpPtrArray;         // +0x00
@@ -155,8 +155,8 @@ struct DequeBase_s005f_8fe0 { private:
   iterator mItEnd;        // +0x18
   Allocator mAllocator;   // +0x28
 
-  explicit DequeBase_s005f_8fe0(const Allocator& allocator_s005f_8fe0);
-  ~DequeBase_s005f_8fe0();
+  explicit DequeBase_s005f_7da0(const Allocator& allocator_s005f_8fe0);
+  ~DequeBase_s005f_7da0();
   T** DoAllocatePtrArray(size_t n) { return (T**)mAllocator.allocate(n * sizeof(T*)); }
   T* DoAllocateSubarray() { return (T*)mAllocator.allocate(kDequeSubarraySize * sizeof(T)); }
   void DoInit(size_t n);  // 0x005f8840
@@ -381,9 +381,10 @@ struct ISaveArea {
 };
 __forceinline ISaveArea* GetSaveArea(int id) { return (ISaveArea*)SP_GetSaveArea(id); }  // 0x006b1f90
 void __cdecl FixPath(WStr* s);           // 0x005f7970
-struct PathBuf {  // 0x0092fcc0
+namespace mig_0092f220 { struct FileWatcher_s0092f220 { short* Reset0(); }; }  // 0x0092fcc0 (the same code)
+struct PathBuf {
   char d[0x420];
-  PathBuf();
+  PathBuf() { reinterpret_cast<mig_0092f220::FileWatcher_s0092f220*>(this)->Reset0(); }
   bool AssignWImpl(const wchar_t* p);    // 0x00930da0 (ret 4)
   void SetNameImpl(const wchar_t* p, bool a);  // 0x00931100 (ret 8)
   const wchar_t* c_str();                // 0x00572590
@@ -1642,6 +1643,11 @@ class hashtable_s005f_c330 {
     mRehashPolicy.mnNextResize = 0;
   }
 
+  iterator begin() {
+    iterator i(mpBucketArray);
+    if (!i.mpNode) i.increment_bucket();
+    return i;
+  }
   iterator end() { return iterator(mpBucketArray + mnBucketCount); }
   __forceinline node_type* DoFindNode(node_type* pNode, const KeyT& k) {
     for (; pNode; pNode = pNode->mpNext)
@@ -1908,6 +1914,7 @@ struct KeyGuidMapX : SP::Thumbnail::KeyGuidMap_s005f_c330 {
 };
 }
 void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
+struct SetWStr_s005f_8fe0;
 struct cImportExportCtor : IHandlerBase8 {
   eastl::NameKeyMap_s005f_c330 mNameToKeyMap;             // +0x04
   eastl::KeyNameMap_s005f_c330 mKeyToNameMap;             // +0x24
@@ -1928,10 +1935,10 @@ struct cImportExportCtor : IHandlerBase8 {
   __forceinline bool CreateKey(EA::IO::FileStream* s, IN::ImpInfo* info, IN::IRefObj** pp) {  // 0x005fbb00
     return ((cImportExportEmbedded*)this)->ReadImportInfo(s, (ImportRead::ImportInfoData*)info, (ImportRead::IStream_s005f_b430**)pp);
   }
-  unsigned char ScanForImports();              // 0x005fd0a0
+  bool ScanForImports();                       // 0x005fd0a0
   bool Init(unsigned char useFirst);           // 0x005fd880
   bool ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut);   // 0x005fc330
-  bool ScanFolder(const void* a, void* b, void* c);   // 0x005fc9f0
+  bool ScanFolder(const eastl::string16_s005f_c330& folder, SetWStr_s005f_8fe0& importedNames, int& count);   // 0x005fc9f0
 };
 // ---- items of slice s005fc330 end
 
@@ -2574,6 +2581,21 @@ struct SetWStr_s005f_8fe0 {
     return p;
   }
   void DoRehash(uint32 nBucketCount);  // 0x005f8770
+  void DoFreeNodes(NodeW_s005f_8fe0** pBuckets, uint32 nBuckets);  // 0x005f9760
+  SetWStr_s005f_8fe0() {
+    mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mRehashPolicy.mfGrowthFactor = 2.0f;
+    mnBucketCount = 1;
+    mpBucketArray = (NodeW_s005f_8fe0**)eastl::gpEmptyBucketArray;
+    mnElementCount = 0;
+    mRehashPolicy.mnNextResize = 0;
+  }
+  ~SetWStr_s005f_8fe0() {
+    DoFreeNodes(mpBucketArray, mnBucketCount);
+    mnElementCount = 0;
+    if (mnBucketCount > 1) operator delete[](mpBucketArray);
+  }
+  eastl::pair_s005f_8fe0<IterW_s005f_8fe0, bool> insert(const WStr_s005f_8fe0& value) { return DoInsertValue(value, eastl::true_type()); }
   eastl::pair_s005f_8fe0<IterW_s005f_8fe0, bool> DoInsertValue(const WStr_s005f_8fe0& value, eastl::true_type);
 };
 
@@ -2873,7 +2895,7 @@ void MapKW::Insert(IterBool* out, const ValueKW& v, bool)
 
 // @ 0x005f9680
 namespace eastl {
-template <typename T, typename Allocator, unsigned kDequeSubarraySize> DequeBase_s005f_8fe0<T, Allocator, kDequeSubarraySize>::DequeBase_s005f_8fe0(const Allocator& allocator_s005f_8fe0)
+template <typename T, typename Allocator, unsigned kDequeSubarraySize> DequeBase_s005f_7da0<T, Allocator, kDequeSubarraySize>::DequeBase_s005f_7da0(const Allocator& allocator_s005f_8fe0)
 : mpPtrArray(0), mnPtrArraySize(0), mAllocator(allocator_s005f_8fe0) {
   DoInit(0);
 }
@@ -2891,8 +2913,19 @@ void DirDeque::Destroy() {}                 // 0x005f96c0
 void LocaleDeque::Destroy() {}              // 0x005f96c0
 
 // @ 0x005f9760
-void FUN_005f9760()
-{}
+void SetWStr_s005f_8fe0::DoFreeNodes(NodeW_s005f_8fe0** pBuckets, uint32 nBuckets)
+{
+  for (uint32 i = 0; i < nBuckets; ++i) {
+    NodeW_s005f_8fe0* pNode = pBuckets[i];
+    while (pNode) {
+      NodeW_s005f_8fe0* const pFree = pNode;
+      pNode = pNode->mpNext;
+      pFree->~NodeW_s005f_8fe0();
+      operator delete[](pFree);
+    }
+    pBuckets[i] = 0;
+  }
+}
 
 // @ 0x005f97c0
 bool eastl::StringProps::FUN_005f97c0(const wchar_t* name, uint32 code, WStr_s005f_8fe0* out, int flag, const wchar_t* suffix)
@@ -3784,13 +3817,120 @@ bool cImportExportCtor::ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut
   return bResult;
 }
 
+extern "C" __declspec(dllimport) int __cdecl tolower(int);
+extern "C" void* GetDefaultAllocatorX() throw(...);  // 0x00925cb0
+struct WStrCopy {                 // eastl::basic_string<wchar_t>, copied from [first, last)
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int mAllocator;
+  WStrCopy(const wchar_t* first, const wchar_t* last) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(first, last); }
+  ~WStrCopy() {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      operator delete[](mpBegin);
+  }
+  operator const WStr&() const { return reinterpret_cast<const WStr&>(*this); }
+  void AllocateSelf(unsigned n) {
+    if (n > 1) {
+      mpBegin = (wchar_t*)operator new[](n * sizeof(wchar_t), kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + n;
+    } else {
+      mpBegin = gEmptyString16;
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + 1;
+    }
+  }
+  void RangeInitialize(const wchar_t* first, const wchar_t* last) {
+    AllocateSelf((unsigned)(last - first) + 1);
+    memcpy(mpBegin, first, (last - first) * sizeof(wchar_t));
+    mpEnd = mpBegin + (last - first);
+    *mpEnd = 0;
+  }
+};
+namespace eastl {
+struct DequeEntry48;              // SPEngine/SPID.cpp instantiates DequeBase::DoInit for these two
+struct core_allocator_adapter {
+  void* mpCoreAllocator;
+  unsigned int mnFlags;
+};
+}
+struct Deque;
+namespace EA {
+namespace IO {
+class DirectoryIterator {
+ public:
+  uint32_t mnListSize;            // +0x00
+  int mnRecursionIndex;           // +0x04
+  unsigned short* mpBaseDirectory;  // +0x08
+  uint32_t mBaseDirectoryLength;  // +0x0c
+  DirectoryIterator() : mnListSize(0), mnRecursionIndex(0), mpBaseDirectory(0), mBaseDirectoryLength(0) {}
+  unsigned Read(const wchar_t* dir, ::Deque* list, const wchar_t* pattern, unsigned flags, unsigned maxCount, bool wantTimes);  // 0x0092ef40
+};
+struct DirectoryEntry {           // 0x30 bytes
+  uint32_t mType;                 // +0x00
+  WStr mName;                     // +0x04
+  uint32_t mTimes[7];             // +0x14
+};
+}
+}
+struct Deque {                    // eastl::deque<EA::IO::DirectoryEntry>, four entries per subarray
+  typedef eastl::DequeIterator_s005f_8fe0<EA::IO::DirectoryEntry, void, 4> iterator;
+  EA::IO::DirectoryEntry** mpPtrArray;                 // +0x00
+  size_t mnPtrArraySize;                               // +0x04
+  iterator mItBegin;                                   // +0x08
+  iterator mItEnd;                                     // +0x18
+  void* mpAllocator;                                   // +0x28
+  const char* mpName;                                  // +0x2c
+  Deque() : mpPtrArray(0), mnPtrArraySize(0), mpAllocator(GetDefaultAllocatorX()), mpName(0) {
+    reinterpret_cast<eastl::DequeBase_s005f_7da0<eastl::DequeEntry48, eastl::core_allocator_adapter, 4>*>(this)->DoInit(0);
+  }
+  ~Deque();                                            // 0x005f96c0
+};
+
 // @ 0x005fc9f0
-bool cImportExportCtor::ScanFolder(const void* a, void* b, void* c)
+// Imports the .png files of one folder that the import table does not know yet, up to 500 in one scan.  Names that
+// are still there leave importedNames.
+bool cImportExportCtor::ScanFolder(const eastl::string16_s005f_c330& folder, SetWStr_s005f_8fe0& importedNames, int& count)
 {
-  (void)a;
-  (void)b;
-  (void)c;
-  return false;
+  bool foundNew = false;
+  Deque entries;
+  EA::IO::DirectoryIterator directory;
+  directory.Read(folder.mpBegin, &entries, L"*.png", 2, 0x100000, false);
+
+  const EA::IO::DirectoryEntry* const last = entries.mItEnd.mpCurrent;
+  for (Deque::iterator it = entries.mItBegin; it.mpCurrent != last; ++it) {
+    PathBuf path;
+    path.AssignWImpl(folder.mpBegin);
+    path.SetNameImpl(it.mpCurrent->mName.mpBegin, false);
+
+    const wchar_t* const fullPath = path.c_str();
+    WStrCopy name(fullPath, WEnd(fullPath));
+    wchar_t* const text = name.mpBegin;
+    for (wchar_t* p = text; p < name.mpEnd; ++p)
+      *p = *p <= 0xff ? (wchar_t)tolower((unsigned char)*p) : *p;
+    const uint32_t length = (uint32_t)(name.mpEnd - text);
+    for (uint32_t i = 0; i < length; ++i)
+      if (text[i] == L'\\')
+        text[i] = L'/';
+
+    MapWK_s005f_8fe0& nameToKey = reinterpret_cast<MapWK_s005f_8fe0&>(mNameToKeyMap);
+    const bool known = nameToKey.find(reinterpret_cast<const WStr_s005f_8fe0&>(name)).mpNode != nameToKey.mpBucketArray[nameToKey.mnBucketCount];
+    if (known || (uint32_t)count >= 500) {
+      reinterpret_cast<StrTable&>(importedNames).erase(&it.mpCurrent->mName);
+      continue;
+    }
+
+    Key3 key(0, 0, 0);
+    IterBool inserted;
+    if (ImportNewAsset(path.c_str(), reinterpret_cast<Key_s005f_c330*>(&key)) || key.a != 0xffffffff || key.b != 0xffffffff || key.c != 0xffffffff) {
+      reinterpret_cast<MapKW&>(mKeyToNameMap).Insert(&inserted, ValueKW(PairKW(key, WStrCopy(text, text + length))), false);
+      ++count;
+      foundNew = true;
+    }
+    reinterpret_cast<MapWK&>(mNameToKeyMap).Insert(&inserted, ValueWK(PairWK(WStrCopy(text, text + length), key)), false);
+  }
+  return foundNew;
 }
 
 extern "C" char g_13fa0c0[];   // cImportExportCtor vtable
@@ -3801,10 +3941,26 @@ cImportExportCtor::cImportExportCtor()
 }
 
 // @ 0x005fd0a0
-unsigned char cImportExportCtor::ScanForImports()
+// Imports the new thumbnails of the eight export folders; true when any of them changed the import table.
+bool cImportExportCtor::ScanForImports()
 {
-  // Reconstructed (behavioural) skeleton: scans the eight folder paths.
-  return 0;
+  SetWStr_s005f_8fe0 importedNames;
+  for (eastl::NameKeyMap_s005f_c330::iterator it = mNameToKeyMap.begin(), end = mNameToKeyMap.end(); it != end; ++it)
+    importedNames.insert(reinterpret_cast<const WStr_s005f_8fe0&>(it.mpNode->mValue.first));
+
+  bool changed;
+  {
+    int count = 0;
+    changed = ScanFolder(s104, importedNames, count);
+    changed |= ScanFolder(s114, importedNames, count);
+    changed |= ScanFolder(s124, importedNames, count);
+    changed |= ScanFolder(s134, importedNames, count);
+    changed |= ScanFolder(s144, importedNames, count);
+    changed |= ScanFolder(s154, importedNames, count);
+    changed |= ScanFolder(s164, importedNames, count);
+    changed |= ScanFolder(s174, importedNames, count);
+  }
+  return changed;
 }
 
 namespace SP {

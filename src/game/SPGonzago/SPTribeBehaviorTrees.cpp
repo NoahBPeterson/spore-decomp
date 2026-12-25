@@ -8454,10 +8454,84 @@ void FUN_00da8a40(int self)
     (void)self;
 }
 
-// @ 0x00da8c40
-void FUN_00da8c40(int self)
+// A tribe member's search for an outsider it can sense: the nouns and creatures as this decider calls them.
+namespace SenseOutsider {
+template <int N, class B> struct Slots : Slots<N - 1, B> { virtual void Slot(Slots<N, B>*); };
+template <class B> struct Slots<0, B> : B {};
+struct NoBase {};
+struct NounCastSlots : Slots<8, NoBase> {
+    virtual uint32_t GetNounID();                               // +0x20
+};
+struct OwnerSlots : Slots<10, NounCastSlots> {
+    virtual void* GetTribe();                                   // +0x4c
+};
+struct FindSlots : Slots<26, OwnerSlots> {
+    virtual FindSlots* Cast(uint32_t nTypeID);                  // +0xb8
+    virtual void SlotBC();
+    virtual bool CanSee(void* pOther, float fScale, float fDistance);   // +0xc0
+};
+struct Body : Slots<11, NoBase> {
+    virtual const cSPVector3& GetPosition();                    // +0x2c
+};
+struct Brain {
+    char      pad00[8];
+    ::Stimuli mStimuli;                                         // +0x08
+};
+struct Creature : FindSlots {
+    char   pad004[0xc0 - 0x04];
+    Body   mBody;                                               // +0xc0
+    char   pad0c4[0xb4c - 0xc4];
+    Brain* mpBrain;                                             // +0xb4c
+};
+struct NeighborList {
+    FindSlots** mpBegin;                                        // +0x00
+    FindSlots** mpEnd;                                          // +0x04
+};
+struct Delta {
+    float x, y, z;
+    Delta(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+};
+static inline float DistanceSquared(const cSPVector3& a, const cSPVector3& b)
 {
-    (void)self;
+    const Delta d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return d.z * d.z + (d.y * d.y + d.x * d.x);
+}
+}
+
+// @ 0x00da8c40
+float FUN_00da8c40(SP::cSPCreatureBase* pActor)
+{
+    using namespace SenseOutsider;
+    SenseOutsider::Creature* pCreature = (SenseOutsider::Creature*)pActor;
+    const cSPVector3& position = pCreature->mBody.GetPosition();
+    void* pTribe = pCreature->GetTribe();
+    float nearest = 3.4028234663852886e+38f;
+    SenseOutsider::Creature* pNearest = 0;
+
+    NeighborList* pNeighbors = (NeighborList*)((GObj*)&pCreature->mBody)->FUN_00c420d0();
+    for (FindSlots **it = pNeighbors->mpBegin, **end = pNeighbors->mpEnd; it != end; ++it) {
+        if (*it == 0)
+            continue;
+        FindSlots* pNoun = (*it)->Cast(0x17f243b);
+        if (pNoun == 0)
+            continue;
+        SenseOutsider::Creature* pOther = (SenseOutsider::Creature*)BuildingTarget((cSPCreatureBase*)(pNoun->GetNounID() == 0x18eb45e ? pNoun : 0));
+        if (pOther == 0 || !((SP::cSPCreatureBase*)pOther)->IsAdult() || ((C_s00c0_bd70*)pOther)->Flag388())
+            continue;
+        if (pOther->GetTribe() == pTribe || ((CreatureBase_s00c0_45a0*)pOther)->Flag04710())
+            continue;
+        const float distanceSquared = DistanceSquared(position, pOther->mBody.GetPosition());
+        if (distanceSquared < nearest) {
+            const float distance = sqrtf(distanceSquared);
+            if (((SP::cSPCreatureBase*)pCreature)->CanHear((SP::cSPCreatureBase*)pOther, 1.0f, distance) || pCreature->CanSee(pOther, 1.0f, distance)) {
+                nearest = distanceSquared;
+                pNearest = pOther;
+            }
+        }
+    }
+    if (pNearest)
+        pCreature->mpBrain->mStimuli.Add(0x8000, 0, 3.4028234663852886e+38f, (::StimulusTarget*)pNearest);
+    return 0.0f;
 }
 
 // @ 0x00da8e20

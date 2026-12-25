@@ -16,6 +16,8 @@ extern "C" char g_1452970[];
 #include "SP/cIReleaseCallback.h"
 #include "SP/cResourceBase.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/Audio/AudioSampleDataKeyFilter.h"
+#include "EA/Audio/SubmixKeyFilter.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/Audio/Playlist.h"
 #include "EA/Audio/ResponseCurve.h"
@@ -1455,8 +1457,6 @@ struct AudioSystem {
     bool  FUN_00a2d880(uint key, void* out);
     // 00a2d990
     int FUN_00a2d990(void* arg);
-    // 00a2da30
-    void FUN_00a2da30();
     // 00a2dc40
     void SetupPropertyAggregationRules();
     // 00a2de20
@@ -2795,7 +2795,6 @@ public:
     void MuteAll(bool mute, bool immediate);        // 0x00a233b0
     void PreloadConfigurations();                   // 0x00a30940
     void FUN_a2ef60();                              // 0x00a2ef60
-    void FUN_a2da30();                              // 0x00a2da30
     bool InitAT();
     bool ShutdownAT();                              // 0x00a31800
     void InsertMapped(HashIter_s00a3_1170* out, const PolyPair* value, uint8_t flag);  // 0x00a2f510
@@ -4600,6 +4599,7 @@ struct PlugNode
 };
 struct PlugTable : FixedHashTable
 {
+	char pad34[0x370 - 0x34];         // the fixed node pool (Submix is 0x197c bytes: the new at 0x00a30865)
 	void Begin(PlugIter* out);        // 0x00594410
 	PlugTable(const TagA&, const TagB&);
 	~PlugTable();
@@ -4692,8 +4692,8 @@ struct RefCountTemplate
 };
 struct IMixable
 {
-	virtual void Mixable0();
-	virtual void Mixable1();
+	virtual int AddRef();
+	virtual int Release();
 	virtual void Mixable2();
 };
 struct SecondaryBase
@@ -5260,15 +5260,10 @@ bool Sys::HasLocation()
 }
 
 // @ 0x00a21130
-int __stdcall isVoiceShareMsg_00a21130(void* msg)
+bool EA::Audio::AudioSampleDataKeyFilter::IsKeyIncluded(EA::ResourceMan::Key const & key)
 {
-    unsigned* m = (unsigned*)msg;
-    if (m[2] == 0x21407ee) {
-        unsigned v = m[1];
-        if (v == 0x1a527db || v == 0x1eef63a || v == 0x42c9cbb || v == 0x3055f61)
-            return 1;
-    }
-    return 0;
+    return key.mGroup == 0x21407ee
+        && (key.mType == 0x1a527db || key.mType == 0x1eef63a || key.mType == 0x42c9cbb || key.mType == 0x3055f61);
 }
 
 // @ 0x00a21170
@@ -5291,9 +5286,9 @@ void AudioSystem_00a21170::RegisterBuiltInModules()
 }
 
 // @ 0x00a21200
-bool __stdcall isMsg00a21200(void* msg)
+bool EA::Audio::SubmixKeyFilter::IsKeyIncluded(EA::ResourceMan::Key const & key)
 {
-    return *(unsigned*)((char*)msg + 4) == 0x2c9eff2;
+    return key.mType == 0x2c9eff2;
 }
 
 // @ 0x00a21220
@@ -12035,18 +12030,194 @@ void* SetHolderView_a2d9d0::DeletingDtor(uchar flags)
     return this;
 }
 
+// The resource manager calls the audio system makes to enumerate resource keys and load the resources behind them.
+namespace AudioResources {
+struct KeyVector {                                   // eastl::vector<Key, sp_vector_allocator>
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    unsigned int mAllocator[2];
+    KeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ~KeyVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct DatabaseVector {                              // eastl::vector<Database*, sp_vector_allocator>
+    EA::ResourceMan::Database** mpBegin;
+    EA::ResourceMan::Database** mpEnd;
+    EA::ResourceMan::Database** mpCapacity;
+    unsigned int mAllocator[2];
+    DatabaseVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~DatabaseVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct ResourceObject {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct IManager {                                    // EA::ResourceMan::Manager, the slots used here
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, ResourceObject** resource, void* user, void* database,
+                             void* factory, const EA::ResourceMan::Key* actualKey);                     // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual unsigned int GetKeyList(KeyVector* keys, EA::ResourceMan::KeyFilter* filter,
+                                    DatabaseVector* databases);                                        // +0x38
+};
+struct DatabaseMap {                                 // hash_map<Key, AutoRefCount<Database>>, EA::Audio::System +0x80424
+    struct value_type {
+        EA::ResourceMan::Key first;
+        EA::AutoRefCount<EA::ResourceMan::Database> second;
+        value_type(const EA::ResourceMan::Key& key, const EA::AutoRefCount<EA::ResourceMan::Database>& database)
+            : first(key), second(database) {}
+    };
+    struct node_type;
+    struct iterator { node_type* mpNode; node_type** mpBucket; };
+    struct insert_return_type { iterator first; bool second; };
+    struct unique_tag {};
+    int mFunctors;
+    node_type** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    insert_return_type DoInsertValue(const value_type& value, unique_tag);                              // 0x00a26a20
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, unique_tag()); }
+    void clear()
+    {
+        ((SubTable*)this)->DoFreeNodes((SubNode_s00a2_6e10**)mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+};
+}
+
 // @ 0x00a2da30
-void AudioSystem::FUN_00a2da30()
+void EA::Audio::System::BuildKeyToDatabaseMap()
 {
-    // Body skipped: 525-byte EASTL hashtable iteration with EH cleanup.
-    // Kept as a compiling approximation (see partial.txt).
-    return;
+    using namespace AudioResources;
+    Stopwatch_s00a2_e650 stopwatch(4, false);
+    stopwatch.RestartInline();
+    IManager* const manager = (IManager*)EA::ResourceMan::GetManager();
+    if (!manager)
+        return;
+
+    EA::Audio::AudioSampleDataKeyFilter filter;
+    KeyVector keys;
+    DatabaseVector databases;
+    manager->GetKeyList(&keys, &filter, &databases);
+    DatabaseMap& map = *(DatabaseMap*)((char*)this + 0x80424);
+    map.clear();
+    const int count = keys.size();
+    for (int i = 0; i < count; ++i) {
+        EA::AutoRefCount<EA::ResourceMan::Database> database(databases.mpBegin[i]);
+        const EA::ResourceMan::Key& key = keys.mpBegin[i];
+        map.insert(DatabaseMap::value_type(key, database));
+    }
+}
+
+namespace PropertyAggregation {
+struct PropertyIDSet {                               // eastl::set<unsigned int>
+    struct node_type {
+        node_type* mpNodeRight;
+        node_type* mpNodeLeft;
+        node_type* mpNodeParent;
+        char mColor;
+        unsigned int mValue;
+    };
+    struct node_base {
+        node_type* mpNodeRight;
+        node_type* mpNodeLeft;
+        node_type* mpNodeParent;
+        char mColor;
+    };
+    char mCompare;
+    node_base mAnchor;
+    unsigned int mnSize;
+    unsigned int mAllocator;
+    PropertyIDSet() : mAnchor() { reset(); }
+    ~PropertyIDSet() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    node_type* begin() { return mAnchor.mpNodeLeft; }
+    node_type* end() { return (node_type*)&mAnchor; }
+    void reset()
+    {
+        mAnchor.mpNodeRight = (node_type*)&mAnchor;
+        mAnchor.mpNodeLeft = (node_type*)&mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void DoNukeSubtree(node_type* pNode)             // 0x009a9600
+    {
+        while (pNode) {
+            DoNukeSubtree(pNode->mpNodeRight);
+            node_type* const pNodeLeft = pNode->mpNodeLeft;
+            operator delete[](pNode);
+            pNode = pNodeLeft;
+        }
+    }
+};
+struct AggregationMap {                              // fixed_hash_map<unsigned int, unsigned int>, System +0x11a3d8
+    struct value_type {
+        unsigned int first, second;
+        value_type(const unsigned int& k, const unsigned int& v) : first(k), second(v) {}
+    };
+    struct node_type { value_type mValue; node_type* mpNext; };
+    struct iterator_base { node_type* mpNode; node_type** mpBucket;
+        iterator_base(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {} };
+    struct iterator : iterator_base {
+        iterator(node_type* p = 0, node_type** b = 0) : iterator_base(p, b) {}
+        explicit iterator(node_type** b) : iterator_base(*b, b) {}
+        iterator(const iterator& x) : iterator_base(x.mpNode, x.mpBucket) {} };
+    struct insert_return_type { iterator first; bool second; };
+    struct unique_tag {};
+    int mFunctors;
+    node_type** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    node_type* DoFindNode(node_type* pNode, const unsigned int& k) const {
+        for (; pNode; pNode = pNode->mpNext) if (k == pNode->mValue.first) return pNode;
+        return 0; }
+    __declspec(noinline) iterator find(const unsigned int& k)                                           // 0x00645ed0
+    {
+        const unsigned int c = mnBucketCount; node_type** const pb = mpBucketArray;
+        const unsigned int n = k % c;
+        node_type* const pNode = DoFindNode(pb[n], k);
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[c], pb + c);
+    }
+    insert_return_type DoInsertValue(const value_type& value, unique_tag);                              // 0x00a26ce0
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, unique_tag()); }
+    unsigned int& operator[](const unsigned int& key)
+    {
+        const iterator it = find(key);
+        if (it.mpNode != end().mpNode)
+            return it.mpNode->mValue.second;
+        return insert(value_type(key, 0)).first.mpNode->mValue.second;
+    }
+    void clear()
+    {
+        ((HashBase*)this)->DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+};
 }
 
 // @ 0x00a2dc40
 void EA::Audio::System::SetupPropertyAggregationRules()
 {
-    return;
+    using namespace PropertyAggregation;
+    AggregationMap& aggregation = *(AggregationMap*)((char*)this + 0x11a3d8);
+    aggregation.clear();
+
+    EA::AutoRefCount<EA::Audio::IConfiguration> config;
+    if (!GetConfigurationInternal(ConvertSymbolToId("aggregation"), &config.mpObject, 0x21407ee))
+        return;
+
+    PropertyIDSet propertyIDs;
+    config->GetPropertyIDs((eastl::set<unsigned int, eastl::less<unsigned int>, eastl::allocator>*)&propertyIDs, true);
+    for (PropertyIDSet::node_type* it = propertyIDs.begin(); it != propertyIDs.end();
+         it = (PropertyIDSet::node_type*)RBTreeIncrement((RBNode*)it)) {
+        const unsigned int propertyID = it->mValue;
+        unsigned int method;
+        config->GetPropertyAsKeyInstance(propertyID, &method);
+        aggregation[propertyID] = method;
+    }
 }
 
 // @ 0x00a2de20
@@ -13377,12 +13548,46 @@ void EA::Audio::System::SetProperty(unsigned int key, float value)
         node->val = value;
 }
 
+namespace AudioResources {
+typedef EA::AutoRefCount<Submix_s00a2_f660> SubmixRef;
+struct SubmixVector {                                // eastl::vector of SubmixRef, EA::Audio::System +0x119ba4
+    SubmixRef* mpBegin;
+    SubmixRef* mpEnd;
+    SubmixRef* mpCapacity;
+    __declspec(noinline) void push_back(const SubmixRef& submix)                                        // 0x00a2aac0
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SubmixRef(submix);
+        else
+            ((RcVector*)this)->DoInsertValue((RcPtr*)mpEnd, (const RcPtr*)&submix);
+    }
+};
+}
+
 // @ 0x00a30790
-int __cdecl FUN_00a30790(void)
+bool EA::Audio::System::StartupSubmixes()
 {
-    void* obj = vc0<void*>(0, 0x0);   // EA::Audio::Eapd::Debug::ObjectError()
-    (void)obj;
-    return 0;
+    using namespace AudioResources;
+    IManager* const manager = (IManager*)EA::ResourceMan::GetManager();
+    if (!manager)
+        return false;
+
+    EA::Audio::SubmixKeyFilter filter;
+    KeyVector keys;
+    manager->GetKeyList(&keys, &filter, 0);
+    for (EA::ResourceMan::Key *it = keys.mpBegin, *end = keys.mpEnd; it != end; ++it) {
+        EA::AutoRefCount<ResourceObject> resource;
+        EA::ResourceMan::Key key = *it;
+        if (manager->GetResource(key, &resource.mpObject, 0, 0, 0, 0)) {
+            Submix_s00a2_f660* const newSubmix = new ("Audio", 0, 0, 0, 0) Submix_s00a2_f660;
+            SubmixRef submix(newSubmix);
+            if (((Submix_s00a2_af30*)newSubmix)->Init(resource.mpObject)) {
+                ((SubmixVector*)((char*)this + 0x119ba4))->push_back(submix);
+                vcall<void>(this, 0x16c, submix.mpObject);   // AddMixable
+            }
+        }
+    }
+    return true;
 }
 
 // @ 0x00a30940
@@ -13527,7 +13732,7 @@ bool cSystem::InitAT()
     mEmitterMap.At(emitterKey) = (void*)ConstructEmitterSndPlayer;
     Hook1f0();
     ((MgrBase*)this)->Rebuild();
-    FUN_a2da30();
+    ((EA::Audio::System*)this)->BuildKeyToDatabaseMap();
     Hook1c4();
 
     VoiceContainer_s00a3_1170* holder = GetVoiceHolder(0xf1cc1687);

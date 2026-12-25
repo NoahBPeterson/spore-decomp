@@ -353,7 +353,6 @@ struct HashTable {
     HashInsert18Result insertNode18(void* pKey, HashTag1_s008e0e10 p3); // 0x008e02b0
     HashInsert18Result insertNode1c(void* pKey, void* p3);  // 0x008e0550
     int eraseKey(uint32* pKey);                             // 0x008e0630
-    void** HashBase_Insert(void** ppResult, uint32* pKey, uint32 extra); // 0x008ded00
     EA::ResourceMan::WString* KeyNameOperatorIndex(EA::ResourceMan::Key* pKey); // 0x008e0eb0
     void* eraseNode1c(void* pOut, uint8* pNode, uint8** pBucket);   // 0x008e0f50
     void* eraseNode20(void* pOut, uint8* pNode, uint8** pBucket);   // 0x008e0fe0
@@ -1079,24 +1078,188 @@ extern "C" void __cdecl   Fn7e1b00(FactorySlot_s008e1700* first, FactorySlot_s00
 // template configuration does not reproduce the retail bytes.  The markers and their notes in
 // Manager/nonmatching.txt carry the reconstruction state; see those slices for the upstream build.
 // @ 0x008894a0  eastl::vector<GlyphTextureInfo>::operator= / assign
-// @ 0x00889610  EA::Text::GlyphCache::TryAllocateTextureArea
-// @ 0x008897a0  fixed_hash_map<string,string,...>::fixed_hash_map
 // @ 0x00889880  basic_string<...>::RangeInitialize
-// @ 0x00889900
-namespace RT
-{
-    struct FontServer_s00889900
-    {
-        FontServer_s00889900();
-        void* mpAllocator;
-        int mnFaces;
-    };
+extern "C" void* __cdecl memmove_thunk_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744
+// eastl::hash_map<uint32, eastl::vector<uint32> > and hash_map<uint32, uint32> with core allocators, as the word-break
+// dictionary (0x00889d90) and the resource manager's type groups (0x008e1930) use them.
+struct IdAllocator {
+    EA::Allocator::ICoreAllocator* mpCoreAllocator;   // +0x00
+    int                            mnFlags;           // +0x04
+    IdAllocator()
+        : mpCoreAllocator(static_cast<EA::Allocator::ICoreAllocator*>(EA::Trace::GetDefaultAllocatorX())), mnFlags(0) {}
+    IdAllocator(const IdAllocator& other) : mpCoreAllocator(other.mpCoreAllocator), mnFlags(other.mnFlags) {}
+};
+struct IdVectorBase {
+    uint32*     mpBegin;      // +0x00
+    uint32*     mpEnd;        // +0x04
+    uint32*     mpCapacity;   // +0x08
+    IdAllocator mAllocator;   // +0x0c
 
-    FontServer_s00889900::FontServer_s00889900()
+    IdVectorBase(const IdAllocator& allocator) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator) {}
+    IdVectorBase(uint32 n, const IdAllocator& allocator);   // 0x00888620
+    ~IdVectorBase()
     {
-        mpAllocator = 0;
-        mnFaces = 0;
+        if (mpBegin)
+            CoreFreeRaw(mAllocator.mpCoreAllocator, mpBegin, (mpCapacity - mpBegin) * sizeof(uint32));
     }
+};
+// The body is here because cl reads from it that the copied vector stays unchanged (its destructor then disappears).
+__declspec(noinline) IdVectorBase::IdVectorBase(uint32 n, const IdAllocator& allocator)
+    : mAllocator(allocator)
+{
+    mpBegin = n ? static_cast<uint32*>(mAllocator.mpCoreAllocator->Alloc(n * sizeof(uint32), 0, mAllocator.mnFlags)) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+}
+struct IdVector : IdVectorBase {
+    IdVector(const IdAllocator& allocator = IdAllocator()) : IdVectorBase(allocator) {}
+    IdVector(const IdVector& other) : IdVectorBase(other.size(), other.mAllocator)
+    {
+        mpEnd = static_cast<uint32*>(memmove_thunk_011e0744(mpBegin, other.mpBegin, other.size() * sizeof(uint32)))
+                + other.size();
+    }
+    uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
+    void resize(uint32 n);                              // 0x00887240
+    void push_back(const uint32& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (static_cast<void*>(mpEnd++)) uint32(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(uint32* position, const uint32& value);
+};
+struct IdListEntry {
+    uint32   mKey;    // +0x00
+    IdVector mIds;    // +0x04
+    __declspec(noinline) IdListEntry(const uint32& key, const IdVector& ids) : mKey(key), mIds(ids) {}   // 0x00889450
+    // The same constructor for 0x008e1930, where retail has it inline.
+    enum Inline { kInline };
+    __forceinline IdListEntry(Inline, const uint32& key, const IdVector& ids) : mKey(key), mIds(ids) {}
+    IdListEntry(const IdListEntry& other);              // 0x00889400
+};
+struct IdEntry {
+    uint32 mKey;      // +0x00
+    uint32 mId;       // +0x04
+    IdEntry(const uint32& key, const uint32& id) : mKey(key), mId(id) {}
+};
+struct UniqueKeysTag {};
+template <typename Value>
+struct IdMap : HashTable {
+    struct Node { Value mValue; Node* mpNext; };
+    struct IteratorBase {
+        Node*  mpNode;
+        Node** mpBucket;
+        IteratorBase(Node* node, Node** bucket) : mpNode(node), mpBucket(bucket) {}
+    };
+    struct Iterator : IteratorBase {
+        Iterator(Node* node, Node** bucket) : IteratorBase(node, bucket) {}
+        Iterator(const Iterator& other) : IteratorBase(other.mpNode, other.mpBucket) {}
+    };
+    struct InsertResult {
+        Iterator first;
+        bool     second;
+        InsertResult(const Iterator& position, const bool& inserted) : first(position), second(inserted) {}
+    };
+    InsertResult DoInsertValue(const Value& value, UniqueKeysTag);
+    __declspec(noalias) Iterator find(const uint32& key);   // 0x00aea1b0; it writes only the returned iterator
+    Iterator end() { return Iterator(Buckets()[mnBucketCount], Buckets() + mnBucketCount); }
+    InsertResult insert(const Value& value) { return DoInsertValue(value, UniqueKeysTag()); }
+    void DoRehashNodes(uint32 n);
+    Node** Buckets() { return reinterpret_cast<Node**>(mpBucketArray); }
+    Node* DoFindNode(Node* node, uint32 key) const
+    {
+        for (; node != 0; node = node->mpNext)
+            if (key == node->mValue.mKey)
+                return node;
+        return 0;
+    }
+    Node* DoAllocateNode(const Value& value)
+    {
+        Node* const node = static_cast<Node*>(CORE_ALLOC_RAW(mpAllocator, sizeof(Node), mpName));
+        ::new (static_cast<void*>(&node->mValue)) Value(value);
+        node->mpNext = 0;
+        return node;
+    }
+};
+template <> inline void IdMap<IdListEntry>::DoRehashNodes(uint32 n) { DoRehashKey(n); }
+
+// 0x008ded00, the id-to-id instance, is only declared here (its bytes match in match/slices/s008ded00): with its body in
+// this file cl reads from it that the entry passed in stays unchanged, and 0x008e1930 keeps a register retail does not.
+template <> IdMap<IdEntry>::InsertResult IdMap<IdEntry>::DoInsertValue(const IdEntry&, UniqueKeysTag);
+
+template <typename Value>
+typename IdMap<Value>::InsertResult IdMap<Value>::DoInsertValue(const Value& value, UniqueKeysTag)
+{
+    const uint32 key = value.mKey;
+    uint32 bucket = key % mnBucketCount;
+    Node* const found = DoFindNode(Buckets()[bucket], key);
+    if (found == 0) {
+        RehashResult_s008e0390 rehash;
+        reinterpret_cast<PoolRehashPolicy&>(mRehash).GetRehashRequired(&rehash.mbGrew, mnBucketCount, mnElementCount, 1);
+        Node* const node = DoAllocateNode(value);
+        if (rehash.mbGrew) {
+            bucket = key % rehash.mnBucketCount;
+            DoRehashNodes(rehash.mnBucketCount);
+        }
+        node->mpNext = Buckets()[bucket];
+        Buckets()[bucket] = node;
+        ++mnElementCount;
+        return InsertResult(Iterator(node, Buckets() + bucket), true);
+    }
+    return InsertResult(Iterator(found, Buckets() + bucket), false);
+}
+
+// @ 0x008897a0
+template IdMap<IdListEntry>::InsertResult IdMap<IdListEntry>::DoInsertValue(const IdListEntry&, UniqueKeysTag);
+
+// The words a caller has added to EAText's word-break dictionary, and the words of each hash of their first characters.
+struct DictionaryWord {   // eastl::basic_string<wchar_t> with a core allocator
+    wchar_t*    mpBegin;      // +0x00
+    wchar_t*    mpEnd;        // +0x04
+    wchar_t*    mpCapacity;   // +0x08
+    IdAllocator mAllocator;   // +0x0c
+
+    DictionaryWord() : mAllocator()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    ~DictionaryWord()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            CoreFreeRaw(mAllocator.mpCoreAllocator, mpBegin, (mpCapacity - mpBegin) * sizeof(wchar_t));
+    }
+    uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
+    DictionaryWord& assign(const wchar_t* first, const wchar_t* last);   // 0x008888b0
+    DictionaryWord& assign(const wchar_t* text) { return assign(text, text + Length(text)); }
+    static uint32 Length(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        return static_cast<uint32>(end - text);
+    }
+};
+struct DictionaryWords {   // eastl::vector<DictionaryWord>
+    DictionaryWord* mpBegin;      // +0x00
+    DictionaryWord* mpEnd;        // +0x04
+    DictionaryWord* mpCapacity;   // +0x08
+    IdAllocator     mAllocator;   // +0x0c
+
+    void push_back();
+    void DoInsertValue(DictionaryWord* position, const DictionaryWord& value);   // 0x00889610
+    DictionaryWord& back() { return *(mpEnd - 1); }
+    uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
+};
+// @ 0x00889900
+__declspec(noinline) void DictionaryWords::push_back()
+{
+    if (mpEnd < mpCapacity)
+        ::new (static_cast<void*>(mpEnd++)) DictionaryWord();
+    else
+        DoInsertValue(mpEnd, DictionaryWord());
 }
 
 struct VecNodeAlloc_s008899b0 { EA::Allocator::ICoreAllocator* mpCoreAllocator; unsigned int mFlags; };
@@ -1173,46 +1336,85 @@ VecTable_s008899b0::VecTable_s008899b0(const VecTable_s008899b0& src)
     mRehashPolicy.mnNextResize = 0;
 }
 
-// @ 0x00889d90
-namespace RT
-{
-    struct GlyphCacheTexture_s008899b0
-    {
-        bool TryAllocateTextureArea(unsigned size, unsigned& x, unsigned& y, unsigned& column);
-        unsigned mnColumnCount;
-        unsigned mnColumnWidths[64];
-        unsigned mnColumnHeights[64];
-        unsigned mnOpenAreaX;
-        unsigned mnOpenAreaY;
-        unsigned mnOpenAreaLineH;
-    };
+namespace EA { namespace ResourceMan { struct DbNode; } }
+struct NodeVectorAllocator {
+    EA::Allocator::ICoreAllocator* mpCoreAllocator;
+    unsigned int mFlags;
+    void* allocate(unsigned int n) { return mpCoreAllocator->Alloc(n, 0, mFlags); }
+    void  deallocate(void* p, unsigned int n) { mpCoreAllocator->Free(p, n); }
+};
 
-    bool GlyphCacheTexture_s008899b0::TryAllocateTextureArea(unsigned size, unsigned& x,
-                                                             unsigned& y, unsigned& column)
+struct NodeVector {
+    EA::ResourceMan::DbNode**               mpBegin;       // +0x00
+    EA::ResourceMan::DbNode**               mpEnd;         // +0x04
+    EA::ResourceMan::DbNode**               mpCapacity;    // +0x08
+    NodeVectorAllocator mAllocator;    // +0x0c
+
+    static EA::ResourceMan::DbNode** copy_backward(EA::ResourceMan::DbNode** first, EA::ResourceMan::DbNode** last, EA::ResourceMan::DbNode** result)
     {
-        unsigned i;
-        for(i = 0; i < mnColumnCount; ++i)
-        {
-            if((mnColumnHeights[i] + size) <= 0x1000)
-            {
-                x = mnOpenAreaX;
-                y = mnColumnHeights[i];
-                column = i;
-                mnColumnHeights[i] += size;
-                mnOpenAreaX += mnColumnWidths[i];
-                mnOpenAreaY = y;
-                mnOpenAreaLineH = size;
-                return true;
-            }
+        return (EA::ResourceMan::DbNode**)memmove(result - (last - first), first, (unsigned int)((char*)last - (char*)first));
+    }
+    static EA::ResourceMan::DbNode** uninitialized_copy(EA::ResourceMan::DbNode** first, EA::ResourceMan::DbNode** last, EA::ResourceMan::DbNode** result)
+    {
+        return (EA::ResourceMan::DbNode**)memmove_thunk_011e0744(result, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+    }
+    static unsigned int GetNewCapacity(unsigned int n) { return (n > 0) ? (2 * n) : 1; }
+    EA::ResourceMan::DbNode** DoAllocate(unsigned int n) { return n ? (EA::ResourceMan::DbNode**)mAllocator.allocate(n * sizeof(EA::ResourceMan::DbNode*)) : 0; }
+    void DoFree(EA::ResourceMan::DbNode** p, unsigned int n) { if (p) mAllocator.deallocate(p, n * sizeof(EA::ResourceMan::DbNode*)); }
+
+    void push_back(EA::ResourceMan::DbNode* const& value) {
+        if (mpEnd < mpCapacity) {
+            EA::ResourceMan::DbNode** pEnd = mpEnd++;
+            if (pEnd)
+                *pEnd = value;
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(EA::ResourceMan::DbNode** position, EA::ResourceMan::DbNode* const& value);
+};
+
+// Retail shares one body between the vectors of 4-byte elements.
+inline void IdVector::DoInsertValue(uint32* position, const uint32& value)
+{
+    reinterpret_cast<NodeVector*>(this)->DoInsertValue(reinterpret_cast<EA::ResourceMan::DbNode**>(position),
+                                                       reinterpret_cast<EA::ResourceMan::DbNode* const&>(value));
+}
+
+extern DictionaryWords    g_1651994;   // 0x01651994, the words
+extern IdMap<IdListEntry> g_16519a8;   // 0x016519a8, hash of a word's start -> indices into g_1651994
+extern "C" unsigned int FUN_008859d0() throw(...);   // 0x008859d0, EA::Text::GetAllocator
+namespace RT2 { uint32 HashWordBreakString(const wchar_t* text, uint32 length, uint32 hash); }   // 0x008881e0
+
+static const uint32 kHashedCharacters = 4;
+template <typename T> static inline const T& MinOf(const T& a, const T& b) { return b < a ? b : a; }
+static inline EA::Allocator::ICoreAllocator* TextAllocator()
+{
+    return reinterpret_cast<EA::Allocator::ICoreAllocator*>(FUN_008859d0());
+}
+
+// @ 0x00889d90
+void AddWordBreakDictionaryWord(const wchar_t* text)
+{
+    if (text != 0 && *text != 0) {
+        g_1651994.push_back();
+        DictionaryWord& word = g_1651994.back();
+        word.mAllocator.mpCoreAllocator = TextAllocator();
+        word.assign(text);
+
+        const uint32 index = g_1651994.size() - 1;
+        const uint32 hash = RT2::HashWordBreakString(word.mpBegin, MinOf(word.size(), kHashedCharacters), 5381);
+        IdMap<IdListEntry>::Iterator position = g_16519a8.find(hash);
+        if (position.mpNode == g_16519a8.end().mpNode) {
+            position = g_16519a8.insert(IdListEntry(hash, IdVector())).first;
+            position.mpNode->mValue.mIds.mAllocator.mpCoreAllocator = TextAllocator();
         }
-        return false;
+        position.mpNode->mValue.mIds.push_back(index);
     }
 }
 
 // @ 0x00889b40  EA::Text::FontServer::AddFace
 // @ 0x00889c10  list<FontServer::FaceSource>::erase
 // @ 0x00889c80  EA::Text::GlyphCache::SetOption
-// @ 0x00889d90  EA::Text::GlyphCache::TryAllocateTextureArea
 
 // @ 0x008de1e0
 bool EA::ResourceMan::Manager::ChangeNotificationInfoCompare::operator()(
@@ -1727,46 +1929,6 @@ void AutoRefVec::Destroy()
         size_t bytes = (mpCapacity - mpBegin);
         CoreFreeRaw(mAllocator.mpCoreAllocator, mpBegin, bytes * sizeof(AutoRefObj));
     }
-}
-
-// @ 0x008ded00
-void** HashTable::HashBase_Insert(void** ppResult, uint32* pKey, uint32 extra)
-{
-    (void)extra;
-    uint32 hash = *pKey;
-    uint32 idx = hash % mnBucketCount;
-    void** pSlot = &mpBucketArray[idx];
-    char* node = static_cast<char*>(*pSlot);
-    while (node) {
-        if (hash == *reinterpret_cast<uint32*>(node)) {
-            *ppResult = node;
-            *(reinterpret_cast<char*>(ppResult) + 8) = 0;
-            *reinterpret_cast<void**>(reinterpret_cast<char*>(ppResult) + 4) = pSlot;
-            return ppResult;
-        }
-        node = *reinterpret_cast<char**>(node + 8);
-    }
-    RehashResult rehash;
-    rehash.mRequired = 0;
-    mRehash.GetRehashRequired(&rehash, mnBucketCount, mnElementCount, 1);
-    node = static_cast<char*>(CORE_ALLOC_RAW(mpAllocator, 0xc, mpName));
-    if (node) {
-        *reinterpret_cast<uint32*>(node) = *pKey;
-        *reinterpret_cast<uint32*>(node + 4) = *reinterpret_cast<uint32*>(reinterpret_cast<char*>(pKey) + 4);
-    }
-    *reinterpret_cast<void**>(node + 8) = 0;
-    if (rehash.mRequired) {
-        idx = hash % rehash.mnNewCount;
-        DoRehash1(rehash.mnNewCount);
-    }
-    uint32 off = idx * 4;
-    *reinterpret_cast<void**>(node + 8) = *reinterpret_cast<void**>(reinterpret_cast<char*>(mpBucketArray) + off);
-    *reinterpret_cast<void**>(reinterpret_cast<char*>(mpBucketArray) + off) = node;
-    mnElementCount++;
-    *reinterpret_cast<void**>(reinterpret_cast<char*>(ppResult) + 0) = node;
-    *(reinterpret_cast<char*>(ppResult) + 8) = 1;
-    *reinterpret_cast<void**>(reinterpret_cast<char*>(ppResult) + 4) = reinterpret_cast<char*>(mpBucketArray) + off;
-    return ppResult;
 }
 
 // @ 0x008dede0
@@ -2912,43 +3074,6 @@ inline EA::ResourceMan::DbNode* GetNext(EA::ResourceMan::DbNode* pNode)
 {
     return *reinterpret_cast<EA::ResourceMan::DbNode* volatile*>(&pNode->mpNext);
 }
-extern "C" void* __cdecl memmove_thunk_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744
-struct NodeVectorAllocator {
-    EA::Allocator::ICoreAllocator* mpCoreAllocator;
-    unsigned int mFlags;
-    void* allocate(unsigned int n) { return mpCoreAllocator->Alloc(n, 0, mFlags); }
-    void  deallocate(void* p, unsigned int n) { mpCoreAllocator->Free(p, n); }
-};
-
-struct NodeVector {
-    EA::ResourceMan::DbNode**               mpBegin;       // +0x00
-    EA::ResourceMan::DbNode**               mpEnd;         // +0x04
-    EA::ResourceMan::DbNode**               mpCapacity;    // +0x08
-    NodeVectorAllocator mAllocator;    // +0x0c
-
-    static EA::ResourceMan::DbNode** copy_backward(EA::ResourceMan::DbNode** first, EA::ResourceMan::DbNode** last, EA::ResourceMan::DbNode** result)
-    {
-        return (EA::ResourceMan::DbNode**)memmove(result - (last - first), first, (unsigned int)((char*)last - (char*)first));
-    }
-    static EA::ResourceMan::DbNode** uninitialized_copy(EA::ResourceMan::DbNode** first, EA::ResourceMan::DbNode** last, EA::ResourceMan::DbNode** result)
-    {
-        return (EA::ResourceMan::DbNode**)memmove_thunk_011e0744(result, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
-    }
-    static unsigned int GetNewCapacity(unsigned int n) { return (n > 0) ? (2 * n) : 1; }
-    EA::ResourceMan::DbNode** DoAllocate(unsigned int n) { return n ? (EA::ResourceMan::DbNode**)mAllocator.allocate(n * sizeof(EA::ResourceMan::DbNode*)) : 0; }
-    void DoFree(EA::ResourceMan::DbNode** p, unsigned int n) { if (p) mAllocator.deallocate(p, n * sizeof(EA::ResourceMan::DbNode*)); }
-
-    void push_back(EA::ResourceMan::DbNode* const& value) {
-        if (mpEnd < mpCapacity) {
-            EA::ResourceMan::DbNode** pEnd = mpEnd++;
-            if (pEnd)
-                *pEnd = value;
-        } else
-            DoInsertValue(mpEnd, value);
-    }
-    void DoInsertValue(EA::ResourceMan::DbNode** position, EA::ResourceMan::DbNode* const& value);
-};
-
 // @ 0x008891f0
 __declspec(noinline) void NodeVector::DoInsertValue(EA::ResourceMan::DbNode** position, EA::ResourceMan::DbNode* const& value)
 {
@@ -3570,12 +3695,15 @@ int EA::ResourceMan::Manager_s008e_0eb0::Shutdown()
 // @ 0x008e1930
 void EA::ResourceMan::Manager_s008e_0eb0::Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount)
 {
-    reinterpret_cast< ::HashTable&>(mTypeFactoryMap).eraseKey(&nKey);
-
-    for (uint32 i = 0; i < nCount; ++i) {
-        uint32 key = pIds[i];
-        uint32 slot[3] = { 0, 0, 0 };
-        reinterpret_cast< ::HashTable*>(&mTypeToFactoryArrayMap)->HashBase_Insert(reinterpret_cast<void**>(slot), &key, 0);
+    IdMap<IdListEntry>& groups = reinterpret_cast<IdMap<IdListEntry>&>(mTypeFactoryMap);
+    groups.eraseKey(&nKey);
+    if (nCount > 0) {
+        IdListEntry entry(IdListEntry::kInline, nKey, IdVector());
+        IdVector& types = groups.insert(entry).first.mpNode->mValue.mIds;
+        types.resize(nCount);
+        memmove_thunk_011e0744(types.mpBegin, pIds, nCount * sizeof(uint32));
+        for (uint32 i = 0; i < nCount; ++i)
+            reinterpret_cast<IdMap<IdEntry>&>(mTypeToFactoryArrayMap).insert(IdEntry(pIds[i], nKey));
     }
 }
 

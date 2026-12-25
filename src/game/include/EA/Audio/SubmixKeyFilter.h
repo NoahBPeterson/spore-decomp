@@ -16,10 +16,10 @@ namespace Audio {
 class SubmixKeyFilter : public EA::ResourceMan::KeyFilter /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 2 retail slots, 2 dev slots
-  virtual ~SubmixKeyFilter();                                            // slot 0, (no retail slot), dtor body dev only
+  virtual ~SubmixKeyFilter() {}                                         // slot 0, (no retail slot), dtor body dev only
   virtual bool IsKeyIncluded(EA::ResourceMan::Key const &);              // slot 1, (no retail slot)
 
-  SubmixKeyFilter();                                                     // dev only
+  SubmixKeyFilter() {}                                                  // dev only
 
  public:  // data (retail offsets)
 };

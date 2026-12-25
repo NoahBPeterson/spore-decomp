@@ -36,3 +36,4 @@
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0SplitInitT@@QAE@HIMMMMUMatrix33@@PAUObj@@@Z  007d5240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?FindGameModel@cGameModelEffect@@QAEXXZ  007d5e60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?SetTransforms@cGameModelEffect@@UAEXABUcSwarmTransform@@0@Z  007d56f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyElemRange40@@YAPAUcSplitController@@PBU1@0PAU1@@Z  007d53a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

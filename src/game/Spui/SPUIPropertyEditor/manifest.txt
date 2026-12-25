@@ -38,3 +38,4 @@
 ../src/game/Spui/SPUIPropertyEditor.cpp  ??0PropertyUIInit@@QAE@XZ  00820cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?AddGroup@cPropertyUI@SP@@QAEII@Z  00824ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?AddBool@cPropertyUI@SP@@QAEII_NPAVIWindow@UTFWin@EA@@@Z  00825110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?ClearControlVectors@cPropertyUI@SP@@QAEXXZ  00824c20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

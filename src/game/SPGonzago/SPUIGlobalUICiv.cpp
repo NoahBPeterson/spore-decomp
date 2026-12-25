@@ -837,8 +837,10 @@ struct sBatch2D {
     VSLOT(0)
     virtual void SetColor(uint32_t nColor);   // +0x04
 };
-void DrawArc(void* pBatch, float fA, float fB, float fC, uint32_t nColor0, uint32_t nColor1,
-             float fD, float fE, int32_t nArg, float fF);   // 0x00805740
+struct Batch2D;
+struct TextureInfo;
+void DrawArc(Batch2D* pBatch, float fCenterX, float fCenterY, float fRadius, uint32_t nCenterColor, uint32_t nEdgeColor,
+             float fStart, float fEnd, TextureInfo* pTexture, float fStep);   // 0x00805740
 struct UIWindowInterface;
 class cSPUILayout;
 char SetWindowIconFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, int stateIndex);   // 0x00807c70
@@ -3735,7 +3737,7 @@ bool __stdcall DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg)
     sBatch2D* pBatch = (sBatch2D*)((RenderCtx*)pCtx)->Begin2D(0);
     pBatch->SetColor(0xbf0000ff);
     float mfRatio = ((cCivilization*)pPlayer)->GetSuperweaponCooldown(nKind) * 0.0f;
-    DrawArc(pBatch, pArea[0] + mfHalfW, pArea[1] + mfHalfH, mfRadius, 0xbf0000ff, 0xbf0000ff,
+    DrawArc((Batch2D*)pBatch, pArea[0] + mfHalfW, pArea[1] + mfHalfH, mfRadius, 0xbf0000ff, 0xbf0000ff,
             mfRatio, mfRatio, 0, 0.0f);
     ((RenderCtx*)pCtx)->End2D();
     return true;

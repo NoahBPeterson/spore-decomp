@@ -248,6 +248,7 @@ struct cTransitionListCommand : cCommandStateView {
     void Execute(cArguments& args);
 };
 
+struct WideHashtable { void DoFreeNodes(void** ppBuckets, unsigned nBuckets); };  // 0x00693230
 struct HashTable {
     uint32_t mFunctors;
     int*   mpBuckets;      // +0x4
@@ -2352,6 +2353,7 @@ struct cActionsVecErase {
     cActionsLocal* mpEnd;
     cActionsLocal* mpCap;
     cActionsLocal* erase(cActionsLocal* first, cActionsLocal* last);
+    void clear() { erase(mpBegin, mpEnd); }
     void DoInsert(cActionsLocal* pos, const cActionsLocal& value);   // 0x007e5890
 };
 static inline void destruct_actions(cActionsLocal* first, cActionsLocal* last)
@@ -2470,10 +2472,37 @@ void cTransitionCommand::OnEndBlock(char arg)
     ((BasicString*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
 }
 
-// @ 0x007e5c40
-void cAppStateManagerUpdate(void* self)
+inline cActionsLocal::cActionsLocal()
 {
-    (void)self;
+    InitEmptyVector(mEntryMessages);
+    InitEmptyVector(mExitMessages);
+    InitEmptyVector(mHandler);
+    mName.mpBegin = kEmptyString;
+    mName.mpEnd = kEmptyString;
+    mName.mpCapacity = kEmptyString + 1;
+    mNextState = -1;
+}
+
+// @ 0x007e5c40
+void SP::cAppStateManager::Update()
+{
+    if (mFileParser.mpObject && mFileParser.mpObject->FilesModified()) {
+        ((cActionsVecErase&)mActionsList).clear();
+        HashTable& stateActions = (HashTable&)mStateActionsMap;
+        ((WideHashtable&)stateActions).DoFreeNodes((void**)stateActions.mpBuckets, stateActions.mnBucketCount);
+        stateActions.mnElementCount = 0;
+        HashTable& transitions = (HashTable&)mTransitionActionsMap;
+        transitions.vecRelease(transitions.mpBuckets, transitions.mnBucketCount);
+        transitions.mnElementCount = 0;
+        mChainState = 0xffffffff;
+        *(cActionsLocal*)&mCurrentActions = cActionsLocal();
+        if (mFileParser.mpObject->ParseFiles()) {
+            struct { StateActionsNode* node; StateActionsNode** bucket; } it;
+            ((StateActionsMapView&)stateActions).find(&it.node, &mCurrentState);
+            if (it.node != ((StateActionsNode**)stateActions.mpBuckets)[stateActions.mnBucketCount])
+                mNextState = ((cActionsLocal*)mActionsList.mpBegin)[it.node->mVal].mNextState;
+        }
+    }
 }
 
 // globals this file uses, with the values the game starts with

@@ -38,3 +38,4 @@
 ../src/game/SPEngine/SPResource.cpp  ?OnRegister@@YAX_NPAUIObj@@@Z  006ac630  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?WriteLock@cTicketSpinLock@@QAEXXZ  006abfa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?Enumerate@Registry@@QAEHPAXPAUIFilter@@@Z  006ac8d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?FlushUnused@Registry@@QAEXPAUIFilter@@@Z  006ad5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

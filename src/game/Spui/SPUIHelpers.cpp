@@ -1239,11 +1239,55 @@ bool ExpandRect(UIWindowInterface* p, F4* r)
     return true;
 }
 
+// A vertex of a textured triangle.
+struct ArcVertex {
+    float x, y;
+    uint32_t color;
+    float u, v;
+    ArcVertex(float ax, float ay, uint32_t aColor, float au, float av) : x(ax), y(ay), color(aColor), u(au), v(av) {}
+};
+struct ArcPoint {
+    float x, y;
+    ArcPoint(float ax, float ay) : x(ax), y(ay) {}
+    operator float*() { return &x; }
+};
+
 // @ 0x00805740
-void DrawArc(void* self, float cx, float cy, float r, float start, float end, float seg, int target, float step, float extra)
+// A pie slice from angle a0 to a1, drawn as a fan of triangles around (cx, cy), one for each step.
+void DrawArc(Batch2D* canvas, float cx, float cy, float rad, uint32_t centerColor, uint32_t edgeColor,
+             float a0, float a1, TextureInfo* tex, float step)
 {
-    (void)self; (void)cx; (void)cy; (void)r; (void)start; (void)end;
-    (void)seg; (void)target; (void)step; (void)extra;
+    ArcVertex verts[3] = {
+        ArcVertex(0.0f, 0.0f, edgeColor, 1.0f, 0.0f),
+        ArcVertex(cx, cy, centerColor, 0.5f, 1.0f),
+        ArcVertex(0.0f, 0.0f, edgeColor, 0.0f, 0.0f),
+    };
+    if (a0 > a1) {
+        const float t = a1;
+        a1 = a0;
+        a0 = t;
+    }
+    if (rad < 0.1f && tex)
+        rad = (float)tex->mHeight;
+    verts[0].y = cy - sinf(a0) * rad;
+    verts[0].x = cosf(a0) * rad + cx;
+    while (a1 > a0) {
+        float d = step;
+        if (step > a1 - a0)
+            d = a1 - a0;
+        verts[2].y = cy - sinf(a0 + d) * rad;
+        verts[2].x = cosf(a0 + d) * rad + cx;
+        if (tex) {
+            canvas->DrawTriTex(&verts[0].x, 1, tex);
+        } else {
+            canvas->DrawTriColor(ArcPoint(verts[0].x, verts[0].y), verts[0].color,
+                                 ArcPoint(verts[1].x, verts[1].y), verts[1].color,
+                                 ArcPoint(verts[2].x, verts[2].y), verts[2].color);
+        }
+        verts[0].x = verts[2].x;
+        verts[0].y = verts[2].y;
+        a0 += d;
+    }
 }
 
 // @ 0x00805940
