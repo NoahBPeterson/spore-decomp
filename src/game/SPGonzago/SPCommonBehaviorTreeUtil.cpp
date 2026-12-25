@@ -457,10 +457,10 @@ class cSpatialObject {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9)
     VSLOT(10)
-    virtual Vector3* GetPosition(float fT);           // +0x2c
+    virtual Vector3* GetPosition();                   // +0x2c
     VSLOT(12) VSLOT(13) VSLOT(14) VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20)
     VSLOT(21) VSLOT(22) VSLOT(23) VSLOT(24) VSLOT(25) VSLOT(26) VSLOT(27) VSLOT(28)
-    virtual float GetRadius(const Vector3* pToward);  // +0x74
+    virtual float GetRadius();                        // +0x74
 
     uint8_t mPad04[0x10];                             // +0x04 .. +0x13
     Vector3 mPos;                                     // +0x14
@@ -628,32 +628,45 @@ float DistanceBetweenBodies(const Vector3* pA, float fRadiusA, const Vector3* pB
     return fDist;
 }
 
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vector3 Scaled(const Vector3& v, float s)
+{
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
 // @ 0x00d99ac0
 float ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, uint32_t nFlag)
 {
-    if ((pA->mFlags50 & 0x1000) == 0 && (pB->mFlags50 & 0x1000) == 0) {
-        float fRadiusB = pB->GetRadius((const Vector3*)nFlag);
-        Vector3* pPosB = pB->GetPosition(fRadiusB);
-        float fRadiusA = pA->GetRadius(pPosB);
-        Vector3* pPosA = pA->GetPosition(fRadiusA);
-        return DistanceBetweenBodies(pPosA, fRadiusA, pPosB, fRadiusB, (bool)nFlag);
-    }
+    if ((pA->mFlags50 & 0x1000) == 0 && (pB->mFlags50 & 0x1000) == 0)
+        return DistanceBetweenBodies(pA->GetPosition(), pA->GetRadius(), pB->GetPosition(), pB->GetRadius(), (bool&)nFlag);
 
-    Vector3* pPosA = pA->GetPosition(0.0f);
-    float fScale = 1.0f / sqrtf(pPosA->x * pPosA->x + pPosA->y * pPosA->y + pPosA->z * pPosA->z);
-    Vector3* pPosB = pB->GetPosition(fScale);
-    float fDot = ((pPosB->y - pPosA->y) * (pPosA->y * fScale) +
-                  (pPosB->z - pPosA->z) * (pPosA->z * fScale)) +
-                 (pPosB->x - pPosA->x) * (pPosA->x * fScale);
-    pPosB = pB->GetPosition(fScale);
-    float fRadiusA = pA->GetRadius((const Vector3*)0);
-    float fRadiusB = pB->GetRadius((const Vector3*)0);
-    float fDz = pPosA->z - (pPosB->z - (pPosA->z * fScale) * fDot);
-    float fDy = pPosA->y - (pPosB->y - (pPosA->y * fScale) * fDot);
-    float fDx = pPosA->x - (pPosB->x - (pPosA->x * fScale) * fDot);
-    float fDist = sqrtf(fDx * fDx + (fDy * fDy + fDz * fDz)) - (fRadiusA + fRadiusB);
-    if (nFlag != 0 && fDist < 0.0f)
-        fDist = 0.0f;
+    // measure along the ground: bring B to A's height first
+    const Vector3* const pPosA = pA->GetPosition();
+    const float fScale = 1.0f / sqrtf(pPosA->x * pPosA->x + pPosA->y * pPosA->y + pPosA->z * pPosA->z);
+    const Vector3 up = Scaled(*pPosA, fScale);
+    const Vector3 toB = Difference(*pB->GetPosition(), *pPosA);
+    float fHeight = toB.y * up.y;
+    fHeight += toB.z * up.z;
+    fHeight += toB.x * up.x;
+    const Vector3 offset = Scaled(up, fHeight);
+    const Vector3 posB = Difference(*pB->GetPosition(), offset);
+    float fRadiusB = 0.0f;   // named before fRadiusA: the order of the sum below follows it
+    const float fRadiusA = pA->GetRadius();
+    fRadiusB = pB->GetRadius();
+    const Vector3 gap = Difference(*pPosA, posB);
+    float fDist = sqrtf(gap.x * gap.x + gap.y * gap.y + gap.z * gap.z) - (fRadiusA + fRadiusB);
+    if ((bool&)nFlag)
+        fDist = SseMaxZero(fDist);
     return fDist;
 }
 
