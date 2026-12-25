@@ -67,7 +67,7 @@ extern Simulator::Attribute_s0133c450 g_1574c48[];   // 0x01574c48
 struct IStreamB;
 namespace SP {
 class cGonzagoTimer;
-struct cGameData_s00b1_81d0 { void DtorBody(); void Write(IStreamB* pStream); };
+struct cGameData_s00b1_81d0 { void DtorBody(); bool Write(IStreamB* pStream); };
 struct cSPSimulatorPlayerUFO_s00ff_c230 { void CalcMaxTravelDistance(); };
 struct cSPUICommScreen;
 unsigned int GetActiveStarID();

@@ -36,6 +36,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GameNounManagerHelpers.h"
 struct Batch2D;
 struct IRenderMode;
+extern wchar_t gEmptyString16[];  // 0x01667bac
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
@@ -43,8 +44,17 @@ struct UIMessage;
 struct cSPUIPosseItem_s00e2_4700 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     bool CustomWindowDoMessage(UIMessage*);  // 0x00950bb0
 };
+class IWinTextBase;
+class WinText {  // defined in UTFSpore_Win32/text1.cpp
+public:
+    static IWinTextBase* CreateDefault(int color, unsigned int styleId);  // 0x989130
+};
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
+    virtual bool OnRebuild(EA::UTFWin::RenderContext& ctx);
+    virtual void SetFlag(unsigned int flag, bool value);
+    virtual bool Shutdown();
+    virtual ~WindowLayout();
 };
 
 #define PV(n) virtual void pv##n()
@@ -168,7 +178,7 @@ struct IDialogWindow {
     PV(57); PV(58); PV(59); PV(60); PV(61); PV(62); PV(63); PV(64); PV(65); PV(66); PV(67); PV(68);
     virtual void UpdateWindow(void* local);           // +0x114 slot 69
 
-    void WinSetFlag(uint32_t flag, int value);        // 0x00961760
+    __forceinline void WinSetFlag(uint32_t flag, int value) { ((::WindowLayout*)this)->::WindowLayout::SetFlag(flag, value != 0); }
 };
 
 struct DialogParentWindow {
@@ -220,9 +230,9 @@ struct WindowVt {
     virtual void UpdateLayout(int mode);                               // +0xa0  slot 40
 
     void Window_InvalidateLayout(); // 0x009609b0
-    void Window_Shutdown();         // 0x00961e80
+    __forceinline void Window_Shutdown() { ((::WindowLayout*)this)->::WindowLayout::Shutdown(); }
     void WindowCtor();              // 0x00962a10
-    void WindowDtor();              // 0x00962740
+    __forceinline void WindowDtor() { ((::WindowLayout*)this)->::WindowLayout::~WindowLayout(); }
 };
 
 }  // namespace UTFWin
@@ -253,12 +263,10 @@ struct IWinTextRetail {
     virtual void SetTextBorders(float l, float t, float r, float b);  // +0x38  slot 14
 };
 
-namespace WinButton {
-    IWinButton* CreateDefault(int type, int a, int b);                // 0x9671c0
-}
-namespace WinText {
-    IWinTextRetail* CreateDefault(int a, uint32_t styleId);           // 0x989130
-}
+class WinButton {  // defined in UTFSpore_Win32/Button.cpp
+public:
+    static IWinButton* __cdecl CreateDefault(uint32_t type, uint32_t flags, uint32_t groupId); // 0x9671c0
+};
 
 enum {
     kDialogTitleText   = 0x04,
@@ -332,7 +340,6 @@ extern "C" char g_1441fd8[];
 extern "C" char g_1441eb8[];
 extern "C" char g_1441e48[];
 extern "C" char g_13eb938[];
-extern "C" wchar_t g_1667bac[];
 
 class DialogDrawable {
 public:
@@ -459,7 +466,6 @@ public:
     bool DoMessage(void* msg);                                    // 0x0096c430
     int  HitTestComponent(float x, float y);                      // 0x0096c4c0
     bool OnRebuild(void* arg);                                    // 0x0096c5d0
-    void OnPaint(void* arg);                                      // 0x00960310
     bool Refresh();                                               // 0x0096c6f0
     void SetSize(float w, float h);                               // 0x0096d2f0
     void GetMinSize(float& w, float& h);                          // 0x0096d3f0
@@ -979,7 +985,7 @@ bool WinDialog::OnRebuild(void* arg)
             }
         }
     } else {
-        OnPaint(arg);
+        ((::WindowLayout*)this)->::WindowLayout::OnRebuild(*(EA::UTFWin::RenderContext*)arg);
     }
     return true;
 }
@@ -1113,7 +1119,7 @@ bool WinDialog::Refresh()
     // Title text.
     if ((mnDialogFlags & kDialogTitleText) && (mnDialogFlags & kDialogTitleBar)) {
         if (!mpTitleText) {
-            mpTitleText = WinText::CreateDefault(-1, 0xf170dc1);
+            mpTitleText = (IWinTextRetail*)::WinText::CreateDefault(-1, 0xf170dc1);
             if (mpTitleText) {
                 mpTitleText->ToWindow()->SetControlID(0xef3d61c5);
                 mpTitleText->ToWindow()->SetFlag(0x200, true);
@@ -1496,7 +1502,7 @@ struct DialogFrame_0096e0c0 {
     virtual void Frame24(); virtual void Frame25(); virtual void Frame26(); virtual void Frame27();
     virtual void Frame28(); virtual void Frame29(); virtual void Frame30();
     virtual void SetFlag(uint32_t flag, int value);   // +0x7c
-    void WinSetFlag(uint32_t flag, int value);        // 0x00961760
+    __forceinline void WinSetFlag(uint32_t flag, int value) { ((::WindowLayout*)this)->::WindowLayout::SetFlag(flag, value != 0); }
 };
 struct DialogPoint_0096e0c0 {
     float x, y;
@@ -1533,7 +1539,7 @@ struct DialogText_0096e0c0 {
     int mAllocator;
     DialogText_0096e0c0() : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
-        mpBegin = g_1667bac;
+        mpBegin = gEmptyString16;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -1637,3 +1643,4 @@ extern "C" { char g_154f4fc[4]; }  // 0x0154f4fc
 extern "C" { char g_154f500[4]; }  // 0x0154f500
 extern "C" { char g_154f504[4]; }  // 0x0154f504
 extern "C" { char g_154f508[4]; }  // 0x0154f508
+extern "C" { char g_154f50c[4]; }  // 0x0154f50c

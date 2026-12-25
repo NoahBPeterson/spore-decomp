@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AnyActive@SocialValues@@QAE_NXZ  00d9b010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SetDrainDelay@SocialValues@@QAEX_N@Z  00d9b040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?StartFillRight@SocialValues@@QAEXMM@Z  00d9b090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?StartFillRight@SocialValues@@QAEXMH@Z  00d9b090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b7f0@@YAPADPAD00@Z  00d9b7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9ba30@@YA_NPAUBehaviorMgr@@I@Z  00d9ba30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Fd9ef40@@YAXPAH0UVector3@@@Z  00d9ef40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -35,7 +35,7 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da0120@X@@QAEXPAH@Z  00da0120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AddCreature@SocialBand@@QAEXPAUCreature_s00da_1330@@@Z  00da1b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AddOther@SocialBand@@QAEXPAUCreature_s00da_1330@@@Z  00da1b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?StartFillLeft@SocialValues@@QAEXMM@Z  00d9b0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?StartFillLeft@SocialValues@@QAEXMH@Z  00d9b0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b2b0@@YA_NPBX0@Z  00d9b2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b2d0@@YA_NPAUBehaviorMgr@@PAH@Z  00d9b2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b320@@YAMPAUCreature@@HHHHPAXPAD@Z  00d9b320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

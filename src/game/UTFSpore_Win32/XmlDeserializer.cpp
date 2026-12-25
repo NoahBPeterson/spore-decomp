@@ -43,10 +43,25 @@ struct PropInfo;
 struct SerItem;
 namespace EA {
 namespace Allocator {
-struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct Block_s0092_8b00;
+class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+public:
+    char mData[0x24];
+    LinearAllocator(void* buffer, unsigned int size, void* (*allocate)(unsigned int, unsigned int*, void*),
+                    void (*release)(void*, void*), void* context);   // 0x00928cd0
+    void Init(Block_s0092_8b00* block, unsigned int size, void* (*allocate)(unsigned int, unsigned int*, void*),
+              void (*release)(void*, void*), void* context);   // 0x00928b00
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+    int  MallocAligned(int size, int align, int offset, char flag);  // 0x00928d40
     void Reset(void*);  // 0x00928c40
-}; } }
+};
+void __fastcall Reset(LinearAllocator*);  // 0x00928dc0
+} }
+namespace eastl {
+extern void* gpEmptyBucketArray[];  // 0x0154df28
+class StoredList_00a66170 { public: ~StoredList_00a66170(); };  // 0x00620230, intrusive_list_base dtor
+}
+struct WideHashtable { void DoFreeNodes(void** buckets, unsigned int count); };  // 0x00693230
 struct Misc34 {  // defined in UTFSpore_Win32/SerCollection.cpp
     void FUN_00998fc0(void*);  // 0x00998fc0
 };
@@ -119,16 +134,6 @@ class cSPUIDeserializer : public XmlDeserializer { public:
 // ---- items of slice s0082cd30 end
 
 // ---- items of slice s0099a050 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace UTFWinTools {
-namespace UTFWinToolsInternal {
-struct StackAllocator_s0099_a050 {
-    void* MallocAligned(void* a, void* b, int zero, int one);  // 0x928d40
-    bool  AllocateNewBlock(int size);                          // 0x928ba0
-};
-}
-}
-}
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
@@ -214,7 +219,7 @@ namespace UTFWinTools {
 namespace UTFWinToolsInternal {
 class XmlReaderState { public:
     // 0x99a920
-    void Allocate(void* param_2, void* param_3);
+    void Allocate(int size, int align);
     // 0x99a940
     void* StrDup(const wchar_t* s);
     // 0x99a470
@@ -222,10 +227,10 @@ class XmlReaderState { public:
     // 0x99a9d0
     void  Splice(void* param_2);
 
-    bool ReadObjectArray(int param_2);                                  // 0x99a4c0
-    bool ReadStructArray(int *param_2, unsigned int param_3);               // 0x99a7c0
-    bool ParsePropertyValue(double* param_2, unsigned param_3, wchar_t* param_4);  // 0x99aa20
-    bool ReadPropertyValueArray(void* param_2);                         // 0x99ac80
+    __declspec(noinline) bool ReadObjectArray(int param_2);                                  // 0x99a4c0
+    __declspec(noinline) bool ReadStructArray(int *param_2, unsigned int param_3);               // 0x99a7c0
+    __declspec(noinline) bool ParsePropertyValue(double* param_2, unsigned param_3, wchar_t* param_4);  // 0x99aa20
+    __declspec(noinline) bool ReadPropertyValueArray(void* param_2);                         // 0x99ac80
 
     // 0x99b730  ReadPropertyList(SerItem*, IList*)
     bool ReadPropertyList(SerItem_s0099_a050* param_2, IList* param_3);
@@ -354,18 +359,6 @@ struct RefObj {
   virtual void Release();
 };
 struct S962100b { };        // eastl hash_map<unsigned,AutoRefCount<...>>::operator[]
-struct VMHash { void f(void **, unsigned int); }; // hashtable bucket dealloc/copy helper
-struct S620230b { void f(); };               // intrusive_list_base::~intrusive_list_base
-struct S928dc0 { void f(); };                // allocator reset
-struct S928cd0 {
-  void init(int, int, int, int, int);   // 0x00928cd0 StackAllocator::StackAllocator
-};
-struct S928b00 {
-  void init(int, int, int, int, int);   // 0x00928b00 StackAllocator::Init
-};
-struct S99b5a0 { void f(int, int); };
-struct S99b5e0 { void f(); };
-struct S99b660 { S99b660* f(int, int, int, int, int); };
 struct XmlReaderState_s0099_afe0;
 struct SerItem;
 struct PropInfo {                                        // SerPropertyInfo
@@ -420,7 +413,6 @@ struct StackAlloc {          // EA::Allocator::StackAllocator (tail of the objec
   char* objEnd;              // +0x10
   bool AllocateNewBlock(unsigned n);   // 0x00928ba0
   void Free(void* p);                  // 0x00928c40
-  void Reset();                        // 0x00928dc0
 };
 struct IUnknown32_s0099_afe0 {
   virtual void AddRef();
@@ -449,7 +441,7 @@ virtual void v1();
   virtual const void* GetPos(void* ctx);                 // +0x10
   virtual void* GetLine(const void* pos);                // +0x14 (ctx -> pos)
   const wchar_t* GetAttribute(const wchar_t* name);      // 0x00900720
-  int            GetNodeType();                          // 0x00900660  (1 = element, 2 = end element)
+  int            GetTokenType();                         // 0x00900660  (1 = element, 2 = end element)
   const wchar_t* GetName();                              // 0x00900690
   void           EndElement();                           // 0x009007b0
   void           FUN_009008f0();                         // 0x009008f0
@@ -461,14 +453,11 @@ struct HFind {
   void find(HNode** out, const uint32_t* key);   // 0x00645ed0 (hashtable<uint,pair<uint,int>>::find)
 };
 struct HMap { char pad[4]; HNode** buckets; uint32_t nbuckets; uint32_t count; };   // +4 buckets, +8 bucket count, +0xc count
-struct ObjectMapAlloc {
-  void f(void*, unsigned);   // 0x00693230 hashtable::DoFreeBuckets
-};
+void __fastcall SerCollection_RemoveAll(char* self);                        // 0x00999000
 struct SerCollection_s0099_afe0 {
   char pad[0x1c];
   HMap idMap;                                            // +0x1c
   char pad2[0x3c - 0x1c - sizeof(HMap)];
-  void RemoveAll();                                      // 0x00999000
 };
 struct FactoryMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -481,7 +470,7 @@ struct HMapOps {
   IUnknown32_s0099_afe0** op(const uint32_t* key);   // 0x00975d40 operator[]
 };
 struct CollMapAssign {
-  void f(uint32_t key, IUnknown32_s0099_afe0* obj);   // 0x0099b5a0
+  void Assign(uint32_t key, IUnknown32_s0099_afe0* obj);   // 0x0099b5a0
 };
 struct XmlReaderState_s0099_afe0 {
   const void* vptr;                                      // +0
@@ -504,11 +493,12 @@ struct XmlReaderState_s0099_afe0 {
   StackAlloc* Pool() { return (StackAlloc*)((char*)this + 4); }
 
   void Report(uint32_t code);                                       // 0x0099a470
+  EA::UTFWinTools::UTFWinToolsInternal::XmlReaderState* Base() { return (EA::UTFWinTools::UTFWinToolsInternal::XmlReaderState*)this; }
   static bool __fastcall CheckType(unsigned typeCode, unsigned propBits);   // 0x0099a3f0
-  bool ReadObjectArray(LazyReference* ref);                         // 0x0099a4c0
-  bool ReadStructArray(SerItem* val, IList_s0099_afe0* out);                   // 0x0099a7c0
-  bool ReadPropertyValueArray(SerItem* val);                        // 0x0099ac80
-  bool ParsePropertyValue(uint32_t v, int typeCode, const wchar_t* s); // 0x0099aa20
+  bool ReadObjectArray(LazyReference* ref) { return Base()->ReadObjectArray((int)ref); }   // 0x0099a4c0
+  bool ReadStructArray(SerItem* val, IList_s0099_afe0* out) { return Base()->ReadStructArray((int*)val, (unsigned)out); }   // 0x0099a7c0
+  bool ReadPropertyValueArray(SerItem* val) { return Base()->ReadPropertyValueArray(val); }   // 0x0099ac80
+  bool ParsePropertyValue(uint32_t v, int typeCode, const wchar_t* s) { return Base()->ParsePropertyValue((double*)v, typeCode, (wchar_t*)s); } // 0x0099aa20
 
   bool Fixup(IList_s0099_afe0* list);                                          // 0x0099afe0
   LazyReference* CreateLazyReference(SerItem* base, PropInfo* prop, SerItem* value, int count); // 0x0099b110
@@ -524,26 +514,58 @@ static inline void ReleaseTemp(StackAlloc* a, char* p)
   if (p > a->blk && p < a->blkEnd) { a->objBegin = p; a->objEnd = p; }
   else ((EA::Allocator::LinearAllocator*)a)->Reset(p);
 }
-struct IStreamX {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-  virtual int  GetPosition(int mode);              // +0x24
-  virtual bool SetPosition(int pos, int mode);     // +0x28
-  virtual void v11();
-  virtual int  Read(void* buf, int n);             // +0x30
+struct XmlTextReader  : XmlReader { char body[0x88 - 4]; XmlTextReader(void*);  ~XmlTextReader(); };   // 0x00900b30 / 0x00900b70
+namespace EA { namespace Allocator { class ICoreAllocator; } namespace XML {
+struct XmlTokenReader : ::XmlReader { char body[0xa4 - 4]; XmlTokenReader(EA::Allocator::ICoreAllocator*); ~XmlTokenReader(); };  // 0x009031a0 / 0x009031d0
+} }
+struct ListNode_0099b660 {
+    ListNode_0099b660* mpNext;
+    ListNode_0099b660* mpPrev;
+    ListNode_0099b660() 
+    {
+        mpPrev = this;
+        mpNext = this;
+    }
 };
-struct XmlTextReader  : XmlReader { char body[0x88 - 4]; XmlTextReader(int);  ~XmlTextReader(); };   // 0x00900b30 / 0x00900b70
-struct XmlTokenReader : XmlReader { char body[0xa4 - 4]; XmlTokenReader(int); ~XmlTokenReader(); };  // 0x009031a0 / 0x009031d0
-struct XmlReaderStateObj : XmlReaderState_s0099_afe0 {
-  XmlReaderStateObj(XmlReader* r, SerCollection_s0099_afe0* c, BinderVec* b, void* cb, void* ctx);   // 0x0099b660
-  ~XmlReaderStateObj();                                                                  // 0x0099b5e0
+struct RehashPolicy_0099b660 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned int mnNextResize;
+    RehashPolicy_0099b660(float maxLoadFactor) : mfMaxLoadFactor(maxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+struct HashTable_0099b660 {
+    int mFunctors;
+    void** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    RehashPolicy_0099b660 mRehashPolicy;
+    int mAllocator;
+    HashTable_0099b660() : mRehashPolicy(1.0f)
+    {
+        mnBucketCount = 1;
+        mpBucketArray = eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+struct XmlReaderStateObj {
+    virtual void Slot0();
+    EA::Allocator::LinearAllocator mNodes;   // +0x04
+    EA::Allocator::LinearAllocator mText;    // +0x28
+    void* mField4C;   // +0x4c
+    void* mField50;   // +0x50
+    unsigned int mField54;   // +0x54
+    int mField58;   // +0x58
+    ListNode_0099b660 mList;   // +0x5c
+    HashTable_0099b660 mTable;   // +0x64
+    SerCollection_s0099_afe0* mField84;   // +0x84
+    BinderVec* mField88;   // +0x88
+    int mField8C;   // +0x8c
+    int mField90;   // +0x90
+    XmlReader* mField94;   // +0x94
+    XmlReaderStateObj(XmlReader* r, SerCollection_s0099_afe0* c, BinderVec* b, void* cb, void* ctx);   // 0x0099b660
+    __declspec(noinline) ~XmlReaderStateObj();                                                          // 0x0099b5e0
+    uint32_t Read() { return ((XmlReaderState_s0099_afe0*)this)->Read(); }
 };
 // ---- items of slice s0099afe0 end
 
@@ -644,7 +666,7 @@ bool XmlReaderState::ReadObjectArray(int param_2)
     if (r->Next()) {
         for (;;) {
             r = Reader();
-            if (r->GetNodeType() == 1) {
+            if (r->GetTokenType() == 1) {
                 if (wcscmp(r->GetName(), L"value") != 0) {
                     if (wcscmp(r->GetName(), L"object") != 0) {
                         ReportResult((void*)0x2fc50001);
@@ -689,7 +711,7 @@ bool XmlReaderState::ReadObjectArray(int param_2)
                     }
                 }
             } else {
-                if (r->GetNodeType() == 2) {
+                if (r->GetTokenType() == 2) {
                     if (n == count)
                         return 1;
                     ReportResult((void*)0x2fc50007);
@@ -715,7 +737,7 @@ bool XmlReaderState::ReadStructArray(int* param_2, unsigned param_3)
     int      elemSize = *(int*)(param_2[0] + 8);
     if (Reader()->Next()) {
     while (true) {
-        if (Reader()->GetNodeType() == 1) {
+        if (Reader()->GetTokenType() == 1) {
             if (wcscmp(Reader()->GetName(), L"struct") == 0) {
                 if (n >= (unsigned)param_2[2]) {
                     ReportResult((void*)0x2fc50007);
@@ -733,7 +755,7 @@ bool XmlReaderState::ReadStructArray(int* param_2, unsigned param_3)
                 return 0;
             stride += elemSize;
             ++n;
-        } else if (Reader()->GetNodeType() == 2) {
+        } else if (Reader()->GetTokenType() == 2) {
             if (n == (unsigned)param_2[2])
                 return 1;
             ReportResult((void*)0x2fc50007);
@@ -750,9 +772,9 @@ bool XmlReaderState::ReadStructArray(int* param_2, unsigned param_3)
 
 // @ 0x0099a920
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
-void XmlReaderState::Allocate(void* param_2, void* param_3)
+void XmlReaderState::Allocate(int size, int align)
 {
-    ((StackAllocator_s0099_a050*)((char*)this + 0x28))->MallocAligned(param_2, param_3, 0, 1);
+    ((EA::Allocator::LinearAllocator*)((char*)this + 0x28))->MallocAligned(size, align, 0, 1);
 }
 }}}  // namespace EA::UTFWinTools::UTFWinToolsInternal
 
@@ -914,7 +936,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
     if (r->Next()) {
     for (;;) {
         r = Reader();
-        if (r->GetNodeType() == 1) {
+        if (r->GetTokenType() == 1) {
             if (wcscmp(r->GetName(), L"value") != 0) {
                 Result() = (void*)0x2fc50001;
                 codeSet = true;
@@ -976,7 +998,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
             }
             item.w[1] += (uint32_t)elemSize;
             ++idx;
-        } else if (r->GetNodeType() == 2) {
+        } else if (r->GetTokenType() == 2) {
             if (((XmlReader_s0090_0680*)r)->FUN_00900680() == startDepth) {
                 if (idx == count)
                     return 1;
@@ -1164,99 +1186,45 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
 }
 
 // @ 0x0099b5a0
-void S99b5a0::f(int key, int obj)
+void CollMapAssign::Assign(uint32_t key, IUnknown32_s0099_afe0* obj)
 {
-  int* slot = ((int*)((UserDataMap*)this)->GetOrInsert((unsigned int const*)&key));
-  int old = *slot;
+  IUnknown32_s0099_afe0** slot = (IUnknown32_s0099_afe0**)((UserDataMap*)this)->GetOrInsert(&key);
+  IUnknown32_s0099_afe0* old = *slot;
   if (obj != old) {
-    if (obj) ((RefObj*)(size_t)obj)->r0();
+    if (obj) obj->AddRef();
     *slot = obj;
-    if (old) ((RefObj*)(size_t)old)->Release();
+    if (old) old->Release();
   }
 }
 
 // @ 0x0099b5e0
-void S99b5e0::f()
+XmlReaderStateObj::~XmlReaderStateObj()
 {
-  char* self = (char*)this;
-  char* ht = self + 0x64;
-  *(int*)self = (int)g_1446c44;
-  ((VMHash*)ht)->f((void **)(*(void**)(ht + 4)), *(unsigned*)(ht + 8));
-  *(int*)(ht + 0xc) = 0;
-  if (*(unsigned*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
-  ((S620230b*)(self + 0x5c))->f();
-  ((S928dc0*)(self + 0x28))->f();
-  ((S928dc0*)(self + 4))->f();
-  *(int*)self = (int)g_14613b8;
+  *(int*)this = (int)g_1446c44;
+  HashTable_0099b660* table = &mTable;
+  ((WideHashtable*)table)->DoFreeNodes(table->mpBucketArray, table->mnBucketCount);
+  table->mnElementCount = 0;
+  if (table->mnBucketCount > 1) operator delete[](table->mpBucketArray);
+  ((eastl::StoredList_00a66170*)&mList)->~StoredList_00a66170();
+  EA::Allocator::Reset(&mText);
+  EA::Allocator::Reset(&mNodes);
+  *(int*)this = (int)g_14613b8;
 }
 
-struct StackAllocator_0099b660 {
-    char mData[0x24];
-    StackAllocator_0099b660(void* buffer, int size, void* allocate, void* release, void* context);   // 0x00928cd0
-    void Init(void* buffer, int size, void* allocate, void* release, void* context);   // 0x00928b00
-};
-struct ListNode_0099b660 {
-    ListNode_0099b660* mpNext;
-    ListNode_0099b660* mpPrev;
-    ListNode_0099b660() 
-    {
-        mpPrev = this;
-        mpNext = this;
-    }
-};
-struct RehashPolicy_0099b660 {
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    unsigned int mnNextResize;
-    RehashPolicy_0099b660(float maxLoadFactor) : mfMaxLoadFactor(maxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
-};
-extern "C" char gEmptyBuckets_0099b660[];   // 0x0154df28
-struct HashTable_0099b660 {
-    int mFunctors;
-    void** mpBucketArray;
-    unsigned int mnBucketCount;
-    unsigned int mnElementCount;
-    RehashPolicy_0099b660 mRehashPolicy;
-    int mAllocator;
-    HashTable_0099b660() : mRehashPolicy(1.0f)
-    {
-        mnBucketCount = 1;
-        mpBucketArray = (void**)gEmptyBuckets_0099b660;
-        mnElementCount = 0;
-        mRehashPolicy.mnNextResize = 0;
-    }
-};
-struct XmlReaderState_0099b660 {
-    virtual void Slot0();
-    StackAllocator_0099b660 mNodes;   // +0x04
-    StackAllocator_0099b660 mText;   // +0x28
-    int mField4C;   // +0x4c
-    int mField50;   // +0x50
-    unsigned int mField54;   // +0x54
-    int mField58;   // +0x58
-    ListNode_0099b660 mList;   // +0x5c
-    HashTable_0099b660 mTable;   // +0x64
-    int mField84;   // +0x84
-    int mField88;   // +0x88
-    int mField8C;   // +0x8c
-    int mField90;   // +0x90
-    int mField94;   // +0x94
-    XmlReaderState_0099b660(int a, int b, int c, int d, int e);
-};
 // @ 0x0099b660
-XmlReaderState_0099b660::XmlReaderState_0099b660(int a, int b, int c, int d, int e)
+XmlReaderStateObj::XmlReaderStateObj(XmlReader* r, SerCollection_s0099_afe0* c, BinderVec* b, void* cb, void* ctx)
     : mNodes(0, -1, 0, 0, 0),
       mText(0, -1, 0, 0, 0),
-      mField4C(d),
-      mField50(e),
+      mField4C(cb),
+      mField50(ctx),
       mField54(0xef54054c),
       mField58(0)
 {
-    mField84 = b;
-    mField88 = c;
+    mField84 = c;
+    mField88 = b;
     mField8C = 0;
     mField90 = 0;
-    mField94 = a;
+    mField94 = r;
     mText.Init(0, 0, 0, 0, 0);
     mNodes.Init(0, 0, 0, 0, 0);
 }
@@ -1270,7 +1238,7 @@ bool XmlReaderState_s0099_afe0::ReadPropertyList(SerItem* base, IList_s0099_afe0
     return false;
   }
   for (;;) {
-    int t = mReader->GetNodeType();
+    int t = mReader->GetTokenType();
     if (t == 1) {
       if (wcscmp(mReader->GetName(), L"prop") == 0) {
         char* mark = Temp()->objBegin;
@@ -1292,7 +1260,7 @@ bool XmlReaderState_s0099_afe0::ReadPropertyList(SerItem* base, IList_s0099_afe0
         return false;
       }
     } else {
-      if (mReader->GetNodeType() == 2)
+      if (mReader->GetTokenType() == 2)
         return true;
       if (!mReader->Next()) {
         Report(((cEapdMessage*)mReader)->GetType());
@@ -1320,7 +1288,7 @@ IUnknown32_s0099_afe0* XmlReaderState_s0099_afe0::ReadObject(uint32_t* outId)
   if (idStr != 0) {
     *outId = wcstoul(idStr, 0, 0);
     if (*outId != 0 && *outId + 0x10000 > 0x7fff && ((SerCollection_s0099_8fb0*)mCollection)->Check(2))
-      ((CollMapAssign*)((char*)mCollection + 0x3c))->f(*outId, obj);
+      ((CollMapAssign*)((char*)mCollection + 0x3c))->Assign(*outId, obj);
   } else {
     *outId = mNextTempID;
     mNextTempID++;
@@ -1370,7 +1338,7 @@ bool XmlReaderState_s0099_afe0::ReadBindings()
 bool XmlReaderState_s0099_afe0::ReadGraph()
 {
   while (mReader->Next()) {
-    if (mReader->GetNodeType() == 1) {
+    if (mReader->GetTokenType() == 1) {
       if (wcscmp(mReader->GetName(), L"object") == 0) {
         uint32_t id = 0;
         IUnknown32_s0099_afe0* obj = ReadObject(&id);
@@ -1386,7 +1354,7 @@ bool XmlReaderState_s0099_afe0::ReadGraph()
           return false;
       }
     } else {
-      if (mReader->GetNodeType() == 2)
+      if (mReader->GetTokenType() == 2)
         return true;
     }
   }
@@ -1398,10 +1366,10 @@ bool XmlReaderState_s0099_afe0::ReadGraph()
 uint32_t XmlReaderState_s0099_afe0::Read()
 {
   bool ok = true;
-  mCollection->RemoveAll();
+  SerCollection_RemoveAll((char*)mCollection);
   bool more = mReader->Next();
   while (more) {
-    if (mReader->GetNodeType() == 1)
+    if (mReader->GetTokenType() == 1)
       break;
     more = mReader->Next();
   }
@@ -1465,18 +1433,18 @@ uint32_t XmlReaderState_s0099_afe0::Read()
       while (!n) { ++bucket; n = *bucket; }
     }
   }
-  ((ObjectMapAlloc*)&mObjectMap)->f(mObjectMap.buckets, mObjectMap.nbuckets);
+  ((WideHashtable*)&mObjectMap)->DoFreeNodes((void**)mObjectMap.buckets, mObjectMap.nbuckets);
   mObjectMap.count = 0;
-  Pool()->Reset();
-  Temp()->Reset();
+  EA::Allocator::Reset((EA::Allocator::LinearAllocator*)Pool());
+  EA::Allocator::Reset((EA::Allocator::LinearAllocator*)Temp());
   return ok ? 0 : mResult;
 }
 
 // @ 0x0099be60
-uint32_t __stdcall XmlDeserializerRead(IStreamX* stream, void* arg2, SerCollection_s0099_afe0* coll, BinderVec* binders, void* cb, void* ctx)
+uint32_t XmlDeserializer::Read(IStream* stream, int a1, void* output, int a3, int a4, int a5)
 {
   XmlTextReader text(0);
-  XmlTokenReader token(0);
+  EA::XML::XmlTokenReader token(0);
   XmlReader* reader = &text;
   int pos = stream->GetPosition(0);
   uint32_t magic = 0xffff;
@@ -1486,8 +1454,8 @@ uint32_t __stdcall XmlDeserializerRead(IStreamX* stream, void* arg2, SerCollecti
     reader = &token;
   stream->SetPosition(pos, 0);
   uint32_t result = 0;
-  if (reader->Open(stream, arg2)) {
-    XmlReaderStateObj st(reader, coll, binders, cb, ctx);
+  if (reader->Open(stream, (void*)a1)) {
+    XmlReaderStateObj st(reader, (SerCollection_s0099_afe0*)output, (BinderVec*)a3, (void*)a4, (void*)a5);
     result = st.Read();
   }
   return result;

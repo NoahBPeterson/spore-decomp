@@ -401,7 +401,6 @@ struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
 }; }
 struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
     void d0c0(unsigned int, bool);  // 0x00c0d0c0
-    bool d560(SP::cSPCreatureBase*, float, float);  // 0x00c0d560
     void d950(char);  // 0x00c0d950
     void __thiscall cff0(int);  // 0x00c0cff0
 };
@@ -1000,7 +999,7 @@ struct cSPCreatureCitizen : Crt {
     __forceinline char IsSomething() { return (char)::FUN_00c0b780((::Simulator::cCreatureBase*)this); }  // 0x00c0b780
     __forceinline int FUN_c22dd0();                                        // 0x00c22dd0
     __forceinline char FUN_c0b7a0() { return (char)::FUN_00c0b7a0((::Simulator::cCreatureBase*)this); }  // 0x00c0b7a0
-    __forceinline char Proximity(void* t, float a, float b) { return (char)((::CCB_s00c0_ce80*)this)->d560((SP::cSPCreatureBase*)t, a, b); }  // 0x00c0d560
+    __forceinline char Proximity(void* t, float a, float b) { return (char)((::SP::cSPCreatureBase*)this)->CanHear((SP::cSPCreatureBase*)t, a, b); }  // 0x00c0d560
     __forceinline u32 InterruptAnimation(u32 id, int a, int b) { return (u32)((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, a, (char)b); }  // 0x00c12310
     __forceinline void PlayAnimation(u32 id, int a, int b);                 // 0x00c12190
     void    FUN_c14750(bool a);                                  // 0x00c14750
@@ -8844,7 +8843,7 @@ struct Self_da9ca0 {
   virtual char Try(void* target, float a, float b);   // +0xc0
   char pad04[0xbc];
   Loc_da9ca0 loc;                      // +0xc0
-  __forceinline char FUN_00c0d560(void* target, float a, float b) { return (char)((::CCB_s00c0_ce80*)this)->d560((SP::cSPCreatureBase*)target, a, b); }  // 0x00c0d560
+  __forceinline char FUN_00c0d560(void* target, float a, float b) { return (char)((::SP::cSPCreatureBase*)this)->CanHear((SP::cSPCreatureBase*)target, a, b); }  // 0x00c0d560
 };
 // @ 0x00da9ca0
 F10 __cdecl FUN_00da9ca0(int* p)

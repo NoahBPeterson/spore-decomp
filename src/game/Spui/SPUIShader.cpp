@@ -19,6 +19,8 @@
 #include "SP/cTextureManager.h"
 #include "sse_helpers.h"
 #include "SP/cIPropertyManager.h"
+#include "EA/EAString.h"
+#include "EA/ArgScript/cArguments.h"
 void * BuildStateLookupShader(unsigned int);
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
@@ -55,7 +57,7 @@ typedef EA::Allocator::FixedAllocatorBase::Chunk Chunk;
 
 // ---- forward declarations and retail types
 struct SPUIShader2D;
-struct SPUID3DDevice;
+struct IDirect3DDevice9;
 struct SPRenderer2;
 struct AppPropsConfig;
 struct AppProps;
@@ -82,8 +84,7 @@ struct KeyVec;
 
 // ---- unnamed retail callees and globals (address in the comment)
 extern int* sLayerRCs;                 // 0x154744c : pointer to layer reference counts
-extern AppProps* g_appProps;           // 0x15fd918
-extern char g_layerFlag0d;             // 0x164e90d
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 LayerFrame* g_layerPool = 0;        // 0x164e910
 uint8_t g_bRender3D = 0;            // 0x164e90c
 extern uint8_t g_bShaderInited;        // 0x164e90d
@@ -95,12 +96,11 @@ struct ViewerObj {
 };
 ViewerObj* g_pField164e8fc = 0;              // 0x164e8fc
 int g_rectGlobal[4];            // 0x164e8fc
-extern SPUID3DDevice* g_d3dDevice;     // 0x16f89d0
-extern char g_ctrlBlob;                // 0xc2e4e0 (SetSerializer tag)
+extern IDirect3DDevice9* g_d3dDevice;  // 0x16f89d0
+void NoOp();                           // 0xc2e4e0 (SetSerializer tag)
 extern char g_obj15474a0;              // 0x15474a0
-extern wchar_t* g_defaultMat;          // 0x1547250 (pointer to the default material name)
-extern const wchar_t* g_defaultMaterialName; // 0x1547250 (pointer to L"ui_material_default")
-extern "C" char g_allocName_13f6b3c;                // 0x13f6b3c
+const wchar_t* g_defaultMaterialName = L"ui_material_default"; // 0x1547250
+extern "C" const char kAllocNameUI[];               // 0x13f6b3c
 extern "C" char kEastlAllocFile[];             // 0x13ebb38
 extern "C" FixedAllocatorBase g_fixedAlloc[]; // 0x164e990
 extern char g_vtblBase13fa72c;         // 0x13fa72c
@@ -110,15 +110,14 @@ extern char g_vtblMatWinProcSec;       // 0x141a5d0
 extern char g_vtblEditorResource;      // 0x13eb938
 extern char g_vtblLayerIdWinProc;      // 0x141a550
 extern char g_vtblLayerIdWinProcSec;   // 0x141a538
-extern wchar_t g_emptyW[];             // 0x1667bac
+extern wchar_t gEmptyString16[];       // 0x1667bac
 extern u32vector g_layerVec;           // 0x154744c
 extern KeyVec g_keyVec;                // 0x164e9f8
 extern "C" float DAT_01485720;                // 0x01485720 (1.0f)
 
 #include "EA/UTFWin/MultiHeapObject.h"
-extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
-extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
+extern "C" void __cdecl RegisterCtl(int, void (*)(), void (*)(), void (*)(), void (*)(void*, void*, int));
 extern "C" SPRenderer2* __cdecl Canvas_0067cad0() throw(...);                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
@@ -140,12 +139,13 @@ struct AppProps {
     uint32_t mWords[0xf];
     AppPropsConfig* mpConfig; // +0x3c
 };
+static __forceinline AppProps* Props() { return (AppProps*)SP::sAppProperties; }
 
-struct SPUID3DDevice {
+struct IDirect3DDevice9 {
     void** mpVtbl;
 };
 
-struct LayerFrame { void Init(void* param); };
+struct LayerFrame { void Init(cSPUIShaderProxy* param); };
 struct RefObj { virtual void AddRef(); virtual void Release(); };
 struct RelObj { virtual void r00(); virtual void r01(); virtual void r02(int); };
 struct IfaceObj { virtual void i00(); virtual void i01(); virtual void i02(); virtual void* Query(unsigned); };
@@ -371,7 +371,7 @@ cSPUIMaterialWinProc::cSPUIMaterialWinProc()
     vptrSec  = &g_vtblMatWinProcSec;
     mbRecursive = 1;
     _ReadWriteBarrier();
-    wchar_t* p = g_emptyW;
+    wchar_t* p = gEmptyString16;
     nameBegin = p;
     nameEnd   = p;
     nameCap   = p + 1;
@@ -402,8 +402,14 @@ static inline void SetTextureSlot(void* slot, void* r) { ((ImgSlot*)slot)->GetIm
 
 struct Str8 { char* b; char* e; char* c; };       // eastl::string (8 bit), heap only
 struct Str16 { wchar_t* b; wchar_t* e; wchar_t* c; };
-extern "C" void __cdecl ConvertToString8(Str8* out, const wchar_t* src, int len);   // 0x93c440
-extern "C" Str16* __cdecl ConvertToString16(Str16* out, const char* src, int len);  // 0x93c5a0
+static __forceinline void ConvertToString8(Str8* out, const wchar_t* src, int len)     // 0x93c440
+{
+    EA::ConvertToString8((eastl::string8*)out, src, len);
+}
+static __forceinline Str16* ConvertToString16(Str16* out, const char* src, int len)     // 0x93c5a0
+{
+    return (Str16*)EA::ConvertToString16((eastl::string16*)out, src, len);
+}
 
 struct FixedStr16   // eastl::fixed string of 32 wchar_t (0x54 bytes)
 {
@@ -420,10 +426,11 @@ extern bool __cdecl StrEqual(const MemberStr16& a, const wchar_t* b);  // 0x6ab7
 struct cArguments
 {
     uint32_t mWords[0x19];
-    cArguments();                                  // 0x837ff0
+    __forceinline EA::ArgScript::cArguments* Real() { return (EA::ArgScript::cArguments*)this; }
+    __forceinline cArguments() { Real()->EA::ArgScript::cArguments::cArguments(); }  // 0x837ff0
     ~cArguments();                                 // 0x837fa0
-    void SplitIntoArguments(const char* s);        // 0x8383c0
-    void GetArguments(int& count, char**& argv);   // 0x837f80
+    __forceinline void SplitIntoArguments(const char* s) { Real()->SplitIntoArguments(s); }  // 0x8383c0
+    __forceinline void GetArguments(int& count, const char**& argv) { Real()->AsArgV(&count, &argv); }  // 0x837f80
     bool HasArgument(const char* name);            // 0x837ee0
 };
 
@@ -432,17 +439,28 @@ struct ParsedVec2 { float x, y; };
 struct ParsedVec3 { float x, y, z; };
 struct ParsedVec4 { float x, y, z, w; };
 
+namespace EA { namespace ArgScript {
+class cParser {  // defined in UTFSpore_Win32/Parser.cpp
+public:
+    virtual float* ParseVector2(float* pOut, const char* pText);   // 0x00841540
+    virtual float* ParseVector3(float* pOut, const char* pText);   // 0x00841590
+    virtual float* ParseRGBA(float* pOut, const char* pText);      // 0x00841610
+    virtual float* ParseRGB(float* pOut, const char* pText);       // 0x008416b0
+};
+} }
+
 struct cParser
 {
+    __forceinline EA::ArgScript::cParser* Real() { return (EA::ArgScript::cParser*)this; }
     uint32_t mWords[0x6c];
     cParser();    // 0x847490
     ~cParser();   // 0x847200
     bool ParseBool(const char* s);       // 0x8413e0
     float ParseFloat(const char* s);     // 0x8413f0
-    ParsedVec2* ParseVector2(ParsedVec2& out, const char* s);   // 0x841540
-    ParsedVec3* ParseVector3(ParsedVec3& out, const char* s);   // 0x841590
-    ParsedVec4* ParseRGBA(ParsedVec4& out, const char* s);      // 0x841610
-    ParsedVec4* ParseRGB(ParsedVec4& out, const char* s);       // 0x8416b0
+    __forceinline float* ParseVector2(float* out, const char* s) { return Real()->EA::ArgScript::cParser::ParseVector2(out, s); }  // 0x841540
+    __forceinline float* ParseVector3(float* out, const char* s) { return Real()->EA::ArgScript::cParser::ParseVector3(out, s); }  // 0x841590
+    __forceinline float* ParseRGBA(float* out, const char* s) { return Real()->EA::ArgScript::cParser::ParseRGBA(out, s); }  // 0x841610
+    __forceinline float* ParseRGB(float* out, const char* s) { return Real()->EA::ArgScript::cParser::ParseRGB(out, s); }  // 0x8416b0
 };
 
 struct PropertyList
@@ -518,7 +536,7 @@ float* LayerWinProc::FloatAt(int i)
 // @ 0x0082e400
 bool AppFlagSet()
 {
-    AppProps* a = g_appProps;
+    AppProps* a = Props();
     AppPropsConfig* b = a->mpConfig;
     return b->mWords[0x110 / 4] != 0;
 }
@@ -540,7 +558,7 @@ void* __fastcall ShaderProxy_AsInterface(cSPUIShaderProxy* self, int, int id)
 // @ 0x0082e470
 void RegisterE300()
 {
-    RegisterCtl(0x234, &g_ctrlBlob, &g_ctrlBlob, &g_ctrlBlob, &LayerProcDraw);
+    RegisterCtl(0x234, &NoOp, &NoOp, &NoOp, &LayerProcDraw);
 }
 
 // @ 0x0082e4c0
@@ -574,9 +592,9 @@ Chunk* Pool5::Pop5(int, int, int, int, int)
 }
 
 // @ 0x0082e550
-void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* param)
+__declspec(noinline) void LayerFrame::Init(cSPUIShaderProxy* param)
 {
-    (void)dummy;
+    SPUIShader2D* const self = (SPUIShader2D*)this;
     ((SP::cViewer*)g_pField164e8fc)->BeginUpdate();
     self->flag0 = (uint8_t)self->mBatchState.Init();
     self->countB = 0;
@@ -593,7 +611,7 @@ void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* 
     self->mpMaterial = m;
     RenderState* state = (RenderState*)self->mBatchState.mpData[1];
     int h = (int)(BuildStateLookupShader(1));
-    g_bRender3D = (g_appProps->mpConfig->mWords[0xb8 / 4] != 0);
+    g_bRender3D = (Props()->mpConfig->mWords[0xb8 / 4] != 0);
     if (g_bRender3D) {
         ((DevFn3)g_d3dDevice->mpVtbl[0xe8 / 4])(g_d3dDevice, 0xae, &self->mSavedScissorEnable);
         int32_t* r = self->mSavedScissor;
@@ -625,7 +643,7 @@ bool __fastcall ShaderProxy_SetLayer(cSPUIShaderProxy* self, int, int v)
 // @ 0x0082e6b0
 void __fastcall LayerPoolTick(void* arg)
 {
-    g_layerPool->Init(arg);
+    g_layerPool->Init((cSPUIShaderProxy*)arg);
 }
 
 // @ 0x0082e6c0
@@ -730,7 +748,7 @@ int __fastcall ShaderProxy_ReleaseRef(cSPUIShaderProxy* self, int)
     _ReadWriteBarrier();
     int n = old - 1;
     self->mRefCount = n;
-    if (n == 0 && g_layerFlag0d) LayerProcRelease(self);
+    if (n == 0 && g_bShaderInited) LayerProcRelease(self);
     return n;
 }
 
@@ -1069,14 +1087,14 @@ void u32vector::insert(uint32_t* pos, const uint32_t& val)
     size_t newcap = (nelem == 0) ? 1 : (nelem * 2);
     uint32_t* nbuf = 0;
     if (newcap != 0)
-        nbuf = (uint32_t*)operator new[]((uint32_t)(newcap * 4), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1);
+        nbuf = (uint32_t*)operator new[]((uint32_t)(newcap * 4), kAllocNameUI, 0, 0, kEastlAllocFile, 0xd1);
     int prefix = (int)((char*)pos - (char*)mpBegin);
-    uint32_t* p = (uint32_t*)msvc_memcpy(nbuf, mpBegin, (uint32_t)prefix);
+    uint32_t* p = (uint32_t*)memcpy(nbuf, mpBegin, (uint32_t)prefix);
     p = (uint32_t*)((char*)p + (size_t)(prefix >> 2) * 4);
     if (p)
         *p = val;
     int suffix = (int)((char*)mpEnd - (char*)pos);
-    p = (uint32_t*)msvc_memcpy((char*)p + 4, pos, (uint32_t)suffix);
+    p = (uint32_t*)memcpy((char*)p + 4, pos, (uint32_t)suffix);
     uint32_t* newend = (uint32_t*)((char*)p + (size_t)(suffix >> 2) * 4);
     if (mpBegin && mpBegin != mpPool)
         operator delete[](mpBegin);
@@ -1105,7 +1123,7 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
     int newcap = (nelem == 0) ? 1 : (nelem * 2);
     Vec4* nbuf = 0;
     if (newcap != 0)
-        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1);
+        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), kAllocNameUI, 0, 0, kEastlAllocFile, 0xd1);
     Vec4* p = (Vec4*)FUN_00c7ea30((int*)mpBegin, (int*)pos, (int*)nbuf);
     if (p)
         *p = val;
@@ -1194,7 +1212,7 @@ ShaderProxy_0082f410::ShaderProxy_0082f410()
     : mnLayer(0)
     , mnRefCount(0)
 {
-    mName = g_defaultMat;
+    mName = g_defaultMaterialName;
     mnMaterial = 0;
     for (int i = 0; i < 16; ++i)
         mParameters[i] = 0.0f;
@@ -1293,7 +1311,7 @@ extern "C" bool Init2DSystem() throw(...)
         for (int i = 0; i < 15; ++i)
             g_layerVec.push_back(0);
         g_fixedAlloc->Init(0x1c8, 4, 0x20, 0, 0, 0, 0, 0);
-        void* pMemory = operator new[](sizeof(SPUIShader2D), &g_allocName_13f6b3c, 0, 0, 0, 0);
+        void* pMemory = operator new[](sizeof(SPUIShader2D), kAllocNameUI, 0, 0, 0, 0);
         g_pShader2D = pMemory ? ::new (pMemory) SPUIShader2D : 0;
         g_bShaderInited = 1;
 
@@ -1366,7 +1384,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         cArguments a;
         a.SplitIntoArguments(s8.b);
         int count = 0;
-        char** argv = 0;
+        const char** argv = 0;
         a.GetArguments(count, argv);
         if (count > 0)
         {
@@ -1438,16 +1456,16 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
                             {
                             case 0: self->mParameters[off] = parser.ParseFloat(arg); break;
                             case 1: self->mParameters[off] = parser.ParseBool(arg) ? DAT_01485720 : 0.0f; break;
-                            case 2: { ParsedVec2 tmp; const ParsedVec2* r = parser.ParseVector2(tmp, arg);
-                                      float v[4] = { r->x, r->y, 0, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 2); break; }
-                            case 3: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);
-                                      float v[4] = { r->x, r->y, r->z, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
-                            case 4: { ParsedVec4 tmp; const ParsedVec4* r = parser.ParseRGBA(tmp, arg);
-                                      float v[4] = { r->x, r->y, r->z, r->w }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
-                            case 5: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);
-                                      float v[4] = { r->x, r->y, r->z, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
-                            case 6: { ParsedVec4 tmp; const ParsedVec4* r = parser.ParseRGB(tmp, arg);
-                                      float v[4] = { r->x, r->y, r->z, r->w }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
+                            case 2: { ParsedVec2 tmp; const float* r = parser.ParseVector2(&tmp.x, arg);
+                                      float v[4] = { r[0], r[1], 0, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 2); break; }
+                            case 3: { ParsedVec3 tmp; const float* r = parser.ParseVector3(&tmp.x, arg);
+                                      float v[4] = { r[0], r[1], r[2], 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
+                            case 4: { ParsedVec4 tmp; const float* r = parser.ParseRGBA(&tmp.x, arg);
+                                      float v[4] = { r[0], r[1], r[2], r[3] }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
+                            case 5: { ParsedVec3 tmp; const float* r = parser.ParseVector3(&tmp.x, arg);
+                                      float v[4] = { r[0], r[1], r[2], 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
+                            case 6: { ParsedVec4 tmp; const float* r = parser.ParseRGB(&tmp.x, arg);
+                                      float v[4] = { r[0], r[1], r[2], r[3] }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
                             }
                         }
                     }

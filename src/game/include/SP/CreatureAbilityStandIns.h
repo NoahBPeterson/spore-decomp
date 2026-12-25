@@ -4,6 +4,16 @@
 #define GAME_SP_CREATUREABILITYSTANDINS_H
 #include "game/types.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Variant.h"
+struct UIntVecOut {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    void push_back(const uint32_t& value);              // 0x00454860
+    uint32_t* erase(uint32_t* first, uint32_t* last);   // 0x004769B0
+};
+class cPropertyList_s00dd_85c0;
+bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, uint32_t id, bool& result);                // 0x00407190
 enum PropertyType_s004d_92b0 {
     kPropBool_s004d_92b0 = 1,
     kPropInt32 = 9,
@@ -49,19 +59,19 @@ inline void GetInt32(PropertyList_s004d_92b0* pList, uint32_t id, int& dst)
 {
     Property_s004d_92b0* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropInt32)
-        dst = *prop->GetInt();
+        dst = *((const EA::Variant*)prop)->GetInt();
 }
 inline void GetUInt32_s004d_92b0(PropertyList_s004d_92b0* pList, uint32_t id, uint32_t& dst)
 {
     Property_s004d_92b0* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32_s004d_92b0)
-        dst = *prop->GetUInt();
+        dst = *((const EA::Variant*)prop)->GetUint32();
 }
 inline void GetFloat(PropertyList_s004d_92b0* pList, uint32_t id, float& dst)
 {
     Property_s004d_92b0* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropFloat_s004d_92b0)
-        dst = *prop->GetFloat();
+        dst = *((const EA::Variant*)prop)->GetFloat();
 }
 inline bool GetBoolValue(PropertyList_s004d_92b0* pList, uint32_t id)
 {
@@ -86,14 +96,9 @@ inline float GetFloatValue(PropertyList_s004d_92b0* pList, uint32_t id, float de
 // Max: the vetted SseMax in sse_helpers.h
 
 using EA::AutoRefCount;
-struct AbilityUintVector {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
+struct AbilityUintVector : UIntVecOut {
     uint32_t mAllocator[2];
-    uint32_t* erase(uint32_t* first, uint32_t* last);   // 0x004769B0
     void reserve(uint32_t n);                           // 0x004E0880
-    void push_back(const uint32_t& value);              // 0x00454860
     void resize(uint32_t n);                            // 0x004CD3C0
     void clear() { erase(mpBegin, mpEnd); }
     uint32_t& operator[](int i) { return mpBegin[i]; }

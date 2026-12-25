@@ -1,0 +1,4 @@
+016755f8 EA::Audio::Eapd::gBindSymbol
+01675600 EA::Audio::Eapd::gCommaSymbol
+01675608 EA::Audio::Eapd::gColonSymbol
+01675614 EA::Audio::Eapd::gDownSymbol

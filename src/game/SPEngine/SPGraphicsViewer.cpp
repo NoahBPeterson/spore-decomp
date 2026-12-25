@@ -54,7 +54,8 @@ float g_tanScaleA = 3.1415927f;                    // 0x0153c7a8
 extern float g_clearColorR, g_clearColorG, g_clearColorB, g_clearColorA; // 0x01635db8..0x01635dc4
 static const float g_defaultLod = 10000.0f;                   // 0x0010000f
 extern void g_UpdateTransforms_body();       // 0x007c4940 body
-extern void* DefaultCameraInit_00761380();   // 0x00761380
+unsigned int GetCamera();                    // 0x00761380
+__forceinline void* DefaultCameraInit_00761380() { return (void*)GetCamera(); }
 float g_identityMatrix[16];           // 0x01635fa0
 extern void* g_defaultCameraRaster;          // 0x015d0838
 extern void* g_defaultZBufferRaster;         // 0x015d083c
@@ -79,11 +80,13 @@ extern "C" void  _ReadWriteBarrier(void);
 
 struct CameraOps : public Camera {
     int   Check();                               // 0x011f3f20
-    void  SetSize(int x, int y, int w, int h);   // 0x0076d7d0
+    void  SetSize(unsigned short x, unsigned short y, unsigned short w, unsigned short h);   // 0x0076d7d0
 };
 
+struct CameraOps;
 struct VBi {
-    void ReleaseSlot(int a, uint32_t b); // 0x011f38f0
+    void FUN_011f38f0(int index, unsigned int value);   // 0x011f38f0
+    __forceinline void ReleaseSlot(int a, uint32_t b) { FUN_011f38f0(a, b); }
 };
 
 struct Renderer {
@@ -102,9 +105,9 @@ extern float g_158280c;             // 0x0158280c
 extern float g_15827ec;             // 0x015827ec
 extern float g_147a31c;             // 0x0147a31c
 extern float g_147a2fc;             // 0x0147a2fc
-extern int   g_169df74;             // 0x0169df74
-extern float g_169df70;             // 0x0169df70
-extern unsigned char g_169de85;     // 0x0169de85
+int   g_169df74;                    // 0x0169df74
+float g_169df70;                    // 0x0169df70
+unsigned char g_169de85;            // 0x0169de85
 float __cdecl FUN_005b4f20(float);   // 0x005b4f20
 
 struct IGameInputManager_s00d2_980 {
@@ -112,10 +115,12 @@ struct IGameInputManager_s00d2_980 {
     virtual void v3(); virtual void v4(); virtual void v5();
     virtual bool IsKeyDown(int);                                 // +0x18
 };
-IGameInputManager_s00d2_980* __cdecl GameInputManager();         // 0x00b3d250
+namespace SP { class cGameInputManager; cGameInputManager* GameInputManager(); }  // 0x00b3d250
 
 struct Vec3_s00d2_980 { float x, y, z; };
 struct Quat_s00d2_980 { float x, y, z, w; };
+
+struct tCamCtrl { float FUN_00d20620(float); };   // 0x00d20620
 
 namespace SP {
 struct cCreatureCamera_s00d2_980 {
@@ -133,7 +138,7 @@ struct cCreatureCamera_s00d2_980 {
     void FUN_00d22f30();                    // 0x00d22f30
     void FUN_00d27810(int);                 // 0x00d27810
     void FUN_00d23840();                    // 0x00d23840
-    float FUN_00d20620(float);              // 0x00d20620
+    __forceinline float FUN_00d20620(float p) { return ((tCamCtrl*)this)->FUN_00d20620(p); }
     void FUN_00d28300(float);               // 0x00d28300  (free-look camera update)
     void SetTransform(float);               // 0x00d2a980
     void UpdateCamera_StandardControl(float); // 0x00d2a630
@@ -611,7 +616,7 @@ void SP::cCreatureCamera_s00d2_980::SetTransform(float dt)
     mb105 = changed;
     mb104 = rev;
 
-    IGameInputManager_s00d2_980* im = GameInputManager();
+    IGameInputManager_s00d2_980* im = (IGameInputManager_s00d2_980*)SP::GameInputManager();
     if (im != 0) {
         if (mb2b1) {
             if (im->IsKeyDown(1) || im->IsKeyDown(2)) {
@@ -1210,8 +1215,8 @@ __declspec(noinline) void SP::cViewer::CopyFromViewer(cViewer* src)
 }
 
 // Render-state globals the viewer teardown resets (names by address; roles from the code below).
-extern cShaderDataRenderType* g_16f6dac;  // 0x016f6dac the bound shader-data render type
-extern int g_16f8a38;                     // 0x016f8a38 soft-state dirty flags
+cShaderDataRenderType* g_16f6dac;  // 0x016f6dac the bound shader-data render type
+int g_16f8a38;                            // 0x016f8a38 soft-state dirty flags
 extern int g_16f9110;                     // 0x016f9110 soft-state dirty flags
 
 // @ 0x007c3ba0

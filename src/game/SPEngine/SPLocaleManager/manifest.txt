@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPLocaleManager.cpp  _FUN_00695c70  00695c70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLocaleManager.cpp  ?LocaleCommonPrefix@SP@@YAHPB_W0@Z  00695c70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  @FUN_00695cd0@4  00695cd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  _FUN_00695cf0  00695cf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?addThing@Ctl@@QAEXPAX0@Z  00695d10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -13,9 +13,9 @@
 ../src/game/SPEngine/SPLocaleManager.cpp  ??0LocaleManagerDtorView@@QAE@XZ  00696420  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?FindMatchingLocale@cLocaleManager@SP@@UAEPB_WXZ  006969b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?BroadcastLocaleChange@cLocaleManager@SP@@QAEXI@Z  00697650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPLocaleManager.cpp  @FUN_00695dc0@4  00695dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLocaleManager.cpp  ?ClearLocaleNodeList@@YIXPAX@Z  00695dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?NewNode@LocaleListHead@SP@@QAEPAULocaleListNode@2@PAPAX@Z  00695e00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?BroadcastLocaleChange@SP@@YGHPB_WPAUList16@1@@Z  006960f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPLocaleManager.cpp  ?FUN_00695e70@@YAXXZ  00695e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPLocaleManager.cpp  ?FUN_00695e70@@YIXPAX@Z  00695e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  __unwindfunclet$?NewNode@LocaleListHead@SP@@QAEPAULocaleListNode@2@PAPAX@Z$0  0120de80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?SetFromMatch@cLocaleManager@SP@@UAE_NABUWStr@eastl@@@Z  006968f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

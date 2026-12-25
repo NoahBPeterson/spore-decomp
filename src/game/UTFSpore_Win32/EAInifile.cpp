@@ -66,7 +66,6 @@ extern "C" void* __cdecl operator_new_ea(unsigned, const char*, int, int, const 
 extern "C" int EA_Text_ConvertBinaryDataToASCIIArray(void*, unsigned, void*);
 extern "C" int EA_Text_GetCharacterSize(int);
 extern "C" void EA_Text_ConvertEncoding(void*, int, int, void*, int*, int);
-extern "C" void WString_copy(void*, const void*, unsigned);
 extern "C" int Vsscanf16(void*, void*, void*);
 extern "C" int EA_Text_ConvertEncoding8(void*, int, int, void*);
 extern "C" void CharString_append(void*, const char*, const char*);
@@ -74,9 +73,7 @@ extern "C" int CompareWideStringRanges_005e9260(const wchar_t*, const wchar_t*, 
 extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int) throw(...);
 extern "C" void* RbtreeFind(void* tree, const void* key);
 extern void* IniFile_vtable;                                     // 0x0143e7d8
-extern wchar_t gEmptyWString[];                                  // 0x01667bac
-extern char gEmptyString16;
-extern char gEmptyString16B;
+extern wchar_t gEmptyString16[];                                 // 0x01667bac
 
 // Declarations for the lifted ReadEntry (0x009338e0).
 struct il2c_vc0_s009338e0 {
@@ -85,10 +82,7 @@ struct il2c_vc0_s009338e0 {
     virtual void s8();
     virtual int s9(int, int, int);
 };
-extern "C" unsigned char g_01667bac[];                           // 0x01667bac
-extern "C" unsigned char g_01667bae[];                           // 0x01667bae
 extern "C" int __cdecl FUN_00939d30(...);                        // 0x00939d30
-extern "C" void __cdecl FUN_00f47380(...);                       // 0x00f47380
 
 typedef unsigned short char16_t;
 
@@ -118,8 +112,11 @@ public:
 
 struct Alloc { };
 
+struct WString16 { size_t find(wchar_t c, size_t position) const; };          // 0x004f6ab0
+struct WStr6 { WStr6& Erase(unsigned int pos, unsigned int count); };          // 0x004228e0
+
 struct WideStr : eastl::basic_string<wchar_t> {
-    WideStr() { mpBegin = gEmptyWString; mpEnd = gEmptyWString; mpCapacity = gEmptyWString + 1; }
+    WideStr() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
     WideStr(const wchar_t* p, const Alloc& a);                  // 0x0041df50
     WideStr(const WideStr& x)
     {
@@ -140,7 +137,7 @@ struct WideStr : eastl::basic_string<wchar_t> {
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
     {
         const unsigned n = static_cast<unsigned>(pSourceEnd - pSource);
-        WString_copy(pDestination, pSource, n * sizeof(wchar_t));
+        memcpy(pDestination, pSource, n * sizeof(wchar_t));
         return pDestination + n;
     }
 };
@@ -263,7 +260,9 @@ struct SectionListAnchor {
 struct FileStreamRaw {
     char mData[0x22c];
     void ctor(int a);
-    void dtor();                                                // 0x00931e70
+    __forceinline void dtor() {                                 // 0x00931e70
+        reinterpret_cast<EA::IO::FileStream*>(this)->EA::IO::FileStream::~FileStream();
+    }
 };
 
 struct VTableHeader { void* mpVTable; };
@@ -549,9 +548,9 @@ struct WideStrPOD {
     wchar_t* mpCapacity;
     void*    mpAlloc;
     WideStrPOD() {
-        mpBegin = reinterpret_cast<wchar_t*>(&gEmptyString16);
-        mpEnd = reinterpret_cast<wchar_t*>(&gEmptyString16);
-        mpCapacity = reinterpret_cast<wchar_t*>(&gEmptyString16B);
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
     }
 };
 
@@ -597,11 +596,11 @@ extern "C" int __cdecl FUN_009338e0(int a4, int a8, int a12, int a16, int a20)
     int t1025;
     t1000 = (int)((int)(a4));
     t1002 = (int)((int)&v_l16);
-    t1004 = (int)((int)g_01667bac);
+    t1004 = (int)((int)gEmptyString16);
     (*(int*)&v_l16[0]) = (int)(t1004);
     (*(int*)&v_l16[1]) = (int)(t1004);
     t1008 = (int)((int)0);
-    (*(int*)&v_l16[2]) = (int)((int)g_01667bae);
+    (*(int*)&v_l16[2]) = (int)((int)(gEmptyString16 + 1));
     t1009 = (int)((il2c_vc0_s009338e0*)(t1000))->s9((int)(a8), (int)(a12), (int)(t1002));
     if (t1009 != (int)0) {
         t1012 = (int)((int)(a16));
@@ -616,7 +615,7 @@ extern "C" int __cdecl FUN_009338e0(int a4, int a8, int a12, int a16, int a20)
     t1021 = (int)(t1020 & (int)(-2));
     if (t1021 > (int)2) {
         if (t1019 != (int)0) {
-            FUN_00f47380((unsigned int)(t1019));
+            operator delete[]((void*)(t1019));
         }
     }
     t1025 = (int)(t1008);
@@ -641,7 +640,7 @@ bool IniFileImpl::GetFileLine(WideStr* out)
         return reinterpret_cast<bool(__fastcall*)(void*, WideStr*)>(V(0x58))(this, out) != 0;
     }
     void* loc[3];
-    loc[0] = &gEmptyString16; loc[1] = &gEmptyString16; loc[2] = &gEmptyString16B;
+    loc[0] = gEmptyString16; loc[1] = gEmptyString16; loc[2] = reinterpret_cast<char*>(gEmptyString16) + 1;
     char ok = static_cast<char>(reinterpret_cast<int(__fastcall*)(void*, void*)>(V(0x54))(this, loc));
     if (ok) {
         EA_Text_ConvertEncoding8(loc[0], static_cast<int>(static_cast<char*>(loc[1]) - static_cast<char*>(loc[0])), 8, out);
@@ -1146,13 +1145,11 @@ void PosMap::DoNukeSubtree(MapNode* node)
 
 // Helpers for IniFileImpl::WriteEntry (EA::IO wide-string helpers, 0x0041e050 etc.).
 extern "C" bool WStr_Equal(const WideStr& a, const WideStr& b);              // 0x0087d9a0
+extern "C" void WString_append(WideStr* s, const WideStr& src, unsigned pos, unsigned n); // 0x006ab800
+
 extern "C" void WString_ltrim(WideStr* s);                                   // 0x00554170
 extern "C" void WString_rtrim(WideStr* s);                                   // 0x005541e0
 extern "C" void WString_trim(WideStr* s);                                    // 0x0057eda0
-extern "C" unsigned WString_find(WideStr* s, wchar_t c, unsigned pos);       // 0x004f6ab0
-extern "C" void WString_append(WideStr* s, const WideStr& src, unsigned pos, unsigned n); // 0x006ab800
-extern "C" void WString_erase(WideStr* s, unsigned pos, unsigned n);         // 0x004228e0
-
 // @ 0x009344b0
 bool IniFileImpl::WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const wchar_t* pValue)
 {
@@ -1272,13 +1269,13 @@ bool IniFileImpl::WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const
                         Close();
                     return true;
                 }
-                unsigned pos = WString_find(&sLine, L'=', 0);
+                unsigned pos = reinterpret_cast<WString16*>(&sLine)->find(L'=', 0);
                 if (pos != static_cast<unsigned>(-1)) {
                     WString_append(&sLhs, sLine, 0, pos);
                     WString_rtrim(&sLhs);
                     sLhs.MakeLower();
                     if (sLhs.mpBegin != sLhs.mpEnd) {
-                        WString_erase(&sLine, 0, pos + 1);
+                        reinterpret_cast<WStr6*>(&sLine)->Erase(0, pos + 1);
                         WString_trim(&sLine);
                     }
                 }

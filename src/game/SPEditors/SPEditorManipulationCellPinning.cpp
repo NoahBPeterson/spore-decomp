@@ -15,6 +15,7 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorSkinManager.h"
+#include "SP/cSPEditorAnimatedEventInfo.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -26,7 +27,8 @@ struct cSPEditorModel_s004a_c610 {  // defined in SPBake/_at_004a0000.cpp
     SP::cSPEditorBlock_s004a_c610* GetUnmatchedSpine();  // 0x004ac710
 }; }
 namespace SP {
-struct cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+class cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+public:
     SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
 }; }
 void operator delete[](void*);  // 0x00f47380
@@ -43,7 +45,9 @@ public:
 };
 class cSkinManager {
 public:
-    void GetSkin(int index);
+    __forceinline void GetSkin(int index) {
+        ((SP::cSPEditorSkinManager*)this)->GetSkinPart((SP::cSPEditorSkinManager::eSkinIdentifier)index);
+    }
 };
 class cPinning {
 public:
@@ -57,6 +61,7 @@ struct Mat3 {
     Mat3() {}
 };
 extern Vector3 g_up2;           // 0x015e88dc
+namespace SP { struct cSPEditorBlock_s004a_5970; namespace EditorUtils { float GetExactSkinRadius(cSPEditorBlock_s004a_5970* block); } }
 class cCamObj { public: char pad[0xc]; Vector3 pos; };
 class cBlockInfo {
 public:
@@ -135,7 +140,12 @@ public:
     void F5a0(Vector3 v, Vector3* out);   // 0x0050c5a0, thiscall ret 0x10
 };
 class cSkin { public: char pad[0x34]; cMeshData* mMesh; };
-class cSkinMgr { public: cSkin* GetSkin(int idx); };   // SP::cSPEditorSkinManager::GetSkin 0x004c49e0
+class cSkinMgr {
+public:
+    __forceinline cSkin* GetSkin(int idx) {
+        return (cSkin*)((SP::cSPEditorSkinManager*)this)->GetSkinPart((SP::cSPEditorSkinManager::eSkinIdentifier)idx);
+    }
+};
 class cEdgeObj {
 public:
     char pad0[8];
@@ -979,7 +989,6 @@ bool cCellPinning::GetPlacement(Vector3 a, Vector3 b, Vector3* o7, Mat3* o8, Vec
 // @ 0x005aab00
 void cCellPinning::Setup(const AutoRef<cBlock>& blk, Vector3 offset, AutoRef<cSkinMgrIface> skin, bool b1, bool b2)
 {
-    float VecLength(void* obj);
     mBlockRef = blk;
     mOff = offset;
     mOff.z = 0.0f;
@@ -991,11 +1000,11 @@ void cCellPinning::Setup(const AutoRef<cBlock>& blk, Vector3 offset, AutoRef<cSk
     mV1 = p1->mPosition;
     mV1.x = 0.0f;
     mV1.z = 0.0f;
-    mV1.y -= VecLength(p1);
+    mV1.y -= SP::EditorUtils::GetExactSkinRadius((SP::cSPEditorBlock_s004a_5970*)p1);
     mV2 = p2->mPosition;
     mV2.x = 0.0f;
     mV2.z = 0.0f;
-    mV2.y += VecLength(p2);
+    mV2.y += SP::EditorUtils::GetExactSkinRadius((SP::cSPEditorBlock_s004a_5970*)p2);
 }
 
 // @ 0x005aac30
@@ -1051,6 +1060,37 @@ bool SP::cSPEditorManipulationCellPinning::DoOnMouseDown(int, float, float, int)
 // The per-frame pinning drag: casts the mouse ray, places the block on the cell skin or, on a
 // miss, on the z = -0.1 plane, then runs the behavior/snap/replace logic and refreshes symmetry.
 // Kept in its own namespace so these stand-ins do not disturb the byte-exact functions above.
+// real definitions the stand-ins below forward to
+namespace SP { class cIApp; cIApp* App(); class cSPEditorEffects; cSPEditorEffects* EditorEffects();
+Vector3* normalized_safe(Vector3* out, const Vector3* v); struct cSPEditorBlock_s004541f0; }
+struct cSPVector3* Vector3_Normalize(struct cSPVector3* out, const struct cSPVector3* v);
+namespace sp7a0 { struct Vec_s005ab7a0; }
+int IsValidDirection(const sp7a0::Vec_s005ab7a0& v);
+struct SceneObject_s0043_7400 { void SyncTransform(bool p); };
+namespace m00436d80 { struct Anchor; struct SnapBlock { void Reposition(Anchor* anchor, cSPVector3 a, cSPVector3 b, bool flag); }; }
+struct Block2 { int GetA(); void SetF(void* a, unsigned char b); Vector3* GetVec14(Vector3* out); };
+namespace SP { struct EditorBlockPlacementView { void SetModelBasedOnSymmetrySign(int sign, bool flip, bool flipChildren, bool ignoreBallJoints, int depth); }; }
+class Blk_s0044_bcf0 { public: bool C4d0(int selection); };
+namespace mig_0044e980 { struct TransformSource { void SetSymmetrySign(int sign); }; }
+namespace mig_0044ede0 { struct Block_s005ab7a0 { void FUN_0044ede0(); }; }
+namespace mig_0044f240 { struct D_0044f240 { int FUN_0044f240(); }; }
+namespace eastl {
+class BlockVector {
+ public:
+  void push_back(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>& value);
+  ~BlockVector();
+};
+}
+struct rwVec3;
+struct X982;
+bool FUN_4a1e10(Block2* block);
+bool FUN_4a2350(Block2* editor, Block2* src, rwVec3* outPos, float* outMat);
+void FUN_004983d0(X982* p, unsigned char flag);
+bool AdjacentDir(int a, int b, unsigned char flipped);
+struct cSPEditorBlock_s004a_7c30;
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* b, unsigned int uiState, unsigned char p3);
+extern "C" void __cdecl FUN_004a6d20(int a4, int a8, int a12, int a16, int a20, int a24, int a28, int a32);
+
 namespace sp7a0 {
 
 static inline float Abs_s005ab7a0(float f) { return (float)fabs((double)f); }
@@ -1083,10 +1123,17 @@ extern const Vec_s005ab7a0 kZero_s005ab7a0;  // 0x015e8814 (Vector3::ZERO)
 extern const Vec_s005ab7a0 kUp_s005ab7a0;    // 0x015e88dc (Z axis)
 
 bool operator==(const Vec_s005ab7a0& a, const Vec_s005ab7a0& b);                       // 0x004232c0
-Vec_s005ab7a0 Normalize_s005ab7a0(const Vec_s005ab7a0& v);                              // 0x00436ce0
+__forceinline Vec_s005ab7a0 Normalize_s005ab7a0(const Vec_s005ab7a0& v) {
+  Vec_s005ab7a0 r;
+  ::Vector3_Normalize((::cSPVector3*)&r, (const ::cSPVector3*)&v);
+  return r;
+}
 Mat_s005ab7a0 OrientationFromDirection_s005ab7a0(const Vec_s005ab7a0& dir, const Vec_s005ab7a0& up);  // 0x004a89e0
-bool IsValidDirection_s005ab7a0(const Vec_s005ab7a0& v);                                // 0x0059ab70
-Vec_s005ab7a0 normalized_safe_s005ab7a0(const Vec_s005ab7a0& v);                        // 0x00449c20
+__forceinline Vec_s005ab7a0 normalized_safe_s005ab7a0(const Vec_s005ab7a0& v) {
+  Vec_s005ab7a0 r;
+  SP::normalized_safe((Vector3*)&r, (const Vector3*)&v);
+  return r;
+}
 
 struct MwModel_s005ab7a0;
 struct Model_s005ab7a0 { bool IsSymmetryEnabled(); };  // 0x004adc40
@@ -1127,16 +1174,20 @@ struct Block_s005ab7a0 {
   void UnlinkSymmetricBlock(Block_s005ab7a0*);                            // 0x00438a40
   void SetSurfaceNormal(Vec_s005ab7a0);                                   // 0x005aa580
   void SetUserOrientation(Mat_s005ab7a0);                                 // 0x0043ffa0
-  void SetRegion(int, bool);                                              // 0x00451240
-  void* GetAnchor();                                                      // 0x004511f0
-  void Reposition(void*, Vec_s005ab7a0, Vec_s005ab7a0, bool);             // 0x004370a0
-  void SyncTransform(bool);                                               // 0x00437400
+  __forceinline void SetRegion(int region, bool b) { ((::Block2*)this)->SetF((void*)region, b); }
+  __forceinline void* GetAnchor() { return (void*)((::Block2*)this)->GetA(); }
+  __forceinline void Reposition(void* anchor, Vec_s005ab7a0 a, Vec_s005ab7a0 b, bool flag) {
+    ((::m00436d80::SnapBlock*)this)->Reposition((::m00436d80::Anchor*)anchor, *(const ::cSPVector3*)&a, *(const ::cSPVector3*)&b, flag);
+  }
+  __forceinline void SyncTransform(bool p) { ((::SceneObject_s0043_7400*)this)->SyncTransform(p); }
   int GetSymmetryIndex();                                                 // 0x0044f220
-  int CalculateSymmetrySign();                                            // 0x0044f240
-  void SetBaseJointScale(int);                                            // 0x0044e980
-  bool IsSymmetricModel(int);                                             // 0x0044c4d0
-  void SetModelBasedOnSymmetrySign(int, int, int, int, int);               // 0x00439110
-  void RecursiveFlagA();                                                  // 0x0044ede0
+  __forceinline int CalculateSymmetrySign() { return ((::mig_0044f240::D_0044f240*)this)->FUN_0044f240(); }
+  __forceinline void SetBaseJointScale(int sign) { ((::mig_0044e980::TransformSource*)this)->SetSymmetrySign(sign); }
+  __forceinline bool IsSymmetricModel(int selection) { return ((::Blk_s0044_bcf0*)this)->C4d0(selection); }
+  __forceinline void SetModelBasedOnSymmetrySign(int sign, int flip, int flipChildren, int ignoreBallJoints, int depth) {
+    ((SP::EditorBlockPlacementView*)this)->SetModelBasedOnSymmetrySign(sign, flip != 0, flipChildren != 0, ignoreBallJoints != 0, depth);
+  }
+  __forceinline void RecursiveFlagA() { ((::mig_0044ede0::Block_s005ab7a0*)this)->FUN_0044ede0(); }
 };
 struct BVec_s005ab7a0 {
   EA::AutoRefCount<Block_s005ab7a0>* mpBegin;
@@ -1144,8 +1195,10 @@ struct BVec_s005ab7a0 {
   EA::AutoRefCount<Block_s005ab7a0>* mpCapacity;
   unsigned int mAllocator[2];
   BVec_s005ab7a0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~BVec_s005ab7a0();                                                      // 0x00453eb0
-  void push_back(const EA::AutoRefCount<Block_s005ab7a0>& v);             // 0x004541f0
+  __forceinline ~BVec_s005ab7a0() { ((::eastl::BlockVector*)this)->~BlockVector(); }
+  __forceinline void push_back(const EA::AutoRefCount<Block_s005ab7a0>& v) {
+    ((::eastl::BlockVector*)this)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)&v);
+  }
 };
 struct Skin_s005ab7a0 {
   virtual int AddRef();
@@ -1155,17 +1208,25 @@ struct Skin_s005ab7a0 {
                Vec_s005ab7a0* hitNormal, float* dist, bool b);            // 0x004c4a30
 };
 struct Msg_s005ab7a0 { void PostMSG(unsigned int, int, Block_s005ab7a0*, int); };  // 0x0045ae40
-Msg_s005ab7a0* MessageManager_s005ab7a0();                                 // 0x00401050
-struct View_s005ab7a0 { void GetWorldRayFromScreenCoords(float, float, Vec_s005ab7a0&, Vec_s005ab7a0&); };  // 0x007c4730
+__forceinline Msg_s005ab7a0* MessageManager_s005ab7a0() { return (Msg_s005ab7a0*)SP::EditorEffects(); }
+struct View_s005ab7a0 {
+  __forceinline void GetWorldRayFromScreenCoords(float x, float y, Vec_s005ab7a0& origin, Vec_s005ab7a0& dir) {
+    ((SP::cViewer*)this)->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
+  }
+};
 struct App_s005ab7a0 { virtual void pad0(); virtual View_s005ab7a0* GetViewer(); };  // +0x58; App() 0x0067dd10
-App_s005ab7a0* App_s005ab7a0();
+__forceinline App_s005ab7a0* App_s005ab7a0() { return (struct App_s005ab7a0*)SP::App(); }
 namespace EditorUtils_s005ab7a0 {
 bool GetRotationAndPositionBasedOnBehavior(Block_s005ab7a0*, Vec_s005ab7a0&, Mat_s005ab7a0&, Vec_s005ab7a0, bool, bool);  // 0x004942b0
 void RepinBlockToTorso(Block_s005ab7a0*, Vec_s005ab7a0, Mat_s005ab7a0, int);  // 0x0049fbd0
 Block_s005ab7a0* PickBlocks(BVec_s005ab7a0&, Vec_s005ab7a0, Vec_s005ab7a0, Vec_s005ab7a0&,
                             Vec_s005ab7a0&, int*, bool&, int*);                 // 0x004a4840
-bool DoSnapReplace(Block_s005ab7a0*, Block_s005ab7a0*, Vec_s005ab7a0*, Mat_s005ab7a0*);  // 0x004a2350
-void SetSymmetricBlocksUIState(Block_s005ab7a0*, BVec_s005ab7a0*, int);       // 0x004a7f30
+__forceinline bool DoSnapReplace(Block_s005ab7a0* block, Block_s005ab7a0* target, Vec_s005ab7a0* pos, Mat_s005ab7a0* orient) {
+  return ::FUN_4a2350((::Block2*)block, (::Block2*)target, (::rwVec3*)pos, (float*)orient);
+}
+__forceinline void SetSymmetricBlocksUIState(Block_s005ab7a0* block, BVec_s005ab7a0* list, int flag) {
+  ::SetSymmetricBlocksUIState((::cSPEditorBlock_s004a_7c30*)block, (unsigned int)list, (unsigned char)flag);
+}
 }
 void MoveBlockAndPile_s005ab7a0(Block_s005ab7a0*, BVec_s005ab7a0*, Vec_s005ab7a0, Mat_s005ab7a0);  // 0x0049ecf0
 void PreparePileForRig_s005ab7a0(Block_s005ab7a0*, BVec_s005ab7a0*);          // 0x004961d0
@@ -1174,10 +1235,12 @@ void PinPileToRig_s005ab7a0(Block_s005ab7a0*, BVec_s005ab7a0*, Vec_s005ab7a0, Ve
 bool SnapToAxis_s005ab7a0(Block_s005ab7a0*, Vec_s005ab7a0*, Mat_s005ab7a0*, Mat_s005ab7a0*,
                           bool, float, bool, int);                          // 0x00498470
 Block_s005ab7a0* FindSnapTarget_s005ab7a0(Block_s005ab7a0*, Vec_s005ab7a0);  // 0x004a3c70
-bool UnbumpBlock_s005ab7a0(Block_s005ab7a0*);                                // 0x004a1e10
-void ResetBlockSnap_s005ab7a0(Block_s005ab7a0*, bool);                       // 0x004983d0
-bool NeedsSymmetricModel_s005ab7a0(int, int, bool);                          // 0x004a7ea0
-void UpdateBlockAndPile_s005ab7a0(Block_s005ab7a0*, BVec_s005ab7a0*, int, int, int, int, int, int);  // 0x004a6d20
+__forceinline bool UnbumpBlock_s005ab7a0(Block_s005ab7a0* block) { return ::FUN_4a1e10((::Block2*)block); }
+__forceinline void ResetBlockSnap_s005ab7a0(Block_s005ab7a0* block, bool flag) { ::FUN_004983d0((::X982*)block, flag); }
+__forceinline bool NeedsSymmetricModel_s005ab7a0(int index, int sign, bool flipped) { return ::AdjacentDir(index, sign, flipped); }
+__forceinline void UpdateBlockAndPile_s005ab7a0(Block_s005ab7a0* block, BVec_s005ab7a0* list, int a, int b, int c, int d, int e, int f) {
+  ::FUN_004a6d20((int)block, (int)list, a, b, c, d, e, f);
+}
 
 struct Manip_s005ab7a0 {
   virtual ~Manip_s005ab7a0() {}
@@ -1214,8 +1277,14 @@ struct Pin_s005ab7a0 : Manip_s005ab7a0, Ref_s005ab7a0 {
   float mY;                                           // +0x144
   bool mPinToRigBlocks;                               // +0x148
   virtual bool DoOnMouseMove(float, float, int);
-  bool GetPlacement(Vec_s005ab7a0, Vec_s005ab7a0, Vec_s005ab7a0*, Mat_s005ab7a0*, Vec_s005ab7a0*);  // 0x005aa9c0
-  Vec_s005ab7a0 ClampToPinnedRange(Vec_s005ab7a0, Model_s005ab7a0*);                                 // 0x005aa5d0
+  __forceinline bool GetPlacement(Vec_s005ab7a0 a, Vec_s005ab7a0 b, Vec_s005ab7a0* pos, Mat_s005ab7a0* orient, Vec_s005ab7a0* normal) {
+    return ((::cCellPinning*)this)->GetPlacement(*(const Vector3*)&a, *(const Vector3*)&b, (Vector3*)pos, (::Mat3*)orient, (Vector3*)normal);
+  }
+  __forceinline Vec_s005ab7a0 ClampToPinnedRange(Vec_s005ab7a0 v, Model_s005ab7a0* model) {
+    Vec_s005ab7a0 r;
+    ::ClampToPinned((Vector3*)&r, v.x, v.y, v.z, (::cBlockSet*)model);
+    return r;
+  }
 };
 
 // @ 0x005ab7a0
@@ -1340,7 +1409,7 @@ bool Pin_s005ab7a0::DoOnMouseMove(float x, float y, int) {
       }
       float inv = 1.0f / Len2_s005ab7a0(rayDir.y, rayDir.x);
       rayDir = Vec_s005ab7a0(inv * rayDir.x, rayDir.y * inv, inv * rayDir.z);
-      if (!IsValidDirection_s005ab7a0(rayDir)) {
+      if (!IsValidDirection(rayDir)) {
         Vec_s005ab7a0 away = planeHit;
         if (planeHit == kZero_s005ab7a0)
           away.x = 1.0f;
@@ -1438,7 +1507,7 @@ bool Pin_s005ab7a0::DoOnMouseMove(float x, float y, int) {
 // ---- slice s005ab7a0 end ----
 
 // @ 0x005ac950
-void* SP::cSPEditorManipulationCellPinning_s005a_c950::AsInterface(uint32_t typeID)
+void* SP::cSPEditorManipulationCellPinning::AsInterface(uint32_t typeID)
 {
   void* result = this;
   if (typeID != 0xee3f516e && typeID != 0xefdf6da5)
@@ -1465,6 +1534,26 @@ public:
     T mRefCount;
 };
 }
+namespace m00435d40 { struct Entity { void SyncFlagsFromProps(); }; }
+struct Anchor;
+namespace mig5ac950 { struct SnapPoint; }
+class SnapBlock { public: void SnapToAnchor(Anchor* anchor, mig5ac950::SnapPoint offset); };
+namespace SP {
+struct cSPEditorHandleDeform_s0043_bbc0;
+struct EditorPart {
+    int F_43c3d0(cSPEditorHandleDeform_s0043_bbc0* c);
+    bool F_43c450(cSPEditorHandleDeform_s0043_bbc0* c, float f, float* a, bool b);
+};
+}
+struct RefObj_s004a_7c30;
+struct SocketUintVector;
+struct cSPEditorBlock;
+void RecordEvent4(uint32_t a, uint32_t b, float c, uint32_t d);
+void __cdecl SetSoundSymbol(uint32_t objectId, uint32_t symbolId, const char* value);
+bool F4982b0(X982* p, char a, float b, char c);
+void ReleaseRefs(RefObj_s004a_7c30* b, SocketUintVector* list);
+extern "C" void __cdecl FUN_0048c790(int a4, int a8, int a12);
+bool FUN_004902c0(cSPEditorBlock* a, cSPEditorBlock* b);
 namespace mig5ac950 {
 
 struct RefA {  // AddRef at slot 1 (+4), Release at slot 2 (+8)
@@ -1546,7 +1635,6 @@ struct AnimInfo {  // SP::cSPEditorAnimatedEventInfo (size 0x30)
     virtual int Release();
     uint32_t pad[11];
     AnimInfo();  // 0x0059d960
-    void MessagePost(uint32_t id, Block* b, Model* m, int a, int c, float d, int e, int f, float g);  // 0x0059d840
 };
 struct Block {
     virtual ~Block();
@@ -1565,51 +1653,43 @@ struct Block {
     bool Flag11() const { return (mFlags >> 11) & 1; }
     void F449ce0();                       // 0x00449ce0
     void F448a80();                       // 0x00448a80
-    int F43c3d0(Handle* h);               // 0x0043c3d0
+    __forceinline int F43c3d0(Handle* h) { return ((SP::EditorPart*)this)->F_43c3d0((SP::cSPEditorHandleDeform_s0043_bbc0*)h); }
     void F448480(int v, char flag);       // 0x00448480
-    void F43c450(Handle* h, float a, float* b, int c);  // 0x0043c450
+    __forceinline void F43c450(Handle* h, float a, float* b, int c) {
+        ((SP::EditorPart*)this)->F_43c450((SP::cSPEditorHandleDeform_s0043_bbc0*)h, a, b, c != 0);
+    }
     void F43cfc0(Handle* h, int a);       // 0x0043cfc0
     void F448690(V4 v);                   // 0x00448690
     void F43cad0();                       // 0x0043cad0
     void F448e90(V3* p, int a);           // 0x00448e90
-    void F4360f0();                       // 0x004360f0
+    __forceinline void F4360f0() { ((::m00435d40::Entity*)this)->SyncFlagsFromProps(); }
     void SetBooleanAttribute(int id, int v);  // 0x00435a10
-    void* GetA();                         // 0x004511f0
+    __forceinline void* GetA() { return (void*)((::Block2*)this)->GetA(); }
     V3 GetVec14();                        // 0x004512e0
     void SnapToAnchor(void* a, V3 v);     // 0x00436d80
 };
 struct PileList {
     void* b; void* e; void* c; uint32_t alloc[2];
     PileList() : b(0), e(0), c(0) {}
-    ~PileList();  // 0x00453eb0
+    __forceinline ~PileList() { ((::eastl::BlockVector*)this)->~BlockVector(); }
 };
 void __cdecl F4a02b0(Block* b, V3c a, V3c c);                         // 0x004a02b0
 void __cdecl DeleteInvalidBlocks(Block* b, int a);                    // 0x004a6f10
-void __cdecl BuildPileList(Block* b, PileList* l, int a);             // 0x0048c790
 void __cdecl F4961d0(Block* b, PileList* l);                          // 0x004961d0
-void __cdecl F4a8860(Block* b, PileList* l);                          // 0x004a8860
-void __cdecl SetSymmetricBlocksUIState(Block* b, PileList* l, int a);  // 0x004a7f30
-void __cdecl F4a6d20(Block* b, int a, int c, int d, int e, int f, int g, int h);  // 0x004a6d20
-void __cdecl F4982b0(Block* b, int a, float f, int c);                // 0x004982b0
 void __cdecl F496300(Block* b, uint32_t* p, V3 o, V3 d, V3 pt, int a);  // 0x00496300
-void __cdecl SetSoundSymbol(uint32_t a, uint32_t b, const char* name);  // 0x00572070
-void __cdecl PlayEditorSound(uint32_t a, uint32_t b, float v, int c);   // 0x00435f40
-struct Viewer {
-    void GetWorldRayFromScreenCoords(float x, float y, V3* origin, V3* dir);  // 0x007c4730
-};
 struct AppObj {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
     PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
     PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
-    virtual Viewer* GetViewer();  // slot 22 (+0x58)
+    virtual SP::cViewer* GetViewer();  // slot 22 (+0x58)
 };
-AppObj* AppGet();  // 0x0067dd10 (SP::App)
 static __forceinline void PostBlockEvent(Block* const& blk, uint32_t id) {
     AnimInfo* info = new ("Editor", 0, 0, 0, 0) AnimInfo();
     if (info)
         info->AddRef();
     Model* m = blk ? blk->mModel : 0;
-    info->MessagePost(id, blk, m, 0, 0, 0.0f, 0, -1, 1.0f);
+    ((SP::cSPEditorAnimatedEventInfo*)info)->MessagePost((SP::cSPEditorAnimatedEventInfo::eAnimatedEvent)id, (SP::cSPEditorBlock*)blk,
+            (SP::cSPEditorModel*)m, 0, false, 0.0f, false, -1, 1.0f);
     if (info)
         info->Release();
 }
@@ -1652,7 +1732,8 @@ static __forceinline void PostEditorEvent(PinRot* self, uint32_t id) {
         info->AddRef();
     Block* block = self->mBlock;
     Model* model = block == 0 ? 0 : block->mModel;
-    info->MessagePost(id, block, model, 0, 0, 0.0f, 0, -1, 1.0f);
+    ((SP::cSPEditorAnimatedEventInfo*)info)->MessagePost((SP::cSPEditorAnimatedEventInfo::eAnimatedEvent)id, (SP::cSPEditorBlock*)block,
+            (SP::cSPEditorModel*)model, 0, false, 0.0f, false, -1, 1.0f);
     if (info)
         info->Release();
 }
@@ -1661,7 +1742,7 @@ struct SnapPoint {
     SnapPoint(const SnapPoint& o) : x(o.x), y(o.y), z(o.z) {}
 };
 struct SnapBlock {
-    void*     GetAnchor();                               // 0x004511f0
+    __forceinline void* GetAnchor() { return (void*)((::Block2*)this)->GetA(); }
     SnapPoint GetAnchorPoint();                          // 0x004512e0
     void      SnapToAnchor(void* anchor, SnapPoint p);   // 0x00436d80
 };
@@ -1679,7 +1760,6 @@ struct PinMove : public PinBase, public EA::RefCountVTemplate_s005ac950<int> {
     virtual int Release();
     bool DoMouseMove(float x, float y, int m);
 };
-bool __cdecl F4902c0(Block* b, Handle* h);  // 0x004902c0
 }  // namespace mig5ac950
 
 // @ 0x005ac980
@@ -1781,11 +1861,11 @@ bool mig5ac950::PinRot::DoOnMouseDown(int, float x, float y, int z) {
     Model* model = mBlock->mModel;
     mBlock->F448a80();
     PileList list;
-    BuildPileList(mBlock, &list, 0);
+    ::FUN_0048c790((int)mBlock, (int)&list, 0);
     F4961d0(mBlock, &list);
     if (!model->F4adc40())
-      F4a8860(mBlock, &list);
-    SetSymmetricBlocksUIState(mBlock, &list, 0);
+      ::ReleaseRefs((::RefObj_s004a_7c30*)mBlock, (::SocketUintVector*)&list);
+    ::SetSymmetricBlocksUIState((::cSPEditorBlock_s004a_7c30*)mBlock, (unsigned int)&list, 0);
     Block* cb = mBlock;
     if (cb->Flag11() && cb->m3f0)
       m34 = *(V3*)((char*)cb->m3f0 + 0xc);
@@ -1800,7 +1880,7 @@ void mig5ac950::PinRot::Update(int) {
   if (!mBlock || !mHandle)
     return;
   V3 origin, dir;
-  AppGet()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, &origin, &dir);
+  ((AppObj*)SP::App())->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
   origin.x = mOffset.x + origin.x;
   origin.y = mOffset.y + origin.y;
   origin.z = mOffset.z + origin.z;
@@ -1852,12 +1932,12 @@ void mig5ac950::PinRot::Update(int) {
     const char* name = mHandle->mSoundName;
     if (*name != 0) {
       SetSoundSymbol(0xb07c3bbf, 0x1e8bda2a, name);
-      PlayEditorSound(0xb07c3bbf, 0xfdedb725, mAngle2, 0);
+      ::RecordEvent4(0xb07c3bbf, 0xfdedb725, mAngle2, 0);
     }
   }
   if (mBlock->Flag11() && mBlock->m3f0)
     F4a02b0(mBlock, m34, *(V3*)((char*)mBlock->m3f0 + 0xc));
-  F4a6d20(mBlock, 0, 0, 0, 0, 0, 1, 1);
+  ::FUN_004a6d20((int)mBlock, 0, 0, 0, 0, 0, 1, 1);
   if (m24) {
     SkinMgr_s005ac950* sk = (SkinMgr_s005ac950*)m24;
     sk->Update(0, 1, 0, 0);
@@ -1878,7 +1958,7 @@ bool mig5ac950::PinRot::DoOnMouseUp2(int, float, float, int) {
   }
   if (mBlock->m33c && mBlock->GetA()) {
     SnapBlock* b = (SnapBlock*)mBlock;
-    b->SnapToAnchor(b->GetAnchor(), b->GetAnchorPoint());
+    ((::SnapBlock*)b)->SnapToAnchor((::Anchor*)((::Block2*)b)->GetA(), b->GetAnchorPoint());
   }
   DeleteInvalidBlocks(mBlock, 0);
   return true;
@@ -1887,7 +1967,7 @@ bool mig5ac950::PinRot::DoOnMouseUp2(int, float, float, int) {
 // @ 0x005ad5d0
 bool mig5ac950::PinMove::DoMouseMove(float x, float y, int) {
   V3 origin, dir;
-  AppGet()->GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
+  ((AppObj*)SP::App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
   Block* blk = mBlock;
   if (blk) {
     V3 pos;
@@ -1919,11 +1999,11 @@ bool mig5ac950::PinMove::DoMouseMove(float x, float y, int) {
       }
     }
     if (mBlock->mModel && mBlock->mModel->F4adc40())
-      F4982b0(mBlock, 0, 4.0f, 1);
+      ::F4982b0((::X982*)mBlock, 0, 4.0f, 1);
     F496300(mBlock, &m24, origin, dir, pos, 0);
   }
   if (mHandle) {
-    bool r = F4902c0(mBlock, mHandle);
+    bool r = ::FUN_004902c0((::cSPEditorBlock*)mBlock, (::cSPEditorBlock*)mHandle);
     Handle* h33c = mBlock->m33c;
     if (r) {
       if (h33c != mHandle) {
@@ -1939,7 +2019,7 @@ bool mig5ac950::PinMove::DoMouseMove(float x, float y, int) {
       mBlock->SetBooleanAttribute(0x33, 0);
     }
   }
-  F4a6d20(mBlock, 0, 0, 0, 0, 0, 1, 1);
+  ::FUN_004a6d20((int)mBlock, 0, 0, 0, 0, 0, 1, 1);
   if (!mChanged)
     mChanged = true;
   return true;

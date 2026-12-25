@@ -46,6 +46,8 @@ struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SP
     SP::cAnimatingCreature_s0059_c4c0* GetCreature(unsigned int);  // 0x0059ca70
     SP::cSPEditorAnimatedCreatureData_s0059_c4c0* GetCreatureStructure(unsigned int);  // 0x0059cac0
 }; }
+struct CursorTableView { bool AddCursor(unsigned int, wchar_t const*, bool, int, int); };                             // 0x00802050
+float AngleStepToward(float a, float b, float c);                                                                      // 0x0069b840
 namespace SP {
 struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetEnableTakePictureButton(bool);  // 0x00635600
@@ -74,7 +76,8 @@ struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void FUN_00635350(unsigned int, unsigned int);  // 0x00635350
 };
 namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+class cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+public:
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }
 struct QueuedBlender {  // defined in SPCreatureAnim/_at_00a00000.cpp
@@ -149,7 +152,7 @@ struct cEffectsMgr {
     virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
     virtual void RemoveEffect(uint32_t id);                             // +0x50
 };
-cEffectsMgr* GetEffectsManager();                                       // 0x0067DDD0
+static __forceinline cEffectsMgr* GetEffectsManager() { return (cEffectsMgr*)SP::EffectsManager(); }
 struct cWorldObj { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void SetEffectsHandle(int h); };         // +0x1c
 struct cStopObj {
@@ -162,7 +165,7 @@ struct cStopObj {
 };
 struct cPlayModeFlagStub { };                      // 0x0062AB80
 struct AssetBrowserStub { char pad[0x1c]; bool mFlag1c; };
-float FUN_0069b840(float a, float b, float c);                          // 0x0069B840
+
 struct cEditorStub2 { void FUN_00574110(uint32_t id, int a, float b, float c); };                         // 0x00574110
 struct cAnimCreatureHelper { bool FUN_00a02b20(int a); };               // 0x00A02B20
 extern float gDefaultSpeedB;                                            // 0x015F81B4
@@ -493,7 +496,7 @@ namespace SP { cLayerObj_s0063_9bd0* CreateEffectsRenderer() throw(...); }      
 cLayerObj_s0063_9bd0* GetLayerObj();                           // 0x006EEA10
 extern "C" cLayerMgr_s0063_9bd0* Renderer_0067dd50() throw(...);                           // 0x0067DD50
 struct CursorTable_s0063_9bd0 {
-    uint32_t AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c);   // 0x00802050
+    __forceinline void AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c) { ((CursorTableView*)this)->AddCursor(id, name, a != 0, b, c); }   // 0x00802050
 };
 CursorTable_s0063_9bd0* GetCursorTable();                      // 0x0067CAB0
 static const float gNextRandomIdleTimeInit = 2.0f;                          // 0x01470F1C
@@ -551,7 +554,7 @@ struct cSPPlayModeSubModeAction_s0063_9bd0 {
     cLayerObj_s0063_9bd0* mLayer;      // +0x10C
 
     void Init(SubModeParams_s0063_9bd0* params);  // 0x00639bd0 (cSPPlayModeSubModeAction::Init)
-    void BaseInit(SubModeParams_s0063_9bd0* params);  // 0x0063B270 (cSPPlayModeSubModeBase::Init)
+    __forceinline void BaseInit(SubModeParams_s0063_9bd0* params) { ((SP::cSPPlayModeSubModeBase*)this)->SP::cSPPlayModeSubModeBase::Init((SP::SubModeParams_t*)params); }   // 0x0063B270
     bool OnKeyDown(int keyCode, int arg2);  // 0x00639ec0 (cSPPlayModeSubModeAction::OnKeyDown)
     void Update(uint32_t deltaTime);  // 0x0063a0a0 (cSPPlayModeSubModeAction::Update)
     void UpdateKeyInput();               // 0x00639350
@@ -579,8 +582,7 @@ int GetRecorderState();                                                 // 0x004
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
 extern "C" cAudioSys* GetSystemAT() throw(...);                                               // 0x00A206F0
-struct cRandom { };                     // 0x00A68FB0
-extern cRandom sMathRandom;                                             // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 class cEditorMode2 {
 public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
@@ -593,7 +595,7 @@ public:
 class cPlayModeUI2 { };   // 0x00634EF0
 class cSPPlayMode_s0063_aa90 {
 public:
-    void WakeupCreature();                                              // 0x0062A760
+    __forceinline void WakeupCreature() { ((::cSPPlayMode*)this)->WakeupCreature(); }   // 0x0062A760
     void FUN_00628810();                                                // 0x00628810
     void SetAllBabySitUp();                                             // 0x00629220
     char pad0[0xc]; cPlayModeUI2* mpUI;                                 // +0xc
@@ -695,7 +697,7 @@ bool SP::cSPPlayModeSubModeAction_s0063_7f80::ReachedMomTargetAngle(uint32_t dtM
     cCreatureStructure* cs = ((cCreatureStructure*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->GetCreatureStructure(mCreatureID));
     float a = cs->f48;
     float b = cs->f50;
-    float f = FUN_0069b840(a, mPlayMode->mMomCrouchChangeTime, b * ((float)dtMs * 0.001f));
+    float f = AngleStepToward(a, mPlayMode->mMomCrouchChangeTime, b * ((float)dtMs * 0.001f));
     ((Simulator::cAnimatedData*)cs)->SetTargetAngle(f, 1);
     if (f == mPlayMode->mMomCrouchChangeTime) return true;
     return false;
@@ -941,8 +943,8 @@ struct cSaveArea_s0063_9a10 {
     virtual const char* GetPath();                             // +0x28
 };
 bool CreateDirectoryPath(const char* path);                    // 0x00932960 (cdecl)
-struct cDirectPropertyList_s0063_9a10 { };  // 0x006A2660
-extern cDirectPropertyList_s0063_9a10* gAppProperties_s0063_9a10;  // 0x015FD918
+namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015FD918
+
 static __forceinline const char* GetGIFFolder()
 {
     const char* path = g_13ec468;
@@ -964,7 +966,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::CaptureGIF()
     ((cSPPlayModeUI_s0063_4490*)mPlayMode->mpUI)->FUN_00635350(0, 1);
     ((SP::cSPPlayModeUI_s0063_54c0*)mPlayMode->mpUI)->SetEnableTakePictureButton(false);
     ((SP::cSPPlayModeUI_s0063_54c0*)mPlayMode->mpUI)->SetEnableRecordMovieButton(false);
-    const int forced = ((SP::cDirectPropertyList*)gAppProperties_s0063_9a10)->GetIntProperty(0x5d2e91b);
+    const int forced = SP::sAppProperties->GetIntProperty(0x5d2e91b);
     uint32_t animID;
     if (forced == 0) {
         if (mGIFAnimIdx > 13) mGIFAnimIdx = 0;
@@ -1021,8 +1023,8 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
     mDefaultIdleAnimID = 0x4330667;
     mAnim = params->mpAnim;
     mMouthBidx = false;
-    GetCursorTable()->AddCursor(0x3b360dc, L"cursor-crg-pickup", 1, 0, 0);
-    GetCursorTable()->AddCursor(0x3b360e4, L"cursor-crg-throw", 1, 0, 0);
+    ((CursorTableView*)GetCursorTable())->AddCursor(0x3b360dc, L"cursor-crg-pickup", true, 0, 0);
+    ((CursorTableView*)GetCursorTable())->AddCursor(0x3b360e4, L"cursor-crg-throw", true, 0, 0);
     mRandomIdleTimer = 0.0f;
     mNextRandomIdleTime = gNextRandomIdleTimeInit;
     mRandomIdleSwitchTimer = 0.0f;
@@ -1460,7 +1462,7 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
         ((cSPPlayMode*)mPlayMode)->SetAllBabySitUp();
         return true;
     case 3: {
-        int r = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(3);
+        int r = SP::sMathRandom.RandomUint32Uniform(3);
         switch (r) {
         case 0: animID = 0x4330328; break;
         case 1: animID = 0x42dd0ee; break;

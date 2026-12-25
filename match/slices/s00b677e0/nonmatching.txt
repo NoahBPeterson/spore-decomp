@@ -2,4 +2,3 @@
 00b67dc0 246 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (original takes source in ESI and destination in EDI, custom register ABI): ours 300 vs 293 bytes, semantic reconstruction only
 00b67ef0 344 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest FAIL/UNSUPPORTED (calls FUN_00b67dc0 with the custom ESI/EDI register ABI): ours 402 vs 410 bytes, x87 fsqrt sequence and SSE arithmetic nearly agree but argument registers and block order differ
 00b68250 51 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (240 valid, 87.9% cov): ours 74 vs 78 bytes, return-0 block placement/branch directions differ, instructions otherwise identical
-00b682a0 624 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid, fake-arity: tail-call paths enter unmodelled engine code): ours 830 vs 832 bytes, large type-dispatch tree with different block order

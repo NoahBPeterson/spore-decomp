@@ -37,10 +37,11 @@ namespace SP { ::SP::cGamePersistenceManager* GamePersistenceManager(); }  // 0x
 
 // unnamed retail callees and globals (address in the comment)
 float __fastcall QuadOneMinusSplit(int self, int dummy);                    // 0x00fb7b30 QuadSetSplit
-extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                    // 0x00fb7bf0 QuadSetHeight
+struct cPlanetLike { void SetWaterHeight(float height); };                  // 0x00fb7bf0
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
-extern "C" int   __fastcall FUN_00fbacb0(void* self, int dummy);                    // 0x00fbacb0 (declared int so eax survives the call)
-extern "C" void  __fastcall FUN_006a1910(void* self, int dummy, int key, float v);  // 0x006a1910 SetFloatProperty
+struct TerrainMgr_s00fbacb0 {                                               // 0x00fbacb0
+    void SetPosition(rw::math::fpu::Vector3Template<float, 0> const& pos);
+};
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 
 // ---- items of slice s00eb1e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -50,11 +51,6 @@ void FUN_00ad7df0();                          // 0x00ad7df0
 void FUN_00ad7dc0();                          // 0x00ad7dc0
 void FUN_00b8c0f0();                          // 0x00b8c0f0
 extern "C" void FUN_00eb7010() throw(...);                          // 0x00eb7010
-float __fastcall QuadOneMinusSplit(int self, int dummy);                    // 0x00fb7b30 QuadSetSplit
-extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                    // 0x00fb7bf0 QuadSetHeight
-extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
-extern "C" int   __fastcall FUN_00fbacb0(void* self, int dummy);                    // 0x00fbacb0 (declared int so eax survives the call)
-extern "C" void  __fastcall FUN_006a1910(void* self, int dummy, int key, float v);  // 0x006a1910 SetFloatProperty
 struct IVtbl10 {
 virtual void v0();
 virtual void v1();
@@ -271,7 +267,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         return (unsigned)u & 0xffffff00u;
     }
     if (msg == 0x4065b23) {
-        FUN_006a1910((*(void**)&SP::sAppProperties), 0, 0x13d7382, *(float*)((char*)this + 0x38));
+        ((SP::cDirectPropertyList*)(*(void**)&SP::sAppProperties))->SetFloatProperty(0x13d7382, *(float*)((char*)this + 0x38));
         int* pm = (int*)PLANETMODEL();
         int* obj = *(int**)((char*)pm + 0x24);
         int u = Renderer_0067dd50();
@@ -288,12 +284,11 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
     if (msg == 0x48a74e4) {
         float f = ((SP::cDirectPropertyList*)(*(void**)&SP::sAppProperties))->GetFloatProperty(0x13d7382);
         *(float*)((char*)this + 0x38) = f;
-        FUN_006a1910((*(void**)&SP::sAppProperties), 0, 0x13d7382, *(float*)0x13ec4d0);
+        ((SP::cDirectPropertyList*)(*(void**)&SP::sAppProperties))->SetFloatProperty(0x13d7382, *(float*)0x13ec4d0);
         int* pm = (int*)PLANETMODEL();
         int* obj = *(int**)((char*)pm + 0x24);
-        void* t = (void*)((FPf)VT(obj)[0x10 / 4])(obj, *(float*)0x13ef480);
-        int u = FUN_00fb7bf0(t, 0);
-        return (unsigned)u & 0xffffff00u;
+        ((cPlanetLike*)((FP0)VT(obj)[0x10 / 4])(obj))->SetWaterHeight(*(float*)0x13ef480);
+        return 0;
     }
     if (msg == 0x4ebaca5) {
         int* pm = (int*)PLANETMODEL();
@@ -301,9 +296,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         float vec[3]; vec[0] = 1.0f; vec[1] = 1.0f; vec[2] = 0.0f;
         float out[3];
         void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
-        void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
-        (void)cr;
-        FUN_00fbacb0(r, 0);
+        ((TerrainMgr_s00fbacb0*)((FP0)VT(obj)[0x10 / 4])(obj))->SetPosition(*(rw::math::fpu::Vector3Template<float, 0>*)r);
         void* v14 = *(void**)((char*)this + 0x14);
         int u = (int)((FP1)VT(v14)[0x30 / 4])(v14, 0x4b123339);
         return (unsigned)u & 0xffffff00u;
@@ -326,9 +319,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         float vec[3]; vec[0] = 0.0f; vec[1] = 0.5f; vec[2] = 1.0f;
         float out[3];
         void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
-        void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
-        (void)cr;
-        FUN_00fbacb0(r, 0);
+        ((TerrainMgr_s00fbacb0*)((FP0)VT(obj)[0x10 / 4])(obj))->SetPosition(*(rw::math::fpu::Vector3Template<float, 0>*)r);
         void* v14 = *(void**)((char*)this + 0x14);
         int u = (int)((FP1)VT(v14)[0x30 / 4])(v14, 0x4b123338);
         return (unsigned)u & 0xffffff00u;
@@ -339,10 +330,8 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         float vec[3]; vec[0] = 0.0f; vec[1] = *(float*)0x13ec4b0; vec[2] = 1.0f;
         float out[3];
         void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
-        void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
-        (void)cr;
-        int u = FUN_00fbacb0(r, 0);
-        return (unsigned)u & 0xffffff00u;
+        ((TerrainMgr_s00fbacb0*)((FP0)VT(obj)[0x10 / 4])(obj))->SetPosition(*(rw::math::fpu::Vector3Template<float, 0>*)r);
+        return 0;
     }
     return msg & 0xffffff00u;
 }
@@ -424,8 +413,7 @@ bool cGameCinematicsAppMode::Activate()
     pm = (int*)PLANETMODEL();
     terr = *(int**)((char*)pm + 0x24);
     float vec[3]; vec[0] = 0.0f; vec[1] = 1.0f; vec[2] = 0.5f;
-    void* w = (void*)((FP1)VT(terr)[0x10 / 4])(terr, (int)vec);
-    FUN_00fbacb0(w, 0);
+    ((TerrainMgr_s00fbacb0*)((FP0)VT(terr)[0x10 / 4])(terr))->SetPosition(*(rw::math::fpu::Vector3Template<float, 0>*)vec);
 
     pm = (int*)PLANETMODEL();
     int* ebx = *(int**)((char*)pm + 0x24);

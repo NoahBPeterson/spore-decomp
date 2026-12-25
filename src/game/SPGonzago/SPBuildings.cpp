@@ -156,7 +156,7 @@ struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void SetOwner(IRef*);  // 0x00b18550
-    void Write(IStreamB*);  // 0x00b18590
+    bool Write(IStreamB*);  // 0x00b18590
     cGameData_s00b1_81d0();  // 0x00b18660
     void DtorBody();  // 0x00b184c0
 }; }

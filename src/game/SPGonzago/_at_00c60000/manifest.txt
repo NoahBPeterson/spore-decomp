@@ -26,7 +26,7 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?ComparePair@@YADPAX00@Z  00c63b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?CopyPair@@YAXPAX0@Z  00c63b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cMorphHandle@@QAE@XZ  00c63be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00c60000.cpp  ?RemoveOwnerFn@cGameDataThing@@QAEXH@Z  00c63c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?RemoveOwnerFn@cGameDataThing@@QAEX_N@Z  00c63c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetFlag@FlagHolder@@QAEXH@Z  00c63c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Dtor@cTargetMorphHandle@@QAEXXZ  00c63ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Release@cTargetMorphHandle@@QAEXXZ  00c63f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

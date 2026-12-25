@@ -27,7 +27,7 @@ template struct EA::RefCountTemplate<int>;
 struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
     void InstallA(char const*, int, int);  // 0x00a6f9c0
 };
-struct string {  // defined in SPGonzago/InteractionAgent.cpp
+struct MapStr {  // defined in SPGonzago/InteractionAgent.cpp
     void RangeInitialize(char const*, char const*);  // 0x0047d390
 };
 struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
@@ -36,6 +36,7 @@ struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBool8(::EA::IO::IStream*, bool*); } }  // 0x0093ac80
+namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 
@@ -51,11 +52,11 @@ using EA::Swarm::cDescription;
 
 // unnamed retail callees and globals (address in the comment)
 extern const char* kDistributeEffectKeyword;        // 0x0150cb48
-extern const char* kDistributeParticleKeyword;      // "particle"
-extern const char* kDistributeParticlesKeyword;     // "particleSelect"
-extern const char* kDistributeSpacingKeyword;       // "spacing"
-extern const char* kDistributeLimitKeyword;         // "limit"
-extern const char* kDistributeRegionKeyword;        // "region"
+const char* kDistributeParticleKeyword = "particle";          // 0x0150cb4c
+const char* kDistributeParticlesKeyword = "particleSelect";   // 0x0150cb50
+const char* kDistributeSpacingKeyword = "spacing";            // 0x0150cb58
+const char* kDistributeLimitKeyword = "limit";                // 0x0150cb5c
+const char* kDistributeRegionKeyword = "region";              // 0x0150cb60
 float kDistributePi = 0.0f;                         // 0x015e0e54
 extern const char* kDistributeBackOption;           // 0x013f251c ("back")
 
@@ -108,7 +109,7 @@ struct EffectString : eastl::basic_string<char, eastl::allocator> {
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
-        ((string*)this)->RangeInitialize(x.mpBegin, x.mpEnd);
+        ((MapStr*)this)->RangeInitialize(x.mpBegin, x.mpEnd);
     }
     ~EffectString()
     {
@@ -150,6 +151,17 @@ struct ParticleSelectEntry {
     ParticleSelectEntry() : first(0), second(0.0f) {}
     ParticleSelectEntry(const int& a, const float& b) : first(a), second(b) {}
 };
+
+// eastl's generic_iterator wrapper: a non-POD iterator returned through a hidden pointer.
+struct PairIter {
+    ParticleSelectEntry* mIterator;
+    PairIter(ParticleSelectEntry* p) : mIterator(p) {}
+    ParticleSelectEntry& operator*() const { return *mIterator; }
+    PairIter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const PairIter& a, const PairIter& b) { return a.mIterator != b.mIterator; }
+struct FalseType { FalseType() {} };
+PairIter uninitialized_copy(PairIter first, PairIter last, PairIter dest, FalseType);   // 0x005311a0
 
 // The original instantiation returns its output iterator through a hidden return slot: the first
 // (last-pushed) argument is the address of the slot, which receives the advanced dest pointer.
@@ -331,7 +343,6 @@ public:
 
 float ParseRangedFloat(cIParser* parser, const char* arg, float lo, float hi);
 float CosineDegrees(float value);
-extern void __fastcall DestroyBlockCommandBase(EA::ArgScript::cBlockCommandBase* cmd);       // 0x0083cd90
 
 namespace {
 
@@ -617,7 +628,7 @@ void cSPSkinPaintDistributeEffectCommand::OnEndBlock(bool error)
 // @ 0x0052fb00
 void __fastcall BlockCmdBaseDerivedDtor(EA::ArgScript::cBlockCommandBase* cmd)
 {
-    DestroyBlockCommandBase(cmd);
+    cmd->EA::ArgScript::cBlockCommandBase::~cBlockCommandBase();
 }
 
 // @ 0x0052fb20
@@ -717,11 +728,6 @@ struct il2c_vc0_s005300d0 {
     virtual void s9(); virtual void s10(); virtual void s11();
     virtual void s12(int, int);
 };
-extern "C" void __cdecl FUN_005302b0(...);
-struct C_00530b70_s005300d0 { void FUN_00530b70(unsigned int); };
-struct C_00530c80_s005300d0 { int FUN_00530c80(unsigned int, unsigned int); };
-extern "C" void __cdecl FUN_0093a780(...);
-extern "C" int __cdecl FUN_0093ac80(...);
 #pragma pack(push, 1)
 struct Fr0_005300d0 {
     int v_l76;
@@ -738,33 +744,33 @@ struct Fr0_005300d0 {
 extern "C" void __cdecl FUN_005300d0(int a4, int a8, int a12)
 {
     Fr0_005300d0 fb;
-    FUN_005302b0((unsigned int)a4, (unsigned int)(a12 + 8));
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 24), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 28), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 32), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 36), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 40), (unsigned int)1, (unsigned int)0);
-    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 44), (unsigned int)1, (unsigned int)0);
+    ReadString_005302b0((IStream*)a4, (EffectString*)(a12 + 8));
+    EA::IO::ReadInt32((IStream*)a4, (int*)(a12 + 24), 1, 0);
+    EA::IO::ReadInt32((IStream*)a4, (int*)(a12 + 28), 1, 0);
+    EA::IO::ReadInt32((IStream*)a4, (int*)(a12 + 32), 1, 0);
+    EA::IO::ReadInt32((IStream*)a4, (int*)(a12 + 36), 1, 0);
+    EA::IO::ReadInt32((IStream*)a4, (int*)(a12 + 40), 1, 0);
+    EA::IO::ReadInt32((IStream*)a4, (int*)(a12 + 44), 1, 0);
     ((il2c_vc0_s005300d0*)a4)->s12(a12 + 48, 8);
-    FUN_0093ac80((unsigned int)a4, (unsigned int)(a12 + 56));
-    FUN_0093ac80((unsigned int)a4, (unsigned int)(a12 + 57));
-    FUN_0093ac80((unsigned int)a4, (unsigned int)(a12 + 58));
-    FUN_0093ac80((unsigned int)a4, (unsigned int)(a12 + 59));
+    EA::IO::ReadBool8((IStream*)a4, (bool*)(a12 + 56));
+    EA::IO::ReadBool8((IStream*)a4, (bool*)(a12 + 57));
+    EA::IO::ReadBool8((IStream*)a4, (bool*)(a12 + 58));
+    EA::IO::ReadBool8((IStream*)a4, (bool*)(a12 + 59));
     if (a8 < 2) {
         fb.v_l36 = a12 + 60;
-        ((C_00530c80_s005300d0*)fb.v_l36)->FUN_00530c80((unsigned int)(int)*(int*)(char*)fb.v_l36, (unsigned int)(int)*(int*)((char*)fb.v_l36 + 4));
+        ((ScriptQueueVec*)fb.v_l36)->erase(((ScriptQueueVec*)fb.v_l36)->mpBegin, ((ScriptQueueVec*)fb.v_l36)->mpEnd);
         *(unsigned char*)((char*)a12 + 80) = (unsigned char)0;
     } else {
-        FUN_0093a780((unsigned int)a4, (unsigned int)(int)&fb.v_l8, (unsigned int)1, (unsigned int)0);
-        ((C_00530b70_s005300d0*)(a12 + 60))->FUN_00530b70((unsigned int)fb.v_l8);
+        EA::IO::ReadInt32((IStream*)a4, &fb.v_l8, 1, 0);
+        ((ScriptQueueVec*)(a12 + 60))->resize(fb.v_l8);
         fb.v_l12 = 0;
         for (; fb.v_l12 < fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
             fb.v_l72 = (int)(int)((int)*(int*)((char*)a12 + 60) + (fb.v_l12 << 3));
-            FUN_0093a780((unsigned int)a4, (unsigned int)fb.v_l72, (unsigned int)1, (unsigned int)0);
+            EA::IO::ReadInt32((IStream*)a4, (int*)fb.v_l72, 1, 0);
             fb.v_l76 = (int)(int)((int)((int)*(int*)((char*)a12 + 60) + (fb.v_l12 << 3)) + 4);
-            FUN_0093a780((unsigned int)a4, (unsigned int)fb.v_l76, (unsigned int)1, (unsigned int)0);
+            EA::IO::ReadInt32((IStream*)a4, (int*)fb.v_l76, 1, 0);
         }
-        FUN_0093ac80((unsigned int)a4, (unsigned int)(a12 + 80));
+        EA::IO::ReadBool8((IStream*)a4, (bool*)(a12 + 80));
     }
     return;
 }
@@ -845,61 +851,45 @@ ScriptQueueVec::ScriptQueueVec(const ScriptQueueVec& x)
 }
 
 // ---- eastl::vector<pair<int,int>> helpers for the byte-exact operator= at 0x00530870
-struct IntPair { int first; int second; };
-struct FalseType { FalseType() {} };
-struct PairIterator {
-    IntPair* mIterator;
-    explicit PairIterator(IntPair* p) : mIterator(p) {}
-};
-PairIterator UninitializedCopyImpl(PairIterator first, PairIterator last, PairIterator result, FalseType);   // 0x005311a0
-inline IntPair* UninitializedCopyPtr(IntPair* first, IntPair* last, IntPair* result)
+inline ParticleSelectEntry* UninitializedCopyPtr(ParticleSelectEntry* first, ParticleSelectEntry* last, ParticleSelectEntry* result)
 {
     const FalseType isTrivial;
     ScratchSlots<4>();
-    const PairIterator i(UninitializedCopyImpl(PairIterator(first), PairIterator(last), PairIterator(result), FalseType()));
+    const PairIter i(uninitialized_copy(PairIter(first), PairIter(last), PairIter(result), FalseType()));
     return i.mIterator;
 }
-inline IntPair* PairCopyImpl(IntPair* first, IntPair* last, IntPair* dest)
+inline ParticleSelectEntry* PairCopyImpl(ParticleSelectEntry* first, ParticleSelectEntry* last, ParticleSelectEntry* dest)
 {
     for (; first != last; ++dest, ++first)
         *dest = *first;
     return dest;
 }
-inline IntPair* PairCopy(IntPair* first, IntPair* last, IntPair* result)
+inline ParticleSelectEntry* PairCopy(ParticleSelectEntry* first, ParticleSelectEntry* last, ParticleSelectEntry* result)
 {
     const bool bOutputIsPointer = false;
     const bool bInputIsPointer = false;
     const bool bHasTrivialCopy = false;
     return PairCopyImpl(first, last, result);
 }
-inline void PairDestruct(IntPair* first, IntPair* last)
+inline void PairDestruct(ParticleSelectEntry* first, ParticleSelectEntry* last)
 {
     for (; first < last; ++first)
-        first->~IntPair();
+        first->~ParticleSelectEntry();
 }
-inline void PairFree(IntPair* p, uint32_t n)
+inline void PairFree(ParticleSelectEntry* p, uint32_t n)
 {
     if (p && ((uint32_t*)p)[-1]) {
         void* q = p;
         EASTL_allocator_deallocate(q);
     }
 }
-struct IntPairVector {
-    IntPair* mpBegin;
-    IntPair* mpEnd;
-    IntPair* mpCapacity;
-    uint32_t mAllocator[2];
-    IntPair* DoAllocateAndCopy(uint32_t n, const IntPair* first, const IntPair* last);   // 0x00530d20
-    IntPairVector& operator=(const IntPairVector& x);
-};
-
 // @ 0x00530870
-IntPairVector& IntPairVector::operator=(const IntPairVector& x)
+ScriptQueueVec& ScriptQueueVec::operator=(const ScriptQueueVec& x)
 {
     if (&x != this) {
         uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
         if (n > (uint32_t)(mpCapacity - mpBegin)) {
-            IntPair* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            ParticleSelectEntry* const pNewData = DoAllocateCopy(n, x.mpBegin, x.mpEnd);
             ScratchSlots<9>();
             PairDestruct(mpBegin, mpEnd);
             PairFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
@@ -909,7 +899,7 @@ IntPairVector& IntPairVector::operator=(const IntPairVector& x)
             PairCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
             UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
-            IntPair* const position = PairCopy(x.mpBegin, x.mpEnd, mpBegin);
+            ParticleSelectEntry* const position = PairCopy(x.mpBegin, x.mpEnd, mpBegin);
             PairDestruct(position, mpEnd);
         }
         mpEnd = mpBegin + n;
@@ -967,15 +957,6 @@ ParticleSelectEntry* ScriptQueueVec::erase(ParticleSelectEntry* first, ParticleS
     mpEnd = mpEnd - (last - first);
     return first;
 }
-
-// eastl's generic_iterator wrapper: a non-POD iterator returned through a hidden pointer.
-struct PairIter {
-    ParticleSelectEntry* mIterator;
-    PairIter(ParticleSelectEntry* p) : mIterator(p) {}
-    ParticleSelectEntry& operator*() const { return *mIterator; }
-    PairIter& operator++() { ++mIterator; return *this; }
-};
-inline bool operator!=(const PairIter& a, const PairIter& b) { return a.mIterator != b.mIterator; }
 
 extern "C" void __cdecl FUN_0052c8f0(ParticleSelectEntry* dst, uint32_t n, const ParticleSelectEntry* value, uint8_t tag);  // 0x0052c8f0 fill_n
 extern "C" ParticleSelectEntry* __cdecl FUN_004554f0(const ParticleSelectEntry* first, const ParticleSelectEntry* last, ParticleSelectEntry* dest);  // 0x004554f0 copy
@@ -1068,7 +1049,7 @@ void ScriptQueueVec::DoInsertValues(ParticleSelectEntry* position, uint32_t n, c
 }
 
 // @ 0x005311a0
-PairIter uninitialized_copy(PairIter first, PairIter last, PairIter dest)
+PairIter uninitialized_copy(PairIter first, PairIter last, PairIter dest, FalseType)
 {
     PairIter currentDest(dest);
     for (; first != last; ++first, ++currentDest) {

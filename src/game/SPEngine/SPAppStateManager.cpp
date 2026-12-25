@@ -70,8 +70,6 @@ void  operator delete(void* p, const char* name, int a, int b, int c, int d);   
 void  operator delete(void* p);
 void  operator delete[](void* p) throw();   // 0x00f47380
 
-extern "C" void  EAllocAndZero(void* dst, int zero, unsigned size);  // 0x011e073e
-extern "C" void* memcpyE(void* dst, const void* src, size_t n);       // 0x011e0744
 extern "C" void* eastl_copy(void* out, void* f, void* l, void* d, void* a); // 0x0076ffd0
 extern "C" void* AutoRefGrow_007e25a0(unsigned n, void* a, void* b);  // 0x007e25a0
 extern "C" void  AutoRefDestroy_007e1a50(void* a, void* b);           // 0x007e1a50
@@ -83,11 +81,9 @@ extern "C" char kEastlAllocFile[];   // 0x013ebb38: EASTL allocator.h path
 static const char kEaStlAllocH[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
-namespace eastl {
-extern wchar_t gEmptyString16[];
-}
+extern wchar_t gEmptyString16[];   // 0x01667bac
 
-extern "C" char g_1667bac[];      // 0x01667bac (the empty-string sentinel)
+#define kEmptyString ((char*)gEmptyString16)   // the shared empty string
 extern char gEmptyStringObj[];       // 0x013ec47c
 extern void* gVtbl_13eb384;
 extern void* gVtbl_13ef094;
@@ -175,7 +171,9 @@ public:
     virtual void v4(); virtual void v5(); virtual void v6();
     virtual void RemoveCheat(const char* name);
 }; }
-void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
+struct MsgHolder_s00618150;
+namespace SP { namespace Pollen { void SetMessageString8(MsgHolder_s00618150*, int, const char*); } }   // 0x00618bd0
+static __forceinline void SetMessageString8(void* msg, int a, const void* str) { SP::Pollen::SetMessageString8((MsgHolder_s00618150*)msg, a, (const char*)str); }
 void* SP_CheatManager();
 extern "C" void __cdecl AutoRefMoveBackward(void* first, void* last, void* result) throw(...);              // 0x008df050
 AutoRef* __cdecl FUN_007e1830(const AutoRef* first, const AutoRef* last, AutoRef* dst);  // 0x007e1830
@@ -195,7 +193,7 @@ struct EStringLocal {
     char* mpEnd;
     char* mpCapacity;
     void* mAllocator;
-    EStringLocal() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1), mAllocator(0) {}
+    EStringLocal() : mpBegin(kEmptyString), mpEnd(kEmptyString), mpCapacity(kEmptyString + 1), mAllocator(0) {}
     void assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
     ~EStringLocal() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
@@ -206,7 +204,7 @@ struct String16Local {
     wchar_t* mpCapacity;
     eastl::allocator mAllocator;
     const wchar_t* c_str() const { return mpBegin; }
-    String16Local() : mpBegin(eastl::gEmptyString16), mpEnd(eastl::gEmptyString16), mpCapacity(eastl::gEmptyString16 + 1) {}
+    String16Local() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     ~String16Local() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
             operator delete[](mpBegin);
@@ -257,6 +255,7 @@ struct HashTable {
     int    mnBucketCount;  // +0x8
     int    mnElementCount; // +0xc
     void   rehash(int n);
+    void   vecRelease(void* buckets, unsigned int n);   // 0x0093dc70
 };
 
 struct SomeDescRef {
@@ -290,13 +289,6 @@ struct HashTable3 : HashTable {
     void* insert(void* pOut, const HKey* key, void* hint);
 };
 
-struct cStateNameMap {
-    uint32_t mFunctors;
-    int* mpBuckets;      // +0x4
-    int  mnBucketCount;  // +0x8
-    int  mnElementCount; // +0xc
-    void find(void* out, const eastl::string8* key);   // 0x007e2ea0
-};
 struct StrVecView;    // eastl::vector<eastl::string8, sp_vector_allocator>
 struct UintVecView;   // eastl::vector<unsigned int, sp_vector_allocator>
 struct cAppStateManagerOps : public cAppStateManager {
@@ -307,13 +299,6 @@ struct cAppStateManagerOps : public cAppStateManager {
     void DoStateTransitionView(int a, int b);
     void AddActionView(cArguments* args, RefObj* msg);
     void AddMessageView(cArguments* args, RefObj* msg, char c);
-};
-
-struct cStateNameTable {
-    uint32_t mFunctors;
-    int*  mpBuckets;      // +0x4
-    int   mnBucketCount;  // +0x8
-    void  find(void* out, const void* key);   // 0x007e2960
 };
 
 struct AVec {
@@ -394,7 +379,7 @@ struct String8Assign {
 // destructor body below makes the compiler emit their destruction exactly as the slice did.
 struct AMVecDtor_s007e2680 {
     void* mpBegin; void* mpEnd; void* mpCapacity; void* a10; void* a14;
-    ~AMVecDtor_s007e2680();   // 0x007e24b0
+    __forceinline ~AMVecDtor_s007e2680();   // 0x007e24b0
     AMVecDtor_s007e2680& operator=(const AMVecDtor_s007e2680& o) {
         ((ActionVecView*)this)->operator=((const ActionVecView&)o);
         return *this;
@@ -547,9 +532,10 @@ struct ResourceKeyLocal {
     uint32_t type;
     uint32_t group;
 };
+namespace EA { namespace ResourceMan { class Key; } }
+bool SPKeyFromNameW(EA::ResourceMan::Key* key, const wchar_t* name, unsigned int type, unsigned int group);   // 0x0068d840
 namespace EA {
 String16Local ConvertToString16(const char* p, int length = -1);                      // 0x0093c5a0
-void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);                // 0x0068d840
 }
 
 struct cExprFunctionView : public cExprFunction {
@@ -695,7 +681,7 @@ void HashTable::rehash(int n)
 {
     // eastl hashtable::DoRehash: DoAllocateBuckets (n + 1 slots, cleared, ~0 end sentinel), relink, free the old array.
     char** const pNewBucketArray = (char**)::operator new[]((size_t)((n + 1) * sizeof(void*)), "App", 0, 0, kEaStlAllocH, 0xd1);
-    EAllocAndZero(pNewBucketArray, 0, n * sizeof(void*));
+    memset(pNewBucketArray, 0, n * sizeof(void*));
     pNewBucketArray[n] = (char*)~0u;
     for (unsigned i = 0; i < (unsigned)mnBucketCount; ++i) {
         char* node;
@@ -902,7 +888,7 @@ class VectorBase_s007e24b0 {
 template <typename T, typename A = sp_vector_allocator_s007e24b0>
 class vector_s007e24b0 : public VectorBase_s007e24b0<T, A> {
  public:
-  ~vector_s007e24b0();
+  __declspec(noinline) ~vector_s007e24b0();
   void DoDestroyValues(T* first, T* last) {
     for (; first < last; ++first)
       first->~T();
@@ -958,6 +944,12 @@ template vector_s007e24b0<SP::cAppStateManager_s007e24b0::cActionMessage, sp_vec
 
 }  // namespace port_007e24b0
 
+AMVecDtor_s007e2680::~AMVecDtor_s007e2680()
+{
+    typedef port_007e24b0::vector_s007e24b0<port_007e24b0::SP::cAppStateManager_s007e24b0::cActionMessage, port_007e24b0::sp_vector_allocator_s007e24b0> Vec;
+    ((Vec*)this)->~Vec();
+}
+
 // eastl::vector of 8-byte elements, copy constructor (0x007e2520). The allocation and the
 // uninitialized-copy helper are out of line; the base destructor is the unwind funclet.
 struct Pair8_s007e2520 { unsigned int a, b; };
@@ -966,7 +958,7 @@ struct PairVecBase_s007e2520 {
     Pair8_s007e2520* mpEnd;
     Pair8_s007e2520* mpCapacity;
     void*  mAllocator;
-    PairVecBase_s007e2520(unsigned n, void* const& allocator);   // 0x006a40a0
+    __forceinline PairVecBase_s007e2520(unsigned n, void* const& allocator) { ((V_006a40a0*)this)->init(n, (int)&allocator); }   // 0x006a40a0
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     ~PairVecBase_s007e2520() { if (mpBegin) operator delete[](mpBegin); }
 };
@@ -1027,7 +1019,7 @@ struct IndexMap_s007e2700 {
     }
     Iterator_s007e2700 end() { return Iterator_s007e2700(mpBucketArray + mnBucketCount); }
 };
-struct Factory_s007e2700 { int* Get(int nType); };                            // 0x00838320
+struct Factory_s007e2700 { int* Get(int nType) { return (int*)((const cArguments*)this)->MainArguments(nType); } };
 struct Entry_s007e2700 {
     int mnData00[19];
     int mnCurrent;                  // +0x4c
@@ -1100,7 +1092,7 @@ public:
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
     }
-    void DoFreeNodes(node_type** pBucketArray, uint32_t nBucketCount);   // 0x006a85b0
+    __forceinline void DoFreeNodes(node_type** pBucketArray, uint32_t nBucketCount) { ((::HashTable*)this)->vecRelease(pBucketArray, nBucketCount); }
     void DoFreeBuckets(node_type** pBucketArray, uint32_t nBucketCount) {
         if (nBucketCount > 1) {
             operator delete(pBucketArray);
@@ -1208,7 +1200,7 @@ struct MessageServer_s007e2810 {
     virtual void Send(unsigned nMessage, void* pData, Handler_s007e2810* pHandler) = 0;               // +0x14
     virtual void Post(unsigned nMessage, void* pData, int nFlags, Handler_s007e2810* pHandler) = 0;    // +0x18
 };
-MessageServer_s007e2810* GetMessageServer_s007e2810();                                  // 0x0067dcc0
+__forceinline MessageServer_s007e2810* GetMessageServer_s007e2810() { return (MessageServer_s007e2810*)::SP::MessageServer(); }
 struct Message_s007e2810 {
     int      mnData00[12];
     unsigned mnId;                      // +0x30
@@ -1334,7 +1326,7 @@ struct HTable_s007e2960 {
 };
 
 // @ 0x007e2960
-HIter_s007e2960 HTable_s007e2960::find(const uint64_t& key) const
+__declspec(noinline) HIter_s007e2960 HTable_s007e2960::find(const uint64_t& key) const
 {
     const u32_s007e2960 n = ((const HFunctorBase_s007e2960*)this)->hash(key) % mnBucketCount;
     HNode_s007e2960* const pNode = DoFindNode(mpBucketArray[n], key);
@@ -1386,9 +1378,9 @@ void* HashTable3::insert(void* pOut, const HKey* key, void* hint)
 struct RawVec {
     char* mpBegin; char* mpEnd; char* mpCap; void* mpAlloc;
 };
-struct RawStr {
+struct cString8 {
     char* mpBegin; char* mpEnd; char* mpCap;
-    void RangeInitialize(unsigned n); // 0x00475ab0
+    void RangeInitialize(int n); // 0x00475ab0
 };
 // @ 0x007e2ae0
 cAppStateManagerOps* cAppStateManagerOps::CopyCtor(char* src)
@@ -1401,13 +1393,13 @@ cAppStateManagerOps* cAppStateManagerOps::CopyCtor(char* src)
     void* pEnd = 0;
     eastl_copy(&pEnd, src + 0x28, src + 0x2c, dstVec->mpBegin, src);
     dstVec->mpEnd = (char*)pEnd;
-    RawStr* dstStr = (RawStr*)((char*)this + 0x3c);
+    cString8* dstStr = (cString8*)((char*)this + 0x3c);
     dstStr->mpBegin = 0;
     dstStr->mpEnd = 0;
     dstStr->mpCap = 0;
     unsigned len = *(int*)(src + 0x40) - *(int*)(src + 0x3c);
     dstStr->RangeInitialize(len + 1);
-    memcpyE(dstStr->mpBegin, *(void**)(src + 0x3c), len);
+    memcpy(dstStr->mpBegin, *(void**)(src + 0x3c), len);
     dstStr->mpEnd = dstStr->mpBegin + len;
     dstStr->mpBegin[len] = 0;
     *(int*)((char*)this + 0x4c) = *(int*)(src + 0x4c);
@@ -1499,7 +1491,7 @@ struct HT_007e2ea0 {
     static bool __cdecl eq(const char* const&, node*);
     iterator find(const char* const& k);
 };
-HT_007e2ea0::iterator HT_007e2ea0::find(const char* const& k)
+__declspec(noinline) HT_007e2ea0::iterator HT_007e2ea0::find(const char* const& k)
 {
     const unsigned char* c = (const unsigned char*)k;
     unsigned h = 0x811c9dc5u;
@@ -1548,11 +1540,10 @@ int cAppStateManagerOps::StateIDFromNameView(const char* name)
 {
     mLCName.assign(name, name + strlen(name));
     EA::ArgScript::MakeCaseInsensitive_008409b0(&mLCName);
-    StateNameNode* it[2];
-    cStateNameMap* map = (cStateNameMap*)&mStateNameMap;
-    map->find(it, &mLCName);
-    if (it[0] != (StateNameNode*)map->mpBuckets[map->mnBucketCount])
-        return it[0]->mVal;
+    HT_007e2ea0* map = (HT_007e2ea0*)&mStateNameMap;
+    HT_007e2ea0::iterator it = map->find(*(const char* const*)&mLCName);
+    if (it.mpNode != map->mpBucketArray[map->mnBucketCount])
+        return ((StateNameNode*)it.mpNode)->mVal;
     return -1;
 }
 
@@ -1560,11 +1551,10 @@ int cAppStateManagerOps::StateIDFromNameView(const char* name)
 void cAppStateManagerOps::DoStateTransitionView(int a, int b)
 {
     int key[2] = { a, b };
-    int it[2];
-    cStateNameTable* tbl = (cStateNameTable*)&mTransitionActionsMap;
-    tbl->find(it, key);
-    if (it[0] != tbl->mpBuckets[tbl->mnBucketCount])
-        PerformActionsView(*(int*)((char*)it[0] + 8));
+    port_007e2960::HTable_s007e2960* tbl = (port_007e2960::HTable_s007e2960*)&mTransitionActionsMap;
+    port_007e2960::HIter_s007e2960 it = tbl->find(*(const uint64_t*)key);
+    if (it.mpNode != tbl->mpBucketArray[tbl->mnBucketCount])
+        PerformActionsView((int)it.mpNode->mnField8);
 }
 
 // @ 0x007e3160
@@ -1817,9 +1807,9 @@ struct cActionsInline {
         mEntryMessages.mpBegin = 0; mEntryMessages.mpEnd = 0; mEntryMessages.mpCapacity = 0;
         mExitMessages.mpBegin = 0; mExitMessages.mpEnd = 0; mExitMessages.mpCapacity = 0;
         mHandler.mpBegin = 0; mHandler.mpEnd = 0; mHandler.mpCapacity = 0;
-        mName.mpBegin = g_1667bac;
-        mName.mpEnd = g_1667bac;
-        mName.mpCapacity = g_1667bac + 1;
+        mName.mpBegin = kEmptyString;
+        mName.mpEnd = kEmptyString;
+        mName.mpCapacity = kEmptyString + 1;
         mNextState = -1;
     }
     ~cActionsInline() { ((cActionsLocal*)this)->~cActionsLocal(); }
@@ -1944,7 +1934,7 @@ void __fastcall FUN_007e42d0(cAppStateCmd* self, void* dummy, cArguments* args)
     opt = args->OptionArguments("data4", 1);
     if (opt) *(int*)&m->mPad08[0x18] = ((cRetailArgScriptParser*)self->mParser)->StateIdFromString(opt[0]);
     opt = args->OptionArguments("string", 1);
-    if (opt) SetMessageString8(m, 4, opt[0]);
+    if (opt) SP::Pollen::SetMessageString8((MsgHolder_s00618150*)m, 4, opt[0]);
     QueueEntry((cAppStateManagerOps*)self->mpState, args, (RefObj*)m);
 }
 
@@ -1981,7 +1971,7 @@ void __fastcall FUN_007e45e0(cAppStateCmd* self, void* dummy, cArguments* args)
     const char* const* av = args->MainArguments(1);
     QueuedMessage* m = ::new (::operator new[](sizeof(QueuedMessage), "App", 0, 0, 0, 0)) QueuedMessage();
     m->mId = 0xe11333;
-    SetMessageString8(m, 0, av[0]);
+    SP::Pollen::SetMessageString8((MsgHolder_s00618150*)m, 0, av[0]);
     QueueEntry((cAppStateManagerOps*)self->mpState, args, (RefObj*)m);
 }
 
@@ -1995,12 +1985,6 @@ void __fastcall FUN_007e46f0(cAppStateCmd* self, void* dummy, cArguments* args)
     ((cAppStateManagerOps*)self->mpState)->AddActionView(args, (RefObj*)m);
 }
 
-struct cErrorObject {                    // SP::cError as it is thrown: a string8 with the message
-    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
-    cErrorObject(const char* msg, ...);   // 0x0052df30
-    cErrorObject(const cErrorObject&) throw();
-    ~cErrorObject() throw();
-};
 // @ 0x007e4760
 void __fastcall FUN_007e4760(cAppStateCmd* self, void* dummy, cArguments* args)
 {
@@ -2009,10 +1993,10 @@ void __fastcall FUN_007e4760(cAppStateCmd* self, void* dummy, cArguments* args)
     const char* const* av = args->MainArguments(&count, 1, 4);
     ResourceKeyLocal key = { 0, 0, 0 };
     if (count == 1) {
-        EA::SPKeyFromName(&key, EA::ConvertToString16(av[0], -1).c_str(), 0, 0);
+        SPKeyFromNameW((EA::ResourceMan::Key*)&key, EA::ConvertToString16(av[0], -1).c_str(), 0, 0);
     } else {
         if (count == 2)
-            throw cErrorObject("need type, group, and instance");
+            throw cError("need type, group, and instance");
         key.type = self->mParser->ParseInt(av[0]);
         key.group = self->mParser->ParseInt(av[1]);
         key.instance = self->mParser->ParseInt(av[2]);
@@ -2124,9 +2108,6 @@ void cAppStateManagerOps::GetStateNames(StrVecView* names, UintVecView* ids)
 extern "C" void __cdecl Output(void* parser, const char* format, ...);    // 0x00841000 EA::ArgScript::Output
 static __forceinline unsigned FlagBitLocal(unsigned f, int n) { return (f >> n) & 1; }
 struct Raw16Local { int w[4]; };
-struct cArgSpecParse {
-    void Parse(cArguments* args, EA::ArgScript::cIParser* parser);   // 0x0083b9d0
-};
 
 // @ 0x007e4e90
 SP::cAppStateCheat::cAppStateCheat(SP::cAppStateManager* owner)
@@ -2184,7 +2165,7 @@ struct CheatIdVec_007e4f40 {
 void SP::cAppStateCheat::Execute(cArguments* args)
 {
     mName = 0;
-    ((cArgSpecParse*)&mArgSpec)->Parse(args, mParser);
+    mArgSpec.Parse(args, mParser);
 
     if (mName != 0) {
         if (isalpha((unsigned char)*mName)) {
@@ -2241,9 +2222,9 @@ void ForceOptionCommandDel_s007e51c0(cOptionCommand_s007e51c0* p) { delete p; }
 // with a destructor), which is what keeps retail's store order.
 static inline void InitEmptyString(eastl::string8& s)
 {
-    s.mpBegin = g_1667bac;
-    s.mpEnd = g_1667bac;
-    s.mpCapacity = g_1667bac + 1;
+    s.mpBegin = kEmptyString;
+    s.mpEnd = kEmptyString;
+    s.mpCapacity = kEmptyString + 1;
     _ReadWriteBarrier();
 }
 template <typename V> static inline void InitEmptyVector(V& v)
@@ -2268,7 +2249,7 @@ template <typename H> static inline void InitHashMap(H& h, uint32_t nBucketCount
     } else {
         // DoAllocateBuckets(nBucketCount), as rehash (0x007e1950) allocates its buckets
         char* p = (char*)operator new((nBucketCount + 1) * sizeof(void*), "App", 0, 0, kEaStlAllocH, 0xd1);
-        EAllocAndZero(p, 0, nBucketCount * sizeof(void*));
+        memset(p, 0, nBucketCount * sizeof(void*));
         ((uint32_t*)p)[nBucketCount] = 0xffffffff;
         h.mpBucketArray = (typename H::node_type**)p;
         h.mnBucketCount = nBucketCount;
@@ -2302,9 +2283,9 @@ SP::cAppStateManager::cAppStateManager()
                   InitHashMap(mStateActionsMap, 0), InitHashMap(mTransitionActionsMap, 0), InitHashMap(mStateNameMap, 0),
                   InitEmptyVector(mStateEffects), InitEmptyVector(mSectionEffects), mNextState))
 {
-    mLCName.mpBegin = g_1667bac;
-    mLCName.mpEnd = g_1667bac;
-    mLCName.mpCapacity = g_1667bac + 1;
+    mLCName.mpBegin = kEmptyString;
+    mLCName.mpEnd = kEmptyString;
+    mLCName.mpCapacity = kEmptyString + 1;
 }
 
 // @ 0x007e5430
@@ -2343,9 +2324,9 @@ extern "C" void __cdecl FUN_007e2ca0(cActionsLocal* first, cActionsLocal* last, 
 // inserting into an eastl::vector<cActionsLocal> (the same shape as 0x007e32c0).
 struct AMVecElement_s007e5890 {
     char mData[0x50];                                     // sizeof(cActionsLocal)
-    AMVecElement_s007e5890(const AMVecElement_s007e5890& o);
+    __forceinline AMVecElement_s007e5890(const AMVecElement_s007e5890& o) { ((cAppStateManagerOps*)this)->CopyCtor((char*)&o); }
     AMVecElement_s007e5890& operator=(const AMVecElement_s007e5890& o);
-    ~AMVecElement_s007e5890();
+    __forceinline ~AMVecElement_s007e5890() { ((cActionsLocal*)this)->~cActionsLocal(); }
 };
 static __forceinline cActionsLocal* UninitializedMoveLocal(cActionsLocal* first, cActionsLocal* last, cActionsLocal* dest)
 {

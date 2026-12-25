@@ -33,3 +33,4 @@ extern const unsigned int DAT_01492b4c = 0x4487d2f7u;   // 0x01492b4c
 extern const unsigned int DAT_01492b50 = 0xf6efdc8au;   // 0x01492b50
 extern const unsigned int DAT_01492b54 = 0x2cc9b8f4u;   // 0x01492b54
 extern const unsigned int DAT_01492b58 = 0xfdefddadu;   // 0x01492b58
+extern "C" const char kGraphicsAllocTag[] = "Graphics";  // 0x013eb8a4

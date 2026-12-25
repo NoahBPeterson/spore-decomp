@@ -12,11 +12,21 @@
 #include "SP/Accessor.h"
 #include "eastl/hash_map.h"   // eastl::pair, eastl::hash_node (used by the hashtable_iterator below)
 namespace SP { struct cTerrainSphereConfig; }
+struct cSPVector3;
+struct cSPQuaternion;
+namespace nSPCreatureAnim {
+cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);          // 0x0099c1a0
+cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);   // 0x0099c310
+struct creature_static_data_s009b2340;
+struct context_target;
+unsigned long __cdecl EvaluateContextTargetQuery(unsigned long* pResult, unsigned long nMaxResults,
+    const creature_static_data_s009b2340& data, const context_target& target, unsigned long bMirror, bool bNoRecurse);  // 0x009b2340
+}
+typedef float* (*QuatRotateRaw)(float* out, const float* q, const float* v);
 namespace SP {
 struct cTerrainSphere {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTerrainSphereConfig* GetConfigPtr();  // 0x00a09f50
 }; }
-extern "C" void FUN_0099c310(float*, float const*, float const*) throw(...);  // 0x0099c310
 extern "C" void AudioSetEvent1(void*, float) throw(...);  // 0x009fbd50
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 
@@ -200,7 +210,7 @@ struct RetailCreatureInstanceData {
     EvCallback*             mpEvCallback;                          // +0x1688
 };
 
-uint32_t GetEventDataAs32Bits(int flags, void* data, int kind, int mode, void* creature, uint32_t index,
+uint32_t GetEventDataAs32Bits(int flags, void* data, int kind, int mode, RetailCreatureInstanceData* creature, uint32_t index,
                               uint32_t defaultValue, int unused);  // 0x009a5860
 
 uint32_t BitMatch(uint32_t mask, uint32_t bits)
@@ -232,8 +242,6 @@ uint32_t TableFind(uint32_t* table, uint32_t key)
     return 0xffffffffu;
 }
 
-uint32_t EvaluateContextTargetQuery(void* p1, uint32_t p2, int p3, uint32_t* p4, int p5, char p6);
-bool     CheckEventLocationType(uint32_t flags, int loc);
 extern "C" AudioIface*     GetSystemAT() throw(...);                                     // ::EA::Audio::GetSystemAT 0xa206f0
 
 static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
@@ -241,19 +249,17 @@ static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
 }  // namespace nSPCreatureAnim
 
 namespace checkerlib {
-float* QuaternionVectorTransform(float* out, const float* q, const float* v);        // 0x0099c1a0
-float* matrix_to_quaternion(float* outQ, const float* m3x3);                          // 0x009a4f10
 }
 
 float* NormalizeVec3(float* out, const float* v, float* lenOut);   // 0x009a49d0
-float  LengthSqVec3(const float* v);                               // 0x009a49b0
+__declspec(noinline) float  LengthSqVec3(float* v);               // 0x009a49b0
 void   PerpPair(const float* dir, float* o1, float* o2);           // 0x009a4a70
-bool   EffectsSpawnThunk(void* manager, uint32_t id, const float* pos, const float* mat,
-                         IVisualEffect** outEffect);               // 0x009fc050
+extern "C" bool EffectsSpawnThunk_009fc050(void* manager, uint32_t id, const float* pos, const float* mat,
+                                          IVisualEffect** outEffect) throw(...);  // 0x009fc050
 
 // @ 0x009a47e0
 namespace nSPCreatureAnim {
-bool CheckEventLocationType(unsigned long flags, creature_instance_data* creature)
+__declspec(noinline) bool CheckEventLocationType(unsigned long flags, creature_instance_data* creature)
 {
     const char* d = (const char*)creature;
     switch (flags & 0xc00000) {
@@ -598,7 +604,7 @@ uint32_t ComputeEventLocationData(uint32_t flags, uint32_t* contextPair, uint32_
         *outByte = 1;
         vec[2] = 0;
         vec[3] = 0;
-        r = EvaluateContextTargetQuery(outLoc2, 0xff, *owner, vec, 0, 0);
+        r = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, *reinterpret_cast<const creature_static_data_s009b2340*>(*owner), *reinterpret_cast<const context_target*>(vec), 0, false);
         break;
     case 5:
     case 6:
@@ -623,7 +629,7 @@ uint32_t ComputeEventLocationData(uint32_t flags, uint32_t* contextPair, uint32_
                 vec[3] = 0;
             }
             *outByte = 1;
-            r = EvaluateContextTargetQuery(outLoc2, 0xff, *(uint32_t*)*outLoc, vec, 0, 0);
+            r = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, **reinterpret_cast<const creature_static_data_s009b2340**>(*outLoc), *reinterpret_cast<const context_target*>(vec), 0, false);
         }
         break;
     case 8:
@@ -633,7 +639,7 @@ uint32_t ComputeEventLocationData(uint32_t flags, uint32_t* contextPair, uint32_
             *outLoc = loc;
             if ((flags & 0x4000) == 0 && loc != 0) {
                 *outByte = 1;
-                r = EvaluateContextTargetQuery(outLoc2, 0xff, *(uint32_t*)*outLoc, owner + 0xa6, 0, 0);
+                r = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, **reinterpret_cast<const creature_static_data_s009b2340**>(*outLoc), *reinterpret_cast<const context_target*>(owner + 0xa6), 0, false);
                 break;
             }
             r = 0;
@@ -643,7 +649,7 @@ uint32_t ComputeEventLocationData(uint32_t flags, uint32_t* contextPair, uint32_
         r = 0;
         break;
     }
-    return CheckEventLocationType(flags, *outLoc) ? r : 0;
+    return CheckEventLocationType(flags, reinterpret_cast<creature_instance_data*>(*outLoc)) ? r : 0;
 }
 }  // namespace nSPCreatureAnim
 
@@ -695,7 +701,7 @@ namespace nSPCreatureAnim {
 float GetEventDataAsFloat(int flags, float* data, int kind, void* creature, uint32_t boneIdx, uint32_t defaultBits, int unused)
 {
     uint32_t arg6 = defaultBits;
-    uint32_t bits = GetEventDataAs32Bits(flags, data, kind, 0, creature, boneIdx, arg6, unused);
+    uint32_t bits = GetEventDataAs32Bits(flags, data, kind, 0, reinterpret_cast<RetailCreatureInstanceData*>(creature), boneIdx, arg6, unused);
     return *(float*)&bits;
 }
 }  // namespace nSPCreatureAnim
@@ -770,13 +776,13 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             if (outQuat) *outQuat = *(QuatRect*)&cr->mQuatW;
         } else {
             if (pos) {
-                float* r = checkerlib::QuaternionVectorTransform(tq, &cr->mQuatW, &bone->mCenter.x);
+                float* r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, &cr->mQuatW, &bone->mCenter.x);
                 pos[0] = cr->mPosition.x + r[0];
                 pos[1] = cr->mPosition.y + r[1];
                 pos[2] = cr->mPosition.z + r[2];
             }
             if (pos2) {
-                float* r = checkerlib::QuaternionVectorTransform(tq, &cr->mQuatW, &bone->mPrevCenter.x);
+                float* r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, &cr->mQuatW, &bone->mPrevCenter.x);
                 pos2[0] = cr->mPrevPosition.x + r[0];
                 pos2[1] = cr->mPrevPosition.y + r[1];
                 pos2[2] = cr->mPrevPosition.z + r[2];
@@ -801,7 +807,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
         case 5: case 6: case 7: case 8:
             if (owner->mOwnerMode == 0) {
                 if (pos) {
-                    float* r = checkerlib::QuaternionVectorTransform(tq, &owner->mQuatW, owner->mOwnerPos);
+                    float* r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, &owner->mQuatW, owner->mOwnerPos);
                     pos[0] = r[0] + owner->mPosition.x;
                     pos[1] = r[1] + owner->mPosition.y;
                     pos[2] = r[2] + owner->mPosition.z;
@@ -839,7 +845,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                     tmp[0] = ((m->mBoundsMax.x * s + f0) + f0) * 0.5f;
                     tmp[1] = ((m->mBoundsMax.y * s + f1) + f1) * 0.5f;
                     tmp[2] = ((m->mBoundsMax.z * s + f2) + f2) * 0.5f;
-                    r = checkerlib::QuaternionVectorTransform(tq, &cr->mQuatW, tmp);
+                    r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, &cr->mQuatW, tmp);
                 } else {
                     RetailBodyStaticData* m = bone->mpStaticData;
                     tmp[0] = s * m->mPivotOffset.x;
@@ -847,7 +853,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                     tmp[2] = m->mPivotOffset.z * s;
                     float qb[4];
                     float* q = FUN_0099c0b0(qb, &cr->mQuatW, bone->mQuat);
-                    r = checkerlib::QuaternionVectorTransform(tq, q, tmp);
+                    r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, q, tmp);
                 }
                 pos[0] = r[0] + pos[0];
                 pos[1] = r[1] + pos[1];
@@ -882,7 +888,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                     tmp[0] = s * m->mBoundsMin.x + x;
                     tmp[1] = m->mBoundsMin.y * s + y;
                     tmp[2] = m->mBoundsMin.z * s + z;
-                    r = checkerlib::QuaternionVectorTransform(tq, &cr->mQuatW, tmp);
+                    r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, &cr->mQuatW, tmp);
                 } else {
                     if (randomize) {
                         float s = cr->mScale;
@@ -893,7 +899,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                         outVec[0] = x; outVec[1] = y; outVec[2] = z;
                     }
                     tmp[0] = x; tmp[1] = y; tmp[2] = z;
-                    r = checkerlib::QuaternionVectorTransform(tq, bone->mQuat, tmp);
+                    r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, bone->mQuat, tmp);
                 }
                 pos[0] = r[0] + pos[0];
                 pos[1] = r[1] + pos[1];
@@ -907,7 +913,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             tmp[2] = m->mLocalJointR.z * s;
             float qb[4];
             float* q = FUN_0099c0b0(qb, &cr->mQuatW, bone->mQuat);
-            float* r = checkerlib::QuaternionVectorTransform(tq, q, tmp);
+            float* r = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(tq, q, tmp);
             pos[0] = r[0] + pos[0];
             pos[1] = r[1] + pos[1];
             pos[2] = r[2] + pos[2];
@@ -928,7 +934,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             tmp[1] = oy - cr->mPosition.y;
             tmp[2] = oz - cr->mPosition.z;
             float t[4];
-            FUN_0099c310(t, &cr->mQuatW, tmp);
+            reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotateInverse)(t, &cr->mQuatW, tmp);
             float q0 = cr->mQuatW;
             float q1 = cr->mQuatX;
             float q2 = cr->mQuatY;
@@ -988,7 +994,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
         } else if (k == 0x200) {
             o1[0] = o1[1] = o1[2] = 0.0f;
             o2[0] = o2[1] = o2[2] = 0.0f;
-            if (LengthSqVec3((const float*)dirIn2) >= 1e-06f) {
+            if (LengthSqVec3(dirIn2) >= 1e-06f) {
                 float* n = NormalizeVec3(tq, dirIn2, 0);
                 dirB[0] = n[0]; dirB[1] = n[1]; dirB[2] = n[2];
             } else {
@@ -1023,7 +1029,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             outQuat->x = 0.0f; outQuat->y = 0.0f; outQuat->z = 0.0f; outQuat->w = 1.0f;
         }
         if (haveMat) {
-            float* q = checkerlib::matrix_to_quaternion(tq, m);
+            float* q = reinterpret_cast<float* (*)(float*, const float*)>(&checkerlib_matrix_to_quaternion)(tq, m);
             *outQuat = *(QuatRect*)q;
         }
     }
@@ -1065,7 +1071,7 @@ template eastl::hashtable_iterator<eastl::pair<const unsigned short, EA::Text::P
 void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* creature, nSPCreatureAnim::RetailBodyInstanceData* body, float volume)
 {
     float transformed[3];
-    float* p = checkerlib::QuaternionVectorTransform(transformed, &creature->mQuatW, &body->mCenter.x);
+    float* p = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(transformed, &creature->mQuatW, &body->mCenter.x);
 
     float pos[3];
     pos[0] = p[0] + creature->mPosition.x;
@@ -1095,7 +1101,7 @@ void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* cr
     const float maxDistance = 2.0f * (float)sqrt((double)(rx * rx + ry * ry + rz * rz));
 
     IVisualEffect* effect = 0;
-    EffectsSpawnThunk(manager, 0x2d4adb36, pos, mat, &effect);
+    EffectsSpawnThunk_009fc050(manager, 0x2d4adb36, pos, mat, &effect);
     if (effect != 0)
         AudioSetEvent1(effect, maxDistance);
 
@@ -1105,7 +1111,7 @@ void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* cr
             effect = 0;
             old->Release();
         }
-        EffectsSpawnThunk(manager, 0xdcae75d5, pos, mat, &effect);
+        EffectsSpawnThunk_009fc050(manager, 0xdcae75d5, pos, mat, &effect);
         if (effect != 0)
             AudioSetEvent1(effect, maxDistance);
     }

@@ -14,6 +14,10 @@
 01687a58 gRandomScaleMax
 0168d844 gCreatureDefaultOrientation
 0168d910 gCreatureZeroVector
+0168d964 gM_168d964
+0168d998 g_ActionRecords
 0168db60 gLookAtRestAxis
 0168db6c gModifierTypesInitialized
+0169e288 g_169e288
 0169e388 gFlockDirection
+0169e3b4 gStoredDirection

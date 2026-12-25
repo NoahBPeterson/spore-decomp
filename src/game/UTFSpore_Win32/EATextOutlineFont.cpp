@@ -111,12 +111,11 @@ void FontHolder_s008911f0::SetValue(uint32_t value)
 }
 
 // ---- items of slice s00891220 ----
-typedef void (__stdcall* CsFn)(void*);
-extern CsFn g_EnterCS_013cc2d8;   // 0x013cc2d8, ret 4
-extern CsFn g_LeaveCS_013cc2dc;   // 0x013cc2dc, ret 4
+extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void* cs);
+extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);
 
-void release_008c1f20(void* p, void* q);    // 0x008c1f20
-void release_008cc5d0(void* p, void* q);    // 0x008cc5d0
+extern "C" void DeleteT2K(void* p, void* q);             // 0x008c1f20
+extern "C" void Delete_InputStream(void* p, void* q);    // 0x008cc5d0
 
 struct S891220 {
     char  pad_00[0x10];
@@ -137,17 +136,17 @@ struct S891220 {
 // @ 0x00891220
 bool S891220::shutdown()
 {
-    g_EnterCS_013cc2d8(cs28);
-    if (m15C) { release_008c1f20(m15C, &m160); m15C = 0; }
+    EnterCriticalSection(cs28);
+    if (m15C) { DeleteT2K(m15C, &m160); m15C = 0; }
     if (m158) { s008cef90::FF_Delete_sfntClass((s008cef90::sfntClass *)m158, (int *)&m160); m158 = 0; }
-    if (m154) { release_008cc5d0(m154, &m160); m154 = 0; }
+    if (m154) { Delete_InputStream(m154, &m160); m154 = 0; }
     if (m150) { tsi_DeleteMemhandler((int)m150); m150 = 0; }
     if (m10) {
         (*(void (__thiscall**)(void*))((char*)(*(void***)m10) + 8))(m10);
         m10 = 0;
     }
     m14C = 0;
-    g_LeaveCS_013cc2dc(cs28);
+    LeaveCriticalSection(cs28);
     return true;
 }
 
@@ -168,13 +167,13 @@ struct S8912D0 {
 // @ 0x008912d0
 bool S8912D0::serialize(Rec8912D0* out)
 {
-    g_EnterCS_013cc2d8(cs28);
+    EnterCriticalSection(cs28);
     if (m10) {
         *out = m48;
-        g_LeaveCS_013cc2dc(cs28);
+        LeaveCriticalSection(cs28);
         return true;
     }
-    g_LeaveCS_013cc2dc(cs28);
+    LeaveCriticalSection(cs28);
     return false;
 }
 
@@ -209,8 +208,8 @@ bool Obj_00891310::FUN_00891310(void* dst)
 // ---- items of slice s00891360 ----
 typedef unsigned short u16_00891360;
 
-extern "C" u16_00891360  __cdecl FUN_008c2070(void* dict, u16_00891360 id, void* key);            // 0x008c2070 lookup
-extern "C" int  __cdecl FUN_008c20d0(void* dict, u16_00891360 id, int zero, void* key);  // 0x008c20d0 insert
+extern "C" u16_00891360  __cdecl T2K_GetGlyphIndex(void* dict, u16_00891360 id, void* key);        // 0x008c2070 lookup
+extern "C" int FF_GlyphExists(void* dict, int id, unsigned flags, void* out);                        // 0x008c20d0
 extern "C" bool __cdecl FUN_00885c20(u16_00891360 id);                                    // 0x008885c20 is-text id
 
 struct Obj_00891360 {
@@ -228,12 +227,12 @@ struct Obj_00891360 {
 // @ 0x00891360
 int Obj_00891360::Convert(const u16_00891360* src, int count, u16_00891360* out, bool useDefault, int stride)
 {
-    g_EnterCS_013cc2d8(cs28);
+    EnterCriticalSection(cs28);
     u16_00891360* cur = out;
     const u16_00891360* end = src + count;
     for (; src < end; ++src) {
-        u16_00891360 mapped = FUN_008c2070(m15c, *src, m160);
-        if (mapped || FUN_008c20d0(m15c, *src, 0, m160)) {
+        u16_00891360 mapped = T2K_GetGlyphIndex(m15c, *src, m160);
+        if (mapped || FF_GlyphExists(m15c, *src, 0, m160)) {
             *cur = mapped;
         } else if (FUN_00885c20(*src)) {
             *cur = 0xfffe;
@@ -242,7 +241,7 @@ int Obj_00891360::Convert(const u16_00891360* src, int count, u16_00891360* out,
         }
         cur = (u16_00891360*)((char*)cur + stride);
     }
-    g_LeaveCS_013cc2dc(cs28);
+    LeaveCriticalSection(cs28);
     return (int)(cur - out);
 }
 
@@ -278,8 +277,6 @@ struct OutlineFont_s00891430 : FontBase_s00891430 {
 
 }
 }
-
-extern "C" int FF_GlyphExists(char* p, int ch, unsigned flags, int* out);   // 0x008c20d0
 
 // @ 0x00891430
 bool EA::Text::OutlineFont_s00891430::IsCharSupported(wchar_t c, unsigned script)
@@ -324,7 +321,7 @@ struct Font_008914c0 {
 
 struct KernVec2_s008914c0 { float x, y; };
 int GetSfntClassKernValue(void* sfnt, uint16_t keyA, uint16_t keyB, int16_t* outX, int16_t* outY);   // 0x008cd810
-extern "C" void __cdecl T2K_TransformXFunits_008bfdb0s(void* t, int16_t units, int* outX, int* outY);   // 0x008bfdb0
+extern "C" void __cdecl T2K_TransformXFunits(void* t, int16_t units, int* outX, int* outY);   // 0x008bfdb0
 struct FontKern_008914c0 : Font_008914c0 { bool GetKerning(uint16_t a, uint16_t b, KernVec2_s008914c0* out, int flags, int unused); };
 // @ 0x008914c0
 bool FontKern_008914c0::GetKerning(uint16_t a, uint16_t b, KernVec2_s008914c0* out, int flags, int unused)
@@ -337,7 +334,7 @@ bool FontKern_008914c0::GetKerning(uint16_t a, uint16_t b, KernVec2_s008914c0* o
         GetSfntClassKernValue(mpGlyph->mpSfnt, first, second, &kernX, &kernY);
         if (kernX != 0) {
             int x, y;
-            T2K_TransformXFunits_008bfdb0s(mpGlyph, kernX, &x, &y);
+            T2K_TransformXFunits(mpGlyph, kernX, &x, &y);
             const float scale = g_142ea58; out->x = x * scale; out->y = y * scale;
             ok = true;
         }
@@ -508,7 +505,6 @@ struct Obj_00891950 : Base_00891950 {
     char pad[0x100 - 4];
     Container_00891950 mContainer;                    // +0x100
     char pad2[0x168 - 0x100 - sizeof(Container_00891950)];
-    void Shutdown();                                  // 0x00891220
     ~Obj_00891950();
 };
 
@@ -516,7 +512,7 @@ struct Obj_00891950 : Base_00891950 {
 Obj_00891950::~Obj_00891950()
 {
     vptr = (void*)g_142ea60;
-    Shutdown();
+    ((S891220*)this)->shutdown();
     ((SubObj_00891950*)((char*)this + 0x168))->~SubObj_00891950();
 
     Container_00891950* c = &mContainer;
@@ -611,11 +607,10 @@ extern "C" int __fastcall FUN_008919c0(char* self, int edx_unused, int a4)
 }
 
 // ---- items of slice s00891b10 ----
-extern "C" short __cdecl FUN_008b6870(int band, char* key);                              // 0x008b6870
-extern "C" int  __cdecl FUN_008bfac0(int res, int face, char* key);                               // 0x008bfac0
-extern "C" void __cdecl FUN_008c1e20(int obj, int a, int b, char* key);                           // 0x008c1e20
+extern "C" short __cdecl FF_FontTypeFromStream(int band, char* key);                              // 0x008b6870
+extern "C" int  __cdecl NewT2K(int res, int face, char* key);                               // 0x008bfac0
+extern "C" void __cdecl T2K_SetNameString(int obj, int a, int b, char* key);                           // 0x008c1e20
 namespace EA { namespace Text { int ConvertEncoding(const void*, unsigned int, int, void*, int*, int); } }
-extern "C" unsigned short __cdecl FUN_008c2070_s00891b10(int obj, int a, char* key);               // 0x008c2070
 extern "C" void* __fastcall FUN_00885d30(void* self, int edx_unused, void* a);                    // 0x00885d30
 extern "C" void __fastcall FUN_00886a10(void* self, int edx_unused, void* a, void* b);            // 0x00886a10
 
@@ -623,7 +618,7 @@ extern "C" wchar_t g_142eb00[];
 extern "C" wchar_t g_142eaf0[];
 extern "C" wchar_t g_142eae4[];
 extern "C" wchar_t g_142eacc[];
-extern "C" char    g_142ea54[];
+extern "C" unsigned short g_142ea54;
 extern "C" float   g_142eae0;
 extern float g_f400;                          // 0x013f0e84  400.0
 extern float const kOne;
@@ -669,22 +664,22 @@ struct Panel_s00891b10 {
     bool OpenInternal(int size);
 };
 
-extern "C" void __fastcall FUN_0088b640(Panel_s00891b10* self);   // 0x0088b640
+namespace RT { struct Font_s0088b560 { void SetupSupportedScriptSet(); }; }   // 0x0088b640
 
 // @ 0x00891b10
 bool Panel_s00891b10::OpenInternal(int size)
 {
-    short idx = FUN_008b6870(mBand154, mName160);
+    short idx = FF_FontTypeFromStream(mBand154, mName160);
     if (idx != -1) {
     mFace158 = (FaceInfo_s00891b10*)s008d0c10::FF_New_sfntClass(mRes150, idx, size, mBand154, 0, 0, (int *)mName160);
     if (!mFace158 || size >= mFace158->mCount) return false;
 
-    mFont15c = (FontInfo_s00891b10*)FUN_008bfac0(mRes150, (int)mFace158, mName160);
+    mFont15c = (FontInfo_s00891b10*)NewT2K(mRes150, (int)mFace158, mName160);
     if (!mFont15c) return false;
 
     *(short*)(mFont15c->mpMetrics + 0x88) = 3;
     *(short*)(mFont15c->mpMetrics + 0x8a) = 1;
-    FUN_008c1e20((int)mFont15c, 0x409, 4, mName160);
+    T2K_SetNameString((int)mFont15c, 0x409, 4, mName160);
     if (!mFont15c->mStr54 && !mFont15c->mStr50) return false;
 
     wchar_t bufW[256]; wchar_t* buf = bufW;
@@ -695,7 +690,7 @@ bool Panel_s00891b10::OpenInternal(int size)
         EA::Text::ConvertEncoding((const void*)(mFont15c->mStr50), (unsigned int)(-1), 4, (void*)buf, (int*)&len, 0x10);
     buf[len] = 0;
 
-    FUN_008c1e20((int)mFont15c, 0x409, 1, mName160);
+    T2K_SetNameString((int)mFont15c, 0x409, 1, mName160);
     len = 0x1f;
     if (mFont15c->mStr54 || !mFont15c->mStr50) {
         wchar_t* src = mFont15c->mStr54 ? mFont15c->mStr54 : buf;
@@ -719,20 +714,20 @@ bool Panel_s00891b10::OpenInternal(int size)
     mFlag9c = StrIStrW((short *)buf, (short *)g_142eacc) != 0;
     mFlagA0 = 0;
     mFont15c->mFlag48 = (mFlagA4 == 0);
-    FUN_0088b640(this);
+    ((RT::Font_s0088b560*)this)->SetupSupportedScriptSet();
 
-    mId14 = FUN_008c2070_s00891b10((int)mFont15c, 0x20, mName160);
+    mId14 = T2K_GetGlyphIndex(mFont15c, 0x20, mName160);
     int rect[5]; rect[0]=0; rect[1]=0; rect[2]=0; rect[3]=0; rect[4]=0;
     char tmp[0x18];
-    FUN_00886a10(mList100, 0, rect, FUN_00885d30(tmp, 0, g_142ea54));
+    FUN_00886a10(mList100, 0, rect, FUN_00885d30(tmp, 0, &g_142ea54));
     return true;
     }
     return false;
 }
 
 // ---- items of slice s00892030 ----
-extern "C" int   __cdecl FUN_008d11f0_panel(char* name);                              // 0x008d11f0
-extern "C" void* __cdecl FUN_008cc4b0(int res, void* obj, void* cb, void* nameRes, void* name); // 0x008cc4b0
+extern "C" void* __cdecl FUN_008d11f0(void* key);                                      // 0x008d11f0
+extern "C" void* __cdecl New_NonRamInputStream(int res, void* obj, void* cb, void* nameRes, void* name); // 0x008cc4b0
 
 struct Doc_s00892030 {
     virtual void* f0();       // +0x00
@@ -765,7 +760,6 @@ struct Panel_s00892030 {
     char  mView168[0x4];
 
     bool Attach(Doc_s00892030* src, int mode);
-    bool OpenInternal(int mode);        // 0x00891b10
 };
 
 // @ 0x00892030
@@ -775,10 +769,10 @@ bool Panel_s00892030::Attach(Doc_s00892030* src, int mode)
     bool ok = false;
 
     if (mDoc == 0 && src != 0 && src->f10() != 0) {
-        mRes150 = FUN_008d11f0_panel(mName160);
+        mRes150 = (int)FUN_008d11f0(mName160);
         if (mRes150 != 0) {
-            mBand154 = (int)FUN_008cc4b0(mRes150, src, (void*)CompareFontCallback, src->f1c(), mName160);
-            if (mBand154 != 0 && OpenInternal(mode)) {
+            mBand154 = (int)New_NonRamInputStream(mRes150, src, (void*)CompareFontCallback, src->f1c(), mName160);
+            if (mBand154 != 0 && ((Panel_s00891b10*)this)->OpenInternal(mode)) {
                 mDoc = src;
                 src->f4();
                 ok = true;
@@ -800,7 +794,6 @@ bool Panel_s00892030::Attach(Doc_s00892030* src, int mode)
 }
 
 // ---- items of slice s00892120 ----
-extern "C" void* __cdecl FUN_008d11f0(void* key);
 extern "C" void* __cdecl FUN_008cc760(void* mem, void* a, void* b, void* key);
 
 struct ObjBase_00892120 {
@@ -821,19 +814,18 @@ struct Obj_00892120 : ObjBase_00892120 {
     char   m160[4];                                 // +0x160 lookup key
 
     bool Load(void* a, void* b, void* c);           // @ 0x00892120
-    bool Hook(void* c);                             // 0x00891b10
 };
 
 // @ 0x00892120
 bool Obj_00892120::Load(void* a, void* b, void* c)
 {
-    g_EnterCS_013cc2d8(cs28);
+    EnterCriticalSection(cs28);
     bool ok = false;
     if (!m10 && a) {
         m150 = FUN_008d11f0(m160);
         if (m150) {
             m154 = FUN_008cc760(m150, a, b, m160);
-            if (m154 && Hook(c)) {
+            if (m154 && ((Panel_s00891b10*)this)->OpenInternal((int)c)) {
                 ok = true;
             }
         }
@@ -841,7 +833,7 @@ bool Obj_00892120::Load(void* a, void* b, void* c)
     if (!ok) {
         Destroy();
     }
-    g_LeaveCS_013cc2dc(cs28);
+    LeaveCriticalSection(cs28);
     return ok;
 }
 
@@ -850,3 +842,6 @@ float g_142ea58 = 1.5258789e-05f;   // 0x0142ea58
 extern "C" wchar_t g_142eacc[] = L"smallcaps";   // 0x0142eacc
 extern "C" wchar_t g_142eae4[] = L"bold";   // 0x0142eae4
 extern "C" wchar_t g_142eaf0[] = L"oblique";   // 0x0142eaf0
+extern "C" wchar_t g_142eb00[] = L"italic";   // 0x0142eb00
+extern "C" float g_142eae0 = 700.0f;   // 0x0142eae0
+extern "C" unsigned short g_142ea54 = 0xfffe;   // 0x0142ea54  missing-glyph id

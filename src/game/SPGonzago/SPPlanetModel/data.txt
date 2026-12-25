@@ -1,1 +1,7 @@
 016881f0 gNoSurfacePosition
+01465420 gDirX
+01465424 gDirY
+016881e4 g_PoliticalZoneUpdateCount
+016881e8 g_PoliticalZoneUpdateBusy
+016881ec g_PoliticalZoneUpdatePending
+0140d4f8 TE::kHeightUnit

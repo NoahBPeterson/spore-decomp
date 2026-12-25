@@ -5,7 +5,7 @@
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00becc80@S@@QAEXXZ  00becc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00bed1c0@S@@QAEPAXPAX@Z  00bed1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FillPoints@S@@QAEXPAX@Z  00bed3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00be0000.cpp  @FUN_00bee150@8  00bee150  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00bee150@cCityWalls@@QAEXXZ  00bee150  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?SetPositionIfChanged@Locator@@QAEXPBUcSPVector3@@@Z  00bef540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?SetOrientationIfChanged@Locator@@QAEXPBV?$QuaternionTemplate@M$0A@@fpu@math@rw@@@Z  00bef590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00bef640@@YAHH@Z  00bef640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
