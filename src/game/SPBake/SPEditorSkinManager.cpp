@@ -27,10 +27,32 @@
 #include <intrin.h>
 #include <new>
 #include <stdio.h>
-struct Record56;
 struct Record56Vector {  // defined in SPGonzago/SPSolarSystem.cpp
-    void DoInsertValue(Record56*, Record56 const*);  // 0x00423960
+    void DoInsertValue(cSPTransform*, cSPTransform const&);  // 0x00423960
 };
+namespace mig_s00425240 {
+struct ObjectVector {  // defined in SPGonzago/_at_00420000.cpp
+    void Free();  // 0x00425990
+};
+}
+namespace m00435d40 {
+struct Entity {  // defined in SPBake/_at_00430000.cpp
+    bool HasAnyBlockFlag();  // 0x00435d40
+};
+}
+struct UIntVecOut {  // defined in UTFSpore_Win32/instantiate.cpp
+    void push_back(unsigned int const&);  // 0x00454860
+};
+struct RawVec8 {  // defined in SPBake/_at_00450000.cpp
+    void dealloc();  // 0x0045daf0
+};
+template <class T> struct vector_s0048_c0f0;
+namespace eastl { template <class T> class vector_s004cc190; }
+namespace SP {
+class cSPEditorBlock_s0048_c0f0;
+class cSPEditorBlock_s004cc190;
+class cIModelWorld_s004cc190;
+}
 struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_004c5e30();  // 0x004c5e30
 };
@@ -68,16 +90,17 @@ inline void ReserveScratchSlots()
 
 namespace SP {
 
-bool Vector3_NotEqual(const cSPVector3& a, const cSPVector3& b);  // 0x0041dd30
 extern "C" bool NotEqual(const cSPMatrix3& a, const cSPMatrix3& b) throw(...);  // 0x0041dd90
-bool CollectPartsRec(cSPEditorBlock* block, void* parts);         // 0x0048ccf0
+bool Vector3_NotEqual(const cSPVector3& a, const cSPVector3& b);  // 0x0041dd30
+bool CollectPartsRec(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPEditorBlock_s0048_c0f0*>& parts);  // 0x0048ccf0
 
 // The four cSPEditorSkinPart methods below are "dev only" in the generated header, so it
 // carries no retail address for them. This derived class carries the slice's names and
 // retail addresses for the calls, as RasterSkinPart does for SetModel.
 struct SkinPartRetailTargets : public cSPEditorSkinPart {
     void SetDefaultMaterial(unsigned int id);                                     // 0x004cd020
-    void Update(eastl::vector<cSPEditorBlock*, eastl::sp_vector_allocator>& blocks, bool forceHighQuality); // 0x004cc540
+    void Update(eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>& blocks, bool forceHighQuality);  // 0x004cc540
+    void UpdateSceneObject(cIModelWorld_s004cc190* world);                        // 0x004cc7d0
     bool NeedsHighQualityPass();                                                  // 0x004cc760
     void ResetHighQualityTimer();                                                 // 0x004cc6f0
 };
@@ -109,7 +132,7 @@ struct RetailEditorBlock {
     BitSet<60> mFlags;        // +0xdc8
 
     bool IsValid();                 // 0x0044c030
-    bool HasAnyBlockFlag();         // 0x00435d40
+    __forceinline bool HasAnyBlockFlag() { return reinterpret_cast<m00435d40::Entity*>(this)->HasAnyBlockFlag(); }
     void SetFlag(int flag, bool v); // 0x00435a10
     const cSPVector3& GetPosition() const { return mPosition; }
     const cSPMatrix3& GetOrientation() const { return mOrientation; }
@@ -297,7 +320,7 @@ struct LimbSkinVector {
     void Dtor5f40();                      // 0x004c5f40
     void PushBack5fc0(const LimbSkinEntry& v);  // 0x004c5fc0
     void DoInsertValue(LimbSkinEntry* pos, const LimbSkinEntry& v);
-    void BaseFree();                      // 0x0045daf0
+    __forceinline void BaseFree() { reinterpret_cast<RawVec8*>(this)->dealloc(); }
 };
 
 struct RetailTransform {
@@ -396,6 +419,9 @@ struct MeshVector {
     EA::AutoRefCount<cMeshData>& operator[](int n) { return mpBegin[n]; }
 };
 
+struct FixedVec8;
+__declspec(noinline) void __fastcall FreeFixedVectorOverflow(FixedVec8* self);  // 0x004c64d0
+
 struct FixedVec16 {
     uint8_t* mpBegin;
     uint8_t* mpEnd;
@@ -413,7 +439,7 @@ struct FixedVec16 {
         }
         FreeFixed16();
     }
-    void FreeFixed16();                    // 0x004c64d0
+    __forceinline void FreeFixed16() { FreeFixedVectorOverflow(reinterpret_cast<FixedVec8*>(this)); }
 };
 
 struct BlockSet128 {
@@ -424,14 +450,14 @@ struct BlockSet128 {
     uint32_t mBuffer[128];
 
     BlockSet128(const AllocTag& a);        // 0x00540470
-    void push_back(const uint32_t& v);     // 0x00454860
+    __forceinline void push_back(const uint32_t& v) { reinterpret_cast<UIntVecOut*>(this)->push_back(v); }
     ~BlockSet128()
     {
         for (uint32_t* p = mpBegin; p < mpEnd; ++p) {
         }
         FreeOverflow();
     }
-    void FreeOverflow();                   // 0x00425990
+    __forceinline void FreeOverflow() { reinterpret_cast<mig_s00425240::ObjectVector*>(this)->Free(); }
 };
 
 struct BlockSet64 {
@@ -442,7 +468,7 @@ struct BlockSet64 {
     uint32_t mBuffer[64];
 
     BlockSet64(const AllocTag& a);         // 0x00540470
-    void push_back(const uint32_t& v);     // 0x00454860
+    __forceinline void push_back(const uint32_t& v) { reinterpret_cast<UIntVecOut*>(this)->push_back(v); }
     ~BlockSet64();                         // 0x004e1bf0
 };
 
@@ -746,7 +772,8 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
                     newSkin = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorSkinPart;
                     static_cast<SkinPartRetailTargets*>(newSkin.mpObject)->SetDefaultMaterial(mDefaultMaterial);
                     newSkin->Init(static_cast<uint32_t>(freeSlot) - 0x70020768, 0xefeb80ec, true);
-                    newSkin->UpdateSceneObject(mSceneObjectModelWorld);
+                    static_cast<SkinPartRetailTargets*>(newSkin.mpObject)->UpdateSceneObject(
+                reinterpret_cast<cIModelWorld_s004cc190*>(static_cast<cIModelWorld*>(mSceneObjectModelWorld)));
                     newSkin->SetVisibility(false);
                 }
                 mLimbSkins[freeSlot].first = block;
@@ -760,10 +787,11 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
             BlockSet64 parts(partAlloc);
             ((B_004c5e70*)&parts)->FUN_004c5e70();
             parts.push_back((uint32_t&)block);
-            if (CollectPartsRec(block, &parts) ||
+            if (CollectPartsRec(reinterpret_cast<cSPEditorBlock_s0048_c0f0*>(block),
+                                *reinterpret_cast<vector_s0048_c0f0<cSPEditorBlock_s0048_c0f0*>*>(&parts)) ||
                 static_cast<SkinPartRetailTargets*>(mLimbSkins[found].second.mpObject)->NeedsHighQualityPass())
                 static_cast<SkinPartRetailTargets*>(mLimbSkins[found].second.mpObject)->Update(
-                    *reinterpret_cast<eastl::vector<cSPEditorBlock*, eastl::sp_vector_allocator>*>(&parts),
+                    *reinterpret_cast<eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>*>(&parts),
                     false);
         }
 
@@ -773,9 +801,10 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
             anyFlag = 1;
         if (anyFlag) {
             static_cast<SkinPartRetailTargets*>(mCompleteSkin.mpObject)->Update(
-                *reinterpret_cast<eastl::vector<cSPEditorBlock*, eastl::sp_vector_allocator>*>(&blocks),
+                *reinterpret_cast<eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>*>(&blocks),
                 paintAll);
-            mCompleteSkin->UpdateSceneObject(mSceneObjectModelWorld);
+            static_cast<SkinPartRetailTargets*>(mCompleteSkin.mpObject)->UpdateSceneObject(
+                reinterpret_cast<cIModelWorld_s004cc190*>(static_cast<cIModelWorld*>(mSceneObjectModelWorld)));
             mCompleteSkin->mResource->mModel.mModelType = mModel->mModelType;
         }
 
@@ -986,9 +1015,12 @@ struct AtomicRefCounted {  // defined in SPBake/SPEditorBaker.cpp
     int Release();  // 0x00402420
 };
 
-struct RasterFace;
+namespace rw { namespace graphics { struct Raster; } }
+bool __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data);  // 0x007b2380
 
-bool FUN_007b2380(void*, RasterFace*);
+struct ExtRef_00472b00 {  // defined in SPBake/SPEditorExportUtilities.cpp
+    ExtRef_00472b00* Reset();  // 0x00472b00
+};
 
 struct ARef {
     Tex* mp;
@@ -999,7 +1031,7 @@ struct ARef {
         return *this;
     }
     void Reset(Tex* np) { Tex* old = mp; if (np) AddRefA(np); mp = np; if (old) ((AtomicRefCounted*)old)->Release(); }
-    Tex** Addr();                               // @ 0x472b00
+    __forceinline Tex** Addr() { return reinterpret_cast<Tex**>(reinterpret_cast<ExtRef_00472b00*>(this)->Reset()); }
     Tex** AddrI() { return Addr(); }
 };
 
@@ -1019,15 +1051,18 @@ virtual void v12();
     virtual void v14();
     virtual Tex* CreateTexture(uint32_t hash, uint32_t flags, uint32_t w, uint32_t h, int a, int b, int c, int d); };
 
-TexMgr* __cdecl GetTexMgr();
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
+__forceinline TexMgr* GetTexMgr() { return reinterpret_cast<TexMgr*>(SP::TextureManager()); }
 
 struct Str {
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAlloc;
     Str() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; Init(); }
     ~Str();                                     // @ 0x530670
     void Init();                                // @ 0x4b5540
-    void __cdecl sprintf(const char* fmt, ...); // @ 0x472fe0
 };
+
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);  // 0x00472fe0
 
 extern "C" bool __cdecl CopyAlphaChannelToGrayscale(ARefArg a, ARefArg b) throw(...);
 
@@ -1072,15 +1107,15 @@ void Ed::Diag5980(const wchar_t* dir, const wchar_t* name)
     uint32_t node;
     Get5910(base.Addr(), num.AddrI());
     Str fl;
-    fl.sprintf("%ls/%ls__diffuse.tga", dir, name);
-    FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(base.mp)));
-    fl.sprintf("%ls/%ls__normal.tga", dir, name);
-    FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(num.mp)));
+    StrSprintf(reinterpret_cast<BasicString8*>(&fl), "%ls/%ls__diffuse.tga", dir, name);
+    SaveTga7b2380(fl.mpBegin, (rw::graphics::Raster*)(DataOf(base.mp)));
+    StrSprintf(reinterpret_cast<BasicString8*>(&fl), "%ls/%ls__normal.tga", dir, name);
+    SaveTga7b2380(fl.mpBegin, (rw::graphics::Raster*)(DataOf(num.mp)));
     uint32_t y = MakeKey();
     item = GetTexMgr()->CreateTexture(0x5e097c66, y, WidthOf(DataOf(num.mp)), HeightOf(DataOf(num.mp)), 1, 8, 0x1c, 0);
     if (CopyAlphaChannelToGrayscale(num, item)) {
-        fl.sprintf("%ls/%ls__specular.tga", dir, name);
-        FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(item.mp)));
+        StrSprintf(reinterpret_cast<BasicString8*>(&fl), "%ls/%ls__specular.tga", dir, name);
+        SaveTga7b2380(fl.mpBegin, (rw::graphics::Raster*)(DataOf(item.mp)));
     }
     if (item.mp) item.Reset(0);
     ScratchSlots<3>();
@@ -1118,7 +1153,7 @@ void TransformVector::EmplaceBack5eb0()
     if (mpEnd < mpCapacity)
         new (mpEnd++) RetailTransform();
     else
-        ((::Record56Vector*)this)->DoInsertValue((Record56*)(mpEnd), (Record56 const*)&(RetailTransform()));
+        ((::Record56Vector*)this)->DoInsertValue(reinterpret_cast<cSPTransform*>(mpEnd), *(cSPTransform const*)&(RetailTransform()));
     ReserveScratchSlots<26>();
 }
 }  // namespace SP
@@ -1148,27 +1183,13 @@ void LimbSkinVector::PushBack5fc0(const LimbSkinEntry& entry)
 struct C_004cd060 { void FUN_004cd060(float, float); };
 
 // Declarations the functions below use (from _at_004c0000.cpp).
-namespace SP {
-void FUN_00425990();
-}
-
-extern "C" int __cdecl FUN_00f473a0(...);
+void* __cdecl operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 extern "C" unsigned char g_013eb430[];
-
-extern "C" void __cdecl FUN_0048ccf0(...);
-
-struct C_00425990 { void FUN_00425990(); };
-
-struct C_00454860 { void FUN_00454860(unsigned int); };
 
 struct C_004cc190 { int FUN_004cc190(); };
 
 struct C_004cc470 { void FUN_004cc470(unsigned int, unsigned int, unsigned int); };
-
-struct C_004cc540 { void FUN_004cc540(unsigned int, unsigned int); };
-
-struct C_004cc7d0 { void FUN_004cc7d0(unsigned int); };
 
 struct C_004cd020 { void FUN_004cd020(unsigned int); };
 
@@ -1193,7 +1214,7 @@ struct D_004c44c0 { int FUN_004c44c0(int a4, int a8); };
 int D_004c44c0::FUN_004c44c0(int a4, int a8)
 {
     Fr0_004c44c0 fb;
-    fb.v_l32 = (int)(int)FUN_00f473a0((unsigned int)304, (unsigned int)(int)g_013eb430, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    fb.v_l32 = (int)operator new[](304, (const char*)g_013eb430, 0, 0, 0, 0);
     fb.v_l8 = fb.v_l32 != 0 ? ((C_004cc190*)fb.v_l32)->FUN_004cc190() : 0;
     ((C_004cd020*)fb.v_l8)->FUN_004cd020((unsigned int)-895765649);
     ((C_004cc470*)fb.v_l8)->FUN_004cc470((unsigned int)a8, (unsigned int)-269778708, (unsigned int)0);
@@ -1201,16 +1222,16 @@ int D_004c44c0::FUN_004c44c0(int a4, int a8)
     fb.v_l28 = 0;
     fb.v_l24 = 0;
     fb.v_l20 = 0;
-    ((C_00454860*)(int)&fb.v_l28)->FUN_00454860((unsigned int)(int)&a4);
-    FUN_0048ccf0((unsigned int)a4, (unsigned int)(int)&fb.v_l28);
-    ((C_004cc540*)fb.v_l8)->FUN_004cc540((unsigned int)(int)&fb.v_l28, (unsigned int)0);
+    ((UIntVecOut*)&fb.v_l28)->push_back(*(unsigned int*)&a4);
+    SP::CollectPartsRec((SP::cSPEditorBlock_s0048_c0f0*)a4, *(vector_s0048_c0f0<SP::cSPEditorBlock_s0048_c0f0*>*)&fb.v_l28);
+    ((SP::SkinPartRetailTargets*)fb.v_l8)->Update(*(eastl::vector_s004cc190<SP::cSPEditorBlock_s004cc190*>*)&fb.v_l28, false);
     fb.v_l52 = (int)(int)*(int*)((char*)a4 + 24);
-    ((C_004cc7d0*)fb.v_l8)->FUN_004cc7d0((unsigned int)fb.v_l52);
+    ((SP::SkinPartRetailTargets*)fb.v_l8)->UpdateSceneObject((SP::cIModelWorld_s004cc190*)fb.v_l52);
     fb.v_l40 = fb.v_l8;
     fb.v_l56 = fb.v_l28;
     for (; (unsigned int)fb.v_l56 < (unsigned int)fb.v_l24; fb.v_l56 = fb.v_l56 + 4) {
     }
-    ((C_00425990*)(int)&fb.v_l28)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)&fb.v_l28)->Free();
     return fb.v_l40;
 }
 
@@ -1429,13 +1450,9 @@ bool cSPEditorSkinManager_s004c_4650::PickSkin(uint32_t which, cSPVector3 lod, c
 }  // namespace SP
 
 // Declarations the functions below use (from _at_004c0000.cpp).
-struct C_004c4650 { void FUN_004c4650(unsigned int); };
-
 struct C_004c6070 { void FUN_004c6070(); };
 
 struct C_004cced0 { void FUN_004cced0(); };
-
-struct C_00526430 { int FUN_00526430(); };
 
 struct Fr0_004c4eb0 {
     int dead0[2];
@@ -1453,7 +1470,7 @@ struct D_004c4eb0 { void FUN_004c4eb0(); };
 void D_004c4eb0::FUN_004c4eb0()
 {
     Fr0_004c4eb0 fb;
-    ((C_004c4650*)(int)this)->FUN_004c4650((unsigned int)0);
+    ((SP::cSPEditorSkinManager*)this)->SetPaintingEnabled(false);
     *(int*)((char*)(int)this + 16) = 0;
     *(int*)((char*)(int)this + 20) = 0;
     fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 24);
@@ -1466,7 +1483,7 @@ void D_004c4eb0::FUN_004c4eb0()
         fb.v_l20 = (int)(int)*(int*)((char*)(int)this + 28);
         ((C_004cced0*)fb.v_l20)->FUN_004cced0();
     }
-    while ((int)(unsigned char)((C_00526430*)((int)this + 72))->FUN_00526430() == 0) {
+    while ((int)(unsigned char)((VectorU32*)((int)this + 72))->empty() == 0) {
         fb.v_l24 = (int)(int)((int)*(int*)((char*)(int)this + 76) - 8);
         fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l24 + 4);
         ((C_004cced0*)fb.v_l28)->FUN_004cced0();
