@@ -31,3 +31,4 @@
 ../src/game/Spui/SPUIPieMenu.cpp  ?Update@cSPUIPieMenuItem@@QAEXXZ  008189a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?ReloadIcons@cSPUIPieMenu@@QAEXXZ  00819f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?GetUnusedItem@cSPUIPieMenu@@QAEPAUcPieMenuItemInfo@@XZ  0081a790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPieMenu.cpp  ?AddItem@cSPUIPieMenu@@QAE_NIPB_WHH@Z  0081a940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

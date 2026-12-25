@@ -501,7 +501,7 @@ public:
     bool Init(const Key* k1, const Key* k2, bool useImageIcons, PieWindow* parent, bool startAtTop); // 0x0081a350
     bool Shutdown();                                                    // 0x0081a6d0
     cPieMenuItemInfo* GetUnusedItem();                                  // 0x0081a790
-    int AddItem(u32 id, const wchar_t* text, int textColor, int enabled); // 0x0081a940
+    bool AddItem(u32 id, const wchar_t* text, int textColor, int enabled); // 0x0081a940
 
     void DrawItem(IPieDraw* draw, const Point2D& from, const Point2D& to, int c1, int c2, float width, EA::COM::IUnknown32* tex); // 0x008183a0
     bool DisjoinItems(const cPieMenuItemInfo* fixedItem, cPieMenuItemInfo* movingItem, float dx, float dy); // 0x00818500
@@ -1543,10 +1543,10 @@ cPieMenuItemInfo* cSPUIPieMenu::GetUnusedItem()
 }
 
 // @ 0x0081a940
-int cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, int enabled)
+bool cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, int enabled)
 {
     cPieMenuItemInfo* item = GetUnusedItem();
-    if (item == 0) return 0;
+    if (item == 0) return false;
     item->mArea.mLeft = 0.0f;
     item->mArea.mTop = 0.0f;
     item->mArea.mRight = 0.0f;
@@ -1555,20 +1555,14 @@ int cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, int enable
     item->mItem.SetText(text, true);
     item->mItem.SetTextColor(textColor);
     item->mItem.SetEnabled(enabled);
-    u32 n = static_cast<u32>(mIcons.mpEnd - mIcons.mpBegin);
-    if (n != 0) {
-        u32 i = 0;
-        for (;;) {
-            PieWindow* p = mIcons.mpBegin[i];
-            if (p->GetId() == id) {
-                item->mItem.SetIcon(p);
-                break;
-            }
-            ++i;
-            if (i >= static_cast<u32>(mIcons.mpEnd - mIcons.mpBegin)) break;
+    for (u32 i = 0; i < static_cast<u32>(mIcons.mpEnd - mIcons.mpBegin); ++i) {
+        PieWindow* p = mIcons.mpBegin[i];
+        if (p->GetId() == id) {
+            item->mItem.SetIcon(p);
+            break;
         }
     }
     ++mItemCount;
     mbLayoutDirty = true;
-    return 1;
+    return true;
 }
