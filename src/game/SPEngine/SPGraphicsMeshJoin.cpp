@@ -63,10 +63,14 @@ using SP::cMeshClusterer;
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p);  // 0x00f47380
-extern "C" void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b,
-                                                  const char* file, int line);  // 0x00f473a0
-extern "C" void* __cdecl operator_new(uint32_t size, const char* name, int a, int b,
-                                      const char* file, int line);
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void operator delete[](void* p);  // 0x00f47380
+static __forceinline void* EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b, const char* file, int line) {
+    return ::operator new[](size, name, a, (unsigned)b, file, line);
+}
+static __forceinline void* operator_new(uint32_t size, const char* name, int a, int b, const char* file, int line) {
+    return ::operator new[](size, name, a, (unsigned)b, file, line);
+}
 extern "C" void  __cdecl op_new_array(void* dst, int zero, uint32_t size);
 extern "C" float __cdecl sqrtf(float x);
 extern "C" void  __cdecl qsort(void* base, uint32_t n, uint32_t sz, int (__cdecl* cmp)(const void*, const void*));
@@ -77,7 +81,7 @@ extern "C" void* __cdecl memset(void*, int, size_t);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void __cdecl operator_delete__(void* p);  // 0x00f47380
+static __forceinline void operator_delete__(void* p) { ::operator delete[](p); }
 
 extern float g_chartMinX, g_chartMinY;
 extern const char kEastlAllocFile[];  // 0x13ebb38 ".../EASTL/allocator.h"
@@ -87,8 +91,8 @@ extern uint32_t gTypeMask[];          // 0x0140d0ac
 namespace EA {
 namespace Thread {
 typedef unsigned int ThreadTime;
-void ThreadSleep(const int& relativeTime);          // 0x00921df0
 void ThreadSleep(const ThreadTime& timeRelative);   // 0x00921df0
+__forceinline void ThreadSleep(const int& relativeTime) { ThreadSleep(reinterpret_cast<const ThreadTime&>(relativeTime)); }
 }
 }
 
@@ -98,7 +102,10 @@ inline T& EltAt(cEltArrayRef& r, int i) { return *(T*)(r.mData + i * r.mEltStrid
 
 extern const uint32_t kEltSizeMask[];  // 0x0140d0ac
 extern const uint32_t kEltMasks[];     // 0x0140d0ac
-void Memset32(void* p, uint32_t value, int count);  // 0x0092cb00
+}
+unsigned int* Memset32(unsigned int* p, unsigned int value, int count);  // 0x0092cb00
+namespace SP {
+static __forceinline void Memset32(void* p, uint32_t value, int count) { ::Memset32((unsigned int*)p, value, count); }
 cSPVector3 OrthogonalVector(const cSPVector3& v);   // 0x006985b0
 }
 
@@ -191,12 +198,11 @@ public:
         bool second;
     };
     struct true_type {};
-    static void* gpEmptyBucketArray[2];
     SpHashMap() {
         this->mRehashPolicy.mfMaxLoadFactor = 1.0f;
         this->mRehashPolicy.mfGrowthFactor = 2.0f;
         this->mnBucketCount = 1;
-        this->mpBucketArray = (node_type**)&gpEmptyBucketArray[0];
+        this->mpBucketArray = (node_type**)&::eastl::gpEmptyBucketArray[0];
         this->mnElementCount = 0;
         this->mRehashPolicy.mnNextResize = 0;
     }
@@ -323,16 +329,17 @@ struct ChartHash {
     ChartIterF FindF(const float* key);
     ChartIterI FindI(const int* key);
     ChartInsertResultI InsertI(const int* key, ChartTrueTag);
-    void GrowI(uint32_t newSize);   // 0x00720b60
+    __forceinline void GrowI(uint32_t newSize) { ((HashTable*)this)->Grow(newSize); }   // 0x00720b60
 };
 
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 struct TwoVtbl { void* vt0; void* vt1; int mRefCount; void* p0c; };
 
 struct VecAppend8 {
     void Append(void* e, void* val);  // 0x00722410
 };
 struct Vec8 { float x, y; };
-struct VecAny { int* begin; int* end; int* cap; void Assign(int n, int value, int dummy); void Push8(Vec8* val); };
+struct VecAny { int* begin; int* end; int* cap; void Push8(Vec8* val); };
 
 // Retail vector<int> owns its three pointers and the allocator tail as a base.
 // If value initialization throws, the base releases storage through 0x00425990.
@@ -379,7 +386,9 @@ struct Vec24 {
 };
 
 struct Xform56 { uint32_t w[14]; };  // cSPTransform, 0x38 bytes
-Xform56* __cdecl FUN_00f339d0(const Xform56* first, const Xform56* last, Xform56* dest);
+struct cSPTransform;
+cSPTransform* FUN_00f339d0(cSPTransform* first, cSPTransform* last, cSPTransform* dest);  // 0x00f339d0
+static __forceinline Xform56* FUN_00f339d0(const Xform56* first, const Xform56* last, Xform56* dest) { return (Xform56*)FUN_00f339d0((cSPTransform*)first, (cSPTransform*)last, (cSPTransform*)dest); }
 void __cdecl FUN_00f337a0(const Xform56** out, const Xform56* first, const Xform56* last,
                           Xform56* dest, const Xform56* tag);
 struct Vec56 {
@@ -397,7 +406,7 @@ struct VecInt {
     void* mAllocator;
     int mPad;
     void Alloc(uint32_t n, const void* tag);  // 0x004aa350
-    void Fill(uint32_t n, int val);           // 0x00722ca0
+    __forceinline void Fill(uint32_t n, int val) { ((IntVector*)this)->IntVector::IntVector(n, val); }  // 0x00722ca0
     void resize(unsigned n);                  // 0x0071ef50
 };
 struct Vec8Buf {
@@ -482,7 +491,9 @@ struct MeshBuild {
     void Build();  // 0x00723140
 };
 
+struct InsBE;
 struct PairVec {
+    void DoInsertValues(InsBE* pos, uint32_t n, const InsBE& value);  // 0x00740b00
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
@@ -510,7 +521,7 @@ struct PairVec {
         if (mVerts.mpBegin && ((int*)mVerts.mpBegin)[-1] != 0) EASTL_allocator_deallocate(mVerts.mpBegin);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
     }
-    void Insert(char* pos, uint32_t n, const void* val);                    // 0x00740b00
+    __forceinline void Insert(char* pos, uint32_t n, const void* val) { DoInsertValues((InsBE*)pos, n, *(const InsBE*)val); }  // 0x00740b00
     void Erase(char* first, char* last);                                    // 0x00d018d0
     void Fill(int a, int count, int type, uint32_t* idx, void* data, int z);// 0x00720290
     void Clear2();                                                          // 0x007204c0
@@ -684,8 +695,10 @@ struct cEltArrayT : public IRefCount {
 
 __forceinline int RoundToInt(float f) { return _mm_cvtss_si32(_mm_set_ss(f)); }
 
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
+
 namespace UV {
-extern cSPVector2 g_Vec2Zero;  // 0x0162ae9c
+cSPVector2 g_Vec2Zero;  // 0x0162ae9c
 struct Chart {
     int meshIndex;
     float texArea;
@@ -745,15 +758,16 @@ struct MeshXform {
     float vz;
 };
 struct PropList { __forceinline int GetIntProperty(unsigned id) { return ((const SP::cDirectPropertyList&)*this).GetIntProperty(id); } };
-extern PropList* g_AppProps;                           // 0x015fd918
 void __cdecl RectPackCharts(PtrVec* meshes, RectVec* rects, float total, int size);  // 0x006e09d0
-void __cdecl FinishMesh(void* mesh);                                                 // 0x00735a90
+} namespace s00735350 { void FUN_00735a90(void* param_1); } namespace UV {
+static __forceinline void FinishMesh(void* mesh) { s00735350::FUN_00735a90(mesh); }  // 0x00735a90
 }  // namespace UV
 
-extern "C" void FUN_00726c20(void* p, float f, int one, void* p4);
-extern "C" void FUN_00725130(void* p);
-extern "C" void FUN_00735a90(void* p);
-extern "C" void FUN_00737ef0(void* p);
+namespace SP {
+void CreateEdges(cMeshData* mesh);                                                                              // 0x00725130
+void QuantizeVertices(cMeshData* meshData, float granularity, tQuantizeType quantizeType, const cQuantizeClass* classes); // 0x00726c20
+}
+namespace s00737b40 { struct ModelOuter; void GroupRemapB(ModelOuter* self); }                                  // 0x00737ef0
 extern "C" void FUN_00733070(int n, void* alloc);
 extern "C" void FUN_0041eb80();
 extern "C" void FUN_007269b0(void* end, unsigned count, void* temp);
@@ -763,13 +777,14 @@ extern "C" void FUN_00723930(void* p);
 extern "C" void FUN_00723a70(void* dst, void* src);
 extern "C" void FUN_00723cb0(void* pos, void* oldEnd, void* newEnd);
 extern "C" void* FUN_00723c20(void* begin, void* pos, void* dst);
-extern "C" void FUN_00720c20(void* begin, void* pos, void* dst);
+Element68* __cdecl DestroyRange68(Element68* first, Element68* last, Element68* dst);
+static __forceinline void FUN_00720c20(void* begin, void* pos, void* dst) { DestroyRange68((Element68*)begin, (Element68*)pos, (Element68*)dst); }
 extern "C" int  FUN_0071ddc0(void* p, int a, int b, int c, int d);
 extern "C" int  FUN_0071e040(void* p, int idx, int id);
 void Obj15_copyAssign(const Obj15* src, Obj15* dst);  // 0x007201d0
 extern "C" void FUN_004558a0(void* vec, void* pos, void* val);
 extern "C" void FUN_0071ee10(void* p, void* out, int idx, int a, int b);
-extern "C" void FUN_00921df0(void* ms);
+static __forceinline void FUN_00921df0(int* ms) { EA::Thread::ThreadSleep(*ms); }
 extern "C" void FUN_0011e0744(void* pos, int n, int val);
 extern "C" void FUN_0073a4b0(void* p);
 extern "C" int  FUN_00721f50(int src, int srcEnd, int dst);
@@ -1455,7 +1470,7 @@ void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
 }
 
 // @ 0x00721240
-void __cdecl SortFloatsByDist(void* v)
+__declspec(noinline) void __cdecl SP::RemoveDuplicatePoints(eastl::vector<cSPVector2, eastl::sp_vector_allocator>* v)
 {
     float* p = *(float**)v;
     int n = (((int*)v)[1] - (int)p) >> 3;
@@ -1495,9 +1510,12 @@ void __cdecl SortFloatsByDist(void* v)
 }
 
 // @ 0x00721340
-void __cdecl ChartSolve(int verts, int n, int* a, int* b, float* out)
+__declspec(noinline) void __cdecl SP::FindBestRectAxis(const cSPVector2* pts, int n, cSPVector2* bmin, cSPVector2* bmax, cSPVector2* axis)
 {
-    float* v = (float*)verts;
+    const float* v = &pts->x;
+    const int* a = (const int*)bmin;
+    const int* b = (const int*)bmax;
+    float* out = &axis->x;
     out[0] = 1.0f;
     out[1] = 0.0f;
     int idx[4];
@@ -1851,7 +1869,7 @@ void __cdecl VectorAppend8Impl(void* dstEnd, void* val)
 }
 
 // @ 0x00722520
-void __thiscall VecAny::Assign(int n, int value, int dummy)
+__declspec(noinline) void IntVector::DoInitialize(int n, int value, IntegralFillTag)
 {
     int* p;
     if (n != 0)
@@ -1859,14 +1877,13 @@ void __thiscall VecAny::Assign(int n, int value, int dummy)
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     else
         p = 0;
-    this->begin = p;
-    this->cap = p + n;
-    this->end = p + n;
+    this->mpBegin = p;
+    this->mpCapacity = p + n;
+    this->mpEnd = p + n;
     if (n > 0) {
         for (; n != 0; n--)
             *p++ = value;
     }
-    (void)dummy;
 }
 
 // @ 0x00722580
@@ -1947,7 +1964,7 @@ void __thiscall VecAny::Push8(Vec8* val)
 }
 
 // @ 0x00722ca0
-IntVector::IntVector(int count, int value)
+__declspec(noinline) IntVector::IntVector(int count, int value)
 {
     IntegralFillTag tag;
     DoInitialize(count, value, tag);
@@ -2508,8 +2525,10 @@ void __fastcall DestroyChartPacker(SP::cChartPacker* self, int /*unused*/)
 }
 
 // @ 0x007247c0
-void __cdecl FUN_007247c0(const Pt2* pts, int n, Pt2Vec* out)
+__declspec(noinline) void __cdecl SP::FindConvexHull(const cSPVector2* points, int n, eastl::vector<cSPVector2, eastl::sp_vector_allocator>* result)
 {
+    const Pt2* pts = (const Pt2*)points;
+    Pt2Vec* out = (Pt2Vec*)result;
     Pt2 seed = pts[0];                 // fill value used by the assign growth path
 
     int start = 0;
@@ -3252,16 +3271,16 @@ void QuantizeVertices(SP::cMeshData* meshData, float granularity, tQuantizeType 
 void FUN_00728020(SP::cMeshData* ctx, float f, int mode, void* p4)
 {
     if (ctx->mSections.mpEnd - ctx->mSections.mpBegin != 0) {
-        FUN_00726c20(ctx, f, 1, p4);
+        SP::QuantizeVertices(ctx, f, SP::kQuantizePositionClasses, (const SP::cQuantizeClass*)p4);
         int z = 0;
         FUN_00921df0(&z);
-        FUN_00725130(ctx);
+        SP::CreateEdges(ctx);
         z = 0;
         FUN_00921df0(&z);
-        FUN_00735a90(ctx);
+        UV::FinishMesh(ctx);
         z = 0;
         FUN_00921df0(&z);
-        FUN_00737ef0(ctx);
+        s00737b40::GroupRemapB((s00737b40::ModelOuter*)ctx);
         z = 0;
         FUN_00921df0(&z);
     }
@@ -3469,8 +3488,9 @@ void cMeshClusterer::CreateClusterInfo()
 }
 
 // @ 0x007289a0
-void __fastcall FUN_007289a0(Vec68* vec)
+void UV::ChartVec::push_back0()
 {
+    Vec68* vec = (Vec68*)this;
     if (vec->mpEnd < vec->mpCap) {
         Elem68* p = vec->mpEnd++;
         if (p)
@@ -3496,7 +3516,7 @@ void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* s
     UV::ChartVec charts;
     RectVec  rects;
     charts.reserve(0x20);
-    int prop = g_AppProps->GetIntProperty(0x04474195);
+    int prop = ((PropList*)SP::sAppProperties)->GetIntProperty(0x04474195);
     int nMeshes = (int)(meshes->mpEnd - meshes->mpBegin);
     float totalTexArea = 0.0f;
 
@@ -3562,10 +3582,14 @@ void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* s
     }
 }
 
+struct UVJob_s7292f0 {
+    int Run(int unused);
+};
+
 // @ 0x00729290
-int FUN_00729290(void* self)
+__declspec(noinline) int UVJob_s7292f0::Run(int)
 {
-    (void)self;
+    _ReadWriteBarrier();
     return 1;
 }
 
@@ -3660,7 +3684,7 @@ void __fastcall FUN_00720f10(TwoBufs_s720f10* p, int)
     p->~TwoBufs_s720f10();
 }
 
-extern "C" float g_162aeec[2];   // 0x0162aeec reference point (x, y)
+extern "C" float g_162aeec[2] = { 0.0f, 0.0f };   // 0x0162aeec reference point (x, y)
 struct Vec2f_s7211e0 { float x, y; };
 struct Vec2v_s7211e0 {
     float x, y;
@@ -3686,9 +3710,6 @@ int __cdecl FUN_007211e0(const Vec2f_s7211e0* a, const Vec2f_s7211e0* b)
 }
 
 // The UV job object whose Run method the adjustor thunk forwards to (0x007292f0).
-struct UVJob_s7292f0 {
-    int Run(int unused);
-};
 
 // @ 0x007292f0
 int FUN_007292f0(void* mesh, UVJob_s7292f0* self)
@@ -3743,7 +3764,6 @@ virtual void v34();
     virtual void v3c();
     virtual void* MakeEntry(void* obj, void* a5);                    // +0x40 vtable slot 16 (ret 8)
 };
-void __cdecl FUN_0072f9b0(void* resource, void* outMeshes);                   // 0x0072f9b0
 
 namespace palette {
 typedef unsigned int u32_s0072_f830;
@@ -3752,7 +3772,7 @@ namespace palette {
 typedef unsigned short u16_s0072_f830;
 }
 namespace palette {
-void* __cdecl memmove(void* d, const void* s, unsigned n);                       // 0x011e0744
+extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);            // 0x011e0744
 }
 namespace palette {
 template<class T> struct intrusive_ptr {
@@ -3918,7 +3938,6 @@ struct MatrixPalette : IObject {
 };
 }
 namespace palette {
-void __cdecl FUN_0072e010(RWResource& resource, vector<intrusive_ptr<Mesh> >& outMeshes);   // 0x0072e010
 }
 namespace resfac {
 typedef unsigned int u32_s0072_f830;
@@ -4037,7 +4056,14 @@ void __cdecl Fn0072f8d0_impl(PtrVector* modelVec, PtrVector* srcVec, void* meshe
 }  // namespace palette
 
 // @ 0x0072f9b0
-void FUN_0072f9b0(palette::RWResource* resource, palette::vector<palette::intrusive_ptr<palette::Mesh> >* meshes)
+namespace s0072e010 {
+struct RWResource;
+struct Mesh;
+template<class T> struct intrusive_ptr;
+template<class T> struct vector;
+void FUN_0072e010(RWResource& resource, vector<intrusive_ptr<Mesh> >& outMeshes);   // 0x0072e010
+}
+__declspec(noinline) void FUN_0072f9b0(palette::RWResource* resource, palette::vector<palette::intrusive_ptr<palette::Mesh> >* meshes)
 {
     using namespace palette;
     Arena_s0072f9b0* arena = resource->mpArena;
@@ -4061,7 +4087,7 @@ void FUN_0072f9b0(palette::RWResource* resource, palette::vector<palette::intrus
             break;
         }
         case 0x200af:
-            FUN_0072e010(*resource, *meshes);
+            s0072e010::FUN_0072e010((s0072e010::RWResource&)*resource, (s0072e010::vector<s0072e010::intrusive_ptr<s0072e010::Mesh> >&)*meshes);
             builtFromVertexData = true;
             break;
         }
@@ -4102,7 +4128,7 @@ extern "C" void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::
 
     if (!((ResourceManager*)SP::ResourceManager())->GetResource(key, resource.AsPPTypeParam())) {
         resource = new("Graphics", 0, 0, 0, 0) CEditorRes();
-        FUN_0072f9b0(desc, &resource->mParts);
+        FUN_0072f9b0((palette::RWResource*)desc, (palette::vector<palette::intrusive_ptr<palette::Mesh> >*)&resource->mParts);
         desc->mInstance = key.mInstance;
         desc->mType     = key.mType;
         desc->mGroup    = key.mGroup;
@@ -4124,17 +4150,19 @@ void FUN_00735470(void)
 }
 
 // @ 0x00735960
-void FUN_00735960(int* param_1, int* param_2)
+__declspec(noinline) void FUN_00735960(int* param_1, int* param_2)
 {
+    _ReadWriteBarrier();
     // PARTIAL: refcounted element list builder with EH; skeleton only.
     (void)param_1; (void)param_2;
 }
 
 // @ 0x007366e0
-void FUN_007366e0(int param_1)
+__declspec(noinline) void SP::PushIndices(SP::cMeshData* meshData)
 {
+    _ReadWriteBarrier();
     // PARTIAL: rebuild per-cluster index arrays (0x8c-byte records, refcounted); skeleton only.
-    (void)param_1;
+    (void)meshData;
 }
 
 // @ 0x007368a0
@@ -4145,22 +4173,27 @@ void FUN_007368a0(int* param_1)
 }
 
 // ---- callee declarations and stand-in types for the functions moved from match/slices ----
-extern "C" void EA_dealloc(void* p); // 0x00f47380 (also declared above; used by the release() helpers)
+static __forceinline void EA_dealloc(void* p) { ::operator delete[](p); }
 struct Mesh20;
 struct VecInt;
 void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc);    // 0x0071ec20
 template <class A, class B> static __forceinline void BuildGroupIndices(A* self, B* vec, int a, int b, int c) { CollectVertexIndices(&(const Mesh20&)*self, &(VecInt&)*vec, a, b, c); }
-extern "C" void ResetGroupStream(void* self, int n, void* begin);               // 0x00738610
+namespace s00737b40 { struct ModelOuter; void PartInit(ModelOuter* self, int count, int* indices); }
+static __forceinline void ResetGroupStream(void* self, int n, void* begin) { s00737b40::PartInit((s00737b40::ModelOuter*)self, n, (int*)begin); }  // 0x00738610
 extern "C" void InitStream15(void* stream);                                     // 0x007200f0
 void SelectStreams(void* model, int count, int* out, const int* ids, int, const int* kinds, int); // 0x0071ded0
 extern "C" void ClearStream(void* stream);                                      // 0x007200f0
 extern "C" void MergeGroup(void* model, void* group, int s0, int s1, int s2, int type, void* a, void* b); // 0x00732410
-extern "C" void __fastcall VecAssign735dd0(void* dst, int, void* src);          // 0x00735dd0
-extern "C" void __fastcall VecAssign738d10(void* dst, int, void* src);          // 0x00738d10
+struct KeyVector;
+template <class A, class B> static __forceinline void VecAssign735dd0(A* dst, int, B* src) { *(struct KeyVector*)dst = *(const struct KeyVector*)src; }  // 0x00735dd0
+template <class A, class B> static __forceinline void VecAssign738d10(A* dst, int, B* src) { ((VecB_s738d10&)*dst).assign((const VecB_s738d10&)*src); }  // 0x00738d10
 struct Vec20 { Vec20& assign(const Vec20& x); };   // 0x00715120
 template <class A, class B> static __forceinline void VecAssign715120(A* dst, int, B* src) { ((Vec20&)*dst).assign((const Vec20&)*src); }
-extern "C" void __fastcall VecAssign735260(void* dst, int, void* src);          // 0x00735260
-extern void* __cdecl SporeNew(unsigned size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
+struct RefVector_s735260;
+template <class A, class B> static __forceinline void VecAssign735260(A* dst, int, B* src) { *(struct RefVector_s735260*)dst = *(const struct RefVector_s735260*)src; }  // 0x00735260
+static __forceinline void* SporeNew(unsigned size, const char* name, int a, int b, const char* file, int line) {
+    return ::operator new[](size, name, a, (unsigned)b, file, line);
+}
 extern int __cdecl FindStream(void* out, int k0, int k1, int k2, int flags);     // 0x0071ddc0
 extern int __cdecl FindBatch(void* out, void* ids);                              // 0x00731fa0
 void Obj15_20070(void*);                                                           // 0x00720070
@@ -4298,8 +4331,8 @@ template <class A, class B> static __forceinline void IndexAddFive(A* self, B* v
 template <class A, class B> static __forceinline void IndexAddGroupAnim(A* self, B* vec, int a, int b, int c) { CollectVertexIndices(&(const Mesh20&)*self, &(VecInt&)*vec, a, b, c); }
 // C++ linkage (the slice defines PartInit in-file): assumed throwing under /EHsc, so the compiler emits
 // the SEH cleanup frame that unwinds the local IntVec destructor around the calls.
-void PartInitAnim(ModelOuter_s7387f0* self, int count, int* indices);        // slice PartInit 0x00738610
-extern "C" void EA_dealloc(void* p);                                        // 0x00F47380
+namespace s00737b40 { struct ModelOuter; void PartInit(ModelOuter* self, int count, int* indices); }  // 0x00738610
+static __forceinline void PartInitAnim(ModelOuter_s7387f0* self, int count, int* indices) { s00737b40::PartInit((s00737b40::ModelOuter*)self, count, indices); }
 
 struct IntVec_s7387f0 {
     int* begin; int* end; int* cap;
@@ -4446,7 +4479,7 @@ struct VecB_s738d10 {
 };
 
 // @ 0x00738D10
-VecB_s738d10& VecB_s738d10::assign(const VecB_s738d10& x)
+__declspec(noinline) VecB_s738d10& VecB_s738d10::assign(const VecB_s738d10& x)
 {
     E8cAssign((E8cVec_s738d10*)this, *(const E8cVec_s738d10*)&x);
     return *this;
@@ -5113,8 +5146,8 @@ __declspec(noinline) void FillEltIndices(int count, SP::cEltArrayRef* dst, int s
     }
 }
 
-extern "C" char g_13eb938[];
-extern "C" char g_13ef094[];
+extern "C" char vtbl_cEditorResource[];       // 0x013eb938
+extern "C" void* const kRefCountBaseVtbl[];   // 0x013ef094
 extern "C" char g_140d02c[];
 extern "C" char g_14188c0[];
 
@@ -5127,8 +5160,8 @@ __declspec(noinline) void* AllocEltBuffer(int n)
             n = 4;
         int* p = (int*)operator new(n + 0xc, "Graphics", 0, 0, 0, 0);
         if (p) {
-            p[0] = (int)g_13eb938;
-            p[1] = (int)g_13ef094;
+            p[0] = (int)vtbl_cEditorResource;
+            p[1] = (int)kRefCountBaseVtbl;
             _InterlockedExchange((volatile long*)&p[2], 0);
             p[0] = (int)g_140d02c;
             p[1] = (int)g_14188c0;
@@ -5249,7 +5282,7 @@ inline EltArrayRet::~EltArrayRet() { if (mRC) mRC->Release(); }
 
 extern uint32_t g_masks[];
 extern void* g_vtblEditor;
-extern void* g_vtblCreatureAbility; // 0x013ef094
+extern "C" void* const kRefCountBaseVtbl[];   // 0x013ef094
 extern void* g_vtblA; // 0x013ebcc8
 extern void* g_vtblB; // 0x013ef8d4
 struct IRefCounted { virtual void AddRef(); virtual void Release(); };  // vt[0]=AddRef, vt[1]=Release
@@ -5270,7 +5303,8 @@ struct VecHolder
 };
 void  FUN_007c7a40(int, void*);
 void  FUN_0047cae0(int, int, void*, int);
-void  FUN_00733a50_ext(void*);   // 0x00733A50 (external view of the same callee)
+namespace s00733a50 { void FUN_00733a50(void* p); }
+static __forceinline void FUN_00733a50_ext(void* p) { s00733a50::FUN_00733a50(p); }  // 0x00733A50
 
 // Real hierarchy of the resource object built by ctor_6e0/ctor_760: an interface with a vptr at +0, an
 // intrusive-count base at +4/+8, then the payload array.  The bases' inline destructors give the EH frame.
@@ -6230,7 +6264,7 @@ uint32_t* FUN_00733510(uint32_t* first1, uint32_t* last1, uint32_t* first2, uint
 void CtorObj_s0073_30000::ctor_640(int arg)
 {
     mVT0 = g_vtblEditor;
-    mVT1 = g_vtblCreatureAbility;
+    mVT1 = (void*)kRefCountBaseVtbl;
     mRef = 0;
     mVT0 = g_vtblA;
     mVT1 = g_vtblB;
@@ -6639,7 +6673,7 @@ Vec3Vec* Vec3Vec::AssignInts(Vec3Vec* p2)
 #undef VT
 
 // @ 0x007346d0
-void Mat33Vec::FUN_007346d0(int pos, uint32_t n, int value)
+__declspec(noinline) void Mat33Vec::FUN_007346d0(int pos, uint32_t n, int value)
 {
     InsertMatrices((MatrixVector*)this, (MatrixElem*)pos, n, *(const MatrixElem*)value);
 }
@@ -6652,7 +6686,7 @@ struct RefVector_s735260 {
 
     Value* AllocateAndCopy(unsigned n, Value* first, Value* last); // 0x007b0920
     void DestroyRange(Value* first, Value* last); // 0x00b007f0
-    static void Free(void* data); // 0x00f47380
+    static __forceinline void Free(void* data) { ::operator delete[](data); }
     static Value* Copy(Value* first, Value* last, Value* dest); // 0x006782c0
     static VectorAssignment::Iterator<Value> UninitializedCopy(
         Value* first, Value* last, Value* dest, VectorAssignment::CopyTag); // 0x007b0040
@@ -6680,13 +6714,13 @@ struct Vec
     void   FUN_007353c0(Vec* other);    // 0x7353c0 (thiscall; swap-or-assign)
     int*   insertL(int* a, int* b);     // 0x735350
     void   FUN_00b85500(int* dst, int* src); // 0xb85500 Vertex3DVec::CopyUninit (thiscall)
-    void   FUN_007346d0(int* dst, int count, int value); // 0x7346d0 fill/construct (thiscall)
+    __forceinline void FUN_007346d0(int* dst, int count, int value) { ((::Mat33Vec*)this)->FUN_007346d0((int)dst, count, value); }  // 0x7346d0 fill/construct (thiscall)
     int*   findLower(int* key);         // 0x735ec0
     void   resize24(uint32_t n, int v); // 0x735f30
 };
 
 // @ 0x00735ec0
-int* Vec::findLower(int* param_2)
+__declspec(noinline) int* Vec::findLower(int* param_2)
 {
     int* piVar1 = mEnd;
     int* piVar2 = (int*)FUN_007330d0((int)mBegin, (int)piVar1, param_2, (uint8_t)mFlag);
@@ -6745,7 +6779,7 @@ struct KeyVector {
 
     Value* AllocateAndCopy(unsigned n, Value* first, Value* last); // 0x007334b0
     void DestroyRange(Value* first, Value* last); // 0x00714b10
-    static void Free(void* data); // 0x00f47380
+    static __forceinline void Free(void* data) { ::operator delete[](data); }
     static Value* Copy(Value* first, Value* last, Value* dest); // 0x0071e7d0
     static VectorAssignment::Iterator<Value> UninitializedCopy(
         Value* first, Value* last, Value* dest, VectorAssignment::CopyTag); // 0x0047b290
@@ -6760,7 +6794,7 @@ KeyVector& KeyVector::operator=(const KeyVector& x)
 
 // The 0x24-byte element: four words and an eastl::vector<uint32_t> (begin/end/capacity + 8-byte allocator),
 // copy-constructed by eastl::uninitialized_fill_n_impl (generic_iterator taken by value).
-void FreeArray_737dc0(void* p) throw();   // 0x00f47380
+static __forceinline void FreeArray_737dc0(void* p) { ::operator delete[](p); }
 struct U32VecBase_735fa0 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -6866,12 +6900,12 @@ struct InlineVectorStorage40 {
 struct InlineBuf : InlineVectorStorage40 {
     char pad14[4];
     int buffer[16];
-    void Assign(unsigned count, const int& value); // 0x00736090
+    __forceinline void Assign(unsigned count, const int& value); // 0x00736090
     InlineBuf(unsigned count, int value);
 };
 
 // @ 0x00737e80
-InlineBuf::InlineBuf(unsigned count, int value)
+__declspec(noinline) InlineBuf::InlineBuf(unsigned count, int value)
     : InlineVectorStorage40(buffer)
 {
     int* storage = inlineBegin;
@@ -6997,6 +7031,13 @@ struct Vec16 { void resize(unsigned int n); };         // 0x004751a0
 struct Vec32 { void resize(unsigned int n); };         // 0x00475260
 char Obj13_e290(void* stream, void* self);             // 0x0071e290
 char Obj13_e320(void* stream, void* self);             // 0x0071e320
+namespace EA { namespace IO {
+class IStream;
+bool ReadInt32(IStream* stream, int* value, unsigned int count, int endian);          // 0x0093a780
+bool ReadUint16(IStream* stream, unsigned short* value, unsigned int count, int endian); // 0x0093a700
+bool ReadBytes(IStream* stream, void* data, unsigned int size);                       // 0x0093a6c0
+bool HasRoom(IStream* stream, int size, int count);                                   // 0x0093a890
+} }
 namespace s0071f8f0 {
 struct IRefCount_s0071f8f0 {
     virtual int AddRef();       // slot 0
@@ -7097,10 +7138,10 @@ cMDSection_s0071f8f0::cMDSection_s0071f8f0()
     elts.mpCapacity = elts.mpBegin + 3;
     elts.mpPoolBegin = elts.mBuffer;
 }
-extern "C" char FUN_0093a780(void* s, void* buf, int n, int pad);   // ReadInt32
-extern "C" char FUN_0093a700(void* s, void* buf, int n, int pad);   // ReadUInt16
-extern "C" char FUN_0093a6c0(void* s, void* buf, int n);            // ReadBytes
-extern "C" char FUN_0093a890(void* s, int size, int count);         // HasRoom
+static __forceinline char FUN_0093a780(void* s, void* buf, int n, int pad) { return ::EA::IO::ReadInt32((::EA::IO::IStream*)s, (int*)buf, n, pad); }
+static __forceinline char FUN_0093a700(void* s, void* buf, int n, int pad) { return ::EA::IO::ReadUint16((::EA::IO::IStream*)s, (unsigned short*)buf, n, pad); }
+static __forceinline char FUN_0093a6c0(void* s, void* buf, int n) { return ::EA::IO::ReadBytes((::EA::IO::IStream*)s, buf, n); }
+static __forceinline char FUN_0093a890(void* s, int size, int count) { return ::EA::IO::HasRoom((::EA::IO::IStream*)s, size, count); }
 
 
 // Owning reference to a cMeshData_s0071f8f0 held on the stack (EA::AutoRefCount).
@@ -7542,7 +7583,7 @@ typedef EltArray* (__thiscall *Fn_pav)(void*, void*);
 void  FUN_00734380(int, int, float);
 static __forceinline int FUN_0071ddc0(int m, int a, int b, int c, int d) { return ::SP::FindEltArrayIndex((const ::SP::cMeshData*)m, (::SP::tMDSemantic)a, b, (::SP::tMDDataType)c, (::SP::tMDElementClass)d); }
 void* EAAlloc(int, const char*, int, int, const char*, int);
-void  EAFree(void*);
+static __forceinline void EAFree(void* p) { ::operator delete[](p); }
 int*  FUN_00733760(int);
 EltArray* FUN_00732ff0(void*);
 void  FUN_00424f70(void*);
@@ -7557,7 +7598,7 @@ struct Vec3Vec { int m[5];
     int Emplace(int param_2, int* param_3);
     Vec3Vec* AssignInts(Vec3Vec* param_2);
 };
-void  FUN_00733a50(void*);
+static __forceinline void FUN_00733a50(void* p) { s00733a50::FUN_00733a50(p); }  // 0x00733A50
 void  FUN_00733f20(void*);
 // callees of the two container routines
 static __forceinline int FUN_0071dd80(int m, int c) { return ::SP::GetEltCount((const ::SP::cMeshData*)m, (::SP::tMDElementClass)c); }
@@ -7570,7 +7611,7 @@ template <class A, class B> static __forceinline void FUN_007201d0(A* src, B* ds
 void  FUN_006b9510(uint8_t*, int, int, int);
 void  FUN_006ba2f0(uint8_t*, int, int, int);
 void  FUN_006b9dc0(uint8_t*, int, int, int);
-void  FUN_00733e90(int, int, void*);
+static __forceinline void FUN_00733e90(int a, int b, void* c) { ::FUN_00733e90(a, b, (int)c); }  // 0x00733E90
 void  FUN_0041cb40(void*, void*);
 
 // 0x24-byte element vector used by the insert helper below.
@@ -7803,7 +7844,7 @@ struct RefVector {
 
     Value* AllocateAndCopy(unsigned n, Value* first, Value* last); // 0x007b0920
     void DestroyRange(Value* first, Value* last); // 0x00b007f0
-    static void Free(void* data); // 0x00f47380
+    static __forceinline void Free(void* data) { ::operator delete[](data); }
     static Value* Copy(Value* first, Value* last, Value* dest); // 0x006782c0
     static VectorAssignment::Iterator<Value> UninitializedCopy(
         Value* first, Value* last, Value* dest, VectorAssignment::CopyTag); // 0x007b0040
@@ -7814,6 +7855,8 @@ struct RefVector {
 #undef VT
 #undef WRITE_HANDLE
 #undef RESET_RANGE
+
+struct SpanAlloc { SpanAlloc* Init(int n, int* other); };   // 0x0072a1a0
 
 namespace s00735350 {
 #include <string.h>
@@ -7857,9 +7900,12 @@ void  FUN_007348a0(int*);
 void* FUN_00723680(int);
 void  FUN_0072a1a0(uint32_t, int*);
 void* EAAlloc(int, const char*, int, int, const char*, int);
-void* EAAllocate(unsigned size, const char* area, int a, int b, void* alloc, int d); // 0x00F473A0
-void  EAFree(void*); // 0x00F47380
-void* __cdecl FUN_011e0744(void* dst, void* src, unsigned n); // 0x011E0744 import thunk -> memcpy
+static __forceinline void* EAAllocate(unsigned size, const char* area, int a, int b, void* file, int line) {
+    return ::operator new[](size, area, a, (unsigned)b, (const char*)file, line);
+}
+static __forceinline void EAFree(void* p) { ::operator delete[](p); }
+extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);
+static __forceinline void* FUN_011e0744(void* dst, void* src, unsigned n) { return memmove(dst, src, n); }  // 0x011E0744
 unsigned char g_eastlAllocator;                              // 0x13ebb38
 
 // 0x8c-byte record in the container at param_1+0x1c.
@@ -7925,10 +7971,10 @@ struct GroupVec
     }
 };
 
-int  __cdecl FUN_00921240(int* child);                        // 0x921240 sort key for a child descriptor
+extern "C" int __cdecl FUN_00921240(int* child);                        // 0x921240 sort key for a child descriptor
 void __cdecl FUN_007345f0(int* first, int* last, int key);   // 0x7345f0 stable sort of [first,last) by key
 bool __cdecl FUN_007321a0(const void* rec, int a, int b);    // 0x7321a0 same-group test over all children
-void __cdecl FUN_00921df0(const int* pTime);                 // 0x921df0 EA::Thread::ThreadSleep
+static __forceinline void FUN_00921df0(const int* pTime) { EA::Thread::ThreadSleep(*pTime); }
 
 struct Vec
 {
@@ -7941,15 +7987,15 @@ struct Vec
 
     void   copyCtor(Vec* src);          // 0x72ac10 (thiscall; builds *this from *src)
     void   assign(Vec* src);            // 0x7348a0 (thiscall; *this = *src)
-    void   FUN_007353c0(Vec* other);    // 0x7353c0 (thiscall; swap-or-assign)
+    __forceinline void FUN_007353c0(Vec* other) { ((::Vec*)this)->FUN_007353c0((::Vec*)other); }  // 0x7353c0 (thiscall; swap-or-assign)
     int*   insertL(int* a, int* b);     // 0x735350
-    int*   FUN_00734660(int* a, int* b); // 0x734660 (thiscall helper, ecx = this)
+    __forceinline int* FUN_00734660(int* a, int* b) { return (int*)((::Vec3Vec*)this)->Emplace((int)a, b); }  // 0x734660
     void   FUN_00b85500(int* dst, int* src); // 0xb85500 Vertex3DVec::CopyUninit (thiscall)
-    void   FUN_007346d0(int* dst, int count, int value); // 0x7346d0 fill/construct (thiscall)
+    __forceinline void FUN_007346d0(int* dst, int count, int value) { ((::Mat33Vec*)this)->FUN_007346d0((int)dst, count, value); }  // 0x7346d0 fill/construct (thiscall)
     int*   findLower(int* key);         // 0x735ec0
     void   resize24(uint32_t n, int v); // 0x735f30
     void   fill(uint32_t n, int* v);   // 0x736090
-    void   DoAllocate(uint32_t n, int* flags); // 0x72a1a0 (thiscall; build n-element buffer)
+    __forceinline void DoAllocate(uint32_t n, int* flags) { ((::SpanAlloc*)this)->Init(n, flags); }  // 0x72a1a0 (thiscall; build n-element buffer)
 };
 
 // eastl::less on a pair of ints: the first member decides, then the second.
@@ -7971,7 +8017,7 @@ int* Vec::insertL(int* position, int* key)
     return where;
 }
 
-void FUN_00735960(int* param_1, EltSrc* param_2);
+static __forceinline void FUN_00735960(int* param_1, EltSrc* param_2) { ::FUN_00735960(param_1, (int*)param_2); }
 
 // @ 0x00735a90
 void FUN_00735a90(void* param_1)
@@ -8082,7 +8128,7 @@ void FUN_00735a90(void* param_1)
 }
 
 // @ 0x00736090
-void Vec::fill(uint32_t param_2, int* param_3)
+__declspec(noinline) void Vec::fill(uint32_t param_2, int* param_3)
 {
     uint32_t capacity = (uint32_t)(int*)((char*)mCap - (char*)mBegin) >> 2;
     if (param_2 > capacity)
@@ -8122,6 +8168,10 @@ void Vec::fill(uint32_t param_2, int* param_3)
 
 }  // namespace s00735350
 
+// global views of the s00735350 definitions
+__forceinline int* Vec::insertL(int* a, int* b) { return ((s00735350::Vec*)this)->insertL(a, b); }  // 0x00735350
+__forceinline void InlineBuf::Assign(unsigned count, const int& value) { ((s00735350::Vec*)this)->fill(count, (int*)&value); }  // 0x00736090
+
 namespace s007361e0 {
 typedef unsigned int size_t_;
 
@@ -8130,7 +8180,7 @@ typedef unsigned int size_t_;
 // ---------------------------------------------------------------------------
 void* EAAlloc(size_t_ n, const char* name, int flags, unsigned debugFlags,
               const char* file, int line);              // 0x00f473a0
-void  EAFree(void* p);                                  // 0x00f47380
+static __forceinline void EAFree(void* p) { ::operator delete[](p); }
 inline void* operator new(size_t_, void* p) { return p; }
 // ---------------------------------------------------------------------------
 // Ref-counted buffer (EA::RefCountTemplate<EA::Thread::AtomicInt<int>>)
@@ -8215,7 +8265,7 @@ struct KeyVec {                 // sorted vector of 0xc-byte keys (0x18)
     int   mPad0;                // +0x0c
     int   mPad1;                // +0x10
     char  mFlag;                // +0x14
-    Key3* findLower(const Key3* key);   // 0x00735ec0
+    __forceinline Key3* findLower(const Key3* key) { return (Key3*)((::Vec*)this)->findLower((int*)key); }   // 0x00735ec0
 };
 
 static __forceinline void Obj15_Init(cEltArrayRef_s007361e0* p) { ::Obj15_20070(p); }   // 0x00720070
@@ -8607,7 +8657,7 @@ struct Vec3 {
   }
 };
 
-void __cdecl operator_delete__(void* p);  // 0x00f47380
+static __forceinline void operator_delete__(void* p) { ::operator delete[](p); }
 
 struct TangentVec {
   TangentFrame* mBegin;
@@ -8860,8 +8910,9 @@ struct ModelOuter {
     char pad28[0x14];
 };
 
-extern "C" void* EA_alloc(uint32_t size, const char* name, int flags, uint32_t align, const char* file, uint32_t line); // 0x00F473A0
-extern "C" void  EA_dealloc(void* p); // 0x00F47380
+static __forceinline void* EA_alloc(uint32_t size, const char* name, int flags, uint32_t align, const char* file, uint32_t ln) {
+    return ::operator new[](size, name, flags, align, file, (int)ln);
+}
 
 // ---------------------------------------------------------------------------
 // Callees (relocations are masked, so only the calling convention/signature matters)
@@ -8879,7 +8930,7 @@ extern "C" void  Obj15b(void* self, int a, void* out);                      // 0
 extern "C" void  HashReserve(void* self, void* out);                        // 0x0042BFA0
 extern "C" void  HashSetInsert(void* self, void* v);                        // 0x006C1570
 extern "C" void  BasisReset(void* self);                                   // 0x007200F0
-extern "C" void  SkinBuild(void* self);                                    // 0x007366E0
+static __forceinline void SkinBuild(void* self) { ::SP::PushIndices((::SP::cMeshData*)self); }  // 0x007366E0
 extern "C" void  ObjCtor(void* self, void* a, void* b);                      // 0x00732410
 
 // Out-of-line desc helpers used by the group-remap passes.
@@ -9288,7 +9339,7 @@ void PartRebuild(ModelOuter* self)
         nPart = 0;
 
     IntMap map;
-    ((IntMapCtor*)&map)->Construct((unsigned)nPart, 0);
+    ((::InlineBuf*)&map)->InlineBuf::InlineBuf((unsigned)nPart, 0);
     map.Resize((unsigned)nPart);
 
     for (int i = 0; i < nPart; ++i) {
@@ -9349,7 +9400,7 @@ void PartRebuild(ModelOuter* self)
 // ---------------------------------------------------------------------------
 // @ 0x00738610 — initialise Parts at the given indices, compact Groups, rebuild.
 // ---------------------------------------------------------------------------
-void PartInit(ModelOuter* self, int count, int* indices)
+__declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
 {
     if (count <= 0)
         return;
