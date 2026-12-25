@@ -2039,25 +2039,18 @@ virtual void v48();
 namespace SP {
 unsigned int GetPlayerEmpireID();                               // 0x1021090 cSPLivingUniverse::GetPlayerEmpireID
 }
-struct cCheatObject2 : IRefCounted {
-    virtual void v08();            // +0x08
-    cCheatObject2();               // 0x57a6d0
-    wchar_t mText[8];              // +0x0c
-};
 struct cXformMsg {                 // 0x38
     uint16_t mFlags;
     uint16_t mVersion;
     cSPVector3 mTranslation;
     void SetTranslation(const cSPVector3& t) { mTranslation = t; mFlags |= 4; ++mVersion; }
 };
-void __cdecl cXformMsg_ctor(cXformMsg* self);                                // 0x434040
 namespace EA {
 namespace Locale {
 int __cdecl SetNumberString(__int64 value, wchar_t* pBuffer, int bufferCapacity);   // 0x881ae0
 }
 }
-int __cdecl WStr_Format(wchar_t* out, const wchar_t* format, ...);           // 0x41e050
-extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* key, uint32_t code, int* count, const cSPVector3** data);  // 0x6a0990
+bool __cdecl ResolveToolData(void* key, uint32_t code, int* count, const cSPVector3** data);  // 0x6a0990
 cSPVector3 __cdecl XformVector(const cSPVector3& v, const Quaternion& q);          // 0x59aed0
 int** __cdecl FindToolSlot(int** first, int** last, int** blockptr);   // 0xc93640
 void __cdecl InsertFillChatAreas(cTribeChatArea_s00c9_47d0* end, unsigned n, const cTribeChatArea_s00c9_47d0& v);      // 0xc93e60
@@ -5748,7 +5741,9 @@ struct WaterView {
     WaterVec mPos;
     float mDist;
 };
-struct WaterPlanetModel { bool FindClosestWater(const cSPVector3& from, float range, cSPVector3* found, float scale, int underWater, int flags); };   // 0x00b88770
+namespace RayCast_s00b88770 {                      // defined in SPGonzago/SPPlanetModel.cpp
+struct cPlanetModel { bool RayCast(const Vec3* pos, float maxDist, Vec3* out, float step, bool wantFlag, unsigned minVal); };   // 0x00b88770
+}
 static inline float WaterDistance(const cSPVector3& a, const cSPVector3& b)
 {
     const float x = a.x - b.x;
@@ -5764,7 +5759,7 @@ tVec3* __thiscall cTribe_s00c8_fbb0::GetClosestWater()
     if (!self->mbCheckedForWater) {
         self->mbCheckedForWater = true;
         const float range = gWaterScale;
-        if (((WaterPlanetModel*)WaterPlanet())->FindClosestWater(self->GetPosition(), range, &self->mClosestWater, 1.0f, 1, 5)) {
+        if (((RayCast_s00b88770::cPlanetModel*)WaterPlanet())->RayCast((const ::Vec3*)&self->GetPosition(), range, (::Vec3*)&self->mClosestWater, 1.0f, true, 5)) {
             self->mClosestWaterDistance = WaterDistance(self->mClosestWater, self->GetPosition());
         } else {
             self->mClosestWaterDistance = 0.0f;
@@ -7416,11 +7411,11 @@ void cSpatialView::GetDebugToolTip(cString* out)
   text.dtor();
 }
 
-struct FoodText : IRefCounted {                                                // cCheatObject2, a reference counted string
+struct CheatObject2 : IRefCounted {                                                // a reference counted string
     virtual void v08();                              // +0x08
     uint32_t mRefs[2];                               // +0x04
     eastl::string16 mText;                           // +0x0c
-    FoodText();                                      // 0x0057a6d0
+    CheatObject2();                                  // 0x0057a6d0, SPAppModeEditorBase.cpp
 };
 inline bool IsMeatEater(const cLocaleSeparators* pSpecies)
 {
@@ -7434,9 +7429,9 @@ inline bool IsPlantEater(const cLocaleSeparators* pSpecies)
         return false;
     return pSpecies->mDecimalSep > 0;
 }
-struct FoodTextRef {                                                           // AutoRefCount<FoodText>
-    FoodText* mpObject;
-    FoodTextRef(FoodText* p) : mpObject(p) { if (p) p->AddRef(); }
+struct FoodTextRef {                                                           // AutoRefCount<CheatObject2>
+    CheatObject2* mpObject;
+    FoodTextRef(CheatObject2* p) : mpObject(p) { if (p) p->AddRef(); }
     ~FoodTextRef() { if (mpObject) mpObject->Release(); }
 };
 struct FoodEffectRef {                                                         // AutoRefCount<cIVisualEffect>
@@ -7475,7 +7470,7 @@ __forceinline void ShowFoodText(cTribe_s00c9_47d0* pTribe, FoodEffectRef& effect
         FoodMove move;
         move.SetPosition(*pos);
         effect.mpObject->SendMessage(&move);
-        FoodTextRef text(new ("Simulator", 0, 0, 0, 0) FoodText);
+        FoodTextRef text(new ("Simulator", 0, 0, 0, 0) CheatObject2);
         wchar_t number[0x40];
         NumberText(SseFloorToInt(fabsf(amount)), number);
         if (IsMeatEater(pTribe->mpLocaleSeparators) && IsPlantEater(pTribe->mpLocaleSeparators))
@@ -7819,8 +7814,8 @@ void SP::cTribe_s00c9_5980::SetupChatAreas()
     int count = 0;
     cSPVector3* places = 0;
     if (SP::GetPropertyAsVector3Array((const SP::cPropertyList*)mpTools_2d4, 0x5786667, &count, (float**)&places)) {
-        cPlanetModel_s00c9_a080* const planet = PlanetModel_s00c9_a080();
         SP::cSpatialObject* const spatial = (SP::cSpatialObject*)((char*)this + 0x120);
+        cPlanetModel_s00c9_a080* const planet = PlanetModel_s00c9_a080();
         const cSPVector3& center = spatial->GetPosition();
         const Quaternion& orientation = (const Quaternion&)spatial->GetOrientation();
         self->mChatAreas.resize(count);
