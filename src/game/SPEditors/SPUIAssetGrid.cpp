@@ -2894,16 +2894,19 @@ __declspec(noinline) void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
     int minArg = 0x96;
     int maxArg = 8;
     if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool) {
-        step = SP::GetPropertyFloat((const SP::cPropertyList*)((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool, 0xac40f7e5, g_147b9f0);
-        minArg = GetTutorialToolPrice(((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool, 0xdfcb730e, 0x96);
-        maxArg = GetTutorialToolPrice(((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool, 0xdf8c884d, 8);
+        void* tool = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool;
+        step = SP::GetPropertyFloat((const SP::cPropertyList*)tool, 0xac40f7e5, g_147b9f0);
+        tool = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool;
+        minArg = GetTutorialToolPrice(tool, 0xdfcb730e, minArg);
+        tool = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool;
+        maxArg = GetTutorialToolPrice(tool, 0xdf8c884d, maxArg);
     }
 
     mfScrollTarget = SseClamp(mfScrollTarget, 0.0f, mfScrollMax);
 
     if (mpWinFeedHeader && mpGridBegin != mpGridEnd && mfScrollTarget != mfScrollActual) {
-        float c = SseClamp((float)delta * step * g_13f9428, 0.0f, DAT_01485720);
-        mnScrollDir = (mfScrollTarget > mfScrollActual) ? 1 : 0;
+        float c = SseClamp01((float)delta * step * g_13f9428);
+        mnScrollDir = (mfScrollActual < mfScrollTarget) ? 1 : 0;
         ScrollFrame_fa20* sf = mpScrollFrame;
         float na = (mfScrollTarget - mfScrollActual) * c + mfScrollActual;
         mfScrollActual = na;
@@ -2911,8 +2914,9 @@ __declspec(noinline) void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
             sf->mpInner->SetRange((int)na, 1);
         if (mnRefreshState == 0)
             mnRefreshState = 2;
-        if (fabsf(mfScrollTarget - mfScrollActual) < 0.5f)
-            mfScrollActual = mfScrollTarget;
+        const float target = mfScrollTarget;
+        if (fabsf(mfScrollActual - target) < 0.5f)
+            mfScrollActual = target;
     }
 
     if (mfScrollActual == mfScrollTarget)
