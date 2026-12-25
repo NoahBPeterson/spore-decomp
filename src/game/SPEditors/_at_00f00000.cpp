@@ -133,11 +133,21 @@ struct Obj4f00 {  // defined in SPEditors/_at_00ed4730_b.cpp
 struct ScenarioObj {  // defined in SPGonzago/_at_00f41cf0_b.cpp
     void f_42a00(int);  // 0x00f42a00
 };
+// The interfaces cGameData and the spatial object bring to a class derived from them (only the first slot is declared).
+struct ISerializableSlots { virtual int AddRef() = 0; };
+struct IRefCountSlots { virtual int GetRefCount() const = 0; };
+struct ISpatialSlots { virtual void SpatialSlot0() = 0; };
 namespace SP {
-struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+struct cGameData_s00b1_81d0 : public ISerializableSlots /* +0x0 */, public IRefCountSlots /* +0x4 */ {  // defined in SPGonzago/SPGameData.cpp
+    char pad8[0x34 - 0x8];
+    cGameData_s00b1_81d0();  // 0x00b18660
     unsigned int GetDefinition();  // 0x00b18530
     void DtorBody();  // 0x00b184c0
 }; }
+struct SpatialObjS_s00b308f0 : public ISpatialSlots {  // defined in SPGonzago/SPSpatialObject.cpp
+    char pad4[0xd4 - 0x4];
+    SpatialObjS_s00b308f0();  // 0x00c89630
+};
 struct VObj;
 extern "C" void* FUN_00b18e00(VObj *);  // 0x00b18e00
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -7010,15 +7020,13 @@ extern "C" char g_148bb3c[];
 #include "SP/cVarListSerializer.h"
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
+#include "cSPVector3.h"
+#include "EA/ResourceMan/Key.h"
 
 
 extern float g_16c7f54;         // 0x16c7f54
-extern float g_16c7fa8;         // 0x16c7fa8
-extern float g_16c7fac;         // 0x16c7fac
-extern float g_16c7fb0;         // 0x16c7fb0
-extern float g_16c7fb4;         // 0x16c7fb4
-extern float g_16c7fb8;         // 0x16c7fb8
-extern float g_16c7fbc;         // 0x16c7fbc
+extern cSPVector3 g_16c7fa8;    // 0x16c7fa8
+extern cSPVector3 g_16c7fb4;    // 0x16c7fb4
 
 struct ConnDialogCtor {
     void* ctor();    // 0x00810000 cConnectionDialog::ctor
@@ -7045,10 +7053,8 @@ extern uint8_t g_vtbl_cPlaceableEffect0[];      // 0x148bc50
 extern uint8_t g_vtbl_cPlaceableEffect1[];      // 0x148bc3c
 extern uint8_t g_vtbl_cSpatialObject[];         // 0x148bb78
 
-struct GameDataBase { void Ctor(); };           // 0xb18660 SP::cGameData::cGameData
 struct SpatialDtor  { void Dtor(); };           // 0xc8a420 SP::cSpatialObject::~cSpatialObject
 struct GameDataDtor { void Dtor(); };           // 0xb184c0 SP::cGameData::~cGameData
-struct SpatialBase  { void Ctor(); };           // 0xc89630 SP::cSpatialObject::cSpatialObject
 
 struct IEffect {
     virtual void s00();
@@ -7099,21 +7105,26 @@ struct PlaceableEffectOutputStream {
     virtual PlaceableEffectStreamHolder* GetStreamHolder();
 };
 
-struct CPlaceableEffect {
-    char pad[0x108];
-    void* m108;
-    void* m10c;
-    void* m110;
-    void* m114;
-    void* m118;
-    char  b11c;
-    char  b11d;
-    char  b11e;
-    char  b11f;
-    char  b120;
-    char  b121;
-    char  pad122[2];
-    float f124;
+static inline cSPVector3 operator*(cSPVector3 v, float scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+    return v;
+}
+
+// An effect the player places in a scene (retail's Simulator::cPlaceableEffect).
+struct CPlaceableEffect : public SP::cGameData_s00b1_81d0 /* +0x0 */, public SpatialObjS_s00b308f0 /* +0x34 */ {
+    EA::ResourceMan::Key mPropertiesKey;        // +0x108 the property list ReadProperties loads
+    EA::AutoRefCount<IEffect2> mpProperties;    // +0x114
+    EA::AutoRefCount<IEffect> mpEffect;         // +0x118
+    bool  b11c;
+    bool  b11d;
+    bool  b11e;
+    bool  b11f;
+    bool  b120;
+    bool  b121;
+    float mViewportScale;                   // +0x124
     float f128;
     float f12c;
     float f130;
@@ -7124,12 +7135,8 @@ struct CPlaceableEffect {
     float f144;
     float f148;
     float f14c;
-    float f150;
-    float f154;
-    float f158;
-    float f15c;
-    float f160;
-    float f164;
+    cSPVector3 v150;
+    cSPVector3 v15c;
 
     CPlaceableEffect();
     void Shutdown();
@@ -7138,50 +7145,30 @@ struct CPlaceableEffect {
     void* Destroy(unsigned flags);
     void ReadProperties();
 };
+typedef char sizeof_check_CPlaceableEffect[(sizeof(CPlaceableEffect) == 0x168) ? 1 : -1];
 
 // @ 0x00f0d450
 CPlaceableEffect::CPlaceableEffect()
+    : b11c(false)
+    , b11d(false)
+    , b11e(false)
+    , b11f(false)
+    , b120(false)
+    , b121(false)
+    , mViewportScale(1.0f)
+    , f128(0.0f)
+    , f12c(2.0f)
+    , f130(1.0f)
+    , f134(1.0f)
+    , f138(0.0f)
+    , f13c(5.0f)
+    , f140(0.0f)
+    , f144(5.0f)
+    , f148(1.0f)
+    , f14c(3.402823466e+38f)
+    , v150(g_16c7fb4 * 7.0f)
+    , v15c(g_16c7fa8)
 {
-    char* s = (char*)this;
-    ((GameDataBase*)s)->Ctor();
-    ((SpatialBase*)(s + 0x34))->Ctor();
-
-    *(void**)(s + 0x00) = (void*)g_vtbl_cPlaceableEffect0;
-    *(void**)(s + 0x04) = (void*)g_vtbl_cPlaceableEffect1;
-    *(void**)(s + 0x34) = (void*)g_vtbl_cSpatialObject;
-
-    *(int*)(s + 0x108) = 0;
-    *(int*)(s + 0x10c) = 0;
-    *(int*)(s + 0x110) = 0;
-    *(int*)(s + 0x114) = 0;
-    *(int*)(s + 0x118) = 0;
-
-    *(float*)(s + 0x124) = 1.0f;
-    *(float*)(s + 0x12c) = 2.0f;
-    *(float*)(s + 0x130) = 1.0f;
-    *(float*)(s + 0x134) = 1.0f;
-    *(float*)(s + 0x148) = 1.0f;
-
-    *(char*)(s + 0x11c) = 0;
-    *(char*)(s + 0x11d) = 0;
-    *(char*)(s + 0x11e) = 0;
-    *(char*)(s + 0x11f) = 0;
-    *(char*)(s + 0x120) = 0;
-    *(char*)(s + 0x121) = 0;
-
-    *(float*)(s + 0x128) = 0.0f;
-    *(float*)(s + 0x138) = 0.0f;
-    *(float*)(s + 0x13c) = 5.0f;
-    *(float*)(s + 0x140) = 0.0f;
-    *(float*)(s + 0x144) = 5.0f;
-    *(float*)(s + 0x14c) = 3.402823466e+38f;
-
-    *(float*)(s + 0x150) = g_16c7fb4 * 7.0f;
-    *(float*)(s + 0x154) = g_16c7fb8 * 7.0f;
-    *(float*)(s + 0x158) = g_16c7fbc * 7.0f;
-    *(float*)(s + 0x15c) = g_16c7fa8;
-    *(float*)(s + 0x160) = g_16c7fac;
-    *(float*)(s + 0x164) = g_16c7fb0;
 }
 
 // @ 0x00f0d620
@@ -7208,10 +7195,10 @@ void CPlaceableEffect::Shutdown()
 // @ 0x00f0d6a0
 void CPlaceableEffect::SetViewportScale(float v)
 {
-    f124 = v;
+    mViewportScale = v;
     if (*(IEffect**)((char*)this + 0x118) != 0) {
         if ((*(IEffect**)((char*)this + 0x118))->s10())
-            (*(IEffect**)((char*)this + 0x118))->s44(0xf, &f124, 1);
+            (*(IEffect**)((char*)this + 0x118))->s44(0xf, &mViewportScale, 1);
     }
 }
 
@@ -9547,12 +9534,8 @@ UIState_s00f08c20* g_16c7d98_s08c20;   // 0x016c7d98
 char g_animator_s08c20;   // 0x016c7f30
 uint32_t g_Random_s00f09d70;   // 0x016c7f50
 float g_16c7f54;   // 0x016c7f54
-float g_16c7fa8;   // 0x016c7fa8
-float g_16c7fac;   // 0x016c7fac
-float g_16c7fb0;   // 0x016c7fb0
-float g_16c7fb4;   // 0x016c7fb4
-float g_16c7fb8;   // 0x016c7fb8
-float g_16c7fbc;   // 0x016c7fbc
+cSPVector3 g_16c7fa8;   // 0x016c7fa8
+cSPVector3 g_16c7fb4;   // 0x016c7fb4
 extern "C" unsigned char g_015ad538[4] = {0};   // 0x015ad538
 namespace mrc_s00f0db40 {
 float g_16c7fc0;   // 0x016c7fc0
