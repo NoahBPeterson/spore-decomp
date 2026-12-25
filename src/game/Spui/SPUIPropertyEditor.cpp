@@ -2691,26 +2691,24 @@ void* __cdecl ConstructWindow81(void* mem);     // 0x00962a10
 template <typename T>
 static inline void ClearVecRange81(eastl::vector<T*, eastl::sp_vector_allocator>& v)
 {
-  T** b = v.mpBegin;
-  T** e = v.mpEnd;
-  if (b != e) {
-    memmove_nd_011e0744(b, e, (char*)v.mpEnd - (char*)e);
-    v.mpEnd -= (e - b);
-  }
+  T** const first = v.begin();
+  T** const last = v.end();
+  memmove_nd_011e0744(first, last, (char*)v.mpEnd - (char*)last);
+  v.mpEnd -= (last - first);
 }
 
-// @ 0x00824c20
+// @ 0x00824c20 ?ClearControlVectors@cPropertyUI@SP@@QAEXXZ
 __declspec(noinline) void SP::cPropertyUI::ClearControlVectors()
 {
-  ClearVecRange81(mButton);
-  ClearVecRange81(mToggleButton);
-  ClearVecRange81(mComboBox);
-  ClearVecRange81(mSpinner);
-  ClearVecRange81(mSlider);
-  ClearVecRange81(mText);
-  ClearVecRange81(mTextEdit);
-  ClearVecRange81(mGrid);
-  ClearVecRange81(mSubWindow);
+  if (!mButton.empty()) ClearVecRange81(mButton);
+  if (!mToggleButton.empty()) ClearVecRange81(mToggleButton);
+  if (!mComboBox.empty()) ClearVecRange81(mComboBox);
+  if (!mSpinner.empty()) ClearVecRange81(mSpinner);
+  if (!mSlider.empty()) ClearVecRange81(mSlider);
+  if (!mText.empty()) ClearVecRange81(mText);
+  if (!mTextEdit.empty()) ClearVecRange81(mTextEdit);
+  if (!mGrid.empty()) ClearVecRange81(mGrid);
+  if (!mSubWindow.empty()) ClearVecRange81(mSubWindow);
 }
 
 // @ 0x00824e10

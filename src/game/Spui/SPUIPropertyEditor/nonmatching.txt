@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 0081e6c0  979  AutoRefCount temp slots and register allocation differ[equiv: WEAK]; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00824c20  429  cPropertyUI::ClearAll complete (nine member vectors erased via the memmove helper 0x11e0744); original reloads the end pointer after the empty test and keeps the begin pointer in eax with a copy in ebx, cl hoists both loads [equiv: PASS]; flags: /O2 /MD /Gy /TP /arch:SSE
 00824e10  0  other: restored from match/slices/s00824c20/s00824c20.cpp; flags: /O2 /MD /Gy /TP /arch:SSE
