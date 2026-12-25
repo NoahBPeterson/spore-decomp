@@ -554,6 +554,8 @@ struct cStaticBuffer {
     StaticBatch* mpBatchEnd;      // +0x34
     char _pad38[0x10];
     int mPrimType;                // +0x48
+    void Flush();                                                                        // 0x007a4710
+    unsigned int GetVertexBuffer(unsigned int n, unsigned int* pA, unsigned int* pB);   // 0x007a47c0
     void Dispatch(DrawStats* stats, ShaderData* sd);
 };
 extern Stream gStreams[3];          // 0x016f9144 (streams 1..3)
@@ -677,7 +679,7 @@ extern "C" char g_15d07b0[];                         // buffer allocator argumen
 extern "C" void* __cdecl FUN_00762c60(void* alloc, int a, int b, int c, int d, void* e); // 0x00762c60
 struct LockedData_s007a4910 { unsigned short* mpData; int pad[2]; };
 struct IBuf {
-    LockedData_s007a4910* Lock(unsigned flags, LockedData_s007a4910& locked); // 0x011f4f20
+    unsigned int Lock(unsigned int flags, void* locked);                      // 0x011f4f20
 };
 struct Ext {
     char pad0[8];
@@ -692,8 +694,8 @@ struct Ext {
     LockedData_s007a4910 mLocked;       // +0x34
     char mbDirty;             // +0x40
 
-    void Flush();                                                           // 0x007a4710
-    unsigned GetVertexBuffer(unsigned n, unsigned* pA, unsigned* pB);       // 0x007a47c0
+    __forceinline void Flush() { ((cStaticBuffer*)this)->Flush(); }          // 0x007a4710
+    __forceinline unsigned GetVertexBuffer(unsigned n, unsigned* pA, unsigned* pB) { return ((cStaticBuffer*)this)->GetVertexBuffer(n, pA, pB); }   // 0x007a47c0
     bool Reserve(unsigned nVerts, unsigned* pA, unsigned* pB, int nIndices, unsigned short** ppIndices); // 0x007a4910
 };
 // ---- items of slice s007a4910 end
@@ -713,7 +715,7 @@ bool Ext::Reserve(unsigned nVerts, unsigned* pA, unsigned* pB, int nIndices, uns
         s->mpIndexBuf = (IBuf*)FUN_00762c60(g_15d07b0, nIndices / 3, nIndices, 8, 4, 0);
         s->mUsedIndices = 0;
         s->mField30 = 0;
-        if (!s->mpIndexBuf->Lock(6, *pLocked))
+        if (!s->mpIndexBuf->Lock(6, pLocked))
             return false;
     }
     *ppIndices = pLocked->mpData + s->mUsedIndices;
