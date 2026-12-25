@@ -579,12 +579,6 @@ public:
     bool GetReplacementKey(const cSpeciesKey& key, uint32_t nId, cSpeciesKey* pOut);   // 0x004df7d0
     SP::cSpeciesProfile* GetProfile(const cSpeciesKey& key);                                           // 0x004df550
 };
-class cValueSink {
-public:
-    void FUN_00ac7ab0();                                    // 0x00ac7ab0
-    float FUN_00ac7d10();                                   // 0x00ac7d10
-};
-void* __stdcall FUN_00b3d2b0(float fValue, void* pTarget, uint32_t nId);   // 0x00b3d2b0
 void* FUN_00bc8000(uint32_t nId, void* pValue);                     // 0x00bc8000
 void* FUN_00bc8400(uint32_t nId, void* pValue);                     // 0x00bc8400
 namespace ba5650 { void FUN_00ba5df0(int* keys, int* key); }        // 0x00ba5df0
@@ -4774,7 +4768,7 @@ int __fastcall F8e930(Tribe* pSelf, int, int* pArg)
 }
 
 // @ 0x00c8e990
-__declspec(noinline) uint32_t __fastcall F8e990(Tribe* pSelf)
+uint32_t __fastcall GetTribeDiet(Tribe* pSelf)
 {
     if (GridHasA_8e930((Grid*)pSelf->mpGrid_18cc) && !GridHasB_8e930((Grid*)pSelf->mpGrid_18cc)) {
         return 1;
@@ -5403,21 +5397,19 @@ void cTribe::FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32
     }
 }
 
+struct COrder {                                                                // defined in SPGonzago/_at_00ac0000.cpp
+    int FUN_00ac7ab0(float amount, COrder* order, int kind);
+    float FUN_00ac7d10(float amount, int list, int node);
+};
+namespace SP { class cBundleManager; cBundleManager* BundleManager(); }        // 0x00b3d2b0
+
 // @ 0x00c8f660
 void cTribe::FUN_00c8f660(int32_t nValue)
 {
     if (nValue > 0) {
-        cTransformNode* pNode = (this != nullptr) ? &mBundles : nullptr;
-        uint32_t nId = F8e990((Tribe*)this);
-        cValueSink* pSink = (cValueSink*)FUN_00b3d2b0((float)nValue, pNode, nId);
-        pSink->FUN_00ac7ab0();
-        return;
-    }
-
-    if (nValue != 0) {
-        cTransformNode* pNode = (this != nullptr) ? &mBundles : nullptr;
-        cValueSink* pSink = (cValueSink*)FUN_00b3d2b0((float)-nValue, pNode, 0);
-        pSink->FUN_00ac7d10();
+        ((COrder*)SP::BundleManager())->FUN_00ac7ab0((float)nValue, (COrder*)(this != nullptr ? &mBundles : nullptr), (int)GetTribeDiet((Tribe*)this));
+    } else if (nValue != 0) {
+        ((COrder*)SP::BundleManager())->FUN_00ac7d10((float)-nValue, (int)(this != nullptr ? &mBundles : nullptr), 0);
     }
 }
 
