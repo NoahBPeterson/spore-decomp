@@ -46,3 +46,5 @@
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda6d0@@YGXPAUBoid_s00dd_be40@@@Z  00dda6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?ResetModelNode@@YAXPAUMapMgr@@PAUResource@@@Z  00ddaa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?RandomOffset@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@@Z  00dd93d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00ddaf70@@YA?AUResourceKey@@H@Z  00ddaf70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00dd0000.cpp  ?OnTick@cMilitaryAttackCityOrder@@QAE_NM@Z  00dd0380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

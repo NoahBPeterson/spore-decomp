@@ -29,3 +29,4 @@
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?NormalizeTheta@cCreatureCameraBase@SP@@QAEXXZ  006252c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?AimTowardsTarget@cCreatureCameraBase@SP@@QAEX_N@Z  00625e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?UpdateCamera_StandardControl@cCreatureCameraBase@SP@@QAEXM@Z  00626ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCreatureCameraBase.cpp  ?FUN_00627660@cCreatureCameraBase_s0062_6db0@@QAEXXZ  00627660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

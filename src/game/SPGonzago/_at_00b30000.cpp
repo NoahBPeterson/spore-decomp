@@ -37,7 +37,8 @@ struct TerrainMgr {  // defined in SPGonzago/_at_00b1d870.cpp
     int Fn2();  // 0x00b1de80
 };
 struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
-    void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
+    // noalias: the call changes no local but the element it is given, so cl keeps the value in a register (codegen.md 20.6)
+    __declspec(noalias) void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
 };
 struct BoundsBox {  // defined in SPBake/SPEditorBaker.cpp
     void Extend(BoundsVec3 const&);  // 0x0041bd50
@@ -54,6 +55,11 @@ namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 #include "SP/cSPUIEventLog.h"
 #include "SP/cGameNounManager.h"
 #include "SPGonzago/LayoutTables.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWModel.h"
+#include "SP/cMWPickData.h"
+#include "SP/cMWPickInfo.h"
+#include "SP/cSpatialObject.h"
 struct cSPVector3;
 struct RBNode;
 struct InsBE;
@@ -468,70 +474,50 @@ struct Vec8Ins {
     void Insert(void* pos, const void* value);              // 0x0074bf10
     void FUN_00b38260(const Vec8Pair* p);
 };
-struct AutoRefVec {
-    void** mpBegin;         // +0x00
-    void** mpEnd;           // +0x04
-    void** mpCapacity;      // +0x08
+// EA::COM::interface_cast<SP::cSpatialObject>: null in, null out.
+static __forceinline SP::cSpatialObject* AsSpatialObject(const EA::AutoRefCount<EA::COM::IUnknown32>& pObject)
+{
+    return pObject ? (SP::cSpatialObject*)pObject->AsInterface((EA::COM::InterfaceId)0x01186577) : 0;
+}
+struct SpatialObjectVector {
+    typedef EA::AutoRefCount<SP::cSpatialObject> Ref;
+    Ref* mpBegin;           // +0x00
+    Ref* mpEnd;             // +0x04
+    Ref* mpCapacity;        // +0x08
+
+    void clear() { ((cSpatialVec*)this)->erase((cGameObject**)mpBegin, (cGameObject**)mpEnd); }
+    void reserve(unsigned int n) { ((V_00d01790*)this)->f(n); }
+    bool empty() const { return mpBegin == mpEnd; }
+    __forceinline void push_back(const Ref& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) Ref(value);
+        else
+            ((V_00bab900*)this)->f((IP_00bab900*)mpEnd, (const IP_00bab900&)value);
+    }
 };
-struct IQuerySource {
-    virtual void  q00();                                    // +0x00
-    virtual void  q04();                                    // +0x04
-    virtual void  q08();                                    // +0x08
-    virtual void* QueryInterface(unsigned int id);          // +0x0c
+struct PickDataVector : eastl::fixed_vector<SP::cMWPickData, 16, true> {
+    PickDataVector() { mpPoolBegin = mBuffer; mpBegin = mpEnd = mBuffer; mpCapacity = mpBegin + 16; }
+    ~PickDataVector() { if (mpBegin && mpBegin != mpPoolBegin) operator_delete(mpBegin); }
 };
-struct HitObject {
-    unsigned int  mPad00[25];                               // +0x00 .. +0x63
-    IQuerySource* mpHolder;                                 // +0x64
-};
-struct IRefCountedObj {
-    VS32(a) VS8(b) VS4(c) VS2(d) VS1(e)                     // 47 slots: +0x00 .. +0xb8
-    virtual void AddRef();                                  // +0xbc
-    virtual void Release();                                 // +0xc0
-};
-struct FilterSpec {
-    unsigned int  mField00;                                 // +0x00
-    unsigned int  mField04;                                 // +0x04
-    unsigned int  mField08;                                 // +0x08
-    unsigned int  mField0c;                                 // +0x0c
-    unsigned int  mField10;                                 // +0x10
-    unsigned char mFlag;                                    // +0x14
-    unsigned char mPad15;                                   // +0x15
-};
-struct IModelWorld {
-    virtual void Lock();                                    // +0x00
-    virtual void Unlock();                                  // +0x04
-    VS8(w0) VS4(w1)                                         // +0x08 .. +0x34
-    virtual bool Filter38(void* a1, float f, void* hits, FilterSpec* spec);   // +0x38
-};
-struct IModelWorld30 {
-    virtual void Lock();                                    // +0x00
-    virtual void Unlock();                                  // +0x04
-    VS8(x0) VS2(x1)                                         // +0x08 .. +0x2c
-    virtual bool Filter30(void* a1, void* a2, void* hits, FilterSpec* spec, float f);  // +0x30
-};
-struct PtrVec {                 // hit list held by the owner object (4-byte entries)
-    HitObject** mpBegin;    // +0x00
-    HitObject** mpEnd;      // +0x04
-    HitObject** mpCapacity; // +0x08
-};
-struct WorldHit {               // one entry of the world filter's 8-byte hit buffer
-    HitObject* mpObject;    // +0x00
-    float      mDistance;   // +0x04
-};
-struct HitVec {
-    WorldHit* mpBegin;      // +0x00
-    WorldHit* mpEnd;        // +0x04
-    WorldHit* mpCapacity;   // +0x08
+// A pick against every group, with no filter.  The level and the flags are stored after the filter in retail.
+struct UnfilteredPickInfo : SP::cMWPickInfo {
+    explicit UnfilteredPickInfo(tLevel level) : SP::cMWPickInfo(level, kFlagNone)
+    {
+        mFilter = 0;
+        mLevel = level;
+        mFlags = kFlagNone;
+    }
 };
 struct FilterOwner {
     unsigned int mPad00[0x2c / 4];                          // +0x00 .. +0x2b
-    PtrVec       mHitList;                                  // +0x2c
-    unsigned int mPad38[(0xe4 - 0x38) / 4];                 // +0x38 .. +0xe3
-    IModelWorld* mpWorld;                                   // +0xe4
+    eastl::fixed_vector<SP::cMWModel*, 16, true> mModels;   // +0x2c
+    unsigned int mPad84[(0xe4 - 0x84) / 4];                 // +0x84 .. +0xe3
+    SP::cIModelWorld* mpWorld;                              // +0xe4
 
-    bool FUN_00b382a0(void* a1, float f, AutoRefVec* out, unsigned char flag,
-                      bool (*fn)(void*, void*), void* ctx);
-    bool FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned char flag);
+    bool FUN_00b382a0(const cSPVector3& center, float radius, SpatialObjectVector& objects, SP::cMWPickInfo::tLevel level,
+                      bool (*pFilter)(SP::cMWModel*, void*), void* pContext);
+    bool FUN_00b38420(const cSPVector3& start, const cSPVector3& end, SpatialObjectVector& objects, SP::cMWPickInfo::tLevel level);
 };
 // ---- items of slice s00b38190 end
 
@@ -2945,10 +2931,6 @@ void __fastcall FUN_00b34d80(CCmd* ecx_this, void* edx, void* args)
      {
          const char* s = argv[0];
          if (strcmp(s, "off") == 0) {
-             if (((ICfg*)SP::ConfigManager())->v30(0x461709f) == 3) {
-                 u32 v = ((ICfg*)SP::ConfigManager())->v34(0x461709f);
-                 ((ICfg*)SP::ConfigManager())->v2C(0x461709f, v);
-             }
              level = 0;
          } else if (strcmp(s, "low") == 0) {
              level = 1;
@@ -2967,10 +2949,17 @@ void __fastcall FUN_00b34d80(CCmd* ecx_this, void* edx, void* args)
              }
              ((ICfg*)SP::ConfigManager())->v2C(0x8488f95, level);
              ((ICfg*)SP::ConfigManager())->v3C();
+             ArgOutput(ecx_this->mStream,
+                       "Current high resolution texture level: %s\n", g_levelNames[level]);
+         } else {
+             if (((ICfg*)SP::ConfigManager())->v30(0x461709f) == 3) {
+                 u32 v = ((ICfg*)SP::ConfigManager())->v34(0x461709f);
+                 ((ICfg*)SP::ConfigManager())->v2C(0x461709f, v);
+             }
+             ArgOutput(ecx_this->mStream,
+                       "Current high resolution texture level: %s\n", g_levelNames[level]);
          }
      }
-     ArgOutput(ecx_this->mStream,
-               "Current high resolution texture level: %s\n", g_levelNames[level]);
 }
 #pragma function(strcmp)
 // ---- items of slice s00b34610 end
@@ -4342,126 +4331,59 @@ void Vec8Ins::FUN_00b38260(const Vec8Pair* p)
 }
 
 // @ 0x00b382a0
-bool FilterOwner::FUN_00b382a0(void* a1, float f, AutoRefVec* out, unsigned char flag, bool (*fn)(void*, void*), void* ctx)
+bool FilterOwner::FUN_00b382a0(const cSPVector3& center, float radius, SpatialObjectVector& objects, SP::cMWPickInfo::tLevel level,
+                               bool (*pFilter)(SP::cMWModel*, void*), void* pContext)
 {
-    ((cSpatialVec*)out)->erase((cGameObject**)out->mpBegin, (cGameObject**)out->mpEnd);
-    ((V_00d01790*)out)->f(0x80);
+    objects.clear();
+    objects.reserve(0x80);
 
-    FilterSpec spec;
-    spec.mField00 = 0;
-    spec.mField04 = 0;
-    spec.mField08 = 0;
-    spec.mField0c = 0;
-    spec.mField10 = 0;
-    spec.mFlag = flag;
-    spec.mPad15 = 0;
+    UnfilteredPickInfo info(level);
 
-    IModelWorld* world = (IModelWorld*)SP::GonzagoModelWorld();
-    bool ok = false;
-    if (world != 0) {
-        world->Lock();
-        ok = world->Filter38(a1, f, &mHitList, &spec);
-    }
-    if (!ok) {
-        ok = ((IModelWorld*)mpWorld)->Filter38(a1, f, &mHitList, &spec);
-    }
-    if (ok) {
-        HitObject** it = mHitList.mpBegin;
-        HitObject** end = mHitList.mpEnd;
-        while (it != end) {
-            HitObject* p = *it;
-            IRefCountedObj* q = 0;
-            if (p->mpHolder != 0) {
-                q = (IRefCountedObj*)((IQuerySource*)p->mpHolder)->QueryInterface(0x01186577);
+    EA::AutoRefCount<SP::cIModelWorld> world(SP::GonzagoModelWorld());
+    bool found = false;
+    if (world)
+        found = world->FindModelsInSphere(center, radius, &mModels, info);
+    if (!found)
+        found = mpWorld->FindModelsInSphere(center, radius, &mModels, info);
+    if (found) {
+        for (SP::cMWModel **it = mModels.mpBegin, **end = mModels.mpEnd; it != end; ++it) {
+            SP::cMWModel* model = *it;
+            if (model->mAttachment) {
+                SP::cSpatialObject* object = AsSpatialObject(model->mAttachment);
+                if (object && (!pFilter || pFilter(model, pContext)))
+                    objects.push_back(object);
             }
-            if (q != 0 && (fn == 0 || fn(p, ctx))) {
-                q->AddRef();
-                IRefCountedObj* tmp = q;
-                if ((void**)out->mpEnd < out->mpCapacity) {
-                    IRefCountedObj** slot = (IRefCountedObj**)out->mpEnd;
-                    out->mpEnd = (void**)(slot + 1);
-                    if (slot != 0) {
-                        *slot = q;
-                        q->AddRef();
-                    }
-                } else {
-                    ((::V_00bab900*)out)->f((IP_00bab900*)(out->mpEnd), (*(IP_00bab900 const*)((void**)&tmp)));
-                    q = tmp;
-                }
-                if (q != 0) q->Release();
-            }
-            ++it;
         }
     }
-    bool result = (out->mpBegin != out->mpEnd);
-    if (world != 0) world->Unlock();
-    return result;
+    return !objects.empty();
 }
 
 // @ 0x00b38420
-bool FilterOwner::FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned char flag)
+bool FilterOwner::FUN_00b38420(const cSPVector3& start, const cSPVector3& end, SpatialObjectVector& objects, SP::cMWPickInfo::tLevel level)
 {
-    ((cSpatialVec*)out)->erase((cGameObject**)out->mpBegin, (cGameObject**)out->mpEnd);
-    ((V_00d01790*)out)->f(0x80);
+    objects.clear();
+    objects.reserve(0x80);
 
-    WorldHit buffer[16];
-    HitVec hits;
-    hits.mpBegin = buffer;
-    hits.mpEnd = buffer;
-    hits.mpCapacity = buffer + 16;
+    PickDataVector hits;
+    UnfilteredPickInfo info(level);
 
-    FilterSpec spec;
-    spec.mField00 = 0;
-    spec.mField04 = 0;
-    spec.mField08 = 0;
-    spec.mField0c = 0;
-    spec.mField10 = 0;
-    spec.mFlag = flag;
-    spec.mPad15 = 0;
-
-    IModelWorld30* world = (IModelWorld30*)SP::GonzagoModelWorld();
-    bool ok = false;
-    if (world != 0) {
-        world->Lock();
-        ok = world->Filter30(a1, a2, &hits, &spec, 0.0f);
-    }
-    if (!ok) {
-        ok = ((IModelWorld30*)mpWorld)->Filter30(a1, a2, &hits, &spec, 0.0f);
-    }
-    if (ok) {
-        WorldHit* it = hits.mpBegin;
-        WorldHit* end = hits.mpEnd;
-        if (it != end) {
-            do {
-                HitObject* p = it->mpObject;
-                IRefCountedObj* q = 0;
-                if (p->mpHolder != 0) {
-                    q = (IRefCountedObj*)((IQuerySource*)p->mpHolder)->QueryInterface(0x01186577);
-                }
-                if (q != 0) {
-                    q->AddRef();
-                    IRefCountedObj* tmp = q;
-                    if ((void**)out->mpEnd < out->mpCapacity) {
-                        IRefCountedObj** slot = (IRefCountedObj**)out->mpEnd;
-                        out->mpEnd = (void**)(slot + 1);
-                        if (slot != 0) {
-                            *slot = q;
-                            q->AddRef();
-                        }
-                    } else {
-                        ((::V_00bab900*)out)->f((IP_00bab900*)(out->mpEnd), (*(IP_00bab900 const*)((void**)&tmp)));
-                        q = tmp;
-                    }
-                    if (q != 0) q->Release();
-                }
-                ++it;
-            } while (it != end);
+    EA::AutoRefCount<SP::cIModelWorld> world(SP::GonzagoModelWorld());
+    bool found = false;
+    if (world)
+        found = world->FindModelsAlongLine(start, end, &hits, info, 0.0f);
+    if (!found)
+        found = mpWorld->FindModelsAlongLine(start, end, &hits, info, 0.0f);
+    if (found) {
+        for (SP::cMWPickData *it = hits.mpBegin, *last = hits.mpEnd; it != last; ++it) {
+            SP::cMWModel* model = it->mModel;
+            if (model->mAttachment) {
+                SP::cSpatialObject* object = AsSpatialObject(model->mAttachment);
+                if (object)
+                    objects.push_back(object);
+            }
         }
     }
-    bool result = (out->mpBegin != out->mpEnd);
-    if (world != 0) world->Unlock();
-    if (hits.mpBegin != 0 && hits.mpBegin != buffer) operator_delete(hits.mpBegin);
-    return result;
+    return !objects.empty();
 }
 
 // ---- item of slice s00b38e50: cGameViewManager::GetHoveredObject (0x00b38e50)

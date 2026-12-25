@@ -2824,52 +2824,48 @@ bool HTTPClientImpl::WriteRequestBody(RetailWorkerThreadInfo* wti)
     job->mnUploadBodySize = 0;
 
     int chunk = 0;
-    BodyStreamProxy* __restrict stream = reinterpret_cast<BodyStreamProxy*>(req->mpRequestBodyStream);
     int nWritten = 0;
     unsigned __int64 offset = 0;
-    if (stream->GetRemaining() != 0) {
-        do {
-            if (wti->mbCancelCurrent || wti->mbShouldQuit)
+    while (reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream)->GetRemaining() != 0) {
+        if (wti->mbCancelCurrent || wti->mbShouldQuit)
+            return true;
+        if (CheckTimeout(job, &nWritten)) {
+            job->mResult = 6;
+            return false;
+        }
+
+        if (wti->mpSocket->GetOptions()->CanRead(0)) {
+            if (!ReadResponseHeaders(wti))
+                return false;
+            int status = job->Response()->mnStatusCode;
+            if (status <= 100)
                 return true;
-            if (CheckTimeout(job, &nWritten)) {
-                job->mResult = 6;
+            if (status >= 199)
+                return true;
+            job->Response()->Clear();
+        }
+
+        if (wti->mpSocket->GetOptions()->CanWrite(1000) || wti->mpSocket->GetState() != 2) {
+            if (chunk == 0) {
+                offset = 0;
+                chunk = reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream)->Read(mpWriteBuffer, static_cast<int>(mnWriteBufferSize));
+                if (chunk <= 0) {
+                    job->mResult = 0xc;
+                    return false;
+                }
+            }
+
+            nWritten = wti->mpSocket->Write(mpWriteBuffer + offset, chunk, 0);
+            if (nWritten < 0) {
+                job->mResult = 7;
                 return false;
             }
-
-            if (wti->mpSocket->GetOptions()->CanRead(0)) {
-                if (!ReadResponseHeaders(wti))
-                    return false;
-                int status = job->Response()->mnStatusCode;
-                if (status <= 100)
-                    return true;
-                if (status >= 199)
-                    return true;
-                job->Response()->Clear();
-            }
-
-            if (wti->mpSocket->GetOptions()->CanWrite(1000) || wti->mpSocket->GetState() != 2) {
-                if (chunk == 0) {
-                    offset = 0;
-                    chunk = reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream)->Read(mpWriteBuffer, static_cast<int>(mnWriteBufferSize));
-                    if (chunk <= 0) {
-                        job->mResult = 0xc;
-                        return false;
-                    }
-                }
-
-                int n = wti->mpSocket->Write(mpWriteBuffer + offset, chunk, 0);
-                nWritten = n;
-                if (n < 0) {
-                    job->mResult = 7;
-                    return false;
-                }
-                SendCallback(mpWriteBuffer + offset, n);
-                offset += static_cast<unsigned>(n);
-                chunk -= n;
-                job->mnUploadBodySize += static_cast<unsigned>(n);
-                mnBytesSent += static_cast<unsigned>(n);
-            }
-        } while (reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream)->GetRemaining() != 0);
+            SendCallback(mpWriteBuffer + offset, nWritten);
+            offset += static_cast<unsigned>(nWritten);
+            chunk -= nWritten;
+            job->mnUploadBodySize += static_cast<unsigned>(nWritten);
+            mnBytesSent += static_cast<unsigned>(nWritten);
+        }
     }
     return true;
 }

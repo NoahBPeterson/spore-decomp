@@ -77,6 +77,7 @@ struct SPVector {
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
+    uint32_t mAllocator[2];         // eight bytes no function here touches; a vector takes 20 in tables and stack frames
 
     static void Free(T* p) {
         if (p && ((int*)p)[-1])
@@ -96,13 +97,38 @@ struct SPVector {
     const T& operator[](uint32_t n) const { return mpBegin[n]; }
     T* data() { return mpBegin; }
     T* begin() { return mpBegin; }
+    T* end() { return mpEnd; }
+    // erase() for a range that ends the vector; the byte count is bound to a reference so that it stays a variable of its own
+    void eraseTail(T* first, T* last)
+    {
+        const size_t& nBytes = (char*)mpEnd - (char*)last;
+        memcpy(first, last, nBytes);
+        mpEnd -= (last - first);
+    }
     void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const T& val)
+    {
+        if (mpEnd < mpCapacity) {
+            T* const pNew = mpEnd++;
+            if (pNew)
+                *pNew = val;
+        } else {
+            insert(mpEnd, val);
+        }
+    }
 };
 }
 namespace SP {
-template <> void SPVector<Pair8>::erase(Pair8* first, Pair8* last);   // 0x00530c80 (out of line)
+template <> void SPVector<Pair8>::erase(Pair8* first, Pair8* last) throw();   // 0x00530c80 (out of line)
 }
 namespace SP {
+}
+namespace SP {
+// a byte vector as a local: built empty, its buffer freed with it
+struct SPByteVector : SPVector<uint8_t> {
+    SPByteVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~SPByteVector() { Free(mpBegin); }
+};
 }
 namespace SP {
 struct IdOffset { uint32_t id; uint32_t offset; };
@@ -129,7 +155,6 @@ extern "C" __declspec(noinline) IdOffset* __cdecl LowerBoundIdOffset(IdOffset* f
 }
 namespace SP {
 struct IdMap : SPVector<IdOffset> {
-    uint32_t pad[2];
     uint8_t mbSorted;
     uint32_t& operator[](const uint32_t& key);   // 0x00564a10
     // eastl::vector_map::find
@@ -166,7 +191,6 @@ struct ResourceObjectST : RefObj {
 namespace SP {
 struct StringTable : ResourceObjectST {
     SPVector<uint16_t> mChars;      // +0x18
-    uint32_t mPad24[2];
     IdMap mMap;                     // +0x2c (begin,end,cap) ... flag at +0x40
     uint32_t mPad44[0];
 
@@ -260,6 +284,7 @@ virtual void f8();
     }
     static void operator delete(void* p) { ::operator delete(p); }
     static void operator delete(void*, const char*, int, int, const char*, int) {}
+    void ParseText(StringTable* pTable, bool& ok);
     __forceinline char Read() { return ((App::ByteStream*)this)->ReadByte(); }   // 0x006b6620
     bool Create(IResKeySrc* pSrc, StringTable** ppOut, uint32_t arg3, uint32_t type);   // 0x006b6bf0
 };
@@ -501,7 +526,7 @@ template <> void SPVector<uint16_t>::reserve(uint32_t n)
 
 // @ 0x006b6b70
 namespace SP {
-template <> void SPVector<uint8_t>::reserve(uint32_t n)
+template <> __declspec(noinline) void SPVector<uint8_t>::reserve(uint32_t n)
 {
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
         uint8_t* pNew = n ? (uint8_t*)EASTL_ALLOC(n) : 0;
@@ -777,130 +802,115 @@ template <> void SPVector<uint8_t>::resize(uint32_t n)
 }
 }  // namespace SP
 
+// The text of a string table: an optional UTF-8 byte order mark, then "0x<id> <text>" lines, "#" comments and lines with
+// text only, which take the id after the last one. ok is set once the whole text is read, and left alone when it is malformed.
+__forceinline void SP::cStringTableResourceFactory_s006b_6920::ParseText(StringTable* pTable, bool& ok)
+{
+    char ch = Read();
+    if (ch == (char)0xef) {
+        char b1 = Read();
+        char b2 = Read();
+        if (b1 != (char)0xbb || b2 != (char)0xbf)
+            return;
+        ch = Read();
+    }
+    SPByteVector text;
+    text.reserve(20000);
+    uint32_t curId = 0xffffffff;
+    uint32_t lastId = 0xffffffff;
+    enum { kParseId = 0, kReadText = 1, kSkipWhitespace = 2 };
+    int state = kSkipWhitespace;
+    while (ch != 0) {
+        switch (state) {
+        case kParseId:
+            if (ch != '0') {
+                curId = lastId + 1;
+            } else {
+                char c = Read();
+                if (c != 'x' && c != 'X')
+                    return;
+                curId = 0;
+                ch = Read();
+                for (int i = 0; i < 8; ++i) {
+                    if (!isxdigit((unsigned char)ch))
+                        break;
+                    curId <<= 4;
+                    if ((unsigned char)(ch - '0') <= 9)
+                        curId += ch - '0';
+                    else if ((unsigned char)(ch - 'a') <= 5)
+                        curId += ch - 'a' + 10;
+                    else if ((unsigned char)(ch - 'A') <= 5)
+                        curId += ch - 'A' + 10;
+                    ch = Read();
+                }
+            }
+            state = kSkipWhitespace;
+            break;
+        case kReadText: {
+            uint32_t off = pTable->mChars.size();
+            text.clear();
+            while (ch != 0 && ch != '\n' && ch != '\r') {
+                text.push_back((uint8_t&)ch);
+                ch = Read();
+            }
+            text.push_back(0);
+            pTable->mChars.resize(off + text.size());
+            int n = EA::Text::GetCharacterAsUTF16(pTable->mChars.begin() + off, pTable->mChars.size() - off,
+                                                 (const char*)text.data(), text.size() - 1);
+            pTable->mChars[off + n] = 0;
+            pTable->mChars.eraseTail(pTable->mChars.begin() + off + n + 1, pTable->mChars.end());
+            {
+                const uint32_t id = curId;
+                pTable->mMap[id] = off;
+            }
+            lastId = curId;
+            curId = 0xffffffff;
+            state = kSkipWhitespace;
+            break;
+        }
+        case kSkipWhitespace:
+            while (ch != 0 && ((ch >= 9 && ch <= 13) || ch == ' '))
+                ch = Read();
+            if (ch != 0) {
+                if (ch == '#') {
+                    while (ch != 0 && ch != '\r' && ch != '\n')
+                        ch = Read();
+                } else {
+                    state = (curId != 0xffffffff);
+                }
+            }
+            break;
+        }
+    }
+    ok = true;
+}
+
 // @ 0x006b7430
 bool SP::cStringTableResourceFactory_s006b_6920::ReadResource(IKeyStream* pIn, StringTable* pTable, uint32_t arg3, uint32_t type)
 {
     char buffer[512];
     bool ok = false;
     if (type == 0x2fac0b6) {
-    IStreamSize* pSize = pIn->GetStream();
-    SPVector<uint16_t>& chars = pTable->mChars;
-    chars.reserve(pSize->GetSize() >> 1);
-    chars.clear();
-    SPVector<Pair8>& idMap = *(SPVector<Pair8>*)&pTable->mMap;
-    idMap.reserve(0x10);
-    idMap.clear();
+        IStreamSize* pSize = pIn->GetStream();
+        pTable->mChars.reserve(pSize->GetSize() >> 1);
+        pTable->mChars.clear();
+        SPVector<Pair8>& idMap = (SPVector<Pair8>&)pTable->mMap;
+        idMap.reserve(0x10);
+        idMap.clear();
 
-    mp_read_stream = pIn->GetStream();
-    m_bytes_to_read = mp_read_stream->GetSize();
-    mp_read_buffer = buffer;
-    m_pos = 0x200;
-    m_bytes_read = 0x200;
-    if (!mp_read_stream)
-        return false;
-    {
-    char ch = Read();
-    if (ch == (char)0xef) {
-        char b1 = Read();
-        char b2 = Read();
-        if (b1 != (char)0xbb || b2 != (char)0xbf) {
-            chars.clear();
+        mp_read_stream = pIn->GetStream();
+        m_bytes_to_read = mp_read_stream->GetSize();
+        mp_read_buffer = buffer;
+        m_pos = 0x200;
+        m_bytes_read = 0x200;
+        if (!mp_read_stream)
+            return false;
+        ParseText(pTable, ok);
+        if (!ok) {
+            pTable->mChars.clear();
             idMap.clear();
             return false;
         }
-        ch = Read();
-    }
-    {
-        struct TextVec : SPVector<uint8_t> { ~TextVec() { Free(mpBegin); } } text;
-        text.mpBegin = text.mpEnd = text.mpCapacity = 0;
-        text.reserve(20000);
-        uint32_t curId = 0xffffffff;
-        uint32_t lastId = 0xffffffff;
-        enum { kParseId = 0, kReadText = 1, kSkipWhitespace = 2 };
-        int state = 2;
-        while (ch != 0) {
-            switch (state) {
-            case kParseId:
-                if (ch == '0') {
-                    char c = Read();
-                    if (c != 'x' && c != 'X') {
-                        chars.clear();
-                        idMap.clear();
-                        return false;
-                    }
-                    curId = 0;
-                    ch = Read();
-                    for (int i = 0; i < 8; ++i) {
-                        if (!isxdigit((unsigned char)ch))
-                            break;
-                        curId <<= 4;
-                        if ((unsigned char)(ch - '0') <= 9)
-                            curId += ch - '0';
-                        else if ((unsigned char)(ch - 'a') <= 5)
-                            curId += ch - 'a' + 10;
-                        else if ((unsigned char)(ch - 'A') <= 5)
-                            curId += ch - 'A' + 10;
-                        ch = Read();
-                    }
-                } else {
-                    curId = lastId + 1;
-                }
-                state = 2;
-                break;
-            case kReadText: {
-                uint32_t off = chars.mpEnd - chars.mpBegin;
-                text.clear();
-                while (ch != 0 && ch != '\n' && ch != '\r') {
-                    if (text.mpEnd < text.mpCapacity) {
-                        if (text.mpEnd)
-                            *text.mpEnd = (uint8_t)ch;
-                        ++text.mpEnd;
-                    } else {
-                        text.insert(text.mpEnd, (uint8_t&)ch);
-                    }
-                    ch = Read();
-                }
-                uint8_t nul = 0;
-                if (text.mpEnd < text.mpCapacity) {
-                    if (text.mpEnd)
-                        *text.mpEnd = 0;
-                    ++text.mpEnd;
-                } else {
-                    text.insert(text.mpEnd, nul);
-                }
-                uint32_t len = text.mpEnd - text.mpBegin;
-                chars.resize(off + len);
-                int n = EA::Text::GetCharacterAsUTF16(chars.mpBegin + off,
-                                                     (chars.mpEnd - chars.mpBegin) - off,
-                                                     (const char*)text.mpBegin, len - 1);
-                chars.mpBegin[off + n] = 0;
-                chars.erase(chars.mpBegin + off + n + 1, chars.mpEnd);
-                pTable->mMap.operator[](curId) = off;
-                lastId = curId;
-                curId = 0xffffffff;
-                state = 2;
-                break;
-            }
-            case kSkipWhitespace:
-                while (ch != 0 && ((ch >= 9 && ch <= 13) || ch == ' '))
-                    ch = Read();
-                if (ch != 0) {
-                    if (ch == '#') {
-                        while (ch != '\r' && ch != '\n') {
-                            ch = Read();
-                            if (ch == 0)
-                                break;
-                        }
-                    } else {
-                        state = (curId != 0xffffffff);
-                    }
-                }
-                break;
-            }
-        }
-        ok = true;
-    }
-    }
     }
     return ok;
 }
@@ -926,67 +936,46 @@ int StrncpyUTF8ToUTF16(char*, unsigned int, const wchar_t*, int);   // 0x0093cf1
 } }
 // ---- items of slice s006b7880 end
 
-namespace SP {
-struct ByteVec_s006b7880 : SPVector<uint8_t> {
-    ByteVec_s006b7880() { mpBegin = mpEnd = mpCapacity = 0; }
-    ~ByteVec_s006b7880() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
-    void resize(unsigned n) {
-        unsigned sz = (unsigned)(mpEnd - mpBegin);
-        if (sz < n) {
-            insert(mpEnd, n - sz, 0);
-        } else {
-            uint8_t* first = mpBegin + n;
-            memcpy(first, mpEnd, 0);
-            mpEnd = first;
-        }
-    }
-};
-}
-
 // @ 0x006b7880
 bool __stdcall WriteResource(SP::StringTable* table, SP::Stream_s006b7880* stream, uint32_t a, uint32_t typeId)
 {
     bool ok = false;
     if (typeId == 0x2fac0b6u) {
         SP::Writer_s006b7880* w = stream->GetWriter();
-        SP::ByteVec_s006b7880 buf;
+        SP::SPByteVector buf;
         buf.reserve(0x400);
         int eolLen = (int)strlen(g_crlf);
-        char b[28];
-        b[0] = (char)0xef; b[1] = (char)0xbb; b[2] = (char)0xbf;
-        b[3] = 0; b[4] = 0; b[5] = 0; b[6] = 0; b[7] = 0;
-        b[8] = '\\'; b[9] = 'n'; b[10] = '0'; b[11] = 'x';
-        b[12] = '0'; b[13] = '1'; b[14] = '2'; b[15] = '3'; b[16] = '4'; b[17] = '5';
-        b[18] = '6'; b[19] = '7'; b[20] = '8'; b[21] = '9'; b[22] = 'A'; b[23] = 'B';
-        b[24] = 'C'; b[25] = 'D'; b[26] = 'E'; b[27] = 'F';
-        char* bom = b; char* esc = b + 8; char* px = b + 10; char* hex = b + 12;
-        w->Write(bom, 3);
-        uint32_t* end = (uint32_t*)table->mMap.mpEnd;
-        for (uint32_t* e = (uint32_t*)table->mMap.mpBegin; e != end; ) {
-            uint32_t* cur = e;
-            e += 2;
-            bom[0] = hex[*cur >> 28];
-            bom[1] = hex[(*cur >> 24) & 0xf];
-            bom[2] = hex[(*cur >> 20) & 0xf];
-            bom[3] = hex[(*cur >> 16) & 0xf];
-            bom[4] = hex[(*cur >> 12) & 0xf];
-            bom[5] = hex[(*cur >> 8) & 0xf];
-            bom[6] = hex[(*cur >> 4) & 0xf];
-            bom[7] = hex[*cur & 0xf];
-            w->Write(px, 2);
-            w->Write(bom, 8);
+        char hex[16] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F' };
+        // the UTF-8 byte order mark, then the digits of each id; behind them the escaped line break and the "0x" prefix
+        char digits[12] = { (char)0xef, (char)0xbb, (char)0xbf, 0, 0, 0, 0, 0, '\\', 'n', '0', 'x' };
+        char* escapedNewline = digits + 8;
+        char* hexPrefix = digits + 10;
+        w->Write(digits, 3);
+        for (SP::IdOffset* it = table->mMap.mpBegin, *end = table->mMap.mpEnd; it != end; ) {
+            const SP::IdOffset& entry = *it++;
+            digits[0] = hex[entry.id >> 28];
+            digits[1] = hex[(entry.id >> 24) & 0xf];
+            digits[2] = hex[(entry.id >> 20) & 0xf];
+            digits[3] = hex[(entry.id >> 16) & 0xf];
+            digits[4] = hex[(entry.id >> 12) & 0xf];
+            digits[5] = hex[(entry.id >> 8) & 0xf];
+            digits[6] = hex[(entry.id >> 4) & 0xf];
+            digits[7] = hex[entry.id & 0xf];
+            w->Write(hexPrefix, 2);
+            w->Write(digits, 8);
             w->Write(g_crlf, eolLen);
-            const wchar_t* str = (const wchar_t*)(table->mChars.mpBegin + cur[1]);
+            const wchar_t* str = (const wchar_t*)(table->mChars.mpBegin + entry.offset);
             int n = (int)wcslen(str);
-            buf.resize((unsigned)((n * 3 + 3) * 2));
-            int size = (int)(buf.mpEnd - buf.mpBegin);
-            if (EA::Text::StrncpyUTF8ToUTF16((char*)buf.mpBegin, size, str, n) != 0) {
+            const uint32_t need = (n * 3 + 3) * 2;
+            buf.resize(need);
+            const int size = (int)buf.size();
+            if (EA::Text::StrncpyUTF8ToUTF16((char*)buf.data(), size, str, n) != 0) {
                 int start = 0;
                 int i = 0;
                 while (i < size) {
-                    while (i < size && buf.mpBegin[i] != '\n') i++;
-                    if (i - start > 0) w->Write(buf.mpBegin + start, i - start);
-                    if (i < size && buf.mpBegin[i] == '\n') w->Write(esc, 2);
+                    while (i < size && buf[i] != '\n') i++;
+                    if (i - start > 0) w->Write(&buf[start], i - start);
+                    if (i < size && buf[i] == '\n') w->Write(escapedNewline, 2);
                     i++;
                     start = i;
                 }

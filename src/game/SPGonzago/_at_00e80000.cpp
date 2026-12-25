@@ -250,39 +250,36 @@ void __cdecl FUN_00e85190()
     ((cUIElement_s0081_2d90*)pElement)->FUN_00812d90();
 }
 
-extern const float kJacobiEps = 1e-05f;                // 0x013f89bc
 extern "C" const Matrix3 kIdentity3_16c4590;              // 0x016c4590
 
 // @ 0x00e851c0
+// Rotates rows 0 and 1 until the upper-left 2x2 block of `diagonal` is symmetric, and applies the same
+// rotation to `eigenvectors`. The two rows swap roles on every sweep.
 void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal)
 {
   eigenvectors = kIdentity3_16c4590;
   diagonal = m;
-  float* __restrict a = &diagonal.r[0].x;
-  float* __restrict e = &eigenvectors.r[0].x;
-  for (int i = 0; i < 10; ++i) {
-    int p = (i + 1) % 2;
+  float* diag = &diagonal.r[0].x;
+  float* vecs = &eigenvectors.r[0].x;
+  for (int sweep = 0; sweep < 10; ++sweep) {
+    int p = (sweep + 1) % 2;
     int q = (p + 1) % 2;
-    float d = a[3 * p + q] - a[3 * q + p];
-    float t = a[4 * q] + a[4 * p];
-    float len2 = t * t + d * d;
-    if (len2 == 0.0f)
+    float skew = diag[3 * p + q] - diag[3 * q + p];
+    float trace = diag[4 * q] + diag[4 * p];
+    float lengthSquared = trace * trace + skew * skew;
+    if (lengthSquared == 0.0f)
       break;
-    float eps = kJacobiEps;
-    if (fabsf(d) <= fabsf(t) * eps && i > 0)
+    if (fabsf(skew) <= fabsf(trace) * 1e-05f && sweep > 0)
       break;
-    float inv = (float)(1.0 / sqrt((double)len2));
+    float invLength = (float)(1.0 / sqrt((double)lengthSquared));
     for (int k = 0; k < 2; ++k) {
-      float x = a[3 * p + k];
-      float y = a[3 * q + k];
-      a[3 * q + k] = (y * t + x * d) * inv;
-      a[3 * p + k] = (x * t - y * d) * inv;
-    }
-    for (int k = 0; k < 2; ++k) {
-      float x = e[3 * p + k];
-      float y = e[3 * q + k];
-      e[3 * q + k] = (y * t + x * d) * inv;
-      e[3 * p + k] = (x * t - y * d) * inv;
+      float rotated = diag[3 * p + k] * trace - diag[3 * q + k] * skew;
+      diag[3 * q + k] = (diag[3 * p + k] * skew + diag[3 * q + k] * trace) * invLength;
+      diag[3 * p + k] = rotated * invLength;
+
+      rotated = vecs[3 * p + k] * trace - vecs[3 * q + k] * skew;
+      vecs[3 * q + k] = (vecs[3 * p + k] * skew + vecs[3 * q + k] * trace) * invLength;
+      vecs[3 * p + k] = rotated * invLength;
     }
   }
 }
@@ -542,17 +539,13 @@ extern "C" void FUN_00e86b60() throw(...)
 }
 
 // @ 0x00e86bb0
+// Smallest sphere that encloses the spheres (a, ra) and (b, rb).
 void FUN_00e86bb0(const Vector3_s00e8_5dc0* a, float ra, const Vector3_s00e8_5dc0* b, float rb, Vector3_s00e8_5dc0* out, float* outRadius)
 {
-  float delta[3];
-  delta[0] = b->x - a->x;
-  delta[1] = b->y - a->y;
-  delta[2] = b->z - a->z;
-  float sq = (delta[0] * delta[0] + delta[1] * delta[1]) + delta[2] * delta[2];
-  float dist = sqrtf(sq);
-  float sum = dist + ra;
+  Vector3_s00e8_5dc0 delta = *b - *a;
+  float dist = sqrtf(delta.z * delta.z + delta.y * delta.y + delta.x * delta.x);
 
-  if (sum < rb) {
+  if (dist + ra < rb) {
     *out = *b;
     *outRadius = rb;
     return;
@@ -563,28 +556,20 @@ void FUN_00e86bb0(const Vector3_s00e8_5dc0* a, float ra, const Vector3_s00e8_5dc
     return;
   }
 
-  *outRadius = (sum + rb) * 0.5f;
+  *outRadius = (dist + ra + rb) * 0.5f;
   if (dist < 1.5258789e-05f) {
-    float mx = a->x + b->x;
-    float my = a->y + b->y;
-    float mz = a->z + b->z;
-    out->x = mx * 0.5f;
-    out->y = my * 0.5f;
-    out->z = mz * 0.5f;
+    Vector3_s00e8_5dc0 center = (*a + *b) * 0.5f;
+    out->x = center.x;
+    out->y = center.y;
+    out->z = center.z;
     return;
   }
 
-  float inv = 1.0f / dist;
-  float d = rb - ra;
-  float cx = a->x + b->x;
-  float cy = a->y + b->y;
-  float cz = a->z + b->z;
-  float tx = (inv * delta[0]) * d;
-  float ty = (inv * delta[1]) * d;
-  float tz = (inv * delta[2]) * d;
-  out->x = (cx + tx) * 0.5f;
-  out->y = (cy + ty) * 0.5f;
-  out->z = (cz + tz) * 0.5f;
+  Vector3_s00e8_5dc0 direction = delta * (1.0f / dist);
+  Vector3_s00e8_5dc0 center = (*a + *b + direction * (rb - ra)) * 0.5f;
+  out->x = center.x;
+  out->y = center.y;
+  out->z = center.z;
 }
 
 // @ 0x00e86d40

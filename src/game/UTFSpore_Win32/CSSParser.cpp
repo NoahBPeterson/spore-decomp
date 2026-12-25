@@ -2645,13 +2645,17 @@ struct SelectorList5 {
     Selector5* mpFirst;
     Selector5* mpLast;
     void AppendInline(Selector5* p) {
-        if (mpLast) { mpLast->mpNext = p; mpLast = p; }
-        else { mpFirst = p; mpLast = p; }
+        if (mpLast)
+            mpLast->mpNext = p;
+        else
+            mpFirst = p;
+        mpLast = p;
     }
     void swap(SelectorList5& o) {
-        Selector5* t = mpFirst; mpFirst = o.mpFirst; o.mpFirst = t;
-        t = mpLast; mpLast = o.mpLast; o.mpLast = t;
+        SwapSelector(mpFirst, o.mpFirst);
+        SwapSelector(mpLast, o.mpLast);
     }
+    static __forceinline void SwapSelector(Selector5*& a, Selector5*& b) { Selector5* t = a; a = b; b = t; }
 };
 
 struct Property5 { virtual void Apply(void*) {} Property5* mpNext; };
@@ -2761,6 +2765,21 @@ public:
     __forceinline bool MatchLength(Length5* pLength) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchLength(SameLayout<EA::XHTML::Style::Length>(pLength)); }
     __forceinline bool ParseSimpleSelector(SelectorList5* pList) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->ParseSimpleSelector(SameLayout<EA::XHTML::Style::SelectorList>(pList)); }
     void Consume() { mTokenValue.swap(mReader.mMatchText); Advance(); }
+    __forceinline bool TakeToken(int token)
+    {
+        if (mToken == token) {
+            Consume();
+            return true;
+        }
+        return false;
+    }
+    __forceinline void SkipWhitespaceTokens()
+    {
+        while (mToken == 2) {  // TokenWS
+            mTokenValue.Empty();
+            Advance();
+        }
+    }
 
     wchar_t* mpSourceURI;
     Reader5 mReader;
@@ -2875,58 +2894,42 @@ bool Parser55::MatchColor(unsigned* pColor)
 bool Parser55::ParseSelector(SelectorList5* pList)
 {
     SkipSpace();
-    if (!ParseSimpleSelector(pList))
-        return false;
-
-    bool syntaxError = false;
-    for (;;) {
-        bool bSpace = false;
-        if (mToken == 2) {
-            do {
-                mTokenValue.Empty();
-                Advance();
-            } while (mToken == 2);
-            bSpace = true;
-        }
-
-        if (mToken == 0x15) {
-            Consume();
-            while (mToken == 2) {
-                mTokenValue.Empty();
-                Advance();
+    if (ParseSimpleSelector(pList)) {
+        for (;;) {
+            bool bSpace = false;
+            if (mToken == 2) {
+                bSpace = true;
+                SkipWhitespaceTokens();
             }
-            SelectorList5 child;
-            if (!ParseSimpleSelector(&child)) { syntaxError = true; break; }
-            child.swap(*pList);
-            pList->AppendInline(new (mAllocator) ChildSelector5(child.mpFirst));
-            continue;
-        }
 
-        if (mToken == 0x14) {
-            Consume();
-            while (mToken == 2) {
-                mTokenValue.Empty();
-                Advance();
+            if (TakeToken(0x15)) {  // '>'
+                SkipWhitespaceTokens();
+                SelectorList5 child;
+                if (!ParseSimpleSelector(&child)) {
+                    Error(0x23b000a);
+                    return false;
+                }
+                pList->swap(child);
+                pList->AppendInline(new (mAllocator) ChildSelector5(child.mpFirst));
+            } else if (TakeToken(0x14)) {  // '+': parsed, then dropped
+                SkipWhitespaceTokens();
+                SelectorList5 sibling;
+                if (!ParseSimpleSelector(&sibling)) {
+                    Error(0x23b000a);
+                    return false;
+                }
+            } else {
+                if (!bSpace)
+                    return true;
+                SelectorList5 descendant;
+                if (!ParseSimpleSelector(&descendant))
+                    return true;
+                pList->swap(descendant);
+                pList->AppendInline(new (mAllocator) DescendantSelector5(descendant.mpFirst));
             }
-            SelectorList5 sibling;
-            if (!ParseSimpleSelector(&sibling)) { syntaxError = true; break; }
-            continue;
         }
-
-        if (!bSpace)
-            break;
-
-        SelectorList5 descendant;
-        if (!ParseSimpleSelector(&descendant))
-            break;
-        descendant.swap(*pList);
-        pList->AppendInline(new (mAllocator) DescendantSelector5(descendant.mpFirst));
     }
-    if (syntaxError) {
-        Error(0x23b000a);
-        return false;
-    }
-    return true;
+    return false;
 }
 
 // @ 0x008f61f0
@@ -3089,10 +3092,9 @@ struct String2 {
     wchar_t* mpCapacity;
     void*    mpAllocName;
     void swap(String2& x) {
-        wchar_t* t;
-        t = mpBegin;    mpBegin = x.mpBegin;       x.mpBegin = t;
-        t = mpEnd;      mpEnd = x.mpEnd;           x.mpEnd = t;
-        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
+        EA::XHTML::Style::SwapPtr(mpBegin, x.mpBegin);
+        EA::XHTML::Style::SwapPtr(mpEnd, x.mpEnd);
+        EA::XHTML::Style::SwapPtr(mpCapacity, x.mpCapacity);
     }
     void Empty() {
         if (mpBegin != mpEnd) {
@@ -3138,7 +3140,7 @@ public:
     __forceinline bool MatchSymbolBgRepeat(const void* pTable, float* pValue) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchSymbolBackgroundRepeat(SameLayout<const EA::XHTML::Style::SymbolEntry>(pTable), pValue); }
     bool MatchSymbolVAlign(const void* pTable, unsigned* pValue);
     bool MatchSymbolWeight(const void* pTable, unsigned* pValue);
-    bool MatchSymbolSize(const void* pTable, Length2* pValue);
+    bool MatchSymbolSize(const void* pTable, unsigned* pValue);
     bool MatchSymbolFontSize(const void* pTable, unsigned* pValue);
     __forceinline void ParseFontFamily(PropertyList2* pList) { SameLayout<EA::XHTML::Style::CSSParser>(this)->ParseFontFamily(SameLayout<EA::XHTML::Style::PropertyList>(pList)); }
     __forceinline bool ParseBackgroundImage(PropertyList2* pList) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->ParseBackgroundImage(SameLayout<EA::XHTML::Style::PropertyList>(pList)); }
@@ -3195,11 +3197,14 @@ bool Parser2::ParseStretch(PropertyList2* pList)
 // @ 0x008f66a0
 void Parser2::ParseFont(PropertyList2* pList)
 {
-    unsigned style;
-    if (MatchSymbolWeight(gTableFontStyle, &style)) {
-        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2700), style));
-        SkipSpace();
+    {   // font-style
+        unsigned style;
+        if (MatchSymbolWeight(gTableFontStyle, &style)) {
+            pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2700), style));
+            SkipSpace();
+        }
     }
+    // font-variant
     if (mToken == 3 && wcscmp(L"normal", mReader.mMatchText.mpBegin) == 0) {
         Advance();
         pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2720), 0));
@@ -3208,35 +3213,37 @@ void Parser2::ParseFont(PropertyList2* pList)
         pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2720), 1));
         SkipSpace();
     }
-    unsigned weight;
-    Length2 len;
-    len.mValue = 0.0f;
-    len.mUnits = 0;
-    if (MatchSymbolSize(gTableFontWeight, &len)) {
-        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<int>(&EA::XHTML::Style::StyleState::SetFontWeight)), len.mUnits));
-    } else {
-        bool hasLength = MatchLength(&len);
-        if (hasLength && len.mUnits == 0) {
-            pList->Add(CreatePropertyFunc_f2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<float>(&EA::XHTML::Style::StyleState::SetFontWeight)), len.mValue));
-            SkipSpace();
-        } else if (!hasLength) {
-            SkipSpace();
+    {   // font-weight, then font-size: a length with a unit is already the size
+        unsigned symbol;
+        Length2 len(0.0f, 0);
+        bool hasSize = false;
+        if (MatchSymbolSize(gTableFontWeight, &symbol)) {
+            pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<int>(&EA::XHTML::Style::StyleState::SetFontWeight)), symbol));
+        } else if (MatchLength(&len)) {
+            if (len.mUnits == 0) {
+                pList->Add(CreatePropertyFunc_f2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<float>(&EA::XHTML::Style::StyleState::SetFontWeight)), len.mValue));
+            } else {
+                pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length>(&EA::XHTML::Style::StyleState::SetFontSize)), len));
+                hasSize = true;
+            }
         }
-        if (MatchLength(&len)) {
-            pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length>(&EA::XHTML::Style::StyleState::SetFontSize)), len));
-        } else {
-            if (MatchSymbolFontSize(gTableFontSize, &weight))
-                pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008fb8a0), weight));
+        if (!hasSize) {
+            SkipSpace();
+            if (MatchLength(&len))
+                pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length>(&EA::XHTML::Style::StyleState::SetFontSize)), len));
+            else if (MatchSymbolFontSize(gTableFontSize, &symbol))
+                pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008fb8a0), symbol));
             else
                 Error(0x23b0022);
         }
     }
     SkipSpace();
-    if (mToken == 0x17) {
+    if (mToken == 0x17) {  // '/' line-height
         mTokenValue.swap(mReader.mMatchText);
         Advance();
-        if (MatchLength(&len))
-            pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2990), len));
+        Length2 height(0.0f, 0);
+        if (MatchLength(&height))
+            pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2990), height));
         else
             Error(0x23b0022);
     }
@@ -4039,6 +4046,12 @@ struct String85 {
         SwapPtr85(mpEnd, x.mpEnd);
         SwapPtr85(mpCapacity, x.mpCapacity);
     }
+    void SetEmpty()
+    {
+        mpBegin = (wchar16*)::gEmptyString16;
+        mpEnd = (wchar16*)::gEmptyString16;
+        mpCapacity = (wchar16*)::gEmptyString16 + 1;
+    }
     void Empty() {
         if (mpBegin != mpEnd) {
             *mpBegin = 0;
@@ -4050,6 +4063,17 @@ struct String85 {
 struct Property85 { void* mpVptr; Property85* mpNext; };
 struct PropertyList85 {
     PropertyList85() : mpFirst(0) {}
+    // puts every property of the other list in front of this one
+    void Prepend(const PropertyList85& list)
+    {
+        if (list.mpFirst != 0) {
+            Property85* last = 0;
+            for (Property85* p = list.mpFirst; p != 0; p = p->mpNext)
+                last = p;
+            last->mpNext = mpFirst;
+            mpFirst = list.mpFirst;
+        }
+    }
     Property85* mpFirst;
 };
 
@@ -4065,10 +4089,35 @@ struct CharStream85 {
 
 class Parser85 {
 public:
-    bool ParseProperty85(PropertyList85* pList);
+    __declspec(noalias) bool ParseProperty85(PropertyList85* pList);  // 0x008f8d50: does not keep the list
     __declspec(noinline) bool ParsePropertyCollection(void* pRule);
     __forceinline char SkipSpace() { return SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipSpace(); }
     __forceinline void Error(unsigned int nCode) { SameLayout<EA::XHTML::Style::CSSParser>(this)->Error(AsPointer(nCode)); }
+    // the token tests of retail: inlined here, a call (Fn8f4360) at the last use
+    __forceinline bool TakeToken(int token)
+    {
+        if (mToken == token) {
+            mTokenValue.swap(mReader.mMatchText);
+            Advance();
+            return true;
+        }
+        return false;
+    }
+    __forceinline bool TakeIdent(const wchar16* pIdent)
+    {
+        if (mToken == 3 && wcscmp(pIdent, mReader.mMatchText.mpBegin) == 0) {  // TokenIdent
+            Advance();
+            return true;
+        }
+        return false;
+    }
+    __forceinline void SkipWhitespaceTokens()
+    {
+        while (mToken == 2) {  // TokenWS
+            mTokenValue.Empty();
+            Advance();
+        }
+    }
     __forceinline void Fn8f42d0() { SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipDeclaration(); }
     __forceinline char Fn8f4360(int token) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchToken(token); }
     __forceinline void Advance() { SameLayout<EA::XHTML::Style::CSSParser>(this)->Advance(); }
@@ -4089,55 +4138,30 @@ public:
 // @ 0x008f8e00
 bool Parser85::ParsePropertyCollection(void* pRule)
 {
-    Property85** ppHeads = (Property85**)pRule;
+    PropertyList85* pLists = (PropertyList85*)pRule;  // normal, then !important
     SkipSpace();
-    if (mToken == 0x0d) {  // TokenOpenBrace
-        mTokenValue.swap(mReader.mMatchText);
-        Advance();
-        for (;;) {
-            while (mToken == 2) {  // TokenWS
-                mTokenValue.Empty();
-                Advance();
-            }
-            if (mToken == 0x0e) {  // TokenCloseBrace
-                mTokenValue.swap(mReader.mMatchText);
-                Advance();
+    if (!TakeToken(0x0d)) {  // TokenOpenBrace
+        Error(0x23b000c);
+        return false;
+    }
+    for (;;) {
+        SkipWhitespaceTokens();
+        if (TakeToken(0x0e))  // TokenCloseBrace
+            return true;
+        PropertyList85 list;
+        int important = 0;
+        ParseProperty85(&list);
+        if (TakeToken(8) && TakeIdent(gImportant))  // TokenExclamation
+            important = 1;
+        pLists[important].Prepend(list);
+        SkipWhitespaceTokens();
+        if (!TakeToken(0x0a)) {  // TokenSemicolon
+            if (Fn8f4360(0x0e))
                 return true;
-            }
-            PropertyList85 list;
-            int sep = 0;
-            ParseProperty85(&list);
-            if (mToken == 8) {  // TokenExclamation
-                mTokenValue.swap(mReader.mMatchText);
-                Advance();
-                if (mToken == 3 && wcscmp((const wchar16*)gImportant, mReader.mMatchText.mpBegin) == 0) {
-                    Advance();
-                    sep = 1;
-                }
-            }
-            if (list.mpFirst != 0) {
-                Property85* p = list.mpFirst;
-                while (p->mpNext != 0)
-                    p = p->mpNext;
-                p->mpNext = ppHeads[sep];
-                ppHeads[sep] = list.mpFirst;
-            }
-            while (mToken == 2) {
-                mTokenValue.Empty();
-                Advance();
-            }
-            if (mToken != 0x0a) {  // TokenSemicolon
-                if (Fn8f4360(0x0e))
-                    return true;
-                Error(0x23b000b);
-                return false;
-            }
-            mTokenValue.swap(mReader.mMatchText);
-            Advance();
+            Error(0x23b000b);
+            return false;
         }
     }
-    Error(0x23b000c);
-    return false;
 }
 
 // @ 0x008f9000
@@ -4147,19 +4171,13 @@ bool ParsePropertyCollectionFrom(wchar16* pSource, void* pAllocator,
     Parser85 parser;
     parser.mpSourceURI = 0;
     parser.mReader.Fn8f38b0(pSource);
-    void* gs = (void*)((wchar16*)::gEmptyString16);
-    void* ge = (void*)&reinterpret_cast<wchar16&>(::gEmptyString16);
-    parser.mTokenValue.mpBegin = (wchar16*)gs;
-    parser.mTokenValue.mpEnd = (wchar16*)gs;
-    parser.mConvertedText.mpBegin = (wchar16*)gs;
-    parser.mConvertedText.mpEnd = (wchar16*)gs;
-    parser.mTokenValue.mpCapacity = (wchar16*)ge;
-    parser.mConvertedText.mpCapacity = (wchar16*)ge;
     parser.mToken = 0;
     parser.mTokenLine = 0;
     parser.mTokenLineStart = 0;
     parser.mTokenPos = 0;
+    parser.mTokenValue.SetEmpty();
     parser.mAllocator = pAllocator;
+    parser.mConvertedText.SetEmpty();
     parser.mDefaultUnits = Unit_Number85;
     parser.mpErrorListener = pErrorListener;
     parser.Advance();
@@ -4170,37 +4188,16 @@ bool ParsePropertyCollectionFrom(wchar16* pSource, void* pAllocator,
             Fn8e2ed0(&parser);
             return false;
         }
-        while (parser.mToken == 2) {
-            parser.mTokenValue.Empty();
-            parser.Advance();
-        }
+        parser.SkipWhitespaceTokens();
         PropertyList85 list;
-        int sep = 0;
+        int important = 0;
         parser.ParseProperty85(&list);
-        if (parser.mToken == 8) {
-            parser.mTokenValue.swap(parser.mReader.mMatchText);
-            parser.Advance();
-            if (parser.mToken == 3 &&
-                wcscmp((const wchar16*)gImportant, parser.mReader.mMatchText.mpBegin) == 0) {
-                parser.Advance();
-                sep = 1;
-            }
-        }
-        if (list.mpFirst != 0) {
-            Property85* p = list.mpFirst;
-            while (p->mpNext != 0)
-                p = p->mpNext;
-            p->mpNext = ppHeads[sep];
-            ppHeads[sep] = list.mpFirst;
-        }
-        while (parser.mToken == 2) {
-            parser.mTokenValue.Empty();
-            parser.Advance();
-        }
-        if (parser.mToken != 0x0a)
+        if (parser.TakeToken(8) && parser.TakeIdent(gImportant))
+            important = 1;
+        ((PropertyList85*)ppHeads)[important].Prepend(list);
+        parser.SkipWhitespaceTokens();
+        if (!parser.TakeToken(0x0a))
             break;
-        parser.mTokenValue.swap(parser.mReader.mMatchText);
-        parser.Advance();
     }
     Fn8e2ed0(&parser);
     return true;

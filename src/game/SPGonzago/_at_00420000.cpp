@@ -15,6 +15,7 @@
 #include "SP/StrWriter.h"
 #include "SP/cJob.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Messaging/MessageBasic.h"
 #include "EA/Messaging/Server.h"
 #include "SP/EditorUtils/ExportContainers.h"
 #include "SP/PropertyHelpers.h"
@@ -1303,13 +1304,22 @@ struct C_004c2100_s0042bfa0 {
 struct Variant_s0042_84d0 {
     uint32_t data[4]; uint16_t flags; uint16_t type;
     Variant_s0042_84d0() : flags(0), type(0) {}
-    inline Variant_s0042_84d0(const bool* v);
+    inline Variant_s0042_84d0(const bool& value);
+    inline Variant_s0042_84d0(uint16_t typeId, uint16_t valueFlags, const void* elements, uint32_t elementSize, uint32_t elementCount, bool construct);
     ~Variant_s0042_84d0() { if (flags & 4) ((EA::Variant*)this)->Destruct(false); }
 };
-static const bool kTrue_s0042_84d0 = true;
-inline Variant_s0042_84d0::Variant_s0042_84d0(const bool* v)
+inline Variant_s0042_84d0::Variant_s0042_84d0(const bool& value) : flags(0), type(0)
 {
-    flags = 0; type = 0; type = 1; flags = 2; ((EA::Variant*)this)->operator=(*v);
+    type = EA::Variant::kTypeBool;
+    flags = EA::Variant::kfInvariant;
+    *(EA::Variant*)this = value;
+}
+inline Variant_s0042_84d0::Variant_s0042_84d0(uint16_t typeId, uint16_t valueFlags, const void* elements, uint32_t elementSize, uint32_t elementCount, bool construct) : flags(0), type(0)
+{
+    if (construct)
+        ((EA::Variant*)this)->Construct(typeId, valueFlags | EA::Variant::kfCArray | EA::Variant::kfConstruct, elements, elementSize, elementCount);
+    else
+        ((EA::Variant*)this)->Construct(typeId, valueFlags | EA::Variant::kfRawPointer, elements, elementSize, elementCount);
 }
 struct HandlerBaseA { virtual void a(); };
 struct HandlerBaseB { virtual void b(); };
@@ -1343,22 +1353,26 @@ struct IPropertySource : IRef {
     virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual IPropertyInfo* GetInfo(uint32_t id);
 };
-struct ParamEntry_s0042_84d0 { uint32_t value; uint32_t tag; };
-struct ParamBlock_s0042_84d0 {
-    ParamEntry_s0042_84d0 entry[5]; uint32_t id; uint32_t tail;
-    ParamBlock_s0042_84d0() { id = 0xF62DEF; }
-    inline void SetParam(int index, uint32_t v) { entry[index].value = v; }
-};
 struct MessageRoot_s0042_84d0 { uint32_t rootField; MessageRoot_s0042_84d0(); virtual void r0(); };  // 0x0040fd50
 struct BehaviorMessageBase_s0042_84d0 : MessageRoot_s0042_84d0 { virtual void r1(); };
-struct ParamMessage_s0042_84d0 : ParamBlock_s0042_84d0, BehaviorMessageBase_s0042_84d0 {
+struct ParamMessage_s0042_84d0 : EA::Messaging::MessageBasic<5>, BehaviorMessageBase_s0042_84d0 {
     uint32_t extra;
-    ParamMessage_s0042_84d0() { extra = 0; }
+    ParamMessage_s0042_84d0(uint32_t id) : EA::Messaging::MessageBasic<5>(id) { extra = 0; }
+    inline ~ParamMessage_s0042_84d0();
     virtual void r2();
 };
+// 0x00421cf0 (SlotMessage::Destruct): releases the parameters whose bit in `extra` says they hold a counted object
+inline ParamMessage_s0042_84d0::~ParamMessage_s0042_84d0()
+{
+    for (int i = 0; i < 32; ++i) {
+        if (((1 << i) & extra) && mData[i].mpVoid)
+            ((IRef*)mData[i].mpVoid)->Release();
+    }
+}
 static const uint32_t kBehaviorMsgId_s0042_84d0 = 0xF62DEF;
-inline uint32_t SetByte1(uint32_t v, unsigned char b)
-{ v = ((b & 0xFF) << 8) | (v & 0xFFFF00FF); return v; }
+struct GroupTypeBits { uint32_t mLow : 8; uint32_t mType : 8; uint32_t mHigh : 16; };
+inline uint32_t SetGroupType(uint32_t groupId, uint32_t type)
+{ ((GroupTypeBits&)groupId).mType = type; return groupId; }
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, uint32_t);
 #pragma intrinsic(memcpy)
 inline uint32_t* MoveBackward_s0042_81d0(uint32_t* first, uint32_t* last, uint32_t* result)
@@ -4126,45 +4140,39 @@ void __cdecl CallHandlerD(int arg, HandlerD* obj)
 // @ 0x004284d0
 bool __thiscall HandlerD::ProcessCurrentPart(int)
 {
-    Ref<IPropertyList> list;
-    Ref<IPropertySource> source;
-    uint32_t key = SetByte1(mKind, 0x71);
+    Ref<IPropertyList> properties;
+    Ref<IPropertySource> sourceList;
+    uint32_t groupID = SetGroupType(mKind, 0x71);
 
-    if (SP::PropertyManager()->GetPropertyList(mObject, mKind, (SP::cPropertyList **)list.Out())) {
-        if (SP::PropertyManager()->GetPropertyList(mObject, key, (SP::cPropertyList **)source.Out())) {
-            IPropertyInfo* info = source->GetInfo(0xF9EFBB);
-            if (info->type == 0x20)
-                list->SetProperty(0xF9EFC1, info);
-            bool one = true;
-            list->SetProperty(0x3704E56, &Variant_s0042_84d0(&one));
-            int count;
-            int* data;
-            if (!SP::GetPropertyAsInt32Array((const SP::cPropertyList *)list.operator->(), 0x60CBBEF, &count, &data)) {
-                count = 0;
-                data = 0;
+    if (SP::PropertyManager()->GetPropertyList(mObject, mKind, (SP::cPropertyList **)properties.Out())) {
+        if (SP::PropertyManager()->GetPropertyList(mObject, groupID, (SP::cPropertyList **)sourceList.Out())) {
+            IPropertyInfo* keyProperty = sourceList->GetInfo(0xF9EFBB);
+            if (keyProperty->type == 0x20)
+                properties->SetProperty(0xF9EFC1, keyProperty);
+            properties->SetProperty(0x3704E56, &Variant_s0042_84d0(true));
+            int num;
+            int* pData;
+            if (!SP::GetPropertyAsInt32Array((const SP::cPropertyList *)properties.operator->(), 0x60CBBEF, &num, &pData)) {
+                num = 0;
+                pData = 0;
             }
-            if (count > 5)
-                count = 5;
-            uint32_t arr[6];
+            if (num > 5)
+                num = 5;
+            uint32_t padded[6];
             uint i;
-            for (i = 0; (int)i < count; ++i)
-                arr[i] = data[i];
+            for (i = 0; (int)i < num; ++i)
+                padded[i] = pData[i];
             for (; i < 6; ++i)
-                arr[i] = 0xFFFFFFFF;
-            arr[5] = arr[0];
-            Variant_s0042_84d0 arrVar;
-            if (kTrue_s0042_84d0)
-                ((EA::Variant*)&arrVar)->Construct(9, (uint16_t)0x80 | 0x10 | 8, arr, 4, 6);
-            else
-                ((EA::Variant*)&arrVar)->Construct(9, (uint16_t)0x80 | 0x20, arr, 4, 6);
-            list->SetProperty(0x60CBBEF, &arrVar);
+                padded[i] = 0xFFFFFFFF;
+            padded[5] = padded[0];
+            Variant_s0042_84d0 arrayValue(EA::Variant::kTypeInt32, 0x80, padded, 4, 6, true);
+            properties->SetProperty(0x60CBBEF, &arrayValue);
 
-            ParamMessage_s0042_84d0 msg;
-            msg.SetParam(0, 0xB1B104);
-            msg.SetParam(1, mKind);
-            msg.SetParam(2, mObject);
-            SP::MessageServer()->MessageSend(kBehaviorMsgId_s0042_84d0, &msg, 0);
-            ((SlotMessage*)(&msg))->Destruct();
+            ParamMessage_s0042_84d0 message(kBehaviorMsgId_s0042_84d0);
+            message.SetUint32(0, 0xB1B104);
+            message.SetUint32(1, mKind);
+            message.SetUint32(2, mObject);
+            SP::MessageServer()->MessageSend(kBehaviorMsgId_s0042_84d0, &message, 0);
         }
     }
     return true;
@@ -4495,50 +4503,102 @@ inline void DoFree(RefPtr_ab80* p, uint32_t n)
 { if (p && ((uint32_t*)p)[-1]) FreeBlock(p, n * sizeof(RefPtr_ab80)); }
 }  // namespace rp_42aeb0
 
-struct Elem12_ab80 { uint32_t key, b, c; };
-struct Less_ab80 { char c; };
-inline bool LessCmp_ab80(const Elem12_ab80& a, const Elem12_ab80& b) { return a.key < b.key; }
-void __cdecl PartialSort(Elem12_ab80* first, Elem12_ab80* last, Elem12_ab80* last2, Less_ab80 cmp);  // 0x0042dd80
-inline const Elem12_ab80* MedianOf3_ab80(const Elem12_ab80* a, const Elem12_ab80* b, const Elem12_ab80* c, Less_ab80 cmp)
-{
-    if (LessCmp_ab80(*a, *b))
-    {
-        if (LessCmp_ab80(*b, *c)) return b;
-        else if (LessCmp_ab80(*a, *c)) return c;
-        else return a;
-    }
-    else if (LessCmp_ab80(*a, *c)) return a;
-    else if (LessCmp_ab80(*b, *c)) return c;
-    else return b;
-}
-inline Elem12_ab80* Partition_ab80(Elem12_ab80* first, Elem12_ab80* last, Elem12_ab80 pivot, Less_ab80 cmp)
-{
-    for (;; ++first)
-    {
-        while (LessCmp_ab80(*first, pivot)) ++first;
-        --last;
-        while (LessCmp_ab80(pivot, *last)) --last;
-        if (!(first < last)) return first;
-        Elem12_ab80 t = *first; *first = *last; *last = t;
-    }
-}
-void __cdecl IntroSortLoop_ab80(Elem12_ab80* first, Elem12_ab80* last, int depthLimit, Less_ab80 cmp);
-// @ 0x0042b2d0
-void __cdecl IntroSortLoop_ab80(Elem12_ab80* first, Elem12_ab80* last, int depthLimit, Less_ab80 cmp)
-{
-    while (((last - first) > 28) && (depthLimit > 0))
-    {
-        Less_ab80 c1 = cmp;
-        const Elem12_ab80* mid = MedianOf3_ab80(first, first + (last - first) / 2, last - 1, c1);
-        Elem12_ab80* cut = Partition_ab80(first, last, *mid, cmp);
-        --depthLimit;
-        IntroSortLoop_ab80(cut, last, depthLimit, cmp);
-        last = cut;
-    }
-    if (depthLimit == 0)
-        PartialSort(first, last, last, cmp);
-}
 }  // namespace mig_42ab80
+
+// eastl::make_heap and adjust_heap over the same 12-byte records (defined further down)
+namespace mig_s0042e860 {
+struct HeapRec_s0042e860 { uint32_t mKey, mA, mB; };
+struct HeapLessFn_s0042e860 { bool operator()(const HeapRec_s0042e860& a, const HeapRec_s0042e860& b) const { return a.mKey < b.mKey; } };
+void __cdecl MakeHeap(HeapRec_s0042e860* first, HeapRec_s0042e860* last, HeapLessFn_s0042e860 cmp);   // 0x0042EDD0
+void __cdecl AdjustHeap(HeapRec_s0042e860* first, int top, int len, int hole, HeapRec_s0042e860 value, HeapLessFn_s0042e860 cmp);  // 0x0042EE60
+}  // namespace mig_s0042e860
+
+// EASTL's sort helpers (eastl::median, get_partition, sort_heap, partial_sort) for SortEntry
+namespace mig_s0042b2d0 {
+const int kQuickSortLimit = 28;
+
+inline const SortEntry& median(const SortEntry& a, const SortEntry& b, const SortEntry& c, SortLess compare)
+{
+    if (compare(a.key, b.key)) {
+        if (compare(b.key, c.key))
+            return b;
+        else if (compare(a.key, c.key))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a.key, c.key))
+        return a;
+    else if (compare(b.key, c.key))
+        return c;
+    return b;
+}
+
+inline SortEntry* get_partition(SortEntry* first, SortEntry* last, SortEntry pivotValue, SortLess compare)
+{
+    for (;; ++first) {
+        while (compare(first->key, pivotValue.key))
+            ++first;
+        --last;
+        while (compare(pivotValue.key, last->key))
+            --last;
+        if (first >= last)
+            return first;
+        SortEntry temp = *first;
+        *first = *last;
+        *last = temp;
+    }
+}
+
+inline void make_heap(SortEntry* first, SortEntry* last)
+{
+    using namespace mig_s0042e860;
+    MakeHeap((HeapRec_s0042e860*)first, (HeapRec_s0042e860*)last, HeapLessFn_s0042e860());
+}
+
+inline void adjust_heap(SortEntry* first, int heapSize, const SortEntry& value)
+{
+    using namespace mig_s0042e860;
+    AdjustHeap((HeapRec_s0042e860*)first, 0, heapSize, 0, (const HeapRec_s0042e860&)value, HeapLessFn_s0042e860());
+}
+
+inline void sort_heap(SortEntry* first, SortEntry* last, SortLess compare)
+{
+    for (; (last - first) > 1; --last) {
+        SortEntry tempBottom = *(last - 1);
+        *(last - 1) = *first;
+        adjust_heap(first, (last - first) - 1, tempBottom);
+    }
+}
+
+// Its body has to be visible: cl keeps it a call, but reserves its locals in the caller's frame.
+inline void partial_sort(SortEntry* first, SortEntry* middle, SortEntry* last, SortLess compare)   // 0x0042dd80
+{
+    make_heap(first, middle);
+    for (SortEntry* i = middle; i < last; ++i) {
+        if (compare(i->key, first->key)) {
+            SortEntry temp = *i;
+            *i = *first;
+            adjust_heap(first, middle - first, temp);
+        }
+    }
+    sort_heap(first, middle, compare);
+}
+}  // namespace mig_s0042b2d0
+
+// eastl::quick_sort_impl
+// @ 0x0042b2d0
+void __cdecl IntroSortLoop_s0042_74a0(SortEntry* first, SortEntry* last, int recursionCount, SortLess compare)
+{
+    using namespace mig_s0042b2d0;
+    while ((last - first) > kQuickSortLimit && recursionCount > 0) {
+        SortEntry* position = get_partition(first, last, median(*first, *(first + (last - first) / 2), *(last - 1), compare), compare);
+        IntroSortLoop_s0042_74a0(position, last, --recursionCount, compare);
+        last = position;
+    }
+    if (recursionCount == 0)
+        partial_sort(first, last, last, compare);
+}
 
 // ---- uninitialized move of IdPtrVec elements: exact slice source -----------------------------
 // Global IdPtrVecBase mirrors the slice's global class so the constructor call resolves to the
@@ -5296,9 +5356,6 @@ void __cdecl UninitializedFillIntrusive(IntrusivePtr_s0042e860* first, unsigned 
         PLACE_NEW_e860(p) IntrusivePtr_s0042e860(*value);
 }
 
-struct HeapRec_s0042e860 { uint32_t mKey, mA, mB; };
-struct HeapLessFn_s0042e860 { bool operator()(const HeapRec_s0042e860& a, const HeapRec_s0042e860& b) const { return a.mKey < b.mKey; } };
-void __cdecl AdjustHeap(HeapRec_s0042e860* first, int top, int len, int hole, HeapRec_s0042e860 value, HeapLessFn_s0042e860 cmp);  // 0x0042EE60
 
 // @ 0x0042edd0
 void __cdecl MakeHeap(HeapRec_s0042e860* first, HeapRec_s0042e860* last, HeapLessFn_s0042e860 cmp)

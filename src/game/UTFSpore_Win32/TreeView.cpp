@@ -135,6 +135,29 @@ struct AnimatedIconDrawable {
     int mRefCount;       // +0x08
     float mFrameWidth;   // +0x0c
     float mFrameHeight;  // +0x10
+
+    AnimatedIconDrawable(float width, float height)
+    {
+        mpSerVtbl = kWinProcBaseVtbl;
+        mRefCount = 0;
+        _ReadWriteBarrier();
+        mpVtbl = &kAnimatedIconDrawableVtbl;
+        mpSerVtbl = &kAnimatedIconDrawableSerVtbl;
+        mFrameWidth = width;
+        mFrameHeight = height;
+    }
+    void SetFrameSize(float width, float height)
+    {
+        mFrameWidth = width;
+        mFrameHeight = height;
+    }
+    void* operator new(size_t, void* p) { return p; }
+};
+
+// The animator takes its target as a one-pointer value.
+struct AnimTarget {
+    void* mpObject;
+    AnimTarget(void* object) : mpObject(object) {}
 };
 
 struct IconAnimator {
@@ -142,7 +165,7 @@ struct IconAnimator {
     virtual void Slot1();
     virtual void Slot2();
     virtual void Slot3();
-    virtual char AttachTarget(void* target);  // +0x10
+    virtual char AttachTarget(AnimTarget target);  // +0x10
     virtual void Reset();                     // +0x14
 };
 
@@ -827,13 +850,13 @@ void AnimatedIconWin::UpdateSpriteLayout()
     int frames = mFrameCount;
     int cols = mColCount;
     int cellW = mCellWidth;
-    int colCount = 1;
+    int colCount;
     int rowCount;
     if (spr == 0) {
-        cols = 1;
         cellW = 0x20;
         cellH = 0x20;
         frames = 1;
+        colCount = 1;
         rowCount = 1;
     } else {
         if (cellW <= 0) {
@@ -861,32 +884,21 @@ void AnimatedIconWin::UpdateSpriteLayout()
     mCellHeight = cellH;
     mColCount = colCount;
     mRowCount = rowCount;
-    EA::COM::IUnknown32* fill = mWindow.GetFill();
     mFrameCount = frames;
+    EA::COM::IUnknown32* fill = mWindow.GetFill();
     AnimatedIconDrawable* drawable = 0;
     if (fill != 0)
         drawable = static_cast<AnimatedIconDrawable*>(fill->AsInterface(static_cast<EA::COM::InterfaceId>(0x26e0fbc)));
     if (drawable == 0) {
         EA::Allocator::ICoreAllocator* alloc = GetDefaultAllocator_009512c0();
-        drawable = static_cast<AnimatedIconDrawable*>(AllocAligned(0x14, 4, "UI/AnimatedIconDrawable", alloc));
-        if (drawable) {
-            drawable->mpSerVtbl = kWinProcBaseVtbl;
-            drawable->mRefCount = 0;
-            _ReadWriteBarrier();
-            drawable->mpVtbl = &kAnimatedIconDrawableVtbl;
-            drawable->mpSerVtbl = &kAnimatedIconDrawableSerVtbl;
-            drawable->mFrameWidth = static_cast<float>(mCellWidth);
-            drawable->mFrameHeight = static_cast<float>(mCellHeight);
-        } else {
-            drawable = 0;
-        }
+        void* memory = AllocAligned(0x14, 4, "UI/AnimatedIconDrawable", alloc);
+        drawable = new (memory) AnimatedIconDrawable(static_cast<float>(mCellWidth), static_cast<float>(mCellHeight));
         mWindow.SetFill(drawable);
     }
-    drawable->mFrameWidth = static_cast<float>(mCellWidth);
-    drawable->mFrameHeight = static_cast<float>(mCellHeight);
-    mAnimator.Reset();
+    drawable->SetFrameSize(static_cast<float>(mCellWidth), static_cast<float>(mCellHeight));
     mCurrentFrame = 0;
-    mbHasAnimation = mAnimator.AttachTarget(&mpAnimIface);
+    mAnimator.Reset();
+    mbHasAnimation = mAnimator.AttachTarget(AnimTarget(&mpAnimIface));
 }
 
 // @ 0x00951240

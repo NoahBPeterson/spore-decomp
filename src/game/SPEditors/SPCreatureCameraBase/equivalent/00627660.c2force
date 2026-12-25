@@ -1,3 +1,0 @@
-# 0x00627660 ?FUN_00627660@cCreatureCameraBase_s0062_6db0@@QAEXXZ: 2 XMM reg directives (local648#2=xmm4, local649#2=xmm7), verified with upstream tools/c2force/c2force.py
-reg ?FUN_00627660@cCreatureCameraBase_s0062_6db0@@QAEXXZ local648#2 xmm4
-reg ?FUN_00627660@cCreatureCameraBase_s0062_6db0@@QAEXXZ local649#2 xmm7
