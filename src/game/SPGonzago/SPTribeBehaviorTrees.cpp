@@ -8523,7 +8523,7 @@ float FUN_00da8c40(SP::cSPCreatureBase* pActor)
         const float distanceSquared = DistanceSquared(position, pOther->mBody.GetPosition());
         if (distanceSquared < nearest) {
             const float distance = sqrtf(distanceSquared);
-            if (((CCB_s00c0_ce80*)pCreature)->d560((SP::cSPCreatureBase*)pOther, 1.0f, distance) || pCreature->CanSee(pOther, 1.0f, distance)) {
+            if (((SP::cSPCreatureBase*)pCreature)->CanHear((SP::cSPCreatureBase*)pOther, 1.0f, distance) || pCreature->CanSee(pOther, 1.0f, distance)) {
                 nearest = distanceSquared;
                 pNearest = pOther;
             }

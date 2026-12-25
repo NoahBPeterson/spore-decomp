@@ -148,7 +148,6 @@ struct cEmpire;
 extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire* self) throw(...);    // 0x00c30c60
 struct tStarManager_s00ba_6430 {
     tU32Tree* GetBadgeTree();                 // 0x00ba6430
-    void FUN_00bb57b0(void* pStar, int);      // 0x00bb57b0: brings the star's planet records up to date
 };
 extern "C" void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);   // 0x00aea5d0
 extern "C" void __fastcall FUN_00ae8ea0(char* self, int edx_unused);                  // 0x00ae8ea0
@@ -556,6 +555,11 @@ struct PlanetData_s00c709d0;
 float __cdecl FUN_00c70e20(PlanetData_s00c709d0* pPlanet, int nMode);   // 0x00c70e20: the planet's orbit radius
 struct C_00801920 { int Get(); };                                    // 0x00801920
 struct cStarRecordView;
+extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);    // 0x00bba790: the star's planet records
+struct Manager;
+struct Group_s00bb57b0;
+void __fastcall UpdateGroupMembers(Manager* mgr, int, Group_s00bb57b0* group, int arg);   // 0x00bb57b0: brings the star's planet records up to date
+typedef const eastl::vector<SP::cPlanetRecord*, eastl::sp_vector_allocator>& (__thiscall* GetPlanetRecordsFn)(cStarRecordView*);
 extern "C" bool  __cdecl FUN_00fefcd0(cStarRecordView*, SP::cPlanetRecord**, bool*, bool*);
 struct spVecF {
     float* mpBegin;                                      // +0x00
@@ -1497,7 +1501,6 @@ void* __fastcall FUN_00feb050(VtableHolder* self)
 struct cStarRecordView {
     int GetType() { return ((C_00801920*)this)->Get(); }                       // +0x48
     int GetTechLevel() { return ((::SP::cSPEditorVerbIcon*)this)->GetState(); }     // +0x4c
-    const eastl::vector<SP::cPlanetRecord*, eastl::sp_vector_allocator>& GetPlanetRecords();   // 0x00bba790
 };
 enum { kPlanetForcedHot = 0x1000, kPlanetForcedCold = 0x2000 };   // cPlanetRecord::flags
 
@@ -1516,12 +1519,12 @@ __declspec(noinline) bool FUN_00fefcd0(cStarRecordView* pStar, SP::cPlanetRecord
     bool bHasHabitable = false;
     bool bHasHot = false;
     bool bHasCold = false;
-    const eastl::vector<SP::cPlanetRecord*, eastl::sp_vector_allocator>& planets = pStar->GetPlanetRecords();
+    const eastl::vector<SP::cPlanetRecord*, eastl::sp_vector_allocator>& planets = ((GetPlanetRecordsFn)FUN_00bba790)(pStar);
     for (SP::cPlanetRecord* const* it = planets.mpBegin; it != planets.mpEnd; ++it) {
         if ((*it)->type > SP::kSPBarren)
             return false;
     }
-    ((tStarManager_s00ba_6430*)SP::StarManager())->FUN_00bb57b0(pStar, 0);
+    ((void (__thiscall*)(Manager*, Group_s00bb57b0*, int))UpdateGroupMembers)((Manager*)SP::StarManager(), (Group_s00bb57b0*)pStar, 0);
 
     const int nType = pStar->GetType();
     const float fInnerRadius = FUN_00c84c60(nType, 1);

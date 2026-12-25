@@ -13,3 +13,4 @@
 ../src/game/SPEngine/SPArithmetica.cpp  ?assign@ENameVec@@QAEAAU1@ABU1@@Z  007f1fe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?GetTokenIndex@VarMap_s00b2f870@@QAEIPBD@Z  007f2340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?CompileToByteCode@cArithmeticaProgram@@QAE?AUArithmeticaByteCode@@XZ  007f1630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?ArithmeticaWriteResource@@YA_NPAX0@Z  007f1820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
