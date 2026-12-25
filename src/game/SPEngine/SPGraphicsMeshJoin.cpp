@@ -8853,8 +8853,6 @@ bool __cdecl GenerateMeshTangents(Mesh* mesh) {
 }
 }  // namespace s00736b00
 
-struct Vec16 { void resize(unsigned int n); };   // SPGonzago/InteractionAgent.cpp
-struct Vec32 { void resize(unsigned int n); };   // SPGonzago/InteractionAgent.cpp
 void* AllocEltBuffer(int n);                                                // 0x00720010
 namespace s00737b40 {
 // Small shared types
