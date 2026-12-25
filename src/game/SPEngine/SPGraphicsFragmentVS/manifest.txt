@@ -1,7 +1,7 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateInputStruct@@YAXPADI@Z  006fdb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateCurrentStruct@@YAXPADIIPBE@Z  006fdd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateOutputStruct@@YAXPADIIPBE@Z  006fdef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateInputStruct@@YAPADPADI@Z  006fdb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateCurrentStruct@@YAPADPADIIPBE@Z  006fdd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateOutputStruct@@YAPADPADIIPBE@Z  006fdef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateFillCurrentStruct@@YAPADPADIH@Z  006fdfc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateFillOutputStruct@@YAPADPADII@Z  006fe170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?CopyBackwardBlock130@@YAPAUBlock130@@PAU1@00@Z  006fe310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -20,3 +20,4 @@
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ??4cVertexFragmentInfo@?A0xaf7a7439@@QAEAAU01@ABU01@@Z  006ff100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?Resize@Vec130@@QAEXI@Z  006ff060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?AddFragmentDeclarations@@YAPADPADHPAH@Z  006fe960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateVertexShader@@YAXPAXPBEPAUVsRecord@@@Z  006fea30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
