@@ -664,57 +664,63 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
 }
 }  // namespace SP
 
+struct OffsetBits { uint32_t mBits[3]; };
+struct Offset {                  // a vector, copied one float at a time
+    float x, y, z;
+    Offset() {}
+    Offset(const Offset& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct EffectPlace {             // 0x38 bytes, a cSPTransform that starts as the identity
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Offset   mTranslation;
+    float    mScale;
+    SP::Matrix3 mRotation;
+    EffectPlace()
+        : mFlags(0), mModificationCount(0), mTranslation((const Offset&)kDefaultOffset_16c5c70), mScale(1.0f), mRotation(SP::kDefaultRotationMatrix) {}
+    void SetTranslation(const Offset& p) { (OffsetBits&)mTranslation = (const OffsetBits&)p; mFlags |= 4; mModificationCount++; }
+};
+static __forceinline Offset Scaled(const Vector3& v, float s) { Offset r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static __forceinline Offset ScaledO(const Offset& v, float s) { Offset r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static __forceinline Offset Normalized(const Vector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f)); }
+static __forceinline void AddTo(Offset& a, const Offset& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
 // @ 0x00e94450
 namespace SP {
 void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
 {
-    if (param_2->mByte_218 == 0 && param_2->mInt_21c < 1)
-    {
+    if (!param_2->mByte_218 && param_2->mInt_21c <= 0) {
         ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
         if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c615))
             SpatialObjectOf(mpObject)->DestroyEffect(0x50b2c615, 1);
         if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c617))
-        {
             SpatialObjectOf(mpObject)->DestroyEffect(0x50b2c617, 1);
-            return;
-        }
+        return;
     }
-    else
-    {
-        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
-        uint32_t id;
-        if (param_2->mByte_218 == 0)
-        {
-            if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c617))
-                return;
-            ((Simulator::cSpatialObject*)mpObject)->CreateAndStartEffect((void*)0x50b2c617, 0, (void*)0x55d8efe6);
-            id = 0x50b2c617;
-        }
-        else
-        {
-            if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c615))
-                return;
-            ((Simulator::cSpatialObject*)mpObject)->CreateAndStartEffect((void*)0x50b2c615, 0, (void*)0xe0a5a6c2);
-            id = 0x50b2c615;
-        }
-        cEffectsView* e = (cEffectsView*)SpatialObjectOf(mpObject)->FindEntry(id);
-        if (e != 0)
-        {
-            Vector3 pos;
-            pos.x = 0.0f;
-            pos.y = kDefaultOffset_16c5c70.x;
-            pos.z = kDefaultOffset_16c5c70.y;
-            e->mFlags_4 |= 4;
-            e->mState_5c = 2;
-            (void)pos;
-            float* b = (float*)param_2->mSpatial.GetBounds();
-            float scale = b[5] - b[2];
-            const Vector3* p = param_2->mSpatial.GetPosition();
-            float inv = 1.0f / sqrtf(p->x * p->x + p->y * p->y + p->z * p->z + kEpsilon);
-            e->mColor_4c.x = p->x * inv * scale + pos.x;
-            e->mColor_4c.y = p->y * inv * scale + pos.y;
-            e->mColor_4c.z = p->z * inv * scale + pos.z;
-        }
+
+    ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
+    EA::Swarm::cIVisualEffect* effect;
+    if (param_2->mByte_218) {
+        if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c615))
+            return;
+        ((Simulator::cSpatialObject*)mpObject)->CreateAndStartEffect((void*)0xe0a5a6c2, 0, (void*)0x50b2c615);
+        effect = (EA::Swarm::cIVisualEffect*)SpatialObjectOf(mpObject)->FindEntry(0x50b2c615);
+    } else {
+        if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c617))
+            return;
+        ((Simulator::cSpatialObject*)mpObject)->CreateAndStartEffect((void*)0x55d8efe6, 0, (void*)0x50b2c617);
+        effect = (EA::Swarm::cIVisualEffect*)SpatialObjectOf(mpObject)->FindEntry(0x50b2c617);
+    }
+    if (effect) {
+        // float above the tribe by its height
+        EffectPlace place;
+        effect->GetSourceTransform((EA::Swarm::cTransform*)&place);
+        Offset offset = place.mTranslation;
+        const float* const bounds = (const float*)param_2->mSpatial.GetBounds();
+        const float height = bounds[5] - bounds[2];
+        const Offset up = Normalized(*param_2->mSpatial.GetPosition());
+        AddTo(offset, ScaledO(up, height));
+        place.SetTranslation(offset);
+        effect->SetSourceTransform((const EA::Swarm::cTransform&)place);
     }
 }
 }  // namespace SP
