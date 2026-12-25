@@ -9,3 +9,4 @@
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?FUN_00c61550@Mission@@QAEXXZ  00c61550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?FUN_00c61570@Mission@@QAEXXZ  00c61570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionTerraform.cpp  ?HandleMessage@cTerraformMission_s00c61450@@UAE_NIPAX@Z  00c61450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionTerraform.cpp  ?IsStageTwoComplete@cSPMissionObj1f5@@QAE_NXZ  00c60cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
