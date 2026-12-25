@@ -1914,14 +1914,15 @@ void __thiscall cSPMission_s00c4_6ab0::SetMissionID(uint32_t missionId)
 
 // @ 0x00c47140
 namespace SP {
-void __thiscall cSPMission_s00c4_6ab0::FUN_00c47140(uint32_t planetId)
+void cSPMission::SetSourcePlanet(cPlanetRecord* record)
 {
-    ISpaceObject* old = mpPlanet;
+    cSPMission_s00c4_6ab0* const self = (cSPMission_s00c4_6ab0*)this;
+    ISpaceObject* old = self->mpPlanet;
     if (old != 0) {
-        mpPlanet = 0;
+        self->mpPlanet = 0;
         old->ReleaseObject();
     }
-    ((::cStarManager*)::SP::StarManager())->SetPlanetRef(planetId, (void**)&mpPlanet);
+    ((::cStarManager*)::SP::StarManager())->SetPlanetRef((uint32_t)record, (void**)&self->mpPlanet);
 }
 }  // namespace SP
 

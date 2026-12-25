@@ -1313,10 +1313,97 @@ void* RenderJobList::erase_thunk(void* pos)
     return erase(pos);
 }
 
+#pragma intrinsic(memset)
+// The renderer as its constructor and destructor see it.
+struct IRendererRoot {                         // SP::cIRenderer
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~IRendererRoot() {}
+};
+struct RendererRefCount {                      // EA::RefCountTemplate<int>
+    int mRefCount;
+    RendererRefCount() : mRefCount(0) {}
+    virtual ~RendererRefCount() {}
+};
+struct RendererScreenInfo {                    // SP::cScreenInfo
+    int mWords[8];
+    RendererScreenInfo() { memset(this, 0, sizeof(*this)); }
+};
+struct RendererStats {                         // SP::cRenderStats
+    float mTimes[5];
+    int   mCounts[6];
+    RendererStats()
+    {
+        mTimes[0] = 0.0f; mTimes[1] = 0.0f; mTimes[2] = 0.0f; mTimes[3] = 0.0f; mTimes[4] = 0.0f;
+        mCounts[0] = 0; mCounts[1] = 0; mCounts[2] = 0; mCounts[3] = 0; mCounts[4] = 0; mCounts[5] = 0;
+    }
+};
+struct RendererDebugInfo {                     // SP::cShaderDataDebugPSInfo
+    unsigned mDebugInfo;
+    float    mMaxValue;
+    unsigned mLayer;
+    unsigned mNumVertices;
+    unsigned mNumIndices;
+    RendererDebugInfo() : mDebugInfo(0), mMaxValue(-1.0f), mLayer(0), mNumVertices(0), mNumIndices(0) {}
+};
+struct RendererLayers : RenderNodeArray {
+    char mMore[0x298 - sizeof(RenderNodeArray)];
+    RendererLayers()
+    {
+        *(void**)((char*)this + 0x10) = (char*)this + 0x18;
+        mpEnd = (RenderNode*)((char*)this + 0x18);
+        mpBegin = (RenderNode*)((char*)this + 0x18);
+        mpCapacity = mpBegin + 32;
+    }
+};
+struct list_0075f3f0 { void clear_0075f3f0(); };                        // 0x0075f3f0
+struct RendererJobs {
+    void* mpNext;
+    void* mpPrev;
+    int mAllocator;
+    RendererJobs() { mpNext = this; mpPrev = this; }
+    ~RendererJobs() { ((list_0075f3f0*)this)->clear_0075f3f0(); }
+};
+struct RendererObject : IRendererRoot, RendererRefCount {
+    bool               mInitialized;           // +0x0c
+    bool               mDeviceStarted;         // +0x0d
+    int                mRenderJobBudget;       // +0x10
+    int                mDefaultRenderJobBudget;// +0x14
+    bool               mDumpShaderData;        // +0x18
+    bool               mDisableFill;           // +0x19
+    bool               mFlushGPUPipeline;      // +0x1a
+    bool               mShaderStateDirty;      // +0x1b
+    bool               mDeviceReadyLatch;      // +0x1c
+    void*              mArenaMem;              // +0x20
+    int                mReserved24;
+    Mutex              mMutex;                 // +0x28
+    void*              mMessageServer;         // +0x58
+    RendererScreenInfo mScreenInfo;            // +0x5c
+    void*              mViewers[4];            // +0x7c
+    RendererLayers     mLayers;                // +0x8c
+    RendererJobs       mPostRenderJobs;        // +0x324
+    RendererJobs       mPreRenderJobs;         // +0x330
+    void*              mFrameViewers[4];       // +0x33c
+    RendererLayers     mFrameLayers;           // +0x34c
+    int                mReserved5e4;
+    Stopwatch          mTimer;                 // +0x5e8
+    float              mLastFrameMS;           // +0x600
+    float              mSmoothedLastFrameMS;   // +0x604
+    RendererStats      mRenderStats;           // +0x608
+    bool               mFPSStatsAdded;         // +0x634
+    bool               mShowRenderStats;       // +0x635
+    bool               mIsPerfHUDActive;       // +0x636
+    cFloatPropertyInfo mGamma;                 // +0x638
+    unsigned           mAppFlags;              // +0x648
+    RendererDebugInfo  mDebug;                 // +0x64c
+
+    RendererObject();                          // 0x0075f960
+    virtual ~RendererObject();                 // 0x0075f7e0
+};
+
 // @ 0x0075f7e0
-void* DestroyRenderJobList(void* self)
+RendererObject::~RendererObject()
 {
-    return self; // partial placeholder
 }
 
 // @ 0x0075f8a0
@@ -1360,10 +1447,21 @@ bool RendererImpl::RemovePreRenderJob(unsigned int id)
 }
 
 // @ 0x0075f960
-void* RenderJobListCtor(void* self)
+RendererObject::RendererObject()
+    : mInitialized(false), mDeviceStarted(false), mRenderJobBudget(5), mDefaultRenderJobBudget(5),
+      mDumpShaderData(false), mDisableFill(false), mFlushGPUPipeline(false), mShaderStateDirty(false),
+      mDeviceReadyLatch(false), mArenaMem(0), mMessageServer(0), mTimer(4, false),
+      mLastFrameMS(0.0f), mSmoothedLastFrameMS(0.0f), mFPSStatsAdded(false), mShowRenderStats(false),
+      mIsPerfHUDActive(false), mGamma((cFloatPropListTarget*)SP::sAppProperties, 0x48e2cb7, 1.0f)
 {
-    return self; // partial placeholder
+    mAppFlags = 0;
+    memset(&mScreenInfo, 0, sizeof(mScreenInfo));
+    memset(mViewers, 0, sizeof(mViewers));
+    for (int i = 0; i < 4; ++i)
+        mFrameViewers[i] = 0;
 }
+
+#pragma function(memset)
 
 // @ 0x0075fc70
 void* InsertElemN(void* self, void* pos, unsigned n, void* v)
