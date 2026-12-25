@@ -39,3 +39,5 @@
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e847f0@cString8@@QAEPAU1@PAI0@Z  00e847f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e836f0@SP@@YAXIPAM0@Z  00e836f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e831d0@SP@@YA_NIPAUcSPVector3@@HH@Z  00e831d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83040@SP@@YAXPAVcTextureInstance@1@PBUcSPVector3@@@Z  00e83040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  ?PackColor_00e82520@@YAIMMMMM@Z  00e82520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

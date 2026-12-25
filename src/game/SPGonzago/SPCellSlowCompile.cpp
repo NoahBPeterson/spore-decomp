@@ -7,6 +7,7 @@
 #include "SP/FunctionalMatch/DeclareParam.h"
 #include <math.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "SP/EditorAccessors.h"
@@ -464,25 +465,16 @@ void D_004e17e0::FUN_004e17e0(int a4)
 }
 }
 
-static __forceinline float ClampChannel(float value)
-{
-    return _mm_cvtss_f32(_mm_min_ss(_mm_max_ss(_mm_setzero_ps(), _mm_set_ss(value)), _mm_set_ss(1.0f)));
-}
-static __forceinline int ChannelToByte(float value)
-{
-    return _mm_cvt_ss2si(_mm_set_ss(value * 255.0f));
-}
 // Packs a vector whose components lie in [minValue, maxValue] into an opaque A8R8G8B8 color.
 // @ 0x00e82520
 static __declspec(noinline) uint32_t PackColor_00e82520(float x, float y, float z, float minValue, float maxValue)
 {
-    float range = maxValue - minValue;
-    float r = ClampChannel((x - minValue) / range);
-    float g = ClampChannel((y - minValue) / range);
-    float b = ClampChannel((z - minValue) / range);
-    int red = ChannelToByte(r);
-    int green = ChannelToByte(g);
-    int blue = ChannelToByte(b);
+    float r = SseClamp01((x - minValue) / (maxValue - minValue));
+    float g = SseClamp01((y - minValue) / (maxValue - minValue));
+    float b = SseClamp01((z - minValue) / (maxValue - minValue));
+    int red = SseRoundToInt(r * 255.0f);
+    int green = SseRoundToInt(g * 255.0f);
+    int blue = SseRoundToInt(b * 255.0f);
     return (((((0xffu << 8) | red) << 8) | green) << 8) | blue;
 }
 
@@ -835,8 +827,8 @@ void __cdecl FUN_00e83040(cTextureInstance* pTexture, const cSPVector3* pVelocit
 
     rw::graphics::Raster::Locked locked;
     GetRaster(pTexture)->Lock(2, 0, locked);
-    int pitch = gFluidWidth_016b44f4 + 2;
-    const cSPVector3* pRow = pVelocities + pitch + 1;
+    int width = gFluidWidth_016b44f4;
+    const cSPVector3* pRow = pVelocities + (width + 2) + 1;
     char* pPixelRow = (char*)locked.pixelData + (gFluidHeight_016b44f8 - 1) * locked.stride;
     for (int y = 0; y < gFluidHeight_016b44f8; ++y) {
         const cSPVector3* pVelocity = pRow;
@@ -847,7 +839,7 @@ void __cdecl FUN_00e83040(cTextureInstance* pTexture, const cSPVector3* pVelocit
             ++pVelocity;
         }
         pPixelRow -= locked.stride;
-        pRow += pitch;
+        pRow += width + 2;
     }
     GetRaster(pTexture)->Unlock(locked);
 }
