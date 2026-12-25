@@ -12,3 +12,4 @@ slices/s0109d9c0/s0109d9c0.cpp  ?hkEntityFireEntityDeactivated@@YAXPAVhkEntity@@
 slices/s0109d9c0/s0109d9c0.cpp  ?hkEntityFireCollisionAdded@@YAXPAVhkEntity@@PAX@Z  0109e7c0  /O2 /MD /Gy /TP /GS- /vc71
 slices/s0109d9c0/s0109d9c0.cpp  ?hkEntityFireCollisionConfirmed@@YAXPAVhkEntity@@PAX@Z  0109e850  /O2 /MD /Gy /TP /GS- /vc71
 slices/s0109d9c0/s0109d9c0.cpp  ?processContact@hkContactEventMgr@@UAEXPAVhkCollidable@@0PAXPAUhkProcessCollisionData@@@Z  0109e5b0  /O2 /MD /Gy /TP /GS- /vc71
+slices/s0109d9c0/s0109d9c0.cpp  ?processContactPointAdded@hkContactEventMgr@@UAEGPAVhkCollidable@@0PAXPAUhkContactPoint@@@Z  0109e350  /O2 /MD /Gy /TP /GS- /vc71
