@@ -2272,9 +2272,9 @@ void WindowLayout::AddProc(EA::UTFWin::IWinProc* proc)
         return;
       }
       int curPrio = existing->GetPriority();
-      if (curPrio <= prio && bestPrio < curPrio) {
-        bestPos = it;
+      if (curPrio <= prio && curPrio > bestPrio) {
         bestPrio = curPrio;
+        bestPos = it;
       }
     }
     it = it->mpNext;
@@ -2283,19 +2283,26 @@ void WindowLayout::AddProc(EA::UTFWin::IWinProc* proc)
   unsigned int mask = proc->GetEventMask();
   WinProcNode* node = static_cast<WinProcNode*>(
       mWinProcList.mpAllocator->Alloc(sizeof(WinProcNode), 0, mWinProcList.mAllocFlags));
-  if (node != 0) {
-    node->mpProc = proc;
-    node->mEventMask = mask;
+  struct Pair { EA::UTFWin::IWinProc* proc; unsigned int mask; };
+  Pair* slot = reinterpret_cast<Pair*>(&node->mpProc);
+  if (slot != 0) {
+    slot->proc = proc;
+    slot->mask = mask;
   }
   node->mpNext = static_cast<WinProcNode*>(bestPos);
   node->mpPrev = bestPos->mpPrev;
   bestPos->mpPrev->mpNext = node;
   bestPos->mpPrev = node;
   CheckWinProcsForTick();
-  EA::UTFWin::Message emptyMsg;
-  proc->DoMessage(this, emptyMsg);
-  if (mpWinMgr != 0)
-    proc->DoMessage(this, emptyMsg);
+  EA::UTFWin::Message msg;
+  msg.mSrc = this;
+  msg.mType = 0x1000;
+  proc->DoMessage(this, msg);
+  if (mpWinMgr != 0) {
+    msg.mSrc = this;
+    msg.mType = 0x11;
+    proc->DoMessage(this, msg);
+  }
 }
 
 // @ 0x00962100

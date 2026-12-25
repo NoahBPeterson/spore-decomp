@@ -172,3 +172,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?IsMousedOverModel@cAppModeEditorBase_s0057_3520@SP@@QAE_NMM@Z  00573a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SwitchToEditorCamera@AppBase@SP@@QAEXXZ  005798f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ExportPaintTheme@cAppModeEditorBase_s0057_bfb0@SP@@QAE_N_N@Z  0057c590  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00586700@cAppModeEditorBase_s0058_5d40@SP@@QAEXXZ  00586700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

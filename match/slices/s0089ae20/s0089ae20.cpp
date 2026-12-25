@@ -75,3 +75,70 @@ void Vec16::assign(Rec16* first, Rec16* last, int tag)
         mpEnd = uninitialized_copy_ptr(mid, last, mpEnd);
     }
 }
+
+void* __cdecl operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line); // 0x00f473a0
+extern const char kEastlAllocFile[]; // 0x013ebb38
+
+struct Span {
+    float mStart;
+    float mEnd;
+};
+
+struct SpanNode;
+struct SpanNodeBase {
+    SpanNode* mpNext;
+    SpanNode* mpPrev;
+};
+
+struct SpanNode : SpanNodeBase {
+    Span mValue;
+};
+
+struct SpanList {
+    SpanNodeBase mNode;      // +0x00
+    SpanNode* mpFree;        // +0x08
+    unsigned int mUnkC;      // +0x0c
+    SpanNode* mpPoolBegin;   // +0x10
+    SpanNode* mpPoolEnd;     // +0x14
+    unsigned int mNodeSize;  // +0x18
+};
+
+static inline const float& SpanMin(const float& a, const float& b) { return b < a ? b : a; }
+static inline const float& SpanMax(const float& a, const float& b) { return a < b ? b : a; }
+
+// @ 0x0089aed0
+void __cdecl AddSpanToSpanList(const Span& span, SpanList& list)
+{
+    for (SpanNode* pNode = list.mNode.mpNext; pNode != &list.mNode; pNode = pNode->mpNext) {
+        Span existing = pNode->mValue;
+        if (existing.mEnd + 0.2f > span.mStart && span.mEnd + 0.2f > existing.mStart) {
+            existing.mStart = SpanMin(existing.mStart, span.mStart);
+            existing.mEnd = SpanMax(existing.mEnd, span.mEnd);
+            SpanNode* pDead = pNode->mpNext->mpPrev;
+            pDead->mpPrev->mpNext = pDead->mpNext;
+            pDead->mpNext->mpPrev = pDead->mpPrev;
+            if (pDead >= list.mpPoolBegin && pDead < list.mpPoolEnd) {
+                pDead->mpNext = list.mpFree;
+                list.mpFree = pDead;
+            } else {
+                EastlFree(pDead);
+            }
+            AddSpanToSpanList(existing, list);
+            return;
+        }
+    }
+    SpanNode* pNew;
+    if (list.mpFree) {
+        pNew = list.mpFree;
+        list.mpFree = pNew->mpNext;
+    } else {
+        unsigned int n = list.mNodeSize;
+        pNew = (SpanNode*)operator new[](n, "EASTL", 0, 0, kEastlAllocFile, 0xd1);
+    }
+    if (&pNew->mValue)
+        pNew->mValue = span;
+    pNew->mpNext = (SpanNode*)&list.mNode;
+    pNew->mpPrev = list.mNode.mpPrev;
+    list.mNode.mpPrev->mpNext = pNew;
+    list.mNode.mpPrev = pNew;
+}

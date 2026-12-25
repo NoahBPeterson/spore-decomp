@@ -275,7 +275,7 @@ public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
     virtual bool Close();                                       // +0x1c 0x00935080
-    virtual int  ReadEntryBuf(void* a, void* b, int maxn);      // +0x20
+    virtual int  ReadEntryBuf(void* a, void* b, wchar_t* buf, int maxn); // +0x20
     virtual int  GetStreamPos(int type);                        // +0x24
     virtual void SetStreamPos(int pos, int type);               // +0x28
     virtual bool WriteEntryStr(void* a, void* b);               // +0x2c
@@ -316,7 +316,7 @@ public:
     bool Open(uint32_t flags);                                  // 0x00933120
     int  GetEncoding();                                         // 0x00933250
     bool WriteEntryFormatted(void* a, unsigned n, void* args);  // 0x009333f0
-    int  ReadBinary(void* a, void* b);                          // 0x009334d0
+    int  ReadBinary(void* a, void* b, void* outBuf, unsigned outSize); // 0x009334d0
     bool WriteBinary(void* a, unsigned n, void* b);             // 0x00933640
     bool ConvertAndWriteStream(void* a, int n);                 // 0x00933700
     int  ReadEntryRaw(void* a, void* b, wchar_t* dst, int maxn); // 0x00933850
@@ -484,18 +484,49 @@ bool IniFileImpl::WriteEntryFormatted(void* a, unsigned n, void* args)
     return r;
 }
 
+namespace EA { namespace Text {
+bool ConvertASCIIArrayToBinaryData(const wchar_t* pASCIIArray, int nASCIIArrayLength, void* pBinaryData);
+}}
+
 // @ 0x009334d0
-int IniFileImpl::ReadBinary(void* a, void* b)
+int IniFileImpl::ReadBinary(void* a, void* b, void* outBuf, unsigned outSize)
 {
     StackArray<wchar_t, 256> wb;
-    wb.mpData = wb.mData; wb.mpDataEnd = 0; wb.mCapacity = 0x100;
-    int n = ReadEntryBuf(a, b, 0x100);
+    wb.mpData = wb.mData;
+    wb.mpDataEnd = 0;
+    wb.mCapacity = 0x100;
+    int n = ReadEntryBuf(a, b, wb.mpData, 0x100);
     if (n > static_cast<int>(wb.mCapacity)) {
         wb.Resize(n + 1);
-        ReadEntryBuf(a, b, n);
+        ReadEntryBuf(a, b, wb.mpData, n);
     }
-    StackArray<char, 256> cb;
-    cb.mpData = cb.mData; cb.mpDataEnd = 0; cb.mCapacity = 0x100;
+
+    StackArrayChar256 cb;
+    cb.mpData = cb.mBuf;
+    cb.mpEnd = static_cast<char*>(outBuf);
+    cb.mnSize = 0x100;
+    if (outBuf && outSize)
+        cb.Init(static_cast<char*>(outBuf), outSize);
+
+    int nBytes = n / 2;
+    if (static_cast<unsigned>(nBytes) > outSize)
+        reinterpret_cast<StackArray<char, 256>*>(&cb)->Resize(nBytes);
+
+    EA::Text::ConvertASCIIArrayToBinaryData(wb.mpData, n, cb.mpData);
+    if (cb.mpData != outBuf) {
+        unsigned copyLen = static_cast<unsigned>(cb.mnSize) <= outSize
+            ? static_cast<unsigned>(cb.mnSize) : outSize;
+        memcpy(outBuf, cb.mpData, copyLen);
+    }
+
+    if (cb.mpData != cb.mBuf && cb.mpEnd != cb.mpData) {
+        operator delete[](cb.mpData);
+        cb.mpData = cb.mBuf;
+    }
+    if (wb.mpData != wb.mData && wb.mpDataEnd != wb.mpData) {
+        operator delete[](wb.mpData);
+        wb.mpData = wb.mData;
+    }
     return n;
 }
 
