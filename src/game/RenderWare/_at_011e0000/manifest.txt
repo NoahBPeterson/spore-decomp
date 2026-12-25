@@ -49,3 +49,4 @@
 ../src/game/RenderWare/_at_011e0000.cpp  ?Cleanup@FsHandle@@QAEXXZ  011ecf40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011e0000.cpp  ?CopyAtoW@stdc@core@rw@@YAPAGPAGPBD@Z  011ed270  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011e0000.cpp  ?EmbeddedStateCleanupShaders@@YIXPAD@Z  011ed910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011e0000.cpp  ?rw_ArenaSectionAtoms_serialize@@YAIPAUArenaSection_s011e4a20@@PAUArena_s011e4a20@@@Z  011e5610  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
