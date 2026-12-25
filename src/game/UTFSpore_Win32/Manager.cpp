@@ -1078,7 +1078,6 @@ extern "C" void __cdecl   Fn7e1b00(FactorySlot_s008e1700* first, FactorySlot_s00
 // template configuration does not reproduce the retail bytes.  The markers and their notes in
 // Manager/nonmatching.txt carry the reconstruction state; see those slices for the upstream build.
 // @ 0x008894a0  eastl::vector<GlyphTextureInfo>::operator= / assign
-// @ 0x00889610  EA::Text::GlyphCache::TryAllocateTextureArea
 // @ 0x00889880  basic_string<...>::RangeInitialize
 extern "C" void* __cdecl memmove_thunk_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744
 // eastl::hash_map<uint32, eastl::vector<uint32> > and hash_map<uint32, uint32> with core allocators, as the word-break
@@ -1214,21 +1213,53 @@ typename IdMap<Value>::InsertResult IdMap<Value>::DoInsertValue(const Value& val
 // @ 0x008897a0
 template IdMap<IdListEntry>::InsertResult IdMap<IdListEntry>::DoInsertValue(const IdListEntry&, UniqueKeysTag);
 
-// @ 0x00889900
-namespace RT
-{
-    struct FontServer_s00889900
-    {
-        FontServer_s00889900();
-        void* mpAllocator;
-        int mnFaces;
-    };
+// The words a caller has added to EAText's word-break dictionary, and the words of each hash of their first characters.
+struct DictionaryWord {   // eastl::basic_string<wchar_t> with a core allocator
+    wchar_t*    mpBegin;      // +0x00
+    wchar_t*    mpEnd;        // +0x04
+    wchar_t*    mpCapacity;   // +0x08
+    IdAllocator mAllocator;   // +0x0c
 
-    FontServer_s00889900::FontServer_s00889900()
+    DictionaryWord() : mAllocator()
     {
-        mpAllocator = 0;
-        mnFaces = 0;
+        mpBegin = gEmptyString16;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
     }
+    ~DictionaryWord()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            CoreFreeRaw(mAllocator.mpCoreAllocator, mpBegin, (mpCapacity - mpBegin) * sizeof(wchar_t));
+    }
+    uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
+    DictionaryWord& assign(const wchar_t* first, const wchar_t* last);   // 0x008888b0
+    DictionaryWord& assign(const wchar_t* text) { return assign(text, text + Length(text)); }
+    static uint32 Length(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        return static_cast<uint32>(end - text);
+    }
+};
+struct DictionaryWords {   // eastl::vector<DictionaryWord>
+    DictionaryWord* mpBegin;      // +0x00
+    DictionaryWord* mpEnd;        // +0x04
+    DictionaryWord* mpCapacity;   // +0x08
+    IdAllocator     mAllocator;   // +0x0c
+
+    void push_back();
+    void DoInsertValue(DictionaryWord* position, const DictionaryWord& value);   // 0x00889610
+    DictionaryWord& back() { return *(mpEnd - 1); }
+    uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
+};
+// @ 0x00889900
+__declspec(noinline) void DictionaryWords::push_back()
+{
+    if (mpEnd < mpCapacity)
+        ::new (static_cast<void*>(mpEnd++)) DictionaryWord();
+    else
+        DoInsertValue(mpEnd, DictionaryWord());
 }
 
 struct VecNodeAlloc_s008899b0 { EA::Allocator::ICoreAllocator* mpCoreAllocator; unsigned int mFlags; };
@@ -1349,34 +1380,6 @@ inline void IdVector::DoInsertValue(uint32* position, const uint32& value)
                                                        reinterpret_cast<EA::ResourceMan::DbNode* const&>(value));
 }
 
-// The words a caller has added to EAText's word-break dictionary, and the words of each hash of their first characters.
-struct DictionaryWord {   // eastl::basic_string<wchar_t> with a core allocator
-    wchar_t*    mpBegin;      // +0x00
-    wchar_t*    mpEnd;        // +0x04
-    wchar_t*    mpCapacity;   // +0x08
-    IdAllocator mAllocator;   // +0x0c
-
-    uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
-    DictionaryWord& assign(const wchar_t* first, const wchar_t* last);   // 0x008888b0
-    DictionaryWord& assign(const wchar_t* text) { return assign(text, text + Length(text)); }
-    static uint32 Length(const wchar_t* text)
-    {
-        const wchar_t* end = text;
-        while (*end)
-            ++end;
-        return static_cast<uint32>(end - text);
-    }
-};
-struct DictionaryWords {   // eastl::vector<DictionaryWord>
-    DictionaryWord* mpBegin;      // +0x00
-    DictionaryWord* mpEnd;        // +0x04
-    DictionaryWord* mpCapacity;   // +0x08
-    IdAllocator     mAllocator;   // +0x0c
-
-    void push_back();                                   // 0x00889900
-    DictionaryWord& back() { return *(mpEnd - 1); }
-    uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
-};
 extern DictionaryWords    g_1651994;   // 0x01651994, the words
 extern IdMap<IdListEntry> g_16519a8;   // 0x016519a8, hash of a word's start -> indices into g_1651994
 extern "C" unsigned int FUN_008859d0() throw(...);   // 0x008859d0, EA::Text::GetAllocator
