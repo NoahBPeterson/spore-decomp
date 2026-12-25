@@ -63,7 +63,10 @@ struct cGonzagoSimulator_s00b20000 {  // defined in SPGonzago/SPGonzagoSimulator
     cGonzagoSimulator_s00b20000();  // 0x00b5b6c0
 };
 }
-extern "C" void* __cdecl FUN_00b90bd0(void*, void*, void*, void*);
+namespace mig_s00b90480 {  // defined in SPGonzago/_at_00b90000.cpp
+void FUN_00b909f0(int*, int*, char (*)(int, int));                // 0x00b909f0
+int* FUN_00b90bd0(int*, int*, int*, char (*)(int, int));          // 0x00b90bd0
+}
 struct RefObj;
 void __cdecl FUN_00bbf130(RefObj**, RefObj**, RefObj**, bool (__cdecl*)(void*, void*));  // 0x00bbf130
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -233,15 +236,18 @@ struct cCreatureHungerView {
 };
 extern const float kPosseHungerClamp;                // 0x01687a00
 typedef char (__cdecl* Cmp_s00d5_3b50)(Entry*, Entry*);
-extern "C" char __cdecl F52c90_s00d5_3b50(Entry*, Entry*);      // 0x00d52c90
-void introsort(Entry** first, Entry** last, int depth, Cmp_s00d5_3b50 pred);    // 0x00d53940 (cdecl)
-void insertion_sort(Entry** first, Entry** last, Cmp_s00d5_3b50 pred);          // 0x00b909f0 (cdecl)
+extern "C" int __cdecl F52c90(int, int);                        // 0x00d52c90
+void introsort(void** first, void** last, int depth, char (__cdecl* pred)(int, int));    // 0x00d53940 (cdecl)
+static __forceinline void insertion_sort(Entry** first, Entry** last, Cmp_s00d5_3b50 pred)
+{
+    mig_s00b90480::FUN_00b909f0((int*)first, (int*)last, (char (*)(int, int))pred);
+}
 static inline int Log2(int n) { int k = 0; while (n) { n >>= 1; ++k; } return k; }
 static __forceinline void SortEntries(Entry** first, Entry** last, Cmp_s00d5_3b50 cmp)
 {
     if (first != last) {
         int lg = Log2(last - first);
-        introsort(first, last, lg * 2 - 2, cmp);
+        introsort((void**)first, (void**)last, lg * 2 - 2, (char (__cdecl*)(int, int))cmp);
         if (last - first > 28) {
             insertion_sort(first, first + 28, cmp);
             for (Entry** p = first + 28; p != last; ++p) {       // unguarded insertion sort
@@ -483,7 +489,7 @@ struct PosseHerdView {
     bool mbTakesNoSlot;                                   // +0x192
 };
 struct PosseCreature : SP::cSPCreatureAnimal {            // retail methods the dev header has no address for
-    PosseHerdView* GetHerd();                             // 0x00c04590
+    __forceinline PosseHerdView* GetHerd() { return (PosseHerdView*)((COps_s00c0_4590*)this)->FUN_00c04590(); }
     void UpdatePosition();                                // 0x00c02e80
     void UpdateBehavior();                                // 0x00c042e0
     void Tick();                                          // 0x00c06f70
@@ -497,23 +503,38 @@ struct PosseKillInfo {                                    // cKillInfo of SPCrea
     int mField08;                                         // +0x08
     int mUnused0c[3];                                     // +0x0c, retail reserves 0x18 bytes
 };
+struct cKillInfo;
+class cCreatureModeStrategy_s00d3_9360 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+public:
+    void OnCreatureEvent(unsigned int id, cKillInfo* pInfo);   // 0x00d39360
+};
+namespace SP {
+struct cTelemetryItem_s00d3_9670;
+class cCreatureModeStrategy_s00d3_9670 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+public:
+    cTelemetryItem_s00d3_9670* AddStat(unsigned int kind, unsigned int sub);    // 0x00d39670
+};
+}
 struct PosseModeStrategy {
     char mPad00[0x68];
     cCreatureDisplayStrategyB_s00d2aec0* mpDisplay;                      // +0x68
-    void AddStat(unsigned int kind, unsigned int sub);    // 0x00d39670
-    void OnCreatureEvent(unsigned int id, PosseKillInfo* pInfo);   // 0x00d39360
 };
 extern "C" PosseModeStrategy* CreatureModeStrategy() throw(...);   // 0x00d38840
-extern "C" PosseModeStrategy* g_169e294;                  // the creature mode strategy instance
+namespace SP { class cCreatureModeStrategy; extern cCreatureModeStrategy* g_CreatureModeStrategy; }   // 0x0169e294
 static inline cCreatureDisplayStrategyB_s00d2aec0*& CreatureDisplayStrategy() { return CreatureModeStrategy()->mpDisplay; }
 struct PosseScenarioPlayMode {
     unsigned int ByIndex(unsigned int id);                // 0x00f19840, political id of a scenario class
     void RemoveByType(SP::cSPCreatureAnimal* pMember);    // 0x00f1b590
 };
-struct cSPUISpace { void RemovePosseUIForUFO(void *pMember); };   // 0x00f0ef40
+namespace mrc_s00f0ea20 {
+class cSPUISpace {
+public:
+    void RemovePosseUIForUFO(void *pMember);   // 0x00f0ef40
+};
+}
 struct PosseSpaceGame {
     char mPad00[0x6c];
-    cSPUISpace* mpUISpace;                              // +0x6c
+    mrc_s00f0ea20::cSPUISpace* mpUISpace;               // +0x6c
     char mPad70[0x78 - 0x70];
     PosseScenarioPlayMode* mpScenarioPlayMode;            // +0x78
     char mPad7c[0xcc - 0x7c];
@@ -526,7 +547,7 @@ enum { kPosseScenarioMode = 0x1654c10 };
 // @ 0x00d53490
 void PosseSim::RemovePosseMember(SP::cSPCreatureAnimal* pMember, bool bKilled, bool bKeepCargo)
 {
-    const PosseMemberVector& members = SP::NounManager()->GetPosseMembers();
+    const PosseMemberVector& members = *(const PosseMemberVector*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
     if (!pMember) {
         if (members.empty())
             return;
@@ -572,17 +593,17 @@ void PosseSim::RemovePosseMember(SP::cSPCreatureAnimal* pMember, bool bKilled, b
                     pPlayMode->RemoveByType(pMember);
             }
         }
-        cSPUISpace* pUISpace = g_16c7aa4->mpUISpace;
+        mrc_s00f0ea20::cSPUISpace* pUISpace = g_16c7aa4->mpUISpace;
         if (pUISpace)
             pUISpace->RemovePosseUIForUFO(pMember);
     } else if (bKilled && !bTakesNoSlot && pMember->mbDead) {
-        CreatureModeStrategy()->AddStat(0x472d927, 0);
+        ((SP::cCreatureModeStrategy_s00d3_9670*)CreatureModeStrategy())->AddStat(0x472d927, 0);
         PosseKillInfo info;
         info.mpVictim = SP::NounManager()->GetAvatar();
         info.mpAttacker = pMember;
         info.mField08 = 0;
-        PosseModeStrategy* pStrategy = g_169e294;
-        pStrategy->OnCreatureEvent(0x60b4124, &info);
+        PosseModeStrategy* pStrategy = (PosseModeStrategy*)SP::g_CreatureModeStrategy;
+        ((cCreatureModeStrategy_s00d3_9360*)pStrategy)->OnCreatureEvent(0x60b4124, (cKillInfo*)&info);
     }
 }
 
@@ -650,11 +671,10 @@ extern int   gPosseGroupKey;
 static const float gPosseEffectParam = 5.0f;
 void          PosseSim_TouchMember(PosseNoun* noun);                        // cdecl
 void          PosseSim_UpdateMember(PosseNoun* noun);                       // thiscall body
-int           PosseSim_MemberReady(PosseNoun* noun);                        // thiscall body
-int           PosseSim_MemberLeaving(PosseNoun* noun);                      // thiscall body
-extern "C" void* __stdcall GetController_00675250(void* key, int n) throw(...);                       // stdcall
+static __forceinline void* PosseSim_MemberReady(PosseNoun* noun) { return ((COps_s00c0_4590*)noun)->FUN_00c04590(); }
+static __forceinline void* PosseSim_MemberLeaving(PosseNoun* noun) { return ((COps_s00c0_4590*)noun)->FUN_00c04590(); }
+extern "C" void* __cdecl GetController_00675250() throw(...);                // 0x00675250
 void          PosseSim_SetGroupFlag(void* group);                           // thiscall body
-void          PosseSim_RemoveMember(PosseSim*, PosseNoun*, int, int);       // thiscall body
 // ---- items for PosseSim::OnTick end
 
 // @ 0x00d53790
@@ -670,18 +690,18 @@ void PosseSim::OnTick(int arg1, int arg2)
             PosseNoun* noun = *it;
             noun->mFlagsB58 |= 0x100;
             if (noun->mDeadB5e != 0) {
-                if (((int(__thiscall*)(PosseNoun*))PosseSim_MemberLeaving)(noun) == 0 ||
+                if (PosseSim_MemberLeaving(noun) == 0 ||
                     ((PosseNounInfo*)((COps_s00c0_4590*)noun)->FUN_00c04590())->mField192 == 0) {
-                    ((void(__thiscall*)(void*))PosseSim_SetGroupFlag)(
-                        ((void* (__stdcall*)(void*, int))GetController_00675250)((void*)0xfbf10c5eu, 1));
+                    ((void(__thiscall*)(void*, void*, int))PosseSim_SetGroupFlag)(
+                        GetController_00675250(), (void*)0xfbf10c5eu, 1);
                 }
-                ((void(__thiscall*)(PosseSim*, PosseNoun*, int, int))PosseSim_RemoveMember)(self, noun, 1, 0);
+                self->RemovePosseMember((SP::cSPCreatureAnimal*)noun, true, false);
                 end = list->mpEnd;
             } else {
                 if (noun->mpFieldB4c->mpField00 != (void*)&gPosseTickKey) {
                     PosseSim_TouchMember(noun);
                     ((void(__thiscall*)(PosseNoun*))PosseSim_UpdateMember)(noun);
-                    if (((int(__thiscall*)(PosseNoun*))PosseSim_MemberReady)(noun) == 0 ||
+                    if (PosseSim_MemberReady(noun) == 0 ||
                         ((PosseNounInfo*)((COps_s00c0_4590*)noun)->FUN_00c04590())->mField192 == 0) {
                         ((Stimuli*)((char*)noun->mpFieldB4c + 8))->Add(0, 0x20, gPosseEffectParam, 0);
                     }
@@ -738,7 +758,7 @@ PosseSim* PosseSim::Init()
 void introsort(void** first, void** last, int depth, char (__cdecl* pred)(int, int))
 {
     while (last - first > 28 && depth > 0) {
-        void** cut = (void**)FUN_00b90bd0(first, first + (last - first) / 2, last - 1, pred);
+        void** cut = (void**)mig_s00b90480::FUN_00b90bd0((int*)first, (int*)(first + (last - first) / 2), (int*)(last - 1), pred);
         void** mid = partition(first, last, (int)*cut, pred);
         --depth;
         introsort(mid, last, depth, pred);
@@ -774,7 +794,7 @@ void* PosseSim_Instance()
 
 // @ 0x00d53a80 ?InitPosse@PosseSim@@QAEXXZ
 #include <new>
-extern float g_1583d20;
+float g_1583d20 = 0.7853982f;                        // 0x01583d20
 struct PosseSlotVector {
     Slot** mpBegin;
     Slot** mpEnd;
@@ -844,7 +864,7 @@ Entry* cRingPlacer::Place(Noun* target, Vector3* outPos)
         if (e->mpNoun == target) found = e;
     }
 
-    SortEntries(mpBegin, mpEnd, F52c90_s00d5_3b50);
+    SortEntries(mpBegin, mpEnd, (Cmp_s00d5_3b50)F52c90);
 
     bool planet = (SP::GetCurrentGameMode() == 0x1654c10);
     Entry** cursor = mpBegin;

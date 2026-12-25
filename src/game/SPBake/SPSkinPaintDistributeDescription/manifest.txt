@@ -23,9 +23,9 @@
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?OnEndBlock@cSPSkinPaintDistributeEffectCommand@?A0x5954f80a@@UAEX_N@Z  0052f9f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  _SPSkinPaintDistributeAddCommands  0052f6b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??0ScriptQueueVec@@QAE@ABU0@@Z  00530770  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
-../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??4IntPairVector@@QAEAAU0@ABU0@@Z  00530870  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??4ScriptQueueVec@@QAEAAU0@ABU0@@Z  00530870  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?DoInsertValues@ScriptQueueVec@@QAEXPAUParticleSelectEntry@@IABU2@@Z  00530db0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
-../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?uninitialized_copy@@YA?AUPairIter@@U1@00@Z  005311a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?uninitialized_copy@@YA?AUPairIter@@U1@00UFalseType@@@Z  005311a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??1cSPSkinPaintDistributeEffectCommand@?A0x5954f80a@@QAE@XZ  0052fd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  __unwindfunclet$?OnRegister@cSPSkinPaintDistributeEffectCommand@?A0x7f21409e@@QAEXPAVcIParser@ArgScript@EA@@PAUArgScriptStateBase@@@Z$0  0120bd30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  __ehhandler$?OnEndBlock@cSPSkinPaintDistributeEffectCommand@?A0x7f21409e@@UAEX_N@Z  0120be3a  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include

@@ -20,6 +20,15 @@ struct WeightVector;
 struct cFeatureVector_s0057_09b0__g7;
 bool OTDB_IntersectWeights(cFeatureVector_s0057_09b0__g7 const*, WeightVector const*);  // 0x00571530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+namespace eastl {   // vector_set<uint32_t>::equal_range, defined in _at_00550000.cpp
+    template <class T1, class T2> struct pair_s554170 { T1 first; T2 second; pair_s554170() {} };
+    template <class T> struct less_s554f20;
+    template <class Key, class Compare> class vector_set_s554f20 {
+    public:
+        pair_s554170<Key*, Key*> equal_range(const Key& k);  // 0x00555980
+    };
+}
+typedef eastl::vector_set_s554f20<uint32_t, eastl::less_s554f20<uint32_t> > TraitIdSet;
 
 // ---- types shared by the similarity operators (slice s005709b0)
 struct Allocator { const char* mpName; };
@@ -37,7 +46,6 @@ struct KeyVector {
     Allocator mAllocator;
 
     ~KeyVector();                                                            // 0x5719a0 (frees the buffer)
-    Key12* insert(Key12* position, const Key12& value);                      // 0x5718f0
 };
 struct InsertResult {
     Key12* position;      // +0x0
@@ -64,7 +72,7 @@ struct cFeatureVector : KeyVector {
     float add(const Key12& key, float value);                // 0x571790
     InsertResult insertValue(const Key12& value);            // 0x00571840
 };
-Key12* __cdecl lower_bound(Key12* first, Key12* last, const Key12& value, unsigned char comp);  // 0x571c40
+Key12* __cdecl lower_bound(Key12* first, Key12* last, const Key12& value, int comp);  // 0x571c40
 struct WeightPair {
     uint32_t mKey;      // +0x00
     float mVal;         // +0x04
@@ -91,7 +99,7 @@ static const float kfSimilarityError = 4294967296.0f;       // 0x13f4fd0 == (flo
 struct TraitData_s0057_09b0 {
     unsigned char mFlag;                                      // +0x00
     TraitData_s0057_09b0() { mFlag = 0; }
-    float Intersect(cFeatureVector* a, cFeatureVector* b);   // 0x005704c0 (ignores this)
+    __forceinline float Intersect(cFeatureVector* a, cFeatureVector* b);   // 0x005704c0 (ignores this)
 };
 
 // ---- types shared by TraitData::Intersect and TraitData::Blend (slice s0056fb90)
@@ -126,6 +134,10 @@ struct TraitData {                      // object holding two cFeatureVector mem
     float Intersect(FeatureVector* lhs, FeatureVector* rhs);   // 0x005704c0 (ret 8)
     void  Blend(bool positive, FeatureVector* src, uint32_t amount);   // 0x005708d0 (ret 0xc)
 };
+__forceinline float TraitData_s0057_09b0::Intersect(cFeatureVector* a, cFeatureVector* b)
+{
+    return ((TraitData*)this)->Intersect((FeatureVector*)a, (FeatureVector*)b);
+}
 
 // callee defined outside this object
 
@@ -175,11 +187,7 @@ inline void advance(Key12*& i, int n) { i += n; }
 
 // Byte-exact source lifted from retail's machine code (match/slices/s005704c0/s005704c0.cpp).
 extern "C" unsigned char g_01485378[];   // 0x01485378 (0.0f)
-extern "C" unsigned char g_015e4a1c[];   // 0x015e4a1c (g_rigBlockSet)
-extern "C" unsigned char g_015e4a20[];   // 0x015e4a20 (g_rigBlockSet.mpEnd)
 struct C_00555980_s005704c0 { void FUN_00555980(unsigned int, unsigned int); };
-struct C_005715d0_s005704c0 { int FUN_005715d0(unsigned int); };
-struct C_00571610_s005704c0 { int FUN_00571610(unsigned int); };
 
 // @ 0x005704c0
 float TraitData::Intersect(FeatureVector* a4, FeatureVector* a8)
@@ -230,45 +238,45 @@ float TraitData::Intersect(FeatureVector* a4, FeatureVector* a8)
     v_l16_i = (int)((cFeatureVector*)a8)->end();
     v_l24 = (float)*(float*)g_01485378;
     while (v_l8 != v_l12_40 && v_l20_q != v_l16_i) {
-        for (; v_l8 != v_l12_40 && (v_l20_q != v_l16_i && (int)(unsigned char)((C_005715d0_s005704c0*)v_l8)->FUN_005715d0((unsigned int)v_l20_q) != 0); v_l8 = v_l8 + 12) {
+        for (; v_l8 != v_l12_40 && (v_l20_q != v_l16_i && (int)(unsigned char)((Key12*)v_l8)->operator<(*(Key12*)v_l20_q) != 0); v_l8 = v_l8 + 12) {
             v_l28_g = v_l8;
-            ((C_00555980_s005704c0*)(int)g_015e4a1c)->FUN_00555980((unsigned int)(int)&v_l56_a, (unsigned int)v_l28_g);
+            ((C_00555980_s005704c0*)&g_rigBlockSet)->FUN_00555980((unsigned int)(int)&v_l56_a, (unsigned int)v_l28_g);
             if (v_l56_a != v_l52_w) {
                 v_l64_z = v_l56_a;
             } else {
-                v_l60_f = *(int*)g_015e4a20;
+                v_l60_f = (int)g_rigBlockSet.mpEnd;
                 v_l64_z = v_l60_f;
             }
-            v_l68 = *(int*)g_015e4a20;
+            v_l68 = (int)g_rigBlockSet.mpEnd;
             if (v_l64_z != v_l68) {
                 v_l24 = (float)((float)v_l24 + (float)*(float*)((char*)v_l28_g + 8));
             }
         }
-        for (; v_l8 != v_l12_40 && (v_l20_q != v_l16_i && (int)(unsigned char)((C_005715d0_s005704c0*)v_l20_q)->FUN_005715d0((unsigned int)v_l8) != 0); v_l20_q = v_l20_q + 12) {
+        for (; v_l8 != v_l12_40 && (v_l20_q != v_l16_i && (int)(unsigned char)((Key12*)v_l20_q)->operator<(*(Key12*)v_l8) != 0); v_l20_q = v_l20_q + 12) {
             v_l32_p = v_l20_q;
-            ((C_00555980_s005704c0*)(int)g_015e4a1c)->FUN_00555980((unsigned int)(int)&v_l76_c, (unsigned int)v_l32_p);
+            ((C_00555980_s005704c0*)&g_rigBlockSet)->FUN_00555980((unsigned int)(int)&v_l76_c, (unsigned int)v_l32_p);
             if (v_l76_c != v_l72_a) {
                 v_l96_a = v_l76_c;
             } else {
-                v_l92 = *(int*)g_015e4a20;
+                v_l92 = (int)g_rigBlockSet.mpEnd;
                 v_l96_a = v_l92;
             }
-            v_l100_b = *(int*)g_015e4a20;
+            v_l100_b = (int)g_rigBlockSet.mpEnd;
             if (v_l96_a != v_l100_b) {
                 v_l24 = (float)((float)v_l24 + (float)*(float*)((char*)v_l32_p + 8));
             }
         }
-        for (; (int)(unsigned char)((C_00571610_s005704c0*)v_l8)->FUN_00571610((unsigned int)v_l20_q) != 0 && (v_l8 != v_l12_40 && v_l20_q != v_l16_i); v_l8 = v_l8 + 12, v_l20_q = v_l20_q + 12) {
+        for (; (int)(unsigned char)((Key12*)v_l8)->operator==(*(Key12*)v_l20_q) != 0 && (v_l8 != v_l12_40 && v_l20_q != v_l16_i); v_l8 = v_l8 + 12, v_l20_q = v_l20_q + 12) {
             v_l36_c = v_l8;
             v_l40_h = *(float*)((char*)v_l20_q + 8);
-            ((C_00555980_s005704c0*)(int)g_015e4a1c)->FUN_00555980((unsigned int)(int)&v_l108_63, (unsigned int)v_l36_c);
+            ((C_00555980_s005704c0*)&g_rigBlockSet)->FUN_00555980((unsigned int)(int)&v_l108_63, (unsigned int)v_l36_c);
             if (v_l108_63 != v_l104_30) {
                 v_l128 = v_l108_63;
             } else {
-                v_l124_c = *(int*)g_015e4a20;
+                v_l124_c = (int)g_rigBlockSet.mpEnd;
                 v_l128 = v_l124_c;
             }
-            v_l132 = *(int*)g_015e4a20;
+            v_l132 = (int)g_rigBlockSet.mpEnd;
             if (v_l128 != v_l132) {
                 if ((float)v_l40_h > (float)*(float*)((char*)v_l36_c + 8)) {
                     v_l24 = (float)((float)((float)v_l40_h - (float)*(float*)((char*)v_l36_c + 8)) + v_l24);
@@ -280,28 +288,28 @@ float TraitData::Intersect(FeatureVector* a4, FeatureVector* a8)
     }
     for (; v_l8 != v_l12_40 && v_l20_q == v_l16_i; v_l8 = v_l8 + 12) {
         v_l44_f = v_l8;
-        ((C_00555980_s005704c0*)(int)g_015e4a1c)->FUN_00555980((unsigned int)(int)&v_l140_11, (unsigned int)v_l44_f);
+        ((C_00555980_s005704c0*)&g_rigBlockSet)->FUN_00555980((unsigned int)(int)&v_l140_11, (unsigned int)v_l44_f);
         if (v_l140_11 != v_l136_13) {
             v_l160_15 = v_l140_11;
         } else {
-            v_l156_55 = *(int*)g_015e4a20;
+            v_l156_55 = (int)g_rigBlockSet.mpEnd;
             v_l160_15 = v_l156_55;
         }
-        v_l164_d = *(int*)g_015e4a20;
+        v_l164_d = (int)g_rigBlockSet.mpEnd;
         if (v_l160_15 != v_l164_d) {
             v_l24 = (float)((float)v_l24 + (float)*(float*)((char*)v_l44_f + 8));
         }
     }
     for (; v_l8 == v_l12_40 && v_l20_q != v_l16_i; v_l20_q = v_l20_q + 12) {
         v_l48 = v_l20_q;
-        ((C_00555980_s005704c0*)(int)g_015e4a1c)->FUN_00555980((unsigned int)(int)&v_l172_11, (unsigned int)v_l48);
+        ((C_00555980_s005704c0*)&g_rigBlockSet)->FUN_00555980((unsigned int)(int)&v_l172_11, (unsigned int)v_l48);
         if (v_l172_11 != v_l168) {
             v_l192_29 = v_l172_11;
         } else {
-            v_l188 = *(int*)g_015e4a20;
+            v_l188 = (int)g_rigBlockSet.mpEnd;
             v_l192_29 = v_l188;
         }
-        v_l196_62 = *(int*)g_015e4a20;
+        v_l196_62 = (int)g_rigBlockSet.mpEnd;
         if (v_l192_29 != v_l196_62) {
             v_l24 = (float)((float)v_l24 + (float)*(float*)((char*)v_l48 + 8));
         }
@@ -309,14 +317,9 @@ float TraitData::Intersect(FeatureVector* a4, FeatureVector* a8)
     return (float)v_l24;
 }
 
-// Declarations the functions below use (from _at_00570000.cpp).
-struct Sub { void Init(); };
-
 struct Big {
-    Sub a;                                  // +0
-    char padA[0x1c - 1];                    // +1
-    Sub b;                                  // +0x1c
-    char padB[0x38 - 0x1c - 1];             // +0x1d
+    cFeatureVector a;                       // +0
+    cFeatureVector b;                       // +0x1c
     float vx, vy, vz;                       // +0x38
     char padC[0x50 - 0x44];                 // +0x44
     bool flag;                              // +0x50
@@ -328,8 +331,8 @@ struct Big {
 // @ 0x00570870
 Big* Big::Init()
 {
-    a.Init();
-    b.Init();
+    a.cFeatureVector::cFeatureVector();
+    b.cFeatureVector::cFeatureVector();
     float* pVec = &vx;
     int tmp;
     ((int*)pVec)[0] = 0;
@@ -409,8 +412,7 @@ float cTraitQuery::Compute(cFeatureVector* a, cFeatureVector* b)
 }
 
 // Byte-exact source lifted from retail's machine code (match/slices/s00571720/s00571720.cpp).
-struct C_0050f740_s00571720 { void FUN_0050f740(unsigned int, unsigned int); };
-struct C_00571840_s00571720 { void FUN_00571840(unsigned int, unsigned int); };
+struct D_00571840_s00571840 { int FUN_00571840(int a4, int a8); };
 #pragma pack(push, 1)
 struct Fr0_s00571720 {
     int dead0[10];
@@ -424,25 +426,16 @@ struct Fr1_s00571720 {
 };
 #pragma pack(pop)
 
-// Declarations the functions below use (from _at_00570000.cpp).
-struct Range { Key12* first; Key12* second; Range() {} };
-
-struct cTraitSet : cFeatureVector {
-    Range FUN_00555980(const Key12& key);    // 0x00555980  equal_range
-};
-
-extern cTraitSet g_traitSet_15e4a1c;
-
 // @ 0x00570c40
 float cTraitQuery::Op1(cFeatureVector* a, cFeatureVector* b)
 {
     struct H {
-        static __forceinline Key12* End(cTraitSet& s) { return s.mpEnd; }
-        static __forceinline Key12* Find(cTraitSet& s, const Key12& k) {
-            Range r = s.FUN_00555980(k);
+        static __forceinline Key12* End(VectorSetU32& s) { return (Key12*)s.mpEnd; }
+        static __forceinline Key12* Find(VectorSetU32& s, const Key12& k) {
+            eastl::pair_s554170<uint32_t*, uint32_t*> r = ((TraitIdSet&)s).equal_range(k.mA);
             ScratchSlots<5>();
             if (r.first != r.second)
-                return r.first;
+                return (Key12*)r.first;
             return End(s);
         }
         static __forceinline float Abs(float x) { return fabsf(x); }
@@ -466,7 +459,7 @@ float cTraitQuery::Op1(cFeatureVector* a, cFeatureVector* b)
         if (g != u && *g < *w)
             ++g;
 
-        if (H::Find(g_traitSet_15e4a1c, *w) == H::End(g_traitSet_15e4a1c))
+        if (H::Find(g_rigBlockSet, *w) == H::End(g_rigBlockSet))
             continue;
 
         if (p != v && *p == *w)
@@ -495,18 +488,18 @@ float cTraitQuery::Op1(cFeatureVector* a, cFeatureVector* b)
 float cTraitQuery::Op3(cFeatureVector* a, cFeatureVector* b)
 {
     struct H {
-        static __forceinline Key12* End(cTraitSet& s) { return s.mpEnd; }
-        static __forceinline Key12* Find(cTraitSet& s, const Key12& k) {
-            Range r = s.FUN_00555980(k);
+        static __forceinline Key12* End(VectorSetU32& s) { return (Key12*)s.mpEnd; }
+        static __forceinline Key12* Find(VectorSetU32& s, const Key12& k) {
+            eastl::pair_s554170<uint32_t*, uint32_t*> r = ((TraitIdSet&)s).equal_range(k.mA);
             if (r.first != r.second)
-                return r.first;
+                return (Key12*)r.first;
             return End(s);
         }
-        static __forceinline Key12* Find3(cTraitSet& s, const Key12& k) {
-            Range r = s.FUN_00555980(k);
+        static __forceinline Key12* Find3(VectorSetU32& s, const Key12& k) {
+            eastl::pair_s554170<uint32_t*, uint32_t*> r = ((TraitIdSet&)s).equal_range(k.mA);
             ScratchSlots<3>();
             if (r.first != r.second)
-                return r.first;
+                return (Key12*)r.first;
             return End(s);
         }
         static __forceinline float Finish(float fA, float fB, float fC) {
@@ -526,18 +519,18 @@ float cTraitQuery::Op3(cFeatureVector* a, cFeatureVector* b)
     while (p != h && f != fA) {
         for (; p != h && f != fA && *p < *f; ++p) {
             Key12* pA = p;
-            if (H::Find(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c))
+            if (H::Find(g_rigBlockSet, *pA) != H::End(g_rigBlockSet))
                 s += pA->mC * pA->mC;
         }
         for (; p != h && f != fA && *f < *p; ++f) {
             Key12* pB = f;
-            if (H::Find(g_traitSet_15e4a1c, *pB) != H::End(g_traitSet_15e4a1c))
+            if (H::Find(g_rigBlockSet, *pB) != H::End(g_rigBlockSet))
                 q += pB->mC * pB->mC;
         }
         for (; *p == *f && p != h && f != fA; ++p, ++f) {
             Key12* pA = p;
             float mB = f->mC;
-            if (H::Find(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c)) {
+            if (H::Find(g_rigBlockSet, *pA) != H::End(g_rigBlockSet)) {
                 n += pA->mC * mB;
                 s += pA->mC * pA->mC;
                 q += mB * mB;
@@ -546,12 +539,12 @@ float cTraitQuery::Op3(cFeatureVector* a, cFeatureVector* b)
     }
     for (; p != h && f == fA; ++p) {
         Key12* pA = p;
-        if (H::Find3(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c))
+        if (H::Find3(g_rigBlockSet, *pA) != H::End(g_rigBlockSet))
             s += pA->mC * pA->mC;
     }
     for (; p == h && f != fA; ++f) {
         Key12* pB = f;
-        if (H::Find3(g_traitSet_15e4a1c, *pB) != H::End(g_traitSet_15e4a1c))
+        if (H::Find3(g_rigBlockSet, *pB) != H::End(g_rigBlockSet))
             q += pB->mC * pB->mC;
     }
 
@@ -641,12 +634,12 @@ void cFeatureVector::assign(const cFeatureVector& a4)
 {
     Fr0_s00571720 fb;
     Fr1_s00571720 fa;
-    ((C_0050f740_s00571720*)(int)this)->FUN_0050f740((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+    ((Vec12*)(int)this)->erase((T12*)mpBegin, (T12*)mpEnd);
     fb.v_l32 = (int)(int)*(int*)((char*)&a4 + 4);
     fb.v_l36 = (int)(int)*(int*)(char*)&a4;
     fa.v_l88 = fb.v_l36;
     for (; fa.v_l88 != fb.v_l32; fa.v_l88 = fa.v_l88 + 12) {
-        ((C_00571840_s00571720*)(int)this)->FUN_00571840((unsigned int)(int)&fb.v_l44, (unsigned int)fa.v_l88);
+        ((D_00571840_s00571840*)(int)this)->FUN_00571840((int)&fb.v_l44, fa.v_l88);
     }
     *(float*)((char*)(int)this + 24) = *(float*)((char*)&a4 + 24);
     return;
@@ -688,13 +681,10 @@ InsertResult cFeatureVector::insertValue(const Key12& value)
     Key12* pos = lower_bound(pBegin, pEnd, value, mSorted);
     if (pos != mpEnd && !(value < *pos))
         return InsertResult(pos, false);
-    return InsertResult(insert(pos, value), true);
+    return InsertResult(((KeyVector_s0057_18f0*)this)->insert(pos, value), true);
 }
 
 // Byte-exact source lifted from retail's machine code (match/slices/s00571840/s00571840.cpp).
-struct C_005715d0_s00571840 { int FUN_005715d0(unsigned int); };
-struct C_005718f0_s00571840 { int FUN_005718f0(unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00571c40(...);
 #pragma pack(push, 1)
 struct Fr0_s00571840 {
     int dead0[3];
@@ -711,18 +701,17 @@ struct Fr0_s00571840 {
 };
 #pragma pack(pop)
 
-struct D_00571840_s00571840 { int FUN_00571840(int a4, int a8); };
 // @ 0x00571840
 int D_00571840_s00571840::FUN_00571840(int a4, int a8)
 {
     Fr0_s00571840 fb;
     fb.v_l20 = (int)(int)*(int*)((char*)(int)this + 4);
     fb.v_l24 = (int)(int)*(int*)(char*)(int)this;
-    fb.v_l8 = (int)(int)FUN_00571c40((unsigned int)fb.v_l24, (unsigned int)fb.v_l20, (unsigned int)a8, (unsigned int)(int)*(unsigned char*)((char*)(int)this + 20));
+    fb.v_l8 = (int)lower_bound((Key12*)fb.v_l24, (Key12*)fb.v_l20, *(Key12*)a8, *(unsigned char*)((char*)(int)this + 20));
     fb.v_l28 = (int)(int)*(int*)((char*)(int)this + 4);
     if (fb.v_l8 != fb.v_l28) {
         fb.v_l32 = fb.v_l8;
-        if ((int)(unsigned char)((C_005715d0_s00571840*)a8)->FUN_005715d0((unsigned int)fb.v_l32) == 0) {
+        if ((int)(unsigned char)((Key12*)a8)->operator<(*(Key12*)fb.v_l32) == 0) {
             fb.v_l9 = (unsigned char)0;
             *(int*)(char*)a4 = fb.v_l8;
             *(unsigned char*)((char*)a4 + 4) = (unsigned char)(unsigned char)fb.v_l9;
@@ -730,7 +719,7 @@ int D_00571840_s00571840::FUN_00571840(int a4, int a8)
         }
     }
     fb.v_l10 = (unsigned char)1;
-    fb.v_l16 = (int)((C_005718f0_s00571840*)(int)this)->FUN_005718f0((unsigned int)fb.v_l8, (unsigned int)a8);
+    fb.v_l16 = (int)((KeyVector_s0057_18f0*)(int)this)->insert((Key12*)fb.v_l8, *(Key12*)a8);
     *(int*)(char*)a4 = fb.v_l16;
     *(unsigned char*)((char*)a4 + 4) = (unsigned char)(unsigned char)fb.v_l10;
     return (a4);
@@ -787,7 +776,7 @@ void KeyVector_s0057_18f0::DoInsertValue(Key12* position, const Key12& value)
 
 // @ 0x00571c40
 // Binary search over a sorted run: the first element not less than `value`.
-Key12* __cdecl lower_bound(Key12* first, Key12* last, const Key12& value)
+Key12* __cdecl lower_bound(Key12* first, Key12* last, const Key12& value, int)
 {
     int d = last - first;
     while (d > 0) {
@@ -803,6 +792,3 @@ Key12* __cdecl lower_bound(Key12* first, Key12* last, const Key12& value)
     }
     return first;
 }
-
-// Globals this file owns
-extern "C" unsigned char g_015e4a20[4] = {0};   // 0x015e4a20

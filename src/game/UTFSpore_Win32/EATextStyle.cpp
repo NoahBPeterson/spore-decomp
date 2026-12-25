@@ -280,15 +280,6 @@ template TextStyleMap::FixedHashMap(const KeyHash&, const KeyEqual&);
 namespace EA {
 namespace Text {
 
-// The retail fixed hash map occupies 0xf0 bytes. Its constructor is
-// external, so its internal buckets and node pool remain opaque here.
-struct StyleMap_s00894be0 {
-    struct Hash {};
-    struct Equal {};
-    StyleMap_s00894be0(const Hash&, const Equal&); // 0x00894b10
-    unsigned char storage[0xf0];
-};
-
 class TextStyleManager {
 public:
     TextStyleManager(Allocator::ICoreAllocator* pCoreAllocator);
@@ -296,7 +287,7 @@ public:
 private:
     unsigned int mReserved;
     Allocator::ICoreAllocator* mpCoreAllocator;
-    StyleMap_s00894be0 mStyleMap;
+    TextStyleMap mStyleMap;                 // 0xf0 bytes; constructor 0x00894b10
     unsigned int mnNextStyleId;
     unsigned char mMutex[24];
 };
@@ -310,8 +301,8 @@ private:
 // instead of letting the compiler reuse the first one.
 TextStyleManager::TextStyleManager(Allocator::ICoreAllocator* pCoreAllocator)
     : mpCoreAllocator(pCoreAllocator ? pCoreAllocator : GetAllocator()),
-      mStyleMap(*(StyleMap_s00894be0::Hash*)&pCoreAllocator,
-                *(StyleMap_s00894be0::Equal*)((char*)&pCoreAllocator - sizeof(StyleMap_s00894be0::Hash) + sizeof(StyleMap_s00894be0::Equal))),
+      mStyleMap(*(KeyHash*)&pCoreAllocator,
+                *(KeyEqual*)((char*)&pCoreAllocator - sizeof(KeyHash) + sizeof(KeyEqual))),
       mnNextStyleId(1)
 {
     InitializeCriticalSection(mMutex);

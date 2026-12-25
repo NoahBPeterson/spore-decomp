@@ -34,7 +34,18 @@ namespace EA { namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetDirectory(wchar_t*, unsigned int);  // 0x00930c30
     wchar_t const* GetExtension();  // 0x00930c10
+    wchar_t* SetPath(wchar_t const*);  // 0x00930f60
 }; } }
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
+namespace EA { namespace Trace {
+struct C25f30 {  // defined in UTFSpore_Win32/ZoneObject.cpp
+    C25f30* F(int, int, int);  // 0x00925f30
+}; } }
+struct KeyVector {  // defined in SPGonzago/SPStarManager.cpp
+    void DoInsertValue(EA::ResourceMan::Key*, EA::ResourceMan::Key const&);  // 0x004e3e10
+};
 struct HoleSet_s008d_a140 {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp
     void Erase(void**, void*);  // 0x008dae70
 };
@@ -45,13 +56,13 @@ namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } 
 
 // External retail globals and C runtime imports
 extern const unsigned int kTimeoutNone = 0xffffffff; // 0x01436624 (EA::Thread::kTimeoutNone)
-extern void* gVtblResource;             // 0x013effa8
+extern "C" char vtbl_Resource_PFRecordRead[];  // 0x013effa8
 extern void* gVtbl140944c;              // 0x0140944c
 extern void* gVtbl14366c8;              // 0x014366c8
 extern void* gVtbl1436678;              // 0x01436678
-extern const wchar_t gRecordValueEmptyName[]; // 0x01667bac
+extern wchar_t gEmptyString16[];         // 0x01667bac
 extern "C" const wchar_t g_1667bae[];  // 0x01667bae
-extern void* gVtblIUnknown32;                 // 0x013f1ab0
+extern "C" char vtbl_cILayer[];                // 0x013f1ab0
 extern void* gVtblDatabase0;                  // 0x01408500
 extern void* gVtblDatabase1;                  // 0x014084f0
 extern void* gVtblDDF0;                       // 0x01436700
@@ -75,9 +86,7 @@ void* RBTreeIncrement(void* pNode);                                             
 extern "C" void RBTreeInsert_009216a0(void* pNode, void* pParent, void* pAnchor, int nSide) throw(...); // 0x009216a0
 void  RBTreeErase(void* pNode, void* pAnchor);                                                          // 0x00921880
 int   BasicStringCompare(const wchar_t* a0, const wchar_t* a1, const wchar_t* b0, const wchar_t* b1);   // 0x005e9260
-void  __fastcall WStrAllocateSelf(eastl::string16* pThis, int unused, unsigned int nCapacity);          // 0x00429760 (this in ecx)
 void  cWStringRangeInitialize(eastl::string16* pThis, const wchar_t* pStr);                             // 0x00579a90
-void  WStrFormat(eastl::string16* pString, const wchar_t* pFormat, ...);                                // 0x0041e050
 void   HoleInsert(void* pTree, void** ppOut, const void* pKey);                                         // 0x00a17a70
 
 static inline void SetObjectVtable(void* pObj, void* pVtbl)
@@ -91,15 +100,16 @@ namespace IO {
 extern "C" unsigned int __cdecl ConcatenatePathComponents(wchar_t* pDst, const wchar_t* pDir, const wchar_t* pFile) throw(...); // 0x0092fe60
 unsigned SplitDirectory(const wchar_t* pPath, wchar_t* pOut, unsigned int a, unsigned int b); // 0x009302b0
 
+enum FileTimeType { kFileTimeTypeLastModification = 2 };
 namespace File {
 bool Exists(const wchar_t* pPath);                                                       // 0x00931fa0
-uint64_t GetTime(const wchar_t* pPath, int nType);                                       // 0x00932130
+int64_t GetTime(const wchar_t* pPath, FileTimeType type);                                    // 0x00932130
 }  // namespace File
 
 // Local declaration for EA::IO::FilePath (no header in src/game/include)
 class FilePath {
 public:
-    FilePath(const wchar_t* pPath);                                                      // 0x00930f60
+    __forceinline FilePath(const wchar_t* pPath) { reinterpret_cast<FilePath_s0093_0180*>(this)->SetPath(pPath); }  // 0x00930f60
 private:
     wchar_t mPath[520];                                                                  // +0x000
 };
@@ -231,10 +241,9 @@ struct RBTree {
 
     void HoleFind(void** ppOut, const void* pKey);                         // 0x00e5c780
     void ExtTreeDoNukeSubtree(RBNode* pNode);                              // 0x008d6be0
-    void EraseRecord(void* pArg, RBNode* pNode);                           // 0x008d7200
-    void EraseRecordIter(RBNode** ppOut, RBNodeIter it);                   // 0x008d7200
     void InsertValue(RBNode** ppOut, const void* pValue, const void* pKey);// 0x008d7220
     RBNodeIter DoInsertValueImpl(RBNode* pPosition, const void* pKey, bool bLeft); // 0x008d6e20
+    void EraseRecordIter(RBNode** ppOut, RBNodeIter it);                   // 0x008d7200
     RBNodeIter Erase(RBNodeIter it);                                       // 0x008d6d20
     RBNodeIter EraseIterator(RBNodeIter it);                               // 0x008d7200
 
@@ -279,7 +288,6 @@ RBNode* RBTreeFindNode(RBTree* pTree, const Key& key);
 void    RBTreeDoInsertValueImpl(RBTree* pTree, RBNode* pNode, bool bLeft, const Key& key, const void* pValue);
 void    RBTreeNukeSubtree(RBTree* pTree, RBNode* pNode);
 void    KeyTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                                      // 0x008d6d90
-void __stdcall ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused); // 0x008d65e0
 void    ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const eastl::string16* pKey, bool bLeft); // 0x008d6830
 void    ExtTreeDoInsertValue(RBTree* pTree, RBNode** ppOutNode, bool* pbInserted, const eastl::string16* pKey); // 0x008d69f0
 
@@ -293,15 +301,18 @@ typedef bool (__cdecl* FileNameToKeyFn)(void* pKey, void* pName, void* pContext,
 
 struct FixedPoolWrap {
     uint8_t mBytes[0x20];
-    FixedPoolWrap(EA::Allocator::ICoreAllocator* pAlloc, unsigned int nLimit, unsigned int nUnit); // 0x00925f30
+    __forceinline FixedPoolWrap(EA::Allocator::ICoreAllocator* pAlloc, unsigned int nLimit, unsigned int nUnit)  // 0x00925f30
+    {
+        reinterpret_cast<EA::Trace::C25f30*>(this)->F((int)pAlloc, nLimit, nUnit);
+    }
     EA::Allocator::ICoreAllocator* AsAlloc() { return reinterpret_cast<EA::Allocator::ICoreAllocator*>(this); }
 };
 
 struct String16Init : eastl::string16 {
     String16Init()
     {
-        mpBegin = const_cast<wchar_t*>(gRecordValueEmptyName);
-        mpEnd = const_cast<wchar_t*>(gRecordValueEmptyName);
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
         mpCapacity = const_cast<wchar_t*>(g_1667bae);
     }
 };
@@ -321,7 +332,7 @@ struct DdfDatabase : public DdfDatabaseBase, public DdfRefCountBase {
     DdfDatabase()
     {
         __assume(this != 0);
-        *reinterpret_cast<void* volatile*>(&mpVtbl1) = &gVtblIUnknown32;
+        *reinterpret_cast<void* volatile*>(&mpVtbl1) = vtbl_cILayer;
         mpVtbl0 = &gVtblDatabase0;
         mpVtbl1 = &gVtblDatabase1;
         _InterlockedExchange(&mnRefCount, 0);
@@ -334,7 +345,10 @@ struct KeyVec {
     Key* mpBegin;                                              // +0x00
     Key* mpEnd;                                                // +0x04
     Key* mpCap;                                                // +0x08
-    void DoInsertValue(Key* pPosition, const Key& value);      // 0x004e3e10
+    __forceinline void DoInsertValue(Key* pPosition, const Key& value)      // 0x004e3e10
+    {
+        reinterpret_cast<::KeyVector*>(this)->DoInsertValue(pPosition, value);
+    }
 };
 
 struct KeyVector_008d7a70 {
@@ -417,7 +431,7 @@ struct BackgroundRecordBase0 {
     volatile long mnBusy04;          // +0x004
     BackgroundRecordBase0()
     {
-        mpVtbl = &gVtblResource;
+        mpVtbl = vtbl_Resource_PFRecordRead;
         _InterlockedExchange(&mnBusy04, 0);
     }
 };
@@ -526,14 +540,13 @@ BackgroundRecordLoad::BackgroundRecordLoad(void* pOwner, const EA::ResourceMan::
 }
 
 // Declarations needed by 0x008d6140 (copied from _at_008d0000.cpp)
-extern void* gVtbl13effb8;                                             // 0x013effb8
+extern "C" void* const g_vtblBackgroundLoading[];                      // 0x013effb8
 extern "C" void  ZoneObject_delete(void* pObject) throw(...);                                // 0x00926060
 namespace EA {
 namespace IO {
 class FileStream_s008d_5340 {
 public:
     void Construct(const char* pPath);                                // 0x00931da0 (in-place FileStream construction)
-    ~FileStream_s008d_5340();                                                    // 0x00931e70
     void* mpVtbl;                                                     // +0x00
 };
 }
@@ -548,8 +561,8 @@ void* BackgroundRecordLoad::Destroy(unsigned int nFlags)
         void* pOwner = mpOwner;
         reinterpret_cast<void (__thiscall*)(void*, void*)>((*reinterpret_cast<void***>(pOwner))[0x3c / 4])(pOwner, this);
     }
-    reinterpret_cast<EA::IO::FileStream_s008d_5340*>(&mStream)->~FileStream_s008d_5340();
-    mpVtbl = &gVtbl13effb8;
+    reinterpret_cast<EA::IO::FileStream*>(&mStream)->EA::IO::FileStream::~FileStream();
+    mpVtbl = const_cast<void**>(g_vtblBackgroundLoading);
     if (nFlags & 1)
         ZoneObject_delete(this);
     return this;
@@ -598,7 +611,6 @@ int DatabaseDirectoryFiles::GetTypeByExtension(const wchar_t* pExtension)
 }
 }}  // namespace EA::ResourceMan
 
-struct S16Alloc_8d6580 { void AllocateSelf(unsigned int n); };   // 0x00429760 eastl string16 AllocateSelf
 // @ 0x008d6580
 namespace EA { namespace ResourceMan {
 ExtPair* ExtPair::Construct(const eastl::string16& key, const uint32_t& value)
@@ -610,7 +622,7 @@ ExtPair* ExtPair::Construct(const eastl::string16& key, const uint32_t& value)
     mKey.mpCapacity = 0;
     const wchar_t* const pEnd = key.mpEnd;
     const wchar_t* const pBegin = key.mpBegin;
-    ((S16Alloc_8d6580*)&mKey)->AllocateSelf(static_cast<unsigned int>((pEnd - pBegin) + 1));
+    ((WStr_s0042_92a0*)&mKey)->AllocateSelf(static_cast<unsigned int>((pEnd - pBegin) + 1));
     wchar_t* const pDestination = mKey.mpBegin;
     memcpy(pDestination, pBegin, static_cast<size_t>(pEnd - pBegin) * sizeof(wchar_t));
     mKey.mpEnd = pDestination + (pEnd - pBegin);
@@ -634,6 +646,7 @@ struct ListNodeBase_008d65e0 { ListNodeBase_008d65e0* mpNext; ListNodeBase_008d6
 struct ListNode_008d65e0 : ListNodeBase_008d65e0 { ListValue_008d65e0 mValue; };
 struct ListIter_008d65e0 {
     ListNodeBase_008d65e0* mpNode;
+    explicit ListIter_008d65e0(ListNodeBase_008d65e0* p) : mpNode(p) {}
     ListIter_008d65e0(const ListIter_008d65e0& x) : mpNode(x.mpNode) {}
     ListIter_008d65e0& operator++() { mpNode = mpNode->mpNext; return *this; }
     bool operator!=(const ListIter_008d65e0& x) const { return mpNode != x.mpNode; }
@@ -655,6 +668,12 @@ void __stdcall ListInsertRange_008d65e0(ListNodeBase_008d65e0* position, ListIte
 {
     for (; first != last; ++first)
         InsertBefore_008d65e0(position, *first);
+}
+static __forceinline void ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused)
+{
+    ListInsertRange_008d65e0(reinterpret_cast<ListNodeBase_008d65e0*>(pList),
+                             ListIter_008d65e0(reinterpret_cast<ListNodeBase_008d65e0*>(pFirst)),
+                             ListIter_008d65e0(reinterpret_cast<ListNodeBase_008d65e0*>(pLast)), bUnused);
 }
 }}  // namespace EA::ResourceMan
 
@@ -915,7 +934,7 @@ DDFRecordListData* DDFRecordListData::Construct(const DDFRecordListData* pSrc)
     mName.mpCapacity = 0;
 
     ptrdiff_t nChars = pSrc->mName.mpEnd - pSrc->mName.mpBegin;
-    WStrAllocateSelf(&mName, 0, static_cast<unsigned int>(nChars + 1));
+    reinterpret_cast<WStr_s0042_92a0*>(&mName)->AllocateSelf(static_cast<unsigned int>(nChars + 1));
 
     wchar_t* pDst = mName.mpBegin;
     memcpy(pDst, pSrc->mName.mpBegin, static_cast<size_t>(nChars) * sizeof(wchar_t));
@@ -1073,11 +1092,11 @@ struct il2c_vc0 {
 };
 
 struct C_008d6be0 { void FUN_008d6be0(unsigned int); };
-extern "C" void __cdecl FUN_00f47380(...);
 
 // @ 0x008d6be0
-extern "C" void __fastcall FUN_008d6be0(char* self, int edx_unused, int a4)
+void C_008d6be0::FUN_008d6be0(unsigned int a4)
 {
+    C_008d6be0* self = this;
     int t1002;
     int t1004;
     int t1007;
@@ -1089,7 +1108,7 @@ extern "C" void __fastcall FUN_008d6be0(char* self, int edx_unused, int a4)
     int t1016;
     int t1020;
     t1002 = (int)((int)(a4));
-    t1004 = (int)((int)(self));
+    t1004 = (int)(self);
     if (t1002 != (int)0) {
         do {
             t1007 = (int)(*(int*)((char*)(t1002)));
@@ -1102,7 +1121,7 @@ extern "C" void __fastcall FUN_008d6be0(char* self, int edx_unused, int a4)
             t1016 = (int)(t1015 & (int)(-2));
             if (t1016 > (int)2) {
                 if (t1012 != (int)0) {
-                    FUN_00f47380((unsigned int)(t1012));
+                    operator delete[]((void*)t1012);
                 }
             }
             t1020 = (int)(*(int*)((char*)(t1004) + 24));
@@ -1115,8 +1134,6 @@ extern "C" void __fastcall FUN_008d6be0(char* self, int edx_unused, int a4)
 
 // @ 0x008d6c40
 namespace EA { namespace ResourceMan {
-struct TrueType_008d6c40 {};
-struct ExtInsertResult_008d6c40 { RBNode* first; bool second; };
 struct String16_008d6c40 : public eastl::string16 {
     String16_008d6c40(const wchar_t* pStr) {
         mpBegin = 0;
@@ -1129,9 +1146,8 @@ struct String16_008d6c40 : public eastl::string16 {
     }
 };
 struct ExtTree_008d6c40 : public RBTree {
-    ExtInsertResult_008d6c40 DoInsertValue(const ExtPair& value, TrueType_008d6c40); // 0x008d69f0
-    ExtInsertResult_008d6c40 insert(const ExtPair& value) {
-        return DoInsertValue(value, TrueType_008d6c40());
+    void insert(const ExtPair& value) {
+        RBTree::DoInsertValue(&value.mKey, RBTree::TrueType());  // 0x008d69f0
     }
 };
 bool DatabaseDirectoryFiles::AddExtensionMapping(const wchar_t* pExtension, uint32_t nValue)
@@ -1311,7 +1327,7 @@ bool DatabaseDirectoryFiles::ReadExtensionToTypeMapFile()
                             name.mpBegin    = const_cast<wchar_t*>(L"");
                             name.mpEnd      = const_cast<wchar_t*>(L"");
                             name.mpCapacity = const_cast<wchar_t*>(L"" + 2);
-                            WStrFormat(&name, L"%hs!", &line[2]);
+                            name.sprintf(L"%hs!", &line[2]);
 
                             RecordOpenResult result;
                             result.mStatus = 0;
@@ -1456,7 +1472,7 @@ bool DatabaseDirectoryFiles::DeleteRecord(const Key& key)
                 EA::IO::ConcatenatePathComponents(path, msDirectory.mpBegin, pValue->mName.mpBegin);
                 if (EA::IO::File::Remove(path))
                 {
-                    mRecordDataMap.EraseRecord(&pNode, pNode);
+                    mRecordDataMap.EraseIterator(RBNodeIter(pNode));
                     bRemoved = true;
                 }
             }
@@ -1550,9 +1566,9 @@ void DatabaseDirectoryFiles::DoCreateNode(const Key* pKey, const wchar_t* pName,
         pair.mKey = *pKey;
 
         DDFRecordListData raw;
-        raw.mName.mpBegin    = const_cast<wchar_t*>(gRecordValueEmptyName);
-        raw.mName.mpEnd      = const_cast<wchar_t*>(gRecordValueEmptyName);
-        raw.mName.mpCapacity = const_cast<wchar_t*>(gRecordValueEmptyName + 2);
+        raw.mName.mpBegin    = gEmptyString16;
+        raw.mName.mpEnd      = gEmptyString16;
+        raw.mName.mpCapacity = gEmptyString16 + 2;
         raw.mnTimeHigh       = nHighTime;
         raw.mnTimeLow        = nLowTime;
         raw.mRecords.mpNext  = &raw.mRecords;
@@ -1776,7 +1792,7 @@ int DatabaseDirectoryFiles::UpdateRecordData(const wchar_t* pFileName, KeyVector
         {
             if (bExists)
             {
-                uint64_t nTime = EA::IO::File::GetTime(fullPath, 2);
+                uint64_t nTime = EA::IO::File::GetTime(fullPath, EA::IO::kFileTimeTypeLastModification);
                 if ((nFlags & 2) && !bFound)
                 {
                     DoCreateNode(&key, pFileName, static_cast<uint32_t>(nTime), static_cast<uint32_t>(nTime >> 32), 0);

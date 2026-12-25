@@ -88,6 +88,8 @@ using SP::cShaderDataLightingInfo;
 // ---- items of slice s007046e0 end
 
 // ---- items of slice s00705660 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* node);  // 0x00921580
 void __stdcall sub_406540(void*, void*, int, int, void*); // EASTL fill/uninitialized helper
 void __fastcall sub_620230(void*);                // intrusive_list_base dtor
 struct W5920 {
@@ -1957,7 +1959,7 @@ void BigF8::set_7051b0(const Fog98* src)
 { fog = *src; }
 
 // @ 0x007051e0
-extern "C" V32* copy_7051e0(const V32* first, const V32* last, V32* out) throw(...)
+extern "C" __declspec(noinline) V32* copy_7051e0(const V32* first, const V32* last, V32* out) throw(...)
 {
     for (; first != last; ++first, ++out) {
         if (out) {
@@ -1969,7 +1971,7 @@ extern "C" V32* copy_7051e0(const V32* first, const V32* last, V32* out) throw(.
 }
 
 // @ 0x00705220
-extern "C" V32* copy_backward_705220(const V32* first, const V32* last, V32* out) throw(...)
+extern "C" __declspec(noinline) V32* copy_backward_705220(const V32* first, const V32* last, V32* out) throw(...)
 {
     while (last != first) {
         --last;
@@ -2164,7 +2166,7 @@ void W5a20::setAtm(float* v, int n, float* ph)
 }
 
 // @ 0x00705af0
-void* W5af0::find(int key)
+__declspec(noinline) void* W5af0::find(int key)
 {
     int i = 0;
     int n = (int)(end - begin);
@@ -2471,7 +2473,7 @@ unsigned W6920::next(unsigned idx)
 }
 
 // @ 0x00706980
-unsigned W6980::next(unsigned idx)
+__declspec(noinline) unsigned W6980::next(unsigned idx)
 {
     while (!((unsigned char)(m0[idx >> 7][idx & 0x7f].mFlags >> 30) & 1)) {
         ++idx;
@@ -2482,7 +2484,7 @@ unsigned W6980::next(unsigned idx)
 }
 
 // @ 0x007069e0
-unsigned W69e0::next(unsigned idx)
+__declspec(noinline) unsigned W69e0::next(unsigned idx)
 {
     while (!((unsigned char)(m0[idx >> 7][idx & 0x7f].mFlags >> 30) & 1)) {
         ++idx;
@@ -2493,7 +2495,7 @@ unsigned W69e0::next(unsigned idx)
 }
 
 // @ 0x00706ab0
-__m128* UninitCopyVec4(__m128* first, __m128* last, __m128* out)
+__declspec(noinline) __m128* UninitCopyVec4(__m128* first, __m128* last, __m128* out)
 {    struct S {
         __m128 m;
         S(const S& o) : m(o.m) {}
@@ -2612,7 +2614,7 @@ Vec10* Vec10::init(int n, int unused)
 }
 
 // @ 0x00706d60
-extern "C" int FUN_00706d60(E144* first, E144* last, int result) throw(...)
+extern "C" __declspec(noinline) int FUN_00706d60(E144* first, E144* last, int result) throw(...)
 {
     if (first != last) {
         do {
@@ -2895,7 +2897,7 @@ Vector4* CopyVec4(Vector4* first, Vector4* last, Vector4* result)
 }
 
 // @ 0x00707690
-void Rbtree::DoNukeSubtree(NukeNode* first, NukeNode* last)
+__declspec(noinline) void Rbtree::DoNukeSubtree(NukeNode* first, NukeNode* last)
 {
     for (; first < last; first = (NukeNode*)((char*)first + 0x144)) {
         if (first->mpBC && ((int*)first->mpBC)[-1] != 0)
@@ -2908,7 +2910,7 @@ void Rbtree::DoNukeSubtree(NukeNode* first, NukeNode* last)
 }
 
 // @ 0x007076f0
-Vector4* CopyBackVec4(Vector4* first, Vector4* last, Vector4* resultEnd)
+__declspec(noinline) Vector4* CopyBackVec4(Vector4* first, Vector4* last, Vector4* resultEnd)
 {
     while (last != first)
         *(__m128*)--resultEnd = *(const __m128*)--last;
@@ -3218,7 +3220,7 @@ void Deque38::PopDestroy()
 // @ 0x00707fd0
 VecSHO& VecSHO::operator=(const VecSHO& x)
 {
-    return VectorCopy::assign(*this, x, &VecSHO::DoRealloc, CopySHO, UninitCopySHO, EastlFree);
+    return VectorCopy::assign(*this, x, &VecSHO::DoRealloc, CopySHO, UninitCopySHO, static_cast<void (*)(void*)>(&::operator delete[]));
 }
 
 // 0x0076ffd0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
@@ -3244,7 +3246,7 @@ static __forceinline CellInfo_s0070_8100* CellCopy_708340(const CellInfo_s0070_8
 }
 // @ 0x00708340
 // eastl::vector::DoAssignFromIterator for a forward range (fixed_vector storage at +0x10).
-void VecCell::assign(const CellInfo_s0070_8100* first, const CellInfo_s0070_8100* last, int)
+__declspec(noinline) void VecCell::assign(const CellInfo_s0070_8100* first, const CellInfo_s0070_8100* last, int)
 {
     const uint32_t n = (uint32_t)(last - first);
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
@@ -3459,7 +3461,7 @@ __declspec(noinline) FixedVec400::FixedVec400(int first, int last)
 }
 
 // @ 0x00708e60
-void LightElementVector::resize(uint32_t n)
+__declspec(noinline) void LightElementVector::resize(uint32_t n)
 {    struct Elem16 { uint32_t d[4]; };
     Elem16* end = (Elem16*)mpEnd;
     Elem16* begin = (Elem16*)mpBegin;
@@ -5043,11 +5045,9 @@ struct il2c_vc0_s0070_ddd0 {
     virtual void s11(int, int, int);
 };
 extern "C" unsigned char g_00f62def[];
-struct C_0067dcc0_s0070_ddd0 { int FUN_0067dcc0(); };
-struct C_00707690_s0070_ddd0 { void FUN_00707690(unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00708ec0_s0070_ddd0(...);
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 struct C_0070a3f0_s0070_ddd0 { void FUN_0070a3f0(); };
-extern "C" int __cdecl FUN_00921580_s0070_ddd0(...);
 struct C_00d0c930_s0070_ddd0 { void FUN_00d0c930(unsigned int); };
 
 // @ 0x0070ddd0
@@ -5077,7 +5077,7 @@ extern "C" bool __fastcall FUN_0070ddd0(char* self, int edx_unused)
     int t1053;
     bool t1056;
     t1004 = (int)((int)(self));
-    t1005 = (int)((C_0067dcc0_s0070_ddd0*)((int)(self)))->FUN_0067dcc0();
+    t1005 = (int)SP::MessageServer();
     if (t1005 != (int)0) {
         if (t1004 != (int)0) {
             t1008 = (int)(t1004 + (int)4);
@@ -5090,10 +5090,10 @@ extern "C" bool __fastcall FUN_0070ddd0(char* self, int edx_unused)
     t1017 = (int)(*(int*)((char*)(t1004) + 24));
     t1015 = (int)(*(int*)((char*)(t1004) + 28));
     t1018 = (int)(t1004 + (int)24);
-    t1019 = (int)FUN_00708ec0_s0070_ddd0((unsigned int)(t1015), (unsigned int)(t1015), (unsigned int)(t1017));
+    t1019 = (int)eastl::copy_impl::do_copy<SP::cRetailLightingConfig>((SP::cRetailLightingConfig*)t1015, (SP::cRetailLightingConfig*)t1015, (SP::cRetailLightingConfig*)t1017);
     t1022 = (int)(*(int*)((char*)(t1018) + 4));
     t1023 = (int)(t1018);
-    ((C_00707690_s0070_ddd0*)(t1023))->FUN_00707690((unsigned int)(t1019), (unsigned int)(t1022));
+    ((Rbtree*)(t1023))->DoNukeSubtree((NukeNode*)(t1019), (NukeNode*)(t1022));
     t1027 = (int)(t1015 - t1017);
     t1034 = (int)(t1027 / (int)(-324));
     t1035 = (int)(t1034 * (int)324);
@@ -5104,7 +5104,7 @@ extern "C" bool __fastcall FUN_0070ddd0(char* self, int edx_unused)
         do {
             t1039 = (int)(*(int*)((char*)(t1036) + 20));
             ((C_0070a3f0_s0070_ddd0*)(t1039))->FUN_0070a3f0();
-            t1043 = (int)FUN_00921580_s0070_ddd0((unsigned int)(t1036));
+            t1043 = (int)RBTreeIncrement((RBNode*)(t1036));
             t1036 = (int)(t1043);
         } while (t1036 != t1037);
     }
@@ -6091,8 +6091,58 @@ bool LightMemPool::LazyInit(int a, int b, int c, int d, int e, int f)
     return true;
 }
 
+// ---- forwarders from the stand-in names to the definitions in src/game ----
+void* operator new[](unsigned int, unsigned int, unsigned int, const char*, int, unsigned int, const char*, int);  // 0x00f473d0
+void operator delete[](void*) throw();                                                         // 0x00f47380
+struct D0_s7610;
+void __cdecl ReleaseElem(D0_s7610* p);                                                         // 0x007610f0
+void FUN_00777ae0(unsigned short, void*, char);                                                // 0x00777ae0
+namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }                    // 0x00620230
+
+__forceinline void* sub_f473d0(int n, int align, int offset, const char* name, int flags, int debugFlags, const char* file, int line) {
+    return ::operator new[]((unsigned int)n, (unsigned int)align, (unsigned int)offset, name, flags, (unsigned int)debugFlags, file, line);
+}
+__forceinline void* operator new(size_t n, unsigned align, int a, const char* name, int b, int c, int d, int e) {
+    return ::operator new[](n, align, (unsigned int)a, name, b, (unsigned int)c, (const char*)d, e);
+}
+__forceinline void __cdecl EAFreeLw_s0070_8f40(void* p) { ::operator delete[](p); }
+__forceinline void EastlFree(void* p) throw() { ::operator delete[](p); }
+__forceinline WorldNode* __cdecl RBTreeIncrement(WorldNode* node) { return (WorldNode*)RBTreeIncrement((RBNode*)node); }
+__forceinline void* __cdecl RBTreeIncrement(void* node) { return RBTreeIncrement((RBNode*)node); }
+__forceinline void Alloc::Destroy(void* p) { ((LightMemPool*)this)->Release((int)p); }
+__forceinline void Allocator::Destroy(void* p) { ((LightMemPool*)this)->Release((int)p); }
+__forceinline V32_s0070_70d0* UninitCopy32(V32_s0070_70d0* first, V32_s0070_70d0* last, V32_s0070_70d0* result) {
+    return (V32_s0070_70d0*)copy_7051e0((const V32*)first, (const V32*)last, (V32*)result);
+}
+__forceinline V32_s0070_70d0* CopyBack32(V32_s0070_70d0* first, V32_s0070_70d0* last, V32_s0070_70d0* resultEnd) {
+    return (V32_s0070_70d0*)copy_backward_705220((const V32*)first, (const V32*)last, (V32*)resultEnd);
+}
+__forceinline SseVec4* UninitCopyVec4(SseVec4* first, SseVec4* last, SseVec4* result) {
+    return (SseVec4*)UninitCopyVec4((__m128*)first, (__m128*)last, (__m128*)result);
+}
+__forceinline SseVec4* CopyBackVec4(SseVec4* first, SseVec4* last, SseVec4* resultEnd) {
+    return (SseVec4*)CopyBackVec4((Vector4*)first, (Vector4*)last, (Vector4*)resultEnd);
+}
+__forceinline uint32_t SlotVec28::Next(uint32_t idx) { return ((W6980*)this)->next(idx); }
+__forceinline uint32_t SlotVec28::DestroyNext(uint32_t idx) { return ((W69e0*)this)->next(idx); }
+__forceinline cLightingConfig* __cdecl ConfigUninitCopy(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst) {
+    return (cLightingConfig*)UninitCopyLightingConfig((const SP::cRetailLightingConfig*)first, (const SP::cRetailLightingConfig*)last, (SP::cRetailLightingConfig*)dst);
+}
+__forceinline void __cdecl ConfigDestruct(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst) { FUN_00706d60((E144*)first, (E144*)last, (int)dst); }
+__forceinline cLightingConfig* __cdecl ConfigCopyBackward(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dstEnd) {
+    return (cLightingConfig*)eastl::copy_backward_impl::do_copy<SP::cRetailLightingConfig>((SP::cRetailLightingConfig*)first, (SP::cRetailLightingConfig*)last, (SP::cRetailLightingConfig*)dstEnd);
+}
+__forceinline void* __cdecl ConfigRangeOp1(void* first, void* last, void* dst) {
+    return eastl::copy_impl::do_copy<SP::cRetailLightingConfig>((SP::cRetailLightingConfig*)first, (SP::cRetailLightingConfig*)last, (SP::cRetailLightingConfig*)dst);
+}
+__forceinline void SampleVec_70a0d0::Resize(int n) { ((LightElementVector*)this)->resize(n); }
+__forceinline void* StateSource::Create(void* state) { return ((W5af0*)this)->find((int)state); }
+__forceinline void __cdecl SetShaderData_s0070_8f40(unsigned short id, const void* data, char force) { FUN_00777ae0(id, (void*)data, force); }
+__forceinline void ReleaseElem(void* p) { ReleaseElem((D0_s7610*)p); }
+__forceinline void __fastcall sub_620230(void* p) { ((eastl::StoredList_00a66170*)p)->~StoredList_00a66170(); }
+
 // @ 0x009276c0
-void LightMemPool::Release(int param)
+__declspec(noinline) void LightMemPool::Release(int param)
 {
     if (param != 0) {
         CriSec* cs = mCS;

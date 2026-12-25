@@ -27,9 +27,9 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cSPEnergyRepairToolStrategy_0105b0f0@@QAE_NPAUStrategy@@PAXH1@Z  0105b0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?OnHit@cSPToolStrategy_s0105_93e0@SP@@QAE_NPAVcSpaceToolData_s0105_93e0@@ABUVector3_s0105_93e0@@HH@Z  010593e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?PlaceObject_CanUseTool@@YG_NPAVcSPPlaceObjectToolStrategy@@_NPAH@Z  01057bd0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01052880_s01052880@@YAXHH@Z  01052880  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?AppendScanResult@@YAXHPAH@Z  01052880  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_010527f0_s010527f0@@YAHHHH@Z  010527f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01058460_s01058460@@YAXPAX@Z  01058460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?NotifyScannedCreatureSpecies@@YAXPAXH@Z  01058460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_0105b180@RepairTool_0105b180@@QAE_NPAUStrategy@@PAXH1@Z  0105b180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_010528e0@@YGPBDH@Z  010528e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01052910@@YGPBDH@Z  01052910  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

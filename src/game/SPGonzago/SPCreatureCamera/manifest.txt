@@ -13,7 +13,7 @@
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d21bc0@cCreatureCamera@@QAEXMMM@Z  00d21bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?GetAudioAnchorPosition@cCreatureCamera@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@@Z  00d21c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d21ca0@@YAHPBV?$Vector3Template@M$0A@@fpu@math@rw@@0M@Z  00d21ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d21d10@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@PBV1234@1M@Z  00d21d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?RotateAroundAxis@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@PBV1234@1M@Z  00d21d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d25e00@cCreatureCamera_s00d2_5ac0@SP@@QAEXXZ  00d25e00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?rotateTransform@@YAXPAUcSPTransformOps@@HM@Z  00d265c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?BuildTransformFromTranslation@@YAXPAUcSPTransformOps@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00d266c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -26,6 +26,6 @@
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d270a0@cCamView@@QAE?AV?$Vector3Template@M$0A@@fpu@math@rw@@XZ  00d270a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d271d0@cCamView@@QAE?AV?$Vector3Template@M$0A@@fpu@math@rw@@XZ  00d271d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?OnMouseWheel@Cam@@QAEEHMMH@Z  00d20530  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d20620@tCamCtrl@@QAEMM@Z  00d20620  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?RefinePitch@tCamCtrl@@QAEMM@Z  00d20620  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d23840@cCreatureCamera_s00d2_2f30@@QAEXXZ  00d23840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d26bb0@cCamView@@QAEXXZ  00d26bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -15,6 +15,7 @@
 #include <intrin.h>
 #include <math.h>
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
     V_0066aec0* init(unsigned int, int);  // 0x0066aec0
 };
@@ -75,7 +76,7 @@ struct cSPTransform_s005d_87a0 {
     cSPTransform_s005d_87a0() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3_15ef03c), mScale(1.0f) {
         ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(cSPMatrix3_s005d_87a0::IDENTITY)));
     }
-    cSPTransform_s005d_87a0& operator=(const cSPTransform_s005d_87a0& x);   // 0x00537DC0
+    __forceinline cSPTransform_s005d_87a0& operator=(const cSPTransform_s005d_87a0& x) { *(cSPTransform*)this = *(const cSPTransform*)&x; return *this; }   // 0x00537DC0
     void SetRotation(const cSPMatrix3_s005d_87a0& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
     void SetTranslation(const cSPVector3_s005d_87a0& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
 };
@@ -181,7 +182,7 @@ template <class T, class A> struct VectorBase_s005d_87a0 {
     T* mpEnd;        // +0x4
     T* mpCapacity;   // +0x8
     A mAllocator;    // +0xc
-    VectorBase_s005d_87a0(uint32_t n, const A& allocator_s005d_87a0);   // 0x0066AEC0
+    __forceinline VectorBase_s005d_87a0(uint32_t n, const A& allocator_s005d_87a0) { ((V_0066aec0*)this)->init(n, (int)&allocator_s005d_87a0); }   // 0x0066AEC0
     ~VectorBase_s005d_87a0() {
         if (mpBegin)
             mAllocator.deallocate(mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(T));
@@ -242,7 +243,9 @@ template <class V> struct rbtree_node_s005d_87a0 : public rbtree_node_base_s005d
 };
 }
 namespace eastl {
-void RBTreeErase(rbtree_node_base_s005d_87a0* pNode, rbtree_node_base_s005d_87a0* pNodeAnchor);   // 0x00921880
+struct rbtree_node_base;
+void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor);   // 0x00921880
+__forceinline void RBTreeErase(rbtree_node_base_s005d_87a0* pNode, rbtree_node_base_s005d_87a0* pNodeAnchor) { RBTreeErase((rbtree_node_base*)pNode, (rbtree_node_base*)pNodeAnchor); }
 }
 namespace eastl {
 template <class V> struct rbtree_iterator_s005d_87a0 {
@@ -500,7 +503,7 @@ struct Vec3Base {
   int* begin;
   int* end;
   int* cap;
-  Vec3Base(int count, void* src); // 0x0066aec0
+  __forceinline Vec3Base(int count, void* src) { ((V_0066aec0*)this)->init(count, (int)src); } // 0x0066aec0
 };
 struct Vec3 : Vec3Base {
   Vec3(const Vec3& o);
@@ -664,7 +667,7 @@ template <class T, class A> struct VectorBase_s005d_ae60 {
     T* mpEnd;        // +0x4
     T* mpCapacity;   // +0x8
     A mAllocator;    // +0xc
-    VectorBase_s005d_ae60(uint32_t n, const A& allocator_s005d_ae60);   // 0x0066AEC0
+    __forceinline VectorBase_s005d_ae60(uint32_t n, const A& allocator_s005d_ae60) { ((V_0066aec0*)this)->init(n, (int)&allocator_s005d_ae60); }   // 0x0066AEC0
     ~VectorBase_s005d_ae60() {
         if (mpBegin)
             mAllocator.deallocate(mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(T));
@@ -749,7 +752,9 @@ template <class V> struct rbtree_node_s005d_ae60 : public rbtree_node_base_s005d
 namespace eastl {
 }
 namespace eastl {
-void RBTreeErase(rbtree_node_base_s005d_ae60* pNode, rbtree_node_base_s005d_ae60* pNodeAnchor);   // 0x00921880
+struct rbtree_node_base;
+void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor);   // 0x00921880
+__forceinline void RBTreeErase(rbtree_node_base_s005d_ae60* pNode, rbtree_node_base_s005d_ae60* pNodeAnchor) { RBTreeErase((rbtree_node_base*)pNode, (rbtree_node_base*)pNodeAnchor); }
 }
 namespace eastl {
 template <class V> struct rbtree_iterator_s005d_ae60 {
@@ -911,7 +916,8 @@ typedef eastl::vector_s005d_ae60<cSPEditorTactileComponent_s005d_ae60*, eastl::s
 namespace eastl {
 typedef vector_s005d_ae60<EA::AutoRefCount_s005d_ae60<SP::cSPEditorBlock_s005d_ae60>, sp_vector_allocator_s005d_ae60> BlockPile_s005d_ae60;
 template <> BlockPile_s005d_ae60::~vector_s005d_ae60();                                               // 0x00453eb0
-template <> BlockPile_s005d_ae60& BlockPile_s005d_ae60::operator=(const BlockPile_s005d_ae60& x);     // 0x00453f20
+struct BlockVector { BlockVector& operator=(const BlockVector& x); };  // defined in SPBake/_at_00453f20.cpp
+template <> __forceinline BlockPile_s005d_ae60& BlockPile_s005d_ae60::operator=(const BlockPile_s005d_ae60& x) { *(BlockVector*)this = *(const BlockVector*)&x; return *this; }  // 0x00453f20
 }
 namespace SP {
 struct cSPEditorTactileTransformComponent {
@@ -1403,8 +1409,9 @@ typedef int   (__thiscall *FnIntV)(void*);
 #define VT(p) (*(void***)(p))
 struct ObjA { char pad0[0xc]; void* c; };
 struct ObjB { char pad0[0xc]; void* c; };
+struct MapUU { unsigned int* operator_idx(const unsigned int* k); };  // defined in SPGonzago/SPGameTimeManager.cpp
 struct MapU {
-    unsigned& operator[](const unsigned& k);   // 0x00643a40
+    __forceinline unsigned& operator[](const unsigned& k) { return *((MapUU*)this)->operator_idx(&k); }   // 0x00643a40
 };
 extern MapU gMapU;        // 0x01527b8c
 struct SpRefSlot {
@@ -1416,7 +1423,8 @@ struct SpRefSlot {
 class SpHandlerVec {
   public:
    void push_back(void* end, void* const& value);   // 0x005c8480
-   void push_back(void* end, SpRefSlot* const& value); // 0x005c8480
+   void f(SpRefSlot* pos, const SpRefSlot& value);     // 0x005c8480
+   __forceinline void push_back(void* end, SpRefSlot* const& value) { f((SpRefSlot*)end, *(const SpRefSlot*)&value); }
 };
 extern void* gVecEnd;     // 0x015fb124
 extern void* gVecCap;     // 0x015fb128

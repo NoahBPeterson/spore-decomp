@@ -9,6 +9,7 @@
 #include "EA/Thread/Mutex.h"
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/Record.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 #include <string.h>
 struct T008da3a0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
     void* FUN_008da3a0(void*, int);  // 0x008da3a0
@@ -81,15 +82,22 @@ struct AutoLock {
 }  // namespace Thread
 }  // namespace EA
 
+namespace mig_00928b00 {
+struct BigFile {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    void FUN_00928f80(const wchar_t* name);
+    void FUN_00929450();
+}; }
+struct O_006bef60 { void FUN_006bef60(); };  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+
 // Retail DBPF v2 embeds a 0x434-byte 64-bit FileStream (different from 0x22c-byte EA::IO::FileStream).
 struct FileStreamV2 {
-    void SetPath(const wchar_t* path);                              // 0x00928f80
+    void SetPath(const wchar_t* path) { ((mig_00928b00::BigFile*)this)->FUN_00928f80(path); }
     uint64 GetSize();                                               // 0x00928fc0
     bool Flush();                                                   // 0x009290c0
     int Read(void* dst, uint32 n);                                  // 0x00929100
     void Construct(const void* params);                             // 0x00929220
     void AddRef();                                                  // 0x00928e10
-    ~FileStreamV2();                                                // 0x00929450
+    ~FileStreamV2() { ((mig_00928b00::BigFile*)this)->FUN_00929450(); }
     bool Open(uint32 access, int disposition, int sharing, int hints); // 0x00929470
     bool SetSize(int lo, int hi);                                   // 0x009297a0
     bool SetPosition(int lo, int hi, int origin);                   // 0x00929900
@@ -103,7 +111,7 @@ struct PFHoleTableV2 {
     int mField0;
     char mStorage[0x24];
 
-    ~PFHoleTableV2();                                               // 0x006bef60
+    ~PFHoleTableV2() { ((O_006bef60*)this)->FUN_006bef60(); }
     void Init();                                                    // 0x006bf5a0
     int64_t Allocate(uint32 lo, uint32 hi);                         // 0x006bfc50
 };
@@ -213,7 +221,7 @@ struct WString16 {
         if (nChars > 1 && mpBegin != 0)
             operator delete[](mpBegin);
     }
-    void assign(const wchar_t* first, const wchar_t* last);
+    void assign(const wchar_t* first, const wchar_t* last) { ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(first, last); }
 };
 
 // Retail DBPF v2 index interface (64-bit position/extent arguments).
@@ -383,7 +391,7 @@ struct DatabasePackedFile : public DbpfBase {
     uint32& IndexBufferSize() { return mHeaderInfo[11]; }  // 0x53c
 
     void* AsInterface(uint32 id);                                   // 0x006bbe20
-    bool AutoOpen();                                                // 0x006bc0a0
+    bool AutoOpen() { return ((EA::ResourceMan::DatabasePackedFile*)this)->TryAutoOpen(); }
     void MakeIndexModifiable();                                     // 0x006bc1b0
     bool AllocateSpace(uint64* out, uint32 a, uint32 b);            // 0x006bc2d0
     bool FreeSpace(uint32 posLo, uint32 posHi, uint32 sizeLo, uint32 sizeHi, char immediate); // 0x006bc310
@@ -439,7 +447,6 @@ struct DBPWriteHelper {
 };
 
 // the record-close call is made through a distinct declaration so it stays an out-of-line direct call
-struct DbpfRecords_s006bd430 { bool CloseAllRecords(); };  // 0x006bcd30
 
 // @ 0x006bbe20
 void* DatabasePackedFile::AsInterface(uint32 id)
@@ -814,7 +821,7 @@ bool DatabasePackedFile::DecompressRecord(uint32 a, uint32 posLo, uint32 posHi, 
 }
 
 // @ 0x006bcd30
-bool DatabasePackedFile::CloseAllRecords()
+__declspec(noinline) bool DatabasePackedFile::CloseAllRecords()
 {
     bool result = false;
     if (mnAccessFlags != 0) {
@@ -998,7 +1005,7 @@ extern "C" bool __fastcall FUN_006bd430(DatabasePackedFile* self, int edx_unused
         unsigned char writeFlag = (unsigned char)flags & 2;
         do {
             if (writeFlag != 0) {
-                ok = ((DbpfRecords_s006bd430*)base)->CloseAllRecords();
+                ok = ((DatabasePackedFile*)base)->CloseAllRecords();
                 if ((unsigned char)a4 != 0) {
                     if (ok) {
                         self->FlushDb();

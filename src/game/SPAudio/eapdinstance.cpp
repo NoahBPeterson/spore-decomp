@@ -173,6 +173,8 @@ struct FreeListNode {
     void* mpNext;     // +0x00
 };
 
+struct InitAllocator;
+
 class FixedPool {
 public:
     StlAllocator  mInitAllocator;     // +0x00
@@ -184,7 +186,7 @@ public:
     uint32_t      mnCurrentSize;      // +0x28
     uint32_t      mnPeakSize;         // +0x2c
 
-    bool  Init(uint32_t nodeSize, uint32_t count, uint32_t a1, uint32_t a2); // 0x00a53210
+    bool  Init(uint32_t nodeSize, int count, struct InitAllocator* a1, struct InitAllocator* a2); // 0x00a53210
     void* AllocSize(uint32_t size);
     void* AllocPooled();
     ~FixedPool();                                                      // 0x00a531b0
@@ -204,16 +206,21 @@ public:
     uint32_t  mHeader;                // +0x00
     FixedPool mPool;                  // +0x04
 
-    void FreeNode(FreeListNode* node);// 0x00a65800
+    __declspec(noinline) void FreeNode(FreeListNode* node);// 0x00a65800
 };
 
+}}}
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int bucketCount, int elementCount, int force); };  // 0x00921440
+namespace EA { namespace Audio { namespace Eapd {
 struct HashPolicy {
     float    mfMaxLoadFactor; // +0x00
     float    mfGrowthFactor;  // +0x04
     uint32_t mnNextResize;    // +0x08
 
-    void NextBucketCount(void* out, uint32_t bucketCount,
-                         uint32_t elementCount, uint32_t force); // 0x00921440
+    void NextBucketCount(void* out, uint32_t bucketCount, uint32_t elementCount, uint32_t force)
+    {
+        ((::PoolRehashPolicy*)this)->GetRehashRequired((unsigned char*)out, bucketCount, elementCount, force);
+    }
 };
 
 struct RehashCheck {
@@ -382,7 +389,7 @@ struct InputHashTableBase {
     __declspec(noinline) InputHashTableBase* Construct(const StlAllocator* nameSlot);                  // 0x00a64f80
     __declspec(noinline) InputHashTableBase* InitNamed(const StlAllocator* nameSlot, const char* name);// 0x00a65180
     __declspec(noinline) void Dispose();                                                               // 0x00a65000
-    void           DisposeArray(InputHashNode** arr, uint32_t n);                                      // 0x00a64c50
+    __declspec(noinline) void DisposeArray(InputHashNode** arr, uint32_t n);                                      // 0x00a64c50
     InputHashIter* EraseNode(InputHashIter* out, InputHashNode* node, InputHashNode** bucket);         // 0x00a64cf0
     InputIter_a64cf0 DoErase(InputIter_a64cf0 i);   // 0x00a64cf0 (eastl erase(iterator))
     InputInsertResult* Insert(InputInsertResult* out, const InputHashNode* pair, const uint32_t* pKey); // 0x00a64d70
@@ -404,7 +411,6 @@ struct InputHashTable {
     HashPolicy        mPolicy;       // +0x10
     StlAllocatorOwned mAlloc;        // +0x1c
 
-    void DoFreeBuckets(InputHashNode** buckets, uint32_t n); // 0x00a64c50
     ~InputHashTable();                                       // 0x00a65000
 };
 
@@ -437,7 +443,7 @@ struct GroupHashTable {
     HashPolicy               mPolicy;       // +0x10
     VirtualStlAllocatorOwned mAlloc;        // +0x1c
 
-    ~GroupHashTable();                                  // 0x00a64b70
+    __declspec(noinline) ~GroupHashTable();             // 0x00a64b70
 };
 
 // ---- GroupMap (EAPd::GroupMap / EAPd::InputManager) ----
@@ -467,7 +473,6 @@ struct InputHashTableInit {
     HashPolicy      mPolicy;         // +0x10
     StlAllocator    mAlloc;          // +0x1c
 
-    InputHashTableInit* InitNamed(const StlAllocator* nameSlot, const char* name); // 0x00a65180 (external body for SEH)
 };
 
 struct GroupMapInit : GroupMapBase {
@@ -497,7 +502,6 @@ public:
     uint8_t            mField74;    // +0x74
     uint8_t            mReserved75[3];
 
-    void       Destroy();                                                        // 0x00a65230
     AnyGroup*  GetGroup(PgSymbol sym);                                           // 0x00a64cb0
     AnyGroup*  CreateGroup(PgSymbol name, int argc, t_atom* argv);               // 0x00a65360
     void       FreeGroup(uint32_t key, uint32_t unused, AnyGroup* group);        // 0x00a65470
@@ -629,7 +633,7 @@ public:
     PatchMapNode**  AllocBuckets(uint32_t n);                       // 0x00a65830
     void            Rehash16(uint32_t newCount);                    // 0x00a658b0
     PatchMapNode*   AllocNode(const CursorValue* value);            // 0x00a65c70
-    CursorLink*     InsertIfAbsent(const CursorValue* value);       // 0x00a66170
+    __forceinline CursorLink* InsertIfAbsent(const CursorValue* value);  // 0x00a66170
 };
 
 class InstanceHashTable {
@@ -874,8 +878,6 @@ void* operator new[](unsigned int size, const char* pName, int flags, unsigned i
 
 
 
-struct Variant_s0068_4ee0 { void Destruct(int); };
-
 struct HashNode { unsigned int mKey[3]; HashNode* mpNext; };
 
 struct RehashInfo_s0068_4ee0 { bool mbRehashed; unsigned int mNewBucketCount; };
@@ -890,12 +892,14 @@ struct HashTable {
   void Rehash(unsigned newBucketCount);                          // 0x00685660
 };
 
+struct WStr_s0042_92a0 { void AllocateSelf(uint32_t n); };      // 0x00429760 (eastl::basic_string<wchar_t>)
+
 struct WideName {
   wchar_t *mpBegin, *mpEnd, *mpCapacity;
   unsigned mAllocator;
   WideName(const WideName& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
   ~WideName() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete[](mpBegin); }
-  void AllocateSelf(unsigned n);                                  // 0x00429760
+  void AllocateSelf(unsigned n) { ((WStr_s0042_92a0*)this)->AllocateSelf(n); }
   static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest) {
     memcpy(dest, first, (unsigned)(last - first) * sizeof(wchar_t));
     return dest + (last - first);
@@ -926,7 +930,7 @@ struct VariantVec : VariantVecStorage {
 // s006860e0's own 16-byte wide-string view; the file's WStr above is a different stand-in.
 struct WStr_s0068_60e0 {
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; uint32_t mAlloc;
-  void assign(const wchar_t* first, const wchar_t* last);        // 0x0423650
+  void assign(const wchar_t* first, const wchar_t* last) { ((eastl::basic_string<wchar_t>*)this)->assign(first, last); }
   WStr_s0068_60e0& operator=(const WStr_s0068_60e0& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
@@ -950,7 +954,7 @@ struct Elem {
 void __stdcall FUN_00685a30(char* first, char* last) {
   for (; first < last; first += 0x18) {
     if ((*(unsigned char*)(first + 0x14) & 4) != 0) {
-      ((Variant_s0068_4ee0*)(first + 4))->Destruct(0);
+      ((EA::Variant*)(first + 4))->Destruct(false);
     }
   }
 }
@@ -1655,7 +1659,6 @@ struct EapdAssetManager_s00a6_3dd0 {
     __declspec(noinline) void ReleaseEntryNode(AssetEntry* node);              // 0x00a64280
     bool        ReleaseNodeAt34(uint32_t key);                                 // 0x00a642f0
     void*       FreeSlot(void* a1, void* a2, void* a3);                        // 0x00a64390
-    __declspec(noinline) AssetEntry* NewEntryNode(void* a1, void* a2);        // 0x00a643b0
     void*       AllocFromPool(void* a1);                                       // 0x00a64400
     void        DetachList(void* list, void* key);                             // 0x00a64510
     bool        FreeAll(void);                                                 // 0x00a64560
@@ -1836,7 +1839,7 @@ void* EapdAssetManager_s00a6_3dd0::AllocFromPool(void* a1)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern const char* g_15544b4;  // the default allocator name, "EAPd"
+const char* g_15544b4 = "EAPd";  // the default allocator name
 // An EAPd allocator: the core allocator it forwards to and the name it allocates under.
 struct NamedPoolAllocator : StlAllocator {
     NamedPoolAllocator(const char* name = g_15544b4) { mpVtbl = &gStlAllocatorVtbl; mFlags = 0; mpName = name; }
@@ -2178,7 +2181,7 @@ void      outlet_float(t_outlet* o, float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int      gDepth167545c;
+extern "C" int  gOutletCount;       // 0x0167545c
 }}}
 
 namespace EA {
@@ -2193,15 +2196,15 @@ int SendFloatToAll(void* atom)
     void* n = *(void**)(base + 4);
     while (n) {
         void* c = *(void**)((char*)n + 0x28);
-        ++gDepth167545c;
-        if (gDepth167545c < 1000) {
+        ++gOutletCount;
+        if (gOutletCount < 1000) {
             void* e = *(void**)((char*)c + 8);
             while (e) {
                 EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)(*(void**)((char*)e + 4)), f);
                 e = *(void**)e;
             }
         }
-        --gDepth167545c;
+        --gOutletCount;
         n = *(void**)((char*)n + 0x40);
     }
     return 0;
@@ -2300,7 +2303,8 @@ void* EapdAssetManager_s00a6_3dd0::GetTwoWords(void* __restrict out)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    canvas_pause_(void* canvas, float f);
+struct t_glist;
+void    canvas_pause(t_glist* canvas, float f);  // 0x00a4a6e0
 }}}
 
 namespace EA {
@@ -2311,7 +2315,7 @@ int PauseCanvas(void* entry)
 {
     float f = *(float*)((char*)entry + 0x14);
     void* c = *(void**)((char*)entry + 0xc);
-    canvas_pause_(*(void**)((char*)c + 0x70), f);
+    canvas_pause(*(t_glist**)((char*)c + 0x70), f);
     return 0;
 }
 }}}
@@ -2340,10 +2344,10 @@ namespace Eapd {
 // @ 0x00a64aa0
 void EapdAssetManager_s00a6_3dd0::MakeFloatHandler2(uint8_t v)
 {
-    void* sys = FUN_00a67ce0();
-    AssetEntry* e = ((EapdAssetManager_s00a6_3dd0*)sys)->NewEntryNode((void*)this, (void*)&EA::Audio::Eapd::PauseCanvas);
-    e->mKind10 = 1;
-    e->mFloat14 = (float)v;
+    CallbackManager* sys = FUN_00a67ce0();
+    CallbackNode* e = sys->NewEntryNode(this, (CallbackFn)&EA::Audio::Eapd::PauseCanvas);
+    e->mKind = 1;
+    e->mFloat = (float)v;
 }
 }}}
 
@@ -2521,12 +2525,11 @@ InputInsertResult* InputHashTableBase::Insert(InputInsertResult* __restrict out,
 
 // Declarations the functions below use (from _at_00a60000.cpp).
 // ---- slice s00a64e50 ----------------------------------------------------
-extern "C" void __fastcall FUN_00a64b70(void* self);
 
 // @ 0x00a64e50
 extern "C" void __fastcall FUN_00a64e50(void* self, int)
 {
-    FUN_00a64b70(self);
+    ((EA::Audio::Eapd::GroupHashTable*)self)->~GroupHashTable();
 }
 
 // @ 0x00a64e60
@@ -2616,7 +2619,7 @@ bool InputManager::RemoveGroupEntry(InputObject* entry)
 namespace EA { namespace Audio { namespace Eapd {
 InputHashTable::~InputHashTable()
 {
-    DoFreeBuckets(mpBucketArray, mnBucketCount);
+    ((InputHashTableBase*)this)->DisposeArray(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
     if (mnBucketCount > 1)
         mAlloc.Free(mpBucketArray);
@@ -2703,7 +2706,7 @@ struct InstanceParts {
     void*             mpCanvas;        // +0x70
     uint8_t           mField74;
     InstanceParts(const StlAllocator& allocator, void* canvas, uint32_t owner);
-    ~InstanceParts();
+    __declspec(noinline) ~InstanceParts();
 };
 }}}
 
@@ -2738,7 +2741,7 @@ namespace EA { namespace Audio { namespace Eapd {
 GroupMapInit::GroupMapInit(const StlAllocator* nameSlot)
 {
     mpVtbl = gGroupMapVtbl;
-    mGroups.InitNamed(nameSlot, "EAPd/InputManager");
+    ((InputHashTableBase*)&mGroups)->InitNamed(nameSlot, "EAPd/InputManager");
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -2770,15 +2773,13 @@ InstanceParts::InstanceParts(const StlAllocator& allocator, void* canvas, uint32
 extern "C" char g_1403934[];
 
 // ---- slice s00a655e0 ----------------------------------------------------
-struct BaseE0_s00a6_55e0 { void __thiscall FUN_00a531b0(); };
-
-struct ObjE0 { void* vtable; BaseE0_s00a6_55e0 base; void __thiscall FUN_00a655e0(); };
+struct ObjE0 { void* vtable; EA::Audio::Eapd::FixedPool base; void __thiscall FUN_00a655e0(); };
 
 // @ 0x00a655e0
 void __thiscall ObjE0::FUN_00a655e0()
 {
     vtable = (void*)g_1403934;
-    base.FUN_00a531b0();
+    base.~FixedPool();
 }
 
 // @ 0x00a655f0
@@ -2792,9 +2793,8 @@ struct CanvasIface_s655f0 {
     virtual void Destroy(uint32_t id);                                                                  // +0x10
 };
 
-extern PgSymbol gCanvasSym_1675864;   // 0x01675864
-extern PgSymbol gEmptySym_167589c;    // 0x0167589c
-void  FUN_00a4a410(PgSymbol s);       // 0x00a4a410 (canvas_setnewfile)
+extern PgSymbol gEventSymbol;         // 0x01675864
+void  canvas_setnewfile(t_symbol s);  // 0x00a4a410
 void  FUN_00a4a3f0(int argc, t_atom* argv);       // 0x00a4a3f0 (canvas_setargs)
 uint32_t FUN_00a47c00(PgSymbol id);   // 0x00a47c00 (glob_evaltext)
 
@@ -2804,12 +2804,12 @@ uint32_t InstanceManager::CreateCanvas(PgSymbol name, int argc, t_atom* argv)
     PgSymbol id;
     PgSymbol group;
     GetGroupSymbol(&group);
-    if (static_cast<CanvasIface_s655f0*>(mpField38)->Create(group, name, gCanvasSym_1675864,
+    if (static_cast<CanvasIface_s655f0*>(mpField38)->Create(group, name, gEventSymbol,
             &id.mHash, reinterpret_cast<uint32_t*>(&id.mpName))) {
-        FUN_00a4a410(name);
+        canvas_setnewfile(*(t_symbol*)&name);
         FUN_00a4a3f0(argc, argv);
         result = FUN_00a47c00(id);
-        FUN_00a4a410(gEmptySym_167589c);
+        canvas_setnewfile(*(t_symbol*)&gEmptySymbol);
         FUN_00a4a3f0(0, 0);
         static_cast<CanvasIface_s655f0*>(mpField38)->Destroy(id.mHash);
     }
@@ -2835,8 +2835,8 @@ bool FixedHashtableAllocator::InitBucketsEx(uint32_t size, uint32_t a1, uint32_t
         mnBucketCount = FixedHash::GetPrevBucketCount(n) + 1;
     uint32_t want = mnBucketCount * 4;
     if (want == 0x14)
-        ok = Init(0x14, size + 1, a1, a2);
-    else if (Init(0x14, size, a1, a2))
+        ok = Init(0x14, size + 1, (InitAllocator*)a1, (InitAllocator*)a2);
+    else if (Init(0x14, size, (InitAllocator*)a1, (InitAllocator*)a2))
     {
         void* buf = mInitAllocator.mpVtbl->Alloc(&mInitAllocator, mnBucketCount * 4);
         mpBucketBuffer = buf;
@@ -3025,7 +3025,7 @@ struct BindingMap {
         --mnElementCount;
         return next;
     }
-    void FreeNode(InstanceMapNode* node);                                     // back to the pool, or to its allocator
+    void FreeNode(InstanceMapNode* node) { ((FixedNodePool*)this)->FreeNode((FreeListNode*)node); }  // back to the pool, or to its allocator
 };
 inline void RemoveLink(CursorLink& link)
 {
@@ -3050,7 +3050,7 @@ bool InstanceManager::RemoveInstance(uint32_t id)
         RemoveLink(it->mListLink);
         bindings.erase(it);
         StlAllocator* const allocator = (StlAllocator*)&mpInstanceVtbl;
-        instance->Destroy();
+        ((InstanceParts*)instance)->~InstanceParts();
         allocator->Free(instance);
         removed = true;
     }
@@ -3115,8 +3115,15 @@ struct CursorTable {
     uint32_t mnBucketCount;  // +0x08
     CursorIter  FindNode(const void* value);                         // 0xdb4780 (thiscall)
     void        Insert(InsertResult* out, const CursorValue* v, bool bInsert);  // 0xa65ed0
-    CursorValue* InsertIfAbsent(const CursorValue* value);           // 0xa66170
+    __declspec(noinline) CursorValue* InsertIfAbsent(const CursorValue* value);  // 0xa66170
 };
+
+namespace EA { namespace Audio { namespace Eapd {
+__forceinline CursorLink* PatchHashTable::InsertIfAbsent(const CursorValue* value)
+{
+    return (CursorLink*)((::CursorTable*)this)->InsertIfAbsent((const ::CursorValue*)value);
+}
+}}}
 
 struct ListNode_00a66170 {
     ListNode_00a66170* mpNext;
@@ -3461,7 +3468,4 @@ bool InputGroupAdder::AddEntry(InputObject* input)
 // (the unwind funclet the compiler emits for the function at 0x00a66300)
 
 // Globals this file owns
-extern "C" EditorHashTable gEditorHashtable;   // 0x0152b5f8
-
-// Globals this file owns
-extern "C" EditorHashTable gEditorHashtable;   // 0x0152b5f8
+extern "C" EditorHashTable gEditorHashtable = { 0 };   // 0x0152b5f8
