@@ -2823,8 +2823,8 @@ extern "C" int* FUN_00e52910_s00e7_ce10(int handle);                          //
 extern "C" void  FUN_00e57170_s00e7_ce10(int id, float v);                     // 0x00e57170 set
 struct IVec; IVec* FUN_00e394f0(unsigned int id, Vector3* a, Vector3* b, Vector3* c, Vector3* d); // 0x00e394f0
 __forceinline void FUN_00e394f0(u32 id, void* a, void* b, void* c, void* d) { FUN_00e394f0(id, (Vector3*)a, (Vector3*)b, (Vector3*)c, (Vector3*)d); }
-void FUN_00e7d070(int handle, int param_1, float param_2);          // 0x00e7d070 (EAX ABI)
-void FUN_00e7d760(void* self, int a, int b, float f);               // 0x00e7d760 (ESI/EDI ABI)
+static __declspec(noinline) void FUN_00e7d070(int handle, int param_1, float param_2);          // 0x00e7d070 (EAX ABI)
+static __declspec(noinline) void FUN_00e7d760(void* self, int a, int b, float f);               // 0x00e7d760 (ESI/EDI ABI)
 // ---- items of slice s00e7ce10 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -10841,87 +10841,92 @@ void FUN_00e7ce10(int add, char flag)
     }
 }
 
+// True when eating `food` counts as plant matter; `kind` decides for foods that can be eaten both ways.
+static __forceinline bool IsPlantFood(const char* food, int kind)
+{
+    if (food == 0)
+        return true;
+    if ((B(food, 0xb0) & 1) != 0) {
+        switch (kind) {
+        case 2: return false;
+        case 3: return true;
+        case 4: return false;
+        }
+    }
+    return I(food, 0xb4) == 3;
+}
+static __forceinline const int& MinCount(const int& a, const int& b) { return b < a ? b : a; }
+
 // @ 0x00e7d070
-void FUN_00e7d070(int handle, int kind, float arg)
+static __declspec(noinline) void FUN_00e7d070(int handle, int kind, float arg)
 {
     if (gspCellGame->mAvatarCellIndex == 0)
         return;
-    char* cell = gspCellGame->mCellPool.Get(gspCellGame->mAvatarCellIndex);
+    cObjectPool* cells = &gspCellGame->mCellPool;
+    char* cell = cells->Get(gspCellGame->mAvatarCellIndex);
     char ref[4];
     ConstructHandle(ref);
-    char* ent = 0;
+    char* food = 0;
     if (handle != g_keyDefaultFood)
-        ent = (char*)FUN_00e4cc40(handle, ref);
-    if (ent != 0) {
-        if (B(ent, 0x314) != 0)
+        food = (char*)FUN_00e4cc40(handle, ref);
+    if (food != 0) {
+        if (B(food, 0x314) != 0)
             FUN_00e671c0(cell);
-        if (B(ent, 0x315) != 0)
+        if (B(food, 0x315) != 0)
             SP::sPoisonNova_Start(arg);
     }
-    int* pi = (int*)(cell + 0x244);
-    int v = *pi;
-    if (v < 6) {
-        if (ent == 0) {
+    int& health = I(cell, 0x244);
+    if (health < 6) {
+        if (food != 0) {
+            if (I(food, 0x310) > 0) {
+                if (gspCellGame->mAvatarCellIndex == I(cell, 0))
+                    SP::sUIShowHealth((cCell_00e62340*)(cell), health);
+                if (I(P(gCellGame, 0x5190), 0x7c) == 0)
+                    health += I(food, 0x310) * 2;
+                else
+                    health += I(food, 0x310);
+            }
+        } else {
             if (gspCellGame->mAvatarCellIndex == I(cell, 0))
-                SP::sUIShowHealth((cCell_00e62340*)(cell), v);
-            *pi += 2;
-        } else if (I(ent, 0x310) > 0) {
-            if (gspCellGame->mAvatarCellIndex == I(cell, 0))
-                SP::sUIShowHealth((cCell_00e62340*)(cell), v);
-            char* lvl = *(char**)(gCellGame + 0x5190);
-            if (I(lvl, 0x7c) == 0)
-                *pi += I(ent, 0x310) * 2;
-            else
-                *pi += I(ent, 0x310);
+                SP::sUIShowHealth((cCell_00e62340*)(cell), health);
+            health += 2;
         }
     }
-    int six = 6;
-    if (*pi < 6) six = *pi;
-    *pi = six;
-    int a;
-    if (ent == 0) {
-        a = 10;
-    } else {
-        a = I(ent, 0x30c);
-        if (a == 0) {
+    health = MinCount(6, health);
+    int amount;
+    if (food != 0) {
+        const int value = I(food, 0x30c);
+        if (value == 0) {
             ReleaseHandle(ref);
             return;
         }
+        amount = value;
+    } else {
+        amount = 10;
     }
-    B(*(char**)(gCellGame + 0x5190), 0xe1) = 1;
+    B(P(gCellGame, 0x5190), 0xe1) = 1;
     FUN_00e51650();
-    char* lvl = *(char**)(gCellGame + 0x5190);
-    if (B(lvl, 0x69) == 0 && I(lvl, 0x1c) > 0x95) {
+    char* level = (char*)P(gCellGame, 0x5190);
+    if (B(level, 0x69) == 0 && I(level, 0x1c) >= 0x96) {
         F(gCellGame, 0x51d0) = g_147b9f0;
-        B(lvl, 0x69) = 1;
+        B(level, 0x69) = 1;
     }
-    lvl = *(char**)(gCellGame + 0x5190);
-    if (I(lvl, 0x80) == 1) {
-        int* pi2 = (int*)(lvl + 0x84);
-        if (*pi2 != 5) {
-            *pi2 += 1;
-            int cap = 5;
-            if (*pi2 < 6) cap = *pi2;
-            *pi2 = cap;
-            if (cap == 5)
+    level = (char*)P(gCellGame, 0x5190);
+    if (I(level, 0x80) == 1) {
+        int& count = I(level, 0x84);
+        const int cap = 5;
+        if (count != cap) {
+            ++count;
+            count = MinCount(count, cap);
+            if (count == 5)
                 FUN_00e53460();
         }
     }
-    int first;
-    if (ent == 0) first = 1;
-    else if ((B(ent, 0xb0) & 1) == 0) first = (I(ent, 0xb4) == 3) ? 1 : 0;
-    else if (kind == 2) first = 0;
-    else if (kind == 3) first = 1;
-    else if (kind == 4) first = 0;
-    else first = (I(ent, 0xb4) == 3) ? 1 : 0;
-    FUN_00e7ce10(a, (char)first);
-    char* lvl2 = *(char**)(gCellGame + 0x5190);
-    int buf[10];
-    for (int i = 0; i < 10; ++i) buf[i] = 0;
-    if (first)
-        FUN_00e394f0(0x9ef61113, lvl2 + 0x10, buf + 7, buf + 4, buf + 1);
+    FUN_00e7ce10(amount, IsPlantFood(food, kind));
+    if (IsPlantFood(food, kind))
+        FUN_00e394f0(0x9ef61113, (char*)P(gCellGame, 0x5190) + 0x10, &CellMessageKey(), &CellMessageKey(), &CellMessageKey());
     else
-        FUN_00e394f0(0xac7161b5, lvl2 + 0x10, buf + 1, buf + 4, buf + 7);
+        FUN_00e394f0(0xac7161b5, (char*)P(gCellGame, 0x5190) + 0x10, &CellMessageKey(), &CellMessageKey(), &CellMessageKey());
     ReleaseHandle(ref);
 }
 
@@ -11043,7 +11048,7 @@ void FUN_00e7d720(u8 skipResize)
 }
 
 // @ 0x00e7d760
-void FUN_00e7d760(void* self, int a, int b, float f)
+static __declspec(noinline) void FUN_00e7d760(void* self, int a, int b, float f)
 {
     if (I(self, 0) == gspCellGame->mAvatarCellIndex) {
         FUN_00e7d070(a, b, f);
@@ -11053,9 +11058,28 @@ void FUN_00e7d760(void* self, int a, int b, float f)
     ConstructHandle(ref);
     void* ent = (void*)FUN_00e4cc40(I(self, 0x108), ref);
     int* e = FUN_00e52910_s00e7_ce10((int)ent);
+    // Only one kind does anything. The other cases store an unused flag (steering) so that the
+    // compiler keeps retail's range check and jump table; retail does not show which values
+    // up to 0x1001 it lists, so 0 stands for them.
+    bool ignored = false;
     switch (*e) {
     case 0x1006:
         SP::sOnEatEater(self, b, f);
+        break;
+    case 0:
+    case 0x1001:
+        ignored = true;
+        break;
+    case 0x1003:
+    case 0x1004:
+    case 0x1005:
+    case 0x1007:
+    case 0x1008:
+    case 0x1009:
+    case 0x100c:
+    case 0x100d:
+    case 0x100e:
+        ignored = true;
         break;
     }
     ReleaseHandle(ref);
@@ -11064,11 +11088,18 @@ void FUN_00e7d760(void* self, int a, int b, float f)
 // @ 0x00e7d800
 __declspec(noinline) void FUN_00e7d800(int hCell, int a2, int a3, char a4, float dt)
 {
-    char* c = gspCellGame->mCellPool.GetSafe(hCell);
+    cObjectPool* cells = &gspCellGame->mCellPool;
+    char* c;
+    // Steering: the equal arms compile to one call, and only keep a3 in a register from the start.
+    if (a3 & 0x100)
+        c = cells->GetSafe(hCell);
+    else
+        c = cells->GetSafe(hCell);
     if (c == 0 || a4 == 0)
         return;
     FUN_00e7d760(c, a3, a2, dt);
-    char* p = gspCellGame->mCellPool.Get(hCell);
+    cObjectPool* eaten = &gspCellGame->mCellPool;
+    char* p = eaten->Get(hCell);
     int e = SP::StaticResourceHandle(0x17);
     if (I(p, 0x108) == e) {
         e = SP::StaticResourceHandle(0x16);
