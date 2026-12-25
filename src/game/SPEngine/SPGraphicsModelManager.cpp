@@ -58,6 +58,8 @@ struct cIRefCount;
 struct cRefVecL;
 namespace SP {
 struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+    char mReserved[0xa0];
+    cModelAnimData();  // 0x007400f0
     int GetAnimationMoveToTimes(int, int*, char);  // 0x0073abb0
     bool SetActive(int, int, bool, float, bool);  // 0x0073ac20
     void Animate(float);  // 0x0073afb0
@@ -371,6 +373,7 @@ struct Model_s0074_4ad0 {
     int      mnRefCount;              // +0x40
     char     pad44[0x94 - 0x44];      // +0x44
 };
+struct FlagObj { void SetFlags(bool a, bool b); };  // 0x0073a800, defined in SPEngine/SPGraphicsModelInstance.cpp
 struct cModelInstance_s0074_4ad0 {
     __forceinline void SetBoneTable(int a, int b) { ((SP::cModelAnimData*)this)->SetBoneTable(a, (const SP::cMDBoneTransform*)b); }  // 0x0073b800 (cModelInstance::SetBoneTable)
     __forceinline void SetBoneCallback(int a, int b, int c, int d) { ((SP::cModelAnimData*)this)->SetBoneCallback(a, (void*)b, (void*)c, (void*)d); }  // 0x0073b840 (cModelInstance::SetBoneCallback)
@@ -383,7 +386,7 @@ struct cModelInstance_s0074_4ad0 {
     __forceinline bool UpdatePickMesh(float* box) { return ((SP::cModelInstanceRetail*)this)->UpdatePickMesh(box); }  // 0x007434b0 (cModelInstance::UpdatePickMesh)
     __forceinline bool PickLineWithHit(const float* a, const float* b, void* xf, float* out) { return ((SP::cModelInstanceRetail*)this)->PickLineWithHit(a, b, (::cTransformData*)xf, out); }  // 0x0073e080 (cModelInstance::PickLineWithHit)
     cModelInstance_s0074_4ad0* Init();
-    void SetFlags(bool a, bool b);
+    __forceinline void SetFlags(bool a, bool b) { ((FlagObj*)this)->SetFlags(a, b); }  // 0x0073a800
     void Method742cf0(void* a);
     __forceinline void ConstructFromGameModelResource(void* a) { ((SP::cModelAnimData*)this)->ConstructFromGameModelResource((char*)a); }  // 0x00742db0 (cModelInstance::ConstructFromGameModelResource)
     __forceinline int  GetAnimationIDs() { return ((S_0073aba0*)this)->Count(); }  // 0x0073aba0 (cModelInstance::GetAnimationIDs)
@@ -4225,14 +4228,10 @@ static inline void* operator new(unsigned n, const char* name, int a, int b, con
 static inline void operator delete(void* p, const char*, int, int, const char*, int) {
     EA_Free(p);
 }
-struct ModelInstNewWrap_7453d0 {
-    char pad[0xa0];
-    ModelInstNewWrap_7453d0();  // 0x007400f0 (SP::cModelAnimData::cModelAnimData)
-};
 // @ 0x007453d0
 extern "C" void __cdecl FactoryNew(void** out, void* arg2, unsigned flags) throw(...)
 {
-    ModelInstRef_7453d0 inst((cModelInstance_s0074_4ad0*)new("Graphics/ModelManager/Animations", 0, 0, 0, 0) ModelInstNewWrap_7453d0());
+    ModelInstRef_7453d0 inst((cModelInstance_s0074_4ad0*)new("Graphics/ModelManager/Animations", 0, 0, 0, 0) SP::cModelAnimData());
     inst.mp->SetFlags((flags & 1) != 0, ((flags >> 1) & 1) != 0);
     void* h = GetThing(arg2);
     void* r1 = h ? (void*)((int (__thiscall*)(void*, int))((*(void***)h)[3]))(h, 0x2f4e681b) : 0;
