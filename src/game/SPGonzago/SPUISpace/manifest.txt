@@ -144,3 +144,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106ea40@cSPUISpace_s0106_ea40@@QAEXI@Z  0106ea40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0107a9a0@cToolWidget@SP@@QAEXXZ  0107a9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?SetToolTipForItem@cSPUISpace_s0106_da70@@QAEXIPAX@Z  0106e720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?HandleMessage@cToolButtonPanel@SP@@UAE_NIPAX@Z  0107a6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

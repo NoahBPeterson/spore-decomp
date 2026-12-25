@@ -2267,6 +2267,7 @@ u32 __cdecl FUN_01077b40(void* p);
 // ---- items of slice s01077470 end
 
 // ---- items of slice s0107a510 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct UISpace;
 namespace SP {
 struct cToolItem_s0107_a510 {                            // inventory item (slots used here)
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
@@ -2341,15 +2342,21 @@ struct ToolWidgetBase {
     uint8_t pad04[8];
 };
 struct ToolMessageHandler {
+    virtual bool HandleMessage(uint32_t id, void* message) = 0;
+};
+// The panel of tool buttons the tool widget is made from.
+class cToolButtonPanel : public ToolWidgetBase, public ToolMessageHandler {
+public:
     virtual bool HandleMessage(uint32_t id, void* message); // 0x0107a6b0
+    cSPUISpaceTrading* Panel() { return (cSPUISpaceTrading*)this; }
+    UISpace* Space() { return (UISpace*)this; }
 };
 
-class cToolWidget : public ToolWidgetBase, public ToolMessageHandler {
+class cToolWidget : public cToolButtonPanel {
 public:
     virtual bool HandleMessage(uint32_t id, void* message);
     void FUN_0107a510();
     __declspec(noinline) void FUN_0107a5b0();
-    void FUN_0107a6b0();
     void FUN_0107a9a0();
     void FUN_0107abb0();
     void FUN_0107a070(cToolItem_s0107_a510* item);       // add the tool's button
@@ -13860,9 +13867,108 @@ __declspec(noinline) void __thiscall SP::cToolWidget::FUN_0107a5b0()
     }
 }
 
+// What the tool messages carry, as far as the handler reads it.
+struct IToolPointerSource_s0107_a6b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18();
+    virtual uint32_t* GetIndex(int which);               // +0x1c
+};
+struct IToolPointerMessage_s0107_a6b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual IToolPointerSource_s0107_a6b0* GetSource();  // +0x10
+};
+struct IToolButton_s0107_a6b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual uint32_t GetFlags();                         // +0x28
+};
+struct ToolLayoutMessage_s0107_a6b0 {
+    uint32_t pad00[2];
+    uint32_t mType;                                      // +0x08
+    uint32_t pad0c;
+    uint32_t mGroup;                                     // +0x10
+    uint32_t pad14;
+    uint32_t mInstance;                                  // +0x18
+};
+struct ToolLayoutKey_s0107_a6b0 { uint32_t mInstance, mType, mGroup; };
+struct ToolCells_s0107_a6b0 {                            // eastl::vector<cScrollElem>
+    cScrollElem* mpBegin;
+    cScrollElem* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+
 // @ 0x0107a6b0
-void __thiscall SP::cToolWidget::FUN_0107a6b0()
+bool SP::cToolButtonPanel::HandleMessage(uint32_t id, void* message)
 {
+    bool handled = true;
+    cToolItem_s0107_a510* const item = static_cast<cToolItem_s0107_a510*>(message);
+    switch (id) {
+    case 0x5e793a6:
+        if (IsToolShown(item)) {
+            Space()->F107a070((ISpaceWin*)item);
+            Space()->F107a300();
+        }
+        break;
+    case 0xf62def: {
+        const ToolLayoutMessage_s0107_a6b0* const layout = static_cast<const ToolLayoutMessage_s0107_a6b0*>(message);
+        ToolLayoutKey_s0107_a6b0 key;
+        key.mType = layout->mType;
+        key.mGroup = layout->mGroup;
+        key.mInstance = layout->mInstance;
+        if (FUN_004eb930(&Panel()->mpField10, &key))
+            ((cSPPropLayoutPanel*)this)->Init();
+        break;
+    }
+    case 0x5e793ad:
+        if (IsToolShown(item)) {
+            Panel()->FUN_01077ce0(item);
+            Space()->F107a300();
+        }
+        break;
+    case 0x6274486: {
+        const uint32_t* const first = static_cast<IToolPointerMessage_s0107_a6b0*>(message)->GetSource()->GetIndex(1);
+        const uint32_t index = Panel()->FUN_01077860(-Panel()->mFieldE0, Panel()->mFieldE4) + *first;
+        if (index < ((ToolCells_s0107_a6b0*)&Panel()->mpVec30)->size()) {
+            const cScrollElem* const element = Panel()->mpVec30 + index;
+            if (!element->mByte8) {
+                void* const layout = element->mpObj;
+                void* const button = (void*)((u32 (__thiscall*)(void*, void*))(u32 (__stdcall*)(cSPUILayout_s0107_7470*))::FUN_01077ae0)(this, layout);
+                if (static_cast<IToolButton_s0107_a6b0*>(button)->GetFlags() & 2) {
+                    const u8 selected = Panel()->FUN_01077900((void*)FUN_01077b40(button));
+                    RecordEvent2(selected ? 0x0a9c4342 : 0x42f52773, GetRecorderState());
+                } else {
+                    RecordEvent2(0x566853b1, GetRecorderState());
+                }
+            }
+        }
+        break;
+    }
+    case 0x62b4605: {
+        const uint32_t* const layoutID = static_cast<IToolPointerMessage_s0107_a6b0*>(message)->GetSource()->GetIndex(1);
+        const bool shown = (bool&)Panel()->mByteE9;
+        (bool&)Panel()->mByteE9 = *layoutID == *(const uint32_t*)((const char*)this + 0xa0);
+        if (shown != (bool&)Panel()->mByteE9)
+            Panel()->FUN_01077d30();
+        break;
+    }
+    case 0x62bfa72:
+        RecordEvent2(0xa25c8861, GetRecorderState());
+        Space()->F1078fa0();
+        break;
+    case 0x62bfa41:
+        RecordEvent2(0xa25c8861, GetRecorderState());
+        Space()->F1078ec0();
+        break;
+    case 0x635ae73:
+    case 0x635ae7e:
+        if (IsToolShown(item))
+            Panel()->FUN_01077bf0(item);
+        break;
+    default:
+        handled = false;
+        break;
+    }
+    return handled;
 }
 
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
@@ -13961,7 +14067,7 @@ bool SP::cToolWidget::HandleMessage(uint32_t id, void* message)
             FUN_01077ce0(item);
         break;
     default:
-        handled = ToolMessageHandler::HandleMessage(id, message);
+        handled = cToolButtonPanel::HandleMessage(id, message);
         break;
     }
     return handled;
