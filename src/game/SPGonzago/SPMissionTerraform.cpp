@@ -388,19 +388,32 @@ bool cSPMissionObj1f5::IsStageOneComplete()
     return false;
 }
 
+// the comparison is made as an int and read back as a bool
+static __forceinline bool KeysDiffer(const ResourceKey& a, const ResourceKey& b)
+{
+    int differ = a.mGroup != b.mGroup || a.mType != b.mType || a.mInstance != b.mInstance;
+    return (bool&)differ;
+}
 // @ 0x00c60cc0
 bool cSPMissionObj1f5::IsStageTwoComplete()
 {
     if (mTerraformState != 2)
         return false;
-    ResourceKey faceKey;
-    ResourceKey valueKey;
     int score = GetTargetTerraformScore();
-    bool bFaceA = *((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&faceKey, score, 0, 0) != kNoPlanetKey;
-    bool bFaceB = *((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&valueKey, score, 1, 0) != kNoPlanetKey;
-    bool bValue = *((cTerraformingManager*)SP::TerraformingManager())->QueryValue(&valueKey, score, 0) != kNoPlanetKey;
+    ResourceKey firstFace;
+    bool bFaceA = KeysDiffer(*((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&firstFace, score, 0, 0), kNoPlanetKey);
+    bool bFaceB;
+    {
+        ResourceKey key;
+        bFaceB = KeysDiffer(*((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&key, score, 1, 0), kNoPlanetKey);
+    }
     int faces = (bFaceB ? 1 : 0) + (bFaceA ? 1 : 0);
-    int values = bValue ? 1 : 0;
+    bool bValue;
+    {
+        ResourceKey key;
+        bValue = KeysDiffer(*((cTerraformingManager*)SP::TerraformingManager())->QueryValue(&key, score, 0), kNoPlanetKey);
+    }
+    int values = bValue;
     int countA = 0;
     int countB = 0;
     cPlayerInventory* pInventory =
