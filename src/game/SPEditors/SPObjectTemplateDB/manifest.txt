@@ -136,3 +136,4 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562c00@SP@@YA_NPAX0UConstraintArg_s0056_2c00@1@@Z  00562c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562de0@SP@@YA_NPAX0UConstraintArg_s0056_2c00@1@@Z  00562de0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?BanAsset@cSPObjectTemplateDB_s0056_34e0@SP@@QAEXABUResourceKey_s0056_34e0@@_N@Z  005634e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?ScoreCandidates@LookupDB70@SP@@QAEXPAXPAUU32Vec@@IPAUPodDeque_s0056_2f50@2@@Z  00563090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
