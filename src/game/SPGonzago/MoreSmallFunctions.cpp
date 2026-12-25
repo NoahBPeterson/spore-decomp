@@ -1954,9 +1954,8 @@ extern int g_01694560;
 extern "C" void FUN_00c75a80(Attribute* p) throw(...) { *p->fn(p) = g_01694560; }
 
 // @ 0x00c77320
-struct S_00c77320 { int b[1]; };
-struct Sphere_s00d40cc0 { char pad[1688]; cHashTableB mTable; void FUN_00c77320(S_00c77320); };
-void Sphere_s00d40cc0::FUN_00c77320(S_00c77320 s) { mTable.Erase((unsigned int const*)&(s)); }
+struct Sphere_s00d40cc0 { char pad[1688]; cHashTableB mTable; void ClearFlag(unsigned int id); };
+void Sphere_s00d40cc0::ClearFlag(unsigned int id) { mTable.Erase(&id); }
 
 // @ 0x00c88b60
 extern "C" void __cdecl FUN_00c88610(int, int) throw(...);

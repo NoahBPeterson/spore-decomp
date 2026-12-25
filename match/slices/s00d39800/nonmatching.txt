@@ -1,5 +1,4 @@
 # bare-8hex-VA  diff-bytes  reason (one line each)
-00d39800  354  cCreatureModeStrategy::Write (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (0 valid inputs); cl allocates the serializer frame differently (extra pushed regs, 0xa34 vs 0xa30); marker constant store, WriteUint32 count and entry stride match
 00d39dc0  26  SpawnCreatureModeCallEffect (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv WEAK (no mismatch, 317 valid); cl 15.00.30729 tail-merges the common return suffix (`mov [g_modeLatched],bl; pop ebx; add esp,0x6c; ret`) that the original duplicates for the shrink-wrapped early returns (size 426 vs 403); prologue, effect-manager slots and descriptor build match
 00d3a0d0  768  NotifyNounCreatureCollision (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv FAIL (execution fault inside HitBody on 1/35 inputs); best-effort port, cl keeps more values live across the two collision arms (size 902 vs 888)
 00d3a5a0  283  EvaluateCreatureEvent (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv WEAK (no mismatch, 40 valid); thiscall GetAvatar/AddStat/GetServerId and the telemetry writes match, diff is control-flow shape (size 321 vs 353)

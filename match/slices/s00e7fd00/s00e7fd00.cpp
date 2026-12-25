@@ -346,9 +346,9 @@ void FUN_00e600a0(float t, char mode);                                         /
 void FUN_00e6c9f0(float t);                                                    // 0x00e6c9f0 (SP::sUpdateUI)
 bool FUN_00e7f550();                                                           // 0x00e7f550
 void FUN_00e82c80(int msg, int* out0, char* outByte, int* outInt, Int3* outVec); // 0x00e82c80
-int  FUN_00e394f0(int id, Int3* a, Int3* b, Int3* c, Int3* d);                 // 0x00e394f0
+int  FUN_00e394f0(int id, const Int3& a, const Int3& b, const Int3& c, const Int3& d);   // 0x00e394f0
 void FUN_00e624b0(Int3 key);                                                   // 0x00e624b0 (12 bytes by value)
-void FUN_00e4fbb0();                                                           // 0x00e4fbb0 (vector pointer in EAX)
+void FUN_00e4fbb0(int* states);                                                // 0x00e4fbb0 (states in EAX)
 int  __fastcall FUN_00e51430(int level);                                       // 0x00e51430 (level in ECX)
 void* FUN_0067de90();                                                          // 0x0067de90
 void* FUN_0067dcc0();                                                          // 0x0067dcc0 (SP::MessageServer)
@@ -607,39 +607,26 @@ bool FUN_00e809a0(int param_1, void* msg)
         gspCellGame->mpSerializableData->field_2c =
             FUN_00e51430(gspCellGame->mpSerializableData->mLevel) - outInt;
         gspCellGame->mpSerializableData->field_e2 = false;
-        Int3 a(0, 0, 0);
-        Int3 b(0, 0, 0);
-        Int3 c(0, 0, 0);
-        FUN_00e394f0(0xdbd1b537, &v, &c, &b, &a);
+        FUN_00e394f0(0xdbd1b537, v, Int3(0, 0, 0), Int3(0, 0, 0), Int3(0, 0, 0));
 
         cResource* res = ((cResourceProvider*)FUN_0067de90())->Find(7, 7);
         if (!res) {
             res = ((cResourceProvider*)FUN_0067de90())->Create(7, 0);
-            if (!res)
-                goto skip;
-            res->resize(0xc);
-            res->mpBegin[4] = 7;
+            if (res) {
+                res->resize(0xc);
+                res->mpBegin[4] = 7;
+            }
         }
-        res->mpBegin[1] = v.y;
-        res->mpBegin[2] = v.x;
-        res->mpBegin[3] = v.z;
+        if (res) {
+            res->mpBegin[1] = v.y;
+            res->mpBegin[2] = v.x;
+            res->mpBegin[3] = v.z;
+        }
     }
 
-skip:
     FUN_00e624b0(v);
-    // normalize() reads its vector pointer from EAX (register-convention helper).
-    __asm {
-        mov eax, dword ptr [gspCellGame]
-        mov eax, dword ptr [eax + 0x5190]
-        add eax, 0x34
-    }
-    FUN_00e4fbb0();
-    {
-        cSerializableData* ser = gspCellGame->mpSerializableData;
-        ser->mIntroKey.instanceID = (uint32)v.x;
-        ser->mIntroKey.typeID = (uint32)v.y;
-        ser->mIntroKey.groupID = (uint32)v.z;
-    }
+    FUN_00e4fbb0((int*)((char*)gspCellGame->mpSerializableData + 0x34));
+    *(Int3*)&gspCellGame->mpSerializableData->mIntroKey = v;
     gspCellGame->mpSerializableData->field_30 =
         FUN_00e51430(gspCellGame->mpSerializableData->mLevel);
     SP::sLoadLevel(gspCellGame->mpSerializableData->mLevel,

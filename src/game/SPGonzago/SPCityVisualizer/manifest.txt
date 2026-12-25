@@ -79,3 +79,9 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5b8d0@Viz_s00d5_b0c0@@QAEXXZ  00d5b8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5c470@cCityVisualizer@@QAEDPAX0@Z  00d5c470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?CitizenNeedsRemoval@cCityVisualizer@SP@@QAEXPAVcSPCreatureCitizen@2@@Z  00d58b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acd2d0@VO@@QAEXPAX@Z  00acd2d0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59170@CityVis@@QAEPAXPAX@Z  00d59170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateTrail@TribeTrailOwner@@QAEXXZ  00d5ae80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateSlotCircles@Viz_s00d6_0ce0@@QAEXXZ  00d60ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?LayoutChanged@Viz_s00d6_0ce0@@QAEXXZ  00d61880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateArtifacts@cCityVisualizer_s00d5_d880@@QAEXXZ  00d5de40  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
