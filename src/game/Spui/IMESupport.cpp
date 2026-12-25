@@ -44,7 +44,7 @@ extern void* g_vt_1414fd0;
 extern void* g_vt_1414eb0;
 extern void* g_vt_1414db8;
 extern void* g_vt_1414dac;
-extern void* g_vt_13eb394;
+extern "C" void* g_13eb394[];                                                       // 0x013eb394
 extern void* g_vt_1414d84;
 extern void* g_vt_1414ba4;
 extern void* g_vt_13eb90c;
@@ -56,8 +56,8 @@ extern const char g_name_IMEServer[] = "UI/IME/IMEServer";
 extern const char g_name_IMEProxy[] = "UI/IME/IMEProxy";
 extern const char g_name_IMECandidateList[] = "UI/IME/IMECandidateList";
 extern const char g_name_mpWinComposition[] = "UI/IME/mpWinComposition";
-extern const float g_compDx;
-extern const float g_compDy;
+extern "C" float kComboBoxWidth;              // 0x01486ebc
+extern const float kF_13eecd8;                // 0x013eecd8
 
 extern "C" void* GetManager_00957f30() throw(...);
 extern "C" void* GetManager_00957f30() throw(...);
@@ -74,18 +74,15 @@ void* __cdecl GetTypesetter();                                                  
 
 struct WinTextEditCtor { void Ctor(); };
 struct WinTextEditDtorStub { void Dtor(); };
-struct IMEServerWin32Ctor {
-    void* Ctor();                // 0x0084b2e0
-};
+void* __fastcall IMEServerWin32Ctor(void* self);                                      // 0x0084b2e0
 namespace EA { namespace Messaging { class Server; Server* GetServer(); } }       // 0x00883860
 extern "C" void* __cdecl FUN_0067dcf0();                                              // 0x0067dcf0 SP::Canvas
-extern "C" void* __cdecl FUN_0067dce0();                                              // 0x0067dce0
+extern "C" unsigned int SP_InputManager() throw(...);                                 // 0x0067dce0
 struct IMECandidateList {
     void* Ctor();
     void Init(void* msg);
 };
 struct IMECompositionInitHelper { void Init(void* msg); };
-struct IMECompositionCtorStub { IMECompositionCtorStub* Construct(); };
 struct IMEProxyInit { bool Init(void* server, void* svc); };
 struct IMEProxyMisc { };
 struct AutoRefAssign { void* Assign(void* p); };
@@ -136,7 +133,7 @@ struct WideFixedBuf {
     wchar16* mFixed;          // +0x10
     wchar16  mFixedBuf[0x100]; // +0x14
     WideFixedBuf(const wchar16* s);
-    WideFixedBuf& append(const wchar16* first, const wchar16* last);
+    WideFixedBuf& append(const wchar_t* first, const wchar_t* last);
 };
 
 static inline uint32_t WLen(const wchar16* s)
@@ -186,9 +183,7 @@ struct IMEProxyS {
     bool Init(void* server, int);
     void SetupDefaultFonts();             // external 0x7F31E0
     void Shutdown();
-    void ShutdownCandidateList();
     void ShutdownCandidateListImpl();
-    void ShutdownComposition();
     bool ShutdownProxy();
     bool Update();
     void StartCandidateList();
@@ -229,7 +224,7 @@ struct IMECompositionS {
     void*         mp6b8;            // +0x6b8
     uint32_t      mTail[0x11];      // +0x6bc..+0x6ff
 
-    IMECompositionS* Construct();
+    __declspec(noinline) IMECompositionS* Construct();
     void Dtor();
     void SetFlag(int x);              // @ 0x7F4630
     void Helper(int param);           // @ 0x7F3BE0
@@ -526,8 +521,8 @@ bool IMEProxyS::ShutdownProxy()
     if (!mbInitialized) return true;
     bool hasCand = mpWinCandidateList != 0;
     mbInitialized = false;
-    if (hasCand) ShutdownCandidateList();
-    if (mpWinComposition) ShutdownComposition();
+    if (hasCand) ShutdownCandidateListImpl();
+    if (mpWinComposition) Shutdown();
     ((void(__thiscall*)(void*, int))VSLOT(mpIMEServer, 0x14))(mpIMEServer, 0);
     ((void(__thiscall*)(void*, void*, int, int))VSLOT(mpMessageServer, 0x2c))(
         mpMessageServer, this, 0x2ac44c0e, 0xffffd8f1);
@@ -694,7 +689,7 @@ void IMECompositionS::Dtor()
     void* p3 = mp688;
     if (p3)
         ((FV0)VTOBJ(p3)[4 / 4])(p3);
-    mpVtbl658 = &g_vt_13eb394;
+    mpVtbl658 = g_13eb394;
     ((WinTextEditDtorStub*)this)->Dtor();
 }
 
@@ -712,13 +707,13 @@ bool IMEServiceS::Init()
     void* mem = operator new[](0xd8, g_name_IMEServer, 0, 0, 0, 0);
     void* srv;
     if (mem) {
-        srv = ((IMEServerWin32Ctor*)mem)->Ctor();
+        srv = IMEServerWin32Ctor(mem);
     } else {
         srv = 0;
     }
     mpIMEServer = srv;
     ((::IMEServerWin32Ctor_s0084_a340*)srv)->SetCanvas((int)(FUN_0067dcf0()));
-    ((::IMEServerWin32Ctor_s0084_a350*)srv)->SetSomething((int)(FUN_0067dce0()));
+    ((::IMEServerWin32Ctor_s0084_a350*)srv)->SetSomething((int)(SP_InputManager()));
     ((void(__thiscall*)(void*, void*))VTOBJ(srv)[0x18 / 4])(srv, server);
     ((FV0)VTOBJ(srv)[4 / 4])(srv);
 
@@ -796,14 +791,14 @@ WideFixedBuf::WideFixedBuf(const wchar16* s)
     mEnd = pFixed;
     mBegin = pFixed;
     *mBegin = 0;
-    append(s, s + WLen(s));
+    append(reinterpret_cast<const wchar_t*>(s), reinterpret_cast<const wchar_t*>(s + WLen(s)));
 }
 
 // @ 0x007f4920
 IMECompositionS* IMECompositionS::Construct()
 {
     ((WinTextEditCtor*)this)->Ctor();
-    mpVtbl658 = &g_vt_13eb394;
+    mpVtbl658 = g_13eb394;
     mb660 = 0;
     m664 = 0;
     mpVtbl0 = &g_vt_1414fd0;
@@ -842,7 +837,7 @@ void IMEProxyS::StartComposition()
         void* mem = AllocAligned(0x6c0, 8, g_name_mpWinComposition, (EA::Allocator::ICoreAllocator*)caller);
         void* obj;
         if (mem) {
-            obj = ((IMECompositionCtorStub*)mem)->Construct();
+            obj = ((IMECompositionS*)mem)->Construct();
         } else {
             obj = 0;
         }
@@ -862,8 +857,8 @@ void IMEProxyS::StartComposition()
         rc.l = (float)mPtX;
         rc.t = (float)mPtY;
         char* base = (char*)mpWinComposition + 4;
-        rc.r = (float)mPtX + g_compDx;
-        rc.b = (float)mPtY + g_compDy;
+        rc.r = (float)mPtX + kComboBoxWidth;
+        rc.b = (float)mPtY + kF_13eecd8;
         void** vt = *(void***)base;
         ((void(__thiscall*)(void*, void*))vt[0x6c / 4])(base, &rc);
     }

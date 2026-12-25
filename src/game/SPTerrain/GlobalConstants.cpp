@@ -118,3 +118,4 @@ extern const float g_kRadToDeg = 57.29578f;  // 0x0145cd00
 extern const float g_kYawToDeg = 5.729578f;  // 0x0145cd6c
 extern const float g_kMaxInterpTime = 6.0f;  // 0x0147b9f0
 extern const float g_kKeyboardAccelTime = 0.7f;  // 0x01485ac0
+extern const float g145c3ec = 0.007843138f;  // 0x0145c3ec
