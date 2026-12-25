@@ -29,3 +29,4 @@
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_00782B30@@YIXPAUShadowRequestSource@@@Z  00782b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077f5a0@ShadowCtx@@QAEXPAM0@Z  0077f5a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077f2c0@ShadowWorldEditor@@QAEXHPAX@Z  0077f2c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?DrawLayer@RenderConvolutionShadow@@UAEXIIQBQBVcViewer@SP@@PAUcRenderStats@3@@Z  0077ff30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
