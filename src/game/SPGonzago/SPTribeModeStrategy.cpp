@@ -8006,20 +8006,60 @@ __declspec(noinline) void FUN_00cd9760()
 }
 }  // namespace SP
 
+extern "C" void* __cdecl Simulator_memmove(void*, const void*, unsigned);             // 0x011e0744 memmove
+namespace SP { void SplitItemId(unsigned __int64 id, uint32_t* pHi, uint32_t* pLo); void* MissionUI(); }   // 0x00593960, 0x00b3d3f0
+struct ItemIdsAllocator {                               // fixed_vector_allocator
+    uint32_t mDummy;
+    void*    mpPoolBegin;
+    ItemIdsAllocator(void* pool) : mpPoolBegin(pool) {}
+    void deallocate(void* p) { if (p != mpPoolBegin) operator delete[](p); }
+};
+struct ItemIdsBase {
+    unsigned __int64*  mpBegin;                         // +0x00
+    unsigned __int64*  mpEnd;                           // +0x04
+    unsigned __int64*  mpCapacity;                      // +0x08
+    ItemIdsAllocator   mAllocator;                      // +0x0c
+    ItemIdsBase(void* pool) : mAllocator(pool) {}
+    ~ItemIdsBase() { if (mpBegin) mAllocator.deallocate(mpBegin); }
+    void clear() { erase(mpBegin, mpEnd); }
+    void erase(unsigned __int64* first, unsigned __int64* last)
+    {
+        Simulator_memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+    }
+};
+struct ItemIds : ItemIdsBase {
+    __declspec(align(8)) unsigned __int64 mBuffer[8];   // +0x18
+    ItemIds() : ItemIdsBase(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 8;
+    }
+};
+struct ItemUnlocker { void UnlockRandom(ItemIds& ids, int type, int category, int count, int flags); };       // 0x00597910
+
 // @ 0x00cd98e0
 namespace SP {
-__declspec(noinline) void __fastcall FUN_00cd98e0(uint32_t index)
+void __cdecl FUN_00cd98e0(uint32_t index)
 {
-    uint32_t count = 0;
-    uint32_t list = 0;
-    if (((cTribeModeStrategy_s00cd_8e70*)gpTribeModeObject)->m19c == 0) return;
-    if (!GetPropertyAsUint32Array(0x01581288, 0x895b917a, &count, &list)) return;
-    if (count == 0 || index >= count) return;
-    for (uint32_t n = *(uint32_t*)(list + index * 4); n != 0; --n) {
-        operator delete[]((void*)n);
+    int count = 0;
+    uint32_t* counts = 0;
+    ItemUnlocker* const pUnlocker = *(ItemUnlocker**)((char*)gpTribeModeStrategy + 0x19c);
+    if (pUnlocker && GetPropertyAsUint32Array((uint32_t)gPropertyList, 0x895b917a, (uint32_t*)&count, (uint32_t*)&counts) && count > 0 && (uint32_t)count > index) {
+        uint32_t n = counts[index];
+        ItemIds ids;
+        while (n > 0) {
+            pUnlocker->UnlockRandom(ids, 2, -1, 1, 0);
+            --n;
+            uint32_t instance;
+            uint32_t group;
+            SplitItemId(ids.mpBegin[0], &group, &instance);
+            ((SeenFeedback*)MissionUI())->Post((unsigned int)-15, instance);
+            ids.clear();
+        }
     }
 }
-}  // namespace SP
+}
 
 // @ 0x00cd9a10
 namespace SP {

@@ -6116,42 +6116,33 @@ void cFishingHotSpot_s00c9_0b40::SetupArea(const cSPVector3& pos, float radius)
 }
 
 // @ 0x00c91190
+struct ToolHead { virtual void v0(); char pad004[0x34 - 4]; };
+struct ToolPlace : ToolHead, SP::cSpatialObject {};
+static inline float* PutPosition(float* out, const cSPVector3& v)
+{
+    out[0] = v.x;
+    out[1] = v.y;
+    out[2] = v.z;
+    return out;
+}
 float* cTribe_s00c9_0b40::GetToolPosition(float* out, s32 kind)
 {
-  switch (kind) {
-  case 0:
-    if (((::cTribe*)this)->GetToolOfType(10) != 0) {
-      out[0] = mToolAnchor_504.x;
-      out[1] = mToolAnchor_504.y;
-      out[2] = mToolAnchor_504.z;
-      return out;
+    TribePlaces* const self = (TribePlaces*)this;
+    switch (kind) {
+    case 0:
+        if (GetToolOfType(10))
+            return PutPosition(out, self->mFireIdlePosition);
+        break;
+    case 2: {
+        ToolPlace* const tool = (ToolPlace*)GetToolOfType(9);
+        if (tool)
+            return PutPosition(out, tool->GetPosition());
+        break;
     }
-    break;
-  case 2:
-    {
-      cTool_s00c9_0b40* tool = (cTool_s00c9_0b40*)((::cTribe*)this)->GetToolOfType(9);
-      if (tool != 0) {
-        Vec3* p = tool->mAnchor_34.GetPosition();
-        out[0] = p->x;
-        out[1] = p->y;
-        out[2] = p->z;
-        return out;
-      }
     }
-    break;
-  default:
-    {
-      Vec3* p = mSpatial_120.GetPosition();
-      out[0] = p->x;
-      out[1] = p->y;
-      out[2] = p->z;
-    }
-    return out;
-  }
-  out[0] = mToolSlots_2dc[kind].x;
-  out[1] = mToolSlots_2dc[kind].y;
-  out[2] = mToolSlots_2dc[kind].z;
-  return out;
+    if (kind < 0 || kind >= 3)
+        return PutPosition(out, self->GetPosition());
+    return PutPosition(out, self->mHutLocations[kind]);
 }
 
 // @ 0x00c91250
