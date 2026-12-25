@@ -231,60 +231,14 @@ void cTerrainCameraController::FUN_00b16270()
     float t = ((SelfCaller*)this)->FUN_00b0f880();
 
     mBallisticMotion = true;
-
-    mCameraAnchorDirection.targetTime = t;
-    {
-        float vx = mCameraAnchorDirection.targetVelocity.x;
-        float vy = mCameraAnchorDirection.targetVelocity.y;
-        float vz = mCameraAnchorDirection.targetVelocity.z;
-        _ReadWriteBarrier();
-        mCameraAnchorDirection.targetVelocity.x = vx * 0.0f;
-        mCameraAnchorDirection.targetVelocity.y = vy * 0.0f;
-        mCameraAnchorDirection.targetVelocity.z = vz * 0.0f;
-    }
-    mCameraAnchorDirection.end = mCameraAnchorDirection.target;
-    mCameraAnchorDirection.currentTime = 0.0f;
-    mCameraAnchorDirection.targetChanged = false;
-    _ReadWriteBarrier();
-
-    mCameraDistance.targetTime = t;
-    mCameraDistance.end = mCameraDistance.target;
-    mCameraDistance.currentTime = 0.0f;
-    mCameraDistance.targetChanged = false;
-    mCameraDistance.targetVelocity *= 0.0f;
-    _ReadWriteBarrier();
-
-    mCameraPitch.end = mCameraPitch.target;
-    mCameraPitch.targetVelocity *= 0.0f;
-    mCameraPitch.targetTime = t;
-    mCameraPitch.currentTime = 0.0f;
-    mCameraPitch.targetChanged = false;
-    _ReadWriteBarrier();
-
-    mCameraAnchorOrientation.targetTime = t;
-    {
-        float qx = mCameraAnchorOrientation.targetVelocity.x;
-        float qy = mCameraAnchorOrientation.targetVelocity.y;
-        float qz = mCameraAnchorOrientation.targetVelocity.z;
-        float qw = mCameraAnchorOrientation.targetVelocity.w;
-        _ReadWriteBarrier();
-        mCameraAnchorOrientation.targetVelocity.x = qx * 0.0f;
-        mCameraAnchorOrientation.targetVelocity.y = qy * 0.0f;
-        mCameraAnchorOrientation.targetVelocity.z = qz * 0.0f;
-        mCameraAnchorOrientation.targetVelocity.w = qw * 0.0f;
-    }
-    mCameraAnchorOrientation.end = mCameraAnchorOrientation.target;
-    mCameraAnchorOrientation.currentTime = 0.0f;
-    mCameraAnchorOrientation.targetChanged = false;
+    mCameraAnchorDirection.MoveToTarget(t);
+    mCameraDistance.MoveToTarget(t);
+    mCameraPitch.MoveToTarget(t);
+    mCameraAnchorOrientation.MoveToTarget(t);
 
     FUN_00b15b00();
-    if (mCameraAnchorRadius.targetChanged) {
-        mCameraAnchorRadius.end = mCameraAnchorRadius.target;
-        mCameraAnchorRadius.targetTime = t;
-        mCameraAnchorRadius.targetVelocity *= 0.0f;
-        mCameraAnchorRadius.currentTime = 0.0f;
-        mCameraAnchorRadius.targetChanged = false;
-    }
+    if (mCameraAnchorRadius.targetChanged)
+        mCameraAnchorRadius.MoveToTarget(t);
     mCameraAnchorDirection.targetMoving = false;
     mCameraAnchorRadius.targetMoving = false;
     mCameraAnchorOrientation.targetMoving = false;

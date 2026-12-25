@@ -15,8 +15,35 @@ struct cLocalInputState
     bool OnMouseWheel(int delta, float x, float y, int flag);
 };
 
-struct Vector3 { float x, y, z; };
-struct cSPQuaternion { float x, y, z, w; };
+struct Vector3
+{
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct cSPQuaternion
+{
+    float x, y, z, w;
+    cSPQuaternion() {}
+    cSPQuaternion(const cSPQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+
+// Scale in place; the old value is copied out first.
+inline void operator*=(Vector3& v, float scale)
+{
+    const Vector3 old(v);
+    v.x = old.x * scale;
+    v.y = old.y * scale;
+    v.z = old.z * scale;
+}
+inline void operator*=(cSPQuaternion& q, float scale)
+{
+    const cSPQuaternion old(q);
+    q.x = old.x * scale;
+    q.y = old.y * scale;
+    q.z = old.z * scale;
+    q.w = old.w * scale;
+}
 
 // SpVector<T>: begin/end/capacity + two more words in the retail layout.
 template<class T> struct SpVector
@@ -39,24 +66,25 @@ template<class T> struct cHermiteSplineInterpolation
     void ComputeSlopes();
 };
 
-struct InterpFloat      // SP::cTerrainCameraController::cInterpolationData<float>, 0x24
+template<class T> struct cInterpolationData      // SP::cTerrainCameraController::cInterpolationData<T>
 {
     bool targetChanged, targetMoving;
     float currentTime, targetTime;
-    float start, current, end, target, velocity, targetVelocity;
+    T start, current, end, target, velocity, targetVelocity;
+
+    // Starts moving to the target, to arrive there at rest after `duration`.
+    __forceinline void MoveToTarget(float duration)
+    {
+        targetTime = duration;
+        targetVelocity *= 0.0f;
+        currentTime = 0.0f;
+        end = target;
+        targetChanged = false;
+    }
 };
-struct InterpVec3       // cInterpolationData<cSPVector3>, 0x54
-{
-    bool targetChanged, targetMoving;
-    float currentTime, targetTime;
-    Vector3 start, current, end, target, velocity, targetVelocity;
-};
-struct InterpQuat       // cInterpolationData<cSPQuaternion>, 0x6c
-{
-    bool targetChanged, targetMoving;
-    float currentTime, targetTime;
-    cSPQuaternion start, current, end, target, velocity, targetVelocity;
-};
+typedef cInterpolationData<float>         InterpFloat;   // 0x24
+typedef cInterpolationData<Vector3>       InterpVec3;    // 0x54
+typedef cInterpolationData<cSPQuaternion> InterpQuat;    // 0x6c
 
 struct cTerrainCameraController
 {
