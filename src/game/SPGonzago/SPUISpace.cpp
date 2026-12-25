@@ -1677,7 +1677,7 @@ virtual void v4c();
     void SetTargetWindow(void* w);          // 0x00834fa0
     cTextZoomName* Construct();             // 0x008345c0
 };
-// eastl::list<u32>, as far as FUN_0106ea40 uses it
+// eastl::list<u32>, as far as FUN_0106e940 and FUN_0106ea40 use it
 struct ToolNodeBase {
     ToolNodeBase* mpNext;       // +0x00
     ToolNodeBase* mpPrev;       // +0x04
@@ -1686,6 +1686,22 @@ struct ToolNode : ToolNodeBase {
     u32   mValue;       // +0x08
 };
 struct FalseType {};
+// eastl's ListIterator declares a constructor from the non-const iterator: for the iterator itself that is a user copy
+// constructor (by-value arguments are built in place), for the const_iterator only a conversion.
+struct ToolIter {
+    ToolNode* mpNode;
+    ToolIter(const ToolNodeBase* pNode) : mpNode((ToolNode*)pNode) {}
+    ToolIter(const ToolIter& x) : mpNode(x.mpNode) {}
+    u32& operator*() const { return mpNode->mValue; }
+    ToolIter& operator++() { mpNode = (ToolNode*)mpNode->mpNext; return *this; }
+    ToolIter& operator--() { mpNode = (ToolNode*)mpNode->mpPrev; return *this; }
+    bool operator!=(const ToolIter& x) const { return mpNode != x.mpNode; }
+};
+struct ToolConstIter {
+    const ToolNode* mpNode;
+    ToolConstIter(const ToolNodeBase* pNode) : mpNode((const ToolNode*)pNode) {}
+    ToolConstIter(const ToolIter& x) : mpNode(x.mpNode) {}
+};
 struct ToolList {
     ToolNodeBase mNode;         // +0x00  sentinel
     char mAllocator;            // +0x08  eastl::allocator (empty)
@@ -1694,13 +1710,23 @@ struct ToolList {
     {
         mNode.mpNext = &mNode;
         mNode.mpPrev = &mNode;
-        FUN_0106b950(&mNode, x.mNode.mpNext, &x.mNode, FalseType());
+        FUN_0106b950(&mNode, ToolConstIter(x.mNode.mpNext), ToolConstIter(&x.mNode), FalseType());
     }
     ~ToolList() { destroy(); }
-    void FUN_0106b950(ToolNodeBase* pos, const ToolNodeBase* first, const ToolNodeBase* last, FalseType);  // 0x0106b950
+    ToolIter begin() { return ToolIter(mNode.mpNext); }
+    ToolIter end() { return ToolIter(&mNode); }
+    u32& front() { return ((ToolNode*)mNode.mpNext)->mValue; }
+    u32& back() { return ((ToolNode*)mNode.mpPrev)->mValue; }
+    void FUN_0106b950(ToolNodeBase* pos, ToolConstIter first, ToolConstIter last, FalseType);  // 0x0106b950
     void pushBack(const u32& v);                                           // 0x00c58360
     void destroy() { ListFreeAnchor0((eastl::ListNode<void*>*)this); }
 };
+static __forceinline ToolIter FindTool(ToolIter first, ToolIter last, const u32& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
 struct HashNode;
 struct HashIter {
     HashNode*  mpNode;      // +0x00
@@ -10272,13 +10298,31 @@ __declspec(noinline) void cSPUISpace_s0106_da70::SetToolTipForItem(uint32_t tool
     }
 }
 
+// Steps an entry of the id array to the next empire of the player's list, wrapping to the first.
 // @ 0x0106e940
-__declspec(noinline) void cSPUISpace_s0106_da70::FUN_0106e940(uint32_t index)
+void cSPUISpace_s0106_da70::FUN_0106e940(uint32_t index)
 {
-    if (index >= (uint32_t)(mpIdArrayEnd - mpIdArray))
+    cSPUISpace_s0106_ea40* self = (cSPUISpace_s0106_ea40*)this;
+    if (index > 2)
+        return;
+    if (self->mIdArray.size() <= (int)index)
         return;
 
-    mpIdArray[index] = index;
+    u32& value = self->mIdArray[index];
+
+    UFO* ufo = (UFO*)::SP::GetUFOSimulator();
+    ToolList lst(*(ToolList*)ufo->GetToolListPtr());
+
+    lst.pushBack(SP_GetPlayerEmpireID());
+
+    ToolIter it = FindTool(lst.begin(), lst.end(), value);
+    if (it != lst.end()) {
+        if (*it == lst.back())
+            value = lst.front();
+        else
+            value = *++it;
+        FUN_0106dd10(index, value);
+    }
 }
 
 // @ 0x0106ea40
@@ -10296,15 +10340,12 @@ __declspec(noinline) void cSPUISpace_s0106_ea40::FUN_0106ea40(u32 index)
 
     lst.pushBack(SP_GetPlayerEmpireID());
 
-    ToolNodeBase* p = lst.mNode.mpNext;
-    while (p != &lst.mNode && !(((ToolNode*)p)->mValue == value))
-        p = p->mpNext;
-
-    if (p != &lst.mNode) {
-        if (((ToolNode*)p)->mValue == ((ToolNode*)lst.mNode.mpNext)->mValue)
-            value = ((ToolNode*)lst.mNode.mpPrev)->mValue;
+    ToolIter it = FindTool(lst.begin(), lst.end(), value);
+    if (it != lst.end()) {
+        if (*it == lst.front())
+            value = lst.back();
         else
-            value = ((ToolNode*)p->mpPrev)->mValue;
+            value = *--it;
         FUN_0106dd10(index, value);
     }
 }
