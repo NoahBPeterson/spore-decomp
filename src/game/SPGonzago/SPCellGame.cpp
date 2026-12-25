@@ -2212,6 +2212,8 @@ struct cCellGfxObject {                       // one entry of cCellGfx's pool at
     cIVisualEffect_s00e7_3f60* mpJetEffect;              // +0xa0
     cIVisualEffect_s00e7_3f60* mpCiliaEffect;            // +0xa4
     cIVisualEffect_s00e7_3f60* mpFlagellaEffect;         // +0xa8
+    uint32 pad0ac;
+    IntVec mEffects;                          // +0xb0 (effects this entry owns)
 
     void Update(const cSPTransform_s00e7_3f60* transform, float opacity, float elevation, float lod,
                 const cSPTransform_s00e7_3f60* visualTransform, int anim, int field24c, int scaleDelta,
@@ -2860,7 +2862,6 @@ extern "C" int   __fastcall FUN_00e51430(int level);                // 0x00e5143
 namespace SP { float __fastcall sGetCameraZoom(int unused, int n); }        // 0x00e4eea0 CellLevel_GetFloat
 namespace SP { void  sNormalizeOffscreenPopulation(void); }                                // 0x00e7cd10
 extern "C" float FUN_00e52b70(void);                                // 0x00e52b70
-extern "C" void  FUN_00e648d0(void* self);                          // 0x00e648d0 empty stub
 extern "C" void  FUN_00e51650(void);                                // 0x00e51650 emit
 void  FUN_00e53460(int state);                                           // 0x00e53460 mission
 struct cCell_00e62340; namespace SP { void  sUIShowHealth(cCell_00e62340* cell, int v); }                   // 0x00e62340
@@ -10959,6 +10960,35 @@ int FUN_00e7ba30(SP::cCellInteraction* m, float t)
     return 1;
 }
 
+void SP_sUpdateDNAEffect(void* effect, int amount);   // 0x00e642a0 SP::sUpdateDNAEffect
+
+// Plays the DNA gained (or lost) effect over a cell, with the amount as its text.
+// @ 0x00e648d0
+static __declspec(noinline) void ShowDNAEffect(const char* cell, int amount)
+{
+    int gfxIndex = I(cell, 0x248);
+    if (gfxIndex) {
+        cCellGfxObject* gfx = (cCellGfxObject*)GfxObjects().Get(gfxIndex);
+        cIVisualEffect_s00e7_3f60* effect;
+        if (amount >= 0)
+            SP::CreateEffectSafe((cIEffectsWorld*)gspCellGfx_s00e5_dba0->mpFgEffects.mp, 0x5d707c59, 0, &effect);
+        else
+            SP::CreateEffectSafe((cIEffectsWorld*)gspCellGfx_s00e5_dba0->mpFgEffects.mp, 0x1ba66b3d, 0, &effect);
+        effect->AddRef();
+        SP_sUpdateDNAEffect(effect, amount);
+        effect->Start(0);
+        IntVec& effects = gfx->mEffects;
+        void** end = (void**)effects.end;
+        if (end < effects.cap) {
+            effects.end = end + 1;
+            if (end)
+                *end = effect;
+        } else {
+            effects.DoInsertValue(end, (void**)&effect);
+        }
+    }
+}
+
 // @ 0x00e7ce10
 void FUN_00e7ce10(int add, char flag)
 {
@@ -10989,9 +11019,7 @@ void FUN_00e7ce10(int add, char flag)
         if (flag != 0)
             I(lvl, 0x20) += I(lvl, 0x1c) - old;
         char* player = gspCellGame->mCellPool.GetSafe(gspCellGame->mAvatarCellIndex);
-        FUN_00e51430(I(lvl, 0x1c));
-        FUN_00e51430(old);
-        FUN_00e648d0(player);
+        ShowDNAEffect(player, FUN_00e51430(I(lvl, 0x1c)) - FUN_00e51430(old));
         float f_old = SP::sGetCameraZoom(0, old);
         float f_new = SP::sGetCameraZoom(0, I(lvl, 0x1c));
         if (f_old != f_new) {
