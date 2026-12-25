@@ -15,7 +15,7 @@
 extern char g_vsProfile[];   // 0x01539eb8 ("vs_x_x")
 
 // ---- items of slice s007776f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_psProfile[];   // 0x01539ec0 ("ps_x_x")
+char g_psProfile[] = "ps_x_x";   // 0x01539ec0
 // ---- items of slice s007776f0 end
 
 // @ 0x007776c0
