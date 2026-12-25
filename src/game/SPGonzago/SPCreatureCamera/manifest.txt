@@ -29,3 +29,5 @@
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?RefinePitch@tCamCtrl@@QAEMM@Z  00d20620  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d23840@cCreatureCamera_s00d2_2f30@@QAEXXZ  00d23840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d26bb0@cCamView@@QAEXXZ  00d26bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d26ed0@cCamView@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PBV?$Vector4Template@M$0A@@345@MMM@Z  00d26ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d26c90@cCamView@@QAEXXZ  00d26c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

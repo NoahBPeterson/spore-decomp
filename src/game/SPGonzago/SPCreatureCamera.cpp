@@ -2585,26 +2585,6 @@ void BuildTransformFromTranslation(cSPTransformOps* out, const Vector3* translat
     out->Assign(&copy);
 }
 
-// ---- descriptor / thiscall contracts used by 0x00d26c90 (slice s00d26790) ----
-struct Desc_s00d26c90 {
-    u16   mW00;                // +0x00
-    u16   mW02;                // +0x02
-    u32   mP04;                // +0x04
-    u32   mGap08[2];           // +0x08 .. +0x10
-    float mF10;                // +0x10
-    float mF14;                // +0x14
-    float mF18;                // +0x18
-    float mF1c;                // +0x1c
-    u8    mTail[0x20];         // +0x20 .. +0x40
-};
-struct Mat9_s00d26c90 { float f[9]; };
-struct RtThis_s00d26c90 : rw::math::fpu::Matrix33Template<float, 0> {
-    __forceinline void FUN_0040ccb0(void* pArg) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)pArg); }
-    __forceinline void FUN_00537dc0(void* pArg) { *(cSPTransform*)this = *(const cSPTransform*)pArg; }
-};
-#define RT90(o) ((RtThis_s00d26c90*)(o))
-void rotateTransform_s00d26c90(void* pIn, float f);             // 0x00d265c0
-
 // ---- moved from slice s00d26790 (camera-follow / lazy-init / pose-apply) ----
 extern float DAT_013fdf1c;          // 0x013fdf1c  smoothing-rate scale
 extern const float g_13ec4b8;       // 0x013ec4b8  vector epsilon (1.0f)
@@ -2761,54 +2741,67 @@ void cCamView::FUN_00d26bb0()
     mB304 = 1;
 }
 
+// a transform that changes nothing
+static __forceinline void SetIdentity(cTransform_s00d2_5ac0& xf)
+{
+    xf.mFlags = 0;
+    xf.mModificationCount = 0;
+    xf.mTranslation.x = gCameraZeroVec.x;
+    xf.mTranslation.y = gCameraZeroVec.y;
+    xf.mTranslation.z = gCameraZeroVec.z;
+    xf.mScale = 1.0f;
+    xf.mRotation.Assign(gIdentityRotation);
+}
+static __forceinline void SetOrientation(cTransform_s00d2_5ac0& xf, const Vector4& orientation)
+{
+    Matrix3 rotation;
+    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, (const rw::math::fpu::QuaternionTemplate<float, 0>&)orientation);
+    xf.mRotation = rotation;
+    xf.mFlags |= 2;
+    xf.mModificationCount++;
+}
+// applies `first` before what `xf` already does
+static __forceinline void TransformBefore(cSPTransformOps* xf, const cTransform_s00d2_5ac0& first)
+{
+    cTransform_s00d2_5ac0 copy;
+    copy.mFlags = first.mFlags;
+    copy.mModificationCount = first.mModificationCount;
+    copy.mTranslation.x = first.mTranslation.x;
+    copy.mTranslation.y = first.mTranslation.y;
+    copy.mTranslation.z = first.mTranslation.z;
+    copy.mScale = first.mScale;
+    copy.mRotation.Assign(first.mRotation);
+    ((PickSrc*)&copy)->Accumulate(*(const PickSrc*)xf);
+    xf->Assign(&copy);
+}
+struct Offset : Vector3 { Offset(float a, float b, float c) { x = a; y = b; z = c; } Offset(const Offset& o) { x = o.x; y = o.y; z = o.z; } };
 // @ 0x00d26c90
 void cCamView::FUN_00d26c90()
 {
-    Vector3 local;
-    local.x = gCameraZeroVec.x;
-    local.y = gCameraZeroVec.y;
-    local.z = gCameraZeroVec.z;
+    cTransform_s00d2_5ac0 view;
+    SetIdentity(view);
+    const Offset forward(gCameraForwardAxis.x, gCameraForwardAxis.y, gCameraForwardAxis.z);
+    const float distance = -mF194;
+    const Offset back(forward.x * distance, forward.y * distance, forward.z * distance);
+    BuildTransformFromTranslation((cSPTransformOps*)&view, &back);
+    rotateTransform((cSPTransformOps*)&view, 0, mF190);
+    rotateTransform((cSPTransformOps*)&view, 1, mF18c);
 
-    float sc = g_1485720;
-    Desc_s00d26c90 tmp;
-    tmp.mW00 = 0;
-    tmp.mW02 = 0;
-    tmp.mP04 = (u32)&gIdentityRotation;
-    tmp.mF18 = sc;
-    RT90(&tmp)->Assign(gIdentityRotation);
+    if (mF1d4.w < 1.0f) {
+        cTransform_s00d2_5ac0 turn;
+        SetIdentity(turn);
+        SetOrientation(turn, mF1d4);
 
-    Vector3 dir;
-    dir.x = gCameraForwardAxis.x * mF194;
-    dir.y = gCameraForwardAxis.y * mF194;
-    dir.z = gCameraForwardAxis.z * mF194;
-    Vector3 v;
-    BuildTransformFromTranslation((cSPTransformOps*)&v, &dir);
-    rotateTransform_s00d26c90(&v, mF190);
-    rotateTransform_s00d26c90(&v, mF18c);
-
-    if (sc > mF1d4.w) {
-        Desc_s00d26c90 tmp2;
-        tmp2.mW00 = 0;
-        tmp2.mW02 = 0;
-        tmp2.mP04 = (u32)&gIdentityRotation;
-        tmp2.mF10 = local.x;
-        tmp2.mF14 = local.y;
-        tmp2.mF18 = local.z;
-        tmp2.mF1c = sc;
-        RT90(&tmp2)->Assign(gIdentityRotation);
-        Vector3 m;
-        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&m, (const rw::math::fpu::QuaternionTemplate<float, 0>&)mF1d4);
-        Mat9_s00d26c90 res;
-        for (int i = 0; i < 9; ++i) res.f[i] = 0.0f;
-        RT90(&res)->Assign(gIdentityRotation);
-        RT90(&res)->FUN_0040ccb0(&m);
-        RT90(&mW260)->FUN_00537dc0(&res);
+        TransformBefore((cSPTransformOps*)&view, turn);
     }
-    BuildTransformFromTranslation((cSPTransformOps*)&v, &mF1c8);
-    RT90(&mW260)->FUN_00537dc0(&local);
+
+    BuildTransformFromTranslation((cSPTransformOps*)&view, &mF1c8);
+    ((cSPTransformOps*)&mW260)->Assign(&view);
     mB298 = 0;
 }
 
+struct AvatarSpatial { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual const Vector3& GetPosition(); virtual const Vector4& GetOrientation(); };   // +0x2c, +0x30
+struct AvatarBody { u8 mPad00[0xc0]; AvatarSpatial mSpatial; };
 // @ 0x00d26ed0
 void cCamView::FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e)
 {
@@ -2818,26 +2811,19 @@ void cCamView::FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float
     mF154 = *pB;
     mF1d4 = *pB;
 
-    void* em = ((SP::cGameNounManager*)FUN_00b3d300())->GetAvatar();
-    u8* edi = (u8*)em + 0xc0;
-    Vector3 v = *(Vector3*)VRet0_s00d26790(edi, 0x2c);
-    mF1ac = v;
-    mF114 = v;
-
-    Vector4 w = *(Vector4*)VRet0_s00d26790(edi, 0x30);
-    mF1b8 = w;
-    mF1c8 = *(Vector3*)&w;
+    AvatarBody* const avatar = (AvatarBody*)((SP::cGameNounManager*)FUN_00b3d300())->GetAvatar();
+    const Vector3& position = avatar->mSpatial.GetPosition();
+    mF1ac = position;
+    mF114 = position;
+    mF1b8 = avatar->mSpatial.GetOrientation();
 
     SELF(this)->FUN_00d21b10(c, d, e);
 
     mF174 = 0.0f;
     mFf8 = 0.0f;
-
-    float cl = d;
-    if (cl < mF208) cl = mF208;
-    if (cl > mF20c) cl = mF20c;
-    mF178 = cl;
-    mFfc = cl;
+    const float pitch = SseClamp(d, mF208, mF20c);
+    mF178 = pitch;
+    mFfc = pitch;
     mF17c = mF210;
     mF100 = mF210;
     SELF(this)->FUN_00d26c90();
