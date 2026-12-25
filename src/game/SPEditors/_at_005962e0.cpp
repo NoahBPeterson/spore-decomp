@@ -6,6 +6,7 @@ using EA::AutoRefCount;
 namespace SP {
 struct cFilterTarget {  // defined in SPEditors/SPCollectableItems.cpp
     bool Rejects(unsigned __int64);  // 0x00595110
+    unsigned __int64 GetItemCategory(unsigned __int64);  // 0x00595040
 }; }
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
@@ -552,10 +553,19 @@ struct fixed_vector_base {
     T* mpCapacity;
     allocator mOverflowAllocator;
     void* mpPoolBegin;
+    T* begin() { return mpBegin; }
+    T* end() { return mpEnd; }
     T* DoAllocate(size_t n) { return n ? (T*)mOverflowAllocator.allocate(n * sizeof(T)) : 0; }
     void DoFree(T* p) { if (p && p != mpPoolBegin) mOverflowAllocator.deallocate(p); }
     size_t GetNewCapacity(size_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
     void DoInsertValue(T* position, const T& value);
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
     void clear() { erase(mpBegin, mpEnd); }
     T* erase(T* first, T* last)
     {
@@ -642,9 +652,9 @@ struct cItemSetNode {      // rbtree node of map<uint64_t, vector<uint64_t>>
     eastl::fixed_vector_base<uint64_t>* dummy_;      // (layout helper, unused)
 };
 struct cItemSetEntry {
-    cItemSetNode* mpNodeRight;
-    cItemSetNode* mpNodeLeft;
-    cItemSetNode* mpNodeParent;
+    cItemSetEntry* mpNodeRight;
+    cItemSetEntry* mpNodeLeft;
+    cItemSetEntry* mpNodeParent;
     char mColor;
     uint64_t mKey;          // +0x10
     uint64_t* mpBegin;      // +0x18
@@ -659,7 +669,27 @@ struct cItemSetTree {      // rbtree<uint64_t, pair<const uint64_t, vector<uint6
     uint32_t mnSize;
     cItemSetEntry* end() { return (cItemSetEntry*)&mAnchor; }
     cItemSetEntry* begin() { return mAnchor.mpNodeLeft; }
-    void find(cItemSetEntry** result, const uint64_t& key);   // 0x00A05730 (returns iterator)
+    struct iterator {
+        cItemSetEntry* mpNode;
+        explicit iterator(cItemSetEntry* pNode) : mpNode(pNode) {}
+    };
+    // The body is here, as in the original template: cl then knows find() does not keep the key's address.
+    __declspec(noinline) iterator find(const uint64_t& key)   // 0x00A05730
+    {
+        cItemSetEntry* pCurrent = mAnchor.mpNodeParent;
+        cItemSetEntry* pRangeEnd = end();
+        while (pCurrent) {
+            if (!(pCurrent->mKey < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            } else {
+                pCurrent = pCurrent->mpNodeRight;
+            }
+        }
+        if (pRangeEnd != end() && !(key < pRangeEnd->mKey))
+            return iterator(pRangeEnd);
+        return iterator(end());
+    }
 };
 
 template <typename T>
@@ -686,19 +716,38 @@ struct sp_vector {
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
 };
 
+uint32_t GetPrevBucketCountOnly(uint32_t n);   // 0x00921340
+extern void* gpEmptyBucketArray[];   // 0x0154df28
+
+// eastl::fixed_hash_map<uint32_t, int, 8, 9>
 struct CategoryCountMap {
+    struct Hash {};
+    struct EqualTo {};
     uint32_t mHashCodeBase;
-    struct node_type { uint32_t first; int second; node_type* mpNext; };
+    typedef eastl::pair<uint32_t, int> value_type;
+    typedef eastl::hash_node<value_type> node_type;
+    typedef eastl::hashtable_iterator<value_type, node_type> iterator;
     node_type** mpBucketArray;
     uint32_t mnBucketCount;
     uint32_t mnElementCount;
-    float mfMaxLoadFactor, mfGrowthFactor; uint32_t mnNextResize;
+    eastl::prime_rehash_policy mRehashPolicy;        // +0x10
     eastl::fixed_hashtable_allocator mAllocator;     // +0x1c
-    void* mBucketBuffer[10];
-    char mNodeBuffer[0x60 + 4];
-    CategoryCountMap(const uint8_t& hashFunction, const uint8_t& predicate);   // 0x00596060
+    void* mBucketBuffer[9 + 1];                      // +0x34
+    char mNodeBuffer[(sizeof(node_type) + 4) * (8 + 1) + 4];   // +0x5c
+    __declspec(noinline) CategoryCountMap(const Hash& hashFunction, const EqualTo& predicate);   // 0x00596060
+    __declspec(noinline) void BaseConstruct(uint32_t nBucketCount, const Hash&, const EqualTo&, void* pBucketBuffer);   // 0x00594820
+    node_type** DoAllocateBuckets(uint32_t n);                                 // 0x005940e0
+    void DoRehash(uint32_t nNewBucketCount);                                   // 0x00594150
     int& operator[](const uint32_t& key);                                      // 0x00596130
     void DoFreeNodes(node_type** pBucketArray, uint32_t n);                    // 0x00A1B6C0
+    iterator begin()
+    {
+        iterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
     ~CategoryCountMap()
     {
         DoFreeNodes(mpBucketArray, mnBucketCount);
@@ -707,6 +756,40 @@ struct CategoryCountMap {
             mAllocator.deallocate(mpBucketArray);
     }
 };
+
+// Both constructors are here, as in the original templates: cl then knows they do not use the empty functors.
+void CategoryCountMap::BaseConstruct(uint32_t nBucketCount, const Hash&, const EqualTo&, void* pBucketBuffer)
+{
+    mnBucketCount = 0;
+    mnElementCount = 0;
+    mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mRehashPolicy.mfGrowthFactor = 2.0f;
+    mRehashPolicy.mnNextResize = 0;
+    mAllocator.mpHead = 0;
+    ((eastl::fixed_pool_base*)&mAllocator)->init(mNodeBuffer, 8 * sizeof(node_type), sizeof(node_type), 4, 0);
+    mAllocator.mpPoolBegin = mNodeBuffer;
+    mAllocator.mpCapacity = mNodeBuffer + 8 * sizeof(node_type);
+    mAllocator.mnNodeSize = sizeof(node_type);
+    mAllocator.mpBucketBuffer = pBucketBuffer;
+    if (nBucketCount < 2) {
+        mnBucketCount = 1;
+        mpBucketArray = (node_type**)gpEmptyBucketArray;
+    } else {
+        mnBucketCount = mRehashPolicy.GetBucketCount(nBucketCount);
+        mpBucketArray = DoAllocateBuckets(mnBucketCount);
+    }
+}
+
+CategoryCountMap::CategoryCountMap(const Hash& hashFunction, const EqualTo& predicate)
+{
+    BaseConstruct(GetPrevBucketCountOnly(9), hashFunction, predicate, mBucketBuffer);
+    mRehashPolicy.mfMaxLoadFactor = 10000.0f;
+    mRehashPolicy.mfGrowthFactor = 2.0f;
+    mRehashPolicy.mnNextResize = 0;
+    const uint32_t nBuckets = mRehashPolicy.GetBucketCount(mnElementCount);
+    if (nBuckets > mnBucketCount)
+        DoRehash(nBuckets);
+}
 
 struct cItemDataRow { char pad_0[0x84]; uint32_t mIdHigh; uint32_t mIdLow; };   // 0x8C bytes
 class cItemDataTable {
@@ -732,11 +815,17 @@ public:
     char pad_6d74[0x6d80 - 0x6d74];
     eastl::list<ItemId> mNewItems;        // +0x6d80
 
-    uint64_t GetItemCategory(uint64_t id);                    // 0x00595040
     int GetItems(sp_vector<uint64_t>& out, const bool* pUnlocked, const int* pRowIndex);
     bool CountSetItems(uint64_t setId, int* pUnlocked, int* pAvailable, int maxLevel, bool* pAllAtLevel);
     bool IsSetInState(uint64_t setId, int state, int maxLevel);
     void GetSets(eastl::fixed_vector_base<uint64_t>& out, int state, int maxLevel, cItemDataTable* table);
+    __forceinline bool IsItemVisible(uint64_t id)
+    {
+        const ItemStatusMap::iterator it = mItemStatusInfos.find(id);
+        if (it != mItemStatusInfos.end())
+            return !((it->second >> 2) & 1);
+        return false;
+    }
     void LockItem(uint64_t id);
     bool UnlockItem(uint64_t id, int cost);
     bool ResetItem(uint64_t id);
@@ -780,6 +869,68 @@ inline T* uninitialized_copy_ptr(T* first, T* last, T* result)
 }
 namespace SP {
 
+// @ 0x00596a30
+bool cCollectableItems::CountSetItems(uint64_t setId, int* pUnlocked, int* pAvailable, int maxLevel, bool* pAllAtLevel)
+{
+    bool result = false;
+    if (setId != (uint64_t)-1) {
+        const cItemSetTree::iterator it = mItemSets.find(setId);
+        if (it.mpNode != mItemSets.end()) {
+            const int count = (int)(it.mpNode->mpEnd - it.mpNode->mpBegin);
+            for (int i = 0; i < count; ++i) {
+                result = true;
+                const uint64_t item = it.mpNode->mpBegin[i];
+                const cStaticItemInfo& info = mStaticItemInfos.index<cStaticItemInfo>(item);
+                if (((SP::cFilterTarget*)this)->Rejects(item)) {
+                    ++*pUnlocked;
+                } else if (IsItemVisible(item)) {
+                    const int level = info.mRowIndex;
+                    if (level < maxLevel || maxLevel == -1) {
+                        if (pAllAtLevel)
+                            *pAllAtLevel &= (maxLevel != -1 && level == maxLevel - 1);
+                        ++*pAvailable;
+                    }
+                }
+            }
+        }
+    }
+    return result;
+}
+
+// @ 0x00596b70
+bool cCollectableItems::IsSetInState(uint64_t setId, int state, int maxLevel)
+{
+    int unlocked = 0;
+    int available = 0;
+    CountSetItems(setId, &unlocked, &available, maxLevel, 0);
+    if (available > 0 && (state == 2 || (unlocked > 0) == (state == 1)))
+        return true;
+    return false;
+}
+
+// @ 0x00596be0
+void cCollectableItems::GetSets(eastl::fixed_vector_base<uint64_t>& out, int state, int maxLevel, cItemDataTable* table)
+{
+    if (table) {
+        const uint32_t count = (uint32_t)(table->mRowsEnd - table->mRowsBegin);
+        for (uint32_t i = 0; i < count; ++i) {
+            const cItemDataRow& row = table->mRowsBegin[i];
+            uint64_t setId = ((SP::cFilterTarget*)this)->GetItemCategory((uint64_t)row.mIdLow | ((uint64_t)row.mIdHigh << 32));
+            if (IsSetInState(setId, state, maxLevel))
+                out.push_back(setId);
+        }
+        uint64_t* last = out.end();
+        last = (uint64_t*)eastl::unique((ItemId*)out.begin(), (ItemId*)last);
+        out.erase(last, out.end());
+    } else {
+        for (cItemSetEntry* node = mItemSets.begin(); node != mItemSets.end(); node = RBTreeIncrement(node)) {
+            uint64_t setId = node->mKey;
+            if (IsSetInState(setId, state, maxLevel))
+                out.push_back(setId);
+        }
+    }
+}
+
 // @ 0x00596d70
 void cCollectableItems::LockItem(uint64_t id)
 {
@@ -810,6 +961,28 @@ bool cCollectableItems::ResetItem(uint64_t id)
     return true;
 }
 
+// @ 0x00596e60
+uint32_t cCollectableItems::GetMostCommonNewCategory()
+{
+    CategoryCountMap counts((CategoryCountMap::Hash()), (CategoryCountMap::EqualTo()));
+    const StaticInfoMap::iterator itBegin = mStaticItemInfos.begin();
+    for (StaticInfoMap::iterator it = itBegin, itEnd = mStaticItemInfos.end(); it != itEnd; ++it) {
+        const uint64_t id = it->first;
+        const ItemStatusMap::iterator status = mItemStatusInfos.find(id);
+        if (status != mItemStatusInfos.end() && (status->second & 2))
+            ++counts[it->second.mCategory];
+    }
+    int best = 0;
+    uint32_t bestCategory = 0;
+    for (CategoryCountMap::iterator it = counts.begin(), itEnd = counts.end(); it != itEnd; ++it) {
+        if (it->second > best) {
+            bestCategory = it->first;
+            best = it->second;
+        }
+    }
+    return bestCategory;
+}
+
 struct FixedAllocator {
     void* mpPoolBegin;      // +0x00
     void* mpNext;           // +0x04
@@ -823,8 +996,6 @@ struct MapIterator {
     void*  mpNode;
     void** mpBucket;
 };
-
-uint32_t GetPrevBucketCountOnly(uint32_t n);   // 0x00921340
 
 struct ItemMapStorage {
     uint32_t mHashCodeBase;                     // +0x00

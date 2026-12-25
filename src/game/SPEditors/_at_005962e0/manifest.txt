@@ -2,3 +2,7 @@
 ../src/game/SPEditors/_at_005962e0.cpp  ?LockItem@cCollectableItems@SP@@QAEX_K@Z  00596d70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_005962e0.cpp  ?UnlockItem@cCollectableItems@SP@@QAE_N_KH@Z  00596da0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_005962e0.cpp  ?ResetItem@cCollectableItems@SP@@QAE_N_K@Z  00596e10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005962e0.cpp  ?CountSetItems@cCollectableItems@SP@@QAE_N_KPAH1HPA_N@Z  00596a30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005962e0.cpp  ?GetSets@cCollectableItems@SP@@QAEXAAU?$fixed_vector_base@_K@eastl@@HHPAVcItemDataTable@2@@Z  00596be0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005962e0.cpp  ?IsSetInState@cCollectableItems@SP@@QAE_N_KHH@Z  00596b70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005962e0.cpp  ?GetMostCommonNewCategory@cCollectableItems@SP@@QAEIXZ  00596e60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
