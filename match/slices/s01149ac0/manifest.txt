@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s01149ac0/s01149ac0.cpp  ?FUN_01149ac0@S6_01149ac0@@QAEHPAUS2_01149ac0@@HPAUS1_01149ac0@@PAUS3_01149ac0@@22H@Z  01149ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
