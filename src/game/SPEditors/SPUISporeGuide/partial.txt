@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00673c50  1309  `anonymous_namespace'::cBuildXHTMLDetokenizer::cBuildXHTMLDetokenizer: skeleton only (large string/vector init not reconstructed); match/slices/s00673c50/s00673c50.cpp mentions this address and may hold an earlier draft.
-00674dc0  696  `anonymous namespace'::sBuildXHTMLDocument: skeleton only (property-manager setup + detokenizer loop not reconstructed); match/slices/s00674640/s00674640.cpp mentions this address and may hold an earlier draft.
