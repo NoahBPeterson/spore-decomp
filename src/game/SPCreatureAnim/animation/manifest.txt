@@ -49,3 +49,4 @@
 ../src/game/SPCreatureAnim/animation.cpp  ?DisableUnusedDeforms@nSPCreatureAnim@@YAXPAUanimation_static_data@latest_version@1@@Z  0099d2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?f@S9a34a0@@QAEPAU1@XZ  009a34a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a1670@@YAXPAUAnimInstance_s009a1670@@MDD_K1@Z  009a1670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a15a0@@YAHMMPAUAnimRec2@@GIPAIPAUVec8@@@Z  009a15a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

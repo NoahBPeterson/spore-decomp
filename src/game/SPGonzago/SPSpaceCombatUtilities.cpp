@@ -1435,51 +1435,55 @@ extern "C" void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_
     }
 }
 
+// The target range comes from the tuning property list (0 when the property is missing or is not a float).
+static inline void GetTuningFloat(uint32_t id, float& dst)
+{
+    EA::Variant const* prop;
+    if (DAT_015b7518 != 0 && ((SP::cPropertyList*)DAT_015b7518)->GetProperty(id, &prop) &&
+        prop->mTypeId == EA::Variant::kTypeFloat)
+        dst = *prop->GetFloat();
+}
+static inline float GetUFOTargetRange(uint32_t id)
+{
+    float range = 0.0f;
+    GetTuningFloat(id, range);
+    return range;
+}
+
 // @ 0x0102bc90
+// SP::GetBestUFOTarget: the nearest targetable object within range of the UFO.
 extern "C" int __cdecl FUN_0102bc90(void* param_1, void* param_2, char param_3) throw(...)
 {
-    float local_10 = 0.0f;
-    int local_8 = 0;
-    if (DAT_015b7518 != 0) {
-        void* gm = (void*)DAT_015b7518;
-        char c = ((char(__thiscall*)(void*, uint32_t, int*))VF(gm, 0x24))(gm, 0x304039c, &local_8);
-        if (c != 0 && *(short*)(local_8 + 0x12) == 0xd) {
-            local_10 = *((EA::Variant*)((EA::Variant*)local_8))->GetFloat();
-        } else {
-            local_10 = 0.0f;
-        }
-    }
+    float range = GetUFOTargetRange(0x304039c);
     if (*(int*)((char*)param_1 + 0x714) == 1 || param_3 != 0) {
-        local_10 = DAT_0145c12c;
+        range = DAT_0145c12c;
     }
-    int local_14 = 0;
-    float local_c = 0.0f;
-    int* vec = ((Obj*)SP::NounManager())->F_21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                               (void*)FUN_00ad48b0, (void*)FUN_00b1e500, &DAT_018ebadc);
-    int n = (vec[2] - vec[1]) >> 2;
-    if (n > 0) {
-        int i = 0;
-        do {
-            int obj = *(int*)(vec[1] + i * 4);
-            if (!((Obj*)obj)->F_8990(1)) {
-                float* pf3 = (float*)((float*(__thiscall*)(void*))VF((char*)obj + 0x34, 0x2c))((char*)obj + 0x34);
-                float* pf6 = (float*)((float*(__thiscall*)(void*))VF((char*)param_1 + 0x34, 0x2c))((char*)param_1 + 0x34);
-                float dx = pf6[0] - pf3[0];
-                float dy = pf6[1] - pf3[1];
-                float dz = pf6[2] - pf3[2];
-                float d = sqrtf(dz * dz + (dy * dy + dx * dx));
-                if (d <= local_10 && FUN_0102aa50((void*)obj, param_1, param_2)) {
-                    if (local_14 == 0 || d < local_c) {
-                        local_c = d;
-                        local_14 = obj;
-                    }
+    int best = 0;
+    float bestDistance = 0.0f;
+    Obj* nounManager = (Obj*)SP::NounManager();
+    SP::cGameNounManager::tGameDataVector* list = (SP::cGameNounManager::tGameDataVector*)nounManager->F_21340(
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ad48b0, (void*)FUN_00b1e500, &DAT_018ebadc);
+    eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& data = list->mObjects;
+    int n = data.size();
+    for (int i = 0; i < n; i++) {
+        int obj = (int)data[i];
+        if (!((Obj*)obj)->F_8990(1)) {
+            float* pf3 = (float*)((float*(__thiscall*)(void*))VF((char*)obj + 0x34, 0x2c))((char*)obj + 0x34);
+            float* pf6 = (float*)((float*(__thiscall*)(void*))VF((char*)param_1 + 0x34, 0x2c))((char*)param_1 + 0x34);
+            float dx = pf6[0] - pf3[0];
+            float dy = pf6[1] - pf3[1];
+            float dz = pf6[2] - pf3[2];
+            float d = (float)sqrt((double)(dy * dy + (dx * dx + dz * dz)));
+            if (d <= range && FUN_0102aa50((void*)obj, param_1, param_2)) {
+                if (best == 0 || d < bestDistance) {
+                    best = obj;
+                    bestDistance = d;
                 }
             }
-            i++;
-        } while (i < n);
-        if (local_14 != 0) {
-            return local_14 + 0x508;
         }
+    }
+    if (best != 0) {
+        return best + 0x508;
     }
     return 0;
 }

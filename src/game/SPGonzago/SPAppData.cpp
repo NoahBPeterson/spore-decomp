@@ -597,6 +597,14 @@ struct cMyMagicCommand_s00e4_ba40 {
     cResourceWriteLock_s00e4_ba40 mLock_1c;        // +0x1c
     uint mPad_20[31];               // +0x20 .. +0x9b
     uint mFlag_9c;                  // +0x9c
+    cMyMagicCommand_s00e4_ba40()
+    {
+        mpVptr_00     = (void*)g_148256c;
+        mpVecBegin_04 = 0;
+        mpVecEnd_08   = 0;
+        mpVecCap_0c   = 0;
+        mFlag_9c      = 0;
+    }
     cMyMagicCommand_s00e4_ba40* Command(void* field);   // 0x00e4ba40
     void* Destroy(uint flags);               // 0x00e4bad0  scalar deleting dtor
     void  Execute(void* args);               // 0x00e4c730
@@ -1509,39 +1517,48 @@ void FUN_00e4bc70(void)
     map->mnSize_14   = 0;
 }
 
+// The record FUN_00e4bca0 queues on a new command (0x28 bytes).
+struct cAppDataItem_s00e4bca0 {
+    uint  mPad_00[2];       // +0x00
+    uint  mField_08;        // +0x08
+    uint  mPad_0c;          // +0x0c
+    void* mpKey_10;         // +0x10
+    uint  mField_14;        // +0x14
+    uint  mPad_18[4];       // +0x18
+};
+struct IAppDataOwner_s00e4bca0 {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0c() = 0;
+    virtual void v10() = 0;
+    virtual void AddCommand(void* pName, cMyMagicCommand_s00e4_ba40* pCommand) = 0;  // +0x14
+};
+// eastl::vector<void*>::push_back, inlined into FUN_00e4bca0
+__forceinline void PushBack_s00e4bca0(SimpleVec& v, void* const& value)
+{
+    if (v.mpEnd_04 < v.mpCap_08)
+        ::new ((void*)v.mpEnd_04++) void*(value);
+    else
+        v.DoInsertValue(v.mpEnd_04, value);
+}
+
 // @ 0x00e4bca0
 void FUN_00e4bca0(void* param_1, void* param_2)
 {
-    cMyMagicCommand_s00e4_ba40* cmd = (cMyMagicCommand_s00e4_ba40*)operator new[](0xa0, g_allocSim, 0, 0, 0, 0);
-    if (cmd != 0) {
-        cmd->mpVptr_00     = (void*)0x148256c;
-        cmd->mpVecBegin_04 = 0;
-        cmd->mpVecEnd_08   = 0;
-        cmd->mpVecCap_0c   = 0;
-        cmd->mFlag_9c      = 0;
-    } else {
-        cmd = 0;
-    }
-    void* item = operator new[](0x28, g_allocSim, 0, 0, 0, 0);
-    *(void**)((char*)item + 0x10) = param_2;
-    *(uint*)((char*)item + 0x14) = 0;
-    *(uint*)((char*)item + 0x08) = 0;
-    void** end = cmd->mpVecEnd_08;
-    if (end < cmd->mpVecCap_0c) {
-        cmd->mpVecEnd_08 = end + 1;
-        if (end) *end = item;
-    } else {
-        ((::DecalCellVector*)&cmd->mpVecBegin_04)->DoInsertValue((DecalCell**)end, (DecalCell**)item);
-    }
-    (*(void(__thiscall**)(void*, void*, void*))(*(int*)param_1 + 0x14))(param_1, *(void**)param_2, cmd);
-    if (g_appDataEnd < g_appDataCap) {
-        void** slot = g_appDataEnd;
-        g_appDataEnd = slot + 1;
-        if (slot) *slot = cmd;
-    } else {
-        void* pCmd = cmd;
-        ((::DecalCellVector*)&g_appDataBegin)->DoInsertValue((DecalCell**)g_appDataEnd, (DecalCell**)pCmd);
-    }
+    cMyMagicCommand_s00e4_ba40* cmd = new (g_allocSim, 0, 0, 0, 0) cMyMagicCommand_s00e4_ba40;
+    void* entry = cmd;
+    cAppDataItem_s00e4bca0* item = (cAppDataItem_s00e4bca0*)operator new[](0x28, g_allocSim, 0, 0, 0, 0);
+    item->mpKey_10 = param_2;
+    item->mField_14 = 0;
+    item->mField_08 = 0;
+    PushBack_s00e4bca0(*(SimpleVec*)&cmd->mpVecBegin_04, item);
+    ((IAppDataOwner_s00e4bca0*)param_1)->AddCommand(*(void**)param_2, cmd);
+    SimpleVec& commands = *(SimpleVec*)&g_appDataBegin;
+    if (commands.mpEnd_04 < commands.mpCap_08)
+        ::new ((void*)commands.mpEnd_04++) void*(cmd);
+    else
+        commands.DoInsertValue(commands.mpEnd_04, entry);
 }
 
 // @ 0x00e4bd70

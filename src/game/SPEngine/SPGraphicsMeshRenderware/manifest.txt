@@ -22,3 +22,4 @@
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _ComputeMeshBounds  00729c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?FUN_0072d5a0@@YAHPAUGmeModel_0072d5a0@@PAX111@Z  0072d5a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  __unwindfunclet$?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z$0  01210fa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _CopyStreamElementsIndexed  00729760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

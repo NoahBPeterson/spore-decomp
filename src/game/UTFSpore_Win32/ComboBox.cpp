@@ -1195,31 +1195,55 @@ bool WinComboBox::OnRebuild(void* ctx)
     return true;
 }
 
+// EASTL 1.x string comparison, inlined into FindValue.
+namespace {
+inline size_t CharStrlen(const wchar_t* p)
+{
+    const wchar_t* pCurrent = p;
+    while (*pCurrent)
+        ++pCurrent;
+    return (size_t)(pCurrent - p);
+}
+
+inline int CompareChars(const wchar_t* p1, const wchar_t* p2, size_t n)
+{
+    for (; n > 0; ++p1, ++p2, --n) {
+        if (*p1 != *p2)
+            return (*p1 < *p2) ? -1 : 1;
+    }
+    return 0;
+}
+
+inline const int& MinAlt(const int& a, const int& b)
+{
+    return b < a ? b : a;
+}
+
+inline int CompareRanges(const wchar_t* pBegin1, const wchar_t* pEnd1,
+                         const wchar_t* pBegin2, const wchar_t* pEnd2)
+{
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int nMin = MinAlt(n1, n2);
+    const int cmp = CompareChars(pBegin1, pBegin2, (size_t)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
+
+inline int CompareString(const eastl::string16& str, const wchar_t* p)
+{
+    return CompareRanges(str.mpBegin, str.mpEnd, p, p + CharStrlen(p));
+}
+}
+
 // @ 0x00969360
 unsigned WinComboBox::FindValue(const wchar_t* s)
 {
-    if (s == 0)
-        return 0xffffffffu;
-    unsigned count = this->mAltValues.size();
-    if (count == 0)
-        return 0xffffffffu;
-
-    for (unsigned i = 0; i < count; i++) {
-        const eastl::string16& entry = this->mAltValues.mpBegin[i];
-        const wchar_t* a = entry.mpBegin;
-        const wchar_t* b = entry.mpEnd;
-        int la = static_cast<int>(b - a);
-        int lb = 0;
-        while (s[lb]) lb++;
-        int n = la < lb ? la : lb;
-        int cmp = 0;
-        for (int k = 0; k < n; k++) {
-            if (a[k] != s[k]) { cmp = a[k] < s[k] ? -1 : 1; break; }
+    if (s != 0) {
+        const unsigned count = this->mAltValues.size();
+        for (unsigned i = 0; i < count; ++i) {
+            if (CompareString(this->mAltValues.mpBegin[i], s) == 0)
+                return i;
         }
-        if (cmp == 0)
-            cmp = (la > lb) - (la < lb);
-        if (cmp == 0)
-            return i;
     }
     return 0xffffffffu;
 }

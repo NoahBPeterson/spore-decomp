@@ -50,3 +50,5 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?StarRecord_GetTerrainScript@n00bb9950@@YAII@Z  00bb9e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?AddMission@CSporeSim@@QAE_NUStr3@@HHH@Z  0100a7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01005c60@@YGMI@Z  01005c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?ChangeCameraByOffset@cSPSimulatorSpaceGame@SP@@QAEXMM@Z  01003c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?DestroyNPC_UFOs@cSPSimulatorSpaceGame_s0100_9df0@SP@@QAEXDDH@Z  01009470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

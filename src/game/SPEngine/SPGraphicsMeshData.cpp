@@ -392,36 +392,29 @@ extern "C" bool __cdecl SelectStreams(const Model* m, int count, int* out, const
 {
     int nStreams = (int)(m->mStreamsEnd - m->mStreamsBegin);
     int found = 0;
-    if (count > 0) {
-        int k = 0;
-        do {
-            bool matched = false;
-            if (nStreams < 1) {
-                out[k] = -1;
-                ++k;
-            } else {
-                int i = 0;
-                do {
-                    const ModelStreamEntry* e = &m->mStreamsBegin[i];
-                    if ((semantics == 0 || semantics[k] == 0 || e->semantic == semantics[k]) &&
-                        (usageIndex == 0 || usageIndex[k] == -1 || e->usageIdx == usageIndex[k]) &&
-                        (numbers == 0 || numbers[k] == 0 || e->number == numbers[k]) &&
-                        (types == 0 || types[k] == 0xe || m->mStreamsBegin[k].type == types[k])) {
-                        out[k] = i;
-                        ++found;
-                        ++k;
-                        matched = true;
-                        if (k == count)
-                            break;
-                    }
-                    ++i;
-                } while (i < nStreams);
-                if (!matched) {
-                    out[k] = -1;
-                    ++k;
-                }
-            }
-        } while (k < count);
+    int k = 0;
+    while (k < count) {
+        bool matched = false;
+        for (int i = 0; i < nStreams; ++i) {
+            if (semantics != 0 && semantics[k] != 0 && m->mStreamsBegin[i].semantic != semantics[k])
+                continue;
+            if (usageIndex != 0 && usageIndex[k] != -1 && m->mStreamsBegin[i].usageIdx != usageIndex[k])
+                continue;
+            if (numbers != 0 && numbers[k] != 0 && m->mStreamsBegin[i].number != numbers[k])
+                continue;
+            if (types != 0 && types[k] != 0xe && m->mStreamsBegin[k].type != types[k])
+                continue;
+            out[k] = i;
+            ++found;
+            ++k;
+            matched = true;
+            if (k == count)
+                break;
+        }
+        if (!matched) {
+            out[k] = -1;
+            ++k;
+        }
     }
     return found == count;
 }

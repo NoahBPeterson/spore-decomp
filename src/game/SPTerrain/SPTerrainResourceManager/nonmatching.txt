@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00f93490 168 diff; complete; resource-manager GetPlanet; vcall + Create arg schedule differ (size 215 vs 208); equiv UNSUPPORTED (unresolved ?v0@CObj@@ ?v1@CObj@@) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f93560 107 diff; complete (stub-faithful); resource-manager Get; original is a 550-byte eastl-vector path, mine is a 123-byte outline; equiv UNSUPPORTED (unresolved ?v1@CObj@@) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00f93c40  398  completed reconstruction; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (99 valid, 31.1% cov) -- SP::cTerrainResourceManager::LoadPlanetDefinitions: releases the packed file at +0x64, formats "<savearea>%ls.pld" through eastl::basic_string<wchar_t>::sprintf into a 12-byte SSO string, probes EA::IO::File::Exists, then constructs/rebinds an EA::ResourceMan::DatabasePackedFile and mounts it
 00f940a0  984  completed reconstruction; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (286 valid, 3.0% cov) -- SP::cTerrainResourceManager::Init
 00f94480  466  completed reconstruction; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (285 valid, 17.6% cov) -- SP::cTerrainResourceManager::CreatePlanetDefinitionFromScript
 00f94660 418 /O2 /MD /Gy /TP /arch:SSE equiv UNSUPPORTED -- reconstruction (size 276 vs 440); 0/400 valid (fake-arity=348, fault(read)=52); DatabasePackedFile IO-driver, codegen not chased flags: /O2 /MD /Gy /TP /arch:SSE

@@ -656,7 +656,10 @@ struct evec {
 };
 struct UIntVecInl {
     unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity;
-    void DoInsertValue(unsigned* pos, const unsigned& v);   // 0x004558A0
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    // noalias: lets AddActive keep its id in a register and still pass the argument slot to the grow path.
+    __declspec(noalias) void DoInsertValue(unsigned* pos, const unsigned& v);   // 0x004558A0
     void push_back(const unsigned& v) {
         unsigned* e = mpEnd;
         if (e < mpCapacity) { mpEnd = e + 1; if (e) *e = v; }
@@ -753,9 +756,19 @@ public:
     bool AddTextureParticleSet(int id, const SetDesc* d, int* outIndex);                   // 0x006f0320
     bool AddModelParticleSet(unsigned lo, unsigned hi, int* outIndex, float initialSize);  // 0x006f05a0
 };
+// The object behind cEffectsKeyedList::mpObj0c; only the two slots ActivateByKey calls are named.
+struct IKeyedEffect {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual void Activate(unsigned key);   // +0x34
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual unsigned GetDefaultKey();      // +0x58
+};
 struct cEffectsKeyedList {
     char mReserved0[0x0c];
-    void* mpObj0c;        // +0x0c
+    IKeyedEffect* mpObj0c; // +0x0c
     UIntVecInl mIds;      // +0x10
     int ActivateByKey(unsigned a, unsigned b);   // 6ed440
 };
@@ -1649,6 +1662,7 @@ struct FrameTail {
 };
 struct RefT {
     void* p;
+    RefT() : p(0) {}
     ~RefT() {
         if (p)
             ((Iface4*)((char*)p + 8))->v3();
@@ -1659,6 +1673,10 @@ struct C9990 {
     RefT m8;
     void* mC;
     void* m10;
+    void* m14;
+    void* m18;
+    unsigned int mAllocator[2];
+    C9990() : m4(0), mC(0), m10(0), m14(0), m18(0) {}
     virtual ~C9990();
 };
 struct C9A30 {
@@ -2050,7 +2068,6 @@ struct S8 {
     void md210(int idx);                                    // 0x6ed210
 };
 extern "C" int  __cdecl f6d0_006ec6d0(int p1, int p2, int p3) throw(...);     // 0x6ec6d0
-void __stdcall fca50(char* p1, char* p2);      // 0x6eca50
 void f5b0(uint* p1, int p2, int p3, int p4);   // 0x6ec5b0
 // ---- items of slice s006ec0c0 end
 
@@ -2058,112 +2075,162 @@ void f5b0(uint* p1, int p2, int p3, int p4);   // 0x6ec5b0
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
 extern "C" void* memset(void* dst, int c, unsigned int n);   // 0x011e073e
 extern "C" void* memmove(void* dst, const void* src, unsigned int n);   // 0x013cc480
-extern "C" void  __stdcall _eh_vector_ctor(void* p, unsigned sz, unsigned n,
-                                           void (__stdcall* ctor)(void*),
-                                           void (__stdcall* dtor)(void*));   // ??_L
-extern "C" void  __stdcall _eh_vector_dtor(void* p, unsigned sz, unsigned n,
-                                           void (__stdcall* dtor)(void*));   // ??_M
-extern "C" void  FUN_006ec1f0(void* self);                                  // +0x48 subobject
-extern "C" void  FUN_006ebcb0(void* self);                                  // +0x1b8 subobject
-extern "C" void  FUN_006ebc50(void* self);                                  // +0x174 subobject
 extern "C" void  FUN_006ecb40(void* end, unsigned extra, const void* val);  // vector<bool> grow
 extern "C" void* operator_new_graphics(unsigned n, const char* name,
                                        int a, int b, const char* file, int line);
-extern "C" void __fastcall FUN_007a8790(void* self);   // 0x007a8790 cTextRenderer::~cTextRenderer (this = &mText in ecx)
 struct IRefObj {                       // refcount at slot 1 (vtable+4)
     virtual void v0();
     virtual int  Release();            // slot 1
 };
 struct IWeakObj {                      // weak-release at slot 2 (vtable+8)
     virtual void v0();
-    virtual void v1();
+    virtual void AddRef();             // slot 1
     virtual void Release();            // slot 2
 };
-struct VecU32_unused;
-class cEffectsRendererMain {
+// The four elements at +0x104 of cEffectsRendererMain. As array elements they are constructed and destroyed through
+// pointers to functions, so both stay out of line. The constructor has a defaulted argument: the array is then built
+// through the compiler's default-constructor helper, a void function, which is what retail has at 0x006e5790 (a
+// constructor would return `this`). Both compile to retail's bytes at those addresses; retail's linker merged them
+// with the identical functions SPGraphicsMaterialManager.cpp (ZeroTriple) and SPGraphicsStaticBufferDraw.cpp
+// (FreeArrayBlock) define.
+struct RendererBlockArray {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    unsigned int mAllocator[2];
+    explicit RendererBlockArray(const char* allocatorName = 0) : mpBegin(0), mpEnd(0), mpCapacity(0) {}    // closure: 0x006e5790
+    ~RendererBlockArray() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }         // 0x007a41a0
+};
+// EASTL vector whose elements need no destruction: only the storage is released.
+struct RendererVector {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    unsigned int mAllocator[2];
+    RendererVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RendererVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+struct RendererIdVector : UIntVecInl {
+    unsigned int mAllocator[2];
+    RendererIdVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~RendererIdVector() { if (mpBegin && mpBegin[-1] != 0) operator delete[](mpBegin); }
+};
+// Vectors whose destructor retail calls out of line.
+struct RendererVector48 {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    unsigned int mAllocator[2];
+    RendererVector48() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RendererVector48();                  // 0x006ec1f0
+};
+struct RendererTextureSetVector {
+    cTextureParticleSet* mpBegin; cTextureParticleSet* mpEnd; cTextureParticleSet* mpCapacity;
+    unsigned int mAllocator[2];
+    RendererTextureSetVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RendererTextureSetVector();          // 0x006ebc50
+};
+struct RendererSingleModelVector {
+    cSingleModel* mpBegin; cSingleModel* mpEnd; cSingleModel* mpCapacity;
+    unsigned int mAllocator[2];
+    RendererSingleModelVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RendererSingleModelVector();         // 0x006ebcb0
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct RendererEltVector {
+    Elt* mpBegin; Elt* mpEnd; Elt* mpCapacity;
+    unsigned int mAllocator[2];
+    RendererEltVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void DoDestroyValues(Elt* first, Elt* last) throw();   // 0x006eca50, defined below
+    ~RendererEltVector()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+// SP::cTextRenderer is 0x20 bytes in retail and the header's is larger, so only its storage is declared here.
+struct TextRendererStorage {
+    unsigned char mBytes[0x20];
+    TextRendererStorage() { ((cTextRenderer*)mBytes)->cTextRenderer::cTextRenderer(); }
+    ~TextRendererStorage() { ((cTextRenderer*)mBytes)->~cTextRenderer(); }
+};
+// The bases of cEffectsRendererMain, in layout order; only the primary one has no vtable store of its own.
+struct __declspec(novtable) RendererBase00 { virtual void v0() = 0; };
+struct RendererBase04 { virtual void v0() = 0; };
+struct RendererBase08 { virtual void v0() = 0; };
+struct RendererBase0c {
+    int mnRefCount;
+    RendererBase0c() : mnRefCount(0) {}
+    virtual ~RendererBase0c() {}
+};
+struct RendererListenerRoot { virtual ~RendererListenerRoot() {} };
+struct RendererListenerBase : RendererListenerRoot { virtual void v1() = 0; };
+struct RendererLayerRoot { virtual ~RendererLayerRoot() {} };
+struct RendererLayerBase : RendererLayerRoot { virtual void v1() = 0; };
+// dev: cEffectsRenderer::cStaticRenderer
+struct RendererStaticStream {
+    int mMultiplier;
+    RendererStaticStream() : mMultiplier(0) {}
+    virtual void GetBuffer();
+};
+class cEffectsRendererMain : public RendererBase00, public RendererBase04, public RendererBase08,
+                             public RendererBase0c, public RendererListenerBase, public RendererLayerBase,
+                             public C9990 {
 public:
-    // --- base vptrs (-0x00..-0x1c) ---
-    void* vptr00;                     // +0x000
-    void* vptr04;                     // +0x004
-    void* vptr08;                     // +0x008
-    void* vptr0c;                     // +0x00c
-    uint32_t f10;                     // +0x010
-    void* vptr14;                     // +0x014
-    void* vptr18;                     // +0x018
-    void* vptr1c;                     // +0x01c
-    uint32_t f20, f24, f28, f2c, f30, f34;   // +0x020..+0x037
-    uint32_t mReserved38[2];          // +0x038,+0x03c
-    IRefObj* p40;                     // +0x040
-    uint32_t f44, f48, f4c, f50;      // +0x044..+0x053
-    uint32_t f54;                     // +0x054
-    uint32_t f58;                     // +0x058
-    void*   p5c;                      // +0x05c
-    uint32_t f60, f64;                // +0x060,+0x064
-    uint32_t mReserved68[2];          // +0x068,+0x06c
-    void*   p70;                      // +0x070
-    uint32_t f74, f78;                // +0x074,+0x078
-    uint8_t  mReserved7c[0x104 - 0x7c];
-
-    uint8_t  mVec104[0x50];           // +0x104  EH vector: 4 x 0x14 bytes
-
-    uint32_t mReserved154_0;          // +0x154
-    uint8_t  b158;                    // +0x158
-    uint8_t  b159;                    // +0x159
-    uint8_t  mAlign15a[2];
-    uint32_t n15c;                    // +0x15c = 3000
-    uint32_t n160;                    // +0x160 = 10
-    uint32_t n164;                    // +0x164
-    int32_t  n168;                    // +0x168 = -1
-    void*    p16c;                    // +0x16c (vtable)
-    uint32_t f170, f174, f178, f17c;  // +0x170..+0x17f
-    uint32_t mReserved180;            // +0x180
-    uint32_t f184;                    // +0x184
-    uint32_t f188, f18c, f190;        // +0x188..+0x193
-    uint32_t mReserved194;            // +0x194
-    uint32_t f198;                    // +0x198
-    uint32_t f19c, f1a0, f1a4;        // +0x19c..+0x1a7
-    uint32_t mReserved1a8[2];         // +0x1a8,+0x1ac
-    uint32_t f1b0, f1b4, f1b8, f1bc, f1c0;   // +0x1b0..+0x1c3
-    uint32_t mReserved1c4, mReserved1c8;
-    uint32_t f1cc, f1d0, f1d4;        // +0x1cc..+0x1d7
-    uint32_t mReserved1d8[2];         // +0x1d8,+0x1dc
-    IRefObj* p1e0;                    // +0x1e0
-    uint8_t  b1e4;                    // +0x1e4
-    uint8_t  b1e5;                    // +0x1e5
-    uint8_t  mAlign1e6[2];
-    float    f1e8, f1ec, f1f0;        // +0x1e8..+0x1f3
-    uint8_t  b1f4;                    // +0x1f4
-    uint8_t  mAlign1f5[3];
-    uint32_t f1f8, f1fc, f200;        // +0x1f8..+0x203
-
-    cTextRenderer mText;              // +0x204
-
-    void*    p224;                    // +0x224 (vector<inner> begin)
-    uint32_t f228;                    // +0x228
-    uint32_t f22c;                    // +0x22c
-    uint32_t mReserved230[2];         // +0x230,+0x234
-    evec<unsigned int> mVec238;       // +0x238
-
-    uint32_t mReserved244[2];         // +0x244,+0x248
-    uint32_t f24c, f250, f254, f258, f25c;  // +0x24c..+0x25f
-    uint8_t  mFrustumCull[0x100];     // +0x260 (cFrustumCull, >= 0x100 bytes)
-
-    uint8_t  mReserved360_0[0x350 - 0x360 + 0x360];
-    float    f350;                    // +0x350 = 0.5f
-    float    f354;                    // +0x354 = 200.0f
-    void*    p358;                    // +0x358
-    IWeakObj* p35c;                   // +0x35c
-    IWeakObj* p360;                   // +0x360
-    IWeakObj* p364;                   // +0x364
-    uint8_t  b368;                    // +0x368
-    uint8_t  b369;                    // +0x369
-    uint8_t  mAlign36a[2];
-    uint32_t f36c, f370, f374, f378, f37c, f380, f384;  // +0x36c..+0x387
+    AutoRefCount<IRefObj> mResources;           // +0x040
+    uint32_t mField44;                          // +0x044
+    RendererVector48 mVec48;                    // +0x048
+    RendererVector mVec5c;                      // +0x05c
+    RendererVector mVec70;                      // +0x070
+    uint8_t  mReserved84[0x104 - 0x84];
+    RendererBlockArray mBlocks[4];              // +0x104
+    void*    mCurrentInstancingVDesc;           // +0x154
+    bool     mCanUseInstancing;                 // +0x158
+    bool     mCanUseOffsetInstancing;           // +0x159
+    uint32_t mMaxInstancingIndexCount;          // +0x15c
+    int      mMinInstancingRepeatCount;         // +0x160
+    int      mBufferElementCount;               // +0x164
+    int      mCurrentFormat;                    // +0x168
+    RendererStaticStream mStaticRenderer;   // +0x16c
+    RendererTextureSetVector mTextureParticleSets;   // +0x174
+    RendererVector mActiveTextureParticleSets;  // +0x188
+    RendererVector mFreeParticleSetIDs;         // +0x19c
+    void*    mCurrentModel;                     // +0x1b0
+    void*    mCurrentModelMaterial;             // +0x1b4
+    RendererSingleModelVector mSingleModels;    // +0x1b8
+    RendererVector mFreeSingleModelIDs;         // +0x1cc
+    AutoRefCount<IRefObj> mLightingWorld;       // +0x1e0
+    bool     mSubstituteMissingResources;       // +0x1e4
+    bool     mLODPositionEnabled;               // +0x1e5
+    Vector3  mLODPosition;                      // +0x1e8
+    bool     mHasCursor;                        // +0x1f4
+    int      mCursorX;                          // +0x1f8
+    int      mCursorY;                          // +0x1fc
+    uint32_t mButtonFlags;                      // +0x200
+    TextRendererStorage mText;                  // +0x204
+    RendererEltVector mFilterElements;          // +0x224
+    RendererIdVector mActiveFilterIDs;          // +0x238
+    uint32_t mField24c;                         // +0x24c
+    void*    mBufferViewer;                     // +0x250
+    void*    mBufferCamera;                     // +0x254
+    void*    mRTTMgr;                           // +0x258
+    void*    mGraphicsSystem;                   // +0x25c
+    uint8_t  mFrustumCuller[sizeof(SP::cFrustumCull)];   // +0x260 (storage: retail's constructor calls nothing for it)
+    float    mFocalPlane;                       // +0x350
+    float    mDepthRange;                       // +0x354
+    uint32_t mField358;                         // +0x358
+    void*    mFilterChainRenderer;              // +0x35c
+    AutoRefCount<IWeakObj> mBGScreenEffectsRenderer;   // +0x360
+    AutoRefCount<IWeakObj> mFGScreenEffectsRenderer;   // +0x364
+    bool     mHasBGScreenEffects;               // +0x368
+    bool     mHasFGScreenEffects;               // +0x369
+    void*    mStats;                            // +0x36c
+    int      mQuadSetsRendered;                 // +0x370
+    int      mDynamicQuadBatchesRendered;       // +0x374
+    int      mStaticQuadBatchesRendered;        // +0x378
+    int      mModelSetsRendered;                // +0x37c
+    int      mDynamicModelBatchesRendered;      // +0x380
+    int      mStaticModelBatchesRendered;       // +0x384
 
     cEffectsRendererMain();                                            // 0x6ee1f0
     ~cEffectsRendererMain();                                           // 0x6ee4f0
     void AddActive(unsigned int id);                               // 0x6ee940
-    void DispatchWithAdditionalMaterial(void* unused, int ctx, int extra);  // 0x6ee6f0
+    void DispatchWithAdditionalMaterial(void* unused, void** viewers, int extra);  // 0x6ee6f0
 };
 struct vbvec {
     unsigned short* mpBegin;      // +0x00
@@ -5790,14 +5857,11 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
 }  // namespace port_006ec8a0
 
 // @ 0x006eca50
-void __stdcall fca50(char* p1, char* p2)
+// The vector's range destroy: a member that never uses `this` (the destructor at 0x006ee4f0 loads it for the call).
+void RendererEltVector::DoDestroyValues(Elt* first, Elt* last) throw()
 {
-    for (; p1 < p2; p1 += 0xc0) {
-        int i = *(int*)(p1 + 4);
-        if (((2 < (int)(*(int*)(p1 + 0xc) - i & 0xfffffffeU)) && (i != 0)) &&
-            (i != *(int*)(p1 + 0x14)))
-            operator delete[]((void*)i);
-    }
+    for (; first < last; ++first)
+        first->~Elt();
 }
 
 // @ 0x006ecaa0
@@ -6306,17 +6370,20 @@ void cEffectsRenderer::RemoveParticleSet(int index)
     }
 }
 
+static inline void PushKey(UIntVecInl& v, unsigned key) { v.push_back(key); }
 // @ 0x006ed440
 int cEffectsKeyedList::ActivateByKey(unsigned a, unsigned b)
 {
-    if (mpObj0c != 0 && (a & b) != 0xffffffffu) {
-        if (mIds.mpBegin == mIds.mpEnd) {
-            unsigned id = ((TFu_v)VTSLOT(mpObj0c, 0x58))(mpObj0c);
-            mIds.push_back(id);
-        }
-        ((TFv_u)VTSLOT(mpObj0c, 0x34))(mpObj0c, (a | b) ? a : 0u);
-        unsigned idx = (unsigned)(mIds.mpEnd - mIds.mpBegin);
-        mIds.push_back(a);
+    IKeyedEffect* obj = mpObj0c;
+    if (obj != 0 && (a & b) != 0xffffffffu) {
+        if (mIds.empty())
+            mIds.push_back(obj->GetDefaultKey());
+        if ((a | b) == 0)
+            mpObj0c->Activate(0);
+        else
+            mpObj0c->Activate(a);
+        unsigned idx = mIds.size();
+        PushKey(mIds, a);
         return (int)idx;
     }
     return -1;
@@ -6564,170 +6631,56 @@ char cEffectsModel::Update()
 
 // @ 0x006ee1f0
 cEffectsRendererMain::cEffectsRendererMain()
+    : mField44(0)
+    , mCurrentInstancingVDesc(0)
+    , mCanUseInstancing(false)
+    , mCanUseOffsetInstancing(true)
+    , mMaxInstancingIndexCount(3000)
+    , mMinInstancingRepeatCount(10)
+    , mBufferElementCount(0)
+    , mCurrentFormat(-1)
+    , mCurrentModel(0)
+    , mCurrentModelMaterial(0)
+    , mSubstituteMissingResources(false)
+    , mLODPositionEnabled(false)
+    , mLODPosition(0.0f, 0.0f, 0.0f)
+    , mHasCursor(false)
+    , mCursorX(0)
+    , mCursorY(0)
+    , mButtonFlags(0)
+    , mField24c(0)
+    , mBufferViewer(0)
+    , mBufferCamera(0)
+    , mRTTMgr(0)
+    , mGraphicsSystem(0)
+    , mFocalPlane(0.5f)
+    , mDepthRange(200.0f)
+    , mFilterChainRenderer(0)
+    , mBGScreenEffectsRenderer(0)
+    , mFGScreenEffectsRenderer(0)
+    , mHasBGScreenEffects(false)
+    , mHasFGScreenEffects(false)
+    , mStats(0)
+    , mQuadSetsRendered(0)
+    , mDynamicQuadBatchesRendered(0)
+    , mStaticQuadBatchesRendered(0)
+    , mModelSetsRendered(0)
+    , mDynamicModelBatchesRendered(0)
+    , mStaticModelBatchesRendered(0)
 {
-    // First vtable pass (bases laid out in derived order, pre-icons).
-    vptr04 = (void*)0x144934c;
-    vptr08 = (void*)0x140af70;
-    f10    = 0;
-    vptr0c = (void*)0x13ef094;
-    vptr14 = (void*)0x13eb384;
-    vptr18 = (void*)0x13f1ab0;
-    vptr1c = (void*)0x140af90;
-    f20 = f24 = f28 = f2c = f30 = f34 = 0;
-
-    // Second (final) vtable pass.
-    vptr00 = (void*)0x140b1f0;
-    vptr04 = (void*)0x140b1e0;
-    vptr08 = (void*)0x140b1d8;
-    vptr0c = (void*)0x140b1d4;
-    vptr14 = (void*)0x140b1c4;
-    vptr18 = (void*)0x140b1b4;
-    vptr1c = (void*)0x140b190;
-
-    p40 = 0;
-    f44 = 0;
-    f48 = 0;
-    f4c = 0;
-    f50 = 0;
-    f54 = 0;
-    f58 = 0;
-    p5c = 0;
-    f60 = 0;
-    f64 = 0;
-    p70 = 0;
-    f74 = 0;
-    f78 = 0;
-
-    // EH vector at +0x104: 4 elements of 0x14 bytes.
-    _eh_vector_ctor(mVec104, 0x14, 4, (void(__stdcall*)(void*))0x6e5790,
-                    (void(__stdcall*)(void*))0x7a41a0);
-
-    mReserved154_0 = 0;
-    b158 = 0;
-    b159 = 1;
-    n15c = 3000;
-    n160 = 10;
-    n164 = 0;
-    n168 = -1;
-    p16c = (void*)0x140af78;
-    f170 = f174 = f178 = f17c = 0;
-    f188 = f18c = f190 = 0;
-    f19c = f1a0 = f1a4 = 0;
-    f1b0 = f1b4 = f1b8 = f1bc = f1c0 = 0;
-    f1cc = f1d0 = f1d4 = 0;
-    p1e0 = 0;
-    b1e4 = 0;
-    b1e5 = 0;
-    f1e8 = 0.0f;
-    f1ec = 0.0f;
-    f1f0 = 0.0f;
-    b1f4 = 0;
-    f1f8 = f1fc = f200 = 0;
-
-    new (&mText) cTextRenderer();
-
-    p224 = 0;
-    f228 = 0;
-    f22c = 0;
-    mVec238.mpBegin = 0;
-    mVec238.mpEnd = 0;
-    mVec238.mpCapacity = 0;
-
-    f350 = 0.5f;
-    f24c = f250 = f254 = f258 = f25c = 0;
-    f354 = 200.0f;
-
-    p35c = 0;
-    p360 = 0;
-    p364 = 0;
-    b368 = 0;
-    b369 = 0;
-    f36c = f370 = f374 = f378 = f37c = f380 = f384 = 0;
 }
 
 // @ 0x006ee4f0
 cEffectsRendererMain::~cEffectsRendererMain()
 {
-    // First vtable pass (destruction order).
-    vptr00 = (void*)0x140b1f0;
-    vptr04 = (void*)0x140b1e0;
-    vptr08 = (void*)0x140b1d8;
-    vptr0c = (void*)0x140b1d4;
-    vptr14 = (void*)0x140b1c4;
-    vptr18 = (void*)0x140b1b4;
-    vptr1c = (void*)0x140b190;
-
-    if (p364) p364->Release();                 // weak release? (vtable+8)
-    if (p360) p360->Release();
-
-    if (mVec238.mpBegin && *(uint32_t*)((char*)mVec238.mpBegin - 4) != 0)
-        operator delete[](mVec238.mpBegin);
-
-    fca50((char*)p224, (char*)f228);
-    if (p224 && *(uint32_t*)((char*)p224 - 4) != 0)
-        operator delete[](p224);
-
-    FUN_007a8790(&mText);
-
-    if (p1e0) p1e0->Release();                 // vtable+4
-
-    if (f1cc && *(uint32_t*)(f1cc - 4) != 0)
-        operator delete[]((void*)f1cc);
-
-    FUN_006ebcb0(&f1b8);
-    if (f19c && *(uint32_t*)(f19c - 4) != 0)
-        operator delete[]((void*)f19c);
-    if (f188 && *(uint32_t*)(f188 - 4) != 0)
-        operator delete[]((void*)f188);
-
-    FUN_006ebc50(&f174);
-
-    _eh_vector_dtor(mVec104, 0x14, 4, (void(__stdcall*)(void*))0x7a41a0);
-
-    if (p70 && *(uint32_t*)((char*)p70 - 4) != 0)
-        operator delete[](p70);
-    if (p5c && *(uint32_t*)((char*)p5c - 4) != 0)
-        operator delete[](p5c);
-
-    FUN_006ec1f0(&f48);
-
-    if (p40) p40->Release();                   // vtable+4
-
-    ((C9990*)&vptr1c)->C9990::~C9990();
-
-    // Final vtable re-base to most-derived bases.
-    vptr18 = (void*)0x13eb938;
-    vptr14 = (void*)0x13eb394;
-    vptr0c = (void*)0x13ef094;
 }
 
 // @ 0x006ee940
 void cEffectsRendererMain::AddActive(unsigned int id)
 {
-    // temp 0xa0-byte scratch built at [esp+8], then released.
-    uint8_t scratch[0xa0];
-    S8* temp = ((S8*)scratch)->m730();
-    // slot [id] (0xc0 bytes each, vector at +0x224) is assigned from the temporary
-    // retail's p224 sits right after the 0x20-byte text renderer (the header's cTextRenderer is larger, so p224 cannot be named here)
-    void* const slots = *(void**)((char*)&mText + 0x20);
-    ((S8*)((char*)slots + id * 0xc0))->mfc0(temp);
-
-    // destroy scratch phases (mirrors the EH cleanup in the original)
-    uint32_t* end = *(uint32_t**)(scratch + 0x10);
-    uint32_t* begin = *(uint32_t**)(scratch + 0x08);
-    int diff = (int)((char*)end - (char*)begin) & 0xfffffffe;
-    if (diff > 2 && begin != 0 && begin != *(uint32_t**)(scratch + 0x18))
-        operator delete[](begin);
-
-    // append id (duplicates allowed) to the +0x238 vector.
-    if (mVec238.mpEnd < (unsigned int*)mVec238.mpCapacity) {
-        unsigned int* slot = mVec238.mpEnd;
-        mVec238.mpEnd = slot + 1;
-        if (slot)
-            *slot = id;
-    } else {
-        mVec238.DoInsertValue(mVec238.mpEnd, id);
-    }
+    // Reset slot [id] from a default-constructed element, then record the id (duplicates allowed).
+    mFilterElements.mpBegin[id] = Elt();
+    mActiveFilterIDs.push_back(id);
 }
 
 // ---- 0x006eed00 (restored from slice s006eed00): build a 2x2x2 test cube model ----
@@ -6942,97 +6895,63 @@ struct cSPTransformCopy {   // cSPTransform passed by value: retail copies it wi
     cSPTransformCopy(const cSPTransformCopy& o);   // 0x00538000
 };
 namespace s006ee6f0 {
-    void  FUN_005291f0(void* matrix, unsigned mode);                // EffectsDispatch
-    void  FUN_006e7020(cSPTransformCopy t, float* out);             // scaled-matrix writer
-}
-namespace SP {
-struct cFrustumCull_s006f_fe00 {
-    unsigned int FrustumTestSphere(int* a, int* b, unsigned int flags);  // 0x00700120
-};
+    struct __declspec(align(16)) DrawMatrix { float m[16]; };
+    struct ViewerUpdate {
+        bool FUN_007c4fd0();                                        // 0x007c4fd0 cViewer::Update
+        void FUN_007c3c10();                                        // 0x007c3c10 ends the update
+    };
+    struct ModelBounds {                                            // cEffectsModel's box, at +0x50
+        cSPVector3 mMin, mMax;
+        cSPVector3 GetMin() const { return mMin; }
+        cSPVector3 GetMax() const { return mMax; }
+    };
+    struct ModelColor { uint32_t r, g, b, a; };                     // the four floats, copied as words
+    void  FUN_005291f0(DrawMatrix* matrix, unsigned mode);          // EffectsDispatch
+    void  FUN_006e7020(cSPTransformCopy t, DrawMatrix* out);        // scaled-matrix writer
 }
 
 // @ 0x006ee6f0
-void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, int ctx, int extra)
+void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, void** viewers, int extra)
 {
     using namespace s006ee6f0;
-    void* viewer = *(void**)ctx;
-    if (!cViewer_BeginUpdate(viewer, 0))
+    if (!((ViewerUpdate*)viewers[0])->FUN_007c4fd0())
         return;
 
-    int count = (int)((f1bc - f1b8) / 0x68);
-    if (count <= 0) {
-        cViewer_EndUpdate(viewer, 0);
-        return;
+    int count = mSingleModels.size();
+    for (int i = 0; i < count; i++) {
+        cSingleModel& entry = mSingleModels.mpBegin[i];
+        if (entry.mModel == 0)
+            continue;
+        ((cEffectsModel*)entry.mModel)->Update();
+        if (!entry.mActive || sAppProperties->mConfig->mMinAlpha >= entry.mAlpha)
+            continue;
+
+        // the model's bounds carried into world space by the entry's transform
+        ModelBounds bounds = *(const ModelBounds*)&((cEffectsModel*)entry.mModel)->mBoxMin;
+        ((S5*)&bounds)->m95a0((unsigned char*)&entry.mTransform);
+        if (((FrustumCull_006eae40*)mFrustumCuller)->FrustumTestAABB(bounds.GetMin(), bounds.GetMax(), 0x200) & cFrustumCull::kOutsideFrustum)
+            continue;
+
+        pushShaderDataNull();
+        float color[4] = { entry.mColor.x, entry.mColor.y, entry.mColor.z, entry.mAlpha };
+        DrawMatrix matrix;
+        FUN_006e7020(*(const cSPTransformCopy*)&entry.mTransform, &matrix);
+        if (entry.mMaterialInfo != 0)
+            ((ShaderDataItem*)entry.mMaterialInfo)->Push();
+        if (entry.mCullNode != 0)
+            SP_SetShaderDataParam(0x219, *(int*)entry.mCullNode, 0);
+        FUN_005291f0(&matrix, 2);
+
+        g_softStateDirty |= 0x10;
+        *(ModelColor*)&g_16f96a8 = *(const ModelColor*)color;
+
+        if (entry.mMaterial != 0)
+            ((Host3Retail*)entry.mModel)->DispatchList((unsigned char*)entry.mMaterial, extra);
+        else
+            ((Host3Retail*)entry.mModel)->Method7110(extra);
+        FUN_00777c10();
     }
-
-    int off = 0;
-    do {
-        uint8_t* rec = (uint8_t*)f1b8 + off;
-        cEffectsModel* model = *(cEffectsModel**)rec;
-        if (model != 0) {
-            model->Update();
-            if (*(uint8_t*)(rec + 0x50) != 0 &&
-                *(float*)(*(uint32_t*)((char*)g_15fd918 + 0x3c) + 0xe0) <
-                    *(float*)(rec + 0x10)) {
-                float sphere[6];
-                uint8_t* m = (uint8_t*)model;
-                sphere[0] = *(float*)(m + 0x50);
-                sphere[1] = *(float*)(m + 0x54);
-                sphere[2] = *(float*)(m + 0x58);
-                sphere[3] = *(float*)(m + 0x5c);
-                sphere[4] = *(float*)(m + 0x60);
-                sphere[5] = *(float*)(m + 0x64);
-
-                // the model's bounds carried into world space by the record's transform
-                ((S5*)sphere)->m95a0((unsigned char*)(rec + 0x18));
-
-                float query[6];
-                query[0] = sphere[0];
-                query[1] = sphere[1];
-                query[2] = sphere[2];
-                query[3] = sphere[3];
-                query[4] = sphere[4];
-                query[5] = sphere[5];
-
-                unsigned vis = ((SP::cFrustumCull_s006f_fe00*)mFrustumCull)->FrustumTestSphere((int*)&query[0], (int*)&query[3], 0x200);
-                if ((vis & 0x40) == 0) {
-                    pushShaderDataNull();
-
-                    float color[4];
-                    color[0] = *(float*)(rec + 0x04);
-                    color[1] = *(float*)(rec + 0x08);
-                    color[2] = *(float*)(rec + 0x0c);
-                    color[3] = *(float*)(rec + 0x10);
-
-                    int outMat[0x10];
-                    FUN_006e7020(*(cSPTransformCopy*)(rec + 0x18), (float*)outMat);
-
-                    if (*(void**)(rec + 0x58) != 0)
-                        ShaderDataState_Push(*(void**)(rec + 0x58), 0);
-                    if (*(void**)(rec + 0x5c) != 0)
-                        SP_SetShaderDataParam(0x219, *(int*)*(void**)(rec + 0x5c), 0);
-
-                    FUN_005291f0(outMat, 2);
-
-                    g_softStateDirty |= 0x10;
-                    *(uint32_t*)&g_16f96a8 = *(uint32_t*)(&color[0]);
-                    *(uint32_t*)&g_16f96ac = *(uint32_t*)(&color[1]);
-                    *(uint32_t*)&g_16f96b0 = *(uint32_t*)(&color[2]);
-                    *(uint32_t*)&g_16f96b4 = *(uint32_t*)(&color[3]);
-
-                    if (*(void**)(rec + 0x54) != 0)
-                        ((Host3Retail*)model)->DispatchList((unsigned char*)*(void**)(rec + 0x54), extra);
-                    else
-                        ((Host3Retail*)model)->Method7110(extra);
-
-                    FUN_00777c10();
-                }
-            }
-        }
-        off += 0x68;
-    } while (--count != 0);
-
-    cViewer_EndUpdate(viewer, 0);
+    ((ViewerUpdate*)viewers[0])->FUN_007c3c10();
 }
 
 // @ 0x006eea80
