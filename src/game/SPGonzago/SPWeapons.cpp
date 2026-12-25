@@ -10575,7 +10575,7 @@ struct cTool {
     float GetSpread() { return SpCast<cToolData_s0104_bda0>(this)->GetSpread(); }   // 0x0104bda0 GetSpread
     int FUN_0104bd90();   // 0x0104bd90 GetProjectileMotion
 };
-struct cTimer { uint32_t mData[8]; __forceinline void Restart() { SpCast<SP::cSPTimer>(this)->Restart() { ((::SP::cSPTimer*)this)->Restart(); } };   // 0x00bc3130 Restart
+struct cTimer { uint32_t mData[8]; __forceinline void Restart() { ((::SP::cSPTimer*)this)->Restart(); } };   // 0x00bc3130 Restart
 static inline void Set(V3& out, const V3& a) { out.x = a.x; out.y = a.y; out.z = a.z; }
 int __cdecl FUN_00cb36e0(cTool* pTool);   // 0x00cb36e0
 __declspec(noalias) void __cdecl FUN_00cbf120(cSpatialObject* pOwner, cSpatialObject* pTarget, cPath& path, V3 aim, int preferences, float spread);   // 0x00cbf120
