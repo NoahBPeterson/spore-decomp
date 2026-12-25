@@ -145,6 +145,7 @@ class IWin {
 class RefText {
  public:
     RefText& operator=(IWin* p);                             // 0x00b5f950
+    RefText& operator=(cGameObject* p);                      // 0x00b5f950
 
     IWin* mpRef;                                             // +0x00
 };
@@ -671,52 +672,43 @@ extern "C" uint32_t SP_CanReachFruit(cGameObject* a1, cGameObject* a2) throw(...
     return 1;
 }
 
+static inline cGameObject* CastGameObject(IWin* p, uint32_t id) { return p != 0 ? p->pv03(id) : 0; }
+
 // @ 0x00d759a0
-Vector3* SP_UpdateFruitTarget(Vector3* out, cGameObject* a1, FruitState* a2, float* f4)
+Vector3 SP_UpdateFruitTarget(cGameObject* a1, FruitState* a2, float* f4)
 {
-    out->x = g_v169ef40.x;
-    out->y = g_v169ef40.y;
-    out->z = g_v169ef40.z;
+    Vector3 out(*(const Vector3*)&g_v169ef40);
 
     cOrderRecord* rec = (cOrderRecord*)a1->mB4c->FirstPending();
-    if (rec == 0 || rec->mType00 != 2)
-        return out;
-
-    cGameObject* o1 = 0;
-    cGameObject* o2 = 0;
-    if (rec->mpOwner28 != 0)
-        o1 = rec->mpOwner28->pv03(0x2c9cc8e);
-    if (rec->mpOwner28 != 0)
-        o2 = rec->mpOwner28->pv03(0x581147f);
-
-    RefAssign(&a2->m08.mpRef, (IWin*)o2);
-    RefClear(&a2->m04.mpRef);
-
-    if (o1 != 0)
+    if (rec != 0 && rec->mType00 == 2)
     {
-        if (o1->m16c == 0)
-            a2->m08 = (IWin*)((SimObj*)o1)->curEntry();
-        else
-            a2->m04 = o1;
-    }
+        cGameObject* o1 = CastGameObject(rec->mpOwner28, 0x2c9cc8e);
+        cGameObject* o2 = CastGameObject(rec->mpOwner28, 0x581147f);
 
-    double v = a1->mLoco_c0.pv29();
-    float  t = (float)(v + v);
-    *f4 = t;
+        RefAssign(&a2->m08.mpRef, (IWin*)o2);
+        RefClear(&a2->m04.mpRef);
 
-    if (o2 != 0)
-    {
-        out->x = o2->mPos10.x;
-        out->y = o2->mPos10.y;
-        out->z = o2->mPos10.z;
-        *f4 = o2->m6c + t;
-    }
-    else if (o1 != 0)
-    {
-        float* p = o1->mSpatial34.pv11();
-        out->x = p[0];
-        out->y = p[1];
-        out->z = p[2];
+        if (o1 != 0)
+        {
+            if (o1->m16c == 0)
+                a2->m08 = (IWin*)((SimObj*)o1)->curEntry();
+            else
+                a2->m04 = o1;
+        }
+
+        double v = a1->mLoco_c0.pv29();
+        float  t = (float)(v + v);
+        *f4 = t;
+
+        if (o2 != 0)
+        {
+            out = o2->mPos10;
+            *f4 = o2->m6c + t;
+        }
+        else if (o1 != 0)
+        {
+            out = *(const Vector3*)o1->mSpatial34.pv11();
+        }
     }
     return out;
 }
@@ -749,8 +741,7 @@ char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
         return 1;
 
     float   h = 0.0f;
-    Vector3 v;
-    SP_UpdateFruitTarget(&v, a1, a6, &h);
+    Vector3 v = SP_UpdateFruitTarget(a1, a6, &h);
 
     if (v.x != g_v169ef40.x || v.y != g_v169ef40.y || v.z != g_v169ef40.z)
     {

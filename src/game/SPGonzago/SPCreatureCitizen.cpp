@@ -1840,24 +1840,23 @@ float cInteractionAgent::GetBundleCapacity(uint32_t nToolType)
     float fResult = mf0x20;
     cSPCreatureBase* pOwner = (cSPCreatureBase*)this;
     uint32_t nHash = 0;
-    int nCount = 0;
-    float* pArray = 0;
+    uint32_t nRank = 0;
 
     switch (nToolType) {
-    case 1: fResult = g_15812D4; nHash = 0x48888fad; break;
-    case 2: fResult = g_15812D8; nHash = 0x0d4120fd; break;
-    case 3: fResult = g_15812DC; nHash = 0xbebd9b84; break;
-    case 4: fResult = g_15812E0; nHash = 0x250bd2bd; break;
-    case 5: return g_15812E4;
-    case 6: return g_146AA40;
-    case 7: return g_15812E8;
-    default:
-        return fResult;
+    case 1: fResult = g_15812D4; nRank = pOwner->mpSpeciesProfile->mn0634; nHash = 0x48888fad; break;
+    case 2: fResult = g_15812D8; nRank = pOwner->mpSpeciesProfile->mn0634; nHash = 0x0d4120fd; break;
+    case 3: fResult = g_15812DC; nRank = pOwner->mpSpeciesProfile->mn0634; nHash = 0xbebd9b84; break;
+    case 4: fResult = g_15812E0; nRank = pOwner->mpSpeciesProfile->mn0634; nHash = 0x250bd2bd; break;
+    case 5: fResult = g_15812E4; break;
+    case 6: fResult = g_146AA40; break;
+    case 7: fResult = g_15812E8; break;
     }
 
-    int nIdx = pOwner->mpSpeciesProfile->mn0634 - 1;
-    if (pOwner->mpSpeciesProfile->mn0634 != 0) {
-        if (SP::GetPropertyAsFloatArray((SP::cPropertyList*)gPropertyManager, nHash, &nCount, &pArray) != 0 &&
+    if (nRank > 0) {
+        int nCount = 0;
+        float* pArray = 0;
+        int nIdx = nRank - 1;
+        if (SP::GetPropertyAsFloatArray((SP::cPropertyList*)gPropertyManager, nHash, &nCount, &pArray) &&
             nIdx < nCount)
             fResult += pArray[nIdx];
     }

@@ -25,3 +25,5 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ReadEmpireMap@@YAXPAUSavedObjectReader@@PAUObjectMap@@@Z  00bab200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?OnPlayerCivChanged@cSPUIGlobalUICiv_s00e0_43c0@@QAEXXZ  00e04aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?GetSuperweaponKind@@YAHI@Z  00e053c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SyncStanceWithSelection@cSPUIGlobalUICiv@@QAEXH@Z  00e05930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SetMinimapStateFromButton@cSPUIGlobalUICiv_s00e0_43c0@@QAEX_N@Z  00e04560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

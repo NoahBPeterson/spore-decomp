@@ -1,2 +1,1 @@
-0069e9e0  241  cCOMSerializer::onGetSPSerializable complete (class find, id find, factory create, DoInsertValue, AutoRef assign); frame layout and temp AutoRef dtor elision differ [equiv: WEAK: 369 valid inputs, 25.6% coverage]
 0069f1d0  1408  cCOMSerializer::LoadClassObjects complete (header read, class-map build, per-class instance loop with CRC check, progress); regalloc/frame differ (1705 vs 1503 bytes) [equiv: WEAK: 267 valid inputs, 4.4% coverage]

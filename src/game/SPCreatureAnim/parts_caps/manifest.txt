@@ -37,3 +37,5 @@
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?pop_heap_elem@@YAXPAUElem14_s009fcac0@@0P6A_NABU1@1@Z@Z  009fd1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?make_heap_elem@@YAXPAUElem14_s009fcac0@@0P6A_NABU1@1@Z@Z  009fd3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?sort_heap_elem@@YAXPAUElem14_s009fcac0@@0P6A_NABU1@1@Z@Z  009fd4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?BehaviorTableExpand@@YAXH@Z  009fc140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?adjust_heap_elem@@YAXPAUElem14_s009fcac0@@HHHU1@P6A_NABU1@2@Z@Z  009fd040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

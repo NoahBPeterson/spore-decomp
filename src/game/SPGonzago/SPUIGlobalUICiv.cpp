@@ -12,6 +12,8 @@
 #include <string.h>
 #include "SP/cCivilization.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWinControls/IWinButton.h"
 #include "SP/cString.h"
 using SP::cString;
 #include "SP/cVehicle.h"
@@ -655,7 +657,7 @@ struct cSPUIGlobalUICiv_s00e0_43c0 : cSPUIGlobalUI_s00e0_43c0 {
     const unsigned int*   mpField7C;           // +0x7c (handler id table)
     unsigned int          mField80;            // +0x80
     int                   mField84;            // +0x84
-    u8                    mbField88;           // +0x88 minimap toggle byte
+    bool                  mbField88;           // +0x88 minimap toggle byte
     u8                    mPad89[3];           // +0x89
     CivButtonEntry        mButtons[4];         // +0x8c .. +0xbb
     u8                    mPadBC[4];           // +0xbc
@@ -670,7 +672,7 @@ struct cSPUIGlobalUICiv_s00e0_43c0 : cSPUIGlobalUI_s00e0_43c0 {
     u8                    mFieldE0[0x10];      // +0xe0
 
     void  SetProgress(float value, int mode);                       // 0x00e04540
-    void  SetMinimapStateFromButton(int mode);                      // 0x00e04560
+    void  SetMinimapStateFromButton(bool bCommActive);              // 0x00e04560
     void  SetStanceButtonsState(int a, int b, int c, int d, int e); // 0x00e046b0
     void  ActivateCommRelPanel(int index);                          // 0x00e04770
     void  UpdateButtonState(int index);                             // 0x00e04960
@@ -719,7 +721,7 @@ struct sTerrainCurrency {           // SP::SP_GetGameTerrainCursor result
     VSLOT(19) VSLOT(20) VSLOT(21) VSLOT(22) VSLOT(23)
     virtual void GetSelection(SimpleVectorU32* pOut, uint32_t nType);   // +0x60
     VSLOT(25) VSLOT(26) VSLOT(27)
-    virtual bool HasSelection();                                        // +0x70
+    virtual int HasSelection();                                         // +0x70
 };
 extern "C" sTerrainCurrency* SP_GetGameTerrainCursor() throw(...);   // 0x00b30d70
 class cIObject {
@@ -735,7 +737,7 @@ public:
 };
 class cVehicle : public cIObject {
 public:
-    uint8_t mnPadC4[0xa60];     // +0xc4
+    uint8_t mnPad04[0xb20];     // +0x04
     int32_t mnStance;           // +0xb24
 };
 class cTerrainEditor {
@@ -896,7 +898,7 @@ public:
     void SetButtonTooltip(uint32_t nWindowId, uint32_t nTextA, uint32_t nTextB, int32_t nCount);
                                                                  // 0x00e05ab0
     void SyncSuperweaponButton(uint32_t nWindowId, int32_t* pnState, int32_t nIndex);
-    void SetStanceButtonsState(int32_t a, int32_t b, int32_t c, int32_t d, int32_t e);
+    void SetStanceButtonsState(bool a, bool b, bool c, bool d, bool e);
                                                                  // 0x00e046b0
     uint32_t mnPad74;               // +0x74
     uint32_t mnPad78;               // +0x78
@@ -2907,32 +2909,31 @@ int __cdecl FUN_00e04330(int type)
 }
 
 // @ 0x00e04560
-void cSPUIGlobalUICiv_s00e0_43c0::SetMinimapStateFromButton(int mode)
+void cSPUIGlobalUICiv_s00e0_43c0::SetMinimapStateFromButton(bool bCommActive)
 {
-    void* a = ((::GlobalUI*)this)->FindWindowByID((void*)(0x562a141));
-    void* b = ((::GlobalUI*)this)->FindWindowByID((void*)(0x562a0f7));
-    void* c = ((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
-    void* d = ((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
+    using EA::UTFWin::IWindow;
+    using EA::UTFWinControls::IWinButton;
+    IWindow* pRawMap = (IWindow*)((::GlobalUI*)this)->FindWindowByID((void*)(0x562a141));
+    IWinButton* pMapButton = pRawMap ? (IWinButton*)pRawMap->AsInterface((EA::COM::InterfaceId)0x8ed27e7a) : 0;
+    IWindow* pRawComm = (IWindow*)((::GlobalUI*)this)->FindWindowByID((void*)(0x562a0f7));
+    IWinButton* pCommButton = pRawComm ? (IWinButton*)pRawComm->AsInterface((EA::COM::InterfaceId)0x8ed27e7a) : 0;
+    IWindow* pCommPanel = (IWindow*)((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
+    IWindow* pMapPanel = (IWindow*)((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
 
     cString text;
 
-    int textId;
-    if (mode == 0 && (WGetFlags(a) & 4) == 0) {
-        WSetProp(b, 4, 0);
-        WSetMaterial(d, 1, 0);
-        WSetMaterial(c, 1, mbField88);
-        textId = 0x615ffa7;
+    if (!bCommActive && (pMapButton->GetButtonState() & 4) == 0) {
+        pCommButton->SetButtonStateFlag(4, false);
+        pMapPanel->SetFlag(1, false);
+        pCommPanel->SetFlag(1, mbField88);
+        text.Load(0xc0152a6d, 0x615ffa7, 0);
     } else {
-        WSetProp(b, 4, 1);
-        int flag = (mode == 0 && mbField88 != 0) ? 1 : 0;
-        WSetMaterial(d, 1, flag);
-        WSetMaterial(c, 1, 0);
-        textId = 0x615ffa8;
+        pCommButton->SetButtonStateFlag(4, true);
+        pMapPanel->SetFlag(1, !bCommActive && mbField88);
+        pCommPanel->SetFlag(1, false);
+        text.Load(0xc0152a6d, 0x615ffa8, 0);
     }
-    text.Load(0xc0152a6d, textId, 0);
-    const wchar_t* str = text.c_str();
-    void* target = WSetText10(c, str);
-    SPUIHelpers_SetTooltipText(target, str, -1, 1);
+    SPUIHelpers_SetTooltipText(pMapButton->AsIWindow(), text.c_str(), -1, 1);
 }
 
 struct il2c_vc0 {
@@ -3786,6 +3787,18 @@ void cSPUIGlobalUICiv::SelectStance(int32_t nStance)
     FreeSimpleVector(&selection);
 }
 
+// The terrain cursor's selection: an eastl vector, whose allocator follows the three pointers.
+struct SelectionVector : SimpleVectorU32 {
+    uint32_t mAllocator[2];     // +0x0c
+};
+
+inline void ReleaseRange(uint32_t* first, uint32_t* last) {
+    for (; first < last; ++first) {
+        if (*first)
+            ((cIObject*)*first)->Release();
+    }
+}
+
 // @ 0x00e05930
 void cSPUIGlobalUICiv::SyncStanceWithSelection(int32_t nStance)
 {
@@ -3793,24 +3806,25 @@ void cSPUIGlobalUICiv::SyncStanceWithSelection(int32_t nStance)
         SetStanceButtonsState(0, 0, 0, 0, 0);
         return;
     }
-    SimpleVectorU32 selection = {0, 0, 0};
+    SelectionVector selection;
+    selection.mpBegin = 0;
+    selection.mpEnd = 0;
+    selection.mpCapacity = 0;
     SP_GetGameTerrainCursor()->GetSelection(&selection, 0x137e8e0);
     bool bSetStance = false;
-    bool bHasStance1 = false;
     bool bHasStance0 = false;
+    bool bHasStance1 = false;
     if (nStance != -1) {
         bSetStance = true;
-        if (nStance == 0)
-            bHasStance0 = true;
-        else if (nStance == 1)
-            bHasStance1 = true;
+        switch (nStance) {
+        case 0: bHasStance0 = true; break;
+        case 1: bHasStance1 = true; break;
+        }
     }
-    for (uint32_t* it = selection.mpBegin; it != selection.mpEnd; ++it) {
+    for (uint32_t *it = selection.mpBegin, *itEnd = selection.mpEnd; it != itEnd; ++it) {
         if (bHasStance0 && bHasStance1)
             break;
-        cVehicle* pVehicle = 0;
-        if (*it)
-            pVehicle = ((cIObject*)*it)->AsVehicle(0x137e8e0);
+        cVehicle* pVehicle = *it ? ((cIObject*)*it)->AsVehicle(0x137e8e0) : 0;
         if (bSetStance) {
             ((CStub*)pVehicle)->SetStance(nStance, false);
         } else {
@@ -3820,12 +3834,13 @@ void cSPUIGlobalUICiv::SyncStanceWithSelection(int32_t nStance)
             }
         }
     }
-    bool bBoth = bHasStance0 && bHasStance1;
+    bool bBoth;
+    if (bHasStance0 && bHasStance1)
+        bBoth = true;
+    else
+        bBoth = false;
     SetStanceButtonsState(bHasStance0, 1, bHasStance1, 1, bBoth);
-    for (uint32_t* it = selection.mpBegin; it < selection.mpEnd; ++it) {
-        if (*it)
-            ((cIObject*)*it)->Release();
-    }
+    ReleaseRange(selection.mpBegin, selection.mpEnd);
     FreeSimpleVector(&selection);
 }
 

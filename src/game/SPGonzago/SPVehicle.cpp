@@ -2866,30 +2866,30 @@ virtual void V23();
     virtual void Release();                                         // +0x64
 };
 struct SimTargetVec {                   // eastl::vector<AutoRefCount<SimTarget>>
-    SimTarget** mpBegin;                                            // +0x684
-    SimTarget** mpEnd;                                              // +0x688
-    SimTarget** mpEndOfStorage;                                     // +0x68c
-    void PushBack(SimTarget* const& value);
-    void Grow(SimTarget** pEnd, SimTarget* const& value);           // 0x00ae6ed0
+    EA::AutoRefCount<SimTarget>* mpBegin;                           // +0x684
+    EA::AutoRefCount<SimTarget>* mpEnd;                             // +0x688
+    EA::AutoRefCount<SimTarget>* mpEndOfStorage;                    // +0x68c
+    EA::AutoRefCount<SimTarget>* begin() { return mpBegin; }
+    EA::AutoRefCount<SimTarget>* end() { return mpEnd; }
+    void PushBack(const EA::AutoRefCount<SimTarget>& value);
+    __declspec(noalias) void Grow(EA::AutoRefCount<SimTarget>* pEnd, const EA::AutoRefCount<SimTarget>& value); // 0x00ae6ed0 (DoInsertValue)
 };
-void SimTargetVec::PushBack(SimTarget* const& value)
+void SimTargetVec::PushBack(const EA::AutoRefCount<SimTarget>& value)
 {
-    SimTarget** pEnd = mpEnd;
-    if (pEnd >= mpEndOfStorage) {
-        Grow(pEnd, value);
-        return;
-    }
-    mpEnd = pEnd + 1;
-    if (!pEnd)
-        return;
-    *pEnd = value;
-    if (value)
-        value->AddRef();
+    if (mpEnd < mpEndOfStorage)
+        new (mpEnd++) EA::AutoRefCount<SimTarget>(value);
+    else
+        Grow(mpEnd, value);
 }
 struct SimObject {
     uint8_t pad00[0x684];
     SimTargetVec mTargets;                                          // +0x684
     void AddTarget(SimTarget* target);
+};
+// The part of the owning object in front of SimObject, which sits at +0x508 (where cCombatant is in a vehicle).
+struct SimOwnerHead {
+    uint8_t pad00[0x508];
+    void FUN_00cabe70();                                            // 0x00cabe70
 };
 struct SimSub {
 virtual void V00();
@@ -9482,28 +9482,24 @@ void Agent34::Update()
     R()->FinalStep();
 }
 
+inline EA::AutoRefCount<SimTarget>* FindTarget(EA::AutoRefCount<SimTarget>* first, EA::AutoRefCount<SimTarget>* last,
+                                               SimTarget* const& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+
 // @ 0x00cad7e0
 void SimObject::AddTarget(SimTarget* target)
 {
-    SimTargetVec* vec = &mTargets;
-    SimTarget** it = vec->mpBegin;
-    SimTarget** end = vec->mpEnd;
-    if (it != end) {
-        do {
-            if (*it == target)
-                break;
-            ++it;
-        } while (it != end);
-    }
-    if (it != end)
-        return;
+    EA::AutoRefCount<SimTarget>* it = FindTarget(mTargets.begin(), mTargets.end(), target);
+    if (it == mTargets.end())
+        mTargets.PushBack(EA::AutoRefCount<SimTarget>(target));
 
-    SimTarget* ref = target;
-    if (ref)
-        ref->AddRef();
-    vec->PushBack(ref);
-    if (ref)
-        ref->Release();
+    SimOwnerHead* owner = reinterpret_cast<SimOwnerHead*>(this) - 1;
+    owner->FUN_00cabe70();
+    reinterpret_cast<Self6ff0*>(owner)->FUN_00ca6ff0(target);       // 0x00ca6ff0, defined above
 }
 
 // @ 0x00cadb00
