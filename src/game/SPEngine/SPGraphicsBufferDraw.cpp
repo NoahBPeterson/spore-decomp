@@ -137,6 +137,8 @@ class CBufferDraw {
 
 CBufferDraw* g_bufferDraw = 0;                                             // 0x01607728
 
+static inline unsigned char StrideOf(const rw::graphics::VertexDescriptor* desc) { return desc->m_stride; }
+
 // @ 0x006dd250
 rw::graphics::VertexBuffer* rw::graphics::VertexBuffer::Lock(
     unsigned int flags, rw::graphics::VertexBuffer::BatchIterator& outIter,
@@ -144,9 +146,7 @@ rw::graphics::VertexBuffer* rw::graphics::VertexBuffer::Lock(
 {
   if (numVertices == 0)
     numVertices = m_numVertices;
-  uint32_t stride = m_desc->m_stride;
-  void* locked = D3D9Lock(flags, (m_base + startVertex) * stride,
-                          stride * numVertices);
+  void* locked = D3D9Lock(flags, (m_base + startVertex) * StrideOf(m_desc), StrideOf(m_desc) * numVertices);
   if (!locked)
     return 0;
   outIter.m_lockedBuffer = locked;
@@ -349,51 +349,46 @@ void CBufferDraw::Unlock()
 // @ 0x006dd9b0
 int CBufferDraw::Lock(int vertexCount, void** outVertices, uint32_t* outStride, DrawStats* stats)
 {
-  bool bStripJoin = (mbActive != 0 && mPrimitiveType == 4);
+  bool bStripJoin = mbActive && mPrimitiveType == 4;
   int prefixCount = 0;
-  int requestCount = vertexCount;
-  if (bStripJoin && mStripLastVertex[mActiveSlot] != 0) {
+  if (bStripJoin && mStripLastVertex[mActiveSlot]) {
     prefixCount = 2;
-    requestCount = vertexCount + 2;
+    vertexCount += prefixCount;
   }
 
-  if ((int)mVertexWritePos[mActiveSlot] + requestCount > 0x1ff8) {
-    if (mbActive != 0)
+  if ((int)mVertexWritePos[mActiveSlot] + vertexCount > 0x1ff8) {
+    if (mbActive)
       IssueDraw(stats);
     mVertexWritePos[mActiveSlot] = 0;
     mVertexDrawPos[mActiveSlot] = 0;
-    requestCount -= prefixCount;
+    vertexCount -= prefixCount;
     prefixCount = 0;
     mStripLastVertex[mActiveSlot] = 0;
-    if (requestCount > 0x1ff8)
-      requestCount = 0x1ff8;
+    if (vertexCount > 0x1ff8)
+      vertexCount = 0x1ff8;
   }
 
-  uint32_t writePos = mVertexWritePos[mActiveSlot];
-  rw::graphics::VertexBuffer* vb = mVertexBuffers[mActiveSlot];
-  uint32_t lockCount = requestCount ? (uint32_t)requestCount : vb->m_numVertices;
-  uint32_t stride = vb->m_desc->m_stride;
-  uint8_t* lockedPtr = (uint8_t*)vb->D3D9Lock((writePos != 0) * 4 + 4 | 2,
-                                              (vb->m_base + writePos) * stride,
-                                              stride * lockCount);
-  if (!lockedPtr)
-    return 0;
+  rw::graphics::VertexBuffer::BatchIterator iter;
+  unsigned int unused;
+  if (mVertexBuffers[mActiveSlot]->Lock((mVertexWritePos[mActiveSlot] ? 8 : 4) | 2, iter, unused, mVertexWritePos[mActiveSlot], vertexCount)) {
+    int stride = mVertexBuffers[mActiveSlot]->m_desc->m_stride;
+    uint8_t* vertices = (uint8_t*)iter.m_lockedBuffer;
+    mVertexWritePos[mActiveSlot] += vertexCount;
+    mbVertexLocked = 1;
 
-  uint32_t activeStride = mVertexBuffers[mActiveSlot]->m_desc->m_stride;
-  mVertexWritePos[mActiveSlot] += requestCount;
-  mbVertexLocked = 1;
+    if (bStripJoin) {
+      mStripTailPtr[mActiveSlot] = (uint32_t)(vertices + (vertexCount - 1) * stride);
+      if (mStripLastVertex[mActiveSlot])
+        mStripHeadPtr[mActiveSlot] = (uint32_t)vertices;
+      vertices += stride * prefixCount;
+      vertexCount -= prefixCount;
+    }
 
-  if (bStripJoin) {
-    mStripTailPtr[mActiveSlot] = (uint32_t)(size_t)(lockedPtr + (requestCount - 1) * activeStride);
-    if (mStripLastVertex[mActiveSlot] != 0)
-      mStripHeadPtr[mActiveSlot] = (uint32_t)(size_t)lockedPtr;
-    lockedPtr += activeStride * prefixCount;
-    requestCount -= prefixCount;
+    *outVertices = vertices;
+    *outStride = stride;
+    return vertexCount;
   }
-
-  *outVertices = lockedPtr;
-  *outStride = activeStride;
-  return requestCount;
+  return 0;
 }
 
 // @ 0x006ddb40
