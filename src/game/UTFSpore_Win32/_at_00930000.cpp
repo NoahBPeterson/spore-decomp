@@ -1722,54 +1722,48 @@ void HashTable::Rehash(unsigned n)
     mpBuckets = (unsigned int*)buckets;
 }
 
+typedef bool (__cdecl* VariantTypeProc_s0093_d740)(int operation, EA::Variant_s0093_d740* self,
+                                                     EA::Variant_s0093_d740** arguments, int argumentCount,
+                                                     EA::Variant_s0093_d740** results, int resultCount);
 // @ 0x0093dd80
 bool EA::Variant_s0093_d740::Construct(unsigned short type, unsigned short flags, const void* src, unsigned int width, unsigned int isAtomic) throw()
 {
-    unsigned int f = flags;
     bool convert = false;
-    if ((mFlags & 2) != 0) {
-        f |= 2;
-        if (mTypeId != type) convert = true;
+    unsigned short newFlags = flags;
+    if (mFlags & 2) {
+        convert = mTypeId != type;
+        newFlags = flags | 2;
     }
-    if (!convert) {
-        if ((f & 8) != 0) {
-            convert = true;
-        } else if ((f & 0x20) != 0) {
-            mTypeId = type;
+    if (!convert && !(newFlags & 8)) {
+        if (newFlags & 0x20) {
             value1 = width;
-            mFlags = (unsigned short)f;
             value2 = isAtomic;
-            value0 = (unsigned int)(size_t)src;
+            mTypeId = type;
+            value0 = (unsigned int)src;
+            mFlags = (unsigned short)newFlags;
             return true;
-        } else {
-            if ((f & 0x10) == 0) {
-                unsigned int n = width * isAtomic;
-                if (n <= 0x10) {
-                    memcpy(this, src, (size_t)n);
-                    mTypeId = type;
-                    mFlags = (unsigned short)f;
-                    return true;
-                }
-                f |= 0x10;
-            }
-            f |= 8;
-            convert = true;
         }
+        if (!(newFlags & 0x10)) {
+            if (width * isAtomic <= 0x10) {
+                memcpy(this, src, width * isAtomic);
+                mTypeId = type;
+                mFlags = (unsigned short)newFlags;
+                return true;
+            }
+            newFlags = (unsigned short)(newFlags | 0x10);
+        }
+        newFlags |= 8;
     }
 
-    // Slow path: hand the source descriptor plus the requested type/flags to the
-    // global Variant type-proc as a construct (op 2) request.
+    // Hand the source and the requested type and flags to the type handler (operation 2 constructs).
     Variant_s0093_d740 typeArg;
     typeArg.SetVariant8(&type);
     Variant_s0093_d740 flagsArg;
-    flagsArg.SetVariant8((const unsigned short*)&f);
+    flagsArg.SetVariant8((const unsigned short*)&newFlags);
     Variant_s0093_d740 dataArg;
     dataArg.Construct(0x10, 0x20, src, width, isAtomic);
-    Variant_s0093_d740* args[3];
-    args[0] = &dataArg;
-    args[1] = &typeArg;
-    args[2] = &flagsArg;
-    return ((bool(__cdecl*)(int, Variant_s0093_d740*, Variant_s0093_d740**, int, Variant_s0093_d740**, int) throw())g_opInvokeFn)(2, this, args, 3, 0, 0);
+    Variant_s0093_d740* args[3] = { &dataArg, &typeArg, &flagsArg };
+    return ((VariantTypeProc_s0093_d740)g_opInvokeFn)(2, this, args, 3, 0, 0);
 }
 
 // (not retail's 0x0093df20, which is Variant::SetBool above)
