@@ -520,6 +520,60 @@ extern "C" void* SP_CreateMouseCameraController(cPropertyList* arg) throw(...)
     return new ("App", 0, 0, 0, 0) cMouseCameraController(arg);
 }
 
+// Turns a modifier combination into a camera motion (scaled mouse travel) and remembers the last three modifiers.
+// @ 0x007da800
+bool SP::cMouseCameraController_s007d_a2d0::ProcessInput(float x, float y, int modifier)
+{
+    if (modifier != 0) {
+        int motion;
+        float scale;
+        bool moves = true;
+        if (mIsMayaStyle) {
+            if (modifier == 0x1c || modifier == 0x24) {
+                scale = mZoomScale;
+                motion = 4;
+            } else if (modifier == 0x14) {
+                scale = mTranslateScale;
+                motion = 1;
+                if (((cAppHasState*)this)->Check())
+                    moves = false;
+            } else if (modifier == 0xc) {
+                scale = mRotateScale;
+                motion = 0;
+                if (((cAppHasState*)this)->Check())
+                    moves = false;
+            } else {
+                moves = false;
+            }
+        } else if (modifier == 0x10 || modifier == 0xa) {
+            scale = mTranslateScale;
+            motion = 1;
+        } else if (modifier == 0x20 || modifier == 9) {
+            scale = mZoomScale;
+            motion = 3;
+        } else if (modifier == 8) {
+            scale = mRotateScale;
+            motion = 0;
+        } else {
+            moves = false;
+        }
+        if (moves) {
+            float dx = x - mAnchorX;
+            float dy = y - mAnchorY;
+            dx *= scale;
+            dy *= scale;
+            ApplyMotion(motion, dx * 0.01f, dy * 0.01f);
+        }
+
+        mPrevModIndex++;
+        if (mPrevModIndex >= 3)
+            mPrevModIndex = 0;
+        mPreviousModifiers[mPrevModIndex] = modifier;
+        return true;
+    }
+    return false;
+}
+
 // @ 0x007da910
 bool SP::cMouseCameraController_s007d_a2d0::StartDrag(int a, int b, int c, int d)
 {
