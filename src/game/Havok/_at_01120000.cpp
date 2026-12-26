@@ -3371,7 +3371,7 @@ public:
 	__forceinline void setZeroAscending() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
 	__forceinline void set(hkReal a, hkReal b, hkReal c, hkReal d) { x = a; y = b; z = c; w = d; }
 	__forceinline hkVector4_s01126f80() {}
-	__forceinline hkVector4_s01126f80(const hkVector4_s01126f80& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
+	__forceinline void copyFrom(const hkVector4_s01126f80& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
 	__forceinline void setSub4(const hkVector4_s01126f80& a, const hkVector4_s01126f80& b)
 	{
 		x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w;
@@ -3921,12 +3921,14 @@ void hkMouseSpringAction_s01126f80::applyAction(const hkStepInfo_s01126f80& step
 	if (effectiveMass.invert(1.0e-7f) != HK_SUCCESS)
 		return;
 
-	hkVector4_s01126f80 linearVelocity = body->m_motion->getLinearVelocity();
+	hkVector4_s01126f80 linearVelocity;
+	linearVelocity.copyFrom(body->m_motion->getLinearVelocity());
 	linearVelocity.mul4(m_velocityDecay);
 	body->activate();
 	body->m_motion->setLinearVelocity(linearVelocity);
 
-	hkVector4_s01126f80 angularVelocity = body->m_motion->getAngularVelocity();
+	hkVector4_s01126f80 angularVelocity;
+	angularVelocity.copyFrom(body->m_motion->getAngularVelocity());
 	angularVelocity.mul4(m_velocityDecay);
 	body->activate();
 	body->m_motion->setAngularVelocity(angularVelocity);

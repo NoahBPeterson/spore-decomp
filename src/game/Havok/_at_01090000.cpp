@@ -26,7 +26,7 @@ extern unsigned long g_hkMonitorStreamCurrentTls;
 extern const float g_zero;
 extern unsigned long g_hkThreadMemoryTlsIndex;
 extern float const kOne;
-namespace hkMath { int hkFloatToInt(float); float atan2fApproximation(float, float); }
+struct hkMath { static int hkFloatToInt(float x); static float atan2fApproximation(float a, float b); };
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
