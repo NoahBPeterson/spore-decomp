@@ -7,6 +7,7 @@
 #include "EA/Text/Font.h"
 #include "EA/Text/FontServer.h"
 #include "EA/Text/FontType.h"
+#include "EA/Text/GlyphMetrics.h"
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/TextStyle.h"
 #include <string.h>
@@ -41,6 +42,111 @@ void EA::Text::OutlineFont::SetOption(int option, int value)
 {
     if (option == 1)
         mbOption1 = (value != 0);
+}
+
+// ---- 0x00890fc0: the glyph effects T2K draws ----
+struct T2KObj;                                  // defined by t2kextra.cpp
+struct TVEffect;
+void T2K_CreateBorderedCharacter(T2KObj* t, TVEffect* fx);              // 0x008c2c80
+void FUN_008c2540(T2KObj* t, TVEffect* fx);                             // 0x008c2540
+
+struct EffectColor_s00890fc0 { uint8_t b, g, r, a; };
+
+// t2kextra.cpp's TVEffect with the third colour the bevel effects use.
+struct EffectDesc_s00890fc0 {
+    uint8_t mSource;                            // +0x00
+    uint8_t mStyle;                             // +0x01
+    uint8_t mPad02[2];                          // +0x02
+    int     mX, mY;                             // +0x04
+    int     mBaseR, mBaseG, mBaseB;             // +0x0c
+    int     mHighlightR, mHighlightG, mHighlightB;  // +0x18
+    int     mShadowR, mShadowG, mShadowB;       // +0x24
+};
+
+struct T2KSize_s00890fc0 {
+    char pad_000[0x10c];
+    int  mWidth;                                // +0x10c
+    int  mHeight;                               // +0x110
+    int  mRowBytes;                             // +0x114
+};
+
+struct OutlineFont_s00890fc0 {
+    char  pad_000[0xa4];
+    int   mEffect;                              // +0x0a4  1 = border, 2 to 4 = the bevels
+    float mfEffectX;                            // +0x0a8
+    float mfEffectY;                            // +0x0ac
+    EffectColor_s00890fc0 mEffectBaseColor;       // +0x0b0
+    EffectColor_s00890fc0 mEffectHighlightColor;  // +0x0b4
+    EffectColor_s00890fc0 mEffectShadowColor;     // +0x0b8
+    char  pad_0bc[0x15c - 0xbc];
+    T2KSize_s00890fc0* mpT2K;                   // +0x15c
+
+    void AddTextEffects();
+};
+
+// @ 0x00890fc0
+void OutlineFont_s00890fc0::AddTextEffects()
+{
+    switch (mEffect) {
+        case 2:
+        case 3:
+        case 4: {
+            EffectDesc_s00890fc0 desc;
+            desc.mSource = 3;
+            if (mfEffectX < 0.0f)
+                desc.mStyle = 4;
+            else
+                desc.mStyle = 5;
+            desc.mX = (int)mfEffectX;
+            desc.mY = (int)mfEffectY;
+            desc.mBaseR = mEffectBaseColor.r;
+            desc.mBaseG = mEffectBaseColor.g;
+            desc.mBaseB = mEffectBaseColor.b;
+            desc.mHighlightR = mEffectHighlightColor.r;
+            desc.mHighlightG = mEffectHighlightColor.g;
+            desc.mHighlightB = mEffectHighlightColor.b;
+            desc.mShadowR = mEffectShadowColor.r;
+            desc.mShadowG = mEffectShadowColor.g;
+            desc.mShadowB = mEffectShadowColor.b;
+            if (desc.mX < 1)
+                desc.mX = 1;
+            else if (desc.mX > 2)
+                desc.mX = 2;
+            if (desc.mY < 1)
+                desc.mY = 1;
+            else if (desc.mY > 2)
+                desc.mY = 2;
+            FUN_008c2540((T2KObj*)mpT2K, (TVEffect*)&desc);
+            break;
+        }
+
+        case 1: {
+            EffectDesc_s00890fc0 desc;
+            desc.mSource = 3;
+            desc.mX = (int)mfEffectX;
+            desc.mY = (int)mfEffectY;
+            desc.mBaseR = mEffectBaseColor.r;
+            desc.mBaseG = mEffectBaseColor.g;
+            desc.mBaseB = mEffectBaseColor.b;
+            desc.mHighlightR = mEffectHighlightColor.r;
+            desc.mHighlightG = mEffectHighlightColor.g;
+            desc.mHighlightB = mEffectHighlightColor.b;
+            if (desc.mX < 0)
+                desc.mX = 0;
+            else if (desc.mX > 2)
+                desc.mX = 2;
+            if (desc.mY < 0)
+                desc.mY = 0;
+            else if (desc.mY > 2)
+                desc.mY = 2;
+            T2K_CreateBorderedCharacter((T2KObj*)mpT2K, (TVEffect*)&desc);
+            break;
+        }
+    }
+
+    // The effects write four bytes a pixel.
+    if (mpT2K->mRowBytes == mpT2K->mWidth)
+        mpT2K->mRowBytes *= 4;
 }
 
 // @ 0x00891190
@@ -721,6 +827,130 @@ bool Panel_s00891b10::OpenInternal(int size)
     char tmp[0x18];
     FUN_00886a10(mList100, 0, rect, FUN_00885d30(tmp, 0, &g_142ea54));
     return true;
+    }
+    return false;
+}
+
+// ---- 0x00891e10: the metrics cache of an outline font ----
+struct T2KGlyph_s00891e10 {
+    char  pad_000[0x64];
+    void* mpBaseAddr;                           // +0x064  the rendered bitmap
+    char  pad_068[0xd0 - 0x68];
+    int   mAdvanceX;                            // +0x0d0  16.16
+    char  pad_0d4[0xe0 - 0xd4];
+    int   mTop;                                 // +0x0e0  26.6
+    int   mLeft;                                // +0x0e4  26.6
+    char  pad_0e8[0x10c - 0xe8];
+    int   mWidth;                               // +0x10c
+    int   mHeight;                              // +0x110
+};
+extern "C" void T2K_RenderGlyph(T2KGlyph_s00891e10* t, int code, int xFracPenDelta, int yFracPenDelta, uint8_t greyScaleLevel,
+                                uint16_t cmd, int* pError);             // 0x008c1c30
+
+struct GlyphMetricsNode_s00891e10 {
+    uint16_t               mGlyphId;            // +0x00
+    EA::Text::GlyphMetrics mMetrics;            // +0x04
+    GlyphMetricsNode_s00891e10* mpNext;         // +0x18
+};
+struct GlyphMetricsPair_s00891e10 {
+    uint16_t               mGlyphId;
+    EA::Text::GlyphMetrics mMetrics;
+    GlyphMetricsPair_s00891e10(uint16_t glyphId, const EA::Text::GlyphMetrics& metrics) : mGlyphId(glyphId), mMetrics(metrics) {}
+};
+struct GlyphMetricsIterator_s00891e10 {
+    GlyphMetricsNode_s00891e10*  mpNode;
+    GlyphMetricsNode_s00891e10** mpBucket;
+};
+struct GlyphMetricsConstIterator_s00891e10 {
+    GlyphMetricsNode_s00891e10*  mpNode;
+    GlyphMetricsNode_s00891e10** mpBucket;
+    GlyphMetricsConstIterator_s00891e10(GlyphMetricsNode_s00891e10* pNode, GlyphMetricsNode_s00891e10** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    GlyphMetricsConstIterator_s00891e10(const GlyphMetricsIterator_s00891e10& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    bool operator!=(const GlyphMetricsConstIterator_s00891e10& x) const { return mpNode != x.mpNode; }
+};
+struct GlyphMetricsInsert_s00891e10 { GlyphMetricsNode_s00891e10* mpNode; GlyphMetricsNode_s00891e10** mpBucket; bool mbInserted; };
+struct FalseType_s00891e10 { bool mValue; FalseType_s00891e10() : mValue(false) {} };
+
+// eastl::hash_map<GlyphId, GlyphMetrics>
+struct GlyphMetricsMap_s00891e10 {
+    int                          mHash;          // +0x00
+    GlyphMetricsNode_s00891e10** mpBucketArray;  // +0x04
+    uint32_t                     mnBucketCount;  // +0x08
+
+    GlyphMetricsConstIterator_s00891e10 end() const { return GlyphMetricsConstIterator_s00891e10(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    GlyphMetricsIterator_s00891e10 find(const uint16_t& glyphId);
+    GlyphMetricsInsert_s00891e10 DoInsertValue(const GlyphMetricsPair_s00891e10& value, FalseType_s00891e10);   // 0x00886490
+};
+
+struct AutoCriticalSection_s00891e10 {
+    void* mpSection;
+    AutoCriticalSection_s00891e10(void* pSection) : mpSection(pSection) { EnterCriticalSection(mpSection); }
+    ~AutoCriticalSection_s00891e10() { LeaveCriticalSection(mpSection); }
+};
+
+struct OutlineFont_s00891e10 {
+    char  pad_000[0x28];
+    int   mMutex[6];                            // +0x028  CRITICAL_SECTION
+    char  pad_040[0xa0 - 0x40];
+    int   mSmooth;                              // +0x0a0
+    int   mEffect;                              // +0x0a4
+    char  pad_0a8[0x100 - 0xa8];
+    GlyphMetricsMap_s00891e10 mGlyphMetricsMap; // +0x100
+    char  pad_10c[0x14c - 0x10c];
+    int   mnRenderCount;                        // +0x14c
+    char  pad_150[0x15c - 0x150];
+    T2KGlyph_s00891e10* mpT2K;                  // +0x15c
+    int   mnError;                              // +0x160
+
+    bool GetGlyphMetrics(uint16_t glyphId, EA::Text::GlyphMetrics& glyphMetrics);
+};
+
+// The container's find, instantiated here as in retail (the linker keeps the copy at 0x00886430). The compiler has to
+// see its body: that is how it knows the glyph id's address does not escape and reuses the parameter's stack slot.
+__declspec(noinline) GlyphMetricsIterator_s00891e10 GlyphMetricsMap_s00891e10::find(const uint16_t& glyphId)
+{
+    const uint16_t key = glyphId;
+    const uint32_t n   = (uint32_t)key % mnBucketCount;
+    for (GlyphMetricsNode_s00891e10* pNode = mpBucketArray[n]; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mGlyphId) {
+            GlyphMetricsIterator_s00891e10 it = { pNode, mpBucketArray + n };
+            return it;
+        }
+    }
+    GlyphMetricsIterator_s00891e10 itEnd = { mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount };
+    return itEnd;
+}
+
+// @ 0x00891e10
+bool OutlineFont_s00891e10::GetGlyphMetrics(uint16_t glyphId, EA::Text::GlyphMetrics& glyphMetrics)
+{
+    AutoCriticalSection_s00891e10 lock(mMutex);
+
+    const GlyphMetricsConstIterator_s00891e10 it(mGlyphMetricsMap.find(glyphId));
+    if (it != mGlyphMetricsMap.end()) {
+        glyphMetrics = it.mpNode->mMetrics;
+        return true;
+    }
+
+    const uint8_t greyScaleLevel = (mSmooth == 1 || mEffect != 0) ? 3 : 0;
+    if (greyScaleLevel == 0) {
+        T2K_RenderGlyph(mpT2K, glyphId, 0, 0, 0, 0x8b, &mnError);
+        T2K_PurgeMemory((T2K*)mpT2K, 1, &mnError);
+    }
+    T2K_RenderGlyph(mpT2K, glyphId, 0, 0, greyScaleLevel, 0x8b, &mnError);
+    if (mEffect)
+        ((OutlineFont_s00890fc0*)this)->AddTextEffects();
+    mnRenderCount++;
+
+    if (mnError == 0 && mpT2K->mpBaseAddr) {
+        glyphMetrics.mfSizeX     = (float)mpT2K->mWidth;
+        glyphMetrics.mfSizeY     = (float)mpT2K->mHeight;
+        glyphMetrics.mfHBearingX = mpT2K->mLeft * (1 / 64.f);
+        glyphMetrics.mfHBearingY = mpT2K->mTop * (1 / 64.f);
+        glyphMetrics.mfHAdvanceX = mpT2K->mAdvanceX * (1 / 65536.f);
+        mGlyphMetricsMap.DoInsertValue(GlyphMetricsPair_s00891e10(glyphId, glyphMetrics), FalseType_s00891e10());
+        T2K_PurgeMemory((T2K*)mpT2K, 1, &mnError);
+        return true;
     }
     return false;
 }

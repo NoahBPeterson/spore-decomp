@@ -1,1 +1,0 @@
-00803e60  530  approximate Sub803e60: window-property sequence and callback reconciliation reconstructed from the decompile but some paths are not verified against the asm  Closer version, lifted by a tool (94% of its instructions): match/slices/s00803e60/s00803e60.cpp

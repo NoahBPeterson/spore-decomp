@@ -77,6 +77,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
 #include "cSPVector3.h"
+#include "cSPBoundingBox.h"
 #include <xmmintrin.h>
 #include <intrin.h>
 #include "EA/ResourceMan/DatabasePackedFile.h"
@@ -8639,7 +8640,7 @@ void __thiscall CCB_s00c0_ce80::d0c0(uint32_t modifierBit, bool enable)
 }
 
 // @ 0x00c0d1e0
-void __thiscall CCB_s00c0_ce80::d1e0(int param)
+__declspec(noinline) void __thiscall CCB_s00c0_ce80::d1e0(int param)
 {
     void* p = (void*)mAnimCreature.get();
     if (p != 0) ((cAnimatingCreature_s00a0_27a0*)p)->SetMode((const int*)param, 1);
@@ -15963,7 +15964,8 @@ void __cdecl FUN_00c10f80(void);   // 0x00c10f80  speed boost start
 namespace SP { void __cdecl AddSpeedBoost(void); }   // 0x00c10fc0  speed boost update
 namespace SP { void __cdecl RemoveSpeedBoost(void); }   // 0x00c11030  speed boost stop
 namespace SP { void __cdecl ManageSpeedBoost(void); }   // 0x00c11090  manage speed boost
-namespace SP { void __cdecl Update_AnimationTarget(void); }   // 0x00c19ee0  update animation target
+struct AnimationTarget_s00c19ee0;
+namespace SP { bool __cdecl Update_AnimationTarget(AnimationTarget_s00c19ee0* info); }   // 0x00c19ee0  update animation target
 struct cHitEvent;
 namespace SP { bool __cdecl UpdateAnimEventControl(cHitEvent* ev); }   // 0x00c1a270  set animation event control
 namespace SP { void __cdecl ApplyDamageOverTime(void); }   // 0x00c110e0  disable animation overlay
@@ -16676,6 +16678,146 @@ unsigned char __cdecl FUN_00c19b60(void** serializer, int name, void** list)
             operator delete[]((void*)nm);
     }
     return ok;
+}
+
+// ---- 0x00c19ee0: point a creature's current animation at what it is interacting with ----
+struct VObj;
+extern "C" void* FUN_00f19200(VObj* p) throw(...);          // 0x00f19200  cast to cSPCreatureBase
+extern "C" void* FUN_00b2a390(VObj* p) throw(...);          // 0x00b2a390  cast by 0xaeb336b4
+extern "C" void* FUN_00b18e00(VObj* p);                     // 0x00b18e00  cast to a spatial object
+extern "C" void* FUN_00b18700(VObj* p) throw(...);          // 0x00b18700  cast by 0x0116d858
+void* FUN_00b676e0(VObj* p);                                // 0x00b676e0  cast by 0x00ee02c7
+extern "C" void* FUN_00c0c340(VObj* p) throw(...);          // 0x00c0c340  cast by 0x070704db
+extern "C" void* FUN_00ae6760(VObj* p) throw(...);          // 0x00ae6760  cast by 0x0137e8e0
+rw::math::fpu::Vector3Template<float, 0>* FUN_00d9a4a0(rw::math::fpu::Vector3Template<float, 0>* out, void* creature,
+                                                       void* object);   // 0x00d9a4a0
+
+struct Op_s00c3_e790 { void* Mc3e790(); };                  // 0x00c3e790  the object's animated creature
+
+static __forceinline cSPVector3 Scale_s00c19ee0(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline cSPVector3 Add_s00c19ee0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+struct Object_s00c19ee0 {
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual void* Cast(uint32_t type);                      // +0x0c
+};
+struct Combatant_s00c19ee0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
+    virtual bool IsDead();                                  // +0x2c
+};
+struct SpatialObject_s00c19ee0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26();
+    virtual const cSPBoundingBox& GetBoundingBox(cSPBoundingBox& box);   // +0x6c
+    char pad_004[0x75 - 4];
+    bool mbValid;                                           // +0x75
+};
+
+struct AnimGoalView_s00c19ee0 { char pad_000[0xa0]; float mTimeRemaining; };   // +0xa0
+struct AnimCreature_s00c19ee0 {
+    char pad_000[0x184];
+    QueuedBlender* mpBlender;                               // +0x184
+    __forceinline AnimGoalView_s00c19ee0* FindGoal(int animId)
+    {
+        return (AnimGoalView_s00c19ee0*)FindGoalByHandle(mpBlender, animId);
+    }
+};
+struct Creature_s00c19ee0 {
+    char pad_000[0xb54];
+    AnimCreature_s00c19ee0* mpAnimCreature;                 // +0xb54
+    char pad_b58[0xb66 - 0xb58];
+    bool mbHasAnimTarget;                                   // +0xb66
+
+    __forceinline void TargetPosition(const cSPVector3& position) { ((CCB_s00c0_ce80*)this)->d1e0((int)&position); }
+    __forceinline void TargetBodyOf(Op_s00c3_e790* object, int part)
+    {
+        AnimCreature_s00c19ee0* const animCreature = mpAnimCreature;
+        if (animCreature)
+            ((F_a062a0*)animCreature)->f((int)object->Mc3e790(), part);
+    }
+};
+
+struct ObjectRef_s00c19ee0 {
+    Object_s00c19ee0* mpObject;
+    operator Object_s00c19ee0*() const { return mpObject; }
+};
+template <class T> static __forceinline T* Cast_s00c19ee0(const ObjectRef_s00c19ee0& ref, uint32_t type)
+{
+    return ref.mpObject ? (T*)ref.mpObject->Cast(type) : 0;
+}
+
+struct AnimationTarget_s00c19ee0 {
+    int                 mAnimId;                            // +0x00
+    int                 mState;                             // +0x04
+    int                 mBodyPart;                          // +0x08
+    int                 m0c;
+    cSPVector3          mPosition;                          // +0x10
+    char                pad_01c[0x3c - 0x1c];
+    ObjectRef_s00c19ee0 mCreature;                          // +0x3c
+    ObjectRef_s00c19ee0 mTarget;                            // +0x40
+};
+
+// @ 0x00c19ee0
+bool __cdecl SP::Update_AnimationTarget(AnimationTarget_s00c19ee0* info)
+{
+    if (info->mCreature) {
+        Creature_s00c19ee0* const creature = Cast_s00c19ee0<Creature_s00c19ee0>(info->mCreature, 0xce9f6639);
+        Combatant_s00c19ee0* const target = Cast_s00c19ee0<Combatant_s00c19ee0>(info->mTarget, 0x017f243b);
+
+        if (creature && (!target || !target->IsDead())) {
+            const int animId = info->mAnimId;
+            if (animId) {
+                if (((CCM_s00c0_ddb0*)creature)->e2c0(animId)) {
+                    AnimGoalView_s00c19ee0* const goal = creature->mpAnimCreature->FindGoal(animId);
+                    if (!goal || goal->mTimeRemaining != -1.0f)
+                        return false;
+                }
+
+                if (((CCM_s00c0_ddb0*)creature)->e070(animId)) {
+                    if (!target) {
+                        creature->TargetPosition(info->mPosition);
+                    } else {
+                        cSPCreatureBase_s00c1_7350* const targetCreature = (cSPCreatureBase_s00c1_7350*)FUN_00f19200((VObj*)target);
+                        Op_s00c3_e790* const targetAnimated = (Op_s00c3_e790*)FUN_00b2a390((VObj*)target);
+                        SpatialObject_s00c19ee0* const object = (SpatialObject_s00c19ee0*)FUN_00b18e00((VObj*)target);
+                        if (!object || !object->mbValid)
+                            return false;
+
+                        if (targetCreature) {
+                            if (info->mBodyPart == -1)
+                                info->mBodyPart = targetCreature->GetBodyPartIndex(2, 0);
+                            ((CCB_s00c0_ce80*)creature)->d200((int)targetCreature, info->mBodyPart);
+                        } else if (targetAnimated) {
+                            creature->TargetBodyOf(targetAnimated, info->mBodyPart);
+                        } else {
+                            void* const a = FUN_00b18700((VObj*)target);
+                            void* const b = FUN_00b676e0((VObj*)target);
+                            void* const c = FUN_00c0c340((VObj*)target);
+                            void* const d = FUN_00ae6760((VObj*)target);
+                            if (!a && !b && !c && !d) {
+                                cSPBoundingBox temp;
+                                const cSPBoundingBox& box = object->GetBoundingBox(temp);
+                                const cSPVector3 center = Scale_s00c19ee0(Add_s00c19ee0(box.mMin, box.mMax), 0.5f);
+                                creature->TargetPosition(center);
+                            } else {
+                                cSPVector3 point;
+                                FUN_00d9a4a0(&point, creature, object);
+                                creature->TargetPosition(point);
+                            }
+                        }
+                    }
+                    info->mState = 1;
+                    creature->mbHasAnimTarget = true;
+                }
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // 0x00c1a270: byte-exact, moved from match/slices/s00c1a270/s00c1a270.cpp.

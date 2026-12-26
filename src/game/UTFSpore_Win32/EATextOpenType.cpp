@@ -372,30 +372,47 @@ public:
     bool ReadFeatureList(OTFFeatureList* pList, uint32_t nOffset);  // 0x0089fb80
 };
 
-struct OTFBuiltLookup
+// A four-character OpenType tag. Comparing two takes both by value, as retail does.
+struct OTFTagStruct
 {
-    uint32_t  mLookupIndex;       // +0x00
-    uint32_t  mPad04;             // +0x04
-    uint16_t  mSubTableCount;     // +0x08
-    uint16_t  mPad0a;             // +0x0a
-    uint16_t* mpSubTableIndices;  // +0x0c
+    uint32_t mOTFTag;   // +0x00
+
+    OTFTagStruct(uint32_t nTag = 0) : mOTFTag(nTag) {}
+    OTFTagStruct(const OTFTagStruct& tag) : mOTFTag(tag.mOTFTag) {}
+};
+__forceinline bool operator==(OTFTagStruct a, OTFTagStruct b) { return a.mOTFTag == b.mOTFTag; }
+
+struct OTFLookupPtrVector
+{
+    const OTFLookupEntry** mpBegin;     // +0x00
+    const OTFLookupEntry** mpEnd;       // +0x04
+    const OTFLookupEntry** mpCapacity;  // +0x08
+
+    void DoInsertValue(const OTFLookupEntry** pPosition, const OTFLookupEntry* const& value);   // 0x00899480
+
+    const OTFLookupEntry** erase(const OTFLookupEntry** pFirst, const OTFLookupEntry** pLast)
+    {
+        memcpy(pFirst, pLast, (size_t)((char*)mpEnd - (char*)pLast));
+        mpEnd -= (pLast - pFirst);
+        return pFirst;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const OTFLookupEntry* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) const OTFLookupEntry*(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
 
-struct OTFPointerVector
-{
-    uint32_t* mpBegin;     // +0x00
-    uint32_t* mpEnd;       // +0x04
-    uint32_t* mpCapacity;  // +0x08
-
-    void Insert(uint32_t* pPosition, const uint32_t& value);   // 0x00899480
-};
-
+// A requested feature and the lookups found for it.
 struct OTFFeatureLookup
 {
-    uint32_t         mLookupIndex;   // +0x00
-    uint32_t         mPad04;         // +0x04
-    OTFPointerVector mSubTableRefs;  // +0x08
-    uint8_t          mPad14[0x4c];   // +0x14
+    OTFTagStruct       mFeatureTag;    // +0x00
+    uint32_t           mPad04;         // +0x04
+    OTFLookupPtrVector mLookupArray;   // +0x08
+    uint8_t            mPad14[0x4c];   // +0x14
 };
 
 struct OTFFeatureLookupVector
@@ -403,6 +420,9 @@ struct OTFFeatureLookupVector
     OTFFeatureLookup* mpBegin;     // +0x00
     OTFFeatureLookup* mpEnd;       // +0x04
     OTFFeatureLookup* mpCapacity;  // +0x08
+
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    OTFFeatureLookup& operator[](uint32_t i) { return mpBegin[i]; }
 };
 
 class OTFGsubGpos
@@ -410,9 +430,8 @@ class OTFGsubGpos
 public:
     uint8_t         mPad00[0x0c];    // +0x00
     OTFScriptList   mScriptList;     // +0x0c
-    OTFBuiltLookup* mpLookupArray;   // +0x18
-    uint8_t         mPad1c[4];       // +0x1c
-    uint8_t*        mpSubTableBase;  // +0x20
+    OTFFeatureList  mFeatureList;    // +0x14
+    OTFLookupList   mLookupList;     // +0x1c
     uint8_t         mPad24[0x10];    // +0x24
     uint32_t        mTableBase;      // +0x34
 
@@ -1039,68 +1058,25 @@ void OTFWordVector::Insert(uint16_t* pPosition, uint32_t nCount, const uint16_t&
 void EA::Text::OTFGsubGpos::BuildFeatureLookup(uint32_t* pScriptTag, uint32_t* pLangSysTag,
                                                OTFFeatureLookupVector* pVector)
 {
-  OTFLangSys* const pLangSys = mScriptList.GetLangSys(pScriptTag, pLangSysTag, false);
+    const OTFLangSys* const pLangSys = mScriptList.GetLangSys(pScriptTag, pLangSysTag, false);
 
-  uint32_t nRemaining =
-      (uint32_t)((uintptr_t)pVector->mpEnd - (uintptr_t)pVector->mpBegin) / 0x60;
-  if (nRemaining == 0)
-    return;
-
-  uint32_t nReqOffset = 0;
-  do
-  {
-    OTFFeatureLookup* const pReq =
-        (OTFFeatureLookup*)((uint8_t*)pVector->mpBegin + nReqOffset);
-
-    uint32_t nIndex = 0;
-    if (pLangSys->mFeatureIndexCount != 0)
+    for (uint32_t i = 0, iEnd = pVector->size(); i < iEnd; ++i)
     {
-      const uint16_t* pFeatureIndex = pLangSys->mpFeatureIndexArray;
-      do
-      {
-        const OTFBuiltLookup* const pLookup =
-            (OTFBuiltLookup*)((uint8_t*)mpLookupArray + (uint32_t)*pFeatureIndex * 0x10);
+        OTFFeatureLookup& request = (*pVector)[i];
 
-        if (pLookup->mLookupIndex == pReq->mLookupIndex)
+        for (uint32_t j = 0; j < pLangSys->mFeatureIndexCount; ++j)
         {
-          uint32_t* const pBegin = pReq->mSubTableRefs.mpBegin;
-          uint32_t* const pEnd   = pReq->mSubTableRefs.mpEnd;
-          memcpy(pBegin, pEnd, (size_t)((uintptr_t)pEnd - (uintptr_t)pEnd));
-          pReq->mSubTableRefs.mpEnd = pEnd - (pEnd - pBegin);
+            const OTFFeatureRecord& feature = mFeatureList.mpFeatureArray[pLangSys->mpFeatureIndexArray[j]];
 
-          uint32_t nSub = 0;
-          if (pLookup->mSubTableCount != 0)
-          {
-            do
+            if (OTFTagStruct(feature.mFeatureTag) == request.mFeatureTag)
             {
-              uint32_t* const pSlot = pReq->mSubTableRefs.mpEnd;
-              const uint32_t  nValue =
-                  (uint32_t)((uintptr_t)mpSubTableBase
-                             + (uint32_t)pLookup->mpSubTableIndices[nSub] * 0x10);
-
-              if (pSlot < pReq->mSubTableRefs.mpCapacity)
-              {
-                pReq->mSubTableRefs.mpEnd = pSlot + 1;
-                if (pSlot != 0)
-                  *pSlot = nValue;
-              }
-              else
-                pReq->mSubTableRefs.Insert(pSlot, nValue);
-
-              ++nSub;
-            } while (nSub < pLookup->mSubTableCount);
-          }
-          break;
+                request.mLookupArray.clear();
+                for (uint32_t k = 0; k < feature.mLookupIndexCount; ++k)
+                    request.mLookupArray.push_back(&mLookupList.mpLookupArray[feature.mpLookupIndexArray[k]]);
+                break;
+            }
         }
-
-        ++nIndex;
-        ++pFeatureIndex;
-      } while (nIndex < pLangSys->mFeatureIndexCount);
     }
-
-    nReqOffset += 0x60;
-    --nRemaining;
-  } while (nRemaining != 0);
 }
 
 // @ 0x008a12f0
