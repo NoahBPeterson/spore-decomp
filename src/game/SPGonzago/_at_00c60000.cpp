@@ -307,7 +307,7 @@ struct Mission {
     void  FUN_00c61e20(int msg, int arg);
     char  FUN_00c61e80(int msg, int out);
     void* FUN_00c61f20();
-    int   FUN_00c620c0(int tag);
+    bool  FUN_00c620c0(int tag);
     void  FUN_00c62100();
     void  FUN_00c62180(int* a, int* b);
     char  FUN_00c62200();
@@ -1857,7 +1857,7 @@ void* Mission::FUN_00c61f20()
 }
 
 // @ 0x00c620c0
-int Mission::FUN_00c620c0(int tag)
+bool Mission::FUN_00c620c0(int tag)
 {
     int id = *(int*)((char*)this + 0x1f4);
     switch (id) {
@@ -1866,7 +1866,7 @@ int Mission::FUN_00c620c0(int tag)
     case 0x7ecbe6f5:
         return tag == 0x7ecbe6f5;
     }
-    return id & 0xffffff00;
+    return false;
 }
 
 // @ 0x00c62100
@@ -1917,51 +1917,41 @@ char Mission::FUN_00c62200()
 void Mission::FUN_00c62250(int msg, int arg)
 {
     if (msg == (int)0xf46092c1 && *(int*)((char*)this + 0x1bc) == 0) {
-        int v1 = *(int*)(arg + 8);
-        void* v2 = *(void**)(arg + 0x28);
-        void* v3 = *(void**)(arg + 0x10);
-        char ok = 1;
+        bool succeeded = *(int*)(arg + 8) != 0;
+        int planetID = *(int*)(arg + 0x28);
+        int targetType = *(int*)(arg + 0x10);
+        bool targetIsForeign = true;
         if (*(int*)((char*)this + 0x44) == (int)0xdec64aa7) {
-            void* p = ((Mission*)SP::StarManager())->FUN_00ba6dc0((int)v2);
-            if (p != 0) {
-                void* av = ((Mission*)p)->FUN_00b8de30();
-                av = ((SP::cGameNounManager*)av)->GetAvatar();
-                int pid = (int)SP::GetPlayerEmpireID();
-                ok = (av != (void*)pid);
+            void* planet = (void*)((BannerList*)SP::StarManager())->FUN_00ba6dc0(planetID);
+            if (planet != 0) {
+                targetIsForeign = ((SP::cGameNounManager*)((Mission*)planet)->FUN_00b8de30())->GetAvatar() != (void*)SP::GetPlayerEmpireID();
             }
         }
-        if (((Mission*)((char*)this - 0x34))->FUN_00c620c0((int)v3) && ok) {
-            if (v1 == 0)
-                *(uint8*)((char*)this + 0x1c9) = 1;
+        if (((Mission*)((char*)this - 0x34))->FUN_00c620c0(targetType) && targetIsForeign) {
+            if (succeeded)
+                *(bool*)((char*)this + 0x1c8) = true;
             else
-                *(uint8*)((char*)this + 0x1c8) = 1;
+                *(bool*)((char*)this + 0x1c9) = true;
         }
         bool doUpdate = false;
         switch (*(int*)((char*)this + 0x1c4)) {
         case 0x2a99c94f:
-            if (*(uint8*)((char*)this + 0x1c8))
-                doUpdate = true;
-            break;
-        case 0x8f063c70:
-            if (*(uint8*)((char*)this + 0x1c8) || *(uint8*)((char*)this + 0x1c9))
-                doUpdate = true;
+            doUpdate = *(bool*)((char*)this + 0x1c8);
             break;
         case 0x31e0a061:
-            if (*(uint8*)((char*)this + 0x1c9))
-                doUpdate = true;
+            doUpdate = *(bool*)((char*)this + 0x1c9);
+            break;
+        case 0x8f063c70:
+            doUpdate = *(bool*)((char*)this + 0x1c8) || *(bool*)((char*)this + 0x1c9);
             break;
         case 0x52f6f862:
-            if (*(uint8*)((char*)this + 0x1c8) && *(uint8*)((char*)this + 0x1c9))
-                doUpdate = true;
+            doUpdate = *(bool*)((char*)this + 0x1c8) && *(bool*)((char*)this + 0x1c9);
             break;
         }
-        if (doUpdate) {
+        if (doUpdate)
             ((Mission*)((char*)this - 0x34))->FUN_00c62100();
-            this->FUN_00c4a6b0(msg, arg);
-            return;
-        }
     }
-    this->FUN_00c4a6b0(msg, arg);
+    FUN_00c4a6b0(msg, arg);
 }
 
 // @ 0x00c62370

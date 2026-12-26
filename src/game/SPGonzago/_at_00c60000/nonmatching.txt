@@ -20,6 +20,5 @@
 00c64f00 ~300 other: the matrix block rotates the facing and up vectors with the products in a different order and register assignment than retail; the call and its arguments are the same
 00c650d0 777 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast: schedule: whole function written (copy in to out, optional QueryPerformanceCounter deadline check, quaternion-rotated plane normals tested against the input vector, mHit/limit-zeroing/SetTimeLimit tail); still 748 vs 777 bytes: matrix temporaries are scheduled and spilled differently (frame 0x38 vs 0x3c), the 64-bit deadline compare emits jg/jl instead of retails js/jg and stores the diff high word back, the rotated vector is not kept in locals across the loop, and the quick check reports DIFFERS (emulator) on 5/13 inputs so equivalence is unproven.
 00c69300 0 other: moved from match/slices/s00c69420/s00c69420.cpp
-00c62250  227  complete; difftest FAIL (first mismatch: edx clobbered, original leaves it untouched). large message handler; branch/call ordering and scratch-register usage differ.; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00c64880  0  other: restored from match/slices/s00c63a60/s00c63a60.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c67560  0  other: restored from match/slices/s00c67560/s00c67560_g7.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
