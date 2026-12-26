@@ -188,7 +188,6 @@ class cSPUISocialRainbow : public IWinProc, public IViewBehavior, public IViewBe
         kStatePartial = 3,
     };
 
-    void F0e31670();                                           // 0x00e31670
     void SetCurrent(int i, float t);                           // 0x00e319d0
     double Ratio(int i);                                       // 0x00e31a30
     bool HasAnim(int i, char flag);                            // 0x00e31aa0
@@ -412,10 +411,103 @@ void* sGetWindowImage(void* window)
     return 0;
 }
 
-// @ 0x00e31670
-void cSPUISocialRainbow::F0e31670(void)
+// The card view (src/game/SPGonzago/_at_00e30000.cpp has the rest of it), as its loading sees it.
+struct CardViewRef {                                              // EA::AutoRefCount of a window or a window's part
+    IWindow* mpObject;
+    __forceinline void Set(IWindow* object)
+    {
+        IWindow* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct CardViewLayoutRef {                                        // EA::AutoRefCount<cSPUILayout>
+    cSPUILayout* mpObject;
+    __forceinline void Set(cSPUILayout* layout)
+    {
+        cSPUILayout* const old = mpObject;
+        if (layout != old) {
+            if (layout)
+                layout->AddRef();
+            mpObject = layout;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct CardViewArea {
+    float mLeft, mTop, mRight, mBottom;
+    __forceinline CardViewArea& operator=(const CardViewArea& area)
+    {
+        mLeft = area.mLeft;
+        mTop = area.mTop;
+        mRight = area.mRight;
+        mBottom = area.mBottom;
+        return *this;
+    }
+};
+struct CardView {
+    void*             mVtables[3];
+    CardViewLayoutRef mpLayout;                                   // +0x0c
+    char              mPad10[0x6c - 0x10];
+    CardViewArea      mArea;                                      // +0x6c
+    char              mPad7c[4];
+    CardViewRef       mWindows[7];                                // +0x80
+    CardViewRef       mpFirstText;                                // +0x9c
+    CardViewRef       mpSecondText;                               // +0xa0
+    CardViewRef       mpLastWindow;                               // +0xa4
+
+    __forceinline IWindow* Find(uint id) { return mpLayout.mpObject->FindWindowByID(id, true); }
+    __forceinline IWindow* FindText(uint id)
+    {
+        IWindow* const window = Find(id);
+        return window ? (IWindow*)((void* (__thiscall*)(void*, u32))VT(window)[0x0c / 4])(window, 0x105a93d) : 0;
+    }
+    void hide();                                                  // 0x00e31550
+    void Load();
+};
+
+static __forceinline void CoverMainWindow(IWindow* window)
 {
-    /* large frame update; not reconstructed */
+    CardViewArea screen;
+    typedef void (__thiscall* Setter)(IWindow*, const void*);
+    Setter& set = *(Setter*)(*(char**)window + 0x6c);
+    set(window, SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&screen));
+}
+
+// @ 0x00e31670
+// Loads the card's layout the first time, finds its windows and hides them.
+void CardView::Load()
+{
+    if (!mpLayout.mpObject) {
+        mpLayout.Set(new ("Simulator", 0, 0, 0, 0) cSPUILayout);
+        mpLayout.mpObject->Init(EA::ResourceMan::Key(0xeb1b600f, 0x510a95b, 0x40464100), true, 0x3f608b3e);
+    }
+    mWindows[0].Set(Find(0x95481abb));
+    mWindows[1].Set(Find(0x75481ad7));
+    mWindows[2].Set(Find(0xb5481ae1));
+    mWindows[3].Set(Find(0xb5481aea));
+    mWindows[4].Set(Find(0x55481af3));
+    mWindows[5].Set(Find(0xb5481b0b));
+    mWindows[6].Set(Find(0xd5481b15));
+    mpFirstText.Set(FindText(0xb5481b68));
+    mpSecondText.Set(FindText(0xd5481b5f));
+    mpLastWindow.Set(Find(0xd5481b72));
+
+    const CardViewArea& area = *(const CardViewArea*)&mWindows[5].mpObject->GetPhysicalArea();
+    CardViewArea* __restrict const to = &mArea;
+    to->mLeft = area.mLeft;
+    to->mTop = area.mTop;
+    to->mRight = area.mRight;
+    to->mBottom = area.mBottom;
+    CoverMainWindow(mWindows[0].mpObject);
+    mWindows[0].mpObject->InvalidateLayout();
+    hide();
 }
 
 // @ 0x00e319d0

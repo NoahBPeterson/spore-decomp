@@ -1,1 +1,0 @@
-00e31670  2  other: lifted by a tool, never hand-edited: complete, shares 99% of its instructions with the original (852 bytes, original 854); flags /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
