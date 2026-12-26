@@ -943,9 +943,10 @@ void SP::Audio::cPlayerCityMusic::FUN_00eac530()
         ReadFloat(mp11c, 0x298a6aff, m160.m24);
         ReadUInt (mp11c, 0xb6878619, m118);
         ReadBool (mp11c, 0xc125ef88, m120);
+        SP::cPropertyList* props;
         m121 = ReadFloat(mp11c, 0x66ef9aba, m138)
             && ReadFloat(mp11c, 0xe4dd1818, m13c)
-            && SP::GetFloatProperty(mp11c, 0x0cd928a9, m140);
+            && SP::GetFloatProperty((props = mp11c), 0x0cd928a9, m140);
         if (m121) {
             ReadFloat(mp11c, 0x7d383db4, m144);
             ReadFloat(mp11c, 0x61709942, m148);
