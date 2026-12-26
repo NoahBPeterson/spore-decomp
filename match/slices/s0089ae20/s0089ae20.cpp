@@ -8,6 +8,8 @@
 // hidden pointer that cl places in a dead argument slot) plus an uninitialised trait tag.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 
 struct Rec16 {
     unsigned int m0;
@@ -114,6 +116,7 @@ void __cdecl AddSpanToSpanList(const Span& span, SpanList& list)
         if (existing.mEnd + 0.2f > span.mStart && span.mEnd + 0.2f > existing.mStart) {
             existing.mStart = SpanMin(existing.mStart, span.mStart);
             existing.mEnd = SpanMax(existing.mEnd, span.mEnd);
+            _ReadWriteBarrier();
             SpanNode* pDead = pNode->mpNext->mpPrev;
             pDead->mpPrev->mpNext = pDead->mpNext;
             pDead->mpNext->mpPrev = pDead->mpPrev;
