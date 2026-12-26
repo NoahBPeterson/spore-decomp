@@ -12,6 +12,7 @@
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cViewer.h"
 namespace SP {
@@ -173,9 +174,8 @@ struct tLerpVector3 {
 };
 }
 struct cSPMatrix3_s007d_a2d0 : rw::math::fpu::Matrix33Template_s007d_a2d0 {};   // size 0x24
-// The same transform, under the names that the files defining its other methods give it.
+// The same transform as cSPTransform, under the names that the files defining its other methods give it.
 struct Matrix3_s005b_5110;
-struct Transform { void RotateY(float angle); };   // 0x004099b0, SPEditorBaker.cpp
 struct MatX { void Rotate(float angle); };         // 0x006b9050, _at_006b0000.cpp
 struct cTransform {
     uint16_t mFlags;                 // +0x0
@@ -582,7 +582,7 @@ void SP::cMouseCameraController_s007d_a2d0::ApplyMotion(int mode, float a, float
             // Move the subject in the plane of the screen.
             cTransform camera;
             camera.PreRotate((const Matrix3_s005b_5110&)mCameraBaseOrientation);
-            ((Transform&)camera).RotateY(-mCameraTheta.mCurrent);
+            ((cSPTransform&)camera).PreRotateY(-mCameraTheta.mCurrent);
             camera.PreRotateX(mCameraPhi.mCurrent);
             ((MatX&)camera).Rotate(mCameraRoll.mCurrent);
             const cSPVector3& up = ScaledRow(camera.mRotation.m + 6, panY);
@@ -643,7 +643,7 @@ void SP::cMouseCameraController_s007d_a2d0::BuildTransform(cTransform* out)
         mCamOffset.mCurrent.z = mCameraMaxZoomDistance;
 
     out->PreRotate((const Matrix3_s005b_5110&)mCameraBaseOrientation);
-    ((Transform*)out)->RotateY(-mCameraTheta.mCurrent);
+    ((cSPTransform*)out)->PreRotateY(-mCameraTheta.mCurrent);
     out->PreRotateX(mCameraPhi.mCurrent);
     ((MatX*)out)->Rotate(mCameraRoll.mCurrent);
     const cSPVector3& offset = cSPVector3(mCamOffset.mCurrent.x, -mCamOffset.mCurrent.z, -mCamOffset.mCurrent.y);
