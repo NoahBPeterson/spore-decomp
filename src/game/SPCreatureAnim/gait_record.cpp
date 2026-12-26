@@ -2460,8 +2460,8 @@ void GaitBlockCommand::AddGait(EA::ArgScript::cArguments* arg)
     case 0: {
         const char* const* a = arg->MainArguments(6);
         for (int i = 0; i < 3; ++i)
-            for (int j = 0; j < 2; ++j, ++a)
-                (&hC->current->a.s[i].a)[j] = mParser->ParseFloat(*a);
+            for (int j = 0; j < 2; ++j)
+                (&hC->current->a.s[i].a)[j] = mParser->ParseFloat(a[i * 2 + j]);
         _ReadWriteBarrier();
         hC->current->gait.a.push_back(hC->current->a);
         break;
@@ -2469,8 +2469,8 @@ void GaitBlockCommand::AddGait(EA::ArgScript::cArguments* arg)
     case 1: {
         const char* const* a = arg->MainArguments(8);
         for (int i = 0; i < 4; ++i)
-            for (int j = 0; j < 2; ++j, ++a)
-                (&hC->current->b.s[i].a)[j] = mParser->ParseFloat(*a);
+            for (int j = 0; j < 2; ++j)
+                (&hC->current->b.s[i].a)[j] = mParser->ParseFloat(a[i * 2 + j]);
         hC->current->gait.b.push_back(hC->current->b);
         break;
     }
