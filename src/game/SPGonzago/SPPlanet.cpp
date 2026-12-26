@@ -53,6 +53,7 @@ extern "C" char g_145c748[];
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/VectorOperators.h"
+#include "SPGonzago/StandInCallees.h"
 #include "EA/AutoRefCount.h"
 namespace EA { namespace UTFWinControls { class IWinText; } }
 template<> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);   // 0x00b5f950
@@ -7970,7 +7971,9 @@ struct FruitTransforms {                                  // vector of cSPTransf
     __forceinline void push_back(const ::cSPTransform& value)
     {
         if (mpEnd < mpCapacity) {
-            new ((void*)mpEnd++) ::cSPTransform(value);   // 0x0040ce80
+            ::cSPTransform* const slot = mpEnd++;
+            if (slot)
+                ((cSPTransform_s00e7_2430*)slot)->copyFrom((int)&value);
         } else {
             ((Record56Vector*)this)->DoInsertValue(mpEnd, value);
         }

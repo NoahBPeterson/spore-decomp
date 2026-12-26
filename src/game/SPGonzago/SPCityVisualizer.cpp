@@ -10175,9 +10175,6 @@ struct WaypointPath {                                      // eastl::vector<SP::
             ((Vec3c*)this)->DoInsertValue((T3c*)mpEnd, (const T3c&)waypoint);
     }
 };
-struct Vec3f;
-struct cSPCreatureBase_s00c1_bad0 { void MoveToPointAtSpeed(void* pMode, Vec3f* pPoint, float fStopDistance, float fSpeed); };   // 0x00c1c1d0
-namespace SP { struct cLocomotiveObject_s00c4_32e0 { void InsertUnique(uint32_t value); }; }   // 0x00c43fe0
 struct AnimalHerd { u8 mPad00[0x192]; bool mbInCity; };    // what 0x00c04590 returns; the flag's meaning is a guess
 static inline cSPVector3 Sum(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 

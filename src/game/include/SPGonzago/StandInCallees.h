@@ -51,5 +51,17 @@ struct cDefaultAoEArea {
     bool GetAim(V3* pos, Quat* orient);  // 0x00cb5e10
 };
 }
+struct cSPTransform_s00e7_2430 {         // SPBake/_at_00400000.cpp
+    int copyFrom(int source);            // 0x0040ce80, cSPTransform's copy constructor
+};
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {      // SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void* pMode, Vec3f* pPoint, float fStopDistance, float fSpeed);   // 0x00c1c1d0
+};
+namespace SP {
+struct cLocomotiveObject_s00c4_32e0 {    // SPGonzago/SPLocomotiveObject.cpp
+    void InsertUnique(uint32_t value);   // 0x00c43fe0
+};
+}
 
 #endif

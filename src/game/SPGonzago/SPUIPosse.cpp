@@ -4052,7 +4052,7 @@ static __forceinline float ElapsedSince(const float& start)
 // 0 at the start of each period, 2 in the middle
 static __forceinline float CosineWave(float time, float frequency)
 {
-    const float angle = time * frequency * 6.2831855f;
+    const float angle = time * frequency * 6.28318f;
     return 1.0f - cosf(angle);
 }
 static __forceinline float BlinkPhase(float time, float frequency) { return CosineWave(time, frequency) * 0.5f; }   // 0 to 1
