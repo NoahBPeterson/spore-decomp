@@ -7,6 +7,7 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?SetMaterialC@Mode@@QAEXPAX@Z  00b80b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?StopAudio@Layer@@QAEXXZ  00b80e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?DeleteInstance@Mode@@QAEPAU1@I@Z  00b80ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?DirectionToSurfacePosition@cPlanetModel_s00b8_15a0__match@SP@@QBEPAUcSPVector3@@PAU3@PBU3@@Z  00b815a0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b83620@cPlanetModel_s00b8_32d0@@QAEMHM@Z  00b83620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Reserve@U16Vec@@QAEXI@Z  00b849e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?UninitCopy1C@@YAPAUElem1C@@PBU1@0PAU1@@Z  00b850c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

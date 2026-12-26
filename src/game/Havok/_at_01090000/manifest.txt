@@ -1,4 +1,12 @@
 # source  symbol  va  flags
+../src/game/Havok/_at_01090000.cpp  ??0hkStabilizedBoxMotion@@QAE@ABUhkVector4_s0108_fb10@@0@Z  01090370  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?clone@hkStabilizedBoxMotionEx@@UBEPAVhkMotion_s0108_fb10@@XZ  01090390  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?calcMotorData@hkSpringDamperConstraintMotorEx@@UAEXABUhkConstraintMotorInput_s0108_fb10@@AAUhkConstraintMotorOutput_s0108_fb10@@@Z  01090810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?clone@hkSpringDamperConstraintMotorEx@@UBEPAVhkConstraintMotor_s0108_fb10@@XZ  010908c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?getInertiaWorld@hkSphereMotionEx@@UBEXAAVhkMatrix3_s0108_fb10@@@Z  01090910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?setInertiaLocal@hkSphereMotionEx@@UAEXABVhkMatrix3_s0108_fb10@@@Z  01090960  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?setInertiaInvLocal@hkSphereMotionEx@@UAEXABVhkMatrix3_s0108_fb10@@@Z  010909d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?getInertiaLocal@hkSphereMotionEx@@UBEXAAVhkMatrix3_s0108_fb10@@@Z  01090a20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?applyPointImpulse@hkSphereMotionEx_s0109_0a70@@UAEXABUhkVector4_s00ae_f610@@0@Z  01090a70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?applyAngularImpulse@hkSphereMotionEx_s0109_0a70@@UAEXABUhkVector4_s00ae_f610@@@Z  01090b50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?applyAngularImpulseScaled@hkSphereMotionEx_s0109_0a70@@UAEXMABUhkVector4_s00ae_f610@@@Z  01090ba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

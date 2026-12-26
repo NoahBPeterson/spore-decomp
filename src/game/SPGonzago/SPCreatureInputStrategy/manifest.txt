@@ -2,6 +2,7 @@
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d2f880@@YAXPAPAUIObjRef@@HHUObjPtr_d2f@@UcCmp7@@@Z  00d2f880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?Destroy@TargetOwner_s00d2ffa0@@QAEPAU1@I@Z  00d2ffa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d30830@@YAHPAX@Z  00d30830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?SpawnMovementGoalEffect@cCreatureModeInputStrategy_s00d3_0fb0@@QAEXPBUcSPVector3@@@Z  00d30fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?SetPickPriorities@@YGXH@Z  00d33ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?Sort@SP@@YAXPAUSortRef@1@0USortCompare@1@@Z  00d340d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?CleanUpCreatureHitBoxes@cCreatureModeInputStrategy@SP@@QAEXXZ  00d34230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

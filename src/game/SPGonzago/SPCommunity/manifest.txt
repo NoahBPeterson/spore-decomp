@@ -3,7 +3,9 @@
 ../src/game/SPGonzago/SPCommunity.cpp  ?FUN_00c005b0@@YIXPAX00@Z  00c005b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?FUN_00c00aa0@@YAHH@Z  00c00aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  _FUN_00c00ad0  00c00ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunity.cpp  ?NotifyAttack@cCommunity_s00c0_0b00@SP@@QAEXW4eAttackTrackingType@12@I@Z  00c00b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?DoInsertPoint@LaneRecVec@@QAEXPAULaneRec@@PBU2@@Z  00c01060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunity.cpp  ??0cCommunity_s00c0_11c0@@QAE@XZ  00c011c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?FUN_00c01310@Vec20@@QAEXXZ  00c01310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?Read_00c01ce0@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00c01ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?UpdateZone@ILaneObject@@QAEX_N@Z  00c01e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

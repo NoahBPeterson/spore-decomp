@@ -1,7 +1,6 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00da5900/s00da5900.cpp  ?FUN_00da5c80@@YA_NPAX@Z  00da5c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00da5900/s00da5900.cpp  ?FUN_00da5ca0@@YAMPAUcSPCreatureCitizen@@@Z  00da5ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00da5900/s00da5900.cpp  ?FUN_00da6090@@YA_KI@Z  00da6090  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00da5900/s00da5900.cpp  ?FUN_00da61e0@@YAXPAUcSPCreatureCitizen@@H@Z  00da61e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00da5900/s00da5900.cpp  ?FUN_00da6240@@YA_NPAUcSPCreatureCitizen@@II@Z  00da6240  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00da5900/s00da5900.cpp  ?FUN_00da6270@@YA_NPAUcSPCreatureCitizen@@H@Z  00da6270  /O2 /MD /Gy /TP /arch:SSE /fp:fast

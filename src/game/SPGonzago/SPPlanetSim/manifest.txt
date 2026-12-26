@@ -24,6 +24,7 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?Set@cSpatialSnapshot@SP@@QAEAAV12@PBUcVector3@2@HH@Z  00ff0df0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ??4cOrnamentDataA@@QAEAAU0@ABU0@@Z  00ff11c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ??4cOrnamentDataB@@QAEAAU0@ABU0@@Z  00ff1230  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?CopyOrnamentRange@@YAPAUcOrnamentDataA_s00ff_1290@@PAU1@00@Z  00ff1290  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?Release@Sim_s00ff_13c0@@QAEXXZ  00ff13c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?reserve@HandleVec@@QAEXI@Z  00ff1450  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?SetText40@cTextHolder@@QAEXPBUcWString@@@Z  00ff14f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -31,6 +32,7 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?reserve@OrnamentVector@@QAEXI@Z  00ff1530  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?insert@ElemVec@@QAEXPAUTElement@@ABU2@@Z  00ff1650  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?erase@?$vector@VcOrnamentData@SP@@Usp_vector_allocator@eastl@@@eastl@@QAEPAVcOrnamentData@SP@@PAV34@0@Z  00ff1840  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?insert@OrnamentVec@@QAEXPAUTElement_s00ff_18a0@@ABU2@@Z  00ff18a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?EraseCity@cCivData@@QAEXH@Z  00ff1fb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?EraseValue@cCivData@@QAEXH@Z  00ff1ff0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_00ff2d50@@YIXPAUcCitySummary@@PAXH0@Z  00ff2d50  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -44,6 +44,7 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce5d0@cBuilding@@QAEHXZ  00bce5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce5f0@cSpatialObject_s00bc_e1e0@@QAE_NI@Z  00bce5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce660@cBuilding@@QAEXPAX@Z  00bce660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?Read@cTurret_s00bc_e740@@QAE_NPAX@Z  00bce740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce8b0@cCommunity@@QAEXI@Z  00bce8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?SetOwnerCity1@cBuilding@@QAEXPAX@Z  00bce8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bce970@cBuilding@@QAEXXZ  00bce970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

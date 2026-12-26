@@ -6,6 +6,7 @@
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?GetProgressTextID@cSPMissionFetch@@QAEHXZ  00c52130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?GetUIMediumDescription@cSPMissionFetch@@QAEXPAX@Z  00c52160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?GetUILongDescription@cSPMissionFetch@@QAEXPAX@Z  00c521c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFetch.cpp  ?GetRewardFactor@cSPMissionFetch@@QAEMPAUSimCivObject_c7@@PB_N@Z  00c52280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?ReadDropOffFields@cSPMissionFetch@@QAEXXZ  00c52580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?IsHighlighted@cSPMissionFetch@@QAE_NXZ  00c52600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?FindVec3@@YAPAMPAM0PBM@Z  00c52d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

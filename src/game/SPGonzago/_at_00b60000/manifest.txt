@@ -26,6 +26,7 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  _FUN_00b6ba50  00b6ba50  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?RemoveUICtx@@YAXH@Z  00b6c200  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?RefreshUITooltips@@YAXXZ  00b6c280  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?ShowHealthBar@@YAPAUUICtx@@H@Z  00b6c2d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?UpdateUIContexts@@YAXM@Z  00b6c710  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6d160@@YAXHH@Z  00b6d160  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6e1e0@@YADH@Z  00b6e1e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

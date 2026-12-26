@@ -8,6 +8,7 @@
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?FUN_00fe4150@cSPBadgeManager@SP@@QBEII@Z  00fe4150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?GetReplacement@cSPBadgeManager@SP@@QBEII@Z  00fe41c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?FUN_00fe49a0@cSPBadgeManager@SP@@QBEXIAAUcWString@@@Z  00fe49a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBadgeManager.cpp  ??1cSPBadgeManager@SP@@UAE@XZ  00fe49e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?FUN_00fe54d0@cSPBadgeManager@SP@@QAEIPAVProperty@@@Z  00fe54d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?FUN_00fe5430@cSPBadgeManager@SP@@QAEXIH@Z  00fe5430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?GetBadgeImageKey@cSPBadgeManager@SP@@QAEPAUResourceKey@@PAU3@I@Z  00fe5520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
