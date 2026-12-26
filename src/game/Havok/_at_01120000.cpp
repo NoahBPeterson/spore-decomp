@@ -3285,6 +3285,10 @@ hkResult __cdecl hkInertiaTensorComputer::computeCylinderVolumeMassProperties(co
 // ===================================================================================================
 // slice s01126f80 (shape -> mass-properties walker, mouse-spring action, key-frame info)
 // ===================================================================================================
+struct hkCylinderShape_s00a0_ab60
+{
+	float getCylinderRadius();   // 0x00a0ab60, defined in SPCreatureAnim/SmallFunctions.cpp
+};
 namespace s01126f80 {
 class hkRotation_s010a6b50;
 
@@ -3318,7 +3322,7 @@ public:
 	void deallocateChunk(void* p, int nbytes, int memClass);   // 0x0107DB10
 	static hkThreadMemory_s01126f80& getInstance() { return *(hkThreadMemory_s01126f80*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 
-	inline void* allocateStack(int nbytesin)
+	__forceinline void* allocateStack(int nbytesin)
 	{
 		int actualBytes = (nbytesin + 16) & ~15;
 		char* p = m_stack.m_current;
@@ -3330,7 +3334,7 @@ public:
 		}
 		return onStackOverflow(actualBytes);
 	}
-	inline void deallocateStack(void* p)
+	__forceinline void deallocateStack(void* p)
 	{
 		m_stack.m_current = (char*)p;
 		if (p == m_stack.m_base)
@@ -3427,6 +3431,13 @@ public:
 	hkRotation_s01126f80 m_rotation;
 	hkVector4_s01126f80 m_translation;
 	void operator=(const hkTransform_s01126f80& t);                      // 0x01088410
+	__forceinline void copyFrom(const hkTransform_s01126f80& t)
+	{
+		m_rotation.m_col0.copyFrom(t.m_rotation.m_col0);
+		m_rotation.m_col1.copyFrom(t.m_rotation.m_col1);
+		m_rotation.m_col2.copyFrom(t.m_rotation.m_col2);
+		m_translation.copyFrom(t.m_translation);
+	}
 	void setMul(const hkTransform_s01126f80& a, const hkTransform_s01126f80& b);   // 0x01080EF0
 };
 
@@ -3460,13 +3471,18 @@ public:
 	static hkResult __cdecl computeVertexHullVolumeMassProperties(const hkReal* vertexIndices, int striding, int numVertices,
 	                                                              hkReal mass, hkMassProperties& result);                                   // 0x011252D0
 	static hkResult __cdecl computeTriangleSurfaceMassProperties(const hkVector4_s01126f80& v0, const hkVector4_s01126f80& v1, const hkVector4_s01126f80& v2,
-	                                                             hkReal thickness, hkReal mass, hkMassProperties& result);                  // 0x01125560
+	                                                             hkReal mass, hkReal surfaceThickness, hkMassProperties& result);                  // 0x01125560
 	static hkResult __cdecl computeCapsuleVolumeMassProperties(const hkVector4_s01126f80& startAxis, const hkVector4_s01126f80& endAxis,
 	                                                           hkReal radius, hkReal mass, hkMassProperties& result);                       // 0x01126100
 	static hkResult __cdecl computeCylinderVolumeMassProperties(const hkVector4_s01126f80& startAxis, const hkVector4_s01126f80& endAxis,
 	                                                            hkReal radius, hkReal mass, hkMassProperties& result);                      // 0x01126B40
 };
 
+// scoped stack memory of the calling thread
+static __forceinline void* hkAllocateStack_s01126f80(int numVertices)
+{
+	return hkThreadMemory_s01126f80::getInstance().allocateStack(numVertices * (int)sizeof(hkVector4_s01126f80));
+}
 // ---- shape stubs (retail 3.1 layouts, read off the disassembly) ----
 class hkReferencedObject_s01126f80
 {
@@ -3485,6 +3501,7 @@ public:
 	virtual void s4();
 	virtual void s5();
 	virtual void s6();
+	uint32_t m_userData;               // +8
 };
 
 // Convex shapes: slot 7 reports the vertex count through an out-parameter, slot 8 fills an aligned vertex buffer.
@@ -3523,31 +3540,27 @@ struct hkTriangleFields { uint32_t pad[3]; hkReal radius; hkReal v[3][4]; };
 struct hkCapsuleFields { uint32_t pad[3]; hkReal radius; hkReal v[2][4]; };
 struct hkCylinderShapeView
 {
-	uint32_t pad[4];
-	hkReal m_cylinderRadius;   // +0x10
-	uint32_t pad2[3];
+	uint32_t pad[8];
 	hkReal vertexA[4];         // +0x20
 	hkReal vertexB[4];         // +0x30
-	__forceinline hkReal getCylinderRadius() const { return m_cylinderRadius; }
 };
 struct hkMultiSphereFields
 {
 	uint32_t pad[3];
 	int m_numSpheres;          // +0xc
-	hkReal m_spheres[1][4];    // +0x10: x y z radius
+	hkVector4_s01126f80 m_spheres[1];   // +0x10: x y z radius
 };
 struct hkChild10Fields { uint32_t pad[4]; const hkShape_s01126f80* m_child; };         // convex-translate / type 0x16
-struct hkTranslateFields { uint32_t pad[4]; const hkShape_s01126f80* m_child; uint32_t pad2[2]; hkReal translation[4]; };   // +0x20
+struct hkTranslateFields { uint32_t pad[4]; const hkShape_s01126f80* m_child; uint32_t pad2[3]; hkReal translation[4]; };   // +0x20
 struct hkTransformFields10 { uint32_t pad[4]; const hkShape_s01126f80* m_child; uint32_t pad2[2]; hkTransform_s01126f80 m_transform; };
 struct hkTransformFields0c { uint32_t pad[3]; const hkShape_s01126f80* m_child; uint32_t pad2[4]; hkTransform_s01126f80 m_transform; };
 
-typedef uint32_t hkShapeBuffer[124];
+typedef __declspec(align(16)) char hkShapeBuffer[512];
 
 // @ 0x01126f80
 void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hkTransform_s01126f80* xform, hkMassProperties* result)
 {
 	hkMassProperties props;
-	hkTransform_s01126f80 composed;
 
 	switch (shape->getType())
 	{
@@ -3556,7 +3569,8 @@ void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hk
 		break;
 	case 7:
 	{
-		hkVector4_s01126f80 halfExtents = *(const hkVector4_s01126f80*)((const hkBoxFields*)shape)->halfExtents;
+		hkVector4_s01126f80 halfExtents;
+		halfExtents.copyFrom(*(const hkVector4_s01126f80*)((const hkBoxFields*)shape)->halfExtents);
 		hkInertiaTensorComputer::computeBoxVolumeMassProperties(halfExtents, 1.0f, props);
 		break;
 	}
@@ -3565,7 +3579,7 @@ void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hk
 		const hkConvexView* convex = (const hkConvexView*)shape;
 		int numVertices;
 		convex->getNumVertices(&numVertices);
-		void* mem = hkThreadMemory_s01126f80::getInstance().allocateStack(numVertices * 16);
+		void* const mem = hkAllocateStack_s01126f80(numVertices);
 		const hkReal* vertices = convex->getVertices(mem);
 		hkInertiaTensorComputer::computeVertexHullVolumeMassProperties(vertices, 16, numVertices, 1.0f, props);
 		hkThreadMemory_s01126f80::getInstance().deallocateStack(mem);
@@ -3574,10 +3588,13 @@ void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hk
 	case 6:
 	{
 		const hkTriangleFields* t = (const hkTriangleFields*)shape;
-		hkVector4_s01126f80 v0 = *(const hkVector4_s01126f80*)t->v[0];
-		hkVector4_s01126f80 v1 = *(const hkVector4_s01126f80*)t->v[1];
-		hkVector4_s01126f80 v2 = *(const hkVector4_s01126f80*)t->v[2];
-		hkInertiaTensorComputer::computeTriangleSurfaceMassProperties(v0, v1, v2, t->radius, 1.0f, props);
+		hkVector4_s01126f80 v0;
+		v0.copyFrom(*(const hkVector4_s01126f80*)t->v[0]);
+		hkVector4_s01126f80 v1;
+		v1.copyFrom(*(const hkVector4_s01126f80*)t->v[1]);
+		hkVector4_s01126f80 v2;
+		v2.copyFrom(*(const hkVector4_s01126f80*)t->v[2]);
+		hkInertiaTensorComputer::computeTriangleSurfaceMassProperties(v0, v1, v2, 1.0f, t->radius, props);
 		break;
 	}
 	case 0x16:
@@ -3588,7 +3605,8 @@ void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hk
 		const hkTranslateFields* tf = (const hkTranslateFields*)shape;
 		hkTransform_s01126f80 t;
 		t.m_rotation.setIdentity();
-		t.m_translation = *(const hkVector4_s01126f80*)tf->translation;
+		t.m_translation.copyFrom(*(const hkVector4_s01126f80*)tf->translation);
+		hkTransform_s01126f80 composed;
 		composed.setMul(*xform, t);
 		computeShapeMassProperties(tf->m_child, &composed, result);
 		return;
@@ -3596,6 +3614,7 @@ void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hk
 	case 0xf:
 	{
 		const hkTransformFields10* tf = (const hkTransformFields10*)shape;
+		hkTransform_s01126f80 composed;
 		composed.setMul(*xform, tf->m_transform);
 		computeShapeMassProperties(tf->m_child, &composed, result);
 		return;
@@ -3603,6 +3622,7 @@ void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hk
 	case 0x19:
 	{
 		const hkTransformFields0c* tf = (const hkTransformFields0c*)shape;
+		hkTransform_s01126f80 composed;
 		composed.setMul(*xform, tf->m_transform);
 		computeShapeMassProperties(tf->m_child, &composed, result);
 		return;
@@ -3612,9 +3632,11 @@ void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hk
 		const hkMultiSphereFields* ms = (const hkMultiSphereFields*)shape;
 		for (int i = 0; i < ms->m_numSpheres; i++)
 		{
-			hkTransform_s01126f80 t = *xform;
-			t.m_translation.setTransformedPos(t, *(const hkVector4_s01126f80*)ms->m_spheres[i]);
-			hkSphereShape sphere(ms->m_spheres[i][3]);
+			const hkVector4_s01126f80& center = ms->m_spheres[i];
+			hkTransform_s01126f80 t;
+			t.copyFrom(*xform);
+			t.m_translation.setTransformedPos(t, center);
+			hkSphereShape sphere(center.w);
 			computeShapeMassProperties(&sphere, &t, result);
 		}
 		return;
@@ -3653,7 +3675,7 @@ void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hk
 	{
 		const hkCylinderShapeView* c = (const hkCylinderShapeView*)shape;
 		hkInertiaTensorComputer::computeCylinderVolumeMassProperties(*(const hkVector4_s01126f80*)c->vertexA, *(const hkVector4_s01126f80*)c->vertexB,
-		                                                             c->getCylinderRadius(), 1.0f, props);
+		                                                             ((hkCylinderShape_s00a0_ab60*)shape)->getCylinderRadius(), 1.0f, props);
 		break;
 	}
 	case 0x17:
@@ -6517,58 +6539,86 @@ hkResult hkBinaryPackfileReader::loadEntireFile(hkStreamReader* reader)
     return HK_FAILURE;
 }
 
+// A local hkArray: allocates and frees its own buffer.
+template <typename T>
+class hkOwnedArray : public hkArray<T> { public:
+    __forceinline hkOwnedArray() { m_data = 0; m_size = 0; m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE_ADF0; }
+    __forceinline ~hkOwnedArray()
+    {
+        if ((m_capacityAndFlags & HK_ARRAY_DONT_DEALLOCATE_ADF0) == 0)
+            getThreadMemory()->deallocateChunk(m_data, (m_capacityAndFlags & HK_ARRAY_FLAG_MASK_ADF0) * (int)sizeof(T), 0x14);
+    }
+    static void* operator new(size_t sz) { return HK_MEMORY_AS(hkMemory)->allocateObject((int)sz, 0x14); }
+    __forceinline void reserve(int n)
+    {
+        const int capacity = m_capacityAndFlags & HK_ARRAY_FLAG_MASK_ADF0;
+        if (capacity < n)
+        {
+            const int doubled = capacity * 2;
+            hkArrayUtil_s0107::_reserveExactly(this, n < doubled ? doubled : n, (int)sizeof(T));
+        }
+    }
+    __forceinline void pushBackUnchecked(const T& t) { m_data[m_size] = t; ++m_size; }
+    __forceinline T& expandOne()
+    {
+        if (m_size == (m_capacityAndFlags & HK_ARRAY_FLAG_MASK_ADF0))
+            hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
+        return m_data[m_size++];
+    }
+};
+
+// the entries of the __classindex__ and __dataindex__ sections
+struct hkPackfileClassIndex { int m_section; int m_offset; };
+struct hkPackfileDataIndex { int m_section; int m_offset; int m_classIndex; };
+
 // @ 0x0112b110
 hkArray<hkVariant>& hkBinaryPackfileReader::getLoadedObjects()
 {
-    if (m_loadedObjects != 0)
-        return *m_loadedObjects;
-    hkArray<hkVariant>* out = (hkArray<hkVariant>*)HK_MEMORY_AS(hkMemory)->allocateObject(0xc, 0x14);
-    if (out) { out->m_data = 0; out->m_size = 0; out->m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE_ADF0; }
-    m_loadedObjects = out;
-    int classIndex = getSectionIndex("__classindex__");
-    int dataIndex = getSectionIndex("__dataindex__");
-    if (classIndex >= 0 && dataIndex >= 0) {
-        hkArray<void*> classes;
-        classes.m_data = 0; classes.m_size = 0; classes.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE_ADF0;
-        unsigned int numClasses = (unsigned int)m_sections[classIndex].m_endOffset >> 3;
-        if ((int)numClasses > 0)
-            hkArray_reserve(&classes, (int)numClasses, 4);
-        const int* cidx = (const int*)getSectionDataByIndex(classIndex, 0);
-        int i = 0;
-        while (i < (int)numClasses) {
-            if (cidx[i * 2] == -1) break;
-            void* k = getSectionDataByIndex(cidx[i * 2], cidx[i * 2 + 1]);
-            classes.m_data[classes.m_size] = k;
-            classes.m_size = classes.m_size + 1;
-            ++i;
-        }
-        if (m_header->m_fileVersion == 1) {
-            for (int c = 0; c < classes.m_size; ++c)
-                hkPackfileReader_convertClassVersion1Inplace((hkClass*)classes.m_data[c]);
-        }
-        unsigned int numObjects = (unsigned int)m_sections[dataIndex].m_endOffset / 12u;
-        int cap = out->m_capacityAndFlags & HK_ARRAY_FLAG_MASK_ADF0;
-        if (cap < (int)numObjects) {
-            int newCap = cap + cap;
-            if ((int)numObjects >= newCap) newCap = (int)numObjects;
-            hkArray_reserve(out, newCap, 8);
-        }
-        const int* obj = (const int*)getSectionDataByIndex(dataIndex, 0);
-        for (unsigned int n = numObjects; n != 0; --n, obj += 3) {
-            int sec = obj[0], off = obj[1], cls = obj[2];
-            if (sec != -1 && cls != -1) {
-                hkVariant v;
-                v.m_object = getSectionDataByIndex(sec, off);
-                v.m_class = (const hkClass*)classes.m_data[cls];
-                out->pushBack(v);
+    if (m_loadedObjects == 0)
+    {
+        hkOwnedArray<hkVariant>* loadedObjects = new hkOwnedArray<hkVariant>();
+        m_loadedObjects = loadedObjects;
+        const int classSection = getSectionIndex("__classindex__");
+        const int dataSection = getSectionIndex("__dataindex__");
+        if (classSection >= 0 && dataSection >= 0)
+        {
+            hkOwnedArray<hkClass*> classes;
+            {
+                const int numClasses = m_sections[classSection].m_endOffset / sizeof(hkPackfileClassIndex);
+                classes.reserve(numClasses);
+                const hkPackfileClassIndex* index = (const hkPackfileClassIndex*)getSectionDataByIndex(classSection, 0);
+                for (int i = 0; i < numClasses && index[i].m_section != -1; ++i)
+                    classes.pushBackUnchecked((hkClass*)getSectionDataByIndex(index[i].m_section, index[i].m_offset));
+            }
+            if (m_header->m_fileVersion == 1)
+            {
+                for (int c = 0; c < classes.m_size; ++c)
+                    hkPackfileReader_convertClassVersion1Inplace(classes.m_data[c]);
+            }
+            {
+                const int numObjects = m_sections[dataSection].m_endOffset / sizeof(hkPackfileDataIndex);
+                loadedObjects->reserve(numObjects);
+                const hkPackfileDataIndex* index = (const hkPackfileDataIndex*)getSectionDataByIndex(dataSection, 0);
+                for (int i = 0; i < numObjects; ++i)
+                {
+                    const int section = index[i].m_section;
+                    const int offset = index[i].m_offset;
+                    const int classIndex = index[i].m_classIndex;
+                    if (section != -1 && classIndex != -1)
+                    {
+                        hkVariant& object = loadedObjects->expandOne();
+                        object.m_object = getSectionDataByIndex(section, offset);
+                        object.m_class = classes.m_data[classIndex];
+                    }
+                }
+            }
+            {
+                hkStructureLayout layout;
+                hkPointerMapBase done;
+                for (int o = 0; o < loadedObjects->m_size; ++o)
+                    layout.computeMemberOffsetsInplace(loadedObjects->m_data[o].m_class, done);
             }
         }
-        hkStructureLayout layout;
-        hkPointerMapBase done;
-        for (int o = 0; o < out->m_size; ++o)
-            layout.computeMemberOffsetsInplace(out->m_data[o].m_class, done);
-        done.~hkPointerMapBase();
-        classes.quickFree(0x14);
     }
     return *m_loadedObjects;
 }
