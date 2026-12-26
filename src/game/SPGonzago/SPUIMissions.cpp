@@ -7404,3 +7404,7 @@ __forceinline void cUIMissionCardPanel_s00e1_d020::SetVisibleSlot(void* pMission
 __forceinline void cUIMissionCardPanel_s00e1_d020::SetTracked() { ((SP::cUIMissionButton*)this)->SetTracked(); }
 __forceinline void* cUIMissionCardPanelStub::Construct() { return ((cUIMissionCardPanel*)this)->Construct(); }
 __forceinline cUIMissionCardPanelBase::~cUIMissionCardPanelBase() { ((cUICard_s00e1_2f80*)this)->Teardown(); }
+
+// constant getter: mov eax, imm32; ret 4 (one stack arg, __stdcall)
+// @ 0x00e19cc0
+unsigned __stdcall FUN_0000e19cc0(int) { return 0x05ee1ee0u; }

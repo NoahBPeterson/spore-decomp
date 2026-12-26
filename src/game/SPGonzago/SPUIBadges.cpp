@@ -769,3 +769,7 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
     }
   }
 }
+
+// constant getter: mov eax, imm32; ret 4 (one stack arg, __stdcall)
+// @ 0x01062f20
+unsigned __stdcall FUN_0001062f20(int) { return 0xa3c81581u; }

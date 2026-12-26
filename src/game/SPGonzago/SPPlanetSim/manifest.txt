@@ -70,3 +70,5 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?fn289d0@@YA_NPAUISer@@PBDPAUObjD@@@Z  00f289d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  _fn28880  00f28880  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?Read@ScenarioClass@@QAE_NAAVcIObjectDatabaseIStream@SP@@@Z  00f27430  /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?Serialize_00ff0550@GO_00ff0550@@QAEXPAX@Z  00ff0550  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?Serialize_00ff0590@GO_00ff0590@@QAEXPAX@Z  00ff0590  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

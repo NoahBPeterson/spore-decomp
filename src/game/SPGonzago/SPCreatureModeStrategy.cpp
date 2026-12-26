@@ -12703,3 +12703,20 @@ extern const uint32_t kCreatureModeMessages[12] = {
     0x030c11c7u, 0x00f62defu, 0xd33b6aa2u, 0x533b6aa4u, 0x044f1189u, 0x04d9686fu,
     0x04f60b92u, 0x06555abcu, 0x06566531u, 0x051b93cdu, 0x0679c40du, 0x04471c60u };
 }
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_015829b8[];
+
+struct GO_00d2e300 {
+    void Serialize_00d2e300(void* stream);
+};
+
+// @ 0x00d2e300
+void GO_00d2e300::Serialize_00d2e300(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_015829b8, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}

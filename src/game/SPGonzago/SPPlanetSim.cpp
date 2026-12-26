@@ -3747,3 +3747,37 @@ bool F_01398420_3_4() { return true; }
 bool F_01398420_4_4() { return true; }
 Simulator::Attribute_s0139_6ef0 g_15b4e70[2];   // 0x015b4e70
 Simulator::Attribute_s0139_6ef0 g_15b5458[2];   // 0x015b5458
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15b5b68[];
+
+struct GO_00ff0550 {
+    void Serialize_00ff0550(void* stream);
+};
+
+// @ 0x00ff0550
+void GO_00ff0550::Serialize_00ff0550(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15b5b68, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15b5b68[];
+
+struct GO_00ff0590 {
+    void Serialize_00ff0590(void* stream);
+};
+
+// @ 0x00ff0590
+void GO_00ff0590::Serialize_00ff0590(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15b5b68, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+}

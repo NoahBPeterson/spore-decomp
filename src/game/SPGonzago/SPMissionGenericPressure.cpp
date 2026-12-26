@@ -530,3 +530,37 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
     return 3;
 }
 }  // namespace SP
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15761d0[];
+
+struct GO_00c561e0 {
+    void Serialize_00c561e0(void* stream);
+};
+
+// @ 0x00c561e0
+void GO_00c561e0::Serialize_00c561e0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15761d0, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15761d0[];
+
+struct GO_00c56220 {
+    void Serialize_00c56220(void* stream);
+};
+
+// @ 0x00c56220
+void GO_00c56220::Serialize_00c56220(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15761d0, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+}

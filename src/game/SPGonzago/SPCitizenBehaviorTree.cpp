@@ -4641,8 +4641,8 @@ bool __cdecl CaptureReaction_Activate(Simulator_cCreatureBase* pCitizen)
         request.m_f058 = 0.0f;
         request.m_n05C = 1;
         request.m_f060 = 2.0f;
-        request.m_f064 = 0.1f;
-        request.m_f068 = 3.40282e+38f;
+        request.m_f064 = 0.9f;
+        request.m_f068 = FLT_MAX;
         request.m_f06C = 0.0f;
         request.m_n070 = 0;
         pCitizen->m_spatial.RequestMove(&request);

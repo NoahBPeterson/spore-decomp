@@ -123,3 +123,20 @@ void __cdecl FUN_01329420(void)
 
 // globals this file uses, with the values the game starts with
 extern "C" { SimAttr g_156d2a8[9]; }  // 0x0156d2a8
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_156d500[];
+
+struct GO_00bc9a80 {
+    void Serialize_00bc9a80(void* stream);
+};
+
+// @ 0x00bc9a80
+void GO_00bc9a80::Serialize_00bc9a80(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_156d500, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}

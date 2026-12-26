@@ -50,3 +50,7 @@ bool __stdcall FUN_00ea42c0(const MatchParam* param, ParamVec* vec)
     vec->Insert(AsParam(SP::FunctionalMatch::DeclareParam(0x2dc9d1e, 0x4f684a4)));
   return matches;
 }
+
+// constant getter: mov eax, imm32; ret 4 (one stack arg, __stdcall)
+// @ 0x00ea42b0
+unsigned __stdcall FUN_0000ea42b0(int) { return 0x04f684a4u; }

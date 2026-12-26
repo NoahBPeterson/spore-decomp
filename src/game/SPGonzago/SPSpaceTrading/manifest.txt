@@ -62,3 +62,5 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103d380@@YA_NPAVItemStream_0103d380@SpaceTree_0103d380@@PAURBTree@@@Z  0103d380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?ConsiderBuyingRare@cSPSpaceTrading_s0103_c3a0@SP@@QAEXIPAU?$Vec@I@@@Z  0103d110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?ChooseNPCSpices@cSPSpaceTrading_s0103_c3a0@SP@@QAEXPAVcPlanetRef_s00b8_dae0@@_N@Z  0103ca40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?Serialize_01039860@GO_01039860@@QAEXPAX@Z  01039860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?Serialize_010398a0@GO_010398a0@@QAEXPAX@Z  010398a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

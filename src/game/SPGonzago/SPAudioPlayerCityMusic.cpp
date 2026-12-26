@@ -3720,3 +3720,20 @@ inline void* operator new(unsigned int, void* p) { return p; }   // placement ne
 
 // @ 0x00eaf3d0
 template ResMusic* eastl::uninitialized_copy_ptr<ResMusic>(ResMusic*, ResMusic*, ResMusic*);
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15a9198[];
+
+struct GO_00eacd10 {
+    void Serialize_00eacd10(void* stream);
+};
+
+// @ 0x00eacd10
+void GO_00eacd10::Serialize_00eacd10(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15a9198, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}

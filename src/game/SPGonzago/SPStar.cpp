@@ -1062,3 +1062,20 @@ void InitAttributeTable()
         gAttributeTable[5] = d;
     }
 }
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_157a828[];
+
+struct GO_00c8b3a0 {
+    void Serialize_00c8b3a0(void* stream);
+};
+
+// @ 0x00c8b3a0
+void GO_00c8b3a0::Serialize_00c8b3a0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_157a828, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}

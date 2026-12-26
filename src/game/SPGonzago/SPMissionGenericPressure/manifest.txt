@@ -2,3 +2,5 @@
 ../src/game/SPGonzago/SPMissionGenericPressure.cpp  ?OnAbort@cSPMissionFlight101@@QAEXXZ  00c56260  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionGenericPressure.cpp  ?OnComplete@cSPGenericPressureEvent_s00c5_62b0@SP@@QAEXXZ  00c562b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionGenericPressure.cpp  ?Init@cSPGenericPressureEvent_s00c5_62b0@SP@@QAE_NXZ  00c56360  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionGenericPressure.cpp  ?Serialize_00c561e0@GO_00c561e0@@QAEXPAX@Z  00c561e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionGenericPressure.cpp  ?Serialize_00c56220@GO_00c56220@@QAEXPAX@Z  00c56220  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
