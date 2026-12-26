@@ -408,24 +408,17 @@ bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* out
     mIndexDrawPos = 0;
   }
 
-  uint32_t writePos = mVertexWritePos[mActiveSlot];
   rw::graphics::VertexBuffer::BatchIterator batch;
-  uint32_t lockedStride;
-  uint32_t lockMode;
-  if (writePos)
-    lockMode = 8;
-  else
-    lockMode = 4;
-  if (!mVertexBuffers[mActiveSlot]->Lock(lockMode | 2, batch, lockedStride, writePos, (uint32_t)vertexCount))
+  unsigned int unused;
+  const unsigned int flags = (mVertexWritePos[mActiveSlot] ? 8 : 4) | 2;
+  if (!mVertexBuffers[mActiveSlot]->Lock(flags, batch, unused, mVertexWritePos[mActiveSlot], vertexCount))
     return false;
 
   if (((IBuf*)mpIndexBuffer)->Lock(2, &mIndexLocked) != 0) {
     *outVertices = batch.m_lockedBuffer;
     *outStride = mVertexBuffers[mActiveSlot]->m_desc->m_stride;
-    _ReadWriteBarrier();
-    int base = (int)(size_t)mIndexLocked.indices;
-    *outIndices = base;
-    *outIndices = base + mIndexWritePos * 2;
+    *outIndices = (int)(size_t)mIndexLocked.indices;
+    *outIndices += mIndexWritePos * 2;
     mIndexWritePos += indexCount;
     mbIndexLocked = 1;
     mVertexWritePos[mActiveSlot] += vertexCount;
