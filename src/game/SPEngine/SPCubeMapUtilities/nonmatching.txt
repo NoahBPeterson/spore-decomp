@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00684ca0 512 complete (out-of-slice): SP::WrapCubeFace; face-wrap table indexing/logic reconstructed but codegen differs  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: PASS 277 valid, 100% coverage]

@@ -1,2 +1,1 @@
 008fc670  856  TextStyle::Update: register naming (esi/edi swap) + 64-byte frame alignment + needs /fp:fast; semantics complete
-008fce50  390  FileHandler::ProcessRequest: this/req register allocation swapped (ebx/edi) shifts everything

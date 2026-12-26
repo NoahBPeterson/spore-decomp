@@ -4,3 +4,5 @@
 ../src/game/UTFSpore_Win32/WatchWindow.cpp  ?WatchWindow_Clear@@YIXPAD@Z  00992600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/WatchWindow.cpp  ?FUN_00992830@@YIXPADH@Z  00992830  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/WatchWindow.cpp  ?WatchWindow_ctor@@YIPAXPADH@Z  00992650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/WatchWindow.cpp  ?OnRebuild@WatchWindow@@QAE_NAAVRenderContext@UTFWin@EA@@@Z  00992aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/WatchWindow.cpp  ?UpdateSize@WatchWindow@@QAEXXZ  009928c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

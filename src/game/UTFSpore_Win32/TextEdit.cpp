@@ -492,12 +492,41 @@ struct Point2 {
     Point2(const Point2& other) : x(other.x), y(other.y) {}
 };
 
+// Copies the run mExtentX, mExtentY, mYPos of a paragraph.
+static inline void CopyExtents(float* to, const float* from) {
+    to[0] = from[0];
+    to[1] = from[1];
+    to[2] = from[2];
+}
+
 struct ParagraphVector {
     Paragraph* mpBegin;                                                                                        // +0x00
     Paragraph* mpEnd;                                                                                          // +0x04
     Paragraph* mpCap;                                                                                          // +0x08
     uint32_t mAllocator;                                                                                       // +0x0c
     ParagraphVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    Paragraph* erase(Paragraph* first, Paragraph* last) {
+        ParagraphCopy(last, mpEnd, first);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    bool empty() const { return mpBegin == mpEnd; }
+    Paragraph& back() { return *(mpEnd - 1); }
+    // push_back as it is expanded in place in RecalculateLineBreaks
+    void Append(const Paragraph& v) {
+        if (mpEnd < mpCap) {
+            Paragraph* p = mpEnd++;
+            if (p) {
+                p->mTextIndex = v.mTextIndex;
+                p->mTextLength = v.mTextLength;
+                p->mTextLines = v.mTextLines;
+                CopyExtents(&p->mExtentX, &v.mExtentX);
+            }
+        } else {
+            insert(mpEnd, v);
+        }
+    }
     void insert(Paragraph* pos, const Paragraph& value);                                                       // 0x0098bfc0
     void reserve(unsigned n);                                                                                  // 0x0098bab0
     void push_back(const Paragraph& v);                                                                        // 0x0098cb20
@@ -3035,61 +3064,61 @@ void EA::UTFWinControls::WinTextEdit::RecalculateLineBreaks()
     mDirtyFlags &= ~4u;
 
     int textLen = static_cast<int>(TextLength());
-    int wrap = mLineWrapMode;
-    if (wrap >= 0) {
-        if (wrap <= 1)
-            mActualStyle.mTextWrap = EA::Text::kTWNone;
-        else if (wrap == 2)
-            mActualStyle.mTextWrap = EA::Text::kTWDefault;
+    switch (mLineWrapMode) {
+    case 0:
+    case 1:
+        mActualStyle.mTextWrap = EA::Text::kTWNone;
+        break;
+    case 2:
+        mActualStyle.mTextWrap = EA::Text::kTWDefault;
+        break;
     }
-
-    Paragraph* begin = mParagraphs.mpBegin;
-    Paragraph* end = mParagraphs.mpEnd;
-    ParagraphCopy(end, end, begin);
-    mParagraphs.mpEnd = mParagraphs.mpEnd + (end - begin);
 
     EA::Text::TextRun run;
     run.text = mText.mpBegin;
     run.length = static_cast<uint32_t>(textLen);
+    mParagraphs.clear();
+
     EA::Text::BreakIterBase it;
     it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
     it.mBreakState = 0;
     uint32_t prev = 0;
-    while (it.mnPosition != it.mnEndPosition) {
+    while (it.mnEndPosition != it.mnPosition) {
         uint32_t pos = ((EA::Text::ParagraphBreakIterator*)&it)->GetNextParagraphBreak();
         Paragraph p;
         p.mTextIndex = prev;
         p.mTextLength = pos - prev;
-        mParagraphs.push_back(p);
+        mParagraphs.Append(p);
         prev = pos;
     }
 
-    bool append;
-    if (mParagraphs.mpBegin == mParagraphs.mpEnd) {
-        append = true;
-    } else {
-        const Paragraph* last = mParagraphs.mpEnd - 1;
-        append = last->mTextLength > 0 && mText.mpBegin[last->mTextIndex + last->mTextLength - 1] == L'\n';
-    }
-    if (append) {
+    // an empty text, or one that ends in a line feed, has an empty last paragraph
+    if (mParagraphs.empty()) {
         Paragraph p;
         p.mTextIndex = static_cast<uint32_t>(textLen);
         p.mTextLength = 0;
         mParagraphs.push_back(p);
+    } else {
+        const Paragraph& last = mParagraphs.back();
+        if (last.mTextLength > 0 && mText.mpBegin[last.mTextIndex + last.mTextLength - 1] == L'\n') {
+            Paragraph p;
+            p.mTextIndex = static_cast<uint32_t>(textLen);
+            p.mTextLength = 0;
+            mParagraphs.push_back(p);
+        }
     }
 
     EA::Text::Typesetter* ts = GetTypesetter();
     ts->Reset(true);
     ts->SetDefaultTextStyle(&mActualStyle);
 
-    mScroll.mTextExtentX = 0.0f;
     mScroll.mTextExtentY = 0.0f;
+    mScroll.mTextExtentX = 0.0f;
     Paragraph* pend = mParagraphs.mpEnd;
     for (Paragraph* p = mParagraphs.mpBegin; p != pend; ++p) {
         p->mYPos = mScroll.mTextExtentY;
         SetParagraphCache(p);
-        if (p->mExtentX > mScroll.mTextExtentX)
-            mScroll.mTextExtentX = p->mExtentX;
+        mScroll.mTextExtentX = MaxVal(mScroll.mTextExtentX, p->mExtentX);
         mScroll.mTextExtentY = p->mExtentY + mScroll.mTextExtentY;
     }
 }

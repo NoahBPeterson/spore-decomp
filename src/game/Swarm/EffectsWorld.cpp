@@ -955,61 +955,47 @@ cVisualEffect::cComponentRec& cVisualEffect::cComponentRec::operator=(const cVis
     return *this;
 }
 
+static __forceinline bool TestFlag(unsigned int flags, int bit)
+{
+    return static_cast<unsigned char>((flags >> bit) & 1) != 0;
+}
+
 // @ 0x00a70fd0
 void cDistributeWorldExt_00a92d90::CreateComponentFromDescription(cVisualEffectDescription::cDescriptionRec* desc, cVisualEffect::cComponentRec* slot, cIComponent** out, cEffectParams* params, unsigned int name)
 {
-    const int type = desc->mCmptType;
-    const int page = static_cast<int>(name) >> 24;
-    if (type == 0) {
+    if (desc->mCmptType == 0) {
         cVisualEffect* const effect = NewVisualEffect();
-        cIComponent* const comp = static_cast<cIComponent*>(effect);
-        comp->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), params);
-        const unsigned int id = static_cast<unsigned int>(desc->mDescIndex);
-        if (static_cast<int>(id) >= 0) {
-            if ((id & 0xff000000) == 0x7f000000) {
-                NamePair* const pairs = mManager->mpTables[page]->mpNamePairs;
-                effect->mDescID = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(pairs[id & 0xffffff].mFirst,
-                                                        pairs[id & 0xffffff].mSecond);
+        effect->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), params);
+        if (desc->mDescIndex >= 0) {
+            if ((desc->mDescIndex & 0xff000000) == 0x7f000000) {
+                const NamePair pair = mManager->mpTables[static_cast<int>(name) >> 24]->mpNamePairs[desc->mDescIndex & 0xffffff];
+                effect->mDescID = reinterpret_cast<EA::Swarm::cEffectsManagerView*>(mManager)->ResolveName(pair.mFirst, pair.mSecond);
             } else {
-                effect->mDescID = static_cast<int>((name & 0xff000000) | id);
+                effect->mDescID = static_cast<int>((name & 0xff000000) | desc->mDescIndex);
             }
             const int resolved = effect->mDescID;
             reinterpret_cast<VisualEffectRetail*>(effect)->SetDescription(&mManager->mpTables[resolved >> 24]->mpRecords[resolved & 0xffffff]);
         }
         effect->mFlags |= 0x20;
-
-        cIComponent* const old = slot->mComponent;
-        if (comp != old) {
-            if (comp) comp->AddRef();
-            slot->mComponent.mpObject = comp;
-            if (old) old->Release();
-        }
+        slot->mComponent = effect;
     } else {
-        if (gEffectTypes[type].mpFactory != 0) {
-            void* const resolved = mManager->Resolve(type, desc->mDescIndex, page);
-            cIComponent* const created = gEffectTypes[type].mpFactory(resolved, page);
-            cIComponent* const old = slot->mComponent;
-            if (created != old) {
-                if (created) created->AddRef();
-                slot->mComponent.mpObject = created;
-                if (old) old->Release();
-            }
+        const int collection = static_cast<int>(name) >> 24;
+        if (gEffectTypes[desc->mCmptType].mpFactory != 0) {
+            void* const resolved = mManager->Resolve(desc->mCmptType, desc->mDescIndex, collection);
+            slot->mComponent = gEffectTypes[desc->mCmptType].mpFactory(resolved, collection);
         }
         if (slot->mComponent != 0) {
             slot->mComponent->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), params);
-            if ((desc->mFlags[0] & (1 << cVisualEffectDescription::kDRChainComponent)) != 0) {
+            if (TestFlag(*reinterpret_cast<const uint32_t*>(desc->mFlags), cVisualEffectDescription::kDRChainComponent)) {
                 if (*out != 0)
                     (*out)->SetChainEffect(slot->mComponent);
-                if ((desc->mFlags[0] & (1 << cVisualEffectDescription::kDREndChainComponent)) != 0) {
+                if (TestFlag(*reinterpret_cast<const uint32_t*>(desc->mFlags), cVisualEffectDescription::kDREndChainComponent))
                     *out = 0;
-                    memcpy(slot->mFlags, desc->mFlags, sizeof(slot->mFlags));
-                    return;
-                }
-                *out = slot->mComponent;
-                memcpy(slot->mFlags, desc->mFlags, sizeof(slot->mFlags));
-                return;
+                else
+                    *out = slot->mComponent;
+            } else {
+                *out = 0;
             }
-            *out = 0;
         }
     }
     memcpy(slot->mFlags, desc->mFlags, sizeof(slot->mFlags));

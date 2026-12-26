@@ -6,7 +6,14 @@
 #include <intrin.h>
 #include "EA/Stopwatch.h"
 #include "EA/RectT.h"
+#include "EA/Text/LineLayout.h"
+#include "EA/Text/TextStyle.h"
+#include "EA/Text/Typesetter.h"
+#include "EA/UTFWin/Draw2D.h"
+#include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/Image.h"
+#include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
@@ -65,6 +72,14 @@ extern "C" void  LineLayout_dtor(void* self);                                   
 extern "C" void  Typesetter_dtor(void* self);                                             // 0x0089c540
 extern "C" void  DrawTextLayout(void* a, void* b, void* c, void* d, void* e, void* f, int g); // 0x0096e740
 
+namespace EA { namespace Text {
+class StyleManager {  // defined in UTFSpore_Win32/EATextStyle.cpp
+public:
+    TextStyle* GetStyle(uint32_t styleId, int base);                                      // 0x00894670
+};
+StyleManager* GetStyleManager(bool create);                                               // 0x00885bd0
+} }
+
 inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor() {}
 
 struct WinGrid;
@@ -73,6 +88,14 @@ WinGrid* WinGrid_Ctor(void* p);                                                 
 struct IRenderMode;
 struct Batch2D;
 struct RenderCtx { Batch2D* Begin2D(IRenderMode* pMode); };                               // 0x0095bc10
+namespace ns0089d3b0 {
+struct TextStyle_lift;
+struct LineLayoutBase_lift;
+struct Typesetter_lift {  // EA::Text::Typesetter, defined in UTFSpore_Win32/EATextTypesetter.cpp
+    int LayoutParagraph(const wchar_t* text, uint32_t length, float left, float top, float right, float bottom,
+                        const TextStyle_lift* style, LineLayoutBase_lift* layout, void* flags);  // 0x0089dc00
+};
+}
 
 struct AutoRefCountIface { virtual int AddRef(); virtual int Release(); };
 struct IRefCounted { virtual void slot0(); virtual void Release(); };
@@ -244,14 +267,19 @@ struct IDrawableVtbl {
     virtual void Render(void* ctx, void* area, void* info);   // +0x10
 };
 
+struct PolyPoint {
+    float x, y;
+    PolyPoint(float px, float py) : x(px), y(py) {}
+};
+
 struct Batch2D {
     virtual void d0();
-    virtual void Attach(void* p);                             // +0x04
+    virtual void SetColor(uint32_t color);                    // +0x04
     virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5();
     virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9();
     virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13();
     virtual void Rect(float x, float y, float w, float h);    // +0x38
-    virtual void DrawPoly(const float* a, const float* b, const float* c, const float* d); // +0x3c
+    virtual void DrawPoly(const PolyPoint& a, const PolyPoint& b, const PolyPoint& c, const PolyPoint& d); // +0x3c
     virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19();
     virtual void d20(); virtual void d21();
     virtual void DrawSprite(const float* pRect, AutoRefCountIface* pImage, const float* pUv); // +0x58
@@ -290,6 +318,7 @@ struct WStringVectorLayout {
 };
 
 struct IntPoint2D { int x, y; };
+struct ComponentSize { float width, height; };
 struct UvQuad { float u0; float v; float u1; float w; float x; };
 
 // [NO HEADER IN src/game/include — PDB/symbol table only]
@@ -361,7 +390,7 @@ struct WinComboBox {
     int  PickComponent(float x, float y);                           // 0x00968350
     void Refresh();                                                 // 0x00968400
     void ShowListBox();                                             // 0x009686b0
-    bool OnRebuild(void* ctx);                                      // 0x009690c0
+    bool OnRebuild(EA::UTFWin::RenderContext* context);             // 0x009690c0
     unsigned FindValue(const wchar_t* s);                           // 0x00969360
     WinComboBox();                                                  // 0x00969450
     ~WinComboBox();                                                 // 0x009695d0
@@ -409,6 +438,11 @@ static inline uint32_t VCALL1R(void* o, int off, uint32_t a) {
 }
 static inline uint32_t VCALL2R(void* o, int off, uint32_t a, uint32_t b) {
     return ((uint32_t (__thiscall*)(void*, uint32_t, uint32_t))(*(void***)o)[off / 4])(o, a, b);
+}
+
+static inline void RenderPart(WinComboBox* combo, EA::UTFWin::RenderContext* context, uint32_t component)
+{
+    ((void (__thiscall*)(void*, EA::UTFWin::RenderContext*, uint32_t))(*(void***)combo)[0x98 / 4])(combo, context, component);
 }
 
 // @ 0x00967860
@@ -840,7 +874,7 @@ void WinComboBox::RenderComponent(void* pRenderCtx, uint32_t component)
     if (!this->mTextOffsetY)
         return;
     Batch2D* batch = static_cast<RenderCtx*>(pRenderCtx)->Begin2D(0);
-    batch->Attach(reinterpret_cast<void*>(this->mTextOffsetY));
+    batch->SetColor(this->mTextOffsetY);
     batch->Rect(0.0f, 0.0f, this->mArea.mRight - this->mArea.mLeft, this->mArea.mBottom - this->mArea.mTop);
 }
 
@@ -859,59 +893,61 @@ int WinComboBox::PickComponent(float x, float y)
     return -1;
 }
 
+static inline const float& MinSize(const float& a, const float& b)
+{
+    return b < a ? b : a;
+}
+
 // @ 0x00968400
 void WinComboBox::Refresh()
 {
     IFillDrawableVtbl* fill = static_cast<IFillDrawableVtbl*>(this->mpFillDrawable);
-    void* drawable = fill ? fill->GetProp(0xef552a8d) : 0;
-    if (!this->mbPropValue || !drawable)
-        return;
+    void* comboDrawable = fill ? fill->GetProp(0xef552a8d) : 0;
+    if (this->mbPropValue && comboDrawable) {
+        VCALL1(this, 0x8c, 0);
 
-    VCALL1(this, 0x8c, 0);
+        float border = 0.0f;
+        if (this->mComboFlags & 1)
+            border = 1.0f;
 
-    float fPad = (this->mComboFlags & 1) ? DAT_01485720 : 0.0f;
-
-    float aSize[3][2];
-    for (int i = 0; i < 3; ++i) {
-        float w, h;
-        if (!fill->GetComponentSize(&w, 0, i)) {
-            float* r = reinterpret_cast<float*>(VCALL0R(&this->mVptr1, 0x38));
-            w = r[2] - r[0];
-            h = r[3] - r[1];
-            if (i == 2) {
-                float lim = w * g_kOneThird;
-                w = (h > lim) ? lim : h;
+        ComponentSize sizes[3];
+        for (uint32_t i = 0; i < 3; ++i) {
+            ComponentSize size;
+            if (!static_cast<IFillDrawableVtbl*>(this->mpFillDrawable)->GetComponentSize(&size, 0, i)) {
+                const EA::RectT<float>& area = *reinterpret_cast<const EA::RectT<float>*>(VCALL0R(&this->mVptr1, 0x38));
+                size.width = area.mRight - area.mLeft;
+                size.height = area.mBottom - area.mTop;
+                if (i == 2)
+                    size.width = MinSize(size.height, size.width * 0.33333334f);
             }
+            sizes[i].width = size.width;
+            sizes[i].height = size.height;
         }
-        aSize[i][0] = w;
-        aSize[i][1] = h;
-    }
 
-    if (this->mAlignment == 1) {
-        float w0 = this->mArea.mRight - this->mArea.mLeft;
-        this->mrComponentArea[2].mLeft = w0 - aSize[2][0] - fPad;
-        this->mrComponentArea[2].mRight = w0 - fPad;
-        this->mrComponentArea[1].mRight = this->mrComponentArea[2].mLeft;
-        float t = (this->mArea.mBottom - this->mArea.mTop - aSize[2][1] - fPad * g_kTwoThirds) * g_kHalf + fPad;
-        this->mrComponentArea[2].mTop = t;
-        this->mrComponentArea[2].mBottom = t + aSize[2][1];
-        this->mrComponentArea[1].mLeft = 0.0f;
-    } else {
-        this->mrComponentArea[2].mLeft = fPad;
-        this->mrComponentArea[2].mRight = aSize[2][0] + fPad;
-        float t = (this->mArea.mBottom - this->mArea.mTop - aSize[2][1] - fPad * g_kTwoThirds) * g_kHalf + fPad;
-        this->mrComponentArea[2].mTop = t;
-        this->mrComponentArea[2].mBottom = t + aSize[2][1];
-        this->mrComponentArea[1].mLeft = aSize[2][0] + fPad;
-        this->mrComponentArea[1].mRight = this->mArea.mRight - this->mArea.mLeft;
+        EA::RectT<float>* parts = this->mrComponentArea;
+        if (this->mAlignment == 1) {
+            parts[2].mLeft = (this->mArea.mRight - this->mArea.mLeft) - sizes[2].width - border;
+            parts[2].mRight = (this->mArea.mRight - this->mArea.mLeft) - border;
+            parts[2].mTop = ((this->mArea.mBottom - this->mArea.mTop) - sizes[2].height - border * 2.0f) * 0.5f + border;
+            parts[2].mBottom = parts[2].mTop + sizes[2].height;
+            parts[1].mRight = parts[2].mLeft;
+            parts[1].mLeft = 0.0f;
+        } else {
+            parts[2].mLeft = border;
+            parts[2].mRight = sizes[2].width + border;
+            parts[2].mTop = ((this->mArea.mBottom - this->mArea.mTop) - sizes[2].height - border * 2.0f) * 0.5f + border;
+            parts[2].mBottom = parts[2].mTop + sizes[2].height;
+            parts[1].mLeft = parts[2].mRight;
+            parts[1].mRight = this->mArea.mRight - this->mArea.mLeft;
+        }
+        parts[1].mTop = 0.0f;
+        parts[1].mBottom = this->mArea.mBottom - this->mArea.mTop;
+        parts[0].mLeft = 0.0f;
+        parts[0].mRight = sizes[0].width;
+        parts[0].mTop = 0.0f;
+        parts[0].mBottom = sizes[0].height;
+        VCALL0(&this->mVptr1, 0x90);
     }
-    this->mrComponentArea[1].mTop = 0.0f;
-    this->mrComponentArea[1].mBottom = this->mArea.mBottom - this->mArea.mTop;
-    this->mrComponentArea[0].mLeft = 0.0f;
-    this->mrComponentArea[0].mTop = 0.0f;
-    this->mrComponentArea[0].mRight = aSize[0][0];
-    this->mrComponentArea[0].mBottom = aSize[0][1];
-    VCALL0(&this->mVptr1, 0x90);
 }
 
 // @ 0x009686b0
@@ -1040,56 +1076,47 @@ void WinComboBoxIface::SetCurrentSelection(int index, uint8_t notify)
 void ComboBoxDrawable::CreateRenderables(void* pRenderCtx, const float* pRect, unsigned* pParams)
 {
     Batch2D* batch = static_cast<RenderCtx*>(pRenderCtx)->Begin2D(0);
-    batch->Attach(reinterpret_cast<void*>(0xffffffff));      // slot 1 sets the colour
+    batch->SetColor(0xffffffff);
 
-    int mode = static_cast<int>(pParams[1]) - 1;
-    AutoRefCountIface* draw = mpComponentImages[mode + 1];
+    uint32_t component = pParams[1];
+    AutoRefCountIface* image = mpComponentImages[component];
+    switch (component) {
+    case 1:
+        if (image)
+            batch->DrawImage(pRect[0], pRect[1], image);
+        else
+            EA::UTFWin::Drawing::DrawStdButton(static_cast<EA::UTFWin::Canvas*>(batch), pRect, pParams[2], pParams[0] & 0xf, 2.0f);
+        break;
+    case 2:
+        if (image) {
+            float u = 0.0f;
+            switch (pParams[0] & 7) {
+            case 0: u = (pParams[0] & 8) ? 0.75f : 0.25f; break;
+            case 1: u = 0.0f; break;
+            case 2: u = 0.5f; break;
+            case 3: u = 0.75f; break;
+            }
+            float uv[4] = { u, 0.0f, u + 0.25f, 1.0f };
+            batch->DrawSprite(pRect, image, uv);
+        } else {
+            uint32_t state = pParams[0] & 7;
+            EA::UTFWin::Drawing::DrawStdButton(static_cast<EA::UTFWin::Canvas*>(batch), pRect, pParams[2], pParams[0] & 0xf, 4.0f);
+            if (state == 1)
+                batch->SetColor(0xffc0c0c0);
+            else
+                batch->SetColor(0xff000000);
 
-    if (mode == 0) {
-        if (draw != 0) {
-            batch->DrawImage(pRect[0], pRect[1], draw);
-            return;
+            float insetX = (pRect[2] - pRect[0]) * 0.2857143f;
+            float insetY = (pRect[3] - pRect[1]) * 0.2857143f;
+            float shiftX = (state == 3) ? 1.0f : 0.0f;
+            float shiftY = (state == 3) ? 1.0f : 0.0f;
+            batch->DrawPoly(PolyPoint(pRect[0] + shiftX + insetX, pRect[1] + shiftY + insetY),
+                            PolyPoint(pRect[2] - insetX + shiftX, pRect[1] + shiftY + insetY),
+                            PolyPoint((pRect[2] - pRect[0]) * 0.5f + pRect[0] + shiftX, pRect[3] - insetY + shiftY),
+                            PolyPoint(pRect[0] + shiftX + insetX, pRect[1] + shiftY + insetY));
         }
-        EA::UTFWin::Drawing::DrawStdButton(static_cast<EA::UTFWin::Canvas*>(batch), pRect, pParams[2], *pParams & 0xf, 2.0f);
-        return;
+        break;
     }
-    if (mode != 1)
-        return;
-
-    unsigned flags = *pParams;
-    if (draw != 0) {
-        float f = 0.0f;
-        switch (flags & 7) {
-        case 0:  f = (flags & 8) ? 0.75f : 0.25f; break;
-        case 1:  f = 0.0f;  break;
-        case 2:  f = 0.5f;  break;
-        case 3:  f = 0.75f; break;
-        }
-        float uv[4];
-        uv[0] = f;
-        uv[1] = 0.0f;
-        uv[2] = f + 0.25f;
-        uv[3] = 1.0f;
-        batch->DrawSprite(pRect, draw, uv);
-        return;
-    }
-
-    EA::UTFWin::Drawing::DrawStdButton(static_cast<EA::UTFWin::Canvas*>(batch), pRect, pParams[2], flags & 0xf, 4.0f);
-    batch->Attach(reinterpret_cast<void*>((flags & 7) == 1 ? 0xffc0c0c0 : 0xff000000));
-
-    float x0 = pRect[0];
-    float y0 = pRect[1];
-    float x1 = pRect[2];
-    float y1 = pRect[3];
-    float dx = (x1 - x0) * 0.2857143f;
-    float dy = (y1 - y0) * 0.2857143f;
-    float t  = (flags & 7) == 3 ? 1.0f : 0.0f;
-
-    float apex[2] = { x0 + t + dx, y0 + t + dy };
-    float right[2] = { x1 - dx + t, apex[1] };
-    float bottom[2] = { (x1 - x0) * 0.5f + x0 + t, y1 - dy + t };
-    float close[2] = { apex[0], apex[1] };
-    batch->DrawPoly(apex, right, bottom, close);
 }
 
 // @ 0x00969000
@@ -1130,68 +1157,82 @@ void* __stdcall ComboBoxDrawable::CreateInstance(void* unused, void* ctx)
     return p;
 }
 
-// @ 0x009690c0
-bool WinComboBox::OnRebuild(void* ctx)
+static inline void CopyRect(EA::RectT<float>& to, const EA::RectT<float>& from)
 {
-    void** vt = *reinterpret_cast<void***>(this);
-    ((void (*)(void*, void*, int))vt[0x98 / 4])(this, ctx, 0);
-    ((void (*)(void*, void*, int))vt[0x98 / 4])(this, ctx, 1);
+    to.mLeft = from.mLeft;
+    to.mTop = from.mTop;
+    to.mRight = from.mRight;
+    to.mBottom = from.mBottom;
+}
 
-    if ((this->mComboFlags & 1) != 0 &&
-        (this->mPressedComponent != -1 || this->mHoverComponent != -1)) {
-        void* batch = static_cast<RenderCtx*>(ctx)->Begin2D(0);
-        void** bt = *reinterpret_cast<void***>(batch);
-        ((void (*)(void*, unsigned))bt[1])(batch, 0xff000000);
-        float w = this->mArea.mBottom - this->mArea.mTop;
-        float h = this->mArea.mRight - this->mArea.mLeft;
-        ((void (*)(void*, float, float, float, float, float))bt[0x1c / 4])(batch, 0.0f, 0.0f, w, h, 1.0f);
+static inline void InsetRect(EA::RectT<float>& rect, float dx, float dy)
+{
+    rect.mLeft += dx;
+    rect.mTop += dy;
+    rect.mBottom -= dy;
+    rect.mRight -= dx;
+}
+
+static inline EA::UTFWin::Draw2D& Begin2D(EA::UTFWin::RenderContext* context)
+{
+    return *reinterpret_cast<EA::UTFWin::Draw2D*>(reinterpret_cast<RenderCtx*>(context)->Begin2D(0));
+}
+
+// Typesetter::LayoutParagraph under the name EATextTypesetter.cpp defines it by; returns the number of glyphs.
+static inline uint32_t LayoutText(EA::Text::Typesetter& typesetter, const wchar_t* text, uint32_t length,
+                                  float left, float top, float right, float bottom,
+                                  const EA::Text::TextStyle* style, EA::Text::LineLayout& layout, int flags)
+{
+    return reinterpret_cast<ns0089d3b0::Typesetter_lift&>(typesetter).LayoutParagraph(
+        text, length, left, top, right, bottom, reinterpret_cast<const ns0089d3b0::TextStyle_lift*>(style),
+        reinterpret_cast<ns0089d3b0::LineLayoutBase_lift*>(&layout), reinterpret_cast<void*>(flags));
+}
+
+// @ 0x009690c0
+bool WinComboBox::OnRebuild(EA::UTFWin::RenderContext* context)
+{
+    RenderPart(this, context, 0);
+    RenderPart(this, context, 1);
+
+    if ((this->mComboFlags & 1) && (this->mPressedComponent != -1 || this->mHoverComponent != -1)) {
+        EA::UTFWin::Draw2D& draw = Begin2D(context);
+        draw.SetColor(0xff000000);
+        draw.DrawRectangle(0.0f, 0.0f, this->mArea.mRight - this->mArea.mLeft, this->mArea.mBottom - this->mArea.mTop, 1.0f);
     }
 
-    int idx = this->mSelectedIndex;
-    unsigned count = this->mValueList.size();
-    if (static_cast<unsigned>(idx) < count) {
-        eastl::string16& entry = this->mValueList.mpBegin[idx];
-        if (!entry.empty()) {
-            void* mgr = GetStyleManager(1);
-            if (mgr) {
-                void* style = GetStyle(mgr, this->mTextStyle, 0);
+    if (static_cast<uint32_t>(this->mSelectedIndex) < this->mValueList.size()) {
+        const eastl::string16& value = this->mValueList.mpBegin[this->mSelectedIndex];
+        if (!value.empty()) {
+            EA::Text::StyleManager* styles = EA::Text::GetStyleManager(true);
+            if (styles) {
+                EA::Text::TextStyle* style = styles->GetStyle(this->mTextStyle, 0);
                 if (style) {
-                    unsigned* styleColor = reinterpret_cast<unsigned*>(reinterpret_cast<char*>(style) + 0x224);
-                    unsigned saved = *styleColor;
-                    *styleColor = this->mnColor[0];
+                    uint32_t savedColor = style->mColor;
+                    style->mColor = this->mnColor[0];
 
-                    float a = this->mrComponentArea[1].mLeft;
-                    float b = this->mrComponentArea[1].mTop;
-                    float c = this->mrComponentArea[1].mRight;
-                    float d = this->mrComponentArea[1].mBottom;
-                    float inset, delta;
-                    if ((this->mComboFlags & 1) != 0) {
-                        inset = 4.0f;
-                        a += 4.0f;
-                        delta = 2.0f;
-                    } else {
-                        inset = 3.0f;
-                        a += 3.0f;
-                        delta = 1.0f;
-                    }
-                    c -= inset;
-                    d -= delta;
-                    b += delta;
+                    EA::RectT<float> textArea;
+                    CopyRect(textArea, this->mrComponentArea[1]);
+                    if (this->mComboFlags & 1)
+                        InsetRect(textArea, 4.0f, 2.0f);
+                    else
+                        InsetRect(textArea, 3.0f, 1.0f);
 
-                    Typesetter_ctor(this, 0);
-                    LineLayout_ctor(this, 0);
-                    LineLayout_Clear(this, 1);
-
-                    void* para = LayoutParagraph(entry.mpBegin, static_cast<int>(entry.length()),
-                                                 a, b, c, d, style, 0, 0x7f);
-                    DrawTextLayout(DrawTextLayout, para, 0, 0, 0, 0, 0);
-                    *styleColor = saved;
+                    EA::Text::Typesetter typesetter(0);
+                    EA::Text::LineLayout lineLayout(0);
+                    lineLayout.Clear(true);
+                    uint32_t glyphCount = LayoutText(typesetter, value.mpBegin, value.length(), textArea.mLeft, textArea.mTop,
+                                                                     textArea.mRight, textArea.mBottom, style, lineLayout, 0x7f);
+                    EA::UTFWin::Draw2D& draw = Begin2D(context);
+                    bool colorLocalized = static_cast<EA::UTFWin::WindowMgr*>(static_cast<void*>(
+                        reinterpret_cast<EA::UTFWin::IWindow*>(&this->mVptr1)->GetManager()))->ColorLocalized();
+                    this->mDropShadow.DrawTextGlyphs(draw, lineLayout.mGlyphArray.mpBegin, lineLayout.mGlyphLayoutInfoArray.mpBegin,
+                                                     glyphCount, savedColor, *value.mpBegin, colorLocalized);
+                    style->mColor = savedColor;
                 }
             }
         }
     }
-    vt = *reinterpret_cast<void***>(this);
-    ((void (*)(void*, void*, int))vt[0x98 / 4])(this, ctx, 2);
+    RenderPart(this, context, 2);
     return true;
 }
 

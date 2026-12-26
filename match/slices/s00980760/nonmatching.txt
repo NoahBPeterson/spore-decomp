@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
 00980760  828 Navigator::Navigate: complete; 7-mode iterator walk recovered from the disassembly (begin/end/set-iterator helper calls, node->object offset g_1440aec, wrap-around modes 2/3); equiv UNSUPPORTED (0/400 valid: fake-arity=297, fault(read)=102, fault=1)
-00981220  520 OnMouseDown: complete; large function, many stack-temp/vtable-load scheduling differences; difftest WEAK (4.7% coverage)
-00981500  343 WinScrollbar::OnTick: complete; timer/selection switch matches the disassembly (fast path does double-precision elapsed*scale then SSE arrow multiply); equiv UNSUPPORTED (0/400 valid: fake-arity=399, fault(read)=1)

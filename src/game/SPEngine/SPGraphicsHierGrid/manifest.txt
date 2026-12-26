@@ -34,3 +34,4 @@
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ??0cHierGrid@SP@@QAE@XZ  00703ce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Init@cHierGrid@SP@@QAE_NABUcSPVector3@@MHH@Z  00704260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?PointToCellID@cHierGrid@SP@@QAEIUcSPVector3@@H@Z  00700da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Update@cHierGrid@SP@@QAEXHMABUcSPVector3@@@Z  00703b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
