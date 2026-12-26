@@ -79,5 +79,3 @@
 ../src/game/Havok/_at_01090000.cpp  ?recoverFromStepFailure@hkAsynchronousSimulation@@UAEHPAVhkWorld@@H@Z  0109be00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?applyAccumulator@hkSphereMotionEx_s0109_0a70@@UAEPBVhkVelocityAccumulator_s0109_0a70@@ABUhkStepInfo_s0109_0a70@@PBV2@@Z  01091270  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?applyAccumulator@hkStabilizedBoxMotionEx@@UAEPBVhkVelocityAccumulator@@ABUhkStepInfo_s0108_fb10@@PBV2@@Z  01090400  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?buildJacobian@hkHingeLimitsData_s0109_60e0@@UAEXABVhkConstraintQueryIn_s0109_60e0@@AAVhkConstraintQueryOut_s0109_60e0@@@Z  01096640  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?buildJacobian@hkHingeConstraintData_s0109_60e0@@UAEXABVhkConstraintQueryIn_s0109_60e0@@AAVhkConstraintQueryOut_s0109_60e0@@@Z  01096c70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
