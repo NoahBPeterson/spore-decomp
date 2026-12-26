@@ -55,3 +55,4 @@
 ../src/game/SPEditors/SPPlayModeUI.cpp  _FindParentDir2  006375e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?DoMessageInternal@cSPPlayModeUI_s0063_6560@@QAE_NIPAUUIMessage@@@Z  00636560  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?ShowMovieSavedDialogCustom@cSPPlayModeUI_s0063_7f80@SP@@QAEXXZ  00638430  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayModeUI.cpp  ?ShowSendEmailDialog@cSPPlayModeUI_s0063_73e0@@QAEXH@Z  00637860  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
