@@ -8441,10 +8441,125 @@ f32 FUN_00da8580(Creature* p, i32, i32, i32, BehaviorStimuli* s, u8* out)
     return 0.0f;
 }
 
+// A tribe member's choice of what to walk towards: the nouns, the tribe and the stimuli as this decider calls them.
+namespace ApproachTarget {
+template <int N, class B> struct Slots : Slots<N - 1, B> { virtual void Slot(Slots<N, B>*); };
+template <class B> struct Slots<0, B> : B {};
+struct NoBase {};
+struct Body : Slots<11, NoBase> {                               // SP::cSpatialObject
+    virtual const cSPVector3& GetPosition();                    // +0x2c
+    char pad04[0x75 - 0x04];
+    bool mbInWorld;                                             // +0x75
+};
+struct Noun : Slots<3, NoBase> {                                // SP::cGameData
+    virtual void* Cast(uint32_t nTypeID);                       // +0x0c
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1C();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual bool IsDestroyed();                                 // +0x2c
+};
+struct Candidate : Slots<2, NoBase> {                              // SP::cCombatant
+    virtual Body* AsSpatialObject();                            // +0x08
+    virtual Noun* AsGameData();                                 // +0x0c
+};
+struct Tribe : Slots<24, NoBase> {
+    virtual float GetPriority();                                // +0x60
+};
+struct Brain {
+    char      pad00[8];
+    ::Stimuli mStimuli;                                         // +0x08
+};
+struct Creature {
+    char   pad000[0xc0];
+    Body   mBody;                                               // +0xc0
+    char   pad138[0xb4c - 0xc0 - sizeof(Body)];
+    Brain* mpBrain;                                             // +0xb4c
+    __forceinline Candidate* GetTarget() { return (Candidate*)((SP::cSPCreatureBase*)this)->GetTargetObject(); }
+    __forceinline Tribe* GetTribe() { return (Tribe*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }
+};
+struct Choice {                                                 // what the behavior remembers
+    char     pad00[8];
+    Noun*    mpTarget;                                          // +0x08
+    char     pad0c[0x18 - 0x0c];
+    uint32_t mRange;                                            // +0x18
+    int      mGait;                                             // +0x1c
+};
+struct Interest {
+    uint64_t mFlags;                                            // the stimulus
+    int      mGait;
+    uint32_t mRange;                                            // how close is close enough
+};
+struct Delta {
+    float x, y, z;
+    __forceinline Delta(const cSPVector3& a, const cSPVector3& b) : x(a.x - b.x), y(a.y - b.y), z(a.z - b.z) {}
+    __forceinline float LengthSquared() const { return x * x + y * y + z * z; }
+};
+__forceinline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }
+}
+struct C_00c0c1b0 { int Get(); };                               // 0x00c0c1b0, the gait of an order
+
 // @ 0x00da8630
-void FUN_00da8630(int self)
+float FUN_00da8630(ApproachTarget::Creature* self, int, int, int, behavior_stimuli* memory, bool* found)
 {
-    (void)self;
+    using namespace ApproachTarget;
+    Candidate* const target = self->GetTarget();
+    Noun* noun = 0;
+    Body* body = 0;
+    if (target && !target->AsGameData()->IsDestroyed() && target->AsSpatialObject()->mbInWorld) {
+        noun = target->AsGameData();
+        body = target->AsSpatialObject();
+    }
+    uint32_t range = 20;
+    int gait = ((C_00c0c1b0*)self)->Get();
+    if (!noun) {
+        void* stimulus = 0;
+        uint64_t flags = 0;
+        const Interest interests[8] = {
+            { 0x00008000, 1, 40 },
+            { 0x00000400, 1, 40 },
+            { 0x00200000, 1, SseRoundToInt(self->GetTribe()->GetPriority()) },
+            { 0x00000100, 3, 20 },
+            { 0x00010000, 2, 20 },
+            { 0x04000000, 1, 20 },
+            { 0x00080000, 3, 20 },
+            { 0x01000000, 3, SseRoundToInt(self->GetTribe()->GetPriority()) },
+        };
+        for (uint32_t i = 0; i < 8; ++i) {
+            if (stimulus)
+                break;
+            const Interest& interest = interests[i];
+            flags = interest.mFlags;
+            gait = interest.mGait;
+            range = interest.mRange;
+            stimulus = self->mpBrain->mStimuli.Find((uint32_t)flags, (uint32_t)(flags >> 32));
+        }
+        if (!stimulus)
+            return 0.0f;
+        noun = (Noun*)QueryStimulus((cStimulusContext*)stimulus, 0x17f243b);
+        body = noun ? (Body*)noun->Cast(0x1186577) : 0;
+        if (!noun || noun->IsDestroyed() || !body || !body->mbInWorld) {
+            self->mpBrain->mStimuli.ClearAll((uint32_t)flags, (uint32_t)(flags >> 32));
+            return 0.0f;
+        }
+    }
+    if (body) {
+        const float distance = Delta(body->GetPosition(), self->mBody.GetPosition()).LengthSquared();
+        const float reach = Larger((float)range, 50.0f);
+        if (distance > reach * reach) {
+            if (memory)
+                memory->GetAny();
+            ((Choice*)memory)->mpTarget = noun;
+            ((Choice*)memory)->mRange = range;
+            ((Choice*)memory)->mGait = gait;
+            *found = true;
+            return 1.0f;
+        }
+    }
+    return 0.0f;
 }
 
 // @ 0x00da8a40
