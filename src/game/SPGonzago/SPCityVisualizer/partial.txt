@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00d5ef80  1349  SP::cCityVisualizer::VignetteCheat - no source: large float/x87 vignette-selection algorithm not reproduced. flags /O2 /MD /Gy /TP /arch:SSE  Closer version, lifted by a tool (80% of its instructions): match/slices/s00d5ef80/s00d5ef80.cpp
 00acd920  116  approximate; vector<0xc-pair> grow path (Pair temp ctor layout guessed); difftest FAIL flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00acda30  900  approximate; deserialize vector of 0x68-stride records; record body omitted; difftest FAIL flags: /O2 /MD /Gy /EHsc /TP /arch:SSE  Closer version, lifted by a tool (98% of its instructions): match/slices/s00acda30/s00acda30.cpp
 00ace4e0  116  approximate; city setup via GetGameDataVector + SetCity; difftest UNSUPPORTED (0/400 valid) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00d5d5b0  718  SP::cCityVisualizer::ActivateWorshipPosture: stub only; 1 vs 718 B - the inlined binary-search insertion of a slot into the sorted mPlaza.mSlots vector with the 200-int (800 B) scratch frame and the tSlot comparison not reconstructed. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast  Closer version, lifted by a tool (91% of its instructions): match/slices/s00d5d5b0/s00d5d5b0.cpp

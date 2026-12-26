@@ -3355,33 +3355,101 @@ void Vec3_s00ac_d4a0::FUN_00acd920(unsigned n)
     }
 }
 
-// @ 0x00acda30
-void FUN_00acda30(int* self, int* p)
-{
-    ((ThisCall*)p)->FUN_00accd70((int*)*(int*)((char*)p + 4), (int*)*(int*)((char*)p + 8));
-    *(int*)((char*)p + 0xc) = 0;
-    uint32 count = 0;
-    int* q = (int*)(*(void* (__thiscall*)(int*))((char*)*(void**)self + 0x20))(self);
-    EA::IO::ReadInt32((EA::IO::IStream*)(*(void* (__thiscall*)(int*))((char*)*(void**)q + 0x18))(q), (int32_t*)&count, 1, 0);
-    for (uint32 i = 0; i < count; ++i) {
-        Pair rec;
-        rec.mpVtbl = (void*)0x145a184;
-        rec.mb4 = 0;
-        rec.mp8 = 0;
-        // full 0x68-byte record body omitted: reads int32 then serializes
-        int one = 0;
-        q = (int*)(*(void* (__thiscall*)(int*))((char*)*(void**)self + 0x20))(self);
-        EA::IO::ReadInt32((EA::IO::IStream*)(*(void* (__thiscall*)(int*))((char*)*(void**)q + 0x18))(q), (int32_t*)&one, 1, 0);
-        (*(void (__thiscall*)(int*))((char*)*(void**)self + 0x1c))(self);
-        char srl[0xa14];
-        SP::cVarListSerializer* ser = new (srl) SP::cVarListSerializer(&rec, (SP::cDataSerializerGeneric*)0x15661a8, 0x1a80d26);
-        ((ThisCall*)ser)->FUN_00693e10(self);
-        (*(void (__thiscall*)(int*))((char*)*(void**)self + 0x1c))(self);
-        int tmp[2];
-        ((ThisCall*)p)->FUN_00acc8c0(tmp, &one, 0);
-        (void)tmp;
+// The map from a city to the stage its culture has reached, as it is read from a save.
+namespace CultureStages {
+struct Stream;
+struct Source {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14();
+    virtual Stream* GetStream();                                  // +0x18
+};
+struct Reader {                                                   // SP::cIObjectDatabaseIStream
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18();
+    virtual void EndEntry();                                      // +0x1c
+    virtual Source* GetSource();                                  // +0x20
+};
+struct Effect { virtual void AddRef(); virtual void Release(); };
+struct Effects {                                                  // a vector of references
+    Effect** mpBegin;
+    Effect** mpEnd;
+    Effect** mpCapacity;
+    int      mAllocator[2];
+    __forceinline Effects() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~Effects()
+    {
+        Effect** const last = mpEnd;
+        for (Effect** it = mpBegin; it < last; ++it)
+            if (*it)
+                (*it)->Release();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
     }
-    (*(void (__thiscall*)(int*))((char*)*(void**)self + 0x1c))(self);
+    __forceinline Effects& operator=(const Effects& other) { assign(other); return *this; }
+    Effects* assign(const Effects& other);                        // 0x01011cc0
+};
+struct Position {
+    float x, y, z;
+    __forceinline Position(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct Stage {
+    Position mPosition;                                           // +0x04
+    float    mTime;                                               // +0x10
+    Effects  mEffects14;
+    Effects  mEffects28;
+    Effects  mEffects3c;
+    Effects  mEffects50;
+    __forceinline Stage() : mPosition(DAT_0167a390, DAT_0167a394, DAT_0167a398), mTime(0.0f) {}
+    __declspec(noalias) Stage(const Stage& other);                // 0x00acb490
+    __forceinline virtual ~Stage() {}                             // 0x00acb150
+};
+struct Entry {
+    uint32 mCity;
+    Stage  mStage;
+    __forceinline Entry(uint32 city, const Stage& stage) : mCity(city), mStage(stage) {}
+    __forceinline ~Entry() {}
+};
+__forceinline void ReadWord(Reader* reader, uint32& word)
+{
+    Stream* const stream = reader->GetSource()->GetStream();
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int32_t*)&word, 1, 0);
+}
+struct Inserted { Entry* mpEntry; void* mpBucket; bool mIsNew; };
+struct UniqueKeys {};
+struct Map {
+    uint32 mPad00;
+    void*  mpBuckets;                                             // +0x04
+    uint32 mBucketCount;                                          // +0x08
+    uint32 mCount;                                                // +0x0c
+    __forceinline Inserted Insert(const Entry& entry) { return FUN_00acc8c0(entry, UniqueKeys()); }
+    __declspec(noalias) Inserted FUN_00acc8c0(const Entry& entry, UniqueKeys);   // 0x00acc8c0, its insert
+};
+}
+
+extern "C" char g_15661a8[];                                      // 0x015661a8, what a stage saves
+
+// @ 0x00acda30
+// Reads the stage of each city from a save, and replaces what the map held.
+void FUN_00acda30(int* input, int* output)
+{
+    using namespace CultureStages;
+    Reader* const reader = (Reader*)input;
+    CultureStages::Map* const map = (CultureStages::Map*)output;
+    ((ThisCall*)map)->FUN_00accd70((int*)map->mpBuckets, (int*)map->mBucketCount);
+    map->mCount = 0;
+    uint32 count = 0;
+    ReadWord(reader, count);
+    for (uint32 i = 0; i < count; ++i) {
+        uint32 city;
+        Stage stage;
+        ReadWord(reader, city);
+        reader->EndEntry();
+        SP::cVarListSerializer serializer(&stage, (SP::cDataSerializerGeneric*)g_15661a8, SP::cVarListSerializer::kSignature);
+        serializer.Serialize(*(SP::cIObjectDatabaseIStream*)reader);
+        reader->EndEntry();
+        const Inserted inserted = map->Insert(Entry(city, stage));
+        if (!inserted.mIsNew)
+            inserted.mpEntry->mStage = stage;
+    }
+    reader->EndEntry();
 }
 
 // @ 0x00acde20
