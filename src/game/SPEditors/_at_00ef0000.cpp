@@ -6473,7 +6473,7 @@ struct Area {
     float mLeft, mTop, mRight, mBottom;
     __forceinline Area(float left, float top, float right, float bottom) : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
 };
-struct Window : Slots<10> {                                  // EA::UTFWin::IWindow
+struct ThumbnailPane : Slots<10> {                                  // EA::UTFWin::IWindow
     virtual uint GetFlags();                                 // +0x28
     virtual void Slot2C(); virtual void Slot30(); virtual void Slot34();
     virtual const Area& GetArea();                           // +0x38
@@ -6490,7 +6490,7 @@ struct Window : Slots<10> {                                  // EA::UTFWin::IWin
     virtual void SlotC0(); virtual void SlotC4(); virtual void SlotC8(); virtual void SlotCC();
     virtual void SlotD0(); virtual void SlotD4(); virtual void SlotD8(); virtual void SlotDC();
     virtual void SlotE0(); virtual void SlotE4(); virtual void SlotE8(); virtual void SlotEC();
-    virtual Window* FindWindowByID(uint id, bool recursive); // +0xf0
+    virtual ThumbnailPane* FindWindowByID(uint id, bool recursive); // +0xf0
     __forceinline bool IsVisible() { return (GetFlags() & 1) != 0; }
 };
 struct Key {
@@ -6508,13 +6508,13 @@ void __fastcall FUN_00ef4bd0(cAssetPanel* self)
 {
     using namespace AssetThumbnails;
     for (uint i = 0; i < 4; ++i) {
-        AssetThumbnails::Window* const front = (AssetThumbnails::Window*)self->mpWinA[i];
-        AssetThumbnails::Window* const back = (AssetThumbnails::Window*)self->mpWinB[i];
+        AssetThumbnails::ThumbnailPane* const front = (AssetThumbnails::ThumbnailPane*)self->mpWinA[i];
+        AssetThumbnails::ThumbnailPane* const back = (AssetThumbnails::ThumbnailPane*)self->mpWinB[i];
         if (!front || !back)
             continue;
-        AssetThumbnails::Window* const picture = front->FindWindowByID(0x80834b0, true);
-        AssetThumbnails::Window* const next = front->FindWindowByID(0x805a361, true);
-        AssetThumbnails::Window* const previous = front->FindWindowByID(0x805a360, true);
+        AssetThumbnails::ThumbnailPane* const picture = front->FindWindowByID(0x80834b0, true);
+        AssetThumbnails::ThumbnailPane* const next = front->FindWindowByID(0x805a361, true);
+        AssetThumbnails::ThumbnailPane* const previous = front->FindWindowByID(0x805a360, true);
         if (!picture || !next || !previous)
             continue;
 
@@ -6534,9 +6534,9 @@ void __fastcall FUN_00ef4bd0(cAssetPanel* self)
             previous->SetFlag(1, false);
         }
 
-        AssetThumbnails::Window* const windows[2] = { front, back };
+        AssetThumbnails::ThumbnailPane* const windows[2] = { front, back };
         for (uint j = 0; j < 2; ++j) {
-            AssetThumbnails::Window* const window = windows[j];
+            AssetThumbnails::ThumbnailPane* const window = windows[j];
             const Area& area = window->GetArea();
             const float left = area.mLeft;
             const float top = area.mTop;
