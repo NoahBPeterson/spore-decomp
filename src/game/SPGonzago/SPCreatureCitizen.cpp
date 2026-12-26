@@ -110,7 +110,7 @@ struct Reg {  // defined in SPGonzago/_at_00bc0000.cpp
     unsigned char isDisabled(int);  // 0x00bc3df0
 };
 struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void FUN_00c1c9f0(char);  // 0x00c1c9f0
+    void ResetCreature(char);  // 0x00c1c9f0
     cVObj* FUN_00c1d400(unsigned int, unsigned int);  // 0x00c1d400
 };
 struct SpeciesDB {  // defined in SPBake/SPEditorSpeciesManager.cpp
@@ -189,7 +189,7 @@ bool __fastcall FUN_00c0ba30(Simulator::cCreatureBase*);  // 0x00c0ba30
 bool __fastcall FUN_00c0ba70(Simulator::cCreatureBase*);  // 0x00c0ba70
 bool __fastcall FUN_00c0bab0(Simulator::cCreatureBase*);  // 0x00c0bab0
 struct cTribeDisplayStrategy {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
-    void FUN_00cca880(void*, int);  // 0x00cca880
+    void SetCreaturePosseIcon(void*, int);  // 0x00cca880
 };
 struct cTribeDisplayStrategy_s00cc_c190 {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
     void NoteTribeMemberAdded(void*);  // 0x00ccc400
@@ -769,7 +769,7 @@ struct COps
     __forceinline u32   e040() { return (u32)((CCM*)this)->e040(); }                            // 0x00c0e040
     void* FUN_00c0f9b0(u32 a, u32* b);               // 0x00c0f9b0 (FindSlotByKey)
     __forceinline void* FUN_00c0f4f0();                            // 0x00c0f4f0
-    void  FUN_00c1c9f0(u32 a);                       // 0x00c1c9f0
+    void  ResetCreature(u32 a);                       // 0x00c1c9f0
     void* FUN_00c0bf10(u32 a1, u32 a2, u32 a3, u32 a4, f32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32 a10, u32 a11); // 0x00c0bf10
     void* FUN_00bc97f0(u32 a, u32 b, f32 c, u32 d);  // 0x00bc97f0
     void  FUN_00c15bd0(u32 a, u32 b, u32 c);         // 0x00c15bd0
@@ -1822,7 +1822,7 @@ public:
 };
 class cTribeStrategyObject {
 public:
-    void FUN_00cca880(void* pCitizen, i32_s00c2_78e0 nTool);   // 0x00cca880
+    void SetCreaturePosseIcon(void* pCitizen, i32_s00c2_78e0 nTool);   // 0x00cca880
 };
 void  __cdecl FUN_00c0d3a0(void* pSelf);        // 0x00c0d3a0
 // ---- items of slice s00c278e0 end
@@ -2881,7 +2881,7 @@ void FUN_00c24280(CitizenCall* self)
 // @ 0x00c242b0
 void CitizenCall::FUN_00c242b0(u32 param_2)
 {
-    ((cSPCreatureBase_s00c1_c9f0*)MOPS(this))->FUN_00c1c9f0(param_2);
+    ((cSPCreatureBase_s00c1_c9f0*)MOPS(this))->ResetCreature(param_2);
     if ((u8)param_2 != 0)
         return;
     mFieldff0 = 0;
@@ -4342,7 +4342,7 @@ void cCreatureCitizen_s00c2_78e0::SetSpecializedTool(i32_s00c2_78e0 nTool)
 
     void* pStrategy = SP::TribeModeStrategy();
     if (((cDispatchObject_s00c2_78e0*)pStrategy)->CallInt(0x6c) != 0) {
-        ((cTribeDisplayStrategy*)((cDispatchObject_s00c2_78e0*)SP::TribeModeStrategy())->Call(0x6c))->FUN_00cca880(this, nOld);
+        ((cTribeDisplayStrategy*)((cDispatchObject_s00c2_78e0*)SP::TribeModeStrategy())->Call(0x6c))->SetCreaturePosseIcon(this, nOld);
     }
 }
 

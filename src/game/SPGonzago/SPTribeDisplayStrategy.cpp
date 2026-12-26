@@ -627,7 +627,7 @@ virtual void vf68();
     void FUN_00cca0a0();                              // 0x00cca0a0
     u32  FUN_00cca3d0(void* citizen);                 // 0x00cca3d0
     void SetPosseActivity(void* key, int activity);   // 0x00cca5b0
-    void FUN_00cca880(void* citizen, int a);          // 0x00cca880
+    void SetCreaturePosseIcon(void* citizen, int a);          // 0x00cca880
     char SetGroundSpearTransform(char slot, u32 index, const void* xform, char ref); // 0x00cca9e0
     void FUN_00ccaa80(void* arg);                     // 0x00ccaa80
     void FUN_00ccab80();                              // 0x00ccab80
@@ -2616,7 +2616,7 @@ inline char* FindCitizen(TreeFind& citizens, EntityRef* ref)
 }
 
 // @ 0x00cca880
-void cTribeDisplayStrategy::FUN_00cca880(void* citizen, int a)
+void cTribeDisplayStrategy::SetCreaturePosseIcon(void* citizen, int a)
 {
     TribeDisplayView* const self = (TribeDisplayView*)this;
     EntityRef* const ref = (EntityRef*)citizen;
@@ -2872,7 +2872,7 @@ struct il2c_vc3 {
     virtual void s24(); virtual void s25(); virtual void s26(); virtual int s27(int, int);
 };
 
-struct C_00cca880 { int FUN_00cca880(); };
+struct C_00cca880 { int SetCreaturePosseIcon(); };
 
 // @ 0x00ccaf60
 extern "C" bool __cdecl FUN_00ccaf60(int a4, int a8)
@@ -2920,7 +2920,7 @@ extern "C" bool __cdecl FUN_00ccaf60(int a4, int a8)
                 t1041 = (int)(t1035);
                 t1044 = (int)((il2c_vc3*)(t1041))->s27((int)(t1015), (int)(t1038));
                 t1045 = (int)(t1044);
-                ((C_00cca880*)(t1045))->FUN_00cca880();
+                ((C_00cca880*)(t1045))->SetCreaturePosseIcon();
                 t1051 = true;
                 return (bool)(t1051);
             }
@@ -3775,7 +3775,7 @@ void cTribeDisplayStrategy_s00cc_c190::NoteTribeMemberAdded(void* citizen)
                 if (citizen != 0)
                     ((Fn_void_v)VTSLOT(citizen, 0x04))(citizen);
 
-                ((cTribeDisplayStrategy*)this)->FUN_00cca880(citizen, ((SP::cSPCreatureCitizen*)citizen)->GetSpecializedTool());
+                ((cTribeDisplayStrategy*)this)->SetCreaturePosseIcon(citizen, ((SP::cSPCreatureCitizen*)citizen)->GetSpecializedTool());
             }
         }
         icon.mKind |= 8;

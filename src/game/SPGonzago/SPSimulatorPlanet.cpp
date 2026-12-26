@@ -734,7 +734,7 @@ struct cField1b0 { void FUN_00ebdc20(void* obj, f32 dt) { ((Effects_s00ebdc20*)t
 struct cSPSimPlanetHighLOD_s00ff_5d20 {
     void FUN_00ff6190();                       // 0x00ff6190
     void FUN_00ff6290();                       // 0x00ff6290
-    void FUN_00ff62d0();                       // 0x00ff62d0
+    void AbortUFOCelebration();                       // 0x00ff62d0
     void FUN_00ff6200();                       // 0x00ff6200
     void FUN_00ff6450(Vec3*);                  // 0x00ff6450
     void FUN_00ff6520(void*, f32);             // 0x00ff6520
@@ -2686,7 +2686,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6290()
 }
 
 // @ 0x00ff62d0
-void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff62d0()
+void cSPSimPlanetHighLOD_s00ff_5d20::AbortUFOCelebration()
 {
     if (mp18) {
         mp18->v0c((void*)1);

@@ -203,7 +203,7 @@ struct CStub {  // defined in SPGonzago/SPVehicle.cpp
     void SetStance(unsigned int, char);  // 0x00c9fa70
 };
 struct cCityInputStrategy {  // defined in SPGonzago/SPCityInputStrategy.cpp
-    void FUN_00cf1be0(int);  // 0x00cf1be0
+    void EnterWeaponMode(int);  // 0x00cf1be0
 };
 struct Strat_s00cf_7dc0 {  // defined in SPGonzago/SPCityModeStrategy.cpp
     void OnTechLevelUpgradeButtonPress();  // 0x00cf8160
@@ -3692,7 +3692,7 @@ void cSPUIGlobalUICiv::SuperweaponClick(uint32_t nButtonId)
         return;
     cCivModeState* pState = ((cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID());
     if (pState->mnSelectedWeapon != nKind) {
-        ((cCityInputStrategy*)((cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID()))->FUN_00cf1be0(nKind);
+        ((cCityInputStrategy*)((cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID()))->EnterWeaponMode(nKind);
         return;
     }
     CivModeStrategy()->ExecuteMessage(0x1b, 0);

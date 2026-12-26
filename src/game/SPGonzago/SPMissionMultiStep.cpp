@@ -116,24 +116,24 @@ struct cMissionMultiStep {
     bool  Init();         // 0x00c5a990
     void  FUN_00c59dc0();
     void  FUN_00c59e20();
-    void  FUN_00c59f00();
+    void  CompleteCurrentStep();
     void  FUN_00c59f60();
     void  FUN_00c59f90(u32 i, u32 v);
     u32   FUN_00c59fb0(u32 i);
     void  FUN_00c59fd0(u32 i, const void* p);
     i32   FUN_00c5a000();
     f32   FUN_00c5a050();
-    void  FUN_00c5a0b0();
+    void  Fulfill();
     u8    FUN_00c5a130();
     u8    FUN_00c5a520(u32 a);
-    void  FUN_00c59eb0();
+    void  AcceptCurrentStep();
     bool  GetTagString(int nTag, MissionWideString* pOut);  // 0x00c59e70
     void  FUN_00c5a4e0(int arg);
     void  FUN_00c5a180(u32 idx, void* out);
     void  FUN_00c5a260(void* out);
-    void  FUN_00c5a280(u32 idx, void* out);
+    void  GetUIMediumDescription(u32 idx, void* out);
     void  FUN_00c5a390(void* out);
-    void  FUN_00c5a3b0(u32 idx, void* out);
+    void  GetUILongDescription(u32 idx, void* out);
     void  FUN_00c5a4c0(void* out);
     u8    FUN_00c59b50();
     u8    FUN_00c59540(void* a, void* b);
@@ -296,7 +296,7 @@ bool cMissionMultiStep::GetTagString(int nTag, MissionWideString* pOut)
 }
 
 // @ 0x00c59eb0
-void cMissionMultiStep::FUN_00c59eb0()
+void cMissionMultiStep::AcceptCurrentStep()
 {
     void* m = GetCurrSubMission();
     ((SP::cSPMission*)MOPS(m))->Accept();
@@ -304,7 +304,7 @@ void cMissionMultiStep::FUN_00c59eb0()
 }
 
 // @ 0x00c59f00
-void cMissionMultiStep::FUN_00c59f00()
+void cMissionMultiStep::CompleteCurrentStep()
 {
     MOPS(GetCurrSubMission())->FUN_00c485e0();
     if (mCurrSub == SubCount() - 1) {
@@ -375,7 +375,7 @@ f32 cMissionMultiStep::FUN_00c5a050()
 }
 
 // @ 0x00c5a0b0
-void cMissionMultiStep::FUN_00c5a0b0()
+void cMissionMultiStep::Fulfill()
 {
     NoOp();
     i32 n = SubCount();
@@ -446,7 +446,7 @@ void cMissionMultiStep::FUN_00c5a260(void* out)
 }
 
 // @ 0x00c5a280
-void cMissionMultiStep::FUN_00c5a280(u32 idx, void* out)
+void cMissionMultiStep::GetUIMediumDescription(u32 idx, void* out)
 {
     u32 tbl[15];
     tbl[5] = 0x7e677e9e; tbl[6] = 0x7e677e9d; tbl[7] = 0x7e677e9c;
@@ -478,11 +478,11 @@ void cMissionMultiStep::FUN_00c5a280(u32 idx, void* out)
 // @ 0x00c5a390
 void cMissionMultiStep::FUN_00c5a390(void* out)
 {
-    FUN_00c5a280((u32)mCurrSub, out);
+    GetUIMediumDescription((u32)mCurrSub, out);
 }
 
 // @ 0x00c5a3b0
-void cMissionMultiStep::FUN_00c5a3b0(u32 idx, void* out)
+void cMissionMultiStep::GetUILongDescription(u32 idx, void* out)
 {
     u32 tbl[15];
     tbl[5] = 0x9fc279b7; tbl[6] = 0x9fc279b4; tbl[7] = 0x9fc279b5;
@@ -514,7 +514,7 @@ void cMissionMultiStep::FUN_00c5a3b0(u32 idx, void* out)
 // @ 0x00c5a4c0
 void cMissionMultiStep::FUN_00c5a4c0(void* out)
 {
-    FUN_00c5a3b0((u32)mCurrSub, out);
+    GetUILongDescription((u32)mCurrSub, out);
 }
 
 // @ 0x00c5a4e0

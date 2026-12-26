@@ -15,7 +15,7 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30e80@@YIIPAUcEmpire@@@Z  00c30e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireDebugArchetype@@YIPBDPAUcEmpire@@@Z  00c30eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c30fa0@cEmpire@@QAEXPBUVec3@@@Z  00c30fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c31470@cEmpire@@QAE_NPAUcCivData@@@Z  00c31470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?HasColonizedStar@cEmpire@@QAE_NPAUcCivData@@@Z  00c31470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?SetHomePlanet@cEmpire@@QAEXPAUcRewardTierOwner@@@Z  00c316c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  @cEmpireGetHomePlanet@4  00c31730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  @cEmpireGetBackgroundFighterDPS@4  00c31890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

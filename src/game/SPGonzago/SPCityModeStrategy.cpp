@@ -164,7 +164,7 @@ struct CityInputStrategy {  // defined in SPGonzago/SPCityInputStrategy.cpp
     void Reset(unsigned int);  // 0x00cf4c00
 };
 struct cCommunityEditor_s00d0_91c0 {  // defined in SPGonzago/SPCommunityEditor.cpp
-    int FUN_00d09670();  // 0x00d09670
+    int GetActivePaletteCategoryIndex();  // 0x00d09670
 };
 struct BehaviorObj {  // defined in SPGonzago/SPVehicleBehaviorTree.cpp
     void RemoveNouns();  // 0x00dcc2c0
@@ -1003,7 +1003,7 @@ struct cCityInputStrategy {
     uint8_t mHandler[4];                   // +0x04 (input handler subobject)
     void FUN_00cf0ed0();  // 0x00cf0ed0
     void FUN_00cf14d0();  // 0x00cf14d0
-    void FUN_00cf1500(unsigned int);  // 0x00cf1500
+    void SetGlobalUIVisibility(unsigned int);  // 0x00cf1500
 };
 Simulator::cCivModeStrategy* gCivModeStrategy;   // 0x0169d2c8 singleton pointer: read by the hint and message code
 namespace SP {
@@ -1455,7 +1455,7 @@ struct C_00b5cde0 { void FUN_00b5cde0(); };
 struct C_00cea090 { __forceinline void FUN_00cea090() { ((Simulator::cCityDisplayStrategy*)this)->Init(); } };
 struct C_00ceb090 { __forceinline int FUN_00ceb090(unsigned int mode) { return (int)((Simulator::cCityDisplayStrategy*)this)->Ctor((Simulator::cCivModeStrategy*)mode); } };
 struct C_00cf14d0 { __forceinline void FUN_00cf14d0() { ((cCityInputStrategy*)this)->FUN_00cf14d0(); } };
-struct C_00cf1500 { __forceinline void FUN_00cf1500(unsigned int a) { ((cCityInputStrategy*)this)->FUN_00cf1500(a); } };
+struct C_00cf1500 { __forceinline void SetGlobalUIVisibility(unsigned int a) { ((cCityInputStrategy*)this)->SetGlobalUIVisibility(a); } };
 struct C_00cf28f0 { void FUN_00cf28f0(); };
 struct C_00cf4c00 { __forceinline void FUN_00cf4c00(unsigned int a) { ((CityInputStrategy*)this)->Reset(a); } };
 struct C_00cf4ca0 { int FUN_00cf4ca0(unsigned int); };
@@ -1548,7 +1548,7 @@ extern "C" void __fastcall FUN_00cf71d0(char* self, int edx_unused, int a4)
     }
     if (t1012 != (int)g_00dbdba1) {
         t1065 = (int)(*(int*)((char*)(t1002) + 232));
-        ((C_00cf1500*)(t1065))->FUN_00cf1500((unsigned int)((int)1));
+        ((C_00cf1500*)(t1065))->SetGlobalUIVisibility((unsigned int)((int)1));
     }
     t1071 = (int)FUN_0067cab0((unsigned int)((int)4098));
     t1072 = (int)(t1071);
@@ -2825,7 +2825,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         if ((void*)newMode == (void*)0x00dbdba1) {
             CommunityEditor* ce = *(CommunityEditor**)((char*)editor + 0x80);
             if (ce != 0 && ce->IsActive() != 0) {
-                this->mpMode_0xf4 = (void*)((cCommunityEditor_s00d0_91c0*)ce)->FUN_00d09670();
+                this->mpMode_0xf4 = (void*)((cCommunityEditor_s00d0_91c0*)ce)->GetActivePaletteCategoryIndex();
                 ((CE_s00d0_fcc0*)ce)->Deactivate(1, 1);
             }
             ((cCityInputStrategy*)editor)->FUN_00cf0ed0();

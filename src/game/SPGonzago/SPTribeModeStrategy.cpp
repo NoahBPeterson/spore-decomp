@@ -1517,7 +1517,7 @@ struct cEditorHost {
         VTABLE_SLOT_CALL(void (__thiscall*)(cEditorHost*, s32), this, 0x00)(this, nMode);
     }
 };
-class cCommunityEditor_s00d0_91c0 { public: int FUN_00d09670(); };   // 0x00d09670 SPGonzago/SPCommunityEditor.cpp
+class cCommunityEditor_s00d0_91c0 { public: int GetActivePaletteCategoryIndex(); };   // 0x00d09670 SPGonzago/SPCommunityEditor.cpp
 struct RefCounted {
     void** mpVtbl_00;
     void Release()
@@ -9411,7 +9411,7 @@ struct C_00c21bf0 { void FUN_00c21bf0(unsigned int, unsigned int); };
 struct C_00c22820 { int FUN_00c22820() { return ((SP::cSPCreatureCitizen*)this)->GetFavoredGrasperlikeAppendage(); } };
 struct C_00c22dc0 { int FUN_00c22dc0() { return ((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); } };
 struct C_00c99550 { void FUN_00c99550(float); };
-struct C_00cca880 { void FUN_00cca880(unsigned int, unsigned int); };
+struct C_00cca880 { void SetCreaturePosseIcon(unsigned int, unsigned int); };
 struct C_00ccef10 { int FUN_00ccef10(unsigned int); };
 struct C_00cd43e0 { int FUN_00cd43e0(unsigned int); };
 struct C_00e3e350 { __forceinline void FUN_00e3e350(unsigned int on, unsigned int key, unsigned int flag) { ((cBigEditorObject_s00e3_dca0*)this)->Activate((char)on, (const void*)key, (char)flag); } };
@@ -9622,7 +9622,7 @@ int __fastcall FUN_00cdcb10(char* self, int edx_unused)
             t1163 = (int)(t1138);
             t1164 = (int)((C_00c22dc0*)(t1163))->FUN_00c22dc0();
             t1167 = (int)(t1162);
-            ((C_00cca880*)(t1167))->FUN_00cca880((unsigned int)(t1138), (unsigned int)(t1164));
+            ((C_00cca880*)(t1167))->SetCreaturePosseIcon((unsigned int)(t1138), (unsigned int)(t1164));
             t1171 = (int)(*(int*)((char*)(t1138) + 2888));
             t1172 = (int)((C_00bca0c0*)(t1171))->FUN_00bca0c0((unsigned int)((int)5), (unsigned int)((int)0), (unsigned int)(t1138), (unsigned int)((int)0));
             if (t1172 != (int)(-1)) {
@@ -10270,7 +10270,7 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
             if (newMode == 0xdbdba1) {
                 cCommunityEditor* pEditor = mpEditorHost_230->mpEditor_5c;
                 if (pEditor != 0 && ((CommunityEditor_s00d0_9660*)pEditor)->IsActive()) {
-                    mSavedEditorValue_380 = ((cCommunityEditor_s00d0_91c0*)pEditor)->FUN_00d09670();
+                    mSavedEditorValue_380 = ((cCommunityEditor_s00d0_91c0*)pEditor)->GetActivePaletteCategoryIndex();
                     pEditor->Deactivate(true, true);
                 }
             } else {

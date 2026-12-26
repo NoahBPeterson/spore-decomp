@@ -98,7 +98,7 @@ struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
     void ContinueAngryCrowdAttack(bool);  // 0x00ca8120
 }; }
 struct cCommunityEditor_s00d0_91c0 {  // defined in SPGonzago/SPCommunityEditor.cpp
-    int FUN_00d09670();  // 0x00d09670
+    int GetActivePaletteCategoryIndex();  // 0x00d09670
     bool FUN_00d096e0(void*);  // 0x00d096e0
 };
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
@@ -860,10 +860,10 @@ static cOwnerLink* SpaceLink()
 static bool LinkMatches(void* city, bool needNo9670)
 {
     cOwnerLink* x = TribeLink();
-    if (x && ((CommunityEditor_s00d0_9660*)x)->IsActive() && (!needNo9670 || !((cCommunityEditor_s00d0_91c0*)x)->FUN_00d09670()) && x->mpOwner == city)
+    if (x && ((CommunityEditor_s00d0_9660*)x)->IsActive() && (!needNo9670 || !((cCommunityEditor_s00d0_91c0*)x)->GetActivePaletteCategoryIndex()) && x->mpOwner == city)
         return true;
     cOwnerLink* y = SpaceLink();
-    if (y && ((CommunityEditor_s00d0_9660*)y)->IsActive() && (!needNo9670 || !((cCommunityEditor_s00d0_91c0*)y)->FUN_00d09670()) && y->mpOwner == city)
+    if (y && ((CommunityEditor_s00d0_9660*)y)->IsActive() && (!needNo9670 || !((cCommunityEditor_s00d0_91c0*)y)->GetActivePaletteCategoryIndex()) && y->mpOwner == city)
         return true;
     return false;
 }

@@ -668,7 +668,7 @@ public:
     void   FUN_00d091c0(uint32_t modelType);                                  // 0x00d091c0
     void   SetKeyForModelType(uint32_t modelType, const ResourceKey* key);    // 0x00d09560
     const ResourceKey* GetKeyForModelType(uint32_t modelType);               // 0x00d09600
-    int    FUN_00d09670();                                                    // 0x00d09670
+    int    GetActivePaletteCategoryIndex();                                                    // 0x00d09670
     bool   FUN_00d096b0(void* obj);                                           // 0x00d096b0
     bool   FUN_00d096e0(void* obj);                                           // 0x00d096e0
     bool   FUN_00d09710(void* obj);                                           // 0x00d09710
@@ -4952,7 +4952,7 @@ const ResourceKey* cCommunityEditor_s00d0_91c0::GetKeyForModelType(uint32_t mode
 }
 
 // @ 0x00d09670
-int cCommunityEditor_s00d0_91c0::FUN_00d09670()
+int cCommunityEditor_s00d0_91c0::GetActivePaletteCategoryIndex()
 {
     if (mpPaletteUI) return mpPaletteUI->GetCurrentCategoryIndex();
     return -1;

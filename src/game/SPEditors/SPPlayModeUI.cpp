@@ -37,7 +37,7 @@ using SP::cString;
 #include "EA/EAString.h"
 #include "SP/EditorBaseViews.h"
 struct cSPPlayModeSubModePhoto_s0063_ece0 {  // defined in SPEditors/SmallFunctions.cpp
-    void FUN_0063ece0(bool);  // 0x0063ece0
+    void FlashPhotoIcon(bool);  // 0x0063ece0
 };
 struct S_00cee370 {  // defined in SPGonzago/SmallFunctions.cpp
     int Count() const;  // 0x00cee370
@@ -859,7 +859,7 @@ struct cSPPlayModeUI_s0063_4490 : IWinProcU, RefCountBaseU {
     void DoCommand103();
     void DoCommand102();
     void SetPrompt(uint32_t v);
-    void FUN_00635350(uint32_t a, uint32_t b);
+    void EnableEditorButtons(uint32_t a, uint32_t b);
     void ShowEditor();
     void ToggleNameAndDescribe(bool v);  // 0x00635390 (cSPPlayModeUI::ToggleNameAndDescribe)
     void SetTagField(uint32_t v);
@@ -943,7 +943,7 @@ struct cSPPlayModeUI_s0063_4490_b : IWinProcU, RefCountBaseU {
     void DoCommand103();  // 0x006352d0 (cSPPlayModeUI::DoCommand103)
     void DoCommand102();  // 0x006352f0 (cSPPlayModeUI::DoCommand102)
     void SetPrompt(uint32_t v);  // 0x00635310 (cSPPlayModeUI::SetPrompt)
-    void FUN_00635350(uint32_t a, uint32_t b);  // 0x00635350 (cSPPlayModeUI::FUN_00635350)
+    void EnableEditorButtons(uint32_t a, uint32_t b);  // 0x00635350 (cSPPlayModeUI::EnableEditorButtons)
     void ShowEditor();  // 0x00635380 (cSPPlayModeUI::ShowEditor)
     void ToggleNameAndDescribe(bool v);  // 0x00635390 (cSPPlayModeUI::ToggleNameAndDescribe)
     void SetTagField(uint32_t v);  // 0x006353e0 (cSPPlayModeUI::SetTagField)
@@ -1278,7 +1278,7 @@ void cSPPlayModeUI_s0063_4490::SetPrompt(uint32_t v)
 }
 
 // @ 0x00635350
-void cSPPlayModeUI_s0063_4490::FUN_00635350(uint32_t a, uint32_t b)
+void cSPPlayModeUI_s0063_4490::EnableEditorButtons(uint32_t a, uint32_t b)
 {
     mApp->mEditorUI->FUN_005de690(a, b);
     mApp->mEditorUI->EnableUIButton(0x58b74e8, a);
@@ -1830,7 +1830,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
     case 0x445ea50:
         RecordEvent2(0x957c48e7, GetRecorderState());
         ToggleWindowVisible(FindPlayModeUIWindow(0x445ea18));
-        ((cSPPlayModeSubModePhoto_s0063_ece0*)mpPlayMode->GetPhotoMode())->FUN_0063ece0(0);
+        ((cSPPlayModeSubModePhoto_s0063_ece0*)mpPlayMode->GetPhotoMode())->FlashPhotoIcon(0);
         if (((SP::cSPPlayModeUI*)this)->IsUIGroupEnabled(0x445ea18)) {
             IWindow_s0063_6560* w = FindPlayModeUIWindow(0x5ac71db);
             if (w) w->SetFlag(2, false);

@@ -360,7 +360,7 @@ struct cCityInputStrategy
     u32   OnKeyDown(void* a, u32 b);
     void  FUN_00cf1440();
     void  FUN_00cf14d0();
-    void  FUN_00cf1500(u32 a);
+    void  SetGlobalUIVisibility(u32 a);
     u32   FUN_00cf1540();
     u32   OnMouseMove(void* a, u32 b);
     u32   UpdateMovingObject(void* a, void* b);
@@ -368,7 +368,7 @@ struct cCityInputStrategy
     void  OnHover(void* a, u8 b);
     u32   UpdateObjectPlacement(void* a, void* b);
     u32   RemoveTribeMember(void* a, void* b);
-    void  FUN_00cf1be0(i32 a);
+    void  EnterWeaponMode(i32 a);
 };
 // ---- items of slice s00cf0cf0 end
 
@@ -1394,7 +1394,7 @@ void cCityInputStrategy::FUN_00cf14d0()
 }
 
 // @ 0x00cf1500
-void cCityInputStrategy::FUN_00cf1500(u32 visible)
+void cCityInputStrategy::SetGlobalUIVisibility(u32 visible)
 {
     if (SP::GetCurrentGameMode() == 0x01654c04u)
     {
@@ -1650,7 +1650,7 @@ __declspec(noinline) u32 cCityInputStrategy::RemoveTribeMember(void*, void*)
 }
 
 // @ 0x00cf1be0
-void cCityInputStrategy::FUN_00cf1be0(i32 toolMode)
+void cCityInputStrategy::EnterWeaponMode(i32 toolMode)
 {
     if (mField140 == toolMode)
         return;
@@ -3573,7 +3573,7 @@ public:
     __forceinline void OnCommunityEditorLaunched() { ((RealCityInputStrategy2*)this)->ToggleTribeBanning(); }  // 00cf2fd0
     __forceinline void OnCommodityEditorLaunched() { ((RealCityInputStrategy2*)this)->ToggleCityBanning(); }  // 00cf3040
     __forceinline void SetDefaultPickPriorities() { ((SP::cCityInputStrategy_s00cf_1ca0*)this)->SetDefaultPickPriorities(); }  // 00cf28f0
-    __forceinline void SetInputEnabled(bool b) { ((RealCityInputStrategy*)this)->FUN_00cf1500(b); }  // 00cf1500
+    __forceinline void SetInputEnabled(bool b) { ((RealCityInputStrategy*)this)->SetGlobalUIVisibility(b); }  // 00cf1500
     __forceinline int OnMouseMove(cGameData* p, int n) { return ((RealCityInputStrategy*)this)->OnMouseMove(p, n); }
     __forceinline int UpdateMovingObject(cGameData* p, int n) { return ((RealCityInputStrategy*)this)->UpdateMovingObject(p, (void*)n); }
     __forceinline int OnMouseWheel(cGameData* p, int n) { return ((RealCityInputStrategy*)this)->OnMouseWheel(p, n); }

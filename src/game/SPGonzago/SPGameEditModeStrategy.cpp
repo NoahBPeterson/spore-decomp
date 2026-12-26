@@ -229,7 +229,7 @@ struct cGameEditModeStrategy {
     void FUN_00d1c0d0(int a, f32 b, f32 c, int d);            // 0x00d1c0d0
     bool OnKeyUp(unsigned key, unsigned state);                                           // 0x00d1c090
     u8   Init(int unused);                                    // 0x00d1c100
-    u8   FUN_00d1c2e0(int key, int state);                    // 0x00d1c2e0
+    u8   OnKeyDown(int key, int state);                    // 0x00d1c2e0
     u8   FUN_00d1c400(int a, f32 b, f32 c, int d);            // 0x00d1c400
     u8   Shutdown();                                          // 0x00d1c5d0
 };
@@ -240,7 +240,7 @@ struct cGameEditModeStrategyGz {
     void**      mpVftable4;            // +0x04  RefCountTemplate
     u8          mPad08[0x30];          // +0x08 .. +0x37
     AutoRefVec  mMembers;              // +0x38  (== object+0x40)
-    void FUN_00d1c560(int guard, int mode);   // 0x00d1c560
+    void PreGameModeTransition(int guard, int mode);   // 0x00d1c560
     void FUN_00d1c9e0(int guard, void* mode); // 0x00d1c9e0
 };
 }
@@ -782,7 +782,7 @@ SP::cGameEditModeStrategy::~cGameEditModeStrategy()
 }
 
 // @ 0x00d1c2e0
-u8 SP::cGameEditModeStrategy::FUN_00d1c2e0(int key, int state)
+u8 SP::cGameEditModeStrategy::OnKeyDown(int key, int state)
 {
     if (state == 1 && key == 0x45) {
         cPlanetModel_s00d1_c010* model = (cPlanetModel_s00d1_c010*)SP::PlanetModel();
@@ -850,7 +850,7 @@ u8 SP::cGameEditModeStrategy::FUN_00d1c400(int a, f32 b, f32 c, int d)
 }
 
 // @ 0x00d1c560
-void SP::cGameEditModeStrategyGz::FUN_00d1c560(int guard, int mode)
+void SP::cGameEditModeStrategyGz::PreGameModeTransition(int guard, int mode)
 {
     if (((VFnVI)mpVftable0[0x1c / 4])(this) != mode) {
         ((VFnVi)mpVftable0[0x40 / 4])(this, mode);

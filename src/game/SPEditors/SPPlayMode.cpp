@@ -463,7 +463,7 @@ struct cSPPlayModeUI_s0063_4490 {                // 0x00634c10 (ctor), global sc
   cSPPlayModeUI_s0063_4490();
   virtual int AddRef();
   virtual int Release();
-  void FUN_00635350(unsigned a, unsigned b);       // 0x00635350
+  void EnableEditorButtons(unsigned a, unsigned b);       // 0x00635350
   void UpdateButtonEffects(int unused);            // 0x00634c80
   void SetHideOut(unsigned id, bool v);            // 0x00634f50
   void ToggleNameAndDescribe(bool v);              // 0x00635390
@@ -2210,7 +2210,7 @@ bool SP::cSPPlayMode::HandleMessage(unsigned int nMessageID, void* pMsgData)
       mUI->SetEnabled(0x58b74e8, true);
       mUI->SetEnableTakePictureButton(true);
       mUI->SetEnableRecordMovieButton(true);
-      ((cSPPlayModeUI_s0063_4490*)mUI.get())->FUN_00635350(1, 1);
+      ((cSPPlayModeUI_s0063_4490*)mUI.get())->EnableEditorButtons(1, 1);
       mbCapturingGIF = false;
       break;
     }
