@@ -58,3 +58,4 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?insert@HashTable3@@QAE?AUHashInsertResult@@ABUHKey@@UHashTrueType@@@Z  007e29d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Update@cAppStateManager@SP@@UAEXXZ  007e5c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?SwitchToState@cAppStateManager@SP@@UAE_NI@Z  007e3b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  ?Init@cAppStateManager@SP@@UAE_NPBD@Z  007e5430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

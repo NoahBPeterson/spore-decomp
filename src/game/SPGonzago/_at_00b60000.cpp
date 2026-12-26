@@ -2865,20 +2865,6 @@ bool __cdecl FUN_00b634d0()
     return r != 0;
 }
 
-struct Obj63510_migrated {
-    void* pad[0x30 / sizeof(void*)];
-    int mCount;
-    unsigned char m0c;
-    unsigned char m0d;
-    unsigned char Dispatch(unsigned id, void* arg);
-};
-// @ 0x00b63510  (partial: large option-id dispatch)
-unsigned char __thiscall Obj63510_migrated::Dispatch(unsigned id, void* arg)
-{
-    (void)id; (void)arg;
-    return 0;
-}
-
 struct GameTimeObj_migrated { void Reset(); };   // 0x00b316c0
 // @ 0x00b63880
 void __cdecl FUN_00b63880()

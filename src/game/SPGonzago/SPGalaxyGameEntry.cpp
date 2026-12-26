@@ -8496,7 +8496,7 @@ virtual void v64();
     void BuildGames();                                     // 0x00df9230
     __declspec(noinline) void ResetGames();                                     // 0x00df95d0
     int  LoadGameRange(cGameInfo_s00df_8730* first, int count);        // 0x00df7ce0, returns how many it filled in
-    void LoadSavedGames(cGameInfo_s00df_8730* first, int count);       // 0x00df7f60
+    int  LoadSavedGames(cGameInfo_s00df_8730* first, int count);       // 0x00df7f60
     void SetupRolloverStarEffects();                        // 0x00df8330
 
     sp_vector_s00df_8730<cGameInfo_s00df_8730> mGames;                           // +0x08
@@ -15649,11 +15649,143 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_00def7c0()
 }
 }  // namespace SP
 
+struct cNavigationWindow {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual struct cNavigationText* AsInterface(unsigned id);                              // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual unsigned GetFlags();                                                           // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool value);                                            // +0x7c
+    bool IsChecked() { return (GetFlags() >> 2) & 1; }
+};
+struct cNavigationText {                                                                   // interface 0xcf428691 of a text field
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void SetColor(int index, unsigned color);                                      // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual int GetLength();                                                               // +0x50
+};
+struct cNavigationAppSystem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual bool IsCheating();                                                             // +0x54
+};
+struct cNavigationName {                                                                   // eastl::basic_string<wchar_t>
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    bool empty() const { return mpBegin == mpEnd; }
+    const wchar_t* c_str() const { return mpBegin; }
+};
+struct cNavigationGame {                                                                   // the game being set up
+    cNavigationName mName;                                                                 // +0x00
+    uint8_t         mPad10[0x10];
+    cNavigationName mPlanetName;                                                           // +0x20
+    uint8_t         mPad30[0x4c - 0x30];
+    int             mField4c;                                                              // +0x4c
+    uint8_t         mPad50[0xa8 - 0x50];
+    int             mType;                                                                 // +0xa8
+};
+struct cNavigationScreen {                                                                 // cGalaxyGameEntryUIStateMachine
+    uint8_t          mPad00[0x28];
+    uint8_t          mLayout[0x74 - 0x28];                                                 // +0x28  cSPUILayout
+    int              mState;                                                               // +0x74
+    uint8_t          mPad78[0x628 - 0x78];
+    cNavigationGame* mpGame;                                                               // +0x628
+    cNavigationWindow* Window(unsigned id) { return (cNavigationWindow*)((cSPUILayout*)mLayout)->FindWindowByID(id, 1); }
+};
+static __forceinline bool IsCheating() { return ((cNavigationAppSystem*)::SP::AppSystem())->IsCheating(); }
+
+static __forceinline bool IsWindowChecked(cNavigationWindow* window)
+{
+    if (window)
+        return (window->GetFlags() >> 2) & 1;
+    return false;
+}
+
 // @ 0x00def8c0
+// Enables and disables the screen's buttons for the step it is at.
 namespace SP {
 __declspec(noinline) void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::UpdateNavigationControls()
 {
-    (void)*(volatile int*)this;
+    cNavigationScreen* const self = (cNavigationScreen*)this;
+    bool canContinue = true;
+    bool canGoBack = true;
+    self->Window(0x5933fe0)->SetFlag(1, true);
+    if (self->mState == 0xc) {
+        canGoBack = false;
+        canContinue = false;
+    }
+    if (self->mpGame && self->mpGame->mType == 6)
+        canContinue = false;
+    if (self->mState == 0xb)
+        canContinue = false;
+    if (self->mState == 1) {
+        canGoBack = false;
+        canContinue = false;
+        self->Window(0x5933fe0)->SetFlag(1, false);
+    }
+    if (self->mState == 0xa)
+        canContinue = !self->mpGame->mPlanetName.empty() || IsCheating();
+    if (self->mState == 2)
+        canContinue = IsCheating();
+    if (self->mState == 3) {
+        if (!IsCheating())
+            canContinue = self->mpGame->mField4c != 0;
+        else
+            canContinue = true;
+    }
+    if (self->mState == 8 || self->mState == 9) {
+        if (!IsCheating())
+            canContinue = ((::cGalaxyGameEntryUIStateMachine*)this)->CanPlay();
+        else
+            canContinue = true;
+    }
+
+    bool canStart = true;
+    cNavigationWindow* const first = self->Window(0x59461b0);
+    if (IsWindowChecked(first)) {
+        cNavigationWindow* const second = self->Window(0x59461b2);
+        if (IsWindowChecked(second))
+            canStart = false;
+    }
+    if (cNavigationWindow* const start = self->Window(0x59434c1))
+        start->SetFlag(2, canStart);
+
+    if (self->mpGame && self->mState == 4) {                                               // naming the game
+        cNavigationWindow* const field = self->Window(0x5400fa5);
+        cNavigationText* const text = field ? field->AsInterface(0xcf428691) : 0;
+        if (IsPlanetNameUsed(self->mpGame->mName.c_str())) {                                      // the name is taken
+            canContinue = false;
+            text->SetColor(0, 0xffff0000);
+            self->Window(0x5f0fca5)->SetFlag(1, true);
+        } else {
+            canContinue = true;
+            text->SetColor(0, 0xff000000);
+            self->Window(0x5f0fca5)->SetFlag(1, false);
+        }
+        if (text->GetLength() == 0) {
+            canContinue = false;
+            self->Window(0x6777671)->SetFlag(1, true);
+        } else {
+            self->Window(0x6777671)->SetFlag(1, false);
+        }
+    } else {
+        self->Window(0x5f0fca5)->SetFlag(1, false);
+    }
+
+    const unsigned tab = ((GalaxyUI*)this)->FUN_00deefb0(self->mState);
+    if (tab)
+        self->Window(tab)->SetFlag(2, true);
+    self->Window(0x5944088)->SetFlag(1, canContinue);
+    self->Window(0x5384d05)->SetFlag(2, canContinue);
+    self->Window(0x5951103)->SetFlag(2, canContinue);
+    self->Window(0x684d4d7)->SetFlag(1, canContinue);
+    self->Window(0x5933fe0)->SetFlag(2, canGoBack);
 }
 }  // namespace SP
 
@@ -18365,9 +18497,87 @@ int cGalaxyGameEntryScreen_s00df_8730::LoadGameRange(cGameInfo_s00df_8730* first
     return found;
 }
 
+extern "C" void* __fastcall FUN_00bba790(void* star, int);                                             // 0x00bba790
+struct cStarRecord_s00bb_9af0 { bool TestFlag(unsigned int flag); };                                   // 0x00bb9af0
+struct MC_s00bb_9b80 { void* f_00bb9b80(); };                                                          // 0x00bb9b80
+struct StarState_00df7f60 {                                                                            // SP::cStarRecord's state
+    int  GetState();                                                                                   // SPGonzago/SPClassGetters.cpp
+    bool FUN_00bb9b20();                                                                               // 0x00bb9b20
+};
+struct cGamePersistence_00df7f60 { bool FUN_00b275a0(const wchar_t* path, int* major, int* minor); };  // 0x00b275a0
+extern const wchar_t* g_saveExtension_015689a8;                                                        // 0x015689a8  L".spo"
+extern const int g_saveVersionMajor_0145f8d4;                                                          // 0x0145f8d4  37
+extern const int g_saveVersionMinor_0145f8d8;                                                          // 0x0145f8d8  3
+__declspec(noalias) GameString_00df7ce0 operator+(const GameString_00df7ce0& a, const wchar_t* b);                         // 0x0057cba0
+struct SavedGameName_00df7f60 { char mPad[0x18]; GameString_00df7ce0 mPath; };                         // +0x18
+struct SavedGameNames_00df7f60 { SavedGameName_00df7f60** mpBegin; SavedGameName_00df7f60** mpEnd; };
+struct SavedGame_00df7f60 : NewGame_00df7ce0 {
+    GameKey_00df7ce0& Captain() { return *(GameKey_00df7ce0*)&mWords3c[0]; }                           // +0x3c
+    int& Profile() { return mWords3c[3]; }                                                             // +0x48
+    int& Version() { return mWords8c[0]; }                                                             // +0x8c
+};
+struct SavedStars_00df7f60 { char mPad[0xf0]; GameStars_00df7ce0 mStars; };                            // SP::cStarManager, +0xf0
+
 // @ 0x00df7f60
-void __cdecl GetSavedGames()
+// Fills in the games that have been started, one for each of the player's stars.
+int cGalaxyGameEntryScreen_s00df_8730::LoadSavedGames(cGameInfo_s00df_8730* first, int count)
 {
+    (void)count;
+    SavedGame_00df7f60 game;
+    game.mbSaved = true;
+    const GameKey_00df7ce0 defaultIcon = { 0x6837044, 0x2f7d0004, 0x2605ba3 };
+    game.mIconKey = defaultIcon;
+    game.mType = 5;
+    game.mbVisibleInGalaxy = true;
+    const GameStars_00df7ce0& stars = ((SavedStars_00df7f60*)::SP::StarManager())->mStars;
+    const int found = stars.mpEnd - stars.mpBegin;
+    int i;
+    for (i = 0; i < found; ++i) {
+        GameStar_00df7ce0* const star = ((SavedStars_00df7f60*)::SP::StarManager())->mStars.mpBegin[i];
+        const SavedGameNames_00df7f60& names = *((SavedGameNames_00df7f60* (__thiscall*)(void*))&FUN_00bba790)(star);
+        if (names.mpBegin != names.mpEnd)
+            game.mPath = names.mpBegin[0]->mPath;
+        game.mIndex = i;
+        game.mStarLocation = *star->GetPosition();
+        game.mStarID = ((GetStarID_00df7ce0)&ba5650::FUN_00ba6230)(::SP::StarManager(), star);
+        if (((cStarRecord_s00bb_9af0*)star)->TestFlag(0x80))
+            game.mType = 0;
+        else
+            game.mType = ((StarState_00df7f60*)star)->GetState();
+        if (((StarState_00df7f60*)star)->FUN_00bb9b20()) {
+            const GameKey_00df7ce0 none = { 0, 0, 0 };
+            game.Captain() = none;
+            game.Profile() = 0;
+        } else {
+            game.Captain() = *(const GameKey_00df7ce0*)((MC_s00bb_9b80*)star)->f_00bb9b80();
+            game.Profile() = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((const EA::ResourceMan::Key&)game.Captain());
+            game.Captain().mType = 0x2f7d0004;
+        }
+
+        EA::AutoRefCount<SP::cPropertyList> list;
+        if (((SP::cIPropertyManager*)::SP::PropertyManager())->GetPropertyList(((SP::cStarRecord*)star)->GetStarterWorldID(), 0xe38475d9, &list.AsOutParam())) {
+            const GameKey_00df7ce0 icon = { ReadIcon_00df7ce0(list.mpObject), 0x2f7d0004, 0x2e9a2ca };
+            game.mIconKey = icon;
+        }
+
+        if (game.mbSaved) {
+            const GameString_00df7ce0 path(game.mPath + g_saveExtension_015689a8);
+            int major, minor;
+            if (((cGamePersistence_00df7f60*)::SP::GamePersistenceManager())->FUN_00b275a0(path.mpBegin, &major, &minor)) {
+                if (major == g_saveVersionMajor_0145f8d4 && minor == g_saveVersionMinor_0145f8d8)
+                    game.Version() = 0;
+                else
+                    game.Version() = 1;
+            } else {
+                if (major == 0 && minor == 0)
+                    game.Version() = 3;
+                else
+                    game.Version() = 2;
+            }
+        }
+        first[i] = (const cGameInfo_s00df_8730&)game;
+    }
+    return i;
 }
 
 // @ 0x00df82d0

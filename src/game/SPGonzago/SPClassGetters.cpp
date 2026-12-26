@@ -464,3 +464,12 @@ struct GameStar_00df7ce0 {
     const GamePoint_00df7ce0* GetPosition();
 };
 const GamePoint_00df7ce0* GameStar_00df7ce0::GetPosition() { return (const GamePoint_00df7ce0*)(mData + 0x3c); }
+
+// SP::cStarRecord's state getter, which SPGalaxyGameEntry.cpp calls. Retail's linker folded it into 0x00bb9ae0, a
+// function with the same code (SP::cSPEditorVerbIcon::GetState), so it has no address of its own.
+struct StarState_00df7f60 {
+    char mData[0x4c];
+    int  mState;                                // +0x4c
+    int  GetState();
+};
+int StarState_00df7f60::GetState() { return mState; }
