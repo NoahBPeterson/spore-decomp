@@ -41,6 +41,7 @@ extern "C" char g_16ac2c8[];
 #include "EA/Variant.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/IHandlerRC.h"
@@ -386,12 +387,18 @@ struct cSPUIPosseItem_s00e2_1880 {
     uint8_t           mFieldA2;                             // +0x0a2
     uint8_t           mFieldA3;                             // +0x0a3
     uint32_t          mFieldA4;                             // +0x0a4
-    int32_t           mFieldA8[4];                          // +0x0a8
-    char              mPad0B8[0x1c];                        // +0x0b8 .. +0x0d3
+    int32_t           mFieldA8[2];                          // +0x0a8
+    float             mPulseStart;                          // +0x0b0 (0: no pulse)
+    int32_t           mTickCount;                           // +0x0b4
+    char              mPad0B8[0x10];                        // +0x0b8 .. +0x0c7
+    float             mBlinkerFrequency;                    // +0x0c8
+    char              mPad0CC[4];
+    float             mBlinkerStart;                        // +0x0d0 (0: not blinking)
     cUIContext*       mpFieldD4;                            // +0x0d4
     char              mPad0D8[0x64];                        // +0x0d8 .. +0x13b
     IWindow*          mpField13c;                           // +0x13c
 
+    bool OnTick(EA::UTFWin::IWindow* window);               // 0x00e260f0
     void SetSomething(void* pField);                        // 0x00e21ba0
     void SetTaskKey(const ResourceKey* pKey, int32_t nFlags);   // 0x00e21bd0
     void SetTaskIcon(uint32_t nTaskIconID, void* pImage, int32_t nFlags);  // 0x00e21c40
@@ -1124,7 +1131,6 @@ struct cPosseItem15 {
   unsigned char f138;          // +0x138
   void update_control_value(unsigned key);
   void update_control_values(char force);
-  bool OnTick(void* msg);
 };
 // ---- items of slice s00e25710 end
 
@@ -4007,18 +4013,134 @@ void cPosseItem15::update_control_values(char force)
   }
 }
 
-// @ 0x00e260f0
-bool cPosseItem15::OnTick(void* msg)
+struct UIWindowInterface;
+void SetWindowScaleXY(UIWindowInterface* w, float x, float y);   // 0x00808190
+extern "C" int g_1440aec;            // 0x01440aec  offset from a child list's node to its window
+extern "C" float g_16ac298;          // the pulse's largest scale
+extern "C" float g_16ac2a8;          // the pulse's length in seconds
+extern "C" float g_16ac2b8;          // the pulse's frequency
+struct PosseItemContext {
+    char mPad00[0x10];
+    EA::UTFWin::IWindow* mpRootWindow;   // +0x10
+};
+struct PosseLayout {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
+    virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74();
+    virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
+    virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual void sbc(); virtual void sc0(); virtual void sc4();
+    virtual float GetItemScale();        // +0xc8
+};
+static __forceinline EA::UTFWin::IWindow* RootWindow(const cSPUIPosseItem_s00e2_1880* item)
 {
-  unsigned id = (*(unsigned(__thiscall**)(void*))(**(void***)msg))(msg);
-  if (id != 0x3d98299) return false;
-  ++mDistress;
-  update_control_values(0);
-  if (mBlinkerFrequency > 0.0f) {
-    // TODO: fcos blink computation and blink_for_a_motive loop
+    const PosseItemContext* const context = (const PosseItemContext*)item->mpFieldD4;
+    return context->mpRootWindow;
+}
+static __forceinline void UpdateControlValues(cSPUIPosseItem_s00e2_1880* item, bool bForce)
+{
+    ((void (__thiscall*)(void*, int))&::FUN_00e260a0)(item, bForce);
+}
+static __forceinline bool BlinkForMotive(cSPUIPosseItem_s00e2_1880* item, void* window, int motive, float t)
+{
+    return ((bool (__thiscall*)(void*, void*, int, float))&::cSPUIPosseItem_blink_for_a_motive)(item, window, motive, t);
+}
+static __forceinline float ElapsedSince(const float& start)
+{
+    const float now = SPUIHelpers::GetElapsedSeconds();
+    return now - start;
+}
+// 0 at the start of each period, 2 in the middle
+static __forceinline float CosineWave(float time, float frequency)
+{
+    const float angle = time * frequency * 6.2831855f;
+    return 1.0f - cosf(angle);
+}
+static __forceinline float BlinkPhase(float time, float frequency) { return CosineWave(time, frequency) * 0.5f; }   // 0 to 1
+static __forceinline bool HasId(EA::UTFWin::IWindow* window, uint32_t id) { return window->GetId() == id; }
+static __forceinline EA::UTFWin::IWindow* FindBar(EA::UTFWin::IWindow* root, uint32_t id) { return root->GetChild(id, true); }
+
+// Steps a child iterator and returns the node it was at.
+static __forceinline eastl::intrusive_list_node* NextNode(EA::UTFWin::WindowIterator& it)
+{
+    eastl::intrusive_list_node* const node = it.mpNode;
+    it.mpNode = node->mpNext;
+    return node;
+}
+static __forceinline EA::UTFWin::IWindow* WindowAt(EA::UTFWin::WindowIterator& it, const int& offset)
+{
+    return (EA::UTFWin::IWindow*)((char*)NextNode(it) + offset);
+}
+// @ 0x00e260f0
+// Advances the item's animations: the motive bars of a posse member in distress blink, and an item that was just added
+// pulses for a moment.
+bool cSPUIPosseItem_s00e2_1880::OnTick(EA::UTFWin::IWindow* window)
+{
+    if (!HasId(window, 0x3d98299))
+        return false;
+
+    ++mTickCount;
+    UpdateControlValues(this, false);
+
+    if (mBlinkerStart > 0.0f) {
+        const float t = BlinkPhase(ElapsedSince(mBlinkerStart), mBlinkerFrequency);
+        bool bBlinking = false;
+        EA::UTFWin::IWindow* const root = RootWindow(this);
+        if (!root)
+            return false;
+
+        const uint32_t barIDs[2] = { 0x3d99162, v0b4() ? 0x3d99184u : 0 };
+        if (mField94 != 1 && mField94 != 2) {
+            for (int i = 0; i < 2; ++i) {
+                if (barIDs[i]) {
+                    EA::UTFWin::IWindow* const bar = FindBar(root, barIDs[i]);
+                    if (bar)
+                        bBlinking = BlinkForMotive(this, bar, i, t) || bBlinking;
+                }
+            }
+        } else {
+            EA::UTFWin::IWindow* const bars = FindBar(root, 0x3d99151);
+            for (EA::UTFWin::WindowIterator it = bars->ChildBegin(); it.mpNode != bars->ChildEnd().mpNode;) {
+                EA::UTFWin::IWindow* const bar = WindowAt(it, g_1440aec);
+                if (bar->GetFlags() & 1) {
+                    int motive;
+                    if (HasId(bar, 0x3d99185))
+                        motive = 1;
+                    else if (HasId(bar, 0x3d99163))
+                        motive = 0;
+                    else
+                        continue;
+                    bBlinking = BlinkForMotive(this, bar, motive, t) || bBlinking;
+                }
+            }
+        }
+
+        if (!bBlinking) {
+            for (int i = 0; i < 2; ++i) {
+                EA::UTFWin::IWindow* const bar = FindBar(RootWindow(this), barIDs[i]);
+                if (bar) {
+                    bar->SetShadeColor(0xffffffff);
+                    SetWindowScale_00808210(bar, 1.0f);
+                }
+            }
+            mBlinkerStart = 0.0f;
+        }
+    }
+
+    if (mPulseStart > 0.0f) {
+        const float scale = ((PosseLayout*)mpField9c)->GetItemScale();
+        const float elapsed = SPUIHelpers::GetElapsedSeconds() - mPulseStart;
+        const float t = elapsed / g_16ac2a8;
+        if (t <= 1.0f) {
+            const float pulse = scale + (g_16ac298 - scale) * CosineWave(elapsed, g_16ac2b8) * (1.0f - t) * 0.5f + 0.001f;
+            SetWindowScaleXY((UIWindowInterface*)mpField13c, pulse, pulse);
+        } else if (t < 2.0f) {
+            SetWindowScaleXY((UIWindowInterface*)mpField13c, scale, scale);
+        } else {
+            mPulseStart = 0.0f;
+            SetWindowScaleXY((UIWindowInterface*)mpField13c, scale, scale);
+        }
+    }
     return false;
-  }
-  return false;
 }
 
 // @ 0x00e26410  eastl::quick_sort_impl over counted references, ordered by a comparison function
