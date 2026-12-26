@@ -1074,7 +1074,7 @@ struct AttackerPoint {
     float x, y, z;
     AttackerPoint() {}
     AttackerPoint(float vx, float vy, float vz) : x(vx), y(vy), z(vz) {}
-    float LengthSquared() const { return x * x + y * y + z * z; }
+    float LengthSquared() const { float sum = y * y; sum += z * z; sum += x * x; return sum; }
 };
 static inline AttackerPoint operator-(const AttackerPoint& a, const AttackerPoint& b) { return AttackerPoint(a.x - b.x, a.y - b.y, a.z - b.z); }
 struct AttackerBody {

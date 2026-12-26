@@ -837,8 +837,8 @@ public:
     bool  FUN_00c57ad0(uint32_t nMessage, void* pData);
     bool  FUN_00c57e50(int arg1, int arg2);
     void  FUN_00c582a0(WString* out);
-    void  FUN_00c58310(void* value);
-    void  FUN_00c58360(void* value);
+    __declspec(noinline) void  FUN_00c58310(void* value);
+    __declspec(noinline) void  FUN_00c58360(void* value);
     void* FUN_00c58530(int32_t flags);
 
     uint8_t             pad000[0x23c];                   // +0x000 .. +0x23b
@@ -2627,27 +2627,199 @@ advance:
     return complete;
 }
 
+// ---- helpers for 0x00c59540 ----
+#include <new>
+namespace n00bb0ca0 { struct EAVec; struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); }; }   // 0x00bb1080
+namespace n00bb4100 { namespace SP { struct cSPGameDataUFO_s00bb4100; struct cStarManager { void ActivatePlanetRecordsForQuery(cSPGameDataUFO_s00bb4100*, int); }; } }   // 0x00bb4af0
+namespace n00bb4f30 { struct cStarItem; struct cStarManager { cStarItem* GetMatchingItem(cStarItem*); }; }   // 0x00bb5ae0
+void* __fastcall FUN_00c31b50(void* self, void* dummy, u8 filter);   // 0x00c31b50, GetRandomAlly
+struct SimCivObject_c7; struct WorldObject_c7; bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag);   // 0x00c70150, HasColony
+namespace BuyerSearch {
+struct Counted { virtual void AddRef(); virtual void Release(); };
+struct Records {                                                  // a vector of references to stars
+    Counted** mpBegin;
+    Counted** mpEnd;
+    Counted** mpCapacity;
+    i32       mAllocator[2];
+    __forceinline Records() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~Records()
+    {
+        Counted** const last = mpEnd;
+        for (Counted** it = mpBegin; it < last; ++it)
+            if (*it)
+                (*it)->Release();
+        if (mpBegin && ((i32*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    __forceinline i32 size() const { return (i32)(mpEnd - mpBegin); }
+};
+struct Criteria {
+    u32 mStarTypes;
+    u32 mSolarTech;
+    u32 mMiscFilters;
+    f32 mMinRange;
+    f32 mMaxRange;
+    f32 mMaxTravel;
+    u32 mNumJumps;
+    __forceinline Criteria() : mStarTypes(0x1fff), mSolarTech(0x1f), mMiscFilters(0), mMinRange(-1.0f), mMaxRange(-1.0f), mMaxTravel(-1.0f), mNumJumps(0) {}
+};
+struct Node {
+    Node* mpNext;
+    Node* mpPrev;
+    void* mpPlanet;
+};
+struct Links { Node* mpNext; Node* mpPrev; };
+struct Candidates {                                               // eastl::list of planet records
+    Links mLinks;
+    i32   mAllocator;
+    __forceinline Candidates() : mLinks()
+    {
+        mLinks.mpNext = (Node*)&mLinks;
+        mLinks.mpPrev = (Node*)&mLinks;
+    }
+    __forceinline ~Candidates()
+    {
+        Node* node = mLinks.mpNext;
+        while (node != (Node*)&mLinks) {
+            Node* const gone = node;
+            node = node->mpNext;
+            operator delete[](gone);
+        }
+    }
+    __forceinline u32 size() const
+    {
+        u32 count = 0;
+        for (const Node* node = mLinks.mpNext; node != (const Node*)&mLinks; node = node->mpNext)
+            ++count;
+        return count;
+    }
+    __forceinline void push_front(void* const& planet) { ((SP::cSPMissionMultiDelivery_s00c5_7570*)this)->FUN_00c58310((void*)&planet); }
+    __forceinline void push_back(void* const& planet) { ((SP::cSPMissionMultiDelivery_s00c5_7570*)this)->FUN_00c58360((void*)&planet); }
+};
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct Planet : Slots<47> { virtual void AddRef(); virtual void Release(); };   // +0xbc, +0xc0
+struct PlanetRef {
+    Planet* mpObject;
+    __forceinline PlanetRef() : mpObject(0) {}
+    __forceinline PlanetRef(const PlanetRef& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~PlanetRef() { if (mpObject) mpObject->Release(); }
+    __forceinline Planet** AsPointer()
+    {
+        if (mpObject) {
+            Planet* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    __forceinline Planet* get() const { return mpObject; }
+    __forceinline PlanetRef& operator=(Planet* planet)
+    {
+        Planet* const old = mpObject;
+        if (planet != old) {
+            if (planet)
+                planet->AddRef();
+            mpObject = planet;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct Buyer {
+    PlanetRef mPlanet;
+    i32       mField4;
+    i32       mField8;
+    __forceinline Buyer() {}
+    __forceinline Buyer(const Buyer& other) : mPlanet(other.mPlanet), mField4(other.mField4), mField8(other.mField8) {}
+};
+struct Buyers {
+    Buyer* mpBegin;
+    Buyer* mpEnd;
+    Buyer* mpCapacity;
+    __forceinline u32 size() const { return (u32)(mpEnd - mpBegin); }
+    __forceinline void push_back(const Buyer& buyer)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Buyer(buyer);
+        else
+            ((cBuyerVector*)this)->DoInsertValue((tBuyerInfo_s00c5_8920*)mpEnd, (const tBuyerInfo_s00c5_8920*)&buyer);
+    }
+};
+}
+
 // @ 0x00c59540
+// Picks the planets that buy what the mission delivers, those with a colony of an ally first.
 u8 cMissionMultiStep::FUN_00c59540(void* a, void* b)
 {
-    i32_s00c5_9540 want = (i32_s00c5_9540)b - (i32_s00c5_9540)a;
-    i32_s00c5_9540 rnd  = (i32_s00c5_9540)SP::sMathRandom.RandomUint32Uniform((u32)want);
-    (void)rnd;
-    void* empire = ((SP::cSPMission*)MOPS(this))->GetOwnerEmpire();
-    i32_s00c5_9540 ally = 0;
-    if (empire != 0) {
-        ally = (i32_s00c5_9540)MOPS(empire)->FUN_00c31b50(1);
+    const u32 minCount = (u32)a;
+    const u32 maxCount = (u32)b;
+    cSPMissionMultiDelivery_s00c5_8920* const self = (cSPMissionMultiDelivery_s00c5_8920*)this;
+    using namespace BuyerSearch;
+    const u32 wanted = SP::sMathRandom.RandomUint32Uniform(maxCount - minCount) + minCount;
+    void* const empire = ((SP::cSPMission*)this)->GetOwnerEmpire();
+    void* const ally = empire ? ((void* (__thiscall*)(void*, i32))&FUN_00c31b50)(empire, 1) : 0;
+    cStarRecord* const star = (cStarRecord*)((::cBioElemSort*)self->mpActivePlanet->mpModel)->SortBanners();
+    void* const home = GetPlayerHomePlanet();
+    Records records;
+    const f32 minRange = ((::cSPMissionMultiDelivery_s00c4_5b80*)this)->ReadMinRange();
+    const f32 maxRange = ((::cSPMissionMultiDelivery_s00c4_5bd0*)this)->ReadMaxRange();
+    const u32 jumps = ((::H_00c45c20*)this)->f();
+    Buyers& buyers = *(Buyers*)&self->mBuyerVec;
+    ((cBuyerVector*)&buyers)->erase((tBuyerInfo_s00c5_8920*)buyers.mpBegin, (tBuyerInfo_s00c5_8920*)buyers.mpEnd);
+
+    Criteria criteria;
+    criteria.mSolarTech = 0x20;
+    if (minRange >= 0.0f)
+        criteria.mMinRange = minRange;
+    if (maxRange > 0.0f)
+        criteria.mMaxRange = maxRange;
+    criteria.mMaxTravel = GetUFOSimulator_s00c5_8920()->GetMaxTravelDistance();
+    criteria.mNumJumps = jumps;
+    ((n00bb0ca0::StarGrid*)SP::StarManager())->FUN_00bb1080((float*)&star->GetPosition(), &criteria, (n00bb0ca0::EAVec*)&records);
+
+    const i32 count = records.size();
+    Candidates candidates;
+    i32 index = SP::sMathRandom.RandomUint32Uniform(count);
+    for (i32 tries = 0; tries < count; tries++, index = (index + 1) % count) {
+        void* const record = records.mpBegin[index];
+        if (!((::cStarRecord_s00bb_9af0*)record)->TestFlag(1)) {
+            ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)record, 0);
+            void* const planet = ((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((n00bb4f30::cStarItem*)record);
+            if (planet && planet != home && ((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d9b0() == 0) {
+                if (ally) {
+                    if (SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7*)planet, (WorldObject_c7*)ally, 0))
+                        candidates.push_front(planet);
+                    else
+                        candidates.push_back(planet);
+                } else {
+                    candidates.push_back(planet);
+                    if (candidates.size() >= wanted)
+                        break;
+                }
+            }
+        }
     }
-    void* civ = ((void*)((::cBioElemSort*)MOPS(this))->SortBanners());
-    f32 home = (f32)MOPS(this)->FUN_00ffbfc0();
-    (void)home;
-    f32 minR = ((::cSPMissionMultiDelivery_s00c4_5b80*)MOPS(this))->ReadMinRange();
-    f32 maxR = ((::cSPMissionMultiDelivery_s00c4_5bd0*)MOPS(this))->ReadMaxRange();
-    u32 jumps = ((::H_00c45c20*)MOPS(this))->f();
-    // erase the existing buyer list
-    MOPS(this)->FUN_00c58590(*(void**)((u8*)this + 0x1f4), *(void**)((u8*)this + 0x1f8));
-    (void)civ; (void)minR; (void)maxR; (void)jumps; (void)ally;
-    return 1;
+    if (candidates.size() >= minCount) {
+    for (Node* node = candidates.mLinks.mpNext; node != (Node*)&candidates.mLinks; node = node->mpNext) {
+        PlanetRef planet;
+        n00bb59b0::cPlanetRecord_s00bb59b0* const record = (n00bb59b0::cPlanetRecord_s00bb59b0*)node->mpPlanet;
+        ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet(record, (n00bb59b0::cPlanet**)&planet.mpObject);
+        {
+            Planet* const found = planet.mpObject;
+            Buyer buyer;
+            buyer.mPlanet = found;
+            buyer.mField4 = 0;
+            buyer.mField8 = 0;
+            buyers.push_back(buyer);
+        }
+        if (buyers.size() >= wanted)
+            break;
+    }
+    return true;
+    }
+    return false;
 }
 
 struct cVisualHandle {
