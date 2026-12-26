@@ -1823,6 +1823,8 @@ struct ModelRef {
         return *this;
     }
 };
+static __forceinline void Retain(Counted* object) { object->AddRef(); }
+struct ModelRefs { ModelRef* mpBegin; ModelRef* mpEnd; __forceinline bool empty() const { return mpBegin == mpEnd; } };
 template <class T> static __forceinline void AssignCounted(T*& slot, T* object)
 {
     T* const old = slot;
@@ -1849,7 +1851,11 @@ struct PoleData {                        // the noun, 0x34 bytes
     virtual void* GetUserData();         // +0x20
     uint8_t mPad04[0x30];
 };
-struct Point { float x, y, z; };
+struct Point {
+    float x, y, z;
+    Point() {}
+    Point(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
 struct PoleSpatial {                     // its spatial part, at +0x34, 0xa0 bytes
     virtual bool SetModelWorld(void* world);
     uint8_t   mPad04[0x34];
@@ -1875,18 +1881,18 @@ struct cTotemPoleModels : PoleData, PoleSpatial {   // SP::cTotemPole
     uint32_t  mSegmentCount;             // +0x144
     virtual bool SetModelWorld(void* world);
 };
-static __forceinline Point Between(const Point& a, const Point& b) { Point r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline Point Between(const Point& a, const Point& b) { return Point(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline float Length(const Point& v) { float s = v.x * v.x; s += v.z * v.z; s += v.y * v.y; return sqrtf(s); }
 static __forceinline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }   // eastl::max
-static __forceinline Point Sum(const Point& a, const Point& b) { Point r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
-static __forceinline Point Scaled(const Point& a, float s) { Point r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+static __forceinline Point Sum(const Point& a, const Point& b) { return Point(b.x + a.x, a.y + b.y, a.z + b.z); }
+static __forceinline Point Scaled(const Point& a, float s) { return Point(a.x * s, a.y * s, a.z * s); }
 struct Bounds { Point mMin; Point mMax; Point Centre() const { return Scaled(Sum(mMin, mMax), DAT_01471064); } };
 // @ 0x00c8e000
 bool cTotemPoleModels::SetModelWorld(void* pWorld)
 {
     bool loaded = ((Spatial*)((char*)this + 0x34))->LoadModelBase(pWorld);
     AssignCounted(mpWorld, (Counted*)pWorld);
-    if (mpModels == mpModelsEnd) {
+    if (((ModelRefs&)mpModels).empty()) {
         PoleModels models(mSegmentCount);
         ((RefCountVector<CountedRef, 4>*)&mpModels)->resize(mSegmentCount);
         for (uint32_t i = 0, count = (uint32_t)(mpKindsEnd - mpKinds); i < count; ++i) {
@@ -1914,7 +1920,7 @@ bool cTotemPoleModels::SetModelWorld(void* pWorld)
                         oldOwner->Release();
                 }
                 model->mpUserData = GetUserData();
-                model->mFlags |= 4;
+                SetFlag(model->mFlags, 4);
                 model->mColor = color;
                 if (model->Flag(14) || model->Flag(16))
                     mMax.z += model->mMax[2] - model->mMin[2];
