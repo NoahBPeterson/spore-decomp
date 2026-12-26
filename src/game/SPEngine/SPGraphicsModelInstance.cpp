@@ -1331,6 +1331,7 @@ struct cModelInstanceRetail : cRCBase {
     cModelInstanceRetail();                             // 0x00740e90
     ~cModelInstanceRetail();                            // 0x00741040
     void SetDynamicDraw(void* pv, bool flag);           // 0x0073b8e0
+    bool Reseat(int v);                                 // 0x0073ba50
     bool FillTransform(float* out);                     // 0x0073cdf0
     int GetArenaResource();                             // 0x0073d160
     int GetDeformationHandles(cDeformHandle* dst, int maxCount); // 0x0073d1e0
@@ -4618,9 +4619,6 @@ struct cSkinBindingList_s73ba50 {
     bool empty() const { return mpBegin == mpEnd; }
     cSkinBinding& front() { return *mpBegin; }
 };
-struct cModelInstance_s73ba50 : SP::cModelInstanceRetail {
-    bool Reseat(int v);
-};
 
 // @ 0x0073ba50 — rebind the first material of the resource set at +0xf0 to a
 // new bind-info value, prepare it, then restore the previous value.
@@ -4629,7 +4627,7 @@ struct cBindCtx_s73ba50 {
     void SetValue(int v);           // 0x00fccdd0 (thiscall)
 };
 
-bool cModelInstance_s73ba50::Reseat(int v)
+bool SP::cModelInstanceRetail::Reseat(int v)
 {
     SP::cModelAnimData* data = AnimData();
     if (((cSkinBindingList_s73ba50*)&data->mSkinBegin)->empty())
