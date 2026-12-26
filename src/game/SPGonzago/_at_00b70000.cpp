@@ -6557,13 +6557,35 @@ void Sub::Detach()
     FUN_00b781d0((char*)this - 4);
 }
 
+// An obstacle as the pool keeps it.
+struct PooledObstacle {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void Initialize();               // +0x44
+};
+// EA::AutoRefCount, with the release written out where it is used.
+struct ObstacleRef {
+    PooledObstacle* mpObject;
+    ObstacleRef(PooledObstacle* pObject) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+};
+// What the planet model keeps at +0x24: it lists the models that are still loading.
+struct PlanetModelSource {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80();
+    virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual int GetModels(int** ppModels);   // +0xb0
+};
+struct PlanetModelView { char mPad00[0x24]; PlanetModelSource* mpSource; };
+
 // @ 0x00b79aa0
 void SP::cObstacleManager::Destroy()
 {
     ObstacleMultimap* p = &mObstacleMap;
-    ObstacleMultimap* q = &mRemovedObstacleMap;
 
     ((Spawner*)this)->ClearTable((HashTable*)p, 0, 0);
+    ObstacleMultimap* q = &mRemovedObstacleMap;
     ((Spawner*)this)->ClearTable((HashTable*)q, 0, 0);
 
     p->FreeTable(p->mpBucketArray, p->mnBucketCount);
@@ -6586,46 +6608,34 @@ void SP::cObstacleManager::Destroy()
 
     FUN_00b74130(this);
 
-    void* pm = SP::PlanetModel();
-    void* sub = *(void**)((char*)pm + 0x24);
-    void** vt = *(void***)sub;
-    int* arr;
-    int cnt = ((FnCount)vt[0xb0 / 4])(sub, &arr);
-
-    mModelsAwaitingLoad.Resize(cnt);
-    SP::copy_refs_005f4e10(arr, (char*)arr + cnt * 4, mModelsAwaitingLoad.begin);
+    int* models;
+    PlanetModelView* const planet = (PlanetModelView*)SP::PlanetModel();
+    const int count = planet->mpSource->GetModels(&models);
+    mModelsAwaitingLoad.Resize(count);
+    SP::copy_refs_005f4e10(models, models + count, mModelsAwaitingLoad.begin);
 
     ReplaceModelsAwaitingLoad(this);
 
-    int n = mObstaclePool.end - mObstaclePool.begin;
-    while (n < gObstaclePoolTargetCount) {
-        int* noun = (int*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x3ed8573);
-        if (noun != 0) {
-            void** nvt = *(void***)noun;
-            ((FnV)nvt[0])(noun);
-        }
-        {
-            void** nvt = *(void***)noun;
-            ((FnV)nvt[0x44 / 4])(noun);
-        }
-        int* end = mObstaclePool.end;
-        if (end != mObstaclePool.cap) {
-            mObstaclePool.end = end + 1;
-            if (end != 0) {
-                *end = (int)noun;
-                if (noun != 0) {
-                    void** nvt = *(void***)noun;
-                    ((FnV)nvt[0])(noun);
-                }
+    // Keep the pool filled.
+    ObstaclePool& pool = mObstaclePool;
+    for (unsigned n = pool.end - pool.begin; n < gObstaclePoolTargetCount; ++n) {
+        PooledObstacle* const obstacle = (PooledObstacle*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x3ed8573);
+        ObstacleRef held(obstacle);
+        obstacle->Initialize();
+
+        PooledObstacle* last = obstacle;
+        if (pool.end < pool.cap) {
+            ObstacleRef* const slot = (ObstacleRef*)pool.end++;
+            if (slot) {
+                slot->mpObject = obstacle;
+                obstacle->AddRef();
             }
         } else {
-            mObstaclePool.Grow(end, &noun);
+            pool.Grow(pool.end, (int**)&held);
+            last = held.mpObject;
         }
-        if (noun != 0) {
-            void** nvt = *(void***)noun;
-            ((FnV)nvt[1])(noun);
-        }
-        ++n;
+        if (last)
+            last->Release();
     }
 
     PostUpdateTick(0, 0);
