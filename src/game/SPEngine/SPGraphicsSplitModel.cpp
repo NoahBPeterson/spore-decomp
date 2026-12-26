@@ -3916,32 +3916,71 @@ void __fastcall FUN_0079fef0(void* self)
     PushBackSlowSlot78(v);
 }
 
+struct CSplitCtor {
+    int* copy(int* source);  // 0x00799450
+};
+
+// Room for a cSPTransform that the copy constructor below fills, so it has no default constructor of its own.
+struct SplitInstanceTransform {
+    uint32_t mWords[14];
+    SplitInstanceTransform& operator=(const SplitInstanceTransform& other)
+    {
+        *(cSPTransform*)this = *(const cSPTransform*)&other;
+        return *this;
+    }
+};
+
+// One placed split instance: a flag and its two transforms.
+struct SplitInstance {
+    bool                   mFlag;            // +0x00
+    SplitInstanceTransform mTransform;       // +0x04
+    SplitInstanceTransform mOtherTransform;  // +0x3c
+    SplitInstance(const SplitInstance& source) { ((CSplitCtor*)this)->copy((int*)&source); }
+};
+
+// A slot of the instance array; mKey is the next free index while the slot is free, -2 while it is used.
+struct SplitInstanceEntry {
+    int           mKey;       // +0x00
+    SplitInstance mInstance;  // +0x04
+    SplitInstanceEntry(int key, const SplitInstance& instance) : mKey(key), mInstance(instance) {}
+};
+
+struct SplitInstanceEntryVector {
+    SplitInstanceEntry* mpBegin;
+    SplitInstanceEntry* mpEnd;
+    SplitInstanceEntry* mpCapacity;
+    void*               mAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+
+struct SplitInstanceFreeList {
+    int                      mNextFree;     // +0x00
+    SplitInstanceEntryVector mDataArray;    // +0x04
+    unsigned int             mSize;         // +0x14
+    unsigned int             mInsertCount;  // +0x18
+};
+
 // @ 0x0079ff40
 int Tc::m_0079ff40(void* src)
 {
-    cSplitInstanceList* list = (cSplitInstanceList*)this;
-    int idx = list->mNextFree;
-    SplitInstanceSlot* slots = (SplitInstanceSlot*)list->mDataArray.mpBegin;
-    if (idx < 1) {
-        idx = (int)((SplitInstanceSlot*)list->mDataArray.mpEnd - slots);
-        FUN_0079fef0(&list->mDataArray);
-        slots = (SplitInstanceSlot*)list->mDataArray.mpBegin;
+    SplitInstanceFreeList* list = (SplitInstanceFreeList*)this;
+    int index = list->mNextFree;
+    if (index > 0) {
+        // Take the head of the free list.
+        const int offset = index * (int)sizeof(SplitInstanceEntry);
+        char* begin = (char*)list->mDataArray.mpBegin;
+        list->mNextFree = *(int*)(begin + offset);
+        *(int*)(begin + offset) = -2;
     } else {
-        list->mNextFree = slots[idx].mKey;
-        slots[idx].mKey = -2;
+        index = list->mDataArray.size();
+        FUN_0079fef0(&list->mDataArray);
     }
-    SplitInstanceSlot a;
-    ((Tc*)(&a.mBody))->m_0799450(src);
-    SplitInstanceSlot b;
-    b.mKey = -2;
-    ((Tc*)(&b.mBody))->m_0799450(&a.mBody);
-    SplitInstanceSlot* dst = &slots[idx];
-    dst->mKey = b.mKey;
-    *(uint8_t*)&dst->mBody.mFlags = *(uint8_t*)&b.mBody.mFlags;
-    ((Tc*)(dst->mBody.mWords))->m_0537dc0(b.mBody.mWords);
-    ((Tc*)(dst->mBody.mWords + 0x0e))->m_0537dc0(b.mBody.mWords + 0x0e);
+    SplitInstance instance(*(const SplitInstance*)src);
+    const SplitInstanceEntry entry(-2, instance);
+    SplitInstanceEntry* __restrict slot = &list->mDataArray.mpBegin[index];
+    *slot = entry;
     list->mInsertCount++;
-    return idx;
+    return index;
 }
 
 // A default element for the resize below: an empty inner vector, its last two words left unset.
