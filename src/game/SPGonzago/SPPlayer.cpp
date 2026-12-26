@@ -5659,39 +5659,32 @@ cPlayer_00c7b790::cPlayer_00c7b790()
     mAdventuresCompleted.resize(9, 0);
 }
 
+struct WarTimer {                                            // an empire's ID and its timer
+    uint32_t  mKey;
+    uint32_t  mPad04;
+    TimerCopy mTimer;
+    __forceinline WarTimer(uint32_t key, const SP::cGonzagoTimer& timer) : mKey(key), mTimer((const TimerLocal&)timer) {}
+    __forceinline ~WarTimer() { ((SP::cGonzagoTimer*)&mTimer)->SP::cGonzagoTimer::~cGonzagoTimer(); }
+};
+
 // @ 0x00c7ba90
-namespace SP {
-void cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
+// Starts a timer for the empire that a star was taken from.
+void SP::cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
 {
-    FUN_00c7ad40(this, starRecord);
-    int enemyEmpire = *(int*)(starRecord + 0x70);
-
-    cGonzagoTimer_s00c7_b120 gonzago;
-    cSPTimer_s00c7_b120 local;
-    local.mpVftblBase = 0;
-    local.mRefCount = 0;
-    local.mElapsedLo = gonzago.mTimer.mElapsedLo;
-    local.mElapsedHi = gonzago.mTimer.mElapsedHi;
-    local.mBaseLo = gonzago.mTimer.mBaseLo;
-    local.mBaseHi = gonzago.mTimer.mBaseHi;
-    local.mbRunning = gonzago.mTimer.mbRunning;
-    local.mpFn = gonzago.mTimer.mpFn;
-    uint32_t key = (uint32_t)enemyEmpire;
-    (void)key;
-    local.Start();
-
-    uint32_t end = mTimerEnd;
-    if (end < mTimerCapEnd) {
-        mTimerEnd = end + 0x28;
-        if (end != 0) {
-            FUN_00c76f10(&key);
-        }
+    ((cPlayer_s00c7_a1f0*)this)->RemoveStarFromPlayerCaptureProgressList((cStarRecordRefView*)starRecord);
+    const uint32_t empire = *(uint32_t*)(starRecord + 0x70);
+    WarTimer entry(empire, SP::cGonzagoTimer());
+    ((SP::cSPTimer*)&entry.mTimer)->Start();
+    cTimerVector* const timers = (cTimerVector*)&mTimerBegin;
+    cTimerElem* const slot = timers->mpEnd;
+    if (slot < timers->mpCapacity) {
+        timers->mpEnd = slot + 1;
+        if (slot)
+            slot->Construct((const cTimerElem*)&entry);
     } else {
-        FUN_00c7aa40((void*)end, &key);
+        timers->Insert(slot, (const cTimerElem&)entry);
     }
 }
-
-}  // namespace SP
 
 namespace SP {
 // @ 0x00c7a6c0
