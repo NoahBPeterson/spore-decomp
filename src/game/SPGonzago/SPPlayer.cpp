@@ -1696,15 +1696,19 @@ struct cTimerVector {
 };
 // ---- items of slice s00c7a1f0 end
 
+class ISerializerReadStream_s00c7_aef0;
+struct PlayerTimers;                                // what the serializer reads for a player
+struct PlayerKeyFlags;
+struct PlayerFlags;
 // ---- items of slice s00c7b120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-void FUN_00c7b120();                                // 0x00C7B120
+void FUN_00c7b120(ISerializerReadStream_s00c7_aef0* stream, ::PlayerTimers* values);                                // 0x00C7B120
 }
 namespace SP {
-void FUN_00c7b390();                                // 0x00C7B390
+void FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, ::PlayerKeyFlags* values);                                // 0x00C7B390
 }
 namespace SP {
-void FUN_00c7b510();                                // 0x00C7B510
+void FUN_00c7b510(ISerializerReadStream_s00c7_aef0* stream, ::PlayerFlags* values);                                // 0x00C7B510
 }
 namespace SP {
 void FUN_00c7bea0();                                // 0x00C7BEA0
@@ -5263,24 +5267,211 @@ bool __cdecl Read_00c7aef0(ISerializerReadStream_s00c7_aef0* pStream, cWarMap_s0
     return pStream->v1c();
 }
 
+namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
+struct TimerCopy {                                           // SP::cGonzagoTimer, copied
+    U32      mpVtbl;
+    U32      mRefCount;
+    uint32_t mElapsed[2];
+    uint32_t mBase[2];
+    bool     mbRunning;
+    uint32_t mFn;
+    template <class T> __forceinline TimerCopy(const T& t) : mpVtbl((U32)&g_vtblTimerBase), mRefCount(0)
+    {
+        mElapsed[0] = t.mElapsed[0];
+        mElapsed[1] = t.mElapsed[1];
+        mBase[0] = t.mBase[0];
+        mBase[1] = t.mBase[1];
+        mbRunning = t.mbRunning;
+        mFn = t.mFn;
+        mpVtbl = (U32)&g_vtblTimer;
+    }
+};
+struct PlayerTimer {                                         // eastl::pair<unsigned int, SP::cGonzagoTimer>
+    uint32_t mKey;
+    uint32_t mPad04;
+    TimerCopy mTimer;                                        // +0x08
+    template <class T> __forceinline PlayerTimer(const T& value) : mKey(value.mKey), mTimer(value.mTimer) {}
+};
+struct TimerLocal {
+    U32      mpVtbl;
+    U32      mRefCount;
+    uint32_t mElapsed[2];
+    uint32_t mBase[2];
+    bool     mbRunning;
+    uint32_t mFn;
+    __forceinline TimerLocal() { new (this) SP::cGonzagoTimer; }
+    __forceinline ~TimerLocal() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::~cGonzagoTimer(); }
+};
+struct TimerEntry {
+    uint32_t   mKey;
+    uint32_t   mPad04;
+    TimerLocal mTimer;
+    __forceinline TimerEntry() : mKey(0) {}
+};
+struct PlayerTimers {                                        // eastl::vector
+    PlayerTimer* mpBegin;
+    PlayerTimer* mpEnd;
+    PlayerTimer* mpCapacity;
+    void Reserve(uint32_t n);                                // 0x00c79530
+    __forceinline void push_back(const TimerEntry& value)
+    {
+        if (mpEnd < mpCapacity) {
+            PlayerTimer* const slot = mpEnd++;
+            if (slot)
+                new (slot) PlayerTimer(value);
+        } else {
+            ((cTimerVector*)this)->Insert((cTimerElem*)mpEnd, (const cTimerElem&)value);
+        }
+    }
+};
+
 // @ 0x00c7b120
 namespace SP {
-void FUN_00c7b120()
+void FUN_00c7b120(ISerializerReadStream_s00c7_aef0* stream, PlayerTimers* values)
 {
+    ((tPairVec*)values)->erase((tPair28*)values->mpBegin, (tPair28*)values->mpEnd);
+    uint32_t count = 0;
+    ReadInt32(GetIOStream_s00c7_aef0(stream), (int*)&count, 1, 0);
+    values->Reserve(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        TimerEntry entry;
+        ReadInt32(GetIOStream_s00c7_aef0(stream), (int*)&entry.mKey, 1, 0);
+        ((SP::cGonzagoTimer*)&entry.mTimer)->Read((SP::cIObjectDatabaseIStream&)*stream);
+        values->push_back(entry);
+    }
+    stream->v1c();
 }
 }  // namespace SP
+
+extern "C" void* copy_705250(const void* first, const void* last, void* result) throw(...);   // 0x00705250
+struct FlagKey {                                              // EA::ResourceMan::Key
+    uint32_t mInstance, mType, mGroup;
+    __forceinline FlagKey() : mInstance(0), mType(0), mGroup(0) {}
+    __forceinline bool operator<(const FlagKey& k) const
+    {
+        if (mInstance != k.mInstance)
+            return mInstance < k.mInstance;
+        if (mGroup != k.mGroup)
+            return mGroup < k.mGroup;
+        return mType < k.mType;
+    }
+};
+struct KeyFlag {
+    FlagKey mKey;
+    bool    mbValue;
+    __forceinline KeyFlag(const FlagKey& key, bool value) : mKey(key), mbValue(value) {}
+};
+struct S96710 { __declspec(noalias) void fn(unsigned int* position, unsigned int* value); };   // 0x00b96710
+struct PlayerKeyFlags {                                      // eastl::vector_map
+    KeyFlag* mpBegin;
+    KeyFlag* mpEnd;
+    KeyFlag* mpCapacity;
+    uint32_t mAllocator[2];
+    bool     mCompare;                                       // +0x14
+    __forceinline void clear()
+    {
+        KeyFlag* const last = mpEnd;
+        KeyFlag* const first = mpBegin;
+        copy_705250(last, last, first);
+        mpEnd -= last - first;
+    }
+    __forceinline void insert(KeyFlag* position, const KeyFlag& value)
+    {
+        if (position == mpEnd && mpEnd != mpCapacity) {
+            KeyFlag* const slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            ((S96710*)this)->fn((unsigned int*)position, (unsigned int*)&value);
+        }
+    }
+};
 
 // @ 0x00c7b390
 namespace SP {
-void FUN_00c7b390()
+void FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, PlayerKeyFlags* values)
 {
+    values->clear();
+    uint32_t count = 0;
+    ReadInt32(GetIOStream_s00c7_aef0(stream), (int*)&count, 1, 0);
+    for (uint32_t i = 0; i < count; ++i) {
+        FlagKey key;
+        ReadKey3(stream, &key);
+        stream->v1c();
+        bool value;
+        EA::IO::ReadBool8((EA::IO::IStream*)GetIOStream_s00c7_aef0(stream), &value);
+        stream->v1c();
+        const KeyFlag entry(key, value);
+        KeyFlag* const last = values->mpEnd;
+        KeyFlag* const it = (KeyFlag*)((void* (__cdecl*)(KeyFlag*, KeyFlag*, const KeyFlag*, bool))eastl_lower_bound)(values->mpBegin, last, &entry, values->mCompare);
+        const bool missing = it == last || key < it->mKey;
+        if (missing)
+            values->insert(it, entry);
+        else
+            it->mbValue = value;
+    }
+    stream->v1c();
 }
 }  // namespace SP
 
+struct PlayerFlag { uint32_t mID; bool mbValue; };
+class CPlanet { public: __declspec(noalias) void FUN_00c72a70(void* position, void* value); };   // 0x00c72a70
+struct PlayerFlags {                                         // eastl::vector_map
+    PlayerFlag* mpBegin;
+    PlayerFlag* mpEnd;
+    PlayerFlag* mpCapacity;
+    PlayerFlag* erase(PlayerFlag* first, PlayerFlag* last);  // 0x00d018d0
+    __forceinline void insert(PlayerFlag* position, const PlayerFlag& value)
+    {
+        if (position == mpEnd && mpEnd != mpCapacity) {
+            PlayerFlag* const slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            ((CPlanet*)this)->FUN_00c72a70(position, (void*)&value);
+        }
+    }
+};
+static __forceinline PlayerFlag* FlagLowerBound(PlayerFlag* first, PlayerFlag* last, const uint32_t& id)
+{
+    int count = (int)(last - first);
+    while (count > 0) {
+        const int half = count >> 1;
+        if (first[half].mID < id) {
+            first += half + 1;
+            count -= half + 1;
+        } else {
+            count = half;
+        }
+    }
+    return first;
+}
+
 // @ 0x00c7b510
 namespace SP {
-void FUN_00c7b510()
+void FUN_00c7b510(ISerializerReadStream_s00c7_aef0* stream, PlayerFlags* values)
 {
+    values->erase(values->mpBegin, values->mpEnd);
+    uint32_t count = 0;
+    ReadInt32(GetIOStream_s00c7_aef0(stream), (int*)&count, 1, 0);
+    for (uint32_t i = 0; i < count; ++i) {
+        uint32_t id;
+        ReadInt32(GetIOStream_s00c7_aef0(stream), (int*)&id, 1, 0);
+        stream->v1c();
+        bool value;
+        EA::IO::ReadBool8((EA::IO::IStream*)GetIOStream_s00c7_aef0(stream), &value);
+        stream->v1c();
+        PlayerFlag entry;
+        entry.mID = id;
+        entry.mbValue = value;
+        PlayerFlag* const it = FlagLowerBound(values->mpBegin, values->mpEnd, id);
+        const bool missing = it == values->mpEnd || id < it->mID;
+        if (missing)
+            values->insert(it, entry);
+        else
+            it->mbValue = value;
+    }
+    stream->v1c();
 }
 }  // namespace SP
 
