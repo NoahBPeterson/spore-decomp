@@ -877,9 +877,23 @@ struct OrnamentNode {                      // 0x14 bytes
     bool  mbUsed;                          // +0x0c  asked for since the last update
     OrnamentNode* mpNext;                  // +0x10
 };
+namespace port_00b75910 {
+struct EraseIter_b75910 { void* mpNode; void* mpBucket; };
+struct cNodeList {
+    EraseIter_b75910 DoErase(EraseIter_b75910 position);   // 0x00b75910
+};
+}
 struct OrnamentIterator {                  // eastl::hashtable iterator
     OrnamentNode*  mpNode;
     OrnamentNode** mpBucket;
+    typedef port_00b75910::EraseIter_b75910 EraseIterator;
+    OrnamentIterator() {}
+    OrnamentIterator(const EraseIterator& it) : mpNode((OrnamentNode*)it.mpNode), mpBucket((OrnamentNode**)it.mpBucket) {}
+    operator EraseIterator() const
+    {
+        EraseIterator it = { mpNode, mpBucket };
+        return it;
+    }
     void SkipEmptyBuckets()                // the end marker is not null
     {
         while (mpNode == 0)
@@ -908,9 +922,7 @@ struct OrnamentPool {                      // strategy +0x2c0, 0x218 bytes
 
     OrnamentIterator Erase(OrnamentIterator position)
     {
-        OrnamentIterator next;
-        ((PooledHashTable*)this)->Unlink((int*)&next, (int*)position.mpNode, (int*)position.mpBucket);
-        return next;
+        return ((port_00b75910::cNodeList*)this)->DoErase(position);
     }
     OrnamentIterator Begin() const
     {
