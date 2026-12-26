@@ -986,7 +986,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cPaletteFilter* item, UIWindow* parent
       key.mType = 0;
       key.mGroup = 0;
       if (!checkResult) {
-        iconValue = ((SP::cCityData*)item)->GetSize();
+        iconValue = (int)((SP::cCityData*)item)->GetCaptureID();
         key = *item->GetCities();
       } else {
         iconValue = ((cSPPaletteItem_s0064_1770*)item)->GetPriority();

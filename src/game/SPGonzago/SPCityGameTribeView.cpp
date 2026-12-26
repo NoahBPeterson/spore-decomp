@@ -514,7 +514,7 @@ namespace SP {
 void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60* param_3)
 {
     uint32_t effectID;
-    switch (((SP::cCityData*)param_3)->GetSize())
+    switch ((int)((SP::cCityData*)param_3)->GetCaptureID())
     {
     case 0: effectID = 0x79610ed9; break;
     case 1: effectID = 0x5de08196; break;
@@ -584,7 +584,7 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
                 ((SP::cSPTimer*)&mTimer_40)->Restart();
                 mTransitionTime_38 = 300;
                 uint32_t collapseID;
-                switch (((SP::cCityData*)param_3)->GetSize())
+                switch ((int)((SP::cCityData*)param_3)->GetCaptureID())
                 {
                 case 0: collapseID = 0x8324e848; break;
                 case 1: collapseID = 0x47604335; break;

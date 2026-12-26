@@ -16105,7 +16105,7 @@ extern "C" void FUN_00be9b20(Obj* a1, Sim* sim, Obj* alt, int a4, float a5, int 
         iv = sim->f74c;
     } else {
         fv = ((cBuilding_s00b7_e0a0*)alt)->GetValue();
-        iv = ((SP::cCityData*)alt)->GetSize();
+        iv = (int)((SP::cCityData*)alt)->GetCaptureID();
     }
     if (a6 == -1)
         return;

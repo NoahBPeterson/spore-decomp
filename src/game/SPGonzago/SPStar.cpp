@@ -665,7 +665,7 @@ extern "C" void __cdecl c8b820(void* view, int id) throw(...)
             int n3 = (int)(obj->pItemsEnd - obj->pItems);
             for (int k = 0; k < n3; ++k) {
                 ItemObj* item = obj->pItems[k];
-                if (((SP::cCityData*)item)->GetSize() == id) {
+                if ((int)((SP::cCityData*)item)->GetCaptureID() == id) {
                     ((ItemObj_s00ff_03b0*)item)->SetId(-1);
                     ((ItemObj_s00ff_03c0*)item)->SetValue(0.0f);
                 }
@@ -688,7 +688,7 @@ extern "C" bool __cdecl c8b920(void* view, int id) throw(...)
                 int n3 = (int)(obj->pItemsEnd - obj->pItems);
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
-                    if (((SP::cCityData*)item)->GetSize() != id) return false;
+                    if ((int)((SP::cCityData*)item)->GetCaptureID() != id) return false;
                     if (((cBuilding_s00b7_e0a0*)item)->GetValue() < g_13ec4d0) return false;
                 }
             }
@@ -714,8 +714,8 @@ bool __cdecl c8ba00(void* view)
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
                     if (((cBuilding_s00b7_e0a0*)item)->GetValue() != g_13ec4d0) return false;
-                    if (first == -1) first = ((SP::cCityData*)item)->GetSize();
-                    if (first != ((SP::cCityData*)item)->GetSize()) return false;
+                    if (first == -1) first = (int)((SP::cCityData*)item)->GetCaptureID();
+                    if (first != (int)((SP::cCityData*)item)->GetCaptureID()) return false;
                 }
             }
             if (node->pObjs != node->pObjsEnd) return true;
@@ -741,7 +741,7 @@ extern "C" bool FUN_00c8bb00(cSim* sim) throw(...)
       s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
-        if (((SP::cCityData*)building)->GetSize() == SP::GetPlayerEmpireID()
+        if ((int)((SP::cCityData*)building)->GetCaptureID() == SP::GetPlayerEmpireID()
             && ((cBuilding_s00b7_e0a0*)building)->GetValue() > 0.0)
           return true;
       }

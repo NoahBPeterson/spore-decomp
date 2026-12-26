@@ -1175,10 +1175,10 @@ extern "C" float FUN_00c8c5d0(cSim* sim, s32* outKey) throw(...)
       total += buildingCount;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
-        if (((SP::cCityData*)building)->GetSize() != -1) {
+        if ((int)((SP::cCityData*)building)->GetCaptureID() != -1) {
           MapNodeF* mapNode = map.mAnchor_04.mpParent_08;
           MapNodeF* mapLower = &map.mAnchor_04;
-          u32 mapKey = ((SP::cCityData*)building)->GetSize();
+          u32 mapKey = (int)((SP::cCityData*)building)->GetCaptureID();
           while (mapNode) {
             if (mapNode->mKey_10 < mapKey)
               mapNode = mapNode->mpRight_00;
@@ -1191,7 +1191,7 @@ extern "C" float FUN_00c8c5d0(cSim* sim, s32* outKey) throw(...)
           if (mapLower != &map.mAnchor_04 && !(mapKey < mapLower->mKey_10))
             slot = &mapLower->mValue_14;
           if (!slot)
-            slot = map.Find(((SP::cCityData*)building)->GetSize());
+            slot = map.Find((int)((SP::cCityData*)building)->GetCaptureID());
           *slot = *slot + ((cBuilding_s00b7_e0a0*)building)->GetValue();
         }
       }
@@ -1231,10 +1231,10 @@ float FUN_00c8c7f0(cNoun* noun, s32* outKey)
       total += buildingCount;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
-        if (((SP::cCityData*)building)->GetSize() != -1) {
+        if ((int)((SP::cCityData*)building)->GetCaptureID() != -1) {
           MapNodeF* mapNode = map.mAnchor_04.mpParent_08;
           MapNodeF* mapLower = &map.mAnchor_04;
-          u32 mapKey = ((SP::cCityData*)building)->GetSize();
+          u32 mapKey = (int)((SP::cCityData*)building)->GetCaptureID();
           while (mapNode) {
             if (mapNode->mKey_10 < mapKey)
               mapNode = mapNode->mpRight_00;
@@ -1247,7 +1247,7 @@ float FUN_00c8c7f0(cNoun* noun, s32* outKey)
           if (mapLower != &map.mAnchor_04 && !(mapKey < mapLower->mKey_10))
             slot = &mapLower->mValue_14;
           if (!slot)
-            slot = map.Find(((SP::cCityData*)building)->GetSize());
+            slot = map.Find((int)((SP::cCityData*)building)->GetCaptureID());
           *slot = *slot + ((cBuilding_s00b7_e0a0*)building)->GetValue();
         }
       }
@@ -1518,8 +1518,8 @@ extern "C" void FUN_00c8d060(cPlanet* pPlanet) throw(...)
                         if (((cBuilding_s00b7_e0a0*)pCity)->GetValue() < 100.0f)
                             return;
                         if (nEmpire == -1)
-                            nEmpire = ((SP::cCityData*)pCity)->GetSize();
-                        if (nEmpire != ((SP::cCityData*)pCity)->GetSize())
+                            nEmpire = (int)((SP::cCityData*)pCity)->GetCaptureID();
+                        if (nEmpire != (int)((SP::cCityData*)pCity)->GetCaptureID())
                             return;
                     }
                 }

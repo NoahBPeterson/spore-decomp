@@ -1316,7 +1316,7 @@ void EapdSystemImpl::UpdateNoTime()
 void EapdSystemImpl::GetInfoA(uint32_t* out)
 {
     out[0] = ((InstanceManager_s005a_acf0*)&mInstanceManager)->GetActiveCount();
-    out[1] = ((SP::cCityData*)&mCallbackManager)->GetSize();
+    out[1] = (int)((SP::cCityData*)&mCallbackManager)->GetCaptureID();
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnCurrentSize;
     mSymbolManager.GetCurrentUsage(&out[3], &out[4], &out[5]);
 }

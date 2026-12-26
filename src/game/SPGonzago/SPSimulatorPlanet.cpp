@@ -2978,7 +2978,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
             ((::cCity_s00bd_81d0*)city)->SetCityData((int)(data));
             city->mSpiceProduction = data->mSpiceProduction;
             ((City*)city)->F73d0(data->mSize, 0);
-            ((::Sim*)city)->FUN_00bd7d10(((SP::cCityData*)data)->GetSize(), ((cBuilding_s00b7_e0a0*)data)->GetValue());
+            ((::Sim*)city)->FUN_00bd7d10((int)((SP::cCityData*)data)->GetCaptureID(), ((cBuilding_s00b7_e0a0*)data)->GetValue());
             ((cCommunityEditor*)civilization)->ReduceCitiesOnPlanet((cCity_s00bf_4170*)city);
 
             if (data->mBuildings.empty()) {

@@ -47,7 +47,7 @@ class cCityData {
   void SetPosition(cSPVector3 const &);                                  // dev only
   void SetOrientation(cSPQuaternion const &);                            // dev only
   eastl::basic_string<wchar_t, eastl::allocator> const & GetName() const; // dev only
-  unsigned int GetCaptureID() const;                                     // dev only
+  unsigned int GetCaptureID() const;                                     // 0x00a1ad10
   float GetCapturePercent() const;                                       // dev only
   void SetCaptureID(unsigned int);                                       // dev only
   void SetCapturePercent(float);                                         // dev only

@@ -391,13 +391,13 @@ void SP::cTribe_s00c9_a080::UpdateModel(void)
     desc.param1 = 0xf37c24e6;
 
     if (SP::GetCurrentGameMode() != SP::kTribeMode) {
-        switch (((SP::cCityData*)this)->GetSize()) {
+        switch ((int)((SP::cCityData*)this)->GetCaptureID()) {
         case 0: desc.id = 0x9ce9ce8c; break;
         case 1: desc.id = 0x9ce9ce8f; break;
         case 2: desc.id = 0x9ce9ce8e; break;
         }
     } else {
-        switch (((SP::cCityData*)this)->GetSize()) {
+        switch ((int)((SP::cCityData*)this)->GetCaptureID()) {
         case 0: desc.id = 0x1ae006ab; break;
         case 1: desc.id = 0x1ae006a8; break;
         case 2: desc.id = 0x1ae006a9; break;

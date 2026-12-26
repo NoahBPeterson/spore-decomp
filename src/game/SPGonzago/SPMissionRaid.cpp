@@ -2260,7 +2260,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
                     int nTurrets = ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
                     int nBuildings = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings();
                     float health = ((cBuilding_s00b7_e0a0*)city)->GetValue();
-                    int owner = ((SP::cCityData*)city)->GetSize();
+                    int owner = (int)((SP::cCityData*)city)->GetCaptureID();
                     if (bPlayerSide && owner == attackerID && !(health < 100.0f)) {
                         ++iCity;
                     }

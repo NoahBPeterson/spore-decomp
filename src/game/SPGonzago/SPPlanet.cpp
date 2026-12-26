@@ -10486,7 +10486,7 @@ struct CPlanet {
     void* FUN_00c71e30();
     cEmpire* GetEmpire() { return (cEmpire*)FUN_00c71e30(); }
     void* FUN_00c71e70();
-    void UpdatePlanetSpiceProduction(float fMinutes);
+    void UpdatePlanetSpiceProduction(float fSeconds);
     PlanetData_s00c71bf0* GetPlanetRecord() const { return mpPlanet; }
     bool FUN_00c72370();
     void FUN_00c723d0();
@@ -10580,7 +10580,7 @@ PlanetReadStarManager_s00c71bf0* GetPlanetReadStarManager_s00c71bf0();
 extern "C" int __cdecl FUN_004554f0(...);
 
 // 0x00c71f00
-float __cdecl CalculateSpice(float income, float currentSpice, float minutes, char isHomeworld, char useTraitBonus, char hasSpiceStorage, float starMultiplier, int cityCount, char ignoreCap);
+float __cdecl CalculateSpice(float income, float currentSpice, float seconds, char isHomeworld, char useTraitBonus, char hasSpiceStorage, float starMultiplier, int cityCount, char ignoreCap);
 
 // declarations used by FUN_00c71e30 (from _at_00c71bf0.cpp)
 namespace SP {
@@ -10642,7 +10642,7 @@ static inline int GetSpiceTierForStar(int starType)
 }
 
 // @ 0x00c72030
-// The spice per minute that a civilization's cities would make on the active planet.
+// The spice that a civilization would make on the active planet in 900 seconds (15 minutes).
 float __cdecl FUN_00c72030(void* civ)
 {
     CPlanet* planet = (CPlanet*)SP::GetActivePlanet();
@@ -10663,7 +10663,7 @@ float __cdecl FUN_00c72030(void* civ)
 }
 
 // @ 0x00c72190
-void CPlanet::UpdatePlanetSpiceProduction(float fMinutes)
+void CPlanet::UpdatePlanetSpiceProduction(float fSeconds)
 {
     if (mField1B8 != 0)
         return;
@@ -10682,7 +10682,7 @@ void CPlanet::UpdatePlanetSpiceProduction(float fMinutes)
         for (int j = 0, cityCount = (int)civ->mCities.size(); j < cityCount; ++j) {
             SP::cCityData* city = civ->mCities[j];
             city->IncSpiceProduction(CalculateSpice(
-                (float)city->GetFinalIncome(), city->GetSpiceProduction(), fMinutes, isHomeworldAgain, isHomeworld,
+                (float)city->GetFinalIncome(), city->GetSpiceProduction(), fSeconds, isHomeworldAgain, isHomeworld,
                 hasSpiceStorage, starMultiplier, cityCount, 0));
         }
     }
@@ -10820,8 +10820,8 @@ void CPlanet::FUN_00c72a70(void* p2, void* p3)
 }
 
 // @ 0x00c71f00
-// The spice a city makes in `minutes`, from its income; never more than the colony can still store, unless ignoreCap is set.
-float __cdecl CalculateSpice(float income, float currentSpice, float minutes, char isHomeworld, char useTraitBonus,
+// The spice a city makes in `seconds`, from its income; never more than the colony can still store, unless ignoreCap is set.
+float __cdecl CalculateSpice(float income, float currentSpice, float seconds, char isHomeworld, char useTraitBonus,
                              char hasSpiceStorage, float starMultiplier, int cityCount, char ignoreCap)
 {
     float cap = (float)((SP::cSPSpaceColonyTuning*)FUN_01029790())->GetMaxSpicePerColony();
@@ -10830,7 +10830,7 @@ float __cdecl CalculateSpice(float income, float currentSpice, float minutes, ch
         spice = ((SP::cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetSpiceProductionHomeworldMultiplier() * spice;
     else if (cityCount > 4)
         spice = (4.5f / (float)cityCount) * spice;
-    spice = spice * minutes;
+    spice = spice * seconds;
     if (hasSpiceStorage != 0)
         cap = ((SP::cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetSpiceProductionStorageMultiplier() * cap;
     if (useTraitBonus != 0 && ((SgFlags_s00c71f00*)&((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->mTraitBonusFlags)->Test(1 << SP::cSPSimulatorSpaceGame::kTraitSpiceSavant))
