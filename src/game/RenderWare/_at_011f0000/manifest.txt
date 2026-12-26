@@ -99,3 +99,4 @@
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011fca60@@YAXPAMPBM@Z  011fca60  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?MeshCompiledStateLinkCreate@@YAPAXPAPAXI@Z  011fa2d0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?BuildStateGetResourceDescriptor@@YA?AUResourceDesc8@@II@Z  011f9e50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011fb220@@YAXXZ  011fb220  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

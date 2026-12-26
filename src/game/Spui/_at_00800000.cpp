@@ -823,6 +823,7 @@ struct Sec {
     int  Get0x1c();
     bool Advance(int, char);
     bool SetSequence(void*);
+    bool Set(int visitor, EA::Variant* context);
 };
 // ---- items of slice s00804640 / s008038d0 end
 
@@ -2264,9 +2265,12 @@ u8 __cdecl sApplyLayerShift(void* p, u8* p2) {
     ShaderBind(p, (u8*)(*(i32*)(p2 + 4) + v));
     return *p2;
 }
+// @ 0x0080d6b0
+u8 __cdecl FUN_0080d6b0(void* p, u8* p2) {
+    ShaderBind(p, (u8*)*(i32*)(p2 + 4));
+    return *p2;
+}
 // ---- items of slice s0080d670 end
-// 0x0080d6b0 (FUN_0080d6b0) is not moved here: SPAccessor.cpp already defines a stub with
-// this mangled name, so a second definition in this object would fail the link.
 
 static inline float Width(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
 static inline float Height(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
@@ -2334,4 +2338,30 @@ extern "C" __declspec(noinline) bool FUN_0080acb0(void* dialog, float aspect, fl
         ((Win2*)dialog)->Fn88(1);
     }
     return fits;
+}
+
+// @ 0x00804e00
+bool Sec::Set(int visitor, EA::Variant* context) {
+    mpVisitor = (void*)visitor;
+    mContext = *context;
+    return true;
+}
+
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { EA::UTFWin::IWindowMgr* WindowManager(); }   // 0x0067caa0
+void __stdcall ScreenToClient(float x, float y);            // 0x00812ff0, Spui/SPUIMainWin.cpp
+struct MainWinOwner_s00804f10 {
+    virtual void s0();
+    virtual char* GetMainWindow();                          // +0x04
+};
+// the main window object starts 4 bytes before the returned interface; retail passes it in ecx
+static inline void* MainWin_s00804f10() {
+    char* r = ((MainWinOwner_s00804f10*)SP::WindowManager())->GetMainWindow();
+    return r ? r - 4 : 0;
+}
+
+// @ 0x00804f10
+extern "C" void FUN_00804f10(float x, float y) {
+    typedef void (__thiscall* ScreenToClientFn)(void*, float, float);
+    ((ScreenToClientFn)ScreenToClient)(MainWin_s00804f10(), x, y);
 }

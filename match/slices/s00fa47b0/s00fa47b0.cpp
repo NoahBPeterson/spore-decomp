@@ -538,18 +538,6 @@ bool cTerrainSphere::RemoveRelevel(uint32_t key, unsigned char removeDecals) {
   return true;
 }
 
-// ================================================================ 0x00fa5440
-// @ 0x00fa5440
-void cTerrainSphere::ReleaseManaged() {
-  void** base = (void**)((char*)this + 0x7ec);
-  int n = (int)((*(char**)((char*)this + 0x7f0) - (char*)base[0]) >> 2);
-  for (int i = 0; i < n; ++i) {
-    void* p = ((void**)base[0])[i];
-    if (p) ((TC1i)(*(void***)p)[3])(p, 1);
-  }
-  ((TC2pp)FUN_00533500)(base, base[0], base[1]);
-}
-
 // ================================================================ 0x00fa5490
 // @ 0x00fa5490
 void cTerrainSphere::FlushManaged() {

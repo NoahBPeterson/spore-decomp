@@ -845,6 +845,40 @@ IStream* WriteString(IStream* stream, EffectString* str)
     return stream;
 }
 
+// uninitialized_copy as this caller pushes it: the hidden return slot, the three iterators, the tag byte.
+typedef void (*UninitCopyRaw_s00530d20)(PairIter* out, ParticleSelectEntry* first, ParticleSelectEntry* last,
+                                        ParticleSelectEntry* dest, int tag);
+
+// @ 0x00530d20
+#pragma optimize("y", off)
+ParticleSelectEntry* ScriptQueueVec::DoAllocateCopy(uint32_t n, const ParticleSelectEntry* first,
+                                                    const ParticleSelectEntry* last)
+{
+    int v_l24;
+    int v_l20_q;
+    unsigned char v_l14_12;
+    char dead_0_15;
+    int v_l12_40;
+    int v_l8;
+    int v_l28;
+    int v_l56_b;
+    int v_l52;
+    int v_l48_y;
+    int dead_1[4];
+    v_l8 = (int)(n != 0 ? EASTL_Allocate(&mAllocatorSlot, n << 3, 4, 0) : 0);
+    v_l56_b = v_l8;
+    v_l52 = (int)last;
+    v_l48_y = (int)first;
+    v_l20_q = v_l56_b;
+    v_l24 = v_l52;
+    v_l28 = v_l48_y;
+    ((UninitCopyRaw_s00530d20)(PairIter (*)(PairIter, PairIter, PairIter, FalseType))&uninitialized_copy)(
+        (PairIter*)&v_l12_40, (ParticleSelectEntry*)v_l28, (ParticleSelectEntry*)v_l24,
+        (ParticleSelectEntry*)v_l20_q, v_l14_12);
+    return (ParticleSelectEntry*)v_l8;
+}
+#pragma optimize("", on)
+
 // @ 0x00530770
 ScriptQueueVec::ScriptQueueVec(const ScriptQueueVec& x)
     : ParticleSelectVectorBase(x.mpEnd - x.mpBegin)

@@ -76,3 +76,5 @@
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ??1VecBase@@QAE@XZ  0050f070  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?DoInsertValue@ChartRowVector@@QAEXPAUChartRow@@ABU2@@Z  0050ed90  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?AbsV3_s0050a880@@YA?AUV3_s0050a880@@ABU1@@Z  0050a880  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ??4Transform_s00501240@@QAEAAU0@ABU0@@Z  005039c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?SqrDistancePointTriangle@@YAMPBUVector3_s00505850@@000PAM1@Z  00505850  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -4538,8 +4538,20 @@ hkpSerializedDisplayMarkerList::~hkpSerializedDisplayMarkerList()
 // ---------------------------------------------------------------- reorient action
 struct hkReorientBase {
     virtual void vf();
-    char pad[0x1c];
+    char pad04[0xc];
+    unsigned int m_userData;             // +0x10
+    char pad14[0xc];
     hkReorientBase(hkRigidBody_s01127ee0* body, unsigned int ud);
+};
+
+// hkMemory as hkReorientAction::clone calls it, and the two hkArrays it is handed.
+struct hkMemoryView_s011290b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void* allocateChunk(int nbytes, int memClass);
+};
+struct hkListView_s011290b0 {
+    void** m_data;                       // +0x0
+    int    m_size;                       // +0x4
 };
 
 struct hkpReorientAction : hkReorientBase {
@@ -4550,6 +4562,15 @@ struct hkpReorientAction : hkReorientBase {
 
     hkpReorientAction(hkRigidBody_s01127ee0* body, const hkVector4_s01126f80& rotationAxis,
                        const hkVector4_s01126f80& upAxis, float strength, float damping);
+    hkpReorientAction* clone(const hkListView_s011290b0& newEntities, const hkListView_s011290b0& newPhantoms) const;
+
+    static void* operator new(size_t)
+    {
+        void* p = HK_MEMORY_AS(hkMemoryView_s011290b0)->allocateChunk(0x50, 0x26);
+        ((hkReferencedObject_s01127ee0*)p)->m_memSizeAndFlags = 0x50;
+        return p;
+    }
+    static void operator delete(void*) {}
 };
 
 // @ 0x01128ad0
@@ -4561,6 +4582,20 @@ hkpReorientAction::hkpReorientAction(hkRigidBody_s01127ee0* body, const hkVector
     m_upAxis = upAxis;
     m_strength = strength;
     m_damping = damping;
+}
+
+// @ 0x011290b0
+// hkReorientAction::clone
+hkpReorientAction* hkpReorientAction::clone(const hkListView_s011290b0& newEntities,
+                                            const hkListView_s011290b0& newPhantoms) const
+{
+    const bool usable = newEntities.m_size == 1 && newPhantoms.m_size == 0;
+    if (!usable)
+        return 0;
+    hkpReorientAction* action = new hkpReorientAction((hkRigidBody_s01127ee0*)newEntities.m_data[0],
+                                                      m_rotationAxis, m_upAxis, m_strength, m_damping);
+    action->m_userData = m_userData;
+    return action;
 }
 
 // ---------------------------------------------------------------- 01128910

@@ -86,7 +86,7 @@ virtual void v20();
 virtual void v24();
 virtual void v28();
 virtual void v2c();
-virtual void v30();
+virtual void v30(int);                      // +0x30
 virtual void v34();
 virtual void v38();
 virtual void v3c();
@@ -264,6 +264,8 @@ class cStarMap {
   void SetInitialVisuals();
   __declspec(noinline) void BuildVisual(VisualCtx* ctx, void* object);
   void Init();                 // SP::cStarMap::Init
+  void FUN_01048d10();                                    // 0x01048d10
+  void FUN_01048f00();                                    // 0x01048f00
 };
 int    FUN_00baf460(PtrVector* vec);                      // 0x00baf460
 void*  FUN_00ba6dc0(void* mgr, cStarRecord* rec);         // 0x00ba6dc0
@@ -3553,3 +3555,56 @@ __forceinline void cStarMap_s0104_8c10::FilterHelperAdd(uint32_t which)
     ((cStarMap_s0104_88e0*)this)->FilterHelperAdd(which);
 }
 }  // namespace SP
+
+// The visual of a node of mObjectVisuals, with the flag byte that follows it.
+struct StarMapVisual_s01048f00 : StarMapVisual {
+  uint8_t mShowFlags;          // node +0x24
+};
+struct BannerList {   // defined in SPGonzago/_at_00ba6750_b.cpp
+  int FUN_00ba6dc0(unsigned int key);   // 0x00ba6dc0
+};
+// Retail passes the erased position as an iterator built in the argument slot, not as a bare node pointer.
+typedef RBTree::iterator (RBTree::*EraseAt_s01048f00)(RBTree::iterator position);
+// UpdateMiniCaptureBar as this caller calls it: with the star map in ecx.
+typedef bool (__thiscall *UpdateBar_s01048f00)(cStarMap* map, StarMapVisual* visual, uint32_t key);
+
+// Shows each object visual for the current universe context, or hides and rebuilds it.
+// @ 0x01048f00
+void cStarMap::FUN_01048f00()
+{
+  if (SP::SpaceGameGet() == 0)
+    return;
+  ((SP::cStarMap_s0104_4360*)this)->UpdateDesiredCamera();
+  FUN_01048d10();
+  int context = GetUniverseContext();
+  for (RBNode* node = mObjectVisuals.mpAnchorRight; node != (RBNode*)&mObjectVisuals.mpAnchorLeft;
+       node = RBTreeIncrement(node)) {
+    StarMapVisual_s01048f00& visual = *(StarMapVisual_s01048f00*)&node->mValue;
+    uint8_t flags = visual.mShowFlags;
+    uint32_t key = (uint32_t)node->mpKey;
+    bool hide = false;
+    if (!(flags & 12)) {
+      if ((flags & 2) && context == 2) {
+        hide = true;
+      } else if (flags & 1) {
+        int civ = ((BannerList*)SP::StarManager())->FUN_00ba6dc0(key);
+        hide = context != 1 || FUN_00fe3b30((cGalaxyPlanet*)civ);
+      }
+    }
+    if (!hide) {
+      if (visual.mpObject != 0)
+        visual.mpObject->v30(1);
+    } else {
+      if (visual.mpObject != 0)
+        visual.mpObject->v30(0);
+      if (visual.mGroup != 0x166521a5)
+        BuildVisual((VisualCtx*)&visual, (void*)key);
+      if (visual.mGroup == 0xafd54838) {
+        if (((UpdateBar_s01048f00)&SP::UpdateMiniCaptureBar)(this, &visual, key)) {
+          visual.mpObject->Destroy(true);
+          node = (mObjectVisuals.*reinterpret_cast<EraseAt_s01048f00>(&RBTree::MultiMapErase))(node).mpNode;
+        }
+      }
+    }
+  }
+}

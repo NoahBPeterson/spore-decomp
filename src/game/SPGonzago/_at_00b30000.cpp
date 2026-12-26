@@ -12,6 +12,7 @@
 #include "EA/Text/AnalysisInfo.h"
 #include "eastl/vector_map_search.h"
 #include "SP/cPropertyList.h"
+#include "SP/cTerrainMapSet.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cSPEditorPhysicsWorld.h"
 #include <math.h>
@@ -2772,6 +2773,110 @@ struct IObj3C {
 };
 struct cViewer_s00b34610 {
 };
+// Lifted from retail's machine code (lift2il / il2c_lift): keep the temporaries and statement order.
+struct Obj_s00b34280 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3();
+};
+cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* in);      // 0x00436ce0
+namespace SP {
+rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* in);  // 0x00449c20
+}
+
+// @ 0x00b34280
+extern "C" float __cdecl FUN_00b34280(int a4, int a8, int a12, int a16, int a20, int a24)
+{
+    int t1002;
+    int t1005;
+    int t1006;
+    int t1010;
+    int t1013;
+    int t1019;
+    float t9;
+    float v_l16;
+    float t1023;
+    float t1024;
+    float t1025;
+    int t1027;
+    int v_l12[3];
+    int t1028;
+    int t1031;
+    int t1032;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1042;
+    int t1043;
+    int t1046;
+    int t1047;
+    int t1048;
+    int il2c_f1;
+    t1002 = (int)SP::PlanetModel();
+    t1005 = (int)(t1002);
+    if (t1005 != (int)0) {
+        t1006 = (int)(*(int*)((char*)(t1005) + 36));
+        if (t1006 != (int)0) {
+            t1010 = (int)((Obj_s00b34280*)(t1006))->s3();
+            t1013 = (int)(t1010);
+            if ((unsigned char)(a24) != (unsigned char)0) {
+                return (float)((((float)*(float*)((char*)(t1013) + 60) * (float)*(float*)((char*)(t1013) + 56)) + (float)*(float*)((char*)(t1013) + 52)));
+            }
+            t1019 = (int)(t1013);
+            t9 = (float)((const SP::cTerrainMapSet*)(t1019))->GetHeightAt(*(const cSPVector3*)(a12));
+            v_l16 = (float)(t9);
+            do {
+                il2c_f1 = 0;
+                if ((unsigned char)(a20) != (unsigned char)0) {
+                    t1023 = (float)(*(float*)((char*)(t1013) + 60));
+                    t1024 = (float)(t1023 * (float)*(float*)((char*)(t1013) + 56));
+                    t1025 = (float)(t1024 + (float)*(float*)((char*)(t1013) + 52));
+                    if (t1025 >= v_l16) {
+                        v_l16 = (float)(t1025);
+                        if ((int)(a16) == (int)0) {
+                            break;
+                        }
+                        t1027 = (int)((int)&v_l12);
+                        t1028 = (int)Vector3_Normalize((cSPVector3*)(t1027), (const cSPVector3*)(a12));
+                        il2c_f1 = 1;
+                    }
+                }
+                if (il2c_f1 == 0) {
+                    if ((int)(a16) == (int)0) {
+                        break;
+                    }
+                    if ((unsigned char)*(unsigned char*)((char*)(t1005) + 240) != (unsigned char)0) {
+                        t1031 = (int)((int)&v_l12);
+                        t1032 = (int)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)(t1031), (const rw::math::fpu::Vector3Template<float, 0>*)(a12));
+                        t1035 = (int)(*(int*)((char*)(t1032)));
+                        *(int*)((char*)((int)(a16))) = (int)(t1035);
+                        t1036 = (int)(*(int*)((char*)(t1032) + 4));
+                        *(int*)((char*)((int)(a16)) + 4) = (int)(t1036);
+                        t1037 = (int)(*(int*)((char*)(t1032) + 8));
+                        int* hs_p1 = (int*)((char*)((int)(a16)) + 8);
+                        *hs_p1 = (int)(t1037);
+                        return (float)(v_l16);
+                    }
+                    t1042 = (int)((int)&v_l12);
+                    t1043 = (int)(t1013);
+                    t1028 = (int)new ((void*)(t1042)) cSPVector3(((const SP::cTerrainMapSet*)(t1043))->GetNormalAt(*(const cSPVector3*)(a12)));
+                }
+                t1046 = (int)(*(int*)((char*)(t1028)));
+                *(int*)((char*)((int)(a16))) = (int)(t1046);
+                t1047 = (int)(*(int*)((char*)(t1028) + 4));
+                *(int*)((char*)((int)(a16)) + 4) = (int)(t1047);
+                t1048 = (int)(*(int*)((char*)(t1028) + 8));
+                _ReadWriteBarrier();
+                *(int*)((char*)((int)(a16)) + 8) = (int)(t1048);
+            } while (0);
+            _ReadWriteBarrier();
+            return (float)(v_l16);
+        }
+    }
+    return (float)((float)0);
+}
+
 struct cPlanetModel {
     void   ProjectRay(Float3* out, Float3* pos, Float3* dir, u32);              // 0x00b82470
     void   FUN_00b82060(Float3* out, const Float3* pos, const Float3* dir);     // 0x00b82060
@@ -5797,7 +5902,6 @@ Vec3 g_0167ea30;                                                    // 0x0167ea3
 Effect_s00b3c990* g_0167ea58;                                       // 0x0167ea58
 PlanetModelObj_s00b3c990* __cdecl SP_PlanetModel_s00b3c990();        // 0x00b3d350
 void __cdecl Fn_b36820();                                            // 0x00b36820
-void __cdecl Fn_b34280();                                            // 0x00b34280
 void __cdecl Fn_b34380(Effect_s00b3c990* e, float t);                // 0x00b34380
 int __cdecl Fn_b33e80(GD2_s00b3c990* gd);                            // 0x00b33e80
 void __cdecl Fn_b370f0(void** first, void** stop, void** last, uint32_t count); // 0x00b370f0
@@ -5821,11 +5925,11 @@ void FrameVis_s00b3c990::Update(uint32_t param2, uint32_t param3)
         if (mode->field20 == 0)
             callback = (void*)Fn_b36820;
         else
-            callback = (void*)Fn_b34280;
+            callback = (void*)FUN_00b34280;
         g_0167ea58->SetCallback(1, callback, 0);
     }
     if (effect && pm && pm->mgr)
-        effect->SetCallback(1, (void*)Fn_b34280, 0);
+        effect->SetCallback(1, (void*)FUN_00b34280, 0);
 
     VisNode_s00b3c990* node = sentinel.next ? (VisNode_s00b3c990*)((uint8_t*)sentinel.next - 4) : 0;
     VisNode_s00b3c990* stop = &sentinel;

@@ -4,6 +4,7 @@
 #include <math.h>
 #include "SP/StrWriter.h"
 #include "SP/SPEditorManipulationUtilities.h"
+#include "cSPTransform.h"
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);
 extern "C" void* const kRefCountBaseVtbl[];
 extern "C" const float g_kTwenty;
@@ -179,14 +180,25 @@ struct E48 {
 };
 
 // 0x54-byte element (Transform)
-struct TransformData {
-    uint32_t data[21];
-    TransformData();                 // 0x00409930
-};
-struct Transform_s00501240 {
-    TransformData mData;
+struct Transform_s00501240 : cSPTransform {
+    cSPVector3 mVector;   // +0x38
+    bool mFlag;           // +0x44
+    int mValues[2];       // +0x48
+    int mValue;           // +0x50
     Transform_s00501240& operator=(const Transform_s00501240& x);   // 0x005039c0
 };
+
+// @ 0x005039c0
+Transform_s00501240& Transform_s00501240::operator=(const Transform_s00501240& x)
+{
+    cSPTransform::operator=(x);
+    mVector = x.mVector;
+    mFlag = x.mFlag;
+    for (unsigned int i = 0; i < 2; ++i)
+        mValues[i] = x.mValues[i];
+    mValue = x.mValue;
+    return *this;
+}
 
 // 0xd8-byte element: 0x10 bytes of data + fixed_vector + more
 struct Ed8 {

@@ -1827,3 +1827,15 @@ void FUN_013366e0(void)
 
 // Globals this file owns
 extern "C" char g_1572560[60] = {0};   // 0x01572560
+
+// serialized object at 0x00c2e940: lists the fields of its variable table
+struct GO_00c2e940 {
+    void Serialize_00c2e940(void* fields);
+};
+
+// @ 0x00c2e940
+void GO_00c2e940::Serialize_00c2e940(void* fields)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)g_1572960, 0x1a80d26);
+    s.GetFields(*(eastl::vector<SP::cField, eastl::sp_vector_allocator>*)fields);
+}

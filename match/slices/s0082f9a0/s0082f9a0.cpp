@@ -43,23 +43,6 @@ void FillDefaults(ShadowDesc *dst, const ShadowDesc *src)
     if (dst->s20 == g_shadowDefaults.s20) dst->s20 = src->s20;
 }
 
-// ---------------------------------------------------------------- 0x00830280
-void ShadowDesc::SetMode1(int mode)
-{
-    mode1 = mode;
-    switch (mode) {
-    case 1: s18 = 1.0f; s14 = 1.0f; return;
-    case 2: s18 = 2.0f; s14 = 2.0f; return;
-    case 3: s18 = 3.0f; s14 = 3.0f; return;
-    case 4: s18 = 4.0f; s14 = 4.0f; return;
-    case 5: s18 = 5.0f; s14 = 5.0f; return;
-    case 6: s18 = 6.0f; s14 = 6.0f; return;
-    case 7: s18 = 7.0f; s14 = 7.0f; return;
-    case 8: s18 = 8.0f; s14 = 8.0f; return;
-    case 9: s18 = 9.0f; s14 = 9.0f; return;
-    }
-}
-
 // ---------------------------------------------------------------- 0x00830150
 __declspec(noinline) void ShadowDesc::SetMode2(int mode)
 {

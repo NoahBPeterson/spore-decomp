@@ -1,5 +1,4 @@
-// Slice s00548d90: SP::Feed 0x118 / 0x70 / 0x34 / 0x14 element copy ctors,
-// assign operators, and lower_bound helpers.
+// Slice s00548d90: SP::Feed 0x118 / 0x34 / 0x14 element copy ctors and lower_bound helpers.
 // Module flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 #include "types.h"
 
@@ -21,11 +20,9 @@ void  FUN_0054a920(int a, int b);
 // Retail thiscalls on the string sub-objects of the elements (this = the field).
 struct WStrE {
     void AllocateSelf(int first, int last);                    // 0x00423820
-    void Assign(int first, int last);                          // 0x00423650
 };
 struct AStrE {
     void RangeInit(int first, int last);                       // 0x0047d390
-    void Assign(int first, int last);                          // 0x00454cb0
 };
 
 // A 0x14 element of the vector: the insert helper is a thiscall member of the element.
@@ -49,12 +46,6 @@ struct WString : WStrE {
     int mCapacity;
     int mAllocator;
     WString(const WString& x) : mBegin(0), mEnd(0), mCapacity(0) { AllocateSelf(x.mBegin, x.mEnd); }
-    WString& operator=(const WString& x)
-    {
-        if (&x != this)
-            Assign(x.mBegin, x.mEnd);
-        return *this;
-    }
 };
 struct AString : AStrE {
     int mBegin;
@@ -62,12 +53,6 @@ struct AString : AStrE {
     int mCapacity;
     int mAllocator;
     AString(const AString& x) : mBegin(0), mEnd(0), mCapacity(0) { RangeInit(x.mBegin, x.mEnd); }
-    AString& operator=(const AString& x)
-    {
-        if (&x != this)
-            Assign(x.mBegin, x.mEnd);
-        return *this;
-    }
 };
 struct VariantE {
     char mData[16];
@@ -90,30 +75,13 @@ struct NamedValue {
     NamedValue(const NamedValue& x);
 };
 
-struct Elem70 {
-    WString mName;
-    long long mId;
-    WString mText;
-    WString mExtra;
-    long long mStamp;
-    int mCount;
-    AString mPath;
-    AString mFile;
-    int mFirst;
-    int mSecond;
-    Elem70(const Elem70& x);
-    Elem70& operator=(const Elem70& x);
-};
-
 struct NameList {
     char mData[0x14];
     NameList(const NameList& x);                               // 0x005498a0
-    NameList& operator=(const NameList& x);                    // 0x00549940
 };
 struct ParamVec {
     char mData[0x14];
     ParamVec(const ParamVec& x);                               // 0x0054a5d0
-    ParamVec& operator=(const ParamVec& x);                    // 0x0054a670
 };
 struct ByteFlag {
     unsigned char mValue;
@@ -121,19 +89,11 @@ struct ByteFlag {
 struct ParamList {
     ParamVec mItems;
     ByteFlag mFlag;
-    ParamList& operator=(const ParamList& x)
-    {
-        mItems = x.mItems;
-        ByteFlag f = x.mFlag;
-        mFlag = f;
-        return *this;
-    }
 };
 struct Counted {
     int mType;
     int mRefCount;
     int AddRef() { return mRefCount++ + 1; }
-    int Release() { return mRefCount-- - 1; }
 };
 struct CountedPtr {
     Counted* mp;
@@ -142,44 +102,18 @@ struct CountedPtr {
         if (mp)
             mp->AddRef();
     }
-    CountedPtr& operator=(const CountedPtr& x)
-    {
-        if (mp != x.mp) {
-            Counted* old = mp;
-            mp = x.mp;
-            if (mp)
-                mp->AddRef();
-            if (old)
-                old->Release();
-        }
-        return *this;
-    }
 };
 struct WideVecBase {
     char mData[0x18];
     WideVecBase(const WideVecBase& x);                         // 0x0054aba0
-    WideVecBase& operator=(const WideVecBase& x);              // 0x0054ac70
 };
 struct WideVec : WideVecBase {
-    WideVec& operator=(const WideVec& x)
-    {
-        WideVecBase::operator=(x);
-        int reserved;  // never used: retail's frame has its slot
-        return *this;
-    }
 };
 struct IdVecBase {
     char mData[0x18];
     IdVecBase(const IdVecBase& x);                             // 0x0050d440
-    IdVecBase& operator=(const IdVecBase& x);                  // 0x0054afe0
 };
 struct IdVec : IdVecBase {
-    IdVec& operator=(const IdVec& x)
-    {
-        IdVecBase::operator=(x);
-        int reserved;  // never used: retail's frame has its slot
-        return *this;
-    }
 };
 struct Elem118 {
     AString mName;
@@ -205,7 +139,6 @@ struct Elem118 {
     IdVec mIds;
     unsigned char mFlag;
     Elem118(const Elem118& x);
-    Elem118& operator=(const Elem118& x);
 };
 
 // @ 0x00548d90
@@ -233,57 +166,6 @@ Elem118::Elem118(const Elem118& x)
       mOwner(x.mOwner), mAuthor(x.mAuthor), mCategory(x.mCategory), mRating(x.mRating), mVotes(x.mVotes), mText(x.mText),
       mWords(x.mWords), mIds(x.mIds), mFlag(x.mFlag)
 {
-}
-
-// @ 0x00549250 ??4Elem118@@QAEAAU0@ABU0@@Z
-Elem118& Elem118::operator=(const Elem118& x)
-{
-    mName = x.mName;
-    mId = x.mId;
-    mTitle = x.mTitle;
-    mTime0 = x.mTime0;
-    mTime1 = x.mTime1;
-    mTime2 = x.mTime2;
-    mTime3 = x.mTime3;
-    mSummary = x.mSummary;
-    mSize0 = x.mSize0;
-    mSize1 = x.mSize1;
-    mLink = x.mLink;
-    mNames = x.mNames;
-    mParams = x.mParams;
-    mOwner = x.mOwner;
-    mAuthor = x.mAuthor;
-    mCategory = x.mCategory;
-    mRating = x.mRating;
-    mVotes = x.mVotes;
-    mText = x.mText;
-    mWords = x.mWords;
-    mIds = x.mIds;
-    mFlag = x.mFlag;
-    return *this;
-}
-
-// @ 0x00549500
-Elem70::Elem70(const Elem70& x)
-    : mName(x.mName), mId(x.mId), mText(x.mText), mExtra(x.mExtra), mStamp(x.mStamp), mCount(x.mCount), mPath(x.mPath), mFile(x.mFile),
-      mFirst(x.mFirst), mSecond(x.mSecond)
-{
-}
-
-// @ 0x005496a0 ??4Elem70@@QAEAAU0@ABU0@@Z
-Elem70& Elem70::operator=(const Elem70& x)
-{
-    mName = x.mName;
-    mId = x.mId;
-    mText = x.mText;
-    mExtra = x.mExtra;
-    mStamp = x.mStamp;
-    mCount = x.mCount;
-    mPath = x.mPath;
-    mFile = x.mFile;
-    mFirst = x.mFirst;
-    mSecond = x.mSecond;
-    return *this;
 }
 
 // @ 0x005497e0

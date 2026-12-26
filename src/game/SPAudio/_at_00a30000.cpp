@@ -2416,3 +2416,48 @@ int spMixerClass;   // 0x0166eea0
 
 // @ 0x01219b00 __unwindfunclet$?Command@Mixer@Audio@EA@@QAEXUt_symbol@Eapd@23@HPAH@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00a3cef0)
+
+// EASTL vector<V3>::DoRealloc: allocate, then uninitialized_copy (the callee is another copy of the same shape).
+extern "C" char g_13f2150[];   // allocator name string
+struct V3_00a3d520 { float x, y, z; };
+
+namespace eastl_00a3d520 {
+
+struct false_type_00a3d520 {};
+template <typename T> struct has_trivial_copy_00a3d520 : public false_type_00a3d520 {};
+
+// a view: eastl::generic_iterator (eastl/memory.h) has no constructor from a pointer and a user copy constructor
+template <typename T>
+struct It_s00a3d520 {
+  T* mIterator;
+  explicit It_s00a3d520(T* x) : mIterator(x) {}
+  It_s00a3d520& operator++() { ++mIterator; return *this; }
+  T& operator*() const { return *mIterator; }
+  T* base() const { return mIterator; }
+};
+
+// the family's uninitialized_copy_impl (defined elsewhere): sret-returning
+It_s00a3d520<V3_00a3d520> uninit_copy_impl_898b80(
+    It_s00a3d520<const V3_00a3d520> first,
+    It_s00a3d520<const V3_00a3d520> last,
+    It_s00a3d520<V3_00a3d520> dest,
+    has_trivial_copy_00a3d520<V3_00a3d520>);            // 0x898b80
+
+inline V3_00a3d520* uninitialized_copy_ptr_00a3d520(const V3_00a3d520* first, const V3_00a3d520* last, V3_00a3d520* result) {
+  const It_s00a3d520<V3_00a3d520> i(uninit_copy_impl_898b80(
+      It_s00a3d520<const V3_00a3d520>(first),
+      It_s00a3d520<const V3_00a3d520>(last),
+      It_s00a3d520<V3_00a3d520>(result),
+      has_trivial_copy_00a3d520<V3_00a3d520>()));
+  return i.base();
+}
+
+}  // namespace eastl_00a3d520
+
+// @ 0x00a3d520
+__declspec(noinline) V3_00a3d520* __stdcall DoRealloc_00a3d520(unsigned n, const V3_00a3d520* first, const V3_00a3d520* last) {
+  V3_00a3d520* const p = n ? (V3_00a3d520*)operator new[](n * sizeof(V3_00a3d520), g_13f2150, 0, 0,
+                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+  eastl_00a3d520::uninitialized_copy_ptr_00a3d520(first, last, p);
+  return p;
+}

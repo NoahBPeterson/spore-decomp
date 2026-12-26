@@ -3,6 +3,7 @@
 
 #include "game/types.h"
 #include "hkBool.h"
+#include "hkMatrix3.h"
 
 #define HK_FORCE_INLINE __forceinline
 typedef float hkReal;
@@ -80,4 +81,99 @@ extern "C" void hkPoweredChain_UpdateLuDecomposition(int constraintIndex, int nu
         hkPoweredChain_ComputeConstraintMatrixLuDecomposition_ForOneRow(
             notLast, &matrices[i], &motorInfos[i], &prevOffDiagonal, &prevOffDiagonalPtr);
     }
+}
+
+// ---- hkSimpleConstraintUtil_getPointVelocity: the blocks laid out by hkSimpleConstraintUtil_InitInfo ----
+struct hkSimpleConstraintBodyInfo_s010bee60       // 0x70 bytes
+{
+    hkMatrix3 m_rxR;            // +0x00
+    hkMatrix3 m_IinvRxR;        // +0x30
+    hkReal m_invMass;                     // +0x60
+    hkReal m_invMassReg;                  // +0x64
+    hkReal m_pad[2];                      // +0x68
+};
+// the function's own vectors are 16-byte aligned (retail aligns its frame for them)
+struct __declspec(align(16)) hkFrameVector_s010bf800 : hkVector4 {};
+struct hkSimpleConstraintInfo_s010bee60
+{
+    hkSimpleConstraintBodyInfo_s010bee60 m_body[2];   // +0x00
+    hkMatrix3 m_directions;                 // +0x0e0
+    hkMatrix3 m_mC;                         // +0x110
+    hkMatrix3 m_mCinv;                      // +0x140
+};
+
+static __forceinline void RotateVector(hkVector4& out, const hkMatrix3& m, const hkVector4& v)
+{
+	const float x = v.x, y = v.y, z = v.z;
+	float t;
+	t = z * m.m_col2.x;
+	t += y * m.m_col1.x;
+	t += x * m.m_col0.x;
+	out.x = t;
+	t = z * m.m_col2.y;
+	t += y * m.m_col1.y;
+	t += x * m.m_col0.y;
+	out.y = t;
+	t = z * m.m_col2.z;
+	t += y * m.m_col1.z;
+	t += x * m.m_col0.z;
+	out.z = t;
+}
+static __forceinline void RotateInverseVector(hkVector4& out, const hkMatrix3& m, const hkVector4& v)
+{
+	const float x = v.x, y = v.y, z = v.z;
+	float t;
+	t = z * m.m_col0.z;
+	t += y * m.m_col0.y;
+	t += x * m.m_col0.x;
+	out.x = t;
+	t = z * m.m_col1.z;
+	t += y * m.m_col1.y;
+	t += x * m.m_col1.x;
+	out.y = t;
+	t = z * m.m_col2.z;
+	t += y * m.m_col2.y;
+	t += x * m.m_col2.x;
+	out.z = t;
+}
+// hkSimpleConstraintUtil_getPointVelocity
+// out = R * (vA - vB) + ((wA * m_rxR[0]) - (wB * m_rxR[1])) where R is the column block at
+// +0xe0/+0xf0/+0x100, m_rxR[0] is the 3x3 at +0x00 (rows +0x00/+0x10/+0x20) and m_rxR[1] the 3x3 at
+// +0x70 (rows +0x70/+0x80/+0x90); the w vector of each body is at +0x10/+0x14/+0x18.
+// @ 0x010bf800
+void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo_s010bee60& info, const hkVector4* velocityA,
+                                             const hkVector4* velocityB, hkVector4& out)
+{
+	hkFrameVector_s010bf800 angularA;
+	RotateVector(angularA, info.m_body[0].m_rxR, velocityA[1]);
+	hkFrameVector_s010bf800 angularB;
+	{
+		const hkMatrix3& m = info.m_body[1].m_rxR;
+		const float x = velocityB[1].x, y = velocityB[1].y, z = velocityB[1].z;
+		float t;
+		t = z * m.m_col2.x;
+		t += y * m.m_col1.x;
+		t += x * m.m_col0.x;
+		angularB.x = t;
+		t = z * m.m_col2.y;
+		t += x * m.m_col0.y;
+		t += y * m.m_col1.y;
+		angularB.y = t;
+		t = z * m.m_col2.z;
+		t += x * m.m_col0.z;
+		t += y * m.m_col1.z;
+		angularB.z = t;
+	}
+	hkFrameVector_s010bf800 linear;
+	linear.x = velocityA[0].x - velocityB[0].x;
+	linear.y = velocityA[0].y - velocityB[0].y;
+	linear.z = velocityA[0].z - velocityB[0].z;
+	angularA.x = angularA.x - angularB.x;
+	angularA.y = angularA.y - angularB.y;
+	angularA.z = angularA.z - angularB.z;
+	RotateInverseVector(linear, info.m_directions, linear);
+	out.x = *(const volatile float*)&linear.x + angularA.x;   // volatile: the original loads linear.x first
+	out.y = linear.y + angularA.y;
+	out.z = linear.z + angularA.z;
+	out.w = 0.0f;
 }

@@ -165,6 +165,7 @@ struct FixedVec1536 {  // defined in SPGonzago/SPBlobShadow.cpp
 };
 struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
     void FreeBuffer();  // 0x004237d0
+    WString& AppendSprintfVa(const wchar_t* fmt, va_list args);  // 0x004234b0
 };
 struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void reserve(unsigned int);  // 0x0042e610
@@ -553,6 +554,21 @@ struct EasyWString {
         return (uint32_t)(cur - s);
     }
 };
+
+struct WStr_s0042_92a0 { void AllocateSelf(uint32_t n); };   // 0x00429760, defined in SPGonzago/SPCinematicManager.cpp
+
+// @ 0x00473020
+EasyWString::EasyWString(CtorSprintf, const wchar_t* fmt, ...)
+{
+    mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+    const wchar_t* q = fmt;
+    while (*q) ++q;
+    const uint32_t n = (uint32_t)(q - fmt) + 1;
+    ((WStr_s0042_92a0*)this)->AllocateSelf(n);
+    va_list args; va_start(args, fmt);
+    ((WString*)this)->AppendSprintfVa(fmt, args);
+    va_end(args);
+}
 
 struct BasicString8;
 BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0

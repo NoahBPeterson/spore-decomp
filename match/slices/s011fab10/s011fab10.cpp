@@ -420,9 +420,6 @@ void __cdecl UnresolveTwo(u32 p, void* arenaHolder)
     *(u32*)((char*)self + 0x10) = ((Arena*)arena)->IdToObject(*(u32*)((char*)self + 0x10));
 }
 
-// @ 0x011fb220
-void __cdecl NoOp() {}
-
 // @ 0x011fb230
 void __cdecl CalcLightRange(Vec4* v)
 {

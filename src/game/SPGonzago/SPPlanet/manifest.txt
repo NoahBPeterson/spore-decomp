@@ -210,3 +210,5 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c711e0@VPlanet@@QAEXH@Z  00c711e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Serialize_00aff190@GO_00aff190@@QAEXPAX@Z  00aff190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Serialize_00aff1d0@GO_00aff1d0@@QAEXPAX@Z  00aff1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00aff760@Obj_s00aff760@@QAEHAAV?$vector@UcField@SP@@Usp_vector_allocator@eastl@@@eastl@@@Z  00aff760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?InsertAt@TreeVec_s00b0_a310@@QAEXPAUcTreeData@@PBUSimulator_cTreeData@@@Z  00b07190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

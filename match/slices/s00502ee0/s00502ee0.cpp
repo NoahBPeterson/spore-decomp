@@ -6,7 +6,7 @@
 //
 // Flags: /Od /Ob1 /MD /Gy /TP  (frame pointer, all locals in memory, no C++ EH).
 //
-// Byte-exact functions: 00502ee0 (A copy-ctor), 005039c0 (A operator=),
+// Byte-exact functions: 00502ee0 (A copy-ctor),
 // 00503250 (E48 copy-ctor), 00503630 (zero-4 init). The remaining helpers are
 // complete behavioral ports whose only difference is the /Od frame hole layout.
 
@@ -80,8 +80,8 @@ struct A : Base {
     int c;              // 0x50
 };
 
-// @ 0x00502ee0 (A copy-ctor) and @ 0x005039c0 (A operator=)
-A* forceA(const A& s, A* p) { A* q = new A(s); *p = s; return q; }
+// @ 0x00502ee0 (A copy-ctor)
+A* forceA(const A& s) { return new A(s); }
 
 // ---------------------------------------------------------------------------
 // E48 (0x48)

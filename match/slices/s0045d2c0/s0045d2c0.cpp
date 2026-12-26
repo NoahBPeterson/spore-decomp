@@ -156,7 +156,6 @@ struct DStr {
 
 struct Str : public DStr {
     Str* SprintfCore(const char* fmt, void* args);
-    void ResetAndFormat(const char* fmt, void* args);   // 0x45da50
 };
 
 template <typename T>
@@ -194,13 +193,6 @@ Str* Str::SprintfCore(const char* fmt, void* args)
         end = begin + nInitialSize + nReturnValue;
     }
     return this;
-}
-
-void Str::ResetAndFormat(const char* fmt, void* args)
-{
-    end = begin;
-    SprintfCore(fmt, args);
-    return;
 }
 
 // =====================================================================

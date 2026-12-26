@@ -335,23 +335,6 @@ bool cTextureClassifier::DescribeTraits(Creature* c, float** weights, cAnnotated
     return true;
 }
 
-// 3-float zero initializer
-struct Vector3 {
-    float x;
-    float y;
-    float z;
-    Vector3* SetZero();   // @ 0x0056dec0
-};
-
-Vector3* Vector3::SetZero()
-{
-    ScratchSlots<1>();
-    ((int*)this)[0] = 0;
-    ((int*)this)[1] = 0;
-    ((int*)this)[2] = 0;
-    return this;
-}
-
 // ------------------------------------------------------------------ classifier registry
 // eastl::pair: non-POD (user constructors), so it is returned through the hidden return pointer
 template <class A, class B> struct Pair2 {

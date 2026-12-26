@@ -3590,6 +3590,87 @@ template <typename It, typename Distance, typename T, typename Compare> __declsp
 }
 }  // namespace eastl
 
+// The heap and partition helpers of the grid sort that compares whole entries by value or by reference.
+struct CompareA_s006525d0 {                 // 0x0064ff90: two entries by value
+    bool operator()(GridEntry_s0065_15a0 a, GridEntry_s0065_15a0 b) const;
+};
+struct TypeGridEntrySort_s00653110 {        // 0x0066a830: two entries by reference
+    bool operator()(const GridEntry_s0065_15a0& a, const GridEntry_s0065_15a0& b) const;
+};
+
+// @ 0x006525d0
+namespace eastl {
+template <typename It, typename Distance, typename T, typename Compare> __declspec(noinline) void adjust_heap(It first, Distance topPosition, Distance heapSize, Distance position, T value, Compare compare)
+{
+    Distance childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
+    }
+    ((void (__cdecl*)(It, Distance, Distance, T, Compare))&::PromoteHeapEntries)(first, topPosition, position, value, compare);   // 0x0064f990
+}
+}  // namespace eastl
+
+// @ 0x00652850
+namespace eastl {
+template <typename It, typename Compare> __declspec(noinline) void pop_heap(It first, It last, Compare compare)
+{
+    const GridEntry_s0065_15a0 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    eastl::adjust_heap<It, int, GridEntry_s0065_15a0, Compare>(first, 0, (int)(last - first - 1), 0,
+                                                    tempBottom, compare);
+}
+}  // namespace eastl
+
+// @ 0x00652e70
+namespace eastl {
+template <typename It, typename T, typename Compare> __declspec(noinline) It get_partition(It first, It last, T pivotValue, Compare compare)
+{
+    for (;; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        const T temp(*first);
+        *first = *last;
+        *last = temp;
+    }
+}
+}  // namespace eastl
+
+// @ 0x00653110
+namespace eastl {
+template <typename It, typename T, typename Compare> __declspec(noinline) It get_partition_ref(It first, It last, T pivotValue, Compare& compare)
+{
+    for (;; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        const T temp(*first);
+        *first = *last;
+        *last = temp;
+    }
+}
+}  // namespace eastl
+
+template void eastl::adjust_heap<GridEntry_s0065_15a0*, int, GridEntry_s0065_15a0, CompareA_s006525d0>(GridEntry_s0065_15a0*, int, int, int, GridEntry_s0065_15a0, CompareA_s006525d0);
+template void eastl::pop_heap<GridEntry_s0065_15a0*, CompareA_s006525d0>(GridEntry_s0065_15a0*, GridEntry_s0065_15a0*, CompareA_s006525d0);
+template GridEntry_s0065_15a0* eastl::get_partition<GridEntry_s0065_15a0*, GridEntry_s0065_15a0, CompareA_s006525d0>(GridEntry_s0065_15a0*, GridEntry_s0065_15a0*, GridEntry_s0065_15a0, CompareA_s006525d0);
+template GridEntry_s0065_15a0* eastl::get_partition_ref<GridEntry_s0065_15a0*, GridEntry_s0065_15a0, TypeGridEntrySort_s00653110>(GridEntry_s0065_15a0*, GridEntry_s0065_15a0*, GridEntry_s0065_15a0, TypeGridEntrySort_s00653110&);
+
 // @ 0x00651910
 namespace eastl {
 template <typename It, typename Compare> __declspec(noinline) void pop_heap_ref(It first, It last, Compare& compare)

@@ -2,7 +2,6 @@
 slices/s007c3ba0/s007c3ba0.cpp  ?FUN_007c3ba0@cViewer@@QAE_NXZ  007c3ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s007c3ba0/s007c3ba0.cpp  ?FUN_007c3c50@cViewer@@QAEXE@Z  007c3c50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s007c3ba0/s007c3ba0.cpp  ?FUN_007c3c90@cViewer@@QAEMXZ  007c3c90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-slices/s007c3ba0/s007c3ba0.cpp  ?FUN_007c3ca0@cViewer@@QAEMXZ  007c3ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s007c3ba0/s007c3ba0.cpp  ?GetCameraLocationInfo@cViewer@@QAEXPAM000@Z  007c3d30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s007c3ba0/s007c3ba0.cpp  ?FUN_007c4000@cViewer@@QAEXXZ  007c4000  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s007c3ba0/s007c3ba0.cpp  ?FUN_007c4050@cViewer@@QAEMXZ  007c4050  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast

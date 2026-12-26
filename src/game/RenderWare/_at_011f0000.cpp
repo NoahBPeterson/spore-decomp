@@ -2717,6 +2717,10 @@ void __cdecl UnresolveTwo(u32 p, void* arenaHolder)
     *(u32*)((char*)self + 0x10) = (u32)((rwArena*)arena)->IdToObject(*(u32*)((char*)self + 0x10));
 }
 
+// @ 0x011fb220
+// The empty function the linker folded every no-op callback into.
+void FUN_011fb220() {}
+
 // @ 0x011fb230
 void __cdecl CalcLightRange(Vec4* v)
 {

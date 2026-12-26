@@ -4354,6 +4354,29 @@ __declspec(noinline) void EaVec8::insert(EaPair* pos, const EaPair* value)
     mpCapacity = (char*)alloc + newCap * 8;
 }
 
+// @ 0x00e25ee0
+namespace port_00e25ee0 {
+struct FalseType {};
+struct PairIterator {
+    EaPair* mIterator;
+    explicit PairIterator(EaPair* x) : mIterator(x) {}
+};
+typedef PairIterator (__cdecl* UninitCopyImpl)(PairIterator, PairIterator, PairIterator, FalseType);
+static inline void UninitializedCopyPtr(EaPair* first, EaPair* last, EaPair* result)
+{
+    FalseType tag;
+    const PairIterator i(((UninitCopyImpl)(void* (__cdecl*)(void**, RefPairIter_e24310, RefPairIter_e24310, void*))&FUN_00e24310)(
+        PairIterator(first), PairIterator(last), PairIterator(result), tag));
+}
+}  // namespace port_00e25ee0
+
+__declspec(noinline) void* EaVec8::grow(size_t n, void* first, void* last)
+{
+    EaPair* const p = n ? (EaPair*)operator new[](n * sizeof(EaPair), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    port_00e25ee0::UninitializedCopyPtr((EaPair*)first, (EaPair*)last, p);
+    return p;
+}
+
 // moved from match/slices/s00e26680/s00e26680.cpp
 // @ 0x00e26e50
 namespace port_00e26e50 {

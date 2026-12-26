@@ -359,6 +359,9 @@ cInteractionAgent::~cInteractionAgent()
 {
 }
 
+// @ 0x00abffe0
+// cInteractionAgent's scalar deleting destructor: the compiler emits it with the vftable.
+
 // @ 0x00abfee0
 void cInteractionAgent::SetDebugDisplayStatus(bool bDisplay)
 {
