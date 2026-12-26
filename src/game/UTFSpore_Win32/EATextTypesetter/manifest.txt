@@ -69,3 +69,6 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Justify@Typesetter@Text@EA@@QAEXXZ  0089b900  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include /fp:fast
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AddChar@Typesetter@Text@EA@@QAEX_WPBUTextStyle@23@_N@Z  0089b380  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?UpdateFontSelection@Typesetter@Text@EA@@QAEXII@Z  00898630  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_00898bd0@12  00898bd0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_00899480@16  00899480  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_008996d0@16  008996d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

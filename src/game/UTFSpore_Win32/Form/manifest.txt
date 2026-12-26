@@ -18,3 +18,4 @@
 ../src/game/UTFSpore_Win32/Form.cpp  ??0StyleState@Style@@QAE@ABV01@@Z  008fc130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ??0StyleState@Style@@QAE@PAVPage@@@Z  008fbe00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ?Update@TextStyle_s008f_c670@@QAEXXZ  008fc670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Form.cpp  @FUN_008fb9a0@8  008fb9a0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include

@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/plugins/aiffwriter.cpp  _FUN_0113e7f0  0113e7f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/plugins/aiffwriter.cpp  @FUN_0113ebe0@16  0113ebe0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

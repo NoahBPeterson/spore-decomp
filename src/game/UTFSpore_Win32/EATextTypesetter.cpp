@@ -4336,3 +4336,309 @@ double iat_floor(double x)
 {
     return x;
 }
+
+// 0x00898bd0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+#include <string.h>
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+extern "C" int __cdecl FUN_008859d0(...);
+extern "C" int __cdecl GetDefaultAllocatorX(...);
+
+// @ 0x00898bd0
+extern "C" int __fastcall FUN_00898bd0(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1015;
+    int t1018;
+    int t1021;
+    int t1024;
+    int t3;
+    int t1032;
+    t1003 = (int)((int)(self));
+    t1004 = (int)((int)0);
+    *(int*)((char*)(t1003)) = (int)(t1004);
+    t1005 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 16) = (int)(t1005);
+    *(int*)((char*)(t1003) + 20) = (int)(t1004);
+    t1008 = (int)((int)g_01667bac);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1003) + 4) = (int)(t1008);
+    *(int*)((char*)(t1003) + 8) = (int)(t1008);
+    *(int*)((char*)(t1003) + 12) = (int)((int)g_01667bae);
+    t1009 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 24) = (int)(t1004);
+    *(int*)((char*)(t1003) + 28) = (int)(t1004);
+    *(int*)((char*)(t1003) + 32) = (int)(t1004);
+    *(int*)((char*)(t1003) + 36) = (int)(t1009);
+    *(int*)((char*)(t1003) + 40) = (int)(t1004);
+    t1012 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 44) = (int)(t1004);
+    *(int*)((char*)(t1003) + 48) = (int)(t1004);
+    *(int*)((char*)(t1003) + 52) = (int)(t1004);
+    *(int*)((char*)(t1003) + 56) = (int)(t1012);
+    *(int*)((char*)(t1003) + 60) = (int)(t1004);
+    t1015 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 64) = (int)(t1004);
+    *(int*)((char*)(t1003) + 68) = (int)(t1004);
+    *(int*)((char*)(t1003) + 72) = (int)(t1004);
+    *(int*)((char*)(t1003) + 76) = (int)(t1015);
+    *(int*)((char*)(t1003) + 80) = (int)(t1004);
+    t1018 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 84) = (int)(t1004);
+    *(int*)((char*)(t1003) + 88) = (int)(t1004);
+    *(int*)((char*)(t1003) + 92) = (int)(t1004);
+    *(int*)((char*)(t1003) + 96) = (int)(t1018);
+    *(int*)((char*)(t1003) + 100) = (int)(t1004);
+    t1021 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 104) = (int)(t1004);
+    *(int*)((char*)(t1003) + 108) = (int)(t1004);
+    *(int*)((char*)(t1003) + 112) = (int)(t1004);
+    *(int*)((char*)(t1003) + 116) = (int)(t1021);
+    *(int*)((char*)(t1003) + 120) = (int)(t1004);
+    t1024 = (int)GetDefaultAllocatorX();
+    *(int*)((char*)(t1003) + 124) = (int)(t1004);
+    *(int*)((char*)(t1003) + 128) = (int)(t1004);
+    *(int*)((char*)(t1003) + 132) = (int)(t1004);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1003) + 136) = (int)(t1024);
+    *(int*)((char*)(t1003) + 140) = (int)(t1004);
+    int* hs_p1 = (int*)((char*)(t1003) + 168);
+    *hs_p1 = (int)(t1004);
+    *(int*)((char*)(t1003) + 172) = (int)(t1004);
+    t3 = (int)(t1003 + (int)144);
+    memset((void*)(t3), (int)((int)0), (unsigned int)((int)24));
+    if (a4 == t1004) {
+        a4 = (int)FUN_008859d0();
+    }
+    *(int*)((char*)(t1003)) = (int)(a4);
+    *(int*)((char*)(t1003) + 16) = (int)(a4);
+    *(int*)((char*)(t1003) + 36) = (int)(a4);
+    *(int*)((char*)(t1003) + 56) = (int)(a4);
+    *(int*)((char*)(t1003) + 76) = (int)(a4);
+    *(int*)((char*)(t1003) + 96) = (int)(a4);
+    *(int*)((char*)(t1003) + 116) = (int)(a4);
+    *(int*)((char*)(t1003) + 136) = (int)(a4);
+    t1032 = (int)(t1003);
+    return (int)(t1032);
+}
+
+// 0x00899480: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+#include <string.h>
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+
+struct il2c_m1_00899480 {
+    __forceinline void f() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if (t1054 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)(t1054));
+            }
+        }
+    }
+};
+
+// @ 0x00899480
+extern "C" void __fastcall FUN_00899480(char* self, int edx_unused, int a4, int a8)
+{
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1025;
+    int t1027;
+    int t1058;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1034;
+    int t1035;
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1043;
+    int t1046;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1053;
+    int t28;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)((int)(a8));
+        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)(a8) + (int)4);
+            }
+        }
+        if (t1004 != (int)0) {
+            *(int*)((char*)(t1004)) = (int)(((int)(*(int*)((char*)(t1004) - 4))));
+        }
+        t1010 = (int)(*(int*)((char*)(t1003) + 4));
+        int* il2c_l = (int*)(t1010) - 1;
+        t1012 = (int)((char*)il2c_l - (char*)((int)(a4)));
+        t1016 = (int)((int*)(t1010) - (il2c_l - (int*)((int)(a4))));
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))(t1016, (int)(a4), t1012);
+        *(int*)((char*)((int)(a4))) = (int)(((int)(*(int*)((char*)(t1008)))));
+        *(int*)((char*)(t1003) + 4) += (int)4;
+        return;
+    }
+    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1027 = (int)(t1025 >> (int)2);
+    if ((unsigned int)(t1027) > (unsigned int)0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = (int)((int)1);
+    }
+    if (t1058 != (int)0) {
+        t1029 = (int)(t1058 + t1058);
+        t1030 = (int)(t1029 + t1029);
+        t1031 = (int)((int)operator new[]((unsigned int)(t1030), (char const *)((int)g_013f2150), (int)((int)0), (unsigned int)((int)0), (char const *)((int)g_013ebb38), (int)((int)209)));
+        t1034 = (int)(t1031);
+    } else {
+        t1034 = (int)((int)0);
+    }
+    t1035 = (int)(*(int*)((char*)(t1003)));
+    t1037 = (int)((int)(a4));
+    t1043 = (int)((int*)memcpy((void*)(t1034), (const void*)(t1035), (unsigned int)((char*)(t1037) - (char*)(t1035))) + ((int*)(t1037) - (int*)(t1035)));
+    if (t1043 != (int)0) {
+        *(int*)((char*)(t1043)) = (int)(((int)(*(int*)((char*)((int)(a8))))));
+    }
+    t1046 = (int)(*(int*)((char*)(t1003) + 4));
+    t1053 = (int)((int*)memcpy((void*)((t1043 + (int)4)), (const void*)((int)(a4)), (unsigned int)((char*)(t1046) - (char*)((int)(a4)))) + ((int*)(t1046) - (int*)((int)(a4))));
+    ((il2c_m1_00899480*)(t1003))->f();
+    *(int*)((char*)(t1003)) = (int)(t1034);
+    t28 = (int)(t1058 * (int)4);
+    *(int*)((char*)(t1003) + 4) = (int)(t1053);
+    *(int*)((char*)(t1003) + 8) = (int)(((int)(t1034 + t28)));
+    return;
+}
+
+// 0x008996d0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+int * FUN_00c7ea30(int *, int *, int *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" void __cdecl do_copy_00edba80(...);
+
+struct il2c_m1_008996d0 {
+    __forceinline void f() {
+        int t1050;
+        t1050 = (int)(*(int*)((char*)this));
+        if (t1050 != (int)0) {
+            if (t1050 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)(t1050));
+            }
+        }
+    }
+};
+
+// @ 0x008996d0
+extern "C" void __fastcall FUN_008996d0(char* self, int edx_unused, int a4, int a8)
+{
+    int pa8;
+    int t1003;
+    int t1004;
+    int t1012;
+    int t1013;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t1029;
+    int t1032;
+    int t1033;
+    int t1036;
+    int t1043;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t1054;
+    int t1055;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        pa8 = a8;
+        if ((unsigned int)(pa8) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)(pa8) < (unsigned int)(t1004)) {
+                pa8 = (int)(pa8 + (int)16);
+            }
+        }
+        if (t1004 != (int)0) {
+            char* il2c_s1 = (char*)(t1004) - 16;
+            *(int*)((char*)(t1004)) = (int)(((int)(*(int*)(il2c_s1))));
+            *(int*)((char*)(t1004) + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)(t1004) + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            char* op1 = il2c_s1 + 12;
+            *(int*)((char*)(t1004) + 12) = (int)(((int)(*(int*)(op1))));
+        }
+        t1012 = (int)(*(int*)((char*)(t1003) + 4));
+        t1013 = (int)(t1012 + (int)(-16));
+        do_copy_00edba80((unsigned int)((int)(a4)), (unsigned int)(t1013), (unsigned int)(t1012));
+        *(int*)((char*)((int)(a4))) = (int)(((int)(*(int*)((char*)(pa8)))));
+        *(int*)((char*)((int)(a4)) + 4) = (int)(((int)(*(int*)((char*)(pa8) + 4))));
+        *(int*)((char*)((int)(a4)) + 8) = (int)(((int)(*(int*)((char*)(pa8) + 8))));
+        *(int*)((char*)((int)(a4)) + 12) = (int)(((int)(*(int*)((char*)(pa8) + 12))));
+        *(int*)((char*)(t1003) + 4) += (int)16;
+        return;
+    }
+    t1024 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1025 = (int)(t1024 >> (int)4);
+    if ((unsigned int)(t1025) > (unsigned int)0) {
+        t1026 = (int)(t1025 + t1025);
+    } else {
+        t1026 = (int)((int)1);
+    }
+    if (t1026 != (int)0) {
+        t1027 = (int)(t1026);
+        t1029 = (int)((int)operator new[]((unsigned int)(((int)(t1027) * 16)), (char const *)((int)g_013f2150), (int)((int)0), (unsigned int)((int)0), (char const *)((int)g_013ebb38), (int)((int)209)));
+        t1032 = (int)(t1029);
+    } else {
+        t1032 = (int)((int)0);
+    }
+    t1033 = (int)(*(int*)((char*)(t1003)));
+    t1036 = (int)((int)::FUN_00c7ea30((int *)(t1033), (int *)(a4), (int *)(t1032)));
+    if (t1036 != (int)0) {
+        *(int*)((char*)(t1036)) = (int)(((int)(*(int*)((char*)(a8)))));
+        *(int*)((char*)(t1036) + 4) = (int)(((int)(*(int*)((char*)(a8) + 4))));
+        *(int*)((char*)(t1036) + 8) = (int)(((int)(*(int*)((char*)(a8) + 8))));
+        t1043 = (int)(*(int*)((char*)(a8) + 12));
+        *(int*)((char*)(t1036) + 12) = (int)(t1043);
+    }
+    t1045 = (int)(t1036 + (int)16);
+    t1044 = (int)(*(int*)((char*)(t1003) + 4));
+    t1046 = (int)((int)::FUN_00c7ea30((int *)(a4), (int *)(t1044), (int *)(t1045)));
+    t1049 = (int)(t1046);
+    ((il2c_m1_008996d0*)(t1003))->f();
+    t1054 = (int)(t1026 * (int)16);
+    t1055 = (int)(t1054 + t1032);
+    *(int*)((char*)(t1003) + 4) = (int)(t1049);
+    *(int*)((char*)(t1003) + 8) = (int)(t1055);
+    *(int*)((char*)(t1003)) = (int)(t1032);
+    return;
+}

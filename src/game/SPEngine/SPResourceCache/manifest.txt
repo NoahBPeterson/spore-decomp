@@ -39,3 +39,5 @@
 ../src/game/SPEngine/SPResourceCache.cpp  __unwindfunclet$?Open@CacheDatabaseAdapter@@QAE_NHPAPAURecordAdapter@@HHHH@Z$0  0120e230  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?Update@ResourceCache@@QAEXXZ  006b1b80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?ReleaseArea@ResourceCache@@QAEXUAreaIterator@@@Z  006b19e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  @FUN_006b0f40@16  006b0f40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  @FUN_006b13b0@12  006b13b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
