@@ -33,6 +33,7 @@ int32_t gkPlanetEffects[16];              // 0x016c6380
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSPTimer.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SPGonzago/SPToolManager.h"
 #include "SP/cTerrainSphere.h"
 using SP::cPlanet;
 using SP::cSPMission;
@@ -3759,11 +3760,10 @@ int __fastcall FUN_00ff3bb0(ToolSet* self, void* edx, void* key);             //
 struct C_0104be20 { float Get(); };                                           // 0x0104be20
 struct Strategy_s00ce_6940 { float GetRate(); };                              // 0x00ce6940
 struct SpaceTool_s0104_bdc0 { float Get0b(); };                               // 0x0104bdc0
-namespace SP { struct cSPSpaceToolData_s0104_bcc0 { double GetMaxRange(); }; }   // 0x0104be30
 void* __cdecl CopyRangeRet(void* dst, void* a, void* b);                      // 0x0041de20 dst = a * b
 extern "C" void RotationMatrix(Matrix3* out, const Vector3& axis, float angle) throw(...);   // 0x00576b00
 extern Key_s0107_1a00 kRadarToolID;                                           // 0x016c6858
-extern const float kHalfPi;                                                   // 0x015a8af8
+extern const float kRadarPingTilt;                                                   // 0x015a8af8
 struct cRadarTool {
     float MinRange() { return ((C_0104be20*)this)->Get(); }
     float MaxRange() { return (float)((SP::cSPSpaceToolData_s0104_bcc0*)this)->GetMaxRange(); }
@@ -3833,7 +3833,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateRadarEffect(cSpatialObj* obj)
         SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&facing, *(const Vector3*)&target, *(const Vector3*)&position);
         target = cRadarPosition(1.0f, 0.0f, 0.0f);        // the axis that lays the effect along it
         Matrix3 tilt;
-        RotationMatrix(&tilt, *(const Vector3*)&target, -kHalfPi);
+        RotationMatrix(&tilt, *(const Vector3*)&target, -kRadarPingTilt);
         Matrix3 turned;
         msg.mat = *(Matrix3*)CopyRangeRet(&turned, &tilt, &facing);
         msg.flags |= 2; msg.count += 1;

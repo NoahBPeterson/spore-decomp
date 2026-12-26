@@ -38,6 +38,7 @@
 #include "EA/Variant.h"
 #include "cSPVector3.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SPGonzago/SPToolManager.h"
 #include "SP/cSPSpaceToolData.h"
 #include "SP/cTerrainEditor.h"
 #include "Spui/cUIHints.h"
@@ -3647,7 +3648,6 @@ __declspec(noinline) void FUN_01000dc0(void)
 int PlayerHasAnyAutoblaster();                            // 0x010299c0
 int FUN_00ad49b0();                                       // 0x00ad49b0  cGameNounManager's vector of UFOs, this in ecx
 extern "C" bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self);   // 0x00c309e0
-namespace SP { struct cSPSpaceToolData_s0104_bcc0 { double GetMaxRange(); }; }   // 0x0104be30  the tool's range
 class cSPToolData;
 class cSPToolManager_s0105_0bb0 { public: uint32_t __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3); };   // 0x01050bb0
 struct cSpatial_s01000eb0 {
