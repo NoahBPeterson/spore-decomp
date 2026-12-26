@@ -8180,72 +8180,60 @@ extern "C" void* __cdecl FUN_00b5df40()
 
 
 struct WideHashtable { void __thiscall DoFreeNodes(void** ppBuckets, unsigned nBuckets); };   // 0x00693230
+struct RehashPolicy_00b5e260 {        // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint32_t mnNextResize;
+    RehashPolicy_00b5e260(float fMaxLoadFactor = 1.0f)
+        : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
 struct VMHash {                       // 0x20-byte eastl::hashtable
     unsigned mnPad00;                 // +0x00
     void*    mpBucketArray;           // +0x04
     unsigned mnBucketCount;           // +0x08
     unsigned mnElementCount;          // +0x0c
-    float    mfLoad;                  // +0x10
-    float    mfGrow;                  // +0x14
-    unsigned mnPad18;                 // +0x18
+    RehashPolicy_00b5e260 mRehashPolicy;  // +0x10
     unsigned mnPad1c;                 // +0x1c
+    VMHash(uint32_t nBucketCount = 0)
+        : mnBucketCount(0), mnElementCount(0), mRehashPolicy()
+    {
+        if (nBucketCount < 2)
+            reset();
+        else
+            mpBucketArray = DoAllocateBuckets(nBucketCount);
+    }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+    void* DoAllocateBuckets(unsigned n);
     void DoFreeBuckets(void **buckets, unsigned int count);   // 0x00693230
 };
 
-struct GonzSub2 {                     // SP::cGonzagoSubsystem-derived
-    void*  mpVftable0;                // +0x00
-    void*  mpVftable1;                // +0x04
-    char   mPad08[0x14];              // +0x08..+0x1b
-    VMHash mHT[5];          // +0x1c..+0xbb
+extern "C" char g_1462920[];   // 0x01462920 vtable
+extern "C" char g_1462918[];   // 0x01462918 vtable
+struct GonzSub2Base : cGonzagoSubsystem {
+    GonzSub2Base()
+    {
+        vt0 = (void**)g_1462920;
+        vt4 = (void**)g_1462918;
+    }
+};
+struct GonzSub2 : GonzSub2Base {      // SP::cGonzagoSubsystem-derived
+    char   mPad0c[0x10];              // +0x0c..+0x1b
+    VMHash mHT[5];                    // +0x1c..+0xbb
     EA::Random::RandomLinearCongruential mRng;           // +0xbc
-    GonzSub2* Construct();            // 0x00b5e260
+    GonzSub2();                       // 0x00b5e260
     void Destroy();                   // 0x00b5e380
 };
 
 // @ 0x00b5e260
-GonzSub2* GonzSub2::Construct()
+GonzSub2::GonzSub2()
 {
-    new (this) cGonzagoSubsystem;
-    mpVftable0 = (void*)0x1462920;
-    mpVftable1 = (void*)0x1462918;
-
-    mHT[0].mfLoad = 1.0f;
-    mHT[0].mfGrow = 2.0f;
-    mHT[0].mnElementCount = 0;
-    mHT[0].mnPad18 = 0;
-    mHT[0].mnBucketCount = 1;
-    mHT[0].mpBucketArray = (void*)0x154df28;
-
-    mHT[1].mfLoad = 1.0f;
-    mHT[1].mfGrow = 2.0f;
-    mHT[1].mpBucketArray = (void*)0x154df28;
-    mHT[1].mnBucketCount = 1;
-    mHT[1].mnElementCount = 0;
-    mHT[1].mnPad18 = 0;
-
-    mHT[2].mfLoad = 1.0f;
-    mHT[2].mfGrow = 2.0f;
-    mHT[2].mpBucketArray = (void*)0x154df28;
-    mHT[2].mnBucketCount = 1;
-    mHT[2].mnElementCount = 0;
-    mHT[2].mnPad18 = 0;
-
-    mHT[3].mfLoad = 1.0f;
-    mHT[3].mfGrow = 2.0f;
-    mHT[3].mpBucketArray = (void*)0x154df28;
-    mHT[3].mnBucketCount = 1;
-    mHT[3].mnElementCount = 0;
-    mHT[3].mnPad18 = 0;
-
-    mHT[4].mfLoad = 1.0f;
-    mHT[4].mfGrow = 2.0f;
-    mHT[4].mpBucketArray = (void*)0x154df28;
-    mHT[4].mnBucketCount = 1;
-    mHT[4].mnElementCount = 0;
-    mHT[4].mnPad18 = 0;
-
     mRng.SetSeed(0xffffffffu);
-    return this;
 }
 
 // @ 0x00b5e380

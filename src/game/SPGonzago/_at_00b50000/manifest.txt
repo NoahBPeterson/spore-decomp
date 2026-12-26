@@ -126,3 +126,4 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  _LoadHavokShape  00b510b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?HandleMessage@cSimulatorMessages_s00b6_3510@@QAE_NIPAX@Z  00b63510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b52230@@YA_NPAX0@Z  00b52230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ??0GonzSub2@@QAE@XZ  00b5e260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
