@@ -4010,6 +4010,7 @@ extern "C" int __cdecl FUN_00f07c90(void)
 typedef unsigned int uint_s00f07c90;
 typedef unsigned short ushort_s00f07c90;
 typedef unsigned char uchar_s00f07c90;
+#include "EA/Point2DT.h"
 struct Wnd_s00f07c90 {
     virtual void p00(); virtual void p04(); virtual void p08();
     virtual Wnd_s00f07c90* QueryInterface(uint_s00f07c90 id);   // 0x0c
@@ -4038,7 +4039,7 @@ struct Wnd_s00f07c90 {
     virtual Wnd_s00f07c90* GetUIWindow(uint_s00f07c90 id);      // 0xb8
     virtual void AddRef();                  // 0xbc
     virtual void Release();                 // 0xc0
-    virtual void GetLocalPos(float* out);   // 0xc4
+    virtual EA::Point2DT<float> ScreenToWindow(EA::Point2DT<float> point);   // 0xc4
     virtual void pC8(); virtual void pCc(); virtual void pD0(); virtual void pD4();
     virtual void pD8(); virtual void pDc(); virtual void pE0(); virtual void pE4();
     virtual void pE8(void* p);              // 0xe8
@@ -4103,8 +4104,8 @@ struct UIState_s00f07c90 {
     int   pad60[4];                         // +0x60 .. +0x70
     int   field70;                          // +0x70
     Wnd_s00f07c90*  listWin;                // +0x74
-    float cursorX;                          // +0x78
-    float cursorY;                          // +0x7c
+    int   cursorX;                          // +0x78
+    int   cursorY;                          // +0x7c
     void* tool;                             // +0x80
 };
 extern UIState_s00f07c90* g_16c7d90b;       // 0x16c7d94
@@ -4459,39 +4460,36 @@ void ResetPanels(void)
 // @ 0x00f089a0
 void DragPanels(void* arg)
 {
-    int gx, gy;
-    GetCursorPosition(&gy, &gx);
-    float px = (float)gx;
-    float py = (float)gy;
-    Wnd_s00f07c90* w = *(Wnd_s00f07c90**)arg;
-    float cur[2];
-    cur[0] = px;
-    cur[1] = py;
-    float local[2];
-    w->GetLocalPos(local);
-    int saveX = (int)reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState)->cursorX;
-    int saveY = (int)reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState)->cursorY;
-    float ext[2];
-    w->GetLocalPos(ext);
-    float* area = w->GetArea();
-    float x = area[0] - (cur[0] - local[0]);
-    float y = area[1] - (cur[1] - ext[0]);
-    w->SetPos(x, y);
-    reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState)->cursorX = (float)saveX;
-    reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState)->cursorY = (float)saveY;
-    float* area2 = w->GetArea();
-    int oldIdx = ((int*)arg)[1];
-    float rh = area2[3] - area2[1];
-    int newIdx = FUN_00f078b0_s07c90(cur, rh);
-    w->Slot5c((void*)(newIdx == -1 ? 0x77ff0000 : -1));
-    for (int i = 0; i < 5; i++) {
-        int* slot = &reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState)->entries[i].idx;
-        if (*slot > oldIdx && oldIdx != -1)
-            (*slot)--;
-        if (*slot >= newIdx && newIdx != -1)
-            (*slot)++;
+    typedef EA::Point2DT<float> Point;
+    Entry_s00f07c90* entry = static_cast<Entry_s00f07c90*>(arg);
+    UIState_s00f07c90*& state = reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState);
+    int x, y;
+    GetCursorPosition(&x, &y);
+    Point local = entry->win->ScreenToWindow(Point((float)x, (float)y));
+    Point previous = entry->win->ScreenToWindow(Point((float)state->cursorX, (float)state->cursorY));
+    float* area = entry->win->GetArea();
+    Point pos(area[0], area[1]);
+    pos.x -= previous.x - local.x;
+    pos.y -= previous.y - local.y;
+    entry->win->SetPos(pos.x, pos.y);
+    UIState_s00f07c90* current = state;
+    current->cursorX = x;
+    current->cursorY = y;
+    float* updated = entry->win->GetArea();
+    int oldIdx = entry->idx;
+    int newIdx = FUN_00f078b0_s07c90(&pos, updated[3] - updated[1]);
+    if (newIdx == -1)
+        entry->win->Slot5c((void*)0x77ff0000);
+    else
+        entry->win->Slot5c((void*)-1);
+    UIState_s00f07c90* panels = state;
+    for (int i = 0; i < 5; ++i) {
+        if (panels->entries[i].idx > oldIdx && oldIdx != -1)
+            --panels->entries[i].idx;
+        if (panels->entries[i].idx >= newIdx && newIdx != -1)
+            ++panels->entries[i].idx;
     }
-    ((int*)arg)[1] = newIdx;
+    entry->idx = newIdx;
 }
 
 // @ 0x00f08b70
@@ -4517,7 +4515,7 @@ bool SelectPanel(Wnd_s00f07c90* w, Vector2_s00f0bb90* offset)
         Wnd_s00f07c90* win = (Wnd_s00f07c90 *)(layout->FindWindowByID(0x7de6960, 1));
         win->SetVisible(0x400, 0);
     }
-    GetCursorPosition((int*)&reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState)->cursorX, (int*)&reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState)->cursorY);
+    GetCursorPosition(&reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState)->cursorX, &reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState)->cursorY);
     reinterpret_cast<UIState_s00f07c90*&>(g_pActiveUIState)->tool = e;
     return true;
 }
