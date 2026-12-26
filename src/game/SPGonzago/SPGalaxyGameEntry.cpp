@@ -16981,48 +16981,44 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::SelectPreviousState()
     mLayout.FindWindowByID(0x5384881, 1)->OnClick();
 }
 
+// a Key made from its three words
+struct Key_s00df_2770 : Key { __forceinline Key_s00df_2770(uint32_t a, uint32_t b, uint32_t c) { mnA = a; mnB = b; mnC = c; } };
+static __forceinline cUIWindow_s00df_1e70* ChildOf_s00df_2770(cUIWindow_s00df_1e70* pWindow, uint32_t nID)
+{
+    return pWindow ? pWindow->FindChild(nID) : 0;
+}
 // @ 0x00df2770
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::OnModeSelection(int32_t nModeID)
 {
+    int32_t anModeIDs[3] = { 0x614c680, 0x614c681, 0x614c682 };
+    int32_t anModes[3] = { 0, 2, 1 };
     int32_t nOldValue = mpModel->mnField90;
-    int32_t anModeIDs[6] = {0x614c680, 0x614c681, 0x614c682, 0, 2, 1};
 
-    for (int32_t i = 0; i < 3; ++i) {
+    for (uint32_t i = 0; i < 3; ++i) {
         int32_t nID = anModeIDs[i];
         cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(nID, 1);
-        if (pWindow == nullptr)
+        if (!pWindow)
             continue;
-
         cUIWindow_s00df_1e70* pButton = pWindow->FindChild(0x8ed27e7a);
-        if (pButton == nullptr)
+        if (!pButton)
             continue;
-
         if (nID == nModeID) {
-            mpModel->mnField90 = anModeIDs[i + 3];
+            mpModel->mnField90 = anModes[i];
             pButton->SetFlag(4, 1);
-        } else {
+        } else
             pButton->SetFlag(4, 0);
-        }
     }
 
-    if (mpModel != nullptr && mpModel->mnFieldA4 != 6 &&
-        nOldValue != mpModel->mnField90) {
-        mpModel->mKey64.mnA = 0;
-        mpModel->mKey64.mnB = 0;
-        mpModel->mKey64.mnC = 0;
-
-        cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(0x5b745cc, 1);
-        cUIWindow_s00df_1e70* pControl = pWindow->GetContent();
-        if (pControl != nullptr)
-            pControl = pControl->FindChild(0x103c1908);
-        pControl->SetParams(0, mStateList.mnField14);
-
+    if (mpModel && mpModel->mnFieldA4 != 6 && nOldValue != mpModel->mnField90) {
         cNewGameModePanel_s00df_1e70* pPanel = &maModePanels[mpModel->mnFieldA4];
+        (Key&)mpModel->mKey64 = Key_s00df_2770(0, 0, 0);
+        ChildOf_s00df_2770(mLayout.FindWindowByID(0x5b745cc, 1)->GetContent(), 0x103c1908)->SetParams(0, mStateList.mnField14);
         mLayout.FindWindowByID(pPanel->mnWindowIDA4, 1)->Show(1, 1);
         mLayout.FindWindowByID(0x5b69a70, 1)->Show(1, 0);
 
-        pWindow = mLayout.FindWindowByID(0x59461b0, 1);
-        if (pWindow != nullptr && ((pWindow->GetFlags() >> 2) & 1) != 0)
+        cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(0x59461b0, 1);
+        bool bIsSet = pWindow ? ((pWindow->GetFlags() >> 2) & 1) != 0 : false;
+        if (bIsSet)
             ((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ToggleAssetLock(0x59461b0);
     }
 
