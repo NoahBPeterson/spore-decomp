@@ -417,11 +417,15 @@ struct GaitBndKeyGcmdd : GaitKeyIdBase {
 };
 
 // Plain record layouts used by raw vtable-writing copy routines (0x009dbe30..0x009dc3c0)
+struct GaitQuad {
+  int a, b, c, d;
+};
+
 struct Rec44 {
   void* vtbl;      // +0x00
   int ref;         // +0x04
   float x, y, z;   // +0x08
-  int d[12];       // +0x14
+  GaitQuad d[3];   // +0x14
   Rec44* Ctor(const Rec44* src);
   Rec44* Assign(const Rec44* src);
 };
@@ -430,7 +434,7 @@ struct Rec58 {
   void* vtbl;         // +0x00
   int ref;            // +0x04
   float x, y, z, w;   // +0x08 .. +0x14
-  int d[16];          // +0x18
+  GaitQuad d[4];      // +0x18
   Rec58* Ctor(const Rec58* src);
   Rec58* Assign(const Rec58* src);
 };
@@ -985,10 +989,6 @@ void StepLengthCurve::Eval(float t, CurveOut* out)
     out->exact = (t == samples[idx].t);
 }
 
-struct GaitQuad {
-  int a, b, c, d;
-};
-
 // @ 0x009dbfd0
 __declspec(noinline) Rec44* Rec44::Assign(const Rec44* src)
 {
@@ -997,9 +997,9 @@ __declspec(noinline) Rec44* Rec44::Assign(const Rec44* src)
     x = src->x;
     y = src->y;
     z = src->z;
-    *(GaitQuad*)&d[0] = *(const GaitQuad*)&src->d[0];
-    *(GaitQuad*)&d[4] = *(const GaitQuad*)&src->d[4];
-    *(GaitQuad*)&d[8] = *(const GaitQuad*)&src->d[8];
+    d[0] = src->d[0];
+    d[1] = src->d[1];
+    d[2] = src->d[2];
     return this;
 }
 
@@ -1012,10 +1012,10 @@ __declspec(noinline) Rec58* Rec58::Assign(const Rec58* src)
     y = src->y;
     z = src->z;
     w = src->w;
-    *(GaitQuad*)&d[0] = *(const GaitQuad*)&src->d[0];
-    *(GaitQuad*)&d[4] = *(const GaitQuad*)&src->d[4];
-    *(GaitQuad*)&d[8] = *(const GaitQuad*)&src->d[8];
-    *(GaitQuad*)&d[12] = *(const GaitQuad*)&src->d[12];
+    d[0] = src->d[0];
+    d[1] = src->d[1];
+    d[2] = src->d[2];
+    d[3] = src->d[3];
     return this;
 }
 
