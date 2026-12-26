@@ -12797,7 +12797,7 @@ inline void TryGetFloat(IPropHost* host, uint32_t key, float& out)
         out = *prop->GetFloat();
 }
 struct SceneObj_s0042_f9d0 : SP::cJob {
-    void Fn68f9b0(BakeSpritesResource* r);                // @ 0x0068F9B0
+    void Fn68f9b0(BakeSpritesResource* r);                // 0x0068f9b0
     void Fn432dc0(BakeSpritesResource* r);                // @ 0x00432DC0
 };
 struct ObjRef_s0042_f9d0 {

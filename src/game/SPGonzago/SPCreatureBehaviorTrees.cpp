@@ -196,7 +196,7 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct CLocoObject {  // defined in SPGonzago/SPLocomotiveObject.cpp
     bool IsNearGoal();  // 0x00c42e20
 };
-void* F8ea70(unsigned int);  // 0x00c8ea70
+void* TribeArchetypeData(unsigned int);  // 0x00c8ea70
 class cRelationshipManager {  // defined in SPGonzago/SPRelationshipSimulator.cpp
 public:
     int Classify(float);  // 0x00d00780
@@ -4742,7 +4742,7 @@ bool SocialBand::OnMessage(uint32_t msg, Msg* m)
         void* info = mOwner->mBandInfo;
         if (!info)
             return false;
-        char* band = (char*)F8ea70((unsigned int)info);
+        char* band = (char*)TribeArchetypeData((unsigned int)info);
         int n = (int)(mCommands.mpEnd - mCommands.mpBegin);
         if (n <= 0) {
             mChosen = 0;

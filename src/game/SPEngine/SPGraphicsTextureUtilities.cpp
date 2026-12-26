@@ -308,7 +308,7 @@ struct CJob {
     int mSlot;                                                  // +0x1c
     void* mpReturn;                                             // +0x20
     void* mpCleanup;                                            // +0x24
-    void Attach(void* d);                                       // @ 0x0068f9b0
+    void Attach(void* d);                                       // 0x0068f9b0
     void GetStatus() const;                                     // @ 0x006909b0
     __forceinline void Wait() { ((SP::cJob*)this)->Wait(); }
 };
