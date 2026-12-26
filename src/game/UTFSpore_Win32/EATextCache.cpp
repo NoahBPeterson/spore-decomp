@@ -237,7 +237,7 @@ struct S88AE10 {
 // @ 0x0088ae10
 S88AE10* S88AE10::ctor(void* owner)
 {
-    *(void**)this = vtbl_01427eb0;                  // [0x00]
+    vt0 = vtbl_01427eb0;
     if (owner == 0)
         owner = (void*)FUN_008859d0();
     const float m1CValue = kOne;
@@ -250,6 +250,7 @@ S88AE10* S88AE10::ctor(void* owner)
     m10 = ::eastl::gpEmptyBucketArray;
     m18 = 0;
     m24 = 0;
+    _ReadWriteBarrier();
     char* e = (char*)this + 0x48;
     m40 = e;
     m34 = e;
@@ -268,10 +269,10 @@ S88AE10* S88AE10::ctor(void* owner)
     m6C = 0xc;
     m70 = 0x10;
     m74 = 0x10;
-    m78 = 0x14;
-    m7C = 0x14;
     m60 = 4;
     m64 = 8;
+    m78 = 0x14;
+    m7C = 0x14;
     m5C = 8;
     return this;
 }
