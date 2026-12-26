@@ -106,7 +106,7 @@ namespace SP { char* VSProfileFromVersion(unsigned int version); }   // 0x007776
 char* __cdecl SP_TextCopySubstitute(char* d, const char* s, int v, int t, int samplerBase, int u);   // 0x006fd9c0
 static const char* kVertexMainBegin = "cVertOut main( cVertIn In )\n{\ncVertCurrent Current;\ncVertOut Out;\n\n";  // 0x01534e44
 static const char* kVertexMainEnd = "\nreturn Out;\n}\n";   // 0x01534e40
-static char gVertexShaderSource[0x4000];                    // 0x01620300, the generated program
+char gShaderSource_01620300[0x4000];                        // 0x01620300, the generated program; the pixel shaders use it too
 extern void* g_shaderFns[];                               // 0x016fa604
 extern char* g_vs_begin;                                  // 0x01628c20, the record vector's begin
 extern "C" int g_psMax;                                   // 0x015345b0, record limit
@@ -696,7 +696,7 @@ char* AddFragmentDeclarations(char* buf, int idx, int* reg)
 // @ 0x006fea30  assembles the HLSL source of a fragment list (up to 32 table indices) and compiles it into the record
 __declspec(noinline) void __cdecl GenerateVertexShader(void* material, const unsigned char* fragments, VsRecord* record)
 {
-    char* d = gVertexShaderSource;
+    char* d = gShaderSource_01620300;
     unsigned inputFlags = 0;
     unsigned outputFlags = 0;
     unsigned numTexcoords = 0;
@@ -735,7 +735,7 @@ __declspec(noinline) void __cdecl GenerateVertexShader(void* material, const uns
     }
     d = GenerateFillOutputStruct(d, outputFlags, numOutputs);
     d = TextCopy(d, kVertexMainEnd);
-    const unsigned length = (unsigned)(d - gVertexShaderSource);
+    const unsigned length = (unsigned)(d - gShaderSource_01620300);
     *d = 0;
 
     const unsigned short version = *(const unsigned short*)((const char*)material + 0xe);
@@ -745,7 +745,7 @@ __declspec(noinline) void __cdecl GenerateVertexShader(void* material, const uns
         flags = 0x32;
     ID3DXBuffer* shader = 0;
     ID3DXBuffer* errors = 0;
-    int hr = D3DXCompileShader(gVertexShaderSource, length, 0, 0, "main", profile, flags, &shader, &errors, 0);
+    int hr = D3DXCompileShader(gShaderSource_01620300, length, 0, 0, "main", profile, flags, &shader, &errors, 0);
     if (errors != 0) {
         errors->Release();
         errors = 0;

@@ -33,3 +33,4 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _GetGeneratedPixelShader  006fb5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _WriteShaderCache  006fbf70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _ReadShaderCache  006fc1f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _GeneratePixelShader  006fb310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
