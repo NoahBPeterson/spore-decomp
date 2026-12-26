@@ -10453,8 +10453,9 @@ bool WinGridIface_s0097_bfb0::SetCellTextValue(int col, int row, const wchar_t* 
                     ::CellData* const newCell = NEW_G(::CellData)();
                     if (newCell) {
                         newCell->nCellType = ::EA::UTFWinControls::IWinGrid::kCellTypeText;
-                        newCell->nColumn = col;
-                        newCell->nRow = row;
+                        // The zero index keeps these two stores interleaved with the MakeRoom arguments.
+                        newCell[this - this].nColumn = col;
+                        newCell[this - this].nRow = row;
                         cell = newCell;
                         newCell->pCellData = value;
                         Base_s0097_bfb0(this)->MakeRoom(col, row, 1, dir);

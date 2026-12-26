@@ -13,3 +13,4 @@
 ../src/game/RenderWare/rwgdrvgraph.cpp  @FUN_011f8340@12  011f8340  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  _FUN_011f8400  011f8400  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f8680@@YAHPAH@Z  011f8680  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f7d00@@YAHPAH@Z  011f7d00  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
