@@ -149,6 +149,7 @@ struct RWSystem_s0098_79d0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
 };
 namespace SP {
 struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    void AddNPC_UFO(class cSPGameDataUFO*);  // 0x01009a40
     cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
 }; }
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
@@ -3695,45 +3696,182 @@ cSPSimPlanetHighLOD_s00ff_8460* __fastcall cSPSimPlanetHighLOD_ctor(cSPSimPlanet
     return self;
 }
 
+class cRewardTierOwner;
+extern cRewardTierOwner* gSimUniverse;                              // 0x016dc798 (cSimulatorUniverse::sInstance)
+// The ships that come to help an empire's star: the stars they come from, and what is asked of the callees.
+namespace Reinforcements {
+struct Place {
+    float x, y, z;
+    __forceinline Place(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    __forceinline Place operator-(const Place& b) const { return Place(x - b.x, y - b.y, z - b.z); }
+    __forceinline float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
+struct Star {                                                      // SP::cStarRecord
+    virtual void AddRef();
+    virtual void Release();
+    const Place& GetCities();                                      // 0x005c65e0 (returns its position here)
+};
+struct StarRef {                                                   // EA::AutoRefCount<SP::cStarRecord>
+    Star* mpObject;
+    __forceinline StarRef(Star* star) : mpObject(star) { if (mpObject) mpObject->AddRef(); }
+    __forceinline StarRef(const StarRef& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~StarRef() { if (mpObject) mpObject->Release(); }
+};
+struct Stars {
+    StarRef* mpBegin;
+    StarRef* mpEnd;
+    StarRef* mpCapacity;
+    int      mAllocator[2];
+    __forceinline Stars() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~Stars()
+    {
+        StarRef* const last = mpEnd;
+        for (StarRef* star = mpBegin; star < last; ++star)
+            star->~StarRef();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    void __declspec(noalias) FUN_00aea5d0(StarRef* position, const StarRef& value);   // 0x00aea5d0, its insert
+    __forceinline void Add(const StarRef& star)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) StarRef(star);
+        else
+            FUN_00aea5d0(mpEnd, star);
+    }
+};
+struct StarFilter {
+    int   mStarTypes;
+    int   mTechLevels;
+    int   mField08;
+    float mMinDistance;
+    float mMaxDistance;
+    float mField14;
+    int   mField18;
+    __forceinline StarFilter()
+    {
+        mField08 = 0;
+        mField18 = 0;
+        mField14 = -1.0f;
+        mMinDistance = 0.0f;
+        mMaxDistance = -1.0f;
+        mTechLevels = 0x1f;
+        mStarTypes = 0x1fff;
+    }
+};
+struct StarFinder { void GetStarRecords(const Place& centre, const StarFilter& filter, Stars& stars); };   // 0x00bb1080
+void ShuffleStars(StarRef* first, StarRef* last, EA::Random::RandomLinearCongruential& random);            // 0x00b96130
+struct Property {                                                  // SP::Property
+    uint32_t mData[4];
+    uint8_t  mFlags;
+    uint8_t  mPad11;
+    uint16_t mType;                                                // 9: an int, 13: a float
+    __forceinline const int* GetInt() const { return (mFlags & 0x30) ? *(const int* const*)mData : (const int*)mData; }
+};
+struct Properties {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+    virtual void V20();
+    virtual bool GetProperty(uint32_t id, Property*& result);      // +0x24
+};
+struct Universe { char mPad00[0x10]; Properties* mpProperties; };
+struct PropertiesRef {
+    Properties* mpObject;
+    __forceinline Properties* get() const { return mpObject; }
+};
+static __forceinline bool ReadInt(const PropertiesRef& source, uint32_t id, int& value)
+{
+    Properties* const list = source.get();
+    Property* property;
+    if (list && list->GetProperty(id, property) && property->mType == 9) {
+        value = *property->GetInt();
+        return true;
+    }
+    return false;
+}
+struct CombatTuning {
+    char          mPad00[8];
+    PropertiesRef mProperties;
+};
+struct Empire {
+    char     mPad00[0x84];
+    uint32_t mHomeStar;
+    uint32_t GetUFOKey();                                          // 0x00c326b0
+};
+struct Sound {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+    virtual void* GetSounds();                                     // +0x20
+    virtual void V24(); virtual void V28(); virtual void V2c(); virtual void V30(); virtual void V34();
+    virtual void Start(uint32_t event);                            // +0x38
+    virtual void V3c();
+    virtual void Set(uint32_t parameter, uint32_t value);          // +0x40
+    virtual void V44(); virtual void V48(); virtual void V4c(); virtual void V50(); virtual void V54();
+    virtual void Finish();                                         // +0x58
+};
+struct Ship { char mPad000[0x7b0]; Star* mpHome; };                // SP::cSPGameDataUFO
+}
+
 // @ 0x00ff8ad0
+// Sends ships of the star's empire to its fight: the first from the star itself, the others from its stars nearby.
 __declspec(noinline) void FUN_00ff8ad0(void)
 {
-    void* self   = FUN_01021240();
-    void* avatar = SP_StarManager(self);
-    void* empire = SP_GetEmpireByID(SP_StarManager(avatar));
-    if (empire == 0)
+    using namespace Reinforcements;
+    Star* const here = (Star*)FUN_01021240();
+    Reinforcements::Empire* const empire = (Reinforcements::Empire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)((SP::cGameNounManager*)here)->GetAvatar());
+    if (!empire)
         return;
 
-    float range = 10.0f;
-    if (GetSpaceCombatTuning() != 0) {
-        float* pf = SP_GetPropertyAsFloat();
-        if (pf) range = *pf;
+    float distance = 10.0f;
+    Properties* const properties = ((Universe*)gSimUniverse)->mpProperties;
+    if (properties) {
+        Property* property;
+        if (properties->GetProperty(0x55e7dad, property) && property->mType == 13)
+            distance = *((EA::Variant*)property)->GetFloat();
     }
 
-    void* stars = SP_GetStars(empire);
-    SP_GetStarRecords(SP_StarManager(0));
-    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)stars, 0x1601760u, 0);
+    StarFilter filter;
+    filter.mMaxDistance = distance;
+    filter.mStarTypes = 0x1ffd;
+    Stars stars;
+    ((StarFinder*)SP::StarManager())->GetStarRecords(here->GetCities(), filter, stars);
+    ShuffleStars(stars.mpBegin, stars.mpEnd, (EA::Random::RandomLinearCongruential&)SP::sMathRandom);
+
+    const Stars& own = *(const Stars*)&((SP::cEmpire*)empire)->GetStars();
+    for (const StarRef* it = own.mpBegin; it != own.mpEnd; ++it) {
+        Star* const star = it->mpObject;
+        if (star != here) {
+            if ((star->GetCities() - here->GetCities()).Length() < distance)
+                stars.Add(StarRef(star));
+        }
+    }
 
     int count = 3;
-    if (GetSpaceCombatTuning() != 0) {
-        float* pf = SP_GetPropertyAsFloat();
-        if (pf) count = (int)*pf;
-    }
+    ReadInt(((CombatTuning*)GetSpaceCombatTuning())->mProperties, 0x5c2cc0e, count);
 
-    void* ufoKey = FUN_00c326b0(empire);
+    const uint32_t key = empire->GetUFOKey();
     for (int i = 0; i < count; ++i) {
-        void* ufo = SP_CreateUFO(8, 0, ufoKey);
-        SpaceGameGet(ufo);
-        FUN_01009a40(ufo);
+        uint32_t home = empire->mHomeStar;
+        Ship* const ship = (Ship*)SP_CreateUFO(8, &home, (void*)key);
+        ((SP::cSPSimulatorSpaceGame*)((void* (__cdecl*)())&::SpaceGameGet)())->AddNPC_UFO((SP::cSPGameDataUFO*)ship);
+        Star* from = here;
+        if (i > 0) {
+            if (stars.mpBegin == stars.mpEnd)
+                break;
+            from = stars.mpEnd[-1].mpObject;
+            --stars.mpEnd;
+            stars.mpEnd->~StarRef();
+        }
+        ship->mpHome = from;
     }
 
-    RCObject* audio = (RCObject*)SP_GetSystemAT();
-    if (audio != 0) {
-        audio->v0c(0x3475365);
-        audio->v0c(0x3475381);
-        audio->v0c((int)GetPlayerEmpireIDFn());
+    Sound* const sounds = (Sound*)SP_GetSystemAT();
+    void* const player = sounds ? sounds->GetSounds() : 0;
+    Sound* const sound = (Sound*)SP_GetSystemAT();
+    if (sound) {
+        sound->Start(0x3475365);
+        sound->Set(0x3475381, 0x39604bdf);
+        sound->Set(0x3475385, (uint32_t)player);
+        sound->Finish();
     }
-    (void)range;
 }
 
 // @ 0x00ff8e00
