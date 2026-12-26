@@ -1733,7 +1733,7 @@ struct cDisplayStrategyStub { void FUN_00d2cea0(); };   // 0x00d2cea0 (this in e
 struct cTextureUtilStub;
 struct cDramaManagerStub { void FUN_00d4d6c0(); };          // 0x00d4d6c0 ConsumeAllDramaEvents (this in ecx)
 struct cCreatureModeStrategy_s00d3_b920 {                     // SP::cCreatureModeStrategy
-    void FUN_00d3c6a0(char flag);                  // 0x00d3c6a0 (pops 4)
+    void NotifyWantToGoToEditor(bool bBackToHerd); // 0x00d3c6a0
     void* mpVtblMode;                              // 0x000  SP::cIModeStrategy vtable
     void* mpVtblHandler;                           // 0x004  IHandler vtable
     u8    mSubsystem[0x1c];                        // 0x008  SP::cGonzagoSubsystem (own vtable at +0)
@@ -7190,26 +7190,6 @@ void FUN_00d3c610()
     }
 }
 
-// @ 0x00d3c6a0
-void cCreatureModeStrategy_s00d3_b920::FUN_00d3c6a0(char flag)
-{
-    if (flag != 0) {
-        cAvatar* avatar = (cAvatar*)SP::NounManager()->GetAvatar();
-        if (avatar != 0) {
-            cNearNounStub* info = avatar->FUN_00c04590();
-            DramaManagerInstance()->FUN_00d4d6c0();
-            info->FUN_00c6ee40(0, info->FUN_00c6acc0());
-        }
-        ((SP::cGonzagoTimer*)mEnterEditorSafetyTimer)->Restart();
-        return;
-    }
-    // NOTE: the original queries the avatar noun, its species key and the planet name to
-    // build the editor transition request (cEditorLaunchData, 0x5a9080, then 0x5a9200);
-    // only the lookups are reproduced.
-    cAvatar* avatar = (cAvatar*)SP::NounManager()->GetAvatar();
-    avatar->FUN_00c0bc00();
-}
-
 // @ 0x00d3c970
 cIntVector* cIntVector::Assign(cIntVector* pOther)
 {
@@ -11230,7 +11210,7 @@ public:
     virtual bool HandleMessage(uint32_t messageID, void* msg);
 
     __forceinline void ReloadConfig() { ((::SP::cReloadOwner*)this)->ReloadTuning(); }  // 0x00d42570
-    __forceinline void NotifyWantToGoToEditor(int a) { ((::cCreatureModeStrategy_s00d3_b920*)this)->FUN_00d3c6a0((char)a); }           // 0x00d3c6a0
+    __forceinline void NotifyWantToGoToEditor(int a) { ((::cCreatureModeStrategy_s00d3_b920*)this)->NotifyWantToGoToEditor(a != 0); }           // 0x00d3c6a0
     __forceinline void SwitchToMode(int mode) { ((::cCreatureModeStrategy_s00d3_a830*)this)->SwitchToMode(mode); }  // 0x00d3af00
 };
 
@@ -11508,6 +11488,166 @@ bool cCreatureModeStrategy::HandleMessage(uint32_t messageID, void* msg)
 }   // namespace SP
 }   // namespace s00d42ea0
 // ---- items of slice s00d42ea0 end
+
+// ---- 0x00d3c6a0: from the creature game to the creature editor
+extern "C" const void* g_13eb90c[];                        // BehaviorMessage's vtable
+extern "C" const void* g_13eb844[];                        // the slot message's vtable
+extern "C" long __cdecl _InterlockedExchange(volatile long* target, long value);
+#pragma intrinsic(_InterlockedExchange)
+class SpUIntVector { public: void DoInsertValue(unsigned* position, const unsigned& value); };   // 0x004558a0, UTFSpore_Win32/instantiate.cpp
+namespace s00d3c6a0 {
+using s00d42ea0::cRefCounted;
+using s00d42ea0::ResourceKey;
+
+// A pointer to a reference-counted object, with the constructor and the assignment retail inlines here.
+template <class T>
+struct Ref
+{
+    T* mpObject;
+    __forceinline Ref(T* p) : mpObject(p) { if (p) p->AddRef(); }
+    __forceinline ~Ref() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    T* get() const { return mpObject; }
+};
+class PlanetRecord : public EA::COM::IUnknown32             // AddRef +0, Release +4
+{
+public:
+    uint32_t GetID() { return ((s00d42ea0::cPlanetRecord_s00d4_2ea0*)this)->GetID(); }                    // 0x00596e60
+};
+class LaunchData : public cRefCounted                      // SP::Editor::cEditorLaunchData in retail's layout, 0x9c bytes
+{
+public:
+    uint32_t mPad04[2];
+    uint32_t mEditorID;            // +0x0c
+    ResourceKey mSpeciesKey;       // +0x10
+    uint32_t mPad1c[(0x34 - 0x1c) / 4];
+    bool mbCanSwitchEditor;        // +0x34
+    bool mbUseAlternateName;
+    bool mbShowLoadButton;         // +0x36
+    bool mbShowSaveButton;         // +0x37
+    bool mbShowNewButton;          // +0x38
+    bool mbConfirmOnExit;          // +0x39
+    bool mPad3a[2];
+    bool mbFlag3c;                 // +0x3c
+    bool mbFlag3d;                 // +0x3d
+    uint32_t mPad40[(0x70 - 0x40) / 4];
+    eastl::vector<uint32_t, eastl::sp_vector_allocator> mTerrainKeys;   // +0x70
+    uint32_t mPad84[(0x90 - 0x84) / 4];
+    uint32_t mReturnMode;          // +0x90
+    EA::AutoRefCount<PlanetRecord> mpPlanet;   // +0x94
+    uint32_t mPad98;
+
+    __forceinline void AddTerrainKey(uint32_t key)
+    {
+        eastl::vector<uint32_t, eastl::sp_vector_allocator>& keys = mTerrainKeys;
+        if (keys.mpEnd < keys.mpCapacity) {
+            uint32_t* const slot = keys.mpEnd++;
+            if (slot)
+                *slot = key;
+        } else {
+            ((::SpUIntVector*)&keys)->DoInsertValue(keys.mpEnd, key);
+        }
+    }
+};
+struct EditorMessage                                       // the 0x40-byte slot message
+{
+    const void* mpVtbl;
+    volatile long mRefCount;       // +0x04
+    uint32_t mValue;               // +0x08
+    uint32_t mPad0c[(0x30 - 0x0c) / 4];
+    uint32_t mID;                  // +0x30
+    uint32_t mPad34;
+    uint32_t mListenerMask;        // +0x38
+    uint32_t mPad3c;
+    __forceinline EditorMessage() : mID(0)
+    {
+        mpVtbl = g_13eb90c;
+        _InterlockedExchange(&mRefCount, 0);
+        mpVtbl = g_13eb844;
+        mListenerMask = 0;
+    }
+    __forceinline void AddRef() { ((cRefCounted*)this)->AddRef(); }
+    __forceinline void Release() { ((cRefCounted*)this)->Release(); }
+};
+class Avatar                                               // SP::cSPCreatureBase
+{
+public:
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05();
+    virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41();
+    virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
+    virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53();
+    virtual int GetBrainLevel();   // +0xd8
+    __forceinline const ResourceKey* GetSpeciesKey() { return (const ResourceKey*)::FUN_00c0bc00((::CB*)this); }   // 0x00c0bc00
+    __forceinline cNearNounStub* GetHerd() { return ((::cAvatar*)this)->FUN_00c04590(); }                          // 0x00c04590
+};
+}   // namespace s00d3c6a0
+
+// @ 0x00d3c6a0
+// Opens the creature editor for the avatar, at the stage its brain level has reached.  With bBackToHerd the avatar's herd
+// is called instead and the wait for the editor starts over.
+void cCreatureModeStrategy_s00d3_b920::NotifyWantToGoToEditor(bool bBackToHerd)
+{
+    using namespace s00d3c6a0;
+    if (bBackToHerd) {
+        Avatar* const avatar = (Avatar*)SP::NounManager()->GetAvatar();
+        if (avatar) {
+            cNearNounStub* const herd = avatar->GetHerd();
+            ((cSPDramaManager_s00d4_d5c0*)DramaManagerInstance())->ConsumeAllDramaEvents();
+            herd->FUN_00c6ee40(0, herd->FUN_00c6acc0());
+        }
+        ((SP::cGonzagoTimer*)mEnterEditorSafetyTimer)->Restart();
+        return;
+    }
+
+    Avatar* const avatar = (Avatar*)SP::NounManager()->GetAvatar();
+    const ResourceKey* const speciesKey = avatar->GetSpeciesKey();
+    ((SP::cCreatureModeStrategy_s00d3_9670*)this)->AddStat(0, 0);
+    s00d42ea0::cTerrainSphere* const sphere =
+        (s00d42ea0::cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+    PlanetRecord* planet = 0;
+    if (sphere && sphere->mpPlanetRecord)
+        planet = (PlanetRecord*)sphere->mpPlanetRecord;
+
+    uint32_t editorID = 0x465c50ba;
+    switch (avatar->GetBrainLevel()) {
+    case 0: editorID = 0x312e9d6a; break;
+    case 1: editorID = 0x281f5960; break;
+    case 2: editorID = 0x290adace; break;
+    case 3:
+    case 4: editorID = 0x465c50ba; break;
+    }
+
+    Ref<LaunchData> launchData((LaunchData*)new("App", 0, 0, 0, 0) s00d42ea0::cEditorLaunchData_s00d4_2ea0());
+    launchData->mEditorID = editorID;
+    launchData->mSpeciesKey = *speciesKey;
+    launchData->mReturnMode = 0x12191ca;
+    launchData->mpPlanet = planet;
+    launchData->mbCanSwitchEditor = false;
+    launchData->mbShowLoadButton = false;
+    launchData->mbShowNewButton = false;
+    launchData->mbShowSaveButton = false;
+    launchData->mbConfirmOnExit = false;
+    launchData->mbFlag3c = true;
+    launchData->mbFlag3d = true;
+    launchData->AddTerrainKey(sphere->mTerrainKeys[0]);
+    launchData->AddTerrainKey(sphere->mTerrainKeys[1]);
+    launchData->AddTerrainKey(sphere->mTerrainKeys[2]);
+    launchData->AddTerrainKey(sphere->mTerrainKeys[3]);
+    SP::Editor::Launch((SP::Editor::cEditorLaunchData_s005a_8d20*)launchData.get());
+
+    if (planet) {
+        const uint32_t planetID = planet->GetID();
+        Ref<EditorMessage> message(new("App", 0, 0, 0, 0) EditorMessage);
+        message->mID = 0x5d02a72;
+        message->mValue = planetID;
+        s00d42ea0::MessageServer()->PostMessage(message->mID, message.get(), 0, 0);
+    }
+}
 
 // @ 0x00d463a0
 u8 __fastcall FUN_00d463a0(void* self, void* dummy, SP::cIObjectDatabaseIStream* reader)
