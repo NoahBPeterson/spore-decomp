@@ -2716,10 +2716,30 @@ cTribePlanConfiguration_s00ce_2330* cTribePlanData_s00ce_2330::GetConfiguration(
     return mpConfiguration;
 }
 
+// eastl::lower_bound over the plan groups (folded with 0x00612db0). Defined here, as the template was: the callers rely
+// on it writing no memory.
+__declspec(noinline) PlannerGroup* __cdecl LowerBound(const PlannerGroup* pFirst, const PlannerGroup* pLast,
+                                                      const uint32_t* pKey, uint8_t)
+{
+    int length = (int)(pLast - pFirst);
+    while (length > 0) {
+        const int half = length >> 1;
+        const PlannerGroup* const pMiddle = pFirst + half;
+        if (pMiddle->mPlanType < *pKey) {
+            pFirst = pMiddle;
+            ++pFirst;
+            length = length - half - 1;
+        } else {
+            length = half;
+        }
+    }
+    return const_cast<PlannerGroup*>(pFirst);
+}
+
 inline PlannerGroup* FindPlans(cTribePlanner_s00ce_2330* pPlanner, const uint32_t& uKey)       // vector_map::find
 {
     PlannerGroup* const pEnd = pPlanner->mpPlansEnd;
-    PlannerGroup* const pFirst = LowerBound(pPlanner->mpPlansBegin, pEnd, &uKey, pPlanner->mPlansCompare);
+    PlannerGroup* const pFirst = LowerBound(pPlanner->mpPlansBegin, pPlanner->mpPlansEnd, &uKey, pPlanner->mPlansCompare);
     PlannerGroup* const pLast = (pFirst != pEnd && !(uKey < pFirst->mPlanType)) ? pFirst + 1 : pFirst;
     return pFirst != pLast ? pFirst : pEnd;
 }
