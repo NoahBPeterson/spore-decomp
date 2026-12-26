@@ -4513,81 +4513,125 @@ __declspec(noinline) Entry_s00bc_4730* Entry_s00bc_4730::init()
     return this;
 }
 
+struct MovePoint_00bc4900 { float x, y, z; };    // a position copied whole
+struct MoveVector_00bc4900 : MovePoint_00bc4900 { MoveVector_00bc4900(float px, float py, float pz) { x = px; y = py; z = pz; } };
+struct MoveQuat_00bc4900 { float x, y, z, w; };
+struct MoveLocation_00bc4900 {                  // the creature's placement, at +0xc0
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetTransform(const MovePoint_00bc4900& position, const void* orientation);     // +0x44
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual float GetScale();                                                                // +0x74
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc(); virtual void ve0(); virtual void ve4(); virtual void ve8();
+    virtual void Teleported();                                                               // +0xec
+};
+struct MoveCreature_00bc4900 {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual void v08() = 0; virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3c() = 0; virtual void v40() = 0; virtual void v44() = 0; virtual void v48() = 0; virtual void v4c() = 0; virtual void v50() = 0; virtual void v54() = 0; virtual void v58() = 0; virtual void v5c() = 0; virtual void v60() = 0; virtual void v64() = 0; virtual void v68() = 0; virtual void v6c() = 0; virtual void v70() = 0; virtual void v74() = 0; virtual void v78() = 0; virtual void v7c() = 0; virtual void v80() = 0; virtual void v84() = 0; virtual void v88() = 0; virtual void v8c() = 0; virtual void v90() = 0; virtual void v94() = 0; virtual void v98() = 0; virtual void v9c() = 0; virtual void va0() = 0; virtual void va4() = 0; virtual void va8() = 0; virtual void vac() = 0; virtual void vb0() = 0; virtual void vb4() = 0; virtual void vb8() = 0; virtual void vbc() = 0; virtual void vc0() = 0; virtual void vc4() = 0; virtual void vc8() = 0; virtual void vcc() = 0; virtual void vd0() = 0; virtual void vd4() = 0; virtual void vd8() = 0; virtual void vdc() = 0; virtual void ve0() = 0;
+    virtual void PlayMove(const void* move) = 0;                                                 // +0xe4
+    char mData[0xc0 - 4];
+    MoveLocation_00bc4900 mLocation;            // +0xc0
+    char mDatac4[0x2b0 - 0xc4];
+    int  mField2b0;                             // +0x2b0
+    __forceinline MoveLocation_00bc4900* Location() { return &mLocation; }
+};
+struct MoveRef_00bc4900 {                       // EA::AutoRefCount of a creature
+    MoveCreature_00bc4900* mpObject;
+    __forceinline MoveRef_00bc4900(MoveCreature_00bc4900* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~MoveRef_00bc4900() { if (mpObject) mpObject->Release(); }
+};
+struct CCB_s00c0_ce80 { void d950(char on); };                                                    // 0x00c0d950
+struct P; struct W00e1c7f0 { void FUN_00e1c7f0(const P& value); };                                 // 0x00e1c7f0, push_back
+namespace mig59acb0 { struct cVec3; struct cQuat; namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& q); } }     // 0x0059aed0
+static __forceinline const MovePoint_00bc4900* Rotate_00bc4900(MovePoint_00bc4900* out, const MovePoint_00bc4900* v, const MoveQuat_00bc4900* q)
+{ return ((const MovePoint_00bc4900* (__cdecl*)(MovePoint_00bc4900*, const MovePoint_00bc4900*, const MoveQuat_00bc4900*))mig59acb0::port59aed0::Rotate)(out, v, q); }
+struct Vec3_s00b82470; struct cPlanetModel_s00b82470 { Vec3_s00b82470* SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag); };      // 0x00b82970
+static __forceinline const MovePoint_00bc4900* Normalized_00bc4900(MovePoint_00bc4900* out, const MovePoint_00bc4900* v)
+{ return (const MovePoint_00bc4900*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (const rw::math::fpu::Vector3Template<float, 0>*)v); }
+typedef const MovePoint_00bc4900* (__thiscall *BuildOffsetFn_00bc4900)(void* self, MovePoint_00bc4900* out, Entry_s00bc_4730* entry, const float* place, float scale);
+
+struct MoveTurn_00bc4900 : MoveQuat_00bc4900 {  // a turn of `angle` about a unit axis
+    MoveTurn_00bc4900(const MovePoint_00bc4900& axis, float angle)
+    {
+        const float half = angle * 0.5f;
+        const float s = sinf(half);
+        const MoveVector_00bc4900 scaled(axis.x * s, axis.y * s, axis.z * s);
+        x = scaled.x;
+        y = scaled.y;
+        z = scaled.z;
+        w = cosf(half);
+    }
+};
+typedef MoveVector_00bc4900 (__cdecl *RotateFn_00bc4900)(const MovePoint_00bc4900& v, const MoveQuat_00bc4900& q);
+typedef MoveVector_00bc4900 (__cdecl *NormalizeFn_00bc4900)(const MovePoint_00bc4900& v);
+static __forceinline void Assign_00bc4900(MovePoint_00bc4900& to, const MoveVector_00bc4900& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
 // @ 0x00bc4900
+// Adds a creature to the group that belongs to `c` and sends it to its place in the formation, at once or on foot.
 bool Reg_s00bc_4730::tryMove(Creature* c, Creature* dest, int flag)
 {
-    Node* end = &mSentinel;
-    Node* node = mSentinel.mpNext;
-    while (node != end) {
-        if ((Creature*)node->mEntry.mKey == c)
+    for (Node* node = mSentinel.mpNext; node != &mSentinel; node = node->mpNext) {
+        Entry_s00bc_4730* const e = &node->mEntry;
+        if (e->mKey != (uint32_t)c)
+            continue;
+        if (e->mDisabled || !e->mBusy)
+            return false;
+        MoveCreature_00bc4900* const creature = (MoveCreature_00bc4900*)dest;
+        const int i = e->mCreatures.mpEnd - e->mCreatures.mpBegin;
+        {
+            MoveRef_00bc4900 ref(creature);
+            ((W00e1c7f0*)&e->mCreatures)->FUN_00e1c7f0((const P&)ref);
+        }
+        MovePoint_00bc4900 position;
+        {
+            Vector2 place;
+            place.x = e->rec.mVec2A.mpBegin[i].x;
+            place.y = e->rec.mVec2A.mpBegin[i].y;
+            MovePoint_00bc4900 built;
+            position = *((BuildOffsetFn_00bc4900)&FUN_00bc3c20)(this, &built, e, &place.x, creature->Location()->GetScale());
+        }
+        const float angle = e->rec.mAngles.mpBegin[i];
+        MovePoint_00bc4900 facing;
+        switch (e->rec.mValue0) {
+        case 1:
+            facing = *(const MovePoint_00bc4900*)&e->mPad04[3];
             break;
-        node = node->mpNext;
-    }
-    if (node == end)
-        return 0;
-    Entry_s00bc_4730* e = &node->mEntry;
-    if (e->mDisabled)
-        return 0;
-    if (e->mBusy == 0)
-        return 0;
-
-    int i = (int)(e->mCreatures.mpEnd - e->mCreatures.mpBegin);
-    if (dest) {
-        (*(void (__thiscall**)(Creature*))**(void***)dest)(dest);
-    }
-    E1C7F0(&e->mCreatures, 0, &dest);
-    if (dest)
-        (*(void (__thiscall**)(Creature*))((*(void***)dest)[1]))(dest);
-
-    float* mv = (float*)&e->rec.mVec2A.mpBegin[i];
-    Vector2 v2;
-    v2.x = mv[0];
-    v2.y = mv[1];
-
-    float scale = dest->loco.GetScale();
-    Vector3 off;
-    Vector3* o = BuildOffset(&off, e, (const float*)&v2, scale);
-    Vector3 pos;
-    pos.x = o->x; pos.y = o->y; pos.z = o->z;
-
-    float angle = e->rec.mAngles.mpBegin[i];
-    Vector3 facing;
-    if (e->rec.mValue0 == 1) {
-        facing.x = e->rec.mVec3.mpBegin[0].x;
-        facing.y = e->rec.mVec3.mpBegin[0].y;
-        facing.z = e->rec.mVec3.mpBegin[0].z;
-    } else {
-        Vector3* sn = (Vector3*)PlanetSnapB(0, &e->rec.mVec3.mpBegin[0], 0);
-        Vector3 d;
-        d.x = sn->x - pos.x;
-        d.y = sn->y - pos.y;
-        d.z = sn->z - pos.z;
-        facing = *normalized_safe(0, &d);
-    }
-    if (angle != 0.0f) {
-        Vector3* n = normalized_safe(0, &pos);
-        float s = sinf(angle * 0.5f);
-        float c = cosf(angle * 0.5f);
-        float q[4];
-        q[0] = n->x * s;
-        q[1] = n->y * s;
-        q[2] = n->z * s;
-        q[3] = c;
-        facing = *(Vector3*)QuatMulVec3(0, q, &facing);
-    }
-    if (e->rec.mFlags.mpBegin[i] == 1) {
-        (*(void (__thiscall**)(Creature*, void*))((*(void***)dest)[0x39]))(dest, (char*)this + 0x68);
-        SetSkinFlag(e, 1);
-    }
-    if (flag == 0) {
-        dest->MoveToPointAndFacingAtSpeed(2, &pos, &facing, 0.1f, scale);
+        default: {
+            MovePoint_00bc4900 snapped;
+            const MovePoint_00bc4900* const ground = (const MovePoint_00bc4900*)((cPlanetModel_s00b82470*)SP::PlanetModel())->SnapB((Vec3_s00b82470*)&snapped, (const Vec3_s00b82470*)&e->mPad04[0], 0);
+            const MoveVector_00bc4900 toward(ground->x - position.x, ground->y - position.y, ground->z - position.z);
+            MovePoint_00bc4900 unit;
+            facing = *Normalized_00bc4900(&unit, &toward);
+            break;
+        }
+        }
+        if (angle != 0.0f) {
+            const MoveTurn_00bc4900 turn(((NormalizeFn_00bc4900)(rw::math::fpu::Vector3Template<float, 0>* (*)(rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*))SP::normalized_safe)(position), angle);
+            Assign_00bc4900(facing, ((RotateFn_00bc4900)mig59acb0::port59aed0::Rotate)(facing, turn));
+        }
+        if (e->rec.mFlags.mpBegin[i] == 1) {
+            creature->PlayMove((char*)this + 0x68);
+            ((CCB_s00c0_ce80*)creature)->d950(1);
+        }
+        if (flag & 0xff) {
+            MoveQuat_00bc4900 orientation;
+            creature->Location()->SetTransform(position, ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)&orientation, (const Vec3*)&position, (const Vec3*)&facing));
+            {
+                int* __restrict const cleared = (int*)&creature->mField2b0;
+                *cleared = 0;
+            }
+            creature->Location()->Teleported();
+        } else {
+            dest->MoveToPointAndFacingAtSpeed(2, (Vector3*)&position, (Vector3*)&facing, 0.1f, creature->Location()->GetScale());
+        }
         --e->mBusy;
-        return 1;
+        return true;
     }
-    void* op = PlanetBuildSurface(0, &pos, &facing);
-    dest->SetFacing(op);
-    --e->mBusy;
-    return 1;
+    return false;
 }
 
 // @ 0x00bc4bf0

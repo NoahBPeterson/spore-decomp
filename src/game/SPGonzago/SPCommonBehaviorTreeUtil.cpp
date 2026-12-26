@@ -665,9 +665,7 @@ float ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, uint32_t nFlag
     fRadiusB = pB->GetRadius();
     const Vector3 gap = Difference(*pPosA, posB);
     float fDist = sqrtf(gap.x * gap.x + gap.y * gap.y + gap.z * gap.z) - (fRadiusA + fRadiusB);
-    if ((bool&)nFlag)
-        fDist = SseMaxZero(fDist);
-    return fDist;
+    return (bool&)nFlag ? SseMaxZero(fDist) : fDist;
 }
 
 // @ 0x00d99cd0
