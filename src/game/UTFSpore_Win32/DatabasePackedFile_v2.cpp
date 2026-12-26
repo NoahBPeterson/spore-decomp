@@ -101,6 +101,8 @@ struct FileStreamV2 {
     bool Open(uint32 access, int disposition, int sharing, int hints); // 0x00929470
     bool SetSize(int lo, int hi);                                   // 0x009297a0
     bool SetPosition(int lo, int hi, int origin);                   // 0x00929900
+    typedef bool (FileStreamV2::*SeekFunction)(uint64 position, int origin);
+    __forceinline bool Seek(uint64 position, int origin) { return (this->*(SeekFunction)&FileStreamV2::SetPosition)(position, origin); }   // the same function
     bool Write(const void* src, uint32 n);                          // 0x00929a70
 
     char mData[0x434];
@@ -385,8 +387,8 @@ struct DatabasePackedFile : public DbpfBase {
         *u.slot = vtbl;
     }
 
-    uint32& IndexReadOffset() { return mHeaderInfo[8]; }   // 0x530
-    uint32& IndexReadSize()   { return mHeaderInfo[9]; }   // 0x534
+    uint64  IndexOffset() const { return *(const uint64*)&mHeaderInfo[8]; }   // 0x530, by value: the scratch registers of ReadIndex need it
+    uint32  IndexSize() const { return mHeaderInfo[11]; }  // 0x53c
     uint32& IndexImageSize()  { return mHeaderInfo[10]; }  // 0x538
     uint32& IndexBufferSize() { return mHeaderInfo[11]; }  // 0x53c
 
@@ -1572,10 +1574,10 @@ bool DatabasePackedFile::ReadIndex()
 {
     bool result = false;
     if (IndexImageSize() != 0) {
-        if (mFile.SetPosition(IndexReadOffset(), IndexReadSize(), 0)) {
+        if (mFile.Seek(IndexOffset(), 0)) {
             IndexReadBuffer buffer(IndexBufferSize(), AllocTag());
 
-            if (mFile.Read(buffer.mpBegin, IndexBufferSize()) != 0) {
+            if (mFile.Read(buffer.mpBegin, IndexSize()) != 0) {
                 if (mpIndex == 0)
                     mpIndex = CreateIndexV(3);
                 if (mpIndex != 0) {
