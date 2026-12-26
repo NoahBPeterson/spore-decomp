@@ -1020,7 +1020,7 @@ public:
 };
 class cOwnerObject {
 public:
-    uint8_t pad04[0x11c - 0x04];
+    uint8_t pad00[0x11c];
     uint8_t field11c;                          // +0x11c
     cSpatialObject* FUN_006e87e0();            // 0x006e87e0
 };
@@ -1067,6 +1067,7 @@ public:
     uint32_t field224;                         // +0x224
     uint8_t pad228[0x5d0 - 0x228];
     cArtifactSub mSub5d0;                      // +0x5d0
+    uint8_t pad5d4[0x5e8 - 0x5d4];
     cArtifactSub mSub5e8;                      // +0x5e8
     uint8_t pad5ec[0x638 - (0x5e8 + sizeof(cArtifactSub))];
     uint32_t field638;                         // +0x638
@@ -4938,41 +4939,10 @@ extern "C" __declspec(noinline) bool __cdecl ScanBuilding(cSPCreatureBase* pObje
     return false;
 }
 
-// lifted decompilation from match/slices/s01058950/s01058950.cpp (nonmatching; read against retail not complete)
-struct il2c_vc0_s01058950 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int);
-};
-struct il2c_vc1_s01058950 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual int s9();
-};
-struct il2c_vc2_s01058950 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(int);
-};
-struct il2c_vc3_s01058950 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int, int, int);
-};
-struct il2c_vc4_s01058950 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual int s8();
-};
-struct il2c_vc5_s01058950 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual int s11();
-};
-struct il2c_vc6_s01058950 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(int, int, int);
-};
-struct il2c_vc7_s01058950 { virtual void s0(); virtual void s1(); };
 extern "C" char vtbl_SlotMessage[];
 int gAbductBehaviorId;                                                // 0x016df2f4
 extern "C" char vtbl_UI_BehaviorMessage[];
 namespace EA { namespace Messaging { class Server; Server* GetServer(); } }  // 0x00883860
-struct C_00b5f950_s01058950 { void FUN_00b5f950(unsigned int); };
 struct S_00cb5bb0 { void f(); };  // SPGonzago/SmallFunctions.cpp
 
 // ---- items of slice s01058790 begin: types the place-colony activation needs
@@ -5091,176 +5061,103 @@ bool cSPPlaceColonyToolStrategy::ActivateTool(s01058790::cSPSpaceToolData_s01058
     return false;
 }
 
-// @ 0x01058950
-bool __cdecl FUN_01058950_s01058950(int a4)
+// The pieces the repair tool needs: a position getter in the spatial part of a game object, the cities the noun
+// manager lists, a reference to the nearest one, and the "under attack" message sent to it.
+struct SpatialPart_01058950 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector3& GetPosition() const;   // +0x2c
+};
+struct City_01058950 {
+    virtual int AddRef();                         // +0x00
+    virtual int Release();                        // +0x04
+    uint8_t pad04[0x120 - 0x04];
+    SpatialPart_01058950 mSpatial;                // +0x120
+};
+struct CityList_01058950 {
+    City_01058950** mpBegin;                 // +0x00
+    City_01058950** mpEnd;                   // +0x04
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+typedef const CityList_01058950* (__thiscall* GetCityListFn_01058950)(void* nounManager);
+struct MessageSlot_01058950 {
+    union { const void* mpData; uint32_t mValue; int mInt; };
+    uint32_t mUnused;
+};
+struct MessageData_01058950 {
+    MessageSlot_01058950 mData[5];
+    uint32_t mMessageID;                          // +0x30
+    uint32_t mUnused34;
+    MessageData_01058950(uint32_t id) : mMessageID(id) {}
+};
+struct AtomicInt_01058950 {
+    volatile long mnValue;
+    AtomicInt_01058950(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_01058950 {
+    virtual void v00();
+    virtual int AddRef();
+    virtual int Release();
+    AtomicInt_01058950 mnRefCount;                // +0x04
+    MessageInterface_01058950() : mnRefCount(0) {}
+};
+struct Message_01058950 : MessageData_01058950, MessageInterface_01058950 {
+    uint32_t mField38;                            // +0x38
+    uint32_t mField3c;                            // +0x3c
+    Message_01058950() : MessageData_01058950(0), mField38(0) {}
+    ~Message_01058950();                          // 0x00421cf0
+    virtual void v00();
+};
+inline float Distance_01058950(const Vector3& a, const Vector3& b)
 {
-    int t1003;
-    int t1004;
-    int t1007;
-    int t1010;
-    int t1012;
-    int t1015;
-    int t1019;
-    int t1020;
-    int t1021;
-    int t1024;
-    int t1025;
-    int t1029;
-    int t1034;
-    int t1035;
-    int t1038;
-    int t1039;
-    int t1045;
-    int t1046;
-    int t1049;
-    float t1053;
-    float v_l84;
-    int v_l80;
-    int t1054;
-    int t1057;
-    int t1058;
-    int t1061;
-    int t1062;
-    int v_l76;
-    int t1063;
-    int t1064;
-    int v_l72;
-    int t1065;
-    int t1066;
-    int t1067;
-    int t1068;
-    int t1069;
-    int t1074;
-    int t1076;
-    float t24;
-    float t25;
-    float t26;
-    double t32;
-    float v_l68;
-    float t1079;
-    int t1080;
-    int t1084;
-    int t1085;
-    int t1086;
-    int t1087;
-    int v_l60[15];
-    int t1088;
-    int t1089;
-    int t1094;
-    int t1095;
-    int t1096;
-    int t1100;
-    int t1106;
-    int t1113;
-    bool t1119;
-    t1003 = (int)(*(int*)((char*)((int)(a4)) + 292));
-    t1004 = (int)((::cOwnerObject_s006e_87e0*)(t1003))->FUN_006e87e0();
-    t1007 = (int)(0);
-    if (t1004 != t1007) {
-        t1010 = (int)(t1004);
-        t1012 = (int)((il2c_vc0_s01058950*)(t1010))->s3((int)(48073779));
-        t1015 = (int)(t1012);
-        if (t1015 != t1007) {
-            if ((unsigned char)*(unsigned char*)((char*)(t1015) + 1630) != (unsigned char)0) {
-                t1019 = (int)(t1015 + (int)1488);
-                t1020 = (int)(t1019);
-                t1021 = (int)((il2c_vc1_s01058950*)(t1020))->s9();
-                if (t1021 != (int)289555174) {
-                    t1024 = (int)(*(int*)((char*)(t1015) + 1624));
-                    if (t1024 == (int)4 || t1024 == (int)7) {
-                        t1025 = (int)::SP::BehaviorManager();
-                        t1029 = (int)(t1025);
-                        ((il2c_vc2_s01058950*)(t1029))->s14((int)(t1019));
-                        *(int*)((char*)(t1015) + 548) = (int)(4);
-                        t1034 = (int)(*(int*)((char*)((int)(a4)) + 292));
-                        if (t1034 != t1007) {
-                            t1035 = (int)(t1034 + (int)284);
-                        } else {
-                            t1035 = (int)(0);
-                        }
-                        t1038 = (int)(gAbductBehaviorId);
-                        t1039 = (int)(t1019);
-                        ((il2c_vc3_s01058950*)(t1039))->s3((int)(t1038), (int)(t1035), (int)(t1007));
-                        t1045 = (int)(t1019);
-                        t1046 = (int)((il2c_vc4_s01058950*)(t1045))->s8();
-                        t1049 = (int)((a4) + (int)296);
-                        ((C_00b5f950_s01058950*)(t1049))->FUN_00b5f950((unsigned int)(t1046));
-                        t1053 = (float)((float)(3.402823466e38f));
-                        v_l84 = (float)(t1053);
-                        v_l80 = (int)(t1007);
-                        t1054 = (int)SP::NounManager();
-                        t1057 = (int)(t1054);
-                        t1058 = (int)::FUN_00ace2c0();
-                        t1061 = (int)(*(int*)((char*)(t1058) + 4));
-                        t1062 = (int)(t1061 - (int)*(int*)((char*)(t1058)));
-                        v_l76 = (int)(t1058);
-                        t1063 = (int)(t1062 >> (int)2);
-                        if (t1063 > t1007) {
-                            t1064 = (int)(t1015 + (int)52);
-                            v_l72 = (int)(t1064);
-                            for (;;) {
-                                t1065 = (int)(*(int*)((char*)(t1058)));
-                                t1066 = (int)(*(int*)((char*)(t1064)));
-                                t1067 = (int)(*(int*)((char*)(t1065) + (t1007)*4));
-                                t1068 = (int)(*(int*)((char*)(t1066) + 44));
-                                t1069 = (int)((int (__cdecl*)(void))(t1068))();
-                                t1074 = (int)(t1069);
-                                t1076 = (int)((il2c_vc5_s01058950*)((t1067 + (int)(288))))->s11();
-                                t24 = (float)((float)*(float*)((char*)(t1076)) - (float)*(float*)((char*)(t1074)));
-                                t25 = (float)((float)*(float*)((char*)(t1076) + 4) - (float)*(float*)((char*)(t1074) + 4));
-                                t26 = (float)((float)*(float*)((char*)(t1076) + 8) - (float)*(float*)((char*)(t1074) + 8));
-                                t32 = (double)sqrt((double)(((t24 * t24) + ((t25 * t25) + (t26 * t26)))));
-                                v_l68 = (float)(t32);
-                                if (v_l84 > (float)(t32)) {
-                                    t1079 = (float)(v_l68);
-                                    t1080 = (int)(&v_l80);
-                                    v_l84 = (float)(t1079);
-                                    ((C_00b5f950_s01058950*)(t1080))->FUN_00b5f950((unsigned int)(t1067));
-                                }
-                                t1007 = (int)(t1007 + (int)1);
-                                if (t1007 >= t1063) {
-                                    break;
-                                }
-                                t1058 = (int)(v_l76);
-                                t1064 = (int)(v_l72);
-                            }
-                            t1084 = (int)(v_l80);
-                            if (t1084 != (int)0) {
-                                t1085 = (int)(0);
-                                (*(int*)&v_l60[11]) = (int)(t1085);
-                                int v_l64 = (int)(vtbl_UI_BehaviorMessage);
-                                t1086 = (int)(0);
-                                t1087 = (int)(&v_l60);
-                                t1088 = (int)_InterlockedExchange((long volatile*)(t1087), (long)(t1086));
-                                v_l64 = (int)(vtbl_SlotMessage);
-                                (*(int*)&v_l60[13]) = (int)(t1085);
-                                (*(int*)&v_l60[11]) = (int)(51027995);
-                                (*(int*)&v_l60[1]) = (int)(t1084);
-                                (*(int*)&v_l60[3]) = (int)((-65536));
-                                (*(int*)&v_l60[5]) = (int)(t1085);
-                                (*(int*)&v_l60[7]) = (int)((-1));
-                                t1089 = (int)::EA::Messaging::GetServer();
-                                t1094 = (int)(&v_l64);
-                                t1095 = (int)((*(int*)&v_l60[11]));
-                                t1096 = (int)(t1089);
-                                ((il2c_vc6_s01058950*)(t1096))->s5((int)(t1095), (int)(t1094), (int)(t1085));
-                                t1100 = (int)(&v_l64);
-                                ((::SlotMessage*)(t1100))->Destruct();
-                                t1106 = (int)(t1084);
-                                ((il2c_vc7_s01058950*)(t1106))->s1();
-                            }
-                        }
-                    }
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+
+// @ 0x01058950
+bool __cdecl FUN_01058950(cSpaceToolData* pTool, const Vector3& position, int a3, int a4)
+{
+    cSpatialObject* const target = pTool->mpOwnerObject->FUN_006e87e0();
+    if (target) {
+        cArtifact* const artifact = (cArtifact*)target->Cast(0x2dd8c33);
+        if (artifact && artifact->byte65e && artifact->mSub5d0.GetID() != 0x114242e6
+            && (artifact->field658 == 4 || artifact->field658 == 7)) {
+            // Beam the artifact up.
+            SP::BehaviorManager()->v38(&artifact->mSub5d0);
+            artifact->field224 = 4;
+            artifact->mSub5d0.v0c(gAbductBehaviorId, pTool->mpOwnerObject ? &pTool->mpOwnerObject->field11c : 0, 0);
+            pTool->mInteractionRef = artifact->mSub5d0.v20();
+
+            // The nearest community takes it as an attack.
+            float nearestDistance = 3.402823466e+38f;   // FLT_MAX
+            EA::AutoRefCount<City_01058950> nearest;
+            const CityList_01058950& communities = *((GetCityListFn_01058950)FUN_00ace2c0)(SP::NounManager());
+            const int count = communities.size();
+            for (int i = 0; i < count; ++i) {
+                City_01058950* const community = communities.mpBegin[i];
+                const Vector3& artifactPosition = ((SpatialPart_01058950*)((uint8_t*)artifact + 0x34))->GetPosition();
+                const float distance = Distance_01058950(community->mSpatial.GetPosition(), artifactPosition);
+                if (nearestDistance > distance) {
+                    nearestDistance = distance;
+                    nearest = community;
                 }
+            }
+            if (nearest.get()) {
+                Message_01058950 message;
+                message.mMessageID = 0x30aa01b;   // SP::cCommunity::kUnderAttack
+                message.mData[0].mpData = nearest.get();
+                message.mData[1].mValue = 0xffff0000;
+                message.mData[2].mValue = 0;
+                message.mData[3].mInt = -1;
+                ((cMessageServer*)::EA::Messaging::GetServer())->MessageSend(message.mMessageID, (MessageInterface_01058950*)&message, 0);
             }
         }
     }
-    t1113 = (int)(*(int*)((char*)((int)(a4)) + 292));
-    if (t1113 != (int)0) {
-        ((S_00cb5bb0*)(t1113))->f();
-    }
-    t1119 = true;
-    return (bool)(t1119);
+    if (pTool->mpOwnerObject)
+        ((S_00cb5bb0*)pTool->mpOwnerObject)->f();
+    return true;
 }
 
 // @ 0x01058b60

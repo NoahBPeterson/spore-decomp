@@ -220,3 +220,9 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Update_AnimationTarget@SP@@YA_NPAUAnimationTarget_s00c19ee0@@@Z  00c19ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?PostDataLoad@cSPCreatureBase_s00c2_2010@@QAE_NI@Z  00c22470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?InitCreatureBaseAttributes@Simulator@@YAXXZ  01335000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?CreateBodyEffect@CreatureBase@@QAE_NHPAX0I@Z  00c11f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?PlayAnimation@CreatureBase@@QAEHI_NH@Z  00c12190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c133d0@@YIXPAUCCreature@@PAXMPAUcSPVector3@@_N@Z  00c133d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?DoHitGround@CreatureBase_s00c1_4350@@QAEXXZ  00c14cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?QueryCreatureBodyParts@@YAIPAUcSPCreatureBase_s00c1_7350@@HPAII@Z  00c17420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?e8d0@CCM_s00c0_ddb0@@QAEDHH@Z  00c0e8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -7,13 +7,15 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWinControls/IWinScrollbar.h"
+#include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/MultiHeapObject.h"
+#include "EA/UTFWin/RenderContext.h"
 #include <stddef.h>
 #include <math.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 struct IRenderMode;
-struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+struct RenderCtx {  // EA::UTFWin::RenderContext, defined in UTFSpore_Win32/Render.cpp
     struct Batch2D* Begin2D(IRenderMode* mode);  // 0x0095bc10
     void End2D();  // 0x0095bb20
 };
@@ -47,41 +49,6 @@ struct intrusive_list_node_s0099_13d0 {
 namespace EA {
 namespace UTFWin {
 struct RectF { float left, top, right, bottom; };
-}
-}
-namespace EA {
-namespace UTFWin {
-}} struct Batch2D; namespace EA { namespace UTFWin { using ::Batch2D;
-struct RenderCtx;
-}
-}
-namespace EA {
-namespace UTFWin {
-}} struct Batch2D {
-virtual void b0();
-virtual void b1(int idx);
-virtual void b2();
-virtual void b3();
-virtual void b4();
-virtual void b5(float* colors);
-virtual void b6();
-virtual void b7();
-virtual void b8();
-virtual void b9();
-virtual void b10();
-virtual void b11();
-virtual void b12();
-    virtual void b13(float a, float b, float c, float d, float e);   // +0x1c
-    virtual void b14(float a, float b, float c, float d);           // +0x38
-}; namespace EA { namespace UTFWin { 
-}
-}
-namespace EA {
-namespace UTFWin {
-}
-}
-namespace EA {
-namespace UTFWin {
 }
 }
 namespace EA {
@@ -152,12 +119,14 @@ namespace UTFWinControls {
 class WatchGraph { public:
     void* mpVtbl;                                               // +0x0
     IWindow mWindow;                                            // +0x4
-    unsigned int pad0[0x81];                                    // +0x8 .. 0x20c
+    unsigned int mWindowData1[0x24];                            // +0x8 (the rest of EA::UTFWin::Window)
+    EA::RectT<float> mArea;                                     // +0x98
+    unsigned int mWindowData2[0x59];                            // +0xa8 .. 0x20c
     eastl::intrusive_list_node_s0099_13d0 mChannels;                       // +0x20c
     float mSample0;                                             // +0x214
-    float mSample1;                                             // +0x218
-    bool mbAutoScale;                                           // +0x21c
-    bool mbClip;                                                // +0x21d
+    float mMaxValue;                                             // +0x218
+    bool mbClip;                                           // +0x21c
+    bool mbStacked;                                                // +0x21d
     unsigned char pad1[2];                                      // +0x21e .. 0x220
     unsigned int mHistorySize;                                  // +0x220
     unsigned int mHistoryCount;                                 // +0x224
@@ -166,7 +135,7 @@ class WatchGraph { public:
     void Clear();                                               // 0x00991f90
     void SetHistorySize(unsigned int n);                        // 0x00992080
     void OnAreaChanged(EA::UTFWin::RectF* r);                   // 0x00992140
-    bool OnRebuild(void* ctx);                                  // 0x00992180
+    bool OnRebuild(EA::UTFWin::RenderContext& context);         // 0x00992180
 };
 }
 }
@@ -205,9 +174,9 @@ EA::UTFWinControls::WatchGraph::WatchGraph()
     anchor->mpPrev = anchor;
     anchor->mpNext = anchor;
     mSample0 = 0.0f;
-    mSample1 = 0.0f;
-    mbAutoScale = false;
-    mbClip = true;
+    mMaxValue = 0.0f;
+    mbClip = false;
+    mbStacked = true;
     mHistorySize = 0;
     mHistoryCount = 0;
     ((WindowLayout*)((char*)this + 4))->WindowLayout::SetFlag(0x10, true);
@@ -246,67 +215,82 @@ void EA::UTFWinControls::WatchGraph::OnAreaChanged(EA::UTFWin::RectF* r)
     SetHistorySize((unsigned int)v);
 }
 
+// One graphed value: a ring of samples and the colour of its bars.
+struct GraphChannelBase {
+    virtual ~GraphChannelBase();
+    virtual double Sample();
+};
+struct GraphChannel : GraphChannelBase, eastl::intrusive_list_node_s0099_13d0 {
+    int mFieldC;                                    // +0x0c
+    unsigned int mColor;                            // +0x10
+    float* mpHistory;                               // +0x14
+};
+struct GraphChannelIterator {
+    GraphChannel* mpChannel;
+    explicit GraphChannelIterator(eastl::intrusive_list_node_s0099_13d0* node) : mpChannel(static_cast<GraphChannel*>(node)) {}
+};
+struct GraphChannelList : eastl::intrusive_list_node_s0099_13d0 {
+    GraphChannelIterator begin() { return GraphChannelIterator(mpNext); }
+    GraphChannelIterator end() { return GraphChannelIterator(this); }
+};
+
 // @ 0x00992180
-bool EA::UTFWinControls::WatchGraph::OnRebuild(void* ctx)
+bool EA::UTFWinControls::WatchGraph::OnRebuild(EA::UTFWin::RenderContext& context)
 {
-    EA::UTFWin::RenderCtx* pCtx = (EA::UTFWin::RenderCtx*)ctx;
-    EA::UTFWin::Batch2D* b = ((::RenderCtx*)pCtx)->Begin2D(0);
-    float w = *(float*)((char*)this + 0xa0) - *(float*)((char*)this + 0x98);
-    float h = *(float*)((char*)this + 0xa4) - *(float*)((char*)this + 0x9c);
-    b->b1(0x563d517f);
-    b->b14(0.0f, 0.0f, w, h);
-    b->b1(0x6e8a9dc4);
-    b->b13(0.0f, 0.0f, w, h, 2.0f);
-    float gap = (h - 2.0f) - 2.0f;
+    RenderCtx& renderer = reinterpret_cast<RenderCtx&>(context);
+    EA::UTFWin::Draw2D& draw = *reinterpret_cast<EA::UTFWin::Draw2D*>(renderer.Begin2D(0));
+    draw.SetColor(0x563d517f);
+    draw.Fill(0.0f, 0.0f, mArea.mRight - mArea.mLeft, mArea.mBottom - mArea.mTop);
+    draw.SetColor(0x6e8a9dc4);
+    draw.DrawRectangle(0.0f, 0.0f, mArea.mRight - mArea.mLeft, mArea.mBottom - mArea.mTop, 2.0f);
+
+    float range = mMaxValue;
+    float height = mArea.mBottom - mArea.mTop - 2.0f;
     float scale;
-    float absSample1 = (float)fabs((double)*(float*)((char*)this + 0x218));
-    if (absSample1 > g_13f18d4)
-        scale = gap / *(float*)((char*)this + 0x218);
-    else
+    if (fabsf(range) < 1e-07f)
         scale = 1.0f;
-    float z = 0.0f;
-    (void)z;
-    unsigned int n = *(unsigned int*)((char*)this + 0x220);
-    if ((int)(n - 4) > 0) {
-        int total = (int)(n - 4);
-        for (int i = 0; i < total; ++i) {
-            unsigned int idx = (*(unsigned int*)((char*)this + 0x224) - (unsigned int)i) - 1;
-            if ((int)idx < 0)
-                idx += n;
-            float top = h;
-            float bot = h;
-            eastl::intrusive_list_node_s0099_13d0* anchor = (eastl::intrusive_list_node_s0099_13d0*)((char*)this + 0x20c);
-            eastl::intrusive_list_node_s0099_13d0* it = anchor->mpNext;
-            while (it != anchor) {
-                float* hist = *(float**)((char*)it + 0x14);
-                float v = (float)iat_floor((double)(hist[idx] * scale + 0.5f));
-                if (v > 0.0f) {
-                    float y = top - v;
-                    bot = y;
-                    top = y;
-                } else if (v < 0.0f) {
-                    top = top - v;
-                    bot = top;
-                }
-                if (*(char*)((char*)this + 0x21c) != 0) {
-                    if (2.0f > bot)
-                        bot = 2.0f;
-                    if (top > h)
-                        top = h;
-                }
-                if (bot < top) {
-                    b->b1(*(int*)((char*)it + 0x10));
-                    b->b14(h, v, v + 1.0f, top);
-                }
-                if (*(char*)((char*)this + 0x21d) == 0) {
-                    top = h;
-                    bot = h;
-                }
-                it = it->mpNext;
+    else
+        scale = (height - 2.0f) / range;
+    for (int i = 0; i < (int)mHistorySize - 4; ++i) {
+        float x = (float)(i + 2);
+        int index = (int)mHistoryCount - i - 1;
+        if (index < 0)
+            index += mHistorySize;
+        float below = height;
+        float above = height;
+        for (GraphChannel* it = static_cast<GraphChannelList&>(mChannels).begin().mpChannel;
+             it != static_cast<GraphChannelList&>(mChannels).end().mpChannel;
+             it = static_cast<GraphChannel*>(it->mpNext)) {
+            float value = floorf(it->mpHistory[index] * scale + 0.5f);
+            float top, bottom;
+            if (value > 0.0f) {
+                bottom = above;
+                above -= value;
+                top = above;
+            } else if (value < 0.0f) {
+                top = below;
+                bottom = below - value;
+                below = bottom;
+            } else {
+                continue;
+            }
+            if (mbClip) {
+                if (top < 2.0f)
+                    top = 2.0f;
+                if (bottom > height)
+                    bottom = height;
+            }
+            if (bottom > top) {
+                draw.SetColor(it->mColor);
+                draw.Fill(x, top, x + 1.0f, bottom);
+            }
+            if (!mbStacked) {
+                below = height;
+                above = height;
             }
         }
     }
-    ((RenderCtx*)pCtx)->End2D();
+    renderer.End2D();
     return true;
 }
 

@@ -3437,8 +3437,8 @@ bool Parser2::ParsePaddingEdge(PropertyList2* pList, int edge)
 // @ 0x008f6ad0
 bool Parser2::ParseBackgroundPosition(PropertyList2* pList)
 {
-    Length2 x;
-    Length2 y;
+    Length2 x(0.0f, 0);
+    Length2 y(0.0f, 0);
     if (MatchLength(&x)) {
         pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2840), x));
         if (MatchLength(&y))
@@ -3446,34 +3446,31 @@ bool Parser2::ParseBackgroundPosition(PropertyList2* pList)
         return true;
     }
     bool bFound = false;
-    x = Length2(0.0f, 13);
-    y = Length2(0.0f, 13);
+    x.mUnits = y.mUnits = 13;
     for (int i = 0; i < 2; i++) {
-        bool bHandled = false;
-        if (mToken == 3) {
-            if (wcscmp(L"left", mReader.mMatchText.mpBegin) == 0) {
-                Advance();
-                x = Length2(0.0f, 9);
-                bHandled = true;
-            } else if (wcscmp(L"right", mReader.mMatchText.mpBegin) == 0) {
-                Advance();
-                x = Length2(100.0f, 9);
-                bHandled = true;
+        if (MatchIdent(L"left")) {
+            x.mValue = 0.0f;
+            x.mUnits = 9;
+        } else if (MatchIdent(L"right")) {
+            x.mValue = 100.0f;
+            x.mUnits = 9;
+        } else if (MatchKeyword(L"top")) {
+            y.mValue = 0.0f;
+            y.mUnits = 9;
+        } else if (MatchKeyword(L"bottom")) {
+            y.mValue = 100.0f;
+            y.mUnits = 9;
+        } else if (MatchKeyword(L"center")) {
+            if (x.mUnits == 13) {
+                x.mValue = 50.0f;
+                x.mUnits = 9;
             }
-        }
-        if (!bHandled) {
-            if (MatchKeyword(L"top")) {
-                y = Length2(0.0f, 9);
-            } else if (MatchKeyword(L"bottom")) {
-                y = Length2(100.0f, 9);
-            } else if (MatchKeyword(L"center")) {
-                if (x.mUnits == 13)
-                    x = Length2(50.0f, 9);
-                if (y.mUnits == 13)
-                    y = Length2(50.0f, 9);
-            } else {
-                break;
+            if (y.mUnits == 13) {
+                y.mValue = 50.0f;
+                y.mUnits = 9;
             }
+        } else {
+            break;
         }
         bFound = true;
         while (mToken == 2) {

@@ -19,6 +19,7 @@ extern "C" char g_147f198[];
 #include "game/types.h"
 #include "EA/Messaging/Server.h"
 #include "SP/cString.h"
+#include "SP/EastlStringStandIns.h"
 #include "cSPUILayoutManager.h"
 #include "cSPUILayout.h"
 #include <intrin.h>
@@ -27,6 +28,7 @@ extern "C" char g_147f198[];
 #include "SP/cPropertyList.h"
 #include "SP/cTelemetry.h"
 #include "SP/Accessor.h"
+#include "SP/cIAppStateManager.h"
 #include "Spui/cSPUICursorManager.h"
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/cUIHints.h"
@@ -641,19 +643,12 @@ struct BanContent {
     void __thiscall AddRow(int id, const wchar_t* name, const wchar_t* text); // 0x00e03e50
     void __thiscall Reactivate();               // 0x00e02e80 (external)
 };
-struct Stopwatch {
-    long long mTicks;     // +0x00
-    int       miPad08;    // +0x08
-    int       miPad0C;    // +0x0c
-    int       miPad10;    // +0x10
-    float     mfScale;    // +0x14
-};
 struct CivPauseUI {
     int       miPad00[9];  // +0x00
     int       miState;     // +0x24
-    Stopwatch mStop1;      // +0x28
-    Stopwatch mStop2;      // +0x40
-    int       miHandler;   // +0x58
+    EA::Stopwatch mSaveTimer;   // +0x28, runs while a save is asked for
+    EA::Stopwatch mQuitTimer;   // +0x40, runs while leaving the game is asked for
+    int       miHandler;   // +0x58, the cursor to put back
 
     void __thiscall Pause();                  // 0x00e033d0
     bool __thiscall OnMessage(int id, int arg); // 0x00e03a90
@@ -2332,62 +2327,58 @@ char UIThing::FUN_00e02f00(int a, void* msg)
     return 0;
 }
 
+typedef eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80> PlanetNameString;
+struct AvatarNameObj_s00ec_dba0 { unsigned int* GetName(); };   // 0x00ecdba0, defined in SPEditors/SmallFunctions.cpp
+namespace s00b28da0 { uint8_t __fastcall FUN_00b294c0(void* self, void* dummy, const void* name, uint8_t flag); }   // SPGonzago/_at_00b20000.cpp
+extern "C" char g_15a4818[];   // 0x015a4818
+extern "C" char g_15a4824[];   // 0x015a4824
+static __forceinline float GetElapsedMilliseconds(const EA::Stopwatch& timer)
+{
+    return (float)timer.GetElapsedTimeCycles() * timer.mfStopwatchCyclesToUnitsCoefficient;
+}
+static __forceinline void ReleasePauseGate()
+{
+    if (gGlobalOptionsPaused) {
+        SP::cGameTimeManager* const manager = SP::GameTimeManager();
+        manager->DecPauseGate(0x4bf38a7);
+    }
+    gGlobalOptionsPaused = false;
+}
+
 // @ 0x00e033d0
+// Once the "please wait" window has been up for 1.5 seconds: saves the game, or quits it.
 void CivPauseUI::Pause()
 {
-    if (this->mStop1.mTicks != 0) {
-        long long t = ((TC_LL)0x0093a3a0)(&this->mStop1);
-        if (1500.0f < (float)t * this->mStop1.mfScale) {
-            if (gGlobalOptionsPaused)
-                GameTime_Dec(0x4bf38a7);
-            gGlobalOptionsPaused = false;
-            ((TC_V)0x0093a2e0)(&this->mStop1);
+    if (mSaveTimer.mnStartTime != 0 && GetElapsedMilliseconds(mSaveTimer) > 1500.0f) {
+        ReleasePauseGate();
+        mSaveTimer.Stop();
+        SP::CursorManager()->FindGlobal(miHandler);
 
-            SP::CursorManager()->FindGlobal(this->miHandler);
-
-            void* gd = (void*)((TC_I)0x00b294c0)(SP::GamePersistenceManager());
-            if (gd != 0) {
-                void* home = FUN_01021370();
-                const wchar_t* name = (const wchar_t*)((TC_P)0x00ecdba0)(home);
-                wstring tmp;
-                ((cWString*)&tmp)->RangeInitialize(name);
-                void* a = StatusDisplay();
-                void* b = ((TFnP)VT(a, 0x20))(a);
-                ((TFnVII)VT(b, 0x34))(b, 0, 0);
-                FUN_00809db0((void*)0x015a4878, (void*)0x015a4818);
-                if ((((unsigned)((char*)tmp.mpCap - (char*)tmp.mpBegin)) & 0xfffffffe) > 2 &&
-                    tmp.mpBegin != 0)
-                    operator delete[](tmp.mpBegin);
-            } else {
-                this->miState = 5;
-                FUN_00809db0((void*)0x015a4878, (void*)0x015a4824);
-            }
+        if (((bool (__thiscall*)(void*, const wchar_t*, int))&s00b28da0::FUN_00b294c0)(SP::GamePersistenceManager(), 0, 1)) {
+            PlanetNameString name(*(const PlanetNameString*)((AvatarNameObj_s00ec_dba0*)FUN_01021370())->GetName());
+            void* display = StatusDisplay();
+            void* translator = ((TFnP)VT(display, 0x20))(display);
+            ((void (__thiscall*)(void*, const wchar_t*, int))VT(translator, 0x34))(translator, name.c_str(), 0);
+            FUN_00809db0(&g_15a4878, g_15a4818);
+        } else {
+            miState = 5;
+            FUN_00809db0(&g_15a4878, g_15a4824);
         }
     }
 
-    if (this->mStop2.mTicks != 0) {
-        long long t = ((TC_LL)0x0093a3a0)(&this->mStop2);
-        if (1500.0f < (float)t * this->mStop2.mfScale) {
-            if (gGlobalOptionsPaused)
-                GameTime_Dec(0x4bf38a7);
-            gGlobalOptionsPaused = false;
-            ((TC_V)0x0093a2e0)(&this->mStop2);
-
-            void* a = SP::StateManager();
-            ((TFnV)VT(a, 0x40))(a);
-
-            if (this->miState == 9) {
-                void* cheat = SP::CheatManager();
-                ((TFnVI)VT(cheat, 0x20))(cheat, (int)0x014137f8);   // "quit"
-            }
-            this->miState = 0;
+    if (mQuitTimer.mnStartTime != 0 && GetElapsedMilliseconds(mQuitTimer) > 1500.0f) {
+        ReleasePauseGate();
+        mQuitTimer.Stop();
+        SP::StateManager()->ResetToDefaultState();
+        if (miState == 9) {
+            void* cheats = SP::CheatManager();
+            ((void (__thiscall*)(void*, const char*))VT(cheats, 0x20))(cheats, "quit");
         }
+        miState = 0;
     }
 
-    if (this->mStop1.mTicks != 0 || this->mStop2.mTicks != 0) {
-        void* ms = SP::MessageServer();
-        ((TFnVIIII)VT(ms, 0x18))(ms, 0x685d440, 0, 0, 0);
-    }
+    if (mSaveTimer.mnStartTime != 0 || mQuitTimer.mnStartTime != 0)
+        SP::MessageServer()->MessagePost(0x685d440, 0, 0, 0);
 }
 
 // @ 0x00e03590

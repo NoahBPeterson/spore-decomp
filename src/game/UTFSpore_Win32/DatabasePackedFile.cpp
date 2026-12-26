@@ -1264,70 +1264,71 @@ bool EA::ResourceMan::DatabasePackedFile::Open(int access, int mode, bool autoOp
 {
     if (mnAccessFlags != 0)
         return false;
-    bool r = false;
+    bool bResult = false;
     if (mpMemoryLocation) {
-        if ((access & 3) == 1 && (mode == 3 || mode == 6) &&
-            ReadHeaders()) {
+        if ((access & 3) == 1 && (mode == 3 || mode == 6) && ReadHeaders()) {
+            bResult = true;
             mnAccessFlags = access;
-            return true;
+        } else {
+            bResult = false;
         }
-        return false;
-    }
-    if (autoOpen) {
+    } else if (autoOpen) {
         mnAutoOpenAccessFlags = access;
-        return true;
-    }
-    if (!mbInitialized)
-        return false;
-    {
-        EA::IO::IStream* s = mpStream.mpObject;
-        int flags = (access & 2) ? 3 : 1;
-        mnAccessFlags = flags;
-        if (s) {
-            if ((s->GetAccessFlags() & flags) != flags) {
+        bResult = true;
+    } else if (mbInitialized) {
+        if (access & 2)
+            mnAccessFlags = 3;
+        else
+            mnAccessFlags = 1;
+        if (mpStream.mpObject) {
+            bResult = (mpStream.mpObject->GetAccessFlags() & mnAccessFlags) == mnAccessFlags;
+            if (!bResult)
                 mnAccessFlags = 0;
-                return false;
-            }
         } else {
             if (access & 2) {
-                if (mode == 6) mode = 4;
+                if (mode == 6)
+                    mode = 4;
             } else {
-                if (mode == 6) mode = 3;
+                if (mode == 6)
+                    mode = 3;
             }
-            (&mFile)->SetPath(mPath.mpBegin);
-            if (!(&mFile)->Open(mnAccessFlags, mode, 1, 2)) {
+            mFile.SetPath(mPath.mpBegin);
+            if (mFile.Open(mnAccessFlags, mode, 1, 2)) {
+                mpStream = &mFile;
+                bResult = true;
+            } else {
                 mnAccessFlags = 0;
-                return false;
             }
-            mpStream.mpObject = (EA::IO::IStream*)&mFile;
         }
-        if (InternalGetSize() != 0) {
-            r = ReadHeaders();
-            if (r)
-                return true;
-            mpIndex->Clear();
-            if (mbEnableWriteOnCorruptFiles && (mnAccessFlags & 2)) {
-                r = WriteEmptyHeaderRecord();
-                if (r) {
-                    InitializeHoleTable();
-                    mbIndexHasChanged = true;
-                    return true;
+        if (bResult) {
+            if (InternalGetSize() == 0) {
+                if (mnAccessFlags & 2)
+                    bResult = WriteEmptyHeaderRecord();
+                else
+                    bResult = false;
+            } else {
+                bResult = true;
+            }
+            if (bResult) {
+                bResult = ReadHeaders();
+                if (!bResult) {
+                    mpIndex->Clear();
+                    if (mbEnableWriteOnCorruptFiles && (mnAccessFlags & 2)) {
+                        bResult = WriteEmptyHeaderRecord();
+                        if (bResult) {
+                            InitializeHoleTable();
+                            mbIndexHasChanged = true;
+                        }
+                    }
                 }
             }
-        } else {
-            if (!(mnAccessFlags & 2)) {
-                r = false;
-            } else {
-                r = WriteEmptyHeaderRecord();
-                if (r)
-                    return true;
-            }
+            if (!bResult)
+                InternalClose();
+            if (!bResult)
+                mnAccessFlags = 0;
         }
     }
-    InternalClose();
-    if (!r)
-        mnAccessFlags = 0;
-    return r;
+    return bResult;
 }
 
 // @ 0x008d8b30

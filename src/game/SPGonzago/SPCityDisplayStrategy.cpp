@@ -76,6 +76,7 @@ struct cGameData_s00ca_3030 { void FUN_00ca3350(char enable); };  // 0x00ca3350
 struct TimerOwner { TimerOwner* Ctor(); void Dtor(); };  // 0x00af14b0 / 0x00af1430, SPGonzago/_at_00af0000.cpp
 struct SubObject_b146a0 { void FUN_00b146a0_s00b146a0(float* arg1, bool arg2, int arg3); };  // 0x00b146a0
 struct C_00c9e870 { void Set(int a0); };  // 0x00c9e870
+struct S_s00bf_c5e0 { void FUN_00bfc5e0(bool a0); };  // 0x00bfc5e0
 struct Object71d0;
 extern "C" void* __fastcall FUN_00ca71d0(Object71d0* self) throw(...);  // 0x00ca71d0
 struct IWindow;
@@ -312,16 +313,6 @@ struct CIcon {
 struct CSPUILayout {
     void* FindWindowByID(u32 id, int); // 0x008105b0
     void  Shutdown(uint);              // 0x00811ad0
-};
-struct Sub34 {
-    void* mpVtbl;            // +0x00
-    char  pad04[0x2c - 4];
-};
-struct MapValue {
-    char  pad00[0x34];
-    Sub34 mSub34;            // +0x34 : embedded, first word is a vtable
-    char  pad6c[0x4a8];      // to +0x508
-    void* mField508;         // +0x508
 };
 inline void CIcon::Refresh() { PosseSetFrameCallbackA((IWindow*)this); }
 inline void CIcon::RefreshAlt() { PosseSetFrameCallbackB((IWindow*)this); }
@@ -1794,96 +1785,127 @@ void Simulator::cCityDisplayStrategy::ShutdownAll()
     }
 }
 
+// The parts of a vehicle that HandleMessage reads.
+struct VehicleSpatial_s00ce9920 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual float* GetPosition();                    // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c();
+    virtual bool GetIsSelected();                    // +0x50
+};
+struct Vehicle_s00ce9920 {
+    char                     pad00[0x34];
+    VehicleSpatial_s00ce9920 mSpatial;               // +0x34
+    char                     pad38[0x508 - 0x38];
+    S_s00bf_c5e0             mCombatant;             // +0x508
+};
+struct PosseMessage {
+    char  pad00[8];
+    void* mpWindow;                                  // +0x08, the posse or the item it is about
+    int   pad0c;
+    u32   mState;                                    // +0x10, 1 selected, 2 highlighted
+};
+struct TerrainCursor_s00ce9920 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4();
+    virtual void vc8();
+};
+struct PosseNodeIterator {                           // eastl::rbtree_iterator
+    typedef Simulator::VehiclePosseMap::Node Node;
+    Node* mpNode;
+    PosseNodeIterator(eastl::rbtree_node_base* node) : mpNode((Node*)node) {}
+    Node* operator->() const { return mpNode; }
+    PosseNodeIterator& operator++() { mpNode = (Node*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    bool operator!=(const PosseNodeIterator& x) const { return mpNode != x.mpNode; }
+};
+
 // @ 0x00ce9920
-int Simulator::cCityDisplayStrategy::HandleMessage(int msgID, void* msg)
+// The messages of the posse bars: an item was selected or highlighted, an item was double-clicked, a bar was entered.
+bool Simulator::cCityDisplayStrategy::HandleMessage(int msgID, void* msg)
 {
     // `this` is the EA::Messaging::IHandler subobject (see cCityDisplayStrategy::FromHandler)
-    cCityDisplayStrategy* self = FromHandler(this);
-    char* m = (char*)msg;
-    void* key = *(void**)(m + 8);
-    if (key == 0) return 1;
-
-    if (msgID == 0x3deb129) {
-        u8 bDone = 0;
-        int idx = 0;
-        VehiclePosseMap* map = self->mVehiclePosseMaps;
-        do {
-            if (bDone) return 1;
-            eastl::rbtree_node_base* end = &map->mAnchor;
-            VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)end->mpNodeLeft;
-            while (node != (void*)end && !bDone) {
-                if (node->mValue.second == key) {
-                    MapValue* vel = (MapValue*)node->mValue.first;
-                    u32 flags = *(u32*)(m + 0x10);
-                    void** vt = (void**)vel->mSub34.mpVtbl;
-                    u8 b = ((u8(__thiscall*)(void*))vt[0x50 / 4])(&vel->mSub34);
-                    u8 bNew = (u8)(flags & 1) != 0;
-                    if (bNew) b = (b == 0);
-                    bDone = bNew;
-                    ((cGameData_s00ca_3030*)vel)->FUN_00ca3350((char)bNew);
-                    ((SP::cCombatant*)(&vel->mField508))->SetIsHighlighting((u8)(flags & 2) != 0);
-                    ((C_00c9e870*)vel)->Set((int)flags);
-                    void* cur = SP_GetGameTerrainCursor();
-                    ((void(__thiscall*)(void*))(*(void**)(*(char**)cur + 0x74)))(cur);
-                    cur = SP_GetGameTerrainCursor();
-                    ((void(__thiscall*)(void*))(*(void**)(*(char**)cur + 0xc8)))(cur);
-                    if (b != 0) {
-                        ((::cSPUIGlobalUICiv*)self->mpGlobalCivUI)->SyncStanceWithSelection(-1);
+    cCityDisplayStrategy* const self = FromHandler(this);
+    PosseMessage* const message = (PosseMessage*)msg;
+    switch (msgID) {
+    case 0x3deb129: {
+        void* const item = message->mpWindow;
+        if (item) {
+            bool found = false;
+            for (int i = 0; i < 4 && !found; ++i) {
+                VehiclePosseMap& vehicles = self->mVehiclePosseMaps[i];
+                for (PosseNodeIterator it(vehicles.mAnchor.mpNodeLeft), end(&vehicles.mAnchor); it != end && !found; ++it) {
+                    if (item == it->mValue.second) {
+                        Vehicle_s00ce9920* const vehicle = (Vehicle_s00ce9920*)it->mValue.first;
+                        const u32 state = message->mState;
+                        found = true;
+                        bool changed;
+                        if (state & 1) {
+                            changed = !vehicle->mSpatial.GetIsSelected();
+                            ((cGameData_s00ca_3030*)vehicle)->FUN_00ca3350(true);
+                        } else {
+                            changed = vehicle->mSpatial.GetIsSelected();
+                            ((cGameData_s00ca_3030*)vehicle)->FUN_00ca3350(false);
+                        }
+                        if (state & 2)
+                            vehicle->mCombatant.FUN_00bfc5e0(true);
+                        else
+                            vehicle->mCombatant.FUN_00bfc5e0(false);
+                        ((C_00c9e870*)vehicle)->Set(state);
+                        ((TerrainCursor_s00ce9920*)SP_GetGameTerrainCursor())->v74();
+                        ((TerrainCursor_s00ce9920*)SP_GetGameTerrainCursor())->vc8();
+                        if (changed)
+                            ((::cSPUIGlobalUICiv*)self->mpGlobalCivUI)->SyncStanceWithSelection(-1);
+                        ((void (__thiscall*)(void*))&FUN_00cf74d0)(CivModeStrategy());
                     }
-                    CivModeStrategy();
-                    FUN_00cf74d0();
-                }
-                node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node);
-            }
-            idx++;
-            map++;
-        } while (idx < 4);
-        return 1;
-    }
-    if (msgID == 0x3deb12a) {
-        u8 bDone = 0;
-        int idx = 0;
-        VehiclePosseMap* map = self->mVehiclePosseMaps;
-        while (!bDone) {
-            eastl::rbtree_node_base* end = &map->mAnchor;
-            VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)end->mpNodeLeft;
-            for (; node != (void*)end; node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node)) {
-                if (node->mValue.second == key) {
-                    MapValue* vel = (MapValue*)node->mValue.first;
-                    bDone = 1;
-                    void* cam = SP::ActiveGameCamera();
-                    ((cTerrainCameraController_s00b1_0200*)cam)->FUN_00b10260();
-                    void** vt = (void**)vel->mSub34.mpVtbl;
-                    void* p = ((void*(__thiscall*)(void*))vt[0x2c / 4])(&vel->mSub34);
-                    void* cam2 = SP::ActiveGameCamera();
-                    ((SubObject_b146a0*)cam2)->FUN_00b146a0_s00b146a0((float*)p, true, 1);
-                    void* civ = CivModeStrategy();
-                    ((SP::cCivModeStrategy*)civ)->SetCameraTrackObject(0);
                 }
             }
-            idx++;
-            map++;
-            if (idx >= 4) return 1;
         }
-        return 1;
+        break;
     }
-    if (msgID == 0x61ed580 && key != 0) {
-        cSPUIPosse** posses = self->mPosses;
-        int n = 4;
-        do {
-            cSPUIPosse* p = *posses;
-            if (p != 0) {
-                if (p == key && p->ItemCount() != p->GetAudioCount()) {
-                    ((CIcon*)p)->RefreshAlt();
-                } else {
-                    ((CIcon*)p)->Refresh();
+    case 0x3deb12a: {
+        void* const item = message->mpWindow;
+        if (item) {
+            bool found = false;
+            for (int i = 0; i < 4 && !found; ++i) {
+                VehiclePosseMap& vehicles = self->mVehiclePosseMaps[i];
+                for (PosseNodeIterator it(vehicles.mAnchor.mpNodeLeft), end(&vehicles.mAnchor); it != end; ++it) {
+                    if (item == it->mValue.second) {
+                        Vehicle_s00ce9920* const vehicle = (Vehicle_s00ce9920*)it->mValue.first;
+                        found = true;
+                        ((cTerrainCameraController_s00b1_0200*)SP::ActiveGameCamera())->FUN_00b10260();
+                        ((SubObject_b146a0*)SP::ActiveGameCamera())->FUN_00b146a0_s00b146a0(vehicle->mSpatial.GetPosition(), true, 1);
+                        ((SP::cCivModeStrategy*)CivModeStrategy())->SetCameraTrackObject(0);
+                    }
                 }
             }
-            posses++;
-        } while (--n);
-        return 1;
+        }
+        break;
     }
-    return 1;
+    case 0x61ed580: {
+        void* const posse = message->mpWindow;
+        if (posse) {
+            for (int i = 0; i < 4; ++i) {
+                if (self->mPosses[i]) {
+                    if (posse == self->mPosses[i] && self->mPosses[i]->GetAudioCount() != self->mPosses[i]->ItemCount())
+                        self->mPosses[i]->RefreshAlt();
+                    else
+                        self->mPosses[i]->Refresh();
+                }
+            }
+        }
+        break;
+    }
+    }
+    return true;
 }
 
 // The slice's eastl::map vehicle lookup, rebuilt on this file's real map/node types.

@@ -999,7 +999,7 @@ namespace SP {
 class cCreatureCamera_s00d2_5ac0 {
 public:
     void UpdateCamera(float dt);                    // 0x00d25ca0
-    void OnMouseMove(float f1, float f2, int i3);   // 0x00d25ac0
+    bool OnMouseMove(float x, float y, int state);  // 0x00d25ac0
     void FUN_00d25e00();                            // 0x00d25e00
     void UpdateAvatarAlpha();                       // 0x00d25e10
     void FUN_00d26030();                            // 0x00d26030
@@ -2307,46 +2307,46 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
 }
 }  // namespace SP
 
-// @ 0x00d25ac0
-void SP::cCreatureCamera_s00d2_5ac0::OnMouseMove(float f1, float f2, int i3)
+struct InputDevice {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void SetPosition(int x, int y, int flags);   // +0x18
+};
+struct InputSystem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual InputDevice* GetDevice(int kind, int index);  // +0x14
+};
+template <class V> static __forceinline void AddDistance(V& total, float x, float y)
 {
-    float savedKeys = mLocalInputState.mKeys7;
-    float savedMods = mLocalInputState.mModifiers;
+    total.x += fabsf(x);
+    total.y += fabsf(y);
+}
 
-    mLocalInputState.OnMouseWheel(f1, f2, i3);
-
-    if (mb314) {
-        mInputConst.x += (float)fabs(mLocalInputState.mKeys7 - savedKeys);
-        mInputConst.y += (float)fabs(mLocalInputState.mModifiers - savedMods);
-    }
+// @ 0x00d25ac0
+bool SP::cCreatureCamera_s00d2_5ac0::OnMouseMove(float x, float y, int state)
+{
+    const float oldX = mLocalInputState.mKeys7, oldY = mLocalInputState.mModifiers;
+    mLocalInputState.OnMouseWheel(x, y, state);
+    if (mb314)
+        AddDistance(mInputConst, mLocalInputState.mKeys7 - oldX, mLocalInputState.mModifiers - oldY);
 
     if (mbEnableInput && mb314) {
-        int cx, cy;
-        GetCursorPosition(&cx, &cy);
-
-        float dx = -((float)(cx - mLocalInputState.mMouseDownModifiers) * mMouseSensitivityX);
-        float dy =  ((float)(cy - mLocalInputState.mMouseWheelDelta)  * mMouseSensitivityY);
-
-        void* obj = (void*)FUN_008d3110();
-        void* sub = ((void*(__fastcall*)(void*, int, int))(*(void***)obj)[5])(obj, 2, 0);
-        ((void(__fastcall*)(void*, int, int, int))(*(void***)sub)[6])(
-            sub, mLocalInputState.mMouseDownModifiers, mLocalInputState.mMouseWheelDelta, 0);
+        // turn by how far the cursor went from where the button was pressed, then put it back there
+        int mouseX, mouseY;
+        GetCursorPosition(&mouseX, &mouseY);
+        const float turn = -((float)(mouseX - mLocalInputState.mMouseDownModifiers) * mMouseSensitivityX);
+        const float tilt = (float)(mouseY - mLocalInputState.mMouseWheelDelta) * mMouseSensitivityY;
+        ((InputSystem*)FUN_008d3110())->GetDevice(2, 0)->SetPosition(mLocalInputState.mMouseDownModifiers, mLocalInputState.mMouseWheelDelta, 0);
 
         if (mI1EC == 2) {
-            float ny = mF184 + dy;
-            FUN_00d21bc0(mF180 + dx, ny, mF188);
-            mF184 = ny;
-            return;
+            const float pitch = mF184 + tilt;
+            FUN_00d21bc0(mF180 + turn, pitch, mF188);
+            mF184 = pitch;
+        } else {
+            mF174 += turn;
+            mF178 = SseClamp(mF178 + tilt, mPitchLimits.x, mPitchLimits.y);
         }
-
-        mF174 += dx;
-        float v = mF178 + dy;
-        if (v < mPitchLimits.x)
-            v = mPitchLimits.x;
-        if (v > mPitchLimits.y)
-            v = mPitchLimits.y;
-        mF178 = v;
     }
+    return false;
 }
 
 // The camera's offset is an inlined vector subtraction whose result is assigned field by field, and the same statement

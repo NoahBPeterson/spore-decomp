@@ -90,7 +90,7 @@ class cCityDisplayStrategy : public cDisplayStrategy {
     void UpdateUI(int dummy);                   // 0x00ce9590
     void SetReticlesVisible(unsigned char visible);  // 0x00ce96b0
     void ShutdownAll();                         // 0x00ce97e0
-    int  HandleMessage(int msgID, void* msg);   // 0x00ce9920 (IHandler: `this` is the object + 0x38)
+    bool HandleMessage(int msgID, void* msg);   // 0x00ce9920 (IHandler: `this` is the object + 0x38)
     void SelectVehicle(void* vehicle, int bSetEnabled, int bEnabled);  // 0x00ce9b70
     void RefreshVehicleIcons(cGameData* vehicle);   // 0x00ce9c30
     void UpdateVehicleContinent(cGameData* vehicle); // 0x00ce9d30

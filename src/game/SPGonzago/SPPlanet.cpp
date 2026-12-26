@@ -2603,7 +2603,7 @@ struct RefVec {
     __forceinline void  growAt(void* where, unsigned n, void* value) { ((StarVec*)this)->FUN_00babb70(where, n, value); }    // 0xbabb70
     void** F05b40(void** pos, void** value);               // 0x00b05b40
     void*  F05d80(void* pos);                              // 0x00b05d80
-    void   F06d90(uint32_t n);                             // 0x00b06d90
+    void   ResizeRefs(uint32_t n);                             // 0x00b06d90
 };
 struct EffectVec {
     EffectRec* begin;   // +0
@@ -3598,7 +3598,7 @@ struct RefVec_s00b0_a590 {
     RefElem* mpBegin;   // +0x00
     RefElem* mpEnd;     // +0x04
     RefElem* mpCap;     // +0x08
-    void   F06d90(uint32_t n);                              // 0x00b06d90
+    void   ResizeRefs(uint32_t n);                              // 0x00b06d90
     void   insertSlow(RefElem* pos, const RefElem* value);  // 0x00aea5d0
     void   push_back(const RefElem& value) {
         if (mpEnd < mpCap) {
@@ -9287,7 +9287,7 @@ void BeamMgr2::UpdateState()
         state = 0;
     ((Mgr*)this)->RemoveAllNouns();
     if (state == 0) {
-        ((RefVec*)&items)->F06d90(gBeamItemReserve);
+        ((RefVec*)&items)->ResizeRefs(gBeamItemReserve);
         uint32_t n = items.size();
         for (; i < n; ++i) {
             if (items[i].mpObject == 0) {

@@ -12,6 +12,17 @@ struct allocator_s0060_b730;
 template <typename T, typename A> struct basic_string_s0060_b730 {  // defined in SPEditors/SPEncryption.cpp
     basic_string_s0060_b730& assign(const T* p, unsigned int n);  // 0x0060bcd0
 };
+class allocator_s0056_df80;
+template <class T, class A> class basic_string_s0056_df80 {  // instantiated in SPGonzago/SPCastingManager.cpp
+public:
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator;
+    __declspec(noalias) basic_string_s0056_df80(const basic_string_s0056_df80& x);  // 0x0056e2d0
+    ~basic_string_s0056_df80() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    const T* c_str() const { return mpBegin; }
+};
 }
 
 #endif

@@ -23,6 +23,10 @@ extern "C" char g_1499570[];
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "EA/Variant.h"
+#include "EA/RefCountVTemplate.h"
+#include "cSPVector3.h"
+#include <new>
+#include "sse_helpers.h"
 #include "SP/cPropertyList.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/cSPSimulatorSpaceGame.h"
@@ -350,8 +354,7 @@ struct cSPSpaceCombatTuning_s0102_97e0 {
     float GetLootThiefMoneyChance();         // 0x0102a180
     float GetLootDefenderMoneyChance();      // 0x0102a0e0
     float GetLootInterceptorMoneyChance();   // 0x0102a130
-    struct Position { float x, y, z; };
-    int   GetWeaponLevel(Position pos);  // 0x0102a360 (cSPSpaceCombatTuning::GetWeaponLevel)
+    int   GetWeaponLevel(cSPVector3 pos);  // 0x0102a360 (cSPSpaceCombatTuning::GetWeaponLevel)
     float GetUFOHealth(int type, int index);  // 0x0102a630 (cSPSpaceCombatTuning::GetUFOHealth)
     float GetTurretHealth(int index);  // 0x0102a780 (cSPSpaceCombatTuning::GetTurretHealth)
     float LootChanceA(int type);  // 0x0102a840 (cSPSpaceCombatTuning::LootChanceA)
@@ -685,7 +688,7 @@ float cSPSpaceCombatTuning_s0102_97e0::GetLootCityMaxMoneyDrop(int index)
 extern "C" double sqrt(double);
 
 // @ 0x0102a360
-int cSPSpaceCombatTuning_s0102_97e0::GetWeaponLevel(Position pos)
+int cSPSpaceCombatTuning_s0102_97e0::GetWeaponLevel(cSPVector3 pos)
 {
     int n = 0;
     float* arr = 0;
@@ -1290,86 +1293,144 @@ extern "C" void __cdecl FUN_0102b780(void* param_1, float* param_2) throw(...)
     ((CSlot38_s00bf_c470*)((char*)ufo + 0x508))->DoC470(1);
 }
 
-// @ 0x0102ba30
-extern "C" void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_t param_3, void* param_4) throw(...)
+// The money pile's record in the planet's object list (SP::cToolObjectData with its constructor inline, 0x2c bytes).
+struct LootObjectData_0102ba30 {
+    uint32_t mObjectType;         // +0x00
+    rw::math::fpu::Vector3Template<float, 0> mObjectPosition;   // +0x04
+    uint16_t mAmmo;               // +0x10
+    uint8_t mArtifactType;        // +0x12
+    float mHealth;                // +0x14
+    uint32_t mLootDropTimeS;      // +0x18
+    EA::ResourceMan::Key mKey;    // +0x1c
+    uint8_t mFlags;               // +0x28
+
+    LootObjectData_0102ba30(uint32_t objectType, const cSPVector3& position, uint16_t ammo, uint8_t artifactType)
+        : mFlags((1 << 3) | (1 << 5))   // kArtifact, kAbductable
+    {
+        mObjectType = objectType;
+        mObjectPosition = position;
+        mAmmo = ammo;
+        mArtifactType = artifactType;
+        mHealth = 0.0f;
+        mLootDropTimeS = 0;
+    }
+};
+struct LootObjectVector_0102ba30 {
+    S28* mpBegin;       // +0x00
+    S28* mpEnd;         // +0x04
+    S28* mpCapacity;    // +0x08
+    void push_back(const LootObjectData_0102ba30& value)
+    {
+        if (mpEnd < mpCapacity) {
+            S28* const slot = mpEnd;
+            mpEnd = (S28*)((char*)slot + sizeof(LootObjectData_0102ba30));
+            if (slot)
+                slot->FUN_00ac9200((S28*)&value);
+        } else {
+            ((Obj*)this)->F_b810((unsigned)mpEnd, (void*)&value);
+        }
+    }
+};
+struct LootPlanetRecord_0102ba30 {
+    char pad00[0x134];
+    LootObjectVector_0102ba30 mToolObjects;   // +0x134
+};
+struct LootArtifact_0102ba30 {
+    char pad00[0x34];
+    LocoPart_s00c4_21b0 mLocomotiveObject;    // +0x34
+    char pad35[0x224 - 0x35];
+    int mField224;                            // +0x224
+    char pad228[0x660 - 0x228];
+    float mField660;                          // +0x660
+};
+// The object that drops the loot: a political owner and a noun type.
+struct LootSource_0102ba30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual uint32_t GetNounID();             // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual int GetPoliticalID();             // +0x4c
+};
+struct __declspec(novtable) Locomotion_0102ba30 {
+    bool mbGoalChanged;                       // +0x04
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~Locomotion_0102ba30() {}
+    virtual void Execute(void* physicsData) = 0;
+};
+class cDropToGroundLocomotion_0102ba30 : public Locomotion_0102ba30, public EA::RefCountVTemplate<int> {
+public:
+    cDropToGroundLocomotion_0102ba30() : EA::RefCountVTemplate<int>(0), mField10(0) {}
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~cDropToGroundLocomotion_0102ba30();
+    virtual void Execute(void* physicsData);
+    int mField10;                             // +0x10
+};
+struct AudioSystem_0102ba30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual uint32_t v20();                   // +0x20
+};
+// Random in [lo, hi], clamped (inlined in the original)
+__forceinline double RandomRange_0102ba30(double lo, double hi)
 {
-    void* planetRec = SP::GetActivePlanetRecord();
-    int iVar4 = ((int(__thiscall*)(void*))VF(param_4, 0x4c))(param_4);
-    uint32_t uVar6 = 0;
-    bool have = false;
-    if (iVar4 != -1) {
-        Obj* sm = ((Obj* (*)(int))SP::StarManager)(iVar4);
-        Obj* emp = (Obj*)((::cStarManager_s00ba_8830*)sm)->GetEmpireByID(iVar4);
-        if (emp != 0) {
-            uVar6 = (uint32_t)cEmpireGetWeaponryLevel((cEmpire*)emp);
-            have = true;
-        }
+    double v = SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    if (v >= hi)
+        return hi;
+    if (lo > v)
+        return lo;
+    return v;
+}
+
+// @ 0x0102ba30
+extern "C" void __cdecl FUN_0102ba30(cSPVector3 position, LootSource_0102ba30* source) throw(...)
+{
+    LootPlanetRecord_0102ba30* const planet = (LootPlanetRecord_0102ba30*)SP::GetActivePlanetRecord();
+    cSPSpaceCombatTuning_s0102_97e0* const tuning = (cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510;
+
+    float minimum = 0.0f;
+    float maximum = 0.0f;
+
+    // The money depends on the owner's weapons, or on the place when the source has no empire.
+    cEmpire* empire = 0;
+    const int empireID = source->GetPoliticalID();
+    if (empireID != -1)
+        empire = (cEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireID);
+    int level;
+    if (empire)
+        level = cEmpireGetWeaponryLevel(empire);
+    else
+        level = tuning->GetWeaponLevel(*(cSPVector3*)((Obj*)FUN_01021240())->F_65e0());
+
+    switch (source->GetNounID()) {
+    case 0xb033b403:
+        minimum = tuning->GetLootMinMoneyDrop(level);
+        maximum = tuning->GetLootMaxMoneyDrop(level);
+        break;
+    case 0xee9b2232:
+        minimum = tuning->GetLootCityMinMoneyDrop(level);
+        maximum = tuning->GetLootCityMaxMoneyDrop(level);
+        break;
     }
-    if (!have) {
-        float* cities = ((Obj*)FUN_01021240())->F_65e0();
-        uVar6 = (uint32_t)((cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510)->GetWeaponLevel(*(cSPSpaceCombatTuning_s0102_97e0::Position*)cities);
-    }
-    int iVar4b = ((int(__thiscall*)(void*))VF(param_4, 0x38))(param_4);
-    float fMin = 0.0f;
-    float fMax = 0.0f;
-    if (iVar4b == (int)0xb033b403u) {
-        fMin = ((cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510)->GetLootMinMoneyDrop((int)uVar6);
-        fMax = ((cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510)->GetLootMaxMoneyDrop((int)uVar6);
-    } else if (iVar4b == (int)0xee9b2232u) {
-        fMin = ((cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510)->GetLootCityMinMoneyDrop((int)uVar6);
-        fMax = ((cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510)->GetLootCityMaxMoneyDrop((int)uVar6);
-    }
-    double rd = SP::sMathRandom.RandomDoubleUniform();
-    float res = (float)(rd * ((double)fMax - (double)fMin) + (double)fMin);
-    float val = fMax;
-    if (res < fMax) {
-        val = res;
-        if (res < fMin) {
-            val = fMin;
-        }
-    }
-    int count = (int)(val * 0.04f + 0.5f) * 0x19;
-    if (count > 0) {
-        uint8_t rbuf[0x2c] = {0};
-        *(uint32_t*)(rbuf + 0x00) = 0x2cb59744;
-        *(uint32_t*)(rbuf + 0x04) = param_1;
-        *(uint32_t*)(rbuf + 0x08) = param_2;
-        *(uint32_t*)(rbuf + 0x0c) = param_3;
-        *(uint16_t*)(rbuf + 0x10) = (uint16_t)count;
-        *(uint8_t*)(rbuf + 0x12) = 7;
-        Obj* gtm = (Obj*)SP::GameTimeManager();
-        uint64_t t = ((SP::cGameTimeManager*)gtm)->GetTimeAtStartOfFrame();
-        *(uint32_t*)(rbuf + 0x18) = FUN_011e0970((uint32_t)t, (uint32_t)(t >> 32), 1000, 0);
-        uint32_t uVar2 = *(uint32_t*)((char*)planetRec + 0x138);
-        if (uVar2 < *(uint32_t*)((char*)planetRec + 0x13c)) {
-            *(uint32_t*)((char*)planetRec + 0x138) = uVar2 + 0x2c;
-            if (uVar2 != 0) {
-                ((S28*)((char*)planetRec + 0x134))->FUN_00ac9200((S28*)rbuf);
-            }
-        } else {
-            ((Obj*)((char*)planetRec + 0x134))->F_b810(uVar2, rbuf);
-        }
-        Obj* avatar = (Obj*)((Obj*)SpaceGameGet())->F_b1fdb0();
-        int artifact = (int)((cSPSimPlanetHighLOD_s00ff_5d20*)avatar)->SpawnArtifact((cArtifactParams*)rbuf);
-        *(uint32_t*)(artifact + 0x224) = 4;
-        void* loco = operator new[](0x14, "Simulator/cDropToGroundLocomotion", 0, 0, 0, 0);
-        if (loco != 0) {
-            *(uint32_t*)((char*)loco + 8) = 0x13ec458;
-            *(uint32_t*)((char*)loco + 0xc) = 0;
-            *(uint32_t*)((char*)loco + 0) = 0x1499590;
-            *(uint32_t*)((char*)loco + 8) = 0x1499580;
-            *(uint32_t*)((char*)loco + 0x10) = 0;
-        } else {
-            loco = 0;
-        }
-        ((LocoPart_s00c4_21b0*)((char*)artifact + 0x34))->SetLocomotion((RefObj3*)loco);
-        *(float*)(artifact + 0x660) = 0.0f;
-        int* audio = (int*)GetSystemAT();
-        int r2 = 0;
-        if (audio != 0) {
-            r2 = ((int(__thiscall*)(void*))VF(audio, 0x20))(audio);
-        }
-        RecordEvent2(0xa9cf08ea, r2);
+
+    // Money comes in multiples of 25.
+    const int money = SseRoundToInt((float)RandomRange_0102ba30(minimum, maximum) * 0.04f) * 25;
+    if (money > 0) {
+        LootObjectData_0102ba30 data(0x2cb59744, position, (uint16_t)money, 7);
+        data.mLootDropTimeS = (uint32_t)(((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() / 1000);
+        planet->mToolObjects.push_back(data);
+
+        cSPSimPlanetHighLOD_s00ff_5d20* const simulator = (cSPSimPlanetHighLOD_s00ff_5d20*)((Obj*)SpaceGameGet())->F_b1fdb0();
+        LootArtifact_0102ba30* const artifact = (LootArtifact_0102ba30*)simulator->SpawnArtifact((cArtifactParams*)&data);
+        artifact->mField224 = 4;
+        artifact->mLocomotiveObject.SetLocomotion(
+            (RefObj3*)new (operator new[](sizeof(cDropToGroundLocomotion_0102ba30), "Simulator/cDropToGroundLocomotion", 0, 0, 0, 0))
+                cDropToGroundLocomotion_0102ba30);
+        artifact->mField660 = 0.0f;
+
+        AudioSystem_0102ba30* const audio = (AudioSystem_0102ba30*)GetSystemAT();
+        RecordEvent2(0xa9cf08ea, audio ? audio->v20() : 0);
     }
 }
 

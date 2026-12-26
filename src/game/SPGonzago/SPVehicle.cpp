@@ -1246,16 +1246,24 @@ virtual void s53();
     void FUN_00ca3410(const Vector3* p, float a, float b, char useCam);   // 0x00ca3410
 };
 class cGameData_s00ca_3030;
+// One weapon mount of a vehicle: which transform of the model's weapon transform list it fires from.
+struct cWeaponHardpoint {
+    uint32_t mWord00;
+    int32_t  mTransformIndex;                    // +0x04
+    uint32_t mWord08[2];
+};
 class cGameDataSub {
 public:
     cGameData_s00ca_3030& Owner();                          // enclosing object (one named cast)
-    Vector3* GetGameDataOwner(Vector3* out);     // 0x00ca3030
+    cSPVector3 GetWeaponPosition();              // 0x00ca3030
     uint8_t pad500[0x500];
 };
 class cGameData_s00ca_3030 {
 public:
-    bool mBaseIsSpecial();                       // the base object's vtable slot +0x2c
-    virtual void vBase();                        // gives cGameData its vptr at +0
+    virtual void g00(); virtual void g01(); virtual void g02(); virtual void g03();
+    virtual void g04(); virtual void g05(); virtual void g06(); virtual void g07();
+    virtual void g08(); virtual void g09(); virtual void g10();
+    virtual bool GetIsDestroyed();               // +0x2c
 
     // +0x000 vtable
     uint8_t pad004[0x34 - 0x04];
@@ -1265,10 +1273,9 @@ public:
     uint8_t pad0a1[0xab - 0xa1];
     uint8_t mSpatialFlag;                        // +0xab  (read by 0x00ca31f0)
     uint8_t pad0ac[0xd0 - 0xac];
-    // +0xd0: the property-owning sub-object; its +0x90 pointer is handed to
-    // SP::FUN_006a0c30.
-    uint8_t pad0d0[0x90];
-    uint32_t mPropertyList;                      // +0x160
+    struct ModelProperties { uint8_t pad000[0x90]; SP::cPropertyList* mPropertyList; };
+    ModelProperties* mpModelProperties;          // +0xd0
+    uint8_t pad0d4[0x164 - 0xd4];
     uint8_t pad164[0x218 - 0x164];
     uint32_t mCameraScale;                       // +0x218 (multiplied by the mode scale)
     uint8_t pad21c[0x270 - 0x21c];
@@ -1289,10 +1296,8 @@ public:
     uint8_t pad_b70[0xb80 - 0xb70];
     Vector3 mMarkerPos;                          // +0xb80
     uint8_t pad_b8c[0xc64 - 0xb8c];
-    uint32_t mPointBegin;                        // +0xc64
-    uint32_t mPointEnd;                          // +0xc68
-    uint8_t pad_c6c[0xc78 - 0xc6c];
-    uint32_t mPointIndex;                        // +0xc78
+    eastl::vector<cWeaponHardpoint, eastl::sp_vector_allocator> mHardpoints;   // +0xc64
+    int32_t mCurrentHardpoint;                   // +0xc78
 
     void FUN_00ca31f0();                         // 0x00ca31f0
     void FUN_00ca3350(char enable);              // 0x00ca3350
@@ -1303,11 +1308,6 @@ public:
     __forceinline void FUN_00c9f6c0() { ((CStub_s00c9_ef20*)this)->FUN_00c9f6c0(); }
 };
 __forceinline Vector3* GetGameDataOwner2(cGameData_s00ca_3030* self, Vector3* out) { ((VtObj*)self)->GameDataCenter((rw::math::fpu::Vector3Template<float, 0>*)out); return out; }   // 0x00bfc8a0
-inline bool cGameData_s00ca_3030::mBaseIsSpecial() {
-    typedef char (__thiscall *Fn)(cGameData_s00ca_3030*);
-    Fn fn = *(Fn*)((char*)*(void**)this + 0x2c);
-    return fn(this) != 0;
-}
 inline cGameData_s00ca_3030& cSpatial_Owner(cSpatialObject_s00ca_3030* self) {
     return *(cGameData_s00ca_3030*)((char*)self - 0x34);
 }
@@ -1326,10 +1326,14 @@ struct cCivModeStrategy_s00ca_3030 {
 void TryCivModeTutorial();                                      // 0x00c9e5d0
 void FUN_00c9fb40(cGameData_s00ca_3030* self, float x, float y, float z, float a, float b);  // 0x00c9fb40
 void* FUN_00f3f950(void* a, void* b);                           // 0x00f3f950
-bool GetPropertyAsTransformArray(uint32_t list, uint32_t name, void* out, uint32_t* count);  // 0x006a0c30
+extern "C" bool __cdecl FUN_006a0c30(SP::cPropertyList* list, uint32_t id, int* count, cSPTransform** transforms) throw(...);  // 0x006a0c30 GetPropertyAsTransformArray
 void Transform_Ctor(void* transform);                           // 0x00409930
 __forceinline void AssignTransformOps(void* transform, const void* src) { *(cSPTransform*)transform = *(const cSPTransform*)src; }   // 0x00537dc0
-struct SpatialObjS_s00b308f0 { void func93F0(float* a, float* b); };   // 0x00c893f0
+struct Transform;
+struct SpatialObjS_s00b308f0 {
+    void func93F0(float* a, float* b);              // 0x00c893f0
+    void LocalToWorldTransform(Transform* out);     // 0x00c897e0
+};
 void LocalToWorldTransform(const void* self, void* out);        // 0x00c897e0
 __forceinline void FUN_00b7e3b0(void* self, Vector3* out, const Vector3* in) { ((cPlanetModel*)self)->GetNormalAt((Vec3*)out, (const Vec3*)in); }   // 0x00b7e3b0
 struct MatOwner {  // defined in SPEngine/_at_006b0000.cpp
@@ -5706,60 +5710,43 @@ void VehicleObject::InitLocomotionByPurpose()
         SetLocomotion(new ("Simulator/cDrivingLocomotion", 0, 0, 0, 0) Simulator::cDrivingLocomotion);
 }
 
-// @ 0x00ca3030
-Vector3* cGameDataSub::GetGameDataOwner(Vector3* out)
+// cCombatant::GetWeaponPosition (0x00bfc8a0), what a vehicle without a usable weapon mount falls back to.
+static inline cSPVector3 CombatantWeaponPosition(cGameDataSub* combatant)
 {
-    cGameData_s00ca_3030& g = Owner();
+    cSPVector3 position;
+    ((VtObj*)combatant)->GameDataCenter(&position);
+    return position;
+}
 
-    // The base object's own vtable slot +0x2c is consulted first, then the
-    // +0x618 mode byte (0 or 1) and the empty point-array check; any of them
-    // forwards to the (recursive) owner lookup.
-    if (g.mBaseIsSpecial())
-        return GetGameDataOwner(out);
-    if (g.mSubFlag618 != 0 && g.mSubFlag618 != 1)
-        return GetGameDataOwner(out);
-    if (g.mPointBegin == g.mPointEnd)
-        return GetGameDataOwner(out);
+// @ 0x00ca3030
+// cVehicle::GetWeaponPosition: where the current weapon mount is in the world.
+cSPVector3 cGameDataSub::GetWeaponPosition()
+{
+    if (!Owner().GetIsDestroyed() && (Owner().mSubFlag618 == 0 || Owner().mSubFlag618 == 1) && !Owner().mHardpoints.empty()) {
+        if (Owner().mCurrentHardpoint >= (int)Owner().mHardpoints.size())
+            Owner().mCurrentHardpoint = 0;
 
-    // The point array is indexed by +0x770, clamped to its length.
-    int count = (int)((char*)g.mPointEnd - (char*)g.mPointBegin) / 0x10;
-    if (g.mPointIndex >= count)
-        g.mPointIndex = 0;
-
-    uint32_t prop = g.mPropertyList;          // base +0xd0's +0x90
-    uint32_t start = 0;
-    uint32_t array = 0;
-    if (!GetPropertyAsTransformArray(prop, 0xf1fae963, &start, &array))
-        return GetGameDataOwner2(&g, out);
-
-    int elem = *(int*)(g.mPointBegin + g.mPointIndex * 0x10 + 4);
-    if (elem >= (int)start)
-        return GetGameDataOwner2(&g, out);
-
-    const void* src = (const void*)(array + elem * 0x38);
-    Vector3 v;
-    v.x = *(float*)((const char*)src + 4);
-    v.y = *(float*)((const char*)src + 8);
-    v.z = *(float*)((const char*)src + 0xc);
-
-    cSPTransform_s00ca_3030 transform;
-    Transform_Ctor(&transform);
-
-    cSpatialObject_s00ca_3030* sp = &g.mSpatial;
-    void* t = sp->GetTransform();
-    if (t != 0) {
-        AssignTransformOps(&transform, (const char*)t + 8);
-    } else {
-        LocalToWorldTransform(sp, &transform);
-        transform.mScale = sp->GetScale();
-        transform.mModificationCount = (uint16_t)(transform.mModificationCount + 1);
+        int count = 0;
+        cSPTransform* transforms = 0;
+        SP::cPropertyList* const properties = Owner().mpModelProperties->mPropertyList;
+        if (FUN_006a0c30(properties, 0xf1fae963, &count, &transforms)) {
+            int index = Owner().mHardpoints[Owner().mCurrentHardpoint].mTransformIndex;
+            if (index < count) {
+                cSPVector3 position(transforms[index].mTranslation);
+                cSPTransform transform;
+                if (Owner().mSpatial.GetTransform())
+                    transform = *(const cSPTransform*)((const char*)Owner().mSpatial.GetTransform() + 8);
+                else {
+                    ((SpatialObjS_s00b308f0*)&Owner().mSpatial)->LocalToWorldTransform((Transform*)&transform);
+                    transform.SetScale(Owner().mSpatial.GetScale());
+                }
+                transform.TransformPoint(position);
+                return position;
+            }
+        }
+        return (const cSPVector3&)*Owner().mSpatial.GetPosition();
     }
-
-    ((cSPTransform*)&transform)->TransformPoint(*(cSPVector3*)&v);
-    out->x = v.x;
-    out->y = v.y;
-    out->z = v.z;
-    return out;
+    return CombatantWeaponPosition(this);
 }
 
 // @ 0x00ca31f0
@@ -7645,6 +7632,7 @@ void __cdecl FUN_00ca9e90()
 // constructor copies member by member.
 struct ClosestCompare {
     float x, y, z, w;
+    ClosestCompare(const cSPVector3& position, float range) : x(position.x), y(position.y), z(position.z), w(range) {}
     ClosestCompare(const ClosestCompare& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
 
@@ -8450,6 +8438,10 @@ struct CombatantV_s00cab550 {
 };
 struct cVehicle_s00caa610;
 void __fastcall FUN_00caa900(cVehicle_s00caa610* this_);   // 0x00caa900
+struct HostileVector : eastl::vector<EA::AutoRefCount<SP::cCombatant>, eastl::sp_vector_allocator> {
+    EA::AutoRefCount<SP::cCombatant>& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; mpEnd->~AutoRefCount(); }
+};
 struct VehicleExt_s00cab550 {
     char pad00[0x34];
     LocoV_s00cab550 loco;                                     // +0x34
@@ -8460,9 +8452,8 @@ struct VehicleExt_s00cab550 {
     char padaf4[0xb68 - 0xaf4];
     Vec18_s00cab550 list;                                     // +0xb68
     char padb74[0xb8c - 0xb74];
-    CombatantV_s00cab550** mobjBegin;                         // +0xb8c
-    CombatantV_s00cab550** mobjEnd;                           // +0xb90
-    char padb94[0xbc8 - 0xb94];
+    HostileVector mHostiles;                                  // +0xb8c
+    char padba0[0xbc8 - 0xba0];
     int fieldbc8;                                   // +0xbc8
 
     __forceinline Elem18_s00cab550* FUN_00ca71d0() { return (Elem18_s00cab550*)((void* (__thiscall*)(void*))::FUN_00ca71d0)(this); }
@@ -8839,47 +8830,35 @@ void Combatant_s00cab550td::TakeDamage(float damage, uint32_t id, int type, cons
 }
 
 // @ 0x00cabe70
+// cVehicle::UpdateHostiles: drops the hostiles that are incapacitated or destroyed, then sorts the rest by distance.
 void VehicleExt_s00cab550::FUN_00cabe70()
 {
-    int i = 0;
-    if ((mobjEnd - mobjBegin) > 0) {
-        do {
-            CombatantV_s00cab550* c = mobjBegin[i];
-            bool remove = (c->GetDamageState() == 2);
-            if (!remove && c != 0) {
-                PropV_s00cab550* p = ((CombatantIface_s00cab550*)c)->GetProp(0x17f243b);
-                if (p != 0 && p->Check())
-                    remove = true;
-            }
-            if (remove) {
-                CombatantIface_s00cab550* cur = (CombatantIface_s00cab550*)mobjBegin[i];
-                CombatantIface_s00cab550* last = (CombatantIface_s00cab550*)*(mobjEnd - 1);
-                if (last != cur) {
-                    if (last != 0) last->Release60();
-                    mobjBegin[i] = (CombatantV_s00cab550*)last;
-                    if (cur != 0) cur->Release64();
-                }
-                mobjEnd--;
-                CombatantIface_s00cab550* tail = (CombatantIface_s00cab550*)*mobjEnd;
-                if (tail != 0) tail->Release64();
-            } else {
-                i++;
-            }
-        } while (i < (mobjEnd - mobjBegin));
+    for (int i = 0; i < (int)mHostiles.size();) {
+        SP::cCombatant* hostile = mHostiles[i];
+        bool remove = false;
+        if (hostile->GetDamageState() == SP::cCombatant::kIncapacitated)
+            remove = true;
+        else {
+            PropV_s00cab550* data = hostile ? (PropV_s00cab550*)hostile->AsInterface((EA::COM::InterfaceId)0x17f243b) : 0;
+            if (data && data->Check())
+                remove = true;
+        }
+        if (remove) {
+            mHostiles[i] = mHostiles.back();
+            mHostiles.pop_back();
+        } else
+            ++i;
     }
 
-    if (mobjBegin != mobjEnd) {
-        float f = ((CombatantV_s00cab550*)((char*)this + 0x508))->F_bfc400();
-        const Vec3_s00cab550* pos = loco.GetPosition();
-        Vec4_s00cab550 v;
-        v.x = pos->x;
-        v.y = pos->y;
-        v.z = pos->z;
-        v.w = f;
-        ((void (__cdecl*)(CombatantV_s00cab550**, CombatantV_s00cab550**, Vec4_s00cab550))SortClosest)(mobjBegin, mobjEnd, v);
-        mpIdle->host.Add(8, 0, 4.0f, 0);
-    } else {
+    if (mHostiles.empty()) {
         mpIdle->host.ClearAll(8, 0);
+    } else {
+        float range = ((SP::cCombatant*)&combatant)->GetWeaponRange();
+        const cSPVector3 position((const cSPVector3&)*loco.GetPosition());
+        RefCounted** last = (RefCounted**)mHostiles.end();
+        RefCounted** first = (RefCounted**)mHostiles.begin();
+        SortClosest(first, last, ClosestCompare(position, range));
+        mpIdle->host.Add(8, 0, 4.0f, 0);
     }
 }
 
@@ -10590,7 +10569,6 @@ struct Block;
 struct cSweepResult_s00af_7c60;
 struct Vec3_s00c289b0;
 float f_00c297d0(Vec3_s00c289b0 const*, Vec3_s00c289b0 const*, Vec3_s00c289b0 const*, Vec3_s00c289b0 const*);  // 0x00c297d0
-using EA::UTFWin::Transform;
 #ifdef AT
 #undef AT
 #endif
@@ -10619,7 +10597,7 @@ struct Mesh {
 struct MeshRef {
 };
 struct Obj_s00cb1270 {        // spatial object seen through the entity's component
-    void LocalToWorldTransform(Transform* xf);     // 0xc897e0
+    void LocalToWorldTransform(EA::UTFWin::Transform* xf);     // 0xc897e0
 };
 struct Creature {
 };
@@ -10660,7 +10638,7 @@ extern "C" void* __cdecl FUN_00ae6760(void* o) throw(...);
 extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(void* o, unsigned id) throw(...);
 extern "C" void* __cdecl FUN_00f19200(void* o) throw(...);
 extern "C" bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
-                          const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
+                          const Vec3* dir, float* t, float one, EA::UTFWin::Transform* xf, void* meshData, float rad,
                           Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2) throw(...);
 // Defined in SweepQueries.cpp with RenderWare vector types and real names.
 bool __cdecl SweepWorld(World* dst, unsigned id, const RwVector3* origin, const RwVector3* center,

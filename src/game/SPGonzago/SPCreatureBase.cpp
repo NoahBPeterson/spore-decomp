@@ -312,6 +312,7 @@ struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
 struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
     float func4140(int);  // 0x00c04140
     void* Sub4750();  // 0x00c04750
+    int Sub4790();  // 0x00c04790
 };
 struct cGameBundle {  // defined in SPGonzago/_at_00c30000.cpp
     bool IsState0Or4();  // 0x00c35d20
@@ -2101,7 +2102,7 @@ struct ILoco {
     PV8 PV2 PV                                // 0x00..0x28 (11 slots)
     virtual cSPVector3* Get2c();                 // 0x2c (returns a Vector3 pointer)
     PV8 PV2 PV                                // 0x30..0x58 (11 slots)
-    virtual void* Get5c(void* a, void* b, float c);  // 0x5c
+    virtual cSPVector3 GetFacing();              // 0x5c
     PV2                                       // 0x60..0x64 (2 slots)
     virtual void* Get68();                    // 0x68 (extents pointer)
     PV                                        // 0x6c
@@ -2144,8 +2145,6 @@ struct IWriterS {
     virtual EA::IO::IStream* GetStream_18();              // 0x18
 };
 void*       FUN_0099c1a0(void* out, const void* q, const void* v); // 0x0099c1a0 QuaternionVectorTransform
-extern "C" void*       FUN_0099c310(void* out, const void* q, const void* v) throw(...); // 0x0099c310 QuaternionVectorInverseTransform
-void        FUN_00c104d0v(void* out, const void* a, const void* b); // 0x00c104d0 (3-arg form at this call site)
 extern "C" void*       FUN_00ae66f0(void* creature) throw(...);                          // 0x00ae66f0 CastCreature
 
 int         FUN_0064f350(int a, int key, int b);                   // 0x0064f350 parser/state
@@ -2195,7 +2194,7 @@ struct CAnim {
 struct CModelWorld {
     uint8_t   pad00[0x18];
     cSPVector3   mPos;          // +0x18
-    cSPVector3   pad24;
+    cSPVector3   mPreviousPos[2];       // +0x24
     Quaternion_s00c1_3340 mQuat;        // +0x3c
 };
 struct CitRec {
@@ -2731,6 +2730,8 @@ struct cCreatureBody {
 struct cUIntVector {
     uint32_t* mpBegin;                 // +0x00
     uint32_t* mpEnd;                   // +0x04
+
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
 struct cCreaturePartManager {
     cUIntVector* GetPartsA(cCreatureBody* body);   // 0x004d9030
@@ -2776,6 +2777,10 @@ struct cSPCreatureBase_s00c1_7350 {
     cCreaturePartManager* mCreature;   // +0x0b20
     uint8_t        mPad0b24[0xb54 - 0xb24]; // +0x0b24
     cCreatureBody* mBody;              // +0x0b54
+
+    // part indices of the mouths ("mout") and graspers ("grsp")
+    cUIntVector* GetMouthParts() { cCreatureBody* body = mBody; return mCreature->GetPartsA(body); }
+    cUIntVector* GetGrasperParts() { cCreatureBody* body = mBody; return mCreature->GetPartsB(body); }
 
     uint32_t MakeBodyEffect(uint32_t part, uint32_t a, uint32_t b);  // 0x00c14f70
     void     BodyEffectNotify(uint32_t a, uint32_t b);               // 0x00c15150
@@ -5123,34 +5128,34 @@ struct cIVisualEffect : public cRefObj {
     PV
     virtual void SetTransform(const Transform& t);   // +0x28
 };
+struct BodyPartRest {
+    uint32_t pad00[0x43];
+    Vector3Ops mRestCenter;        // +0x10c
+    uint32_t pad118[0x08];
+    Vector3Ops mLocalHalfExtents;  // +0x138
+};
 struct BodyPart {
-    uint32_t pad00[4];
+    const BodyPartRest* mpRest;    // +0x00
+    uint32_t pad04[3];
     Vector3Ops mPosition;          // +0x10
-    Quaternion mOrientation;    // +0x1c
-    uint32_t pad2C[0x38];
-    float mRestDim0;            // +0x10c
-    uint32_t pad110[0x0a];
-    float mUnk138;              // +0x138
-    float mUnk13C;              // +0x13c
-    float mUnk140;              // +0x140
+    Quaternion mOrientation;       // +0x1c
+    uint32_t pad2C[0xa4];          // 0x2c..0x2bc
 };
 struct cCreatureInstanceData {
     uint32_t pad00[6];
     Vector3Ops mPosition;          // +0x18 (creature root position)
-    Quaternion mOrientation;    // +0x1c
-    Vector3Ops mUnk3C;             // +0x3c
-    Vector3Ops mUnk48;             // +0x48
-    Vector3Ops mUnk54;             // +0x54
-    uint32_t pad60[0xa1];
+    uint32_t pad24[6];
+    Quaternion mOrientation;    // +0x3c
+    uint32_t pad4C[0xa6];
     BodyPart* mBodyParts;       // +0x2e4
 };
 struct cAnimatedCreature {
-    uint32_t pad00[0x5f];
+    uint32_t pad04[0x5e];
     cCreatureInstanceData* mpInstanceData;           // +0x17c
 
     PV2                                              // 0x00..0x08
     virtual void* V08(uint32_t layerID, int b);      // +0x08
-    virtual void V0C(void* handle, bool b);          // +0x0c
+    virtual void V0C(void* handle, int b);           // +0x0c
     PV2                                              // 0x10..0x18
     virtual void V18(void* handle);                  // +0x18
     PV8                                              // 0x1c..0x3c
@@ -5158,7 +5163,7 @@ struct cAnimatedCreature {
     virtual void V40(void* handle, uint32_t id);     // +0x40
     virtual void V44(void* handle, float f);         // +0x44
     PV4                                              // 0x48..0x58
-    virtual void* V58(uint32_t id, int a, int b, int c, void* out);  // +0x58
+    virtual void GetCurrentAnimation(uint32_t* animID, float* time, int* loops, int flags);  // +0x58
 };
 struct cCreatureEffect {
     virtual void AddRef();                           // +0x00
@@ -5186,9 +5191,7 @@ struct cCreatureEffect {
     virtual void V170(int release);                  // +0x170
 };
 struct cEffectSource {
-    PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8
-    PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8
-    PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8
+    PV8 PV8 PV8 PV8 PV8 PV4 PV2
     virtual void* Cast(uint32_t type);               // +0xb8
 };
 struct cCreatureBonus {
@@ -9409,62 +9412,74 @@ int __thiscall CCM_s00c0_ddb0::e6a0()
     return u;
 }
 
-struct F_c04790 { int __thiscall f(); };      // 0x00c04790
+static __forceinline bool HasGeneralFlag(const SP::cSPCreatureBase* creature, int bit)
+{
+    return (creature->mGeneralFlags >> bit) & 1;
+}
+// cSPCreatureBase::IsAvatarSpecies is slot 52 (+0xd0) in retail; the generated class puts it one slot later
+static __forceinline bool IsOfAvatarSpecies(SP::cSPCreatureBase* creature)
+{
+    return ((bool(__thiscall*)(void*))(*(void***)creature)[52])(creature);
+}
 
 // @ 0x00c0e8d0
 char __thiscall CCM_s00c0_ddb0::e8d0(int otherAddr, int relationKind) {
     SP::cSPCreatureBase* other = (SP::cSPCreatureBase*)otherAddr;
-    CB* creature = (CB*)this;
     if ((mProfile == other->mProfile && SP::GetCurrentGameMode() != 0x1654c10)
-        || (((mGeneralFlags >> 8) & 1) != 0
-            && (((other->mGeneralFlags >> 8) & 1) != 0 || ((other->mGeneralFlags >> 9) & 1) != 0)))
-        return 1;
-    if (SP::GetCurrentGameMode() == 0x1654c10) {
-        if (((mGeneralFlags >> 9) & 1) != 0 && ((other->mGeneralFlags >> 8) & 1) != 0)
-            return 1;
+        || (HasGeneralFlag(this, 8) && (HasGeneralFlag(other, 8) || HasGeneralFlag(other, 9))))
+        return true;
+    if (SP::GetCurrentGameMode() != 0x1654c10) {
+        if (IsOfAvatarSpecies(this) && HasGeneralFlag(other, 8))
+            return true;
     } else {
-        char c1 = (*(char(__thiscall**)(void*, int))((*(void***)this)[0xd0 / 4]))(this, relationKind);
-        if (c1 != 0 && ((other->mGeneralFlags >> 8) & 1) != 0) return 1;
+        if (HasGeneralFlag(this, 9) && HasGeneralFlag(other, 8))
+            return true;
     }
-    F_ba3f90* ebx = (F_ba3f90*)SP::SpeciesRelationshipManager();
-    if (ebx == 0) return 0;
-    if (((mGeneralFlags >> 8) & 1) != 0) {
-        if (SP::GetCurrentGameMode() == 0x1654c10
-            && ((other->mGeneralFlags >> 9) & 1) == 0
-            && ((mGeneralFlags >> 9) & 1) == 0) {
-            char* s = (char*)FUN_00ac8960((VObj*)otherAddr);
-            char* d = (char*)FUN_00ac8960((VObj*)this);
-            if (s == 0 || d == 0) return 0;
-            int x = ((F_c04790*)s)->f();
-            int y = ((F_c04790*)d)->f();
-            if (x != y || y == 1) return 0;
-            return 1;
+
+    F_ba3f90* relationships = (F_ba3f90*)SP::SpeciesRelationshipManager();
+    if (relationships) {
+        if (HasGeneralFlag(this, 8)) {
+            // general flag 8: the relationship is the avatar's
+            switch (relationKind) {
+            case 3:
+                if (relationships->f(&other->mSpeciesKey, (CB*)SP::NounManager()->GetAvatar(), (unsigned int)other) == 3)
+                    return true;
+                /* fallthrough */
+            case 4:
+                if (relationships->f(&other->mSpeciesKey, (CB*)SP::NounManager()->GetAvatar(), (unsigned int)other) == 4)
+                    return true;
+                /* fallthrough */
+            case 6:
+                if (relationships->f(&other->mSpeciesKey, (CB*)SP::NounManager()->GetAvatar(), (unsigned int)other) == 6)
+                    return true;
+            }
+        } else {
+            if (SP::GetCurrentGameMode() == 0x1654c10 && !HasGeneralFlag(other, 9) && !HasGeneralFlag(this, 9)) {
+                CreatureBase_s00c0_45a0* theirs = (CreatureBase_s00c0_45a0*)FUN_00ac8960((VObj*)other);
+                CreatureBase_s00c0_45a0* mine = (CreatureBase_s00c0_45a0*)FUN_00ac8960((VObj*)this);
+                if (theirs && mine) {
+                    int theirKind = theirs->Sub4790();
+                    int myKind = mine->Sub4790();
+                    return theirKind == myKind && myKind != 1;
+                }
+                return false;
+            }
+            switch (relationKind) {
+            case 3:
+                if (relationships->f(&other->mSpeciesKey, (CB*)this, (unsigned int)other) == 3)
+                    return true;
+                /* fallthrough */
+            case 4:
+                if (relationships->f(&other->mSpeciesKey, (CB*)this, (unsigned int)other) == 4)
+                    return true;
+                /* fallthrough */
+            case 6:
+                if (relationships->f(&other->mSpeciesKey, (CB*)this, (unsigned int)other) == 6)
+                    return true;
+            }
         }
-        switch (relationKind) {
-        case 3:
-            if (ebx->f(&mSpeciesKey, creature, (unsigned int)otherAddr) == 3) return 1;
-            /* fallthrough */
-        case 4:
-            if (ebx->f(&mSpeciesKey, creature, (unsigned int)otherAddr) == 4) return 1;
-            /* fallthrough */
-        case 6:
-            return ebx->f(&mSpeciesKey, creature, (unsigned int)otherAddr) == 6;
-        default:
-            return 0;
-        }
     }
-    switch (relationKind) {
-    case 3:
-        if (ebx->f(&other->mSpeciesKey, creature, (unsigned int)otherAddr) == 3) return 1;
-        /* fallthrough */
-    case 4:
-        if (ebx->f(&other->mSpeciesKey, creature, (unsigned int)otherAddr) == 4) return 1;
-        /* fallthrough */
-    case 6:
-        return ebx->f(&other->mSpeciesKey, creature, (unsigned int)otherAddr) == 6;
-    default:
-        return 0;
-    }
+    return false;
 }
 
 // Assigns component by component, as cSPVector3::operator=(const RwVector3&) does.
@@ -10796,35 +10811,29 @@ bool CreatureBase::GetBodyPartPositionAndOrientation(Vector3Ops* pos, Quaternion
 // @ 0x00c11f50
 bool CreatureBase::CreateBodyEffect(int partIdx, void* effect, void* obj, uint32_t id)
 {
-    if (effect == 0 && obj == 0)
-        return false;
-    if (partIdx == -1)
-        return false;
-    cCreatureInstanceData* inst = mpAnimatedCreature->mpInstanceData;
-    cCreatureEffect* rec = (cCreatureEffect*)((M*)inst)->FUN_009cb300(id, 0, 0);
-    if (rec == 0)
-        return false;
-    ((nSPCreatureAnim::CreatureEffect*)rec)->Init((EA::Swarm::cIVisualEffect*)effect, partIdx, 0);
-    BodyPart* parts = inst->mBodyParts;
-    BodyPart* bp = &parts[partIdx];
-    if ((bp->mUnk138 + bp->mUnk13C + bp->mUnk140) * gF_13ef74c < bp->mRestDim0)
-        ((C_s00c0_bd70*)&rec->mQuat)->QuatHalf(gF_157174c);
-    void* src = 0;
-    cEffectSource* source = (cEffectSource*)obj;
-    if (source)
-        src = source->Cast(0xee3f516e);
-    void* old = rec->mpEffect;
-    if (src != old) {
-        if (src) ((cRefObj*)src)->AddRef();
-        rec->mpEffect = src;
-        if (old) ((cRefObj*)old)->Release();
+    bool created = false;
+    if ((effect != 0 || obj != 0) && partIdx != -1) {
+        nSPCreatureAnim::RetailCreatureInstanceData* inst =
+            (nSPCreatureAnim::RetailCreatureInstanceData*)mpAnimatedCreature->mpInstanceData;
+        nSPCreatureAnim::CreatureEffect* rec = inst->AllocateEffect(id, false, 0);
+        if (rec != 0) {
+            do {
+                rec->Init((EA::Swarm::cIVisualEffect*)effect, partIdx, 0);
+                const BodyPartRest* rest = mpAnimatedCreature->mpInstanceData->mBodyParts[partIdx].mpRest;
+                float size = (rest->mLocalHalfExtents.x + rest->mLocalHalfExtents.y + rest->mLocalHalfExtents.z) * gF_13ef74c;
+                if (!(size >= rest->mRestCenter.x))
+                    ((C_s00c0_bd70*)&rec->local_rot)->QuatHalf(gF_157174c);
+                rec->unknown = obj ? (EA::COM::IUnknown32*)((cEffectSource*)obj)->Cast(0xee3f516e) : 0;
+                created = true;
+                if (!obj)
+                    break;
+                rec->set_unknown_posrot = (nSPCreatureAnim::EffectCallback)FUN_00c111b0;
+                if (SP::GonzagoPhysics())
+                    SP::GonzagoPhysics()->DisableCreatureCollisions((SP::cSpatialObject*)obj);
+            } while (0);
+        }
     }
-    if (source) {
-        rec->mpCallback = FUN_00c111b0;
-        if (SP::GonzagoPhysics())
-            ((SP::cGonzagoPhysics*)SP::GonzagoPhysics())->DisableCreatureCollisions((SP::cSpatialObject*)((SP::cSpatialObject*)((SP::cSpatialObject*)obj)));
-    }
-    return true;
+    return created;
 }
 
 // @ 0x00c12080
@@ -10869,33 +10878,35 @@ void __stdcall DetachBodyEffect(cCreatureEffect* rec, bool release)
         rec->mpField8C->V0C((void*)(release ? 1 : 0));
 }
 
+static __forceinline uint32_t GetCurrentAnimation(cAnimatedCreature* anim)
+{
+    uint32_t currentID = 0;
+    if (anim)
+        anim->GetCurrentAnimation(&currentID, 0, 0, 0);
+    return currentID;
+}
+
 // @ 0x00c12190
 int CreatureBase::PlayAnimation(uint32_t id, bool stopCurrent, int slotArg)
 {
-    int layerID = id;
+    int handle = 0;
+    uint32_t layerID = id;
     C5b0_00c0c5b0((int)this, (int)id, (int*)&layerID);
-    void* layer = LayerManager()->GetLayer((uint32_t)layerID);
+    void* layer = ShadowWorld()->GetAnimation(layerID);
     if (!layer)
         return 0;
 
-    int handle = 0;
-    cAnimatedCreature* anim = mpAnimatedCreature;
-    if (anim) {
-        int unk = 0;
-        anim->V58(layerID, 0, 0, 0, &unk);
-        anim = mpAnimatedCreature;
-        if (layerID == (int)id && ((cAnimatingCreature_s00a0_3da0*)anim)->IsPlayingInfinite(0))
-            return 0;
-        anim = mpAnimatedCreature;
-        bool wasPlaying = ((cAnimatingCreature_s00a0_3da0*)anim)->IsPlayingInfinite(0);
+    uint32_t currentID = GetCurrentAnimation(mpAnimatedCreature);
+    if (mpAnimatedCreature
+        && (currentID != id || !((cAnimatingCreature_s00a0_3da0*)mpAnimatedCreature)->IsPlayingInfinite(0))) {
+        bool wasPlaying = ((cAnimatingCreature_s00a0_3da0*)mpAnimatedCreature)->IsPlayingInfinite(0);
         if (stopCurrent)
             ((M*)mpAnimatedCreature)->FUN_00a02bc0();
-        anim = mpAnimatedCreature;
-        handle = (int)anim->V08(layerID, 0);
-        anim->V0C((void*)handle, wasPlaying);
-        anim->V18((void*)handle);
-        anim->V40((void*)handle, id);
-        anim->V3C((void*)handle, 0);
+        handle = (int)mpAnimatedCreature->V08(layerID, 0);
+        mpAnimatedCreature->V0C((void*)handle, wasPlaying ? 1 : 0);
+        mpAnimatedCreature->V18((void*)handle);
+        mpAnimatedCreature->V40((void*)handle, id);
+        mpAnimatedCreature->V3C((void*)handle, 0);
         FUN_00c10250((int)this, handle, slotArg, (int)layer);
         if (((char*)layer)[0x1c] != 1)
             mpMostRecentAnimHandle = (void*)handle;
@@ -11186,48 +11197,41 @@ extern "C" void __fastcall FUN_00c13340(char* self, int edx_unused)
     return;
 }
 
+namespace nSPCreatureAnim {
+cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);          // 0x0099c1a0
+cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);   // 0x0099c310
+}
+static __forceinline cSPVector3 SumOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 ScaledBy(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+// 0x00c104d0 as this call site uses it: the smoothed look position is returned by value, and a last argument the body never reads
+typedef cSPVector3 (__cdecl* SmoothLookFn)(const cSPVector3& head, const cSPVector3& facing, const cSPVector3& target,
+                                           const cSPVector3& previous, float dt, int unused);
+
+// cSPCreatureBase::SmoothLookAtPositionUpdate: moves the look-at point smoothly towards target.
 // @ 0x00c133d0
-void __fastcall FUN_00c133d0(CCreature* self, void* edx, float dt, cSPVector3* target, uint32_t direct)
+void __fastcall FUN_00c133d0(CCreature* self, void* edx, float dt, cSPVector3* target, bool direct)
 {
     (void)edx;
     CAnim* anim = (CAnim*)self->mpAnimating;
-    cSPVector3 offset = anim->mLocalOffset;
     CModelWorld* mw = (CModelWorld*)anim->mpModelWorld;
-    ILoco* loco = (ILoco*)((char*)self + 0xc0);
+    cSPVector3 offset = anim->mLocalOffset;
 
-    if (!(uint8_t)direct) {
-        cSPVector3 tmp;
-        FUN_0099c1a0(&tmp, &mw->mQuat, &offset);
-        offset.x = mw->mPos.x + tmp.x;
-        offset.y = mw->mPos.y + tmp.y;
-        offset.z = mw->mPos.z + tmp.z;
-    }
+    if (!direct)
+        offset = SumOf(nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)&mw->mQuat, offset), mw->mPos);
 
     if (offset.x == gCreatureZeroVector.x && offset.y == gCreatureZeroVector.y && offset.z == gCreatureZeroVector.z) {
         offset = *target;
     } else {
-        cSPVector3 bodySpace = ((SP::cSPCreatureBase*)self)->GetHeadPosition();
-        cSPVector3* v = (cSPVector3*)((Loco_s00d2_0610*)loco)->GetVelocity();
-        offset.x = v->x * dt + offset.x;
-        offset.y = v->y * dt + offset.y;
-        offset.z = v->z * dt + offset.z;
-        cSPVector3* u = (cSPVector3*)loco->Get5c(target, &offset, dt);
-        cSPVector3 out;
-        FUN_00c104d0v(&out, &bodySpace, u);
-        offset = out;
+        cSPVector3 head = ((SP::cSPCreatureBase*)self)->GetHeadPosition();
+        ILoco* loco = (ILoco*)((char*)self + 0xc0);
+        cSPVector3 previous = SumOf(offset, ScaledBy(*(const cSPVector3*)((Loco_s00d2_0610*)loco)->GetVelocity(), dt));
+        offset = ((SmoothLookFn)FUN_00c104d0)(head, loco->GetFacing(), *target, previous, dt, 0);
     }
 
-    if (!(uint8_t)direct) {
-        cSPVector3 d;
-        d.x = offset.x - mw->mPos.x;
-        d.y = offset.y - mw->mPos.y;
-        d.z = offset.z - mw->mPos.z;
-        cSPVector3 tmp;
-        FUN_0099c310(&tmp, &mw->mQuat, &d);
-        offset = tmp;
-    }
+    if (!direct)
+        offset = nSPCreatureAnim::QuatRotateInverse(*(const cSPQuaternion*)&mw->mQuat, offset - mw->mPos);
 
-    ((cAnimatingCreature_s00a0_27a0*)self->mpAnimating)->SetMode((int const*)&offset, (char)direct);
+    ((cAnimatingCreature_s00a0_27a0*)self->mpAnimating)->SetMode((int const*)&offset, direct);
 }
 
 // @ 0x00c135f0
@@ -11978,58 +11982,51 @@ bool ReadGameData(cGameData_s00c1_4350* self, void* stream)
     return ok;
 }
 
+static __forceinline bool IsFallAnimation(uint32_t id)
+{
+    return id == 0x25b3bc0 || id == 0x772ff58 || id == 0x7995fdc || id == 0x7982fb2 || id == 0x7b5063e;
+}
+static __forceinline bool IsAirborneAnimation(uint32_t id)
+{
+    bool airborne = false;
+    if (id == 0x5261d56 || id == 0x5261d78 || id == 0x692e5bf || id == 0x5485a4c || id == 0x77300f2 || id == 0x77300fb
+        || id == 0x77300ff)
+        airborne = true;
+    return airborne;
+}
+
 // @ 0x00c14cb0
 void CreatureBase_s00c1_4350::DoHitGround()
 {
-    uint32_t local10 = 0;
-    cAnimatedCreature_s00c1_4350* anim = mpAnimatedCreature;
-    bool matched = false;
-    if (anim != 0) {
-        // anim->vt[0x58](&local10, 0, 0, 0)
-        (*(void(__thiscall*)(void*, uint32_t*, int, int, int))(*(uint32_t*)anim + 0x58))(anim, &local10, 0, 0, 0);
-        switch (local10) {
-        case 0x25b3bc0: case 0x772ff58: case 0x7995fdc:
-        case 0x7982fb2: case 0x7b5063e:
-            matched = true; break;
-        default: break;
-        }
-    }
-    if (!matched) {
-        switch (local10) {
-        case 0x5261d56: case 0x5261d78: case 0x692e5bf:
-        case 0x5485a4c: case 0x77300f2: case 0x77300fb: case 0x77300ff:
-            matched = true; break;
-        default: break;
-        }
-    }
-    if (matched) {
-        if (mbB5E == 0) {
-            cCreatureProfile* prof = mpSpeciesProfile;
-            if (prof->mField61C == 0) {
-                UpdateLocomotion(1);
-                prof = mpSpeciesProfile;
-                uint32_t a = (prof->mField6A0 == 0) ? 0x25b3bc2 : 0x773009a;
-                ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(a, -1, 0);
+    uint32_t currentID = GetCurrentAnimation((cAnimatedCreature*)mpAnimatedCreature);
+    bool inAir = IsFallAnimation(currentID);
+    if (!inAir)
+        inAir = IsAirborneAnimation(currentID);
+    if (inAir) {
+        if (!mbB5E) {
+            cSPCreatureBase_s00c1_2310* creature = (cSPCreatureBase_s00c1_2310*)this;
+            if (mpSpeciesProfile->mField61C > 0) {
+                if (mpSpeciesProfile->mField698 > 0)
+                    creature->InterruptAnimation(0x7730105, -1, 0);
+                else
+                    creature->InterruptAnimation(0x5261d57, -1, 0);
             } else {
-                uint32_t a = (prof->mField698 == 0) ? 0x5261d57 : 0x7730105;
-                ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(a, -1, 0);
+                UpdateLocomotion(1);
+                if (mpSpeciesProfile->mField6A0 > 0)
+                    creature->InterruptAnimation(0x773009a, -1, 0);
+                else
+                    creature->InterruptAnimation(0x25b3bc2, -1, 0);
             }
         }
     }
 
     mLocomotionState = 0;
-
-    if (((cDamageSub*)((char*)this + 0x5a8))->GetDamageState() == 2) {
-        void* mgr = (void*)SP::GameViewManager();
-        cSpatialObject_s00c1_4350* sp = (cSpatialObject_s00c1_4350*)((char*)this + 0xc0);
-        Vec3f buffer;
-        Vec3f* sd = sp->GetSampleDir(&buffer);
-        Vec3f* pos = (Vec3f*)(*(void*(**)(void*))(*(uint32_t*)sd + 0x2c))(sd);
-        void* mgrVt = *(void**)mgr;
-        (*(void(**)(void*, uint32_t, void*))((char*)mgrVt + 0x60))(mgr, 0x1b55d9a, pos);
+    if (((SP::cCombatant*)&mCombatantVptr)->GetDamageState() == 2) {
+        ((CManager*)SP::GameViewManager())->Post(0x1b55d9a, (void*)&((SP::cSpatialObject*)mSpatial)->GetPosition(),
+                                                 (const Vec3f*)&(const cSPVector3&)((SP::cSpatialObject*)mSpatial)->GetFacing());
         ((CCB_s00c0_ce80*)this)->cff0(0);
     }
-    if (mbSelfPowered == 0)
+    if (!mbSelfPowered)
         mbSelfPowered = 1;
 }
 
@@ -12786,52 +12783,49 @@ __declspec(noinline) void Creature::Func_c17350(int a, int b)
     TextStyleRemove((cTextStyleManager*)this, 0, (uint32_t)a, (void*)b);
 }
 
+static __forceinline const uint32_t& MinPartCount(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+
 // @ 0x00c17420
 uint32_t QueryCreatureBodyParts(cSPCreatureBase_s00c1_7350* self, int32_t kind, uint32_t* out, uint32_t max)
 {
-    if (self == 0) {
+    if (self == 0 || self->mBody == 0 || self->mBody->mAnim == 0)
         return 0;
-    }
-    cCreatureBody* body = self->mBody;
-    if (body == 0) {
-        return 0;
-    }
-    cBodyAnim* anim = body->mAnim;
-    if (anim == 0) {
-        return 0;
-    }
+    if (kind >= 0x10)
+        kind = 0;
 
-    int32_t k = kind;
-    if (k >= 0x10) {
-        k = 0;
-    }
+    int32_t rootOnly = 0;
+    if (kind == 0)
+        rootOnly = 1;
 
-    if (k == 2) {
-        cUIntVector* v = self->mCreature->GetPartsA(body);
-        uint32_t count = (uint32_t)(v->mpEnd - v->mpBegin);
-        uint32_t n = (count < max) ? count : max;
-        uint32_t* src = self->mCreature->GetPartsA(body)->mpBegin;
-        uint32_t* src2 = self->mCreature->GetPartsA(body)->mpBegin;
-        memcpy(out, src2, (size_t)((char*)src2 + n * 4 - (char*)src));
-        return n;
+    uint32_t count;
+    switch (kind) {
+    case 2: {
+        count = MinPartCount(self->GetMouthParts()->size(), max);
+        const uint32_t* base = self->GetMouthParts()->mpBegin;
+        const uint32_t* first = self->GetMouthParts()->mpBegin;
+        memcpy(out, first, (size_t)((const char*)base - (const char*)first + count * 4));
+        break;
     }
-
-    if (k == 0xb) {
-        cUIntVector* v = self->mCreature->GetPartsB(body);
-        uint32_t count = (uint32_t)(v->mpEnd - v->mpBegin);
-        uint32_t n = (count < max) ? count : max;
-        uint32_t* src = self->mCreature->GetPartsB(body)->mpBegin;
-        uint32_t* src2 = self->mCreature->GetPartsB(body)->mpBegin;
-        memcpy(out, src2, (size_t)((char*)src2 + n * 4 - (char*)src));
-        return n;
+    case 0xb: {
+        count = MinPartCount(self->GetGrasperParts()->size(), max);
+        const uint32_t* base = self->GetGrasperParts()->mpBegin;
+        const uint32_t* first = self->GetGrasperParts()->mpBegin;
+        memcpy(out, first, (size_t)((const char*)base - (const char*)first + count * 4));
+        break;
     }
-
-    cBodyPartQuery query;
-    query.mRootOnly = (k == 0);
-    query.mName = gBodyPartNames[k];
-    query.mPad08 = 0;
-    query.mPad0c = 0;
-    return FUN_009b2340(out, max, (uint32_t)(uintptr_t)anim->mpAnimSet, &query, 0, 0);
+    default: {
+        cBodyPartQuery query;
+        query.mRootOnly = rootOnly;
+        query.mName = gBodyPartNames[kind];
+        query.mPad08 = 0;
+        query.mPad0c = 0;
+        cBodyAnim* anim = self->mBody->mAnim;
+        uint32_t animSet = (uint32_t)(uintptr_t)anim->mpAnimSet;
+        count = FUN_009b2340(out, max, animSet, &query, 0, 0);
+        break;
+    }
+    }
+    return count;
 }
 
 // @ 0x00c17580

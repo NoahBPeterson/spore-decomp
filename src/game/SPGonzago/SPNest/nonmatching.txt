@@ -1,10 +1,7 @@
 # va  diff-bytes  reason
-00c6ba20 572 cHerd::SetPosition: planet-surface snap via axis-permutation table; fabs/compare axis selection and the fild-composed grid indices are reproduced but the FP/register schedule differs. equ
-00c6c110 560 cHerd::cHerd: full field init; the member-store order and the inline eastl FixedAllocator rep-movsd slot copy are reproduced from the disassembly but the frame/store schedule differs. equ
 00c6a100 ~4 schedule: retail pushes edi after 'lea esi, [eax + 0x34]', ours before it (quick check: equivalent by register renaming / order of independent instructions)
 00c6b040 567 Complete cEgg::Update hatch path; residual is large scheduling delta across vector/quat temps.
 00c6c8c0 62 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 802 bytes - cGameData::RemoveOwner not reconstructed. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-00c6e710 478 /O2 /MD /Gy /TP /arch:SSE /fp:fast WEAK 13.3% coverage, equivalence-only (unresolved imports) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c6e8f0 1100 /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL execution (external callee ABI 0x00b7ef9e) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0134d380 1881 table of 43 Attribute records completed: the mInitialPosition default's guarded function-local vec3 static is now named directly (sHerdDefaultVec3[3] at 0x01693e40 + init guard sHerdDefaultVec3Guard at 0x01693e4c) because clang folds an empty-ctor static into object-private data (MSVC keeps the 12 zero bytes and sets the guard bit); equivalence PASS 400/400 inputs, 100% coverage, no mismatches; chk diff 2102 -> 2057 of 4318 bytes (cl callback-constant scheduling and store order) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00c6d0f0 n/a complete SP::cHerd::AddAvatarEggsInNest; 18/18 calls in the same order, size 1675 vs 1730; the original keeps the |size| sqrt and the quaternion math in x87 with different spills (SSE vs x87 scheduling, frame 0xc4 vs ~0xdc)

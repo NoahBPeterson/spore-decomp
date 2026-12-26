@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c3fc80  409  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) interactable definition init; the key array, ornament list and scale property reads are unresolved so the branches collapse; equiv UNSUPPORTED (unresolved property helpers)

@@ -7,6 +7,7 @@
 #include "EA/AutoRefCount.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cGameTimeManager.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cStarManager.h"
 #include <string.h>
@@ -23,6 +24,7 @@ using SP::cString;
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "sse_helpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGonzagoSubsystem;
 
@@ -190,6 +192,7 @@ struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
     float* GetImageIconScale(float*, unsigned int);  // 0x00830d30
     float* GetImageIconOffset(float*, unsigned int);  // 0x00830d60
     EA::UTFWin::Image* GetImageIcon(unsigned int);  // 0x00830cf0
+    void SetImageColor(unsigned int index, uint32_t color);  // 0x00831170
 };
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void End2D();  // 0x0095bb20
@@ -769,15 +772,10 @@ class cCommScreen {
 public:
     bool IsActive();            // 0x00ae9390 ret 0
 };
-class cCivModeState;
-class cCommRelay {
-public:
-    void OnMessage(void* pWindow, uint32_t nValue);   // 0x00e35290 ret 8
-};
 class cCivModeState {
 public:
     uint8_t mnPad00[0xe4];      // +0x00
-    cCommRelay* mpRelay;        // +0xe4
+    cAssetView_s00e3_52b0* mpRelay; // +0xe4
     uint8_t mnPadE8[0x58];      // +0xe8
     int32_t mnSelectedWeapon;   // +0x140
 };
@@ -795,7 +793,7 @@ public:
     virtual void Release();
     VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10)
     VSLOT(11) VSLOT(12) VSLOT(13) VSLOT(14) VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18)
-    virtual uint32_t GetCommandId(uint32_t nArg);            // +0x4c
+    virtual uint32_t GetCommandId();                         // +0x4c
     uint32_t FireSelectedCommEvent();                        // 0x00bf0810 ret 0
 };
 class cUIWindow {
@@ -3214,60 +3212,60 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetStanceButtonsState(int a0, int a1, int a2, 
     (void)a4;
 }
 
+// The interface of a progress window (id 0x10edf11).
+struct IProgressWindow {
+    virtual void AddRef();
+    virtual void SetPercent(float percent);   // +0x04
+};
+static __forceinline EA::UTFWin::IWindow* FindWindow(cSPUIGlobalUICiv_s00e0_43c0* ui, unsigned int id)
+{
+    return (EA::UTFWin::IWindow*)((::GlobalUI*)ui)->FindWindowByID((void*)id);
+}
+static __forceinline void FlashButton(cSPUIGlobalUICiv_s00e0_43c0* ui, int message, EA::UTFWin::IWindow* button, CivButtonEntry& entry)
+{
+    ((void (__thiscall*)(void*, int, void*, CivButtonEntry&))&FlashCivCommButton)(ui, message, button, entry);
+}
+static __forceinline SPUIStdDrawable* GetStdFill(EA::UTFWin::IWindow* window)
+{
+    EA::UTFWin::IDrawable* const fill = window->GetFill();
+    return fill ? (SPUIStdDrawable*)((EA::COM::IUnknown32*)fill)->AsInterface((EA::COM::InterfaceId)0x53eb526) : 0;
+}
+
 // @ 0x00e04770
+// Shows the buttons of a civilization the player has met, in its color, with the bar for its kind.
 void cSPUIGlobalUICiv_s00e0_43c0::ActivateCommRelPanel(int index)
 {
-    CivButtonEntry* entry = (CivButtonEntry*)((char*)this + 0x8c + index * 12);
-    int   icon    = entry->mIconIndex;
-    void* context = entry->mpCallback;
+    using EA::UTFWin::IWindow;
+    const CivButtonEntry& entry = mButtons[index];
+    const unsigned int buttonID = entry.mIconIndex;
+    cCivilization* const civ = (cCivilization*)entry.mpCallback;
 
-    void* w1 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
-    void* child1 = WSetCallback(w1, icon, 0);
+    IWindow* const mapButton = FindWindow(this, 0x46977ff)->GetChild(buttonID, false);
+    IWindow* const commButton = FindWindow(this, 0x55d626f)->GetChild(buttonID, false);
+    const unsigned int emptyID = buttonID + 0x323776;
+    IWindow* const mapEmpty = FindWindow(this, 0x46977ff)->GetChild(emptyID, false);
+    IWindow* const commEmpty = FindWindow(this, 0x55d626f)->GetChild(emptyID, false);
+    mapEmpty->SetFlag(1, false);
+    commEmpty->SetFlag(1, false);
+    mapButton->SetFlag(1, true);
+    commButton->SetFlag(1, true);
 
-    void* w2 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
-    void* child2 = WSetCallback(w2, icon, 0);
+    const uint32_t color = ColorRGBToU32((const float*)&SP::cSPIdentity::GetIDColor(*(unsigned int*)((char*)civ + 0x40)));
+    SPUIStdDrawable* const mapFill = GetStdFill(mapButton);
+    mapFill->SetImageColor(0, color);
+    mapFill->SetImageColor(2, color);
+    SPUIStdDrawable* const commFill = GetStdFill(commButton);
+    commFill->SetImageColor(0, color);
+    commFill->SetImageColor(2, color);
 
-    void* w3 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
-    void* child3 = WSetCallback(w3, icon + 0x323776, 0);
-
-    void* w4 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
-    void* child4 = WSetCallback(w4, icon + 0x323776, 0);
-
-    WSetMaterial(child2, 1, 0);
-    WSetMaterial(child1, 1, 1);
-    WSetMaterial(child4, 1, 1);
-    WSetMaterial(child3, 1, 1);
-
-    // Current value for the entry, mapped to a label colour.
-    int value = 0;
-    if (context != 0)
-        value = ColorRGBToU32((const float*)&SP::cSPIdentity::GetIDColor(*(int*)((char*)context + 0x40)));
-
-    void* label1 = WGetChild(child1);
-    int labelId1 = 0;
-    if (label1 != 0)
-        labelId1 = WGetInt(label1, 0x53eb526);
-    ((void (__thiscall*)(void*, int, int))0x00831170)((void*)labelId1, 0, value);
-    ((void (__thiscall*)(void*, int, int))0x00831170)((void*)labelId1, 2, value);
-
-    void* label2 = WGetChild(child2);
-    int labelId2 = 0;
-    if (label2 != 0)
-        labelId2 = WGetInt(label2, 0x53eb526);
-    ((void (__thiscall*)(void*, int, int))0x00831170)((void*)labelId2, 0, value);
-    ((void (__thiscall*)(void*, int, int))0x00831170)((void*)labelId2, 2, value);
-
-    // Fly-in value: 0 for mode 1, 67.0f for mode 2, otherwise 100.0f.
-    int mode = FUN_00bef920(GetStateIndex(context, 0));
-    float target = 100.0f;
-    if (mode == 1)
-        target = 0.0f;
-    else if (mode == 2)
-        target = 67.0f;
-
-    void* title = WSetCallback(child1, 0x55d5429, (void*)1);
-    int titleId = WGetInt(title, 0x10edf11);
-    WSetFloat((void*)titleId, target);
+    const int kind = FUN_00bef920(civ->FUN_00bf0f40());
+    IProgressWindow* const bar = (IProgressWindow*)mapButton->GetChild(0x55d5429, true)->AsInterface((EA::COM::InterfaceId)0x10edf11);
+    float percent = 100.0f;
+    switch (kind) {
+        case 1: percent = 0.0f; break;
+        case 2: percent = 67.0f; break;
+    }
+    bar->SetPercent(percent);
 }
 
 // @ 0x00e04960
@@ -3405,51 +3403,42 @@ bool cSPUIGlobalUICiv_s00e0_43c0::Initialize()
 }
 
 // @ 0x00e04d10
+// Blinks the buttons of a civilization with an unread message and shows how much it likes the player.
 namespace Ns00ae9490 { struct SpaceTool { bool MatchesCiv(int civ); }; }   // 0x00ae9f10
-void cSPUIGlobalUICiv_s00e0_43c0::UpdateCommRelPanel(int unused, int index)
+void cSPUIGlobalUICiv_s00e0_43c0::UpdateCommRelPanel(int message, int index)
 {
-    CivButtonEntry* entry = (CivButtonEntry*)((char*)this + 0x8c + index * 12);
-    int   icon    = entry->mIconIndex;
-    void* context = entry->mpCallback;
+    using EA::UTFWin::IWindow;
+    using EA::UTFWinControls::IWinButton;
+    CivButtonEntry& entry = mButtons[index];
+    void* const civ = entry.mpCallback;
 
-    void* w1 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
-    void* child1 = WSetCallback(w1, icon, 0);
+    const unsigned int mapID = entry.mIconIndex;
+    IWindow* const mapButton = FindWindow(this, 0x46977ff)->GetChild(mapID, false);
+    const unsigned int commID = entry.mIconIndex;
+    IWindow* const commButton = FindWindow(this, 0x55d626f)->GetChild(commID, false);
 
-    void* w2 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
-    void* child2 = WSetCallback(w2, entry->mIconIndex, 0);
-
-    bool flashing = false;
-    if (context != 0 && *(int*)((char*)context + 0x2a0) != -1) {
-        bool visible = ((Ns00ae9490::SpaceTool*)SP::GetCommManager())->MatchesCiv((int)context);
-        if (!visible) {
-            entry->mbVisible = 1;
-            FlashCivCommButton(unused, child1, (int)entry);
-            FlashCivCommButton(unused, child2, (int)entry);
-            flashing = true;
-        }
+    if (*(int*)((char*)civ + 0x2a0) != -1 && !((Ns00ae9490::SpaceTool*)SP::GetCommManager())->MatchesCiv((int)civ)) {
+        entry.mbVisible = 1;
+        FlashButton(this, message, mapButton, entry);
+        FlashButton(this, message, commButton, entry);
+    } else if (entry.mbVisible) {
+        IWinButton* const map = mapButton ? (IWinButton*)mapButton->AsInterface((EA::COM::InterfaceId)0x8ed27e7a) : 0;
+        IWinButton* const comm = commButton ? (IWinButton*)commButton->AsInterface((EA::COM::InterfaceId)0x8ed27e7a) : 0;
+        map->SetButtonStateFlag(8, false);
+        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)map->AsIWindow(), (int)L"ui_material_default", 0);
+        comm->SetButtonStateFlag(8, false);
+        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)comm->AsIWindow(), (int)L"ui_material_default", 0);
+        entry.mbVisible = 0;
     }
 
-    if (!flashing && entry->mbVisible != 0) {
-        int c1 = (int)WGetInt(child1, 0x8ed27e7a);
-        int c2 = (int)WGetInt(child2, 0x8ed27e7a);
-        WSetProp((void*)c1, 8, 0);
-        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)(WGetWindow((void*)c1)), 0x13f9c70, 0);
-        WSetProp((void*)c2, 8, 0);
-        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)(WGetWindow((void*)c2)), 0x13f9c70, 0);
-        entry->mbVisible = 0;
-    }
-
-    void* label1 = WSetCallback(child1, 0x46adf86, (void*)1);
-    void* label2 = WSetCallback(child2, 0x46adf86, (void*)1);
-
-    float value = GetProgressFloat(context);
-    if (value < 0.0f)
-        value = 0.0f;
-    if (value > 100.0f)
-        value = 100.0f;
-
-    WSetFloat(label1, value);
-    WSetFloat(label2, value);
+    IWindow* const mapBar = mapButton->GetChild(0x46adf86, true);
+    IWindow* const commBar = commButton->GetChild(0x46adf86, true);
+    float percent = GetProgressFloat(civ);
+    IProgressWindow* const mapProgress = (IProgressWindow*)mapBar->AsInterface((EA::COM::InterfaceId)0x10edf11);
+    IProgressWindow* const commProgress = (IProgressWindow*)commBar->AsInterface((EA::COM::InterfaceId)0x10edf11);
+    percent = SseClamp(percent, 0.0f, 100.0f);
+    mapProgress->SetPercent(percent);
+    commProgress->SetPercent(percent);
 }
 
 // The class's three vtables and the two base vtables its teardown puts back.
@@ -3897,72 +3886,85 @@ void cSPUIGlobalUICiv::SetButtonTooltip(uint32_t nWindowId, uint32_t nTextA, uin
     text.Dtor();
 }
 
+struct cAssetView { void ShowRelationship(int32_t a, int32_t b, bool show); };   // 0x00e35290, defined in SPGonzago/SPUITCCCursorStrategy.cpp
+static __forceinline cCivModeState* GetCivModeState()
+{
+    return (cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID();
+}
+static __forceinline bool IsGameRunning() { return !(SP::GameTimeManager()->mCachedPauseState & 1); }
+static __forceinline bool IsCommButton(int id) { return id >= 0x4655fd5 && id <= 0x4655fd8; }
 // @ 0x00e05bb0
+// Handles the pointer entering, leaving and clicking the buttons of the civilization stage's interface.
 bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
 {
-    bool bResult = false;
+    bool handled = false;
     if (pMsg->mnId == 0x1b) {
-        cUIWindow* pSource = pMsg->mpWindow;
-        if ((uint32_t)(pSource->GetID() - 0x4655fd5) <= 3) {
-            cIWinProc* pButton = mButtons[pSource->GetID() - 0x4655fd5].mpObject;
-            cCivModeState* pState = ((cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID());
-            ((cCommRelay*)pState->mpRelay)->OnMessage(pSource, pButton->GetCommandId(1));
-            return bResult;
+        cUIWindow* const pSource = pMsg->mpWindow;
+        if (IsCommButton(pSource->GetID())) {
+            const int id = pSource->GetID();
+            cIWinProc* const pCiv = mButtons[id - 0x4655fd5].mpObject;
+            cAssetView* const pView = (cAssetView*)GetCivModeState()->mpRelay;
+            pView->ShowRelationship((int32_t)pSource, pCiv->GetCommandId(), true);
         }
     } else if (pMsg->mnId == 0x1c) {
-        cUIWindow* pSource = pMsg->mpWindow;
-        if ((uint32_t)(pSource->GetID() - 0x4655fd5) <= 3) {
-            cCivModeState* pState = ((cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID());
-            ((cAssetView_s00e3_52b0*)pState->mpRelay)->HideRelationship();
-            return bResult;
-        }
+        cUIWindow* const pSource = pMsg->mpWindow;
+        if (IsCommButton(pSource->GetID()))
+            GetCivModeState()->mpRelay->HideRelationship();
     } else if (pMsg->mnId == 0x287259f6) {
-        if (((cCommScreen*)SP::GetCommManager())->IsActive())
-            return bResult;
-        uint32_t nCommand = pMsg->mnParam;
-        bool bStance1 = false;
-        bool bStance0 = false;
-        switch (nCommand) {
-        case 0x5a55b10:
-        case 0x5a55b20:
-        case 0x5a55b30:
-        case 0x5a55b40:
-            SuperweaponClick(nCommand);
-            bResult = true;
-            break;
-        case 0x4655fd5:
-        case 0x4655fd6:
-        case 0x4655fd7:
-        case 0x4655fd8:
-            if (!(((sGameTime*)SP::GameTimeManager())->mbPaused & 1)) {
-                mButtons[nCommand - 0x4655fd5].mpObject->FireSelectedCommEvent();
-                bResult = true;
+        if (!((cCommScreen*)SP::GetCommManager())->IsActive()) {
+            bool attack = false;
+            bool defend = false;
+            const int button = pMsg->mnParam;
+            switch (button) {
+            case 0x4c61b50:
+            case 0x4c61dd8: {
+                if (button == 0x4c61dd8)
+                    attack = true;
+                else
+                    defend = true;
+                SetStanceButtonsState(attack, true, defend, true, false);
+                int stance = 0;
+                if (defend)
+                    stance = 1;
+                SelectStance(stance);
+                break;
             }
-            break;
-        case 0x4c61b50:
-            bStance0 = true;
-            bStance1 = true;
-            SetStanceButtonsState(bStance1, 1, bStance0, 1, 0);
-            SelectStance(bStance0 ? 1 : 0);
-            break;
-        case 0x4c61dd8:
-            bStance1 = true;
-            SetStanceButtonsState(bStance1, 1, bStance0, 1, 0);
-            SelectStance(bStance0 ? 1 : 0);
-            break;
-        case 0x562a141:
-            ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(0);
-            bResult = true;
-            break;
-        case 0x6453746:
-            ((Strat_s00cf_7dc0*)CivModeStrategy())->OnTechLevelUpgradeButtonPress();
-            break;
+            case 0x4655fd5:
+            case 0x4655fd6:
+            case 0x4655fd7:
+            case 0x4655fd8: {
+                // The compiler merges the two arms; without them retail's second test of the flag is missing.
+                bool running;
+                if (button == 0x4655fd5)
+                    running = IsGameRunning();
+                else
+                    running = IsGameRunning();
+                if (running) {
+                    handled = true;
+                    mButtons[pMsg->mnParam - 0x4655fd5].mpObject->FireSelectedCommEvent();
+                }
+                break;
+            }
+            case 0x562a141:
+                ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(false);
+                handled = true;
+                break;
+            case 0x5a55b10:
+            case 0x5a55b20:
+            case 0x5a55b30:
+            case 0x5a55b40:
+                SuperweaponClick(button);
+                handled = true;
+                break;
+            case 0x6453746:
+                ((Strat_s00cf_7dc0*)CivModeStrategy())->OnTechLevelUpgradeButtonPress();
+                break;
+            }
         }
-        return bResult;
     } else if (pMsg->mnId == 0xd) {
-        return DrawSuperweaponCooldown((cUIWindow*)pWindow, pMsg);
+        return ((bool (__thiscall*)(cSPUIGlobalUICiv*, void*, cMessage*))&DrawSuperweaponCooldown)(this, pWindow, pMsg);
     }
-    return bResult;
+    return handled;
 }
 
 // @ 0x00e05de0

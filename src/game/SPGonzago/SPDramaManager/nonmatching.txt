@@ -1,7 +1,5 @@
 # va  diff-bytes  reason
 00d4f8f0 463 other: moved from match/slices/s00d4f2e0/s00d4f2e0.cpp; cUFOAbductionEvent::TriggerEvent, complete body, mode-gated position resolution + property reads + UFO spawn, scheduling/register differences remain.
-00d51950 449 other: moved from match/slices/s00d512f0/s00d512f0.cpp; free Function 1950 (gold7) positions the avatar's mate from the avatar's forward vector, snaps it to the planet surface, orients it and applies the offset; complete, not byte-exact.
-00d4c650 254 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (0/400 valid, fault(read)); ShouldActivate continent/raycast ordering, pm visited-array + property lookups
 00d4d5c0 201 ConsumeDramaEvents(uint): walks the drama-event multimap for the requested event mask,
 00d4e070 609 Init(): mode-gated rebuild of the drama-event multimap from the mode's tuning property
 00d4e350 282 Shutdown(): ConsumeAllDramaEvents, then walk the map deactivating and destroying each

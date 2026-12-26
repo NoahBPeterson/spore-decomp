@@ -7,6 +7,7 @@
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/Audio/cMixModeManager.h"
 #include "EA/ResourceMan/Manager.h"
+#include "SP/cPropertyList.h"
 namespace EA { namespace ResourceMan { class Manager; }}
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 namespace EA { namespace Random {
@@ -36,6 +37,9 @@ namespace SP {
 namespace Audio {
 template <class T> struct AutoRefCount {
     T* mpObject;
+    AutoRefCount() : mpObject(0) {}
+    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
     AutoRefCount& operator=(T* p) {
         if (p != mpObject) {
             T* old = mpObject;
@@ -124,6 +128,17 @@ inline bool operator!=(const ChannelIterator& a, const ChannelIterator& b) { ret
 }
 namespace SP {
 namespace Audio {
+struct ChannelEntry {               // eastl::pair<const unsigned int, int>
+    uint32_t first;
+    int32_t second;
+    ChannelEntry(uint32_t key, int32_t count) : first(key), second(count) {}
+};
+struct ChannelInsertResult { ChannelIterator first; bool second; };
+struct ChannelUniqueKeys {};        // eastl::true_type: the map has unique keys
+}
+}
+namespace SP {
+namespace Audio {
 }} struct WideHashtable { void DoFreeNodes(void**, unsigned int); };  // defined in SPEngine/SPLoadSaveHelp.cpp
 namespace SP { namespace Audio {
 struct ChannelMap {
@@ -144,47 +159,17 @@ struct ChannelMap {
     }
     ChannelIterator end() { return ChannelIterator(mpBucketArray + mnBucketCount); }
 
-    ChannelNode* FindNode(uint32_t key);
-    ChannelNode* InsertNode(uint32_t key);
+    __declspec(noalias) ChannelIterator find(const uint32_t& key);                       // 0x00645ed0
+    ChannelInsertResult DoInsertValue(const ChannelEntry& value, ChannelUniqueKeys);     // 0x007c3990
 };
 }
 }
 namespace SP {
+bool GetPropertyAsUint32Array(cPropertyList* list, uint32_t id, int* count, uint32_t** values);   // 0x006a0840
 namespace Audio {
-struct IGonzagoSubsystem {
-    virtual void AddRef();
-    virtual void Release();
-};
-}
-}
-namespace SP {
-namespace Audio {
-struct GonzagoDesc {
-    uint32_t mField0, mField1, mField2, mField3;
-};
-}
-}
-namespace SP {
-namespace Audio {
-}
-}
-namespace SP {
-namespace Audio {
-class cNPCCityMusicManager;
-}
-}
-namespace SP {
-namespace Audio {
-}
-}
-namespace SP {
-namespace Audio {
-bool __cdecl GetChannelList(IGonzagoSubsystem* sub, float param, void*** list, int* count);  // 0x006a0840
-}
-}
-namespace SP {
-namespace Audio {
-extern const float kGonzagoParams[5] = { 2.288638e-05f, -1.4842268e-25f, -1.4658313e+30f, 3.095866e-22f, -6.66097e+14f };                  // 0x01488284
+typedef AutoRefCount<cPropertyList> PropertyListRef;
+// The property that lists the music tracks of each city size.
+extern const uint32_t kTrackListProperties[5] = { 0x37bffc20, 0x9637bd06, 0xf19402da, 0x1bbb2235, 0xd81773f3 };   // 0x01488284
 }
 }
 namespace SP {
@@ -201,36 +186,6 @@ public:
     ChannelMap mChannels[5];            // +0x1c
     RandomState mRandom;                // +0xbc
 };
-}
-}
-namespace SP {
-namespace Audio {
-inline ChannelNode* ChannelMap::FindNode(uint32_t key) {
-    if (!mnBucketCount)
-        return 0;
-    ChannelNode* node = mpBucketArray[key % mnBucketCount];
-    while (node && node->mKey != key)
-        node = node->mpNext;
-    return node;
-}
-}
-}
-namespace SP {
-namespace Audio {
-inline ChannelNode* ChannelMap::InsertNode(uint32_t key) {
-    if (!mnBucketCount) {
-        mnBucketCount = 8;
-        mpBucketArray = new ChannelNode*[8]();
-    }
-    uint32_t bucket = key % mnBucketCount;
-    ChannelNode* node = new ChannelNode;
-    node->mKey = key;
-    node->mRefCount = 0;
-    node->mpNext = mpBucketArray[bucket];
-    mpBucketArray[bucket] = node;
-    ++mnElementCount;
-    return node;
-}
 }
 }
 // ---- items of slice s00eaa9a0 end
@@ -310,32 +265,39 @@ void cNPCCityMusicManager::ReleaseChannel(uint32_t id, void* key)
 }}  // namespace SP::Audio
 
 // @ 0x00eab6e0
+// Zeroes the play count of every music track the city music property list names, for each of the five city sizes.
 namespace SP { namespace Audio {
 void cNPCCityMusicManager::InitGonzagoSubsystem()
 {
-    EA::ResourceMan::Manager* system = EA::ResourceMan::GetManager();
-    if (!system)
-        return;
-    GonzagoDesc desc = { 0xba8f3430, 0x00b1b104, 0x021407ee, 0 };
-    IGonzagoSubsystem* subsystem = 0;
-    system->GetResource(*(const EA::ResourceMan::Key*)&subsystem, (EA::ResourceMan::Resource **)&desc, 0, 0, 0, 0);
-    if (!subsystem)
-        return;
-    subsystem->AddRef();
-    for (int i = 0; i < 5; ++i) {
-        void** list = 0;
-        int count = 0;
-        if (GetChannelList(subsystem, kGonzagoParams[i], &list, &count)) {
-            for (int j = 0; j < count; ++j) {
-                uint32_t key = (uint32_t)list[j];
-                ChannelNode* node = mChannels[i].FindNode(key);
-                if (!node)
-                    node = mChannels[i].InsertNode(key);
-                node->mRefCount = 0;
+    EA::ResourceMan::Manager* manager = EA::ResourceMan::GetManager();
+    if (manager) {
+        EA::ResourceMan::Key key(0xba8f3430, 0x00b1b104, 0x021407ee);
+        PropertyListRef resource;
+        manager->GetResource(key, (EA::ResourceMan::Resource**)&resource.mpObject, 0, 0, 0, 0);
+        PropertyListRef properties(resource);
+        if (properties.mpObject) {
+            for (int i = 0; i < 5; ++i) {
+                int count;
+                uint32_t* tracks;
+                if (GetPropertyAsUint32Array(properties.mpObject, kTrackListProperties[i], &count, &tracks)) {
+                    for (int j = 0; j < count;) {
+                        ChannelMap& channels = mChannels[i];
+                        const int32_t track = tracks[j];
+                        const ChannelIterator it = channels.find(track);
+                        int32_t* playCount;
+                        if (it.mpNode != channels.end().mpNode) {
+                            playCount = &it.mpNode->mRefCount;
+                            ++j;
+                        } else {
+                            ChannelInsertResult result = channels.DoInsertValue(ChannelEntry(track, 0), ChannelUniqueKeys());
+                            playCount = &result.first.mpNode->mRefCount;
+                            ++j;
+                        }
+                        *playCount = 0;
+                    }
+                }
             }
         }
     }
-    subsystem->Release();       // the extra reference taken above
-    subsystem->Release();       // the creation reference, held by the retail smart pointer until scope end
 }
 }}  // namespace SP::Audio

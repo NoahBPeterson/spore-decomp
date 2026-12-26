@@ -11,7 +11,6 @@
 008f6420 16  complete ParseFontWeight (wcstod number path, keyword table); only scheduler placement of the mAllocator load/xor pair inside the Setter block differs
 008f64f0 12  complete ParseFontSize (length, size-keyword table, larger/smaller); only the zero register is edi where retail picked ebx (same instructions, swapped names)
 
-008f6ad0  642  CSSParser::ParseBackgroundPosition: equivalent to retail (equiv WEAK: 397 valid inputs, coverage 21.9% < 60%); byte diff is cl block/register-allocation image. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
 008f6da0  202  CSSParser::ParseBackground: equivalent to retail (equiv WEAK: 398 valid inputs, coverage 45.0% < 60%); byte diff is cl block/register-allocation image. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
 
 # migrated from match/slices/s008f7690 and s008f85e0 (verbatim slice notes)
