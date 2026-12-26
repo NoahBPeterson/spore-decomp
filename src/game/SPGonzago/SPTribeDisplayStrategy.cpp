@@ -27,7 +27,7 @@ extern "C" void* const kRefCountBaseVtbl[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/MathUtilities.h"
 #include "EA/UTFWin/AllocAligned.h"
-typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/COM/IRefCount.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -167,9 +167,9 @@ public:
 struct cFadeMode_s00e0_c2a0 { void SetFade(float); };  // 0x00e0c2a0
 struct MinimapWin { void Update(); };  // 0x00e0e1a0
 struct cPaletteGrid; struct cMinimapDirection; void __fastcall FUN_00e0abe0(cPaletteGrid*, void*, cMinimapDirection, char);  // 0x00e0abe0
-struct SPVec; struct cBigList { void FUN_00b09340(Vector3*, float, SPVec*, bool, Vector3*); };  // 0x00b09340
-namespace SP { struct cPlanetModel_s00b8_7dc0 { uint32_t GetCellValue(const Vector3*); }; }  // 0x00b88590
-struct il2c_w1_s00b21340; extern "C" int __fastcall FUN_00b21340(char*, int, int, int, il2c_w1_s00b21340, int, int);  // 0x00b21340
+struct Vector3; struct SPVec; struct cBigList { void FUN_00b09340(Vector3*, float, SPVec*, bool, Vector3*); };  // 0x00b09340
+namespace SP { struct cPlanetModel_s00b8_7dc0 { uint32_t GetCellValue(const Vector3f*); }; }  // 0x00b88590
+struct il2c_w1_s00b21340 { int x; }; extern "C" int __fastcall FUN_00b21340(char*, int, int, int, il2c_w1_s00b21340, int, int);  // 0x00b21340
 struct IWindow;
 void __fastcall PosseSetFrameCallbackA(IWindow* window);  // 0x00e21960
 void __fastcall PosseSetFrameCallbackB(IWindow* window);  // 0x00e21980
@@ -321,7 +321,7 @@ struct UiIface {                                // generic UI interface (vtable-
 struct IWinTextSub {                            // sub-object embedded at IWinText+0x34
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
     PV(10)
-    virtual Vector3* pv11();                    // +0x2c  current world position
+    virtual Vector3f* pv11();                    // +0x2c  current world position
     PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
     PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
     PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39)
@@ -351,7 +351,7 @@ struct AutoRef {                                // EA::AutoRefCount<IWinText>
 };
 struct IconDef {                                // 0x24-byte icon description handed to AddIcon
     uint32_t mColor;                            // +0x00
-    Vector3  mPos;                              // +0x04
+    Vector3f  mPos;                              // +0x04
     int32_t  mKind;                             // +0x10  icon kind flags
     AutoRef  mOwner;                            // +0x14  reference held on the icon handle
     float    mRadius;                           // +0x18
@@ -364,7 +364,7 @@ struct Gfx70 {                                  // object stored at strategy+0x7
 
     __forceinline void RemoveIcon(void* entity, int a, int b) { ((cSPUIMinimapWin_s00e0_f050*)this)->RemoveIcon((uint32_t)entity, a, b); }
     void AddIcon(void* entity, IconDef* def, int a, int b);     // 0x00e10580
-    int8_t FUN_00e0df70(IWinText* entity, Vector3* pos, int zero);  // 0x00e0df70
+    int8_t FUN_00e0df70(IWinText* entity, Vector3f* pos, int zero);  // 0x00e0df70
 };
 struct Iface2B8 {                               // object stored at strategy+0x2b8
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
@@ -392,7 +392,7 @@ struct Ornament {                               // SP::cInteractiveOrnament
 struct Sub120 {                                 // embedded sub-object at TribeObj+0x120
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
     PV(10)
-    virtual Vector3* pv11();                    // +0x2c  position of the embedded window
+    virtual Vector3f* pv11();                    // +0x2c  position of the embedded window
     PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
     PV(20) PV(21)
     virtual int8_t pv22();                      // +0x58  ornament set selector
@@ -409,7 +409,7 @@ struct IconTarget {                             // object returned by the orname
     uint8_t mPad00[0x04];
     int32_t mFlags;                             // +0x04
     uint8_t mPad08[0x4c - 0x08];
-    Vector3 mPos;                               // +0x4c
+    Vector3f mPos;                               // +0x4c
 };
 Ornament* __stdcall FUN_00cc98e0(TribeObj* obj);
 struct TribeStrategy_s00cc_8ed0 {                          // the UI strategy object of this slice
@@ -440,7 +440,7 @@ struct TribeStrategy_s00cc_8ed0 {                          // the UI strategy ob
     void  FUN_00cc93b0(int visible);
     void  FUN_00cc9430();  // 0x00cc9430 (TribeStrategy::FUN_00cc9430)
     void  FUN_00cc9460(TribeObj* obj);  // 0x00cc9460 (TribeStrategy::FUN_00cc9460)
-    void  FUN_00cc9740(IWinText* entity, Vector3 pos, int32_t kind, int8_t show);  // 0x00cc9740 (TribeStrategy::FUN_00cc9740)
+    void  FUN_00cc9740(IWinText* entity, Vector3f pos, int32_t kind, int8_t show);  // 0x00cc9740 (TribeStrategy::FUN_00cc9740)
     void  FUN_00cc9640(IWinText* entity, int8_t show);  // 0x00cc9640 (TribeStrategy::FUN_00cc9640)
     void  FUN_00cc9cd0(int value);  // 0x00cc9cd0 (TribeStrategy::FUN_00cc9cd0)
     void  FUN_00cc9d50(EntityRef* ref);  // 0x00cc9d50 (TribeStrategy::FUN_00cc9d50)
@@ -523,7 +523,7 @@ struct EntitySub {                              // sub-object embedded at entity
     virtual char pv20();                        // +0x50
 };
 struct IconPos {                                // 16-byte icon position block: xyz + w
-    Vector3 mPos;                               // +0x00
+    Vector3f mPos;                               // +0x00
     float   mW;                                 // +0x0c
 };
 struct EntityB54 {                              // block entity+0xb54 points at
@@ -775,7 +775,7 @@ struct cTDS {
     void  FUN_00ccb2c0(float dt);                                               // 0x00ccb2c0
     bool  HandleMessage(uint32_t id, void* msg);                                // 0x00ccb420
     void  FUN_00ccbb60(void* key);                                              // 0x00ccbb60
-    void  FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b);         // 0x00ccbd10
+    void  FUN_00ccbd10(void* a, Vector3f* p, float f, int kind, bool b);         // 0x00ccbd10
 };
 // ---- items of slice s00ccaff0 end
 
@@ -826,7 +826,7 @@ typedef void     (__thiscall *Fn_void_p)(void*, void*);
 typedef void*    (__thiscall *Fn_p_v)(void*);
 typedef float    (__thiscall *Fn_f_v)(void*);
 typedef float*   (__thiscall *Fn_fp_v)(void*);
-typedef Vector3*    (__thiscall *Fn_v3_v)(void*);
+typedef Vector3f*    (__thiscall *Fn_v3_v)(void*);
 static inline void* At(void* p, int o)        { return (char*)p + o; }
 static inline u32   Ld32(const void* p, int o) { return *(const u32*)((const char*)p + o); }
 static inline u8    Ld8 (const void* p, int o) { return *(const u8*)((const char*)p + o); }
@@ -903,7 +903,7 @@ struct CitizenTree {                       // strategy +0x94  eastl::rbtree<...>
 };
 struct IconDef_s00cc_c190 {                           // 0x24-byte icon description handed to AddIcon
     u32   mColor;                          // +0x00
-    Vector3  mPos;                            // +0x04
+    Vector3f  mPos;                            // +0x04
     u32   mKind;                           // +0x10
     void* mRef;                            // +0x14  AutoRefCount<cSPCreatureCitizen>
     float mScale;                          // +0x18
@@ -1771,7 +1771,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9430()
     mVt = (int)kRefCountBaseVtbl;
 }
 
-// The slice's Vector3 has explicit copy construction; the header's template does not.  Keep that
+// The slice's Vector3f has explicit copy construction; the header's template does not.  Keep that
 // shape local to this function so the x87 colour pack schedules the way retail does.
 struct Vector3_s00cc_8ed0 {
     float x, y, z;
@@ -1817,7 +1817,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9460(TribeObj* obj)
     Vector3_s00cc_8ed0 pos = *(Vector3_s00cc_8ed0*)obj->m120.pv11();
     icon.mPos = pos;
 
-    float* tint = (float*)(Vector3*)&SP::cSPIdentity::GetIDColor(obj->m234);
+    float* tint = (float*)(Vector3f*)&SP::cSPIdentity::GetIDColor(obj->m234);
     icon.mColor = PackIconColor(IconTint(tint));
 
     icon.mOwner = (IWinText*)obj;
@@ -1868,7 +1868,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9640(IWinText* entity, int8_t show)
 }
 
 // @ 0x00cc9740
-void TribeStrategy_s00cc_8ed0::FUN_00cc9740(IWinText* entity, Vector3 pos, int32_t kind, int8_t show)
+void TribeStrategy_s00cc_8ed0::FUN_00cc9740(IWinText* entity, Vector3f pos, int32_t kind, int8_t show)
 {
     if (entity == 0) {
         return;
@@ -1974,7 +1974,7 @@ Ornament* __stdcall FUN_00cc98e0(TribeObj* obj)
             IconTarget* target = (IconTarget*)found->mSub34.pv43();
             if (target != 0) {
                 target->mFlags |= 4;
-                Vector3* pos = (Vector3*)&SP::cSPIdentity::GetIDColor(obj->m234);
+                Vector3f* pos = (Vector3f*)&SP::cSPIdentity::GetIDColor(obj->m234);
                 target->mPos = *pos;
             }
         }
@@ -2048,7 +2048,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
         }
         Simulator::cGameData* tribe = ((Simulator::cGameData*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe());
         target->m84 = 1;
-        Vector3* pos = (Vector3*)&SP::cSPIdentity::GetIDColor(tribe->m234);
+        Vector3f* pos = (Vector3f*)&SP::cSPIdentity::GetIDColor(tribe->m234);
         target->mIcon.mPos = *pos;
         target->mIcon.mW = 1.0f;
         target->m3C = 1.0f;
@@ -3365,7 +3365,7 @@ Vertex3D* Vec3D::Insert(Vertex3D* pos, Vertex3D* val)
 }
 
 // @ 0x00ccbd10
-void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
+void cTDS::FUN_00ccbd10(void* a, Vector3f* p, float f, int kind, bool b)
 {
     (void)a;
     bool bVar4 = false;
@@ -3398,8 +3398,8 @@ void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
         return;
     }
     uint8_t* sub = mEffectSlot;
-    Vector3 tmp;
-    (*(Vector3* (__thiscall*)(void*, Vector3*, float, int))VF(sub, 0x74))(sub, &tmp, f, 1);
+    Vector3f tmp;
+    (*(Vector3f* (__thiscall*)(void*, Vector3f*, float, int))VF(sub, 0x74))(sub, &tmp, f, 1);
     void* body = (*(void* (__thiscall*)(void*))VF(sub, 0x2c))(sub);
     float dist = FUN_00d99a60(body);
     float weight = (g13ebc5c - dist) * g13ef53c;
@@ -3431,16 +3431,16 @@ void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
             return;
     }
     uint32_t n8 = 0, n4 = 0;
-    Vector3 pos;
+    Vector3f pos;
     pos = *p;
     n4 = n4 & ~4u;
     (void)n8;
     g169b160.Assign(g169b160);
-    Vector3 src = *p;
-    Vector3 normal;
+    Vector3f src = *p;
+    Vector3f normal;
     void* pm = SP::PlanetModel();
     ((cPlanetModel*)pm)->GetNormalAt((Vec3*)&normal, (const Vec3*)&src);
-    Vector3 ortho;
+    Vector3f ortho;
     SP::FindOrthoVector(&ortho, normal);
     rw::math::fpu::Matrix33Template<float, 0> m;
     SP::Matrix3FromFacingAndUp(&m, normal, ortho);
@@ -3755,7 +3755,7 @@ void cTribeDisplayStrategy_s00cc_c190::NoteTribeMemberAdded(void* citizen)
 
     // Position from the citizen's embedded spatial object.
     {
-        Vector3* pos = ((Fn_v3_v)VTSLOT(At(citizen, 0xc0), 0x2c))(At(citizen, 0xc0));
+        Vector3f* pos = ((Fn_v3_v)VTSLOT(At(citizen, 0xc0), 0x2c))(At(citizen, 0xc0));
         icon.mPos = *pos;
     }
 
@@ -3893,14 +3893,14 @@ __declspec(noinline) void cTribeDisplayStrategy_s00cc_c190::Update()
 
             // Swept-vocal marker: world position plus the actor's transform.
             {
-                Vector3 pos;
+                Vector3f pos;
                 pos.x = g_xfPosX;
                 pos.y = g_xfPosY;
                 pos.z = g_xfPosZ;
 
                 if (target != 0) {
                     void* s = ((Fn_p_v)VTSLOT(target, 0x08))(target);
-                    Vector3* p = ((Fn_v3_v)VTSLOT(s, 0x2c))(s);
+                    Vector3f* p = ((Fn_v3_v)VTSLOT(s, 0x2c))(s);
                     pos = *p;
                     void* s2 = ((Fn_p_v)VTSLOT(target, 0x08))(target);
                     float radius = ((Fn_f_v)VTSLOT(s2, 0x74))(s2);
@@ -4365,7 +4365,7 @@ template <class T> __forceinline NounList<T>* GetNouns(Call add, uint32_t type)
     return (NounList<T>*)manager->GetGameDataVector((Call)&::SP::GameDataListOf<T>::Create, (Call)&::SP::GameDataListOf<T>::Clear, add, (Call)&FUN_00b1e500, type);
 }
 struct MapPlanet {
-    __forceinline int GetContinent(const MapPlace& position) { return (int)((::SP::cPlanetModel_s00b8_7dc0*)this)->GetCellValue((const Vector3*)&position); }
+    __forceinline int GetContinent(const MapPlace& position) { return (int)((::SP::cPlanetModel_s00b8_7dc0*)this)->GetCellValue((const Vector3f*)&position); }
 };
 struct FruitVector {                                              // eastl::fixed_vector<SP::cFruit*, 32>
     MapFruit** mpBegin;
@@ -4409,7 +4409,7 @@ struct MapStrategy {
     __forceinline void SetNestIcon(MapNest* nest, bool show) { ((::TribeStrategy_s00cc_8ed0*)this)->FUN_00cc9640((::IWinText*)nest, show); }
     __forceinline void SetResourceIcon(const void* id, const MapPlace& position, bool fruit, bool show)
     {
-        typedef void (::TribeStrategy_s00cc_8ed0::*Defined)(::IWinText*, Vector3, int32_t, int8_t);
+        typedef void (::TribeStrategy_s00cc_8ed0::*Defined)(::IWinText*, Vector3f, int32_t, int8_t);
         typedef void (::TribeStrategy_s00cc_8ed0::*ByPlace)(const void* id, MapPlace position, int fruit, int show);
         const Defined set = &::TribeStrategy_s00cc_8ed0::FUN_00cc9740;
         (((::TribeStrategy_s00cc_8ed0*)this)->*(ByPlace)set)(id, position, fruit, show);
