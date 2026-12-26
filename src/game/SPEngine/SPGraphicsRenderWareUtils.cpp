@@ -4,6 +4,7 @@
 #include "game/types.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "rw/graphics/Raster.h"
+#include "rw/graphics/Camera.h"
 #include "RwRGBARealTag.h"
 #include <xmmintrin.h>
 #include <intrin.h>
@@ -382,7 +383,7 @@ extern "C" void* __cdecl FUN_011f1120();
 
 extern "C" void* __cdecl FUN_006ddd10(int a, void* b);
 
-extern "C" unsigned int __cdecl SP_ColorRGBAToU32(int a);
+unsigned int __cdecl ColorRGBAToU32(const float* color);
 
 extern int DAT_016f9200;
 extern unsigned int g_1485720b;
@@ -395,36 +396,44 @@ extern float g_two;
 
 float g_one = 1.0f;  // 0x015695f8
 
+struct OverlayPosition {
+    float x, y, z;
+    OverlayPosition(float x, float y, float z) : x(x), y(y), z(z) {}
+};
+struct OverlayUV {
+    float u, v;
+    OverlayUV(float u, float v) : u(u), v(v) {}
+};
+struct OverlayVertex {
+    OverlayPosition position;
+    unsigned color;
+    OverlayUV texCoord;
+};
+
 // @ 0x00761f90
-void __cdecl FUN_00761f90(int a, unsigned int color, int chunk)
+void __cdecl FUN_00761f90(int, const float* color, int chunk)
 {
     unsigned int saved = DAT_016f9200;
     g_16fa38c[0] |= 2;
     DAT_016f9200 = 3;
-    int i1 = (int)FUN_011f1120();
-    unsigned short w = *(unsigned short*)(*(int*)(i1 + 0x40) + 0xc);
-    int i2 = (int)FUN_011f1120();
-    unsigned short h = *(unsigned short*)(*(int*)(i2 + 0x40) + 0xe);
-    unsigned int rgba = SP_ColorRGBAToU32(color);
-    (void)a;
-    float* out = 0;
-    char b[4];
-    if (FUN_006ddcc0(2, 4, (int)&out, (int)b)) {
-        float fw = (float)w;
-        float fh = (float)h;
-        float fc;
-        *(unsigned int*)&fc = rgba;
-        float dx = (g_16077c4 * g_two) / fw;
-        float dy = (g_16077c8 * g_two) / fh;
-        out[0]  = g_neg1 - dx;   out[1]  = 0.0f;      out[2]  = g_neg1 - dy;
-        out[4]  = 0.0f;          out[5]  = g_one;      out[6]  = g_one - dx;
-        out[7]  = 0.0f;          out[8]  = g_neg1 - dy;
-        out[0xc] = g_one - dx;   out[0xd] = 0.0f;      out[0xe] = g_one - dy;
-        out[0x12] = g_neg1 - dx; out[0x13] = 0.0f;     out[0x14] = g_one - dy;
-        out[0x10] = g_one;       out[0x11] = 0.0f;     out[0x16] = 0.0f;
-        out[0x17] = 0.0f;        out[10]  = g_one;     out[0xb]  = g_one;
-        out[3]  = fc;            out[9]   = fc;
-        out[0xf] = fc;           out[0x15] = fc;
+    int w = static_cast<rw::graphics::Camera*>(FUN_011f1120())->m_raster[0]->m_width;
+    int h = static_cast<rw::graphics::Camera*>(FUN_011f1120())->m_raster[0]->m_height;
+    unsigned int rgba = ColorRGBAToU32(color);
+    OverlayVertex* out;
+    unsigned short* indices;
+    if (FUN_006ddcc0(2, 4, (int)&out, (int)&indices)) {
+        out[0].position = OverlayPosition(-1.0f - (g_16077c4 * 2.0f) / w, 0.0f, -1.0f - (g_16077c8 * 2.0f) / h);
+        out[1].position = OverlayPosition( 1.0f - (g_16077c4 * 2.0f) / w, 0.0f, -1.0f - (g_16077c8 * 2.0f) / h);
+        out[2].position = OverlayPosition( 1.0f - (g_16077c4 * 2.0f) / w, 0.0f,  1.0f - (g_16077c8 * 2.0f) / h);
+        out[3].position = OverlayPosition(-1.0f - (g_16077c4 * 2.0f) / w, 0.0f,  1.0f - (g_16077c8 * 2.0f) / h);
+        out[0].texCoord = OverlayUV(0.0f, 1.0f);
+        out[1].texCoord = OverlayUV(1.0f, 1.0f);
+        out[2].texCoord = OverlayUV(1.0f, 0.0f);
+        out[3].texCoord = OverlayUV(0.0f, 0.0f);
+        out[0].color = rgba;
+        out[1].color = rgba;
+        out[2].color = rgba;
+        out[3].color = rgba;
         FUN_006ddd10(3, (void*)chunk);
     }
     g_16fa38c[0] |= 2;
