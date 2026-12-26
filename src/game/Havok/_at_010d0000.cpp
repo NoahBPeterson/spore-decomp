@@ -483,20 +483,15 @@ class hkCapsuleShape_s010d_4730
     hkVector4_s010d_4730 m_vertexA;            // +0x10
     hkVector4_s010d_4730 m_vertexB;            // +0x20
 };
-class hkContactPoint_s010d_4730
-{ public:
-    hkVector4_s010d_4730 m_position;           // +0
-    hkVector4_s010d_4730 m_separatingNormal;   // +0x10
-};
 struct hkCdPoint_s010d_4730
 {
-    hkContactPoint_s010d_4730 m_contact;       // +0
+    hkContactPoint_s010d_37d0 m_contact;       // +0
     const hkCdBody* m_cdBodyA;                 // +0x20
     const hkCdBody* m_cdBodyB;                 // +0x24
 };
 extern "C" int __cdecl hkCollideCapsuleManifoldCapsVsCapsTol(
     const hkVector4_s010d_4730* capA, float radiusA, const hkVector4_s010d_4730* capB, float radiusB,
-    float tolerance, hkContactPoint_s010d_4730* out) throw(...);         // 0x01106f80
+    float tolerance, hkContactPoint_s010d_37d0* out) throw(...);         // 0x01106f80
 struct hkContactMgr;
 typedef hkCollisionAgent* (__cdecl *hkAgentCreateFunc)(const hkCdBody&, const hkCdBody&,
                                                        const hkCollisionInput_s010d_4730&, hkContactMgr*);
@@ -3518,13 +3513,13 @@ void hkCapsuleCapsuleAgent::processCollision(const void* cdBodyA, const void* cd
     hkTimerCommand(g_hkTimerEndTag1);
 }
 
-static __forceinline int hkCapsuleCapsule_closestPoint(const hkVector4_s010d_4730* capA, float radiusA, const hkVector4_s010d_4730* capB, float radiusB, float tolerance, hkContactPoint_s010d_4730& contact)
+static __forceinline int hkCapsuleCapsule_closestPoint(const hkVector4_s010d_4730* capA, float radiusA, const hkVector4_s010d_4730* capB, float radiusB, float tolerance, hkContactPoint_s010d_37d0& contact)
 {
     return hkCollideCapsuleManifoldCapsVsCapsTol(capA, radiusA, capB, radiusB, tolerance, &contact);
 }
 
 // Shared by the two getClosestPoints: 0 when the capsules are closer than the tolerance.
-static __forceinline int hkCapsuleCapsule_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_4730& input, hkContactPoint_s010d_4730& contact)
+static __forceinline int hkCapsuleCapsule_getClosestPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_4730& input, hkContactPoint_s010d_37d0& contact)
 {
     const hkCapsuleShape_s010d_4730* capsuleA = (const hkCapsuleShape_s010d_4730*)bodyA.m_shape;
     const hkCapsuleShape_s010d_4730* capsuleB = (const hkCapsuleShape_s010d_4730*)bodyB.m_shape;
