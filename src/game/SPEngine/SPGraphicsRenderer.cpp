@@ -19,7 +19,6 @@
 #include "SP/cLayerInfo.h"
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
-#include "SP/cRenderJobInfo.h"
 #include "EA/Messaging/IMessageRC.h"
 #include "SP/cDirectPropertyList.h"
 #include "EA/Variant.h"
@@ -244,7 +243,14 @@ struct RenderJobEntry {
     cIRenderLayer* mLayer;
     int            mPriority;
     unsigned int   mID;
-    cRenderJobInfo mInfo;
+    int mCost;
+    unsigned int mFlags;
+    bool mPostMessages;
+    unsigned int mStartMessageID;
+    EA::Messaging::IMessageRC* mStartMessage;
+    unsigned int mEndMessageID;
+    EA::Messaging::IMessageRC* mEndMessage;
+    cViewer* mOverrideViewers[4];
 };
 
 struct RenderJobNode {
@@ -1523,18 +1529,18 @@ bool RendererImpl::Shutdown()
         mFrameLayers.clear();
         while (mPreRenderJobs.mpNext != (SP::RenderJobNode*)&mPreRenderJobs) {
             SP::RenderJobEntry& job = mPreRenderJobs.mpNext->mValue;
-            if (job.mInfo.mStartMessage)
-                job.mInfo.mStartMessage->Release();
-            if (job.mInfo.mEndMessage)
-                job.mInfo.mEndMessage->Release();
+            if (job.mStartMessage)
+                job.mStartMessage->Release();
+            if (job.mEndMessage)
+                job.mEndMessage->Release();
             mPreRenderJobs.pop_front();
         }
         while (mPostRenderJobs.mpNext != (SP::RenderJobNode*)&mPostRenderJobs) {
             SP::RenderJobEntry& job = mPostRenderJobs.mpNext->mValue;
-            if (job.mInfo.mStartMessage)
-                job.mInfo.mStartMessage->Release();
-            if (job.mInfo.mEndMessage)
-                job.mInfo.mEndMessage->Release();
+            if (job.mStartMessage)
+                job.mStartMessage->Release();
+            if (job.mEndMessage)
+                job.mEndMessage->Release();
             mPostRenderJobs.pop_front();
         }
         if (mDeviceStarted) {
@@ -1660,7 +1666,7 @@ void RendererImpl::Render(unsigned int flags)
         while (preJobs.mpNext != (SP::RenderJobNode*)&preJobs && done < budget) {
             SP::RenderJobEntry* job = &preJobs.mpNext->mValue;
             ExecuteJob(job, &stats);
-            done += job->mInfo.mLength;
+            done += job->mCost;
             preJobs.pop_front();
         }
         if (onRenderThread)
@@ -1699,7 +1705,7 @@ void RendererImpl::Render(unsigned int flags)
         while (postJobs.mpNext != (SP::RenderJobNode*)&postJobs && done < budget) {
             SP::RenderJobEntry* job = &postJobs.mpNext->mValue;
             ExecuteJob(job, &stats);
-            done += job->mInfo.mLength;
+            done += job->mCost;
             postJobs.pop_front();
         }
         void* fn = (*(void***)this)[0x8c / 4];
