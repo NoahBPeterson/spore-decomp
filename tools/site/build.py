@@ -263,7 +263,7 @@ def model_field(body):
 _ROWS = {}   # manifest / equivalent.txt blob sha -> its addresses, shared by every present_before call
 
 
-def present_before(sha, vas, pattern=MANIFEST_RE):
+def present_before(sha, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/game")):
     """The addresses of `vas` that already had byte-exact source in the merge's first parent: a manifest row of a slice
     or a src/game module.  Rows of the generated manifests (match/synth/*, match/clones.txt) do not count: replacing a
     template or clone match with written C++ is new work.  Reads only the manifests, each blob once (a `git grep` of
@@ -271,7 +271,7 @@ def present_before(sha, vas, pattern=MANIFEST_RE):
     if not vas:
         return set()
     blobs = []
-    for line in git("ls-tree", "-r", "%s^" % sha, "--", "match/slices", "src/game").splitlines():
+    for line in git("ls-tree", "-r", "%s^" % sha, "--", *paths).splitlines():
         meta, path = line.split("\t", 1)
         if pattern.match(path):
             blobs.append(meta.split()[2])
@@ -297,10 +297,16 @@ def present_before(sha, vas, pattern=MANIFEST_RE):
     return found
 
 
+def generated_before(sha, vas):
+    """The addresses of `vas` that a tool had already matched in the merge's first parent: a row of a generated manifest
+    (match/synth/*.manifest, match/clones.txt)."""
+    return present_before(sha, vas, GENERATED_RE, ("match/synth", "match/clones.txt")) if vas else set()
+
+
 def shape_before(sha, vas):
     """The addresses of `vas` listed in match/shape_only.txt in the merge's first parent: a generated row had matched
     their bytes with a twin's source that names other targets. Writing their own source fixes the names; it is
-    credited apart ("made readable"), not as new functions and instructions (decision 2026-11-19)."""
+    credited apart ("names fixed"), not as new functions and instructions (decision 2026-11-19)."""
     try:
         text = git("show", "%s^:match/shape_only.txt" % sha)
     except subprocess.CalledProcessError:
@@ -308,46 +314,15 @@ def shape_before(sha, vas):
     return {int(l.split()[0], 16) for l in text.splitlines() if l.strip() and not l.startswith("#")} & vas
 
 
-def offsets_removed(sha, done=None):
-    """Functions byte-exact now whose readability counters (tools/ci/readability.py: byte offsets, casts, placeholder
-    names, machine variable names, untyped declarations) the merge
-    `sha` lowered, summed over the files it changed so that a function moved between files is compared with itself.
-    Counted as "made readable" (decision 2026-11-20)."""
-    import sys
-    sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
-    import readability as offsets
-    if git("log", "-1", "--format=%s", sha).startswith('Revert "'):
-        return set()    # undoing a merge brings older source back; that is not readability work
-    files = [f for f in git("diff", "--name-only", "%s^" % sha, sha, "--", *offsets.ALLOWED).split()
-             if f.endswith(offsets.EXTS)]
-    if not files:
-        return set()
-    specs = ["%s^:%s" % (sha, f) for f in files] + ["%s:%s" % (sha, f) for f in files]
-    out = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, capture_output=True,
-                         input="".join(x + "\n" for x in specs).encode()).stdout
-    before, after, pos = collections.Counter(), collections.Counter(), 0
-    for i in range(len(specs)):
-        hdr_end = out.index(b"\n", pos)
-        hdr = out[pos:hdr_end].split()
-        if hdr[-1] == b"missing":
-            pos = hdr_end + 1
-            continue
-        size = int(hdr[2])
-        text = out[hdr_end + 1:hdr_end + 1 + size].decode("utf-8", "replace")
-        pos = hdr_end + 1 + size + 1
-        (before if i < len(files) else after).update(offsets.per_function(text))
-    # the function must still have source after the merge: deleting or reverting code is not making it readable
-    return {va for va, n in before.items() if va in after and after[va] < n and (done is None or va in done)}
-
-
-CREDIT_VERSION = "3"   # bump when pr_facts changes what it records; readability.py's hash is part of the key too
+CREDIT_VERSION = "4"   # bump when pr_facts changes what it records
+MAINTAINER = "NoahBPeterson"
 
 
 def pr_facts(sha):
     """What one merge changed, from git alone (so it never changes once merged and is cached by merge sha): the manifest
     and equivalent.txt rows it added and removed, which of them were already byte-exact (or equivalent) in its first
-    parent (and which removed equivalent rows were byte-exact there), which were shape-only rows there, and the functions whose readability counters it lowered that matched
-    before it. None when the merge is not in the history."""
+    parent (and which removed equivalent rows were byte-exact there), which were shape-only rows there, and
+    which a tool had already generated there. None when the merge is not in the history."""
     try:
         diff = git("diff", "%s^" % sha, sha, "--unified=0", "--", "match", "src/game")
     except subprocess.CalledProcessError:
@@ -362,19 +337,14 @@ def pr_facts(sha):
             elif EQUIV_RE.match(path or ""):
                 (eadded if line[0] == "+" else eremoved).update(rows_vas(line[1:]))
     net, enet = added - removed, eadded - eremoved
-    try:
-        cand = offsets_removed(sha)
-        readable = present_before(sha, cand) if cand else set()     # it matched before this merge
-    except (subprocess.CalledProcessError, ValueError, IndexError):
-        readable = set()
     return {"added": added, "removed": removed, "pb": present_before(sha, net), "shaped": shape_before(sha, net),
             "eadded": eadded, "eremoved": eremoved, "ebx": present_before(sha, eremoved - eadded),
-            "epb": present_before(sha, enet) | present_before(sha, enet, EQUIV_RE), "readable": readable}
+            "epb": present_before(sha, enet) | present_before(sha, enet, EQUIV_RE),
+            "gen": generated_before(sha, net)}
 
 
 def load_facts(path):
-    import hashlib
-    key = CREDIT_VERSION + ":" + hashlib.sha256(open(os.path.join(ROOT, "tools", "ci", "readability.py"), "rb").read()).hexdigest()
+    key = CREDIT_VERSION
     facts = {}
     if path and os.path.exists(path):
         try:
@@ -420,7 +390,7 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
     # when the function was already byte-exact or equivalent before the merge. That credit stays when a later merge
     # makes the function byte-exact (which also earns that merge its byte-exact credit, and deletes the now stale
     # equivalent row); only removing the row while the function is not byte-exact, a revert, takes it back.
-    owner, named, eowner, readable, rows = {}, {}, {}, {}, []
+    owner, named, eowner, gen, rows = {}, {}, {}, {}, []
     for p in merged_prs(prs_path):
         sha = p["mergeCommit"]["oid"]
         if sha not in facts:
@@ -444,17 +414,21 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
             owner.setdefault(v, p["number"])
         for v in ((f["eadded"] - f["eremoved"]) & set(fps)) - f["epb"]:
             eowner.setdefault(v, p["number"])
-        readable[p["number"]] = f["readable"] & done
+        if author(p) == MAINTAINER:
+            gen[p["number"]] = f["gen"]
         rows.append(p)
     save_facts(cache, key, facts)
     closed = credit_fixes(owner, named)
+    # The maintainer's own pull requests earn nothing for a function a tool had already generated on main: scripts moved
+    # thousands of those into src/game (decision 2026-12-25). A contributor who writes one by hand is credited.
+    owner = {v: n for v, n in owner.items() if v not in gen.get(n, ())}
     out = []
     for p in rows:
         mine = [v for v, n in owner.items() if n == p["number"]]
         new = [v for v in mine if v not in oss]
         eq = [v for v, n in eowner.items() if n == p["number"]]
         out.append({"n": p["number"], "who": author(p), "when": (p.get("mergedAt") or "")[:10],
-                    "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": len(readable.get(p["number"], set()) | {v for v, n in named.items() if n == p["number"]}),
+                    "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": sum(n == p["number"] for n in named.values()),
                     "ef": len(eq), "eb": sum(fps[v] for v in eq), "model": model_field(p.get("body"))[:48]})
     for n, p in closed.items():
         mine = [v for v, k in owner.items() if k == n and v in fps]
@@ -741,13 +715,13 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None
             w[4] += p.get("ef", 0); w[5] += p.get("eb", 0)
         b.append('<h2>Contributors</h2><div class="panel scroll"><table><tr><th>contributor</th><th>pull requests</th>'
                  '<th>functions</th><th>instructions</th><th>equivalent&dagger;</th><th>equivalent instructions</th>'
-                 '<th>made readable*</th></tr>')
+                 '<th>names fixed*</th></tr>')
         for k, (n, f, by, nf, ef, eb) in sorted(who.items(), key=lambda kv: (-kv[1][2], -kv[1][5], -kv[1][3], kv[0])):
             b.append('<tr><td><a href="https://github.com/%s">%s</a></td><td>%d</td><td>%s</td><td>%s</td><td>%s</td>'
                      '<td>%s</td><td>%s</td></tr>' % (E(k), E(k), n, fmt(f), fmt(by), fmt(ef), fmt(eb), fmt(nf)))
         b.append('</table></div><h2>Recent pull requests</h2><div class="panel scroll"><table><tr><th>pull request</th>'
                  '<th>merged</th><th>by</th><th>functions</th><th>instructions</th><th>equivalent&dagger;</th>'
-                 '<th>equivalent instructions</th><th>made readable*</th><th>model or tool</th></tr>')
+                 '<th>equivalent instructions</th><th>names fixed*</th><th>model or tool</th></tr>')
         for p in prs[:25]:
             b.append('<tr><td><a href="https://github.com/%s/pull/%d">#%d</a></td><td>%s</td><td>%s</td><td>%s</td>'
                      '<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td style="text-align:left">%s</td></tr>' % (
@@ -755,12 +729,12 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None
                          fmt(p.get("ef", 0)), fmt(p.get("eb", 0)), fmt(p.get("r", 0)), E(p["model"] or "")))
         b.append('</table></div><p class="note">Counted from pull requests merged since contributions opened '
                  '(November 2026). A few corrections are listed, with the reason for each, in '
-                 '<code>tools/site/credit_fixes.json</code>. Most earlier work was done by the maintainer\'s own agent runs. *"Made readable": '
-                 'byte-exact functions a pull request made easier to read without changing their bytes: it removed '
-                 'byte offsets (pointer casts plus a number, such as <code>*(int*)(p + 8)</code>, where the code '
-                 'should name a member), or it gave a function whose bytes a generated match already reproduced with '
-                 'another function\'s source its own source, with the right calls and globals. More measures may be '
-                 'added. These count here, not as new functions. &dagger;"Equivalent": functions a pull request made '
+                 '<code>tools/site/credit_fixes.json</code>. Most earlier work was done by the maintainer\'s own agent runs. '
+                 'The maintainer\'s own pull requests earn nothing for a function a tool had already generated. '
+                 '*"Names fixed": functions whose bytes a generated match already reproduced with another function\'s '
+                 'source, given their own source with the right calls and globals; not counted as new functions. '
+                 'Cleaner source (fewer casts, byte offsets and placeholder names) is credited on the '
+                 '<a href="burndown.html">Burndown page</a>. &dagger;"Equivalent": functions a pull request made '
                  'proven equivalent (a machine-checked proof that its different bytes behave identically) or '
                  'c2force-equivalent (its source builds retail\'s exact bytes once a few of the compiler\'s register '
                  'or ordering choices are forced). They are counted apart from byte-exact functions, and a function '
