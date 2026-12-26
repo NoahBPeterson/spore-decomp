@@ -5,4 +5,3 @@
 # byte-exact yet (x87 schedule, register allocation and frame size differ, the
 # same class of difference that blocks the equivalent agent paths in slices
 # s010d37d0 and s010d4730).
-010d66e0  809  hkSphereTriangleAgent::processCollision; complete (monitor scope, three world-space triangle vertices, closestPointTriangle, drop the cached contact when rA+rB+tolerance <= distance else build the manifold point and create/refresh the contact); size 759 vs 922; x87 schedule and frame 0x64 vs 0x84 differ; difftest 131/134 valid inputs identical with --no-fake-calls, the 3 residual mismatches fault in the out-of-slice closestPointTriangle fake
