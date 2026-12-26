@@ -25,7 +25,6 @@
                frame than the original's 0x28 and the server call is scheduled differently.
                Equiv PASS (290 valid inputs, 76.3% coverage).
                uploader call (aliasing) and uses a larger frame.  Equiv WEAK (198 valid, 49.1%).
-00a82a10 1026  cVisualEffect::ApplyCursorControl: complete (688 original bytes vs our 885).
                Equiv FAIL 5/5 valid inputs: ecx clobber only (ours writes a register the
                original leaves untouched); the float matrix results agree.
                update ordered differently.  Equiv WEAK (347 valid, 55.3% coverage).

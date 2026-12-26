@@ -135,30 +135,6 @@ void EraseShapedGlyphs(LineLayout_s008a_1a10* pLineLayout, SP::CVectorEntry* pFi
                        SP::CVectorEntry* pLast);                      // 0x00d018d0
 }
 }
-namespace EA {
-namespace Text {
-struct CharVector {
-  uint16_t* mpBegin;      // +0x00
-  uint16_t* mpEnd;        // +0x04
-  uint16_t* mpCapacity;   // +0x08
-
-};
-}
-}
-namespace EA {
-namespace Text {
-struct ArabicLayout {
-  char mPad0000[0x444];
-  CharVector mAnalysisGlyphs;            // +0x444
-  char mPad0450[0x458 - 0x450];
-  SP::CVectorEntryArray mShapedGlyphs;   // +0x458
-
-  void AppendArabicGlyphCluster(uint32_t nUnused1, uint32_t nForm, const uint16_t* pJointType,
-                                uint32_t nUnused2, const uint16_t* pCharCodes, uint32_t nCount,
-                                uint32_t nJointFlags, OTF* pOTF);   // 0x008a1c60
-};
-}
-}
 // ---- items of slice s008a1a10 end (FeatureLookup primitives follow below)
 
 // ---- items of slice s008a2a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -875,58 +851,67 @@ __declspec(noinline) void FeatureLookupVector::DoDestroyValues(FeatureLookup* pF
 }
 }}  // namespace EA::Text
 
-// @ 0x008a1c60
-namespace EA { namespace Text {
-__declspec(noinline) void ArabicLayout::AppendArabicGlyphCluster(uint32_t nUnused1, uint32_t nForm, const uint16_t* pJointType, uint32_t nUnused2, const uint16_t* pCharCodes, uint32_t nCount, uint32_t nJointFlags, OTF* pOTF)
+// The eastl::vector members of LineLayout: the header's vector is layout-only (no push_back), so this
+// stand-in overlays its head.
+template <typename T>
+struct GlyphVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+
+    T& back() { return *(mpEnd - 1); }
+    void DoInsertValue(T* position, const T& value);
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) T();
+        else
+            DoInsertValue(mpEnd, (const T&)T());
+    }
+};
+template <> inline void GlyphVector<uint16_t>::DoInsertValue(uint16_t* position, const uint16_t& value)
 {
-  const uint32_t nFormBits = (nForm & 3) << 12;
-  const uint32_t nCountBits = (nCount & 7) << 8;
-  const uint32_t nJointBits = (nJointFlags & 1) << 14;
-  const OTFClassDef* const pClassDef = &pOTF->mClassDef;
-
-  for (uint32_t i = 0; i < nCount; ++i) {
-    const uint16_t glyphCode = pCharCodes[i];
-
-    if (mAnalysisGlyphs.mpEnd < mAnalysisGlyphs.mpCapacity) {
-      uint16_t* const pNew = mAnalysisGlyphs.mpEnd;
-      mAnalysisGlyphs.mpEnd = pNew + 1;
-      if (pNew != 0)
-        *pNew = glyphCode;
-    } else {
-      ((CWordVector*)&mAnalysisGlyphs)->Insert(mAnalysisGlyphs.mpEnd, glyphCode);
-    }
-
-    SP::CVectorEntry* pAttribute;
-    if (mShapedGlyphs.mpEnd < mShapedGlyphs.mpCap) {
-      pAttribute = mShapedGlyphs.mpEnd;
-      mShapedGlyphs.mpEnd = pAttribute + 1;
-      if (pAttribute != 0) {
-        pAttribute->mFlags = 0;
-        pAttribute->mnPad04 = 0;
-        pAttribute->mnPad06 = 0;
-      }
-    } else {
-      SP::CVectorEntry empty;
-      empty.mFlags = 0;
-      empty.mnPad04 = 0;
-      empty.mnPad06 = 0;
-      mShapedGlyphs.Insert(mShapedGlyphs.mpEnd, empty);
-      pAttribute = mShapedGlyphs.mpEnd - 1;
-    }
-
-    uint32_t nFlags = pAttribute->mFlags & 0xfffff810;
-    nFlags |= nCountBits;
-    nFlags &= 0xffffc7ff;
-    nFlags |= nFormBits;
-    nFlags &= 0xffffbfff;
-    nFlags |= (i & 7) << 5;
-    nFlags |= nJointBits;
-    nFlags = ((uint32_t)(*pJointType != 0xfffc) << 4 ^ nFlags) & 0x10 ^ nFlags;
-    pAttribute->mFlags = nFlags;
-    pAttribute->mnGlyphClass = (uint8_t)pClassDef->GetGlyphClass(glyphCode);
-  }
+    ((CWordVector*)this)->Insert(position, value);
 }
-}}  // namespace EA::Text
+template <> inline void GlyphVector<EA::Text::GlyphInfo>::DoInsertValue(EA::Text::GlyphInfo* position, const EA::Text::GlyphInfo& value)
+{
+    ((SP::CVectorEntryArray*)this)->Insert((SP::CVectorEntry*)position, (const SP::CVectorEntry&)value);
+}
+
+// @ 0x008a1c60
+void EA::Text::Typesetter::AppendArabicGlyphCluster(unsigned iCharBegin, unsigned charCount,
+                                                    const wchar_t* pCharCluster, unsigned charClusterSize,
+                                                    const uint16_t* pGlyphCluster, unsigned glyphClusterSize,
+                                                    int embeddingLevel, const OTF* pOTF)
+{
+    (void)iCharBegin;
+    (void)charClusterSize;
+
+    for (unsigned g = 0; g < glyphClusterSize; ++g) {
+        const uint16_t glyphId = pGlyphCluster[g];
+
+        ((GlyphVector<uint16_t>&)mLineLayout.mGlyphArray).push_back(glyphId);
+
+        ((GlyphVector<GlyphInfo>&)mLineLayout.mGlyphInfoArray).push_back();
+        GlyphInfo& gi = ((GlyphVector<GlyphInfo>&)mLineLayout.mGlyphInfoArray).back();
+
+        gi.mGJC = (GlyphJustificationClass)0;
+        gi.mClusterPosition = g;
+        gi.mClusterSize = glyphClusterSize;
+        gi.mClusterBreakable = 0;
+        gi.mCharCount = charCount;
+        gi.mDirection = embeddingLevel;
+        gi.mbGlyphIsObject = *pCharCluster != 0xfffc;
+        gi.mOpenTypeLookupFlags = (unsigned char)pOTF->mClassDef.GetGlyphClass(glyphId);
+    }
+}
 
 // @ 0x008a2120
 namespace EA { namespace Text {
@@ -1283,7 +1268,7 @@ void Typesetter_s008a_2a00::ShapeArabic(unsigned iCharBegin, unsigned iCharEnd)
                 charsEaten = pThisReal->GetGlyphsForChar(pCharCluster + c, charClusterSize - c, pInfoReal,
                                                          pGlyphIdArray + glyphCount, glyphCount, 0, 0);
 
-                ((ArabicLayout*)this)->AppendArabicGlyphCluster(iCharBegin, charCount, (const uint16_t*)(pCharCluster + c), charsEaten,
+                ((EA::Text::Typesetter*)this)->AppendArabicGlyphCluster(iCharBegin, charCount, pCharCluster + c, charsEaten,
                                          pGlyphIdArray + glyphCountPrev, glyphCount - glyphCountPrev,
                                          pAnalysisInfo->mnBidiLevel, (OTF*)pOTF);
 

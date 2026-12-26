@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00684ca0  513  other: complete (out-of-slice): SP::WrapCubeFace; face-wrap table logic reconstructed, arguments loaded in a different order and the recursive tail folds differently; need a tail-call/argument-order shape we have not found  flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: PASS 277 valid, 100% coverage]

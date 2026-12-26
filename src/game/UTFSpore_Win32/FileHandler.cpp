@@ -83,15 +83,15 @@ struct FStr96 {
     FStr96()
     {
         mpPoolBegin = mBuf;
+        mpEnd = mBuf;
         mpBegin = mBuf;
         mpCapacity = mBuf + 96;
-        mpEnd = mBuf;
         mBuf[0] = 0;
     }
     FStr96(const FStr96& x);                // 0x5d7270
     void DeallocateSelf()
     {
-        if ((int)((mpCapacity - mpBegin) * 2) > 2 && mpBegin && mpBegin != mpPoolBegin)
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
             operator delete[](mpBegin);
     }
     ~FStr96() { DeallocateSelf(); }
@@ -121,13 +121,14 @@ struct CounterMap {  // defined in UTFSpore_Win32/Form.cpp
         iterator() {}
         iterator(const iterator& o) : node(o.node), bucket(o.bucket) {}
     };
-    iterator find(const wchar_t* const& key);    // 0x8fbbf0
+    __declspec(noalias) iterator find(const wchar_t* const& key);    // 0x8fbbf0
 };
 }
 struct ExtMap {
     int mAlloc;
     void** mpBucketArray;   // +4
     unsigned mnBucketCount; // +8
+    void* end() { return mpBucketArray[mnBucketCount]; }
 };
 struct ExtNode { void* next; const wchar_t* second; };
 bool __cdecl ConvertURLToFilePath(const char* url, FStr96* out);
@@ -163,13 +164,18 @@ void __cdecl StripLeadingDotComponents(WStr* s)
     }
 }
 
+// 0x00a355e0 takes the string on the stack and leaves edx alone: a one-member struct is not passed in a register.
+struct MimeTypeArg { const wchar_t* mpText; };
+typedef void (__fastcall* SetMimeType)(FileReq* pRequest, MimeTypeArg mimeType);
+
 // @ 0x008fce50
 bool FileHandler::ProcessRequest(FileReq* req, int unused)
 {
     if (mpProvider == 0)
         return false;
     FStr96 path;
-    if (ConvertURLToFilePath(req->mUrl, &path)) {
+    const char* url = req->mUrl;
+    if (ConvertURLToFilePath(url, &path)) {
         PathSimplify(&path);
         StripLeadingDotComponents((WStr*)&path);
         if (path.mpBegin != path.mpEnd) {
@@ -179,8 +185,10 @@ bool FileHandler::ProcessRequest(FileReq* req, int unused)
             if (*ext == L'.')
                 ++ext;
             Style::CounterMap::iterator it = ((Style::CounterMap*)&mExt)->find(ext);
-            if (it.node != mExt.mpBucketArray[mExt.mnBucketCount])
-                FUN_00a355e0((char*)req, 0, (int)((ExtNode*)it.node)->second);
+            if (it.node != mExt.end()) {
+                MimeTypeArg mimeType = { ((ExtNode*)it.node)->second };
+                ((SetMimeType)&FUN_00a355e0)(req, mimeType);
+            }
             FSStream* fs = new("FileHandler/FileStream", 0, 0, 0, 0) FSStream(full.mpBegin);
             if (fs) {
                 fs->AddRef();

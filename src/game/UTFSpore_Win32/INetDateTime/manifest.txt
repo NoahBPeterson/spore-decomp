@@ -3,3 +3,4 @@
 ../src/game/UTFSpore_Win32/INetDateTime.cpp  ?MonthStringToInteger@@YAHPBD@Z  00947500  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetDateTime.cpp  ?TimeStringToSeconds@@YAHPBUStrStub@eastl@@@Z  00947cd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetDateTime.cpp  ?WeekdayStringToInteger@Internet@EA@@YAIPBD_N@Z  00947480  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/INetDateTime.cpp  ?GetDateTypeFromString@@YAHPBUStrStub@eastl@@@Z  00947540  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

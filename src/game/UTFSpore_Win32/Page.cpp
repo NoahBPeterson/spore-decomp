@@ -193,12 +193,16 @@ typedef char sizeof_check_StyleState[(sizeof(StyleState) == 0x450) ? 1 : -1];
 
 namespace DOM {
 
-struct AttrNode {
-    uint32_t mHeader;       // +0x00
-    AttrNode* mpNextLink;   // +0x04 (intrusive link at +0x04 -> next AttrNode is link - 4)
-    uint32_t mExtra[5];     // +0x08..+0x1b
-    uint32_t mValue;        // +0x1c
+struct AttrHeader {
+    void* mpVtable;         // +0x00
+};
 
+struct AttrNode : public AttrHeader, public eastl::intrusive_list_node /* +0x04 */ {
+    uint32_t mType;         // +0x0c
+    void* mpDocument;       // +0x10
+    void* mpOwner;          // +0x14
+    wchar_t* mpName;        // +0x18
+    wchar_t* mpValue;       // +0x1c
 };
 
 class Link {
@@ -214,10 +218,8 @@ public:
         return (const wchar_t*)((::Element*)this)->GetAttrValue((const unsigned short*)pName);
     }
 
-    uint32_t mNodeFields[7];  // +0x00..+0x1b
-    uint32_t mAttrAnchor;     // +0x1c
-    AttrNode* mpFirstAttrLink; // +0x20
-    uint32_t mField24;        // +0x24
+    uint32_t mNodeFields[8];  // +0x00..+0x1f
+    eastl::intrusive_list_node mAttributes;  // +0x20 (anchor of the attribute list)
     uint32_t mTagId;          // +0x28
     uint32_t mField2c;        // +0x2c
     int mHoverState;          // +0x30
@@ -587,11 +589,18 @@ extern "C" void Fn8e3fa0(Layout::WString* pOut, const wchar_t* pBase, const wcha
 }  // namespace XHTML
 }  // namespace EA
 
+namespace EA { namespace Allocator { class cStackAllocator; } }
+namespace EA { namespace XHTML { namespace Style {
+enum Units { kUnitsPixels = 1 };
+struct IErrorListener;
+class CSSParser {  // defined in UTFSpore_Win32/CSSParser.cpp
+public:
+    static bool ParsePropertyByID(int propID, wchar_t* pSource, Allocator::cStackAllocator* pAllocator,
+                                  PropertyList* pList, Units units, IErrorListener* pErrorListener);  // 0x008f8cb0
+};
+}}}
+
 // External helpers in the global namespace.
-void CreateAttributeStyleFn(unsigned int propId, unsigned int attrValue,
-                            EA::XHTML::Layout::Page* pPage,
-                            EA::XHTML::Style::PropertyList* pOut,
-                            int flag, void* pListener);  // 0x008f8cb0 (CSSParser::ParsePropertyByID, cdecl)
 EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
                                                          const EA::Text::TextStyle* pSrc);         // 0x008945a0
 void Hashtable_GetRehashHint(EA::XHTML::Layout::RehashHint* pOut,
@@ -646,11 +655,9 @@ static __forceinline EA::XHTML::Layout::ResourceTableOps* PageResourceTable(EA::
     return static_cast<EA::XHTML::Layout::ResourceTableOps*>(&p->mResourceTable);
 }
 
-static __forceinline EA::XHTML::DOM::AttrNode* AttrNodeFromLink(EA::XHTML::DOM::AttrNode* link)
+static inline const EA::XHTML::DOM::AttrNode* AttrFromNode(const eastl::intrusive_list_node* pNode)
 {
-    if (!link)
-        return 0;
-    return reinterpret_cast<EA::XHTML::DOM::AttrNode*>(reinterpret_cast<char*>(link) - 4);
+    return static_cast<const EA::XHTML::DOM::AttrNode*>(pNode);
 }
 
 // RefMin/RefMax are the byte-exact helpers of Page::SetSelectionRange (0x008eba20).
@@ -950,65 +957,67 @@ __declspec(noinline) void EA::XHTML::Layout::Page::DestroyLayoutItems(EA::XHTML:
 __declspec(noinline) void EA::XHTML::Layout::Page::CreateAttributeStyles(const EA::XHTML::DOM::Element* pElement,
                                                     EA::XHTML::Style::PropertyList& out)
 {
-    void* pListener = mpDocument->mpErrorListener;
-    const DOM::AttrNode* pCur = AttrNodeFromLink(pElement->mpFirstAttrLink);
-    const DOM::AttrNode* pAnchor = reinterpret_cast<const DOM::AttrNode*>(&pElement->mAttrAnchor);
-    while (pCur != pAnchor) {
-        unsigned int tagId = pElement->mTagId;
-        unsigned int kind = ((DocX*)pCur)->LookupStyle();
-        switch (kind) {
-        case 7:
-            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
-                CreateAttributeStyleFn(0x36, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 8:
-            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
-                CreateAttributeStyleFn(0x37, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 0x10:
-            if (tagId == 0xf)
-                CreateAttributeStyleFn(4, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 0x1d:
-            if (tagId == 0x10 || tagId == 9)
-                CreateAttributeStyleFn(0x2e, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 0x1e:
-            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12)
-                CreateAttributeStyleFn(0x48, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 0x20:
-            if (tagId == 0x12)
-                CreateAttributeStyleFn(0x12, pCur->mValue, this, &out, 1, pListener);
-            break;
+    Style::IErrorListener* pListener = (Style::IErrorListener*)mpDocument->mpErrorListener;
+
+    const DOM::AttrNode* pFirst = AttrFromNode(pElement->mAttributes.mpNext);
+    for (const DOM::AttrNode* pAttr = pFirst; pAttr != AttrFromNode(&pElement->mAttributes); pAttr = AttrFromNode(pAttr->mpNext)) {
+        const unsigned int tagId = pElement->mTagId;
+        const int attrId = ((DocX*)pAttr)->LookupStyle();
+        wchar_t* pValue = pAttr->mpValue;
+        switch (attrId) {
         case 0x21:
             if (tagId == 2 || tagId == 0x10 || tagId == 0x12)
-                CreateAttributeStyleFn(10, pCur->mValue, this, &out, 1, pListener);
-            break;
-        case 0x22:
-            if (tagId == 2 || tagId == 0x10 || tagId == 0x11 || tagId == 0x12)
-                CreateAttributeStyleFn(9, pCur->mValue, this, &out, 1, pListener);
+                Style::CSSParser::ParsePropertyByID(0xa, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
             break;
         case 0x23:
             if (tagId == 2)
-                CreateAttributeStyleFn(8, pCur->mValue, this, &out, 1, pListener);
+                Style::CSSParser::ParsePropertyByID(8, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
             break;
+        case 0x22:
+            if (tagId == 2 || tagId == 0x10 || tagId == 0x11 || tagId == 0x12)
+                Style::CSSParser::ParsePropertyByID(9, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 0x1d:
+            if (tagId == 0x10 || tagId == 9)
+                Style::CSSParser::ParsePropertyByID(0x2e, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 0x1e:
+            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12)
+                Style::CSSParser::ParsePropertyByID(0x48, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 7:
+            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
+                Style::CSSParser::ParsePropertyByID(0x36, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 8:
+            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
+                Style::CSSParser::ParsePropertyByID(0x37, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 0x24:
+        case 0x25:
+        case 0x26:   // these attributes set no style property
+            continue;
         case 0x27:
             if (tagId == 0xe || tagId == 0x10)
-                CreateAttributeStyleFn(0x14, pCur->mValue, this, &out, 1, pListener);
+                Style::CSSParser::ParsePropertyByID(0x14, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 0x20:
+            if (tagId == 0x12)
+                Style::CSSParser::ParsePropertyByID(0x12, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
+            break;
+        case 0x10:
+            if (tagId == 0xf)
+                Style::CSSParser::ParsePropertyByID(4, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
             break;
         case 0x28:
             if (tagId == 0xf)
-                CreateAttributeStyleFn(8, pCur->mValue, this, &out, 1, pListener);
+                Style::CSSParser::ParsePropertyByID(8, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
             break;
         case 0x29:
             if (tagId == 0xf)
-                CreateAttributeStyleFn(0, pCur->mValue, this, &out, 1, pListener);
-            break;
-        default:
+                Style::CSSParser::ParsePropertyByID(0, pValue, (Allocator::cStackAllocator*)this, &out, Style::kUnitsPixels, pListener);
             break;
         }
-        pCur = AttrNodeFromLink(pCur->mpNextLink);
     }
 }
 

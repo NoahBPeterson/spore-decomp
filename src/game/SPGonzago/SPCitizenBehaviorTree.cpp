@@ -28,6 +28,7 @@ extern "C" char g_14853e0[];
 #include "cSPVector3.h"
 #include <math.h>
 #include "SP/cCityWalls.h"
+#include "SP/cLaneInfo.h"
 #include "SP/cViewer.h"
 #include <float.h>
 #include "SP/cAnimatingCreature.h"
@@ -2142,6 +2143,112 @@ static __forceinline cSPVector3 Subtract(const cSPVector3& a, const cSPVector3& 
 static __forceinline f32 LengthSquared(const cSPVector3& v)
 {
     return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+// A stroll along a city's lanes: six lane points, each connected to the one before.
+struct LaneStroll_s00d91c20 {
+    int mCount;                                             // +0x00
+    int mIndex;                                             // +0x04
+    int mLanes[6];                                          // +0x08
+};
+typedef eastl::vector<SP::cLaneInfo, eastl::sp_vector_allocator> LaneInfos_s00d91c20;
+struct StrollLocomotion_s00d91c20 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const cSPVector3* GetPosition();                // +0x2c
+    virtual void v0c(); virtual void v0d();
+    virtual void SetPosition(const cSPVector3* pos);        // +0x38
+};
+struct StrollHome_s00d91c20 {
+    uint8_t mPad000[0xa30];
+    int     mStrollerCount;                                 // +0xa30
+};
+struct StrollCreature_s00d91c20 {
+    uint8_t                    mPad000[0xc0];
+    StrollLocomotion_s00d91c20 mLoco;                       // +0xc0
+    uint8_t                    mPad0C4[0xfb8 - 0xc4];
+    StrollHome_s00d91c20*      mpHome;                      // +0xfb8
+};
+__forceinline cSPVector3 Add_s00d91c20(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+__forceinline cSPVector3 Scale_s00d91c20(const cSPVector3& v, float s)
+{
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+
+// @ 0x00d91c20
+// Starts a stroll: from a random lane point when asked for (flag 1), else from the nearest connected one.
+bool __cdecl FUN_00d91c20(StrollCreature_s00d91c20* creature, int, int, uint32_t flags, int, LaneStroll_s00d91c20* stroll)
+{
+    if (stroll) {
+        stroll->mCount = 6;
+        stroll->mIndex = 0;
+    }
+
+    const LaneInfos_s00d91c20& lanes =
+        *(const LaneInfos_s00d91c20*)((City_s0095_fa00*)MOPS(creature)->GetCity())->GetLaneInfo();
+    const int laneCount = (int)lanes.size();
+    if (laneCount == 0)
+        return false;
+
+    const uint32_t anywhere = flags & 1;
+    int first;
+    if (anywhere) {
+        first = SP::sMathRandom.RandomUint32Uniform(laneCount);
+    } else {
+        first = -1;
+        float best = FLT_MAX;
+        for (int i = 0; i < laneCount; ++i) {
+            const cSPVector3& point = lanes[i].mPosition;
+            const cSPVector3& position = *creature->mLoco.GetPosition();
+            const float dx = point.x - position.x;
+            const float dy = point.y - position.y;
+            const float dz = point.z - position.z;
+            const float distance = dx * dx + dy * dy + dz * dz;
+            if (distance < best && !lanes[i].mConnections.empty()) {
+                first = i;
+                best = distance;
+            }
+        }
+        if (first == -1)
+            return false;
+    }
+
+    stroll->mLanes[0] = first;
+    const int previous = first;
+    const uint32_t pick = SP::sMathRandom.RandomUint32Uniform(lanes[previous].mConnections.size());
+    stroll->mLanes[1] = lanes[previous].mConnections[pick];
+    for (int i = 2; i < 6; ++i) {
+        const eastl::vector<unsigned int, eastl::sp_vector_allocator>& connections = lanes[stroll->mLanes[i - 1]].mConnections;
+        const uint32_t count = connections.size();
+        if (count == 1) {
+            stroll->mLanes[i] = connections[0];
+        } else {
+            do {
+                stroll->mLanes[i] = connections[SP::sMathRandom.RandomUint32Uniform(count)];
+            } while (stroll->mLanes[i] == stroll->mLanes[i - 2]);
+        }
+    }
+    stroll->mCount = 6;
+
+    ((Interrupt*)creature)->isDisabled(0x2481db0, 0xffffffff, 0);
+    if (anywhere) {
+        const cSPVector3 from = lanes[stroll->mLanes[0]].mPosition;
+        const cSPVector3 to = lanes[stroll->mLanes[1]].mPosition;
+        const float t = (float)SP::sMathRandom.RandomDoubleUniform();
+        const cSPVector3 start = Add_s00d91c20(from, Scale_s00d91c20(Subtract(to, from), t));
+        creature->mLoco.SetPosition(&start);
+        ((MoveTo*)creature)->isDisabled(2, (void*)&to, 1.0f, 2.0f);
+        stroll->mIndex = 1;
+    } else {
+        stroll->mIndex = 0;
+        ((MoveTo*)creature)->isDisabled(2, (void*)&lanes[stroll->mLanes[0]].mPosition, 1.0f, 2.0f);
+    }
+    ++creature->mpHome->mStrollerCount;
+    return true;
 }
 
 // @ 0x00d91fb0
@@ -4496,10 +4603,56 @@ void FUN_00d95680(Creature_s00d95680* self, int, int, int, int, Node_s00d95680* 
 }
 // ---- items of slice s00d95680 end
 
-// ---- items of slice s00d959d0 begin
+struct CCB { float cfa0(int index, char flag); };                         // 0x00c0cfa0, SPCreatureBase.cpp
+static inline float SquaredLength(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 static inline cSPVector3 OffsetBetween(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 static inline cSPVector3 Scaled(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
 static inline Vector3 UnitVector(const cSPVector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
+static inline cSPVector3 Moved(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+// @ 0x00d956e0
+// SP::CitizenTree::CaptureReaction_Activate: citizens close to the reaction point run away from it, the others
+// turn to some spot nearby and react.
+bool __cdecl CaptureReaction_Activate(Simulator_cCreatureBase* pCitizen)
+{
+    const cSPVector3 vPosition = *(const cSPVector3*)pCitizen->m_spatial.GetPosition();
+    const cSPVector3 vCenter = ((SP::cCityVisualizer*)pCitizen->m_pVisualizer)->mReactionPoint;
+    if (SquaredLength(OffsetBetween(vPosition, vCenter)) < 256.0f) {
+        pCitizen->SetSprinting(true);
+        const float fDistance = ((CCB*)pCitizen)->cfa0(3, 0);
+        const cSPVector3 vTarget = Moved(vPosition, Scaled((const cSPVector3&)UnitVector(OffsetBetween(vPosition, vCenter)), fDistance));
+        pCitizen->MoveToPointAtSpeed(2, (const cVector3*)&vTarget, 1.0f, 2.0f);
+    }
+    else if (pCitizen->m_spatial.IsNearGoal()) {
+        cSPVector3 vRandom;
+        ((PlanetModel_s00d9_64a0*)SP::PlanetModel())->MakeRandomWorldPosition((Vector3*)&vRandom, (const Vector3*)&vPosition, 4.0f, 8.0f);
+        cMoveRequest request;
+        request.m_pPathBegin = nullptr;
+        request.m_pPathEnd = nullptr;
+        request.m_pPathCapacity = nullptr;
+        request.m_f014 = vRandom.x;
+        request.m_f018 = vRandom.y;
+        request.m_f01C = vRandom.z;
+        request.m_f020 = 1.0f;
+        request.m_n024 = 0;
+        request.m_b04C = false;
+        request.m_f050 = 0.0f;
+        request.m_f054 = 0.0f;
+        request.m_f058 = 0.0f;
+        request.m_n05C = 1;
+        request.m_f060 = 2.0f;
+        request.m_f064 = 0.1f;
+        request.m_f068 = 3.40282e+38f;
+        request.m_f06C = 0.0f;
+        request.m_n070 = 0;
+        pCitizen->m_spatial.RequestMove(&request);
+        pCitizen->FUN_00c0cff0(2);
+        pCitizen->InterruptAnimation(SP::sMathRandom.RandomUint32Uniform(3) + 0x2481dc8, -1, 0);
+    }
+    return true;
+}
+
+// ---- items of slice s00d959d0 begin
 
 // @ 0x00d959d0
 bool __cdecl Protest_Activate(Simulator_cCreatureBase* pCitizen, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, int32_t* pStage)

@@ -20,6 +20,7 @@ extern int gVertexFormats[12];         // 0x01634770
 #include "SP/cViewer.h"
 #include "rw/graphics/CompiledState.h"
 #include "rw/graphics/VertexBuffer.h"
+#include "rw/graphics/VertexDescriptor.h"
 using rw::graphics::CompiledState;
 #include <math.h>
 #include <stdlib.h>
@@ -83,7 +84,7 @@ extern "C" void  EXT_7a3ce0(...);
 extern "C" void  EXT_cc8b50(...);
 
 struct VertexBufferRaw {
-    void* Lock(unsigned flags, unsigned offset, unsigned size);   // 0x011f3620 (thiscall, ret 12)
+    unsigned int FUN_011f3620(unsigned int flags, unsigned int offset, unsigned int size);   // 0x011f3620
 };
 struct IBuf {   // defined in RenderWare/rwgdrvindexbuffer.cpp
     void* Unlock(void** out);   // 0x011f4fd0
@@ -153,7 +154,7 @@ struct cStaticBuffer : cStaticBufferRefCount {
   static void operator delete(void* memory, const char*) { ::operator delete[](memory); }
   ~cStaticBuffer();                                // 0x007a4220
   void Flush();                                    // 0x007a4710
-  u32  GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStride);  // 0x007a47c0
+  u32  GetVertexBuffer(u32 numVertices, u32* outVertices, u32* outStride);  // 0x007a47c0
   void SnapshotPending();                          // 0x007a4650
 };
 struct cStaticBufferDraw_s007a_41c0 {
@@ -570,79 +571,64 @@ void cStaticBuffer::Flush()
   }
 }
 
-// The shared draw object's fields that GetVertexBuffer works on.
-struct StaticBufferDrawState {
-  u32 mUnk00;
-  u32 mUnk04;
-  u32 mUnk08;   // vertex count of the pending buffer
-  u32 mUnk0c;   // pending vertex buffer
-  u32 mUnk10;   // pending cursor
-  u32 mUnk14;
-  u32 mUnk18;   // vertex stride
-  u32 mUnk1c[3];
-  u32 mUnk28;   // locked vertices
-  u32 mUnk2c[5];
-  u32 mUnk40;   // pending-cursor flag byte
-};
-// @ 0x007a47c0
-u32 cStaticBuffer::GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStride)
+static inline unsigned char StrideOf(const rw::graphics::VertexDescriptor* desc) { return desc->m_stride; }
+
+// rw::graphics::VertexBuffer::Lock (0x006dd250) inlined: a count of 0 locks the whole buffer.
+static inline unsigned char* LockVertices(rw::graphics::VertexBuffer* buffer, unsigned int flags, unsigned int startVertex,
+                                          unsigned int numVertices)
 {
-  StaticBufferDrawState* const s = (StaticBufferDrawState*)gStaticBufferDraw;
-  u32 have = s->mUnk04;   // currently reserved capacity
-  u32 want = numVertices;
-  if ((int)s->mUnk08 < (int)(s->mUnk10 + numVertices)) {
-    if ((int)have >= 1) {
-      u32 room = s->mUnk08 - s->mUnk10;
-      if ((int)room < 0x31) {
-        Flush();
-        want = numVertices;
-      }
-    }
+  if (numVertices == 0)
+    numVertices = buffer->m_numVertices;
+  return (unsigned char*)((VertexBufferRaw*)buffer)->FUN_011f3620(
+      flags, (buffer->m_base + startVertex) * StrideOf(buffer->m_desc), StrideOf(buffer->m_desc) * numVertices);
+}
+
+// @ 0x007a47c0
+u32 cStaticBuffer::GetVertexBuffer(u32 numVertices, u32* outVertices, u32* outStride)
+{
+  SP::cStaticBufferDraw* const draw = (SP::cStaticBufferDraw*)gStaticBufferDraw;
+  int count = (int)numVertices;
+  const int chunkSize = draw->mVertexBufferChunkSize;
+  if (draw->mVertexCursor + count > draw->mVertexBufferSize) {
+    if (chunkSize > 0 && draw->mVertexBufferSize - draw->mVertexCursor > 0x30)
+      count = draw->mVertexBufferSize - draw->mVertexCursor;
+    else
+      Flush();
   }
-  if (s->mUnk0c == 0) {
-    if ((mUnk04 == 3) && (0x1ff8 < (int)want)) {
-      want = 0x1ff8;
-    }
-    if ((int)have <= (int)want) {
-      have = want;
-    }
-    s->mUnk08 = have;
-    u32* const vb = (u32*)FUN_00762b70(mUnk44, have, 0, 0);
-    s->mUnk0c = (u32)vb;
-    u32 stride = s->mUnk08;
-    if (stride == 0) {
-      stride = vb[3];
-    }
-    int u = (int)(size_t)((VertexBufferRaw*)vb)->Lock(2, (u32)*(u8*)(*vb + 0xf) * vb[2],
-                              (u32)*(u8*)(*vb + 0xf) * stride);
-    if (u == 0) {
-      want = 0;
+  if (draw->mVertexBuffer == 0) {
+    if (mUnk48 == 3 && count > 0x1ff8)
+      count = 0x1ff8;
+    draw->mVertexBufferSize = chunkSize > count ? chunkSize : count;
+    draw->mVertexBuffer = (rw::graphics::VertexBuffer*)FUN_00762b70(mUnk44, draw->mVertexBufferSize, 0, 0);
+    unsigned char* const vertices = LockVertices(draw->mVertexBuffer, 2, 0, draw->mVertexBufferSize);
+    if (vertices != 0) {
+      draw->mVertexCursor = 0;
+      draw->mVertexStart = 0;
+      draw->mVertexStride = draw->mVertexBuffer->m_desc->m_stride;
+      draw->mVertexData = vertices;
     } else {
-      s->mUnk10 = 0;
-      s->mUnk14 = 0;
-      s->mUnk18 = (u32)*(u8*)(*(u32*)s->mUnk0c + 0xf);
-      s->mUnk28 = (u32)u;
+      count = 0;
     }
   }
-  switch (mUnk04) {
+  switch (mUnk48) {
     case 1:
-    case 4:
-      want -= want & 1;
+      count -= count % 2;
       break;
     case 2:
-      want = (want / 3) * 3;
+      count = count / 3 * 3;
       break;
     case 3:
-      want -= want & 3;
+      count -= count % 4;
       break;
-    default:
+    case 4:
+      count -= count % 2;
       break;
   }
-  *outStride = s->mUnk18;
-  *outCount = s->mUnk10 * s->mUnk18 + s->mUnk28;
-  s->mUnk10 += want;
-  s->mUnk40 = 1;
-  return want;
+  *outStride = draw->mVertexStride;
+  *outVertices = (u32)(draw->mVertexData + draw->mVertexCursor * draw->mVertexStride);
+  draw->mVertexCursor += count;
+  draw->mUsingVB = true;
+  return count;
 }
 
 // globals this file uses, with the values the game starts with

@@ -76,52 +76,49 @@ unsigned int FileStream::GetPath(wchar_t* dst, unsigned int size)
 // @ 0x009318f0
 bool FileStream::Open(int access, int cd, int sharing, int hints)
 {
-    if (mhFile == INVALID_HANDLE_VALUE) {
-        if (access) {
-            DWORD desired = 0;
-            DWORD share = 0;
-            DWORD attrs = 0;
-            unsigned rd = access & 1;
-            if (rd)
-                desired = 0x80000000;
-            unsigned wr = access & 2;
-            if (wr)
-                desired |= 0x40000000;
-            if (sharing & 1)
-                share = 1;
-            unsigned sh2 = sharing & 2;
-            if (sh2)
-                share |= 3;
-            if (cd == 6)
-                cd = (wr != 0) + 3;
-            DWORD disposition;
-            switch (cd) {
-            case 1: disposition = 1; break;
-            case 2: disposition = 2; break;
-            case 4: disposition = 4; break;
-            case 5: disposition = 5; break;
-            default: disposition = 3; break;
-            }
-            if (hints & 1)
-                attrs = 0x8000000;
-            else if (hints & 2)
-                attrs = 0x10000000;
-            mhFile = CreateFileW(mpPath16, desired, share, 0, disposition, attrs, 0);
-            if (mhFile == INVALID_HANDLE_VALUE) {
-                mnLastError = GetLastError();
-                return mhFile != INVALID_HANDLE_VALUE;
-            }
+    if (mhFile == INVALID_HANDLE_VALUE && access) {
+        DWORD desired = 0;
+        DWORD share = 0;
+        DWORD disposition;
+        DWORD attributes = 0;
+
+        if (access & 1)
+            desired |= GENERIC_READ;
+        if (access & 2)
+            desired |= GENERIC_WRITE;
+
+        if (sharing & kShareRead)
+            share |= FILE_SHARE_READ;
+        if (sharing & kShareWrite)
+            share |= FILE_SHARE_READ | FILE_SHARE_WRITE;
+
+        if (cd == 6)
+            cd = (access & 2) ? 4 : 3;
+
+        switch (cd) {
+        case 1: disposition = CREATE_NEW; break;
+        case 2: disposition = CREATE_ALWAYS; break;
+        case 4: disposition = OPEN_ALWAYS; break;
+        case 5: disposition = TRUNCATE_EXISTING; break;
+        default: disposition = OPEN_EXISTING; break;
+        }
+
+        if (hints & kUsageHintSequential)
+            attributes |= FILE_FLAG_SEQUENTIAL_SCAN;
+        else if (hints & kUsageHintRandom)
+            attributes |= FILE_FLAG_RANDOM_ACCESS;
+
+        mhFile = CreateFileW(mpPath16, desired, share, 0, disposition, attributes, 0);
+        if (mhFile == INVALID_HANDLE_VALUE) {
+            mnLastError = GetLastError();
+        } else {
             mnAccessFlags = access;
             mnCD = cd;
             mnSharing = sharing;
             mnUsageHints = hints;
             mnLastError = 0;
-            bool b;
-            if (rd && !wr && !sh2)
-                b = true;
-            else
-                b = false;
-            mnSize = (!b) - 2;
+            bool cacheSize = (access & 1) && !(access & 2) && !(sharing & kShareWrite);
+            mnSize = cacheSize ? -2 : -1;
         }
     }
     return mhFile != INVALID_HANDLE_VALUE;

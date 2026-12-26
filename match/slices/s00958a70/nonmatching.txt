@@ -1,2 +1,1 @@
 00959050 425 UpdateCursorWindow complete; V2 copy flavours (movss vs int regs) and store scheduling differ
-00959640 269 SendMsgFull complete; original reuses param home slot for result byte, regs differ

@@ -6,6 +6,7 @@
 #include <math.h>
 #include "SP/cHierGrid.h"
 #include "SP/cGrid.h"
+#include "SP/cObjInfo.h"
 #include "SP/cFrustumCull.h"
 #include "SP/HierGridHelpers.h"
 #include "sse_helpers.h"
@@ -64,6 +65,10 @@ struct SlotDeque {
     unsigned mSlotFree;         // +0x18
     unsigned mSlotNext;         // +0x1c
 
+    SP::cObjInfo& operator[](unsigned index)
+    {
+        return *reinterpret_cast<SP::cObjInfo*>(&mBlocks[index >> 7][index & 0x7f].mGridLevel);
+    }
     unsigned DestroySlot(unsigned index);                                                 // 0x00700ff0
     void Grow();                                                                          // 0x00702e00
     unsigned CreateSlot(const void* value);                                               // 0x00703470
@@ -1521,23 +1526,25 @@ void SP::cHierGrid::Add(int index, float radius, const cSPVector3& pos, void* ex
 // @ 0x00703b60
 void SP::cHierGrid::Update(int index, float radius, const cSPVector3& pos)
 {
-    SlotDeque* slots = AsSlotDeque(mObjInfoSlots);
-    unsigned idx = static_cast<unsigned>(index);
-    SlotRecord* rec = &slots->mBlocks[idx >> 7][idx & 0x7f];
-    if (rec->mKey == 0xffffffffu)
+    SP::cObjInfo& info = (*AsSlotDeque(mObjInfoSlots))[index];
+    if (info.mCellID == 0xffffffffu) {
+        void* const object = Clear(index);
+        Add(index, radius, pos, object);
         return;
-    int level = rec->mGridLevel;
-    SP::cGrid* grid = mGrids.mpBegin + level;
-    float thresh = (kHierGridRadiusScale * radius) * 2.0f;
-    if ((grid->mHalfCellSize > thresh) || (mMaxLevel <= level)) {
-        if ((thresh < grid->mCellSize) || (level < 1)) {
-            unsigned id = PointToCellID(pos, level);
-            if (rec->mKey == id)
-                return;
-        }
     }
-    slots->DestroySlot(idx);
-    Add(index, radius, pos, 0);
+    const int level = info.mLevel;
+    const float size = (kHierGridRadiusScale * radius) * 2.0f;
+    const SP::cGrid& grid = mGrids[level];
+    if (grid.mHalfCellSize > size && level < mMaxLevel) {
+        void* const object = Clear(index);
+        Add(index, radius, pos, object);
+    } else if (size >= grid.mCellSize && level > 0) {
+        void* const object = Clear(index);
+        Add(index, radius, pos, object);
+    } else if (info.mCellID != PointToCellID(pos, level)) {
+        void* const object = Clear(index);
+        Add(index, radius, pos, object);
+    }
 }
 
 // @ 0x00703c80

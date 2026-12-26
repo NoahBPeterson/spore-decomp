@@ -20,10 +20,12 @@
 #include <math.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cGonzagoTimer.h"
+#include "SPGonzago/SPGonzagoSimulatorBase.h"
 #include "SP/cMWModel.h"
 #include "SP/cMWPickInfo.h"
 #include <stddef.h>
 #include <string.h>
+#include <new>
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "SP/cViewer.h"
@@ -51,6 +53,8 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
 namespace SP { void* __cdecl GetMissionManager(); }  // 0x00feb9f0
 struct cCivData;
 struct cEmpire;
@@ -3846,6 +3850,143 @@ void cSPSimulatorPlayerUFO_s01001110::Shutdown()
     StopEffect_s01001110(mEffects[1]);
     StopEffect_s01001110(mEffects[2]);
     StopEffect_s01001110(mEffects[3]);
+}
+
+namespace SP { extern "C" bool GetPropertyAsVector3(cPropertyList const* list, unsigned int id, cSPVector3* value) throw(...); }   // 0x006a1110
+// ---- helpers for 0x01000740 (cSPSimulatorPlayerUFO::cSPSimulatorPlayerUFO) ----
+struct MsgHandler_s01000740 { __forceinline MsgHandler_s01000740() { _ReadWriteBarrier(); }  /* its vtable goes in before the members */ virtual void c0(); };         // EA::Messaging::IMsgHandler
+struct Counted;
+struct CountedPtrVector { __declspec(noalias) void DoInsertValue(Counted** position, Counted** value); };   // 0x00423c40, SPSolarSystem.cpp
+template <class T> class RefPtr;
+namespace SP { class cTextureInstance; }
+template <class T> class EastlVector { public: void reserve(unsigned int n); };         // 0x004e0880, SPGraphicsTextureUtilities.cpp
+extern unsigned int gHitSphereGroup_s01000740;              // 0x016dc004
+struct Matrix_s01000740 { float m[9]; };
+extern const Matrix_s01000740 kIdentityRotation_s01000740;  // 0x016dc0a4
+struct Vector_s01000740 { int x, y, z; };
+extern const Vector_s01000740 kZeroPosition_s01000740;      // 0x016dba18
+
+struct HitSpherePlacement_s01000740 {
+    unsigned short mFlags, mCount;
+    Vector_s01000740 mPosition;
+    float mScale;
+    Matrix_s01000740 mRotation;
+    __forceinline void MakeIdentity()
+    {
+        mRotation = kIdentityRotation_s01000740;
+        mScale = 1.0f;
+        mPosition = kZeroPosition_s01000740;
+        mFlags = 0;
+        mCount = 0;
+    }
+};
+
+// A model of the picking world; the last reference hands it back to its world.
+struct HitSphere_s01000740 : SP::cMWModel {
+    typedef void (__thiscall* ModelFn)(SP::cIModelWorld* world, SP::cMWModel* model, bool value);
+    ModelFn WorldFn(int offset) const { return *(ModelFn*)(*(char**)mWorld + offset); }
+    void AddRef() { ++mRefCount; }
+    void Release()
+    {
+        if (mRefCount > 1)
+            --mRefCount;
+        else
+            WorldFn(0x170)(mWorld, this, (*(unsigned int*)mFlags >> 31) & 1);
+    }
+};
+typedef EA::AutoRefCount<HitSphere_s01000740> HitSphereRef_s01000740;
+struct HitSpheres_s01000740 : ModelVector_s01001110 {
+    HitSpheres_s01000740() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    void reserve(unsigned int n) { ((EastlVector<RefPtr<SP::cTextureInstance> >*)this)->reserve(n); }
+    void push_back(const HitSphereRef_s01000740& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) HitSphereRef_s01000740(value);
+        else
+            ((CountedPtrVector*)this)->DoInsertValue((Counted**)mpEnd, (Counted**)&value);
+    }
+};
+struct ListNode_s01000740 { ListNode_s01000740* mpNext; ListNode_s01000740* mpPrev; };
+struct List_s01000740 {
+    ListNode_s01000740 mNode;
+    uint32_t           mAllocator[2];
+    List_s01000740() { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
+};
+static __forceinline void LoadInt_s01000740(SP::cPropertyList* list, unsigned int id, int& value)
+{
+    const EA::Variant* property;
+    if (list && ((const SP::cPropertyList*)list)->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeInt32)
+        value = *(int*)((property->mFlags & 0x30) ? *(void**)property : (void*)property);
+}
+static __forceinline void LoadFloat_s01000740(SP::cPropertyList* list, unsigned int id, float& value)
+{
+    const EA::Variant* property;
+    if (list && ((const SP::cPropertyList*)list)->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeFloat)
+        value = *(float*)((property->mFlags & 0x30) ? *(void**)property : (void*)property);
+}
+struct cSPSimulatorPlayerUFO_s01000740 : SP::cGonzagoSimulator_s00b20000, MsgHandler_s01000740 {
+    bool     m14, m15, m16, m17, m18;                       // +0x14
+    int      m1c;                                           // +0x1c
+    bool     m20;                                           // +0x20
+    int      m24;                                           // +0x24
+    bool     m28;                                           // +0x28
+    int      m2c, m30, m34, m38, m3c;                       // +0x2c  the auto handler
+    int      mPlayerUFO;                                    // +0x40
+    int      m44;                                           // +0x44
+    float    mMaxTravelDistance;                            // +0x48
+    int      m4c;                                           // +0x4c
+    float    m50;                                           // +0x50
+    bool     m54, m55, m56;                                 // +0x54
+    HitSpheres_s01000740 mHitSpheres;                       // +0x58
+    EA::AutoRefCount<SP::cIModelWorld> mpModelWorld;        // +0x6c
+    List_s01000740 mRegistry;                               // +0x70
+    SP::cGonzagoTimer mTimer;                               // +0x80
+    int      mInterval;                                     // +0xa0
+    EA::AutoRefCount<SP::cPropertyList> mCameraProperties;  // +0xa4
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mA8, mAC, mB0, mB4;  // +0xa8  four effects
+    float    mB8;                                           // +0xb8
+    float    mBC;                                           // +0xbc
+    cSPVector3 mC0;                                         // +0xc0
+    int      mCC, mD0, mD4, mD8, mDC;                       // +0xcc
+
+    cSPSimulatorPlayerUFO_s01000740();                      // 0x01000740
+    virtual void OnTick() = 0;
+    virtual void AsInterface() = 0;
+    virtual void c0() = 0;
+};
+
+// @ 0x01000740
+cSPSimulatorPlayerUFO_s01000740::cSPSimulatorPlayerUFO_s01000740()
+    : m14(false), m15(false), m16(false), m17(false), m18(false), m1c(0), m20(false), m24(0), m28(false),
+      m2c(0), m30(0), m34(0), m38(0), m3c(0), mPlayerUFO(0), m44(0),
+      m50(0.0f), m54(false), m55(false), m56(true), mInterval(0), mB8(1.0f), mBC(0.75f), mC0(50.0f, 50.0f, 50.0f),
+      mCC(0), mD0(0), mD4(0), mD8(0), mDC(0)
+{
+    g_player16dba14 = this;
+
+    mpModelWorld = SP::ModelManager()->CreateModelWorld(0x56723400, "StarPickingSpheres", false);
+    mHitSpheres.clear();
+    mHitSpheres.reserve(1000);
+    for (int i = 0; i < 1000; ++i) {
+        HitSphere_s01000740* const sphere =
+            (HitSphere_s01000740*)mpModelWorld->CreateModel(0x2e81370, gHitSphereGroup_s01000740, 0x10);
+        ((HitSpherePlacement_s01000740&)sphere->mTransform).MakeIdentity();
+        sphere->mWorld->SetInWorld(sphere, false);
+        mHitSpheres.push_back(HitSphereRef_s01000740(sphere));
+    }
+    mTimer.Start();
+
+    EA::AutoRefCount<SP::cPropertyList> tuning;
+    SP::PropertyManager()->GetPropertyList(0xc63dfdba, 0x522de06, tuning.AsPPTypeParam());
+    LoadInt_s01000740(tuning, 0x5a71ab3, mInterval);
+    mInterval *= 1000;
+
+    SP::PropertyManager()->GetPropertyList(0x521d0174, 0x2ae0c7e, mCameraProperties.AsPPTypeParam());
+    EA::AutoRefCount<SP::cPropertyList> view;
+    SP::PropertyManager()->GetPropertyList(0x272ddeda, 0x2ae0c7e, view.AsPPTypeParam());
+    LoadFloat_s01000740(view, 0x5dffaa8, mB8);
+    LoadFloat_s01000740(view, 0x5dffabe, mBC);
+    SP::GetPropertyAsVector3(view, 0x5dffb15, &mC0);
 }
 
 // ---- helpers for 0x01001360 (il2c-lifted, slice s01001360) ----

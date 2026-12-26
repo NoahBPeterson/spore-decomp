@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 008e6d30 1085 Block::Layout: complete + equivalence-checked; large body, all calls/vtable slots in original order, but cl schedules the many rect loads/stores and the Min/Max tail differently (frame slot drift). flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 008e6b70  0  other: moved from match/slices/s008e6340/s008e6340.cpp
-008e8870  479  Block::Pick: same 182 instructions and the same registers (this in esi, ctx in edi, pEntry in ebx); the switch bodies are laid out in a different order (original case 4, 5, 2/3, 1, tail) which turns several near jumps into short jumps and moves 16 bytes between the bodies. The position bounds check also interleaves its loads differently. difftest WEAK (373/400 valid, 52.0% coverage). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

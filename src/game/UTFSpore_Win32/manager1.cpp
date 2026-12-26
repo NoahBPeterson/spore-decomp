@@ -131,7 +131,6 @@ extern "C" __declspec(dllimport) char* __cdecl strncpy(char* d, const char* s, u
 typedef unsigned int (__stdcall* RasEnumConnections_t)(void*, unsigned int*, unsigned int*);
 typedef unsigned int (__stdcall* RasGetProjectionInfo_t)(void*, unsigned int, void*, unsigned int*);
 typedef unsigned int (__stdcall* RasHangUp_t_s0094_cac0)(void*);
-typedef unsigned int (__stdcall* RasEnumEntries_t)(const char*, const char*, void*, unsigned int*, unsigned int*);
 // ---- items of slice s0094cac0 end
 
 typedef void (*RasFunction)();
@@ -454,49 +453,48 @@ bool EA::Sockets::Manager::CloseManualDialup()
     return result;
 }
 
+struct DialEntryName_0094cc00 {   // RASENTRYNAMEA of Windows 2000 and later
+    unsigned int mnSize;
+    char mEntryName[0x101];
+    unsigned int mnFlags;
+    char mPhonebookPath[0x105];
+};
+typedef unsigned int(__stdcall* EnumEntries_0094cc00)(const char* reserved, const char* phonebook, DialEntryName_0094cc00* entries, unsigned int* size, unsigned int* count);
 // @ 0x0094cc00
 bool EA::Sockets::Manager::GetDialupEntries(char (*const entries)[32], unsigned int& count)
 {
-    unsigned int cb = 0x214;
-    unsigned int cEntries = 1;
-    bool ok = false;
-    unsigned int numEntries = 0;
+    unsigned int size = sizeof(DialEntryName_0094cc00);
+    unsigned int available = 1;
+    bool result = false;
+    unsigned int copied = 0;
 
     for (unsigned int i = 0; i < count; ++i)
         entries[i][0] = 0;
 
-    if (mRASData.mpRasEnumEntries == 0) {
-        count = 0;
-        return false;
-    }
-
-    void* buf = GlobalAlloc(0x40, cb);
-    if (buf == 0) {
-        count = numEntries;
-        return false;
-    }
-    *(unsigned int*)buf = 0x214;
-    unsigned int r = ((RasEnumEntries_t)mRASData.mpRasEnumEntries)(0, 0, buf, &cb, &cEntries);
-    if (r == 0x25b) {
-        GlobalFree(buf);
-        buf = GlobalAlloc(0x40, cb);
-        *(unsigned int*)buf = 0x214;
-    }
-    r = ((RasEnumEntries_t)mRASData.mpRasEnumEntries)(0, 0, buf, &cb, &cEntries);
-    if (r == 0) {
-        char* src = (char*)buf + 4;
-        for (unsigned int i = 0; i < cEntries; ++i, src += 0x214) {
-            if (i >= count)
-                break;
-            strncpy(entries[i], src, 0x20);
-            numEntries++;
-            entries[i][31] = 0;
+    if (mRASData.mpRasEnumEntries) {
+        DialEntryName_0094cc00* names = (DialEntryName_0094cc00*)GlobalAlloc(0x40, size);
+        if (names) {
+            names->mnSize = sizeof(DialEntryName_0094cc00);
+            if (((EnumEntries_0094cc00)mRASData.mpRasEnumEntries)(0, 0, names, &size, &available) == 0x25b) {   // ERROR_BUFFER_TOO_SMALL
+                GlobalFree(names);
+                names = (DialEntryName_0094cc00*)GlobalAlloc(0x40, size);
+                names->mnSize = sizeof(DialEntryName_0094cc00);
+            }
+            if (((EnumEntries_0094cc00)mRASData.mpRasEnumEntries)(0, 0, names, &size, &available) == 0) {
+                for (unsigned int i = 0; i < available; ++i) {
+                    if (i < count) {
+                        strncpy(entries[i], names[i].mEntryName, 32);
+                        entries[i][31] = 0;
+                        ++copied;
+                    }
+                }
+                result = true;
+            }
+            GlobalFree(names);
         }
-        ok = true;
     }
-    GlobalFree(buf);
-    count = numEntries;
-    return ok;
+    count = copied;
+    return result;
 }
 
 // @ 0x0094cd60

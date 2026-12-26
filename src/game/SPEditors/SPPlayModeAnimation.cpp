@@ -263,33 +263,34 @@ int cSPPlayModeAnimation::GetAnimCount()
 // @ 0x0062e4f0
 bool cSPPlayModeAnimation::GetExpansionAnimInfo(int buttonId, uint32_t* id, uint32_t* babyId, float* speed, float* delay)
 {
-  uint32_t page = mPageCount;
-  uint32_t animBase = (page * 3 - 3) * 8;
-  int base = page * 4 - 4;
-  uint32_t k = 0;
-  int local = 0;
-  for (;;) {
-    if ((uint32_t)(mAnimPanelInfo.mpEnd - mAnimPanelInfo.mpBegin) <= (uint32_t)(local + base)) return false;
-    AnimPanelInfo* panel = mAnimPanelInfo.mpBegin[local + base];
-    uint32_t n = (uint32_t)(panel->mAnimLoadInfo.mpEnd - panel->mAnimLoadInfo.mpBegin);
-    uint32_t j = 0;
-    while (j < n && j < 6) {
-      uint32_t idx = k + j;
-      if (buttonId == (int)kAnimButtonMap[idx]) {
-        if (idx + animBase >= (uint32_t)GetAnimCount()) return false;
-        AnimLoadInfo* info = mAnimPanelInfo.mpBegin[local + base]->mAnimLoadInfo.mpBegin[j];
-        *id = info->mAnimID;
-        *babyId = info->mAnimBabyID;
-        *speed = info->mAnimBabySpeed;
-        *delay = info->mAnimBabyDelay;
-        return true;
+  bool found = false;
+  const uint32_t firstButton = (mPageCount - 1) * 24;
+  const int firstPanel = (mPageCount - 1) * 4;
+  bool stop = false;
+  uint32_t i = 0;
+  do {
+    if (i + firstPanel >= mAnimPanelInfo.size()) break;
+    LoadInfoVector& infos = mAnimPanelInfo.mpBegin[i + firstPanel]->mAnimLoadInfo;
+    for (uint32_t j = 0; j < infos.size() && j < 6; ++j) {
+      const uint32_t button = i * 6 + j;
+      if (buttonId == (int)kAnimButtonMap[button]) {
+        if (button + firstButton >= (uint32_t)GetAnimCount()) {
+          found = false;
+        } else {
+          AnimLoadInfo* info = mAnimPanelInfo.mpBegin[i + firstPanel]->mAnimLoadInfo.mpBegin[j];
+          *id = info->mAnimID;
+          *babyId = info->mAnimBabyID;
+          *speed = info->mAnimBabySpeed;
+          *delay = info->mAnimBabyDelay;
+          found = true;
+        }
+        stop = true;
+        break;
       }
-      j++;
     }
-    local++;
-    k += 6;
-    if (k >= 0x18) return false;
-  }
+    if (stop) break;
+  } while (++i < 4);
+  return found;
 }
 
 // @ 0x0062e5f0
