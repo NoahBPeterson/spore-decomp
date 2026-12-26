@@ -1,5 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPTribe.cpp  ?RemoveCreature@cTribe_s00c9_5980@SP@@QAEXPAXE@Z  00c95ee0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?RefreshAreaEffect@cTribe_s00c9_0b40@@QAEXXZ  00c91700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?PromoteHeap@@YAXPAUVec3@@HHU1@1@Z  00c90f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?HotSpotGetClosest@@YAIABV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z  00c8f040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

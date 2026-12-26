@@ -13,6 +13,7 @@ extern "C" void* gPropertyList;          // 0x01581288
 #include "SP/cTotemPole.h"
 #include <math.h>
 #include "SP/cTribe.h"
+#include "eastl/deque.h"
 #include "SP/cCityData.h"
 #include "SP/cCommunity.h"
 #include "SP/cSPCreatureCitizen.h"
@@ -3271,13 +3272,18 @@ struct RegionSlot {
     SlotPair& Lo() { return *(SlotPair*)&mpBegin; }     // +0x08 .. +0x14
     SlotPair& Hi() { return *(SlotPair*)&mpEnd; }       // +0x18 .. +0x24
 
+    // the two iterators of an eastl::deque
+    typedef eastl::DequeIterator<uint32_t, uint32_t*, uint32_t&, 64> Iterator;
+    const Iterator& ItBegin() const { return *(const Iterator*)&mpBegin; }
+    const Iterator& ItEnd() const { return *(const Iterator*)&mpEnd; }
+
     // eastl::deque size: 64 entries per whole bucket plus the partly used first and last ones
     int Size() const
     {
-        int buckets = (int)(m24 - (uint32_t)mpBuckets) >> 2;
-        int last = mpEnd - mpValueBase;
-        int first = mpBucketEnd - mpBegin;
-        return ((buckets << 6) + last + first) - 0x40;
+        const Iterator& first = ItBegin();
+        const Iterator& last = ItEnd();
+        return 64 * ((last.mpCurrentArrayPtr - first.mpCurrentArrayPtr) - 1) + (last.mpCurrent - last.mpBegin)
+               + (first.mpEnd - first.mpCurrent);
     }
 
     void Update(const SlotPair* out, SlotPairPod value);   // 0x00c95660
@@ -8071,8 +8077,13 @@ void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
     ((cTribe_s00c9_47d0*)tribe)->RemoveRefObject(cr);
 
     if (bRemove) {
-        if (!((uchar*)cr)[0xb67] || !((TribeManager_00c95ee0*)SP::CastingManager())->RemoveMember(cr))
+        // retail writes the removal in both branches: cl then shares the push of the creature
+        if (((uchar*)cr)[0xb67]) {
+            if (!((TribeManager_00c95ee0*)SP::CastingManager())->RemoveMember(cr))
+                SP::NounManager()->RemoveNoun((SP::cGameData*)cr);
+        } else {
             SP::NounManager()->RemoveNoun((SP::cGameData*)cr);
+        }
     } else {
         ((TribeMember_00c95ee0*)cr)->SetTribe(0);
     }
@@ -8907,33 +8918,36 @@ int cTribe_s00c9_7220::FindRegionIndex(uint32_t key, int key2)
 // @ 0x00c97ca0
 int cTribe_s00c9_7220::InsertRegionValue(uint32_t key, void* obj)
 {
-    uint32_t k = key;
-    RegionSlot* slot = this->map4e4.Find(&k);
-    cRefObj* o = (cRefObj*)obj;
-
-    if (o)
-        o->AddRef();
-
-    uint32_t* pos = slot->mpEnd;
-    uint32_t* next = pos + 1;
-    if (next != slot->mpCapacity) {
-        slot->mpEnd = next;
-        if (pos) {
-            *pos = (uint32_t)obj;
-            if (o)
-                o->AddRef();
-        }
-    } else {
-        slot->Insert(&obj);
+    RegionSlot* slot;
+    {
+        uint32_t k = key;
+        slot = this->map4e4.Find(&k);
     }
 
-    if (o)
-        o->Release();
+    {
+        // eastl::deque::push_back of a counted reference
+        cRefObj* const object = (cRefObj*)obj;
+        void* value = object;
+        if (object)
+            object->AddRef();
 
-    int d0 = (int)(slot->m24 - (uint32_t)slot->mpBuckets) >> 2;
-    int d1 = (int)((uint32_t)slot->mpEnd - (uint32_t)slot->mpValueBase) >> 2;
-    int d2 = (int)((uint32_t)slot->mpBucketEnd - (uint32_t)slot->mpBegin) >> 2;
-    return ((d0 << 6) + d1 + d2) - 0x40;
+        uint32_t* const pos = slot->mpEnd;
+        if (pos + 1 != slot->mpCapacity) {
+            slot->mpEnd = pos + 1;
+            if (pos) {
+                *pos = (uint32_t)object;
+                if (object)
+                    object->AddRef();
+            }
+        } else {
+            slot->Insert(&value);
+        }
+
+        if (object)
+            object->Release();
+    }
+
+    return slot->Size();
 }
 
 // @ 0x00c97d40
