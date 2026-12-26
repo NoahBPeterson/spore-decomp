@@ -25,6 +25,7 @@ public:
     char   mMemoryStream[0x24];     // +0x48
 
     int  GetTokenType();
+    const wchar_t* Name();                               // 0x00900690
     int  GetTokenCount();
     int  GetEntryA(int idx);
     int  GetEntryB(int idx);
@@ -56,6 +57,7 @@ public:
     int  MapError(int err);
     char Read();
     bool NextToken();
+    char SetSource(EA::IO::IStream* pStream, int flags);   // 0x00901440
 
     XmlTextReader(void* pAllocator);
     ~XmlTextReader();

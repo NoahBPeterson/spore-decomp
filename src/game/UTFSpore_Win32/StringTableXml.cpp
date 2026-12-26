@@ -316,11 +316,8 @@ void StringTableXml::SetString(uint index, const wchar_t* str)
 }
 
 struct cEapdMessage_s00fc_c210 { int GetType(); };                             // 0x00fcc210, the int at +4
-struct XmlReader_s0090_0690 { int Name(); };                                   // 0x00900690
 struct LinearAllocator { void Next(); void Set(unsigned int); };               // 0x0082aa70, 0x0082aa50
-namespace EA { namespace XML { class XmlTextReader { public: char SetSource(EA::IO::IStream* stream, int encoding); }; } }   // 0x00901440
 enum XmlToken_0099a050 { kXmlStartElement = 1, kXmlEndElement = 2 };
-static __forceinline const wchar_t* Name_0099a050(XmlReader& reader) { return (const wchar_t*)((XmlReader_s0090_0690&)reader).Name(); }
 static __forceinline int Error_0099a050(XmlReader& reader) { return ((cEapdMessage_s00fc_c210&)reader).GetType(); }
 struct Bookmark_0099a050 { Bookmark_0099a050* mpPrevious; char* mpAddress; char* mpObjectEnd; };
 static __forceinline void FreeObjects_0099a050(StackAllocator* allocator, char* object)
@@ -363,7 +360,7 @@ bool EA::StringMan::FactoryStringTableXml_s0099_a050::ReadResource(int record, i
   table->mKey = source->GetKey();
   EA::IO::IStream* const stream = source->GetStream();
   ::XmlTextReader reader(0);
-  ((EA::XML::XmlTextReader*)&reader)->SetSource(stream, 0);
+  reader.SetSource(stream, 0);
 
   ::StackAllocator* const allocator = &table->mAllocator;
   PopBookmark_0099a050(allocator);
@@ -377,7 +374,7 @@ bool EA::StringMan::FactoryStringTableXml_s0099_a050::ReadResource(int record, i
   }
   while (reader.GetTokenType() != kXmlStartElement) {
   }
-  if (wcscmp(Name_0099a050(reader), L"StringTable") != 0)
+  if (wcscmp(reader.Name(), L"StringTable") != 0)
     return false;
   const wchar_t* const name = reader.GetAttribute(L"name");
   if (name) {
@@ -394,7 +391,7 @@ bool EA::StringMan::FactoryStringTableXml_s0099_a050::ReadResource(int record, i
   }
   for (;;) {
     if (reader.GetTokenType() == kXmlStartElement) {
-      if (wcscmp(Name_0099a050(reader), L"String") != 0) {
+      if (wcscmp(reader.Name(), L"String") != 0) {
         ((LoadCallbackHolder*)this)->Invoke((ILoadSrc*)&reader, 0x4002);
         return false;
       }

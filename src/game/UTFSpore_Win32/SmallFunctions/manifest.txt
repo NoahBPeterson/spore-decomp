@@ -26,7 +26,6 @@
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?HasBackground@StyleState_s008f_ba70@@QAE_NXZ  008fba70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _GetResourceProvider  008fe480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00900680@XmlReader_s0090_0680@@QAEHXZ  00900680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?Name@XmlReader_s0090_0690@@QAEHXZ  00900690  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_00903b40  00903b40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_009200a0  009200a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_00921240  00921240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
