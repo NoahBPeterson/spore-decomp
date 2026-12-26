@@ -19,3 +19,4 @@
 ../src/game/SPEngine/SPResourceAsync.cpp  ?FUN_006ae090@@YAXPAX@Z  006ae090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPResourceAsync.cpp  __unwindfunclet$?AllocateRequest@AsyncManager_6af150@@QAEDPAUAsyncKey@@PAPAXABUAsyncJobRef_6ae510@@@Z$0  0120e110  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceAsync.cpp  ?RequestComplete@cAsyncResourceManager@SP@@QAEXABVKey@ResourceMan@EA@@PAVResource@45@@Z  006ae880  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceAsync.cpp  __unwindfunclet$?FUN_006af260@@YG_NPAUResourceStore_6af260@@PAPAXPAXPAURecord_6af260@@2PBVKey@ResourceMan@EA@@_N@Z$0  0120e150  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

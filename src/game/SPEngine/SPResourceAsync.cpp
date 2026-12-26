@@ -976,3 +976,6 @@ bool __stdcall FUN_006af260(ResourceStore_6af260* database, void** out, void* a3
 
 // @ 0x0120e110 __unwindfunclet$?AllocateRequest@AsyncManager_6af150@@QAEDPAUAsyncKey@@PAPAXABUAsyncJobRef_6ae510@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x006af150)
+
+// @ 0x0120e150 __unwindfunclet$?FUN_006af260@@YG_NPAUResourceStore_6af260@@PAPAXPAXPAURecord_6af260@@2PBVKey@ResourceMan@EA@@_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006af260)
