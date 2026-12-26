@@ -1,0 +1,17 @@
+{
+  "EA::Text::FontServer": {
+    "retype": [
+      {
+        "name": "mFaceMap",
+        "type": "struct:FixedHash::FixedHashMap<8, 0x4d0>",
+        "size": 11220
+      },
+      {
+        "name": "mFamilySubstitutionMap",
+        "type": "struct:FixedHash::FixedHashMap<4, 0x24>",
+        "size": 280
+      }
+    ],
+    "evidence": "retail constructor 0x0088f0f0 calls the map constructors 0x0088ef30 at +0x288 and 0x0088e670 at +0x2e98, which match/include/fixed_hash_map.h reproduces byte for byte (EATextFontServer.cpp)"
+  }
+}

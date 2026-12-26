@@ -166,11 +166,10 @@ void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor* desc)
 
 void* operator new(size_t size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);
 void __cdecl FUN_006de2a0();                                                   // creates the shared quad index buffer
-rw::graphics::VertexDescriptor* __cdecl FUN_007c3af0(const char* format);     // vertex descriptor by format name
-rw::graphics::VertexBuffer* __cdecl FUN_00762b70(rw::graphics::VertexDescriptor* desc, unsigned int numVertices,
-                                                 int a, void* b);
-rw::graphics::IndexBuffer* __cdecl FUN_00762c60(void* desc, unsigned int numPrimitives, unsigned int numIndices,
-                                                int a, int b, void* c);
+int FUN_007c3af0(const char* name);                                           // vertex descriptor by format name
+extern "C" void* __cdecl FUN_00762b70(int descriptor, int numVertices, int c, void* out) throw(...);   // vertex buffer
+extern "C" void* __cdecl FUN_00762c60(int descriptor, int numPrimitives, int numIndices, int d, int e,
+                                      void* out) throw(...);                  // index buffer
 extern "C" char g_15d07b0[];                                                  // index buffer descriptor
 
 // Creates one dynamic vertex buffer per vertex format, the strip carry-over vertices and the index buffer.
@@ -178,21 +177,21 @@ extern "C" char g_15d07b0[];                                                  //
 void CBufferDraw::Init()
 {
   FUN_006de2a0();
-  mVertexDescs[0] = FUN_007c3af0("V3FC4B");
-  mVertexDescs[1] = FUN_007c3af0("V3FT2F");
-  mVertexDescs[2] = FUN_007c3af0("V3FC4BT2F");
-  mVertexDescs[3] = FUN_007c3af0("V3FC4BT3F");
-  mVertexDescs[4] = FUN_007c3af0("V3FN3FC4BT2F");
-  mVertexDescs[5] = FUN_007c3af0("V3FC4BP1F");
-  mVertexDescs[6] = FUN_007c3af0("V4FN4FC4BT2F");
-  mVertexDescs[7] = FUN_007c3af0("V4FN4FC4BC4B");
-  mVertexDescs[8] = FUN_007c3af0("V4FN4FG3FC4BC4B");
-  mVertexDescs[9] = FUN_007c3af0("V4FN3FC4BT4FT4FT4FT4FT4F");
-  mVertexDescs[10] = FUN_007c3af0("V3FC4BT2FT2FT2F");
-  mVertexDescs[11] = FUN_007c3af0("V4FN4FC4BC4BT4B");
+  mVertexDescs[0] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V3FC4B");
+  mVertexDescs[1] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V3FT2F");
+  mVertexDescs[2] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V3FC4BT2F");
+  mVertexDescs[3] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V3FC4BT3F");
+  mVertexDescs[4] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V3FN3FC4BT2F");
+  mVertexDescs[5] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V3FC4BP1F");
+  mVertexDescs[6] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V4FN4FC4BT2F");
+  mVertexDescs[7] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V4FN4FC4BC4B");
+  mVertexDescs[8] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V4FN4FG3FC4BC4B");
+  mVertexDescs[9] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V4FN3FC4BT4FT4FT4FT4FT4F");
+  mVertexDescs[10] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V3FC4BT2FT2FT2F");
+  mVertexDescs[11] = (rw::graphics::VertexDescriptor*)FUN_007c3af0("V4FN4FC4BC4BT4B");
   for (uint32_t slot = 0; slot < 12; slot++) {
     if (mVertexDescs[slot])
-      mVertexBuffers[slot] = FUN_00762b70(mVertexDescs[slot], 0x1ff8, 1, 0);
+      mVertexBuffers[slot] = (rw::graphics::VertexBuffer*)FUN_00762b70((int)mVertexDescs[slot], 0x1ff8, 1, 0);
     else
       mVertexBuffers[slot] = 0;
     mVertexWritePos[slot] = 0;
@@ -203,7 +202,7 @@ void CBufferDraw::Init()
     mStripHeadPtr[slot] = 0;
     mStripTailPtr[slot] = 0;
   }
-  mpIndexBuffer = FUN_00762c60(g_15d07b0, 0x3ff0, 0xbfd0, 8, 4, 0);
+  mpIndexBuffer = (rw::graphics::IndexBuffer*)FUN_00762c60((int)g_15d07b0, 0x3ff0, 0xbfd0, 8, 4, 0);
   mIndexWritePos = 0;
 }
 

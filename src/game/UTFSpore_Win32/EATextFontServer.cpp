@@ -2383,58 +2383,35 @@ template FixedHash::FixedHashMap<8, 0x4d0>::FixedHashMap(const FixedHash::KeyHas
 // ============================================================================
 // 0x0088f0f0 -- FontServer constructor
 // ============================================================================
-namespace EA { namespace Text { Allocator::ICoreAllocator* GetAllocator(); } }  // 0x008859d0
-
-namespace ns0088f0f0 {
+extern "C" unsigned int FUN_008859d0() throw(...);   // EA::Text::GetAllocator
 extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void* pCriticalSection);
 
-struct Mutex_s0088f0f0 {
-    uint32_t mData[8];
-    Mutex_s0088f0f0() { InitializeCriticalSection(this); }
-};
+inline EA::Thread::Futex::Futex() { InitializeCriticalSection(this); }
 
-typedef eastl::fixed_vector<EA::Text::FontServer::Face*, 8, 1> FaceArrayBase;
-struct FaceArray : FaceArrayBase {
-    FaceArray()
-    {
-        mpPoolBegin = mBuffer;
-        mpBegin = mpEnd = (EA::Text::FontServer::Face**)mpPoolBegin;
-        mpCapacity = mpBegin + 8;
-    }
-};
+typedef eastl::fixed_vector<EA::Text::FontServer::Face*, 8, 1> FaceArray;
 
-// EA::Text::FontServer with its two maps typed; the generated header has them as bytes.
-class FontServer_s0088f0f0 {
-public:
-    FontServer_s0088f0f0(EA::Allocator::ICoreAllocator* pCoreAllocator);
-    virtual ~FontServer_s0088f0f0();
-private:
-    int                                mnRefCount;               // +0x0004, never written here
-    bool                               mbInitialized;            // +0x0008
-    bool                               mbOTFEnabled;             // +0x0009
-    bool                               mbSmartFallbackEnabled;   // +0x000a
-    EA::Allocator::ICoreAllocator*     mpCoreAllocator;          // +0x000c
-    EA::Text::TextStyle                mTextStyleDefault;        // +0x0010
-    FixedHash::FixedHashMap<8, 0x4d0>  mFaceMap;                 // +0x0288
-    EA::Text::GlyphCache*              mpGlyphCacheDefault;      // +0x2e5c
-    FaceArray                          mFaceArray;               // +0x2e60
-    FamilySubstitutionMap              mFamilySubstitutionMap;   // +0x2e98
-    Mutex_s0088f0f0                    mMutex;                   // +0x2fb0
-};
+// Empty, with the storage inside the object: what the vector's own constructor does.
+static inline void ConstructFaceArray(FaceArray& array)
+{
+    array.mpPoolBegin = array.mBuffer;
+    array.mpBegin = array.mpEnd = (EA::Text::FontServer::Face**)array.mpPoolBegin;
+    array.mpCapacity = array.mpBegin + 8;
+}
 
 // @ 0x0088f0f0
 // As in TextStyleManager's constructor (0x00894be0), retail builds the empty map policies in the dead stack slot of
-// pCoreAllocator, and both reference arguments are that one address.
-FontServer_s0088f0f0::FontServer_s0088f0f0(EA::Allocator::ICoreAllocator* pCoreAllocator)
+// pCoreAllocator, and both reference arguments are that one address. mFaceArray is a member between the two maps, and
+// eastl/fixed_vector.h declares no constructor for it, so it is set up on the way to the second map.
+EA::Text::FontServer::FontServer(EA::Allocator::ICoreAllocator* pCoreAllocator)
     : mbInitialized(false), mbOTFEnabled(true), mbSmartFallbackEnabled(false),
-      mpCoreAllocator(pCoreAllocator ? pCoreAllocator : EA::Text::GetAllocator()),
+      mpCoreAllocator(pCoreAllocator ? pCoreAllocator : (EA::Allocator::ICoreAllocator*)FUN_008859d0()),
       mFaceMap(*(KeyHash*)&pCoreAllocator,
                *(KeyEqual*)((char*)&pCoreAllocator - sizeof(KeyHash) + sizeof(KeyEqual))),
       mpGlyphCacheDefault(0),
       mFamilySubstitutionMap(*(KeyHash*)&pCoreAllocator,
-                             *(KeyEqual*)((char*)&pCoreAllocator - sizeof(KeyHash) + sizeof(KeyEqual)))
+                             (ConstructFaceArray(mFaceArray),
+                              *(KeyEqual*)((char*)&pCoreAllocator - sizeof(KeyHash) + sizeof(KeyEqual))))
 {
-}
 }
 
 // ============================================================================
