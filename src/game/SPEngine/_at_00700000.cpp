@@ -736,7 +736,8 @@ DerE::DerE() { f24 = 3; }                     // 0x00704c70
 DerF::DerF() { f2c = 0; }                     // 0x00704cc0
 DerG::DerG() {}                               // 0x00704d30
 RBase::RBase() { _InterlockedExchange((volatile long*)&mRef, 0); }
-RDer::RDer() {}                               // 0x00704d80
+// @ 0x00704d80
+RDer::RDer() {}
 struct IRc {
     virtual void AddRef();
     virtual void Release();

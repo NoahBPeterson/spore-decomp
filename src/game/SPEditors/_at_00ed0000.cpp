@@ -6130,6 +6130,100 @@ extern "C" bool __cdecl FUN_00edfce0(int a4, int a8)
     return t1027;
 }
 
+// ---- helpers moved from match/slices/s00edef10 (0x00edfcc0) --------------------------------------
+struct Obj_s00edfcc0 { void FUN_00edfb30(int a, int b, char c, int d); };   // 0x00edfb30
+extern "C" char g_15ac6f0[];   // 0x015ac6f0
+
+// @ 0x00edfcc0
+void __cdecl FUN_00edfcc0(int a, int b, int c, int d)
+{
+    ((Obj_s00edfcc0*)g_15ac6f0)->FUN_00edfb30(a, b, (char)c, d);
+}
+
+struct GlobalObj_s00edfd30 { char mPad[0x74]; cSphere* mpScenario; };
+
+// @ 0x00edfd30
+bool __cdecl FUN_00edfd30(char* dst, char* src)
+{
+    char a = *dst;
+    char b = *src;
+    bool diff = (a != b);
+    if (diff) {
+        ((GlobalObj_s00edfd30*)g_16c7aa4)->mpScenario->f45970();
+        *dst = *src;
+        ((GlobalObj_s00edfd30*)g_16c7aa4)->mpScenario->f45a80();
+    }
+    return diff;
+}
+
+// The state bits at +0x224 of the object.
+struct FlagHolder_s00edfde0 { char mPad[0x224]; unsigned mFlags; };
+
+// @ 0x00edfde0
+unsigned __fastcall FUN_00edfde0(FlagHolder_s00edfde0* self)
+{
+    unsigned v = self->mFlags;
+    bool a = ((v >> 4) & 1) != 0;
+    bool b = ((v >> 1) & 1) != 0;
+    bool c = ((v >> 2) & 1) != 0;
+    if (a || b || c)
+        return 1;
+    return 0;
+}
+
+extern "C" char g_13ec458[];   // EA::RefCountVTemplate<int> vftable
+extern "C" char g_148a930[];   // cHideOnMoveScreenPosition vftable
+extern "C" char g_14651ac[];   // its second vftable
+
+class cHideOnMoveScreenPosition {
+public:
+    typedef void (__cdecl* Callback)(void*);
+    cHideOnMoveScreenPosition(void* object, Callback callback, void* context);
+    bool GetScreenPosition(float* x, float* y);
+
+    void* mpVtbl;               // +0x00
+    void* volatile mpRefVtbl;   // +0x04
+    int mRefCount;              // +0x08
+    void* mpObject;             // +0x0c
+    Callback mpCallback;        // +0x10
+    void* mpContext;            // +0x14
+    float mX;                   // +0x18
+    float mY;                   // +0x1c
+};
+
+// @ 0x00edfe10
+cHideOnMoveScreenPosition::cHideOnMoveScreenPosition(void* object, Callback callback, void* context)
+{
+    mpRefVtbl = g_13ec458;
+    mRefCount = 0;
+    mpVtbl = g_148a930;
+    mpRefVtbl = g_14651ac;
+    mpObject = object;
+    if (object != 0)
+        ((void (__thiscall*)(void*))(*(void***)object)[0xbc / 4])(object);
+    mpCallback = callback;
+    mpContext = context;
+    mX = 0.0f;
+    mY = 0.0f;
+    ((C_s00edcfc0*)this)->f00edd440(&mX, &mY);
+}
+
+// @ 0x00edfea0
+bool cHideOnMoveScreenPosition::GetScreenPosition(float* x, float* y)
+{
+    *x = mX;
+    *y = mY;
+    return true;
+}
+
+// @ 0x00edfec0
+void __fastcall FUN_00edfec0(cHideOnMoveScreenPosition* self)
+{
+    cHideOnMoveScreenPosition::Callback callback = self->mpCallback;
+    if (callback != 0)
+        callback(self->mpContext);
+}
+
 // ============================================================ 0x00edfed0
 struct CLS {
     char  pad0[0xc];

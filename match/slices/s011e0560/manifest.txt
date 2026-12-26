@@ -5,7 +5,6 @@ slices/s011e0560/s011e0560.cpp  ?rw_lookup_low@@YGHHG@Z  011e2160  /O2 /MD /Gy /
 slices/s011e0560/s011e0560.cpp  ?rw_something_2180@@YGXHPAX@Z  011e2180  /O2 /MD /Gy /EHsc /TP
 slices/s011e0560/s011e0560.cpp  ?rw_arena_manifest_22a0@@YIXPAX@Z  011e22a0  /O2 /MD /Gy /EHsc /TP
 slices/s011e0560/s011e0560.cpp  ?rw_arena_manifest_22b0@@YIXPAX@Z  011e22b0  /O2 /MD /Gy /EHsc /TP
-slices/s011e0560/s011e0560.cpp  ?copyBlob@ArenaSelf@@QAEPAUBlob32@@PAU2@@Z  011e2670  /O2 /MD /Gy /EHsc /TP
 slices/s011e0560/s011e0560.cpp  ?rw_ArenaTypeRegGetType@@YAPAXH@Z  011e22c0  /O2 /MD /Gy /EHsc /TP
 slices/s011e0560/align_info.cpp  ?AlignUpTo@AlignInfo@@QAEIPBU1@@Z  011e20a0  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?idToObject@ArenaSelf@@QAEPAXI@Z  011e2300  /O2 /MD /Gy /EHsc /TP
@@ -15,14 +14,8 @@ slices/s011e0560/s011e0560.cpp  ?Advance@AlignInfo@@QAEIPBU1@@Z  011e20d0  /O2 /
 slices/s011e0560/s011e0560.cpp  ?rw_FindTypeReg@@YAPAXH@Z  011e21b0  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?callSubref@ArenaSelf@@QAEXG@Z  011e2270  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?grow@ArenaSelf@@QAEIH@Z  011e2470  /vc71 /O2 /MD /Gy /TP
-slices/s011e0560/s011e0560.cpp  ?UnfixContext_FindBaseObject@@YGHPAXHPAH@Z  011e2500  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?alignTo@ArenaSelf@@QAEXI@Z  011e24b0  /vc71 /O2 /MD /Gy /TP
-slices/s011e0560/s011e0560.cpp  ?rw_cleanup_2690@@YIXPAX@Z  011e2690  /vc71 /O2 /MD /Gy /TP
-slices/s011e0560/s011e0560.cpp  ?initRange@ArenaSelf@@QAEPAU1@PAHH@Z  011e29c0  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/arena_type_section.cpp  ?FUN_011e5430@@YAHPAUArenaTypeSection@@@Z  011e5430  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?Serialize@UnfixContext@@QAEXPAX@Z  011e21e0  /vc71 /O2 /MD /Gy /TP
-slices/s011e0560/s011e0560.cpp  ?WriteDictionary@Arena@@SAXPAU1@PAUArenaStream@@@Z  011e2760  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?Advance4@AlignInfo4@@QAEXPBU1@@Z  011e23b0  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s011e0560/s011e0560.cpp  ?rw_Arena_DestructNext@@YAHPAX@Z  011e2330  /vc71 /O2 /MD /Gy /TP
-slices/s011e0560/s011e0560.cpp  ?GetExportedObjectByIndex@Arena@@QAEHIPAUExportedObject@@@Z  011e28e0  /vc71 /O2 /MD /Gy /TP
-slices/s011e0560/s011e0560.cpp  ?AddResourceToArena@arena@core@rw@@YAIPAUAdder@@PAUArenaResourceSource@@IPAUArenaResourceOut@@@Z  011e2a00  /vc71 /O2 /MD /Gy /TP

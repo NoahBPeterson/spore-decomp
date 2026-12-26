@@ -4621,6 +4621,215 @@ hkBool_s010a_3ed0 hkConstraintSolverSetup::internalIsMemoryOkForNewAccumulators(
 	return hkBool_s010a_3ed0(true);
 }
 
+class hkSemaphore
+{
+public:
+	void* m_handle;                               // +0x00
+	void release(int count);                      // 0x01209840
+};
+class hkString
+{
+public:
+	static void memCpy(void* dst, const void* src, int n);   // 0x0107F440
+};
+struct hkReleaseCounts;
+struct JobQueueDynamicData;
+
+struct hkJobQueue
+{
+	uint32_t m_cs[0x18 / 4];                      // +0x00..+0x17 CRITICAL_SECTION
+	int      m_w18;                               // +0x18
+	int      m_w1c;                               // +0x1c
+	uint32_t m_csRest[0x20 / 4];                  // +0x20..+0x3f
+	JobQueueDynamicData* m_dynamic40;             // +0x40
+	uint8_t  m_byte44;                            // +0x44
+	uint8_t  m_pad45[3];
+	hkSemaphore m_semA;                           // +0x48
+	hkSemaphore m_semB;                           // +0x4c
+	uint8_t  m_b50;                               // +0x50
+	uint8_t  m_b51;                               // +0x51
+	uint8_t  m_b52;                               // +0x52
+	uint8_t  m_b53;                               // +0x53
+	uint8_t  m_b54;                               // +0x54
+	uint8_t  m_b55;                               // +0x55
+	uint8_t  m_b56;                               // +0x56
+	uint8_t  m_b57;                               // +0x57
+	uint8_t  m_b58;                               // +0x58
+	uint8_t  m_b59;                               // +0x59
+	uint32_t m_pad5c[1];
+
+	void releaseAll(hkReleaseCounts* counts);           // 0x010a5830
+};
+
+// The two counting fields released by 0x010a5830 live at +0x04/+0x08 of the
+// object passed in ecx (a queue-count block, not the job queue itself).
+struct hkReleaseCounts
+{
+	int m_pad00;                                  // +0x00
+	int m_count04;                                // +0x04
+	int m_count08;                                // +0x08
+};
+
+// @ 0x010a5830
+void hkJobQueue::releaseAll(hkReleaseCounts* counts)
+{
+	const int countA = counts->m_count04;
+	counts->m_count04 = 0;
+	if (countA > 0) {
+		hkSemaphore* semaphore = &m_semA;
+		int n = countA;
+		do {
+			semaphore->release(1);
+			--n;
+		} while (n != 0);
+	}
+	const int countB = counts->m_count08;
+	counts->m_count08 = 0;
+	if (countB > 0) {
+		hkSemaphore* semaphore = &m_semB;
+		int n = countB;
+		do {
+			semaphore->release(1);
+			--n;
+		} while (n != 0);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// hkJobQueue entry block: 0x80 bytes; the queue is an hkQueue<JobQueueEntry>.
+// reserve() uses an element size of 0x80 (shift by 7) and the Havok chunk
+// allocator/deallocator with memory class 0x14.
+struct hkBQueueEntry { uint32_t m_d[0x80 / 4]; };   // 0x80-byte job-queue entry
+
+template <typename T>
+struct hkQueue
+{
+	T*    m_data;                                 // +0x00
+	int   m_size;                                 // +0x04 (allocated element count)
+	int   m_capacity;                             // +0x08 (usable element count)
+	int   m_head;                                 // +0x0c
+	int   m_tail;                                 // +0x10
+	int   m_count;                                // +0x14
+
+	void reserve(int newCapacity);                // 0x010a5890
+	void growInternal();                          // 0x010a58f0
+	void pushFront(const T& e);                   // 0x010a59f0
+};
+
+// @ 0x010a5890
+template <typename T>
+void hkQueue<T>::reserve(int newCapacity)
+{
+	if (m_size < newCapacity) {
+		T* p = (T*)((hkMemory_s0109_f870*)hkMemory::s_instance)->allocateChunk(newCapacity << 7, 0x14);
+		if (m_data != 0)
+			hkString::memCpy(p, m_data, m_size << 7);
+		if (m_size != 0)
+			((hkMemory_s0109_f870*)hkMemory::s_instance)->deallocateChunk(m_data, m_size << 7, 0x14);
+		m_data = p;
+		m_size = newCapacity;
+	}
+}
+
+// @ 0x010a58f0
+template <typename T>
+void hkQueue<T>::growInternal()
+{
+	int count = m_count;
+	int mask = (m_tail > m_head) ? 0 : m_tail;
+
+	if (m_size == 0) {
+		int cap = m_capacity;
+		if (cap < 8)
+			cap = 8;
+		reserve(cap);
+	} else {
+		unsigned need = (m_capacity + m_size * 2 + mask) << 7;
+		unsigned c = 1;
+		if (need > 1) {
+			do { c <<= 1; } while (need > c);
+		}
+		reserve(c >> 7);
+	}
+
+	int i = 0;
+	if (mask)
+		for (i = 0; i < mask; i++)
+			m_data[count + i] = m_data[i];
+	m_tail = count + i;
+}
+
+// ---------------------------------------------------------------------------
+// DynamicData (the block pointed to by hkJobQueue + 0x40): 3 x hkQueue headers
+// of 0x18 bytes each, at +0x10/+0x28/+0x40, plus its own header words.
+// The three queue headers inside DynamicData (0x18 bytes each): data/size/cap/head/tail/count.
+struct hkQueueHdr
+{
+	int m_data;                                   // +0x00
+	int m_size;                                   // +0x04
+	int m_capacity;                               // +0x08
+	int m_head;                                   // +0x0c
+	int m_tail;                                   // +0x10
+	int m_count;                                  // +0x14
+	hkQueueHdr() : m_data(0), m_size(0), m_capacity(0), m_head(0), m_tail(0), m_count(0) {}
+	void reserve(int n)
+	{
+		int cap = m_capacity;
+		if (cap < n)
+			cap = n;
+		if (m_data != 0) {
+			hkMemory_s0109_f870* mem = ((hkMemory_s0109_f870*)hkMemory::s_instance);
+			mem->deallocateChunk((void*)m_data, m_size << 7, 0x14);
+		}
+		m_data = (int)((hkMemory_s0109_f870*)hkMemory::s_instance)->allocateChunk(cap << 7, 0x14);
+		m_size = cap;
+	}
+};
+
+struct JobQueueDynamicData
+{
+	int        m_w00;                             // +0x00
+	int        m_w04;                             // +0x04
+	int        m_w08;                             // +0x08
+	int        m_w0c;                             // +0x0c
+	hkQueueHdr m_queues[3];                       // +0x10..+0x57
+
+	__forceinline JobQueueDynamicData() {}
+	~JobQueueDynamicData();                       // 0x010a59b0
+};
+
+// @ 0x010a59b0
+JobQueueDynamicData::~JobQueueDynamicData()
+{
+	// Walk +0x58 backwards in 0x18 steps, freeing each queue's buffer.
+	int* p = (int*)((char*)this + 0x58);
+	for (int i = 3; i != 0; --i) {
+		int count = p[-5];          // the queue's count at (p - 0x14)
+		p = (int*)((char*)p - 0x18);
+		if (count != 0) {
+			((hkMemory_s0109_f870*)hkMemory::s_instance)->deallocateChunk((void*)p[0], count << 7, 0x14);
+		}
+	}
+}
+
+// @ 0x010a59f0
+template <typename T>
+void hkQueue<T>::pushFront(const T& e)
+{
+	if (m_capacity + m_count >= m_size) {
+		growInternal();
+	} else if (m_tail == m_size) {
+		m_tail = 0;
+	}
+	T* p = (T*)((char*)m_data + m_tail * 0x80);
+	*p = e;
+	++m_tail;
+	++m_count;
+}
+template void hkQueue<hkBQueueEntry>::pushFront(const hkBQueueEntry&);
+template void hkQueue<hkBQueueEntry>::growInternal();
+template void hkQueue<hkBQueueEntry>::reserve(int);
+
 // @ 0x010a6860
 void FUN_010a6860(void* unused, Edge* e)
 {

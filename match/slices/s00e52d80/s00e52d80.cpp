@@ -5,7 +5,6 @@
 #include "types.h"
 #include "../../../src/game/include/SP/cCellGlobals.h"
 
-struct cSlotOwner17 { int pad[0x24]; int state; bool F_00e531c0(); int F_00e53210(); };
 struct cGuard17 { void* p; cGuard17(); ~cGuard17(); };
 
 extern "C" {
@@ -14,8 +13,6 @@ extern "C" {
   char     __cdecl FUN_00e52cd0();
   void*    __cdecl FUN_00e4ce40(void* out);   // 0x00e4ce40 layer catalog lookup
   int      __cdecl FUN_00e4fca0();
-  int      __cdecl FUN_00e4fd30(char*);
-  int      __cdecl FUN_00e530e0();
   void     __cdecl FUN_00e53340();
   void     __cdecl FUN_00e53b40();
   void     __cdecl FUN_00e569b0();
@@ -48,21 +45,6 @@ extern char g_16b3c0c[];
 extern char g_16b3c08[];
 extern int  g_16b3c28, g_16b3c2c, g_16b3c30;
 extern int  g_15a7c4c, g_15a7c50, g_15a7c54, g_15a7c58;
-extern int  g_1483c14[];
-extern float g_01485378;
-static __declspec(noinline) int __fastcall FUN_00e4ee60(int, int level) {
-  if (level == 1000) return g_1483c14[147];
-  int i = 0;
-  if (level >= 0) {
-    int* threshold = g_1483c14 + 8;
-    do {
-      threshold += 7;
-      ++i;
-    } while (level >= *threshold);
-  }
-  return g_1483c14[i * 7];
-}
-
 static inline void** Vt(void* p) { return *(void***)p; }
 
 struct cSPUILayout17 {
@@ -190,130 +172,6 @@ static void Vis7c(void* w, int v) {
 // set the visible flag (1) of a gfx render object (vtable +0xc)
 static void GfxVis(void* o, int v) {
   (*(void(__thiscall**)(void*, int))((char*)Vt(o) + 0xc))(o, v);
-}
-
-// @ 0x00e530e0
-int FUN_00e530e0() {
-  // 16 presence bytes, declared as words: a byte array would get a /GS cookie, and retail has none
-  unsigned int presentWords[4];
-  unsigned char* present = (unsigned char*)presentWords;
-  int n = FUN_00e4fd30((char*)present);
-  int count = 0;
-  int i = 0;
-  if (n > 0) {
-    cCellGame17* game = CellGame17();
-    do {
-      if (present[i] != 0) {
-        int v = game->mpSlotData_5190->mCounts_34[i];
-        if (v != 1 && v != 2) ++count;
-      }
-      ++i;
-    } while (i < n);
-  }
-  return count;
-}
-
-// @ 0x00e53130
-void FUN_00e53130() {
-  FUN_00e82d10(0xde776d90);
-  cSlotData17* d = CellGame17()->mpSlotData_5190;
-  int r = FUN_00e84490(0xd0d8ca6, 0x5bef305);
-  if (d->mField_74 < r) FUN_00e82d10(0xd0d8ca6);
-  if (CellGame17()->mpSlotData_5190->mField_6c == 0) FUN_00e82d10(0x662732af);
-  if (CellGame17()->mpSlotData_5190->mField_7c == 2) FUN_00e82d10(0x20b852b8);
-  FUN_00e848c0(CellGame17()->mpSlotData_5190->mField_78);
-}
-
-// @ 0x00e531c0
-bool cSlotOwner17::F_00e531c0() { int* self = (int*)this;
-  if (self[0x24] == 4 || self[0x24] == 5) self[0x24] = 0;
-  int v = CellGame17()->mpSlotData_5190->mRecords_80[self[0x24]].mType;
-  if (v != 2 && v != 3) return false;
-  return true;
-}
-
-// @ 0x00e53210
-int cSlotOwner17::F_00e53210() { int* self = (int*)this;
-  int v = self[0x24];
-  if (v != 1) {
-    if (v > 3) {
-      _ReadWriteBarrier();
-      if (v <= 5) v = 0;
-    }
-    return CellGame17()->mpSlotData_5190->mRecords_80[v].mValue;
-  }
-  return 6 - FUN_00e530e0();
-}
-
-// @ 0x00e53250
-static __declspec(noinline) void FUN_00e53250(int idx) {
-  SlotRec17& slot = CellGame17()->mpSlotData_5190->mRecords_80[idx];
-  slot.mType = 1;
-  slot.mValue = 0;
-  slot.mPad0 = 0;
-  slot.mField_c = 0.0f;
-}
-void Keep_00e53250(int idx) { FUN_00e53250(idx); }
-
-// @ 0x00e53280
-bool FUN_00e53280() {
-  cCellGame17* esi = CellGame17();
-  int edi = esi->mpSlotData_5190->mField_7c;
-  if (edi == 0) return false;
-  if (esi->mField_51dc != 0) return false;
-  int lvl = FUN_00e4ee60(0, esi->mpSlotData_5190->mField_1c);
-  if (lvl < 3) return false;
-  if (esi->mField_51c0 != 0 && edi == 1) return false;
-  if (esi->mField_51bc > g_01485378) return false;
-  return true;
-}
-
-// Bounded retail views: pool init establishes 0x398-byte cell records.
-struct AvatarRecordRestrictedView {
-    unsigned mPoolIndex;
-    unsigned mUnknown04[(0x178-4)/4];
-    unsigned char mUnknown178[3];
-    unsigned char mMarked17b;
-    unsigned char mMarked17c;
-    unsigned char mUnknown17d[0x398-0x17d];
-};
-struct CellPoolRestrictedView {
-    char* mpData;
-    int mFreeHead;
-    unsigned mNextHandle;
-    int mUsed;
-    int mHighWater;
-    int mStride;
-    int mCapacity;
-    AvatarRecordRestrictedView* Get(unsigned id); // 0x00b721d0
-};
-struct CellGameRestrictedView {
-    unsigned mPrefix[7];
-    CellPoolRestrictedView mCells;
-    unsigned mMiddle[(0x411c-0x38)/4];
-    unsigned mAvatarCellIndex;
-};
-
-// @ 0x00e532e0
-bool FUN_00e532e0(char* flag, float dt) {
-  AvatarRecordRestrictedView* o;
-  {
-    CellGameRestrictedView* game = (CellGameRestrictedView*)CellGame17();
-    const unsigned key = game->mAvatarCellIndex;
-    // Only the native read-only lookup uses this pool within this scope.
-    // Its records are allocated separately from the game and pool headers.
-    CellPoolRestrictedView* __restrict cells = &game->mCells;
-    o = cells->Get(key);
-  }
-  if (o) {
-    o->mMarked17c = 1;
-    o->mMarked17b = 1;
-  }
-  if (*flag == 0 && dt > 1.0f) {
-    FUN_00e7ce10(0x32, 1);
-    *flag = 1;
-  }
-  return true;
 }
 
 // @ 0x00e53340

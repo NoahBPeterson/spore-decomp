@@ -622,66 +622,10 @@ struct CardView {
     void*  a9c;      // +0x9c
     void*  aa0;      // +0xa0
     void*  aa4;      // +0xa4
-    void dtor();
     void update(float dt);
     void hide();
-    void show();
     void add(uint32_t a, uint32_t b);
 };
-
-void CardView::dtor()
-{
-    ((void***)this)[0] = &g_vt_card0;
-    ((void***)this)[1] = &g_vt_card1;
-    _ReadWriteBarrier();
-    void* p;
-    p = aa4; if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    p = aa0; if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    p = a9c; if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    p = a98; if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    p = a94; if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    p = a90; if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    p = a8c; if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    p = a88; if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    p = a84; if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    p = a80; if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    void* b = vecBegin;
-    if (b && b != buf20)
-        operator_delete(b);
-    p = p0c;
-    if (p) ((void(__thiscall*)(void*))(*(void***)p)[2])(p);
-    ((void***)this)[0] = &g_vt_editor;
-    ((void***)this)[1] = &g_vt_sim;
-    _ReadWriteBarrier();
-}
-
-// ---------------------------------------------------------------- 0x00e31320
-CardView* __fastcall CardView_ctor(CardView* self)
-{
-    *(void* volatile*)((char*)self + 4) = &g_vt_sim;
-    *(uint32_t volatile*)((char*)self + 8) = 0;
-    *(void* volatile*)((char*)self + 0) = &g_vt_card0;
-    *(void* volatile*)((char*)self + 4) = &g_vt_card1;
-    *(uint32_t volatile*)((char*)self + 0x0c) = 0;
-    void* buf = (char*)self + 0x28;
-    *(void* volatile*)((char*)self + 0x20) = buf;
-    *(void* volatile*)((char*)self + 0x14) = buf;
-    *(void* volatile*)((char*)self + 0x10) = buf;
-    *(void* volatile*)((char*)self + 0x18) = (char*)buf + 0x40;
-    *(float volatile*)((char*)self + 0x68) = 0.0f;
-    *(uint8_t volatile*)((char*)self + 0x7c) = 0;
-    *(uint32_t volatile*)((char*)self + 0x80) = 0;
-    *(uint32_t volatile*)((char*)self + 0x84) = 0;
-    *(uint32_t volatile*)((char*)self + 0x88) = 0;
-    *(uint32_t volatile*)((char*)self + 0x8c) = 0;
-    *(uint32_t volatile*)((char*)self + 0x90) = 0;
-    *(uint32_t volatile*)((char*)self + 0x94) = 0;
-    *(uint32_t volatile*)((char*)self + 0x98) = 0;
-    *(uint32_t volatile*)((char*)self + 0x9c) = 0;
-    *(uint32_t volatile*)((char*)self + 0xa0) = 0;
-    *(uint32_t volatile*)((char*)self + 0xa4) = 0;
-    return self;
-}
 
 // ---------------------------------------------------------------- 0x00e31550
 // @ 0x00e31550
@@ -718,13 +662,6 @@ void CardView::add(uint32_t a, uint32_t b)
         return;
     }
     ((TC*)((char*)this + 0x10))->f_e63d60(end, local);
-}
-
-// ---------------------------------------------------------------- 0x00e31650
-void CardView::show()
-{
-    ((TC*)((char*)this + 0x10))->f_d018d0(vecBegin, vecEnd);
-    b7c = 1;
 }
 
 // ---------------------------------------------------------------------------

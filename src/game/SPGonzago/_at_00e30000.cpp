@@ -491,6 +491,7 @@ struct CardView {
     void*  aa0;      // +0xa0
     void*  aa4;      // +0xa4
     void dtor();
+    CardView* Construct();
     void update(float dt);
     void hide();
     void show();
@@ -1714,6 +1715,75 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
     }
 }
 
+// @ 0x00e31220
+extern "C" char g_1481958[];                                          // second vtable of the card view
+extern "C" char g_13ec458[];                                          // base vtables restored on destruction
+extern "C" char g_13eb938[];
+struct IReleasable_s00e31220 {
+    virtual void Slot00();
+    virtual void Release();                                           // +0x04
+    virtual void Slot08();                                            // +0x08
+};
+static __forceinline void releaseIfSet(void* p)
+{
+    if (p)
+        ((IReleasable_s00e31220*)p)->Release();
+}
+
+void CardView::dtor()
+{
+    vt0 = (void**)&g_vt_card0;
+    vt1 = (void**)g_1481958;
+    _ReadWriteBarrier();
+    releaseIfSet(aa4);
+    releaseIfSet(aa0);
+    releaseIfSet(a9c);
+    releaseIfSet(a98);
+    releaseIfSet(a94);
+    releaseIfSet(a90);
+    releaseIfSet(a8c);
+    releaseIfSet(a88);
+    releaseIfSet(a84);
+    releaseIfSet(a80);
+    void* buffer = *(void**)&mSteps;
+    if (buffer && buffer != buf20)
+        operator delete[](buffer);
+    if (p0c)
+        ((IReleasable_s00e31220*)p0c)->Slot08();
+    vt0 = (void**)g_13eb938;
+    vt1 = (void**)g_13ec458;
+    _ReadWriteBarrier();
+}
+
+// @ 0x00e31320
+CardView* CardView::Construct()
+{
+    *(void* volatile*)&vt1 = g_13ec458;
+    *(void* volatile*)&p08 = 0;
+    *(void* volatile*)&vt0 = &g_vt_card0;
+    *(void* volatile*)&vt1 = g_1481958;
+    *(void* volatile*)&p0c = 0;
+    void* const buf = pad + 4;
+    Vec1c* const steps = (Vec1c*)&mSteps;
+    *(void* volatile*)&buf20 = buf;
+    *(void* volatile*)&steps->end = buf;
+    *(void* volatile*)&steps->begin = buf;
+    *(void* volatile*)&steps->cap = (char*)buf + 0x40;
+    *(float volatile*)&f68 = 0.0f;
+    *(uint8_t volatile*)&b7c = 0;
+    *(void* volatile*)&a80 = 0;
+    *(void* volatile*)&a84 = 0;
+    *(void* volatile*)&a88 = 0;
+    *(void* volatile*)&a8c = 0;
+    *(void* volatile*)&a90 = 0;
+    *(void* volatile*)&a94 = 0;
+    *(void* volatile*)&a98 = 0;
+    *(void* volatile*)&a9c = 0;
+    *(void* volatile*)&aa0 = 0;
+    *(void* volatile*)&aa4 = 0;
+    return this;
+}
+
 // @ 0x00e313c0
 void CardView::update(float dt)
 {
@@ -1788,6 +1858,14 @@ void CardView::add(uint32_t a, uint32_t b)
         return;
     }
     ((FixedVec8*)vec)->DoInsertValue((PairIU*)end, *(PairIU*)&local);}
+
+// @ 0x00e31650
+void CardView::show()
+{
+    Vec1c* v = (Vec1c*)&mSteps;
+    ((void (__thiscall*)(void*, void*, void*))&Fd018d0)(v, v->begin, v->end);
+    b7c = 1;
+}
 
 // @ 0x00e33d40
 void __stdcall SetSporepediaLargeAssetValue(void* pValue)

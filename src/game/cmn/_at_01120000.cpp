@@ -19,6 +19,7 @@ namespace rw { namespace audio { namespace core {
 class System {  // defined in cmn/system.cpp
 public:
     void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
+    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
 }; } } }
 
 // ---- items of slice s0112ce20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -149,7 +150,7 @@ int __fastcall Stream_GetChunk(void* stream);                                   
 // ---- items of slice s0112dca0 end
 
 // ---- items of slice s0112fc10_lift begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int __cdecl FUN_0112fb50(...);
+extern "C" void __cdecl FUN_0112fb50(int player);
 struct C_011e7c70 { void FUN_011e7c70(unsigned int); };
 // ---- items of slice s0112fc10_lift end
 
@@ -567,6 +568,78 @@ extern "C" int __cdecl FUN_0112f080(int a4, int a8, int a12)
     return (int)(t1011);
 }
 
+// @ 0x0112f130
+int F_0113f9b0(int index);                                            // 0x0113f9b0
+extern "C" int F_0113f750(int index) throw(...);                      // 0x0113f750
+void __fastcall Stream_ReleaseChunk(void* self, int, char* chunk);    // 0x011e7c70
+struct StreamThis_s0112f130 {};                                       // `this` of Stream_ReleaseChunk
+typedef void (StreamThis_s0112f130::*ReleaseChunkFn_s0112f130)(char* chunk);
+struct Decoder_s0112f130 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void Release(int flag);
+};
+struct WavePlayer_s0112f130 {
+    char mPad00[0xc];
+    int mnState;                       // +0x0c
+    char mPad10[0x84];
+    void* mpStream;                    // +0x94
+    char mPad98[8];
+    int mnPlayer;                      // +0xa0
+    char mPadA4[8];
+    Decoder_s0112f130* mpDecoder;      // +0xac
+    int mbHoldingChunk;                // +0xb0
+    char* mpHeldChunk;                 // +0xb4
+    char mPadB8[0xa];
+    unsigned short mnFormat;           // +0xc2
+    int mnQueued;                      // +0xc4
+    void* mpBuffers[4];                // +0xc8
+    int mChunks[4];                    // +0xd8
+    int mbQueued[4];                   // +0xe8
+};
+extern "C" int __cdecl FUN_0112f130(int a4)
+{
+    void* releaseChunk = (void*)Stream_ReleaseChunk;
+    using rw::audio::core::gSystem;
+    WavePlayer_s0112f130* const player = (WavePlayer_s0112f130*)a4;
+    if (player != 0) {
+        player->mbHoldingChunk = 0;
+        if (player->mnState != 2) {
+            if (player->mpDecoder != 0) {
+                if (player->mnFormat == 2 || player->mnFormat == 3) {
+                    player->mpDecoder->Release(1);
+                }
+                player->mpDecoder = 0;
+            }
+            F_0113f9b0(player->mnPlayer);
+            F_0113f750(player->mnPlayer);
+            if (player->mpHeldChunk != 0) {
+                if (player->mbHoldingChunk != 0) {
+                    (((StreamThis_s0112f130*)player->mpStream)->*reinterpret_cast<ReleaseChunkFn_s0112f130&>(releaseChunk))((char*)player->mpHeldChunk);
+                    player->mpHeldChunk = 0;
+                }
+            }
+            for (int i = 0; i < 4; ++i) {
+                if (player->mbQueued[i] == 1) {
+                    rw::audio::core::FUN_0112eb70((int)player->mpBuffers[i], a4);
+                    player->mbQueued[i] = 0;
+                }
+            }
+            if (player->mpBuffers[0] != 0) {
+                gSystem->Free(player->mpBuffers[0], 0);
+                player->mpBuffers[0] = 0;
+                player->mpBuffers[1] = 0;
+                player->mpBuffers[2] = 0;
+                player->mpBuffers[3] = 0;
+            }
+            player->mnState = 2;
+        }
+        gSystem->Free(player, 0);
+    }
+    return 0;
+}
+
 // @ 0x0112f230
 extern "C" int __cdecl FUN_0112f230(int a4, int a8)
 {
@@ -587,6 +660,87 @@ extern "C" int __cdecl FUN_0112f230(int a4, int a8)
     F_0113ff00((unsigned int)(t1005), (unsigned int)(t1003));
     t1009 = (int)((int)0);
     return (int)(t1009);
+}
+
+// @ 0x0112f340
+struct WavePlayer_s0112f340 {
+    char mPad00[0x90];
+    unsigned int mnRemaining;          // +0x90
+    char mPad94[0x14];
+    unsigned int mnBlockSize;          // +0xa8
+    char mPadAC[4];
+    int mbHoldingChunk;                // +0xb0
+};
+extern "C" int __cdecl FUN_0112f340(int a4, unsigned int available, int a12, WavePlayer_s0112f340* player, unsigned int* outSize)
+{
+    if (player->mnRemaining > player->mnBlockSize) {
+        if (available >= player->mnBlockSize) {
+            *outSize = player->mnBlockSize;
+            player->mnRemaining -= player->mnBlockSize;
+            if (player->mbHoldingChunk == 0) {
+                rw::audio::core::FUN_0112eab0((int)player);
+            }
+            return 1;
+        }
+    } else if (available >= player->mnRemaining) {
+        *outSize = player->mnRemaining;
+        player->mnRemaining = 0;
+        if (player->mbHoldingChunk == 0) {
+            rw::audio::core::FUN_0112eab0((int)player);
+        }
+        return 2;
+    }
+    return 0;
+}
+
+// @ 0x0112fb50
+extern "C" int __cdecl FUN_0112fa50(int player, int data, int size, int buffer, int last);  // 0x0112fa50
+extern "C" int __fastcall FUN_011e6b50(char* self, int edx_unused);                          // 0x011e6b50
+struct Chunk_s0112fb50 {
+    int mnUnused;
+    int mnSize;                        // +0x04
+    int mpData;                        // +0x08
+};
+struct WavePlayer_s0112fb50 {
+    char mPad00[0x94];
+    void* mpStream;                    // +0x94
+    int mbFirstChunk;                  // +0x98
+    char mPad9C[0x28];
+    Chunk_s0112fb50* mpFirstChunk;     // +0xc4
+    char mPadC8[0x10];
+    Chunk_s0112fb50* mpChunks[4];      // +0xd8
+    int mbQueued[4];                   // +0xe8
+};
+extern "C" void __cdecl FUN_0112fb50(int a4)
+{
+    void* releaseChunk = (void*)Stream_ReleaseChunk;
+    WavePlayer_s0112fb50* const player = (WavePlayer_s0112fb50*)a4;
+    typedef Chunk_s0112fb50* (__fastcall* GetChunkFn)(void*);
+    if (player->mbFirstChunk != 0) {
+        if (player->mpFirstChunk == 0) {
+            player->mpFirstChunk = ((GetChunkFn)FUN_011e6b50)(player->mpStream);
+            (((StreamThis_s0112f130*)player->mpStream)->*reinterpret_cast<ReleaseChunkFn_s0112f130&>(releaseChunk))((char*)player->mpFirstChunk);
+        }
+        Chunk_s0112fb50* const chunk = ((GetChunkFn)FUN_011e6b50)(player->mpStream);
+        if (chunk == 0) {
+            return;
+        }
+        FUN_0112fa50(a4, chunk->mpData, chunk->mnSize, 0, 0);
+        player->mpChunks[0] = chunk;
+        player->mpFirstChunk = 0;
+        player->mbFirstChunk = 0;
+        return;
+    }
+    for (int i = 0; i < 4; ++i) {
+        if (player->mbQueued[i] == 0) {
+            Chunk_s0112fb50* const chunk = ((GetChunkFn)FUN_011e6b50)(player->mpStream);
+            if (chunk == 0) {
+                return;
+            }
+            FUN_0112fa50(a4, chunk->mpData, chunk->mnSize, i, 1);
+            player->mpChunks[i] = chunk;
+        }
+    }
 }
 
 // @ 0x0112fc10
@@ -615,4 +769,76 @@ extern "C" void __cdecl FUN_0112fc10(int a4, int a8)
     }
     FUN_0112fb50((unsigned int)((int)(a8)));
     return;
+}
+
+// @ 0x0112ff40
+struct Decoder_s0112ff40 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void Release(int flag);
+};
+struct AiffPlayer_s0112ff40 {
+    char mPad00[0xc];
+    int mnState;                       // +0x0c
+    char mPad10[0x84];
+    void* mpStream;                    // +0x94
+    int mbHoldingChunk;                // +0x98
+    char mPad9C[8];
+    int mnPlayer;                      // +0xa4
+    char mPadA8[4];
+    Decoder_s0112ff40* mpDecoder;      // +0xac
+    char mPadB0[0xa];
+    unsigned short mnFormat;           // +0xba
+    char mPadBC[8];
+    char* mpHeldChunk;                 // +0xc4
+    void* mpBuffers[4];                // +0xc8
+    int mChunks[4];                    // +0xd8
+    int mbQueued[4];                   // +0xe8
+};
+extern "C" int __cdecl FUN_0112ff40(int a4)
+{
+    void* releaseChunk = (void*)Stream_ReleaseChunk;
+    using rw::audio::core::gSystem;
+    AiffPlayer_s0112ff40* const player = (AiffPlayer_s0112ff40*)a4;
+    if (player != 0) {
+        player->mbHoldingChunk = 0;
+        if (player->mnState != 2) {
+            if (player->mpDecoder != 0) {
+                if (player->mnFormat == 1) {
+                    player->mpDecoder->Release(1);
+                }
+                if (player->mnFormat == 2 || player->mnFormat == 3) {
+                    if (player->mpDecoder != 0) {
+                        player->mpDecoder->Release(1);
+                    }
+                }
+                player->mpDecoder = 0;
+            }
+            F_0113f9b0(player->mnPlayer);
+            F_0113f750(player->mnPlayer);
+            if (player->mpHeldChunk != 0) {
+                if (player->mbHoldingChunk != 0) {
+                    (((StreamThis_s0112f130*)player->mpStream)->*reinterpret_cast<ReleaseChunkFn_s0112f130&>(releaseChunk))((char*)player->mpHeldChunk);
+                    player->mpHeldChunk = 0;
+                }
+            }
+            for (int i = 0; i < 4; ++i) {
+                if (player->mbQueued[i] == 1) {
+                    FUN_0112fc10((int)player->mpBuffers[i], a4);
+                    player->mbQueued[i] = 0;
+                }
+            }
+            if (player->mpBuffers[0] != 0) {
+                gSystem->Free(player->mpBuffers[0], 0);
+                player->mpBuffers[0] = 0;
+                player->mpBuffers[1] = 0;
+                player->mpBuffers[2] = 0;
+                player->mpBuffers[3] = 0;
+            }
+            player->mnState = 2;
+        }
+        gSystem->Free(player, 0);
+    }
+    return 0;
 }

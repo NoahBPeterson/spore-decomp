@@ -25,3 +25,10 @@
 ../src/game/RenderWare/rwarena.cpp  _FUN_011e2560@16  011e2560  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  @FUN_011e25d0@16  011e25d0  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  @FUN_011e2630@8  011e2630  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  ?FindBaseObject@UnfixContextImpl_s011e2b30@arena@core@rw@@QAEHPAUrwArena@234@IPAI@Z  011e2500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?entry@RwFieldTableRef@@QAEHPAX@Z  011e2670  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?Detach@ArenaStream@arena@core@rw@@QAEXXZ  011e2690  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?WriteDictionary@rwArena@arena@core@rw@@SAXPAU1234@PAUArenaStream@234@@Z  011e2760  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?GetExportedObjectByIndex@rwArena@arena@core@rw@@QAEHIPAUArenaExportedObject_s011e28e0@234@@Z  011e28e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?Build@AtomTableRoot@arena@core@rw@@QAEPAU1234@PAUAtomTableEntry@234@I@Z  011e29c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ??$AddResourceToArena@UAdder@arena@core@rw@@@@YAIIIIPAUArenaDictState@arena@core@rw@@@Z  011e2a00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

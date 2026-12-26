@@ -805,3 +805,70 @@ struct VecHolder : HasVt {
 };
 VecHolder::VecHolder() : mb4(false), mBegin(0), mEnd(0), mCap(0) {}
 
+
+// ---- small owners of the property-model object (0x007cf5d0 - 0x007cfc60) ----
+struct Big_s007cf5d0 {                    // 0x78 bytes; five empty vectors
+    int f0, f4, f8, fc;
+    char p10[0xc];
+    int f1c, f20, f24;
+    char p28[0xc];
+    int f34, f38, f3c;
+    char p40[0xc];
+    int f4c, f50, f54;
+    char p58[0xc];
+    int f64, f68, f6c;
+    char p70[8];
+};
+void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00f473a0
+// @ 0x007cf5d0
+Big_s007cf5d0** __fastcall createBig(Big_s007cf5d0** out)
+{
+    Big_s007cf5d0* p = (Big_s007cf5d0*)operator new[](0x78, "App", 0, 0, 0, 0);
+    if (p) {
+        p->f0 = 0; p->f4 = 0; p->f8 = 0; p->fc = 0;
+        p->f1c = 0; p->f20 = 0; p->f24 = 0;
+        p->f34 = 0; p->f38 = 0; p->f3c = 0;
+        p->f4c = 0; p->f50 = 0; p->f54 = 0;
+        p->f64 = 0; p->f68 = 0; p->f6c = 0;
+        *out = p;
+        return out;
+    }
+    *out = 0;
+    return out;
+}
+
+struct Big2 { ~Big2(); };                 // defined in SPEngine/SPAppConfigManager.cpp
+struct Big2Ptr_s007cfa90 {
+    Big2* mpObject;
+    void reset();
+};
+// @ 0x007cfa90
+void Big2Ptr_s007cfa90::reset()
+{
+    Big2* p = mpObject;
+    if (p) {
+        p->~Big2();
+        operator delete[](p);
+    }
+    mpObject = 0;
+}
+
+struct ObjX2 { int m0; void clear(); };   // clear: SPEngine/SPAppConfigManager.cpp
+// @ 0x007cfac0
+bool __fastcall checkPtr(ObjX2** pp)
+{
+    if ((*pp)->m0 != 0)
+        (*pp)->clear();
+    return (*pp)->m0 == 0;
+}
+
+struct InnerC { void clear(); };          // defined in SPEngine/SPAppConfigManager.cpp
+struct InnerCPtr_s007cfc60 {
+    InnerC* mpObject;
+    void clear();
+};
+// @ 0x007cfc60
+void InnerCPtr_s007cfc60::clear()
+{
+    mpObject->clear();
+}

@@ -1648,3 +1648,11 @@ TextStyleReader_s00895630* TextStyleReader_s00895630::Construct(uint32_t pManage
     Advance();
     return this;
 }
+
+// eastl::fixed_hash_map with 15 nodes of 0x28 bytes and 16 buckets in the object (the style-name map).
+#include "fixed_hash_map.h"
+
+typedef FixedHash::FixedHashMap<15, 0x28, 16> NameStringMap;
+
+// @ 0x00897460
+template NameStringMap::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);

@@ -1,9 +1,6 @@
 // Slice s00676660: SP::Achievements::Controller and related UI message handlers.
 // Flags: /O2 /MD /Gy /TP (no /EHsc).
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1529330[];
-
 #include "types.h"
 #include "sse_helpers.h"
 
@@ -309,13 +306,6 @@ struct SerObj {                                // AchievementsSerializer (0xbc b
     char pad[0x20];
     USet set;                                  // +0x24
 };
-struct StreamObj { virtual void t0(); virtual void t1(); virtual void t2(); virtual void t3(); virtual void t4(); virtual void t5(); virtual void* GetHandle(); };
-struct Stream {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual StreamObj* GetObj(); virtual void s9(); virtual void sA(); virtual void sB();
-    virtual int Read(void* buf, int n);        // +0x30
-};
 struct MsgServer {
     virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
     virtual void Send(uint32_t id, void* data, int z);       // +0x14
@@ -326,55 +316,6 @@ MsgServer* GetServer();                        // 0x00883860
 MsgServer* MessageServer();                    // 0x0067DCC0
 struct VarSink { void FUN_0061FDB0(uint32_t id, Variant* v); };   // 0x0061FDB0
 VarSink* FUN_0061DF20();                       // 0x0061DF20
-
-struct Prop {
-    char pad[0x12]; uint16_t typeId;
-    bool*     GetBool();                       // 0x0041E920
-    uint32_t* GetUInt();                       // 0x0041EA00
-};
-struct PropList {
-    virtual void q0(); virtual void Release(); virtual void q2(); virtual void q3();
-    virtual void q4(); virtual void q5(); virtual void q6();
-    virtual char Has(uint32_t id);                      // +0x1c
-    virtual void q8();
-    virtual char GetProp(uint32_t id, Prop** out);      // +0x24
-};
-struct PropMgr {
-    virtual void r0(); virtual void r1(); virtual void r2(); virtual void r3();
-    virtual void r4(); virtual void r5(); virtual void r6(); virtual void r7();
-    virtual void r8(); virtual void r9(); virtual void rA();
-    virtual char GetList(uint32_t a, uint32_t b, PropList** out);   // +0x2c
-};
-PropMgr* PropertyManager();                    // 0x0067DE30
-
-struct KeyVec { uint32_t* mBegin; uint32_t* mEnd; uint32_t* mCap; };
-struct KeyBase {
-    virtual ~KeyBase() {}
-    virtual bool IsKeyIncluded(const ResKey& key) = 0;
-};
-struct KeyList : KeyBase {
-    uint32_t type, group;
-    KeyVec   keys;
-    uint32_t extra[2];
-    KeyList() { keys.mBegin = 0; keys.mEnd = 0; keys.mCap = 0; type = 0xb1b104; group = 0x5befd27; }
-    ~KeyList() { if (keys.mBegin && ((int*)keys.mBegin)[-1]) EAFree(keys.mBegin); }
-    virtual bool IsKeyIncluded(const ResKey& key) { return key.type == type && key.group == group; }
-};
-struct FileMgr {
-    virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3();
-    virtual void f4(); virtual void f5(); virtual void f6(); virtual void f7();
-    virtual void f8(); virtual void f9(); virtual void fA(); virtual void fB();
-    virtual void fC(); virtual void fD();
-    virtual int GetKeys(KeyVec* out, KeyBase* filter, int a);   // +0x38
-};
-FileMgr* GetFileMgr();                         // 0x008DE1A0
-
-struct VarListSer {
-    int buf[0x285];
-    VarListSer(void* owner, void* a, uint32_t b);   // 0x00692F90
-    char Serialize(Stream* s);                      // 0x00693E10
-};
-int ReadInt32(void* handle, int* out, int count, int endian);   // 0x0093A780
 
 struct Controller {
     virtual void v00(int);           // +0x00
@@ -397,12 +338,7 @@ struct Controller {
 
     __declspec(noinline) Rec*  FUN_00676660(uint32_t id);
     __declspec(noinline) int   FUN_006766E0(uint32_t id);
-    __declspec(noinline) void  FUN_006766F0(uint32_t id);
     __declspec(noinline) char  AwardAchievement(uint32_t id);
-    __declspec(noinline) char  FUN_00676810(Stream* s);
-    __declspec(noinline) void  FUN_006768B0(Stream* s, uint32_t ver);
-    __declspec(noinline) char  ParsePropFiles();
-    __declspec(noinline) char  Init();                       // 0x00676C80
     __declspec(noinline) void  AutoTest(uint32_t id, int n);
     __declspec(noinline) void  FUN_00676ED0(uint32_t id, uint32_t bits, char on);
     __declspec(noinline) void  DecrementAccumulatorValue();  // 0x00676F20
@@ -424,7 +360,6 @@ struct Controller {
     void  FUN_00675ED0();               // 0x00675ED0
 };
 
-Controller* __fastcall FUN_006763E0(Controller* p);   // 0x006763E0 (ctor)
 Entry* LowerBoundEntry(Entry* b, Entry* e, const Entry* k, char c);   // 0x00E23EE0 cdecl
 struct VMapIns { Entry* insert(Entry* pos, const Entry* v); };         // 0x00676370 (thiscall)
 uint32_t* LowerBoundU32(uint32_t* b, uint32_t* e, const uint32_t& v, char c);   // 0x00555A20 cdecl
@@ -450,12 +385,6 @@ Rec* Controller::FUN_00676660(uint32_t id)
 int Controller::FUN_006766E0(uint32_t id)
 {
     return FUN_00676660(id)->threshold;
-}
-
-// @ 0x006766F0
-void Controller::FUN_006766F0(uint32_t id)
-{
-    FUN_006751C0(FUN_00676660(id));
 }
 
 // @ 0x00676710
@@ -493,130 +422,6 @@ char Controller::AwardAchievement(uint32_t id)
     return 0;
 }
 
-// @ 0x00676810
-static __forceinline bool ReadOk(Stream* s, void* p) { return s->Read(p, 4) == 4; }
-char Controller::FUN_00676810(Stream* s)
-{
-    int a;
-    bool ok = ReadOk(s, &a);
-    if (ok && a == 1) {
-        int id;
-        while (ok) {
-            ok = ReadOk(s, &id);
-            if (!ok || id == -1)
-                break;
-            Rec* r = FUN_00676660(id);
-            int v;
-            ok = ReadOk(s, &v);
-            if (!ok)
-                break;
-            if (r->f1)
-                r->value = v;
-        }
-        return ok;
-    }
-    return false;
-}
-
-// @ 0x006768B0
-void Controller::FUN_006768B0(Stream* s, uint32_t ver)
-{
-    Entry* e = map.mBegin;
-    Entry* end = map.mEnd;
-    for (; e != end; ++e)
-        if (e->rec.f1)
-            e->rec.value = 0;
-    mFlag24 = 0;
-    if (ver >= 0x230001) {
-        int v;
-        s->Read(&v, 4);
-        mFlag24 = v != 0;
-    }
-    FUN_00676810(s);
-}
-
-// ParsePropFiles helpers
-static __forceinline bool GetBoolProp(PropList* pl, uint32_t id, Prop** pp)
-{
-    bool r = false;
-    Prop* p = *pp;
-    if (pl && pl->GetProp(id, pp) && (p = *pp)->typeId == 1)
-        r = *p->GetBool();
-    return r;
-}
-static __forceinline uint32_t GetUIntProp(PropList* pl, uint32_t id, Prop** pp)
-{
-    uint32_t r = 0;
-    Prop* p = *pp;
-    if (pl && pl->GetProp(id, pp) && (p = *pp)->typeId == 10)
-        r = *p->GetUInt();
-    return r;
-}
-
-// @ 0x00676A20
-char Controller::ParsePropFiles()
-{    PropMgr* mgr = PropertyManager();
-    FileMgr* fm = GetFileMgr();
-    struct TypeGroupFilter : KeyBase {
-        uint32_t type, group;
-        TypeGroupFilter() : type(0xb1b104), group(0x5befd27) {}
-        virtual bool IsKeyIncluded(const ResKey& key) {
-            return key.type == type && key.group == group;
-        }
-    };
-    struct FixedKeyVec : KeyVec {
-        uint32_t allocatorPad[2];
-        FixedKeyVec() { mBegin = 0; mEnd = 0; mCap = 0; }
-        ~FixedKeyVec() { if (mBegin && ((int*)mBegin)[-1]) EAFree(mBegin); }
-    };
-    FixedKeyVec keys;
-    TypeGroupFilter filter;
-    Prop *pa, *pb, *pc, *pd;
-    if (fm && fm->GetKeys(&keys, &filter, 0)) {
-        uint32_t* it = keys.mBegin;
-        uint32_t* end = keys.mEnd;
-        if (it != end) {
-            do {
-                uint32_t k = *it;
-                PropList* pl = 0;
-                if (mgr->GetList(k, 0x5befd27, &pl)) {
-                    if (pl->Has(0x5bef2bb)) {
-                        bool b = GetBoolProp(pl, 0x5bef2bb, &pa);
-                        unsigned char* fb = (unsigned char*)FUN_00676660(k);
-                        unsigned c = *fb;
-                        if (b)
-                            c |= 1;
-                        else
-                            c &= ~1u;
-                        *fb = (unsigned char)c;
-                    }
-                    if (pl->Has(0x5bef2cd)) {
-                        bool b = GetBoolProp(pl, 0x5bef2cd, &pb);
-                        unsigned char* fb = (unsigned char*)FUN_00676660(k);
-                        unsigned c = *fb;
-                        if (b)
-                            c |= 2;
-                        else
-                            c &= ~2u;
-                        *fb = (unsigned char)c;
-                    }
-                    if (pl->Has(0x5bef2f7)) {
-                        uint32_t v = GetUIntProp(pl, 0x5bef2f7, &pc);
-                        FUN_00676660(k)->f8 = v;
-                    }
-                    if (pl->Has(0x5bef305)) {
-                        uint32_t v = GetUIntProp(pl, 0x5bef305, &pd);
-                        FUN_00676660(k)->threshold = v;
-                    }
-                }
-                if (pl)
-                    pl->Release();
-                it += 3;
-            } while (it != end);
-        }
-    }
-    return 1;}
-
 struct CmdBase { CmdBase(); virtual void Execute(void* args) = 0; char pad[8]; };
 struct Args {
     char HasFlag(const char* s);               // 0x008380B0
@@ -626,99 +431,6 @@ struct Args {
 struct cAchievementsTestCheat : CmdBase {
     virtual void Execute(void* args);          // 0x00676FC0
 };
-void* CheatManager();                          // 0x0067DE20
-struct NotifierObj : SmartObj {
-    void Setup();                              // 0x005FE050
-};
-void* __fastcall FUN_005FDEB0(void* p);        // ctor (thiscall)
-void FUN_0067CBE0(void* p);                    // cdecl
-void* __fastcall FUN_00675D70(void* p);        // Serializer ctor (thiscall)
-
-// @ 0x00676C80
-char Controller::Init()
-{
-    void* mem = EAAllocate(0xbc, "AchievementsSerializer", 0, 0, 0, 0);
-    SerObj* d;
-    if (mem)
-        d = (SerObj*)FUN_00675D70(mem);
-    else
-        d = 0;
-    SerObj* old = mpSer;
-    if (d != old) {
-        if (d)
-            d->AddRef();
-        mpSer = d;
-        if (old)
-            old->Release();
-    }
-    if (!ParsePropFiles()) {
-        SerObj* x = mpSer;
-        if (x) {
-            mpSer = 0;
-            x->Release();
-        }
-        return 0;
-    }
-    FUN_00675ED0();
-    CheatManager();
-    void* cm = EAAllocate(0x10, "AchievementsTestCheat", 0, 0, 0, 0);
-    if (cm)
-        new (cm) cAchievementsTestCheat;
-    MsgServer* srv = GetServer();
-    srv->Register(this, 0x212d3e7);
-    srv->Register(this, 0x238de9c);
-    srv->Register(this, 0x4bef1e3);
-    srv->Register(this, 0x9421c619);
-    void* nm = EAAllocate(0x64, "UI/AchievementNotifier", 0, 0, 0, 0);
-    NotifierObj* n;
-    if (nm)
-        n = (NotifierObj*)FUN_005FDEB0(nm);
-    else
-        n = 0;
-    SmartObj* oldn = mpNotifier;
-    if (n != oldn) {
-        if (n)
-            n->o1();
-        mpNotifier = n;
-        if (oldn)
-            oldn->o2();
-    }
-    ((NotifierObj*)mpNotifier)->Setup();
-    FUN_0067CBE0(mpNotifier);
-    VarSink* v = FUN_0061DF20();
-    if (v) {
-        uint32_t* it = mpSer->set.mBegin;
-        uint32_t* end = mpSer->set.mEnd;
-        if (it != end) {
-            do {
-                Variant var;
-                var.data = *it;
-                var.typeId = 10;
-                var.flags = 0;
-                v->FUN_0061FDB0(0x1edc82b0, &var);
-                if (var.flags & 4)
-                    var.Destruct(0);
-                ++it;
-            } while (it != end);
-        }
-    }
-    return 1;
-}
-
-// @ 0x00676E40
-void FUN_00676E40()
-{
-    Controller* p = (Controller*)EAAllocate(0xa8, "Pollinator", 0, 0, 0, 0);
-    if (p)
-        p = FUN_006763E0(p);
-    else
-        p = 0;
-    g_pController = p;
-    char c = g_pController->Init();
-    if (!c && g_pController) {
-        g_pController->v00(1);
-    }
-}
 
 // @ 0x00676E90
 void Controller::AutoTest(uint32_t id, int n)
@@ -811,33 +523,6 @@ void cAchievementsTestCheat::Execute(void* argsv)
     } else {
         g_pController->AutoTest(id, 1);
     }
-}
-
-// @ 0x00676910
-struct SerOwner {
-    char FUN_00676910(Stream* s);
-};
-static __forceinline void ReadI(Stream* s, int* out)
-{
-    void* h = s->GetObj()->GetHandle();
-    ReadInt32(h, out, 1, 0);
-}
-char SerOwner::FUN_00676910(Stream* s)
-{
-    int tag;
-    ReadI(s, &tag);
-    if (tag != 1)
-        return 0;
-    int n;
-    ReadI(s, &n);
-    for (uint32_t i = 0; i < (uint32_t)n; i++) {
-        int id;
-        ReadI(s, &id);
-        Rec* r = g_pController->FUN_00676660(id);
-        ReadI(s, &r->value);
-    }
-    VarListSer vs(this, (void*)g_1529330, 0x1a80d26);
-    return vs.Serialize(s);
 }
 
 // @ 0x00677140

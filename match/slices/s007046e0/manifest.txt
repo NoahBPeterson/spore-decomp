@@ -10,7 +10,6 @@ slices/s007046e0/s007046e0.cpp  ??0DerD@@QAE@XZ  00704c20  /O2 /MD /Gy /EHsc /TP
 slices/s007046e0/s007046e0.cpp  ??0DerE@@QAE@XZ  00704c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007046e0/s007046e0.cpp  ??0DerF@@QAE@XZ  00704cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007046e0/s007046e0.cpp  ??0DerG@@QAE@XZ  00704d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s007046e0/s007046e0.cpp  ??0RDer@@QAE@XZ  00704d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007046e0/s007046e0.cpp  ??4Ctx30@@QAEAAU0@ABU0@@Z  00705030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007046e0/s007046e0.cpp  FUN_00705050  00705050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007046e0/s007046e0.cpp  set_7050e0    007050e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

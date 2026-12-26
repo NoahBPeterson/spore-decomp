@@ -88,16 +88,6 @@ struct DerG : Base0, Base1f {
     DerG();
 };
 
-struct RBase {
-    virtual void r0();
-    virtual void r1();
-    volatile int mRef;              // +0x04
-    RBase();
-};
-struct RDer : RBase {
-    virtual void r0();
-    RDer();
-};
 
 struct IVt {
     virtual void* v0();
@@ -217,8 +207,6 @@ DerE::DerE() { f24 = 3; }                     // 0x00704c70
 DerF::DerF() { f2c = 0; }                     // 0x00704cc0
 DerG::DerG() {}                               // 0x00704d30
 
-RBase::RBase() { _InterlockedExchange((volatile long*)&mRef, 0); }
-RDer::RDer() {}                               // 0x00704d80
 
 // ==========================================================================
 // @ 0x00705030

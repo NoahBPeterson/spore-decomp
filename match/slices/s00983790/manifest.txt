@@ -9,14 +9,8 @@ slices/s00983790/s00983790.cpp  ?OnMouseUp@WinSlider@UTFWinControls@EA@@QAE_NMMH
 slices/s00983790/s00983790.cpp  ?OnMouseMove@WinSlider@UTFWinControls@EA@@QAE_NMMH@Z  00983ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ?GetNaturalSize@SliderDrawable@UTFWinControls@EA@@QAE_NPAMHH@Z  00983ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ?SetComponentImage@ISliderDrawable@UTFWinControls@EA@@QAEXIPAUImage@23@@Z  00984040  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ?GetDrawable@IWinSlider@UTFWinControls@EA@@QAEPAXXZ  009842c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ?OnRebuild@WinSlider@UTFWinControls@EA@@QAE_NH@Z  009842e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ?RenderComponent@WinSlider@UTFWinControls@EA@@QAEXHI@Z  00984340  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ?PickComponent@WinSlider@UTFWinControls@EA@@UAEHMM@Z  00984410  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ?OnFocusChange@WinSlider@UTFWinControls@EA@@QAE_NHPAX@Z  00983f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ??0ScrollbarDrawableView@ScrollbarConstruction@UTFWinControls@EA@@QAE@XZ  009838a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR-
 slices/s00983790/s00983790.cpp  ?CreateDefault@WinScrollbar@UTFWinControls@EA@@SAPAVIWinScrollbar@23@HHHH@Z  009839b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ??0WinScrollbar@UTFWinControls@EA@@QAE@XZ  00983790  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ?GetPreferredSize@WinSlider@UTFWinControls@EA@@QAE_NHPAM@Z  00984150  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ?CreateInstance@BasicFactory_ScrollbarDrawable@UTFWinControls@EA@@QAEPAVScrollbarDrawableView@ScrollbarConstruction@23@HPAX@Z  00983940  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ?ComputeValueAtCursor@WinSlider@UTFWinControls@EA@@UAEHMM@Z  00984880  /O2 /MD /Gy /TP /arch:SSE /fp:fast

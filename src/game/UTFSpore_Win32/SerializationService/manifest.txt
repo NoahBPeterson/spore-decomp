@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/SerializationService.cpp  ?Callback@SerializationService@@QAEXI@Z  00999480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SerializationService.cpp  ?Read@SerializationService@@QAEIIIII@Z  009994a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SerializationService.cpp  ?GetReader@SerializationService@@QAEPAXPAX@Z  009994f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SerializationService.cpp  ??0SerializationService@@QAE@XZ  00999520  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
