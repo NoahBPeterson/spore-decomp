@@ -39,7 +39,7 @@ int g_PrimTab5c[10] = { 0, 1, 2, 2, 3, 3, 0, 4, 4, 5 };         // 0x0140cf5c
 extern signed char g_PrimTab84[12]; // 0x0140cf84
 extern signed char g_PrimTab90[12]; // 0x0140cf90
 extern signed char g_PrimTab9c[12]; // 0x0140cf9c
-#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange)
 typedef unsigned int size_t_;
 #define NEW_ARRAY_BYTES(n) operator new[]((n), "Graphics", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL\\allocator.h", 0xd1)
@@ -49,10 +49,10 @@ void  FillNInt(int* first, unsigned n, const int* value);         // 0x0071e7a0
 struct RefCounted {                 // EA::AutoRefCount target with inline interlocked refcount
     virtual void* Destroy(int flag);
     long mRefCount;
-    void AddRef() { _InterlockedExchangeAdd(&mRefCount, 1); }
+    void AddRef() { _InterlockedIncrement(&mRefCount); }
     int Release()
     {
-        long n = _InterlockedExchangeAdd(&mRefCount, -1) - 1;
+        long n = _InterlockedDecrement(&mRefCount);
         if (n == 0) {
             _InterlockedExchange(&mRefCount, 1);
             Destroy(1);
@@ -641,21 +641,22 @@ void FillInt(int* first, int* last, const int* value)
 // @ 0x0071e600
 int PrimCursor::Seek(RefCounted* meshRef, int budget)
 {
+    int e = 0;
     Mesh* mesh = (Mesh*)meshRef;
     int nEntries = (int)(mesh->mpEntryEnd - mesh->mpEntryBegin) / 0x8c;
-    for (int e = 0; e < nEntries; ++e) {
+    for (; e < nEntries; ++e) {
         int nPrims = (int)(mesh->mpPrimEnd - mesh->mpPrimBegin);
-        Prim14* prim = mesh->mpPrimBegin;
-        for (int i = 0; i < nPrims; ++i, ++prim) {
+        _ReadWriteBarrier();
+        for (int i = 0; i < nPrims; ++i) {
+            Prim14* prim = &mesh->mpPrimBegin[i];
             if (prim->mEntry != e)
                 continue;
-            int type = prim->mType;
             int size;
-            if (type > 0 && type < 10) {
-                if (type == 9)
+            if (prim->mType > 0 && prim->mType < 10) {
+                if (prim->mType == 9)
                     size = 1;
                 else
-                    size = (g_PrimTab84[type] - prim->mStart + prim->mEnd) / g_PrimTab90[type];
+                    size = (g_PrimTab84[prim->mType] - prim->mStart + prim->mEnd) / g_PrimTab90[prim->mType];
             } else {
                 size = 0;
             }
@@ -667,27 +668,13 @@ int PrimCursor::Seek(RefCounted* meshRef, int budget)
                     if (old)
                         old->Release();
                 }
-                type = prim->mType;
-                if (type > 0 && type < 10)
-                    mTab5c = g_PrimTab5c[type];
-                else
-                    mTab5c = 0;
+                mTab5c = (prim->mType > 0 && prim->mType < 10) ? g_PrimTab5c[prim->mType] : 0;
                 mEntry = e;
                 mIndex = i;
-                type = prim->mType;
-                if (type > 0 && type < 10 && type != 6)
-                    mOffset = g_PrimTab90[type] * budget + prim->mStart;
-                else
-                    mOffset = -1;
-                type = prim->mType;
-                if (type > 0 && type < 10) {
-                    if (type != 9)
-                        mSize = g_PrimTab9c[type];
-                    else
-                        mSize = prim->mEnd - prim->mStart;
-                } else {
-                    mSize = 0;
-                }
+                mOffset = (prim->mType > 0 && prim->mType < 10 && prim->mType != 6)
+                        ? g_PrimTab90[prim->mType] * budget + prim->mStart : -1;
+                mSize = (prim->mType > 0 && prim->mType < 10)
+                      ? (prim->mType == 9 ? prim->mEnd - prim->mStart : g_PrimTab9c[prim->mType]) : 0;
                 return -1;
             }
             budget -= size;

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 0071ddc0 88 Model::findStreamEntry(sem, usage, number, type): complete; original keeps a byte-offset induction and reloads the stream base, ours 101 vs 113 bytes. equiv PASS flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 0071de40 94 Model::findStream(sem, usage, number, type) -> &entry.stream or empty-stream 0x162aa80: complete; ours 110 vs 129 bytes (outside the search window). equiv PASS flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-0071e600 326 budget walk over primitives with inline AutoRefCount assign: complete; type range test compiles to unsigned-range trick and regalloc differs flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 0071ea40  0  other: restored from match/slices/s0071e390/s0071e390.cpp; flags: /O2 /MD /Gy /TP
