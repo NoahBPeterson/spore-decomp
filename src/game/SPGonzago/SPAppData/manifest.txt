@@ -35,3 +35,4 @@
 ../src/game/SPGonzago/SPAppData.cpp  ?SP_sParseField@@YAXPAUFieldDefFull@@PAX1@Z  00e4c670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4bca0@@YAXPAX0@Z  00e4bca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?LoadStream@cLoadHook@@QAE_NPAUIIdentifiable@@PAUIEditorObject@@II@Z  00e4b0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4cad0@@YAXPB_WH@Z  00e4cad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-

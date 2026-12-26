@@ -19,9 +19,3 @@
 # cOrderData::FUN_00c26730(00c26730).
 
 00c25a50 1241 cSPCreatureCitizen::FUN_00c25a50(void*): the tree-interaction animation state.  Only the outer dispatch was recovered -- the +0x590 float "done" test (against _HK_REAL_ZERO), the 0x66897b4/0x2796b30 animation ids, the +0x1002 flag, the +0x1004/8/c offset write from DAT_0168dbb0/b4/b8, the 0xbfa50b5a WaitForAnimEventOrEnd gate and the PerformSocialAction tail.  The original is 1315 bytes of deep nested countdown/animation sub-states; ours is a 321-byte partial.  equiv FAIL 5/37 valid inputs mismatched; first: execution (ours: fake-arity, no call site before 40020000)
-
-
-
-
-
-00c26450  208  schedule: cSPCreatureCitizen::ForceOrdersUpdate(void); the pending-order-type -> action-bitmask map, the +0xb4c player Play() call and the +0xc record patch are complete, but the bitmask switch's jump-table/load scheduling differs (614 vs 616 bytes). c2force forces scratch picks/registers but 57 bytes / 31 rdiff remain and the order directives are refused. flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

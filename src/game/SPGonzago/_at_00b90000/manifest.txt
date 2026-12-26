@@ -87,3 +87,6 @@
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b96fa0@@YAXPAX@Z  00b96fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b94420@@YADPAXPAMMMM@Z  00b94420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b96b80@@YAXH@Z  00b96b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?SetSize@cCityData@SP@@QAEXH@Z  009879d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?SetVehicleSpeciality@cCityData@SP@@QAEXW4eVehiclePurpose@2@@Z  00bfc460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?SetWallStyle@cCityData@SP@@QAEXI@Z  00ff0380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

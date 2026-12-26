@@ -5065,10 +5065,16 @@ void FUN_00b96aa0(int param_1)
         planet->FUN_00b8ef00(new ("Simulator/cTribeData", 0, 0, 0, 0) SP::cTribeData(population, food));
 }
 
-// The retail linker folded the city setters into the definitions in SmallFunctions.
-struct RWSystem_s0098_79d0 { void AddPlugin(int); }; // size
-struct cCombatant_s00bf_c460 { void SetDamageState(int); }; // vehicle speciality
-struct cCity_s00ff_0380 { void SetID(int); }; // wall style
+// These setters share their retail addresses with identical stores in SmallFunctions.
+// @ 0x009879d0
+__declspec(noinline) void SP::cCityData::SetSize(int size) { mSize = size; }
+
+// @ 0x00bfc460
+__declspec(noinline) void SP::cCityData::SetVehicleSpeciality(SP::eVehiclePurpose purpose) { mVehicleSpecialty = purpose; }
+
+// @ 0x00ff0380
+__declspec(noinline) void SP::cCityData::SetWallStyle(unsigned int style) { mWallStyle = style; }
+
 struct cCityData_s00ff_21d0;
 struct cCitySummary { void AddRecord(cCityData_s00ff_21d0*); };
 
@@ -5088,10 +5094,10 @@ void FUN_00b96b80(int param_1)
         float wealth = (int)sMathRandom.RandomUint32Uniform((int)(maxWealth - minWealth) + 1) + minWealth;
         SP::cCivData* civ = new ("Simulator/cCivData", 0, 0, 0, 0) SP::cCivData(wealth);
         SP::cCityData* city = new ("Simulator/cCityData", 0, 0, 0, 0) SP::cCityData;
-        ((RWSystem_s0098_79d0*)city)->AddPlugin(4);
+        city->SetSize(4);
         int purpose = FUN_00bef920(sMathRandom.RandomUint32Uniform(3));
-        ((cCombatant_s00bf_c460*)city)->SetDamageState(purpose);
-        ((cCity_s00ff_0380*)city)->SetID(GetClassId(purpose, sMathRandom.RandomUint32Uniform(3)));
+        city->SetVehicleSpeciality((SP::eVehiclePurpose)purpose);
+        city->SetWallStyle(GetClassId(purpose, sMathRandom.RandomUint32Uniform(3)));
         ((cCitySummary*)civ)->AddRecord((cCityData_s00ff_21d0*)city);
         ((O_00b8eec0*)param_1)->push((unsigned)civ);
     }
