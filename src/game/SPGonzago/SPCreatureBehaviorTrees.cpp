@@ -3343,7 +3343,6 @@ bool SOCIAL_BAND_REACT_Activate(cSPCreatureBase_s00d9_ec20* self, double a2, uns
 
 void FUN_00c123f0();                                                           // 0x00c123f0
 void FUN_00c12400();                                                           // 0x00c12400
-struct cSPCreatureCitizen_s00c2_5a50 { bool FUN_00c25480(unsigned int, bool); };   // 0x00c25480, SPCreatureCitizen.cpp
 struct cBandCreature_00d9f2c0 {
     char   mPad000[0xc0];
     char   mLoco[0xb4c - 0xc0];                                                // +0xc0
@@ -3369,7 +3368,7 @@ bool SOCIAL_BAND_REACT_Tick(void * self, double a2, unsigned int a3, unsigned in
         return false;
     switch (state->mMode) {
     case 0:
-        if (((cSPCreatureCitizen_s00c2_5a50*)creature)->FUN_00c25480(0, true) && ((CLocoObject*)creature->mLoco)->IsNearGoal())
+        if (((SP::cSPCreatureCitizen*)creature)->ApplyOrder(0, true) && ((CLocoObject*)creature->mLoco)->IsNearGoal())
             state->mMode = 1;
         break;
     case 1:
