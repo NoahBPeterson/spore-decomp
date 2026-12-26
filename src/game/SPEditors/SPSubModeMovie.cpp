@@ -3043,30 +3043,49 @@ void cSPPlayModeSubModeMovie_s0063_caf0::ConstructYouTubeVideoUploadXMLRequest(e
     xml->append_sprintf("%s", "</entry>\n");
 }
 
+// eastl::string16::find_last_of; pBegin returns the start of the text for the caller
+struct StringSearch_s0063_d170 {
+    static __forceinline const uint32_t& MinAlt(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+    static __forceinline uint32_t CharStrlen(const wchar_t* p)
+    {
+        const wchar_t* pCurrent = p;
+        while (*pCurrent)
+            ++pCurrent;
+        return (uint32_t)(pCurrent - p);
+    }
+    static __forceinline uint32_t FindLastOf(const eastl::string16_s0063_caf0* s, const wchar_t*& pBegin, const wchar_t* p, uint32_t position, uint32_t n)
+    {
+        pBegin = s->mpBegin;
+        const uint32_t length = (uint32_t)(s->mpEnd - pBegin);
+        if (length) {
+            const wchar_t* const pEnd = pBegin + MinAlt(length - 1, position) + 1;
+            const wchar_t* const pResult = ::FindLastOf(pEnd, pBegin, p, p + n);
+            if (pResult != pBegin)
+                return (uint32_t)((pResult - 1) - pBegin);
+        }
+        return (uint32_t)-1;
+    }
+    static __forceinline uint32_t FindLastOf(const eastl::string16_s0063_caf0* s, const wchar_t*& pBegin, const wchar_t* p, uint32_t position = (uint32_t)-1)
+    {
+        return FindLastOf(s, pBegin, p, position, CharStrlen(p));
+    }
+};
 // @ 0x0063d170
 bool cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL(eastl::string16_s0063_caf0* in, eastl::string16_s0063_caf0* out)
 {
-    string16_s00d18860 str;
-    const wchar_t* e = kSlash;
-    while (*e) e += 1;
-    const wchar_t* dEnd = kSlash + (e - kSlash);
-    const wchar_t* b = in->mpBegin;
-    uint32_t len = (uint32_t)(in->mpEnd - b);
-    if (len) {
-        uint32_t npos = (uint32_t)-1;
-        uint32_t pos = len - 1;
-        const wchar_t* r = FindLastOf(b + MinRef(pos, npos) + 1, b, kSlash, dEnd);
-        if (r != b) {
-            int idx = (int)((r - 1) - b);
-            if (idx != -1) {
-                str = ((string16_s00d18860*)in)->substr(idx + 1, StrLenB16(b) - idx);
-                out->clear();
-                ((eastl::string16*)out)->sprintf(L"http://www.youtube.com/watch?v=%s", str);
-                return true;
-            }
-        }
+    bool result = true;
+    string16_s00d18860 videoID;
+    const wchar_t* text;
+    const uint32_t slash = StringSearch_s0063_d170::FindLastOf(in, text, kSlash);
+    if (slash != (uint32_t)-1)
+        videoID = ((string16_s00d18860*)in)->substr(slash + 1, wcslen(text) - slash);
+    else
+        result = false;
+    if (result) {
+        out->clear();
+        ((eastl::string16*)out)->sprintf(L"http://www.youtube.com/watch?v=%s", videoID);
     }
-    return false;
+    return result;
 }
 
 // @ 0x0063d2f0

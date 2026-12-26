@@ -232,6 +232,7 @@ struct cGameEditModeStrategy {
     u8   OnKeyDown(int key, int state);                    // 0x00d1c2e0
     u8   FUN_00d1c400(int a, f32 b, f32 c, int d);            // 0x00d1c400
     u8   Shutdown();                                          // 0x00d1c5d0
+    bool HandleMessage(unsigned int messageID, void* pData);  // 0x00d1d2e0
 };
 }
 namespace SP {
@@ -1154,73 +1155,114 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
     ((cWorldSvc_s00d1_cdf0*)SP::GonzagoSystem())->UpdateWorldVisibility(ms);
 }
 
-// @ 0x00d1d2e0
-struct cLoadMsg_s00d1_d2e0 {
-    u32 mPad_00[2];
-    u32 m08;
-    u32 mPad_0c;
-    u32 m10;
-    u32 mPad_14;
-    u32 m18;
+// The scenario message's contents, as far as this strategy reads them.
+struct cScenarioPlanetMessage {
+    u32 mPad00[2];
+    u32 mPlanetType;                                                  // +0x08
+    u32 mPad0c;
+    u32 mPlanetGroup;                                                 // +0x10
+    u32 mPad14;
+    u32 mPlanetInstance;                                              // +0x18
 };
-struct cResKey_s00d1_d2e0 {
-    u32 a;
-    u32 b;
-    u32 c;
+class IPlanetGeneratorView {
+public:
+    VS4(a)
+    virtual void GenerateTerrain(const EA::ResourceMan::Key* pKey, u32 type, u32 group);   // +0x10
+    VS1(b0)
+    virtual void PreparePlanet(const EA::ResourceMan::Key* pKey);     // +0x18
 };
-struct cPlanetModel_s00d1_d2e0 {
-    u8 mPad_00[0x24];
-    void* mpTerrain;                                                  // +0x24
-    const cResKey_s00d1_d2e0* GetPlanetKey();                         // 0x00b7e380
+class IAppModeView {
+public:
+    VS4(a)
+    VS4(b)
+    VS1(c0) VS1(c1)
+    virtual void SetGameMode(u32 modeID);                             // +0x28
 };
-struct cSpeciesMgrVec_s00d1_d2e0 {
+class ITerrainSphereView {
+public:
+    VS4(a) VS4(b) VS4(c) VS4(d) VS4(e) VS4(f) VS4(g) VS4(h)
+    VS1(i0) VS1(i1) VS1(i2)
+    virtual bool AddToRenderer(void* pRenderer);                      // +0x8c, 0x00f9fef0 (its own definition returns nothing)
 };
-struct cSpeciesMgr_s00d1_d2e0 {
+struct cGameModeManagerView {
+    u8  mPad00[0x24];
+    u32 mPreviousModeID;                                              // +0x24
 };
-typedef void (__thiscall *VFnKey3)(void*, void*, u32, u32);
-uint FUN_00d1d2e0(int id, void* msg)
+struct cSpeciesProfileView {
+    u8 mPad000[0x504];
+    EA::ResourceMan::Key mSpeciesKey;                                 // +0x504
+};
+// eastl::fixed_vector of the species manager's profiles
+struct cSpeciesProfileList {
+    cSpeciesProfileView** mpBegin;
+    cSpeciesProfileView** mpEnd;
+    cSpeciesProfileView** mpCapacity;
+    u32 mAllocator[2];
+    u32 mOverflowTag;                                                 // 0: the elements are in mBuffer
+    cSpeciesProfileView* mBuffer[256];
+
+    explicit cSpeciesProfileList(u32 count)
+    {
+        void* const value = 0;
+        mOverflowTag = 0;
+        mpEnd = mpBegin = mBuffer;
+        mpCapacity = mBuffer + 256;
+        ((vp_e770::VectorPtr*)this)->DoInsertValues((void**)mpEnd, count, value);
+    }
+    ~cSpeciesProfileList()
+    {
+        if (mpBegin && ((u32*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+static __forceinline void RebindPlanet(const EA::ResourceMan::Key& key)
 {
-    if (id != 0x3d7106a)
-        return 0;
-    const cLoadMsg_s00d1_d2e0* lm = (const cLoadMsg_s00d1_d2e0*)msg;
-    cResKey_s00d1_d2e0 key;
-    key.a = lm->m18;
-    key.b = 0x11989b7;
-    key.c = lm->m10 & 0xe0ffffff;
-    void* f1 = PlanetGenerator();
-    (*(VFn1)VSLOT(f1, 0x18))(f1, &key);
-    key.b = 0xb1b104;
-    void* f2 = PlanetGenerator();
-    (*(VFnKey3)VSLOT(f2, 0x10))(f2, &key, lm->m08, lm->m10);
-    (*(VFn1)VSLOT(SP::App(), 0x28))(SP::App(), (void*)0x1654c06);
-    void* x = SP::GameModeManager();
-    *(u32*)((char*)x + 0x24) = 0x1654c01;
     ((cPlanetModel_s00b8_d190*)SP_PlanetModel())->FUN_00b8d8a0((unsigned int)&key, false, 1);
-    void* inner = ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->mpTerrain;
-    (*(VFn1)VSLOT(inner, 0x8c))(inner, Renderer_0067dd50());
-    gLevelEditorActive = 1;
-    bool sameKey = false;
-    if (g15826ac != g15826b0) {
-        FUN_00d1c610((int)EA::Hash::FNV1_String16((wchar_t const*)g15826ac, 0x811c9dc5, 1), 1);
-        const cResKey_s00d1_d2e0* pk = ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->GetPlanetKey();
-        sameKey = pk->a == key.a && pk->b == key.b && pk->c == key.c;
-    }
-    if (!sameKey) {
-        ((cPlanetModel_s00b8_d190*)SP_PlanetModel())->FUN_00b8d8a0((unsigned int)&key, false, 1);
-        void* inner2 = ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->mpTerrain;
-        (*(VFn1)VSLOT(inner2, 0x8c))(inner2, Renderer_0067dd50());
+    ITerrainSphereView* const pSphere = (ITerrainSphereView*)((SP::cPlanetModel*)SP_PlanetModel())->mpISphere;
+    // Either way the editor starts at step 1; retail merged the two stores.
+    const bool bAdded = pSphere->AddToRenderer(Renderer_0067dd50());
+    if (bAdded)
         gLevelEditorActive = 1;
+    else
+        gLevelEditorActive = 1;
+}
+
+// @ 0x00d1d2e0
+// Shows the planet the message names, reloads the last scenario on it and makes sure there is an avatar species.
+bool SP::cGameEditModeStrategy::HandleMessage(unsigned int messageID, void* pData)
+{
+    if (messageID == 0x3d7106a) {
+        const cScenarioPlanetMessage* const pMessage = (const cScenarioPlanetMessage*)pData;
+        EA::ResourceMan::Key key;
+        const u32 planetGroup = pMessage->mPlanetGroup;
+        key.mGroup = planetGroup & 0xe0ffffff;
+        key.mInstance = pMessage->mPlanetInstance;
+        key.mType = 0x11989b7;
+        const u32 planetType = pMessage->mPlanetType;
+        ((IPlanetGeneratorView*)PlanetGenerator())->PreparePlanet(&key);
+        key.mType = 0xb1b104;
+        ((IPlanetGeneratorView*)PlanetGenerator())->GenerateTerrain(&key, planetType, planetGroup);
+        ((IAppModeView*)SP::App())->SetGameMode(0x1654c06);
+        ((cGameModeManagerView*)SP::GameModeManager())->mPreviousModeID = 0x1654c01;
+        RebindPlanet(key);
+
+        bool bSamePlanet = false;
+        if (g15826ac != g15826b0) {
+            FUN_00d1c610((int)EA::Hash::FNV1_String16((wchar_t const*)g15826ac, 0x811c9dc5, 1), 1);
+            const EA::ResourceMan::Key& planetKey = ((SP::cPlanetModel*)SP_PlanetModel())->GetPlanetKey();
+            bSamePlanet = planetKey.mInstance == key.mInstance && planetKey.mType == key.mType && planetKey.mGroup == key.mGroup;
+        }
+        if (!bSamePlanet)
+            RebindPlanet(key);
+
+        SP::cSPEditorSpeciesManager_s004d_f2d0* const pSpeciesManager = (SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance();
+        if (!pSpeciesManager->GetAvatarProfile()) {
+            cSpeciesProfileList profiles(1);
+            if (pSpeciesManager->GetMatchingCreatureKeys((SP::ProfileVector&)profiles, 0xdada0591, 1, 0, false))
+                pSpeciesManager->SetAvatarSpecies(profiles.mpBegin[0]->mSpeciesKey);
+        }
     }
-    cSpeciesMgr_s00d1_d2e0* mgr = (cSpeciesMgr_s00d1_d2e0*)SP::GetSpeciesManagerInstance();
-    if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetAvatarProfile() == 0) {
-        void* vec[4] = { 0, 0, 0, 0 };
-        void* inlineStorage[2] = { 0, 0 };
-        void* value = 0;
-        ((vp_e770::VectorPtr*)vec)->DoInsertValues(inlineStorage, 1, &value);
-        if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetMatchingCreatureKeys((*(SP::ProfileVector*)(vec)), 0xdada0591, 1, 0, false) != 0)
-            ((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->SetAvatarSpecies((*(EA::ResourceMan::Key const*)((char*)vec[0] + 0x504)));
-    }
-    return 0;
+    return false;
 }
 
 // globals this file uses, with the values the game starts with

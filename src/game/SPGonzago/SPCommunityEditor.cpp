@@ -470,9 +470,6 @@ class cPlanetModel { public:
 __forceinline cPlanetModel* PlanetModel_00b3d350() { return (cPlanetModel*)SP::PlanetModel(); } // 0x00b3d350
 void                FUN_00fe5430(void*, int);             // 0x00fe5430
 void                FUN_00c8f470(void*, void*, int, int, float, int);  // 0x00c8f470 (cTribe::SetStimuli)
-int  FUN_00bd7f60();                                      // 0x00bd7f60
-int  FUN_00bd7f40();                                      // 0x00bd7f40
-int  FUN_00bd7f50();                                      // 0x00bd7f50
 void FUN_00be2070(void*, int);                            // 0x00be2070
 void FUN_00be33e0(void*);                                 // 0x00be33e0
 void FUN_00be34a0(void*, int);                            // 0x00be34a0
@@ -4008,19 +4005,19 @@ struct tBuildingLinkEffect {
     unsigned mTimer;                                                        // +0x24
     bool mTicked;                                                           // +0x28
 };
-struct Node { Node* r; Node* l; Node* p; int color; Key key; tBuildingLinkEffect value; };
-struct Iter { Node* node; Iter() {} };
+struct LinkMapNode { LinkMapNode* r; LinkMapNode* l; LinkMapNode* p; int color; Key key; tBuildingLinkEffect value; };
+struct Iter { LinkMapNode* node; Iter() {} };
 struct LinkMap {                                                            // eastl::map<pair<int,int>, tBuildingLinkEffect>
     int      mPad00;                                                        // +0x00
-    Node*    mpAnchorParent;                                                // +0x04
-    Node*    mpAnchorLeft;                                                  // +0x08  (begin)
-    Node*    mpAnchorRight;                                                 // +0x0c
+    LinkMapNode*    mpAnchorParent;                                                // +0x04
+    LinkMapNode*    mpAnchorLeft;                                                  // +0x08  (begin)
+    LinkMapNode*    mpAnchorRight;                                                 // +0x0c
     uint32_t mAnchorColor;                                                  // +0x10
     int      mCount;                                                        // +0x14
     Iter find(const Key& k);                                                // 0x00d0bd60 (thiscall, sret)
     tBuildingLinkEffect& operator[](const Key& k);                          // 0x00d0ff80 (thiscall)
-    Node* End() { return mpAnchorParent; }
-    Node* Begin() { return mpAnchorLeft; }
+    LinkMapNode* End() { return mpAnchorParent; }
+    LinkMapNode* Begin() { return mpAnchorLeft; }
 };
 void operator_delete__(void* p);                                            // 0x00f47380 (cdecl)
 struct IEditorObj {
@@ -4155,8 +4152,8 @@ IActionCircle* FUN_00bd7f40(ICreatureProxy* pCurrent);      // 0x00bd7f40
 bool         FUN_00c3f540(ILinkAnchor* pAnchor);            // 0x00c3f540
 __forceinline IEffectHost* GetAudioSystem() { return (IEffectHost*)EA::Audio::GetSystemAT(); } // 0x00a206f0
 __forceinline void KillSetiEffects(uint32_t nID, void* pAudio) { ::RecordEvent2(nID, (uint32_t)pAudio); } // 0x00435ed0
-__forceinline Node* RBTreeIncrement(Node* pNode) { return (Node*)RBTreeIncrement((RBNode*)pNode); } // 0x00921580
-void         RBTreeErase(Node* pNode, Node* pHeader);       // 0x00921880
+__forceinline LinkMapNode* RBTreeIncrement(LinkMapNode* pNode) { return (LinkMapNode*)RBTreeIncrement((RBNode*)pNode); } // 0x00921580
+void         RBTreeErase(LinkMapNode* pNode, LinkMapNode* pHeader);       // 0x00921880
 static int LinkKind(IEditorObj* pObj1, IEditorObj* pObj2)
 {
     uint32_t k1 = pObj1->GetKind();
@@ -5082,48 +5079,59 @@ void cCommunityEditor_s00d0_91c0::CameraTrackMouse(cSpatialObject* obj)
     SetCameraTarget(target, false);
 }
 
+template <class T, class P> static __forceinline T* CastSpatial(const P& object, uint32_t typeID)
+{
+    return object ? (T*)object->Cast(typeID) : 0;
+}
+
 // @ 0x00d09ad0
 void cCommunityEditor_s00d0_91c0::SetObjectSpecificData()
 {
-    if (!mpManipulatedObject) return;
-    cCommunity* a = (cCommunity*)CastTo(mpCommunity, TYPE_cCity);
-    cCommunity* b = (cCommunity*)CastTo(mpCommunity, TYPE_cTribe);
-    cSpatialObject* obj = mpManipulatedObject;
-    void* f1 = obj->Cast(0x0436f315);
-    void* f2 = obj->Cast(0x0e9cb8ba);
-    void* f3 = obj->Cast(0x0116d858);
-    void* f4 = obj->Cast(0x0175cdc9);
+    if (!mpManipulatedObject)
+        return;
+    void* const city = CastSpatial<void>(mpCommunity, TYPE_cCity);
+    void* const tribe = CastSpatial<void>(mpCommunity, TYPE_cTribe);
+    void* const turret = CastSpatial<void>(mpManipulatedObject, 0x0436f315);
+    void* const building = CastSpatial<void>(mpManipulatedObject, 0x0e9cb8ba);
+    void* const tribeTool = CastSpatial<void>(mpManipulatedObject, 0x0116d858);
+    void* const ornament = CastSpatial<void>(mpManipulatedObject, 0x0175cdc9);
 
-    if (f1 && a) {
-        mSpecificA_27c = 0xf089377b; mSpecificB_280 = 0x1641ae13;
-        mSpecificC_284 = 0xde3f8c28; mSpecificD_288 = 0x414c841f;
-        mSpecificE_28c = 0x97b71138; mSpecificF_290 = 0x869764ee;
+    if (turret && city) {
+        mSpecificA_27c = 0xf089377b;
+        mSpecificB_280 = 0x1641ae13;
+        mSpecificC_284 = 0xde3f8c28;
+        mSpecificD_288 = 0x414c841f;
+        mSpecificE_28c = 0x97b71138;
+        mSpecificF_290 = 0x869764ee;
         mSpecificG_294 = 0xefca2d60;
-        mLastSwapPointIndex = FUN_00bd7f60();
-        return;
-    }
-    if (f2 && a) {
-        mSpecificA_27c = 0x9fdf8751; mSpecificB_280 = 0x7fa0a9e9;
-        mSpecificC_284 = 0xa94b3e0e; mSpecificD_288 = 0x7f232c6d;
-        mSpecificE_28c = 0xd393ef5e; mSpecificF_290 = 0xdffee948;
+        mLastSwapPointIndex = FUN_00bd7f60(city);
+    } else if (building && city) {
+        mSpecificA_27c = 0x9fdf8751;
+        mSpecificB_280 = 0x7fa0a9e9;
+        mSpecificC_284 = 0xa94b3e0e;
+        mSpecificD_288 = 0x7f232c6d;
+        mSpecificE_28c = 0xd393ef5e;
+        mSpecificF_290 = 0xdffee948;
         mSpecificG_294 = 0x215d6086;
-        mLastSwapPointIndex = FUN_00bd7f40();
-        return;
-    }
-    if (f3 && b) {
-        mSpecificA_27c = 0xeeef054f; mSpecificB_280 = 0xbc866537;
-        mSpecificC_284 = 0x9e017694; mSpecificD_288 = 0x98ff936a;
-        mSpecificE_28c = 0x5546e1e4; mSpecificF_290 = 0xbb2a2e9a;
+        mLastSwapPointIndex = FUN_00bd7f40(city);
+    } else if (tribeTool && tribe) {
+        mSpecificA_27c = 0xeeef054f;
+        mSpecificB_280 = 0xbc866537;
+        mSpecificC_284 = 0x9e017694;
+        mSpecificD_288 = 0x98ff936a;
+        mSpecificE_28c = 0x5546e1e4;
+        mSpecificF_290 = 0xbb2a2e9a;
         mSpecificG_294 = 0xd9c01f7c;
-        mLastSwapPointIndex = (int)b + 0x3b4;
-        return;
-    }
-    if (f4 && a) {
-        mSpecificA_27c = 0xf081d484; mSpecificB_280 = 0x769de34c;
-        mSpecificC_284 = 0x63614239; mSpecificD_288 = 0x0ff4d3c0;
-        mSpecificE_28c = 0x86c46889; mSpecificF_290 = 0xfd7cf077;
+        mLastSwapPointIndex = (int)((char*)tribe + 0x3b4);  // cTribe's tool layout (cActionCircle)
+    } else if (ornament && city) {
+        mSpecificA_27c = 0xf081d484;
+        mSpecificB_280 = 0x769de34c;
+        mSpecificC_284 = 0x63614239;
+        mSpecificD_288 = 0x0ff4d3c0;
+        mSpecificE_28c = 0x86c46889;
+        mSpecificF_290 = 0xfd7cf077;
         mSpecificG_294 = 0x0d05b881;
-        mLastSwapPointIndex = FUN_00bd7f50();
+        mLastSwapPointIndex = FUN_00bd7f50(city);
     }
 }
 
@@ -5155,11 +5163,6 @@ struct cCityObjects {                                      // the cCity removal 
 struct cTribeObjects { void SetStimuli(int a, int b, float duration, void* source); };   // 0x00c8f470
 struct cPlayerBadges { void FUN_00fe5430(unsigned int id, int count); };                 // 0x00fe5430 (cSPBadgeManager::TrackEvent)
 static const float g_fFLTMaxStimulus = 3.402823466e+38f;   // 0x14791d8 = FLT_MAX
-
-template <class T, class P> static __forceinline T* CastSpatial(const P& object, uint32_t typeID)
-{
-    return object ? (T*)object->Cast(typeID) : 0;
-}
 
 // @ 0x00d09d30
 void cCommunityEditor_s00d0_91c0::RemoveObjectFromCommunity(cSpatialObject* obj)
@@ -5600,57 +5603,54 @@ void cCommunityEditor_s00d0_a160::RefreshBuildingCosts()
   cursor->Release();
 }
 
+struct cBuildingScore { float Score(); };   // 0x00bd0110 (SPBuildings.cpp)
+class Node { public: unsigned int SpawnToolIcon(); };   // 0x00c9cfd0 (SPTribeTool.cpp): what the tool's damage costs
+struct cTribeToolRefundData { uint32_t pad00[14]; int mCost; };   // gTribeTools' entries; +0x38
+static __forceinline float GetToolRefundFactor()
+{
+  // GetTerrainEditModeHeight (0x00cf7a50) is a member of the strategy in retail: it gets it in ecx and ignores it.
+  return ((float(__thiscall*)(void*))::GetTerrainEditModeHeight)(CivModeStrategy());
+}
+
 // @ 0x00d0abd0
 s32 cCommunityEditor_s00d0_a160::GetObjectCost(IWindow* pObj, u8 bRefund, u32 typeKey)
 {
   float cost = 0.0f;
-  if (pObj == 0)
-    return 0;
-  IWindow* a = (IWindow*)pObj->SlotB8(0x436f315);
-  IWindow* b = (IWindow*)pObj->SlotB8(0xe9cb8ba);
-  IWindow* c = (IWindow*)pObj->SlotB8(0x116d858);
-  pObj->SlotB8(0x175cdc9);
-  IWindow* d = (IWindow*)pObj->SlotB8(0x137e8e0);
-  if (a != 0) {
-    if (bRefund != 0 && GetDamageState((u8*)a + 0x588 * 0 + 0) == 2)
-      return 0;
-    cost = ((IProperty*)a)->Slot5c();
-    if (bRefund != 0 && FUN_00d096e0(a) != 0) {
-      FUN_00cf74c0();
-      return (s32)(GetTerrainEditModeHeight() * cost);
+  if (pObj) {
+    void* const turret = pObj->SlotB8(0x436f315);
+    IProperty* const building = (IProperty*)pObj->SlotB8(0xe9cb8ba);
+    IProperty* const tribeTool = (IProperty*)pObj->SlotB8(0x116d858);
+    void* const ornament = pObj->SlotB8(0x175cdc9);
+    void* const vehicle = pObj->SlotB8(0x137e8e0);
+    if (turret) {
+      if (bRefund && GetDamageState((u8*)turret + 0x588) == 2)
+        cost = 0.0f;
+      else {
+        cost = ((cBuildingScore*)turret)->Score();
+        if (bRefund && ((cCommunityEditor_s00d0_91c0*)this)->FUN_00d096e0(turret))
+          cost *= GetToolRefundFactor();
+      }
+    } else if (building) {
+      if (bRefund && GetDamageState((u8*)building + 0x120) == 2)
+        cost = 0.0f;
+      else {
+        cost = building->Slot5c();
+        if (bRefund && ((cCommunityEditor_s00d0_91c0*)this)->FUN_00d096b0(building))
+          cost *= GetToolRefundFactor();
+      }
+    } else if (tribeTool) {
+      cost = (float)((cTribeToolRefundData*)FUN_00c9cec0(tribeTool->Slot58()))->mCost;
+      if (bRefund && ((cCommunityEditor_s00d0_91c0*)this)->FUN_00d09710(tribeTool)) {
+        cost -= (int)((Node*)tribeTool)->SpawnToolIcon();
+        cost *= FUN_00bcea30(SPIDFromName("CommunityEditor"), 0, SPIDFromName("ToolRefundFraction"), 0.75f);
+        cost = SseMaxZero(cost);
+      }
+    } else if (ornament) {
+      cost = (float)::GetPropertyInt(SPIDFromName("CommunityEditor"), 0, SPIDFromName("CivicObjectCost"), 10);
+    } else if (vehicle) {
+      cost = (float)((Editor8FA0*)this)->GetVehicleCost(typeKey);
     }
-    return (s32)cost;
   }
-  if (b != 0) {
-    if (bRefund != 0 && GetDamageState((u8*)b + 0x48 * 0 + 0) == 2)
-      return 0;
-    cost = ((IProperty*)b)->Slot5c();
-    if (bRefund != 0 && FUN_00d096b0(b) != 0) {
-      FUN_00cf74c0();
-      return (s32)(GetTerrainEditModeHeight() * cost);
-    }
-    return (s32)cost;
-  }
-  if (c != 0) {
-    u32 id = ((IProperty*)c)->Slot58();
-    s32 v = FUN_00c9cec0(id);
-    cost = (float)*(s32*)((u8*)0 + 0x38 * 0 + (SIZE_T)v + 0x38 - 0x38);
-    cost = (float)*(s32*)((u8*)(SIZE_T)v + 0x38);
-    if (bRefund != 0 && FUN_00d09710(c) != 0) {
-      s32 r = FUN_00c9cfd0();
-      float frac = 0.0f;
-      float adj = frac * (cost - (float)r);
-      return (s32)(adj < 0.0f ? 0.0f : adj);
-    }
-    return (s32)cost;
-  }
-  if (d != 0) {
-    s32 v = ::GetPropertyInt(SPIDFromName("CommunityEditor"), 0,
-                         SPIDFromName("CivicObjectCost"), 10);
-    cost = (float)v;
-    return (s32)cost;
-  }
-  (void)d; (void)typeKey;
   return (s32)cost;
 }
 
@@ -7578,7 +7578,7 @@ void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nM
 
     IActionCircle* pActionCircle = FUN_00bd7f40(pCurrent);
 
-    for (Node* pNode = map->Begin(); pNode != map->End(); pNode = RBTreeIncrement(pNode))
+    for (LinkMapNode* pNode = map->Begin(); pNode != map->End(); pNode = RBTreeIncrement(pNode))
         pNode->value.mTicked = false;
 
     if (mpPalette && mpPalette->GetCurrentCategoryIndex() == 0) {
@@ -7641,7 +7641,7 @@ void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nM
         }
     }
 
-    Node* pNode = map->Begin();
+    LinkMapNode* pNode = map->Begin();
     while (pNode != map->End()) {
         UpdateBuildingLinkEffect((unsigned int)pArg, &pNode->value);
         if (!pNode->value.mTicked && pNode->value.mState != 2 && pNode->value.mState != 3)
@@ -7655,7 +7655,7 @@ void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nM
         if (pNode->value.mIconEffect.p)
             pNode->value.mIconEffect.p->Stop(0);
         --map->mCount;
-        Node* pNext = RBTreeIncrement(pNode);
+        LinkMapNode* pNext = RBTreeIncrement(pNode);
         RBTreeErase(pNode, map->End());
         if (pNode->value.mIconEffect.p)
             pNode->value.mIconEffect.p->Release();

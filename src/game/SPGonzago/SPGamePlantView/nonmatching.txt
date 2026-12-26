@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e8d260 384 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) plant simulation update; the game mode, plant stage, effect manager and creature services are unresolved so both effect binding arms reduce to calls; equiv UNSUPPORTED (unresolved plant services)

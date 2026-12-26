@@ -50,6 +50,7 @@ struct ModelKey {
     uint32_t mType;
     uint32_t mInstance;
     uint32_t mGroup;
+    bool operator!=(const ModelKey& o) const { return mType != o.mType || mInstance != o.mInstance || mGroup != o.mGroup; }
 };
 struct cMethodTable {
     void* mSlots[0x80];
@@ -60,9 +61,10 @@ struct Frame {
     uint8_t mPad08[0x38];                       // 0x08
     int mnRefCount;                             // 0x40
 };
-class cSpatialObjectView {
+class cSpatialObjectView_s00e9_2ca0 {  // defined in SPSpatialObjectView.cpp
 public:
-    cSpatialObjectView();
+    cSpatialObjectView_s00e9_2ca0();
+    void HandleSimulationUpdate(int deltaTimeMS, int deltaTime);  // 0x00e92ca0
 
     void* mpVftable;                            // 0x00
     uint32_t mPad04[5];                         // 0x04
@@ -74,12 +76,12 @@ public:
     Frame* mpFrame;                             // 0x3c
 };
 struct cSimulatorObject;
-class cNestView : public cSpatialObjectView {
+class cNestView : public cSpatialObjectView_s00e9_2ca0 {
 public:
     cNestView();
     void SetupNestModelKey(cSimulatorObject* pNest);    // 0xe8df50 (ret 4)
 };
-class cEggView : public cSpatialObjectView {
+class cEggView : public cSpatialObjectView_s00e9_2ca0 {
 public:
     cEggView();
 };
@@ -159,10 +161,11 @@ virtual void v88();
 virtual void v8c();
     virtual bool IsReady();                         // +0x90
     virtual void SetModelKey(const ModelKey* pKey);     // +0x94 (ret 4)
-    virtual Vector3* GetModelWorld(const char* name);   // +0x98
+    virtual const ModelKey& GetModelKey();              // +0x98
 virtual void v9c();
 virtual void va0();
     virtual void RefreshModelWorld();                // +0xa4
+    virtual void va8();
     virtual void* GetModel();                        // +0xac
 };
 struct cSelection {                        // selection helper embedded at +0x70
@@ -211,6 +214,10 @@ virtual void va4();
 virtual void va8();
     virtual void* GetHighlightObject();              // +0xac
 };
+struct cDrawFlags {                        // 64 bits
+    uint32_t mWords[2];
+    void set(uint32_t i) { if (i < 64) mWords[i >> 5] |= 1u << (i & 31); }
+};
 struct cModelInstance {                    // renderable instance a view owns
 virtual void v00();
 virtual void v04();
@@ -226,7 +233,8 @@ virtual void v28();
 virtual void v2c();
     virtual void v30();
     void SetTransform(const cSPTransform_s00e8_e0d0& transform);    // render transform lives at +8
-    uint32_t mDrawFlags[8];                // +0x44 bit array (32..63)
+    uint8_t pad04[0x40];
+    cDrawFlags mDrawFlags;                 // +0x44
 };
 struct cSimulatorObject {                  // the simulation side a view drives
 virtual void v00();
@@ -425,7 +433,7 @@ struct cGameDataView {
     virtual void v1c();                    // +0x1c
     virtual void v20();                    // +0x20
     virtual void AttachObject(cSpatialObject_s00e8_e0d0* pObject);      // +0x24
-    virtual void SetModel(void* pObject, void* pModelWorld);            // +0x28
+    virtual void SetModel(void* pObject, void* pModelWorld, const ModelKey& key, const float& scale);   // +0x28
     virtual cModelInstance* GetModel();                      // +0x2c
     virtual void v30();                    // +0x30
     virtual float GetLevel();              // +0x34
@@ -457,23 +465,32 @@ struct cEggView_s00e8_e0d0 : cSpatialObjectView_s00e8_e0d0 {
     virtual void HandleSimulationUpdate(void* a, void* b);                  // 0xe8e5d0
 };
 struct cNestView_s00e8_e0d0 : cSpatialObjectView_s00e8_e0d0 {
-    cNestView_s00e8_e0d0() { mColor = Vec3(1.0f, 1.0f, 1.0f); }
+    __forceinline cNestView_s00e8_e0d0() { mColor = Vec3(1.0f, 1.0f, 1.0f); }
     virtual void HandleSimulationUpdate(void* a, void* b);                  // 0xe8e220
 };
 cEffect* __cdecl CreateEffectById(uint32_t effectID, uint32_t b);                 // 0xc8ad30
 extern "C" void __cdecl FUN_00c89d60(uint32_t effectID, int a) throw(...);                         // 0xc89d60
 void __cdecl FinishEffect(uint32_t effectID);                                     // 0xc8aa60
 bool __cdecl IsInteractionMode();                                                 // 0xc6a020
-void __cdecl StartToolEffect(cSimulatorObject* pObject, uint32_t a);              // 0xb48770
-extern "C" bool __cdecl FUN_00b53940(cSimulatorObject* pObject, int a) throw(...);                     // 0xb53940
-void __cdecl RefreshToolVisual(cSimulatorObject* pObject);                        // 0xb470b0
+struct cGameObject;
+struct cSim_s00b4_8110 {                   // the physics system, defined in _at_00b40000.cpp
+    void Fn_00b48770(cGameObject* pObj, bool bFlag);                             // 0x00b48770
+};
+class cRegistrarObject;
+struct cMoverOwner {                       // the same system
+    void Register(cRegistrarObject* pObj);                                       // 0x00b470b0
+};
+struct cPhysicsState {                     // its state, as far as a view needs it
+    uint8_t pad00[0x20];
+    int mPaused;                           // +0x20
+};
+extern "C" int FUN_00b53940(void* pObject);                                      // 0x00b53940
 struct cModelIdSource {                    // the model manager, as far as slot +0x28
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
-    virtual uint32_t GetModelIdForFlash(int b);
+    virtual uint32_t GetModelGroupIndex(uint32_t group, int b);
 };
-__forceinline uint32_t GetModelIdForFlash(void* a, int b) { return ((cModelIdSource*)a)->GetModelIdForFlash(b); }
-extern "C" uint32_t gModelWorldName;         // 0x015a8890
+extern "C" float gNestModelScale;         // 0x015a8890
 extern uint8_t gGameModePlanet;          // 0x01654c01
 extern "C" uint32_t* gEffectParamA;          // 0x015d96fc table of 12-byte entries
 extern "C" uint32_t* gEffectParamB;          // 0x015d99fc
@@ -544,75 +561,60 @@ cEggView_s00e8_e0d0* __stdcall CreateEggView(cSpatialObject_s00e8_e0d0* pOwner)
     return pView;
 }
 
-extern void* gVtableNest;      // 0x014866e4
 // @ 0x00e8e160
 cNestView_s00e8_e0d0* __stdcall CreateNestView(cSimulatorObject* pOwner)
 {
-    cNestView* pNestView = (cNestView*)operator new[](0x34, "Simulator/cNestView", 0, 0, 0, 0);
-    if (pNestView) {
-        new ((cSpatialObjectView*)pNestView) cSpatialObjectView();
-        pNestView->mColor = Vec3(1.0f, 1.0f, 1.0f);
-        pNestView->mpVftable = &gVtableNest;
-    }
-    cNestView_s00e8_e0d0* pView = (cNestView_s00e8_e0d0*)pNestView;
-
-    cSimulatorObject* pObject = 0;
-    if (pOwner)
-        pObject = pOwner->GetObjectById(0x1b92b27);
-    pNestView->SetupNestModelKey(pObject);
-    pObject->mModel.GetModelWorld((const char*)&gModelWorldName);
-    void* const pModelWorld = SP::GonzagoModelWorld();
-    pView->SetModel(pOwner, pModelWorld);
+    void* const pMem = operator new[](sizeof(cNestView_s00e8_e0d0), "Simulator/cNestView", 0, 0, 0, 0);
+    cNestView_s00e8_e0d0* const pView = pMem ? new (pMem) cNestView_s00e8_e0d0 : 0;
+    cSimulatorObject* const pNest = pOwner ? pOwner->GetObjectById(0x1b92b27) : 0;
+    ((cNestView*)pView)->SetupNestModelKey(pNest);
+    pView->SetModel(pOwner, SP::GonzagoModelWorld(), pNest->mModel.GetModelKey(), gNestModelScale);
     return pView;
+}
+
+// The nest a view belongs to, or null.
+__forceinline cSimulatorObject* GetNest(cGameDataView* pView)
+{
+    cSpatialObject_s00e8_e0d0* const pOwner = pView->GetOwner();
+    return pOwner ? pOwner->GetSimObject(0x1b92b27) : 0;
 }
 
 // @ 0x00e8e220
 void __thiscall cNestView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
 {
-    cSpatialObject_s00e8_e0d0* const pOwner = GetOwner();
-    cSimulatorObject* const pObject = pOwner ? pOwner->GetSimObject(0x1b92b27) : 0;
+    cSimulatorObject* const pNest = GetNest(this);
 
-    if (!pObject->mbReady) {
-        if (pObject->mModel.GetModel())
-            RefreshToolVisual(pObject);
+    if (pNest->mbReady) {
+        if (((cPhysicsState*)SP::GonzagoPhysics())->mPaused == 0 && pNest->mModel.GetModel() && !mbFlag30
+            && !FUN_00b53940(&pNest->mModel))
+            ((cSim_s00b4_8110*)SP::GonzagoPhysics())->Fn_00b48770((cGameObject*)pNest, true);
+
+        if (pNest->mbModelDirty) {
+            const ModelKey oldKey = pNest->mModel.GetModelKey();
+            ((cNestView*)this)->SetupNestModelKey(GetNest(this));
+            pNest->mbModelDirty = false;
+            if (oldKey != pNest->mModel.GetModelKey())
+                pNest->mModel.RefreshModelWorld();
+        }
+
+        if (GetModel() == 0 && pNest->mModel.IsReady())
+            SetModel(pNest, SP::GonzagoModelWorld(), pNest->mModel.GetModelKey(), gNestModelScale);
+
+        SetActive(1);
+        SetVisible(1);
+
+        cModelInstance* const pModel = GetModel();
+        if (pModel)
+            pModel->mDrawFlags.set(((cModelIdSource*)SP::ModelManager())->GetModelGroupIndex(0x6669387, 0));
+
+        ((cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate((int)a, (int)b);
+    } else {
+        if (pNest->mModel.GetModel())
+            ((cMoverOwner*)SP::GonzagoPhysics())->Register((cRegistrarObject*)pNest);
         SetActive(0);
         SetVisible(0);
-        pObject->mModel.RefreshModelWorld();
-        return;
+        pNest->mModel.RefreshModelWorld();
     }
-
-    if (pObject->mSelection.GetHighlightObject() == 0 && !mbSelected) {
-        if (!FUN_00b53940(pObject, 0)) {
-            SP::GonzagoPhysics();
-            StartToolEffect(pObject, 1);
-        }
-    }
-
-    if (pObject->mbModelDirty) {
-        const Vector3 saved = *pObject->mModel.GetModelWorld((const char*)&gModelWorldName);
-        ((cNestView*)this)->SetupNestModelKey(GetOwner()->GetSimObject(0x1b92b27));
-        pObject->mbModelDirty = false;
-        const Vector3& current = *pObject->mModel.GetModelWorld((const char*)&gModelWorldName);
-        if (saved.x != current.x || saved.y != current.y || saved.z != current.z)
-            pObject->mModel.RefreshModelWorld();
-    }
-
-    if (GetModel() == 0 && pObject->mModel.IsReady()) {
-        pObject->mModel.GetModelWorld((const char*)&gModelWorldName);
-        SetModel(GetOwner(), SP::GonzagoModelWorld());
-    }
-
-    SetActive(1);
-    SetVisible(1);
-
-    cModelInstance* const pModel = GetModel();
-    if (pModel) {
-        const uint32_t id = GetModelIdForFlash(SP::ModelManager(), 0);
-        if (id < 0x40)
-            pModel->mDrawFlags[(id >> 5) & 1] |= 1u << (id & 0x1f);
-    }
-
-    cSpatialObjectView_s00e8_e0d0::HandleSimulationUpdate(a, b);
 }
 
 __forceinline cEffect* CreateEffect_s00e8_e420(Simulator::cSpatialObject* object, uint32_t effectID, uint32_t a)
@@ -719,4 +721,4 @@ void __thiscall cEggView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
 extern "C" uint32_t* gEffectParamA = 0;  // 0x015d96fc
 extern "C" uint32_t* gEffectParamC = 0;  // 0x015d97fc
 extern "C" uint32_t* gEffectParamB = 0;  // 0x015d99fc
-extern "C" uint32_t gModelWorldName = 0x3f800000u;  // 0x015a8890
+extern "C" float gNestModelScale = 1.0f;  // 0x015a8890

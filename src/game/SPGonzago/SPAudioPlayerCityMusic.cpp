@@ -1035,7 +1035,23 @@ struct NoteVector
         return first;
     }
     u32 size() const { return (u32)(mpEnd - mpBegin); }
+    u32& operator[](u32 i) { return mpBegin[i]; }
     void clear() { erase(mpBegin, mpEnd); }
+};
+template <class T> inline const T& MinValue(const T& a, const T& b) { return b < a ? b : a; }
+// eastl::list<unsigned int>: the ambience layers in play
+struct LayerList
+{
+    cListNode mNode;         // +0x00
+    u32 size() const
+    {
+        u32 n = 0;
+        for (const cListNode* p = mNode.mpNext_00; p != &mNode; p = p->mpNext_00)
+            ++n;
+        return n;
+    }
+    cListIter_00eadee0 erase(cListIter_00eadee0 position);
+    void resize(u32 n);
 };
 struct CityMusic
 {
@@ -1054,8 +1070,8 @@ struct CityMusic
     u8     pad_06c[0x74 - 0x6c];
     u32*   mDegreeTable;     // 0x74  degree lookup (7 entries)
     u8     pad_078[0x94 - 0x78];
-    void** mppSuggestions;   // 0x94  array indexed by the previous note's degree
-    u8     pad_098[0x104 - 0x98];
+    u32*   mSuggestions[7];  // 0x94  indexed by the previous note's degree
+    u8     pad_0b0[0x104 - 0xb0];
     u8     mRng[0xc];        // 0x104 RandomLinearCongruential (0x104..0x10f)
     u32    mNumActive;       // 0x110
     u32*   mActiveBegin;     // 0x114
@@ -1070,9 +1086,7 @@ struct CityMusic
     u32*   mVecCBegin;       // 0x198
     u32*   mVecCEnd;         // 0x19c
     u8     pad_1a0[0x1b8 - 0x1a0];
-    void*  mListHead;        // 0x1b8  list sentinel: [0]=prev, [1]=next
-    void*  mListTail;        // 0x1bc
-    u8     pad_1c0[0x1c4 - 0x1c0];
+    LayerList mLayers;       // 0x1b8
     u32    mRandomA;         // 0x1c4
     u32    mRandomB;         // 0x1c8
     NoteVector mVecD;        // 0x1cc
@@ -2975,7 +2989,7 @@ void cPlayerCityMusic_s00eb_0ea0::FUN_00eb0460()
 {
     CityMusic* self = (CityMusic*)this;
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(0);
-    ListNode* head = (ListNode*)&self->mListHead;
+    ListNode* head = (ListNode*)&self->mLayers;
     ListNode* p = head->mpNext;
     while (p != head)
     {
@@ -3016,6 +3030,38 @@ void cPlayerCityMusic_s00eb_0ea0::FUN_00eb0460()
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(1);
 }
 
+typedef void (__thiscall* ActiveResizeFn)(void*, u32, const u32&);
+typedef ListIter* (__stdcall* ListEraseFn)(ListIter*, ListIter, ListIter);
+typedef void (__stdcall* ListInsertFn)(cListNode*, unsigned, const int*);
+typedef void (__thiscall* LayerListEraseFn)(LayerList*, void* pResult, cListIter_00eadee0, cListIter_00eadee0);
+typedef void (__thiscall* LayerListInsertFn)(LayerList*, cListNode*, u32, const u32&);
+
+inline cListIter_00eadee0 LayerList::erase(cListIter_00eadee0 position)
+{
+    position.mpNode = position.mpNode->mpNext_00;
+    cListNode* pNode = position.mpNode->mpPrev_04;
+    pNode->mpPrev_04->mpNext_00 = pNode->mpNext_00;
+    pNode->mpNext_00->mpPrev_04 = pNode->mpPrev_04;
+    operator delete[](pNode);
+    return position;
+}
+
+// The position the erase call returns is not used, so it goes into the local that the other branch inserts.
+inline void LayerList::resize(u32 n)
+{
+    u32 value = 0;
+    cListIter_00eadee0 current(mNode.mpNext_00);
+    u32 i = 0;
+    while (current.mpNode != &mNode && i < n) {
+        current.mpNode = current.mpNode->mpNext_00;
+        ++i;
+    }
+    if (i == n)
+        ((LayerListEraseFn)(ListEraseFn)ListErase)(this, &value, current, cListIter_00eadee0(&mNode));
+    else
+        ((LayerListInsertFn)(ListInsertFn)FUN_00eadab0)(this, &mNode, n - i, value);
+}
+
 // @ 0x00eb05a0
 void cPlayerCityMusic_s00ea_ffc0::FUN_00eb05a0()
 {
@@ -3025,110 +3071,53 @@ void cPlayerCityMusic_s00ea_ffc0::FUN_00eb05a0()
     if (self->mRandomB > self->mNumInstruments)
         self->mRandomB = ((EA::Random::RandomLinearCongruential*)self->mRng)->RandomUint32Uniform(self->mNumInstruments) + 1;
 
-    u32*   vecB = (u32*)((char*)self + 0x13c);
-    u32*   vecA = (u32*)((char*)self + 0x128);
-    float* vecE = (float*)((char*)self + 0x1e0);
-
-    u32 dCount = (u32)(self->mVecD.mpEnd - self->mVecD.mpBegin);
-    u32 eCount = (u32)(self->mVecE.mpEnd - self->mVecE.mpBegin);
-    if (eCount == dCount && dCount != 0)
-    {
-        ((V_00eb0230*)vecB)->FUN_00eb0230(dCount);
-        ((V_00eb0230*)vecA)->FUN_00eb0230(dCount);
+    u32 numNotes = self->mVecD.size();
+    if (self->mVecE.size() == numNotes && numNotes != 0) {
+        ((V_00eb0230*)&self->mVecB)->FUN_00eb0230(numNotes);
+        ((V_00eb0230*)&self->mVecA)->FUN_00eb0230(numNotes);
         self->mTotalDuration = 0.0f;
-        for (u32 i = 0; i < dCount; ++i)
-        {
-            u32  rem = (self->mVecD.mpBegin[i] - self->mDegreeBase) % 12;
-            s32  idx = -1;
-            u32* tbl = self->mDegreeTable;
-            for (u32 k = 0; k < 7; ++k)
-            {
-                if (tbl[k] == rem)
-                {
-                    idx = (s32)k;
+        for (u32 i = 0; i < numNotes; ++i) {
+            u32 semitone = (self->mVecD[i] - self->mDegreeBase) % 12;
+            u32 step = (u32)-1;
+            for (u32 k = 0; k < 7; ++k) {
+                if (semitone == self->mDegreeTable[k]) {
+                    step = k;
                     break;
                 }
             }
-            vecB[i] = (u32)idx;
-            u32 deg = vecB[i];
-            u32 v;
-            if (deg == 0xffffffffU)
-                v = 2;
+            self->mVecB[i] = step;
+
+            u32 state;
+            if (self->mVecB[i] == (u32)-1)
+                state = 2;
             else if (i == 0)
-                v = 0;
+                state = 0;
             else
-            {
-                u32  prev = vecB[i - 1];
-                u32* sug  = (u32*)self->mppSuggestions[prev];
-                v = (sug[deg] == 0) ? 1 : 0;
-            }
-            vecA[i] = v;
-            self->mTotalDuration += vecE[i];
+                state = self->mSuggestions[self->mVecB[i - 1]][self->mVecB[i]] == 0;
+            self->mVecA[i] = state;
+            self->mTotalDuration += ((float*)self->mVecE.mpBegin)[i];
         }
-        if (dCount < self->mMinNotes)
-        {
-            u32 tmp[3];
-            do
-            {
-                ((PlayerMusic*)self)->AddNote(tmp);
-                ++dCount;
-            } while (dCount < self->mMinNotes);
-        }
-        if (dCount > self->mMaxNotes)
-        {
-            do
-            {
-                --dCount;
-                ((SP::Audio::cPlayerCityMusic*)self)->RemoveNote(dCount);
-            } while (dCount > self->mMaxNotes);
-        }
-    }
-    else
+
+        u32 note[3];
+        for (; numNotes < self->mMinNotes; ++numNotes)
+            ((PlayerMusic*)self)->AddNote(note);
+        while (numNotes > self->mMaxNotes)
+            ((SP::Audio::cPlayerCityMusic*)self)->RemoveNote(--numNotes);
+    } else {
         self->GenerateMelody();
-
-    char* sent  = (char*)self + 0x1b8;
-    u32   count = 0;
-    for (char* p = *(char**)sent; p != sent; p = *(char**)p)
-        ++count;
-    u32 lim = count;
-    if (count > self->mNumLayers)
-        lim = self->mNumLayers;
-    char* cur    = *(char**)sent;
-    u32   walked = 0;
-    while (cur != sent && walked < lim)
-    {
-        cur = *(char**)cur;
-        ++walked;
     }
-    u32 local = 0;
-    if (walked == lim)
-        ListErase((ListIter*)&local, *(ListIter*)sent, *(ListIter*)cur);
-    else
-        FUN_00eadab0((cListNode*)sent, lim - walked, (const int*)&local);
 
-    FUN_00eb0290((char*)self + 0x114, 0, self->mNumLayers, &local);
-
+    self->mLayers.resize(MinValue(self->mLayers.size(), self->mNumLayers));
     self->mNumActive = 0;
-    for (char* p = *(char**)sent; p != sent; )
-    {
-        u32 val = *(u32*)(p + 8);
-        if (val > self->mNumAmbiences)
-        {
-            char* nxt = *(char**)p;
-            char* x   = *(char**)(nxt + 4);
-            char* xn  = *(char**)(x + 4);
-            char* xp  = *(char**)x;
-            *(char**)xn = xp;
-            *(char**)(xp + 4) = xn;
-            operator delete[](x);
-            p = nxt;
-        }
-        else
-        {
-            u32 i = self->mNumActive;
-            self->mNumActive = i + 1;
-            (*(u32**)((char*)self + 0x114))[i] = val;
-            p = *(char**)p;
+    ((ActiveResizeFn)FUN_00eb0290)(&self->mActiveBegin, self->mNumLayers, 0);
+    for (cListIter_00eadee0 it(self->mLayers.mNode.mpNext_00); it.mpNode != &self->mLayers.mNode;) {
+        if ((u32)it.mpNode->mKey_08 > self->mNumAmbiences) {
+            it = self->mLayers.erase(it);
+        } else {
+            u32 index = self->mNumActive;
+            self->mNumActive = index + 1;
+            self->mActiveBegin[index] = it.mpNode->mKey_08;
+            it.mpNode = it.mpNode->mpNext_00;
         }
     }
     void* ms = SP::MessageServer();

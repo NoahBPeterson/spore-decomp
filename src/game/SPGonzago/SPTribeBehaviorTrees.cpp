@@ -282,7 +282,7 @@ struct SoundSlots;  // defined in SPGonzago/_at_00bc0000.cpp
 void __fastcall FUN_00bc2180(SoundSlots*, int, int);  // 0x00bc2180
 extern "C" bool __stdcall FUN_00ac7de0(int, int);  // 0x00ac7de0
 extern "C" bool __fastcall FUN_00ac7ef0(char*, int, int, int);  // 0x00ac7ef0
-extern "C" void __fastcall FUN_00aea5d0(char*, int, int, int);  // 0x00aea5d0
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char*, int, int, int);  // 0x00aea5d0  inserts into a vector of references
 extern "C" void __fastcall FUN_00af9cf0(char*, int, int, int, int, int);  // 0x00af9cf0
 extern "C" int __fastcall FUN_00b21340(char*, int, int, int, int, int, int);  // 0x00b21340
 extern "C" int __fastcall FUN_00c14940(char*, int, int, int, int, int);  // 0x00c14940
@@ -4907,17 +4907,12 @@ static void InitLoc74(Loc74* loc)
 // ---- items of slice s00db10d0 end
 
 // ---- items of slice s00db5e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#define G1581270       (*(const u32*)0x01581270)
 #define G147C218       (*(const float*)0x0147c218)   // FLT_MAX, initial nearest-spot distance
-#define SLIST169B41C   ((void*)0x0169b41c)           // rw::SList singleton
-typedef void   (__thiscall* FnV0)(void*);
-typedef void   (__thiscall* FnV1)(void*, void*);
 typedef char   (__thiscall* FnC0)(void*);
 typedef u32    (__thiscall* FnU0)(void*);
 typedef float  (__thiscall* FnF0)(void*);
 typedef void*  (__thiscall* FnP0)(void*);
 typedef float* (__thiscall* FnFP0)(void*);
-typedef u32    (__thiscall* FnU3)(void*, int, int, int);
 struct Cont2                          // { begin, end } pair returned by several containers
 {
     char* mBegin;
@@ -4928,7 +4923,6 @@ struct ObjV
     __forceinline void* FUN_00c04590() { return ((::COps_s00c0_4590*)this)->FUN_00c04590(); }                        // 0x00c04590  Get() -> herd
     __forceinline void* FUN_00c0bbd0() { return (void*)((SP::cSPCreatureBase*)this)->GetSpeciesProfile(); }  // 0x00c0bbd0
     void  FUN_00c042e0();                        // 0x00c042e0
-    u32   FUN_00c0bc00(void*, u32, int, int);    // 0x00c0bc00
     __forceinline char FUN_00c0b770() { return ((SP::cSPCreatureBase*)this)->IsAdult(); }                        // 0x00c0b770
     __forceinline char FUN_00c24560() { return (char)((::CitizenCall*)this)->FUN_00c24560(); }  // 0x00c24560
     __forceinline void* FUN_00c22f50() { return (void*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
@@ -4945,8 +4939,6 @@ struct ObjV
     __forceinline void* FUN_00d997e0() { return &((::behavior_stimuli*)this)->GetAny(); }  // 0x00d997e0  behavior_stimuli::GetAny
     int   FUN_00d00a70(u32, u32, int);           // 0x00d00a70
     void* FUN_00bfc5f0();                        // 0x00bfc5f0
-    __forceinline void FUN_00cd6980(void* p) { ((::cTribeModeStrategy_s00cd6980*)this)->RaiseEvent((unsigned int)p); }  // 0x00cd6980  SignalTribeEvent
-    __forceinline void FUN_00aea5d0(void* a, void* b) { ((void (__thiscall*)(void*, void*, void*))::FUN_00aea5d0)(this, a, b); }  // 0x00aea5d0  DoInsertPtr
     // ctor / dtor helpers
     void  FUN_00ac5430();                        // 0x00ac5430  base dtor
 };
@@ -14947,132 +14939,145 @@ HashTable_s00db5c20* HashTable_s00db5c20::FUN_00db5e20(HashTable_s00db5c20* othe
 
 } // namespace SP
 
-__forceinline void* FUN_00cd40b0_s00db_5e80(void*) { return SP::TribeModeStrategy(); }  // 0x00cd40b0  cTribeModeStrategy::Instance
+struct SpatialView_s00db_5e80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const float* GetPosition();                                   // +0x2c
+};
+struct CombatantView_s00db_5e80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual bool IsPlayer();                                              // +0x58
+};
+struct AnimalView_s00db_5e80 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void SetPoliticalID(u32 politicalID);                         // +0x48
+    virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90();
+    virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8();
+    virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0();
+    virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8();
+    virtual void vdc(); virtual void ve0();
+    virtual void SetIDColor(const cSPColorRGB& color);                    // +0xe4
+    u8    mPad004[0xc0 - 4];
+    SpatialView_s00db_5e80 mLoco;                                         // +0x0c0
+    u8    mPad0C4[0xb20 - 0xc4];
+    int   mSpecies;                                                       // +0xb20
+    u8    mPadB24[0xb5e - 0xb24];
+    bool  mbDead;                                                         // +0xb5e
+};
+struct TribeHead_s00db_5e80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48();
+    virtual u32 GetPoliticalID();                                         // +0x4c
+};
+struct TribeView_s00db_5e80 : TribeHead_s00db_5e80 {
+    u8    mPad004[0x120 - 4];
+    CombatantView_s00db_5e80 mCombatant;                                  // +0x120
+    u8    mPad124[0x234 - 0x124];
+    u32   mPoliticalID;                                                   // +0x234
+    u32   GetIdentity() const { return mPoliticalID; }
+};
+typedef EA::AutoRefCount<AnimalView_s00db_5e80> AnimalRef_s00db_5e80;
+struct AnimalRefs_s00db_5e80 {
+    AnimalRef_s00db_5e80* mpBegin;
+    AnimalRef_s00db_5e80* mpEnd;
+    AnimalRef_s00db_5e80* mpCapacity;
+};
+struct HerdView_s00db_5e80 {
+    u8    mPad000[0x40];
+    AnimalRefs_s00db_5e80 mAnimals;                                       // +0x040
+};
+struct SpeciesKey_s00db_5e80 {
+    u32 mInstance, mType, mGroup;
+    SpeciesKey_s00db_5e80() : mInstance(0), mType(0), mGroup(0) {}
+};
+static __forceinline void AddAnimal_s00db_5e80(AnimalRefs_s00db_5e80& animals, AnimalView_s00db_5e80* animal)
+{
+    AnimalRef_s00db_5e80 added(animal);
+    if (animals.mpEnd < animals.mpCapacity)
+        ::new ((void*)animals.mpEnd++) AnimalRef_s00db_5e80(added);
+    else
+        ((void (__thiscall*)(void*, void*, const void*))FUN_00aea5d0)(&animals, animals.mpEnd, &added);
+}
+extern "C" u32 __fastcall FUN_00c0bc00(void* creature);                  // 0x00c0bc00  the species key
+extern "C" void* GetController_00675250();                               // 0x00675250
+extern "C" cSList_s00fc_c200* g_pSList;                                  // 0x0169b41c
+extern const u32 g_nMaxDomesticatedAnimals;                              // 0x01581270
 
 // @ 0x00db5e80
-char __cdecl FUN_00db5e80(void* creature_, void* tribe_)
+// Moves an animal into the tribe's herd of domesticated animals.  Refused when the herd is full or already holds a living
+// animal of the same species.  The player's log gets the outcome, and enough
+// of them give the player an achievement.
+char __cdecl FUN_00db5e80(void* pAnimal, void* pTribe)
 {
-    char* creature = (char*)creature_;
-    char* tribe    = (char*)tribe_;
-    u32   evt      = 0xab6fe2a9;
-    char  ret      = 0;
-    int   count    = 0;
-    char* herd;
+    TribeView_s00db_5e80* tribe = (TribeView_s00db_5e80*)pTribe;
+    u32 message = 0xab6fe2a9;
+    bool domesticated = false;
 
-    do
-    {
-        herd = (char*)((ObjV*)tribe_)->FUN_00c8fee0();
-        if (herd == 0)
-        {
-            ((ObjV*)tribe_)->FUN_00c8fef0();
-            herd = (char*)((ObjV*)tribe_)->FUN_00c8fee0();
-            if (herd == 0)
-                break;
-        }
-        if ((char*)((ObjV*)creature_)->FUN_00c04590() == herd)
-            break;
-
-        {
-            char* it  = *(char**)(herd + 0x40);
-            char* end = *(char**)(herd + 0x44);
-            ret = 1;
-            if (it != end)
-            {
-                do
-                {
-                    char* e = *(char**)it;
-                    if (e[0xb5e] == 0)
-                    {
-                        count++;
-                        if (*(float*)(e + 0xb20) == *(float*)(creature + 0xb20))
-                            ret = 0;
-                    }
-                    it += 4;
-                } while (it != end);
-                if (ret == 0)
-                {
-                    evt = 0xbea77fd3;
-                    break;
-                }
-            }
-            if (!((u32)count < G1581270))
-            {
-                evt = 0xab6fe2a9;
-                break;
-            }
-        }
-
-        evt = 0x4f7d2332;
-        FUN_00c0d3a0((int)creature_);
-        remove_1st((int*)((char*)((ObjV*)creature_)->FUN_00c04590() + 0x40), (int*)&creature_);
-        ((CreatureBase_s00c0_45a0*)creature_)->SetHerd((SP::cHerd*)herd);
-
-        {   // eastl::vector<EA::AutoRefCount<cSPCreatureBase>>::push_back at herd+0x40
-            void*  keep = creature_;
-            void** pos;
-            void*  rel;
-            if (creature_ != 0)
-                ((FnV0)(*(void***)creature_)[0])(creature_);          // AddRef
-            pos = *(void***)(herd + 0x44);
-            rel = creature_;
-            if (pos < *(void***)(herd + 0x48))
-            {
-                *(void***)(herd + 0x44) = pos + 1;
-                if (pos != 0)
-                {
-                    *pos = creature_;
-                    if (creature_ != 0)
-                        ((FnV0)(*(void***)creature_)[0])(creature_);  // AddRef
-                }
-            }
-            else
-            {
-                ((ObjV*)(herd + 0x40))->FUN_00aea5d0(pos, &keep);
-                rel = keep;
-            }
-            if (rel != 0)
-                ((FnV0)(*(void***)rel)[1])(rel);                      // Release
-        }
-
-        ((ObjV*)creature_)->FUN_00c042e0();
-        {
-            u32 u12 = (u32)&SP::cSPIdentity::GetIDColor(*(u32*)(tribe + 0x234));
-            ((FnV1)(*(void***)creature_)[0xe4 / 4])(creature_, (void*)u12);
-            ((CCB_s00c0_ce80*)creature_)->d950(1);
-            u32 u13 = ((FnU0)(*(void***)tribe_)[0x4c / 4])(tribe_);
-            ((FnV1)(*(void***)creature_)[0x48 / 4])(creature_, (void*)u13);
-        }
-        ((ObjV*)FUN_00cd40b0_s00db_5e80((void*)0x84f037b0))->FUN_00cd6980((void*)0x84f037b0);
-
-        if (((FnC0)(*(void***)(tribe + 0x120))[0x58 / 4])(tribe + 0x120) != 0)
-        {
-            u32 n = ((SP::cAchievementsController*)SP::Achievements::GetController(0x9073fca4))->FUN_006766E0(0x9073fca4);
-            if ((u32)(count + 1) >= n)
-                ((SP::cAchievementsController*)SP::Achievements::GetController(0x9073fca4))->AwardAchievement(0x9073fca4);
-
-            {
-                u32 loc0 = 0;
-                u32 loc1 = 0;
-                u32 loc2 = 0;
-                u32 bc   = ((ObjV*)creature_)->FUN_00c0bc00(&loc0, *(u32*)(tribe + 0x234), 0, 0);
-                void* prof = (char*)((ObjV*)creature_)->FUN_00c0bbd0() + 0x504;
-                void* r12  = (char*)((ObjV*)tribe_)->FUN_00c8e820(0) + 0x504;
-                void* prop;
-                ((void* (__cdecl*)(u32, void*, void*))FUN_00e398e0)(0x7a7d8111, r12, (void*)bc);
-                prop = Pollinator_0067cb30(0x3110f7cf, prof);
-                ((SP::cPollinator*)prop)->UpdateProperty(0x3110f7cf, *(const EA::ResourceMan::Key*)prof);
-            }
-        }
-    } while (0);
-
-    if (((FnC0)(*(void***)(tribe + 0x120))[0x58 / 4])(tribe + 0x120) != 0)
-    {
-        u32   a;
-        ((cSList_s00fc_c200*)SLIST169B41C)->SetField18(*(u32*)(creature + 0xb20));
-        a  = ((FnU3)(*(void***)(creature + 0xc0))[0x2c / 4])(creature + 0xc0, 0, 1, 0);
-        SP::EventLog()->PostFeedbackEvent(evt, 0x182cd6ce, (const float*)a, false, 1, 0);
+    HerdView_s00db_5e80* herd = (HerdView_s00db_5e80*)((ObjV_s00c8_fee0*)tribe)->FUN_00c8fee0();
+    AnimalView_s00db_5e80* animal = (AnimalView_s00db_5e80*)pAnimal;
+    if (!herd) {
+        ((ObjV*)tribe)->FUN_00c8fef0();
+        herd = (HerdView_s00db_5e80*)((ObjV_s00c8_fee0*)tribe)->FUN_00c8fee0();
     }
-    return ret;
+    if (herd && (HerdView_s00db_5e80*)((COps_s00c0_4590*)animal)->FUN_00c04590() != herd) {
+        u32 count = 0;
+        domesticated = true;
+        for (AnimalRef_s00db_5e80 *it = herd->mAnimals.mpBegin, *end = herd->mAnimals.mpEnd; it != end; ++it) {
+            AnimalView_s00db_5e80* other = *it;
+            if (!other->mbDead) {
+                ++count;
+                if (other->mSpecies == animal->mSpecies)
+                    domesticated = false;
+            }
+        }
+
+        if (!domesticated) {
+            message = 0xbea77fd3;
+        } else if (count >= g_nMaxDomesticatedAnimals) {
+            message = 0xab6fe2a9;
+        } else {
+            message = 0x4f7d2332;
+            FUN_00c0d3a0((int)animal);
+            remove_1st((int*)&((HerdView_s00db_5e80*)((COps_s00c0_4590*)animal)->FUN_00c04590())->mAnimals, (int*)&pAnimal);
+            ((CreatureBase_s00c0_45a0*)animal)->SetHerd((SP::cHerd*)herd);
+            AddAnimal_s00db_5e80(herd->mAnimals, animal);
+            ((ObjV*)animal)->FUN_00c042e0();
+
+            const cSPColorRGB& color = (const cSPColorRGB&)SP::cSPIdentity::GetIDColor(tribe->mPoliticalID);
+            animal->SetIDColor(color);
+            ((CCB_s00c0_ce80*)animal)->d950(1);
+            animal->SetPoliticalID(tribe->GetPoliticalID());
+            ((cTribeModeStrategy_s00cd6980*)SP::TribeModeStrategy())->RaiseEvent(0x84f037b0);
+
+            if (tribe->mCombatant.IsPlayer()) {
+                if (count + 1 >= (u32)((SP::cAchievementsController*)GetController_00675250())->FUN_006766E0(0x9073fca4))
+                    ((SP::cAchievementsController*)GetController_00675250())->AwardAchievement(0x9073fca4);
+                ((void (__cdecl*)(u32, const void*, u32, const void*, u32, u32, u32))FUN_00e398e0)(
+                    0x7a7d8111, (const char*)((S_00c8e820*)tribe)->get(0) + 0x504, FUN_00c0bc00(animal), &SpeciesKey_s00db_5e80(),
+                    tribe->GetIdentity(), 0, 0);
+                ((SP::cPollinator*)((void* (__cdecl*)())Pollinator_0067cb30)())->UpdateProperty(
+                    0x3110f7cf,
+                    *(const EA::ResourceMan::Key*)((const char*)((const SP::cSPCreatureBase*)animal)->GetSpeciesProfile() + 0x504));
+            }
+        }
+    }
+
+    if (tribe->mCombatant.IsPlayer()) {
+        g_pSList->SetField18(animal->mSpecies);
+        SP::EventLog()->PostFeedbackEvent(message, 0x182cd6ce, animal->mLoco.GetPosition(), false, 1, 0);
+    }
+    return domesticated;
 }
 
 // @ 0x00db6130

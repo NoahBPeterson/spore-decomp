@@ -164,8 +164,11 @@ struct LayeredObject {  // defined in Spui/SPUILayers.cpp
     bool RemoveModel(RetailMWModel*);  // 0x0080e980
     RetailMWModel* AddModel(RetailMWModel*);  // 0x0080fc50
 };
+struct Record56Vector {  // defined in SPGonzago/SPSolarSystem.cpp
+    __declspec(noalias) void DoInsertValue(cSPTransform*, const cSPTransform&);  // 0x00423960
+};
 struct CountedPtrVector {  // defined in SPGonzago/SPSolarSystem.cpp
-    void DoInsertValue(Counted**, Counted**);  // 0x00423c40
+    __declspec(noalias) void DoInsertValue(Counted**, Counted**);  // 0x00423c40
 };
 namespace SP { class cSPSwatchManager; }
 namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
@@ -180,7 +183,7 @@ struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000
 struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
     void PreRotateBy(const cSPMatrix3&);  // 0x006ba870
     void PreRotateY(float);  // 0x006baa70
-    void ComposeTransforms(const cSPTransform&);  // 0x0040ccb0
+    __declspec(noalias) void ComposeTransforms(const cSPTransform&);  // 0x0040ccb0
 };
 namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
@@ -246,6 +249,12 @@ class cSPSwatchPlanner {
   int Contains(const float* point);
   int GetBuffer();
 };  // namespace SP
+}
+// 0x0040ce80 (each object file has its own copy)
+inline cSPTransform::cSPTransform(const cSPTransform& other)
+    : mFlags(other.mFlags), mModificationCount(other.mModificationCount), mTranslation(other.mTranslation),
+      mScale(other.mScale), mRotation(other.mRotation)
+{
 }
 namespace SW {
 template <typename T>
@@ -944,13 +953,13 @@ namespace SP {
 void SetWindowImageInfo(IWindow_s005f_2780* window, cImageInfo* image, int index);  // 0x008068d0
 }
 namespace SP {
-extern "C" const wchar_t* const kSwatchMaterialNormal;   // 0x0151c41c
+static uint32_t kSwatchMaterialNormal = 0xffffffff;  // 0x0151c41c
 }
 namespace SP {
-extern "C" const wchar_t* const kSwatchMaterialCost;     // 0x0151c414
+static uint32_t kSwatchMaterialCost = 0xff000000;  // 0x0151c414
 }
 namespace SP {
-extern "C" const wchar_t* const kSwatchMaterialLocked;   // 0x0151c418
+static uint32_t kSwatchMaterialLocked = 0x3f99bbbb;  // 0x0151c418
 }
 namespace SP {
 extern const wchar_t* const kSwatchParamsBlink;      // 0x0151c420
@@ -1130,12 +1139,12 @@ class cSPSwatch_s0066_daf0 : public IWinProc_s005f_2780, public EA::RefCountVTem
   float mTargetWindowAlpha;               // +0xc0
   float mCurrentWindowAlpha;              // +0xc4
   uint32_t padc8;
-  const wchar_t* mWindowMaterial;         // +0xcc
+  uint32_t mWindowMaterial;         // +0xcc
   uint32_t padd0;
   const wchar_t* mWindowMaterialParams;   // +0xd4
   float mTargetModelAlpha;                // +0xd8
   float mCurrentModelAlpha;               // +0xdc
-  const wchar_t* mMaterial;               // +0xe0
+  uint32_t mMaterial;               // +0xe0
   const wchar_t* mMaterialParams;         // +0xe4
   bool mLoadModelOnDemand;                // +0xe8
   bool mNeverLoadModel;                   // +0xe9
@@ -1293,6 +1302,13 @@ struct RectT_s005f_36d0 {
   RectT_s005f_36d0() {}
   float left, top, right, bottom;
   RectT_s005f_36d0(const RectT_s005f_36d0& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
+  RectT_s005f_36d0& operator=(const RectT_s005f_36d0& r) {
+    left = r.left;
+    top = r.top;
+    right = r.right;
+    bottom = r.bottom;
+    return *this;
+  }
   float GetWidth() const { return right - left; }
   float GetHeight() const { return bottom - top; }
   bool Contains(const Point2D& p) const {
@@ -1554,8 +1570,9 @@ class cSPSwatch_s005f_36d0 : public IWinProc_s005f_36d0, public EA::RefCountVTem
   void FrameModel();                      // 0x005f3cf0
   void OnBakingIsDone();                  // 0x005f42d0
   void UpdateBakingTransform();           // 0x005f40b0
-  void InitInternal(IWindow_s005f_36d0* base, IWindow_s005f_36d0* modelWindow, uint32_t a3, uint32_t a4,
-                    bool b5, bool b6, uint32_t a7, uint32_t a8);  // 0x005f3b20
+  void InitInternal(IWindow_s005f_36d0* baseWindow, IWindow_s005f_36d0* modelWindow, int autoUpdateViewer,
+                    bool ignoreFocusChange, bool forceRotation, uint32_t lod, char useCustomRenderer,
+                    char createCamera);  // 0x005f3b20
 
   bool IsCapturedBySelf() {
     cInputManager_s005f_36d0* input = InputManager_s005f_36d0();
@@ -1602,13 +1619,13 @@ class cSPSwatch_s005f_36d0 : public IWinProc_s005f_36d0, public EA::RefCountVTem
   bool mIsZooming;                        // +0xbc
   float mTargetWindowAlpha;               // +0xc0
   float mCurrentWindowAlpha;              // +0xc4
-  uint32_t padc8;
-  const wchar_t* mWindowMaterial;         // +0xcc
-  uint32_t padd0;
+  uint32_t mPreviousWindowMaterial;        // +0xc8
+  uint32_t mWindowMaterial;         // +0xcc
+  const wchar_t* mPreviousWindowMaterialParams;  // +0xd0
   const wchar_t* mWindowMaterialParams;   // +0xd4
   float mTargetModelAlpha;                // +0xd8
   float mCurrentModelAlpha;               // +0xdc
-  const wchar_t* mMaterial;               // +0xe0
+  uint32_t mMaterial;               // +0xe0
   const wchar_t* mMaterialParams;         // +0xe4
   bool mLoadModelOnDemand;                // +0xe8
   bool mNeverLoadModel;                   // +0xe9
@@ -2147,12 +2164,12 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   float mTargetWindowAlpha;               // +0xc0
   float mCurrentWindowAlpha;              // +0xc4
   uint32_t padc8;
-  const wchar_t* mWindowMaterial;         // +0xcc
+  uint32_t mWindowMaterial;         // +0xcc
   uint32_t padd0;
   const wchar_t* mWindowMaterialParams;   // +0xd4
   float mTargetModelAlpha;                // +0xd8
   float mCurrentModelAlpha;               // +0xdc
-  const wchar_t* mMaterial;               // +0xe0
+  uint32_t mMaterial;               // +0xe0
   const wchar_t* mMaterialParams;         // +0xe4
   bool mLoadModelOnDemand;                // +0xe8
   bool mNeverLoadModel;                   // +0xe9
@@ -2765,12 +2782,12 @@ class cSPSwatch_s005f_4310 : public IWinProc_s005f_4310, public EA::RefCountVTem
   float mTargetWindowAlpha;               // +0xc0
   float mCurrentWindowAlpha;              // +0xc4
   uint32_t padc8;
-  const wchar_t* mWindowMaterial;         // +0xcc
+  uint32_t mWindowMaterial;         // +0xcc
   uint32_t padd0;
   const wchar_t* mWindowMaterialParams;   // +0xd4
   float mTargetModelAlpha;                // +0xd8
   float mCurrentModelAlpha;               // +0xdc
-  const wchar_t* mMaterial;               // +0xe0
+  uint32_t mMaterial;               // +0xe0
   const wchar_t* mMaterialParams;         // +0xe4
   bool mLoadModelOnDemand;                // +0xe8
   bool mNeverLoadModel;                   // +0xe9
@@ -3109,21 +3126,14 @@ class cModelWorld_s005f_5f20 {
 };
 }
 namespace SP {
-struct XfData_s005f_5f20;
-struct XfOps_s005f_5f20 {   // a cSPTransform (0x38 bytes)
-  char m[0x38];
-  XfOps_s005f_5f20* Assign_00537dc0(const XfOps_s005f_5f20* src);        // 0x00537dc0 (operator=)
-  void Accumulate_0040ccb0(const XfData_s005f_5f20& other);              // 0x0040ccb0
-  void Construct_0040ce80(const XfData_s005f_5f20& src);                 // 0x0040ce80 (copy-constructs this)
-};
 struct cMWModel_s005f_5f20 { private:
  public:
   cModelWorld_s005f_5f20* mpWorld;  // +0x0
   uint32_t mFlags;       // +0x4
-  XfOps_s005f_5f20 mTransform;   // +0x8
+  cSPTransform mTransform;   // +0x8
   int mRefCount;         // +0x40
   char pad44[0x90 - 0x44];
-  void* mpProperties;    // +0x90
+  cPropertyList* mpProperties;    // +0x90
   void AddRef() { mRefCount++; }
   void Release();
 };
@@ -3194,22 +3204,62 @@ class cSwatch3DView_s005f_5f20 { public:
 };
 }
 namespace SP {
-struct XfVec_s005f_5f20 {
-  XfOps_s005f_5f20* mpBegin;
-  XfOps_s005f_5f20* mpEnd;
-  XfOps_s005f_5f20* mpCapacity;
+struct XfVec_s005f_5f20 {  // eastl::vector<cSPTransform>
+  cSPTransform* mpBegin;
+  cSPTransform* mpEnd;
+  cSPTransform* mpCapacity;
+  void push_back(const cSPTransform& value) {
+    if (mpEnd < mpCapacity) {
+      cSPTransform* const slot = mpEnd++;
+      if (slot)
+        new (slot) cSPTransform(value);
+    } else
+      ((Record56Vector*)this)->DoInsertValue(mpEnd, value);
+  }
 };
-struct ModelPtrVec {
-  cMWModel_s005f_5f20** mpBegin;
-  cMWModel_s005f_5f20** mpEnd;
-  cMWModel_s005f_5f20** mpCapacity;
+struct ModelPtrVec {  // eastl::vector<EA::AutoRefCount<SP::cMWModel> >
+  typedef AutoRefCount_s005f_5f20<cMWModel_s005f_5f20> ModelRef;
+  ModelRef* mpBegin;
+  ModelRef* mpEnd;
+  ModelRef* mpCapacity;
+  int size() const { return (int)(mpEnd - mpBegin); }
+  ModelRef& operator[](int i) { return mpBegin[i]; }
+  void DoDestroyValues(ModelRef* first, ModelRef* last);        // 0x005f3680
+  void DoInsertValue(ModelRef* position, const ModelRef& value) {
+    ((CountedPtrVector*)this)->DoInsertValue((Counted**)position, (Counted**)&value);
+  }
+  ModelRef* erase(ModelRef* first, ModelRef* last);
+  void clear() { erase(mpBegin, mpEnd); }
+  void push_back(const ModelRef& value) {
+    if (mpEnd < mpCapacity)
+      ::new(mpEnd++) ModelRef(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
 };
 }
 namespace SP {
-struct KeyVec_s005f_5f20 {
+struct KeyVec_s005f_5f20 {  // eastl::vector<EA::ResourceMan::Key>
   Key_s005f_5f20* mpBegin;
   Key_s005f_5f20* mpEnd;
   Key_s005f_5f20* mpCapacity;
+  int size() const { return (int)(mpEnd - mpBegin); }
+  Key_s005f_5f20& operator[](int i) { return mpBegin[i]; }
+  static Key_s005f_5f20* CopyKeys(Key_s005f_5f20* first, Key_s005f_5f20* last, Key_s005f_5f20* result) {  // eastl::copy
+    for (; first != last; ++first, ++result)
+      *result = *first;
+    return result;
+  }
+  static void DoDestroyValues(Key_s005f_5f20* first, Key_s005f_5f20* last) {
+    for (; first != last; ++first)
+      first->~Key_s005f_5f20();
+  }
+  Key_s005f_5f20* erase(Key_s005f_5f20* first, Key_s005f_5f20* last) {
+    DoDestroyValues(CopyKeys(last, mpEnd, first), mpEnd);
+    mpEnd -= (last - first);
+    return first;
+  }
+  void clear() { erase(mpBegin, mpEnd); }
 };
 }
 namespace SP {
@@ -3297,12 +3347,12 @@ class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTem
   float mTargetWindowAlpha;               // +0xc0
   float mCurrentWindowAlpha;              // +0xc4
   uint32_t padc8;
-  const wchar_t* mWindowMaterial;         // +0xcc
+  uint32_t mWindowMaterial;         // +0xcc
   uint32_t padd0;
   const wchar_t* mWindowMaterialParams;   // +0xd4
   float mTargetModelAlpha;                // +0xd8
   float mCurrentModelAlpha;               // +0xdc
-  const wchar_t* mMaterial;               // +0xe0
+  uint32_t mMaterial;               // +0xe0
   const wchar_t* mMaterialParams;         // +0xe4
   bool mLoadModelOnDemand;                // +0xe8
   bool mNeverLoadModel;                   // +0xe9
@@ -3418,6 +3468,14 @@ namespace SP {
 extern "C" void* copy_refs_005f4e10(void* a, void* b, void* c) throw(...);              // 0x005f4e10
 }
 namespace SP {
+inline ModelPtrVec::ModelRef* ModelPtrVec::erase(ModelRef* first, ModelRef* last) {
+  ModelRef* const position = (ModelRef*)copy_refs_005f4e10(last, mpEnd, first);
+  DoDestroyValues(position, mpEnd);
+  mpEnd -= (last - first);
+  return first;
+}
+}
+namespace SP {
 extern "C" void* FUN_00572790(void* a) throw(...);                                // 0x00572790
 }
 namespace SP {
@@ -3437,13 +3495,6 @@ void  ComposeTransforms(void* a, const void* b);            // 0x0040ccb0
 }
 namespace SP {
 struct SwatchMatrix3 { float m[9]; void Assign(const void* src); };  // 0x0041cb40
-struct XfData_s005f_5f20 {   // cSPTransform fields (0x38 bytes)
-  uint16_t mFlags;
-  uint16_t mCount;
-  float mTranslation[3];
-  float mScale;
-  SwatchMatrix3 mRotation;
-};
 }
 namespace SP {
 struct ThisCallExterns {
@@ -4790,34 +4841,33 @@ cISPCreatureAnimWorld* cSwatch3DView_s005f_36d0::AddCreature(uint32_t modelID, v
 
 // @ 0x005f3b20
 namespace SP {
-void cSPSwatch_s005f_36d0::InitInternal(IWindow_s005f_36d0* base, IWindow_s005f_36d0* modelWindow, uint32_t a3, uint32_t a4, bool b5, bool b6, uint32_t a7, uint32_t a8)
+void cSPSwatch_s005f_36d0::InitInternal(IWindow_s005f_36d0* baseWindow, IWindow_s005f_36d0* modelWindow,
+                                        int autoUpdateViewer, bool ignoreFocusChange, bool forceRotation,
+                                        uint32_t lod, char useCustomRenderer, char createCamera)
 {
-  mIgnoreFocusChange = b5;
-  mForceRotation = b6;
-  mLOD = a7;
-  mBaseWindow = base;
-  if (mBaseWindow)
-    mBaseWindow->AddWinProc(this);
+  mIgnoreFocusChange = ignoreFocusChange;
+  mForceRotation = forceRotation;
+  mLOD = lod;
+  mBaseWindow = baseWindow;
+  mBaseWindow->AddWinProc(this);
   mModelWindow = modelWindow;
-  EA::Messaging::Server* server = SP::MessageServer();
+  EA::Messaging::Server* const server = SP::MessageServer();
   if (server)
-    server->AddHandler((EA::Messaging::IHandler*)((char*)this + 0xc), 0x695e243);
-  m3DView.Init(mModelWindow, a4, a3, a8);
-  mUseStaticEffects = (a3 == 0);
-  RectT_s005f_36d0 area = mBaseWindow->GetRealArea();
-  mOriginalWindowArea = area;
-  mWindowMaterial = kSwatchMaterialNormal;
-  *(const wchar_t**)((char*)this + 0xc8) = kSwatchMaterialNormal;
-  *(const wchar_t**)((char*)this + 0xd0) = mMaterialParams;
-  *(const wchar_t**)((char*)this + 0xd4) = mMaterialParams;
+    server->AddHandler((EA::Messaging::IHandler*)(EA::Messaging::IHandler_s005f_36d0*)this, 0x695e243);
+  ((SW::cSwatch3DView*)&m3DView)->Init((SW::IRefObj*)mModelWindow.mpObject, autoUpdateViewer, useCustomRenderer, createCamera);
+  mUseStaticEffects = !useCustomRenderer;
+  mOriginalWindowArea = mBaseWindow->GetRealArea();
+  mPreviousWindowMaterial = mWindowMaterial = kSwatchMaterialNormal;
+  mWindowMaterialParams = mPreviousWindowMaterialParams = mMaterialParams;
   mTargetModelAlpha = 0.0f;
   mCurrentModelAlpha = 0.0f;
   mCamera = 0xff4641e7;
-  RectT_s005f_36d0 winArea = mModelWindow->GetRealArea();
-  Point2D center = mModelWindow->GlobalToLocal(
-      Point2D((winArea.right - winArea.left) * 0.5f, (winArea.bottom - winArea.top) * 0.5f));
+  IWindow_s005f_36d0* const window = mModelWindow;
+  const RectT_s005f_36d0 area = window->GetRealArea();
+  const Point2D center =
+      window->GlobalToLocal(Point2D((area.right - area.left) * 0.5f, (area.bottom - area.top) * 0.5f));
   mTargetViewportCenter = center;
-  mActualViewportCenter = center;
+  mActualViewportCenter = mTargetViewportCenter;
   mActualAngle = mTargetAngle;
   mActualViewportScale = mTargetViewportScale;
 }
@@ -5669,57 +5719,22 @@ void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
 namespace SP {
 void cSPSwatch_s005f_5f20::InitAdditionalModels()
 {
-  ModelPtrVec* models = &mAdditionalModels;
-  uint32_t count = (uint32_t)(models->mpEnd - models->mpBegin);
-  for (uint32_t i = 0; i < count; i++)
-    m3DView.RemoveModel(models->mpBegin[i]);
+  const uint32_t numModels = mAdditionalModels.size();
+  for (uint32_t i = 0; i < numModels; i++)
+    m3DView.RemoveModel(mAdditionalModels[i]);
+  mAdditionalModels.clear();
 
-  cMWModel_s005f_5f20** first = models->mpBegin;
-  cMWModel_s005f_5f20** last = models->mpEnd;
-  cMWModel_s005f_5f20** res = (cMWModel_s005f_5f20**)copy_refs_005f4e10(last, last, first);
-  ((ThisCallExterns*)models)->FUN_005f3680(res, models->mpEnd);
-  models->mpEnd -= (uint32_t)(last - first);
-
-  KeyVec_s005f_5f20* keys = &mAdditionalModelKeys;
-  uint32_t n = (uint32_t)(keys->mpEnd - keys->mpBegin);
-  if (n != 0) {
-    for (uint32_t i = 0; i < (uint32_t)(keys->mpEnd - keys->mpBegin); i++) {
-      Key_s005f_5f20* e = keys->mpBegin + i;
-      if (e->mInstance == 0)
-        continue;
-      cMWModel_s005f_5f20* m = m3DView.AddModel(e->mInstance, e->mGroup);
-      if (m == 0)
-        continue;
-      ++m->mRefCount;
-      if (models->mpEnd < models->mpCapacity) {
-        cMWModel_s005f_5f20** slot = models->mpEnd;
-        models->mpEnd = models->mpEnd + 1;
-        if (slot) {
-          *slot = m;
-          ++m->mRefCount;
-        }
-      } else {
-        ((CountedPtrVector*)models)->DoInsertValue((Counted**)models->mpEnd, (Counted**)&m);
-      }
-      if (m) {
-        if (m->mRefCount > 1)
-          --m->mRefCount;
-        else
-          ((void(__thiscall*)(void*, int))((*(void***)m)[0x170 / 4]))(
-              m, (m->mFlags >> 31) & 1);
+  if (mAdditionalModelKeys.size() != 0) {
+    for (uint32_t i = 0; i < (uint32_t)mAdditionalModelKeys.size(); i++) {
+      if (mAdditionalModelKeys[i].mInstance != 0) {
+        AutoRefCount_s005f_5f20<cMWModel_s005f_5f20> model(
+            m3DView.AddModel(mAdditionalModelKeys[i].mInstance, mAdditionalModelKeys[i].mGroup));
+        if (model)
+          mAdditionalModels.push_back(model);
       }
     }
   }
-
-  // keys.clear() : eastl::vector::erase(begin(), end())
-  {
-    Key_s005f_5f20* kfirst = keys->mpBegin;
-    Key_s005f_5f20* klast = keys->mpEnd;
-    Key_s005f_5f20* d = kfirst;
-    for (Key_s005f_5f20* p = klast; p != klast; ++p, ++d)
-      *d = *p;
-    keys->mpEnd -= (uint32_t)(klast - kfirst);
-  }
+  mAdditionalModelKeys.clear();
 }
 }  // namespace SP
 
@@ -5727,90 +5742,39 @@ void cSPSwatch_s005f_5f20::InitAdditionalModels()
 namespace SP {
 void cSPSwatch_s005f_5f20::InitStaticEffects()
 {
-  char* const s = (char*)this;
   if (!mUseStaticEffects)
     return;
-  cMWModel_s005f_5f20* model = mModel.mpObject;
-  if (model == 0)
-    return;
-  void* list = model->mpProperties;
-  if (list == 0)
-    return;
-  void** vt = *(void***)list;
-  if (!((bool(__thiscall*)(void*, uint32_t))vt[0x1c / 4])(list, 0x2a907b6))
-    return;
-  model = mModel.mpObject;
-  vt = *(void***)model->mpProperties;
-  if (!((bool(__thiscall*)(void*, uint32_t))vt[0x1c / 4])(
-          model->mpProperties, 0x4ff954a))
-    return;
+  if (mModel && mModel->mpProperties && mModel->mpProperties->HasProperty(0x2a907b6)
+      && mModel->mpProperties->HasProperty(0x4ff954a)) {
+    int numTransforms = 0;
+    cSPTransform* transforms;
+    FUN_006a0c30(mModel->mpProperties, 0x2a907b6, &numTransforms, &transforms);
+    int numKeys = 0;
+    Key_s005f_5f20* keys;
+    FUN_006a0ae0(mModel->mpProperties, 0x4ff954a, &numKeys, &keys);
 
-  void* list2 = mModel.mpObject->mpProperties;
-  uint32_t cnt = 0;
-  void* tr;
-  FUN_006a0c30(list2, 0x2a907b6, &cnt, &tr);
-  uint32_t cnt2 = 0;
-  void* tr2;
-  FUN_006a0ae0(list2, 0x4ff954a, &cnt2, &tr2);
+    const int numEffects = mStaticEffects.size();
+    for (int i = 0; i < numEffects; i++)
+      m3DView.RemoveModel(mStaticEffects[i]);
+    ((ThisCallExterns*)&mStaticEffects)->FUN_005f5970();
+    ((ThisCallExterns*)&mStaticEffectsTransforms)->FUN_005f5930();
 
-  int n = mStaticEffects.mpEnd - mStaticEffects.mpBegin;
-  for (int i = 0; i < n; i++)
-    m3DView.RemoveModel(mStaticEffects.mpBegin[i]);
-
-  ((ThisCallExterns*)&mStaticEffects)->FUN_005f5970();
-  ((ThisCallExterns*)&mStaticEffectsTransforms)->FUN_005f5930();
-
-  uint32_t total = *(uint32_t*)&tr;
-  for (uint32_t i = 0; i < total; i++) {
-    char* e = (char*)tr + i * 0xc;
-    if (*(void**)e == 0)
-      continue;
-    SwatchMatrix3 basis;
-    ((RealMat33*)&basis)->Assign(*(const RealMat33*)0x15f1e14);
-    cMWModel_s005f_5f20* m = m3DView.AddModel(*(uint32_t*)e, *(int*)(e + 8));
-    if (m)
-      ++m->mRefCount;
-    char* trs = (char*)tr2 + i * 0x38;
-    SwatchMatrix3 rot;
-    ((RealMat33*)&rot)->Assign(*(const RealMat33*)(trs + 0x14));
-    SwatchMatrix3 local;
-    local = rot;
-    MatrixFromQuaternion(&local, (void*)(s + 0x30));
-    float w = *(float*)(e + 0x10);
-    for (int k = 0; k < 9; k++)
-      basis.m[k] = local.m[k];
-    basis.m[0] = w;
-    basis.m[5] = 6;
-    basis.m[6] = 3;
-    FUN_00537dc0((char*)s + 0x24, (const void*)&basis);
-    ComposeTransforms((char*)s + 0x24, (const void*)&local);
-    ModelPtrVec* vec = &mStaticEffects;
-    if (vec->mpEnd < vec->mpCapacity) {
-      cMWModel_s005f_5f20** slot = vec->mpEnd;
-      vec->mpEnd = vec->mpEnd + 1;
-      if (slot) {
-        *slot = m;
-        if (m)
-          ++m->mRefCount;
+    for (int i = 0; i < numTransforms; i++) {
+      if (keys[i].mInstance != 0) {
+        cSPTransform offset;
+        offset.mFlags = 0;  // cleared again after the constructor's matrix call, so cl folds the flags set below
+        offset.mModificationCount = 0;
+        AutoRefCount_s005f_5f20<cMWModel_s005f_5f20> effect(m3DView.AddModel(keys[i].mInstance, keys[i].mGroup));
+        offset.SetTranslation(transforms[i].mTranslation);
+        cSPMatrix3 rotation(static_cast<const RealMat33&>(transforms[i].mRotation));
+        OrthonormalizeMatrix(rotation);
+        offset.SetRotation(rotation);
+        offset.SetScale(transforms[i].mScale);
+        effect->mTransform = mModel->mTransform;
+        ((XForm2*)&effect->mTransform)->ComposeTransforms(offset);
+        mStaticEffects.push_back(effect);
+        mStaticEffectsTransforms.push_back(offset);
       }
-    } else {
-      ((CountedPtrVector*)vec)->DoInsertValue((Counted**)vec->mpEnd, (Counted**)&m);
-    }
-    ModelPtrVec* tvec = (ModelPtrVec*)&mStaticEffectsTransforms;
-    if (tvec->mpEnd < tvec->mpCapacity) {
-      char* slot = (char*)tvec->mpEnd;
-      tvec->mpEnd = tvec->mpEnd + 1;
-      if (slot)
-        FUN_0040ce80(slot, &local);
-    } else {
-      ((ThisCallExterns*)tvec)->DoInsertValue(tvec->mpEnd, &local);
-    }
-    if (m) {
-      if (m->mRefCount > 1)
-        --m->mRefCount;
-      else
-        ((void(__thiscall*)(void*, int))((*(void***)m)[0x170 / 4]))(
-            m, (m->mFlags >> 31) & 1);
     }
   }
 }
@@ -9185,6 +9149,9 @@ template <class T> void SP::ModelVec_s005f_6b40<T>::DoDestroyValues(T* first, T*
   SameObject<SwatchModelVector>(this)->DoDestroyValues(SameObject<SwatchModelRef>(first), SameObject<SwatchModelRef>(last));
 }
 
+inline void SP::ModelPtrVec::DoDestroyValues(ModelRef* first, ModelRef* last) {
+  SameObject<SwatchModelVector>(this)->DoDestroyValues(SameObject<SwatchModelRef>(first), SameObject<SwatchModelRef>(last));
+}
 inline void SP::ThisCallExterns::FUN_005f3cf0() { SameObject<SP::cSPSwatch_s005f_36d0>(this)->FrameModel(); }
 inline void SP::ThisCallExterns::FUN_005f40b0() { SameObject<SP::cSPSwatch_s005f_36d0>(this)->UpdateBakingTransform(); }
 inline void SP::ThisCallExterns::FUN_005f5080() { SameObject<SP::cSPSwatch_s005f_5080>(this)->SetDefaultDeforms(); }

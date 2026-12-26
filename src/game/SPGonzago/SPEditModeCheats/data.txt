@@ -1,0 +1,2 @@
+0169d620 gDefaultMarkerPosition
+0169d62c gDefaultMarkerOrientation

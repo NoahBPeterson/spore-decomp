@@ -1179,6 +1179,7 @@ struct saStreamWrapper {
     void* mpStream;                     // +0x04
 
     saStreamWrapper() {}
+    saStreamWrapper(void* p) : mpStream(p) { ((saStream*)mpStream)->Stream04(); }
     ~saStreamWrapper() { if (mpStream) ((saStream*)mpStream)->Stream08(); }
 };
 struct saRBNode {
@@ -1197,12 +1198,12 @@ struct saRBTree {                       // eastl::rbtree anchor
 };
 // RBTreeIncrement (0x00921580) is declared above.
 // RBTreeErase (0x00921880) is eastl::RBTreeErase, declared above.
-bool      __cdecl saHasPreloadedAnimation(const char* pName);           // 0x009a37a0
+int       __cdecl saHasPreloadedAnimation(const char* pName);           // 0x009a37a0
 struct saStreamWrapper;
 void*   __cdecl ReadAnimationStaticDataFromStreamWrapper(saStreamWrapper* s, const char* name, unsigned int instanceId);   // 0x0099ed90
 
 struct saAnimTree {
-    saAnimStaticData** FindSlot(const char* pName);                     // 0x009a4310 (ret 4)
+    saAnimStaticData** FindSlot(const char* const& name);                   // 0x009a4310 (ret 4)
 };
 struct saWorld {
     virtual int32_t AddRef();           // vt[0]
@@ -9371,51 +9372,91 @@ saAnimResource::saAnimResource()
     mField84 = 0;
 }
 
+__forceinline void AssignStaticData_s00a0_ba70(saAnimStaticData** ppSlot, saAnimStaticData* pData)
+{
+    if (pData != *ppSlot) {
+        saAnimStaticData* const pOld = *ppSlot;
+        if (pData)
+            ((S_0099c660*)pData)->f();
+        *ppSlot = pData;
+        if (pOld)
+            pOld->Release();
+    }
+}
+__forceinline bool IsJobDone_s00a0_ba70(SP::cJob* pJob)
+{
+    const int status = pJob->GetStatus();
+    return status >= 7 && status <= 8;
+}
+// eastl::map iterator over the pending loads
+struct AsyncLoadIterator_s00a0_ba70 {
+    saRBNode* mpNode;
+    explicit AsyncLoadIterator_s00a0_ba70(saRBNode* pNode) : mpNode(pNode) {}
+    AsyncLoadIterator_s00a0_ba70& operator++()
+    {
+        mpNode = (saRBNode*)RBTreeIncrement((RBNode*)mpNode);
+        return *this;
+    }
+    saRBNode* operator->() const { return mpNode; }
+    bool operator!=(const AsyncLoadIterator_s00a0_ba70& other) const { return mpNode != other.mpNode; }
+};
+// The eastl::map at saAnimManager+0x34: compare object, anchor, size
+struct AsyncLoadMap_s00a0_ba70 {
+    typedef AsyncLoadIterator_s00a0_ba70 iterator;
+    uint32_t mCompare;                  // +0x00
+    saRBTree mAnchor;                   // +0x04
+    int32_t  mnSize;                    // +0x14
+
+    iterator begin() { return iterator(mAnchor.mpFirst); }
+    iterator end() { return iterator((saRBNode*)&mAnchor); }
+    __forceinline void FreeNode(saRBNode* pNode)
+    {
+        if (pNode->mpJob)
+            ((SP::cJob*)pNode->mpJob)->Release();
+        operator delete[](pNode);
+    }
+    __forceinline iterator erase(iterator position)
+    {
+        const iterator iErase(position);
+        --mnSize;
+        ++position;
+        eastl::RBTreeErase((eastl::rbtree_node_base*)iErase.mpNode, (eastl::rbtree_node_base*)&mAnchor);
+        FreeNode(iErase.mpNode);
+        return position;
+    }
+};
+__forceinline AsyncLoadMap_s00a0_ba70& AsyncLoads_s00a0_ba70(saAnimManager* pManager)
+{
+    return *(AsyncLoadMap_s00a0_ba70*)((char*)pManager + 0x34);
+}
+
 // @ 0x00a0ba70
 void saAnimManager::UpdateAnimationPreloads()
 {
-    saRBNode* pNode = mAsyncLoads.mpFirst;
-    while (pNode != (saRBNode*)&mAsyncLoads)
+    AsyncLoadMap_s00a0_ba70::iterator it = AsyncLoads_s00a0_ba70(this).begin();
+    while (it != AsyncLoads_s00a0_ba70(this).end())
     {
-        if (pNode->mpJob && (uint32_t)(((SP::cJob*)pNode->mpJob)->GetStatus() - 7) <= 1)
+        if ((!it->mpJob || IsJobDone_s00a0_ba70((SP::cJob*)it->mpJob)) && it->mpJob)
         {
-            pNode->mpJob->Wait();
-            saJob* pJob = pNode->mpJob;
-            if (pJob->mpStream && !saHasPreloadedAnimation(pNode->mpName))
+            it->mpJob->Wait();
+            saStream* pStream = (saStream*)it->mpJob->mpStream;
+            if (pStream)
             {
-                saStream* pStream = (saStream*)pJob->mpStream;
-                saStreamWrapper wrapper;
-                wrapper.mpStream = pStream;
-                pStream->Stream04();
-
-                char fileName[0x100];
-                fileName[0] = 0;
-                memset(fileName, 0, 0xff);
-
-                saAnimStaticData* pData =
-                    (saAnimStaticData*)ReadAnimationStaticDataFromStreamWrapper((saStreamWrapper*)&wrapper, (const char*)fileName, (unsigned int)pNode->mpName);
-                saAnimStaticData** ppSlot = ((saAnimTree*)g_x166c058.f0)->FindSlot(pNode->mpName);
-                saAnimStaticData* pOld = *ppSlot;
-                if (pData != pOld)
+                if (!saHasPreloadedAnimation(it->mpName))
                 {
-                    if (pData) ((S_0099c660*)pData)->f();
-                    *ppSlot = pData;
-                    if (pOld) pOld->Release();
+                    saStreamWrapper wrapper(pStream);
+                    char fileName[0x100] = { 0 };
+                    saAnimStaticData* pData =
+                        (saAnimStaticData*)ReadAnimationStaticDataFromStreamWrapper(&wrapper, fileName, (unsigned int)it->mpName);
+                    AssignStaticData_s00a0_ba70(((saAnimTree*)g_x166c058.f0)->FindSlot(it->mpName), pData);
+                    if (pData)
+                        g_saAnimBytes += pData->mByteCount;
                 }
-                if (pData)
-                    g_saAnimBytes += pData->mByteCount;
-
-                --mPendingLoads;
-                saRBNode* pNext = (saRBNode*)RBTreeIncrement((RBNode*)(pNode));
-                eastl::RBTreeErase((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)&mAsyncLoads);
-                if (pNode->mpJob)
-                    ((SP::cJob*)pNode->mpJob)->Release();
-                operator delete[](pNode);
-                pNode = pNext;
+                it = AsyncLoads_s00a0_ba70(this).erase(it);
                 continue;
             }
         }
-        pNode = (saRBNode*)RBTreeIncrement((RBNode*)(pNode));
+        ++it;
     }
 }
 

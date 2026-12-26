@@ -1116,9 +1116,7 @@ struct IRenderable {
     PAD_VIRT(0);
     u32 mFlags;                                         // +0x04
     u32 pad08[0x11];                                    // +0x08
-    float mPos4c;                                       // +0x4c
-    float mPos50;                                       // +0x50
-    float mPos54;                                       // +0x54
+    Vector3 mPosition;                                  // +0x4c
 };
 struct IRenderableBits {
     PAD_VIRT(0);
@@ -2039,31 +2037,31 @@ void cCityWallsView_s00e8_7cf0::HandleSimulationUpdate(void* a, void* b)
     if (r) {
         Vector3 v;
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            cCivilization* civ = ((cCivilization*)((SP::cCity*)mpCity->mpInfo)->GetCivilization());
+            SP::cCity* home = (SP::cCity*)mpCity->mpInfo;
+            cCivilization* civ = (cCivilization*)home->GetCivilization();
             v = civ->mPos;
         } else {
+            cCity_s00e8_7cf0* city = mpCity;
             Vector3 pos;
-            Vector3* q = mpCity->GetPosition(&pos);
+            Vector3* q = city->GetPosition(&pos);
             v = *q;
         }
         if (v.x != mLastPos.x || v.y != mLastPos.y || v.z != mLastPos.z) {
             mLastPos = v;
             IRenderable* r2 = (IRenderable*)((IViewVtbl*)this)->GetVisible();
             if (r2) {
-                r2->mPos4c = v.x;
-                r2->mPos50 = v.y;
-                r2->mPos54 = v.z;
-                cCityVisual* vis = &mpCity->mpInfo->mVisual;
-                if (vis->IsFlagged())
+                r2->mPosition = v;
+                cCityInfo* info = mpCity->mpInfo;
+                if (info->mVisual.IsFlagged())
                     r2->mFlags &= ~0x800u;
                 else
                     r2->mFlags |= 0x800;
             }
         }
-        u32 bit = (r->mFlags >> 0xe) & 1;
+        bool bit = (r->mFlags >> 0xe) & 1;
         if (bit && !mbFlag3a)
             ((IGonzagoWorld*)SP::GonzagoModelWorld())->SpawnEffect(r, 0x40969046, 0, 0.0f, 0);
-        mbFlag3a = bit != 0;
+        mbFlag3a = bit;
     }
 
     bool flagged = (mpCity->mpInfo->mVisual.mFlags & 0x800) == 0x800;

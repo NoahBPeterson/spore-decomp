@@ -14,6 +14,10 @@
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Window.h"
 #include "SP/cITerrainSphere.h"
+#include "SP/cTerrainSphere.h"
+#include "SP/cTerrainMapSet.h"
+#include "SP/cCubeMapCoord.h"
+#include "SP/tCubeMapFace.h"
 #include "SP/cPlanetModel.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cGameNounManager.h"
@@ -2004,15 +2008,8 @@ extern "C" int g_016a20a4 = 0;
 struct C_00f48aa0_s00e0_c820 { int FUN_00f48aa0(); };      // 0x00f48aa0 (thiscall view)
 extern "C" int __cdecl FUN_00e0c820(int a4, int a8, float a12, float a16, int a20, float a24, int a28);
 
-struct il2c_vc0_s00e0_cba0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(); };
-extern "C" int g_015a4cc0;
-extern "C" int g_015a4cc4;
-extern "C" unsigned char g_016a2ca4[4] = {0};
-extern "C" int g_016a38a8 = 0;
-extern "C" int g_016a38ac = 0;
-extern "C" int g_016a38b0 = 0;
-extern "C" int g_016a38b4 = 0;
-extern "C" int __cdecl FUN_00e0cba0(int a4, float a8, float a12, int a16, float a20);
+struct cSPVector3;
+void UpdateSpaceMiniMapTexture(SP::cTerrainMapSet* pMapSet, unsigned char* pTexels, int nFirstRow, int nRows, const cSPVector3& vCenter);   // 0x00e0cba0
 
 struct il2c_vc0_s00e0_ea40 { virtual void s0(); };
 struct il2c_vc1_s00e0_ea40 { virtual void s0(); virtual void s1(); };
@@ -3242,276 +3239,83 @@ extern "C" int __cdecl FUN_00e0c820(int a4, int a8, float a12, float a16, int a2
     return t1036;
 }
 
-// @ 0x00e0cba0
-extern "C" int __cdecl FUN_00e0cba0(int a4, float a8, float a12, int a16, float a20)
+// The planet's height map as the space minimap reads it: one 16 bit height per texel, face after face.
+struct cSpaceMapHeights : public SP::cTerrainMapBase {
+    unsigned short* mpHeights;                                   // +0x10
+};
+
+// Angles are counted in 256ths of a turn; the table goes on past one turn so that sines and cosines share it.
+float sSpaceMapSin[768];                                  // 0x016a2ca8
+float* spSpaceMapLonSin = sSpaceMapSin;                   // 0x015a4cc0
+float* spSpaceMapLatSin = sSpaceMapSin + 128;             // 0x015a4cc4: rows start half a turn on
+
+static __forceinline SP::cCubeMapCoord DirectionToCubeMap(const cSPVector3& v)
 {
-    int t1000;
-    unsigned char t1;
-    int t1001;
-    int t1002;
-    unsigned char t3;
-    int t1003;
-    int t1004;
-    int t1005;
-    float t1007;
-    float t1008;
-    float v_l44;
-    int t1009;
-    double t6;
-    int t1013;
-    double t8;
-    float t1019;
-    float t1020;
-    float t1021;
-    float t1022;
-    int t1023;
-    float t1024;
-    float t1025;
-    int t1026;
-    int t1027;
-    int t1028;
-    int t1032;
-    int t1034;
-    int t1037;
-    int t1038;
-    int t1039;
-    int t1040;
-    int t1041;
-    int v_l20;
-    int t1042;
-    int t32;
-    int t1044;
-    int t31;
-    float t1045;
-    float t1046;
-    float t1048;
-    int t1049;
-    float t1050;
-    float t1051;
-    float v_l40;
-    float v_l4;
-    int t1052;
-    double t13;
-    double t17;
-    float v_l32;
-    int t1053;
-    int t1054;
-    float t1055;
-    float v_l8;
-    double t21;
-    double t22;
-    float v_l36;
-    float t1056;
-    float t1057;
-    float t1058;
-    float t1059;
-    float t1060;
-    float t1061;
-    float t1062;
-    float t1063;
-    float t1064;
-    int t1065;
-    float t1066;
-    float t1067;
-    float t1068;
-    float t1069;
-    float t1070;
-    float t1071;
-    float t1072;
-    float t1073;
-    float t1074;
-    float t1075;
-    float t1076;
-    float t1077;
-    float t1078;
-    float t1079;
-    float t1080;
-    float t1081;
-    float t1082;
-    float v_l28;
-    int t1083;
-    float t1084;
-    int t1085;
-    float v_l24;
-    int t1086;
-    int t1087;
-    int t1088;
-    int t1089;
-    int t1090;
-    int t1091;
-    t1000 = g_016a38b4;
-    t1 = (unsigned char)((unsigned char)(t1000) & (unsigned char)1);
-    if (t1 == (unsigned char)0) {
-        t1001 = g_015a4cc4;
-        t1000 = (int)(t1000 | (int)1);
-        t1002 = (int)(t1001 + (int)256);
-        g_016a38b4 = t1000;
-        g_016a38b0 = t1002;
-    }
-    t3 = (unsigned char)((unsigned char)(t1000) & (unsigned char)2);
-    if (t3 == (unsigned char)0) {
-        t1003 = g_015a4cc0;
-        t1004 = (int)(t1000 | (int)2);
-        t1005 = (int)(t1003 + (int)256);
-        g_016a38b4 = t1004;
-        g_016a38ac = t1005;
-    }
-    if (g_016a38a8 == (int)0) {
-        t1007 = (float)((float)0);
-        t1008 = (float)((float)(0.024543693f));
-        g_016a38a8 = (int)((int)1);
-        v_l44 = (float)(t1007);
-        t1009 = (int)((int)0);
-        do {
-            t1009 = (int)(t1009 + (int)4);
-            t6 = (double)sin((double)(v_l44));
-            t1007 = (float)(t1007 + t1008);
-            v_l44 = (float)(t1007);
-            *(float*)((char*)(t1009) + (int)g_016a2ca4) = (float)(t6);
-        } while ((unsigned int)(t1009) < (unsigned int)3072);
-    }
-    t1013 = (int)((int)(*(int*)&a20));
-    t8 = (double)acos((double)(*(float*)((char*)(t1013) + 4)));
-    *(float*)&(a20) = (float)(t8);
-    t1019 = (float)(*(float*)((char*)(t1013)));
-    t1020 = (float)g_16a2024;
-    if (t1019 > (float)(0.0f)) {
-        t1021 = (float)(t1020);
-        t1022 = (float)(t1021 - (float)(a20));
+    const float x = v.x;
+    const float y = v.y;
+    const float z = v.z;
+    SP::cCubeMapCoord coord;
+    const float ax = fabsf(x);
+    const float ay = fabsf(y);
+    const float az = fabsf(z);
+    if (az >= ax && az >= ay) {
+        coord.mU = (x / z + 1.0f) * 0.5f;
+        coord.mV = (y / az + 1.0f) * 0.5f;
+        coord.mFace = (z >= 0.0f) ? SP::kFace_PZ : SP::kFace_NZ;
+    } else if (ay >= ax) {
+        coord.mU = (z / y + 1.0f) * 0.5f;
+        coord.mV = (x / ay + 1.0f) * 0.5f;
+        coord.mFace = (y >= 0.0f) ? SP::kFace_PY : SP::kFace_NY;
     } else {
-        t1022 = (float)((float)(a20));
+        coord.mU = (y / x + 1.0f) * 0.5f;
+        coord.mV = (z / ax + 1.0f) * 0.5f;
+        coord.mFace = (x >= 0.0f) ? SP::kFace_PX : SP::kFace_NX;
     }
-    t1023 = (int)((int)(*(int*)&a8));
-    t1024 = (float)(t1022 / t1020);
-    t1025 = (float)(t1024 * (float)(256.0f));
-    t1026 = (int)(t1025);
-    *(int*)&(v_l44) = t1026;
-    t1027 = (int)(t1026 + (int)256);
-    t1028 = (int)SP::ActiveTerrainSphere();
-    t1032 = t1028;
-    t1034 = (int)((il2c_vc0_s00e0_cba0*)(t1032))->s3();
-    t1037 = (int)(*(int*)((char*)(t1034) + 8));
-    t1038 = (int)(*(int*)((char*)(t1037) + 16));
-    t1039 = (int)(*(int*)((char*)(t1037) + 8));
-    t1040 = (int)((int)127);
-    t1041 = (int)(t1040 - (int)(*(int*)&a12));
-    v_l20 = t1038;
-    t1042 = t1041;
-    t32 = (int)(t1042 - a16);
-    t1044 = t1041;
-    t31 = t1041;
-    if (t1041 > t32) {
-        t1045 = (float)((float)(1.0f));
-        t1046 = (float)((float)(0.5f));
-        t1048 = (float)((float)0);
-        for (;;) {
-            t1049 = g_015a4cc4;
-            t1050 = (float)(*(float*)((char*)(t1049) + (t1044)*4));
-            t1041 = g_016a38b0;
-            t1051 = (float)(*(float*)((char*)(t1041) + (t1044)*4));
-            v_l40 = (float)(t1050);
-            v_l4 = (float)(t1051);
-            if ((*(int*)&v_l44) < t1027) {
-                t1052 = t1039;
-                t13 = (double)fabs((double)(v_l4));
-                *(int*)&(a20) = t1052;
-                *(float*)&(a8) = (float)(t13);
-                t17 = (double)(((int)(*(int*)&a20)));
-                if (t1052 < (int)0) {
-                    t17 = (double)((((int)(*(int*)&a20)) + (double)((float)(4294967300.0f))));
-                }
-                v_l32 = (float)(t17);
-                do {
-                    t1053 = g_016a38ac;
-                    t1054 = g_015a4cc0;
-                    t1055 = (float)((float)(a8));
-                    v_l8 = (float)(((float)*(float*)((char*)(t1053) + (t1026)*4) * v_l40));
-                    *(float*)&(a20) = (float)((-((float)*(float*)((char*)(t1054) + (t1026)*4) * v_l40)));
-                    t21 = (double)fabs((double)((-((float)*(float*)((char*)(t1054) + (t1026)*4) * v_l40))));
-                    *(float*)&(a12) = (float)(t21);
-                    t22 = (double)fabs((double)(((float)*(float*)((char*)(t1053) + (t1026)*4) * v_l40)));
-                    v_l36 = (float)(t22);
-                    t1056 = (float)(v_l36);
-                    do {
-                        if (t13 >= t21) {
-                            if (t1055 >= t1056) {
-                                t1057 = (float)((float)(a20));
-                                t1058 = (float)(v_l8);
-                                t1059 = (float)(t1057 / t1051);
-                                t1060 = (float)(t1058 / t1055);
-                                t1061 = (float)(t1059 + t1045);
-                                t1062 = (float)(t1060 + t1045);
-                                t1063 = (float)(t1061 * t1046);
-                                t1064 = (float)(t1062 * t1046);
-                                if (t1051 >= t1048) {
-                                    t1065 = (int)((int)0);
-                                    break;
-                                }
-                                t1065 = (int)((int)1);
-                                break;
-                            }
-                        }
-                        if (t1056 >= (float)(a12)) {
-                            t1066 = (float)(v_l8);
-                            t1067 = (float)((float)(a20));
-                            t1068 = (float)(t1051);
-                            t1069 = (float)(t1068 / t1066);
-                            t1070 = (float)(t1067 / t1056);
-                            t1071 = (float)(t1069 + t1045);
-                            t1072 = (float)(t1070 + t1045);
-                            t1063 = (float)(t1071 * t1046);
-                            t1064 = (float)(t1072 * t1046);
-                            if (t1066 >= t1048) {
-                                t1065 = (int)((int)4);
-                            } else {
-                                t1065 = (int)((int)5);
-                            }
-                        } else {
-                            t1073 = (float)((float)(a20));
-                            t1074 = (float)(v_l8);
-                            t1075 = (float)(t1074 / t1073);
-                            t1076 = (float)(t1051);
-                            t1077 = (float)(t1076 / (float)(a12));
-                            t1078 = (float)(t1075 + t1045);
-                            t1079 = (float)(t1077 + t1045);
-                            t1063 = (float)(t1078 * t1046);
-                            t1064 = (float)(t1079 * t1046);
-                            t1065 = (int)((int)2);
-                            if (!(t1073 >= t1048)) {
-                                t1065 = (int)((int)3);
-                            }
-                        }
-                    } while (0);
-                    t1080 = (float)(v_l32);
-                    t1081 = (float)(t1080);
-                    t1082 = (float)(t1081 * t1063);
-                    v_l28 = (float)(t1082);
-                    t1083 = (int)(v_l28);
-                    t1084 = (float)(t1080 * t1064);
-                    t1085 = t1083;
-                    v_l24 = (float)(t1084);
-                    t1086 = (int)(v_l24);
-                    t1087 = (int)(t1065 * t1039);
-                    t1088 = (int)(t1087 + t1086);
-                    t1089 = (int)(t1088 * t1039);
-                    t1090 = (int)(t1089 + t1085);
-                    t1091 = (int)(v_l20);
-                    *(unsigned char*)&(t1041) = (unsigned char)(*(unsigned char*)((char*)(t1091) + (t1090)*2 + 1));
-                    *(unsigned char*)((char*)(t1023)) = (unsigned char)((unsigned char)(t1041));
-                    t1026 = (int)(t1026 + (int)1);
-                    t1023 = (int)(t1023 + (int)1);
-                } while (t1026 < t1027);
-                t1044 = t31;
-            }
-            t1044 = (int)(t1044 - (int)1);
-            t31 = t1044;
-            if (t1044 <= t32) {
-                break;
-            }
-            t1026 = (int)((*(int*)&v_l44));
+    return coord;
+}
+
+// @ 0x00e0cba0
+// Writes nRows rows of the 256 x 128 height texture of the space game minimap, with the longitude of vCenter at the left.
+void UpdateSpaceMiniMapTexture(SP::cTerrainMapSet* pMapSet, unsigned char* pTexels, int nFirstRow, int nRows, const cSPVector3& vCenter)
+{
+    static float* spLatCos = spSpaceMapLatSin + 64;
+    static float* spLonCos = spSpaceMapLonSin + 64;
+    static int sbTableReady = 0;
+    if (!sbTableReady) {
+        sbTableReady = 1;
+        float fAngle = 0.0f;
+        for (unsigned int i = 0; i < 768; ++i) {
+            sSpaceMapSin[i] = sinf(fAngle);
+            fAngle += 0.024543693f;
         }
     }
-    return t1041;
+
+    float fLongitude = acosf(vCenter.y);
+    if (vCenter.x > 0.0f)
+        fLongitude = g_16a2024 - fLongitude;
+    const int nFirstColumn = (int)(fLongitude / g_16a2024 * 256.0f);
+    unsigned char* pTexel = pTexels;
+    const int nEndColumn = nFirstColumn + 256;
+
+    const cSpaceMapHeights* const pMap = (const cSpaceMapHeights*)SP::ActiveTerrainSphere()->GetMapSet()->mMaps[0].mpObject;
+    const unsigned short* const pHeights = pMap->mpHeights;
+    const unsigned int nFaceSize = pMap->mFaceSize;
+
+    const int nTopRow = 127 - nFirstRow;
+    const int nEndRow = nTopRow - nRows;
+    for (int nRow = nTopRow; nRow > nEndRow; --nRow) {
+        const float fRadius = spSpaceMapLatSin[nRow];
+        cSPVector3 v;
+        v.z = spLatCos[nRow];
+        for (int nColumn = nFirstColumn; nColumn < nEndColumn; ++nColumn) {
+            v.y = spLonCos[nColumn] * fRadius;
+            v.x = -(spSpaceMapLonSin[nColumn] * fRadius);
+            const SP::cCubeMapCoord coord = DirectionToCubeMap(v);
+            const int nU = SseTruncToInt((float)nFaceSize * coord.mU);
+            const int nV = SseTruncToInt((float)nFaceSize * coord.mV);
+            *pTexel++ = ((const unsigned char*)&pHeights[(coord.mFace * nFaceSize + nV) * nFaceSize + nU])[1];
+        }
+    }
 }
 
 // @ 0x00e0cea0
@@ -3937,7 +3741,7 @@ void MinimapWin::Update()
                 ((void (__cdecl*)(const float*, const void*, int, int, const float*, float, bool))FUN_00e0c820)((const float*)gs, g_16a40c8, 0, 0x80, m338, m350, (m35c & 3) != 0);
             } else {
                 m358 = 10;
-                ((void (__cdecl*)(const float*, const void*, int, int, const float*))FUN_00e0cba0)((const float*)gs, g_16a40c8, 0, 0x80, m338);
+                UpdateSpaceMiniMapTexture((SP::cTerrainMapSet*)gs, (unsigned char*)g_16a40c8, 0, 0x80, *(const cSPVector3*)m338);
             }
             b364 = 1;
             m35c = 0;
@@ -3963,7 +3767,7 @@ void MinimapWin::Update()
     if (path == kUndecided)
         path = ((g_16a40c0 & 2) == 0) ? kRefresh : kScroll;
     if (path == kScroll) {
-        ((void (__cdecl*)(const float*, const void*, int, int, const float*))FUN_00e0cba0)((const float*)gs, g_16a40c8 + n * g_16a40bc, g_16a40bc, 8, m338);
+        UpdateSpaceMiniMapTexture((SP::cTerrainMapSet*)gs, (unsigned char*)(g_16a40c8 + n * g_16a40bc), g_16a40bc, 8, *(const cSPVector3*)m338);
         g_16a40c0 &= ~2u;
         g_16a40bc = (g_16a40bc + 8) & 0x7f;
         if (g_16a40bc != 0)

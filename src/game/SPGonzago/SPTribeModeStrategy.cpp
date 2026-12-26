@@ -1879,7 +1879,7 @@ void  FUN_00cd7770();                                       // 0x00cd7770  cTrib
 extern unsigned char g_classKey18c6d19;   // 0x018c6d19
 namespace ns_00cdc8b0 { int __cdecl FUN_00cdc8b0(); }
 void  FUN_00cddcf0();                                       // 0x00cddcf0
-void  FUN_00b976f0();                                       // 0x00b976f0
+namespace mig_s00b97280 { void ClearGlobal16(); }           // 0x00b976f0
 struct B00 { virtual void a00() {} };
 struct B01 : B00 { virtual void a01() {} };
 struct B02 : B01 { virtual void a02() {} };
@@ -1943,14 +1943,12 @@ struct cSelf
     void  FUN_00cd7c70(int);                                 // 0x00cd7c70
     void  FUN_01023030(void*, void*);                        // 0x01023030 (destroy range)
     void  FUN_00cd9440(void*, void*);                        // 0x00cd9440
-    void  FUN_00e25bd0(void*, void*);                        // 0x00e25bd0
     void  FUN_00b9c250();                                    // 0x00b9c250
     void  FUN_00cdcf70();                                    // 0x00cdcf70
     void  FUN_00cd9da0();                                    // 0x00cd9da0
     void  FUN_00cdcb10();                                    // 0x00cdcb10 TransitionToSpaceMode
     void  FUN_00cc4fa0();                                    // 0x00cc4fa0
     __forceinline void FUN_00b2a100() { s00b29820::FUN_00b2a100(); }  // 0x00b2a100
-    void FUN_00c77380(int a, void* b) { ((SP::cPlayer_s00c7_7380*)this)->GetFlagValue(a, (int*)b); }                          // 0x00c77380
     void  FUN_00b8c330(int, int, int);                       // 0x00b8c330
     __forceinline uint8_t FUN_00e36e00() { return ((cSelf_s00e3_6e00*)this)->FUN_00e36e00(); }   // 0x00e36e00
     __forceinline uint8_t FUN_00e36dd0() { return ((cSelf_s00e3_6dd0*)this)->FUN_00e36dd0(); }   // 0x00e36dd0
@@ -1964,11 +1962,9 @@ struct cSelf
     void  FUN_00acc700(void*);                               // 0x00acc700
     void  FUN_00b5e9a0(int);                                 // 0x00b5e9a0 Shutdown
     void* FUN_00a16f40();                                    // 0x00a16f40 AsPPTypeParam
-    void  FUN_0061df40(void*);                               // 0x0061df40
 };
 struct cVtV4   : public B00 { virtual void         v4() {}; };                       // +0x04
 struct cVtV10  : public B03 { virtual int          v10() { return 0; }; };            // +0x10
-struct cVtV14  : public B04 { virtual void         v14(int, void*) {}; };             // +0x14
 struct cVtV18  : public B05 { virtual void         v18(int, int) {}; };               // +0x18
 struct cVtV28  : public B09 { virtual int          v28() { return 0; }; };            // +0x28
 struct cVtV2c0 : public B10 { virtual void*        v2c() { return 0; }; };            // +0x2c, 0 args
@@ -2090,7 +2086,7 @@ struct cModeSub : public B07
     uint8_t  m396;                             // +0x396 (cMode+0x3a2)
     uint8_t  m397;                             // +0x397 (cMode+0x3a3)
 
-    void FUN_00cdec80(int msg, int kind);      // 0x00cdec80
+    void PostGameModeTransition(int oldMode, int newMode);   // 0x00cdec80
 };
 struct cModeHdr { uint32_t m00, m04, m08; };
 struct cMode : public B16
@@ -11023,15 +11019,27 @@ tail:
     ((cSelf*)SP::GonzagoSystem())->FUN_00b5e9a0(arg1);
 }
 
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace SP { namespace Pollen {
+struct IRefObject;
+struct RefObject {   // holds the message being sent
+    cMsgObj* mpObject;
+    __declspec(noalias) RefObject(IRefObject* p);   // 0x0061df40
+    __forceinline ~RefObject() { mpObject->v8(); }
+    cMsgObj* operator->() const { return mpObject; }
+};
+} }
+struct cModeMessageServer : B04 { virtual void Send(uint32_t id, cMsgObj* message, int priority) {} };   // +0x14
+
 // @ 0x00cdec80
-void cModeSub::FUN_00cdec80(int msg, int kind)
+void cModeSub::PostGameModeTransition(int oldMode, int newMode)
 {
-    if (vOn20() == kind)
+    if (vOn20() == newMode)
         return;
 
-    vOn44(kind);
+    vOn44(newMode);
 
-    if (kind == 0x1654c02)
+    if (newMode == 0x1654c02)
     {
         ((cVtV98*)SP::EffectsManager())->v98(9, 1);
 
@@ -11046,13 +11054,14 @@ void cModeSub::FUN_00cdec80(int msg, int kind)
             m220 = 1;
         }
 
-        m224 = msg;
+        m224 = oldMode;
         m228 = 0x1654c02;
         m22c = 0;
         m21c = 1;
-        SP::GameTimeManager()->IncPauseGate(0x4bf38a7);
+        SP::cGameTimeManager* time = SP::GameTimeManager();
+        time->IncPauseGate(0x4bf38a7);
 
-        if (msg == 0xdbdba1)
+        if (oldMode == 0xdbdba1)
             ((cSPUITCCCursorStrategy*)m230)->FUN_00ccec20(1);
 
         ((cMode*)((cModeHdr*)this - 1))->FUN_00cde660(0);
@@ -11060,36 +11069,27 @@ void cModeSub::FUN_00cdec80(int msg, int kind)
         return;
     }
 
-    if (msg == 0x1654c02)
+    if (oldMode == 0x1654c02)
     {
-        if (kind == 0xdbdba1 && !m1c && !m1d)
+        if (newMode == 0xdbdba1)
         {
-            void* server = (void*)SP::MessageServer();
-            if (server)
+            if (!m1c && !m1d)
             {
-                cSphereView* sphere = (cSphereView*)((cSelf*)SP::NounManager())->FUN_00f67d90();
-                uint32_t     stamp  = 0;
-                ((cSelf*)sphere)->FUN_00c77380(0x55d6335, &stamp);
+                cModeMessageServer* server = (cModeMessageServer*)SP::MessageServer();
+                if (server)
+                {
+                    SP::cPlayer_s00c7_7380* player = (SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+                    int stamp = 0;
+                    player->GetFlagValue(0x55d6335, &stamp);
 
-                cMsgObj* obj = (cMsgObj*)operator new[](0x40, DAT_013ebc58, 0, 0, 0, 0);
-                if (obj)
-                    ((SlotMessage*)obj)->Construct(0);
-                else
-                    obj = 0;
-
-                void* holder = 0;
-                ((cSelf*)&holder)->FUN_0061df40(obj);
-                obj = (cMsgObj*)holder;
-
-                obj->m30 = 0x90a03fdf;
-                obj->m08 = stamp;
-                obj->m10 = 5;
-                obj->m18 = 1;
-
-                ((cVtV14*)server)->v14((int)obj->m30, obj);
-                obj->v8();
-                vOn4c();
-                return;
+                    void* memory = operator new[](0x40, DAT_013ebc58, 0, 0, 0, 0);
+                    SP::Pollen::RefObject message(memory ? (SP::Pollen::IRefObject*)((SlotMessage*)memory)->Construct(0) : 0);
+                    message->m30 = 0x90a03fdf;
+                    message->m08 = stamp;
+                    message->m10 = 5;
+                    message->m18 = 1;
+                    server->Send(message->m30, message.mpObject, 0);
+                }
             }
         }
         else
@@ -11101,17 +11101,20 @@ void cModeSub::FUN_00cdec80(int msg, int kind)
             ((cTribeModeStrategy*)mode)->FUN_00cd54c0();
             HotSpotsShutdown();
 
-            ((cSelf*)&mpVec2Begin)->FUN_00cd9440(mpVec2Begin, mpVec2End);
+            typedef EA::AutoRefCount<EA::Trace::ILogReporter> Ref;
+            typedef eastl::vector<Ref, eastl::sp_vector_allocator> RefVector;
+            ((SP::Vec16*)&mpVec2Begin)->DestroyRange((SP::Elem16_s00cd_8e70*)mpVec2Begin, (SP::Elem16_s00cd_8e70*)mpVec2End);
             ((cSelf*)&mpVec1Begin)->FUN_00b9c250();
             ((ScriptQueueVec*)&mpVec3Begin)->erase((ParticleSelectEntry*)mpVec3Begin, (ParticleSelectEntry*)mpVec3End);
             m6c = 0;
-            ((cSelf*)&mpVec4Begin)->FUN_00e25bd0(mpVec4Begin, mpVec4End);
+            cBaby** list = &mpVec4Begin;
+            ((RefVector*)list)->erase((Ref*)list[0], (Ref*)list[1]);
             m194 = 0.0f;
             ((HashElem*)&m9c)->Clear();
             mode->vOn4c();
 
-            if (kind == 0x2ccd1d2 || kind == 0xffffffffu || kind == 0x1654c04)
-                FUN_00b976f0();
+            if (newMode == 0x2ccd1d2 || newMode == 0xffffffffu || newMode == 0x1654c04)
+                mig_s00b97280::ClearGlobal16();
         }
     }
 

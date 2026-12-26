@@ -5406,9 +5406,6 @@ struct cSpaceTokenTranslator_s0100_8910 { uint8_t mPad00[0x1c]; cEmpire_s0100_89
 struct cCamInfo_s0100_8910 { int32_t mData[24]; void Init(float*, float*); };  // 0x00ad79d0
 struct cActionTarget_s0100_8910 { int32_t mData[8]; cActionTarget_s0100_8910* Init(void*); void Destroy(); };
 struct cTriggerMgr_s0100_8910 { void PostAction(uint32_t id, void* info, int32_t n) { ((Ns00ae08b0::cTriggerMgr*)this)->PostAction((int)id, (int)info, n); } };  // 0x00ae09b0
-struct RandomLinearCongruential_s0100_8910 : EA::Random::RandomLinearCongruential {};
-struct cUFOTypeOwner_s0100_8910 { void GetModelKey(ResourceKey_s0100_8910*); };  // 0x0102f660
-struct cAmbushContext_s0100_8910 { uint8_t mPad00[0x160]; cUFOTypeOwner_s0100_8910 mUFOTypeOwner; };
 struct cSpaceStageUniverse_s0100_8910 {
     uint8_t mPad00[0x68]; SPVector_s0100_8910 mVisibleCivs; uint8_t mPad74[0x7c - 0x74]; SPVector_s0100_8910 mCivs;
 };
@@ -5425,9 +5422,7 @@ cUFOSim_s0100_8910* __cdecl GetUFOSimulator_s0100_8910();                       
 __forceinline cSPLivingUniverse_s0100_8910* GetLivingUniverse_s0100_8910() { return (cSPLivingUniverse_s0100_8910*)::SP::GetPlayerEmpire(); }
 __forceinline cGameData_s0100_8910* GetLocalCiv_s0100_8910() { return (cGameData_s0100_8910*)::FUN_01021240(); }
 __forceinline cLocalCivContext_s0100_8910* GetLocalCivContext_s0100_8910() { return (cLocalCivContext_s0100_8910*)::SP::GetActiveStarID(); }
-__forceinline cAmbushContext_s0100_8910* GetAmbushContext_s0100_8910() { return (cAmbushContext_s0100_8910*)AppModeSpace(); }
 __forceinline void ShowTutorialText_s0100_8910(const char* name, uint32_t id, int32_t value) { ::FUN_01041c50((int)name, (void*)id, value); }
-void __cdecl ShuffleStarRecords_s0100_8910(AutoRefCount_s0100_8910*, AutoRefCount_s0100_8910*, RandomLinearCongruential_s0100_8910*);  // 0x00b96130
 cStarMap_s0100_8910* __cdecl GetStarMap_s0100_8910();                               // 0x01046fc0
 __forceinline cSPGameDataUFO_s0100_8910* CreateUFOForSolarOrGalaxy_s0100_8910(int32_t state, cEmpire_s0100_8910* empire) { return (cSPGameDataUFO_s0100_8910*)::SP_CreateUFOForSolarOrGalaxy(state, (int)empire); }
 struct TokenTranslator; extern TokenTranslator* g_pTokenTranslator;                  // 0x016e0d08
@@ -5722,71 +5717,131 @@ void cSPSimulatorSpaceGame_s0100_8910::SpawnNPC_UFOs(float fChance)
     }
 }
 
+extern "C" void Shuffle4(void** first, void** last, EA::Random::RandomLinearCongruential* rng) throw(...);   // 0x00b96130
+struct cSlotPool_s0102_f0d0 { bool Take(struct Triple* out); };              // 0x0102f660
+// The ships that wait for the player: the stars they come from, and what is asked of the callees.
+namespace Ambush {
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char*, int, int, int);   // 0x00aea5d0, a vector's insert
+struct Star {                                                      // SP::cStarRecord
+    virtual void AddRef();
+    virtual void Release();
+};
+struct StarRef {                                                   // EA::AutoRefCount<SP::cStarRecord>
+    Star* mpObject;
+    __forceinline ~StarRef() { if (mpObject) mpObject->Release(); }
+};
+struct Stars {
+    StarRef* mpBegin;
+    StarRef* mpEnd;
+    StarRef* mpCapacity;
+    int      mAllocator[2];
+    __forceinline Stars() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~Stars()
+    {
+        StarRef* const last = mpEnd;
+        for (StarRef* star = mpBegin; star < last; ++star)
+            star->~StarRef();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct StarFilter {
+    int   mStarTypes;
+    int   mTechLevels;
+    int   mField08;
+    float mMinDistance;
+    float mMaxDistance;
+    float mField14;
+    int   mField18;
+    __forceinline StarFilter()
+    {
+        mField08 = 0;
+        mField18 = 0;
+        mField14 = -1.0f;
+        mMinDistance = 0.0f;
+        mMaxDistance = -1.0f;
+        mTechLevels = 0x1f;
+        mStarTypes = 0x1fff;
+    }
+};
+struct Property { uint8_t mPad00[0x12]; uint16_t mType; };         // 13: a float
+struct Properties {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+    virtual void V20();
+    virtual bool GetProperty(uint32_t id, Property*& result);      // +0x24
+};
+struct Universe { uint8_t mPad00[0x10]; Properties* mpProperties; };
+struct ModelKey {
+    uint32_t mInstance, mType, mGroup;
+    __forceinline ModelKey() : mInstance(0), mType(0), mGroup(0) {}
+};
+struct AppMode { uint8_t mPad00[0x160]; cSlotPool_s0102_f0d0* mpModels; };
+struct Ship {                                                      // SP::cSPGameDataUFO
+    virtual void AddRef();
+    virtual void Release();
+    uint8_t mPad004[0x7b0 - 4];
+    Star*   mpHome;
+};
+struct ShipRef {                                                   // EA::AutoRefCount<SP::cSPGameDataUFO>
+    Ship* mpObject;
+    __forceinline ShipRef(Ship* ship) : mpObject(ship) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ShipRef(const ShipRef& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~ShipRef() { if (mpObject) mpObject->Release(); }
+};
+struct Ships {
+    ShipRef* mpBegin;
+    ShipRef* mpEnd;
+    ShipRef* mpCapacity;
+    __forceinline void Add(const ShipRef& ship)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) ShipRef(ship);
+        else
+            ((void (__thiscall*)(void*, ShipRef*, const ShipRef&))&Ambush::FUN_00aea5d0)(this, mpEnd, ship);
+    }
+};
+}
+
+// Lets ships wait for the player: the first at the star itself, the others at stars nearby.
 // @ 0x010095e0
 void cSPSimulatorSpaceGame_s0100_8910::StartAmbush()
 {
-    cGameData_s0100_8910* pCiv = GetLocalCiv_s0100_8910();
+    using namespace Ambush;
+    Ambush::Star* const here = (Ambush::Star*)::FUN_01021240();
+    ModelKey model;
+    AppMode* const mode = (AppMode*)AppModeSpace();
+    mode->mpModels->Take((Triple*)&model);
 
-    ResourceKey_s0100_8910 modelKey;
-    modelKey.mnInstanceId = 0;
-    modelKey.mnGroupId = 0;
-    modelKey.mnTypeId = 0;
-
-    GetAmbushContext_s0100_8910()->mUFOTypeOwner.GetModelKey(&modelKey);
-
-    float fRadius = 10.0f;
-    cProperty_s0100_8910* pProperty = 0;
-    ISimPropertyHost_s0100_8910* pPropertyHost = ((cSimUniverse_s0100_8910*)::g_16dc798)->mpPropertyHost;
-    if (pPropertyHost != 0 &&
-        pPropertyHost->GetProperty(0x55e7dad, (void**)&pProperty) &&
-        pProperty->mnType == 0xd) {
-        fRadius = *pProperty->GetFloat();
+    float distance = 10.0f;
+    Properties* const properties = ((Ambush::Universe*)::g_16dc798)->mpProperties;
+    if (properties) {
+        Ambush::Property* property;
+        if (properties->GetProperty(0x55e7dad, property) && property->mType == 13)
+            distance = *((EA::Variant*)property)->GetFloat();
     }
 
-    StarRecordFilter_s0100_8910 filter;
-    filter.mnFlags = 0x1ffd;
-    filter.mnTypeMask = 0x1f;
-    filter.mnField08 = 0;
-    filter.mnField0c = 0;
-    filter.mnField10 = 0;
-    filter.mnField14 = 0;
-    filter.mnField18 = 0;
-    filter.mfMinValue = -1.0f;
-    filter.mfZero = 0.0f;
-    filter.mfScale = fRadius;
-    filter.mnField28 = 0;
+    StarFilter filter;
+    filter.mMaxDistance = distance;
+    filter.mTechLevels = 0x1f;
+    filter.mStarTypes = 0x1ffd;
+    Stars stars;
+    ((cStarManager_s0100_8910*)SP::StarManager())->GetStarRecords(((cGameData_s0100_8910*)here)->GetCities(), (StarRecordFilter_s0100_8910&)filter, (SPVector_s0100_8910&)stars);
+    ::Shuffle4((void**)stars.mpBegin, (void**)stars.mpEnd, (EA::Random::RandomLinearCongruential*)&::SP::sMathRandom);
 
-    SPVector_s0100_8910 records;
-    records.mpBegin = 0;
-    records.mpEnd = 0;
-    records.mpCapacity = 0;
-
-    StarManager_s0100_8910()->GetStarRecords(pCiv->GetCities(), filter, records);
-
-    ShuffleStarRecords_s0100_8910(records.mpBegin, records.mpEnd, (RandomLinearCongruential_s0100_8910*)&::SP::sMathRandom);
-
-    int32_t nSpawned = 0;
-    cGameData_s0100_8910* pTarget = pCiv;
-    while (nSpawned < ::gnAmbushUFOCount) {
-        if (nSpawned > 0) {
-            if (records.mpBegin == records.mpEnd)
+    for (int i = 0; i < ::gnAmbushUFOCount; ++i) {
+        Ambush::Star* from = here;
+        if (i > 0) {
+            if (stars.mpBegin == stars.mpEnd)
                 break;
-            pTarget = (cGameData_s0100_8910*)(records.mpEnd - 1)->mpObject;
-            --records.mpEnd;
-            if (records.mpEnd->mpObject)
-                records.mpEnd->mpObject->Release();
+            from = stars.mpEnd[-1].mpObject;
+            --stars.mpEnd;
+            stars.mpEnd->~StarRef();
         }
-
-        cSPGameDataUFO_s0100_8910* pUFO =
-            CreateUFOForSolarOrGalaxy_s0100_8910(8, 0);
-        pUFO->SetDesiredModel(modelKey, 1);
-        pUFO->mpTarget = pTarget;
-        InsertUFO_s0100_8910(mNPC_UFOs, pUFO);
-        ++nSpawned;
-        pTarget = pCiv;
+        Ship* const ship = (Ship*)CreateUFOForSolarOrGalaxy_s0100_8910(8, 0);
+        ((cSPGameDataUFO_s0100_8910*)ship)->SetDesiredModel((const ResourceKey_s0100_8910&)model, 1);
+        ship->mpHome = from;
+        ((Ships&)mNPC_UFOs).Add(ShipRef(ship));
     }
-
-    records.Destroy();
 }
 
 // @ 0x010091d0

@@ -13,3 +13,4 @@
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?SpaceTurret_SampleHelix@@YAXHAAU?$SpVector@UcSPVector3@@@@UcSPVector3@@11M@Z  00d55060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?SpaceTurret_SampleGrid@@YAXHAAU?$SpVector@UcSPVector3@@@@UcSPVector3@@11M@Z  00d552c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?SpaceTurret_SampleCorners@@YAXHAAU?$SpVector@UcSPVector3@@@@UcSPVector3@@11M@Z  00d554f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?Init@cBehaviorSpaceTurret_s00d5_6630@@QAEXXZ  00d56630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

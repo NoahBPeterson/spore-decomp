@@ -108,3 +108,6 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?SetEditorCameraController@cSPSwatch@SP@@QAEX_N@Z  005f6500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?Update@cSPSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@QAEXH@Z  005f6f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ecf150@@YIPAHPAH@Z  00ecf150  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitInternal@cSPSwatch_s005f_36d0@SP@@QAEXPAVIWindow_s005f_36d0@UTFWin@EA@@0H_N1IDD@Z  005f3b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitAdditionalModels@cSPSwatch_s005f_5f20@SP@@QAEXXZ  005f6090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitStaticEffects@cSPSwatch_s005f_5f20@SP@@QAEXXZ  005f6260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

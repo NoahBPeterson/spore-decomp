@@ -503,8 +503,6 @@ struct CS {
     void      FUN_00c7ead0(int* out);
     void      FUN_00c7e280(void* a);
     void      FUN_00c7e2f0(char b);
-    void      FUN_00c7e5d0(int a2, int a3, int a4, int a5, void* cb, int a7, int a8);
-    void      FUN_00c7e780(int a2, void* cb, int a4, int a5);
     bool      FUN_00c7e8f0(void* s);
     bool      FUN_00c7e950(void* s);
     bool      FUN_00c7e9b0(int msg, int unk);

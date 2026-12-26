@@ -1036,14 +1036,10 @@ struct cMWWorld : VObj174 {
 struct cMWModel {
     cMWWorld*   mpWorld;        // 0x00
     int32_t     mState;         // 0x04
-    char        pad08[2];
-    uint16_t    mFlags;         // 0x0a
-    char        pad0c[0x18 - 0x0c];
-    float       mRadius;        // 0x18
-    char        pad1c[0x40 - 0x1c];
-    uint32_t    mRefCount;      // 0x40
+    cSPTransform mTransform;    // 0x08
+    int32_t     mRefCount;      // 0x40
     char        pad44[0x64 - 0x44];
-    VObj174*    mpOwner;        // 0x64
+    EA::AutoRefCount<VObj174> mpOwner; // 0x64
 
     void AddRef() { mRefCount++; }
     void Release();
@@ -1051,14 +1047,14 @@ struct cMWModel {
 inline void cMWModel::Release()
 {
     if (mRefCount > 1) { mRefCount--; return; }
-    mpWorld->v170(this, mState < 0);
+    mpWorld->v170(this, ((uint32_t)mState >> 31) & 1);
 }
 template <typename T>
 struct AutoRefCount_s00c8_6aa0 {
     T* mpObject;
     AutoRefCount_s00c8_6aa0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     AutoRefCount_s00c8_6aa0(const AutoRefCount_s00c8_6aa0& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount_s00c8_6aa0() { T* p = mpObject; if (p) p->Release(); }
+    ~AutoRefCount_s00c8_6aa0() { if (mpObject) mpObject->Release(); }
 };
 cMWModel** ModelVecDoCopy(cMWModel** pFirst, cMWModel** pLast, cMWModel** pResult); // 0x005f4e10
 void ModelVecDoDestroyValues(cMWModel** pFirst, cMWModel** pLast);            // 0x005f3680
@@ -1068,16 +1064,13 @@ struct ModelVec {
     cMWModel**  mpCapacity;
     struct Alloc { char* mpName; uint32_t mFlags; } mAllocator;
 
-    void push_back(cMWModel* p)
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const AutoRefCount_s00c8_6aa0<cMWModel>& value)
     {
-        AutoRefCount_s00c8_6aa0<cMWModel> value(p);
-        if (mpEnd < mpCapacity) {
-            AutoRefCount_s00c8_6aa0<cMWModel>* pSlot = (AutoRefCount_s00c8_6aa0<cMWModel>*)mpEnd++;
-            pSlot->mpObject = p;
-            if (p) p->AddRef();
-        } else {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) AutoRefCount_s00c8_6aa0<cMWModel>(value);
+        else
             ((CountedPtrVector*)this)->DoInsertValue((CountedPtr*)mpEnd, (CountedPtr*)&value);
-        }
     }
     void clear()
     {
@@ -2423,42 +2416,30 @@ void cStar_s0100_77e0::InitStar(cStar_s00c8_5a30* pStar)
 // @ 0x00c86aa0
 void cSolarSystem_s00c8_6aa0::ActivatePtolemaicHitSpheres(bool activate)
 {
-    if (!activate) {
+    if (activate) {
+        if (mPtolemaicHitSpheres.empty()) {
+            VObj174* pModelWorld = GetModelManager()->v070();
+            for (void** ppPlanet = mPlanets.mpBegin; ppPlanet != mPlanets.mpEnd; ++ppPlanet) {
+                cPlanet_s00c8_6aa0* pPlanet = (cPlanet_s00c8_6aa0*)*ppPlanet;
+                if (pPlanet->GetEntityType() != 0) {
+                    cMWModel* pModel = pModelWorld->v00c(0x2e81370, kHitSphereModelGroup, 0x10);
+                    pModel->mpOwner = pPlanet ? &pPlanet->mTransform : 0;
+                    pModel->mTransform.SetScale(pPlanet->GetEntityType() == 1 ? kGasGiantRadius : kRockyRadius);
+                    mPtolemaicHitSpheres.push_back(pModel);
+                }
+            }
+        } else {
+            for (cMWModel** pp = mPtolemaicHitSpheres.mpBegin; pp != mPtolemaicHitSpheres.mpEnd; ++pp) {
+                cMWModel* pModel = *pp;
+                pModel->mpWorld->v16c(pModel, true);
+            }
+        }
+    } else {
         for (cMWModel** pp = mPtolemaicHitSpheres.mpBegin; pp != mPtolemaicHitSpheres.mpEnd; ++pp) {
             cMWModel* pModel = *pp;
             pModel->mpWorld->v16c(pModel, false);
         }
-        return;
     }
-    if (mPtolemaicHitSpheres.mpBegin != mPtolemaicHitSpheres.mpEnd) {
-        for (cMWModel** pp = mPtolemaicHitSpheres.mpBegin; pp != mPtolemaicHitSpheres.mpEnd; ++pp) {
-            cMWModel* pModel = *pp;
-            pModel->mpWorld->v16c(pModel, true);
-        }
-        return;
-    }
-
-    VObj174* pModelManager = GetModelManager()->v070();
-    cPlanet_s00c8_6aa0** ppPlanet = (cPlanet_s00c8_6aa0**)mPlanets.mpBegin;
-    if (ppPlanet == (cPlanet_s00c8_6aa0**)mPlanets.mpEnd)
-        return;
-    do {
-        cPlanet_s00c8_6aa0* pPlanet = *ppPlanet;
-        if (pPlanet->GetEntityType() != 0) {
-            cMWModel* pModel = pModelManager->v00c(0x2e81370, kHitSphereModelGroup, 0x10);
-            VObj174* pTransform = pPlanet ? &pPlanet->mTransform : 0;
-            VObj174* pOldOwner = pModel->mpOwner;
-            if (pTransform != pOldOwner) {
-                if (pTransform) pTransform->AddRef();
-                pModel->mpOwner = pTransform;
-                if (pOldOwner) pOldOwner->Release();
-            }
-            pModel->mFlags++;
-            pModel->mRadius = (pPlanet->GetEntityType() == 1) ? kGasGiantRadius : kRockyRadius;
-            mPtolemaicHitSpheres.push_back(pModel);
-        }
-        ++ppPlanet;
-    } while (ppPlanet != (cPlanet_s00c8_6aa0**)mPlanets.mpEnd);
 }
 
 // @ 0x00c86c70

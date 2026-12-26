@@ -739,14 +739,8 @@ struct cTurret {
     IObj*  FUN_00bce5c0() { return (IObj*)((cCreatureLike_s00bc_e5c0*)this)->GetCommunity(); }   // 0x00bce5c0
     cPointerList* GetCandidateList();      // 0x00c420d0 -> &mCandidateList
 };
-struct cCity {                             // cast target 0xee9b2232
-    uint32_t pad00[0x324 / 4];
-    ISpatial mSpatial;                     // 0x324
-    Vector3* GetLocation(Vector3* out);    // 0x00bd9480
-};
-struct cPlanetModel_s00d5_6630 {
-    Vector3* DirectionToSurfacePosition(uint32_t dirId, const Vector3* dir);  // 0x00b815a0
-};
+struct cCity_s00bd_91e0 { Vector3* GetWallsCenter(Vector3* pOut); };   // 0x00bd9480, defined in SPGonzago/SPCity.cpp (SP::cCity)
+namespace SP { class cPlanetModel_s00b8_15a0__match { public: cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* dir) const; }; }   // 0x00b815a0
 struct SlotVector_s00d5_6630;
 struct SlotEntry_s00d5_6630 { uint32_t mNext; IObj* mpData; };
 struct SlotIter_s00d5_6630 {
@@ -767,17 +761,12 @@ struct SlotVector_s00d5_6630 {
     uint32_t    mFreeHead;                 // +0x1c
 
     SlotEntry_s00d5_6630* entry(uint32_t i) { return &mpBegin[i >> 7]->mEntries[i & 0x7f]; }
+    bool empty() const { return mBeginIndex == kSlotEmpty; }
+    IObj* front() { return entry(mBeginIndex)->mpData; }
     uint32_t endIndex() { return (uint32_t)((mpEnd - mpBegin) * 128) + mEndSlot - 0x7f; }
     SlotIter_s00d5_6630 begin() { SlotIter_s00d5_6630 it; it.mpOwner = this; it.mIndex = mBeginIndex; return it; }
     SlotIter_s00d5_6630 end()   { SlotIter_s00d5_6630 it; it.mpOwner = this; it.mIndex = endIndex();  return it; }
     uint32_t key(SlotIter_s00d5_6630& it) { return (uint32_t)it.mpOwner + it.mIndex; }
-    uint32_t size() {
-        uint32_t end = endIndex();
-        uint32_t first = mBeginIndex;
-        if (first >= kSlotEmpty) first = end;
-        typedef int(__cdecl* Distance5)(SlotVector_s00d5_6630*, uint32_t, SlotVector_s00d5_6630*, uint32_t, SlotVector_s00d5_6630*);
-        return ((Distance5)SlotDistance)(this, first, this, end, this);
-    }
 };
 struct cSpaceTurretStateInfo_s00d5_6630 {              // mStateMap value
     uint32_t pad00[2];
@@ -805,6 +794,10 @@ struct cBehaviorSpaceTurret_s00d5_6630 {
     {
         return (cSpaceTurretStateInfo_s00d5_6630*)&((StateMap*)pad74)->GetOrInsert(*(const int*)&agent);
     }
+    cSpaceTurretStateInfo_s00d5_6630& State(IObj* const& pAgent)
+    {
+        return (cSpaceTurretStateInfo_s00d5_6630&)((StateMap*)pad74)->GetOrInsert((const int&)pAgent);
+    }
     uint32_t pad74[(0x90 - 0x74) / 4];
     SP::cSPTimer mLifeTimer;                // 0x90
     uint64_t mNextFiringTime;             // 0xb0
@@ -818,7 +811,7 @@ struct cBehaviorSpaceTurret_s00d5_6630 {
     SP::cSPTimer mScanTimer;                // 0xe0
 
     void UpdateWeaponData() { ((SP::cBehaviorSpaceTurret_s00d5_3b50*)this)->UpdateWeaponData(); }   // 0x00d547e0
-    void Init(int arg);                   // 0x00d56630
+    void Init();                          // 0x00d56630
     void StopDefense();                   // 0x00d56870
 };
 // ---- items of slice s00d56630 end
@@ -1339,6 +1332,7 @@ struct TurretSlotIterator {
     const TurretSlotVector* mpVector;
     uint32_t                mnIndex;
     TurretSlotIterator(const TurretSlotVector* v, uint32_t i) { mnIndex = i; mpVector = v; }
+    TurretSlotIterator() {}
     TurretSlotIterator& operator++() { ((::SlotIter*)this)->increment(); return *this; }
     bool operator!=(const TurretSlotIterator& other) const { return (const char*)mpVector + mnIndex != (const char*)other.mpVector + other.mnIndex; }
     const TurretAgentPtr& operator*() const;
@@ -1350,11 +1344,15 @@ struct TurretSlotVector {
     uint32_t          mnLastBlockSize;                          // +0x14
     uint32_t          mnFirstUsed;                              // +0x18
     uint32_t EndIndex() const { return ((uint32_t)(mpBlocksEnd - mpBlocks) << 7) + mnLastBlockSize - 127; }
+    bool empty() const { return mnFirstUsed == 0x3fffffff; }
     TurretSlotIterator begin() const
     {
+        TurretSlotIterator it;
         if (mnFirstUsed < 0x3fffffff)
-            return TurretSlotIterator(this, mnFirstUsed);
-        return end();
+            it = TurretSlotIterator(this, mnFirstUsed);
+        else
+            it = end();
+        return it;
     }
     TurretSlotIterator end() const { return TurretSlotIterator(this, EndIndex()); }
 };
@@ -1364,10 +1362,11 @@ static inline cCombatant* AsCombatant(const TurretAgentPtr& pAgent) { return pAg
 int cBehaviorSpaceTurret::GetActiveTurretCount()
 {
     const TurretSlotVector& agents = (const TurretSlotVector&)mAgentList;
-    const TurretSlotIterator first = agents.begin();
+    TurretSlotIterator it;
+    it = agents.begin();
     const TurretSlotIterator last = agents.end();
     int count = 0;
-    for (TurretSlotIterator it = first; last != it; ++it) {
+    for (; last != it; ++it) {
         cCombatant* const combatant = AsCombatant(*it);
         if (combatant->GetDamageState() != 2)
             ++count;
@@ -1379,10 +1378,11 @@ int cBehaviorSpaceTurret::GetActiveTurretCount()
 int cBehaviorSpaceTurret::CountAttackableTurrets()
 {
     const TurretSlotVector& agents = (const TurretSlotVector&)mAgentList;
-    const TurretSlotIterator first = agents.begin();
+    TurretSlotIterator it;
+    it = agents.begin();
     const TurretSlotIterator last = agents.end();
     int count = 0;
-    for (TurretSlotIterator it = first; last != it; ++it) {
+    for (; last != it; ++it) {
         cCombatant* const combatant = AsCombatant(*it);
         if (combatant->GetDamageState() != 2 && (char)combatant->IsStunned())
             ++count;
@@ -1715,51 +1715,55 @@ bool cBehaviorSpaceTurret_s00d5_57f0::AddAgent(cInteractionAgent* pAgent)
     return cInteraction_s00ab_f0b0::AddAgent((cInteractionAgent_s00ab_f0b0*)pAgent);
 }
 
+// Retail's distance() passes its iterator category, an empty struct, as a third argument the callee never reads.
+struct SlotIteratorCategory {};
+static __forceinline int TurretSlotDistance(const TurretSlotIterator& first, const TurretSlotIterator& last)
+{
+    typedef int (__cdecl* DistanceFn)(TurretSlotIterator, TurretSlotIterator, SlotIteratorCategory);
+    SlotIteratorCategory category;
+    return ((DistanceFn)SlotDistance)(first, last, category);
+}
+
 // @ 0x00d56630
-void cBehaviorSpaceTurret_s00d5_6630::Init(int arg)
+// Starts the timers, finds the centre of the attacked city and spreads the turrets' first shots over one cooldown.
+void cBehaviorSpaceTurret_s00d5_6630::Init()
 {
     mLifeTimer.Restart();
     mScanTimer.Restart();
     mNextFiringTime = mLifeTimer.GetElapsedTime();
 
-    if (mTargetList.mBeginIndex != kSlotEmpty) {
-        IObj* pFront = mTargetList.entry(mTargetList.mBeginIndex)->mpData;
-        cCity* pCity = pFront ? (cCity*)pFront->Cast4(0xee9b2232) : 0;
-        Vector3 v;
-        Vector3* pPosition;
+    if (!mTargetList.empty()) {
+        IObj* const pTarget = mTargetList.front();
+        cCity_s00bd_91e0* const pCity = pTarget ? (cCity_s00bd_91e0*)pTarget->Cast4(0xee9b2232) : 0;
+        Vector3 position;
         if (pCity)
-            pPosition = pCity->GetLocation(&v);
+            mCityCenter = *pCity->GetWallsCenter(&position);
         else
-            pPosition = ((cPlanetModel_s00d5_6630*)SP::PlanetModel())->DirectionToSurfacePosition(0x0169ebe4, &v);
-        mCityCenter = *pPosition;
+            mCityCenter = *(Vector3*)((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((cSPVector3*)&position, &g_169ebe4);
     }
 
     UpdateWeaponData();
 
-    if (mAgentList.mBeginIndex != kSlotEmpty) {
-        uint32_t first = mAgentList.mBeginIndex;
-        if (first >= kSlotEmpty)
-            first = mAgentList.endIndex();
+    const TurretSlotVector& turrets = (const TurretSlotVector&)mAgentList;
+    if (!turrets.empty()) {
+        const TurretAgentPtr& pFirst = *turrets.begin();
+        cTurret* const pTurret = pFirst ? (cTurret*)pFirst->AsInterface((void*)0x436f315) : 0;
+        cTool* const pTool = pTurret->GetPrimaryTool();
+        const uint32_t turretCount = TurretSlotDistance(turrets.begin(), turrets.end());
+        const uint64_t interval = (uint32_t)pTool->GetRefireMs() / turretCount;
 
-        IObj* pAgent = mAgentList.entry(first)->mpData;
-        cTurret* pTurret = pAgent ? (cTurret*)pAgent->Cast8(0x436f315) : 0;
-        cTool* pTool = pTurret->GetPrimaryTool();
-
-        uint32_t step = (uint32_t)pTool->GetRefireMs() / mAgentList.size();
-
-        uint64_t seg = 0;
-        SlotIter_s00d5_6630 it = mAgentList.begin();
-        uint32_t lastKey = mAgentList.key(mAgentList.end());
-        while (mAgentList.key(it) != lastKey) {
-            IObj* agent = it.mpOwner->entry(it.mIndex)->mpData;
-            GetState(agent)->mNextFireTime = seg;
-            GetState(agent)->mNextBeamToggle = 0;
-            GetState(agent)->mBeamEndTime = 0;
-            seg += step;
-            it.increment();
+        uint64_t nextFireTime = 0;
+        TurretSlotIterator it;
+        it = turrets.begin();
+        const TurretSlotIterator last = turrets.end();
+        for (; last != it; ++it) {
+            IObj* const pAgent = (IObj*)(*it).mpObject;
+            State(pAgent).mNextFireTime = nextFireTime;
+            State(pAgent).mNextBeamToggle = 0;
+            State(pAgent).mBeamEndTime = 0;
+            nextFireTime += interval;
         }
     }
-    (void)arg;
 }
 
 // @ 0x00d56870

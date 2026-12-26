@@ -14,6 +14,11 @@
 #include <intrin.h>
 #include <new>
 #include "SP/GameMode.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Variant.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "sse_helpers.h"
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
@@ -302,49 +307,31 @@ public:
     void ReleaseCurrentCard();
     void PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags);
 
-    uint8_t mPad14[0x0c];               // 0x14
-    void* mpMessageTarget;              // 0x20
+    uint8_t mPad04[0x1c];               // 0x04
+    float mSpaceScale;                  // 0x20
     uint8_t mPad24[0x08];               // 0x24
     cSPUIAssetDiscoveryCard** mpCardsBegin;   // 0x2c
     cSPUIAssetDiscoveryCard** mpCardsCur;     // 0x30
     cSPUIAssetDiscoveryCard** mpCardsEnd;     // 0x34
     cSPUIAssetDiscoveryCard** mpCardsCap;     // 0x38
     cSPUIAssetDiscoveryCard* mpCurrentCard;   // 0x3c
+    uint8_t mPad40[0x10];               // 0x40
     cSPUIAssetDiscoveryCard* mpSelectedCard;  // 0x50
     int mnPaused;                       // 0x54
     int mnAnimationState;               // 0x58
     cSPUIAnimator_s00e2_f6e0* mpAnimator;          // 0x5c
     uint64_t mnElapsed;                 // 0x60
-    int mnSlideInStart;                 // 0x68
-    int mnSlideOutStart;                // 0x6c
-    int mnRotateStart;                  // 0x70
-    int mnZoomStart;                    // 0x74
-    int mnStopLow;                      // 0x78
-    int mnStopHigh;                     // 0x7c
-    int mnScaleLow;                     // 0x80
-    int mnScaleHigh;                    // 0x84
-    int mnRotateLow;                    // 0x88
-    int mnRotateHigh;                   // 0x8c
-    int mnZoomLow;                      // 0x90
-    int mnZoomHigh;                     // 0x94
-    int mnFinalLow;                     // 0x98
-    int mnFinalHigh;                    // 0x9c
+    float mTimeStart;                   // 0x68 seconds, as are the next three
+    float mTimeScaleBack;               // 0x6c
+    float mTimeRotate;                  // 0x70
+    float mTimeStop;                    // 0x74
+    int64_t mTimeStartMS;               // 0x78
+    int64_t mTimeScaleBackMS;           // 0x80
+    int64_t mTimeRotateMS;              // 0x88
+    int64_t mTimeMS;                    // 0x90
+    int64_t mTimeStopMS;                // 0x98
     float mFinalScale;                  // 0xa0
-    float mTimeStart;                   // 0xa4
-    float mTimeScaleBack;               // 0xa8
-    float mTimeRotate;                  // 0xac
-    float mTimeStop;                    // 0xb0
-    float mTime;                        // 0xb4
-    int mCount;                         // 0xb8
-    int64_t mTimeStopMS;                // 0xbc
-    int64_t mTimeStartMS;               // 0xc4
-    int64_t mTimeScaleBackMS;           // 0xcc
-    int64_t mTimeRotateMS;              // 0xd4
-    int64_t mTimeMS;                    // 0xdc
 };
-bool QueryTuningFloat(void* pDefinition, uint32_t nKey, float* pOut);
-bool QueryTuningInt(void* pDefinition, uint32_t nKey, int* pOut);
-bool QueryDefinition(void* pPropertyManager, uint32_t nKey, void** ppOut);
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* pOut);   // 0x00805ea0
 void* CreateAssetData(int nKind);
@@ -894,37 +881,37 @@ void cSPUIAssetDiscoveryCard::Init()
     mpAssetView->v28(0);
 }
 
-// @ 0x00e2f980
-__declspec(noinline) void cSPUIAssetDiscoveryManager::ReloadTuning()
+// Reads a float property; fOut keeps its value when the list does not have it.
+static __forceinline void ReadFloatProperty(SP::cPropertyList* pList, uint32_t nKey, float& fOut)
 {
-    void* pPropertyManager = SP::PropertyManager();
-    void* pDefinition = nullptr;
+    if (pList) {
+        const EA::Variant* pValue;
+        if (pList->GetProperty(nKey, &pValue) && pValue->mTypeId == EA::Variant::kTypeFloat)
+            fOut = *pValue->GetFloat();
+    }
+}
 
-    if (QueryDefinition(pPropertyManager, 0x5c770db7u, &pDefinition)) {
-        uint32_t nFlags = 0;
-        int nValue = 0;
+// @ 0x00e2f980
+// Rereads the times (seconds) and scales of the discovery card animation from the "ui" property list.
+void cSPUIAssetDiscoveryManager::ReloadTuning()
+{
+    EA::AutoRefCount<SP::cPropertyList> pTuning;
+    SP::cIPropertyManager* const pManager = SP::PropertyManager();
+    if (pManager->GetPropertyList(0x5c770db7, pTuning.AsPPTypeParam())) {   // "ui"
+        ReadFloatProperty(pTuning, 0x2b12f9ec, mTimeStart);       // "assetDiscoveryTimeStart"
+        ReadFloatProperty(pTuning, 0xa6f83fb3, mTimeScaleBack);   // "assetDiscoveryTimeScaleBack"
+        ReadFloatProperty(pTuning, 0x907d189d, mTimeRotate);      // "assetDiscoveryTimeRotate"
+        float fTime;   // Retail leaves this uninitialized when the property is missing.
+        ReadFloatProperty(pTuning, 0xfd338528, fTime);            // "assetDiscoveryTime"
+        ReadFloatProperty(pTuning, 0x56e50a98, mTimeStop);
+        ReadFloatProperty(pTuning, 0x74cff359, mFinalScale);
+        ReadFloatProperty(pTuning, 0x7a927f57, mSpaceScale);      // "assetDiscoverySpaceScale"
 
-        if (QueryTuningFloat(pDefinition, 0x2b12f9ecu, &mTimeStart))
-            nFlags = 1;
-        if (QueryTuningFloat(pDefinition, 0xa6f83fb3u, &mTimeScaleBack))
-            nFlags = 1;
-        if (QueryTuningFloat(pDefinition, 0x907d189du, &mTimeRotate))
-            nFlags = 1;
-        if (QueryTuningInt(pDefinition, 0xfd338528u, &nValue))
-            mCount = nValue;
-        if (QueryTuningFloat(pDefinition, 0x56e50a98u, &mTime))
-            nFlags = 1;
-        if (QueryTuningInt(pDefinition, 0x74cff359u, &nValue))
-            mCount = nValue;
-        if (QueryTuningInt(pDefinition, 0x7a927f57u, &nValue))
-            mCount = nValue;
-
-        mTimeStopMS = (int64_t)(mTimeStart * 1000.0f + 0.5f);
-        mTimeStartMS = (int64_t)(mTimeScaleBack * 1000.0f + 0.5f);
-        mTimeScaleBackMS = (int64_t)(mTimeRotate * 1000.0f + 0.5f);
-        mTimeRotateMS = (int64_t)((float)nValue * 1000.0f + 0.5f);
-        mTimeMS = (int64_t)(mTime * 1000.0f + 0.5f);
-        (void)nFlags;
+        mTimeStartMS = X87RoundToInt64(mTimeStart * 1000.0f);
+        mTimeScaleBackMS = X87RoundToInt64(mTimeScaleBack * 1000.0f);
+        mTimeRotateMS = X87RoundToInt64(mTimeRotate * 1000.0f);
+        mTimeMS = X87RoundToInt64(fTime * 1000.0f);
+        mTimeStopMS = X87RoundToInt64(mTimeStop * 1000.0f);
     }
 }
 

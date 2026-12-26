@@ -52,6 +52,7 @@ using SP::cVarListSerializer;
 namespace SP { bool AlwaysTrue(); }                                      // 0x00b1fbf0
 #include "SP/LoadSaveHelp.h"
 #include "SP/cSPMission.h"
+#include "SP/cSPEditorSpeciesManager.h"
 #include "Simulator/Serialization.h"
 #include "EA/Messaging/HandlerHelpers.h"
 namespace SP { cRelationshipManager* RelationshipManager(); }           // 0x00b3d2c0
@@ -245,7 +246,6 @@ void* __cdecl FUN_00b3d300();                          // 0x00b3d300 SP::NounMan
 EA::Random::RandomLinearCongruential gLowLODRandom[2];  // 0x01694c00: reseeded from the planet seed
 double __cdecl FUN_a68fd0(void* self);                 // 0x00a68fd0 RandomDoubleUniform
 void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg);
-void __fastcall FUN_00c821b0(void* self, void* /*edx*/, void* a, void* b, int c, void* d);
 // ---- items of slice s00c81ab0 end
 
 // ---- items of slice s00c829e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -376,6 +376,15 @@ struct CubeCell {                       // 0x54 bytes
     bool Write(SP::cIObjectDatabaseOStream* stream);   // 0x00c7dfe0
     bool Read(SP::cIObjectDatabaseIStream* stream);    // 0x00c7e0a0
 };
+struct CS_BaseA_00c7ed00 { int a; };
+struct CS_BaseB_00c7ed00 { int b; };
+// a class with two bases, as cSimPlanetLowLOD is: a pointer to its members carries a this-adjustment
+struct CS_PMF_00c7ed00 : CS_BaseA_00c7ed00, CS_BaseB_00c7ed00 {
+    void ReplaceSpeciesFn();                                                    // 0x00c7e530
+    void Filter(void* planet, void (CS_PMF_00c7ed00::*fn)(), void* userData);   // 0x00c7e780
+};
+// called with a cell, its position on the cube and its four neighbours
+typedef void (CS_PMF_00c7ed00::*CubeCellFn)(int planet, float* position, CubeCell* cell, CubeCell** neighbours, int userData);
 struct CubeElem {                       // 0x54 bytes (face grid element, ctor)
     uint32_t m00;                       // 0x00
     uint32_t mVec0[0x30 / 4];           // 0x04
@@ -415,8 +424,8 @@ struct CS {
     void      FUN_00c7ead0(int* out);
     void      FUN_00c7e280(void* a);
     void      FUN_00c7e2f0(char b);
-    void      FUN_00c7e5d0(int a2, int a3, int a4, int a5, void* cb, int a7, int a8);
-    void      FUN_00c7e780(int a2, void* cb, int a4, int a5);
+    void      FUN_00c7e5d0(int planet, int face, int x, int y, CubeCellFn fn, int userData);
+    void      FUN_00c7e780(int planet, CubeCellFn fn, int userData);
     bool      FUN_00c7e8f0(SP::cIObjectDatabaseOStream* s);
     bool      FUN_00c7e950(SP::cIObjectDatabaseIStream* s);
     bool      FUN_00c7e9b0(int msg, int unk);
@@ -762,7 +771,7 @@ struct cSimPlanetLowLOD_s00c8_30f0 { private:
 public:
     uint32_t pad000[0x4c / 4];
     cPlanet_s00c8_30f0* mpPlanet;                   // +0x4c
-    uint32_t pad050[(0x1fd0 - 0x50) / 4];
+    SP::cCubeSim mCells;                            // +0x50
     bool     mbScoresDirty;              // +0x1fd0
     uint8_t  pad1fd1[3];
     float    mF1fd4;                     // +0x1fd4
@@ -984,58 +993,52 @@ static inline CubeCell* GetWrappedCell(CubeCell* cells, int face, int x, int y)
 }
 
 // @ 0x00c7e5d0
-void CS::FUN_00c7e5d0(int a2, int a3, int a4, int a5, void* cb, int a7, int a8)
+void CS::FUN_00c7e5d0(int planet, int face, int x, int y, CubeCellFn fn, int userData)
 {
     CubeCell* neighbours[4];
-    neighbours[0] = GetWrappedCell(h.mCells, a3, a4 + 1, a5);
-    neighbours[1] = GetWrappedCell(h.mCells, a3, a4 - 1, a5);
-    neighbours[2] = GetWrappedCell(h.mCells, a3, a4, a5 + 1);
-    neighbours[3] = GetWrappedCell(h.mCells, a3, a4, a5 - 1);
+    neighbours[0] = GetWrappedCell(h.mCells, face, x + 1, y);
+    neighbours[1] = GetWrappedCell(h.mCells, face, x - 1, y);
+    neighbours[2] = GetWrappedCell(h.mCells, face, x, y + 1);
+    neighbours[3] = GetWrappedCell(h.mCells, face, x, y - 1);
 
-    CubeCell* cell = &h.mCells[a4 + (a5 + a3 * 4) * 4];
+    CubeCell* cell = &h.mCells[x + (y + face * 4) * 4];
     int coord[3];
-    coord[0] = a4; coord[1] = a5; coord[2] = a3;
+    coord[0] = x; coord[1] = y; coord[2] = face;
     float position[3];
-    ((void(__thiscall*)(void*, int, float*, CubeCell*, CubeCell**, int))cb)(
-        (char*)this + a7, a2, (float*)FUN_00684c50_00(position, 4, coord), cell, neighbours, a8);
+    (((CS_PMF_00c7ed00*)this)->*fn)(planet, (float*)FUN_00684c50_00(position, 4, coord), cell, neighbours, userData);
 }
 
+// Calls the callback for every cell of the cube grid: the inner cells of each face, whose neighbours are on the same
+// face, and then the cells along the face's edges.
 // @ 0x00c7e780
-void CS::FUN_00c7e780(int a2, void* cb, int a4, int a5)
+void CS::FUN_00c7e780(int planet, CubeCellFn fn, int userData)
 {
-    CubeCell* base = &h.mCells[5];          // this + 0x1f4
-    for (int i4 = 0; i4 < 6; ++i4) {
-        int n30 = 1;
-        CubeCell* i3 = base;
-        do {
-            CubeCell* i1 = i3;
-            int i5 = 1;
-            do {
-                i1 = i3;
+    int face = 0;
+    for (CubeCell* innerCells = &h.mCells[5]; face < 6; ++face, innerCells += 16) {
+        CubeCell* cell = innerCells;
+        for (int y = 1; y < 3; ++y) {
+            for (int x = 1; x < 3; ++x) {
+                CubeCell* neighbours[4];
+                neighbours[0] = cell + 1;
+                neighbours[1] = cell - 1;
+                neighbours[2] = cell + 4;
+                neighbours[3] = cell - 4;
                 int coord[3];
-                coord[0] = i5; coord[1] = n30; coord[2] = i4;
-                float out[3];
-                float* res = (float*)FUN_00684c50_00(out, 4, coord);
-                ((void(__thiscall*)(void*, int, void*))cb)((char*)this + a4, a2, (void*)res);
-                ++i5;
-                i3 = i1 + 1;
-            } while (i5 < 3);
-            ++n30;
-            i3 = i1 + 3;                    // iVar1 + 0xfc
-        } while (n30 < 3);
-        int k = 1;
-        do {
-            FUN_00c7e5d0(a2, i4, 0, k, cb, a4, a5);
-            FUN_00c7e5d0(a2, i4, 3, k, cb, a4, a5);
-            ++k;
-        } while (k < 3);
-        k = 0;
-        do {
-            FUN_00c7e5d0(a2, i4, k, 0, cb, a4, a5);
-            FUN_00c7e5d0(a2, i4, k, 3, cb, a4, a5);
-            ++k;
-        } while (k < 4);
-        base += 0x540 / 0x54;               // +16 cells
+                coord[0] = x; coord[1] = y; coord[2] = face;
+                float position[3];
+                (((CS_PMF_00c7ed00*)this)->*fn)(planet, (float*)FUN_00684c50_00(position, 4, coord), cell, neighbours, userData);
+                ++cell;
+            }
+            cell += 2;
+        }
+        for (int y = 1; y < 3; ++y) {
+            FUN_00c7e5d0(planet, face, 0, y, fn, userData);
+            FUN_00c7e5d0(planet, face, 3, y, fn, userData);
+        }
+        for (int x = 0; x < 4; ++x) {
+            FUN_00c7e5d0(planet, face, x, 0, fn, userData);
+            FUN_00c7e5d0(planet, face, x, 3, fn, userData);
+        }
     }
 }
 
@@ -1126,8 +1129,8 @@ void CS::FUN_00c7ead0(int* out)
     out[2] = 0; out[0] = 0; out[1] = 0; out[3] = (int)this;
 }
 
-// @ 0x00c7eaf0
-SP::cCubeSimData& SP::cCubeSim::GetAt(cSPVector3 const& dir)
+// The cell a direction from the planet's centre falls in.
+static __forceinline int CellIndex(cSPVector3 const& dir)
 {
     enum { kFaceSize = 4 };
     float ax = fabsf(dir.x);
@@ -1150,7 +1153,13 @@ SP::cCubeSimData& SP::cCubeSim::GetAt(cSPVector3 const& dir)
     }
     if (column == kFaceSize) column = kFaceSize - 1;
     if (row == kFaceSize) row = kFaceSize - 1;
-    return mData[(face * kFaceSize + row) * kFaceSize + column];
+    return (face * kFaceSize + row) * kFaceSize + column;
+}
+
+// @ 0x00c7eaf0
+SP::cCubeSimData& SP::cCubeSim::GetAt(cSPVector3 const& dir)
+{
+    return mData[CellIndex(dir)];
 }
 
 // @ 0x00c7ecb0
@@ -1174,12 +1183,6 @@ void CS::FUN_00c7ecb0()
     }
 }
 
-struct CS_BaseA_00c7ed00 { int a; };
-struct CS_BaseB_00c7ed00 { int b; };
-struct CS_PMF_00c7ed00 : CS_BaseA_00c7ed00, CS_BaseB_00c7ed00 {
-    void ReplaceSpeciesFn();                                                    // 0x00c7e530
-    void Filter(void* planet, void (CS_PMF_00c7ed00::*fn)(), void* userData);   // 0x00c7e780
-};
 
 // @ 0x00c7ed00
 void CS::FUN_00c7ed00(int* a, int* b)
@@ -1273,82 +1276,71 @@ bool CS::FUN_00c7ee50()
     return false;
 }
 
-// @ 0x00c7f060
-void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7f060()
-{
-  void* self = this;
-  float fTop;
-  void* pm = SP::PlanetModel();
-  if (*(void**)((char*)pm + 0x24) == 0) return;
+// Walks the 4x4x6 cell grid (0x54-byte cells from +0x50); the cell pointer goes null past the last one.
+struct LowLODGridCellIter {
+  s32 mX;
+  s32 mY;
+  s32 mZ;
+  char* mpCell;
+  LowLODGridCellIter(char* first)
   {
-    void* obj = *(void**)((char*)pm + 0x24);
-    float* f = (float*)((TFp)(*(void***)obj)[0xc / 4])(obj);
-    fTop = f[0x3c / 4];
-    {
-      s32 i7 = 0, i9 = 0, i8 = 0;
-      float* pu = (float*)((char*)self + 0x50);
-      for (;;) {
-        float a, b;
-        ((SP::cTerrainMapSet*)f)->GetHeightRange(2, i7, i9, i8, &a, &b);
-        if (pu == 0) break;
-        if (fTop <= a) {
-          if (fTop <= b) pu[0] = 2.0f;
-          else pu[0] = 1.0f;
-        } else {
-          pu[0] = 3.0f;
-        }
-        i9++;
-        pu = (float*)((char*)pu + 0x54);
-        if (i9 < 4) continue;
-        i9 = 0;
-        i8++;
-        if (i8 < 4) continue;
-        i8 = 0;
-        i7++;
-        if (i7 >= 6) break;
+    mZ = 0;
+    mX = 0;
+    mY = 0;
+    mpCell = first;
+  }
+  void operator++()
+  {
+    mX++;
+    mpCell += 0x54;
+    if (mX >= 4) {
+      mY++;
+      mX = 0;
+      if (mY >= 4) {
+        mZ++;
+        mY = 0;
+        if (mZ >= 6)
+          mpCell = 0;
       }
     }
   }
-  {
-    void* mgr = SP::FruitManager();
-    void* it = *(void**)((char*)mgr + 0x1e5f0);
-    if (it == *(void**)((char*)mgr + 0x1e5f4)) return;
-    void* end = *(void**)((char*)mgr + 0x1e5f4);
-    float* pf = (float*)((char*)it + 0x10);
-    do {
-      float* pv = pf - 2;
-      if (((cPlanetModel_s00b7e3e0*)pv)->FUN_00b7e3e0(0) == 0) {
-        float fx = pv[0];
-        float fy = pf[-1];
-        float fz = pf[0];
-        float ax = fx < 0 ? -fx : fx;
-        float ay = fy < 0 ? -fy : fy;
-        float az = fz < 0 ? -fz : fz;
-        s32 i8, i4, i5;
-        if (az < ax || az < ay) {
-          if (ay < ax) {
-            i8 = (s32)((fy / fx + 1.0f) * 2.0f);
-            i4 = (s32)((fz / ax + 1.0f) * 2.0f);
-            i5 = 2;
-            if (fx < 0.0f) i5 = 3;
-          } else {
-            i8 = (s32)((fz / fy + 1.0f) * 2.0f);
-            i4 = (s32)((fx / ay + 1.0f) * 2.0f);
-            i5 = (fy < 0.0f) ? 5 : 4;
-          }
-        } else {
-          i8 = (s32)((fx / fz + 1.0f) * 2.0f);
-          i4 = (s32)((fy / az + 1.0f) * 2.0f);
-          i5 = (fz < 0.0f) ? 1 : 0;
-        }
-        if (i8 == 4) i8 = 3;
-        if (i4 == 4) i4 = 3;
-        *(s32*)((char*)self + (i4 + i5 * 4) * 4 * 0x54 + i8 * 0x54 + 0x50) = 3;
-      }
-      it = (char*)it + 0x19a8;
-      pf = (float*)((char*)pf + 0x19a8);
-    } while (it != end);
-  }
+};
+
+// What the height update asks of the planet and its fruit.
+struct TerrainSphere_s00c7_f060 { virtual void V00(); virtual void V04(); virtual void V08(); virtual SP::cTerrainMapSet* GetMapSet(); };   // +0x0c
+struct TerrainMaps_s00c7_f060 { uint8_t mPad00[0x3c]; float mSeaLevel; };                       // +0x3c
+struct PlanetModel_s00c7_f060 { uint8_t mPad00[0x24]; TerrainSphere_s00c7_f060* mpTerrainSphere; };   // +0x24
+struct Fruit_s00c7_f060 { uint8_t mPad0000[8]; cSPVector3 mPosition; uint8_t mPad0014[0x19a8 - 0x14]; };
+struct Fruits_s00c7_f060 { Fruit_s00c7_f060* mpBegin; Fruit_s00c7_f060* mpEnd; };
+struct FruitManager_s00c7_f060 { uint8_t mPad00000[0x1e5f0]; Fruits_s00c7_f060 mFruits; };       // +0x1e5f0
+enum { kCellWater = 1, kCellShore = 2, kCellLand = 3 };
+
+// Marks each cell as water, shore or land, and each cell with fruit above the water as land.
+// @ 0x00c7f060
+void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7f060()
+{
+    PlanetModel_s00c7_f060* const model = (PlanetModel_s00c7_f060*)SP::PlanetModel();
+    TerrainSphere_s00c7_f060* const sphere = model->mpTerrainSphere;
+    if (!sphere)
+        return;
+    SP::cTerrainMapSet* const maps = sphere->GetMapSet();
+    const float seaLevel = ((TerrainMaps_s00c7_f060*)maps)->mSeaLevel;
+    for (LowLODGridCellIter it((char*)&mCells); it.mpCell != 0; ++it) {
+        float lowest, highest;
+        maps->GetHeightRange(2, it.mZ, it.mX, it.mY, &lowest, &highest);
+        if (lowest > seaLevel)
+            *(int*)it.mpCell = kCellLand;
+        else if (highest < seaLevel)
+            *(int*)it.mpCell = kCellWater;
+        else
+            *(int*)it.mpCell = kCellShore;
+    }
+
+    Fruits_s00c7_f060& fruits = ((FruitManager_s00c7_f060*)SP::FruitManager())->mFruits;
+    for (Fruit_s00c7_f060* fruit = fruits.mpBegin; fruit != fruits.mpEnd; ++fruit) {
+        if (!((cPlanetModel_s00b7e3e0*)model)->FUN_00b7e3e0((float*)&fruit->mPosition))
+            *(int*)&mCells.mData[CellIndex(fruit->mPosition)] = kCellLand;
+    }
 }
 
 // @ 0x00c7f300
@@ -1420,31 +1412,7 @@ u8 __fastcall FUN_00c7f430(void* self, void* dummy, s32* keyword, float* coords)
   return 0;
 }
 
-// @ 0x00c7f4c0 (FUN_00c7f4c0, after its grid iterator)
-// Walks the 4x4x6 cell grid (0x54-byte cells from +0x50); the cell pointer goes null past the last one.
-struct LowLODGridCellIter {
-  char* mpCell;
-  s32 mX;
-  s32 mZ;
-  s32 mY;
-  LowLODGridCellIter(char* first) : mpCell(first), mX(0), mZ(0), mY(0) {}
-  void operator++()
-  {
-    mX++;
-    mpCell += 0x54;
-    if (mX >= 4) {
-      mY++;
-      mX = 0;
-      if (mY >= 4) {
-        mZ++;
-        mY = 0;
-        if (mZ >= 6)
-          mpCell = 0;
-      }
-    }
-  }
-};
-
+// @ 0x00c7f4c0
 s32 __fastcall FUN_00c7f4c0(void* self, void* dummy, s32* key)
 {
   (void)dummy;
@@ -1771,6 +1739,23 @@ void __fastcall cSimPlanetLowLODCtorSTUB(void* this_, int unused)
     (void)this_;
 }
 
+// 0x00833840 eastl::hash_map<Key, int>::find. The template's body is visible here, as it was to retail's compiler: it only
+// reads the key, so a caller's local key stays private to the caller across the call.
+inline __declspec(noinline) SpeciesKeyInsertResult* SP::cSpeciesKeyTable::Find(SpeciesKeyInsertResult* out, const tSpeciesKey* pKey)
+{
+    SpeciesKeyNode** bucket = &mpBuckets[(pKey->mField0 ^ pKey->mField8) % mnBuckets];
+    SpeciesKeyNode* node = *bucket;
+    while (node && !(pKey->mField0 == node->key.mField0 && pKey->mField4 == node->key.mField4 && pKey->mField8 == node->key.mField8))
+        node = node->next;
+    if (!node) {
+        bucket = mpBuckets + mnBuckets;
+        node = *bucket;
+    }
+    out->node = node;
+    out->bucket = bucket;
+    return out;
+}
+
 // @ 0x00c80110
 __declspec(noinline) int32_t* __thiscall SP::cSpeciesKeyTable::FUN_00c80110(tSpeciesKey* pKey)
 {
@@ -1924,14 +1909,52 @@ struct RbBase_s00c80ce0 {
     RbNode_s00c80ce0* right; RbNode_s00c80ce0* left; RbNode_s00c80ce0* parent; char color;
 };
 struct RbTree_00a21dc0 { void* Find(void** out, void* key); };  // 0x00a21dc0
+// the map's hinted insert, defined in SPSpaceTrading.cpp
+struct ResourceKey_s0103_c3a0 { uint32_t instance, type, group; };
+struct RBNode_s0103_c3a0;
+struct KeyIterator_s0103_c6b0 {
+    RBNode_s0103_c3a0* mpNode;
+    KeyIterator_s0103_c6b0() {}
+    KeyIterator_s0103_c6b0(RBNode_s0103_c3a0* pNode) : mpNode(pNode) {}
+    KeyIterator_s0103_c6b0(const KeyIterator_s0103_c6b0& x) : mpNode(x.mpNode) {}
+};
+struct UniqueTag_s0103_c6b0 {};
+struct KeyTree_s0103_c6b0 {
+    KeyIterator_s0103_c6b0 DoInsertValue(KeyIterator_s0103_c6b0 position, const ResourceKey_s0103_c3a0& value, UniqueTag_s0103_c6b0);  // 0x0103c6b0
+};
+struct ExtinctEntry_s00c80ce0 { ResourceKey_s0103_c3a0 key; uint32_t value; };
 struct RbTree_s00c80ce0 {
     char pad0[4];
     RbBase_s00c80ce0 anchorNode;
     uint32_t mnSize;
     __forceinline void FindExtinct(RbNode_s00c80ce0** out, const Key_s00c80ce0* k) { ((RbTree_00a21dc0*)this)->Find((void**)out, (void*)k); }  // 0x00a21dc0
     void DoNukeSubtree(RbNode_s00c80ce0* n);                                      // 0x009a9600
+    int* FUN_0103de50(const Key_s00c80ce0* k);                                    // 0x0103de50
+    static __forceinline bool KeyLess(const Key_s00c80ce0& a, const Key_s00c80ce0& b)
+    {
+        if (a.instance != b.instance)
+            return a.instance < b.instance;
+        if (a.group != b.group)
+            return a.group < b.group;
+        return a.type < b.type;
+    }
     __forceinline int* IndexExtinct(const Key_s00c80ce0* k) { return (int*)((RBTree*)this)->FUN_0103de50((unsigned int*)k); }  // 0x0103de50
 };
+
+// 0x0103de50 eastl::map<Key, uint32_t>::operator[]. Its body is visible for the same reason as cSpeciesKeyTable::Find's.
+inline __declspec(noinline) int* RbTree_s00c80ce0::FUN_0103de50(const Key_s00c80ce0* k)
+{
+    RbNode_s00c80ce0* node;
+    FUN_00c7f560(this, 0, (void**)&node, (u32*)k);
+    if (node == (RbNode_s00c80ce0*)&anchorNode || KeyLess(*k, node->key)) {
+        ExtinctEntry_s00c80ce0 entry;
+        entry.key = (const ResourceKey_s0103_c3a0&)*k;
+        entry.value = 0;
+        node = (RbNode_s00c80ce0*)((KeyTree_s0103_c6b0*)this)->DoInsertValue(
+            KeyIterator_s0103_c6b0((RBNode_s0103_c3a0*)node), entry.key, UniqueTag_s0103_c6b0()).mpNode;
+    }
+    return (int*)&node->value;
+}
 
 struct PlanetRecord_s00c80ce0 {
     char pad0[0x2c]; uint32_t mFlags;
@@ -2004,7 +2027,9 @@ struct SpeciesSwap_s00c80780 {             // the planet, and the species that c
     KeyVector_s00c80780 mNewAnimals;                                              // +0x3c
 };
 struct cSimPlanetLowLOD_s00c80ce0 {
-    char pad0[0x2058];
+    char pad0[0x4c];
+    cPlanet_s00c80ce0* mpPlanet;           // +0x4c
+    char pad50[0x2058 - 0x50];
     bool mActive;                          // +0x2058
     int mLandCell;                         // +0x205c
     HashMap_s00c80ce0 mFlora;              // +0x2060
@@ -2012,7 +2037,12 @@ struct cSimPlanetLowLOD_s00c80ce0 {
     RbTree_s00c80ce0 mExtinct;             // +0x20a0
 
     __forceinline void ForEachCell(cPlanet_s00c80ce0* planet, void (*cb)(), int a, ScratchState_s00c80ce0* st)  // 0x00c7e780
-    { ((CS*)this)->FUN_00c7e780((int)planet, (void*)cb, a, (int)st); }
+    {
+        union { struct { void (*mpFunction)(); int mAdjust; } mParts; CubeCellFn mFn; } callback;
+        callback.mParts.mpFunction = cb;
+        callback.mParts.mAdjust = a;
+        ((CS*)this)->FUN_00c7e780((int)planet, callback.mFn, (int)st);
+    }
     void SwapAnimals(SpeciesSwap_s00c80780* swap);                                 // 0x00c80780
     int UpdateFlora(int, SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
                     SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
@@ -2025,7 +2055,12 @@ struct cSimPlanetLowLOD_s00c80ce0 {
     { ((SP::cSimPlanetLowLOD_s00c7_ff90*)this)->AddPlantSpecies((tSpeciesKey*)k); }
     void SetPlantDensity(SpeciesTable_s00c80ce0*, const Key_s00c80ce0*, int,
                          DensityList_s00c80ce0*);                                  // 0x00c81890
+    void SetAnimalDensity(SpeciesTable_s00c80ce0*, const Key_s00c80ce0&, int,
+                          DensityList_s00c80ce0*);                                 // 0x00c821b0
 };
+int* __cdecl FUN_00ac0d80(int* first, int* last, int* key);                        // 0x00ac0d80
+__forceinline void FUN_00c821b0(void* self, void* /*edx*/, void* a, void* b, int c, void* d)
+{ ((cSimPlanetLowLOD_s00c80ce0*)self)->SetAnimalDensity((SpeciesTable_s00c80ce0*)a, *(const Key_s00c80ce0*)b, c, (DensityList_s00c80ce0*)d); }
 
 struct DeclareParam;
 extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw(...);   // 0x004eb930
@@ -2488,61 +2523,55 @@ void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::UpdateBackgroundPlanet(SP::cPla
         ((cSimPlanetLowLOD_s00c80ce0*)this)->UpdateFloraAndFauna((cPlanet_s00c80ce0*)pPlanet, (ScratchState_s00c80ce0*)&results);
 }
 
+static __forceinline bool SameSpecies(const Key_s00c80ce0& a, const Key_s00c80ce0& b)
+{
+    return a.instance == b.instance && a.type == b.type && a.group == b.group;
+}
+
 // @ 0x00c81890
-void cSimPlanetLowLOD_s00c80ce0::SetPlantDensity(SpeciesTable_s00c80ce0* t,
-    const Key_s00c80ce0* k, int density, DensityList_s00c80ce0* list)
+void cSimPlanetLowLOD_s00c80ce0::SetPlantDensity(SpeciesTable_s00c80ce0* cell,
+    const Key_s00c80ce0* species, int density, DensityList_s00c80ce0* neighbours)
 {
     if (density > 0)
-        AddPlantSpecies(k);
+        AddPlantSpecies(species);
 
-    SpeciesA_s00c80ce0* sp = ((PlantSpeciesMgr_s00c80ce0*)SP::PlantSpeciesManager())->GetSpeciesFromID(k);
-    uint32_t kindId = sp->GetKind();
+    SpeciesA_s00c80ce0* const profile = ((PlantSpeciesMgr_s00c80ce0*)SP::PlantSpeciesManager())->GetSpeciesFromID(species);
     int kind = 0;
-    if (kindId == 0x29c388a)
-        kind = 1;
-    else if (kindId == 0x3a8be428)
-        kind = 0;
-    else if (kindId == 0x6d60a1cc)
-        kind = 2;
+    switch (profile->GetKind()) {
+    case 0x029c388a: kind = 1; break;
+    case 0x3a8be428: kind = 0; break;
+    case 0x6d60a1cc: kind = 2; break;
+    }
 
-    SpeciesSlot_s00c80ce0* s = &t->slots[kind];
-    int oldCount = s->count;
-    Key_s00c80ce0 old = s->key;
-
-    s->count = density;
-    s->key = (density >= 1) ? *k : EMPTY_KEY_CE0;
-
-    if (s->key.instance == old.instance && s->key.type == old.type &&
-        s->key.group == old.group && oldCount == density)
+    SpeciesSlot_s00c80ce0& slot = cell->slots[kind];
+    const Key_s00c80ce0 oldSpecies = slot.key;
+    const int oldDensity = slot.count;
+    slot.count = density;
+    slot.key = density > 0 ? *species : g_NoSpeciesKey;
+    if (SameSpecies(slot.key, oldSpecies) && oldDensity == density)
         return;
 
-    if (density > 0 && !IsEmptyKeyCe0(s->key))
-        ++*mFlora.Index(&s->key);
+    if (density > 0 && !SameSpecies(slot.key, g_NoSpeciesKey))
+        ++*mFlora.Index(&slot.key);
 
-    if (oldCount > 0 && !IsEmptyKeyCe0(old)) {
-        int* v = mFlora.Index(&old);
-        if (--*v == 0) {
-            if (list != 0) {
-                int n = (int)(list->end - list->begin) / 16;
-                for (int i = 0; i < n; ++i) {
-                    SpeciesTable_s00c80ce0* et = list->begin[i].table;
-                    if (et->mCount < 2)
-                        continue;
-                    SpeciesSlot_s00c80ce0* o = &et->slots[kind];
-                    if (o->count != 0) {
-                        int* v2 = mFlora.Index(&o->key);
-                        if (*v2 <= 1)
-                            continue;
-                        if (o->count > 0 && KeyNeCe0(&o->key, &EMPTY_KEY_CE0))
-                            --*mFlora.Index(&o->key);
+    if (oldDensity > 0 && !SameSpecies(oldSpecies, g_NoSpeciesKey)) {
+        if (--*mFlora.Index(&oldSpecies) == 0) {
+            if (neighbours) {
+                const int count = neighbours->end - neighbours->begin;
+                for (int i = 0; i < count; ++i) {
+                    SpeciesTable_s00c80ce0* other = neighbours->begin[i].table;
+                    SpeciesSlot_s00c80ce0* const otherSlot = &other->slots[kind];
+                    if (other->mCount >= 2 && (otherSlot->count == 0 || *mFlora.Index(&otherSlot->key) > 1)) {
+                        if (otherSlot->count > 0 && KeyNeCe0(&otherSlot->key, &g_NoSpeciesKey))
+                            --*mFlora.Index(&otherSlot->key);
+                        otherSlot->count = oldDensity;
+                        otherSlot->key = oldSpecies;
+                        ++*mFlora.Index(&oldSpecies);
+                        return;
                     }
-                    o->count = density;
-                    o->key = s->key;
-                    ++*mFlora.Index(&s->key);
-                    return;
                 }
             }
-            *mExtinct.IndexExtinct(&old) = 0x388deb10;
+            *mExtinct.FUN_0103de50(&oldSpecies) = 0x388deb10;
         }
     }
 }
@@ -2711,89 +2740,68 @@ void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg)
   }
 }
 
-// @ 0x00c821b0
-void __fastcall FUN_00c821b0(void* self, void* /*edx*/, void* a2, void* a3, int a4, void* a5)
+struct AnimalKeys_s00c821b0 {              // eastl::vector<EA::ResourceMan::Key>
+    Key_s00c80ce0* mpBegin; Key_s00c80ce0* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+static __forceinline Key_s00c80ce0* FindKey(Key_s00c80ce0* first, Key_s00c80ce0* last, const Key_s00c80ce0& key)
 {
-  char* p = (char*)self;
-  int* dens = (int*)a2;     // density record ptr
-  int* key = (int*)a3;      // species key
-  int pi = a4;
-  int* out = (int*)a5;
-
-  int* arr = *(int**)(*(int*)(p + 0x4c) + 0x13c);
-  int* begin = *(int**)((char*)arr + 0xd0);
-  int* end = *(int**)((char*)arr + 0xd4);
-  int* found = begin;
-  while (found != end) {
-    if (found[0] == key[0] && found[1] == key[1] && found[2] == key[2]) break;
-    found += 3;
-  }
-  if (found == end && (u32)((char*)end - (char*)begin) / 12 < 9) {
-    SP::GetSpeciesManagerInstance();
-    if (FUN_004df550(key) != 0) {
-      FUN_00c732c0(key);
-      u32* slot = (u32*)FUN_00c80110(key);
-      *slot = 0;
-    }
-  }
-
-  SP::GetSpeciesManagerInstance();
-  void* prof = FUN_004df550(key);
-  int hasProf = (prof != 0 && *(int*)((char*)prof + 0x608) != 0) ? 1 : 0;
-  int off = hasProf * 0x10;
-
-  int* rec = (int*)((char*)dens + off + 0x34);
-  int oldv0 = rec[0], oldv1 = rec[1], oldv2 = rec[2], oldv3 = rec[3];
-  rec[0] = key[0]; rec[1] = key[1]; rec[2] = key[2]; rec[3] = pi;
-
-  if (rec[0] != oldv0 || rec[1] != oldv1 || rec[2] != oldv2 || oldv3 != pi) {
-    if (pi > 0 && (rec[0] != *(int*)0x01694bb8 || rec[1] != *(int*)0x01694bbc ||
-                   rec[2] != *(int*)0x01694bc0)) {
-      int* c = (int*)FUN_00c80110(rec);
-      *c = *c + 1;
-    }
-    if (oldv3 > 0 && (oldv0 != *(int*)0x01694bb8 || oldv1 != *(int*)0x01694bbc ||
-                      oldv2 != *(int*)0x01694bc0)) {
-      int tmp[3];
-      tmp[0] = oldv0; tmp[1] = oldv1; tmp[2] = oldv2;
-      int* c = (int*)FUN_00c80110(tmp);
-      *c = *c - 1;
-      if (*c == 0) {
-        if (out != 0) {
-          int cntr = out[1] - out[0];
-          int total = cntr >> 4;
-          for (int i = 0; i < total; ++i) {
-            int* e = *(int**)((char*)out[0] + i * 16 + 12);
-            int* r = e + hasProf * 4 + 0xd;
-            if (*e > 1) {
-              if (r[3] == 0) {
-                r[0] = tmp[0]; r[3] = oldv3; r[1] = oldv1; r[2] = oldv2;
-                int* c2 = (int*)FUN_00c80110(tmp);
-                *c2 = *c2 + 1;
-                return;
-              }
-              int* c2 = (int*)FUN_00c80110(r);
-              if (*c2 > 1) {
-                if (r[3] > 0 && (r[0] != *(int*)0x01694bb8 ||
-                                 r[1] != *(int*)0x01694bbc ||
-                                 r[2] != *(int*)0x01694bc0)) {
-                  int* c3 = (int*)FUN_00c80110(r);
-                  *c3 = *c3 - 1;
-                }
-                r[0] = tmp[0]; r[3] = oldv3; r[1] = oldv1; r[2] = oldv2;
-                int* c4 = (int*)FUN_00c80110(tmp);
-                *c4 = *c4 + 1;
-                return;
-              }
-            }
-          }
+    return (Key_s00c80ce0*)FUN_00ac0d80((int*)first, (int*)last, (int*)&key);
+}
+static __forceinline SpeciesProfileCe0* AnimalProfile(const Key_s00c80ce0& species)
+{
+    return (SpeciesProfileCe0*)((SP::cSPEditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(
+        (const EA::ResourceMan::Key&)species);
+}
+// Puts a species into one cell. A species that loses its last cell takes the place of a commoner one nearby.
+// @ 0x00c821b0
+void cSimPlanetLowLOD_s00c80ce0::SetAnimalDensity(SpeciesTable_s00c80ce0* cell, const Key_s00c80ce0& species, int density,
+    DensityList_s00c80ce0* neighbours)
+{
+    AnimalKeys_s00c821b0& animals = (AnimalKeys_s00c821b0&)mpPlanet->mpRecord->mpBBegin;
+    Key_s00c80ce0* const first = animals.mpBegin;
+    Key_s00c80ce0* const last = animals.mpEnd;
+    if (FindKey(first, last, species) == last && (uint32_t)(last - first) < 9) {
+        if (AnimalProfile(species)) {
+            ((PlanetCls*)mpPlanet)->FUN_00c732c0((int*)&species);
+            *mFauna.Index(&species) = 0;
         }
-        u32* t = (u32*)FUN_0103de50(tmp);
-        *t = 0x388deb10;
-      }
     }
-  }
-  (void)found;
+
+    const SpeciesProfileCe0* profile = AnimalProfile(species);
+    const int diet = profile && (uint32_t)profile->field608 > 0 ? 1 : 0;
+    SpeciesSlot_s00c80ce0& slot = cell->slots[3 + diet];
+    const int oldDensity = slot.count;
+    const Key_s00c80ce0 oldSpecies = slot.key;
+    slot.key = species;
+    slot.count = density;
+    if (SameSpecies(slot.key, oldSpecies) && oldDensity == density)
+        return;
+
+    if (density > 0 && !SameSpecies(slot.key, g_NoSpeciesKey))
+        ++*mFauna.Index(&slot.key);
+
+    if (oldDensity > 0 && !SameSpecies(oldSpecies, g_NoSpeciesKey)) {
+        HashMap_s00c80ce0& cells = mFauna;
+        if (--*cells.Index(&oldSpecies) == 0) {
+            if (neighbours) {
+                const int count = neighbours->end - neighbours->begin;
+                for (int i = 0; i < count; ++i) {
+                    SpeciesTable_s00c80ce0* other = neighbours->begin[i].table;
+                    SpeciesSlot_s00c80ce0* const otherSlot = &other->slots[3 + diet];
+                    if (other->mCount >= 2 && (otherSlot->count == 0 || *cells.Index(&otherSlot->key) > 1)) {
+                        if (otherSlot->count > 0 && KeyNeCe0(&otherSlot->key, &g_NoSpeciesKey))
+                            --*cells.Index(&otherSlot->key);
+                        otherSlot->count = oldDensity;
+                        otherSlot->key = oldSpecies;
+                        ++*cells.Index(&oldSpecies);
+                        return;
+                    }
+                }
+            }
+            *mExtinct.FUN_0103de50(&oldSpecies) = 0x388deb10;
+        }
+    }
 }
 
 // ---- s00c82400: SetSimAnimalAt stand-ins ----
@@ -3019,7 +3027,7 @@ void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82ea0()
 {
     cSimPlanetLowLOD_s00c8_30f0* self = (cSimPlanetLowLOD_s00c8_30f0*)this;
     if ((self->mpPlanet->mpPlanetRecord->mFlags & 0x800) == 0) {
-        char* cell = (char*)self->pad050;
+        char* cell = (char*)&self->mCells;
         int face = 0, column = 0, row = 0;
         do {
             if (cell == 0)

@@ -58,7 +58,9 @@ struct cModel {
     uint8_t  pad_44[0x08];
     Vector3       mColor;       // +0x4c
     float    mField58;     // +0x58
-    uint8_t  pad_5c[0x30];
+    uint8_t  mbField5c;    // +0x5c
+    uint8_t  mDrawOrder;   // +0x5d
+    uint8_t  pad_5e[0x2e];
     float    mField8c;     // +0x8c
     uint8_t  pad_90[0x63c - 0x90];
     uint32_t mField63c;    // +0x63c
@@ -678,35 +680,52 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
         mLifeTimer = popMs;
 }
 
+struct ModelRef { SP::cMWModel* mpObject; SP::cMWModel* get() const { return mpObject; } };   // a view's counted model
+struct RingModelWorld {   // the model world with retail's slots, which the header has one too many of before MoveToTime
+    virtual void V0(); virtual void V1(); virtual void V2(); virtual void V3(); virtual void V4(); virtual void V5(); virtual void V6(); virtual void V7();
+    virtual void V8(); virtual void V9(); virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
+    virtual void V24(); virtual void V25();
+    virtual int GetNumAnimations(SP::cMWModel* model, int group);                                               // +0x68
+    virtual int GetAnimationIDs(SP::cMWModel* model, unsigned int* ids, int group);                             // +0x6c
+    virtual void V28();
+    virtual void MoveToTime(SP::cMWModel* model, unsigned int animation, float time, int group);                // +0x74
+    virtual void V30(); virtual void V31();
+    virtual bool GetAnimationRange(SP::cMWModel* model, unsigned int animation, float* start, float* end, int group);   // +0x80
+    virtual void V33(); virtual void V34(); virtual void V35(); virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39(); virtual void V40();
+    virtual void V41(); virtual void V42(); virtual void V43(); virtual void V44(); virtual void V45(); virtual void V46(); virtual void V47(); virtual void V48();
+    virtual void V49(); virtual void V50(); virtual void V51(); virtual void V52(); virtual void V53(); virtual void V54(); virtual void V55(); virtual void V56();
+    virtual void V57(); virtual void V58(); virtual void V59(); virtual void V60(); virtual void V61(); virtual void V62(); virtual void V63(); virtual void V64();
+    virtual void V65(); virtual void V66();
+    virtual bool UpdatePickMesh(SP::cMWModel* model, void* box);                                                // +0x10c
+};
 // @ 0x00e923b0
 cRotationRingView_s00e9_1ce0* cRotationRingView_s00e9_1ce0::MakeView(void* gamedata)
 {
-    cRotationRingView_s00e9_1ce0* view = (cRotationRingView_s00e9_1ce0*)operator new[](
-        0x20, "Simulator/cRotationRingView", 0, 0, 0, 0);
-    if (view != 0) {
-        view->mField04 = 0;
-        view->mField08 = 0;
-        *(void**)view = (void*)0x1486b1c;
-        view->mField08 = 0;
-        view->mField04 = 0;
-        view->mpObject = 0;
-        view->mpGameDataView = 0;
-        view->mModel = 0;
-        view->mAnimID = 0;
-        view->mLifeTimer = 0;
+    cRotationRingView* v = new("Simulator/cRotationRingView", 0, 0, 0, 0) cRotationRingView();
+    AssignRef(v->mpGameDataView, gamedata);
+
+    void* ring = gamedata ? VCALL1(void*, gamedata, 0xc, uint32_t, 0x2ee8eeb) : 0;
+    if (ring) {
+        AssignRef((void*&)v->mpObject, ring);
+        (RefPtr&)v->mModel = (Counted_s0047_8930*)SP::GonzagoModelWorld()->CreateModel(VCALL0(const ViewKey*, ring, 0x74)->mInstance, VCALL0(const ViewKey*, ring, 0x74)->mGroup, 0);
+        SP::GonzagoModelWorld()->StallUntilLoaded((SP::cMWModel*)v->mModel);
+        v->mModel->mFlags |= 2;
+        v->mModel->mFlags |= 0x10;
+        v->mModel->mFlags |= 0x100;
+        v->mModel->mDrawOrder = 4;
+        Vector3 color;
+        v->mModel->mColor = *((ColorProperty)&GetPropertyV3b)(&color, id("CommunityEditor"), 0, id("HandleColorDefault"), ColorValue(0.0f, 1.0f, 0.0f));
+        AssignRef(*(void**)((char*)v->mModel + 0x64), ring);
+
+        if (((RingModelWorld*)SP::GonzagoModelWorld())->GetNumAnimations(((ModelRef&)v->mModel).get(), 0) == 1)
+            ((RingModelWorld*)SP::GonzagoModelWorld())->GetAnimationIDs((SP::cMWModel*)v->mModel, &v->mAnimID, 0);
+        float startTime = 0.0f;
+        float endTime = 0.0f;
+        ((RingModelWorld*)SP::GonzagoModelWorld())->GetAnimationRange((SP::cMWModel*)v->mModel, v->mAnimID, &startTime, &endTime, 0);
+        const float time = startTime + (endTime - startTime) * GetRingAnimationPercentage((cRotationRingView_s00e9_1ce0*)v);
+        ((RingModelWorld*)SP::GonzagoModelWorld())->MoveToTime((SP::cMWModel*)v->mModel, v->mAnimID, time, 0);
+        ((RingModelWorld*)SP::GonzagoModelWorld())->UpdatePickMesh((SP::cMWModel*)v->mModel, 0);
     }
-    else {
-        view = 0;
-    }
-    // assign gamedata view with refcount
-    void* old = view->mpGameDataView;
-    if (gamedata != old) {
-        if (gamedata != 0)
-            (*(void(__thiscall**)(void*))gamedata)(gamedata);       // AddRef
-        view->mpGameDataView = gamedata;
-        if (old != 0)
-            (*(void(__thiscall**)(void*, int))(*(void**)old))(old, 0);  // Release+? via slot 1
-    }
-    (void)view;
-    return view;
+    return (cRotationRingView_s00e9_1ce0*)v;
 }

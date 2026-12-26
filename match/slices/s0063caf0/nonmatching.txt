@@ -1,1 +1,0 @@
-0063d170  260  ConstructVideoURL (cdecl bool(in,out)): find_last_of + substr + sprintf with the string passed by value, complete; original keeps the empty-string begin/cap in ebx/ebp and the result flag in memory [equiv: WEAK 166 valid inputs, 100% coverage]
