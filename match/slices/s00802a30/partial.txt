@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00803220 -  cSPUIDebugConsole::DoMessage skeleton (message switch and text handling omitted)
+00803220 -  cSPUIDebugConsole::DoMessage skeleton (message switch and text handling omitted)  Closer version, lifted by a tool (90% of its instructions): match/slices/s00803220/s00803220.cpp

@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00d5d5b0  718  SP::cCityVisualizer::ActivateWorshipPosture: stub only; 1 vs 718 B - the inlined binary-search insertion of a slot into the sorted mPlaza.mSlots vector with the 200-int (800 B) scratch frame and the tSlot comparison not reconstructed.
+00d5d5b0  718  SP::cCityVisualizer::ActivateWorshipPosture: stub only; 1 vs 718 B - the inlined binary-search insertion of a slot into the sorted mPlaza.mSlots vector with the 200-int (800 B) scratch frame and the tSlot comparison not reconstructed.  Closer version, lifted by a tool (91% of its instructions): match/slices/s00d5d5b0/s00d5d5b0.cpp

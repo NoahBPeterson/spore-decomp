@@ -4,6 +4,6 @@
 00cd6ef0
 00cd6f60
 00cd7100
-00cd71b0  365  regalloc: 2026-12-19: 39 differing lines left: retail keeps the start of the object list in esi and walks it with edi, ours reads it into eax
-00cd7320
+00cd71b0  365  regalloc: 2026-12-19: 39 differing lines left: retail keeps the start of the object list in esi and walks it with edi, ours reads it into eax  Closer version, lifted by a tool (96% of its instructions): match/slices/s00cd71b0/s00cd71b0.cpp
+00cd7320  Closer version, lifted by a tool (78% of its instructions): match/slices/s00cd7320/s00cd7320.cpp
 00cd7530

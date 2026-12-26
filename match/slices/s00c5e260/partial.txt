@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
 00c5e260  1236  1236-byte mission Update/state helper; not emitted (large game-logic function with many opaque externs)
-00c5e8b0  426  426-byte mission Update wrapper (scanned-species loops, imul/sar vector counts, cPlanet::SetSpeciesAsScanned); not emitted
+00c5e8b0  426  426-byte mission Update wrapper (scanned-species loops, imul/sar vector counts, cPlanet::SetSpeciesAsScanned); not emitted  Closer version, lifted by a tool (97% of its instructions): match/slices/s00c5e8b0_lift/s00c5e8b0_lift.cpp

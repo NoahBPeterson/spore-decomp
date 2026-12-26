@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-005ccc90  -  stub: placeholder body (ours 1 bytes, retail 1180 bytes); needs real source. Was noted as complete: cSPEditorShoppingTokenTranslator::TranslateToken: hash-dispatch reconstructed as a switch (original uses a sparse decision tree); per-case SetNumberString/append inlining and the fixed-allocator string differ
+005ccc90  -  stub: placeholder body (ours 1 bytes, retail 1180 bytes); needs real source. Was noted as complete: cSPEditorShoppingTokenTranslator::TranslateToken: hash-dispatch reconstructed as a switch (original uses a sparse decision tree); per-case SetNumberString/append inlining and the fixed-allocator string differ  Closer version, lifted by a tool (76% of its instructions): match/slices/s005ccc90_lift/s005ccc90_lift.cpp

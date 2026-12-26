@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00933ef0  587  complete; IniFile::ReadEntry (699B) - full ControlFlow: strip/lower/trim key, rbtree find_iter, ReadEntryFormatted, vtable +0x5c line reads, WString assign, EOF handling. equiv WEAK.
+00933ef0  587  complete; IniFile::ReadEntry (699B) - full ControlFlow: strip/lower/trim key, rbtree find_iter, ReadEntryFormatted, vtable +0x5c line reads, WString assign, EOF handling. equiv WEAK.  Closer version, lifted by a tool (99% of its instructions): match/slices/s00933ef0/s00933ef0.cpp

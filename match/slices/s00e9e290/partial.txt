@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00e9ea40  -  incomplete reconstruction: 695-byte per-cell tag/scalar update routine (calls SP::PlanetModel 0xb3d350, DirectionToSurfacePosition 0xb815a0, the Vector3Vec erase 0x9e0480 and the 00e9e4f0 insert); not emitted within budget, so 0 bytes are emitted; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00e9ea40  -  incomplete reconstruction: 695-byte per-cell tag/scalar update routine (calls SP::PlanetModel 0xb3d350, DirectionToSurfacePosition 0xb815a0, the Vector3Vec erase 0x9e0480 and the 00e9e4f0 insert); not emitted within budget, so 0 bytes are emitted; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast  Closer version, lifted by a tool (58% of its instructions): match/slices/s00e9ea40/s00e9ea40.cpp

@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-0082e890   742  not reconstructed: EmbeddedState transform flush (strip-mined 20-byte vertex copies, opaque rw calls) flags: /O2 /MD /Gy /TP /fp:fast /arch:SSE2
+0082e890   742  not reconstructed: EmbeddedState transform flush (strip-mined 20-byte vertex copies, opaque rw calls) flags: /O2 /MD /Gy /TP /fp:fast /arch:SSE2  Closer version, lifted by a tool (95% of its instructions): match/slices/s0082e890/s0082e890.cpp

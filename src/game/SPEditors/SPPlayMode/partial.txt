@@ -1,3 +1,3 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00629de0  948  FUN_00629de0: skeleton; the per-baby animated-creature setup loop is omitted; Earlier, fuller draft: match/slices/s00629c50/s00629c50.cpp (left behind by the migration); start from it.
-0062ad70  -  cSPPlayMode helper (ret 0x1c): skeleton; Earlier, fuller draft: match/slices/s0062abd0/s0062abd0.cpp (left behind by the migration); start from it.
+00629de0  948  FUN_00629de0: skeleton; the per-baby animated-creature setup loop is omitted; Earlier, fuller draft: match/slices/s00629c50/s00629c50.cpp (left behind by the migration); start from it.  Closer version, lifted by a tool (96% of its instructions): match/slices/s00629de0/s00629de0.cpp
+0062ad70  -  cSPPlayMode helper (ret 0x1c): skeleton; Earlier, fuller draft: match/slices/s0062abd0/s0062abd0.cpp (left behind by the migration); start from it.  Closer version, lifted by a tool (90% of its instructions): match/slices/s0062ad70/s0062ad70.cpp

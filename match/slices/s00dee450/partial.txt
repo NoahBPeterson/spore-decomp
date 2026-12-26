@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00def050  894  942-byte in-place filename sanitation over an eastl::wstring; our 252-byte version approximates the leading alpha-numeric strip and separator-run removal but does not reproduce the collate/sort/growable-vector machinery
+00def050  894  942-byte in-place filename sanitation over an eastl::wstring; our 252-byte version approximates the leading alpha-numeric strip and separator-run removal but does not reproduce the collate/sort/growable-vector machinery  Closer version, lifted by a tool (91% of its instructions): match/slices/s00def050/s00def050.cpp

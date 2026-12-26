@@ -1,2 +1,2 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e260f0  797  cSPUIPosseItem::OnTick: id gate + distress increment present, fcos blink sequence and motive loop omitted
+00e260f0  797  cSPUIPosseItem::OnTick: id gate + distress increment present, fcos blink sequence and motive loop omitted  Closer version, lifted by a tool (97% of its instructions): match/slices/s00e260f0/s00e260f0.cpp

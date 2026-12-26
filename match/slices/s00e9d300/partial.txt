@@ -1,2 +1,2 @@
 # va  verdict  notes
-00e9dfa0  WEAK  400 valid, 25.2% coverage: the eight message-id paths are reconstructed but the planet/audio-param branches need real interface objects (PlanetModel, GetSystemAT) which the fuzzer cannot synthesize
+00e9dfa0  WEAK  400 valid, 25.2% coverage: the eight message-id paths are reconstructed but the planet/audio-param branches need real interface objects (PlanetModel, GetSystemAT) which the fuzzer cannot synthesize  Closer version, lifted by a tool (96% of its instructions): match/slices/s00e9dfa0/s00e9dfa0.cpp

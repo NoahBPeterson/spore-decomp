@@ -21,7 +21,7 @@
 006ec0c0 253 regalloc: S8::m0c0 slot-buffer fill (returns bool, 5 args): argument layout and calls now match retail; remaining diff is register choice and the slot pointer being recomputed.
 006efe90 1166 regalloc: Effects0B90::RenderTextureParticles: same calls, loops and stores; retail uses a different register assignment for the identity-matrix stores and frame size.
 006f0320 627 frame: cEffectsRenderer::AddTextureParticleSet: behaviour matches; retail builds its temp as a 0x70-byte object inside an EH frame, ours uses an S5 (0x240) temp.
-006f05a0 610 frame: cEffectsRenderer::AddModelParticleSet: behaviour matches; same temp-size and EH-frame difference as 006f0320.
+006f05a0 610 frame: cEffectsRenderer::AddModelParticleSet: behaviour matches; same temp-size and EH-frame difference as 006f0320.  Closer version, lifted by a tool (94% of its instructions): match/slices/s006f05a0/s006f05a0.cpp
 006e7020 234 scaled-matrix writer; complete, size 120 vs 238. Writes the 13-arg matrix into out[] (scaled upper 3x3 + translation) exactly per the original stores; equiv mismatch is limited to the undefined eax return value, all memory writes match (100% coverage). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006e6a20  0  other: moved from match/slices/s006e6100/s006e6100.cpp
 006f1df0  0  other: moved from match/slices/s006f1770/s006f1770.cpp

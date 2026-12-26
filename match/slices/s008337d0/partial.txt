@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00833ba0  -  UI::Image texture loader: 1105-byte body stubbed
+00833ba0  -  UI::Image texture loader: 1105-byte body stubbed  Closer version, lifted by a tool (92% of its instructions): match/slices/s00833ba0/s00833ba0.cpp

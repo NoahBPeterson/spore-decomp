@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-0064dbd0  1433  1433-byte /O2 hash-switch message handler (cSPEditorNaming::DoMessage); approximate skeleton only
+0064dbd0  1433  1433-byte /O2 hash-switch message handler (cSPEditorNaming::DoMessage); approximate skeleton only  Closer version, lifted by a tool (98% of its instructions): match/slices/s0064dbd0_lift/s0064dbd0_lift.cpp

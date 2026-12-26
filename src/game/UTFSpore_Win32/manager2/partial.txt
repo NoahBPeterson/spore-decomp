@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00958150  938  WM::ComputeClip: incomplete - best-effort AABB translation (ours 1163 bytes vs original 938); no symbol of similar size, not equivalence-tested
+00958150  938  WM::ComputeClip: incomplete - best-effort AABB translation (ours 1163 bytes vs original 938); no symbol of similar size, not equivalence-tested  Closer version, lifted by a tool (98% of its instructions): match/slices/s00958150/s00958150.cpp

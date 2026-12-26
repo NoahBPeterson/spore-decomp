@@ -1,4 +1,4 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE)
-00e54d30  -    layer edge intersection; approximate (edge scan/slerp simplified)
-00e553a0  -    cell geometry accumulate; approximate
+00e54d30  -    layer edge intersection; approximate (edge scan/slerp simplified)  Closer version, lifted by a tool (44% of its instructions): match/slices/s00e54d30/s00e54d30.cpp
+00e553a0  -    cell geometry accumulate; approximate  Closer version, lifted by a tool (29% of its instructions): match/slices/s00e553a0/s00e553a0.cpp
 00e55770  -    direction vs vector dot/lerp; approximate (custom eax ABI)

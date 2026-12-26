@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-008f1960  734  EA::XHTML::Layout::Table::Build: incomplete; builds the column/row structure from the child item list, not implemented
+008f1960  734  EA::XHTML::Layout::Table::Build: incomplete; builds the column/row structure from the child item list, not implemented  Closer version, lifted by a tool (90% of its instructions): match/slices/s008f1960/s008f1960.cpp

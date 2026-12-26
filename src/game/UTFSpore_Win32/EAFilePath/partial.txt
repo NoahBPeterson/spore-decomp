@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
-0092fee0  329  partial; StripPathComponent switch translation reconstructed from decompile; case internals approximate
-00930480  452  approximate: FullPath wrapper (cwd-mangling + drive parsing) not fully faithful
+0092fee0  329  partial; StripPathComponent switch translation reconstructed from decompile; case internals approximate  Closer version, lifted by a tool (90% of its instructions): match/slices/s0092fee0/s0092fee0.cpp
+00930480  452  approximate: FullPath wrapper (cwd-mangling + drive parsing) not fully faithful  Closer version, lifted by a tool (97% of its instructions): match/slices/s00930480/s00930480.cpp
 00930670  654  approximate: FullPath join (. / .. handling) reconstructed loosely, may miss paths
