@@ -1132,6 +1132,8 @@ template <class T> struct Map {                              // eastl::map<unsig
     }
     Inserted insert(const Pair<T>& value, UniqueTag tag);    // 0x00ba8420 for a signed value, 0x00de5830 for an unsigned one
 };
+struct SignedMap : Map<int> { Inserted FUN_00ba8420(const Pair<int>& value, UniqueTag tag); };
+template <> __forceinline Map<int>::Inserted Map<int>::insert(const Pair<int>& value, UniqueTag tag) { return ((SignedMap*)this)->FUN_00ba8420(value, tag); }
 template <class T> static __forceinline void ReadValue(Reader* reader, T& value)
 {
     EA::IO::IStream* const stream = reader->GetValue()->GetStream();
