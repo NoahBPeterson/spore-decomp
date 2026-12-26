@@ -86,7 +86,6 @@ extern "C" int   __cdecl Sprintf16(void*, void*, ...) throw(...);     // 0x00939
 namespace SP { class cCivilization; class cString; }
 class cCity_s00bd_81d0 { public: int GetVehicleSpecialty(); };      // SPGonzago/SmallFunctions.cpp
 class cCity_s00bd_91e0 { public: int CountEmptyTurrets(); int CountEmptyBuildings(); };  // SPGonzago/SPCity.cpp
-class cCity_s00bd_9bf0 { public: void* GetCivilization(); };       // SPGonzago/SmallFunctions.cpp
 struct S_00bf0c50 { int Count() const; };                           // SPGonzago/SmallFunctions.cpp
 class cCivilization_s00bf_1ba0 { public: int FUN_00bf1fd0(int); };  // SPGonzago/_at_00bf0000.cpp
 struct CStub { int FUN_00bf01f0(int, unsigned char); unsigned char FUN_00bdb930(int, int); };
@@ -101,7 +100,7 @@ struct Ext {
     u8    FindLocal(u32);                          // 0x00801bb0
     void* FindLocalV(unsigned);                    // vtable +0xc lookup
 
-    void* Civ() { return ((cCity_s00bd_9bf0*)this)->GetCivilization(); }
+    void* Civ() { return ((SP::cCity*)this)->GetCivilization(); }
     float GetFloat98() { return *(float*)((char*)this + 0x98); }
     int   V_bd9bb0() { return ((cCity_s00bd_91e0*)this)->CountEmptyBuildings(); }
     int   CountEmptyTurrets() { return ((cCity_s00bd_91e0*)this)->CountEmptyTurrets(); }
@@ -421,7 +420,7 @@ struct il2c_vc5 {
 };
 
 extern "C" char g_13f01bc[];              // 0x013f01bc the UTF-16 count format
-struct C_00bd9bf0 { int FUN_00bd9bf0() { return (int)((cCity_s00bd_9bf0*)this)->GetCivilization(); } };
+struct C_00bd9bf0 { int FUN_00bd9bf0() { return (int)((SP::cCity*)this)->GetCivilization(); } };
 
 // @ 0x00d06f00
 extern "C" void __fastcall FUN_00d06f00(char* self, int edx_unused)

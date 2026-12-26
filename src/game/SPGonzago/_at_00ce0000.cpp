@@ -2,6 +2,7 @@
 #include "game/types.h"
 #include <math.h>
 #include <new>
+#include "SP/cCity.h"
 #include "SP/cGameData.h"
 #include "SP/cGameBundleContainer.h"
 #include "SP/SPUILayoutHelpers.h"
@@ -350,7 +351,6 @@ struct RelBook {
     int GetRelLevel(unsigned int a, unsigned int b, int c);
     double GetRel(u32 a, u32 b, u32 c);
 };
-struct cCity_s00bd_9bf0 { void* GetCivilization(); };
 struct cCivilization_s00be_eb70 { bool IsTimer108Elapsed(); };
 
 // @ 0x00ce6610
@@ -858,7 +858,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
             return 0.0;
 
         {
-            void *civ = ((cCity_s00bd_9bf0*)city)->GetCivilization();
+            void *civ = ((SP::cCity*)city)->GetCivilization();
             if (*(u8 *)((u8 *)civ + 0x8a) != 0)
                 return 0.0;
         }

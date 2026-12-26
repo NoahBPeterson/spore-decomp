@@ -31,7 +31,6 @@ typedef          int   s32;
 extern "C" void* __cdecl SP_GetGameTerrainCursor() throw(...);             // 0x00b30d70
 void __fastcall FUN_00b7d390(int* self);                             // 0x00b7d390
 // Classes as the files that define these methods spell them.
-struct cCity_s00bd_9bf0 { void* GetCivilization(); };                 // 0x00bd9bf0
 struct cCity_s00bd_a190 {
     bool HasTradePartnerCiv(int id);                                  // 0x00bdb200
     cCity_s00bd_a190* FindTradePartnerCity(int id);                   // 0x00bdb280
@@ -140,7 +139,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
   char* veh = (char*)id;
   SP::cGameNounManager* nm2 = SP::NounManager();
   SP::cCivilization* civ = nm2->GetPlayerCivilization();
-  void* cityCiv = ((cCity_s00bd_9bf0*)veh)->GetCivilization();
+  void* cityCiv = ((SP::cCity*)veh)->GetCivilization();
   u8 b = FUN_00bf19c0(civ, 0, cityCiv);
   if (b != 0) {
     FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s4.c_str(), 0x51b4174, 0);

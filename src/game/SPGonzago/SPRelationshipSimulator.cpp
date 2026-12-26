@@ -2364,7 +2364,6 @@ void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04290(uint32_t a1)
 #include "SP/GameDataListOf.h"
 struct IObj; void __fastcall GetContinent(IObj* city, void* unused);                                // 0x00bd8210, returns the continent
 struct CivVec; struct CivView { CivVec* FUN_00bef6c0(); };                                         // 0x00bef6c0
-class cCity_s00bd_9bf0 { public: void* GetCivilization(); };                                       // 0x00bd9bf0
 extern "C" void FUN_00acdff0();                                                                    // 0x00acdff0
 extern "C" void FUN_00ae5ea0();                                                                    // 0x00ae5ea0
 struct VObj; extern "C" bool FUN_00b1e500(VObj*, int);                                             // 0x00b1e500
@@ -2418,7 +2417,7 @@ float SP::cRelationshipManager_s00d0_3860::CalculateRelationshipCityProximity(cE
                             ++near;
                         ++total;
                     }
-                    if (((cEmpire_s00d0_07f0*)((cCity_s00bd_9bf0*)rival)->GetCivilization())->mFlag8a && rival->Continent() == continent)
+                    if (((cEmpire_s00d0_07f0*)((SP::cCity*)rival)->GetCivilization())->mFlag8a && rival->Continent() == continent)
                         ++overseas;
                 }
                 manager = SP::NounManager();

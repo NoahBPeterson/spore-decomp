@@ -2500,12 +2500,6 @@ cCityHall* cCity_s00bd_9b40::GetCityHall() { return field; }
 struct S_00bd9b60 { char pad[852]; struct E { char b[4]; } *mBegin; E *mEnd; int Count() const; };
 int S_00bd9b60::Count() const { return (int)(mEnd - mBegin); }
 
-// @ 0x00bd9bf0
-#pragma pack(push, 1)
-struct cCity_s00bd_9bf0 { char pad[0x590]; void* field; void* GetCivilization(); };
-#pragma pack(pop)
-void* cCity_s00bd_9bf0::GetCivilization() { return field; }
-
 // @ 0x00bd9e30
 #pragma pack(push, 1)
 struct CColonyEntry_s00bd_9e30 { char pad[0x328]; void* field; void* GetCity(); };
