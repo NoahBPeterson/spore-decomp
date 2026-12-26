@@ -3824,20 +3824,26 @@ void cObstacle::SetFlag(bool b)
 // @ 0x00b73e70
 __declspec(noinline) void* __fastcall GetTransform(int self)
 {
-    int mode = *(int*)(self + 0x88);
-    if (mode >= 0 && (mode <= 3 || mode == 4)) {
-        if (mode <= 3 && *(int*)(self + 0x58) != 0)
+    switch (*(int*)(self + 0x88)) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        if (*(int*)(self + 0x58) != 0)
             return (void*)(*(int*)(self + 0x5c) * 0x4c + *(int*)(self + 0x58));
+        // fall through
+    case 4:
         if (*(int*)(self + 0x70) != 0)
             return (void*)(*(int*)(self + 0x70) + 8);
+        break;
     }
     if ((g_168814c & 1) == 0) {
         g_168814c |= 1;
+        g_desc.f0 = 0;
+        g_desc.f2 = 0;
         g_desc.f4 = gBoxOrigin.x;
         g_desc.f8 = gBoxOrigin.y;
         g_desc.fc = gBoxOrigin.z;
-        g_desc.f2 = 0;
-        g_desc.f0 = 0;
         g_desc.f10 = g_1485720;
         ((rw::math::fpu::Matrix33Template<float, 0>*)&g_mtx)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gBoxIdentityMatrix)));
     }
