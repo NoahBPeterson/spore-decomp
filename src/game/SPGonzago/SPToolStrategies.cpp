@@ -237,7 +237,7 @@ struct cSPSimulatorWalkAround {  // defined in SPGonzago/SPSimulatorWalkAround.c
 };
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
-    double FUN_0104be30();  // 0x0104be30
+    double GetMaxRange();  // 0x0104be30
     void FUN_0104cc00(int);  // 0x0104cc00
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
@@ -589,7 +589,7 @@ struct SpaceTool_s0104_cd10 { bool Get05(); };
 struct SpaceTool_s0104_cd30 { bool Get06(); };
 struct SpaceTool {
     float Get02(float x);                         // 0x104bdb0
-    float Get03() { return (float)((::SP::cSPSpaceToolData_s0104_bcc0*)this)->FUN_0104be30(); }                                // 0x104be30
+    float Get03() { return (float)((::SP::cSPSpaceToolData_s0104_bcc0*)this)->GetMaxRange(); }                                // 0x104be30
     bool Get05() { return ((::SpaceTool_s0104_cd10*)this)->Get05(); }                                // 0x104cd10
     bool Get06() { return ((::SpaceTool_s0104_cd30*)this)->Get06(); }                                // 0x104cd30
     bool Get07() { return ((::SpaceToolData_s0104_cd50*)this)->HasFlag(); }                                // 0x104cd50

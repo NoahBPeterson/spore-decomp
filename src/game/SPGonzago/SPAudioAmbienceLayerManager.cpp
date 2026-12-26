@@ -658,7 +658,7 @@ struct Vector12 {
 };
 __forceinline Element12* DoAllocate(int n)
 {
-    return n ? (Element12*)operator new[](n * sizeof(Element12), "vector.cpp", 0,
+    return n ? (Element12*)operator new[](n * sizeof(Element12), "Simulator", 0,
                                          0, "Vector12", 209)
              : 0;
 }

@@ -84,7 +84,7 @@ void C_0059ee80::Run() {
 // @ 0x005a4150
 struct cPropertyList_s005a2600;
 struct Cam { Cam(cPropertyList_s005a2600*); char d[236]; };   // 0x005a3220, SPGonzago/SPCinematicManager.cpp
-namespace SP { void* CreateSwatchCamera(void* a) { return new("n", 0, 0u, (const char*)0, 0) Cam(static_cast<cPropertyList_s005a2600*>(a)); } }
+namespace SP { void* CreateSwatchCamera(void* a) { return new("App", 0, 0u, (const char*)0, 0) Cam(static_cast<cPropertyList_s005a2600*>(a)); } }
 namespace SP { void* CreateSwatchCamera() { return CreateSwatchCamera((void*)0); } }
 
 // @ 0x005c3dc0

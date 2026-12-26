@@ -2628,7 +2628,7 @@ bool VerbIcon_s005e3280::Update(unsigned int dtMs)
                 if (win14)
                     SPUIHelpers_SetWindowScale_s005e3280(win14, fabsf(sc.cur));
                 if (win20)
-                    SPUIHelpers_SetWindowScale_s005e3280(win20, fabsf(sc.cur) * 0.75f);
+                    SPUIHelpers_SetWindowScale_s005e3280(win20, fabsf(sc.cur) * 1.5f);
             }
         }
         if (animate) {

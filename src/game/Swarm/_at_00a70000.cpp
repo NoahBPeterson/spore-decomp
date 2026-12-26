@@ -878,7 +878,7 @@ namespace EA { namespace Swarm {
 namespace EA { namespace Swarm {
 float* cMapInfo_s00a7_5dd0::NormalizeVec3(float* out, const float* v)
 {
-    float len = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-9f);
+    float len = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-8f);
     out[0] = v[0] * len;
     out[1] = v[1] * len;
     out[2] = v[2] * len;

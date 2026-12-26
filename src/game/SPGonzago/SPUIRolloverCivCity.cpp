@@ -1379,7 +1379,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
     if (!child)
         return;
 
-    SetNumberString((long long)fabs((double)(value * 100.0f)), number, 0x40);
+    SetNumberString((long long)fabs((double)(value * 10.0f)), number, 0x40);
 
     WStr_s00e2_b9d0 text;
     text.mpBegin = 0;

@@ -1761,7 +1761,7 @@ void AssetDiscovery_DataCStr::AssignCityName(eastl_wstring* pOut)
 // @ 0x00dd0c50
 void* __cdecl CreateAssetDiscoveryDataTag()
 {
-    AssetDiscovery_Data* p = (AssetDiscovery_Data*)operator new(0x9c, "Spui", 0, 0, 0, 0);
+    AssetDiscovery_Data* p = (AssetDiscovery_Data*)operator new(0x9c, "UI", 0, 0, 0, 0);
     if (p != 0) {
         p->ConstructBase();
         ((void**)p)[0] = (void*)g_147cac0;
@@ -1802,7 +1802,7 @@ void* AssetDiscovery_DataCStr::Delete(unsigned char flags)
 // @ 0x00dd0d50
 void* __cdecl CreateAssetDiscoveryData()
 {
-    AssetDiscovery_DataCStr* p = (AssetDiscovery_DataCStr*)operator new(0xb0, "Spui", 0, 0, 0, 0);
+    AssetDiscovery_DataCStr* p = (AssetDiscovery_DataCStr*)operator new(0xb0, "UI", 0, 0, 0, 0);
     if (p != 0) {
         p->ConstructBase();
         SP::cString* pStr = &p->mString;

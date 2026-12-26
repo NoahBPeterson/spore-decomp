@@ -3619,7 +3619,7 @@ void SP::cHerd::UpdateFromArchetype(const SP::cSpeciesArchetype* pArchetype, boo
         mInitialShortfall = HerdMinI_s00c6e200(mInitialShortfall, HerdMaxI_s00c6e200(hi, zero));
     }
 
-    float respawnRoll = arch->mRespawnValue * 0.5f;
+    float respawnRoll = arch->mRespawnValue * 1000.0f;
     mRespawnRate = (u32)SseRoundToInt(respawnRoll);
 
     {

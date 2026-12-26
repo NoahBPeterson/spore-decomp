@@ -204,7 +204,7 @@ EA::UTFWin::Image* RetailStdDrawable::GetImageForState(unsigned state)
 }
 
 // @ 0x00987ad0
-const char* __stdcall FUN_00987ad0(int) { return "RetailStdDrawable"; }
+const char* __stdcall FUN_00987ad0(int) { return "StdDrawable"; }
 
 // @ 0x00987b10
 RetailStdDrawable::~RetailStdDrawable()

@@ -172,7 +172,7 @@ bool EA::XML::XmlTextWriter::WriteName(wchar_t const * s)
 // @ 0x00901960
 bool EA::XML::XmlTextWriter::WriteXmlHeader()
 {
-    bool ok = BeginProcessingInstruction(L"<?xml") && AppendAttribute(L"version", L"1.0");
+    bool ok = BeginProcessingInstruction(L"xml") && AppendAttribute(L"version", L"1.0");
     switch (mOutputEncoding) {
     default:
         ok = ok && AppendAttribute(L"encoding", L"UTF-8");

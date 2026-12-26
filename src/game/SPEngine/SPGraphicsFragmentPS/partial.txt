@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006fb310  673  skeleton: GeneratePixelShader body omitted. Earlier, fuller draft: match/slices/s006fa2c0/s006fa2c0.cpp (left behind by the migration); start from it.  Closer version, lifted by a tool (96% of its instructions): match/slices/s006fb310/s006fb310.cpp

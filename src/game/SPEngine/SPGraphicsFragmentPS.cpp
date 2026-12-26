@@ -980,13 +980,85 @@ char* AddPixelFragmentDeclarations(char* out, int fragment, int* nextRegister, i
   return out;
 }
 
-// @ 0x006fb310
-extern "C" __declspec(noinline) void GeneratePixelShader(void* a, const char* key, PSEntry* e) throw(...)
+struct ShaderBuffer_006fb310 {                              // ID3DXBuffer
+  virtual long __stdcall QueryInterface(const void* iid, void** object) = 0;
+  virtual unsigned long __stdcall AddRef() = 0;
+  virtual unsigned long __stdcall Release() = 0;            // +0x08
+  virtual void* __stdcall GetBufferPointer() = 0;           // +0x0c
+};
+int __stdcall D3DXCompileShader(const char* source, uint32_t length, const void* defines, const void* include, const char* function,
+                                const char* profile, uint32_t flags, ShaderBuffer_006fb310** shader, ShaderBuffer_006fb310** errors, void** constants);   // 0x011e1fd4
+namespace SP { char* PSProfileFromVersion(unsigned int version); }                       // 0x007776f0
+char* __cdecl SP_TextCopySubstitute(char* d, const char* s, int v, int t, int samplerBase, int u);   // 0x006fd9c0
+extern char gShaderSource_01620300[0x4000];                 // 0x01620300, the generated program; SPGraphicsFragmentVS.cpp has it
+static const char* kPixelMainBegin = "cFragOut main( cFragIn In )\n{\ncFragCurrent Current;\ncFragOut Out;\n";   // 0x015345a4
+static const char* kPixelMainEnd = "\nreturn Out;\n}\n";     // 0x015345a0
+typedef long (__stdcall *CreatePixelShaderFn_006fb310)(void* device, const void* code, IPixelShader** shader);
+
+// @ 0x006fb310  assembles the HLSL source of a fragment list (up to 32 table indices) and compiles it into the record
+extern "C" __declspec(noinline) void GeneratePixelShader(void* material, const char* key, PSEntry* entry) throw(...)
 {
-  (void)a;
-  (void)key;
-  (void)e;
-  _ReadWriteBarrier();  // keeps the call while the body is still a skeleton
+  ShaderBuffer_006fb310* shader = 0;
+  ShaderBuffer_006fb310* errors = 0;
+  char* d = gShaderSource_01620300;
+  unsigned char numTexcoords = 0;
+  unsigned outputFlags = 0;
+  unsigned texcoordFlags = 0;
+  unsigned inputFlags = 0;
+  int numSamplers = 0;
+  unsigned char firstTexcoord[32];
+  RegisterShaderTable();
+  int nextRegister = 0;
+  for (unsigned i = 0; i < 32 && key[i]; i++) {
+    const unsigned char fragment = key[i];
+    firstTexcoord[i] = numTexcoords;
+    cPixelFragmentInfo& info = g_pixelFragments[fragment];
+    inputFlags |= info.mField38;
+    outputFlags |= info.mField3C;
+    if (info.mField38 & 0xffff0000) {
+      unsigned char count = ((const unsigned char*)&info.mField38)[2];
+      if (count + numTexcoords > 8)
+        count = 8 - numTexcoords;
+      for (unsigned j = 0; j < count; j++)
+        texcoordFlags |= 1 << (numTexcoords + 6 + j);
+      numTexcoords += count;
+    }
+    if (info.mField41 > 0 || info.mField40 > 0 || !IsEmpty(info.mStr2))
+      d = AddPixelFragmentDeclarations(d, fragment, &nextRegister, numSamplers);
+    numSamplers += info.mField40;
+  }
+  d = GenerateInputStruct(d, inputFlags, numTexcoords, texcoordFlags);
+  d = GenerateCurrentStruct(d, outputFlags);
+  d = GenerateOutputStruct(d, outputFlags);
+  d = SP::TextCopy(d, kPixelMainBegin);
+  d = SP::TextCopy(d, "\n");
+  if ((outputFlags & 2) && (inputFlags & 0x20))
+    d = SP::TextCopy(d, "Current.color = In.color;\n");
+  int sampler = 0;
+  for (unsigned i = 0; i < 32 && key[i]; i++) {
+    const unsigned char fragment = key[i];
+    cPixelFragmentInfo& info = g_pixelFragments[fragment];
+    d = SP_TextCopySubstitute(d, CStr(info.mStr1), 0, firstTexcoord[i], sampler, 0);
+    sampler += info.mField40;
+  }
+  d = GenerateFillOutputStruct(d, outputFlags);
+  d = SP::TextCopy(d, kPixelMainEnd);
+  const unsigned length = (unsigned)(d - gShaderSource_01620300);
+  *d = 0;
+
+  const unsigned short version = *(const unsigned short*)((const char*)material + 0x12);
+  const char* const profile = SP::PSProfileFromVersion(version > 0 ? 0xffff0000 | version : 0);
+  unsigned flags = 0x12;
+  if ((*((const unsigned char*)material + 0x44) & 2) != 0)
+    flags = 0x32;
+  if (D3DXCompileShader(gShaderSource_01620300, length, 0, 0, "main", profile, flags, &shader, &errors, 0) >= 0) {
+    if (errors != 0) {
+      errors->Release();
+      errors = 0;
+    }
+    (*(CreatePixelShaderFn_006fb310**)g_d3dDevice)[0x1a8 / 4](g_d3dDevice, shader->GetBufferPointer(), &entry->mpPS);
+    shader->Release();
+  }
 }
 
 // @ 0x006fb5c0

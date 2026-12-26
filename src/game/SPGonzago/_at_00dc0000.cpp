@@ -121,7 +121,7 @@ struct cSPToolManager_s0105_0070 {  // defined in SPGonzago/SPToolManager.cpp
     char UseToolStart(cSPToolManager_s0105_0070* tool, int a2, int a3, int a4, int a5, int a6, int a7);  // 0x01050070
 };
 namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
-    double FUN_0104be30();  // 0x0104be30
+    double GetMaxRange();  // 0x0104be30
 }; }
 struct V_00b93c60 {  // defined in SPGonzago/SPLinkMissingB.cpp
     V_00b93c60* init(unsigned int n, int src);  // 0x00b93c60
@@ -1100,7 +1100,7 @@ bool FUN_00dc0980(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, 
     }
     char* u = ((Sub_s00c3_7720*)self)->B7720();
     if (u != 0) {
-        float f = ((SP::cSPSpaceToolData_s0104_bcc0*)u)->FUN_0104be30();
+        float f = ((SP::cSPSpaceToolData_s0104_bcc0*)u)->GetMaxRange();
         float* ps = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)(self + 0x34) + 0x2c))(self + 0x34);
         float* pm = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)infoX + 0x2c))(infoX);
         float dx = pm[0] - ps[0];

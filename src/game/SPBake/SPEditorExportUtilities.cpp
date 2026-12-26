@@ -6012,7 +6012,7 @@ bool DumpZPR(cMeshGroupRefVec meshesIn, rw::graphics::Raster* texRaster, const w
             unsigned char* pixels = new ("Editor", 0, 0, 0, 0) unsigned char[bytes];
             if (pixels) {
                 if (texRaster->Extract(pixels, bytes, 0)) {
-                    FILE* f2 = fopen("sporelicious.f2", "wb");
+                    FILE* f2 = fopen("sporelicious.raw", "wb");
                     if (f2) {
                         for (int y = 0; y < height; y++) {
                             for (int x = 0; x < width; x++) {

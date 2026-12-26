@@ -2,7 +2,7 @@
 ../src/game/SPGonzago/SPToolManager.cpp  ?IsInUse@cSPSpaceToolData_s0104_bcc0@SP@@QAEIXZ  0104bd50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?GetCooldown@cSPSpaceToolData_s0104_bcc0@SP@@QAEHXZ  0104bde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104be00@cSPSpaceToolData_s0104_bcc0@SP@@QAEHXZ  0104be00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104be30@cSPSpaceToolData_s0104_bcc0@SP@@QAENXZ  0104be30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  ?GetMaxRange@cSPSpaceToolData_s0104_bcc0@SP@@QAENXZ  0104be30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?Register@cScanValues_1057bd0@SP@@QAEXXZ  0104c220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?GetTextAt@cScanValues_1057bd0@SP@@QAEXI@Z  0104c4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?Dispatch@cScanValues_1057bd0@SP@@QAEPAXIIPAPAXI@Z  0104c510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

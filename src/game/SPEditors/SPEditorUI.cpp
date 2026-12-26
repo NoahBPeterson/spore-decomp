@@ -74,6 +74,7 @@ public:
 };
 class cAppModeEditorBase_s0057_3520 {  // defined in SPEditors/SPAppModeEditorBase.cpp
 public:
+    void SetActiveBlock(struct cEditorBlock* block, int handle);  // 0x00573c00
     bool IsOverLimit();  // 0x00573950
     void OnEnter();  // 0x00573fb0
 };
@@ -85,6 +86,8 @@ public:
 };
 class cAppModeEditorBase_s0058_9ce0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
 public:
+    void Redo();  // 0x0058a950
+    void Undo(char postMsg, char isRedo);  // 0x0058a5a0
     void LoadModel(int mode, int a, int b);  // 0x0058a350
 };
 class cAppModeEditorBase_s0058_cee0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -128,6 +131,7 @@ struct Cam {  // defined in SPEditors/_at_005a0000.cpp
 namespace SP {
 struct cAppModeEditorBase_s0057_18f0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void StopFade();  // 0x005724a0
+    void ShowTutorial();  // 0x00572260
 }; }
 namespace SP {
 struct cAppModeEditorBasePhoto {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -484,6 +488,7 @@ struct cEditorModel {
 };
 }
 namespace SP {
+class cEditorModel_s005d_cd80;
 class cAppModeEditorBase_s005d_bd20 {
 public:
 #define PH(n) virtual void ph##n();
@@ -496,7 +501,9 @@ public:
     uint32_t GetBrowserLayout();                  // 0x005723E0
     bool CanEditAssets();                         // 0x00573950
     void ExecuteCommand(bool bFlag, int arg);     // 0x005802F0
-    char pad04[0x358 - 4];
+    char pad04[0x98 - 4];
+    cEditorModel_s005d_cd80* mpEditorModel;       // +0x98
+    char pad9c[0x358 - 0x9c];
     cEditorPlayModeController* mpPlayModeController;   // +0x358
 };
 }
@@ -787,14 +794,6 @@ class cEditorModel_s005d_cd80 {
 };
 }
 namespace SP {
-class cAppModeEditorBase_s005d_cd80 {
- public:
-  bool IsPaintModeAvailable();            // 0xb1e4d0
-  char pad00[0x98];
-  cEditorModel_s005d_cd80* mpEditorModel;  // +0x98
-};
-}
-namespace SP {
 class cEditorHistory {  // FUN_005d60c0 target (global at 0x15eebec)
  public:
   void SetModelType(uint32_t type);
@@ -867,7 +866,7 @@ class cSPEditorUI_s0063_7f80 : public cSPUIAssetBrowserCallback_s005d_cd80, publ
   cSPUILayout_s005d_cd80 mLayout;                                  // +0x14
   cSPUILayout_s005d_cd80 mSharedLayout;                            // +0x2c
   cSPUILayout_s005d_cd80 mCameraControlsLayout;                    // +0x44
-  cAppModeEditorBase_s005d_cd80* mApp;                             // +0x5c
+  cAppModeEditorBase_s005d_bd20* mApp;                             // +0x5c
   int mUIEditorMode;                                    // +0x60
   IWindow_s005d_cd80* mWinLeftPanelFrame;                          // +0x64
   IWindow_s005d_cd80* mWinPartPaletteRoot;                         // +0x68
@@ -918,6 +917,7 @@ class cSPEditorUI_s0063_7f80 : public cSPUIAssetBrowserCallback_s005d_cd80, publ
   void UpdateUIBasedOnModelSaveability();  // 0x005dd7a0 (SP::cSPEditorUI::UpdateUIBasedOnModelSaveability)
   uint32_t GetWarning(bitset128 flags);
   void SetMode(int mode);  // 0x005dda30 (SP::cSPEditorUI::SetMode)
+  bool DoCommand(int cmd);  // 0x005dfd00 (SP::cSPEditorUI::DoCommand)
 };
 }
 // ---- items of slice s005dcd80 end
@@ -2184,7 +2184,7 @@ void cSPEditorUI_s0063_7f80::SetMode(int mode)
       if (IWindow_s005d_cd80* w = FindWindowByID(0xb006ef6e))
         w->SetFlag(1, true);
       if (IWindow_s005d_cd80* w = FindWindowByID(0x1140129d))
-        w->SetFlag(1, mApp->IsPaintModeAvailable());
+        w->SetFlag(1, ((::AppMode*)mApp)->IsAvailable());
       break;
     }
   }
@@ -2290,7 +2290,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         float r[4];
         r[0] = area[0]; r[1] = area[1]; r[2] = area[2]; r[3] = area[3];
         mClick.p->SetArea(r);
-        mClick.p->SetSize((r[2] - r[0]) * 0.5f, (r[3] - r[1]) * 0.5f);
+        mClick.p->SetSize((r[2] - r[0]) * 2.0f, (r[3] - r[1]) * 2.0f);
         mClick.p->SetLayoutId(0x52dac0d);
         mClick.p->GetParent()->AddChild(mClick.p);
 
@@ -2970,13 +2970,268 @@ void EditorUI2::DoSaveAndExit()
 void FUN_005dfbb0(void* self)
 { (void)self; }
 
+#include "eastl/bitset.h"
+bool ShowSettingsWindow(int id);                                               // 0x006035d0
+void set895(uint8_t value);                                                    // 0x008098f0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);                   // 0x00809db0
+extern int g_dialogKey_01519a48;                                               // 0x01519a48
+
+namespace SP {
+static __forceinline bool IsNewUserEditor_005dfd00()
+{
+  return *(int*)(*(char**)((char*)sAppProperties + 0x3c) + 0x118) != 0;
+}
+static __forceinline bool MustAskFirst_005dfd00()
+{
+  return IsNewUserEditor_005dfd00() && ConfigManager()->GetOption(0x604a51a);
+}
+}  // namespace SP
+
 // @ 0x005dfd00
-void FUN_005dfd00(void* self, int cmd)
-{ (void)self; (void)cmd; }
+// Carries out one of the editor's commands. False when it is none of them.
+namespace SP {
+bool cSPEditorUI_s0063_7f80::DoCommand(int cmd)
+{
+  mButtonDepressed = true;
+  switch (cmd) {
+  case 0x100:
+    if (MustAskFirst_005dfd00()) {
+      mCurrentDialogID = 0x604fa6b;
+      FUN_00809db0(mDialogResultCallback, &g_dialogKey_01519a48);
+      return true;
+    }
+    mCurrentCommand = cmd;
+    KillSeti(0xa03e74b2);
+    ((cSPEditorUI_s005d_cd80*)this)->HandleRequestedPostSaveAction(0);
+    return true;
+  case 0x101:
+  case 0x107:
+    mCurrentCommand = cmd;
+    ((EUI*)this)->FUN_005df470(cmd, 1);
+    return true;
+  case 0x102:
+    mCurrentCommand = cmd;
+    ((EditorUI2*)this)->DoSaveAndExit();
+    return true;
+  case 0x103:
+    mCurrentCommand = cmd;
+    ((EditorFrame*)this)->FUN_005df8d0();
+    return true;
+  case 0x104:
+    mCurrentCommand = cmd;
+    KillSeti(0xa03e74b2);
+    ((EUI*)this)->FUN_005df470(mCurrentCommand, 1);
+    return true;
+  case 0x10a:
+    KillSeti(0xa03e74b2);
+    OnSaveRequested();
+    return true;
+  case 0x105:
+    if (MustAskFirst_005dfd00()) {
+      mCurrentDialogID = 0x604fab1;
+      FUN_00809db0(mDialogResultCallback, &g_dialogKey_01519a48);
+      return true;
+    }
+    mCurrentCommand = cmd;
+    KillSeti(0xa03e74b2);
+    cSPUIAssetBrowser_s005d_bd20::Launch(0xdb184acb, (cSPUIAssetBrowserCallback_s005d_bd20*)this, 0x54acb9f1);
+    return true;
+  case 0x106:
+    mCurrentCommand = cmd;
+    KillSeti(0xa03e74b2);
+    ShowSettingsWindow(0xdbdba1);
+    if (IsNewUserEditor_005dfd00())
+      set895(1);
+    return true;
+  case 0x10c:
+    MessageServer()->MessageSend(0xf40f8fe4, 0, 0);
+    return true;
+  case 0x108:
+    mCurrentCommand = cmd;
+    KillSeti(0xa03e74b2);
+    ((cAppModeEditorBase_s0057_18f0*)mApp)->ShowTutorial();
+    return true;
+  case 0x109:
+    mCurrentCommand = 0;
+    ((cSPEditorUI_s005d_cd80*)this)->OnPaletteClick((const cRect16&)((cAppModeEditorValidityView*)mApp)->GetModelValidity());
+    return true;
+  case 0x10d: {
+    KillSeti(0xa03e74b2);
+    IWindow_s005d_cd80* const palette = (IWindow_s005d_cd80*)EmitFindWindowByID((cSPEditorUI_s005d_cd80*)this, 0x47bc920);
+    if (palette) {
+      const bool painting = (palette->GetFlags() & 1) != 0;
+      SetPaintMode(!painting);
+    }
+    return true;
+  }
+  }
+  return false;
+}
+}  // namespace SP
+
+struct T005dd750 { T005dd750* FUN_005dd750(int value); };                       // 0x005dd750, a Variant from a bool
+void* SP_GetSaveArea(uint32_t key);                                            // 0x006b1f90
+extern "C" void SP_SaveResource(void* resource, uint32_t area, char flag) throw(...);   // 0x006b1d50
+struct VObj; extern "C" void* FUN_005ca960(VObj* window) throw(...);           // 0x005ca960, its IWinButton
+namespace EA { namespace UTFWin { class IWindowMgr; extern "C" IWindowMgr* GetManager_00957f30(); } }   // 0x00957f30
+namespace SP {
+class cPropertyList; extern cPropertyList* sAppPreferences;                    // 0x015fd91c
+class cAppModeEditorBase_s0057_bfb0 { public: bool ExportPaintTheme(bool showDialog); };   // 0x0057c590
+}
+struct EditorVariant_005e0000 {                                                // EA::Variant, left unset until it is given its value
+  uint32_t mData[4];
+  uint16_t mFlags, mTypeId;
+  ~EditorVariant_005e0000() { if (mFlags & EA::Variant::kfDestruct) ((EA::Variant*)this)->Destruct(false); }
+};
+#define PV8_005e0000(a) virtual void a##0() = 0; virtual void a##1() = 0; virtual void a##2() = 0; virtual void a##3() = 0; virtual void a##4() = 0; virtual void a##5() = 0; virtual void a##6() = 0; virtual void a##7() = 0;
+struct EditorWin_005e0000 {                                                    // EA::UTFWin::IWindow
+  PV8_005e0000(a)
+  virtual int GetCommandID() = 0;                                              // +0x20
+  virtual void v9() = 0;
+  virtual unsigned int GetFlags() = 0;                                         // +0x28
+  PV8_005e0000(b) PV8_005e0000(c)
+  virtual void c8() = 0; virtual void c9() = 0; virtual void ca() = 0; virtual void cb() = 0;
+  virtual void SetFlag(unsigned int flag, bool on) = 0;                        // +0x7c
+};
+struct EditorButton_005e0000 {                                                 // EA::UTFWinControls::IWinButton
+  PV8_005e0000(a) virtual void v8() = 0; virtual void v9() = 0;
+  virtual void SetButtonStateFlag(unsigned int flag, bool on) = 0;             // +0x28
+};
+struct EditorGrid_005e0000 {                                                   // EA::UTFWinControls::IWinGrid
+  PV8_005e0000(a) PV8_005e0000(b) PV8_005e0000(c) PV8_005e0000(d) PV8_005e0000(e) virtual void v40() = 0;
+  virtual bool GetSelection(int* column, int* row) = 0;                        // +0xa4
+  PV8_005e0000(f) PV8_005e0000(g) PV8_005e0000(h) PV8_005e0000(i) PV8_005e0000(j) PV8_005e0000(k) PV8_005e0000(l) PV8_005e0000(m)
+  virtual void n0() = 0; virtual void n1() = 0; virtual void n2() = 0; virtual void n3() = 0; virtual void n4() = 0; virtual void n5() = 0; virtual void n6() = 0;
+  virtual int GetCellValue(int column, int row) = 0;                           // +0x1c4
+};
+struct EditorManager_005e0000 { virtual void v0() = 0; virtual EditorWin_005e0000* GetMainWindow() = 0; };
+struct EditorMessage_005e0000 {
+  EditorWin_005e0000* mpSource;
+  int m04;
+  int mType;                                                                   // +0x08
+  int mID;                                                                     // +0x0c
+  int m10, m14;
+  EditorWin_005e0000* mpFocus;                                                 // +0x18
+};
+struct EditorPlayUI_005e0000 {
+  virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0; virtual void v4() = 0; virtual void v5() = 0;
+  virtual bool HandleUIMessage(void* window, const EditorMessage_005e0000* message) = 0;   // +0x18
+};
+struct EditorApp_005e0000 {                                                    // SP::cAppModeEditorBase
+  char mPad00[0x3c];
+  unsigned int mStateFlags;                                                    // +0x3c
+  char mPad40[0x7c - 0x40];
+  struct { char mPad00[0xc]; EditorPlayUI_005e0000* mpUI; } *mpPlayMode;        // +0x7c
+  char mPad80[0x98 - 0x80];
+  struct { char mPad00[0x58]; int mType; } *mpModel;                            // +0x98
+};
+struct EditorUIProc_005e0000 {                                                 // SP::cSPEditorUI from its window procedure at +4 on
+  virtual void v0();
+  char mPad04[0x10 - 4];
+  char mLayout[0x58 - 0x10];                                                   // +0x10
+  EditorApp_005e0000* mpApp;                                                   // +0x58
+  char mPad5c[0x70 - 0x5c];
+  EditorGrid_005e0000* mpTypes;                                                // +0x70
+  char mPad74[0x9d - 0x74];
+  bool mbEnabled;                                                              // +0x9d
+  bool mbInputBlocked;                                                         // +0x9e
+  char mPad9f[0x108 - 0x9f];
+  bool mbDialogDone;                                                           // +0x108
+  EA::AutoRefCount<cSPUILayout> mpModalLayout;                                                  // +0x10c
+  bool HandleUIMessage(void* window, const EditorMessage_005e0000* message);
+};
 
 // @ 0x005e0000
-void FUN_005e0000(void* self)
-{ (void)self; }
+// The editor's window messages: the creature types' grid, the buttons, and a click on the main window.
+bool EditorUIProc_005e0000::HandleUIMessage(void* window, const EditorMessage_005e0000* message)
+{
+  if (!((cSPUILayout*)mLayout)->IsVisible())
+    return false;
+  if (!mbEnabled)
+    return false;
+  if (mbInputBlocked)
+    return false;
+  if (message->mType == (int)0x9a1552d3) {
+    if (message->mID == 0x503517b0) {
+      int column;
+      int row;
+      if (mpTypes->GetSelection(&column, &row))
+        mpApp->mpModel->mType = mpTypes->GetCellValue(column, row);
+    }
+    return true;
+  } else if (message->mType == 0x287259f6) {
+    char* const editor = (char*)this - 4;
+    if (((SP::cSPEditorUI_s0063_7f80*)editor)->DoCommand(message->mpSource->GetCommandID()))
+      return true;
+    bool shown;
+    switch (message->mID) {
+    case (int)0xf006efa5:
+      KillSeti(0x677f1fb8);
+      ((SP::cAppModeEditorBase_s0058_9ce0*)mpApp)->Redo();
+      return true;
+    case (int)0xb006ef6e:
+      KillSeti(0xc355901a);
+      ((SP::cAppModeEditorBase_s0058_9ce0*)mpApp)->Undo(1, 1);
+      return true;
+    case (int)0xf019c2e7:
+      ((SP::cSPEditorUI_s0063_7f80*)editor)->SetMode(0);
+      return true;
+    case (int)0xf019c2f3:
+      ((SP::cSPEditorUI_s0063_7f80*)editor)->SetMode(1);
+      return true;
+    case 0x3f67720:
+    case 0x447b968:
+    case 0x447b980:
+    case 0x447c040:
+    case 0x447c4e8:
+    case 0x56be960:
+    case 0x5adbea8:
+      return mpApp->mpPlayMode->mpUI->HandleUIMessage(window, message);
+    case 0x47bc978:
+      KillSeti(0xa03e74b2);
+      ShowSettingsWindow(0xdbdba1);
+      return true;
+    case 0x864a768: {
+      SP::cPropertyList* const preferences = SP::sAppPreferences;
+      shown = true;
+      {
+        EditorVariant_005e0000 value;
+        ((T005dd750*)&value)->FUN_005dd750((int)&shown);
+        ((void (__thiscall***)(void*, unsigned int, const void*))preferences)[0][5](preferences, 0x87c4363, &value);
+      }
+      SP_SaveResource(preferences, (uint32_t)SP_GetSaveArea(0x11ac192), 0);
+      mbDialogDone = true;
+      if (mpApp)
+        ((SP::cAppModeEditorBase_s0057_bfb0*)mpApp)->ExportPaintTheme(false);
+      return false;
+    }
+    case 0x864a77d: {
+      EditorWin_005e0000* const check = (EditorWin_005e0000*)mpModalLayout->FindWindowByID(0x864a768, true);
+      if (check) {
+        EditorButton_005e0000* const button = (EditorButton_005e0000*)FUN_005ca960((VObj*)check);
+        const bool enabled = ((check->GetFlags() >> 1) & 1) != 0;
+        button->SetButtonStateFlag(1, !enabled);
+        check->SetFlag(2, !enabled);
+        check->SetFlag(0x10, enabled);
+      }
+      return false;
+    }
+    case 0x864a771:
+      mbDialogDone = true;
+      return false;
+    case 0x70218642:
+      ((SP::cSPEditorUI_s0063_7f80*)editor)->SetMode(2);
+      return true;
+    }
+  } else if (message->mType == 0x1c && message->mID == 1) {
+    if (message->mpFocus == ((EditorManager_005e0000*)EA::UTFWin::GetManager_00957f30())->GetMainWindow()) {
+      ((SP::cAppModeEditorBase_s0057_18f0*)mpApp)->StopFade();
+      if (mpApp->mStateFlags & 0x100)
+        ((SP::cAppModeEditorBase_s0057_3520*)mpApp)->SetActiveBlock(0, -1);
+    }
+  }
+  return false;
+}
 
 // @ 0x00de8ad0
 bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)

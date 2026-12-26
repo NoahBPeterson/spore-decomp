@@ -900,7 +900,7 @@ bool EA::Input::InputMan_s008d_1b30::UpdateControl(EA::Input::Controller_s008d_1
 {
     bool bResult = false;
     if (!bNormalized)
-        v = v * 3.0518e-05f - 1.0f;
+        v = v * (2.0f / 65535.0f) - 1.0f;
     float av = fabsf(v);
     if (av < mfNoiseThreshold)
         v = 0.0f;

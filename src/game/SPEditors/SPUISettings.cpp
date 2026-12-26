@@ -2402,10 +2402,10 @@ void SP::cCreditsTab::ShowCredits(int index)
   if (mCredits.empty()) return;
   if (mpContents) mpContents->ChildDeleteAll();
   const AreaRect area = mLayout.FindWindowByID(0x6036e80, true)->GetPhysicalArea();
-  float y = 20.0f;
+  float y = 15.0f;
   const float width = area.Width();
   const float half = width * 0.5f;
-  const float column = half - 15.0f;
+  const float column = half - 30.0f;
   for (int i = 0;;) {
     const unsigned short& numNames = mCredits[index].GetNumNames();
     if (i >= numNames) break;
@@ -2424,9 +2424,9 @@ void SP::cCreditsTab::ShowCredits(int index)
     EA::UTFWin::IWindow* window = leftText->AsWindow();
     window->SetText(mCredits[index].GetCreditName(i));
     if (isHeading)
-      window->SetSize(width - 15.0f, 15.0f);
+      window->SetSize(width - 30.0f, 30.0f);
     else
-      window->SetSize(column, 15.0f);
+      window->SetSize(column, 30.0f);
     if (wcslen(mCredits[index].GetCreditName(i))) leftText->AsText()->AutoSize(true);
     mpContents->ChildAdd(window);
     window->SetFlag(0x10, true);
@@ -2439,14 +2439,14 @@ void SP::cCreditsTab::ShowCredits(int index)
     } else {
       window = rightText->AsWindow();
       window->SetText(mCredits[index].GetCreditName(i + 1));
-      window->SetSize(column, 15.0f);
+      window->SetSize(column, 30.0f);
       window->SetFlag(0x10, true);
       if (wcslen(mCredits[index].GetCreditName(i + 1))) rightText->AsText()->AutoSize(true);
       mpContents->ChildAdd(window);
       window->SetPosition(half + 10.0f, y);
     }
     const float rightBottom = window->GetPhysicalArea().mBottom;
-    y = (rightBottom > leftBottom ? rightBottom : leftBottom) + 20.0f;
+    y = (rightBottom > leftBottom ? rightBottom : leftBottom) + 15.0f;
     i += 2;
     rightText->Release();
     leftText->Release();

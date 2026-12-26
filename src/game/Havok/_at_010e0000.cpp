@@ -2602,7 +2602,7 @@ void hkMultiSphereAgent_ms::processCollision(const hkCdBody_ms& bodyA, const hkC
         childBody.m_shapeKey = i;
         child->m_agent->processCollision(childBody, bodyB, input, output);
     }
-    hkTimerMark_ms("");
+    hkTimerMark_ms("Et");
 }
 
 // @ 0x010e5850
@@ -2631,7 +2631,7 @@ void hkMultiSphereAgent::getClosestPoints(const hkCdBody_s010e0000& a, const hkC
         childBody.m_shapeKey = i;
         child->m_agent->getClosestPoints(childBody, bodyB, &input, &collector);
     }
-    hkTimerMark_ms("");
+    hkTimerMark_ms("Et");
 }
 
 // @ 0x010e5bf0
@@ -2659,7 +2659,7 @@ void hkMultiSphereAgent::linearCast(const hkCdBody_s010e0000& a, const hkCdBody_
         childBody.m_shapeKey = i;
         child->m_agent->linearCast(childBody, bodyB, &input, &collector, startCollector);
     }
-    hkTimerMark_ms("");
+    hkTimerMark_ms("Et");
 }
 
 // @ 0x010e5fd0
@@ -2690,7 +2690,7 @@ void hkMultiSphereAgent::getPenetrations(const hkCdBody_s010e0000& a, const hkCd
         if (((const hkCollector_ms*)&collector)->m_earlyOut)
             break;
     }
-    hkTimerMark_ms("");
+    hkTimerMark_ms("Et");
 }
 
 static __forceinline void setRotatedDir_s010e5a00(hkVector4& out, const hkTransform_s010e0000& t, const hkVector4& pos)
