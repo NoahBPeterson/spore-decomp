@@ -1172,7 +1172,6 @@ struct TradeRouteMap_s01038410 {
 namespace SP { class cIObjectDatabaseOStream; class cIObjectDatabaseIStream; }
 
 struct cSpaceTradeRouteManager_s01038410 {
-    cSpaceTradeRouteManager_s01038410();
     virtual ~cSpaceTradeRouteManager_s01038410()
     {
     }
@@ -1487,8 +1486,10 @@ TradeRouteIter_s01038410 TradeRouteMap_s01038410::ReadSTLMapT(TradeRouteIter_s01
 }
 
 // @ 0x01039070
-cSpaceTradeRouteManager_s01038410::cSpaceTradeRouteManager_s01038410()
+SP::cSpaceTradeRouteManager::cSpaceTradeRouteManager()
 {
+    TradeRouteMap_s01038410* const routes = (TradeRouteMap_s01038410*)&mTradeRoutes;
+    routes->TradeRouteMap_s01038410::TradeRouteMap_s01038410();
     mLastStarID = 0;
 }
 

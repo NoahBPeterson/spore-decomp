@@ -2756,17 +2756,17 @@ struct CityInputSmallRef {
     __forceinline CityInputSmallRef(CityInputSmallObj* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
 };
 struct CityInputStrategyBase {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     CityInputTree mTree04;
     CityInputTree mTree20;
     __forceinline CityInputStrategyBase() {}
 };
 struct CityInputHandlerBase {
-    virtual void HandleMessage();
+    virtual void HandleMessage() = 0;
     __forceinline CityInputHandlerBase() {}
 };
 struct CityInputRefCountBase {
-    virtual void AddRef();
+    virtual void AddRef() = 0;
     int mnRefCount;
     __forceinline CityInputRefCountBase() : mnRefCount(0) {}
 };
@@ -2795,9 +2795,9 @@ struct CityInputStrategyMembers : CityInputStrategyBase, CityInputHandlerBase, C
     u32 mnFC, mn100, mn104, mn108, mn10C, mn110, mn114, mn118, mn11C, mn120, mn124, mn128, mn12C, mn130;
     bool mb134, mb135, mb136;
     u32 mn138, mn13C, mn140;
-    virtual void Slot0();
-    virtual void HandleMessage();
-    virtual void AddRef();
+    virtual void Slot0() = 0;
+    virtual void HandleMessage() = 0;
+    virtual void AddRef() = 0;
     __forceinline CityInputStrategyMembers(u32 param)
         : mb48(false), mn4C(param), mn78(0), mn7C(0), mStopwatch(4, false), mbDC(false), mnE0(0),
           mpE4(NewCityInputSmallObj()), mnFC(0), mn100((u32)-1), mn104(0), mn108(0), mn10C(0), mn110(0), mn114(0),

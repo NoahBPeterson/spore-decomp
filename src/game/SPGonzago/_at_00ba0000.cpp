@@ -49,6 +49,7 @@ using eastl::rbtree_node_base;
 #include "SPGonzago/cGonzagoSubsystem.h"
 #include "EA/Variant.h"
 #include "SP/cPollinator.h"
+#include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cTelemetryItem.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/EditorAccessors.h"
@@ -7184,7 +7185,6 @@ void StarMgrPart::RemoveEvent(EventSource_s00ba92e0* src)
 } // namespace migrated_ba8830
 
 // ---- migrated from slice s00bad7a0 ----
-struct cSpaceTradeRouteManager_s01038410 { cSpaceTradeRouteManager_s01038410(); };   // 0x01039070, SPGonzago/SPSpaceTradeRouteManager.cpp
 namespace migrated_bad7a0
 {
 struct WString_s00bad7a0 {
@@ -7458,18 +7458,14 @@ struct StarManagerString {                // eastl::string16
         mpCapacity = mpBegin + 1;
     }
 };
-struct __declspec(novtable) StarManagerInterface { virtual void Slot0(); };
-struct __declspec(novtable) StarManagerRefCount { virtual void AddRef(); int mData[5]; };
+struct __declspec(novtable) StarManagerInterface { virtual void Slot0() = 0; };
+struct __declspec(novtable) StarManagerRefCount { virtual void AddRef() = 0; int mData[5]; };
 struct __declspec(novtable) StarManagerSubsystem : StarManagerInterface, StarManagerRefCount {   // SP::cGonzagoSubsystem
     __forceinline StarManagerSubsystem() { ((::cGonzagoSubsystem*)this)->cGonzagoSubsystem::cGonzagoSubsystem(); }
 };
 struct StarManagerHandler {               // EA::Messaging::IHandlerRC
-    virtual void HandleMessage();
+    virtual void HandleMessage() = 0;
     __forceinline StarManagerHandler() {}
-};
-struct StarManagerTradeRoutes {           // the trade route manager, 0x24 bytes
-    uint32_t mData[0x24 / 4];
-    __forceinline StarManagerTradeRoutes() { ((::cSpaceTradeRouteManager_s01038410*)this)->cSpaceTradeRouteManager_s01038410::cSpaceTradeRouteManager_s01038410(); }
 };
 struct StarManagerMembers : StarManagerSubsystem, StarManagerHandler {
     StarManagerTree mTree20;              // +0x020
@@ -7499,14 +7495,14 @@ struct StarManagerMembers : StarManagerSubsystem, StarManagerHandler {
     int mNextId;                          // +0x1d4
     int mCurrentId;                       // +0x1d8
     StarManagerRef mpCurrentItem;         // +0x1dc
-    StarManagerTradeRoutes mTradeRoutes;  // +0x1e0
+    SP::cSpaceTradeRouteManager mTradeRoutes;  // +0x1e0
     StarManagerRef mRef204;               // +0x204
     StarManagerVector mVector208;         // +0x208
     bool mFlag21c;                        // +0x21c
     StarManagerVector mVector220;         // +0x220
-    virtual void Slot0();
-    virtual void AddRef();
-    virtual void HandleMessage();
+    virtual void Slot0() = 0;
+    virtual void AddRef() = 0;
+    virtual void HandleMessage() = 0;
     __forceinline StarManagerMembers()
         : mbVisible(false), mParam1bc(0.0f), mParam1c0(0.0f), mNextId(0x1234), mCurrentId(-1), mFlag21c(true)
     {
