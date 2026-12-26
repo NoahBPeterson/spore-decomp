@@ -7960,7 +7960,6 @@ public:
 };
 struct P;
 struct W00e1c7f0 { void FUN_00e1c7f0(const P& value); };  // 0x00e1c7f0: push_back of a vector of AutoRefCount
-struct cSPTransform_s00e7_2430 { int copyFrom(int source); };                                    // 0x0040ce80
 struct Record56Vector { void DoInsertValue(::cSPTransform* position, const ::cSPTransform& value); };   // 0x00423960
 uint SmearBits(uint value);                               // 0x00aff160
 
@@ -7971,9 +7970,7 @@ struct FruitTransforms {                                  // vector of cSPTransf
     __forceinline void push_back(const ::cSPTransform& value)
     {
         if (mpEnd < mpCapacity) {
-            ::cSPTransform* const slot = mpEnd++;
-            if (slot)
-                ((cSPTransform_s00e7_2430*)slot)->copyFrom((int)&value);
+            new ((void*)mpEnd++) ::cSPTransform(value);   // 0x0040ce80
         } else {
             ((Record56Vector*)this)->DoInsertValue(mpEnd, value);
         }
