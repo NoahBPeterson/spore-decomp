@@ -6,3 +6,4 @@
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?HandleMessage@KeyPanel@@QAE_NPAXPAUMessage@@@Z  0066d430  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?UpdateDescription@cSPUILargeAssetView_s0066_daf0@SP@@QAEXXZ  0066d280  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?PlayRandomAnimation@cSPUILargeAssetView_s0066_daf0@SP@@QAEXXZ  0066c9e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUILargeAssetView.cpp  ?FUN_0066c490@cSPUILargeAssetViewHandler@SP@@QAE_NIPAX@Z  0066c490  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

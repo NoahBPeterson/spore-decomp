@@ -994,6 +994,10 @@ struct cSPUILargeAssetViewAux {
 };
 }  // namespace SP
 
+struct cAssetViewKey : ResKey {
+    cAssetViewKey(unsigned g, unsigned t, unsigned i) { group = g; type = t; instance = i; }
+};
+
 // @ 0x0066c490
 bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pData)
 {
@@ -1002,9 +1006,12 @@ bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pDat
     case 0x0695e243: {
         if (!view->mAssetData) break;
         const ResourceKey* assetKey = view->mAssetData->GetKey();
-        ResKey a = { assetKey->instanceID, assetKey->typeID, assetKey->groupID };
+        const cAssetViewKey a(assetKey->groupID, assetKey->typeID, assetKey->instanceID);
         const cAssetKeyMessage* m = (const cAssetKeyMessage*)pData;
-        ResKey b = { m->mInstanceID, m->mTypeID, m->mGroupID };
+        ResKey b;
+        b.instance = m->mInstanceID;
+        b.group = m->mGroupID;
+        b.type = m->mTypeID;
         if (!FUN_004eb930(b, a)) break;
         if (view->mWinRoot) view->mWinRoot->SetCursorID(0x1002);
         if (view->mWinBakingForeground) view->mWinBakingForeground->SetFlag(1, false);
@@ -1014,7 +1021,8 @@ bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pDat
     case 0x04aca143: {
         cVerbTrayMessage* m = (cVerbTrayMessage*)pData;
         cSwatchSource* source = m->mpSource;
-        void* tray = m->mpTray ? m->mpTray->Cast(0x4aa3b42) : 0;
+        ICastable* const window = m->mpTray;
+        void* const tray = window ? window->Cast(0x4aa3b42) : 0;
         if ((void*)view->mVerbIcons.mpObject != tray) break;
         if (!view->mSwatch || !source) break;
         if (source->mSwatchImage == -1) break;
@@ -1024,11 +1032,13 @@ bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pDat
     case 0x1dd7bda9: {
         cShareClickMessage* m = (cShareClickMessage*)pData;
         const bool online = (m->mButton == 1);
-        if (!m->mpItem) break;
-        if (m->mpItem->GetTypeID() != 0x3053c62) break;
+        cClickedItem* const item = m->mpItem;
+        if (!item) break;
+        if (item->GetTypeID() != 0x3053c62) break;
         if (m->mpItem->mKind != 1) break;
+        const char* const uri = m->mpItem->mpUserURI;
         unsigned long long userID = (unsigned long long)-1;
-        if (sscanf(m->mpItem->mpUserURI, kUserTagFormat, &userID) != 1) break;
+        if (sscanf(uri, kUserTagFormat, &userID) != 1) break;
         if (!view->mAssetData) break;
         if (userID != view->mAssetData->GetAuthorID()) break;
         if (view->mWinShareIcon) view->mWinShareIcon->SetFlag(1, false);

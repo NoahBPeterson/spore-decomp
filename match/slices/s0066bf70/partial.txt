@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /TP /arch:SSE /GS-)
-0066c490  -  stub: placeholder body (ours 1 bytes, retail 644 bytes); needs real source: an earlier, fuller draft is in match/slices/s0066bf70/s0066bf70.cpp (left behind by the migration); start from it. Was noted as complete: DoMessage: all 4 message arms (0x1dd7bda9/0x4aca143/0x695e243/0x7a43c598) reconstructed incl. typed vtable calls; equiv WEAK (399 valid, 31.5% cov); cl scheduling/inlining differs
