@@ -186,6 +186,8 @@ struct cTransform {
     cTransform();                            // 0x00409930
     void PreRotate(const Matrix3_s005b_5110&);          // 0x005b51b0
     void PreRotateX(float);                  // 0x005a2d90
+    void PreTranslateBy(const cSPVector3& v);           // in this transform's space
+    void PostTranslateBy(const cSPVector3& v);
 };
 namespace SP {
 class cMouseCameraController_s007d_a2d0 {
@@ -540,6 +542,29 @@ static inline void SetTo(cSPVector3& v, float x, float y, float z)
     v.z = z;
 }
 
+inline void cTransform::PreTranslateBy(const cSPVector3& v)
+{
+    cSPVector3 scaled;
+    scaled.x = v.x * mScale;
+    scaled.y = v.y * mScale;
+    float z = mScale * v.z;
+    scaled.z = z;
+    const Vec3* row = (const Vec3*)mRotation.m;
+    cSPVector3 offset;
+    offset.x = row[2].x * scaled.z + row[1].x * scaled.y + row[0].x * scaled.x;
+    offset.y = row[2].y * scaled.z + row[1].y * scaled.y + row[0].y * scaled.x;
+    offset.z = row[2].z * scaled.z + row[1].z * scaled.y + row[0].z * scaled.x;
+    AddTo(mTranslation, offset);
+    mFlags |= 4;
+    mModificationCount += 1;
+}
+inline void cTransform::PostTranslateBy(const cSPVector3& v)
+{
+    SetTo(mTranslation, mTranslation.x + v.x, mTranslation.y + v.y, mTranslation.z + v.z);
+    mFlags |= 4;
+    mModificationCount += 1;
+}
+
 // Applies mouse travel since the start of the drag: 0 turns, 1 pans, 2 to 4 zoom.
 // @ 0x007da2d0
 void SP::cMouseCameraController_s007d_a2d0::ApplyMotion(int mode, float a, float b)
@@ -606,6 +631,24 @@ void SP::cMouseCameraController_s007d_a2d0::ApplyMotion(int mode, float a, float
         return;
     }
     }
+}
+
+// The camera's transform: turned around the subject, then moved back from it by the camera offset.
+// @ 0x007da5f0
+void SP::cMouseCameraController_s007d_a2d0::BuildTransform(cTransform* out)
+{
+    if (mCameraMinZoomDistance > mCamOffset.mCurrent.z)
+        mCamOffset.mCurrent.z = mCameraMinZoomDistance;
+    if (mCamOffset.mCurrent.z > mCameraMaxZoomDistance)
+        mCamOffset.mCurrent.z = mCameraMaxZoomDistance;
+
+    out->PreRotate((const Matrix3_s005b_5110&)mCameraBaseOrientation);
+    ((Transform*)out)->RotateY(-mCameraTheta.mCurrent);
+    out->PreRotateX(mCameraPhi.mCurrent);
+    ((MatX*)out)->Rotate(mCameraRoll.mCurrent);
+    const cSPVector3& offset = cSPVector3(mCamOffset.mCurrent.x, -mCamOffset.mCurrent.z, -mCamOffset.mCurrent.y);
+    out->PreTranslateBy(offset);
+    out->PostTranslateBy(mSubjectPosition.mCurrent);
 }
 
 // Turns a modifier combination into a camera motion (scaled mouse travel) and remembers the last three modifiers.
