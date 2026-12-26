@@ -1254,7 +1254,7 @@ struct LayerRefVec_00768370 {
         mFlag = 0;
         mpCapacity = (IRefB**)((char*)mpBegin + 0x80);
     }
-    ~LayerRefVec_00768370();
+    ~LayerRefVec_00768370() { ((RefVecObj*)this)->FUN_004b5440(); }   // same code as 0x007652b0
 };
 struct LayerSlotVec_00768370 {
     void** mpBegin;
