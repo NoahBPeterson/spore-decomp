@@ -168,3 +168,4 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetRowHeightInternal@WinGrid_s0097_9bc0@@QAEMH@Z  00979f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?InsertCell@CellsMatrix_s0097_6f90@@QAE_NHHPAXPAPAX@Z  00976f90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SetSizeCachedActualForRow@WinGrid_s0097_7e50@@QAEXHHM@Z  009789a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetCellTextValue@WinGridIface_s0097_bfb0@Gr@@QAE_NHHPB_WIH_N@Z  0097cae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
