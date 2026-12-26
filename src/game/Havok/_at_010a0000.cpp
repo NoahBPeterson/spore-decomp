@@ -4625,6 +4625,8 @@ class hkSemaphore
 {
 public:
 	void* m_handle;                               // +0x00
+	hkSemaphore() {}
+	hkSemaphore(int initialCount, int maxCount);  // 0x01209800
 	void release(int count);                      // 0x01209840
 };
 class hkString
@@ -4659,6 +4661,8 @@ struct hkJobQueue
 	uint32_t m_pad5c[1];
 
 	void releaseAll(hkReleaseCounts* counts);           // 0x010a5830
+	hkJobQueue* ctor();                                 // 0x010a5a90
+	void pushEntry(void* entry, int front, int which);  // 0x010a5ba0
 };
 
 // The two counting fields released by 0x010a5830 live at +0x04/+0x08 of the
@@ -4714,6 +4718,7 @@ struct hkQueue
 	void reserve(int newCapacity);                // 0x010a5890
 	void growInternal();                          // 0x010a58f0
 	void pushFront(const T& e);                   // 0x010a59f0
+	void pushBack(const T& e);                    // 0x010a5a40
 };
 
 // @ 0x010a5890
@@ -4829,6 +4834,74 @@ void hkQueue<T>::pushFront(const T& e)
 template void hkQueue<hkBQueueEntry>::pushFront(const hkBQueueEntry&);
 template void hkQueue<hkBQueueEntry>::growInternal();
 template void hkQueue<hkBQueueEntry>::reserve(int);
+
+// @ 0x010a5a40
+template <typename T>
+void hkQueue<T>::pushBack(const T& e)
+{
+	if (m_capacity + m_count >= m_size)
+		growInternal();
+	if (m_head == 0)
+		m_head = m_size;
+	--m_head;
+	T* p = m_data + m_head;
+	*p = e;
+	++m_count;
+}
+template void hkQueue<hkBQueueEntry>::pushBack(const hkBQueueEntry&);
+
+struct _RTL_CRITICAL_SECTION;
+extern "C" __declspec(dllimport) int __stdcall InitializeCriticalSectionAndSpinCount(_RTL_CRITICAL_SECTION* cs, unsigned long spin);
+extern "C" void* FUN_006abeb0(unsigned int size);      // 0x006abeb0
+
+// @ 0x010a5a90
+hkJobQueue* hkJobQueue::ctor()
+{
+	InitializeCriticalSectionAndSpinCount((_RTL_CRITICAL_SECTION*)this, 0);
+	m_semA.hkSemaphore::hkSemaphore(0, 0x3e8);    // explicit call: placement new adds a null check
+	m_semB.hkSemaphore::hkSemaphore(0, 0x3e8);
+	m_byte44 = 0;
+
+	void* mem = FUN_006abeb0(0x60);
+	m_dynamic40 = mem ? new (mem) JobQueueDynamicData() : 0;
+
+	m_dynamic40->m_w04 = 0;
+	m_dynamic40->m_w08 = 0;
+	m_dynamic40->m_w00 = 0;
+
+	m_dynamic40->m_queues[1].reserve(0x80);
+
+	m_b50 = 3; m_b51 = 0; m_b52 = 1; m_b53 = 2; m_b54 = 3;
+	m_b55 = 1; m_b56 = 0; m_b57 = 2; m_b58 = 1; m_b59 = 2;
+	return this;
+}
+
+// @ 0x010a5ba0
+void hkJobQueue::pushEntry(void* entry, int front, int which)
+{
+	((CritSec*)this)->enter();
+	JobQueueDynamicData* d = m_dynamic40;
+
+	if (front == 0)
+		((hkQueue<hkBQueueEntry>*)&d->m_queues[which])->pushBack(*(hkBQueueEntry*)entry);
+	else
+		((hkQueue<hkBQueueEntry>*)&d->m_queues[which])->pushFront(*(hkBQueueEntry*)entry);
+
+	if (which == 2) {
+		if (d->m_w08 != 0) {
+			--d->m_w08;
+			m_semB.release(1);
+		}
+	} else {
+		if (d->m_w04 != 0) {
+			--d->m_w04;
+			m_semA.release(1);
+		}
+	}
+	m_w18 = -1;
+	m_w1c = -1;
+	LeaveCriticalSection((LPCRITICAL_SECTION)this);
+}
 
 // @ 0x010a6860
 void FUN_010a6860(void* unused, Edge* e)

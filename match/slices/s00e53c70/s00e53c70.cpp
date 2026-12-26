@@ -12,15 +12,11 @@ extern "C" char g_16b4178[];
 
 
 extern "C" {
-  void   __cdecl FUN_00e82690(int id, float v);
   void   __cdecl FUN_00e53660(int a, int b);
   void   __cdecl FUN_00e53b40();
   void   __cdecl FUN_00e539c0();
   void   __cdecl FUN_00e4fca0();
-  void*  __stdcall FUN_0067de90(int a);
   void   __cdecl FUN_007ebce0(void* a);
-  void*  __cdecl SP_MessageServer();
-  void   __cdecl SP_PatchSoundStart(const char* s, int b);
   unsigned __cdecl FNV1_String8(const char* s, unsigned basis, int len);
   void*  __cdecl operator_new(unsigned size, const char* name, int a, int b,
                               const char* file, int line);
@@ -40,19 +36,9 @@ extern char* g_16b3c08;
 extern char* g_16b3c0c;
 extern int  g_15a7bb0, g_15a7bac;
 
-static inline void** Vt(void* p) { return *(void***)p; }
-
-// thiscall lookup on the manager sub-object at manager+0x1c
-struct cCellLookup18 {
-  void* Get(int id);   // 0x00b721d0
-};
-
-static inline void* CellById(int id) {
-  return ((cCellLookup18*)(g_16b3c04 + 0x1c))->Get(id);
-}
 
 __declspec(noinline) void FUN_00e53f70();                         // 0x00e53f70 allocate cell UI windows
-void RepositionWindows(void* a, void* b, int mode);  // 0x00e540b0 reposition two windows (cdecl)
+void FUN_00e540b0(void* a, void* b, int mode);      // 0x00e540b0 reposition two windows (cdecl)
 
 void* operator new(unsigned size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 
@@ -92,161 +78,6 @@ extern void* g_winSlots[0x40];                  // 0x16b4178 window table
 extern unsigned char g_winUsed[0x40];           // 0x16b4278 slot-used flags
 
 struct Vec3f { float x, y, z; };
-
-// Cell object whose medal/UI flags the two helpers below write (layout from usage).
-struct cCell18 {
-  char  pad0[0x4c];
-  Vec3f mCenter;             // +0x4c  box centre copied to the UI state
-  char  pad1[0x16c - 0x58];
-  unsigned char mbFlag16c;   // +0x16c
-  char  pad2[0x178 - 0x16d];
-  unsigned char mbFlag178;   // +0x178
-  char  pad3[0x17a - 0x179];
-  unsigned char mbFlag17a;   // +0x17a
-  unsigned char mbFlag17b;   // +0x17b
-  unsigned char mbFlag17c;   // +0x17c
-  char  pad4[0x17e - 0x17d];
-  unsigned char mbFlag17e;   // +0x17e
-  unsigned char mbFlag17f;   // +0x17f
-  char  pad5[0x188 - 0x180];
-  unsigned char mbFlag188;   // +0x188
-  unsigned char mbFlag189;   // +0x189
-  char  pad6[0x18b - 0x18a];
-  unsigned char mbMedalShown; // +0x18b  set by the proximity check
-  int   mMedalState;          // +0x18c  switch selector / 0x44 / 0x43
-};
-
-// Cell UI state object reached through the global pointer at 0x016b3c0c.
-struct cCellUI18 {
-  char  pad0[0x48];
-  float mCamX;               // +0x48  camera target x (cell origin)
-  float mCamY;               // +0x4c
-  float mCamZ;               // +0x50
-  char  pad1[0x6c - 0x54];
-  float mCamOfsX;            // +0x6c  camera offset from the target
-  float mCamOfsY;            // +0x70
-  float mCamOfsZ;            // +0x74
-  char  pad2[0x90 - 0x78];
-  void* mpLayout;            // +0x90
-  void* mpRefObj;            // +0x94
-  void* mpOptions;           // +0x98
-  char  pad3[0xe4 - 0x9c];
-  unsigned char mbActive;    // +0xe4
-  char  pad4[0xe8 - 0xe5];
-  Vec3f mCenter;             // +0xe8
-  float mRadius;             // +0xf4
-};
-
-// Manager reached through the global pointer at 0x016b3c04.
-struct cCellManager18 {
-  char  pad0[0x1c];
-  cCellLookup18 mCells;      // +0x1c
-  char  pad01c[0x411c - 0x1d];
-  int   mMissionCellId;      // +0x411c
-  char  pad1[0x51d4 - 0x4120];
-  int   mMedalCellId;        // +0x51d4
-  char  pad2[0x51dc - 0x51d8];
-  unsigned char mbMissionStarted; // +0x51dc
-};
-
-// @ 0x00e53c70
-static inline cCellManager18* Mgr_00e53c70() { return (cCellManager18*)g_16b3c04; }
-static inline cCellUI18* UI_00e53c70() { return (cCellUI18*)g_16b3c0c; }
-bool FUN_00e53c70(float f) {
-  cCellManager18* mgr = Mgr_00e53c70();
-  int id = mgr->mMissionCellId;
-  cCellLookup18* __restrict pool = (cCellLookup18*)((char*)mgr + 0x1c);
-  cCell18* c = (cCell18*)pool->Get(id);
-  if (!c) return false;
-  FUN_00e82690(0x8a4d210e, 1.0f);
-  c->mbFlag17c = 1; c->mbFlag17b = 1; c->mbFlag17f = 1;
-  c->mbFlag178 = 1; c->mbFlag17a = 1; c->mbFlag17e = 1;
-  c->mbFlag188 = 1; c->mbFlag16c = 1; c->mbFlag189 = 1;
-  if (f > 0.0f) c->mMedalState = 0x44;
-  UI_00e53c70()->mbActive = 1;
-  UI_00e53c70()->mCenter = c->mCenter;
-  UI_00e53c70()->mRadius = 3.0f;
-  Mgr_00e53c70()->mbMissionStarted = 1;
-  return true;
-}
-
-// @ 0x00e53d50
-bool FUN_00e53d50(float a, float b) {
-  const int xId = ((cCellManager18*)g_16b3c04)->mMedalCellId;
-  cCellLookup18* xCells = &((cCellManager18*)g_16b3c04)->mCells;
-  cCell18* x = (cCell18*)xCells->Get(xId);
-  const int yId = ((cCellManager18*)g_16b3c04)->mMissionCellId;
-  cCellLookup18* yCells = &((cCellManager18*)g_16b3c04)->mCells;
-  cCell18* y = (cCell18*)yCells->Get(yId);
-  if (!x || !y) return false;
-  if (a < 8.0f) x->mbMedalShown = 1;
-  if (a < 4.0f) y->mbMedalShown = 1;
-  if (b > 0.0f) {
-    switch (y->mMedalState) {
-      case 0: case 1: case 2: case 3:
-      case 0x15: case 0x16: case 0x28: case 0x31:
-        y->mMedalState = 0x43;
-    }
-  }
-  return true;
-}
-
-struct SaveDialog { void Close(); }; // 0x007ebce0
-// @ 0x00e53f20
-void SP_sOnButtonSaveClick() {
-  void* t = FUN_0067de90(-1);
-  ((SaveDialog*)t)->Close();
-  SP_PatchSoundStart("ui_global_save", 0);
-  void* ms = SP_MessageServer();
-  (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x1cd20f0, 0, 0);
-  g_16b3c04[0x51da] = 1;
-}
-
-// @ 0x00e54050
-int FUN_00e54050(int id) {
-  int i = 0;
-  int* p = (int*)&g_15a7bac;
-  do {
-    if (p[-1] != id) {
-      i += *p;
-    } else {
-      int n = *p;
-      for (int j = 0; j < n; ++j) {
-        if (((char*)&g_16b4178 + 0x100)[i] == 0) {
-          ((char*)&g_16b4178 + 0x100)[i] = 1;
-          return ((int*)g_16b4178)[i];
-        }
-        ++i;
-      }
-    }
-    p += 3;
-  } while ((int)p < (int)((char*)&g_15a7bac + 0xc));
-  return 0;
-}
-
-// @ 0x00e53f70
-void FUN_00e53f70() {
-  int slotIndex = 0;
-  for (int group = 0; group < 1; ++group) {
-    for (int i = 0; i < g_15a7bac; ++i) {
-      cSPUILayout18** slot = (cSPUILayout18**)&g_winSlots[slotIndex++];
-      cSPUILayout18* window = new ("Simulator/Cell/UI", 0, 0, 0, 0) cSPUILayout18;
-      cSPUILayout18* old = *slot;
-      if (window != old) {
-        if (window) window->AddRef();
-        *slot = window;
-        if (old) old->Release();
-      }
-      int args[3];
-      args[0] = g_15a7bb0;
-      args[1] = 0x510a95b;
-      args[2] = 0x40464100;
-      (*slot)->Init(args, 1, 0x2edd95ca);
-      (*slot)->SetVisibility(0);
-    }
-  }
-  FUN_00e11e073e(g_winUsed, 0, sizeof(g_winUsed));
-}
 
 // @ 0x00e53e30  closest-point on 3D box -- x87 division, SSE midpoint/clamp
 void FUN_00e53e30(float* out, float* box, float* ext) {
@@ -440,10 +271,10 @@ void FUN_00e54270(char skipPreload) {
 
   UIWindow* a = g_pCell->mLayout->FindWindowByID(0x5af4bf0, 1);
   UIWindow* b = g_pCell->mLayout->FindWindowByID(0x5af4af0, 1);
-  RepositionWindows(a, b, 1);
+  FUN_00e540b0(a, b, 1);
   a = g_pCell->mLayout->FindWindowByID(0x5af4bf1, 1);
   b = g_pCell->mLayout->FindWindowByID(0x5af4af1, 1);
-  RepositionWindows(a, b, 1);
+  FUN_00e540b0(a, b, 1);
 
   UIWindow* wa = g_pCell->mLayout->FindWindowByID(0x5af4bf2, 1);
   UIWindow* wb = g_pCell->mLayout->FindWindowByID(0x5af4af2, 1);
@@ -485,58 +316,5 @@ void FUN_00e54270(char skipPreload) {
       g_pCellGfx->mPreload->PreloadTextureList(&pk);
     }
   }
-}
-
-// @ 0x00e540b0  reposition two windows according to mode (0=right,1=centred,2=left)
-void FUN_00e540b0(void* a, void* b, int mode) {
-  UIWindow* wa = (UIWindow*)a;
-  UIWindow* wb = (UIWindow*)b;
-  struct UIRect { float x1, y1, x2, y2; UIRect(float a, float b, float c, float d) : x1(a), y1(b), x2(c), y2(d) {} operator const float*() const { return &x1; } };
-  wa->GetArea();
-  wb->GetArea();
-  float* rb = wb->GetArea();
-  float widthBefore = rb[2] - rb[0];
-  AutoSizeWindowForText(wb, 0, 0);
-  float* ra = wa->GetArea();
-  float* rb2 = wb->GetArea();
-  float delta = (rb2[2] - rb2[0]) - widthBefore;
-  switch (mode) {
-    case 0: {
-      wa->SetArea(UIRect(ra[0], ra[1], ra[2] + delta, ra[3]));
-      break;
-    }
-    case 1: {
-      float half = delta * 0.5f;
-      wa->SetArea(UIRect(ra[0] - half, ra[1], ra[2] + half, ra[3]));
-      wb->SetPosition(rb2[0] - half, rb2[1]);
-      break;
-    }
-    case 2: {
-      wa->SetArea(UIRect(ra[0] - delta, ra[1], ra[2], ra[3]));
-      wb->SetPosition(rb2[0] - delta, rb2[1]);
-      break;
-    }
-  }
-}
-
-// @ 0x00e54880  hide a window slot, mark it unused, drop it from the grid
-struct cHideWin18 {
-  int            mGridKey;   // +0x00  key handed to the grid remove
-  char           pad04[0x30];
-  cSPUILayout18* mpSub;      // +0x34  layout sub-object (visibility target)
-};
-void FUN_00e54880(void* win) {
-  cHideWin18* w = (cHideWin18*)win;
-  cSPUILayout18* sub = w->mpSub;
-  sub->SetVisibility(0);
-  int i = 0;
-  do {
-    if (g_winSlots[i] == sub) {
-      g_winUsed[i] = 0;
-      break;
-    }
-    ++i;
-  } while (i < 0x40);
-  g_pCell->mGrid.Remove((void*)w->mGridKey);
 }
 

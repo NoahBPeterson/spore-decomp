@@ -19,8 +19,6 @@ struct Sub {
     char pad[0x58];
     float f58;
     float f5c;
-    void setOne(int v);
-    void setUV(float a, float b);          // 0x00FBD880
 };
 
 
@@ -81,25 +79,7 @@ struct Obj {
     float m1C4;                    // +0x1c4
     float m1C8;                    // +0x1c8
 
-    float lerp();
-    void  set104(int v);
-    void  setE0(unsigned v);
-    void  setE4(unsigned v);
-    void  setEC(int v);
-    void  setF0(int v);
 };
-
-// @ 0x00F31B70
-float Obj::lerp() { return m4->f58 + (m4->f5c - m4->f58) * mC; }
-
-// @ 0x00F31C20
-void Obj::set104(int v) { m104 = (unsigned char)v; m194->setOne(v); }
-
-// @ 0x00F31D20
-void Obj::setEC(int v) { if ((unsigned)(v-1) <= 0xe) { mEC = v; m194->setOne(v); } }
-
-// @ 0x00F31D50
-void Obj::setF0(int v) { if ((unsigned)(v-1) <= 0xe) { mF0 = v; m194->setOne(v); } }
 
 // ---------------------------------------------------------------- active planet record
 struct T { virtual void AddRef(); virtual void Release(); };
@@ -174,35 +154,8 @@ struct DeclareParam {
 };
 struct Params { void push_back(const DeclareParam&); };
 
-// ---------------------------------------------------------------- 0x2cb0 helpers
-// Where a value lies between the two limits of a range, clamped to [0, 1].
-// @ 0x00F31B90
-float FUN_00f31b90(Sub* s, float t)
-{
-    const float a = s->f58;
-    const float b = s->f5c;
-    if (b > a)
-        return SseClamp((t - a) / (b - a), 0.0f, 1.0f);
-    return 1.0f;
 }
 
-// @ 0x00F31C40
-void Obj::setE0(unsigned v) {
-    if (v - 1 <= 0x3f) {
-        float f = (float)v;
-        mE0 = f;
-        m194->setUV((f - 0.5f) * 0.015625f, (mE4 - 0.5f) * 0.015625f);
-    }
-}
-
-// @ 0x00F31CB0
-void Obj::setE4(unsigned v) {
-    if (v - 1 <= 0x3f) {
-        float f = (float)v;
-        mE4 = f;
-        m194->setUV((mE0 - 0.5f) * 0.015625f, (f - 0.5f) * 0.015625f);
-    }
-}
 // @ 0x00F318E0
 bool __stdcall FUN_00f318e0(ResourceKey* key, Params* params)
 {

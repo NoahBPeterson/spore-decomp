@@ -117,21 +117,6 @@ int FUN_00edcec0(int* p, int* arr, unsigned* count)
     }
     return result;}
 
-// ---------------------------------------------------------------- 0x00edcf10
-extern "C" char g_13eb394[];   // ??_7IHandler@@6B@
-struct ObjCF10 {
-    char pad[4];
-    void* vt4;      // +0x4
-    void* f(char);
-};
-void* ObjCF10::f(char param)
-{
-    vt4 = (void*)g_13eb394;
-    if (param & 1)
-        EA_Free(this);
-    return this;
-}
-
 // ---------------------------------------------------------------- 0x00edcf30
 // @ 0x00edcf30
 bool FUN_00edcf30(int* p)

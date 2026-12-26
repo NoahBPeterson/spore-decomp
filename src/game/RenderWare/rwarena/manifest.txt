@@ -39,3 +39,10 @@
 ../src/game/RenderWare/rwarena.cpp  ?Serialize@UnfixContextImpl_s011e2b30@arena@core@rw@@QAEXPAUArenaDictEntry_s011e2b30@234@@Z  011e21e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwarena.cpp  ?Method@Obj2270_s011f3f20@@QAEHH@Z  011e2270  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwarena.cpp  ?ExternalArenas@ArenaStream@arena@core@rw@@QAEPAUArenaSectionExternalArenas@234@XZ  011e22a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?FUN_011e22b0@ArenaStream@arena@core@rw@@QAEPAUArenaSectionSubreferences@@XZ  011e22b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?ArenaTypeRegGetType@arena@core@rw@@YAPAXH@Z  011e22c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?IdToObject@rwArena@arena@core@rw@@QAEPAXI@Z  011e2300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?DestructNext@rwArena@arena@core@rw@@SAIPAUArenaStream@234@@Z  011e2330  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?Add@DescriptorList@arena@core@rw@@QAEXPBUSizeAndAlignment_s011e2b30@234@@Z  011e23b0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?AddSizeOffset@ArenaStream@arena@core@rw@@QAEII@Z  011e2470  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?AddAlignOffset@ArenaStream@arena@core@rw@@QAEXI@Z  011e24b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

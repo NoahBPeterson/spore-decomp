@@ -24,3 +24,10 @@
 ../src/game/SPEditors/SPUISporeGuide.cpp  ??4?$fixed_vector@V?$fixed_string  006736b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ??4?$fixed_vector@VcAction  00673810  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ??4cVar@detok_s0067_3870@@  00673940  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  _FUN_00672bd0  00672bd0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  _FUN_00672c90  00672c90  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?DoDestroyValues@cActionVector_s0067_3570@@QAEXPAUcAction_s0067_3570@@0@Z  00672d30  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?DoDestroyValues@DetokStringVector_s0067_31e0@@QAEXPAUDetokString_s0067_31e0@@0@Z  00672d70  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  _FUN_00672e10  00672e10  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?Init@TVar@@QAEPAU1@XZ  006732e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?Destroy@TVar@@QAEXXZ  00673360  /O2 /MD /Gy /TP /Isrc/game/include

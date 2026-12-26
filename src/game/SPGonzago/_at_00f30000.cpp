@@ -3427,22 +3427,36 @@ struct Owned_s00f323c0 {
 struct TerraformState_s00f32240 {
     char pad0[4];
     cPlanetLike* mpPlanet;                                          // +0x004
-    char pad8[0xc8 - 8];
+    char pad8[0xc - 8];
+    float mBlend;                                                   // +0x00c
+    char pad10[0xc8 - 0x10];
     float mWaterRatio;                                              // +0x0c8
     float mCC;                                                      // +0x0cc
     float mD0;                                                      // +0x0d0
     float mD4;                                                      // +0x0d4
     char padd8[0xdc - 0xd8];
     float mDC;                                                      // +0x0dc
-    char pade0[0x100 - 0xe0];
+    float mExtentU;                                                 // +0x0e0
+    float mExtentV;                                                 // +0x0e4
+    char pade8[0xec - 0xe8];
+    int mScaleB;                                                    // +0x0ec
+    int mScaleA;                                                    // +0x0f0
+    char padf4[0x100 - 0xf4];
     Owned_s00f323c0* m100;                                          // +0x100
-    char pad104[0x190 - 0x104];
+    unsigned char mRampEnabled;                                     // +0x104
+    char pad105[0x190 - 0x105];
     Listener_s00f326f0* m190;                                       // +0x190
     cPlanetLike* m194;                                              // +0x194
     char* m198;                                                     // +0x198
     char pad19c[0x1bc - 0x19c];
     float m1BC[4];                                                  // +0x1bc
 
+    float blendedRange();                                           // 0x00f31b70
+    void setRampEnabled(int v);                                     // 0x00f31c20
+    void setExtentU(unsigned v);                                    // 0x00f31c40
+    void setExtentV(unsigned v);                                    // 0x00f31cb0
+    void setScaleB(int v);                                          // 0x00f31d20
+    void setScaleA(int v);                                          // 0x00f31d50
     void setCC(float v);                                            // 0x00f31d80
     void setD0(float v);                                            // 0x00f31de0
     float ratio();                                                  // 0x00f31e60
@@ -10346,6 +10360,66 @@ void SelectPlanetRecord()
     }
     ::port_00b8f030::PropertyList* q = (::port_00b8f030::PropertyList*)g_16c8750;
     if (q) g_16c85a0.AssignCopy(*q);
+}
+
+// The two limits of a range, as held by the object at +0x004.
+struct TerrainRange_s00f31b90 {
+    char pad[0x58];
+    float mMin;                                                     // +0x058
+    float mMax;                                                     // +0x05c
+};
+
+// @ 0x00f31b70
+float TerraformState_s00f32240::blendedRange()
+{
+    TerrainRange_s00f31b90* range = (TerrainRange_s00f31b90*)mpPlanet;
+    return range->mMin + (range->mMax - range->mMin) * mBlend;
+}
+
+// @ 0x00f31c20
+void TerraformState_s00f32240::setRampEnabled(int v)
+{
+    mRampEnabled = (unsigned char)v;
+    typedef void (cPlanetLike::*SetInt)(int);
+    (m194->*reinterpret_cast<SetInt>(&cPlanetLike::SetRampEnabled))(v);
+}
+
+// @ 0x00f31c40
+void TerraformState_s00f32240::setExtentU(unsigned v)
+{
+    if (v - 1 <= 0x3f) {
+        float f = (float)v;
+        mExtentU = f;
+        m194->SetExtent((f - 0.5f) * 0.015625f, (mExtentV - 0.5f) * 0.015625f);
+    }
+}
+
+// @ 0x00f31cb0
+void TerraformState_s00f32240::setExtentV(unsigned v)
+{
+    if (v - 1 <= 0x3f) {
+        float f = (float)v;
+        mExtentV = f;
+        m194->SetExtent((mExtentU - 0.5f) * 0.015625f, (f - 0.5f) * 0.015625f);
+    }
+}
+
+// @ 0x00f31d20
+void TerraformState_s00f32240::setScaleB(int v)
+{
+    if ((unsigned)(v - 1) <= 0xe) {
+        mScaleB = v;
+        ((TerrainMgr*)m194)->SetScaleB(v);
+    }
+}
+
+// @ 0x00f31d50
+void TerraformState_s00f32240::setScaleA(int v)
+{
+    if ((unsigned)(v - 1) <= 0xe) {
+        mScaleA = v;
+        ((TerrainMgr*)m194)->SetScaleA(v);
+    }
 }
 
 // @ 0x00f32240

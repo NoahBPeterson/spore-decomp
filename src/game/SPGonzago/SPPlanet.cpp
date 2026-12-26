@@ -10827,6 +10827,12 @@ void CPlanet::UpdatePlanetSpiceProduction(float fSeconds)
     }
 }
 
+// @ 0x00c72370
+bool CPlanet::FUN_00c72370()
+{
+    return FUN_00c71e30() == ::SP::GetPlayerEmpire();
+}
+
 // @ 0x00c723d0
 __declspec(noinline) void CPlanet::FUN_00c723d0()
 {
@@ -10861,6 +10867,76 @@ void CPlanet::FUN_00c72450(int a, int b)
     FUN_00c723d0();
     *(RefPtr*)((char*)this + 0x138) = (Counted_s0047_8930*)a;
     (void)b;
+}
+
+// The serializer attributes and the base-class halves of the planet's deleting destructor and reader.
+extern "C" void __fastcall FUN_00c8a420(void* spatialObject);       // 0x00c8a420
+extern "C" char g_14725d8[];
+extern "C" char g_1472580[];
+extern "C" char g_1472570[];
+extern "C" wchar_t g_1667bac[];
+
+// @ 0x00c72470
+void* CPlanet::FUN_00c72470(int free)
+{
+    *(void**)this = g_1472480;
+    *(void**)((char*)this + 0xd4) = g_1472428;
+    *(void**)((char*)this + 0xd8) = g_1472414;
+    _ReadWriteBarrier();
+    void* q = mpCommon;
+    if (q != 0) ((void(__thiscall*)(void*))(*(void***)q)[0xc0 / 4])(q);
+    ((SP::cGameData_s00b1_81d0*)((char*)this + 0xd4))->DtorBody();
+    FUN_00c8a420(this);
+    if (free & 1) ::operator delete[](this);
+    return this;
+}
+
+struct NameString_s00c725a0 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
+    void Init(wchar_t* p) { mpCapacity = p + 1; mpBegin = p; mpEnd = p; }
+};
+extern "C" void* __cdecl Matrix33FromAxisAngle(void* out, const void* axis, float angle);   // 0x00453b20
+
+// @ 0x00c725a0
+void* CPlanet::ctor_00c725a0()
+{
+    char* self = (char*)this;
+    ((SpatialObjS_s00b308f0*)self)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
+    ((SP::cGameData_s00b1_81d0*)(self + 0xd4))->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
+    *(void**)self = g_14725d8;
+    *(void**)(self + 0xd4) = g_1472580;
+    *(void**)(self + 0xd8) = g_1472570;
+    *(uint32_t*)(self + 0x108) = 0;
+    CtorScratch_s00c71bf0 local;
+    void* m = Matrix33FromAxisAngle(&local, &g_dummyVec_015787e4, 0.0f);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)(self + 0x10c))->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)m);
+    *(uint32_t*)(self + 0x130) = 0;
+    *(uint32_t*)(self + 0x134) = 0;
+    *(uint32_t*)(self + 0x138) = 0;
+    *(uint32_t*)(self + 0x13c) = 0;
+    *(uint32_t*)(self + 0x144) = 0;
+    *(float*)(self + 0x148) = ((float*)gZeroVec3)[0];
+    *(float*)(self + 0x14c) = ((float*)gZeroVec3)[1];
+    *(float*)(self + 0x150) = ((float*)gZeroVec3)[2];
+    *(uint32_t*)(self + 0x154) = 0;
+    *(uint32_t*)(self + 0x158) = 0;
+    ((NameString_s00c725a0*)(self + 0x15c))->Init(g_1667bac);
+    *(uint32_t*)(self + 0x170) = 0;
+    *(uint32_t*)(self + 0x174) = 0;
+    *(uint32_t*)(self + 0x178) = 0;
+    *(float*)(self + 0x184) = 0.0f;
+    *(uint32_t*)(self + 0x188) = 0;
+    *(uint32_t*)(self + 0x18c) = 0;
+    _ReadWriteBarrier();
+    *(uint8_t*)(self + 0x190) = 1;
+    ((SP::cGonzagoTimer*)(self + 0x198))->SP::cGonzagoTimer::cGonzagoTimer();
+    *(uint8_t*)(self + 0x1b8) = 0;
+    *(uint32_t*)(self + 0x1bc) = 0;
+    *(uint32_t*)(self + 0x1c0) = 0;
+    _ReadWriteBarrier();
+    *(uint8_t*)(self + 0xa6) = 0;
+    *(uint32_t*)(self + 0x1c4) = 0xffd3d3d3;
+    return self;
 }
 
 // @ 0x00c72770
@@ -10914,6 +10990,23 @@ void* CPlanet::FUN_00c729b0(void* out, uint32_t* key)
     return out;
 }
 
+// @ 0x00c72a10
+void CPlanet::FUN_00c72a10(void* v, uint32_t tail)
+{
+    wchar_t** p = (wchar_t**)v;
+    if (p[0] != p[1]) {
+        if (p != (wchar_t**)((char*)this + 0x15c))
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)((char*)this + 0x15c))->assign(p[0], p[1]);
+        mField16C = 0;
+        return;
+    }
+    mField16C = tail;
+    if (mStr15C != mStr160) {
+        *(uint16_t*)mStr15C = 0;
+        mStr160 = mStr15C;
+    }
+}
+
 // @ 0x00c72a70
 void CPlanet::FUN_00c72a70(void* p2, void* p3)
 {
@@ -10956,6 +11049,36 @@ void CPlanet::FUN_00c72a70(void* p2, void* p3)
     *(uint32_t**)this = nb;
     *(uint32_t**)((char*)this + 4) = ne;
     *(uint32_t**)((char*)this + 8) = (uint32_t*)((char*)nb + (size_t)newcap * 8);
+}
+
+struct cStarManager_s00c72b80 { void FUN_00badab0(void* planet); };   // 0x00badab0
+struct Strm;
+struct C_00b18600 { void Read(Strm* stream); };                        // 0x00b18600 cGameData::Read
+struct C_00c88b00 { void Read(Strm* stream); };                        // 0x00c88b00 cSpatialObject::Read
+
+// @ 0x00c72b80
+bool CPlanet::FUN_00c72b80(void* p)
+{
+    char* self = (char*)this;
+    // Both base readers return whether they succeeded.
+    typedef bool (C_00b18600::*ReadGameDataFn)(Strm*);
+    typedef bool (C_00c88b00::*ReadSpatialFn)(Strm*);
+    bool ok = (((C_00b18600*)(self + 0xd4))->*reinterpret_cast<ReadGameDataFn>(&C_00b18600::Read))((Strm*)p)
+        && (((C_00c88b00*)self)->*reinterpret_cast<ReadSpatialFn>(&C_00c88b00::Read))((Strm*)p);
+    SP::cVarListSerializer buf(this, (SP::cDataSerializerGeneric*)gPlanetAttributes, 0x1a80d26);
+    ok = ok && buf.Serialize(*(SP::cIObjectDatabaseIStream*)p);
+    if (ok) {
+        void* newP = (void*)((BannerList*)::SP::StarManager())->FUN_00ba6dc0(*(unsigned*)(self + 0x140));
+        void* oldP = *(void**)(self + 0x13c);
+        if (newP != oldP) {
+            if (newP != 0) ((void(__thiscall*)(void*))(*(void***)newP)[0])(newP);
+            *(void**)(self + 0x13c) = newP;
+            if (oldP != 0) ((void(__thiscall*)(void*))(*(void***)oldP)[1])(oldP);
+        }
+        ((cStarManager_s00c72b80*)::SP::StarManager())->FUN_00badab0(self);
+        FUN_00c72a10(self + 0x15c, *(uint32_t*)(self + 0x16c));
+    }
+    return ok;
 }
 
 // @ 0x00c71f00

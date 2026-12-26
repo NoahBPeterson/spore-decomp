@@ -70,3 +70,6 @@
 ../src/game/Havok/_at_010a0000.cpp  ?pushFront@?$hkQueue@UhkBQueueEntry@@@@QAEXABUhkBQueueEntry@@@Z  010a59f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?releaseAll@hkJobQueue@@QAEXPAUhkReleaseCounts@@@Z  010a5830  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?growInternal@?$hkQueue@UhkBQueueEntry@@@@QAEXXZ  010a58f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?pushBack@?$hkQueue@UhkBQueueEntry@@@@QAEXABUhkBQueueEntry@@@Z  010a5a40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?ctor@hkJobQueue@@QAEPAU1@XZ  010a5a90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?pushEntry@hkJobQueue@@QAEXPAXHH@Z  010a5ba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

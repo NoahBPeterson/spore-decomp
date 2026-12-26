@@ -7,7 +7,6 @@ typedef wchar_t wch;
 // ---------------------------------------------------------------- types ----
 struct Elem { unsigned int m0; unsigned int mId; unsigned int m2[13]; };
 
-struct WString { wch* begin; wch* end; wch* cap; void append_n_char(int count, wch c); };
 struct CString { char* begin; char* end; char* cap; void resize(int n, char c); };
 struct Str16 { char* begin; char* end; char* cap; void* pad;
                void RangeInitialize(int n);
@@ -27,7 +26,6 @@ struct Obj {
 // ------------------------------------------------- out-of-slice callees ----
 extern "C" void  FUN_00692d90(Elem* first, int topPosition, int position, Elem value, int cmp);
 extern "C" bool  EA_IO_ReadInt32(void* io, void* p, int n, int f);       // 0x0093a780
-extern "C" bool  EA_IO_ReadUint16(void* io, void* p, int n, int f);      // 0x0093a700
 extern "C" bool  EA_IO_ReadUint8(void* io, void* p, int n);              // 0x0093a6c0
 extern "C" bool  EA_IO_WriteUint16(void* io, void* p, int n, int f);     // 0x0093a9d0
 extern "C" bool  EA_IO_WriteUint32(void* io, void* p, int n, int f);     // 0x0093aa70
@@ -90,28 +88,6 @@ extern "C" void FUN_00693c10(Elem* first, Elem* last, int cmp)
         last = (Elem*)((char*)last - 60);
         count = (int)((char*)last - (char*)first) / 60;
     }
-}
-
-// =====================================================================
-// 0x00693890  read a wide string
-// =====================================================================
-extern "C" bool FUN_00693890(void* io, WString* str)
-{
-    if (str->begin != str->end)
-    {
-        *str->begin = 0;
-        str->end = str->begin;
-    }
-    int n;
-    if (!EA_IO_ReadInt32(io, &n, 1, 0))
-        return false;
-    if (n != 0)
-    {
-        str->append_n_char(n, 0);
-        wch* begin = str->begin;
-        return EA_IO_ReadUint16(io, begin, n, 1);
-    }
-    return true;
 }
 
 // @ 0x00693c70  read a narrow string

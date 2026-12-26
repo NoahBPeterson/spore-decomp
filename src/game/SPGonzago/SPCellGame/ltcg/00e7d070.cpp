@@ -10,11 +10,8 @@ void keep_address_globals(void** out)
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     out[0] = &gCellGame;
 }
-__declspec(noinline) void FUN_00e53460(int state)
-{
-    void Pulse_00e53460(int state);
-    Pulse_00e53460(state);
-}
+// 0x00e53460 is in SPCellGame.cpp; this caller with a variable state keeps its argument.
+void FUN_00e53460(int state);
 void keep_alive_00e53460(int* state)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)

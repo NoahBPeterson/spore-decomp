@@ -159,7 +159,7 @@ struct RCObj {
     }
 };
 
-// @ 0x00b50de0 (destructor) and @ 0x00b50e30 (scalar deleting destructor)
+// @ 0x00b50de0 (destructor)
 struct AutoRC {
     RCObj* p;
     ~AutoRC() { if (p) p->Release(); }

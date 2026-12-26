@@ -1256,6 +1256,14 @@ extern void SplitApply10(int, float, void*, void*, void*);   // 0x00799050 (ICF)
 extern void SplitApply11(int, float, void*, void*, void*);   // 0x00799050 (ICF)
 extern void SplitApply12(int, float, void*, void*, void*);   // 0x00799090 (ICF)
 
+// @ 0x00799d60
+__declspec(noinline) RefElem* RefVec::DoAllocateCopy(uint n, RefElem* first, RefElem* last)
+{
+    RefElem* const p = n ? (RefElem*)operator new[](n * sizeof(RefElem), g_013eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    UninitializedCopyPtr_a9d0((Pair8_a9d0*)first, (Pair8_a9d0*)last, (Pair8_a9d0*)p);
+    return p;
+}
+
 // @ 0x00799e00
 struct AtomicSharedObject_s00799e00 {
     virtual ~AtomicSharedObject_s00799e00();

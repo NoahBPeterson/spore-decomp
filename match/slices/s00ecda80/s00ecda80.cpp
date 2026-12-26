@@ -630,15 +630,6 @@ int FUN_00ece3b0(int* param_1)
     return 0;
 }
 
-// ============================================================ 0x00ece3f0
-void* __stdcall FUN_00ece3f0(char param_1)
-{
-    void* v = (void*)g_15abf0c;
-    if (param_1 == 0)
-        v = (void*)g_15abf1c;
-    return v;
-}
-
 // ============================================================ 0x00ece410
 // Compare two palette entries by their identifiers.  The original receives its
 // second argument in EAX and picks the evaluation order from that: with the

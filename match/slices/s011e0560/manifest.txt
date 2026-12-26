@@ -1,14 +1,7 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s011e0560/s011e0560.cpp  ?crt_unlock_8_helper@@YAXXZ  011e07e6  /O2 /MD /Gy /EHsc /TP
 slices/s011e0560/s011e0560.cpp  ?crt_return_zero@@YAHXZ  011e1545  /O2 /MD /Gy /EHsc /TP
-slices/s011e0560/s011e0560.cpp  ?rw_arena_manifest_22b0@@YIXPAX@Z  011e22b0  /O2 /MD /Gy /EHsc /TP
-slices/s011e0560/s011e0560.cpp  ?rw_ArenaTypeRegGetType@@YAPAXH@Z  011e22c0  /O2 /MD /Gy /EHsc /TP
 slices/s011e0560/align_info.cpp  ?AlignUpTo@AlignInfo@@QAEIPBU1@@Z  011e20a0  /vc71 /O2 /MD /Gy /TP
-slices/s011e0560/s011e0560.cpp  ?idToObject@ArenaSelf@@QAEPAXI@Z  011e2300  /O2 /MD /Gy /EHsc /TP
 # Upstream OpenSSL 0.9.8g byte-exact matches
 slices/s011e0560/oss_dso_win32.cpp  _win32_merger  011e0560  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
-slices/s011e0560/s011e0560.cpp  ?grow@ArenaSelf@@QAEIH@Z  011e2470  /vc71 /O2 /MD /Gy /TP
-slices/s011e0560/s011e0560.cpp  ?alignTo@ArenaSelf@@QAEXI@Z  011e24b0  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/arena_type_section.cpp  ?FUN_011e5430@@YAHPAUArenaTypeSection@@@Z  011e5430  /vc71 /O2 /MD /Gy /TP
-slices/s011e0560/s011e0560.cpp  ?Advance4@AlignInfo4@@QAEXPBU1@@Z  011e23b0  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011e0560/s011e0560.cpp  ?rw_Arena_DestructNext@@YAHPAX@Z  011e2330  /vc71 /O2 /MD /Gy /TP

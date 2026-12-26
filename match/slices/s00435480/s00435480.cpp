@@ -1,32 +1,6 @@
-// Simulator content-validation summarizer (cContentValidationSummarizer) and its Timer helper.
+// Simulator content-validation summarizer (cContentValidationSummarizer).
 // Unoptimized module: /Od /Ob1 /MD /Gy /TP (no EH).
 #include "types.h"
-#include <intrin.h>
-
-extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t*);
-
-// ---------------------------------------------------------------- Timer
-struct Timer {
-    uint64_t start;
-    uint32_t pad[2];
-    int mode;   // 1 = rdtsc, otherwise QueryPerformanceCounter
-    void StartIfUnset();
-};
-
-// @ 0x00435480
-void Timer::StartIfUnset() {
-    if (start == 0) {
-        if (mode == 1) {
-            uint64_t t;
-            t = __rdtsc();
-            start = t;
-        } else {
-            int64_t t;
-            QueryPerformanceCounter(&t);
-            start = t;
-        }
-    }
-}
 
 // ---------------------------------------------------------------- helper types
 struct IObj1 { virtual void v0(); virtual void Rel1(); virtual void Rel2(); };
@@ -67,19 +41,10 @@ struct Owner { bool Check(); };   // FUN_004adc40
 void EASTL_allocator_deallocate(void*); // 0x00f47380
 
 // 60-bit flag set stored as two words
-struct BitSet60 {
-    uint32_t w[2];
-    uint32_t& Word(uint32_t n) { return w[n / 32]; }
-    __forceinline void Set(uint32_t n, bool v) {
-        if (n < 60) {
-            if (v) Word(n) |= (1u << (n % 32));
-            else   Word(n) &= ~(1u << (n % 32));
-        }
-    }
-};
+struct BitSet60 { uint32_t w[2]; };
 
 struct Base0 { virtual ~Base0() {} uint32_t x; };
-struct Base1 { virtual ~Base1() {} void* CastInterface(uint32_t id); };   // cEditorResource part, at +8
+struct Base1 { virtual ~Base1() {} };   // cEditorResource part, at +8
 
 struct Summ : Base0, Base1 {
     RefA f0c; CountedPtr f10; CountedPtr f14; RefM f18;
@@ -112,11 +77,6 @@ struct Summ : Base0, Base1 {
     RefA fe00;
 
     virtual ~Summ();
-    Summ* ScalarDelete(uint32_t flags);
-    void SetOwner(Owner* o);
-    float GetF30();
-    uint32_t LookupRecord(uint32_t id);
-    void SetFlag(uint32_t n, bool v);
     static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
 };
 
@@ -128,44 +88,3 @@ Summ::~Summ() {
     if (f18c) { char tag; f18c->GetPool()->Free(&tag, f18c); f18c->Destroy(); }
     f18c = 0;
 }
-
-// @ 0x004354E0  (scalar deleting destructor)
-Summ* Summ::ScalarDelete(uint32_t flags) {
-    this->Summ::~Summ();
-    if (flags & 1) operator delete(this);
-    return this;
-}
-
-// @ 0x00435A10
-void Summ::SetFlag(uint32_t n, bool v) {
-    bits.Set(n, v);
-    if (f28) {
-        if (f28->Check()) {
-            if (f3e0.get()) f3e0->bits.Set(n, v);
-        }
-    }
-}
-
-// @ 0x004359B0
-void* Base1::CastInterface(uint32_t id) {
-    switch (id) {
-    case 0xefd66f0b: return (char*)this - 8; break;
-    case 0xee3f516e: return static_cast<Base1*>((Summ*)((char*)this - 8));
-    }
-    return 0;
-}
-
-// @ 0x00435B60
-uint32_t Summ::LookupRecord(uint32_t id) {
-    int i;
-    int n;
-    for (i = 0, n = recs.size(); i < n; i++)
-        if (recs.begin[i].id == id) return recs.begin[i].value;
-    return 0;
-}
-
-// @ 0x00435BE0
-void Summ::SetOwner(Owner* o) { f28 = (Owner*)o; }
-
-// @ 0x00435C00
-float Summ::GetF30() { return f30; }

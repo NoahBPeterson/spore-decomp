@@ -1,6 +1,5 @@
 # source  symbol  original VA  [flags override]
 slices/s00b509b0/s00b509b0.cpp  ??1HkOwner@@UAE@XZ 00b50de0    /O2 /MD /Gy /TP /arch:SSE
-slices/s00b509b0/s00b509b0.cpp  ??_GHkOwner@@UAEPAXI@Z 00b50e30    /O2 /MD /Gy /TP /arch:SSE
 slices/s00b509b0/s00b509b0.cpp  ?GetResourceTypes@@YGHPAII@Z 00b50e80    /O2 /MD /Gy /TP /arch:SSE
 slices/s00b509b0/s00b509b0.cpp  ?IsResourceType@@YG_NII@Z 00b50ea0    /O2 /MD /Gy /TP /arch:SSE
 slices/s00b509b0/s00b509b0.cpp  ??_GcHavokResource@@UAEPAXI@Z 00b50ef0    /O2 /MD /Gy /TP /arch:SSE

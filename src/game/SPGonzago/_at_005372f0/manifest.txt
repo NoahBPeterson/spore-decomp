@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_005372f0.cpp  ?OnRegister@cPaintBlockCommand_s005372f0@@QAEXPAX0@Z  005372f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

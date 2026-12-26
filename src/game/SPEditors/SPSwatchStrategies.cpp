@@ -7200,6 +7200,15 @@ int FUN_00ece3b0(int* pSource)
     return 0;
 }
 
+// @ 0x00ece3f0
+__declspec(noinline) void* __stdcall FUN_00ece3f0(char first)
+{
+    void* text = (void*)g_15abf0c;
+    if (first == 0)
+        text = (void*)g_15abf1c;
+    return text;
+}
+
 // @ 0x00ece410
 static __declspec(noinline) bool FUN_00ece410(CompareRecord* self, CompareRecord* other)
 {
@@ -7851,6 +7860,26 @@ int* __fastcall FUN_00ecf150(int* param_1)
     ((MemberCtor560*)((char*)param_1 + 0x80))->ctor(4, 0);
     ((MemberCtor480*)((char*)param_1 + 0x80))->ctor(0, 0);
     return param_1;
+}
+
+extern char vtbl_1489a50[], vtbl_1489a3c[], vtbl_1489a0c[], vtbl_14899f0[];
+extern char vtbl_1489960[], vtbl_1489948[];
+// @ 0x00ed1250
+__declspec(noinline) SP::Ed1880Ext* SP::Ed1880Ext::Ctor_00ed1250()
+{
+    int* object = (int*)this;
+    FUN_00ecf150(object);
+    object[0] = (int)vtbl_1489a50;
+    object[2] = (int)vtbl_1489a3c;
+    object[9] = (int)vtbl_1489a0c;
+    object[0xc] = (int)vtbl_14899f0;
+    object[0xd] = (int)vtbl_14899e0;
+    object[0x11] = (int)vtbl_14897d0;
+    object[0x1b] = (int)vtbl_1489960;
+    object[0x1c] = (int)vtbl_1489948;
+    object[4] = (int)0xfffffffe;
+    object[5] = (int)0xe34e8a60;
+    return this;
 }
 
 void SwatchMsgHandler::FUN_00ecf320(int a, int b, int c, int d)
@@ -8616,6 +8645,14 @@ extern "C" bool __fastcall FUN_00ed0c60(char* self, int edx_unused, int a4, int 
     return (bool)(t1028);
 }
 
+// @ 0x00ed0cc0
+void* __stdcall FUN_00ed0cc0(char flag)
+{
+    if (flag != 0)
+        return g_15ac028;
+    return FUN_00ece3f0(0);
+}
+
 // @ 0x00ed0ce0
 bool ObjCE0::f(int arg, MsgCE0* msg)
 {
@@ -8750,6 +8787,18 @@ void NotifierStub::f(int arg)
         return;
     }
     ((Fn00929c60*)cb)->fn();
+}
+
+struct Obj_s00ed12d0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14();
+    void f(int id);
+};
+// @ 0x00ed12d0
+void Obj_s00ed12d0::f(int id)
+{
+    if (id == -2)
+        v14();
 }
 
 // @ 0x00ed1380

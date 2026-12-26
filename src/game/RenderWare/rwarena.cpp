@@ -32,6 +32,20 @@ struct AlignInfo {
     unsigned int alignment;
     unsigned int AlignUpTo(const AlignInfo* other);                  // 0x011e20a0
     unsigned int Advance(const AlignInfo* other);                    // 0x011e20d0
+    // Appends a block: rounds up to its alignment, keeps the larger alignment, then adds its size.
+    __forceinline void Append(const AlignInfo& part)
+    {
+        unsigned int cur = current;
+        const unsigned int align = part.alignment;
+        if (align > 1) {
+            const unsigned int mask = align - 1;
+            cur += mask;
+            cur &= ~mask;
+        }
+        current = cur;
+        alignment = alignment > part.alignment ? alignment : part.alignment;
+        current = part.current + cur;
+    }
 };
 
 namespace rw {
@@ -138,6 +152,7 @@ struct ArenaTypeRecord
     unsigned int mnValue;               // +0x04
     unsigned int (*mpRefixCB)(void* pBase, void* pOffset, ArenaStream* pIterator);  // +0x08
     unsigned int (*mpFixupCB)(void* pBase, ArenaStream* pIterator);                 // +0x0c
+    void (*mpDestructCB)(void* pBase);                                              // +0x10
 };
 
 // One unfixed subreference record, 8 bytes (index 0x800000 | n).
@@ -347,6 +362,8 @@ struct rwArena
     __declspec(noinline) static void WriteDictionary(rwArena* pArena, ArenaStream* pIterator);   // 0x011e2760
     int GetExportedObjectByIndex(unsigned int nIndex, struct ArenaExportedObject_s011e28e0* pOut);   // 0x011e28e0
     int ObjectToId(int id);                                         // 0x011e3c30
+    void* IdToObject(unsigned int id);                              // 0x011e2300
+    __declspec(noinline) static unsigned int DestructNext(ArenaStream* pIterator);   // 0x011e2330
     void Release();                                                 // 0x011e40a0
 };
 
@@ -396,8 +413,9 @@ struct ArenaStream
     ArenaSectionExternalArenas* ExternalArenas();                    // 0x011e22a0
     void Detach();                                                   // 0x011e2690
     __declspec(noinline) void UpdateSubreferencesData();             // 0x011e26f0
-    unsigned int AddAlignOffset(unsigned int nAlign);                // 0x011e24b0
-    unsigned int AddSizeOffset(unsigned int nSize);                  // 0x011e2470
+    __declspec(noinline) void AddAlignOffset(unsigned int nAlign);              // 0x011e24b0
+    __declspec(noinline) unsigned int AddSizeOffset(unsigned int nSize);        // 0x011e2470
+    ArenaSectionSubreferences* FUN_011e22b0();                       // 0x011e22b0
 
     // Inline size accumulator: adds one block of nSize bytes to descriptor 0.
     void AccumulateSize(unsigned int nSize) { mResourceDescriptor[0].Add(SizeAndAlignment_s011e2b30(nSize, 1)); }
@@ -477,7 +495,7 @@ struct DescriptorList
     SizeAndAlignment_s011e2b30 m_descriptors[4];  // +0x00
 
     DescriptorList() { m_descriptors[0] = SizeAndAlignment_s011e2b30(0x98, 4); }
-    void Add(const SizeAndAlignment_s011e2b30* pDescriptor);                   // 0x011e23b0
+    __declspec(noinline) void Add(const SizeAndAlignment_s011e2b30* pDescriptor);   // 0x011e23b0
 };
 
 // State block rwArena::AddObject hands to AddResourceToArena.
@@ -1268,7 +1286,6 @@ unsigned int rwArena::RefixStart(ArenaStream* pIterator,
 // Extra declarations the FixupStart / Initialize / id-map code needs.
 struct ArenaOwner;
 struct ArenaIdMap;
-extern "C" int __cdecl Arena_DestructNext(ArenaStream* pIterator);   // 0x011e2330
 void f_013cb370(void);                                                       // static cleanup
 extern "C" int __cdecl atexit(void(__cdecl*)(void));                         // 0x011e07ef
 
@@ -1495,7 +1512,7 @@ void rwArena::Release()
         ArenaStream it;
         it.mpArena = this;
         it.mnDictEntry = mnNumUsed;
-        while (Arena_DestructNext(&it))
+        while (DestructNext(&it))
             ;
         it.Detach();
     }
@@ -1872,6 +1889,102 @@ void UnfixContextImpl_s011e2b30::Serialize(ArenaDictEntry_s011e2b30* pEntry)
 ArenaSectionExternalArenas* ArenaStream::ExternalArenas()
 {
     return mpArena->mpSections->ExternalArenas();
+}
+
+// @ 0x011e22b0
+ArenaSectionSubreferences* ArenaStream::FUN_011e22b0()
+{
+    return mpArena->mpSections->Subreferences();
+}
+
+// @ 0x011e22c0  rw::core::arena::ArenaTypeRegGetType: finds the type record, adding it if it is new.
+namespace rw { namespace core { namespace arena {
+void* __cdecl ArenaTypeRegGetType(int type)
+{
+    ArenaTypeRegistryRef* pRegistry = (ArenaTypeRegistryRef*)ArenaMgrData()[0];
+    void* pType = pRegistry->Find(type);
+    if (pType == 0)
+        pType = pRegistry->Add(type);
+    return pType;
+}
+}}}
+
+// @ 0x011e2300  rw::core::arena::Arena::IdToObject
+void* rwArena::IdToObject(unsigned int id)
+{
+    ArenaDictEntry_s011e2b30* pDict =
+        ((ArenaDictEntry_s011e2b30**)mpSections->ExternalArenas()->mpResourceArenas)[id >> 22];
+    return pDict[id & 0x3fffff].mpBase;
+}
+
+// @ 0x011e2330  rw::core::arena::Arena::DestructNext: destroys the last typed object still in the dictionary.
+unsigned int rwArena::DestructNext(ArenaStream* pIterator)
+{
+    ArenaDictEntry_s011e2b30* pEntry;
+    do
+    {
+        if (pIterator->mnDictEntry == 0)
+            return 0;
+        --pIterator->mnDictEntry;
+        pEntry = pIterator->mpArena->mpDict + pIterator->mnDictEntry;
+    } while (pEntry->mnTypeId == 0);
+    const int type = pEntry->mnTypeId;
+    unsigned int* pData;
+    {
+        ArenaManagerRef mgr;
+        mgr.vftable = &g_arenaMgrVtbl;
+        pData = (mgr.*g_arenaMgrData)();
+        mgr.vftable = &g_arenaMgrVtbl;
+    }
+    ArenaTypeRecord* pType = (ArenaTypeRecord*)((ArenaTypeRegistryRef*)pData[0])->Find(type);
+    if (pType->mpDestructCB)
+        pType->mpDestructCB(pEntry->mpBase);
+    return 1;
+}
+
+// @ 0x011e23b0
+void DescriptorList::Add(const SizeAndAlignment_s011e2b30* pDescriptor)
+{
+    for (int i = 0; i < 4; ++i)
+        ((::AlignInfo*)&m_descriptors[i])->Append(((const ::AlignInfo*)pDescriptor)[i]);
+}
+
+// @ 0x011e2470
+unsigned int ArenaStream::AddSizeOffset(unsigned int nSize)
+{
+    volatile unsigned int& offset = mnOffset;
+    volatile unsigned int& used = mResourceDescriptor[0].mnBase;
+    unsigned int& storedAlignment = mResourceDescriptor[0].mnAlignment;
+    const unsigned int oldOffset = offset;
+    offset = oldOffset + nSize;
+    unsigned int alignment = storedAlignment;
+    const bool needsAlignment = alignment <= 1;
+    unsigned int length = used;
+    used = length;
+    if (needsAlignment)
+        alignment = 1;
+    length += nSize;
+    storedAlignment = alignment;
+    used = length;
+    return length;
+}
+
+static inline unsigned int AlignUpOffset(unsigned int v, unsigned int a)
+{
+    if (a > 1) {
+        unsigned int mask = a - 1;
+        v = (v + mask) & ~mask;
+    }
+    return v;
+}
+
+// @ 0x011e24b0
+void ArenaStream::AddAlignOffset(unsigned int nAlign)
+{
+    mnOffset = AlignUpOffset(mnOffset, nAlign);
+    mResourceDescriptor[0].mnBase = AlignUpOffset(mResourceDescriptor[0].mnBase, nAlign);
+    unsigned int cur = mResourceDescriptor[0].mnAlignment;
+    mResourceDescriptor[0].mnAlignment = cur > nAlign ? cur : nAlign;
 }
 
 // The object the shader driver maps handles through: a relocation table and the sink of the result.

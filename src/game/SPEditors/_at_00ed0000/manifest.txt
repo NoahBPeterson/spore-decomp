@@ -61,6 +61,7 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f@ObjCE20_s00edce20@@QAEXH@Z        00edce20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?handler@ObjCE70_s00edce70@@QAE_NHPAUMsgCE70_s00edce70@@@Z  00edce70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?IndexOfCounted@@YAHPAH0PAI@Z  00edcec0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f@ObjCF10_s00edcf10@@QAEPAXD@Z  00edcf10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?IsButtonChecked@@YA_NPAH@Z  00edcf30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edcf60@@YAXPAHM@Z  00edcf60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f00edcfc0@@YAMPAH@Z           00edcfc0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
