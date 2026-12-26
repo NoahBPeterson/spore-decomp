@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00832e70  405  cSPUISwarmEffect::PositionSwarm: complete; residual is early-branch push ordering, x87-vs-SSE for a+=b*d and the Matrix33 ctor inlined differently; equiv WEAK (258 valid, 8.6% cov, no mismatch)
-008345c0  32  UI::TextZoomName ctor: vtable/animator store scheduling differs
 00833210  0  other: moved from match/slices/s00832790/s00832790.cpp
 008344d0  0  other: moved from match/slices/s008337d0/s008337d0.cpp
 00834c60  0  other: moved from match/slices/s00834a00/s00834a00.cpp
