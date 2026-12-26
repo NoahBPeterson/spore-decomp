@@ -130,14 +130,21 @@ public:
     virtual void AddRef();
     virtual void Release();
 };
+// A point on a mesh: the triangle and the place in it (nSPSkinner::cMeshPosition).
+struct cSurfacePoint {
+    uint32_t mTriIndex;
+    float mU, mV;
+    cSurfacePoint() {}
+    cSurfacePoint(const cSurfacePoint& o) : mTriIndex(o.mTriIndex), mU(o.mU), mV(o.mV) {}
+};
 class cMeshData {
 public:
     char pad0[8];
     Vector3* mPositions;      // +8
     char pad1[0x1c - 0xc];
     Vector3* mNormals;        // +0x1c
-    void F490(Vector3 v, Vector3* out);   // 0x0050c490, thiscall ret 0x10
-    void F5a0(Vector3 v, Vector3* out);   // 0x0050c5a0, thiscall ret 0x10
+    Vector3 ComputePosition(cSurfacePoint point) const;   // 0x0050c490
+    Vector3 ComputeNormal(cSurfacePoint point) const;     // 0x0050c5a0
 };
 class cSkin { public: char pad[0x34]; cMeshData* mMesh; };
 class cSkinMgr {
@@ -965,24 +972,29 @@ void cCellPinning::CalculateInflatedMesh()
 }
 
 // @ 0x005aa9c0
-bool cCellPinning::GetPlacement(Vector3 a, Vector3 b, Vector3* o7, Mat3* o8, Vector3* o9)
+// Where the ray from `origin` along `direction` meets the skin.
+bool cCellPinning::GetPlacement(Vector3 origin, Vector3 direction, Vector3* pPosition, Mat3* pOrientation, Vector3* pNormal)
 {
     void BuildOrientation(Mat3* out, const Vector3* dir, const Vector3* up);
-    float buf[20];
-    bool ok = mEdges->F50bd90(&a, &b, 1, &buf[1], &buf[0], &buf[2], &buf[5], &buf[15]);
-    cSkin* skin = ((cSkinMgr*)mSkinRef.p)->GetSkin(0);
-    cMeshData* mesh = skin->mMesh;
-    if (!ok || !mesh)
+    cSurfacePoint hit;
+    float distance;
+    Vector3 hitNormal;
+    Vector3 hitPosition;
+    const bool isHit = mEdges->F50bd90(&origin, &direction, 1, (float*)&hit.mTriIndex, &distance, &hit.mU,
+                                       (float*)&hitNormal, (float*)&hitPosition);
+    cMeshData** const ppMesh = &((cSkinMgr*)mSkinRef.p)->GetSkin(0)->mMesh;
+    cMeshData* const mesh = *ppMesh;
+    if (!isHit || !mesh)
         return false;
-    *o9 = *(Vector3*)&buf[5];
-    Vector3 A = *(Vector3*)&buf[1];
-    Vector3 out1, out2;
-    mesh->F490(A, &out1);
-    mesh->F5a0(A, &out2);
-    Mat3 m;
-    BuildOrientation(&m, &out2, &g_up2);
-    *o7 = out1;
-    *o8 = m;
+
+    *pNormal = hitNormal;
+    // The ray was tested against the inflated mesh; the placement is on the skin itself.
+    Vector3 position = mesh->ComputePosition(hit);
+    Vector3 normal = mesh->ComputeNormal(hit);
+    Mat3 orientation;
+    BuildOrientation(&orientation, &normal, &g_up2);
+    *pPosition = position;
+    *pOrientation = orientation;
     return true;
 }
 
