@@ -92,3 +92,4 @@
 ../src/game/RenderWare/_at_01200000.cpp  ?BuildSwept@AABB@@QAEXPBM000@Z  01204890  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?GetBBox@BoxVolume@@QBEHPBVMatrix44Affine@vpu@math@rw@@PBXPAUAABB@@@Z  01209060  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?GetBBox@AggregateVolume@@QAEHPBVMatrix44Affine@vpu@math@rw@@PBXPAUAABB@@@Z  01207180  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?m012040b0@Tree@@QAEPAXHHH@Z  012040b0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

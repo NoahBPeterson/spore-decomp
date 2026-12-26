@@ -1835,9 +1835,25 @@ struct ExtC1   { void g(); };                                  // 0x012041a0
 struct ExtC0b  { void h(); };                                  // 0x012044e0
 
 // The KD-tree traversal state (opaque block; every method is a thiscall on it).
+struct StackEntry;
+struct TraversalStage { __m128 data[6]; };
+
 struct Tree {
+    char queryData[0x30];
+    StackEntry* firstStack;
+    char traversalData[0x90];
+    int firstCapacity;
+    StackEntry* entries;
+    unsigned int count;
+    int capacity;
+    TraversalStage* stages;
+    unsigned int stageCount;
+    int stageCapacity;
+    unsigned int state;
+    StackEntry* end;
+    char reserved[0x18];
     int   m01203fc0(int a2, const void* a3, const void* a4, int a5, char a6);   // 0x01203fc0
-    void* m012040b0(int a1, int a2, int a3);                                     // 0x012040b0
+    void* m012040b0(int firstSize, int stageSize, int stackSize);                                     // 0x012040b0
     void  m012041a0();                                                           // 0x012041a0
     int   m01204380(unsigned* out);                                              // 0x01204380
     void  m01204420(float p);                                                    // 0x01204420
@@ -1895,18 +1911,15 @@ int Tree::m01203fc0(int a2, const void* a3, const void* a4, int a5, char a6)
 }
 
 // @ 0x012040b0
-void* Tree::m012040b0(int a1, int a2, int a3)
+void* Tree::m012040b0(int firstSize, int stageSize, int stackSize)
 {
-    char* p = (char*)this + 0x100;
-    int d4 = (int)(p + a1 * 0x80);
-    int c8 = d4 + a2 * 0x60;
-    *(int*)((char*)this + 0xc4) = a1;
-    *(int*)((char*)this + 0xdc) = a2;
-    *(int*)((char*)this + 0xd0) = a3;
-    *(int*)((char*)this + 0xd4) = d4;
-    *(int*)((char*)this + 0x30) = (int)p;
-    *(int*)((char*)this + 0xc8) = c8;
-    *(int*)((char*)this + 0xe4) = c8 + a3 * 0x80;
+    firstCapacity = firstSize;
+    stageCapacity = stageSize;
+    capacity = stackSize;
+    firstStack = (StackEntry*)(this + 1);
+    stages = (TraversalStage*)(firstStack + firstCapacity);
+    entries = (StackEntry*)(stages + stageCapacity);
+    end = entries + capacity;
     return this;
 }
 

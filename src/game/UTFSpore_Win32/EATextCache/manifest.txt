@@ -7,3 +7,4 @@
 ../src/game/UTFSpore_Win32/EATextCache.cpp  ?Add@GlyphCache_0088b100@@QAE_NIGIIIIIPAUGlyphTextureInfo_0088b100@@@Z  0088b100  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextCache.cpp  ??1GlyphCache@RT@@UAE@XZ  0088b450  /O2 /MD /GS- /GR- /TP /Iscratch_s0088b250_inc /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextCache.cpp  ?AddTextureInfo@GlyphCache@RT@@QAEPAUTextureInfo@2@PAU32@_N@Z  0088b250  /O2 /MD /Gy /GS- /GR- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextCache.cpp  ?ctor@S88AE10@@QAEPAU1@PAX@Z  0088ae10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

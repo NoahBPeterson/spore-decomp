@@ -2862,7 +2862,7 @@ extern "C" int __cdecl FUN_0102adf0(...);
 void cSPGameDataUFO_s00c37a90::SetOffset(const Vector3_s00c37a90& offset)
 {
     mOffsetFromPosition = offset;
-    ((ILocomotive*)&mpVftbl34)->SetPosition(mNextPosition + mOffsetFromPosition);
+    ((ILocomotive*)&mpVftbl34)->SetPosition(mOffsetFromPosition.Add_00c37e60(mNextPosition, this));
 }
 
 } // namespace mig_s00c37a90
