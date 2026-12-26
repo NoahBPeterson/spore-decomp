@@ -1587,7 +1587,7 @@ public:
     bool FUN_00dea200();                        // 0x00dea200
     void FUN_00dea420();                        // 0x00dea420
 };
-namespace SP { namespace FunctionalMatch { struct ConstraintNode { ConstraintNode(const ConstraintNode& x); }; } }   // 0x00606880, SPEditors/_at_00600000.cpp
+#include "SPEditors/MatchConstraint.h"
 class cConstraint {
 public:
     uint32_t mPad00[9];                         // +0x00 (0x24 bytes)
@@ -17095,16 +17095,6 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomByMode(int32_t nPe
     }
 }
 
-namespace SP { namespace FunctionalMatch {
-enum Sentinel_s0055_80e0 { kEndConstraint_s0055_80e0 = 0 };
-enum EqualConstraint_s0055_80e0 { kEquals_s0055_80e0 = 0 };
-struct Constraint_s0055_80e0 {                                     // defined in SPEditors/SPObjectTemplateDB.cpp
-    Constraint_s0055_80e0(Sentinel_s0055_80e0);                                          // 0x00558830
-    Constraint_s0055_80e0(unsigned int param, EqualConstraint_s0055_80e0, int value);    // 0x00558960
-    ~Constraint_s0055_80e0();                                                            // 0x006066f0
-    uint32_t mData[9];
-};
-} }
 // The results vector: SP::sp_vector frees its block only when the word in front of it is set.
 struct MatchedKeys_s00df_2bb0 : KeyVec {
     uint32_t mAllocator[2];
