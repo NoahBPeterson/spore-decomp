@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d0db30  649  FUN_00d0db30 - nested virtual queries (vfn(+0xb8) / vfn(+0xc)) over the community noun list, a membership scan of +0x144..+0x148 and GetFileCount (0x8e7f80) checks, guarded by an early-out byte flag; no source, not attempted. flags /O2 /MD /Gy /TP /arch:SSE /GS-  Closer version, lifted by a tool (99% of its instructions): match/slices/s00d0db30/s00d0db30.cpp

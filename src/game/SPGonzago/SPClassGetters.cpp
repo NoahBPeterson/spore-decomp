@@ -480,3 +480,12 @@ int StarState_00df7f60::GetState() { return mState; }
 eastl::vector<SP::cCityData *, eastl::sp_vector_allocator> const & SP::cCivData::GetCities() const { return mCities; }   // 0x005c65e0
 unsigned int SP::cCivData::GetPoliticalID() const { return mPoliticalID; }                                               // 0x00ff0420
 SP::cPlayer * SP::cGameNounManager::GetPlayer() { return mpPlayer.mpObject; }                                            // 0x00f67d90
+
+// The building layout of a city, which SPCommunityEditor.cpp calls. Retail's linker folded it into 0x00bd7f40, a function
+// with the same code (SP::cSPEditorBlock::GetPaintMap), so it has no address of its own.
+struct SnapCity {
+    char mData[0x3ec];
+    SP::cActionCircle mBuildingLayout;             // +0x3ec
+    SP::cActionCircle* GetBuildingLayout();
+};
+SP::cActionCircle* SnapCity::GetBuildingLayout() { return &mBuildingLayout; }

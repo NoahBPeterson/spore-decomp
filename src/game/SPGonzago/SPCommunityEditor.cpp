@@ -26,6 +26,7 @@
 #include "SP/cSPEditorBudget.h"
 #include <float.h>
 #include "SP/cCombatant.h"
+#include "SP/cActionCircle.h"
 #include "SP/cSPEditorSellBackRollover.h"
 #include "SP/cTribe.h"
 #include "SP/cBuilding.h"
@@ -615,6 +616,8 @@ public:
 }
 }
 struct cEapdMessage_s00fc_c210 { int GetType(); };  // 0x00fcc210
+struct cNoun_s00c3_f540 { bool IsSpecial(); };      // 0x00c3f540
+class cCity_s00bd_91e0 { public: bool HasLayoutFlag(int slot); };   // 0x00bda000
 
 class cCommunityEditor_s00d0_91c0 {
 public:
@@ -1472,12 +1475,21 @@ struct Obj {
 struct CE {
     char   pad000[0x40];
     Obj*   m40;                            // +0x40
-    char   pad044[0x260 - 0x44];
+    char   pad044[0xc0 - 0x44];
+    SP::cSpatialObject* mpManipulatedObject;   // +0xc0
+    char   pad0c4[0xf4 - 0xc4];
+    SP::cActionCircle* mpCurrentSnapLayout;    // +0xf4
+    int    mOriginalSnapPointIndex;        // +0xf8
+    char   pad0fc[0x144 - 0xfc];
+    void** mpPreExistingNounsBegin;        // +0x144
+    void** mpPreExistingNounsEnd;          // +0x148
+    char   pad14c[0x260 - 0x14c];
     PtrVec mSpan;                          // +0x260  vector<RCObj*>
     char   pad26C[0x10];                   // +0x26c..+0x27b
     int    m27c;                           // +0x27c
 
     void FUN_00d0dea0();
+    void StartSnapAttractorEffects();                  // 0x00d0db30
     void StartVehicleAttractorEffects(void* param_2);  // 0x00d0ddc0
     void FnBBD0(Vector3 v, RCObj** out);               // 0x00d0bbd0, ret 0x10
 };
@@ -3405,7 +3417,7 @@ public:
     void UpdateVehicleList();                                               // 0x00d0c010
     int GetObjectCost(cSpatialObject_s00d1_30d0* pObject, int arg, int modelType);     // 0x00d0abd0
     void PlaceVehicle(cVehicle_s00d1_30d0* pVehicle);                                  // 0x00d0d570
-    void UpdateSnapping();                                                  // 0x00d0db30
+    void UpdateSnapping() { ((::CE*)this)->StartSnapAttractorEffects(); }   // 0x00d0db30
     void UpdatePlacementEffects() { ((::cCommunityEditor_s00d0_a160*)this)->ShowPlacementCursor(); }   // 0x00d0a540
 
     __forceinline void ClearRotationAnchor()
@@ -3625,7 +3637,7 @@ public:
     char        pad0f8[0x184];             // +0xf8..+0x27b
     uint32_t    mPendingActionHash;        // +0x27c
 
-    void FUN_00d0db30();                   // 0x00D0DB30 (thiscall, no args)
+    void StartSnapAttractorEffects() { ((::CE*)this)->StartSnapAttractorEffects(); } // 0x00D0DB30
     void StartVehicleAttractorEffects(void* value) { ((::CE*)this)->StartVehicleAttractorEffects(value); } // 0x00D0DDC0
     void HandleSwatchRolloverOff(cSPSwatchPlanner* pSwatch); // 0x00D0DEF0
     void FUN_00d0dea0() { ((::CE*)this)->FUN_00d0dea0(); }   // 0x00D0DEA0 (thiscall, no args)
@@ -3949,7 +3961,7 @@ struct CE_s00d0_fcc0 {
   void SetObjectSpecificData();           // 0x00d09ad0
   void ComputeMouseOffset(Any* obj);      // 0x00d0a040 (ret 4)
   Vector3*  GetCommunityCenter(int a);         // 0x00d09960 (ret 4)
-  void ResetPlacement();                  // 0x00d0db30
+  void ResetPlacement() { ((::CE*)this)->StartSnapAttractorEffects(); }   // 0x00d0db30
   void RebuildPlacement() { ((::cCommunityEditor_s00d0_a160*)this)->ShowPlacementCursor(); }   // 0x00d0a540
   int  StartObjectPlacement(Any* obj);    // 0x00d0fcc0 (ret 4)
   void HandleSwapObject();                // 0x00d10720
@@ -6239,6 +6251,115 @@ struct AttractorEditor {
     void Start(AttractorPosition, RCObj**); // 0x00d0bbd0
 };
 
+// ---- the buildings and turrets on a snap layout
+struct SnapNoun {
+    PV2 PV
+    virtual void* AsInterface(unsigned id);        // +0x0c
+    PV8 PV2
+    virtual unsigned GetNounID();                  // +0x38
+};
+struct SnapBuilding {
+    enum { kInterface = 0xe9cb8ba };
+    char mNounPart[0x34];
+    char mSpatialPart[0x1fc];                      // +0x34, its cSpatialObject
+    __forceinline SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)mSpatialPart; }
+    __forceinline bool IsSpecial() { return ((cNoun_s00c3_f540*)this)->IsSpecial(); }                     // 0x00c3f540
+};
+struct SnapTurret {
+    enum { kInterface = 0x436f315 };
+    char mNounPart[0x34];
+    char mSpatialPart[0x588 - 0x34];               // +0x34, its cSpatialObject
+    char mCombatantPart[4];                        // +0x588, its cCombatant
+    __forceinline SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)mSpatialPart; }
+    __forceinline int GetDamageState() { return ((SP::cCombatant*)mCombatantPart)->GetDamageState(); }    // 0x008e7f80
+};
+struct SnapCity {
+    enum { kInterface = 0xee9b2232 };
+    char mData[0x3ec];
+    SP::cActionCircle mBuildingLayout;             // +0x3ec
+    SP::cActionCircle* GetBuildingLayout();        // SPClassGetters.cpp
+    __forceinline bool HasLayoutFlag(int slot) { return ((cCity_s00bd_91e0*)this)->HasLayoutFlag(slot); } // 0x00bda000
+};
+static __forceinline SnapNoun* NounInSlot(SP::cActionCircle::tSlot& slot)
+{
+    return (SnapNoun*)((cEapdMessage_s00fc_c210*)&slot)->GetType();                                       // 0x00fcc210
+}
+static __forceinline void** Find(void** it, void** end, void* noun)
+{
+    if (it != end) {
+        do { if (*it == noun) break; ++it; } while (it != end);
+    }
+    return it;
+}
+// the object as a T, or null: T::kInterface names the interface to ask for
+template <class T> static __forceinline T* CastTo(SnapNoun* noun)
+{
+    return noun ? (T*)noun->AsInterface(T::kInterface) : 0;
+}
+template <class T> static __forceinline T* CastTo(Obj* noun)
+{
+    return noun ? (T*)noun->Slot0C(T::kInterface) : 0;
+}
+template <class T> static __forceinline T* CastTo(SP::cSpatialObject* object)
+{
+    return object ? (T*)object->AsInterface((EA::COM::InterfaceId)T::kInterface) : 0;
+}
+
+// @ 0x00d0db30
+// Shows the attractor effect on every snap point where the object being moved can be put down.
+void CE::StartSnapAttractorEffects()
+{
+    bool bFixedObject = false;
+    SnapBuilding* movedBuilding = CastTo<SnapBuilding>(mpManipulatedObject);
+    if (movedBuilding && movedBuilding->IsSpecial())
+        bFixedObject = true;
+    SnapTurret* movedTurret = CastTo<SnapTurret>(mpManipulatedObject);
+    if (movedTurret && Find(mpPreExistingNounsBegin, mpPreExistingNounsEnd, movedTurret) != mpPreExistingNounsEnd &&
+        movedTurret->GetDamageState() != 2)
+        bFixedObject = true;
+
+    if (mpCurrentSnapLayout && mSpan.mBegin == mSpan.mEnd) {
+        for (int i = 0, count = (int)mpCurrentSnapLayout->mSlots.size(); i < count; ++i) {
+            SP::cActionCircle::tSlot& slot = mpCurrentSnapLayout->mSlots.mpBegin[i];
+            if (NounInSlot(slot) == 0 || (NounInSlot(slot) != 0 && NounInSlot(slot)->GetNounID() != 0x1007ae63)) {
+                bool bFree = true;
+                SnapCity* city = CastTo<SnapCity>(m40);
+                if (city && mpCurrentSnapLayout == city->GetBuildingLayout() && !city->HasLayoutFlag(i))
+                    bFree = false;
+                if (i != mOriginalSnapPointIndex && bFixedObject)
+                    bFree = false;
+
+                SnapBuilding* building = CastTo<SnapBuilding>(NounInSlot(slot));
+                if (building && building->AsSpatial() != mpManipulatedObject && building->IsSpecial())
+                    bFree = false;
+                SnapTurret* turret = CastTo<SnapTurret>(NounInSlot(slot));
+                SP::cSpatialObject* const turretObject = turret ? turret->AsSpatial() : 0;
+                if (turret && turretObject != mpManipulatedObject &&
+                    ((cCommunityEditor_s00d0_91c0*)this)->FUN_00d096e0(turret) && turret->GetDamageState() != 2)
+                    bFree = false;
+
+                if (bFree) {
+                    RCObj* effect = 0;
+                    ((AttractorEditor*)this)->Start(*(const Vector3*)&slot.mPos, &effect);
+                    PtrVec* effects = &mSpan;
+                    if (effects->mEnd < effects->mCap) {
+                        RCObj** dest = effects->mEnd++;
+                        if (dest) {
+                            *dest = effect;
+                            if (effect)
+                                effect->AddRef();
+                        }
+                    } else {
+                        effects->FnA0A360(effects->mEnd, &effect);
+                    }
+                    if (effect)
+                        effect->Release();
+                }
+            }
+        }
+    }
+}
+
 // @ 0x00d0ddc0
 void CE::StartVehicleAttractorEffects(void* param_2)
 {
@@ -6288,7 +6409,7 @@ void SP::cCommunityEditor_s00d0_def0::HandleSwatchRolloverOff(SP::cSPSwatchPlann
             int value = FUN_00bd7f60(cast);
             mPendingActionHash = 0xf089377b;
             mLastSwapPointIndex = (uint32_t)value;
-            FUN_00d0db30();
+            StartSnapAttractorEffects();
             return;
         }
         case 0x4d863c8b: {
@@ -6298,7 +6419,7 @@ void SP::cCommunityEditor_s00d0_def0::HandleSwatchRolloverOff(SP::cSPSwatchPlann
             int value = FUN_00bd7f50(cast);
             mPendingActionHash = 0xf081d484;
             mLastSwapPointIndex = (uint32_t)value;
-            FUN_00d0db30();
+            StartSnapAttractorEffects();
             return;
         }
         case 0x8bfac054:
@@ -6313,7 +6434,7 @@ void SP::cCommunityEditor_s00d0_def0::HandleSwatchRolloverOff(SP::cSPSwatchPlann
             int value = FUN_00bd7f40(cast);
             mPendingActionHash = 0x9fdf8751;
             mLastSwapPointIndex = (uint32_t)value;
-            FUN_00d0db30();
+            StartSnapAttractorEffects();
             return;
         }
         case 0xfcafd26:
@@ -6337,7 +6458,7 @@ void SP::cCommunityEditor_s00d0_def0::HandleSwatchRolloverOff(SP::cSPSwatchPlann
             int value = FUN_00bd7f50(cast);
             mPendingActionHash = 0xf081d484;
             mLastSwapPointIndex = (uint32_t)value;
-            FUN_00d0db30();
+            StartSnapAttractorEffects();
             return;
         }
         case 0xfcafd26:
@@ -6350,7 +6471,7 @@ void SP::cCommunityEditor_s00d0_def0::HandleSwatchRolloverOff(SP::cSPSwatchPlann
     int value = FUN_00d08ee0(&mpCommunity);
     mPendingActionHash = 0xeeef054f;
     mLastSwapPointIndex = (uint32_t)(value + 0x3b4);
-    FUN_00d0db30();
+    StartSnapAttractorEffects();
 }
 
 // @ 0x00d0e0c0
