@@ -24,7 +24,6 @@ extern void* FUN_011eb160(void*);
 extern void* FUN_011eb150(void*);
 extern void  FUN_011eaaa0(void);
 extern void  FUN_011eaad0(void);
-extern void  FUN_011eaef0(void*);
 extern "C" __declspec(dllimport) double __cdecl floor(double);
 
 // RenderWare arena objects reached through these pointers are called as members (ecx = object):
@@ -110,26 +109,6 @@ void __cdecl crt_report_gsfailure_stub() { }
 // ---------------------------------------------------------------------------
 #include "align_info.h"
 
-// @ 0x011e20d0
-unsigned int AlignInfo::Advance(const AlignInfo* other)
-{
-    unsigned int offset = this->current;
-    unsigned int mask = other->alignment;
-    if (mask > 1) {
-        --mask;
-        offset += mask;
-        offset &= ~mask;
-    }
-    unsigned int alignment = this->alignment;
-    this->current = offset;
-    const unsigned int otherAlignment = other->alignment;
-    if (alignment <= otherAlignment)
-        alignment = otherAlignment;
-    this->alignment = alignment;
-    this->current = other->current + offset;
-    return offset;
-}
-
 // @ 0x011e23b0
 struct AlignInfo4 {
     AlignInfo e[4];
@@ -165,74 +144,16 @@ void rw_release_ref()
         FUN_011eaad0();
 }
 
-// @ 0x011e2160
-int* g_16f4b7c;
-int __stdcall rw_lookup_low(int unused, uint16_t idx)
-{
-    int* g = g_16f4b7c;
-    return *(int*)(*(int*)((char*)g + 8) + (int)idx * 4) + *g;
-}
-
-// @ 0x011e2180
-struct G2180 { void method(void* arg); };
-void __stdcall rw_something_2180(int unused, void* arg)
-{
-    ((G2180*)&g_16f4b7c)->method(arg);
-}
-
-// @ 0x011e21b0
 struct ArenaManager { void** vftable; };
 // Virtual slot 1 of the manager: a thiscall that returns a pointer to the registry pointer.
 // A member-function pointer (not a __thiscall function-pointer cast) keeps the file
 // compilable by cl 13.10 as well as cl 15.00.
 struct ArenaManagerApi { void** GetRegistryData(); };
 typedef void** (ArenaManagerApi::*ArenaManagerGetFn)();
-void* rw_FindTypeReg(int type)
-{
-    void** data;
-    {
-        ArenaManager mgr;
-        mgr.vftable = PTR_FUN_0140a578;
-        data = (((ArenaManagerApi*)&mgr)->*(((ArenaManagerGetFn*)mgr.vftable)[1]))();
-        mgr.vftable = PTR_FUN_0140a578;
-    }
-    return ((ArenaTypeRegistryApi*)data[0])->FUN_011eb0a0(type);
-}
-
-// @ 0x011e21e0
-struct UnfixTypeEntry {
-    int typeId;                            // +0x00
-    void (__cdecl* fn)(void*, void*);      // +0x04
-};
-struct UnfixContext {
-    void* m_arena;              // +0x00
-    char pad[0x18 - 4];
-    void* m_baseObjectPtr;      // +0x18
-    void Serialize(void* param);
-    int FindExistingSubObject(void* target, int* outIndex);
-};
-struct UnfixObject { void* base; char pad[0x10]; int typeId; };
-struct UnfixTypes { char pad[8]; UnfixTypeEntry** entries; };
-void UnfixContext::Serialize(void* param)
-{
-    UnfixObject* obj = (UnfixObject*)param;
-    int i = 0;
-    while (((UnfixTypes*)(*(ArenaManifestApi**)((char*)m_arena + 0x34))->FUN_011e4600())->entries[i]->typeId != obj->typeId)
-        ++i;
-    m_baseObjectPtr = obj->base;
-    UnfixTypeEntry* entry = ((UnfixTypes*)(*(ArenaManifestApi**)((char*)m_arena + 0x34))->FUN_011e4600())->entries[i];
-    entry->fn(obj->base, this);
-}
-
-// @ 0x011e22a0 / @ 0x011e22b0
-struct Manifest { void ExternalArenas(); void Slot4620(); };
+// @ 0x011e22b0
+struct Manifest { void Slot4620(); };
 struct ArenaObj { char pad[0x34]; Manifest* manifest; };
 struct SelfArena { char pad[0x78]; ArenaObj* arena; };
-void __fastcall rw_arena_manifest_22a0(void* p)
-{
-    SelfArena* s = (SelfArena*)p;
-    s->arena->manifest->ExternalArenas();
-}
 void __fastcall rw_arena_manifest_22b0(void* p)
 {
     SelfArena* s = (SelfArena*)p;
@@ -279,6 +200,13 @@ int __cdecl rw_Arena_DestructNext(void* arena)
         info->dtor(entry->object);
     return 1;
 }
+
+struct UnfixContext {
+    void* m_arena;              // +0x00
+    char pad[0x18 - 4];
+    void* m_baseObjectPtr;      // +0x18
+    int FindExistingSubObject(void* target, int* outIndex);
+};
 
 // @ 0x011e2560
 int __stdcall UnfixContext_FindNewSubObject(void* ctx, uint32_t addr, int* outIndex, uint32_t* outOffset)
@@ -339,19 +267,14 @@ void __fastcall rw_UpdateSubreferencesData(void* self)
 // Remaining thiscall helpers on an opaque "arena-like" object.  The members
 // below share one stub class purely to obtain __thiscall spelling.
 // ---------------------------------------------------------------------------
-struct SubrefTable { int base; int unk04; int* offsets; };
-struct SubrefSink { virtual void Slot0(); virtual void Consume(int obj); };
 struct ArenaSelf {
     int unk00;
-    SubrefTable** tables;                          // +0x04
-    SubrefSink* sink;                              // +0x08
-    char pad0c[0x7c - 0x0c];
+    char pad04[0x7c - 0x04];
     uint32_t offset;                               // +0x7c
     char pad80[0xc0 - 0x80];
     uint32_t used;                                 // +0xc0
     uint32_t storedAlignment;                      // +0xc4
     void copy4(void* out);                         // 0x011e2240
-    void callSubref(uint16_t idx);                 // 0x011e2270
     void* idToObject(uint32_t id);                 // 0x011e2300
     unsigned int grow(int n);                      // 0x011e2470
     void alignTo(uint32_t a);                      // 0x011e24b0
@@ -363,13 +286,6 @@ void ArenaSelf::copy4(void* out)
     int* d = (int*)out;
     int* s = (int*)((char*)this + 0x30);
     d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3];
-}
-
-// @ 0x011e2270
-void ArenaSelf::callSubref(uint16_t idx)
-{
-    SubrefTable* t = *tables;
-    sink->Consume(t->offsets[idx] + t->base);
 }
 
 // @ 0x011e2300

@@ -268,6 +268,7 @@ public:
     cSPVector3 mOffset;   // +0x50
     cSPMatrix3 mOrient;   // +0x5c
     cSPEditorHandleSpine_s005a_7d00();
+// @ 0x005a8930
     virtual ~cSPEditorHandleSpine_s005a_7d00() { Shutdown(); }
     void Init(void* param, const cSPVector3* offset, const cSPMatrix3* orient);  // 0x005a8970
     cSPVector3* GetAttachPoint(cSPVector3* out);  // 0x005a8b20

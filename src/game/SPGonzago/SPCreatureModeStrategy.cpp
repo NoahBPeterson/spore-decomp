@@ -6738,6 +6738,135 @@ void cMapBase::InsertNode(void** out, void* parent, const Key* key, char allowDu
     *out = node;
 }
 
+// Three more instances of EASTL's rbtree unique insert (DoInsertValue(value, true_type)), keyed by a
+// 64-bit offset; the same code as the hole table's at 0x006bf2c0. Each tree inserts through its own
+// DoInsertValueImpl, defined under the names below.
+namespace eastl {
+struct rbtree_node_base;
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);   // 0x009215c0
+}
+struct CacheKeyMap { void* Insert(void** out, char* pos, unsigned* key, char flag); };   // 0x006b04a0
+struct Tree { void* insertAt(void** out, void* hint, unsigned int* key, int flag); };    // 0x00a08b00
+
+struct HoleValue_s006b0670 {
+    unsigned __int64 mOffset;   // +0x00 (sorted key)
+    uint32_t mA;                // +0x08
+    uint32_t mB;                // +0x0c
+};
+struct HoleNodeBase_s006b0670 {
+    HoleNodeBase_s006b0670* mpNodeRight;    // +0x00
+    HoleNodeBase_s006b0670* mpNodeLeft;     // +0x04
+    HoleNodeBase_s006b0670* mpNodeParent;   // +0x08
+    unsigned char mColor;                   // +0x0c
+};
+struct HoleNode_s006b0670 : HoleNodeBase_s006b0670 {
+    HoleValue_s006b0670 mValue;             // +0x10
+};
+struct HoleIter_s006b0670 {
+    HoleNode_s006b0670* mpNode;
+    HoleIter_s006b0670() : mpNode(0) {}
+    HoleIter_s006b0670(HoleNode_s006b0670* p) : mpNode(p) {}
+};
+struct HolePairIB_s006b0670 {
+    HoleIter_s006b0670 first;
+    bool second;
+    HolePairIB_s006b0670(const HoleIter_s006b0670& f, bool s) : first(f), second(s) {}
+};
+struct true_type_s006b0670 {};
+
+// Owner tags: which tree the instance belongs to.
+struct ResourceCacheTree;
+struct CreatureAnimTree;
+struct CreatureModeTree;
+
+template <typename Owner>
+struct HoleTree_s006b0670 {
+    int mCompare;                      // +0x00
+    HoleNodeBase_s006b0670 mAnchor;    // +0x04
+    uint32_t mnSize;                   // +0x14
+    void* mAllocator;                  // +0x18
+
+    HoleIter_s006b0670 DoInsertValueImpl(HoleNodeBase_s006b0670* pNodeParent, const HoleValue_s006b0670& value,
+                                         bool bForceToLeft);
+    HolePairIB_s006b0670 DoInsertValue(const HoleValue_s006b0670& value, true_type_s006b0670);
+};
+
+template <>
+__forceinline HoleIter_s006b0670 HoleTree_s006b0670<ResourceCacheTree>::DoInsertValueImpl(
+    HoleNodeBase_s006b0670* pNodeParent, const HoleValue_s006b0670& value, bool bForceToLeft)
+{
+    typedef void (CacheKeyMap::*Fn)(HoleNode_s006b0670**, HoleNodeBase_s006b0670*, const HoleValue_s006b0670&, bool);
+    Fn fn = reinterpret_cast<Fn>(&CacheKeyMap::Insert);
+    HoleNode_s006b0670* pNode;
+    (reinterpret_cast<CacheKeyMap*>(this)->*fn)(&pNode, pNodeParent, value, bForceToLeft);
+    return HoleIter_s006b0670(pNode);
+}
+
+template <>
+__forceinline HoleIter_s006b0670 HoleTree_s006b0670<CreatureAnimTree>::DoInsertValueImpl(
+    HoleNodeBase_s006b0670* pNodeParent, const HoleValue_s006b0670& value, bool bForceToLeft)
+{
+    typedef void (Tree::*Fn)(HoleNode_s006b0670**, HoleNodeBase_s006b0670*, const HoleValue_s006b0670&, bool);
+    Fn fn = reinterpret_cast<Fn>(&Tree::insertAt);
+    HoleNode_s006b0670* pNode;
+    (reinterpret_cast<Tree*>(this)->*fn)(&pNode, pNodeParent, value, bForceToLeft);
+    return HoleIter_s006b0670(pNode);
+}
+
+template <>
+__forceinline HoleIter_s006b0670 HoleTree_s006b0670<CreatureModeTree>::DoInsertValueImpl(
+    HoleNodeBase_s006b0670* pNodeParent, const HoleValue_s006b0670& value, bool bForceToLeft)
+{
+    typedef void (cMapBase::*Fn)(HoleNode_s006b0670**, HoleNodeBase_s006b0670*, const HoleValue_s006b0670&, bool);
+    Fn fn = reinterpret_cast<Fn>(&cMapBase::InsertNode);
+    HoleNode_s006b0670* pNode;
+    (reinterpret_cast<cMapBase*>(this)->*fn)(&pNode, pNodeParent, value, bForceToLeft);
+    return HoleIter_s006b0670(pNode);
+}
+
+// @ 0x006b0670
+// @ 0x00a09420
+// @ 0x00d3bcc0
+template <typename Owner>
+HolePairIB_s006b0670 HoleTree_s006b0670<Owner>::DoInsertValue(const HoleValue_s006b0670& value, true_type_s006b0670)
+{
+    HoleNode_s006b0670* pCurrent    = (HoleNode_s006b0670*)mAnchor.mpNodeParent;
+    HoleNode_s006b0670* pLowerBound = (HoleNode_s006b0670*)&mAnchor;
+    HoleNode_s006b0670* pParent;
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = (value.mOffset < pCurrent->mValue.mOffset);
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = (HoleNode_s006b0670*)pCurrent->mpNodeLeft;
+        else
+            pCurrent = (HoleNode_s006b0670*)pCurrent->mpNodeRight;
+    }
+
+    pParent = pLowerBound;
+
+    if (bValueLessThanNode) {
+        if (pLowerBound != (HoleNode_s006b0670*)mAnchor.mpNodeLeft) {
+            pLowerBound = (HoleNode_s006b0670*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)pLowerBound);
+        } else {
+            const HoleIter_s006b0670 itResult(DoInsertValueImpl(pLowerBound, value, false));
+            return HolePairIB_s006b0670(itResult, true);
+        }
+    }
+
+    if (pLowerBound->mValue.mOffset < value.mOffset) {
+        const HoleIter_s006b0670 itResult(DoInsertValueImpl(pParent, value, false));
+        return HolePairIB_s006b0670(itResult, true);
+    }
+
+    return HolePairIB_s006b0670(HoleIter_s006b0670(pLowerBound), false);
+}
+
+template struct HoleTree_s006b0670<ResourceCacheTree>;
+template struct HoleTree_s006b0670<CreatureAnimTree>;
+template struct HoleTree_s006b0670<CreatureModeTree>;
+
 // @ 0x00d3b920
 cSPVector3_s00d3_b920** FUN_00d3b920(cSPVector3_s00d3_b920** cursor, cSPVectorRange range, cSPVector3_s00d3_b920* out)
 {    *cursor = out;

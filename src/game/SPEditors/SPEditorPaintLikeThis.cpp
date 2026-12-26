@@ -461,6 +461,8 @@ class cMessageBase {
   virtual void v0() = 0;
 };
 }
+// ??_G (scalar deleting destructor), emitted with the vtable by the constructor:
+// @ 0x005c12f0
 namespace SP {
 class cPaletteItemMessage : public cMessageBase, public EA::RefCountVTemplate_s005c_0c00<int> {
  public:

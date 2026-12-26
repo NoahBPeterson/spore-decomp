@@ -31,6 +31,7 @@ struct AlignInfo {
     unsigned int current;
     unsigned int alignment;
     unsigned int AlignUpTo(const AlignInfo* other);                  // 0x011e20a0
+    unsigned int Advance(const AlignInfo* other);                    // 0x011e20d0
 };
 
 namespace rw {
@@ -392,6 +393,7 @@ struct ArenaStream
     BaseResources_s011e2b30 mBaseResources;       // +0x124
 
     ArenaStream();
+    ArenaSectionExternalArenas* ExternalArenas();                    // 0x011e22a0
     void Detach();                                                   // 0x011e2690
     __declspec(noinline) void UpdateSubreferencesData();             // 0x011e26f0
     unsigned int AddAlignOffset(unsigned int nAlign);                // 0x011e24b0
@@ -1599,6 +1601,19 @@ int rwArena::GetExportedObjectByIndex(unsigned int nIndex, ArenaExportedObject_s
     return 0;
 }
 
+// @ 0x011e21b0  rw::core::arena::rw_FindTypeReg
+extern "C" void* __cdecl rw_FindTypeReg(int id)
+{
+    unsigned int* pData;
+    {
+        ArenaManagerRef mgr;
+        mgr.vftable = &g_arenaMgrVtbl;
+        pData = (mgr.*g_arenaMgrData)();
+        mgr.vftable = &g_arenaMgrVtbl;
+    }
+    return ((ArenaTypeRegistryRef*)pData[0])->Find(id);
+}
+
 // @ 0x011e4130  rwArenaOpen
 void __cdecl rwArenaOpen(unsigned int param_1, unsigned int param_2, unsigned int pArenaList)
 {
@@ -1787,6 +1802,103 @@ unsigned int AlignInfo::AlignUpTo(const AlignInfo* other)
     this->current = cur;
     this->alignment = oldAlignment > other->alignment ? this->alignment : other->alignment;
     return oldAlignment;
+}
+
+// @ 0x011e20d0  AlignInfo::Advance
+// Rounds the current offset up to the block's alignment, keeps the larger alignment, then adds the
+// block's size; returns the offset the block starts at.
+unsigned int AlignInfo::Advance(const AlignInfo* other)
+{
+    unsigned int offset = this->current;
+    unsigned int mask = other->alignment;
+    if (mask > 1) {
+        --mask;
+        offset += mask;
+        offset &= ~mask;
+    }
+    unsigned int alignment = this->alignment;
+    this->current = offset;
+    const unsigned int otherAlignment = other->alignment;
+    if (alignment <= otherAlignment)
+        alignment = otherAlignment;
+    this->alignment = alignment;
+    this->current = other->current + offset;
+    return offset;
+}
+
+// The static atom table: a header giving the string base and the offset of each atom's name.
+namespace rw { namespace core { namespace atom {
+struct StaticAtomTableData
+{
+    int mnBase;                         // +0x00
+    int mn04;                           // +0x04
+    int* mpOffsets;                     // +0x08
+};
+class StaticAtomTable
+{
+public:
+    StaticAtomTableData* mpData;        // +0x00
+    unsigned short At(const char* name) const;                       // 0x011eaef0
+};
+}}}
+rw::core::atom::StaticAtomTable g_16f4b7c;   // 0x016f4b7c
+
+// @ 0x011e2160
+int __stdcall rw_lookup_low(int unused, unsigned short idx)
+{
+    rw::core::atom::StaticAtomTableData* pData = g_16f4b7c.mpData;
+    return pData->mpOffsets[idx] + pData->mnBase;
+}
+
+// @ 0x011e2180
+void __stdcall rw_something_2180(int unused, const char* name)
+{
+    g_16f4b7c.At(name);
+}
+
+// @ 0x011e21e0  rw::core::arena::UnfixContextImpl::Serialize
+// Runs the unfix callback (the type record's second field) of the entry's type.
+void UnfixContextImpl_s011e2b30::Serialize(ArenaDictEntry_s011e2b30* pEntry)
+{
+    int i = 0;
+    while (mpArena->mpSections->Types()->mpTypes[i]->mnTypeId != pEntry->mnTypeId)
+        ++i;
+    mnFlags = (unsigned int)pEntry->mpBase;
+    ArenaTypeRecord* pType = mpArena->mpSections->Types()->mpTypes[i];
+    ((void (__cdecl*)(void*, void*))pType->mnValue)(pEntry->mpBase, this);
+}
+
+// @ 0x011e22a0
+ArenaSectionExternalArenas* ArenaStream::ExternalArenas()
+{
+    return mpArena->mpSections->ExternalArenas();
+}
+
+// The object the shader driver maps handles through: a relocation table and the sink of the result.
+struct SubrefTable_s011e2270
+{
+    int mnBase;                         // +0x00
+    int mn04;                           // +0x04
+    int* mpOffsets;                     // +0x08
+};
+struct SubrefSink_s011e2270
+{
+    virtual void Slot0();
+    virtual int Consume(int nObject);
+};
+struct Obj2270_s011f3f20
+{
+    int mn00;                           // +0x00
+    SubrefTable_s011e2270** mppTable;   // +0x04
+    SubrefSink_s011e2270* mpSink;       // +0x08
+    int Method(int h);                                               // 0x011e2270
+};
+
+// @ 0x011e2270
+int Obj2270_s011f3f20::Method(int h)
+{
+    SubrefTable_s011e2270* pTable = *mppTable;
+    return mpSink->Consume(pTable->mpOffsets[(unsigned short)h] + pTable->mnBase);
 }
 
 // Globals this file owns

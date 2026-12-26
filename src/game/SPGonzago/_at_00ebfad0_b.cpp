@@ -183,7 +183,7 @@ char FUN_00ec01b0(int obj, int a, int b, int c, int d, AnimState* st);
 
 char FUN_00ec0220(int obj, int a, int b, int c, int d, int* st);
 
-// @ 0x00ec0270 — |b.pos - a.pos| minus the two objects' radii.
+// 0x00ec0270 — |b.pos - a.pos| minus the two objects' radii.
 float FUN_00ec0270(int* a, int* b);
 
 void FUN_00ec02e0(int obj);

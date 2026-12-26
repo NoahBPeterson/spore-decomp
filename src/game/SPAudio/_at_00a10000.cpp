@@ -10,6 +10,7 @@
 #include "EA/Audio/ResponseCurve.h"
 #include "EA/Audio/VoiceContainer.h"
 #include "EA/Audio/PrimitiveBase.h"
+#include "EA/Audio/PrimitiveAggregate.h"
 #include "EA/Audio/IConfiguration.h"
 #include <stdlib.h>
 #include <math.h>
@@ -1567,6 +1568,110 @@ bool VuMeter_Init(VuMeter* p)
     return true;
 }
 
+// @ 0x00a16aa0
+void* EA::Audio::PrimitiveAggregate::AsInterface(EA::COM::InterfaceId iid)
+{
+    const uint32_t id = iid;
+    if (id != 0xee3f516e && id != 0x4bc808e5) {
+        if (id == 0x4e73a43a)
+            return static_cast<EA::Audio::IPrimitiveAggregate*>(this);
+        return 0;
+    }
+    return this;
+}
+
+// The aggregate's retail layout (the header's members sit at other offsets).
+struct AggregateView_s00a16b40 {
+    uint8_t pad00[0x10];
+    IPrimitive_s00a168c0** mpBegin;   // +0x10
+    IPrimitive_s00a168c0** mpEnd;     // +0x14
+    uint8_t pad18[0x50 - 0x18];
+    bool mbDirty;                     // +0x50
+    uint8_t pad51[0x58 - 0x51];
+    int mModify;                      // +0x58
+
+    void OnConfigurePrimitive(void* p);
+};
+// @ 0x00a16b40
+void AggregateView_s00a16b40::OnConfigurePrimitive(void* p)
+{
+    IPrimitive_s00a168c0** it = mpBegin;
+    IPrimitive_s00a168c0** end = mpEnd;
+    while (it != end) {
+        (*it)->v24((int)p);
+        ++it;
+    }
+    if (mModify == (int)p)
+        mbDirty = false;
+}
+
+// EA::Audio primitive holding one value (vtable 0x01452270).
+struct Primitive_s00a16fd0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void Destroy(int flags);    // +0x08
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c(int mod);
+    int   m4;                // +0x04
+    float mValue;            // +0x08
+    bool  mbDirty;           // +0x0c
+    int   mModify;           // +0x10
+    int   mRefCount;         // +0x14
+
+    void SetValue(float value);
+    bool Commit();
+    bool GetDirty(int);
+    void ClearDirty(int mod);
+    int  Release();
+};
+// @ 0x00a16fd0
+void Primitive_s00a16fd0::SetValue(float value)
+{
+    if (value != mValue) {
+        --mModify;
+        mbDirty = true;
+        mValue = value;
+    }
+}
+
+// @ 0x00a16ff0
+bool Primitive_s00a16fd0::Commit()
+{
+    v2c(0);
+    return true;
+}
+
+// @ 0x00a17000
+bool Primitive_s00a16fd0::GetDirty(int)
+{
+    return mbDirty;
+}
+
+// @ 0x00a17010
+void Primitive_s00a16fd0::ClearDirty(int mod)
+{
+    if (mModify == mod)
+        mbDirty = false;
+}
+
+// @ 0x00a17070
+int Primitive_s00a16fd0::Release()
+{
+    if (mRefCount > 1) {
+        --mRefCount;
+        return mRefCount;
+    }
+    Destroy(1);
+    return 0;
+}
+
 // @ 0x00a17090
 void* FUN_00a17090(uint32_t size)
 {
@@ -1581,6 +1686,48 @@ void* FUN_00a17090(uint32_t size)
         return 0;
     }
     return FUN_006abeb0(size);
+}
+
+// EA::Audio primitive with a value and a reference count (vtable 0x01452270).
+extern "C" float g_1552c10;      // 0x01552c10  default value
+extern "C" char g_1452270[];     // 0x01452270
+extern "C" char g_13eb938[];     // 0x013eb938
+struct PB {
+    void* vtbl0;    // +0x00
+    int   m4;       // +0x04
+    float mValue;   // +0x08
+    bool  mbDirty;  // +0x0c
+    uint8_t pad0d[3];
+    int   mModify;  // +0x10
+    int   mRefCount; // +0x14
+    void* mpConfig; // +0x18
+
+    PB*   ctor(void* arg);
+    void* Destroy(uint8_t flags);
+};
+// @ 0x00a17100
+PB* PB::ctor(void* arg)
+{
+    float v = g_1552c10;
+    m4 = 0;
+    mModify = 0;
+    mRefCount = 0;
+    vtbl0 = g_1452270;
+    mValue = v;
+    mbDirty = true;
+    mpConfig = arg;
+    return this;
+}
+
+// @ 0x00a17130
+void* PB::Destroy(uint8_t flags)
+{
+    vtbl0 = g_13eb938;
+    if (flags & 1) {
+        vtbl0 = g_freeList_6d948;
+        g_freeList_6d948 = this;
+    }
+    return this;
 }
 
 // Response-curve primitive (vtable 0x14522fc)
@@ -1605,8 +1752,64 @@ struct PResp {
     uint8_t pad385[3];
     int   m388;           // +0x388
 
+    bool GetDirty(int);
+    void SetEnabled(bool b);
+    bool RecomputeValue();
+    bool Reconfigure();
     void SetModificationSource(float value, int mod); // 00a172e0
 };
+// @ 0x00a17160
+bool PResp::GetDirty(int)
+{
+    return mbDirty;
+}
+
+// @ 0x00a17170
+void PResp::SetEnabled(bool b)
+{
+    if (b) {
+        SystemAT* s = GetSystemAT();
+        ((void (__thiscall*)(void*, void*))((*(void***)s)[0x19c / 4]))(s, this);
+        mb384 = true;
+        return;
+    }
+    if (mb384) {
+        SystemAT* s = GetSystemAT();
+        ((void (__thiscall*)(void*, void*))((*(void***)s)[0x1a0 / 4]))(s, this);
+        mb384 = false;
+    }
+}
+
+// @ 0x00a17250
+bool PResp::RecomputeValue()
+{
+    IPrimitive_s00a168c0* p = (IPrimitive_s00a168c0*)mpPrimitive;
+    if (p != 0) {
+        float v = (float)((float (__thiscall*)(void*))((*(void***)p)[0x1c / 4]))(p);
+        mValue = reinterpret_cast<EA::Audio::ResponseCurve*>(&mCurve)->GetOutputValue(v);
+    }
+    return true;
+}
+
+// @ 0x00a17280
+bool PResp::Reconfigure()
+{
+    ((void (__thiscall*)(void*, int))((*(void***)this)[0x2c / 4]))(this, 0);
+    IPrimitive_s00a168c0* p = (IPrimitive_s00a168c0*)mpPrimitive;
+    if (p != 0) {
+        int a = ((int (__thiscall*)(void*))((*(void***)this)[0x30 / 4]))(this);
+        int b = ((int (__thiscall*)(void*))((*(void***)p)[0x30 / 4]))(p);
+        if (b == a)
+            ((void (__thiscall*)(void*))((*(void***)mpPrimitive)[0x14 / 4]))(mpPrimitive);
+        IPrimitive_s00a168c0* q = (IPrimitive_s00a168c0*)mpPrimitive;
+        if (q != 0) {
+            mpPrimitive = 0;
+            q->v04();
+        }
+    }
+    return true;
+}
+
 // @ 0x00a172e0
 void PResp::SetModificationSource(float value, int mod)
 {

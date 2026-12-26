@@ -34,7 +34,6 @@ struct Ref { void* p; void Init(); void Release(); };          // 0x00743b50 / 0
 
 // ---- external free callees ----
 extern "C" void* __cdecl FUN_00b41ea0(void* first, void* last, void* key, unsigned char flag); // lower_bound
-extern "C" void* __cdecl FUN_005701b0(void* first, void* last, void* key, unsigned char flag); // lower_bound
 extern "C" void* __cdecl FUN_00e61830(void* first, void* last, void* key, unsigned char flag); // lower_bound
 extern "C" void* __cdecl FUN_00e618c0(void* a, void* b, void* c); // 0x00e618c0
 extern "C" void* __cdecl FUN_00e61880(void* a, void* b, void* c); // 0x00e61880
@@ -62,10 +61,6 @@ extern "C" void* __cdecl FUN_00e5c250(void* out, int a);          // 0x00e5c250
 extern "C" void  __cdecl FUN_00e58c90(void* p);                   // 0x00e58c90
 extern "C" void* __cdecl operator_new(int size, const char*, int, int, const char*, int); // 0xf473a0
 extern "C" void  __cdecl operator_delete(void* p);                // 0xf47380
-extern "C" long  _InterlockedExchangeAdd(volatile long*, long);   // intrinsic
-extern "C" long  _InterlockedIncrement(volatile long*);
-extern "C" long  _InterlockedDecrement(volatile long*);
-#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
 
 // ---- vtable accessors ----
 #define VT(p) (*(void***)(p))
@@ -93,100 +88,6 @@ struct Obj74 {
       f44,f48,f4c,f50,f54,f58,f5c,f60,f64,f68,f6c,f70;
   void ctor(const void* src);      // 0x00e61750
   void assign(const void* src);    // 0x00e61000
-};
-struct Obj30 { char d[0x30]; void ctor0(); };   // 0x00e619a0
-
-// object holding a vector of intrusive refs at +0x14 (refcount at +8)
-namespace SP { class cTextureInstance; }
-
-// reference-counted object (atomic count at +8)
-struct AtomicRefCounted {
-  void*         vftable;
-  uint32_t      mField4;
-  volatile long mnRefCount;
-  void AddRef() { _InterlockedIncrement(&mnRefCount); }
-  int  Release() {                            // 0x00402420; inlined here, this copy is not verified against retail
-    _InterlockedDecrement(&mnRefCount);
-    if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
-      _InterlockedIncrement(&mnRefCount);
-      return 1;
-    }
-    return _InterlockedExchangeAdd(&mnRefCount, 0);
-  }
-};
-
-// intrusive pointer to a texture instance
-struct TextureRefPtr {
-  SP::cTextureInstance* mp;
-  TextureRefPtr(SP::cTextureInstance* p) : mp(p) { if (mp) counted()->AddRef(); }
-  TextureRefPtr(const TextureRefPtr& x) : mp(x.mp) { if (mp) counted()->AddRef(); }
-  ~TextureRefPtr() { if (mp) counted()->Release(); }
-  TextureRefPtr& operator=(const TextureRefPtr& x) {
-    if (x.mp != mp) {
-      AtomicRefCounted* const old = counted();
-      if (x.mp) x.counted()->AddRef();
-      mp = x.mp;
-      if (old) old->Release();
-    }
-    return *this;
-  }
-  AtomicRefCounted* counted() const { return reinterpret_cast<AtomicRefCounted*>(mp); }
-  static void* operator new(size_t, void* place) throw() { return place; }
-};
-void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);   // 0x0042dee0
-void operator delete[](void* p);              // 0x00f47380
-namespace mig_s0042e860 {
-struct AtomicPtr_s0042e860;                   // the same intrusive pointer
-AtomicPtr_s0042e860* CopyAssignAtomicBackward(AtomicPtr_s0042e860* first, AtomicPtr_s0042e860* last, AtomicPtr_s0042e860* resultEnd);   // 0x0042eb20
-}
-
-struct RefPtrVec {
-  TextureRefPtr* mpBegin;
-  TextureRefPtr* mpEnd;
-  TextureRefPtr* mpCapacity;
-  uint32_t       mAllocator;
-  void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value);   // 0x00425a80
-  void push_back(const TextureRefPtr& value) {
-    if (mpEnd < mpCapacity)
-      new (mpEnd++) TextureRefPtr(value);
-    else
-      DoInsertValue(mpEnd, value);
-  }
-};
-
-// 0x00425a80 (matched in SPBake/SPSkinnerPaintRender.cpp); its body is here for push_back's callers, this copy is not verified against retail
-__declspec(noinline) inline void RefPtrVec::DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value) {
-  if (mpEnd != mpCapacity) {
-    const TextureRefPtr* pValue = &value;
-    if (pValue >= position && pValue < mpEnd)
-      ++pValue;
-    new (mpEnd) TextureRefPtr(*(mpEnd - 1));
-    typedef mig_s0042e860::AtomicPtr_s0042e860 AtomicPtr;
-    mig_s0042e860::CopyAssignAtomicBackward(reinterpret_cast<AtomicPtr*>(position), reinterpret_cast<AtomicPtr*>(mpEnd - 1),
-                                            reinterpret_cast<AtomicPtr*>(mpEnd));
-    *position = *pValue;
-    ++mpEnd;
-  } else {
-    const uint32_t nPrevSize = mpEnd - mpBegin;
-    const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
-    TextureRefPtr* const pNewData = nNewSize ? static_cast<TextureRefPtr*>(EASTL_Allocate(&mAllocator, nNewSize * sizeof(TextureRefPtr), 4, 0)) : 0;
-    TextureRefPtr* pNewEnd = (position - mpBegin) + static_cast<TextureRefPtr*>(memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin));
-    new (pNewEnd) TextureRefPtr(value);
-    ++pNewEnd;
-    pNewEnd = (mpEnd - position) + static_cast<TextureRefPtr*>(memcpy(pNewEnd, position, (char*)mpEnd - (char*)position));
-    if (mpBegin && ((uint32_t*)mpBegin)[-1])
-      operator delete[](mpBegin);
-    mpBegin = pNewData;
-    mpEnd = pNewEnd;
-    mpCapacity = pNewData + nNewSize;
-  }
-}
-
-// object whose ref-vector lives at +0x14 (FUN_00e65970 is a member of this)
-struct RefVecOwner {
-  char       pad00[0x14];
-  RefPtrVec  vec;
-  void       push(SP::cTextureInstance* p);   // 0x00e65970 (thiscall, ret 4)
 };
 
 struct cCellGfx {
@@ -256,15 +157,6 @@ struct SoundMap {
   int*     operatorIndex(KPair* key);         // 0x00e65790
   KPair*   insertElem(KPair* pos, KPair* val); // 0x00e644e0
 };
-struct KeyMap4 {
-  unsigned* mpBegin;
-  unsigned* mpEnd;
-  char      pad08[0x2018 - 8];
-  unsigned char mbFlag;   // +0x2018
-  unsigned* operatorIndex(unsigned* key);     // 0x00e65840
-  unsigned* insertElem(unsigned* pos, unsigned* val); // 0x00e65340
-};
-
 // eastl rbtree (anchor at +4, root at +0xc)
 // eastl::map<unsigned, RbValue>: node = {right, left, parent, color, key (+0x10), value (+0x14)}.
 struct RbValue { int a, b, c; RbValue() : a(0), b(0), c(0) {} };
@@ -654,40 +546,6 @@ void FUN_00e65410(int id, bool flag) {
 }
 
 // ------------------------------------------------------------------
-// 0x00e65480  erase a cell-pair key from the key map
-void FUN_00e65480(unsigned a, unsigned b) {
-  struct P { unsigned short lo, hi; };
-  P k;
-  if (a < b) { k.hi = (unsigned short)a; k.lo = (unsigned short)b; }
-  else       { k.hi = (unsigned short)b; k.lo = (unsigned short)a; }
-  ((KeyMap*)(G + 0xe0))->erase((const int&)k);
-}
-
-// ------------------------------------------------------------------
-// @ 0x00e654d0
-//  tick + prune the cell-pair pool
-void FUN_00e654d0() {
-  for (int i = 10; i != 0; --i) {
-    int it = ((Pool*)(G + 0xc4))->Begin();
-    void* e;
-    while ((e = ((Pool*)(G + 0xc4))->Next(&it)) != 0) {
-      if (*(int*)((char*)e + 0x3c) == *(int*)(G + 0x5160)) {
-        FUN_00e58c90(e);
-      } else {
-        unsigned a = *(unsigned*)((char*)e + 4);
-        unsigned b = *(unsigned*)((char*)e + 8);
-        ((Pool*)(G + 0xc4))->Remove(*(int*)e);
-        struct Pair16 { uint16_t lo; uint16_t hi; };
-        Pair16 k;
-        if (a < b) { k.hi = (uint16_t)a; k.lo = (uint16_t)b; }
-        else       { k.hi = (uint16_t)b; k.lo = (uint16_t)a; }
-        ((KeyMap*)(G + 0xe0))->erase((const int&)k);
-      }
-    }
-  }
-}
-
-// ------------------------------------------------------------------
 // 0x00e655c0  SP::sGetRandomCreatureKey
 int* FUN_00e655c0(unsigned key, int a) {
   char* g = G;
@@ -784,65 +642,4 @@ int* SoundMap::operatorIndex(KPair* key) {
   if (it == end || key->key < it->mKey)
     it = (SoundEntry*)insertAt((KPair*)it, (KPair*)&SoundEntry(key->key, SoundValue()));
   return (int*)&it->mValue;
-}
-
-// ------------------------------------------------------------------
-// 0x00e65840  KeyMap4::operator[]
-unsigned* KeyMap4::operatorIndex(unsigned* key) {
-  unsigned* end = mpEnd;
-  unsigned* e = (unsigned*)FUN_005701b0(mpBegin, end, key, mbFlag);
-  if (e == end || *key < *e) {
-    unsigned local[2];
-    local[0] = *key;
-    local[1] = 0;
-    e = (unsigned*)insertElem(e, local);
-  }
-  return e + 1;
-}
-
-// ------------------------------------------------------------------
-// @ 0x00e65970
-void RefVecOwner::push(SP::cTextureInstance* p) {
-  TextureRefPtr ref(p);
-  vec.push_back(ref);
-}
-
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-
-// ------------------------------------------------------------------
-// @ 0x00e65a00
-//  build a gfx object from two vcalls and append it
-void FUN_00e65a00(int* param) {
-  if (*param == 0) return;
-  Obj74 obj;
-  char* objp = (char*)&obj;
-  ((Obj30*)objp)->ctor0();
-  void* src = *(void**)param;
-  void* old = *(void**)(objp + 0x70);
-  _ReadWriteBarrier();
-  if (src != old) {
-    if (src) ((void(__thiscall*)(void*))VT(src)[0])(src);
-    *(void**)(objp + 0x70) = src;
-    if (old) ((void(__thiscall*)(void*))VT(old)[1])(old);
-  }
-  void* p = (void*)*param;
-  ((void(__thiscall*)(void*, void*))VT(p)[0x1c / 4])(p, objp);
-  p = (void*)*param;
-  ((void(__thiscall*)(void*, void*))VT(p)[0x20 / 4])(p, objp + 0x38);
-  ObjVec* vec = &((cCellGfx*)GG)->mObjVec;
-  char* endp = (char*)vec->mpEnd;
-  if (endp < (char*)vec->mpCap) {
-    vec->mpEnd = endp + 0x74;
-    if (endp) ((Obj74*)endp)->ctor(objp);
-  } else {
-    vec->insertGrow(endp, objp);
-  }
-  p = (void*)*param;
-  ((void(__thiscall*)(void*, int))VT(p)[0xc / 4])(p, 0);
-  p = (void*)*param;
-  ((void(__thiscall*)(void*))VT(p)[4 / 4])(p);
-  void* q = *(void**)(objp + 0x70);
-  *param = 0;
-  if (q) ((void(__thiscall*)(void*))VT(q)[1])(q);
 }

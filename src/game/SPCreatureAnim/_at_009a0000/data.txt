@@ -1,3 +1,4 @@
 0166c064 gAnimObjectFreeList
 0166c0c8 g_bakedAnimIdCounter
 01550a98 g_bakedAnimEvictSampling
+0166c0d8 g_colorScale

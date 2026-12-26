@@ -49,3 +49,5 @@
 ../src/game/SPBake/_at_004e0000.cpp  ??0ConstraintVectorBase_m004e2f20@eastl@mig_s004e2f20@@QAE@IABUConstraintAllocator_m004e2f20@12@@Z  004e3cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004e0000.cpp  ?uninitialized_fill_n_ptr@eastl@mig_s004e2f20@@YAXPAUConstraint_s0061_2270@FunctionalMatch@SP@2@IABU3452@@Z  004e3d60  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004e0000.cpp  ?uninitialized_relocate@eastl@mig_s004e2f20@@YAPAUConstraint_s0061_2270@FunctionalMatch@SP@2@PAU3452@00@Z  004e3d90  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004e0000.cpp  ??_GInsertConstraint@@QAEPAXI@Z  004e4310  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004e0000.cpp  ??_GNode_s004e_3e10@mig_s004e3e10@@QAEPAXI@Z  004e49e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

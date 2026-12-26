@@ -12,6 +12,9 @@ extern "C" char g_15bbb38[];
 #include "rw/audio/core/DecoderRegistry.h"
 #include "rw/audio/core/StreamPool.h"
 #include "rw/audio/core/System.h"
+#include "rw/audio/core/SubMix.h"
+#include "rw/audio/core/ListDNode.h"
+#include "rw/audio/core/ListDStack.h"
 #include "rw/audio/core/TimerManager.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -2555,6 +2558,45 @@ struct Layer3DecObj_s01135a30 {
     int FUN_01136460(int arg1);                                 // 0x01136460
 };
 extern "C" char g_14a7e54[]; extern "C" char g_14a7f18[]; extern "C" char g_14a7f14[];
+
+// ---- s011374f0: submix teardown -----------------------------------------------
+// A send's entry in its submix's send list (rw::audio::core::SubMix::mSendList).
+struct SendEntry_s011374f0 {
+    rw::audio::core::ListDNode mNode;    // +0x00
+    void*                      m08;      // +0x08
+    rw::audio::core::SubMix*   mpOwner;  // +0x0c
+    uint8_t                    m10;      // +0x10
+};
+// @ 0x011374f0
+extern "C" void __fastcall FUN_011374f0(rw::audio::core::SubMix* self)
+{
+    for (rw::audio::core::ListDNode* n = self->mSendList.phead; n != 0; n = self->mSendList.phead) {
+        SendEntry_s011374f0* entry = reinterpret_cast<SendEntry_s011374f0*>(n);
+        rw::audio::core::SubMix* owner = entry->mpOwner;
+        if (owner != 0) {
+            if (n == owner->mSendList.phead)
+                owner->mSendList.phead = owner->mSendList.phead->pnext;
+            if (n->pprev != 0)
+                n->pprev->pnext = n->pnext;
+            if (n->pnext != 0)
+                n->pnext->pprev = n->pprev;
+            entry->mpOwner = 0;
+            entry->m08 = 0;
+            entry->m10 = 0;
+        }
+    }
+    if (self->mSubMixAdded) {
+        rw::audio::core::ListDNode* node = &self->mSubMixListNode;
+        if (node == g_pTimerList2)
+            g_pTimerList2 = static_cast<rw::audio::core::ListDNode*>(g_pTimerList2)->pnext;
+        if (node->pprev != 0)
+            node->pprev->pnext = node->pnext;
+        if (node->pnext != 0)
+            node->pnext->pprev = node->pprev;
+    }
+    if (self->mpSubMixBuffer != 0)
+        self->mpSystemUseGetSystemAccessor->Free(self->mpSubMixBuffer, 0);
+}
 
 // @ 0x01136860
 int __fastcall FUN_01136860(Layer3DecObj_s01135a30* self)

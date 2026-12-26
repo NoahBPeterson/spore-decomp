@@ -106,7 +106,7 @@ void __cdecl FUN_00fb8060(unsigned char* pixels, int x)
     }
 }
 
-// @ 0x00fb8100  build the full quad tile set (large)
+// 0x00fb8100  build the full quad tile set (large): no source yet
 
 // @ 0x00fb8410  copy a source sub-buffer, keeping rows aligned
 void __cdecl FUN_00fb8410(unsigned char* pixels, int x)

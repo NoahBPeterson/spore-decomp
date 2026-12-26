@@ -6,6 +6,7 @@
 #include "rw/graphics/CompiledState.h"
 #include "SP/cTerrainMapSet.h"
 #include "eastl/memory.h"
+#include "EA/Variant.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // Functions whose source lives in other slices (kept as markers until moved):
@@ -1562,6 +1563,210 @@ struct RangeKeys
     const RangeKey& operator[](int i) const { return m_begin[i]; }
 };
 
+
+// ---- migrated from match/slices/s00fb84e0/s00fb84e0.cpp ----
+// The planet surface colouriser of the planet editor: paint matrix, colour stops read
+// from a property list, HSL-scaled stop colours and the paint texture build.
+void __cdecl SampleTileA(unsigned char* dst, const unsigned char* src, int srcColumn);        // 0x00fb7c70
+void __cdecl FUN_00fb7dc0(unsigned char* dst, const unsigned char* src, int srcColumn, int column, unsigned char alpha);
+void __cdecl FUN_00fb7f00(unsigned char* dst, const unsigned char* src, int srcColumn, int column);
+void __cdecl FUN_00fb8060(unsigned char* pixels, int x);
+void __cdecl BuildQuadTiles(unsigned char* pixels, int x);                                     // 0x00fb8100
+void __cdecl FUN_00fb8410(unsigned char* pixels, int x);
+void __cdecl ResampleTiles(int base, int column);                                              // 0x00fb84e0
+int FUN_0067fe30(float* out, float h, float s, float l);
+void FUN_0067ff30(float r, float g, float b, float* ph, float* ps, float* pl);
+extern "C" float g_15b15c0, g_16d66f4, g_15b15bc, g_16d66f0, g_15b15b8, g_15b15b4, g_15b15b0, g_15b15ac, g_15b15a8, g_15b15a4, g_15b15a0, g_15b159c;
+
+namespace s00fb84e0 {
+
+struct ColorRGB {
+    float r, g, b;
+    ColorRGB() {}
+    ColorRGB(float rr, float gg, float bb) : r(rr), g(gg), b(bb) {}
+    ColorRGB(const ColorRGB& o) : r(o.r), g(o.g), b(o.b) {}
+    ColorRGB& operator=(const ColorRGB& o) { r = o.r; g = o.g; b = o.b; return *this; }
+};
+typedef void (__cdecl* RGBToHSLFn)(ColorRGB c, float* h, float* s, float* l);
+typedef ColorRGB (__cdecl* HSLToRGBFn)(float h, float s, float l);
+
+// the property list: GetProperty is vtable slot +0x24
+struct PropertySource_s00fb8ae0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool GetProperty(unsigned int id, EA::Variant*& property);
+};
+
+struct PlanetColor {
+    unsigned char pad00[4];
+    void* mpDoc;          // +0x04 document / model owner (holds two scale floats)
+    unsigned char pad08[0x2c - 0x08];
+    float f2c;            // +0x2c ramp modulation source
+    float f30;            // +0x30 ramp coordinate
+    unsigned char pad34[0x120 - 0x34];
+    float f120;           // +0x120
+    float f124;           // +0x124
+    unsigned char pad128[0x2c0 - 0x128];
+    float f2c0, f2c4, f2c8, f2cc, f2d0, f2d4, f2d8, f2dc,
+          f2e0, f2e4, f2e8, f2ec, f2f0;   // +0x2c0 .. +0x2f0 stop parameters
+    unsigned char pad2f4[0x494 - 0x2f4];
+    float mPaint[24];     // +0x494 paint matrix (6 float4 rows)
+    unsigned char pad4f4[0x5b8 - 0x4f4];
+    PropertySource_s00fb8ae0* mpProp;     // +0x5b8 property list
+
+    float SampleRampScaled(float t, float scale);
+    float GetRampFraction();
+    void  InitPaintMatrix();
+    void  ReadProperties();
+};
+
+// @ 0x00fb8790
+void BuildPaintTexture(void* p1, void* p2, void* p3, void* p4,
+                       void* p5, void* p6, void* p7)
+{
+    unsigned char* pixels = (unsigned char*)p1;
+    SampleTileA(pixels, (const unsigned char*)p3, (int)p7);
+    FUN_00fb7dc0(pixels, (const unsigned char*)p5, (int)p6, 0, 0);
+    FUN_00fb8060(pixels, 0);
+    BuildQuadTiles(pixels, 0);
+    FUN_00fb7f00(pixels, (const unsigned char*)p4, (int)p6, 0x7f);
+    FUN_00fb8410(pixels, 0x7f);
+    ResampleTiles((int)pixels, 0x7f);
+    FUN_00fb8060(pixels, 0x7f);
+    BuildQuadTiles(pixels, 0x7f);
+    FUN_00fb7dc0(pixels, (const unsigned char*)p2, (int)p6, 0xff, 0);
+    FUN_00fb8410(pixels, 0xff);
+    ResampleTiles((int)pixels, 0xff);
+}
+
+// the two factors of the ramp's range, read out of the document
+struct PlanetRampSource {
+    unsigned char pad00[0x38];
+    float mScale;         // +0x38
+    float mRatio;         // +0x3c
+    float GetTop() const { return mScale; }
+    float GetBase() const { return mRatio * mScale; }
+    float GetBaseR() const { return mScale * mRatio; }
+};
+
+template <typename T> inline const T& min_of(const T& a, const T& b) { return a < b ? a : b; }
+template <typename T> inline const T& max_of(const T& a, const T& b) { return a > b ? a : b; }
+
+// @ 0x00fb8830
+float PlanetColor::SampleRampScaled(float t, float scale)
+{
+    const PlanetRampSource* source = static_cast<const PlanetRampSource*>(mpDoc);
+    const float& top = source->mScale;
+    const float base = source->mRatio * source->mScale;
+    t = ((1.0f - (top + base) / (top * 2.0f)) * f124 + f120) / (top - base) * (t - base) * scale;
+    const float lo = 0.0f, hi = 1.0f;
+    return min_of(max_of(t, lo), hi);
+}
+
+static __forceinline float Remap_fb88d0(float v, float a, float b, float c, float d) { return (v - a) / (b - a) * (d - c) + c; }
+// @ 0x00fb88d0
+float PlanetColor::GetRampFraction()
+{
+    const float v = f30;
+    float lo;
+    float o;
+    if (v < g_15b15c0) {
+        o = Remap_fb88d0(v, g_16d66f4, g_15b15c0, g_16d66f0, g_15b15bc);
+        lo = 0.999f;
+    } else if (v >= g_15b15b8 && v < g_15b15b4) {
+        o = Remap_fb88d0(v, g_15b15b8, g_15b15b4, g_15b15ac, g_15b15b0);
+        lo = (1.0f - fabsf(f2c + f2c - 1.0f)) * 0.999f;
+    } else if (v >= g_15b15a8) {
+        o = Remap_fb88d0(v, g_15b15a8, g_15b15a4, g_15b15a0, g_15b159c);
+        lo = 0.999f;
+    } else {
+        o = g_15b15b0;
+        lo = 0.999f;
+    }
+    return (float)SseRoundToInt(o * 255.0f) + lo;
+}
+
+// @ 0x00fb8a10
+void PlanetColor::InitPaintMatrix()
+{
+    float* f = this->mPaint;
+    f[0] = 0.0f;
+    f[4] = 0.0f;
+    f[1] = 0.0f;
+    f[2] = 1.0f;
+    f[3] = 1.0f;
+    f[5] = 0.0f;
+    f[6] = 1.0f;
+    f[7] = 1.0f;
+    f[8] = 0.0f;
+    f[9] = 0.0f;
+    f[10] = 1.0f;
+    f[11] = 1.0f;
+    f[12] = 0.0f;
+    f[13] = 0.0f;
+    f[14] = 1.0f;
+    f[15] = 1.0f;
+    f[16] = 0.0f;
+    f[17] = 0.0f;
+    f[18] = 1.0f;
+    f[19] = 1.0f;
+    f[20] = 0.0f;
+    f[21] = 0.0f;
+    f[22] = 1.0f;
+    f[23] = 1.0f;
+}
+
+#define READ_PROP(k, member)                                                    \
+    if (this->mpProp != 0) {                                                    \
+        EA::Variant* prop;                                                      \
+        if (this->mpProp->GetProperty((k), prop) && prop->mTypeId == EA::Variant::kTypeFloat) \
+            this->member = *prop->GetFloat();                                   \
+    }
+
+// @ 0x00fb8ae0
+void PlanetColor::ReadProperties()
+{
+    READ_PROP(0x7d61360, f2c0)
+    READ_PROP(0x7b1ab36, f2c4)
+    READ_PROP(0x7b1ab37, f2c8)
+    READ_PROP(0x7b1ab38, f2cc)
+    READ_PROP(0x7b1ab39, f2d0)
+    READ_PROP(0x7b1ab3a, f2d4)
+    READ_PROP(0x7d61361, f2d8)
+    READ_PROP(0x7b1b699, f2dc)
+    READ_PROP(0x7b1b69a, f2e0)
+    READ_PROP(0x7b1b69b, f2e4)
+    READ_PROP(0x7b1b69c, f2e8)
+    READ_PROP(0x7b1b69d, f2ec)
+    READ_PROP(0x7b1b69e, f2f0)
+}
+
+// @ 0x00fb8fc0
+ColorRGB ScaleHSL(ColorRGB c, float sS, float sL)
+{
+    float h, s, l;
+    reinterpret_cast<RGBToHSLFn>(&FUN_0067ff30)(c, &h, &s, &l);
+    ColorRGB out;
+    out = reinterpret_cast<HSLToRGBFn>(&FUN_0067fe30)(h, SseClamp01(s * sS), SseClamp01(l * sL));
+    return out;
+}
+
+// @ 0x00fb90b0
+ColorRGB ScaleHSLDiv(ColorRGB c, float dS, float dL, bool flag)
+{
+    ColorRGB out;
+    if (flag) {
+        float h, s, l;
+        reinterpret_cast<RGBToHSLFn>(&FUN_0067ff30)(c, &h, &s, &l);
+        out = reinterpret_cast<HSLToRGBFn>(&FUN_0067fe30)(h, SseClamp01(s / dS), SseClamp01(l / dL));
+    } else {
+        out = c;
+    }
+    return out;
+}
+
+#undef READ_PROP
+} // namespace s00fb84e0
 
 // ---------------------------------------------------------------- masked externs
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }

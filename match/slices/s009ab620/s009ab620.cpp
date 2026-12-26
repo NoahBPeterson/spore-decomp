@@ -10,8 +10,6 @@ extern "C" double __cdecl sqrt(double);
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
                      const char* file, int line);
 
-// Global color scale used to pack/unpack 10:11:11 vertex attributes.
-extern float g_colorScale;      // 0x0166c0d8
 // Baked-animation id generator.
 extern uint32_t g_bakedAnimIdCounter;   // 0x0166c0c8
 
@@ -45,44 +43,6 @@ struct baked_animation_data {
 }  // namespace nSPCreatureAnim
 
 extern "C" void EASTL_allocator_deallocate(void* p);   // 0x00f47380
-
-// @ 0x009AC2E0
-void* nSPCreatureAnim::baked_animation::GetFrame(int index) const {
-  uint32_t count = mpData->mCount;
-  return (char*)mpData + 0x38 + (count * 8 + 0x54) * index;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Color (10:11:11) pack/unpack helpers.
-
-// @ 0x009AC300  (unpack packed RGB into 3 floats scaled by g_colorScale)
-void __cdecl UnpackColor(uint32_t packed, float* out) {  float* __restrict p = out;
-  p[0] = ((float)(packed >> 0x15) * 0.00048875855f - 0.5f) * g_colorScale;
-  p[1] = ((float)((packed >> 0xa) & 0x7ff) * 0.00048875855f - 0.5f) * g_colorScale;
-  p[2] = ((float)(packed & 0x3ff) * 0.0009784736f - 0.5f) * g_colorScale;}
-
-__forceinline float Clamp(float v, float lo, float hi) {
-  if (!(v > lo)) return lo;
-  if (v > hi) return hi;
-  return v;
-}
-
-// @ 0x009AC390  (pack 3 floats to a 10:11:11 value)
-void __cdecl PackColor(const float* in, uint32_t* out) {
-  *out = SseTruncToInt(Clamp(in[0] / g_colorScale + 0.5f, 0.0f, 1.0f) * 2046.0f) << 21;
-  *out |= SseTruncToInt(Clamp(in[1] / g_colorScale + 0.5f, 0.0f, 1.0f) * 2046.0f) << 10;
-  *out |= SseTruncToInt(Clamp(in[2] / g_colorScale + 0.5f, 0.0f, 1.0f) * 1022.0f);
-}
-
-// @ 0x009AC460  (unpack 3 bytes to floats, then derive the 4th component)
-void __cdecl UnpackBytes(const uint8_t* in, float* out) {
-  out[0] = ((float)in[0] * 0.0039370079f - 0.5f) * 2.0f;
-  out[1] = ((float)in[1] * 0.0039370079f - 0.5f) * 2.0f;
-  out[2] = ((float)in[2] * 0.0039370079f - 0.5f) * 2.0f;
-
-  float q = 1.0f - out[0] * out[0] - out[1] * out[1] - out[2] * out[2];
-  float r = q > 0.0f ? q : 0.0f;
-  out[3] = (float)sqrt((double)(r > 1.0f ? 1.0f : r));
 }
 
 // =============================================================================================

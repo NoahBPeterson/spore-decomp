@@ -3,14 +3,7 @@ slices/s008acbf0/s008acbf0.cpp  ?fnt_GFV@@YAXPAUTTExecCtx@@@Z  008acc90  /O2 /MD
 slices/s008acbf0/s008acbf0.cpp  ?fnt_SFVTPV@@YAXPAUTTExecCtx@@@Z  008accc0  /O2 /MD /Gy /EHsc /TP
 slices/s008acbf0/s008acbf0.cpp  ?fnt_SCVTCI@@YAXPAUTTExecCtx@@@Z  008acf70  /O2 /MD /Gy /EHsc /TP
 slices/s008acbf0/s008acbf0.cpp  ?fnt_SSWCI@@YAXPAUTTExecCtx@@@Z  008acf90  /O2 /MD /Gy /EHsc /TP
-slices/s008acbf0/s008acbf0.cpp  ?fnt_SWAP@@YAXPAUTTExecCtx@@@Z  008ad350  /O2 /MD /Gy /EHsc /TP
-slices/s008acbf0/s008acbf0.cpp  ?fnt_DEPTH@@YAXPAUTTExecCtx@@@Z  008ad380  /O2 /MD /Gy /EHsc /TP
-slices/s008acbf0/s008acbf0.cpp  ?fnt_CINDEX@@YAXPAUTTExecCtx@@@Z  008ad3a0  /O2 /MD /Gy /EHsc /TP
-slices/s008acbf0/s008acbf0.cpp  ?fnt_MINDEX@@YAXPAUTTExecCtx@@@Z  008ad3c0  /O2 /MD /Gy /EHsc /TP
-slices/s008acbf0/s008acbf0.cpp  ?fnt_ROLL@@YAXPAUTTExecCtx@@@Z  008ad400  /O2 /MD /Gy /EHsc /TP
-slices/s008acbf0/s008acbf0.cpp  ?fnt_MIAP@@YAXPAUTTExecCtx@@@Z  008ad4b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s008acbf0/s008acbf0.cpp  ?fnt_SHP@@YAXPAUTTExecCtx@@@Z  008ad9c0  /O2 /MD /Gy /EHsc /TP
-slices/s008acbf0/s008acbf0.cpp  ?fnt_SHP_Common@@YAXPAUTTExecCtx@@HH@Z  008ad950  /O2 /MD /Gy /EHsc /TP
 slices/s008acbf0/s008acbf0.cpp  ?fnt_WPV@@YAXPAUTTExecCtx@@@Z  008acbf0  /O2 /MD /Gy /EHsc /TP
 slices/s008acbf0/s008acbf0.cpp  ?fnt_WFV@@YAXPAUTTExecCtx@@@Z  008acc30  /O2 /MD /Gy /EHsc /TP
 slices/s008acbf0/s008acbf0.cpp  ?fnt_SHC@@YAXPAUTTExecCtx@@@Z  008ada00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

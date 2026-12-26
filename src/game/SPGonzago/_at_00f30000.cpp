@@ -19,6 +19,8 @@ namespace EA { namespace ResourceMan { class Manager; }}
 #include "SP/cMWModel.h"
 #include "SP/cSpatialObject.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+#include "SP/cSPCreatureAnimal.h"
 // Reads only `m` and writes only `this` (0x0041cb40, defined in SPBlobShadow.cpp).
 template <> __declspec(noalias) rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const rw::math::fpu::Matrix33Template<float, 0>& m);
 #include "EA/Random/RandomLinearCongruential.h"
@@ -81,6 +83,53 @@ void* operator new(unsigned sz, const char* tag, int, int, int, int);
 
 // @ 0x00f301a0
 const char* __stdcall FUN_00f301a0(int) { return "S"; }
+
+extern float g_15b0120;
+extern float g_15b00c4;
+extern float g_15b00c8;
+
+// @ 0x00f301e0
+float __cdecl AreaRect(float a, float b)
+{
+    if (a > g_15b0120 && b > g_15b00c4)
+        return (g_15b00c8 * a) * b;
+    return 0.0f;
+}
+
+// The 0x7c-byte payload of a scenario impact-list entry.
+struct Payload_s00f30800 {
+    unsigned u0;            // +0x00
+    float    f[25];         // +0x04
+    unsigned u1;            // +0x68
+    unsigned u2;            // +0x6c
+    float    f2;            // +0x70
+    float    f3;            // +0x74
+    char     c0;            // +0x78
+    char     c1;            // +0x79
+
+    Payload_s00f30800* CopyFrom(const Payload_s00f30800* s);
+};
+
+// @ 0x00f30800
+Payload_s00f30800* Payload_s00f30800::CopyFrom(const Payload_s00f30800* s)
+{
+    u0 = s->u0;
+    f[0] = s->f[0];   f[1] = s->f[1];   f[2] = s->f[2];   f[3] = s->f[3];
+    f[4] = s->f[4];   f[5] = s->f[5];   f[6] = s->f[6];   f[7] = s->f[7];
+    f[8] = s->f[8];   f[9] = s->f[9];   f[10] = s->f[10]; f[11] = s->f[11];
+    f[12] = s->f[12]; f[13] = s->f[13]; f[14] = s->f[14]; f[15] = s->f[15];
+    f[16] = s->f[16]; f[17] = s->f[17]; f[18] = s->f[18]; f[19] = s->f[19];
+    f[20] = s->f[20]; f[21] = s->f[21]; f[22] = s->f[22]; f[23] = s->f[23];
+    f[24] = s->f[24];
+    u1 = s->u1;
+    u2 = s->u2;
+    f2 = s->f2;
+    f3 = s->f3;
+    c0 = s->c0;
+    c1 = s->c1;
+    return this;
+}
+
 
 // ------------------------------------------------------------------ s00f32880
 namespace SP { class cPropertyList { public: cPropertyList(); void SetParent(cPropertyList*); }; }
@@ -2139,6 +2188,8 @@ using namespace ::s00f355b0; struct cPlanetLike {
     __forceinline void  FUN_00fbaf50(int v) { ((TerrainMgr*)this)->SetScaleB(v); }       // 0x00fbaf50
     __forceinline void  FUN_00fbaf10(int v) { ((TerrainMgr*)this)->SetScaleA(v); }       // 0x00fbaf10
     void  SetExtent(float a, float b);       // 0x00fbd880
+    void  SetWaterHeight(float height);      // 0x00fb7bf0
+    void  FUN_00fb7c50(float* lo, float* hi);   // 0x00fb7c50
     void SetRampEnabled(bool v);                  // 0x00fbd6b0
     void  RebuildColorRamp();                       // 0x00fbee30
     void  FUN_00fb91d0(float x, float y, float z);   // 0x00fb91d0
@@ -9905,4 +9956,193 @@ float g_016c8914;   // 0x016c8914
 float g_016c8924;   // 0x016c8924
 float g_016c8934;   // 0x016c8934
 float g_016c8944;   // 0x016c8944
+}
+
+// ------------------------------------------------------------------ s00f318e0
+// Terraforming state of a scenario planet (0x00f32240..0x00f32700).
+namespace SP { class cIApp; cIApp* App(); }                          // 0x0067dd10
+int FUN_00ecc100(int);                                              // 0x00ecc100
+extern "C" void* gpGlobalUI;                                        // 0x016c7aa4
+extern "C" unsigned char g_bEditorMode;                             // 0x016065f8
+extern "C" void* g_16065fc;                                         // 0x016065fc
+extern "C" bool __fastcall FUN_00f401a0(char* self, int edx_unused); // 0x00f401a0
+extern "C" void Instance();                                         // 0x00bc30b0 cTimeOfDay instance
+struct cTimeOfDay {
+    char pad00[0x24];
+    float mDayLength;                                               // +0x24
+    void FUN_00bc2f00(float v, void* a);                            // 0x00bc2f00
+};
+
+struct ReleasableView_s00f32410 { virtual void AddRef(); virtual void Release(); };
+struct Listener_s00f326f0 { void FUN_00fa92f0(); };                 // 0x00fa92f0
+struct Owned_s00f323c0 {
+    virtual void s0(); virtual void Release(); virtual void s2();
+    virtual void f0c(int); virtual char f10();
+};
+struct AppModeView_s00f32440 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual int v1c();
+};
+struct AppView_s00f32440 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual AppModeView_s00f32440* v50();
+};
+
+struct TerraformState_s00f32240 {
+    char pad0[4];
+    cPlanetLike* mpPlanet;                                          // +0x004
+    char pad8[0xc8 - 8];
+    float mWaterRatio;                                              // +0x0c8
+    char padcc[0xd4 - 0xcc];
+    float mD4;                                                      // +0x0d4
+    char padd8[0xdc - 0xd8];
+    float mDC;                                                      // +0x0dc
+    char pade0[0x100 - 0xe0];
+    Owned_s00f323c0* m100;                                          // +0x100
+    char pad104[0x190 - 0x104];
+    Listener_s00f326f0* m190;                                       // +0x190
+    cPlanetLike* m194;                                              // +0x194
+    char* m198;                                                     // +0x198
+    char pad19c[0x1bc - 0x19c];
+    float m1BC[4];                                                  // +0x1bc
+
+    void fit(float t);                                              // 0x00f32240
+    void release100();                                              // 0x00f323c0
+    void tick(char force);                                          // 0x00f32440
+    char onMsg(int a, int b);                                       // 0x00f326f0
+};
+
+struct GlobalUi_s00f32240 { char pad[0x74]; char* m74; };
+
+// @ 0x00f32240
+void TerraformState_s00f32240::fit(float t)
+{
+    if (!::SP::GetActivePlanet() || !m194)
+        return;
+    float lo, hi;
+    m194->FUN_00fb7c50(&lo, &hi);
+    float r = (hi - lo) * t + lo;
+    if (r < 0.0f) r = 0.0f;
+    else if (r > 1.0f) r = 1.0f;
+    mWaterRatio = r;
+    m194->SetWaterHeight(r);
+    ((::SP::cPlanetModel_s00b8_7dc0*)::SP::PlanetModel())->ComputeContinents();
+    m198 = ((GlobalUi_s00f32240*)::gpGlobalUI)->m74;
+    if (m198)
+        ((void (__fastcall*)(char*))&FUN_00f401a0)(m198);
+}
+
+// @ 0x00f323c0
+void TerraformState_s00f32240::release100()
+{
+    if (m100) {
+        if (m100->f10()) {
+            m100->f0c(1);
+            if (m100) {
+                Owned_s00f323c0* p = m100;
+                m100 = 0;
+                p->Release();
+            }
+        }
+    }
+}
+
+// @ 0x00f32410
+void FUN_00f32410()
+{
+    ReleasableView_s00f32410* p = (ReleasableView_s00f32410*)g_16065fc;
+    if (p) {
+        g_16065fc = 0;
+        p->Release();
+    }
+    g_bEditorMode = 1;
+}
+
+struct TickState_s00f32440 {
+    float x, y, z, w;
+    TickState_s00f32440(const cSPVector3& v, float aw) : x(v.x), y(v.y), z(v.z), w(aw) {}
+    bool operator!=(const TickState_s00f32440& o) const { return !(x == o.x && y == o.y && z == o.z && w == o.w); }
+};
+static __forceinline bool Update_s00f32440(TickState_s00f32440& current, const TickState_s00f32440& next)
+{
+    const bool changed = current != next;
+    if (changed)
+        current = next;
+    return changed;
+}
+
+// @ 0x00f32440
+void TerraformState_s00f32240::tick(char force)
+{
+    if (mDC == 0.0f && !force)
+        return;
+    AppModeView_s00f32440* mode = ((AppView_s00f32440*)::SP::App())->v50();
+    if (!mode->v1c())
+        return;
+    cSPVector3 v;
+    v.x = 1.0f;
+    v.y = 0.0f;
+    v.z = 0.0f;
+    ::SP::cSPCreatureAnimal* avatar = ::SP::NounManager()->GetAvatar();
+    if (avatar)
+        v = avatar->GetPosition();
+    const bool changed = Update_s00f32440(*(TickState_s00f32440*)m1BC, TickState_s00f32440(v, mD4));
+    cTimeOfDay* tod = ((cTimeOfDay* (__cdecl*)())&Instance)();
+    if (tod && changed)
+        tod->FUN_00bc2f00(tod->mDayLength * mD4, &v);
+}
+
+// The two lists of 12-byte entries whose summed weight fills the planet meter.
+struct SlotEntry_s00f325b0 { int key; int a; int b; };
+struct SlotWeight_s00f325b0 { char pad[0x74]; float mWeight; };
+struct SlotLists_s00f325b0 {
+    char pad0[0x14];
+    char* m14;                                                      // +0x014
+    char* m18;                                                      // +0x018
+    char pad1c[0xa0 - 0x1c];
+    char* mA0;                                                      // +0x0a0
+    char* mA4;                                                      // +0x0a4
+    float weight();                                                 // 0x00f325b0
+    int below(int dummy);                                           // 0x00f326d0
+};
+
+// @ 0x00f325b0
+__declspec(noinline) float SlotLists_s00f325b0::weight()
+{
+    float sum = 0.0f;
+    int n = (int)((m18 - m14) / 12);
+    for (int i = 0; i != n; i++) {
+        SlotEntry_s00f325b0& e = ((SlotEntry_s00f325b0*)(m14 + i * 12))[0];
+        int q = ::FUN_00ecc100(e.key);
+        float inv = 1.0f;
+        sum += q ? ((SlotWeight_s00f325b0*)q)->mWeight : inv;
+    }
+    n = (int)((mA4 - mA0) / 12);
+    for (int i = 0; i != n; i++) {
+        SlotEntry_s00f325b0& e = ((SlotEntry_s00f325b0*)(mA0 + i * 12))[0];
+        int q = ::FUN_00ecc100(e.key);
+        float inv = 1.0f;
+        sum += q ? ((SlotWeight_s00f325b0*)q)->mWeight : inv;
+    }
+    return SseClamp(sum * 0.002f, 0.0f, 1.0f);
+}
+
+// @ 0x00f326d0
+int SlotLists_s00f325b0::below(int dummy)
+{
+    float r = weight();
+    if (r < 1.0f) return 1;
+    return 0;
+}
+
+// @ 0x00f326f0
+char TerraformState_s00f32240::onMsg(int a, int b)
+{
+    if (a == 0x36b154d8 && m190 != 0)
+        m190->FUN_00fa92f0();
+    return 0;
 }

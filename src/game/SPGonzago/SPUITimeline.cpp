@@ -50,6 +50,8 @@ using EA::Stopwatch;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "EA/Variant.h"
+#include "eastl/string.h"
+#include "EA/Hash/HashString.h"
 #include "EA/AutoRefCount.h"
 #include "EA/UTFWin/IWindow.h"
 #include "eastl/map.h"
@@ -5658,6 +5660,89 @@ void cSPUITimeline::UpdateMarkerTexts() {
       prev = t;
     }
   }
+}
+
+// ---- token translation (slice s00e3cbe0)
+// View of the object's run of translated strings.
+struct TimelineTokens_s00e3cbe0 {
+    char pad000[0x5b0];
+    eastl::string16 mTokens[19];   // +0x5b0
+    bool FUN_00e3cbe0(const wchar_t* name, eastl::string16* out);
+};
+
+// @ 0x00e3cbe0
+bool TimelineTokens_s00e3cbe0::FUN_00e3cbe0(const wchar_t* name, eastl::string16* out)
+{
+    const eastl::string16* src1;
+    const eastl::string16* src2;
+    switch (EA::Hash::FNV1_String16(name, (uint32_t)-2128831035, 1)) {
+      case 707558127:
+        out->assign(mTokens[3]);
+        return true;
+      case 595195050:
+        out->assign(mTokens[6]);
+        return true;
+      case 429829213:
+        out->assign(mTokens[2]);
+        return true;
+      case 956317811:
+        out->assign(mTokens[9]);
+        return true;
+      case 1277980122:
+        out->assign(mTokens[7]);
+        return true;
+      case 1168776925:
+        out->assign(mTokens[0]);
+        return true;
+      case 1137346320:
+        out->assign(mTokens[5]);
+        return true;
+      case 1686641041:
+        src1 = &mTokens[15];
+        if (src1 == out) {
+            return true;
+        }
+        out->assign(src1->mpBegin, src1->mpEnd);
+        return true;
+      case -1907783837:
+        out->assign(mTokens[17]);
+        return true;
+      case 1776030041:
+        out->assign(mTokens[13]);
+        return true;
+      case -1834676941:
+        out->assign(mTokens[16]);
+        return true;
+      case -1336475630:
+        out->assign(mTokens[14]);
+        return true;
+      case -1530071202:
+        out->assign(mTokens[8]);
+        return true;
+      case -1115309193:
+        src2 = &mTokens[1];
+        if (src2 == out) {
+            return true;
+        }
+        out->assign(src2->mpBegin, src2->mpEnd);
+        return true;
+      case -519741811:
+        out->assign(mTokens[12]);
+        return true;
+      case -645818643:
+        out->assign(mTokens[4]);
+        return true;
+      case -475313284:
+        out->assign(mTokens[18]);
+        return true;
+      case -441082759:
+        out->assign(mTokens[10]);
+        return true;
+      case -179497625:
+        out->assign(mTokens[11]);
+        return true;
+    }
+    return false;
 }
 
 // ---- items of slice s00e3ce60 (trade item key string) ----

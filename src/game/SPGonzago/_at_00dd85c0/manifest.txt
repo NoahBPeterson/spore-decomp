@@ -1,2 +1,9 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00dd85c0.cpp  ?SetVisibility@cSPUIEventLog@@QAEX_N@Z  00dd8da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd85c0.cpp  ?Update@cSPUIEventLog@@QAEXH@Z  00dd8d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd85c0.cpp  ?FUN_00dd8e30@@YGXPAUcSPUIThrobber@@@Z  00dd8e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd85c0.cpp  ?FUN_00dd8ea0@cThrobberAnimator@@QAE_NPAUcSPUIThrobber@@M@Z  00dd8ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd85c0.cpp  ?FUN_00dd8f50@@YGXPAUcSPUIThrobber@@@Z  00dd8f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd85c0.cpp  ?FUN_00dd9040@@YGXPAUcSPUIThrobber@@@Z  00dd9040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd85c0.cpp  ?FUN_00dd9050@@YG_NPAUcSPUIThrobber@@H@Z  00dd9050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd85c0.cpp  ?UpdateThrobberOffset@@YAXPAUcSPUIThrobber@@@Z  00dd9080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

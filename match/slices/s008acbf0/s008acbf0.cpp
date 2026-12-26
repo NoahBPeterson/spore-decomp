@@ -308,66 +308,6 @@ void fnt_SetRoundValues(TTExecCtx* c, unsigned int selector, int absolute)
         gs->mThreshold = (short)((((int)(selector & 0x0f) - 4) * gs->mPeriodShort + 4) >> 3);
 }
 
-// @ 0x008ad350
-void fnt_SWAP(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    int a = *c->mStack;
-    c->mStack -= 1;
-    int b = *c->mStack;
-    c->mStack[0] = a;
-    c->mStack += 1;
-    *c->mStack = b;
-    c->mStack += 1;
-}
-
-// @ 0x008ad380
-void fnt_DEPTH(TTExecCtx* c)
-{
-    *c->mStack = (int)(c->mStack - *(int**)c->mGS);
-    c->mStack += 1;
-}
-
-// @ 0x008ad3a0
-void fnt_CINDEX(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    int* p = c->mStack;
-    p[0] = p[-p[0]];
-    c->mStack += 1;
-}
-
-// @ 0x008ad3c0
-void fnt_MINDEX(TTExecCtx* c)
-{
-    int* p = c->mStack - 1;
-    int n = p[0];
-    int* q = p - n;
-    int v = *q;
-    if (n != 0) {
-        do {
-            *q = q[1];
-            q++;
-            n--;
-        } while (n != 0);
-        p--;
-    }
-    *p = v;
-    c->mStack = p + 1;
-}
-
-// @ 0x008ad400
-void fnt_ROLL(TTExecCtx* c)
-{
-    int* q = c->mStack;
-    int a = *--q;
-    int b = *--q;
-    *q = a;
-    int d = *--q;
-    *q = b;
-    q[2] = d;
-}
-
 // @ 0x008ad430
 void fnt_MDAP(TTExecCtx* c)
 {
@@ -384,36 +324,6 @@ void fnt_MDAP(TTExecCtx* c)
     } else {
         c->mMoveFn(c, z, p, 0);
     }
-}
-
-// @ 0x008ad4b0
-void fnt_MIAP(TTExecCtx* c)
-{
-    TTRoundState* gs = (TTRoundState*)((char*)c->mGS + 0x58);
-    TTZone* z = c->mZp0;
-    c->mStack -= 1;
-    int dist = c->mReadFn(c, *c->mStack);
-    c->mStack -= 1;
-    int p = *c->mStack;
-    c->mZp0Idx = p;
-    c->mRefPt = p;
-
-    if (z == c->mZones) {
-        z->mOrgX[p] = util_ShortFracMul(dist, (unsigned short)c->mVecX);
-        z->mCurX[p] = z->mOrgX[p];
-        z->mOrgY[p] = util_ShortFracMul(dist, (unsigned short)c->mVecY);
-        z->mCurY[p] = z->mOrgY[p];
-    }
-
-    int v = c->mProjFn(c, z->mCurX[p], z->mCurY[p]);
-    if (c->mOpcode & 1) {
-        int d = dist - v;
-        if (d < 0)
-            d = -d;
-        dist = (d > gs->mField00) ? v : dist;
-        dist = gs->mRound(c, dist, 0);
-    }
-    c->mMoveFn(c, z, p, dist - v);
 }
 
 // @ 0x008ad590
@@ -573,7 +483,6 @@ static TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point)
     return z;
 }
 
-// @ 0x008ad950
 static void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)
 {
     TTZone* z = c->mZp2;

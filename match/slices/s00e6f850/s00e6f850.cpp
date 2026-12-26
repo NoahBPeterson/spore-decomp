@@ -384,14 +384,6 @@ inline VectorBase Sum(const cSPVector3& a, const cSPVector3& b)
     sum.z = a.z + b.z;
     return sum;
 }
-// Retail loads all three components of `a` (of `v`) first: a copy.
-inline cSPVector3 Difference(cSPVector3 a, const cSPVector3& b)
-{
-    a.x -= b.x;
-    a.y -= b.y;
-    a.z -= b.z;
-    return a;
-}
 inline VectorBase Negated(cSPVector3 v)
 {
     VectorBase negated;
@@ -408,15 +400,6 @@ inline VectorBase NormalizedSafe(cSPVector3 v)
     unit.y = v.y * inverse;
     unit.z = v.z * inverse;
     return unit;
-}
-inline float LengthFromZ(const cSPVector3& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
-inline cSPVector3 Normalized(const cSPVector3& v) { return Scaled(v, 1.0f / LengthFromZ(v)); }
-inline cQuat SpinAbout(const cSPVector3& axis, float angle)
-{
-    const float s = sinf(angle);
-    const float c = cosf(angle);
-    const cSPVector3 v = Scaled(axis, s);
-    return cQuat(v.x, v.y, v.z, c);
 }
 
 // @ 0x00e6ff60
@@ -524,24 +507,4 @@ void FUN_00e702d0(cEntity* cell, CellRecordBase* other, float dt)
             cell->mTimer1ec = 1.0f;
         }
     }
-}
-
-// ---------------------------------------------------------------- 0x00e704b0
-// @ 0x00e704b0
-void FUN_00e704b0(cEntity* cell, CellRecordBase* other, float dt)
-{
-    cEntity* target = CellAtRef(cell->mHandle1dc);
-    if (!target)
-        return;
-
-    // circle the target, two units away from it
-    const cSPVector3& centre = (const cSPVector3&)target->mX;
-    cSPVector3 direction = (const cSPVector3&)mig59acb0::port59aed0::Rotate(
-        (const cVec3&)Difference((const cSPVector3&)cell->mX, centre), SpinAbout((const cSPVector3&)kCellUp, dt * 2.5f));
-    const cSPVector3 position = Sum(centre, Scaled(Normalized(direction), 2.0f));
-    cell->mPosA = position.x;
-    cell->mPosB = position.y;
-    cell->mPosC = position.z;
-    cell->mDone = 0;
-    FUN_00e6eec0(dt, 0.5f, 1.0f, FUN_00e67c40(cell, other), 0);
 }

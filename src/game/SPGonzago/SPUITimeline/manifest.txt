@@ -32,6 +32,7 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?IsPaletteIdPresent@@YA_NI@Z  00e3b630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e3c6f0@@YAXDI@Z  00e3c6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e3c760@@YAXXZ  00e3c760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e3cbe0@TimelineTokens_s00e3cbe0@@QAE_NPB_WPAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00e3cbe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?RemapCursorKeys@CursorProvider@ImageCursorProvider@@QAEXIUCursorKeys@2@@Z  00e3d9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?Dtor@cBigEditorObject_s00e3_dca0@@QAEXXZ  00e3dca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?ForwardTriples@@YAXPAUTriple@@0@Z  00e3ea00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

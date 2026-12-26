@@ -6,7 +6,14 @@
 ../src/game/Spui/_at_00800000.cpp  ?f_801100@@YGPAXHPAX@Z  00801100  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?Sub_8028e0@@YI_NPAX@Z  008028e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?Get0x1c@Sec@@QAEHXZ  00804640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?V0x2c@Sec@@QAE_NXZ  008046c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?V0x30@Sec@@QAE_NXZ  008046f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Bit1@Sec@@QAEIXZ  00804710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Bit0@Sec@@QAEIXZ  00804720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?SetFrame@AnimationControl@port_00804730@@QAEXHH_N@Z  00804730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Bit2@Sec@@QAEIXZ  00804830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?SetBit2@Sec@@QAEXH@Z  00804840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Bit3@Sec@@QAEIXZ  00804860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?DtorBody@SeqStub@@QAEXXZ  008048c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?SetSequence@cSPUIFrameSequencer_s00804921@@QAE_NPAUIFrameSet_s00804921@@@Z  00804920  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?DeletingDtor@SeqStub@UTFWin@@QAEPAXD@Z  00804e70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -44,3 +51,8 @@
 ../src/game/Spui/_at_00800000.cpp  ?FUN_0080d6b0@@YAEPAXPAE@Z  0080d6b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?Set@Sec@@QAE_NHPAUVariant@EA@@@Z  00804e00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  _FUN_00804f10  00804f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ??0LineItem_0080c840@@QAE@ABU0@@Z  0080a9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?DestroyRange2@RecVec@@QAEXPAUVecRec@@0@Z  0080ae70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ??0LineWindow_0080c840@@QAE@ABULineItem_0080c840@@PAVIWindow@UTFWin@EA@@@Z  0080af20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ??0LineWindow_0080c840@@QAE@ABU0@@Z  0080af90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ??4RecC@@QAEAAU0@ABU0@@Z  0080b240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /Isrc/game/include

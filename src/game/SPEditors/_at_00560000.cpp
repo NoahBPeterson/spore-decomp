@@ -127,6 +127,146 @@ struct Elem10_568840 { __int64 mKey; __int64 mValue; };
 inline bool LessInt64_568840(const __int64& a, const __int64& b) { return a < b; }
 namespace e12_567a90 { template <int N> inline void ScratchSlots() { uint32_t s[N]; } }
 
+// ---- vector<0xc-byte element> range insert from slice s005688f0 ----
+// Lifted from retail's machine code (lift2il / il2c): keep the frame, statement order and local names exactly (under /Od the
+// stack slots follow the names).
+struct Vec3i_s00512050;
+namespace eastl {
+template <typename T> struct generic_iterator;
+template <typename T, T v> struct integral_constant;
+template <typename T> generic_iterator<T*> uninitialized_copy_impl_v(generic_iterator<const T*>, generic_iterator<const T*>, generic_iterator<T*>, const integral_constant<bool, false>&);
+}
+typedef void (__cdecl* CopyFn_s005688f0)(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
+extern "C" int __cdecl FUN_0050eb40(int first, int last, int dest);
+extern "C" int __cdecl FUN_0050f8b0(int first, int last, int dest);
+void* EASTL_Allocate(void* allocator, unsigned int size, unsigned int align, unsigned int flags);
+void operator delete[](void* p);
+struct Item0C_s005688f0 { int m0; int m1; int m2; };
+struct Vector12_s005688f0 {
+    int mpBegin;
+    int mpEnd;
+    int mpCapacity;
+    void FUN_005688f0(int position, int first, int last, int tag);
+};
+
+// @ 0x005688f0
+void Vector12_s005688f0::FUN_005688f0(int position, int first, int last, int tag)
+{
+    char dead_0_15;
+    int v_l48_c[2];
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l79_w;
+    unsigned char v_l78_u;
+    unsigned char v_l77_c;
+    int v_l76_d;
+    int v_l72_w;
+    int v_l68_a;
+    int v_l64_b;
+    int v_l60_t;
+    int v_l56_k;
+    unsigned char v_l50;
+    unsigned char v_l91;
+    unsigned char v_l90_a;
+    unsigned char v_l89_41;
+    int v_l88_12;
+    int v_l84;
+    int v_l96;
+    int dead_1_36[15];
+    int v_l100;
+    unsigned char v_l193_13;
+    int dead_2[8];
+    int v_l208;
+    int v_l204_16;
+    int v_l200_13;
+    unsigned char v_l195_31;
+    unsigned char v_l194;
+    int v_l328_46;
+    int v_l324_29;
+    int v_l320_b;
+    int dead_4_35[12];
+    int dead_3[15];
+    if (first != last) {
+        v_l8 = (last - first) / 12;
+        if ((unsigned int)v_l8 <= (unsigned int)(int)((int)(mpCapacity - mpEnd) / 12)) {
+            v_l16_i = (int)((int)(mpEnd - position) / 12);
+            v_l12_40 = mpEnd;
+            if ((unsigned int)v_l8 < (unsigned int)v_l16_i) {
+                v_l76_d = mpEnd;
+                v_l72_w = mpEnd;
+                v_l68_a = (int)(mpEnd - v_l8 * 12);
+                v_l56_k = v_l76_d;
+                v_l60_t = v_l72_w;
+                v_l64_b = v_l68_a;
+                ((CopyFn_s005688f0)&eastl::uninitialized_copy_impl_v<Vec3i_s00512050>)((unsigned int)(int)&v_l48_c, (unsigned int)v_l64_b, (unsigned int)v_l60_t, (unsigned int)v_l56_k, (unsigned int)(int)v_l50);
+                mpEnd = (int)(v_l8 * 12 + mpEnd);
+                v_l78_u = (unsigned char)0;
+                v_l77_c = (unsigned char)0;
+                v_l79_w = (unsigned char)0;
+                v_l88_12 = v_l12_40;
+                v_l84 = v_l12_40 - v_l8 * 12;
+                while (v_l84 != position) {
+                    v_l84 = v_l84 - 12;
+                    v_l88_12 = v_l88_12 - 12;
+                    *(Item0C_s005688f0*)v_l88_12 = *(Item0C_s005688f0*)v_l84;
+                }
+                v_l90_a = (unsigned char)0;
+                v_l89_41 = (unsigned char)0;
+                v_l91 = (unsigned char)0;
+                v_l100 = position;
+                v_l96 = first;
+                for (; v_l96 != last; v_l100 = v_l100 + 12, v_l96 = v_l96 + 12) {
+                    *(Item0C_s005688f0*)v_l100 = *(Item0C_s005688f0*)v_l96;
+                }
+            } else {
+                v_l20_q = first;
+                v_l20_q = v_l16_i * 12 + v_l20_q;
+                FUN_0050eb40((unsigned int)v_l20_q, (unsigned int)last, (unsigned int)mpEnd);
+                mpEnd = (int)((v_l8 - v_l16_i) * 12 + mpEnd);
+                FUN_0050eb40((unsigned int)position, (unsigned int)v_l12_40, (unsigned int)mpEnd);
+                mpEnd = (int)(v_l16_i * 12 + mpEnd);
+                v_l208 = v_l20_q;
+                v_l194 = (unsigned char)0;
+                v_l193_13 = (unsigned char)0;
+                v_l195_31 = (unsigned char)0;
+                v_l204_16 = v_l16_i * 12 + position;
+                v_l200_13 = v_l208;
+                while (v_l200_13 != first) {
+                    v_l200_13 = v_l200_13 - 12;
+                    v_l204_16 = v_l204_16 - 12;
+                    *(Item0C_s005688f0*)v_l204_16 = *(Item0C_s005688f0*)v_l200_13;
+                }
+            }
+        } else {
+            v_l32_p = (int)((int)(mpEnd - mpBegin) / 12);
+            v_l40_h = (int)((unsigned int)v_l32_p > (unsigned int)0 ? v_l32_p << 1 : 1);
+            v_l24 = (int)((unsigned int)v_l40_h > (unsigned int)(v_l32_p + v_l8) ? v_l40_h : v_l32_p + v_l8);
+            v_l36_c = (int)(v_l24 != 0 ? (int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l24 * 12), (unsigned int)4, (unsigned int)0) : 0);
+            v_l28_g = (int)FUN_0050f8b0((unsigned int)mpBegin, (unsigned int)position, (unsigned int)v_l36_c);
+            v_l28_g = (int)FUN_0050eb40((unsigned int)first, (unsigned int)last, (unsigned int)v_l28_g);
+            v_l28_g = (int)FUN_0050f8b0((unsigned int)position, (unsigned int)mpEnd, (unsigned int)v_l28_g);
+            v_l328_46 = (int)((int)(mpCapacity - mpBegin) / 12);
+            v_l324_29 = mpBegin;
+            if (v_l324_29 != 0) {
+                if ((int)*(int*)((char*)v_l324_29 - 4) != 0) {
+                    v_l320_b = v_l324_29;
+                    operator delete[]((void*)v_l320_b);
+                }
+            }
+            mpBegin = v_l36_c;
+            mpEnd = v_l28_g;
+            mpCapacity = v_l24 * 12 + v_l36_c;
+        }
+    }
+}
+
 // ---- deque<pair> stand-ins from slice s005688f0 (suffixed names keep them distinct) ----
 struct Pair { int first; int second; };
 struct DequeIter_s005688f0 {
@@ -150,12 +290,14 @@ struct DequeIter_s005688f0 {
     void FUN_00569ef0(DequeIter_s005688f0* out, const DequeIter_s005688f0* a, const DequeIter_s005688f0* b, bool tag);
     void FUN_00569f40(const DequeIter_s005688f0* a, const DequeIter_s005688f0* b, bool tag);
 };
+// @ 0x00569340
 void DequeIter_s005688f0::SetSubarray(Pair** p)
 {
     mpNode = p;
     mpFirst = *p;
     mpLast = mpFirst + 32;
 }
+// @ 0x005692d0
 DequeIter_s005688f0& DequeIter_s005688f0::operator--()
 {
     if (mpCurrent == mpFirst) {
@@ -182,11 +324,12 @@ struct DequeBase_s005688f0 {
     void DoPushFront(const Pair& value);
     void DoPushBack(const Pair& value);
 };
+// @ 0x00569260
 void DequeBase_s005688f0::Deallocate(void* p)
 {
     if (p) {
         void* q = p;
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
