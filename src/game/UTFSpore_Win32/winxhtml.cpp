@@ -43,17 +43,18 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t* a, const wc
 
 extern wchar_t gEmptyString16[];        // 0x01667bac
 extern const wchar_t* gAttrTitle;       // 0x01550104
-extern const wchar_t* gAttrType;        // 0x01550108
-extern const wchar_t* gAttrValue;       // 0x0155010c
+extern const wchar_t* gAttrType_01550108;        // 0x01550108
+extern const wchar_t* gAttrValue_0155010c;       // 0x0155010c
 extern const wchar_t* gAttrName;        // 0x01550110
 extern const wchar_t* gAttrLabel;       // 0x01550114
 extern const wchar_t* gAttrChecked;     // 0x01550118
 extern const wchar_t* gAttrDisabled;    // 0x0155011c
+extern const wchar_t* gAttrSelected;    // 0x01550120
 extern const wchar_t* gAttrReadonly;    // 0x01550124
 extern const wchar_t* gAttrSize;        // 0x01550128
 extern const wchar_t* gAttrMultiple;    // 0x0155012c
 extern const wchar_t* gValButton;       // 0x01550138
-extern const wchar_t* gValText;         // 0x0155013c
+extern const wchar_t* gValText_0155013c;         // 0x0155013c
 extern const wchar_t* gValPassword;     // 0x01550140
 extern const wchar_t* gValCheckbox;     // 0x01550144
 extern const wchar_t* gValRadio;        // 0x01550148
@@ -210,7 +211,7 @@ struct ComboBoxIface : public EA::COM::IUnknown32 {
     virtual void AddValue(const wchar_t* value);                                  // 0x20
     VSLOT4 VSLOT2 VSLOT1
     virtual int GetCurrentSelection();                            // 0x40
-    VSLOT1
+    virtual void SetSelection(int index, int notify);                             // 0x44
     virtual void SetColor(int index, uint32_t color);                             // 0x48
     VSLOT4 VSLOT1
     virtual void SetScrollbarDrawable(EA::UTFWinControls::IScrollbarDrawable* d); // 0x60
@@ -1070,12 +1071,12 @@ void WinXHTMLRetail::GetFormControlSize(EA::XHTML::DOM::FormControl* formControl
         return;
     }
 
-    const wchar_t* type = fc->GetAttrValue(gAttrType);
+    const wchar_t* type = fc->GetAttrValue(gAttrType_01550108);
     const wchar_t* sz = fc->GetAttrValue(gAttrSize);
     if (!sz)
         return;
     float f = static_cast<float>(wcstod(sz, 0));
-    if (type && (_wcsicmp(type, gValText) == 0 || _wcsicmp(type, gValPassword) == 0)) {
+    if (type && (_wcsicmp(type, gValText_0155013c) == 0 || _wcsicmp(type, gValPassword) == 0)) {
         if (f < g_kOne)
             return;
         out[0] = f * g_kColsToPixels;
@@ -1630,8 +1631,8 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
     EA::RectT<float> textMargins, passwordMargins, textareaMargins;
     switch (pFormControl->mElementType) {
     case kDomElementInput: {
-        const wchar_t* pType = pFormControl->GetAttrValue(gAttrType);
-        const wchar_t* pValue = pFormControl->GetAttrValue(gAttrValue);
+        const wchar_t* pType = pFormControl->GetAttrValue(gAttrType_01550108);
+        const wchar_t* pValue = pFormControl->GetAttrValue(gAttrValue_0155010c);
         const wchar_t* pName = pFormControl->GetAttrValue(gAttrName);
         const wchar_t* pDisabled = pFormControl->GetAttrValue(gAttrDisabled);
         const wchar_t* pReadonly = pFormControl->GetAttrValue(gAttrReadonly);
@@ -1652,7 +1653,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
                 pWindow->SetText(pValue);
             pWindow->SetFill(view->mFormCtrlDrawable[0]);
             pWindow->SetFillColor(kFormFillColor);
-        } else if (_wcsicmp(pType, gValText) == 0) {
+        } else if (_wcsicmp(pType, gValText_0155013c) == 0) {
             EA::UTFWinControls::IWinTextEdit* pEdit =
                 new (AllocAligned(sizeof(EA::UTFWinControls::WinTextEdit), 8, "UTFWin/WinXHTML/WinTextEdit", GetDefaultAllocator_009512c0())) EA::UTFWinControls::WinTextEdit();
             pWindow = AsWindow(pEdit->AsIWindow());
@@ -1741,8 +1742,8 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
     }
 
     case kDomElementButton: {
-        const wchar_t* pType = pFormControl->GetAttrValue(gAttrType);
-        const wchar_t* pValue = pFormControl->GetAttrValue(gAttrValue);
+        const wchar_t* pType = pFormControl->GetAttrValue(gAttrType_01550108);
+        const wchar_t* pValue = pFormControl->GetAttrValue(gAttrValue_0155010c);
         const wchar_t* pDisabled = pFormControl->GetAttrValue(gAttrDisabled);
         EA::UTFWinControls::IWinButton* pButton =
             NewWinButton(AllocAligned(sizeof(EA::UTFWinControls::WinButton), 4, "UTFWin/WinXHTML/Button", GetDefaultAllocator_009512c0()));
@@ -1820,7 +1821,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
                 DomElement* pOption = static_cast<DomElement*>(pNode);
                 WString16 sText;
                 const wchar_t* pLabel = pOption->GetAttrValue(gAttrLabel);
-                const wchar_t* pOptValue = pOption->GetAttrValue(gAttrValue);
+                const wchar_t* pOptValue = pOption->GetAttrValue(gAttrValue_0155010c);
                 if (!pLabel || !pOptValue) {
                     pOption->GetTextContent(sText);
                     if (!pLabel)
@@ -1863,19 +1864,99 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
     }
 }
 
+extern "C" void* FUN_005ca960(void* window) throw(...);                                // 0x005ca960, interface_cast<IWinButton*>
+
 // @ 0x00995b20
 void EA::UTFWinExtras::WinXHTML::SetFormControlValue(EA::XHTML::DOM::FormControl* formControl, wchar_t const* value)
 {
     DomFormControl* fc = AsFormControl(formControl);
-    if (!fc || !fc->mpControlObj)
+    EA::COM::IUnknown32* pCtrl = fc->mpControlObj;
+    if (!pCtrl)
         return;
-    void* win = fc->mpControlObj->AsInterface(ToIID(kIWindowIID));
+    WindowIface* win = static_cast<WindowIface*>(pCtrl->AsInterface(ToIID(kIWindowIID)));
     if (!win)
         return;
-    int type = fc->mElementType;  // 23 = Input, 24 = Select, 26 = Textarea
-    (void)type;
-    (void)value;
-    // incomplete
+
+    switch (fc->mElementType) {
+    case kDomElementInput: {
+        const wchar_t* pType = fc->GetAttrValue(gAttrType_01550108);
+        if (_wcsicmp(pType, gValText_0155013c) == 0) {
+            win->SetText(value);
+        } else if (_wcsicmp(pType, gValPassword) == 0) {
+            win->SetText(value);
+        } else if (_wcsicmp(pType, gValCheckbox) == 0) {
+            EA::UTFWinControls::IWinButton* pButton = static_cast<EA::UTFWinControls::IWinButton*>(FUN_005ca960(win));
+            if (pButton)
+                pButton->SetButtonStateFlag(4, value != 0);
+        } else if (_wcsicmp(pType, gValRadio) == 0) {
+            EA::UTFWinControls::IWinButton* pButton = static_cast<EA::UTFWinControls::IWinButton*>(FUN_005ca960(win));
+            const wchar_t* pValue = fc->GetAttrValue(gAttrValue_0155010c);
+            if (pButton) {
+                bool selected = false;
+                if (!value)
+                    selected = pValue == 0;
+                else if (pValue)
+                    selected = _wcsicmp(value, pValue) == 0;
+                pButton->SetButtonStateFlag(4, selected);
+            }
+        } else if (_wcsicmp(pType, gValHidden) == 0) {
+            win->SetText(value);
+        }
+        break;
+    }
+    case kDomElementSelect: {
+        int selIndex = 0;
+        int nRow = 0;
+        if (wcslen(value) == 0) {
+            selIndex = -1;
+            for (DomNodeList::Iter it = fc->mChildNodes.begin(); it != fc->mChildNodes.end() && selIndex == -1; ++it) {
+                DomNode* pNode = it.mpNode;
+                if (pNode->Type() == kDomNodeTypeElement) {
+                    if (static_cast<DomElement*>(pNode)->GetAttrValue(gAttrSelected))
+                        selIndex = nRow;
+                    ++nRow;
+                }
+            }
+            if (selIndex == -1)
+                selIndex = 0;
+        } else {
+            for (DomNodeList::Iter it = fc->mChildNodes.begin(); it != fc->mChildNodes.end(); ++it) {
+                DomNode* pNode = it.mpNode;
+                if (pNode->Type() == kDomNodeTypeElement && static_cast<DomElement*>(pNode)->mElementType == kDomElementOption) {
+                    const wchar_t* pOptValue = static_cast<DomElement*>(pNode)->GetAttrValue(gAttrValue_0155010c);
+                    if (pOptValue) {
+                        if (_wcsicmp(pOptValue, value) == 0) {
+                            selIndex = nRow;
+                            break;
+                        }
+                    } else {
+                        WString16 text;
+                        pNode->GetTextContent(text);
+                        if (_wcsicmp(text.c_str(), value) == 0) {
+                            selIndex = nRow;
+                            break;
+                        }
+                    }
+                    ++nRow;
+                }
+            }
+        }
+        ComboBoxIface* pCombo = static_cast<ComboBoxIface*>(win->AsInterface(ToIID(kIWinComboBoxIID)));
+        if (pCombo) {
+            pCombo->SetSelection(selIndex, 0);
+        } else {
+            EA::UTFWinControls::IWinGrid* pGrid = static_cast<EA::UTFWinControls::IWinGrid*>(win->AsInterface(ToIID(kIWinGridIID)));
+            if (pGrid) {
+                pGrid->SetSelection(0, selIndex);
+                pGrid->MakeCellVisible(0, selIndex);
+            }
+        }
+        break;
+    }
+    case kDomElementTextarea:
+        win->SetText(value);
+        break;
+    }
 }
 
 // @ 0x00995ea0
@@ -1896,10 +1977,10 @@ void EA::UTFWinExtras::WinXHTML::GetFormControlValue(EA::XHTML::DOM::FormControl
 
     int type = fc->mElementType;
     if (type == kDomElementInput) {
-        const wchar_t* pType = fc->GetAttrValue(gAttrType);
+        const wchar_t* pType = fc->GetAttrValue(gAttrType_01550108);
         if (_wcsicmp(pType, gValCheckbox) == 0 || _wcsicmp(pType, gValRadio) == 0) {
             EA::UTFWinControls::IWinButton* pButton = static_cast<EA::UTFWinControls::IWinButton*>(win->AsInterface(ToIID(kIWinButtonIID)));
-            const wchar_t* pValue = fc->GetAttrValue(gAttrValue);
+            const wchar_t* pValue = fc->GetAttrValue(gAttrValue_0155010c);
             bool selected = (pButton->GetButtonState() & 4) != 0;
             if (selected && pValue != 0)
                 out.assign(pValue);
@@ -1924,7 +2005,7 @@ void EA::UTFWinExtras::WinXHTML::GetFormControlValue(EA::XHTML::DOM::FormControl
                 DomNode* pNode = it.mpNode;
                 if (pNode->Type() == kDomNodeTypeElement && static_cast<DomElement*>(pNode)->mElementType == kDomElementOption) {
                     if (nRow == selIndex) {
-                        const wchar_t* pOptValue = static_cast<DomElement*>(pNode)->GetAttrValue(gAttrValue);
+                        const wchar_t* pOptValue = static_cast<DomElement*>(pNode)->GetAttrValue(gAttrValue_0155010c);
                         if (pOptValue)
                             out.assign(pOptValue);
                         else
