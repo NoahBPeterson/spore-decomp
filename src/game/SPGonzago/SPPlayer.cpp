@@ -361,8 +361,6 @@ class  cStream;
 extern "C" void* __cdecl FUN_00c79ae0(void* first, void* last, void* out);  // 0x00c79ae0
 void  __cdecl FUN_00c79b20(void* first, void* last, void* out);                                         // 0x00c79b20
 void* __cdecl FUN_00c7aca0(void* first, void* last, void* out);                                         // 0x00c7aca0
-void  __cdecl FUN_00c7bea0(void* pos, uint32_t n, void* value);                                         // 0x00c7bea0
-void  __cdecl FUN_00c7be50(void* first, void* last);                                                    // 0x00c7be50
 extern "C" void __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* alloc);  // 0x00bdaa40
 __declspec(noalias) void* __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670, defined in _at_00c70000.cpp
 void  __cdecl FUN_00ba3ca0(void* p);                                                                    // 0x00ba3ca0
@@ -485,7 +483,7 @@ struct cGonzagoTimer_s00c7_c0c0 {
     void  dtor();                                                        // 0x00b638b0
 };
 struct cInnerVec {
-    void* mpBegin; void* mpEnd; void* mpCap;
+    void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAllocator[2];
     void  dtor();                                                        // 0x00ad92d0
 };
 struct cBanModeEntry_s00c7_c0c0 {
@@ -505,6 +503,8 @@ public:
     void* mpCap;                             // +0x08
     void  DoInsertValue(cBanModeEntry_s00c7_c0c0* position, const cBanModeEntry_s00c7_c0c0& value);  // 0x00c7c0c0
     void  resize(uint32_t n);                                                  // 0x00c7c4a0
+    __declspec(noalias) void DoInsertValues(void* position, uint32_t n, const void* value);   // 0x00c7bea0
+    void* erase(void* first, void* last);                                      // 0x00c7be50
     void  FUN_00c77ab0(void* first, void* last);                               // 0x00c77ab0
     void  FUN_00c77a00(uint32_t n);                                            // 0x00c77a00
 };
@@ -1696,18 +1696,19 @@ struct cTimerVector {
 };
 // ---- items of slice s00c7a1f0 end
 
+class ISerializerReadStream_s00c7_aef0;
+struct PlayerTimers;                                // what the serializer reads for a player
+struct PlayerKeyFlags;
+struct PlayerFlags;
 // ---- items of slice s00c7b120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-void FUN_00c7b120();                                // 0x00C7B120
+void FUN_00c7b120(ISerializerReadStream_s00c7_aef0* stream, ::PlayerTimers* values);                                // 0x00C7B120
 }
 namespace SP {
-void FUN_00c7b390();                                // 0x00C7B390
+void FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, ::PlayerKeyFlags* values);                                // 0x00C7B390
 }
 namespace SP {
-void FUN_00c7b510();                                // 0x00C7B510
-}
-namespace SP {
-void FUN_00c7bea0();                                // 0x00C7BEA0
+void FUN_00c7b510(ISerializerReadStream_s00c7_aef0* stream, ::PlayerFlags* values);                                // 0x00C7B510
 }
 namespace SP {
 void FUN_00c76f10(void* timer);                     // 0x00C76F10
@@ -5263,24 +5264,215 @@ bool __cdecl Read_00c7aef0(ISerializerReadStream_s00c7_aef0* pStream, cWarMap_s0
     return pStream->v1c();
 }
 
+namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
+struct TimerCopy {                                           // SP::cGonzagoTimer, copied
+    U32      mpVtbl;
+    U32      mRefCount;
+    uint32_t mElapsed[2];
+    uint32_t mBase[2];
+    bool     mbRunning;
+    uint32_t mFn;
+    template <class T> __forceinline TimerCopy(const T& t) : mpVtbl((U32)&g_vtblTimerBase), mRefCount(0)
+    {
+        mElapsed[0] = t.mElapsed[0];
+        mElapsed[1] = t.mElapsed[1];
+        mBase[0] = t.mBase[0];
+        mBase[1] = t.mBase[1];
+        mbRunning = t.mbRunning;
+        mFn = t.mFn;
+        mpVtbl = (U32)&g_vtblTimer;
+    }
+};
+struct PlayerTimer {                                         // eastl::pair<unsigned int, SP::cGonzagoTimer>
+    uint32_t mKey;
+    uint32_t mPad04;
+    TimerCopy mTimer;                                        // +0x08
+    template <class T> __forceinline PlayerTimer(const T& value) : mKey(value.mKey), mTimer(value.mTimer) {}
+};
+struct TimerLocal {
+    U32      mpVtbl;
+    U32      mRefCount;
+    uint32_t mElapsed[2];
+    uint32_t mBase[2];
+    bool     mbRunning;
+    uint32_t mFn;
+    __forceinline TimerLocal() { new (this) SP::cGonzagoTimer; }
+    __forceinline ~TimerLocal() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::~cGonzagoTimer(); }
+};
+struct TimerEntry {
+    uint32_t   mKey;
+    uint32_t   mPad04;
+    TimerLocal mTimer;
+    __forceinline TimerEntry() : mKey(0) {}
+};
+struct PlayerTimers {                                        // eastl::vector
+    PlayerTimer* mpBegin;
+    PlayerTimer* mpEnd;
+    PlayerTimer* mpCapacity;
+    void Reserve(uint32_t n);                                // 0x00c79530
+    __forceinline void push_back(const TimerEntry& value)
+    {
+        if (mpEnd < mpCapacity) {
+            PlayerTimer* const slot = mpEnd++;
+            if (slot)
+                new (slot) PlayerTimer(value);
+        } else {
+            ((cTimerVector*)this)->Insert((cTimerElem*)mpEnd, (const cTimerElem&)value);
+        }
+    }
+};
+
 // @ 0x00c7b120
 namespace SP {
-void FUN_00c7b120()
+void FUN_00c7b120(ISerializerReadStream_s00c7_aef0* stream, PlayerTimers* values)
 {
+    ((tPairVec*)values)->erase((tPair28*)values->mpBegin, (tPair28*)values->mpEnd);
+    uint32_t count = 0;
+    ReadInt32(GetIOStream_s00c7_aef0(stream), (int*)&count, 1, 0);
+    values->Reserve(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        TimerEntry entry;
+        ReadInt32(GetIOStream_s00c7_aef0(stream), (int*)&entry.mKey, 1, 0);
+        ((SP::cGonzagoTimer*)&entry.mTimer)->Read((SP::cIObjectDatabaseIStream&)*stream);
+        values->push_back(entry);
+    }
+    stream->v1c();
 }
 }  // namespace SP
+
+extern "C" void* copy_705250(const void* first, const void* last, void* result) throw(...);   // 0x00705250
+struct FlagKey {                                              // EA::ResourceMan::Key
+    uint32_t mInstance, mType, mGroup;
+    __forceinline FlagKey() : mInstance(0), mType(0), mGroup(0) {}
+    __forceinline bool operator<(const FlagKey& k) const
+    {
+        if (mInstance != k.mInstance)
+            return mInstance < k.mInstance;
+        if (mGroup != k.mGroup)
+            return mGroup < k.mGroup;
+        return mType < k.mType;
+    }
+};
+struct KeyFlag {
+    FlagKey mKey;
+    bool    mbValue;
+    __forceinline KeyFlag(const FlagKey& key, bool value) : mKey(key), mbValue(value) {}
+};
+struct S96710 { __declspec(noalias) void fn(unsigned int* position, unsigned int* value); };   // 0x00b96710
+struct PlayerKeyFlags {                                      // eastl::vector_map
+    KeyFlag* mpBegin;
+    KeyFlag* mpEnd;
+    KeyFlag* mpCapacity;
+    uint32_t mAllocator[2];
+    bool     mCompare;                                       // +0x14
+    __forceinline void clear()
+    {
+        KeyFlag* const last = mpEnd;
+        KeyFlag* const first = mpBegin;
+        copy_705250(last, last, first);
+        mpEnd -= last - first;
+    }
+    __forceinline void insert(KeyFlag* position, const KeyFlag& value)
+    {
+        if (position == mpEnd && mpEnd != mpCapacity) {
+            KeyFlag* const slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            ((S96710*)this)->fn((unsigned int*)position, (unsigned int*)&value);
+        }
+    }
+};
 
 // @ 0x00c7b390
 namespace SP {
-void FUN_00c7b390()
+void FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, PlayerKeyFlags* values)
 {
+    values->clear();
+    uint32_t count = 0;
+    ReadInt32(GetIOStream_s00c7_aef0(stream), (int*)&count, 1, 0);
+    for (uint32_t i = 0; i < count; ++i) {
+        FlagKey key;
+        ReadKey3(stream, &key);
+        stream->v1c();
+        bool value;
+        EA::IO::ReadBool8((EA::IO::IStream*)GetIOStream_s00c7_aef0(stream), &value);
+        stream->v1c();
+        const KeyFlag entry(key, value);
+        KeyFlag* const last = values->mpEnd;
+        KeyFlag* const it = (KeyFlag*)((void* (__cdecl*)(KeyFlag*, KeyFlag*, const KeyFlag*, bool))eastl_lower_bound)(values->mpBegin, last, &entry, values->mCompare);
+        const bool missing = it == last || key < it->mKey;
+        if (missing)
+            values->insert(it, entry);
+        else
+            it->mbValue = value;
+    }
+    stream->v1c();
 }
 }  // namespace SP
 
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);   // 0x00d018d0
+struct PlayerFlag { uint32_t mID; bool mbValue; };
+class CPlanet { public: __declspec(noalias) void FUN_00c72a70(void* position, void* value); };   // 0x00c72a70
+struct PlayerFlags {                                         // eastl::vector_map
+    PlayerFlag* mpBegin;
+    PlayerFlag* mpEnd;
+    PlayerFlag* mpCapacity;
+    __forceinline PlayerFlag* erase(PlayerFlag* first, PlayerFlag* last)
+    {
+        return ((PlayerFlag* (__thiscall*)(void*, PlayerFlag*, PlayerFlag*))Fd018d0)(this, first, last);
+    }
+    __forceinline void insert(PlayerFlag* position, const PlayerFlag& value)
+    {
+        if (position == mpEnd && mpEnd != mpCapacity) {
+            PlayerFlag* const slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            ((CPlanet*)this)->FUN_00c72a70(position, (void*)&value);
+        }
+    }
+};
+static __forceinline PlayerFlag* FlagLowerBound(PlayerFlag* first, PlayerFlag* last, const uint32_t& id)
+{
+    int count = (int)(last - first);
+    while (count > 0) {
+        const int half = count >> 1;
+        if (first[half].mID < id) {
+            first += half + 1;
+            count -= half + 1;
+        } else {
+            count = half;
+        }
+    }
+    return first;
+}
+
 // @ 0x00c7b510
 namespace SP {
-void FUN_00c7b510()
+void FUN_00c7b510(ISerializerReadStream_s00c7_aef0* stream, PlayerFlags* values)
 {
+    values->erase(values->mpBegin, values->mpEnd);
+    uint32_t count = 0;
+    ReadInt32(GetIOStream_s00c7_aef0(stream), (int*)&count, 1, 0);
+    for (uint32_t i = 0; i < count; ++i) {
+        uint32_t id;
+        ReadInt32(GetIOStream_s00c7_aef0(stream), (int*)&id, 1, 0);
+        stream->v1c();
+        bool value;
+        EA::IO::ReadBool8((EA::IO::IStream*)GetIOStream_s00c7_aef0(stream), &value);
+        stream->v1c();
+        PlayerFlag entry;
+        entry.mID = id;
+        entry.mbValue = value;
+        PlayerFlag* const it = FlagLowerBound(values->mpBegin, values->mpEnd, id);
+        const bool missing = it == values->mpEnd || id < it->mID;
+        if (missing)
+            values->insert(it, entry);
+        else
+            it->mbValue = value;
+    }
+    stream->v1c();
 }
 }  // namespace SP
 
@@ -5467,39 +5659,32 @@ cPlayer_00c7b790::cPlayer_00c7b790()
     mAdventuresCompleted.resize(9, 0);
 }
 
+struct WarTimer {                                            // an empire's ID and its timer
+    uint32_t  mKey;
+    uint32_t  mPad04;
+    TimerCopy mTimer;
+    __forceinline WarTimer(uint32_t key, const SP::cGonzagoTimer& timer) : mKey(key), mTimer((const TimerLocal&)timer) {}
+    __forceinline ~WarTimer() { ((SP::cGonzagoTimer*)&mTimer)->SP::cGonzagoTimer::~cGonzagoTimer(); }
+};
+
 // @ 0x00c7ba90
-namespace SP {
-void cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
+// Starts a timer for the empire that a star was taken from.
+void SP::cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
 {
-    FUN_00c7ad40(this, starRecord);
-    int enemyEmpire = *(int*)(starRecord + 0x70);
-
-    cGonzagoTimer_s00c7_b120 gonzago;
-    cSPTimer_s00c7_b120 local;
-    local.mpVftblBase = 0;
-    local.mRefCount = 0;
-    local.mElapsedLo = gonzago.mTimer.mElapsedLo;
-    local.mElapsedHi = gonzago.mTimer.mElapsedHi;
-    local.mBaseLo = gonzago.mTimer.mBaseLo;
-    local.mBaseHi = gonzago.mTimer.mBaseHi;
-    local.mbRunning = gonzago.mTimer.mbRunning;
-    local.mpFn = gonzago.mTimer.mpFn;
-    uint32_t key = (uint32_t)enemyEmpire;
-    (void)key;
-    local.Start();
-
-    uint32_t end = mTimerEnd;
-    if (end < mTimerCapEnd) {
-        mTimerEnd = end + 0x28;
-        if (end != 0) {
-            FUN_00c76f10(&key);
-        }
+    ((cPlayer_s00c7_a1f0*)this)->RemoveStarFromPlayerCaptureProgressList((cStarRecordRefView*)starRecord);
+    const uint32_t empire = *(uint32_t*)(starRecord + 0x70);
+    WarTimer entry(empire, SP::cGonzagoTimer());
+    ((SP::cSPTimer*)&entry.mTimer)->Start();
+    cTimerVector* const timers = (cTimerVector*)&mTimerBegin;
+    cTimerElem* const slot = timers->mpEnd;
+    if (slot < timers->mpCapacity) {
+        timers->mpEnd = slot + 1;
+        if (slot)
+            slot->Construct((const cTimerElem*)&entry);
     } else {
-        FUN_00c7aa40((void*)end, &key);
+        timers->Insert(slot, (const cTimerElem&)entry);
     }
 }
-
-}  // namespace SP
 
 namespace SP {
 // @ 0x00c7a6c0
@@ -5615,32 +5800,90 @@ void cPlayer_s00c7_b120::SetWarFlag20(int key, char value)
 }
 }  // namespace SP
 
-// @ 0x00c7bc50
+struct WarDataValue {                                        // SP::cSpacePlayerWarData, built and destroyed in place
+    void*      mpVtbl;
+    uint32_t   mInt04;
+    int        mEnemyEmpireID;
+    uint32_t   mInt0c;
+    TimerLocal mTimer;
+    int        mPlayerStartStars;
+    int        mEnemyStartStars;
+    int        mPlayerCaptured;
+    int        mEnemyCaptured;
+    __forceinline WarDataValue()
+        : mpVtbl(g_vtblWarData_s00c7_aef0), mEnemyEmpireID(-1), mPlayerStartStars(-1), mEnemyStartStars(-1), mPlayerCaptured(-1), mEnemyCaptured(-1) {}
+    __forceinline ~WarDataValue() { mpVtbl = g_vtblWarData_s00c7_aef0; }
+};
+struct WarDataPair {
+    uint32_t mKey;
+    uint32_t mPad04;
+    char     mValue[sizeof(WarDataValue)];
+    __forceinline WarDataPair(const uint32_t& key, const WarDataValue& value) : mKey(key) { ((cSpacePlayerWarData*)mValue)->ctor((const cSpacePlayerWarData&)value); }
+    __forceinline ~WarDataPair() { ((WarDataValue*)mValue)->~WarDataValue(); }
+};
+
+// @ 0x00c7bc50 ??AWarDataMap@SP@@QAEPAUcSpacePlayerWarData_s00c7_b120@1@PBI@Z
 namespace SP {
-cSpacePlayerWarData_s00c7_b120* cPlayer_s00c7_b120::WarDataAt(const uint32_t* key)
+cSpacePlayerWarData_s00c7_b120* WarDataMap::operator[](const uint32_t* key)
 {
-    (void)key;
-    return 0;
+    WarDataNode* node = mpRoot;
+    WarDataNode* bound = (WarDataNode*)&mpAnchorRight;
+    while (node) {
+        if (!(node->mKey < *key)) {
+            bound = node;
+            node = node->mpLeft;
+        } else {
+            node = node->mpRight;
+        }
+    }
+    Iterator found(bound);
+    if (found.mpNode == (WarDataNode*)&mpAnchorRight || *key < found.mpNode->mKey)
+    {
+        const WarDataValue value;
+        const WarDataPair entry(*key, value);
+        found = insert(found, &entry);
+    }
+    return &found.mpNode->mValue;
 }
 }  // namespace SP
+
+struct cCivData;
+cCivData* __fastcall cEmpireFindNearestCity(cEmpire*, Vec3);  // 0x00c313d0
+namespace n00bb4f30 {
+struct cStarItem;
+struct cStarManager { cStarItem* GetMatchingItem(cStarItem* item); };   // 0x00bb5ae0
+}
+namespace Ns00aeb3e0 { int __stdcall FUN_00aeb3e0(int empireID, int city, int star, int context, int event, int kind, int target, char show); }   // 0x00aeb3e0
+struct WarPosition {                                         // a position passed by value
+    float x, y, z;
+    __forceinline WarPosition(const WarPosition& p) : x(p.x), y(p.y), z(p.z) {}
+};
+struct GamePoint_00df7ce0;
+struct GameStar_00df7ce0 { const GamePoint_00df7ce0* GetPosition(); };   // folded into 0x005c65e0
+extern "C" int FUN_01021240() throw(...);                    // 0x01021240, the current star
 
 // @ 0x00c7bd40
 namespace SP {
 void cPlayer_s00c7_b120::NoteWarStartedWithPlayer(int otherPlayer)
 {
-    int enemyEmpire = *(int*)(otherPlayer + 0x84);
-    uint32_t key = (uint32_t)enemyEmpire;
-    cSpacePlayerWarData_s00c7_b120* rec = mWarData.operator[](&key);
-    rec->mEnemyEmpireID = (uint32_t)enemyEmpire;
+    const uint32_t enemyEmpire = *(uint32_t*)(otherPlayer + 0x84);
+    cSpacePlayerWarData_s00c7_b120* const rec = mWarData[&(const uint32_t&)enemyEmpire];
+    rec->mEnemyEmpireID = enemyEmpire;
     rec->mEnemyCaptured = 0;
     rec->mPlayerCaptured = 0;
-    int* stars = FUN_00c308d0((void*)otherPlayer);
+    const int* const stars = FUN_00c308d0((void*)otherPlayer);
     rec->mEnemyStartStars = (uint32_t)((stars[1] - stars[0]) >> 2);
-    void* me = SP::GetPlayerEmpire();
-    int* myStars = FUN_00c308d0(me);
+    const int* const myStars = FUN_00c308d0(SP::GetPlayerEmpire());
     rec->mPlayerStartStars = (uint32_t)((myStars[1] - myStars[0]) >> 2);
-    rec->mTimer.Restart();
-    FUN_00c77bf0(0x5763207);
+    ((SP::cSPTimer*)&rec->mTimer)->Restart();
+    ((cPlayer_s00c7_7380*)this)->HasFlagOrInsert(0x5763207);
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+        const int city = ((int (__fastcall*)(int, WarPosition))cEmpireFindNearestCity)(otherPlayer, *(const WarPosition*)((GameStar_00df7ce0*)FUN_01021240())->GetPosition());
+        cStarRecordRef_s00ce_6950* const star = (cStarRecordRef_s00ce_6950*)((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((n00bb4f30::cStarItem*)city);
+        const int speaker = *(int*)(otherPlayer + 0x84);
+        ((int (__thiscall*)(void*, int, int, int, int, int, int, int, char))Ns00aeb3e0::FUN_00aeb3e0)(
+            SP::GetCommManager(), speaker, city, (int)star->GetCommContext(), 0x95bbbbfc, 0x5663ab52, 2, 0, 1);
+    }
 }
 }  // namespace SP
 
@@ -5653,12 +5896,67 @@ void cPlayer_s00c7_b120::ResetWarDataWithPlayer(int otherPlayer)
 }
 }  // namespace SP
 
-// @ 0x00c7bea0
-namespace SP {
-void FUN_00c7bea0()
+namespace BanModeInsert {
+typedef port_00ba98b0::ItemVector Row;                       // eastl::vector of references, 0x14
+struct RowCopy { uint32_t m[5]; RowCopy(const Row& x); ~RowCopy(); };   // 0x00c76fd0 0x00ad92d0
+void FillRows(Row* first, Row* last, const Row& value);      // 0x00c7ac70
+extern "C" Row* FUN_00c79b20(Row* first, Row* last, Row* destEnd) throw(...);   // 0x00c79b20
+static __forceinline void FillNew(Row* first, uint32_t n, const Row& value)
 {
+    ((void (__cdecl*)(Row*, uint32_t, const Row&, port_00ba98b0::Tag))FUN_00c770d0)(first, n, value, port_00ba98b0::Tag());
 }
-}  // namespace SP
+static __forceinline Row* MoveRows(const Row* first, const Row* last, Row* dest)
+{
+    return (Row*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline Row* UninitCopy(Row* first, Row* last, Row* dest)
+{
+    return port_00ba98b0::uninitialized_copy_impl(port_00ba98b0::GenericIterator<const Row*>(first), port_00ba98b0::GenericIterator<const Row*>(last),
+                                                  port_00ba98b0::GenericIterator<Row*>(dest), port_00ba98b0::Tag()).operator->();
+}
+}
+
+// @ 0x00c7bea0
+void cBanModeVec::DoInsertValues(void* where, uint32_t n, const void* pValue)
+{
+    using namespace BanModeInsert;
+    Row* const position = (Row*)where;
+    const Row& value = *(const Row*)pValue;
+    if (n <= (uint32_t)((Row*)mpCap - (Row*)mpEnd)) {
+        if (n > 0) {
+            const RowCopy temp(value);
+            const uint32_t extra = (uint32_t)((Row*)mpEnd - position);
+            Row* const end = (Row*)mpEnd;
+            if (n < extra) {
+                UninitCopy(end - n, end, end);
+                mpEnd = (Row*)mpEnd + n;
+                FUN_00c79b20(position, end - n, end);
+                FillRows(position, position + n, (const Row&)temp);
+            } else {
+                FillNew(end, n - extra, (const Row&)temp);
+                mpEnd = (Row*)mpEnd + (n - extra);
+                UninitCopy(position, end, (Row*)mpEnd);
+                mpEnd = (Row*)mpEnd + extra;
+                FillRows(position, end, (const Row&)temp);
+            }
+        }
+    } else {
+        const uint32_t size = (uint32_t)((Row*)mpEnd - (Row*)mpBegin);
+        const uint32_t grown = size > 0 ? 2 * size : 1;
+        const uint32_t needed = size + n;
+        const uint32_t capacity = grown > needed ? grown : needed;
+        Row* const buffer = capacity ? (Row*)operator_new(capacity * sizeof(Row), "Simulator", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        Row* newEnd = MoveRows((Row*)mpBegin, position, buffer);
+        FillNew(newEnd, n, value);
+        newEnd += n;
+        newEnd = MoveRows(position, (Row*)mpEnd, newEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator_delete(mpBegin);
+        mpBegin = buffer;
+        mpEnd = newEnd;
+        mpCap = buffer + capacity;
+    }
+}
 
 namespace port_00c7c0c0 {
 struct InsertE20 {
@@ -5777,20 +6075,21 @@ void cPlayer_s00c7_c0c0::RemoveOwner()
     }
 }
 
+namespace BanModeInsert {
+struct RowValue : cInnerVec {
+    __forceinline RowValue() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    __forceinline ~RowValue() { dtor(); }
+};
+}
+
 // @ 0x00c7c4a0
 void cBanModeVec::resize(uint32_t n)
 {
-    uint32_t size = (uint32_t)((uint32_t)((char*)mpEnd - (char*)mpBegin) / 0x14);
-    if (size < n) {
-        cInnerVec value;
-        value.mpBegin = 0; value.mpEnd = 0; value.mpCap = 0;
-        FUN_00c7bea0(mpEnd, n - size, &value);
-        value.dtor();
-        return;
-    }
-    FUN_00c7be50((char*)mpBegin + n * 0x14, mpEnd);
+    if (n > (uint32_t)((BanModeInsert::Row*)mpEnd - (BanModeInsert::Row*)mpBegin))
+        DoInsertValues(mpEnd, n - (uint32_t)((BanModeInsert::Row*)mpEnd - (BanModeInsert::Row*)mpBegin), &(const BanModeInsert::RowValue&)BanModeInsert::RowValue());
+    else
+        erase((BanModeInsert::Row*)mpBegin + n, mpEnd);
 }
-
 
 // ---- 0x00c7c530 helpers
 extern "C" char g_13ebb38[];

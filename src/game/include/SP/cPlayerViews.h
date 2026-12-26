@@ -335,7 +335,7 @@ struct cSPTimer_s00c7_b120 {
     uint32_t mBaseLo;                               // 0x10
     uint32_t mBaseHi;                               // 0x14
     bool     mbRunning;                             // 0x18
-    uint32_t pad_19[3];                             // 0x19..0x1c
+    uint8_t  pad_19[3];                             // 0x19..0x1c
     void*    mpFn;                                  // 0x1c
     void Start();                                   // 0x00BC30F0
     void Restart();                                 // 0x00BC3130
@@ -385,7 +385,14 @@ struct WarDataMap {
     WarDataNode* mpAnchorLeft;                      // 0x08
     WarDataNode* mpRoot;                            // 0x0c
     cSpacePlayerWarData_s00c7_b120* __thiscall operator[](const uint32_t* key); // 0x00C7BC50
-    void __thiscall DoInsertValue(WarDataNode** pOut, WarDataNode* pHint, const void* pPair, bool bForceLeft); // 0x00C7ABA0
+    struct Iterator {
+        WarDataNode* mpNode;
+        __forceinline Iterator(WarDataNode* p) : mpNode(p) {}
+        __forceinline Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    };
+    struct UniqueTag {};
+    Iterator DoInsertValue(Iterator hint, const void* pPair, UniqueTag tag);    // 0x00C7ABA0
+    __forceinline Iterator insert(Iterator hint, const void* pPair) { return DoInsertValue(hint, pPair, UniqueTag()); }
 };
 }
 namespace SP {
@@ -420,7 +427,6 @@ public:
     bool GetWarFlag8(uint32_t key);                         // 0x00C7A7D0
     bool GetWarFlag10(uint32_t key);                        // 0x00C7A830
     bool GetWarFlag20(uint32_t key);                        // 0x00C7A890
-    cSpacePlayerWarData_s00c7_b120* WarDataAt(const uint32_t* key);    // 0x00C7BC50
 };
 }
 

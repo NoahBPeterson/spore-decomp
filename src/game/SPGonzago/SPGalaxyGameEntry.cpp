@@ -2960,6 +2960,14 @@ struct Record {                       // 0xc0-byte layout record (GalaxyUI + 0x8
     char       pad2[0xc0 - 0x2c];
 
     bool FUN_00deed00(uint32_t key);
+    __forceinline uint32_t GetButton(int state)               // the button of one of the screen's steps, or 0
+    {
+        struct { HashPair* mpNode; void* mpBucket; } it;
+        mHash.find_(&it, &state);
+        if (it.mpNode != mHash.End())
+            return it.mpNode->value;
+        return 0;
+    }
 };
 struct RBNode_s00de_e450 {
     char      pad_00[0x10];
@@ -3163,8 +3171,9 @@ public:
 namespace SP {
 class cGalaxyGameEntryUIStateMachine_s00df_0280 {
 public:
-    void ShowPanel();  // 0x00df0280 (SP::cGalaxyGameEntryUIStateMachine::ShowPanel)
+    void ShowPanel(uint32_t panel);  // 0x00df0280 (SP::cGalaxyGameEntryUIStateMachine::ShowPanel)
     __declspec(noinline) void SetCurrentState(int32_t state);  // 0x00df0670 (SP::cGalaxyGameEntryUIStateMachine::SetCurrentState)
+    void OnAssetRemoved(const Key& key);  // 0x00df0830
     void FUN_00df0980();  // 0x00df0980 (SP::cGalaxyGameEntryUIStateMachine::FUN_00df0980)
     bool FUN_00df09a0(uint32_t messageID, void* pMessage);  // 0x00df09a0
 
@@ -7933,6 +7942,7 @@ struct hash_iterator {
     hash_node_s00df_47b0* mpNode;
     hash_node_s00df_47b0** mpBucket;
     hash_iterator(hash_node_s00df_47b0** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    hash_iterator(hash_node_s00df_47b0* pNode, hash_node_s00df_47b0** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
     hash_iterator(const hash_iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
     pair_s00df_47b0<const string16_s00df_47b0, uint32_t>* operator->() const { return &mpNode->mValue; }
     bool operator!=(const hash_iterator& x) const { return mpNode != x.mpNode; }
@@ -7953,6 +7963,7 @@ struct hash_map_string16_uint {
     struct insert_return_type {
         hash_iterator first;
         bool second;
+        insert_return_type(hash_node_s00df_47b0* pNode, hash_node_s00df_47b0** pBucket, bool b) : first(pNode, pBucket), second(b) {}
     };
 
     uint32_t mEmptyBases;   // the empty hash/equal functor bases occupy 4 bytes under MSVC
@@ -7989,6 +8000,7 @@ struct hash_map_string16_uint {
     hash_iterator end() { return hash_iterator(mpBucketArray + mnBucketCount); }
     hash_iterator find(const string16_s00df_47b0& k);                                     // 0x00def5f0
     insert_return_type DoInsertValue(const value_type& value, true_type);     // 0x00df0ad0
+    void DoRehash(uint32_t nBuckets);                                         // 0x00deec30
     insert_return_type insert(const value_type& value) { return DoInsertValue(value, true_type()); }
 };
 }
@@ -8496,11 +8508,12 @@ virtual void v4c();
 virtual void v50();
 virtual void v54();
 virtual void v58();
-virtual void v5c();
-virtual void v60();
+    virtual void v5c(int);                                 // 0x5c
+    virtual void v60(int, int);                            // 0x60
 virtual void v64();
     virtual void UpdateRollover();                         // 0x68
 
+    void SetGameToEnter();                                 // 0x00df85e0
     void ClearGames();                                     // 0x00df9510
     void BuildGames();                                     // 0x00df9230
     __declspec(noinline) void ResetGames();                                     // 0x00df95d0
@@ -15635,13 +15648,20 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_00def7c0()
 }
 }  // namespace SP
 
+struct cNavigationArea {
+    float mLeft, mTop, mRight, mBottom;
+    __forceinline cNavigationArea(const cNavigationArea& a) : mLeft(a.mLeft), mTop(a.mTop), mRight(a.mRight), mBottom(a.mBottom) {}
+};
 struct cNavigationWindow {
     virtual void v00(); virtual void v04(); virtual void v08();
     virtual struct cNavigationText* AsInterface(unsigned id);                              // +0x0c
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
     virtual unsigned GetFlags();                                                           // +0x2c
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v30(); virtual void v34();
+    virtual const cNavigationArea& GetArea();                                              // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
+    virtual void SetArea(const cNavigationArea& area);                                     // +0x6c
     virtual void v70(); virtual void v74(); virtual void v78();
     virtual void SetFlag(int flag, bool value);                                            // +0x7c
     bool IsChecked() { return (GetFlags() >> 2) & 1; }
@@ -15652,6 +15672,8 @@ struct cNavigationText {                                                        
     virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual int GetLength();                                                               // +0x50
+    virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void SetText(const wchar_t* text, int flags);                                  // +0x60
 };
 struct cNavigationAppSystem {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -16031,26 +16053,241 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FillComboBoxes()
 }
 }  // namespace SP
 
+struct SpecialityGame {                                      // the game being set up
+    uint8_t mPad00[0x4c];
+    Key     mCreature;                                       // +0x4c
+    uint8_t mPad58[0x64 - 0x58];
+    Key     mVehicle;                                        // +0x64
+    Key     mBuilding;                                       // +0x70
+    uint8_t mPad7c[0x90 - 0x7c];
+    int     mSpeciality;                                     // +0x90
+    uint8_t mPad94[0xa4 - 0x94];
+    int     mStage;                                          // +0xa4
+    int     mType;                                           // +0xa8, 6 is none
+    uint8_t mPadac[4];
+    void*   mpPlanet;                                        // +0xb0
+};
+struct SpecialityStage {                                     // 0xc0 each
+    uint8_t  mPad00[0x8c];
+    uint32_t mSummaryKey;                                    // +0x8c
+    uint8_t  mPad90[0xc0 - 0x90];
+};
+struct SpecialityScreen {                                    // cGalaxyGameEntryUIStateMachine
+    uint8_t         mPad00[0x74];
+    int             mState;                                  // +0x74
+    uint8_t         mPad78[0x84 - 0x78];
+    SpecialityStage mStages[7];                              // +0x84
+    uint8_t         mPad5c4[0x5ec - 0x5c4];
+    uint32_t        mPanel;                                  // +0x5ec
+    uint8_t         mPad5f0[0x628 - 0x5f0];
+    SpecialityGame* mpGame;                                  // +0x628
+    __forceinline uint32_t GetButton()                       // the button of the step the screen is at, or 0
+    {
+        if (mpGame) {
+            const int type = mpGame->mType;
+            if (type != 6) {
+                Record* const stage = (Record*)&mStages[type];
+                return stage->GetButton(mState);
+            }
+        }
+        return 0;
+    }
+};
+
 // @ 0x00df0190
+// Shows what the chosen speciality does.
 namespace SP {
 void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::UpdateSpecialitySummaryText()
 {
+    SpecialityScreen* const self = (SpecialityScreen*)this;
+    cString text;
+    switch (self->mpGame->mSpeciality) {
+    case 0:
+        text = cString(0x2b7a0311, 0x5b08730, 0);
+        break;
+    case 1:
+        text = cString(0x2b7a0311, 0x5b08732, 0);
+        break;
+    case 2:
+        text = cString(0x2b7a0311, 0x5b08731, 0);
+        break;
+    }
+    if (self->mpGame && self->mpGame->mType != 6) {
+        SpecialityStage* const stage = &self->mStages[self->mpGame->mType];
+        SetStateSummaryText(7, stage->mSummaryKey, text.c_str());
+    }
 }
 }  // namespace SP
 
 // @ 0x00df0280
-void __thiscall SP::cGalaxyGameEntryUIStateMachine_s00df_0280::ShowPanel()
+// Shows one of the screen's panels in place of the others, and fills it in.
+void __thiscall SP::cGalaxyGameEntryUIStateMachine_s00df_0280::ShowPanel(uint32_t panel)
 {
+    cNavigationScreen* const self = (cNavigationScreen*)this;
+    SpecialityScreen* const screen = (SpecialityScreen*)this;
+    screen->mPanel = panel;
+    cSPUILayout* const layout = (cSPUILayout*)self->mLayout;
+    for (uint32_t i = 0; i < 11; ++i) {
+        if (((cNavigationWindow*)layout->FindWindowByID(gWindowIdTable[i], 1)))
+            ((cNavigationWindow*)layout->FindWindowByID(gWindowIdTable[i], 1))->SetFlag(1, false);
+    }
+    self->Window(0x5812792)->SetFlag(1, true);
+    if (panel == 0x5385d73) {
+        self->Window(0x5944300)->SetFlag(1, false);
+        self->Window(0x5944089)->SetFlag(1, false);
+    } else {
+        self->Window(0x5944300)->SetFlag(1, true);
+    }
+    if (panel != 0x66108e1) {
+        cNavigationWindow* const window = self->Window(0x669f710);
+        if (window)
+            window->SetFlag(1, false);
+    }
+    switch (panel) {
+    case 0x5385d5b:
+        if (screen->mpGame->mpPlanet == 0) {
+            ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)this)->PopulateContextMenu();
+            cString text(0x2b7a0311, 0x5b08761, 0);
+            ((cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(6, 0x5b08741, text.c_str());
+        }
+        break;
+    case 0x5385dc7:
+        ((cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->UpdateSpecialitySummaryText();
+        break;
+    case 0x5385e09: {
+        cNavigationWindow* const window = self->Window(0x5400fa5);
+        if (window) {
+            cNavigationText* const text = window->AsInterface(0xcf428691);
+            if (text)
+                text->SetText(self->mpGame->mName.c_str(), 0);
+        }
+        ((cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(4, 0x5b08740, self->mpGame->mName.c_str());
+        break;
+    }
+    case 0x5385d73:
+    case 0x5942b08:
+        ((::cGalaxyGameEntryUIStateMachine*)this)->ResetButtons();
+        break;
+    case 0x6775b6a:
+        ((cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->FUN_00decd10(screen->mpGame->mStage);
+        break;
+    case 0x66108e1:
+        ((cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ShowAssetButtonsForLevel(screen->mpGame->mStage);
+        ((cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->FUN_00decd10(screen->mpGame->mStage);
+        break;
+    case 0x5945038:
+        ((cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ShowAssetButtonsForLevel(screen->mpGame->mStage);
+        break;
+    }
+    cNavigationWindow* const from = self->Window(0x5385d73);
+    cNavigationWindow* const to = self->Window(panel);
+    if (from != to) {
+        const cNavigationArea area(from->GetArea());
+        to->SetArea(area);
+    }
+    self->Window(panel)->SetFlag(1, true);
+    ((cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->HighlightPanelButton(screen->GetButton());
 }
 
 // @ 0x00df0670
+// Goes to a step of setting up a game.
 void __thiscall SP::cGalaxyGameEntryUIStateMachine_s00df_0280::SetCurrentState(int32_t state)
 {
+    cNavigationScreen* const self = (cNavigationScreen*)this;
+    if (state == self->mState)
+        return;
+    self->mState = state;
+    if (self->Window(0x5b1ba99))
+        self->Window(0x5b1ba99)->SetFlag(1, true);
+    switch (self->mState) {
+    case 0:
+        ((cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->SetupStartState();
+        ((::cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0);
+        break;
+    case 1:
+        ShowPanel(0x5385d73);
+        ((::cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0);
+        if (self->Window(0x5b1ba99))
+            self->Window(0x5b1ba99)->SetFlag(1, false);
+        break;
+    case 2:
+        ShowPanel(0x6775b6a);
+        break;
+    case 3:
+        ShowPanel(0x66108e1);
+        break;
+    case 5:
+        ShowPanel(0x6148f13);
+        ((cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->FillComboBoxes();
+        break;
+    case 6:
+        ShowPanel(0x5385d5b);
+        break;
+    case 7:
+        ShowPanel(0x5385dc7);
+        ((cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->UpdateSpecialitySummaryText();
+        break;
+    case 8:
+    case 9:
+        ShowPanel(0x5945038);
+        break;
+    case 10:
+        ShowPanel(0x7d258bb);
+        break;
+    case 4:
+        ShowPanel(0x5385e09);
+        break;
+    case 11:
+        ShowPanel(0x5946370);
+        break;
+    case 12:
+        if (cInterfaceState* const camera = (cInterfaceState*)g_pGalaxyGameEntryUI->mpCamera)
+            camera->PushMatrix((const cSPVector3*)((char*)self->mpGame + 0x80));
+        break;
+    }
+    if (self->Window(0x5384881))
+        ((cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->UpdateNavigationControls();
 }
 
+struct DeclareParam;
+extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw(...);   // 0x004eb930
+static __forceinline bool operator==(const Key& a, const Key& b) { return a.mnA == b.mnA && a.mnB == b.mnB && a.mnC == b.mnC; }
+static __forceinline bool SameKey(const Key& a, const Key& b) { return FUN_004eb930((const DeclareParam&)a, (const DeclareParam&)b); }
+static __forceinline Key NoAsset() { Key key; key.mnA = 0; key.mnB = 0; key.mnC = 0; return key; }
+
 // @ 0x00df0830
-void __cdecl FUN_00df0830()
+// Forgets an asset of the game when it is deleted, and goes back to the step that picks it.
+void SP::cGalaxyGameEntryUIStateMachine_s00df_0280::OnAssetRemoved(const Key& key)
 {
+    SpecialityScreen* const self = (SpecialityScreen*)this;
+    SpecialityGame* game;
+    if (self->mState && (game = self->mpGame) != 0) {
+        Record* const stage = (Record*)&self->mStages[self->mpGame->mStage];
+        cGalaxyGameEntryUIStateMachine_s00de_c7c0* const buttons = (cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this;
+        if (self->mpGame->mCreature == key) {
+            game->mCreature = NoAsset();
+            buttons->ResetAssetButtons(false, true, false);
+            if (stage->FUN_00deed00(2))
+                SetCurrentState(2);
+            else if (stage->FUN_00deed00(3))
+                SetCurrentState(3);
+        } else if (game->mVehicle == key) {
+            game->mVehicle = NoAsset();
+            buttons->ResetAssetButtons(false, false, true);
+            if (stage->FUN_00deed00(8))
+                SetCurrentState(8);
+            else if (stage->FUN_00deed00(9))
+                SetCurrentState(9);
+        } else if (SameKey(game->mBuilding, key)) {
+            game->mBuilding = NoAsset();
+            buttons->ResetAssetButtons(true, false, false);
+            if (stage->FUN_00deed00(8))
+                SetCurrentState(8);
+            else if (stage->FUN_00deed00(9))
+                SetCurrentState(9);
+        }
+        ((cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->UpdateNavigationControls();
+    }
 }
 
 // @ 0x00df0980
@@ -16123,9 +16360,47 @@ void __thiscall cGalaxyGameEntryMode::FUN_00df0a40(uint32_t arg)
     ((cGalaxyGameEntryMode_s00de_d5a0*)this)->RefreshNotifyAttackToggle();
 }
 
-// @ 0x00df0ad0
-void __cdecl FUN_00df0ad0()
+struct PairPos { PairPos(const PairPos& x); };                // 0x009337f0
+struct RehashAnswer { bool mbRehash; uint32_t mnBuckets; };
+static __forceinline uint32_t HashText(const wchar_t* p)
 {
+    uint32_t hash = 0x811c9dc5;
+    uint32_t c;
+    while ((c = (uint16_t)*p++) != 0)
+        hash = (hash * 0x1000193) ^ c;
+    return hash;
+}
+
+// @ 0x00df0ad0
+eastl::hash_map_string16_uint::insert_return_type eastl::hash_map_string16_uint::DoInsertValue(const value_type& value, true_type)
+{
+    const uint32_t hash = HashText((const wchar_t*)value.first.mpBegin);
+    const uint32_t count = mnBucketCount;
+    uint32_t bucket = hash % count;
+    __assume(bucket < count);
+    hash_node_s00df_47b0** const slot = &mpBucketArray[bucket];
+    hash_node_s00df_47b0* node = *slot;
+    while (node && !((bool (__cdecl*)(const value_type&, hash_node_s00df_47b0*))Locale_MakeLocaleAvailable)(value, node))
+        node = node->mpNext;
+    if (!node) {
+        RehashAnswer answer;
+        const uint32_t elements = mnElementCount;
+        __assume(elements != 0xffffffff);
+        ((PoolRehashPolicy*)&mRehashPolicy)->GetRehashRequired((unsigned char*)&answer, mnBucketCount, elements, 1);
+        hash_node_s00df_47b0* const added = (hash_node_s00df_47b0*)::operator new(sizeof(hash_node_s00df_47b0), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        if (added)
+            new ((void*)added) PairPos((const PairPos&)value);
+        added->mpNext = 0;
+        if (answer.mbRehash) {
+            bucket = hash % answer.mnBuckets;
+            DoRehash(answer.mnBuckets);
+        }
+        added->mpNext = mpBucketArray[bucket];
+        mpBucketArray[bucket] = added;
+        ++mnElementCount;
+        return insert_return_type(added, mpBucketArray + bucket, true);
+    }
+    return insert_return_type(node, slot, false);
 }
 
 struct __declspec(novtable) GalaxyFlowBase_00df0c00 { virtual int OnState(); };
@@ -18607,9 +18882,47 @@ void __cdecl SetupRolloverStarEffects()
 {
 }
 
-// @ 0x00df85e0
-void __cdecl SetGameToEnter()
+static __forceinline void DestroyEffects(EffectRef* first, EffectRef* last)
 {
+    while (first < last) {
+        first->~AutoRefCount_s00df_8730();
+        ++first;
+    }
+}
+struct EffectList {                                          // eastl::vector of effect references
+    EffectRef* mpBegin;
+    EffectRef* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    EffectRef& operator[](uint32_t i) const { return mpBegin[i]; }
+    EffectRef* erase(EffectRef* first, EffectRef* last)
+    {
+        EffectRef* const position = CopyPtrs_0042f530(last, mpEnd, first);
+        DestroyEffects(position, mpEnd);
+        const int removed = (int)(last - first);
+        mpEnd -= removed;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+static __forceinline EffectList& ShownEffects() { return (EffectList&)g_pGalaxyGameEntryUI->mWindows; }
+
+// @ 0x00df85e0
+// Drops the highlighted game: its effects, its window's effects and the timer.
+void cGalaxyGameEntryScreen_s00df_8730::SetGameToEnter()
+{
+    int none = 0;
+    MessageServer_s00de_b840()->Send(0x80d7451, &none, 0);
+    v5c(0);
+    v60(0, 1);
+    for (uint32_t i = 0; i < ShownEffects().size(); ++i)
+        ShownEffects()[i]->Stop(1);
+    ((EffectPtrVector&)ShownEffects()).DoFree((IRefObj**)ShownEffects().mpBegin, (IRefObj**)ShownEffects().mpEnd);
+    mHighlightIndex = -1;
+    EffectList& highlights = (EffectList&)mHighlightEffects;
+    for (uint32_t i = 0; i < highlights.size(); ++i)
+        highlights[i]->Stop(1);
+    highlights.clear();
+    mHighlightTimer.Stop();
 }
 
 struct LimitStopwatch_s00df8730 : Stopwatch_s00df_8730 {
