@@ -14,3 +14,4 @@
 ../src/game/UTFSpore_Win32/manager1.cpp  ?CancelManualDialup@Manager@@QAE_NXZ  0094c9d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager1.cpp  ?CloseManualDialup@Manager@Sockets@EA@@UAE_NXZ  0094cac0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager1.cpp  ??0Manager@Sockets@EA@@QAE@XZ  0094c260  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/manager1.cpp  ?GetDialupEntries@Manager@Sockets@EA@@UAE_NQAY0CA@DAAI@Z  0094cc00  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/FileHandler.cpp  ?StripLeadingDotComponents@@YAXPAUWStr@@@Z  008fcbd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/FileHandler.cpp  ?ProcessRequest@FileHandler@@QAE_NPAUFileReq@@H@Z  008fce50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

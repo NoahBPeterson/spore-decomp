@@ -515,9 +515,14 @@ struct TextureInfoArray {
     TextureInfo**  mpPoolBegin;            // +0x10
     TextureInfo*   mBuffer[3];             // +0x14
 
-    void DoInsertValue(TextureInfo** position, TextureInfo* const& value); // 0x00899480
+    // noalias: value refers to a local of the caller, which other calls do not change.
+    __declspec(noalias) void DoInsertValue(TextureInfo** position, TextureInfo* const& value); // 0x00899480
 
-    void push_back(TextureInfo* value)
+    TextureInfo** begin() { return mpBegin; }
+    TextureInfo** end() { return mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+
+    void push_back(TextureInfo* const& value)
     {
         if(mpEnd < mpCapacity)
             ::new((void*)mpEnd++) TextureInfo*(value);
@@ -538,7 +543,12 @@ public:
     virtual void v01() = 0; virtual void v02() = 0; virtual void v03() = 0; virtual void v04() = 0;
     virtual void v05() = 0; virtual void v06() = 0; virtual void v07() = 0;
     virtual unsigned CreateTexture(TextureInfo* pTextureInfo) = 0;      // slot 8 (+0x20)
-    virtual bool ClearTextureInternal(TextureInfo* pTextureInfo) = 0; // slot 9 (+0x24)
+    virtual bool DestroyTexture(TextureInfo* pTextureInfo) = 0;       // slot 9 (+0x24)
+    virtual void v10() = 0; virtual void v11() = 0; virtual void v12() = 0; virtual void v13() = 0;
+    virtual void v14() = 0; virtual void v15() = 0; virtual void v16() = 0; virtual void v17() = 0;
+    virtual void v18() = 0; virtual void v19() = 0; virtual void v20() = 0; virtual void v21() = 0;
+    virtual void v22() = 0;
+    virtual bool ClearTextureInternal(TextureInfo* pTextureInfo) = 0; // slot 23 (+0x5c)
 
     int Shutdown();                                                // 0x0088b000
     TextureInfo* AddTextureInfo(TextureInfo* pTextureInfo, bool bInitialized); // 0x0088b250
@@ -572,7 +582,7 @@ int RT::GlyphCache::Shutdown()
         for (unsigned i = 0; i < (unsigned)(mTextureInfoArray.mpEnd - mTextureInfoArray.mpBegin); ++i)
         {
             TextureInfo* pTextureInfo = mTextureInfoArray.mpBegin[i];
-            ClearTextureInternal(pTextureInfo);
+            DestroyTexture(pTextureInfo);
             pTextureInfo->Release();
         }
         TextureInfo** pEnd = mTextureInfoArray.mpEnd;
@@ -697,7 +707,7 @@ bool GlyphCache_0088b100::Add(unsigned keyId, unsigned short keyFlags, unsigned 
 }
 
 // ---------------------------------------------------------------------------
-// 0x0088b250: RT::GlyphCache::AddTextureInfo (nonmatching; retail layout,
+// 0x0088b250: RT::GlyphCache::AddTextureInfo (retail layout,
 // thread-safe build).  Uses the shared RT types above.
 // ---------------------------------------------------------------------------
 namespace RT {
@@ -708,6 +718,15 @@ namespace RT {
         AutoFutex(unsigned char* p) : mpFutex(p) { EnterCriticalSection(mpFutex); }
         ~AutoFutex() { LeaveCriticalSection(mpFutex); }
     };
+
+    // eastl::find
+    template <typename InputIterator, typename T>
+    inline InputIterator find(InputIterator first, InputIterator last, const T& value)
+    {
+        while((first != last) && !(*first == value))
+            ++first;
+        return first;
+    }
 }
 
 // @ 0x0088b250
@@ -716,12 +735,10 @@ RT::TextureInfo* RT::GlyphCache::AddTextureInfo(RT::TextureInfo* pTextureInfo, b
     AutoFutex autoMutex(mMutex);
 
     // If already present then just return OK.
-    TextureInfo** found = mTextureInfoArray.mpBegin;
-    for (; found != mTextureInfoArray.mpEnd && *found != pTextureInfo; ++found) {}
-    if (found != mTextureInfoArray.mpEnd)
+    if(find(mTextureInfoArray.begin(), mTextureInfoArray.end(), pTextureInfo) != mTextureInfoArray.end())
         return pTextureInfo;
 
-    if((unsigned)(mTextureInfoArray.mpEnd - mTextureInfoArray.mpBegin) < mnTextureInfoCountMax)
+    if(mTextureInfoArray.size() < mnTextureInfoCountMax)
     {
         if(pTextureInfo)
             pTextureInfo->AddRef();

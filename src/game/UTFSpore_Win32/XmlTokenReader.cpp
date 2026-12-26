@@ -141,9 +141,9 @@ struct BasicString16 {
 
     BasicString16()
     {
-        mpBegin = mBuf;
         mpPoolBegin = mBuf;
         mpEnd = mBuf;
+        mpBegin = mBuf;
         mpCapacity = mBuf + 256;
         mBuf[0] = 0;
     }
@@ -613,13 +613,18 @@ bool EA::XML::ReadToken(EA::IO::IStream* pStream, TokenNode** ppOut, TokenIOCont
     TokenNode* n;
     switch (type) {
     case 1:
+        n = new (alloc->Allocate(0x20)) TokenNode(type);
+        break;
     case 6:
         n = new (alloc->Allocate(0x20)) TokenNode(type);
         break;
+    case 0:
     case 2:
     case 3:
-    case 4:
     case 5:
+        n = new (alloc->Allocate(0x18)) TokenNode(type);
+        break;
+    case 4:
         n = new (alloc->Allocate(0x18)) TokenNode(type);
         break;
     default:
@@ -641,9 +646,9 @@ bool EA::XML::ReadToken(EA::IO::IStream* pStream, TokenNode** ppOut, TokenIOCont
         break;
     case 1: {
         EA::IO::ReadInt32(pStream, &n->mnCount, 1, 0);
-        int cnt = n->mnCount;
-        n->mpAttrs = (wchar_t**)alloc->Allocate((unsigned)(cnt * 2 * 4));
-        for (int i = 0; i < cnt * 2; ++i) {
+        const int cnt = n->mnCount * 2;
+        n->mpAttrs = (wchar_t**)alloc->Allocate(cnt * sizeof(wchar_t*));
+        for (int i = 0; i < cnt; ++i) {
             ReadString(pStream, &str, ctx);
             n->mpAttrs[i] = DuplicateTokenString(str.mpBegin, ctx);
         }

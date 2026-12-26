@@ -340,6 +340,7 @@ struct RectT_s008e_8af0 {
     }
     T Width() const { return mRight - mLeft; }
     T Height() const { return mBottom - mTop; }
+    void Offset(T x, T y) { mLeft += x; mTop += y; mRight += x; mBottom += y; }
     // smallest rect holding both a and b
     void SetUnion(const RectT_s008e_8af0& a, const RectT_s008e_8af0& b)
     {
@@ -1499,39 +1500,20 @@ void Block_s008e_8080::Measure(SizingContext& sc, Style::StyleState_s008e_8080& 
 }
 }}}  // namespace EA::XHTML::Layout
 
-// @ 0x008e8870
 namespace EA { namespace XHTML { namespace Layout {
+// true when the point lies inside the rectangle (right and bottom edges excluded)
+inline bool ContainsPoint(const RectT_s008e_8af0<float>& rect, const float& x, const float& y)
+{
+    return x >= rect.mLeft && y >= rect.mTop && x < rect.mRight && y < rect.mBottom;
+}
+
+// @ 0x008e8870
 bool Block_s008e_8080::Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry)
 {
     PickBox rect;
 
     switch (mPlacement)
     {
-    case 1:
-        if (ctx.mX538 >= mPickRect.mLeft && ctx.mY53c >= mPickRect.mTop &&
-            ctx.mX538 < mPickRect.mRight && ctx.mY53c < mPickRect.mBottom)
-        {
-            PickingContext_s008e_8080 tmp(ctx);
-            if (PickContent(tmp, pEntry))
-                return true;
-        }
-        GetPickBox(&rect);
-        ctx.SetContextRect((FloatEntry*)this, (const RectT_s008e_8af0<float>*)&rect);
-        break;
-    case 2:
-    case 3:
-    {
-        if (ctx.FlushAll(pEntry))
-            return true;
-        rect.mLeft = ctx.mBoundsRect.mLeft;
-        rect.mTop = ctx.mBoundsRect.mTop;
-        rect.mRight = ctx.mBoundsRect.mRight;
-        rect.mBottom = ctx.mBoundsRect.mBottom;
-        if (PickContent(ctx, pEntry))
-            return true;
-        ctx.SetContextRect(&rect.mLeft);
-        break;
-    }
     case 4:
     {
         if (ctx.Flush(pEntry))
@@ -1551,14 +1533,38 @@ bool Block_s008e_8080::Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080
             return true;
         break;
     }
+    case 2:
+    case 3:
+    {
+        if (ctx.FlushAll(pEntry))
+            return true;
+        rect.mLeft = ctx.mBoundsRect.mLeft;
+        rect.mTop = ctx.mBoundsRect.mTop;
+        rect.mRight = ctx.mBoundsRect.mRight;
+        rect.mBottom = ctx.mBoundsRect.mBottom;
+        if (PickContent(ctx, pEntry))
+            return true;
+        ctx.SetContextRect(&rect.mLeft);
+        break;
+    }
+    case 1:
+        if (ctx.mX538 >= mPickRect.mLeft && ctx.mY53c >= mPickRect.mTop &&
+            ctx.mX538 < mPickRect.mRight && ctx.mY53c < mPickRect.mBottom)
+        {
+            PickingContext_s008e_8080 tmp(ctx);
+            if (PickContent(tmp, pEntry))
+                return true;
+        }
+        GetPickBox(&rect);
+        ctx.SetContextRect((FloatEntry*)this, (const RectT_s008e_8af0<float>*)&rect);
+        break;
     default:
         break;
     }
 
-    if (ctx.mX530 >= ctx.mBoundsRect.mLeft + mContentRect.mLeft &&
-        ctx.mY534 >= ctx.mBoundsRect.mTop + mContentRect.mTop &&
-        ctx.mX530 < ctx.mBoundsRect.mLeft + mContentRect.mRight &&
-        ctx.mY534 < ctx.mBoundsRect.mTop + mContentRect.mBottom)
+    RectT_s008e_8af0<float> content(mContentRect);
+    content.Offset(ctx.mBoundsRect.mLeft, ctx.mBoundsRect.mTop);
+    if (ContainsPoint(content, ctx.mX530, ctx.mY534))
     {
         rect.mLeft = ctx.mX538 - mContentRect.mLeft;
         rect.mTop = ctx.mY53c - mContentRect.mTop;

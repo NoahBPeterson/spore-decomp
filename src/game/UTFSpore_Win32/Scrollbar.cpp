@@ -6,6 +6,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
+#include "EA/UTFWinControls/IWinScrollbar.h"
 #include "EA/Stopwatch.h"
 #include "EA/UTFWin/RenderContext.h"
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
@@ -217,7 +218,7 @@ struct XWinMgr {                                  // window manager held at WinS
     virtual void wm4c();
     virtual void wm50();
     virtual void* GetMouseCapture(int which);     // +0x54
-    virtual void wm58();
+    virtual void SetMouseCapture(int which, struct ScrollbarSecondaryCalls* w);       // +0x58
     virtual void ReleaseMouseCapture(int which, struct ScrollbarSecondaryCalls* w);   // +0x5c
 };
 }
@@ -644,40 +645,44 @@ void EA::UTFWinControls::IWinScrollbar_s0098_0760::SetPageOverlap(int v)
 bool EA::UTFWinControls::WinScrollbar_s0098_0760::OnMouseDown(float x, float y, int a3, int button)
 {
     (void)a3;
-    if (button != 8) return false;
-    VSLOT(void(__thiscall*)(void*, int), this, 0x90)(this, 0);
-    char c = VSLOT(char(__thiscall*)(void*, float, float), this, 0xa0)(this, x, y);
-    sb.selComp = (uint8_t)c;
-    if (c == -1) return true;
-    void* mgr = winMgr;
-    void* iwv = (char*)this + 4;
-    if (VSLOT(void*(__thiscall*)(void*, int), mgr, 0x54)(mgr, 1) != iwv)
-        VSLOT(void(__thiscall*)(void*, int, void*), mgr, 0x58)(mgr, 1, iwv);
-    switch (sb.selComp) {
-    case 1:
-        if (!(sb.flags & 1))
-            VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.arrowDelta, 1);
-        break;
-    case 2:
-        VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.pageDelta, 1);
-        break;
-    case 3:
-        if (sb.orientation == 1)
-            sb.thumbOffset = (x - sb.compArea[4][0]) + sb.compArea[6][0];
-        else
-            sb.thumbOffset = (y - sb.compArea[4][1]) + sb.compArea[6][1];
-        break;
-    case 5:
-        VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.pageDelta, 1);
-        break;
-    case 6:
-        if (!(sb.flags & 1))
-            VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.arrowDelta, 1);
-        break;
+    if (button == 8) {
+        SetRefreshFlag(0);
+        sb.selComp = HitTestComponent(x, y);
+        if (sb.selComp != 0xff) {
+            ScrollbarSecondaryCalls* window = this;
+            if (((XWinMgr*)winMgr)->GetMouseCapture(1) != window)
+                ((XWinMgr*)winMgr)->SetMouseCapture(1, window);
+            switch (sb.selComp) {
+            case 1:
+                if (!(sb.flags & 1))
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current - sb.arrowDelta, true);
+                SetRefreshFlag(1);
+                break;
+            case 2:
+                reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current - sb.pageDelta, true);
+                SetRefreshFlag(1);
+                break;
+            case 6:
+                if (!(sb.flags & 1))
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current + sb.arrowDelta, true);
+                SetRefreshFlag(1);
+                break;
+            case 5:
+                reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current + sb.pageDelta, true);
+                SetRefreshFlag(1);
+                break;
+            case 3:
+                if (sb.orientation == 1)
+                    sb.thumbOffset = (x - sb.compArea[3][0]) + sb.compArea[4][0];
+                else
+                    sb.thumbOffset = (y - sb.compArea[3][1]) + sb.compArea[4][1];
+                break;
+            }
+            ((ScrollbarWindowInvalidation*)window)->Invalidate();
+        }
+        return true;
     }
-    VSLOT(void(__thiscall*)(void*, int), this, 0x90)(this, 1);
-    VSLOT(void(__thiscall*)(void*), (char*)this + 4, 0x90)((char*)this + 4);
-    return true;
+    return false;
 }
 
 // @ 0x00981430
@@ -710,45 +715,53 @@ bool EA::UTFWinControls::WinScrollbar_s0098_0760::OnFocusChange(int state, void*
     return true;
 }
 
+static inline float ElapsedTimeFloat(const EA::Stopwatch& timer)
+{
+    return static_cast<float>(timer.GetElapsedTimeCycles()) * timer.mfStopwatchCyclesToUnitsCoefficient;
+}
+
 // @ 0x00981500
 bool EA::UTFWinControls::WinScrollbar_s0098_0760::OnTick()
 {
     VSLOT(void(__thiscall*)(void*), this, 0x98)(this);
-    int64_t* tstamp = (int64_t*)((char*)this + 0x248);
-    if (*tstamp == 0) return true;
-    if ((sb.flags & 1) && (sb.selComp == 1 || sb.selComp == 6)) {
-        int64_t e = ((EA::Stopwatch*)((char*)this + 0x248))->GetElapsedTimeCycles();
-        volatile float f = (float)e * *(float*)((char*)this + 0x25c);
-        float arrow = (float)sb.arrowDelta;
-        float v = arrow * f * 0.001f;
-        if (1.0f > v) return true;
-        if (sb.selComp == sb.hlComp) {
-            if (sb.selComp == 1)
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - (int)v, 1);
-            else
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, (int)v + sb.current, 1);
-        }
-    } else {
-        int64_t e = ((EA::Stopwatch*)((char*)this + 0x248))->GetElapsedTime();
-        if ((uint32_t)((uint64_t)e >> 32) == 0 && (uint32_t)e <= 0x96) return true;
-        if (sb.selComp == sb.hlComp) {
-            switch (sb.selComp) {
-            case 1:
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.arrowDelta, 1);
-                break;
-            case 2:
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.pageDelta, 1);
-                break;
-            case 5:
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.pageDelta, 1);
-                break;
-            case 6:
-                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.arrowDelta, 1);
-                break;
+    XStopwatch* timer = reinterpret_cast<XStopwatch*>(sb.timer);
+    if (timer->IsRunning()) {
+        if ((sb.flags & 1) && (sb.selComp == 1 || sb.selComp == 6)) {
+            // smooth scrolling: arrowDelta is the speed in units per second
+            float delta = sb.arrowDelta * ElapsedTimeFloat(*reinterpret_cast<Stopwatch*>(timer)) * 0.001f;
+            if (!(1.0f > delta)) {
+                if (sb.selComp == sb.hlComp) {
+                    switch (sb.selComp) {
+                    case 1:
+                        reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current - static_cast<int>(delta), true);
+                        break;
+                    case 6:
+                        reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current + static_cast<int>(delta), true);
+                        break;
+                    }
+                }
+                SetRefreshFlag(1);
             }
+        } else if (reinterpret_cast<Stopwatch*>(timer)->GetElapsedTime() > 150) {
+            if (sb.selComp == sb.hlComp) {
+                switch (sb.selComp) {
+                case 2:
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current - sb.pageDelta, true);
+                    break;
+                case 5:
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current + sb.pageDelta, true);
+                    break;
+                case 1:
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current - sb.arrowDelta, true);
+                    break;
+                case 6:
+                    reinterpret_cast<IWinScrollbar*>(&sb)->SetValue(sb.current + sb.arrowDelta, true);
+                    break;
+                }
+            }
+            SetRefreshFlag(1);
         }
     }
-    VSLOT(void(__thiscall*)(void*, int), this, 0x90)(this, 1);
     return true;
 }
 

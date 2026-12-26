@@ -16,3 +16,4 @@
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?insert@FeatureLookupVector@Text@EA@@QAEXPAUFeatureLookup@23@IABU423@@Z  008a2720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?FillFeatureLookups@Text@EA@@YAXPAUFeatureLookup@12@0PBU312@@Z  008a2570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?CopyFeatureLookups@Text@EA@@YAPAUFeatureLookup@12@PBU312@0PAU312@@Z  008a2380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?AppendArabicGlyphCluster@Typesetter@Text@EA@@QAEXIIPB_WIPBGIHPBVOTF@23@@Z  008a1c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

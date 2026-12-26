@@ -14,7 +14,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 #ifndef S00946DC0_H
 #endif
 #include <intrin.h>
-struct EasyString8 { ~EasyString8(); };
+#include "SP/EastlStringStandIns.h"
 namespace EA { namespace Internet { unsigned int WeekdayStringToInteger(char const*, bool); } }  // 0x00947480
 
 // ---- items of slice s00946dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -27,10 +27,6 @@ namespace eastl {
 extern const char kEastlPathAddr[];              // 0x013ebb38
 }
 namespace eastl {
-struct allocator_s0060_87b0;
-template <typename T, typename A> struct basic_string_s0060_87b0 {  // defined in SPEditors/SPAuthentication.cpp
-    unsigned find(T c, unsigned pos) const;             // 0x00607580
-};
 struct StrStub {
     char* mpBegin;
     char* mpEnd;
@@ -58,12 +54,29 @@ struct StrStub {
     void assign(const char* first, const char* last);     // 0x00454cb0
     void append(const char* first, const char* last);     // 0x00455d60
     void RangeInitialize(unsigned n);                      // 0x00475ab0
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    // The same search as find(c, 0), which cl inlines in GetDateTypeFromString only.
+    unsigned find_first(char c) const
+    {
+        if (size() > 0) {
+            const char* p = mpBegin;
+            while (p != mpEnd && *p != c)
+                ++p;
+            if (p != mpEnd)
+                return (unsigned)(p - mpBegin);
+        }
+        return (unsigned)-1;
+    }
     unsigned find(char c, unsigned pos) const
     {
         return ((basic_string_s0060_87b0<char, allocator_s0060_87b0>*)this)->find(c, pos);
     }
 };
 }
+struct EasyString8 : eastl::StrStub {
+    EasyString8(const eastl::StrStub& other) : eastl::StrStub(other) {}
+    ~EasyString8();                              // 0x00530670
+};
 namespace eastl {
 struct StrDtor {
 };
@@ -145,50 +158,35 @@ int MonthStringToInteger(const char* str)
 // @ 0x00947540
 int GetDateTypeFromString(const eastl::StrStub* s)
 {
-    char b[8][44];
-    const char* src = s->mpBegin;
-    unsigned len = (unsigned)(s->mpEnd - s->mpBegin);
-    int comma = -1;
-    if (len != 0) {
-        const char* p = src;
-        while (p != s->mpEnd) {
-            if (*p == ',')
-                break;
-            p++;
-        }
-        if (p != s->mpEnd)
-            comma = (int)(p - src);
-    }
-    if (len < 0x30) {
-        if ((unsigned)comma < len) {
+    char tokens[10][48];
+    const unsigned int size = s->size();
+    const unsigned int comma = s->find_first(',');
+
+    if (size < 48) {
+        if (comma >= size) {
+            if (size == 24 &&   // asctime, "Sun Nov  6 08:49:37 1994"
+                sscanf(s->mpBegin, "%s%s%s%s%s", tokens[0], tokens[1], tokens[2], tokens[3], tokens[4]) == 5)
+                return 4;
+        } else {
             if (comma == 3) {
-                if (len != 0x1d)
-                    return 0;
-                if (sscanf(src, "%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5]) != 6) {
-                    eastl::StrStub tmp(*s);
-                    tmp.mpBegin[0xb] = ' ';
-                    tmp.mpBegin[7] = ' ';
-                    if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5]) != 6) {
-((EasyString8*)((eastl::StrDtor*)&tmp))->~EasyString8();
-                        return 0;
-                    }
-((EasyString8*)((eastl::StrDtor*)&tmp))->~EasyString8();
+                if (size == 29) {   // RFC 1123, "Sun, 06 Nov 1994 08:49:37 GMT"
+                    if (sscanf(s->mpBegin, "%s%s%s%s%s%s", tokens[0], tokens[1], tokens[2], tokens[3], tokens[4], tokens[5]) == 6)
+                        return 1;
+                    EasyString8 temp(*s);   // the same with dashes, "Sun, 06-Nov-1994 08:49:37 GMT"
+                    char* const text = temp.mpBegin;
+                    text[11] = ' ';
+                    text[7] = ' ';
+                    if (sscanf(text, "%s%s%s%s%s%s", tokens[0], tokens[1], tokens[2], tokens[3], tokens[4], tokens[5]) == 6)
+                        return 1;
                 }
-                return 1;
-            }
-            if (len - 0x1e <= 5) {
-                if (sscanf(src, "%s%s%s%s", b[0], b[1], b[2], b[3]) == 4) {
-                    if (b[1][1] == 0)
+            } else if (size >= 30 && size <= 35) {   // RFC 850, "Sunday, 06-Nov-94 08:49:37 GMT"
+                if (sscanf(s->mpBegin, "%s%s%s%s", tokens[0], tokens[1], tokens[2], tokens[3]) == 4) {
+                    if (tokens[1][9] == 0)
                         return 2;
-                    if (b[1][3] == 0)
+                    if (tokens[1][11] == 0)
                         return 3;
                 }
             }
-            return 0;
-        }
-        if (len == 0x18) {
-            if (sscanf(src, "%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4]) == 5)
-                return 4;
         }
     }
     return 0;

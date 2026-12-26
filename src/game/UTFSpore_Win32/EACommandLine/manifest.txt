@@ -6,3 +6,4 @@
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ?Set@SplitBase@@QAEXPBF@Z  0092c0c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ?Set@SplitBase@@QAEXPBD@Z  0092c130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACommandLine.cpp  ?FUN_0092b4d0@@YAXPAUWStr6@@0@Z  0092b4d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACommandLine.cpp  ?FindSwitch@CommandLine@EA@@QBEHPB_W_NPAV?$basic_string@_WVallocator@eastl@@@eastl@@H@Z  0092b300  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

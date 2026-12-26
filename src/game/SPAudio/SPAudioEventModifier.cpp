@@ -167,9 +167,9 @@ struct AudioSystem {
     V V                                            // slots 62,63
     virtual bool GetFloat(uint32_t key, float* out);   // slot 64, +0x100
     V4 V4 V4 V                                     // slots 65..77
-    virtual bool GetConfiguration(uint32_t instance, AutoRefConfig* out, uint32_t group);  // 78, +0x138
+    virtual bool GetConfiguration(uint32_t instance, EA::IConfiguration** out, uint32_t group);  // 78, +0x138
     V4 V4 V4 V V V                                 // slots 79..93
-    virtual bool GetConfiguration2(uint32_t hash, AutoRefConfig* out);   // 94, +0x178
+    virtual bool GetConfiguration2(uint32_t hash, EA::IConfiguration** out);   // 94, +0x178
 };
 }
 }
@@ -275,6 +275,7 @@ struct PrimVector {
     int mAlloc;
     PrimVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~PrimVector() { if (mpBegin) operator delete[](mpBegin); }
+    cEventModifierPrimitive_s00a3_8e40*& operator[](unsigned i) { return mpBegin[i]; }
     void resize(unsigned n);   // 0xa39f30
     void DoInsertValue(cEventModifierPrimitive_s00a3_8e40** pos, unsigned n, cEventModifierPrimitive_s00a3_8e40** value); // 0xa39a40
 };
@@ -794,56 +795,71 @@ void cEventModifier_s00a3_8e40::ReleasePrimitives()
 
 // @ 0x00a39350
 namespace SP { namespace Audio {
-void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t mask, char* name, int extra)
+void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t mask, char* name, int cap)
 {
-    uint32_t m = mask | 0x20;
-    if (*name == 'v') m = mask | 0x28;
-    char buf[200];
-    strncpy(buf, name, 200);
+    Command_s00a0_f350* const command = reinterpret_cast<Command_s00a0_f350*>(cmd);
+
+    mask |= 1 << 5;
+    if (*name == 'v')
+        mask |= 1 << 3;
+
+    char originalName[201];
+    originalName[200] = 0;
+    strncpy(originalName, name, 200);
+
     for (int i = 1; i < 6; i++) {
-        cEventModifierPrimitive_s00a3_8e40* p = mEventModifiers.mpBegin[i];
-        if (p && ((m >> i) & 1)) p->ModifyEvent(cmd, m, name, extra);
+        if (mEventModifiers[i] && ((mask >> i) & 1))
+            mEventModifiers[i]->ModifyEvent(cmd, mask, name, cap);
     }
-    if (!(m & 8)) return;
-    AudioSystem* sys = GetSystemAT();
-    uint32_t key = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
-    AutoRefConfig cfg;
-    if (sys->GetConfiguration2(key, &cfg)) return;
-    uint32_t v1;
-    if (((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39fb001, &v1) && v1 != 0) return;
-    uint32_t v2;
-    if (!((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39f9e01, &v2)) return;
-    int len = (int)strlen(name);
-    if (name[len - 3] >= 'a' && name[len - 3] <= 'd') name[len - 3] = 'x';
-    if (v2 == 1) return;
-    uint32_t key3 = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
-    if (sys->GetConfiguration2(key3, &cfg)) return;
-    float f;
-    if (sys->GetFloat(0x5ac702f0, &f) && f != 0.0f) {
-        char saved[200];
-        strcpy(saved, name);
-        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e01, 1);
-        ModifyEvent(cmd, m, name, extra);
-        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e01, v2);
+    if (!(mask & (1 << 3)))
+        return;
+
+    // the modified name has no configuration: try the other voices and brain levels, else restore the original name
+    AudioSystem* const system = GetSystemAT();
+    EA::IConfiguration* configuration;
+    uint32_t nameHash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
+    if (system->GetConfiguration2(nameHash, &configuration))
+        return;
+    uint32_t cellType;
+    if (command->GetUint32(0x39fb001, &cellType) && cellType)
+        return;
+    uint32_t voice;
+    if (!command->GetUint32(0x39f9e01, &voice))
+        return;
+
+    const int length = strlen(name);
+    if (name[length - 3] >= 'a' && name[length - 3] <= 'd')
+        name[length - 3] = 'x';
+    if (voice == 1)
+        return;
+    nameHash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
+    if (system->GetConfiguration2(nameHash, &configuration))
+        return;
+
+    float useDefaultVoice;
+    if (system->GetFloat(0x5ac702f0, &useDefaultVoice) && 0.0f != useDefaultVoice) {
+        strcpy(name, originalName);
+        command->SetUint64(0x39f9e01, 1);
+        ModifyEvent(cmd, mask, name, cap);
+        command->SetUint64(0x39f9e01, voice);
     }
-    uint32_t key4 = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
-    if (sys->GetConfiguration2(key4, &cfg)) return;
-    uint32_t v4;
-    if (((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39f9e08, &v4) && v4 >= 5) {
-        char saved2[200];
-        strcpy(saved2, name);
-        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e08, 0);
-        ModifyEvent(cmd, m, name, extra);
-        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e08, v4);
-        uint32_t id = SPIDFromName(name);
-        AutoRefConfig cfg2;
-        if (!sys->GetConfiguration(id, &cfg2, 0x21407ee) || !cfg2.mp) {
-            strcpy(name, saved2);
-            return;
-        }
-        bool flag = false;
-        if (cfg2.mp->GetBool(0x9ef6a6ff, &flag) && flag) return;
-        strcpy(name, saved2);
+    nameHash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
+    if (system->GetConfiguration2(nameHash, &configuration))
+        return;
+
+    uint32_t brainLevel;
+    if (command->GetUint32(0x39f9e08, &brainLevel) && brainLevel >= 5) {
+        strcpy(name, originalName);
+        command->SetUint64(0x39f9e08, 0);
+        ModifyEvent(cmd, mask, name, cap);
+        command->SetUint64(0x39f9e08, brainLevel);
+
+        const uint32_t nameID = SPIDFromName(name);
+        EA::IConfiguration* fallback;
+        bool valid;
+        if (!system->GetConfiguration(nameID, &fallback, 0x21407ee) ||
+            !fallback->GetBool(0x9ef6a6ff, &valid) || !valid)
+            strcpy(name, originalName);
     }
 }
 }}  // namespace SP::Audio

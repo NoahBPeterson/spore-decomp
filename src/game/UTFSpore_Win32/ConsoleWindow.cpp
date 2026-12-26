@@ -31,6 +31,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include <wctype.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -40,7 +41,6 @@ inline void* operator new(unsigned int, void* p) { return p; }
 // External retail callees and globals (retail addresses in comments)
 extern "C" __declspec(dllimport) int __cdecl isspace(int);                 // 0x013cc508
 extern "C" void* __cdecl GetDefaultAllocator_009512c0();                   // 0x009512c0
-extern int (*IsWideSpace)(unsigned short, int);                            // 0x00a63a70 (import slot)
 
 extern "C" char g_vtbl_ConsoleWindow_ISerializable[];                      // 0x01441c18
 extern "C" char g_vtbl_ConsoleWindow_IWindow[];                            // 0x01441af8
@@ -152,6 +152,8 @@ struct ConsoleLine {
   int mnHeight;                                                            // +0x0c
   int mnLength;                                                            // +0x10
   wchar_t mText[1];                                                        // +0x14 (variable length)
+
+  ConsoleLine() { mpNext = mpPrev = 0; }
 };
 
 struct PtrDel {
@@ -185,6 +187,23 @@ struct ConsoleLineList {
     ConsoleLine* sentinel = static_cast<ConsoleLine*>(static_cast<void*>(this));
     mpPrev = sentinel;
     mpNext = sentinel;
+  }
+  ConsoleLine* anchor() { return static_cast<ConsoleLine*>(static_cast<void*>(this)); }
+  ConsoleLine* front() { return mpNext; }
+  void pop_front()
+  {
+    ConsoleLine* const line = mpNext;
+    mpNext->mpNext->mpPrev = anchor();
+    mpNext = mpNext->mpNext;
+    if (line != anchor())
+      line->mpNext = line->mpPrev = 0;
+  }
+  void push_back(ConsoleLine& line)
+  {
+    line.mpPrev = mpPrev;
+    line.mpNext = anchor();
+    mpPrev = &line;
+    line.mpPrev->mpNext = &line;
   }
   void Destroy() { reinterpret_cast<eastl::StoredList_00a66170*>(this)->~StoredList_00a66170(); }
 };
@@ -262,7 +281,7 @@ struct ConsoleWindow : public WindowLayout, public ConsoleWindowIWindow {
   int mScrollPos;                                                          // +0x224
   int mTotalHeight;                                                        // +0x228
   ConsoleLineList mLineList;                                               // +0x22c
-  int mLineCount;                                                          // +0x234
+  uint32_t mLineCount;                                                     // +0x234
   ChannelColorMap mChannelColors;                                          // +0x238
   EA::Text::Typesetter mTypesetter;                                        // +0x258
   EA::Text::LineLayout mLineLayout;                                        // +0x788
@@ -297,8 +316,8 @@ struct ConsoleWindow : public WindowLayout, public ConsoleWindowIWindow {
   bool OnMouseWheel(int, int, int flags, int amount);                      // 0x00969f80
   bool Init();                                                             // 0x0096a670
   void LayoutLines();                                                      // 0x0096a790
-  void AppendW(unsigned short* str, uint32_t color);                       // 0x0096a860
-  void Append(char* str, uint32_t color);                                  // 0x0096a9b0
+  void AppendW(const wchar_t* str, uint32_t color);                        // 0x0096a860
+  void Append(const char* str, uint32_t color);                            // 0x0096a9b0
   void Clear();                                                            // 0x0096ab30
   void Destroy();                                                          // 0x0096ac10
   void SetRegion(int size);                                                // 0x0096acd0
@@ -665,115 +684,66 @@ void ConsoleWindow::LayoutLines()
 }
 
 // @ 0x0096a860
-void ConsoleWindow::AppendW(unsigned short* str, uint32_t color)
+void ConsoleWindow::AppendW(const wchar_t* str, uint32_t color)
 {
-  const unsigned short* p = str;
-  const unsigned short* q = str + 1;
-  while (*p++ != 0)
-    ;
-  int len = static_cast<int>(p - q);
-  while (len != 0 && IsWideSpace(str[len - 1], 8))
+  uint32_t len = wcslen(str);
+  while (len > 0 && iswspace(str[len - 1]))
     len--;
-  uint32_t need = static_cast<uint32_t>(len * 2 + 0x14);
-  ConsoleLine* sentinel = static_cast<ConsoleLine*>(static_cast<void*>(&mLineList));
-  for (;;) {
-    int cur = mLineCount;
-    if (mMaxLines > static_cast<uint32_t>(cur)) {
-      if (cur <= 0)
-        break;
-      if (mAllocator.Avail(8) >= need)
-        break;
-    }
-    // drop the oldest line so the buffer has room again
-    ConsoleLine* oldest = mLineList.mpNext;
+  uint32_t need = len * sizeof(wchar_t) + offsetof(ConsoleLine, mText);
+  // drop the oldest lines until the buffer has room for this one
+  while (mMaxLines <= mLineCount || (mLineCount > 0 && mAllocator.Avail(8) < need)) {
+    ConsoleLine* oldest = mLineList.front();
     mTotalHeight -= oldest->mnHeight;
-    oldest->mpNext->mpPrev = sentinel;
-    mLineList.mpNext = oldest->mpNext;
-    if (oldest != sentinel) {
-      oldest->mpPrev = 0;
-      oldest->mpNext = 0;
-    }
+    mLineList.pop_front();
     mAllocator.Free(oldest);
-    mLineCount -= 1;
+    mLineCount--;
   }
-  if (mAllocator.Avail(8) < need)
-    return;
-  ConsoleLine* node = static_cast<ConsoleLine*>(mAllocator.AllocBlock(need, 8));
-  node->mColor = color;
-  node->mnLength = len;
-  memcpy(node->mText, str, len * 2);
-  node->mpPrev = mLineList.mpPrev;
-  node->mpNext = sentinel;
-  mLineList.mpPrev = node;
-  node->mpPrev->mpNext = node;
-  mLineCount += 1;
-  if (mbInitialized) {
-    LayoutLine(node);
-    mTotalHeight += node->mnHeight;
+  if (mAllocator.Avail(8) >= need) {
+    ConsoleLine* line = static_cast<ConsoleLine*>(mAllocator.AllocBlock(need, 8));
+    line->mColor = color;
+    line->mnLength = len;
+    memcpy(line->mText, str, len * sizeof(wchar_t));
+    mLineList.push_back(*line);
+    mLineCount++;
+    if (mbInitialized) {
+      LayoutLine(line);
+      mTotalHeight += line->mnHeight;
+    }
+    mScrollPos = 0;
+    UpdateScrollbarValue(1);
   }
-  mScrollPos = 0;
-  UpdateScrollbarValue(1);
 }
 
 // @ 0x0096a9b0
-void ConsoleWindow::Append(char* str, uint32_t color)
+void ConsoleWindow::Append(const char* str, uint32_t color)
 {
-  char* s = str;
-  while (*s) s++;
-  int len = static_cast<int>(s - str);
-  int conv = -1;
-  if (len != 0) {
-    while (len != 0) {
-      if (isspace(static_cast<unsigned char>(str[len - 1])) == 0)
-        break;
-      len--;
-    }
-  }
-  EA::Text::ConvertEncoding(str, len, 8, 0, &conv, 0x10);
-  uint32_t need = static_cast<uint32_t>(conv * 2 + 0x14);
-  ConsoleLine* sentinel = static_cast<ConsoleLine*>(static_cast<void*>(&mLineList));
-  for (;;) {
-    int cur = mLineCount;
-    if (mMaxLines > static_cast<uint32_t>(cur)) {
-      if (cur <= 0)
-        break;
-      if (mAllocator.Avail(8) >= need)
-        break;
-    }
-    ConsoleLine* oldest = mLineList.mpNext;
+  uint32_t len = strlen(str);
+  int wideLen = -1;
+  while (len > 0 && isspace(static_cast<uint8_t>(str[len - 1])))
+    len--;
+  EA::Text::ConvertEncoding(str, len, 8, 0, &wideLen, 0x10);
+  uint32_t need = wideLen * sizeof(wchar_t) + offsetof(ConsoleLine, mText);
+  while (mMaxLines <= mLineCount || (mLineCount > 0 && mAllocator.Avail(8) < need)) {
+    ConsoleLine* oldest = mLineList.front();
     mTotalHeight -= oldest->mnHeight;
-    oldest->mpNext->mpPrev = sentinel;
-    mLineList.mpNext = oldest->mpNext;
-    if (oldest != sentinel) {
-      oldest->mpPrev = 0;
-      oldest->mpNext = 0;
-    }
+    mLineList.pop_front();
     mAllocator.Free(oldest);
-    mLineCount -= 1;
+    mLineCount--;
   }
-  if (mAllocator.Avail(8) < need)
-    return;
-  ConsoleLine* node = static_cast<ConsoleLine*>(mAllocator.AllocBlock(need, 8));
-  if (node != 0) {
-    node->mpPrev = 0;
-    node->mpNext = 0;
-  } else {
-    node = 0;
+  if (mAllocator.Avail(8) >= need) {
+    ConsoleLine* line = new (mAllocator.AllocBlock(need, 8)) ConsoleLine;
+    line->mColor = color;
+    line->mnLength = len;
+    EA::Text::ConvertEncoding(str, len, 8, line->mText, &wideLen, 0x10);
+    mLineList.push_back(*line);
+    mLineCount++;
+    if (mbInitialized) {
+      LayoutLine(line);
+      mTotalHeight += line->mnHeight;
+    }
+    mScrollPos = 0;
+    UpdateScrollbarValue(1);
   }
-  node->mColor = color;
-  node->mnLength = len;
-  EA::Text::ConvertEncoding(str, len, 8, node->mText, &conv, 0x10);
-  node->mpPrev = mLineList.mpPrev;
-  node->mpNext = sentinel;
-  mLineList.mpPrev = node;
-  node->mpPrev->mpNext = node;
-  mLineCount += 1;
-  if (mbInitialized) {
-    LayoutLine(node);
-    mTotalHeight += node->mnHeight;
-  }
-  mScrollPos = 0;
-  UpdateScrollbarValue(1);
 }
 
 // @ 0x0096ab30

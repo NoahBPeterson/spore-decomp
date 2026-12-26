@@ -171,6 +171,7 @@ namespace SP {
 class cPlanetModel_s00b8_15a0__match { public: ::cSPVector3* DirectionToSurfacePosition(::cSPVector3* out, const ::cSPVector3* dir) const; };
 }
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#include "SP/GonzagoSystems.h"
 // Definitions the stand-ins below forward to.
 struct SimCivObject_c7;
 int SimCivObject_Func705c0(SimCivObject_c7* self, int amount);                  // 0x00c705c0
@@ -206,7 +207,7 @@ struct C_s00c0_bd70 { bool Flag388(); };
 struct CCB { float cfa0(int a, char b); };
 struct CCB_s00c0_ce80 { void cff0(int a); void d0c0(unsigned int a, bool b); void d950(char a); bool d560(SP::cSPCreatureBase* other, float scale, float dist); };
 struct CCM { void* e040(); };
-struct CCM_s00c0_ddb0 { bool e070(int a); bool e2c0(int a); char e420(); char e8d0(int otherAddr, int relationKind); };
+struct CCM_s00c0_ddb0 { bool e0c0(int animation); bool e070(int a); bool e2c0(int a); char e420(); char e8d0(int otherAddr, int relationKind); };
 // The planet model's surface lookup, for the callers that keep their own vector types.
 template <class V> __forceinline V* PlanetDirectionToSurface(const void* planet, V* out, const V* dir) {   // 0x00b815a0
     return (V*)((const ::SP::cPlanetModel_s00b8_15a0__match*)planet)->DirectionToSurfacePosition((::cSPVector3*)out, (const ::cSPVector3*)dir);
@@ -16960,6 +16961,194 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
     return true;
 }
 }  // namespace SP
+
+// ---- supporting types for 0x00d8e410 ----
+struct V3_;
+struct Obj0xc0 { void SetAngularDir(const V3_& v); };                    // 0x00c41d90, SmallFunctions.cpp
+struct cCreatureFactory { void FUN_00c20210(void* show, void* value); };  // 0x00c20210, SPCreatureBase.cpp
+struct ObjVec_s00ad_92d0 { void Destroy(); };                            // 0x00ad92d0, SmallFunctions.cpp
+extern "C" void* FUN_00ae66f0(void* object) throw(...);                  // 0x00ae66f0, SmallFunctions.cpp
+bool FUN_00d9a9c0(void* object, void* creature);                         // 0x00d9a9c0, SPCommonBehaviorTreeUtil.cpp
+extern void* gShowParameter_s00d8e410;                                   // 0x01584448
+struct Vector_s00d8e410 { float x, y, z; };
+struct Animation_s00d8e410 { char pad00[0x80]; float mOpacity; };        // +0x80
+#define V4_s00d8e410(n) virtual void a##n(); virtual void b##n(); virtual void c##n(); virtual void d##n();
+struct Body_s00d8e410 {
+    V4_s00d8e410(0) V4_s00d8e410(1)
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector_s00d8e410* GetPosition();       // +0x2c
+    V4_s00d8e410(3) V4_s00d8e410(4)
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    V4_s00d8e410(6)
+    virtual void v70();
+    virtual float GetRadius();                           // +0x74
+};
+struct RestingBody_s00d8e410 {
+    V4_s00d8e410(0) V4_s00d8e410(1) V4_s00d8e410(2) V4_s00d8e410(3)
+    virtual void v40(); virtual void v44();
+    virtual bool IsOnGround();                           // +0x48 (name inferred)
+};
+struct Found_s00d8e410 {                                 // up to eight nearby objects without an allocation
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int    mAllocator[3];
+    void*  mBuffer[8];
+    Found_s00d8e410() { mAllocator[2] = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 8; }
+    ~Found_s00d8e410() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+};
+struct View_s00d8e410 {
+    V4_s00d8e410(0) V4_s00d8e410(1) V4_s00d8e410(2) V4_s00d8e410(3)
+    virtual void v40(); virtual void v44();
+    virtual bool FindNearbyObjects(const Vector_s00d8e410& center, float radius, Found_s00d8e410* found, int unused,
+                                   bool (*filter)(void*, void*), void* creature);   // +0x48
+};
+struct Corpse_s00d8e410 {
+    V4_s00d8e410(0) V4_s00d8e410(1) V4_s00d8e410(2) V4_s00d8e410(3) V4_s00d8e410(4) V4_s00d8e410(5) V4_s00d8e410(6)
+    V4_s00d8e410(7) V4_s00d8e410(8) V4_s00d8e410(9) V4_s00d8e410(10) V4_s00d8e410(11)
+    virtual void vc0(); virtual void vc4();
+    virtual void Remove(int);                            // +0xc8 (name inferred)
+    char     pad004[0xc0 - 4];
+    void*    mBody;                                      // +0xc0
+    char     pad0c4[0x110 - 0xc4];
+    unsigned int mFlags110;                              // +0x110
+    char     pad114[0x137 - 0x114];
+    bool     mb137;                                      // +0x137
+    char     pad138[0xb50 - 0x138];
+    int      mB50;                                       // +0xb50
+    Animation_s00d8e410* mpAnimation;                    // +0xb54
+    unsigned int mFlagsB58;                              // +0xb58
+    char     padB5c[2];
+    bool     mbDead;                                     // +0xb5e
+    char     padB5f[0xb84 - 0xb5f];
+    float    mB84;                                       // +0xb84
+    char     padB88[0xe78 - 0xb88];
+    bool     mbE78;                                      // +0xe78
+    char     padE79[0x166d - 0xe79];
+    bool     mb166d;                                     // +0x166d
+
+    Body_s00d8e410* Body() { return (Body_s00d8e410*)&mBody; }
+    bool IsOnGround() { return ((RestingBody_s00d8e410*)&mBody)->IsOnGround(); }
+};
+#undef V4_s00d8e410
+struct DeadState_s00d8e410 {                             // the state of the behaviour
+    float mTimeLeft;                                     // +0x00
+    float mFadeTimeLeft;                                 // +0x04
+    float mCheckTimeLeft;                                // +0x08
+    float mOpacity;                                      // +0x0c
+    int   mAnimation;                                    // +0x10
+    bool  mbFading;                                      // +0x14
+    bool  mbStarted;                                     // +0x15
+    bool  mb16;                                          // +0x16
+    bool  mbStay;                                        // +0x17
+};
+
+static inline cSPVector3 Offset_s00d8e410(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+typedef void (cCreatureFactory::*ShowFn_s00d8e410)(bool show, void* value);
+
+// @ 0x00d8e410
+// A dead creature lies where it fell, then fades out and is removed.
+bool FUN_00d8e410(SP::cSPCreatureBase* base, int, int, unsigned int flags, int, DeadState_s00d8e410* state, int, float dt)
+{
+    Corpse_s00d8e410* const creature = (Corpse_s00d8e410*)base;
+    if (::SP::GetCurrentGameMode() == 0x1654c10) {
+        const char* const info = (const char*)((CreatureBase_s00c0_45a0*)creature)->Sub4750();
+        if (!creature->mbE78 && info && info[2]) {
+            state->mTimeLeft = FLT_MAX;
+            state->mbStay = true;
+        }
+    }
+
+    if (state->mbFading) {
+        if (state->mbStay) {
+            state->mbFading = false;
+            if (creature->mpAnimation)
+                creature->mpAnimation->mOpacity = 1.0f;
+            return true;
+        }
+        if (creature->mpAnimation) {
+            state->mFadeTimeLeft -= dt;
+            if (state->mFadeTimeLeft <= 0.0f) {
+                creature->Remove(0);
+                return true;
+            }
+            const float keep = powf(0.1f, dt);
+            creature->mpAnimation->mOpacity = creature->mpAnimation->mOpacity * keep + (1.0f - keep) * 0.01f;
+        }
+        return true;
+    }
+
+    if (!creature->mb137 && !(creature->mFlags110 & 0x1000))
+        return true;
+    if (creature->mbDead) {
+
+    if (creature->mb137) {
+        ((cCreaturePart*)creature->Body())->SetStimulusTarget(&g_DefaultSurf);
+        ((Obj0xc0*)creature->Body())->SetAngularDir((const V3_&)g_DefaultSurf);
+    }
+    if (!state->mbStarted || !((CCM_s00c0_ddb0*)creature)->e0c0(state->mAnimation)) {
+        if (!state->mbStarted) {
+            state->mbStarted = true;
+            ((cSPCreatureBase_s00c1_8b40*)creature)->FUN_00c19940(false);
+        }
+        if (!creature->mb166d)
+            ((cSPCreatureBase_s00c1_2310*)creature)->InterruptAnimation(state->mAnimation, -1, state->mbStay);
+    }
+
+    const bool onGround = creature->IsOnGround();
+    const bool low = creature->mB84 < 1.0f;
+    const bool creatureGame = ::SP::GetCurrentGameMode() == ::SP::kCreatureMode;
+    const bool tribeGame = ::SP::GetCurrentGameMode() == ::SP::kTribeMode;
+    if ((!onGround || low || !creatureGame) && !state->mbStay) {
+        state->mTimeLeft -= dt;
+        if (!((unsigned char)(creature->mFlagsB58 >> 9) & 1) && !creature->mB50 && (low || state->mTimeLeft <= 0.0f)) {
+            if (onGround) {
+                state->mbFading = true;
+            }
+            else {
+                creature->Remove(0);
+                return true;
+            }
+        }
+    }
+
+    (((cCreatureFactory*)creature)->*(ShowFn_s00d8e410)&cCreatureFactory::FUN_00c20210)(creature->IsOnGround() || (flags & 0x100000), gShowParameter_s00d8e410);
+
+    if (tribeGame && creature->IsOnGround() && (flags & 0x100000) && !((C_s00c0_bd70*)creature)->Flag388() && creature->mpAnimation) {
+        state->mCheckTimeLeft -= dt;
+        if (creature->mB50) {
+            state->mOpacity = 1.0f;
+        }
+        else if (state->mCheckTimeLeft < 0.0f) {
+            state->mCheckTimeLeft = 1.0f;
+            state->mOpacity = 1.0f;
+            const Vector_s00d8e410& position = *creature->Body()->GetPosition();
+            const float radius = creature->Body()->GetRadius();
+            Found_s00d8e410 found;
+            if (((View_s00d8e410*)::SP::GameViewManager())->FindNearbyObjects(position, radius + radius, &found, 0, &FUN_00d9a9c0, creature)) {
+                const unsigned int count = found.mpEnd - found.mpBegin;
+                for (unsigned int i = 0; i < count; ++i) {
+                    void* const object = found.mpBegin[i];
+                    Corpse_s00d8e410* const other = (Corpse_s00d8e410*)FUN_00ae66f0(object);
+                    if (!other || other->mbDead)
+                        continue;
+                    const Vector_s00d8e410& at = *other->Body()->GetPosition();
+                    const cSPVector3 offset = Offset_s00d8e410((const cSPVector3&)at, (const cSPVector3&)position);
+                    const float reach = other->Body()->GetRadius() + radius;
+                    if (offset.z * offset.z + (offset.x * offset.x + offset.y * offset.y) < reach * reach) {
+                        state->mOpacity = ::SP::GetPropertyFloat((const ::SP::cPropertyList*)gPropertyList, 0xfd4fd8dc, 0.4f);
+                        break;
+                    }
+                }
+            }
+        }
+        const float keep = powf(0.1f, dt);
+        creature->mpAnimation->mOpacity = creature->mpAnimation->mOpacity * keep + (1.0f - keep) * state->mOpacity;
+    }
+    return true;
+    }
+    return false;
+}
 
 // @ 0x00d8e8d0
 bool __cdecl FUN_00d8e8d0(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a5, TickStatePlay* st)

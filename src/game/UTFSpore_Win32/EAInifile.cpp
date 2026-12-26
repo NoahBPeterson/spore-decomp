@@ -389,34 +389,32 @@ bool IniFileImpl::SetStream(void* stream)
 // @ 0x00933120
 bool IniFileImpl::Open(uint32_t flags)
 {
-    if (mpStream == 0)
-        return false;
-    uint32_t access = flags;
-    if (flags & 2)
-        access |= 1;
-    if (static_cast<uint32_t>(mpStream->GetAccessFlags()) == access) {
-        mbFileIsOpenForWriting = static_cast<uint8_t>((access >> 1) & 1);
-    } else {
-        if (FileStreamPtr() != mpStream)
-            return false;
-        __int64 start = _time64(0) + 3;
-        for (;;) {
-            __int64 now = _time64(0);
-            if (now >= start)
-                return false;
-            uint32_t ms = 250;
-            EA::Thread::ThreadSleep(*(const unsigned int*)&ms);
-            if (static_cast<EA::IO::FileStream*>(mpStream)->Open(
-                    access, (flags & 2) ? 3 : 2, ~(access >> 1) & 1, 0)) {
-                mbFileIsOpenForWriting = static_cast<uint8_t>((access >> 1) & 1);
-                break;
-            }
-            if (!EA::IO::File::Exists(mPath))
-                return false;
+    bool result = false;
+    if (mpStream) {
+        if (flags & 2)      // writing an entry needs to read the file too
+            flags |= 1;
+        if ((uint32_t)mpStream->GetAccessFlags() == flags) {
+            mbFileIsOpenForWriting = (flags & 2) != 0;
+            result = true;
+        } else if (mpStream == FileStreamPtr()) {
+            const int creation = (flags & 2) ? 4 : 3;
+            const int sharing = (flags & 2) ? 0 : 1;
+            const __int64 timeout = _time64(0) + 3;
+            do {
+                if (_time64(0) >= timeout)
+                    break;
+                EA::Thread::ThreadSleep(250);
+                if (FileStreamPtr()->Open(flags, creation, sharing, 0)) {
+                    mbFileIsOpenForWriting = (flags & 2) != 0;
+                    result = true;
+                    break;
+                }
+            } while (EA::IO::File::Exists(mPath));
         }
+        if (result)
+            mEncoding = v19();
     }
-    mEncoding = v19();
-    return true;
+    return result;
 }
 
 // @ 0x00933250

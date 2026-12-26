@@ -24,16 +24,22 @@ extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Mesh.h"
+#include "rw/graphics/IndexBuffer.h"
+#include "SP/cMaterial.h"
 #include "RwRGBARealTag.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "rw/graphics/GlobalState.h"
 #include "SP/cEffectsCameraManager.h"
+#include "SP/cICameraManager.h"
+#include "SP/MathHelpers.h"
+#include "EA/Swarm/cTransform.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "rw/graphics/CompiledState.h"
 #include "SP/cFrustumCull.h"
 #include "cSPVector3.h"
 #include "rw/graphics/VertexBuffer.h"
+#include "rw/graphics/VertexDescriptor.h"
 #include "rw/graphics/ActiveState.h"
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
@@ -88,6 +94,15 @@ struct cStaticBufferDraw_s007a_41c0 {  // defined in SPEngine/SPGraphicsStaticBu
 int FUN_007c3af0(char const*);  // 0x007c3af0
 namespace rw { namespace graphics { class VertexDescriptor; } }
 void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor*);  // 0x006dd2a0
+struct Matrix3;
+extern "C" rw::math::fpu::Matrix33Template<float, 0>* __cdecl Matrix3_Transposed(rw::math::fpu::Matrix33Template<float, 0>* out,
+                                                                                 const Matrix3* src) throw(...);  // 0x0041ded0
+struct VertexDescriptor_s011f21a0 {   // defined in RenderWare/rwgdrvvertexdescriptor.cpp
+    static int AreEqual(const VertexDescriptor_s011f21a0& a, const VertexDescriptor_s011f21a0& b);  // 0x011f2e70
+};
+struct VertexDescriptor_s011f2bc0;
+void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0* desc);  // 0x011f2bc0
+void f011f9710(int);   // 0x011f9710 (called with the mesh in ecx)
 void FUN_00777c10();  // 0x00777c10
 struct EffectReleaseRecord;
 EffectReleaseRecord* f94a0(EffectReleaseRecord*, EffectReleaseRecord*, EffectReleaseRecord*);  // 0x006e94a0
@@ -181,7 +196,7 @@ extern float     g_16f96a8;                      // 0x016f96a8 material colour
 float g_16f96ac = 0.0f;
 float g_16f96b0 = 0.0f;
 extern "C" float     g_16f96b4;  // 0x016f96b4
-extern "C" uint32_t  g_140aef8;                      // 0x0140aef8 reset colour
+extern "C" RwRGBARealTag g_140aef8;                  // 0x0140aef8 reset colour (white)
 extern "C" float     DAT_01485720;                      // 0x01485720 _HK_REAL_ONE
 float g_RealHalf = 0.5f;                      // 0x01471064
 namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
@@ -1706,9 +1721,23 @@ extern "C" uint* fbe50(uint* p1, uint* p2, uint v) throw(...);             // 0x
 void fbea0(uint* p1, uint* p2, uint* p3, int p4);    // 0x6ebea0
 extern void f_ac2060(uint*, int, int, int, uint, uint, int);
 extern void f_ac3fa0(uint*, uint*, int);
-struct CEM7 {
-    char m[0x20];
-    void UpdateCameraView(int a, uint flags);
+struct ViewVector3 {                    // cSPVector3 as the camera message carries it
+    float x, y, z;
+    ViewVector3() {}
+    explicit ViewVector3(const rw::math::fpu::Vector3Template<float, 0>& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct ViewQuaternion {                 // cSPQuaternion as the camera message carries it
+    float x, y, z, w;
+    ViewQuaternion() {}
+    explicit ViewQuaternion(const rw::math::fpu::QuaternionTemplate<float, 0>& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct CEM7 {                           // SP::cEffectsCameraManager
+    void* mVtable;
+    SP::cViewer* mViewer;               // +0x04
+    void* mCapture;                     // +0x08
+    SP::cICameraManager* mCameraManager;  // +0x0c
+    char mCameraStack[0x10];
+    void UpdateCameraView(const EA::Swarm::cTransform& view, uint flags);
 };
 struct S7 {
     char mBytes[0x240];
@@ -3034,55 +3063,64 @@ __declspec(noinline) void Host3::Method7110(int arg)
         if (sh2 != 0) ((ShaderDataVec*)sh2)->Push();
         FUN_011f9710(*(void**)it, 0);
         if (st->m_softStateDirty & 0x10)
-            st->SetMaterialColor(*(const RwRGBARealTag*)&g_140aef8);
+            st->SetMaterialColor(g_140aef8);
         FUN_00777c10();
         it = (Record12*)((uint8_t*)it + 0xc);
     } while (it != end);
 }
 
-// @ 0x006e7270
-void Host3::Method7270(void* boxState, int arg)
+namespace SP { struct cMaterialInfo; }
+struct EffectsDispatchData {            // SP::cEffectsModel::tDispatchData
+    rw::graphics::Mesh* mMesh;          // +0x00
+    SP::cMaterial* mMaterial;           // +0x04
+    SP::cMaterialInfo* mMatInfo;        // +0x08
+};
+struct TransformRows {                  // rw::math::vpu::Matrix44Affine, with the copy the compiler makes
+    __m128 xAxis, yAxis, zAxis, wAxis;
+    TransformRows(const TransformRows& m) : xAxis(m.xAxis), yAxis(m.yAxis), zAxis(m.zAxis), wAxis(m.wAxis) {}
+};
+
+// SetActiveVertexDescriptor (0x006dd2a0) inlined into the mesh dispatch.
+static inline void DispatchMesh(rw::graphics::Mesh* mesh)
 {
-    (void)arg;
-    Record12* it = (Record12*)m08;
-    Record12* end = (Record12*)m0c;
-    if (it == end) return;
-    do {
+    g_primitiveType = mesh->m_indexBuffer->m_primType;
+    rw::graphics::VertexDescriptor* const descriptor = mesh->m_vertexBuffer[0]->m_desc;
+    if (!g_vertexDescriptor || !VertexDescriptor_s011f21a0::AreEqual(*(const VertexDescriptor_s011f21a0*)g_vertexDescriptor,
+                                                                     *(const VertexDescriptor_s011f21a0*)descriptor))
+        g_softStateUpdated |= 0x100000;
+    g_vertexDescriptor = descriptor;
+    GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)descriptor);
+    ((void(__thiscall*)(rw::graphics::Mesh*))f011f9710)(mesh);
+}
+
+// @ 0x006e7270
+void Host3::Method7270(void* additionalState, int stats)
+{
+    (void)stats;
+    CompiledState* const additional = (CompiledState*)additionalState;
+    const EffectsDispatchData* it = (const EffectsDispatchData*)m08;
+    const EffectsDispatchData* const end = (const EffectsDispatchData*)m0c;
+    for (; it != end; ++it) {
         pushShaderDataNull();
-        EmbeddedState* st = *(EmbeddedState**)((uint8_t*)*(void**)((uint8_t*)it + 4) + 4);
-        if (st->m_softStateDirty & 1) {
-            float mat[16];
-            memcpy(mat, g_16fa380, 0x40);
-            st->D3D9SetTransform((const rw::math::vpu::Matrix44Affine*)mat, (rw::math::vpu::MatrixType)1, 1);
+        CompiledState* const state = it->mMaterial->mStates[0];
+        if (state->m_softStateDirty & 1) {
+            const TransformRows transform = *(const TransformRows*)g_16fa380;
+            state->D3D9SetTransform((const rw::math::vpu::Matrix44Affine*)&transform, (rw::math::vpu::MatrixType)0, 1);
         }
-        if (st->m_softStateDirty & 0x10) {
-            float col[4];
-            col[0] = g_16f96a8;
-            col[1] = g_16f96ac;
-            col[2] = g_16f96b0;
-            col[3] = g_16f96b4;
-            st->SetMaterialColor(*(const RwRGBARealTag*)col);
+        if (state->m_softStateDirty & 0x10) {
+            const RwRGBARealTag color = gColor;
+            state->SetMaterialColor(color);
         }
-        void* m = *(void**)it;
-        SetVertexDescriptor(*(VertexDescription**)*(void**)((uint8_t*)m + 0x24));
-        SP::SetShaderData(st);
-        ((rw::graphics::CompiledState*)st)->Dispatch();
-        SP::SetShaderData((EmbeddedState*)boxState);
-        ((rw::graphics::CompiledState*)boxState)->Dispatch();
-        void* box = *(void**)it;
-        void* sh = *(void**)((uint8_t*)box + 8);
-        g_primitiveType = *(uint32_t*)((uint8_t*)sh + 0x14);
-        int vd = *(int*)*(void**)((uint8_t*)box + 0x24);
-        void* prev = g_vertexDescriptor;
-        if (!(prev != 0 && RW_VertexDescriptor_AreEqual(prev, (void*)vd) != 0))
-            g_softStateUpdated |= 0x100000;
-        RW_SetActiveVertexDescriptor((void*)vd, 0);
-        FUN_011f9710(box, 0);
-        if (st->m_softStateDirty & 0x10)
-            st->SetMaterialColor(*(const RwRGBARealTag*)&g_140aef8);
+        SetVertexDescriptor((VertexDescription*)it->mMesh->m_vertexBuffer[0]->m_desc);
+        SP::SetShaderData(state);
+        state->Dispatch();
+        SP::SetShaderData(additional);
+        additional->Dispatch();
+        DispatchMesh(it->mMesh);
+        if (state->m_softStateDirty & 0x10)
+            state->SetMaterialColor(g_140aef8);
         FUN_00777c10();
-        it = (Record12*)((uint8_t*)it + 0xc);
-    } while (it != end);
+    }
 }
 
 // @ 0x006e73d0
@@ -5309,49 +5347,45 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
     return 0;
 }
 
-// @ 0x006eb6e0
-void CEM7::UpdateCameraView(int a, uint flags)
+// Sends a position to the camera manager: snapId moves the camera there at once, id only sets the target.
+static __forceinline void SendCameraPosition(SP::cICameraManager* camera, uint snap, uint id, uint snapId, ViewVector3 position)
 {
-    char* self = (char*)this;
-    void* cam = *(void**)(self + 0xc);
-    if (cam == 0 || ((int(__thiscall*)(void*))VFN(cam, 0x3c))(cam) == 0) {
-        ((SP::cViewer*)*(void**)(self + 4))->SetBasisPtr((void*)a);
+    if (snap)
+        camera->HandleMessage(snapId, &position);
+    else
+        camera->HandleMessage(id, &position);
+}
+
+// @ 0x006eb6e0
+void CEM7::UpdateCameraView(const EA::Swarm::cTransform& view, uint flags)
+{
+    SP::cICameraManager* const camera = mCameraManager;
+    const bool active = camera != 0 && camera->ActiveControllerID() != 0;
+    if (!active) {
+        mViewer->SetBasisPtr((void*)&view);
         return;
     }
-    float v[3];
-    v[0] = *(float*)(a + 4);
-    v[1] = *(float*)(a + 8);
-    v[2] = *(float*)(a + 0xc);
-    if (flags & 1) {
-        if (flags & 0x10)
-            ((void(__thiscall*)(void*, int, void*))VFN(cam, 4))(cam, 0x101b542, v);
-        else
-            ((void(__thiscall*)(void*, int, void*))VFN(cam, 4))(cam, 0x101b541, v);
-    } else {
-        if (flags & 0x10)
-            ((void(__thiscall*)(void*, int, void*))VFN(cam, 4))(cam, 0x101b537, v);
-        else
-            ((void(__thiscall*)(void*, int, void*))VFN(cam, 4))(cam, 0x101b534, v);
-    }
+    if (flags & 1)
+        SendCameraPosition(mCameraManager, flags & 0x10, 0x101b541, 0x101b542, ViewVector3(view.mTranslation));
+    else
+        SendCameraPosition(mCameraManager, flags & 0x10, 0x101b534, 0x101b537, ViewVector3(view.mTranslation));
     if (flags & 8) {
-        cam = *(void**)(self + 0xc);
-        float q = *(float*)(a + 0x10);
+        float distance = view.mScale;
         if (flags & 0x10)
-            ((void(__thiscall*)(void*, int, void*))VFN(cam, 4))(cam, 0x101d445, &q);
+            mCameraManager->HandleMessage(0x101d445, &distance);
         else
-            ((void(__thiscall*)(void*, int, void*))VFN(cam, 4))(cam, 0x101d4c7, &q);
+            mCameraManager->HandleMessage(0x101d4c7, &distance);
     }
     if (flags & 2) {
-        cam = *(void**)(self + 0xc);
-        float q[4];
-        q[0] = *(float*)(a + 0x18);
-        q[1] = *(float*)(a + 0x1c);
-        q[2] = *(float*)(a + 0x20);
-        q[3] = *(float*)(a + 0x24);
+        rw::math::fpu::Matrix33Template<float, 0> transposed;
+        const rw::math::fpu::Matrix33Template<float, 0> basis = *Matrix3_Transposed(&transposed, (const Matrix3*)&view.mRotation);
+        rw::math::fpu::QuaternionTemplate<float, 0> rotation;
+        ViewQuaternion orientation;
+        orientation = ViewQuaternion(*rw::math::fpu::QuaternionFromMatrix33(&rotation, &basis, 0.0f));
         if (flags & 0x10)
-            ((void(__thiscall*)(void*, int, void*))VFN(cam, 4))(cam, 0x101d51f, q);
+            mCameraManager->HandleMessage(0x101d51f, &orientation);
         else
-            ((void(__thiscall*)(void*, int, void*))VFN(cam, 4))(cam, 0x101d576, q);
+            mCameraManager->HandleMessage(0x101d576, &orientation);
     }
 }
 
@@ -6697,15 +6731,7 @@ Vector3 g_1618db4;   // 0x01618db4
 Vector3 g_1618e3c;   // 0x01618e3c
 Vector3 g_1618e48;   // 0x01618e48
 namespace rw { namespace graphics {
-class VertexDescriptor_s006eed00 { public:
-    VertexDescriptor_s006eed00* m_nextParent;
-    VertexDescriptor_s006eed00* m_nextSibling;
-    void* m_vertexDeclaration;
-    unsigned short m_numElements;
-    unsigned char m_lockFlags;
-    unsigned char m_stride;       // +0xf
-};
-typedef VertexDescriptor_s006eed00 VertexDescriptor;
+typedef ::rw::graphics::VertexDescriptor VertexDescriptor;
 class VertexBuffer_s006eed00;
 struct VertexElementIterator {
     char* mpData;
@@ -6719,7 +6745,7 @@ struct LockedVertexBuffer : ::VertexBufferLock {
     __forceinline void GetElementIterator(VertexElementIterator& out, int element) { GetElementStream((int*)&out, element); }   // 0x011f9ae0
 };
 class VertexBuffer_s006eed00 { public:
-    VertexDescriptor_s006eed00* m_desc;
+    VertexDescriptor* m_desc;
     void* m_d3dVB;
     uint32_t m_base;          // +0x8
     uint32_t m_numVertices;   // +0xc
@@ -8364,7 +8390,7 @@ float g_16f96a8 = 0.0f;  // 0x016f96a8
 Ident4x4_006eae40 g_16fa4f0;  // 0x016fa4f0
 extern "C" int g140afc4 = 1065353216;  // 0x0140afc4
 extern "C" int g_16f921c = 0;  // 0x016f921c
-extern "C" uint32_t g_140aef8 = 0x3f800000u;  // 0x0140aef8
+extern "C" RwRGBARealTag g_140aef8 = {1.0f, 1.0f, 1.0f, 1.0f};  // 0x0140aef8
 extern "C" float g_16f96b4 = 0.0f;  // 0x016f96b4
 
 // @ 0x006e93d0

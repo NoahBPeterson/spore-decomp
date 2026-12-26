@@ -26,7 +26,7 @@ class RectT_s008e_6340 { public:
     T mLeft, mTop, mRight, mBottom;
     RectT_s008e_6340() {}
     RectT_s008e_6340(T l, T t, T r, T b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
-    RectT_s008e_6340(const RectT_s008e_6340& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
+    __forceinline RectT_s008e_6340(const RectT_s008e_6340& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
     RectT_s008e_6340& operator=(const RectT_s008e_6340& x)
     {
         mLeft = x.mLeft; mTop = x.mTop; mRight = x.mRight; mBottom = x.mBottom;
@@ -41,6 +41,7 @@ template <typename T>
 struct SizeT {
     T w, h;
     SizeT(T aw, T ah) : w(aw), h(ah) {}
+    template <typename U> SizeT(const SizeT<U>& s) : w((T)s.w), h((T)s.h) {}
 };
 }
 namespace EA {
@@ -49,6 +50,7 @@ class Point2DT { public:
     T mX, mY;
     Point2DT() {}
     Point2DT(T x, T y) : mX(x), mY(y) {}
+    Point2DT(const Point2DT& p) : mX(p.mX), mY(p.mY) {}
 };
 }
 namespace EA {
@@ -351,47 +353,39 @@ void BltTiled(RenderingContext& ctx, RectT_s008e_6340<float> rect, COM::IUnknown
 namespace EA { namespace XHTML { namespace Layout {
 bool Background::Draw(RenderingContext& ctx, const RectT_s008e_6340<float>& pen, const RectT_s008e_6340<float>& rect)
 {
-    if (!mbDraw)
-        return false;
-    if (rect.mLeft == rect.mRight)
-        return false;
-    if (rect.mTop == rect.mBottom)
-        return false;
+    if (mbDraw && !(rect.mLeft == rect.mRight || rect.mTop == rect.mBottom)) {
+        COM::IUnknown32_s008e_6340* pResource = (COM::IUnknown32_s008e_6340*)((::Page_s008e_b960*)mpPage)->GetResource(mImageTableIndex);
+        if (pResource) {
+            COM::IUnknown32_s008e_6340* pImage = pResource->AsInterface(0xee3f516e);
+            if (pImage) {
+                SizeT<int>* pSize = (SizeT<int>*)pImage->AsInterface(0x2f84737);
+                if (pSize) {
+                    SizeT<float> size(*pSize);
+                    Point2DT<float> offset;
 
-    COM::IUnknown32_s008e_6340* pRes = ((COM::IUnknown32_s008e_6340*)((::Page_s008e_b960*)mpPage)->GetResource(mImageTableIndex));
-    if (pRes == 0)
-        return false;
-    COM::IUnknown32_s008e_6340* pImage = pRes->AsInterface(0xee3f516e);
-    if (pImage == 0)
-        return false;
-    SizeT<int>* pSize = (SizeT<int>*)pImage->AsInterface(0x2f84737);
-    if (pSize == 0)
-        return false;
+                    if (mPosX.mUnits == Style::kUnitsAuto)
+                        offset.mX = (rect.Width() - size.w) * 0.5f;
+                    else
+                        offset.mX = mPosX.ToPixels(rect.Width() - size.w, reinterpret_cast<const Style::LengthContext*>(&mFontMetrics));
+                    if (mPosY.mUnits == Style::kUnitsAuto)
+                        offset.mY = (rect.Height() - size.h) * 0.5f;
+                    else
+                        offset.mY = mPosY.ToPixels(rect.Height() - size.h, reinterpret_cast<const Style::LengthContext*>(&mFontMetrics));
 
-    float w = (rect.mRight - rect.mLeft) - (float)pSize->w;
-    float x;
-    if (mPosX.mUnits == Style::kUnitsAuto)
-        x = w * 0.5f;
-    else
-        x = mPosX.ToPixels(w, mFontMetrics);
+                    offset.mX = (float)floor(offset.mX);
+                    offset.mY = (float)floor(offset.mY);
+                    if (mAttachment == Style::kBackgroundFixed) {
+                        offset.mX -= pen.mLeft;
+                        offset.mY -= pen.mTop;
+                    }
 
-    float h = (rect.mBottom - rect.mTop) - (float)pSize->h;
-    float y;
-    if (mPosY.mUnits == Style::kUnitsAuto)
-        y = h * 0.5f;
-    else
-        y = mPosY.ToPixels(h, mFontMetrics);
-
-    x = (float)floor((double)x);
-    y = (float)floor((double)y);
-
-    if (mAttachment == Style::kBackgroundFixed) {
-        x -= pen.mLeft;
-        y -= pen.mTop;
+                    ctx.Fn8ee7a0(-1);
+                    BltTiled(ctx, rect, pImage, Point2DT<float>(1.0f, 1.0f), offset, mRepeat);
+                    return true;
+                }
+            }
+        }
     }
-
-    ctx.Fn8ee7a0(-1);
-    BltTiled(ctx, rect, pImage, Point2DT<float>(1.0f, 1.0f), Point2DT<float>(x, y), mRepeat);
-    return true;
+    return false;
 }
 }}}  // namespace EA::XHTML::Layout

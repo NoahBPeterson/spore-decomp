@@ -11,3 +11,4 @@
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?WriteString@XML@EA@@YA_NPAVIStream@IO@2@PB_WPAVTokenIOContext@12@@Z  00902640  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?WriteTokenList@XML@EA@@YA_NPAVIStream@IO@2@PAUTokenNode@12@IPAVTokenIOContext@12@@Z  00902fc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?ReadString@XML@EA@@YA_NPAVIStream@IO@2@PAUBasicString16@@PAVTokenIOContext@12@@Z  009027b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?ReadToken@XML@EA@@YA_NPAVIStream@IO@2@PAPAUTokenNode@12@PAVTokenIOContext@12@@Z  00902950  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

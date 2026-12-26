@@ -27,3 +27,5 @@
 ../src/game/Swarm/VisualEffect.cpp  ?Shutdown@VisualEffectRetail@@UAEXXZ  00a84330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/VisualEffect.cpp  ?Start@VisualEffectRetail@@UAEXH@Z  00a82700  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Swarm/VisualEffect.cpp  ?PrerollEffect@VisualEffectRetail@@QAEXMPAH@Z  00a825c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/VisualEffect.cpp  ?ApplyEffect@cVisualEffect_s00a83bd0@mig_a83bd0@@UAEXMMPAUcComponentStats_s00a83bd0@2@@Z  00a83940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/VisualEffect.cpp  ?ApplyCursorControl@VisualEffectRetail@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a82a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

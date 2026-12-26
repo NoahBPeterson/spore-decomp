@@ -620,47 +620,49 @@ void EA::Trace::UpdateLogFilters()
     p->UpdateLogFilters();
 }
 
+namespace {
+// EA::Thread::AutoMutex: holds the mutex for the lifetime of the object.
+struct AutoMutex {
+    explicit AutoMutex(EA::Thread::Mutex& mutex) : mMutex(mutex) { mMutex.Lock(g_timeoutP); }
+    ~AutoMutex() { mMutex.Unlock(); }
+    EA::Thread::Mutex& mMutex;
+};
+}
+
 // @ 0x009234f0
 int EA::Trace::Server::TraceVaList(const EA::Trace::TraceHelper& sender, const char* fmt, char* ap)
 {
-    char buf[256];
-    if (fmt == 0) {
+    int result = 0;
+    if (!fmt)
         return 0;
-    }
-    mMutex.Lock(g_timeoutP);
-    if (mbIsReporting) {
-        mMutex.Unlock();
+
+    AutoMutex lock(mMutex);
+    if (mbIsReporting)
         return 0;
-    }
-    unsigned r = 0;
-    int n = Vsnprintf8(buf, 0x100, fmt, ap);
-    buf[255] = 0;
-    if (n >= -1) {
-        if (n >= 0 && n < 0x100) {
-            r = Trace(sender, buf);
+
+    const int kStackBufferSize = 256;
+    char stackBuffer[kStackBufferSize];
+    int length = Vsnprintf8(stackBuffer, kStackBufferSize, fmt, ap);
+    stackBuffer[kStackBufferSize - 1] = 0;
+    if (length >= -1) {
+        if (length >= 0 && length < kStackBufferSize) {
+            result = Trace(sender, stackBuffer);
         } else {
-            if (n >= 0) {
-                int sz = mnHeapBufferSize;
-                if (sz <= n) {
-                    if (sz < n) {
-                        do {
-                            sz = mnHeapBufferSize * 2;
-                            mnHeapBufferSize = sz;
-                        } while (sz < n);
-                    }
-                    operator delete[](mpHeapBuffer);
-                    mpHeapBuffer = (char*)operator new[]((unsigned)mnHeapBufferSize, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0);
-                }
+            if (length >= 0 && mnHeapBufferSize <= length) {
+                while (mnHeapBufferSize < length)
+                    mnHeapBufferSize *= 2;
+                delete[] mpHeapBuffer;
+                mpHeapBuffer = new ("EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0) char[mnHeapBufferSize];
             }
-            n = Vsnprintf8(mpHeapBuffer, (size_t)mnHeapBufferSize, fmt, ap);
+            length = Vsnprintf8(mpHeapBuffer, mnHeapBufferSize, fmt, ap);
             mpHeapBuffer[mnHeapBufferSize - 1] = 0;
-            if (n >= -1) {
-                r = Trace(sender, mpHeapBuffer);
-            }
+            if (length >= -1)
+                result = Trace(sender, mpHeapBuffer);
         }
+    } else {
+        result = 0;   // the format call failed
     }
-    mMutex.Unlock();
-    return r;
+    return result;
 }
 
 // @ 0x00923630

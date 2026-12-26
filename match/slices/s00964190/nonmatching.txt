@@ -1,1 +1,0 @@
-00964c90 504 complete; painter pointer is CSE'd into edi across calls in ours (original reloads it), locals/frame differ

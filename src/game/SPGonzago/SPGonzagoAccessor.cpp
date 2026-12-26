@@ -349,35 +349,28 @@ bool __thiscall WM::SendMsgFull(IWin* src, IWin* win, Msg* m, bool a4, bool a5)
 {
     u32 saved = f688;
     f688 = 0;
-    Win* w = static_cast<Win*>(win);
+    Win* target = static_cast<Win*>(win);
     Msg msg = *m;
     msg.src = src;
-    IWin* wi = w;
-    msg.dst = wi;
+    msg.dst = target;
     if (hook)
         hook->Notify(0, 0, &msg);
-    bool r = false;
+    bool handled = false;
     if (a5) {
-        r = ((RetailWindowMgr*)this)->DispatchUp((RetailWindow*)w, (WindowMsg*)&msg, 0);
-        f688 = saved;
-        return r;
-    }
-    if (a4) {
-        r = ((RetailWindowMgr*)this)->DispatchTree((WindowMsg*)&msg, 0);
-        f688 = saved;
-        return r;
-    }
-    if (DispatchMsgToWindow(w, &msg, 0)) {
-        if (hook) {
-            IWin* a = w;
-            hook->Notify(4, a, &msg);
+        handled = ((RetailWindowMgr*)this)->DispatchUp((RetailWindow*)target, (WindowMsg*)&msg, false);
+    } else if (a4) {
+        handled = ((RetailWindowMgr*)this)->DispatchTree((WindowMsg*)&msg, false);
+    } else {
+        if (DispatchMsgToWindow(target, &msg, 0)) {
+            if (hook)
+                hook->Notify(4, target, &msg);
+            handled = true;
         }
-        r = true;
+        if (hook && !handled)
+            hook->Notify(5, 0, &msg);
     }
-    if (hook && !r)
-        hook->Notify(5, 0, &msg);
     f688 = saved;
-    return r;
+    return handled;
 }
 
 // @ 0x00b3d2c0

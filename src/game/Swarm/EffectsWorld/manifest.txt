@@ -28,3 +28,4 @@
 ../src/game/Swarm/EffectsWorld.cpp  ?NewVisualEffect@cDistributeWorldExt_00a92d90@@QAEPAVcVisualEffect@Swarm@EA@@XZ  00a70bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?SetState@cDistributeWorldExt_00a92d90@@QAEXH@Z  00a720b0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?Make@cDistributeWorldExt_00a92d90@@QAEPAVcVisualEffect@Swarm@EA@@IHPBUcEffectParams@34@@Z  00a71410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?CreateComponentFromDescription@cDistributeWorldExt_00a92d90@@QAEXPAUcDescriptionRec@cVisualEffectDescription@Swarm@EA@@PAUcComponentRec@cVisualEffect@45@PAPAVcIComponent@45@PAUcEffectParams@45@I@Z  00a70fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

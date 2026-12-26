@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0092e200 454 EA::DateTime::SetDate(year,month,day,hour,minute,second): now/0 defaults from GetParameter, month>12 rolls years, __allmul day-count + carry into seconds; logic is equivalent (PASS) after marking GetParameter __declspec(noinline) to stop MSVC inlining it, but the __alldiv/__allmul argument setup and x87-free integer scheduling still differ. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (396/400 valid, 79.8% coverage)
 0092e5a0 122 GetLocalTimeBias: calls SetDate with garbage this (ecx), block order/regalloc differs; slice verdict REFUTED (2026-11-13, angr); samecode SAME as s0092e3d0 (verdict carried over)

@@ -64,7 +64,6 @@ struct CommandLine {
     CommandLine() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     WStr6* at(unsigned i);                 // @ 0092b1b0
     unsigned FindArgument(const wchar_t* arg, bool exact, bool sub, WStr6* out, int start); // @ 0092b200
-    unsigned FindSwitch(const wchar_t* sw, bool exact, eastl::basic_string<wchar_t,eastl::allocator>* out, unsigned start); // @ 0092b300
     void InsertArgument(const wchar_t* arg, unsigned index); // @ 0092b7b0
 };
 
@@ -133,84 +132,77 @@ struct Splitable4 : SplitBase {
 
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsstr(const wchar_t*, const wchar_t*);
 short* __cdecl StrIStrW(short* s, short* sub);   // 0x0092CC90
-typedef wchar_t* (__cdecl *StrSearchFn)(const wchar_t*, const wchar_t*);
+typedef const wchar_t* (__cdecl *StringSearchFunction)(const wchar_t*, const wchar_t*);
+
+static const char   kSwitchIDs[] = "-/";
+static const int    kSwitchIDCount = 2;
+
+static inline size_t Strlen16(const wchar_t* pString)
+{
+    const wchar_t* pEnd = pString;
+    while (*pEnd)
+        ++pEnd;
+    return (size_t)(pEnd - pString);
+}
 
 // @ 0x0092b300
-unsigned CommandLine::FindSwitch(const wchar_t* sw, bool exact, eastl::basic_string<wchar_t,eastl::allocator>* out, unsigned start) {
-    if (out != 0 && out->mpBegin != out->mpEnd) {
-        *out->mpBegin = 0;
-        out->mpEnd = out->mpBegin;
+int EA::CommandLine::FindSwitch(const wchar_t* pSwitch, bool bCaseSensitive,
+                                eastl::basic_string<wchar_t, eastl::allocator>* pResult, int nStartingIndex) const
+{
+    if (pResult && pResult->mpBegin != pResult->mpEnd) {
+        *pResult->mpBegin = 0;
+        pResult->mpEnd = pResult->mpBegin;
     }
-    if ((int)start < 0)
-        start = 0;
-    int k = 0;
-    do {
-        if (*sw == "-/"[k]) {
-            ++sw;
+    if (nStartingIndex < 0)
+        nStartingIndex = 0;
+
+    // Skip one leading switch indicator.
+    for (int i = 0; i < kSwitchIDCount; ++i) {
+        if (*pSwitch == kSwitchIDs[i]) {
+            ++pSwitch;
             break;
         }
-        ++k;
-    } while (k < 2);
-    const wchar_t* p = sw;
-    const wchar_t* base = sw + 1;
-    while (*p++) ;
-    int len = (int)(p - base);
-    unsigned count = (unsigned)(mpEnd - mpBegin);
-    if (len != 0 && start < (unsigned)(mpEnd - mpBegin)) {
-        StrSearchFn search;
-        if (exact)
-            search = (StrSearchFn)wcsstr;
-        else
-            search = (StrSearchFn)StrIStrW;
-        if (start < count) {
-            unsigned i = start;
-            int off = start << 4;
-            do {
-                WStr6* cur = (WStr6*)((char*)mpBegin + off);
-                const wchar_t* s = cur->mpBegin;
-                if ((unsigned)(cur->mpEnd - s) >= 2) {
-                    int j = 0;
-                    do {
-                        if (*s == "-/"[j]) {
-                            if (j > 1)
-                                break;
-                            wchar_t* hit = search(s + 1, sw);
-                            if (hit != cur->mpBegin + 1)
-                                break;
-                            wchar_t* after = hit + len;
-                            wchar_t c = *after;
-                            if (c == 0) {
-                                if (*after != L':')
-                                    return i;
-                            } else if (c != L':') {
-                                break;
-                            }
-                            wchar_t* val = after + 1;
-                            if (val != 0 && out != 0) {
-                                wchar_t v0 = *val;
-                                int n = (int)(cur->mpEnd - cur->mpBegin);
-                                wchar_t* q = val;
-                                if (v0 == L'"' && cur->mpBegin[n - 1] == v0) {
-                                    out->assign(after + 2, after + (n - (int)(val - cur->mpBegin)));
-                                    return i;
-                                }
-                                while (v0 != 0) {
-                                    v0 = q[1];
-                                    ++q;
-                                }
-                                out->assign(val, val + (q - val));
-                            }
-                            return i;
-                        }
-                        ++j;
-                    } while (j < 2);
+    }
+
+    const size_t nSwitchLength = wcslen(pSwitch);
+    const size_t nCount = mStringArray.size();
+
+    if (nSwitchLength && (size_t)nStartingIndex < mStringArray.size()) {
+        const StringSearchFunction pSearch = bCaseSensitive ? (StringSearchFunction)wcsstr : (StringSearchFunction)StrIStrW;
+
+        for (size_t i = nStartingIndex; i < nCount; ++i) {
+            const eastl::basic_string<wchar_t, eastl::allocator>& sCurrent = mStringArray[i];
+
+            if (sCurrent.length() >= 2) {
+                int j;
+                for (j = 0; j < kSwitchIDCount; ++j) {
+                    if (sCurrent.mpBegin[0] == kSwitchIDs[j])
+                        break;
                 }
-                ++i;
-                off += 0x10;
-            } while (i < count);
+                if (j < kSwitchIDCount) {
+                    const wchar_t* pCurrent = pSearch(sCurrent.mpBegin + 1, pSwitch);
+                    const wchar_t* pBegin = sCurrent.mpBegin;
+                    const wchar_t* pSwitchBegin = pBegin + 1;
+                    if (pCurrent == pSwitchBegin) {
+                        pCurrent += nSwitchLength;
+                        if (*pCurrent == 0 || *pCurrent == ':') {
+                            if (*pCurrent == ':' && ++pCurrent && pResult) {
+                                const size_t nLength = sCurrent.length();
+                                if (*pCurrent == '"' && sCurrent.mpBegin[nLength - 1] == '"') {
+                                    const wchar_t* pValue = pCurrent + 1;
+                                    pResult->assign(pValue, pValue + (nLength - (pCurrent - pBegin) - 2));
+                                } else {
+                                    pResult->assign(pCurrent, pCurrent + Strlen16(pCurrent));
+                                }
+                            }
+                            return (int)i;
+                        }
+                    }
+                }
+            }
         }
     }
-    return 0xffffffff;
+    return kIndexUnknown;
 }
 
 // The elements of an eastl::vector<string16>.

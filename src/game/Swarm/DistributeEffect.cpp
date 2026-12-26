@@ -12,6 +12,7 @@
 #include "cSPTransform.h"
 #include "eastl/vector.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cBoundingBox.h"
@@ -109,6 +110,7 @@ extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 void  __cdecl operator delete[](void* p);                                                                       // 0x00f47380
 #include <string.h>  // memcpy (0x011e0744)
+void* operator new(unsigned int size, const char* name, int flags, int align, const char* file, int line);   // 0x00f473a0
 // Link the C-style EAAllocate spelling to the C++ allocator operator defined in SPGonzago/MemoryMan.cpp.
 #pragma comment(linker, "/alternatename:_EAAllocate=??_U@YAPAXIPBDHI0H@Z")
 
@@ -4961,66 +4963,61 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
     return changed;
 }
 
+static __forceinline bool TestFlag(uint32_t flags, int bit)
+{
+    return static_cast<unsigned char>((flags >> bit) & 1) != 0;
+}
+
+// Sets the render resource that replaces the description's own; a visible effect rebuilds its render set for it.
+static __forceinline void SetOverrideID(cDistributeEffect* effect, unsigned __int64 id)
+{
+    if (reinterpret_cast<const unsigned __int64&>(effect->mOverrideIDLo) != id) {
+        effect->mOverrideIDLo = static_cast<uint32_t>(id);
+        effect->mOverrideIDHi = static_cast<uint32_t>(id >> 32);
+        const uint32_t flags = effect->mFlags;
+        if ((flags & 1) && (TestFlag(flags, 13) || TestFlag(flags, 12))) {
+            effect->ReleaseRenderSet();
+            effect->CreateRenderSet();
+        }
+    }
+}
+
 // @ 0x00a92920
 bool cDistributeEffect::SetIntParams(int param, const int* data, int count)
 {
     switch (param) {
-    case 0: {
-        if (!((mDesc->mFlags >> 8) & 1))
-            break;
-        uint32_t v0 = ~0u, v1 = ~0u;
-        int i = 0;
-        if (count > 0) {
-            do {
-                if (count < 2 || data[i + 1] == static_cast<int>(mDesc->mOverrideSet)) {
-                    v0 = static_cast<uint32_t>(data[i]);
-                    v1 = 0;
-                    break;
-                }
-                i += 2;
-            } while (i < count);
-        }
-        if (mOverrideIDLo != v0 || mOverrideIDHi != v1) {
-            uint32_t flags = mFlags;
-            mOverrideIDLo = v0;
-            mOverrideIDHi = v1;
-            if ((flags & 1) && (((flags >> 0xd) & 1) || ((flags >> 0xc) & 1))) {
-                ReleaseRenderSet();
-                CreateRenderSet();
-            }
-        }
-        return true;
-    }
-    case 1: {
-        if (!((mDesc->mFlags >> 7) & 1))
-            break;
-        uint32_t v0 = ~0u, v1 = ~0u;
-        int i = 0;
-        if (count > 0) {
-            do {
-                if (count < 2 || data[i + 1] == static_cast<int>(mDesc->mOverrideSet)) {
-                    v0 = static_cast<uint32_t>(data[i]);
-                    v1 = 0;
-                    break;
-                }
-                i += 2;
-            } while (i < count);
-        }
-        if (mOverrideIDLo != v0 || mOverrideIDHi != v1) {
-            uint32_t flags = mFlags;
-            mOverrideIDLo = v0;
-            mOverrideIDHi = v1;
-            if ((flags & 1) && (((flags >> 0xd) & 1) || ((flags >> 0xc) & 1))) {
-                ReleaseRenderSet();
-                CreateRenderSet();
-            }
-        }
-        return true;
-    }
     case 4:
         mSeqID = data[0];
         mSeqCount = data[1];
         return true;
+    case 0:
+        if (TestFlag(mDesc->mFlags, 8)) {
+            unsigned __int64 id = ~0ui64;
+            for (int i = 0; i < count; i += 2) {
+                const int* const entry = data + i;
+                if (count < 2 || entry[1] == mDesc->mOverrideSet) {
+                    id = static_cast<unsigned>(entry[0]);
+                    break;
+                }
+            }
+            SetOverrideID(this, id);
+            return true;
+        }
+        break;
+    case 1:
+        if (TestFlag(mDesc->mFlags, 7)) {
+            unsigned __int64 id = ~0ui64;
+            for (int i = 0; i < count; i += 2) {
+                const int* const entry = data + i;
+                if (count < 2 || entry[1] == mDesc->mOverrideSet) {
+                    id = static_cast<unsigned>(entry[0]);
+                    break;
+                }
+            }
+            SetOverrideID(this, id);
+            return true;
+        }
+        break;
     case 5:
         if (data[0] & 7)
             ClearSamples(0);
@@ -5029,96 +5026,67 @@ bool cDistributeEffect::SetIntParams(int param, const int* data, int count)
         return true;
     }
 
-    unsigned n = mEffects.size();
     bool changed = false;
-    for (unsigned i = 0; i < n; ++i) {
-        bool r = mEffects[i]->SetIntParams(param, data, count);
-        changed = r || changed;
-    }
-    if (mChildParams == 0) {
-        cEffectParams* p = static_cast<cEffectParams*>(EAAllocate(sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
-        if (p)
-            ::new (p) cEffectParams();
-        mChildParams = p;
-    }
+    const int numEffects = mEffects.size();
+    for (int i = 0; i < numEffects; ++i)
+        changed = mEffects[i]->SetIntParams(param, data, count) || changed;
+    if (mChildParams == 0)
+        mChildParams = new ("Swarm", 0, 0, 0, 0) cEffectParams();
     mChildParams->IntStore(param, data, count);
     return changed;
+}
+
+static __forceinline void SetFlag(uint32_t* flags, int bit, bool on)
+{
+    if (on)
+        *flags |= 1u << bit;
+    else
+        *flags &= ~(1u << bit);
+}
+
+// The description in use: the world's own one for this collection when flag 14 asks for it.
+static __forceinline const cDistributeDescription* CurrentDescription(const cDistributeEffect* effect)
+{
+    if (TestFlag(effect->mDesc->mFlags, 14))
+        return effect->mWorld->GetManager()->GetDescription(effect->mDesc->mEffectType, effect->mDesc->mEffectIndex,
+                                                            effect->mCollectionIndex);
+    return effect->mDesc;
 }
 
 // @ 0x00a92b80
 bool cDistributeEffect::SetUnknownParam(int param, EA::COM::IUnknown32* data)
 {
     switch (param) {
-    case 3: {
-        if (((mFlags >> 0xd) & 1) || ((mDesc->mFlags >> 0xe) & 1)) {
-            cDistributeDescription* d = mDesc;
-            if ((d->mFlags >> 0xe) & 1)
-                d = mWorld->GetManager()->GetDescription(d->mEffectType, d->mEffectIndex, mCollectionIndex);
-            uint32_t v0 = ~0u, v1 = ~0u;
-            cResourceOverrides* overrides = static_cast<cResourceOverrides*>(data);
-            int cnt = overrides->mCount;
-            volatile int want = d->mOverrideSet;
-            int i = 0;
-            if (cnt > 0) {
-                do {
-                    if (overrides->mEntries[i].mOverrideSet == want) {
-                        v0 = static_cast<uint32_t>(overrides->mEntries[i].mIdLo);
-                        v1 = static_cast<uint32_t>(overrides->mEntries[i].mIdHi);
-                        break;
-                    }
-                    ++i;
-                } while (i < cnt);
-            }
-            if (mOverrideIDLo != v0 || mOverrideIDHi != v1) {
-                uint32_t flags = mFlags;
-                mOverrideIDHi = v1;
-                mOverrideIDLo = v0;
-                if ((flags & 1) && (((flags >> 0xd) & 1) || ((flags >> 0xc) & 1))) {
-                    ReleaseRenderSet();
-                    CreateRenderSet();
+    case 3:
+        if (TestFlag(mFlags, 13) || TestFlag(mDesc->mFlags, 14)) {
+            const cDistributeDescription* const desc = CurrentDescription(this);
+            const cResourceOverrides* const overrides = static_cast<const cResourceOverrides*>(data);
+            unsigned __int64 id = ~0ui64;
+            for (int i = 0; i < overrides->mCount; ++i) {
+                if (overrides->mEntries[i].mOverrideSet == desc->mOverrideSet) {
+                    id = reinterpret_cast<const unsigned __int64&>(overrides->mEntries[i].mIdLo);
+                    break;
                 }
             }
-            if (!((mDesc->mFlags >> 0xe) & 1))
+            SetOverrideID(this, id);
+            if (!TestFlag(mDesc->mFlags, 14))
                 return true;
         }
         break;
-    }
-    case 4: {
-        cSubdivOwner* owner = static_cast<cSubdivOwner*>(data);
-        mSubdivOwner = owner;
-        if (owner->mSourceType == 3)
-            mFlags |= 0x10;
-        else
-            mFlags &= ~0x10;
-        if (mSubdivOwner->mSourceType == 6) {
-            mFlags |= 0x20;
-            return true;
-        }
-        mFlags &= ~0x20;
+    case 4:
+        mSubdivOwner = static_cast<cSubdivOwner*>(data);
+        SetFlag(&mFlags, 4, mSubdivOwner->mSourceType == 3);
+        SetFlag(&mFlags, 5, mSubdivOwner->mSourceType == 6);
         return true;
     }
-    }
 
-    unsigned n = mEffects.size();
     bool changed = false;
-    for (unsigned i = 0; i < n; ++i) {
-        bool r = mEffects[i]->SetUnknownParam(param, data);
-        changed = r || changed;
-    }
-    if (mChildParams == 0) {
-        cEffectParams* p = static_cast<cEffectParams*>(EAAllocate(sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
-        if (p)
-            ::new (p) cEffectParams();
-        mChildParams = p;
-    }
-    EA::COM::IUnknown32* old = mChildParams->mUnknownParams[param].mpObject;
-    if (data != old) {
-        if (data)
-            data->AddRef();
-        mChildParams->mUnknownParams[param].mpObject = data;
-        if (old)
-            old->Release();
-    }
+    const int numEffects = mEffects.size();
+    for (int i = 0; i < numEffects; ++i)
+        changed = mEffects[i]->SetUnknownParam(param, data) || changed;
+    if (mChildParams == 0)
+        mChildParams = new ("Swarm", 0, 0, 0, 0) cEffectParams();
+    mChildParams->mUnknownParams[param] = data;
     return changed;
 }
 
@@ -5767,7 +5735,6 @@ struct cDistributeSample_s00a8c850 {
 void CopySamples(cDistributeSample_s00a8c850* first, cDistributeSample_s00a8c850* last, cDistributeSample_s00a8c850* dst);
 void MoveSamplesBack(cDistributeSample_s00a8c850* first, cDistributeSample_s00a8c850* last, cDistributeSample_s00a8c850* dst);
 cDistributeSample_s00a8c850* UninitCopySamples(cDistributeSample_s00a8c850* first, cDistributeSample_s00a8c850* last, cDistributeSample_s00a8c850* dst);
-void* operator new(unsigned int size, const char* name, int flags, int align, const char* file, int line);
 struct RawVector_s00a8c850 { void* volatile mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2]; void resize(int count); };
 struct cIEffectRefObj_s00a8c850 { virtual void Release(); };
 struct cEffectRef_s00a8c850 { cIEffectRefObj_s00a8c850* mpEffect; uint32_t pad04[5]; ~cEffectRef_s00a8c850() { if (mpEffect) mpEffect->Release(); } };
@@ -6019,7 +5986,6 @@ __declspec(noinline) void EA::Swarm::cDistributeEffect::ClearSamples(int keepDat
   reinterpret_cast<migrated_00a8c850::cDistributeEffect_s00a8c850*>(this)->ClearSamples((char)keepData);
 }
 
-void* operator new(unsigned int size, const char* name, int flags, int align, const char* file, int line);
 using migrated_00a8c850::cDistributeSample_s00a8c850;
 
 // SampleVector at global scope so ?erase_all@SampleVector@@QAEXXZ keeps its retail name.

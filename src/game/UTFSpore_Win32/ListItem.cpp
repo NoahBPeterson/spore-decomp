@@ -94,7 +94,7 @@ extern "C" const wchar_t kStr_Disc[];                                   // 0x014
 extern "C" const wchar_t kStr_Circle[];                                 // 0x01437ce0
 extern const wchar_t kStr_DecimalFmt[] = L"%d.";                             // 0x01437cd8
 extern const wchar_t kStr_list[] = L"list";                                   // 0x013f58ac (L"list")
-extern const unsigned short kRomanSizes[26] = { 1000, 0, 900, 0, 500, 0, 400, 0, 100, 0, 90, 0, 50, 0, 40, 0, 10, 0, 9, 0, 5, 0, 4, 0, 1, 0 };                          // 0x0154cf5c
+extern const unsigned int kRomanSizes[13] = { 1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1 };                          // 0x0154cf5c
 extern const wchar_t* const kRomanUpperStr[];                       // 0x0154cfc4
 extern const wchar_t* const kRomanLowerStr[];                       // 0x0154cf90
 
@@ -105,6 +105,21 @@ static const float kEight = 8.0f;                                   // 0x013eeda
 
 struct MarkerWString : eastl::basic_string<wchar_t, eastl::allocator> {
     MarkerWString* Assign(const wchar_t* pSrc);                         // 0x005c3d90
+    void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+    void append(const wchar_t* pText)
+    {
+        const wchar_t* pEnd = pText;
+        while (*pEnd)
+            ++pEnd;
+        ((WStr_s0042_92a0*)this)->Append((unsigned short const*)pText, (unsigned short const*)(pText + (pEnd - pText)));
+    }
+    void push_back(wchar_t c) { ((wstring*)this)->push_back(c); }
 };
 struct MarkerWString_008eb250 : MarkerWString {
     MarkerWString_008eb250() {
@@ -473,79 +488,51 @@ EA::XHTML::Layout::ListItem::~ListItem()
 // @ 0x008eb350
 void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
 {
-    MarkerWString* pStr = &mMarkerText;
     switch (mListStyleType) {
     case 0:
     case 1:
-        pStr->Assign(kStr_None);
-        return;
+        mMarkerText.Assign(kStr_None);
+        break;
     case 2:
-        pStr->Assign(kStr_Disc);
-        return;
+        mMarkerText.Assign(kStr_Disc);
+        break;
     case 3:
-        pStr->Assign(kStr_Circle);
-        return;
+        mMarkerText.Assign(kStr_Circle);
+        break;
     case 4:
-        pStr->sprintf(kStr_DecimalFmt, index);
-        return;
+        mMarkerText.sprintf(kStr_DecimalFmt, index);
+        break;
     case 5:
-    case 6:
-    {
-        const wchar_t* const* pTable = (mListStyleType != 6) ? kRomanLowerStr : kRomanUpperStr;
-        wchar_t* pBegin = mMarkerText.mpBegin;
-        if (pBegin != mMarkerText.mpEnd) {
-            *pBegin = 0;
-            mMarkerText.mpEnd = pBegin;
-        }
-        const unsigned short* pSizes = kRomanSizes;
-        for (int i = 0; i < 13; i++) {
-            while (index >= static_cast<unsigned int>(pSizes[i])) {
-                const wchar_t* pCur = *pTable;
-                const wchar_t* pCurEnd = pCur;
-                while (*pCurEnd)
-                    pCurEnd++;
-                ((WStr_s0042_92a0*)pStr)->Append((unsigned short const*)pCur, (unsigned short const*)pCurEnd);
-                index -= pSizes[i];
+    case 6: {
+        const wchar_t* const* pDigits = (mListStyleType == 6) ? kRomanUpperStr : kRomanLowerStr;
+        mMarkerText.clear();
+        for (unsigned int i = 0; i < 13; i++) {
+            while (index >= kRomanSizes[i]) {
+                mMarkerText.append(pDigits[i]);
+                index -= kRomanSizes[i];
             }
-            pTable++;
         }
-        ((wstring*)pStr)->push_back(L'.');
-        return;
+        mMarkerText.push_back(L'.');
+        break;
     }
     case 7:
-    {
-        wchar_t* pBegin = mMarkerText.mpBegin;
-        if (pBegin != mMarkerText.mpEnd) {
-            *pBegin = 0;
-            mMarkerText.mpEnd = pBegin;
-        }
-        if (index - 1 < 0x1a) {
-            ((wstring*)pStr)->push_back(static_cast<wchar_t>(index + 0x60));
-            ((wstring*)pStr)->push_back(L'.');
-            return;
-        }
-        ((wstring*)pStr)->push_back(L'?');
-        ((wstring*)pStr)->push_back(L'.');
-        return;
-    }
+        mMarkerText.clear();
+        index--;
+        if (index < 26)
+            mMarkerText.push_back(static_cast<wchar_t>(L'a' + index));
+        else
+            mMarkerText.push_back(L'?');
+        mMarkerText.push_back(L'.');
+        break;
     case 8:
-    {
-        wchar_t* pBegin = mMarkerText.mpBegin;
-        if (pBegin != mMarkerText.mpEnd) {
-            *pBegin = 0;
-            mMarkerText.mpEnd = pBegin;
-        }
-        if (index - 1 < 0x1a) {
-            ((wstring*)pStr)->push_back(static_cast<wchar_t>(index + 0x40));
-            ((wstring*)pStr)->push_back(L'.');
-            return;
-        }
-        ((wstring*)pStr)->push_back(L'?');
-        ((wstring*)pStr)->push_back(L'.');
-        return;
-    }
-    default:
-        return;
+        mMarkerText.clear();
+        index--;
+        if (index < 26)
+            mMarkerText.push_back(static_cast<wchar_t>(L'A' + index));
+        else
+            mMarkerText.push_back(L'?');
+        mMarkerText.push_back(L'.');
+        break;
     }
 }
 
