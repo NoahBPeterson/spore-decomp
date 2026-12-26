@@ -51,3 +51,17 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  _FUN_008acfd0  008acfd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  _FUN_008ad430  008ad430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  _FUN_008aebe0  008aebe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SSW@@YAXPAUTTExecCtx@@@Z  008acfb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SRP@@YAXPAUTTExecCtx@@@Z  008ad000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SZP@@YAXPAUTTExecCtx@@@Z  008ad060  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SetRoundMode@@YAXPAUTTExecCtx@@@Z  008ad0b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_ContourTailDelta@@YAHPAUTTExecCtx@@@Z  008ad2f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_DUP@@YAXPAUTTExecCtx@@@Z  008ad320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_CLEAR@@YAXPAUTTExecCtx@@@Z  008ad340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SWAP@@YAXPAUTTExecCtx@@@Z  008ad350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_DEPTH@@YAXPAUTTExecCtx@@@Z  008ad380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_CINDEX@@YAXPAUTTExecCtx@@@Z  008ad3a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_MINDEX@@YAXPAUTTExecCtx@@@Z  008ad3c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_ROLL@@YAXPAUTTExecCtx@@@Z  008ad400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_MIAP@@YAXPAUTTExecCtx@@@Z  008ad4b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SHP_Common@@YAXPAUTTExecCtx@@HH@Z  008ad950  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

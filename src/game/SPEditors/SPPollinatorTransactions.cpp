@@ -1864,6 +1864,7 @@ class cDeleteMyFeedTransaction_s0061_9150 : public cITransaction_s0061_9150 {
     *(void**)p = gFree1;
     gFree1 = p;
   }
+  // @ 0x00619180
   virtual ~cDeleteMyFeedTransaction_s0061_9150() {}
 };
 }
@@ -1878,6 +1879,7 @@ class cFeedUnsubscribeTransaction_s0061_9150 : public cITransaction_s0061_9150 {
     *(void**)p = gFree2;
     gFree2 = p;
   }
+  // @ 0x00619200
   virtual ~cFeedUnsubscribeTransaction_s0061_9150() {}
 };
 }

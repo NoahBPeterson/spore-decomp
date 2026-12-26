@@ -15,6 +15,9 @@ extern "C" void FUN_00f24a90();
 #include "EA/UTFWin/CustomWinProc.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cCombatant.h"
+#include "SP/SlotMessage.h"
+#include "EA/Messaging/Server.h"
+#include "SPGonzago/StandInCallees.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
 #include "sse_helpers.h"
@@ -318,6 +321,7 @@ extern EA::UTFWin::CustomWinProc* g_WinProcMgr;                // 0x016c831c
 
 // ---- items of slice s00f20a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void*              g_pSimCtor;       // 0x016c831c
+void NoOp();                         // 0x00c2e4e0
 int g_evtPropKey_16c83cc = 0; // 0x016c83cc (global property key)
 struct TreeHeader {
     char        pad0[4];
@@ -1055,8 +1059,10 @@ extern "C" int*   FUN_00f19200(int*);                                  // 0x00f1
 extern "C" unsigned int DAT_016c83d8;                                  // 0x016c83d8
 extern "C" unsigned int g_016c83cc;                                              // 0x016c83cc (alias of g_evtPropKey_16c83cc)
 extern "C" int*   FUN_00b18e00(int*);                                  // 0x00b18e00
-extern "C" int    sk_unshift(int, unsigned int);                        // 0x00f20c90
-extern "C" void   FUN_00f22710(int*, int*);                            // 0x00f22710
+int __cdecl FUN_00f20c90(int, int);                                     // 0x00f20c90
+struct DramaEvent_s00f22710;
+struct Creature_s00f22710;
+void FUN_00f22710(DramaEvent_s00f22710* event, Creature_s00f22710* creature);   // 0x00f22710
 
 // 0x00f22930: editor verb applying a property to every inventory item
 struct Owner_s00f2_2930 {
@@ -1130,6 +1136,83 @@ static inline unsigned int ValueOf_s00f2_2930(Lookup_s00f2_2930* lookup, unsigne
     return 0;
 }
 static inline int IntOf_s00f2_2930(Lookup_s00f2_2930* lookup, unsigned int key) { return FUN_00ac8fa0((int*)lookup, (int)key, 0); }
+
+// 0x00f22710: heal the picked-up creature and its posse, then remove the event's noun.
+struct Creature_s00f22710 {
+    char pad[0x5a8];
+    SP::cCombatant mCombatant;                              // +0x5a8
+};
+struct SpatialObject_s00f22710 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const float* GetPosition();                     // +0x2c
+    virtual const float* GetOrientation();                  // +0x30
+    virtual float GetScale();                               // +0x34
+};
+struct DramaEvent_s00f22710 {
+    virtual void v00();
+    virtual unsigned int GetNoun();                         // +0x04
+    virtual SpatialObject_s00f22710* GetSpatialObject();    // +0x08
+    char pad[0x14];
+    Lookup_s00f2_2930* mpPropertyList;                      // +0x18
+};
+struct CreatureRange_s00f22710 {
+    Creature_s00f22710** mpBegin;
+    Creature_s00f22710** mpEnd;
+};
+// the message the server delivers: parameters and id first, then the reference count
+struct MessageParameters_s00f22710 {
+    float mParameters[10];                                  // +0x08
+    unsigned int mId;                                       // +0x30
+    unsigned int mPad34;
+    MessageParameters_s00f22710(unsigned int id) : mId(id) {}
+};
+struct CountedMessage_s00f22710 {                           // vtable 0x013eb90c
+    volatile long mRefCount;                                // +0x04
+    CountedMessage_s00f22710() { _InterlockedExchange(&mRefCount, 0); }
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Message_s00f22710 : MessageParameters_s00f22710, CountedMessage_s00f22710 {  // vtable 0x013eb844
+    unsigned int mFlags;                                    // +0x38
+    unsigned int mPad3c;
+    Message_s00f22710(unsigned int id) : MessageParameters_s00f22710(id), mFlags(0) {}
+    virtual int Release();
+};
+// @ 0x00f22710
+void FUN_00f22710(DramaEvent_s00f22710* event, Creature_s00f22710* creature)
+{
+    float health = creature->mCombatant.mHealthPoints;
+    float healed = creature->mCombatant.GetMaxHealthPoints() - health;
+    Message_s00f22710 message(0x7c789f8);
+    message.mParameters[0] = healed;
+    SP::MessageServer()->MessageSend(message.mId, &message, 0);
+    creature->mCombatant.SetHealthPoints(creature->mCombatant.GetMaxHealthPoints());
+
+    SpatialObject_s00f22710* const scaled = event->GetSpatialObject();
+    SpatialObject_s00f22710* const oriented = event->GetSpatialObject();
+    SpatialObject_s00f22710* const placed = event->GetSpatialObject();
+    Lookup_s00f2_2930* const pickupList = event->mpPropertyList;
+    FUN_00f21d30((Vec3_f21d*)placed->GetPosition(), (Quat_f21d*)oriented->GetOrientation(), scaled->GetScale(),
+                 IntOf_s00f2_2930(pickupList, DAT_016c83a4));
+    Lookup_s00f2_2930* const healList = event->mpPropertyList;
+    FUN_00f22630((Owner*)creature, IntOf_s00f2_2930(healList, DAT_016c83b0));
+
+    const CreatureRange_s00f22710& posse =
+        *(const CreatureRange_s00f22710*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
+    for (Creature_s00f22710 **it = posse.mpBegin, **end = posse.mpEnd; it != end; ++it) {
+        Creature_s00f22710* const member = *it;
+        member->mCombatant.SetHealthPoints(member->mCombatant.GetMaxHealthPoints());
+        FUN_00f22630((Owner*)member, ValueOf_s00f2_2930(event->mpPropertyList, DAT_016c83b0));
+    }
+
+    cSPEditorVerbTray* mode = (cSPEditorVerbTray*)((GameGlobals_s00f2_2930*)gpGlobalUI)->mpTray;
+    mode->Refresh((void*)event->GetNoun(), creature);
+    SP::NounManager()->RemoveNoun((SP::cGameData*)event->GetNoun());
+    ((GameGlobals_s00f2_2930*)gpGlobalUI)->mpTray->Step();
+    ((SlotMessage*)&message)->Destruct();       // releases the listeners the message owns
+}
 
 // 0x00f22aa0 .. 0x00f235e0: drama-event spawner helpers
 struct V3f { float x, y, z; };
@@ -1533,6 +1616,25 @@ void __cdecl FUN_00f20b60(int* self)
     }
 }
 
+// An object's noun interface: a kind word at +0x130 and a subtype at +0x134.
+struct NounInfo_s00f20ba0 { int mKind; int mSubType; };
+struct Noun_s00f20ba0 {
+    char pad0[0x130];
+    NounInfo_s00f20ba0 mInfo;           // +0x130
+};
+
+// @ 0x00f20ba0
+void __cdecl FUN_00f20ba0(V0c* self, int arg2) {
+    if (self) {
+        Noun_s00f20ba0* n = (Noun_s00f20ba0*)self->q(0x3a25119);
+        if (n) {
+            NounInfo_s00f20ba0* p = &n->mInfo;
+            if (p && p->mSubType && p->mSubType == 0xd)
+                FUN_00f20a20((Ctl2*)p, (IVObj*)arg2);
+        }
+    }
+}
+
 // @ 0x00f20be0
 PropertyVector3 __cdecl FUN_00f20be0(V24* prop, int key, PropertyVector3 defaults)
 {
@@ -1557,6 +1659,11 @@ __declspec(noinline) void* __cdecl FUN_00f20c60(void* out, int* self, int key)
 {
     call_f20be0(out, (V24*)self, key, 0, 0, 0);
     return out;
+}
+
+// @ 0x00f20c90
+int __cdecl FUN_00f20c90(int a, int b) {
+    return (int)sub_ac8fa0((void*)a, b, 0);
 }
 
 // @ 0x00f20cb0
@@ -1728,6 +1835,18 @@ void __cdecl FUN_00f20fe0(void)
     SimCtx* s = p ? (p->ctor743b50(), p) : 0;
     g_pSimCtor = s;
     ((cObjectPool*)s)->Init(0x14, 0x80);
+}
+
+// @ 0x00f21040
+void __cdecl FUN_00f21040()
+{
+    ((cObjectPool*)g_pSimCtor)->Destroy();
+    void* p = g_pSimCtor;
+    if (g_pSimCtor) {
+        ((void(__fastcall*)(void*))&NoOp)(g_pSimCtor);
+        operator delete[](p);
+    }
+    g_pSimCtor = 0;
 }
 
 // @ 0x00f21080
@@ -2839,7 +2958,7 @@ void FUN_00f23d20(int* param_1, int* param_2)
             } else {
                 fVar12 = ((float(__thiscall*)(void*))*(void**)(*piVar6 + 0x34))(piVar6);
             }
-            unsigned int uVar3b = (unsigned int)sk_unshift(*(int*)(iVar2 + 0x4c), DAT_016c83d8);
+            unsigned int uVar3b = (unsigned int)FUN_00f20c90(*(int*)(iVar2 + 0x4c), DAT_016c83d8);
             int* piVar6b = param_2 + 2;
             int* param_2b = param_2 + 5;
             unsigned char au[0x30];
@@ -2876,7 +2995,7 @@ void FUN_00f23d20(int* param_1, int* param_2)
 
     switch (*(int*)(iVar2 + 0x38)) {
     case 1:
-        if (FlagB58(iVar8)) FUN_00f22710((int*)iVar5, iVar8);
+        if (FlagB58(iVar8)) ((void(__cdecl*)(int*, int*))&FUN_00f22710)((int*)iVar5, iVar8);
         break;
     case 2:
         if (FlagB58(iVar8)) FUN_00f22930((Verb_s00f2_2930*)iVar5, (Owner_s00f2_2930*)iVar8);

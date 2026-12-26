@@ -90,20 +90,6 @@ struct EALayer3CoreH
 	int   FUN_0114a4a0(int slot);      // 0x0114a4a0  EALayer3Core::ResetSlot
 	void* FUN_01149f70(int a);         // 0x01149f70  EALayer3Core ctor (this = storage)
 };
-struct Layer3F                        // HELPER_CEALayer3DecF
-{
-	void FUN_01148cb0(void);           // 0x01148cb0
-	void FUN_01148a00(int a);          // 0x01148a00
-	void FUN_01148e30(void);           // 0x01148e30
-	void FUN_01148eb0(int a, int b, int c);   // 0x01148eb0  Feed
-	int  FUN_01149490(int a, int* b);  // 0x01149490  Decode
-	void FUN_01148fd0(void);           // 0x01148fd0  destructor
-};
-struct GranuleCtx                     // EaLayer3DecBase bits
-{
-	int  FUN_01136460(void* p);        // 0x01136460  fill granule
-	int  FUN_01136980(int a, int b);   // 0x01136980
-};
 struct MixSlotFree
 {
 	void FUN_011e7c70(int a);          // 0x011e7c70
@@ -115,54 +101,12 @@ struct DecoderCoreVt                   // vtable-only view of an EALayer3Core (s
 
 // extern "C" helpers
 extern int   __fastcall FUN_01148e80(int p);              // 0x01148e80
-extern void  __cdecl FUN_01148da0(float*, float, int);    // 0x01148da0 ScaleSamples
-extern void  __cdecl memcpy_thunk(void*, const void*, unsigned);   // 0x011e0744
 extern void* __cdecl operator_new_arr(void*, int, int);   // 0x011e073e
 extern void  __cdecl FUN_0112dae0(int, int, int);         // 0x0112dae0 PlugInDescFixup
 
 static Sys* sys_of(int p) { return (Sys*)*(int*)(p + 4); }
 
 // ---------------------------------------------------------------------------
-// The current sample block, or 0 when the queue is empty; steps on to the next one.
-static __forceinline int* NextBlock(int player)
-{
-	int* const block = (int*)(*(int*)(player + 0x24) + *(uint8_t*)(player + 0x30) * 0x14 + player);
-	if (block[3] == 0)
-		return 0;
-	if (++*(volatile uint8_t*)(player + 0x30) >= *(uint8_t*)(player + 0x32))
-		*(uint8_t*)(player + 0x30) = 0;
-	return block;
-}
-// @ 0x011369e0  rw::audio::core::EaLayer3DecBase::DecodeGranule
-// ---------------------------------------------------------------------------
-uint32_t __cdecl FUN_011369e0(int param_1, int param_2)
-{
-	if (*(int*)(param_1 + 0x2f24) <= 0)
-	{
-		const int* const block = NextBlock(param_1);
-		if (*(char*)(block + 4) == 0)
-			((Layer3F*)(param_1 + 0x34))->FUN_01148cb0();
-		*(int*)(param_1 + 0x2f20) = block[0];
-		*(int*)(param_1 + 0x2f24) = block[3];
-		((GranuleCtx*)param_1)->FUN_01136980(*(int*)(param_1 + 0x2f20), 0);
-	}
-	else
-		((Layer3F*)(param_1 + 0x34))->FUN_01148a00(*(int*)(param_1 + 0x2f20));
-
-	if (((GranuleCtx*)param_1)->FUN_01136460((void*)(param_1 + 0x310)) < 0)
-		return 0;
-
-	for (uint32_t channel = 0; channel < *(uint8_t*)(param_1 + 0x2e); ++channel)
-	{
-		float* const samples = *(float**)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * channel;
-		memcpy_thunk(samples, (float*)(param_1 + 0x310) + *(uint16_t*)(param_1 + 0x48) * channel, *(uint16_t*)(param_1 + 0x48) * sizeof(float));
-		FUN_01148da0(samples, 0.000030517578125f, *(uint16_t*)(param_1 + 0x48));
-	}
-	*(int*)(param_1 + 0x2f20) += *(int*)(param_1 + 0x44) + 4;
-	*(int*)(param_1 + 0x2f24) -= *(uint16_t*)(param_1 + 0x48);
-	return *(uint16_t*)(param_1 + 0x48);
-}
-
 // ---------------------------------------------------------------------------
 // @ 0x01136b10
 // ---------------------------------------------------------------------------
@@ -180,44 +124,6 @@ bool __cdecl FUN_01136b10(int param_1)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x01136b40
-// ---------------------------------------------------------------------------
-void __cdecl FUN_01136b40(int param_1)
-{
-	((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01148fd0();
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01136b50  rw::audio::core::EaLayer3Dec::DecodeEvent
-// ---------------------------------------------------------------------------
-void __cdecl FUN_01136b50(int param_1, int param_2)
-{
-	if (*(int*)(param_1 + 0x3c) <= 0)
-	{
-		const int* const block = NextBlock(param_1);
-		if (*(char*)(block + 4) == 0)
-		{
-			*(int*)(param_1 + 0x3c) = 0;
-			*(int*)(param_1 + 0x38) = 0;
-			((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01148e30();
-		}
-		*(int*)(param_1 + 0x38) = block[0];
-		*(int*)(param_1 + 0x3c) = block[3];
-		((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01148eb0(*(int*)(param_1 + 0x38), *(int*)(param_1 + 0x3c), *(uint8_t*)(param_1 + 0x2e));
-	}
-	Layer3F* const decoder = (Layer3F*)*(int*)(param_1 + 0x34);
-	int decoded = 0;
-	do
-	{
-		const int consumed = decoder->FUN_01149490(param_2, &decoded);
-		for (uint32_t channel = 0; channel < *(uint8_t*)(param_1 + 0x2e); ++channel)
-			FUN_01148da0(*(float**)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * channel, 0.000030517578125f, decoded);
-		*(int*)(param_1 + 0x38) += consumed;
-	} while (decoded <= 0);
-	*(int*)(param_1 + 0x3c) -= decoded;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x01136c60
 // ---------------------------------------------------------------------------
 void __cdecl FUN_01136c60(int param_1)
@@ -232,15 +138,6 @@ void __cdecl FUN_01136c60(int param_1)
 		}
 		sys_of(param_1)->Free((void*)(*(int**)(param_1 + 0x3c))[0], 0);
 	}
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01136ca0
-// ---------------------------------------------------------------------------
-int __cdecl FUN_01136ca0(int param_1, int* param_2)
-{
-	*param_2 = 0x10;
-	return ((uint32_t)(param_1 + 1) >> 1) * 4 + 0x58;
 }
 
 // ---------------------------------------------------------------------------
@@ -320,73 +217,8 @@ void __fastcall FUN_01136e10(int param_1)
 	*(float*)(param_1 + 0x144) = 0.0f;
 }
 
-// ---------------------------------------------------------------------------
-// @ 0x01136ec0
-// ---------------------------------------------------------------------------
-void __fastcall FUN_01136ec0(int param_1)
-{
-	if (*(char*)(param_1 + 0x14d) == 1)
-		sys_of(param_1)->RemoveTimer((void*)(param_1 + 0x24));
-}
-
-// VuMeter decoder state as FUN_01136ee0 reads it
-struct VuSystem_1136ee0
-{
-	char  pad00[0xc0];
-	float mSampleRate;                  // +0xc0
-};
-struct VuLevel_1136ee0
-{
-	float mValue;
-	float mHold;
-};
-struct VuMeter_1136ee0
-{
-	char             pad00[4];
-	VuSystem_1136ee0* mpSystem;         // +0x04
-	char             pad08[0x40 - 8];
-	VuLevel_1136ee0  mLevels[12];       // +0x40
-	char             padA0[0x148 - 0xa0];
-	short            mWindowSize;       // +0x148
-	char             pad14a[2];
-	char             mbSkipClear;       // +0x14c
-};
-
-// ---------------------------------------------------------------------------
-// @ 0x01136ee0
-// ---------------------------------------------------------------------------
-void __cdecl FUN_01136ee0(int param_1)
-{
-	VuMeter_1136ee0* self = (VuMeter_1136ee0*)param_1;
-	if (self->mWindowSize == 0)
-		self->mWindowSize = (short)SseRoundToInt(self->mpSystem->mSampleRate * 0.01f);
-	if (self->mbSkipClear)
-	{
-		self->mbSkipClear = 0;
-		return;
-	}
-	self->mLevels[0].mValue = 0.0f;
-	self->mLevels[1].mValue = 0.0f;
-	self->mLevels[2].mValue = 0.0f;
-	self->mLevels[3].mValue = 0.0f;
-	self->mLevels[4].mValue = 0.0f;
-	self->mLevels[5].mValue = 0.0f;
-	self->mLevels[6].mValue = 0.0f;
-	self->mLevels[7].mValue = 0.0f;
-	self->mLevels[8].mValue = 0.0f;
-	self->mLevels[9].mValue = 0.0f;
-	self->mLevels[10].mValue = 0.0f;
-	self->mLevels[11].mValue = 0.0f;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01136f80
-// ---------------------------------------------------------------------------
-int __cdecl FUN_01136f80(int param_1)
-{
-	FUN_01136e10(*(int*)(param_1 + 4));
-	return 8;
-}
+void __cdecl FUN_01136ee0(int param_1);    // 0x01136ee0 (src/game/plugins/sndplayer1.cpp)
+int __cdecl FUN_01136f80(int param_1);     // 0x01136f80 (src/game/plugins/sndplayer1.cpp)
 
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------

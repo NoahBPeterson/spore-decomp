@@ -99,12 +99,6 @@ int  fnt_Project(TTExecCtx*, int, int);                         // 0x008ac300
 int  util_FixDiv(int, int);                                     // 0x008d16d0
 int  util_FixMul(int, int);                                     // 0x008d1590
 int  util_ShortFracMul(int, unsigned short);                    // 0x008d1670
-int  fnt_RoundToGrid(TTExecCtx*, int, int);                     // 0x008ac040
-int  fnt_RoundToHalfGrid(TTExecCtx*, int, int);                 // 0x008ac070
-int  fnt_RoundToDoubleGrid(TTExecCtx*, int, int);               // 0x008abfb0
-int  fnt_RoundOff(TTExecCtx*, int, int);                        // 0x008ac360
-int  fnt_RoundUpToGrid(TTExecCtx*, int, int);                   // 0x008ac010
-int  fnt_RoundDownToGrid(TTExecCtx*, int, int);                 // 0x008abfe0
 
 // --------------------------------------------------------------------------- handlers
 
@@ -249,13 +243,6 @@ void fnt_SSWCI(TTExecCtx* c)
     c->mGS->mField58 = *c->mStack;
 }
 
-// @ 0x008acfb0
-void fnt_SSW(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    c->mGS->mField5c = *c->mStack;
-}
-
 // @ 0x008acfd0
 void fnt_SMD(TTExecCtx* c)
 {
@@ -263,56 +250,6 @@ void fnt_SMD(TTExecCtx* c)
     TTGraphicsState* gs = c->mGS;
     gs->mField88 = *(short*)c->mStack;
     gs->mField60 = gs->mRound(gs, gs->mField88);
-}
-
-// @ 0x008ad000
-void fnt_SRP(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    int v = *c->mStack;
-    switch (*(unsigned*)&c->mOpcode) {
-    case 0x10: c->mRefPt = v; break;
-    case 0x11: c->mZp0Idx = v; break;
-    case 0x12: c->mZp1Idx = v; break;
-    case 0x17: c->mRepeat = (short)(v - 1); break;
-    }
-}
-
-// @ 0x008ad060
-void fnt_SZP(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    int idx = *c->mStack;
-    TTZone* z = (TTZone*)((char*)c->mZones + idx * 0x2c);
-    switch (*(unsigned*)&c->mOpcode) {
-    case 0x16:
-        *(TTZone* volatile*)((char*)c + 0x10) = z;
-        *(TTZone* volatile*)((char*)c + 0x0c) = z;
-        // fall through: SZPS sets all three zone pointers, SZP0 only the first
-    case 0x13:
-        *(TTZone* volatile*)((char*)c + 0x08) = z;
-        break;
-    case 0x14:
-        *(TTZone* volatile*)((char*)c + 0x0c) = z;
-        break;
-    case 0x15:
-        *(TTZone* volatile*)((char*)c + 0x10) = z;
-        break;
-    }
-}
-
-// @ 0x008ad0b0
-void fnt_SetRoundMode(TTExecCtx* c)
-{
-    TTRound3Fn* p = &c->mGS->mRound3;
-    switch (*(unsigned*)&c->mOpcode) {
-    case 0x18: *p = fnt_RoundToGrid; return;
-    case 0x19: *p = fnt_RoundToHalfGrid; return;
-    case 0x3d: *p = fnt_RoundToDoubleGrid; return;
-    case 0x7a: *p = fnt_RoundOff; return;
-    case 0x7d: *p = fnt_RoundDownToGrid; return;
-    case 0x7c: *p = fnt_RoundUpToGrid; return;
-    }
 }
 
 // @ 0x008ad190
@@ -371,93 +308,6 @@ void fnt_SetRoundValues(TTExecCtx* c, unsigned int selector, int absolute)
         gs->mThreshold = (short)((((int)(selector & 0x0f) - 4) * gs->mPeriodShort + 4) >> 3);
 }
 
-// @ 0x008ad2f0
-int fnt_ContourTailDelta(TTExecCtx* c)
-{
-    TTZone* z = c->mZones + 1;
-    int* org = z->mOrgX;
-    int n = z->mNumContours;
-    short* ends = z->mContourEnds;
-    int p = ends[n - 1] + 1;
-    int delta = org[p + 1] - org[p];
-    *c->mStack = delta;
-    c->mStack += 1;
-    return p;
-}
-
-// @ 0x008ad320
-void fnt_DUP(TTExecCtx* c)
-{
-    *c->mStack = c->mStack[-1];
-    c->mStack += 1;
-}
-
-// @ 0x008ad340
-void fnt_CLEAR(TTExecCtx* c)
-{
-    c->mStack = *(int**)c->mGS;
-}
-
-// @ 0x008ad350
-void fnt_SWAP(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    int a = *c->mStack;
-    c->mStack -= 1;
-    int b = *c->mStack;
-    c->mStack[0] = a;
-    c->mStack += 1;
-    *c->mStack = b;
-    c->mStack += 1;
-}
-
-// @ 0x008ad380
-void fnt_DEPTH(TTExecCtx* c)
-{
-    *c->mStack = (int)(c->mStack - *(int**)c->mGS);
-    c->mStack += 1;
-}
-
-// @ 0x008ad3a0
-void fnt_CINDEX(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    int* p = c->mStack;
-    p[0] = p[-p[0]];
-    c->mStack += 1;
-}
-
-// @ 0x008ad3c0
-void fnt_MINDEX(TTExecCtx* c)
-{
-    int* p = c->mStack - 1;
-    int n = p[0];
-    int* q = p - n;
-    int v = *q;
-    if (n != 0) {
-        do {
-            *q = q[1];
-            q++;
-            n--;
-        } while (n != 0);
-        p--;
-    }
-    *p = v;
-    c->mStack = p + 1;
-}
-
-// @ 0x008ad400
-void fnt_ROLL(TTExecCtx* c)
-{
-    int* q = c->mStack;
-    int a = *--q;
-    int b = *--q;
-    *q = a;
-    int d = *--q;
-    *q = b;
-    q[2] = d;
-}
-
 // @ 0x008ad430
 void fnt_MDAP(TTExecCtx* c)
 {
@@ -474,36 +324,6 @@ void fnt_MDAP(TTExecCtx* c)
     } else {
         c->mMoveFn(c, z, p, 0);
     }
-}
-
-// @ 0x008ad4b0
-void fnt_MIAP(TTExecCtx* c)
-{
-    TTRoundState* gs = (TTRoundState*)((char*)c->mGS + 0x58);
-    TTZone* z = c->mZp0;
-    c->mStack -= 1;
-    int dist = c->mReadFn(c, *c->mStack);
-    c->mStack -= 1;
-    int p = *c->mStack;
-    c->mZp0Idx = p;
-    c->mRefPt = p;
-
-    if (z == c->mZones) {
-        z->mOrgX[p] = util_ShortFracMul(dist, (unsigned short)c->mVecX);
-        z->mCurX[p] = z->mOrgX[p];
-        z->mOrgY[p] = util_ShortFracMul(dist, (unsigned short)c->mVecY);
-        z->mCurY[p] = z->mOrgY[p];
-    }
-
-    int v = c->mProjFn(c, z->mCurX[p], z->mCurY[p]);
-    if (c->mOpcode & 1) {
-        int d = dist - v;
-        if (d < 0)
-            d = -d;
-        dist = (d > gs->mField00) ? v : dist;
-        dist = gs->mRound(c, dist, 0);
-    }
-    c->mMoveFn(c, z, p, dist - v);
 }
 
 // @ 0x008ad590
@@ -663,7 +483,6 @@ static TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point)
     return z;
 }
 
-// @ 0x008ad950
 static void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)
 {
     TTZone* z = c->mZp2;

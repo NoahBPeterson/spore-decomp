@@ -33,3 +33,6 @@
 ../src/game/SPGonzago/_at_00e30000.cpp  ?Update@cSPSwatchView@@QAEXI@Z  00e34310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?AddOrUpdate@MgrCard@@QAEXHPAXIEH@Z  00e30e20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ??0cSPUIRollovers@@QAE@XZ  00e34f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?dtor@CardView@@QAEXXZ  00e31220  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?Construct@CardView@@QAEPAU1@XZ  00e31320  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?show@CardView@@QAEXXZ  00e31650  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

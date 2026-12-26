@@ -289,6 +289,20 @@ void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" AudioSystem* GetSystemAT();   // 0x00a206f0
 
+// The audio system's adjustor thunks: its base at +0x15bc18 declares the same two virtuals as the base
+// at +4, so the compiler emits 'sub ecx, 0x15bc14; jmp' to the overrides (both unnamed).
+struct AudioHandlerBase_s00a45c90 { virtual void FUN_00a45c70(); virtual void FUN_00a45c60(); char mSpan[0x15bc10]; };
+struct AudioSystemSide_s00a45c90 { virtual void FUN_00a45c70(); virtual void FUN_00a45c60(); };
+struct AudioSystem_s00a45c90 : AudioHandlerBase_s00a45c90, AudioSystemSide_s00a45c90 {
+    virtual void FUN_00a45c70();
+    virtual void FUN_00a45c60();
+    AudioSystem_s00a45c90();
+};
+AudioSystem_s00a45c90::AudioSystem_s00a45c90() {}   // emits the vtables, and with them the thunks
+
+// @ 0x00a45c90 ?FUN_00a45c70@AudioSystem_s00a45c90@@WBFLMBE@AEXXZ
+// @ 0x00a45ca0 ?FUN_00a45c60@AudioSystem_s00a45c90@@WBFLMBE@AEXXZ
+
 // @ 0x00a45fd0
 double GetAudioTime()
 {
@@ -449,6 +463,9 @@ bool Voices_00a45130::StartVoice(int a, int unused, double time, EvPropList* pro
 // @ 0x00a465b0
 Voices_00a45130::Voices_00a45130()
 {}
+
+// @ 0x00a46620 ??_GVoices_00a45130@@UAEPAXI@Z
+// (the scalar deleting destructor the compiler emits from the inline ~Voices_00a45130)
 
 // @ 0x00a46690
 extern "C" int __stdcall FUN_00a46690(int p, unsigned int n)

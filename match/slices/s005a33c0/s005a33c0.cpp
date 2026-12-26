@@ -50,18 +50,8 @@ struct IVtObj {
 struct Wrapper {
     char    pad[0x10];
     IVtObj* mpObject;   // +0x10
-    bool FUN_005a41e0();          // 0x005a41e0
     void FUN_005a4200(bool flag); // 0x005a4200
 };
-
-// ===========================================================================
-// @ 0x005a41e0
-bool Wrapper::FUN_005a41e0()
-{
-    if (mpObject)
-        return (mpObject->Check() & 1) != 0;
-    return false;
-}
 
 // ===========================================================================
 // @ 0x005a4200

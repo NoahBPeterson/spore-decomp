@@ -7,8 +7,6 @@
 // ---------------------------------------------------------------- helpers / globals
 void* __cdecl MessageServer();                                   // 0x0067DCC0
 void  __cdecl FUN_00fa92f0(void*);                               // 0x00FA92F0
-extern int* g_16065fc;                                           // 0x016065FC
-extern unsigned char g_16065f8;                                  // 0x016065F8
 
 struct Vector3 {
     float x, y, z;
@@ -16,7 +14,6 @@ struct Vector3 {
     Vector3(const Vector3& o) { x = o.x; y = o.y; z = o.z; }
 };
 
-struct Sub190 { char pad[0x1c]; void fn(); };                    // 0x00FA92F0 thiscall
 
 struct Sub {
     char pad[0x58];
@@ -30,7 +27,6 @@ struct Sub {
     void setUV(float a, float b);          // 0x00FBD880
     void SetTerraformValues(float a, float b, int c);   // 0x00FBDDB0
     void GetRange(float* lo, float* hi);                // 0x00FB7C50
-    void QuadSetHeight(float h);                        // 0x00FB7BF0
 };
 
 struct Msg {
@@ -110,22 +106,12 @@ struct Obj {
     void  set154(const Vector3& v);
     void  set130(const Vector3& v);
     void  set13c(const Vector3& v);
-    char  onMsg(int a, int b);
-    void  release100();
     void  setCC(float v);          // 0x00F31D80
     void  setD0(float v);          // 0x00F31DE0
     float ratio();                 // 0x00F31E60
-    void  fit(float t);            // 0x00F32240
-    void  tick(char force);        // 0x00F32440
-    float weight();                // 0x00F325B0
     void  fill(Param3* p);         // 0x00F32710
     Ent16* findEnt(void* p);       // 0x00F32790
     char  anyValid();              // 0x00F327F0
-};
-
-struct X100 {
-    virtual void s0(); virtual void Release(); virtual void s2();
-    virtual void f0c(int); virtual char f10();
 };
 
 // @ 0x00F31B70
@@ -154,44 +140,6 @@ void Obj::set154(const Vector3& v) { v154 = v; m194->fn2(v154); }
 void Obj::set130(const Vector3& v) { v130 = v; m194->fn3(v130); }
 // @ 0x00F321F0
 void Obj::set13c(const Vector3& v) { v13c = v; m194->fn4(v13c); }
-
-// @ 0x00F32410
-void ReleaseGlobal() { int* p = g_16065fc; if (p) { g_16065fc = 0; (*(void(__thiscall**)(void*))((char*)*(void**)p + 4))(p); } g_16065f8 = 1; }
-
-// @ 0x00F326F0
-char Obj::onMsg(int a, int b) { if (a == 0x36b154d8 && m190 != 0) ((Sub190*)m190)->fn(); return 0; }
-
-// @ 0x00F323C0
-void Obj::release100()
-{
-    if (m100) {
-        if (((X100*)m100)->f10()) {
-            ((X100*)m100)->f0c(1);
-            if (m100) {
-                X100* p = (X100*)m100;
-                m100 = 0;
-                p->Release();
-            }
-        }
-    }
-}
-
-// @ 0x00F326D0
-struct C {
-    char pad0[0x14];
-    char* m14;                     // +0x014
-    char* m18;                     // +0x018
-    char pad1c[0xa0-0x1c];
-    char* mA0;                     // +0x0a0
-    char* mA4;                     // +0x0a4
-    float f325b0();
-    int below(int dummy);
-};
-
-struct Val { char pad[0x74]; float f74; };
-
-// @ 0x00F326D0
-int C::below(int dummy) { float r = f325b0(); if (r < 1.0f) return 1; return 0; }
 
 // ---------------------------------------------------------------- active planet record
 struct T { virtual void AddRef(); virtual void Release(); void AssignCopy(void*); };
@@ -223,9 +171,6 @@ int   __cdecl FUN_00ecc100(int key);             // 0x00ECC100
 unsigned __cdecl FUN_010c7aa0();                 // 0x010C7AA0
 void  __cdecl FUN_00c2e4e0(int v);               // 0x00C2E4E0  sys_gui
 void* __cdecl SP_PlanetModel();                  // 0x00B3D350
-void* __cdecl SP_App();                          // 0x0067DD10
-void* __cdecl SP_NounManager();                  // 0x00B3D300
-void* __cdecl SP_TimeOfDayInstance();            // 0x00BC30B0
 void* __cdecl GetManager();                      // 0x0067DCD0
 void  __cdecl RemoveHandler(int, int, int, int, int);   // 0x00571DB0
 
@@ -245,27 +190,6 @@ extern WorldGlobals* g_16c7aa4;                  // 0x016C7AA4
 
 struct TerrainApi { void SetCC(float v); void SetD0(float v); };
 struct PlanetModelApi { void Shutdown(); void ComputeContinents(); };
-struct NounMgr { void* GetAvatar(); };
-struct Tod { char pad[0x24]; float f24; void fn(float, Vector3*); };
-
-struct XInner {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual int v1c();
-};
-struct XApp {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual XInner* v50();
-};
-struct XSub {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual Vector3* v2c();
-};
-struct Avatar { char pad[0xc0]; XSub sub; };
 
 struct V2C {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -475,80 +399,6 @@ void __fastcall FUN_00f32030(ObjD* self)
     }
 }
 
-// @ 0x00F32240
-void Obj::fit(float t)
-{
-    if (!FUN_01021260() || !m194)
-        return;
-    float lo, hi;
-    m194->GetRange(&lo, &hi);
-    float r = (hi - lo) * t + lo;
-    if (r < 0.0f) r = 0.0f;
-    else if (r > 1.0f) r = 1.0f;
-    mC8 = r;
-    m194->QuadSetHeight(r);
-    ((PlanetModelApi*)SP_PlanetModel())->ComputeContinents();
-    m198 = g_16c7aa4->m74;
-    if (m198)
-        m198->RefreshAll();
-}
-
-struct TickState_s00f3_2440 {
-    float x, y, z, w;
-    TickState_s00f3_2440(const Vector3& v, float aw) : x(v.x), y(v.y), z(v.z), w(aw) {}
-    bool operator==(const TickState_s00f3_2440& o) const { return x == o.x && y == o.y && z == o.z && w == o.w; }
-    bool operator!=(const TickState_s00f3_2440& o) const { return !(x == o.x && y == o.y && z == o.z && w == o.w); }
-};
-static __forceinline bool Update_s00f3_2440(TickState_s00f3_2440& current, const TickState_s00f3_2440& next)
-{
-    const bool changed = current != next;
-    if (changed)
-        current = next;
-    return changed;
-}
-// @ 0x00F32440
-void Obj::tick(char force)
-{
-    if (mDC == 0.0f && !force)
-        return;
-    XInner* o = ((XApp*)SP_App())->v50();
-    if (!o->v1c())
-        return;
-    Vector3 v;
-    v.x = 1.0f;
-    v.y = 0.0f;
-    v.z = 0.0f;
-    void* av = ((NounMgr*)SP_NounManager())->GetAvatar();
-    if (av) {
-        Vector3* q = ((Avatar*)av)->sub.v2c();
-        v = *q;
-    }
-    const bool changed = Update_s00f3_2440((TickState_s00f3_2440&)m1BC, TickState_s00f3_2440(v, mD4));
-    Tod* tod = (Tod*)SP_TimeOfDayInstance();
-    if (tod && changed)
-        tod->fn(tod->f24 * mD4, &v);
-}
-
-// @ 0x00F325B0
-NOINLINE float C::f325b0()
-{
-    float sum = 0.0f;
-    int n = (int)((m18 - m14) / 12);
-    for (int i = 0; i != n; i++) {
-        E12& e = ((E12*)(m14 + i * 12))[0];
-        int q = FUN_00ecc100(e.key);
-        float inv = 1.0f;
-        sum += q ? ((Val*)q)->f74 : inv;
-    }
-    n = (int)((mA4 - mA0) / 12);
-    for (int i = 0; i != n; i++) {
-        E12& e = ((E12*)(mA0 + i * 12))[0];
-        int q = FUN_00ecc100(e.key);
-        float inv = 1.0f;
-        sum += q ? ((Val*)q)->f74 : inv;
-    }
-    return SseClamp(sum * 0.002f, 0.0f, 1.0f);
-}
 // @ 0x00F31C40
 void Obj::setE0(unsigned v) {
     if (v - 1 <= 0x3f) {

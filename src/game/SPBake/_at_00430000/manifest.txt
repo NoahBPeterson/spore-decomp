@@ -11,6 +11,8 @@
 ../src/game/SPBake/_at_00430000.cpp  ?Resize@WeightVector@m00432f10@@QAEXI@Z  004338e0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ??0Bounds@m00433800@@QAE@XZ  00433960  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ??0FadeController@m00433800@@QAE@XZ  004339f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?GetPropertyValue@BlockStateView_s00435c80@@QAEII@Z  00435c20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?IsSymmetryLocked@BlockStateView_s00435c80@@QAE_NXZ  00435c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?HasAnyBlockFlag@Entity@m00435d40@@QAE_NXZ  00435d40  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?SetLink@Entity@m00435d40@@QAEXPAUCounted@2@@Z  00435fd0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?SyncFlagsFromProps@Entity@m00435d40@@QAEXXZ  004360f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

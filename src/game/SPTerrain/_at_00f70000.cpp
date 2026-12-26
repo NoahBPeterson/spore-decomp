@@ -28,6 +28,11 @@ using rw::math::vpu::Vector2;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "EA/RefCountTemplate.h"
+#include "EA/Swarm/cIMap.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "SP/cTerrainMapSet.h"
+namespace SP { class cTerrainStateMgr; class cViewer; }
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
@@ -186,6 +191,159 @@ struct cTerrainHeightSource {
     const float* mEnd;                  // +0x44
 };
 // ---- items of slice s00f717b0 end
+
+// The 22 "Terrain/EffectMap/*" objects handed to the effects manager. Only their construction is here.
+// placement operator new at 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, int debugFlags, int file, int line);
+__forceinline EA::Swarm::cIMap::cIMap() {}
+namespace {
+
+typedef rw::math::fpu::Vector3Template<float, 0> Point_s00f717b0;
+
+struct cMapBase : EA::Swarm::cIMap, EA::RefCountTemplate<int> {
+    virtual int AddRef();
+    virtual int Release();
+};
+
+struct cTerrainEffectMapBase : cMapBase {
+    cTerrainEffectMapBase() : mMapSet(0) {}
+    explicit cTerrainEffectMapBase(SP::cTerrainMapSet* set) : mMapSet(set) {
+        if (set) ++set->mRefCount;  // AutoRefCount copy: direct refcount increment
+    }
+    virtual unsigned int ModificationCount();
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainMapSet* mMapSet;  // +0xc
+};
+
+struct cTerrainEffectMapHeight : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapHeight(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapGradient : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapGradient(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapNormal : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapNormal(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapFirstDeriv : cTerrainEffectMapBase {
+    cTerrainEffectMapFirstDeriv(SP::cTerrainMapSet* s, SP::cTerrainStateMgr* m) : cTerrainEffectMapBase(s), mStateMgr(m) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainStateMgr* mStateMgr;  // +0x10
+};
+struct cTerrainEffectMapAbove : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapAbove(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapAboveBinary : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapAboveBinary(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapBeach : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapBeach(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapBeachBinary : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapBeachBinary(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapCliff : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapCliff(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapCiffBinary : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapCiffBinary(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapSeaBed : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapSeaBed(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapSeaBedBinary : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapSeaBedBinary(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapLiveDead : cTerrainEffectMapBase {
+    cTerrainEffectMapLiveDead(SP::cTerrainMapSet* s, SP::cTerrainStateMgr* m) : cTerrainEffectMapBase(s), mStateMgr(m) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainStateMgr* mStateMgr;  // +0x10
+};
+struct cTerrainEffectMapGrass : cTerrainEffectMapBase {
+    cTerrainEffectMapGrass(SP::cTerrainMapSet* s, SP::cTerrainStateMgr* m) : cTerrainEffectMapBase(s), mStateMgr(m) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainStateMgr* mStateMgr;  // +0x10
+};
+struct cTerrainEffectMapFlora : cTerrainEffectMapBase {
+    cTerrainEffectMapFlora(SP::cTerrainMapSet* s, SP::cTerrainStateMgr* m) : cTerrainEffectMapBase(s), mStateMgr(m) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainStateMgr* mStateMgr;  // +0x10
+};
+struct cTerrainEffectMapLiveFlora : cTerrainEffectMapBase {
+    cTerrainEffectMapLiveFlora(SP::cTerrainMapSet* s, SP::cTerrainStateMgr* m) : cTerrainEffectMapBase(s), mStateMgr(m) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainStateMgr* mStateMgr;  // +0x10
+};
+struct cTerrainEffectMapDeadFlora : cTerrainEffectMapBase {
+    cTerrainEffectMapDeadFlora(SP::cTerrainMapSet* s, SP::cTerrainStateMgr* m) : cTerrainEffectMapBase(s), mStateMgr(m) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainStateMgr* mStateMgr;  // +0x10
+};
+struct cTerrainEffectMapDeadFloraColor : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapDeadFloraColor(SP::cTerrainStateMgr* m) : mStateMgr(m) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainStateMgr* mStateMgr;  // +0x10
+};
+struct cTerrainEffectMapSpecular : cTerrainEffectMapBase {
+    cTerrainEffectMapSpecular(SP::cTerrainStateMgr* m, SP::cViewer* v) : mStateMgr(m), mViewer(v) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainStateMgr* mStateMgr;  // +0x10
+    SP::cViewer* mViewer;  // +0x14
+};
+struct cTerrainEffectMapColor : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapColor(SP::cTerrainMapSet* s) : cTerrainEffectMapBase(s) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+};
+struct cTerrainEffectMapWaterColor : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapWaterColor(SP::cTerrainStateMgr* m) : mStateMgr(m) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainStateMgr* mStateMgr;  // +0x10
+};
+struct cTerrainEffectMapDeadColor : cTerrainEffectMapBase {
+    explicit cTerrainEffectMapDeadColor(SP::cTerrainStateMgr* m) : mStateMgr(m) {}
+    virtual float Height(const Point_s00f717b0& pos) const;
+    SP::cTerrainStateMgr* mStateMgr;  // +0x10
+};
+
+}  // namespace
+
+// @ 0x00f717b0
+void RegisterTerrainEffectMaps(SP::cTerrainMapSet* set, SP::cTerrainStateMgr* mgr, SP::cViewer* viewer) {
+    EA::Swarm::cIEffectsManager* em = SP::EffectsManager();
+    em->RegisterMap(0xf86c06, new("Terrain/EffectMap/Height", 0, 0, 0, 0) cTerrainEffectMapHeight(set));
+    em->RegisterMap(0x276b1e8, new("Terrain/EffectMap/Gradient", 0, 0, 0, 0) cTerrainEffectMapGradient(set));
+    em->RegisterMap(0xf86c19, new("Terrain/EffectMap/Normal", 0, 0, 0, 0) cTerrainEffectMapNormal(set));
+    em->RegisterMap(0xf86c22, new("Terrain/EffectMap/FirstDeriv", 0, 0, 0, 0) cTerrainEffectMapFirstDeriv(set, mgr));
+    em->RegisterMap(0x1acdb9c, new("Terrain/EffectMap/Above", 0, 0, 0, 0) cTerrainEffectMapAbove(set));
+    em->RegisterMap(0x1c8a626, new("Terrain/EffectMap/AboveBinary", 0, 0, 0, 0) cTerrainEffectMapAboveBinary(set));
+    em->RegisterMap(0x1acdb92, new("Terrain/EffectMap/Beach", 0, 0, 0, 0) cTerrainEffectMapBeach(set));
+    em->RegisterMap(0x1c8a61e, new("Terrain/EffectMap/BeachBinary", 0, 0, 0, 0) cTerrainEffectMapBeachBinary(set));
+    em->RegisterMap(0x1acdb88, new("Terrain/EffectMap/Cliff", 0, 0, 0, 0) cTerrainEffectMapCliff(set));
+    em->RegisterMap(0x1c8a610, new("Terrain/EffectMap/CiffBinary", 0, 0, 0, 0) cTerrainEffectMapCiffBinary(set));
+    em->RegisterMap(0x1acdba5, new("Terrain/EffectMap/SeaBed", 0, 0, 0, 0) cTerrainEffectMapSeaBed(set));
+    em->RegisterMap(0x1c8a62f, new("Terrain/EffectMap/SeaBedBinary", 0, 0, 0, 0) cTerrainEffectMapSeaBedBinary(set));
+    em->RegisterMap(0x2c9c762, new("Terrain/EffectMap/LiveDead", 0, 0, 0, 0) cTerrainEffectMapLiveDead(set, mgr));
+    em->RegisterMap(0x2c9c763, new("Terrain/EffectMap/Grass", 0, 0, 0, 0) cTerrainEffectMapGrass(set, mgr));
+    em->RegisterMap(0x2c9c764, new("Terrain/EffectMap/Flora", 0, 0, 0, 0) cTerrainEffectMapFlora(set, mgr));
+    em->RegisterMap(0x2c9c765, new("Terrain/EffectMap/LiveFlora", 0, 0, 0, 0) cTerrainEffectMapLiveFlora(set, mgr));
+    em->RegisterMap(0x2c9c766, new("Terrain/EffectMap/DeadFlora", 0, 0, 0, 0) cTerrainEffectMapDeadFlora(set, mgr));
+    em->RegisterMap(0x2c9c767, new("Terrain/EffectMap/DeadFloraColor", 0, 0, 0, 0) cTerrainEffectMapDeadFloraColor(mgr));
+    em->RegisterMap(0x2f7dcd2, new("Terrain/EffectMap/Specular", 0, 0, 0, 0) cTerrainEffectMapSpecular(mgr, viewer));
+    em->RegisterMap(0x16f280b, new("Terrain/EffectMap/Color", 0, 0, 0, 0) cTerrainEffectMapColor(set));
+    em->RegisterMap(0x2e831a1, new("Terrain/EffectMap/WaterColor", 0, 0, 0, 0) cTerrainEffectMapWaterColor(mgr));
+    em->RegisterMap(0x2e831af, new("Terrain/EffectMap/DeadColor", 0, 0, 0, 0) cTerrainEffectMapDeadColor(mgr));
+}
+
 
 // ---- items of slice s00f74fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float kFXMaxFloat;               // 0x015B0EDC (FLT_MAX, bounding-box sentinel)

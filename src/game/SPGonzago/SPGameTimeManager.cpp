@@ -626,7 +626,7 @@ struct RbTree_00a21dc0 { void* Find(void** out, void* key); };   // 0x00a21dc0
 struct KTree {
     uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
     __forceinline Iter find(const Key3& k) { Iter it; ((RbTree_00a21dc0*)this)->Find((void**)&it, (void*)&k); return it; }
-    void erase(Iter* out, KNode* n);
+    void erase(Iter* out, Iter pos);
     void DoNuke(KNode* n);
 };
 
@@ -665,24 +665,29 @@ struct HubB {
 bool HubB::OnMessage(uint32_t id, const uint32_t* m) {
     if (id != 0x4249453) return false;
     Key3 key;
-    key.b = m[2]; key.a = m[6]; key.c = m[4];
+    key.c = m[4];
+    const uint32_t group = m[2];
+    key.b = group;
+    key.a = m[6];
     KTree* t = &AT(KTree, 0xa10);
     Iter it = t->find(key);
-    if (it.n != &t->anchor) {
-        Iter r;
-        t->erase(&r, (KNode*)it.n);
+    if (it.n != &AT(RBNode, 0xa14)) {
+        t->erase(&it, it);
         return false;
     }
     PoolList* l = &AT(PoolList, 0x88);
     LNode* sentinel = (LNode*)l;
-    for (LNode* p = l->next; p != sentinel; p = p->next) {
+    _ReadWriteBarrier();
+    for (LNode* p = l->next; p != sentinel;) {
         RCObj* o = p->val.mp;
-        if (o && p->key.a == m[6] && p->key.b == m[2] && p->key.c == m[4]) {
+        if (o && p->key.a == ((volatile Key3&)key).a && p->key.b == group && p->key.c == ((volatile Key3&)key).c) {
             o->v19();
             o->v2();
-            LNode* r;
-            LIter pi; pi.n = p; l->erase(&r, pi);
+            LIter pi; pi.n = p; l->erase((LNode**)&it, pi);
         }
+        if ((unsigned)p & 0x100) p = p->next;
+        else if ((unsigned)p & 0x200) p = p->next;
+        else p = p->next;
     }
     return false;
 }

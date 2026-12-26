@@ -2051,6 +2051,8 @@ struct cSimPlanetLowLOD_s00c80ce0 {
                     SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
                     SpeciesTable_s00c80ce0*, ScratchState_s00c80ce0*);              // 0x00c80ce0
     void UpdateFloraAndFauna(cPlanet_s00c80ce0*, ScratchState_s00c80ce0*);          // 0x00c810e0
+    void FUN_00c81070(cPlanet_s00c80ce0* planet, int, SpeciesTable_s00c80ce0* cell,
+                      SpeciesTable_s00c80ce0* const* neighbors, ScratchState_s00c80ce0* st);
     __forceinline void AddPlantSpecies(const Key_s00c80ce0* k)                     // 0x00c809d0
     { ((SP::cSimPlanetLowLOD_s00c7_ff90*)this)->AddPlantSpecies((tSpeciesKey*)k); }
     void SetPlantDensity(SpeciesTable_s00c80ce0*, const Key_s00c80ce0*, int,
@@ -2223,6 +2225,16 @@ int cSimPlanetLowLOD_s00c80ce0::UpdateFauna(int unused, SpeciesTable_s00c80ce0* 
         --iters;
     } while (iters != 0);
     return total;
+}
+
+// @ 0x00c81070
+// Per-cell callback of UpdateFloraAndFauna: recount the cell's fauna (unless the planet record forbids it), then flora.
+void cSimPlanetLowLOD_s00c80ce0::FUN_00c81070(cPlanet_s00c80ce0* planet, int, SpeciesTable_s00c80ce0* cell,
+    SpeciesTable_s00c80ce0* const* neighbors, ScratchState_s00c80ce0* st)
+{
+    if (!(planet->mpRecord->mFlags & 0x800))
+        UpdateFauna((int)planet, cell, neighbors[0], neighbors[1], neighbors[2], neighbors[3], st);
+    UpdateFlora((int)planet, cell, neighbors[0], neighbors[1], neighbors[2], neighbors[3], st);
 }
 
 // @ 0x00c810e0

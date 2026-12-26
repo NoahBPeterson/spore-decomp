@@ -1623,6 +1623,42 @@ void __fastcall PosseSetFrameCallbackB(IWindow* pThis)
     pThis->v0a0((void (__cdecl*)())&FUN_00e21720, 0);
 }
 
+// @ 0x00e28e70
+// Re-reads the bound color property and reports whether the cached value changed.
+extern "C" void* FUN_006bb600() throw();                                     // 0x006bb600
+struct Float3_s00e28e70 { float x, y, z; };
+struct cPropertyBinding {
+    void* mpVtbl;                    // +0x00
+    unsigned int mnPropertyID;       // +0x04
+    unsigned int mn08;               // +0x08
+    Float3_s00e28e70 mValue;          // +0x0c
+
+    bool RefreshFloat(const SP::cPropertyList* pList);
+};
+bool cPropertyBinding::RefreshFloat(const SP::cPropertyList* pList)
+{
+    const EA::Variant* pVariant;
+    if (pList->GetProperty(mnPropertyID, &pVariant)) {
+        const float* p;
+        unsigned short type = pVariant->mTypeId;
+        if (type == 0x32 || type == EA::Variant::kTypeVoid) {
+            if ((pVariant->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) != 0)
+                p = *(const float* const*)pVariant;
+            else
+                p = (const float*)((type != 0) ? pVariant : 0);
+        } else {
+            p = (const float*)FUN_006bb600();
+        }
+
+        Float3_s00e28e70 value = { p[0], p[1], p[2] };
+        if (mValue.x != value.x || mValue.y != value.y || mValue.z != value.z) {
+            mValue = value;
+            return true;
+        }
+    }
+    return false;
+}
+
 // @ 0x00e2e6e0
 extern "C" void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow) throw(...)
 {

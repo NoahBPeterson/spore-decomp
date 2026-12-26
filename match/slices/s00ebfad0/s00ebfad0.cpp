@@ -1,12 +1,9 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb95c[];
 extern "C" char g_13eecd8[];
-extern "C" char g_13eeda0[];
 extern "C" char g_1485378[];
 extern "C" char g_14853bc[];
 extern "C" char g_1488900[];
-extern "C" char g_1488f74[];
-extern "C" char g_1488f98[];
 extern "C" char g_1488fa4[];
 extern "C" char g_1601760[];
 
@@ -83,8 +80,6 @@ extern "C" int   FUN_00a68fb0(int o, int n);          // RandomUint32Uniform
 struct VecBool;                                        // eastl vector<bool> (3 ptrs)
 extern "C" int   FUN_011e0744(void* a, void* b, int c); // eastl DoInsertValue
 extern "C" int   FUN_00b3d300(void);                  // SP::NounManager
-extern "C" int   FUN_00d99a10(int o);                 // 0x00d99a10
-extern "C" int   FUN_00d998f0(int o);                 // 0x00d998f0
 extern "C" int   FUN_00f5f5b0(int o, int a, void* b);  // eastl vector copy
 extern "C" void  FUN_00f5ee00(void* p);                // eastl free
 
@@ -96,7 +91,6 @@ static float* const g_pZero   = (float*)g_1485378;
 static float* const g_p3      = (float*)g_13eb95c;
 static float* const g_pBig    = (float*)g_1488900;
 static float* const g_pDist2  = (float*)0x01486110;
-static float* const g_p8      = (float*)g_13eeda0;
 static float* const g_pDist1  = (float*)g_14853bc;
 static float* const g_pSmall  = (float*)g_13eecd8;
 
@@ -109,12 +103,6 @@ struct DeciderState {
     char   pad0d[3];
     int    stage;    // +0x10  (1 == "start" stage)
     int    anim;     // +0x14
-};
-
-// Two-slot variant used by the "play tag / wait for finish" deciders.
-struct AnimState {
-    int tag;   // +0x00
-    int anim;  // +0x04
 };
 
 // ---------------------------------------------------------------------------
@@ -423,63 +411,6 @@ char FUN_00ec00e0(int noun, int a, int b, int c, int d, float* acc, int e, float
     return 1;
 }
 
-// @ 0x00ec0110
-int FUN_00ec0110(int o)
-{
-    int v = EXT(*(int*)(o + 0xb4c) + 8).i7(0x400, 0);
-    if (v != 0 && *(int*)(v + 0xc) != 3) {
-        int w = FUN_00d99a10(v);
-        v = FUN_00d998f0(w);
-        if (v != 0)
-            return v;
-        EXT(*(int*)(o + 0xb4c) + 8).i9(0x400, 0);
-    }
-    return 0;
-}
-
-// @ 0x00ec0160
-char FUN_00ec0160(int obj, int a, int b, int c, int d, AnimState* st)
-{
-    if (EXT(obj + 0xc0).iB() != 0) {
-        if (st->anim == 0) {
-            st->anim = CREATURE(obj).InterruptAnim( st->tag, -1, 0);
-        } else {
-            if (EXT(obj).c1(st->anim) != 0 && (int)EXT(obj).i3() <= 0)
-                return 1;
-            return 0;
-        }
-    }
-    return 1;
-}
-
-// @ 0x00ec01b0
-char FUN_00ec01b0(int obj, int a, int b, int c, int d, AnimState* st)
-{
-    int tag;
-
-    if (st != 0) {
-        st->tag  = 0;
-        st->anim = 0;
-    }
-    if (*(int*)(obj + 0x698) != 3)
-        tag = 0x7ccb8cc;
-    else
-        tag = *(int*)((int)g_1488f74 + *(int*)(obj + 0x69c) * 4);
-    st->tag = tag;
-
-    (*(void (__thiscall**)(int))((*(int*)(obj + 0xc0)) + 0xec))(obj + 0xc0);
-    st->anim = CREATURE(obj).InterruptAnim( st->tag, -1, 0);
-    return 1;
-}
-
-// @ 0x00ec0220
-char FUN_00ec0220(int obj, int a, int b, int c, int d, int* st)
-{
-    if (CREATURE(obj).AnimFinished(st[1]) != 0)
-        st[1] = CREATURE(obj).PlayAnim(st[0], 1, -1);
-    return 1;
-}
-
 // @ 0x00ec0270 — |b.pos - a.pos| minus the two objects' radii.
 float FUN_00ec0270(int* a, int* b)
 {
@@ -491,42 +422,6 @@ float FUN_00ec0270(int* a, int* b)
     float distance = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
     distance -= (*(float (__thiscall**)(int*))((*a) + 0x74))(a);
     return distance - (*(float (__thiscall**)(int*))((*b) + 0x74))(b);
-}
-
-// @ 0x00ec02e0
-void FUN_00ec02e0(int obj)
-{
-    if ((*(uint8*)(obj + 0x330) & 1) == 0)
-        return;
-    {
-        char found = 0;
-        int* p;
-        for (p = (int*)g_1488f98; (int)p < (int)((char*)&g_1488f98 + 0xc); p++) {
-            if (EXT(obj).c2(*p) != 0)
-                found = 1;
-        }
-        if (found == 0) {
-            int n = EXT((int)g_1601760).rnd(3);
-            CREATURE(obj).InterruptAnim(*(int*)((int)g_1488f98 + n * 4), -1, 0);
-        }
-    }
-}
-
-struct CastObj_ec0340 {
-    virtual void v00(); virtual void v01(); virtual void v02();
-    virtual void* Cast(unsigned int typeID);   // +0x0c
-};
-
-// @ 0x00ec0340
-bool FUN_00ec0340(CastObj_ec0340* obj)
-{
-    if (obj) {
-        if (char* v = (char*)obj->Cast(0xd0036e08))
-            return (*(unsigned __int64*)(*(char**)(v + 0xb4c) + 0x1c8) & 0x4000000000000ULL) != 0;
-        if (char* v = (char*)obj->Cast(0x137e8e0))
-            return (*(unsigned __int64*)(*(char**)(v + 0xaf0) + 0x1c8) & 0x8000) != 0;
-    }
-    return false;
 }
 
 // @ 0x00ec03c0 — first entry of the object-vector at obj+0x670 whose payload
@@ -665,40 +560,6 @@ float FUN_00ec0530(int obj, int a, int b, int d)
             *(int*)(r + 0x10) = t;
             *(int*)(r + 0xc)  = 6;
             return 1.0f;
-        }
-    }
-    return 0.0f;
-}
-
-// @ 0x00ec0740
-float FUN_00ec0740(int obj)
-{
-    struct MaskQueryOwnerPrefix { uint32 mUnknown00[2]; ExtApi mQueryInterface_08; };
-    struct CreaturePrimaryPrefix { uint32 mUnknown00[0xc0 / 4]; };
-    struct SpatialBasePrefix { int mVtable; };
-    struct DistanceCreaturePrefix : CreaturePrimaryPrefix, SpatialBasePrefix {
-        uint32 mUnknownC4[(0xb4c - 0xc4) / 4];
-        MaskQueryOwnerPrefix* mMaskQueryOwner_b4c;
-    };
-    struct TargetPrefix { uint32 mUnknown00[5]; int mQueryInterface_14; };
-    struct QueryPrefix { int (__thiscall** mVtable)(int, int); };
-
-
-    // Minimal retail views: the spatial interface is the secondary base at +0xc0.
-    typedef char SpatialOffset[(offsetof(DistanceCreaturePrefix, mVtable) == 0xc0) ? 1 : -1];
-    typedef char QueryOwnerOffset[(offsetof(DistanceCreaturePrefix, mMaskQueryOwner_b4c) == 0xb4c) ? 1 : -1];
-    typedef char CreaturePrefixSize[(sizeof(DistanceCreaturePrefix) == 0xb50) ? 1 : -1];
-    typedef char QueryInterfaceOffset[(offsetof(TargetPrefix, mQueryInterface_14) == 0x14) ? 1 : -1];
-    typedef char QueryOwnerInterfaceOffset[(offsetof(MaskQueryOwnerPrefix, mQueryInterface_08) == 8) ? 1 : -1];
-
-    int v = ((DistanceCreaturePrefix*)obj)->mMaskQueryOwner_b4c->mQueryInterface_08.i7(0, 0x40000);
-    if (v != 0 && ((TargetPrefix*)v)->mQueryInterface_14 != 0) {
-        int p = ((TargetPrefix*)v)->mQueryInterface_14;
-        int o = ((QueryPrefix*)p)->mVtable[3](p, 0x1186577);
-        if (o != 0) {
-            float d = FUN_00ec0270((int*)o, (int*)static_cast<SpatialBasePrefix*>((DistanceCreaturePrefix*)obj));
-            if (d > *g_p8)
-                return 1.0f;
         }
     }
     return 0.0f;

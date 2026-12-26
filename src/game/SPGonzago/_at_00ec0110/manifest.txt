@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00ec0110.cpp  ?FUN_00ec0110@@YAHH@Z  00ec0110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0110.cpp  ?FUN_00ec0160@@YADHHHHHPAUAnimState@@@Z  00ec0160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0110.cpp  ?FUN_00ec01b0@@YADHHHHHPAUAnimState@@@Z  00ec01b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0110.cpp  ?FUN_00ec0220@@YADHHHHHPAH@Z  00ec0220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0110.cpp  ?FUN_00ec02e0@@YAXH@Z  00ec02e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0110.cpp  ?FUN_00ec0340@@YA_NPAUCastObj_ec0340@@@Z  00ec0340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0110.cpp  ?FUN_00ec0740@@YAMH@Z  00ec0740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

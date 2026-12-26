@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00e6eb60.cpp  ?sHatchFromEgg_Start@@YAXPAUcHandleRef_s00e6eb60@@@Z  00e6eb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

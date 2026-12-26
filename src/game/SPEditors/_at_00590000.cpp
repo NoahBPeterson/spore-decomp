@@ -1117,6 +1117,56 @@ template struct fixed_hash_map_storage<0x30, 0x100, 0x101, 0x43c>;
 template struct fixed_hash_map_storage<0x18, 0x100, 0x101, 0x43c>;
 // @ 0x00595f20 ??0?$fixed_hash_map_storage@$0BI@$0EA@$0EB@$0BDM@@SP@@QAE@II@Z
 template struct fixed_hash_map_storage<0x18, 0x40, 0x41, 0x13c>;
+}  // namespace SP
+
+// Lookup and insert of the cCollectableItems item flag map (hash_map<uint64_t, bool>).
+struct HKey { uint32_t a, b; };
+struct HNode_s00595ff0 {
+    HKey key;
+    bool value;                 // +0x08
+};
+struct HIter {
+    HNode_s00595ff0* node;
+    void** bucket;
+    HIter() {}
+    HIter(const HIter& o) { node = o.node; bucket = o.bucket; }
+};
+struct HashMapBase {
+    uint32_t pad0;
+    HNode_s00595ff0** mBuckets;   // +0x04
+    uint32_t mBucketCount;        // +0x08
+    HIter find(const HKey& k);    // 0x00a7bf40, defined in Swarm/_at_00a70000.cpp
+};
+struct FlagPair_s00595ff0 {
+    HKey key;
+    int value;
+    int pad;
+};
+struct InsertTag_s00595ff0 {};
+struct InsertResult_s00595ff0 {
+    HIter first;
+    bool second;
+    InsertResult_s00595ff0() {}
+};
+struct C_00594d50 : HashMapBase {
+    // Returns pair<iterator, bool>; written with the hidden return pointer as a parameter so it can reuse
+    // the slot find() filled, as retail does.
+    void FUN_00594d50(InsertResult_s00595ff0* out, const FlagPair_s00595ff0& value, InsertTag_s00595ff0 tag);   // 0x00594d50
+};
+
+// @ 0x00595ff0
+extern "C" bool* __fastcall FUN_00595ff0(C_00594d50* self, int edx_unused, const HKey* key)
+{
+    InsertResult_s00595ff0 result;
+    new (&result.first) HIter(self->find(*key));
+    if (result.first.node == self->mBuckets[self->mBucketCount]) {
+        FlagPair_s00595ff0 value = { *key, 0, 0 };
+        self->FUN_00594d50(&result, value, InsertTag_s00595ff0());
+    }
+    return &result.first.node->value;
+}
+
+namespace SP {
 // @ 0x00596060 ??0?$fixed_hash_map_storage@$0M@$07$08$0FM@@SP@@QAE@II@Z
 template struct fixed_hash_map_storage<0xc, 8, 9, 0x5c>;
 // @ 0x005961e0 ??0?$fixed_hash_map_storage@$0BI@$03$04$0EM@@SP@@QAE@II@Z

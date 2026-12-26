@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/plugins/_at_01153b20.cpp  ?SetShelf@ShelfFilter_s01153b20@@QAEXMM@Z  01153b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01153b20.cpp  ?FUN_01153c20@@YAIHH@Z  01153c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01153b20.cpp  ?SetHighPass@HighPassFilter_s01153dc0@@QAEXM@Z  01153dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01153b20.cpp  ?FUN_01153e60@@YAIHH@Z  01153e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01153b20.cpp  ?FUN_01154030@@YAIHH@Z  01154030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01153b20.cpp  ?FUN_011540f0@@YAIHH@Z  011540f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01153b20.cpp  ?FUN_011544d0@@YIXH@Z  011544d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

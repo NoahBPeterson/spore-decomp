@@ -3,8 +3,6 @@
 // WinSlider = Window (0x20c bytes) + IWinSlider subobject at +0x20c; IWinSlider methods get
 // `this` = window + 0x20c (the IWindow subobject is at this-0x208).
 #include "types.h"
-#include <xmmintrin.h>
-#include "sse_helpers.h"
 
 inline void* operator new(size_t, void* p) { return p; }
 
@@ -431,7 +429,6 @@ struct SliderData : SliderPrim, SliderIWin {
     uint32_t state0, state1;            // +0x1d8, +0x1dc
     SliderDrawableObj* drawable;        // +0x1e0
     uint32_t p1e4[(0x20c - 0x1e4) / 4];
-    void OnPaintBase(int g);            // 00960310
 };
 
 class IWinSlider { public:
@@ -454,7 +451,6 @@ class IWinSlider { public:
     void SetDrawable(void* d);                      // 00983BA0
     void SetMinimumValue(int v, int notify);        // 00983C60
     void SetMaximumValue(int v, int notify);        // 00983C90
-    void* GetDrawable();                            // 009842C0
 };
 
 class WinSlider : public SliderData, public IWinSlider { public:
@@ -468,9 +464,6 @@ class WinSlider : public SliderData, public IWinSlider { public:
     bool OnMouseUp(float x, float y, int a3, int flags);        // 00983DD0
     bool OnMouseMove(float x, float y, int flags);              // 00983EA0
     bool OnFocusChange(int state, void* w);                     // 00983F50
-    bool GetPreferredSize(int flag, float* out);                // 00984150
-    bool OnRebuild(int g);                                      // 009842E0
-    void RenderComponent(int g, uint32_t idx);                  // 00984340
     virtual int PickComponent(float x, float y);                // 00984410
     void Refresh();                                             // 009844C0
     virtual int ComputeValueAtCursor(float x, float y);         // 00984880
@@ -612,13 +605,6 @@ bool WinSlider::OnFocusChange(int state, void* w) {
     return true;
 }
 
-// @ 0x9842c0
-void* IWinSlider::GetDrawable() {
-    SliderDrawableObj* d = win()->drawable;
-    if (d) return d->QueryInterface(0x4f00a9eb);
-    return 0;
-}
-
 // ---------------------------------------------------------------- SliderDrawable
 struct Image {
     virtual void AddRef();
@@ -660,75 +646,7 @@ void ISliderDrawable::SetComponentImage(uint32_t idx, Image* p) {
     }
 }
 
-template <class T> inline const T& smax(const T& a, const T& b) { return (a < b) ? b : a; }
 template <class T> inline const T& smin(const T& a, const T& b) { return (b < a) ? b : a; }
-
-static inline float RectW(const float* r) { return r[2] - r[0]; }
-static inline float RectH(const float* r) { return r[3] - r[1]; }
-// @ 0x984150
-bool WinSlider::GetPreferredSize(int flag, float* out) {
-    Layout();
-    if (flag) return false;
-    out[0] = area[2] - area[0];
-    out[1] = area[3] - area[1];
-    if (!drawable) return false;
-    float w = out[0], h = out[1];
-    if (orient == 1) {
-        h = 0;
-        if (h < RectH(rect[1])) h = RectH(rect[1]);
-        if (h < RectH(rect[2])) h = RectH(rect[2]);
-    } else {
-        w = 0;
-        if (w < RectW(rect[1])) w = RectW(rect[1]);
-        if (w < RectW(rect[2])) w = RectW(rect[2]);
-    }
-    out[0] = smax(14.0f, w);
-    out[1] = smax(14.0f, h);
-    return true;
-}
-
-// @ 0x9842e0
-bool WinSlider::OnRebuild(int g) {
-    if (drawable) {
-        OnPaintPart(g, 0);
-        OnPaintPart(g, 2);
-        OnPaintPart(g, 1);
-        return true;
-    }
-    OnPaintBase(g);
-    return true;
-}
-
-struct RenderState {
-    uint32_t flags, idx, s1, s0;
-};
-
-// @ 0x984340
-void WinSlider::RenderComponent(int g, uint32_t idx) {
-    if (drawable) {
-        RenderState st;
-        st.s1 = state1;
-        st.flags = 0;
-        st.idx = idx;
-        st.s0 = state0;
-        if (hi == idx && sel == idx) st.flags = 3;
-        else if (hi == idx) st.flags = 2;
-        SliderIWin* iw = this;
-        uint8_t wf = iw->GetFlags();
-        if (!(wf & 2)) st.flags = 1;
-        if (orient == 2) st.flags |= 0x80;
-        if (hi == idx) st.flags |= 2;
-        drawable->Render(g, &rect[idx][0], &st);
-    }
-}
-
-// @ 0x984410
-int WinSlider::PickComponent(float x, float y) {
-    if (x >= rect[1][0] && y >= rect[1][1] && x < rect[1][2] && y < rect[1][3]) return 1;
-    if (x >= rect[2][0] && y >= rect[2][1] && x < rect[2][2] && y < rect[2][3]) return 2;
-    if (x >= rect[0][0] && y >= rect[0][1] && x < rect[0][2] && y < rect[0][3]) return 0;
-    return -1;
-}
 
 // @ 0x9844c0
 void WinSlider::Refresh() {
@@ -800,26 +718,6 @@ void WinSlider::Refresh() {
         SliderIWin* iw = this;
         iw->Invalidate();
     }
-}
-
-// @ 0x984880
-int WinSlider::ComputeValueAtCursor(float x, float y) {
-    Layout();
-    float pos, range;
-    int o = orient;
-    if (o == 1) {
-        pos = x - RectW(rect[1]) * 0.5f;
-        range = RectW(rect[2]) - RectW(rect[1]);
-    } else {
-        pos = y - RectH(rect[1]) * 0.5f;
-        range = RectH(rect[2]) - RectH(rect[1]);
-    }
-    if (0.0f > pos) pos = 0.0f;
-    if (pos > range) pos = range;
-    float frac = pos / range;
-    if (o == 1)
-        return minV + SseRoundToInt((float)(maxV - minV) * frac);
-    return maxV - SseRoundToInt((float)(maxV - minV) * frac);
 }
 
 }}  // namespace

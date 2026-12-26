@@ -324,3 +324,6 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de9a00@cAssetBrowser@@QAE_NIPAVcUIMessage@@@Z  00de9a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?GetStatusText@cScenarioModeState@@QAEPB_WXZ  00dfb5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?HandleMessage@cGalaxyUIHandler_s00de_e450@@QAE_NIPAX@Z  00dee450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00deb5d0@@YIXPAX@Z  00deb5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df9be0@GGUI@@QAEXXZ  00df9be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ReadPropList@tNewGameFlow@SP@@QAEXI@Z  00df10d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

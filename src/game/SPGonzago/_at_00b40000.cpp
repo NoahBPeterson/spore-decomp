@@ -2775,7 +2775,8 @@ extern "C" void FUN_00ac9310();
 struct PlanetWatcher { void Update(); };   // 0x00b515e0
 inline int   __cdecl FUN_00c0c2f0(void* t) { return As<SP::cSPCreatureBase*>(t)->GetSimulationLOD(); }
 extern void  __cdecl FUN_00b48f20(void* a, float f);
-extern void  __fastcall FUN_004535d0(void* self);
+struct IRefCounted;
+template<class T> struct AutoRefCountI { T* mpObject; AutoRefCountI& operator=(T*); };  // 0x004535d0
 extern __declspec(noinline) void  __cdecl FUN_00b4d8c0();
 inline void __fastcall FUN_00b720e0(void* self) { As<cObjectPool*>(self)->Destroy(); }
 void  __cdecl FUN_00bbb100(void* p);
@@ -3015,7 +3016,8 @@ struct Sim_s00b4_c270 {
     char  pad68[0x418];
     void** mpObjTable;          // +0x480 object hashtable buckets
     uint  mObjTableCount;       // +0x484
-    char  pad488[0x104c];
+    char  pad488[0x1040];
+    uint  mTargetTable[3];      // +0x14c8  table prefix before mReentry
     int   mReentry;             // +0x14d4
     void  tick(uint param);                             // 0x00b4c270
     void  fwd(int unused, uint n);                      // 0x00b4c5e0
@@ -7011,32 +7013,45 @@ void* Sim_s00b4_c270::caf0(const void* key)
 // @ 0x00b4cbf0
 void Sim_s00b4_c270::cbf0(void* obj, int mode)
 {
-    void* target = 0;
-    if (obj != 0) {
-        void* p;
-        if (((VObj24*)obj)->v24(0x100e7b1c, &p)) {
-            uint k = *(unsigned short*)((char*)p + 0x12);
-            void** src;
-            if (k == 10 || k == 0x10) {
-                if ((*(uchar*)((char*)p + 0x10) & 0x30) != 0) src = *(void***)p;
-                else src = (void**)((uint)(-(int)(unsigned short)k) & (uint)p);
-            } else {
-                src = (void**)&g_164dc58;
-            }
-            target = *src;
+    struct TargetEntry {
+        AutoRefCountI<IRefCounted> object;
+        HashUIntARC byPrice;
+    };
+    void* object = static_cast<void* volatile&>(obj);
+    void* target;
+    if (object && ((VObj24*)object)->v24(0x100e7b1c, &obj)) {
+        Variant* property = static_cast<Variant*>(obj);
+        unsigned short kind = property->mType;
+        void** src;
+        if (kind == 10 || kind == 0x10) {
+            if (property->mFlags & 0x30)
+                src = reinterpret_cast<void**>(property->mData);
+            else
+                src = kind ? reinterpret_cast<void**>(&property->mData) : 0;
+        } else {
+            src = (void**)&g_164dc58;
         }
+        target = *src;
+    } else {
+        target = 0;
     }
-    if (target == 0) return;
-
-    char* node = (char*)((Sim_s00b4_c270*)((char*)this + 0x14c8))->caf0(&target);
-
-    if (mode == 1) { FUN_004535d0(node); return; }
-    if (mode != 3) return;
-
-    if (!((VObj1C*)obj)->v1c(0x2e8a5149)) return;
-
-    int price = GetTutorialToolPrice(obj, 0x2e8a5149, 0);
-    FUN_004535d0(((Recv*)(node + 4))->FUN_00b6ff20(&price, obj));
+    obj = target;
+    if (!target)
+        return;
+    Sim_s00b4_c270* table = reinterpret_cast<Sim_s00b4_c270*>(mTargetTable);
+    TargetEntry* node = static_cast<TargetEntry*>(table->caf0(&obj));
+    switch (mode) {
+    case 1:
+        node->object = static_cast<IRefCounted*>(object);
+        break;
+    case 3:
+        if (((VObj1C*)object)->v1c(0x2e8a5149)) {
+            obj = (void*)GetTutorialToolPrice(object, 0x2e8a5149, 0);
+            *reinterpret_cast<AutoRefCountI<IRefCounted>*>(
+                node->byPrice.Lookup(reinterpret_cast<unsigned*>(&obj))) = static_cast<IRefCounted*>(object);
+        }
+        break;
+    }
 }
 
 // @ 0x00b4ccc0

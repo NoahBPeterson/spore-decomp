@@ -256,9 +256,13 @@ struct GameData {
     float   f68;    // 0x68
     char    pad6c;
     uint8_t m6d;    // 0x6d
-    char    pad6e[0x76 - 0x6e];
+    uint8_t mIsInvalid;  // +0x6e, registered by SPSpatialObject.cpp
+    uint8_t mbPickable;  // +0x6f
+    char    pad70[0x76 - 0x70];
     uint8_t b76;    // 0x76
-    char    pad77[0x9c - 0x77];
+    char    pad77;
+    uint8_t mbIsGhost;   // +0x78
+    char    pad79[0x9c - 0x79];
     char*   mp9c;   // 0x9c
     void*   mpA0;   // 0xa0
     char    padA4[0xc0 - 0xa4];
@@ -1639,51 +1643,66 @@ void* cSpatialObjectView::GetData()
     return 0;
 }
 
+#include "SP/cMWModel.h"
+
+struct HighlightUIState {
+    char pad[0xcc];
+    int mMode;
+};
+extern "C" HighlightUIState* g_016c7aa4;
+
 // @ 0x00e92a10
-void cSpatialObjectView::UpdateFadeState()
+__declspec(noinline) void e92a10_c(void* obj)
 {
-    void* g = *(void**)0x016c7aa4;
-    if (g == 0)
+    HighlightUIState* g = g_016c7aa4;
+    if (!g)
         return;
-    if (*(int*)((char*)g + 0xcc) != 1)
-        return;
-
-    void* self = (void*)VC0(void*, this, 0xac);
-    if (self == 0)
-        return;
-    cSpatialObject* obj = mpObject;
-    if (*(char*)((char*)obj + 0x6f) == 0)
-        return;
-    if (!VC0(bool, this, 0x20))
+    int active = (g->mMode == 1) ? 1 : 0;
+    _ReadWriteBarrier();
+    if (!(active & 0xff))
         return;
 
-    bool b = false;
-    void* p = FUN_00ae66d0(this);
-    if (p != 0 && p == FUN_00efe5a0())
-        b = true;
+    GameData* object = static_cast<GameData*>(obj);
+    SP::cMWModel* model = VC0(SP::cMWModel*, obj, 0xac);
+    if (!model)
+        return;
 
-    if (*(char*)((char*)obj + 0x6e) != 0) {
-        *(uint32_t*)((char*)self + 4) |= 8u;
-        *(uint8_t*)((char*)self + 0x5c) = 1;
-        return;
+    const uint32_t highlight = 1u << SP::cMWModel::kFlagSelectionHighlight;
+    uint32_t& flags = *reinterpret_cast<uint32_t*>(model->mFlags);
+    if (object->mbPickable && VC0(bool, obj, 0x20)) {
+        void* owner = FUN_00ae66d0(obj);
+        bool owned;
+        // Keep model in ESI across the owner queries. The compiler merges the arms.
+        if ((unsigned int)model & 0x100) owned = owner && owner == FUN_00efe5a0();
+        else owned = owner && owner == FUN_00efe5a0();
+        if (object->mIsInvalid) {
+            flags |= highlight;
+            model->mHighlightType = SP::cMWModel::kHighlightTypeInvalid;
+            return;
+        }
+        if (object->mbIsGhost) {
+            flags |= highlight;
+            model->mHighlightType = SP::cMWModel::kHighlightEditorRollover;
+            return;
+        }
+        if (owned) {
+            bool visible = VC0(bool, obj, 0x24);
+            flags |= highlight;
+            if (visible) {
+                _ReadWriteBarrier();
+                model->mHighlightType = SP::cMWModel::kHighlightTypeRolloverSelected;
+                return;
+            }
+            model->mHighlightType = SP::cMWModel::kHighlightTypeSelected;
+            return;
+        }
+        if (VC0(bool, obj, 0x24)) {
+            flags |= highlight;
+            model->mHighlightType = SP::cMWModel::kHighlightTypeRollover;
+            return;
+        }
     }
-    if (*(char*)((char*)obj + 0x78) != 0) {
-        *(uint32_t*)((char*)self + 4) |= 8u;
-        *(uint8_t* const)((char*)self + 0x5c) = 4;
-        return;
-    }
-    if (b) {
-        bool r = VC0(bool, this, 0x24);
-        *(uint32_t*)((char*)self + 4) |= 8u;
-        *(uint8_t*)((char*)self + 0x5c) = r ? 3 : 0;
-        return;
-    }
-    if (VC0(bool, this, 0x24)) {
-        *(uint32_t*)((char*)self + 4) |= 8u;
-        *(uint8_t*)((char*)self + 0x5c) = 2;
-        return;
-    }
-    *(uint32_t*)((char*)self + 4) &= 0xfffffff7u;
+    flags &= ~highlight;
 }
 
 // @ 0x00e92af0

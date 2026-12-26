@@ -3,6 +3,8 @@
 #include "types.h"
 #include "../include/nSPCreatureAnim/BakedAnimationStandIns.h"   // relative: some rows compile without /Isrc/game/include
 #include "../include/nSPCreatureAnim/animation_helpers.h"
+#include "../include/nSPCreatureAnim/creature_instance_data.h"
+#include "../include/nSPCreatureAnim/baked_animation.h"
 struct RBNode;
 
 extern "C" void _ReadWriteBarrier(void);
@@ -1251,6 +1253,7 @@ struct RefD {
 };
 struct RefE { void AddRef(); void Release(); };               // 0x00A17060 / creature_instance_data::Release 0x009C4CC0
 struct S_00a17060 { int f(); };
+__forceinline void RefB::Release() { ((nSPCreatureAnim::creature_static_data_s009c_1f60*)this)->Release(); }
 __forceinline void RefC::AddRef() { ((S_0099c970*)this)->f(); }
 __forceinline void RefC::Release() { ((S9a3630*)this)->f(); }
 __forceinline void RefD::AddRef() { ((S_009ac2a0*)this)->f(); }
@@ -2027,6 +2030,7 @@ Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)
 }
 }  // namespace port_009ab2c0
 
+
 // ---------------------------------------------------------------------------
 // 0x009ab540: the same code as 0x009ab540, for the type used here.
 // ---------------------------------------------------------------------------
@@ -2198,6 +2202,281 @@ unsigned BakedAnimManager::RemoveAll(int nId, unsigned nLimit)
 // ===========================================================================
 // Migrated from match/slices/s009a9600/s009a9600.cpp (remaining functions)
 // ===========================================================================
+// ---------------------------------------------------------------------------
+// The baked animation manager (from match/slices/s009ab620): mBakedAnimCache at +0x04,
+// mSpeciesInstances at +0x20 and the last updated key at +0x3c.
+// ---------------------------------------------------------------------------
+namespace port_009ab620 {
+struct NodeBase;
+struct Object {
+    void AddRef() { ((::S_009b3450*)this)->f(); }
+    void Release() { ((nSPCreatureAnim::creature_static_data_s009c_1f60*)this)->Release(); }
+};
+struct Anim {
+    void Stop() { ((nSPCreatureAnim::creature_instance_data*)this)->Deactivate(); }
+    void Release() { ((nSPCreatureAnim::creature_instance_data*)this)->Release(); }
+};
+struct Track {
+    void AddRef() { ((::S_0099c970*)this)->f(); }
+    void Release() { ((::S9a3630*)this)->f(); }
+    void Stop(int n) { ((nSPCreatureAnim::SAnim*)this)->Reset((char)n); }
+};
+struct DataInfo {
+    int mnData00;
+    int mnSize;                     // +0x04
+};
+struct Data {
+    DataInfo* mpInfo;
+    void Release() { ::FUN_009ae1c0((int*)this); }
+};
+template <typename T>
+struct Ref {
+    T* mpObject;
+    Ref() : mpObject(0) {}
+    Ref(T* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~Ref() { if (mpObject) mpObject->Release(); }
+    void Clear()
+    {
+        T* const p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+struct TrackPool {
+    int     mnData00;
+    Track** mpEnd;                  // +0x04
+    Track** mpCapacity;
+    void push_back(const Ref<Track>& value)
+    {
+        if (mpEnd < mpCapacity) {
+            Track** const p = mpEnd++;
+            if (p) {
+                *p = value.mpObject;
+                if (*p)
+                    (*p)->AddRef();
+            }
+        }
+        else
+            ((::GoalPool*)this)->DoInsertValue((::RefC**)mpEnd, (::RefC* const*)&value);
+    }
+};
+struct Key {
+    Ref<Object> mObject;
+    int         mnId;               // +0x04
+    int         mnData08[2];
+};
+struct Value {
+    Key        first;
+    Ref<Track> mTrack;              // +0x10
+    Ref<Data>  mData;               // +0x14
+    __forceinline ~Value() {}
+};
+struct Node {
+    int   mnBase[4];
+    Value mValue;                   // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Value* operator->() const { return &mpNode->mValue; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)::RBTreeIncrement((RBNode*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct EntryMap {
+    int   mnCompare;
+    Node* mpRight;                  // +0x04
+    Node* mpLeft;
+    int   mnData0c[2];
+    int   mnSize;                   // +0x14
+    Iterator begin() { return Iterator(mpLeft); }
+    Iterator end() { return Iterator((Node*)&mpRight); }
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->mValue.~Value();
+        ::operator delete[](pNode);
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        eastl::RBTreeErase((eastl::rbtree_node_base*)itErase.mpNode, (eastl::rbtree_node_base*)&mpRight);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+};
+struct AnimValue {
+    Ref<Object> first;
+    Ref<Anim>   second;             // +0x04
+    __forceinline ~AnimValue() {}
+};
+struct AnimNode {
+    int       mnBase[4];
+    AnimValue mValue;               // +0x10
+};
+struct AnimIterator {
+    AnimNode* mpNode;
+    explicit AnimIterator(AnimNode* p) : mpNode(p) {}
+    AnimValue* operator->() const { return &mpNode->mValue; }
+    AnimIterator& operator++()
+    {
+        mpNode = (AnimNode*)::RBTreeIncrement((RBNode*)mpNode);
+        return *this;
+    }
+    bool operator!=(const AnimIterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct AnimMap {
+    int       mnCompare;
+    AnimNode* mpRight;              // +0x04
+    AnimNode* mpLeft;
+    AnimNode* mpParent;             // +0x0c
+    int       mnColor;
+    int       mnSize;               // +0x14
+    AnimIterator begin() { return AnimIterator(mpLeft); }
+    AnimIterator end() { return AnimIterator((AnimNode*)&mpRight); }
+    void DoFreeNode(AnimNode* pNode)
+    {
+        pNode->mValue.~AnimValue();
+        ::operator delete[](pNode);
+    }
+    AnimIterator erase(AnimIterator position)
+    {
+        const AnimIterator itErase(position);
+        --mnSize;
+        ++position;
+        eastl::RBTreeErase((eastl::rbtree_node_base*)itErase.mpNode, (eastl::rbtree_node_base*)&mpRight);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+};
+struct Current {
+    Ref<Object> mObject;
+    int         mnData[3];
+    Current() { mnData[0] = mnData[1] = mnData[2] = 0; }
+};
+struct BakedManager {
+    int      mnTotal;
+    EntryMap mEntries;              // +0x04
+    int      mnData1c;
+    AnimMap  mAnims;                // +0x20
+    int      mnData38;
+    Current  mCurrent;              // +0x3c
+    // The body is here, as in the original file: cl then knows that the call leaves the iterator alone.
+    __declspec(noinline) void OnRemove(const Iterator& it)          // 0x009ab4a0
+    {
+        if (it->mTrack.mpObject) {
+            it->mTrack.mpObject->Stop(0);
+            if (gAnimObjectFreeList)
+                ((TrackPool*)gAnimObjectFreeList)->push_back(it->mTrack);
+            it->mTrack.Clear();
+        }
+        if (it->mData.mpObject) {
+            if (it->mData.mpObject->mpInfo)
+                mnTotal -= it->mData.mpObject->mpInfo->mnSize;
+            it->mData.Clear();
+        }
+    }
+    void Clear();
+};
+
+// @ 0x009ab620
+void BakedManager::Clear()
+{
+    mCurrent.mObject.Clear();
+    mCurrent.mnData[0] = 0;
+    mCurrent.mnData[1] = 0;
+    mCurrent.mnData[2] = 0;
+    Iterator it = mEntries.begin();
+    while (it != mEntries.end()) {
+        OnRemove(it);
+        it = mEntries.erase(it);
+    }
+    AnimIterator itAnim = mAnims.begin();
+    while (itAnim != mAnims.end()) {
+        itAnim->second.mpObject->Stop();
+        itAnim = mAnims.erase(itAnim);
+    }
+}
+}  // namespace port_009ab620
+
+// @ 0x009abce0  (destructor: Clear + member destructors, reverse declaration order)
+void C_009abce0::FUN_009abce0()
+{
+    port_009ab620::BakedManager* self = (port_009ab620::BakedManager*)this;
+    self->Clear();
+    if (self->mCurrent.mObject.mpObject)
+        self->mCurrent.mObject.mpObject->Release();
+    port_009ab620::AnimMap& species = self->mAnims;
+    ((TreeQ*)&species)->DoNuke((::Node*)species.mpParent);
+    port_009ab620::EntryMap& baked = self->mEntries;
+    ((TreeP*)&baked)->DoNuke((::Node*)baked.mnData0c[0]);
+}
+
+// A baked animation and a cache node as the eviction cursor reads them.
+struct BakedData_s009abbb0 { char pad00[0x10]; unsigned int mEnd; };
+struct BakedAnim_s009abbb0 {
+    BakedData_s009abbb0* mpData;                  // +0x00
+    unsigned int mNumFrames;                      // +0x04
+    void* GetFrame(int index) const;              // 0x009ac2e0 (opaque: cl then treats x87 as caller-clobbered)
+};
+struct CacheNode_s009abbb0 {
+    char pad00[0x24];
+    BakedAnim_s009abbb0* mpBaked;                 // +0x24
+    unsigned int mCursor;                         // +0x28
+};
+extern int g_bakedAnimEvictSampling;              // 0x01550a98
+
+// @ 0x009abbb0
+// Eviction-cursor advance for one mBakedAnimCache node.  With the sampling global off it bumps the
+// node cursor (wrapping at the frame range) and seeks to it; with it on it derives a frame index from
+// a radical inverse of the cursor and retries while the picked frame's first byte has bit 0 set.
+void* __fastcall FUN_009abbb0(void* self, void* edxUnused, void** ppNode) {
+    CacheNode_s009abbb0* node = (CacheNode_s009abbb0*)*ppNode;
+    BakedAnim_s009abbb0* anim = node->mpBaked;
+    unsigned int end = anim->mpData ? anim->mpData->mEnd : 0;
+    if (anim->mNumFrames == end)
+        return node;
+    unsigned int idx;
+    if (g_bakedAnimEvictSampling != 0) {
+        void* frame;
+        do {
+            CacheNode_s009abbb0* curNode = (CacheNode_s009abbb0*)*ppNode;
+            unsigned int cur = curNode->mCursor;
+            int bits = 0;
+            unsigned int x = cur;
+            while (x != 0) {
+                x >>= 1;
+                bits++;
+            }
+            unsigned int rem = cur % (1u << (bits - 1));
+            float f2 = (float)(unsigned int)(2 * rem + 1) / (int)(1 << bits);
+            BakedAnim_s009abbb0* curAnim = curNode->mpBaked;
+            unsigned int cnt = curAnim->mpData ? curAnim->mpData->mEnd : 0;
+            float f = f2 * (float)(unsigned int)(cnt - 1) + 0.5f;
+            idx = (unsigned int)SseFloorToInt(f);
+            ((CacheNode_s009abbb0*)*ppNode)->mCursor++;
+            frame = anim->GetFrame((int)idx);
+        } while ((*(unsigned char*)frame & 1) != 0);
+    } else {
+        idx = node->mCursor;
+        _ReadWriteBarrier();
+        node->mCursor++;
+        unsigned int e = anim->mpData ? anim->mpData->mEnd : 0;
+        if (((CacheNode_s009abbb0*)*ppNode)->mCursor >= e)
+            ((CacheNode_s009abbb0*)*ppNode)->mCursor = 0;
+    }
+    typedef void* (XC::*SeekFn)(Iter*, unsigned int);
+    return (((XC*)self)->*reinterpret_cast<SeekFn>(&XC::FUN_009ab710))((Iter*)ppNode, idx);
+}
+
 #pragma inline_depth(8)
 struct Vec4A { float x, y, z, w; };
 struct AnimDesc {                       // *(anim+0) : creature animation descriptor
@@ -2302,6 +2581,7 @@ void FUN_009a9c00(CreatureAnim* c, AnimState* a, float t) {
 
 // @ 0x009aa3a0  seek a baked animation to frame `n` (normalized time)
 namespace nSPCreatureAnim {
+struct BakedScale_s009ac2b0 { float GetScale() const; };   // 0x009ac2b0
 struct baked_animation_data {
   char     pad_00[0x0c];
   uint32_t mElementCount;               // +0x0c  entries per frame
@@ -2315,14 +2595,28 @@ struct baked_animation_s009aa3a0 {
   uint32_t mID;                         // +0x08
   char     mName[0x104];                // +0x0c
   int      field_110;                   // +0x110
-  float GetScale() const;               // 0x009AC2B0
+  void Init(bool bReset);               // 0x009AC250
 };
+
+// @ 0x009ac250
+void baked_animation_s009aa3a0::Init(bool bReset) {
+  if (bReset) {
+    mpData = 0;
+    field_110 = 0;
+  }
+  ::operator delete[](mpData);
+  mpData = 0;
+  field_04 = 0;
+  mID = g_bakedAnimIdCounter;
+  g_bakedAnimIdCounter++;
+  mName[0] = 0;
+}
 }  // namespace nSPCreatureAnim
 
 
 __declspec(noinline) void __cdecl F9aa3a0(void* o, void* p2, nSPCreatureAnim::baked_animation_s009aa3a0* b, unsigned n) {
   unsigned count = b->mpData ? b->mpData->mFrameCount : 0;
-  float scale = b->GetScale();
+  float scale = ((nSPCreatureAnim::BakedScale_s009ac2b0*)b)->GetScale();
   float frac;
   if (count <= 1) frac = 0.0f;
   else frac = (float)n * scale / (float)(count - 1);
@@ -2721,12 +3015,57 @@ void baked_animation_s009acac0::Evaluate(float time, anim_pose_accum* pose, anim
 #undef QuatAccumulate
 }  // namespace mig_009acac0
 
+// @ 0x009ac2e0
+nSPCreatureAnim::baked_animation_frame* nSPCreatureAnim::baked_animation::GetFrame(unsigned long index) {
+    unsigned long count = data->mElementCount;
+    return (baked_animation_frame*)((char*)(data + 1) + (count * 8 + 0x54) * index);
+}
+
+// 10:11:11 colour pack / unpack, scaled by the global colour scale.
+extern float g_colorScale;      // 0x0166c0d8
+
+namespace nSPCreatureAnim {
+
+// @ 0x009ac300  unpack a packed RGB value into 3 floats
+__declspec(noinline) void __cdecl UnpackColor(uint32_t packed, float* out) {
+    float* __restrict p = out;
+    p[0] = ((float)(packed >> 0x15) * 0.00048875855f - 0.5f) * g_colorScale;
+    p[1] = ((float)((packed >> 0xa) & 0x7ff) * 0.00048875855f - 0.5f) * g_colorScale;
+    p[2] = ((float)(packed & 0x3ff) * 0.0009784736f - 0.5f) * g_colorScale;
+}
+
+static __forceinline float ClampRange_s009ac390(float v, float lo, float hi) {
+    if (!(v > lo)) return lo;
+    if (v > hi) return hi;
+    return v;
+}
+
+// @ 0x009ac390  pack 3 floats to a 10:11:11 value
+void __cdecl PackColor(const float* in, uint32_t* out) {
+    *out = SseTruncToInt(ClampRange_s009ac390(in[0] / g_colorScale + 0.5f, 0.0f, 1.0f) * 2046.0f) << 21;
+    *out |= SseTruncToInt(ClampRange_s009ac390(in[1] / g_colorScale + 0.5f, 0.0f, 1.0f) * 2046.0f) << 10;
+    *out |= SseTruncToInt(ClampRange_s009ac390(in[2] / g_colorScale + 0.5f, 0.0f, 1.0f) * 1022.0f);
+}
+
+// @ 0x009ac460  unpack 3 bytes to floats, then derive the 4th component
+__declspec(noinline) void __cdecl UnpackBytes(const uint8_t* in, float* out) {
+    out[0] = ((float)in[0] * 0.0039370079f - 0.5f) * 2.0f;
+    out[1] = ((float)in[1] * 0.0039370079f - 0.5f) * 2.0f;
+    out[2] = ((float)in[2] * 0.0039370079f - 0.5f) * 2.0f;
+
+    float q = 1.0f - out[0] * out[0] - out[1] * out[1] - out[2] * out[2];
+    float r = q > 0.0f ? q : 0.0f;
+    out[3] = (float)sqrt((double)(r > 1.0f ? 1.0f : r));
+}
+
+}  // namespace nSPCreatureAnim
+
 // ===========================================================================
 // Migrated from match/slices/s009adb30/s009adb30.cpp
 // ===========================================================================
 #pragma inline_depth(8)
-extern "C" void  FUN_009ac300(int a, ...);          // 0x009ac300
-extern "C" void  FUN_009ac460(int a, void* b);      // 0x009ac460
+#define FUN_009ac300 ((void(__cdecl*)(int, ...))&nSPCreatureAnim::UnpackColor)
+#define FUN_009ac460 ((void(__cdecl*)(int, void*))&nSPCreatureAnim::UnpackBytes)
 #define FUN_0099c1a0 ((void*(__cdecl*)(void*, void*, void*))&nSPCreatureAnim::QuatRotate)
 #define FUN_009ac640 ((void(__stdcall*)(void*, void*))&PackBoneFrame)
 

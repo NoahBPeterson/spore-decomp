@@ -238,7 +238,11 @@ struct RBTree {
 struct VisualCtx;
 class cStarMap {
  public:
-  uint8_t mPad00[0x20];
+  uint8_t mPad00;
+  bool mDirty;                         // 0x01
+  uint8_t mPad02[2];
+  int mGroupMode[5];                   // 0x04
+  uint8_t mPad18[8];
   Deque64<cStarRecord*> mTravelTrail;   // 0x20
   int mTravelTrailLength;              // 0x50
   VEffect* mRelationshipScreenEffect;  // 0x54
@@ -3555,6 +3559,59 @@ __forceinline void cStarMap_s0104_8c10::FilterHelperAdd(uint32_t which)
     ((cStarMap_s0104_88e0*)this)->FilterHelperAdd(which);
 }
 }  // namespace SP
+
+class tU32Tree;
+struct cEmpire_s00c3_49e0 {   // defined in SPGonzago/SPEmpire.cpp
+  int UpdateStarGraph();   // 0x00c349e0
+};
+struct tStarManager_s00ba_6430 {   // defined in SPGonzago/SmallFunctions.cpp
+  tU32Tree* GetBadgeTree();   // 0x00ba6430
+};
+
+// When the player's star graphs change in the galaxy view, rebuilds the visuals of layer 1.
+// @ 0x01048d10
+void cStarMap::FUN_01048d10()
+{
+  if (GetUniverseContext() == 2) {
+    bool changed = false;
+    EmpireMap* empires = (EmpireMap*)((tStarManager_s00ba_6430*)SP::StarManager())->GetBadgeTree();
+    for (EmpNode* node = empires->leftmost; node != (EmpNode*)&empires->sentinel;
+         node = (EmpNode*)RBTreeIncrement((RBNode*)node)) {
+      if ((unsigned char)((cEmpire_s00c3_49e0*)node->empire)->UpdateStarGraph())
+        changed = true;
+    }
+    if (changed && mGroupMode[1] != 0) {
+      _ReadWriteBarrier();   // retail reads the mode again after the test
+      int previous = mGroupMode[1];
+      bool show = false;
+      int mode = 0;
+      if (previous == 3) {
+        show = true;
+        mode = 1;
+      }
+      mGroupMode[1] = mode;
+      ((SP::cStarMap_s0104_4360*)this)->Notify(1, show);
+      if (show) {
+        if (previous == 0) {
+          mDirty = true;
+          ((CStarMap*)this)->FilterHelperEmpires(1);
+        }
+      } else {
+        RemoveVisualGroup(1, false);
+      }
+      int current = mGroupMode[1];
+      int next = 1;
+      if (current == 3)
+        next = current;
+      mGroupMode[1] = next;
+      ((SP::cStarMap_s0104_4360*)this)->Notify(1, 1);
+      if (current == 0) {
+        mDirty = true;
+        ((CStarMap*)this)->FilterHelperEmpires(1);
+      }
+    }
+  }
+}
 
 // The visual of a node of mObjectVisuals, with the flag byte that follows it.
 struct StarMapVisual_s01048f00 : StarMapVisual {

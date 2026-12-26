@@ -1278,6 +1278,11 @@ struct DictionaryWord {   // eastl::basic_string<wchar_t> with a core allocator
     wchar_t*    mpCapacity;   // +0x08
     IdAllocator mAllocator;   // +0x0c
 
+    DictionaryWord(const DictionaryWord& other) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(other.mAllocator)
+    {
+        RangeInitialize(other.mpBegin, other.mpEnd);
+    }
+    void RangeInitialize(const wchar_t* first, const wchar_t* last);   // 0x008885b0
     DictionaryWord() : mAllocator()
     {
         mpBegin = gEmptyString16;
@@ -1311,6 +1316,53 @@ struct DictionaryWords {   // eastl::vector<DictionaryWord>
     DictionaryWord& back() { return *(mpEnd - 1); }
     uint32 size() const { return static_cast<uint32>(mpEnd - mpBegin); }
 };
+// defined in UTFSpore_Win32/_at_00880000.cpp
+struct String_s008884b0;
+String_s008884b0* UninitializedCopy_s00888800(String_s008884b0* first, String_s008884b0* last, String_s008884b0* dest);  // 0x00888800
+namespace EA { namespace Allocator { template <class T> class CoreAllocatorAdapter; } }
+namespace eastl { template <class C, class A> class basic_string; }
+typedef eastl::basic_string<wchar_t, EA::Allocator::CoreAllocatorAdapter<EA::Allocator::ICoreAllocator> > RTString_s00889610;
+namespace RT { RTString_s00889610* DestroyStringSpan(RTString_s00889610* first, RTString_s00889610* last, RTString_s00889610* dest); }  // 0x00888860
+DictionaryWord* FUN_00888a10(DictionaryWord* first, DictionaryWord* last, DictionaryWord* resultEnd);  // 0x00888a10, copy_backward
+
+// Copies the words [first, last) to dest, then destroys the originals; returns the end of the copies.
+static __forceinline DictionaryWord* MoveWords_s00889610(DictionaryWord* first, DictionaryWord* last, DictionaryWord* dest)
+{
+    DictionaryWord* const end = (DictionaryWord*)UninitializedCopy_s00888800(
+        (String_s008884b0*)first, (String_s008884b0*)last, (String_s008884b0*)dest);
+    RT::DestroyStringSpan((RTString_s00889610*)(void*)first, (RTString_s00889610*)(void*)last, (RTString_s00889610*)(void*)dest);
+    return end;
+}
+
+// @ 0x00889610
+void DictionaryWords::DoInsertValue(DictionaryWord* position, const DictionaryWord& value)
+{
+    if (mpEnd != mpCapacity) {
+        const DictionaryWord* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new (static_cast<void*>(mpEnd)) DictionaryWord(*(mpEnd - 1));
+        FUN_00888a10(position, mpEnd - 1, mpEnd);
+        if (pValue != position)
+            position->assign(pValue->mpBegin, pValue->mpEnd);
+        ++mpEnd;
+    } else {
+        const int oldSize = (int)(mpEnd - mpBegin);
+        const unsigned int newCapacity = oldSize ? 2 * oldSize : 1;
+        DictionaryWord* const pNewData = newCapacity
+            ? (DictionaryWord*)mAllocator.mpCoreAllocator->Alloc(newCapacity * sizeof(DictionaryWord), 0, mAllocator.mnFlags)
+            : 0;
+        DictionaryWord* pNewEnd = MoveWords_s00889610(mpBegin, position, pNewData);
+        ::new (static_cast<void*>(pNewEnd)) DictionaryWord(value);
+        pNewEnd = MoveWords_s00889610(position, mpEnd, pNewEnd + 1);
+        if (mpBegin)
+            CoreFreeRaw(mAllocator.mpCoreAllocator, mpBegin, (mpCapacity - mpBegin) * sizeof(DictionaryWord));
+        mpEnd = pNewEnd;
+        mpBegin = pNewData;
+        mpCapacity = pNewData + newCapacity;
+    }
+}
+
 // @ 0x00889900
 __declspec(noinline) void DictionaryWords::push_back()
 {

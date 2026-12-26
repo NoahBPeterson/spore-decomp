@@ -31,6 +31,7 @@ struct AlignInfo {
     unsigned int current;
     unsigned int alignment;
     unsigned int AlignUpTo(const AlignInfo* other);                  // 0x011e20a0
+    unsigned int Advance(const AlignInfo* other);                    // 0x011e20d0
 };
 
 namespace rw {
@@ -158,7 +159,7 @@ struct AtomTableRoot
     unsigned int mnFirst;               // +0x00
     unsigned int mnSecond;              // +0x04
     unsigned int mnThird;               // +0x08
-    AtomTableRoot* Build(AtomTableEntry* pEntries, unsigned int nCount);   // 0x011e29c0
+    __declspec(noinline) AtomTableRoot* Build(AtomTableEntry* pEntries, unsigned int nCount);   // 0x011e29c0
 };
 
 // The allocator interface the refix pass reaches through the atom singleton (vtable slot 1).
@@ -167,6 +168,7 @@ struct AtomSingleton
     virtual void Release();                                         // slot 0
     virtual void Allocate(void* pOut, const SizeAndAlignment_s011e2b30* pRequests,
                           unsigned int nFlags);                     // slot 1
+    virtual void Free(void* pBlocks);                               // slot 2
 };
 
 // Subreference bookkeeping of one iterator (at ArenaStream + 0xe4).
@@ -183,6 +185,7 @@ struct RwArenaSubrefsData : Subrefs_410
     SubreferenceRecord* GetRecords();                               // 0x011eb150
     ArenaDictEntry_s011e2b30* GetDict();                                      // 0x011eb160
     unsigned int Size();                                            // 0x011eb170
+    void releaseBlocks();                                           // 0x011eb180
 };
 struct Elem;
 struct ArrayOwner
@@ -192,6 +195,7 @@ struct ArrayOwner
     void* mAlloc;                                                   // +0x08
 
     void Init(void* alloc);                                         // 0x011eaaf0
+    void Clear();                                                   // 0x011eab70
 }; namespace rw { namespace core { namespace arena { 
 
 // Atom table of one iterator (at ArenaStream + 0xb0).
@@ -301,7 +305,7 @@ struct UnfixContextImpl_s011e2b30
     unsigned int mnExtraSize;           // +0x28
     unsigned int mnAlignment;           // +0x2c
 
-    int FindBaseObject(rwArena* pArena, unsigned int id, unsigned int* pOut);          // 0x011e2500
+    __declspec(noinline) int FindBaseObject(rwArena* pArena, unsigned int id, unsigned int* pOut);   // 0x011e2500
     int FindExistingSubObject(unsigned int id, unsigned int* pOut);                  // 0x011e25d0
     int FindNewSubObject(rwArena* pArena, unsigned int id,
                          unsigned int* pOut, unsigned int* pExtra);                  // 0x011e2560
@@ -340,7 +344,8 @@ struct rwArena
                                       unsigned int nFlags, void* pUnused,
                                       ArenaSectionList* pManifest,
                                       SizeAndAlignment_s011e2b30* pExtra, void* pManager);    // 0x011e3190
-    static void WriteDictionary(rwArena* pArena, ArenaStream* pIterator);   // 0x011e2760
+    __declspec(noinline) static void WriteDictionary(rwArena* pArena, ArenaStream* pIterator);   // 0x011e2760
+    int GetExportedObjectByIndex(unsigned int nIndex, struct ArenaExportedObject_s011e28e0* pOut);   // 0x011e28e0
     int ObjectToId(int id);                                         // 0x011e3c30
     void Release();                                                 // 0x011e40a0
 };
@@ -388,6 +393,7 @@ struct ArenaStream
     BaseResources_s011e2b30 mBaseResources;       // +0x124
 
     ArenaStream();
+    ArenaSectionExternalArenas* ExternalArenas();                    // 0x011e22a0
     void Detach();                                                   // 0x011e2690
     __declspec(noinline) void UpdateSubreferencesData();             // 0x011e26f0
     unsigned int AddAlignOffset(unsigned int nAlign);                // 0x011e24b0
@@ -762,6 +768,18 @@ ArenaStream::ArenaStream()
     mRefix.mpAtomTable = &mAtomTable;
 }
 
+// @ 0x011e29c0
+// Returns `this`: retail sets eax = ecx on entry and keeps it, and callers use eax as the object.
+AtomTableRoot* AtomTableRoot::Build(AtomTableEntry* pEntries, unsigned int nCount)
+{
+    mnSecond = nCount;
+    mnFirst = (unsigned int)pEntries;
+    AtomTableEntry empty = { 0xffffffffu, 0 };
+    for (AtomTableEntry* e = (AtomTableEntry*)mnFirst; e < (AtomTableEntry*)mnFirst + mnSecond; ++e)
+        *e = empty;
+    return this;
+}
+
 // --------------------------------------------------------------- atom table singleton
 // @ 0x011e3100
 AtomTableRoot* AtomTableSingleton()
@@ -829,6 +847,65 @@ ArenaDescriptor rwArena::GetResourceDescriptor(unsigned int nCount, unsigned int
 }
 
 // --------------------------------------------------------------- rwArena::AddObject
+// @ 0x011e2a00  rw::core::arena::AddResourceToArena<Adder>: appends one dictionary record per non-null
+// pointer of the four base resources. The arguments are, in order, the pointers, their size/alignment
+// pairs, the type id and the dictionary state.
+struct ResourceIds_s011e2a00 { unsigned int ids[4]; };
+struct ResourceExtent_s011e2a00 { unsigned int size; unsigned int alignment; };
+struct ResourceRecord_s011e2a00
+{
+    unsigned int id;                    // +0x00
+    unsigned int reserved;              // +0x04
+    ResourceExtent_s011e2a00 extent;    // +0x08
+    unsigned int link;                  // +0x10
+    unsigned int tag;                   // +0x14
+};
+struct ResourceState_s011e2a00
+{
+    ResourceRecord_s011e2a00* cursor;   // +0x00
+    unsigned int* counter;              // +0x04
+    unsigned int pad08;                 // +0x08
+    unsigned int lastIndex;             // +0x0c
+};
+
+// Appends one record; the extent is read through the reference while the record is written.
+static __forceinline unsigned int EmitResource_s011e2a00(ResourceState_s011e2a00* out, unsigned int id,
+                                                          const ResourceExtent_s011e2a00& extent, unsigned int tag)
+{
+    out->cursor->id = id;
+    out->cursor->reserved = 0;
+    out->cursor->tag = tag;
+    out->cursor->link = 0xffffffffu;
+    out->cursor->extent.size = extent.size;
+    out->cursor->extent.alignment = extent.alignment;
+    out->cursor++;
+    unsigned int& count = *out->counter;
+    out->lastIndex = count;
+    return ++count;
+}
+
+template<>
+__declspec(noinline) unsigned int AddResourceToArena<Adder>(unsigned int nIds, unsigned int nExtents,
+                                                            unsigned int tag, ArenaDictState* pState)
+{
+    const ResourceIds_s011e2a00* adder = (const ResourceIds_s011e2a00*)nIds;
+    const ResourceExtent_s011e2a00* extents = (const ResourceExtent_s011e2a00*)nExtents;
+    ResourceState_s011e2a00* out = (ResourceState_s011e2a00*)pState;
+    if (adder->ids[1] != 0) {
+        ResourceExtent_s011e2a00 extent = extents[1];
+        EmitResource_s011e2a00(out, adder->ids[1], extent, 0x10030u);
+    }
+    if (adder->ids[2] != 0) {
+        ResourceExtent_s011e2a00 extent = extents[2];
+        EmitResource_s011e2a00(out, adder->ids[2], extent, 0x10031u);
+    }
+    if (adder->ids[3] != 0) {
+        ResourceExtent_s011e2a00 extent = extents[3];
+        EmitResource_s011e2a00(out, adder->ids[3], extent, 0x10032u);
+    }
+    return EmitResource_s011e2a00(out, adder->ids[0], extents[0], tag);
+}
+
 // @ 0x011e3300  rw::core::arena::rwArena::AddObject
 unsigned int rwArena::AddObject(BaseResources_s011e2b30* pOut, unsigned int nType, const ArenaDescriptor* pSize)
 {
@@ -1014,6 +1091,29 @@ unsigned int rwArena::RefixStart(ArenaStream* pIterator)
 }
 
 // --------------------------------------------------------------- rwArena::RefixNext
+// @ 0x011e2760  rw::core::arena::rwArena::WriteDictionary
+void rwArena::WriteDictionary(rwArena* pArena, ArenaStream* pIterator)
+{
+    pIterator->mRefix.Write(0, 0, (unsigned int)pIterator->mpDictStart - pIterator->mnOffset);
+
+    for (unsigned int i = 0; i < pArena->mnNumUsed; ++i) {
+        ArenaDictEntry_s011e2b30 record = pArena->mpDict[i];
+        unsigned int index = 0;
+        while (pArena->mpSections->Types()->mpTypes[index]->mnTypeId != record.mnTypeId)
+            ++index;
+        record.mnTypeIndex = index;
+        record.mpBase = record.mpReloc;
+        record.mpReloc = 0;
+        pIterator->mRefix.Write(&record, sizeof(record), 0);
+    }
+
+    pIterator->mnOffset = (pIterator->mnOffset + 3) & ~3u;
+    pIterator->mResourceDescriptor[0].Align(4);
+    const unsigned int bytes = pArena->mnNumUsed * sizeof(ArenaDictEntry_s011e2b30);
+    pIterator->mnOffset += bytes;
+    pIterator->mResourceDescriptor[0].Add(SizeAndAlignment_s011e2b30(bytes, 1));
+}
+
 // @ 0x011e3940  rw::core::arena::rwArena::RefixNext
 unsigned int rwArena::RefixNext(ArenaStream* pIterator)
 {
@@ -1081,6 +1181,24 @@ AtomLookupPair* ArenaAtomField::Find(AtomLookupPair* pPair, const unsigned int* 
         pPair->mpEntry = pEnd;
     }
     return pPair;
+}
+
+// @ 0x011e2500  rw::core::arena::UnfixContextImpl::FindBaseObject
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+int UnfixContextImpl_s011e2b30::FindBaseObject(rwArena* pArena, unsigned int id, unsigned int* pOut)
+{
+    ArenaDictEntry_s011e2b30* p = pArena->mpDict;
+    ArenaDictEntry_s011e2b30* end = p + pArena->mnNumUsed;
+    while (p != end) {
+        if ((unsigned int)p->mpBase == id) {
+            _ReadWriteBarrier();
+            *pOut = p - pArena->mpDict;
+            return 1;
+        }
+        ++p;
+    }
+    return 0;
 }
 
 // @ 0x011e3ac0
@@ -1436,6 +1554,66 @@ inline void RegisterBaseType(int id)
     pType[2] = (unsigned int)FUN_011fb220;
 }
 
+// @ 0x011e28e0  rw::core::arena::rwArena::GetExportedObjectByIndex
+struct Totals_s011eb5a0 { unsigned int v[4]; };
+struct Totals_s011eb790 { unsigned int v[8]; };
+struct rw::core::arena::ArenaExportedObject_s011e28e0
+{
+    unsigned int mnTypeId;              // +0x00
+    void* mpBase;                       // +0x04
+    Totals_s011eb5a0 mSizes;            // +0x08
+    Totals_s011eb790 mTail;             // +0x18
+};
+struct Section_s011eb5a0;
+struct Section_s011eb790;
+Totals_s011eb5a0 FUN_011eb5a0(const Section_s011eb5a0* cur, const Section_s011eb5a0* end);   // 0x011eb5a0
+Totals_s011eb790 FUN_011eb790(const Section_s011eb790* cur, const Section_s011eb790* end);   // 0x011eb790
+
+int rwArena::GetExportedObjectByIndex(unsigned int nIndex, ArenaExportedObject_s011e28e0* pOut)
+{
+    if (nIndex < mnNumUsed)
+    {
+        const ArenaDictEntry_s011e2b30* const pEntry = &mpDict[nIndex];
+        const int nTypeId = (int)pEntry->mnTypeId;
+        ArenaManagerRef mgr;
+        mgr.vftable = &g_arenaMgrVtbl;
+        unsigned int* pData = (mgr.*g_arenaMgrData)();
+        mgr.vftable = &g_arenaMgrVtbl;
+        ArenaTypeRecord* pType = (ArenaTypeRecord*)((ArenaTypeRegistryRef*)pData[0])->Find(nTypeId);
+
+        pOut->mpBase = pEntry->mpBase;
+        typedef const Totals_s011eb5a0* (*SizesFn)(Totals_s011eb5a0*, const ArenaDictEntry_s011e2b30*, const ArenaDictEntry_s011e2b30*);
+        typedef const Totals_s011eb790* (*TailFn)(Totals_s011eb790*, const ArenaDictEntry_s011e2b30*, const ArenaDictEntry_s011e2b30*);
+        {
+            Totals_s011eb5a0 sizes;
+            pOut->mSizes = *((SizesFn)FUN_011eb5a0)(&sizes, &mpDict[nIndex], mpDict);
+        }
+        {
+            Totals_s011eb790 tail;
+            pOut->mTail = *((TailFn)FUN_011eb790)(&tail, &mpDict[nIndex], mpDict);
+        }
+        if (pType)
+            pOut->mnTypeId = pType->mnTypeId;
+        else
+            pOut->mnTypeId = 0;
+        return 1;
+    }
+    return 0;
+}
+
+// @ 0x011e21b0  rw::core::arena::rw_FindTypeReg
+extern "C" void* __cdecl rw_FindTypeReg(int id)
+{
+    unsigned int* pData;
+    {
+        ArenaManagerRef mgr;
+        mgr.vftable = &g_arenaMgrVtbl;
+        pData = (mgr.*g_arenaMgrData)();
+        mgr.vftable = &g_arenaMgrVtbl;
+    }
+    return ((ArenaTypeRegistryRef*)pData[0])->Find(id);
+}
+
 // @ 0x011e4130  rwArenaOpen
 void __cdecl rwArenaOpen(unsigned int param_1, unsigned int param_2, unsigned int pArenaList)
 {
@@ -1626,6 +1804,103 @@ unsigned int AlignInfo::AlignUpTo(const AlignInfo* other)
     return oldAlignment;
 }
 
+// @ 0x011e20d0  AlignInfo::Advance
+// Rounds the current offset up to the block's alignment, keeps the larger alignment, then adds the
+// block's size; returns the offset the block starts at.
+unsigned int AlignInfo::Advance(const AlignInfo* other)
+{
+    unsigned int offset = this->current;
+    unsigned int mask = other->alignment;
+    if (mask > 1) {
+        --mask;
+        offset += mask;
+        offset &= ~mask;
+    }
+    unsigned int alignment = this->alignment;
+    this->current = offset;
+    const unsigned int otherAlignment = other->alignment;
+    if (alignment <= otherAlignment)
+        alignment = otherAlignment;
+    this->alignment = alignment;
+    this->current = other->current + offset;
+    return offset;
+}
+
+// The static atom table: a header giving the string base and the offset of each atom's name.
+namespace rw { namespace core { namespace atom {
+struct StaticAtomTableData
+{
+    int mnBase;                         // +0x00
+    int mn04;                           // +0x04
+    int* mpOffsets;                     // +0x08
+};
+class StaticAtomTable
+{
+public:
+    StaticAtomTableData* mpData;        // +0x00
+    unsigned short At(const char* name) const;                       // 0x011eaef0
+};
+}}}
+rw::core::atom::StaticAtomTable g_16f4b7c;   // 0x016f4b7c
+
+// @ 0x011e2160
+int __stdcall rw_lookup_low(int unused, unsigned short idx)
+{
+    rw::core::atom::StaticAtomTableData* pData = g_16f4b7c.mpData;
+    return pData->mpOffsets[idx] + pData->mnBase;
+}
+
+// @ 0x011e2180
+void __stdcall rw_something_2180(int unused, const char* name)
+{
+    g_16f4b7c.At(name);
+}
+
+// @ 0x011e21e0  rw::core::arena::UnfixContextImpl::Serialize
+// Runs the unfix callback (the type record's second field) of the entry's type.
+void UnfixContextImpl_s011e2b30::Serialize(ArenaDictEntry_s011e2b30* pEntry)
+{
+    int i = 0;
+    while (mpArena->mpSections->Types()->mpTypes[i]->mnTypeId != pEntry->mnTypeId)
+        ++i;
+    mnFlags = (unsigned int)pEntry->mpBase;
+    ArenaTypeRecord* pType = mpArena->mpSections->Types()->mpTypes[i];
+    ((void (__cdecl*)(void*, void*))pType->mnValue)(pEntry->mpBase, this);
+}
+
+// @ 0x011e22a0
+ArenaSectionExternalArenas* ArenaStream::ExternalArenas()
+{
+    return mpArena->mpSections->ExternalArenas();
+}
+
+// The object the shader driver maps handles through: a relocation table and the sink of the result.
+struct SubrefTable_s011e2270
+{
+    int mnBase;                         // +0x00
+    int mn04;                           // +0x04
+    int* mpOffsets;                     // +0x08
+};
+struct SubrefSink_s011e2270
+{
+    virtual void Slot0();
+    virtual int Consume(int nObject);
+};
+struct Obj2270_s011f3f20
+{
+    int mn00;                           // +0x00
+    SubrefTable_s011e2270** mppTable;   // +0x04
+    SubrefSink_s011e2270* mpSink;       // +0x08
+    int Method(int h);                                               // 0x011e2270
+};
+
+// @ 0x011e2270
+int Obj2270_s011f3f20::Method(int h)
+{
+    SubrefTable_s011e2270* pTable = *mppTable;
+    return mpSink->Consume(pTable->mpOffsets[(unsigned short)h] + pTable->mnBase);
+}
+
 // Globals this file owns
 unsigned int g_rwHashSeed = 0x811c9dc5u;   // 0x014f64ac
 AtomTableRoot gAtomTableRoot;   // 0x016f2984
@@ -1755,7 +2030,7 @@ extern "C" int __fastcall FUN_011e25d0(char* self, int edx_unused, int a4, int a
 }
 
 // 0x011e2630: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
-// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s011e0560/s011e0560.cpp.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
 struct il2c_vc0 {
     virtual void s0();
     virtual void s1();
@@ -1797,4 +2072,32 @@ extern "C" void __fastcall FUN_011e2630(char* self, int edx_unused)
     t1007 = (int)(*(int*)((char*)(t1006) + 224));
     ((il2c_vc0*)(t1007))->s2((int)(t1002));
     return;
+}
+
+// @ 0x011e2670  copies the 0x20-byte block at +0x40 into the caller's buffer and returns the buffer.
+struct FieldBlock_s011e2670 { unsigned int v[8]; };
+struct RwFieldTableRef
+{
+    unsigned int slots[16];
+    FieldBlock_s011e2670 mBlock;        // +0x40
+    int entry(void* out);
+};
+int RwFieldTableRef::entry(void* out)
+{
+    *(FieldBlock_s011e2670*)out = mBlock;
+    return (int)out;
+}
+
+// @ 0x011e2690  releases the iterator's blocks and tables.
+void ArenaStream::Detach()
+{
+    for (unsigned int i = 0; i < 4; ++i) {
+        if (mBaseResources.m_slots[i] != 0) {
+            mpAtomSingleton->Free(&mBaseResources);
+            break;
+        }
+    }
+    mAtomTable.Clear();
+    mSubreferences.releaseBlocks();
+    ((void (__fastcall*)(RefixContextImpl_s011e2b30*))FUN_011e2630)(this != 0 ? &mRefix : 0);
 }

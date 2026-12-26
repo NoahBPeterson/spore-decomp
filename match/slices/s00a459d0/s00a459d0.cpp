@@ -341,7 +341,7 @@ Sym2* atom_getsymbol_at(Sym2* out, int i, int n, Atom* arr)
 // ---- SPAudioSystem: multiple-inheritance adjustor thunks -------------------
 // SPAudioSystem derives from three bases; the second and third sit at +0x15bc14 and +0x15bc18
 // and re-declare the same two virtuals, so the compiler emits 'sub ecx, N; jmp' thunks:
-//   0xa45c90 / 0xa45ca0 (adjust 0x15bc14), 0xa45cf0 / 0xa45d00 (adjust 0x15bc18).
+//   0xa45cf0 / 0xa45d00 (adjust 0x15bc18); 0xa45c90 / 0xa45ca0 are in src/game.
 struct SPAudioSystemBase0 { virtual void VMethodA(); virtual void VMethodB(); char pad[0x15bc10]; };
 struct SPAudioSystemBase1 { virtual void VMethodA(); virtual void VMethodB(); };
 struct SPAudioSystemBase2 { virtual void VMethodA(); virtual void VMethodB(); };
@@ -435,7 +435,7 @@ class SPAudioVoiceManagerEAPD : public IVoiceManager, public RefCountT {
 public:
     VMHash mInstanceToGroup;                               // +0xc
     SPAudioVoiceManagerEAPD();                             // ctor at 0x00a465b0
-    virtual ~SPAudioVoiceManagerEAPD() throw() {}          // scalar deleting dtor: 0x00a46620
+    virtual ~SPAudioVoiceManagerEAPD() throw() {}          // scalar deleting dtor in src/game
     virtual double GetTime();                              // 0x00a45fd0 (vtable slot 1, same body as GetAudioTime)
     virtual bool StartVoice(int a, int unused, double time, EvPropList* props, const unsigned* key,
                     int instId, int unused2, int* out);    // 0x00a46160 (vtable slot 2)

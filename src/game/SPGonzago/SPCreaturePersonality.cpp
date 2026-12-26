@@ -103,7 +103,7 @@ extern "C" void** __fastcall FUN_00b3d850(void** self) throw(...);          // 0
 struct ObjB;
 int __stdcall FUN_00c03520(ObjB* obj);                // 0x00c03520 second neighbour filter, filter in ecx
 extern "C" void** __fastcall FUN_00b3d870(void** self) throw(...);          // 0x00b3d870 (advance with FUN_00c03520)
-char   FUN_00d6e1a0(void*, void*);                    // 0x00d6e1a0 cdecl
+bool   FUN_00d6e1a0(void* pEntry, void* pCreature);   // 0x00d6e1a0 cdecl
 struct PlanetModelStub {
     void    FUN_00b81780(void* out, void* pos, float a, float b);     // 0x00b81780 MakeRandomWorldPosition (this in ecx, pops 16)
     Vector3* FUN_00b815a0(void* out, void* dir);                       // 0x00b815a0 DirectionToSurfacePosition (this in ecx, pops 8)
@@ -595,6 +595,72 @@ bool EPIC_PREDATOR_GUARD_Tick(void* pNoun, int, int, uint32_t nStimuli, int, int
         break;
     }
     return true;
+}
+
+struct cObject_s00d6e1a0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(uint32_t nType);                  // +0x0c
+};
+struct cCreatureTarget_s00d6e1a0 {                       // the object as type 0x01186577
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const float* GetPosition();                  // +0x2c
+    char pad04[0x70 - 4];
+    bool mbAvailable;                                    // +0x70
+};
+struct cItem_s00d6e1a0 {                                 // the object as type 0x0398420d
+    char pad000[0x108];
+    void* mpOwner;                                       // +0x108
+    char pad10c[0x110 - 0x10c];
+    int mState;                                          // +0x110
+};
+struct cEntry_s00d6e1a0 {
+    int m00;
+    bool mbEnabled;                                      // +0x04
+    cObject_s00d6e1a0* mpObject;                         // +0x08
+};
+struct cCreatureView_s00d6e1a0 {
+    char pad000[0xb4c];
+    char* mpBrain;                                       // +0xb4c (its stimuli are at +8)
+};
+unsigned char __fastcall FUN_00c13c60(struct CCreature* pCreature, void*, int* pTarget, unsigned char, unsigned char);  // 0x00c13c60
+extern "C" void* FUN_00c9f060(void* p) throw(...);       // 0x00c9f060
+
+static __forceinline void* CastObject_s00d6e1a0(cObject_s00d6e1a0* pObject, uint32_t nType)
+{
+    return pObject ? pObject->Cast(nType) : 0;
+}
+
+// @ 0x00d6e1a0
+// Should the creature be told to go to the object of this entry? If so, add a stimulus (kind 0x40000) for it.
+bool FUN_00d6e1a0(void* pEntry, void* pCreature)
+{
+    cEntry_s00d6e1a0* const entry = (cEntry_s00d6e1a0*)pEntry;
+    cCreatureTarget_s00d6e1a0* const target = (cCreatureTarget_s00d6e1a0*)CastObject_s00d6e1a0(entry->mpObject, 0x01186577);
+    cItem_s00d6e1a0* const item = (cItem_s00d6e1a0*)CastObject_s00d6e1a0(entry->mpObject, 0x0398420d);
+
+    if (target && entry->mbEnabled && target->mbAvailable
+        && ((unsigned char(__thiscall*)(void*, void*, unsigned char, unsigned char))&FUN_00c13c60)(pCreature, target, 0, 1)
+        && (item == 0 || item->mpOwner == 0 || item->mpOwner == pCreature)) {
+        SP::cNearNoun* const home = (SP::cNearNoun*)((COps_s00c0_4590*)pCreature)->FUN_00c04590();
+        const float* const pos = target->GetPosition();
+        const float* const homePos = (const float*)home->GetPosition();
+        const float dx = homePos[0] - pos[0];
+        const float dy = homePos[1] - pos[1];
+        const float dz = homePos[2] - pos[2];
+        if (!(100.0f > dz * dz + dy * dy + dx * dx)) {
+            if (item && (item->mState == 1 || item->mState == 3))
+                return false;
+            Stimulus* const stimulus = ((Stimuli*)(((cCreatureView_s00d6e1a0*)pCreature)->mpBrain + 8))
+                ->Add(0, 0x40000, 10.0f, (StimulusTarget*)FUN_00c9f060(item));
+            if (stimulus) {
+                stimulus->pad0c[0] = 4;
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x00d6e2e0

@@ -18,6 +18,7 @@ extern "C" char g_145ef78[];
 #include "SP/cCreatureCameraDepends.h"
 #include "SP/cHerd.h"
 #include "SP/GameNounManagerHelpers.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "EA/Audio/IPrimitive.h"
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cGameData.h"
@@ -513,7 +514,8 @@ extern const float kOne;
 extern bool __cdecl GetBoolProperty_s00dd_85c0(void* p, unsigned id, bool* out);   // 0x00407190
 
 extern char g_Logger[];              // 0x01568584
-extern void __cdecl LogError(void* logger, const char* fmt, ...);   // 0x00b21060
+struct cEAString;
+cEAString* FUN_00b21060(cEAString* dst, int fmt, int value);   // 0x00b21060
 extern void* vtbl_PaintSystemA[];   // 0x0145ef10
 extern void* vtbl_PaintSystemB[];   // 0x0145eec0
 extern void* vtbl_PaintSystemC[];   // 0x0145eeb8
@@ -827,17 +829,15 @@ struct SetMap {
     uint size;
     int pad2;
     SetMap() : anchor() { anchor.right = &anchor; anchor.left = &anchor; anchor.parent = 0; anchor.color = 0; size = 0; }
-    ~SetMap() { Free(anchor.parent); }
-    void Free(Node00d0c930* p)
-    {
+    __forceinline ~SetMap() {
+        Node00d0c930* p = anchor.parent;
         while (p) {
-            Erase(p->right);
+            reinterpret_cast<WorldMapStorage*>(this)->DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base*>(p->right));
             Node00d0c930* l = p->left;
             operator delete[](p);
             p = l;
         }
     }
-    void __thiscall Erase(Node00d0c930* p);   // 0x009a9600
 };
 extern Node00d0c930 g_ClassRegistry;       // 0x01568550 (anchor of the registry map)
 static __forceinline Node00d0c930* RBTreeIncrement_s00b2_1e60(Node00d0c930* n) { return (Node00d0c930*)RBTreeIncrement((RBNode*)n); }
@@ -852,7 +852,7 @@ static __forceinline void CheckRegistered(SetMap& m)
             else cur = cur->right;
         }
         if (best == &g_ClassRegistry || key < ((SetNode*)best)->key)
-            LogError(g_Logger, "clsid 0x%08x", key);
+            FUN_00b21060(reinterpret_cast<cEAString*>(g_Logger), (int)"clsid 0x%08x", key);
     }
 }
 struct PS_Tree {
@@ -1125,7 +1125,6 @@ struct cClsidMap {
   MapNode   mEnd;                                         // +0x04
 };
 extern cClsidMap g_clsidMap;                              // 0x0156854c
-void FUN_00b21060(char* dst, const char* fmt, int value); // 0x00b21060
 struct ListNode_s00b2_0fb0 {
   void* mField00;                                         // +0x00
   void* mField04;                                         // +0x04
@@ -1612,8 +1611,7 @@ struct tPlanetEventMsg {
     uint32_t mn24;                              // +0x24
     uint32_t mn28;                              // +0x28
 };
-class cEAString {
-public:
+struct cEAString {
     uint8_t* mpBegin;                           // +0x00
     uint8_t* mpEnd;                             // +0x04
     uint8_t* mpEndAlloc;                        // +0x08
@@ -3007,7 +3005,7 @@ char* FUN_00b21490(int clsid)
   IntRbIter it = ((IntRbTree*)&g_clsidMap)->find(&clsid);
   if (it.mpNode != &g_clsidMap.mEnd)
     return (char*)it.mpNode->mValue;
-  FUN_00b21060((char*)&g_clsidNameSlot, "clsid 0x%08x", clsid);
+  FUN_00b21060(reinterpret_cast<cEAString*>(&g_clsidNameSlot), (int)"clsid 0x%08x", clsid);
   return (char*)g_clsidNameSlot;
 }
 

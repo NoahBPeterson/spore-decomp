@@ -32,3 +32,7 @@
 ../src/game/SPEngine/_at_007c0000.cpp  ??0VecHolder@@QAE@XZ  007cef40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?ResolveAllOne@@YAHPAXPAUResMgr1@@@Z  007c5520  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?GetFarClip@cViewer@SP@@QBEMXZ  007c3ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?createBig@@YIPAPAUBig_s007cf5d0@@PAPAU1@@Z  007cf5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?reset@Big2Ptr_s007cfa90@@QAEXXZ  007cfa90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?checkPtr@@YI_NPAPAUObjX2@@@Z  007cfac0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?clear@InnerCPtr_s007cfc60@@QAEXXZ  007cfc60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

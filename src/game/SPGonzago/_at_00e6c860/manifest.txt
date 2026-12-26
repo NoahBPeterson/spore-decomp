@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00e6c860.cpp  ?OnMouseDown@cCellMode@SP@@UAE_NIMMI@Z  00e6c860  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -1,4 +1,11 @@
 # source  symbol  va  flags
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_006766F0@cAchievementsController@SP@@QAEXI@Z  006766f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00676810@cAchievementsController@SP@@QAEDPAVIStream@IO@EA@@@Z  00676810  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_006768B0@cAchievementsController@SP@@QAEXPAVIStream@IO@EA@@I@Z  006768b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00676910@AchievementMaps_00675d70@@QAEDPAVcIObjectDatabaseIStream@SP@@@Z  00676910  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?ParsePropFiles@cAchievementsController@SP@@QAEDXZ  00676a20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?Init@cAchievementsController@SP@@QAEDXZ  00676c80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00676E40@@YAXXZ  00676e40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?SelectWindow@mig_006775f0@@YAXPAURefObj@1@PAX@Z  00678370  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FindWindowShow@mig_006775f0@@YAXPAURefObj@1@PAX_N@Z  00678310  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?DoInit@DequeBaseB4@mig_006775f0@@QAEXI@Z  006781d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

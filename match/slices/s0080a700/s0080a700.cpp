@@ -1,30 +1,14 @@
 // Slice s0080a700: cSPUIImageAtlasMap / UI layout records.
-// Copy/construct/assign helpers are byte-exact; the larger AtlasMap and layout routines are
-// only partially reconstructed.
+// The byte-exact copy/construct/assign helpers are in src/game/Spui/_at_00800000.cpp;
+// the larger AtlasMap and layout routines are only partially reconstructed.
 #include "types.h"
 
 struct Ref {
     virtual void AddRef();     // +0
     virtual void Release();    // +4
 };
-extern char Rec_vtable[];
 // EA's block free (the retail deleting destructors call it directly).
 void __cdecl free_block(void* p);          // 0x00f47380
-
-// ================= 0x0080a9d0: copy a 0x28-byte record into this
-struct Big {
-    int a, b, c, d, e;
-    float f0, f1;
-    int g, h, i;
-    Big* Assign(const Big* src);
-};
-Big* Big::Assign(const Big* src)
-{
-    a = src->a; b = src->b; c = src->c; d = src->d; e = src->e;
-    f0 = src->f0; f1 = src->f1;
-    g = src->g; h = src->h; i = src->i;
-    return this;
-}
 
 // ================= 0x0080aa20 / 0x0080aa90: window scale from a subobject at +0x20c
 extern float g_const_13ef548;
@@ -82,19 +66,6 @@ bool FUN_0080aa90(void* p)
     return true;
 }
 
-// ================= 0x0080ae70: destroy a range of 0x34-byte objects
-struct E34 {
-    virtual void Fn(int v);
-    char pad[0x30];
-};
-void __stdcall dtorRange(E34* a, E34* b)
-{
-    for (; a < b; ++a)
-        a->Fn(0);
-}
-
-// ================= 0x0080af20: ctor from a 0x28 record + external AutoRef
-struct Src28 { int a, b, c, d, e; float f0, f1; int g, h, i; };
 struct RecA {
     void* vtbl;                 // +0
     int a, b, c, d, e;          // +4..+0x14
@@ -102,44 +73,9 @@ struct RecA {
     int g, h, i;                // +0x20,+0x24,+0x28
     Ref* r;                     // +0x2c
     int tail;                   // +0x30
-    RecA* Ctor(const Src28* src, Ref* r2);
     RecA* DeletingDtor(unsigned int flags);
 };
-RecA* RecA::Ctor(const Src28* src, Ref* r2)
-{
-    vtbl = (void*)Rec_vtable;
-    a = src->a; b = src->b; c = src->c; d = src->d; e = src->e;
-    f0 = src->f0; f1 = src->f1;
-    g = src->g; h = src->h; i = src->i;
-    r = r2;
-    if (r) r->AddRef();
-    tail = src->d;
-    return this;
-}
-
-// ================= 0x0080af90: copy-construct a 0x34-byte record
-struct Rec {
-    void* vtbl;                // +0
-    int a, b, c, d, e;         // +4..+0x14
-    float f0, f1;              // +0x18, +0x1c
-    int g, h, i;               // +0x20,+0x24,+0x28
-    Ref* r;                    // +0x2c
-    int tail;                  // +0x30
-    Rec* Ctor(const Rec* src);
-};
-Rec* Rec::Ctor(const Rec* src)
-{
-    vtbl = (void*)Rec_vtable;
-    a = src->a; b = src->b; c = src->c; d = src->d; e = src->e;
-    f0 = src->f0; f1 = src->f1;
-    g = src->g; h = src->h; i = src->i;
-    r = src->r;
-    if (r) r->AddRef();
-    tail = src->tail;
-    return this;
-}
-
-// ================= 0x0080b240: assignment of a 0x34-byte record
+// ================= assignment of a 0x34-byte record (the copy loops below inline it)
 struct AutoRef2 {
     Ref* p;
     AutoRef2& operator=(Ref* x) {

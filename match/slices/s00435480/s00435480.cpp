@@ -116,9 +116,6 @@ struct Summ : Base0, Base1 {
     void SetOwner(Owner* o);
     float GetF30();
     uint32_t LookupRecord(uint32_t id);
-    uint32_t GetResource(uint32_t id);
-    bool HasFlag3B3C();
-    inline bool TestBit(uint32_t i);
     void SetFlag(uint32_t n, bool v);
     static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
 };
@@ -172,22 +169,3 @@ void Summ::SetOwner(Owner* o) { f28 = (Owner*)o; }
 
 // @ 0x00435C00
 float Summ::GetF30() { return f30; }
-
-// @ 0x00435C20
-uint32_t Summ::GetResource(uint32_t id) {
-    switch (id) {
-    case 0xdd94fb65: return resDb4; break;
-    case 0x2dc2a89d: return resDbc; break;
-    case 0x0e40c402: return resDb8; break;
-    }
-    return 0;
-}
-
-inline bool Summ::TestBit(uint32_t i) {
-    uint32_t w; bool r;
-    if (i < 60) { w = bits.w[i / 32]; r = (w & (1u << (i % 32))) != 0; } else r = false;
-    return r;
-}
-
-// @ 0x00435C80
-bool Summ::HasFlag3B3C() { return TestBit(0x39) || TestBit(0x3a); }

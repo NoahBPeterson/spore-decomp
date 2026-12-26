@@ -1152,7 +1152,7 @@ struct PropRecord {
 
     void init();                                      // 0x00bc4630
     void destroy();                                   // 0x00bc4730
-    void copyFrom(const PropRecord& src);             // 0x00bc54f0
+    PropRecord* copyFrom(const PropRecord& src);      // 0x00bc54f0
 };
 typedef fixed_vector<void*, 32> EntryVec32;
 struct EntryVec16 { void** mpBegin; void** mpEnd; void** mpCapacity; uint32_t mAlloc[3]; void* mBuffer[16];
@@ -5019,49 +5019,56 @@ __declspec(noinline) void Reg_s00bc_4730::teardown()
     }
 }
 
-// 0x00bc54f0 (byte-exact lifted version: match/slices/s00bc54f0/s00bc54f0.cpp)
-void PropRecord::copyFrom(const PropRecord& src)
+// Point an empty fixed_vector at its own buffer before assigning into it.
+template <class T, int N>
+static __forceinline void resetToBuffer(fixed_vector<T, N>& v)
+{
+    T* const buffer = v.mBuffer;
+    v.mpEnd = v.mpBegin = buffer;
+    v.mAllocator[2] = 0;
+    v.mpCapacity = buffer + N;
+}
+
+static __forceinline void resetToBuffer(fixed_string32& v)
+{
+    char* const buffer = v.mBuffer;
+    { char** pPool = &v.mpBuffer; *pPool = buffer; }  // through a pointer: retail stores this one first
+    char* const capacity = buffer + 32;
+    v.mpEnd = buffer;
+    v.mpBegin = buffer;
+    v.mpCapacity = capacity;
+    *buffer = 0;
+}
+
+// @ 0x00bc54f0
+PropRecord* PropRecord::copyFrom(const PropRecord& src)
 {
     mValue0 = src.mValue0;
     mCount = src.mCount;
 
-    mIndices.init();
-    mIndices = *(const fixed_vector<uint32_t, 8>*)&src.mIndices;
+    resetToBuffer(mIndices);
+    *(FloatVec*)&mIndices = *(const FloatVec*)&src.mIndices;
 
-    mVec2A.init();
-    mVec2A = *(const fixed_vector<Vector2, 32>*)&src.mVec2A;
+    resetToBuffer(mVec2A);
+    *(vector<Pair8, 4>*)&mVec2A = *(const vector<Pair8, 4>*)&src.mVec2A;
 
-    mAngles.init();
-    mAngles = *(const fixed_vector<float, 32>*)&src.mAngles;
+    resetToBuffer(mAngles);
+    *(FloatVec*)&mAngles = *(const FloatVec*)&src.mAngles;
 
-    mFlags.init();
-    mFlags = *(const fixed_vector<uint8_t, 32>*)&src.mFlags;
+    resetToBuffer(mFlags);
+    ((ByteVec*)&mFlags)->assign(*(const ByteVec*)&src.mFlags);
 
-    mVec3.init();
-    mVec3 = *(const fixed_vector<Vector3, 2>*)&src.mVec3;
+    resetToBuffer(mVec3);
+    *(KeyVec*)&mVec3 = *(const KeyVec*)&src.mVec3;
 
-    mVec2B.init();
-    mVec2B = *(const fixed_vector<Vector2, 2>*)&src.mVec2B;
+    resetToBuffer(mVec2B);
+    *(vector<Pair8, 4>*)&mVec2B = *(const vector<Pair8, 4>*)&src.mVec2B;
 
-    mLists.init();
-    mLists = *(const fixed_vector<Elem98_s00bc_4730, 8>*)&src.mLists;
+    resetToBuffer(mLists);
+    ((ElemVec*)&mLists)->assign(*(const ElemVec*)&src.mLists);
 
-    mName.mpBegin = mName.mpBuffer = mName.mBuffer;
-    mName.mpEnd = mName.mBuffer;
-    mName.mpCapacity = mName.mBuffer + 32;
-    mName.mBuffer[0] = 0;
-    {
-        const char* first = src.mName.mpBegin;
-        size_t n = (size_t)(src.mName.mpEnd - first);
-        if ((size_t)(mName.mpCapacity - mName.mpBegin) < n) {
-            char* buf = (char*)operator new[]((unsigned)(n + 1), kSimulator, 0, 0, kAllocFile, 0xd1);
-            mName.mpBegin = mName.mpEnd = buf;
-            mName.mpCapacity = buf + n + 1;
-        }
-        memcpy(mName.mpBegin, first, n);
-        mName.mpBegin[n] = 0;
-        mName.mpEnd = mName.mpBegin + n;
-    }
+    resetToBuffer(mName);
+    ((VecD*)&mName)->FUN_0045f430((int)src.mName.mpBegin, (int)src.mName.mpEnd);
 
     mF78C = src.mF78C;
     mF790 = src.mF790;
@@ -5074,6 +5081,7 @@ void PropRecord::copyFrom(const PropRecord& src)
     mU7A8 = src.mU7A8;
     mBitMask = src.mBitMask;
     mFourCC = src.mFourCC;
+    return this;
 }
 
 // @ 0x00bc5730

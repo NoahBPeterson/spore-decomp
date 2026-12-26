@@ -165,6 +165,84 @@ void MIX_stop(int voice)
 }
 }  // namespace 
 
+// ---- sample unpacking: stream a chunked voice into the per-channel destination buffer
+struct SampleChunk {                    // 0x14 bytes
+    uint8_t* pData;                     // +0x00
+    uint32_t pad04;
+    uint32_t pad08;
+    int32_t  size;                      // +0x0c
+    uint8_t  flag;                      // +0x10
+    uint8_t  pad11[3];
+};
+
+struct UnpackState {
+    uint8_t  pad00[0x24];
+    int32_t  mChunkOffset;              // +0x24  self-relative offset of the descriptor array
+    uint8_t  pad28[6];
+    uint8_t  mChannels;                 // +0x2e
+    uint8_t  pad2f;
+    uint8_t  mChunkIndex;               // +0x30
+    uint8_t  pad31;
+    uint8_t  mChunkCount;               // +0x32
+    uint8_t  pad33;
+    uint8_t* mData;                     // +0x34  current read pointer
+    int32_t  mRemain;                   // +0x38  bytes left in the current chunk
+};
+
+struct DstBuffer {
+    uint32_t pad00;
+    float*   mData;                     // +0x04
+    uint8_t  pad08[6];
+    uint16_t mStride;                   // +0x0e  destination elements per channel
+};
+
+// Advance to the next descriptor when the current chunk is exhausted.
+static __forceinline SampleChunk* NextChunk(UnpackState* st)
+{
+    SampleChunk* const chunk = &((SampleChunk*)((uint8_t*)st + st->mChunkOffset))[st->mChunkIndex];
+    if (chunk->size == 0)
+        return 0;
+    ++*(volatile uint8_t*)&st->mChunkIndex;
+    const uint8_t index = *(volatile uint8_t*)&st->mChunkIndex;
+    if (index >= st->mChunkCount)
+        st->mChunkIndex = 0;
+    return chunk;
+}
+
+static __forceinline uint8_t* BeginChunk(UnpackState* st)
+{
+    if (st->mRemain <= 0) {
+        const SampleChunk* const chunk = NextChunk(st);
+        if (!chunk->flag) {
+            st->mData = 0;
+            st->mRemain = 0;
+        }
+        st->mData = chunk->pData;
+        st->mRemain = chunk->size;
+    }
+    return st->mData;
+}
+
+
+// @ 0x01143830
+int Unpack8Signed(UnpackState* st, DstBuffer* buf, int n)
+{
+    const uint8_t* const data = BeginChunk(st);
+    const uint32_t channels = st->mChannels;
+    const int8_t* src = (const int8_t*)data;
+    for (uint32_t ch = 0; ch < channels; ch++) {
+        const int8_t* s = src + ch;
+        float* const out = buf->mData + buf->mStride * ch;
+        for (uint32_t i = 0; i < (uint32_t)n; i++) {
+            out[i] = (float)*s * 0.0078125f;
+            s++;
+        }
+    }
+    st->mData += channels * n;
+    st->mRemain -= n;
+    return n;
+}
+
 // globals this file uses, with the values the game starts with
 extern "C" int g_numChannels = 1;  // 0x015bfe38
 extern "C" uint8_t g_numOutputs = 0;  // 0x016e8079

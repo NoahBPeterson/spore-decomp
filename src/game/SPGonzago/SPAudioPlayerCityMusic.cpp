@@ -1854,30 +1854,19 @@ cPlayerCityMusic_s00ea_d1a0::~cPlayerCityMusic_s00ea_d1a0()
 namespace SP { namespace Audio {
 void cPlayerCityMusic_s00ea_d1a0::SelectAmbience(int state, u32* outIndex)
 {
-    cPlayerCityMusicTail* t = SELF_TAIL;
-    (void)t;
-    *outIndex = 0;
-    if ((int)((char*)mp_118 - (char*)mp_114) >> 2 != 0) {
-        for (;;) {
-            u32 i = *outIndex;
-            if (state == *(int*)((char*)mp_114 + i * 4)) {
-                *(int*)((char*)mp_114 + (i * 4)) = 0;
-                float f = (float)(unsigned)(*outIndex + 1);
-                void* sys = GetSystemAT();
-                if (sys) {
-                    (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                    (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xaa1b3b8d);
-                    (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, f);
-                    (*(vfn0)VSLOT(sys, 0x58))(sys);
-                }
-                --mn_110;
-                break;
+    for (*outIndex = 0; *outIndex < static_cast<u32>(static_cast<int*>(mp_118) - static_cast<int*>(mp_114)); ++*outIndex) {
+        if (state == static_cast<int*>(mp_114)[*outIndex]) {
+            static_cast<int*>(mp_114)[*outIndex] = 0;
+            float f = (float)(unsigned)(*outIndex + 1);
+            void* sys = GetSystemAT();
+            if (sys) {
+                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
+                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xaa1b3b8d);
+                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, f);
+                (*(vfn0)VSLOT(sys, 0x58))(sys);
             }
-            *outIndex = i + 1;
-            if ((u32)((char*)mp_118 - (char*)mp_114) >> 2 <= *outIndex) {
-                mList_1b8.FUN_00eada10(&state);
-                return;
-            }
+            --mn_110;
+            break;
         }
     }
     mList_1b8.FUN_00eada10(&state);
