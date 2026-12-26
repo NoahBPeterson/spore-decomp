@@ -8,9 +8,13 @@ struct cCreatureList;
 struct cCity_s00bd_91e0 {                // SPGonzago/SPCity.cpp
     int CountEmptyTurrets();             // 0x00bd9b70
     int CountEmptyBuildings();           // 0x00bd9bb0
+    bool HasLayoutFlag(int slot);        // 0x00bda000
 };
 struct cCity_s00bd_8160 {                // SPGonzago/SmallFunctions.cpp
     int FUN_00bd8160();                  // 0x00bd8160, the number of diseased inhabitants
+};
+struct cNoun_s00c3_f540 {                // SPGonzago/SmallFunctions.cpp
+    bool IsSpecial();                    // 0x00c3f540
 };
 struct cGameNounManager_s00b1_f9c0 {     // SPGonzago/SmallFunctions.cpp
     cCreatureList* GetItemID();          // 0x00b1f9c0

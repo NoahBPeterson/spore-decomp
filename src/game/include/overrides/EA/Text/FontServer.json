@@ -12,6 +12,18 @@
         "size": 280
       }
     ],
-    "evidence": "retail constructor 0x0088f0f0 calls the map constructors 0x0088ef30 at +0x288 and 0x0088e670 at +0x2e98, which match/include/fixed_hash_map.h reproduces byte for byte (EATextFontServer.cpp)"
+    "evidence": "retail constructor 0x0088f0f0 calls the map constructors 0x0088ef30 at +0x288 and 0x0088e670 at +0x2e98, which match/include/fixed_hash_map.h reproduces byte for byte (EATextFontServer.cpp)",
+    "decl_overrides": [
+      {
+        "decl": "virtual EA::Text::Font * GetFont(EA::Text::TextStyle const *, EA::Text::Font **const, unsigned int, wchar_t, EA::Text::Script, bool)",
+        "replace": "virtual void slot_6_GetFont()",
+        "evidence": "0x007f3d20 (IMECandidateList::Init) and Form.cpp call this overload through vtable offset 0x1c, slot 7. The other overload cannot be declared by its real name, so the compiler no longer lays the two out in reverse order and they have to be declared in slot order"
+      },
+      {
+        "decl": "virtual void slot_6_GetFont()",
+        "replace": "virtual EA::Text::Font * GetFont(EA::Text::TextStyle const *, EA::Text::Font **const, unsigned int, wchar_t, EA::Text::Script, bool)",
+        "evidence": "0x007f3d20 (IMECandidateList::Init) and Form.cpp call this overload through vtable offset 0x1c, slot 7. The other overload cannot be declared by its real name, so the compiler no longer lays the two out in reverse order and they have to be declared in slot order"
+      }
+    ]
   }
 }

@@ -27,6 +27,7 @@
 #include <float.h>
 #include "SP/cCombatant.h"
 #include "SP/cActionCircle.h"
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cSPEditorSellBackRollover.h"
 #include "SP/cTribe.h"
 #include "SP/cBuilding.h"
@@ -616,8 +617,6 @@ public:
 }
 }
 struct cEapdMessage_s00fc_c210 { int GetType(); };  // 0x00fcc210
-struct cNoun_s00c3_f540 { bool IsSpecial(); };      // 0x00c3f540
-class cCity_s00bd_91e0 { public: bool HasLayoutFlag(int slot); };   // 0x00bda000
 
 class cCommunityEditor_s00d0_91c0 {
 public:

@@ -13,6 +13,9 @@
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWinControls/IWinTextEdit.h"
+#include "EA/UTFWinControls/IWinGrid.h"
+#include "EA/Text/Font.h"
+#include "EA/Text/FontServer.h"
 #include <new>
 #include <intrin.h>
 struct IMEServerWin32Ctor_s0084_a340 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -61,6 +64,7 @@ extern const wchar_t g_ja_jp[] = L"ja-jp";
 extern const char g_name_IMEServer[] = "UI/IME/IMEServer";
 extern const char g_name_IMEProxy[] = "UI/IME/IMEProxy";
 extern const char g_name_IMECandidateList[] = "UI/IME/IMECandidateList";
+extern const char g_name_WinGrid[] = "UI/IME/WinGrid";
 extern const char g_name_mpWinComposition[] = "UI/IME/mpWinComposition";
 extern "C" float kComboBoxWidth;              // 0x01486ebc
 extern const float kF_13eecd8;                // 0x013eecd8
@@ -84,10 +88,6 @@ void* __fastcall IMEServerWin32Ctor(void* self);                                
 namespace EA { namespace Messaging { class Server; Server* GetServer(); } }       // 0x00883860
 extern "C" void* __cdecl FUN_0067dcf0();                                              // 0x0067dcf0 SP::Canvas
 extern "C" unsigned int SP_InputManager() throw(...);                                 // 0x0067dce0
-struct IMECandidateList {
-    void* Ctor();
-    void Init(void* msg);
-};
 struct IMEProxyInit { bool Init(void* server, void* svc); };
 struct IMEProxyMisc { };
 struct AutoRefAssign { void* Assign(void* p); };
@@ -592,12 +592,82 @@ void IMECandidateListDtor(void* self)
     (void)self;
 }
 
-// @ 0x007f3d20
-void IMECandidateListPaint(void* self, int a, int b)
+namespace EA { namespace Text { FontServer* GetFontServer(bool bCreateIfNotFound); } }   // 0x00885a60
+// EA::UTFWinControls::WinGrid with its real bases, for the interface casts and virtual calls below.
+class GridWindow : public EA::UTFWin::Window, public EA::UTFWinControls::IWinGrid {   // 0xa90
+public:
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~GridWindow();
+    virtual void* AsInterface(EA::COM::InterfaceId);
+
+    uint32_t mGridStorage[0x220];                                 // +0x210
+};
+struct WinGrid_s0097_6f90 { WinGrid_s0097_6f90* Ctor(); };        // 0x009770e0, UTFSpore_Win32/Grid.cpp
+static __forceinline GridWindow* NewGridWindow()
 {
-    (void)self;
-    (void)a;
-    (void)b;
+    void* const mem = AllocAligned(sizeof(GridWindow), 8, g_name_WinGrid, (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
+    return mem ? (GridWindow*)((WinGrid_s0097_6f90*)mem)->Ctor() : 0;
+}
+// The window that lists the candidates for the text an IME is composing.
+class IMECandidateList : public EA::UTFWin::Window, public EA::Messaging::IHandler {
+public:
+    virtual ~IMECandidateList();
+    virtual bool HandleMessage(unsigned int, void*);
+
+    void* Ctor();                                                 // 0x007f3c10
+    bool Init(void* messageServer);                               // 0x007f3d20
+    const uint32_t& TextStyleId() const { return ((const uint32_t*)this)[0xc0 / 4]; }   // retail's Window::mTextStyle
+
+    EA::Messaging::Server* mpMessageServer;                       // +0x210
+    bool mbInitialized;                                           // +0x214
+    uint32_t mStorage218[7];                                      // +0x218
+    EA::AutoRefCount<EA::UTFWin::Window> mpFocusWindow;           // +0x234
+    EA::AutoRefCount<GridWindow> mpWinGrid;                       // +0x238
+    EA::Text::TextStyle* mpTextStyle;                             // +0x23c
+    EA::AutoRefCount<EA::Text::Font> mpFont;                      // +0x240
+};
+
+// @ 0x007f3d20
+bool IMECandidateList::Init(void*)
+{
+    if (!mbInitialized) {
+        mbInitialized = true;
+        const EA::RectT<float> bounds = { 10.0f, 10.0f, 100.0f, 100.0f };
+        SetPhysicalArea(bounds);
+        mpFocusWindow = static_cast<EA::UTFWin::Window*>(GetManager()->GetFocus(0));
+        if (mpFocusWindow) {
+            const EA::RectT<float>& area = mpFocusWindow->GetPhysicalArea();
+            const EA::Point2DT<float> corner(area.mLeft, area.mBottom);
+            SetPhysicalPosition(corner.x, corner.y);
+        } else {
+            SetPhysicalPosition(32.0f, 32.0f);
+        }
+        SetFillColor(0x80808080);
+        EA::UTFWin::Window::Init();
+        mpTextStyle = EA::Text::GetStyleManager(true)->GetStyle(TextStyleId(), 0);
+        mpFont = EA::Text::GetFontServer(true)->GetFont(mpTextStyle, 0, 0, 0xffff, (EA::Text::Script)-1, true);
+
+        mpWinGrid = NewGridWindow();
+        mpWinGrid->SetGutters(0.0f, 0.0f, 0.0f, 0.0f);
+        mpWinGrid->ActLikeAListbox(2, 1, true);
+        mpWinGrid->SetGridFlag(0x2, false);
+        mpWinGrid->SetGridFlag(0x4, false);
+        mpWinGrid->SetGridFlag(0x200, true);
+        mpWinGrid->SetGridFlag(0x20, true);
+        mpWinGrid->SetGridFlag(0x40, false);
+        mpWinGrid->SetGridFlag(0x1000, true);
+        mpWinGrid->SetGridFlag(0x1, false);
+        mpWinGrid->AsIWindow()->SetFlag(2, false);
+        mpWinGrid->AsIWindow()->SetFillColor(0xffefefef);
+        mpWinGrid->SetDefaultTextColor(0xffefefef, 1);
+        ChildAdd(mpWinGrid->AsIWindow());
+
+        mpMessageServer = (EA::Messaging::Server*)SP::MessageServer();
+        mpMessageServer->AddHandler(this, 0x2ac44ed8);
+        mpMessageServer->AddHandler(this, 0x2ac44ef0);
+    }
+    return true;
 }
 
 // @ 0x007f4090
