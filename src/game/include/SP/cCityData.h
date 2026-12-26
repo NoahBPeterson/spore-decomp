@@ -18,7 +18,7 @@ namespace SP { class cBuildingData; class cCity; class cIObjectDatabaseIStream; 
 
 namespace SP {
 
-// dev size 0xb4 -> retail size 0xc0 (re-laid from the PDB, unverified in retail)
+// dev size 0xb4 -> retail size 0xc4 (re-laid from the PDB)
 #pragma pack(push, 4)
 class cCityData {
  public:
@@ -32,16 +32,16 @@ class cCityData {
   bool GetBuildingLink(int, int) const;                                  // dev only
   SP::cBuildingData * GetBuilding(int);                                  // dev only
   float GetHappiness() const;                                            // dev only
-  int GetFinalIncome() const;                                            // dev only
+  int GetFinalIncome() const { return mFinalIncome; }                    // inline in retail
   eastl::vector<SP::cBuildingData, eastl::sp_vector_allocator> const & GetBuildings() const; // dev only
-  float GetSpiceProduction() const;                                      // dev only
+  float GetSpiceProduction() const;                                      // 0x00fd9410 (one body with cCivData::GetWealth)
   cSPVector3 const & GetPosition() const;                                // dev only
   cSPQuaternion const & GetOrientation() const;                          // dev only
   unsigned char GetTurretLocations() const;                              // dev only
   void SetSize(int);                                                     // dev only
   int GetSize() const;                                                   // dev only
   void SetVehicleSpeciality(SP::eVehiclePurpose);                        // dev only
-  void IncSpiceProduction(float);                                        // dev only
+  void IncSpiceProduction(float);                                        // 0x00ff0350
   void SetSpiceProduction(float);                                        // dev only
   void SetWallStyle(unsigned int);                                       // dev only
   void SetPosition(cSPVector3 const &);                                  // dev only
@@ -63,29 +63,29 @@ class cCityData {
   unsigned int GetWallStyle() const;                                     // dev only
 
  public:  // data (retail offsets)
-  cSPVector3 mInitialPos;                                      // 0x000 relaid
-  float mInitialHeight;                                        // 0x00c relaid
-  bool mUnderWaterInitially;                                   // 0x010 relaid
-  cSPVector3 mPosition;                                        // 0x014 relaid
-  cSPQuaternion mOrientation;                                  // 0x020 relaid
-  float mSpiceProduction;                                      // 0x030 relaid
-  int mMaxSize;                                                // 0x034 relaid
-  int mSize;                                                   // 0x038 relaid
-  unsigned char mTurretLocations;                              // 0x03c relaid
-  int mFinalIncome;                                            // 0x040 relaid
-  float mHappiness;                                            // 0x044 relaid
-  SP::eVehiclePurpose mVehicleSpecialty;                       // 0x048 relaid
-  unsigned int mCaptureID;                                     // 0x04c relaid
-  float mCapturePercent;                                       // 0x050 relaid
-  eastl::basic_string<wchar_t,eastl::allocator> mName;         // 0x054 relaid
-  unsigned short maabBuildingLinks[14];                        // 0x064 relaid
-  eastl::vector<SP::cBuildingData,eastl::sp_vector_allocator> mBuilding; // 0x080 relaid
-  eastl::vector<SP::cOrnamentData,eastl::sp_vector_allocator> mOrnament; // 0x094 (dev 0x090) relaid
-  eastl::vector<SP::cWallData,eastl::sp_vector_allocator> mWall; // 0x0a8 (dev 0x0a0) relaid
-  unsigned int mWallStyle;                                     // 0x0bc (dev 0x0b0) relaid
+  cSPVector3 mPosition;                                        // 0x000
+  cSPQuaternion mOrientation;                                  // 0x00c
+  float mSpiceProduction;                                      // 0x01c
+  int mMaxSize;                                                // 0x020
+  int mSize;                                                   // 0x024
+  unsigned char mTurretLocations;                              // 0x028
+  int mFinalIncome;                                            // 0x02c
+  float mHappiness;                                            // 0x030
+  SP::eVehiclePurpose mVehicleSpecialty;                       // 0x034
+  unsigned int mCaptureID;                                     // 0x038
+  float mCapturePercent;                                       // 0x03c
+  eastl::basic_string<wchar_t,eastl::allocator> mName;         // 0x040
+  eastl::basic_string<wchar_t,eastl::allocator> mDescription;  // 0x050
+  unsigned short maabBuildingLinks[14];                        // 0x060
+  eastl::vector<SP::cBuildingData,eastl::sp_vector_allocator> mBuilding; // 0x07c
+  eastl::vector<SP::cOrnamentData,eastl::sp_vector_allocator> mOrnament; // 0x090
+  eastl::vector<SP::cWallData,eastl::sp_vector_allocator> mWall; // 0x0a4
+  unsigned int mWallStyle;                                     // 0x0b8
+  unsigned int mLevelHandle;                                   // 0x0bc
+  unsigned int mTextureHandle;                                 // 0x0c0
 };
 #pragma pack(pop)
-// sizeof(cCityData) expected 0xc0 (unverified)
+// sizeof(cCityData) expected 0xc4
 
 }  // namespace SP
 
