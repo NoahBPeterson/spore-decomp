@@ -10,6 +10,8 @@
 ../src/game/SPEditors/_at_005f0000.cpp  ?DoInsertValueImpl@?$rbtree_s005f_07e0@V?$AutoRefCount_s005f_07e0@VcSPSwatch_s005f_07e0@SP@@@EA@@M@eastl@@QAE?AU?$rbtree_iterator_s005f_07e0@V?$AutoRefCount_s005f_07e0@VcSPSwatch_s005f_07e0@SP@@@EA@@M@2@PAUrbtree_node_base_s005f_07e0@2@ABU?$pair_s005f_07e0@$$CBV?$AutoRefCount_s005f_07e0@VcSPSwatch_s005f_07e0@SP@@@EA@@M@2@_N@Z  005f0420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005f0000.cpp  ?erase@?$rbtree_s005f_07e0@V?$AutoRefCount_s005f_07e0@VcSPSwatch_s005f_07e0@SP@@@EA@@M@eastl@@QAEIABV?$AutoRefCount_s005f_07e0@VcSPSwatch_s005f_07e0@SP@@@EA@@@Z  005f05e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005f0000.cpp  ??A?$rbtree_s005f_07e0@V?$AutoRefCount_s005f_07e0@VcSPSwatch_s005f_07e0@SP@@@EA@@M@eastl@@QAEAAMABV?$AutoRefCount_s005f_07e0@VcSPSwatch_s005f_07e0@SP@@@EA@@@Z  005f0bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005f0000.cpp  ?SetSwatchTimeout@cSPSwatchManager@SP@@QAEXPAVcSPSwatch_s005f_07e0@2@M@Z  005f0c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005f0000.cpp  ?CreateSwatch@cSPSwatchManager@SP@@QAEPAVcSPSwatch_s005f_07e0@2@PAV32@@Z  005f0ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005f0000.cpp  ?vect_copy@SP@@YAPAUcSPTransform_s00f347e0@@PAU2@00@Z  005f4d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005f0000.cpp  ?NormalizePath@@YAXAAVWStr@@@Z  005f7970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005f0000.cpp  ?comparei@cString8@eastl@@QBEHPBD@Z  005f79e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

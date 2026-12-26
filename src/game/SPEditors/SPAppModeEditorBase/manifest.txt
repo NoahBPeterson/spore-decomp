@@ -66,6 +66,7 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?UpdateModelSounds@LaunchModeOps@SP@@QAEXM@Z  00574f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ExitEditorUI@LaunchModeOps@SP@@QAEXXZ  00575120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetupGameViewLayers@LaunchModeOps@SP@@SAXXZ  005751b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetEconomyValue@cAppModeEditorBase_s0057_5270@SP@@QAEXXZ  00575270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ResetEconomy@cAppModeEditorBase_s0057_5270@SP@@QAEXXZ  005754c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?DoSomePaletteThing@cAppModeEditorBase_s0057_5270@SP@@QAEXXZ  00575790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?StopSomething@cAppModeEditorBase_s0057_5270@SP@@QAEXXZ  005757b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -82,6 +83,8 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ??0BoundingBox_s0057_6140@@QAE@XZ  00576b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ParseLine@cEditorBudgetCheat@?A0x518d8cdc@@QAEXABVcArguments_s0057_6140@ArgScript@EA@@@Z  00576bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Execute@cEditorAddDNACheat@?A0x518d8cdc@@QAEXABVcArguments_s0057_6140@ArgScript@EA@@@Z  00576c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetSoundBlockAdded@cAppModeEditorBase@SP@@QAEXPAVcSPEditorBlock@2@@Z  00577130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetSoundBlockRemoved@cAppModeEditorBase@SP@@QAEXPAVcSPEditorBlock@2@@Z  005771f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?RemoveTorsoFromEffectsMask@cAppModeEditorBase@SP@@QAEXXZ  005772b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?PreloadResources@cAppModeEditorBase_s0057_7130@SP@@QAEXH@Z  00577310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  @FUN_00577520@8  00577520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

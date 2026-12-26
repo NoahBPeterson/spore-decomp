@@ -5,6 +5,7 @@
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetZoomDuration@cSmoothCameraController@@UAEXI@Z  007dbd90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?GetSavedCamera@cSmoothCameraController@@UAEAAUtSavedCameraPosition@SP@@XZ  007dbdd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetSavedCamera@cSmoothCameraController@@UAEXABUtSavedCameraPosition@SP@@@Z  007dbdf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetCurrentDiscreteOrientation@cSmoothCameraController@@UAEXH@Z  007dc140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetEdgeConstraints@cSmoothCameraController@@UAEXMMMM@Z  007df330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ??0cSmoothCameraController@@QAE@PAUcPropertyList@@@Z  007df450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetZoomLevels@cSmoothCameraController@@UAEXABUFloatVec@@0@Z  007df6a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

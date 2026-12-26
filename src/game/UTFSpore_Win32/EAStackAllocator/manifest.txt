@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/EAStackAllocator.cpp  ?LockedAlloc@cSPMemPool@@QAEPAXIHHHHH@Z  009289f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStackAllocator.cpp  ?Init@LinearAllocator@Allocator@EA@@QAEXPAUBlock_s0092_8b00@23@IP6APAXIPAIPAX@ZP6AX22@Z2@Z  00928b00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStackAllocator.cpp  ?AllocateNewBlock@LinearAllocator@Allocator@EA@@QAE_NI@Z  00928ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStackAllocator.cpp  ?Reset@LinearAllocator@Allocator@EA@@QAEXPAX@Z  00928c40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

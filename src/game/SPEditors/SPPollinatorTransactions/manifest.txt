@@ -18,6 +18,7 @@
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cTxK@@QAE_NHPAUcHttpResult2@@PAX@Z  00616730  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?insertion_sort@@YAXPAI0UcTimeGreaterInl@@@Z  006167a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?insertion_sort_unguarded@@YAXPAI0UcTimeGreaterInl@@@Z  00616820  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?median@@YAABIABI00UcTimeGreaterInl@@@Z  006168a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?append@string8@@QAEAAU1@ID@Z  00616960  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?promote_heap@@YAXPAIHHIUcTimeGreaterInl@@@Z  00616a00  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?AllocateSelf@string8@@QAEXI@Z  00616aa0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

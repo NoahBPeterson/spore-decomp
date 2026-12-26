@@ -5,6 +5,7 @@
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?CopyUninitializedDetokenizerStrings@@YA?AV?$generic_iterator@PAV?$fixed_string@_W$0CA@$00@eastl@@X@eastl@@V12@00@Z  00672c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ??0Record_s0067_2cf0@@QAE@ABU0@@Z  00672cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?FUN_00672db0@@YAPAURec58_s0067_2db0@@PAU1@00@Z  00672db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?CopyUninitializedDetokenizerActions@@YAPAPAUcAction@cVar@cBuildXHTMLDetokenizer@?A0x5f07b71a@@PAPAU1234@UDetokenizerActionIterator@@1PAU1234@@Z  00672f00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?token_action_replace@Detokenizer_s0067_2f70@@QAEXPAUTVar@@PBQB_W@Z  00672f70  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?DoAssignFromIterator@DetokStringVector_s0067_31e0@@QAEXPBUDetokString_s0067_31e0@@0H@Z  006731e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?DoAssignFromIterator@cActionVector_s0067_3570@@QAEXPBUcAction_s0067_3570@@0H@Z  00673570  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
