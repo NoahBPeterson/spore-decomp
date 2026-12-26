@@ -2381,6 +2381,63 @@ GlyphCache_s0088ee50::~GlyphCache_s0088ee50()
 template FixedHash::FixedHashMap<8, 0x4d0>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // ============================================================================
+// 0x0088f0f0 -- FontServer constructor
+// ============================================================================
+namespace EA { namespace Text { Allocator::ICoreAllocator* GetAllocator(); } }  // 0x008859d0
+
+namespace ns0088f0f0 {
+extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void* pCriticalSection);
+
+struct Mutex_s0088f0f0 {
+    uint32_t mData[8];
+    Mutex_s0088f0f0() { InitializeCriticalSection(this); }
+};
+
+typedef eastl::fixed_vector<EA::Text::FontServer::Face*, 8, 1> FaceArrayBase;
+struct FaceArray : FaceArrayBase {
+    FaceArray()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = (EA::Text::FontServer::Face**)mpPoolBegin;
+        mpCapacity = mpBegin + 8;
+    }
+};
+
+// EA::Text::FontServer with its two maps typed; the generated header has them as bytes.
+class FontServer_s0088f0f0 {
+public:
+    FontServer_s0088f0f0(EA::Allocator::ICoreAllocator* pCoreAllocator);
+    virtual ~FontServer_s0088f0f0();
+private:
+    int                                mnRefCount;               // +0x0004, never written here
+    bool                               mbInitialized;            // +0x0008
+    bool                               mbOTFEnabled;             // +0x0009
+    bool                               mbSmartFallbackEnabled;   // +0x000a
+    EA::Allocator::ICoreAllocator*     mpCoreAllocator;          // +0x000c
+    EA::Text::TextStyle                mTextStyleDefault;        // +0x0010
+    FixedHash::FixedHashMap<8, 0x4d0>  mFaceMap;                 // +0x0288
+    EA::Text::GlyphCache*              mpGlyphCacheDefault;      // +0x2e5c
+    FaceArray                          mFaceArray;               // +0x2e60
+    FamilySubstitutionMap              mFamilySubstitutionMap;   // +0x2e98
+    Mutex_s0088f0f0                    mMutex;                   // +0x2fb0
+};
+
+// @ 0x0088f0f0
+// As in TextStyleManager's constructor (0x00894be0), retail builds the empty map policies in the dead stack slot of
+// pCoreAllocator, and both reference arguments are that one address.
+FontServer_s0088f0f0::FontServer_s0088f0f0(EA::Allocator::ICoreAllocator* pCoreAllocator)
+    : mbInitialized(false), mbOTFEnabled(true), mbSmartFallbackEnabled(false),
+      mpCoreAllocator(pCoreAllocator ? pCoreAllocator : EA::Text::GetAllocator()),
+      mFaceMap(*(KeyHash*)&pCoreAllocator,
+               *(KeyEqual*)((char*)&pCoreAllocator - sizeof(KeyHash) + sizeof(KeyEqual))),
+      mpGlyphCacheDefault(0),
+      mFamilySubstitutionMap(*(KeyHash*)&pCoreAllocator,
+                             *(KeyEqual*)((char*)&pCoreAllocator - sizeof(KeyHash) + sizeof(KeyEqual)))
+{
+}
+}
+
+// ============================================================================
 // 0x0088f000 -- eastl::hashtable::DoInsertValue (from s0088e210)
 // ============================================================================
 namespace ns0088f000 {
