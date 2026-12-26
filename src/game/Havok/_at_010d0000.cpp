@@ -47,6 +47,7 @@ extern "C" void _ReadWriteBarrier();
 #include <string.h>
 #include <math.h>
 #include "hkThreadMemory.h"
+#include "hkFpuVector4.h"
 class hkBoxBoxManifold_s010ec0a0;
 void* hkCapsuleCapsuleAgent__create(void const*, void const*, void const*, void*);  // 0x010d4280
 void NoOp();  // 0x00c2e4e0
@@ -1953,7 +1954,6 @@ void hkSymmetricAgent<AGENT>::updateShapeCollectionFilter(const hkCdBody& bodyA,
 struct ClosestPointLineSegResult
 {
 	hkVector4_s010d_7570 m_point;       // +0
-	uint32_t m_pad[4];
 };
 class hkCollideTriangleUtil_s010d_7570
 {
@@ -4317,95 +4317,71 @@ void hkSphereCapsuleAgent::processCollision(const hkCdBody& bodyA, const hkCdBod
 {
 	HK_TIMER_BEGIN_s010d_7570("TtSphereCapsule");
 
-	const float* sphereTrans = (const float*)bodyA.m_motion;                 // centre at +0x30
-	const hkSphereShapeViewA* sphereShape = (const hkSphereShapeViewA*)bodyA.m_shape;
-	const float* capsuleTrans = (const float*)bodyB.m_motion;
-	const hkCapsuleShapeViewA* capsuleShape = (const hkCapsuleShapeViewA*)bodyB.m_shape;
-
-	hkProcessCdPoint_s010d_7570* contact = output.m_firstFreeContactPoint;
-
-	hkVector4_s010d_7570 pA, pB;
-	HK_XFORM_COL(pA, capsuleShape->m_vertexA, capsuleTrans)
-	HK_XFORM_COL(pB, capsuleShape->m_vertexB, capsuleTrans)
-
-	ClosestPointLineSegResult closest;
-	hkCollideTriangleUtil_s010d_7570::closestPointLineSeg(*(const hkVector4_s010d_7570*)(sphereTrans + 0xc), pA, pB, closest);
-
-	const float dx = (sphereTrans + 0xc)[0] - closest.m_point.x;
-	const float dy = (sphereTrans + 0xc)[1] - closest.m_point.y;
-	const float dz = (sphereTrans + 0xc)[2] - closest.m_point.z;
-	const float dw = (sphereTrans + 0xc)[3] - closest.m_point.w;
-
-	const float radiusSum = sphereShape->m_radius + capsuleShape->m_radius;
-	const float radius = radiusSum + input.m_tolerance;
-	const float distSq = dx * dx + dy * dy + dz * dz;
-
-	if (radius * radius <= distSq)
 	{
-		if (m_contactPointId != 0xffff)
+		hkProcessCdPoint_s010d_7570* contact = output.m_firstFreeContactPoint;
+		const hkSphereShapeViewA* sphereA = (const hkSphereShapeViewA*)bodyA.m_shape;
+		const hkCapsuleShapeViewA* capsuleB = (const hkCapsuleShapeViewA*)bodyB.m_shape;
+		const hkVector4_s010d_7570& center = ((const hkTransform_s010d_7570*)bodyA.m_motion)->m_trans;
+		const hkTransform_s010d_7570& transB = *(const hkTransform_s010d_7570*)bodyB.m_motion;
+		hkVector4_s010d_7570 vertsB[2];
+		{
+			hkTransform_s010d_7570 localToWorld;
+			hkFpu::copy4(localToWorld.m_rot[0], transB.m_rot[0]);
+			hkFpu::copy4(localToWorld.m_rot[1], transB.m_rot[1]);
+			hkFpu::copy4(localToWorld.m_rot[2], transB.m_rot[2]);
+			hkFpu::copy4(localToWorld.m_trans, transB.m_trans);
+			const hkVector4_s010d_7570* vertices = &capsuleB->m_vertexA;
+			for (int i = 0; i < 2; i++)
+			{
+				hkVector4_s010d_7570& out = vertsB[i];
+				const float vx = vertices[i].x, vy = vertices[i].y, vz = vertices[i].z;
+				out.x = localToWorld.m_rot[0].x * vx + localToWorld.m_rot[1].x * vy + localToWorld.m_rot[2].x * vz + localToWorld.m_trans.x;
+				out.y = localToWorld.m_rot[0].y * vx + localToWorld.m_rot[1].y * vy + localToWorld.m_rot[2].y * vz + localToWorld.m_trans.y;
+				out.z = localToWorld.m_rot[0].z * vx + localToWorld.m_rot[1].z * vy + localToWorld.m_rot[2].z * vz + localToWorld.m_trans.z;
+				out.w = 0.0f;
+			}
+		}
+
+		ClosestPointLineSegResult result;
+		hkCollideTriangleUtil_s010d_7570::closestPointLineSeg(center, vertsB[0], vertsB[1], result);
+
+		hkVector4_s010d_7570 vec;
+		hkFpu::setSub4(vec, center, result.m_point);
+		const float radiusSum = sphereA->m_radius + capsuleB->m_radius;
+		const float maxDist = radiusSum + input.m_tolerance;
+		const float dist2 = vec.z * vec.z + (vec.x * vec.x + vec.y * vec.y);
+		if (!(dist2 >= maxDist * maxDist))
+		{
+			float dist;
+			if (dist2 > 0.0f)
+			{
+				dist = (float)sqrt(dist2);
+				hkFpu::copy4(contact->m_contact.m_separatingNormal, vec);
+			}
+			else
+			{
+				// the centre lies on the capsule's axis: any direction perpendicular to it will do
+				dist = 0.0f;
+				hkFpu::setSub4(vec, vertsB[1], vertsB[0]);
+				hkFpu::calculatePerpendicularVector(vec, contact->m_contact.m_separatingNormal);
+			}
+			hkFpu::normalize3(contact->m_contact.m_separatingNormal);
+			const float radiusB = capsuleB->m_radius;
+			hkFpu::copy4(contact->m_contact.m_position, center);
+			hkFpu::addMul4(contact->m_contact.m_position, radiusB - dist, contact->m_contact.m_separatingNormal);
+			contact->m_contact.m_separatingNormal.w = dist - radiusSum;
+			if (m_contactPointId == 0xffff)
+				m_contactPointId = m_contactMgr->addContactPoint(bodyA, bodyB, input, *contact);
+			if (m_contactPointId != 0xffff)
+			{
+				*(unsigned short*)&contact->m_extra[0] = m_contactPointId;
+				output.m_firstFreeContactPoint++;
+			}
+		}
+		else if (m_contactPointId != 0xffff)
 		{
 			m_contactMgr->removePoint(m_contactPointId);
 			m_contactPointId = 0xffff;
-		}
-	}
-	else
-	{
-		hkVector4_s010d_7570 n;
-		float distance;
-		if (!(distSq > 0.0f))
-		{
-			// sphere centre coincides with the segment: build an axis-aligned direction from the
-			// segment direction by zeroing its smallest component and swapping the other two.
-			n.x = pB.x - pA.x;
-			n.y = pB.y - pA.y;
-			n.z = pB.z - pA.z;
-			n.w = pB.w - pA.w;
-			const float ax = hkAbsf(n.x);
-			const float ay = hkAbsf(n.y);
-			// x87 `fcomp st(1)` + `test ah,5`/`jp` keeps the taken side on unordered, so the
-			// min/max pick is !(ay < ax), not (ax <= ay).
-			const bool xIsMin = !(ay < ax);
-			const float small = xIsMin ? ax : ay;
-			const unsigned minIdx = xIsMin ? 0u : 1u;
-			const unsigned maxIdx = xIsMin ? 1u : 0u;
-			unsigned zeroIdx = minIdx;
-			unsigned otherIdx = 2u;
-			if (hkAbsf(n.z) < small) { zeroIdx = 2u; otherIdx = minIdx; }
-			const float segMax = xIsMin ? (pB.y - pA.y) : (pB.x - pA.x);
-			const float oth    = (otherIdx == 2u) ? (pB.z - pA.z)
-			                   : (otherIdx == 0u ? (pB.x - pA.x) : (pB.y - pA.y));
-			((float*)&n)[zeroIdx] = 0.0f;
-			n.w = 0.0f;
-			((float*)&n)[maxIdx] = oth;
-			((float*)&n)[otherIdx] = -segMax;
-			distance = 0.0f;
-		}
-		else
-		{
-			distance = sqrtf(distSq);
-			n.x = dx; n.y = dy; n.z = dz; n.w = dw;
-		}
-
-		const float lenSq = n.x * n.x + n.y * n.y + n.z * n.z;
-		const float invLen = (lenSq == 0.0f) ? 0.0f : 1.0f / sqrtf(lenSq);
-		n.x *= invLen; n.y *= invLen; n.z *= invLen;
-
-		const float k = capsuleShape->m_radius - distance;
-		contact->m_contact.m_position.x = n.x * k + (sphereTrans + 0xc)[0];
-		contact->m_contact.m_position.y = n.y * k + (sphereTrans + 0xc)[1];
-		contact->m_contact.m_position.z = n.z * k + (sphereTrans + 0xc)[2];
-		contact->m_contact.m_position.w = (n.w * invLen) * k + (sphereTrans + 0xc)[3];
-		contact->m_contact.m_separatingNormal.x = n.x;
-		contact->m_contact.m_separatingNormal.y = n.y;
-		contact->m_contact.m_separatingNormal.z = n.z;
-		contact->m_contact.m_separatingNormal.w = distance - radiusSum;
-
-		if (m_contactPointId == 0xffff)
-			m_contactPointId = m_contactMgr->addContactPoint(bodyA, bodyB, input, *contact);
-		if (m_contactPointId != 0xffff)
-		{
-			*(unsigned short*)&contact->m_extra[0] = m_contactPointId;
-			output.m_firstFreeContactPoint = contact + 1;
 		}
 	}
 
@@ -4417,80 +4393,63 @@ void hkSphereCapsuleAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBod
 {
 	HK_TIMER_BEGIN_s010d_7570("TtSphereCapsule");
 
-	const float* sphereTrans = (const float*)bodyA.m_motion;
-	const hkSphereShapeViewA* sphereShape = (const hkSphereShapeViewA*)bodyA.m_shape;
-	const float* capsuleTrans = (const float*)bodyB.m_motion;
-	const hkCapsuleShapeViewA* capsuleShape = (const hkCapsuleShapeViewA*)bodyB.m_shape;
-
-	hkVector4_s010d_7570 pA, pB;
-	HK_XFORM_COL(pA, capsuleShape->m_vertexA, capsuleTrans)
-	HK_XFORM_COL(pB, capsuleShape->m_vertexB, capsuleTrans)
-
-	ClosestPointLineSegResult closest;
-	hkCollideTriangleUtil_s010d_7570::closestPointLineSeg(*(const hkVector4_s010d_7570*)(sphereTrans + 0xc), pA, pB, closest);
-
-	const float dx = (sphereTrans + 0xc)[0] - closest.m_point.x;
-	const float dy = (sphereTrans + 0xc)[1] - closest.m_point.y;
-	const float dz = (sphereTrans + 0xc)[2] - closest.m_point.z;
-	const float dw = (sphereTrans + 0xc)[3] - closest.m_point.w;
-
-	const float radiusSum = sphereShape->m_radius + capsuleShape->m_radius;
-	const float radius = radiusSum + input.m_tolerance;
-	const float distSq = dx * dx + dy * dy + dz * dz;
-
-	if (distSq < radius * radius)
 	{
-		hkVector4_s010d_7570 n;
-		float distance;
-		if (distSq <= 0.0f)
-		{
-			n.x = pB.x - pA.x;
-			n.y = pB.y - pA.y;
-			n.z = pB.z - pA.z;
-			n.w = pB.w - pA.w;
-			const float ax = hkAbsf(n.x);
-			const float ay = hkAbsf(n.y);
-			// x87 `fcomp st(1)` + `test ah,5`/`jp` keeps the taken side on unordered, so the
-			// min/max pick is !(ay < ax), not (ax <= ay).
-			const bool xIsMin = !(ay < ax);
-			const float small = xIsMin ? ax : ay;
-			const unsigned minIdx = xIsMin ? 0u : 1u;
-			const unsigned maxIdx = xIsMin ? 1u : 0u;
-			unsigned zeroIdx = minIdx;
-			unsigned otherIdx = 2u;
-			if (hkAbsf(n.z) < small) { zeroIdx = 2u; otherIdx = minIdx; }
-			const float segMax = xIsMin ? (pB.y - pA.y) : (pB.x - pA.x);
-			const float oth    = (otherIdx == 2u) ? (pB.z - pA.z)
-			                   : (otherIdx == 0u ? (pB.x - pA.x) : (pB.y - pA.y));
-			((float*)&n)[zeroIdx] = 0.0f;
-			n.w = 0.0f;
-			((float*)&n)[maxIdx] = oth;
-			((float*)&n)[otherIdx] = -segMax;
-			distance = 0.0f;
-		}
-		else
-		{
-			distance = sqrtf(distSq);
-			n.x = dx; n.y = dy; n.z = dz; n.w = dw;
-		}
-
-		const float lenSq = n.x * n.x + n.y * n.y + n.z * n.z;
-		const float invLen = (lenSq == 0.0f) ? 0.0f : 1.0f / sqrtf(lenSq);
-		n.x *= invLen; n.y *= invLen; n.z *= invLen;
-
-		const float k = capsuleShape->m_radius - distance;
+		const hkSphereShapeViewA* sphereA = (const hkSphereShapeViewA*)bodyA.m_shape;
+		const hkCapsuleShapeViewA* capsuleB = (const hkCapsuleShapeViewA*)bodyB.m_shape;
+		const hkVector4_s010d_7570& center = ((const hkTransform_s010d_7570*)bodyA.m_motion)->m_trans;
 		hkCdPoint_s010d_7570 point;
-		point.m_contact.m_position.x = n.x * k + (sphereTrans + 0xc)[0];
-		point.m_contact.m_position.y = n.y * k + (sphereTrans + 0xc)[1];
-		point.m_contact.m_position.z = n.z * k + (sphereTrans + 0xc)[2];
-		point.m_contact.m_position.w = (n.w * invLen) * k + (sphereTrans + 0xc)[3];
-		point.m_contact.m_separatingNormal.x = n.x;
-		point.m_contact.m_separatingNormal.y = n.y;
-		point.m_contact.m_separatingNormal.z = n.z;
-		point.m_contact.m_separatingNormal.w = distance - radiusSum;
 		point.m_cdBodyA = &bodyA;
 		point.m_cdBodyB = &bodyB;
-		collector.addCdPoint(point);
+		const hkTransform_s010d_7570& transB = *(const hkTransform_s010d_7570*)bodyB.m_motion;
+		hkVector4_s010d_7570 vertsB[2];
+		{
+			hkTransform_s010d_7570 localToWorld;
+			hkFpu::copy4(localToWorld.m_rot[0], transB.m_rot[0]);
+			hkFpu::copy4(localToWorld.m_rot[1], transB.m_rot[1]);
+			hkFpu::copy4(localToWorld.m_rot[2], transB.m_rot[2]);
+			hkFpu::copy4(localToWorld.m_trans, transB.m_trans);
+			const hkVector4_s010d_7570* vertices = &capsuleB->m_vertexA;
+			for (int i = 0; i < 2; i++)
+			{
+				hkVector4_s010d_7570& out = vertsB[i];
+				const float vx = vertices[i].x, vy = vertices[i].y, vz = vertices[i].z;
+				out.x = localToWorld.m_rot[0].x * vx + localToWorld.m_rot[1].x * vy + localToWorld.m_rot[2].x * vz + localToWorld.m_trans.x;
+				out.y = localToWorld.m_rot[0].y * vx + localToWorld.m_rot[1].y * vy + localToWorld.m_rot[2].y * vz + localToWorld.m_trans.y;
+				out.z = localToWorld.m_rot[0].z * vx + localToWorld.m_rot[1].z * vy + localToWorld.m_rot[2].z * vz + localToWorld.m_trans.z;
+				out.w = 0.0f;
+			}
+		}
+
+		ClosestPointLineSegResult result;
+		hkCollideTriangleUtil_s010d_7570::closestPointLineSeg(center, vertsB[0], vertsB[1], result);
+
+		hkVector4_s010d_7570 vec;
+		hkFpu::setSub4(vec, center, result.m_point);
+		const float radiusSum = sphereA->m_radius + capsuleB->m_radius;
+		const float maxDist = radiusSum + input.m_tolerance;
+		const float dist2 = hkFpu::lengthSquared3(vec);
+		if (!(dist2 >= maxDist * maxDist))
+		{
+			float dist;
+			if (dist2 > 0.0f)
+			{
+				dist = (float)sqrt(dist2);
+				hkFpu::copy4(point.m_contact.m_separatingNormal, vec);
+			}
+			else
+			{
+				// the centre lies on the capsule's axis: any direction perpendicular to it will do
+				dist = 0.0f;
+				hkFpu::setSub4(vec, vertsB[1], vertsB[0]);
+				hkFpu::calculatePerpendicularVector(vec, point.m_contact.m_separatingNormal);
+			}
+			hkFpu::normalize3d(point.m_contact.m_separatingNormal);
+			const float radiusB = capsuleB->m_radius;
+			hkFpu::copy4(point.m_contact.m_position, center);
+			hkFpu::addMul4(point.m_contact.m_position, radiusB - dist, point.m_contact.m_separatingNormal);
+			point.m_contact.m_separatingNormal.w = dist - radiusSum;
+			collector.addCdPoint(point);
+		}
 	}
 
 	HK_TIMER_END_s010d_7570();
@@ -4501,80 +4460,63 @@ void hkSphereCapsuleAgent::staticGetClosestPoints(const hkCdBody& bodyA, const h
 {
 	HK_TIMER_BEGIN_s010d_7570("TtSphereCapsule");
 
-	const float* sphereTrans = (const float*)bodyA.m_motion;
-	const hkSphereShapeViewA* sphereShape = (const hkSphereShapeViewA*)bodyA.m_shape;
-	const float* capsuleTrans = (const float*)bodyB.m_motion;
-	const hkCapsuleShapeViewA* capsuleShape = (const hkCapsuleShapeViewA*)bodyB.m_shape;
-
-	hkVector4_s010d_7570 pA, pB;
-	HK_XFORM_COL(pA, capsuleShape->m_vertexA, capsuleTrans)
-	HK_XFORM_COL(pB, capsuleShape->m_vertexB, capsuleTrans)
-
-	ClosestPointLineSegResult closest;
-	hkCollideTriangleUtil_s010d_7570::closestPointLineSeg(*(const hkVector4_s010d_7570*)(sphereTrans + 0xc), pA, pB, closest);
-
-	const float dx = (sphereTrans + 0xc)[0] - closest.m_point.x;
-	const float dy = (sphereTrans + 0xc)[1] - closest.m_point.y;
-	const float dz = (sphereTrans + 0xc)[2] - closest.m_point.z;
-	const float dw = (sphereTrans + 0xc)[3] - closest.m_point.w;
-
-	const float radiusSum = sphereShape->m_radius + capsuleShape->m_radius;
-	const float radius = radiusSum + input.m_tolerance;
-	const float distSq = dx * dx + dy * dy + dz * dz;
-
-	if (distSq < radius * radius)
 	{
-		hkVector4_s010d_7570 n;
-		float distance;
-		if (distSq <= 0.0f)
-		{
-			n.x = pB.x - pA.x;
-			n.y = pB.y - pA.y;
-			n.z = pB.z - pA.z;
-			n.w = pB.w - pA.w;
-			const float ax = hkAbsf(n.x);
-			const float ay = hkAbsf(n.y);
-			// x87 `fcomp st(1)` + `test ah,5`/`jp` keeps the taken side on unordered, so the
-			// min/max pick is !(ay < ax), not (ax <= ay).
-			const bool xIsMin = !(ay < ax);
-			const float small = xIsMin ? ax : ay;
-			const unsigned minIdx = xIsMin ? 0u : 1u;
-			const unsigned maxIdx = xIsMin ? 1u : 0u;
-			unsigned zeroIdx = minIdx;
-			unsigned otherIdx = 2u;
-			if (hkAbsf(n.z) < small) { zeroIdx = 2u; otherIdx = minIdx; }
-			const float segMax = xIsMin ? (pB.y - pA.y) : (pB.x - pA.x);
-			const float oth    = (otherIdx == 2u) ? (pB.z - pA.z)
-			                   : (otherIdx == 0u ? (pB.x - pA.x) : (pB.y - pA.y));
-			((float*)&n)[zeroIdx] = 0.0f;
-			n.w = 0.0f;
-			((float*)&n)[maxIdx] = oth;
-			((float*)&n)[otherIdx] = -segMax;
-			distance = 0.0f;
-		}
-		else
-		{
-			distance = sqrtf(distSq);
-			n.x = dx; n.y = dy; n.z = dz; n.w = dw;
-		}
-
-		const float lenSq = n.x * n.x + n.y * n.y + n.z * n.z;
-		const float invLen = (lenSq == 0.0f) ? 0.0f : 1.0f / sqrtf(lenSq);
-		n.x *= invLen; n.y *= invLen; n.z *= invLen;
-
-		const float k = capsuleShape->m_radius - distance;
+		const hkSphereShapeViewA* sphereA = (const hkSphereShapeViewA*)bodyA.m_shape;
+		const hkCapsuleShapeViewA* capsuleB = (const hkCapsuleShapeViewA*)bodyB.m_shape;
+		const hkVector4_s010d_7570& center = ((const hkTransform_s010d_7570*)bodyA.m_motion)->m_trans;
 		hkCdPoint_s010d_7570 point;
-		point.m_contact.m_position.x = n.x * k + (sphereTrans + 0xc)[0];
-		point.m_contact.m_position.y = n.y * k + (sphereTrans + 0xc)[1];
-		point.m_contact.m_position.z = n.z * k + (sphereTrans + 0xc)[2];
-		point.m_contact.m_position.w = (n.w * invLen) * k + (sphereTrans + 0xc)[3];
-		point.m_contact.m_separatingNormal.x = n.x;
-		point.m_contact.m_separatingNormal.y = n.y;
-		point.m_contact.m_separatingNormal.z = n.z;
-		point.m_contact.m_separatingNormal.w = distance - radiusSum;
 		point.m_cdBodyA = &bodyA;
 		point.m_cdBodyB = &bodyB;
-		collector.addCdPoint(point);
+		const hkTransform_s010d_7570& transB = *(const hkTransform_s010d_7570*)bodyB.m_motion;
+		hkVector4_s010d_7570 vertsB[2];
+		{
+			hkTransform_s010d_7570 localToWorld;
+			hkFpu::copy4(localToWorld.m_rot[0], transB.m_rot[0]);
+			hkFpu::copy4(localToWorld.m_rot[1], transB.m_rot[1]);
+			hkFpu::copy4(localToWorld.m_rot[2], transB.m_rot[2]);
+			hkFpu::copy4(localToWorld.m_trans, transB.m_trans);
+			const hkVector4_s010d_7570* vertices = &capsuleB->m_vertexA;
+			for (int i = 0; i < 2; i++)
+			{
+				hkVector4_s010d_7570& out = vertsB[i];
+				const float vx = vertices[i].x, vy = vertices[i].y, vz = vertices[i].z;
+				out.x = localToWorld.m_rot[0].x * vx + localToWorld.m_rot[1].x * vy + localToWorld.m_rot[2].x * vz + localToWorld.m_trans.x;
+				out.y = localToWorld.m_rot[0].y * vx + localToWorld.m_rot[1].y * vy + localToWorld.m_rot[2].y * vz + localToWorld.m_trans.y;
+				out.z = localToWorld.m_rot[0].z * vx + localToWorld.m_rot[1].z * vy + localToWorld.m_rot[2].z * vz + localToWorld.m_trans.z;
+				out.w = 0.0f;
+			}
+		}
+
+		ClosestPointLineSegResult result;
+		hkCollideTriangleUtil_s010d_7570::closestPointLineSeg(center, vertsB[0], vertsB[1], result);
+
+		hkVector4_s010d_7570 vec;
+		hkFpu::setSub4(vec, center, result.m_point);
+		const float radiusSum = sphereA->m_radius + capsuleB->m_radius;
+		const float maxDist = radiusSum + input.m_tolerance;
+		const float dist2 = hkFpu::lengthSquared3(vec);
+		if (!(dist2 >= maxDist * maxDist))
+		{
+			float dist;
+			if (dist2 > 0.0f)
+			{
+				dist = (float)sqrt(dist2);
+				hkFpu::copy4(point.m_contact.m_separatingNormal, vec);
+			}
+			else
+			{
+				// the centre lies on the capsule's axis: any direction perpendicular to it will do
+				dist = 0.0f;
+				hkFpu::setSub4(vec, vertsB[1], vertsB[0]);
+				hkFpu::calculatePerpendicularVector(vec, point.m_contact.m_separatingNormal);
+			}
+			hkFpu::normalize3d(point.m_contact.m_separatingNormal);
+			const float radiusB = capsuleB->m_radius;
+			hkFpu::copy4(point.m_contact.m_position, center);
+			hkFpu::addMul4(point.m_contact.m_position, radiusB - dist, point.m_contact.m_separatingNormal);
+			point.m_contact.m_separatingNormal.w = dist - radiusSum;
+			collector.addCdPoint(point);
+		}
 	}
 
 	HK_TIMER_END_s010d_7570();

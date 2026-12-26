@@ -102,3 +102,6 @@
 ../src/game/Havok/_at_010d0000.cpp  ?destroyDeleting@hkIdArray_s010d_cbe0@@QAEPAXI@Z  010dcb80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?createHeightFieldBAgent@hkHeightFieldAgent@@SAPAVhkCollisionAgent_s010d_cd40@@ABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010d_cd40@@PAVhkContactMgr@@@Z  010dcc80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?destroy@hkIdArray_s010d_cbe0@@QAEXXZ  010dcd00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?getClosestPoints@hkSphereCapsuleAgent@@UAEXABVhkCdBody@@0ABUhkCollisionInput_s010d_7570@@AAVhkCdPointCollector_s010d_7570@@@Z  010d7be0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?staticGetClosestPoints@hkSphereCapsuleAgent@@SAXABVhkCdBody@@0ABUhkCollisionInput_s010d_7570@@AAVhkCdPointCollector_s010d_7570@@@Z  010d8080  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?processCollision@hkSphereCapsuleAgent@@UAEXABVhkCdBody@@0ABUhkProcessCollisionInput_s010d_7570@@AAUhkProcessCollisionOutput_s010d_7570@@@Z  010d7710  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
