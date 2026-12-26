@@ -3352,6 +3352,14 @@ struct UVIndexList : UVIndexListBase {
     {
         mpEnd = CopyIndexRange(other.mpBegin, other.mpEnd, mpBegin);
     }
+private:
+    friend struct cUVJobInfo;
+    // The job passes other.size() so cl 15 computes the count before pushing the allocator.
+    UVIndexList(const UVIndexList& other, unsigned count) : UVIndexListBase(count, other.mAllocator)
+    {
+        mpEnd = CopyIndexRange(other.mpBegin, other.mpEnd, mpBegin);
+    }
+public:
     ~UVIndexList() { ((RefVector&)*this).~RefVector(); }
     int size() const { return (int)(mpEnd - mpBegin); }
 };
@@ -3383,7 +3391,7 @@ struct cUVJobInfo : UVJobInterface, UVJobRefCounted {
 
 // @ 0x007280b0
 cUVJobInfo::cUVJobInfo(const UVIndexList& indices, float scale, const unsigned* weights, const Xform56* transforms, int)
-    : mIndices(indices), mScale(scale)
+    : mIndices(indices, indices.size()), mScale(scale)
 {
     const int count = mIndices.size();
     if (weights)
