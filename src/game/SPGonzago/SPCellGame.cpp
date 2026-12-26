@@ -2432,7 +2432,9 @@ struct cCell_s00e7_4a20 {
     float mField1d0;
     uint32_t pad1d4[(0x1fc - 0x1d4) / 4];
     Vector3 mField1fc;
-    uint32_t pad208[(0x234 - 0x208) / 4];
+    uint32_t pad208[(0x224 - 0x208) / 4];
+    float mChaseRestTime;
+    uint32_t pad228[(0x234 - 0x228) / 4];
     float mField234;
     uint32_t pad238[(0x244 - 0x238) / 4];
     int mField244;
@@ -4533,16 +4535,16 @@ char FUN_00e57ce0(int cell, void* p)
 void FUN_00e57d10(unsigned int id, float a, float b)
 {
   CellPool* pool = &gspCellGame->mCells;
-  char* p = pool->Get(id);
+  cCell_s00e7_4a20* p = reinterpret_cast<cCell_s00e7_4a20*>(pool->Get(id));
   if (p == 0) return;
-  float ra = a * g_1488874;
-  float r = (float)SP::sMathRandom.RandomDoubleUniform((double)ra) * ra;
-  float v = (ra <= r) ? ra : ((0.0f <= r) ? ra : 0.0f);
-  *(float*)(p + 0x234) = v + a;
-  float rb = b * g_1488874;
-  float r2 = (float)SP::sMathRandom.RandomDoubleUniform((double)rb) * rb;
-  float v2 = (r2 < rb) ? ((r2 < 0.0f) ? 0.0f : rb) : rb;
-  *(float*)(p + 0x224) = v2 + b;
+  double ra = a * 0.1f;
+  double r = SP::sMathRandom.RandomDoubleUniform() * ra;
+  r = r >= ra ? ra : (0.0 > r ? 0.0 : r);
+  p->mField234 = (float)(r + a);
+  double rb = b * 0.1f;
+  double r2 = SP::sMathRandom.RandomDoubleUniform() * rb;
+  r2 = r2 >= rb ? rb : (0.0 > r2 ? 0.0 : r2);
+  p->mChaseRestTime = (float)(r2 + b);
 }
 
 // @ 0x00e57dc0

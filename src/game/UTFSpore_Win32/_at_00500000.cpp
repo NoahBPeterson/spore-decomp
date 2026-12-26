@@ -2564,7 +2564,7 @@ void __fastcall TableTeardown(TableCtx* self)
 }
 
 // Declarations the functions below use (from s00508fd0.cpp).
-uint32_t* __cdecl MakePair(uint32_t* out, int base, uint32_t idx);
+extern "C" int __cdecl FUN_00509ec0(int out, int base, int idx);
 
 // ---------------------------------------------------------------------------
 
@@ -2582,6 +2582,14 @@ struct Range {
 // The two intrusive vectors the body touches: +0x58 is the id list (u32 per
 // entry), +0x30 and +0x124 are 8-byte {a,b} pair lists.
 struct IdVecU32 {
+    __forceinline void set(unsigned index, uint32_t value) {
+        unsigned unused[3];  // Three words reserved per inlined accessor at /Od.
+        (*this)[index] = value;
+    }
+    __forceinline uint32_t& operator[](unsigned index) {
+        unsigned unused[3];  // Three words reserved per inlined accessor at /Od.
+        return mBegin[index];
+    }
     uint32_t* mBegin;   // +0x00
     uint32_t* mEnd;     // +0x04
     uint32_t* mCap;     // +0x08
@@ -2591,7 +2599,13 @@ struct Obj { void Widen(int* value); };   // 0x005402c0
 struct PairFF;
 template <class T, int A> struct vector_s0047_3e40;
 template <> struct vector_s0047_3e40<PairFF, 4> { void push_back_fixed(const PairFF& value); };   // 0x00473f30
+struct SlotEntry { uint32_t key; int index; };
 struct PairVec8 {
+    __forceinline SlotEntry& operator[](unsigned index) {
+        unsigned unused[3];  // Three words reserved per inlined accessor at /Od.
+        return ((SlotEntry*)mBegin)[index];
+    }
+    __forceinline int size() const { return (SlotEntry*)mEnd - (SlotEntry*)mBegin; }
     uint32_t* mBegin;   // +0x00
     uint32_t* mEnd;     // +0x04
     uint32_t* mCap;     // +0x08
@@ -2609,11 +2623,11 @@ struct Table {
     char      pad3c[0x1c];   // +0x3c
     IdVecU32  mIds;          // +0x58  (per-index runtime id)
     char      pad64[0x1c];   // +0x64
-    uint32_t* mSlotOfIdx;    // +0x80  (idx -> slot map)
-    char      pad84[0xa0];   // +0x84
+    IdVecU32  mSlotOfIdx;    // +0x80  (idx -> slot map)
+    char      pad8c[0x98];   // +0x8c
     PairVec8  mPairs124;     // +0x124 (slot -> {key, idx} entries)
     char      pad130[0x88];  // +0x130
-    int*      mBaseTab;      // +0x1b8 (id -> base pair)
+    PairVec8  mBaseTab;      // +0x1b8 (id -> base pair)
 
     int Insert(int idx, uint32_t* key, int slot);
 };
@@ -2621,22 +2635,26 @@ struct Table {
 // @ 0x00509c80
 int Table::Insert(int idx, uint32_t* key, int slot)
 {
-    int* base = (int*)((char*)mBaseTab + (int)mIds.mBegin[idx] * 8);
-    uint32_t k = key[0];
+    SlotEntry tmp;
+    const uint32_t* pNode = &mIds[idx];
+    SlotEntry* base = &mBaseTab[*pNode];
+    SlotEntry value;
+    value.key = key[0];
+    value.index = idx;
     if (slot == -1) {
-        uint32_t tmp[2];
-        uint32_t* r = MakePair(tmp, (int)mIds.mBegin[idx] * 0xc + mIdBase, key[1]);
-        ((vector_s0047_3e40<PairFF, 4>*)&mPairs30)->push_back_fixed(*(const PairFF*)r);
-        ((Obj*)&mPairs124)->Widen((int*)&k);
-        slot = (int)(((char*)mPairs30.mEnd - (char*)mPairs30.mBegin) >> 3) - 1;
-        mSlotOfIdx[idx] = (uint32_t)slot;
+        const uint32_t* sourceId = &mIds[idx];
+        int source = (int)*sourceId * 12 + mIdBase;
+        ((vector_s0047_3e40<PairFF, 4>*)&mPairs30)->push_back_fixed(
+            *(const PairFF*)FUN_00509ec0((int)&tmp, source, (int)key[1]));
+        ((Obj*)&mPairs124)->Widen((int*)&value);
+        slot = mPairs30.size() - 1;
+        mSlotOfIdx.set(idx, (uint32_t)slot);
     } else {
-        mPairs124.mBegin[slot * 2] = k;
-        mPairs124.mBegin[slot * 2 + 1] = (uint32_t)idx;
+        mPairs124[slot] = value;
     }
-    base[0] = (int)key[0];
-    base[1] = slot;
-    ((Range*)key)->Expand((float*)((char*)mPairs30.mBegin + slot * 8));
+    base->key = key[0];
+    base->index = slot;
+    ((Range*)key)->Expand((float*)&mPairs30[slot]);
     return slot;
 }
 

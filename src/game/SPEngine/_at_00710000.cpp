@@ -2064,8 +2064,12 @@ void MeshBuilder::pushV30(const Vec2& v, int index)
 // @ 0x007167c0
 void MeshBuilder::pushColor(const Vector4& c, int index)
 {
-    u32 packed = PackColor(c);
-    v80[index].v.push_back(*(const unsigned long*)&packed);
+    union { BGRA col; unsigned long value; } packed;
+    packed.col.b = SseSaturate255ToByte(c.z);
+    packed.col.g = SseSaturate255ToByte(c.y);
+    packed.col.r = SseSaturate255ToByte(c.x);
+    packed.col.a = SseSaturate255ToByte(c.w);
+    v80[index].v.push_back(packed.value);
 }
 
 struct C_00473890 { int FUN_00473890(unsigned int); };
