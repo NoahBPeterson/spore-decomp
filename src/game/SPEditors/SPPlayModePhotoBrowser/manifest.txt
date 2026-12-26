@@ -64,3 +64,4 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ShowSendEmailWindow@cSPPlayModePhotoBrowser@SP@@QAEXXZ  00630f20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?UpdatePhotoCountText@cSPPlayModePhotoBrowser@SP@@QAEXXZ  00630d10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CheckFilenameFormat@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NUWStrByValue@@PAIPAHPAUWStr6@@@Z  006312f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ResetPhotoCounts@cSPPlayModePhotoBrowser_s0063_2780@@QAEXXZ  006338a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

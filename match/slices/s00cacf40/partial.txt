@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00cadc20  262 SimTrySpawn; equiv WEAK 383 valid inputs, 50% coverage; register allocation only  Closer version, lifted by a tool (98% of its instructions): match/slices/s00cadc20/s00cadc20.cpp
 00cadd50  337 SimPathUpdate; equiv WEAK 333 valid inputs, 51.9% coverage; store ordering and register allocation only

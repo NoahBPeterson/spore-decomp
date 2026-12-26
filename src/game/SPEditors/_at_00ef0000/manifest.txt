@@ -179,3 +179,4 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7d90@@YAXXZ  00ef7d90  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_ef8a10@cChecklist@@QAEXH@Z  00ef8a10  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?SetAsset@AssetView@@UAE_NPAUIWindow_s00ef_5dd0@@PAUcAssetData_s00ef_5dd0@@I_NH@Z  00ef6700  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef4bd0@@YIXPAUcAssetPanel@@@Z  00ef4bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

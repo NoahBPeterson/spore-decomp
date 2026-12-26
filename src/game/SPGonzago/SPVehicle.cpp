@@ -9564,33 +9564,38 @@ extern "C" __declspec(noinline) void ScaleNormalizedVec(RwVector3* out, const Rw
     out->z = dir.z * scale;
 }
 
+struct SimSpawnDelta {
+    float x, y, z;
+    __forceinline SimSpawnDelta(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline float LengthSquared() const { return x * x + y * y + z * z; }
+};
+
 // @ 0x00cadc20
+// Sends an object on its way to a goal that is out of reach. True when there is nothing to do.
 bool SimTrySpawn(SimSpawnOut* out, SimObjA* self, const RwVector3* target, SimSpawnSrc* src)
 {
-    if (src->mpBegin != src->mpEnd)
-        return true;
-
-    float radiusIn = src->mRadiusIn;
-    float radius = src->mRadiusIn + src->mScale + g_13ec4d0;
-    if (self->mFlags & 4)
-        return true;
-
-    float dx = src->mVec.x - target->x;
-    float dy = src->mVec.y - target->y;
-    float dz = src->mVec.z - target->z;
-    if (dx * dx + dy * dy + dz * dz <= radius * radius)
-        return true;
-
-    out->mPos.x = 0.0f;
-    out->mPos.y = 0.0f;
-    out->mPos.z = 0.0f;
-
-    self->mSub.SetDestination(src->mVec, radiusIn);
-    SimSpawnOut* spawn = (SimSpawnOut*)((Spatial*)&self->mSub)->GetContext();
-    spawn->mVel = src->mVel;
-    spawn->mKind = src->mKind;
-    spawn->mScale = src->mScale;
-    return false;
+    if (src->mpBegin == src->mpEnd) {
+        const float radius = src->mRadiusIn + src->mScale + 100.0f;
+        if (!(self->mFlags & 4) && SimSpawnDelta(src->mVec.x - target->x, src->mVec.y - target->y, src->mVec.z - target->z).LengthSquared() > radius * radius) {
+            const float radiusIn = src->mRadiusIn;
+            RwVector3 velocity;
+            velocity.x = src->mVel.x;
+            velocity.y = src->mVel.y;
+            velocity.z = src->mVel.z;
+            const int kind = src->mKind;
+            const float scale = src->mScale;
+            out->mPos.x = 0.0f;
+            out->mPos.y = 0.0f;
+            out->mPos.z = 0.0f;
+            self->mSub.SetDestination(src->mVec, radiusIn);
+            SimSpawnOut* const spawn = (SimSpawnOut*)((Spatial*)&self->mSub)->GetContext();
+            spawn->mKind = kind;
+            spawn->mScale = scale;
+            spawn->mVel = velocity;
+            return false;
+        }
+    }
+    return true;
 }
 
 // @ 0x00cadd50

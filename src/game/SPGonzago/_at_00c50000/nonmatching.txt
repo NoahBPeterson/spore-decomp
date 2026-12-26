@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c5e8b0 ~150 regalloc: same calls, loops and flag logic; retail keeps the Update result in esi/[esp+0xc] and the two scan loops in ebp/stack slots, ours lets the first return share eax and orders the register pushes differently  Closer version, lifted by a tool (97% of its instructions): match/slices/s00c5e8b0_lift/s00c5e8b0_lift.cpp

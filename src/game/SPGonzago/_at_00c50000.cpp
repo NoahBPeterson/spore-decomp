@@ -1097,13 +1097,17 @@ struct cPlanetClass_s00c5e8b0 {
     struct cPlanetData_s00c5e8b0* mpData;                                // +0x13c
     void* __thiscall IsValidTarget();                                    // 0x008414c0
 };
+struct cSpeciesList_s00c5e8b0 {                                          // eastl::vector
+    cSpeciesEntry_s00c5e8b0* mpBegin;
+    cSpeciesEntry_s00c5e8b0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cSpeciesEntry_s00c5e8b0& operator[](int i) { return mpBegin[i]; }
+};
 struct cPlanetData_s00c5e8b0 {
     char pad0[0xbc];
-    cSpeciesEntry_s00c5e8b0* mpBegin2;                                   // +0xbc
-    cSpeciesEntry_s00c5e8b0* mpEnd2;                                     // +0xc0
+    cSpeciesList_s00c5e8b0 mPlants;                                      // +0xbc
     char pad2[0xd0 - 0xc4];
-    cSpeciesEntry_s00c5e8b0* mpBegin1;                                   // +0xd0
-    cSpeciesEntry_s00c5e8b0* mpEnd1;                                     // +0xd4
+    cSpeciesList_s00c5e8b0 mAnimals;                                     // +0xd0
 };
 struct cSPMissionFlight101 { void __thiscall ValidateHerds(); };     // 0x00c55ca0
 struct cMissionChild_s00c5e8b0 {
@@ -1117,7 +1121,7 @@ struct cSPMissionBase_s00c5e8b0 {
     virtual void v0a(); virtual void v0b(); virtual void v0c(); virtual void v0d(); virtual void v0e();
     virtual void v0f(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
     virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
-    virtual void v19();
+    virtual void v19(); virtual void v1a();
     virtual void OnCompleted();                                          // +0x6c
 
     int  __thiscall BaseUpdate(int arg);                                 // 0x00c478b0 ret 4
@@ -1129,40 +1133,37 @@ struct cSPMissionBase_s00c5e8b0 {
     char pad180[0x1f0 - 0x180];
     int  mState;                                                         // +0x1f0
     int  Update(int arg);                                                // 0x00c5e8b0
+    __forceinline cPlanetClass_s00c5e8b0* TargetPlanet() { return (cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet(); }
 };
 // ---- items of slice s00c5e8b0 end
 
-// @ 0x00c5e8b0 ?Update@cSPMissionBase@@QAEHH@Z
+// @ 0x00c5e8b0
+// Completes the mission once every species of its planet has been scanned.
 int cSPMissionBase_s00c5e8b0::Update(int arg)
 {
-    int r = BaseUpdate(arg);
-    if (r != 3)
-        return r;
-    if (mState != 0)
-        return r;
-    if (!((cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet())->IsValidTarget())
-        return r;
-    bool a = true;
-    bool b = true;
-    cPlanetData_s00c5e8b0* pd = ((cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet())->mpData;
-    int n1 = (int)(pd->mpEnd1 - pd->mpBegin1);
-    for (int i = 0; i < n1; ++i) {
-        if (!((PlanetCls*)((SP::cSPMission*)this)->GetTargetPlanet())->SetSpeciesAsScanned(pd->mpBegin1 + i)) {
-            a = false;
-            break;
-        }
-    }
-    int n2 = (int)(pd->mpEnd2 - pd->mpBegin2);
-    if (a) {
-        for (int i = 0; i < n2; ++i) {
-            if (!((PlanetCls*)((SP::cSPMission*)this)->GetTargetPlanet())->SetSpeciesAsScanned(pd->mpBegin2 + i)) {
-                b = false;
+    const int result = BaseUpdate(arg);
+    if (result == 3 && mState == 0 && ((cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet())->IsValidTarget()) {
+        bool allAnimals = true;
+        bool allPlants = true;
+        cPlanetClass_s00c5e8b0* const planet = ((cPlanetClass_s00c5e8b0*)((SP::cSPMission*)this)->GetTargetPlanet());
+        cPlanetData_s00c5e8b0* const data = planet->mpData;
+        const int animals = data->mAnimals.size();
+        for (int i = 0; i < animals; ++i) {
+            if (!((PlanetCls*)((SP::cSPMission*)this)->GetTargetPlanet())->SetSpeciesAsScanned(&data->mAnimals[i])) {
+                allAnimals = false;
                 break;
             }
         }
-    }
-    if ((n1 != 0 || n2 != 0) && a && b) {
-        if (mState != 1) {
+        const int plants = data->mPlants.size();
+        if (allAnimals) {
+            for (int i = 0; i < plants; ++i) {
+                if (!((PlanetCls*)((SP::cSPMission*)this)->GetTargetPlanet())->SetSpeciesAsScanned(&data->mPlants[i])) {
+                    allPlants = false;
+                    break;
+                }
+            }
+        }
+        if ((animals != 0 || plants != 0) && allAnimals && allPlants && mState != 1) {
             OnCompleted();
             if (mState != 1) {
                 mState = 1;
@@ -1171,16 +1172,14 @@ int cSPMissionBase_s00c5e8b0::Update(int arg)
             ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c472e0();
             ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
         }
-    }
-    if (mType == (int)0x89238409) {
-        cMissionChild_s00c5e8b0* c = mpChild;
-        if (c) {
-            cSPMissionFlight101* f = (cSPMissionFlight101*)c->Query(0x422227d);
-            if (f)
-                f->ValidateHerds();
+        if (mType == (int)0x89238409) {
+            cMissionChild_s00c5e8b0* const child = mpChild;
+            cSPMissionFlight101* const flight = child ? (cSPMissionFlight101*)child->Query(0x422227d) : 0;
+            if (flight)
+                flight->ValidateHerds();
         }
     }
-    return r;
+    return result;
 }
 
 // @ 0x00c5ea60
