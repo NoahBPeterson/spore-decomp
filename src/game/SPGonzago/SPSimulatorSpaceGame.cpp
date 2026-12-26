@@ -3483,6 +3483,7 @@ bool SimGame::f53c0(int msg, int* p)
 void __fastcall FUN_01005800(void* self, void* /*edx*/, void* outVec)
 {
   char* p = (char*)self;
+  SP::cSPSimulatorSpaceGame* game = (SP::cSPSimulatorSpaceGame*)self;
   // vector accumulators: local_14/10/c are the begin/end/cap of a u32 vector
   u32* vecBegin = 0;
   u32  vecEnd   = 0;
@@ -3516,7 +3517,7 @@ void __fastcall FUN_01005800(void* self, void* /*edx*/, void* outVec)
 
   s32 n = (s32)(vecEnd - (u32)vecBegin) >> 2;
   s32 i = 0;
-  *(u32*)(p + 0xc4) = 0;
+  game->mTraitBonusFlags = 0;
   s32 cur = -1;
   if (n > 0) {
     s32 prev = cur;
@@ -3525,26 +3526,26 @@ void __fastcall FUN_01005800(void* self, void* /*edx*/, void* outVec)
       cur = prev;
       switch (id) {
       case 0x9afd99c1: cur = 1; break;
-      case 0x92d11083: *(u32*)(p + 0xc4) |= 8;    break;
-      case 0xa08d482a: *(u32*)(p + 0xc4) |= 0x200; break;
-      case 0xa7b3defa: *(u32*)(p + 0xc4) |= 0x10; break;
-      case 0xb27471c6: *(u32*)(p + 0xc4) |= 0x40; break;
+      case 0x92d11083: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitPrimeSpecimen; break;
+      case 0xa08d482a: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitPiratesBGone; break;
+      case 0xa7b3defa: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitPleasingPerformance; break;
+      case 0xb27471c6: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitArmsDealer; break;
       case 0xbce4ad98: cur = 2; break;
-      case 0xcf7f7780: *(u32*)(p + 0xc4) |= 0x800; break;
-      case 0xd6b2c7f0: *(u32*)(p + 0xc4) |= 2;   break;
+      case 0xcf7f7780: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitGreenKeeper; break;
+      case 0xd6b2c7f0: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitSocialSuave; break;
       case 0xed489b99: cur = 7; break;
-      case 0xf0db6039: *(u32*)(p + 0xc4) |= 4;   break;
-      case 0xf42be530: *(u32*)(p + 0xc4) |= 0x100; break;
-      case 0x496d884f: *(u32*)(p + 0xc4) |= 0x80;  break;
+      case 0xf0db6039: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitGentleGeneralist; break;
+      case 0xf42be530: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitColonyCraze; break;
+      case 0x496d884f: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitGraciousGreeting; break;
       case 0x0d7dbbe1: cur = 4; break;
       case 0x0b7b9820: cur = 0; break;
-      case 0x0bc14e8f: *(u32*)(p + 0xc4) |= 0x20;  break;
+      case 0x0bc14e8f: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitSpeedDemon; break;
       case 0x2ac5df1f: cur = 6; break;
-      case 0x46aff0dc: *(u32*)(p + 0xc4) |= 0x400; break;
+      case 0x46aff0dc: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitSpiceSavant; break;
       case 0x69073562: cur = 3; break;
       case 0x622280f4: cur = 8; break;
       case 0x629ee549: cur = 5; break;
-      case 0x714e0388: *(u32*)(p + 0xc4) |= 1;     break;
+      case 0x714e0388: game->mTraitBonusFlags |= 1 << SP::cSPSimulatorSpaceGame::kTraitPowerMonger; break;
       default: break;
       }
       i++;
@@ -3611,25 +3612,28 @@ float __stdcall FUN_01005c60(u32 selector)
         ->GetPropertyList(0x8da597e4, 0x2ae0c7e, propList.AsPPTypeParam());
     value = kOne;
     switch (selector) {
-    case 0x3:
+    case SP::cSPSimulatorSpaceGame::kTraitPrimeSpecimen:
       SdfGetFloatProperty(propList, 0x2f5c9502, &value);
       break;
-    case 0x0:
+    case SP::cSPSimulatorSpaceGame::kTraitPowerMonger:
       SdfGetFloatProperty(propList, 0xdc13b0ec, &value);
       break;
-    case 0xa:
+    case SP::cSPSimulatorSpaceGame::kTraitSpiceSavant:
       SdfGetFloatProperty(propList, 0x7492aef4, &value);
       break;
-    case 0x1: case 0x2: case 0x6: case 0x8:
+    case SP::cSPSimulatorSpaceGame::kTraitSocialSuave:
+    case SP::cSPSimulatorSpaceGame::kTraitGentleGeneralist:
+    case SP::cSPSimulatorSpaceGame::kTraitArmsDealer:
+    case SP::cSPSimulatorSpaceGame::kTraitColonyCraze:
       SdfGetFloatProperty(propList, 0xee6cc96d, &value);
       break;
-    case 0x5:
+    case SP::cSPSimulatorSpaceGame::kTraitSpeedDemon:
       SdfGetFloatProperty(propList, 0x97b7d5cb, &value);
       break;
-    case 0x9:
+    case SP::cSPSimulatorSpaceGame::kTraitPiratesBGone:
       SdfGetFloatProperty(propList, 0x2da66ec8, &value);
       break;
-    case 0xb:
+    case SP::cSPSimulatorSpaceGame::kTraitGreenKeeper:
       SdfGetFloatProperty(propList, 0x7c945213, &value);
       break;
     }
@@ -4020,7 +4024,7 @@ void* __fastcall FUN_010066e0(void* thisPtr, void* /*edx*/)
   self->mpSubB8 = 0;
   self->mpSubBC = 0;
   self->mpSubC0 = 0;
-  self->mpObjC4 = 0;
+  self->mTraitBonusFlags = 0;
   self->mpFragBegin = 0;
   self->mpFragEnd = 0;
   self->mpObjD0 = 0;
@@ -4035,7 +4039,7 @@ void* __fastcall FUN_010066e0(void* thisPtr, void* /*edx*/)
       ((void(__thiscall*)(void*))(*(void***)obj)[4 / 4])(obj);
     }
   }
-  self->mpObjC4 = 0;
+  self->mTraitBonusFlags = 0;
   TC_bc30f0(self->mTimeSinceStartedSpaceGame);   // cSPTimer::Start
   return self;
 }

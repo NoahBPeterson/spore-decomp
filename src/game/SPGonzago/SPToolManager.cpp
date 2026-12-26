@@ -413,7 +413,7 @@ struct cSPSpaceToolData_s0104_bcc0 {
     u8                 mPad130[0x10];      // +0x130 .. +0x13f
     cToolRef*          mField140;          // +0x140
     f32                mField144;          // +0x144
-    f32                mField148;          // +0x148
+    f32                mRangeMultiplier;  // +0x148
     f32                mField14c;          // +0x14c
     u8                 mField150;          // +0x150
     u8                 mPad151[3];         // +0x151 .. +0x153
@@ -450,7 +450,7 @@ struct cSPSpaceToolData_s0104_bcc0 {
     f32                mField1c0;          // +0x1c0
     f32                mField1c4;          // +0x1c4
     f32                mField1c8;          // +0x1c8
-    f32                mField1cc;          // +0x1cc
+    f32                mMaxRange;         // +0x1cc
     f32                mField1d0;          // +0x1d0
     f32                mField1d4;          // +0x1d4
     f32                mField1d8;
@@ -506,7 +506,7 @@ struct cSPSpaceToolData_s0104_bcc0 {
     u32  IsInUse();                                       // 0x0104bd50
     i32  GetCooldown();                                       // 0x0104bde0
     i32  FUN_0104be00();                                       // 0x0104be00
-    f64  FUN_0104be30();                                       // 0x0104be30
+    f64  GetMaxRange();                                        // 0x0104be30
     i32  FUN_0104bfa0();                                       // 0x0104bfa0
     __declspec(noinline) u8   FUN_0104bff0();                                       // 0x0104bff0
     u8   FUN_0104c010();                                       // 0x0104c010
@@ -1766,9 +1766,9 @@ i32 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104be00()
 }
 
 // @ 0x0104be30
-f64 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104be30()
+f64 SP::cSPSpaceToolData_s0104_bcc0::GetMaxRange()
 {
-    return (f64)mField1cc * (f64)mField148;
+    return (f64)mMaxRange * (f64)mRangeMultiplier;
 }
 
 // @ 0x0104bfa0
@@ -1900,7 +1900,7 @@ SP::cSPSpaceToolData_s0104_bcc0::cSPSpaceToolData_s0104_bcc0()
     mField12c = 0;
     mField140 = 0;
     mField144 = 1.0f;
-    mField148 = 1.0f;
+    mRangeMultiplier = 1.0f;
     mField14c = 0.0f;
     mField150 = 0;
     mField154 = 0.0f;
@@ -1933,7 +1933,7 @@ SP::cSPSpaceToolData_s0104_bcc0::cSPSpaceToolData_s0104_bcc0()
     mField1c0 = 0.0f;
     mField1c4 = 0.0f;
     mField1c8 = 0.0f;
-    mField1cc = 1.0f;
+    mMaxRange = 1.0f;
     mField1d0 = 1.0f;
     mField1d4 = 0.0f;
     mField1d8 = 0.0f;

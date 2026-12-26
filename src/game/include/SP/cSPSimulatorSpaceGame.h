@@ -17,6 +17,24 @@ namespace SP {
 
 class cSPSimulatorSpaceGame {
 public:
+    // The earlier stages' consequence traits that give a passive bonus in the Space stage.  A trait's number is its bit
+    // in mTraitBonusFlags and the argument of 0x01005c60, which returns the bonus's multiplier.  The names are the
+    // game's own text (locale table 0x9a5acf10) for the trait ids 0x01005800 tests.
+    enum eTraitBonus {
+        kTraitPowerMonger = 0,         // maximum energy
+        kTraitSocialSuave = 1,         // social tool prices
+        kTraitGentleGeneralist = 2,    // standard equipment prices
+        kTraitPrimeSpecimen = 3,       // maximum health
+        kTraitPleasingPerformance = 4, // colony happiness
+        kTraitSpeedDemon = 5,          // interstellar travel speed
+        kTraitArmsDealer = 6,          // combat tool prices
+        kTraitGraciousGreeting = 7,    // first relationship with an empire
+        kTraitColonyCraze = 8,         // colonization tool prices
+        kTraitPiratesBGone = 9,        // pirate raid frequency
+        kTraitSpiceSavant = 10,        // spice production
+        kTraitGreenKeeper = 11,        // biodisaster frequency
+    };
+
     void*             mpVtable00;     // +0x00
     char              pad04[4];
     void*             mpVtable08;     // +0x08
@@ -63,7 +81,7 @@ public:
     void*             mpSubB8;        // +0xb8
     void*             mpSubBC;        // +0xbc
     void*             mpSubC0;        // +0xc0
-    void*             mpObjC4;        // +0xc4
+    uint32_t          mTraitBonusFlags; // +0xc4 (1 << eTraitBonus)
     void*             mpFragBegin;    // +0xc8
     void*             mpFragEnd;      // +0xcc
     void*             mpObjD0;        // +0xd0
