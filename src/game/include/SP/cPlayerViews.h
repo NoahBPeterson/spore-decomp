@@ -308,8 +308,9 @@ public:
     uint8_t  mPad0000[0x11f4];                    // +0x0000
     void*    mpPropList;                          // +0x11f4  property list
     uint8_t  mPad11f8[0x1248 - 0x11f8];           // +0x11f8
-    int32_t  mnComponent;                         // +0x1248  component index
+    int32_t  mDifficultyLevel;                    // +0x1248  SP::eDifficultyLevels
 
+    // the property's value for the player's difficulty; such a property holds an easy, a medium and a hard value
     float GetPropertyComponent(uint32_t nId);
 };
 namespace SP {

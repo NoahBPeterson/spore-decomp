@@ -2202,8 +2202,8 @@ __declspec(noinline) float __thiscall cSPSimulatorPlayerUFO_s00ff_d220::Calculat
         fScale = ((tHost*)SpaceGameGet())->FUN_01005c60(SP::cSPSimulatorSpaceGame::kTraitPrimeSpecimen) * fScale;
     }
 
-    float fRate = ((cPlayerPropertySource*)((tHost*)SP::NounManager())->FUN_00f67d90())->GetPropertyComponent(0xc045ed0d);
-    fScale = fRate * fScale;
+    float fDifficultyScale = ((cPlayerPropertySource*)((tHost*)SP::NounManager())->FUN_00f67d90())->GetPropertyComponent(0xc045ed0d);
+    fScale = fDifficultyScale * fScale;
     fBonus = kThousand;
 
     void* pTun = GetSpaceCombatTuning();
