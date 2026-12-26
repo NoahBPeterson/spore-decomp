@@ -515,8 +515,8 @@ inline Vec3::Vec3(const Vec3& o) : Vec3Base((int)(o.end - o.begin), (void*)((cha
   int* d = begin;
   int* e = o.end;
   volatile FalseTag_0066af20 tag;
+  int* b = o.begin;
   int t = tag.dummy;
-  int* b = *(int* const volatile*)&o.begin;
   RetPtr_0066af20 out = FUN_01022c60(b, e, d, t);
   end = out.p;
 }
@@ -1327,7 +1327,7 @@ struct SpRefSlot {
 class SpHandlerVec {
   public:
    void push_back(void* end, void* const& value);   // 0x005c8480
-   void f(SpRefSlot* pos, const SpRefSlot& value);     // 0x005c8480
+   __declspec(noalias) void f(SpRefSlot* pos, const SpRefSlot& value);     // 0x005c8480
    __forceinline void push_back(void* end, SpRefSlot* const& value) { f((SpRefSlot*)end, *(const SpRefSlot*)&value); }
 };
 extern void* gVecEnd;     // 0x015fb124
@@ -1393,8 +1393,140 @@ void __cdecl FUN_0066b0c0(unsigned** vec)
     }
 }
 
-// @ 0x0066b130
-void __fastcall FUN_0066b130(void* self)
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/Variant.h"
+#include "EA/ResourceMan/Key.h"
+namespace SP {
+cIPropertyManager* PropertyManager();                                                                       // 0x0067de30
+bool GetPropertyAsKeys(cPropertyList const* list, unsigned int key, int* count, EA::ResourceMan::Key** keys);   // 0x006a0ae0
+bool GetPropertyAsKeyInstance(cPropertyList const* list, unsigned int key, unsigned int* out);              // 0x006a12a0
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const* list, unsigned int key, EA::ResourceMan::Key* out) throw(...);   // 0x006a1250
+class cSPPalettePage_s005c_1d70;
+}
+namespace EA { template <typename T> class AutoRefCount_s005c_1d70; }
+namespace eastl {
+template <typename T> class sp_ref_vector {   // defined in UTFSpore_Win32/EASharedLibrary.cpp
+  public:
+    EA::AutoRefCount_s005c_1d70<T>* erase(EA::AutoRefCount_s005c_1d70<T>* first, EA::AutoRefCount_s005c_1d70<T>* last);   // 0x005c2170
+};
+}
+extern const unsigned int g_GridWinIDs[24];   // 0x01400420, the property lists to read
+extern int* g_vecBegin15fb19c;                // 0x015fb19c, the vector filled here
+
+struct PropertyListRef_0066b130 {             // counted through the first two slots
+    SP::cPropertyList* mp;
+    PropertyListRef_0066b130() : mp(0) {}
+    ~PropertyListRef_0066b130() { if (mp) ((SpRefSlot*)mp)->Release(); }
+    __forceinline SP::cPropertyList** Clear()
+    {
+        if (mp) {
+            SP::cPropertyList* const old = mp;
+            mp = 0;
+            ((SpRefSlot*)old)->Release();
+        }
+        return &mp;
+    }
+};
+struct Filter_0066b130 {
+    virtual void v0() = 0;
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+    virtual void v3() = 0;
+    virtual unsigned int GetID() = 0;         // +0x10
+};
+template <class T> struct Ref_0066b130 {
+    T* mp;
+    Ref_0066b130(T* p) : mp(p) { if (mp) mp->AddRef(); }
+    Ref_0066b130(const Ref_0066b130& x) : mp(x.mp) { if (mp) mp->AddRef(); }
+    ~Ref_0066b130() { if (mp) mp->Release(); }
+};
+template <class T> struct RefVector_0066b130 {
+    typedef Ref_0066b130<T> value_type;
+    value_type *mpBegin, *mpEnd, *mpCapacity;
+    int mAllocator[2];
+    RefVector_0066b130() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RefVector_0066b130()
+    {
+        for (value_type* it = mpBegin; it < mpEnd; ++it)
+            it->~value_type();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    int size() const { return mpEnd - mpBegin; }
+    value_type& operator[](int i) { return mpBegin[i]; }
+    __forceinline void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) value_type(value);
+        else
+            ((SpHandlerVec*)this)->f((SpRefSlot*)mpEnd, (const SpRefSlot&)value);
+    }
+};
+struct FilterSet_0066b130 {                   // built by CtorAf
+    virtual void v0() = 0;
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+    int mRefCount;
+    int mID;
+    int mFilters[5];
+    bool m20;
+    bool mbFlag;                              // +0x21
+    int mMode;                                // +0x24
+    EA::ResourceMan::Key mKey;                // +0x28
+};
+static __forceinline bool GetPropertyAsBool_0066b130(const SP::cPropertyList* list, unsigned int id, bool* out)
 {
-    (void)self;   // large layout/animation builder omitted
+    if (!list)
+        return false;
+    const EA::Variant* property;
+    if (!list->GetProperty(id, &property))
+        return false;
+    if (property->mTypeId != EA::Variant::kTypeBool)
+        return false;
+    *out = *(property->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer) ? *(const bool* const*)property : (const bool*)property);
+    return true;
+}
+
+// @ 0x0066b130
+// Reads each asset grid's filters: the registered ones its property list names, a flag, a mode and a key. A grid without them gets none.
+void FUN_0066b130()
+{
+    RefVector_0066b130<FilterSet_0066b130>& sets = (RefVector_0066b130<FilterSet_0066b130>&)g_vecBegin15fb19c;
+    ((eastl::sp_ref_vector<SP::cSPPalettePage_s005c_1d70>&)sets).erase((EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*)sets.mpBegin, (EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*)sets.mpEnd);
+    for (int grid = 0; grid < 24; ++grid) {
+        PropertyListRef_0066b130 list;
+        const unsigned int id = g_GridWinIDs[grid];
+        SP::PropertyManager()->GetPropertyList(id, 0xc5296fa9, list.Clear());
+        if (list.mp) {
+            int count = 0;
+            EA::ResourceMan::Key* keys = 0;
+            bool flag;
+            unsigned int mode;
+            if (SP::GetPropertyAsKeys(list.mp, 0x63e16532, &count, &keys) && GetPropertyAsBool_0066b130(list.mp, 0xdb218700, &flag)
+                && SP::GetPropertyAsKeyInstance(list.mp, 0xb930af3, &mode)) {
+                RefVector_0066b130<Filter_0066b130> filters;
+                for (int i = 0; i < count; ++i) {
+                    RefVector_0066b130<Filter_0066b130>& known = (RefVector_0066b130<Filter_0066b130>&)gVecObj;
+                    const unsigned int wanted = keys[i].mInstance;
+                    for (int j = 0; j < known.size(); ++j) {
+                        if (known[j].mp->GetID() == wanted) {
+                            filters.push_back(known[j]);
+                            break;
+                        }
+                    }
+                }
+                const int isNamed = mode == 0x62771722;
+                Ref_0066b130<FilterSet_0066b130> set((FilterSet_0066b130*)new ("Sporepedia", 0, 0, 0, 0) CtorAf(id, (Vec3*)&filters));
+                set.mp->mbFlag = flag;
+                set.mp->mMode = isNamed;
+                EA::ResourceMan::Key key(0, 0, 0);
+                if (SP::GetPropertyAsKey_006a1250(list.mp, 0x9b49d881, &key))
+                    set.mp->mKey = key;
+                sets.push_back(set);
+                continue;
+            }
+        }
+        sets.push_back(Ref_0066b130<FilterSet_0066b130>(0));
+    }
 }
