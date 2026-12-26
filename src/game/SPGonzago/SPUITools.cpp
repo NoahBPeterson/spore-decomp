@@ -760,6 +760,8 @@ public:
     void UpdateTimeoutA();                               // 0x00e36540
     void Shutdown();                                     // 0x00e36500
     void* Init();                                        // 0x00e36550
+    void UpdateLayout();                                 // 0x00e369f0
+    void UpdateTimeoutB(struct UIWindowInterface* pWindow);   // 0x00e365a0
 
     uint8_t mPayload[0x60];                              // +0x04 .. +0x63 (bounded local storage view)
 };
@@ -1328,9 +1330,9 @@ struct PropertyListRef {                                          // EA::AutoRef
         return &mpObject;
     }
 };
-struct Empire { virtual void AddRef(); virtual void Release(); };
+struct SellerEmpire { virtual void AddRef(); virtual void Release(); };
 struct EmpireRef {
-    Empire* mpObject;
+    SellerEmpire* mpObject;
     __forceinline EmpireRef() : mpObject(0) {}
     __forceinline ~EmpireRef() { if (mpObject) mpObject->Release(); }
 };
@@ -1338,22 +1340,21 @@ struct ToolKey {
     uint32_t mInstance, mType, mGroup;
     __forceinline ToolKey(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {}
 };
-struct Trading { bool IsToolAvailableForTrading(ToolKey tool, Empire** seller); };   // 0x010398e0
-struct Translator { char mPad00[0x38]; Empire* mpEmpire; };       // SP::cSpaceTokenTranslator
+struct TokenEmpire { char mPad00[0x38]; SellerEmpire* mpEmpire; };       // SP::cSpaceTokenTranslator
 struct Text {                                                     // EA::UTFWin's text interface
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4)
     virtual void SetWrapped(int mode);                            // +0x14
     VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9)
     virtual void SetColor(uint32_t color);                        // +0x28
 };
-struct Sound {
+struct PanelSound {
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
     virtual void* GetSounds();                                    // +0x20
 };
 struct Panel {                                                    // cUITimedTooltip
-    EA::UTFWin::IWindow* FindWindow(uint32_t id, bool recursive);  // 0x00e36650
-    void UpdateLayout();                                          // 0x00e369f0
-    void UpdateTimeoutB(cUIObject* object);                       // 0x00e365a0
+    __forceinline EA::UTFWin::IWindow* FindWindow(uint32_t id, bool recursive) { return (EA::UTFWin::IWindow*)((cUITimedTooltip*)this)->FindWindow(id, recursive); }
+    __forceinline void UpdateLayout() { ((cUITimedTooltip*)this)->UpdateLayout(); }
+    __forceinline void UpdateTimeoutB(cUIObject* object) { ((cUITimedTooltip*)this)->UpdateTimeoutB((UIWindowInterface*)object); }
 };
 struct Tools {                                                    // SP::cSPUITools
     char        mPad000[0xb8];
@@ -1368,10 +1369,17 @@ __forceinline float WidthOf(const EA::RectT<float>& area) { return area.mRight -
 __forceinline float HeightOf(const EA::RectT<float>& area) { return area.mBottom - area.mTop; }
 __forceinline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
 }
-extern ToolPanel::Translator* gpSpaceTokenTranslator;             // 0x016e0d08
+struct PropertyList;
+namespace SP {
+class cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
+public:
+    bool IsToolAvailableForTrading(uint32_t toolKey, uint32_t, uint32_t, PropertyList** ppProperty);   // 0x010398e0
+};
+}
+extern ToolPanel::TokenEmpire* gpSpaceTokenTranslator;             // 0x016e0d08
 namespace SP { extern "C" bool GetPropertyAsText(cPropertyList const* list, unsigned int key, cString* out) throw(...); }   // 0x006a1360
 void* SP_GetSystemAT();                                           // 0x00a206f0
-extern "C" void RecordEvent2(unsigned int id, unsigned int sounds) throw(...);   // 0x00435ed0
+void RecordEvent2(unsigned int id, unsigned int sounds);          // 0x00435ed0
 
 // @ 0x0107b260
 // Shows the tool under the pointer: its name, description and price or reason, and the buttons that fit its state.
@@ -1395,7 +1403,10 @@ void cSPUITools_s0107_b260::PopulateSelected(cUIObject* object)
         switch (status) {
         case kStatusForSale: {
             EmpireRef seller;
-            ((Trading*)SP::SpaceTrading())->IsToolAvailableForTrading(ToolKey(((uint32_t*)tool.mpObject)[2], 0, 0), &seller.mpObject);
+            typedef bool (SP::cSPSpaceTrading::*Defined)(uint32_t, uint32_t, uint32_t, PropertyList**);
+            typedef bool (SP::cSPSpaceTrading::*ByKey)(ToolKey tool, SellerEmpire** seller);      // the key is passed as one struct
+            const Defined ask = &SP::cSPSpaceTrading::IsToolAvailableForTrading;
+            (SP::SpaceTrading()->*(ByKey)ask)(ToolKey(((uint32_t*)tool.mpObject)[2], 0, 0), &seller.mpObject);
             if (seller.mpObject) {
                 gpSpaceTokenTranslator->mpEmpire = seller.mpObject;
                 SP::GetPropertyAsText(tool.mpObject, 0x5b98d30, &reason);
@@ -1473,7 +1484,7 @@ void cSPUITools_s0107_b260::PopulateSelected(cUIObject* object)
                 close->SetFlag(1, status != kStatusForSale);
             }
         }
-        Sound* const sound = (Sound*)SP_GetSystemAT();
+        PanelSound* const sound = (PanelSound*)SP_GetSystemAT();
         ::RecordEvent2(0x8821b509, sound ? (unsigned int)sound->GetSounds() : 0);
         panel.UpdateTimeoutB(object);
     }

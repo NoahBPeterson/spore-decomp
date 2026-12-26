@@ -158,7 +158,18 @@ int* Fd9f530(unsigned int id);  // 0x00d9f530
 class cSPUIMinimapWin_s00e0_f050 {  // defined in SPGonzago/SPUIMinimapWin.cpp
 public:
     bool RemoveIcon(uint32_t iconId, int first, int parentId);  // 0x00e0f9c0
+    bool RemoveAllIcons();  // 0x00e0fb50
 };
+class cSPUIMinimapWin {  // defined in SPGonzago/SPUIMinimapWin.cpp
+public:
+    void FUN_00e0c1f0(float*);  // 0x00e0c1f0
+};
+struct cFadeMode_s00e0_c2a0 { void SetFade(float); };  // 0x00e0c2a0
+struct MinimapWin { void Update(); };  // 0x00e0e1a0
+struct cPaletteGrid; struct cMinimapDirection; void __fastcall FUN_00e0abe0(cPaletteGrid*, void*, cMinimapDirection, char);  // 0x00e0abe0
+struct SPVec; struct cBigList { void FUN_00b09340(Vector3*, float, SPVec*, bool, Vector3*); };  // 0x00b09340
+namespace SP { struct cPlanetModel_s00b8_7dc0 { uint32_t GetCellValue(const Vector3*); }; }  // 0x00b88590
+struct il2c_w1_s00b21340; extern "C" int __fastcall FUN_00b21340(char*, int, int, int, il2c_w1_s00b21340, int, int);  // 0x00b21340
 struct IWindow;
 void __fastcall PosseSetFrameCallbackA(IWindow* window);  // 0x00e21960
 void __fastcall PosseSetFrameCallbackB(IWindow* window);  // 0x00e21980
@@ -4334,7 +4345,7 @@ struct Spatial : Slots<11> { virtual const MapPlace& GetPosition(); };  // +0x2c
 struct MapTribe   { char mPad000[0x120]; Spatial mSpatial; };        // SP::cTribe
 struct MapNest   { char mPad000[0x34]; Spatial mSpatial; };         // an animal's nest
 struct MapObject  { char mPad000[0x34]; Spatial mSpatial; char mPad038[0x108 - 0x38]; uint32_t mKind; };
-struct MapCitizen { void* GetTribe(); };                             // 0x00c22f50
+struct MapCitizen { __forceinline void* GetTribe() { return ((::SP::cSPCreatureCitizen*)this)->GetTribe(); } };
 struct MapFruit   { MapPlace mPosition; char mPad0c[4]; IWinText* mpModel; };
 struct MapHotSpot { char mPad00[8]; MapPlace mPosition; char mPad14[0x60 - 0x14]; };
 struct HotSpots { MapHotSpot* mpBegin; MapHotSpot* mpEnd; };
@@ -4342,15 +4353,20 @@ template <class T> struct Nouns { T** mpBegin; T** mpEnd; __forceinline int size
 template <class T> struct NounList { bool mDirty; Nouns<T> mNouns; };
 typedef void (*Call)();
 struct MapManager {                                                  // SP::cGameNounManager
-    void* GetGameDataVector(Call create, Call clear, Call add, Call isType, uint32_t type);   // 0x00b21340
-    MapTribe* GetPlayerTribe();                                      // 0x00bfc5f0
+    __forceinline void* GetGameDataVector(Call create, Call clear, Call add, Call isType, uint32_t type)
+    {
+        return ((void* (__thiscall*)(void*, Call, Call, Call, Call, uint32_t))&::FUN_00b21340)(this, create, clear, add, isType, type);
+    }
+    __forceinline MapTribe* GetPlayerTribe() { return (MapTribe*)((::SP::cGameNounManager*)this)->GetPlayerTribe(); }
 };
 template <class T> __forceinline NounList<T>* GetNouns(Call add, uint32_t type)
 {
     MapManager* const manager = (MapManager*)::SP::NounManager();
     return (NounList<T>*)manager->GetGameDataVector((Call)&::SP::GameDataListOf<T>::Create, (Call)&::SP::GameDataListOf<T>::Clear, add, (Call)&FUN_00b1e500, type);
 }
-struct MapPlanet { int GetContinent(const MapPlace& position); };       // 0x00b88590
+struct MapPlanet {
+    __forceinline int GetContinent(const MapPlace& position) { return (int)((::SP::cPlanetModel_s00b8_7dc0*)this)->GetCellValue((const Vector3*)&position); }
+};
 struct FruitVector {                                              // eastl::fixed_vector<SP::cFruit*, 32>
     MapFruit** mpBegin;
     MapFruit** mpEnd;
@@ -4370,35 +4386,40 @@ struct FruitVector {                                              // eastl::fixe
             operator delete[](mpBegin);
     }
 };
-struct Fruits { void FindNear(const MapPlace& centre, float radius, FruitVector& fruits, int a, int b); };   // 0x00b09340
 struct Minimap {                                                  // cSPUIMinimapWin
-    bool RemoveAllIcons();                                        // 0x00e0fb50
-    void SetCenter(const MapPlace& position);                        // 0x00e0c1f0
-    void SetZoom(float zoom);                                     // 0x00e0c2a0
-    void AddPOI(MapPlace position, bool main);                       // 0x00e0abe0
+    __forceinline void RemoveAllIcons() { ((::cSPUIMinimapWin_s00e0_f050*)this)->RemoveAllIcons(); }
+    __forceinline void SetCenter(const MapPlace& position) { ((::cSPUIMinimapWin*)this)->FUN_00e0c1f0((float*)&position); }
+    __forceinline void SetZoom(float zoom) { ((::cFadeMode_s00e0_c2a0*)this)->SetFade(zoom); }
     void ComputeZoomFromPOIs(bool apply);                         // 0x00e0c320
     void SetMode(uint32_t flags);                                 // 0x00e0ad00
-    void UpdateMapSpace();                                        // 0x00e0e1a0
+    __forceinline void UpdateMapSpace() { ((::MinimapWin*)this)->Update(); }
 };
 struct MinimapRef {                                               // EA::AutoRefCount<cSPUIMinimapWin>
     Minimap* mpObject;
     __forceinline Minimap* operator->() const { return mpObject; }
     __forceinline operator Minimap*() const { return mpObject; }
 };
+typedef void (__thiscall* AddPOICall)(Minimap* map, MapPlace position, bool main);   // 0x00e0abe0 puts a point of interest on the map
 struct MapStrategy {
     char     mPad000[0x70];
     MinimapRef mpMinimap;                                         // +0x70
-    void NoteTribeMemberAdded(MapCitizen* citizen);                  // 0x00ccc400
-    void MakeTribeIcon(MapTribe* tribe);                             // 0x00cc9460
+    __forceinline void NoteTribeMemberAdded(MapCitizen* citizen) { ((::cTribeDisplayStrategy_s00cc_c190*)this)->NoteTribeMemberAdded(citizen); }
+    __forceinline void MakeTribeIcon(MapTribe* tribe) { ((::TribeStrategy_s00cc_8ed0*)this)->FUN_00cc9460((::TribeObj*)tribe); }
     __forceinline void SetFruitIcon(const void* id, const MapPlace& position) { SetResourceIcon(id, position, true, true); }
-    void SetNestIcon(MapNest* nest, bool show);                     // 0x00cc9640
-    void SetResourceIcon(const void* id, MapPlace position, bool fruit, bool show);   // 0x00cc9740
+    __forceinline void SetNestIcon(MapNest* nest, bool show) { ((::TribeStrategy_s00cc_8ed0*)this)->FUN_00cc9640((::IWinText*)nest, show); }
+    __forceinline void SetResourceIcon(const void* id, const MapPlace& position, bool fruit, bool show)
+    {
+        typedef void (::TribeStrategy_s00cc_8ed0::*Defined)(::IWinText*, Vector3, int32_t, int8_t);
+        typedef void (::TribeStrategy_s00cc_8ed0::*ByPlace)(const void* id, MapPlace position, int fruit, int show);
+        const Defined set = &::TribeStrategy_s00cc_8ed0::FUN_00cc9740;
+        (((::TribeStrategy_s00cc_8ed0*)this)->*(ByPlace)set)(id, position, fruit, show);
+    }
 };
 }
 extern "C" void FUN_00accbb0();                                   // 0x00accbb0
 extern "C" void FUN_00ace070();                                   // 0x00ace070
 extern "C" void FUN_00accb30();                                   // 0x00accb30
-extern "C" void FUN_00bbf9b0();                                   // 0x00bbf9b0
+struct Owner; struct Src; void FUN_00bbf9b0(Owner*, Src*);        // 0x00bbf9b0
 extern float g_TribeMapZoom;                                      // 0x01581274
 extern bool g_TribeMapFixedZoom;                                  // 0x0169b0ec
 extern TribeMap::HotSpots g_TribeHotSpots;                        // 0x0157abb0
@@ -4421,25 +4442,25 @@ void cTribeDisplayStrategy_s00cc_d050::MakeTribeIcons()
         continent = planet->GetContinent(home);
         self->mpMinimap->SetCenter(home);
         self->mpMinimap->SetZoom(g_TribeMapZoom);
-        self->mpMinimap->AddPOI(home, true);
+        ((AddPOICall)&::FUN_00e0abe0)(self->mpMinimap, home, true);
         if (!g_TribeMapFixedZoom) {
             const int count = tribes->mNouns.size();
             for (int i = 0; i < count; ++i)
-                self->mpMinimap->AddPOI(tribes->mNouns.mpBegin[i]->mSpatial.GetPosition(), false);
+                ((AddPOICall)&::FUN_00e0abe0)(self->mpMinimap, tribes->mNouns.mpBegin[i]->mSpatial.GetPosition(), false);
             const NounList<MapObject>* const objects = GetNouns<MapObject>(&FUN_00ace070, 0x36be27e);
             MapObject** it = objects->mNouns.mpBegin;
             MapObject** const last = objects->mNouns.mpEnd;
             for (; it != last; ++it) {
                 MapObject* const object = *it;
                 if (object->mKind == 0x57f09e5e)
-                    self->mpMinimap->AddPOI(object->mSpatial.GetPosition(), false);
+                    ((AddPOICall)&::FUN_00e0abe0)(self->mpMinimap, object->mSpatial.GetPosition(), false);
             }
         }
         self->mpMinimap->ComputeZoomFromPOIs(true);
     }
 
     FruitVector fruits;
-    ((Fruits*)::SP::FruitManager())->FindNear(player->mSpatial.GetPosition(), 350.0f, fruits, 0, 0);
+    ((::cBigList*)::SP::FruitManager())->FUN_00b09340((Vector3*)&player->mSpatial.GetPosition(), 350.0f, (SPVec*)&fruits, false, 0);
     {
         MapFruit** it = fruits.mpBegin;
         MapFruit** const last = fruits.mpEnd;
@@ -4468,7 +4489,7 @@ void cTribeDisplayStrategy_s00cc_d050::MakeTribeIcons()
         }
     }
     {
-        const Nouns<MapNest>& nests = GetNouns<MapNest>(&FUN_00bbf9b0, 0x52aa6122)->mNouns;
+        const Nouns<MapNest>& nests = GetNouns<MapNest>((Call)&FUN_00bbf9b0, 0x52aa6122)->mNouns;
         MapNest** it = nests.mpBegin;
         MapNest** const last = nests.mpEnd;
         for (; it != last; ++it) {

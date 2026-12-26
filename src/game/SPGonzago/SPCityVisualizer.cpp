@@ -1673,7 +1673,7 @@ struct VO {
     void  FUN_00acd2d0(void* object);
     void  FUN_00acd410(struct CStage* p);
     int*  FUN_00acbd90(int* other);   // 0x00acbd90 (vector copy-assign; `this` is the vector)
-    void* FUN_00acb490(int*);  // 0x00acb490
+    __declspec(noalias) void* FUN_00acb490(int*);  // 0x00acb490
     void FUN_00acb680(unsigned char*, unsigned char*);  // 0x00acb680
 };
 void* FUN_00accec0(uchar* p, uchar* end, uchar* out);
@@ -3398,14 +3398,13 @@ struct Stage {
     Effects  mEffects3c;
     Effects  mEffects50;
     __forceinline Stage() : mPosition(DAT_0167a390, DAT_0167a394, DAT_0167a398), mTime(0.0f) {}
-    __declspec(noalias) Stage(const Stage& other);                // 0x00acb490
     __forceinline virtual ~Stage() {}                             // 0x00acb150
 };
 struct Entry {
     uint32 mCity;
-    Stage  mStage;
-    __forceinline Entry(uint32 city, const Stage& stage) : mCity(city), mStage(stage) {}
-    __forceinline ~Entry() {}
+    char   mStage[sizeof(Stage)];
+    __forceinline Entry(uint32 city, const Stage& stage) : mCity(city) { ((VO*)mStage)->FUN_00acb490((int*)&stage); }   // Stage's copy constructor
+    __forceinline ~Entry() { ((Stage*)mStage)->Stage::~Stage(); }
 };
 __forceinline void ReadWord(Reader* reader, uint32& word)
 {
@@ -3447,7 +3446,7 @@ void FUN_00acda30(int* input, int* output)
         reader->EndEntry();
         const Inserted inserted = map->Insert(Entry(city, stage));
         if (!inserted.mIsNew)
-            inserted.mpEntry->mStage = stage;
+            *(Stage*)inserted.mpEntry->mStage = stage;
     }
     reader->EndEntry();
 }

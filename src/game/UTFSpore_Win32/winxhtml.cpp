@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <intrin.h>
 #include "game/types.h"
+#include "eastl/fixed_string.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/RectT.h"
 #include "EA/Stopwatch.h"
@@ -2027,7 +2028,8 @@ void EA::UTFWinExtras::WinXHTML::GetFormControlValue(EA::XHTML::DOM::FormControl
 }
 
 namespace EA { namespace XHTML { namespace DOM {
-struct Link {                                                                     // an anchor's address, and where to open it
+class Link {                                                                      // an anchor's address, and where to open it
+public:
     const wchar_t* mpURL;
     const wchar_t* mpTarget;
 };
@@ -2046,7 +2048,7 @@ struct FixedString96 {                                                          
         mpCapacity = mBuffer + 96;
         *mpBegin = 0;
     }
-    ~FixedString96();                                                             // 0x0057cb80
+    __forceinline ~FixedString96() { ((eastl::fixed_string<wchar_t, 16, true>*)this)->~fixed_string(); }   // 0x0057cb80, the same code for every size
 };
 
 // @ 0x009960b0

@@ -3698,6 +3698,10 @@ cSPSimPlanetHighLOD_s00ff_8460* __fastcall cSPSimPlanetHighLOD_ctor(cSPSimPlanet
 
 class cRewardTierOwner;
 extern cRewardTierOwner* gSimUniverse;                              // 0x016dc798 (cSimulatorUniverse::sInstance)
+struct EAVec;
+struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); };   // 0x00bb1080
+extern "C" void Shuffle4(void** first, void** last, EA::Random::RandomLinearCongruential* rng) throw(...);   // 0x00b96130
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char* self, int, int, int);   // 0x00aea5d0, a vector's insert
 // The ships that come to help an empire's star: the stars they come from, and what is asked of the callees.
 namespace Reinforcements {
 struct Place {
@@ -3731,13 +3735,12 @@ struct Stars {
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
     }
-    void __declspec(noalias) FUN_00aea5d0(StarRef* position, const StarRef& value);   // 0x00aea5d0, its insert
     __forceinline void Add(const StarRef& star)
     {
         if (mpEnd < mpCapacity)
             new (mpEnd++) StarRef(star);
         else
-            FUN_00aea5d0(mpEnd, star);
+            ((void (__thiscall*)(void*, StarRef*, const StarRef&))&::FUN_00aea5d0)(this, mpEnd, star);
     }
 };
 struct StarFilter {
@@ -3759,8 +3762,6 @@ struct StarFilter {
         mStarTypes = 0x1fff;
     }
 };
-struct StarFinder { void GetStarRecords(const Place& centre, const StarFilter& filter, Stars& stars); };   // 0x00bb1080
-void ShuffleStars(StarRef* first, StarRef* last, EA::Random::RandomLinearCongruential& random);            // 0x00b96130
 struct Property {                                                  // SP::Property
     uint32_t mData[4];
     uint8_t  mFlags;
@@ -3792,12 +3793,12 @@ struct CombatTuning {
     char          mPad00[8];
     PropertiesRef mProperties;
 };
-struct Empire {
+struct FleetEmpire {
     char     mPad00[0x84];
     uint32_t mHomeStar;
     uint32_t GetUFOKey();                                          // 0x00c326b0
 };
-struct Sound {
+struct FleetSound {
     virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
     virtual void* GetSounds();                                     // +0x20
     virtual void V24(); virtual void V28(); virtual void V2c(); virtual void V30(); virtual void V34();
@@ -3816,7 +3817,7 @@ __declspec(noinline) void FUN_00ff8ad0(void)
 {
     using namespace Reinforcements;
     Star* const here = (Star*)FUN_01021240();
-    Reinforcements::Empire* const empire = (Reinforcements::Empire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)((SP::cGameNounManager*)here)->GetAvatar());
+    Reinforcements::FleetEmpire* const empire = (Reinforcements::FleetEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)((SP::cGameNounManager*)here)->GetAvatar());
     if (!empire)
         return;
 
@@ -3832,8 +3833,8 @@ __declspec(noinline) void FUN_00ff8ad0(void)
     filter.mMaxDistance = distance;
     filter.mStarTypes = 0x1ffd;
     Stars stars;
-    ((StarFinder*)SP::StarManager())->GetStarRecords(here->GetCities(), filter, stars);
-    ShuffleStars(stars.mpBegin, stars.mpEnd, (EA::Random::RandomLinearCongruential&)SP::sMathRandom);
+    ((StarGrid*)SP::StarManager())->FUN_00bb1080((float*)&here->GetCities(), &filter, (EAVec*)&stars);
+    ::Shuffle4((void**)stars.mpBegin, (void**)stars.mpEnd, (EA::Random::RandomLinearCongruential*)&SP::sMathRandom);
 
     const Stars& own = *(const Stars*)&((SP::cEmpire*)empire)->GetStars();
     for (const StarRef* it = own.mpBegin; it != own.mpEnd; ++it) {
@@ -3863,9 +3864,9 @@ __declspec(noinline) void FUN_00ff8ad0(void)
         ship->mpHome = from;
     }
 
-    Sound* const sounds = (Sound*)SP_GetSystemAT();
+    FleetSound* const sounds = (FleetSound*)SP_GetSystemAT();
     void* const player = sounds ? sounds->GetSounds() : 0;
-    Sound* const sound = (Sound*)SP_GetSystemAT();
+    FleetSound* const sound = (FleetSound*)SP_GetSystemAT();
     if (sound) {
         sound->Start(0x3475365);
         sound->Set(0x3475381, 0x39604bdf);
