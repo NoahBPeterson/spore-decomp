@@ -65,6 +65,7 @@ extern "C" char g_145c748[];
 #include "SP/DirtyState.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+#include "SP/cPlayerViews.h"
 namespace SP {
 class cIApp; class cIModelManager; class cIPropertyManager; class cSPEditorSpeciesManager;
 cIApp* App();                                                   // 0x0067dd10
@@ -215,6 +216,7 @@ struct cPlanetModel_s00b8_d190 {
     void FUN_00b8d910();                                                   // 0x00b8d910
     void SetGenerated(bool);                                               // 0x00b8d920
     int FUN_00b8da70();                                                    // 0x00b8da70
+    bool FUN_00b8e040(unsigned int);                                       // 0x00b8e040
 };
 struct S { int FUN_00b8f860(); };                                          // 0x00b8f860
 struct cPlanetModel_s00b7e840 { unsigned int GetAverageRadius(float*); };  // 0x00b7e840
@@ -10438,7 +10440,7 @@ struct PlanetData_s00c71bf0 {
     __forceinline void fn_00b8d910() { ((cPlanetModel_s00b8_d190*)this)->FUN_00b8d910(); } __forceinline void fn_00b8d920(int b) { ((cPlanetModel_s00b8_d190*)this)->SetGenerated(b != 0); }
     void fn_00b8dde0(int a, int b);
     void* fn_00b8d8e0(void* out);
-    bool fn_00b8e040(uint32_t key);
+    __forceinline bool fn_00b8e040(uint32_t key) { return ((cPlanetModel_s00b8_d190*)this)->FUN_00b8e040(key); }
 };
 struct PlanetSimObject_s00c71bf0;
 struct HasSlots_s00c71bf0 {
@@ -10530,7 +10532,6 @@ struct cSPSpaceColonyTuning { int GetMaxSpicePerColony(); };   // 0x01029900
 }
 void* FUN_01029790();                                           // the space stage's colony tuning
 float __stdcall FUN_01005c60(unsigned int);                     // 0x01005c60 a trait's multiplier
-struct cPlayerPropertySource { float GetPropertyComponent(unsigned int id); };   // 0x00c75c30
 __forceinline void* SpaceGameGet_01002bd0_s00c71bf0() { return ::SpaceGameGet(); }
 struct CivT_s00c71bf0 { float FUN_00bf6fa0_00(int a); };
 void WString_Assign_00423650_s00c71bf0(void* self, void* begin, void* end);

@@ -45,7 +45,7 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
 }; }
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
+    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600

@@ -41,7 +41,7 @@ struct EapdInstance_s00ff_5b80 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
+    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 namespace EA { namespace Audio { namespace Eapd {
 struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp

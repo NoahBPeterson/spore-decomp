@@ -41,7 +41,7 @@ namespace SP {
 class cTribeTuningData;
 extern cTribeTuningData gTribeTuningData;  // 0x01581208
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
+    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 namespace Simulator { struct SpatialEffect; }
 struct cTribe_s00c9_0b40 {  // defined in SPGonzago/SPTribe.cpp

@@ -9668,7 +9668,7 @@ void SP::cTribe::ChooseNewHutModel()
         int count = 0;
         if (FUN_006a0ae0(modelList, model, &count, &keys)) {
             EA::ResourceMan::Key key(0, 0xb1b104, 0x2be764e2);
-            int index = reinterpret_cast<const SP::cCityData*>(tribe)->GetSize();
+            int index = (int)reinterpret_cast<const SP::cCityData*>(tribe)->GetCaptureID();
             key = reinterpret_cast<EA::ResourceMan::Key*>(keys)[index];
             reinterpret_cast<VObj94*>(&tribe->mpHut368->mSpatial)->OnRequest(&key);
             tribe->mpHut368->RefreshModelProps();

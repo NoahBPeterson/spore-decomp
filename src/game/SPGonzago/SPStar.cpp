@@ -73,7 +73,7 @@ namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct cStar_s00c8_5a30;
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
+    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 struct cStar_s0100_77e0 {  // defined in SPGonzago/SPSolarSystem.cpp
     void InitStar(cStar_s00c8_5a30*);  // 0x00c86760
