@@ -2109,7 +2109,6 @@ struct WStr_s0063_7860 {
     void RangeInitialize(const wchar_t* p);   // 0x00579A90
     const wchar_t* c_str() const { return mpBegin; }
 };
-// @ 0x00637860
 struct cPlayModePhoto;
 struct cSPPlayModePhotoBrowser {
     cPlayModePhoto* GetPhotoAt(uint32_t index, bool relative);                // 0x00630060
@@ -2128,17 +2127,21 @@ struct IRelease_s0063_7860 {
 int __cdecl FUN_006b8f00(const char* src, int* dst);                          // 0x006b8f00
 char __cdecl FUN_008068d0(void* w, int obj, int flag);                        // 0x008068d0
 static __forceinline void BeginModal(IWindow_s0063_73e0* w, int, int) { SPUIHelpers::BeginModal((EA::UTFWin::IWindow*)w, (EA::UTFWin::IModalWindowCallback*)0, false); }
+
+// @ 0x00637860
+// Opens the dialog that mails a link to the video to a friend.
 void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
 {
     (void)unused;
     ((cUIHints*)GetYTMgr())->SetEnabled(0, 1);
+    cSPPlayModePhotoBrowser* const photos = (cSPPlayModePhotoBrowser*)((char*)mpPlayMode + 0x238);
     IWindow_s0063_73e0* w = mpEditor->mpEditorUI->FindWindowByID(0x3ffb8cc);
     if (w) {
-        ((cSPPlayModePhotoBrowser*)((char*)mpPlayMode + 0x238))->GetPhotoAt(0, false);
+        photos->GetPhotoAt(0, false);
         FUN_008068d0(w, 0, -1);
     }
+    IAuthEmail_s0063_7860* const auth = (IAuthEmail_s0063_7860*)SP::Pollen::AuthManager();
     eastl::string16_s0063_73e0 yourEmail;
-    IAuthEmail_s0063_7860* auth = (IAuthEmail_s0063_7860*)SP::Pollen::AuthManager();
     FUN_006b8f00(*auth->GetField(), (int*)&yourEmail);
     mpEditor->mpEditorUI->FindWindowByID(0x4581d50)->SetCaption(yourEmail.mpBegin);
     SP::cString text;
@@ -2173,8 +2176,10 @@ void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
     w = mpEditor->mpEditorUI->FindWindowByID(0x56be960); if (w) w->SetFlag(2, 1);
     SP::cString msg;
     msg.Load(0x7518573e, 0x56bcdca, L"*Check out my video!*");
-    WStr_s0063_7860 caption(msg.c_str());
-    mpEditor->mpEditorUI->FindWindowByID(0x4581d90)->SetCaption(caption.c_str());
+    {
+        const WStr_s0063_7860 caption(msg.c_str());
+        mpEditor->mpEditorUI->FindWindowByID(0x4581d90)->SetCaption(caption.c_str());
+    }
     IWindow_s0063_73e0* dlg = mpEditor->mpEditorUI->FindWindowByID(0x3ffb8cc);
     if (dlg) {
         IRelease_s0063_7860* result = 0;

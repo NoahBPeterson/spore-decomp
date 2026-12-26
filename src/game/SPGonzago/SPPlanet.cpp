@@ -10213,7 +10213,7 @@ void VPlanet::FUN_00c711e0(int id)
     }
 }
 
-// @ 0x00c71160  SP::RemoveArtifact
+// 0x00c71160  SP::RemoveArtifact (declared only; its body is in match/slices/s00c709d0)
 void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id);
 
 // @ 0x00c71370

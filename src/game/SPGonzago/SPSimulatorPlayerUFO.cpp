@@ -3378,6 +3378,7 @@ struct cSpatial_s00fffdd0 {
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
     virtual const tXformVec& GetPosition();               // +0x2c
     virtual const Quaternion& GetOrientation();           // +0x30
+    virtual float GetScale();                             // +0x34
 };
 struct cUFO_s00fffdd0 {
     uint8_t mPad00[0x34];
@@ -3410,6 +3411,7 @@ public:
     cUFO_s00fffdd0* mpPlayerUFO;                          // +0x40
 
     void ShowAmountEffect(bool gained, int amount);       // 0x00fffdd0
+    void AutoAddSpiceToCargo(void* where);                // 0x01000000
 };
 
 // @ 0x00fffdd0
@@ -3456,14 +3458,146 @@ void cSPSimulatorPlayerUFO_s00fffdd0::ShowAmountEffect(bool gained, int amount)
     }
 }
 
+// ---- helpers for 0x01000000 ----
+struct ResourceKey;
+struct Obj4c;
+struct PlanetData;
+struct cPlanet_s00c8_30f0 { int FUN_00c70fd0(int); };             // 0x00c70fd0, SpiceToPickup
+struct cPlanetEco { struct Key* GetCommodityKey(); };             // 0x00b8dad0
+struct cSpaceEconomyTuning_s0102_ff00 { int GetMaxCargo(); };     // 0x0102ff00
+extern "C" bool FUN_0102adf0(Obj4c*) throw(...);                  // 0x0102adf0
+void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id);   // 0x00c71160
+namespace SP {
+class cSPSpaceTrading { public: void CreateCommodityFromID(void** out, const ResourceKey& key, int count, float quality); };   // 0x0103a480
+class cSPSpaceTrading_s0103_eff0 { public: void AddCommodityToInventory(const ResourceKey* key, int count); };   // 0x0103fc10
+class cSPUIEventLog { public: uint32_t PostFeedbackEvent(uint32_t, uint32_t, const float*, bool, int, void*); };   // 0x00dd8640
+}
+namespace SpiceCargo {
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct CommodityKey {
+    uint32_t mInstance, mType, mGroup;
+    __forceinline explicit CommodityKey(uint32_t instance) : mInstance(instance), mType(0), mGroup(0) {}
+};
+struct Item {                                                     // SP::cSpaceInventoryItem
+    virtual void Slot00(); virtual void AddRef(); virtual void Release();
+    int mPad04[3];
+    int mCount;                                                   // +0x10
+};
+struct ItemRef {
+    Item* mpObject;
+    __forceinline ItemRef() : mpObject(0) {}
+    __forceinline ~ItemRef() { if (mpObject) mpObject->Release(); }
+};
+struct Inventory : Slots<24> {                                    // cSPPlayerInventory
+    virtual Item* GetItem(int index);                             // +0x60
+    virtual int FindItem(int kind, const CommodityKey* key);      // +0x64
+    virtual void Slot68(); virtual void Slot6C(); virtual void Slot70(); virtual void Slot74(); virtual void Slot78(); virtual void Slot7C();
+    virtual void AddItem(Item* item, int a, int b);               // +0x80
+    virtual void Slot84(); virtual void Slot88();
+    virtual int GetFreeSlots();                                   // +0x8c
+};
+struct Artifact {                                                 // 0x2c bytes, an object lying on a planet
+    uint32_t mInstance;
+    uint32_t mPad04[3];
+    uint16_t mCount;                                              // +0x10
+    uint8_t  mKind;                                               // +0x12: 4 is a commodity
+    uint8_t  mPad13[0x28 - 0x13];
+    uint8_t  mFlags;                                              // +0x28
+    uint8_t  mPad29[3];
+};
+struct Artifacts {
+    Artifact* mpBegin;
+    Artifact* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Record { uint8_t mPad000[0x134]; Artifacts mArtifacts; };  // SP::cPlanetRecord
+struct Planet { uint8_t mPad000[0x13c]; Record* mpRecord; };      // SP::cPlanet
+struct Commodities {
+    CommodityKey* mpBegin;
+    CommodityKey* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline const CommodityKey& operator[](int index) const { return mpBegin[index]; }
+};
+__forceinline const CommodityKey& At(const Commodities& list, int index) { return list.mpBegin[index]; }
+struct Trading { uint8_t mPad00[0x20]; Commodities mCommodities; __forceinline const Commodities& GetCommodities() const { return mCommodities; } };
+struct TelemetryValue { uint32_t mPad00[7]; int mValue; };
+struct Telemetry { uint32_t mPad00[3]; TelemetryValue* mpValues; };
+}
+
 // @ 0x01000000
-void cSPSimulatorPlayerUFO_AutoAddSpiceToCargo(void* self, int param_2)
+// Picks up the spice of a planet of the player's: as much as the cargo has room for, with what else lies there.
+void cSPSimulatorPlayerUFO_s00fffdd0::AutoAddSpiceToCargo(void* where)
 {
-    char* t = (char*)self;
-    (void)t;
-    int empire = GetUniverseContext();
-    (void)empire;
-    (void)param_2;
+    using namespace SpiceCargo;
+    SpiceCargo::Planet* const planet = (SpiceCargo::Planet*)where;
+    void* const player = SP::GetPlayerEmpire();
+    Record* const record = planet->mpRecord;
+    if (player != ((CPlanet*)planet)->FUN_00c71e30() || FUN_0102adf0((Obj4c*)planet))
+        return;
+
+    SpiceCargo::Inventory* const inventory = (SpiceCargo::Inventory*)((SP::cSPSimulatorSpaceGame*)SP_SpaceGameGet())->GetPlayerInventory();
+    const CommodityKey spice = *(const CommodityKey*)((cPlanetEco*)record)->GetCommodityKey();
+    int amount = ((cPlanet_s00c8_30f0*)planet)->FUN_00c70fd0(0);
+    const int index = inventory->FindItem(4, &spice);
+    if (index != -1) {
+        Item* const item = inventory->GetItem(index);
+        const int room = ((cSpaceEconomyTuning_s0102_ff00*)SP::GetSpaceEconomyTuning())->GetMaxCargo() - item->mCount;
+        if (room <= 0 && amount > 0) {
+            SP::EventLog()->PostFeedbackEvent(0x2a84f6ca, 0x131a9f54, 0, false, 1, 0);
+            return;
+        }
+        if (amount > room)
+            amount = room;
+    } else if (inventory->GetFreeSlots() == 0) {
+        SP::EventLog()->PostFeedbackEvent(0x2a84f6ca, 0x131a9f54, 0, false, 1, 0);
+        return;
+    }
+
+    const int taken = ((cPlanet_s00c8_30f0*)planet)->FUN_00c70fd0(amount);
+    if (taken > 0) {
+        if (((SP::cSPTimer*)SP::GetMissionManager())->IsRunning())
+            FUN_01041c50((int)"SPG_FirstSpicePickup", (void*)0x338e034e, 1);
+        SP::EventLog()->PostFeedbackEvent(0xe0439cfa, 0x131a9f54, 0, false, 1, 0);
+        EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+        if (SP::EffectsManager()->CreateVisualEffect(0xbb1ceb80, 0, effect.AsPPTypeParam())) {
+            tXformMsg transform;
+            ((XformMsg*)&transform)->XformMsg::XformMsg();
+            transform.mOffset = mpPlayerUFO->mSpatial.GetPosition();
+            transform.mFlags |= EA::Swarm::cTransform::kHasTranslation;
+            transform.mCount++;
+            rw::math::fpu::Matrix33Template<float, 0> rotation;
+            transform.mMat = *SP::Matrix3FromQuaternion(&rotation, mpPlayerUFO->mSpatial.GetOrientation());
+            transform.mFlags |= EA::Swarm::cTransform::kHasRotation;
+            transform.mCount++;
+            transform.mf10 = mpPlayerUFO->mSpatial.GetScale();
+            transform.mCount++;
+            effect->SetRigidTransform(*(const EA::Swarm::cTransform*)&transform);
+            effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+        }
+        ShowAmountEffect(true, taken);
+        ItemRef item;
+        SP::SpaceTrading()->CreateCommodityFromID((void**)&item.mpObject, (const ResourceKey&)spice, taken, 0.0f);
+        if (item.mpObject)
+            inventory->AddItem(item.mpObject, 0, 1);
+    }
+
+    const uint32_t own = ((const CommodityKey*)((cPlanetEco*)record)->GetCommodityKey())->mInstance;
+    for (int i = record->mArtifacts.size() - 1; i >= 0; --i) {
+        const Artifact& artifact = record->mArtifacts.mpBegin[i];
+        if ((artifact.mFlags & 8) && artifact.mKind == 4 && artifact.mInstance != own) {
+            const int count = ((Trading*)SP::SpaceTrading())->GetCommodities().size();
+            for (int j = 0; j < count; ++j) {
+                if (artifact.mInstance == At(((Trading*)SP::SpaceTrading())->mCommodities, j).mInstance) {
+                    ((SP::cSPSpaceTrading_s0103_eff0*)SP::SpaceTrading())->AddCommodityToInventory((const ResourceKey*)&CommodityKey(artifact.mInstance), artifact.mCount);
+                    RemoveArtifact_00c71160((PlanetData*)record, (const uint32_t*)&CommodityKey(artifact.mInstance), artifact.mCount);
+                }
+            }
+        }
+    }
+    SP::cTelemetryItem* const telemetry = (SP::cTelemetryItem*)((SP::cSPSimulatorSpaceGame*)SP_SpaceGameGet())->f5180(0x10);
+    telemetry->SetDataSize(8);
+    ((Telemetry*)telemetry)->mpValues->mValue = taken;
 }
 
 // @ 0x01000520

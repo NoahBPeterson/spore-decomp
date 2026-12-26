@@ -364,7 +364,8 @@ void __fastcall FUN_00ffc230(SP::cSPSimulatorPlayerUFO_s00ff_c230* p);
 struct tHost_s00ff_c2d0 { int FUN_00ffc2d0(); };
 struct cUFOSimulator_s00ff_c320 { void* GetPlayerShip(); };
 extern "C" int __fastcall FUN_00ffc5b0(void* p) throw(...);
-class cSPSimulatorPlayerUFO_s00ff_d220 { public: void FUN_00ffd710(int nUid, void* pObj); float CalculateMaxHealth(); float CalculateMaxEnergy(); };
+namespace SP { class cPlanet; }
+class cSPSimulatorPlayerUFO_s00ff_d220 { public: void FlyToPlanet(SP::cPlanet* pPlanet); void FUN_00ffd710(int nUid, void* pObj); float CalculateMaxHealth(); float CalculateMaxEnergy(); };
 class CReg_s01001700 { public: void FUN_01001700(unsigned int key, unsigned char flag); void FUN_010019a0(); };
 class PlayerUFO { public: void* AddPosseMember(int, char); };
 class SimUniverse { public: void AdjustAwareness(unsigned int empireID, enum eAwarenessAdjustment adjustment); };
@@ -660,7 +661,7 @@ void* __cdecl FUN_00c74730(void*, void*);            // 0x00c74730
 void* __cdecl FUN_00c7ed00(void*, void*);            // 0x00c7ed00
 int* __cdecl FUN_00ac0d80(int*, int*, int*);        // eastl::find
 extern "C" void* __cdecl OnlineSystem(int, void*) throw(...);              // 0x0067de90
-void* __cdecl FUN_00b67740(void*);                   // 0x00b67740
+extern "C" void* __cdecl FUN_00b67740(void*);                   // 0x00b67740
 extern "C" void* __cdecl FUN_00b18720(void*);                   // interface_cast turret
 void* __cdecl FUN_00c8b770();                        // cStar::GetSolarSystem
 void  __cdecl FUN_0106ab20(int);                     // 0x0106ab20
@@ -3435,47 +3436,189 @@ bool f53a0()
     return found;
 }
 
-// @ 0x010053c0
-bool SimGame::f53c0(int msg, int* p)
-{
-    void* pSource = ((void*(__thiscall*)(void*))VTP(p)[0x10 / 4])(p);
-    void* pChild = ((void*(__thiscall*)(void*, int))VTP(pSource)[0x1c / 4])(pSource, 0);
-    void* pHandler;
-    if ((*(u8*)((char*)pChild + 0x10) & 0x30) != 0) {
-        pChild = *(void**)pChild;
-        pHandler = pChild ? ((void*(__thiscall*)(void*, u32))VTP(pChild)[0x0c / 4])(pChild, 0x17f243b) : 0;
-    } else {
-        pHandler = (*(u16*)((char*)pChild + 0x12) == 0) ? 0
-                  : ((void*(__thiscall*)(void*, u32))VTP(pChild)[0x0c / 4])(pChild, 0x17f243b);
+namespace Ns00ae9490 { struct AutoRef { AutoRef* Reset(); }; }   // 0x00ae9790
+struct CStub { void* FUN_00befee0(float*, int); };               // 0x00befee0
+namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 { void SetPlanetDestination(float*, unsigned char, unsigned char, unsigned char, unsigned char); }; }   // 0x00ffc350
+// What the space game asks of the objects a click or a menu message is about.
+namespace SpaceInput {
+struct Position {
+    float x, y, z;
+    __forceinline Position() {}
+    __forceinline Position(const Position& p) : x(p.x), y(p.y), z(p.z) {}
+};
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct Unknown : Slots<3> { virtual void* AsInterface(uint32_t id); };    // +0x0c
+struct Value {                                                    // EA::Variant
+    void*    mpData;
+    uint32_t mPad04[3];
+    uint8_t  mFlags;
+    uint8_t  mPad11;
+    uint16_t mType;
+    __forceinline void* GetPointer()
+    {
+        if (mFlags & 0x30)
+            return mpData;
+        if (mType == 0)
+            return 0;
+        return this;
     }
-    void* tm = SP::GameTimeManager();
-    if (*(u8*)((char*)tm + 0x48) & 1) return true;
-    ((void(__thiscall*)(void*, int))VTP(pSource)[0x1c / 4])(pSource, 1);
-    ((SP::cAppModeEditorBase*)E(*(void**)(raw + 0x40)))->GetPhysicsWorld();
+};
+struct Arguments : Slots<7> { virtual Value* GetArgument(int index); };   // +0x1c
+struct SpaceMessage : Slots<4> { virtual Arguments* GetArguments(); };  // +0x10
+struct Clock { char mPad00[0x48]; uint32_t mPauseFlags; __forceinline bool IsPaused() const { return (mPauseFlags & 1) != 0; } };
+struct SpaceStar { char mPad00[0x48]; uint32_t mID; const Position& GetCities(); __forceinline int Get() { return ((::C_00801920*)this)->Get(); } };   // 0x005c65e0
+struct PlanetRecord;
+struct SpacePlanet : Slots<11> {
+    virtual const Position& GetPosition();                        // +0x2c
+    char          mPad04[0x13c - 4];
+    PlanetRecord* mpRecord;                                       // +0x13c
+};
+struct ActivePlanet : Slots<48> { virtual void Release(); };      // +0xc0
+struct PlanetRef {                                                // EA::AutoRefCount<SP::cPlanet>
+    SpacePlanet* mpObject;
+    __forceinline PlanetRef() : mpObject(0) {}
+    __forceinline ~PlanetRef() { if (mpObject) ((ActivePlanet*)mpObject)->Release(); }
+    __forceinline PlanetRef* Reset() { return (PlanetRef*)((Ns00ae9490::AutoRef*)this)->Reset(); }
+    __forceinline SpacePlanet* operator->() const { return mpObject; }
+};
+struct SpaceCity { char mPad000[0x120]; SpacePlanet mSpatial; };
+struct Civilization {
+    __forceinline int Count() const { return ((const ::S_00bf01e0*)this)->Count(); }
+    __forceinline SpaceCity* FindCity(const Position& position) { return (SpaceCity*)((::CStub*)this)->FUN_00befee0((float*)&position, 0); }
+};
+struct SpaceView : Slots<14> { virtual Position GetGroundPosition(int kind, Position position); };         // +0x38
+struct SolarSystemCamera { char mPad00[0xb4]; float mZoom; char mPadb8[0xd7 - 0xb8]; bool mZooming; };
+struct CameraManager : Slots<14> { virtual void* GetActiveController(); };   // +0x38
+struct Application : Slots<20> { virtual CameraManager* GetCameraManager(); };   // +0x50
+struct ClickedUFO { char mPad000[0x508]; char mTarget[0x714 - 0x508]; int mState; };
+struct ClickedShip { char mPad000[0x518]; char mTarget[4]; };
+struct ClickedTurret { char mPad000[0x588]; char mTarget[4]; };
+struct StarMarker { char mPad00[0x34]; int mHidden; };
+struct Inventory { __forceinline int GetPhysicsWorld() { return (int)((SP::cAppModeEditorBase*)this)->GetPhysicsWorld(); } };   // the tool in use
+struct SpaceGame { char mPad00[0x40]; Inventory* mpInventory; __forceinline void FaceCameraTowards(const Position& position) { ((::SimGame*)this)->f4c80((float*)&position); } };
+__forceinline Clock* GetClock() { return (Clock*)SP::GameTimeManager(); }
+}
+extern "C" int __fastcall cEmpireFUN_00c30c60(struct cEmpire*) throw(...);   // 0x00c30c60, GetHomeStar
 
-    if (msg == 0x5417b45) {
-        if (!pHandler) return true;
-        ((void(__thiscall*)(void*, u32))VTP(pHandler)[0x0c / 4])(pHandler, 0x13f94d4);
+struct BioElemSort_010219b0; void FUN_010219b0(int, BioElemSort_010219b0*);   // 0x010219b0
+SpaceInput::SpacePlanet* AsPlanet(SpaceInput::Unknown* object);        // 0x01002df0
+SpaceInput::StarMarker* AsStarMarker(SpaceInput::Unknown* object);   // 0x010662d0
+SpaceInput::SolarSystemCamera* AsSolarSystemCamera(void* controller);   // 0x00c375b0
+
+// @ 0x010053c0
+// Answers the messages of the space game's controls: look at home, fly to a planet, or use the tool in hand on what was clicked.
+bool SimGame::f53c0(int message, int* p)
+{
+    using namespace SpaceInput;
+    SpaceGame* const self = (SpaceGame*)this;
+    Arguments* const arguments = ((SpaceInput::SpaceMessage*)p)->GetArguments();
+    Unknown* const clicked = (Unknown*)arguments->GetArgument(0)->GetPointer();
+    Unknown* const object = clicked ? (Unknown*)clicked->AsInterface(0x17f243b) : 0;
+    const uint32_t pauseFlags = GetClock()->mPauseFlags;
+    if (pauseFlags & 1)
         return true;
-    } else if (msg == 0x4dd13d1) {
-        void* t = FUN_00b18720(pHandler);
-        if (!t) return true;
-        FUN_00ffbe50();
-        return true;
-    } else if (msg == 0x22d38ee) {
-        void* planet = (void*)FUN_00ffbe50();
-        if (planet) { }
-        return true;
-    } else if (msg == 0x2e81d88) {
-        return true;
-    } else if (msg == 0x3056566) {
-        return true;
-    } else if (msg == 0x589c84b) {
-        return true;
-    } else if (msg == 0x54a7806) {
-        return true;
-    } else if (msg == 0x57df7e0) {
-        return true;
+    arguments->GetArgument(1);
+    const int tool = self->mpInventory->GetPhysicsWorld();
+
+    switch ((uint32_t)message) {
+    case 0x2e81d88:
+        switch (GetUniverseContext()) {
+        case 2: {
+            SpaceStar* const home = (SpaceStar*)cEmpireFUN_00c30c60((::cEmpire*)SP::GetPlayerEmpire());
+            SpaceStar* const star = (SpaceStar*)SP::GetActiveStarID();
+            if (home && star->mID != (uint32_t)home)
+                self->FaceCameraTowards(home->GetCities());
+            break;
+        }
+        case 1: {
+            ::cEmpire* const empire = (::cEmpire*)SP::GetPlayerEmpire();
+            const uint32_t homeStar = (uint32_t)cEmpireFUN_00c30c60(empire);
+            PlanetRecord* const homePlanet = (PlanetRecord*)cEmpireGetHomePlanet(empire);
+            SpaceStar* const star = (SpaceStar*)SP::GetActiveStarID();
+            SpaceInput::SpacePlanet* const planet = (SpaceInput::SpacePlanet*)SP::GetActivePlanet();
+            if (homePlanet && star->mID == homeStar && planet->mpRecord != homePlanet) {
+                PlanetRef target;
+                ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)homePlanet, (n00bb59b0::cPlanet**)target.Reset());
+                self->FaceCameraTowards(target->GetPosition());
+            } else {
+                self->FaceCameraTowards(*(const Position*)&g_16dc100);
+            }
+            break;
+        }
+        case 0:
+            if (!GetClock()->IsPaused()) {
+                Civilization* const civilization = (Civilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
+                if (civilization && civilization->Count() > 0) {
+                    const Position ground = ((SpaceView*)SP::GameViewManager())->GetGroundPosition(0, *(const Position*)&g_16dc100);
+                    SpaceCity* const city = civilization->FindCity(ground);
+                    if (city)
+                        ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)GetUFOSimulator())->SetPlanetDestination((float*)&city->mSpatial.GetPosition(), false, true, false, false);
+                }
+            }
+            break;
+        }
+        break;
+    case 0x22d38ee: {
+        SpaceInput::SpacePlanet* const planet = AsPlanet(object);
+        if (planet && SP::GetActivePlanet() != planet) {
+            if (self->mpInventory)
+                FUN_00ff3e80((cSpaceInventory*)self->mpInventory);
+            ((cSPSimulatorPlayerUFO_s00ff_d220*)GetUFOSimulator())->FlyToPlanet((SP::cPlanet*)planet);
+            PlanetRecord* const record = planet->mpRecord;
+            FUN_010219b0((int)FUN_01021240(), (BioElemSort_010219b0*)record);
+        }
+        break;
+    }
+    case 0x3056566:
+        if (GetUniverseContext() == 0) {
+            ClickedUFO* const ufo = (ClickedUFO*)FUN_00b67740(object);
+            if (ufo && ufo->mState != 0 && ufo->mState != 3)
+                ((cSPSimulatorPlayerUFO_s00ff_d220*)GetUFOSimulator())->FUN_00ffd710(tool, ufo->mTarget);
+        }
+        break;
+    case 0x4dd13d1: {
+        ClickedTurret* const turret = (ClickedTurret*)FUN_00b18720(object);
+        if (turret)
+            ((cSPSimulatorPlayerUFO_s00ff_d220*)GetUFOSimulator())->FUN_00ffd710(tool, turret->mTarget);
+        break;
+    }
+    case 0x5417b45:
+        if (object)
+            object->AsInterface(0x13f94d4);
+        break;
+    case 0x589c84b: {
+        StarMarker* const marker = AsStarMarker(object);
+        if (marker && marker->mHidden == 0) {
+            const int kind = ((SpaceStar*)FUN_01021240())->Get();
+            if (kind == 2) {
+                if (!f53a0())
+                    break;
+            } else if (kind != 1) {
+                break;
+            }
+            SolarSystemCamera* const camera = AsSolarSystemCamera(((Application*)SP::App())->GetCameraManager()->GetActiveController());
+            if (camera) {
+                camera->mZooming = true;
+                camera->mZoom = FUN_01017030(1);
+            }
+        }
+        break;
+    }
+    case 0x57df7e0:
+        if (object) {
+            ClickedShip* const ship = (ClickedShip*)object->AsInterface(0x244d3c0);
+            if (ship)
+                ((cSPSimulatorPlayerUFO_s00ff_d220*)GetUFOSimulator())->FUN_00ffd710(tool, ship->mTarget);
+        }
+        break;
+    case 0x54a7806:
+        if (object) {
+            ClickedUFO* const ufo = (ClickedUFO*)object->AsInterface(0x137e8e0);
+            if (ufo)
+                ((cSPSimulatorPlayerUFO_s00ff_d220*)GetUFOSimulator())->FUN_00ffd710(tool, ufo->mTarget);
+        }
+        break;
     }
     return true;
 }
