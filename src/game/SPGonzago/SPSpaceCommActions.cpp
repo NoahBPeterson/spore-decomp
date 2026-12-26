@@ -768,57 +768,58 @@ extern "C" __declspec(noinline) void CollectSpice(void* pPlanet, cMissionData* p
 }
 namespace SP { void* GetActivePlanet(); }
 
+struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };
+
 // @ 0x0102cae0
 void GiveGift(void* pPlanet, uint32_t nGiftType)
 {
-    int nCost;
-    uint32_t nReward;
-    if (nGiftType == 0) {
-        void* pTuning = GetSpaceRelationshipTuning();
-        nCost = *(int*)((uint8_t*)pTuning + 0x78);
-        pTuning = GetSpaceRelationshipTuning();
-        nReward = *(uint32_t*)((uint8_t*)pTuning + 0x84);
-    } else if (nGiftType == 1) {
-        void* pTuning = GetSpaceRelationshipTuning();
-        nCost = *(int*)((uint8_t*)pTuning + 0x7c);
-        pTuning = GetSpaceRelationshipTuning();
-        nReward = *(uint32_t*)((uint8_t*)pTuning + 0x88);
-    } else {
-        if (nGiftType != 2)
-            return;
-        void* pTuning = GetSpaceRelationshipTuning();
-        nCost = *(int*)((uint8_t*)pTuning + 0x80);
-        pTuning = GetSpaceRelationshipTuning();
-        nReward = *(uint32_t*)((uint8_t*)pTuning + 0x8c);
+    struct GiftTuning {
+        char pad00[0x78];
+        int cost[3];
+        float reward[3];
+    };
+    int cost;
+    float reward;
+    switch (nGiftType) {
+    case 0:
+        cost = ((GiftTuning*)GetSpaceRelationshipTuning())->cost[0];
+        reward = ((GiftTuning*)GetSpaceRelationshipTuning())->reward[0];
+        break;
+    case 1:
+        cost = ((GiftTuning*)GetSpaceRelationshipTuning())->cost[1];
+        reward = ((GiftTuning*)GetSpaceRelationshipTuning())->reward[1];
+        break;
+    case 2:
+        cost = ((GiftTuning*)GetSpaceRelationshipTuning())->cost[2];
+        reward = ((GiftTuning*)GetSpaceRelationshipTuning())->reward[2];
+        break;
+    default:
+        return;
     }
 
-    void* pEmpire = SP::GetPlayerEmpire();
-    if (pEmpire == nullptr)
+    PlayerObj* player = (PlayerObj*)SP::GetPlayerEmpire();
+    if (!player || ((cEmpire_s00c3_0cb0*)player)->FUN_00c30cb0() < cost)
         return;
-    if (GetLanguageOwner(0) < nCost)
-        return;
+    ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0x77893b39, 1);
+    ((PaintSystemHost*)player)->m_c31a00(-cost);
 
-    (void)TestAchievement(0x77893b39, 1);
-    AutoTestAchievement(nullptr, 0x77893b39, 1);
-    AddAchievementScore(-nCost);
-    CheckMissionAllowed(nullptr, nullptr);
-
-    int nBefore = GetRelationshipValue(pPlanet, *(void**)((uint8_t*)pEmpire + 0x84));
-    ApplyRelationshipChange(pPlanet, *(uint32_t*)((uint8_t*)pEmpire + 0x84), 0x526e51f);
-    (void)nReward;
-    int nAfter = GetRelationshipValue(pPlanet, *(void**)((uint8_t*)pEmpire + 0x84));
-    uint32_t nResult;
-    if ((float)nBefore == (float)nAfter) {
-        SP::GetActivePlanet();
-        nResult = 0x661d5b89;
+    SP::cRelationshipManager* manager = SP::RelationshipManager();
+    unsigned int empireId = (unsigned int)pPlanet;
+    const unsigned int initialId = player->empire_id;
+    const float before = ((RelBook*)manager)->GetRel(empireId, initialId, 0);
+    const unsigned int id = player->empire_id;
+    manager->RecordEvent(empireId, id, SP::kRESpaceGiveGift, reward);
+    const unsigned int updatedId = player->empire_id;
+    const float after = ((RelBook*)manager)->GetRel(empireId, updatedId, 0);
+    if (before == after) {
+        PaintSystemHost* emp = ((HostPlanet*)SP::GetActivePlanet())->emp;
+        ((SpaceTool*)SP::GetCommManager())->FUN_00aeb720(empireId, (int)((::cStarRecordRef_s00ce_6950*)emp)->GetCommContext(), 0xc8fbf7d7,
+                                                        0x661d5b89, 0, 0);
     } else {
-        SP::GetActivePlanet();
-        nResult = 0x8efa19dc;
+        PaintSystemHost* emp = ((HostPlanet*)SP::GetActivePlanet())->emp;
+        ((SpaceTool*)SP::GetCommManager())->FUN_00aeb720(empireId, (int)((::cStarRecordRef_s00ce_6950*)emp)->GetCommContext(), 0xc8fbf7d7,
+                                                        0x8efa19dc, 0, 0);
     }
-
-    void* pLookup = MissionResultLookup((void*)0xc8fbf7d7, (void*)(intptr_t)nResult);
-    SetMissionResult(pPlanet, pLookup);
-    CompleteMissionStep(pPlanet, pLookup, 0xc8fbf7d7, nResult);
 }
 
 // @ 0x0102cc30

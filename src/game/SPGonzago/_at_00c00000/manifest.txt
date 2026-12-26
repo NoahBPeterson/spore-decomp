@@ -43,3 +43,4 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?GetBaseMaxHitPoints@CreatureBase@@QAEMXZ  00c04010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?OnJumpLand@CreatureBase_s00c0_45a0@@QAEXXZ  00c04b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?func74h@CB@@QAEXABULookAtTarget@@@Z  00c053b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?func5bf0@CB@@QAEMXZ  00c05bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

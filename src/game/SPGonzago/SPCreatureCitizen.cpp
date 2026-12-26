@@ -930,7 +930,7 @@ public:
 class cAgentOrderManager {
 public:
     __forceinline void* FUN_00bca2c0();                   // 0x00bca2c0
-    u8 mPad_04[4];
+    u8 mPad_00[8];
     cOrderPlay mPlay_08;                    // +0x08
     public: void DeactivateSlot(int);  // 0x00bca040
     cAgentOrder *FirstPending();  // 0x00bca2c0
@@ -960,6 +960,7 @@ public:
     }
     cVTable* mpTable;                       // +0x00
 };
+#pragma pack(push, 1)
 class cOrder {
 public:
     u32 mType_00;                           // +0x00
@@ -967,9 +968,10 @@ public:
     i32_s00c2_5a50 mn_28;                              // +0x28  (pending / active flag)
     u8  mPad_2c[0x38 - 0x2c];
     u8  mb_38;                              // +0x38
-    u8  mPad_39[0x4b - 0x39];
+    u8  mVariant[0x4b - 0x39];
     u16 mw_4b;                              // +0x4b  (order sub-type)
 };
+#pragma pack(pop)
 class cOrderData {
 public:
     cOrderData();                                       // 0x00bca470
@@ -3685,51 +3687,69 @@ i32_s00c2_5a50 cSPCreatureCitizen_s00c2_5a50::FUN_00c26170()
     cOrder* pOrder = (cOrder*)mpOrders_b4c->FUN_00bca2c0();
     if (pOrder == 0)
         return mnCurTool_ffc;
+    int tool = 0;
     switch (pOrder->mType_00) {
     case 1:
-        return ((SP::cSPCreatureCitizen*)this)->IsLeader() ? 0x11 : 4;
+        tool = ((SP::cSPCreatureCitizen*)this)->IsLeader() ? 0x11 : 4;
+        break;
     case 2:
-        return ((SP::cSPCreatureCitizen*)this)->IsLeader() ? 0x11 : 0x10;
-    case 4:
-        return FUN_00c26120();
-    case 5:
-        if (mnToolEffectIndex == 9)
-            return 0x12;
-        /* fall through */
+        tool = ((SP::cSPCreatureCitizen*)this)->IsLeader() ? 0x11 : 0x10;
+        break;
+    case 0x16:
+        tool = 0x11;
+        break;
+    case 0x18:
+        {
+            f32 health = ((SP::cCombatant*)((SP::cSPCreatureBase*)this)->GetTargetObject())->GetHealthPointPercent();
+            f32 threshold = ((SpaceTool_s0104_bdb0*)&g_1581208)->Get02();
+            bool healthy = health >= threshold;
+            tool = healthy ? 0x13 : 0;
+        }
+        break;
+    case 0x19:
+        tool = 0x0c;
+        break;
     case 3:
     case 6:
     case 0x1c:
-        return mnCurTool_ffc;
+        tool = mnCurTool_ffc;
+        break;
+    case 5:
+        tool = mnToolEffectIndex == 9 ? 0x12 : mnCurTool_ffc;
+        break;
     case 7:
     case 10:
     case 0xf:
         if (((SP::cSPCreatureCitizen*)this)->IsLeader())
-            return 0x11;
-        if (((cSPCreatureBase*)this)->FUN_00c22dd0() == 1)
-            return FUN_00c26120();
-        if (mnToolEffectIndex == 9)
-            return 0x12;
+            tool = 0x11;
+        else if (((cSPCreatureBase*)this)->FUN_00c22dd0() == 1)
+            tool = FUN_00c26120();
+        else if (mnToolEffectIndex == 9)
+            tool = 0x12;
         break;
-    case 0x19:
-        return 0x0c;
     case 0x1a:
         if (((SP::cSPCreatureCitizen*)this)->IsLeader())
-            return 0x11;
-        if (((cSPCreatureBase*)this)->FUN_00c22dd0() == 2)
-            return FUN_00c26120();
+            tool = 0x11;
+        else if (((cSPCreatureBase*)this)->FUN_00c22dd0() == 2)
+            tool = FUN_00c26120();
         break;
-    case 0x16:
-        return 0x11;
-    case 0x18:
-        {
-            f32 a = ((SP::cCombatant*)((SP::cSPCreatureBase*)this)->GetTargetObject())->GetHealthPointPercent();
-            f32 b = ((SpaceTool_s0104_bdb0*)&g_1581208)->Get02();
-            return (a < b) ? 0 : 0x13;
-        }
-    default:
+    case 4:
+        tool = FUN_00c26120();
+        break;
+    case 0:
+    case 8:
+    case 9:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 20:
+    case 21:
+    case 27:
+        tool = 0;
         break;
     }
-    return 0;
+    return tool;
 }
 
 static inline bool IsLeader_c26310(cSPCreatureCitizen_s00c2_5a50* who)
@@ -3799,64 +3819,81 @@ void cSPCreatureCitizen_s00c2_5a50::ForceOrdersUpdate()
         ((Stimuli*)&mpOrders_b4c->mPlay_08)->Add(0x4000, 0, DAT_0146aa40, 0);
         return;
     }
-    u32 anim = 0, flags = 0, extra = 0;
+    unsigned __int64 action;
+    u32 extra = 0;
     switch (pOrder->mType_00) {
-    case 0:  anim = 8; break;
-    case 1:  anim = 0x10; extra = DAT_0169ef30; break;
-    case 2:  anim = 0x20; break;
-    case 3:  anim = 0x40; break;
-    case 4:  anim = 0x80; break;
-    case 5:  anim = 0x100; break;
-    case 6:  anim = 0x200; break;
-    case 7:  anim = 0x400; break;
-    case 8:  anim = 0x800; break;
-    case 9:  anim = 0x2000; break;
-    case 10: anim = 0x8000; break;
-    case 0xb: anim = 0x20000; break;
-    case 0xc: anim = 0x40000; extra = DAT_0169f028; break;
-    case 0xd: anim = 0x80000; break;
-    case 0xe: anim = 0x100000; break;
-    case 0xf: anim = 0x200000; break;
+    case 0:  action = 8; break;
+    case 1:  action = 0x10; extra = DAT_0169ef30; break;
+    case 2:  action = 0x20; break;
+    case 3:  action = 0x40; break;
+    case 4:  action = 0x80; break;
+    case 0x1c: action = 0x0800000000000000ui64; break;
+    case 5:  action = 0x100; break;
+    case 6:  action = 0x200; break;
+    case 7:  action = 0x400; break;
+    case 8:  action = 0x800; break;
+    case 9:  action = 0x2000; break;
+    case 10: action = 0x8000; break;
+    case 0xb: action = 0x20000; break;
+    case 0xc: action = 0x40000; extra = DAT_0169f028; break;
+    case 0xd: action = 0x80000; break;
+    case 0xe: action = 0x100000; break;
+    case 0xf: action = 0x200000; break;
+    case 0x14: action = 0x8000000; break;
+    case 0x15: action = 0x1000; break;
+    case 0x16: action = 0x10000000; break;
+    case 0x18: action = 0x1000000; break;
+    case 0x19: action = 0x0010000000000000ui64; break;
+    case 0x1a: action = 0x10000; break;
+    case 0x1b: action = 0x4000000; break;
     case 0x10:
     case 0x11:
     case 0x12:
     case 0x13:
-    case 0x17: anim = 0; flags = 0x8000000; break;
-    case 0x14: anim = 0x8000000; break;
-    case 0x15: anim = 0x1000; break;
-    case 0x16: anim = 0x10000000; break;
-    case 0x18: anim = 0x1000000; break;
-    case 0x19: anim = 0; flags = 0x100000; break;
-    case 0x1a: anim = 0x10000; break;
-    case 0x1b: anim = 0x4000000; break;
-    case 0x1c: anim = 0; flags = 0x8000000; break;
+    case 0x17:
     default:
         return;
     }
+    u32 anim = (u32)action;
+    u32 flags = (u32)(action >> 32);
     ((CitizenCall*)this)->FUN_00c245e0((i32_s00c2_5a50)anim, (i32_s00c2_5a50)flags, DAT_0146aa40, 0, (i32_s00c2_5a50)extra, pOrder->mn_28);
-    cOrderPlay* pPlay = (cOrderPlay*)((char*)mpOrders_b4c + 8);
-    i32_s00c2_5a50 r = (i32_s00c2_5a50)(intptr_t)((Stimuli*)pPlay)->Find(anim, flags);
+    i32_s00c2_5a50 r = (i32_s00c2_5a50)(intptr_t)((Stimuli*)&mpOrders_b4c->mPlay_08)->Find((u32)action, (u32)(action >> 32));
     if (r == 0)
         return;
+    // Separate cases preserve the direct variant dispatch table.
     switch (pOrder->mw_4b) {
     case 1:
-    case 7:
-    case 10:
-        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0((char*)pOrder + 0x39);
+        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0(pOrder->mVariant);
         return;
     case 5:
-    case 8:
-    case 0xb:
-        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0((char*)pOrder + 0x39);
+        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0(pOrder->mVariant);
         return;
     case 6:
-    case 9:
-    case 0xc:
-        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0((char*)pOrder + 0x39);
+        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0(pOrder->mVariant);
         return;
-    case 0xd:
-    case 0xe:
-        *(f32*)(r + 0xc) = *(f32*)FUN_005727e0((char*)pOrder + 0x39);
+    case 7:
+        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0(pOrder->mVariant);
+        return;
+    case 8:
+        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0(pOrder->mVariant);
+        return;
+    case 9:
+        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0(pOrder->mVariant);
+        return;
+    case 10:
+        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0(pOrder->mVariant);
+        return;
+    case 11:
+        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0(pOrder->mVariant);
+        return;
+    case 12:
+        *(u32*)(r + 0xc) = *(u32*)FUN_005727b0(pOrder->mVariant);
+        return;
+    case 13:
+        *(f32*)(r + 0xc) = *(f32*)FUN_005727e0(pOrder->mVariant);
+        return;
+    case 14:
+        *(f32*)(r + 0xc) = *(f32*)FUN_005727e0(pOrder->mVariant);
         return;
     default:
         return;
