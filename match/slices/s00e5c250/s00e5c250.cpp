@@ -70,7 +70,8 @@ struct CellPlayer {
     char       pad00[0x10];
     MessageKey mKey;             // +0x10
     int        mLevel;           // +0x1c
-    char       pad20[0x74 - 0x20];
+    int        f20, f24, f28;
+    char       pad2c[0x74 - 0x2c];
     int        mTime;            // +0x74
 };
 struct CellGame {
@@ -441,11 +442,13 @@ struct CellGlobalsHandle {
 
 // @ 0x00e5c9d0
 int FUN_00e5c9d0() {
-  CellAbilityF* d = *(CellAbilityF**)((char*)gCellGame_16b3c04 + 0x5190);
-  int b = d->f28 - d->f20;
+  CellGame* game = Game();
   _ReadWriteBarrier();
-  int a = d->f24 + d->f20;
-  b += d->f1c;
+  const CellPlayer* player = game->mpPlayer;
+  int b = player->f28 - player->f20;
+  _ReadWriteBarrier();
+  int a = player->f24 + player->f20;
+  b += player->mLevel;
   float v = FUN_00e511e0(a, b);
   CellGlobalsHandle handle;
   CellSpeedLimits* limits = (CellSpeedLimits*)FUN_00e4ce40(&handle);
