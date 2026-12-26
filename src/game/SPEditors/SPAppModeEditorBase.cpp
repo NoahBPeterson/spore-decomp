@@ -15677,9 +15677,159 @@ void cBoolVec::EraseAll()
 void FUN_005810d0()
 {}
 
+extern "C" void* DefaultColor() throw(...);                      // 0x006bb610
+extern "C" void* GraphicsSystem_0067dda0() throw(...);           // 0x0067dda0
+struct BitmapSrc;
+bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const unsigned* order, unsigned nFrames, float delay, bool padEnd, bool sendMsg);   // 0x007c3410
+// The editor's export of an animated picture: what it asks of the graphics system.
+namespace PictureExport {
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct Target {                                                   // SP::cRenderTargetRectID
+    int mTexture;
+    int mRect;
+    __forceinline Target() : mTexture(-1), mRect(-1) {}
+};
+struct Value {                                                    // EA::Variant
+    void*    mpData;
+    uint32_t mPad04[3];
+    uint8_t  mFlags;
+    uint8_t  mPad11;
+    uint16_t mType;                                               // 0x10: four floats, 0x34: a color
+    __forceinline void* GetPointer() const { return (mFlags & 0x30) ? mpData : mType != 0 ? (void*)this : 0; }
+};
+struct Settings : Slots<10> { virtual const Value* GetValue(unsigned id); };      // +0x28
+struct Graphics : Slots<48> {                                     // SP::cIGraphicsSystem
+    virtual void GetPictureTarget(Target& target);                // +0xc0
+    virtual void SlotC4(); virtual void SlotC8(); virtual void SlotCC(); virtual void SlotD0(); virtual void SlotD4(); virtual void SlotD8(); virtual void SlotDC(); virtual void SlotE0();
+    virtual void GetSceneTarget(Target& target);                  // +0xe4
+};
+struct Targets : Slots<6> {                                       // SP::cIRTTManager
+    virtual BitmapSrc* GetRaster(int texture, int rect);          // +0x18
+    virtual void Slot1C(); virtual void Slot20();
+    virtual void GetRect(int texture, int rect, unsigned* left, unsigned* top, unsigned* width, unsigned* height);   // +0x24
+};
+struct Thumbnails : Slots<21> { virtual void Shrink(SP::cViewer* viewer, const Target* from, const Target* to, int a, float b); };   // +0x54
+struct Path {                                                     // eastl::string
+    const char* mpBegin;
+    const char* mpEnd;
+    const char* mpCapacity;
+    int         mAllocator;
+    __forceinline Path() : mpBegin((const char*)gEmptyString16), mpEnd((const char*)gEmptyString16), mpCapacity((const char*)gEmptyString16 + 1) {}
+    __forceinline ~Path()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[]((void*)mpBegin);
+    }
+};
+struct Editor {                                                   // SP::cAppModeEditorBase
+    char                    mPad000[0x84];
+    IModelWorld_s0058_16f0* mpModelWorld;                         // +0x084
+    char                    mPad088[0x360 - 0x88];
+    PaletteCat*             mpPaintPalette;                       // +0x360
+    char                    mPad364[0x3d8 - 0x364];
+    SP::cViewer*            mpPictureViewer;                      // +0x3d8
+    char                    mPad3dc[4];
+    bool                    mbExporting;                          // +0x3e0
+    bool                    mbDrawing;                            // +0x3e1
+    unsigned                mFrame;                               // +0x3e4
+};
+__forceinline const cSPColorRGBA* ColorOf(const Value* value)
+{
+    const uint16_t type = value->mType;
+    if (type == 0x34 || type == 0x10) {
+        const void* data;
+        if (value->mFlags & 0x30)
+            data = value->mpData;
+        else
+            data = type != 0 ? (const void*)value : 0;
+        return (const cSPColorRGBA*)data;
+    }
+    return (const cSPColorRGBA*)DefaultColor();
+}
+__forceinline const cSPColorRGBA& GetColor(unsigned id) { return *ColorOf(((Settings*)SP::sAppProperties)->GetValue(id)); }
+}
+
 // @ 0x005812b0
-void FUN_005812b0()
-{}
+// Draws one frame of the animated picture into its square of the big picture, and writes the file after the last one.
+void EditorBaseMain::DrawLayerGif(int a0, int layer, DrawCtx* ctx, int a3)
+{
+    using namespace PictureExport;
+    Editor* const self = (Editor*)this;
+    const unsigned columns = SP::sAppProperties->GetIntProperty(0x5893ee8);
+    const unsigned frames = columns * columns;
+    const unsigned size = SP::sAppProperties->GetIntProperty(0x5893ed4);
+    self->mbDrawing = true;
+    const cSPColorRGBA color = GetColor(0x5d2c54b);
+
+    if (SP::sAppProperties->BoolProp(0x5d2c51b)) {
+        Target scene;
+        ((Graphics*)SP::GraphicsSystem())->GetSceneTarget(scene);
+        self->mpPictureViewer->SetRenderTarget((const SP::cRenderTargetRectID&)scene, true);
+        self->mpPictureViewer->SetClearColor(color);
+        self->mpPictureViewer->Clear(7);
+        DrawCtx context;
+        context.viewer = (cViewer_s0058_16f0*)self->mpPictureViewer;
+        context.a = ctx->a;
+        context.b = ctx->b;
+        context.c = ctx->c;
+        self->mpModelWorld->GetLayerDraw()->Draw(5, layer, &context, a3);
+        if (self->mpPaintPalette) {
+            PaletteSub* const palette = self->mpPaintPalette->sub;
+            if (palette)
+                palette->Draw(a0, layer, &context, a3);
+        }
+
+        Target picture;
+        ((Graphics*)SP::GraphicsSystem())->GetPictureTarget(picture);
+        self->mpPictureViewer->SetRenderTarget((const SP::cRenderTargetRectID&)picture, true);
+        unsigned left, top, width, height;
+        ((Targets*)GraphicsSystem_0067dda0())->GetRect(picture.mTexture, picture.mRect, &left, &top, &width, &height);
+        left = self->mFrame % columns * size;
+        top = self->mFrame / columns * size;
+        width = size;
+        height = size;
+        self->mpPictureViewer->SetViewport(left, top, width, height);
+        self->mpPictureViewer->SetClearColor(color);
+        self->mpPictureViewer->Clear(7);
+        ((Thumbnails*)SP::ThumbnailManager())->Shrink(self->mpPictureViewer, &scene, &picture, a3, 0.0f);
+    } else {
+        Target picture;
+        ((Graphics*)SP::GraphicsSystem())->GetPictureTarget(picture);
+        self->mpPictureViewer->SetRenderTarget((const SP::cRenderTargetRectID&)picture, true);
+        unsigned left, top, width, height;
+        ((Targets*)GraphicsSystem_0067dda0())->GetRect(picture.mTexture, picture.mRect, &left, &top, &width, &height);
+        left = self->mFrame % columns * size;
+        top = self->mFrame / columns * size;
+        width = size;
+        height = size;
+        self->mpPictureViewer->SetViewport(left, top, width, height);
+        self->mpPictureViewer->SetClearColor(color);
+        self->mpPictureViewer->Clear(7);
+        DrawCtx context;
+        context.viewer = (cViewer_s0058_16f0*)self->mpPictureViewer;
+        context.a = ctx->a;
+        context.b = ctx->b;
+        context.c = ctx->c;
+        self->mpModelWorld->GetLayerDraw()->Draw(5, layer, &context, a3);
+        if (self->mpPaintPalette) {
+            PaletteSub* const palette = self->mpPaintPalette->sub;
+            if (palette)
+                palette->Draw(a0, layer, &context, a3);
+        }
+    }
+
+    if (self->mFrame == frames) {
+        Target picture;
+        ((Graphics*)SP::GraphicsSystem())->GetPictureTarget(picture);
+        Path path;
+        ((SP::cAppModeEditorBase_s0058_5d40*)self)->CaptureGIF((SP::EmptyStr_s0058_5d40*)&path);
+        WriteAnimatedCSAGIF(((Targets*)GraphicsSystem_0067dda0())->GetRaster(picture.mTexture, picture.mRect), size, path.mpBegin, 0, frames, 0.0f, false, true);
+        self->mFrame = 0;
+        self->mbExporting = false;
+        self->mbDrawing = false;
+    }
+}
 
 namespace n5820a0 {
 struct cBlock { };                    // 0x0043a830
