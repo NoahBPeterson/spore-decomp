@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 006e5870 359 schedule: Float3 vector fill-insert complete (EASTL DoInsertValues) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2; retail computes the spare count `(e-b)/12` once and compares `ebx` against it, ours multiplies inside the copy-helper calls. c2force: `reg p edi` / `reg q edi` and the `spill need/pos` lines are refused, forced size 456 vs 448 -> FAIL.
-006e5d50  523  ShaderState::Read complete (shader blob reader); EH frame and local slot layout differ
 006e6100  868  SP::cDirectShader::Write; complete, size 725 vs 996. 16-slot name-table serialization: per slot writes index byte, two length-prefixed name strings (via scratch char vector), then two 0
 0070e4e0 123 graphics resource rebuild; vector/call shape differs; equiv WEAK (712 valid, 18.2% cov)
 00711220 69 vector::resize(uint32_t); inlined resize(n,value_type()) call shape and slot order not reproduced

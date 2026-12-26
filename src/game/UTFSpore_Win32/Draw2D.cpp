@@ -2336,6 +2336,32 @@ void Draw2D_s0095_3430::FillGradH(const Rect& r, uint32_t color0, uint32_t color
 }
 }}  // namespace EA::UTFWin
 
+namespace EA { namespace UTFWin {
+template <typename Vec, typename Elem>
+static __forceinline void PushBack20(Vec& vec, const Elem& value)
+{
+  if (vec.mpEnd < vec.mpCapacity)
+    ::new (vec.mpEnd++) Elem(value);
+  else
+    ((Vertex2DVector*)&vec)->DoInsertValue((Drawing::Vertex2D_s0095_4a00*)vec.mpEnd, *(const Drawing::Vertex2D_s0095_4a00*)&value);
+}
+
+template <typename Builder, typename Part, typename Img>
+static __forceinline void BeginPartChecked(Builder* builder, int primType, Img* pImage, Part* = 0)
+{
+  if (!builder->mParts.empty()) {
+    Part& part = builder->mParts.back();
+    if (part.mPrimType == primType && part.mpImage == pImage) return;
+  }
+  if (pImage) pImage->AddRef();
+  builder->mParts.push_back();
+  Part& part = builder->mParts.back();
+  part.mpImage = pImage;
+  part.mPrimType = primType;
+  part.mCount = 0;
+}
+}}  // namespace EA::UTFWin
+
 // @ 0x009541d0
 namespace EA { namespace UTFWin {
 void Draw2D_s0095_41d0::FillGradV(const RectT_s0095_41d0<float>& rect, uint32_t color0, uint32_t color1)
@@ -2356,14 +2382,15 @@ void Draw2D_s0095_41d0::FillGradV(const RectT_s0095_41d0<float>& rect, uint32_t 
     if (top >= bottom) return;
   }
 
-  const uint32_t c0 = ModulateARGB32(mColor, color0);
-  const uint32_t c1 = ModulateARGB32(mColor, color1);
+  color0 = ModulateARGB32(mColor, color0);
+  color1 = ModulateARGB32(mColor, color1);
 
-  mpRenderable->BeginPartInline(2, 0);
-  AddVert(Point2D_s0095_41d0(left, top), c0);
-  AddVert(Point2D_s0095_41d0(right, top), c0);
-  AddVert(Point2D_s0095_41d0(right, bottom), c1);
-  AddVert(Point2D_s0095_41d0(left, bottom), c1);
+  BeginPartChecked(mpRenderable, 2, (Image_s0095_41d0*)0, mpRenderable->mParts.mpBegin);
+  Drawing::Vertex2D_s0095_41d0 v;
+  v.x = left;  v.y = top;    v.c = color0; v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+  v.x = right; v.y = top;    v.c = color0; v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+  v.x = right; v.y = bottom; v.c = color1; v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+  v.x = left;  v.y = bottom; v.c = color1; v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
   mpRenderable->EndPart(4);
 }
 }}  // namespace EA::UTFWin
@@ -2622,6 +2649,7 @@ void Draw2D_s0095_59a0::DrawTextGlyphs(const EA::Text::GlyphDisplayEntry_s0095_5
   if (count == 0) return;
 
   mpRenderable->BeginPart(2, (Image_s0095_59a0*)g_uiImage);
+  unsigned int numVerts = 0;
 
   unsigned int color;
   if (pEntries->mpObject->v9() == 0x20)
@@ -2641,13 +2669,14 @@ void Draw2D_s0095_59a0::DrawTextGlyphs(const EA::Text::GlyphDisplayEntry_s0095_5
   span.mGlyphCount = count;
   span.mCacheGen = 0;
   pEntries->mpObject->v2();
-  mpRenderable->mTextSpans.push_back(span);
+  PushBack20(mpRenderable->mTextSpans, span);
 
   const EA::Text::GlyphDisplayEntry_s0095_59a0* pEnd = pEntries + count;
   for (const EA::Text::GlyphDisplayEntry_s0095_59a0* p = pEntries; p < pEnd; ++p) {
-    pGlyph->mGlyphId = p->mGlyphId;
-    pGlyph->mU = 0.0f;
-    pGlyph->mV = 0.0f;
+    Renderable2DTextGlyphInfo_s0095_59a0& glyph = *pGlyph++;
+    glyph.mGlyphId = p->mGlyphId;
+    glyph.mU = 0.0f;
+    glyph.mV = 0.0f;
 
     float fLeft = (float)floor(p->mfX1);
     float fTop = (float)floor(p->mfY1);
@@ -2657,12 +2686,12 @@ void Draw2D_s0095_59a0::DrawTextGlyphs(const EA::Text::GlyphDisplayEntry_s0095_5
     if (mbClip) {
       float d = mClipRect.mLeft - fLeft;
       if (0.0f < d) {
-        pGlyph->mU = d;
+        glyph.mU = d;
         fLeft = mClipRect.mLeft;
       }
       d = mClipRect.mTop - fTop;
       if (0.0f < d) {
-        pGlyph->mV = d;
+        glyph.mV = d;
         fTop = mClipRect.mTop;
       }
       if (mClipRect.mRight < fRight) fRight = mClipRect.mRight;
@@ -2674,35 +2703,15 @@ void Draw2D_s0095_59a0::DrawTextGlyphs(const EA::Text::GlyphDisplayEntry_s0095_5
     }
 
     Drawing::Vertex2D_s0095_59a0 v;
-    v.x = fLeft;
-    v.y = fTop;
-    v.c = color;
-    v.u = 0.0f;
-    v.v = 0.0f;
-    mpRenderable->mVerts.push_back(v);
+    v.x = fLeft;  v.y = fTop;    v.c = color; v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+    v.x = fRight; v.y = fTop;    v.c = color; v.u = 1.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+    v.x = fRight; v.y = fBottom; v.c = color; v.u = 1.0f; v.v = 1.0f; PushBack20(mpRenderable->mVerts, v);
+    v.x = fLeft;  v.y = fBottom; v.c = color; v.u = 0.0f; v.v = 1.0f; PushBack20(mpRenderable->mVerts, v);
 
-    v.x = fRight;
-    v.y = fTop;
-    v.u = 1.0f;
-    v.v = 0.0f;
-    mpRenderable->mVerts.push_back(v);
-
-    v.x = fRight;
-    v.y = fBottom;
-    v.u = 1.0f;
-    v.v = 1.0f;
-    mpRenderable->mVerts.push_back(v);
-
-    v.x = fLeft;
-    v.y = fBottom;
-    v.u = 0.0f;
-    v.v = 1.0f;
-    mpRenderable->mVerts.push_back(v);
-
-    ++pGlyph;
+    numVerts += 4;
   }
 
-  mpRenderable->EndPart(count * 4);
+  mpRenderable->EndPart(numVerts);
 }
 }}  // namespace EA::UTFWin
 

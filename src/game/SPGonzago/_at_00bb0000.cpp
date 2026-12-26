@@ -2557,7 +2557,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 
 // ---- globals (address in comment) -------------------------------------------
-extern "C" float  g_490000;      // 0x14661b0 490000.0
 extern "C" { u32 g_staticGuard; }   // 0x1689e98 function-local static init guard
 extern "C" { u8 g_propsLoaded; }    // 0x1689e3c star-property cache flag
 
@@ -2660,7 +2659,15 @@ struct StarVector {
     StarRef* mpCapacity;        // +0x08
     sp_vector_allocator_s00bb3750 mAllocator;   // +0x0c
 
-    void erase(StarRef* first, StarRef* last);      // 0xe25bd0
+    __declspec(noalias) void erase(StarRef* first, StarRef* last);      // 0xe25bd0
+
+    __forceinline void clear() {
+        StarRef* r = DoCopy(mpEnd, mpEnd, mpBegin);
+        for (StarRef* p = r; p < mpEnd; ++p)
+            p->~StarRef();
+        mpEnd -= (mpEnd - mpBegin);
+    }
+    __forceinline u32 size() const { return (u32)(mpEnd - mpBegin); }
 
     __forceinline ~StarVector()
     {
@@ -2866,88 +2873,78 @@ int StarMgr::FUN_00bb3a40(u32* flags) {
 cStarRecord* StarMgr::FUN_00bb3c70() {
     float minDist2 = g_90 * g_90;
 
+    cStarRecord* result = 0;
     StarVector vec;
     vec.mpBegin = 0;
     vec.mpEnd = 0;
     vec.mpCapacity = 0;
-    vec.erase(vec.mpBegin, vec.mpEnd);
-    u32 n = (u32)(vec.mpEnd - vec.mpBegin);
-
-    cStarRecord* result = 0;
     u32 attempts = 0;
+    vec.erase(vec.mpBegin, vec.mpEnd);
     bool ok;
+    Crit crit;
 
     do {
-        float x;
-        float y;
-        float dist2;
         do {
-            double rx = ::SP::sMathRandom.RandomDoubleUniform() * g_1400 - g_700;
-            if (rx >= g_700)
-                rx = g_700;
-            else if (rx < g_n700)
-                rx = g_n700;
-            x = (float)rx;
+            float x;
+            float y;
+            do {
+                float dist2;
+                do {
+                    double rx = ::SP::sMathRandom.RandomDoubleUniform() * g_1400 - g_700;
+                    if (rx >= g_700)
+                        rx = g_700;
+                    else if (rx < g_n700)
+                        rx = g_n700;
+                    x = (float)rx;
 
-            double ry = ::SP::sMathRandom.RandomDoubleUniform() * g_1400 - g_700;
-            if (ry >= g_700)
-                ry = g_700;
-            else if (ry < g_n700)
-                ry = g_n700;
-            y = (float)ry;
+                    double ry = ::SP::sMathRandom.RandomDoubleUniform() * g_1400 - g_700;
+                    if (ry >= g_700)
+                        ry = g_700;
+                    else if (ry < g_n700)
+                        ry = g_n700;
+                    y = (float)ry;
 
-            dist2 = y * y + x * x;
-        } while (dist2 < minDist2 || dist2 > g_490000);
+                    dist2 = y * y + x * x;
+                } while (dist2 < minDist2 || dist2 > 490000.0f);
 
-        ok = true;
-        u32 count = (u32)(mpCivEndF4 - mpCivBeginF0);
-        for (u32 i = 0; i < count; ++i) {
-            void* civ = mpCivBeginF0[i];
-            float dx = FUN_005c65e0(civ)->x - x;
-            float dy = FUN_005c65e0(civ)->y - y;
-            if (dx * dx + dy * dy < g_100)
-                ok = false;
-        }
-        count = (u32)(mpCivEndE0 - mpCivBeginDC);
-        for (u32 j = 0; j < count; ++j) {
-            void* civ = mpCivBeginDC[j];
-            float dx = FUN_005c65e0(civ)->x - x;
-            float dy = FUN_005c65e0(civ)->y - y;
-            if (dx * dx + dy * dy < g_100)
-                ok = false;
-        }
-        if (!ok) {
-            if (attempts++ < 1000)
-                continue;
-        }
+                ok = true;
+                u32 count = (u32)(mpCivEndF4 - mpCivBeginF0);
+                for (u32 i = 0; i < count; ++i) {
+                    void* civ = mpCivBeginF0[i];
+                    Vector3_s00bb3750* p = FUN_005c65e0(civ);
+                    float dx = p->x - x;
+                    p = FUN_005c65e0(civ);
+                    float dy = p->y - y;
+                    if (dx * dx + dy * dy < g_100)
+                        ok = false;
+                }
+                count = (u32)(mpCivEndE0 - mpCivBeginDC);
+                for (u32 j = 0; j < count; ++j) {
+                    void* civ = mpCivBeginDC[j];
+                    Vector3_s00bb3750* p = FUN_005c65e0(civ);
+                    float dx = p->x - x;
+                    p = FUN_005c65e0(civ);
+                    float dy = p->y - y;
+                    if (dx * dx + dy * dy < g_100)
+                        ok = false;
+                }
+            } while (!ok && attempts++ < 1000);
 
-        Crit crit;
-        crit.mTypes = 0x10;
-        crit.mSolar = 0x3f;
-        crit.mMisc = 0;
-        crit.mF0c = 0.0f;
-        crit.mRadius = g_10;
-        crit.mF14 = g_m1;
-        crit.mF18 = 0;
+            crit.mMisc = 0;
+            crit.mF18 = 0;
+            crit.mF14 = g_m1;
+            crit.mRadius = g_10;
+            crit.mSolar = 0x3f;
+            crit.mTypes = 0x10;
+            crit.mF0c = 0.0f;
+            vec.clear();
 
-        {
-            StarRef* r = (StarRef*)DoCopy(vec.mpEnd, vec.mpEnd, vec.mpBegin);
-            for (StarRef* p = r; p < vec.mpEnd; ++p)
-                p->~StarRef();
-            vec.mpEnd -= n;
-        }
-
-        Vector3_s00bb3750 pos;
-        pos.x = x;
-        pos.y = y;
-        pos.z = 0.0f;
-        GetStarRecords(&pos, &crit, &vec);
-
-        n = (u32)(vec.mpEnd - vec.mpBegin);
-        if (n == 0) {
-            if (attempts++ < 1000)
-                continue;
-        }
+            Vector3_s00bb3750 pos;
+            pos.x = x;
+            pos.y = y;
+            pos.z = 0.0f;
+            ((::n00bb0ca0::StarGrid*)this)->FUN_00bb1080((float*)&pos, &crit, (::n00bb0ca0::EAVec*)&vec);
+        } while (vec.size() == 0 && attempts++ < 1000);
 
         {
             StarVector vec2;
@@ -2955,38 +2952,29 @@ cStarRecord* StarMgr::FUN_00bb3c70() {
             vec2.mpEnd = 0;
             vec2.mpCapacity = 0;
 
-            for (u32 i = 0; i < n; ++i) {
+            for (u32 i = 0; i < vec.size(); ++i) {
                 cStarRecord* rec = vec.mpBegin[i].mpObject;
                 if (rec->mHandled != 0)
                     continue;
 
-                StarRef* r = (StarRef*)DoCopy(vec2.mpEnd, vec2.mpEnd, vec2.mpBegin);
-                for (StarRef* p = r; p < vec2.mpEnd; ++p)
-                    p->~StarRef();
-                vec2.mpEnd -= vec2.mpEnd - vec2.mpBegin;
-
                 crit.mTypes = 0x1fff;
                 crit.mSolar = 0x3f;
                 crit.mMisc = 0;
+                crit.mF18 = 0;
                 crit.mF0c = 0.0f;
                 crit.mRadius = g_1465e90;
                 crit.mF14 = g_1465ea8;
-                crit.mF18 = 0;
-                GetStarRecords(FUN_005c65e0(rec), &crit, &vec2);
+                vec2.clear();
 
-                if ((u32)(vec2.mpEnd - vec2.mpBegin) >= 20) {
+                ((::n00bb0ca0::StarGrid*)this)->FUN_00bb1080((float*)FUN_005c65e0(rec), &crit, (::n00bb0ca0::EAVec*)&vec2);
+
+                if (vec2.size() >= 20) {
                     result = rec;
                     break;
                 }
             }
         }
-
-        if (result == 0) {
-            if (attempts++ < 1000)
-                continue;
-        }
-        break;
-    } while (true);
+    } while (result == 0 && attempts++ < 1000);
 
     return result;
 }

@@ -5136,17 +5136,24 @@ inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b)
     return a;
 }
 // The rotation by an angle in degrees about a unit axis.
-__forceinline Quaternion RotationAbout(const RwVector3& axis, float degrees)
+struct AxisAngleQuat : public Quaternion {
+    void SetImaginary(const RwVector3& v) { x = v.x; y = v.y; z = v.z; }
+    AxisAngleQuat(const RwVector3& axis, float degrees) {
+        degrees *= 0.008726646f;
+        const RwVector3 scaled = axis * sinf(degrees);
+        RwVector3 imag;
+        imag.x = scaled.x;
+        imag.y = scaled.y;
+        imag.z = scaled.z;
+        SetImaginary(imag);
+        w = cosf(degrees);
+    }
+};
+__forceinline bool GetPropertyVector3(const EA::AutoRefCount<PropertyList>& list, uint32_t id, cSPVector3& out)
 {
-    const float halfAngle = degrees * 0.008726646f;
-    const RwVector3 v = axis * sinf(halfAngle);
-    const float c = cosf(halfAngle);
-    Quaternion q;
-    q.x = v.x;
-    q.y = v.y;
-    q.z = v.z;
-    q.w = c;
-    return q;
+    const SP::cPropertyList* pList = (const SP::cPropertyList*)list.get();
+    const bool found = SP::GetPropertyAsVector3(pList, id, &out);
+    return found;
 }
 __forceinline RwVector3 Rotate(const cSPVector3& v, const Quaternion& q)
 {
@@ -6236,14 +6243,14 @@ void cTribe_s00c9_a080::UpdateToolPositions()
     const cSPVector3 location = mSpatial.GetPosition();
     const cSPVector3 facing = mSpatial.GetFacing();
     for (int i = 0; i < 3; ++i) {
-        const cSPVector3 p = Rotate(facing, RotationAbout(Normalized(location), angle)) * 9.5f + location;
+        const cSPVector3 p = Rotate(facing, AxisAngleQuat(Normalized(location), angle)) * 9.5f + location;
         const cSPVector3 pos = pPlanet->DirectionToSurfacePosition(p);
         mHutLocations[i] = pos;
         angle += 90.0f;
     }
 
     cSPVector3 foodPosition;
-    if (SP::GetPropertyAsVector3((const SP::cPropertyList*)mpPropList.get(), 0x5777f17, &foodPosition)) {
+    if (GetPropertyVector3(mpPropList, 0x5777f17, foodPosition)) {
         foodPosition = Rotate(foodPosition, mSpatial.GetOrientation());
         foodPosition += mSpatial.GetPosition();
         mHutLocations[1] = pPlanet->DirectionToSurfacePosition(foodPosition);

@@ -1,4 +1,3 @@
 # va diff flags difftest
 01006a40 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL 5/163 inputs mismatched; vector-math reconstruction diverges (fault at 0x0059afd0)
 01006ef0 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast UNSUPPORTED 0/400 inputs valid (unresolved-import faults)
-01007430 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast UNSUPPORTED 0/400 inputs valid (unresolved-import faults)

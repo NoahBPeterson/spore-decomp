@@ -5,7 +5,6 @@
 0057af00 3825 complete; same calls/vslots/constants in the same order, size 0.98x; stack-slot layout, register allocation and block order differ
 0057ce80 1256 complete (all 317 stores, same size 2149); store order of a few members (0x19c/0x198, 0x2dc..0x2e4, rbtree zero stores) and float-constant hoisting differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0057d710 2112 complete, not byte-exact (register allocation/stack layout of the camera-plane math and ray hit; needs /O2 /MD /Gy /TP /arch:SSE /fp:fast, no /EHsc) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-0057e480 591 complete UpdateIdleAnimations; register/ordering differences (queued kept in edi, event ref in memory), no-EHsc /arch:SSE
 0057f6c0 2217 complete SaveModel; same 112 calls/vcall slots/constants in order, size 3120 vs 3119; ebx/ebp const-register swap, refcount dec spelled sub, minor scheduling, frame 0x294 vs 0x29c
 005816f0 1644 complete (cAppModeEditorBase DrawLayer); 74-call/vtable-slot sequence identical, size 2483 vs 2475, frame 0x9c = original; local slot layout and SetTint float load order differ, so a callee's uninitialized-stack read can differ (equiv FAIL 5/3286 inputs, calls identical) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00582250 2048 complete; /O2 register allocation and frame size (0xa0 vs 0xc0) differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

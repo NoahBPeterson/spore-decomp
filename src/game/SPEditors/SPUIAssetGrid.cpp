@@ -9,6 +9,7 @@
 #include "SP/cSPEditorNaming.h"
 #include "SP/cSPUIAssetComments.h"
 #include "SP/cSPUIAssetGrid.h"
+#include "EA/Point2DT.h"
 #include <intrin.h>
 #include "SP/cSPUIFeedFilter.h"
 #include "cSPUILayout.h"
@@ -551,9 +552,19 @@ template <typename T>
 struct AutoRefCount_s0065_15a0 {
     T* mpObject;
     AutoRefCount_s0065_15a0() : mpObject(0) {}
+    AutoRefCount_s0065_15a0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     AutoRefCount_s0065_15a0(const AutoRefCount_s0065_15a0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount_s0065_15a0() { if (mpObject) mpObject->Release(); }
     AutoRefCount_s0065_15a0& operator=(const AutoRefCount_s0065_15a0&);
+    AutoRefCount_s0065_15a0& operator=(T* p) {
+        if (p != mpObject) {
+            T* const old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
     void Set(T* p) {
         T* old = mpObject;
         if (p != old) {
@@ -562,6 +573,8 @@ struct AutoRefCount_s0065_15a0 {
             if (old) old->Release();
         }
     }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
 };
 struct GridEntry_s0065_15a0 {
     void* m00;                       // +0x00
@@ -637,7 +650,7 @@ struct IWindow_s0065_15a0 : IWin {
     virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
     virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4();
     virtual void vb8(); virtual void vbc(); virtual void vc0();
-    virtual Vec2* ConvertPoint(Vec2* out, Vec2 pt);   // 0xc4
+    virtual EA::Point2DT<float> ConvertPoint(EA::Point2DT<float> pt);   // 0xc4
     virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4();
     virtual void SetParentWin(IWindow_s0065_15a0* w);       // 0xd8
     virtual void SetPoint(IWindow_s0065_15a0* w);           // 0xdc
@@ -700,10 +713,13 @@ struct Stopwatch {
     int mUnits;                     // +0x14
     Stopwatch(int units, int a);                                         // @ 0x93a560
     void Start() {
-        unsigned long long t;
-        if (mMode == 1) t = __rdtsc();
-        else QueryPerformanceCounter((long long*)&t);
-        mStart = t;
+        if (mMode == 1) {
+            mStart = __rdtsc();
+        } else {
+            long long t;
+            QueryPerformanceCounter(&t);
+            mStart = t;
+        }
         mElapsed = 0;
     }
 };
@@ -3631,57 +3647,49 @@ float GridSub8::ContentHeight(float width)
 void cSPUIAssetGrid_s0065_15a0::SetupWindows(IWindow_s0065_15a0* a, IWindow_s0065_15a0* b, IWindow_s0065_15a0* c)
 {
     FUN_66bd00();
-    w1c.Set((IWin*)a);
-    w20.Set(b);
-    w24.Set(c);
+    w1c = (IWin*)a;
+    w20 = b;
+    w24 = c;
 
     void* mem = operator new[](0x108, g_allocName_13f6b3c, 0, 0, 0, 0);
-    AssetView* view = mem ? (AssetView*)new (mem) AssetView_fa20 : 0;
-    if (view) view->AddRef();
-    view->Attach((IWindow_s0065_15a0*)w1c.mpObject, 0, 0, 0);
+    EA::AutoRefCount<AssetView> view(mem ? (AssetView*)new (mem) AssetView_fa20 : 0);
+    view->Attach((IWindow_s0065_15a0*)(IWin*)w1c, 0, 0, 0);
     view->Layout(0, 0);
-    m108 = ((::cSPUIAssetView*)view)->GetHeight();
-    m104 = ((::cSPUIAssetView*)view)->GetWidth();
+    m108 = ((::cSPUIAssetView*)(AssetView*)view)->GetHeight();
+    m104 = ((::cSPUIAssetView*)(AssetView*)view)->GetWidth();
     view->Detach();
-    view->Release();
+    view = 0;
 
     void* lmem = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
-    ILayout* layout = lmem ? (ILayout*)new (lmem) cSPUILayout : 0;
-    mLayout.Set(layout);
-    unsigned int key[3];
-    key[0] = g_layoutKeyId;
-    key[1] = 0xd525562b;
-    key[2] = 0x510a95b;
-    mLayout.mpObject->Init(key, 1, 0x5b598fa);
-    mLayout.mpObject->SetParentWin((IWindow_s0065_15a0*)w1c.mpObject, 1, 0x5b598fa);
-    mLayout.mpObject->SetReloadCallback((void*)ReloadCallback, this);
-    ReloadCallback(this, mLayout.mpObject, 1);
+    mLayout = lmem ? (ILayout*)new (lmem) cSPUILayout : 0;
+    ((::cSPUILayout*)(ILayout*)mLayout)->Init(EA::ResourceMan::Key(0xd525562b, 0x510a95b, g_layoutKeyId), true, 0x5b598fa);
+    ((::cSPUILayout*)(ILayout*)mLayout)->SetParentWin((EA::UTFWin::IWindow*)(IWin*)w1c, true, 0x5b598fa);
+    ((::cSPUILayout*)(ILayout*)mLayout)->SetReloadCallback((void (__cdecl *)(void*, ::cSPUILayout*, bool))::ReloadCallback, this);
+    ::ReloadCallback((::cSPUIAssetGrid*)this, (void*)(ILayout*)mLayout, true);
 
-    if (w48.mpObject && w20.mpObject) {
+    if (w48 && w20) {
         Rect rc;
-        SPUIHelpers_GetBoundingScreenRect_00808d20(&rc, w48.mpObject, 0);
-        w48.mpObject->GetParent()->SetPoint(w48.mpObject);
-        w20.mpObject->SetParentWin(w48.mpObject);
-        Vec2 o1, o2;
-        Vec2 p2(rc.r, rc.b);
-        Vec2* r1 = w20.mpObject->ConvertPoint(&o1, Vec2(rc.l, rc.t));
-        float x1 = r1->x, y1 = r1->y;
-        Vec2* r2 = w20.mpObject->ConvertPoint(&o2, p2);
-        rc.l = x1; rc.t = y1; rc.r = r2->x; rc.b = r2->y;
-        w48.mpObject->SetArea(&rc);
+        SPUIHelpers_GetBoundingScreenRect_00808d20(&rc, w48, 0);
+        w48->GetParent()->SetPoint(w48);
+        w20->SetParentWin(w48);
+        EA::Point2DT<float> tl(rc.l, rc.t);
+        EA::Point2DT<float> br(rc.r, rc.b);
+        tl = w20->ConvertPoint(tl);
+        br = w20->ConvertPoint(br);
+        rc.l = tl.x; rc.t = tl.y; rc.r = br.x; rc.b = br.y;
+        w48->SetArea(&rc);
     }
-    if (w4c.mpObject && w24.mpObject) {
+    if (w4c && w24) {
         Rect rc;
-        SPUIHelpers_GetBoundingScreenRect_00808d20(&rc, w4c.mpObject, 0);
-        w4c.mpObject->GetParent()->SetPoint(w4c.mpObject);
-        w24.mpObject->SetParentWin(w4c.mpObject);
-        Vec2 o1, o2;
-        Vec2 p2(rc.r, rc.b);
-        Vec2* r1 = w24.mpObject->ConvertPoint(&o1, Vec2(rc.l, rc.t));
-        float x1 = r1->x, y1 = r1->y;
-        Vec2* r2 = w24.mpObject->ConvertPoint(&o2, p2);
-        rc.l = x1; rc.t = y1; rc.r = r2->x; rc.b = r2->y;
-        w4c.mpObject->SetArea(&rc);
+        SPUIHelpers_GetBoundingScreenRect_00808d20(&rc, w4c, 0);
+        w4c->GetParent()->SetPoint(w4c);
+        w24->SetParentWin(w4c);
+        EA::Point2DT<float> tl(rc.l, rc.t);
+        EA::Point2DT<float> br(rc.r, rc.b);
+        tl = w24->ConvertPoint(tl);
+        br = w24->ConvertPoint(br);
+        rc.l = tl.x; rc.t = tl.y; rc.r = br.x; rc.b = br.y;
+        w4c->SetArea(&rc);
     }
 
     mTimerA.Start();
@@ -3695,8 +3703,8 @@ void cSPUIAssetGrid_s0065_15a0::SetupWindows(IWindow_s0065_15a0* a, IWindow_s006
     mHandler.mCount = 3;
     mHandler.mX = 0;
     if (server && handler) {
-        for (unsigned int i = 0; i < 0xc; i += 4)
-            server->AddHandler(handler, *(const unsigned int*)((const char*)g_msgIds + i));
+        for (unsigned int i = 0; i < 3; ++i)
+            server->AddHandler(handler, g_msgIds[i]);
     }
 }
 

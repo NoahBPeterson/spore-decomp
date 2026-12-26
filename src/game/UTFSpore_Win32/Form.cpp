@@ -34,12 +34,15 @@ struct WideHashtable { void __thiscall DoFreeNodes(void** ppBuckets, unsigned nB
 // ---- items of slice s008fb7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class Page;
 namespace Style {
-enum Unit { Unit_Auto = 10, Unit_Pixels = 1 };
+enum Unit { Unit_Number = 0, Unit_Pixels = 1, Unit_Auto = 10 };
 }
 namespace Style {
 struct Length {
     float mValue;   // +0
     int   mUnits;   // +4
+    Length() : mValue(0.0f), mUnits(Unit_Number) {}
+    Length(float v, int u) : mValue(v), mUnits(u) {}
+    void Set(float v, int u) { mValue = v; mUnits = u; }
 };
 }
 namespace Style {
@@ -64,6 +67,8 @@ namespace Style {
     float    mfMaxLoadFactor;   // +0x00
     float    mfGrowthFactor;    // +0x04
     uint32_t mnNextResize;      // +0x08
+    PoolRehashPolicy(float fMaxLoadFactor = 1.0f, float fGrowthFactor = 2.0f)
+        : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(fGrowthFactor), mnNextResize(0) {}
     struct Result {
         unsigned char mbFlag;           // +0
         unsigned int  mnNewBucketCount; // +4
@@ -114,27 +119,33 @@ struct CounterMap {
     PoolRehashPolicy mRehashPolicy; // +0x10
     uint32_t mField1c;          // +0x1c
 
+    CounterMap() : mRehashPolicy(1.0f, 2.0f)
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (node**)eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+
     void  DoRehash(unsigned int nNewBucketCount);                                  // 0x008fbac0
     iterator find(const wchar_t* const& k);                                        // 0x008fbbf0
     InsertResult insert(const value_type& value, const wchar_t* pKey);             // 0x008fbc80
-    void mFieldsInit()
-    {
-        mRehashPolicy.mfMaxLoadFactor = 1.0f;
-        mRehashPolicy.mfGrowthFactor = 2.0f;
-        mnBucketCount = 1;
-        mnElementCount = 0;
-        mRehashPolicy.mnNextResize = 0;
-        mpBucketArray = (node**)eastl::gpEmptyBucketArray;
-    }
 };
 }
 namespace Style {
 struct Edge {                       // 0x20 bytes
-    Length mBorder;                 // +0x00
-    Length mPadding;                // +0x08
-    Length mMargin;                 // +0x10
-    uint32_t mBorderColor;          // +0x18
-    uint32_t mBorderStyle;          // +0x1c
+    Length   mMargin;               // +0x00
+    Length   mPadding;              // +0x08
+    Length   mBorder;               // +0x10
+    uint32_t mBorderStyle;          // +0x18
+    uint32_t mBorderColor;          // +0x1c
+    Edge()
+        : mMargin(0.0f, Unit_Pixels)
+        , mPadding(0.0f, Unit_Pixels)
+        , mBorder(1.0f, Unit_Pixels)
+        , mBorderStyle(0)
+        , mBorderColor(0)
+    {}
 };
 }
 namespace Style {
@@ -173,27 +184,27 @@ public:
     uint32_t    mTextTransform;         // +0x2e0
     Length      mTextIndent;            // +0x2e4
     Edge        mEdges[4];              // +0x2ec .. +0x36b
-    Length      mBoxX;                  // +0x36c
-    Length      mBoxY;                  // +0x374
-    uint32_t    mField37c;              // +0x37c
-    uint32_t    mField380;              // +0x380
-    uint32_t    mField384;              // +0x384
+    Length      mBoxWidth;              // +0x36c
+    Length      mBoxHeight;             // +0x374
+    uint32_t    mFloat;                 // +0x37c
+    uint32_t    mClearFloat;            // +0x380
+    uint32_t    mPosition;              // +0x384
     Length      mBoxOffset[4];          // +0x388 .. +0x3a7
-    uint32_t    mTableAlign;            // +0x3a8
-    uint32_t    mField3ac;              // +0x3ac
-    uint32_t    mField3b0;              // +0x3b0
-    uint32_t    mField3b4;              // +0x3b4
-    uint32_t    mField3b8;              // +0x3b8
+    uint32_t    mDisplay;               // +0x3a8
+    uint32_t    mWhitespaceMode;        // +0x3ac
+    uint32_t    mListStyleType;         // +0x3b0
+    const wchar_t* mListStyleImage;     // +0x3b4
+    uint32_t    mListStylePosition;     // +0x3b8
     CounterMap  mCounters;              // +0x3bc
     CounterMap  mCounterIncrement;      // +0x3dc
     CounterMap  mCounterReset;          // +0x3fc
     Length      mBorderSpacingH;        // +0x41c
     Length      mBorderSpacingV;        // +0x424
-    uint32_t    mField42c;              // +0x42c
+    uint32_t    mTableAlign;            // +0x42c
     FontMetrics mFontMetrics;           // +0x430
-    uint32_t    mField444;              // +0x444
-    uint32_t    mField448;              // +0x448
-    uint32_t    mField44c;              // +0x44c
+    float       mFontAscent;            // +0x444
+    float       mFontDescent;           // +0x448
+    void*       mpInlineBorder;         // +0x44c
 };
 }
 // ---- items of slice s008fb7e0 end
@@ -941,79 +952,53 @@ int StyleState::GetCounter(const wchar_t* name)
 // @ 0x008fbe00
 namespace Style {
 StyleState::StyleState(Page* pPage)
-: mpBase(0), mpPage(pPage), mbFontChanged(false), mTextStyle()
+: mpBase(0)
+, mpPage(pPage)
+, mbFontChanged(false)
+, mTextStyle()
+, mFontSize(0.0f, Unit_Auto)
+, mFgColor(0xff000000)
+, mLineHeight(0.0f, Unit_Auto)
+, mFontSmoothThresh(0.0f, Unit_Auto)
+, mpBackgroundImage(0)
+, mBackgroundRepeat(3)
+, mBackgroundAttachment(0)
+, mBackgroundPosX(0.0f, Unit_Pixels)
+, mBackgroundPosY(0.0f, Unit_Pixels)
+, mBgColor(0)
+, mColorInherited(0)
+, mWordSpacing(0.0f, Unit_Auto)
+, mLetterSpacing(0.0f, Unit_Auto)
+, mVerticalAlign(0.0f, Unit_Auto)
+, mVerticalAlignKW(0)
+, mTextTransform(0)
+, mTextIndent(0.0f, Unit_Auto)
+, mBoxWidth(0.0f, Unit_Auto)
+, mBoxHeight(0.0f, Unit_Auto)
+, mFloat(0)
+, mClearFloat(0)
+, mPosition(0)
+, mDisplay(1)
+, mWhitespaceMode(0)
+, mListStyleType(1)
+, mListStyleImage(0)
+, mListStylePosition(1)
+, mCounters()
+, mCounterIncrement()
+, mCounterReset()
+, mBorderSpacingH(0.0f, Unit_Auto)
+, mBorderSpacingV(0.0f, Unit_Auto)
+, mTableAlign(0)
+, mpInlineBorder(0)
 {
-    mFontSize.mValue = 0.0f;
-    mFontSize.mUnits = Unit_Auto;
-    mFgColor = 0xff000000;
-    mLineHeight.mValue = 0.0f;
-    mLineHeight.mUnits = Unit_Auto;
-    mFontSmoothThresh.mValue = 0.0f;
-    mFontSmoothThresh.mUnits = Unit_Auto;
-    mpBackgroundImage = 0;
-    mBackgroundRepeat = 3;
-    mBackgroundAttachment = 0;
-    mBackgroundPosX.mValue = 0.0f;
-    mBackgroundPosX.mUnits = Unit_Pixels;
-    mBackgroundPosY.mValue = 0.0f;
-    mBackgroundPosY.mUnits = Unit_Pixels;
-    mBgColor = 0;
-    mColorInherited = 0;
-    mWordSpacing.mValue = 0.0f;
-    mWordSpacing.mUnits = Unit_Auto;
-    mLetterSpacing.mValue = 0.0f;
-    mLetterSpacing.mUnits = Unit_Auto;
-    mVerticalAlign.mValue = 0.0f;
-    mVerticalAlign.mUnits = Unit_Auto;
-    mVerticalAlignKW = 0;
-    mTextTransform = 0;
-    mTextIndent.mValue = 0.0f;
-    mTextIndent.mUnits = Unit_Auto;
-    mBoxX.mValue = 0.0f;
-    mBoxX.mUnits = Unit_Auto;
-    mBoxY.mValue = 0.0f;
-    mBoxY.mUnits = Unit_Auto;
-    mField37c = 0;
-    mField380 = 0;
-    mField384 = 0;
-    mTableAlign = 1;
-    mField3ac = 0;
-    mField3b0 = 1;
-    mField3b4 = 0;
-    mField3b8 = 1;
-    mCounters.mFieldsInit();
-    mCounterIncrement.mFieldsInit();
-    mCounterReset.mFieldsInit();
-    mBorderSpacingH.mValue = 0.0f;
-    mBorderSpacingH.mUnits = Unit_Auto;
-    mBorderSpacingV.mValue = 0.0f;
-    mBorderSpacingV.mUnits = Unit_Auto;
-    mField42c = 0;
-    mField44c = 0;
-    mEdges[0].mMargin.mValue = 0.0f;  mEdges[0].mMargin.mUnits = Unit_Auto;
-    mEdges[0].mPadding.mValue = 0.0f; mEdges[0].mPadding.mUnits = Unit_Auto;
-    mEdges[0].mBorder.mValue = 0.0f;  mEdges[0].mBorder.mUnits = Unit_Auto;
-    mEdges[0].mBorderStyle = 0;
-    mEdges[0].mBorderColor = 0;
-    mBoxOffset[0].mValue = 0.0f;      mBoxOffset[0].mUnits = Unit_Auto;
-    mEdges[1].mMargin.mValue = 0.0f;  mEdges[1].mMargin.mUnits = Unit_Auto;
-    mEdges[1].mPadding.mValue = 0.0f; mEdges[1].mPadding.mUnits = Unit_Auto;
-    mEdges[1].mBorder.mValue = 0.0f;  mEdges[1].mBorder.mUnits = Unit_Auto;
-    mEdges[1].mBorderStyle = 0;
-    mEdges[1].mBorderColor = 0;
-    mBoxOffset[1].mValue = 0.0f;      mBoxOffset[1].mUnits = Unit_Auto;
-    mEdges[2].mMargin.mValue = 0.0f;  mEdges[2].mMargin.mUnits = Unit_Auto;
-    mEdges[2].mPadding.mValue = 0.0f; mEdges[2].mPadding.mUnits = Unit_Auto;
-    mEdges[2].mBorder.mValue = 0.0f;  mEdges[2].mBorder.mUnits = Unit_Auto;
-    mEdges[2].mBorderStyle = 0;
-    mEdges[2].mBorderColor = 0;
-    mBoxOffset[2].mValue = 0.0f;      mBoxOffset[2].mUnits = Unit_Auto;
-    mEdges[3].mMargin.mValue = 0.0f;  mEdges[3].mMargin.mUnits = Unit_Auto;
-    mEdges[3].mPadding.mValue = 0.0f; mEdges[3].mPadding.mUnits = Unit_Auto;
-    mEdges[3].mBorder.mValue = 0.0f;  mEdges[3].mBorder.mUnits = Unit_Auto;
-    mEdges[3].mBorderStyle = 0;
-    mEdges[3].mBorderColor = 0;
-    mBoxOffset[3].mValue = 0.0f;      mBoxOffset[3].mUnits = Unit_Auto;
+    for (int i = 0; i < 4; ++i) {
+        mEdges[i].mBorder.Set(0.0f, Unit_Auto);
+        mEdges[i].mPadding.Set(0.0f, Unit_Auto);
+        mEdges[i].mMargin.Set(0.0f, Unit_Auto);
+        mEdges[i].mBorderColor = 0;
+        mEdges[i].mBorderStyle = 0;
+        mBoxOffset[i].Set(0.0f, Unit_Auto);
+    }
     mFontMetrics.mfFontSize = 11.0f;
     mFontMetrics.mfEmSize = 0.0f;
     mFontMetrics.mfExSize = 0.0f;
@@ -1025,91 +1010,53 @@ StyleState::StyleState(Page* pPage)
 // @ 0x008fc130
 namespace Style {
 StyleState::StyleState(const StyleState& src)
-: mpBase((StyleState*)&src), mpPage(src.mpPage), mTextStyle(src.mTextStyle)
+: mpBase((StyleState*)&src)
+, mpPage(src.mpPage)
+, mTextStyle(src.mTextStyle)
+, mFontSize(src.mFontSize)
+, mFgColor(src.mFgColor)
+, mLineHeight(src.mLineHeight)
+, mFontSmoothThresh(src.mFontSmoothThresh)
+, mpBackgroundImage(0)
+, mBackgroundRepeat(3)
+, mBackgroundAttachment(0)
+, mBackgroundPosX(0.0f, Unit_Pixels)
+, mBackgroundPosY(0.0f, Unit_Pixels)
+, mBgColor(0)
+, mColorInherited(src.mColorInherited)
+, mWordSpacing(src.mWordSpacing)
+, mLetterSpacing(src.mLetterSpacing)
+, mVerticalAlign(src.mVerticalAlign)
+, mVerticalAlignKW(src.mVerticalAlignKW)
+, mTextTransform(src.mTextTransform)
+, mTextIndent(src.mTextIndent)
+, mBoxWidth(0.0f, Unit_Auto)
+, mBoxHeight(0.0f, Unit_Auto)
+, mFloat(0)
+, mClearFloat(0)
+, mPosition(0)
+, mDisplay(3)
+, mWhitespaceMode(src.mWhitespaceMode)
+, mListStyleType(src.mListStyleType)
+, mListStyleImage(src.mListStyleImage)
+, mListStylePosition(src.mListStylePosition)
+, mCounters()
+, mCounterIncrement()
+, mCounterReset()
+, mBorderSpacingH(src.mBorderSpacingH)
+, mBorderSpacingV(src.mBorderSpacingV)
+, mTableAlign(src.mTableAlign)
+, mFontMetrics(src.mFontMetrics)
+, mpInlineBorder(src.mpInlineBorder)
 {
-    mFontSize = src.mFontSize;
-    mFgColor = src.mFgColor;
-    mLineHeight = src.mLineHeight;
-    mFontSmoothThresh = src.mFontSmoothThresh;
-    mpBackgroundImage = 0;
-    mBackgroundAttachment = 0;
-    mBackgroundRepeat = 3;
-    mBackgroundPosX.mValue = 0.0f;
-    mBackgroundPosX.mUnits = Unit_Pixels;
-    mBackgroundPosY.mValue = 0.0f;
-    mBackgroundPosY.mUnits = Unit_Pixels;
-    mBgColor = 0;
-    mColorInherited = src.mColorInherited;
-    mWordSpacing = src.mWordSpacing;
-    mLetterSpacing = src.mLetterSpacing;
-    mVerticalAlign = src.mVerticalAlign;
-    mVerticalAlignKW = src.mVerticalAlignKW;
-    mTextTransform = src.mTextTransform;
-    mTextIndent = src.mTextIndent;
-    mEdges[0].mBorder.mValue = 0.0f;  mEdges[0].mBorder.mUnits = Unit_Pixels;
-    mEdges[0].mPadding.mValue = 0.0f; mEdges[0].mPadding.mUnits = Unit_Pixels;
-    mEdges[0].mMargin.mValue = 1.0f; mEdges[0].mMargin.mUnits = Unit_Pixels;
-    mEdges[0].mBorderStyle = 0;
-    mEdges[0].mBorderColor = 0;
-    mEdges[1].mBorder.mValue = 0.0f;  mEdges[1].mBorder.mUnits = Unit_Pixels;
-    mEdges[1].mPadding.mValue = 0.0f; mEdges[1].mPadding.mUnits = Unit_Pixels;
-    mEdges[1].mMargin.mValue = 1.0f; mEdges[1].mMargin.mUnits = Unit_Pixels;
-    mEdges[1].mBorderStyle = 0;
-    mEdges[1].mBorderColor = 0;
-    mEdges[2].mBorder.mValue = 0.0f;  mEdges[2].mBorder.mUnits = Unit_Pixels;
-    mEdges[2].mPadding.mValue = 0.0f; mEdges[2].mPadding.mUnits = Unit_Pixels;
-    mEdges[2].mMargin.mValue = 1.0f; mEdges[2].mMargin.mUnits = Unit_Pixels;
-    mEdges[2].mBorderStyle = 0;
-    mEdges[2].mBorderColor = 0;
-    mEdges[3].mBorder.mValue = 0.0f;  mEdges[3].mBorder.mUnits = Unit_Pixels;
-    mEdges[3].mPadding.mValue = 0.0f; mEdges[3].mPadding.mUnits = Unit_Pixels;
-    mEdges[3].mMargin.mValue = 1.0f; mEdges[3].mMargin.mUnits = Unit_Pixels;
-    mEdges[3].mBorderStyle = 0;
-    mEdges[3].mBorderColor = 0;
-    mBoxX.mValue = 0.0f;
-    mBoxX.mUnits = Unit_Auto;
-    mBoxY.mValue = 0.0f;
-    mBoxY.mUnits = Unit_Auto;
-    mField37c = 0;
-    mField380 = 0;
-    mField384 = 0;
-    mTableAlign = 3;
-    mField3ac = src.mField3ac;
-    mField3b0 = src.mField3b0;
-    mField3b4 = src.mField3b4;
-    mField3b8 = src.mField3b8;
-    mCounters.mFieldsInit();
-    mCounterIncrement.mFieldsInit();
-    mCounterReset.mFieldsInit();
-    mBorderSpacingH = src.mBorderSpacingH;
-    mBorderSpacingV = src.mBorderSpacingV;
-    mField42c = src.mField42c;
-    mFontMetrics = src.mFontMetrics;
-    mField44c = src.mField44c;
-    mEdges[0].mMargin.mValue = 0.0f;  mEdges[0].mMargin.mUnits = Unit_Auto;
-    mEdges[0].mPadding.mValue = 0.0f; mEdges[0].mPadding.mUnits = Unit_Auto;
-    mEdges[0].mBorder.mValue = 0.0f;  mEdges[0].mBorder.mUnits = Unit_Auto;
-    mEdges[0].mBorderStyle = 0;
-    mEdges[0].mBorderColor = 0;
-    mBoxOffset[0].mValue = 0.0f;      mBoxOffset[0].mUnits = Unit_Auto;
-    mEdges[1].mMargin.mValue = 0.0f;  mEdges[1].mMargin.mUnits = Unit_Auto;
-    mEdges[1].mPadding.mValue = 0.0f; mEdges[1].mPadding.mUnits = Unit_Auto;
-    mEdges[1].mBorder.mValue = 0.0f;  mEdges[1].mBorder.mUnits = Unit_Auto;
-    mEdges[1].mBorderStyle = 0;
-    mEdges[1].mBorderColor = 0;
-    mBoxOffset[1].mValue = 0.0f;      mBoxOffset[1].mUnits = Unit_Auto;
-    mEdges[2].mMargin.mValue = 0.0f;  mEdges[2].mMargin.mUnits = Unit_Auto;
-    mEdges[2].mPadding.mValue = 0.0f; mEdges[2].mPadding.mUnits = Unit_Auto;
-    mEdges[2].mBorder.mValue = 0.0f;  mEdges[2].mBorder.mUnits = Unit_Auto;
-    mEdges[2].mBorderStyle = 0;
-    mEdges[2].mBorderColor = 0;
-    mBoxOffset[2].mValue = 0.0f;      mBoxOffset[2].mUnits = Unit_Auto;
-    mEdges[3].mMargin.mValue = 0.0f;  mEdges[3].mMargin.mUnits = Unit_Auto;
-    mEdges[3].mPadding.mValue = 0.0f; mEdges[3].mPadding.mUnits = Unit_Auto;
-    mEdges[3].mBorder.mValue = 0.0f;  mEdges[3].mBorder.mUnits = Unit_Auto;
-    mEdges[3].mBorderStyle = 0;
-    mEdges[3].mBorderColor = 0;
-    mBoxOffset[3].mValue = 0.0f;      mBoxOffset[3].mUnits = Unit_Auto;
+    for (int i = 0; i < 4; ++i) {
+        mEdges[i].mBorder.Set(0.0f, Unit_Auto);
+        mEdges[i].mPadding.Set(0.0f, Unit_Auto);
+        mEdges[i].mMargin.Set(0.0f, Unit_Auto);
+        mEdges[i].mBorderColor = 0;
+        mEdges[i].mBorderStyle = 0;
+        mBoxOffset[i].Set(0.0f, Unit_Auto);
+    }
 }
 }  // namespace Style
 

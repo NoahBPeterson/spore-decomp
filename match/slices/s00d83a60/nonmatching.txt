@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00d841a0  10  layout: complete. Left: after 0x00c0b7a0 returns, retail tests al before it loads 60.0f, ours after it; about 180 exit and layout combinations did not move it
 00d84610  40  regalloc: complete wander tick. Left: register numbers in the candidate loop, and retail merges the tails of cases 0 and 1 and of cases 2 and 3, ours keeps its own copies

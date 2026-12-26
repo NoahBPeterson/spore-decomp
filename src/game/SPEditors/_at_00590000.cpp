@@ -1396,7 +1396,8 @@ bool cSPEditorAppEconomy59e360::CanAffordBlock(cSPEditorBlock59e360* block)
 // @ 0x0059e8d0
 bool cSPEditorAppEconomy59e360::CanAffordBlockPile(cSPEditorBlock59e360* block)
 {
-    if (!CanAfford(0, CountPileWeight((cSPEditorBlock_s0049_0a70 *)block, 2)))
+    int cost = CountPileWeight((cSPEditorBlock_s0049_0a70 *)block, 2);
+    if (!CanAfford(0, cost))
         return false;
 
     vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> > blocks;
@@ -1427,7 +1428,9 @@ bool cSPEditorAppEconomy59e360::CanAffordBlockPile(cSPEditorBlock59e360* block)
         return false;
     if (limited && !CanAfford(4, CeilToInt(complexity)))
         return false;
-    return CanAfford(5, numBlocks);
+    if (!CanAfford(5, numBlocks))
+        return false;
+    return true;
 }
 
 // @ 0x0059eb40

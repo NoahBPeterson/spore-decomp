@@ -12585,20 +12585,20 @@ static __forceinline VecT Sub(const Vec3& a, const Vec3& b) { return VecT(a.x - 
 
 // ---------------------------------------------------------------------------------------------------
 struct S5 {
-    int state;                // +0x00
-    Vec3 pt;                  // +0x04
-    float timer;              // +0x10
-    char done;                // +0x14
+    int state;                                  // +0x00
+    Vec3 pt;                                    // +0x04
+    float timer;                                // +0x10
+    char done;                                  // +0x14
     char pad15[3];
-    Creature* tgt;            // +0x18
-    Creature* tgtObj;         // +0x1c
-    bool flag;                // +0x20
+    Creature* tgt;                              // +0x18
+    ::EA::COM::AutoRefCount<Creature> tgtObj;   // +0x1c
+    bool flag;                                  // +0x20
     char pad21[3];
-    int handle;               // +0x24
+    int handle;                                 // +0x24
 };
 
 // @ 0x00d841a0
-bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5* st, float dt)
+bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5* st, void* a7, float dt)
 {
     IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
     if (r != 0 && st->tgt != 0 && st->tgtObj != 0 && r->kind == 7) {
@@ -12613,12 +12613,12 @@ bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5*
         case 0: {
             Loco* loco = &c->loco;
             if (loco->IsNearGoal()) {
-                st->handle = c->PlayAnimationWithTarget2(st->flag ? 0x4f7caf0 : 0x39e4c77, st->tgtObj, -1, -1);
+                st->handle = c->PlayAnimationWithTarget2(st->flag ? 0x4f7caf0 : 0x39e4c77, st->tgtObj.get(), -1, -1);
                 st->state = 1;
                 return true;
             } else {
                 Vec3 surface;
-                st->pt = *((Planet*)::SP::PlanetModel())->DirectionToSurfacePosition(&surface, (Vec3*)((FnP0)VT(st->tgtObj)[11])(st->tgtObj));
+                st->pt = *((Planet*)::SP::PlanetModel())->DirectionToSurfacePosition(&surface, (Vec3*)((FnP0)VT(st->tgtObj.get())[11])(st->tgtObj.get()));
                 Loco* target = &st->tgt->loco;
                 float reach = ((FnF0)VT(loco)[29])(loco) * 0.3f;
                 reach = ((FnF0)VT(loco)[29])(loco) + reach;
@@ -12626,16 +12626,16 @@ bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5*
                 Vec3* me = (Vec3*)((FnP0)VT(loco)[11])(loco);
                 Vec3 facing;
                 const CopyT diff = Sub(st->pt, *me);
-                c->MoveToPointAndFacingAtSpeed(2, &st->pt, normalized_safe(&facing, &diff), reach, 2.0f);
+                ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&st->pt, (::Vec3f*)normalized_safe(&facing, &diff), reach, 2.0f);
             }
             return true;
         }
         case 1: {
             int eventData;
-            bool ev = c->WaitForAnimEventOrEnd(g_Handle1590c38, &eventData, st->flag ? 0x4f7caf0 : 0x39e4c77, 0, 1);
+            char ev = ((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(g_Handle1590c38, (unsigned int*)&eventData, st->flag ? 0x4f7caf0 : 0x39e4c77, 0, 1);
             if (st->done == 0) {
-                if ((ev || c->AnimationFinished2(st->handle)) && st->tgt->FUN_00c15d50(st->tgtObj, 0, 0) &&
-                    c->FUN_00c159c0(st->tgtObj, 0, 1))
+                if ((ev || c->AnimationFinished2(st->handle)) && st->tgt->FUN_00c15d50(st->tgtObj.get(), 0, 0) &&
+                    c->FUN_00c159c0(st->tgtObj.get(), 0, 1))
                     st->done = 1;
             }
             if (st->done != 0)
@@ -12647,29 +12647,32 @@ bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5*
         case 2: {
             if (!c->AnimationFinished2(st->handle))
                 return true;
-            if (!TestBit(AT(unsigned, c, 0xb58), 9)) {
-                void* item = ::FUN_00ad2670(*(::VObj* const*)(&st->tgtObj));
-                void* food = (void*)::FUN_00ac80d0_00ac80d0((::IObj*)item, 0x2c9cc91);
-                if (food != 0) {
-                    if (c->FUN_00c0b7a0()) {
-                        c->mpBehavior->FUN_00bc97f0(1, 0, 60.0f, food);
-                        break;
-                    }
-                } else if (((FnU0)VT(item)[8])(item) != 0x2a8fb3f) {
+            if (TestBit(AT(unsigned, c, 0xb58), 9))
+                return false;
+            void* item = ::FUN_00ad2670(*(::VObj* const*)(&st->tgtObj));
+            void* food = (void*)::FUN_00ac80d0_00ac80d0((::IObj*)item, 0x2c9cc91);
+            if (food != 0) {
+                if (c->FUN_00c0b7a0()) {
+                    ((::cBehaviorTree*)c->mpBehavior)->mStimuli.Add(1, 0, 60.0f, (::StimulusTarget*)food);
+                    break;
+                } else {
+                    ((::cBehaviorTree*)c->mpBehavior)->mStimuli.Add(0, 0x8000, 60.0f, 0);
+                }
+            } else {
+                if (((FnU0)VT(item)[8])(item) != 0x2a8fb3f) {
                     if (((FnU0)VT(item)[8])(item) != 0x3a2511e)
                         return false;
                     void* part = (void*)::FUN_00ac80d0_00ac80d0((::IObj*)item, 0x3a2511e);
                     if (part == 0)
                         return false;
                     if (AT(int, part, 0x110) == 3) {
-                        IdleNode* n = c->mpBehavior->FUN_00bc97f0(0, 0x40000, 60.0f, 0);
+                        IdleNode* n = (IdleNode*)((::cBehaviorTree*)c->mpBehavior)->mStimuli.Add(0, 0x40000, 60.0f, 0);
                         if (n != 0)
                             n->kind = 1;
                         return false;
                     }
                 }
-                c->mpBehavior->FUN_00bc97f0(0, 0x8000, 60.0f, 0);
-                return false;
+                ((::cBehaviorTree*)c->mpBehavior)->mStimuli.Add(0, 0x8000, 60.0f, 0);
             }
             return false;
         }

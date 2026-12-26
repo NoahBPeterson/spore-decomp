@@ -56,3 +56,5 @@
 ../src/game/SPEditors/TraitClassifier.cpp  ?erase@?$vector_set@IU?$less@I@eastl_s00553_cc0@@@eastl_s00553_cc0@@QAEIABI@Z  005540d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitClassifier.cpp  ?UninitCopyB@@YAPAUElem1cB@@PAU1@00@Z  00570400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitClassifier.cpp  ?ExtractTraits@cTallnessClassifier@@UAE_NPAUCreature@@PAPAMPAUcFeatureVector@@@Z  0056a7b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitClassifier.cpp  ?ExtractTraits@cTextureTag@@QAE_NPAUCreature@@PAPAMPAUcFeatureVector@@@Z  0056bfa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitClassifier.cpp  ?ExtractTraits@cRigBlockTag@@QAE_NPAUCreature@@PAPAMPAUcFeatureVector@@@Z  0056b9e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

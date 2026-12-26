@@ -337,34 +337,25 @@ void SplitPath(const wchar_t* path, wchar_t* drive, wchar_t* dir, wchar_t* filen
     const wchar_t* pExt;
     SplitPathPtrs(path, &pDir, &pName, &pExt);
 
-    size_t nDrive = 0xff;
-    size_t d = ((int)pDir - (int)path) >> 1;
-    if (d <= 0xff) nDrive = d;
+    const size_t kMaxLength = 0xff;
+    const size_t nDrive = (pDir - path) > kMaxLength ? kMaxLength : (pDir - path);
+    const size_t nDir = (pName - pDir) > kMaxLength ? kMaxLength : (pName - pDir);
+    const size_t nName = (pExt - pName) > kMaxLength ? kMaxLength : (pExt - pName);
+    const size_t nExt = wcslen(pExt) > kMaxLength ? kMaxLength : wcslen(pExt);
 
-    size_t nDir = 0xff;
-    d = ((int)pName - (int)pDir) >> 1;
-    if (d <= 0xff) nDir = d;
-
-    size_t nName = 0xff;
-    d = ((int)pExt - (int)pName) >> 1;
-    if (d <= 0xff) nName = d;
-
-    size_t nExt = 0xff;
-    if (wcslen(pExt) < 0x100) nExt = wcslen(pExt);
-
-    if (drive != 0) {
+    if (drive) {
         wcsncpy(drive, path, nDrive);
         drive[nDrive] = 0;
     }
-    if (dir != 0) {
+    if (dir) {
         wcsncpy(dir, pDir, nDir);
         dir[nDir] = 0;
     }
-    if (filename != 0) {
+    if (filename) {
         wcsncpy(filename, pName, nName);
         filename[nName] = 0;
     }
-    if (ext != 0) {
+    if (ext) {
         wcsncpy(ext, pExt, nExt);
         ext[nExt] = 0;
     }

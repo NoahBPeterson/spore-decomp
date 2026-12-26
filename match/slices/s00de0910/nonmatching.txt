@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00de0bc0 384 cGalaxyGameEntryImpl::FUN_00de0bc0 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (6.7% coverage). Not exact: two inlined cEditorLaunchData builds plus three inlined ContentValidationSummarizer ctors and the ref-counted handle assignments at +0x94/+0x98 schedule differently, and the original keeps the four editor ids in md4/md8/mdc/me0 compares where we reload them

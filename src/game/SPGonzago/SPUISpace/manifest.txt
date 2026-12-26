@@ -147,3 +147,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?Init@cSPPropLayoutPanel@@QAE_NXZ  01078120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?HandleMessage@cToolButtonPanel@SP@@UAE_NIPAX@Z  0107a6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106f1a0@cSPUISpace_s0106_ea40@@QAEXHD@Z  0106f1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?F107a070@UISpace@@QAEXPAUISpaceWin@@@Z  0107a070  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

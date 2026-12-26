@@ -56,5 +56,4 @@
 00d7e090  0  other: restored from match/slices/s00d7d370/s00d7d370.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00d83c30  0  other: restored from match/slices/s00d83a60/s00d83a60.cpp; flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00d83f10  0  other: restored from match/slices/s00d83a60/s00d83a60.cpp; flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-00d841a0  10  layout: complete. Left: after 0x00c0b7a0 returns, retail tests al before it loads 60.0f, ours after it; about 180 exit and layout combinations did not move it; flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00d84610  40  regalloc: complete wander tick. Left: register numbers in the candidate loop, and retail merges the tails of cases 0 and 1 and of cases 2 and 3, ours keeps its own copies; flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

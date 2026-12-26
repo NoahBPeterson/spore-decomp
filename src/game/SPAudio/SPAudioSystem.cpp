@@ -2807,11 +2807,8 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
         pConfig->GetInt(0xed1f36d5, &nListener);
         cSPVector3* pListenerPos = EA::Audio::GetAudioAT()->GetListener(nListener);
 
-        float dx = pPosition->x - pListenerPos->x;
-        float dy = pPosition->y - pListenerPos->y;
-        float dz = pPosition->z - pListenerPos->z;
-        float fDistanceSq = dx * dx + dy * dy + dz * dz;
-        float fDistance = fabs(sqrt(fDistanceSq));
+        cSPVector3 diff(pPosition->x - pListenerPos->x, pPosition->y - pListenerPos->y, pPosition->z - pListenerPos->z);
+        float fDistance = fabs(sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z));
 
         if (!pCurve->mbFlag1 && fDistance > pCurve->mf04)
             return false;
@@ -2828,9 +2825,10 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
             fValue = 0.0f;
         } else {
             EA::Audio::ResponseCurve response;
-            ((::EA::Audio::ResponseCurve*)&response)->InitFromConfiguration((::EA::Audio::IConfiguration*)pConfig, 0x1e4db1eb);
-            fValue = response.GetOutputValue((fDistance - pCurve->mf08) /
-                                             (pCurve->mf04 - pCurve->mf08));
+            response.InitFromConfiguration((::EA::Audio::IConfiguration*)pConfig, 0x1e4db1eb);
+            float fOffset = fDistance - pCurve->mf08;
+            float fRange = pCurve->mf04 - pCurve->mf08;
+            fValue = response.GetOutputValue(fOffset / fRange);
         }
         pCurve->mf0c = fValue * fOutputScale;
     }
@@ -2846,7 +2844,7 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
     pConfig->GetInt(0xbaf7f4f9, &pCurve->mn2c);
     pConfig->GetInt(0x51997db2, &pCurve->mn3c);
     if (pCurve->mn3c == 0) {
-        unsigned int nDefinition = 0;
+        unsigned int nDefinition;
         if (GetSoundDefinition(pCurve->mn14, &nDefinition) && nDefinition == 0x22d2c83)
             pCurve->mn3c = 0xa852cbd1;
     }
@@ -2855,16 +2853,11 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
         pCurve->mn20 = nDefault;
     pCurve->mn30 = -1;
     if (pCurve->mn3c != 0xa852cbd1) {
-        unsigned int key[3];
-        key[0] = pCurve->mn20;
-        key[1] = 0x3055f61;
-        key[2] = 0x21407ee;
-        if (FindSoundInstance(key)) {
-            void* pInstance = 0;
-            if (GetSoundInstance(key, &pInstance))
-                pCurve->mn30 = ((SoundInstance*)pInstance)->mnHandle;
-            if (pInstance)
-                ((IVirtualRelease*)pInstance)->Release();
+        EA::ResourceMan::Key key(pCurve->mn20, 0x3055f61, 0x21407ee);
+        if (FindSoundInstance(&key.mInstance)) {
+            EA::AutoRefCount<IVirtualRelease> pInstance;
+            if (GetSoundInstance(&key.mInstance, (void**)&pInstance.mpObject))
+                pCurve->mn30 = ((SoundInstance*)pInstance.mpObject)->mnHandle;
         } else {
             pCurve->mn30 = StartSoundDefinition(pCurve->mn20);
         }

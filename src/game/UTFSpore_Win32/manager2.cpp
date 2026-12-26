@@ -29,6 +29,7 @@
 #include "EA/UTFWin/Renderable2DBuilder.h"
 #include "EA/UTFWin/RenderableListChunk.h"
 #include "EA/UTFWin/Transform.h"
+#include "cSPVector3.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "eastl/list.h"
@@ -239,7 +240,42 @@ struct WinProcNode : public ListNode {
     uint32_t mMask;
 };
 
+static inline rw::math::fpu::Vector4Template<float, 0> operator*(const rw::math::fpu::Vector4Template<float, 0>& v, float s) {
+    rw::math::fpu::Vector4Template<float, 0> r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    r.w = v.w * s;
+    return r;
+}
+
+static inline rw::math::fpu::Vector4Template<float, 0> operator+(const rw::math::fpu::Vector4Template<float, 0>& a, const rw::math::fpu::Vector4Template<float, 0>& b) {
+    rw::math::fpu::Vector4Template<float, 0> r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    r.w = a.w + b.w;
+    return r;
+}
+
+static inline rw::math::fpu::Vector4Template<float, 0>& operator-=(rw::math::fpu::Vector4Template<float, 0>& a, const rw::math::fpu::Vector4Template<float, 0>& b) {
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+    a.w -= b.w;
+    return a;
+}
+
 struct TransformHelper : public EA::UTFWin::Transform {
+    inline void SetIdentity() { reinterpret_cast<Mat4*>(this)->SetIdentity(); }
+    inline void Translate(const cSPVector3& v) { reinterpret_cast<Mat4*>(this)->Translate(&v.x); }
+    inline void SetTranslationAndScale(const cSPVector3& t, const cSPVector3& s) { reinterpret_cast<Mat4*>(this)->SetScaleTranslate(&t.x, &s.x); }
+    inline void PostMultiply(const TransformHelper& o) { reinterpret_cast<CM*>(this)->Multiply(reinterpret_cast<const float*>(&o)); }
+    inline void PreTranslate2D(const cSPVector3& v) {
+        if (mType == EA::UTFWin::Transform::kTypeIdentity)
+            mType = EA::UTFWin::Transform::kTypeTranslationAndScale;
+        mTransform.wAxis -= mTransform.xAxis * v.x + mTransform.yAxis * v.y;
+    }
 };
 
 // Retail EA::UTFWin::Window layout (0x20c bytes; differs from dev PDB EA/UTFWin/Window.h at 0x1f8).
@@ -1947,78 +1983,60 @@ void RetailWindowMgr::SendNotifyMsg(RetailWindow* win, const WindowMsg* srcMsg)
 // @ 0x0095a140
 void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char forceShade)
 {
-    char xformDirty = 0;
-    char shadeDirty = 0;
     if ((win->mStateBits0 & 0x20) != 0) {
         win->mStateBits0 &= 0xdf;
-        ((Mat4*)&win->mLocalXform)->SetIdentity();
+        win->mLocalXform.SetIdentity();
         WindowMsg ev;
         ev.mType = 0x15;
         ev.mArgs[3].p = &win->mLocalXform;
         SendMsgFull(0, win, &ev, false, false);
         win->mInvLocalXform = win->mLocalXform;
         win->mInvLocalXform.Invert();
-        xformDirty = 1;
+        forceXform = 1;
     }
     if ((win->mStateBits0 & 0x40) != 0) {
         win->mStateBits0 &= 0xbf;
-        shadeDirty = 1;
+        forceShade = 1;
     }
-    if (xformDirty != 0) {
-        float cx = (win->mArea.mRight + win->mArea.mLeft) * 0.5f;
-        float cy = (win->mArea.mBottom + win->mArea.mTop) * 0.5f;
+    if (forceXform != 0) {
+        cSPVector3 center((win->mArea.mRight + win->mArea.mLeft) * 0.5f, (win->mArea.mBottom + win->mArea.mTop) * 0.5f, 0.0f);
         win->mRenderXform = win->mLocalXform;
-        float center[3] = { cx, cy, 0.0f };
-        ((Mat4*)&win->mRenderXform)->Translate(center);
-        RetailWindow* parent = win->mpWinParent;
-        if (parent != 0 && parent->mpRenderer == 0) {
-            ((CM*)&win->mRenderXform)->Multiply((float const*)&parent->mRenderXform);
+        win->mRenderXform.Translate(center);
+        if (win->mpWinParent != 0 && win->mpWinParent->mpRenderer == 0) {
+            win->mRenderXform.PostMultiply(win->mpWinParent->mRenderXform);
         }
-        if (win->mpWinParent == 0) {
-            float one[3] = { 1.0f, 1.0f, 1.0f };
-            float neg[3] = { -cx, -cy, -0.0f };
-            ((Mat4*)&win->mInvGlobalXform)->SetScaleTranslate(neg, one);
-        } else {
+        if (win->mpWinParent != 0) {
             win->mInvGlobalXform = win->mpWinParent->mInvGlobalXform;
-            float neg[3] = { -cx, -cy, -0.0f };
-            ((Mat4*)&win->mInvGlobalXform)->Translate(neg);
+            win->mInvGlobalXform.Translate(cSPVector3(-center.x, -center.y, -center.z));
+        } else {
+            win->mInvGlobalXform.SetTranslationAndScale(cSPVector3(-center.x, -center.y, -center.z), cSPVector3(1.0f, 1.0f, 1.0f));
         }
         if (win->mInvLocalXform.mType != EA::UTFWin::Transform::kTypeNonInvertible) {
-            ((CM*)&win->mInvGlobalXform)->Multiply((float const*)&win->mInvLocalXform);
+            win->mInvGlobalXform.PostMultiply(win->mInvLocalXform);
         }
-        float halfW = (win->mArea.mRight - win->mArea.mLeft) * 0.5f;
-        float halfH = (win->mArea.mBottom - win->mArea.mTop) * 0.5f;
-        float halfExtent[3] = { halfW, halfH, 0.0f };
-        ((Mat4*)&win->mInvGlobalXform)->Translate(halfExtent);
-        if (win->mRenderXform.mType == EA::UTFWin::Transform::kTypeIdentity)
-            win->mRenderXform.mType = EA::UTFWin::Transform::kTypeTranslationAndScale;
-        rw::math::fpu::Matrix44Template<float, 0>& m = win->mRenderXform.mTransform;
-        m.wAxis.y -= m.xAxis.y * halfW + m.yAxis.y * halfH;
-        m.wAxis.z -= m.xAxis.z * halfW + m.yAxis.z * halfH;
-        m.wAxis.x -= m.xAxis.x * halfW + m.yAxis.x * halfH;
-        m.wAxis.w -= m.xAxis.w * halfW + m.yAxis.w * halfH;
-        if (win->mpDLEnt != 0 && win->RenderStateListNode::mpPrev == 0 && mbDisplayListOrderInvalidated == 0) {
-            PushBack(&mRenderStateUpdateWindows.mAnchor, static_cast<RenderStateListNode*>(win));
+        cSPVector3 halfExtent((win->mArea.mRight - win->mArea.mLeft) * 0.5f, (win->mArea.mBottom - win->mArea.mTop) * 0.5f, 0.0f);
+        win->mInvGlobalXform.Translate(halfExtent);
+        win->mRenderXform.PreTranslate2D(halfExtent);
+        if (win->mpDLEnt != 0) {
+            InvalidateWindowCachedRenderState(win);
         }
     }
     if (forceShade != 0) {
         win->mGlobalShadeColor = win->mShadeColor;
-        RetailWindow* parent = win->mpWinParent;
-        if (parent != 0) {
-            win->mGlobalShadeColor = ModulateARGB32(win->mShadeColor, parent->mGlobalShadeColor);
+        if (win->mpWinParent != 0) {
+            win->mGlobalShadeColor = ModulateARGB32(win->mShadeColor, win->mpWinParent->mGlobalShadeColor);
         }
-        if (win->mpDLEnt != 0 && win->RenderStateListNode::mpPrev == 0 && mbDisplayListOrderInvalidated == 0) {
-            PushBack(&mRenderStateUpdateWindows.mAnchor, static_cast<RenderStateListNode*>(win));
+        if (win->mpDLEnt != 0) {
+            InvalidateWindowCachedRenderState(win);
         }
     }
-    bool anyDirty = (xformDirty != 0 || forceShade != 0);
+    bool anyDirty = (forceXform != 0 || forceShade != 0);
     if ((win->mStateBits0 & 0x80) != 0) {
         win->mStateBits0 &= 0x7f;
     } else if (!anyDirty) {
         return;
     }
-    ListNode* childHead = &win->mChildList;
-    for (ListNode* it = childHead->mpNext; it != childHead; it = it->mpNext) {
+    for (ListNode* it = win->mChildList.mpNext; it != &win->mChildList; it = it->mpNext) {
         UpdateRenderState(RetailWindow::FromChild(it), forceXform, forceShade);
     }
 }

@@ -241,7 +241,6 @@ struct cSPTransform_s00eb6490 {
 	Vector3_s00eb6490  mOffset;
 	float    mScale;
 	Matrix3  mRotation;
-	float    mExtra;
 };
 
 struct cTerrainMapSet_s00eb4420 {
@@ -776,10 +775,10 @@ template <class T> struct cHermiteSplineInterpolation {
 	T*   Interpolate(T* out, float t);
 };
 
-struct ScalarState : tELerpScalar { void FUN_00eb3250(uint32_t t, float p, uint8_t flag); };
-struct AngleState  : tELerpAngle  { void FUN_00eb3340(uint32_t t, float p, uint8_t flag); };
-struct VecState    : tSLerpVector3 { void FUN_00eb3490(uint32_t t, float p, uint8_t flag); };
-struct QuatState   : tELerpQuaternion { void FUN_00eb6350(uint32_t t, float p, uint8_t flag) { ((cQuaternionBlend*)this)->Set((void*)t, p, flag != 0); } };
+struct ScalarState : tELerpScalar { void FUN_00eb3250(uint32_t t, float p, bool flag); };
+struct AngleState  : tELerpAngle  { void FUN_00eb3340(uint32_t t, float p, bool flag); };
+struct VecState    : tSLerpVector3 { void FUN_00eb3490(uint32_t t, float p, bool flag); };
+struct QuatState   : tELerpQuaternion { void FUN_00eb6350(uint32_t t, float p, bool flag) { ((cQuaternionBlend*)this)->Set((void*)t, p, flag); } };
 
 struct RBNode {
 	RBNode*  mpNodeRight;
@@ -794,7 +793,7 @@ struct RBTree {
 	void Erase(void* root) { ((Tree00eb6280*)this)->Erase((Node00eb6280*)root); }
 };
 
-struct cViewer_s00eb6490;
+namespace SP { class cViewer; }
 struct cTrigger;
 
 struct cGameCinematicsCameraController {
@@ -814,7 +813,7 @@ struct cGameCinematicsCameraController {
 	ScalarState mCamOffset;
 	float    mf100;
 	float    mf104;
-	uint8_t  mb108;
+	bool     mb108;
 	uint8_t  mb109;
 	uint8_t  mb10A;
 	uint8_t  mb10B;
@@ -824,6 +823,7 @@ struct cGameCinematicsCameraController {
 	uint8_t  mPad118[0x130 - 0x118];
 	QuatState mOrientation;
 	cSPTransform_s00eb6490 mCurrentTransform;
+	float    mUnk1AC;
 	cHermiteSplineInterpolation<float>      mDistanceSpline;
 	cHermiteSplineInterpolation<float>      mPitchSpline;
 	cHermiteSplineInterpolation<Vector3_s00eb6490>    mDirectionSpline;
@@ -837,18 +837,10 @@ struct cGameCinematicsCameraController {
 	cGameCinematicsCameraController* Construct(void* pOwner);
 	~cGameCinematicsCameraController();
 	void Update();
-	void UpdateView(uint32_t deltaTicks, cViewer_s00eb6490* pViewer);
+	void UpdateView(uint32_t deltaTicks, SP::cViewer* pViewer);
 	void BuildTrack(Vector3_s00eb6490* points, int n, float ex, float ey, float ez);
-	void UpdateInterpolation(float deltaTime);
-	void UpdateTransform(cSPTransform_s00eb6490* pOut);
-};
-
-struct cViewer_s00eb6490 {
-	void SetViewAngle(float angle);
-	void SetField100(float v);
-	void SetField104(float v);
-	void SetBasis(void* pTransform);
-	void GetCameraLocationInfo(Vector3_s00eb6490* a, Vector3_s00eb6490* b, Vector3_s00eb6490* c, Vector3_s00eb6490* d) const;
+	void UpdateInterpolation(float deltaTime) { ((SP::cGameCinematicsCameraController_s00eb5480*)this)->UpdateInterpolation(deltaTime); }
+	void UpdateTransform(cSPTransform_s00eb6490* pOut) { ((cView*)this)->UpdateTransform((cSPTransform_s00eb4420*)pOut); }
 };
 
 struct cCreatureData { uint8_t mPad00[0x64]; uint8_t mb64; };
@@ -1166,26 +1158,28 @@ void cGameCinematicsCameraController::Update()
 }
 
 // @ 0x00eb6c90
-void cGameCinematicsCameraController::UpdateView(uint32_t deltaTicks, cViewer_s00eb6490* pViewer)
+void cGameCinematicsCameraController::UpdateView(uint32_t deltaTicks, SP::cViewer* pViewer)
 {
-	if (deltaTicks == 0)
+	if (deltaTicks <= 0)
 		return;
 
 	if (mFieldOfView.mCurrent > 0.0f)
 		pViewer->SetViewAngle(mFieldOfView.mCurrent * 57.29578f);
 	if (mf100 > 0.0f)
-		pViewer->SetField100(mf100);
+		pViewer->SetNearClip(mf100);
 	if (mf104 > 0.0f)
-		pViewer->SetField104(mf104);
+		pViewer->SetFarClip(mf104);
 
 	cSPTransform_s00eb6490 xform;
 	xform.mFlags = 0;
 	xform.mModCount = 0;
-	xform.mOffset = g_16c7284;
+	xform.mOffset.x = g_16c7284.x;
+	xform.mOffset.y = g_16c7284.y;
+	xform.mOffset.z = g_16c7284.z;
 	xform.mScale = g_1485720;
 	xform.mRotation.Assign(g_16c7304);
 	UpdateTransform(&xform);
-	pViewer->SetBasis(&xform);
+	pViewer->SetBasisPtr(&xform);
 
 	mn114 += deltaTicks;
 	float ratio = (float)mn114 / (float)mn110;
@@ -1204,11 +1198,7 @@ void cGameCinematicsCameraController::UpdateView(uint32_t deltaTicks, cViewer_s0
 		mTrackPoint = *pRes;
 		mSubjectPosition.FUN_00eb3490(deltaTicks, ratio, mb108);
 	}
-	else if (mnMode == 1)
-	{
-		UpdateInterpolation(step);
-	}
-	else
+	else if (mnMode != 1)
 	{
 		if (mnMode != 0)
 		{
@@ -1220,11 +1210,15 @@ void cGameCinematicsCameraController::UpdateView(uint32_t deltaTicks, cViewer_s0
 		mOrientation.FUN_00eb6350(deltaTicks, ratio, mb108);
 		mSubjectPosition.FUN_00eb3490(deltaTicks, ratio, mb108);
 	}
+	else
+	{
+		UpdateInterpolation(step);
+	}
 
 	if (mFieldOfView.mCurrent == -1.0f && mFieldOfView.mTarget > 0.0f)
 	{
 		mFieldOfView.mCurrent = mFieldOfView.mTarget;
-		mFieldOfView.mOrig = mFieldOfView.mTarget;
+		mFieldOfView.mOrig = mFieldOfView.mCurrent;
 	}
 	else if (mFieldOfView.mTarget == -1.0f && mFieldOfView.mCurrent > 0.0f)
 	{

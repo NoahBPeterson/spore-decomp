@@ -1,2 +1,1 @@
-00b52230  430  FUN_00b52230 apply rigid-body transform to style object; complete behavior; equiv=UNSUPPORTED (virtual target faults under synthetic input, 0/400 valid)
 00b523e0  679  FUN_00b523e0 sync body position/rotation quaternion; complete behavior (0.001 epsilon compare + setPosition/setRotation + condition-gated AABB update); equiv=UNSUPPORTED (virtual target faults under synthetic input, 0/400 valid)

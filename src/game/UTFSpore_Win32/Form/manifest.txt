@@ -15,3 +15,5 @@
 ../src/game/UTFSpore_Win32/Form.cpp  ?DoRehash@CounterMap@Style@@QAEXI@Z  008fbac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ?GatherControlValues@Form@@QAEXPAUElement@@PAX11@Z  008e4ce0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ?ResetControlValues@Form@@QAEXPAUElement@@PAUCounterMap_s008e_4310@Style@@@Z  008e4f20  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Form.cpp  ??0StyleState@Style@@QAE@ABV01@@Z  008fc130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Form.cpp  ??0StyleState@Style@@QAE@PAVPage@@@Z  008fbe00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

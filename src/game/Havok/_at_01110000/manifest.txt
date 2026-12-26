@@ -72,3 +72,5 @@
 ../src/game/Havok/_at_01110000.cpp  ?assembleNode@MoppCompiler_s0111_e2c0@@QAEHPAUMoppChainNode_s0111_e2c0@@PAUMoppChunk_s0111_e2c0@@1@Z  0111e570  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?chooseSplitAxis@hkMoppCompiler_01103670@@QAEXPAUMoppChainNode_s0111_e2c0@@PAHPAM@Z  0111f4c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?mergeBuckets@hkMoppCompiler_01103670@@QAEXPAUMoppPrimArray@@PAUMoppBucketState@@HPAUMoppBucketOut@@2@Z  0111fe30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?removeCollinearVertices@hkGeomConvexHullBuilder_s0111_7840@@SAXAAV?$hkArray@UhkVector4_s0111_7840@@@@M@Z  01118340  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?hkPackedSimplex_InsertVertex@@YAHPAUhkPackedSimplex@@PAX11PBUhkSimplexKey@@PAUhkGskInsertPoint@@PAUSimplex5@@PAUhkGskInterface@@H@Z  01111d90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

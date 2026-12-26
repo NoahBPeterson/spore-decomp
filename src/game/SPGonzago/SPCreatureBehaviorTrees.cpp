@@ -3853,9 +3853,9 @@ void X::FUN_00da01a0()
     *(char*)(self + 0x58) = 1;
     *(char*)(self + 0x51) = 0;
 
-    unsigned nA = 0;
-    unsigned nB = 0;
     unsigned nC = 0;
+    unsigned nB = 0;
+    unsigned nA = 0;
 
     // pass 1: interrupt the animations named by the state query of every tracked object
     int* pEndA = *(int**)(self + 0x68);
@@ -3866,29 +3866,29 @@ void X::FUN_00da01a0()
         if (pObj == 0)
             continue;
         cSPCreatureBase_s00d9_fb20* pCreature = (cSPCreatureBase_s00d9_fb20*)pObj;
-        char* pBase = *(char**)((char*)pCreature + 0xb4c);
-        // the record array starts at 0x160; retail forms 0x1d0 first and folds the -0x70 into the last lea
-        char* pRec = pBase + 0x1d0 + (*(int*)(pBase + 0x1dc) * 0xac - 0x70);
+        BehaviorTreeData* pBT = *(BehaviorTreeData**)((char*)pCreature + 0xb4c);
+        nSPBehaviorTree::behavior_tree_memory* pMem = (nSPBehaviorTree::behavior_tree_memory*)&pBT->mGoalTable;
+        nSPBehaviorTree::behavior_memory_block* pBlock = &pMem->Blocks[pMem->CurrentTreeDepth - 1].BehaviorBlock;
         int nState = pCreature->FUN_00c22dc0();
-        if (*(char*)(pRec + 0x10) != 0) {
-            *(char*)(pRec + 0x10) = 0;
+        if (*(char*)&pBlock->Data[4] != 0) {
+            *(char*)&pBlock->Data[4] = 0;
             switch (nState) {
             case 4:
-                *(int*)(pRec + 4) = pCreature->InterruptAnimation(0x5508f836, -1, 0);
+                pBlock->Data[1] = pCreature->InterruptAnimation(0x5508f836, -1, 0);
                 ++nA;
                 break;
             case 5:
-                *(int*)(pRec + 4) = pCreature->InterruptAnimation(0x7508f905, -1, 0);
+                pBlock->Data[1] = pCreature->InterruptAnimation(0x7508f905, -1, 0);
                 ++nB;
                 break;
             case 6:
-                *(int*)(pRec + 4) = pCreature->InterruptAnimation(0xb508f8da, -1, 0);
+                pBlock->Data[1] = pCreature->InterruptAnimation(0xb508f8da, -1, 0);
                 ++nC;
                 break;
             }
         }
         if (*(float*)(self + 0x54) > 0.0f) {
-            *(char*)(pRec + 0x10) = 0;
+            *(char*)&pBlock->Data[4] = 0;
             *(float*)(self + 0x54) = 0.0f;
         }
     }
@@ -3922,10 +3922,9 @@ void X::FUN_00da01a0()
     case 2: nSel = nA; break;
     }
 
-    unsigned nThreshold = *(unsigned*)(self + 0x1e0);
     unsigned nTotal = nA + nB + nC;
 
-    if (nSel >= nThreshold) {
+    if (nSel >= *(unsigned*)(self + 0x1e0)) {
         ((cScaleHelper*)this)->FUN_00d9ccc0(*(float*)(self + 0x3c), 1.0f);
         at = (AT*)GetSystemAT();
         if (at != 0) {
@@ -3935,7 +3934,7 @@ void X::FUN_00da01a0()
             at->v58();
         }
     } else if (nSel > 0) {
-        ((cScaleHelper*)this)->FUN_00d9ccc0(((float)nSel / (float)nThreshold) * *(float*)(self + 0x3c), 1.0f);
+        ((cScaleHelper*)this)->FUN_00d9ccc0(((float)nSel / (float)*(unsigned*)(self + 0x1e0)) * *(float*)(self + 0x3c), 1.0f);
         at = (AT*)GetSystemAT();
         if (at != 0) {
             at->v38(0x3cdd1a9);
@@ -3943,7 +3942,7 @@ void X::FUN_00da01a0()
             at->v3c(0x34753aa, 1.0f);
             at->v58();
         }
-    } else if (nTotal != 0) {
+    } else if (nTotal > 0) {
         ((cScaleHelper*)this)->FUN_00d9ccc0((float)nTotal * gDAT_158131c, 1.0f);
     }
 
@@ -3951,45 +3950,41 @@ void X::FUN_00da01a0()
     int* pEndB = *(int**)(self + 0x7c);
     for (int* it = *(int**)(self + 0x78); it != pEndB; ++it) {
         cSPCreatureBase_s00d9_fb20* pCreature = (cSPCreatureBase_s00d9_fb20*)*it;
-        char* pBase = *(char**)((char*)pCreature + 0xb4c);
-        char* pRec = pBase + 0x1d0 + (*(int*)(pBase + 0x1dc) * 0xac - 0x70);
-        int* pLiveBegin = *(int**)(self + 0x8c);
-        int* pLiveEnd = *(int**)(self + 0x90);
-        int* pFound = pLiveBegin;
-        for (; pFound != pLiveEnd; ++pFound) {
-            if (*pFound == (int)pCreature)
-                break;
-        }
-        if (pFound != pLiveEnd) {
+        BehaviorTreeData* pBT = *(BehaviorTreeData**)((char*)pCreature + 0xb4c);
+        nSPBehaviorTree::behavior_tree_memory* pMem = (nSPBehaviorTree::behavior_tree_memory*)&pBT->mGoalTable;
+        nSPBehaviorTree::behavior_memory_block* pBlock = &pMem->Blocks[pMem->CurrentTreeDepth - 1].BehaviorBlock;
+        int* pLiveEnd = (int*)mSkins.mpEnd;
+        int* pFound = (int*)mSkins.mpBegin;
+        while (pFound != pLiveEnd && *pFound != (int)pCreature)
+            ++pFound;
+        if (pFound != (int*)mSkins.mpEnd) {
             pCreature->FUN_00c17350(0x950a2438, 0);
-            int nId;
-            if (nSel >= nThreshold) {
-                *(int*)(pRec + 4) = 3;
-                nId = 0xf50923e7;
-            } else if (nSel != 0) {
-                *(int*)(pRec + 4) = 2;
-                nId = 0xd50923db;
+            if (nSel >= *(unsigned*)(self + 0x1e0)) {
+                pBlock->Data[1] = 3;
+                pBlock->Data[2] = pCreature->InterruptAnimation(0xf50923e7, -1, 0);
+            } else if (nSel > 0) {
+                pBlock->Data[1] = 2;
+                pBlock->Data[2] = pCreature->InterruptAnimation(0xd50923db, -1, 0);
             } else {
-                *(int*)(pRec + 4) = 1;
-                nId = 0x95092408;
+                pBlock->Data[1] = 1;
+                pBlock->Data[2] = pCreature->InterruptAnimation(0x95092408, -1, 0);
             }
-            *(int*)(pRec + 8) = pCreature->InterruptAnimation(nId, -1, 0);
         } else {
-            *(int*)(pRec + 8) = pCreature->InterruptAnimation(0x750923cf, -1, 0);
+            pBlock->Data[2] = pCreature->InterruptAnimation(0x750923cf, -1, 0);
         }
     }
 
     // clear the live-set vector and release its ref-counted entries (inlined erase(begin, end))
-    Rel** pBeginLive = *(Rel***)(self + 0x8c);
-    Rel** pEndLive = *(Rel***)(self + 0x90);
+    Rel** pBeginLive = (Rel**)mSkins.mpBegin;
+    Rel** pEndLive = (Rel**)mSkins.mpEnd;
     Rel** pFirst = (Rel**)CopyImpl::do_copy((const EA::AutoRefCount<EA::COM::IUnknown32>*)pEndLive, (const EA::AutoRefCount<EA::COM::IUnknown32>*)pEndLive, (EA::AutoRefCount<EA::COM::IUnknown32>*)pBeginLive);
-    Rel** pStop = *(Rel***)(self + 0x90);
+    Rel** pStop = (Rel**)mSkins.mpEnd;
     for (Rel** p = pFirst; p < pStop; ++p) {
         Rel* pRef = *p;
         if (pRef != 0)
             pRef->v4();
     }
-    *(Rel***)(self + 0x90) -= (pEndLive - pBeginLive);
+    mSkins.mpEnd = (Rel**)mSkins.mpEnd - (pEndLive - pBeginLive);
 }
 
 extern "C" void FUN_00d9cf70(int);              // 0x00d9cf70

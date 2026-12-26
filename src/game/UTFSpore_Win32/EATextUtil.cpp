@@ -1,4 +1,5 @@
 #include "game/types.h"
+#include <string.h>
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -6,17 +7,11 @@ void* operator new[](unsigned int, const char* pName, int flags, unsigned debugF
 
 // Release operator called to free the buffers those helpers allocate (0xf47380).
 
-extern "C" __declspec(dllimport) wchar_t* __cdecl _wcslwr(wchar_t* s);
-extern "C" __declspec(dllimport) char* __cdecl _strlwr(char* s);
-
 namespace EA {
 namespace Text {
 
 inline unsigned int Strlen(const char* pString) {
-    const char* pBegin = pString + 1;
-    while (*pString++)
-        ;
-    return (unsigned int)(pString - pBegin);
+    return (unsigned int)strlen(pString);
 }
 
 inline unsigned int Strlen(const wchar_t* pString) {
@@ -175,9 +170,6 @@ template <class CharT> bool MatchPattern(const CharT* pElement, const CharT* pPa
     }
 }
 }}  // namespace EA::Text
-
-extern "C" size_t __cdecl wcslen(const wchar_t*);
-#pragma intrinsic(wcslen)
 
 // @ 0x0093d470
 namespace EA {
