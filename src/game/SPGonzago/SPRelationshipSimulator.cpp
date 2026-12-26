@@ -589,7 +589,6 @@ public:
     int  RecordEvent(int event);                                       // 0x00d05d90 (plain sink)
     float RecordEvent(uint32_t event, uint32_t a1, uint32_t a2, uint32_t a3, float a4); // 0x00d05d90
     void RecordEvent(int a1, int a2, int a3, float weight);            // 0x00d06240
-    int  CalculateRelationshipAbsolute();  // 0x00d05a20 (SP::cRelationshipManager::CalculateRelationshipAbsolute)
     void FUN_00d06400();
 
     __declspec(noinline) void FUN_00d064b0(void* p, uint32_t a1, uint32_t a2, float a3);
@@ -736,7 +735,7 @@ uint32_t* LowerBound32_s00d0_1ab0(int* first, int* last, const uint32_t& value, 
 extern "C" void _ReadWriteBarrier(void);
 
 // s00d03860
-inline void* operator new(unsigned, void* p) { return p; }
+#include <new>
 __forceinline int ForwardCopyTree_00d01a40(void* to, const void* from) { ((T_00d01a40*)to)->T_00d01a40::T_00d01a40(*(const T_00d01a40*)from); return (int)to; }
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);
 struct IStreamHolder_s00d0_3a40 {
@@ -1071,8 +1070,8 @@ static uint32_t* trim_word_end_s00d0_53e0(uint32_t* begin, uint32_t* end)
 }
 
 // s00d04750 (0x00d04e90) -- world map operator[]
+static const float kFloatMax_01478d8c = 3.402823466e+38F;   // 0x7f7fffff
 namespace worldmap_00d04e90_s00d0 {
-static const float kFloatMax_s00d04e90 = 3.402823466e+38F;   // 0x7f7fffff
 struct NestedTree {
     uint32_t mCompare; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
     struct Allocator {} mAllocator;
@@ -1090,7 +1089,7 @@ struct NestedTree {
 };
 struct WorldMapped {
     float mFloat; uint32_t mField; NestedTree mTree;
-    WorldMapped() : mFloat(kFloatMax_s00d04e90), mField(0) {}
+    WorldMapped() : mFloat(kFloatMax_01478d8c), mField(0) {}
 };
 struct WorldPair {
     const Key8 first; WorldMapped second;
@@ -1173,7 +1172,7 @@ struct cRelationshipManager_s00d0_3860 {
     void FUN_00d04080(SP::tRelEntry*);                                 // 0x00d04080
     void FUN_00d04210();                                               // 0x00d04210
     void FUN_00d04290(uint32_t);                                       // 0x00d04290
-    void CalculateRelationshipCityProximity(uint32_t, uint32_t);       // 0x00d04320
+    float CalculateRelationshipCityProximity(cEmpire_s00d0_07f0*, cEmpire_s00d0_07f0*);   // 0x00d04320
 };
 }  // namespace SP
 
@@ -2361,11 +2360,123 @@ void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04290(uint32_t a1)
     (void)a1;
 }
 
+#include "SP/GameDataListOf.h"
+struct IObj; void __fastcall GetContinent(IObj* city, void* unused);                                // 0x00bd8210, returns the continent
+struct CivVec; struct CivView { CivVec* FUN_00bef6c0(); };                                         // 0x00bef6c0
+extern "C" void FUN_00acdff0();                                                                    // 0x00acdff0
+extern "C" void FUN_00ae5ea0();                                                                    // 0x00ae5ea0
+struct VObj; extern "C" bool FUN_00b1e500(VObj*, int);                                             // 0x00b1e500
+namespace SP { class cCity; class cCommodityNode; }
+struct ProximityPlace_00d04320 { virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual const rw::math::fpu::Vector3Template<float, 0>& GetPosition() = 0; };   // +0x2c
+struct ProximityNoun_00d04320 {                 // a city, a spice node or a civilization
+    virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3c() = 0; virtual void v40() = 0; virtual void v44() = 0; virtual void v48() = 0;
+    virtual int GetPoliticalID() = 0;           // +0x4c
+    char mData04[0x34 - 4];
+    ProximityPlace_00d04320* Place() { return (ProximityPlace_00d04320*)((char*)this + 0x34); }
+    int Continent() { return ((int (__thiscall*)(ProximityNoun_00d04320*))&GetContinent)(this); }
+};
+struct ProximityNouns_00d04320 {                // a vector of them
+    ProximityNoun_00d04320** mpBegin;
+    ProximityNoun_00d04320** mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+};
+typedef void (*ProximityFn_00d04320)();
+struct ProximityList_00d04320 { bool mbDirty; ProximityNouns_00d04320 mNouns; };
+extern "C" void* __fastcall FUN_00b21340(void* manager, int, void* create, void* clear, void* filter, void* match, uint32_t type);   // 0x00b21340
+typedef ProximityList_00d04320* (__thiscall *ProximityListOf_00d04320)(void* manager, ProximityFn_00d04320 create, ProximityFn_00d04320 clear, ProximityFn_00d04320 filter, ProximityFn_00d04320 match, uint32_t type);
+#define GetGameDataVector_00d04320 ((ProximityListOf_00d04320)&FUN_00b21340)
+namespace SP { class cPlanetModel_s00b8_7dc0 { public: unsigned int GetCellValue(const rw::math::fpu::Vector3Template<float, 0>* direction); }; }   // 0x00b88590
+template <class T> static __forceinline const T& MinRef_00d04320(const T& a, const T& b) { return b < a ? b : a; }
+
 // @ 0x00d04320
-void __thiscall SP::cRelationshipManager_s00d0_3860::CalculateRelationshipCityProximity(uint32_t a1, uint32_t a2)
+// How much the cities `other` owns near those of `civilization` count against it: more for each city and each spice node
+// that shares a continent with one of them.
+float SP::cRelationshipManager_s00d0_3860::CalculateRelationshipCityProximity(cEmpire_s00d0_07f0* civilization, cEmpire_s00d0_07f0* other)
 {
-    (void)a1;
-    (void)a2;
+    if (!civilization->mFlag8a && !other->mFlag8a) {
+    SP::cGameNounManager* manager = SP::NounManager();
+    const ProximityNouns_00d04320& cities = GetGameDataVector_00d04320(manager, (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCity>::Create,
+        (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCity>::Clear, FUN_00acdff0, (ProximityFn_00d04320)FUN_00b1e500, 0x18c43e8)->mNouns;
+    const int count = cities.size();
+    if (count != 0) {
+        ((CivView*)civilization)->FUN_00bef6c0();
+        int near = 0;
+        int total = 0;
+        int overseas = 0;
+        int ownSpice = 0;
+        int spice = 0;
+        for (int i = 0; i < count; ++i) {
+            ProximityNoun_00d04320* const city = cities.mpBegin[i];
+            const int continent = city->Continent();
+            if (city->GetPoliticalID() == ((ProximityNoun_00d04320*)civilization)->GetPoliticalID()) {
+                for (int j = 0; j < count; ++j) {
+                    ProximityNoun_00d04320* const rival = cities.mpBegin[j];
+                    if (rival->GetPoliticalID() == ((ProximityNoun_00d04320*)other)->GetPoliticalID()) {
+                        if (rival->Continent() == continent)
+                            ++near;
+                        ++total;
+                    }
+                    if (((cEmpire_s00d0_07f0*)((SP::cCity*)rival)->GetCivilization())->mFlag8a && rival->Continent() == continent)
+                        ++overseas;
+                }
+                manager = SP::NounManager();
+                const ProximityNouns_00d04320& nodes = GetGameDataVector_00d04320(manager, (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCommodityNode>::Create,
+                    (ProximityFn_00d04320)&SP::GameDataListOf<SP::cCommodityNode>::Clear, FUN_00ae5ea0, (ProximityFn_00d04320)FUN_00b1e500, 0x403df5c)->mNouns;
+                for (ProximityNoun_00d04320 **it = nodes.mpBegin, **end = nodes.mpEnd; it != end; ++it) {
+                    ProximityNoun_00d04320* const node = *it;
+                    const int there = ((SP::cPlanetModel_s00b8_7dc0*)SP::PlanetModel())->GetCellValue(&node->Place()->GetPosition());
+                    if (there == city->Continent()) {
+                        if (node->GetPoliticalID() == ((ProximityNoun_00d04320*)other)->GetPoliticalID())
+                            ++ownSpice;
+                        ++spice;
+                    }
+                }
+            }
+        }
+        if (total > 0) {
+            if (other->GetIndex() > 1 || near > 1) {
+                float result = 0.0f;
+                if (near > 0)
+                    result = -0.5f;
+                const int half = (total + 1) / 2;
+                const int most = 3;
+                result -= (float)(MinRef_00d04320(most, half) * near / total);
+                if (ownSpice > 1) {
+                    if (ownSpice > spice / 2)
+                        result -= 1.0f;
+                    else
+                        result -= 0.5f;
+                }
+                if (result < 0.0f && overseas == 0)
+                    result -= 1.0f;
+                switch (((::cCivilization*)civilization)->FUN_00bf0f40()) {
+                case 0:
+                    result *= 1.0f;
+                    break;
+                case 2:
+                    result *= 0.7f;
+                    break;
+                case 1:
+                    result *= 0.5f;
+                    break;
+                }
+                if (other->mFlag89) {
+                    switch (NounManager_s00d0_07f0()->GetCurrentTerrainSphere()->GetType()) {
+                    case 2:
+                        result *= 1.33f;
+                        break;
+                    case 0:
+                        result *= 0.66f;
+                        break;
+                    }
+                }
+                return result;
+            }
+        }
+    }
+    return 0.0f;
+    }
+    return 0.0f;
 }
 
 // @ 0x00d04670
@@ -3027,10 +3138,84 @@ bool RelBook::Read(SP::cIObjectDatabaseIStream& stream)
     return ok;
 }
 
+struct C_00c8ead0 { float Get(); };                                                                // 0x00c8ead0
+struct cEmpire; unsigned int __fastcall cEmpireFUN_00c30e80(cEmpire* empire);                      // 0x00c30e80
+namespace SP { extern "C" void* GetSpaceRelationshipTuning() throw(...); }                         // 0x010407c0
+typedef float (__thiscall *RelationshipPart_00d05a20)(RelBook*, void*, void*);
+static __forceinline uint32_t StarEmpire_00d05a20() { return ((C_00885c90*)SP::StarManager())->Get(); }
+
 // @ 0x00d05a20
-float SP::cRelationshipManager::CalculateRelationshipAbsolute(unsigned int a1, unsigned int a2)
+// How `a` and `b` get on. A remembered value is returned if there is one and `useRemembered` is set; otherwise it is added up from
+// their natures, their cities and what has happened between them, and remembered.
+float RelBook::CalculateAbsolute(uint32_t a, uint32_t b, int flag)
 {
-    return 0;
+    const bool& useRemembered = *(const bool*)&flag;
+    NormalizePair(&a, &b);
+    float remembered;
+    float total = 0.0f;
+    if (a == b)
+        return 10.0f;
+    RelTree* const tree = A1ab0(a, b);
+    RelData* relationship = FindRel(tree, a, b);
+    cEmpire_s00d0_07f0* const first = (cEmpire_s00d0_07f0*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(a);
+    cEmpire_s00d0_07f0* const second = (cEmpire_s00d0_07f0*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(b);
+    if (first && second) {
+        if (first->mFlag89)
+            return GetRel(b, a, flag);
+        if (useRemembered && relationship) {
+            remembered = relationship->value;
+            if (remembered != kFloatMax_01478d8c)
+                return remembered;
+        }
+        total += ((RelationshipPart_00d05a20)&FUN_00d02050)(this, first, second);
+        total += ((RelationshipPart_00d05a20)&FUN_00d007f0)(this, first, second);
+        total += ((SP::cRelationshipManager_s00d0_3860*)this)->CalculateRelationshipCityProximity(first, second);
+        total += ((RelationshipPart_00d05a20)&FUN_00d00b40)(this, first, second);
+        total += ((RelCalc_s00d0_0ee0*)this)->A0ee0((Noun*)first, (Noun*)second);
+    }
+    void* const tribe = ((SP::cGameNounManager*)SP::NounManager())->GetTribeById(a);
+    void* const otherTribe = ((SP::cGameNounManager*)SP::NounManager())->GetTribeById(b);
+    if (tribe && otherTribe) {
+        if (useRemembered && relationship) {
+            remembered = relationship->value;
+            if (remembered != kFloatMax_01478d8c)
+                return remembered;
+        }
+        if (((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe() == otherTribe)
+            total += ((C_00c8ead0*)tribe)->Get();
+    }
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        if (useRemembered && relationship) {
+            remembered = relationship->value;
+            if (remembered != kFloatMax_01478d8c)
+                return remembered;
+        }
+        const uint32_t starEmpire = StarEmpire_00d05a20();
+        if (a == starEmpire || b == starEmpire)
+            total += *(float*)((char*)SP::GetSpaceRelationshipTuning() + 0x60);
+    }
+    uint32_t tuningID = 0x4e5855b9;
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        cEmpire* const empire = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(a);
+        if (empire)
+            tuningID = cEmpireFUN_00c30e80(empire);
+    }
+    const IdVec& events = *GetRelationshipEvents();
+    for (const uint32_t* it = events.mpBegin; it != events.mpEnd; ++it) {
+        const uint32_t event = *it;
+        RelTuningKey key = { tuningID, event };
+        total += FindRelScaled(tree, a, b, event, &mTuning[key]);
+    }
+    if (first && second && *(int*)((char*)first + 0x4b8) > 0 && second->mFlag89)
+        total = mLikedThreshold;
+    if (SP::GetCurrentGameMode() == 0x1654c05 && (a == SP::GetPlayerEmpireID() || b == SP::GetPlayerEmpireID())
+        && a != StarEmpire_00d05a20() && b != StarEmpire_00d05a20()
+        && ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive() && total < 0.0f)
+        total = 0.0f;
+    if (!relationship)
+        relationship = ((RelData* (__thiscall*)(RelBook*, RelTree*, uint32_t, uint32_t))&FUN_00d05730)(this, tree, a, b);
+    relationship->value = total;
+    return total;
 }
 
 // @ 0x00d05d90

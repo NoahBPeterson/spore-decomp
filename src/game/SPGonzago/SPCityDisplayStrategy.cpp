@@ -41,9 +41,6 @@ using SP::cViewer;
 struct cSPUIEventLog {  // defined in SPGonzago/_at_00dd85c0.cpp
     void SetVisibility(bool visible);  // 0x00dd8da0
 };
-struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCivilization();  // 0x00bd9bf0
-};
 struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
     void* FindWindowByID(void*);  // 0x00e012b0
     void SetVisibility(void* v);  // 0x00e01350
@@ -1256,7 +1253,7 @@ void ColorPanel_841a0::AddResourceNodes()
 
     for (int i = 0; i < nCities; ++i) {
         cCity* pCity = cityList.mpBegin[i];
-        if (pCity != 0 && ((cCivilization*)((::cCity_s00bd_9bf0*)pCity)->GetCivilization()) != 0) {
+        if (pCity != 0 && ((cCivilization*)((SP::cCity*)pCity)->GetCivilization()) != 0) {
             const Vector3* pPos = pCity->mPosition.GetPosition();
             float ax = fabsf(pPos->x);
             float ay = fabsf(pPos->y);
@@ -1295,7 +1292,7 @@ void ColorPanel_841a0::AddResourceNodes()
         if (node.mbResourceNode) {
             int nCiv = -1;
             if (node.mpCity != 0)
-                nCiv = ((cCivilization*)((::cCity_s00bd_9bf0*)node.mpCity)->GetCivilization())->GetID();
+                nCiv = ((cCivilization*)((SP::cCity*)node.mpCity)->GetCivilization())->GetID();
             if (node.mnID != nCiv) {
                 mpMinimapGfx->mbDirty = true;
                 node.mnID = nCiv;
@@ -1485,7 +1482,7 @@ void Simulator::cCityDisplayStrategy::RefreshCityObject(void* pCity)
 
   float* pos = (float*)((void*(__thiscall*)(void*))(*(void***)comp)[0x2c / 4])(comp);
   *(IconPos*)&icon.x = *(IconPos*)pos;
-  void* civ = ((::cCity_s00bd_9bf0*)city)->GetCivilization();
+  void* civ = ((SP::cCity*)city)->GetCivilization();
   char* cc;
   cc = (char*)civ + 0x3c;
   u32 color = (u32)((SP::cSPIdentity*)cc)->GetIDColorAsPackARGB();

@@ -118,7 +118,6 @@ class C_00bd7f60 { public: int* Get(); };                                       
 struct Any; struct Vec; struct RouteList; struct RefVec; struct RefObj; struct Tribe;
 struct City_s00bd_8230 { RouteList* GetRoutes(); };                  // 0x00bd8230
 struct Any_s00bd_81f0 { Any* Bd81f0(); };                            // 0x00bd81f0
-class cCity_s00bd_9bf0 { public: void* GetCivilization(); };         // 0x00bd9bf0
 struct CStub { unsigned char FUN_00bdb930(int, int); void FUN_00befd80(float, unsigned char); }; // 0x00bdb930, 0x00befd80
 struct cSPPlanetNoun { void PushVec308(void*); };                    // 0x00be1e80
 struct cCommunityMode_s00be_be10 { int* FUN_00bebe10(); };           // 0x00bebe10
@@ -378,7 +377,7 @@ struct CivObj {
     float GetCost(u32 a, u32 b);         // 0x00bf2170
 };
 struct CityObj {
-    __forceinline CivObj* GetCivilization() { return (CivObj*)((::cCity_s00bd_9bf0*)this)->GetCivilization(); } // 0x00bd9bf0
+    __forceinline CivObj* GetCivilization() { return (CivObj*)((SP::cCity*)this)->GetCivilization(); } // 0x00bd9bf0
 };
 struct LaunchInit {
     void Init();                         // 0x00644b10
@@ -581,7 +580,7 @@ public:
 struct cHallNoun { uint8_t pad[0x34]; INameable mSpatial; };   // +0x34 spatial
 class cCity_s00d0_91c0 : public cCommunity {
 public:
-    __forceinline cCivilization* GetCivilization() { return (cCivilization*)((::cCity_s00bd_9bf0*)this)->GetCivilization(); } // 0x00bd9bf0
+    __forceinline cCivilization* GetCivilization() { return (cCivilization*)((SP::cCity*)this)->GetCivilization(); } // 0x00bd9bf0
     cHallNoun*     GetCityHall();                         // 0x00bd9b40
     void* FUN_00bddda0(int a, int b, uint32_t kx, uint32_t ky, uint32_t kz, int space); // ret 0x18
     uint8_t pad04[0x298 - 4];
@@ -1856,7 +1855,7 @@ struct cSpatialNoun {                                     // element of mPreExis
 }
 namespace SP {
 class cCity_s00d0_e170 : public cCommunity_s00d0_e170 { public:
-    __forceinline cCivilization_s00d0_e170* GetCivilization() { return (cCivilization_s00d0_e170*)((::cCity_s00bd_9bf0*)this)->GetCivilization(); } // 0x00bd9bf0
+    __forceinline cCivilization_s00d0_e170* GetCivilization() { return (cCivilization_s00d0_e170*)((SP::cCity*)this)->GetCivilization(); } // 0x00bd9bf0
     void FUN_00bdc4a0(int);
     __forceinline void* GetBuildings() { return ((::City_s00c8_e810*)this)->GetMembers(); } // 0x00c8e810
     void FUN_00be5700(sp_vector_s00d0_e170<cSpatialNoun*>* out);
@@ -4949,7 +4948,7 @@ const ResourceKey* cCommunityEditor_s00d0_91c0::GetKeyForModelType(uint32_t mode
     }
     cCommunity* comm = mpCommunity;
     cCity_s00d0_91c0* city = comm ? (cCity_s00d0_91c0*)comm->Cast(TYPE_cCity) : 0;
-    return ((cCivilization*)((::cCity_s00bd_9bf0*)city)->GetCivilization())->GetModelTypeKey(modelType);
+    return ((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType);
 }
 
 // @ 0x00d09670
@@ -6160,7 +6159,7 @@ void __thiscall cCommunityEditor_s00d0_c010::OnAssetBrowserSelection(const tVec3
     if (mpSpaceObject) {
         ISpaceObject* pObject = (ISpaceObject*)mpSpaceObject->QueryInterface(0xee9b2232);
         if (pObject) {
-            ::cCity_s00bd_9bf0* pCity = (::cCity_s00bd_9bf0*)pObject;
+            SP::cCity* pCity = (SP::cCity*)pObject;
             if (pCity->GetCivilization()) {
                 if (pPos->mX != 0.0f) {
                     if (mModelType != -1) {
@@ -8188,7 +8187,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                 pData->mAllowNaming = true;
             } else {
                 pData->mCallerID = 0x66787bb;
-                pData->mAlternateName = ((cCivilization_s00d1_30d0*)((::cCity_s00bd_9bf0*)pCity)->GetCivilization())->mData.mNames.GetText(0x10);
+                pData->mAlternateName = ((cCivilization_s00d1_30d0*)((SP::cCity*)pCity)->GetCivilization())->mData.mNames.GetText(0x10);
                 pData->mAllowNaming = false;
             }
             pData->mUsePlanetColors = true;
@@ -8316,7 +8315,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                 if (((IResourceManager*)SP::ResourceManager())->GetResource(key, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
                     cEditorResource_s00d1_30d0* pEditorResource = interface_cast_EditorResource(&pResource);
                     if (pEditorResource) {
-                        ((cCivilization_s00d1_30d0*)((::cCity_s00bd_9bf0*)pCity)->GetCivilization())->CreateVehicleFromModelType(
+                        ((cCivilization_s00d1_30d0*)((SP::cCity*)pCity)->GetCivilization())->CreateVehicleFromModelType(
                             pEditorResource->mModelType, key);
                         UpdateSwatchForModelType(pEditorResource->mModelType, key, 0);
                     }
@@ -8416,7 +8415,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                 return false;
             pObject = &pDecor->mSpatial;
             pDecor->SetModelProperty(0x2ae5ba7,
-                                     ((cCivilization_s00d1_30d0*)((::cCity_s00bd_9bf0*)pCity)->GetCivilization())->GetModelTypeForItem(pItem->mInstanceID));
+                                     ((cCivilization_s00d1_30d0*)((SP::cCity*)pCity)->GetCivilization())->GetModelTypeForItem(pItem->mInstanceID));
             pDecor->mbIsBeingPlaced = true;
             pCity->AddDecoration(pDecor);
             SetManipulatedObject(pObject);
@@ -8431,7 +8430,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                 return false;
             if (modelType == (uint32_t)-1)
                 return false;
-            if (!((cCivilization_s00d1_30d0*)((::cCity_s00bd_9bf0*)pCity)->GetCivilization())->CanAffordVehicle(pCity->GetVehicleSpecialty())) {
+            if (!((cCivilization_s00d1_30d0*)((SP::cCity*)pCity)->GetCivilization())->CanAffordVehicle(pCity->GetVehicleSpecialty())) {
                 ((IMessageServer_s00d1_30d0*)SP::MessageServer())->MessageSend(0x2cb6a8f, 0, 0, 0);
                 return false;
             }
@@ -8520,7 +8519,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                     pObject = &pNoun->mSpatial;
                     pNoun->SetCity(pCity);
                     pNoun->mbIsBeingPlaced = true;
-                    pObject->SetModelKey(((cCivilization_s00d1_30d0*)((::cCity_s00bd_9bf0*)pCity)->GetCivilization())->GetModelTypeKey(modelType));
+                    pObject->SetModelKey(((cCivilization_s00d1_30d0*)((SP::cCity*)pCity)->GetCivilization())->GetModelTypeKey(modelType));
                     pCity->AddBuilding(pNoun, 0);
                     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                         cSpaceInventory* pInventory = SpaceGame()->GetInventory(0x11);

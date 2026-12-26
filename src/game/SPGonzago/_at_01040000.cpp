@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cCity.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPropertyManager.h"
@@ -733,8 +734,7 @@ inline const cSPVector3& GetSpatialPosition(const SpatialSub& s)
 }
 
 // source object shared by the minimap-icon callbacks
-struct cCity_s00bd_9bf0 { void* GetCivilization(); };  // 0x00bd9bf0 (SmallFunctions.cpp)
-struct MinimapSource : cCity_s00bd_9bf0 {
+struct MinimapSource {
     uint8_t  mPad00[0x34];
     SpatialSub mSpatial34;          // +0x034 (CreateMinimapIcon)
     uint8_t  mPad38[0x120 - 0x38];
@@ -871,11 +871,11 @@ void __cdecl FUN_01041d50(MinimapSource* src, cSPUIMinimapWin_s00e0_f050* win)
     data.mType = 1;
     data.mPos = GetSpatialPosition(src->mSpatial120);
 
-    Civilization* civ = (Civilization*)src->GetCivilization();
+    Civilization* civ = (Civilization*)((SP::cCity*)src)->GetCivilization();
     if (civ->GetCivilizationID() == ((StarMgr*)SP::StarManager())->FUN_00885c90())
         data.mColor = PackARGB(g_channelR, g_channelG, g_channelB);
     else
-        data.mColor = ((SP::cSPIdentity*)((uint8_t*)src->GetCivilization() + 0x3c))->GetIDColorAsPackARGB();
+        data.mColor = ((SP::cSPIdentity*)((uint8_t*)((SP::cCity*)src)->GetCivilization() + 0x3c))->GetIDColorAsPackARGB();
 
     data.mpRef = (EA::COM::IUnknown32*)src;
     win->AddIcon(src, &data, 0, 0);

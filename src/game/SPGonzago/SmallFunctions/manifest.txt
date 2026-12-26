@@ -159,7 +159,6 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bd8d60@City_s00bd_8d60@@QAEHH@Z  00bd8d60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetCityHall@cCity_s00bd_9b40@@QAEPAUcCityHall@@XZ  00bd9b40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Count@S_00bd9b60@@QBEHXZ  00bd9b60  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?GetCivilization@cCity_s00bd_9bf0@@QAEPAXXZ  00bd9bf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetCity@CColonyEntry_s00bd_9e30@@QAEPAXXZ  00bd9e30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bd9e40@City@@QAEXXZ  00bd9e40  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?F_bddd10@Opaque_s00bd_dd10@@QAEPAXXZ  00bddd10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

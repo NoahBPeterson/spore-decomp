@@ -8253,6 +8253,9 @@ int32_t cCity_s00bd_91e0::CountEmptyBuildings()
     return nCount;
 }
 
+// @ 0x00bd9bf0
+SP::cCivilization* SP::cCity::GetCivilization() const { return *(SP::cCivilization* const*)((const char*)this + 0x590); }
+
 // @ 0x00bd9c00
 bool cCity_s00bd_91e0::ContainsPoint(const Vector3* pPoint)
 {

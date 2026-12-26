@@ -45,7 +45,6 @@ public:
     void* GetSpeciesProfile();                           // 0x00bef950
 };
 }
-struct cCity_s00bd_9bf0 { void* GetCivilization(); };    // 0x00bd9bf0
 struct S_00bf01e0 { int Count() const; };                // 0x00bf01e0
 class Sim { public: void sub_be9cb0(int empire, int kind, int a, int b); };   // 0x00be9cb0
 namespace Ns00ae9490 { struct CommManager { void CloseCommEvent(); }; }       // 0x00aea210
@@ -76,7 +75,7 @@ virtual void v048();
 
     cCivilization_s00cf_e160* GetCivilization()                      // 0x00bd9bf0
     {
-        return (cCivilization_s00cf_e160*)((::cCity_s00bd_9bf0*)this)->GetCivilization();
+        return (cCivilization_s00cf_e160*)((SP::cCity*)this)->GetCivilization();
     }
 };
 }
@@ -205,7 +204,7 @@ virtual void v48();
     virtual uint32_t GetPoliticalID();                      // +0x4c
 };
 struct CityObj : cGameData_s00cf_eeb0 {
-    CStub* GetCivilization() { return (CStub*)((cCity_s00bd_9bf0*)this)->GetCivilization(); }
+    CStub* GetCivilization() { return (CStub*)((SP::cCity*)this)->GetCivilization(); }
     void* SetPlayerRelation(uint32_t empire);               // 0x00bdf9e0
     void ChangeAllegiance(uint32_t empire, int kind, int a, int b) { ((Sim*)this)->sub_be9cb0((int)empire, kind, a, b); }
     int FUN_00bf0f40();                                     // 0x00bf0f40
@@ -597,9 +596,9 @@ CityObj* FindTargetCity(int kind, cGameData_s00cf_eeb0* source)
     int n = (int)(pNouns->mpEnd - pNouns->mpBegin);
     for (int i = 0; i < n; i++) {
         CityObj* city = pNouns->mpBegin[i];
-        if (((cCity_s00bd_9bf0*)city)->GetCivilization() == (void*)source)
+        if (((SP::cCity*)city)->GetCivilization() == (void*)source)
             continue;
-        if (((cCity_s00bd_9bf0*)city)->GetCivilization() == (void*)SP::NounManager()->GetPlayerCivilization())
+        if (((SP::cCity*)city)->GetCivilization() == (void*)SP::NounManager()->GetPlayerCivilization())
             continue;
         if (kind == count)
             return city;

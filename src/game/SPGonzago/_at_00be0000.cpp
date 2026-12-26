@@ -41,9 +41,6 @@ using SP::cCity;
 struct D_00473500 {  // defined in SPBake/_at_00473500.cpp
     int FUN_00473500(int);  // 0x00473500
 };
-struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCivilization();  // 0x00bd9bf0
-};
 struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
     void FUN_00ac8cd0(int, int);  // 0x00ac8cd0
 };
@@ -1892,7 +1889,7 @@ bool Spatial::LoadModelWalls(int arg)
     bool ok = LoadModel(arg);
     if (ok) {
         mpModel->mFlags |= 4;
-        mpModel->mColor = ((Civilization*)((::cCity_s00bd_9bf0*)mpCity)->GetCivilization())->mColor;
+        mpModel->mColor = ((Civilization*)((SP::cCity*)mpCity)->GetCivilization())->mColor;
         if (v58())
             mpModel->mFlags &= 0xfffff7ff;
         else
