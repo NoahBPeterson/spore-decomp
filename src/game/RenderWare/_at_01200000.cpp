@@ -1838,6 +1838,14 @@ struct ExtC0b  { void h(); };                                  // 0x012044e0
 struct StackEntry;
 struct TraversalStage { __m128 data[6]; };
 
+struct TreeSource {
+    unsigned int header;
+    unsigned int nodeCount;
+    int firstEntry;
+    unsigned int reserved;
+    float bounds[8];
+};
+
 struct Tree {
     char queryData[0x30];
     StackEntry* firstStack;
@@ -2394,28 +2402,40 @@ struct CapsuleQuery {
     void* mFunc9c;                  // +0x9c
 };
 
+// The swept query uses a larger traversal state than the stack allocator.
+struct SweptTreeQuery {
+    TreeSource* source;
+    char reserved[12];
+    AABB box;
+    int nodeIndex;
+    int entryIndex;
+    float lower, upper;
+    char traversalStack[0x250 - 0x60];
+    int depth, firstEntry, nextEntry;
+};
+
 // @ 0x01204c60
-void* Tree::m01204c60(void* a1, const float* a2, const float* a3)
+void* Tree::m01204c60(void* tree, const float* start, const float* finish)
 {
-    char* t = (char*)this;
-    *(void**)t = a1;
-    ((AABB*)(t + 0x10))->BuildSwept2(a2, a3, (const float*)((char*)a1 + 0x10));
-    *(float*)(t + 0x58) = 0.0f;
-    *(float*)(t + 0x5c) = 1.0f;
-    *(int*)(t + 0x254) = 0;
-    *(int*)(t + 0x258) = 0;
-    if (((AABB*)(t + 0x10))->GetInterval((float*)(t + 0x58), (float*)(t + 0x5c),
-                                         (const float*)((char*)a1 + 0x10)) != 0) {
-        if (*(unsigned*)((char*)a1 + 4) > 0) {
-            *(int*)(t + 0x54) = 0;
-            *(int*)(t + 0x50) = -1;
-            *(int*)(t + 0x250) = 1;
+    SweptTreeQuery* query = reinterpret_cast<SweptTreeQuery*>(this);
+    TreeSource* input = static_cast<TreeSource*>(tree);
+    query->source = input;
+    query->box.BuildSwept2(start, finish, input->bounds);
+    query->lower = 0.0f;
+    query->firstEntry = 0;
+    query->upper = 1.0f;
+    query->nextEntry = 0;
+    if (query->box.GetInterval(&query->lower, &query->upper, query->source->bounds)) {
+        if (input->nodeCount > 0) {
+            query->entryIndex = 0;
+            query->nodeIndex = -1;
+            query->depth = 1;
             return this;
         }
-        *(int*)(t + 0x254) = *(int*)((char*)a1 + 8);
-        *(int*)(t + 0x258) = 0;
+        query->firstEntry = input->firstEntry;
+        query->nextEntry = 0;
     }
-    *(int*)(t + 0x250) = 0;
+    query->depth = 0;
     return this;
 }
 
