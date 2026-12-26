@@ -17,6 +17,7 @@ extern "C" char g_14a1c08[];
 #include "hkThreadMemory.h"
 #include "hkReferencedObject.h"
 #include "hkBool.h"
+#include "hkFpuVector4.h"
 extern "C" const char hkTimerEndTag[];
 extern "C" float const g_hkTransformIdentity[];
 extern "C" unsigned long g_hkMonitorStreamEndTls;
@@ -25,7 +26,7 @@ extern unsigned long g_hkMonitorStreamCurrentTls;
 extern const float g_zero;
 extern unsigned long g_hkThreadMemoryTlsIndex;
 extern float const kOne;
-namespace hkMath { int hkFloatToInt(float); }
+namespace hkMath { int hkFloatToInt(float); float atan2fApproximation(float, float); }
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -1882,6 +1883,90 @@ static __forceinline float MinInertiaValue(float first, float second)
 }
 // ---- items of slice s0108fb10 end
 
+// ---- Havok 3.1's motion integration (hkMotionState step), shared by the motion classes of this file. Free templates,
+// because the slices still use several local views of the same classes. Copies of whole vectors into a local are the
+// implicit (block) copy, assignments are member by member; the rotate and interpolate helpers are loops in Havok's
+// source, and the unrolled loop is what gives retail's x87 schedule.
+namespace hkMotionStep
+{
+	template <class V> __forceinline void setAdd4(V& self, const V& a, const V& b)
+	{
+		self.x = a.x + b.x; self.y = a.y + b.y; self.z = a.z + b.z; self.w = a.w + b.w;
+	}
+
+	template <class V> __forceinline void setMul4(V& self, const float& r, const V& a)
+	{
+		self.x = r * a.x; self.y = r * a.y; self.z = r * a.z; self.w = r * a.w;
+	}
+
+	// out = rotation * v, for a rotation given by its three columns
+	template <class V> __forceinline void setRotatedDir(V& out, const V* columns, const V& v)
+	{
+		const float v0 = v.x, v1 = v.y, v2 = v.z;
+		for (int i = 0; i < 3; i++)
+			(&out.x)[i] = v0 * (&columns[0].x)[i] + v1 * (&columns[1].x)[i] + v2 * (&columns[2].x)[i];
+		out.w = 0.0f;
+	}
+
+	__forceinline float min2(float a, float b) { return a < b ? a : b; }
+
+	// hkSweptTransformUtil::calcTransAtT1: the body transform at the end of the step
+	template <class SweptTransform, class Transform>
+	__forceinline void calcTransAtT1(const SweptTransform& swept, Transform& transform)
+	{
+		((hkRotationOps_s0109_0a70*)&transform)->set(*(const hkQuaternion_s0109_0a70*)&swept.m_rotation1);
+		hkVector4_s00ae_f610 centerShift;
+		setRotatedDir(centerShift, (const hkVector4_s00ae_f610*)transform.m_rot, *(const hkVector4_s00ae_f610*)&swept.m_centerOfMassLocal);
+		hkFpu::setSub4(*(hkVector4_s00ae_f610*)&transform.m_trans, *(const hkVector4_s00ae_f610*)&swept.m_centerOfMass1, centerShift);
+	}
+
+	// Clamp the velocities, advance the centre of mass and the rotation by one step, and rebuild the transform.
+	template <class StepInfo, class V, class MotionState>
+	__forceinline void stepMotionState(const StepInfo& info, V& linearVelocity, V& angularVelocity, MotionState& motionState)
+	{
+		typename MotionState::hkSweptTransform& swept = motionState.m_sweptTransform;
+		hkFpu::copy4(swept.m_centerOfMass0, swept.m_centerOfMass1);
+		swept.m_centerOfMass0.w = info.m_startTime;
+		{
+			const float speedSquared = hkFpu::lengthSquared3(linearVelocity);
+			if (speedSquared > motionState.m_maxLinearVelocity * motionState.m_maxLinearVelocity)
+				hkFpu::mul4(linearVelocity, motionState.m_maxLinearVelocity / (float)sqrt(speedSquared));
+		}
+		const float deltaTime = info.m_deltaTime;
+		hkFpu::addMul4(swept.m_centerOfMass1, deltaTime, linearVelocity);
+		swept.m_centerOfMass1.w = info.m_invDeltaTime;
+		{
+			V newRotation = swept.m_rotation1;
+			hkFpu::copy4(swept.m_rotation0, newRotation);
+
+			// the half angle quaternion of this step; its squared length is measured in units of (pi / 2)^2
+			V deltaRotation;
+			setMul4(deltaRotation, info.m_deltaTime * 0.5f, angularVelocity);
+			float angleSquared = hkFpu::lengthSquared3(deltaRotation) * 0.4052847f;
+			const float maxAngle = min2(0.9f, motionState.m_maxAngularVelocity * info.m_deltaTime);
+			const float maxAngleSquared = maxAngle * maxAngle;
+			if (!(angleSquared <= maxAngleSquared))
+			{
+				const float scale = maxAngle / (float)sqrt(angleSquared);
+				hkFpu::mul4(angularVelocity, scale);
+				hkFpu::mul4(deltaRotation, scale);
+				angleSquared = maxAngleSquared;
+			}
+			// cosine of the half angle
+			deltaRotation.w = 1.0f - angleSquared * 0.822948f - angleSquared * angleSquared * 0.130529f
+			                - angleSquared * angleSquared * angleSquared * 0.044408f;
+
+			((hkQuaternionOps*)&newRotation)->setMul(*(const hkQuaternionOps*)&deltaRotation, *(const hkQuaternionOps*)&newRotation);
+			((hkQuaternionOps*)&newRotation)->normalize();
+
+			setAdd4(motionState.m_deltaAngle, deltaRotation, deltaRotation);
+			motionState.m_deltaAngle.w = (float)sqrt(angleSquared) * 3.1415927f;
+			hkFpu::copy4(swept.m_rotation1, newRotation);
+		}
+		calcTransAtT1(motionState.m_sweptTransform, motionState.m_transform);
+	}
+}
+
 // @ 0x01090370
 hkStabilizedBoxMotion::hkStabilizedBoxMotion(const hkVector4_s0108_fb10& position, const hkQuaternion& rotation)
 : hkBoxMotion(position, rotation)
@@ -1904,103 +1989,11 @@ hkMotion_s0108_fb10* hkStabilizedBoxMotionEx::clone() const
 // @ 0x01090400
 const hkVelocityAccumulator* hkStabilizedBoxMotionEx::applyAccumulator(const hkStepInfo_s0108_fb10& stepInfo, const hkVelocityAccumulator* prevAcc)
 {
-	hkMotionState& motionState = m_motionState;
-
-	m_linearVelocity = prevAcc->m_linearVelocity2;
-	setRotatedDir_s0108_fb10(m_angularVelocity, motionState.m_transform.m_rot, prevAcc->m_angularVelocity2);
-	motionState.m_deactivationCounter = (uint16_t)prevAcc->m_deactivationClass;
-
-	// centre of mass 0 = centre of mass 1 (the copy is what the .w lane below overwrites), start time in .w
-	hkVector4_s0108_fb10& centerOfMass0 = motionState.m_sweptTransform.m_centerOfMass0;
-	hkVector4_s0108_fb10& centerOfMass1 = motionState.m_sweptTransform.m_centerOfMass1;
-	centerOfMass0 = centerOfMass1;
-	centerOfMass0.w = stepInfo.m_startTime;
-
-	// clamp the linear velocity to the motion's limit (all four lanes are scaled)
-	float speedSq = (m_linearVelocity.y * m_linearVelocity.y + m_linearVelocity.x * m_linearVelocity.x)
-	              + m_linearVelocity.z * m_linearVelocity.z;
-	const float maxLinearVelocity = motionState.m_maxLinearVelocity;
-	if (speedSq > maxLinearVelocity * maxLinearVelocity)
-	{
-		const float scale = maxLinearVelocity / sqrtf(speedSq);
-		m_linearVelocity.x = scale * m_linearVelocity.x;
-		m_linearVelocity.y = scale * m_linearVelocity.y;
-		m_linearVelocity.z = scale * m_linearVelocity.z;
-		m_linearVelocity.w = scale * m_linearVelocity.w;
-	}
-
-	// centre of mass 1 += deltaTime * linear velocity, with the inverse delta time in the .w lane
-	const float deltaTime = stepInfo.m_deltaTime;
-	centerOfMass1.x = centerOfMass1.x + deltaTime * m_linearVelocity.x;
-	centerOfMass1.y = centerOfMass1.y + deltaTime * m_linearVelocity.y;
-	centerOfMass1.z = centerOfMass1.z + deltaTime * m_linearVelocity.z;
-	centerOfMass1.w = centerOfMass1.w + deltaTime * m_linearVelocity.w;
-	centerOfMass1.w = stepInfo.m_invDeltaTime;
-
-	// The two rotation accesses go through the hkMathQuaternion helpers: the first copies the current
-	// rotation into rotation0 (and computes 1/.5*dt for the dead 4th lane), the second copies the swept
-	// transform's two centre-of-mass lanes into it, the third copies the accumulated rotation into
-	// rotation0 of the local copy. m_rotation1 at the far end of the state is volatile so the second copy
-	// is not forwarded.
-	hkVector4_s0108_fb10& cometQuaternion = motionState.m_transform.m_rot[0];
-	hkQuaternion rotation = motionState.m_sweptTransform.m_rotation1;
-	(void)(1.0f / (deltaTime * g_hkHalf_0149e064));
-	cometQuaternion = *(const hkVector4_s0108_fb10*)&motionState.m_sweptTransform.m_centerOfMass0;
-	rotation = motionState.m_sweptTransform.m_rotation0;
-	cometQuaternion = *(const hkVector4_s0108_fb10*)(const volatile void*)&motionState.m_sweptTransform.m_rotation1;
-
-	// half-step angular delta and the cosine series of its length stored in .w
-	hkQuaternion delta;
-	float maxAngle = motionState.m_maxAngularVelocity * stepInfo.m_deltaTime;
-	if (maxAngle > g_13ec4b4)
-		maxAngle = g_13ec4b4;
-	const float maxAngleSq = maxAngle * maxAngle;
-	const float halfDeltaTime = deltaTime * g_hkHalf_0149e064;
-	delta.x = halfDeltaTime * m_angularVelocity.x;
-	delta.y = halfDeltaTime * m_angularVelocity.y;
-	delta.z = halfDeltaTime * m_angularVelocity.z;
-
-	float angleSq = (delta.x * delta.x + (delta.y * delta.y + delta.z * delta.z)) * g_hkAngleScale_0149e068;
-	if (angleSq > maxAngleSq)
-	{
-		// over the per-step turn limit: scale both the angular velocity and the half-step delta down
-		const float scale = maxAngle / sqrtf(angleSq);
-		m_angularVelocity.x = scale * m_angularVelocity.x;
-		m_angularVelocity.y = scale * m_angularVelocity.y;
-		m_angularVelocity.z = scale * m_angularVelocity.z;
-		m_angularVelocity.w = scale * m_angularVelocity.w;
-		delta.x = scale * delta.x;
-		delta.y = scale * delta.y;
-		delta.z = scale * delta.z;
-		angleSq = maxAngleSq;
-	}
-	const float angleSq2 = angleSq * angleSq;
-	delta.w = ((kOne - angleSq * g_hkHalf_0149e064) - angleSq2 * g_hkStepScale_0149e060)
-	          - (angleSq2 * angleSq) * g_hkStepScale2_0149e05c;
-
-	((hkQuaternionOps*)&rotation)->setMul(*(const hkQuaternionOps*)&delta, *(const hkQuaternionOps*)&rotation);
-	((hkQuaternionOps*)&rotation)->normalize();
-
-	motionState.m_deltaAngle.x = delta.x + delta.x;
-	motionState.m_deltaAngle.y = delta.y + delta.y;
-	motionState.m_deltaAngle.z = delta.z + delta.z;
-	motionState.m_deltaAngle.w = sqrtf(angleSq * g_hkPi_014a1988);
-	motionState.m_sweptTransform.m_rotation1 = rotation;
-	hkRotation_set((hkRotation_s0108_fb10*)&asTransform(motionState), 0, &motionState.m_sweptTransform.m_rotation1);
-
-	// translation = centre of mass - rotation * centre of mass in local space
-	const hkVector4_s0108_fb10& centerOfMassLocal = motionState.m_sweptTransform.m_centerOfMassLocal;
-	const hkVector4_s0108_fb10* rot = motionState.m_transform.m_rot;
-	const float rx = (centerOfMassLocal.z * rot[2].x + centerOfMassLocal.y * rot[1].x) + centerOfMassLocal.x * rot[0].x;
-	const float ry = (centerOfMassLocal.z * rot[2].y + centerOfMassLocal.y * rot[1].y) + centerOfMassLocal.x * rot[0].y;
-	const float rz = (centerOfMassLocal.z * rot[2].z + centerOfMassLocal.y * rot[1].z) + centerOfMassLocal.x * rot[0].z;
-	hkVector4_s0108_fb10& translation = motionState.m_transform.m_trans;
-	translation.x = centerOfMass1.x - rx;
-	translation.y = centerOfMass1.y - ry;
-	translation.z = centerOfMass1.z - rz;
-	translation.w = centerOfMass1.w;
-
-	return (const hkVelocityAccumulator*)&prevAcc->m_centerOfMass;
+	hkFpu::copy4(m_linearVelocity, prevAcc->m_linearVelocity2);
+	hkMotionStep::setRotatedDir(m_angularVelocity, m_motionState.m_transform.m_rot, prevAcc->m_angularVelocity2);
+	m_motionState.m_deactivationCounter = (uint16_t)prevAcc->m_deactivationClass;
+	hkMotionStep::stepMotionState(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
+	return (const hkVelocityAccumulator*)&prevAcc->m_centerOfMass;   // the next accumulator (0x80 bytes further)
 }
 
 // @ 0x01090810
@@ -2321,99 +2314,14 @@ void hkSphereMotionEx_s0109_0a70::applyForcesAndStep(const hkStepInfo_s0109_0a70
 // @ 0x01091270
 const hkVelocityAccumulator_s0109_0a70* hkSphereMotionEx_s0109_0a70::applyAccumulator(const hkStepInfo_s0109_0a70& stepInfo, const hkVelocityAccumulator_s0109_0a70* acc)
 {
-    m_linearVelocity.x = acc->m_linearVelocity.x + acc->m_sweptCenterOfMass.x;
-    m_linearVelocity.y = acc->m_linearVelocity.y + acc->m_sweptCenterOfMass.y;
-    m_linearVelocity.z = acc->m_linearVelocity.z + acc->m_sweptCenterOfMass.z;
-    m_linearVelocity.w = acc->m_linearVelocity.w + acc->m_sweptCenterOfMass.w;
-    m_angularVelocity.x = acc->m_angularVelocity.x + acc->m_sweptCenterOfMass.x;
-    m_angularVelocity.y = acc->m_angularVelocity.y + acc->m_sweptCenterOfMass.y;
-    m_angularVelocity.z = acc->m_angularVelocity.z + acc->m_sweptCenterOfMass.z;
-    m_angularVelocity.w = acc->m_angularVelocity.w + acc->m_sweptCenterOfMass.w;
+    // the solver leaves the integrated velocities in the slots that held the centre of mass and the rotation
+    hkFpu::copy4(m_linearVelocity, acc->m_sweptCenterOfMass);
+    hkFpu::copy4(m_angularVelocity, acc->m_rotation.m_col0);
     m_motionState.m_deactivationCounter = (hkUint16_s0109_0a70)acc->m_deactivationCounter;
-
-    hkMotionState_s0109_0a70& ms = m_motionState;
-    hkMotionState_s0109_0a70::hkSweptTransform& swept = ms.m_sweptTransform;
-
-    swept.m_centerOfMass0.x = swept.m_centerOfMass1.x;
-    swept.m_centerOfMass0.y = swept.m_centerOfMass1.y;
-    swept.m_centerOfMass0.z = swept.m_centerOfMass1.z;
-    swept.m_centerOfMass0.w = swept.m_centerOfMass1.w;
-    swept.m_centerOfMass0.w = stepInfo.m_startTime;
-
-    float lv2 = m_linearVelocity.x * m_linearVelocity.x +
-                (m_linearVelocity.y * m_linearVelocity.y + m_linearVelocity.z * m_linearVelocity.z);
-    float maxLin = ms.m_maxLinearVelocity;
-    if (lv2 > maxLin * maxLin)
-    {
-        float s = maxLin / sqrtf(lv2);
-        m_linearVelocity.x = s * m_linearVelocity.x;
-        m_linearVelocity.y = s * m_linearVelocity.y;
-        m_linearVelocity.z = s * m_linearVelocity.z;
-        m_linearVelocity.w = s * m_linearVelocity.w;
-    }
-
-    float dt = stepInfo.m_deltaTime;
-    swept.m_centerOfMass1.x = dt * m_linearVelocity.x + swept.m_centerOfMass1.x;
-    swept.m_centerOfMass1.y = dt * m_linearVelocity.y + swept.m_centerOfMass1.y;
-    swept.m_centerOfMass1.z = dt * m_linearVelocity.z + swept.m_centerOfMass1.z;
-    swept.m_centerOfMass1.w = dt * m_linearVelocity.w + swept.m_centerOfMass1.w;
-    swept.m_centerOfMass1.w = stepInfo.m_invDeltaTime;
-
-    hkQuaternion_s0109_0a70 rotation = swept.m_rotation1;
-    swept.m_rotation0 = rotation;
-
-    float halfDelta = dt * g_floatEpsilon;
-    hkQuaternion_s0109_0a70 deltaQ;
-    deltaQ.x = halfDelta * m_angularVelocity.x;
-    deltaQ.y = halfDelta * m_angularVelocity.y;
-    deltaQ.z = halfDelta * m_angularVelocity.z;
-
-    float angleSq = (deltaQ.z * deltaQ.z + deltaQ.y * deltaQ.y + deltaQ.x * deltaQ.x) * g_hkAngleScale_0149e068;
-    float maxAngle = ms.m_maxAngularVelocity * dt;
-    if (maxAngle > g_13ec4b4)
-        maxAngle = g_13ec4b4;
-    float maxAngleSq = maxAngle * maxAngle;
-    if (angleSq > maxAngleSq)
-    {
-        float s = maxAngle / sqrtf(angleSq);
-        m_angularVelocity.x = s * m_angularVelocity.x;
-        m_angularVelocity.y = s * m_angularVelocity.y;
-        m_angularVelocity.z = s * m_angularVelocity.z;
-        m_angularVelocity.w = s * m_angularVelocity.w;
-        deltaQ.x = deltaQ.x * s;
-        deltaQ.y = deltaQ.y * s;
-        deltaQ.z = deltaQ.z * s;
-        angleSq = maxAngleSq;
-    }
-    deltaQ.w = ((kOne - angleSq * g_hkHalf_0149e064) - (angleSq * angleSq) * g_hkStepScale_0149e060)
-             - ((angleSq * angleSq) * angleSq) * g_hkStepScale2_0149e05c;
-
-    ((hkQuaternionOps*)&rotation)->setMul(*(const hkQuaternionOps*)&deltaQ, *(const hkQuaternionOps*)&rotation);
-    ((hkQuaternionOps*)&rotation)->normalize();
-
-    ms.m_deltaAngle.x = deltaQ.x + deltaQ.x;
-    ms.m_deltaAngle.y = deltaQ.y + deltaQ.y;
-    ms.m_deltaAngle.z = deltaQ.z + deltaQ.z;
-    ms.m_deltaAngle.w = deltaQ.w + deltaQ.w;
-    ms.m_deltaAngle.w = sqrtf(angleSq) * g_hkPi_014a1a20;
-
-    swept.m_rotation1 = rotation;
-    ((hkRotationOps_s0109_0a70*)&ms.m_transform)->set(swept.m_rotation1);
-
-    float lx = swept.m_centerOfMassLocal.x;
-    float ly = swept.m_centerOfMassLocal.y;
-    float lz = swept.m_centerOfMassLocal.z;
-    float cx = swept.m_centerOfMass1.x;
-    float cy = swept.m_centerOfMass1.y;
-    float cz = swept.m_centerOfMass1.z;
-    ms.m_transform.m_trans.x = cx - (lx * ms.m_transform.m_rot[0].x + (ly * ms.m_transform.m_rot[1].x + lz * ms.m_transform.m_rot[2].x));
-    ms.m_transform.m_trans.y = cy - (lx * ms.m_transform.m_rot[0].y + (ly * ms.m_transform.m_rot[1].y + lz * ms.m_transform.m_rot[2].y));
-    ms.m_transform.m_trans.z = cz - (lx * ms.m_transform.m_rot[0].z + (ly * ms.m_transform.m_rot[1].z + lz * ms.m_transform.m_rot[2].z));
-    ms.m_transform.m_trans.w = swept.m_centerOfMass1.w;
-
-    m_linearVelocity = acc->m_linearVelocity;
-    m_angularVelocity = acc->m_angularVelocity;
-    return (const hkVelocityAccumulator_s0109_0a70*)((const char*)acc + 0x80);
+    hkMotionStep::stepMotionState(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
+    hkFpu::copy4(m_linearVelocity, acc->m_linearVelocity);
+    hkFpu::copy4(m_angularVelocity, acc->m_angularVelocity);
+    return acc + 1;
 }
 
 // @ 0x01091670
@@ -3565,17 +3473,61 @@ hkReal cKeyFrameCurve::NearestPoint(hkReal t, const hkVector4_s00b6_5b10& pos, h
 }
 
 // ---- support for hkHingeLimitsData/hkHingeConstraintData::buildJacobian (0x01096640/0x01096c70) ----
+// Havok's inline point helpers (hkVector4Util). The spelling decides the x87 code: the empty constructor, the copy of the
+// rotation, and one inline call per point.
+namespace hkPointUtil
+{
+    struct __declspec(align(16)) Vector
+    {
+        float x, y, z, w;
+        __forceinline Vector() {}
+        __forceinline Vector& operator=(const Vector& a) { x = a.x; y = a.y; z = a.z; w = a.w; return *this; }
+        __forceinline const float& operator()(int i) const { return (&x)[i]; }
+        __forceinline float& operator()(int i) { return (&x)[i]; }
+        __forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+        __forceinline void setNeg4(const Vector& a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
+        // adds x, y, z and takes the w of a
+        __forceinline void addXyzCopyW(const Vector& a) { x += a.x; y += a.y; z += a.z; w = a.w; }
+    };
+
+    __forceinline float dot3(const Vector& a, const Vector& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
+
+    __forceinline void setCross(Vector& self, const Vector& a, const Vector& b)
+    {
+        self.set(a(1) * b(2) - a(2) * b(1), a(2) * b(0) - a(0) * b(2), a(0) * b(1) - a(1) * b(0), 0.0f);
+    }
+
+    struct Rotation { Vector m_col0, m_col1, m_col2; };
+
+    __forceinline void setRotatedDir(Vector& self, const Rotation& r, const Vector& v)
+    {
+        const float v0 = v(0), v1 = v(1), v2 = v(2);
+        self(0) = r.m_col0(0) * v0 + r.m_col1(0) * v1 + r.m_col2(0) * v2;
+        self(1) = r.m_col0(1) * v0 + r.m_col1(1) * v1 + r.m_col2(1) * v2;
+        self(2) = r.m_col0(2) * v0 + r.m_col1(2) * v1 + r.m_col2(2) * v2;
+        self(3) = 0.0f;
+    }
+
+    __forceinline void rotatePoints(const Rotation& rotation, const Vector* vectorsIn, int numVectors, Vector* vectorsOut)
+    {
+        Rotation r;
+        r = rotation;
+        for (int i = 0; i < numVectors; i++)
+            setRotatedDir(vectorsOut[i], r, vectorsIn[i]);
+    }
+}
 class hkTransform_s0109_60e0
 {
 public:
-    hkRotation_s0109_60e0 m_rotation;
-    hkVector4_s0109_60e0 m_translation;
+    hkPointUtil::Rotation m_rotation;
+    hkPointUtil::Vector m_translation;
 };
 class hkSolverResults_s0109_60e0 { public: float m_impulseApplied, m_internalSolverData; };
 class hkConstraintQueryIn_s0109_60e0
 {
 public:
-    float m_pad0[0x30];
+    float m_stepInfo[8];                 // 0x00 (hkConstraintQueryStepInfo)
+    void* m_accumulatorsAndBodies[4];    // 0x20
     hkTransform_s0109_60e0* m_transformA;
     hkTransform_s0109_60e0* m_transformB;
     float m_tau, m_damping;
@@ -3583,35 +3535,36 @@ public:
     void* m_constraintRuntime;
 };
 class hkConstraintQueryOut_s0109_60e0 { public: void* m_jacobians; void* m_jacobianSchemas; };
-struct hk1dAngularLimitInfo_s0109_60e0 { hkVector4_s0109_60e0 m_constrainedDofW; float m_min, m_max, m_computedAngle, m_tau; };
-struct hk1dAngularBilateralConstraintInfo_s0109_60e0 { hkVector4_s0109_60e0 m_zeroErrorAxisAinW, m_constrainedDofW, m_perpZeroErrorAxisBinW; };
-extern "C" void hkBeginConstraints_s0109_60e0(const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out, hkSolverResults_s0109_60e0* sr, int striding);
-extern "C" void hk1dAngularBilateralBuild_s0109_60e0(const hk1dAngularBilateralConstraintInfo_s0109_60e0& info, const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out);
-extern "C" void hk1dAngularLimitBuild_s0109_60e0(const hk1dAngularLimitInfo_s0109_60e0& info, const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out);
-extern "C" void hkBallSocketBuildJacobian_s0109_60e0(const hkVector4_s0109_60e0& pivotA, const hkVector4_s0109_60e0& pivotB, const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out);
-namespace hkMath_s0109_60e0 { inline float atan2fApproximation(float y, float x) { return (float)atan2((double)y, (double)x); } }
+struct hk1dAngularLimitInfo_s0109_60e0 { hkPointUtil::Vector m_constrainedDofW; float m_min, m_max, m_computedAngle, m_tau; };
+struct hk1dAngularBilateralConstraintInfo_s0109_60e0 { hkPointUtil::Vector m_zeroErrorAxisAinW, m_constrainedDofW, m_perpZeroErrorAxisBinW; };
+extern "C" void f010aa080(const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out, hkSolverResults_s0109_60e0* solverResults, int solverResultStriding);   // 0x010aa080 (hkBeginConstraints)
+extern "C" void f010aa1e0(const hk1dAngularBilateralConstraintInfo_s0109_60e0& info, const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out);   // 0x010aa1e0 (hk1dAngularBilateralConstraintBuildJacobian)
+extern "C" void FUN_010ab0e0(const hk1dAngularLimitInfo_s0109_60e0& info, const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out);   // 0x010ab0e0 (hk1dAngularLimitBuildJacobian)
+extern "C" void hk3dLinearConstraintBuildJacobian(const hkPointUtil::Vector& pivotA, const hkPointUtil::Vector& pivotB, const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out);   // 0x010ab2d0
 extern const float kPi_s0109_60e0;      // 0x014a1ca0
-extern const float kTwoPi_b2f0n;   // 0x01446dec
-struct hkHingeLimitsBasisA_s0109_60e0 { hkVector4_s0109_60e0 m_axle, m_perpToAxle1, m_perpToAxle2; };
-struct hkHingeLimitsBasisB_s0109_60e0 { hkVector4_s0109_60e0 m_axle, m_perp2FreeAxis; };
+struct hkHingeLimitsBasisA_s0109_60e0 { hkPointUtil::Vector m_axle, m_perpToAxle1, m_perpToAxle2; };
+struct hkHingeLimitsBasisB_s0109_60e0 { hkPointUtil::Vector m_axle, m_perp2FreeAxis; };
 struct hkHingeRuntime_s0109_60e0 { hkSolverResults_s0109_60e0 m_solverResults[4]; float m_previousAngle; };
-class hkHingeLimitsData_s0109_60e0
+class hkConstraintDataBase_s0109_60e0   // its own class, so that the aligned members start right after it
 {
 public:
-    virtual ~hkHingeLimitsData_s0109_60e0();
-    int m_memSizeAndFlags_userData[2];
+    virtual ~hkConstraintDataBase_s0109_60e0();
+    unsigned short m_memSizeAndFlags, m_referenceCount;
+    unsigned int m_userData;
+};
+class hkHingeLimitsData_s0109_60e0 : public hkConstraintDataBase_s0109_60e0
+{
+public:
     float m_minAngle, m_maxAngle, m_maxFrictionTorque, m_angularLimitsTauFactor;
     hkHingeLimitsBasisA_s0109_60e0 m_basisA;
     hkHingeLimitsBasisB_s0109_60e0 m_basisB;
     virtual void buildJacobian(const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out);
 };
-struct hkHingeBasisA_s0109_60e0 { hkVector4_s0109_60e0 m_pivot, m_perpToAxle1, m_perpToAxle2; };
-struct hkHingeBasisB_s0109_60e0 { hkVector4_s0109_60e0 m_pivot, m_axle; };
-class hkHingeConstraintData_s0109_60e0
+struct hkHingeBasisA_s0109_60e0 { hkPointUtil::Vector m_pivot, m_perpToAxle1, m_perpToAxle2; };
+struct hkHingeBasisB_s0109_60e0 { hkPointUtil::Vector m_pivot, m_axle; };
+class hkHingeConstraintData_s0109_60e0 : public hkConstraintDataBase_s0109_60e0
 {
 public:
-    virtual ~hkHingeConstraintData_s0109_60e0();
-    int m_memSizeAndFlags_userData[2];
     hkHingeBasisA_s0109_60e0 m_basisA;
     hkHingeBasisB_s0109_60e0 m_basisB;
     virtual void buildJacobian(const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out);
@@ -3621,96 +3574,71 @@ public:
 // @ 0x01096640
 void hkHingeLimitsData_s0109_60e0::buildJacobian(const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out)
 {
-    hkHingeRuntime_s0109_60e0* runtime = (hkHingeRuntime_s0109_60e0*)in.m_constraintRuntime;
-    hkBeginConstraints_s0109_60e0(in, out, runtime->m_solverResults, 8);
+    f010aa080(in, out, static_cast<hkHingeRuntime_s0109_60e0*>(in.m_constraintRuntime)->m_solverResults, 8);
 
-    const hkTransform_s0109_60e0& tA = *in.m_transformA;
-    hkVector4_s0109_60e0 axleAW, perp1AW, perp2AW;
-    setRotatedDir(axleAW, tA.m_rotation, m_basisA.m_axle);
-    setRotatedDir(perp1AW, tA.m_rotation, m_basisA.m_perpToAxle1);
-    setRotatedDir(perp2AW, tA.m_rotation, m_basisA.m_perpToAxle2);
-
-    const hkTransform_s0109_60e0& tB = *in.m_transformB;
-    hkVector4_s0109_60e0 axleBW, perp2FreeBW;
-    setRotatedDir(axleBW, tB.m_rotation, m_basisB.m_axle);
-    setRotatedDir(perp2FreeBW, tB.m_rotation, m_basisB.m_perp2FreeAxis);
+    hkHingeLimitsBasisA_s0109_60e0 basisA;      // in world space
+    hkPointUtil::Vector basisB[2];              // axle and perp2FreeAxis in world space
+    hkPointUtil::rotatePoints(in.m_transformA->m_rotation, &m_basisA.m_axle, 3, &basisA.m_axle);
+    hkPointUtil::rotatePoints(in.m_transformB->m_rotation, &m_basisB.m_axle, 2, &basisB[0]);
 
     {
         hk1dAngularBilateralConstraintInfo_s0109_60e0 ang;
-        ang.m_zeroErrorAxisAinW = perp2AW;
-        ang.m_constrainedDofW = perp1AW;
-        ang.m_perpZeroErrorAxisBinW = axleBW;
-        hk1dAngularBilateralBuild_s0109_60e0(ang, in, out);
+        ang.m_constrainedDofW = basisA.m_perpToAxle1;
+        ang.m_zeroErrorAxisAinW = basisA.m_perpToAxle2;
+        ang.m_perpZeroErrorAxisBinW = basisB[0];
+        f010aa1e0(ang, in, out);
+
+        ang.m_constrainedDofW = basisA.m_perpToAxle2;
+        ang.m_zeroErrorAxisAinW = basisA.m_perpToAxle1;
+        ang.m_perpZeroErrorAxisBinW.setNeg4(basisB[0]);
+        f010aa1e0(ang, in, out);
     }
     {
-        hk1dAngularBilateralConstraintInfo_s0109_60e0 ang;
-        ang.m_zeroErrorAxisAinW = perp1AW;
-        ang.m_constrainedDofW = perp2AW;
-        ang.m_perpZeroErrorAxisBinW.x = -axleBW.x;
-        ang.m_perpZeroErrorAxisBinW.y = -axleBW.y;
-        ang.m_perpZeroErrorAxisBinW.z = -axleBW.z;
-        ang.m_perpZeroErrorAxisBinW.w = -axleBW.w;
-        hk1dAngularBilateralBuild_s0109_60e0(ang, in, out);
+        hkHingeRuntime_s0109_60e0* runtime = static_cast<hkHingeRuntime_s0109_60e0*>(in.m_constraintRuntime);
+        hk1dAngularLimitInfo_s0109_60e0 limit;
+        limit.m_constrainedDofW = basisA.m_axle;
+        limit.m_min = m_minAngle;
+        limit.m_max = m_maxAngle;
+        limit.m_tau = in.m_tau * m_angularLimitsTauFactor;
+
+        hkPointUtil::Vector perpFreeCrossAxle;
+        hkPointUtil::setCross(perpFreeCrossAxle, basisB[1], basisB[0]);
+        const float sinAngle = hkPointUtil::dot3(basisB[1], basisA.m_perpToAxle1);
+        const float cosAngle = hkPointUtil::dot3(perpFreeCrossAxle, basisA.m_perpToAxle1);
+        limit.m_computedAngle = hkMath::atan2fApproximation(sinAngle, cosAngle);
+        if (runtime->m_previousAngle - limit.m_computedAngle > kPi_s0109_60e0)
+            limit.m_computedAngle += kTwoPi_s0109;
+        else if (limit.m_computedAngle - runtime->m_previousAngle > kPi_s0109_60e0)
+            limit.m_computedAngle -= kTwoPi_s0109;
+        runtime->m_previousAngle = limit.m_computedAngle;
+        FUN_010ab0e0(limit, in, out);
     }
-
-    hk1dAngularLimitInfo_s0109_60e0 limit;
-    limit.m_constrainedDofW = axleAW;
-    limit.m_min = m_minAngle;
-    limit.m_max = m_maxAngle;
-    limit.m_tau = in.m_tau * m_angularLimitsTauFactor;
-
-    const float cosPart = perp2FreeBW.x * perp1AW.x +
-                          (perp2FreeBW.y * perp1AW.y + perp2FreeBW.z * perp1AW.z);
-    const float sinPart = (perp2FreeBW.y * axleBW.z - perp2FreeBW.z * axleBW.y) * perp1AW.x +
-                          ((perp2FreeBW.z * axleBW.x - perp2FreeBW.x * axleBW.z) * perp1AW.y +
-                           (perp2FreeBW.x * axleBW.y - perp2FreeBW.y * axleBW.x) * perp1AW.z);
-    float angle = hkMath_s0109_60e0::atan2fApproximation(cosPart, sinPart);
-    if (runtime->m_previousAngle - angle > kPi_s0109_60e0)
-        angle = angle + kTwoPi_b2f0n;
-    else if (angle - runtime->m_previousAngle > kPi_s0109_60e0)
-        angle = angle - kTwoPi_b2f0n;
-    limit.m_computedAngle = angle;
-    runtime->m_previousAngle = angle;
-    hk1dAngularLimitBuild_s0109_60e0(limit, in, out);
 }
 
 // @ 0x01096c70
 void hkHingeConstraintData_s0109_60e0::buildJacobian(const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out)
 {
-    hkBeginConstraints_s0109_60e0(in, out, (hkSolverResults_s0109_60e0*)in.m_constraintRuntime, 8);
+    f010aa080(in, out, static_cast<hkSolverResults_s0109_60e0*>(in.m_constraintRuntime), 8);
 
-    const hkTransform_s0109_60e0& tA = *in.m_transformA;
-    hkVector4_s0109_60e0 perp1AW, perp2AW, pivotAW;
-    setRotatedDir(perp1AW, tA.m_rotation, m_basisA.m_perpToAxle1);
-    setRotatedDir(perp2AW, tA.m_rotation, m_basisA.m_perpToAxle2);
-    setRotatedDir(pivotAW, tA.m_rotation, m_basisA.m_pivot);
-    pivotAW.addTranslation(tA.m_translation);
+    hkPointUtil::Vector basisA[3];      // pivot, perpToAxle1 and perpToAxle2 in world space
+    hkPointUtil::Vector basisB[2];      // pivot and axle in world space
+    hkPointUtil::rotatePoints(in.m_transformA->m_rotation, &m_basisA.m_pivot, 3, &basisA[0]);
+    basisA[0].addXyzCopyW(in.m_transformA->m_translation);
+    hkPointUtil::rotatePoints(in.m_transformB->m_rotation, &m_basisB.m_pivot, 2, &basisB[0]);
+    basisB[0].addXyzCopyW(in.m_transformB->m_translation);
 
-    const hkTransform_s0109_60e0& tB = *in.m_transformB;
-    hkVector4_s0109_60e0 axleBW, pivotBW;
-    setRotatedDir(axleBW, tB.m_rotation, m_basisB.m_axle);
-    setRotatedDir(pivotBW, tB.m_rotation, m_basisB.m_pivot);
-    pivotBW.addTranslation(tB.m_translation);
+    hk1dAngularBilateralConstraintInfo_s0109_60e0 ang;
+    ang.m_constrainedDofW = basisA[1];
+    ang.m_zeroErrorAxisAinW = basisA[2];
+    ang.m_perpZeroErrorAxisBinW = basisB[1];
+    f010aa1e0(ang, in, out);
 
-    {
-        hk1dAngularBilateralConstraintInfo_s0109_60e0 ang;
-        ang.m_zeroErrorAxisAinW = perp2AW;
-        ang.m_constrainedDofW = perp1AW;
-        ang.m_perpZeroErrorAxisBinW = axleBW;
-        hk1dAngularBilateralBuild_s0109_60e0(ang, in, out);
-    }
-    {
-        hk1dAngularBilateralConstraintInfo_s0109_60e0 ang;
-        ang.m_zeroErrorAxisAinW = perp1AW;
-        ang.m_constrainedDofW = perp2AW;
-        ang.m_perpZeroErrorAxisBinW.x = -axleBW.x;
-        ang.m_perpZeroErrorAxisBinW.y = -axleBW.y;
-        ang.m_perpZeroErrorAxisBinW.z = -axleBW.z;
-        ang.m_perpZeroErrorAxisBinW.w = -axleBW.w;
-        hk1dAngularBilateralBuild_s0109_60e0(ang, in, out);
-    }
+    ang.m_constrainedDofW = basisA[2];
+    ang.m_zeroErrorAxisAinW = basisA[1];
+    ang.m_perpZeroErrorAxisBinW.setNeg4(basisB[1]);
+    f010aa1e0(ang, in, out);
 
-    hkBallSocketBuildJacobian_s0109_60e0(pivotAW, pivotBW, in, out);
+    hk3dLinearConstraintBuildJacobian(basisA[0], basisB[0], in, out);
 }
 
 // ---- support for hkLinearParametricCurve::~hkLinearParametricCurve (0x01095af0) ----

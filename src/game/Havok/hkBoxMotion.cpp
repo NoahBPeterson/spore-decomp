@@ -8,6 +8,7 @@ extern "C" char g_14a1b90[];
 extern "C" char g_14a1c08[];
 
 #include "game/types.h"
+#include "hkFpuVector4.h"
 #include <math.h>
 #include <new>
 #include <intrin.h>
@@ -420,6 +421,29 @@ public:
 };
 // ---- items of slice s01098e50 end
 
+// Havok's inline helpers as its own source has them: the rotate and interpolate ones are loops over the components, and
+// the unrolled loop is what gives retail's x87 schedule.
+namespace hkMotionStep
+{
+    // out = rotation * v, for a rotation given by its three columns
+    template <class V> __forceinline void setRotatedDir(V& out, const V* columns, const V& v)
+    {
+        const float v0 = v.x, v1 = v.y, v2 = v.z;
+        for (int i = 0; i < 3; i++)
+            (&out.x)[i] = v0 * (&columns[0].x)[i] + v1 * (&columns[1].x)[i] + v2 * (&columns[2].x)[i];
+        out.w = 0.0f;
+    }
+
+    // out = (1 - t) * a + t * b
+    template <class V> __forceinline void setInterpolate4(V& out, const V& a, const V& b, float t)
+    {
+        for (int i = 0; i < 4; i++)
+            (&out.x)[i] = (1.0f - t) * (&a.x)[i] + t * (&b.x)[i];
+    }
+
+    __forceinline float max2(float a, float b) { return a > b ? a : b; }
+}
+
 // ---- items of slice s0109c3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);   // kernel32, IAT 0x013cc2dc
 extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* cs);  // kernel32, IAT 0x013cc2d4
@@ -779,51 +803,31 @@ void hkBoxMotion::applyForcesAndStep(const hkStepInfo_s0109_8200& stepInfo, cons
 // @ 0x01098c50
 hkVelocityAccumulator_s0109_8200* hkBoxMotion::applyForcesAndBuildAccumulator(const hkStepInfo_s0109_8200& stepInfo, hkVelocityAccumulator_s0109_8200* acc)
 {
-    float dt = stepInfo.m_deltaTime;
-    float ld = hkFloorZero(1.0f - dt * m_linearDamping);
-    m_linearVelocity.x = ld * m_linearVelocity.x;
-    m_linearVelocity.y = ld * m_linearVelocity.y;
-    m_linearVelocity.z = ld * m_linearVelocity.z;
-    m_linearVelocity.w = ld * m_linearVelocity.w;
-    float ad = hkFloorZero(1.0f - dt * m_angularDamping);
-    m_angularVelocity.x = ad * m_angularVelocity.x;
-    m_angularVelocity.y = ad * m_angularVelocity.y;
-    m_angularVelocity.z = ad * m_angularVelocity.z;
-    m_angularVelocity.w = ad * m_angularVelocity.w;
+    {
+        const float deltaTime = stepInfo.m_deltaTime;
+        hkFpu::mul4(m_linearVelocity, hkMotionStep::max2(0.0f, 1.0f - deltaTime * m_linearDamping));
+        hkFpu::mul4(m_angularVelocity, hkMotionStep::max2(0.0f, 1.0f - deltaTime * m_angularDamping));
+    }
 
-    // refresh the transform rotation from the swept rotation (inlined hkRotation::setTranspose)
-    hkRotation_s010a6b50* accRot = (hkRotation_s010a6b50*)((char*)acc + 0x50);
-    accRot->setTranspose(*(const hkRotation_s010a6b50*)&m_motionState.m_transform.m_rotation[0]);
+    // the accumulator's core space is the body's: world to core is the transposed rotation
+    hkMotionState_s0109_8200& motionState = m_motionState;
+    hkRotation_s010a6b50& coreFromWorld = *(hkRotation_s010a6b50*)&acc->m_angularVelocity2;
+    coreFromWorld.setTranspose(*(const hkRotation_s010a6b50*)&motionState.m_transform);
 
     acc->m_type = 0;
-    acc->m_deltaPosition.x = m_inertiaAndMassInv.x;
-    acc->m_deltaPosition.y = m_inertiaAndMassInv.y;
-    acc->m_deltaPosition.z = m_inertiaAndMassInv.z;
-    acc->m_deltaPosition.w = m_inertiaAndMassInv.w;
-    acc->m_linearVelocity.x = m_linearVelocity.x;
-    acc->m_linearVelocity.y = m_linearVelocity.y;
-    acc->m_linearVelocity.z = m_linearVelocity.z;
-    acc->m_linearVelocity.w = m_linearVelocity.w;
-
-    float f = (stepInfo.m_startTime - m_motionState.m_sweptTransform.m_centerOfMass0.w) *
-              m_motionState.m_sweptTransform.m_centerOfMass1.w;
-    float g = 1.0f - f;
-    acc->m_linearVelocity2.x = g * m_motionState.m_sweptTransform.m_centerOfMass0.x + f * m_motionState.m_sweptTransform.m_centerOfMass1.x;
-    acc->m_linearVelocity2.y = f * m_motionState.m_sweptTransform.m_centerOfMass1.y + g * m_motionState.m_sweptTransform.m_centerOfMass0.y;
-    acc->m_linearVelocity2.z = f * m_motionState.m_sweptTransform.m_centerOfMass1.z + g * m_motionState.m_sweptTransform.m_centerOfMass0.z;
-    acc->m_linearVelocity2.w = f * m_motionState.m_sweptTransform.m_centerOfMass1.w + g * m_motionState.m_sweptTransform.m_centerOfMass0.w;
-
-    acc->m_angularVelocity.x = m_angularVelocity.x * accRot->m_col[0].x +
-        (m_angularVelocity.y * accRot->m_col[1].x + m_angularVelocity.z * accRot->m_col[2].x);
-    acc->m_angularVelocity.y = m_angularVelocity.x * accRot->m_col[0].y +
-        (m_angularVelocity.y * accRot->m_col[1].y + m_angularVelocity.z * accRot->m_col[2].y);
-    acc->m_angularVelocity.z = m_angularVelocity.x * accRot->m_col[0].z +
-        (m_angularVelocity.y * accRot->m_col[1].z + m_angularVelocity.z * accRot->m_col[2].z);
-    acc->m_angularVelocity.w = 0;
+    hkFpu::copy4(acc->m_deltaPosition, m_inertiaAndMassInv);
+    hkFpu::copy4(acc->m_linearVelocity, m_linearVelocity);
+    {
+        // the centre of mass at the start of the step
+        const hkSweptTransform_s0109_8200& swept = motionState.m_sweptTransform;
+        const float t = (stepInfo.m_startTime - swept.m_centerOfMass0.w) * swept.m_centerOfMass1.w;
+        hkMotionStep::setInterpolate4(acc->m_linearVelocity2, swept.m_centerOfMass0, swept.m_centerOfMass1, t);
+    }
+    hkMotionStep::setRotatedDir(acc->m_angularVelocity, coreFromWorld.m_col, m_angularVelocity);
     acc->m_flag0c = 0;
-    acc->m_deactivationCounter = (hkUint32)(hkUint16)m_motionState.m_deactivationCounter;
-    acc->m_deactivationClass = (hkUint32)(hkUint16)m_motionState.m_deactivationClass;
-    return (hkVelocityAccumulator_s0109_8200*)((char*)acc + 0x80);
+    acc->m_deactivationClass = m_motionState.m_deactivationClass;
+    acc->m_deactivationCounter = m_motionState.m_deactivationCounter;
+    return acc + 1;
 }
 
 // @ 0x01098e50

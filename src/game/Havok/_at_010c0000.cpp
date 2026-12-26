@@ -163,10 +163,22 @@ public:
     operator bool() const { return m_bool != 0; }
     char m_bool;
 };
-class __declspec(align(16)) hkVector4_s010c_3860 { public: float x, y, z, w; };
+class hkTransform_s010c_3860;
+struct HkTransform;
+class __declspec(align(16)) hkVector4_s010c_3860
+{ public:
+    __forceinline void setInterpolate4(const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b, const float& t);
+    __forceinline void setTransformedPos(const HkTransform& t, const hkVector4_s010c_3860& v);    // calls 0x01081360
+    __forceinline void setRotatedDir(const HkTransform& t, const hkVector4_s010c_3860& v);        // calls 0x010814a0
+    __forceinline void _setTransformedPos(const HkTransform& t, const hkVector4_s010c_3860& v);
+    __forceinline void _setRotatedDir(const HkTransform& t, const hkVector4_s010c_3860& v);
+    __forceinline void _setRotatedDir2(const HkTransform& t, const hkVector4_s010c_3860& v);
+    float x, y, z, w;
+};
 class __declspec(align(16)) hkSphere { public: float x, y, z, w; };
 struct hkShapeRayCastInput_s010c_3860
 {
+    hkShapeRayCastInput_s010c_3860() : m_filterInfo(0), m_rayShapeCollectionFilter(0) {}
     hkVector4_s010c_3860 m_from;                   // +0
     hkVector4_s010c_3860 m_to;                     // +0x10
     uint32_t m_filterInfo;              // +0x20
@@ -174,7 +186,8 @@ struct hkShapeRayCastInput_s010c_3860
 };
 struct hkShapeRayCastOutput_s010c_3860
 {
-    float m_normal[4];                  // +0
+    hkShapeRayCastOutput_s010c_3860() {}
+    hkVector4_s010c_3860 m_normal;      // +0
     uint32_t m_shapeKey;                // +0x10
     float m_hitFraction;                // +0x14
 };
@@ -183,7 +196,6 @@ class hkAabb_s010c_3860
     hkVector4_s010c_3860 m_min;
     hkVector4_s010c_3860 m_max;
 };
-class hkTransform_s010c_3860;
 class hkVector4_s00b6_5b10;
 class hkTransform_s00b6_5b10;
 class hkRotation_s010a6b50;
@@ -196,6 +208,54 @@ class hkTransform_s00b6_5b10 { public:
     void setMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);             // 0x01080ef0
     void setMulInverseMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);   // 0x010810f0
 };
+struct HkTransform
+{
+    hkVector4_s010c_3860 m_col0, m_col1, m_col2;   // the rotation, column by column
+    hkVector4_s010c_3860 m_translation;            // +0x30
+    __forceinline void setMulInverseMul(const HkTransform& a, const HkTransform& b) { ((hkTransform_s00b6_5b10*)this)->setMulInverseMul((const hkTransform_s00b6_5b10&)a, (const hkTransform_s00b6_5b10&)b); }
+};
+__forceinline void hkVector4_s010c_3860::setTransformedPos(const HkTransform& t, const hkVector4_s010c_3860& v) { ((hkVector4_s00b6_5b10*)this)->setTransformedPos((const hkTransform_s00b6_5b10&)t, (const hkVector4_s00b6_5b10&)v); }
+__forceinline void hkVector4_s010c_3860::setRotatedDir(const HkTransform& t, const hkVector4_s010c_3860& v) { ((hkVector4_s00b6_5b10*)this)->setRotatedDir((const hkRotation_s010a6b50&)t, (const hkVector4_s00b6_5b10&)v); }
+__forceinline void hkVector4_s010c_3860::setInterpolate4(const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b, const float& t)
+{
+    const float s = 1.0f - t;
+    x = s * a.x + t * b.x;
+    y = s * a.y + t * b.y;
+    z = s * a.z + t * b.z;
+    w = s * a.w + t * b.w;
+}
+// the inlined setTransformedPos / setRotatedDir (the out-of-line ones are 0x01081360 and 0x010814a0)
+__forceinline void hkVector4_s010c_3860::_setTransformedPos(const HkTransform& t, const hkVector4_s010c_3860& v)
+{
+    const float vx = (&v.x)[0], vy = (&v.x)[1], vz = (&v.x)[2];
+    const hkVector4_s010c_3860& c0 = t.m_col0;
+    const hkVector4_s010c_3860& c1 = t.m_col1;
+    const hkVector4_s010c_3860& c2 = t.m_col2;
+    x = c0.x * vx + c1.x * vy + c2.x * vz + t.m_translation.x;
+    y = c0.y * vx + c1.y * vy + c2.y * vz + t.m_translation.y;
+    z = c0.z * vx + c1.z * vy + c2.z * vz + t.m_translation.z;
+    w = 0.0f;
+}
+__forceinline void hkVector4_s010c_3860::_setRotatedDir(const HkTransform& t, const hkVector4_s010c_3860& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    x = vx * t.m_col0.x + vy * t.m_col1.x + vz * t.m_col2.x;
+    y = vx * t.m_col0.y + vy * t.m_col1.y + vz * t.m_col2.y;
+    z = vx * t.m_col0.z + vy * t.m_col1.z + vz * t.m_col2.z;
+    w = 0.0f;
+}
+// the same rotation with its terms in the order hkMultiRayConvexAgent::staticGetClosestPoints has them
+__forceinline void hkVector4_s010c_3860::_setRotatedDir2(const HkTransform& t, const hkVector4_s010c_3860& v)
+{
+    const float vx = (&v.x)[0], vy = (&v.x)[1], vz = (&v.x)[2];
+    const hkVector4_s010c_3860& c0 = t.m_col0;
+    const hkVector4_s010c_3860& c1 = t.m_col1;
+    const hkVector4_s010c_3860& c2 = t.m_col2;
+    x = c1.x * vy + c2.x * vz + c0.x * vx;
+    y = c1.y * vy + c2.y * vz + c0.y * vx;
+    z = c1.z * vy + c2.z * vz + c0.z * vx;
+    w = 0.0f;
+}
 static __forceinline void hkVector4__setTransformedPos(hkVector4_s010c_3860* self, const hkTransform_s010c_3860* t, const hkVector4_s010c_3860* v)
 {
     ((hkVector4_s00b6_5b10*)self)->setTransformedPos(*(const hkTransform_s00b6_5b10*)t, *(const hkVector4_s00b6_5b10*)v);
@@ -490,6 +550,7 @@ template<class T> class hkArray { public:
     int m_capacityAndFlags;       // +0x8
 
     int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+    __forceinline T& operator[](int i) { return m_data[i]; }
     void pushBack(const T& t)
     {
         if (m_size == getCapacity())
@@ -690,35 +751,6 @@ struct HkMemory {
 struct HkThreadMemory {
 };
 #define THREADMEM(p) ((HkThreadMemory*)(p))
-struct ContactMgr {
-    virtual void v0();
-    virtual void v1();
-    virtual unsigned short makeContact(int* a, int* b, int* in, void* pt); // vtbl +8
-    virtual void v2();
-    virtual void release(int id);                                       // vtbl +0x10
-};
-struct RayShape {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual char castRay(char* hit, float* p0, float* nrm);             // vtbl +0x14
-};
-struct PointCollector {
-    virtual void v0();
-    virtual char addPoint(void* pt);                                    // vtbl +4
-};
-struct HkTransform {
-    float m[16];
-    __forceinline void setMulInverseMul(const HkTransform& a, const HkTransform& b) { ((hkTransform_s00b6_5b10*)this)->setMulInverseMul(*(const hkTransform_s00b6_5b10*)&a, *(const hkTransform_s00b6_5b10*)&b); }   // 0x010810f0
-};
-struct CdPoint {
-    float pos[4];     // +0x00
-    float nrm[3];     // +0x10
-    float dist;       // +0x1c
-    int   pad[4];     // +0x20 .. +0x2f
-};
 struct HkArray {
     void* begin;      // +0x00
     int   count;      // +0x04
@@ -747,15 +779,6 @@ struct BvStreamAgent {
     int          arrCap;     // +0x38
 };
 #define BV_ARR(p) (*(HkArray*)((char*)(p) + 0x30))
-struct V4 {
-    float v[4];
-    __forceinline void setTransformedPos(const HkTransform& tr, const V4& pos) { ((hkVector4_s00b6_5b10*)this)->setTransformedPos(*(const hkTransform_s00b6_5b10*)&tr, *(const hkVector4_s00b6_5b10*)&pos); }   // 0x01081360
-    __forceinline void setRotatedDir(const HkTransform& tr, const V4& dir) { ((hkVector4_s00b6_5b10*)this)->setRotatedDir(*(const hkRotation_s010a6b50*)&tr, *(const hkVector4_s00b6_5b10*)&dir); }       // 0x010814a0
-};
-struct ContactPoint {
-    V4 p;   // +0x00
-    V4 n;   // +0x10
-};
 extern const char g_hkTagMultiRayCvx[] = "TtmultiRay-cvx";   // 0x014a4478 "TtmultiRay-cvx"
 static __forceinline void monMark(const char* tag)
 {
@@ -767,64 +790,6 @@ static __forceinline void monMark(const char* tag)
         { volatile uint32_t ticks = HK_READ_TICKS(); p[1] = ticks; }
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 3);
     }
-}
-static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, int* collector)
-{
-    int* shapeA = (int*)*bodyA;
-    RayShape* shapeB = (RayShape*)*bodyB;
-    HkTransform t;
-    int n;
-    float* ray;
-    int i;
-
-    monMark(g_hkTagMultiRayCvx);   // "TtmultiRay-cvx"
-    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
-
-    n = shapeA[4];
-    ray = (float*)shapeA[3];
-    for (i = 0; i < n; i++) {
-        __declspec(align(16)) float p0[4], p1[4], nrm[4];
-        char hit;
-
-        p0[0] = t.m[0] * ray[0] + (t.m[4] * ray[1] + t.m[8] * ray[2]) + t.m[12];
-        p0[1] = t.m[1] * ray[0] + (t.m[5] * ray[1] + t.m[9] * ray[2]) + t.m[13];
-        p0[2] = t.m[2] * ray[0] + (t.m[6] * ray[1] + t.m[10] * ray[2]) + t.m[14];
-        p0[3] = 0.0f;
-
-        p1[0] = t.m[0] * ray[4] + (t.m[4] * ray[5] + t.m[8] * ray[6]) + t.m[12];
-        p1[1] = t.m[1] * ray[4] + (t.m[5] * ray[5] + t.m[9] * ray[6]) + t.m[13];
-        p1[2] = t.m[2] * ray[4] + (t.m[6] * ray[5] + t.m[10] * ray[6]) + t.m[14];
-        p1[3] = 0.0f;
-
-        shapeB->castRay(&hit, p0, nrm);
-        if (hit) {
-            float* T = (float*)bodyB[2];
-            CdPoint pt;
-            float f;
-            int j;
-
-            f = 1.0f - 1.0f;
-            pt.pos[0] = (p1[0] * 1.0f + p0[0] * f) * T[0]
-                      + ((p1[1] * 1.0f + p0[1] * f) * T[4]
-                      +  (p1[2] * 1.0f + p0[2] * f) * T[8]) + T[12];
-            pt.pos[1] = (p1[0] * 1.0f + p0[0] * f) * T[1]
-                      + ((p1[1] * 1.0f + p0[1] * f) * T[5]
-                      +  (p1[2] * 1.0f + p0[2] * f) * T[9]) + T[13];
-            pt.pos[2] = (p1[0] * 1.0f + p0[0] * f) * T[2]
-                      + ((p1[1] * 1.0f + p0[1] * f) * T[6]
-                      +  (p1[2] * 1.0f + p0[2] * f) * T[10]) + T[14];
-            pt.pos[3] = 0.0f;
-            pt.nrm[0] = nrm[0] * T[0] + (nrm[1] * T[4] + nrm[2] * T[8]);
-            pt.nrm[1] = nrm[0] * T[1] + (nrm[1] * T[5] + nrm[2] * T[9]);
-            pt.nrm[2] = nrm[0] * T[2] + (nrm[1] * T[6] + nrm[2] * T[10]);
-            pt.dist = (1.0f - 1.0f) * ray[3] + *(float*)((char*)shapeA + 0x18);
-            for (j = 0; j < 4; j++)
-                pt.pad[j] = 0;
-            ((PointCollector*)collector)->addPoint(&pt);
-        }
-        ray += 8;
-    }
-    monMark(hkMonitorTimerEndTag);
 }
 // ---- items of slice s010cea90 end
 
@@ -1569,56 +1534,89 @@ void hkConvexVerticesShape_s010c0f80::getSupportingVertex(const hkVector4_s010c0
 }
 
 // @ 0x010c1520
+// The vertices are stored in blocks of four; an id is the index of a vertex, which also goes into w (24 bits).
 void hkConvexVerticesShape_s010c0f80::convertVertexIdsToVertices(const unsigned short* ids, int numIds, hkCdVertex_s010c0f80* out) const
 {
-    const FourVectors_s010c0f80* verts = m_rotatedVertices.m_data;
-    int remainder = numIds - 1;
-    if (numIds >= 4) {
-        int groups = (unsigned int)numIds >> 2;
-        remainder = (numIds - 1) + groups * -4;
-        do {
-            for (int lane = 0; lane < 4; lane++) {
-                const int id = ids[lane];
-                const float* f = (const float*)(verts + (id >> 2));
-                out->x = f[id & 3];
-                out->y = f[(id & 3) + 4];
-                out->z = f[(id & 3) + 8];
-                hkSetRaw_s010c0f80(out->w, id | 0x3f000000);
-                out++;
-            }
-            ids += 4;
-            groups--;
-        } while (groups != 0);
-    }
-    for (int i = 0; i <= remainder; i++) {
-        const int id = ids[i];
-        const float* f = (const float*)(verts + (id >> 2));
-        out->x = f[id & 3];
-        out->y = f[(id & 3) + 4];
-        out->z = f[(id & 3) + 8];
-        hkSetRaw_s010c0f80(out->w, id | 0x3f000000);
+    for (int i = numIds - 1; i >= 0; i--) {
+        const int id = ids[0];
+        hkCdVertex_s010c0f80& vertex = *out;
+        const FourVectors_s010c0f80& block = m_rotatedVertices[id >> 2];
+        const int lane = id & 3;
+        vertex[0] = block.m_x[lane];
+        vertex[1] = block.m_y[lane];
+        vertex[2] = block.m_z[lane];
+        hkSetRaw_s010c0f80(vertex.w, id | 0x3f000000);
+        ids++;
         out++;
     }
 }
 
+static __forceinline void setMul4_s010c0f80(hkVector4_s010c0f80& out, float r, const hkVector4_s010c0f80& a)
+{
+    out.x = r * a.x; out.y = r * a.y; out.z = r * a.z; out.w = r * a.w;
+}
+static __forceinline void setAbs4_s010c0f80(hkVector4_s010c0f80& v)
+{
+    v.x = fabsf(v.x); v.y = fabsf(v.y); v.z = fabsf(v.z); v.w = fabsf(v.w);
+}
+static __forceinline void addAll4_s010c0f80(hkVector4_s010c0f80& v, float r)
+{
+    v.x = v.x + r; v.y = v.y + r; v.z = v.z + r; v.w = v.w + r;
+}
+static __forceinline void setAdd4_s010c0f80(hkVector4_s010c0f80& out, const hkVector4_s010c0f80& a, const hkVector4_s010c0f80& b)
+{
+    out.x = a.x + b.x; out.y = a.y + b.y; out.z = a.z + b.z; out.w = a.w + b.w;
+}
+static __forceinline void add4_s010c0f80(hkVector4_s010c0f80& v, const hkVector4_s010c0f80& a)
+{
+    v.x += a.x; v.y += a.y; v.z += a.z; v.w += a.w;
+}
+static __forceinline void setNeg4_s010c0f80(hkVector4_s010c0f80& out, const hkVector4_s010c0f80& a)
+{
+    out.x = -a.x; out.y = -a.y; out.z = -a.z; out.w = -a.w;
+}
+static __forceinline void setTransformedPos_s010c0f80(hkVector4_s010c0f80& out, const hkTransform_s010c0f80& t, const hkVector4_s010c0f80& p)
+{
+    const float px = p.x, py = p.y, pz = p.z;
+    const hkVector4_s010c0f80* const r = t.m_rotation;
+    out.x = r[0].x * px + r[1].x * py + r[2].x * pz + t.m_translation.x;
+    out.y = r[0].y * px + r[1].y * py + r[2].y * pz + t.m_translation.y;
+    out.z = r[0].z * px + r[1].z * py + r[2].z * pz + t.m_translation.z;
+    out.w = 0.0f;
+}
+static __forceinline void copy4_s010c0f80(hkVector4_s010c0f80& out, const hkVector4_s010c0f80& a)
+{
+    out.x = a.x; out.y = a.y; out.z = a.z; out.w = a.w;
+}
 // @ 0x010c16b0
+// The world box of a rotated box: the half extents along each column of the rotation add up to the world half extents.
 void hkAabbUtil_s010c0f80::calcAabb(const hkTransform_s010c0f80& transform, const hkVector4_s010c0f80& halfExtents,
     const hkVector4_s010c0f80& center, float extraRadius, hkAabb_s010c0f80& out)
 {
-    const float* m = (const float*)&transform;
-    const float hx = halfExtents.x, hy = halfExtents.y, hz = halfExtents.z;
-    const float cx = center.x, cy = center.y, cz = center.z;
-    float e[4];
-    e[0] = (fabs(hy * m[4]) + fabs(hx * m[0])) + (fabs(hz * m[8]) + extraRadius);
-    e[1] = (fabs(hy * m[5]) + fabs(hx * m[1])) + (fabs(hz * m[9]) + extraRadius);
-    e[2] = (fabs(hy * m[6]) + fabs(hx * m[2])) + (fabs(hz * m[10]) + extraRadius);
-    e[3] = (fabs(hy * m[7]) + fabs(hx * m[3])) + (fabs(hz * m[11]) + extraRadius);
-    float cw[3];
-    cw[0] = ((m[8] * cz + m[4] * cy) + m[0] * cx) + m[12];
-    cw[1] = ((m[9] * cz + m[5] * cy) + m[1] * cx) + m[13];
-    cw[2] = ((m[10] * cz + m[6] * cy) + m[2] * cx) + m[14];
-    out.m_min.x = cw[0] - e[0]; out.m_min.y = cw[1] - e[1]; out.m_min.z = cw[2] - e[2]; out.m_min.w = -e[3];
-    out.m_max.x = cw[0] + e[0]; out.m_max.y = cw[1] + e[1]; out.m_max.z = cw[2] + e[2]; out.m_max.w = e[3];
+    const float extentX = halfExtents.x, extentY = halfExtents.y, extentZ = halfExtents.z;
+    hkVector4_s010c0f80 alongX, alongY, alongZ;
+    setMul4_s010c0f80(alongX, extentX, transform.m_rotation[0]);
+    setMul4_s010c0f80(alongY, extentY, transform.m_rotation[1]);
+    setMul4_s010c0f80(alongZ, extentZ, transform.m_rotation[2]);
+    setAbs4_s010c0f80(alongX);
+    setAbs4_s010c0f80(alongY);
+    setAbs4_s010c0f80(alongZ);
+    addAll4_s010c0f80(alongZ, extraRadius);
+    hkVector4_s010c0f80 maximum;
+    setAdd4_s010c0f80(maximum, alongY, alongX);
+    const hkVector4_s010c0f80& alongZRef = alongZ;
+    add4_s010c0f80(maximum, alongZRef);
+    hkVector4_s010c0f80 minimum;
+    setNeg4_s010c0f80(minimum, maximum);
+    hkVector4_s010c0f80 worldCenter;
+    hkVector4_s010c0f80& worldCenterRef = worldCenter;
+    setTransformedPos_s010c0f80(worldCenterRef, transform, center);
+    add4_s010c0f80(maximum, worldCenter);
+    setAdd4_s010c0f80(minimum, minimum, worldCenter);
+    hkVector4_s010c0f80& outMax = out.m_max;
+    hkVector4_s010c0f80& outMin = out.m_min;
+    copy4_s010c0f80(outMax, maximum);
+    copy4_s010c0f80(outMin, minimum);
 }
 
 static inline void setVertex_s010c0f80(hkVector4_s010c0f80& v, const float& x, float y, float z) { v.x = x; v.y = y; v.z = z; v.w = 0.0f; }
@@ -2219,16 +2217,16 @@ hkBool_s010c_3860 hkSphereShape_s010c_3860::castRay(const hkShapeRayCastInput_s0
         hit = hit / len2;
         output.m_hitFraction = hit;
         const float s = 1.0f - hit;
-        output.m_normal[0] = s * from.x + hit * to.x;
-        output.m_normal[1] = s * from.y + hit * to.y;
-        output.m_normal[2] = s * from.z + hit * to.z;
-        output.m_normal[3] = s * from.w + hit * to.w;
+        output.m_normal.x = s * from.x + hit * to.x;
+        output.m_normal.y = s * from.y + hit * to.y;
+        output.m_normal.z = s * from.z + hit * to.z;
+        output.m_normal.w = s * from.w + hit * to.w;
         const float invR = 1.0f / m_radius;
         output.m_shapeKey = 0xffffffff;
-        output.m_normal[0] = invR * output.m_normal[0];
-        output.m_normal[1] = invR * output.m_normal[1];
-        output.m_normal[2] = invR * output.m_normal[2];
-        output.m_normal[3] = invR * output.m_normal[3];
+        output.m_normal.x = invR * output.m_normal.x;
+        output.m_normal.y = invR * output.m_normal.y;
+        output.m_normal.z = invR * output.m_normal.z;
+        output.m_normal.w = invR * output.m_normal.w;
         hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
         return true;
     }
@@ -2370,37 +2368,31 @@ void hkVertexBlock::expandIndices(const uint16_t* idx, unsigned count, hkPackedV
     }
 }
 
+static __forceinline void setMin4_s010c3860(hkVector4_s010c_3860& out, const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b)
+{
+    out.x = a.x < b.x ? a.x : b.x; out.y = a.y < b.y ? a.y : b.y; out.z = a.z < b.z ? a.z : b.z; out.w = a.w < b.w ? a.w : b.w;
+}
+static __forceinline void setMax4_s010c3860(hkVector4_s010c_3860& out, const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b)
+{
+    out.x = a.x > b.x ? a.x : b.x; out.y = a.y > b.y ? a.y : b.y; out.z = a.z > b.z ? a.z : b.z; out.w = a.w > b.w ? a.w : b.w;
+}
+
 // @ 0x010c4140
 void hkTriangleShape::getAabb(const hkTransform_s010c_3860& t, float tolerance, hkAabb_s010c_3860& aabb) const
 {
-    const float tol = tolerance + m_radius;
-
+    const float radius = tolerance + m_radius;
     hkVector4_s010c_3860 a, b, c;
     hkVector4__setTransformedPos(&a, &t, &m_vertexA);
     hkVector4__setTransformedPos(&b, &t, &m_vertexB);
     hkVector4__setTransformedPos(&c, &t, &m_vertexC);
 
-    aabb.m_min.x = (c.x <= b.x) ? c.x : b.x;    // fold A/B later
-    aabb.m_min.y = (c.y <= b.y) ? c.y : b.y;
-    aabb.m_min.z = (c.z <= b.z) ? c.z : b.z;
-    aabb.m_min.w = (c.w <= b.w) ? c.w : b.w;
-    aabb.m_max.x = (c.x > b.x) ? c.x : b.x;
-    aabb.m_max.y = (c.y > b.y) ? c.y : b.y;
-    aabb.m_max.z = (c.z > b.z) ? c.z : b.z;
-    aabb.m_max.w = (c.w > b.w) ? c.w : b.w;
+    setMin4_s010c3860(aabb.m_min, a, b);
+    setMax4_s010c3860(aabb.m_max, a, b);
+    setMin4_s010c3860(aabb.m_min, aabb.m_min, c);
+    setMax4_s010c3860(aabb.m_max, aabb.m_max, c);
 
-    // fold in A
-    if (a.x <= aabb.m_min.x) aabb.m_min.x = a.x;
-    if (a.y <= aabb.m_min.y) aabb.m_min.y = a.y;
-    if (a.z <= aabb.m_min.z) aabb.m_min.z = a.z;
-    if (a.w <= aabb.m_min.w) aabb.m_min.w = a.w;
-    if (a.x > aabb.m_max.x) aabb.m_max.x = a.x;
-    if (a.y > aabb.m_max.y) aabb.m_max.y = a.y;
-    if (a.z > aabb.m_max.z) aabb.m_max.z = a.z;
-    if (a.w > aabb.m_max.w) aabb.m_max.w = a.w;
-
-    aabb.m_min.x -= tol; aabb.m_min.y -= tol; aabb.m_min.z -= tol; aabb.m_min.w -= tol;
-    aabb.m_max.x += tol; aabb.m_max.y += tol; aabb.m_max.z += tol; aabb.m_max.w += tol;
+    aabb.m_min.x -= radius; aabb.m_min.y -= radius; aabb.m_min.z -= radius; aabb.m_min.w -= radius;
+    aabb.m_max.x += radius; aabb.m_max.y += radius; aabb.m_max.z += radius; aabb.m_max.w += radius;
 }
 
 static __forceinline void hkDots(hkVector4_s010c_3860& dots, const hkVector4_s010c_3860& d, const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b, const hkVector4_s010c_3860& c)
@@ -5361,16 +5353,175 @@ void __fastcall FUN_010cf090(MRayAgent* self, int)
     delete (RayAgentVirtual*)self;
 }
 
-// @ 0x010cf0d0
-void __fastcall FUN_010cf0d0(int, int, int* bodyA, int* bodyB, int* input, int* collector)
+typedef unsigned short hkContactPointId_s010cfcf0;
+typedef hkVector4_s010c_3860 hkVector4_s010cfcf0;
+// stand-ins for the header classes hkCdBody / hkCollisionInput / hkProcessCollisionInput:
+// only references to the two inputs are formed here, so their real layouts are not read.
+class hkCdBody_s010cfcf0 { public: void* m_shape; unsigned m_shapeKey; const HkTransform* m_motion; void* m_parent; };
+struct hkCollisionInput_s010cfcf0 { int m_pad[2]; float m_tolerance; };
+struct hkProcessCollisionInput_s010cfcf0 : hkCollisionInput_s010cfcf0 { };
+
+class hkContactPoint_s010cfcf0
 {
-    mrClosestPoints(bodyA, bodyB, input, collector);
+public:
+    hkVector4_s010cfcf0 m_position;
+    hkVector4_s010cfcf0 m_separatingNormal;
+    void setFlipped(const hkContactPoint_s010cfcf0& other);   // 0x010cecf0
+};
+struct hkProcessCdPoint_s010cfcf0 { hkContactPoint_s010cfcf0 m_contact; hkContactPointId_s010cfcf0 m_id; char m_pad[14]; };  // 0x30
+struct hkCdPoint_s010cfcf0
+{
+    hkCdPoint_s010cfcf0(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB) : m_bodyA(&bodyA), m_bodyB(&bodyB) {}
+    hkContactPoint_s010cfcf0  m_contact;    // +0x00
+    const hkCdBody_s010cfcf0* m_bodyA;      // +0x20
+    const hkCdBody_s010cfcf0* m_bodyB;      // +0x24
+};
+struct PointCollector
+{
+    virtual void v0();
+    virtual void addCdPoint(const hkCdPoint_s010cfcf0& point);   // +0x04
+};
+struct hkMultiRayShape_s010cfcf0
+{
+    struct Ray { hkVector4_s010cfcf0 m_start, m_end; };
+    char       m_base[0xc];                 // hkShape
+    const Ray* m_rays;                      // +0x0c
+    int        m_numRays;                   // +0x10
+    int        m_raysCapacity;              // +0x14
+    float      m_rayPenetrationDistance;    // +0x18
+};
+struct hkProcessCollisionOutput_s010cfcf0
+{
+    hkProcessCdPoint_s010cfcf0* m_firstFreeContactPoint;      // +0x00
+    char              m_padding4[0x1c];                       // +0x04
+    float             m_separatingNormal[3];                  // +0x20
+    char              m_padding2c[0x3008];                    // +0x2c
+    float             m_cachedDistance;                       // +0x3034
+};
+class hkContactMgr_s010cfcf0
+{
+public:
+    virtual void pad0();
+    virtual void pad1();
+    virtual hkContactPointId_s010cfcf0 addContactPoint(const hkCdBody_s010cfcf0& a, const hkCdBody_s010cfcf0& b,
+                                                       const hkProcessCollisionInput_s010cfcf0& input,
+                                                       hkProcessCdPoint_s010cfcf0& cp);   // +0x08
+    virtual void pad3();
+    virtual void removeContactPoint(hkContactPointId_s010cfcf0 id);                      // +0x10
+};
+struct hkCdPoint3_s010cfcf0
+{
+    hkVector4_s010cfcf0 m_v0;   // +0x00
+    hkVector4_s010cfcf0 m_v1;   // +0x10
+    hkVector4_s010cfcf0 m_v2;   // +0x20
+};
+struct hkMultiRayConvexAgentBase_s010cfcf0
+{
+    void getClosestPoints(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                          const hkCollisionInput_s010cfcf0& input, void* collector);   // 0x010cf0d0
+    static void staticGetClosestPoints(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                       const hkCollisionInput_s010cfcf0& input, void* collector);   // 0x010cf470
+    void linearCast(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                    const hkCdPoint3_s010cfcf0& point, void* collector,
+                    void* childCollector);                                            // 0x010ec0a0
+};
+class hkMultiRayConvexAgent_s010cfcf0
+{
+protected:
+    hkMultiRayConvexAgent_s010cfcf0(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                    const hkCollisionInput_s010cfcf0& input, hkContactMgr_s010cfcf0* mgr);  // 0x010cf850
+    friend void* __cdecl FUN_010cff30(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                      const hkCollisionInput_s010cfcf0& input, hkContactMgr_s010cfcf0* mgr);
+public:
+    virtual void processCollision(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                  const hkProcessCollisionInput_s010cfcf0& input,
+                                  hkProcessCollisionOutput_s010cfcf0& output);   // 0x010cf8d0
+    enum { INVALID_CONTACT_POINT = 0xffff };
+    uint16_t m_memSize;                              // +0x04
+    uint16_t m_referenceCount;                       // +0x06
+    hkContactMgr_s010cfcf0* m_contactMgr;            // +0x08
+    hkArray<hkContactPointId_s010cfcf0> m_contactPointIds;   // +0x0c, one id per ray
+};
+
+// @ 0x010cf0d0
+void hkMultiRayConvexAgentBase_s010cfcf0::getClosestPoints(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                                            const hkCollisionInput_s010cfcf0& input, void* collector)
+{
+    monMark(g_hkTagMultiRayCvx);
+    const hkMultiRayShape_s010cfcf0* rayShape = static_cast<const hkMultiRayShape_s010cfcf0*>(bodyA.m_shape);
+    const hkShape_s010c_3860* shapeB = static_cast<const hkShape_s010c_3860*>(bodyB.m_shape);
+    HkTransform bToA;
+    bToA.setMulInverseMul(*bodyB.m_motion, *bodyA.m_motion);
+
+    const hkMultiRayShape_s010cfcf0::Ray* ray = rayShape->m_rays;
+    const int numRays = rayShape->m_numRays;
+    hkCdPoint_s010cfcf0 point(bodyA, bodyB);
+    hkShapeRayCastInput_s010c_3860 rayInput;
+    for (int i = 0; i < numRays; i++, ray++)
+    {
+        const hkVector4_s010cfcf0& start = ray->m_start;
+        rayInput.m_from._setTransformedPos(bToA, start);
+        const hkVector4_s010cfcf0& end = ray->m_end;
+        rayInput.m_to._setTransformedPos(bToA, end);
+        hkShapeRayCastOutput_s010c_3860 output;
+        output.m_hitFraction = 1.0f;
+        const hkBool_s010c_3860 hit = shapeB->castRay(rayInput, output);
+        if (hit)
+        {
+            hkVector4_s010cfcf0 hitPoint;
+            const float fraction = output.m_hitFraction;
+            hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, fraction);
+            const HkTransform* const motionB = bodyB.m_motion;
+            const HkTransform& transformB = *motionB;
+            hkVector4_s010cfcf0& position = point.m_contact.m_position;
+            position._setTransformedPos(transformB, hitPoint);
+            point.m_contact.m_separatingNormal._setRotatedDir(transformB, output.m_normal);
+            point.m_contact.m_separatingNormal.w = (output.m_hitFraction - 1.0f) * ray->m_start.w + rayShape->m_rayPenetrationDistance;
+            static_cast<PointCollector*>(collector)->addCdPoint(point);
+        }
+    }
+    monMark(hkMonitorTimerEndTag);
 }
 
 // @ 0x010cf470
-void __cdecl FUN_010cf470(int* bodyA, int* bodyB, int* input, int* collector)
+void hkMultiRayConvexAgentBase_s010cfcf0::staticGetClosestPoints(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                                                  const hkCollisionInput_s010cfcf0& input, void* collector)
 {
-    mrClosestPoints(bodyA, bodyB, input, collector);
+    monMark(g_hkTagMultiRayCvx);
+    const hkMultiRayShape_s010cfcf0* rayShape = static_cast<const hkMultiRayShape_s010cfcf0*>(bodyA.m_shape);
+    const hkShape_s010c_3860* shapeB = static_cast<const hkShape_s010c_3860*>(bodyB.m_shape);
+    HkTransform bToA;
+    bToA.setMulInverseMul(*bodyB.m_motion, *bodyA.m_motion);
+
+    const hkMultiRayShape_s010cfcf0::Ray* ray = rayShape->m_rays;
+    const int numRays = rayShape->m_numRays;
+    hkCdPoint_s010cfcf0 point(bodyA, bodyB);
+    hkShapeRayCastInput_s010c_3860 rayInput;
+    for (int i = 0; i < numRays; i++, ray++)
+    {
+        const hkVector4_s010cfcf0& start = ray->m_start;
+        rayInput.m_from._setTransformedPos(bToA, start);
+        rayInput.m_to._setTransformedPos(bToA, ray->m_end);
+        hkShapeRayCastOutput_s010c_3860 output;
+        output.m_hitFraction = 1.0f;
+        const hkBool_s010c_3860 hit = shapeB->castRay(rayInput, output);
+        if (hit)
+        {
+            hkVector4_s010cfcf0 hitPoint;
+            hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, output.m_hitFraction);
+            const HkTransform* const motionB = bodyB.m_motion;
+            const HkTransform& transformB = *motionB;
+            hkVector4_s010cfcf0& position = point.m_contact.m_position;
+            position._setTransformedPos(transformB, hitPoint);
+            const hkVector4_s010cfcf0& localNormal = output.m_normal;
+            point.m_contact.m_separatingNormal._setRotatedDir2(transformB, localNormal);
+            const float distance = (output.m_hitFraction - 1.0f) * ray->m_start.w + rayShape->m_rayPenetrationDistance;
+            point.m_contact.m_separatingNormal.w = distance;
+            PointCollector& pointCollector = *static_cast<PointCollector*>(collector);
+            pointCollector.addCdPoint(point);
+        }
+    }
+    monMark(hkMonitorTimerEndTag);
 }
 
 // @ 0x010cf850
@@ -5405,65 +5556,52 @@ MRayAgent* MRayAgentInit::construct(int* a, int b, int c, int d)
 }
 
 // @ 0x010cf8d0
-void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* input, int** out)
+void hkMultiRayConvexAgent_s010cfcf0::processCollision(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
+                                                       const hkProcessCollisionInput_s010cfcf0& input,
+                                                       hkProcessCollisionOutput_s010cfcf0& result)
 {
-    int* shapeA = (int*)*bodyA;
-    RayShape* shapeB = (RayShape*)*bodyB;
-    HkTransform t;
-    int n;
-    float* ray;
-    int i;
-
     monMark(g_hkTagMultiRayCvx);
-    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
+    const hkMultiRayShape_s010cfcf0* rayShape = static_cast<const hkMultiRayShape_s010cfcf0*>(bodyA.m_shape);
+    const hkShape_s010c_3860* shapeB = static_cast<const hkShape_s010c_3860*>(bodyB.m_shape);
+    HkTransform bToA;
+    bToA.setMulInverseMul(*bodyB.m_motion, *bodyA.m_motion);
 
-    n = shapeA[4];
-    ray = (float*)shapeA[3];
-    for (i = 0; i < n; i++) {
-        __declspec(align(16)) float p0[4], p1[4], nrm[4];
-        char hit;
-
-        p0[0] = t.m[0] * ray[0] + (t.m[4] * ray[1] + t.m[8] * ray[2]) + t.m[12];
-        p0[1] = t.m[1] * ray[0] + (t.m[5] * ray[1] + t.m[9] * ray[2]) + t.m[13];
-        p0[2] = t.m[2] * ray[0] + (t.m[6] * ray[1] + t.m[10] * ray[2]) + t.m[14];
-        p0[3] = 0.0f;
-
-        p1[0] = t.m[0] * ray[4] + (t.m[4] * ray[5] + t.m[8] * ray[6]) + t.m[12];
-        p1[1] = t.m[1] * ray[4] + (t.m[5] * ray[5] + t.m[9] * ray[6]) + t.m[13];
-        p1[2] = t.m[2] * ray[4] + (t.m[6] * ray[5] + t.m[10] * ray[6]) + t.m[14];
-        p1[3] = 0.0f;
-
-        shapeB->castRay(&hit, p0, nrm);
-        if (!hit) {
-            int id = MRAY_MAP(self)[i];
-            if (id != -1) {
-                ((ContactMgr*)self->mgr)->release(id);
-                MRAY_MAP(self)[i] = -1;
-            }
-        } else {
-            ContactPoint* pt = (ContactPoint*)*out;
-            float f = 1.0f - 1.0f;
-            int id;
-
-            pt->p.v[0] = p1[0] * 1.0f + p0[0] * f;
-            pt->p.v[1] = p1[1] * 1.0f + p0[1] * f;
-            pt->p.v[2] = p1[2] * 1.0f + p0[2] * f;
-            pt->p.v[3] = p1[3] * 1.0f + p0[3] * f;
-            pt->p.setTransformedPos(*(const HkTransform*)bodyB[2], pt->p);
-            pt->n.setRotatedDir(*(const HkTransform*)bodyB[2], *(const V4*)nrm);
-            pt->n.v[3] = (1.0f - 1.0f) * ray[3] + *(float*)((char*)shapeA + 0x18);
-
-            id = MRAY_MAP(self)[i];
-            if (id == -1) {
-                id = ((ContactMgr*)self->mgr)->makeContact(bodyA, bodyB, input, pt);
-                MRAY_MAP(self)[i] = id;
-            }
-            if (MRAY_MAP(self)[i] != -1) {
-                *out = (int*)((char*)*out + 0x30);
-                *(short*)((char*)pt + 0x20) = MRAY_MAP(self)[i];
+    const int numRays = rayShape->m_numRays;
+    hkShapeRayCastInput_s010c_3860 rayInput;
+    const hkMultiRayShape_s010cfcf0::Ray* ray = rayShape->m_rays;
+    for (int i = 0; i < numRays; ++ray, ++i)
+    {
+        rayInput.m_from._setTransformedPos(bToA, ray->m_start);
+        rayInput.m_to._setTransformedPos(bToA, ray->m_end);
+        hkShapeRayCastOutput_s010c_3860 output;
+        output.m_hitFraction = 1.0f;
+        const hkBool_s010c_3860 hit = shapeB->castRay(rayInput, output);
+        if (!hit)
+        {
+            const hkContactPointId_s010cfcf0 id = m_contactPointIds[i];
+            if (id != INVALID_CONTACT_POINT)
+            {
+                m_contactMgr->removeContactPoint(id);
+                m_contactPointIds[i] = INVALID_CONTACT_POINT;
             }
         }
-        ray += 8;
+        else
+        {
+            hkProcessCdPoint_s010cfcf0& point = *result.m_firstFreeContactPoint;
+            hkVector4_s010cfcf0 hitPoint;
+            hitPoint.setInterpolate4(rayInput.m_from, rayInput.m_to, output.m_hitFraction);
+            point.m_contact.m_position.setTransformedPos(*bodyB.m_motion, hitPoint);
+            point.m_contact.m_separatingNormal.setRotatedDir(*bodyB.m_motion, output.m_normal);
+            point.m_contact.m_separatingNormal.w = (output.m_hitFraction - 1.0f) * ray->m_start.w + rayShape->m_rayPenetrationDistance;
+
+            if (m_contactPointIds[i] == INVALID_CONTACT_POINT)
+                m_contactPointIds[i] = m_contactMgr->addContactPoint(bodyA, bodyB, input, point);
+            if (m_contactPointIds[i] != INVALID_CONTACT_POINT)
+            {
+                result.m_firstFreeContactPoint++;
+                point.m_id = m_contactPointIds[i];
+            }
+        }
     }
     monMark(hkMonitorTimerEndTag);
 }
@@ -5481,67 +5619,6 @@ void* createMultiRayConvexAgent(int a, int b, int c, int d)
 // ---- items of slice s010cfcf0 begin (Havok symmetric-agent wrappers, /vc71) ----
 extern "C" char g_14a44bc[];   // 0x014a44bc vtable installed by the agent factory
 
-typedef unsigned short hkContactPointId_s010cfcf0;
-class __declspec(align(16)) hkVector4_s010cfcf0 { public: float x, y, z, w; };
-// stand-ins for the header classes hkCdBody / hkCollisionInput / hkProcessCollisionInput:
-// only references to these are formed here, so their real layouts are not read.
-class hkCdBody_s010cfcf0 { public: void* m_shape; unsigned m_shapeKey; void* m_motion; void* m_parent; };
-struct hkCollisionInput_s010cfcf0 { int m_pad[2]; float m_tolerance; };
-struct hkProcessCollisionInput_s010cfcf0 : hkCollisionInput_s010cfcf0 { };
-
-class hkContactPoint_s010cfcf0
-{
-public:
-    hkVector4_s010cfcf0 m_position;
-    hkVector4_s010cfcf0 m_separatingNormal;
-    void setFlipped(const hkContactPoint_s010cfcf0& other);   // 0x010cecf0
-};
-struct hkProcessCdPoint_s010cfcf0 { hkContactPoint_s010cfcf0 m_contact; hkContactPointId_s010cfcf0 m_id; char m_pad[14]; };  // 0x30
-struct hkProcessCollisionOutput_s010cfcf0
-{
-    hkProcessCdPoint_s010cfcf0* m_firstFreeContactPoint;      // +0x00
-    char              m_padding4[0x1c];                       // +0x04
-    float             m_separatingNormal[3];                  // +0x20
-    char              m_padding2c[0x3008];                    // +0x2c
-    float             m_cachedDistance;                       // +0x3034
-};
-class hkContactMgr_s010cfcf0
-{
-public:
-    virtual void pad0();
-    virtual void pad1();
-    virtual hkContactPointId_s010cfcf0 addContactPoint(const hkCdBody_s010cfcf0& a, const hkCdBody_s010cfcf0& b,
-                                                       const hkProcessCollisionInput_s010cfcf0& input,
-                                                       hkProcessCdPoint_s010cfcf0& cp);   // +0x08
-    virtual void pad3();
-    virtual void removeContactPoint(hkContactPointId_s010cfcf0 id);                      // +0x10
-};
-struct hkCdPoint3_s010cfcf0
-{
-    hkVector4_s010cfcf0 m_v0;   // +0x00
-    hkVector4_s010cfcf0 m_v1;   // +0x10
-    hkVector4_s010cfcf0 m_v2;   // +0x20
-};
-struct hkMultiRayConvexAgentBase_s010cfcf0
-{
-    void getClosestPoints(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
-                          const hkCollisionInput_s010cfcf0& input, void* collector);   // 0x010cf0d0
-    void linearCast(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
-                    const hkCdPoint3_s010cfcf0& point, void* collector,
-                    void* childCollector);                                            // 0x010ec0a0
-};
-class hkMultiRayConvexAgent_s010cfcf0
-{
-protected:
-    hkMultiRayConvexAgent_s010cfcf0(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
-                                    const hkCollisionInput_s010cfcf0& input, hkContactMgr_s010cfcf0* mgr);  // 0x010cf850
-    friend void* __cdecl FUN_010cff30(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
-                                      const hkCollisionInput_s010cfcf0& input, hkContactMgr_s010cfcf0* mgr);
-public:
-    virtual void processCollision(const hkCdBody_s010cfcf0& bodyA, const hkCdBody_s010cfcf0& bodyB,
-                                  const hkProcessCollisionInput_s010cfcf0& input,
-                                  hkProcessCollisionOutput_s010cfcf0& output);   // 0x010cf8d0
-};
 struct hkAgentWrapper
 {
     void  FUN_010cfcf0(void* a1, void* a2, void* a3, void* a4);

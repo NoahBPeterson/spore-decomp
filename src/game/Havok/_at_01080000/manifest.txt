@@ -185,3 +185,7 @@
 ../src/game/Havok/_at_01080000.cpp  ?addPhantomBatch@hkWorld_s00ae_f610@@QAEXPBQAVhkPhantom_s0108_69e0@@H@Z  010861c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?removePhantomBatch@hkWorld_s00ae_f610@@QAEXPBQAVhkPhantom_s0108_69e0@@H@Z  01086500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?getPenetrations@hkWorld_s00ae_f610@@QAEXPBVhkCollidable@@ABUhkCollisionInput@@AAVhkCdBodyPairCollector@@@Z  010867a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setMul@hkTransform_s00b6_5b10@@QAEXABV1@0@Z  01080ef0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?invert@hkInertiaMatrix@@QAE?AW4hkResult@@M@Z  01081810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?invertSymmetric@hkInertiaMatrix@@QAEXXZ  01081990  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?isApproximatelyEqual@hkInertiaMatrix@@QBE?AVhkSbBool@@ABV1@M@Z  010815a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -2195,150 +2195,6 @@ void hkInertiaTensorComputer_s0112::shiftInertiaFromCom(hkVector4_s0112& com, fl
     v = m[8] - (mass * com.x) * com.z; m[8] = v; m[2] = v;
 }
 
-struct InternalInertiaTensorComputer_s0112
-{
-    int m_axes[3];
-    float m_p1, m_pa, m_pb, m_paa, m_pab, m_pbb, m_paaa, m_paab, m_pabb, m_pbbb;
-    void compProjectionIntegrals(const hkVector4_s0112* vertices);
-};
-
-// @ 0x01124320  Mirtich edge walk over the three vertices, accumulating ten projection integrals.
-void InternalInertiaTensorComputer_s0112::compProjectionIntegrals(const hkVector4_s0112* vertices)
-{
-    const float* v = (const float*)vertices;
-    int ax = m_axes[0], bx = m_axes[1];
-    m_pbbb = 0.0f; m_pabb = 0.0f; m_paab = 0.0f; m_paaa = 0.0f; m_pbb = 0.0f;
-    m_pab = 0.0f; m_paa = 0.0f; m_pb = 0.0f; m_pa = 0.0f; m_p1 = 0.0f;
-    int i = 1;
-    const float* p2 = (const float*)((const char*)v + bx * 4);
-    int n = 3;
-    const float* p1 = (const float*)((const char*)v + ax * 4);
-    float fVar16 = 0.0f, fVar15 = 0.0f, fVar14 = 0.0f, fVar13 = 0.0f;
-    float fVar17 = 0.0f, fVar21 = 0.0f, fVar10 = 0.0f, fVar9 = 0.0f, fVar6 = 0.0f, fVar1 = 0.0f;
-    do
-    {
-        float a0 = p1[0], b0 = p2[0];
-        int j = (i % 3);
-        float a1 = v[ax + j], b1 = v[bx + j];
-        float da = a1 - a0, db = b1 - b0;
-        float a02 = a0 * a0, a03 = a02 * a0, b02 = b0 * b0, b03 = b02 * b0;
-        float a12 = a1 * a1, b13 = (b1 * b1) * b1;
-        float bb02 = (b1 * b1) * b0, bb03 = b02 * b1;
-        float sA = a1 * (a1 + a0) + a02, sA3 = sA * a1 + a03;
-        float sB = (b1 + b0) * b1 + b02, sB3 = sB * b1 + b03;
-        float cross = a1 * a0 + a1 * a0;
-        float t1 = (a12 * 3.0f + cross) + a02, t2 = (a02 * 3.0f + cross) + a12;
-        fVar10 = (sB3 * b1 + b03 * b0) * da + m_p1; m_p1 = fVar10;
-        fVar17 = sB * da + m_pa; m_pa = fVar17;
-        fVar15 = sA * db + m_paa; m_paa = fVar15;
-        fVar14 = sA3 * db + m_paaa; m_paaa = fVar14;
-        fVar16 = (a1 + a0) * db + m_pb; m_pb = fVar16;
-        fVar9 = (t2 * b0 + t1 * b1) * db + m_pbb; m_pbb = fVar9;
-        fVar1 = (((b13 * 4.0f + (bb02 * 3.0f + (bb03 + bb03))) + b03) * a1 +
-                 ((b03 * 4.0f + ((bb02 + bb02) + bb03 * 3.0f)) + b13) * a0) * da + m_pbbb;
-        m_pbbb = fVar1;
-        fVar21 = sB3 * da + m_pab; m_pab = fVar21;
-        fVar6 = ((a03 * 4.0f + t2 * a1) * b0 + (t1 * a0 + (a12 * a1) * 4.0f) * b1) * db + m_paab;
-        m_paab = fVar6;
-        fVar13 = (sA3 * a1 + a03 * a0) * db + m_pabb; m_pabb = fVar13;
-        p1 += 4; p2 += 4; ++i; --n;
-    } while (n != 0);
-    m_pb    = fVar16 * 0.5f;
-    m_paa   = fVar15 * 0.16666667f;
-    m_paaa  = fVar14 * 0.083333336f;
-    m_pbb   = fVar9 * 0.041666668f;
-    m_pa    = fVar17 * -0.16666667f;
-    m_pabb  = fVar13 * -0.016666668f;
-    m_p1    = fVar10 * -0.05f;
-    m_pbbb  = fVar1 * -0.016666668f;
-    m_pab   = fVar21 * -0.083333336f;
-    m_paab  = fVar6 * 0.016666668f;
-}
-
-struct InternalInertiaTensorComputer2_s0112
-{
-    int m_axis[3];
-    hkReal m_mult[10];
-    hkReal m_face[12];
-    hkReal m_volume;
-    hkReal m_P[3];
-    hkReal m_D[3];
-    hkReal m_O[3];
-    hkReal m_pad;
-    void compProjectionIntegrals(const hkVector4_s0112* verts);
-    void compFaceIntegrals(const hkVector4_s0112* verts, const hkVector4_s0112& n);
-    void computeInertialTensorInternal(hkReal a, hkReal b, hkVector4_s0112& com, hkMatrix3_s0112& inertia);
-    void init();
-};
-
-// @ 0x01124620  face integrals: one projection pass, then the three face-integral rows.
-void InternalInertiaTensorComputer2_s0112::compFaceIntegrals(const hkVector4_s0112* verts, const hkVector4_s0112& n)
-{
-    compProjectionIntegrals(verts);
-    const hkReal* np = &n.x;
-    const hkReal* v0 = &verts[0].x;
-    hkReal w = -((v0[0] * np[0] + v0[1] * np[1]) + v0[2] * np[2]);
-    hkReal k1 = 1.0f / np[m_axis[2]];
-    hkReal k2 = k1 * k1, k3 = k2 * k1;
-    hkReal A = np[m_axis[0]], B = np[m_axis[1]];
-    hkReal m0 = m_mult[0], m1 = m_mult[1], m2 = m_mult[2], m3 = m_mult[3], m4 = m_mult[4];
-    hkReal m5 = m_mult[5], m6 = m_mult[6], m7 = m_mult[7], m8 = m_mult[8], m9 = m_mult[9];
-    hkReal wm0 = w * m0, ab = A * B, tab = ab * m4, t1 = m2 * B + A * m1;
-    m_face[0] = k1 * m1;
-    m_face[1] = k1 * m2;
-    m_face[2] = -(((m2 * B + A * m1) + wm0)) * k2;
-    m_face[3] = k1 * m3;
-    m_face[4] = k1 * m5;
-    m_face[5] = (B * B * m5 + (A * m3 * A + ((tab + tab) + ((t1 + t1) + wm0) * w))) * k3;
-    m_face[6] = k1 * m6;
-    m_face[7] = k1 * m9;
-    m_face[8] = -(k3 * k1) * (((A * A) * A) * m6
-            + ((((A * m7) * A) * B) * 3.0f
-            + (((B * m9) * B) * B
-            + ((((A * m8) * B) * B) * 3.0f
-            + (((((m2 * B + A * m1) * 3.0f) + wm0) * w
-            + ((B * B * m5 + ((A * m3) * A + (tab + tab))) * 3.0f)) * w)))));
-    m_face[9] = k1 * m7;
-    m_face[10] = -((w * m5 + (B * m9 + A * m8)) * k2);
-    hkReal t2 = (A * m7) * B, t3 = B * m4 + A * m3;
-    m_face[11] = ((B * B) * m6 + (((B * m8) * B)
-            + ((t2 + t2) + (w * m1 + (t3 + t3)) * w))) * k3;
-}
-
-// @ 0x01124820  build the inertial tensor from the accumulated volume integrals.
-void InternalInertiaTensorComputer2_s0112::computeInertialTensorInternal(hkReal a, hkReal b, hkVector4_s0112& com, hkMatrix3_s0112& inertia)
-{
-    com.x = m_P[0] / m_volume;
-    com.y = m_P[1] / m_volume;
-    com.z = m_P[2] / m_volume;
-    hkReal* m = inertia.m;
-    m[0]  = (m_D[1] + m_D[2]) * b;
-    m[5]  = (m_D[0] + m_D[2]) * b;
-    m[10] = (m_D[0] + m_D[1]) * b;
-    hkReal t = -(b * m_O[0]); m[1] = t; m[4] = t;
-    t = -(b * m_O[1]); m[6] = t; m[9] = t;
-    t = -(b * m_O[2]); m[8] = t; m[2] = t;
-    m[0]  = m[0]  - (com.z * com.z + com.y * com.y) * a;
-    m[5]  = m[5]  - (com.z * com.z + com.x * com.x) * a;
-    m[10] = m[10] - (com.y * com.y + com.x * com.x) * a;
-    t = com.x * com.y * a + m[1]; m[1] = t; m[4] = t;
-    t = com.z * com.y * a + m[6]; m[6] = t; m[9] = t;
-    t = com.z * com.x * a + m[8]; m[8] = t; m[2] = t;
-}
-
-// @ 0x01124930  clear the accumulators and set the identity defaults.
-void InternalInertiaTensorComputer2_s0112::init()
-{
-    m_axis[0] = 0; m_axis[1] = 0;
-    m_mult[4] = 0.0f; m_mult[3] = 0.0f; m_mult[2] = 0.0f; m_mult[1] = 0.0f;
-    for (int i = 0; i < 24; ++i) ((hkReal*)&m_mult[5])[i] = 0.0f;
-    m_face[7] = 1.0f;
-    m_volume = 1.0f;
-    m_D[1] = 1.0f;
-    m_pad = 0.0f;
-    m_O[2] = 0.0f; m_O[1] = 0.0f; m_O[0] = 0.0f;
-}
-
 } // namespace s01123850_inertia
 
 // ===================================================================================================
@@ -2369,6 +2225,9 @@ public:
 
     hkVector4_s011249c0() {}
     hkVector4_s011249c0(const hkVector4_s011249c0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+
+    hkReal& operator()(int i) { return (&x)[i]; }
+    const hkReal& operator()(int i) const { return (&x)[i]; }
 
     void setTransformedPos(const class hkTransform_s011249c0& t, const hkVector4_s011249c0& v);   // 0x01081360
 };
@@ -2408,6 +2267,8 @@ struct hkMassElement
 {
     hkMassProperties m_properties;   // +0x00
     hkTransform_s011249c0 m_transform;         // +0x50
+
+    hkMassElement();                                                // 0x01124930
 };
 
 
@@ -2483,23 +2344,21 @@ public:
                                      hkArray<hkVector4_s011249c0>& planeEquationsOut, int mode);   // 0x010edf70
 };
 
+// Mass properties of a closed polyhedron after Brian Mirtich's "Fast and Accurate Computation of Polyhedral Mass
+// Properties"; the members keep the paper's names.
 class InternalInertiaTensorComputer
 {
 public:
-    void compProjectionIntegrals(const hkVector4_s011249c0* verts);   // 0x01124320
+    void compProjectionIntegrals(const hkVector4_s011249c0* verts);
     __declspec(noinline) void compFaceIntegrals(const hkVector4_s011249c0* verts, const hkVector4_s011249c0& n);
     __declspec(noinline) void computeInertialTensorInternal(hkReal a, hkReal b, hkVector4_s011249c0& com, hkMatrix3_s0112& inertia);
-    void init();
     __declspec(noinline) void compVolumeIntegrals(const hkGeometry* geom, const hkVector4_s011249c0& shift);
     __declspec(noinline) static hkVector4_s011249c0 compShift(const hkGeometry* geom);
 
-    int m_axis[3];
-    hkReal m_mult[10];
-    hkReal m_face[12];
-    hkReal m_volume;
-    hkReal m_P[3];
-    hkReal m_D[3];
-    hkReal m_O[3];
+    int A, B, C;                                                    // the projection plane's axes and the normal's
+    hkReal P1, Pa, Pb, Paa, Pab, Pbb, Paaa, Paab, Pabb, Pbbb;       // projection integrals
+    hkReal Fa, Fb, Fc, Faa, Fbb, Fcc, Faaa, Fbbb, Fccc, Faab, Fbbc, Fcca;   // face integrals
+    hkReal T0, T1[3], T2[3], TP[3];                                 // volume integrals
     hkReal m_pad;
 };
 
@@ -2513,80 +2372,112 @@ public:
     static void shiftInertiaFromCom(hkVector4_s011249c0& shift, hkReal mass, hkMatrix3_s0112& inertia);   // 0x01124280
 };
 
-// @ 0x01124620 InternalInertiaTensorComputer::compFaceIntegrals (callee of compVolumeIntegrals)
+static inline hkReal SQR(hkReal x) { return x * x; }
+static inline hkReal CUBE(hkReal x) { return x * x * x; }
+
+// @ 0x01124320 InternalInertiaTensorComputer::compProjectionIntegrals
+void InternalInertiaTensorComputer::compProjectionIntegrals(const hkVector4_s011249c0* verts)
+{
+    P1 = Pa = Pb = Paa = Pab = Pbb = Paaa = Paab = Pabb = Pbbb = 0.0f;
+
+    for (int i = 0; i < 3; i++)
+    {
+        const hkReal a0 = verts[i](A);
+        const hkReal b0 = verts[i](B);
+        const hkReal a1 = verts[(i + 1) % 3](A);
+        const hkReal b1 = verts[(i + 1) % 3](B);
+        const hkReal da = a1 - a0;
+        const hkReal db = b1 - b0;
+        const hkReal a0_2 = a0 * a0, a0_3 = a0_2 * a0, a0_4 = a0_3 * a0;
+        const hkReal b0_2 = b0 * b0, b0_3 = b0_2 * b0, b0_4 = b0_3 * b0;
+        const hkReal a1_2 = a1 * a1, a1_3 = a1_2 * a1;
+        const hkReal b1_2 = b1 * b1, b1_3 = b1_2 * b1;
+
+        const hkReal C1 = a1 + a0;
+        const hkReal Ca = a1 * C1 + a0_2, Caa = a1 * Ca + a0_3, Caaa = a1 * Caa + a0_4;
+        const hkReal Cb = b1 * (b1 + b0) + b0_2, Cbb = b1 * Cb + b0_3, Cbbb = b1 * Cbb + b0_4;
+        const hkReal Cab = 3.0f * a1_2 + 2.0f * a1 * a0 + a0_2, Kab = a1_2 + 2.0f * a1 * a0 + 3.0f * a0_2;
+        const hkReal Caab = a0 * Cab + 4.0f * a1_3, Kaab = a1 * Kab + 4.0f * a0_3;
+        const hkReal Cabb = 4.0f * b1_3 + 3.0f * b1_2 * b0 + 2.0f * b1 * b0_2 + b0_3;
+        const hkReal Kabb = b1_3 + 2.0f * b1_2 * b0 + 3.0f * b1 * b0_2 + 4.0f * b0_3;
+
+        P1 += db * C1;
+        Pa += db * Ca;
+        Paa += db * Caa;
+        Paaa += db * Caaa;
+        Pb += da * Cb;
+        Pbb += da * Cbb;
+        Pbbb += da * Cbbb;
+        Pab += db * (b1 * Cab + b0 * Kab);
+        Paab += db * (b1 * Caab + b0 * Kaab);
+        Pabb += da * (a1 * Cabb + a0 * Kabb);
+    }
+
+    P1 *= 1.0f / 2.0f;
+    Pa *= 1.0f / 6.0f;
+    Paa *= 1.0f / 12.0f;
+    Paaa *= 1.0f / 20.0f;
+    Pb *= -1.0f / 6.0f;
+    Pbb *= -1.0f / 12.0f;
+    Pbbb *= -1.0f / 20.0f;
+    Pab *= 1.0f / 24.0f;
+    Paab *= 1.0f / 60.0f;
+    Pabb *= -1.0f / 60.0f;
+}
+
+// @ 0x01124620 InternalInertiaTensorComputer::compFaceIntegrals
 void InternalInertiaTensorComputer::compFaceIntegrals(const hkVector4_s011249c0* verts, const hkVector4_s011249c0& n)
 {
     compProjectionIntegrals(verts);
 
-    const hkReal* np = &n.x;
-    const hkReal* v0 = &verts[0].x;
+    const hkReal w = -n(0) * verts[0](0) - n(1) * verts[0](1) - n(2) * verts[0](2);
+    const hkReal k1 = 1.0f / n(C);
+    const hkReal k2 = k1 * k1;
+    const hkReal k3 = k2 * k1;
+    const hkReal k4 = k3 * k1;
 
-    hkReal w = -((v0[0] * np[0] + v0[1] * np[1]) + v0[2] * np[2]);
-    hkReal k1 = 1.0f / np[m_axis[2]];
-    hkReal k2 = k1 * k1;
-    hkReal k3 = k2 * k1;
-    hkReal A = np[m_axis[0]];
-    hkReal B = np[m_axis[1]];
+    Fa = k1 * Pa;
+    Fb = k1 * Pb;
+    Fc = -k2 * (n(A) * Pa + n(B) * Pb + w * P1);
 
-    hkReal m0 = m_mult[0];
-    hkReal m1 = m_mult[1];
-    hkReal m2 = m_mult[2];
-    hkReal m3 = m_mult[3];
-    hkReal m4 = m_mult[4];
-    hkReal m5 = m_mult[5];
-    hkReal m6 = m_mult[6];
-    hkReal m7 = m_mult[7];
-    hkReal m8 = m_mult[8];
-    hkReal m9 = m_mult[9];
+    Faa = k1 * Paa;
+    Fbb = k1 * Pbb;
+    Fcc = k3 * (SQR(n(A)) * Paa + 2.0f * n(A) * n(B) * Pab + SQR(n(B)) * Pbb
+                + w * (2.0f * (n(A) * Pa + n(B) * Pb) + w * P1));
 
-    hkReal wm0 = w * m0;
-    hkReal ab = A * B;
-    hkReal tab = ab * m4;
-    hkReal t1 = m2 * B + A * m1;
+    Faaa = k1 * Paaa;
+    Fbbb = k1 * Pbbb;
+    Fccc = -k4 * (CUBE(n(A)) * Paaa + 3.0f * SQR(n(A)) * n(B) * Paab
+                  + 3.0f * n(A) * SQR(n(B)) * Pabb + CUBE(n(B)) * Pbbb
+                  + 3.0f * w * (SQR(n(A)) * Paa + 2.0f * n(A) * n(B) * Pab + SQR(n(B)) * Pbb)
+                  + w * w * (3.0f * (n(A) * Pa + n(B) * Pb) + w * P1));
 
-    m_face[0] = k1 * m1;
-    m_face[1] = k1 * m2;
-    m_face[2] = -(((m2 * B + A * m1) + wm0)) * k2;
-    m_face[3] = k1 * m3;
-    m_face[4] = k1 * m5;
-    m_face[5] = (B * B * m5 + (A * m3 * A + ((tab + tab) + ((t1 + t1) + wm0) * w))) * k3;
-    m_face[6] = k1 * m6;
-    m_face[7] = k1 * m9;
-    m_face[8] = -(k3 * k1) * (((A * A) * A) * m6
-                + ((((A * m7) * A) * B) * 3.0f
-                + (((B * m9) * B) * B
-                + ((((A * m8) * B) * B) * 3.0f
-                + (((((m2 * B + A * m1) * 3.0f) + wm0) * w
-                + ((B * B * m5 + ((A * m3) * A + (tab + tab))) * 3.0f)) * w)))));
-    m_face[9] = k1 * m7;
-    m_face[10] = -((w * m5 + (B * m9 + A * m8)) * k2);
-
-    hkReal t2 = (A * m7) * B;
-    hkReal t3 = B * m4 + A * m3;
-    m_face[11] = ((B * B) * m6 + (((B * m8) * B)
-                + ((t2 + t2) + (w * m1 + (t3 + t3)) * w))) * k3;
+    Faab = k1 * Paab;
+    Fbbc = -k2 * (n(A) * Pabb + n(B) * Pbbb + w * Pbb);
+    Fcca = k3 * (SQR(n(A)) * Paaa + 2.0f * n(A) * n(B) * Paab + SQR(n(B)) * Pabb
+                 + w * (2.0f * (n(A) * Paa + n(B) * Pab) + w * Pa));
 }
 
 // @ 0x01124820 InternalInertiaTensorComputer::computeInertialTensorInternal (callee)
 void InternalInertiaTensorComputer::computeInertialTensorInternal(hkReal a, hkReal b, hkVector4_s011249c0& com, hkMatrix3_s0112& inertia)
 {
-    com.x = m_P[0] / m_volume;
-    com.y = m_P[1] / m_volume;
-    com.z = m_P[2] / m_volume;
+    com.x = T1[0] / T0;
+    com.y = T1[1] / T0;
+    com.z = T1[2] / T0;
 
     hkReal* m = &inertia.m_col0.x;
 
-    m[0] = (m_D[1] + m_D[2]) * b;
-    m[5] = (m_D[0] + m_D[2]) * b;
-    m[10] = (m_D[0] + m_D[1]) * b;
+    m[0] = (T2[1] + T2[2]) * b;
+    m[5] = (T2[0] + T2[2]) * b;
+    m[10] = (T2[0] + T2[1]) * b;
 
-    hkReal t = -(b * m_O[0]);
+    hkReal t = -(b * TP[0]);
     m[1] = t;
     m[4] = t;
-    t = -(b * m_O[1]);
+    t = -(b * TP[1]);
     m[6] = t;
     m[9] = t;
-    t = -(b * m_O[2]);
+    t = -(b * TP[2]);
     m[8] = t;
     m[2] = t;
 
@@ -2603,32 +2494,6 @@ void InternalInertiaTensorComputer::computeInertialTensorInternal(hkReal a, hkRe
     t = com.z * com.x * a + m[8];
     m[8] = t;
     m[2] = t;
-}
-
-// @ 0x01124930 InternalInertiaTensorComputer::init (callee)
-void InternalInertiaTensorComputer::init()
-{
-    m_axis[0] = 0;
-    m_axis[1] = 0;
-
-    m_mult[4] = 0.0f;
-    m_mult[3] = 0.0f;
-    m_mult[2] = 0.0f;
-    m_mult[1] = 0.0f;
-
-    for (int i = 0; i < 24; i++)
-    {
-        ((hkReal*)&m_mult[5])[i] = 0.0f;
-    }
-
-    m_face[7] = 1.0f;
-    m_volume = 1.0f;
-    m_D[1] = 1.0f;
-
-    m_pad = 0.0f;
-    m_O[2] = 0.0f;
-    m_O[1] = 0.0f;
-    m_O[0] = 0.0f;
 }
 
 static __forceinline void SetZero4(hkVector4_s011249c0& v)
@@ -2682,6 +2547,20 @@ static __forceinline void SetZero(hkMatrix3_s0112& m)
     m.m_col2.y = 0.0f;
     m.m_col2.z = 0.0f;
     m.m_col2.w = 0.0f;
+}
+
+// @ 0x01124930 hkMassElement::hkMassElement: empty mass properties at the identity transform
+hkMassElement::hkMassElement()
+{
+    m_properties.m_volume = 0.0f;
+    m_properties.m_mass = 0.0f;
+    SetZero4(m_properties.m_centerOfMass);
+    SetZero(m_properties.m_inertiaTensor);
+    SetZero(m_transform.m_rotation);
+    m_transform.m_rotation.m_col0.x = 1.0f;
+    m_transform.m_rotation.m_col1.y = 1.0f;
+    m_transform.m_rotation.m_col2.z = 1.0f;
+    SetZero4(m_transform.m_translation);
 }
 
 // @ 0x011249c0 hkInertiaTensorComputer::combineMassProperties
@@ -2765,7 +2644,7 @@ static inline void Mul4Ref(hkVector4_s011249c0& v, const hkReal& scale)
 void InternalInertiaTensorComputer::compVolumeIntegrals(const hkGeometry* geom, const hkVector4_s011249c0& shift)
 {
     const int numTriangles = geom->m_triangles.getSize();
-    m_volume = m_P[0] = m_P[1] = m_P[2] = m_D[0] = m_D[1] = m_D[2] = m_O[0] = m_O[1] = m_O[2] = 0.0f;
+    T0 = T1[0] = T1[1] = T1[2] = T2[0] = T2[1] = T2[2] = TP[0] = TP[1] = TP[2] = 0.0f;
 
     for (int i = 0; i < numTriangles; ++i)
     {
@@ -2795,57 +2674,57 @@ void InternalInertiaTensorComputer::compVolumeIntegrals(const hkGeometry* geom, 
             hkReal az = fabsf(n.z);
             if (ax > ay && ax > az)
             {
-                m_axis[2] = 0;
+                C = 0;
             }
             else
             {
-                m_axis[2] = (ay > az) ? 1 : 2;
+                C = (ay > az) ? 1 : 2;
             }
 
-            m_axis[0] = (m_axis[2] + 1) % 3;
-            m_axis[1] = (m_axis[0] + 1) % 3;
+            A = (C + 1) % 3;
+            B = (A + 1) % 3;
 
             compFaceIntegrals(v, n);
 
             double f;
-            if (m_axis[0] == 0)
+            if (A == 0)
             {
-                f = m_face[0];
+                f = Fa;
             }
-            else if (m_axis[1] == 0)
+            else if (B == 0)
             {
-                f = m_face[1];
+                f = Fb;
             }
             else
             {
-                f = m_face[2];
+                f = Fc;
             }
-            m_volume += n.x * f;
+            T0 += n.x * f;
 
             const hkReal* np = &n.x;
-            m_P[m_axis[0]] += np[m_axis[0]] * m_face[3];
-            m_P[m_axis[1]] += np[m_axis[1]] * m_face[4];
-            m_P[m_axis[2]] += np[m_axis[2]] * m_face[5];
+            T1[A] += np[A] * Faa;
+            T1[B] += np[B] * Fbb;
+            T1[C] += np[C] * Fcc;
 
-            m_D[m_axis[0]] += np[m_axis[0]] * m_face[6];
-            m_D[m_axis[1]] += np[m_axis[1]] * m_face[7];
-            m_D[m_axis[2]] += np[m_axis[2]] * m_face[8];
+            T2[A] += np[A] * Faaa;
+            T2[B] += np[B] * Fbbb;
+            T2[C] += np[C] * Fccc;
 
-            m_O[m_axis[0]] += np[m_axis[0]] * m_face[9];
-            m_O[m_axis[1]] += np[m_axis[1]] * m_face[10];
-            m_O[m_axis[2]] += np[m_axis[2]] * m_face[11];
+            TP[A] += np[A] * Faab;
+            TP[B] += np[B] * Fbbc;
+            TP[C] += np[C] * Fcca;
         }
     }
 
-    m_P[0] *= 0.5f;
-    m_P[1] *= 0.5f;
-    m_P[2] *= 0.5f;
-    m_D[0] *= 1.0f / 3.0f;
-    m_D[1] *= 1.0f / 3.0f;
-    m_D[2] *= 1.0f / 3.0f;
-    m_O[0] *= 0.5f;
-    m_O[1] *= 0.5f;
-    m_O[2] *= 0.5f;
+    T1[0] *= 0.5f;
+    T1[1] *= 0.5f;
+    T1[2] *= 0.5f;
+    T2[0] *= 1.0f / 3.0f;
+    T2[1] *= 1.0f / 3.0f;
+    T2[2] *= 1.0f / 3.0f;
+    TP[0] *= 0.5f;
+    TP[1] *= 0.5f;
+    TP[2] *= 0.5f;
 }
 
 static __forceinline void SetAll(hkVector4_s011249c0& v, float value)
@@ -2930,14 +2809,14 @@ hkResult hkInertiaTensorComputer::computeGeometryVolumeMassProperties(const hkGe
     InternalInertiaTensorComputer itc;
     itc.compVolumeIntegrals(geom, shift);
 
-    if (itc.m_volume <= 0.0f)
+    if (itc.T0 <= 0.0f)
     {
         return HK_FAILURE;
     }
 
-    result.m_volume = itc.m_volume;
+    result.m_volume = itc.T0;
 
-    itc.computeInertialTensorInternal(mass, mass / itc.m_volume, com, inertia);
+    itc.computeInertialTensorInternal(mass, mass / itc.T0, com, inertia);
 
     Sub4(com, shift);
     Copy4(result.m_centerOfMass, com);
@@ -2989,6 +2868,7 @@ hkResult hkInertiaTensorComputer::computeVertexHullVolumeMassProperties(const hk
 // ===================================================================================================
 // slice s01126100 (capsule / cylinder volume mass properties)
 // ===================================================================================================
+namespace hkMath { float acos(float r); }   // 0x01082160
 namespace s01126100 {
 
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -2997,13 +2877,7 @@ typedef float hkReal;
 enum hkResult { HK_SUCCESS = 0, HK_FAILURE = 1 };
 enum { HK_MEMORY_CLASS_ARRAY = 0x14 };
 
-__forceinline float hkMath_sqrt(float r) { return (float)sqrt((double)r); }
-
-struct hkMath
-{
-	static float acos(float r);   // 0x01082160
-	static __forceinline float fabs(float r) { return (float)::fabs((double)r); }
-};
+__forceinline hkReal hkAbs(hkReal r) { return (hkReal)fabs(r); }
 
 class hkThreadMemory_s01126100
 {
@@ -3036,6 +2910,12 @@ public:
 			hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
 		m_size = n;
 	}
+	__forceinline T& expandOne()
+	{
+		if (m_size == getCapacity())
+			hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
+		return m_data[m_size++];
+	}
 	__forceinline void pushBack(const T& e)
 	{
 		if (m_size == getCapacity())
@@ -3049,6 +2929,7 @@ class hkInplaceArray : public hkArray<T>
 {
 public:
 	__forceinline hkInplaceArray(int size = 0) : hkArray<T>(m_storage, size, N) {}
+	__forceinline ~hkInplaceArray() {}
 	T m_storage[N];
 };
 
@@ -3057,26 +2938,52 @@ class __declspec(align(16)) hkVector4_s01126100
 public:
 	hkReal x, y, z, w;
 
-	__forceinline void set(hkReal a, hkReal b, hkReal c, hkReal d) { x = a; y = b; z = c; w = d; }
-	__forceinline void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
+	__forceinline hkVector4_s01126100() {}
+	__forceinline hkVector4_s01126100(hkReal a, hkReal b, hkReal c, hkReal d = 0.0f) { set(a, b, c, d); }
+	__forceinline hkVector4_s01126100(const hkVector4_s01126100& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
+	__forceinline void operator=(const hkVector4_s01126100& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
+	__forceinline hkReal& operator()(int i) { return (&x)[i]; }
+
+	__forceinline void set(hkReal a, hkReal b, hkReal c, hkReal d = 0.0f) { x = a; y = b; z = c; w = d; }
+	__forceinline void setZero4() { x = y = z = w = 0.0f; }
 	__forceinline void setSub4(const hkVector4_s01126100& a, const hkVector4_s01126100& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
 	__forceinline void setAdd4(const hkVector4_s01126100& a, const hkVector4_s01126100& b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
-	__forceinline void mul4(hkReal s) { x = x * s; y = y * s; z = z * s; w = w * s; }
+	__forceinline void mul4(hkReal s) { x *= s; y *= s; z *= s; w *= s; }
 	__forceinline void setCross(const hkVector4_s01126100& a, const hkVector4_s01126100& b)
 	{
 		const hkReal nx = a.y * b.z - a.z * b.y;
 		const hkReal ny = a.z * b.x - a.x * b.z;
 		const hkReal nz = a.x * b.y - a.y * b.x;
-		w = 0.0f;
 		x = nx;
 		y = ny;
 		z = nz;
+		w = 0.0f;
 	}
-	__forceinline hkReal dot3(const hkVector4_s01126100& a) const { return x * a.x + y * a.y + z * a.z; }
-	__forceinline hkReal lengthSquared3() const { return x * x + y * y + z * z; }
-	__forceinline hkReal length3() const { return hkMath_sqrt(lengthSquared3()); }
-	static __forceinline hkReal invSqrtOrZero(hkReal len2) { return (len2 == g_zero) ? g_zero : kOne / hkMath_sqrt(len2); }
-	__forceinline void normalize3() { mul4(invSqrtOrZero(lengthSquared3())); }
+	__forceinline hkReal dot3(const hkVector4_s01126100& a) const
+	{
+		const hkReal px = x * a.x, py = y * a.y, pz = z * a.z;
+		return px + py + pz;
+	}
+	__forceinline hkReal lengthSquared3() const { return dot3(*this); }
+	__forceinline hkReal length3() const { return (hkReal)sqrt(lengthSquared3()); }
+	__forceinline hkReal lengthInverse3() const
+	{
+		const hkReal len2 = lengthSquared3();
+		return (len2 != 0.0f) ? 1.0f / (hkReal)sqrt(len2) : 0.0f;
+	}
+	__forceinline void normalize3() { mul4(lengthInverse3()); }
+
+	// the same with y*y added last, as the capsule's code has it
+	__forceinline hkReal lengthSquared3xzy() const
+	{
+		const hkReal xx = x * x, yy = y * y, zz = z * z;
+		return yy + (xx + zz);
+	}
+	__forceinline hkReal lengthInverse3xzy() const
+	{
+		const hkReal len2 = lengthSquared3xzy();
+		return (len2 != 0.0f) ? 1.0f / (hkReal)sqrt(len2) : 0.0f;
+	}
 	void setRotatedDir(const class hkRotation_s01209f50& r, const hkVector4_s01126100& v);   // 0x010814A0
 };
 
@@ -3091,17 +2998,28 @@ public:
 	void add(const hkInertiaMatrix& m);                          // 0x01081AD0
 	void sub(const hkInertiaMatrix& m);                          // 0x01081B40
 	void changeBasis(const hkRotation_s010a6b50& r);             // 0x01082130
+	__forceinline hkReal& operator()(int row, int col) { return (&m_col0)[col](row); }
 	__forceinline void setZero()
 	{
-		m_col0.setZero4();
-		m_col1.setZero4();
-		m_col2.setZero4();
+		m_col0(0) = 0.0f; m_col0(1) = 0.0f; m_col0(2) = 0.0f; m_col0(3) = 0.0f;
+		m_col1.set(0.0f, 0.0f, 0.0f);
+		m_col2.set(0.0f, 0.0f, 0.0f);
 	}
 	__forceinline void setIdentity()
 	{
-		m_col0.set(kOne, g_zero, g_zero, g_zero);
-		m_col1.set(g_zero, kOne, g_zero, g_zero);
-		m_col2.set(g_zero, g_zero, kOne, g_zero);
+		setZero();
+		m_col0(0) = 1.0f;
+		m_col1(1) = 1.0f;
+		m_col2(2) = 1.0f;
+	}
+	__forceinline void setDiagonal(hkReal d)
+	{
+		m_col0.set(0.0f, 0.0f, 0.0f);
+		m_col1.set(0.0f, 0.0f, 0.0f);
+		m_col2.set(0.0f, 0.0f, 0.0f);
+		m_col0(0) = d;
+		m_col1(1) = d;
+		m_col2(2) = d;
 	}
 }; namespace s01126100 { using ::hkInertiaMatrix;
 
@@ -3109,7 +3027,6 @@ public:
 {
 public:
 	hkVector4_s01126100 m_vec;
-	void setAxisAngle(const hkVector4_s01126100& axis, hkReal angle);   // 0x01082310
 	void setAxisAngle(const hkVector4_s00b6_5b10& axis, hkReal angle);  // 0x01082310
 	void normalize();                                                   // 0x010821A0
 }; namespace s01126100 { using ::hkQuaternionOps;
@@ -3118,12 +3035,6 @@ class hkRotation_s01209f50 : public hkInertiaMatrix
 {
 public:
 	void set(const hkQuaternionOps& q);   // 0x010824A0
-	__forceinline void setIdentity()
-	{
-		m_col0.set(kOne, g_zero, g_zero, g_zero);
-		m_col1.set(g_zero, kOne, g_zero, g_zero);
-		m_col2.set(g_zero, g_zero, kOne, g_zero);
-	}
 };
 
 class hkTransform_s01126100
@@ -3143,8 +3054,10 @@ struct hkMassProperties
 	hkReal m_mass;                   // +0x4
 	hkVector4_s01126100 m_centerOfMass;        // +0x10
 	hkInertiaMatrix m_inertiaTensor;       // +0x20
-	__forceinline hkMassProperties() : m_volume(0.0f), m_mass(0.0f)
+	__forceinline hkMassProperties()
 	{
+		m_volume = 0.0f;
+		m_mass = 0.0f;
 		m_centerOfMass.setZero4();
 		m_inertiaTensor.setZero();
 	}
@@ -3161,8 +3074,7 @@ struct hkMassElement
 class hkInertiaTensorComputer
 {
 public:
-	static hkResult __cdecl computeSphereVolumeMassProperties(hkReal radius, hkReal sphereMass, hkMassProperties& result);   // 0x01124060
-	static void __cdecl shiftInertiaToCom(hkVector4_s01126100& shift, hkReal mass, hkInertiaMatrix& inertia);            // 0x011241E0
+	static void __cdecl shiftInertiaToCom(hkVector4_s01126100& shift, const hkReal& mass, hkInertiaMatrix& inertia);            // 0x011241E0
 	static hkResult __cdecl combineMassProperties(const hkArray<hkMassElement>& elements, hkMassProperties& result);          // 0x011249C0
 	static hkResult __cdecl computeCapsuleVolumeMassProperties(const hkVector4_s01126100& startAxis, const hkVector4_s01126100& endAxis,
 	                                                           hkReal radius, hkReal mass, hkMassProperties& result);
@@ -3178,31 +3090,34 @@ extern const hkVector4_s01126100 hkZAxis;   // 0x015B9B40 = (0,0,1,0)
 hkResult __cdecl hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(const hkVector4_s01126100& startAxis, const hkVector4_s01126100& endAxis,
                                                                               hkReal radius, hkReal mass, hkMassProperties& result)
 {
-	if (mass <= g_zero)
+	if (mass <= 0.0f)
 		return HK_FAILURE;
-	if (radius <= g_zero)
+	if (radius <= 0.0f)
 		return HK_FAILURE;
 
 	hkVector4_s01126100 axis;
-	axis.setSub4(endAxis, startAxis);
-	const hkReal height = axis.length3();
-
-	hkTransform_s01126100 capsuleToLocal;
-	if (height > g_zero)
 	{
-		axis.normalize3();
+		const hkVector4_s01126100& start = startAxis;
+		axis.set(endAxis.x - start.x, endAxis.y - start.y, endAxis.z - start.z);
+	}
+	const hkReal height = (hkReal)sqrt(axis.lengthSquared3xzy());
 
-		hkVector4_s01126100 canonicalZ;
-		canonicalZ.set(g_zero, g_zero, kOne, g_zero);
+	// the rotation takes the canonical z axis onto the capsule's
+	hkTransform_s01126100 capsuleToLocal;
+	if (height > 0.0f)
+	{
+		axis.mul4(axis.lengthInverse3xzy());
+
+		hkVector4_s01126100 canonicalZ(0.0f, 0.0f, 1.0f);
 		const hkReal axisDot = axis.dot3(canonicalZ);
-		if (hkMath::fabs(axisDot) < 1.0f - 1e-5f)
+		if (hkAbs(axisDot) < 1.0f - 1e-5f)
 		{
 			hkVector4_s01126100 rotAxis;
 			rotAxis.setCross(canonicalZ, axis);
-			rotAxis.normalize3();
+			rotAxis.mul4(rotAxis.lengthInverse3xzy());
 
 			hkQuaternionOps q;
-			q.setAxisAngle(rotAxis, hkMath::acos(axisDot));
+			q.setAxisAngle(reinterpret_cast<const hkVector4_s00b6_5b10&>(rotAxis), ::hkMath::acos(axisDot));
 			capsuleToLocal.getRotation().set(q);
 		}
 		else
@@ -3217,7 +3132,10 @@ hkResult __cdecl hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(con
 
 	{
 		hkVector4_s01126100 centre;
-		centre.setAdd4(startAxis, endAxis);
+		{
+			const hkReal x = startAxis.x, y = startAxis.y, z = startAxis.z, w = startAxis.w;
+			centre.set(x + endAxis.x, y + endAxis.y, z + endAxis.z, w + endAxis.w);
+		}
 		centre.mul4(0.5f);
 		capsuleToLocal.setTranslation(centre);
 	}
@@ -3231,66 +3149,64 @@ hkResult __cdecl hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(con
 
 	hkInplaceArray<hkMassElement, 3> elements;
 
+	// the cylinder between the two caps
 	{
-		hkMassElement cylinderElement;
-		cylinderElement.m_transform = capsuleToLocal;
-		hkMassProperties& props = cylinderElement.m_properties;
-		props.m_centerOfMass.setZero4();
-		hkInertiaMatrix& inertia = props.m_inertiaTensor;
-		inertia.m_col0.set(radius2 * 0.25f + height * height * 0.25f * (1.0f / 3.0f), 0.0f, 0.0f, 0.0f);
-		inertia.m_col1.set(0.0f, inertia.m_col0.x, 0.0f, 0.0f);
-		inertia.m_col2.set(0.0f, 0.0f, radius2 * 0.5f, 0.0f);
-		inertia.mul(cylinderMass);
-		props.m_mass = cylinderMass;
-		props.m_centerOfMass.setZero4();
-		props.m_volume = cylinderVolume;
-		elements.pushBack(cylinderElement);
+		hkMassElement element;
+		element.m_transform = capsuleToLocal;
+		element.m_properties.m_centerOfMass.set(0.0f, 0.0f, 0.0f);
+		element.m_properties.m_inertiaTensor.setIdentity();
+		const hkReal quarterHeight2 = height * height * 0.25f;
+		const hkReal radial = radius2 * 0.25f + quarterHeight2 * (1.0f / 3.0f);
+		element.m_properties.m_inertiaTensor(0, 0) = radial;
+		element.m_properties.m_inertiaTensor(1, 1) = radial;
+		element.m_properties.m_inertiaTensor(2, 2) = radius2 * 0.5f;
+		element.m_properties.m_inertiaTensor.mul(cylinderMass);
+		element.m_properties.m_centerOfMass.setZero4();
+		element.m_properties.m_volume = cylinderVolume;
+		element.m_properties.m_mass = cylinderMass;
+		elements.pushBack(element);
 	}
 
-	const hkReal halfHeight = height * 0.5f;
-	const hkReal hemisphereMass = sphereMass * 0.5f;
-	const hkReal hemisphereVolume = sphereVolume * 0.5f;
-
+	// the two hemispheres: half a sphere's inertia, moved to the hemisphere's own centre of mass
 	{
-		hkMassElement hemisphereElement;
-		hemisphereElement.m_transform = capsuleToLocal;
-		hkVector4_s01126100 shift;
-		shift.set(0.0f, 0.0f, halfHeight, 0.0f);
-		shift.setRotatedDir(capsuleToLocal.getRotation(), shift);
-		shift.setAdd4(hemisphereElement.m_transform.getTranslation(), shift);
-		hemisphereElement.m_transform.setTranslation(shift);
+		hkMassElement topCap;
+		topCap.m_transform = capsuleToLocal;
+		const hkReal halfHeight = height * 0.5f;
+		{
+			hkVector4_s01126100 shift(0.0f, 0.0f, halfHeight);
+			shift.setRotatedDir(capsuleToLocal.getRotation(), shift);
+			shift.setAdd4(topCap.m_transform.getTranslation(), shift);
+			topCap.m_transform.setTranslation(shift);
 
-		hkMassProperties& props = hemisphereElement.m_properties;
-		props.m_centerOfMass.set(0.0f, 0.0f, radius * 0.375f, 0.0f);
-		hkMassProperties sphereProps;
-		computeSphereVolumeMassProperties(radius, sphereMass, sphereProps);
-		props.m_inertiaTensor = sphereProps.m_inertiaTensor;
-		props.m_inertiaTensor.mul(0.5f);
-		shiftInertiaToCom(props.m_centerOfMass, hemisphereMass, props.m_inertiaTensor);
-		props.m_mass = hemisphereMass;
-		props.m_volume = hemisphereVolume;
-		elements.pushBack(hemisphereElement);
-	}
+			topCap.m_properties.m_centerOfMass.set(0.0f, 0.0f, radius * 0.375f);
+			hkMassProperties sphere;
+			s01123850_inertia::hkInertiaTensorComputer_s0112::computeSphereVolumeMassProperties(radius, sphereMass, *reinterpret_cast<s01123850_inertia::hkMassProperties_s0112*>(&sphere));
+			topCap.m_properties.m_inertiaTensor = sphere.m_inertiaTensor;
+			topCap.m_properties.m_inertiaTensor.mul(0.5f);
+			shiftInertiaToCom(topCap.m_properties.m_centerOfMass, sphereMass * 0.5f, topCap.m_properties.m_inertiaTensor);
+			topCap.m_properties.m_volume = sphereVolume * 0.5f;
+			topCap.m_properties.m_mass = sphereMass * 0.5f;
+			elements.pushBack(topCap);
+		}
 
-	{
-		hkMassElement hemisphereElement;
-		hemisphereElement.m_transform = capsuleToLocal;
-		hkVector4_s01126100 shift;
-		shift.set(0.0f, 0.0f, -halfHeight, 0.0f);
-		shift.setRotatedDir(capsuleToLocal.getRotation(), shift);
-		shift.setAdd4(hemisphereElement.m_transform.getTranslation(), shift);
-		hemisphereElement.m_transform.setTranslation(shift);
+		hkMassElement bottomCap;
+		bottomCap.m_transform = capsuleToLocal;
+		{
+			hkVector4_s01126100 shift(0.0f, 0.0f, -halfHeight);
+			shift.setRotatedDir(capsuleToLocal.getRotation(), shift);
+			shift.setAdd4(bottomCap.m_transform.getTranslation(), shift);
+			bottomCap.m_transform.setTranslation(shift);
 
-		hkMassProperties& props = hemisphereElement.m_properties;
-		props.m_centerOfMass.set(0.0f, 0.0f, radius * -0.375f, 0.0f);
-		hkMassProperties sphereProps;
-		computeSphereVolumeMassProperties(radius, sphereMass, sphereProps);
-		props.m_inertiaTensor = sphereProps.m_inertiaTensor;
-		props.m_inertiaTensor.mul(0.5f);
-		shiftInertiaToCom(props.m_centerOfMass, hemisphereMass, props.m_inertiaTensor);
-		props.m_mass = hemisphereMass;
-		props.m_volume = hemisphereVolume;
-		elements.pushBack(hemisphereElement);
+			bottomCap.m_properties.m_centerOfMass.set(0.0f, 0.0f, radius * -0.375f);
+			hkMassProperties sphere;
+			s01123850_inertia::hkInertiaTensorComputer_s0112::computeSphereVolumeMassProperties(radius, sphereMass, *reinterpret_cast<s01123850_inertia::hkMassProperties_s0112*>(&sphere));
+			bottomCap.m_properties.m_inertiaTensor = sphere.m_inertiaTensor;
+			bottomCap.m_properties.m_inertiaTensor.mul(0.5f);
+			shiftInertiaToCom(bottomCap.m_properties.m_centerOfMass, sphereMass * 0.5f, bottomCap.m_properties.m_inertiaTensor);
+			bottomCap.m_properties.m_volume = sphereVolume * 0.5f;
+			bottomCap.m_properties.m_mass = sphereMass * 0.5f;
+			elements.pushBack(bottomCap);
+		}
 	}
 
 	combineMassProperties(elements, result);
@@ -3301,62 +3217,65 @@ hkResult __cdecl hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(con
 hkResult __cdecl hkInertiaTensorComputer::computeCylinderVolumeMassProperties(const hkVector4_s01126100& startAxis, const hkVector4_s01126100& endAxis,
                                                                                hkReal radius, hkReal mass, hkMassProperties& result)
 {
-	if (mass > g_zero)
+	if (mass <= 0.0f)
+		return HK_FAILURE;
+	if (radius <= 0.0f)
+		return HK_FAILURE;
+
+	hkVector4_s01126100 axis;
+	axis.setSub4(endAxis, startAxis);
+	const hkReal height = axis.length3();
+	if (height > 0.0f)
 	{
-		if (radius > g_zero)
+		axis.normalize3();
+
+		// the rotation takes the canonical z axis onto the cylinder's
+		hkTransform_s01126100 cylinderToLocal;
 		{
-			hkVector4_s01126100 axis;
-			axis.setSub4(endAxis, startAxis);
-			const hkReal length = axis.length3();
-			if (length > g_zero)
+			const hkVector4_s01126100 canonicalZ = hkZAxis;
+			const hkReal axisDot = axis.dot3(canonicalZ);
+			if (hkAbs(axisDot) < 1.0f - 1e-5f)
 			{
-				axis.normalize3();
+				hkVector4_s01126100 rotAxis;
+				rotAxis.setCross(canonicalZ, axis);
+				rotAxis.normalize3();
 
-				hkTransform_s01126100 elementTransform;
-				const hkReal axisDot = axis.dot3(hkZAxis);
-				if (hkMath::fabs(axisDot) >= 0.99999f)
-				{
-					elementTransform.m_rotation.setIdentity();
-				}
-				else
-				{
-					hkVector4_s01126100 rotAxis;
-					rotAxis.setCross(hkZAxis, axis);
-					rotAxis.normalize3();
-
-					hkQuaternionOps q;
-					q.setAxisAngle(rotAxis, hkMath::acos(axisDot));
-					elementTransform.m_rotation.set(q);
-				}
-
-				hkVector4_s01126100 centre;
-				centre.setAdd4(startAxis, endAxis);
-				centre.mul4(0.5f);
-				elementTransform.m_translation = centre;
-
-				const hkReal volume = length * radius * radius * HK_REAL_PI;
-
-				hkInplaceArray<hkMassElement, 1> elements;
-				elements.setSize(1);
-				hkMassElement& element = elements[0];
-				element.m_transform = elementTransform;
-
-				hkMassProperties& props = element.m_properties;
-				props.m_centerOfMass.setZero4();
-				props.m_inertiaTensor.setIdentity();
-				const hkReal radial = radius * radius * 0.25f;
-				const hkReal axial = length * length * 0.25f * (1.0f / 3.0f);
-				props.m_inertiaTensor.m_col0.x = radial + axial;
-				props.m_inertiaTensor.m_col1.y = radial + axial;
-				props.m_inertiaTensor.m_col2.z = radius * radius * 0.5f;
-				props.m_inertiaTensor.mul(mass);
-				props.m_centerOfMass.setZero4();
-				props.m_volume = volume;
-				props.m_mass = mass;
-
-				return hkInertiaTensorComputer::combineMassProperties(elements, result);
+				hkQuaternionOps q;
+				q.setAxisAngle(reinterpret_cast<const hkVector4_s00b6_5b10&>(rotAxis), ::hkMath::acos(axisDot));
+				cylinderToLocal.getRotation().set(q);
+			}
+			else
+			{
+				cylinderToLocal.getRotation().setDiagonal(1.0f);
 			}
 		}
+
+		{
+			hkVector4_s01126100 centre;
+			centre.setAdd4(startAxis, endAxis);
+			centre.mul4(0.5f);
+			cylinderToLocal.setTranslation(centre);
+		}
+
+		const hkReal volume = height * radius * radius * HK_REAL_PI;
+
+		hkInplaceArray<hkMassElement, 1> elements;
+		hkMassElement& element = elements.expandOne();
+		element.m_transform = cylinderToLocal;
+		element.m_properties.m_centerOfMass.set(0.0f, 0.0f, 0.0f);
+		element.m_properties.m_inertiaTensor.setDiagonal(1.0f);
+		const hkReal quarterHeight2 = height * height * 0.25f;
+		const hkReal radial = radius * radius * 0.25f + quarterHeight2 * (1.0f / 3.0f);
+		element.m_properties.m_inertiaTensor(0, 0) = radial;
+		element.m_properties.m_inertiaTensor(1, 1) = radial;
+		element.m_properties.m_inertiaTensor(2, 2) = radius * radius * 0.5f;
+		element.m_properties.m_inertiaTensor.mul(mass);
+		element.m_properties.m_centerOfMass.setZero4();
+		element.m_properties.m_volume = volume;
+		element.m_properties.m_mass = mass;
+
+		combineMassProperties(elements, result);
+		return HK_SUCCESS;
 	}
 	return HK_FAILURE;
 }
@@ -3451,6 +3370,17 @@ public:
 	__forceinline void setZero4() { x = y = z = w = 0.0f; }
 	__forceinline void setZeroAscending() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
 	__forceinline void set(hkReal a, hkReal b, hkReal c, hkReal d) { x = a; y = b; z = c; w = d; }
+	__forceinline hkVector4_s01126f80() {}
+	__forceinline hkVector4_s01126f80(const hkVector4_s01126f80& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
+	__forceinline void setSub4(const hkVector4_s01126f80& a, const hkVector4_s01126f80& b)
+	{
+		x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w;
+	}
+	__forceinline void setMul4(hkReal s, const hkVector4_s01126f80& a) { x = a.x * s; y = a.y * s; z = a.z * s; w = a.w * s; }
+	__forceinline void addMul4(hkReal s, const hkVector4_s01126f80& a) { x += a.x * s; y += a.y * s; z += a.z * s; w += a.w * s; }
+	__forceinline void mul4(hkReal s) { x *= s; y *= s; z *= s; w *= s; }
+	__forceinline void setNeg4(const hkVector4_s01126f80& a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
+	__forceinline hkReal lengthSquared3() const { return x * x + y * y + z * z; }
 	void setTransformedPos(const class hkTransform_s01126f80& t, const hkVector4_s01126f80& v);   // 0x01081360
 	void setRotatedDir(const class hkRotation_s010a6b50& r, const hkVector4_s01126f80& v);         // 0x010814A0
 };
@@ -3466,9 +3396,10 @@ public:
 	hkResult invert(hkReal epsilon);                           // 0x01081810
 	__forceinline void setDiagonal(hkReal d)
 	{
-		m_col0.set(d, 0.0f, 0.0f, 0.0f);
-		m_col1.set(0.0f, d, 0.0f, 0.0f);
-		m_col2.set(0.0f, 0.0f, d, 0.0f);
+		setZero();
+		m_col0.x = d;
+		m_col1.y = d;
+		m_col2.z = d;
 	}
 	__forceinline void setZero()
 	{
@@ -3795,8 +3726,8 @@ public:
 	virtual void r24();                                                    // +0x60
 	virtual void applyImpulse(const hkVector4_s01126f80& impulse, const hkVector4_s01126f80& point);   // +0x64
 
-	uint32_t m_pad04[3];          // +0x04
 	hkTransform_s01126f80 m_transform;      // +0x10
+	uint32_t m_pad50[4];          // +0x50
 	hkVector4_s01126f80 m_position;         // +0x60
 	uint32_t m_pad70[0x14];       // +0x70
 	hkReal m_massInv;             // +0xc0
@@ -3805,6 +3736,9 @@ public:
 	hkVector4_s01126f80 m_angularVelocity;  // +0xe0
 
 	hkReal getMass() const;       // 0x01088270
+	__forceinline hkReal getMassInv() const { return m_massInv; }
+	__forceinline const hkVector4_s01126f80& getLinearVelocity() const { return m_linearVelocity; }
+	__forceinline const hkVector4_s01126f80& getAngularVelocity() const { return m_angularVelocity; }
 };
 
 } using namespace ::s01126f80; class hkAction_s0120ae50
@@ -3954,87 +3888,69 @@ hkAction_s01126f80* hkMouseSpringAction_s01126f80::clone(const hkArray<hkAction_
 void hkMouseSpringAction_s01126f80::applyAction(const hkStepInfo_s01126f80& stepInfo)
 {
 	hkAction_s0120ae50* body = m_entity;
-	hkRigidMotion* motion = body->m_motion;
 
 	hkVector4_s01126f80 point;
-	point.setTransformedPos(motion->m_transform, m_positionInRb);
+	point.setTransformedPos(body->m_motion->m_transform, m_positionInRb);
 
 	hkVector4_s01126f80 offset;
-	offset.x = point.x - m_mousePosition.x;
-	offset.y = point.y - m_mousePosition.y;
-	offset.z = point.z - m_mousePosition.z;
-	offset.w = point.w - m_mousePosition.w;
+	offset.setSub4(point, m_mousePosition);
 
-	hkVector4_s01126f80 r;
-	r.x = point.x - motion->m_position.x;
-	r.y = point.y - motion->m_position.y;
-	r.z = point.z - motion->m_position.z;
-	r.w = point.w - motion->m_position.w;
-
-	hkRotation_s010a6b50 skew;
-	skew.setCrossSkewSymmetric(r);
-
-	hkRotation_s010a6b50 inertiaInvWorld;
-	motion->getInertiaInvWorld(inertiaInvWorld);
-
+	// the effective mass at the grabbed point: inverse of (1/m - [r]x * I^-1 * [r]x)
 	hkRotation_s010a6b50 effectiveMass;
-	effectiveMass.setDiagonal(motion->m_massInv);
+	{
+		const hkReal massInv = body->m_motion->getMassInv();
 
-	hkRotation_s010a6b50 tmp;
-	tmp.setMul(skew, inertiaInvWorld);
-	hkRotation_s010a6b50 tmp2;
-	tmp2.setMul(tmp, skew);
-	effectiveMass.sub(tmp2);
+		hkVector4_s01126f80 r;
+		r.setSub4(point, body->m_motion->m_position);
+
+		hkRotation_s010a6b50 skew;
+		skew.setCrossSkewSymmetric(r);
+
+		hkRotation_s010a6b50 inertiaInvWorld;
+		body->m_motion->getInertiaInvWorld(inertiaInvWorld);
+
+		effectiveMass.setDiagonal(massInv);
+
+		hkRotation_s010a6b50 skewInertia;
+		skewInertia.setMul(skew, inertiaInvWorld);
+		hkRotation_s010a6b50 angularPart;
+		angularPart.setMul(skewInertia, skew);
+		effectiveMass.sub(angularPart);
+	}
 
 	if (effectiveMass.invert(1.0e-7f) != HK_SUCCESS)
 		return;
 
-	hkVector4_s01126f80 linearVelocity;
-	linearVelocity.x = motion->m_linearVelocity.x * m_velocityDecay;
-	linearVelocity.y = motion->m_linearVelocity.y * m_velocityDecay;
-	linearVelocity.z = motion->m_linearVelocity.z * m_velocityDecay;
-	linearVelocity.w = motion->m_linearVelocity.w * m_velocityDecay;
+	hkVector4_s01126f80 linearVelocity = body->m_motion->getLinearVelocity();
+	linearVelocity.mul4(m_velocityDecay);
 	body->activate();
-	motion->setLinearVelocity(linearVelocity);
+	body->m_motion->setLinearVelocity(linearVelocity);
 
-	hkVector4_s01126f80 angularVelocity;
-	angularVelocity.x = motion->m_angularVelocity.x * m_velocityDecay;
-	angularVelocity.y = motion->m_angularVelocity.y * m_velocityDecay;
-	angularVelocity.z = motion->m_angularVelocity.z * m_velocityDecay;
-	angularVelocity.w = motion->m_angularVelocity.w * m_velocityDecay;
+	hkVector4_s01126f80 angularVelocity = body->m_motion->getAngularVelocity();
+	angularVelocity.mul4(m_velocityDecay);
 	body->activate();
-	motion->setAngularVelocity(angularVelocity);
+	body->m_motion->setAngularVelocity(angularVelocity);
 
-	hkVector4_s01126f80 velocity;
-	body->getPointVelocity(point, velocity);
-
-	hkReal springRate = m_elasticity * stepInfo.m_endTime;
 	hkVector4_s01126f80 force;
-	force.x = velocity.x * m_damping + offset.x * springRate;
-	force.y = velocity.y * m_damping + offset.y * springRate;
-	force.z = velocity.z * m_damping + offset.z * springRate;
-	force.w = velocity.w * m_damping + offset.w * springRate;
+	{
+		hkVector4_s01126f80 velocity;
+		body->getPointVelocity(point, velocity);
+		force.setMul4(m_elasticity * stepInfo.m_endTime, offset);
+		force.addMul4(m_damping, velocity);
+	}
 
 	hkVector4_s01126f80 impulse;
 	impulse.setRotatedDir(effectiveMass, force);
-	impulse.x = -impulse.x;
-	impulse.y = -impulse.y;
-	impulse.z = -impulse.z;
-	impulse.w = -impulse.w;
+	impulse.setNeg4(impulse);
 
-	hkReal maxImpulse = motion->getMass() * m_strength * stepInfo.m_deltaTime;
-	hkReal lenSq = impulse.z * impulse.z + impulse.y * impulse.y + impulse.x * impulse.x;
-	if (maxImpulse * maxImpulse < lenSq)
-	{
-		hkReal scale = maxImpulse / (hkReal)sqrt((double)lenSq);
-		impulse.x = impulse.x * scale;
-		impulse.y = impulse.y * scale;
-		impulse.z = impulse.z * scale;
-		impulse.w = impulse.w * scale;
-	}
+	// clamp the impulse to what m_strength allows for this body's mass
+	const hkReal impulseLen2 = impulse.lengthSquared3();
+	const hkReal maxImpulse = body->m_motion->getMass() * m_strength * stepInfo.m_deltaTime;
+	if (maxImpulse * maxImpulse < impulseLen2)
+		impulse.mul4(maxImpulse / (hkReal)sqrt(impulseLen2));
 
 	body->activate();
-	motion->applyImpulse(impulse, point);
+	body->m_motion->applyImpulse(impulse, point);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -4132,12 +4048,28 @@ class hkReferencedObject_s01127ee0 : public hkBaseObject_s01127ee0 { public:
 
 class hkTransform_s01127ee0;
 
-class hkVector4_s01126f80 { public:
+class __declspec(align(16)) hkVector4_s01126f80 { public:
     float x, y, z, w;
+    __forceinline void setZero4() { x = y = z = w = 0.0f; }
+    __forceinline void setAdd4(const hkVector4_s01126f80& a, const hkVector4_s01126f80& b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
+    __forceinline void setSub4(const hkVector4_s01126f80& a, const hkVector4_s01126f80& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+    __forceinline void setMul4(const hkVector4_s01126f80& a, const hkVector4_s01126f80& b) { x = a.x * b.x; y = a.y * b.y; z = a.z * b.z; w = a.w * b.w; }
+    __forceinline void setMul4(const float& r, const hkVector4_s01126f80& a) { x = r * a.x; y = r * a.y; z = r * a.z; w = r * a.w; }
+    __forceinline void setNeg4(const hkVector4_s01126f80& a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
+    __forceinline void add4(const hkVector4_s01126f80& a) { x += a.x; y += a.y; z += a.z; w += a.w; }
+    __forceinline void mul4(const hkVector4_s01126f80& a) { x *= a.x; y *= a.y; z *= a.z; w *= a.w; }
+    __forceinline void mul4(float r) { x *= r; y *= r; z *= r; w *= r; }
+    __forceinline void addMul4(const float& r, const hkVector4_s01126f80& a) { x += r * a.x; y += r * a.y; z += r * a.z; w += r * a.w; }
+    __forceinline void setCross(const hkVector4_s01126f80& a, const hkVector4_s01126f80& b)
+    {
+        x = a.y * b.z - a.z * b.y; y = a.z * b.x - a.x * b.z; z = a.x * b.y - a.y * b.x; w = 0.0f;
+    }
+    __forceinline float lengthSquared3() const { return x * x + y * y + z * z; }
+    __forceinline void setRotatedDir(const class hkQuaternion_s01127ee0& quat, const hkVector4_s01126f80& direction);
     void setTransformedPos(const hkTransform_s01127ee0& t, const hkVector4_s01126f80& p);  // 0x01081360
 };
 
-struct hkTransform_s01127ee0 { float m[16]; };
+struct hkTransform_s01127ee0 { float m_rotation[12]; hkVector4_s01126f80 m_translation; };
 
 class hkQuaternion_s01127ee0 { public:
     hkVector4_s01126f80 m_vec;  // +0x0
@@ -4169,14 +4101,13 @@ class hkMotion_s01127ee0 { public:
     virtual void slot4c();
     virtual void slot50();
     virtual void slot54();
-    virtual void slot58(const void* p);   // +0x58 setLinearVelocity
-    virtual void slot5c(const void* p);   // +0x5c setAngularVelocity
+    virtual void setLinearVelocity(const hkVector4_s01126f80& v);    // +0x58
+    virtual void setAngularVelocity(const hkVector4_s01126f80& v);   // +0x5c
     virtual void slot60();
     virtual void slot64();
     virtual void slot68();
     virtual void applyForce(float deltaTime, const hkVector4_s01126f80& force, const hkVector4_s01126f80& point);  // +0x6c
 
-    char           pad04[0x0c];              // +0x04
     hkTransform_s01127ee0    m_transform;              // +0x10
     hkVector4_s01126f80      m_centerOfMass0;          // +0x50
     hkVector4_s01126f80      m_centerOfMass1;          // +0x60
@@ -4193,13 +4124,6 @@ class hkMotion_s01127ee0 { public:
 
 struct hkEntity_s01127ee0;
 
-#pragma optimize("s", on)
-__declspec(noinline) static void motionSetLinearVelocity(hkMotion_s01127ee0* m, const void* p)
-{
-    m->slot58(p);
-}
-#pragma optimize("", on)
-
 class hkRigidBody_s01127ee0 { public:
     char      pad00[0x58];
     hkMotion_s01127ee0* m_motion;  // +0x58
@@ -4214,7 +4138,11 @@ class hkRigidBody_s01127ee0 { public:
     void getPointVelocity(const hkVector4_s01126f80& point, hkVector4_s01126f80& velocity) const;              // 0x0108cf90
 };
 
-struct hkpRigidBody : hkRigidBody_s01127ee0 {};
+struct hkpRigidBody : hkRigidBody_s01127ee0 {
+    __forceinline const hkVector4_s01126f80& getPosition() const { return m_motion->m_transform.m_translation; }
+    __forceinline void setLinearVelocity(const hkVector4_s01126f80& v) { activate(); m_motion->setLinearVelocity(v); }
+    __forceinline void setAngularVelocity(const hkVector4_s01126f80& v) { activate(); m_motion->setAngularVelocity(v); }
+};
 
 class hkThreadMemory_s01127ee0 { public:
     void deallocateChunk(void* p, int size, int memClass);
@@ -4246,190 +4174,145 @@ public:
                                            float invDeltaTime, hkpRigidBody* body);
 };
 
-extern "C" float hkSqrt(float x);
+// Havok's four floats behind an hkVector4, copied as one block
+struct hkQuadReal { float v[4]; };
+extern "C" const hkQuadReal g_hkQuadRealMinusHalf;   // 0x0149d620 (-0.5 x4)
 
-// @ 0x01127ee0 -- behaviourally-faithful reconstruction (not byte-exact).
+// rotate a direction by a unit quaternion: 2 * ((w^2 - 0.5) * d + (q . d) * q + w * (q x d))
+__forceinline void hkVector4_s01126f80::setRotatedDir(const hkQuaternion_s01127ee0& quat, const hkVector4_s01126f80& direction)
+{
+    const float qreal = quat.m_vec.w;
+    const hkVector4_s01126f80& imag = quat.m_vec;
+    hkVector4_s01126f80 ret;
+    {
+        hkQuadReal minusHalf = g_hkQuadRealMinusHalf;
+        hkVector4_s01126f80 q2minusHalf;
+        q2minusHalf.x = minusHalf.v[0] + qreal * qreal;
+        q2minusHalf.y = minusHalf.v[1] + qreal * qreal;
+        q2minusHalf.z = minusHalf.v[2] + qreal * qreal;
+        q2minusHalf.w = minusHalf.v[3] + qreal * qreal;
+        ret.setMul4(q2minusHalf, direction);
+    }
+    const float yy = imag.y * direction.y;
+    const float imagDotDir = imag.x * direction.x + (yy + imag.z * direction.z);
+    ret.addMul4(imagDotDir, imag);
+    hkVector4_s01126f80 imagCrossDir;
+    imagCrossDir.setCross(imag, direction);
+    ret.addMul4(qreal, imagCrossDir);
+    setAdd4(ret, ret);
+}
+
+__forceinline float hkAbs(float r) { return (float)fabs(r); }
+__forceinline float hkAcos(float r)
+{
+    if (hkAbs(r) >= 1.0f)
+        return r > 0.0f ? 0.0f : 3.14159274101257324f;
+    return (float)acos(r);
+}
+
+// @ 0x01127ee0
 void HK_CALL hkKeyFrameUtility::applySoftKeyFrame(const KeyFrameInfo& keyFrameInfo, AccelerationInfo& accelInfo,
                                                    float deltaTime, float invDeltaTime, hkpRigidBody* body)
 {
-    (void)invDeltaTime;
-    hkMotion_s01127ee0* motion = body->m_motion;
+    hkVector4_s01126f80 positionDiff;
+    hkVector4_s01126f80 angleDiff;
 
-    hkVector4_s01126f80 positionDelta;
-    positionDelta.x = keyFrameInfo.m_position.x - motion->m_centerOfMassLocal.x;
-    positionDelta.y = keyFrameInfo.m_position.y - motion->m_centerOfMassLocal.y;
-    positionDelta.z = keyFrameInfo.m_position.z - motion->m_centerOfMassLocal.z;
-    positionDelta.w = keyFrameInfo.m_position.w - motion->m_centerOfMassLocal.w;
-
-    float maxAllowedDistance = accelInfo.m_maxAllowedDistance;
-    float distSq = positionDelta.x * positionDelta.x + positionDelta.y * positionDelta.y
-                 + positionDelta.z * positionDelta.z;
-
-    if (maxAllowedDistance * maxAllowedDistance < distSq) {
-        positionDelta.x = 0.0f;
-        positionDelta.y = 0.0f;
-        positionDelta.z = 0.0f;
-        positionDelta.w = 0.0f;
-
-        body->setPositionAndRotation(keyFrameInfo.m_position, keyFrameInfo.m_orientation);
-        body->activate();
-        motion->slot5c(&keyFrameInfo.m_angularVelocity);
-        body->activate();
-        motion->slot58(&keyFrameInfo.m_linearVelocity);
+    // too far from the key frame: jump to it
+    positionDiff.setSub4(keyFrameInfo.m_position, body->getPosition());
+    {
+        const float maxDistance = accelInfo.m_maxAllowedDistance;
+        if (positionDiff.lengthSquared3() > maxDistance * maxDistance)
+        {
+            positionDiff.setZero4();
+            body->setPositionAndRotation(keyFrameInfo.m_position, keyFrameInfo.m_orientation);
+            body->setAngularVelocity(keyFrameInfo.m_angularVelocity);
+            body->setLinearVelocity(keyFrameInfo.m_linearVelocity);
+        }
     }
 
-    motion = body->m_motion;
-
-    hkQuaternion_s01127ee0 inv;
-    inv.setMulInverse(keyFrameInfo.m_orientation, motion->m_rotation1);
-    inv.normalize();
-
-    hkVector4_s01126f80 deltaAngle;
-    deltaAngle.x = inv.m_vec.x + inv.m_vec.x;
-    deltaAngle.y = inv.m_vec.y + inv.m_vec.y;
-    deltaAngle.z = inv.m_vec.z + inv.m_vec.z;
-    deltaAngle.w = inv.m_vec.w + inv.m_vec.w;
-
-    if (inv.m_vec.w < 0.0f) {
-        deltaAngle.x = -deltaAngle.x;
-        deltaAngle.y = -deltaAngle.y;
-        deltaAngle.z = -deltaAngle.z;
-        deltaAngle.w = -deltaAngle.w;
+    const hkMotion_s01127ee0* motion = body->m_motion;
+    {
+        hkQuaternion_s01127ee0 quatDiff;
+        quatDiff.setMulInverse(keyFrameInfo.m_orientation, motion->m_rotation1);
+        angleDiff.setMul4(2.0f, quatDiff.m_vec);
+        if (quatDiff.m_vec.w < 0.0f)
+            angleDiff.setNeg4(angleDiff);
     }
 
-    hkVector4_s01126f80 linearTerm;
-    linearTerm.x = positionDelta.x * accelInfo.m_linearPositionFactor.x;
-    linearTerm.y = positionDelta.y * accelInfo.m_linearPositionFactor.y;
-    linearTerm.z = positionDelta.z * accelInfo.m_linearPositionFactor.z;
-    linearTerm.w = positionDelta.w * accelInfo.m_linearPositionFactor.w;
+    // the wanted change of velocity: from the position error, and from the velocity error
+    hkVector4_s01126f80 linearDiff, angularDiff;
+    {
+        hkVector4_s01126f80 linearFromPosition, angularFromPosition;
+        linearFromPosition.setMul4(positionDiff, accelInfo.m_linearPositionFactor);
+        angularFromPosition.setMul4(angleDiff, accelInfo.m_angularPositionFactor);
 
-    hkVector4_s01126f80 vel = keyFrameInfo.m_linearVelocity;
-    vel.x *= deltaTime;
-    vel.y *= deltaTime;
-    vel.z *= deltaTime;
-    vel.w *= deltaTime;
+        hkVector4_s01126f80 linearFactor, angularFactor;
+        linearFactor.setMul4(deltaTime, accelInfo.m_linearVelocityFactor);
+        angularFactor.setMul4(deltaTime, accelInfo.m_angularVelocityFactor);
 
-    hkVector4_s01126f80 outPos;
-    outPos.x = linearTerm.x + vel.x;
-    outPos.y = linearTerm.y + vel.y;
-    outPos.z = linearTerm.z + vel.z;
-    outPos.w = linearTerm.w + vel.w;
-
-    float maxLin = deltaTime * accelInfo.m_maxLinearAcceleration;
-    float lenSq = outPos.x * outPos.x + outPos.y * outPos.y + outPos.z * outPos.z;
-    if (maxLin * maxLin < lenSq) {
-        float s = maxLin / hkSqrt(lenSq);
-        outPos.x = s * outPos.x;
-        outPos.y = s * outPos.y;
-        outPos.z = s * outPos.z;
+        linearDiff.setSub4(keyFrameInfo.m_linearVelocity, motion->m_linearVelocity);
+        angularDiff.setSub4(keyFrameInfo.m_angularVelocity, motion->m_angularVelocity);
+        linearDiff.mul4(linearFactor);
+        angularDiff.mul4(angularFactor);
+        linearDiff.add4(linearFromPosition);
+        angularDiff.add4(angularFromPosition);
     }
 
-    hkVector4_s01126f80 outAng;
-    outAng.x = deltaAngle.x * deltaTime;
-    outAng.y = deltaAngle.y * deltaTime;
-    outAng.z = deltaAngle.z * deltaTime;
-    outAng.w = deltaAngle.w * deltaTime;
-
-    float maxAng = deltaTime * accelInfo.m_maxAngularAcceleration;
-    float angLenSq = outAng.x * outAng.x + outAng.y * outAng.y + outAng.z * outAng.z;
-    if (maxAng * maxAng < angLenSq) {
-        float s = maxAng / hkSqrt(angLenSq);
-        outAng.x = s * outAng.x;
-        outAng.y = s * outAng.y;
-        outAng.z = s * outAng.z;
+    // clip to the largest accelerations
+    {
+        const float maxLinear = deltaTime * accelInfo.m_maxLinearAcceleration;
+        const float length2 = linearDiff.lengthSquared3();
+        if (length2 > maxLinear * maxLinear)
+            linearDiff.mul4(maxLinear / (float)sqrt(length2));
+    }
+    {
+        const float maxAngular = deltaTime * accelInfo.m_maxAngularAcceleration;
+        const float length2 = angularDiff.lengthSquared3();
+        if (length2 > maxAngular * maxAngular)
+            angularDiff.mul4(maxAngular / (float)sqrt(length2));
     }
 
-    outPos.x += motion->m_centerOfMass1.x;
-    outPos.y += motion->m_centerOfMass1.y;
-    outPos.z += motion->m_centerOfMass1.z;
-    outPos.w += motion->m_centerOfMass1.w;
-
-    outAng.x += motion->m_rotation1.m_vec.x;
-    outAng.y += motion->m_rotation1.m_vec.y;
-    outAng.z += motion->m_rotation1.m_vec.z;
-    outAng.w += motion->m_rotation1.m_vec.w;
-
-    body->activate();
-    motion->slot5c(&outAng);
-    body->activate();
-    motion->slot58(&outPos);
+    {
+        hkVector4_s01126f80 linearVelocity, angularVelocity;
+        angularVelocity.setAdd4(angularDiff, motion->m_angularVelocity);
+        linearVelocity.setAdd4(linearDiff, motion->m_linearVelocity);
+        body->setAngularVelocity(angularVelocity);
+        body->setLinearVelocity(linearVelocity);
+    }
 }
 
-// @ 0x011282f0 -- behaviourally-faithful reconstruction (not byte-exact).
+// @ 0x011282f0
 void HK_CALL hkKeyFrameUtility::applyHardKeyFrame(const hkVector4_s01126f80& nextPosition, const hkQuaternion_s01127ee0& nextOrientation,
                                                    float invDeltaTime, hkpRigidBody* body)
 {
-    hkMotion_s01127ee0* motion = body->m_motion;
-    const hkVector4_s01126f80& q = nextOrientation.m_vec;
-    const hkVector4_s01126f80& v = motion->m_centerOfMassLocal;
+    const hkMotion_s01127ee0* motion = body->m_motion;
+    hkVector4_s01126f80 newCenterOfMassPosition;
+    newCenterOfMassPosition.setRotatedDir(nextOrientation, motion->m_centerOfMassLocal);
+    newCenterOfMassPosition.add4(nextPosition);
 
-    float A = q.w * q.w - 0.5f;
-    float dot = (q.y * v.y + q.z * v.z) + q.x * v.x;
-    float xh = dot * q.x + A * v.x;
-    float yh = dot * q.y + A * v.y;
-    float zh = dot * q.z + A * v.z;
-    float wh = dot * q.w + A * v.w;
+    hkVector4_s01126f80 linearVelocity;
+    linearVelocity.setSub4(newCenterOfMassPosition, motion->m_centerOfMass1);
+    linearVelocity.mul4(invDeltaTime);
+    body->setLinearVelocity(linearVelocity);
 
-    float cz = v.y * q.x - q.y * v.x;
+    {
+        hkQuaternion_s01127ee0 quatDiff;
+        quatDiff.setMulInverse(nextOrientation, body->m_motion->m_rotation1);
+        quatDiff.normalize();
+        const float angle = 2.0f * hkAcos(hkAbs(quatDiff.m_vec.w));
 
-    float X = xh + (q.y * v.z - v.y * q.z) * q.w;
-    float Y = yh + (q.z * v.x - v.z * q.x) * q.w;
-    float Z = zh + cz * q.w;
-    float W = wh;
-
-    hkVector4_s01126f80 delta;
-    float target;
-    target = X + X + nextPosition.x;
-    float d = target - motion->m_centerOfMass1.x;
-    delta.x = d * invDeltaTime;
-    target = Y + Y + nextPosition.y;
-    d = target - motion->m_centerOfMass1.y;
-    delta.y = d * invDeltaTime;
-    target = Z + Z + nextPosition.z;
-    d = target - motion->m_centerOfMass1.z;
-    delta.z = d * invDeltaTime;
-    target = W + W + nextPosition.w;
-    d = target - motion->m_centerOfMass1.w;
-    delta.w = d * invDeltaTime;
-
-    body->activate();
-    motion = body->m_motion;
-    motionSetLinearVelocity(motion, &delta);
-
-    hkQuaternion_s01127ee0 inv;
-    inv.setMulInverse(nextOrientation, motion->m_rotation1);
-    inv.normalize();
-
-    hkX87Real absWx = fabs((hkX87Real)inv.m_vec.w);
-    float absW = (float)absWx;
-    float angle;
-    if (!(absWx >= 1.0)) {
-        angle = acosf(absW);
-    } else if (absW <= 0.0f) {
-        angle = 3.1415927f;
-    } else {
-        angle = 0.0f;
+        hkVector4_s01126f80 angularVelocity;
+        if (angle < 1e-3f)
+        {
+            angularVelocity.setZero4();
+        }
+        else
+        {
+            quatDiff.getAxis(angularVelocity);
+            angularVelocity.mul4(angle * invDeltaTime);
+        }
+        body->setAngularVelocity(angularVelocity);
     }
-    hkX87Real angle2x = (hkX87Real)angle + angle;
-    float angle2 = (float)angle2x;
-
-    hkVector4_s01126f80 angular;
-    angular.x = 0.0f;
-    angular.y = 0.0f;
-    angular.z = 0.0f;
-    angular.w = 0.0f;
-    if (!(angle2x < 0.001)) {
-        hkVector4_s01126f80 axis;
-        inv.getAxis(axis);
-        float s = angle2 * invDeltaTime;
-        angular.x = axis.x * s;
-        angular.y = axis.y * s;
-        angular.z = axis.z * s;
-        angular.w = axis.w * s;
-    }
-
-    body->activate();
-    body->m_motion->slot5c(&angular);
 }
 
 // ---------------------------------------------------------------- Spring action
@@ -7823,7 +7706,6 @@ public:
     void setRotatedInverseDir(const ::hkRotation_s010a6b50& r, const ::hkVector4_s00b6_5b10& v);       // 0x01081440
     void setRotatedDir(const ::hkRotation_s010a6b50& r, const ::hkVector4_s00b6_5b10& v);              // 0x010814a0
 };
-namespace hkMath { float acos(float r); }
 class hkRotation_s01209f50 { public: void set(const ::hkQuaternionOps& q); };
 class hkQuaternion_s01127ee0 { public: void setMulInverse(const ::hkQuaternionOps& a, const ::hkQuaternionOps& b); };
 struct hkEntityListener;
@@ -7975,11 +7857,6 @@ namespace s011249c0 { __forceinline void hkMatrix3_s0112::add(const hkMatrix3_s0
 namespace s011249c0 { __forceinline void hkMatrix3_s0112::changeBasis(const hkRotation_s011249c0& r)
 { reinterpret_cast<::hkInertiaMatrix*>(this)->changeBasis(*reinterpret_cast<const ::hkRotation_s010a6b50*>(&r)); }
 }
-namespace s01126100 { __forceinline float hkMath::acos(float r)
-{ return ::hkMath::acos(r); }
-}
-__forceinline void hkQuaternionOps::setAxisAngle(const s01126100::hkVector4_s01126100& axis, float angle)
-{ setAxisAngle(*reinterpret_cast<const ::hkVector4_s00b6_5b10*>(&axis), angle); }
 namespace s01127ee0 { __forceinline void hkQuaternion_s01127ee0::normalize()
 { reinterpret_cast<::hkQuaternionOps*>(this)->normalize(); }
 }
@@ -8047,26 +7924,17 @@ namespace s0111ffc0 { __forceinline int hkWingedEdge::addVertex(hkWingedEdgeTria
 namespace s0111ffc0 { __forceinline void hkWingedEdge::addTetrahedron()
 { reinterpret_cast<s01122d50::hkWingedEdge*>(this)->addTetrahedron(); }
 }
-namespace s01126100 { __forceinline hkResult __cdecl hkInertiaTensorComputer::computeSphereVolumeMassProperties(hkReal radius, hkReal mass, hkMassProperties& result)
-{ return (hkResult)(int)s01123850_inertia::hkInertiaTensorComputer_s0112::computeSphereVolumeMassProperties(radius, mass, *reinterpret_cast<s01123850_inertia::hkMassProperties_s0112*>(&result)); }
-}
 namespace s01126f80 { __forceinline hkResult __cdecl hkInertiaTensorComputer::computeSphereVolumeMassProperties(hkReal radius, hkReal mass, hkMassProperties& result)
 { return (hkResult)(int)s01123850_inertia::hkInertiaTensorComputer_s0112::computeSphereVolumeMassProperties(radius, mass, *reinterpret_cast<s01123850_inertia::hkMassProperties_s0112*>(&result)); }
 }
 namespace s01126f80 { __forceinline hkResult __cdecl hkInertiaTensorComputer::computeBoxVolumeMassProperties(const hkVector4_s01126f80& halfExtents, hkReal mass, hkMassProperties& result)
 { return (hkResult)(int)s01123850_inertia::hkInertiaTensorComputer_s0112::computeBoxVolumeMassProperties(*reinterpret_cast<const s01123850_inertia::hkVector4_s0112*>(&halfExtents), mass, *reinterpret_cast<s01123850_inertia::hkMassProperties_s0112*>(&result)); }
 }
-namespace s01126100 { __forceinline void __cdecl hkInertiaTensorComputer::shiftInertiaToCom(hkVector4_s01126100& shift, hkReal mass, hkInertiaMatrix& inertia)
+namespace s01126100 { __forceinline void __cdecl hkInertiaTensorComputer::shiftInertiaToCom(hkVector4_s01126100& shift, const hkReal& mass, hkInertiaMatrix& inertia)
 { s01123850_inertia::hkInertiaTensorComputer_s0112::shiftInertiaToCom(*reinterpret_cast<s01123850_inertia::hkVector4_s0112*>(&shift), mass, *reinterpret_cast<s01123850_inertia::hkMatrix3_s0112*>(&inertia)); }
 }
 namespace s011249c0 { __forceinline void hkInertiaTensorComputer::shiftInertiaFromCom(hkVector4_s011249c0& shift, hkReal mass, hkMatrix3_s0112& inertia)
 { s01123850_inertia::hkInertiaTensorComputer_s0112::shiftInertiaFromCom(*reinterpret_cast<s01123850_inertia::hkVector4_s0112*>(&shift), mass, *reinterpret_cast<s01123850_inertia::hkMatrix3_s0112*>(&inertia)); }
-}
-namespace s01123850_inertia { __forceinline void InternalInertiaTensorComputer2_s0112::compProjectionIntegrals(const hkVector4_s0112* verts)
-{ reinterpret_cast<InternalInertiaTensorComputer_s0112*>(this)->compProjectionIntegrals(verts); }
-}
-namespace s011249c0 { __forceinline void InternalInertiaTensorComputer::compProjectionIntegrals(const hkVector4_s011249c0* verts)
-{ reinterpret_cast<s01123850_inertia::InternalInertiaTensorComputer_s0112*>(this)->compProjectionIntegrals(reinterpret_cast<const s01123850_inertia::hkVector4_s0112*>(verts)); }
 }
 namespace s01126100 { __forceinline hkResult __cdecl hkInertiaTensorComputer::combineMassProperties(const hkArray<hkMassElement>& elements, hkMassProperties& result)
 { return (hkResult)(int)s011249c0::hkInertiaTensorComputer::combineMassProperties(*reinterpret_cast<const s011249c0::hkArray<s011249c0::hkMassElement>*>(&elements), *reinterpret_cast<s011249c0::hkMassProperties*>(&result)); }

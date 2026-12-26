@@ -72,7 +72,7 @@ struct hkAabb_s010c_2890             // two vectors
 };
 struct hkTransform_s010c_2890
 {
-	hkReal    m_rotation[12];   // +0x00
+	hkVector4_s010c_2890 m_col0, m_col1, m_col2;   // +0x00 the rotation, by columns
 	hkVector4_s010c_2890 m_translation;    // +0x30
 };
 struct hkShape_s010c_2890
@@ -244,47 +244,49 @@ void hkCapsuleShape::closestPointLineSeg(const hkVector4_s010c_2890& p, const hk
 	hkAddMul4(out, s, d);
 }
 
-// @ 0x010c2c10
-void hkCapsuleShape::getAabb(const hkTransform_s010c_2890& t, hkReal tol, hkAabb_s010c_2890& aabb) const
+#define FI static __forceinline
+FI void copy4_s010c2890(hkVector4_s010c_2890& out, const hkVector4_s010c_2890& a) { out.x = a.x; out.y = a.y; out.z = a.z; out.w = a.w; }
+FI void add4_s010c2890(hkVector4_s010c_2890& v, const hkVector4_s010c_2890& a) { v.x += a.x; v.y += a.y; v.z += a.z; v.w += a.w; }
+FI void sub4_s010c2890(hkVector4_s010c_2890& v, const hkVector4_s010c_2890& a) { v.x -= a.x; v.y -= a.y; v.z -= a.z; v.w -= a.w; }
+FI void setAll_s010c2890(hkVector4_s010c_2890& v, float r) { v.x = r; v.y = r; v.z = r; v.w = r; }
+FI void setMin3_s010c2890(hkVector4_s010c_2890& out, const hkVector4_s010c_2890& a, const hkVector4_s010c_2890& b)
 {
-	hkReal r = m_radius + tol;
+	out.x = a.x < b.x ? a.x : b.x; out.y = a.y < b.y ? a.y : b.y; out.z = a.z < b.z ? a.z : b.z; out.w = 0.0f;
+}
+FI void setMax3_s010c2890(hkVector4_s010c_2890& out, const hkVector4_s010c_2890& a, const hkVector4_s010c_2890& b)
+{
+	out.x = a.x > b.x ? a.x : b.x; out.y = a.y > b.y ? a.y : b.y; out.z = a.z > b.z ? a.z : b.z; out.w = 0.0f;
+}
+#undef FI
 
-	hkReal ax = m_vertexA.m_quad[0], ay = m_vertexA.m_quad[1], az = m_vertexA.m_quad[2];
-	hkReal bx = m_vertexB.m_quad[0], by = m_vertexB.m_quad[1], bz = m_vertexB.m_quad[2];
-
-	hkReal pax = (t.m_rotation[0] * ax + (t.m_rotation[4] * ay + t.m_rotation[8] * az)) +
-	             t.m_translation.m_quad[0];
-	hkReal pay = (t.m_rotation[1] * ax + (t.m_rotation[5] * ay + t.m_rotation[9] * az)) +
-	             t.m_translation.m_quad[1];
-	hkReal paz = (t.m_rotation[2] * ax + (t.m_rotation[6] * ay + t.m_rotation[10] * az)) +
-	             t.m_translation.m_quad[2];
-
-	hkReal pbx = (t.m_rotation[0] * bx + (t.m_rotation[4] * by + t.m_rotation[8] * bz)) +
-	             t.m_translation.m_quad[0];
-	hkReal pby = (t.m_rotation[1] * bx + (t.m_rotation[5] * by + t.m_rotation[9] * bz)) +
-	             t.m_translation.m_quad[1];
-	hkReal pbz = (t.m_rotation[2] * bx + (t.m_rotation[6] * by + t.m_rotation[10] * bz)) +
-	             t.m_translation.m_quad[2];
-
-	hkReal mnx = (pax < pbx) ? pax : pbx;
-	hkReal mny = (pay < pby) ? pay : pby;
-	hkReal mnz = (paz < pbz) ? paz : pbz;
-	hkReal mxx = (pax < pbx) ? pbx : pax;
-	hkReal mxy = (pay < pby) ? pby : pay;
-	hkReal mxz = (paz < pbz) ? pbz : paz;
-
-	aabb.m_min.m_quad[0] = mnx - r;
-	aabb.m_min.m_quad[1] = mny - r;
-	aabb.m_min.m_quad[2] = mnz - r;
-	aabb.m_min.m_quad[3] = -r;
-	aabb.m_max.m_quad[0] = mxx;
-	aabb.m_max.m_quad[1] = mxy;
-	aabb.m_max.m_quad[2] = mxz;
-	aabb.m_max.m_quad[3] = 0.0f;
-	aabb.m_max.m_quad[0] = r + aabb.m_max.m_quad[0];
-	aabb.m_max.m_quad[1] = r + aabb.m_max.m_quad[1];
-	aabb.m_max.m_quad[2] = r + aabb.m_max.m_quad[2];
-	aabb.m_max.m_quad[3] = r + aabb.m_max.m_quad[3];
+// @ 0x010c2c10
+// The box around the two end points, grown by the radius and the tolerance.
+void hkCapsuleShape::getAabb(const hkTransform_s010c_2890& transform, hkReal tolerance, hkAabb_s010c_2890& aabb) const
+{
+	const float radius = tolerance + m_radius;
+	hkVector4_s010c_2890 extents;
+	setAll_s010c2890(extents, radius);
+	hkVector4_s010c_2890 ends[2];
+	{
+		hkTransform_s010c_2890 t;
+		copy4_s010c2890(t.m_col0, transform.m_col0);
+		copy4_s010c2890(t.m_col1, transform.m_col1);
+		copy4_s010c2890(t.m_col2, transform.m_col2);
+		copy4_s010c2890(t.m_translation, transform.m_translation);
+		const hkVector4_s010c_2890* in = &m_vertexA;
+		for (int i = 0; i < 2; i++)
+		{
+			const float vx = in[i].x, vy = in[i].y, vz = in[i].z;
+			ends[i].x = t.m_col0.x * vx + t.m_col1.x * vy + t.m_col2.x * vz + t.m_translation.x;
+			ends[i].y = t.m_col0.y * vx + t.m_col1.y * vy + t.m_col2.y * vz + t.m_translation.y;
+			ends[i].z = t.m_col0.z * vx + t.m_col1.z * vy + t.m_col2.z * vz + t.m_translation.z;
+			ends[i].w = 0.0f;
+		}
+	}
+	setMin3_s010c2890(aabb.m_min, ends[0], ends[1]);
+	sub4_s010c2890(aabb.m_min, extents);
+	setMax3_s010c2890(aabb.m_max, ends[0], ends[1]);
+	add4_s010c2890(aabb.m_max, extents);
 }
 
 // @ 0x010c2e30
