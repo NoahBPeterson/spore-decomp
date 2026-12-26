@@ -520,6 +520,92 @@ extern "C" void* SP_CreateMouseCameraController(cPropertyList* arg) throw(...)
     return new ("App", 0, 0, 0, 0) cMouseCameraController(arg);
 }
 
+// A row of a rotation, scaled.
+static inline cSPVector3 ScaledRow(const float* row, float scale)
+{
+    return cSPVector3(row[0] * scale, row[1] * scale, row[2] * scale);
+}
+static inline void AddTo(cSPVector3& v, const cSPVector3& other)
+{
+    v.x += other.x;
+    v.y += other.y;
+    v.z += other.z;
+}
+static inline void SetTo(cSPVector3& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+// Applies mouse travel since the start of the drag: 0 turns, 1 pans, 2 to 4 zoom.
+// @ 0x007da2d0
+void SP::cMouseCameraController_s007d_a2d0::ApplyMotion(int mode, float a, float b)
+{
+    switch (mode) {
+    case 1: {
+        float panX = a * kNegFour;
+        float panY = b * kNegFour;
+        if (mExponential) {
+            float scale = mStartCameraDistance * mExponentialPanScale;
+            panX *= scale;
+            panY *= scale;
+        }
+        if (mPanSubjectPos) {
+            // Move the subject in the plane of the screen.
+            cTransform camera;
+            camera.SetRotation(mCameraBaseOrientation);
+            camera.RotateY(-mCameraTheta.mCurrent);
+            camera.PreRotateX(mCameraPhi.mCurrent);
+            camera.Rotate(mCameraRoll.mCurrent);
+            const cSPVector3& up = ScaledRow(camera.mRotation.m + 6, panY);
+            cSPVector3 position = ScaledRow(camera.mRotation.m, panX);
+            AddTo(position, mStartSubjectPosition);
+            SetTo(mSubjectPosition.mCurrent, position.x - up.x, position.y - up.y, position.z - up.z);
+            mSubjectPosition.mTarget = mSubjectPosition.mCurrent;
+        } else {
+            mCamOffset.mTarget.x = mCamOffset.mCurrent.x = mStartCameraOffsetX + panX;
+            mCamOffset.mTarget.y = mCamOffset.mCurrent.y = mStartCameraOffsetY + panY;
+        }
+        return;
+    }
+    case 2:
+    case 3:
+    case 4:
+        switch (mode) {
+        case 4:   // the larger of the two
+            if (fabsf(b) > fabsf(a))
+                a = b * kNegFour;
+            else
+                a = a * kNegFour;
+            break;
+        case 3:
+            a = b * kNegFour;
+            break;
+        case 2:
+            a = a * 4.0f;
+            break;
+        }
+        if (mExponential)
+            mCamOffset.mCurrent.z = expf(a) * mStartCameraDistance;
+        else
+            mCamOffset.mCurrent.z = mStartCameraDistance + a;
+        mCamOffset.mTarget.z = mCamOffset.mCurrent.z;
+        return;
+    case 0: {
+        static float sHalfTurn = 3.1415927410125732f;   // 0x0153e5c0
+        mCameraTheta.mTarget = mCameraTheta.mCurrent = sHalfTurn * a + mStartCameraTheta;
+        mCameraPhi.mCurrent = mStartCameraPhi - sHalfTurn * b;
+        if (mCameraMinPitch > mCameraPhi.mCurrent)
+            mCameraPhi.mCurrent = mCameraMinPitch;
+        if (mCameraPhi.mCurrent > mCameraMaxPitch)
+            mCameraPhi.mCurrent = mCameraMaxPitch;
+        mCameraPhi.mTarget = mCameraPhi.mCurrent;
+        return;
+    }
+    }
+}
+
 // Turns a modifier combination into a camera motion (scaled mouse travel) and remembers the last three modifiers.
 // @ 0x007da800
 bool SP::cMouseCameraController_s007d_a2d0::ProcessInput(float x, float y, int modifier)
