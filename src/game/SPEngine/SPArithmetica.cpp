@@ -331,6 +331,17 @@ extern "C" ResDerived* CreateResDerived() throw(...)
   return new ("App", 0, 0, 0, 0) ResDerived;
 }
 
+// @ 0x007f1980
+__declspec(noinline) PairVec::Pair* PairVec::AllocateAndCopy(unsigned n, const Pair* first, const Pair* last)
+{
+    typedef VectorCopy::Iterator<Pair> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_0076ffd0(Pair*, Pair*, Pair*, VectorCopy::Tag); // 0x0076ffd0
+
+    Pair* const data = n ? (Pair*)EastlAlloc(n * sizeof(Pair)) : 0;
+    UninitializedCopy_0076ffd0((Pair*)first, (Pair*)last, data, VectorCopy::Tag());
+    return data;
+}
+
 // @ 0x007f1ac0
 PairVec& PairVec::assign(const PairVec& other)
 {

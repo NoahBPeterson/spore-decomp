@@ -84,7 +84,6 @@ void  operator delete(void* p, const char* name, int a, int b, int c, int d);   
 void  operator delete(void* p);
 void  operator delete[](void* p) throw();   // 0x00f47380
 
-extern "C" void* AutoRefGrow_007e25a0(unsigned n, void* a, void* b);  // 0x007e25a0
 extern "C" void  AutoRefDestroy_007e1a50(void* a, void* b);           // 0x007e1a50
 extern "C" void* TransitionMapLookup_007e30f0(void* p);               // 0x007e30f0
 extern "C" void  cActionsDtor_007e5a30(void* p);                      // 0x007e5a30
@@ -1059,6 +1058,15 @@ VecCopy2::VecCopy2(const VecCopy2& x)
     : PairVecBase_s007e2520(x.size(), x.mAllocator)
 {
     mpEnd = UninitializedCopyPtr_s007e2520(x.mpBegin, x.mpEnd, mpBegin);
+}
+
+// eastl::vector<AutoRef>::DoRealloc: allocate, then the out-of-line uninitialized copy.
+// @ 0x007e25a0
+__declspec(noinline) AutoRef* AVec::grow(unsigned n, const AutoRef* first, const AutoRef* last)
+{
+    AutoRef* const p = n ? (AutoRef*)::operator new[](n * sizeof(AutoRef), "App", 0, 0, kEaStlAllocH, 0xd1) : 0;
+    const RefEntryIt i(RefEntryUninitCopy(RefEntryIt((RefEntry*)first), RefEntryIt((RefEntry*)last), RefEntryIt((RefEntry*)p), VectorCopy::Tag()));
+    return p;
 }
 
 // @ 0x007e2640

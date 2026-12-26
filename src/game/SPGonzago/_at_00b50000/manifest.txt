@@ -2,6 +2,7 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ??4Obj501A0@@QAEAAUS24@@ABU1@@Z  00b501a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?F@Obj50780@@QAEXIPAUSVec@@@Z  00b50780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ??1HkOwner@@UAE@XZ  00b50de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ??_GHkOwner@@UAEPAXI@Z  00b50e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?GetResourceTypes@@YGHPAII@Z  00b50e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?IsResourceType@@YG_NII@Z  00b50ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?Create@ResLoader@@QAE_NHPAPAUcResourceBase_s00b50f40@@HH@Z  00b50f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

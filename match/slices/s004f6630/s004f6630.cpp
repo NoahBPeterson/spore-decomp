@@ -465,17 +465,3 @@ void insertion_sort_simple(Key* first, Key* last)
         *end = value;
     }
 }
-
-// @ 0x004F6B70
-void sort(Key* first, Key* last)
-{
-    if (first != last) {
-        quick_sort_impl(first, last, 2 * Log2((int)(last - first)));
-        if ((last - first) > kQuickSortLimit) {
-            insertion_sort(first, first + kQuickSortLimit);
-            insertion_sort_simple(first + kQuickSortLimit, last);
-        } else
-            insertion_sort(first, last);
-    }
-    ScratchSlots<18>();
-}

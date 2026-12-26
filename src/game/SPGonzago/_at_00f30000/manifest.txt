@@ -161,3 +161,9 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f31ee0@@YIHPAURefVector_s00f31ee0@@@Z  00f31ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f31f20@@YAXPAUcPropertyList_s00f31f20@@HHPBX@Z  00f31f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?SelectPlanetRecord@@YAXXZ  00f31f80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?blendedRange@TerraformState_s00f32240@@QAEMXZ  00f31b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?setRampEnabled@TerraformState_s00f32240@@QAEXH@Z  00f31c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?setExtentU@TerraformState_s00f32240@@QAEXI@Z  00f31c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?setExtentV@TerraformState_s00f32240@@QAEXI@Z  00f31cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?setScaleB@TerraformState_s00f32240@@QAEXH@Z  00f31d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?setScaleA@TerraformState_s00f32240@@QAEXH@Z  00f31d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

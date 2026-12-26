@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_00435480.cpp  ?Start@Stopwatch@EA@@QAEXXZ  00435480  /vc71 /Od /Ob1 /MD /Gy /TP /Isrc/game/include

@@ -4388,6 +4388,22 @@ int IndexOfCounted(int* p, int* arr, unsigned* count)
     }
     return result;}
 
+// @ 0x00edcf10  deleting destructor of an object whose IHandler base is at +4
+extern "C" char g_13eb394[];   // ??_7IHandler@@6B@
+void operator delete[](void*);  // 0x00f47380
+struct ObjCF10_s00edcf10 {
+    char pad[4];
+    void* mpHandlerVtable;      // +0x4
+    void* f(char flags);
+};
+void* ObjCF10_s00edcf10::f(char flags)
+{
+    mpHandlerVtable = (void*)g_13eb394;
+    if (flags & 1)
+        operator delete[](this);
+    return this;
+}
+
 // @ 0x00edcf30
 bool IsButtonChecked(int* p)
 {

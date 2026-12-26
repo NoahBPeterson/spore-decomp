@@ -577,6 +577,20 @@ void insertion_sort_simple(Key* first, Key* last)
     }
 }
 
+// @ 0x004f6b70
+void sort(Key* first, Key* last)
+{
+    if (first != last) {
+        quick_sort_impl(first, last, 2 * Log2((int)(last - first)));
+        if ((last - first) > kQuickSortLimit) {
+            insertion_sort(first, first + kQuickSortLimit);
+            insertion_sort_simple(first + kQuickSortLimit, last);
+        } else
+            insertion_sort(first, last);
+    }
+    ScratchSlots<18>();
+}
+
 // @ 0x004f6cc0
 Elem16Vector::Elem16Vector(const Elem16Vector& x)
 {

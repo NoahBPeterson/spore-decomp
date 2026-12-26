@@ -92,21 +92,6 @@ cSPTransformOps* cSPTransformOps::Assign(const void* xv)
     return this;
 }
 
-// ---------------------------------------------------------------- @ 0x005372f0
-struct CBlockCommandBase28 {
-    char pad[0x30];
-    void OnRegister(void* parser, void* state);   // 0x0083c780
-};
-struct CmdStateBlock28 : CBlockCommandBase28 {
-    void* mState;                                  // +0x30
-    void OnRegister(void* parser, void* state);
-};
-void CmdStateBlock28::OnRegister(void* parser, void* state)
-{
-    mState = state ? (void*)((char*)state - 0x34) : 0;
-    CBlockCommandBase28::OnRegister(parser, state);
-}
-
 // ---------------------------------------------------------------- @ 0x00537330
 struct T16 {
     float a, b, c;
@@ -155,7 +140,7 @@ struct Vec16 {
     void resize(uint32_t n, const T16& v);                  // @ 0x005370b0
     T16* erase(T16* first, T16* last);                      // 0x00548690
     void DoInsert(T16* position, uint32_t n, const T16& v); // 0x005375d0
-    void insertOne(T16* position, const T16& v);            // 0x00537390 (matched below as ElemVec16::DoInsertValue)
+    void insertOne(T16* position, const T16& v);            // 0x00537390 (src/game/SPGonzago/_at_00537390.cpp)
     void push_back(const T16& v);                           // 0x00537130
 };
 void Vec16::resize(uint32_t n, const T16& v)
@@ -248,18 +233,6 @@ Big50* CreateBig50(RefTarget* a, void* b)
 Big50::Big50(RefTarget* a, void* b) : Retag(this), mRefA(a)
 {
     mRefB = b;
-}
-
-// ---------------------------------------------------------------- @ 0x00537d60
-extern int g_vt_a, g_vt_b, g_vt_c;
-struct H537d60 {
-    void ResetVtables();
-};
-void H537d60::ResetVtables()
-{
-    *(void**)this = &g_vt_a;
-    *(void**)((char*)this + 4) = &g_vt_b;
-    *(void**)((char*)this + 4) = &g_vt_c;
 }
 
 // ---------------------------------------------------------------- @ 0x00537d90
@@ -524,93 +497,3 @@ void cPaintVariableCommand::FUN_00536d40(EA::ArgScript::cArguments& args, const 
     p->mMods.push_back(h);
 }
 
-// ---------------------------------------------------------------------------
-// 0x00537390: the vector's single-element insert (Vec16::insertOne above). The same
-// code as 0x00424cf0 for a 16-byte element with a default assignment; the grow path
-// keeps one more scratch slot.
-// ---------------------------------------------------------------------------
-namespace port_00537390 {
-struct TagA { char c; TagA() : c(0) {} };
-struct TagB { char c; TagB() : c(0) {} };
-struct TagC { char c; TagC() : c(0) {} };
-// copy_backward(first, last, destEnd) via assignment; returns the new dest begin.
-template <typename T>
-struct CopyBackwardAlgo
-{
-    static T* CopyBackward(T* first, T* last, T* destEnd)
-    {
-        TagB tb = TagB(); TagA ta = TagA(); TagC tc = TagC();
-        return CopyBackwardImpl(first, last, destEnd);
-    }
-    static T* CopyBackwardImpl(T* first, T* last, T* dest)
-    {
-        while (last != first)
-        {
-            --last;
-            --dest;
-            *dest = *last;
-        }
-        return dest;
-    }
-};
-void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);
-void  __cdecl AllocatorDeallocate(void* block);                                                    // EASTL_allocator_deallocate
-struct Elem16
-{
-    uint32_t w0, w1, w2, w3;
-
-    Elem16(const Elem16& src);                  // 0x00537330 (recorded above as T16::operator=; both call sites here are placement copies)
-};
-Elem16* __cdecl MoveRange16(Elem16* first, Elem16* last, Elem16* destEnd);    // 0x00537ac0
-struct ElemVec16
-{
-    Elem16* mBegin;
-    Elem16* mEnd;
-    Elem16* mCapacity;
-    Allocator mAllocator;
-
-    void DoFreeRange(Elem16* p, uint32_t /*n*/)
-    {
-        if (p)
-        {
-            if (((uint32_t*)p)[-1])
-            {
-                void* q = p;
-                AllocatorDeallocate(q);
-            }
-        }
-    }
-    void DoInsertValue(Elem16* pos, const Elem16* value);
-};
-
-// @ 0x00537390
-void ElemVec16::DoInsertValue(Elem16* pos, const Elem16* value)
-{
-    if (mEnd != mCapacity)
-    {
-        const Elem16* v = value;
-        if (v >= pos && v < mEnd)
-            ++v;
-
-        new (mEnd) Elem16(*(mEnd - 1));
-        CopyBackwardAlgo<Elem16>::CopyBackward(pos, mEnd - 1, mEnd);
-        *pos = *v;
-        ++mEnd;
-    }
-    else
-    {
-        ScratchSlots<16>();
-        uint32_t prevCount = mEnd - mBegin;                 // current size
-        uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
-        Elem16* result = newCount ? (Elem16*)AllocatorAllocate(&mAllocator, newCount * sizeof(Elem16), 4, 0) : 0;  // new buffer
-        Elem16* nCount = MoveRange16(mBegin, pos, result);   // running end of the new buffer
-        new (nCount) Elem16(*value);
-        nCount = nCount + 1;
-        nCount = MoveRange16(pos, mEnd, nCount);
-        DoFreeRange(mBegin, mCapacity - mBegin);
-        mBegin = result;
-        mEnd = nCount;
-        mCapacity = result + newCount;
-    }
-}
-}  // namespace port_00537390

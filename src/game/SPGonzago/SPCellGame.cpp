@@ -20,6 +20,7 @@
 extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  operator delete[] (MemoryMan.cpp; the C++ spelling binds ??3 here)
 #include "SP/cIApp.h"
 #include "SP/cCellGame.h"
+#include "SP/cCellBinary.h"
 #include "SP/cCellGlobals.h"
 #include "SP/cSPCell.h"
 #include "SP/cSPCellData.h"
@@ -172,7 +173,10 @@ int FUN_00e7ba30(SP::cCellInteraction* m, float t);       // 0x00e7ba30 (the TU 
 static inline void** Vt(void* p) { return *(void***)p; }
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
 void* operator_new__(void* dst, int v, int n);          // 0x011e073e (operator new[])
-namespace SP { void* SampleAdvectMaps(void* out, void* v); }                 // 0x00e56d40
+// The point SP::SampleAdvectMaps returns.
+struct AdvectPoint_s00e56d40 { float x, y, z; };
+typedef void* (__cdecl* SampleAdvectMaps_s00e56d40)(void* out, void* v);
+namespace SP { AdvectPoint_s00e56d40 SampleAdvectMaps(float* v); }                     // 0x00e56d40
 struct cEditorCreature_s00a0_4ce0 { void FUN_00a04ce0(int a); };
 struct cEditorCreature_s00a0_4d00 { void FUN_00a04d00(int a); };
 struct cTriggerMgr { int PostTrigger(int a, int b, int c, unsigned int* d, int e, int f); };   // 0x00ae0930
@@ -385,7 +389,12 @@ struct CellGame {
     char pad516a[0x5190 - 0x516a];
     cCellSerializableData* mpSerializableData;   // 0x5190
     int mDeathInteraction;               // 0x5194
-    char pad5198[0x51d8 - 0x5198];
+    char pad5198[0x51b0 - 0x5198];
+    int mPendingCell;                    // 0x51b0
+    int mPendingSlot;                    // 0x51b4  mission slot, -1 none
+    float mPendingTimer;                 // 0x51b8
+    float mEscapeDelay;                  // 0x51bc
+    char pad51c0[0x51d8 - 0x51c0];
     bool mbReloadLevel;                  // 0x51d8
     bool mbHatchOnReload;                // 0x51d9
     char pad51da[0x51dc - 0x51da];
@@ -2878,11 +2887,11 @@ void FUN_00e7aa20(int* p, float dt);  // 0x00e7aa20 (stays in the slice: not thi
 // case callees of 0x00e7ba30: the slice's prototypes, respelled with the TU definition's return type where the
 // parameter list is identical (C2556 forbids two declarations that differ only by return type)
 bool        FUN_00e532e0(char* flag, float dt);                                 // 0x00e532e0
-void        FUN_00e53c70(void* a, float b, float t);                            // 0x00e53c70
-void        FUN_00e53d50(float a, float b);                                     // 0x00e53d50
+bool        FUN_00e53c70(float t);                                              // 0x00e53c70
+bool        FUN_00e53d50(float a, float b);                                     // 0x00e53d50
 bool        FUN_00e56820(float a, float b);                                     // 0x00e56820
 bool        FUN_00e569b0();                                                     // 0x00e569b0
-void        FUN_00e571f0(int a, int b);                                         // 0x00e571f0
+bool        FUN_00e571f0(int a, int b);                                         // 0x00e571f0
 void        FUN_00e579c0(int a, int b);                                         // 0x00e579c0
 char        FUN_00e57a60(unsigned int id, unsigned int id2, int a2, int state, float* vec);   // 0x00e57a60
 char        FUN_00e57b50(unsigned int id, unsigned int id2, int state, float* vec);          // 0x00e57b50
@@ -3317,7 +3326,7 @@ int FUN_00e4ecc0()
         *(float*)(p + 4) = (gCellGameExtents.max.y - gCellGameExtents.min.y) * halton.mPoint.y + gCellGameExtents.min.y;
         *(float*)(p + 8) = 0.0f;
         char local[12];
-        int* w = (int*)SP::SampleAdvectMaps(local, p);
+        int* w = (int*)((SampleAdvectMaps_s00e56d40)SP::SampleAdvectMaps)(local, p);
         *(int*)(p + 0x4650) = w[0];
         *(int*)(p + 0x4654) = w[1];
         *(int*)(p + 0x4658) = w[2];
@@ -4176,6 +4185,237 @@ void FUN_00e549b0()
     ((SP::cViewer*)gEditorViewer)->SetTransform(*(const cSPMatrix4*)view);
 }
 
+// Hands every contact in the pool to the contact update, with the time step.
+struct cContactPool_s00e52ae0 : cObjectPool {
+    // The pool's first-index getter shares its code with CustomWinProc::GetPriority.
+    int   Begin() { return ((EA::UTFWin::CustomWinProc*)this)->EA::UTFWin::CustomWinProc::GetPriority(); }
+    void* Next(int* cursor) { return cObjectPool::Next(cursor); }
+};
+// @ 0x00e52ae0
+void FUN_00e52ae0(float size)
+{
+    int it = ((cContactPool_s00e52ae0*)((SP::cCellGame*)gCellGame)->mContacts)->Begin();
+    for (;;) {
+        cContactPool_s00e52ae0* pool = (cContactPool_s00e52ae0*)((SP::cCellGame*)gCellGame)->mContacts;
+        void* contact = pool->Next(&it);
+        if (!contact) break;
+        ((void(__cdecl*)(void*, float))FUN_00e52a80)(contact, size);
+    }
+}
+
+// ---- cell mission seed, save button, cell UI window slots (moved from match/slices/s00e53c70) ------
+#include "EA/Messaging/Server.h"
+namespace SP { struct cVec3; }
+int FUN_00e82620(int, SP::cVec3 *);                        // 0x00e82620 SP::PatchSoundStart
+extern "C" void __cdecl AutoSizeWindowForText_00806e40(void* window, int a, int b);   // 0x00806e40
+extern char g_16b4178[];                                   // 0x016b4178 layout slot table
+extern char g_16b4278[];                                   // 0x016b4278 slot-used flags
+struct WindowPool_s00e54050 { int mId; int mCount; unsigned int mLayoutID; };
+extern WindowPool_s00e54050 g_15a7ba8[1];                  // 0x015a7ba8
+// The slot table at 0x016b4178 with its used flags behind it (0x016b4278), one object to the compiler.
+struct WindowSlots_s00e54050 { cSPUILayout* mpLayouts[0x40]; unsigned char mbUsed[0x40]; };
+
+// Views of the cell game, cell and cell UI objects: the offsets used here differ from the canonical headers.
+struct CellGame_s00e53c70 {
+    char  pad00[0x1c];
+    cObjectPool mCells;                 // +0x1c
+    char  pad38[0x411c - 0x38];
+    int   mAvatarCellIndex;             // +0x411c
+    char  pad4120[0x51d4 - 0x4120];
+    int   mMedalCellIndex;              // +0x51d4
+    char  pad51d8[0x51da - 0x51d8];
+    char  mSaveRequested;               // +0x51da
+    char  pad51db;
+    unsigned char mbMissionStarted;     // +0x51dc
+};
+struct Cell_s00e53c70 {
+    char  pad00[0x4c];
+    cSPVector3 mPosition;               // +0x4c
+    char  pad58[0x16c - 0x58];
+    unsigned char mbFlag16c;
+    char  pad16d[0x178 - 0x16d];
+    unsigned char mbFlag178;
+    char  pad179;
+    unsigned char mbFlag17a, mbFlag17b, mbFlag17c;
+    char  pad17d;
+    unsigned char mbFlag17e, mbFlag17f;
+    char  pad180[0x188 - 0x180];
+    unsigned char mbFlag188, mbFlag189;
+    char  pad18a;
+    unsigned char mbMedalShown;         // +0x18b
+    int   mMedalState;                  // +0x18c
+};
+struct CellUI_s00e53c70 {
+    char  pad00[0xe4];
+    unsigned char mbActive;             // +0xe4
+    char  pade5[3];
+    cSPVector3 mCenter;                 // +0xe8
+    float mRadius;                      // +0xf4
+};
+static __forceinline CellGame_s00e53c70* CellGame_s00e53c70_Get() { return (CellGame_s00e53c70*)gCellGame; }
+static __forceinline CellUI_s00e53c70* CellUI_s00e53c70_Get() { return (CellUI_s00e53c70*)gCellUI; }
+
+// @ 0x00e53c70
+__declspec(noinline) bool FUN_00e53c70(float f)
+{
+    CellGame_s00e53c70* game = CellGame_s00e53c70_Get();
+    int id = game->mAvatarCellIndex;
+    cObjectPool* __restrict pool = &game->mCells;
+    Cell_s00e53c70* cell = (Cell_s00e53c70*)pool->Get(id);
+    if (!cell) return false;
+    FUN_00e82690(0x8a4d210e, 1.0f);
+    cell->mbFlag17c = 1; cell->mbFlag17b = 1; cell->mbFlag17f = 1;
+    cell->mbFlag178 = 1; cell->mbFlag17a = 1; cell->mbFlag17e = 1;
+    cell->mbFlag188 = 1; cell->mbFlag16c = 1; cell->mbFlag189 = 1;
+    if (f > 0.0f) cell->mMedalState = 0x44;
+    CellUI_s00e53c70_Get()->mbActive = 1;
+    CellUI_s00e53c70_Get()->mCenter = cell->mPosition;
+    CellUI_s00e53c70_Get()->mRadius = 3.0f;
+    CellGame_s00e53c70_Get()->mbMissionStarted = 1;
+    return true;
+}
+
+// @ 0x00e53d50
+__declspec(noinline) bool FUN_00e53d50(float a, float b)
+{
+    const int medalId = CellGame_s00e53c70_Get()->mMedalCellIndex;
+    cObjectPool* medalPool = &CellGame_s00e53c70_Get()->mCells;
+    Cell_s00e53c70* medal = (Cell_s00e53c70*)medalPool->Get(medalId);
+    const int avatarId = CellGame_s00e53c70_Get()->mAvatarCellIndex;
+    cObjectPool* avatarPool = &CellGame_s00e53c70_Get()->mCells;
+    Cell_s00e53c70* avatar = (Cell_s00e53c70*)avatarPool->Get(avatarId);
+    if (!medal || !avatar) return false;
+    if (a < 8.0f) medal->mbMedalShown = 1;
+    if (a < 4.0f) avatar->mbMedalShown = 1;
+    if (b > 0.0f) {
+        switch (avatar->mMedalState) {
+        case 0: case 1: case 2: case 3:
+        case 0x15: case 0x16: case 0x28: case 0x31:
+            avatar->mMedalState = 0x43;
+        }
+    }
+    return true;
+}
+
+// @ 0x00e53f20
+void SP_sOnButtonSaveClick()
+{
+    ((SP::cTelemetry*)OnlineSystem())->Flush((unsigned int)-1);
+    FUN_00e82620((int)"ui_global_save", 0);
+    SP::MessageServer()->MessageSend(0x1cd20f0, 0, 0);
+    CellGame_s00e53c70_Get()->mSaveRequested = 1;
+}
+
+// @ 0x00e53f70
+__declspec(noinline) void FUN_00e53f70()
+{
+    int slotIndex = 0;
+    for (int group = 0; group < 1; ++group) {
+        for (int i = 0; i < g_15a7ba8[group].mCount; ++i) {
+            cSPUILayout** slot = &((cSPUILayout**)g_16b4178)[slotIndex++];
+            cSPUILayout* layout = new ("Simulator/Cell/UI", 0, 0, 0, 0) cSPUILayout;
+            cSPUILayout* old = *slot;
+            if (layout != old) {
+                if (layout) layout->AddRef();
+                *slot = layout;
+                if (old) old->Release();
+            }
+            EA::ResourceMan::Key key;
+            key.mInstance = g_15a7ba8[group].mLayoutID;
+            key.mType = 0x510a95b;
+            key.mGroup = 0x40464100;
+            (*slot)->Init(key, true, 0x2edd95ca);
+            (*slot)->SetVisibility(false);
+        }
+    }
+    FUN_00e11e073e(g_16b4278, 0, 0x40);
+}
+
+// @ 0x00e54050
+__declspec(noinline) cSPUILayout* FUN_00e54050(int id)
+{
+    int slot = 0;
+    WindowSlots_s00e54050* slots = (WindowSlots_s00e54050*)g_16b4178;
+    int* pCount = &g_15a7ba8[0].mCount;                     // the mId sits just before it
+    do {
+        if (pCount[-1] != id) {
+            slot += *pCount;
+        } else {
+            int count = *pCount;
+            for (int j = 0; j < count; ++j) {
+                if (slots->mbUsed[slot] == 0) {
+                    slots->mbUsed[slot] = 1;
+                    return slots->mpLayouts[slot];
+                }
+                ++slot;
+            }
+        }
+        pCount += 3;
+    } while ((int)pCount < (int)(&g_15a7ba8[1].mCount));
+    return 0;
+}
+
+struct Rect_s00e540b0 : EA::RectT<float> {
+    Rect_s00e540b0(float left, float top, float right, float bottom) { mLeft = left; mTop = top; mRight = right; mBottom = bottom; }
+};
+
+// @ 0x00e540b0  reposition two windows according to mode (0=right, 1=centred, 2=left)
+void FUN_00e540b0(void* a, void* b, int mode)
+{
+    IWindow* frame = (IWindow*)a;
+    IWindow* text = (IWindow*)b;
+    frame->GetPhysicalArea();
+    text->GetPhysicalArea();
+    const EA::RectT<float>& before = text->GetPhysicalArea();
+    float widthBefore = before.mRight - before.mLeft;
+    AutoSizeWindowForText_00806e40(text, 0, 0);
+    const EA::RectT<float>& frameArea = frame->GetPhysicalArea();
+    const EA::RectT<float>& textArea = text->GetPhysicalArea();
+    float delta = (textArea.mRight - textArea.mLeft) - widthBefore;
+    switch (mode) {
+    case 0:
+        frame->SetPhysicalArea(Rect_s00e540b0(frameArea.mLeft, frameArea.mTop, frameArea.mRight + delta, frameArea.mBottom));
+        break;
+    case 1: {
+        float half = delta * 0.5f;
+        frame->SetPhysicalArea(Rect_s00e540b0(frameArea.mLeft - half, frameArea.mTop, frameArea.mRight + half, frameArea.mBottom));
+        text->SetPhysicalPosition(textArea.mLeft - half, textArea.mTop);
+        break;
+    }
+    case 2:
+        frame->SetPhysicalArea(Rect_s00e540b0(frameArea.mLeft - delta, frameArea.mTop, frameArea.mRight, frameArea.mBottom));
+        text->SetPhysicalPosition(textArea.mLeft - delta, textArea.mTop);
+        break;
+    }
+}
+
+struct PartRecord_s00e54880 {
+    int          mGridKey;              // +0x00
+    char         pad04[0x30];
+    cSPUILayout* mpLayout;              // +0x34
+};
+struct CellUI_s00e54880 {
+    char        pad00[0x9c];
+    cObjectPool mRecords;               // +0x9c
+};
+
+// @ 0x00e54880  hide a window slot, mark it unused, drop its record
+void FUN_00e54880(void* record)
+{
+    PartRecord_s00e54880* rec = (PartRecord_s00e54880*)record;
+    cSPUILayout* layout = rec->mpLayout;
+    layout->SetVisibility(false);
+    int i = 0;
+    do {
+        if (((cSPUILayout**)g_16b4178)[i] == layout) {
+            g_16b4278[i] = 0;
+            break;
+        }
+        ++i;
+    } while (i < 0x40);
+    ((CellUI_s00e54880*)gCellUI)->mRecords.Free(rec->mGridKey);
+}
+
 // @ 0x00e54b80
 typedef SP::cRenderTargetRectID Raster_e54b80;
 struct Viewer_e54b80 : SP::cViewer {
@@ -4625,6 +4865,169 @@ void FUN_00e567c0()
     *(int*)(p + 4) = 0;
     *(int*)(p + 8) = 0;
     *(float*)(p + 0xc) = 0.0f;
+}
+
+// @ 0x00e56d40
+__declspec(noinline) AdvectPoint_s00e56d40 SP::SampleAdvectMaps(float* v)
+{
+    int col, row;
+    SP::sPositionToAdvectCoords(((SP::cCellGame*)gCellGame)->advectMapTilingFactor, v, &col, &row);
+    const AdvectPoint_s00e56d40& sample =
+        (*(AdvectPoint_s00e56d40**)&((SP::cCellGame*)gCellGame)->advectMap->mpData)[row * 0x80 + col];
+    float strength = ((SP::cCellGame*)gCellGame)->advectMapStrength;
+    AdvectPoint_s00e56d40 result;
+    result.x = sample.x * strength;
+    result.y = sample.y * strength;
+    result.z = strength * 0.0f;
+    return result;
+}
+
+// The cell fields the two filters below read.
+struct CellFilterView_s00e56dc0 {
+    char pad0[0x108];
+    int mType;                 // +0x108 resource handle of the cell's definition
+    char pad10c[0x358 - 0x10c];
+    int mSourceLevel;          // +0x358
+};
+
+// @ 0x00e56dc0
+extern "C" bool FUN_00e56dc0(int* ids, int count, int skip, unsigned char flag)
+{
+    for (int i = 0; i < count; ++i) {
+        int id = ids[i];
+        if (id == skip) continue;
+        CellFilterView_s00e56dc0* cell = (CellFilterView_s00e56dc0*)CellsPool().Get(id);
+        Ref ref; ref.Init();
+        const SP::cSPCellData* definition = (const SP::cSPCellData*)FUN_00e4cc40(cell->mType, &ref);
+        if (definition->cellType == 5 && flag == 0) {
+            ref.Release();
+            continue;
+        }
+        ref.Release();
+        return false;
+    }
+    return true;
+}
+
+// @ 0x00e56e50
+extern "C" unsigned FUN_00e56e50(int want, int slot, int srcLevel, float* pos, float radius)
+{
+    int ids[512];
+    int n = collectSphereBFS((EffTree*)srcLevel, pos, radius, ids, 0x200, 0);
+    for (int i = 0; i < n; ++i) {
+        unsigned id = (unsigned)ids[i];
+        CellFilterView_s00e56dc0* cell = (CellFilterView_s00e56dc0*)CellsPool().Get(id);
+        if (cell->mSourceLevel != slot) continue;
+        Ref ref; ref.Init();
+        const SP::cSPCellData* definition = (const SP::cSPCellData*)FUN_00e4cc40(cell->mType, &ref);
+        if (definition->cellType == want) {
+            ref.Release();
+            return id;
+        }
+        ref.Release();
+    }
+    return 0;
+}
+
+// @ 0x00e56f20
+__declspec(noinline) char FUN_00e56f20(int idx)
+{
+    int level = ((CellGame*)gCellGame)->mpSerializableData->mLevel;
+    int v = *LevelEntry(level);
+    int lo = v - 1;
+    int hi = v + 3;
+    if (idx < lo || idx > hi) return false;
+    return true;
+}
+
+struct Vec3_s00e56f80 {
+    float x, y, z;
+    Vec3_s00e56f80() {}
+    Vec3_s00e56f80(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00e56f80 operator-() const { return Vec3_s00e56f80(-x, -y, -z); }
+};
+static inline Vec3_s00e56f80 Normalize_s00e56f80(const Vec3_s00e56f80& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.z * v.z + v.y * v.y + v.x * v.x + 1.0e-8f);
+    float scaled[3];
+    scaled[0] = v.x * inverse;
+    scaled[1] = v.y * inverse;
+    scaled[2] = v.z * inverse;
+    return Vec3_s00e56f80(scaled[0], scaled[1], scaled[2]);
+}
+struct Quat_s00e56f80 {
+    float x, y, z, w;
+    Quat_s00e56f80() {}
+};
+struct Cell_s00e56f80 {
+    int mHandle;
+    bool mIsArrived;                  // +0x04
+    Vec3_s00e56f80 mTarget;           // +0x08
+    Quat_s00e56f80 mOrientation;      // +0x14
+    char pad24[0x4c - 0x24];
+    Vec3_s00e56f80 mPosition;         // +0x4c
+    char pad58[0x170 - 0x58];
+    int mTargetCell;                  // +0x170
+    int mIsTurning;                   // +0x174
+};
+typedef Quat_s00e56f80 (__cdecl* MakeFacing_s00e56f80)(const Vec3_s00e56f80& facing, const Vec3_s00e56f80& up);
+static inline Vec3_s00e56f80 Direction_s00e56f80(const Vec3_s00e56f80& a, const Vec3_s00e56f80& b)
+{
+    Vec3_s00e56f80 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+static inline float LengthSquared_s00e56f80(const Vec3_s00e56f80& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// @ 0x00e56f80
+extern "C" void __cdecl FUN_00e56f80(void* a, float* v)
+{
+    Cell_s00e56f80* pCell = (Cell_s00e56f80*)a;
+    const Vec3_s00e56f80& target = *(const Vec3_s00e56f80*)v;
+    const int id = pCell->mTargetCell;
+    const Cell_s00e56f80* pTarget = (const Cell_s00e56f80*)CellsPool().GetSafe(id);
+    Vec3_s00e56f80 direction;
+    if (pTarget)
+        direction = Normalize_s00e56f80(Direction_s00e56f80(pTarget->mPosition, pCell->mPosition));
+    else
+        direction = Normalize_s00e56f80(Direction_s00e56f80(target, pCell->mPosition));
+    if (LengthSquared_s00e56f80(direction) < 1.52587890625e-05f) {
+        pCell->mIsArrived = true;
+        return;
+    }
+    if (pCell->mIsTurning == 0) {
+        pCell->mOrientation = ((MakeFacing_s00e56f80)QuaternionFromFacingAndUp_0069b600)(
+            -direction, *(const Vec3_s00e56f80*)gCellAxisZ);
+    }
+    pCell->mTarget = target;
+    pCell->mIsArrived = false;
+}
+
+// @ 0x00e571f0
+bool FUN_00e571f0(int id, int state)
+{
+    cCell* cell = (cCell*)CellsPool().GetSafe(id);
+    if (!cell) return false;
+    unsigned* state0 = (unsigned*)&cell->mState0;
+    unsigned old = *state0;
+    int r = 1;
+    cell->mFlag178 = (char)r;
+    if (old <= 3) {
+        switch (state) {
+        case 2:
+            cell->mState0 = 2;
+            break;
+        case 3:
+            cell->mState0 = 1;
+            break;
+        case 4:
+            cell->mState0 = 3;
+            break;
+        }
+    }
+    return r != 0;
 }
 
 // @ 0x00e56820
@@ -10250,7 +10653,7 @@ void CellRecenterWorld(const Vector3f& newCenter, float scale)
     gspCellGame_s00e6_db70->mWorldScale *= worldScale;
 }
 
-extern "C" void FUN_00e53660(int a, int b);                        // 0x00e53660
+void FUN_00e53660(int a, bool b);                                   // 0x00e53660
 extern "C" void FUN_00e50450(unsigned id, const void* param);      // 0x00e50450
 extern const void* gEggkidArchetype;                               // 0x015a8434
 // Notification/spawn record handed out by the +0x54 pool.
@@ -10304,7 +10707,7 @@ void SP::sGotoCreature_Start(bool skip)
     const SP::cCellGlobals* globals = (const SP::cCellGlobals*)SP::GlobalsGet(&ref);
 
     if (globals->endingMethod == 0 && !skip) {
-        FUN_00e53660(2, 1);
+        FUN_00e53660(2, true);
         *(unsigned char*)(gCellUI + 0x938) = 1;
         int mode = FUN_00e4fca0();
         if (mode == 1) {
@@ -12335,7 +12738,7 @@ void __fastcall FUN_00e82130(int* it);                       // 0x00e82130
 extern "C" void* FUN_00e4cc40(int id, void* out);            // 0x00e4cc40
 bool FUN_00e5d410(int pTree, const Vector3* pos, float radius);   // 0x00e5d410
 void treeInsert(EffTree* t);                                 // 0x00e86f70
-void FUN_00e53660(int a, int b);                             // 0x00e53660
+void FUN_00e53660(int a, bool b);                            // 0x00e53660
 int  FUN_00e51690(void* cell);                               // 0x00e51690
 void FUN_00e760f0();                                         // 0x00e760f0
 
@@ -12415,7 +12818,7 @@ void FUN_00e75b80()
     CellCastTarget_s00e75900* window = found ? found->Cast(0x8ed27e7a) : 0;
     window->v28(4, 0);
 
-    FUN_00e53660(2, 0);
+    FUN_00e53660(2, false);
     ((cSPUITimeline_s00e4_4200*)SP::Adjectives())->Show(0);
     gspCellUI_s00e75900->mpLayout->SetVisibility(true);
     if (SP::Timeline() != 0)
@@ -14278,7 +14681,7 @@ int FUN_00e7ba30(SP::cCellInteraction* m, float t)
         FUN_00e53d50(m->durationTotal - m->endTimer, m->timers[0]);
         break;
     case 47:
-        FUN_00e53c70(m, m->endTimer, t);
+        ((void (*)(void*, float, float))FUN_00e53c70)(m, m->endTimer, t);
         break;
     case 48:
         FUN_00e569b0();
@@ -15289,9 +15692,9 @@ extern "C" void ShowContextSensitiveSporeGuide() throw(...);     // 0x00e02200
 char FUN_00e82da0(void);                          // 0x00e82da0
 char FUN_00e50f30(void);                          // 0x00e50f30
 void FUN_00e53860(bool a);                        // 0x00e53860
-void FUN_00e538b0(int a);                         // 0x00e538b0
+void FUN_00e538b0(bool a);                         // 0x00e538b0
 void FUN_00e53920(void);                          // 0x00e53920
-void FUN_00e53950(int a);                         // 0x00e53950
+void FUN_00e53950(bool a);                         // 0x00e53950
 void FUN_00e53660(int a, int b);                  // 0x00e53660
 void FUN_00e7f5a0(void);                          // 0x00e7f5a0
 void FUN_00e76320(void);                          // 0x00e76320
@@ -16402,6 +16805,18 @@ namespace SP { void __cdecl FUN_00e82d10(uint32_t id); }                  // 0x0
 int __cdecl FUN_00e84490(uint32_t id, uint32_t group);                    // 0x00e84490
 void __cdecl FUN_00e848c0(uint32_t arg);                                  // 0x00e848c0
 
+// Resets the UI timeline, sends the level-start message with empty keys, then posts 0xd082675a.
+void FUN_00e3c760();                                                              // 0x00e3c760
+namespace SP { void __cdecl FUN_00e82cf0(uint32_t a, uint32_t b, uint32_t c); }   // 0x00e82cf0
+// @ 0x00e52c00
+void FUN_00e52c00()
+{
+    FUN_00e3c760();
+    CellMessageKey keys[3];
+    FUN_00e394f0(0x3e2a3040, gspCellGame->mpSerializableData->mCreatureKey, &keys[2], &keys[1], &keys[0]);
+    SP::FUN_00e82cf0(0xd082675a, 1, 1);
+}
+
 // @ 0x00e530e0
 extern "C" int __cdecl FUN_00e530e0()
 {
@@ -16675,6 +17090,176 @@ extern "C" void __cdecl FUN_00e53340(void)
         *(unsigned char*)((char*)(t1039) + 379) = (unsigned char)((int)1);
     }
     return;
+}
+
+// Views and declarations for the mission panel / pause functions below.
+#include "SP/cDirectPropertyList.h"
+#include "EA/UTFWinControls/IWinButton.h"
+struct cGfxObject_s00e53580 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void SetVisible(int visible);                // +0x0c
+};
+static __forceinline void SetWorldVisible_s00e53580(IEffectsWorld* world, int visible)
+{
+    ((cGfxObject_s00e53580*)world)->SetVisible(visible);
+}
+#define CELLUI_s00e53580 ((SP::cCellUI*)gCellUI)
+static __forceinline EA::UTFWinControls::IWinButton* AsButton_s00e53580(IWindow* w)
+{
+    return w ? (EA::UTFWinControls::IWinButton*)w->AsInterface((EA::COM::InterfaceId)0x8ed27e7a) : 0;
+}
+struct AtmosphereObj_s00e2_8a00 { float GetAtmosphereDensity(); };  // 0x00e28a00
+class cPanel { public: void ShowMissionUI(void* arg); void FUN_00e19010(); };  // 0x00e190c0, 0x00e19010
+struct UIWindowInterface;
+void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);  // 0x00806de0
+void FUN_00e3c6f0(char transition, unsigned int arg);   // 0x00e3c6f0
+namespace SP { struct cVec3; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
+int FUN_00e82620(int name, SP::cVec3* position);        // 0x00e82620  start a sound
+void FUN_00e53660(int flag, bool enable);               // 0x00e53660
+
+// @ 0x00e53460  mission slot transition
+__declspec(noinline) void FUN_00e53460(int idx)
+{
+    if (idx == 3) {
+        float delay = FUN_00e52b70();
+        gspCellGame->mEscapeDelay = delay;
+    } else {
+        FUN_00e82690(0xc1fa4704, 1.0f);
+        FUN_00e82620((int)"ui_mission_complete", 0);
+    }
+    LEVELDATA_s00e530e0(gspCellGame)->mRecords_80[idx].mType = 3;
+    LEVELDATA_s00e530e0(gspCellGame)->mRecords_80[idx].mField_c = 5.0f;
+    switch (idx) {
+    case 0: {
+        int method;
+        {
+            cHandleRef globals;
+            method = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&globals))->tutorialMethod;
+        }
+        if (method == 0) { FUN_00e53340(); return; }
+        {
+            cHandleRef globals;
+            method = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&globals))->tutorialMethod;
+        }
+        if (method == 1 || FUN_00e4fca0() == 2) FUN_00e7ce10(0x32, 1);
+        break;
+    }
+    case 3:
+        gspCellGame->mPendingSlot = -1;
+        gspCellGame->mPendingCell = 0;
+        break;
+    }
+}
+
+// @ 0x00e53580  mission panel teardown
+extern "C" void __cdecl FUN_00e53580()
+{
+    EA::UTFWinControls::IWinButton* button = AsButton_s00e53580(CELLUI_s00e53580->mGlobalLayout->FindWindowByID(0xd305ca84, true));
+    button->SetButtonStateFlag(4, false);
+    SetWorldVisible_s00e53580(gspCellGfx_s00e5_dba0->mpBackEffects, 0);
+    SetWorldVisible_s00e53580(gspCellGfx_s00e5_dba0->mpSkyEffects, 0);
+    SetWorldVisible_s00e53580(gspCellGfx_s00e5_dba0->mpMainEffects, 0);
+    IMessageServer* server = (IMessageServer*)EA::Messaging::GetServer();
+    if (gspCellGame->mbPaused & 2)
+        server->MessageSend(0x3867294, 0, 0);
+    if (gspCellGame->mbPaused & 1)
+        server->MessageSend(0x546bbb8, 0, 0);
+    gspCellGame->mbPaused = 0;
+}
+
+// @ 0x00e53660  SP::sSetPause: turns one of the two pause reasons (1 or 2) on or off, then brings the pause button, its
+// tooltip, the three render objects and the listeners in line with the reasons that remain.
+void FUN_00e53660(int flag, bool enable)
+{
+    int state = gspCellGame->mbPaused;
+    int flags;
+    if (enable)
+        flags = state | flag;
+    else
+        flags = state & ~flag;
+
+    SP::cString tooltip;
+    if (flags & 1) {
+        AsButton_s00e53580(CELLUI_s00e53580->mGlobalLayout->FindWindowByID(0xd305ca84, true))->SetButtonStateFlag(4, true);
+        tooltip.Load(0xc0152a6d, 0x655200d, 0);
+    } else {
+        AsButton_s00e53580(CELLUI_s00e53580->mGlobalLayout->FindWindowByID(0xd305ca84, true))->SetButtonStateFlag(4, false);
+        tooltip.Load(0xc0152a6d, 0xf81c278b, 0);
+    }
+    IWindow* tooltipWindow = CELLUI_s00e53580->mGlobalLayout->FindWindowByID(0xd305ca84, true);
+    SetTooltipText((UIWindowInterface*)tooltipWindow, tooltip.c_str(), (void*)-1, 1);
+
+    if (flags) {
+        SetWorldVisible_s00e53580(gspCellGfx_s00e5_dba0->mpBackEffects, 1);
+        SetWorldVisible_s00e53580(gspCellGfx_s00e5_dba0->mpSkyEffects, 1);
+        SetWorldVisible_s00e53580(gspCellGfx_s00e5_dba0->mpMainEffects, 1);
+    } else {
+        SetWorldVisible_s00e53580(gspCellGfx_s00e5_dba0->mpBackEffects, 0);
+        SetWorldVisible_s00e53580(gspCellGfx_s00e5_dba0->mpSkyEffects, 0);
+        SetWorldVisible_s00e53580(gspCellGfx_s00e5_dba0->mpMainEffects, 0);
+    }
+    if (flags == 1)
+        SP::sAppProperties->SetBoolProperty(0x387d0a8, true);
+    else
+        SP::sAppProperties->SetBoolProperty(0x387d0a8, false);
+
+    IMessageServer* server = (IMessageServer*)EA::Messaging::GetServer();
+    if (flag == 2) {
+        if (enable)
+            server->MessageSend(0x3867294, (void*)1, 0);
+        else
+            server->MessageSend(0x3867294, 0, 0);
+    } else if (flag == 1) {
+        if (enable) {
+            server->MessageSend(0x546bbb8, (void*)1, 0);
+            server->MessageSend(0x3867294, (void*)1, 0);
+        } else {
+            server->MessageSend(0x546bbb8, 0, 0);
+            server->MessageSend(0x3867294, 0, 0);
+        }
+    }
+    gspCellGame->mbPaused = flags;
+}
+
+// @ 0x00e53860
+void FUN_00e53860(bool flag)
+{
+    if (flag) {
+        AsButton_s00e53580(CELLUI_s00e53580->mGlobalLayout->FindWindowByID(0x6244208, true))->SetButtonStateFlag(4, true);
+    }
+    ((cPanel*)SP::MissionUI())->ShowMissionUI(0);
+}
+
+// @ 0x00e538b0
+void FUN_00e538b0(bool flag)
+{
+    if (flag) {
+        ((IMessageServer*)SP::MessageServer())->MessageSend(0x5120264, 0, 0);
+        AsButton_s00e53580(CELLUI_s00e53580->mGlobalLayout->FindWindowByID(0x447060c, true))->SetButtonStateFlag(4, true);
+        FUN_00e53660(2, true);
+    } else {
+        ((IMessageServer*)SP::MessageServer())->MessageSend(0x574f0a6, 0, 0);
+    }
+}
+
+// @ 0x00e53920
+void FUN_00e53920()
+{
+    if (gspCellGame->mbPaused & 1) FUN_00e53660(1, false);
+    else FUN_00e53660(1, true);
+}
+
+// @ 0x00e53950  show the mission-complete panel
+void FUN_00e53950(bool flag)
+{
+    if (flag) {
+        ((AtmosphereObj_s00e2_8a00*)CELLUI_s00e53580->mProgressBar.get())->GetAtmosphereDensity();
+        bool isTransition = gspCellGame->mState == 5;
+        FUN_00e3c6f0(isTransition, 0);
+        CELLUI_s00e53580->mGlobalLayout->SetVisibility(false);
+        ((cPanel*)SP::MissionUI())->FUN_00e19010();
+        FUN_00e53660(2, true);
+    }
 }
 
 // 0x00e55120: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
@@ -18436,9 +19021,7 @@ void FUN_00e5a430(SP::cSPCell* cell, SP::cSPCellData* definition, float elapsed)
 // ---- mission window glue (from slice s00e52d80)
 #include "EA/UTFWinControls/IWinButton.h"
 #include "SP/GameMode.h"
-struct AtmosphereObj_s00e2_8a00 { float GetAtmosphereDensity(); };          // 0x00e28a00
 struct C_007f54d0 { int Get(); };                                           // 0x007f54d0
-struct cPanel { void FUN_00e19010(); };                                     // 0x00e19010
 struct cCellUIView_s00e53c20 { char pad00[0xe4]; bool mbField_e4; };
 void FUN_00e3c6f0(char, unsigned int);                                      // 0x00e3c6f0
 void FUN_00e53660(int flag, bool enable);                                   // 0x00e53660
@@ -18590,7 +19173,7 @@ static __forceinline EaterCandidate_s00e79320* LevelRecord_s00e78fc0(EaterInfo_s
 }
 static __forceinline CellView_s00e78fc0* CellFromPool_s00e78fc0(int id) { return (CellView_s00e78fc0*)((cCellPool*)(gCellGame + 0x1c))->GetSafe(id); }
 
-void __cdecl FUN_00e538b0(int);
+void __cdecl FUN_00e538b0(bool);
 void __cdecl SP_sOnButtonSaveClick(void);
 void __cdecl FUN_00e53ad0(void);
 void __cdecl FUN_00e53920(void);
@@ -18601,7 +19184,7 @@ void FUN_00e57260(int*, int, float);
 char FUN_00e00ac0_impl();                                       // 0x00e00ac0
 extern "C" void ShowContextSensitiveSporeGuide() throw(...);   // 0x00e02200
 void __cdecl FUN_00e78e40(void);
-void __cdecl FUN_00e53860(int);
+void __cdecl FUN_00e53860(bool);
 
 // @ 0x00e78e70
 bool __stdcall FUN_00e78e70(int unused, int* msg)

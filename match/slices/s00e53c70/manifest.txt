@@ -1,8 +1,1 @@
 # source  symbol  original VA  [flags override]
-slices/s00e53c70/s00e53c70.cpp  ?FUN_00e54880@@YAXPAX@Z  00e54880  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-slices/s00e53c70/s00e53c70.cpp  ?SP_sOnButtonSaveClick@@YAXXZ  00e53f20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-slices/s00e53c70/s00e53c70.cpp  ?FUN_00e54050@@YAHH@Z  00e54050  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-slices/s00e53c70/s00e53c70.cpp  ?FUN_00e53f70@@YAXXZ  00e53f70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-slices/s00e53c70/s00e53c70.cpp  ?FUN_00e540b0@@YAXPAX0H@Z  00e540b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-slices/s00e53c70/s00e53c70.cpp  ?FUN_00e53d50@@YA_NMM@Z  00e53d50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-slices/s00e53c70/s00e53c70.cpp  ?FUN_00e53c70@@YA_NM@Z  00e53c70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

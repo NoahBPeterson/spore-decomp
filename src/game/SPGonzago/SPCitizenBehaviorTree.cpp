@@ -2060,7 +2060,7 @@ bool DeadOrInjured_Tick(void* pCitizen, void*, void*, void*, void*, BehaviorStat
                 return true;
             }
             if (citizen->mpB54) {
-                citizen->mpB54->mf80 = FadeTo_s00d91a40(citizen->mpB54->mf80, 0.01f, pow(0.1, (double)dt));
+                citizen->mpB54->mf80 = FadeTo_s00d91a40(citizen->mpB54->mf80, 0.01f, pow((double)0.1f, (double)dt));
                 return true;
             }
         }

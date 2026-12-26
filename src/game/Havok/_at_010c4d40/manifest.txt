@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_010c4d40.cpp  ??_GhkTriSampledHeightFieldCollection@@UAEPAXI@Z  010c4d40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

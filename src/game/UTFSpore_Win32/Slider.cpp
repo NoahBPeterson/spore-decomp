@@ -8,6 +8,7 @@
 #include "EA/UTFWinControls/IWinSpinner.h"
 #include "EA/UTFWinControls/IWinSlider.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
 struct Batch2D;
 struct IRenderMode;
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
@@ -93,6 +94,7 @@ class SliderDrawable { public:
     uint32_t pad[5];                        // +0x00 (vptrs, refcount, ...)
     UTFWin::Image_s0098_4a70* mImages[3];              // +0x14 (indexed by imageIndex - 1)
     void __thiscall Paint(UTFWin::RenderContext_s0098_4a70* ctx, const float* rc, const DrawState* st);
+    bool GetNaturalSize(float* out, int unused, int imageIndex);
 };
 }
 }
@@ -292,6 +294,7 @@ public:
     virtual void SetOrientation(unsigned int orientation);
     virtual void SetValue(int value, bool notify);
     virtual void SetMinimumValue(int value, bool notify);
+    virtual void SetMaximumValue(int value, bool notify);
     virtual void SetDrawable(ISliderDrawable* drawable);
     SliderWindow_s00983be0* Data() { return (SliderWindow_s00983be0*)((char*)this - 0x20c); }
     EA::UTFWin::IWindow* Window() { return (EA::UTFWin::IWindow*)((char*)this - 0x208); }
@@ -344,6 +347,162 @@ void WinSlider_s00983b80::SetMinimumValue(int value, bool notify)
         mMinimum = value;
         SetValue(current, notify);
         mDirty = 1;
+    }
+}
+
+// @ 0x00983c90
+void WinSlider_s00983b80::SetMaximumValue(int value, bool notify)
+{
+    if (mMaximum != value) {
+        int current = mValue;
+        mMaximum = value;
+        SetValue(current, notify);
+        mDirty = 1;
+    }
+}
+
+// The whole WinSlider window: the primary window vtable (+0x00), IWindow (+0x04) and IWinSlider (+0x20c).
+struct SliderPrimary_s00983cc0 {
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c();
+    virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c();
+    virtual void p40(); virtual void p44(); virtual void p48(); virtual void p4c();
+    virtual void p50(); virtual void p54(); virtual void p58(); virtual void p5c();
+    virtual void p60(); virtual void p64(); virtual void p68(); virtual void p6c();
+    virtual void p70(); virtual void p74(); virtual void p78(); virtual void p7c();
+    virtual void p80(); virtual void p84(); virtual void p88();
+    virtual void Layout();                                      // +0x8c
+    virtual void RenderComponent(int graphics, int component);  // +0x90
+    virtual int PickComponent(float x, float y);                // +0x94
+    virtual int ComputeValueAtCursor(float x, float y);         // +0x98
+};
+struct SliderData_s00983cc0 : public EA::UTFWin::IWindow {   // IWindow and the window data (+0x04)
+    uint32_t p08[(0x34 - 0x08) / 4];
+    EA::UTFWin::IWindowMgr* mManager;               // +0x34
+    uint32_t p38[(0x80 - 0x38) / 4];
+    int mId, mCommandId;                            // +0x80
+    uint32_t p88[(0x20c - 0x88) / 4];
+};
+class WinSlider_s00983cc0 : public SliderPrimary_s00983cc0, public SliderData_s00983cc0,
+                            public WinSlider_s00983b80 {
+public:
+    bool OnMouseDown(float x, float y, int unused, int button);
+    bool OnMouseUp(float x, float y, int unused, int flags);
+    bool OnMouseMove(float x, float y, int flags);
+    bool OnFocusChange(int state, void* window);
+};
+
+// @ 0x00983cc0
+bool WinSlider_s00983cc0::OnMouseDown(float x, float y, int unused, int button)
+{
+    if (button == 8) {
+        char component = PickComponent(x, y);
+        mSelected = component;
+        if (component != -1) {
+            mDragStart = mValue;
+            SliderMessage_s00983be0 message;
+            message.mType = 0x7a4489c;
+            message.mSenderId = mCommandId ? mCommandId : mId;
+            message.mFrom = mValue;
+            message.mTo = mValue;
+            EA::UTFWin::IWindow* window = this;
+            Notify((const EA::UTFWin::Message&)message);
+            if (mManager->GetCaptureTarget(1) != window) mManager->SetCaptureTarget(1, window);
+            switch (mSelected) {
+            case 2: {
+                WinSlider_s00983b80* slider = this;
+                slider->SetValue(ComputeValueAtCursor(x, y), 1);
+            }
+            }
+            Invalidate();
+        }
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00983dd0
+bool WinSlider_s00983cc0::OnMouseUp(float x, float y, int unused, int flags)
+{
+    if (!(flags & 8) && mSelected != 0xff) {
+        EA::UTFWin::IWindow* window = this;
+        if (mManager->GetCaptureTarget(1) == window) mManager->ReleaseCapture(1, window);
+        mSelected = 0xff;
+        mHighlighted = PickComponent(x, y);
+        Invalidate();
+        SliderMessage_s00983be0 message;
+        message.mType = 0x7a44749;
+        message.mSenderId = mCommandId ? mCommandId : mId;
+        message.mFrom = mDragStart;
+        message.mTo = mValue;
+        Notify((const EA::UTFWin::Message&)message);
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00983ea0
+bool WinSlider_s00983cc0::OnMouseMove(float x, float y, int flags)
+{
+    EA::UTFWin::IWindow* window = this;
+    if (mManager->GetCaptureTarget(1) == window) {
+        switch (mSelected) {
+        case 1: {
+            WinSlider_s00983b80* slider = this;
+            slider->SetValue(ComputeValueAtCursor(x, y), 1);
+            return true;
+        }
+        }
+    } else {
+        uint8_t component = PickComponent(x, y);
+        if (mHighlighted != component) {
+            mHighlighted = component;
+            Invalidate();
+        }
+    }
+    return true;
+}
+
+// @ 0x00983f50
+bool WinSlider_s00983cc0::OnFocusChange(int state, void* other)
+{
+    if (state == 1) {
+        EA::UTFWin::IWindow* window = this;
+        if (other != window && static_cast<signed char>(mHighlighted) != -1) {
+            mHighlighted = 0xff;
+            Invalidate();
+        }
+    }
+    return true;
+}
+
+// The ISliderDrawable subobject of SliderDrawable: its vptr, then the three component images.
+struct SliderDrawableImages_s00984040 {
+    void* vt;
+    EA::UTFWin::Image* mImages[3];
+    void SetComponentImage(uint32_t component, EA::UTFWin::Image* image);
+};
+
+// @ 0x00983ff0
+bool SliderDrawable::GetNaturalSize(float* out, int unused, int imageIndex)
+{
+    if (mImages[imageIndex - 1]) {
+        out[0] = (float)mImages[imageIndex - 1]->mWidth;
+        out[1] = (float)mImages[imageIndex - 1]->mHeight;
+        if (imageIndex == 1) out[0] = out[0] * 0.25f;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00984040
+void SliderDrawableImages_s00984040::SetComponentImage(uint32_t component, EA::UTFWin::Image* image)
+{
+    if (component < 3 && mImages[component] != image) {
+        if (image) image->AddRef();
+        if (mImages[component]) mImages[component]->Release();
+        mImages[component] = image;
     }
 }
 }}  // namespace EA::UTFWinControls

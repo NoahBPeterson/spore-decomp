@@ -10,7 +10,7 @@ struct ArenaTypeReg_s011f4e70 {
     unsigned int flags;     // +0x10
 };
 
-void* __cdecl ArenaTypeRegGetType(int type);   // 0x011e22c0
+namespace rw { namespace core { namespace arena { void* __cdecl ArenaTypeRegGetType(int type); } } }   // 0x011e22c0
 void* FUN_012057f0(void*);                     // 0x012057f0  arena refix callback
 
 namespace rw { namespace graphics {
@@ -23,7 +23,7 @@ public:
 // @ 0x011f4e70
 void __cdecl rw::graphics::IndexDescriptor::RegisterArenaReadCallbacks()
 {
-    ArenaTypeReg_s011f4e70* reg = (ArenaTypeReg_s011f4e70*)ArenaTypeRegGetType(0x20006);
+    ArenaTypeReg_s011f4e70* reg = (ArenaTypeReg_s011f4e70*)rw::core::arena::ArenaTypeRegGetType(0x20006);
     reg->fixup = (void*)&FUN_012057f0;
     reg->flags = 0;
 }

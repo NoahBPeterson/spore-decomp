@@ -12,8 +12,6 @@ typedef int intptr_t;
 extern void* CRYPTO_malloc(int n, const char* file, int line);
 extern void  CRYPTO_free(void* p);
 extern void  ERR_put_error(int lib, int func, int reason, const char* file, int line);
-extern void* PTR_FUN_0140a578[];
-extern void* FUN_0140a57c;
 extern int   ArenaSectionManifest_Types(void* manifest);   // 0x011e4600 (equiv t2)
 extern void* ArenaSectionManifest_ExternalArenas(void* manifest);
 extern void* rw_ArenaTypeRegistry_Find(void* reg, int type);
@@ -37,10 +35,6 @@ struct SubRefApi {
     void* FUN_011eb150();          // 0x011eb150
     void* FUN_011eb160();          // 0x011eb160
     void* FUN_011eb170();          // 0x011eb170
-};
-struct ArenaTypeRegistryApi {
-    void* FUN_011eb0a0(int type);  // 0x011eb0a0 ArenaTypeRegistry::Find
-    void* FUN_011eb110(int type);  // 0x011eb110 ArenaTypeRegistry::Add
 };
 
 // ---------------------------------------------------------------------------
@@ -107,19 +101,6 @@ void __cdecl crt_report_gsfailure_stub() { }
 // ---------------------------------------------------------------------------
 // RenderWare arena.
 // ---------------------------------------------------------------------------
-#include "align_info.h"
-
-// @ 0x011e23b0
-struct AlignInfo4 {
-    AlignInfo e[4];
-    void Advance4(const AlignInfo4* other);
-};
-void AlignInfo4::Advance4(const AlignInfo4* other)
-{
-    for (int i = 0; i < 4; ++i)
-        e[i].Append(other->e[i]);
-}
-
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -142,63 +123,6 @@ void rw_release_ref()
 {
     if (--g_16f2978 == 0)
         FUN_011eaad0();
-}
-
-struct ArenaManager { void** vftable; };
-// Virtual slot 1 of the manager: a thiscall that returns a pointer to the registry pointer.
-// A member-function pointer (not a __thiscall function-pointer cast) keeps the file
-// compilable by cl 13.10 as well as cl 15.00.
-struct ArenaManagerApi { void** GetRegistryData(); };
-typedef void** (ArenaManagerApi::*ArenaManagerGetFn)();
-// @ 0x011e22b0
-struct Manifest { void Slot4620(); };
-struct ArenaObj { char pad[0x34]; Manifest* manifest; };
-struct SelfArena { char pad[0x78]; ArenaObj* arena; };
-void __fastcall rw_arena_manifest_22b0(void* p)
-{
-    SelfArena* s = (SelfArena*)p;
-    s->arena->manifest->Slot4620();
-}
-
-// @ 0x011e22c0
-void* __cdecl rw_ArenaTypeRegGetType(int type)
-{
-    ArenaManager mgr;
-    mgr.vftable = PTR_FUN_0140a578;
-    void** data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
-    void* reg = *data;
-    void* r = ((ArenaTypeRegistryApi*)reg)->FUN_011eb0a0(type);
-    if (r == 0)
-        r = ((ArenaTypeRegistryApi*)reg)->FUN_011eb110(type);
-    return r;
-}
-
-struct ArenaTypeDtorEntry { int object; int pad[4]; int type; };      // 0x18 bytes
-struct ArenaTypeInfo { char pad[0x10]; void (*dtor)(int); };
-
-// @ 0x011e2330
-int __cdecl rw_Arena_DestructNext(void* arena)
-{
-    ArenaTypeDtorEntry* entry;
-    do
-    {
-        if (*(int*)((char*)arena + 0xa8) == 0)
-            return 0;
-        --*(int*)((char*)arena + 0xa8);
-        entry = *(ArenaTypeDtorEntry**)(*(char**)((char*)arena + 0x78) + 0x30) + *(int*)((char*)arena + 0xa8);
-    } while (entry->type == 0);
-    const int type = entry->type;
-    void** data;
-    {
-        ArenaManager mgr;
-        mgr.vftable = PTR_FUN_0140a578;
-        data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
-        mgr.vftable = PTR_FUN_0140a578;
-    }
-    ArenaTypeInfo* info = (ArenaTypeInfo*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0(type);
-    if (info->dtor)
-        info->dtor(entry->object);
-    return 1;
 }
 
 struct UnfixContext {
@@ -275,9 +199,6 @@ struct ArenaSelf {
     uint32_t used;                                 // +0xc0
     uint32_t storedAlignment;                      // +0xc4
     void copy4(void* out);                         // 0x011e2240
-    void* idToObject(uint32_t id);                 // 0x011e2300
-    unsigned int grow(int n);                      // 0x011e2470
-    void alignTo(uint32_t a);                      // 0x011e24b0
 };
 
 // @ 0x011e2240
@@ -286,53 +207,6 @@ void ArenaSelf::copy4(void* out)
     int* d = (int*)out;
     int* s = (int*)((char*)this + 0x30);
     d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3];
-}
-
-// @ 0x011e2300
-void* ArenaSelf::idToObject(uint32_t id)
-{
-    ArenaManifestApi* m = (ArenaManifestApi*)*(void**)((char*)this + 0x34);
-    char* chunk = (char*)(*(void***)((char*)m->FUN_011e4610() + 8))[id >> 0x16];
-    return *(void**)(chunk + (id & 0x3fffff) * 0x18);
-}
-
-// @ 0x011e2470
-unsigned int ArenaSelf::grow(int n)
-{
-    char* arena = reinterpret_cast<char*>(this);
-    volatile unsigned int& offset = *reinterpret_cast<volatile unsigned int*>(arena + 0x7c);
-    volatile unsigned int& used = *reinterpret_cast<volatile unsigned int*>(arena + 0xc0);
-    unsigned int& storedAlignment = *reinterpret_cast<unsigned int*>(arena + 0xc4);
-    const unsigned int oldOffset = offset;
-    offset = oldOffset + n;
-    unsigned int alignment = storedAlignment;
-    const bool needsAlignment = alignment <= 1;
-    unsigned int length = used;
-    used = length;
-    if (needsAlignment)
-        alignment = 1;
-    length += n;
-    storedAlignment = alignment;
-    used = length;
-    return length;
-}
-
-static inline uint32_t AlignUp(uint32_t v, uint32_t a)
-{
-    if (a > 1) {
-        uint32_t mask = a - 1;
-        v = (v + mask) & ~mask;
-    }
-    return v;
-}
-
-// @ 0x011e24b0
-void ArenaSelf::alignTo(uint32_t a)
-{
-    offset = AlignUp(offset, a);
-    used = AlignUp(used, a);
-    uint32_t cur = storedAlignment;
-    storedAlignment = cur > a ? cur : a;
 }
 
 // --- equivalence checker address annotations

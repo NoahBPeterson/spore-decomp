@@ -268,114 +268,13 @@ class IWinSlider { public:
     float rect[3][4];                   // +0x1c (0x228)
     SliderData* win() { return (SliderData*)((char*)this - 0x20c); }
     SliderIWin* iwin() { return (SliderIWin*)((char*)this - 0x208); }
-    void SetMaximumValue(int v, int notify);        // 00983C90
 };
 
 class WinSlider : public SliderData, public IWinSlider { public:
-    void SetHighlighted(uint8_t v) {
-        if (hi != v) {
-            hi = v;
-            Invalidate();
-        }
-    }
-    bool OnMouseDown(float x, float y, int a3, int button);     // 00983CC0
-    bool OnMouseUp(float x, float y, int a3, int flags);        // 00983DD0
-    bool OnMouseMove(float x, float y, int flags);              // 00983EA0
-    bool OnFocusChange(int state, void* w);                     // 00983F50
     virtual int PickComponent(float x, float y);                // 00984410
     void Refresh();                                             // 009844C0
     virtual int ComputeValueAtCursor(float x, float y);         // 00984880
 };
-
-// @ 0x983c90
-void IWinSlider::SetMaximumValue(int v, int notify) {
-    if (maxV != v) {
-        int c = cur;
-        maxV = v;
-        SetValue(c, notify);
-        dirty = 1;
-    }
-}
-
-// @ 0x983cc0
-bool WinSlider::OnMouseDown(float x, float y, int a3, int button) {
-    if (button == 8) {
-        char c = PickComponent(x, y);
-        sel = c;
-        if (c != -1) {
-            dragStart = cur;
-            SliderMsg m;
-            m.type = 0x7a4489c;
-            m.src = id1 ? id1 : id0;
-            m.from = cur;
-            m.to = cur;
-            SliderIWin* iw = (SliderIWin*)((char*)this + 4);
-            SendMessage(&m);
-            if (mgr->GetCapture(1) != iw) mgr->SetCapture(1, iw);
-            switch (sel) {
-            case 2: {
-                IWinSlider* s = this;
-                s->SetValue(ComputeValueAtCursor(x, y), 1);
-            }
-            }
-            Invalidate();
-        }
-        return true;
-    }
-    return false;
-}
-
-// @ 0x983dd0
-bool WinSlider::OnMouseUp(float x, float y, int a3, int flags) {
-    if (!(flags & 8) && sel != 0xff) {
-        SliderIWin* iw = (SliderIWin*)((char*)this + 4);
-        if (mgr->GetCapture(1) == iw) mgr->ReleaseCapture(1, iw);
-        sel = 0xff;
-        hi = PickComponent(x, y);
-        Invalidate();
-        SliderMsg m;
-        m.type = 0x7a44749;
-        m.src = id1 ? id1 : id0;
-        m.from = dragStart;
-        m.to = cur;
-        SendMessage(&m);
-        return true;
-    }
-    return false;
-}
-
-// @ 0x983ea0
-bool WinSlider::OnMouseMove(float x, float y, int flags) {
-    SliderIWin* iw = this;
-    if (mgr->GetCapture(1) == iw) {
-        switch (sel) {
-        case 1: {
-            IWinSlider* s = this;
-            s->SetValue(ComputeValueAtCursor(x, y), 1);
-            return true;
-        }
-        }
-    } else {
-        uint8_t h = PickComponent(x, y);
-        if (hi != h) {
-            hi = h;
-            Invalidate();
-        }
-    }
-    return true;
-}
-
-// @ 0x983f50
-bool WinSlider::OnFocusChange(int state, void* w) {
-    if (state == 1) {
-        SliderIWin* iw = this;
-        if (w != iw && static_cast<signed char>(hi) != -1) {
-            hi = 0xff;
-            Invalidate();
-        }
-    }
-    return true;
-}
 
 // ---------------------------------------------------------------- SliderDrawable
 struct Image {
@@ -384,39 +283,6 @@ struct Image {
     uint32_t pad[6];
     int w, h;                           // +0x1c, +0x20
 };
-
-class ISliderDrawable { public:
-    void* vt;
-    Image* img[3];
-    void SetComponentImage(uint32_t idx, Image* p);     // 00984040
-};
-
-class SliderDrawable { public:
-    void* vt;
-    uint32_t p04[3];
-    Image* img[3];                      // +0x10
-    bool GetNaturalSize(float* out, int unused, int idx);   // 00983FF0
-};
-
-// @ 0x983ff0
-bool SliderDrawable::GetNaturalSize(float* out, int unused, int idx) {
-    if (img[idx]) {
-        out[0] = (float)img[idx]->w;
-        out[1] = (float)img[idx]->h;
-        if (idx == 1) out[0] = out[0] * 0.25f;
-        return true;
-    }
-    return false;
-}
-
-// @ 0x984040
-void ISliderDrawable::SetComponentImage(uint32_t idx, Image* p) {
-    if (idx < 3 && img[idx] != p) {
-        if (p) p->AddRef();
-        if (img[idx]) img[idx]->Release();
-        img[idx] = p;
-    }
-}
 
 template <class T> inline const T& smin(const T& a, const T& b) { return (b < a) ? b : a; }
 

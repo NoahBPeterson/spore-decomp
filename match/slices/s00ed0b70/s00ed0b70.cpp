@@ -2,14 +2,6 @@
 // Module flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_14897d0[];
-extern "C" char g_1489948[];
-extern "C" char g_1489960[];
-extern "C" char g_14899e0[];
-extern "C" char g_14899f0[];
-extern "C" char g_1489a0c[];
-extern "C" char g_1489a3c[];
-extern "C" char g_1489a50[];
 extern "C" void FUN_00ed1cf0();
 extern "C" char g_13fcab8[];
 
@@ -41,7 +33,6 @@ void  __cdecl FUN_00edf830(void*, float, int, int, void*, void*);   // 0x00edf83
 void  __cdecl FUN_00eeea50(void*, void*);               // 0x00eeea50
 void* __cdecl FUN_0067dcc0(void);                       // 0x0067dcc0
 void  __cdecl EA_RemoveHandler(int, int, int, int, int);    // 0x00571db0
-void* __stdcall FUN_00ece3f0(int);                      // 0x00ece3f0
 void  __fastcall FUN_00ece300(char*);                   // 0x00ece300
 void* __stdcall FUN_00401020(void*);                    // 0x00401020
 void  __fastcall FUN_005f0ca0(void*);                   // 0x005f0ca0
@@ -51,7 +42,6 @@ void  __cdecl EA_Free(void*);                           // 0x00f47380
 void  __cdecl FUN_00805fe0(float*, int);                // 0x00805fe0
 int   __cdecl FUN_005f3060(void);                       // 0x005f3060
 int   __cdecl FUN_00efc9c0(void);                       // 0x00efc9c0
-void  __fastcall FUN_00ecf150(void*);                   // 0x00ecf150
 
 // Callees that pop their own stack arguments are reached through a one-method struct so the
 // receiving object travels in ecx.
@@ -157,22 +147,6 @@ unsigned ObjC60::f(unsigned a, int* b)
     return a & 0xffffff00u;
 }
 
-// ---------------------------------------------------------------- 0x00ed0cc0
-void* __stdcall FUN_00ed0cc0(char flag)
-{
-    if (flag != 0)
-        return g_15ac028;
-    return (void*)FUN_00ece3f0(0);
-}
-
-// ---------------------------------------------------------------- 0x00ed12d0
-struct Obj12D0 { void f(int); };
-void Obj12D0::f(int a)
-{
-    if (a == -2)
-        ((FV_v)(*(void***)this)[0x14 / 4])(this);
-}
-
 // ---------------------------------------------------------------- 0x00ed1350
 void FUN_00ed1350(int* p, int arg)
 {
@@ -187,24 +161,6 @@ void FUN_00ed1350(int* p, int arg)
 unsigned char FUN_00ed1500(void)
 {
     return *(unsigned char*)(*(int*)(*(int*)((char*)g_16c7aa4 + 0x74) + 0x10) + 0x14c);
-}
-
-// ---------------------------------------------------------------- 0x00ed1250
-void* __fastcall FUN_00ed1250(void* self)
-{
-    char* p = (char*)self;
-    FUN_00ecf150(self);
-    *(void**)p = (void*)g_1489a50;
-    *(void**)(p + 8) = (void*)g_1489a3c;
-    *(void**)(p + 0x24) = (void*)g_1489a0c;
-    *(void**)(p + 0x30) = (void*)g_14899f0;
-    *(void**)(p + 0x34) = (void*)g_14899e0;
-    *(void**)(p + 0x44) = (void*)g_14897d0;
-    *(void**)(p + 0x6c) = (void*)g_1489960;
-    *(void**)(p + 0x70) = (void*)g_1489948;
-    *(int*)(p + 0x10) = (int)0xfffffffe;
-    *(int*)(p + 0x14) = (int)0xe34e8a60;
-    return self;
 }
 
 // ---------------------------------------------------------------- 0x00ed14c0

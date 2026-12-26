@@ -1193,6 +1193,7 @@ struct Elem3_s760ea0 {
         : mpLayer(o.mpLayer), mLayerNumber(o.mLayerNumber), mLayerFlags(o.mLayerFlags) {}
     Elem3_s760ea0& operator=(const Elem3_s760ea0& o);   // 0x00760b50
 };
+// @ 0x00760b50
 __declspec(noinline) Elem3_s760ea0& Elem3_s760ea0::operator=(const Elem3_s760ea0& o)
 {
     mpLayer = o.mpLayer;
@@ -1291,6 +1292,39 @@ struct Item8 { int a, b; };
 struct Vec8 { Item8* begin; Item8* end; };
 struct Rec8c { int count; int* data; unsigned short field8; unsigned short stride; int field0c; int count2; char pad[0x8c - 0x14]; };
 struct Mgr8c { char pad[0x1c]; Rec8c* begin; Rec8c* end; };
+
+// @ 0x00760ac0
+// Unnamed: clears the viewer passed by reference with mask 7 (colour, depth and stencil).
+void __stdcall FUN_00760ac0(void*, void*, SP::cViewer** ppViewer, void*)
+{
+    (*ppViewer)->Clear(7);
+}
+
+// @ 0x00760ad0
+// Runs every job of a render list.
+struct RenderJob_s00760ad0 {
+    virtual void j0();
+    virtual void j1();
+    virtual void j2();
+    virtual void Run(void* p2, void* p1, void* a2, void* a3);
+};
+struct JobEntry_s00760ad0 { RenderJob_s00760ad0* mpJob; void* mp1; void* mp2; };
+struct JobList_s00760ad0 {
+    char pad[0xc];
+    JobEntry_s00760ad0* mpBegin;       // +0xc
+    JobEntry_s00760ad0* mpEnd;         // +0x10
+    void Dispatch(void* a0, void* a1, void* a2, void* a3);
+};
+void JobList_s00760ad0::Dispatch(void* a0, void* a1, void* a2, void* a3)
+{
+    JobEntry_s00760ad0* it = mpBegin;
+    if (it != mpEnd) {
+        do {
+            it->mpJob->Run(it->mp2, it->mp1, a2, a3);
+            it++;
+        } while (it != mpEnd);
+    }
+}
 
 // @ 0x00760ba0
 RefTriple_s760ba0* copy_triples(RefTriple_s760ba0* first, RefTriple_s760ba0* last, RefTriple_s760ba0* dest)

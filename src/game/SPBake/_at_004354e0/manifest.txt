@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_004354e0.cpp  ?ScalarDelete@Block_s004354e0@@QAEPAU1@I@Z 004354e0    /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004354e0.cpp  ?CastInterface@Base1_s004359b0@@QAEPAXI@Z 004359b0    /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004354e0.cpp  ?SetFlag@cSPEditorBlock@SP@@QAEXW4eBlockFlags@12@_N@Z 00435a10    /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004354e0.cpp  ?FUN_00435b60@CritItem@@QAEHI@Z 00435b60    /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004354e0.cpp  ?sub_435be0@cSPEditorBlock_s004a_b690@SP@@QAEXPAVcSPEditorModel_s004a_b690@2@@Z 00435be0    /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004354e0.cpp  ?GetScaleF@cSPEditorBlock_s004a_0b70@@QAEMXZ 00435c00    /Od /Ob1 /MD /Gy /TP /Isrc/game/include

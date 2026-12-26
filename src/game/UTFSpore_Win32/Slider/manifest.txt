@@ -7,3 +7,10 @@
 ../src/game/UTFSpore_Win32/Slider.cpp  ?SetDrawable@WinSlider_s00983b80@UTFWinControls@EA@@UAEXPAVISliderDrawable@23@@Z  00983ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Slider.cpp  ?SetValue@WinSlider_s00983b80@UTFWinControls@EA@@UAEXH_N@Z  00983be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Slider.cpp  ?SetMinimumValue@WinSlider_s00983b80@UTFWinControls@EA@@UAEXH_N@Z  00983c60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?SetMaximumValue@WinSlider_s00983b80@UTFWinControls@EA@@UAEXH_N@Z  00983c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?OnMouseDown@WinSlider_s00983cc0@UTFWinControls@EA@@QAE_NMMHH@Z  00983cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?OnMouseUp@WinSlider_s00983cc0@UTFWinControls@EA@@QAE_NMMHH@Z  00983dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?OnMouseMove@WinSlider_s00983cc0@UTFWinControls@EA@@QAE_NMMH@Z  00983ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?OnFocusChange@WinSlider_s00983cc0@UTFWinControls@EA@@QAE_NHPAX@Z  00983f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?GetNaturalSize@SliderDrawable@UTFWinControls@EA@@QAE_NPAMHH@Z  00983ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?SetComponentImage@SliderDrawableImages_s00984040@UTFWinControls@EA@@QAEXIPAVImage@UTFWin@3@@Z  00984040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

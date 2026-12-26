@@ -2536,6 +2536,7 @@ void TerrainSampler::ProjectPlanes(PlaneList* in, Plane* out)
 }
 
 // @ 0x00b50de0
+// @ 0x00b50e30  (scalar deleting destructor, emitted with the vtable this constructor references)
 HkOwner::HkOwner()
 { a.p = 0; b.p = 0; }
 

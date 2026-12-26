@@ -1,11 +1,4 @@
 # source  symbol  original VA  [flags override]
 slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ebfdc0@@YAHH@Z  00ebfdc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ebfe00@@YAMHHHI@Z  00ebfe00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ebfe60@@YAMH@Z  00ebfe60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ebfe90@@YAMH@Z  00ebfe90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ec03c0@@YAHH@Z  00ec03c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ebfec0@@YAHH@Z  00ebfec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ebfd50@@YAHHH@Z  00ebfd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ec0270@@YAMPAH0@Z  00ec0270  /O2 /MD /Gy /EHsc /TP /fp:fast
-slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ebfc20@@YAXXZ  00ebfc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ebfad0@@YAXXZ  00ebfad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

@@ -202,7 +202,29 @@ static __forceinline bool ReadUint64Val(EA::IO::IStream* io, void* v, int endian
 struct CString;
 extern "C" bool ReadCStringIO(void* io, CString* str);                                 // 0x00693c70
 static __forceinline bool ReadString8IO(EA::IO::IStream* io, void* v) { return ReadCStringIO(io, (CString*)v); }
+struct WString {  // defined in SPEngine/SPGraphicsModelUtilities.cpp
+  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
+  WString& append(unsigned int n, unsigned short c);  // 0x0042d2e0
+};
 extern "C" bool ReadString16IO(EA::IO::IStream* io, void* v);                         // 0x00693890
+// @ 0x00693890
+extern "C" bool ReadString16IO(EA::IO::IStream* io, void* v)
+{
+  WString* str = (WString*)v;
+  if (str->mpBegin != str->mpEnd) {
+    *str->mpBegin = 0;
+    str->mpEnd = str->mpBegin;
+  }
+  int n;
+  if (!EA::IO::ReadInt32(io, &n, 1, 0))
+    return false;
+  if (n != 0) {
+    str->append(n, 0);
+    wchar_t* begin = str->mpBegin;
+    return EA::IO::ReadUint16(io, (unsigned short*)begin, n, 1);
+  }
+  return true;
+}
 
 struct Big2 {
   u32 f0;

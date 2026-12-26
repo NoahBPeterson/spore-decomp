@@ -101,42 +101,6 @@ cLayerInfo* LayerVector::insert(cLayerInfo* position, const cLayerInfo& value)
     return mpBegin + idx;
 }
 
-// --------------------------------------------------------------------- 0x760ac0
-struct AcInner {
-    void AcMethod(int v);              // thiscall, @ 0x7c3c50
-};
-
-void __stdcall sub_760ac0(void* a, void* b, AcInner** c, void* d)
-{
-    (*c)->AcMethod(7);
-}
-
-// --------------------------------------------------------------- render list 0x760ad0
-struct IJob {
-    virtual void j0();
-    virtual void j1();
-    virtual void j2();
-    virtual void Run(void* p2, void* p1, void* a2, void* a3);
-};
-struct JobEntry { IJob* p0; void* p1; void* p2; };
-struct JobList {
-    char pad[0xc];
-    JobEntry* mpBegin;                 // +0xc
-    JobEntry* mpEnd;                   // +0x10
-    void Dispatch(void* a0, void* a1, void* a2, void* a3);   // @ 0x760ad0
-};
-
-void JobList::Dispatch(void* a0, void* a1, void* a2, void* a3)
-{
-    JobEntry* it = mpBegin;
-    if (it != mpEnd) {
-        do {
-            it->p0->Run(it->p2, it->p1, a2, a3);
-            it++;
-        } while (it != mpEnd);
-    }
-}
-
 // ------------------------------------------------------------- ref triple (0x760b50)
 struct RefObj {
     virtual void AddRef();             // +0x0
@@ -146,22 +110,8 @@ struct RefTriple {
     RefObj* p;                         // +0x0
     int     a;                         // +0x4
     int     b;                         // +0x8
-    RefTriple* operator=(const RefTriple& o);   // @ 0x760b50
+    RefTriple* operator=(const RefTriple& o);   // 0x760b50
 };
-
-RefTriple* RefTriple::operator=(const RefTriple& o)
-{
-    RefObj* old = p;
-    RefObj* src = o.p;
-    if (src != old) {
-        if (src) src->AddRef();
-        p = src;
-        if (old) old->Release();
-    }
-    a = o.a;
-    b = o.b;
-    return this;
-}
 
 // @ 0x760ba0
 RefTriple* copy_triples(RefTriple* first, RefTriple* last, RefTriple* dest)

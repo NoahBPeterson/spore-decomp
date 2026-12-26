@@ -1,4 +1,4 @@
 # partial: slices/s00e53c70/s00e53c70.cpp
-# Slice is complete: 1 byte-exact function (00e54880, manifest.txt) and 4
-# complete-but-not-exact functions (00e540b0, 00e548d0, 00e549b0, 00e54ab0 in
-# nonmatching.txt). No genuinely incomplete functions remain.
+# Slice is complete: 4
+# complete functions (00e548d0, 00e549b0, 00e54ab0 and 00e54270, see
+# the row files). No genuinely incomplete functions remain.

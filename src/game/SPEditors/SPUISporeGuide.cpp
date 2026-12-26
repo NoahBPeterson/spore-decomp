@@ -805,7 +805,7 @@ public:
         int n = (int)((char*)mpCapacity - (char*)mpBegin);
         if (((n & ~1) > 2) && mpBegin && (mpBegin != mAlloc.mpBegin)) operator delete[](mpBegin);
     }
-    void assign(const T* first, const T* last);
+    __forceinline void assign(const T* first, const T* last) { ((::Str16*)this)->f((wchar_t const*)first, (wchar_t const*)last); }   // 0x00672750
     fixed_string& operator=(const fixed_string& x) {
         if (this != &x) {
             if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; }
@@ -814,12 +814,6 @@ public:
         return *this;
     }
 };
-template <class T, int N, bool B>
-__declspec(noinline) void fixed_string<T, N, B>::assign(const T* first, const T* last)
-{
-    (void)first; (void)last; if (mpBegin) *mpBegin = 0;
-}
-
 template <int B, class Tag> struct copy_impl {
     template <class II, class OI> static OI do_copy(II first, II last, OI result) {
         for (; first != last; ++first, ++result) *result = *first;
@@ -933,8 +927,9 @@ public:
     }
     void DoDestroyValues(T* first, T* last);
 };
-template <class T, class A> void vector<T, A>::DoDestroyValues(T* first, T* last) {
-    for (; first < last; ++first) first->~T();
+// The two destroy loops are out of line in retail (0x00672d30, 0x00672d70), defined below.
+template <class T, class A> __forceinline void vector<T, A>::DoDestroyValues(T* first, T* last) {
+    DestroyValuesOf(this, first, last);
 }
 template <class T, int N, bool B> class fixed_vector : public vector<T, fixed_vector_allocator_s0067_3870<sizeof(T), N, 4, 0, B> > {
 public:
@@ -965,11 +960,83 @@ public:
     fixed_string<wchar_t, 32, true>                                 mValue;    // +0x58
     fixed_vector<cAction, 8, true>                                  mActions;  // +0xac
     fixed_vector<fixed_string<wchar_t, 32, true>, 8, true>          mStrings;  // +0x384
+    __forceinline cVar() {}
+    __forceinline ~cVar() {}
     cVar(const cVar& x);
     cVar& operator=(const cVar& x);
 };
 
+__forceinline void DestroyValuesOf(void* self, cVar::cAction* first, cVar::cAction* last) {
+    ((::cActionVector_s0067_3570*)self)->DoDestroyValues((::cAction_s0067_3570*)first, (::cAction_s0067_3570*)last);
+}
+__forceinline void DestroyValuesOf(void* self, fixed_string<wchar_t, 32, true>* first, fixed_string<wchar_t, 32, true>* last) {
+    ((::DetokStringVector_s0067_31e0*)self)->DoDestroyValues((::DetokString_s0067_31e0*)first, (::DetokString_s0067_31e0*)last);
+}
+
 } // namespace detok_s0067_3870
+
+// @ 0x00672bd0
+extern "C" __declspec(noinline) detok_s0067_3870::cVar::cAction* FUN_00672bd0(detok_s0067_3870::cVar::cAction* first,
+    detok_s0067_3870::cVar::cAction* last, detok_s0067_3870::cVar::cAction* result)
+{
+    while (last != first) {
+        --last;
+        --result;
+        *result = *last;
+    }
+    return result;
+}
+
+// @ 0x00672c90
+extern "C" __declspec(noinline) void* __cdecl FUN_00672c90(void* first, void* last, void* dest)
+{
+    typedef detok_s0067_3870::cVar::cAction Action;
+    Action*& it = (Action*&)first;
+    Action*& result = (Action*&)dest;
+    for (; it != (Action*)last; ++it, ++result)
+        *result = *it;
+    return result;
+}
+
+// @ 0x00672d30
+__declspec(noinline) void cActionVector_s0067_3570::DoDestroyValues(cAction_s0067_3570* first, cAction_s0067_3570* last)
+{
+    detok_s0067_3870::cVar::cAction* it = (detok_s0067_3870::cVar::cAction*)first;
+    for (; it < (detok_s0067_3870::cVar::cAction*)last; ++it)
+        it->~cAction();
+}
+
+// @ 0x00672d70
+__declspec(noinline) void DetokStringVector_s0067_31e0::DoDestroyValues(DetokString_s0067_31e0* first, DetokString_s0067_31e0* last)
+{
+    typedef detok_s0067_3870::fixed_string<wchar_t, 32, true> String;
+    String* it = (String*)first;
+    for (; it < (String*)last; ++it)
+        it->~String();
+}
+
+// @ 0x00672e10
+extern "C" __declspec(noinline) detok_s0067_3870::cVar::cAction* FUN_00672e10(detok_s0067_3870::cVar::cAction* first,
+    detok_s0067_3870::cVar::cAction* last, detok_s0067_3870::cVar::cAction* dest)
+{
+    for (; first != last; ++first, ++dest)
+        first->~cAction();
+    return dest;
+}
+
+// cVar's default constructor and destructor, under the names TVar's users call.
+// @ 0x006732e0
+__declspec(noinline) TVar* TVar::Init()
+{
+    ((detok_s0067_3870::cVar*)this)->detok_s0067_3870::cVar::cVar();
+    return this;
+}
+
+// @ 0x00673360
+__declspec(noinline) void TVar::Destroy()
+{
+    ((detok_s0067_3870::cVar*)this)->detok_s0067_3870::cVar::~cVar();
+}
 
 // @ 0x00673870
 __declspec(noinline) detok_s0067_3870::cVar::cVar(const cVar& x)

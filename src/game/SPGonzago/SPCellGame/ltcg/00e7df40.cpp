@@ -5,3 +5,4 @@
 // Callees in the same source file that have the standard calling convention in the original.
 #pragma comment(linker, "/EXPORT:?FUN_00e59200@@YAXH@Z")
 #pragma comment(linker, "/EXPORT:?FUN_00e780a0@@YAXHEMH@Z")
+#pragma comment(linker, "/EXPORT:?FUN_00e56f20@@YADH@Z")

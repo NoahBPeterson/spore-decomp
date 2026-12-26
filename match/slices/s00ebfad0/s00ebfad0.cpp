@@ -74,11 +74,8 @@ struct CSPCreatureBase {
 #define EXT(p)      (*(ExtApi*)(p))
 #define CREATURE(p) (*(CSPCreatureBase*)(p))
 
-extern "C" void  FUN_00f47380(void* p);               // operator delete
 extern "C" void* FUN_00f473a0(int n, const char* tag, int a, int b, const char* f, int d);
 extern "C" int   FUN_00a68fb0(int o, int n);          // RandomUint32Uniform
-struct VecBool;                                        // eastl vector<bool> (3 ptrs)
-extern "C" int   FUN_011e0744(void* a, void* b, int c); // eastl DoInsertValue
 extern "C" int   FUN_00b3d300(void);                  // SP::NounManager
 extern "C" int   FUN_00f5f5b0(int o, int a, void* b);  // eastl vector copy
 extern "C" void  FUN_00f5ee00(void* p);                // eastl free
@@ -87,139 +84,9 @@ static int g_pSimSingleton;                            // 0x0168d824
 static int g_SimSingletonCtor(int p) { return EXT(p).iG(); }
 
 // Real .rdata / .data constants (addresses in comments).
-static float* const g_pZero   = (float*)g_1485378;
 static float* const g_p3      = (float*)g_13eb95c;
 static float* const g_pBig    = (float*)g_1488900;
 static float* const g_pDist2  = (float*)0x01486110;
-
-// ---------------------------------------------------------------------------
-// 0x00ebfad0 — two-phase teardown of every cSPUILayout in the UI hash at
-// 0x016c744c.  The first pass flushes each layout's element vector through the
-// eastl vector<bool> insert helper, the second runs FUN_00ebf480 over it.
-// ---------------------------------------------------------------------------
-static __forceinline unsigned* U32UninitCopy(unsigned* first, unsigned* last, unsigned* dest)
-{
-    return (unsigned*)FUN_011e0744(dest, first, (int)((char*)last - (char*)first)) + (last - first);
-}
-// eastl::vector<uint32_t> as the layout keeps it at +0x14
-struct U32Vec {
-    unsigned* mpBegin;
-    unsigned* mpEnd;
-    unsigned* mpCapacity;
-    unsigned  mAllocator[2];
-    __forceinline U32Vec(const U32Vec& x)
-    {
-        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        mpBegin = n ? (unsigned*)FUN_00f473a0(n * sizeof(unsigned), "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        mpCapacity = mpBegin + n;
-        mpEnd = U32UninitCopy(x.mpBegin, x.mpEnd, mpBegin);
-    }
-    ~U32Vec()
-    {
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            FUN_00f47380(mpBegin);
-    }
-    void swap(U32Vec& x) throw();   // 0x00ebf480
-    __forceinline unsigned* erase(unsigned* first, unsigned* last)
-    {
-        FUN_011e0744(first, last, (int)((char*)mpEnd - (char*)last));
-        mpEnd -= (last - first);
-        return first;
-    }
-    void clear() { erase(mpBegin, mpEnd); }
-    void resize(unsigned n) { erase(mpBegin + n, mpEnd); }
-    __forceinline void set_capacity(unsigned n)
-    {
-        if (n < (unsigned)(mpEnd - mpBegin))
-            resize(n);
-        U32Vec temp(*this);
-        swap(temp);
-    }
-};
-struct LayoutElemV {
-    char   pad00[0x14];
-    U32Vec mIds;   // +0x14 (0x14 bytes: three pointers and an 8-byte allocator)
-    int    sub;    // +0x28 cSPUILayout*
-};
-
-extern "C" void* DAT_016c744c;   // 0x016c744c, the UI layout hash
-
-// The pool of UI layouts; its elements are walked with an integer cursor.
-class cObjectPool {
-public:
-    ~cObjectPool();                  // 0x00c2e4e0 (empty)
-    int   GetFirstCursor() const;    // 0x00e31100 (returns 0)
-    void* Next(int* cursor);         // 0x00b72230
-    void  Destroy();                 // 0x00b720e0
-    static void operator delete(void* p) { FUN_00f47380(p); }
-};
-struct IRefCountedLayout {
-    virtual void v00();
-    virtual void v04();
-    virtual void Release();          // +0x08
-    void Shutdown(bool immediate);   // 0x00811ad0
-};
-// @ 0x00ebfad0
-void FUN_00ebfad0(void)
-{
-    int cursor = ((cObjectPool*)DAT_016c744c)->GetFirstCursor();
-    for (LayoutElemV* e = (LayoutElemV*)((cObjectPool*)DAT_016c744c)->Next(&cursor); e != 0;
-         e = (LayoutElemV*)((cObjectPool*)DAT_016c744c)->Next(&cursor)) {
-        e->mIds.set_capacity(0);
-        ((IRefCountedLayout*)e->sub)->Shutdown(true);
-        if (IRefCountedLayout* const layout = (IRefCountedLayout*)e->sub) {
-            e->sub = 0;
-            layout->Release();
-        }
-    }
-    ((cObjectPool*)DAT_016c744c)->Destroy();
-    delete (cObjectPool*)DAT_016c744c;
-}
-
-// @ 0x00ebfc20
-void FUN_00ebfc20(void)
-{
-    int key = EXT((int)DAT_016c744c).iA();
-    for (LayoutElemV* e = (LayoutElemV*)EXT((int)DAT_016c744c).iI(&key); e != 0;
-         e = (LayoutElemV*)EXT((int)DAT_016c744c).iI(&key)) {
-        EXT(e->sub).c3(0);
-        e->mIds.clear();
-        e->mIds.set_capacity(0);
-    }
-}
-
-// @ 0x00ebfd50 — map a creature-info string id to its locale-specific replacement.
-extern "C" int g_1488908[133][3];
-int FUN_00ebfd50(int obj, int def)
-{
-    int sel;
-    int idx;
-
-    sel = 0;
-    if (EXT(obj).c0() != 0) {
-        sel = 2;
-    } else {
-        int a = *(int*)(obj + 0xb4c);
-        uint32 flags = *(uint32*)(a + 0x5fc);
-        uint32 s = flags >> 9;
-        bool hasBit = (s & 1) != 0;
-        if (hasBit)
-            sel = 1;
-    }
-    if (sel == 0)
-        return def;
-
-    for (idx = 0; idx < 133; idx++) {
-        if (g_1488908[idx][0] == def) {
-            int v = g_1488908[idx][sel];
-            if (v != 0)
-                return v;
-            return def;
-        }
-    }
-    return def;
-}
 
 // @ 0x00ebfdc0
 int FUN_00ebfdc0(int obj)
@@ -232,74 +99,6 @@ int FUN_00ebfdc0(int obj)
     case 5:  return 0x7c7b779;
     default: return 0x7c7bb42;
     }
-}
-
-// @ 0x00ebfe00
-float FUN_00ebfe00(int obj, int a, int b, uint32 flags)
-{
-    if (EXT(obj).i1() == 1) {
-        if ((flags & 0x50000000u) != 0)
-            return 1.0f;
-    } else {
-        int avatar = EXT(FUN_00b3d300()).iD();
-        int x = (*(int (__thiscall**)(int))((*(int*)obj) + 0x4c))(obj);
-        int y = (*(int (__thiscall**)(int))((*(int*)avatar) + 0x4c))(avatar);
-        if (x == y && (flags & 0x80000000u) == 0)
-            return 1.0f;
-    }
-    return 0.0f;
-}
-
-// @ 0x00ebfe60
-float FUN_00ebfe60(int o)
-{
-    if (*(float*)(o + 0x1660) > *g_pZero &&
-        *(int*)(o + 0x1664) != 5 &&
-        *(char*)(o + 0x166c) != 0)
-        return 1.0f;
-    else
-        return 0.0f;
-}
-
-// @ 0x00ebfe90
-float FUN_00ebfe90(int o)
-{
-    if (*(float*)(o + 0x1660) > *g_pZero &&
-        *(int*)(o + 0x1664) != 5 &&
-        *(char*)(o + 0x166c) == 0)
-        return 1.0f;
-    else
-        return 0.0f;
-}
-
-extern "C" int g_1488f44[];   // 3 ints per level
-struct ICreature_ebfec0 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
-    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
-    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
-    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
-    virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
-    virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
-    virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
-    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
-    virtual void v34(); virtual void v35();
-    virtual int  Get_d8();   // +0xd8
-};
-// @ 0x00ebfec0
-int FUN_00ebfec0(int o)
-{
-    int k;
-    if (EXT(o).c0() != 0)
-        k = 0;
-    else
-        k = (((ICreature_ebfec0*)o)->Get_d8() != 0) + 1;
-    return g_1488f44[k + *(int*)(o + 0x1668) * 3];
-    return 1;
 }
 
 // @ 0x00ec0270 — |b.pos - a.pos| minus the two objects' radii.
