@@ -9379,32 +9379,38 @@ extern "C" {
     __forceinline void FUN_00eee760(const void* key, void* vec) { ::FUN_00eee760((void*)key, (::ListRange*)vec); }
 }
 
-template<class T> struct ARC {                    // EA::AutoRefCount with floor-at-zero release
-    T* p;
-    ~ARC() {
-        if (p) {
-            volatile long* rc = (volatile long*)((char*)p + 8);
-            _InterlockedExchangeAdd(rc, -1);
-            long n = _InterlockedExchangeAdd(rc, 0);
-            if (n < 1) _InterlockedExchangeAdd(rc, 1);
-            else       _InterlockedExchangeAdd(rc, 0);
-        }
+struct cRC8 {                                  // counted from several threads at once
+    uint32_t pad[2];
+    volatile long mnRefCount;                  // +0x08
+    void Release()
+    {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1)
+            _InterlockedIncrement(&mnRefCount);
+        else
+            _InterlockedExchangeAdd(&mnRefCount, 0);
     }
 };
-struct cRC8 { uint32_t pad[2]; };
-struct cRCDeleting { virtual void Destroy(int del); uint32_t refCount; };
+template<class T> struct ARC {                 // EA::AutoRefCount
+    T* p;
+    ~ARC() { if (p) p->Release(); }
+};
+struct cRCDeleting {
+    virtual ~cRCDeleting();
+    volatile int refCount;
+    int Release()
+    {
+        const int n = --refCount;
+        if (n == 0) {
+            refCount = 1;
+            delete this;
+        }
+        return n;
+    }
+};
 struct RCPtr {
     cRCDeleting* p;
-    ~RCPtr() {
-        if (p) {
-            int n = p->refCount - 1;
-            p->refCount = n;
-            if (n == 0) {
-                p->refCount = 1;
-                p->Destroy(1);
-            }
-        }
-    }
+    ~RCPtr() { if (p) p->Release(); }
 };
 struct MsgSub {
     uint32_t id, a, b, c, d;
