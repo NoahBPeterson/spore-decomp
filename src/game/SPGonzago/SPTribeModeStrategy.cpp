@@ -570,7 +570,7 @@ namespace SP { float GetPropertyFloat(const cPropertyList* props, unsigned int h
 void* FUN_0059aed0(float* out, const void* a, const void* b); // 0x0059aed0
 struct SimSingleton { void* Init(); };                  // 0x00cc5a70 ctor helper (returns this)
 struct C20Obj { void clear(); };                       // 0x007b1950 ?clear@C20
-struct cTribeDisplayStrategy { void Deactivate(); };   // 0x00ccd050
+struct cTribeDisplayStrategy { void Deactivate(); void SetCreaturePosseIcon(void* citizen, int tool); };   // 0x00ccd050, 0x00cca880
 struct Obj1c8 { void Method(); };                       // 0x00bc21c0
 class cUIHints;
 cUIHints* FUN_0067cac0(void);                        // 0x0067cac0  returns the UI hints manager singleton
@@ -9411,7 +9411,6 @@ struct C_00c21bf0 { void FUN_00c21bf0(unsigned int, unsigned int); };
 struct C_00c22820 { int FUN_00c22820() { return ((SP::cSPCreatureCitizen*)this)->GetFavoredGrasperlikeAppendage(); } };
 struct C_00c22dc0 { int FUN_00c22dc0() { return ((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); } };
 struct C_00c99550 { void FUN_00c99550(float); };
-struct C_00cca880 { void SetCreaturePosseIcon(unsigned int, unsigned int); };
 struct C_00ccef10 { int FUN_00ccef10(unsigned int); };
 struct C_00cd43e0 { int FUN_00cd43e0(unsigned int); };
 struct C_00e3e350 { __forceinline void FUN_00e3e350(unsigned int on, unsigned int key, unsigned int flag) { ((cBigEditorObject_s00e3_dca0*)this)->Activate((char)on, (const void*)key, (char)flag); } };
@@ -9622,7 +9621,7 @@ int __fastcall FUN_00cdcb10(char* self, int edx_unused)
             t1163 = (int)(t1138);
             t1164 = (int)((C_00c22dc0*)(t1163))->FUN_00c22dc0();
             t1167 = (int)(t1162);
-            ((C_00cca880*)(t1167))->SetCreaturePosseIcon((unsigned int)(t1138), (unsigned int)(t1164));
+            ((::cTribeDisplayStrategy*)(t1167))->SetCreaturePosseIcon((void*)(t1138), (int)(t1164));
             t1171 = (int)(*(int*)((char*)(t1138) + 2888));
             t1172 = (int)((C_00bca0c0*)(t1171))->FUN_00bca0c0((unsigned int)((int)5), (unsigned int)((int)0), (unsigned int)(t1138), (unsigned int)((int)0));
             if (t1172 != (int)(-1)) {
