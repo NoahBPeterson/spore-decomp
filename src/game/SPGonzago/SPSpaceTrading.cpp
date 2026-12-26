@@ -4368,14 +4368,14 @@ bool cSPSpaceTrading_s0103_dee0::ConsiderSellingTool(int iObjectID, ToolInfo* pI
     if (pInfo == mpSelectedToolInfo) {
         int iType = 0;
         GetPropertyAsKeyInstance(pProp, 0x6009608, &iType);
-        if ((iType == (int)0x9ab762c0 && (SpaceGameGet_s0103_dee0()->mFlags & 4) != 0) ||
-            (iType == (int)0x5ec025c8 && (SpaceGameGet_s0103_dee0()->mFlags & 2) != 0)) {
-            fPriceFactor = FUN_01005c60(2);
+        if ((iType == (int)0x9ab762c0 && (SpaceGameGet_s0103_dee0()->mFlags & (1 << SP::cSPSimulatorSpaceGame::kTraitGentleGeneralist)) != 0) ||
+            (iType == (int)0x5ec025c8 && (SpaceGameGet_s0103_dee0()->mFlags & (1 << SP::cSPSimulatorSpaceGame::kTraitSocialSuave)) != 0)) {
+            fPriceFactor = FUN_01005c60(SP::cSPSimulatorSpaceGame::kTraitGentleGeneralist);
         } else {
-            if (iType == (int)0xa4c2f6bd && FUN_00c322c0(6))
-                fPriceFactor = FUN_01005c60(2);
-            if (iType == (int)0x90348c2e && FUN_00c322c0(8))
-                fPriceFactor = FUN_01005c60(2);
+            if (iType == (int)0xa4c2f6bd && FUN_00c322c0(SP::cSPSimulatorSpaceGame::kTraitArmsDealer))
+                fPriceFactor = FUN_01005c60(SP::cSPSimulatorSpaceGame::kTraitGentleGeneralist);
+            if (iType == (int)0x90348c2e && FUN_00c322c0(SP::cSPSimulatorSpaceGame::kTraitColonyCraze))
+                fPriceFactor = FUN_01005c60(SP::cSPSimulatorSpaceGame::kTraitGentleGeneralist);
         }
     }
 
