@@ -36,6 +36,7 @@ struct HoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
     void FUN_006bfda0(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bfda0
 };
 struct PFHoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
+    PFHoleTable* FUN_006bf5a0();  // 0x006bf5a0
     void FUN_006bef70(unsigned int, unsigned int);  // 0x006bef70
 };
 
@@ -84,6 +85,7 @@ struct AutoLock {
 
 namespace mig_00928b00 {
 struct BigFile {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    int FUN_00929220(const wchar_t* name);  // 0x00929220
     void FUN_00928f80(const wchar_t* name);
     void FUN_00929450();
 }; }
@@ -1283,7 +1285,7 @@ struct WString16Ctor {
 
 struct FileStreamV2Ctor {
     char mData[0x434];
-    FileStreamV2Ctor(const void* params); // 0x00929220
+    FileStreamV2Ctor(const wchar_t* path) { reinterpret_cast<mig_00928b00::BigFile*>(this)->FUN_00929220(path); }
     ~FileStreamV2Ctor();                   // 0x00929450
     void AddRef();                         // 0x00928e10
 };
@@ -1291,7 +1293,7 @@ struct FileStreamV2Ctor {
 struct PFHoleTableV2Ctor {
     int mField0;
     char mStorage[0x24];
-    PFHoleTableV2Ctor();  // 0x006bf5a0
+    PFHoleTableV2Ctor() { reinterpret_cast<PFHoleTable*>(this)->FUN_006bf5a0(); }
     ~PFHoleTableV2Ctor(); // 0x006bef60
 };
 
