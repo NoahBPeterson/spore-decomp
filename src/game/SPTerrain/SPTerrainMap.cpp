@@ -2274,10 +2274,10 @@ bool cTerrainSphereProbe::ClosestPoint(const ProbeVector3* pPoint, ProbeVector3*
 bool cTerrainSphereProbe::FarthestPoint(const ProbeVector3* pPoint, ProbeVector3* outPos, ProbeVector3* outDir,
                                         rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, const cProbeBlock* pBlock, int)
 {
+    const rw::math::fpu::Matrix33Template<float, 0>& m = pBlock->mTransform.mRotation;
     const EA::Swarm::cTransform* xf = &pBlock->mTransform;
     ProbeVector3 p = *pPoint;
     if (xf->mFlags & 2) {
-        const rw::math::fpu::Matrix33Template<float, 0>& m = xf->mRotation;
         ProbeVector3 r;
         float px = p.x, py = p.y, pz = p.z;
         float sx = m.zAxis.x * pz;
