@@ -29,7 +29,7 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?SpatialEntryResetRange@@YGXPAUcSpatialEntry@@0@Z  00b006f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Enable@cFruitOps1@@QAEXPAX@Z  00b019d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Disable@cFruitOps2@@QAEXPAX@Z  00b01a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanet.cpp  @FUN_00b02350@16  00b02350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SetEntry@GridEntryOps@@QAEXHPAX@Z  00b02350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Apply@TreeApplyOps@@QAEXPAXII@Z  00b023d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Wrap@WrapperOps@@QAEPAXPAIPAX@Z  00b02480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b02520@@YAXPAX@Z  00b02520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -220,3 +220,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c71570@cPlanet_s00c8_30f0@@QAEPAXXZ  00c71570  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c71680@cPlanet_s00c8_30f0@@QAEXXZ  00c71680  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b02830@@YAXPAPAXPAXHH1PAM@Z  00b02830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?PlaceTree@TreePlacer@@QAE_NPAUWorldTree@@PAUTreeSpecies@@ABUcSPTransform@@_N3PAIPAX@Z  00b07560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
