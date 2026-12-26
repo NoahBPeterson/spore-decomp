@@ -109,39 +109,6 @@ inline void* operator new(size_t, void* p) { return p; }
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 009512C0
 namespace EA {
 namespace UTFWinControls {
-extern void* vtbl_Resource_Async[];
-}
-}
-namespace EA {
-namespace UTFWinControls {
-extern void* vtbl_SliderDrawable[];         // 0x01444c90
-}
-}
-namespace EA {
-namespace UTFWinControls {
-extern void* vtbl_SliderDrawable_1[];       // 0x01444c78
-}
-}
-namespace EA {
-namespace UTFWinControls {
-extern void* vtbl_SliderDrawable_3[];       // 0x01444c60
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct ObjHead { void* vt; };
-}
-}
-namespace EA {
-namespace UTFWinControls {
-struct AsyncBase {
-    void* vt4; int f8; void* vtc;
-    AsyncBase() { vt4 = vtbl_Resource_Async; f8 = 0; vtc = vtbl_Resource_Async; }
-};
-}
-}
-namespace EA {
-namespace UTFWinControls {
 class SliderDrawable_s0098_5ad0;
 }
 }

@@ -1115,13 +1115,11 @@ struct TooltipLayoutRef {
     cSPUILayout_s00e3_6150* operator->() const { return mpObject; }
     __forceinline TooltipLayoutRef(cSPUILayout_s00e3_6150* p) : mpObject(p) { if (mpObject) mpObject->Release1(); }
 };
-struct TooltipInterface { virtual void Slot0(); };
 struct TooltipRefCount {
     virtual void AddRef() = 0;
     int mnRefCount;
     __forceinline TooltipRefCount() : mnRefCount(0) {}
 };
-struct TooltipRect { float l, t, r, b; __forceinline TooltipRect(float a, float c, float d, float e) : l(a), t(c), r(d), b(e) {} };
 class cSPUITooltipPanel : public IBase, public TooltipRefCount {
 public:
     cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayout, void* pRaster,
@@ -2463,9 +2461,6 @@ cSPUIRollovers::cSPUIRollovers()
     m22 = false;
 }
 
-static __forceinline void SetTooltipRect(UIRectangleF* r, float l, float t, float rr, float b) { r->l = l; r->t = t; r->r = rr; r->b = b; }
-static __forceinline UIRectangleF MakeTooltipRect(float l, float t, float rr, float b) { UIRectangleF r; r.l = l; r.t = t; r.r = rr; r.b = b; return r; }
-static __forceinline void* GetTooltipLayoutWindow(cSPUILayout_s00e3_6150* p) { return p->GetWindow(); }
 // @ 0x00e36150
 cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayout, void* pRaster, void* pOwner)
     : m_pLayout10(pLayout), m_pRaster14(pRaster), m_pOwner18(pOwner)
