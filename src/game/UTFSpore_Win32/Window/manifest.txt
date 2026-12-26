@@ -63,3 +63,4 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?AddProc@WindowLayout@@UAEXPAVIWinProc@UTFWin@EA@@@Z  00961fc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?IsPointInWindow@WindowLayout@@UAE_NU?$Point2DT@M@EA@@@Z  00960fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?DoMessage@WindowLayout@@UAE_NABVMessage@UTFWin@EA@@@Z  00960410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?Reset@ChildCacheTable@@QAEXXZ  00962950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

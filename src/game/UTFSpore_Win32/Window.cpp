@@ -2645,23 +2645,33 @@ void S9628f0::f(void* win)
   obj->Release();
 }
 
+// The empty hash map as its constructor builds it (Reset constructs a fresh one in place).
+struct CachePolicy_s00962950 {
+  float load, growth; unsigned int next;
+  CachePolicy_s00962950() : load(1.0f), growth(2.0f), next(0) {}
+};
+struct CacheAllocator_s00962950 {
+  EA::Allocator::ICoreAllocator* p; unsigned int flags;
+  CacheAllocator_s00962950(EA::Allocator::ICoreAllocator* a) : p(a), flags(0) {}
+};
+struct EmptyCache_s00962950 {
+  unsigned int functors; ChildCacheNode** buckets; unsigned int bucketCount, elementCount;
+  CachePolicy_s00962950 policy; CacheAllocator_s00962950 allocator;
+  __forceinline void reset() { bucketCount = 1; buckets = EmptyBuckets<ChildCacheNode>(); elementCount = 0; policy.next = 0; }
+  __forceinline EmptyCache_s00962950(EA::Allocator::ICoreAllocator* a) : bucketCount(0), elementCount(0), policy(), allocator(a) { reset(); }
+};
+
 // @ 0x00962950
 void ChildCacheTable::Reset()
 {
   ChildCacheTable saved;
-  saved.CopyFrom(this);
+  ChildCacheTable& copy = *saved.CopyFrom(this);  // unused, but the compiled code depends on it
   FreeBuckets(mpBucketArray, mnBucketCount);
   mnElementCount = 0;
   if (mnBucketCount > 1)
     mpAllocator->Free(mpBucketArray, mnBucketCount * sizeof(ChildCacheNode*) + sizeof(ChildCacheNode*));
-  mpAllocator = GetDefaultAllocator_009512c0();
-  mfMaxLoadFactor = 1.0f;
-  mfGrowthFactor = 2.0f;
-  mAllocFlags = 0;
-  mnBucketCount = 1;
-  mpBucketArray = EmptyBuckets<ChildCacheNode>();
-  mnElementCount = 0;
-  mnNextResize = 0;
+  ((EmptyCache_s00962950*)this)->EmptyCache_s00962950::EmptyCache_s00962950(GetDefaultAllocator_009512c0());
+  saved.FreeBuckets(saved.mpBucketArray, saved.mnBucketCount);
   if (saved.mnBucketCount > 1)
     saved.mpAllocator->Free(saved.mpBucketArray, saved.mnBucketCount * sizeof(ChildCacheNode*) + sizeof(ChildCacheNode*));
 }
