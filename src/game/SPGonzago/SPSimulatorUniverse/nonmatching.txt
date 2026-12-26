@@ -9,3 +9,4 @@
 01011a40  0  other: restored from match/slices/s01011530/s01011530.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 01012030  0  other: restored from match/slices/s01011530/s01011530.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 01012f80  0  other: restored from match/slices/s01012f80/s01012f80.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+010137b0 79 regalloc: c2force-equivalent (two register directives, one issue-order line), 693 of 693 bytes. Left: retail keeps the time in ebx, the empire in ebp and its id in edi; ours has them in ebp, edi and ebx.
