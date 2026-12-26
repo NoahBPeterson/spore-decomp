@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 01031ef0  nonmatching  equiv UNSUPPORTED (0/400 valid, fault(read)=397, fake-arity=3; needs a live cLocomotiveObject + planet model, default inputs fault)  Closer version, lifted by a tool (96% of its instructions): match/slices/s01031ef0/s01031ef0.cpp
-010323d0  nonmatching  equiv WEAK (181 valid < 200, 11.5% coverage; entity/behaviour table + EA allocator not satisfyable with default inputs)  Closer version, lifted by a tool (99% of its instructions): match/slices/s010323d0/s010323d0.cpp
