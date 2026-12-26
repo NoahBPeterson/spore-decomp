@@ -37,3 +37,4 @@
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?sub_b210@cSpatialObject@Simulator@@QAEXPAX@Z  00c8b210  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?MakeView_92b50@cSpatialObjectView@Simulator@@QAEPAV12@PAX@Z  00e92b50  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?SetAnimationsRunning@cSpatialObjectView@Simulator@@QAEXHPAVKey@ResourceMan@EA@@@Z  00e93160  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?HasFlag@GameData@@QAE_NXZ  00c887e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
