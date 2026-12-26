@@ -201,6 +201,7 @@ struct WindowMgrIface {
     virtual void SendMsg(WindowIface* src, WindowIface* dst, const UTFWinMsg* msg, int flags); // 0x10
     VSLOT16 VSLOT1
     virtual void SetFocus(int context, WindowIface* window);                      // 0x58
+    virtual void ReleaseCapture(int context, WindowIface* window);                // 0x5c
 };
 
 // EA::UTFWinControls::IWinComboBox slots (unnamed in dev IWinComboBox.h).
@@ -2025,13 +2026,71 @@ void EA::UTFWinExtras::WinXHTML::GetFormControlValue(EA::XHTML::DOM::FormControl
     out.assign(pText, pText + (size_t)(pEnd - pText));
 }
 
+namespace EA { namespace XHTML { namespace DOM {
+struct Link {                                                                     // an anchor's address, and where to open it
+    const wchar_t* mpURL;
+    const wchar_t* mpTarget;
+};
+} } }
+extern "C" void* Fn8e3fa0(void** out, unsigned short* base, unsigned short* url) throw(...);   // 0x008e3fa0, EA::XHTML::DOM::ResolveRelativeURL
+struct FixedString96 {                                                            // eastl::fixed_string<wchar_t, 96>
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mOverflow;
+    wchar_t* mpPool;
+    wchar_t  mBuffer[96];
+    __forceinline FixedString96() : mpPool(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 96;
+        *mpBegin = 0;
+    }
+    ~FixedString96();                                                             // 0x0057cb80
+};
+
 // @ 0x009960b0
-bool EA::UTFWinExtras::WinXHTML::OnMouseUp(float x, float y, unsigned int button, unsigned int flags)
+// Lets go of a link: tells the parent windows which one was clicked, unless it is the second click of a double click.
+bool EA::UTFWinExtras::WinXHTML::OnMouseUp(float, float, unsigned int, unsigned int flags)
 {
-    (void)x;
-    (void)y;
-    (void)button;
-    (void)flags;
-    // incomplete
+    WinXHTMLRetail* state = RetailView(this);
+
+    if (!(flags & 8)) {                                                           // the left button is up
+        state->mpWinMgr->ReleaseCapture(1, this ? state->AsWindowIface() : 0);
+        if (state->mDragType == kDragTypeLink) {
+            EA::XHTML::DOM::Link* const link = state->mPage.mpActiveLink;
+            if (link) {
+                state->mPage.SetActiveLink(0, EA::XHTML::DOM::LinkState_Link);
+                state->mPage.Layout();
+                UpdateScrollbars();
+                state->AsWindowIface()->Invalidate();
+                if (!(state->mXHTMLFlags & 2) || static_cast<void*>(state->mpLastActivatedControl) != static_cast<void*>(link)
+                    || state->mAutoScrollTimer.GetElapsedTimeFloat() > 0.75f) {
+                    if (link->mpURL) {
+                        FixedString96 url;
+                        EA::XHTML::DOM::Link target;
+                        target.mpURL = link->mpURL;
+                        target.mpTarget = link->mpTarget;
+                        UTFWinMsg msg;
+                        msg.mType = 0x3326e8a;
+                        msg.mArg0 = state->AsWindowIface()->GetId();
+                        msg.mArg1 = 0;
+                        msg.mArg2 = 0;
+                        msg.mArg3Ptr = &target;
+                        EA::XHTML::DOM::Document* const document = state->mPage.mpDocument.get();
+                        if (document) {
+                            Fn8e3fa0((void**)&url, (unsigned short*)(document->mpBaseURI ? document->mpBaseURI : document->mpDocumentURI), (unsigned short*)target.mpURL);
+                            target.mpURL = url.mpBegin;
+                        }
+                        state->AsWindowIface()->Notify(&msg);
+                    }
+                }
+                state->mpLastActivatedControl = static_cast<DomFormControl*>(static_cast<void*>(link));
+                state->mAutoScrollTimer.Restart();
+            }
+        }
+        state->mDragType = kDragTypeNone;
+        return true;
+    }
     return false;
 }
