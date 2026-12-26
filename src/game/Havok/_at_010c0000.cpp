@@ -28,6 +28,7 @@ typedef unsigned int (__cdecl* ReadTicksLow)(void);
 #endif
 #include <string.h>
 #include <math.h>
+#include "hkFpuVector4.h"
 #include <new>
 #include <xmmintrin.h>
 #include "sse_helpers.h"
@@ -2162,74 +2163,64 @@ hkSphereShape_s010c3770::hkSphereShape_s010c3770(float radius) : hkShape_s010c37
 {
 }
 
+static __forceinline void setInterpolate4_s010c3880(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a, const hkVector4_s010c_3860& b, float t)
+{
+    const float s = 1.0f - t;
+    self.x = s * a.x + t * b.x;
+    self.y = s * a.y + t * b.y;
+    self.z = s * a.z + t * b.z;
+    self.w = s * a.w + t * b.w;
+}
+
 // @ 0x010c3880
+// Solves |from + t * dir| = radius for the smaller t. A start far away (more than ten radii) is first moved to the
+// point of the ray closest to the centre, so that the discriminant keeps its precision.
 hkBool_s010c_3860 hkSphereShape_s010c_3860::castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const
 {
     hkTimerCommand_s010c_3860(hkTtrcSphere);
 
-    const hkVector4_s010c_3860& from = input.m_from;
-    const hkVector4_s010c_3860& to   = input.m_to;
-
     const float radius2 = m_radius * m_radius;
-
-    const float dx = to.x - from.x;
-    const float dy = to.y - from.y;
-    const float dz = to.z - from.z;
-    const float dot = dz * from.z + (dy * from.y + dx * from.x);
-
-    if (dot < 0.0f)
+    hkVector4_s010c_3860 dir;
+    hkFpu::setSub4(dir, input.m_to, input.m_from);
+    float projected = hkFpu::dot3(dir, input.m_from);
+    float offset;                  // how far the start was moved, times length2
+    hkVector4_s010c_3860 start;
+    do
     {
-        const float len2 = dx * dx + (dy * dy + dz * dz);
-        float px, py, pz, vs, vo;
-        if (dot * dot <= (len2 * radius2) * 100.0f)
+        if (projected >= 0.0f) break;   // moving away from the sphere
+
+        const float length2 = hkFpu::dot3(dir, dir);
+        if (projected * projected > length2 * radius2 * 100.0f)
         {
-            px = from.x; py = from.y; pz = from.z;
-            vs = dot;
-            vo = 0.0f;
+            if (length2 < radius2) break;
+            offset = -projected;
+            const float t = offset / length2;
+            setInterpolate4_s010c3880(start, input.m_from, input.m_to, t);
+            projected = 0.0f;
         }
         else
         {
-            if (len2 < radius2)
-            {
-                hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
-                return false;
-            }
-            vs = 0.0f;
-            vo = -dot;
-            const float t = vo / len2;
-            const float s = 1.0f - t;
-            px = t * to.x + s * from.x;
-            py = s * from.y + t * to.y;
-            pz = s * from.z + t * to.z;
+            offset = 0.0f;
+            hkFpu::copy4(start, input.m_from);
         }
-        const float c = (vs * vs) - ((px * px + (py * py + pz * pz)) - radius2) * len2;
-        if (c < 0.0f)
-        {
-            hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
-            return false;
-        }
-        float hit = (-vs - sqrtf(c)) + vo;
-        if (!(len2 * output.m_hitFraction < hit) || !(hit >= 0.0f))
-        {
-            hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
-            return false;
-        }
-        hit = hit / len2;
-        output.m_hitFraction = hit;
-        const float s = 1.0f - hit;
-        output.m_normal.x = s * from.x + hit * to.x;
-        output.m_normal.y = s * from.y + hit * to.y;
-        output.m_normal.z = s * from.z + hit * to.z;
-        output.m_normal.w = s * from.w + hit * to.w;
-        const float invR = 1.0f / m_radius;
+
+        const float discriminant = projected * projected - (hkFpu::dot3(start, start) - radius2) * length2;
+        if (discriminant <= 0.0f) break;
+
+        float distance = -projected - (float)sqrt(discriminant);
+        distance += offset;
+        if (length2 * output.m_hitFraction <= distance) break;
+        if (distance < 0.0f) break;
+
+        const float hitFraction = distance / length2;
+        output.m_hitFraction = hitFraction;
+        setInterpolate4_s010c3880(output.m_normal, input.m_from, input.m_to, hitFraction);
+        const float inverseRadius = 1.0f / m_radius;
         output.m_shapeKey = 0xffffffff;
-        output.m_normal.x = invR * output.m_normal.x;
-        output.m_normal.y = invR * output.m_normal.y;
-        output.m_normal.z = invR * output.m_normal.z;
-        output.m_normal.w = invR * output.m_normal.w;
+        hkFpu::mul4(output.m_normal, inverseRadius);
         hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
         return true;
-    }
+    } while (0);
 
     hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
     return false;

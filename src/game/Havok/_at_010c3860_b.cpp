@@ -122,4 +122,3 @@ class hkCdBody
 extern const float hkRayEpsilon;                     // 0x01485378
 extern const float hkOne;                            
 
-// @ 0x010c4140  
