@@ -850,6 +850,8 @@ extern "C" __declspec(dllimport) int __stdcall FreeLibrary(void*);           // 
 struct WideStr {                 // EA::string16-like object returned by 0x0092b1b0
     const wchar_t* mpBegin;
     const wchar_t* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    const wchar_t& operator[](unsigned int i) const { return mpBegin[i]; }
 };
 extern "C" __declspec(dllimport) HMODULE __stdcall LoadLibraryA(const char* name);          // kernel32
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(HMODULE module, const char* name);
@@ -871,7 +873,7 @@ typedef PluginFunctionTable* (__cdecl* PluginInitFn)(const char* initString, int
 struct PluginLoader : PluginFunctionTable {            // 0x007db0c0  (Loads a plugin DLL by name)
     HMODULE mModule;             // +0x2c
     bool Load(const char* name, char* afterSemi);
-    void Unload()
+    __forceinline void Unload()
     {
         if (mModule) {
             FreeLibrary(mModule);
@@ -881,9 +883,30 @@ struct PluginLoader : PluginFunctionTable {            // 0x007db0c0  (Loads a p
     }
 };
 inline const unsigned int& SmallerSize(const unsigned int& a, const unsigned int& b) { return b < a ? b : a; }
+struct PluginCommand {           // OpenAutomate's command record
+    int mType;
+    const char* mBenchmarkName;
+};
+// The 8-bit form of a wide argument; ConvertToString8 constructs it.
+struct NarrowName {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    unsigned int mAllocator;
+    NarrowName(const WideStr& s)
+    {
+        EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)this,
+                             (const eastl::basic_string<wchar_t, eastl::allocator>&)s);
+    }
+    ~NarrowName()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
 struct CommandRunner {
     char pad0[4];
-    int (__cdecl* mReadCmd)(int*);   // +0x4
+    int (__cdecl* mReadCmd)(PluginCommand*);   // +0x4
     char pad2[0x24];
     HMODULE mModule;                 // +0x2c
     bool Run(const char* args, char* flagOut);
@@ -1839,48 +1862,42 @@ bool CommandRunner::Run(const char* args, char* flagOut)
 {
     CommandLine79* cmdLine = (CommandLine79*)args;   // the parameter carries the process command line
     *flagOut = 0;
-    int idx = cmdLine->Find(L"-openautomate", 1, 0, 0, 0);
-    if (idx == -1)
-        return false;
-    if (idx + 1 >= ((S_008d3ac0*)cmdLine)->Count())
-        return false;
-    *flagOut = 1;
-    WideStr* ws = (WideStr*)cmdLine->GetArg(idx + 1);
-    const wchar_t* wp = ws->mpBegin;
-    unsigned int wcount = (unsigned int)(ws->mpEnd - wp) >> 1;
-    int semi = -1;
-    for (unsigned int k = 0; k < wcount; ++k) {
-        if (wp[k] == L';') { semi = (int)k; break; }
-    }
-    Str s;
-    EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)&s, *(const eastl::basic_string<wchar_t, eastl::allocator>*)ws);
-    char buf[1024];
-    strcpy(buf, s.mpBegin);
-    char* rest = buf + (int)(s.mpEnd - s.mpBegin);
-    if (semi >= 0) {
-        buf[semi] = 0;
-        rest = buf + semi + 1;
-    }
-    if (((PluginLoader*)this)->Load(buf, rest)) {
+    int index = cmdLine->Find(L"-openautomate", 1, 0, 0, 0);
+    if (index != -1 && index + 1 < ((S_008d3ac0*)cmdLine)->Count()) {
+        *flagOut = 1;
+        const WideStr* arg = (const WideStr*)cmdLine->GetArg(index + 1);
+        int separator = -1;
+        for (unsigned int i = 0, n = arg->size(); i < n; ++i) {
+            if ((*arg)[i] == L';') {
+                separator = (int)i;
+                break;
+            }
+        }
+        NarrowName name(*arg);
+        char plugin[1024];
+        strcpy(plugin, name.mpBegin);
+        char* options = plugin + (name.mpEnd - name.mpBegin);
+        if (separator >= 0) {
+            plugin[separator] = 0;
+            options = &plugin[separator + 1];
+        }
+        if (!((PluginLoader*)this)->Load(plugin, options))
+            return false;
         *flagOut = 0;
-        int c = 0;
-        for (;;) {
-            c = 0;
-            c = ((int (__cdecl*)(int*))*(void**)((char*)this + 4))(&c);
-            switch (c) {
+        PluginCommand command;
+        int type;
+        do {
+            type = command.mType = mReadCmd(&command);
+            switch (type) {
             case 0: *flagOut = 1; break;
+            case 1: break;
             case 2: ((AutomateRunner*)this)->ListCommands2(); break;
             case 3: ((AutomateRunner*)this)->ListCommands(); break;
             case 4: ((ManifestSource2*)this)->Load(); break;
             }
-            if (*flagOut) break;
-            if (c == 1) break;
-        }
-        if (mModule) {
-            FreeLibrary(mModule);
-            mModule = 0;
-            memset(this, 0, 0x2c);
-        }
+        } while (!*flagOut && type != 1);
+        if (*flagOut)
+            ((PluginLoader*)this)->Unload();
         return true;
     }
     return false;
