@@ -10,7 +10,7 @@ Byte-exact source can still read like the machine code it came from. More matchi
 fewer of these, so nothing fails on them (decision 2026-11-20; widened from byte offsets alone on 2026-11-28, after lifted code showed that source with
 few offsets can still be machine-shaped), but a pull request that lowers them counts as a
 cleanup: the "Require a new byte-exact function" step accepts it in place of a new match (every function that matched
-before must still match), and the site credits each function it lowers as "made readable".
+before must still match), and the site's Burndown page credits everything it removed.
 
 What counts, outside comments and string literals (each is one point):
   offsets  raw pointer arithmetic where the code should name a member: a pointer cast applied to `name + N`

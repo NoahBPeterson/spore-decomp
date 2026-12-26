@@ -230,8 +230,8 @@ pure regenerate after a generator fix gets a maintainer's `header-regenerated` l
   declarations of functions and globals the development build has as C++ (declare the real function from its header,
   or in its namespace and class). A new match matters more than these, so the check only warns when a function's count rises; run
   `python3 tools/ci/readability.py origin/main HEAD` to see them (`--count <file>` for one file). A pull request that
-  lowers the total and raises no function passes without a new match, as a cleanup, and the site credits each function
-  it lowers as "made readable". Byte-exact C++ lifted by a tool (`match/slices/*` files that say so in their first
+  lowers the total and raises no function passes without a new match, as a cleanup, and the site's
+  Burndown page credits everything it removed. Byte-exact C++ lifted by a tool (`match/slices/*` files that say so in their first
   line) is the main place to do this: give it the real class, members and names, or make the hand-written version of
   the same function match and delete the lifted file. For a cleanup
   the counter cannot see (a rename, a wrong type), say so in the description and a maintainer adds `cleanup-approved`.

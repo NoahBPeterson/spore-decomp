@@ -421,14 +421,35 @@ CSS = """.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px
 
 CREDIT_FROM = "2026-12-01"    # the leaderboard counts pull requests merged from this day on (UTC), not earlier ones
 GROUPS = (("types", ("copies", "copies_pdb", "address", "partial", "view_casts")),
-          ("readability", ("rd_offsets", "rd_casts", "rd_names", "rd_locals", "rd_caselits", "rd_protos", "rd_clinkage")),
+          ("casts", ("rd_casts",)),
+          ("pointer offsets", ("rd_offsets",)),
+          ("placeholder names", ("rd_names",)),
+          ("machine variable names", ("rd_locals",)),
+          ("other readability", ("rd_caselits", "rd_protos", "rd_clinkage")),
           ("placement", ("at_functions",)),
           ("migration", ("slice_functions",)),
           ("integration", ("int_flag_functions", "int_dup_symbols", "int_misnamed", "int_data")))
 
 
+READABLE = ("casts", "pointer offsets", "placeholder names", "machine variable names", "other readability")
+
+
+def pr_gains(before, after):
+    """what a merge lowered, one number for each of GROUPS, never below 0. The READABLE parts never add up to more than
+    the net total of all of them: an offset rewritten as a cast lowers one part and raises another, and earns nothing."""
+    net = {g: sum(before.get(k, 0) - after.get(k, 0) for k in keys) for g, keys in GROUPS}
+    gains = {g: max(0, n) for g, n in net.items()}
+    total, parts = max(0, sum(net[g] for g in READABLE)), sum(gains[g] for g in READABLE)
+    if parts > total:
+        order = sorted(READABLE, key=lambda g: gains[g])
+        for g in order[:-1]:
+            gains[g] = gains[g] * total // parts
+        gains[order[-1]] = total - sum(gains[g] for g in order[:-1])        # the largest part takes the rounding
+    return [gains[g] for g, _keys in GROUPS]
+
+
 def credits(bd, prs_path):
-    """{login: [pull requests that lowered a count, types, readability, placement]}: what each merged pull request
+    """{login: [pull requests that lowered a count, then one total for each of GROUPS]}: what each merged pull request
     lowered, its merge commit against the commit before it (the first parent). Each group's total counts only when it
     went down: new matches add code (and its stand-ins) too, and that is not held against anybody."""
     if not prs_path or not os.path.exists(prs_path):
@@ -456,7 +477,7 @@ def credits(bd, prs_path):
             if c not in bd.days:
                 bd.days[c] = bd.at(c)
         after, before = bd.days[oid], bd.days[parents[oid]]
-        gains = [max(0, sum(before.get(k, 0) - after.get(k, 0) for k in keys)) for _g, keys in GROUPS]
+        gains = pr_gains(before, after)
         if any(gains):
             w = who[BLD.author(p)]
             w[0] += 1
@@ -616,12 +637,14 @@ def body(fps, cache=None, prs_path=None, link=None):
         h.append(('<h2>Contributors</h2><p class="note">What each contributor\'s merged pull requests lowered: every '
                  'pull request merged since %s is measured against the commit before it, and a group counts only when '
                  'it went down. '
-                 'Ranked by the stand-in types removed, then the readability counts, the functions moved out of '
-                 'placeholder files, the functions migrated out of the slices, and the integration counts.</p><div class="panel scroll"><table><tr><th>contributor</th><th>pull requests</th>'
-                 '<th>types</th><th>readability</th><th>functions placed</th><th>functions migrated</th><th>integration</th></tr>') % since)
-        for k, (n, t, r, pl, mg, ig) in sorted(who.items(), key=lambda kv: (-kv[1][1], -kv[1][2], -kv[1][3], -kv[1][4], -kv[1][5], kv[0])):
-            h.append('<tr><td><a href="https://github.com/%s">%s</a></td><td>%d</td><td>%s</td><td>%s</td><td>%s</td>'
-                     '<td>%s</td><td>%s</td></tr>' % (BLD.E(k), BLD.E(k), n, fmt(t), fmt(r), fmt(pl), fmt(mg), fmt(ig)))
+                 '"Other readability" is numeric case labels, declarations without parameter types and '
+                 '<code>extern "C"</code> declarations of C++ functions. Ranked by the types and readability counts '
+                 'removed together.</p><div class="panel scroll"><table><tr><th>contributor</th><th>pull requests</th>'
+                 '<th>types</th><th>casts</th><th>pointer offsets</th><th>placeholder names</th><th>machine variable names</th>'
+                 '<th>other readability</th><th>functions placed</th><th>functions migrated</th><th>integration</th></tr>') % since)
+        for k, v in sorted(who.items(), key=lambda kv: (-sum(kv[1][1:7]), -sum(kv[1][7:]), kv[0])):
+            h.append('<tr><td><a href="https://github.com/%s">%s</a></td>%s</tr>' % (
+                BLD.E(k), BLD.E(k), "".join("<td>%s</td>" % fmt(x) for x in v)))
         h.append('</table></div>')
     h.append('<p class="note">How these are counted: <a href="https://github.com/NoahBPeterson/spore-decomp/blob/main/'
              'tools/site/burndown.py"><code>tools/site/burndown.py</code></a>.</p>')
