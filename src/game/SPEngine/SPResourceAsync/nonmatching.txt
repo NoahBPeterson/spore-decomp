@@ -1,3 +1,4 @@
 # complete behaviourally-equivalent source, not byte-exact (yet)
 006aee60 434  build memory stream for a finished async request: EH prologue + long vtable-slot sequence; equiv UNSUPPORTED (0/400 valid: fault(read)=307, fault(write)=92)
 006af080  0  other: restored from match/slices/s006ae940/s006ae940.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
+006af260 4 schedule: submits an async resource request as a job, complete; c2force-equivalent, recorded 2026-12-26 (one `order` directive, equivalent/006af260.c2force). Same size, frame, registers and instructions as retail; two reloads after the record's AddRef (the buffer pointer, then the record) come in the other order in the stock build. flags: /O2 /MD /Gy /EHsc /TP /GS-

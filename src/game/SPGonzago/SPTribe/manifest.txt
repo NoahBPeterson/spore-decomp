@@ -12,7 +12,7 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8e850@@YI_NPAUTribe@@@Z  00c8e850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8e870@@YI_NPAUTribe@@@Z  00c8e870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?F8e930@@YIHPAUTribe@@HPAH@Z  00c8e930  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?F8ea70@@YAPAXI@Z  00c8ea70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?TribeArchetypeData@@YAPAXI@Z  00c8ea70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Tribe_GetMaxPopulation@@YIHPAUTribe@@@Z  00c8eae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?F8eb50@@YI_NPAUTribe@@HPAUVec3@@@Z  00c8eb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?F8eb90@@YI_NPAUTribe@@@Z  00c8eb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

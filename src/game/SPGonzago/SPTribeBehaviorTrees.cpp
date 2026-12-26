@@ -8441,16 +8441,125 @@ f32 FUN_00da8580(Creature* p, i32, i32, i32, BehaviorStimuli* s, u8* out)
     return 0.0f;
 }
 
-// @ 0x00da8630
-void FUN_00da8630(int self)
-{
-    (void)self;
+// A tribe member's choice of what to walk towards: the nouns, the tribe and the stimuli as this decider calls them.
+namespace ApproachTarget {
+template <int N, class B> struct Slots : Slots<N - 1, B> { virtual void Slot(Slots<N, B>*); };
+template <class B> struct Slots<0, B> : B {};
+struct NoBase {};
+struct Body : Slots<11, NoBase> {                               // SP::cSpatialObject
+    virtual const cSPVector3& GetPosition();                    // +0x2c
+    char pad04[0x75 - 0x04];
+    bool mbInWorld;                                             // +0x75
+};
+struct Noun : Slots<3, NoBase> {                                // SP::cGameData
+    virtual void* Cast(uint32_t nTypeID);                       // +0x0c
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1C();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual bool IsDestroyed();                                 // +0x2c
+};
+struct Candidate : Slots<2, NoBase> {                              // SP::cCombatant
+    virtual Body* AsSpatialObject();                            // +0x08
+    virtual Noun* AsGameData();                                 // +0x0c
+};
+struct Tribe : Slots<24, NoBase> {
+    virtual float GetPriority();                                // +0x60
+};
+struct Brain {
+    char      pad00[8];
+    ::Stimuli mStimuli;                                         // +0x08
+};
+struct Creature {
+    char   pad000[0xc0];
+    Body   mBody;                                               // +0xc0
+    char   pad138[0xb4c - 0xc0 - sizeof(Body)];
+    Brain* mpBrain;                                             // +0xb4c
+    __forceinline Candidate* GetTarget() { return (Candidate*)((SP::cSPCreatureBase*)this)->GetTargetObject(); }
+    __forceinline Tribe* GetTribe() { return (Tribe*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }
+};
+struct Choice {                                                 // what the behavior remembers
+    char     pad00[8];
+    Noun*    mpTarget;                                          // +0x08
+    char     pad0c[0x18 - 0x0c];
+    uint32_t mRange;                                            // +0x18
+    int      mGait;                                             // +0x1c
+};
+struct Interest {
+    uint64_t mFlags;                                            // the stimulus
+    int      mGait;
+    uint32_t mRange;                                            // how close is close enough
+};
+struct Delta {
+    float x, y, z;
+    __forceinline Delta(const cSPVector3& a, const cSPVector3& b) : x(a.x - b.x), y(a.y - b.y), z(a.z - b.z) {}
+    __forceinline float LengthSquared() const { return x * x + y * y + z * z; }
+};
+__forceinline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }
 }
+struct C_00c0c1b0 { int Get(); };                               // 0x00c0c1b0, the gait of an order
 
-// @ 0x00da8a40
-void FUN_00da8a40(int self)
+// @ 0x00da8630
+float FUN_00da8630(ApproachTarget::Creature* self, int, int, int, behavior_stimuli* memory, bool* found)
 {
-    (void)self;
+    using namespace ApproachTarget;
+    Candidate* const target = self->GetTarget();
+    Noun* noun = 0;
+    Body* body = 0;
+    if (target && !target->AsGameData()->IsDestroyed() && target->AsSpatialObject()->mbInWorld) {
+        noun = target->AsGameData();
+        body = target->AsSpatialObject();
+    }
+    uint32_t range = 20;
+    int gait = ((C_00c0c1b0*)self)->Get();
+    if (!noun) {
+        void* stimulus = 0;
+        uint64_t flags = 0;
+        const Interest interests[8] = {
+            { 0x00008000, 1, 40 },
+            { 0x00000400, 1, 40 },
+            { 0x00200000, 1, SseRoundToInt(self->GetTribe()->GetPriority()) },
+            { 0x00000100, 3, 20 },
+            { 0x00010000, 2, 20 },
+            { 0x04000000, 1, 20 },
+            { 0x00080000, 3, 20 },
+            { 0x01000000, 3, SseRoundToInt(self->GetTribe()->GetPriority()) },
+        };
+        for (uint32_t i = 0; i < 8; ++i) {
+            if (stimulus)
+                break;
+            const Interest& interest = interests[i];
+            flags = interest.mFlags;
+            gait = interest.mGait;
+            range = interest.mRange;
+            stimulus = self->mpBrain->mStimuli.Find((uint32_t)flags, (uint32_t)(flags >> 32));
+        }
+        if (!stimulus)
+            return 0.0f;
+        noun = (Noun*)QueryStimulus((cStimulusContext*)stimulus, 0x17f243b);
+        body = noun ? (Body*)noun->Cast(0x1186577) : 0;
+        if (!noun || noun->IsDestroyed() || !body || !body->mbInWorld) {
+            self->mpBrain->mStimuli.ClearAll((uint32_t)flags, (uint32_t)(flags >> 32));
+            return 0.0f;
+        }
+    }
+    if (body) {
+        const float distance = Delta(body->GetPosition(), self->mBody.GetPosition()).LengthSquared();
+        const float reach = Larger((float)range, 50.0f);
+        if (distance > reach * reach) {
+            if (memory)
+                memory->GetAny();
+            ((Choice*)memory)->mpTarget = noun;
+            ((Choice*)memory)->mRange = range;
+            ((Choice*)memory)->mGait = gait;
+            *found = true;
+            return 1.0f;
+        }
+    }
+    return 0.0f;
 }
 
 // A tribe member's search for an outsider it can sense: the nouns and creatures as this decider calls them.
@@ -8497,6 +8606,81 @@ static inline float DistanceSquared(const cSPVector3& a, const cSPVector3& b)
 }
 }
 
+// A carnivorous tribe member's look for an animal to hunt.
+namespace HuntTarget {
+using SenseOutsider::Slots;
+using SenseOutsider::NoBase;
+struct Body : Slots<11, NoBase> {                               // SP::cSpatialObject
+    virtual const cSPVector3& GetPosition();                    // +0x2c
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3C();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual bool IsMoving();                                    // +0x48
+};
+struct Noun : Slots<8, NoBase> {
+    virtual uint32_t GetNounID();                               // +0x20
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual bool IsDestroyed();                                 // +0x2c
+    char  pad004[0x135 - 0x04];
+    bool  mbAdult;                                              // +0x135
+    char  pad136[0xb50 - 0x136];
+    int   mHunters;                                             // +0xb50
+    char  padb54[0xb5e - 0xb54];
+    bool  mbWild;                                               // +0xb5e
+    char  padb5f[0xb84 - 0xb5f];
+    float mFood;                                                // +0xb84
+};
+static __forceinline float DistanceSquared(const cSPVector3& a, const cSPVector3& b)
+{
+    const SenseOutsider::Delta d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return d.y * d.y + d.x * d.x + d.z * d.z;
+}
+}
+
+// @ 0x00da8a40
+float FUN_00da8a40(cSPCreatureCitizen* self, int, int, uint32_t flags, behavior_stimuli* memory, bool* found)
+{
+    HuntTarget::Body* const body = (HuntTarget::Body*)&self->mSubC0;
+    if (!body->IsMoving() && (flags & 0x300) != 0)
+        return 0.0f;
+    if (self->IsSomething()) {
+        const cSPVector3& position = body->GetPosition();
+        float nearest = g_f147c218;
+        HuntTarget::Noun* best = 0;
+        HuntTarget::Noun* second = 0;
+        SenseOutsider::NeighborList* const neighbors = (SenseOutsider::NeighborList*)((GObj*)body)->FUN_00c420d0();
+        for (SenseOutsider::FindSlots **it = neighbors->mpBegin, **end = neighbors->mpEnd; it != end; ++it) {
+            SenseOutsider::FindSlots* const neighbor = *it;
+            if (!neighbor)
+                continue;
+            HuntTarget::Noun* const animal = (HuntTarget::Noun*)neighbor->Cast(0x17f243b);
+            if (animal && animal->GetNounID() == 0x18eb45e && !animal->IsDestroyed() && animal->mbAdult && animal->mbWild && animal->mFood > 0.0f) {
+                const float distance = HuntTarget::DistanceSquared(position, ((SenseOutsider::Body*)neighbor)->GetPosition());
+                if (distance < nearest) {
+                    nearest = distance;
+                    second = best;
+                    if (animal->mHunters == 0)
+                        best = animal;
+                }
+            }
+        }
+        if (!best)
+            best = second;
+        if (best) {
+            if (memory)
+                memory->GetAny();
+            memory->mTarget = static_cast<Combatant*>(reinterpret_cast<StimulusCombatantCitizen*>(best));
+            *found = true;
+            return 1.0f;
+        }
+    }
+    return 0.0f;
+}
+
 // @ 0x00da8c40
 float FUN_00da8c40(SP::cSPCreatureBase* pActor)
 {
@@ -8533,10 +8717,46 @@ float FUN_00da8c40(SP::cSPCreatureBase* pActor)
     return 0.0f;
 }
 
-// @ 0x00da8e20
-void FUN_00da8e20(int self)
+template <class T> struct SpVector;
+namespace SP {
+class cPlanetModel_s00b8_15a0__match { public: cSPVector3* DirectionToSurfacePosition(cSPVector3* out, cSPVector3 const* dir) const; };   // 0x00b815a0
+}
+struct cTribe_s00c9_a080 {                                       // defined in SPGonzago/SPTribe.cpp
+    const SpVector<cSPVector3>& GetClosestForests();             // 0x00c97020
+    SP::cTribeTool* GetBackupTool(SP::eTribeToolType type) const;   // 0x00c96150
+};
+struct ForestList { const cSPVector3* mpBegin; const cSPVector3* mpEnd; };
+struct ForestGoal {                                              // what the behavior remembers
+    char       pad00[0x0c];
+    cSPVector3 mPosition;                                        // +0x0c
+    int        mGait;                                            // +0x18
+};
+
+static __forceinline float ForestDistanceSquared(const cSPVector3& a, const cSPVector3& b)
 {
-    (void)self;
+    const SenseOutsider::Delta d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return d.x * d.x + d.y * d.y + d.z * d.z;
+}
+
+// @ 0x00da8e20
+// Goes to the closest forest, or back to the hut when that is near.
+float FUN_00da8e20(cSPCreatureCitizen* self, int, int, int, behavior_stimuli* memory, bool* found)
+{
+    cTribe* const tribe = self->GetTribe();
+    const ForestList& forests = (const ForestList&)((cTribe_s00c9_a080*)tribe)->GetClosestForests();
+    if (forests.mpBegin != forests.mpEnd) {
+        cSPVector3 position;
+        ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&position, forests.mpBegin);
+        if (ForestDistanceSquared(((SenseOutsider::Body*)&self->mSubC0)->GetPosition(), position) < 900.0f)
+            position = ((SenseOutsider::Body*)&tribe->mCombat)->GetPosition();
+        if (memory)
+            memory->GetAny();
+        ((ForestGoal*)memory)->mPosition = position;
+        ((ForestGoal*)memory)->mGait = 2;
+        *found = true;
+        return 1.0f;
+    }
+    return 0.0f;
 }
 
 // @ 0x00da8960
@@ -8732,10 +8952,53 @@ float10 f00da9390(int self, int a2)
     return (float10)0;
 }
 
+void* TribeArchetypeData(unsigned int);                                      // 0x00c8ea70
+struct TribeMembers { cSPCreatureCitizen** mpBegin; cSPCreatureCitizen** mpEnd; };
+struct TribeRoles {                                              // a tribe's archetype
+    char  pad00[0x54];
+    float mShare[10];                                            // +0x54, how much of the tribe has each tool
+};
+
 // @ 0x00da94c0
-void f00da94c0(int self)
+// SP::NPC_PICK_ROLE_Decide: picks a tool that too few members of the tribe have.
+float FUN_00da94c0(cSPCreatureCitizen* self, int, int, uint32_t flags, behavior_stimuli* memory, bool* found)
 {
-    (void)self;
+    if ((flags & 0x21) == 0) {
+        cTribe* const tribe = self->GetTribe();
+        int counts[14];
+        memset(counts, 0, sizeof(counts));
+        const TribeMembers& members = *(*(const TribeMembers* (__thiscall**)(void*))(*(char**)tribe + 0x90))(tribe);
+        for (cSPCreatureCitizen **it = members.mpBegin, **end = members.mpEnd; it != end; ++it)
+            ++counts[(*it)->FUN_c22dc0()];
+        --counts[self->FUN_c22dc0()];
+        const uint32_t archetype = *(uint32_t*)((char*)tribe + 0x550);
+        ResAnim* tool = 0;
+        if (archetype) {
+            const TribeRoles* const roles = (const TribeRoles*)TribeArchetypeData(archetype);
+            const float scale = 1.0f / (float)(uint32_t)(members.mpEnd - members.mpBegin);
+            for (uint32_t i = 1; i <= 9; ++i) {
+                if (roles->mShare[i] > counts[i] * scale) {
+                    tool = (ResAnim*)tribe->GetToolOfType(i);
+                    if (tool)
+                        break;
+                    tool = (ResAnim*)((cTribe_s00c9_a080*)tribe)->GetBackupTool((SP::eTribeToolType)i);
+                    if (tool)
+                        break;
+                }
+            }
+            if (tool) {
+                const int kind = tool->v58();
+                if (kind == self->FUN_c22dc0())
+                    return 0.0f;
+                if (memory)
+                    memory->GetAny();
+                memory->mValue = tool;
+                *found = true;
+                return 1.0f;
+            }
+        }
+    }
+    return 0.0f;
 }
 
 struct TribeIntruder {                                       // SP::cSPCreatureCitizen as the intruder scan reads it
@@ -8924,11 +9187,8 @@ struct cWaterPoint_00da9ad0 {
 };
 extern float g_169f3b8[3];  // 0x0169f3b8
 struct cCreature_00da9ad0;
-struct cTribe_00da9ad0 {
-    bool AlwaysTrue();                                    // 0x00b1fbf0
-    __forceinline const cWaterPoint_00da9ad0* GetClosestWater() { return (const cWaterPoint_00da9ad0*)((SP::cTribe_s00c8_fbb0*)this)->GetClosestWater(); }  // 0x00c8fe20
-    __forceinline void* GetToolOfType(int type) { return ((::cTribe*)this)->GetToolOfType(type); }  // 0x00c8f6e0
-};
+struct TribeWaterCheck_00da9ad0 { bool AlwaysTrue(); };    // 0x00b1fbf0
+__forceinline const cWaterPoint_00da9ad0* GetClosestWater(cTribe* tribe) { return (const cWaterPoint_00da9ad0*)((SP::cTribe_s00c8_fbb0*)tribe)->GetClosestWater(); }  // 0x00c8fe20
 struct cLayoutTableManager_00da9ad0 {
     bool LookupB(cCreature_00da9ad0* p, int n, float* out);  // 0x00af0bd0
 };
@@ -8947,7 +9207,7 @@ struct cBehaviorTree_00da9ad0 {
 struct cCreature_00da9ad0 {
     char pad000[0xb4c];
     cBehaviorTree_00da9ad0* mpBTree;                      // +0xb4c
-    __forceinline cTribe_00da9ad0* GetTribe() { return (cTribe_00da9ad0*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
+    __forceinline cTribe* GetTribe() { return (cTribe*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
     __forceinline int GetSpecializedTool() { return (int)((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); }  // 0x00c22dc0
     __forceinline void FUN_00c24680(int a, int b, float c, void* d, int e, int f) { ((::CitizenCall*)this)->FUN_00c24680(a, b, c, (unsigned int)d, (void*)e, f); }  // 0x00c24680
 };
@@ -8957,7 +9217,7 @@ struct cToolSource_00da9ad0 {
     virtual void* v1c();
 };
 extern u32 DAT_0169ef30;          // 0x0169ef30
-__forceinline float FUN_00da83b0(cTribe_00da9ad0* tribe, void* a) { return TribeMemberStateFraction((Creature*)tribe, (int)a); }
+__forceinline float FUN_00da83b0(cTribe* tribe, void* a) { return TribeMemberStateFraction((Creature*)tribe, (int)a); }
 
 // @ 0x00da9ad0
 float __cdecl FUN_00da9ad0(cCreature_00da9ad0* p, u32, u32, u8 param_4)
@@ -8965,8 +9225,8 @@ float __cdecl FUN_00da9ad0(cCreature_00da9ad0* p, u32, u32, u8 param_4)
     if (SP::GetCurrentGameMode() == (SP::eGameMode)(u32)&g_01654c02) return 0.0f;
 
     float fStack = 0.0f;
-    cTribe_00da9ad0* tribe = p->GetTribe();
-    if (tribe->AlwaysTrue() && *tribe->GetClosestWater() != *(const cWaterPoint_00da9ad0*)g_169f3b8
+    cTribe* tribe = p->GetTribe();
+    if (((TribeWaterCheck_00da9ad0*)tribe)->AlwaysTrue() && *GetClosestWater(tribe) != *(const cWaterPoint_00da9ad0*)g_169f3b8
         && CreateLayoutManager()->LookupB((SP::cSPCreatureBase*)p, 5, &fStack)) {
         bool bTrigger = p->GetSpecializedTool() == 8;
         if (!bTrigger && (param_4 & 1) == 0)
