@@ -40,7 +40,7 @@ namespace s00f3cf10 {
 struct ResKey;
 struct cSec3 { void FUN_00f3d3e0(int a1, ResKey* key, int* out); void* FUN_00f3d780(int p); void FUN_00f3d900(); void FUN_00f3da90(char* p, void* q); };
 }
-namespace SP { struct cGameData_s00b1_81d0; }
+namespace SP { struct cGameData_s00b1_81d0 { unsigned int GetDefinition(); }; }
 namespace s00f3de30 {
 struct cTrack; struct cEntity_s00f3de30;
 struct cX { bool FUN_00f3e6d0(SP::cGameData_s00b1_81d0* obj, uint32_t* info, int idx, cTrack* ent); void* FUN_00f3e8a0(int key);
@@ -419,7 +419,11 @@ struct Entry38 {
     void*    arr70;
     void*    arr74;
     char     pad078[0x224 - 0x78];
-    uint32_t flags;
+    union {
+        uint32_t flags;
+        struct { uint32_t low : 2; uint32_t propagated : 1; };
+    };
+    __forceinline bool IsPropagated() const { return propagated != 0; }
     char     pad228[4];
     int      state;
     bool  m25ee0(); bool m25f20(); bool m25670(); bool m25680();
@@ -540,50 +544,6 @@ bool C::FUN_00f401a0()
     return b;
 }
 
-// @ 0x00f40240
-bool C::FUN_00f40240(Noun* n, uint32_t* pstart)
-{
-    Noun* ent = (Noun*)m3d780(n);
-    Noun* o = (Noun*)FUN_00b18e00(ent);
-    char buf[12];
-    m3ecb0(ent, n, buf);
-    uint8_t b;
-    if (o == 0)
-        b = 1;
-    else
-        b = (uint8_t)m3b9e0(n, o, 0);
-    if (b == 0)
-        n->flags |= 0x10;
-    else
-        n->flags &= ~0x10u;
-    b &= 1;
-    if (ent != 0) {
-        Noun* q = (Noun*)ent->m_b18530();
-        if (q != 0 && q->m25ed0() != 0) {
-            n->flags &= ~4u;
-            return 1;
-        }
-    }
-    Entry* e = (Entry*)world->v238.end;
-    Entry* end = (Entry*)*pstart;
-    while (e != end) {
-        if (((n->flags >> 2) & 1) == 0 || ((e->node.flags >> 2) & 1) == 0) {
-            if (m3f110(ent, buf, n, e, 0) == 0) {
-                b = 0;
-                n->flags |= 4;
-                e->node.flags |= 4;
-            }
-        }
-        for (;;) {
-            uint32_t f = e->hdr.b30;
-            e = (Entry*)((char*)e + 0x238);
-            if (f) break;
-            if (!e->hdr.b31) break;
-        }
-    }
-    return b;
-}
-
 struct EntryIterator {
     Entry* m_current;
     EntryIterator(Entry* current) : m_current(current) {}
@@ -606,6 +566,45 @@ struct EntryTable {
     Entry* end() const { return m_end; }
 };
 inline EntryTable& GetEntries(World* world) { return *(EntryTable*)&world->v238; }
+
+// @ 0x00f40240
+bool C::FUN_00f40240(Noun* n, uint32_t* pstart)
+{
+    SP::cGameData_s00b1_81d0* ent = As<SP::cGameData_s00b1_81d0>(
+        As<s00f3cf10::cSec3>(this)->FUN_00f3d780((int)n));
+    void* bounds = FUN_00b18e00(ent);
+    struct Icon { uint32_t image, frame; bool hidden; uint32_t actions; } icon;
+    icon.actions = 0;
+    As<s00f3de30::cX>(this)->FUN_00f3ecb0(As<s00f3de30::cEntity_s00f3de30>(n), ent, &icon.image);
+    uint8_t valid = bounds ? m3b9e0(n, bounds, 0) : 1;
+    _ReadWriteBarrier();
+    if (!valid)
+        n->flags |= 0x10;
+    else
+        n->flags &= ~0x10u;
+    bool result = true;
+    result &= valid;
+    if (ent != 0) {
+        DataObj* q = (DataObj*)ent->GetDefinition();
+        if (q != 0 && q->fn25ed0() != 0) {
+            n->flags &= ~4u;
+            return true;
+        }
+    }
+    EntryIterator it(*(Entry**)pstart);
+    for (Entry* const end = GetEntries(world).end(); end != it.m_current; it.Next()) {
+        Noun* const other = &it.m_current->node;
+        if (!n->IsPropagated() || !other->IsPropagated()) {
+            if (!As<s00f3ede0::Mgr>(this)->Evaluate(As<s00f3ede0::Subject>(bounds),
+                    As<s00f3ede0::Rule>(&icon), As<s00f3ede0::Context>(n), (int)other, 0)) {
+                result = false;
+                n->flags |= 4;
+                other->flags |= 4;
+            }
+        }
+    }
+    return result;
+}
 
 // @ 0x00f40370
 uint8_t C::FUN_00f40370()
