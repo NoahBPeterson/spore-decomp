@@ -27,6 +27,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include <math.h>
 #include "sse_helpers.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameDataListOf.h"
 #include "SP/cGameData.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTerrainEditor.h"
@@ -7429,10 +7430,190 @@ void CommodityNode::FUN_00bff290(int key)
     FUN_00bff220(&m230, &key);
 }
 
+struct Vec3; struct cPlanetModel_s00b7_ea80 { int FUN_ea80(const Vec3*); };             // 0x00b7ea80
+struct ColorPanel_841a0 { void SetColor(int, unsigned int, int); void SetNodeFlag(int, bool); };   // 0x00b841a0, 0x00b7ea30
+struct cPlanet_s00c8_30f0 { int GetTechLevel(); };                // 0x00c70e00
+void __stdcall FUN_00ff5b30(void*);                               // 0x00ff5b30
+namespace SP { class cSPUIFeedListItem { public: unsigned int GetSporeGuideStringTable() const; }; }   // 0x00cf7500, the same code as CivMode's display strategy
+namespace Simulator { struct cCityDisplayStrategy { void AddNounToMinimap(void*); }; }   // 0x00ce90a0
+extern "C" void FUN_00ae5ea0();                                   // 0x00ae5ea0
+extern "C" void* GetController_00675250() throw(...);             // 0x00675250
+namespace SP { class cAchievementsController { public: char AwardAchievement(unsigned int); }; }   // 0x00676710
+class cGameData_s00b2_5c30; struct cGameNounManager_s00b2_5c30 { cGameData_s00b2_5c30* FUN_00b25c30(); };   // 0x00b25c30
+namespace SP { struct cPlayer_s00c7_7380 { void AddToSet(const unsigned int*); }; }   // 0x00c78420
+struct Strat { void DoNext(int, char); };                         // 0x00cfa990
+namespace SP { class cSPUIEventLog { public: unsigned int PostFeedbackEvent(unsigned int, unsigned int, const float*, bool, int, void*); }; }   // 0x00dd8640
+namespace SP { class cCivilization_s00be_eb70 { public: void* GetSpeciesProfile(); }; }   // 0x00bef950
+struct Rec_s00e3_c7c0;
+Rec_s00e3_c7c0* __cdecl FUN_00e3c7c0(unsigned int, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, int, int, int);   // 0x00e3c7c0
+extern "C" char vtbl_UI_BehaviorMessage[];                        // 0x013eb90c
+extern void* gVtbl_13eb844;                                       // 0x013eb844
+extern "C" void FUN_00b1e500();                                   // 0x00b1e500
+
+// A spice mine that changes hands: the nouns and the messages it deals with.
+namespace MineOwner {
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct MinePosition { float x, y, z; };
+struct MineNoun : Slots<18> {                                         // SP::cGameData
+    virtual void SetPoliticalID(int id);                          // +0x48
+    virtual int GetPoliticalID();                                 // +0x4c
+};
+struct MineSpatial : Slots<11> { virtual const MinePosition& GetPosition(); };   // +0x2c
+struct MineIdentity { int mPad00; int mID; };
+__forceinline int IdOf(const MineIdentity& identity) { return identity.mID; }
+struct MineCivilization : MineNoun {
+    char     mPad04[0x3c - 4];
+    MineIdentity mIdentity;                                           // +0x3c
+    char     mPad44[0x93 - 0x44];
+    bool     mbMinesChanged;                                      // +0x93
+    char     mPad94[0xc4 - 0x94];
+    MinePosition mColor;                                              // +0xc4
+    __forceinline const MineIdentity& GetIdentity() const { return mIdentity; }
+};
+struct MineColor {
+    float r, g, b, a;
+    __forceinline MineColor(const MinePosition& rgb, float alpha) : r(rgb.x), g(rgb.y), b(rgb.z), a(alpha) {}
+};
+struct MineKey {
+    uint32_t mInstance, mType, mGroup;
+    __forceinline MineKey(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct MineNouns {
+    MineNoun** mpBegin;
+    MineNoun** mpEnd;
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct NounList { bool mDirty; MineNouns mNouns; };
+typedef NounList* (__thiscall* GetNounsCall)(void* manager, void* create, void* clear, void* add, void* isType, uint32_t type);
+struct MineMessage {                                                  // UI::BehaviorMessage
+    const void* mpVtable;
+    long        mnRefCount;
+    int         mAttacker;                                        // +0x08
+    int         mPad0c;
+    int         mPlayerOwns;                                      // +0x10
+    int         mPad14;
+    float       mX;                                               // +0x18
+    int         mPad1c;
+    float       mY;                                               // +0x20
+    int         mPad24;
+    float       mZ;                                               // +0x28
+    int         mPad2c;
+    uint32_t    mID;                                              // +0x30
+    int         mPad34;
+    int         mListeners;                                       // +0x38
+    int         mPad3c;
+    __forceinline void Set(int index, int value) { (&mAttacker)[index * 2] = value; }
+    __forceinline void Set(int index, float value) { *(float*)&(&mAttacker)[index * 2] = value; }
+    __forceinline MineMessage()
+    {
+        mID = 0;
+        mpVtable = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&mnRefCount, 0);
+        mpVtable = &gVtbl_13eb844;
+        mListeners = 0;
+    }
+};
+struct MineCounted { virtual void Slot00(); virtual void AddRef(); virtual void Release(); };
+struct MessageRef {
+    MineMessage* mpObject;
+    __forceinline MessageRef(MineMessage* message) : mpObject(message) { if (message) ((MineCounted*)message)->AddRef(); }
+    __forceinline ~MessageRef() { if (mpObject) ((MineCounted*)mpObject)->Release(); }
+    __forceinline MineMessage* operator->() const { return mpObject; }
+};
+struct MineServer : Slots<5> { virtual void Post(uint32_t id, MineMessage* message, int flags); };   // +0x14
+__forceinline MineCivilization* GetPlayer() { return (MineCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization(); }
+typedef rw::math::fpu::Vector3Template<float, 0> EventKey;
+}
+
 // @ 0x00bff2d0
-void __fastcall FUN_00bff7a0(CommodityNode* n)
+// Gives the mine to another civilization, and tells the player and the listeners who took it.
+void CommodityNode::FUN_00bff2d0(int owner, int attacker)
 {
-    (void)n;
+    using namespace MineOwner;
+    MineNoun* const self = (MineNoun*)this;
+    const int previous = self->GetPoliticalID();
+    self->SetPoliticalID(owner);
+    MineSpatial* const place = (MineSpatial*)&vt2;
+    m218 = -1;
+    m21c = -1;
+    m220 = -1;
+    {
+        MinePosition* __restrict const amounts = (MinePosition*)&m224;
+        amounts->x = 0.0f;
+        amounts->y = 0.0f;
+        amounts->z = 0.0f;
+    }
+    const int cell = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->FUN_ea80((const Vec3*)&place->GetPosition());
+    ((ColorPanel_841a0*)SP::PlanetModel())->SetColor(cell, owner, 0);
+    ((ColorPanel_841a0*)SP::PlanetModel())->SetNodeFlag(cell, true);
+    const int id = self->GetPoliticalID();
+    if (id != -1) {
+        MineCivilization* const civilization = (MineCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(id);
+        if (civilization)
+            civilization->mbMinesChanged = true;
+    }
+    if (SP::GetCurrentGameMode() == 0x1654c05 && SP::GetActivePlanet() && ((cPlanet_s00c8_30f0*)SP::GetActivePlanet())->GetTechLevel() == 4) {
+        void* const avatar = ((SP::cGameNounManager*)SP::SpaceGameGet())->GetAvatar();
+        if (avatar)
+            ((void (__thiscall*)(void*, void*))&FUN_00ff5b30)(avatar, this);
+    }
+    if (SP::GetCurrentGameMode() == 0x1654c04) {
+        ((Simulator::cCityDisplayStrategy*)((SP::cSPUIFeedListItem*)SP::CivModeStrategy())->GetSporeGuideStringTable())->AddNounToMinimap(this);
+        MineCivilization* const player = GetPlayer();
+        if (player && player->GetPoliticalID() == owner) {
+            void* const manager = SP::NounManager();
+            const MineNouns& mines = ((GetNounsCall)&FUN_00b21340)(manager, &SP::GameDataListOf<MineNoun>::Create, &SP::GameDataListOf<MineNoun>::Clear, &FUN_00ae5ea0, &FUN_00b1e500, 0x403df5c)->mNouns;
+            const uint32_t count = mines.size();
+            uint32_t i;
+            for (i = 0; i < count; ++i)
+                if (mines.mpBegin[i]->GetPoliticalID() != owner)
+                    break;
+            if (i >= count)
+                ((SP::cAchievementsController*)GetController_00675250())->AwardAchievement(0x3e7a7f8c);
+        }
+    }
+
+    MineNoun* const city = (MineNoun*)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30();
+    if (!city)
+        return;
+    bool playerOwns = false;
+    const int cityOwner = city->GetPoliticalID();
+    if (cityOwner == owner) {
+        const MineKey hint(0x521f703, 0, 0xaa9a8ed7);
+        void* const sphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+        if (sphere)
+            ((SP::cPlayer_s00c7_7380*)sphere)->AddToSet(&hint.mInstance);
+        ((Strat*)SP::CivModeStrategy())->DoNext(0x308f4ce8, 1);
+        playerOwns = true;
+        if (SP::GetCurrentGameMode() == 0x1654c04) {
+            {
+            const MineColor color(GetPlayer()->mColor, 1.0f);
+            typedef unsigned int (SP::cSPUIEventLog::*Defined)(unsigned int, unsigned int, const float*, bool, int, void*);
+            typedef unsigned int (SP::cSPUIEventLog::*WithColor)(unsigned int id, unsigned int group, const MinePosition* position, const MineColor* color, int, void*);
+            const Defined post = &SP::cSPUIEventLog::PostFeedbackEvent;
+            (((SP::cSPUIEventLog*)SP::EventLog())->*(WithColor)post)(attacker ? 0x2b34f693 : 0x25fff938, 0xaa9a8ed7, &place->GetPosition(), &color, 0, 0);
+            }
+            FUN_00e3c7c0(0x35f10b58, (EventKey*)((char*)((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+                         (EventKey*)&MineKey(0, 0, 0), (EventKey*)&MineKey(0, 0, 0), IdOf(((MineCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->mIdentity), 0, 0);
+        }
+    } else if (cityOwner == previous) {
+        FUN_00e3c7c0(0x3d2791ec, (EventKey*)((char*)((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile() + 0x504),
+                     (EventKey*)&MineKey(0, 0, 0), (EventKey*)&MineKey(0, 0, 0), IdOf(((MineCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->mIdentity), 0, 0);
+    } else {
+        return;
+    }
+
+    if (attacker != -1) {
+        MessageRef message(new (operator new[](sizeof(MineMessage), "App", 0, 0, 0, 0)) MineMessage);
+        message->mID = 0x53836de;
+        message->Set(0, attacker);
+        message->Set(1, (int)playerOwns);
+        message->mX = place->GetPosition().x;
+        message->mY = place->GetPosition().y;
+        message->mZ = place->GetPosition().z;
+        ((MineServer*)SP::MessageServer())->Post(message->mID, message.mpObject, 0);
+    }
 }
 
 // @ 0x00bff6e0
