@@ -632,7 +632,7 @@ struct AutoMutex {
 // @ 0x009234f0
 int EA::Trace::Server::TraceVaList(const EA::Trace::TraceHelper& sender, const char* fmt, char* ap)
 {
-    int result = 0;
+    int heapResult = 0;
     if (!fmt)
         return 0;
 
@@ -642,11 +642,14 @@ int EA::Trace::Server::TraceVaList(const EA::Trace::TraceHelper& sender, const c
 
     const int kStackBufferSize = 256;
     char stackBuffer[kStackBufferSize];
+    int result;
+    const void* traced;   // non-null once the message went out, then result holds the answer
     int length = Vsnprintf8(stackBuffer, kStackBufferSize, fmt, ap);
     stackBuffer[kStackBufferSize - 1] = 0;
     if (length >= -1) {
         if (length >= 0 && length < kStackBufferSize) {
             result = Trace(sender, stackBuffer);
+            traced = stackBuffer;
         } else {
             if (length >= 0 && mnHeapBufferSize <= length) {
                 while (mnHeapBufferSize < length)
@@ -656,12 +659,20 @@ int EA::Trace::Server::TraceVaList(const EA::Trace::TraceHelper& sender, const c
             }
             length = Vsnprintf8(mpHeapBuffer, mnHeapBufferSize, fmt, ap);
             mpHeapBuffer[mnHeapBufferSize - 1] = 0;
-            if (length >= -1)
-                result = Trace(sender, mpHeapBuffer);
+            if (length >= -1) {
+                heapResult = Trace(sender, mpHeapBuffer);
+                result = heapResult;
+                traced = &lock.mMutex;
+            } else {
+                traced = 0;
+            }
         }
     } else {
-        result = 0;   // the format call failed
+        heapResult = 0;   // the format call failed
+        traced = 0;
     }
+    if (!traced)
+        return heapResult;
     return result;
 }
 

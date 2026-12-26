@@ -57,3 +57,4 @@
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?Trace@Server@0EA@@UAEHABVTraceHelper@02@PBD@Z  00923990  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ??0LogFormatterSimple_s0092_34f0@Trace@EA@@QAE@PBD@Z  009243d0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?FormatRecord@LogFormatterFancy@Trace@EA@@UAEPBDABVLogRecord@23@@Z  00924d90  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ?TraceVaList@Server@Trace@EA@@UAEHABVTraceHelper@23@PBDPAD@Z  009234f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

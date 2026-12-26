@@ -1258,6 +1258,12 @@ __int64 HTTPClientImpl::ReadChunkedResponseData(RetailWorkerThreadInfo* wti)
     return total;
 }
 
+// a body length, read and set by halves
+union ContentLength_s0094_2b40 {
+    __int64 value;
+    struct { unsigned low; unsigned high; } part;
+};
+
 // @ 0x00942b40
 bool HTTPClientImpl::ReadResponseBody(RetailWorkerThreadInfo* wti)
 {
@@ -1269,35 +1275,38 @@ bool HTTPClientImpl::ReadResponseBody(RetailWorkerThreadInfo* wti)
         return false;
     }
 
-    __int64 contentLength = 0;
+    ContentLength_s0094_2b40 length;
+    length.value = 0;
     bool chunked = false;
     HeaderVector& headers = response->mResponseHeaders;
     const char* value;
-    const char* const contentLengthName = HeaderFieldToFieldString(0x26);   // Content-Length
-    if (headers.FindHeader(contentLengthName, &value, 0)) {
-        contentLength = ParseInt64(value, 0, 10);
-        if (contentLength == 0)
+    if (headers.FindHeaderByField(0x26, &value, 0)) {   // Content-Length
+        const unsigned __int64 parsed = ParseInt64(value, 0, 10);
+        length.part.high = static_cast<unsigned>(parsed >> 32);
+        length.part.low = static_cast<unsigned>(parsed);
+        if (0 == length.value)
             return true;
     }
-    const char* const transferEncodingName = HeaderFieldToFieldString(5);   // Transfer-Encoding
-    if (headers.FindHeader(transferEncodingName, &value, 0) && strcmp(value, "chunked") == 0)
+    if (headers.FindHeaderByField(5, &value, 0) && strcmp(value, "chunked") == 0)   // Transfer-Encoding
         chunked = true;
-    if (contentLength == 0 && !chunked) {
+    if (length.value == 0 && !chunked) {
         const int& method = reinterpret_cast<RetailHTTPRequest*>(wti->mpCurrentJob->mpRequest.mpObject)->mMethod;
         const int statusCode = reinterpret_cast<RetailHTTPResponse*>(wti->mpCurrentJob->mpResponse.mpObject)->mnStatusCode;
-        if (headers.FindHeaderByField(2, &value, 0) && strncmp(value, "close", 5) != 0)   // Connection
+        int notClose = 0;
+        if (headers.FindHeaderByField(2, &value, 0))   // Connection
+            notClose = strncmp(value, "close", 5);
+        if (notClose != 0)
             return true;
         if (method != 2 && method != 4)
             return true;
         if (statusCode < 200 || statusCode > 299)
             return true;
-        contentLength = 0x7fffffffffffffffLL;   // read until the server closes the connection
+        length.part.high = 0x7fffffff;   // read until the server closes the connection
+        length.part.low = 0xffffffff;
     }
 
     wti->mpCurrentJob->mnDownloadBodySize = 0;
-    const __int64 size = chunked
-        ? ReadChunkedResponseData(wti)
-        : ReadResponseData(wti, static_cast<unsigned>(contentLength), static_cast<unsigned>(static_cast<unsigned __int64>(contentLength) >> 32), 1);
+    const __int64 size = chunked ? ReadChunkedResponseData(wti) : ReadResponseData(wti, length.part.low, length.part.high, 1);
     if (!wti->mbCancelCurrent && !wti->mbShouldQuit) {
         if (size >= 0)
             return true;
