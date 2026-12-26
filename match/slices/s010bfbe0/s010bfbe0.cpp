@@ -210,30 +210,9 @@ bool hkSolverCheckKeycode(int component)
     return false;
 }
 
-// @ 0x010bfe20
-int _hkSolverGetSystemTime()
-{
-    return (int)time(0);        // _time32(NULL)
-}
-
 // =====================================================================================================================
-// hkConvexTranslateShape
+// hkConvexTranslateShape (the rest of the first half is in src/game/Havok/_at_010bfe20.cpp)
 // =====================================================================================================================
-
-// @ 0x010bfe30
-void hkConvexTranslateShape::getCollisionSpheresInfo(hkCollisionSpheresInfo& info) const
-{
-    m_childShape->getCollisionSpheresInfo(info);
-    info.m_useBuffer = true;
-}
-
-// @ 0x010bfe50
-void hkConvexTranslateShape::calcStatistics(hkStatisticsCollector* c) const
-{
-    c->beginObject("CvxTranslate", 1, this);
-    c->addReferencedObject("Child", 1, m_childShape);
-    c->endObject();
-}
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -249,39 +228,6 @@ hkConvexTranslateShape::hkConvexTranslateShape(const hkConvexShape* childShape, 
     ((hkUint32*)&m_translation.w)[0] = 0;      // the w copy is overwritten with 0
     _ReadWriteBarrier();
     m_childShape->addReference();
-}
-
-// @ 0x010bff00
-float hkConvexTranslateShape::getMaximumProjection(const hkVector4& dir) const
-{
-    float childProjection = m_childShape->getMaximumProjection(dir);
-    // X87-PRECISION: the translation's projection and the final sum stay on the x87 stack
-    hkX87Real proj = (hkX87Real)m_translation.z * dir.z + (hkX87Real)m_translation.y * dir.y;
-    proj = proj + (hkX87Real)m_translation.x * dir.x;
-    return (float)(childProjection + proj);
-}
-
-// @ 0x010bff30
-void hkConvexTranslateShape::getSupportingVertex(const hkVector4& direction, hkCdVertex& supportingVertexOut) const
-{
-    m_childShape->getSupportingVertex(direction, supportingVertexOut);
-    supportingVertexOut.x = m_translation.x + supportingVertexOut.x;
-    supportingVertexOut.y = m_translation.y + supportingVertexOut.y;
-    supportingVertexOut.z = m_translation.z + supportingVertexOut.z;
-}
-
-// @ 0x010bff70
-void hkConvexTranslateShape::convertVertexIdsToVertices(const hkUint16* ids, int numIds, hkCdVertex* verticesOut) const
-{
-    m_childShape->convertVertexIdsToVertices(ids, numIds, verticesOut);
-    for (int i = 0; i < numIds; i++)
-    {
-        hkVector4& vertex = verticesOut[i];
-        const hkVector4& translation = m_translation;
-        vertex.x = vertex.x + translation.x;
-        vertex.y = vertex.y + translation.y;
-        vertex.z = vertex.z + translation.z;
-    }
 }
 
 // @ 0x010c0060

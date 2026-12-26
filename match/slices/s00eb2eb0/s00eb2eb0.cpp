@@ -28,7 +28,6 @@ extern const float g_1488690;      // 0x1488690 = 1.5258789e-05f
 extern const float g_15a9408;       // 0x15a9408 = 3.1415927f
 extern const float g_1488678;  // 0x1488678 = 0.017453292f
 extern const u32   g_16c7284[3];   // 0x16c7284, 0x16c7288, 0x16c728c
-extern char g_15d1168[];       // 0x15d1168 default property placeholder
 
 // ---------------------------------------------------------------------------
 // helpers / callees
@@ -43,23 +42,6 @@ struct cTerrainMapSet {
 struct IPlanetWorld {
   virtual void v0(); virtual void v1(); virtual void v2();
   virtual cTerrainMapSet* GetTerrainMapSet();   // slot 3 (+0xc)
-};
-
-// property container reached through the +0x10 pointer
-struct IPropHolder {
-  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-  virtual void v4(); virtual void v5(); virtual void v6();
-  virtual bool HasProperty(int id);                    // slot 7  (+0x1c)
-  virtual void v8();
-  virtual bool GetProperty(int id, void** out);        // slot 9  (+0x24)
-  virtual void* GetProperty2(int id);                  // slot 10 (+0x28)
-};
-struct Property {
-  char pad[0x10];
-  u8   mFlags;            // +0x10
-  char pad11;
-  unsigned short mType;   // +0x12
-  float* GetFloat();      // 0x41ea70 (thiscall)
 };
 
 // ---------------------------------------------------------------------------
@@ -81,19 +63,11 @@ struct Spring3 {
 using SP::Spring3;
 
 // ---------------------------------------------------------------------------
-// H: 3-float lerp group (from, out, to, t)
-struct Lerp3 {
-  float m00, m04, m08, mt;   // +0x00,+0x04,+0x08,+0x0c
-  void Set(int unused, float t, bool smooth);      // 0x00eb3250
-  void SetWrap(int unused, float t, bool smooth);  // 0x00eb3340
-};
-
-// ---------------------------------------------------------------------------
 // B: the terrain-camera "scratch" object
 struct CTerrainCam {
   float m00, m04, m08;      // +0x00
   float m0c;                // +0x0c
-  IPropHolder* mProps;      // +0x10
+  void* mProps;             // +0x10
   float m14;                // +0x14
   float m18, m1c, m20;      // +0x18 target
   u8    b24;                // +0x24
@@ -136,7 +110,6 @@ struct CTerrainCam {
   void SetTri(u32 a, u32 b, u32 c);                   // 0x00eb3160
   void ZeroVectors();                                 // 0x00eb3190
   void SetTime(float v);                              // 0x00eb31d0
-  void InitProps();                                   // 0x00eb39f0
 };
 
 // ---------------------------------------------------------------------------
@@ -159,59 +132,6 @@ void CTerrainCam::Sync()
   md8 = me0 = mdc;
   mc4 = mcc = mc8;
   mec = mf4 = mf0;
-}
-
-// @ 0x00eb3250
-void Lerp3::Set(int, float t, bool smooth)
-{
-  float lo, hi;
-  if (g_1485720 > t) { lo = t; hi = g_1485720; } else { lo = g_1485720; hi = t; }
-  float v = SseClamp(0.0f, lo, hi);
-  mt = v;
-  if (smooth) {
-    float x = mt;
-    if (g_148862c > x) {
-      x = (x * x) * g_1488698;
-    } else if (g_1488630 > x) {
-      x = (x - g_148862c) * g_1454fd8 + g_1440f84;
-    } else {
-      x = (g_1454fd8 - (x - g_1488630) * g_1488698) * (x - g_1488630) + g_1488694;
-    }
-    mt = x;
-  }
-  m04 = (m08 - m00) * mt + m00;
-}
-
-// @ 0x00eb3340
-void Lerp3::SetWrap(int, float t, bool smooth)
-{
-  float lo, hi;
-  if (g_1485720 > t) { lo = t; hi = g_1485720; } else { lo = g_1485720; hi = t; }
-  float v = SseClamp(0.0f, lo, hi);
-  mt = v;
-  if (smooth) {
-    float x = mt;
-    if (g_148862c > x) {
-      x = (x * x) * g_1488698;
-    } else if (g_1488630 > x) {
-      x = (x - g_148862c) * g_1454fd8 + g_1440f84;
-    } else {
-      x = (g_1454fd8 - (x - g_1488630) * g_1488698) * (x - g_1488630) + g_1488694;
-    }
-    mt = x;
-  }
-  float d = m08 - m00;
-    float negPi = -g_15a9408;
-  float twoPi = g_15a9408 - negPi;
-  if (!(0.0f >= twoPi)) {
-    if (d < negPi) {
-      do { d = twoPi + d; } while (d < negPi);
-    }
-    if (d >= g_15a9408) {
-      do { d = d - twoPi; } while (d >= g_15a9408);
-    }
-  }
-  m04 = mt * d + m00;
 }
 
 // @ 0x00eb3490
@@ -300,63 +220,4 @@ void Spring3::Set(int, float t, bool smooth)
   if (!near) {
     m0c = m00; m10 = m04; m14 = m08;
   }
-}
-
-// ---------------------------------------------------------------------------
-static float* PropFloatPtr(void* p)
-{
-  unsigned short type = *(unsigned short*)((char*)p + 0x12);
-  if (type == 13 || type == 16) {
-    if ((*(u8*)((char*)p + 0x10) & 0x30) != 0)
-      return *(float**)p;
-    return (float*)(type != 0 ? p : 0);
-  }
-  return (float*)g_15d1168;
-}
-
-// @ 0x00eb39f0
-void CTerrainCam::InitProps()
-{
-  if (mProps->HasProperty((int)0x00c7c4fb)) {
-    mf0 = *PropFloatPtr(mProps->GetProperty2((int)0x00c7c4fb));
-    mf4 = mf0;
-    mec = mf0;
-  }
-  if (mProps->HasProperty((int)0x00c7c4fc)) {
-    m30 = *PropFloatPtr(mProps->GetProperty2((int)0x00c7c4fc)) * 0.017453292f;
-    m34 = m30;
-    m2c = m30;
-  }
-  if (mProps->HasProperty((int)0x00c7c4fd)) {
-    m1c = *PropFloatPtr(mProps->GetProperty2((int)0x00c7c4fd)) * 0.017453292f;
-    m20 = m1c;
-    m18 = m1c;
-  }
-  if (mProps->HasProperty((int)0x044c6220)) {
-    mdc = *PropFloatPtr(mProps->GetProperty2((int)0x044c6220));
-    me0 = mdc;
-    md8 = mdc;
-  }
-  {
-    void* p;
-    if (mProps && mProps->GetProperty((int)0x01102b20, &p) &&
-        *(unsigned short*)((char*)p + 0x12) == 13) {
-      m100 = *((Property*)p)->GetFloat();
-    }
-  }
-  {
-    void* p;
-    if (mProps && mProps->GetProperty((int)0x01102b2f, &p) &&
-        *(unsigned short*)((char*)p + 0x12) == 13) {
-      m104 = *((Property*)p)->GetFloat();
-    }
-  }
-
-  m54 = g_16c7284[0]; m58 = g_16c7284[1]; m5c = g_16c7284[2];
-  m60 = g_16c7284[0]; m64 = g_16c7284[1]; m68 = g_16c7284[2];
-  m6c = m54; m70 = m58; m74 = m5c;
-  b78 = 0;
-  m48 = 0.0f;
-  m44 = 0.0f;
-  m40 = 0.0f;
 }

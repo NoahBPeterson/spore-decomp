@@ -1,5 +1,4 @@
 // Slice s00e7f630 -- SPGonzago/SPCellGame.obj (cell stage):
-//   0x00e7f630  SP::cGalaxyGameEntryImpl::HandleMessage  (message dispatcher switch)
 //   0x00e7f9b0  SP::sShutdownGame
 //   0x00e7fc00  SP::cCellMode::Deactivate
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (cell TU; no /EHsc)
@@ -49,29 +48,11 @@ struct Manager {                         // the +0x54 runtime object registry
     void  Destroy();                     // 0x00b720e0
     void  Reset();                       // 0x00b72110
 };
-struct RefObj  { char Check(int a); };   // 0x00e18c70
-struct RefObj2 { char Check(); };        // 0x00e393b0
 
 static Manager* manager()      { return (Manager*)(gspCellGame + 0x54); }
 static Manager* otherManager() { return (Manager*)(gspCellGame + 0x38); }
 
 // ---------------------------------------------------------------- callees
-RefObj* FUN_00b3d3f0(void);             // 0x00b3d3f0
-void* FUN_00b3d410(void);               // 0x00b3d410
-int   FUN_00e61320(int a);              // 0x00e61320
-char  FUN_00e82da0(void);               // 0x00e82da0  (thunk of FUN_00809970)
-char  FUN_00e00ac0(void);               // 0x00e00ac0
-char  FUN_00e50f30(void);               // 0x00e50f30
-char  FUN_00e82cc0(void);               // 0x00e82cc0
-char  FUN_00e82cd0(void);               // 0x00e82cd0
-void  FUN_00e53860(bool a);             // 0x00e53860
-void  FUN_00e538b0(int a);              // 0x00e538b0
-void  FUN_00e53920(void);               // 0x00e53920
-void  FUN_00e53950(int a);              // 0x00e53950
-void  FUN_00e53660(int a, int b);       // 0x00e53660
-void  FUN_00e02200(void);               // 0x00e02200  (SP::ShowContextSensitiveSporeGuide)
-void  FUN_00e7f5a0(void);               // 0x00e7f5a0
-void  FUN_00e76320(void);               // 0x00e76320
 void  FUN_00e4dc80(void* p);            // 0x00e4dc80  (operator delete)
 void  FUN_00bbb0d0(void* p);            // 0x00bbb0d0
 void  FUN_00e86ae0(void);               // 0x00e86ae0
@@ -91,103 +72,6 @@ typedef void (__thiscall *Vfn2)(void*, int);
 typedef void (__thiscall *Vfn2i)(void*, int, int);
 typedef void (__thiscall *Vfn3)(void*, int, int, int);
 #define VTBL(o) (*(void***)(o))
-
-// ================================================================ 0x00e7f630
-// @ 0x00e7f630  SP::cGalaxyGameEntryImpl::HandleMessage(int msg, uint32 flags)
-char FUN_00e7f630(int msg, uint32 flags)
-{
-    if (flags & 0x40)
-        return 0;
-
-    switch (msg) {
-    case 0x31:
-    case 0x32:
-        return (char)FUN_00e61320(msg - 0x31);
-
-    case 0x4c:
-        if (FUN_00b3d3f0()->Check(0) ||
-            (!FUN_00e82da0() && !FUN_00e50f30())) {
-            char c = FUN_00b3d3f0()->Check(0);
-            FUN_00e53860(c == 0);
-            return 1;
-        }
-        break;
-
-    case 0x53:
-        if (flags == 2 && B(gspCellGameMode, 0x937) == 0 &&
-            !FUN_00e50f30() && !FUN_00e00ac0()) {
-            void** ms = (void**)MessageServer();
-            ((Vfn3)VTBL(ms)[5])(ms, 0x1cd20f0, 0, 0);
-            return 1;
-        }
-        break;
-
-    case 0x50:
-    case 0xc0:
-        if (!FUN_00e82da0() && !FUN_00e00ac0() && !FUN_00e50f30()) {
-            FUN_00e53920();
-            return 1;
-        }
-        break;
-
-    case 0x54:
-        if (!((RefObj2*)FUN_00b3d410())->Check() &&
-            !FUN_00e82da0() && !FUN_00e00ac0() && !FUN_00e50f30()) {
-            FUN_00e53950(1);
-            return 1;
-        }
-        break;
-
-    case 0x42:
-        if (FUN_00e82cc0()) {
-            void** ms = (void**)MessageServer();
-            ((Vfn3)VTBL(ms)[5])(ms, 0x574f0a6, 0, 0);
-            return 1;
-        }
-        if (!FUN_00e82da0() && !FUN_00e00ac0() && !FUN_00e50f30()) {
-            FUN_00e538b0(1);
-            return 1;
-        }
-        break;
-
-    case 0x48:
-    case 0xbf:
-        if (flags == 0) {
-            if (msg != 0x48 && msg != 0xbf)
-                return 1;
-        } else {
-            if (flags != 1)
-                break;
-            if (msg != 0xbf)
-                break;
-        }
-        if (FUN_00e82cd0()) {
-            void** ms = (void**)MessageServer();
-            ((Vfn3)VTBL(ms)[5])(ms, 0x5b9ba6c, 0, 0);
-            return 1;
-        }
-        if (!FUN_00e82da0() && !FUN_00e00ac0() && !FUN_00e50f30()) {
-            if (!FUN_00e00ac0())
-                FUN_00e53660(2, 1);
-            FUN_00e02200();
-            return 1;
-        }
-        break;
-
-    case 0x1b:
-        FUN_00e7f5a0();
-        return 1;
-
-    case 8:
-        if (!FUN_00e82da0() && !FUN_00e50f30())
-            FUN_00e76320();
-        break;
-
-    default:
-        return 0;
-    }
-    return 1;
-}
 
 // ================================================================ 0x00e7f9b0
 // @ 0x00e7f9b0  SP::sShutdownGame

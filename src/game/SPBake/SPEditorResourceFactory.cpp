@@ -659,9 +659,6 @@ struct FactoryObject_s004b_f430 {
     void* vptr;
     int32_t mnRefCount;
 };
-struct FactoryCtor {
-    FactoryObject_s004b_f430* Init();   // 0x4bbfb0
-};
 struct FactoryVtbl {
 virtual void v0();
 virtual void v4();
@@ -1627,6 +1624,20 @@ void FillAutoRef(AutoRef_s004b_11f0* first, AutoRef_s004b_11f0* last, void** val
 }
 extern "C" char vtbl_Resource_PFRecordRead[];
 extern "C" void* const g_vtblBackgroundLoading[];
+
+extern char g_vtbl_cSPEditorResourceFactory[];
+
+// @ 0x004bbfb0
+FactoryObject* FactoryObject::Init()
+{
+    vptr = ((char*)g_vtblBackgroundLoading);
+    vptr = vtbl_Resource_PFRecordRead;
+    long* p = (long*)&mnRefCount;
+    _InterlockedExchange(p, 0);
+    vptr = g_vtbl_scalar_deleting_dtor;
+    vptr = g_vtbl_cSPEditorResourceFactory;
+    return this;
+}
 
 // @ 0x004bc030
 FactoryObject* FactoryObject::Destroy(uint32_t param_2)
@@ -2927,7 +2938,7 @@ FactoryObject_s004b_f430* CreateEditorResourceFactory()
     FactoryObject_s004b_f430* n40 = (FactoryObject_s004b_f430*)EA::Allocator::ZoneObject::operator new(8, "Editor", 0, 0, 0, 0);
     FactoryObject_s004b_f430* len;
     if (n40)
-        len = ((FactoryCtor*)n40)->Init();
+        len = (FactoryObject_s004b_f430*)((FactoryObject*)n40)->Init();
     else
         len = 0;
     FactoryObject_s004b_f430* v33 = len;

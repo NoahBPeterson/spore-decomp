@@ -84,3 +84,8 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_ee70@cPlanetModel_s00b7_ea80@@QAEXPAUVec3@@0@Z  00b7ee70  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?RandomDirection3@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@@Z  00b7e560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b832d0@cPlanetModel_s00b8_32d0@@QAE_NPBMM@Z  00b832d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?DirectionToSurfaceOrWaterPosition@cPlanetModel@SP@@QBE?AUcSPVector3@@ABU3@@Z  00b81630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?IsPositionBelowSurface@cPlanetModel@SP@@QBE_NABUcSPVector3@@@Z  00b81f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?AllocateAndCopy@AnalysisVector@@QAEPAUAnalysisInfo@Text@EA@@IPAU234@0@Z  00b84c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?assignRange@Vec3Vec@@QAEXPBUVec3@@0I@Z  00b86270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?DoInsertValue@HashTable_s00b848f0@@QAE?AUInsertResult_s00b848f0@@HH@Z  00b848f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

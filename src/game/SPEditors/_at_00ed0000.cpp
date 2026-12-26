@@ -4100,6 +4100,60 @@ struct TwoRef {
     void ctor();                            // 0x00644b10
     void dtor();                            // 0x00644b60
 };
+// ---- moved from match/slices/s00edbfc0 --------------------------------------------------------
+// @ 0x00edc9e0
+extern "C" EA::UTFWin::IWindow* FUN_00edc9e0(EA::UTFWin::IWindow* w, uint32_t id)
+{
+    while (w != 0 && w->GetId() != id)
+        w = w->GetParent();
+    return w;
+}
+
+class IWindow_s00ee_4390;
+IWindow_s00ee_4390* __cdecl FindSlotWindow(IWindow_s00ee_4390* w);   // 0x00edca20
+
+// @ 0x00edca60
+int __cdecl GetSlotIndex(IWindow_s00ee_4390* w)
+{
+    EA::UTFWin::IWindow* slot = (EA::UTFWin::IWindow*)FindSlotWindow(w);
+    if (slot != 0)
+        return slot->GetId() - 0x715cde0;
+    return 0;
+}
+
+// @ 0x00edca90
+int __cdecl IsSlotID(uint32_t id)
+{
+    if (id != 0x715cdc0 && id != 0x7394420 && id != 0x75e1200)
+        return 0;
+    return 1;
+}
+
+extern const uint32_t kChoiceIcons[12];    // 0x0148a544
+
+// @ 0x00edcac0
+void FillIconResource(EA::ResourceMan::Key* out, int icon)
+{
+    out->mInstance = kChoiceIcons[icon];
+    out->mType = 0x2f7d0004;
+    out->mGroup = 0x8a7be0c0;
+}
+
+struct cScenarioEditModeBehaviorUI {
+    char pad00[0x30];
+    unsigned int mNameSound;    // +0x30
+    void OnNameBlur();
+};
+// @ 0x00edcb10
+void cScenarioEditModeBehaviorUI::OnNameBlur()
+{
+    if (mNameSound != 0) {
+        SetGlobalProperty(0x8dff6314, 0.0f);
+        PostSoundMessage(mNameSound, 0);
+        mNameSound = 0;
+    }
+}
+
 struct ObjCB40_s00edcb40 {
     char  pad[0x14];
     char  sub14;        // +0x14
@@ -4161,7 +4215,18 @@ bool __stdcall FUN_00edcbc0(int a, int* p)
     return 0;
 }
 
-struct ObjCC90_s00edbfc0 { void f(int); };
+struct ObjCC90_s00edbfc0 {
+    char pad00[0x104];
+    unsigned int m104;    // +0x104
+    void FUN_00edcc80();
+    void f(int);
+};
+// @ 0x00edcc80
+void ObjCC90_s00edbfc0::FUN_00edcc80()
+{
+    m104 = 0x867a9ee9;
+}
+
 // @ 0x00edcc90
 void ObjCC90_s00edbfc0::f(int param)
 {
@@ -4247,6 +4312,14 @@ void ObjCD30_s00edcd30::setHandler(int on)
         EA::Messaging::RemoveHandler((EA::Messaging::Server *)((int)old), (EA::Messaging::IHandler *)((int)p74), (const unsigned int *)((int)p78), n7c, p80);
     }
     FUN_00ed8690();
+}
+
+// @ 0x00edce00
+bool FUN_00edce00(EA::UTFWin::IWindow* window)
+{
+    if (FUN_00edc9e0(window, 0x2791ba0) == 0)
+        return false;
+    return true;
 }
 
 // ---- helpers moved from match/slices/s00edbfc0 (0x00edce20) --------------------------------------

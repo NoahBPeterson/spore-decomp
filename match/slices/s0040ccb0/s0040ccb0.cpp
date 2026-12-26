@@ -187,7 +187,7 @@ public:
     SlotTable mSlots;   // +0x0c
 };
 
-// @ 0x0040d0c0 (scalar deleting dtor) and 0x0040d100 (SlotTable::~SlotTable) are compiler generated.
+// @ 0x0040d0c0 (scalar deleting dtor) is compiler generated.
 
 // @ 0x0040d010
 SlotAbility::SlotAbility() : CreatureAbility(0x20d, 100, &mSlots)

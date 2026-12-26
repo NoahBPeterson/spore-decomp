@@ -10,7 +10,6 @@ extern "C" char g_16b4178[];
 #include <math.h>
 #include <xmmintrin.h>
 
-struct RefGuard18 { void* p; RefGuard18(); void Release(); };   // ctor 0x743b50, Release 0x00e82130 (both thiscall)
 
 extern "C" {
   void   __cdecl FUN_00e82690(int id, float v);
@@ -88,10 +87,6 @@ struct cViewer18 {
   void SetRaster(void* p, int b);                   // 0x7c4be0
   void Clear(int v);                                // 0x7c3c50
 };
-extern "C" void* FUN_0067dd40();                // 0x67dd40  render service
-extern "C" void  FUN_01043580(void* out, void* pos, void* target, void* scratch);  // 0x1043580 view matrix
-extern const float kF1483bcc;                   // 0x1483bcc
-extern const float kF145c12c;                   // 0x145c12c
 extern cViewer18 g_16b42b8;                     // 0x16b42b8 cViewer global
 extern void* g_winSlots[0x40];                  // 0x16b4178 window table
 extern unsigned char g_winUsed[0x40];           // 0x16b4278 slot-used flags
@@ -252,21 +247,6 @@ void FUN_00e53f70() {
   }
   FUN_00e11e073e(g_winUsed, 0, sizeof(g_winUsed));
 }
-
-struct AxisBox { Vec3f mMin, mMax; };
-struct BoxPoint : Vec3f
-{
-  BoxPoint() {}
-  BoxPoint(float a, float b, float c) { x = a; y = b; z = c; }
-};
-struct BoxCopy : Vec3f
-{
-  BoxCopy() {}
-  BoxCopy(const Vec3f& v) { x = v.x; y = v.y; z = v.z; }
-};
-static __forceinline BoxPoint BoxSub(const Vec3f& a, const Vec3f& b) { return BoxPoint(a.x - b.x, a.y - b.y, a.z - b.z); }
-static __forceinline BoxPoint BoxAdd(const Vec3f& a, const Vec3f& b) { return BoxPoint(a.x + b.x, a.y + b.y, a.z + b.z); }
-static __forceinline BoxPoint BoxMul(const Vec3f& v, const float& s) { return BoxPoint(v.x * s, v.y * s, v.z * s); }
 
 // @ 0x00e53e30  closest-point on 3D box -- x87 division, SSE midpoint/clamp
 void FUN_00e53e30(float* out, float* box, float* ext) {
@@ -560,124 +540,3 @@ void FUN_00e54880(void* win) {
   g_pCell->mGrid.Remove((void*)w->mGridKey);
 }
 
-// @ 0x00e548d0  cell HUD teardown: grid slots, options, layout, ref object, grid dtor
-
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-void FUN_00e548d0() {
-  for (int i = 0; i < 0x40; ++i) {
-    AssignAddRef(((cSPUILayout18**)g_winSlots)[i], (cSPUILayout18*)0);
-  }
-  g_pCell->mOptions->Destroy();
-  AssignAddRef(g_pCell->mOptions, (UIOptions*)0);
-  _ReadWriteBarrier();
-  g_pCell->mLayout->Shutdown(1);
-  AssignAddRef(g_pCell->mLayout, (UILayout*)0);
-  _ReadWriteBarrier();
-  g_pCell->mObj94->Teardown();
-  AssignRefCounted(g_pCell->mObj94, (UIRefObj*)0);
-  g_pCell->mGrid.Destroy();
-}
-
-// build cell view matrix from the focused object and apply to the viewer
-extern Vec3f g_15a7c34[];                        // 0x15a7c34 (up vector), [1] = 0x15a7c40 view offset direction
-// @ 0x00e549b0
-void FUN_00e549b0() {
-  RefGuard18 guard;
-  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&guard));
-  float fz = globals->backgroundDistance;
-  guard.Release();
-  const BoxCopy pos = BoxAdd(BoxAdd(g_pCell->v48, g_pCell->v6c), BoxMul(g_15a7c34[1], fz));
-  float view[16];
-  FUN_01043580((void*)&pos, &g_pCell->v48, (void*)g_15a7c34, view);
-  g_16b42b8.SetViewAngle(kF1483bcc);
-  g_16b42b8.SetNearClip(1.0f);
-  g_16b42b8.SetFarClip(kF145c12c);
-  g_16b42b8.SetCameraToWorld(view);
-}
-
-// Helper types: the objects FUN_00e54ab0 calls through (slot numbers from the retail vtable offsets)
-struct RenderParams18 {
-  unsigned pad0;      // +0x00
-  unsigned x;         // +0x04
-  unsigned y;         // +0x08
-  unsigned z;         // +0x0c
-};
-struct RenderArg18 {
-  cViewer18* viewer;  // +0x00 cViewer address
-  unsigned x;         // +0x04
-  unsigned y;         // +0x08
-  unsigned z;         // +0x0c
-};
-struct RenderPass18 {
-  virtual void Slot0();
-  virtual void Slot1();
-  virtual void Slot2();
-  virtual void Draw(void* target, int type, RenderArg18* arg, void* extra);   // +0xc
-};
-struct VtblPad40 {
-  virtual void Slot0();
-  virtual void Slot1();
-  virtual void Slot2();
-  virtual void Slot3();
-  virtual void Slot4();
-  virtual void Slot5();
-  virtual void Slot6();
-  virtual void Slot7();
-  virtual void Slot8();
-  virtual void Slot9();
-  virtual void Slot10();
-  virtual void Slot11();
-  virtual void Slot12();
-  virtual void Slot13();
-  virtual void Slot14();
-  virtual void Slot15();
-  virtual void Slot16();
-  virtual void Slot17();
-  virtual void Slot18();
-  virtual void Slot19();
-  virtual void Slot20();
-  virtual void Slot21();
-  virtual void Slot22();
-  virtual void Slot23();
-  virtual void Slot24();
-  virtual void Slot25();
-  virtual void Slot26();
-  virtual void Slot27();
-  virtual void Slot28();
-  virtual void Slot29();
-  virtual void Slot30();
-  virtual void Slot31();
-  virtual void Slot32();
-  virtual void Slot33();
-  virtual void Slot34();
-  virtual void Slot35();
-  virtual void Slot36();
-  virtual void Slot37();
-  virtual void Slot38();
-  virtual void Slot39();
-};
-struct RenderProvider18 : VtblPad40 {
-  virtual RenderPass18* GetPass();   // +0xa0
-};
-struct RenderService18 : VtblPad40 {
-  virtual void Slot40();
-  virtual void Slot41();
-  virtual void SetRect(int a, void* rect, int b);   // +0xa8
-};
-// @ 0x00e54ab0
-void __stdcall FUN_00e54ab0(void* a, void* b, RenderParams18* c, void* d) {
-  (void)b;
-  unsigned local14[2] = { 0xffffffffu, 0xffffffffu };
-  RenderService18* s = (RenderService18*)FUN_0067dd40();
-  s->SetRect(0, local14, 0);
-  g_16b42b8.SetRaster(local14, 1);
-  g_16b42b8.Clear(7);
-  RenderArg18 ra;
-  ra.viewer = &g_16b42b8;
-  ra.x = c->x;
-  ra.y = c->y;
-  ra.z = c->z;
-  ((RenderProvider18*)g_pCellGfx->mRenderObj)->GetPass()->Draw(a, 3, &ra, d);
-  ((RenderProvider18*)g_pCellGfx->mRenderObj)->GetPass()->Draw(a, 0x12, &ra, d);
-}

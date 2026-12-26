@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_010bfe20.cpp  _hkSolverGetSystemTime  010bfe20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010bfe20.cpp  ?getCollisionSpheresInfo@hkConvexTranslateShape@@UBEXAAUhkCollisionSpheresInfo@hkSphereRepShape@@@Z  010bfe30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010bfe20.cpp  ?calcStatistics@hkConvexTranslateShape@@UBEXPAVhkStatisticsCollector@@@Z  010bfe50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010bfe20.cpp  ?getMaximumProjection@hkConvexTranslateShape@@UBEMABVhkVector4@@@Z  010bff00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010bfe20.cpp  ?getSupportingVertex@hkConvexTranslateShape@@UBEXABVhkVector4@@AAVhkCdVertex@@@Z  010bff30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010bfe20.cpp  ?convertVertexIdsToVertices@hkConvexTranslateShape@@UBEXPBGHPAVhkCdVertex@@@Z  010bff70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

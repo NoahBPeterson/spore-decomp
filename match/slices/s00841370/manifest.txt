@@ -16,7 +16,6 @@ slices/s00841370/s00841370.cpp  ?Execute@cCreateCommand_s0084_1370@?A0x0896e07e@
 slices/s00841370/s00841370.cpp  ?Execute@cSCreateCommand_s0084_1370@?A0x0896e07e@@UAEXPAUcArguments_s0084_1370@ArgScript@EA@@@Z  00841ae0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
 slices/s00841370/s00841370.cpp  ?Execute@cShowArgumentsCommand_s0084_1370@?A0x0896e07e@@QAEXPAUcArguments_s0084_1370@ArgScript@EA@@@Z  00841b70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
 slices/s00841370/s00841370.cpp  ?Execute@cTraceCommand_s0084_1370@?A0x0896e07e@@QAEXPAUcArguments_s0084_1370@ArgScript@EA@@@Z  00841bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
-slices/s00841370/s00841370.cpp  ??_GcSetECommand_s0084_1370@?A0x0896e07e@@UAEPAXI@Z  00841c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
 slices/s00841370/s00841370.cpp  ??1cMacroDefinition_s0084_1370@?A0x0896e07e@@QAE@XZ  00841fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
 slices/s00841370/s00841370.cpp  ?Execute@cArrayCreateCommand_s0084_1370@?A0x0896e07e@@QAEXPAUcArguments_s0084_1370@ArgScript@EA@@@Z  00842230  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
 slices/s00841370/s00841370.cpp  ?EvalInt@cVariableExistsFunction_s0084_1370@?A0x0896e07e@@QAEHPAPBDPAUcExpression_s0084_1370@ArgScript@EA@@@Z  00842310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2

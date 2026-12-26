@@ -3679,6 +3679,41 @@ void SimUniverse::AdjustAwareness(u32 empireID, eAwarenessAdjustment adjustment)
   }
 }
 
+// ---- 0x01014c70 helpers
+// the input stream of the save game: slot 7 ends the record, slot 8 hands out the stream object
+struct cInStream_s01014c70 {
+    PV4 PV2 PV
+    virtual void EndRead();                                   // +0x1c
+    virtual cStreamObj* GetStreamObj();                       // +0x20
+};
+struct tGrobShockData_s01014c70 {
+    u32 mId;
+    u32 mField_04;
+    cGonzagoTimer_s0101_37b0 mTimer;
+    __forceinline tGrobShockData_s01014c70() : mId(0), mField_04(0) {}
+};
+struct ShockVecReserve_s01014c70 { void FUN_01012cb0(u32 count); };
+extern "C" char g_015b6990[];
+
+// @ 0x01014c70
+void __cdecl ReadGrobShocks_s01014c70(cInStream_s01014c70* stream, ShockVec* shocks)
+{
+    shocks->erase(shocks->mpBegin, shocks->mpEnd);
+    u32 count = 0;
+    ReadValue(stream->GetStreamObj(), count);
+    ((ShockVecReserve_s01014c70*)shocks)->FUN_01012cb0(count);
+    for (u32 i = 0; i < count; i++) {
+        tGrobShockData_s01014c70 data;
+        SP::cVarListSerializer serializer(&data, (SP::cDataSerializerGeneric*)g_015b6990, SP::cVarListSerializer::kSignature);
+        serializer.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+        if (shocks->mpEnd < shocks->mpCap)
+            ::new (shocks->mpEnd++) tGrobShockData(*(const tGrobShockData*)&data);
+        else
+            shocks->DoInsertValue(shocks->mpEnd, *(const tGrobShockData_s0101_37b0*)&data);
+    }
+    stream->EndRead();
+}
+
 // @ 0x01014db0
 namespace SP {
 void __cdecl ShockInsertionSort(tGrobShockData_s0101_37b0* first,
@@ -4437,6 +4472,50 @@ struct cMission_s01012820 {
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual void* GetEvent(int id);                                  // +0x0c
 };
+
+// ---- 0x01012730 helpers
+struct cRaidSpawn_s01012730 { int Start(int arg1, cMissionList* list); };
+
+// @ 0x01012730
+int cRaidSpawn_s01012730::Start(int arg1, cMissionList* list)
+{
+    cMissionMgrT* mm = (cMissionMgrT*)SP::GetMissionManager();
+    if (arg1 != 0)
+    {
+        void* avatar = (void*)((cBioElemSort*)arg1)->SortBanners();
+        void* av2    = ((SP::cGameNounManager*)avatar)->GetAvatar();
+        void* civ    = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)av2);
+
+        cRefObj_s01012820* mission = (cRefObj_s01012820*)mm->CreateMissionFromID(0xa4b0a2df, arg1, (unsigned int)civ, 0);
+        if (mission != 0) {
+            void* raid = ((cMission_s01012820*)mission)->GetEvent(0x3960c0a);
+            int count = ((cRaidEvent*)raid)->GenerateBomberCount();
+            ((cRaidEvent*)raid)->SetTargetEmpire(0);
+            ((cRaidEvent*)raid)->FUN_c47180(arg1);
+            ((cRaidEvent*)raid)->FUN_c5b390(count);
+            ((cRaidEvent*)raid)->Accept();
+
+            cRefObj_s01012820* tmp = mission;
+            mission->AddRef();
+
+            if (list->mEnd < list->mCapacity) {
+                cRefObj_s01012820** slot = list->mEnd++;
+                if (slot != 0) {
+                    *slot = mission;
+                    mission->AddRef();
+                }
+            } else {
+                list->insert(list->mEnd, &tmp);
+                mission = tmp;
+            }
+
+            if (mission != 0)
+                mission->Release();
+            return 1;
+        }
+    }
+    return 0;
+}
 
 // @ 0x01012820
 int cMissionSpawn::Add(int arg1, cMissionList* list)

@@ -101,3 +101,10 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ??0cHideOnMoveScreenPosition@@QAE@PAXP6AX0@Z0@Z  00edfe10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?GetScreenPosition@cHideOnMoveScreenPosition@@QAE_NPAM0@Z  00edfea0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edfec0@@YIXPAVcHideOnMoveScreenPosition@@@Z  00edfec0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  _FUN_00edc9e0  00edc9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?GetSlotIndex@@YAHPAVIWindow_s00ee_4390@@@Z  00edca60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?IsSlotID@@YAHI@Z  00edca90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FillIconResource@@YAXPAVKey@ResourceMan@EA@@H@Z  00edcac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?OnNameBlur@cScenarioEditModeBehaviorUI@@QAEXXZ  00edcb10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edcc80@ObjCC90_s00edbfc0@@QAEXXZ  00edcc80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edce00@@YA_NPAVIWindow@UTFWin@EA@@@Z  00edce00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

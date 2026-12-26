@@ -71,3 +71,16 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b134a0@cTerrainCameraController_b12890@@QAEXXZ  00b134a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FindClosestGameData_s00b1add0@@YAPAXIH@Z  00b1add0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?CheckPawnFlags@@YA_NPAUIObj@@E@Z  00b18f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?SetInt@cIntValue_s00b19c80@@QAEPAU1@H@Z  00b19c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ??4Elem38@@QAEAAU0@ABU0@@Z  00b19d40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?Elem38_Copy@@YAPAUElem38@@PAU1@00@Z  00b19df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?Elem38_CopyBackward@@YAPAUElem38@@PAU1@00@Z  00b19e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b19ef0@@YAHPBUstring8_s00b19440@@@Z  00b19ef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?DoCreateNodeCopy@IntStringMap@@QAEPAUIntStringNode@@PBU2@PAU2@@Z  00b1a5a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?F19890@cInput@@QAEXHH@Z  00b19890  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?Init@cArgCommandCtor@@QAEPAXH@Z  00b198d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?DoAllocate@Elem38Vector_s00b19440@@QAEPAU1@IPAX@Z  00b199f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b19a50@@YAIPBUstring8_s00b19440@@@Z  00b19a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b19a90@@YAHPBUstring8_s00b19440@@@Z  00b19a90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b19ad0@@YAIPBUstring8_s00b19440@@@Z  00b19ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b19b10@@YAHPAXPBD@Z  00b19b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

@@ -385,7 +385,20 @@ struct RBTreeHead {
     __declspec(noinline) RowIter2 insert_hint_b52(RowIter2 pos, const RowValue& v, TrueType x); // 0x00598b50
     __declspec(noinline) FixedVec4* find_or_insert(const uint64_t& key);        // 0x00598cb0
 };
+struct HKey;
+struct HIter;
+struct HashMapBase {
+    HIter find(const HKey& k);                                                  // 0x00a7bf40
+};
+struct StatusPair_s00595eb0;
+struct StatusInsertResult_s00595eb0;
+struct StatusTrueType_s00595eb0 {};
 struct StatusMap {
+    uint32_t mHashCodeBase;                                                     // +0
+    void**   mpBucketArray;                                                     // +4
+    uint32_t mnBucketCount;                                                     // +8
+    StatusInsertResult_s00595eb0 FUN_00594d50(const StatusPair_s00595eb0& value, StatusTrueType_s00595eb0); // 0x00594d50
+    __forceinline StatusInsertResult_s00595eb0 insert(const StatusPair_s00595eb0& value);
     uint8_t* index(const ItemID& id);                                           // 0x00595eb0
 };
 struct cStaticItemInfo_s0059_8340 {
@@ -1681,6 +1694,44 @@ __declspec(noinline) cStaticItemInfo_s0059_7230* StaticInfoMap_s00595d40::index(
 }
 }  // namespace SP
 // ---- items of slice s00595d40 end
+
+// ---- StatusMap::index, the status flags' operator[]
+struct HKey { uint32_t a, b; };
+struct HIter {
+    void*  node;
+    void** bucket;
+    HIter() {}
+    HIter(const HIter& o) { node = o.node; bucket = o.bucket; }
+};
+struct StatusNode_s00595eb0 {
+    ItemID  key;                                                                // +0
+    uint8_t value;                                                              // +8
+};
+struct StatusPair_s00595eb0 {
+    union { ItemID first; uint64_t align8; };
+    uint8_t second;
+    StatusPair_s00595eb0(const ItemID& k, uint8_t v) { first = k; second = v; }
+};
+struct StatusInsertResult_s00595eb0 {
+    HIter first;
+    bool  second;
+};
+
+__forceinline StatusInsertResult_s00595eb0 StatusMap::insert(const StatusPair_s00595eb0& value)
+{
+    return FUN_00594d50(value, StatusTrueType_s00595eb0());
+}
+
+// @ 0x00595eb0
+uint8_t* StatusMap::index(const ItemID& id)
+{
+    {
+        HIter it = ((HashMapBase*)this)->find((const HKey&)id);
+        if (it.node != mpBucketArray[mnBucketCount])
+            return &((StatusNode_s00595eb0*)it.node)->value;
+    }
+    return &((StatusNode_s00595eb0*)insert(StatusPair_s00595eb0(id, 0)).first.node)->value;
+}
 
 // @ 0x00597530
 namespace SP {

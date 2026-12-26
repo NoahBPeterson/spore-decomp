@@ -174,18 +174,29 @@ struct OTFCoverage
 {
     uint16_t          mCoverageFormat;   // +0x00
     uint16_t          mCount;            // +0x02
-    uint16_t*         mpGlyphIdArray;    // +0x04
+    union {                              // +0x04
+        uint16_t*        mpGlyphIdArray; // format 1
+        OTFCoverageElt*  mpRangeArray;   // format 2
+    };
 };
 
 struct OTFLookupRecord { uint16_t mSequenceIndex; uint16_t mLookupListIndex; };
 
+// Class definition table (format 1 = one class per glyph, format 2 = range records
+// of start glyph, end glyph and class, stored in OTFCoverageElt's three fields).
 struct OTFClassDef
 {
     uint16_t  mClassFormat;   // +0x00
-    uint16_t  mStartGlyph;    // +0x02
-    uint16_t  mCount;         // +0x04
-    uint16_t  mPad06;         // +0x06
-    uint16_t* mpArray;        // +0x08
+    uint16_t  mPad02;         // +0x02
+    union {                   // +0x04
+        uint16_t mStartGlyph; // format 1
+        uint16_t mRangeCount; // format 2
+    };
+    uint16_t  mGlyphCount;    // +0x06 (format 1)
+    union {                   // +0x08
+        uint16_t*        mpClassArray;   // format 1
+        OTFCoverageElt*  mpRangeArray;   // format 2
+    };
 };
 
 struct OTFSequence {
@@ -341,6 +352,9 @@ struct OTFTableDirectoryEntry
     uint32_t  mOffset;     // +0x08
     uint32_t  mLength;     // +0x0c
 };
+
+// Bump-allocates a counted array of 6-byte range records.
+OTFCoverageElt* FUN_0089f120(EA::Allocator::StackAllocator* pAllocator, uint32_t nCount);   // 0x0089f120
 
 // The OpenType table reader.
 class OTF
@@ -656,6 +670,52 @@ template EA::Text::OTFLangSysRecord* EA::Allocator::create_array<EA::Text::OTFLa
 bool EA::Text::OTF::ReadUint16(uint16_t& value)
 {
     return EA::IO::ReadUint16(mpStream, &value, 1, EA::IO::kEndianBig);
+}
+
+// @ 0x0089f4b0
+bool EA::Text::OTF::ReadClassDef(OTFClassDef& classDef, uint32_t fileOffset)
+{
+    mpStream->SetPosition((long)fileOffset, EA::IO::kPositionTypeBegin);
+    EA::IO::ReadUint16(mpStream, &classDef.mClassFormat, 1, EA::IO::kEndianBig);
+
+    if (classDef.mClassFormat == 1) {
+        EA::IO::ReadUint16(mpStream, &classDef.mStartGlyph, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &classDef.mGlyphCount, 1, EA::IO::kEndianBig);
+        classDef.mpClassArray = (uint16_t*)EA::Allocator::create_array<OTFLangSysRecord>(&mStackAllocator, classDef.mGlyphCount);
+        EA::IO::ReadUint16(mpStream, classDef.mpClassArray, classDef.mGlyphCount, EA::IO::kEndianBig);
+    }
+    else if (classDef.mClassFormat == 2) {
+        EA::IO::ReadUint16(mpStream, &classDef.mRangeCount, 1, EA::IO::kEndianBig);
+        classDef.mpRangeArray = FUN_0089f120(&mStackAllocator, classDef.mRangeCount);
+        for (uint32_t i = 0; i < classDef.mRangeCount; ++i) {
+            EA::IO::ReadUint16(mpStream, &classDef.mpRangeArray[i].mStart, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &classDef.mpRangeArray[i].mEnd, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &classDef.mpRangeArray[i].mStartCoverageIndex, 1, EA::IO::kEndianBig);
+        }
+    }
+    return true;
+}
+
+// @ 0x0089f600
+bool EA::Text::OTF::ReadCoverage(OTFCoverage& coverage, uint32_t fileOffset)
+{
+    mpStream->SetPosition((long)fileOffset, EA::IO::kPositionTypeBegin);
+    EA::IO::ReadUint16(mpStream, &coverage.mCoverageFormat, 1, EA::IO::kEndianBig);
+    EA::IO::ReadUint16(mpStream, &coverage.mCount, 1, EA::IO::kEndianBig);
+
+    if (coverage.mCoverageFormat == 1) {
+        coverage.mpGlyphIdArray = (uint16_t*)EA::Allocator::create_array<OTFLangSysRecord>(&mStackAllocator, coverage.mCount);
+        EA::IO::ReadUint16(mpStream, coverage.mpGlyphIdArray, coverage.mCount, EA::IO::kEndianBig);
+    }
+    else if (coverage.mCoverageFormat == 2) {
+        coverage.mpRangeArray = FUN_0089f120(&mStackAllocator, coverage.mCount);
+        for (uint32_t i = 0; i < coverage.mCount; ++i) {
+            EA::IO::ReadUint16(mpStream, &coverage.mpRangeArray[i].mStart, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &coverage.mpRangeArray[i].mEnd, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &coverage.mpRangeArray[i].mStartCoverageIndex, 1, EA::IO::kEndianBig);
+        }
+    }
+    return true;
 }
 
 // @ 0x0089fb80

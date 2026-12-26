@@ -25,3 +25,16 @@
 ../src/game/plugins/sndplayer1.cpp  ?FUN_011369e0@@YAIHH@Z  011369e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?FUN_01136ee0@@YAXH@Z  01136ee0  /vc71 /O2 /MD /Gy /TP /arch:SSE /G7 /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?FUN_01137950@SndPlayer1@core@audio@rw@@QAEXXZ  01137950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FUN_01137420@SubMixConnector_s01137420@core@audio@rw@@QAEXHH@Z  01137420  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?GetSubMixBuffer@SubMixConnector_s0114cb60@core@audio@rw@@QAEPAMXZ  011374e0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FUN_011377f0@SndPlayer1@core@audio@rw@@QAEXHHH@Z  011377f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FUN_011378a0@Decoder_s011378a0@@QAEHE@Z  011378a0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FUN_01137910@@YAHPAUPlayerConfig_s01137910@@@Z  01137910  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FUN_01137450@SubMixConnector_s01137420@core@audio@rw@@QAEXPAX@Z  01137450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FUN_01136fa0@@YA_NPAH@Z  01136fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?QueueSampleEnd@SampleEndPlugIn_s01137060@@QAEXHH@Z  01137060  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FUN_011370d0@@YA_NPAH@Z  011370d0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  _FUN_011370f0  011370f0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FUN_01137130@@YIXPAUSampleOwner_s01137130@@@Z  01137130  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  _FUN_011373c0  011373c0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  _FUN_011373e0  011373e0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

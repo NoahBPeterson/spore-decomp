@@ -91,3 +91,4 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?SetGameDataOwner@GameData_s00bf_cc80@@QAE?AUcSPVector3@@H@Z  00bfd840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?AddPair@FeedbackSink@@QAEXPAX@Z  00bf5630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?RebuildCityFromTerrainSphere@cCommunityEditor@@QAEXXZ  00bf4eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff7a0@@YIXPAUCommodityNode@@@Z  00bff7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

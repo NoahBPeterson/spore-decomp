@@ -832,6 +832,109 @@ void hkSymmetricAgent_hkShapeCollectionAgent::processCollision(const hkCdBody_s0
 #include "_at_010e0000/hk31_agents_mig.h"
 
 #include "hkThreadMemory.h"
+
+// ---- body-swapped processCollision wrappers (0x010cec70 .. 0x010df040): run the agent with the two bodies
+// swapped, flip the contact points it added and negate the separating normal when the time of impact changed.
+#include "hkCdBody.h"
+struct hkProcessCollisionInput;
+struct hkProcessCollisionInput_s010cdd30;
+struct hkProcessCollisionOutput_s010cdd30;
+struct hkProcessCollisionInput_s010d_28c0;
+struct hkProcessCollisionOutput_s010d_28c0;
+struct hkProcessCollisionInput_s010d_7570;
+struct hkProcessCollisionOutput_s010d_7570;
+struct hkProcessCollisionInput_s010d_8520;
+struct hkProcessCollisionOutput_s010d_8520;
+class hkCdBody_s010cbaa0;
+// the agents, only as far as these wrappers need them
+class hkBvTreeStreamAgent_s010cdd30 { public: virtual void processCollision(const hkCdBody_s010cbaa0&, const hkCdBody_s010cbaa0&, const hkProcessCollisionInput_s010cdd30&, hkProcessCollisionOutput_s010cdd30&); };
+class hkCapsuleTriangleAgent { public: virtual void processCollision(const hkCdBody&, const hkCdBody&, const hkProcessCollisionInput_s010d_28c0&, hkProcessCollisionOutput_s010d_28c0&); };
+class hkSphereCapsuleAgent { public: virtual void processCollision(const hkCdBody&, const hkCdBody&, const hkProcessCollisionInput_s010d_7570&, hkProcessCollisionOutput_s010d_7570&); };
+class hkConvexListAgent {
+public:
+	virtual void processCollision(const hkCdBody&, const hkCdBody&, const hkProcessCollisionInput&, hkProcessCollisionOutput&);
+	void processCollisionFlip(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput& input, hkProcessCollisionOutput& output);
+};
+class hkListAgent {
+public:
+	virtual void processCollision(const hkCdBody&, const hkCdBody&, const hkProcessCollisionInput&, hkProcessCollisionOutput&);
+	void processCollisionFlip(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput& input, hkProcessCollisionOutput& output);
+};
+class hkSymmetricAgent_hkBvTreeStreamAgent_s010cec70 {
+public:
+	void processCollision(const hkCdBody_s010cbaa0& bodyA, const hkCdBody_s010cbaa0& bodyB, const hkProcessCollisionInput_s010cdd30& input, hkProcessCollisionOutput_s010cdd30& result);
+};
+class hkCapsuleTriangleAgent_s010d_37d0 {
+public:
+	void processCollisionThunk(const void* bodyA, const void* bodyB, const void* input, void* result);
+};
+class hkSymmetricAgent_hkSphereCapsuleAgent_s010d_8520 {
+public:
+	virtual void processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput_s010d_8520& input, hkProcessCollisionOutput_s010d_8520& result);
+};
+
+// (a macro: an inline function here changes which register cl gives the point and the output)
+#define HK_FLIP_NEW_CONTACTS_s010cec70() \
+	while (point < output.m_firstFreeContactPoint) { \
+		point->m_contact.setFlipped(point->m_contact); \
+		++point; \
+	} \
+	if (toiTimeBefore != output.m_toiTime) { \
+		output.m_toiContact.m_separatingNormal.x = -output.m_toiContact.m_separatingNormal.x; \
+		output.m_toiContact.m_separatingNormal.y = -output.m_toiContact.m_separatingNormal.y; \
+		output.m_toiContact.m_separatingNormal.z = -output.m_toiContact.m_separatingNormal.z; \
+	}
+
+// @ 0x010cec70
+void hkSymmetricAgent_hkBvTreeStreamAgent_s010cec70::processCollision(const hkCdBody_s010cbaa0& bodyA, const hkCdBody_s010cbaa0& bodyB, const hkProcessCollisionInput_s010cdd30& input, hkProcessCollisionOutput_s010cdd30& result)
+{
+	hkProcessCollisionOutput& output = (hkProcessCollisionOutput&)result;
+	float toiTimeBefore = output.m_toiTime;
+	hkProcessCdPoint* point = output.m_firstFreeContactPoint;
+	((hkBvTreeStreamAgent_s010cdd30*)this)->hkBvTreeStreamAgent_s010cdd30::processCollision(bodyB, bodyA, input, result);
+	HK_FLIP_NEW_CONTACTS_s010cec70()
+}
+
+// @ 0x010d4170
+void hkCapsuleTriangleAgent_s010d_37d0::processCollisionThunk(const void* bodyA, const void* bodyB, const void* input, void* result)
+{
+	hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)result;
+	float toiTimeBefore = output.m_toiTime;
+	hkProcessCdPoint* point = output.m_firstFreeContactPoint;
+	((hkCapsuleTriangleAgent*)this)->hkCapsuleTriangleAgent::processCollision(*(const hkCdBody*)bodyB, *(const hkCdBody*)bodyA,
+		*(const hkProcessCollisionInput_s010d_28c0*)input, *(hkProcessCollisionOutput_s010d_28c0*)result);
+	HK_FLIP_NEW_CONTACTS_s010cec70()
+}
+
+// @ 0x010d88c0
+void hkSymmetricAgent_hkSphereCapsuleAgent_s010d_8520::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput_s010d_8520& input, hkProcessCollisionOutput_s010d_8520& result)
+{
+	hkProcessCollisionOutput& output = (hkProcessCollisionOutput&)result;
+	float toiTimeBefore = output.m_toiTime;
+	hkProcessCdPoint* point = output.m_firstFreeContactPoint;
+	((hkSphereCapsuleAgent*)this)->hkSphereCapsuleAgent::processCollision(bodyB, bodyA,
+		(const hkProcessCollisionInput_s010d_7570&)input, (hkProcessCollisionOutput_s010d_7570&)result);
+	HK_FLIP_NEW_CONTACTS_s010cec70()
+}
+
+// @ 0x010de760
+void hkConvexListAgent::processCollisionFlip(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput& input, hkProcessCollisionOutput& output)
+{
+	float toiTimeBefore = output.m_toiTime;
+	hkProcessCdPoint* point = output.m_firstFreeContactPoint;
+	hkConvexListAgent::processCollision(bodyB, bodyA, input, output);
+	HK_FLIP_NEW_CONTACTS_s010cec70()
+}
+
+// @ 0x010df040
+void hkListAgent::processCollisionFlip(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput& input, hkProcessCollisionOutput& output)
+{
+	float toiTimeBefore = output.m_toiTime;
+	hkProcessCdPoint* point = output.m_firstFreeContactPoint;
+	hkListAgent::processCollision(bodyB, bodyA, input, output);
+	HK_FLIP_NEW_CONTACTS_s010cec70()
+}
+
 static inline hkThreadMemory* getThreadMemory() { return (hkThreadMemory*)hkTlsGet(g_hkThreadMemoryTls); }
 
 static __forceinline void InitAgents(hkInplaceArray<hkShapeCollectionKeyAgentPair, 4>& agents)
@@ -2895,7 +2998,8 @@ hkCollisionAgent* hkMultiSphereAgent::createListBAgent(const hkCdBody_s010e0000&
 template void hkSymmetricAgent<hkMultiSphereAgent>::getPenetrations(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkCdBodyPairCollector_s010e0000&);
 // @ 0x010e6810
 template void hkSymmetricAgent<hkMultiSphereAgent>::getClosestPoints(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkCdPointCollector_s010e0000&);
-// 0x010e6850 processCollision -- owned by slice s010cec70; the template body is in the shared header.
+// @ 0x010e6850
+template void hkSymmetricAgent<hkMultiSphereAgent>::processCollision(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkProcessCollisionInput_s010e0000&, hkProcessCollisionOutput&);
 // @ 0x010e6910
 template void hkSymmetricAgent<hkMultiSphereAgent>::linearCast(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010e0000&, hkCdPointCollector_s010e0000*);
 

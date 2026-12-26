@@ -2239,7 +2239,18 @@ struct StateObj_s00fb_8a00 { float GetF(); };
 float __fastcall QuadOneMinusSplit(int);
 struct cEditorInner { void fn26330(); };
 namespace SP { struct cTerrainSphere_s00f96840 { void m00f97660(); }; }
-using namespace ::s00f355b0; struct cPlanetLike {
+using namespace ::s00f355b0;
+// Three floats passed by value (0x00fbd6e0 / 0x00fbd7b0, defined in SPTerrainStateMgr.cpp).
+struct RampPoint {
+    float x, y, z;
+    RampPoint() {}
+    RampPoint(const RampPoint& o) { x = o.x; y = o.y; z = o.z; }
+};
+struct cPlanetLike {
+    void SetPointA(RampPoint p);             // 0x00fbd6e0
+    void SetPointB(RampPoint p);             // 0x00fbd7b0
+    void FUN_00fb9240(RampPoint p);          // 0x00fb9240
+    void FUN_00fb91d0(RampPoint p);          // 0x00fb91d0
     __forceinline float FUN_00fb8a00() { return ((StateObj_s00fb_8a00*)this)->GetF(); }   // 0x00fb8a00
     __forceinline float FUN_00fb7b90() { return QuadOneMinusSplit((int)this); }          // 0x00fb7b90
     __forceinline void  FUN_00fbaf50(int v) { ((TerrainMgr*)this)->SetScaleB(v); }       // 0x00fbaf50
@@ -2247,6 +2258,7 @@ using namespace ::s00f355b0; struct cPlanetLike {
     void  SetExtent(float a, float b);       // 0x00fbd880
     void  SetWaterHeight(float height);      // 0x00fb7bf0
     void  FUN_00fb7c50(float* lo, float* hi);   // 0x00fb7c50
+    void  SetTerraformValues(float a, float b, bool c);   // 0x00fbddb0
     void SetRampEnabled(bool v);                  // 0x00fbd6b0
     void  RebuildColorRamp();                       // 0x00fbee30
     void  FUN_00fb91d0(float x, float y, float z);   // 0x00fb91d0
@@ -3407,6 +3419,41 @@ bool SPKeyFromNameW(::EA::ResourceMan::Key*, wchar_t const*, unsigned int, unsig
 struct cKey3;
 struct cPlanetModel_s00b8_d190 { bool FUN_00b8d8a0(unsigned int, bool, unsigned int); void FUN_00b8dde0(cKey3*, int); };
 struct SimPlanet { void SetRotationNull(bool); };
+struct Listener_s00f326f0 { void FUN_00fa92f0(); };                 // 0x00fa92f0
+struct Owned_s00f323c0 {
+    virtual void s0(); virtual void Release(); virtual void s2();
+    virtual void f0c(int); virtual char f10();
+};
+struct TerraformState_s00f32240 {
+    char pad0[4];
+    cPlanetLike* mpPlanet;                                          // +0x004
+    char pad8[0xc8 - 8];
+    float mWaterRatio;                                              // +0x0c8
+    float mCC;                                                      // +0x0cc
+    float mD0;                                                      // +0x0d0
+    float mD4;                                                      // +0x0d4
+    char padd8[0xdc - 0xd8];
+    float mDC;                                                      // +0x0dc
+    char pade0[0x100 - 0xe0];
+    Owned_s00f323c0* m100;                                          // +0x100
+    char pad104[0x190 - 0x104];
+    Listener_s00f326f0* m190;                                       // +0x190
+    cPlanetLike* m194;                                              // +0x194
+    char* m198;                                                     // +0x198
+    char pad19c[0x1bc - 0x19c];
+    float m1BC[4];                                                  // +0x1bc
+
+    void setCC(float v);                                            // 0x00f31d80
+    void setD0(float v);                                            // 0x00f31de0
+    float ratio();                                                  // 0x00f31e60
+    void fit(float t);                                              // 0x00f32240
+    void release100();                                              // 0x00f323c0
+    void tick(char force);                                          // 0x00f32440
+    char onMsg(int a, int b);                                       // 0x00f326f0
+};
+
+void FUN_00f31f20(struct cPropertyList_s00f31f20* self, int propertyId, int count, const void* data); // 0x00f31f20
+void SelectPlanetRecord();                                          // 0x00f31f80
 struct TerraformingManager { int PlanetTerraformDist(void*); };
 struct Key_s00ee_ebd0; struct KeyAllocator_s00ee_ebd0;
 template <class T, class A> struct Vector_s00ee_ebd0 { T* erase(T*); };
@@ -3426,7 +3473,7 @@ extern wchar_t DAT_0148d044[];
 extern u32_s00f373a0   DAT_0148d084;
 extern u32_s00f373a0   DAT_0148d088;
 
-void   __cdecl  FUN_00f31f20(void*, u32_s00f373a0, int, void*);
+__forceinline void FUN_00f31f20(void* self, u32_s00f373a0 id, int count, void* data) { ::FUN_00f31f20((::cPropertyList_s00f31f20*)self, (int)id, count, data); }
 __forceinline void SetEffectSeed(u32_s00f373a0 p0) { ::SP::SetEffectSeed(p0); }
 __forceinline float* Matrix3FromQuaternion(void* p0, const void* p1) { return (float*)::SP::Matrix3FromQuaternion((::rw::math::fpu::Matrix33Template<float,0>*)p0, *(::rw::math::fpu::QuaternionTemplate<float,0> const*)p1); }
 void   __stdcall FUN_00f31c40(int);
@@ -3469,7 +3516,7 @@ struct cPlanetModel_s00b8_d190 {
     void FUN_00f32d10();
     __forceinline void FUN_00f343a0(int b) { ((::s00f338c0::cTerrainSphere*)this)->UpdateTerrainState((char)b); }
     __forceinline void FUN_00f344e0(void* a, void* b) { ((::s00f338c0::cTerrainSphere*)this)->SetTerrainVectors((::s00f338c0::FloatVector*)a, (::s00f338c0::Vector3Vector*)b); }
-    void FUN_00f31f80();
+    __forceinline void FUN_00f31f80() { ((void (__fastcall*)(void*))&::SelectPlanetRecord)(this); }
     void FUN_00fb7a90();
     __forceinline void FUN_00fbaf50(int v) { ((::TerrainMgr*)this)->SetScaleB(v); }
     __forceinline void FUN_00fbaf10(int v) { ((::TerrainMgr*)this)->SetScaleA(v); }
@@ -5813,8 +5860,8 @@ struct cPlanetModel_s00b8_d190 {
     void  f32410();                 // 0xf32410
     __forceinline void f33580(float v) { ((::s00f32880::cSphere*)this)->SetScale(v); }          // 0xf33580
     __forceinline void f335e0(int b) { ((::s00f32880::cSphere*)this)->SetEnabled(b != 0); }            // 0xf335e0
-    void  f31de0(float v);          // 0xf31de0
-    void  f31d80(float v);          // 0xf31d80
+    __forceinline void f31de0(float v) { ((::TerraformState_s00f32240*)this)->setD0(v); }
+    __forceinline void f31d80(float v) { ((::TerraformState_s00f32240*)this)->setCC(v); }
     void  f31ed0(int b);            // 0xf31ed0
     void  f32240(float v);          // 0xf32240
     __forceinline void bbe0(int a, int b) { ((::cChecklist*)this)->f_efbbe0(a, b); }       // 0xefbbe0 ToggleHint
@@ -6645,7 +6692,7 @@ struct cGameState {
     float fdc;                  // +0xdc
     char  pad2[0x18d - 0xe0];
     unsigned char f18d;         // +0x18d
-    float f31e60();             // 0x00f31e60
+    __forceinline float f31e60() { return ((::TerraformState_s00f32240*)this)->ratio(); }
 };
 
 #define VTOF(p) (*(void***)(p))
@@ -9983,6 +10030,137 @@ char C::FUN_00f3ff70(Noun* n)
 
 } // namespace s00f3fd90
 
+// ------------------------------------------------------------------ terrain sphere colours and shutdown
+struct Vec4_s00f31fd0 { int x, y, z; float w; };
+
+// @ 0x00f31fd0
+extern "C" Vec4_s00f31fd0* __fastcall FUN_00f31fd0(Vec4_s00f31fd0* self)
+{
+    self->x = 0;
+    self->y = 0;
+    self->z = 0;
+    self->w = 1.0f;
+    return self;
+}
+
+struct cPaintLimitOwner_s00f31ff0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual float GetScale();    // slot 13 / +0x34
+};
+struct cPaintLimits_s00f31ff0 { char mPad[0x60]; float mLow; float mHigh; };
+struct cPaintLimitRef_s00f31ff0 { int mKey; cPaintLimits_s00f31ff0* mpLimits; };
+
+// @ 0x00f31ff0
+float __fastcall FUN_00f31ff0(cPaintLimitRef_s00f31ff0* ref)
+{
+    cPaintLimitOwner_s00f31ff0* owner = (cPaintLimitOwner_s00f31ff0*)::FUN_00b18e00((::VObj*)ref->mKey);
+    cPaintLimits_s00f31ff0* limits = ref->mpLimits;
+    float low = limits->mLow;
+    double scale = owner->GetScale() - 3.0f;
+    return (limits->mHigh - low) * scale + low;
+}
+
+struct cRefCounted_s00f32030 { virtual void AddRef(); virtual void Release(); };
+struct cCustomRefCounted_s00f32030 { virtual void Destroy(int release); int mRefCount; };
+struct cPlanetModel { void Shutdown(); };                       // 0x00b8c0f0
+namespace port_00b8f030 { struct PropertyList { void AssignCopy(const PropertyList& x); }; }  // 0x00b8f030
+void NoOp();                                                    // 0x00c2e4e0
+extern "C" void* gpGlobalUI;                                    // 0x016c7aa4
+extern cRefCounted_s00f32030* g_16c8750;                        // 0x016c8750
+extern port_00b8f030::PropertyList g_16c85a0;                   // 0x016c85a0
+
+// The members of cTerrainSphere these functions touch.
+struct cTerrainSphereView_s00f32030 {
+    char mPad00[0xc];
+    cRefCounted_s00f32030* mpProps;                  // +0x00c
+    cCustomRefCounted_s00f32030* mp10;               // +0x010
+    char mPad14[0x130 - 0x14];
+    RampPoint mPointA;                               // +0x130
+    RampPoint mPointB;                               // +0x13c
+    RampPoint mStop2;                                // +0x148
+    RampPoint mStop3;                                // +0x154
+    char mPad160[0x178 - 0x160];
+    int mHandlerServer;                              // +0x178
+    int mHandler;                                    // +0x17c
+    int mHandlerIds;                                 // +0x180
+    int mHandlerIdCount;                             // +0x184
+    int mHandlerPriority;                            // +0x188
+    char mPad18c[0x194 - 0x18c];
+    cPlanetLike* mpStateMgr;                         // +0x194
+
+    void Shutdown();                                 // 0x00f32030
+    void SetStop2(const RampPoint& color);           // 0x00f32100
+    void SetStop3(const RampPoint& color);           // 0x00f32150
+    void SetPointA(const RampPoint& color);          // 0x00f321a0
+    void SetPointB(const RampPoint& color);          // 0x00f321f0
+};
+
+// @ 0x00f32030
+void cTerrainSphereView_s00f32030::Shutdown()
+{
+    cRefCounted_s00f32030* props = mpProps;
+    if (props) {
+        mpProps = 0;
+        props->Release();
+    }
+    cCustomRefCounted_s00f32030* p = mp10;
+    if (p) {
+        mp10 = 0;
+        int c = (*(volatile int*)&p->mRefCount += -1);
+        if (c == 0) {
+            *(volatile int*)&p->mRefCount = 1;
+            ((void (__thiscall*)(cCustomRefCounted_s00f32030*, int))(*(void** volatile*)p)[0])(p, 1);
+        }
+    }
+    ((::cPlanetModel*)::SP::PlanetModel())->Shutdown();
+    ::SP::GetActivePlanetRecord();
+    if (*(int*)((char*)::gpGlobalUI + 0xd0) == 2 && g_16c8750) {
+        ((port_00b8f030::PropertyList*)g_16c8750)->AssignCopy(g_16c85a0);
+        cRefCounted_s00f32030* record = g_16c8750;
+        if (record) {
+            g_16c8750 = 0;
+            record->Release();
+        }
+    }
+    ((void (__cdecl*)(int))&NoOp)(0);
+    int server = mHandlerServer;
+    if (server) {
+        mHandlerServer = 0;
+        ::EA::Messaging::RemoveHandler((::EA::Messaging::Server*)server, (::EA::Messaging::IHandler*)mHandler,
+                                       (unsigned int const*)mHandlerIds, (unsigned int)mHandlerIdCount, mHandlerPriority);
+    }
+}
+
+// @ 0x00f32100
+void cTerrainSphereView_s00f32030::SetStop2(const RampPoint& color)
+{
+    mStop2 = color;
+    mpStateMgr->FUN_00fb9240(mStop2);
+}
+
+// @ 0x00f32150
+void cTerrainSphereView_s00f32030::SetStop3(const RampPoint& color)
+{
+    mStop3 = color;
+    mpStateMgr->FUN_00fb91d0(mStop3);
+}
+
+// @ 0x00f321a0
+void cTerrainSphereView_s00f32030::SetPointA(const RampPoint& color)
+{
+    mPointA = color;
+    mpStateMgr->SetPointA(mPointA);
+}
+
+// @ 0x00f321f0
+void cTerrainSphereView_s00f32030::SetPointB(const RampPoint& color)
+{
+    mPointB = color;
+    mpStateMgr->SetPointB(mPointB);
+}
+
 // Globals this file owns
 namespace s00f32880 {
 int g_lastIndex = -1;   // 0x015b0194
@@ -10055,11 +10233,6 @@ struct cTimeOfDay {
 };
 
 struct ReleasableView_s00f32410 { virtual void AddRef(); virtual void Release(); };
-struct Listener_s00f326f0 { void FUN_00fa92f0(); };                 // 0x00fa92f0
-struct Owned_s00f323c0 {
-    virtual void s0(); virtual void Release(); virtual void s2();
-    virtual void f0c(int); virtual char f10();
-};
 struct AppModeView_s00f32440 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual int v1c();
@@ -10073,31 +10246,107 @@ struct AppView_s00f32440 {
     virtual AppModeView_s00f32440* v50();
 };
 
-struct TerraformState_s00f32240 {
-    char pad0[4];
-    cPlanetLike* mpPlanet;                                          // +0x004
-    char pad8[0xc8 - 8];
-    float mWaterRatio;                                              // +0x0c8
-    char padcc[0xd4 - 0xcc];
-    float mD4;                                                      // +0x0d4
-    char padd8[0xdc - 0xd8];
-    float mDC;                                                      // +0x0dc
-    char pade0[0x100 - 0xe0];
-    Owned_s00f323c0* m100;                                          // +0x100
-    char pad104[0x190 - 0x104];
-    Listener_s00f326f0* m190;                                       // +0x190
-    cPlanetLike* m194;                                              // +0x194
-    char* m198;                                                     // +0x198
-    char pad19c[0x1bc - 0x19c];
-    float m1BC[4];                                                  // +0x1bc
+struct GlobalUi_s00f32240 { char pad[0x74]; char* m74; };
 
-    void fit(float t);                                              // 0x00f32240
-    void release100();                                              // 0x00f323c0
-    void tick(char force);                                          // 0x00f32440
-    char onMsg(int a, int b);                                       // 0x00f326f0
+struct cPlanet_s00c8_30f0 {  // defined in SPGonzago/SPPlanet.cpp
+    void FUN_00c70a00(float v);                                      // 0x00c70a00
+    void FUN_00c70a50(float v);                                      // 0x00c70a50
 };
 
-struct GlobalUi_s00f32240 { char pad[0x74]; char* m74; };
+// @ 0x00f31d80
+void TerraformState_s00f32240::setCC(float v)
+{
+    mCC = v;
+    void* planet = ::SP::GetActivePlanet();
+    if (planet && m194) {
+        ((cPlanet_s00c8_30f0*)planet)->FUN_00c70a50(v);
+        m194->SetTerraformValues(mD0, v, false);
+    }
+}
+
+// @ 0x00f31de0
+void TerraformState_s00f32240::setD0(float v)
+{
+    mD0 = v;
+    void* planet = ::SP::GetActivePlanet();
+    if (planet && m194) {
+        ((cPlanet_s00c8_30f0*)planet)->FUN_00c70a00(v);
+        m194->SetTerraformValues(v, mCC, false);
+    }
+}
+
+// @ 0x00f31e60
+float TerraformState_s00f32240::ratio()
+{
+    float lo, hi;
+    m194->FUN_00fb7c50(&lo, &hi);
+    return (mWaterRatio - lo) / (hi - lo);
+}
+
+struct IMessageServer_s00f31ea0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5();
+    virtual void MessageSend(int id, int, int, int);                 // slot 6
+};
+
+// @ 0x00f31ea0
+extern "C" void FUN_00f31ea0()
+{
+    ((IMessageServer_s00f31ea0*)::SP::MessageServer())->MessageSend(0x36b154d8, 0, 0, 0);
+}
+
+struct RefObj_s00f31ee0 { virtual void v00(); virtual void Release(); };
+struct RefVector_s00f31ee0 { int* data; char pad[0x10]; int count; };
+
+// The last object of the vector, or null when it is empty.
+// @ 0x00f31ee0
+int __fastcall FUN_00f31ee0(RefVector_s00f31ee0* c)
+{
+    struct Holder {
+        RefObj_s00f31ee0* mp;
+        Holder() {}
+        ~Holder() { if (mp) { RefObj_s00f31ee0* p = mp; mp = 0; p->Release(); } }
+        RefObj_s00f31ee0* get() const { return mp; }
+        static const Holder& Borrow(const Holder& h) { const_cast<Holder&>(h).mp = 0; return h; }
+    };
+    return (int)(c->count ? (const Holder&)((Holder*)c->data)[c->count - 1] : Holder::Borrow(Holder())).get();
+}
+
+struct cPropertyList_s00f31f20 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void SetProperty(int id, ::EA::Variant* value);   // slot 5
+};
+
+// An EA::Variant released by hand: its inline destructor would add an exception frame here.
+struct VariantStorage_s00f31f20 {
+    int mData[4];
+    unsigned short mFlags, mTypeId;
+    VariantStorage_s00f31f20() : mFlags(0), mTypeId(0) {}
+};
+
+// @ 0x00f31f20
+void FUN_00f31f20(cPropertyList_s00f31f20* self, int propertyId, int count, const void* data)
+{
+    VariantStorage_s00f31f20 v;
+    ((::EA::Variant*)&v)->Construct(0x20, 0x98, data, 0xc, (unsigned int)count);
+    self->SetProperty(propertyId, (::EA::Variant*)&v);
+    if (v.mFlags & 4)
+        ((::EA::Variant*)&v)->Destruct(false);
+}
+
+// @ 0x00f31f80
+void SelectPlanetRecord()
+{
+    cRefCounted_s00f32030* p = (cRefCounted_s00f32030*)::SP::GetActivePlanetRecord();
+    if (p != (cRefCounted_s00f32030*)g_16c8750) {
+        cRefCounted_s00f32030* old = (cRefCounted_s00f32030*)g_16c8750;
+        if (p) p->AddRef();
+        g_16c8750 = p;
+        if (old) old->Release();
+    }
+    ::port_00b8f030::PropertyList* q = (::port_00b8f030::PropertyList*)g_16c8750;
+    if (q) g_16c85a0.AssignCopy(*q);
+}
 
 // @ 0x00f32240
 void TerraformState_s00f32240::fit(float t)

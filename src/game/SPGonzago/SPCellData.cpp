@@ -33,6 +33,7 @@ extern "C" char DT_LOOT_TABLE[];  // 0x016b1020
 extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 
 #include "SP/Accessor.h"
+#include "EA/ArgScript/cArguments.h"
 #include "SP/cFieldDef.h"
 #include "SP/cTypeDef.h"
 #include "EA/Allocator/ZoneObject.h"
@@ -817,6 +818,43 @@ bool __cdecl ImportAdvectMap(const char* name, int dim)
 
 }   // namespace SP
 // ---- items of slice s00e4d920 end
+
+void __cdecl FUN_006adc60(int, int);   // 0x006adc60
+namespace SP { void LayerLoaderInit(); }  // 0x00e4d840
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } }   // 0x008de1a0
+extern "C" char g_16ad698;             // 0x016ad698
+// The 8-byte block g_pCellCellData points at.
+struct CellGlobals_s00e4db10 { void* mpLayerDatabase; PublishHandle* mpRecordHandle; };
+
+// @ 0x00e4dae0
+void __stdcall FUN_00e4dae0(EA::ArgScript::cArguments* pArgs)
+{
+    int count;
+    char const* const* argv = pArgs->MainArguments(&count, 0, 0x7fffffff);
+    if (count == 1)
+        SP::ImportAdvectMap(argv[0], 0x80);
+}
+
+// @ 0x00e4db10
+void __cdecl FUN_00e4db10()
+{
+    FUN_006adc60(7, 2);
+    FUN_00e4d6c0(0, 0, (int)&g_16ad698);
+    g_pCellCellData = operator new[](sizeof(CellGlobals_s00e4db10), "Simulator/Cell/Data", 0, 0, 0, 0);
+    if (!SP_sIsLayerDataPacked()) {
+        SP::LayerLoaderInit();
+        SP::CheatManager();
+        SP::CheatManager();
+    } else {
+        ((CellGlobals_s00e4db10*)g_pCellCellData)->mpLayerDatabase = 0;
+    }
+    void* mem = EA::Allocator::ZoneObject::operator new(sizeof(PublishHandle), "Simulator", 0, 0, 0, 0);
+    PublishHandle* handle = mem ? new (mem) PublishHandle() : 0;
+    ((CellGlobals_s00e4db10*)g_pCellCellData)->mpRecordHandle = handle;
+    void* rm = EA::ResourceMan::GetManager();
+    PublishHandle* stored = ((CellGlobals_s00e4db10*)g_pCellCellData)->mpRecordHandle;
+    (*(void(__thiscall**)(void*, int, void*, int))((char*)Vt(rm) + 0x44))(rm, 1, stored, 0);
+}
 
 // @ 0x00e4d840
 namespace EA { namespace Allocator { class ICoreAllocator; }

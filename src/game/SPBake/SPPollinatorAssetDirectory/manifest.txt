@@ -81,3 +81,4 @@
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?erase@?$vector@U?$basic_string@D@eastl@mig_s00553cc0@@Usp_vector_allocator_s00553cc0@  00553d60  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ??1?$vector@U?$basic_string@_W@eastl@mig_s00553cc0@@Usp_vector_allocator_s00553cc0@23@@eastl@mig_s00553cc0@@QAE@XZ  00553e00  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?resize@?$vector@U?$basic_string@_W@eastl@mig_s00553cc0@@Usp_vector_allocator_s00553cc0@23@@eastl@mig_s00553cc0@@QAEXI@Z  00553e60  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ??0SmallBuffer_s00552ec0@@QAE@IUPad24_s00552ec0@@@Z  00552ec0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

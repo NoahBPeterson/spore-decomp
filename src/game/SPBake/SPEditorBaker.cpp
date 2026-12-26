@@ -9511,6 +9511,8 @@ EffectObject_0077d710::EffectObject_0077d710()
     memset(&mSlots, 0, sizeof(mSlots));
 }
 
+// @ 0x0040d100 (compiler-generated SlotTable::~SlotTable)
+
 // @ 0x0040d160
 cMeshGroupObj::cMeshGroupObj()
 {

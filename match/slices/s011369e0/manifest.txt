@@ -1,16 +1,3 @@
-slices/s011369e0/s011369e0.cpp  ?FUN_01137060@DecoderThunk@@QAEXHH@Z  01137060  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_011370d0@@YA_NPAH@Z  011370d0  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_011370f0@@YAPAHXZ  011370f0  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_01137130@@YIXH@Z  01137130  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_01137420@DecoderThunk@@QAEXHH@Z  01137420  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_011374e0@@YIHH@Z  011374e0  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s011369e0/s011369e0.cpp  ?FUN_011376a0@@YGDE@Z  011376a0  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_011378a0@DecoderThunk@@QAEHE@Z  011378a0  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_011373e0@@YAHH@Z  011373e0  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_011373c0@@YAPAHXZ  011373c0  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s011369e0/s011369e0.cpp  ?FUN_01136de0@@YAXH@Z  01136de0  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_01137910@@YAHPAH@Z  01137910  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_01137450@DecoderThunk@@QAEXH@Z  01137450  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s011369e0/s011369e0.cpp  ?FUN_011377f0@DecoderThunk@@QAEXHHH@Z  011377f0  /O2 /MD /Gy /TP
-slices/s011369e0/s011369e0.cpp  ?FUN_01136fa0@@YA_NPAH@Z  01136fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s011369e0/s011369e0.cpp  ?FUN_011376d0@DecoderThunk@@QAEXHH@Z  011376d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -152,9 +152,6 @@ extern char g_145d228[];              // 0x0145d228 ("TerrainObject")
 extern char g_15680cc[];              // 0x015680cc (map<string128,int> instance)
 extern char g_15680d0[];              // 0x015680d0 (its anchor)
 struct NameValue { const char* name; int value; };
-extern NameValue g_tbl15681c0[];      // 0x015681c0 (9 entries)
-extern NameValue g_tbl1568208[];      // 0x01568208 (11 entries)
-extern NameValue g_tbl1568260[];      // 0x01568260 (10 entries)
 extern NameValue g_tbl15680e8[];      // 0x015680e8 (27 entries)
 
 struct Stopwatch {
@@ -235,7 +232,6 @@ struct cInput {
   bool F196a0(float x, float y, int key);             // 0x00b196a0
   bool F197b0(int a, int b, int c, int d);            // 0x00b197b0
   bool F19810(int a, char b);                         // 0x00b19810
-  void F19890(int a, int b);                          // 0x00b19890
   bool LoadResource(const char* name, void* owner, char flag);  // 0x00b19f70
 };
 
@@ -362,75 +358,11 @@ bool cInput::F19810(int a, char b) {
   return false;
 }
 
-// ================================================================== @ 0x00b19890
-void cInput::F19890(int a, int b) {
-  char* p = pdc;
-  if (p != pe0) {
-    *p = 0;
-    pe0 = pdc;
-  }
-  Fn20(a, b, b);
-}
-
-// ================================================================== @ 0x00b198d0
-extern void* g_vtbl145d210;  // 0x0145d210
-struct cArgCommandBase { void __thiscall BaseCtor(); };  // 0x0083c800
-// EA::ArgScript command object constructor: run the base ctor, store the payload,
-// then install the derived vtable.
-struct cArgCommandCtor {
-  void* __thiscall Init(int a);  // 0x00b198d0
-};
-void* cArgCommandCtor::Init(int a) {
-  ((cArgCommandBase*)this)->BaseCtor();
-  *(int*)((char*)this + 0x10) = a;
-  *(void**)this = &g_vtbl145d210;
-  return this;
-}
-
 // ================================================================== @ 0x00b198f0
 // @ 0x00b198f0
 bool __cdecl FUN_00b198f0(const char* lit, const string8* s) {
   unsigned n = strlen(lit);
   return (n == (unsigned)(s->mpEnd - s->mpBegin)) && (memcmp(lit, s->mpBegin, n) == 0);
-}
-
-// ================================================================== @ 0x00b199f0
-Elem38Vector* Elem38Vector::DoAllocate(unsigned n, void* a) {
-  Elem38* data;
-  if (n != 0) data = (Elem38*)SPORE_ALLOC(n * 0x38);
-  else data = 0;
-  mpBegin = data;
-  mpEnd = data;
-  mpCapacity = data + n;
-  return this;
-}
-
-// ================================================================== @ 0x00b19a50 / a90 / ad0
-int __cdecl FUN_00b19a50(const string8* s) {
-  for (unsigned i = 0; i < 9; i++)
-    if (StringEqLit(s, g_tbl15681c0[i].name)) return g_tbl15681c0[i].value;
-  return 0;
-}
-int __cdecl FUN_00b19a90(const string8* s) {
-  for (unsigned i = 0; i < 0xb; i++)
-    if (StringEqLit(s, g_tbl1568208[i].name)) return g_tbl1568208[i].value;
-  return 0;
-}
-int __cdecl FUN_00b19ad0(const string8* s) {
-  for (unsigned i = 0; i < 0xa; i++)
-    if (StringEqLit(s, g_tbl1568260[i].name)) return g_tbl1568260[i].value;
-  return 0;
-}
-
-// ================================================================== @ 0x00b19b10
-int __cdecl FUN_00b19b10(void* container, const char* key) {
-  RBNodeBase* end = (RBNodeBase*)((char*)container + 4);
-  RBNodeBase* n = *(RBNodeBase**)((char*)container + 8);
-  while (n != end) {
-    if (StringEqLit((const string8*)((char*)n + 0x14), key)) return *(int*)((char*)n + 0x10);
-    n = RBTreeIncrement(n);
-  }
-  return -1;
 }
 
 // ================================================================== @ 0x00b19b60
@@ -467,14 +399,6 @@ bool cSPEditorPaintTheme::GetMostFrequentPaintFromMapList() {
   return true;
 }
 
-// ================================================================== @ 0x00b19c80
-Variant* Variant::SetInt(int arg) {
-  w10 = 0;
-  w12 = 0;
-  Set(0x11, 0x29, arg, 4, 1);
-  return this;
-}
-
 // ================================================================== @ 0x00b19cb0
 // @ 0x00b19cb0
 RBNodeBase** StrTree::LowerBound(RBNodeBase** out, const string8* key) {
@@ -504,139 +428,6 @@ RBNodeBase** StrTree::LowerBound(RBNodeBase** out, const string8* key) {
   } while (x != 0);
   *out = y;
   return out;
-}
-
-// ================================================================== @ 0x00b19d40
-Elem38& Elem38::operator=(const Elem38& o) {
-  if (&o != this) name.assign(o.name.mpBegin, o.name.mpEnd);
-  f10 = o.f10; f14 = o.f14; f18 = o.f18; f1c = o.f1c; f20 = o.f20;
-  f24 = o.f24;
-  f28 = o.f28; f2c = o.f2c; f30 = o.f30; f34 = o.f34;
-  return *this;
-}
-
-// ================================================================== @ 0x00b19df0
-Elem38* __cdecl Elem38_Copy(Elem38* first, Elem38* last, Elem38* dest) {
-  if (first != last) {
-    do {
-      if (first != dest) dest->name.assign(first->name.mpBegin, first->name.mpEnd);
-      dest->f10 = first->f10; dest->f14 = first->f14; dest->f18 = first->f18;
-      dest->f1c = first->f1c; dest->f20 = first->f20;
-      dest->f24 = first->f24;
-      dest->f28 = first->f28; dest->f2c = first->f2c; dest->f30 = first->f30;
-      dest->f34 = first->f34;
-      ++first;
-      ++dest;
-    } while (first != last);
-  }
-  return dest;
-}
-
-// ================================================================== @ 0x00b19e70
-Elem38* __cdecl Elem38_CopyBackward(Elem38* first, Elem38* last, Elem38* dest) {
-  if (last != first) {
-    do {
-      --last;
-      --dest;
-      if (last != dest) dest->name.assign(last->name.mpBegin, last->name.mpEnd);
-      dest->f10 = last->f10; dest->f14 = last->f14; dest->f18 = last->f18;
-      dest->f1c = last->f1c; dest->f20 = last->f20;
-      dest->f24 = last->f24;
-      dest->f28 = last->f28; dest->f2c = last->f2c; dest->f30 = last->f30;
-      dest->f34 = last->f34;
-    } while (last != first);
-  }
-  return dest;
-}
-
-// ================================================================== @ 0x00b19ef0
-int __cdecl FUN_00b19ef0(const string8* s) {
-  int local = 0;
-  for (unsigned i = 0; i < 0x1b; i++) {
-    if (StringEqLit(s, g_tbl15680e8[i].name)) {
-      local = g_tbl15680e8[i].value;
-      break;
-    }
-  }
-  if (local == 0) {
-    if (s->Find(g_14365d8, 0) != -1) {
-      sscanf(s->mpBegin, g_14129c4, &local);
-    } else {
-      local = (signed char)s->mpEnd[-1];
-    }
-  }
-  return local;
-}
-
-// ================================================================== @ 0x00b19f70
-extern void* __cdecl FUN_0067dcd0();                                        // 0x0067dcd0 (ResourceMan::GetManager)
-extern void* __cdecl FUN_0093c5a0(void* out, const char* s, int n);         // 0x0093c5a0 (ConvertToString16)
-extern void __cdecl FUN_00686490(void* a, void* b);                         // 0x00686490 (OpenRecordAsStream)
-struct ClearTwo { void clear(); };                                         // 0x008d49b0 (thiscall, no arguments)
-extern void __cdecl FUN_008d5c50(void* a, void* b, void* c, const char* d); // 0x008d5c50
-struct InputEvent {
-  unsigned d[7];
-  InputEvent* Construct(void* triggers, void* fn, void* owner, int a, int b, int c);   // 0x008d34f0 (thiscall, ret 0x18)
-};
-struct TSI {   // the global at 0x0167bef0
-  void FUN_008d3b10(void* ownerNode);                                       // 0x008d3b10 (thiscall, ret 4)
-  void FUN_008d41b0(void* ownerNode);                                       // 0x008d41b0 (thiscall, ret 4)
-};
-extern TSI g_167bef0;
-extern void __cdecl FUN_00b18ef0();                                         // 0x00b18ef0
-
-bool cInput::LoadResource(const char* name, void* owner, char flag) {
-  int local[3] = {0, 0, 0};
-  char wbuf[12];
-  void* mgr = FUN_0067dcd0();
-  void** w = (void**)FUN_0093c5a0(wbuf, name, -1);
-
-  typedef void (__thiscall *LoadFn)(void*, void*, void*, int, int);
-  ((LoadFn)((*(void***)mgr)[0x78 / 4]))(mgr, local, *w, 0x24a0e52, 0x24a4f5a);
-
-  // free the temporary wide string
-  {
-    char* b = *(char**)(wbuf + 0);
-    char* e = *(char**)(wbuf + 4);
-    unsigned sz = (unsigned)(e - b) & 0xfffffffe;
-    if (sz > 2 && b) operator delete[](b);
-  }
-
-  void* stream = 0;
-  void* stream2 = 0;
-  FUN_00686490(&stream, &stream2);
-
-  {
-    const char* q = name;
-    const char* p;
-    do { p = q; ++q; } while (*p != 0);
-    strEC.assign(name, p);
-  }
-  if (flag != 0) ((ClearTwo*)((char*)this + 0x90))->clear();
-
-  if (stream == 0) return false;
-
-  typedef int (__thiscall *SizeFn)(void*);
-  typedef void (__thiscall *ReadFn)(void*, void*, int);
-  int sz = ((SizeFn)((*(void***)stream)[0x1c / 4]))(stream);
-  char* buf = (char*)SPORE_ALLOC(sz + 1);
-  ((ReadFn)((*(void***)stream)[0x30 / 4]))(stream, buf, sz);
-
-  FUN_008d5c50((char*)this + 0x90, buf, buf + sz, g_141c920);
-  operator delete[](buf);
-
-  char* dst = (char*)this + 0x74;
-  g_167bef0.FUN_008d3b10(dst);
-  InputEvent ev;
-  InputEvent* r = ev.Construct((char*)this + 0x90, (void*)FUN_00b18ef0, this, 0, 0, -2);
-  for (int i = 0; i < 7; i++) ((int*)dst)[i] = ((int*)r)[i];
-  g_167bef0.FUN_008d41b0(dst);
-
-  if (owner != 0) {
-    typedef void (__thiscall *NotifyFn)(void*, void*);
-    ((NotifyFn)((*(void***)this)[0x28 / 4]))(this, owner);
-  }
-  return true;
 }
 
 // ================================================================== @ 0x00b1a0f0
@@ -692,18 +483,6 @@ Elem38* Elem38Vector::DoAllocateAndCopy(unsigned n, Elem38* first, Elem38* last)
   Elem38* end;
   Elem38_UninitCopy5(&end, first, last, data, (const void*)n);
   return data;
-}
-
-// ================================================================== @ 0x00b1a5a0
-IntStringNode* IntStringMap::DoCreateNodeCopy(const IntStringNode* src, IntStringNode* parent) {
-  IntStringNode* node = (IntStringNode*)SPORE_ALLOC(0x24);
-  IntStrPair* dst = (IntStrPair*)&node->first;
-  if (dst) dst->CopyFrom((const IntStrPair*)&src->first);
-  node->mpNodeRight = 0;
-  node->mpNodeLeft = 0;
-  node->mpNodeParent = parent;
-  node->mColor = src->mColor;
-  return node;
 }
 
 // ---------------------------------------------------------------------------

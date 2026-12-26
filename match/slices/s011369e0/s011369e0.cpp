@@ -3,28 +3,13 @@
 // compiles cannot match them; the bodies are the behaviour-equivalent reconstruction.
 // Flags: /vc71 /O2 /MD /Gy /TP /arch:SSE
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_14a7f54[];  // 0x014a7f54 VuMeter vtable
-extern "C" char g_14bc0fc[];
-extern "C" char g_15bae10[];
-extern "C" char g_15bae30[];
-extern "C" char g_15bae48[];
-
 #include "types.h"
 #include "sse_helpers.h"
 
 // ---------------------------------------------------------------------------
 // Globals and helpers
 // ---------------------------------------------------------------------------
-extern int* g_timerListHead;   // 0x016e6288
 extern int* g_timerListTail;   // 0x016e628c
-struct TimerNode                    // list node embedded at owner+0x2c
-{
-	TimerNode* next;                // +0x00
-	TimerNode* prev;                // +0x04
-};
-extern TimerNode* g_timerNodes;     // 0x016e6288 as a typed list head
-
 class Sys
 {
 public:
@@ -34,27 +19,10 @@ public:
 	void  AddSub(void* a, void* b, void* cb, void* ctx, void* c, int d, int e);  // 0x0112d8e0
 };
 
-class TimerMgr
-{
-public:
-	char AddTimer(void* handle, void* fn, void* self, const char* name, int a, int b); // 0x0112d8e0
-};
-
-class PlugIn
-{
-public:
-	void Initialize(void);   // 0x0112dbb0
-};
-
 struct DecoderThunk
 {
-	void FUN_01137420(int, int);        // 0x01137420
-	void FUN_01137450(int);             // 0x01137450
 	void FUN_011376d0(int, int);        // 0x011376d0
-	void FUN_011377f0(int, int, int);   // 0x011377f0
-	int  FUN_011378a0(uint8_t);         // 0x011378a0
 	int  FUN_011379f0(uint32_t*);       // 0x011379f0
-	void FUN_01137060(int, int);        // 0x01137060
 };
 
 // thiscall helpers located in the core image (resolved by the FUN_<va> name in their mangling)
@@ -81,10 +49,6 @@ struct BitReaderState
 		return result;
 	}
 };
-struct MixParser
-{
-	void FUN_0114c880(int a, int b);   // 0x0114c880  mix-block parser; this = 6-dword output
-};
 struct EALayer3CoreH
 {
 	int   FUN_0114a4a0(int slot);      // 0x0114a4a0  EALayer3Core::ResetSlot
@@ -96,9 +60,9 @@ struct DecoderCoreVt                   // vtable-only view of an EALayer3Core (s
 };
 
 // extern "C" helpers
+extern "C" int __cdecl FUN_011373e0(int);                  // 0x011373e0 (src/game/plugins/sndplayer1.cpp)
 extern int   __fastcall FUN_01148e80(int p);              // 0x01148e80
 extern void* __cdecl operator_new_arr(void*, int, int);   // 0x011e073e
-extern void  __cdecl FUN_0112dae0(int, int, int);         // 0x0112dae0 PlugInDescFixup
 
 static Sys* sys_of(int p) { return (Sys*)*(int*)(p + 4); }
 
@@ -217,79 +181,6 @@ void __cdecl FUN_01136ee0(int param_1);    // 0x01136ee0 (src/game/plugins/sndpl
 int __cdecl FUN_01136f80(int param_1);     // 0x01136f80 (src/game/plugins/sndplayer1.cpp)
 
 // ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-struct MixerHost_1136fa0 { char pad_00[0x60]; TimerMgr mTimers; char pad_61[0xc0 - 0x61]; float mSampleRate; };
-struct VuMeter_1136fa0 { void* mVtable; MixerHost_1136fa0* mHost; int mField8; float* mLevels; int pad_10[5]; char mTimer[0x1c]; struct { float mLevel; int mPad; } mSlots[18]; };
-// @ 0x01136fa0
-bool __cdecl FUN_01136fa0(int* param_1)
-{
-	VuMeter_1136fa0* const self = (VuMeter_1136fa0*)param_1;
-	if (param_1 != 0)
-	{
-		self->mVtable = g_14a7f54;
-		((PlugIn*)self->mTimer)->Initialize();
-	}
-	param_1[3] = (int)(param_1 + 0x10);
-	*(uint8_t*)((char*)param_1 + 0x14d) = 0;
-	*(int16_t*)((char*)param_1 + 0x148) = (int16_t)SseRoundToInt(self->mHost->mSampleRate * 0.01f);
-	for (int i = 0; i < 18; i++)
-		self->mSlots[i].mLevel = 0.0f;
-	*(uint8_t*)((char*)param_1 + 0x14c) = 0;
-	FUN_01136e10((int)param_1);
-	*(int16_t*)((char*)param_1 + 0x14a) = 0;
-	for (unsigned i = 0; i < 6; i++)
-		((EALayer3CoreH*)param_1)->FUN_0114a4a0(i);
-	MixerHost_1136fa0* host = self->mHost; if (host->mTimers.AddTimer(self->mTimer, (void*)&FUN_01136ee0, param_1, "VuMeter", 1, 1))
-		return false;
-	*(uint8_t*)((char*)param_1 + 0x14d) = 1;
-	return true;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01137060
-// ---------------------------------------------------------------------------
-void DecoderThunk::FUN_01137060(int, int)
-{
-	int param_1 = (int)this;
-	int iVar1 = *(int*)(param_1 + 4);
-	int* p = (int*)(*(int*)(iVar1 + 0x20) + *(int*)(iVar1 + 0xb4));
-	*(int*)(iVar1 + 0xb4) += 8;
-	p[0] = (int)&FUN_01136f80;
-	p[1] = param_1;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x011370d0
-// ---------------------------------------------------------------------------
-bool __cdecl FUN_011370d0(int* param_1)
-{
-	if (param_1 != 0)
-		*param_1 = (int)g_14bc0fc;
-	return true;
-}
-// ---------------------------------------------------------------------------
-// @ 0x011370f0
-// ---------------------------------------------------------------------------
-int* __cdecl FUN_011370f0(void)
-{
-	*(int*)g_15bae30 = (int)g_15bae48;
-	FUN_0112dae0((int)g_15bae10, 0, 0);
-	return (int*)g_15bae48;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01137130
-// ---------------------------------------------------------------------------
-void __fastcall FUN_01137130(int param_1)
-{
-	if (*(int*)(param_1 + 0x30) != 0)
-	{
-		sys_of(param_1)->Free(*(void**)(param_1 + 0x30), 0);
-		*(int*)(param_1 + 0x30) = 0;
-	}
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x01137150
 // ---------------------------------------------------------------------------
 int __cdecl FUN_01137150(int param_1)
@@ -388,88 +279,6 @@ bool __cdecl FUN_01137170(int* param_1, float* param_2)
 		}
 	}
 	return 1;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x011373c0
-// ---------------------------------------------------------------------------
-struct TimerOwnerHead { char pad[0x2c]; };
-struct TimerOwner : TimerOwnerHead, TimerNode {};
-int* __cdecl FUN_011373c0(void)
-{
-	TimerNode* p = g_timerNodes;
-	if (p == 0)
-		return 0;
-	TimerOwner* o = static_cast<TimerOwner*>(p);
-	g_timerNodes = p->next;
-	return (int*)o;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x011373e0
-// ---------------------------------------------------------------------------
-int __cdecl FUN_011373e0(int param_1)
-{
-	int iVar2 = *(int*)(param_1 + 4);
-	int* p = (int*)(iVar2 + 0x2c);
-	p[0] = (int)g_timerListTail;
-	p[1] = 0;
-	if (g_timerListTail != 0)
-		*(int*)((char*)g_timerListTail + 4) = (int)p;
-	g_timerListTail = p;
-	*(uint8_t*)(iVar2 + 0x8e) = 1;
-	return 8;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01137420
-// ---------------------------------------------------------------------------
-void DecoderThunk::FUN_01137420(int, int param_3)
-{
-	int* param_1 = (int*)this;
-	param_1[3] = param_3;
-	param_1[2] = *(int*)(param_3 + 0x24);
-	*(uint8_t*)(param_1 + 4) = *(uint8_t*)(param_3 + 0x21);
-	*param_1 = *(int*)(param_3 + 0x28);
-	param_1[1] = 0;
-	if (*(int*)(param_3 + 0x28) != 0)
-		*(int*)(*(int*)(param_3 + 0x28) + 4) = (int)param_1;
-	*(int*)(param_3 + 0x28) = (int)param_1;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01137450
-// ---------------------------------------------------------------------------
-void DecoderThunk::FUN_01137450(int param_2)
-{
-	int* param_1 = (int*)this;
-	int iVar2 = param_1[3];
-	if (iVar2 == 0)
-		return;
-	if (param_1 == *(int**)(iVar2 + 0x28))
-		*(int*)(iVar2 + 0x28) = **(int**)(iVar2 + 0x28);
-	if (param_1[1] != 0)
-		*(int*)param_1[1] = *param_1;
-	if (*param_1 != 0)
-		*(int*)(*param_1 + 4) = param_1[1];
-	if (param_2 != 0)
-	{
-		*(uint8_t*)(param_1[3] + 0x8f) = 1;
-		for (int i = 0; i < *(uint8_t*)(param_1[3] + 0x21); i++)
-			((float*)(param_1[3] + 0x34))[i] += ((float*)param_2)[i];
-	}
-	param_1[3] = 0;
-	param_1[2] = 0;
-	*(uint8_t*)(param_1 + 4) = 0;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x011374e0
-// ---------------------------------------------------------------------------
-int __fastcall FUN_011374e0(int param_1)
-{
-	(*(int16_t*)(*(int*)(param_1 + 0xc) + 0x8c))++;
-	return *(int*)(param_1 + 8);
 }
 
 // ---------------------------------------------------------------------------
@@ -595,69 +404,6 @@ void DecoderThunk::FUN_011376d0(int param_2, int param_3)
 			s->mLoopOffset = 0;
 	}
 	s->mDataOffset = (bits.mPosition >> 3) + param_3;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x011377f0
-// ---------------------------------------------------------------------------
-void DecoderThunk::FUN_011377f0(int param_2, int param_3, int param_4)
-{
-	int param_1 = (int)this;
-	int iVar2 = param_2 * 0x30 + (uint32_t)*(uint16_t*)(param_1 + 0x1c4) + param_1;
-	int iVar1 = param_2 * 0x50 + *(int*)(param_1 + 0x58);
-	if (param_4 > 0 && param_3 != 0)
-	{
-		typedef struct { int f[6]; int pad; unsigned char b; } MixLoc;
-		MixLoc loc;
-		((MixParser*)&loc)->FUN_0114c880(param_3, param_4);
-		*(int*)(iVar2 + 0x20) = loc.f[2];
-		*(int*)(iVar2 + 0x24) = loc.f[1];
-		*(int*)(iVar1 + 0x3c) = loc.f[3];
-		*(int*)(iVar1 + 0x40) = loc.f[4];
-		*(int*)(iVar1 + 0x38) = loc.f[0];
-		*(int*)(iVar1 + 0x44) = loc.f[5];
-		*(uint8_t*)(iVar1 + 0x4c) = loc.b;
-		*(int*)(iVar2 + 0x1c) = 0;
-		*(int*)(iVar1 + 0x14) = *(int*)(iVar2 + 0x24);
-		return;
-	}
-	*(int*)(iVar2 + 0x20) = 0;
-	*(int*)(iVar1 + 0x3c) = 0;
-	*(int*)(iVar1 + 0x40) = 0;
-	*(int*)(iVar1 + 0x38) = 0;
-	*(uint8_t*)(iVar1 + 0x4c) = 1;
-	*(int*)(iVar2 + 0x1c) = 0;
-	*(int*)(iVar2 + 0x24) = 0;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x011378a0
-// ---------------------------------------------------------------------------
-int DecoderThunk::FUN_011378a0(uint8_t param_2)
-{
-	int param_1 = (int)this;
-	int iVar2 = *(int*)(param_1 + 0x24) + (uint32_t)param_2 * 0x14 + param_1;
-	int iVar1 = *(int*)(iVar2 + 0xc);
-	if (iVar1 == 0)
-		return 0;
-	if (param_2 == *(uint8_t*)(param_1 + 0x31))
-		iVar1 -= *(int*)(param_1 + 0x1c);
-	else
-		iVar1 -= *(int*)(iVar2 + 8);
-	return iVar1;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01137910
-// ---------------------------------------------------------------------------
-int __cdecl FUN_01137910(int* param_1)
-{
-	int iVar1;
-	if (*param_1 != 0)
-		iVar1 = SseRoundToInt(*(float*)*param_1);
-	else
-		iVar1 = 1;
-	return (((uint32_t)*(uint8_t*)(param_1 + 2) * 4 + 0x1d7) & ~7) + iVar1 * 0x30;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_0052e560.cpp  ?CreateClearEffect@@YAPAVcSPSkinPaintClearEffect_s0052_e1f0@@PAUcSPSkinPaintClearDescription_s0052_e1f0@@@Z  0052e560  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1430,6 +1430,66 @@ void fnt_Arithmetic(TTExecCtx* c)
   c->mStack = st;
 }
 
+// @ 0x008acbf0
+void fnt_WPV(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  c->mVecY = *(short*)c->mStack;
+  c->mStack -= 1;
+  c->mVecX = *(short*)c->mStack;
+  fnt_ComputeAndCheck_PF_Proj(c);
+  c->mMoveFn = fnt_MovePoint;
+  c->mProjFn = fnt_Project;
+  c->mDualFn = fnt_Project;
+}
+
+// @ 0x008acc30
+void fnt_WFV(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  c->mSingleY = *(short*)c->mStack;
+  c->mStack -= 1;
+  c->mSingleX = *(short*)c->mStack;
+  fnt_ComputeAndCheck_PF_Proj(c);
+  c->mMoveFn = fnt_MovePoint;
+}
+
+// @ 0x008acc60
+void fnt_GPV(TTExecCtx* c)
+{
+  *c->mStack++ = c->mVecX;
+  *c->mStack++ = c->mVecY;
+}
+
+// @ 0x008acc90
+void fnt_GFV(TTExecCtx* c)
+{
+  *c->mStack++ = c->mSingleX;
+  *c->mStack++ = c->mSingleY;
+}
+
+// @ 0x008accc0
+void fnt_SFVTPV(TTExecCtx* c)
+{
+  *(int*)&c->mSingleX = *(int*)&c->mVecX;
+  c->mAaField = 0x4000;
+  c->mMoveFn = fnt_MovePoint;
+}
+
+// @ 0x008acf70
+void fnt_SCVTCI(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  c->mGS->mReserved6c = *c->mStack;
+}
+
+// @ 0x008acf90
+void fnt_SSWCI(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  c->mGS->mParBlock.mScanCtrl = *c->mStack;
+}
+
 // @ 0x008acfb0
 void fnt_SSW(TTExecCtx* c)
 {

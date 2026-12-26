@@ -450,7 +450,6 @@ public:
         cVar();
         cVar(const cVar& x);
         ~cVar();
-        cVar& operator=(const cVar& x);
     };
 
     AutoRefCount<SP::cPropertyList>                       mpXHTMLProps;    // +0x5c
@@ -478,23 +477,11 @@ __declspec(noinline) cBuildXHTMLDetokenizer::cVar::cVar(const cVar& x)
 {
 }
 
-__declspec(noinline) cBuildXHTMLDetokenizer::cVar&
-cBuildXHTMLDetokenizer::cVar::operator=(const cVar& x)
-{
-    mId = x.mId;
-    mName = x.mName;
-    mValue = x.mValue;
-    mActions = x.mActions;
-    mStrings = x.mStrings;
-    return *this;
-}
-
 // force emission of the cVar ctor/dtor
 void force_cVar()
 {
     cBuildXHTMLDetokenizer::cVar v;
     cBuildXHTMLDetokenizer::cVar w(v);
-    w = v;
     (void)w;
 }
 

@@ -437,13 +437,3 @@ void FUN_00e7a0d0(int* self, float dt)
         FUN_00e780a0(self[0], 0, dt, 0);
     }
 }
-
-// ---------------------------------------------------------------- 0x00e7a160
-// Cancel one cell's digestion by feeding a zero delta to 0x00e780a0.
-// @ 0x00e7a160
-void FUN_00e7a160(int handle)
-{
-    cObjectPool* pool = (cObjectPool*)(gCellGame + 0x1c);
-    if (pool->GetSafe(handle) != 0)
-        FUN_00e780a0(handle, 0, 0.0f, 0);
-}

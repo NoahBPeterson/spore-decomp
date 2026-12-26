@@ -1166,11 +1166,12 @@ struct SwarmParticlesEffect : SwarmTextureStreamer, SwarmModelStreamer, SwarmCom
     int m238, m23c;                        // +0x238, +0x23c (-1: none)
     int m240;                              // +0x240 (not set by the constructor)
     bool m244;                             // +0x244
-    SwarmParticlesEffect(void* description, void* owner);
+    __declspec(noinline) SwarmParticlesEffect(void* description, void* owner);
     virtual ~SwarmParticlesEffect();
     virtual void StreamTextureParticles(void* renderer);
     virtual void StreamModelParticles(void* renderer);
     virtual void Init(void* world, void* manager, void* params);
+    void TickRetrigger(float dt);                          // 0x00f61ab0
 };
 
 // @ 0x00f608c0
@@ -1274,6 +1275,72 @@ void __thiscall Swarm_s00f60630::FUN_00f60e60(void* arg)
             }
         }
     }
+}
+
+// ---- particle effect factory and retrigger (from match/slices/s00f60f00) ----
+void* __cdecl operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+namespace s00f5e910_swarm { namespace EA { namespace Swarm {
+void InitParticleQuadTables(bool init);                    // 0x00f5eb30
+} } }
+extern void* g_1676418;                                    // 0x01676418  effect factory
+extern void* g_1676410;                                    // 0x01676410  table setup hook
+
+// @ 0x00f61a30
+int FUN_00f61a30(uint32_t a, uint32_t b)
+{
+    void* mem = operator new[](0x248, "Swarm", 0, 0, 0, 0);
+    if (mem) {
+        SwarmParticlesEffect* effect = ::new (mem) SwarmParticlesEffect((void*)a, (void*)b);
+        if (effect)
+            return (int)static_cast<SwarmComponentBase*>(effect);
+    }
+    return 0;
+}
+
+// @ 0x00f61a70
+void FUN_00f61a70()
+{
+    g_1676418 = (void*)&FUN_00f61a30;
+    g_1676410 = (void*)&s00f5e910_swarm::EA::Swarm::InitParticleQuadTables;
+}
+
+namespace EA { namespace Swarm {
+class cParticlesEffect { public: void Update(float dt); void UpdateByFrames(float dt); };  // 0x00f60f00 / 0x00f61600
+} }
+struct cParticlesDescription_s00f61ab0 {
+    uint32_t mPad0[2];
+    uint32_t mFlags;                // +0x08
+    uint32_t mPad0c[2];
+    float    mMaxTimeSlice;         // +0x14
+};
+
+static inline bool TestBit_s00f61ab0(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
+
+// @ 0x00f61ab0
+void SwarmParticlesEffect::TickRetrigger(float dt)
+{
+    if (mRetriggerTime > 0.0f) {
+        dt = mRetriggerTime - dt;
+        mRetriggerTime = dt;
+        if (dt > 0.0f)
+            return;
+        dt = -dt;
+    }
+
+    float limit = ((cParticlesDescription_s00f61ab0*)mDesc)->mMaxTimeSlice;
+    if (limit > 0.01f) {
+        limit = limit - 0.01f;
+        if (dt > limit)
+            dt = limit;
+    }
+
+    uint32_t flags = ((cParticlesDescription_s00f61ab0*)mDesc)->mFlags;
+    if (TestBit_s00f61ab0(flags, 1))
+        ((Swarm_s00f60630*)this)->FUN_00f60630(dt);
+    else if (TestBit_s00f61ab0(flags, 0))
+        reinterpret_cast<EA::Swarm::cParticlesEffect*>(this)->UpdateByFrames(dt);
+    else
+        reinterpret_cast<EA::Swarm::cParticlesEffect*>(this)->Update(dt);
 }
 
 // ---- migrated from match/slices/s00f61b40 (stand-ins carry an _s00f61b40 suffix) ----

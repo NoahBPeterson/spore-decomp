@@ -247,3 +247,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?Update@Sys_s00a2_bfa0@@QAEXXZ  00a2c140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?Update@Sys_s00a2_bfa0@@QAEXXZ$1  012189c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?Init@Submix_s00a2_af30@@QAE_NPAX@Z$0  01218950  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ??_GResDerived@@UAEPAXI@Z  00a25050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

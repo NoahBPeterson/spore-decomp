@@ -93,60 +93,11 @@ struct TTExecCtx {
 };
 
 // Callees outside this slice.
-void fnt_ComputeAndCheck_PF_Proj(TTExecCtx* c);                 // 0x008ac7a0 (link /LTCG: ctx in eax, left there)
-void fnt_MovePoint(TTExecCtx*, TTZone*, int, int);              // 0x008ac1a0
-int  fnt_Project(TTExecCtx*, int, int);                         // 0x008ac300
 int  util_FixDiv(int, int);                                     // 0x008d16d0
 int  util_FixMul(int, int);                                     // 0x008d1590
 int  util_ShortFracMul(int, unsigned short);                    // 0x008d1670
 
 // --------------------------------------------------------------------------- handlers
-
-// @ 0x008acbf0
-void fnt_WPV(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    c->mVecY = *(short*)c->mStack;
-    c->mStack -= 1;
-    c->mVecX = *(short*)c->mStack;
-    fnt_ComputeAndCheck_PF_Proj(c);
-    c->mMoveFn = (int (*)(TTExecCtx*, TTZone*, int, int))fnt_MovePoint;
-    c->mProjFn = fnt_Project;
-    c->mDualFn = fnt_Project;
-}
-
-// @ 0x008acc30
-void fnt_WFV(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    c->mSingleY = *(short*)c->mStack;
-    c->mStack -= 1;
-    c->mSingleX = *(short*)c->mStack;
-    fnt_ComputeAndCheck_PF_Proj(c);
-    c->mMoveFn = (int (*)(TTExecCtx*, TTZone*, int, int))fnt_MovePoint;
-}
-
-// @ 0x008acc60
-void fnt_GPV(TTExecCtx* c)
-{
-    *c->mStack++ = c->mVecX;
-    *c->mStack++ = c->mVecY;
-}
-
-// @ 0x008acc90
-void fnt_GFV(TTExecCtx* c)
-{
-    *c->mStack++ = c->mSingleX;
-    *c->mStack++ = c->mSingleY;
-}
-
-// @ 0x008accc0
-void fnt_SFVTPV(TTExecCtx* c)
-{
-    *(int*)&c->mSingleX = *(int*)&c->mVecX;
-    c->mAaField = 0x4000;
-    c->mMoveFn = (int (*)(TTExecCtx*, TTZone*, int, int))fnt_MovePoint;
-}
 
 // @ 0x008acce0
 void fnt_ISECT(TTExecCtx* c)
@@ -227,20 +178,6 @@ void fnt_ISECT(TTExecCtx* c)
         outX[contour] = util_FixMul(dx2, u) + x4;
         outY[contour] = util_FixMul(dy2, u) + y4;
     }
-}
-
-// @ 0x008acf70
-void fnt_SCVTCI(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    c->mGS->mField6c = *c->mStack;
-}
-
-// @ 0x008acf90
-void fnt_SSWCI(TTExecCtx* c)
-{
-    c->mStack -= 1;
-    c->mGS->mField58 = *c->mStack;
 }
 
 // @ 0x008acfd0

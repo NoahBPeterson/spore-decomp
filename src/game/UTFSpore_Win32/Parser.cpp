@@ -1541,6 +1541,7 @@ void cEvalCommand::Execute(cArguments* pArgs)
     mParser->ParseCommand(*pArgs->MainArguments(1));
 }
 
+// @ 0x00841c30 (compiler-generated scalar deleting destructor of cSetECommand)
 // @ 0x00841900
 cSetECommand::cSetECommand()
 {

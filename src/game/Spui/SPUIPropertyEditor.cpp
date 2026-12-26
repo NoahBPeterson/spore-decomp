@@ -338,6 +338,8 @@ struct PropertyVariant : public EA::Variant {
     mFlags = kfInvariant;
   }
 
+  explicit PropertyVariant(const eastl::string8& value);                // 0x00820b50
+  explicit PropertyVariant(const eastl::string16& value);               // 0x00820b80
   PropertyVariant* AssignBoolPointer(bool* value);                      // 0x0081d7a0
   PropertyVariant* AssignKeyPointer(Key* value);                        // 0x0081da30
   PropertyVariant* InitVector4(const cSPVector4* value);                // 0x0081ddd0
@@ -1583,6 +1585,22 @@ void SP::cPropertyUI::ModifyRGBA(EA::UTFWin::IWindow* window, bool bArray)
   childWindow = 0;
   textEdit = 0;
   ReloadPropResource();
+}
+
+// @ 0x00820b50
+PropertyVariant::PropertyVariant(const eastl::string8& value)
+{
+  mTypeId = kTypeString8;
+  mFlags = kfTypeConstruct | kfInvariant | kfConstruct;
+  Construct(kTypeString8, kfTypeConstruct | kfConstruct, &value, sizeof(value), 1);
+}
+
+// @ 0x00820b80
+PropertyVariant::PropertyVariant(const eastl::string16& value)
+{
+  mTypeId = kTypeString16;
+  mFlags = kfTypeConstruct | kfInvariant | kfConstruct;
+  Construct(kTypeString16, kfTypeConstruct | kfConstruct, &value, sizeof(value), 1);
 }
 
 // @ 0x00820bb0

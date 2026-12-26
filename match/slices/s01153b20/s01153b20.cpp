@@ -14,19 +14,14 @@
 // ---------------------------------------------------------------------------
 // extern free helpers
 // ---------------------------------------------------------------------------
-extern void* __cdecl operator_new_arr(void* dst, int zero, int size);                     // 0x011e073e
 extern void  __cdecl FUN_01163620(void* dst, int count, float a, float b, int c, int d);  // 0x01163620 MixRampLinear
 extern void  __cdecl FUN_01163520(void* dst, int count, float a, float b, int c, int d);  // 0x01163520 MixRampSqrt
 extern void  __cdecl FUN_011633f0(void* dst, int count, float a, float b, int c, int d);  // 0x011633f0 MixRampSin
 extern void  __fastcall FUN_011544d0(int self);                                             // 0x011544d0, in src/game/plugins/pan3d.cpp
-extern "C" void* __cdecl FUN_00922920(void);                                               // 0x00922920
 
 // ---------------------------------------------------------------------------
 // thiscall callees that live elsewhere in the image (resolved by their FUN_<va> name)
 // ---------------------------------------------------------------------------
-struct ThreadParams
-{
-    void FUN_00922900(void);                          // 0x00922900
 };
 
 // ---------------------------------------------------------------------------
@@ -39,22 +34,7 @@ struct ThreadObj
     void FUN_011547b0(void);                          // 0x011547b0
     void FUN_011547e0(void);                          // 0x011547e0
     void FUN_01154800(void);                          // 0x01154800 watchdog loop
-    void FUN_011548d0(void);                          // 0x011548d0 start watchdog thread
-    void FUN_00922f30(void* fn, void* arg, void* params, void* prio); // 0x00922f30
 };
-
-// ---------------------------------------------------------------------------
-// rw::audio::core::Mixer (only the buffer-status handler is in this slice)
-// ---------------------------------------------------------------------------
-namespace rw { namespace audio { namespace core {
-
-class Mixer
-{
-public:
-    unsigned int HandleBufferStatusUnavailable(int sampleBuffer, int system, int numSamples);
-};
-
-}}}
 
 // ---------------------------------------------------------------------------
 // @ 0x011541e0
@@ -148,53 +128,3 @@ uint32_t __cdecl FUN_011541e0(int self, int ctx)
     return 1;
 }
 
-// ---------------------------------------------------------------------------
-// @ 0x011548c0
-// ---------------------------------------------------------------------------
-uint32_t __cdecl FUN_011548c0(int self)
-{
-    ((ThreadObj*)self)->FUN_01154800();
-    return 0;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x011548d0
-// ---------------------------------------------------------------------------
-void ThreadObj::FUN_011548d0(void)
-{
-    FUN_01154770(-1);
-    FUN_01154730(2);
-
-    uint8_t params[0x18];
-    ((ThreadParams*)params)->FUN_00922900();
-    params[0x10] = 0;
-    *(const char**)(params + 0x14) = "RwAudioCore Device WatchDog";
-    void* prio = FUN_00922920();
-    FUN_00922f30((void*)&FUN_011548c0, (void*)this, params, prio);
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01154920  rw::audio::core::Mixer::HandleBufferStatusUnavailable
-// ---------------------------------------------------------------------------
-unsigned int rw::audio::core::Mixer::HandleBufferStatusUnavailable(int sampleBuffer, int system,
-                                                                   int numSamples)
-{    float f = *(float*)(sampleBuffer + 0x28);
-    if (f > *(float*)(sampleBuffer + 0x30))
-        *(float*)(sampleBuffer + 0x30) = f;
-
-    if (*(float*)(sampleBuffer + 0x2c) >= *(float*)(sampleBuffer + 0x30))
-    {
-        *(uint8_t*)(sampleBuffer + 0x45) = 0;
-        return 0;
-    }
-
-    *(float*)(sampleBuffer + 0x2c) = (float)numSamples + *(float*)(sampleBuffer + 0x2c);
-    int node = *(int*)((char*)this + 0x3000c);
-    for (uint32_t i = 0; i < *(uint8_t*)(system + 0x21); i++)
-    {
-        void* dst = (void*)(*(int*)(node + 4) + *(uint16_t*)(node + 0xe) * i * 4);
-        operator_new_arr(dst, 0, numSamples * 4);
-    }
-    *(int*)((char*)this + 0x30020) = numSamples;
-    return 1;
-}

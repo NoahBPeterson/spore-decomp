@@ -728,13 +728,20 @@ Base0::Base0() { _InterlockedExchange((volatile long*)&mRef, 0); f08 = 0; f0c = 
 Base1::Base1() { f1c = 0; f20 = 0; f28 = 0; }
 Base1n::Base1n() {}
 Base1f::Base1f() { f1c = 0; f20 = 0; f24 = -1; f28 = 0; }
-DerA::DerA() { f1c = 0; f20 = 0; f24 = -1; f28 = 0; }   // 0x00704b30
-DerB::DerB() { f2c = 0; f24 = 0; }            // 0x00704b80
-DerC::DerC() { f24 = 1; }                     // 0x00704bd0
-DerD::DerD() { f24 = 2; }                     // 0x00704c20
-DerE::DerE() { f24 = 3; }                     // 0x00704c70
-DerF::DerF() { f2c = 0; }                     // 0x00704cc0
-DerG::DerG() {}                               // 0x00704d30
+// @ 0x00704b30
+DerA::DerA() { f1c = 0; f20 = 0; f24 = -1; f28 = 0; }
+// @ 0x00704b80
+DerB::DerB() { f2c = 0; f24 = 0; }
+// @ 0x00704bd0
+DerC::DerC() { f24 = 1; }
+// @ 0x00704c20
+DerD::DerD() { f24 = 2; }
+// @ 0x00704c70
+DerE::DerE() { f24 = 3; }
+// @ 0x00704cc0
+DerF::DerF() { f2c = 0; }
+// @ 0x00704d30
+DerG::DerG() {}
 RBase::RBase() { _InterlockedExchange((volatile long*)&mRef, 0); }
 // @ 0x00704d80
 RDer::RDer() {}

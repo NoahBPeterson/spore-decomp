@@ -39,6 +39,8 @@ extern "C" char g_1458714[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
+#include "sse_helpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -1352,8 +1354,23 @@ struct cMetaParticle;
 struct cMetaParticlesEffect_s00a9_dc00;
 extern "C" uint32 kTimestepFlags;   // 0x01679034  timestep flag mask A
 extern uint32 g_1679038;   // 0x01679038  timestep flag mask B
+struct MoveVec3_s00a9b780 {
+    float x, y, z;
+    MoveVec3_s00a9b780() {}
+    MoveVec3_s00a9b780(float a, float b, float c) : x(a), y(b), z(c) {}
+    MoveVec3_s00a9b780(const MoveVec3_s00a9b780& o) : x(o.x), y(o.y), z(o.z) {}
+    MoveVec3_s00a9b780& operator+=(const MoveVec3_s00a9b780& b) { x += b.x; y += b.y; z += b.z; return *this; }
+    MoveVec3_s00a9b780& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+__forceinline MoveVec3_s00a9b780 operator*(const MoveVec3_s00a9b780& v, float s) { return MoveVec3_s00a9b780(v.x * s, v.y * s, v.z * s); }
+__forceinline MoveVec3_s00a9b780 operator+(const MoveVec3_s00a9b780& a, const MoveVec3_s00a9b780& b) { return MoveVec3_s00a9b780(a.x + b.x, a.y + b.y, a.z + b.z); }
 struct cMetaParticle {
-    char pad[0x28];
+    char               pad00[8];
+    float              mAge;            // +0x08
+    float              mLife;           // +0x0c
+    MoveVec3_s00a9b780 mPosition;       // +0x10
+    MoveVec3_s00a9b780 mVelocity;       // +0x1c
+    bool IsExpired() const { return mAge >= mLife; }
 };
 struct cMetaParticlesEffect_s00a9_dc00 {
     bool UpdateParticle(cMetaParticle* p, float dt);        // 0x00a9dc00
@@ -4221,6 +4238,268 @@ void cField::SetObject(cField* n)
         }
     }
     m_248->m_24c = 1;
+}
+
+// ---- particle and effect helpers (moved from match/slices/s00a9b480) ------
+void BuildBasisMode2(const cSPVector3* inV, Matrix3* outV);   // 0x00a81a20
+
+struct Vec3_s00a9b480 {
+    float x, y, z;
+    Vec3_s00a9b480() {}
+    Vec3_s00a9b480(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_s00a9b480& operator-=(const cSPVector3& b) { x -= b.x; y -= b.y; z -= b.z; return *this; }
+    Vec3_s00a9b480& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
+__forceinline Vec3_s00a9b480 operator*(const cSPVector3& v, float s) { return Vec3_s00a9b480(v.x * s, v.y * s, v.z * s); }
+__forceinline Vec3_s00a9b480 operator-(const Vec3_s00a9b480& a, const Vec3_s00a9b480& b) { return Vec3_s00a9b480(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vec3_s00a9b480 Rotate_s00a9b480(const cSPMatrix3& r, const Vec3_s00a9b480& v)
+{
+    return Vec3_s00a9b480(r.xAxis.z * v.z + r.xAxis.y * v.y + r.xAxis.x * v.x,
+                          r.yAxis.z * v.z + r.yAxis.y * v.y + r.yAxis.x * v.x,
+                          r.zAxis.z * v.z + r.zAxis.y * v.y + r.zAxis.x * v.x);
+}
+static __forceinline void InverseTransformPoint_s00a9b480(const cSPTransform& t, Vec3_s00a9b480& v)
+{
+    v -= t.mTranslation;
+    if (t.mScale != 1.0f)
+        v *= 1.0f / t.mScale;
+    if (t.mFlags & 2)
+        v = Rotate_s00a9b480(t.mRotation, v);
+}
+struct Rotation_s00a9b480 { float m[9]; };
+static __forceinline void SetRotation_s00a9b480(cSPTransform& t, const Rotation_s00a9b480& r)
+{
+    t.mFlags |= 2;
+    ++t.mModificationCount;
+    *(Rotation_s00a9b480*)&t.mRotation = r;
+}
+struct cMetaParticlesDescription_s00a9b480 {
+    char  pad00[0x10];
+    float mLife[2];                     // +0x10  minimum, maximum
+    char  pad18[0x44 - 0x18];
+    float mSpeed[2];                    // +0x44  minimum, maximum
+};
+struct cMetaParticlesEffect_s00a9b480 {
+    char                                 pad00[0xc];
+    cMetaParticlesDescription_s00a9b480* mpDescription;   // +0x0c
+    char                                 pad10[0x30 - 0x10];
+    cSPTransform                         mLocal;          // +0x30
+    cSPTransform                         mTransform;      // +0x68
+    char                                 pada0[0xcc - 0xa0];
+    cSPVector3                           mAcceleration;   // +0xcc
+    char                                 padd8[0x13c - 0xd8];
+    float                                mSpeedScale;     // +0x13c
+};
+
+// Aims a particle effect at a world position: moves the target into the effect's space, corrects for the drop over
+// the mean particle life, points the local rotation at it and sets the speed scale that gets the particles there.
+// @ 0x00a9b480
+void SwarmEmitter::UpdateBasis(float* data)
+{
+    cMetaParticlesEffect_s00a9b480* const self = (cMetaParticlesEffect_s00a9b480*)this;
+    Vec3_s00a9b480 target(data[0], data[1], data[2]);
+    InverseTransformPoint_s00a9b480(self->mTransform, target);
+    target -= self->mLocal.mTranslation;
+    if (self->mLocal.mFlags & 2)
+        target = Rotate_s00a9b480(self->mLocal.mRotation, target);
+
+    const float life = (self->mpDescription->mLife[1] + self->mpDescription->mLife[0]) * 0.5f;
+    Vec3_s00a9b480 direction = target - self->mAcceleration * (life * life * 0.5f);
+    const float distance = direction.Length();
+    if (distance > 0.0f)
+        direction *= 1.0f / distance;
+
+    Rotation_s00a9b480 rotation;
+    BuildBasisMode2((const cSPVector3*)&direction, (Matrix3*)&rotation);
+    SetRotation_s00a9b480(self->mLocal, rotation);
+    self->mSpeedScale = 1.0f / life / ((self->mpDescription->mSpeed[1] + self->mpDescription->mSpeed[0]) * 0.5f) * distance;
+}
+
+struct cMetaParticlesDescription_s00a9b780 {
+    char  pad000[0x168];
+    float mDrag;                        // +0x168
+    char  pad16c[0x278 - 0x16c];
+    float mAlignSpin;                   // +0x278
+};
+struct cMetaParticlesEffect_s00a9b780 {
+    char                                 pad00[0xc];
+    cMetaParticlesDescription_s00a9b780* mpDescription;   // +0x0c
+    char                                 pad10[0xcc - 0x10];
+    MoveVec3_s00a9b780                   mAcceleration;   // +0xcc
+};
+
+// Moves one particle with a single time step: acceleration, drag, position by the mean velocity, sprite spin.
+// @ 0x00a9b780
+bool cMetaParticlesEffect_s00a9_dc00::UpdateParticleCheap(cMetaParticle* p, float dt)
+{
+    cMetaParticlesEffect_s00a9b780* const self = (cMetaParticlesEffect_s00a9b780*)this;
+    p->mAge += dt;
+    if (p->IsExpired())
+        return false;
+    MoveVec3_s00a9b780& velocity = p->mVelocity;
+    const MoveVec3_s00a9b780 oldVelocity(velocity);
+    velocity += self->mAcceleration * dt;
+    velocity *= 1.0f - self->mpDescription->mDrag * dt;
+    p->mPosition += (oldVelocity + velocity) * (dt * 0.5f);
+    if (self->mpDescription->mAlignSpin != 0.0f)
+        FUN_00a9b120(self->mpDescription, &oldVelocity.x, &velocity.x, dt, p);
+    return true;
+}
+
+struct ElemVec_s00a7f2e0;
+char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int param_4,
+                          int param_5, float param_6, char* param_7, char* param_8,
+                          float* param_9, int param_10, bool param_11, int param_12,
+                          int param_13, int param_14);                               // 0x00a7f8d0
+
+struct cParticle_s00a9b8d0 {
+    char  pad000[8];
+    float mAge;                  // +0x08
+    float mLife;                 // +0x0c
+    char  pad010[0x28 - 0x10];
+    float mScale;                // +0x28
+    char  pad02c[0x90 - 0x2c];
+    int   mnIndex;               // +0x90
+};
+struct FloatValue_s00a9b8d0 {
+    float v;
+    FloatValue_s00a9b8d0() {}
+    FloatValue_s00a9b8d0(float a) { v = a; }
+};
+struct FloatCurve_s00a9b8d0 {
+    const float* mBegin;
+    const float* mEnd;
+    bool empty() const { return mBegin == mEnd; }
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+};
+struct cSwarmInfo_s00a9b8d0 {
+    char                 pad000[0xc];
+    unsigned             mFlags;           // +0x0c
+    char                 pad010[0x84 - 0x10];
+    FloatCurve_s00a9b8d0 mCurve;           // +0x84
+    bool Has(int bit) const { return (mFlags >> bit) & 1; }
+};
+static __forceinline float Between_s00a9b8d0(const float& a, const float& b, float t) { return (b - a) * t + a; }
+static __forceinline float SampleCurve_s00a9b8d0(const FloatCurve_s00a9b8d0& curve, FloatValue_s00a9b8d0 t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mBegin;
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return Between_s00a9b8d0(curve.mBegin[index], curve.mBegin[index + 1], fraction);
+    return curve.mBegin[index];
+}
+static __forceinline int LoadValue_s00a9b8d0(const int& member) { return member ? member : 0; }
+struct ParticleEmitter_s00a9b8d0 {
+    void*  mpVtbl;
+    char   pad04[0x0c - 0x04];
+    cSwarmInfo_s00a9b8d0* mpInfo;      // +0x0c
+    int    mField10;                   // +0x10
+    int    mField14;                   // +0x14
+    char   pad18[0x1c - 0x18];
+    int    mField1c;                   // +0x1c
+    char   pad20[0x22 - 0x20];
+    uint8_t mbEnabled;                 // +0x22
+    char   pad23[0x68 - 0x23];
+    char   mField68[0x10];             // +0x68
+    float  mStrength;                  // +0x78
+    char   pad7c[0x1bc - 0x7c];
+    char   mField1bc[0x18];            // +0x1bc
+    int    mField1d4;                  // +0x1d4
+    char   pad1d8[0x1e8 - 0x1d8];
+    char*  mpElements;                 // +0x1e8
+    char   pad1ec[0x1fc - 0x1ec];
+    int    mnElementStride;            // +0x1fc
+    char   pad200[0x250 - 0x200];
+    char   mField250[4];               // +0x250
+};
+
+// @ 0x00a9b8d0
+bool ParticleEmitter::FUN_00a9b8d0(cParticle_s00a9_ce00* particle, rw::math::fpu::Vector3Template<float, 0>* pos)
+{
+    typedef bool (__cdecl* CollideFn)(int, int, ElemVec_s00a7f2e0*, int, int, float, char*, char*,
+                                      float*, int, bool, int, int, int);
+    const ParticleEmitter_s00a9b8d0* const self = (const ParticleEmitter_s00a9b8d0*)this;
+    const cSwarmInfo_s00a9b8d0* info = self->mpInfo;
+    cParticle_s00a9b8d0* q = (cParticle_s00a9b8d0*)particle;
+    float v = q->mScale;
+    if (!info->mCurve.empty())
+        v = v * SampleCurve_s00a9b8d0(info->mCurve, FloatValue_s00a9b8d0(q->mAge / q->mLife));
+    const float strength = self->mStrength * v;
+    char* const pAttach = self->mpInfo->Has(2) ? (char*)q + 0x80 : 0;
+    char* const pElement = self->mnElementStride ? self->mpElements + q->mnIndex * self->mnElementStride : 0;
+    return ((CollideFn)&FUN_00a7f8d0)(
+        self->mField10, self->mField14, (ElemVec_s00a7f2e0*)self->mField1bc, LoadValue_s00a9b8d0(self->mField1d4),
+        (int)pElement, strength, (char*)pos, (char*)q + 0x10, (float*)((char*)q + 0x1c), (int)pAttach,
+        self->mbEnabled == 0, (int)self->mField250, (int)self->mField68, LoadValue_s00a9b8d0(self->mField1c));
+}
+
+struct cSwarmListener_s00a9bb80 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void OnTransformChanged(const cSPTransform* pTransform);  // +0x14
+};
+struct ListenerVector_s00a9bb80 {
+    cSwarmListener_s00a9bb80** mpBegin;
+    cSwarmListener_s00a9bb80** mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct Point_s00a9bb80 {
+    float x, y, z;
+    Point_s00a9bb80() {}
+    Point_s00a9bb80(float a, float b, float c) : x(a), y(b), z(c) {}
+    void Set(float a, float b, float c) { x = a; y = b; z = c; }
+};
+static __forceinline Point_s00a9bb80 RotateT_s00a9bb80(const cSPMatrix3& r, const Point_s00a9bb80& v)
+{
+    return Point_s00a9bb80((r.yAxis.x * v.y + r.zAxis.x * v.z) + r.xAxis.x * v.x,
+                           (r.xAxis.y * v.x + r.yAxis.y * v.y) + r.zAxis.y * v.z,
+                           (r.xAxis.z * v.x + r.yAxis.z * v.y) + r.zAxis.z * v.z);
+}
+static __forceinline bool IsIdentity_s00a9bb80(const cSPTransform& t) { return t.mScale == 1.0f && !(t.mFlags & 6); }
+static __forceinline void ToWorld_s00a9bb80(const cSPTransform& t, Point_s00a9bb80& v)
+{
+    if (t.mFlags & 2)
+        v = RotateT_s00a9bb80(t.mRotation, v);
+    v.Set(t.mScale * v.x, t.mScale * v.y, t.mScale * v.z);
+    v.Set(t.mTranslation.x + v.x, t.mTranslation.y + v.y, t.mTranslation.z + v.z);
+}
+struct cSwarmEffectBase_s00a9bb80 {
+    char                     pad00[0x30];
+    cSPTransform             mLocal;             // +0x30
+    cSPTransform             mTransform;         // +0x68
+    char                     pada0[0x130 - 0xa0];
+    Point_s00a9bb80          mPosition;          // +0x130
+    char                     pad13c[0x1d0 - 0x13c];
+    bool                     mbPlaced;           // +0x1d0
+    char                     pad1d1[0x250 - 0x1d1];
+    ListenerVector_s00a9bb80 mListeners;         // +0x250
+    void SetTransforms(const cSPTransform& local, const cSPTransform& transform);
+};
+
+// Moves a swarm effect: stores its local and world transforms, places it in the world and tells the listeners.
+// @ 0x00a9bb80
+void cSwarmEffectBase_s00a9bb80::SetTransforms(const cSPTransform& local, const cSPTransform& transform)
+{
+    const bool bWasIdentity = IsIdentity_s00a9bb80(mTransform);
+    mLocal = local;
+    mTransform = transform;
+    mbPlaced = false;
+    mPosition = *(const Point_s00a9bb80*)&mLocal.mTranslation;
+    ToWorld_s00a9bb80(mTransform, mPosition);
+    if (!bWasIdentity || !IsIdentity_s00a9bb80(mTransform)) {
+        for (unsigned i = 0; i < mListeners.size(); ++i) {
+            cSwarmListener_s00a9bb80* pListener = mListeners.mpBegin[i];
+            pListener->OnTransformChanged(&mTransform);
+        }
+    }
 }
 
 // ---- UI-group / gathered-key helpers (moved from match/slices/s00a9b480, s00a9be10) ------

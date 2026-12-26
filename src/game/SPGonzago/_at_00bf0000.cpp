@@ -7661,3 +7661,153 @@ void CommodityNode::FUN_00bff750()
     if (n->m288 != 0)
         n->m288->mState = 5;
 }
+
+class Tribe;
+class RefObject_s00cb_e640;
+struct Vec3f_s00cb_e640;
+struct cPathArcBuilder_s00cb_e640 {                // defined in SPWeapons.cpp
+    void Start(Tribe* owner, RefObject_s00cb_e640* previous, const Vec3f_s00cb_e640* dir, float speed, unsigned char flag);
+};
+struct S_00cb5bb0 { void f(); };                   // defined in SmallFunctions.cpp: releases the object at +0x1e0
+
+// The mine's update: runs the mine state machine, then ages the three "recently used by" records.
+struct cMinePart_s00bff7a0 {                       // the object held at +0x1e0
+    virtual void v00(); virtual void Release();    // slot 1
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
+    virtual bool IsDone();                         // slot 11
+};
+struct cPosition_s00bff7a0 {                       // the spatial part at +0x34 of both objects
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10();
+    virtual const Vec3f_s00cb_e640* GetPosition(); // slot 11
+    virtual void v12(); virtual void v13();
+    virtual void SetPosition(const Vec3f_s00cb_e640* p);   // slot 14
+};
+struct cOwnerSource_s00bff7a0 {                    // the subobject at +0x508 of the +0x1e0 object
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual unsigned int GetPoliticalID();         // slot 4
+};
+struct cCargo_s00bff7a0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void SetOwner(int id);                 // slot 18
+};
+// The spatial part of an object, at +0x34.
+static __forceinline cPosition_s00bff7a0* SpatialOf_s00bff7a0(void* obj)
+{
+    return (cPosition_s00bff7a0*)((char*)obj + 0x34);
+}
+void* FUN_00bfe7a0();                             // 0x00bfe7a0 (MoreSmallFunctions.cpp)
+
+static __forceinline void SetState_s00bff7a0(CommodityNode* n, int state)
+{
+    if (n->m1ec != state) {
+        n->m1ec = state;
+        ((TMR*)n->timer1)->Restart();
+    }
+    if (n->m288 != 0)
+        n->m288->mState = state;
+}
+
+static __forceinline SP::cCivilization* FindCiv_s00bff7a0(int id)
+{
+    return SP::NounManager()->GetCivilizationById(id);
+}
+
+// @ 0x00bff7a0
+void __fastcall FUN_00bff7a0(CommodityNode* n)
+{
+    cCommunity_s00bf_d9f0* community = (cCommunity_s00bf_d9f0*)n;
+    cMinePart_s00bff7a0* part = (cMinePart_s00bff7a0*)n->m1e0;
+    int state = n->m1ec;
+    bool change = false;
+    if (part != 0 && part->IsDone()) {
+        cMinePart_s00bff7a0* old = (cMinePart_s00bff7a0*)n->m1e0;
+        if (old != 0) {
+            n->m1e0 = 0;
+            old->Release();
+        }
+    }
+    switch (state) {
+    case 0:
+        n->m1e7 = 0;
+        n->m1e8 = 0;
+        n->m1e9 = 0;
+        break;
+    case 1:
+        community->SetupScenery();
+        if (n->m1e0 != 0 && !n->m1e7) {
+            // the callee ignores it, but retail passes the noun manager in ecx
+            typedef cCargo_s00bff7a0* (__thiscall *Create_t)(void*);
+            cCargo_s00bff7a0* cargo = ((Create_t)&FUN_00bfe7a0)(SP::NounManager());
+            cargo->SetOwner(n->m214);
+            cPosition_s00bff7a0* to = SpatialOf_s00bff7a0(cargo);
+            to->SetPosition(SpatialOf_s00bff7a0(n->m1e0)->GetPosition());
+            ((cPathArcBuilder_s00cb_e640*)cargo)->Start(
+                (Tribe*)SP::NounManager()->GetCivilizationById(
+                    ((cOwnerSource_s00bff7a0*)((char*)n->m1e0 + 0x508))->GetPoliticalID()),
+                (RefObject_s00cb_e640*)n, ((cPosition_s00bff7a0*)&n->vt2)->GetPosition(), 20.0f, 0);
+            n->m1e7 = 1;
+        }
+        if (((SP::cSPTimer*)n->timer1)->GetElapsedTime() > (unsigned)n->m210) {
+            n->FUN_00bff2d0(n->m214, 0);
+            n->m214 = -1;
+            ((S_00cb5bb0*)n)->f();
+            { state = 2; change = true; }
+        }
+        break;
+    case 2:
+        if (!n->m1e5) {
+            community->InitScenery();
+            n->m1e5 = 1;
+            n->m1e6 = 0;
+        } else if (n->m1e6) {
+            { state = 3; change = true; }
+        }
+        break;
+    case 3:
+        if ((unsigned char)community->HasNoun())
+            { state = 4; change = true; }
+        break;
+    case 4:
+        if (!(unsigned char)community->HasNoun())
+            { state = 3; change = true; }
+        break;
+    case 5:
+        if (((SP::cSPTimer*)n->timer1)->GetElapsedTime() > (unsigned)n->m210) {
+            ((cCargo_s00bff7a0*)n)->SetOwner(-1);
+            { state = 6; change = true; }
+        }
+        break;
+    case 6:
+        n->m1e5 = 0;
+        { state = 0; change = true; }
+        break;
+    default:
+        break;
+    }
+    if (change)
+        SetState_s00bff7a0(n, state);
+    if (n->m224 > 0.0f)
+        n->m224 -= 0.1f;
+    if (n->m224 <= 0.0f || FindCiv_s00bff7a0(n->m218) == 0) {
+        n->m218 = -1;
+        n->m224 = 0.0f;
+    }
+    if (n->m228 > 0.0f)
+        n->m228 -= 0.1f;
+    if (n->m228 <= 0.0f || FindCiv_s00bff7a0(n->m21c) == 0) {
+        n->m21c = -1;
+        n->m228 = 0.0f;
+    }
+    if (n->m22c > 0.0f)
+        n->m22c -= 0.1f;
+    if (n->m22c <= 0.0f || FindCiv_s00bff7a0(n->m220) == 0) {
+        n->m220 = -1;
+        n->m22c = 0.0f;
+    }
+}

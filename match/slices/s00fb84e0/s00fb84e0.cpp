@@ -41,10 +41,6 @@ void* __cdecl FUN_0067dd60();                                       // 0x67dd60
 // ---- in-slice cross references ----------------------------------------------
 ColorRGB ScaleHSL(ColorRGB c, float sS, float sL);                  // 0xfb8fc0
 ColorRGB ScaleHSLDiv(ColorRGB c, float dS, float dL, bool flag);    // 0xfb90b0
-// the same two with the hidden result pointer spelled out, as the stop accessors below call them
-float* ScaleHSL(float* out, ColorRGB c, float sS, float sL);        // 0xfb8fc0
-float* ScaleHSLDiv(float* out, ColorRGB c, float dS, float dL,
-                   char flag);                                      // 0xfb90b0
 
 // =============================================================== painter object
 struct PlanetColor {
@@ -76,12 +72,6 @@ struct PlanetColor {
     void  InitPaintMatrix();                       // 0xfb8a10
     void  ReadProperties();                        // 0xfb8ae0
     void  SampleColor(float* out, float t);        // 0xfb8dd0
-    void  SetStop3(float, float, float);           // 0xfb91d0
-    void  SetStop2(float, float, float);           // 0xfb9240
-    void* GetStop2(void* out, int flag);           // 0xfb92c0
-    void* GetStop3(void* out, int flag);           // 0xfb9310
-    void* GetStop0(void* out, int flag);           // 0xfb9360
-    void* GetStop1(void* out, int flag);           // 0xfb93b0
 };
 
 // =============================================================== kernels
@@ -195,61 +185,4 @@ void PlanetColor::SampleColor(float* out, float t)
     out[0] = (A[2] - B[2]) * frac + B[2];
     out[1] = (A[1] - B[1]) * frac + B[1];
     out[2] = (A[0] - B[0]) * frac + B[0];
-}
-
-// =============================================================== stop setters
-
-// @ 0x00fb91d0
-void PlanetColor::SetStop3(float r, float g, float b)
-{
-    float tmp[3];
-    float* p = ScaleHSL(tmp, ColorRGB(r, g, b), this->f2d0, this->f2e8);
-    *(Vec3*)&this->stop3 = *(Vec3*)p;
-}
-
-// @ 0x00fb9240
-void PlanetColor::SetStop2(float r, float g, float b)
-{    ColorRGB scaled;
-    const volatile u32* words = reinterpret_cast<const volatile u32*>(
-        ScaleHSL(&scaled.r, ColorRGB(r, g, b), this->f2cc, this->f2e4));
-
-    const u32 red = words[0];
-    reinterpret_cast<volatile u32&>(r) = red;
-    const u32 green = words[1];
-    reinterpret_cast<volatile u32&>(g) = green;
-    const u32 blue = words[2];
-    reinterpret_cast<volatile u32&>(this->stop2.r) = red;
-    reinterpret_cast<volatile u32&>(this->stop2.g) = green;
-    reinterpret_cast<volatile u32&>(this->stop2.b) = blue;}
-
-// @ 0x00fb92c0
-void* PlanetColor::GetStop2(void* out, int flag)
-{
-    ScaleHSLDiv((float*)out, this->stop2,
-                this->f2cc, this->f2e4, (char)flag);
-    return out;
-}
-
-// @ 0x00fb9310
-void* PlanetColor::GetStop3(void* out, int flag)
-{
-    ScaleHSLDiv((float*)out, this->stop3,
-                this->f2d0, this->f2e8, (char)flag);
-    return out;
-}
-
-// @ 0x00fb9360
-void* PlanetColor::GetStop0(void* out, int flag)
-{
-    ScaleHSLDiv((float*)out, this->stop0,
-                this->f2c4, this->f2dc, (char)flag);
-    return out;
-}
-
-// @ 0x00fb93b0
-void* PlanetColor::GetStop1(void* out, int flag)
-{
-    ScaleHSLDiv((float*)out, this->stop1,
-                this->f2c8, this->f2e0, (char)flag);
-    return out;
 }

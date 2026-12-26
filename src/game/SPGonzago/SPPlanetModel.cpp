@@ -29,6 +29,7 @@ extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 #include <intrin.h>
 #include <stdarg.h>
 #include "SP/cTerrainSphere.h"
+#include "EA/Text/AnalysisInfo.h"
 #include <xmmintrin.h>
 #include "SP/cPoliticalZone.h"
 #include "cSPVector3.h"
@@ -490,6 +491,7 @@ struct PoolRehashPolicy {
     PoolRehashPolicy(float fMaxLoad) : mMaxLoad(fMaxLoad), mGrowth(2.0f), mNextResize(0) {}
     int GetBucketCount(int nCount);             // 0x009213c0
     int GetNextBucketCount(u32 nCount);         // 0x00921360
+    void GetRehashRequired(unsigned char* out, int bucketCount, int elementCount, int elementAdd);  // 0x00921440
 };
 struct PaintSystemPool {
     struct HashTag { HashTag() {} };            // empty hash / equality policy objects
@@ -3044,6 +3046,46 @@ cSPVector3 * cPlanetModel_s00b8_15a0__match::DirectionToSurfacePosition(cSPVecto
 }
 }  // namespace SP
 
+// Like DirectionToSurfacePosition, but the radius is never below the water surface.
+static inline cSPVector3 NormalizedScaled_s00b81630(const cSPVector3& v, float scale)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    const cSPVector3 unit(v.x * inverse, v.y * inverse, v.z * inverse);
+    return cSPVector3(unit.x * scale, unit.y * scale, unit.z * scale);
+}
+// @ 0x00b81630
+cSPVector3 SP::cPlanetModel::DirectionToSurfaceOrWaterPosition(cSPVector3 const & direction) const
+{
+    const float height = ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned)&direction);
+    const float water = GetWaterHeight();
+    const float radius = height > water ? height : water;
+    return NormalizedScaled_s00b81630(direction, radius);
+}
+
+struct Vec3_s00b81f90 {
+    float x, y, z;
+    Vec3_s00b81f90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00b81f90 operator*(float s) const { return Vec3_s00b81f90(x * s, y * s, z * s); }
+};
+static inline Vec3_s00b81f90 Normalize_s00b81f90(const Vec3_s00b81f90& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00b81f90(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static inline float LengthSquared_s00b81f90(const Vec3_s00b81f90& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static inline Vec3_s00b81f90 SurfacePosition_s00b81f90(const SP::cPlanetModel* model, const Vec3_s00b81f90& direction)
+{
+    const float radius = ((cPlanetModel_s00b7_ea80*)model)->GetRadiusAt((unsigned)&direction);
+    return Normalize_s00b81f90(direction) * radius;
+}
+// @ 0x00b81f90
+bool SP::cPlanetModel::IsPositionBelowSurface(cSPVector3 const & position) const
+{
+    const Vec3_s00b81f90& direction = *(const Vec3_s00b81f90*)&position;
+    const Vec3_s00b81f90 surface = SurfacePosition_s00b81f90(this, direction);
+    return LengthSquared_s00b81f90(surface) > LengthSquared_s00b81f90(direction);
+}
+
 // @ 0x00b81c80
 void cPlanetModel_s00b8_15a0::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3* pb, float s)
 {
@@ -3426,6 +3468,68 @@ void cPlanetModel_s00b8_4270__g8::FindSurfacePosition(RwVector3* out)
         out->y = gNoSurfacePosition.y;
         out->z = gNoSurfacePosition.z;
     }
+}
+
+
+struct HashNode_s00b83b70 {
+    int a, b, c;
+    float x, y, z;
+    int d, e;
+    void* next;      // +0x20
+};
+struct HashTableB_s00b83b70 {
+    char pad0[0x1c];
+    void* freeList;  // +0x1c
+    char pad1[0x2c - 0x20];
+    int nodeSize;    // +0x2c
+    void Insert(const HashNode_s00b83b70* src);
+};
+
+// @ 0x00b848f0
+// eastl hashtable<3-int key, ...>::DoInsertValue for unique keys (node size 0x24, mpNext at +0x20).
+// `key` is the address of the HashKey: with a reference parameter cl multiplies the two hash terms in the
+// opposite order from retail.
+struct HashKey_s00b848f0 { int m0, m1, m2; };
+struct HashNode_s00b848f0 { HashKey_s00b848f0 mKey; char mValue[0x20 - 0xc]; HashNode_s00b848f0* mpNext; };
+struct RehashResult_s00b848f0 { bool mbRehash; unsigned mnBucketCount; };
+struct InsertResult_s00b848f0 {
+    HashNode_s00b848f0* mpNode;
+    HashNode_s00b848f0** mpBucket;
+    bool mbInserted;
+    InsertResult_s00b848f0(HashNode_s00b848f0* node, HashNode_s00b848f0** bucket, bool inserted)
+        : mpNode(node), mpBucket(bucket), mbInserted(inserted) {}
+};
+struct HashTable_s00b848f0 {
+    int mPad0;
+    HashNode_s00b848f0** mpBucketArray;     // +0x04
+    unsigned mnBucketCount;                 // +0x08
+    int mnElementCount;                     // +0x0c
+    PoolRehashPolicy mRehashPolicy;         // +0x10
+    InsertResult_s00b848f0 DoInsertValue(int key, int);
+};
+InsertResult_s00b848f0 HashTable_s00b848f0::DoInsertValue(int key, int)
+{
+    const HashKey_s00b848f0& value = *(const HashKey_s00b848f0*)key;
+    const unsigned hash = value.m0 * 37 + value.m1 + value.m2 * 253;
+    unsigned n = hash % mnBucketCount;
+    for (HashNode_s00b848f0* p = mpBucketArray[n]; p; p = p->mpNext) {
+        if (value.m0 == p->mKey.m0 && value.m1 == p->mKey.m1 && value.m2 == p->mKey.m2)
+            return InsertResult_s00b848f0(p, mpBucketArray + n, false);
+    }
+    RehashResult_s00b848f0 rehash;
+    mRehashPolicy.GetRehashRequired((unsigned char*)&rehash, mnBucketCount, mnElementCount, 1);
+    typedef HashNode_s00b848f0* (HashTable_s00b848f0::*AllocateNodeFn)(const HashKey_s00b848f0&);
+    union { void (HashTableB_s00b83b70::*from)(const HashNode_s00b83b70*); AllocateNodeFn to; } allocate;
+    allocate.from = &HashTableB_s00b83b70::Insert;
+    HashNode_s00b848f0* const pNode = (this->*allocate.to)(value);
+    if (rehash.mbRehash) {
+        n = hash % rehash.mnBucketCount;
+        ((cPlanetModel_s00b7_ea80*)this)->FUN_f510(rehash.mnBucketCount);
+    }
+    pNode->mpNext = mpBucketArray[n];
+    mpBucketArray[n] = pNode;
+    ++mnElementCount;
+    return InsertResult_s00b848f0(pNode, mpBucketArray + n, true);
 }
 
 // @ 0x00b849e0
@@ -4008,6 +4112,58 @@ void *ByteVec::InsertFill(u8 *pos, u32 n, const u8 *pVal)
 {
     port_00b860d0_local::InsertWords((port_00b860d0_local::Vec1*)this, pos, n, *pVal);
     return this;
+}
+
+// @ 0x00b86270
+// eastl vector<Vec3>::DoAssignFromIterator
+// The body of uninitialized_copy_impl is in UTFSpore_Win32/Animation.cpp; retail's linker folded the 12-byte
+// instantiations into the Vector3 one.  The iterator classes stay incomplete: only the function's address is used,
+// called with its hidden result pointer written out and the one-pointer iterators as plain pointers.
+namespace Math { struct Vector3; }
+namespace eastl {
+struct false_type;
+template <typename T> class generic_iterator;
+template <typename T> generic_iterator<T> uninitialized_copy_impl(generic_iterator<const T> first, generic_iterator<const T> last,
+                                                                  generic_iterator<T> dest, false_type);  // 0x00951740
+}
+struct NotTrivialCopy_s00b86270 { NotTrivialCopy_s00b86270() {} };
+struct Vec3Iterator_s00b86270 {
+    Vec3* mIterator;
+    Vec3Iterator_s00b86270() {}
+    explicit Vec3Iterator_s00b86270(Vec3* x) : mIterator(x) {}
+    Vec3* base() const { return mIterator; }
+};
+struct Vec3ConstIterator_s00b86270 {
+    const Vec3* mIterator;
+    explicit Vec3ConstIterator_s00b86270(const Vec3* x) : mIterator(x) {}
+};
+typedef void (__cdecl* UninitCopyFn_s00b86270)(Vec3Iterator_s00b86270*, Vec3ConstIterator_s00b86270, Vec3ConstIterator_s00b86270,
+                                               Vec3Iterator_s00b86270, NotTrivialCopy_s00b86270);
+static inline Vec3* UninitCopy_s00b86270(const Vec3* first, const Vec3* last, Vec3* result)
+{
+    Vec3Iterator_s00b86270 i;
+    ((UninitCopyFn_s00b86270)&eastl::uninitialized_copy_impl<Math::Vector3>)(&i, Vec3ConstIterator_s00b86270(first), Vec3ConstIterator_s00b86270(last), Vec3Iterator_s00b86270(result), NotTrivialCopy_s00b86270());
+    return i.base();
+}
+Vec3* CopyRange_s00b86270(const Vec3* first, const Vec3* last, Vec3* result);  // 0x00b84c80
+struct Vec3Realloc_s00b86270 { Vec3* DoRealloc(unsigned n, const Vec3* first, const Vec3* last); };  // 0x00d59410
+
+__declspec(noinline) void Vec3Vec::assignRange(const Vec3* first, const Vec3* last, uint32_t)
+{
+    const unsigned n = (unsigned)(last - first);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+        Vec3* const pNewData = ((Vec3Realloc_s00b86270*)this)->DoRealloc(n, first, last);
+        Free();
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+        mpEnd = CopyRange_s00b86270(first, last, mpBegin);
+    } else {
+        const Vec3* position = first + (mpEnd - mpBegin);
+        CopyRange_s00b86270(first, position, mpBegin);
+        mpEnd = UninitCopy_s00b86270(position, last, mpEnd);
+    }
 }
 
 // @ 0x00b86350
@@ -5861,19 +6017,6 @@ int cPlanetModel_s00b82470::ClassifyPoint(const Vec3_s00b82470* dir)
 }
 
 // ===================== migrated from match/slices/s00b832d0/s00b832d0.cpp =====================
-struct HashNode_s00b83b70 {
-    int a, b, c;
-    float x, y, z;
-    int d, e;
-    void* next;      // +0x20
-};
-struct HashTableB_s00b83b70 {
-    char pad0[0x1c];
-    void* freeList;  // +0x1c
-    char pad1[0x2c - 0x20];
-    int nodeSize;    // +0x2c
-    void Insert(const HashNode_s00b83b70* src);
-};
 
 // Declarations the functions below use (from s00b832d0.cpp).
 namespace port_00b83af0 {
@@ -6290,6 +6433,21 @@ static __forceinline Elem0C_s00b84cb0* E0CUninitCopy_s00b84cb0(Elem0C_s00b84cb0*
     return i.mpCurrent;
 }
 static __forceinline Elem0C_s00b84cb0* E0CUninitCopyPtr_s00b84cb0(Elem0C_s00b84cb0* first, Elem0C_s00b84cb0* last, Elem0C_s00b84cb0* dest) { return E0CUninitCopyPtrImpl_s00b84cb0(first, last, dest); }
+// @ 0x00b84c20
+// eastl vector<AnalysisInfo>::DoRealloc: a new block of n elements holding a copy of [first, last).
+E0CIt_s00b84cb0 UninitializedCopyInfo(const EA::Text::AnalysisInfo* first, const EA::Text::AnalysisInfo* last,
+                                      EA::Text::AnalysisInfo* dest, E0CNotTrivial_s00b84cb0);  // 0x00898b80
+struct AnalysisVector {
+    EA::Text::AnalysisInfo* AllocateAndCopy(unsigned n, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last);
+};
+__declspec(noinline) EA::Text::AnalysisInfo* AnalysisVector::AllocateAndCopy(unsigned n, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last)
+{
+    EA::Text::AnalysisInfo* const p = n ? (EA::Text::AnalysisInfo*)FUN_00f473a0(n * sizeof(EA::Text::AnalysisInfo), g_13f09b4, 0, 0, g_13ebb38, 0xd1) : 0;
+    E0CNotTrivial_s00b84cb0 tag;
+    UninitializedCopyInfo(first, last, p, tag);
+    return p;
+}
+
 template <class V, class T>
 static __forceinline void E0CDoInsertFromIterator_s00b84cb0(V* self, T* position, T* first, T* last)
 {

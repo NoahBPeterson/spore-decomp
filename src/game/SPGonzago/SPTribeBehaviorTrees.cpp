@@ -255,6 +255,7 @@ struct cSPCreatureCitizen_s00c2_5a50 {  // defined in SPGonzago/SPCreatureCitize
     void ForceOrdersUpdate();  // 0x00c26450
     int FUN_00c26120();  // 0x00c26120
     void FUN_00c26310(void*);  // 0x00c26310
+    bool IsWaitingForTool(int);  // 0x00c26380
 };
 struct cTribe_s00c9_7220 {  // defined in SPGonzago/SPTribe.cpp
     void UpdateRegionSlot(unsigned int, unsigned int*);  // 0x00c97d40
@@ -16611,6 +16612,64 @@ float FUN_00dba2f0(Creature_s00da_a530* owner, void* unused2, void* unused3, voi
         ++it;
     }
     return 0.0f;
+}
+
+// ---- items of 0x00dba3a0
+extern "C" void FUN_00accbb0();
+struct cSpatialView_s00dba3a0 {
+    SLOT(0) SLOT(1) SLOT(2) SLOT(3) SLOT(4) SLOT(5) SLOT(6) SLOT(7) SLOT(8) SLOT(9) SLOT(10)
+    virtual const cSPVector3* GetPosition();                                 // +0x2c
+};
+struct cCitizenView_s00dba3a0 { char mPad00[0xc0]; cSpatialView_s00dba3a0 mSpatial; };
+struct cTribeView_s00dba3a0 { char mPad00[0x120]; cSpatialView_s00dba3a0 mSpatial; };
+struct cNearestTribeData_s00dba3a0 {
+    int mState;                                  // +0x00
+    bool mbActive;                               // +0x04
+    float mTime;                                 // +0x08
+    EA::AutoRefCount<SP::cTribe> mpTribe;        // +0x0c
+};
+
+// @ 0x00dba3a0
+// Records the citizen's tribe, or the nearest tribe whose relationship level with it is at least 4.
+extern "C" bool FUN_00dba3a0(SP::cSPCreatureCitizen* citizen, int, int, int, int, cNearestTribeData_s00dba3a0* data)
+{
+    if (data)
+        data->mpTribe.mpObject = 0;
+    data->mbActive = false;
+    data->mTime = 0.0f;
+    data->mState = 0;
+
+    ((cSPCreatureCitizen_s00c2_5a50*)citizen)->IsWaitingForTool(0);
+    const cSPVector3* position = ((cCitizenView_s00dba3a0*)citizen)->mSpatial.GetPosition();
+    SP::cTribe* tribe = citizen->GetTribe();
+    data->mpTribe = tribe;
+
+    const cSPVector3* tribePosition = ((cTribeView_s00dba3a0*)tribe)->mSpatial.GetPosition();
+    float dx = position->x - tribePosition->x;
+    float dy = position->y - tribePosition->y;
+    float dz = position->z - tribePosition->z;
+    float nearest = dz * dz + dy * dy + dx * dx;
+
+    unsigned int politicalID = tribe->GetPoliticalID();
+    cNounDirectory* nouns = (cNounDirectory*)SP::NounManager();
+    PointerList* tribes = &nouns->FUN_00b21340((void*)::CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)FUN_00accbb0,
+                                               (void*)FUN_00b1e500, (void*)0x18c6d19)->mObjects;
+    for (void** it = tribes->mpBegin, ** end = tribes->mpEnd; it != end; ++it) {
+        SP::cTribe* other = (SP::cTribe*)*it;
+        if (other != tribe &&
+            ((RelBook*)SP::RelationshipManager())->GetRelLevel(other->GetPoliticalID(), politicalID, 1) >= 4) {
+            const cSPVector3* otherPosition = ((cTribeView_s00dba3a0*)other)->mSpatial.GetPosition();
+            float ox = position->x - otherPosition->x;
+            float oy = position->y - otherPosition->y;
+            float oz = position->z - otherPosition->z;
+            float distance = oz * oz + oy * oy + ox * ox;
+            if (nearest > distance) {
+                nearest = distance;
+                data->mpTribe = other;
+            }
+        }
+    }
+    return true;
 }
 
 // @ 0x00dba580

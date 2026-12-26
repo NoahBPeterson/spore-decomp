@@ -20,6 +20,7 @@
 #include "EA/Stopwatch.h"
 #include "SP/cTerrainMapSet.h"
 #include "SP/cSpatialObject.h"
+#include "EA/ArgScript/cCommandBase.h"
 struct PickSrc { void Accumulate(const PickSrc& o); };
 struct XForm2 { void PreRotateX(float angle); void PreRotateY(float angle); };
 struct BasicString { BasicString* assign(const char* pBegin, const char* pEnd); };
@@ -3698,10 +3699,52 @@ bool InputHandler::OnButton(int button, ButtonState state)
 }
 }  // namespace port_00b19810
 
+// @ 0x00b19890
+void cInput::F19890(int a, int b) {
+  char* p = pdc;
+  if (p != pe0) {
+    *p = 0;
+    pe0 = pdc;
+  }
+  Fn20(a, b, b);
+}
+
+// EA::ArgScript command object constructor: run the base ctor, store the payload,
+// then install the derived vtable.
+extern "C" char g_145d210[];  // 0x0145d210, the derived vtable
+struct cArgCommand_s00b198d0 {
+  void* mpVTable;
+  char mBase[0xc];
+  int mArg;                      // +0x10
+};
+struct cArgCommandCtor {
+  void* Init(int a);
+};
+
+// @ 0x00b198d0
+void* cArgCommandCtor::Init(int a) {
+  ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase();
+  cArgCommand_s00b198d0* const pCommand = (cArgCommand_s00b198d0*)this;
+  pCommand->mArg = a;
+  pCommand->mpVTable = g_145d210;
+  return this;
+}
+
 // @ 0x00b198f0
 bool __cdecl FUN_00b198f0(const char* lit, const string8_s00b19440* s) {
   unsigned n = strlen(lit);
   return (n == (unsigned)(s->mpEnd - s->mpBegin)) && (memcmp(lit, s->mpBegin, n) == 0);
+}
+
+// @ 0x00b199f0
+Elem38Vector_s00b19440* Elem38Vector_s00b19440::DoAllocate(unsigned n, void* a) {
+  Elem38_s00b19440* data;
+  if (n != 0) data = (Elem38_s00b19440*)SPORE_ALLOC(n * 0x38);
+  else data = 0;
+  mpBegin = data;
+  mpEnd = data;
+  mpCapacity = data + n;
+  return this;
 }
 
 // ---- supporting types for StrTree::LowerBound (0x00b19cb0) ----
@@ -3975,8 +4018,12 @@ struct string8_s00b1a7b0 {
 
 // ------------------------------------------------------------------ Elem38: 0x38-byte vector element (string first)
 struct Elem38 {
-  string8_s00b1a7b0 name;
-  char rest[0x38 - sizeof(string8_s00b1a7b0)];
+  string8_s00b1a7b0 name;          // +0x00
+  int pad0c;                       // +0x0c (not copied by operator=)
+  int f10, f14, f18, f1c, f20;     // +0x10
+  char f24;                        // +0x24
+  char pad25[3];
+  int f28, f2c, f30, f34;          // +0x28
   Elem38(const Elem38& o);                 // 0x00b1a0f0
   Elem38& __thiscall operator=(const Elem38& o);  // 0x00b19d40
 };
@@ -4422,20 +4469,43 @@ struct NameValue_s00b19a50 { const char* mpName; int mValue; };
 extern NameValue_s00b19a50 gKeyModNames[9];        // 0x015681c0
 extern NameValue_s00b19a50 gEventNames[11];        // 0x01568208
 extern NameValue_s00b19a50 gObjectFlagNames[10];   // 0x01568260
+// @ 0x00b19a50
 __declspec(noinline) inline unsigned __cdecl FUN_00b19a50(const string8_s00b19440* s) {
   for (unsigned i = 0; i < 9; i++)
     if (*(const port_00b1a290::String*)s == gKeyModNames[i].mpName) return gKeyModNames[i].mValue;
   return 0;
 }
+// @ 0x00b19a90
 __declspec(noinline) inline int __cdecl FUN_00b19a90(const string8_s00b19440* s) {
   for (unsigned i = 0; i < 11; i++)
     if (*(const port_00b1a290::String*)s == gEventNames[i].mpName) return gEventNames[i].mValue;
   return 0;
 }
+// @ 0x00b19ad0
 __declspec(noinline) inline unsigned __cdecl FUN_00b19ad0(const string8_s00b19440* s) {
   for (unsigned i = 0; i < 10; i++)
     if (*(const port_00b1a290::String*)s == gObjectFlagNames[i].mpName) return gObjectFlagNames[i].mValue;
   return 0;
+}
+// {string8 name -> int} map: walk it in order and return the value of the entry named `key`.
+struct NameNode_s00b19b10 : RBNodeBase_s00b19cb0 {
+  int mValue;                          // +0x10
+  string8_s00b19440 mName;             // +0x14
+};
+struct NameMap_s00b19b10 {
+  int mCompare;
+  RBNodeBase_s00b19cb0 mAnchor;        // +4
+};
+
+// @ 0x00b19b10
+int __cdecl FUN_00b19b10(void* container, const char* key) {
+  RBNodeBase_s00b19cb0* const end = &((NameMap_s00b19b10*)container)->mAnchor;
+  RBNodeBase_s00b19cb0* n = ((NameMap_s00b19b10*)container)->mAnchor.mpNodeLeft;
+  while (n != end) {
+    if (*(const port_00b1a290::String*)&((NameNode_s00b19b10*)n)->mName == key) return ((NameNode_s00b19b10*)n)->mValue;
+    n = (RBNodeBase_s00b19cb0*)RBTreeIncrement((RBNode*)n);
+  }
+  return -1;
 }
 extern NameValue_s00b19a50 gKeyNames[27];           // 0x015680e8
 __declspec(noinline) inline int string8_s00b19440::Find(const char* lit, int pos) const {  // 0x00841d00
@@ -4449,23 +4519,30 @@ __declspec(noinline) inline int string8_s00b19440::Find(const char* lit, int pos
   }
   return -1;
 }
-// The next two and cMessageString::substr are not verified against retail.
+static __forceinline int FindKeyValue_s00b19ef0(const string8_s00b19440* s) {
+  unsigned i = 0;
+  do {
+    if (*(const port_00b1a290::String*)s == gKeyNames[i].mpName) return gKeyNames[i].mValue;
+  } while (++i < 27);
+  return 0;
+}
+
+// @ 0x00b19ef0
 __declspec(noinline) inline int __cdecl FUN_00b19ef0(const string8_s00b19440* s) {
   int value = 0;
-  for (unsigned i = 0; i < 27; i++) {
-    if (*(const port_00b1a290::String*)s == gKeyNames[i].mpName) {
-      value = gKeyNames[i].mValue;
-      break;
-    }
-  }
-  if (value == 0) {
+  int result = FindKeyValue_s00b19ef0(s);
+  value = result;
+  if (result != 0) return result;
+  {
     if (s->Find("0x", 0) != -1)
       sscanf(s->mpBegin, "%x", &value);
     else
-      value = s->mpEnd[-1];
+      value = (signed char)s->mpEnd[-1];
   }
   return value;
 }
+
+// cMessageString::substr and the function below are not verified against retail.
 __declspec(noinline) inline int __cdecl FUN_00b1a250(const string8_s00b19440* s) {
   const port_00b1a290::NameMap& names = (const port_00b1a290::NameMap&)gMenuNames;
   const port_00b1a290::Iterator it = names.find(*(const port_00b1a290::String*)s);
@@ -6188,4 +6265,76 @@ void FUN_b1f960(bool enable) {
     } else {
         SYS_GUI->HideLayout();
     }
+}
+
+// ---- functions migrated from s00b19440 ----
+struct cIntValue_s00b19c80 : EA::Variant_s00b1bb40 {
+  cIntValue_s00b19c80* SetInt(int arg);
+};
+
+// @ 0x00b19c80
+cIntValue_s00b19c80* cIntValue_s00b19c80::SetInt(int arg) {
+  mFlags = 0;
+  mTypeId = 0;
+  Construct(0x11, 0x29, (const void*)arg, 4, 1);
+  return this;
+}
+
+// @ 0x00b19d40
+Elem38& Elem38::operator=(const Elem38& o) {
+  if (&o != this) ((BasicString*)&name)->assign(o.name.mpBegin, o.name.mpEnd);
+  f10 = o.f10; f14 = o.f14; f18 = o.f18; f1c = o.f1c; f20 = o.f20;
+  f24 = o.f24;
+  f28 = o.f28; f2c = o.f2c; f30 = o.f30; f34 = o.f34;
+  return *this;
+}
+
+// @ 0x00b19df0
+__declspec(noinline) Elem38* __cdecl Elem38_Copy(Elem38* first, Elem38* last, Elem38* dest) {
+  if (first != last) {
+    do {
+      if (first != dest) ((BasicString*)&dest->name)->assign(first->name.mpBegin, first->name.mpEnd);
+      dest->f10 = first->f10; dest->f14 = first->f14; dest->f18 = first->f18;
+      dest->f1c = first->f1c; dest->f20 = first->f20;
+      dest->f24 = first->f24;
+      dest->f28 = first->f28; dest->f2c = first->f2c; dest->f30 = first->f30;
+      dest->f34 = first->f34;
+      ++first;
+      ++dest;
+    } while (first != last);
+  }
+  return dest;
+}
+
+// @ 0x00b19e70
+__declspec(noinline) Elem38* __cdecl Elem38_CopyBackward(Elem38* first, Elem38* last, Elem38* dest) {
+  if (last != first) {
+    do {
+      --last;
+      --dest;
+      if (last != dest) ((BasicString*)&dest->name)->assign(last->name.mpBegin, last->name.mpEnd);
+      dest->f10 = last->f10; dest->f14 = last->f14; dest->f18 = last->f18;
+      dest->f1c = last->f1c; dest->f20 = last->f20;
+      dest->f24 = last->f24;
+      dest->f28 = last->f28; dest->f2c = last->f2c; dest->f30 = last->f30;
+      dest->f34 = last->f34;
+    } while (last != first);
+  }
+  return dest;
+}
+
+struct StringC {  // defined in SPGonzago/SPGameNounManager.cpp
+  void* ctor(void* a);  // 0x00b20b90
+};
+
+// @ 0x00b1a5a0
+__declspec(noinline) IntStringNode* IntStringMap::DoCreateNodeCopy(const IntStringNode* src, IntStringNode* parent) {
+  IntStringNode* node = (IntStringNode*)SPORE_ALLOC(0x24);
+  StringC* dst = (StringC*)&node->first;
+  if (dst) dst->ctor((void*)&src->first);
+  node->mpNodeRight = 0;
+  node->mpNodeLeft = 0;
+  node->mpNodeParent = parent;
+  node->mColor = src->mColor;
+  return node;
 }

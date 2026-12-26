@@ -1483,6 +1483,27 @@ extern "C" void __fastcall FUN_00832580(char* self, int edx_unused)
     return;
 }
 
+extern const PropertyDesc g_PropertyDesc_014194b4;
+// @ 0x0081ae60
+template struct SinglePropertyObject<&g_PropertyDesc_014194b4>;
+extern const PropertyDesc g_PropertyDesc_01419b14;
+// @ 0x0081d4e0
+template struct SinglePropertyObject<&g_PropertyDesc_01419b14>;
+extern const PropertyDesc g_PropertyDesc_0141ad20;
+// @ 0x008340d0
+template struct SinglePropertyObject<&g_PropertyDesc_0141ad20>;
+extern const PropertyDesc g_PropertyDesc_014405f4;
+// @ 0x009575b0
+template struct SinglePropertyObject<&g_PropertyDesc_014405f4>;
+extern const PropertyDesc g_PropertyDesc_01440b08;
+// @ 0x00960520
+template struct SinglePropertyObject<&g_PropertyDesc_01440b08>;
+extern const PropertyDesc g_PropertyDesc_01440f88;
+// @ 0x00964860
+template struct SinglePropertyObject<&g_PropertyDesc_01440f88>;
+extern const PropertyDesc g_PropertyDesc_014415e4;
+// @ 0x009681e0
+template struct SinglePropertyObject<&g_PropertyDesc_014415e4>;
 extern const PropertyDesc g_PropertyDesc_01441d3c;
 // @ 0x0096bcd0
 template struct SinglePropertyObject<&g_PropertyDesc_01441d3c>;

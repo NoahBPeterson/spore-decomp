@@ -7121,6 +7121,25 @@ void RcMap::Release(unsigned key)
     }
 }
 
+// A resource that owns the heap array at +0x18. Its real class name is unknown; the constructor is only here so
+// that the vtable, and with it the scalar deleting destructor, is emitted.
+struct ResBase {
+    int pad[1];
+    virtual void r0();
+    virtual void r1();
+    virtual void r2();
+    virtual ~ResBase() throw() {}
+};
+struct ResDerived : ResBase {
+    int  pad2[4];
+    int* mpData;       // +0x18
+    ResDerived();
+    virtual ~ResDerived() throw();
+};
+ResDerived::ResDerived() {}
+// @ 0x00a25050  (scalar deleting destructor)
+ResDerived::~ResDerived() throw() { _ReadWriteBarrier(); if (mpData && mpData[-1]) operator delete[](mpData); }
+
 // @ 0x00a25090
 bool Factory::MakeProps(const char* a, Obj_s00a2_4e10** out, int c, int d)
 {

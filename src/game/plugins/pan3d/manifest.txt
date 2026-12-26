@@ -13,3 +13,5 @@
 ../src/game/plugins/pan3d.cpp  ?FUN_011547b0@ThreadObj@@QAEXXZ  011547b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/pan3d.cpp  ?FUN_011547e0@ThreadObj@@QAEXXZ  011547e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/pan3d.cpp  ?FUN_01154800@ThreadObj@@QAEXXZ  01154800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?FUN_011548c0@@YAIH@Z  011548c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?Start@Watchdog_s0113df10@@QAEXXZ  011548d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -20,22 +20,9 @@ struct Sub {
     float f58;
     float f5c;
     void setOne(int v);
-    void fn1(Vector3);
-    void fn2(Vector3);
-    void fn3(Vector3);
-    void fn4(Vector3);
     void setUV(float a, float b);          // 0x00FBD880
-    void SetTerraformValues(float a, float b, int c);   // 0x00FBDDB0
-    void GetRange(float* lo, float* hi);                // 0x00FB7C50
 };
 
-struct Msg {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5();
-    virtual void s6(int, int, int, int);
-};
-
-struct Vec4 { int x, y, z; float w; Vec4* Set(); };
 
 struct E12 { int key; int a; int b; };
 struct Ent { void* p; char pad[12]; };
@@ -100,13 +87,6 @@ struct Obj {
     void  setE4(unsigned v);
     void  setEC(int v);
     void  setF0(int v);
-    void  set148(const Vector3& v);
-    void  set154(const Vector3& v);
-    void  set130(const Vector3& v);
-    void  set13c(const Vector3& v);
-    void  setCC(float v);          // 0x00F31D80
-    void  setD0(float v);          // 0x00F31DE0
-    float ratio();                 // 0x00F31E60
 };
 
 // @ 0x00F31B70
@@ -121,53 +101,21 @@ void Obj::setEC(int v) { if ((unsigned)(v-1) <= 0xe) { mEC = v; m194->setOne(v);
 // @ 0x00F31D50
 void Obj::setF0(int v) { if ((unsigned)(v-1) <= 0xe) { mF0 = v; m194->setOne(v); } }
 
-// @ 0x00F31EA0
-void MsgSend() { ((Msg*)MessageServer())->s6(0x36b154d8, 0, 0, 0); }
-
-// @ 0x00F31FD0
-Vec4* Vec4::Set() { x = 0; y = 0; z = 0; w = 1.0f; return this; }
-
-// @ 0x00F32100
-void Obj::set148(const Vector3& v) { v148 = v; m194->fn1(v148); }
-// @ 0x00F32150
-void Obj::set154(const Vector3& v) { v154 = v; m194->fn2(v154); }
-// @ 0x00F321A0
-void Obj::set130(const Vector3& v) { v130 = v; m194->fn3(v130); }
-// @ 0x00F321F0
-void Obj::set13c(const Vector3& v) { v13c = v; m194->fn4(v13c); }
-
 // ---------------------------------------------------------------- active planet record
-struct T { virtual void AddRef(); virtual void Release(); void AssignCopy(void*); };
+struct T { virtual void AddRef(); virtual void Release(); };
 struct SubG { void fn(T* p); };
 void* __cdecl GetActivePlanetRecord();           // 0x010212A0
 extern void* g_16c8750;                          // 0x016C8750
 extern SubG  g_16c85a0;                          // 0x016C85A0
 
-// @ 0x00F31F80
-void SelectPlanetRecord()
-{
-    T* p = (T*)GetActivePlanetRecord();
-    if (p != (T*)g_16c8750) {
-        T* old = (T*)g_16c8750;
-        if (p) p->AddRef();
-        g_16c8750 = p;
-        if (old) old->Release();
-    }
-    T* q = (T*)g_16c8750;
-    if (q) g_16c85a0.fn(q);
-}
-
 // ---------------------------------------------------------------- scenario object helpers
 #define NOINLINE __declspec(noinline)
 
-void* __cdecl FUN_01021260();                    // 0x01021260  GetActivePlanet
 void* __cdecl FUN_00b18e00(int key);             // 0x00B18E00
 int   __cdecl FUN_00ecc100(int key);             // 0x00ECC100
 unsigned __cdecl FUN_010c7aa0();                 // 0x010C7AA0
-void  __cdecl FUN_00c2e4e0(int v);               // 0x00C2E4E0  sys_gui
 void* __cdecl SP_PlanetModel();                  // 0x00B3D350
 void* __cdecl GetManager();                      // 0x0067DCD0
-void  __cdecl RemoveHandler(int, int, int, int, int);   // 0x00571DB0
 
 extern float g_16c84f8;                          // 0x016C84F8
 extern float g_16c84fc;                          // 0x016C84FC
@@ -182,33 +130,9 @@ struct WorldGlobals {
 };
 extern WorldGlobals* g_16c7aa4;                  // 0x016C7AA4
 
-struct TerrainApi { void SetCC(float v); void SetD0(float v); };
-struct PlanetModelApi { void Shutdown(); void ComputeContinents(); };
+struct PlanetModelApi { void ComputeContinents(); };
 
-struct X34 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual float v34();
-};
 
-struct P2 { int key; Sub* s; };
-struct Sub2 { char pad[0x60]; float f60; float f64; };
-struct Cnt { int* data; char pad[0x10]; int count; };
-
-struct C0C { virtual void v00(); virtual void Release(); };
-struct C10 { virtual void v00(int); int count; };
-struct ObjD {
-    char pad0[0xc];
-    C0C* m0C;                                    // +0x00c
-    C10* m10;                                    // +0x010
-    char pad14[0x178-0x14];
-    int m178;                                    // +0x178
-    int m17C;                                    // +0x17c
-    int m180;                                    // +0x180
-    int m184;                                    // +0x184
-    int m188;                                    // +0x188
-};
 
 struct ResourceKey { int mInstanceID; int mTypeID; int mGroupID; };
 struct ScenarioObj;
@@ -260,115 +184,6 @@ float FUN_00f31b90(Sub* s, float t)
     if (b > a)
         return SseClamp((t - a) / (b - a), 0.0f, 1.0f);
     return 1.0f;
-}
-
-// @ 0x00F31D80
-void Obj::setCC(float v)
-{
-    mCC = v;
-    void* planet = FUN_01021260();
-    if (planet && m194) {
-        ((TerrainApi*)planet)->SetCC(v);
-        m194->SetTerraformValues(mD0, v, 0);
-    }
-}
-
-// @ 0x00F31DE0
-void Obj::setD0(float v)
-{
-    mD0 = v;
-    void* planet = FUN_01021260();
-    if (planet && m194) {
-        ((TerrainApi*)planet)->SetD0(v);
-        m194->SetTerraformValues(v, mCC, 0);
-    }
-}
-
-// @ 0x00F31E60
-float Obj::ratio()
-{
-    float lo, hi;
-    m194->GetRange(&lo, &hi);
-    return (mC8 - lo) / (hi - lo);
-}
-
-// @ 0x00F31EE0
-int __fastcall FUN_00f31ee0(Cnt* c)
-{    struct Holder {
-        ResourceObject* mp;
-        Holder() {}
-        ~Holder() { if (mp) { ResourceObject* p = mp; mp = 0; p->Release(); } }
-        ResourceObject* get() const { return mp; }
-        static const Holder& Borrow(const Holder& h) { const_cast<Holder&>(h).mp = 0; return h; }
-    };
-    return (int)(c->count ? (const Holder&)((Holder*)c->data)[c->count - 1] : Holder::Borrow(Holder())).get();
-}
-
-struct Variant {
-    int m0, m4, m8, mC;
-    unsigned short w10;
-    unsigned short w12;
-    Variant() : w10(0), w12(0) {}
-    void Construct(unsigned short, unsigned short, const void*, unsigned int, unsigned int);
-    void Destruct(int);
-};
-struct IFace14 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(int, Variant*);
-};
-
-// @ 0x00F31F20
-void FUN_00f31f20(IFace14* self, int p2, int p3, int p4)
-{
-    Variant v;
-    v.Construct(0x20, 0x98, (const void*)p4, 0xc, (unsigned int)p3);
-    self->v14(p2, &v);
-    if (v.w10 & 4)
-        v.Destruct(0);
-}
-
-// @ 0x00F31FF0
-float __fastcall FUN_00f31ff0(P2* p)
-{
-    X34* x = (X34*)FUN_00b18e00(p->key);
-    Sub2* s = (Sub2*)p->s;
-    float low = s->f60;
-    double scale = x->v34() - 3.0f;
-    return (s->f64 - low) * scale + low;
-}
-
-// @ 0x00F32030
-void __fastcall FUN_00f32030(ObjD* self)
-{    C0C* p0 = self->m0C;
-    if (p0) {
-        self->m0C = 0;
-        p0->Release();
-    }
-    C10* p = self->m10;
-    if (p) {
-        self->m10 = 0;
-        int c = (*(volatile int*)&p->count += -1);
-        if (c == 0) {
-            *(volatile int*)&p->count = 1;
-            ((void (__thiscall*)(C10*, int))(*(void** volatile*)p)[0])(p, 1);
-        }
-    }
-    ((PlanetModelApi*)SP_PlanetModel())->Shutdown();
-    GetActivePlanetRecord();
-    if (g_16c7aa4->mD0 == 2 && g_16c8750) {
-        ((T*)g_16c8750)->AssignCopy(&g_16c85a0);
-        T* q = (T*)g_16c8750;
-        if (q) {
-            g_16c8750 = 0;
-            q->Release();
-        }
-    }
-    FUN_00c2e4e0(0);
-    int h = self->m178;
-    if (h) {
-        self->m178 = 0;
-        RemoveHandler(h, self->m17C, self->m180, self->m184, self->m188);
-    }
 }
 
 // @ 0x00F31C40

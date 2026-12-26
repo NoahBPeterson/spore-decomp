@@ -25,6 +25,7 @@ extern "C" char g_1488828[];
 #include "sse_helpers.h"
 #include "cSPUILayout.h"
 #include "SP/cSPTimer.h"
+#include "SP/cPropertyList.h"
 #include "EA/Variant.h"
 #include "SP/cGonzagoTimer.h"
 #include "eastl/map.h"
@@ -898,6 +899,149 @@ template <class T> struct cHermiteSplineInterpolation {
 struct ScalarState : tELerpScalar { void FUN_00eb3250(uint32_t t, float p, bool flag); };
 struct AngleState  : tELerpAngle  { void FUN_00eb3340(uint32_t t, float p, bool flag); };
 struct VecState    : tSLerpVector3 { void FUN_00eb3490(uint32_t t, float p, bool flag); };
+
+extern const float g_15a9408;   // 0x015a9408: pi
+
+// @ 0x00eb3250
+__declspec(noinline) void ScalarState::FUN_00eb3250(uint32_t, float t, bool bSmooth)
+{
+	float lo, hi;
+	if (g_1485720 > t) { lo = t;          hi = g_1485720; }
+	else               { lo = g_1485720;  hi = t; }
+	float blend = SseClamp(0.0f, lo, hi);
+	mCurrentTime = blend;
+	if (bSmooth)
+	{
+		float x = mCurrentTime;
+		if (g_148862c > x)
+			x = (x * x) * g_1488698;
+		else if (g_1488630 > x)
+			x = (x - g_148862c) * g_1454fd8 + g_1440f84;
+		else
+			x = (g_1454fd8 - (x - g_1488630) * g_1488698) * (x - g_1488630) + g_1488694;
+		mCurrentTime = x;
+	}
+	mCurrent = (mTarget - mOrig) * mCurrentTime + mOrig;
+}
+
+// @ 0x00eb3340
+__declspec(noinline) void AngleState::FUN_00eb3340(uint32_t, float t, bool bSmooth)
+{
+	float lo, hi;
+	if (g_1485720 > t) { lo = t;          hi = g_1485720; }
+	else               { lo = g_1485720;  hi = t; }
+	float blend = SseClamp(0.0f, lo, hi);
+	mCurrentTime = blend;
+	if (bSmooth)
+	{
+		float x = mCurrentTime;
+		if (g_148862c > x)
+			x = (x * x) * g_1488698;
+		else if (g_1488630 > x)
+			x = (x - g_148862c) * g_1454fd8 + g_1440f84;
+		else
+			x = (g_1454fd8 - (x - g_1488630) * g_1488698) * (x - g_1488630) + g_1488694;
+		mCurrentTime = x;
+	}
+	float d = mTarget - mOrig;
+	float negPi = -g_15a9408;
+	float twoPi = g_15a9408 - negPi;
+	if (!(0.0f >= twoPi))
+	{
+		if (d < negPi)
+		{
+			do { d = twoPi + d; } while (d < negPi);
+		}
+		if (d >= g_15a9408)
+		{
+			do { d = d - twoPi; } while (d >= g_15a9408);
+		}
+	}
+	mCurrent = mCurrentTime * d + mOrig;
+}
+
+// The fields of the terrain camera that the property loader writes.
+struct Dwords3_s00eb39f0 { uint32_t a, b, c; };
+struct CTerrainCam_s00eb39f0 {
+	uint8_t mPad00[0x10];
+	SP::cPropertyList* mpProperties;    // +0x10
+	uint8_t mPad14[0x18 - 0x14];
+	float m18, m1c, m20;                // +0x18
+	uint8_t mPad24[0x2c - 0x24];
+	float m2c, m30, m34;                // +0x2c
+	uint8_t mPad38[0x40 - 0x38];
+	float m40, m44, m48;                // +0x40
+	uint8_t mPad4c[0x54 - 0x4c];
+	Dwords3_s00eb39f0 m54, m60, m6c;    // +0x54
+	uint8_t mb78;                       // +0x78
+	uint8_t mPad79[0xd8 - 0x79];
+	float md8, mdc, me0;                // +0xd8
+	uint8_t mPadE4[0xec - 0xe4];
+	float mec, mf0, mf4;                // +0xec
+	uint8_t mPadF8[0x100 - 0xf8];
+	float m100, m104;                   // +0x100
+	void InitProps();
+};
+extern "C" const float kDefaultFloatValue;   // 0x015d1168: the value of a property that holds no float
+static __forceinline const float* PropertyFloat_s00eb39f0(const EA::Variant& value)
+{
+	uint16_t type = value.mTypeId;
+	if (type == EA::Variant::kTypeFloat || type == EA::Variant::kTypeVoid)
+	{
+		if (value.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+			return (const float*)value.mPointer.mpData;
+		return (const float*)(type != 0 ? &value : 0);
+	}
+	return &kDefaultFloatValue;
+}
+
+// @ 0x00eb39f0
+void CTerrainCam_s00eb39f0::InitProps()
+{
+	if (mpProperties->HasProperty(0x00c7c4fb))
+	{
+		mf0 = *PropertyFloat_s00eb39f0(mpProperties->GetProperty(0x00c7c4fb));
+		mf4 = mf0;
+		mec = mf0;
+	}
+	if (mpProperties->HasProperty(0x00c7c4fc))
+	{
+		m30 = *PropertyFloat_s00eb39f0(mpProperties->GetProperty(0x00c7c4fc)) * 0.017453292f;
+		m34 = m30;
+		m2c = m30;
+	}
+	if (mpProperties->HasProperty(0x00c7c4fd))
+	{
+		m1c = *PropertyFloat_s00eb39f0(mpProperties->GetProperty(0x00c7c4fd)) * 0.017453292f;
+		m20 = m1c;
+		m18 = m1c;
+	}
+	if (mpProperties->HasProperty(0x044c6220))
+	{
+		mdc = *PropertyFloat_s00eb39f0(mpProperties->GetProperty(0x044c6220));
+		me0 = mdc;
+		md8 = mdc;
+	}
+	{
+		const EA::Variant* p;
+		if (mpProperties && mpProperties->GetProperty(0x01102b20, &p) && p->mTypeId == EA::Variant::kTypeFloat)
+			m100 = *p->GetFloat();
+	}
+	{
+		const EA::Variant* p;
+		if (mpProperties && mpProperties->GetProperty(0x01102b2f, &p) && p->mTypeId == EA::Variant::kTypeFloat)
+			m104 = *p->GetFloat();
+	}
+
+	const Dwords3_s00eb39f0& zero = (const Dwords3_s00eb39f0&)g_16c7284;
+	m54.a = zero.a; m54.b = zero.b; m54.c = zero.c;
+	m60.a = zero.a; m60.b = zero.b; m60.c = zero.c;
+	m6c.a = m54.a; m6c.b = m54.b; m6c.c = m54.c;
+	mb78 = 0;
+	m48 = 0.0f;
+	m44 = 0.0f;
+	m40 = 0.0f;
+}
 struct QuatState   : tELerpQuaternion { void FUN_00eb6350(uint32_t t, float p, bool flag) { ((cQuaternionBlend*)this)->Set((void*)t, p, flag); } };
 
 struct RBNode {
@@ -955,6 +1099,7 @@ struct cGameCinematicsCameraController {
 	RBTree   mTree;
 
 	cGameCinematicsCameraController* Construct(void* pOwner);
+	void ClearItems();
 	~cGameCinematicsCameraController();
 	void Update();
 	void UpdateView(uint32_t deltaTicks, SP::cViewer* pViewer);
@@ -1179,6 +1324,30 @@ static __forceinline void ResetTree(RBTree& tree)
     tree.mAnchor.mpValue = 0;
     tree.mAnchor.mpNodeRight = &tree.mAnchor;
     tree.mAnchor.mpNodeLeft = &tree.mAnchor;
+}
+
+// @ 0x00eb66c0
+void cGameCinematicsCameraController::ClearItems()
+{
+    for (RBNode* node = mTree.mAnchor.mpNodeLeft; node != &mTree.mAnchor; node = RBTreeIncrement(node)) {
+        cTriggerObject_00eb6760* trigger = (cTriggerObject_00eb6760*)node->mpValue;
+        if (trigger) {
+            cTriggerLinked* linked = trigger->AsInterface(0xce9f6639);
+            if (linked) {
+                ((cCreatureData*)linked->mpCreatureData)->mb64 = 1;
+                linked->mbF90 = 1;
+            }
+        }
+        if (trigger->mpAttachment)
+            trigger->mpAttachment->SetVisible(1);
+    }
+    RBTree& tree = mTree;
+    tree.Erase(tree.mAnchor.mpNodeParent);
+    tree.mAnchor.mpNodeLeft = &tree.mAnchor;
+    tree.mAnchor.mpNodeParent = 0;
+    (uint8_t&)tree.mAnchor.mColor = 0;
+    tree.mAnchor.mpValue = 0;       // the node count, one word past the anchor
+    tree.mAnchor.mpNodeRight = &tree.mAnchor;
 }
 namespace eastl { rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode); }
 struct TriggerPtr : IntrusiveObjPtr {

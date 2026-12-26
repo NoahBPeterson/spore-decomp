@@ -14,8 +14,6 @@ extern "C" {
   void*    __cdecl FUN_00e4ce40(void* out);   // 0x00e4ce40 layer catalog lookup
   int      __cdecl FUN_00e4fca0();
   void     __cdecl FUN_00e53340();
-  void     __cdecl FUN_00e53b40();
-  void     __cdecl FUN_00e569b0();
   void     __cdecl FUN_00e82d10(int);
   int      __cdecl FUN_00e84490(int, int);
   void     __cdecl FUN_00e848c0(int);
@@ -29,9 +27,6 @@ extern "C" {
   void*    __cdecl FUN_00ad7dc0(void*);
   void*    __cdecl SP_ConfigManager();
   void*    __cdecl SP_MessageServer();
-  int      __cdecl SP_GetCurrentGameMode();
-  void     __cdecl FUN_006035d0(int);
-  bool     __cdecl FUN_00e00ac0();
   void*    __cdecl EA_Messaging_GetServer();   // 0x883860
   void     __cdecl FUN_00e82690(int, float);
   void     __cdecl SP_PatchSoundStart(const char*, int);
@@ -273,96 +268,6 @@ void FUN_00e53950(char flag) {
     ((CellModeScreen*)o)->Close();
     FUN_00e53660(2, true);
   }
-}
-
-// @ 0x00e539c0
-void FUN_00e539c0() {
-  ((cMgr94*)(*(int*)(*(char**)g_16b3c0c + 0x94)))->f();
-  bool isTransition = *(int*)(*(char**)g_16b3c04 + 0x5158) == 5;
-  FUN_00e3c6f0(isTransition, 0);
-  (*(cSPUILayout17**)(*(char**)g_16b3c0c + 0x90))->SetVisibility(0);
-  void* o = FUN_00b3d3f0_get();
-  ((CellModeScreen*)o)->Close();
-  FUN_00e53660(2, true);
-}
-
-// @ 0x00e53a20
-void FUN_00e53a20() {
-  int mode = SP_GetCurrentGameMode();
-  FUN_006035d0(mode);
-  cSPUILayout17* layout = CellGfx17()->mpAlloc_98->GetAllocator();
-  MissionWindow17* w = (MissionWindow17*)layout->FindWindowByID(0x43b72d0, 1);
-  w = w ? w->QueryInterface(0x8ed27e7a) : 0;
-  Vis(w, 1);
-}
-
-// @ 0x00e53a80
-void FUN_00e53a80() {
-  cSPUILayout17* layout = CellGfx17()->mpAlloc_98->GetAllocator();
-  MissionWindow17* window = (MissionWindow17*)layout->FindWindowByID(0x43b72d0, 1);
-  window = window ? window->QueryInterface(0x8ed27e7a) : 0;
-  window->SetFlag(4, 0);
-}
-
-// @ 0x00e53ad0
-void FUN_00e53ad0() {
-  if (FUN_00e00ac0()) FUN_00e53660(2, true);
-  else FUN_00e53660(2, false);
-}
-
-// @ 0x00e53b00
-void FUN_00e53b00(float v) {
-  void* a = GfxObj17()->mpA_161c4;
-  (*(void(__thiscall**)(void*, float, int))((char*)Vt(a) + 0x24))(a, v, 0);
-  void* b = GfxObj17()->mpB_161d0;
-  (*(void(__thiscall**)(void*, float, int))((char*)Vt(b) + 0x24))(b, v, 0);
-}
-
-// @ 0x00e53b40
-void FUN_00e53b40() {
-  void* h = ((cCellSub54*)(*(char**)g_16b3c04 + 0x54))->Get();
-  cCellSub54* cs = (cCellSub54*)(*(char**)g_16b3c04 + 0x54);
-  char* o = (char*)cs->Add(h);
-  *(float*)(o + 0x1c) = 0.5f;
-  *(float*)(o + 0x20) = 0.5f;
-  *(int*)(o + 0x24) = 0x30;
-  *(int*)(o + 0x28) = 0;
-  *(int*)(o + 0x2c) = 0;
-  *(int*)(o + 0x30) = -1;
-  *(int*)(o + 0x34) = -1;
-  *(int*)(o + 0x38) = 0;
-  *(int*)(o + 0x3c) = 0;
-  *(float*)(o + 0x40) = 0.0f;
-  *(float*)(o + 0x44) = 0.0f;
-  *(int*)(o + 0x48) = g_16b3c28;
-  *(int*)(o + 0x4c) = g_16b3c2c;
-  *(int*)(o + 0x50) = g_16b3c30;
-  *(int*)(o + 0x54) = g_16b3c28;
-  *(int*)(o + 0x58) = g_16b3c2c;
-  *(int*)(o + 0x5c) = g_16b3c30;
-  *(int*)(o + 0x60) = g_15a7c4c;
-  *(int*)(o + 0x64) = g_15a7c50;
-  *(int*)(o + 0x68) = g_15a7c54;
-  *(int*)(o + 0x6c) = g_15a7c58;
-  *(int*)(o + 0x70) = 0;
-  *(char*)(o + 0x74) = 0;
-  *(int*)(o + 0x78) = 0;
-  *(int*)(o + 4) = 0;
-  *(char*)(o + 8) = 0;
-  *(*(char**)g_16b3c04 + 0x51dc) = 1;
-  FUN_00e569b0();
-}
-
-extern "C" void* GetCellScreen(); // 0x00b3d4d0
-struct CellModal { void Close(); }; // 0x00ad7dc0
-// @ 0x00e53c20
-void FUN_00e53c20() {
-  ((CellModal*)GetCellScreen())->Close();
-  (*(char**)g_16b3c0c)[0xe4] = 0;
-  (*(char**)g_16b3c04)[0x51dc] = 0;
-  void* cm = SP_ConfigManager();
-  int r = (*(int(__thiscall**)(void*, int))((char*)Vt(cm) + 0x30))(cm, 0x4ea96cb);
-  if ((unsigned)r > 0) FUN_00e53b40();
 }
 
 // @ 0x00e52d80

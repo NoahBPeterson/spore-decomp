@@ -21,3 +21,6 @@
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?detokenize@Detokenizer@@QAE_NXZ  006729d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?FillInsert@FillVec@@QAEPAIII@Z  00674230  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?sBuildXHTMLDocument@@YA_NIPAUcGuideDocument@@@Z  00674dc0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ??4?$fixed_vector@V?$fixed_string  006736b0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ??4?$fixed_vector@VcAction  00673810  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ??4cVar@detok_s0067_3870@@  00673940  /O2 /MD /Gy /TP /Isrc/game/include

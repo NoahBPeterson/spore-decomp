@@ -1,12 +1,5 @@
-slices/s00a36d60/s00a36d60.cpp  ?Reconfigure@PRespX@@QAE_NXZ  00a36f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00a36d60/s00a36d60.cpp  ?OnConfigurePrimitive@PRespX@@QAEXPAX@Z  00a36fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00a36d60/s00a36d60.cpp  ?SetModificationSource@PRespX@@QAEXMH@Z  00a37000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?SetPrimitive@PRespX@@QAEXPAUIPrimitive@@@Z  00a37080  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00a36d60/s00a36d60.cpp  ?SetSoundGain@@YAXPAXM@Z  00a37240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?PauseSound@@YAXPAXH@Z  00a37290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00a36d60/s00a36d60.cpp  ?Activate@SoundEffect@@QAEXH@Z  00a372e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00a36d60/s00a36d60.cpp  ?Pause@SoundEffect@@QAEX_N@Z  00a37400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00a36d60/s00a36d60.cpp  ?CreateSoundEffect@@YAPAUSoundEffect@@PAX@Z  00a37680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?Start@EmitterSub@@QAE_NHH@Z  00a377b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?Stop@EmitterSub@@QAE_NXZ  00a37820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?Tick@cEmitterEAPD@@QAEXHH@Z  00a37860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
