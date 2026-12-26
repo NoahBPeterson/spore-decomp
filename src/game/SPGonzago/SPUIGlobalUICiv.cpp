@@ -1387,12 +1387,12 @@ void cSPUILayoutManager_s00ba_a930::ShuffleEvents()
     for (int i = 0; i < n; ++i) {
         ((EA::Random::RandomLinearCongruential*)&g_mathRandom)->RandomDoubleUniform();
         int group = 2;
-        if (i >= n - 4 && i != n - 4) {
-            if (i == n - 3) group = 3;
-            else if (i != n - 2) {
-                events[n - 2]->SetFlags(0x400, 1);
-                return;
-            }
+        if (i < n - 4) group = 2;
+        else if (i == n - 4) group = 2;
+        else if (i == n - 3) group = 3;
+        else if (i != n - 2) {
+            events[n - 2]->SetFlags(0x400, 1);
+            return;
         }
         int left = group - 1;
         do {
