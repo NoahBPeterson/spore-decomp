@@ -221,6 +221,49 @@ struct SpanList {
     static void insert(EA::Text::Span* s, SpanList* l);     // 0x0089aed0
 };
 
+static inline const float& SpanMin(const float& a, const float& b) { return b < a ? b : a; }
+static inline const float& SpanMax(const float& a, const float& b) { return a < b ? b : a; }
+
+// @ 0x0089aed0
+// Adds a span to the list, first merging it with any span within 0.2 of it.
+void SpanList::insert(EA::Text::Span* s, SpanList* l)
+{
+    SpanNode* const pAnchor = (SpanNode*)&l->mAnchor;
+    for (SpanNode* pNode = l->mAnchor.mpNext; pNode != pAnchor; pNode = pNode->mpNext) {
+        EA::Text::Span existing = pNode->mValue;
+        if (existing.mfEnd + 0.2f > s->mfBegin && s->mfEnd + 0.2f > existing.mfBegin) {
+            existing.mfBegin = SpanMin(existing.mfBegin, s->mfBegin);
+            existing.mfEnd = SpanMax(existing.mfEnd, s->mfEnd);
+            _ReadWriteBarrier();
+            SpanNode* pDead = pNode->mpNext->mpPrev;
+            pDead->mpPrev->mpNext = pDead->mpNext;
+            pDead->mpNext->mpPrev = pDead->mpPrev;
+            if (pDead >= l->mpPoolBegin && pDead < l->mpPoolEnd) {
+                pDead->mpNext = l->mpFreeHead;
+                l->mpFreeHead = pDead;
+            } else {
+                operator delete[](pDead);
+            }
+            insert(&existing, l);
+            return;
+        }
+    }
+    SpanNode* pNew;
+    if (l->mpFreeHead) {
+        pNew = l->mpFreeHead;
+        l->mpFreeHead = pNew->mpNext;
+    } else {
+        unsigned int n = l->mnPoolCapacity;
+        pNew = (SpanNode*)operator new[](n, "EASTL", 0, 0, kEastlAllocFile, 0xd1);
+    }
+    if (&pNew->mValue)
+        pNew->mValue = *s;
+    pNew->mpNext = pAnchor;
+    pNew->mpPrev = l->mAnchor.mpPrev;
+    l->mAnchor.mpPrev->mpNext = pNew;
+    l->mAnchor.mpPrev = pNew;
+}
+
 namespace ns008997f0_g8 {
 struct ICoreAllocator_g8 {
     virtual void Slot0();

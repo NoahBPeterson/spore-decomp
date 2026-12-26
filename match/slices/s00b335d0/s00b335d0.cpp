@@ -3,9 +3,6 @@
 // star-database reload loop, a heap sift-up helper, and a terrain-height query.
 // No dev-PDB symbols exist for this module; names are FUN_<va>.
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1460564[];
-
 #include "types.h"
 #include <string.h>
 #include <intrin.h>
@@ -72,36 +69,12 @@ struct StateObj {
     u8    m10e;                      // +0x10e
     u8    m10f;                      // +0x10f
 
-    void FUN_00b33ca0(int a, int b, int c);
     void FUN_00b33d00();
     void FUN_00b33d20();
     void FUN_00b33d40(void* state);
     void FUN_00b33dd0();
     u8   FUN_00b33e10(unsigned id);
 };
-
-// @ 0x00b33c30
-void __cdecl FUN_00b33c30(double value, int a, int b)
-{
-    extern void* PTR_01569488;
-    extern void FUN_008822e0(double, int, int, int, int);
-    FUN_008822e0(value, a, b, (int)PTR_01569488, (int)g_1460564);
-}
-
-// @ 0x00b33c70
-void __fastcall FUN_00b33c70(char* p)
-{
-    typedef void (__thiscall* Fn)(void*);
-    Fn fn = *(Fn*)(*(char**)(p - 8) + 0x10);
-    _ReadWriteBarrier();
-    fn(p - 8);
-}
-
-// @ 0x00b33ca0
-void StateObj::FUN_00b33ca0(int a, int b, int c)
-{
-    s23(a, b, c, -1, -1, 1.0f);
-}
 
 // @ 0x00b33d00
 void StateObj::FUN_00b33d00()

@@ -2673,6 +2673,20 @@ int Reader_Pull_116c0f0(Reader* r, int n, int* unused, int* buf)
     return 1;
 }
 
+// ===========================================================================
+// 0x0116c170  reader initialiser (stream-copy variant)
+// ===========================================================================
+// @ 0x0116c170
+void Reader_Init_116c170(Reader* r, Patch* p)
+{
+    r->pfnRead  = (int (*)(Reader*, int, int, int*))&Reader_Pull_116c0f0;
+    r->f1c      = p->f00;
+    r->f20      = 0;
+    r->f24      = p->f0c;
+    p->f24      = (int)&FUN_0116bda0;
+    r->pfnClose = 0;
+}
+
 // @ 0x0116c750
 void Layer3DecoderLSF::III_stereo(int gr, float xr[2][kLines])
 {
@@ -3381,6 +3395,7 @@ struct CMpegBase {
     int   mHeader;              // 0x40
     void* mpHistory;            // 0x44
 
+    CMpegBase* Ctor();                              // 0x01170210
     void FUN_01170500();                            // 0x01170500
     int  FUN_01170510();                            // 0x01170510
     __declspec(noinline) void FUN_01170540();       // 0x01170540
@@ -3393,6 +3408,45 @@ struct CMpegLayer3_s011700e0 : CMpegBase {
     void* mpTemp;                   // 0x1c8
     void* ScalarDeletingDtor(uint8_t flags);        // 0x011700e0
 };
+
+// x^(4/3) piecewise-polynomial coefficient quads (4 floats each).
+extern "C" float g_coef0_14da460[4];
+extern "C" float g_coef1_14da470[4];
+extern "C" float g_coef2_14da480[4];
+extern "C" float g_coef3_14da490[4];
+extern "C" float g_coef4_14da4a0[4];
+extern "C" float g_coef5_14da4b0[4];
+extern "C" float g_coef6_14da4c0[4];
+extern "C" float g_coef7_14da4d0[4];
+extern "C" float g_coef8_14da4e0[4];
+
+// HELPER_CMpegLayer3Base: the constructor's view of it. The base is built by CMpegBase::Ctor.
+struct __declspec(novtable) HELPER_CMpegBase_s0116c330 {
+    __forceinline HELPER_CMpegBase_s0116c330() { ((CMpegBase*)this)->Ctor(); }
+    virtual void BaseSlot();
+    uint8_t mBaseState[0x44];                   // +0x04
+};
+struct HELPER_CMpegLayer3Base_s0116c330 : HELPER_CMpegBase_s0116c330 {
+    HELPER_CMpegLayer3Base_s0116c330();
+    float* sToPowerOf4over3Coefficients[9];     // +0x48
+    uint8_t mState[0x15c];                      // +0x6c
+    float* mpPrevBlockX4;                       // +0x1c8
+};
+
+// @ 0x0116c330
+HELPER_CMpegLayer3Base_s0116c330::HELPER_CMpegLayer3Base_s0116c330()
+{
+    mpPrevBlockX4 = 0;
+    sToPowerOf4over3Coefficients[0] = g_coef0_14da460;
+    sToPowerOf4over3Coefficients[1] = g_coef1_14da470;
+    sToPowerOf4over3Coefficients[2] = g_coef2_14da480;
+    sToPowerOf4over3Coefficients[3] = g_coef3_14da490;
+    sToPowerOf4over3Coefficients[4] = g_coef4_14da4a0;
+    sToPowerOf4over3Coefficients[5] = g_coef5_14da4b0;
+    sToPowerOf4over3Coefficients[6] = g_coef6_14da4c0;
+    sToPowerOf4over3Coefficients[7] = g_coef7_14da4d0;
+    sToPowerOf4over3Coefficients[8] = g_coef8_14da4e0;
+}
 
 // @ 0x011700e0
 void* CMpegLayer3_s011700e0::ScalarDeletingDtor(uint8_t flags)

@@ -1430,6 +1430,148 @@ void fnt_Arithmetic(TTExecCtx* c)
   c->mStack = st;
 }
 
+// @ 0x008aea40
+void fnt_UnaryOperand(TTExecCtx* c)
+{
+  int* sp = c->mStack;
+  const int op = (int)c->mOpcode32; int arg = *--sp;
+  switch (op) {
+  case 0x56:
+  case 0x57:
+    arg = fnt_RoundToGrid((int)c, arg, 0);
+    arg >>= 6;
+    if (op == 0x56) arg++;
+    *sp++ = ~arg & 1;
+    break;
+  case 0x5c:
+    *sp++ = !arg;
+    break;
+  case 0x64:
+    *sp++ = arg > 0 ? arg : -arg; break;
+  case 0x65:
+    *sp++ = -arg;
+    break;
+  case 0x67: arg += 0x3f; case 0x66: arg &= ~0x3f; *sp++ = arg; break;
+  }
+  c->mStack = sp;
+}
+
+// Skips over the operands of the opcode currently in c->mOpcode32.
+// @ 0x008aeb00
+static __declspec(noinline) void fnt_Skip(TTExecCtx* c)
+{
+  unsigned int op = c->mOpcode32;
+  unsigned char* ip = c->mIP;
+  switch (op) {
+  case 0x40: // NPUSHB
+    ip += *ip + 1;
+    break;
+  case 0x41: // NPUSHW
+    ip += *ip * 2 + 1;
+    break;
+  case 0xb0:
+  case 0xb1:
+  case 0xb2:
+  case 0xb3:
+  case 0xb4:
+  case 0xb5:
+  case 0xb6:
+  case 0xb7:
+    ip += op - 0xb0 + 1;
+    break;
+  case 0xb8:
+  case 0xb9:
+  case 0xba:
+  case 0xbb:
+  case 0xbc:
+  case 0xbd:
+  case 0xbe:
+  case 0xbf:
+    ip += (op - 0xb8 + 1) * 2;
+    break;
+  }
+  c->mIP = ip;
+}
+
+// @ 0x008aec30
+void fnt_Else(TTExecCtx* c)
+{
+  int nest = 1;
+  do {
+    unsigned int op = *c->mIP;
+    c->mOpcode32 = op;
+    c->mIP++;
+    switch (op) {
+    case 0x58:
+      nest = nest + 1;
+      break;
+    case 0x59:
+      nest = nest - 1;
+      break;
+    default:
+      fnt_Skip(c);
+      break;
+    }
+  } while (nest != 0);
+}
+
+// @ 0x008aec70
+void fnt_JMPR(TTExecCtx* c)
+{
+  c->mStack--;
+  c->mIP = c->mIP + (c->mStack[0] - 1);
+}
+
+// @ 0x008aec90
+void fnt_JROT(TTExecCtx* c)
+{
+  int* t = c->mStack - 1;
+  if (t[0] != 0) {
+    t--;
+    c->mIP = c->mIP + (t[0] - 1);
+  }
+  else {
+    t--;
+  }
+  c->mStack = t;
+}
+
+// @ 0x008aecc0
+void fnt_JROF(TTExecCtx* c)
+{
+  int* t = c->mStack - 1;
+  if (t[0] != 0) {
+    t--;
+  }
+  else {
+    t--;
+    c->mIP = c->mIP + (t[0] - 1);
+  }
+  c->mStack = t;
+}
+
+// The rounding function of the graphics state, seen from GS+0x58.
+struct TTRoundState_s008aecf0 {
+  int mHead[6];                                                            // +0x00 (GS+0x58)
+  TTProjectFn mRound;                                                      // +0x18 (GS+0x70)
+};
+
+// @ 0x008aecf0
+void fnt_Round(TTExecCtx* c)
+{
+  c->mStack--;
+  TTRoundState_s008aecf0* rnd = reinterpret_cast<TTRoundState_s008aecf0*>(&c->mGS->mParBlock);
+  int v = c->mStack[0];
+  c->mStack[0] = rnd->mRound(c, v, 0);
+  c->mStack++;
+}
+
+// @ 0x008aed20
+void fnt_PopPush(TTExecCtx* c)
+{
+  *(int* volatile*)&c->mStack = c->mStack;
+}
+
 // @ 0x008acbf0
 void fnt_WPV(TTExecCtx* c)
 {
@@ -1771,4 +1913,216 @@ extern "C" void __cdecl FUN_008aebe0(int a4)
         } while (t1004 != (int)0);
     }
     return;
+}
+
+// The interpreter operators below (from interp.obj).  The graphics state also holds the function and
+// instruction definitions; TTGraphicsState names those members differently, so they are cast here.
+
+// One function or instruction definition (FDEF / IDEF).
+struct TTFuncDef_s008af1d0 {
+  int mOffset;                                                             // +0x00 byte offset of the body
+  unsigned short mLength;                                                  // +0x04 body length
+  union {
+    unsigned short mPgmWord;                                               // +0x06 (word access)
+    struct {
+      unsigned char mPgm;                                                  // +0x06 code-block index
+      signed char mOpcodeId;                                               // +0x07 defined opcode
+    };
+  };
+};
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+// @ 0x008af1d0
+void fnt_LOOPCALL(TTExecCtx* c)
+{
+  short count;
+  TTFuncDef_s008af1d0* fd = &reinterpret_cast<TTFuncDef_s008af1d0*>(c->mGS->mStorageBase)[*--c->mStack];
+  int base = c->mGS->mScaleMetrics[fd->mPgmWord];
+  int start = fd->mOffset + base;
+  int end = fd->mLength + fd->mOffset + base;
+  TTInterpFn func = c->mInterpFn;
+  for (count = static_cast<short>(*--c->mStack - 1); count >= 0; --count)
+    func(c, reinterpret_cast<unsigned char*>(start), reinterpret_cast<unsigned char*>(end));
+}
+
+// The instruction definition (IDEF) of an opcode, or 0.
+static inline TTFuncDef_s008af1d0* fnt_FindIDef(TTGraphicsState* gs, signed char opcode)
+{
+  TTFuncDef_s008af1d0* def = reinterpret_cast<TTFuncDef_s008af1d0*>(gs->mScaleArg);
+  short count = gs->mGlyphProgram;
+  while (--count >= 0) {
+    if (def->mOpcodeId == opcode) return def;
+    def++;
+  }
+  return 0;
+}
+
+// @ 0x008af2a0
+void fnt_SHZ(TTExecCtx* c)
+{
+  signed char opcode = static_cast<signed char>(*--c->mStack);
+  TTGraphicsState* gs = c->mGS;
+  TTFuncDef_s008af1d0* def = fnt_FindIDef(gs, opcode);
+  int pgm = gs->mPgmIndex;
+  unsigned char* base = reinterpret_cast<unsigned char*>(gs->mScaleMetrics[pgm]);
+  unsigned char* start = c->mIP;
+  if (def == 0) {
+    _ReadWriteBarrier();
+    def = &reinterpret_cast<TTFuncDef_s008af1d0*>(gs->mScaleArg)[static_cast<short>(gs->mGlyphProgram++)];
+  }
+  def->mPgm = static_cast<unsigned char>(pgm);
+  def->mOpcodeId = opcode;
+  def->mOffset = static_cast<int>(c->mIP - base);
+  while ((c->mOpcode32 = *c->mIP) != 0x2d) {
+    c->mIP++;
+    fnt_Skip(c);
+  }
+  c->mIP++;
+  def->mLength = static_cast<unsigned short>(c->mIP - start - 1);
+}
+
+// @ 0x008af360
+void fnt_ClearPointFlags(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  int point = c->mStack[0];
+  unsigned char* flags = c->mZp0->mTouchFlags;
+  if (c->mSingleX != 0)
+    flags[point] = static_cast<unsigned char>(flags[point] & 0xfe);
+  if (c->mSingleY != 0)
+    flags[point] = static_cast<unsigned char>(flags[point] & 0xfd);
+}
+
+// @ 0x008af390
+void fnt_SetRp0(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  c->mGS->mDeltaBase = static_cast<short>(c->mStack[0]);
+}
+
+// @ 0x008af3b0
+void fnt_SetRp1(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  c->mGS->mDeltaShift = static_cast<short>(c->mStack[0]);
+}
+
+// Applies a DELTAP/DELTAC nibble run.  Static, so the compiler passes the context in esi as retail does.
+// @ 0x008af3d0
+static __declspec(noinline) void fnt_DeltaEngine(TTExecCtx* c, TTMovePointFn moveFunc, short deltaBase, short shift)
+{
+  int count = *--c->mStack * 2;
+  c->mStack -= count;
+  TTGraphicsState* gs = c->mGS;
+  int x = gs->mSingleW;  // reused below as the search index
+  if (gs->mGray == 0) {
+    int scale = fnt_GetCVTScale(c);
+    x = (util_FixMul(x * 2, scale) + 1) >> 1;
+  }
+  x -= deltaBase;
+  int key = x;
+  if (static_cast<unsigned int>(key) <= 0xf) {
+    int step = (count >> 1) & ~1;
+    key <<= 4;
+    x = 0;
+    while (step > 2) {
+      if (static_cast<int>(c->mStack[x + step] & 0xfffffff0) < key)
+        x += step;
+      step = (step >> 1) & ~1;
+    }
+    for (; x < count; x += 2) {
+      int v = c->mStack[x] & 0xfffffff0;
+      if (v == key) {
+        int point = c->mStack[x + 1];
+        int nib = c->mStack[x] & 0xf;
+        nib -= nib < 8 ? 8 : 7;
+        moveFunc(c, c->mZp0, point, (nib << 6) >> shift);
+      }
+      else if (v > key) {
+        return;
+      }
+    }
+  }
+}
+
+// The delta part of the graphics state, seen from GS+0x58.
+struct TTDeltaState_s008af4a0 {
+  char mPad00[0x2a];
+  unsigned short mDeltaBase;                                               // +0x2a (GS+0x82)
+  unsigned short mDeltaShift;                                              // +0x2c (GS+0x84)
+};
+
+// @ 0x008af4a0
+void fnt_DeltaP1(TTExecCtx* c)
+{
+  TTDeltaState_s008af4a0* gs = reinterpret_cast<TTDeltaState_s008af4a0*>(&c->mGS->mParBlock);
+  int shift = gs->mDeltaShift;
+  int deltaBase = gs->mDeltaBase;
+  TTMovePointFn fn = c->mMoveFn;
+  fnt_DeltaEngine(c, fn, deltaBase, shift);
+}
+
+// @ 0x008af4d0
+void fnt_DeltaP2(TTExecCtx* c)
+{
+  TTDeltaState_s008af4a0* gs = reinterpret_cast<TTDeltaState_s008af4a0*>(&c->mGS->mParBlock);
+  int deltaBase = static_cast<unsigned short>(gs->mDeltaBase + 0x10);
+  int shift = gs->mDeltaShift;
+  TTMovePointFn fn = c->mMoveFn;
+  fnt_DeltaEngine(c, fn, deltaBase, shift);
+}
+
+// @ 0x008af500
+void fnt_DeltaP3(TTExecCtx* c)
+{
+  TTDeltaState_s008af4a0* gs = reinterpret_cast<TTDeltaState_s008af4a0*>(&c->mGS->mParBlock);
+  int deltaBase = static_cast<unsigned short>(gs->mDeltaBase + 0x20);
+  int shift = gs->mDeltaShift;
+  TTMovePointFn fn = c->mMoveFn;
+  fnt_DeltaEngine(c, fn, deltaBase, shift);
+}
+
+// @ 0x008af530
+void fnt_DeltaC1(TTExecCtx* c)
+{
+  TTDeltaState_s008af4a0* gs = reinterpret_cast<TTDeltaState_s008af4a0*>(&c->mGS->mParBlock);
+  int shift = gs->mDeltaShift;
+  int deltaBase = gs->mDeltaBase;
+  fnt_DeltaEngine(c, reinterpret_cast<TTMovePointFn>(fnt_ChangeCvt), deltaBase, shift);
+}
+
+// One function definition (FDEF), as the table at GS+0x90 holds it.
+struct TTFuncDef_s008af120 {
+  int offset;                                                              // +0x00 byte offset of the body
+  unsigned short length;                                                   // +0x04 body length
+  unsigned short opIdx;                                                    // +0x06 code-block index
+};
+
+// @ 0x008af120
+void fnt_CALL(TTExecCtx* c)
+{
+  c->mStack--;
+  TTGraphicsState* g = c->mGS;
+  TTFuncDef_s008af120* fd = reinterpret_cast<TTFuncDef_s008af120*>(g->mStorageBase) + c->mStack[0];
+  int start = g->mScaleMetrics[fd->opIdx] + fd->offset;
+  c->mInterpFn(c, (unsigned char*)start, (unsigned char*)((int)fd->length + start));
+}
+
+// @ 0x008af160
+void fnt_FDEF(TTExecCtx* c)
+{
+  c->mStack--;
+  TTGraphicsState* g = c->mGS;
+  TTFuncDef_s008af120* fd = reinterpret_cast<TTFuncDef_s008af120*>(g->mStorageBase) + c->mStack[0];
+  fd->opIdx = g->mPgmIndex;
+  fd->offset = (int)(c->mIP - (unsigned char*)g->mScaleMetrics[fd->opIdx]);
+  unsigned char* start = c->mIP;
+  while ((c->mOpcode32 = *c->mIP) != 0x2d) {
+    c->mIP++;
+    fnt_Skip(c);
+  }
+  c->mIP++;
+  fd->length = (unsigned short)((unsigned short)(unsigned long)c->mIP - (unsigned short)(unsigned long)start - 1);
 }

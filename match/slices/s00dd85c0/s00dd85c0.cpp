@@ -678,21 +678,6 @@ void cSPUIEventLog::SetVisibility(bool bVisible)
     }
 }
 
-// ---------------------------------------------------------------- stopwatch driven throbber
-// @ 0x00dd8ff0
-void __stdcall FUN_00dd8ff0(cSPUIThrobber* pTarget)
-{
-    // Copy the position bitwise, loading the sound ID before the final store.
-    memcpy(&pTarget->mSoundPosition, &pTarget->mPosition, 2 * sizeof(float));
-    float z;
-    memcpy(&z, &pTarget->mPosition.z, sizeof(z));
-    uint32_t soundId = pTarget->mSoundId;
-    memcpy(&pTarget->mSoundPosition.z, &z, sizeof(z));
-    _ReadWriteBarrier();
-    Start3dSoundByName(0x44f21a5d, soundId, pTarget->mPosition.x, pTarget->mPosition.y,
-                       pTarget->mPosition.z);
-}
-
 // ---------------------------------------------------------------- orientation helpers
 // The retail build passes the direction in EBX and returns the two basis vectors through
 // EDI/ESI, so this is a __usercall; the natural form takes them as ordinary out parameters.

@@ -1,6 +1,5 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00627d50/s00627d50.cpp  ?SetTargetOffset@cCreatureCameraDepends@SP@@QAEXUVector3Copy@@_N@Z  006280d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-slices/s00627d50/s00627d50.cpp  ?OnKeyUp_SendMessage@cCreatureCameraDepends@SP@@QAEXHH@Z  00628230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?OnKeyDown_SendMessage@cCreatureCameraDepends@SP@@QAEXHH@Z  00628340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?CreateEffectSafe@SP@@YAXPAUIEffectsT@1@IHH@Z  00628450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?SetState@cStateMachine@SP@@QAEXH@Z  006284b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
@@ -22,7 +21,4 @@ slices/s00627d50/s00627d50.cpp  ?SetMomCrouchAnimation@cSPPlayMode@SP@@QAEMXZ  0
 slices/s00627d50/s00627d50.cpp  ?SetAllBabyPhotoModes@cSPPlayMode@SP@@QAEX_N@Z  006288a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ??0cCreatureCameraDepends@SP@@QAE@XZ  006281c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?SetMomCelebrationAnim@cSPPlayMode@SP@@QAEMPA_N@Z  00628780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-slices/s00627d50/s00627d50.cpp  ?OnMouseUp@cSPPlayMode@SP@@QAEEHMMH@Z  00628520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-slices/s00627d50/s00627d50.cpp  ?OnMouseMove@cSPPlayMode@SP@@QAEEMMH@Z  00628570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-slices/s00627d50/s00627d50.cpp  ?OnKeyUp@cSPPlayMode@SP@@QAEEHH@Z  006285c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?SetLocalExtents@cCreatureCameraDepends@SP@@QAEXXZ  00628100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

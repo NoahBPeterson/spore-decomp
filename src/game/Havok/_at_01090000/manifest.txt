@@ -43,7 +43,7 @@
 ../src/game/Havok/_at_01090000.cpp  ?updateShapeCollectionFilter@hkCachingShapePhantom_s0109_7170@@UAEXXZ  01097880  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?setMass@hkBoxMotion_s0109_8120@@UAEXM@Z  01098120  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  _FUN_010992e0@8  010992e0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?processAgentCollideDiscrete@hkDiscreteSimulation@@UAEXPAXPBX0@Z  010995d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?processAgentCollideDiscrete@hkDiscreteSimulation@@QAEXPAXPBX0@Z  010995d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ??1hkWorldOperationQueue_s0109_b420@@QAE@XZ  0109b420  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?FUN_0109c5e0@@YAXPAX000@Z  0109c5e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?addCollisionPair@MtEntityEntityBroadPhaseListener@@QAEXPAH@Z  0109c7d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -68,3 +68,9 @@
 ../src/game/Havok/_at_01090000.cpp  ?clone@hkFixedRigidMotion_s0109_7170@@UBEPAVhkMotion_s0109_60e0@@XZ  010971f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?buildJacobian@hkPointToPathConstraintData_s0109_4510@@UAEXABVhkConstraintQueryIn_s0109_4510@@AAVhkConstraintQueryOut_s0109_4510@@@Z  01094510  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_addEntitySI@@YAXPAVhkWorld_s0109_e8e0@@PAVhkEntity_s0109_f870@@H@Z  0109fb70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?collideEntitiesDiscrete@hkDiscreteSimulation@@UAEXPAPAVhkEntity_s0109_8e50@@HPAVhkWorld_s00ae_f610@@ABUhkStepInfo_s0109a200@@@Z  0109a800  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?FUN_0109ae00@@YGXPAPAUStepRec_s0109ae00@@@Z  0109ae00  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?removeReference@hkReferencedObject@@QBEXXZ  0109ae60  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?FUN_0109ae80@@YA?AVhkBool@@PAE0@Z  0109ae80  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?insertAt@?$hkArray_s0109_b490@UOp_s0109_b490@@@@QAEXHABV1@@Z  0109aed0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ??0hkWorldOperationQueue_s0109_b3e0@@QAE@PAX@Z  0109b3e0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

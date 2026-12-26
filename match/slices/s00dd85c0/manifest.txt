@@ -1,4 +1,3 @@
 # source  symbol  original VA  [cl flags override]
 slices/s00dd85c0/s00dd85c0.cpp  ?SetVisibility@cSPUIEventLog@@QAEX_N@Z  00dd8da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00dd85c0/s00dd85c0.cpp  ?GetOrInsert@EventMap@@QAEAAUEventSlot@@ABI@Z  00dd85c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s00dd85c0/s00dd85c0.cpp  ?FUN_00dd8ff0@@YGXPAUcSPUIThrobber@@@Z  00dd8ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

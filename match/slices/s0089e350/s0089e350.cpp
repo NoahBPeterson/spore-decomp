@@ -162,22 +162,12 @@ inline T* create_array(StackAllocator* pAllocator, uint32_t nCount)
 namespace EA { namespace Text {
 
 struct OTFLangSysRecord      { uint16_t mValue; };                                          // 2
-struct OTFLookup             { uint16_t mLookupType; uint16_t mLookupFlag; uint16_t mSubTableCount; }; // 6
-struct OTFLookupSubTableGsub { uint8_t  mData[0x1c]; };                                     // 28
-struct OTFLigature           { uint16_t mLigGlyph; uint16_t mComponentCount; uint16_t mComponents[2]; }; // 8
-struct OTFClassRule          { uint8_t  mData[0x10]; };                                     // 16
-struct OTFChainClassRule     { uint8_t  mData[0x20]; };                                     // 32
 
 }} // namespace EA::Text
 
 namespace EA { namespace Allocator {
 
 template EA::Text::OTFLangSysRecord*      create_array<EA::Text::OTFLangSysRecord>(StackAllocator*, uint32_t);      // @ 0x0089f0d0
-template EA::Text::OTFLookup*             create_array<EA::Text::OTFLookup>(StackAllocator*, uint32_t);             // @ 0x0089f120
-template EA::Text::OTFLookupSubTableGsub* create_array<EA::Text::OTFLookupSubTableGsub>(StackAllocator*, uint32_t); // @ 0x0089f170
-template EA::Text::OTFLigature*           create_array<EA::Text::OTFLigature>(StackAllocator*, uint32_t);           // @ 0x0089f1d0
-template EA::Text::OTFClassRule*          create_array<EA::Text::OTFClassRule>(StackAllocator*, uint32_t);          // @ 0x0089f220
-template EA::Text::OTFChainClassRule*     create_array<EA::Text::OTFChainClassRule>(StackAllocator*, uint32_t);     // @ 0x0089f270
 
 }} // namespace EA::Allocator
 

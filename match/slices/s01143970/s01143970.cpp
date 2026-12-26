@@ -77,50 +77,6 @@ static __forceinline uint8_t* BeginChunk(UnpackState* st)
     return st->mData;
 }
 
-// @ 0x01143970
-int Unpack24LE(UnpackState* st, DstBuffer* buf, int n)
-{
-    const uint8_t* src = (const uint8_t*)BeginChunk(st);
-    const uint32_t channels = st->mChannels;
-    for (uint32_t ch = 0; ch < channels; ch++) {
-        float* const out = buf->mData + buf->mStride * ch;
-        const uint8_t* s = src + ch * 3;
-        for (uint32_t i = 0; i < (uint32_t)n; i++) {
-            int sample = s[2];
-            sample = (sample << 8) | s[1];
-            sample = (sample << 8) | s[0];
-            out[i] = (float)(sample << 8) * 4.656612873077393e-10f;
-            s += 3;
-        }
-    }
-    st->mData += channels * n * 3;
-    st->mRemain -= n;
-    return n;
-}
-
-// @ 0x01143b40
-int Unpack24BE(UnpackState* st, DstBuffer* buf, int n)
-{
-    const uint8_t* src = (const uint8_t*)BeginChunk(st);
-    const uint32_t channels = st->mChannels;
-    uint32_t ch = 0;
-    const uint8_t* s;
-    for (; ch < channels; ch++) {
-        s = src + ch * 3;
-        float* const out = buf->mData + buf->mStride * ch;
-        for (uint32_t i = 0; i < (uint32_t)n; i++) {
-            int sample = s[0];
-            sample = (sample << 8) | s[1];
-            sample = (sample << 8) | s[2];
-            out[i] = (float)(sample << 8) * 4.656612873077393e-10f;
-            s += 3;
-        }
-    }
-    st->mData += channels * n * 3;
-    st->mRemain -= n;
-    return n;
-}
-
 // @ 0x01143d10
 int Unpack16(UnpackState* st, DstBuffer* buf, int n)
 {

@@ -1139,6 +1139,20 @@ struct cSmoothedVector_s0059ac60 {
     void SetTarget(const Vec_s005ab7a0& v, bool immediate);              // 0x0059ac60
 };
 
+extern float gAnimPi;      // 0x0150de58
+
+// @ 0x0059ac00
+float WrapAngle(float angle)
+{
+    float twoPi = gAnimPi + gAnimPi;
+    float a = fmodf(angle, twoPi);
+    if (a > gAnimPi)
+        return a - twoPi;
+    if (a < -gAnimPi)
+        return a + twoPi;
+    return a;
+}
+
 // @ 0x0059ac60
 __declspec(noinline) void cSmoothedVector_s0059ac60::SetTarget(const Vec_s005ab7a0& v, bool immediate)
 {
@@ -1316,6 +1330,12 @@ __declspec(noinline) void Simulator::cAnimatedData::SetLookAtEnabled(bool b)
         }
         mField55 = b;
     }
+}
+
+// @ 0x0059c010
+const float& Min(const float& a, const float& b)
+{
+    return (a > b) ? b : a;
 }
 
 // @ 0x0059c030

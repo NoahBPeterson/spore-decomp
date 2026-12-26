@@ -2740,6 +2740,42 @@ void ns00b328e0::FUN_00b32b20()
 // @ 0x00b33c60
 const char* __stdcall FUN_00b33c60(int) { return "ViewManager [dump] [views <on/off/old_school/standard>]"; }
 
+// @ 0x00b33c30
+extern "C" void __cdecl SetMoneyString_008822e0(double value, int buf, int size, int format, int symbol);  // 0x008822e0
+extern void* g_1569488;                                                                                  // 0x01569488
+extern "C" char g_1460564[];                                                                             // 0x01460564
+void __cdecl FUN_00b33c30(double value, int buf, int size)
+{
+    SetMoneyString_008822e0(value, buf, size, (int)g_1569488, (int)g_1460564);
+}
+
+// Forwards to virtual slot 4 of the object 8 bytes before p.
+// @ 0x00b33c70
+void __fastcall FUN_00b33c70(char* p)
+{
+    typedef void (__thiscall* Fn)(void*);
+    Fn fn = *(Fn*)(*(char**)(p - 8) + 0x10);
+    _ReadWriteBarrier();
+    fn(p - 8);
+}
+
+// Virtual slot 23 (+0x5c) of the front-end state class of _at_00b335d0.cpp.
+struct StateObj_s00b33ca0 {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05();
+    virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(int, int, int, int, int, float);  // +0x5c
+
+    void FUN_00b33ca0(int a, int b, int c);
+};
+
+// @ 0x00b33ca0
+void StateObj_s00b33ca0::FUN_00b33ca0(int a, int b, int c)
+{
+    s23(a, b, c, -1, -1, 1.0f);
+}
+
 // ---- items of slice s00b34610 begin (stand-ins; cViewer renamed to avoid the header class)
 extern "C" double sqrt(double);
 extern "C" int    strcmp(const char*, const char*);

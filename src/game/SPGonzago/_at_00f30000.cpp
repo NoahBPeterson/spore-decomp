@@ -21,6 +21,9 @@ namespace EA { namespace ResourceMan { class Manager; }}
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 #include "SP/cSPCreatureAnimal.h"
+#include "SP/cBehaviorTreeData.h"
+#include "nSPBehaviorTree/Stimuli.h"
+#include "SPGonzago/SPGonzagoSimulatorBase.h"
 // Reads only `m` and writes only `this` (0x0041cb40, defined in SPBlobShadow.cpp).
 template <> __declspec(noalias) rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const rw::math::fpu::Matrix33Template<float, 0>& m);
 #include "EA/Random/RandomLinearCongruential.h"
@@ -130,6 +133,246 @@ Payload_s00f30800* Payload_s00f30800::CopyFrom(const Payload_s00f30800* s)
     return this;
 }
 
+
+// ------------------------------------------------------------------ s00f30800: the scenario impact list
+struct CountedObject_s00f30800 {
+    virtual void AddRef();    // +0x00
+    virtual void Release();   // +0x04
+};
+
+// One entry: two counted references followed by the payload.
+struct PairBlock {
+    CountedObject_s00f30800* p0;
+    CountedObject_s00f30800* p1;
+    Payload_s00f30800 payload;
+
+    PairBlock* Assign(const PairBlock* s);
+    PairBlock* Construct(const PairBlock* s);
+};
+
+// eastl::copy for impact-list entries: assigns [first, last) to dst, returns the end of the copy.
+PairBlock* __cdecl FUN_00f309d0(PairBlock* first, PairBlock* last, PairBlock* dst);  // 0x00f309d0
+
+// The impact list itself, an eastl::vector<PairBlock>.
+struct ImpactList {
+    PairBlock* mpBegin;       // +0x00
+    PairBlock* mpEnd;         // +0x04
+    PairBlock* mpCapacity;    // +0x08
+
+    void DestroyRange(PairBlock* first, PairBlock* last);
+
+    PairBlock* erase(PairBlock* first, PairBlock* last)
+    {
+        PairBlock* const position = FUN_00f309d0(last, mpEnd, first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+
+extern int g_16c8480;          // 0x016c8480  frame counter
+extern ImpactList g_16c84dc;   // 0x016c84dc  the impact list
+
+// @ 0x00f308d0
+void ImpactList::DestroyRange(PairBlock* first, PairBlock* last)
+{
+    for (; first < last; ++first) {
+        if (CountedObject_s00f30800* second = first->p1) second->Release();
+        if (CountedObject_s00f30800* head = first->p0) head->Release();
+    }
+}
+
+// @ 0x00f30910
+PairBlock* PairBlock::Assign(const PairBlock* s)
+{
+    CountedObject_s00f30800* incoming = s->p0;
+    CountedObject_s00f30800* old = p0;
+    if (incoming != old) {
+        if (incoming) incoming->AddRef();
+        p0 = incoming;
+        if (old) old->Release();
+    }
+    incoming = s->p1;
+    old = p1;
+    if (incoming != old) {
+        if (incoming) incoming->AddRef();
+        p1 = incoming;
+        if (old) old->Release();
+    }
+    payload = s->payload;
+    return this;
+}
+
+// @ 0x00f30980
+PairBlock* __cdecl RangeDestroyTo(PairBlock* first, PairBlock* last, PairBlock* dst)
+{
+    while (first != last) {
+        if (CountedObject_s00f30800* second = first->p1) second->Release();
+        if (CountedObject_s00f30800* head = first->p0) head->Release();
+        ++first;
+        ++dst;
+    }
+    return dst;
+}
+
+// @ 0x00f30a10
+PairBlock* __cdecl RangeMoveDestroy(PairBlock* first, PairBlock* last, PairBlock* dst)
+{
+    while (last != first) {
+        --last;
+        --dst;
+        CountedObject_s00f30800* source = last->p0;
+        CountedObject_s00f30800* previous = dst->p0;
+        if (source != previous) {
+            if (source) source->AddRef();
+            dst->p0 = source;
+            if (previous) previous->Release();
+        }
+        source = last->p1;
+        previous = dst->p1;
+        if (source != previous) {
+            if (source) source->AddRef();
+            dst->p1 = source;
+            if (previous) previous->Release();
+        }
+        dst->payload = last->payload;
+    }
+    return dst;
+}
+
+// @ 0x00f30b20
+PairBlock* PairBlock::Construct(const PairBlock* s)
+{
+    p0 = s->p0;
+    if (p0) p0->AddRef();
+    p1 = s->p1;
+    if (p1) p1->AddRef();
+    payload.CopyFrom(&s->payload);
+    return this;
+}
+
+// @ 0x00f30b60
+PairBlock* __cdecl RangeConstruct(PairBlock* first, PairBlock* last, PairBlock* dst)
+{
+    while (first != last) {
+        if (dst) {
+            dst->p0 = first->p0;
+            if (dst->p0) dst->p0->AddRef();
+            dst->p1 = first->p1;
+            if (dst->p1) dst->p1->AddRef();
+            dst->payload.CopyFrom(&first->payload);
+        }
+        ++first;
+        ++dst;
+    }
+    return dst;
+}
+
+extern "C" void FUN_00b5b6f0(int);   // 0x00b5b6f0
+extern "C" void FUN_00b5b690(int);   // 0x00b5b690
+struct CSimSingleton;
+extern CSimSingleton* gEditorSimSingleton;    // 0x0168d824
+extern "C" char g_148cf14[];   // 0x0148cf14  vtables of Simulator::SimSingleton and its bases
+extern "C" char g_148cef0[];   // 0x0148cef0
+extern "C" char g_148cf54[];   // 0x0148cf54
+extern "C" char g_148cf30[];   // 0x0148cf30
+extern "C" char g_13eb938[];   // 0x013eb938
+
+// Simulator::SimSingleton's constructor, spelled with its vtable stores.
+// @ 0x00f30bc0
+void* __fastcall SimSingleton_ctor(void* self)
+{
+    ((SP::cGonzagoSimulator_s00b20000*)self)->SP::cGonzagoSimulator_s00b20000::cGonzagoSimulator_s00b20000();
+    *(char**)self = g_148cf14;
+    *(char**)((char*)self + 8) = g_148cef0;
+    gEditorSimSingleton = (CSimSingleton*)self;
+    FUN_00b5b6f0((int)self);
+    int i = 0;
+    *(char**)((char*)self + i) = g_148cf54;
+    *(char**)((char*)self + i + 8) = g_148cf30;
+    *(volatile int*)((char*)self + 0x10) = 0;
+    *(volatile int*)((char*)self + 0x14) = 0;
+    *(volatile int*)((char*)self + 0x18) = 0;
+    return self;
+}
+
+// @ 0x00f30c40
+void __fastcall SimSingleton_dtor(void* self)
+{
+    *(char**)self = g_148cf54;
+    *(char**)((char*)self + 8) = g_148cf30;
+    _ReadWriteBarrier();
+    int p = *(int*)((char*)self + 0x10);
+    if (p && *(int*)(p - 4)) operator delete[]((void*)p);
+    *(char**)self = g_148cf14;
+    *(char**)((char*)self + 8) = g_148cef0;
+    FUN_00b5b690((int)self);
+    if (gEditorSimSingleton == (CSimSingleton*)self) gEditorSimSingleton = 0;
+    *(char**)self = g_13ec458;
+    _ReadWriteBarrier();
+    *(char**)((char*)self + 8) = g_13eb938;
+}
+
+// @ 0x00f311c0
+void __cdecl ImpactList_Clear(void)
+{
+    g_16c8480 = 0;
+    g_16c84dc.clear();
+}
+
+struct Owner;
+struct Src;
+struct VObj;
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector() throw(...);   // 0x00cd7d10
+extern "C" void Fn_00d3d420() throw(...);                         // 0x00d3d420
+void FUN_00ace0f0(Owner* o, Src* s);                              // 0x00ace0f0
+extern "C" bool FUN_00b1e500(VObj* o, int id);                    // 0x00b1e500
+float __fastcall FUN_00c03250(void* creature);                    // 0x00c03250
+extern float g_13eb8a0;                                           // 0x013eb8a0
+struct GameDataView_s00f315a0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual bool IsDestroyed();   // +0x2c
+};
+
+// Posts a stimulus to every live creature within the effect's radius of pos.
+// @ 0x00f315a0
+void __stdcall Simulator_PlaceEffect(float* pos, float radius, int a, int b)
+{
+    typedef SP::cGameNounManager::tGameDataVector GameDataVector;
+    SP::cGameNounManager* manager = SP::NounManager();
+    GameDataVector* found = manager->GetGameDataVector(
+        (GameDataVector* (__cdecl*)())CreateGameDataVector,
+        (void (__cdecl*)(GameDataVector*))Fn_00d3d420,
+        (void (__cdecl*)(GameDataVector*, SP::cGameData*))FUN_00ace0f0,
+        (bool (__cdecl*)(SP::cGameData*, unsigned int))FUN_00b1e500,
+        0x18eb45e);
+    eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& nouns = found->mObjects;
+    SP::cGameData** const end = nouns.end();
+    for (SP::cGameData** it = nouns.begin(); it != end; ++it) {
+        SP::cSPCreatureAnimal* o = static_cast<SP::cSPCreatureAnimal*>(*it);
+        if (((GameDataView_s00f315a0*)o)->IsDestroyed()) continue;
+        // retail has the cCombatant base at +0x5a8; SP/cSPCreatureAnimal.h lays it out at +0x4d0
+        if (((SP::cCombatant*)((char*)o + 0x5a8))->GetDamageState() == 2) continue;
+        const cSPVector3& op = static_cast<SP::cSpatialObject&>(*o).GetPosition();
+        float dx = op.x - pos[0], dy = op.y - pos[1], dz = op.z - pos[2];
+        float dist = sqrtf((dx * dx + dz * dz) + dy * dy);
+        if (!(dist < FUN_00c03250(o) + radius)) continue;
+        int sel = a;
+        if (b != -1 && static_cast<SP::cGameData*>(o)->GetPoliticalID() != b) {
+            if (a == 0) sel = 1;
+            else if (a == 1) sel = 0;
+        }
+        Stimulus* r = reinterpret_cast<Stimuli*>(&o->mpBehaviorTreeData->mStimuli)->Add(0, 0x80000, g_13eb8a0, 0);
+        r->x = pos[0];
+        r->y = pos[1];
+        r->z = pos[2];
+        r->pad0c[3] = sel;
+    }
+}
 
 // ------------------------------------------------------------------ s00f32880
 namespace SP { class cPropertyList { public: cPropertyList(); void SetParent(cPropertyList*); }; }

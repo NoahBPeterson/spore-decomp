@@ -4,8 +4,6 @@
 #include <ctype.h>
 #include <string.h>
 
-cFourStrings::~cFourStrings() {}
-
 // @ 0x006373E0
 bool cSPPlayModeUI::Shutdown()
 {

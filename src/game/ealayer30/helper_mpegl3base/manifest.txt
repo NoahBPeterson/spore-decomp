@@ -41,3 +41,5 @@
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?FUN_01170510@CMpegBase@@QAEHXZ  01170510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?FUN_01170540@CMpegBase@@QAEXXZ  01170540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?ScalarDeletingDtor2@CMpegBase@@QAEPAXE@Z  01170570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116c170@@YAXPAUReader@@PAUPatch@@@Z  0116c170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ??0HELPER_CMpegLayer3Base_s0116c330@@QAE@XZ  0116c330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

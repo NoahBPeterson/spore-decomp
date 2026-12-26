@@ -972,11 +972,15 @@ struct Swarm_s00dd_be40 : PtrVec<Boid_s00dd_be40*>
     uint32_t pad[2];
     MapMgr*  mpMgr;                                                    // +0x14
     MapMgr*  mpMgr2;                                                   // +0x18 (second resource manager; slot 0x0c = Create)
-    uint32_t pad1c[(0x38 - 0x1c) / 4];
+    struct SwarmRef_s00ddb790* mp1C;                                         // +0x1c
+    struct SwarmRef_s00ddb790* mp20;                                         // +0x20
+    uint32_t pad24[(0x38 - 0x24) / 4];
     ModelTransform mTransform;                                         // +0x38 (parent of every element's model)
     ITimer*  mpTimer;                                                  // +0x70 (slot 0x24 takes the step + a flag)
     void     SpawnOne();                                               // 0x00ddbe40
     void     FUN_00ddb600(Boid_s00dd_be40* b);                                    // 0x00ddb600 (ret 4)
+    void     FUN_00ddb760();                                           // 0x00ddb760
+    void     FUN_00ddb790();                                           // 0x00ddb790
     bool     FUN_00ddb0d0(Boid_s00dd_be40* b, uint32_t ticks);                    // 0x00ddb0d0 (ret 8)
     Boid_s00dd_be40*    FUN_00ddc4a0();                                           // 0x00ddc4a0 (ret 0)
     void     FUN_00ddc820(uint32_t key);                               // 0x00ddc820 (ret 4)
@@ -1075,7 +1079,6 @@ SPVec4<Boid_s00dd_be40*> g_scanList;                         // 0x016a0c64 (scra
 void FUN_013c5f50();                                     // 0x013c5f50 (scratch-list teardown)
 struct ObjA_s00dd_be40
 {
-    void FUN_00ddb790();                                 // 0x00ddb790 (ret 0)
     ~ObjA_s00dd_be40() { ((ObjA*)this)->FUN_00dda9a0(); }
     static void operator delete(void* p) { ::operator delete[](p); }
 };
@@ -2019,6 +2022,32 @@ void __cdecl FUN_00dd1c50(uint32_t a, uint32_t b)
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
+// the throbber of SPGonzago/_at_00dd85c0.cpp (only the members used here)
+struct cSPUIThrobber {
+    uint32_t pad00[3];                  // +0x00
+    Vector3 mPosition;                  // +0x0c  design position
+    uint32_t pad18[9];                  // +0x18
+    Vector3 mSoundPosition;             // +0x3c  position the 3d sound is started at
+    uint32_t pad48[0x22];               // +0x48
+    uint32_t mSoundId;                  // +0xd0
+};
+extern "C" void __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t objectId,
+                                                    float x, float y, float z) throw(...);   // 0x00571f80
+
+// @ 0x00dd8ff0
+void __stdcall FUN_00dd8ff0(cSPUIThrobber* pTarget)
+{
+    // Copy the position bitwise, loading the sound ID before the final store.
+    memcpy(&pTarget->mSoundPosition, &pTarget->mPosition, 2 * sizeof(float));
+    float z;
+    memcpy(&z, &pTarget->mPosition.z, sizeof(z));
+    uint32_t soundId = pTarget->mSoundId;
+    memcpy(&pTarget->mSoundPosition.z, &z, sizeof(z));
+    _ReadWriteBarrier();
+    Start3dSoundByName_00571f80(0x44f21a5d, soundId, pTarget->mPosition.x, pTarget->mPosition.y,
+                                pTarget->mPosition.z);
+}
+
 // @ 0x00dd9510
 // Element constructor: clears the leading pointers and the fifteen-float block,
 // stamps five copies of the four tuning globals over +0x48, starts the stopwatch
@@ -2718,6 +2747,85 @@ bool Swarm_s00dd_be40::FUN_00ddb0d0(Boid_s00dd_be40* b, uint32_t ticks)
     return alive;
 }
 
+// the objects the swarm manager holds and releases (slot 1)
+struct SwarmRef_s00ddb790 { virtual void v0(); virtual void Release(); };
+struct SwarmTimer_s00ddb790 {
+    virtual void v0(); virtual void Release();                    // +0x04
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void Clear();                                         // +0x20
+};
+struct SwarmRenderer_s00ddb790 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void RemoveLayer(int layer);                          // +0x50
+};
+struct SwarmModelManager_s00ddb790 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void RemoveModels(int id);                            // +0x18
+};
+struct SwarmLightingManager_s00ddb790 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void RemoveLighting(int id);                          // +0x20
+};
+
+// @ 0x00ddb760
+void Swarm_s00dd_be40::FUN_00ddb760()
+{
+    Boid_s00dd_be40** it = mpBegin;
+    while (it != mpEnd) {
+        FUN_00ddb600(*it);
+        it = mpBegin;
+    }
+}
+
+// Destroy every element, drop the model libraries and release the subsystem
+// objects the manager owns.
+// @ 0x00ddb790
+void Swarm_s00dd_be40::FUN_00ddb790()
+{
+    Boid_s00dd_be40** it = mpBegin;
+    while (it != mpEnd) {
+        FUN_00ddb600(*it);
+        it = mpBegin;
+    }
+    ((SwarmRenderer_s00ddb790*)Renderer_0067dd50())->RemoveLayer(20);
+    SwarmModelManager_s00ddb790* pModels = (SwarmModelManager_s00ddb790*)SP::ModelManager();
+    pModels->RemoveModels(0x7b6877e);
+    pModels->RemoveModels(0x7d23d13);
+    pModels->RemoveModels(0x7d23d14);
+    pModels->RemoveModels(0x7d23d15);
+    if (mpMgr2 != 0) {
+        SwarmRef_s00ddb790* p = (SwarmRef_s00ddb790*)mpMgr2;
+        mpMgr2 = 0;
+        p->Release();
+    }
+    if (mp1C != 0) {
+        SwarmRef_s00ddb790* p = mp1C;
+        mp1C = 0;
+        p->Release();
+    }
+    ((SwarmLightingManager_s00ddb790*)SP::LightingManager())->RemoveLighting(0x7b6877f);
+    if (mp20 != 0) {
+        SwarmRef_s00ddb790* p = mp20;
+        mp20 = 0;
+        p->Release();
+    }
+    if (mpMgr != 0) {
+        SwarmRef_s00ddb790* p = (SwarmRef_s00ddb790*)mpMgr;
+        mpMgr = 0;
+        p->Release();
+    }
+    ((SwarmTimer_s00ddb790*)mpTimer)->Clear();
+    if (mpTimer != 0) {
+        SwarmTimer_s00ddb790* p = (SwarmTimer_s00ddb790*)mpTimer;
+        mpTimer = 0;
+        p->Release();
+    }
+}
+
 // @ 0x00ddbe40
 void Swarm_s00dd_be40::SpawnOne()
 {
@@ -2940,7 +3048,7 @@ void FUN_00ddc8d0()
 {
     if (g_objA != 0)
     {
-        g_objA->FUN_00ddb790();
+        ((Swarm_s00dd_be40*)g_objA)->FUN_00ddb790();
         delete g_objA;
         g_objA = 0;
     }

@@ -3,12 +3,7 @@
 //
 // 0109a8d0  hkDiscreteSimulation::stepDeltaTime           (ret 0xc, this = simulation)
 // 0109aca0  hkDiscreteSimulation::recoverFromStepFailure  (ret 8,   this = simulation)
-// 0109ae00  recursive add-reference walker over a small step-info pair
-// 0109ae60  hkWorldObject::removeReference
-// 0109ae80  broadphase-handle "less than" predicate (returns hkBool)
-// 0109aed0  hkArray::insert (0x14-byte elements)
 // 0109afe0  hkWorldOperationQueue::enqueue (ret 4)
-// 0109b3e0  hkWorldOperationQueue::hkWorldOperationQueue (this = queue, arg = ctx)
 // 0109b420  hkWorldOperationQueue::~hkWorldOperationQueue
 //
 // Flags: /vc71 /O2 /MD /Gy /EHsc /TP
@@ -16,7 +11,6 @@
 
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index);
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long index, void* value);
-extern "C" __declspec(dllimport) void  __stdcall InitializeCriticalSectionAndSpinCount(void* cs, unsigned long spin);
 extern "C" __declspec(dllimport) void  __stdcall DeleteCriticalSection(void* cs);
 extern "C" __declspec(dllimport) void  __stdcall LeaveCriticalSection(void* cs);
 extern "C" __declspec(dllimport) void  __stdcall EnterCriticalSection(void* cs);
@@ -153,7 +147,6 @@ class hkCriticalSection { public:
     hkUint8 m_section[0x18];
     int     m_ownerLo;           // +0x18
     int     m_ownerHi;           // +0x1c
-    __forceinline hkCriticalSection(int spinCount) { InitializeCriticalSectionAndSpinCount(this, spinCount); }
     void enter();                // 0x0107f820
     __forceinline void leave()
     {
@@ -183,7 +176,6 @@ struct hkWorldOperationQueue {
     hkUint8           pad1d[3];
     hkCriticalSection m_criticalSection; // +0x20
 
-    hkWorldOperationQueue(void* ctx);           // 0x0109b3e0
     ~hkWorldOperationQueue();                   // 0x0109b420
     void push(const hkWorldOperation& op);      // 0x0109afe0
 };
@@ -318,96 +310,6 @@ hkUint32 hkDiscreteSimulation::recoverFromStepFailure(hkWorld* world, int failur
     return 0;
 }
 
-// @ 0x0109ae00
-// Walks two small step records and add-refs the world object reachable from each.
-// A record's +5 byte is a signed offset to a sub-object; its +0x10 is a second vtable.
-struct StepRec { hkUint8 pad00[4]; hkUint8 m_kind; int8_t m_off5; hkUint8 pad06[2]; };
-struct StepObj {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(void* other);                              // +0x20
-};
-
-static inline void* stepArg(StepRec* r) { return (hkUint8*)r + r->m_off5; }
-static inline StepObj* stepObj(StepRec* r)
-{
-    hkUint8* p = (hkUint8*)r + r->m_off5;
-    return (StepObj*)(*(hkUint32*)(p + 0x10) + (hkUint32)p);
-}
-void __stdcall FUN_0109ae00(StepRec** p)
-{
-    if (p[0]->m_kind == 3 && p[1]->m_kind == p[0]->m_kind)
-        return;
-    if (p[0]->m_kind == 3)
-    {
-        void* arg = stepArg(p[1]);
-        stepObj(p[0])->v20(arg);
-    }
-    if (p[1]->m_kind != 3)
-        return;
-    return stepObj(p[1])->v20(stepArg(p[0]));
-}
-
-// @ 0x0109ae60
-void hkRefBase::removeReference()
-{
-    if (m_memSizeAndFlags != 0) {
-        if (--m_referenceCount == 0)
-            this->dtor(1);
-    }
-}
-
-
-// The 16-bit broadphase key of the handle a step record reaches through its slot at `slot` (+4 or +8).
-static inline hkUint16 HandleKey(const hkUint8* record, int slot)
-{
-    return *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(record + slot) + 0x5c) + 0x20);
-}
-
-// @ 0x0109ae80
-// Less-than predicate on the broadphase handles reached through two step records: true when a sorts before b
-// (first by the keys behind slot +4, then by those behind slot +8).
-hkBool FUN_0109ae80(hkUint8* a, hkUint8* b)
-{
-    hkUint32 a0 = HandleKey(a, 4);
-    hkUint32 b0 = HandleKey(b, 4);
-    hkBool less;
-    if (a0 >= b0 && (a0 != b0 || HandleKey(a, 8) >= HandleKey(b, 8)))
-        less = false;
-    else
-        less = true;
-    return less;
-}
-
-static __forceinline void CopyBackwards(hkWorldOperation* out, const hkWorldOperation* in, int count)
-{
-    for (int i = count - 1; i >= 0; --i)
-        out[i] = in[i];
-}
-
-// @ 0x0109aed0
-// hkArray<op>::insert: insert `src->m_size` records from `src->m_data` at index `position`,
-// shifting the existing [position .. size) tail up.  ecx = the array (0x14-byte elements).
-struct WorldOpArray {
-    hkWorldOperation* m_data;
-    int m_size;
-    int m_capacityAndFlags;
-    void insert(int position, WorldOpArray* src);   // 0x0109aed0
-};
-
-void WorldOpArray::insert(int position, WorldOpArray* src)
-{
-    const int count = src->m_size;
-    const int newSize = m_size + count;
-    const int numTail = m_size - position;
-    const int capacity = m_capacityAndFlags & 0x3fffffff;
-    if (capacity < newSize)
-        hkArrayUtil_reserveExactly(this, newSize < 2 * capacity ? 2 * capacity : newSize, sizeof(hkWorldOperation));
-    CopyBackwards(m_data + position + count, m_data + position, numTail);
-    CopyBackwards(m_data + position, src->m_data, count);
-    m_size = newSize;
-}
-
 // @ 0x0109afe0
 // hkWorldOperationQueue::push: append a copy of `op` to the pending-operation array and
 // bump the per-type reference counts / deep-copy sub-arrays the operation owns.  this = queue.
@@ -511,13 +413,6 @@ dec_counters:
     self->m_criticalSection.leave();
 }
 
-// @ 0x0109b3e0
-hkWorldOperationQueue::hkWorldOperationQueue(void* ctx)
-    : m_criticalSection(4000)
-{
-    m_ctx = ctx;
-    m_deferring = false;
-}
 // @ 0x0109b420
 hkWorldOperationQueue::~hkWorldOperationQueue()
 {

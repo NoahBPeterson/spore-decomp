@@ -1,3 +1,1 @@
 # source  symbol  original VA  [flags override]
-slices/s00e52d80/s00e52d80.cpp  ?FUN_00e5ff70@@YAXM@Z  00e5ff70  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e52d80/s00e52d80.cpp  ?FUN_00e5cd00@@YA_NPBUcCell17@@@Z  00e5cd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast

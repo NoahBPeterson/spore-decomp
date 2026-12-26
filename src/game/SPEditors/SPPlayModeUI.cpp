@@ -2204,14 +2204,19 @@ struct RawString_s0063_7c90 {
     char* mpEnd;
     char* mpCapacity;
     int mAllocator;
+    ~RawString_s0063_7c90() {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
+    }
     RawString_s0063_7c90() : mpBegin((char*)gEmptyString16), mpEnd((char*)gEmptyString16), mpCapacity((char*)gEmptyString16 + 1) {}
     int sprintf(const char* fmt, ...);   // 0x00472FE0
 };
 struct cFourStrings_s0063_7c90 {
     RawString_s0063_7c90 a, b, c, d;
-    ~cFourStrings_s0063_7c90() { Destroy(); }
-    void Destroy();                      // 0x00637570
+    ~cFourStrings_s0063_7c90();
 };
+// @ 0x00637570
+cFourStrings_s0063_7c90::~cFourStrings_s0063_7c90() {}
+
 struct cErrorHost_s0063_7c90 {
     void ShowErrorDialog(uint32_t id, const wchar_t* msg);   // 0x0063EB30
 };

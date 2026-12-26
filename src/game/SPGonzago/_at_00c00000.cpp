@@ -25,6 +25,7 @@
 #include "SP/cCombatant.h"
 #include "SP/PropertyHelpers.h"
 #include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Random/RandomLinearCongruential.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -75,6 +76,7 @@ struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
   void d0c0(unsigned int, bool);                         // 0x00c0d0c0
   void d240();                                           // 0x00c0d240
   void d950(char);                                       // 0x00c0d950
+  void d970(float*);                                     // 0x00c0d970
   void d1e0(int);                                        // 0x00c0d1e0
 };
 class Simulator_cCreatureBase { public: void* ApplyCombatTarget(); };  // 0x00c0ee90
@@ -121,6 +123,11 @@ struct CreatureBase {
   int   func3C20(int param);
   int   FUN_00c029b0();
   void  FUN_00c02ba0();
+  bool  FUN_00c03010();
+  void  FUN_00c03120(char b);
+  void  SetIdentityColor_00c03210(const uint32_t* color);
+  void* FUN_00c03570(struct Vec3_s00c03570* out, char* obj);
+  void  FUN_00c035b0(int arg);
   int   PlayAnimation(unsigned int id, bool stopCurrent, int slotArg);   // 0x00c12190
   void  FUN_00c02c20(int arg);
   bool  FUN_00c02eb0(CreatureBase* other);
@@ -393,11 +400,11 @@ struct CreatureBase_s00c02600 {
     uint32_t mGeneralFlags;       // +0xb58
     char pad_b5c[0xb5e - 0xb5c];
     uint8_t mFieldB5E;            // +0xb5e
-    char pad_b5f[0xe84 - 0xb5f];
-    void* mpFieldE84;             // +0xe84
-    char pad_e88[0xfb8 - 0xe88];
+    char pad_b5f[0xfb8 - 0xb5f];
     uint8_t mFieldFB8;            // +0xfb8
-    char pad_fb9[0x1624 - 0xfb9];
+    char pad_fb9[0x1010 - 0xfb9];
+    uint32_t mIdentityColor[3];   // +0x1010
+    char pad_101c[0x1624 - 0x101c];
     void* mpField1624;            // +0x1624
     char pad_1628[0x1678 - 0x1628];
     int mField1678;               // +0x1678
@@ -619,6 +626,46 @@ bool CreatureBase::FUN_00c02eb0(CreatureBase* other)
     return s.mpSpeciesProfile != o.mpSpeciesProfile;
 }
 
+namespace ba5650 { void __cdecl FUN_00ba5df0(int* from, int* to); }   // 0x00ba5df0, SPGonzago/_at_00ba0000.cpp
+
+// @ 0x00c03010
+bool CreatureBase::FUN_00c03010()
+{
+    EA::ResourceMan::Key* key = &Base()->mSpeciesKey;
+    if (key->mInstance != 0 && ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(*key) == 0) {
+        SP::cSpeciesArchetype* pArchetype = Base()->mpCurrentArchetype;
+        EA::ResourceMan::Key replacement;
+        bool r;
+        if (pArchetype == 0)
+            r = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetReplacementKey(*key, 0xdada0591, replacement);
+        else
+            r = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetReplacementKeyForArchetype(*key, (SP::cSpeciesArchetype_s004d_f2d0*)pArchetype, replacement);
+        if (r) {
+            ba5650::FUN_00ba5df0((int*)key, (int*)&replacement);
+            *key = replacement;
+        }
+        return r;
+    }
+    return true;
+}
+
+struct CStage;
+class VO { public: void FUN_00acd410(CStage* p); };          // 0x00acd410, SPGonzago/SPCityVisualizer.cpp
+
+// @ 0x00c03120
+void CreatureBase::FUN_00c03120(char b)
+{
+    Base()->mbIsDiseased = (b == 0);
+    if (b != 0) {
+        if (Base()->mbDisableAnimTargetUpdate) {
+            // retail tests the result, which the definition declares void
+            typedef bool (VO::*Query)(CreatureBase*);
+            if ((((VO*)SP::CastingManager())->*reinterpret_cast<Query>(&VO::FUN_00acd410))(this)) return;
+        }
+        SP::NounManager()->RemoveNoun((SP::cGameData*)Base());
+    }
+}
+
 // @ 0x00c03190
 uint32_t CreatureBase::FUN_00c03190(uint64_t flags, float c, int d, int e, int f, int g)
 {
@@ -630,6 +677,16 @@ uint32_t CreatureBase::FUN_00c03190(uint64_t flags, float c, int d, int e, int f
     return r;
 }
 
+// @ 0x00c03210
+void CreatureBase::SetIdentityColor_00c03210(const uint32_t* color)
+{
+    ((CCB_s00c0_ce80*)this)->d970((float*)color);
+    CreatureBase_s00c02600& s = *(CreatureBase_s00c02600*)this;
+    s.mIdentityColor[0] = color[0];
+    s.mIdentityColor[1] = color[1];
+    s.mIdentityColor[2] = color[2];
+}
+
 // @ 0x00c032c0
 int* __cdecl FUN_00c032c0(int* first, int* last, int* out, char (__cdecl* pred)(int))
 {
@@ -638,6 +695,36 @@ int* __cdecl FUN_00c032c0(int* first, int* last, int* out, char (__cdecl* pred)(
         ++first;
     }
     return out;
+}
+
+// @ 0x00c03300   eastl::insertion_sort on pointers-to-float (compare dereferences)
+void __cdecl FUN_00c03300(float** first, float** last)
+{
+    if (first != last) {
+        float** iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            float* temp = *iSorted;
+            float** iNext = iSorted;
+            float** iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && (*temp < **iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
+}
+
+// @ 0x00c03350   same insertion loop without the lower bound test
+void __cdecl FUN_00c03350(float** first, float** last)
+{
+    for (float** iSorted = first; iSorted != last; ++iSorted) {
+        float* value = *iSorted;
+        float** end = iSorted;
+        float** prev = iSorted;
+        int cont = 1;
+        for (--prev; cont && (*value < **prev); --end, --prev)
+            *end = *prev;
+        *end = value;
+    }
 }
 
 // @ 0x00c033d0
@@ -702,6 +789,38 @@ int __stdcall FUN_00c03520(ObjB* obj)
         || (((uint8_t*)t)[0x50] & 0x10))
         return 0;
     return 1;
+}
+
+struct Vec3_s00c03570 {
+    float x, y, z;
+    Vec3_s00c03570& operator=(const Vec3_s00c03570& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+struct Positioned_s00c03570 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vec3_s00c03570& GetPosition();   // +0x2c
+};
+
+// @ 0x00c03570
+void* CreatureBase::FUN_00c03570(Vec3_s00c03570* out, char* obj)
+{
+    char* p;
+    if (obj != 0) p = obj + 0x34;
+    else p = (char*)this + 0x8c;
+    *out = ((Positioned_s00c03570*)p)->GetPosition();
+    return out;
+}
+
+struct Owner_s00c035b0 {
+    char pad[0x18];
+    EA::AutoRefCount<SP::cGameData> mpSelf;   // +0x18
+};
+
+// @ 0x00c035b0
+void CreatureBase::FUN_00c035b0(int)
+{
+    ((Owner_s00c035b0*)this)->mpSelf = (SP::cGameData*)((char*)this - 0x34);
 }
 
 // @ 0x00c035f0

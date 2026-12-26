@@ -925,8 +925,8 @@ class hkConstraintQueryIn
 };
 struct hkConstraintQueryOut
 {
-    void* m_accumulatorBufferRoot;     // +0x00
-    void* m_jacobianBufferRoot;        // +0x04
+    int* m_jacobians;                  // +0x00
+    int* m_schemas;                    // +0x04
 };
 struct hkSimpleConstraintInfoInitInput
 {
@@ -5287,6 +5287,28 @@ void hkSimpleCollisionResponse::solveSingleContact2(const hkContactPoint_s010a6b
     writeAngularVelocity<true>(*accB, velocities[1]);
 }
 #pragma function(sqrt)
+
+// @ 0x010a76d0
+// Writes one 0x18-byte jacobian schema header (havok's _hkInitHeader) and advances the schema cursor: the schema id,
+// the offsets of the jacobians and of the two body accumulators from their buffer roots, and two caller values.
+__declspec(noinline) void hkInitQueryOut(hkConstraintQueryIn& in, int sizeOfExternalRuntime, int numSolverResults,
+        hkConstraintQueryOut& out)
+{
+    const int bodyA = (int)(size_t)in.m_bodyA;
+    int* dest = out.m_schemas;
+    const int jacobianBase = (int)(size_t)in.m_jacobianBufferRoot;
+    const int bodyB = (int)(size_t)in.m_bodyB;
+    const int accumulatorBase = (int)(size_t)in.m_accumulatorBufferRoot;
+    const int jacobians = (int)(size_t)out.m_jacobians;
+
+    dest[0] = 0x180101;
+    dest[1] = jacobians - jacobianBase;
+    dest[2] = bodyA - accumulatorBase;
+    dest[3] = bodyB - accumulatorBase;
+    dest[5] = sizeOfExternalRuntime;
+    dest[4] = numSolverResults;
+    out.m_schemas = dest + 6;
+}
 
 // @ 0x010a7720
 static __forceinline void SchemaFloat(uint32_t* s, float f)

@@ -458,8 +458,6 @@ extern "C" char  g_eapdEmit_vtbl;   // 0x014532f8
 extern "C" char  g_eapdRC_vtbl;     // 0x014532f0
 extern "C" char  g_sound_vtbl;      // 0x0144934c
 extern "C" char  g_eapdSound_vtbl1; // 0x01453e60
-extern "C" u32   g_eapd_alloc;      // 0x0166e4a0
-extern "C" char  g_eapd_allocCore;  // 0x0166e490
 
 struct cEAPDVoiceMgr {
     void UnregisterInstanceGroup(u32 id);   // 0x00a46150
@@ -746,26 +744,6 @@ cEmitterEAPD::~cEmitterEAPD()
     if (mpPatch)
         ((void (__thiscall*)(void*))((*(void***)mpPatch)[4 / 4]))(mpPatch);
     vtbl2 = &g_gme_refcount;
-}
-
-// ---- cEmitterEAPD class allocator @ 0x00a37a70 ---------------------------
-struct FixedAllocatorBase { bool AddCore(int, int); };   // 0x00926650
-void* __cdecl FUN_006abeb0(int size);
-
-void* __cdecl cEmitterEAPD_operator_new(u32 size)
-{
-    if (size == 0x38) {
-        void* p;
-        do {
-            p = (void*)g_eapd_alloc;
-            if (p) {
-                g_eapd_alloc = *(u32*)p;
-                return p;
-            }
-        } while (((FixedAllocatorBase*)&g_eapd_allocCore)->AddCore(0, 0));
-        return 0;
-    }
-    return FUN_006abeb0((int)size);
 }
 
 // ---- cEmitterModelSound::ComputeGainAttenuation @ 0x00a37b70 ------------

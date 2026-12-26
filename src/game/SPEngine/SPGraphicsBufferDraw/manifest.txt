@@ -12,3 +12,11 @@
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?LockIndexed@CBufferDraw@@QAE_NHPAPAXPAIHPAHPAUDrawStats@@@Z  006ddb40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?IssueDraw@CBufferDraw@@QAEXPAUDrawStats@@@Z  006dd540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  @FUN_006dd310@8  006dd310  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?FUN_006dd2e0@@YAXIPBVRaster@graphics@rw@@@Z  006dd2e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?FUN_006dd4d0@CBufferDraw@@QAEXXZ  006dd4d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?FUN_006ddc90@@YAXXZ  006ddc90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?FUN_006ddd10@@YAXHPAX@Z  006ddd10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  _FUN_006ddd40  006ddd40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?SubmitBufferDrawQuad@@YAXHHHH@Z  006ddd80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?FUN_006ddef0@@YAXPAX@Z  006ddef0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?FUN_006de2a0@@YAXXZ  006de2a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

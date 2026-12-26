@@ -223,52 +223,6 @@ deque<T, N>::~deque() {
 typedef eastl::deque<QueuedPtr> QueuedDeque;
 typedef eastl::DequeIterator<QueuedPtr> QueuedIter;
 
-// Predicates with side effects used by remove_if.
-struct CancelByIdPred {
-    uint32_t mId, mArg;
-    bool operator()(IQueued* pObj) const {
-        if (pObj->GetId() == mId) {
-            pObj->Notify(8, 0, mArg);
-            return true;
-        }
-        return false;
-    }
-};
-struct CancelCancelledPred {
-    uint32_t mArg;
-    bool operator()(IQueued* pObj) const {
-        if (pObj->IsCancelled()) {
-            pObj->Notify(8, 0, mArg);
-            return true;
-        }
-        return false;
-    }
-};
-
-namespace eastl {
-template <class P>
-QueuedIter remove_copy_if(QueuedIter first, QueuedIter last, QueuedIter result, P pred) {
-    for (; first != last; ++first) {
-        if (!pred(*first.mpCurrent)) {
-            *result.mpCurrent = *first.mpCurrent;
-            ++result;
-        }
-    }
-    return result;
-}
-QueuedIter find_if(QueuedIter first, QueuedIter last, CancelByIdPred pred);        // 0x0060d000
-QueuedIter find_if(QueuedIter first, QueuedIter last, CancelCancelledPred pred);   // 0x0060d0a0
-template <class P>
-QueuedIter remove_if(QueuedIter first, QueuedIter last, P pred) {
-    first = find_if(first, last, pred);
-    if (first != last) {
-        QueuedIter i(first);
-        return remove_copy_if(++i, last, first, pred);
-    }
-    return first;
-}
-}  // namespace eastl
-
 // ---------------------------------------------------------------------------------------------
 namespace SP {
 namespace Pollen {
@@ -338,14 +292,7 @@ void cPollinator::UpdatePropertyInt(uint32_t id, const Key* key, uint32_t a, uin
 }  // namespace SP
 
 // ---------------------------------------------------------------------------------------------
-struct cTextureAsyncQueueEntry {
-    struct cTextureInstanceInternal* mTexture;
-};
-template struct eastl::DequeIterator<cTextureAsyncQueueEntry>;  // 0x0060da40 operator+, 0x0060da90 operator-
-
 template struct eastl::deque<QueuedPtr>;
-template QueuedIter eastl::remove_if<CancelByIdPred>(QueuedIter, QueuedIter, CancelByIdPred);              // 0x0060e6e0
-template QueuedIter eastl::remove_if<CancelCancelledPred>(QueuedIter, QueuedIter, CancelCancelledPred);    // 0x0060e800
 
 // ---------------------------------------------------------------------------
 // 0x0060e6e0: the same code as 0x0060e6e0, for the type used here.

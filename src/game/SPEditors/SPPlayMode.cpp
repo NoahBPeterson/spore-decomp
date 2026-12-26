@@ -595,7 +595,6 @@ struct PM {
   void Update(int a);                // @ 0x0062c550
   bool FUN_0062c7e0(int idx, int a); // @ 0x0062c7e0
   void FUN_0062c910();               // @ 0x0062c910
-  void FUN_0062c990(int id);         // @ 0x0062c990
   int  GetLatestBabyID();
   void SetMomToFaceBaby(int id);
   void SetBabyIdleAnim(int id);
@@ -826,6 +825,45 @@ struct PlayModeCreature : RefCountObj {
 };
 void __fastcall ClearPathList(void* self);                                                // 0x0062cb90
 // ---- items of slice s0062ca80 end
+
+// @ 0x00628520
+namespace SP {
+bool cSPPlayMode::OnMouseUp(unsigned int button, float x, float y, unsigned int mouseState)
+{
+    bool handled = false;
+    for (int i = 0; i < 4; ++i) {
+        if (mSubModes[i])
+            handled |= mSubModes[i]->OnMouseUp(button, x, y, mouseState);
+    }
+    return handled;
+}
+}  // namespace SP
+
+// @ 0x00628570
+namespace SP {
+bool cSPPlayMode::OnMouseMove(float x, float y, unsigned int mouseState)
+{
+    bool handled = false;
+    for (int i = 0; i < 4; ++i) {
+        if (mSubModes[i])
+            handled |= mSubModes[i]->OnMouseMove(x, y, mouseState);
+    }
+    return handled;
+}
+}  // namespace SP
+
+// @ 0x006285c0
+namespace SP {
+bool cSPPlayMode::OnKeyUp(unsigned int key, unsigned int modifiers)
+{
+    bool handled = false;
+    for (int i = 0; i < 4; ++i) {
+        if (mSubModes[i])
+            handled |= mSubModes[i]->OnKeyUp(key, modifiers);
+    }
+    return handled;
+}
+}  // namespace SP
 
 // @ 0x00628610
 namespace SP {
@@ -2904,6 +2942,36 @@ struct PtrVec_s0062_ca80 { char** mpBegin; char** mpEnd; };
 struct Placed_s0062_ca80 { char pad[0xc]; RwVector3 mPos; };
 
 struct cSPCasual_Path_s0062_ca80 { void BlockCircle(float x, float y, float radius, bool blocked); };  // BlockCircle 0x62dce0
+
+// @ 0x0062c990
+void SP::cSPPlayMode::ToggleBaby(int id)
+{
+  if (id >= 0) {
+    if (mBabyIDs[id] == 0) {
+      ((bool (__thiscall*)(void*, int, int))FUN_0062c7e0)(this, id, 0);
+      return;
+    }
+    SubtractBaby(id);
+    return;
+  }
+  SP::cAppModeEditorBase_s0058_2fe0* editor = (SP::cAppModeEditorBase_s0058_2fe0*)mEditorBaseMode;
+  if (mCurrentNumberOfBabies == 0) {
+    editor->RunSkinPaintOnEditorModel(1, 0);
+    mUI->SetUIGroupVisible(0x4066678u, true);
+    mUI->SetUIGroupVisible(0x40666b8u, true);
+    mCurrentNumberOfBabies = 1;
+    int babyID = ((::cSPPlayMode*)this)->GetLatestBabyID();
+    if (babyID == -1) return;
+    ((::cSPPlayMode*)this)->SetMomToFaceBaby(babyID);
+    mMomCelebrating = 1;
+    return;
+  }
+  editor->DestroyAnimatedCreature((SP::cAppModeEditorBase_s0058_2fe0::eAnimatedCreatureType)1, false, 0);
+  mUI->SetUIGroupVisible(0x4066678u, false);
+  mUI->SetUIGroupVisible(0x40666b8u, false);
+  mCurrentNumberOfBabies = 0;
+  mAnimation.StartNewAnimation(RetailEditor(mEditorBaseMode)->momId, 0x4373694, false, 1, 0);
+}
 
 // @ 0x0062ca80
 void PlayModeCreature::BlockOthers()

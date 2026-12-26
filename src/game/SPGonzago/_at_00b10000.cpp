@@ -21,6 +21,7 @@
 #include "SP/cTerrainMapSet.h"
 #include "SP/cSpatialObject.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "SP/GonzagoAccessor.h"
 struct PickSrc { void Accumulate(const PickSrc& o); };
 struct XForm2 { void PreRotateX(float angle); void PreRotateY(float angle); };
 struct BasicString { BasicString* assign(const char* pBegin, const char* pEnd); };
@@ -403,6 +404,7 @@ struct RunInfoVector {
     RunInfo* mpEnd;
     RunInfo* mpCapacity;
     void Insert(RunInfo* pos, uint32_t n, const RunInfo& value);
+    void resize(uint32_t n);                 // 0x00b15a20
 };
 struct RIIt { RunInfo* mpCurrent; RIIt() : mpCurrent(0) {} };
 struct RINotTrivial {};
@@ -1939,7 +1941,8 @@ struct cTerrainCameraController_b148c0 {
     bool  mAltZoomMode;             // +0x169
     char  pad16a[0x260 - 0x16a];
     float mPlayerPreferredPhi;      // +0x260
-    char  pad264[0x298 - 0x264];
+    char  pad264[0x294 - 0x264];
+    float mZoomTarget;              // +0x294
     float mRotateSensX;             // +0x298
     float mRotateSensY;             // +0x29c
     float mZoomStep;                // +0x2a0
@@ -1973,6 +1976,9 @@ struct cTerrainCameraController_b148c0 {
     __forceinline void RunCameraScript(float a, float b, float c, float d, float e) { ((SP::cTerrainCameraController*)this)->RunCameraScript(a, b, c, d, e); }   // 0x00b0f270
     __forceinline void FUN_00b13bb0(Vec3_b148c0* v, int force) { ((cTerrainCameraController_b137d0*)this)->FUN_00b13bb0((Quat_b137d0*)v, force); }   // 0x00b13bb0
     void   FUN_00b148c0_s00b148c0(float yawDelta, float pitchDelta, float zoom, float dt); // 0x00b148c0
+    void   SetZoomDelta(int delta);      // 0x00b159e0
+    void   FUN_00b15b00();               // 0x00b15b00
+    void   FUN_00b16270();               // 0x00b16270
 };
 
 static inline void SetYawTarget_b148c0(FloatBlock_b148c0& b, float t)
@@ -2355,6 +2361,205 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
 
     g_bbf0 = 0;
     g_bbf4 = 0;
+}
+
+// Sets the distance after a mouse-wheel step (symbols: SP::cTerrainCameraController::SetZoomDelta).
+// @ 0x00b159e0
+void cTerrainCameraController_b148c0::SetZoomDelta(int delta)
+{
+    FUN_00b148c0_s00b148c0(0.0f, 0.0f, (float)delta * mZoomStep, 0.0f);
+    mUIZoomIn = true;
+    mZoomTarget = mDistance.target;
+}
+
+extern "C" RunInfo* copy_705250(const RunInfo* first, const RunInfo* last, RunInfo* dest) throw(...);  // 0x00705250 eastl::copy
+
+// @ 0x00b15a20
+void RunInfoVector::resize(uint32_t n)
+{
+    RunInfo* e = mpEnd;
+    uint32_t cur = (uint32_t)(e - mpBegin);
+    if (n > cur)
+    {
+        RunInfo tmp;
+        Insert(e, n - cur, tmp);
+        return;
+    }
+    RunInfo* dst = mpBegin + n;
+    copy_705250(e, e, dst);
+    mpEnd -= (e - dst);
+}
+
+// Velocities copied component by component (as floats) before they are scaled.
+struct Vel3_s00b16270 {
+    float x, y, z;
+    __forceinline Vel3_s00b16270(const Vec3_b148c0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Vel4_s00b16270 {
+    float x, y, z, w;
+    __forceinline Vel4_s00b16270(const Quat_b148c0& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
+};
+
+// Scale in place; the old value is copied out first.
+static __forceinline void Scale_s00b16270(Vec3_b148c0& v, float scale)
+{
+    const Vel3_s00b16270 old(v);
+    v.x = old.x * scale;
+    v.y = old.y * scale;
+    v.z = old.z * scale;
+}
+static __forceinline void Scale_s00b16270(Quat_b148c0& v, float scale)
+{
+    const Vel4_s00b16270 old(v);
+    v.x = old.x * scale;
+    v.y = old.y * scale;
+    v.z = old.z * scale;
+    v.w = old.w * scale;
+}
+
+// Starts an interpolator moving to its target, to arrive there at rest after `duration`.
+template <class Block>
+static __forceinline void MoveToTarget_s00b16270(Block& b, float duration)
+{
+    b.targetTime = duration;
+    Scale_s00b16270(b.targetVelocity, 0.0f);
+    b.currentTime = 0.0f;
+    b.end = b.target;
+    b.targetChanged = false;
+}
+static __forceinline void MoveToTarget_s00b16270(FloatBlock_b148c0& b, float duration)
+{
+    b.targetTime = duration;
+    b.targetVelocity *= 0.0f;
+    b.currentTime = 0.0f;
+    b.end = b.target;
+    b.targetChanged = false;
+}
+
+// @ 0x00b16270
+void cTerrainCameraController_b148c0::FUN_00b16270()
+{
+    if (mb390 != 0) return;
+    if (!dir.targetChanged) return;
+    float t = ((SP::cTerrainCameraController*)this)->InterpByAngle();
+
+    mBallisticMotion = true;
+    MoveToTarget_s00b16270(dir, t);
+    MoveToTarget_s00b16270(mDistance, t);
+    MoveToTarget_s00b16270(pitch, t);
+    MoveToTarget_s00b16270(orient, t);
+
+    FUN_00b15b00();
+    if (radius.targetChanged)
+        MoveToTarget_s00b16270(radius, t);
+    dir.targetMoving = false;
+    radius.targetMoving = false;
+    orient.targetMoving = false;
+}
+
+// The part of the query result list that 0x00b16450 reads.
+struct QueryList_s00b16450 {
+    int mpBegin;
+    int mpEnd;
+    char pad_08[0x38 - 8];
+    float x, y, z;
+};
+
+// @ 0x00b16450
+void FUN_00b16450(float* v, int* list)
+{
+    const QueryList_s00b16450* q = (const QueryList_s00b16450*)list;
+    if (q->mpBegin != q->mpEnd)
+    {
+        float y = q->y;
+        float z = q->z;
+        float x = q->x;
+        y += v[1];
+        z += v[2];
+        x += v[0];
+        v[0] = x;
+        v[1] = y;
+        v[2] = z;
+    }
+}
+
+// @ 0x00b16490
+void FUN_00b16490(float* v, float add)
+{
+    float len = sqrtf(v[2] * v[2] + v[1] * v[1] + v[0] * v[0]);
+    float s = len + add;
+    float inv = 1.0f / len;
+    float tx = v[0] * inv;
+    float ty = v[1] * inv;
+    float tz = v[2] * inv;
+    v[0] = tx * s;
+    v[1] = ty * s;
+    v[2] = tz * s;
+}
+
+// The model world's segment query and the queried object, as 0x00b16520 uses them.
+struct SegPoint_s00b16520 {
+    float x, y, z;
+    SegPoint_s00b16520() {}
+    SegPoint_s00b16520(const SegPoint_s00b16520& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct SegFilter_s00b16520 {
+    unsigned w0, w1, w2, w3;
+    unsigned e;
+    unsigned char type;
+    unsigned char z;
+};
+struct SegObject_s00b16520 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8();
+    virtual int GetHandle();   // +0xac
+};
+struct SegWorld_s00b16520 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual bool CastSegment(const SegPoint_s00b16520* a, const SegPoint_s00b16520* b, int h, float* t, SegFilter_s00b16520* f);   // +0x44
+};
+
+// Starts a Gonzago segment query from a to b, then lerps the hit parameter into out.
+// @ 0x00b16520
+char __cdecl FUN_00b16520(void* obj, void* pA, void* pB, void* flag, float* pOut)
+{
+    const SegPoint_s00b16520* a = (const SegPoint_s00b16520*)pA;
+    const SegPoint_s00b16520* b = (const SegPoint_s00b16520*)pB;
+    SegPoint_s00b16520* out = (SegPoint_s00b16520*)pOut;
+    SegWorld_s00b16520* w = (SegWorld_s00b16520*)SP::GonzagoModelWorld();
+    if (w)
+        w->AddRef();
+    int h = ((SegObject_s00b16520*)obj)->GetHandle();
+    if (w) {
+        if (h) {
+            SegFilter_s00b16520 f;
+            float t;
+            f.w0 = 0; f.w1 = 0; f.w2 = 0; f.w3 = 0; f.e = 0; f.z = 0;
+            f.type = (unsigned char)(unsigned int)flag;
+            if (w->CastSegment(a, b, h, &t, &f)) {
+                SegPoint_s00b16520 B(*b);
+                SegPoint_s00b16520 A(*a);
+                B.x = (B.x - A.x) * t;
+                B.y = (B.y - A.y) * t;
+                B.z = (B.z - A.z) * t;
+                out->x = A.x + B.x;
+                out->y = A.y + B.y;
+                out->z = A.z + B.z;
+                w->Release();
+                return 1;
+            }
+        }
+        w->Release();
+    }
+    return 0;
 }
 
 // @ 0x00b16620

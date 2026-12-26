@@ -1831,6 +1831,14 @@ void __stdcall FUN_006803f0(char* first, char* last) {
   for (; first < last; first += 0x48) ((SP::cString*)(first + 0x28))->~cString();
 }
 
+// @ 0x006804a0
+void __fastcall FUN_006804a0(char* p) {
+  FreeOwned(*(void**)(p + 0x4c));
+  FreeOwned(*(void**)(p + 0x38));
+  FreeOwned(*(void**)(p + 0x24));
+  FreeOwned(*(void**)(p + 0x10));
+}
+
 // @ 0x00680500
 __declspec(noinline) void __stdcall FUN_00680500(unsigned* pBits, IOStream* pStream) {
   unsigned i = 0;
@@ -1895,14 +1903,52 @@ __declspec(noinline) Vec48_s0068_0730::~Vec48_s0068_0730() {
 }
 __forceinline M5a0_s0068_1f10::~M5a0_s0068_1f10() { ((Vec48_s0068_0730*)this)->~Vec48_s0068_0730(); }
 
+// @ 0x00680800
+char* FUN_00680800(char* first, char* last, char* out) {
+  while (first != last) {
+    FreeOwned(*(void**)(first + 0x4c));
+    FreeOwned(*(void**)(first + 0x38));
+    FreeOwned(*(void**)(first + 0x24));
+    FreeOwned(*(void**)(first + 0x10));
+    first += 0x60;
+    out += 0x60;
+  }
+  return out;
+}
+
 // @ 0x006809f0
 CheatRecordList::~CheatRecordList() {
+}
+
+// @ 0x00680930
+void __fastcall FUN_00680930(char* p) {
+  FreeOwned(*(void**)(p + 0xb0));
+  FreeOwned(*(void**)(p + 0x9c));
+  FreeOwned(*(void**)(p + 0x88));
+  FreeOwned(*(void**)(p + 0x74));
+  ((Vec48_s0068_0730*)(p + 0x60))->~Vec48_s0068_0730();
+}
+
+// @ 0x006809a0
+void __fastcall FUN_006809a0(char* p) {
+  FreeOwned(*(void**)(p + 0x24));
+  FreeOwned(*(void**)(p + 0x10));
+  void* q = *(void**)p;
+  if ((int)(*(int*)(p + 8) - (int)q) > 1 && q != 0) EASTL_dealloc(q);
 }
 
 // @ 0x00680a50
 Rec48Vector::Rec48Vector(const Rec48Vector& x)
   : Rec48VectorBase((unsigned)(x.mpEnd - x.mpBegin)) {
   mpEnd = UninitCopyRec48Ptr(x.mpBegin, x.mpEnd, mpBegin);
+}
+
+// @ 0x00680b10
+void __fastcall FUN_00680b10(char* p) {
+  FreeOwned(*(void**)(p + 0x28));
+  FreeOwned(*(void**)(p + 0x14));
+  void* q = *(void**)(p + 4);
+  if ((int)(*(int*)(p + 0xc) - (int)q) > 1 && q != 0) EASTL_dealloc(q);
 }
 
 // @ 0x00680b70
@@ -2212,6 +2258,7 @@ struct ValueVector_00681800 {
 };
 struct KeyMap_00681800 {
     int mData[5];
+    KeyMap_00681800() { mData[0] = 0; mData[1] = 0; mData[2] = 0; }
     KeyMap_00681800(const KeyMap_00681800& other);   // 0x00680a50
     __forceinline ~KeyMap_00681800() { ((Vec48_s0068_0730*)this)->~Vec48_s0068_0730(); }
 };
@@ -2249,6 +2296,13 @@ struct Settings_00681800 {
     Settings_00681800(const Settings_00681800& other);
     __forceinline ~Settings_00681800() {}
 };
+// @ 0x00680890
+__declspec(noinline) Settings_00681800::Settings_00681800()
+    : m00(0), m04(0), m08(0), m0C(0), m10(0), m14(0), m18(0), m1C(0), m20(0), m24(0), m28(0), m2C(0),
+      m30(0), m34(0), m38(0), m3C(0), m40(0), m44(0), m48(0), m4C(0), m54(0), m58(0), m5C(0)
+{
+}
+
 // @ 0x00681800
 Settings_00681800::Settings_00681800(const Settings_00681800& other)
     : m00(other.m00), m04(other.m04), m08(other.m08), m0C(other.m0C), m10(other.m10), m14(other.m14),

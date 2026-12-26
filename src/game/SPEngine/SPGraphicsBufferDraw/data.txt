@@ -4,3 +4,4 @@
 016f65a0 g_vertexDescriptor
 0160772c g_defaultOffset_s006ddf80
 016077c4 g_activeOffset_s006ddf80
+016079a8 gSharedBufferRefCount

@@ -1338,7 +1338,8 @@ struct PropertyList_s004328d0 : BakeSprites_s004328d0 {
     PropertyList_s004328d0();
     virtual void v0();
     virtual void v1();
-    virtual ~PropertyList_s004328d0() {}
+    // @ 0x00432b10
+    virtual ~PropertyList_s004328d0() {}   // scalar deleting form
 };
 struct Listener_s004328d0 { virtual void Notify(void* src); };
 struct RefIface_s004328d0 {

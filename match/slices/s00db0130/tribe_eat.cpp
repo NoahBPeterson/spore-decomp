@@ -1,7 +1,6 @@
 // Slice s00db0130 (part b) -- the "TribeEat" behaviour-tree task functions:
 //   00db09c0  task objective / locomotion setup
 //   00db0b80  task bind (create the TribeEat node, idle animation)
-//   00db0cb0  task spot re-find / target release
 //   00db0d40  task distance probe
 //   00db0e30  per-frame target maintenance (bool)
 //   00db1030  task deactivate / re-select
@@ -187,7 +186,6 @@ extern const float g_f13eecd8;                          // 0x013eecd8
 float __cdecl FUN_00db0d40(Citizen* c, int, int, int, Stimuli* stim, unsigned char* out);
 void __cdecl FUN_00db09c0(Citizen* c, int, int* obj, int, int, EatState* state);
 char __cdecl FUN_00db0b80(Citizen* c, int, int, Pool600* pool, int, EatState* state);
-void __cdecl FUN_00db0cb0(Citizen* c, int, int, int, int, EatState* state);
 
 // @ 0x00db0e30 -- per-frame maintenance of the "consumed target" reference, then a
 // distance probe that decides whether the order can still be fulfilled.
@@ -424,28 +422,6 @@ char __cdecl FUN_00db0b80(Citizen* c, int, int, Pool600* pool, int, EatState* st
     }
     FUN_00bcb480(c->mpAnim, node, c, 0, 0);
     return 1;
-}
-
-// ------------------------------------------------------------------ @ 0x00db0cb0
-// Post-tick: re-find the spot, clear the "consumed target" and tell the tribe.
-void __cdecl FUN_00db0cb0(Citizen* c, int, int, int, int, EatState* state)
-{
-    c->UpdateLocomotion(0);
-    c->FUN_00c25f80();
-
-    c->GetTribe()->FindSpot(0xd, state->mTenth);
-    if (state->mPhase != -1)
-        c->GetTribe()->FUN_00c97d40(0xd, (IRef*)c);
-
-    c->vf84(0, 0, 0);
-
-    Pool600* pool = (Pool600*)*(void**)((char*)c->mpAnim + 0x600);
-    pool->mi1a4 -= 1;
-    c->mpAnim->FUN_00bcb430();
-
-    IRef* h = state->mHolderC.mp;
-    if (h != 0)
-        h->Release();
 }
 
 // ------------------------------------------------------------------ @ 0x00db0d40

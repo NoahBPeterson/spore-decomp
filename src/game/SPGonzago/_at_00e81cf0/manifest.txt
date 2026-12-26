@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00e81cf0.cpp  ?Init@cCellMode@SP@@UAE_NPAVcIApp@2@@Z  00e81cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e81cf0.cpp  ?Shutdown@cCellMode@SP@@UAE_NXZ  00e81f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

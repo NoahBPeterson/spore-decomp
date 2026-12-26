@@ -6,3 +6,6 @@
 ../src/game/SPGonzago/SPUIBadges.cpp  ?FUN_01063360@@YIPAXPAX0@Z  01063360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIBadges.cpp  ?FUN_01063740@@YIXPAX0H@Z  01063740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIBadges.cpp  ?FUN_0001062f20@@YGIH@Z  01062f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIBadges.cpp  ?FUN_01062f30@@YAXXZ  01062f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIBadges.cpp  ?FUN_01062f80@cUIBadgeCard_s01062f80@@QAEXXZ  01062f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIBadges.cpp  ?FUN_010632b0@cUIBadgeCard_s01062f80@@QAEXXZ  010632b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

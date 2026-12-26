@@ -1,13 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s00f30800/s00f30800.cpp  ?DestroyRange@ImpactList@@QAEXPAUPairBlock@@0@Z  00f308d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00f30800/s00f30800.cpp  ?Construct@PairBlock@@QAEPAU1@PBU1@@Z  00f30b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00f30800/s00f30800.cpp  ?RangeDestroyTo@@YAPAUPairBlock@@PAU1@00@Z  00f30980  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00f30800/s00f30800.cpp  ?RangeConstruct@@YAPAUPairBlock@@PAU1@00@Z  00f30b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00f30800/s00f30800.cpp  ?Assign@PairBlock@@QAEPAU1@PBU1@@Z  00f30910  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00f30800/s00f30800.cpp  ?SimSingleton_dtor@@YIXPAX@Z  00f30c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00f30800/s00f30800.cpp  ?SimSingleton_ctor@@YIPAXPAX@Z  00f30bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00f30800/s00f30800.cpp  ?RangeMoveDestroy@@YAPAUPairBlock@@PAU1@00@Z  00f30a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00f30800/s00f30800.cpp  ?ImpactList_Clear@@YAXXZ  00f311c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00f30800/s00f30800.cpp  ?Simulator_PlaceEffect@@YGXPAMMHH@Z  00f315a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f30800/s00f30800.cpp  ?DebugDraw3DTerraformBullseye@@YGXM@Z  00f316d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f30800/s00f30800.cpp  ?Update@TerraformTool@@QAEX_K@Z  00f31810  /O2 /MD /Gy /TP /arch:SSE /fp:fast

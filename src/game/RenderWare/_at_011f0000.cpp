@@ -4421,6 +4421,183 @@ void __cdecl BlendSlerpLerp(float* out, const float* a, const float* b, BlendCou
 
 }} // namespace rw::oldanimation
 
+// ---- animation state registry and keyframe format helpers (0x011ff9f0-0x011fffb0) ----
+extern void* g_stateTable_171e268[16];   // 0x0171e268  registered state objects
+extern int   g_stateCount_171e2a8;       // 0x0171e2a8
+
+struct FormatDesc {
+    u32 mFlag_0;      // +0x00
+    u32 mStride1_4;   // +0x04
+    u32 mStride2_8;   // +0x08
+    u32 mStride3_c;   // +0x0c
+    u32 mStride4_10;  // +0x10
+};
+
+struct FormatCallbacks {
+    u32 mField_0;     // +0x00
+    u32 mStride1_4;   // +0x04
+    u32 mStride2_8;   // +0x08
+    u32 mStride3_c;   // +0x0c
+    u32 mStride4_10;  // +0x10
+    u32 mReserved_14[5];    // +0x14 .. +0x24
+    void (__cdecl* mpDecode0_28)(void*);   // +0x28
+    void (__cdecl* mpDecode1_2c)(void*);   // +0x2c
+};
+
+// 0x011ff9f0: register a state object pointer in the global table if not already present.
+// Returns true when it was appended, false when the pointer is already registered or the
+// table is full.
+// @ 0x011ff9f0
+int RegisterState(void* p)
+{
+    int count = g_stateCount_171e2a8;
+    if (count < 16) {
+        int i;
+        for (i = 0; i < count; ++i) {
+            if (*(int*)g_stateTable_171e268[i] == *(int*)p) return 0;
+        }
+        g_stateTable_171e268[count] = p;
+        g_stateCount_171e2a8 = count + 1;
+        return 1;
+    }
+    return 0;
+}
+
+// 0x011ffa70: element size = (format >> 8 & 0xff) * 8, but only while the descriptor's
+// second stride field is below 4.
+// @ 0x011ffa70
+u32 FormatSize8(u32 fmt, const FormatDesc* d)
+{
+    u32 r = 0;
+    if (d->mStride1_4 < 4) r = ((fmt >> 8) & 0xff) * 8;
+    return r;
+}
+
+// 0x011ffa90: call the two per-element decompression callbacks over a run of elements.
+// The low byte of sel drives the callback at desc+0x28 with stride desc+8; the high byte
+// drives desc+0x2c with stride desc+4.  (arg1 is the base pointer, arg3 the descriptor.)
+// @ 0x011ffa90
+void DecodeRun(void* base, u32 sel, FormatCallbacks* d)
+{
+    for (u32 i = (u8)sel; i != 0; --i) {
+        d->mpDecode0_28(base);
+        base = (char*)base + d->mStride2_8;
+    }
+    for (u32 j = ((sel & 0xff00) >> 8); j != 0; --j) {
+        d->mpDecode1_2c(base);
+        base = (char*)base + d->mStride1_4;
+    }
+}
+
+// 0x011ffae0: largest relevant stride of the descriptor, selected by the low/high byte of
+// the selector.
+// @ 0x011ffae0
+u32 SelectMaxStride(u32 sel, u32 /*unused*/, const FormatDesc* d)
+{
+    u32 r = 0;
+    union { u32 value; u8 counts[4]; } selected;
+    selected.value = sel;
+    if (selected.counts[1] != 0) r = d->mStride1_4;
+    if ((sel & 0xff) != 0) {
+        if (r <= d->mStride2_8) r = d->mStride2_8;
+    }
+    return r;
+}
+
+// 0x011ffb00: element size for a two-dimensional count, aligned up to the chosen stride
+// (plus the header size 4 or 0xc selected by bit 0 of flags).
+// @ 0x011ffb00
+u32 FormatSizeAligned(u32 sel, u32 flags, const FormatDesc* d)
+{
+    u8 lb = (u8)sel;
+    u8 hb = (u8)((u16)sel >> 8);
+    u32 size = 0;
+    u32 align = 0;
+    if (hb != 0) align = d->mStride1_4;
+    if (lb != 0) {
+        if (align <= d->mStride2_8) align = d->mStride2_8;
+    }
+    size = hb * d->mStride1_4 + lb * d->mStride2_8;
+    if (flags & 1) size += 0xc; else size += 4;
+    return (align + size - 1) & ~(align - 1);
+}
+
+// 0x011fff10: element size = (format >> 8 & 0xff) * 0x18, only while the descriptor's
+// second stride field is below 4.
+// @ 0x011fff10
+u32 FormatSize24(u32 fmt, const FormatDesc* d)
+{
+    u32 r = 0;
+    if (d->mStride1_4 < 4) r = ((fmt >> 8) & 0xff) * 0x18;
+    return r;
+}
+
+// 0x011fff30: run the per-element callbacks once for the first axis and three times for the
+// second axis of the descriptor.
+// @ 0x011fff30
+void DecodeRun3(void* base, u32 sel, FormatCallbacks* d)
+{
+    void* p = base;
+    if ((sel & 0xff) != 0) {
+        d->mpDecode0_28(p);
+        p = (char*)p + d->mStride2_8;
+    }
+    union { u32 whole; u8 byte[4]; } sb;
+    sb.whole = sel;
+    if (sb.byte[1] != 0) {   // second selector byte
+        d->mpDecode1_2c(p);
+        p = (char*)p + d->mStride1_4;
+        d->mpDecode1_2c(p);
+        d->mpDecode1_2c((char*)p + d->mStride1_4);
+    }
+}
+
+// 0x011fff80: largest relevant stride, with the header size 0x10 substituted when the
+// descriptor's first field is non-null.
+// @ 0x011fff80
+u32 SelectMaxStride16(u32 sel, u32 /*unused*/, const FormatDesc* d)
+{
+    u32 r = 0;
+    if ((u8)((u16)sel >> 8) != 0) {
+        r = 0x10;
+        if (d->mFlag_0 != 0) r = d->mStride3_c;
+    }
+    if ((sel & 0xff) != 0) {
+        if (r <= d->mStride4_10) r = d->mStride4_10;
+    }
+    return r;
+}
+
+// 0x011fffb0: element size for the 3-wide second axis, aligned up like 0x011ffb00.
+// @ 0x011fffb0
+u32 FormatSizeAligned3(u32 sel, u32 flags, const FormatDesc* d)
+{
+    const u16 word = (u16)sel;
+    const u8 low = (u8)word;
+    const u8 high = (u8)(word >> 8);
+    u32 align = 0;
+    if (high != 0) {
+        align = 0x10;
+        if (d->mFlag_0 != 0)
+            align = d->mStride3_c;
+    }
+    if (low != 0) {
+        if (align <= d->mStride4_10)
+            align = d->mStride4_10;
+    }
+    u32 size = low * d->mStride2_8 + high * d->mStride1_4 * 3;
+    if (flags & 1)
+        size += 0xc;
+    else
+        size += 4;
+    if (align > 1) {
+        const u32 mask = align - 1;
+        size = (size + mask) & ~mask;
+    }
+    return size;
+}
+
+
 // Globals this file owns
 extern "C" { Vec4 g_17189f0; }
 extern "C" { Vec4 g_17189d0; }
@@ -4449,6 +4626,8 @@ u32 g_renderStateCount;   // 0x0171e11c
 u32 g_renderStateExtra;   // 0x0171e120
 u32 g_renderStateId;   // 0x0171e124
 float g_nlerpCosLimit;   // 0x0171e220
+void* g_stateTable_171e268[16];   // 0x0171e268
+int g_stateCount_171e2a8;   // 0x0171e2a8
 extern "C" unsigned char g_016f65ac[4] = {0};   // 0x016f65ac
 extern "C" unsigned char g_016f65b0[4] = {0};   // 0x016f65b0
 extern "C" void* g_16f9194 = 0;   // 0x016f9194

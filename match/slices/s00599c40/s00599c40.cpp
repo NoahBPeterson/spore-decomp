@@ -2,10 +2,6 @@
 // bar panel (animated bars driven by a cSPUIAnimator), and small float / vector helpers.
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- (no EH, no stack cookies on wchar buffers).
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13f63fc[];
-extern "C" char g_13f6400[];
-
 #include "types.h"
 #include "sse_helpers.h"
 #include <math.h>
@@ -124,11 +120,6 @@ public:
     virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void GetTextBounds(Rect* bounds, int line, int flags);         // +0x20
 };
-class IWindowSlider {
-public:
-    virtual void v00();
-    virtual void SetValue(float value);                                     // +0x04
-};
 class IWindow {
 public:
     virtual void v00(); virtual void v04(); virtual void v08();
@@ -183,7 +174,6 @@ public:
     cSPUIAnimTarget mTarget;
     uint32_t mParams[(0x80 - 0x10) / 4];
 
-    void* ScalarDelete(unsigned int flags);  // the compiler-generated ??_G body, modelled by hand
 };
 // Returns the animation by value: retail passes the address of the result as a hidden first argument.
 cSPUIWindowAnimation SPUICreateWindowAnimationTargetSize(IWindow* window, const Vector2& size,
@@ -249,16 +239,6 @@ struct AutoHandler {
     uint32_t mnCount;
     int mnPriority;
 
-    void Init(cMessageServer* server, void* listener, const uint32_t* ids, uint32_t count, uint32_t messageID)
-    {
-        mpServer = server;
-        mpListener = listener;
-        mpIDs = ids;
-        mnCount = count;
-        mnPriority = 0;
-        if (server && listener)
-            server->AddListener(listener, messageID);
-    }
     void Remove()
     {
         if (mpServer) {
@@ -285,7 +265,6 @@ public:
 };
 
 extern const wchar_t kVerbTitleSeparator[];                                 // 0x013f639c
-// The two vtables MSVC writes into the animation object (cSPUIWindowAnimation / cSPUIAnimTarget).
 
 // ---------------------------------------------------------------------------------------------
 class cEditorPanelBase0 {
@@ -318,19 +297,6 @@ struct cCreatureStats {
     struct cCost { char pad[0x104]; float mCost; }* mpCost;                // +0xc4
 };
 
-struct cCreatureData {
-    char pad0[0x56c];
-    float mBaseTime;                                                        // +0x56c
-    char pad570[0x640 - 0x570];
-    float mComplexity;                                                      // +0x640
-    float mCost;                                                            // +0x644
-    char pad648[0x66c - 0x648];
-    float mTimeRate;                                                        // +0x66c
-};
-float GetCreatureTime(uint32_t id);                                         // 0x004d12a0
-extern float kMaxComplexity;                                                // 0x0150dd0c
-extern const uint32_t kBudgetPanelMessages[];                               // 0x013f6438
-
 class cEditorBudgetPanel : public cEditorPanelBase0, public IMessageListener, public cEditorPanelBase2 {
 public:
     AutoHandler mMessageHandler;                                            // +0x10
@@ -359,8 +325,6 @@ public:
     void UpdateCostText();
     void UpdateTimeText();
     void Update(float deltaTime);
-    void Init(IWindow* parent);
-    void SetCreature(uint32_t timeMs, cCreatureData* data, uint32_t id);
 };
 
 }  // namespace SP
@@ -465,32 +429,15 @@ noCategory:
         rootWindow->SetArea(&area);
 }
 
-// @ 0x0059a1c0
+// Kept (unmarked) because Update inlines them; the definitions of record are cSPUIAnimator's in src/game.
 cSPUIAnimTarget::~cSPUIAnimTarget()
 {
     if (mpWindow)
         mpWindow->Release();
 }
 
-// @ 0x0059a1e0
 cSPUIWindowAnimation::~cSPUIWindowAnimation()
 {
-}
-
-// Retail emits the next function as the compiler-generated scalar deleting destructor ??_G of the
-// virtual dtor above; it is written out as a named member so the vtable addresses it stores can be
-// modelled.
-// @ 0x0059a230
-void* cSPUIWindowAnimation::ScalarDelete(unsigned int flags)
-{
-    *(void**)this = (void*)g_13f6400;
-    *(void**)((char*)this + 8) = (void*)g_13f63fc;
-    _ReadWriteBarrier();
-    if (mTarget.mpWindow)
-        mTarget.mpWindow->Release();
-    if (flags & 1)
-        operator delete(this);
-    return this;
 }
 
 // @ 0x0059a270
@@ -601,83 +548,7 @@ bool cEditorBudgetPanel::HandleMessage(uint32_t messageID, void* message)
     return false;
 }
 
-// @ 0x0059a7f0
-void cEditorBudgetPanel::Init(IWindow* parent)
-{
-    mLayout = new("Editor", 0, 0, 0, 0) cSPUILayout();
-    ResourceKey key;
-    key.instanceID = 0x6dd7de95;
-    key.typeID = 0x510a95b;
-    key.groupID = 0x40464100;
-    mLayout->Init(key, true, 0x5b598fa);
-    mLayout->SetParentWin(parent, true, 0x5b598fa);
-    mLayout->FindWindowByID(0x7607a78, true);
-    parent->GetParent()->BringToFront(parent);
-
-    IWindow* bar = mLayout->FindWindowByID(0x7607a70, true);
-    mBarWidth = bar->GetArea()->Width();
-    mBarHeight = bar->GetArea()->Height();
-    mLayout->FindWindowByID(0x7bfa675, true);       // result unused: the time bar is measured from `bar`
-    mTimeBarWidth = bar->GetArea()->Width();
-    mTimeBarHeight = bar->GetArea()->Height();
-    UpdateCostText();
-
-    mMessageHandler.Init(MessageServer(), static_cast<IMessageListener*>(this), kBudgetPanelMessages, 1, 0x4aca143);
-}
-
-// @ 0x0059a980
-void cEditorBudgetPanel::SetCreature(uint32_t timeMs, cCreatureData* data, uint32_t id)
-{
-    if (data) {
-        float time = GetCreatureTime(id) + data->mBaseTime;
-        mMaxTime = (float)SseCeilToInt(time);
-        mMaxValue = data->mCost;
-        mFillRate = data->mComplexity;
-        mTimeExtraRate = data->mTimeRate;
-        mCostLevel = SseRoundToInt(mMaxValue * 0.00036363635f);
-        if (mCostLevel >= 4)
-            mCostLevel = 3;
-        else if (mCostLevel < 1)
-            mCostLevel = 1;
-        mComplexityLevel = SseRoundToInt(mFillRate / kMaxComplexity * 4.0f);
-        if (mComplexityLevel >= 4)
-            mComplexityLevel = 3;
-        else if (mComplexityLevel < 1)
-            mComplexityLevel = 1;
-
-        IWindow* w = mLayout->FindWindowByID(0x760d080, true);
-        if (w) {
-            IWindowSlider* slider = (IWindowSlider*)w->GetComponent(0x10edf11);
-            if (slider)
-                slider->SetValue((float)mCostLevel * 33.333332f);
-        }
-        w = mLayout->FindWindowByID(0x75f9168, true);
-        if (w) {
-            IWindowSlider* slider = (IWindowSlider*)w->GetComponent(0x10edf11);
-            if (slider)
-                slider->SetValue((float)mComplexityLevel * 33.333332f);
-        }
-    }
-    Update((float)timeMs * 0.001f);
-}
-
 union FloatBits { float f; uint32_t i; };
-
-// @ 0x0059ab10
-int IsFiniteFloat(float f)
-{
-    FloatBits u;
-    u.f = f;
-    if ((u.i & 0x7fffffff) == 0 || ((u.i - 0x800000) & 0x7f800000) < 0x7f000000)
-        return 1;
-    return 0;
-}
-
-// Usage wrapper for the reviewed helper; native 0x0059ab50 binds to the SseClamp COMDAT.
-float Clamp(float value, float minValue, float maxValue)
-{
-    return SseClamp(value, minValue, maxValue);
-}
 
 static inline bool IsFiniteInline(float f)
 {
@@ -694,19 +565,6 @@ int IsFiniteVector(const Vector3& v)
     return 0;
 }
 
-extern float kPi;                                                           // 0x0150de58
-
-// @ 0x0059ac00
-float WrapAngle(float angle)
-{
-    float twoPi = kPi + kPi;
-    float a = fmodf(angle, twoPi);
-    if (a > kPi)
-        return a - twoPi;
-    if (a < -kPi)
-        return a + twoPi;
-    return a;
-}
 
 struct cSmoothedVector {
     char pad0[0x58];
@@ -721,16 +579,4 @@ void cSmoothedVector::SetTarget(const Vector3& v, bool immediate)
     mTarget = v;
     if (immediate)
         mCurrent = v;
-}
-
-struct cIDHolder {
-    char pad0[0x1c];
-    uint32_t mID;                                                           // +0x1c
-    bool IsID(uint32_t id) const;
-};
-
-// @ 0x0059ac90
-bool cIDHolder::IsID(uint32_t id) const
-{
-    return mID == id;
 }
