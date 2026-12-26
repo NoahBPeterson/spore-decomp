@@ -42,3 +42,4 @@
 00c70150 173 /O2 /MD /Gy /EHsc /TP /arch:SSE WEAK cdecl(SimCivObject* self, WorldObject*, char): GetRecordType==5, per-civ owner compare, per-city GetNumBuildings, then the living-universe / SimSingleton tail. 395 valid inputs, 54.2% coverage (need 60%); the remaining delta is the singleton creation branch (operator new + ctor), which the harness rarely reaches.; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00c70380  0  other: restored from match/slices/s00c6f6e0/s00c6f6e0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00c735e0  0  other: restored from match/slices/s00c72c60/s00c72c60.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+00c737a0 83  SP::SetPoliticalIDForPlanetRecord: complete, same size and instruction order as retail; retail keeps the empire in esi and the civilization in edi, ours the other way round; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
