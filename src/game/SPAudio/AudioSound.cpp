@@ -3427,3 +3427,6 @@ const float g_140d4f8 = 3.051851e-05f;   // 0x0140d4f8
 
 // @ 0x01218370 __unwindfunclet$?MixSetProperty@Sound2@@UAEXIM_N@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00a1d830)
+
+// @ 0x01218d10 __unwindfunclet$?MixConnectPrimitive@Sound2@@UAE_NIPAUIRetailAudioPrimitive@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a1df20)
