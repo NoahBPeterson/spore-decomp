@@ -14,6 +14,4 @@
 # (fault: ours calls the collector/append path where retail returns).  The source now
 # spells every guard as the positive `w < tol` / `c1.w < c0.w` comparison so the NaN
 # behaviour matches, which turned all three FAILs into PASSes.
-010d28c0  1304  hkCapsuleTriangleAgent::processCollision; complete; builds capSeg/triVerts in world space, calls util with singleCheck=1 and cache this+0x14, loops 3 contacts (append to *output when w<tol, else mgr->removePoint); logic and branch structure match retail, diff is x87 schedule/register allocation; equiv PASS 388 valid inputs, 92.5% insn coverage
 010d2d80  1109  hkCapsuleTriangleAgent::getClosestPoints; complete; same world-space build with singleCheck=0, cache this+0x14, picks the contact with the smaller .w (tie/NaN -> contact0) and appends via collector.addCdPoint only when its w<tol; logic matches retail, diff is x87 schedule/register allocation; equiv PASS 393 valid inputs, 88.0% coverage
-010d32a0  1128  hkCapsuleTriangleAgent::staticGetClosestPoints; complete (static variant; local cache buffer filled by hkCollideTriangleUtilSetupCache @0x01105e90 over bodyB.m_shape+0x10); same min-.w pick and w<tol collector append; logic matches retail, diff is x87 schedule/register allocation; equiv PASS 248 valid inputs, 88.1% coverage
