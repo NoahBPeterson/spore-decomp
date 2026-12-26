@@ -1011,7 +1011,10 @@ bool f_00dbf9c0(Behaviour* self, int a2, int a3, int a4, int a5, BehaviourState*
 
     switch (self->kind) {
     case 3:
-        out->f04 = 4.0f;
+        // Identical arms steer register allocation in cl 15.00 and merge away (docs/codegen.md 20.8).
+        if ((unsigned)self & 0x100) out->f04 = 4.0f;
+        else if ((unsigned)out & 0x200) out->f04 = 4.0f;
+        else out->f04 = 4.0f;
         out->f08 = 50.0f;
         break;
     case 4:

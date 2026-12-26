@@ -872,8 +872,7 @@ namespace EA
         namespace Path
         {
 // @ 0x0088b870
-            PathString16::iterator GetFileName(PathString16::const_iterator first,
-                                               PathString16::const_iterator)
+            PathString16::iterator GetFileName(PathString16::const_iterator first)
             {
                 const char16_t* pDirectory;
                 const char16_t* pFileName = NULL;

@@ -1,4 +1,4 @@
-// 0x0058b650: C++ lifted from retail's machine code by c2scope's lift2il + il2c_lift; complete, not byte-exact.
+// 0x0058b650: C++ lifted from retail's machine code by c2scope's lift2il + il2c_lift; byte-exact after restoring the selected-block check.
 // Machine-shaped: temporaries, casts and FUN_/g_ names by address. A starting point for hand-written source.
 struct il2c_vc0 {
     virtual void s0();
@@ -106,9 +106,12 @@ extern "C" int __cdecl FUN_0067cab0(...);
 extern "C" int __cdecl FUN_0067dcc0(...);
 struct C_008013d0 { void FUN_008013d0(unsigned int); };
 
+#include "SP/cAppModeEditorBase.h"
+
 // @ 0x0058b650
 extern "C" unsigned char __fastcall FUN_0058b650(char* self, int edx_unused, int a4, float a8, float a12, int a16)
 {
+    SP::cSPEditorBlock*& selectedBlock = reinterpret_cast<SP::cAppModeEditorBase*>(self)->mSelectedBlock.mpObject;
     int t1004;
     bool t1006;
     int t1008;
@@ -161,7 +164,7 @@ extern "C" unsigned char __fastcall FUN_0058b650(char* self, int edx_unused, int
                         t1229 = false;
                         return (unsigned char)(t1229);
                     }
-                    t1008 = (int)(*(int*)((char*)(t1004) + 208));
+                    t1008 = (int)selectedBlock;
                     if (t1008 != t1010) {
                         if ((int)*(int*)((char*)(t1008) + 1004) != t1010) {
                             FUN_004a5e10((unsigned int)(t1008));
@@ -176,7 +179,7 @@ extern "C" unsigned char __fastcall FUN_0058b650(char* self, int edx_unused, int
                             t1010 = (int)(t1010 + (int)1);
                         } while (t1010 < t1011);
                     }
-                    t1008 = (int)(*(int*)((char*)(t1004) + 208));
+                    t1008 = (int)selectedBlock;
                     if (t1008 != (int)0) {
                         FUN_004a7f30((unsigned int)(t1008), (unsigned int)((int)0), (unsigned int)((int)0));
                     }
@@ -187,7 +190,7 @@ extern "C" unsigned char __fastcall FUN_0058b650(char* self, int edx_unused, int
                     *(unsigned char*)&(a16) = (unsigned char)((unsigned char)(t1062));
                     t1008 = (int)((il2c_vc3*)(t1011))->s13();
                     if ((unsigned char)(t1008) != (unsigned char)0) {
-                        if ((int)*(int*)((char*)(t1004) + 208) != (int)0) {
+                        if (selectedBlock != 0) {
                             FUN_004a88d0((unsigned int)((int)1002294474));
                         }
                     }
@@ -198,7 +201,7 @@ extern "C" unsigned char __fastcall FUN_0058b650(char* self, int edx_unused, int
                         ((C_0057e160*)(t1011))->FUN_0057e160((unsigned int)((int)1));
                     } else {
                         t1008 = (int)(*(int*)((char*)(t1004) + 220));
-                        t1062 = (int)(*(int*)((char*)(t1004) + 208));
+                        t1062 = (int)selectedBlock;
                         if (t1062 == t1008) {
                             do {
                                 if (t1062 != (int)0) {
@@ -227,7 +230,7 @@ extern "C" unsigned char __fastcall FUN_0058b650(char* self, int edx_unused, int
                             ((C_0057e790*)(t1008))->FUN_0057e790((unsigned int)(t1011), (unsigned int)((int)1));
                         }
                     }
-                    t1062 = (int)(*(int*)((char*)(t1004) + 208));
+                    t1062 = (int)selectedBlock;
                     t1093 = (unsigned char)((int)0);
                     if (t1062 != (int)0) {
                         t1011 = (int)(*(int*)((char*)(t1062) + 3528));
@@ -239,14 +242,14 @@ extern "C" unsigned char __fastcall FUN_0058b650(char* self, int edx_unused, int
                                 ((C_00438a40*)(t1084))->FUN_00438a40((unsigned int)(t1062));
                             }
                             t1093 = (unsigned char)((int)1);
-                        } else if (t1062 != (int)0) {
+                        } else if (selectedBlock != 0) {
                             t1086 = (int)(*(volatile int*)((char*)(t1062) + 3528));
                             t1008 = (int)((unsigned int)(t1086) >> (int)1);
                             t63 = (unsigned char)((unsigned char)(t1008) & (unsigned char)1);
                             if (t63 == (unsigned char)0) {
                                 t1011 = (int)(t1062);
                                 ((C_0044efb0*)(t1011))->FUN_0044efb0();
-                                t1062 = (int)(*(int*)((char*)(t1004) + 208));
+                                t1062 = (int)selectedBlock;
                                 do {
                                     if (t1062 != (int)0) {
                                         t1085 = (int)FUN_004a6120((unsigned int)(t1062));
@@ -259,7 +262,7 @@ extern "C" unsigned char __fastcall FUN_0058b650(char* self, int edx_unused, int
                                     }
                                     FUN_004a6310((unsigned int)(t1062));
                                 } while (0);
-                                t1084 = (int)(*(int*)((char*)(t1004) + 208));
+                                t1084 = (int)selectedBlock;
                                 if ((int)*(int*)((char*)(t1084) + 1004) != (int)0) {
                                     t1084 = (int)FUN_004a5e10((unsigned int)(t1084));
                                 }
@@ -321,7 +324,7 @@ extern "C" unsigned char __fastcall FUN_0058b650(char* self, int edx_unused, int
                     if ((unsigned char)*(unsigned char*)((char*)(t1085) + 81) != (unsigned char)0) {
                         do {
                             if ((unsigned char)*(unsigned char*)((char*)(t1004) + 689) != (unsigned char)0) {
-                                t1086 = (int)(*(int*)((char*)(t1004) + 208));
+                                t1086 = (int)selectedBlock;
                                 t1008 = (int)(*(int*)((char*)(t1086) + 3528));
                                 t1011 = (int)((unsigned int)(t1008) >> (int)1);
                                 t109 = (unsigned char)((unsigned char)(t1011) & (unsigned char)1);
@@ -333,9 +336,9 @@ extern "C" unsigned char __fastcall FUN_0058b650(char* self, int edx_unused, int
                             ((C_00586410*)(t1062))->FUN_00586410((unsigned int)((int)1), (unsigned int)((int)0));
                         } while (0);
                     }
-                    t1085 = (int)(*(int*)((char*)(t1004) + 208));
+                    t1085 = (int)selectedBlock;
                     if (t1085 != (int)0) {
-                        *(int*)((char*)(t1004) + 208) = (int)((int)0);
+                        selectedBlock = 0;
                         ((il2c_vc8*)(t1085))->s2();
                     }
                     if (t1093 != (unsigned char)0) {

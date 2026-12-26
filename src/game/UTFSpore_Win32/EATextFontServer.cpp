@@ -35,7 +35,7 @@ namespace eastl {
 template <typename T> class basic_string_s005e_8e80 { public: void make_lower(); };   // 0x005e8e80
 }
 namespace EA { namespace IO { namespace Path {
-wchar_t* GetFileName(const wchar_t* pFirst, const wchar_t* pLast);     // 0x0088b870
+wchar_t* GetFileName(const wchar_t* pFirst);     // 0x0088b870
 } } }
 struct StrPair {   // eastl::pair<const string16, string16>
     unsigned int mFirstString[4];
@@ -1697,7 +1697,7 @@ namespace RT {
                     pFileStream->GetPath(path.mpBegin, 0x100);
 
                     const wchar_t* const pPathBegin = path.mpBegin;
-                    const wchar_t* pFileName = EA::IO::Path::GetFileName(pPathBegin, path.mpEnd);
+                    const wchar_t* pFileName = EA::IO::Path::GetFileName(pPathBegin);
                     path.resize((uint32_t)(pFileName - pPathBegin));
 
                     const unsigned nTextureCount = pBmpFont->GetTextureCount();
@@ -1707,8 +1707,9 @@ namespace RT {
                         pTextureInfo->mTextureFilePath.insert(pTextureInfo->mTextureFilePath.mpBegin,
                                                               path.mpBegin, path.mpEnd);
 
+                        const wchar_t* texturePath;
                         FileStream_s0088d2a0* pStream = reinterpret_cast<FileStream_s0088d2a0*>(
-                            new ("EAText/BmpFont", 0, 0, 0, 0) EA::IO::FileStream(pTextureInfo->mTextureFilePath.mpBegin));
+                            new ("EAText/BmpFont", 0, 0, 0, 0) EA::IO::FileStream(texturePath = pTextureInfo->mTextureFilePath.mpBegin));
                         pStream->AddRef();
                         if (pStream->Open(1, 6, 1, 0))
                             pBmpFont->ReadBmpTexture(pStream, i);
