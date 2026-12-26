@@ -595,31 +595,31 @@ unsigned Switcher2::Get()
 // @ 0x0066ada0
 unsigned CmpAd::operator()(int a, int b)
 {
-  int* p = Lookup0066((void*)a);
-  int* q = Lookup0066((void*)b);
-  float* fa = 0;
-  float* fb = 0;
-  if (p) {
-    int* r = (int*)((FnV0)((VObj*)p)->vt[38])(p);
-    if (*r == 1) fa = (float*)((FnV0)((VObj*)p)->vt[38])(p) + 1;
-  }
-  if (q) {
-    int* r = (int*)((FnV0)((VObj*)q)->vt[38])(q);
-    if (*r == 1) fb = (float*)((FnV0)((VObj*)q)->vt[38])(q) + 1;
-  }
-  if (!fa) return fb != 0;
-  if (fb) {
-    float x, y;
-    switch (m8) {
-    case 0: x = fa[0]; y = fb[0]; break;
-    case 1: x = fa[1]; y = fb[1]; break;
-    case 2: x = fa[2]; y = fb[2]; break;
-    default: return 0;
+    struct VectorValue { int tag; float components[3]; };
+    void* const p = Query_0066a680((const Entry_0066a680*)a);
+    void* const q = Query_0066a680((const Entry_0066a680*)b);
+    const float* first = 0;
+    const float* second = 0;
+    if (p && Value_0066a680(p)->mTag == 1)
+        first = reinterpret_cast<const VectorValue*>(Value_0066a680(p))->components;
+    if (q && Value_0066a680(q)->mTag == 1)
+        second = reinterpret_cast<const VectorValue*>(Value_0066a680(q))->components;
+    if (first) {
+        if (second) {
+            float x = 0.0f;
+            float y = 0.0f;
+            if (m8 == 0) { x = first[0]; y = second[0]; }
+            else if (m8 == 1) { x = first[1]; y = second[1]; }
+            else if (m8 == 2) { x = first[2]; y = second[2]; }
+            if (x == y)
+                return 0;
+            if (x > y)
+                return 0xffffffff;
+            return 1;
+        }
+        return 0xffffffff;
     }
-    if (x == y) return 0;
-    if (x <= y) return 1;
-  }
-  return 0xffffffff;
+    return second != 0;
 }
 
 // @ 0x0066b480

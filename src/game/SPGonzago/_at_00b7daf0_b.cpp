@@ -7,6 +7,8 @@
 #include "SP/EditorPropertyListTypes.h"
 #include "SP/GameMode.h"
 #include "SP/cTerrainMapSet.h"
+#include "SP/cITerrainSphere.h"
+#include "SP/cPlanetModel.h"
 #include "cSPVector3.h"
 struct cSPVector3;
 struct Vec3;
@@ -58,6 +60,18 @@ Vec3* __thiscall cPlanetModel::GetNormalAt(Vec3* a, Vec3 const* b) {
 }
 
 // @ 0x00b7e430
+float SP::cPlanetModel::GetWaterDepth(const cSPVector3& position, bool clamp) const {
+  SP::cTerrainMapSet* map = mpISphere->GetMapSet();
+  if (mpISphere && map) {
+    float height = map->GetHeightAt(position);
+    float depth = map->mWaterHeight * map->mMaxHeight + map->mRadius - height;
+    if (!clamp || depth > 0.0f)
+      return depth;
+  }
+  return 0.0f;
+}
+
+// Existing callers still use this signature for the same function.
 float __thiscall cPlanetModel::F7E430(void* p, char clamp) {
   SP::cTerrainMapSet* t = mpISphere->GetMap();
   if (mpISphere != 0 && t != 0) {
