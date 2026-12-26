@@ -1335,10 +1335,6 @@ struct Msg {
     uint  mType;        // 0x08
     int   mSub;         // 0x0c
 };
-inline float MinRef(float& a, float& b)
-{
-    return a > b ? b : a;
-}
 // ---- items of slice s00ef40d0 end
 
 // ---- items of slice s00ef50a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
