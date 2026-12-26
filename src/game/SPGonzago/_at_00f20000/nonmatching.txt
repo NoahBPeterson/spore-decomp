@@ -23,9 +23,7 @@
 00f2c470  ?FUN_00f2c470@@YIXPAUCtx2c60@@@Z  diff=287  scenario resource copy/serialize; complete, smaller than original (347). Three eastl append/insert helper call sites now used instead of the original inlined resize+copy chains; remaining diff is register allocation and the inlined-vs-called eastl growth paths. [equiv: FAIL]
 00f2c5d0  0  other: moved from match/slices/s00f2c470/s00f2c470.cpp
 00f2c6a0  0  other: moved from match/slices/s00f2c470/s00f2c470.cpp
-00f2c810  ?FUN_00f2c810@@YG_NPAUVObj@@PAX0H@Z  diff=238  __stdcall 4-arg predicate (ret 0x10); complete, original 315 bytes. Restructured as multi-exit; remaining diff is register allocation and branch folding across the lookup sequence. [equiv: WEAK]
 00f2d330  0  other: moved from match/slices/s00f2c470/s00f2c470.cpp
-00f2d680  326  complete: 0x4e0-element ctor fully modelled (fixed-vector/string/float stores + resize/cString calls). The saved fail input's wrong 500.0f default is fixed to 50.0f (0x42480000), so replay has no first difference. equiv PASS 2000/2000 valid (seed 3), 100% coverage. Remaining diff is scheduling: our build hoists absolute lea bases and g_emptyW loads; original keeps ecx-relative stores and loads float constants one at a time. size 368 vs 342
 00f2dde0  0  other: moved from match/slices/s00f2d680/s00f2d680.cpp
 00f2df80  0  other: moved from match/slices/s00f2d680/s00f2d680.cpp
 00f2e5d0  0  other: moved from match/slices/s00f2d680/s00f2d680.cpp
