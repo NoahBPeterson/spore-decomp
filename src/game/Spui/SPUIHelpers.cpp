@@ -3976,45 +3976,51 @@ extern "C" inline RefIter_00829110 __cdecl UninitCopyRefs_00829110(RefIter_00829
   }
   return res;}
 
+static __forceinline void ApplyRectRef(cPropLayout* self, const UIRectangleF& r) { self->ApplyRect(&r); }
+static inline UIWindowInterface* AutoRefGet(const AutoRefWin& r) { return r.p; }
+static __forceinline EA::UTFWin::IWindow* AsIWindow(UIWindowInterface* w) { return reinterpret_cast<EA::UTFWin::IWindow*>(w); }
+static __forceinline const EA::Point2DT<float>& RectTopLeftRef(const UIRectangleF& r) { return *reinterpret_cast<const EA::Point2DT<float>*>(&r.l); }
+
 // @ 0x00829160
 void cPropLayout::UpdateLayout(bool active)
 {
     if (mBusy) return;
     mBusy = true;
-    if (m28.p) {
+    if (m28) {
         if (active) {
             float w = MeasureOverflow();
             if (w > 0.0f) {
                 UIRectangleF r30;
                 GetRect(&r30);
                 if (!mMoved) mOffset = r30.r - r30.l;
-                if (!m30.p && m2c.p) {
+                if (!m30.p && m2c) {
                     UIRectangleF bound;
-                    SPUIHelpers_GetBoundingScreenRect_00808d20(reinterpret_cast<float*>(&bound), m28.p, 0);
-                    m30 = m28.p->GetParent();
-                    m30.p->RemoveWindow(m28.p);
-                    m2c.p->AddWindow(m28.p);
-                    m28.p->GetContainer()->Place(1, m28.p);
-                    UIRectangleF b2 = bound;
-                    UIPoint o1;
-                    m28.p->GetParent()->ToLocal(&o1, b2.TopLeft());
-                    UIPoint s1 = o1;
-                    UIPoint o2;
-                    m28.p->GetParent()->ToLocal(&o2, b2.BottomRight());
-                    UIRectangleF conv(s1.x, s1.y, o2.x, o2.y);
-                    m28.p->SetAreaRect(&conv.l);
-                    UIPoint o3;
-                    m30.p->ToScreen(&o3, r30.TopLeft());
-                    UIPoint o4;
-                    m28.p->GetParent()->ToLocal(&o4, o3);
-                    float nr = (r30.r - r30.l) + o4.x;
+                    float* (*getBoundingScreenRect)(float*, UIWindowInterface*, char) = &SPUIHelpers_GetBoundingScreenRect_00808d20;
+                    getBoundingScreenRect(reinterpret_cast<float*>(&bound), m28, 0);
+                    m30 = m28->GetParent();
+                    AutoRefGet(m30)->RemoveWindow(m28);
+                    m2c->AddWindow(m28);
+                    m28->GetContainer()->Place(1, m28);
+                    EA::Point2DT<float> tl(bound.l, bound.t);
+                    EA::Point2DT<float> br(bound.r, bound.b);
+                    tl = AsIWindow(m28->GetParent())->ScreenToWindow(tl);
+                    br = AsIWindow(m28->GetParent())->ScreenToWindow(br);
+                    UIRectangleF conv(tl.x, tl.y, br.x, br.y);
+                    m28->SetAreaRect(&conv.l);
+                    EA::Point2DT<float> o3 = AsIWindow(AutoRefGet(m30))->WindowToScreen(RectTopLeftRef(r30));
+                    EA::Point2DT<float> o4 = AsIWindow(m28->GetParent())->ScreenToWindow(o3);
                     float nb = (r30.b - r30.t) + o4.y;
-                    r30 = UIRectangleF(o4.x, o4.y, nr, nb);
+                    float nr = (r30.r - r30.l) + o4.x;
+                    r30.l = o4.x;
+                    r30.t = o4.y;
+                    r30.r = nr;
+                    r30.b = nb;
                 }
-                UIRectangleF tmp;
-                UIRectangleF* wa = (UIRectangleF *)(ComputeWindowArea((WindowAreaVec4 *)&tmp, m28.p));
-                UIRectangleF nr(r30.l, r30.t, ((wa->r - wa->l) + r30.l) + w, r30.b);
-                ApplyRect(&nr);
+                {
+                    WindowAreaVec4 tmp;
+                    WindowAreaVec4* wa = ComputeWindowArea(&tmp, m28);
+                    ApplyRectRef(this, UIRectangleF(r30.l, r30.t, ((wa->z - wa->x) + r30.l) + w, r30.b));
+                }
                 mMoved = true;
                 mPending = false;
             }
@@ -4023,8 +4029,7 @@ void cPropLayout::UpdateLayout(bool active)
             mMoved = false;
             UIRectangleF g;
             GetRect(&g);
-            UIRectangleF r40(g.l, g.t, (mOffset - (g.r - g.l)) + g.r, g.b);
-            ApplyRect(&r40);
+            ApplyRectRef(this, UIRectangleF(g.l, g.t, (mOffset - (g.r - g.l)) + g.r, g.b));
         }
     }
     mBusy = false;

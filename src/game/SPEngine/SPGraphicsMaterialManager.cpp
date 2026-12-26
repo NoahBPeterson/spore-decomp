@@ -247,7 +247,7 @@ typedef bool (__thiscall *IsBusyFn)(void* self);
 
 struct Stream {
     void** vtbl;
-    int Read(void* dst, int n) { return ((int(__fastcall*)(Stream*, int, void*, int))vtbl[12])(this, 0, dst, n); }
+    int Read(void* dst, int n) { return ((EA::IO::IStream*)this)->Read(dst, n); }
 };
 __forceinline void WriteUint32(Stream* s, const uint32_t* v, uint32_t n, int flags) { EA::IO::WriteUint32((EA::IO::IStream*)s, v, n, flags); }   // 0x0093aa70
 inline void WriteUint16(Stream* s, const uint32_t* v, uint32_t n, int flags) { EA::IO::WriteUint16((EA::IO::IStream*)s, (const uint16_t*)v, n, flags); }
@@ -306,15 +306,14 @@ struct ByteVec {
     unsigned char* buf;
     int mAlign;
     unsigned char data[256];
-    ByteVec() { b = data; e = data; c = data + 256; buf = data; }
+    ByteVec() { buf = data; b = e = data; c = b + 256; }
     ~ByteVec() { if (b && b != buf) operator delete[](b); }
     void __thiscall FillInsert(unsigned char* pos, unsigned int n, const unsigned char* val);
+    unsigned int size() const { return e - b; }
     void Resize(unsigned int len) {
-        unsigned char zero;
-        unsigned int size = e - b;
-        if (len > size) {
-            zero = 0;
-            FillInsert(e, len - size, &zero);
+        if (len > size()) {
+            unsigned char zero = 0;
+            FillInsert(e, len - size(), &zero);
         } else {
             unsigned char* first = b + len;
             unsigned char* last = e;
@@ -1580,8 +1579,8 @@ __declspec(noinline) bool ShaderState::Read(Stream* s, int a, int b)
     if (!BaseRead(s, a, b)) {
         return false;
     }
-    ByteVec buf;
     dispatchCb = (void*)SP_DirectShaderDispatchCallback;
+    ByteVec buf;
     unsigned char op;
     ReadExact(s, &op, 1);
     while (op != 0xff) {
@@ -1596,7 +1595,7 @@ __declspec(noinline) bool ShaderState::Read(Stream* s, int a, int b)
         D3DDevice()->CreatePixelShader(buf.b, &ps[op]);
         ReadInt32(s, &len, 1, 0);
         tabA[op].Resize(len);
-        for (int i = 0; i < len; ++i) {
+        for (int i = 0, n = len; i < n; ++i) {
             ReadUInt16(s, &tabA[op].b[i].type, 1, 0);
             ReadUInt16(s, &tabA[op].b[i].f1, 1, 0);
             ReadUInt16(s, &tabA[op].b[i].f2, 1, 0);
@@ -1605,7 +1604,7 @@ __declspec(noinline) bool ShaderState::Read(Stream* s, int a, int b)
         }
         ReadInt32(s, &len, 1, 0);
         tabB[op].Resize(len);
-        for (int i = 0; i < len; ++i) {
+        for (int i = 0, n = len; i < n; ++i) {
             ReadUInt16(s, &tabB[op].b[i].type, 1, 0);
             ReadUInt16(s, &tabB[op].b[i].f1, 1, 0);
             ReadUInt16(s, &tabB[op].b[i].f2, 1, 0);

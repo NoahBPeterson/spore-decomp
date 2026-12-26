@@ -7809,22 +7809,23 @@ __declspec(noinline) void __cdecl FUN_00b6cc50(Label* e, char flag, const Vec2* 
 }
 
 // @ 0x00b6cde0
-__declspec(noinline) void __cdecl FUN_00b6cde0(Label* e, char flag, const Vec2* pos, float dt)
+void __cdecl FUN_00b6cde0(Label* e, char flag, const Vec2* pos, float dt)
 {
     cCtx_s00b6ca10* p = (cCtx_s00b6ca10*)e;
-    IMode_s00b6ca10* m1 = p->mpA ? p->mpA->Query(0xe9cb8ba) : 0;
-    IMode_s00b6ca10* m2 = p->mpA ? p->mpA->Query(0x436f315) : 0;
+    IQuery_s00b6ca10* a = p->mpA;
+    IMode_s00b6ca10* m1 = a ? a->Query(0xe9cb8ba) : 0;
+    a = p->mpA;
+    IMode_s00b6ca10* m2 = a ? a->Query(0x436f315) : 0;
 
     if (m1 || m2) {
-        int mode = -1;
         int r = m1 ? m1->Mode() : m2->Mode();
-        if (r > 0x1a56aba) {
-            if (r == 0x436f342) mode = 0;
-            else if (r == 0x70703b3) mode = 1;
-        } else {
-            if (r == 0x1a56aba) mode = 2;
-            else if (r == 0x18ea2cc) mode = 3;
-            else if (r == 0x18eb106) mode = 1;
+        int mode = -1;
+        switch (r) {
+        case 0x436f342: mode = 0; break;
+        case 0x18eb106:
+        case 0x70703b3: mode = 1; break;
+        case 0x1a56aba: mode = 2; break;
+        case 0x18ea2cc: mode = 3; break;
         }
         IObjB_s00b6ca10* b = p->mpB;
         IApply_s00b6ca10* ap = b ? b->Query(0xeeee8218) : 0;
@@ -7839,8 +7840,9 @@ __declspec(noinline) void __cdecl FUN_00b6cde0(Label* e, char flag, const Vec2* 
     VObj* pObj = (VObj*)p->mpA;
     LabelName text;
     const wchar_t* name = FUN_00b6baf0(&text, pObj)->c_str();
+    Obj* pOwner = (Obj*)p->mpA;
     LabelColor color(FUN_00b677e0(pObj));
-    float value = FUN_00b685e0((Obj*)pObj);
+    float value = FUN_00b685e0(pOwner);
     int level = FUN_00b682a0((Obj*)pObj);
     int number = FUN_00b67b90((Obj*)pObj);
     if (!FUN_00b69010(value, dt, (Obj_s00b6_8720*)e))

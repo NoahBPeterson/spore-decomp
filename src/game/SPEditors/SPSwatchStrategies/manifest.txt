@@ -106,3 +106,4 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?OnLeftMouseDown@cSPOLDPaletteItemUIDragAndBuy_s005f_4310@SP@@QAEXXZ  005f4750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?Update@cSPAnimatedSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@QAEXH@Z  005f7490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?SetEditorCameraController@cSPSwatch@SP@@QAEX_N@Z  005f6500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?Update@cSPSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@QAEXH@Z  005f6f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

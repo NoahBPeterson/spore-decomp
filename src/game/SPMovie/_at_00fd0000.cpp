@@ -112,75 +112,84 @@ extern "C" u16 g_vp6Bias5b3350[8];       // 0x015b3350  (SSE bias)
 // @ 0x00fd0120
 void FUN_00fd0120(Vp6Ctx* c, int x, u32 y)
 {
-    u32 yy = y;
-    if (c->mSpans160 == 0) {
-        c->mCurFilter80 = 0;
-    } else {
+    if (c->mSpans160) {
         u8 q = c->mQuant330;
-        if (3 < y) {
-            if (c->mCurFilter80 == 0) q = (u8)(q + (u8)((int)(0x100 - (u32)q) >> 1));
-            else                      q = (u8)(q - (q >> 1));
+        if (y > 3) {
+            if (c->mCurFilter80)
+                q -= (q >> 1);
+            else
+                q += (u8)((int)(256 - (u32)q) >> 1);
         }
         c->mCurFilter80 = FUN_00fcf130((u8*)c + 0x10c, q);
+    } else {
+        c->mCurFilter80 = 0;
     }
-    if (c->mDecode3b62 == 0) c->mLastToken = 1;
-    else                     FUN_00fcfe60(c, x, (int)y);
 
-    u32 w = c->mWidth158;
+    if (c->mDecode3b62 == 0)
+        c->mLastToken = 1;
+    else
+        FUN_00fcfe60(c, x, (int)y);
+
     u32 step;
-    if (c->mCurFilter80 == 0) { step = 8; c->mStride6c = w; }
-    else                      { step = 1; c->mStride6c = w * 2; }
+    if (c->mCurFilter80 == 0) {
+        step = 8;
+        c->mStride6c = c->mWidth158;
+    } else {
+        step = 1;
+        c->mStride6c = c->mWidth158 * 2;
+    }
 
-    c->mRowSrcB  = (u8*)c + 0xdc;
-    c->mStride60 = x * 0x10;
-    c->mFlags70  = 0;
-    u32 xo = yy * 0x10;
-    u32 base = x * 0x10 * w + c->mUOff194 + xo;
-    c->mRowOff68 = base;
-    c->mFiltIndex7c = w;
-    u32 yo = yy * 0x20;
-    c->mMvSize74 = 2;
-    c->mMvSize78 = 3;
-    c->pad64     = xo;
-    c->mRowDest  = (u8*)(c->mPredBaseC4 + yo);
-    c->mRowSrcA  = (u8*)c + 0x84;
-    FUN_00fcfc70(c, x, yy, 0);
+    c->mRowSrcB     = (u8*)c + 0xdc;
+    c->mStride60    = x * 16;
+    c->mFlags70     = 0;
+    u32 base        = c->mStride60 * c->mWidth158 + c->mUOff194 + y * 16;
+    c->mRowOff68    = base;
+    c->mFiltIndex7c = c->mWidth158;
+    c->mMvSize74    = 2;
+    c->mMvSize78    = 3;
+    c->pad64        = y * 16;
+    c->mRowDest     = (u8*)(c->mPredBaseC4 + y * 32);
+    c->mRowSrcA     = (u8*)c + 0x84;
+    FUN_00fcfc70(c, x, y, 0);
+
     c->mRowOff68 += 8;
-    c->pad64     += 8;
-    c->mRowDest   = (u8*)(c->mPredBaseC4 + 0x10 + yo);
+    c->mRowDest   = (u8*)(c->mPredBaseC4 + y * 32 + 0x10);
     c->mRowSrcA   = (u8*)c + 0x84;
-    FUN_00fcfc70(c, x, yy, 1);
+    c->pad64     += 8;
+    FUN_00fcfc70(c, x, y, 1);
+
+    c->mRowOff68  = c->mWidth158 * step + base;
+    c->mRowDest   = (u8*)(c->mPredBaseC4 + y * 32);
+    c->mRowSrcA   = (u8*)c + 0x94;
     c->pad64     -= 8;
     c->mStride60 += step;
-    c->mRowOff68  = c->mWidth158 * step + base;
-    c->mRowDest   = (u8*)(c->mPredBaseC4 + yo);
-    c->mRowSrcA   = (u8*)c + 0x94;
-    FUN_00fcfc70(c, x, yy, 2);
-    c->mRowOff68 += 8;
-    c->pad64     += 8;
-    c->mRowDest   = (u8*)(c->mPredBaseC4 + 0x10 + yo);
-    c->mRowSrcA   = (u8*)c + 0x94;
-    FUN_00fcfc70(c, x, yy, 3);
+    FUN_00fcfc70(c, x, y, 2);
 
-    u32 w2 = c->mWidth15c;
-    c->mFiltIndex7c = w2;
+    c->mRowOff68 += 8;
+    c->mRowDest   = (u8*)(c->mPredBaseC4 + y * 32 + 0x10);
+    c->mRowSrcA   = (u8*)c + 0x94;
+    c->pad64     += 8;
+    FUN_00fcfc70(c, x, y, 3);
+
+    c->mFiltIndex7c = c->mWidth15c;
     c->mStride60    = x * 8;
-    c->mStride6c    = w2;
-    c->pad64        = yy * 8;
-    c->mRowOff68    = x * 8 * w2 + c->mVOff198 + yy * 8;
+    c->pad64        = y * 8;
+    c->mRowOff68    = c->mVOff198 + c->mStride60 * c->mWidth15c + c->pad64;
+    c->mStride6c    = c->mWidth15c;
     c->mMvSize74    = 3;
     c->mMvSize78    = 7;
-    c->mRowDest     = (u8*)(c->mPredBaseC8 + xo);
+    c->mRowDest     = (u8*)(c->mPredBaseC8 + y * 16);
     c->mRowSrcA     = (u8*)c + 0xa4;
     c->mRowSrcB     = (u8*)c + 0xe4;
     c->mFlags70     = 1;
-    FUN_00fcfc70(c, x, yy, 4);
-    c->mRowOff68 = c->mWidth15c * c->mStride60 + c->mPrevOff19c + c->pad64;
-    c->mRowDest  = (u8*)(c->mPredBaseCC + xo);
+    FUN_00fcfc70(c, x, y, 4);
+
+    c->mRowOff68 = c->mPrevOff19c + c->mStride60 * c->mWidth15c + c->pad64;
+    c->mRowDest  = (u8*)(c->mPredBaseCC + y * 16);
     c->mRowSrcA  = (u8*)c + 0xb4;
     c->mRowSrcB  = (u8*)c + 0xec;
     c->mFlags70  = 2;
-    FUN_00fcfc70(c, x, yy, 5);
+    FUN_00fcfc70(c, x, y, 5);
 }
 
 // @ 0x00fd0390
@@ -3121,39 +3130,43 @@ extern "C" void vp6_widen(u8* src, u16* dst, int stride)
     } while (--i);
 }
 
+static inline void FilterBlock2dBil_FirstPass(
+    u8* src_ptr, int* output_ptr, u32 src_pixels_per_line,
+    u32 pixel_step, u32 output_height, u32 output_width, int* vp6_filter)
+{
+    u32 i, j;
+    for (i = 0; i < output_height; i++) {
+        for (j = 0; j < output_width; j++) {
+            output_ptr[j] = (((int)src_ptr[0] * vp6_filter[0]) +
+                             ((int)src_ptr[pixel_step] * vp6_filter[1]) + 64) >> 7;
+            src_ptr++;
+        }
+        src_ptr += src_pixels_per_line - output_width;
+        output_ptr += output_width;
+    }
+}
+
+static inline void FilterBlock2dBil_SecondPass(
+    int* src_ptr, u16* output_ptr, u32 src_pixels_per_line,
+    u32 pixel_step, u32 output_height, u32 output_width, int* vp6_filter)
+{
+    u32 i, j;
+    for (i = 0; i < output_height; i++) {
+        for (j = 0; j < output_width; j++) {
+            output_ptr[j] = (u16)((((int)src_ptr[0] * vp6_filter[0]) +
+                                   ((int)src_ptr[pixel_step] * vp6_filter[1]) + 64) >> 7);
+            src_ptr++;
+        }
+        src_ptr += src_pixels_per_line - output_width;
+        output_ptr += output_width;
+    }
+}
+
 // @ 0x00fd6cd0
 extern "C" void vp6_filter_block(u8* src, s16* dst, int stride, int* f1, int* f2)
 {
-    int r;
-    int* t = g_vp6_scratch + 2;
-    for (r = 9; r != 0; --r) {
-        t[-2] = (src[1] * f1[1] + src[0] * f1[0] + 0x40) >> 7;
-        t[-1] = (src[2] * f1[1] + src[1] * f1[0] + 0x40) >> 7;
-        t[ 0] = (src[3] * f1[1] + src[2] * f1[0] + 0x40) >> 7;
-        t[ 1] = (src[3] * f1[0] + src[4] * f1[1] + 0x40) >> 7;
-        t[ 2] = (src[5] * f1[1] + src[4] * f1[0] + 0x40) >> 7;
-        t[ 3] = (src[5] * f1[0] + src[6] * f1[1] + 0x40) >> 7;
-        t[ 4] = (src[6] * f1[0] + src[7] * f1[1] + 0x40) >> 7;
-        t[ 5] = (src[7] * f1[0] + src[8] * f1[1] + 0x40) >> 7;
-        src += stride;
-        t += 8;
-    }
-    {
-        int* q = g_vp6_scratch;
-        s16* dp = dst + 2;
-        for (r = 8; r != 0; --r) {
-            dp[-2] = (s16)((q[ 0] * f2[0] + q[ 8] * f2[1] + 0x40) >> 7);
-            dp[-1] = (s16)((q[ 1] * f2[0] + q[ 9] * f2[1] + 0x40) >> 7);
-            dp[ 0] = (s16)((q[ 2] * f2[0] + q[10] * f2[1] + 0x40) >> 7);
-            dp[ 1] = (s16)((q[ 3] * f2[0] + q[11] * f2[1] + 0x40) >> 7);
-            dp[ 2] = (s16)((q[ 4] * f2[0] + q[12] * f2[1] + 0x40) >> 7);
-            dp[ 3] = (s16)((q[ 5] * f2[0] + q[13] * f2[1] + 0x40) >> 7);
-            dp[ 4] = (s16)((q[ 6] * f2[0] + q[14] * f2[1] + 0x40) >> 7);
-            dp[ 5] = (s16)((q[ 7] * f2[0] + q[15] * f2[1] + 0x40) >> 7);
-            q += 8;
-            dp += 8;
-        }
-    }
+    FilterBlock2dBil_FirstPass(src, g_vp6_scratch, (u32)stride, 1, 9, 8, f1);
+    FilterBlock2dBil_SecondPass(g_vp6_scratch, (u16*)dst, 8, 8, 8, 8, f2);
 }
 
 // @ 0x00fd6ed0

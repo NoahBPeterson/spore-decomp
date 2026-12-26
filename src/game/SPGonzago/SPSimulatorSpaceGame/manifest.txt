@@ -54,3 +54,4 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?DestroyNPC_UFOs@cSPSimulatorSpaceGame_s0100_9df0@SP@@QAEXDDH@Z  01009470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?ChaseFromSolarToPlanet@cSPSimulatorSpaceGame_s0100_77e0@@QAEXXZ  01007bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?SimSpaceGame_Shutdown@@YIXPAUcSPSimulatorSpaceGame_s0100_9820@@@Z  01009820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01007430@@YIXPAX0@Z  01007430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

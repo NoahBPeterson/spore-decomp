@@ -824,6 +824,8 @@ struct __declspec(align(16)) hkVector4_s0111_7840
 {
 	float x, y, z, w;
 
+	__forceinline float& operator()(int i) { return (&x)[i]; }
+	__forceinline const float& operator()(int i) const { return (&x)[i]; }
 	__forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
 	__forceinline void setSub4(const hkVector4_s0111_7840& a, const hkVector4_s0111_7840& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
 	__forceinline void setNeg4(const hkVector4_s0111_7840& a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
@@ -848,6 +850,14 @@ struct __declspec(align(16)) hkVector4_s0111_7840
 		const float len2 = lengthSquared3();
 		const float inv = (len2 != kZero) ? DAT_01485720 / hkMath_sqrt(len2) : kZero;
 		mul4(inv);
+	}
+	__forceinline void normalize3IfNotZero()
+	{
+		const float len2 = lengthSquared3();
+		const float inv = (len2 != kZero) ? hkMath_sqrtInverse(len2) : kZero;
+		(*this)(0) *= inv;
+		(*this)(1) *= inv;
+		(*this)(2) *= inv;
 	}
 	// Plane through p with this (unit) normal: w = -n.p
 	__forceinline void setPlaneDistance(const hkVector4_s0111_7840& p) { w = -dot3(p); }
@@ -1487,6 +1497,33 @@ struct MoppCompiler_s0111_ffc0 {
 __forceinline void hkFun_0111faa0(int first, int a, int b, int c);
 // ---- items of slice s0111ffc0 end
 
+static __forceinline int hkPackedSimplex_AddVertexA(hkPackedSimplex* pSimplex, uint16_t* pWordValues, uint16_t v, int& offset)
+{
+    int i;
+    for (i = 0; i < (int)pSimplex->m_numVerticesA; ++i)
+        if (pWordValues[i] == v)
+            return i;
+    int n = (int)pSimplex->m_numVerticesA + (int)pSimplex->m_numVerticesB;
+    for (int j = n; j > i; --j)
+        pWordValues[j] = pWordValues[j - 1];
+    pWordValues[i] = v;
+    ++pSimplex->m_numVerticesA;
+    offset += 0x10;
+    return i;
+}
+
+static __forceinline int hkPackedSimplex_AddVertexB(hkPackedSimplex* pSimplex, uint16_t* pWordValues, uint16_t v)
+{
+    int i = (int)pSimplex->m_numVerticesA;
+    int n = i + (int)pSimplex->m_numVerticesB;
+    for (; i < n; ++i)
+        if (pWordValues[i] == v)
+            return i;
+    pWordValues[i] = v;
+    ++pSimplex->m_numVerticesB;
+    return i;
+}
+
 // @ 0x01111d90
 int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, void* a3, void* a4, const hkSimplexKey* pKey, hkGskInsertPoint* pPoint, Simplex5* pSimplex5, hkGskInterface* pInterface, int bReplace)
 {
@@ -1514,20 +1551,14 @@ int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, vo
         if (index == 0xffff)
         {
             // the manifold replaced the vertex instead: drop the last simplex row and shift
-            pSimplex->m_rows[0].m_tail = pSimplex->m_rows[3].m_tail;
-            uint8_t  count = (uint8_t)(pSimplex->m_numRows - 1);
+            pSimplex->m_rows[0] = pSimplex->m_rows[3];
+            uint8_t count = (uint8_t)(pSimplex->m_numRows - 1);
             pSimplex->m_numRows = count;
-            pSimplex->m_rows[0].m_head = pSimplex->m_rows[3].m_head;
-            uint8_t*  pBase = (uint8_t*)pSimplex + count * 8;
-            uint32_t* pDst = (uint32_t*)(pBase + 4);
-            uint32_t* pSrc = (uint32_t*)(pBase + 0xc);
+            uint32_t* pDst = (uint32_t*)&pSimplex->m_rows[pSimplex->m_numRows];
+            uint32_t* pSrc = (uint32_t*)&pSimplex->m_rows[pSimplex->m_numRows + 1];
             int n = ((int)pSimplex->m_numVerticesB + (int)pSimplex->m_numVerticesA - 1) >> 1;
             for (int i = 0; i <= n; ++i)
-            {
-                *pDst = *pSrc;
-                ++pDst;
-                ++pSrc;
-            }
+                *pDst++ = *pSrc++;
             pSimplex5->m_v[dropped].copyFrom(&pSimplex5->m_v[3]);
             return 6;
         }
@@ -1550,78 +1581,52 @@ int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, vo
         }
         pPoint->m_index = packed;
 
-        // make room in the middle of the packed-value words and append the old row 0
+        // make room after the rows for the old row 0 by shifting the packed-value words up
         int n = ((int)pSimplex->m_numVerticesB + (int)pSimplex->m_numVerticesA - 1) >> 1;
-        int slot = n + (int)pSimplex->m_numRows * 2;
-        uint32_t* pDst = (uint32_t*)((uint8_t*)pSimplex + slot * 4 + 4);
-        uint32_t* pSrc = (uint32_t*)((uint8_t*)pSimplex + slot * 4 + 0xc);
+        uint32_t* pDst = (uint32_t*)&pSimplex->m_rows[pSimplex->m_numRows + 1] + n;
+        uint32_t* pSrc = (uint32_t*)&pSimplex->m_rows[pSimplex->m_numRows] + n;
         for (int i = n; i >= 0; --i)
-        {
-            *pDst = *pSrc;
-            --pDst;
-            --pSrc;
-        }
+            *pDst-- = *pSrc--;
         pSimplex->m_rows[pSimplex->m_numRows] = pSimplex->m_rows[0];
         ++pSimplex->m_numRows;
     }
 
     // fill row 0 from the key
-    pSimplex->m_rows[0].m_id0 = (uint8_t)pKey->m_ids[0];
-    pSimplex->m_rows[0].m_id1 = (uint8_t)pKey->m_ids[1];
-    pSimplex->m_rows[0].m_value = packed;
-    pSimplex->m_rows[0].m_tail = 0;
+    hkPackedRow* pRow0 = &pSimplex->m_rows[0];
+    uint8_t id0 = (uint8_t)pKey->m_ids[0];
+    pRow0->m_id0 = id0;
+    uint8_t id1 = (uint8_t)pKey->m_ids[1];
+    pRow0->m_id1 = id1;
+    pRow0->m_value = packed;
+    pRow0->m_tail = 0;
 
     // record one packed byte per simplex vertex; the 16-bit values live right after the rows
     uint16_t* pWordValues = pSimplex->wordValues();
-    uint8_t* pValues = pSimplex->valueBytes();
     int offset = 0;
-    for (int a = 0; a < pKey->m_ids[0]; ++a)
+    if (pKey->m_ids[0] > 0)
     {
-        uint16_t v = pKey->m_values[a];
-        int i = 0;
-        for (; i < (int)pSimplex->m_numVerticesA; ++i)
-            if (pWordValues[i] == v)
-                break;
-
-        if (i == pSimplex->m_numVerticesA)
+        for (int a = 0; a < pKey->m_ids[0]; ++a)
         {
-            int n = (int)pSimplex->m_numVerticesA + (int)pSimplex->m_numVerticesB;
-            for (int j = n; j > i; --j)
-                pWordValues[j] = pWordValues[j - 1];
-            pWordValues[i] = v;
-            ++pSimplex->m_numVerticesA;
-            offset += 0x10;
+            uint16_t v = pKey->m_values[a];
+            int i = hkPackedSimplex_AddVertexA(pSimplex, pWordValues, v, offset);
+            pRow0->m_payload[a] = (uint8_t)(i << 4);
         }
-        pValues[a] = (uint8_t)(i << 4);
-    }
-    if (offset)
-    {
-        for (int r = 1; r < (int)pSimplex->m_numRows; ++r)
+        if (offset)
         {
-            hkPackedRow* pRow = &pSimplex->m_rows[r];
-            for (int i = (int)pRow->m_id0; i < (int)pRow->m_id0 + (int)pRow->m_id1; ++i)
+            hkPackedRow* pRow = &pSimplex->m_rows[1];
+            for (int r = 1; r < (int)pSimplex->m_numRows; ++r)
             {
-                uint8_t value = pRow->m_payload[i];
-                value = (uint8_t)(value + (uint8_t)offset);
-                pRow->m_payload[i] = value;
+                for (int i = (int)pRow->m_id0; i < (int)pRow->m_id0 + (int)pRow->m_id1; ++i)
+                    pRow->m_payload[i] = (uint8_t)(pRow->m_payload[i] + (uint8_t)offset);
+                ++pRow;
             }
         }
     }
     for (int b = 0; b < pKey->m_ids[1]; ++b)
     {
         uint16_t v = pKey->m_values[pKey->m_ids[0] + b];
-        int i = (int)pSimplex->m_numVerticesA;
-        int n = (int)pSimplex->m_numVerticesA + (int)pSimplex->m_numVerticesB;
-        for (; i < n; ++i)
-            if (pWordValues[i] == v)
-                break;
-
-        if (i == n)
-        {
-            pWordValues[i] = v;
-            ++pSimplex->m_numVerticesB;
-        }
-        pValues[pKey->m_ids[0] + b] = (uint8_t)(i << 4);
+        int i = hkPackedSimplex_AddVertexB(pSimplex, pWordValues, v);
+        pRow0->m_payload[pKey->m_ids[0] + b] = (uint8_t)(i << 4);
     }
     return result;
 }
@@ -4164,7 +4169,7 @@ void hkGeomConvexHullBuilder_s0111_7840::generateHullFromPlanarPoints(const hkVe
 void hkGeomConvexHullBuilder_s0111_7840::removeCollinearVertices(hkArray<hkVector4_s0111_7840>& verts, float tolerance)
 {
 	for (int i = 0; i < verts.getSize(); i++)
-		verts[i].w = 0.0f;
+		verts[i](3) = 0.0f;
 
 	for (int i = 0; i < verts.getSize(); i++)
 	{
@@ -4172,40 +4177,40 @@ void hkGeomConvexHullBuilder_s0111_7840::removeCollinearVertices(hkArray<hkVecto
 		{
 			for (int k = j + 1; k < verts.getSize(); k++)
 			{
-				if (verts[i].w == 1.0f || verts[j].w == 1.0f || verts[k].w == 1.0f)
+				if (verts[i](3) == 1.0f || verts[j](3) == 1.0f || verts[k](3) == 1.0f)
 					continue;
 
-				hkVector4_s0111_7840 a;  a.setSub4(verts[i], verts[j]);  a.normalize3();
+				hkVector4_s0111_7840 a;  a.setSub4(verts[i], verts[j]);  a.normalize3IfNotZero();
 				hkVector4_s0111_7840 na; na.setNeg4(a);
-				hkVector4_s0111_7840 b;  b.setSub4(verts[i], verts[k]);  b.normalize3();
+				hkVector4_s0111_7840 b;  b.setSub4(verts[i], verts[k]);  b.normalize3IfNotZero();
 				hkVector4_s0111_7840 nb; nb.setNeg4(b);
-				hkVector4_s0111_7840 c;  c.setSub4(verts[k], verts[j]);  c.normalize3();
+				hkVector4_s0111_7840 c;  c.setSub4(verts[k], verts[j]);  c.normalize3IfNotZero();
 				hkVector4_s0111_7840 nc; nc.setNeg4(c);
 
 				hkVector4_s0111_7840 cross1; cross1.setCross(a, b);
 				const float len1 = cross1.lengthSquared3();
 				const float dot1 = a.dot3(b);
-				if (len1 >= tolerance || dot1 >= 0.0f)
+				if (len1 < tolerance && dot1 < 0.0f)
+				{
+					verts[i](3) = 1.0f;
+				}
+				else
 				{
 					hkVector4_s0111_7840 cross2; cross2.setCross(c, nb);
 					const float len2 = cross2.lengthSquared3();
 					const float dot2 = c.dot3(nb);
-					if (len2 >= tolerance || dot2 >= 0.0f)
+					if (len2 < tolerance && dot2 < 0.0f)
+					{
+						verts[k](3) = 1.0f;
+					}
+					else
 					{
 						hkVector4_s0111_7840 cross3; cross3.setCross(na, nc);
 						const float len3 = cross3.lengthSquared3();
 						const float dot3 = nc.dot3(na);
 						if (len3 < tolerance && dot3 < 0.0f)
-							verts[j].w = 1.0f;
+							verts[j](3) = 1.0f;
 					}
-					else
-					{
-						verts[k].w = 1.0f;
-					}
-				}
-				else
-				{
-					verts[i].w = 1.0f;
 				}
 			}
 		}

@@ -27,6 +27,8 @@
 #include "SPEditors/EditorHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cSPPaletteItemUI.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 extern float const g_f1470f1c;
 extern "C" void* g_14426a0[];
@@ -2492,7 +2494,7 @@ void MsgListenerOwner_s00ec4650::FUN_00ec4650()
 }
 
 // @ 0x00ec46c0
-char FUN_00ec46c0(void* self)
+char __fastcall FUN_00ec46c0(void* self)
 {
     if (*(int*)((char*)self + 0x18) == 0 || *(int*)(*(int*)((char*)self + 0x18) + 8) == 0)
         return 0;
@@ -2527,7 +2529,7 @@ struct cSPUILayout_s00ec4750 {
     static void* FindWindowByID(void* self, unsigned int id, int a);
     static void Shutdown(void* self, int a);
 };
-void FUN_00ec4750(void* self)
+void __fastcall FUN_00ec4750(void* self)
 {
     if (*(int*)((char*)self + 0x1c) != 1 && *(int*)((char*)self + 0x1c) != 2)
         return;
@@ -5609,7 +5611,7 @@ void __fastcall FUN_00ecc550(void* self)
     propList->Release();
 }
 
-struct V2_ecbb10 { float x, y; };
+struct V2_ecbb10 { float x, y; __forceinline void Set(float a, float b) { x = a; y = b; } };
 struct Key_ecbb10 { unsigned m0, m1, m2; };
 struct Msg_ecbb10 {
     unsigned m00; unsigned m04; int mType;
@@ -5618,8 +5620,8 @@ struct Msg_ecbb10 {
     union { unsigned mSub; void* mObj; };
 };
 struct PLay_ecbb10 { unsigned m00, m04, m08, m0c, m10; void* m14; };
-struct PSrc_ecbb10 { unsigned m00, m04, m08; void* mKey0c; unsigned m10; void* mKey14; };
-struct CStr_ecbb10 { unsigned w[9]; __forceinline const unsigned short* GetText(); };
+struct PSrc_ecbb10 { unsigned m00, m04, m08; Key_ecbb10 mItemKey; __forceinline Key_ecbb10 GetItemKey() const { return mItemKey; } };
+struct CStr_ecbb10 { unsigned w[5]; __forceinline const unsigned short* GetText(); };
 struct TC_b474c0 { void* FUN_00b474c0(void* key); };
 struct UI_s00ef_ee60 { void f_eff600(int); };
 struct TC_5c6ca0 { __forceinline void FUN_005c6ca0(void*, void*, void*, void*); };
@@ -5814,14 +5816,14 @@ void PIUI_ecbb10::FUN_00ecc140(void* a1, void* a2, void* a3, void* a4)
     Key_ecbb10 key;
     key.m0 = 0xeb56d154; key.m1 = 0x0510a95b; key.m2 = 0x40464100;
     void* mem = (void*)operator new[](0x18, (const char*)kAllocNameUI, 0, 0, (const char*)0, 0);
-    void* lay = (mem != 0) ? FUN_00810000(mem) : 0;
+    cSPUILayout* lay = (mem != 0) ? new (mem) cSPUILayout() : 0;
     if (lay != this->m28) {
         void* old = this->m28;
         if (lay != 0) ((VCall0v_ecbb10)VTable_ecbb10(lay)[1])(lay);
         this->m28 = lay;
         if (old != 0) ((VCall0v_ecbb10)VTable_ecbb10(old)[2])(old);
     }
-    if (!((cSPUILayout*)this->m28)->Init((const EA::ResourceMan::Key &)key, 0, 0x5b598fa)) {
+    if (!(*(EA::AutoRefCount<cSPUILayout>*)&this->m28)->Init((const EA::ResourceMan::Key &)key, 0, 0x5b598fa)) {
         ((cSPUILayout*)this->m28)->Shutdown(1);
         void* l = this->m28;
         if (l != 0) {
@@ -5835,8 +5837,14 @@ void PIUI_ecbb10::FUN_00ecc140(void* a1, void* a2, void* a3, void* a4)
     if (w != 0) FUN_00806bf0(w);
     PSrc_ecbb10* src = (PSrc_ecbb10*)a1;
     void* props = 0;
-    void* pm = SP::PropertyManager();
-    if (((VQueryProp_ecbb10)VTable_ecbb10(pm)[11])(pm, src->mKey0c, src->mKey14, &props) && props != 0) {
+    Key_ecbb10 itemKey = src->GetItemKey();
+    SP::cIPropertyManager* pm = SP::PropertyManager();
+    if (props != 0) {
+        void* t = props;
+        props = 0;
+        ((VCall0v_ecbb10)VTable_ecbb10(t)[1])(t);
+    }
+    if (pm->GetPropertyList(itemKey.m0, itemKey.m2, (SP::cPropertyList**)&props) && props != 0) {
         this->mUseDefaults = 0;
         if (!FUN_006a1250(props, 0x306c86ef, &this->mKey30)) {
             FUN_006a1250(props, 0xec087521, &this->mKey30);
@@ -5846,36 +5854,34 @@ void PIUI_ecbb10::FUN_00ecc140(void* a1, void* a2, void* a3, void* a4)
         FUN_006a1250(props, 0x8cbd2d87, &this->mKey48);
         SP::GetPropertyAsUint32((const SP::cPropertyList *)props, 0x5882a049, &this->m54);
         if (this->mUseDefaults != 0) {
-            this->m6c = gHalf_1471064;
-            this->m58.x = gHalf_1471064;
-            this->m58.y = gHalf_1471064;
-        } else if (!FUN_006a10c0(props, 0x8670bfc3, &this->m58)) {
-            this->m6c = gHalf_1471064;
-            this->m58.x = gHalf_1471064;
-            this->m58.y = gHalf_1471064;
-        } else {
+            this->m6c = 0.5f;
+            this->m58.Set(0.5f, 0.5f);
+        } else if (FUN_006a10c0(props, 0x8670bfc3, &this->m58)) {
             float f;
-            if (!SP::GetFloatProperty((const SP::cPropertyList *)props, 0xeec97733, *(float*)&f))
-                this->m6c = gHalf_1471064;
-            else
+            if (SP::GetFloatProperty((const SP::cPropertyList *)props, 0xeec97733, *(float*)&f))
                 this->m6c = this->FUN_00ecb7a0(f);
+            else
+                this->m6c = 0.5f;
+        } else {
+            this->m6c = 0.5f;
+            this->m58.Set(0.5f, 0.5f);
         }
         FUN_006a10c0(props, 0xe28cb159, &this->m60);
         {
             float f;
-            if (!SP::GetFloatProperty((const SP::cPropertyList *)props, 0x72cb9221, *(float*)&f))
-                this->m70 = gHalf_1471064;
-            else
+            if (SP::GetFloatProperty((const SP::cPropertyList *)props, 0x72cb9221, *(float*)&f))
                 this->m70 = this->FUN_00ecb830(f);
+            else
+                this->m70 = 0.5f;
         }
-        this->m74 = gOne_1485720;
+        this->m74 = 1.0f;
         SP::GetFloatProperty((const SP::cPropertyList *)props, 0x871de6a1, *(float*)&this->m74);
         Key_ecbb10 tk;
         tk.m0 = 0; tk.m1 = 0; tk.m2 = 0;
         if (FUN_006a1250(props, 0x3068d95c, &tk)) {
             void* w2 = ((cSPUILayout*)this->m28)->FindWindowByID(0x73933b8, 1);
             if (w2 != 0) {
-                ((VTake1p_ecbb10)VTable_ecbb10(w2)[65])(w2, &this->mIWinProc);
+                ((EA::UTFWin::IWindow*)w2)->AddProc(static_cast<EA::UTFWin::IWinProc*>((SP::cSPPaletteItemUI*)this));
                 SetWindowIconFromResource((UIWindowInterface *)w2, (const EA::ResourceMan::Key *)&tk, 0);
                 CStr_ecbb10 cs;
                 FUN_006b5060(&cs);
@@ -5884,8 +5890,10 @@ void PIUI_ecbb10::FUN_00ecc140(void* a1, void* a2, void* a3, void* a4)
                 FUN_006b5240(&cs);
             }
         }
+    }
+    {
         unsigned tkey = this->mKey30.m0;
-        void* slot = ((TC_b474c0*)0x15abdd4)->FUN_00b474c0(&tkey);
+        void* slot = ((TC_b474c0*)g_15abdd4)->FUN_00b474c0(&tkey);
         *(void**)slot = this;
     }
     if (props != 0)
@@ -5990,12 +5998,14 @@ struct RefObj_s00ec5e80 {
 // The retail code calls the statically linked CRT memmove (same one VecCopy uses below).
 namespace crt_s00ec8d20 { extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n); }
 
-// eastl vector of RmKey (begin, end, capacity), this in ecx.
+// eastl vector of RmKey (begin, end, capacity + 8-byte allocator), this in ecx.
 struct KeyVec_s00ec5e80 {
     T12* begin;
     T12* end;
     T12* cap;
+    u32  mAllocator[2];
     __forceinline T12* erase(T12* first, T12* last);   // 0x0050f740
+    __forceinline bool empty() const { return begin == end; }
     void clear() { erase(begin, end); }
 };
 // eastl vector of 8-byte elements (begin, end, capacity).
@@ -6007,6 +6017,7 @@ struct BufVector_s00ec5e80 {
     BufElement_s00ec5e80* mpBegin;
     BufElement_s00ec5e80* mpEnd;
     BufElement_s00ec5e80* mpCapacity;
+    __forceinline bool empty() const { return mpBegin == mpEnd; }
     __forceinline BufElement_s00ec5e80* erase(BufElement_s00ec5e80* first, BufElement_s00ec5e80* last)
     {
         crt_s00ec8d20::memmove(first, last, (char*)mpEnd - (char*)last);
@@ -6033,7 +6044,6 @@ struct cTestScript {
         };
         KeyVec_s00ec5e80 mKeys;
     };
-    char    pad58[0x60 - 0x58];
     union {
         struct {
             void* mpBufBegin;   // +0x60
@@ -7751,6 +7761,7 @@ struct KeyVec {
     RmKey* begin;
     RmKey* end;
     RmKey* cap;
+    u32    mAllocator[2];
     void DoInsertValue(RmKey* pos, const RmKey* value); // 0x004e3e10
 };
 
@@ -7870,6 +7881,10 @@ u8 cTestScript::HandleMessage(int msg, void* args)
     return 0;
 }
 
+struct Vec12 { T12* erase(T12*, T12*); };
+namespace SP { struct cPollinator_s0060_f910 { void PostEatFeed(void*); }; }
+extern "C" void* Pollinator_0067cb30();
+
 // =======================================================================
 // 0x00ec5e80 - 965 bytes: the cTestScript state-machine driver
 // =======================================================================
@@ -7904,12 +7919,13 @@ struct StopwatchInl_s00ec5e80 {
     int                mnUnits;
     __forceinline void Restart()
     {
-        unsigned long long t;
-        if (mnUnits == 1)
-            t = __rdtsc();
-        else
-            QueryPerformanceCounter((uint64_t*)&t);
-        mnStartTime = t;
+        if (mnUnits == 1) {
+            mnStartTime = __rdtsc();
+        } else {
+            uint64_t t;
+            QueryPerformanceCounter(&t);
+            mnStartTime = t;
+        }
         mnTotalElapsed = 0;
     }
 };
@@ -7917,24 +7933,23 @@ struct StopwatchInl_s00ec5e80 {
 // @ 0x00ec5e80
 void cTestScript::Dispatch()
 {
-    for (;;) {
-        if (mState > 5) return;
+    while (mState <= 5) {
         int state = mState;
         if (state == 0) {
         } else if (state == 1) {
-            ((PropBaseA22*)mpAuth)->GetKeys(&mKeys, 2);
-            if (mKeys.begin != mKeys.end) {
+            ((PropBaseA22*)mpAuth)->FUN_00f2b4f0((KeyVec_s2b3d0*)&mKeys, 2);
+            if (!mKeys.empty()) {
                 M_00ec5b10();
                 return;
             }
         } else if (state == 2) {
-            ((PropBaseA22*)mpAuth)->GetBufs(&mBuf, 0x100);
-            if (mBuf.mpBegin != mBuf.mpEnd) {
-                ((Pollinator*)FUN_0067cb30())->PostEatFeed(&mBuf);
+            ((PropBaseA22*)mpAuth)->GetBufs((mig_0066f9f0::port_006707a0::IdVector*)&mBuf, 0x100u);
+            if (!mBuf.empty()) {
+                ((SP::cPollinator_s0060_f910*)Pollinator_0067cb30())->PostEatFeed(&mBuf);
                 return;
             }
         } else if (state == 3) {
-            if (mBuf.mpBegin != mBuf.mpEnd) {
+            if (!mBuf.empty()) {
                 M_00ec5c70();
                 return;
             }
@@ -7946,10 +7961,12 @@ void cTestScript::Dispatch()
             KeyVec found;
             found.begin = 0; found.end = 0; found.cap = 0;
             for (u32 n = 0; n < (u32)(mBuf.mpEnd - mBuf.mpBegin); n++) {
+                uint64_t id = ((const uint64_t*)mBuf.mpBegin)[n];
                 RmKey k;
                 k.mType = 0; k.mGroup = 0; k.mInstance = 0;
-                AssetDirectory* dir = (AssetDirectory*)((u32*)FUN_0067cb30())[0x58 / 4];
-                if (!dir->GetLocalKey(mBuf.mpBegin[n].mLow, mBuf.mpBegin[n].mHigh, &k)) {
+                const SP::Pollen::PollinatorAssetDirectory* dir =
+                    (const SP::Pollen::PollinatorAssetDirectory*)((u32*)Pollinator_0067cb30())[0x58 / 4];
+                if (!dir->GetLocalKey(id, (EA::ResourceMan::Key*)&k)) {
                     FUN_00ec4f70(1, 0);
                     if (found.begin && ((u32*)found.begin)[-1]) operator delete[](found.begin);
                     if (uniq.begin && ((u32*)uniq.begin)[-1]) operator delete[](uniq.begin);
@@ -7964,15 +7981,17 @@ void cTestScript::Dispatch()
                 }
             }
             if (found.begin != found.end) {
-                ((PropBaseA22*)mpAuth)->Resolve(&found, &uniq);
+                PropBaseA22* auth = (PropBaseA22*)mpAuth;
+                _ReadWriteBarrier();
+                auth->FUN_00f2c070((KeyVec_s2b3d0*)&found, (KeyVec_s2b3d0*)&uniq);
                 haveKeys = true;
             }
-            if (((PropBaseA22*)mpAuth)->Check(0, &uniq) || haveKeys) {
+            if (((PropBaseA22*)mpAuth)->FUN_00f2c330(false, (KeyVec_s2b3d0*)&uniq) || haveKeys) {
                 M_00ec46c0();
                 mKeys.clear();
-                ((PropBaseA22*)mpAuth)->GetKeys(&mKeys, 2);
+                ((PropBaseA22*)mpAuth)->FUN_00f2b4f0((KeyVec_s2b3d0*)&mKeys, 2);
                 FUN_004f6b70(uniq.begin, uniq.end);
-                uniq.erase((T12*)unique((EA::ResourceMan::Key *)uniq.begin, (EA::ResourceMan::Key *)uniq.end), uniq.end);
+                ((Vec12*)&uniq)->erase((T12*)unique((EA::ResourceMan::Key *)uniq.begin, (EA::ResourceMan::Key *)uniq.end), uniq.end);
             }
             if (mKeys.begin != mKeys.end) {
                 M_00ec4750();
@@ -7999,7 +8018,7 @@ void cTestScript::Dispatch()
         } else if (state == 5) {
             M_00ec5160();
         }
-        if (++mState > 5) return;
+        ++mState;
     }
 }
 
@@ -8853,11 +8872,9 @@ int DAT_015aba20 = 566396871;   // 0x015aba20
 #include "cSPVector3.h"
 
 namespace eastl { template <class T> struct fixed_vector_base { void clear(); }; }
-struct Vec12 { T12* erase(T12*, T12*); };
 struct TripleVector_004e19a0 { void F(); };
 namespace SP {
 struct cSPPaletteItemRollover_s005e_cf80 { cSPPaletteItemRollover_s005e_cf80(bool); bool Shutdown(); void ResetRollover(); };
-struct cPollinator_s0060_f910 { void PostEatFeed(void*); };
 struct cPollinator_s0061_08a0 { void PostGetAssetFeedEx(void*, void*); };
 class cAchievementsController { public: char AwardAchievement(unsigned int); void AutoTest(unsigned int, int); };
 struct cPlanetModel_s00b8_15a0__match { cSPVector3* DirectionToSurfacePosition(cSPVector3*, const cSPVector3*) const; };

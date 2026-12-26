@@ -1,4 +1,4 @@
 # 0x010537e0: c2's choices that make cl 15.00 build retail's bytes from SPToolStrategies.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-slot ?ActivateTool@cSPToolStrategy@@QAE_NPAUToolData@@@Z $T43012 -24
+slot ?ActivateTool@cSPToolStrategy@@QAE_NPAUToolData@@@Z $T43070 -24
 order ?ActivateTool@cSPToolStrategy@@QAE_NPAUToolData@@@Z 7 9 < 11 < 12 < 13 < 14 < 21

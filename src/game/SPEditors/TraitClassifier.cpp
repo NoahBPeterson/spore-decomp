@@ -303,13 +303,17 @@ struct TextureBlock {     // element with +0xd4 key count, +0xf8 key array
     uint32_t mKeys[1];
 };
 struct VSet {                            // eastl::vector_set<unsigned> (0x18 bytes)
-    uint32_t mb, me, mc, ma, mx, my;
-    VSet(const Alloc& = Alloc());        // @ 0x00540470
+    uint32_t* mb; uint32_t* me;
+    uint32_t mc, ma, mx, my;
+    VSet(const Alloc& a);                // @ 0x00540470
     VSet(const VSet& o);                 // @ 0x00564690
     ~VSet() { DoDestroyValues(); }
     void DoDestroyValues();              // @ 0x00553fb0
     struct InsRes { uint32_t* it; bool ok; InsRes() {} };
     InsRes insert(const uint32_t& v);    // @ 0x00554020
+};
+struct VSetDef : VSet {
+    VSetDef() : VSet(Alloc()) {}
 };
 struct cEditorPartCount {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
@@ -324,12 +328,10 @@ struct BlockEntry {                      // hashtable value_type: pair<BlockKey,
     BlockEntry(const BlockKey& k, const VSet& v) : first(k), second(v) {}
 };
 struct false_type {};
-struct BlockInsRes { uint32_t* node; uint32_t bucket; bool ok; BlockInsRes() {} };
+struct BlockInsRes { BlockEntry* node; uint32_t bucket; bool ok; BlockInsRes() : node(0), bucket(0), ok(false) {} };
 struct BlockHash {                       // eastl::hashtable<BlockKey, ...> at tag+8
     BlockInsRes DoInsertValue(const BlockEntry& v, false_type);   // @ 0x0056e320
-};
-struct BlockSet {                        // vector_set<uint>
-    uint32_t* mb; uint32_t* me;
+    BlockInsRes insert(const BlockEntry& v) { return DoInsertValue(v, false_type()); }
 };
 struct cRigBlockTag {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
@@ -340,8 +342,8 @@ struct cRigBlockTag {
     bool DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* fv);          // @ 0x0056bd30
 };
 struct TexHash {                         // eastl::vector_map<uint, vector_set<uint>> at tag+8
-    struct Entry { uint32_t first; VSet second; Entry(uint32_t k, const VSet& v) : first(k), second(v) {} };
-    struct R { uint32_t* it; bool ok; R() { it = 0; ok = false; } };
+    struct Entry { uint32_t first; VSet second; Entry(const uint32_t& k, const VSet& v) : first(k), second(v) {} };
+    struct R { Entry* it; bool ok; R() { it = 0; ok = false; } };
     R insert(const Entry& e);            // @ 0x0056e4d0
 };
 struct cTextureTag {
@@ -1647,50 +1649,44 @@ bool cRigBlockTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* f
     bool result = false;
     if (c) {
         result = true;
-        Block* first = c->mpBegin;
-        Block* it = first;
-        Block* last = c->mpEnd;
-        for (; it != last && result; it++) {
-            uint32_t* e = (uint32_t*)it;
-            BlockInsRes res;
-            res.node = 0;
-            res.bucket = 0;
-            res.ok = false;
-            {
-                VSet tmp;
-                BlockEntry ent(BlockKey(e[0], e[1]), tmp);
-                res = mTable.DoInsertValue(ent, false_type());
-            }
-            BlockSet* set = (BlockSet*)((char*)res.node + 8);
-            if (res.ok) {
+        Block* blocksBegin = c->mpBegin;
+        Block* blockIt = blocksBegin;
+        Block* blocksEnd = c->mpEnd;
+        for (; blockIt != blocksEnd && result; blockIt++) {
+            uint32_t* block = (uint32_t*)blockIt;
+            BlockInsRes r;
+            r = mTable.insert(BlockEntry(BlockKey(block[0], block[1]), VSetDef()));
+            VSet* set = &r.node->second;
+            if (r.ok) {
                 PListRefCall pl;
-                bool ok = SP::PropertyManager()->GetPropertyList(e[1], e[0], pl.AsBasePointer());
-                if (ok) {
+                bool hasProp = SP::PropertyManager()->GetPropertyList(block[1], block[0], pl.AsBasePointer());
+                if (hasProp) {
                     WStringInit s;
                     if (SP::GetPropertyAsString16(pl.get(), 0x4ebb27e, &s)) {
-                        VSet* vs = (VSet*)set;
-                        wchar_t* cur = s.mpBegin;
-                        wchar_t* tokEnd = cur;
-                        wchar_t* end = s.mpEnd;
+                        VSet* vs = &r.node->second;
+                        wchar_t* tokStart = s.mpBegin;
+                        wchar_t* tokEnd = tokStart;
+                        wchar_t* strEnd = s.mpEnd;
                         do {
-                            tokEnd = wfind(cur, end, '|');
+                            tokEnd = wfind(tokStart, strEnd, '|');
                             *tokEnd = 0;
-                            if (tokEnd != cur) {
-                                uint32_t h = EA::Hash::FNV1_String16(cur, 0x811c9dc5, 1);
+                            if (tokEnd != tokStart) {
+                                uint32_t h = EA::Hash::FNV1_String16(tokStart, 0x811c9dc5, 1);
                                 vs->insert(h);
-                                cur = tokEnd + 1;
+                                ScratchSlots<9>();
+                                tokStart = tokEnd + 1;
                             }
-                        } while (tokEnd != end && cur != end);
+                        } while (tokEnd != strEnd && tokStart != strEnd);
                     }
                 }
             }
             uint32_t* p = set->mb;
-            uint32_t* pe = set->me;
-            for (; p != pe; p++) {
+            uint32_t* pEnd = set->me;
+            for (; p != pEnd; p++) {
                 Key12 f;
                 f.id = 0x4ebfebd;
                 f.value = *p;
-                fv->add(f, (*weights)[it - first]);
+                fv->add(f, (*weights)[blockIt - blocksBegin]);
             }
         }
     }
@@ -1746,50 +1742,47 @@ bool cTextureTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* fv
     bool result = false;
     if (c) {
         result = true;
-        Block* first = c->mpBegin;
-        Block* it = first;
-        Block* last = c->mpEnd;
-        for (; it != last && result; it++) {
-            TextureBlock* blk = (TextureBlock*)it;
+        Block* blocksBegin = c->mpBegin;
+        Block* blockIt = blocksBegin;
+        Block* blocksEnd = c->mpEnd;
+        for (; blockIt != blocksEnd && result; blockIt++) {
+            TextureBlock* blk = (TextureBlock*)blockIt;
             uint32_t n = blk->mnKeys;
             for (uint32_t i = 0; i < n; i++) {
                 TexHash::R r;
-                {
-                    VSet tmp;
-                    uint32_t key = blk->mKeys[i];
-                    TexHash::Entry ent(key, tmp);
-                    r = mTable.insert(ent);
-                }
-                VSet* set = (VSet*)((char*)r.it + 4);
+                r = mTable.insert(TexHash::Entry(blk->mKeys[i], VSetDef()));
+                ScratchSlots<4>();
+                VSet* set = &r.it->second;
                 if (r.ok) {
                     PListRefCall pl;
-                    bool ok = SP::PropertyManager()->GetPropertyList(blk->mKeys[i], gTextureGroup, pl.AsBasePointer());
-                    if (ok) {
+                    bool hasProp = SP::PropertyManager()->GetPropertyList(blk->mKeys[i], gTextureGroup, pl.AsBasePointer());
+                    if (hasProp) {
                         WStringInit s;
                         if (SP::GetPropertyAsString16(pl.get(), 0x4ebb27e, &s)) {
-                            wchar_t* cur = s.mpBegin;
-                            wchar_t* tokEnd = cur;
-                            wchar_t* end = s.mpEnd;
+                            VSet* vs = &r.it->second;
+                            wchar_t* tokStart = s.mpBegin;
+                            wchar_t* tokEnd = tokStart;
+                            wchar_t* strEnd = s.mpEnd;
                             do {
-                                tokEnd = wfind(cur, end, '|');
+                                tokEnd = wfind(tokStart, strEnd, '|');
                                 *tokEnd = 0;
-                                if (tokEnd != cur) {
-                                    uint32_t h = EA::Hash::FNV1_String16(cur, 0x811c9dc5, 1);
-                                    set->insert(h);
-                                    cur = tokEnd + 1;
+                                if (tokEnd != tokStart) {
+                                    uint32_t h = EA::Hash::FNV1_String16(tokStart, 0x811c9dc5, 1);
+                                    vs->insert(h);
+                                    ScratchSlots<9>();
+                                    tokStart = tokEnd + 1;
                                 }
-                            } while (tokEnd != end && cur != end);
+                            } while (tokEnd != strEnd && tokStart != strEnd);
                         }
                     }
                 }
-                BlockSet* bs = (BlockSet*)set;
-                uint32_t* p = bs->mb;
-                uint32_t* pe = bs->me;
-                for (; p != pe; p++) {
+                uint32_t* p = set->mb;
+                uint32_t* pEnd = set->me;
+                for (; p != pEnd; p++) {
                     Key12 f;
                     f.id = 0x5833344;
                     f.value = *p;
-                    fv->add(f, (*weights)[it - first]);
+                    fv->add(f, (*weights)[blockIt - blocksBegin]);
                 }
             }
         }

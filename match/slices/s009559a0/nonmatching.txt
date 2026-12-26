@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-009559a0  972  Draw2D::DrawTextGlyphs(GlyphDisplayEntry const*, unsigned, TextStyle const*): complete (clip+floor, glyph-info vector resize, glyph span push, 4-vertex quad per entry, EndPart count*4); regalloc/loop-shape differ; difftest FAIL (5/36 valid, 1 dword differs in the harness memory pool on 5 inputs - residual divergence, coverage 87.5%)
 00955e20  1060  Draw2D::DrawTextGlyphs(unsigned short const*, GlyphLayoutInfo const*, unsigned): complete (per-run font grouping, span + glyph infos, 4-vertex quad per glyph, EndPart run*4, loop); regalloc/loop-shape differ; difftest FAIL (3/213 valid, 1 dword differs in the harness memory pool - residual divergence, coverage 79.2%)

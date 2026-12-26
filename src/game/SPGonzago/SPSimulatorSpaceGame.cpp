@@ -18,6 +18,7 @@
 #include <math.h>
 #include "SP/cSpatialObject.h"
 #include <string.h>
+#include <new>
 #include "SP/cSPMission.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cEmpire.h"
@@ -4407,124 +4408,102 @@ void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* pParams)
   }
 }
 
+struct cRefObjSlot1 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct cRefObjSlot2 {
+    virtual void v0();
+    virtual int AddRef();
+    virtual int Release();
+};
+struct cRefObjSlot3 {
+    virtual void v0();
+    virtual void v1();
+    virtual int AddRef();
+    virtual int Release();
+};
+namespace SP {
+struct cSimulatorUniverse_s0101_46c0 : cRefObjSlot2 { void FUN_01015130(); };     // 0x01015130
+struct cSPUISpace_s0107_0ba0 : cRefObjSlot1 {
+    cSPUISpace_s0107_0ba0();                                                      // 0x01070ba0
+    void Shutdown();                                                              // 0x01071570
+};
+}
+struct cSPUISpaceTrading : cRefObjSlot1 {
+    void Fn10762D0();                                                             // 0x010762d0
+    cSPUISpaceTrading* Fn10762E0();                                               // 0x010762e0
+};
+extern "C" u32 g_14952a0[0x2f];                                                   // 0x014952a0
+extern "C" void* g_16dcd54;                                                       // 0x016dcd54
+
 // @ 0x01007430
 void __fastcall FUN_01007430(void* self, void* /*edx*/)
 {
-  char* p = (char*)self;
   cSPSimulatorSpaceGame* game = (cSPSimulatorSpaceGame*)self;
 
   void* tick = SP::SimTicker();
   (*(void(__thiscall**)(void*, void*))(*(void***)tick + 0x50 / 4))(tick, self);
   FUN_00b6a530();
 
-  char* handler = (p != 0) ? p + 0x10 : 0;
-  char* srv = (char*)EA::Messaging::GetServer();
+  void* handler = (game != 0) ? (void*)&game->mpVtable10 : 0;
+  void* srv = EA::Messaging::GetServer();
   game->mpMsgHandler58 = srv;
-  *(char**)(p + 0x5c) = handler;
-  *(u32*)(p + 0x60) = 0x014952a0;
-  *(u32*)(p + 0x64) = 0x2f;
-  *(u32*)(p + 0x68) = 0;
+  game->mpMsgArg5c = handler;
+  game->mpMsgArg60 = g_14952a0;
+  game->mpMsgArg64 = (void*)0x2f;
+  game->mpMsgArg68 = 0;
   if (srv != 0 && handler != 0) {
-    for (u32 off = 0; off < 0xbc; off += 4) {
-      u32 v = *(u32*)(0x014952a0 + off);
-      (*(void(__thiscall**)(void*, char*, u32))(*(void***)srv + 0x24 / 4))(srv, handler, v);
+    for (u32 i = 0; i < 0x2f; ++i) {
+      (*(void(__thiscall**)(void*, void*, u32))(*(void***)srv + 0x24 / 4))(srv, handler, g_14952a0[i]);
     }
   }
 
   if (game->mpEditorResult != 0) {
-    ((void (__cdecl*)(void*))&FUN_00ff5b50)(game->mpEditorResult);
+    ((void (__thiscall*)(void*))&FUN_00ff5b50)(game->mpEditorResult);
   }
 
-  char* uf = (char*)FUN_00ffbe50();
-  void* oldU = game->mpSubB4;
-  if (uf != oldU) {
-    if (uf != 0) (*(void(__thiscall**)(void*))(*(void***)uf + 1))(uf);
-    game->mpSubB4 = uf;
-    if (oldU != 0) (*(void(__thiscall**)(void*))(*(void***)oldU + 2))(oldU);
-  }
+  *(EA::AutoRefCount<cRefObjSlot2>*)&game->mpSubB4 = (cRefObjSlot2*)FUN_00ffbe50();
   ((cSPSimPlanetHighLOD*)game->mpSubB4)->Init();
 
-  char* mm = (char*)SP::GetMissionManager();
-  void* oldM = game->mpSubB8;
-  if (mm != oldM) {
-    if (mm != 0) (*(void(__thiscall**)(void*))(*(void***)mm + 1))(mm);
-    game->mpSubB8 = mm;
-    if (oldM != 0) (*(void(__thiscall**)(void*))(*(void***)oldM + 2))(oldM);
-  }
+  *(EA::AutoRefCount<cRefObjSlot2>*)&game->mpSubB8 = (cRefObjSlot2*)SP::GetMissionManager();
   ((cSPMissionManager_s00fe_d430*)game->mpSubB8)->PostLoad();
 
-  {
-    char* g = *(char**)0x016dcd54;
-    void* oldG = game->mpSubBC;
-    if (g != oldG) {
-      if (g != 0) (*(void(__thiscall**)(void*))(*(void***)g + 1))(g);
-      game->mpSubBC = g;
-      if (oldG != 0) (*(void(__thiscall**)(void*))(*(void***)oldG + 2))(oldG);
-    }
-    ((MissionMgr*)game->mpSubBC)->NotifyTicker();
-  }
-  {
-    char* g = *(char**)0x016dc798;
-    void* oldG = game->mpSubC0;
-    if (g != oldG) {
-      if (g != 0) (*(void(__thiscall**)(void*))(*(void***)g + 1))(g);
-      game->mpSubC0 = g;
-      if (oldG != 0) (*(void(__thiscall**)(void*))(*(void***)oldG + 2))(oldG);
-    }
-    ((MissionMgr*)game->mpSubC0)->NotifyTicker();
+  *(EA::AutoRefCount<cRefObjSlot2>*)&game->mpSubBC = (cRefObjSlot2*)g_16dcd54;
+  ((MissionMgr*)game->mpSubBC)->NotifyTicker();
+
+  *(EA::AutoRefCount<cRefObjSlot2>*)&game->mpSubC0 = (cRefObjSlot2*)g_16dc798;
+  ((MissionMgr*)game->mpSubC0)->NotifyTicker();
+
+  if (game->mpInv_40 != 0) {
+    (*(void(__thiscall**)(void*))(*(void***)game->mpInv_40 + 0x40 / 4))(game->mpInv_40);
   }
 
-  if (*(void**)(p + 0x40) != 0) {
-    (*(void(__thiscall**)(void*))(*(void***)*(void**)(p + 0x40) + 0x40 / 4))(*(void**)(p + 0x40));
-  }
-
-  u32 wstr[3];
-  wstr[0] = 0; wstr[1] = 0; wstr[2] = 0;
-  ((cWString*)wstr)->RangeInitialize((const wchar_t*)0x014772a0);
-  char* nb5 = (char*)::operator new[](0x2fc, "Simulator/cCommunityEditor", 0, 0, 0, 0);
-  char* ce = nb5 ? (char*)FUN_00d0d200(nb5) : 0;
-  void* oldC = game->mpObj20;
-  if (ce != oldC) {
-    if (ce != 0) (*(void(__thiscall**)(void*))(*(void***)ce + 2))(ce);
-    game->mpObj20 = ce;
-    if (oldC != 0) (*(void(__thiscall**)(void*))(*(void***)oldC + 3))(oldC);
-  }
-  ((cCommunityEditor_s00d0_a160*)game->mpObj20)->Init((const unsigned int*)wstr, 0x54e13add, 0, 1);
+  cWString wstr;
+  wstr.mpBegin = 0;
+  wstr.mpEnd = 0;
+  wstr.mpCapacity = 0;
+  wstr.RangeInitialize(L"CityEditorUI");
+  void* nb5 = ::operator new[](0x2fc, "Simulator/cCommunityEditor", 0, 0, 0, 0);
+  *(EA::AutoRefCount<cRefObjSlot3>*)&game->mpObj20 = nb5 ? (cRefObjSlot3*)((void* (__thiscall*)(void*))&FUN_00d0d200)(nb5) : 0;
+  ((cCommunityEditor_s00d0_a160*)game->mpObj20)->Init((const unsigned int*)&wstr, 0x54e13add, 0, 1);
 
   if (game->mpObj44 == 0) {
-    char* nb9 = (char*)EA::Allocator::ZoneObject::operator new(0xc, 0, 0, 0, 0, 0);
-    char* b9 = nb9 ? (char*)FUN_00998820(nb9) : 0;
-    void* old9 = game->mpObj44;
-    if (b9 != old9) {
-      if (b9 != 0) (*(void(__thiscall**)(void*))(*(void***)b9 + 1))(b9);
-      game->mpObj44 = b9;
-      if (old9 != 0) (*(void(__thiscall**)(void*))(*(void***)old9 + 2))(old9);
-    }
+    void* nb9 = EA::Allocator::ZoneObject::operator new(0xc, "Simulator", 0, 0, 0, 0);
+    *(EA::AutoRefCount<cRefObjSlot2>*)&game->mpObj44 = nb9 ? (cRefObjSlot2*)FUN_00998820(nb9) : 0;
     void* rm = SP::ResourceManager();
     (*(void(__thiscall**)(void*, int, void*, int))(*(void***)rm + 0x44 / 4))(rm, 1, game->mpObj44, 0);
   }
-  if (*(void**)(p + 0x14) == 0) {
-    char* nb7 = (char*)::operator new[](0x6ac, "Simulator", 0, 0, 0, 0);
-    char* us = nb7 ? (char*)FUN_01070ba0(nb7) : 0;
-    char* oldS = *(char**)(p + 0x14);
-    if (us != oldS) {
-      if (us != 0) (*(void(__thiscall**)(void*))(*(void***)us + 0))(us);
-      *(char**)(p + 0x14) = us;
-      if (oldS != 0) (*(void(__thiscall**)(void*))(*(void***)oldS + 1))(oldS);
-    }
-    FUN_01073700(*(void**)(p + 0x14));
+  if (game->mpSpaceUI == 0) {
+    void* nb7 = ::operator new[](0x6ac, "Simulator", 0, 0, 0, 0);
+    *(EA::AutoRefCount<SP::cSPUISpace_s0107_0ba0>*)&game->mpSpaceUI = nb7 ? new (nb7) SP::cSPUISpace_s0107_0ba0() : 0;
+    game->mpSpaceUI->Init();
   }
   ((cUIMissionCardPanel_s00e1_7c10*)SP::Timeline())->RefreshFromMissionList();
 
   if (game->mpObj18 == 0) {
-    char* nb8 = (char*)::operator new[](0x128, "Simulator", 0, 0, 0, 0);
-    char* o8 = nb8 ? (char*)FUN_010762e0(nb8) : 0;
-    void* old8 = game->mpObj18;
-    if (o8 != old8) {
-      if (o8 != 0) (*(void(__thiscall**)(void*))(*(void***)o8 + 0))(o8);
-      game->mpObj18 = o8;
-      if (old8 != 0) (*(void(__thiscall**)(void*))(*(void***)old8 + 1))(old8);
-    }
+    void* nb8 = ::operator new[](0x128, "Simulator", 0, 0, 0, 0);
+    *(EA::AutoRefCount<cSPUISpaceTrading>*)&game->mpObj18 = nb8 ? ((cSPUISpaceTrading*)nb8)->Fn10762E0() : 0;
     ((::cTrading*)game->mpObj18)->F1075490();
   }
 
@@ -4536,6 +4515,9 @@ void __fastcall FUN_01007430(void* self, void* /*edx*/)
   ((void (__thiscall*)(void*, int, int))&FUN_01005d80)(self, 0, 0);
   ((void (__thiscall*)(void*))&SP_cSPSimulatorSpaceGame_ConfigUpdated)(self);
   FUN_0102b620();
+  if ((wstr.mpCapacity - wstr.mpBegin) > 1 && wstr.mpBegin) {
+    ::operator delete[](wstr.mpBegin);
+  }
 }
 
 // @ 0x010077e0
@@ -5727,26 +5709,6 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::DestroyNPC_UFOs(char bParam2, char bP
 }
 
 // ---- stand-ins and helpers moved from slice s01009820 (Shutdown) ----
-struct cRefObjSlot1 {
-    virtual int AddRef();
-    virtual int Release();
-};
-struct cRefObjSlot2 {
-    virtual void v0();
-    virtual int AddRef();
-    virtual int Release();
-};
-struct cRefObjSlot3 {
-    virtual void v0();
-    virtual void v1();
-    virtual int AddRef();
-    virtual int Release();
-};
-namespace SP {
-struct cSimulatorUniverse_s0101_46c0 : cRefObjSlot2 { void FUN_01015130(); };     // 0x01015130
-struct cSPUISpace_s0107_0ba0 : cRefObjSlot1 { void Shutdown(); };                 // 0x01071570
-}
-struct cSPUISpaceTrading : cRefObjSlot1 { void Fn10762D0(); };                    // 0x010762d0
 struct cSPMissionManager_s00fe_f140 : cRefObjSlot2 { __forceinline void ShutdownForGame() { ((void (__fastcall*)(void*))&FUN_00fef5d0)(this); } };   // 0x00fef5d0
 struct cSPSimulatorWalkAround : cRefObjSlot2 {
     void ShutdownForGame();                    // 0x010168c0

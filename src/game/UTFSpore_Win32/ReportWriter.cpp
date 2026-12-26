@@ -115,6 +115,8 @@ extern "C" __declspec(dllimport) BOOL __stdcall VerQueryValueA(const void*, LPCS
 // ---- items of slice s0091f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned long __cdecl __readfsdword(unsigned long);
 #pragma intrinsic(__readfsdword)
+extern "C" void __cdecl _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct MODULEINFO {
     void*    lpBaseOfDll;   // +0
     uint32_t SizeOfImage;   // +4
@@ -706,30 +708,49 @@ bool EA::Debug::ReportWriter::WriteCallStack(void const * ctx)
 namespace {
     // Address range of the current thread's stack, read from the thread information block.
     struct StackRange {
-        unsigned mLimit;   // lowest address
-        unsigned mBase;    // one past the highest address
+        const uint8_t* mLimit;   // lowest address
+        const uint8_t* mBase;    // one past the highest address
     };
-    // volatile: retail keeps the default stores that the reads then overwrite
+    inline const uint8_t* AddrToPtr(unsigned addr)
+    {
+        return reinterpret_cast<const uint8_t*>(addr);
+    }
+    inline unsigned PtrToAddr(const uint8_t* p)
+    {
+        return reinterpret_cast<unsigned>(p);
+    }
+    inline const uint8_t* LoadVolatilePtr(const uint8_t* const volatile& p)
+    {
+        return p;
+    }
+    // volatile + barriers: retail keeps the default stores and pins prologue/store order
     inline void ReadStackRange(volatile StackRange* pRange)
     {
+        _ReadWriteBarrier();
         pRange->mLimit = 0;
-        pRange->mBase = 0xffffffff;
-        pRange->mBase = __readfsdword(4);
-        pRange->mLimit = __readfsdword(8);
+        pRange->mBase = AddrToPtr(0xffffffff);
+        const uint8_t* base = AddrToPtr(__readfsdword(4));
+        pRange->mBase = base;
+        const uint8_t* limit = AddrToPtr(__readfsdword(8));
+        if (base) { pRange->mLimit = limit; } else { pRange->mLimit = limit; }
+        _ReadWriteBarrier();
     }
-    inline const unsigned& Max(const unsigned& a, const unsigned& b) { return (a < b) ? b : a; }
-    inline const unsigned& Min(const unsigned& a, const unsigned& b) { return (b < a) ? b : a; }
+    template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
+    template <class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 }
 
 bool EA::Debug::ReportWriter::WriteStackMemoryView(unsigned char const * lo, unsigned int len)
 {
     StackRange stack;
     ReadStackRange(&stack);
-    unsigned lo_v = (unsigned)lo;
-    unsigned start = Max(stack.mLimit, lo_v - len) & 0xfffffff0;
-    unsigned end = (Min(stack.mBase, lo_v + len) + 0xf) & 0xfffffff0;
-    if (lo_v >= stack.mLimit && lo_v < stack.mBase && start < end) {
-        WriteMemoryView((uint8_t*)start, (end - start), (uint8_t*)lo_v, 0);
+    const uint8_t* sp = LoadVolatilePtr(lo);
+    lo = sp - len;
+    unsigned start = PtrToAddr(Max(stack.mLimit, lo)) & 0xfffffff0;
+    lo = sp + len;
+    unsigned end = (PtrToAddr(Min(stack.mBase, lo)) + 0xf) & 0xfffffff0;
+    if (start) { _ReadWriteBarrier(); } else { _ReadWriteBarrier(); }
+    if (sp >= stack.mLimit && sp < stack.mBase && start < end) {
+        WriteMemoryView(AddrToPtr(start), (end - start), sp, 0);
         return true;
     }
     WriteText("Stack pointer appears to point to invalid memory.\r\n", 0);

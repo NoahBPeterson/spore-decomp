@@ -2867,7 +2867,7 @@ extern "C" float FUN_00e52b70(void);                                // 0x00e52b7
 extern "C" void  FUN_00e51650(void);                                // 0x00e51650 emit
 void  FUN_00e53460(int state);                                           // 0x00e53460 mission
 struct cCell_00e62340; namespace SP { void  sUIShowHealth(cCell_00e62340* cell, int v); }                   // 0x00e62340
-namespace SP { void  sPoisonNova_Start(float dt); }                            // 0x00e77d50
+namespace SP { void  sPoisonNova_Start(void* cell, float dt); }                // 0x00e77d50
 extern "C" int   FUN_00e5fa80(void* self, float* out);              // 0x00e5fa80 collect
 namespace SP { void  GridPopulate(void* a, void* b); }                    // 0x00e7c6c0
 extern "C" char  FUN_00e509d0(int a, void* b);                      // 0x00e509d0 mode
@@ -11131,7 +11131,7 @@ static __declspec(noinline) void FUN_00e7d070(int handle, int kind, float arg)
         if (definition->eat.bomb)
             FUN_00e671c0(cell);
         if (definition->eat.poisonNova)
-            SP::sPoisonNova_Start(arg);
+            SP::sPoisonNova_Start(cell, arg);
     }
     int* hp = (int*)(cell + 0x244);
     if (*hp < 6) {

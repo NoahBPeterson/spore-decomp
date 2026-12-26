@@ -154,3 +154,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0cModelEntry@@QAE@PAX@Z  00746e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0ModelBase@@QAE@PAX@Z  00745f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetEffectEnabled@cModelWorld_s0074_4ad0@@QAEXPAUModel_s0074_4ad0@@DDH@Z  00744d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ModelIsResidentInMemory@cModelWorld@SP@@QAE_NPAVcPropertyList@2@@Z  0074c670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

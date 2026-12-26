@@ -144,7 +144,7 @@ struct V4 {  // defined in SPGonzago/SPCreatureBase.cpp
     void push_back(void**);  // 0x00c072f0
 };
 void operator delete[](void*);  // 0x00f47380
-unsigned int FUN_00b52230(void*, void*);  // 0x00b52230
+bool FUN_00b52230(void*, void*);  // 0x00b52230
 void FUN_010c25a0(void*);  // 0x010c25a0
 void FUN_00b523e0(void*, void*);  // 0x00b523e0
 void FUN_00b4f7f0();  // 0x00b4f7f0
@@ -702,7 +702,7 @@ int* __cdecl FUN_00b51e30(int*, unsigned);
 extern "C" void __cdecl FUN_00b51e80(unsigned, float) throw(...);
 void __cdecl FUN_00b51040(void*, float);
 int  __cdecl FUN_00b521f0(void*);
-unsigned __cdecl FUN_00b52230(void*, void*);
+bool __cdecl FUN_00b52230(void*, void*);
 void __cdecl FUN_00b523e0(void*, void*);
 char __cdecl IsValidDirection_s005ab7a0(void*);
 void __cdecl FUN_00b4dfe0(char* self, char* obj, float* pos);
@@ -3251,57 +3251,55 @@ int __cdecl FUN_00b521f0(void* a)
     return 0;
 }
 
-// @ 0x00b52230
-unsigned __cdecl FUN_00b52230(void* a1, void* a2)
-{
-    int* esi = (int*)a1;
-    int* edi = (int*)a2;
+namespace sp7a0 { struct Vec_s005ab7a0; }
+int IsValidDirection(const sp7a0::Vec_s005ab7a0& v);  // 0x0059ab70
 
-    if (edi == 0) {
-        int it[2];
-        void* key = a1;
-        ((cCreaturePart*)0x16801a8)->FUN_00645ed0(it, &key);
-        int base = *(int*)0x16801ac;
-        int count = *(int*)0x16801b0;
-        if (it[0] == *(int*)(base + count * 4))
-            return 0;
-        edi = *(int**)(it[0] + 4);
-        if (edi == 0)
-            return 0;
+// @ 0x00b52230
+bool __cdecl FUN_00b52230(void* a1, void* a2)
+{
+    SP::cSpatialObject* obj = (SP::cSpatialObject*)a1;
+    char* body = (char*)a2;
+
+    if (body == 0) {
+        EIt it = HT_16801a8.find((uint)a1);
+        if (it.node != HT_16801a8.buckets[HT_16801a8.bucketCount])
+            body = *(char**)((char*)it.node + 4);
+        if (body == 0)
+            return false;
     }
 
-    if (esi != 0) {
-        int ebx = ((VB8*)esi)->fB8(0x116dd1b);
-        if (ebx != 0 && *(char*)((char*)edi + 0x9a) == 0) {
-            int p58 = *(int*)((char*)edi + 0x58);
+    if (obj != 0) {
+        cCreaturePart* part = (cCreaturePart*)obj->AsInterface((EA::COM::InterfaceId)0x116dd1b);
+        if (part != 0 && *(char*)(body + 0x9a) == 0) {
+            const float* vel = (const float*)(*(char**)(body + 0x58) + 0xd0);
             float v[3];
-            v[0] = *(float*)(p58 + 0xd0);
-            v[1] = *(float*)(p58 + 0xd4);
-            v[2] = *(float*)(p58 + 0xd8);
-            void* src = IsValidDirection_s005ab7a0(v) ? (void*)v : (void*)0x167ecf4;
-            ((cCreaturePart*)(size_t)ebx)->SetStimulusTarget(*(const V3_*)src);
+            v[0] = vel[0];
+            v[1] = vel[1];
+            v[2] = vel[2];
+            const void* src = (unsigned char)IsValidDirection(*(const sp7a0::Vec_s005ab7a0*)v) ? (const void*)v : (const void*)&kZeroVec;
+            part->SetStimulusTarget(*(const V3_*)src);
         }
     }
 
-    float q[4];
+    Quaternion q;
     {
-        int p58 = *(int*)((char*)edi + 0x58);
-        q[0] = *(float*)(p58 + 0x80);
-        q[1] = *(float*)(p58 + 0x84);
-        q[2] = *(float*)(p58 + 0x88);
-        q[3] = *(float*)(p58 + 0x8c);
+        const float* rot = (const float*)(*(char**)(body + 0x58) + 0x80);
+        q.x = rot[0];
+        q.y = rot[1];
+        q.z = rot[2];
+        q.w = rot[3];
     }
-    float* s = ((V30*)esi)->f30();
-    if (!(q[0] == s[0] && q[1] == s[1] && q[2] == s[2] && q[3] == s[3]))
-        ((V3C*)esi)->f3c(q);
+    const cSPQuaternion& curOrient = obj->GetOrientation();
+    if (!(q.x == curOrient.x && q.y == curOrient.y && q.z == curOrient.z && q.w == curOrient.w))
+        obj->SetOrientation(*(const cSPQuaternion*)&q);
 
-    float q3[3];
-    FUN_00b4dfe0((char*)esi, (char*)edi, q3);
-    float* t = ((V10*)esi)->f2c();
-    if (!(t[0] == q3[0] && t[1] == q3[1] && t[2] == q3[2]))
-        ((V38*)esi)->f38(q3);
+    cSPVector3 pos;
+    FUN_00b4dfe0((char*)obj, body, &pos.x);
+    const cSPVector3& curPos = obj->GetPosition();
+    if (!(curPos.x == pos.x && curPos.y == pos.y && curPos.z == pos.z))
+        obj->SetPosition(pos);
 
-    return *(u8_s00b5_1b00*)((char*)esi + 0x74);
+    return *(bool*)((char*)obj + 0x74);
 }
 
 // @ 0x00b523e0

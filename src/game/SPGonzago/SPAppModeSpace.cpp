@@ -725,7 +725,7 @@ void* FUN_006985b0(void* a, void* b);                          // 0x006985b0
 void* FUN_0069b440(void* a, void* b, void* c);                 // 0x0069b440
 // callees of the forwarders below, as src/game defines them
 #include "SP/cFlagObject.h"
-struct V_00b93c60 { V_00b93c60* init(unsigned int, int); };                        // 0x00b93c60
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int, int); };    // 0x00b93c60
 class cStarManager_s00ba_8830 { public: int GetEmpireByID(unsigned int); };        // 0x00ba9370
 namespace ba5650 { struct cEmpire; void* FUN_00ba5650(int*, int); void* FUN_00ba5bc0(cEmpire*, int); }  // 0x00ba5650
 #include "SP/MissionMgr.h"
@@ -6789,29 +6789,47 @@ struct ResKeyVec_fe0160 {
         }
     }
 };
-struct cGameDataVecPad_fe0160 { uint32_t pad00; };
-struct cGameDataVecBase_fe0160 {            // sub-object at +0x04
-    uint32_t* mpBegin;                      // +0x04
-    uint32_t* mpEnd;                        // +0x08
-    uint32_t  pad0c;
-    uint32_t  mExtra;                       // +0x10
+PlanetRefIterator __cdecl FUN_00829110(PlanetRefIterator first, PlanetRefIterator last, PlanetRefIterator dest, CopyTag tag);  // 0x00829110
+struct GameDataRefVecBase_fe0160 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCap;
+    uint32_t  mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    GameDataRefVecBase_fe0160(int n, const uint32_t* alloc) {
+        ((V_00b93c60*)this)->init(n, (int)alloc);
+    }
 };
-struct cGameDataVec_fe0160 : cGameDataVecPad_fe0160, cGameDataVecBase_fe0160 {};
-struct cPlanet_fe0160 {                     // active planet (FUN_01021260)
+struct GameDataRefVec_fe0160 : public GameDataRefVecBase_fe0160 {
+    GameDataRefVec_fe0160(const GameDataRefVec_fe0160& other)
+        : GameDataRefVecBase_fe0160(other.size(), &other.mAllocator[0])
+    {
+        const PlanetRefIterator last = FUN_00829110(PlanetRefIterator(other.mpBegin), PlanetRefIterator(other.mpEnd), PlanetRefIterator(mpBegin), CopyTag());
+        mpEnd = last.mpCurrent;
+    }
+    ~GameDataRefVec_fe0160() {
+        uint32_t* const last = mpEnd;
+        for (uint32_t* it = mpBegin; it < last; ++it) {
+            if (*it)
+                ((IRefCounted*)*it)->Release();
+        }
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            ::operator delete[](mpBegin);
+    }
+};
+struct cGameDataVec_fe0160 {
+    uint32_t pad00;
+    GameDataRefVec_fe0160 mVec;
+};
+struct cPlanet_fe0160 {                     // active planet (GetActivePlanet)
     uint32_t pad00[0x13c / 4];
-    void*    mp13c;                         // +0x13c empire/civ record
+    void*    mp13c;                         // +0x13c planet record
+    void*    GetRecord() const { return mp13c; }
 };
-struct V_bc_fe0160 : B46 { virtual void VCall() = 0; };                      // +0xbc
-struct V_c0_fe0160 : B47 { virtual void VCall() = 0; };                      // +0xc0
+struct V_bc_fe0160 : B46 { virtual void VCall() = 0; };                      // +0xbc AddRef
+struct V_c0_fe0160 : B47 { virtual void VCall() = 0; };                      // +0xc0 Release
 struct cSelf_fe0160 {
-    void* FUN_00b25fb0() { return ((SP::cGameNounManager*)this)->GetPlayerCivilization(); }                   // 0x00b25fb0  GetPlayerCivilization
-    void FUN_00c316c0(void* a) { ((cEmpire*)this)->SetHomePlanet((struct cRewardTierOwner*)a); }  // 0x00c316c0
-    void  FUN_00c70de0(int a) { ((S_00c70de0*)this)->m((void*)a); }              // 0x00c70de0
-    int FUN_004df400() { return (int)((S_004df400*)this)->f(); }                   // 0x004df400
-    void* FUN_004df420() { return ((SP::cSPEditorSpeciesManager_s004d_f2d0*)this)->GetAvatarProfile(); }                   // 0x004df420  GetAvatarProfile
     void  FUN_00eeee40(void* it);           // 0x00eeee40  erase
-    void* FUN_00ac10a0(int key) { return ((ThiscallStub*)this)->FUN_00ac10a0((void*)key); }            // 0x00ac10a0
-    int   FUN_00c710c0() { return ((cPlanet_s00c8_30f0*)this)->FUN_00c710c0(); }                   // 0x00c710c0
     void* FUN_00c71030(int i);              // 0x00c71030
     int   FUN_00ff0420();                   // 0x00ff0420
     void  FUN_00ff0940();                   // 0x00ff0940  CopyTerrainKeys
@@ -6819,78 +6837,80 @@ struct cSelf_fe0160 {
     void  FUN_00c70bf0(int a);              // 0x00c70bf0
     void* FUN_00b8de30();                   // 0x00b8de30
     int   FUN_00c713e0(int a);              // 0x00c713e0
-    void  FUN_00c713c0(int key) { ((cPlanet_s00c8_30f0*)this)->FUN_00c713c0(key); }            // 0x00c713c0
     void  FUN_00b8d750(int a);              // 0x00b8d750
     int   FUN_00b7e380();                   // 0x00b7e380  GetPlanetKey
     void  FUN_00b87bb0();                   // 0x00b87bb0  Reset
-    void FUN_00b93c60(int count, void* extra) { ((V_00b93c60*)this)->init(count, (int)extra); }  // 0x00b93c60
     void  FUN_00ad92d0();                   // 0x00ad92d0
     void* FUN_00c75740(void* v);            // 0x00c75740
+};
+struct PlanetRef_fe0160 {
+    cSelf_fe0160* mp;
+    PlanetRef_fe0160(cSelf_fe0160* p) : mp(p) { if (mp) ((V_bc_fe0160*)mp)->VCall(); }
+    ~PlanetRef_fe0160() { if (mp) ((V_c0_fe0160*)mp)->VCall(); }
+    cSelf_fe0160* operator->() const { return mp; }
+    operator cSelf_fe0160*() const { return mp; }
 };
 struct cPlanetModelProbe_fe0160 { uint32_t pad00[9]; uint32_t mField24; };    // +0x24
 struct cSimGameUI_fe0160 { uint32_t pad00[5]; void* mpUI; };                  // +0x14
 int*  __cdecl FUN_00ac0d80(int* b, int* e, int* key);          // 0x00ac0d80
-void  __cdecl FUN_00829110(void** out, void* first, void* last, void* init, void* extra);   // 0x00829110
 
 
 void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
 {
-    cSelf_fe0160* planet = (cSelf_fe0160*)FUN_01021260();
-    if (planet != 0)
-        ((V_bc_fe0160*)planet)->VCall();
+    PlanetRef_fe0160 planet((cSelf_fe0160*)SP::GetActivePlanet());
 
-    cGameDataVec_fe0160* gv = (cGameDataVec_fe0160*)((cGameNounManager_s00fd_f9f0*)SP::NounManager())->FUN_00b21340(
+    cGameNounManager_s00fd_f9f0* nm = (cGameNounManager_s00fd_f9f0*)SP::NounManager();
+    cGameDataVec_fe0160* gv = (cGameDataVec_fe0160*)nm->FUN_00b21340(
         (void*)&FUN_00b21080, (void*)Fn_00d3d420, (void*)&FUN_00b236c0, (void*)FUN_00b1e500, (void*)0x018c816a);
 
-    cGameDataVecBase_fe0160& dv = *gv;
-    cPtrVector local;
-    ((cSelf_fe0160*)&local)->FUN_00b93c60((int)(dv.mpEnd - dv.mpBegin), (void*)&dv.mExtra);
-    void* cursor;   // pre-call value is dead; retail passes the untouched slot as arg5
-    FUN_00829110(&cursor, dv.mpBegin, dv.mpEnd, local.begin, cursor);
-    local.end = (uint32_t*)cursor;
+    GameDataRefVec_fe0160 local(gv->mVec);
 
-    cSelf_fe0160* civ = (cSelf_fe0160*)((cSelf_fe0160*)SP::NounManager())->FUN_00b25fb0();
-    void* rec = ((cPlanet_fe0160*)planet)->mp13c;
-    ((cEmpire_s00c3_49e0*)FUN_01021300())->FUN_00c34e70((Obj_s00c3_49e0*)rec);
-    ((cSelf_fe0160*)FUN_01021300())->FUN_00c316c0(rec);
-    planet->FUN_00c70de0(5);
+    cSelf_fe0160* civ = (cSelf_fe0160*)SP::NounManager()->GetPlayerCivilization();
+    ((cEmpire_s00c3_49e0*)SP::GetPlayerEmpire())->FUN_00c34e70((Obj_s00c3_49e0*)((cPlanet_fe0160*)(cSelf_fe0160*)planet)->GetRecord());
+    ((::cEmpire*)SP::GetPlayerEmpire())->SetHomePlanet((struct cRewardTierOwner*)((cPlanet_fe0160*)(cSelf_fe0160*)planet)->mp13c);
+    ((S_00c70de0*)(cSelf_fe0160*)planet)->m((void*)5);
     ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->SetAvatarProfile((SP::cSpeciesProfile_s004d_f2d0*)(((SP::cCivilization_s00be_eb70*)civ)->GetSpeciesProfile()));
 
-    ResKeyVec_fe0160* keys = (ResKeyVec_fe0160*)((char*)((cPlanet_fe0160*)planet)->mp13c + 0xd0);
-    void* found = (void*)(intptr_t)FUN_00ac0d80((int*)keys->mpBegin, (int*)keys->mpEnd, (int*)((cSelf_fe0160*)SP::GetSpeciesManagerInstance())->FUN_004df400());
+    ResKeyVec_fe0160* keys = (ResKeyVec_fe0160*)((char*)((cPlanet_fe0160*)(cSelf_fe0160*)planet)->mp13c + 0xd0);
+    ResKey12_fe0160* e = keys->mpEnd;
+    ResKey12_fe0160* b = keys->mpBegin;
+    void* found = (void*)(intptr_t)FUN_00ac0d80((int*)b, (int*)e, (int*)((S_004df400*)SP::GetSpeciesManagerInstance())->f());
     if (found != (void*)keys->mpEnd) {
         ((cSelf_fe0160*)keys)->FUN_00eeee40(found);
-        uint32_t flag = *(uint32_t*)((char*)((cSelf_fe0160*)SP::GetSpeciesManagerInstance())->FUN_004df420() + 0x608);
-        int key = (flag != 0) ? 0x5029da65 : (int)0xef2601ca;
-        void* res = ((cSelf_fe0160*)SP::AnimalSpeciesManager())->FUN_00ac10a0(key);
+        uint32_t speciesId;
+        if (*(uint32_t*)((char*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile() + 0x608) > 0)
+            speciesId = 0x5029da65;
+        else
+            speciesId = 0xef2601ca;
+        void* res = ((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)speciesId);
         if (res != 0)
             keys->push_back((const ResKey12_fe0160*)((char*)res + 0x504));
     }
 
-    ((PlanetCls*)planet)->FUN_00c73b60();
-    int count = planet->FUN_00c710c0();
-    for (int i = 0; i < count; i++) {
+    ((PlanetCls*)(cSelf_fe0160*)planet)->FUN_00c73b60();
+    int i = 0;
+    for (int count = ((cPlanet_s00c8_30f0*)(cSelf_fe0160*)planet)->FUN_00c710c0(); i < count; i++) {
         if (((cSelf_fe0160*)planet->FUN_00c71030(i))->FUN_00ff0420() == SP::GetPlayerEmpireID()) {
             ((cSelf_fe0160*)planet->FUN_00c71030(i))->FUN_00ff0940();
-            void* playerCiv = ((cSelf_fe0160*)SP::NounManager())->FUN_00b25fb0();
+            void* playerCiv = SP::NounManager()->GetPlayerCivilization();
             ((cSelf_fe0160*)planet->FUN_00c71030(i))->FUN_00ff3540((char*)playerCiv + 0x6c);
         }
     }
-    ((cSelf_fe0160_s00c6_ffc0*)planet)->FUN_00c6ffc0(0);
+    ((cSelf_fe0160_s00c6_ffc0*)(cSelf_fe0160*)planet)->FUN_00c6ffc0(0);
     planet->FUN_00c70bf0(0);
-    ((cSelf_fe0160_s00c6_ffa0*)planet)->FUN_00c6ffa0();
+    ((cSelf_fe0160_s00c6_ffa0*)(cSelf_fe0160*)planet)->FUN_00c6ffa0();
 
     mb_24 = 1;
-    FUN_00fda750(this);
-    FUN_010219b0(((cSelf_fe0160*)((cPlanet_fe0160*)planet)->mp13c)->FUN_00b8de30(), ((cPlanet_fe0160*)planet)->mp13c);
+    ((cAppModeSpace_s00fe_0570*)this)->Func_fda750();
+    FUN_010219b0(((cSelf_fe0160*)((cPlanet_fe0160*)(cSelf_fe0160*)planet)->mp13c)->FUN_00b8de30(), ((cPlanet_fe0160*)(cSelf_fe0160*)planet)->mp13c);
 
-    cSelf_fe0160* planet2 = (cSelf_fe0160*)FUN_01021260();
-    FUN_01021230_s00fd_f9f0();
+    cSelf_fe0160* planet2 = (cSelf_fe0160*)SP::GetActivePlanet();
+    SP::GetActiveStarID();
     cSelf_fe0160* pmodel = (cSelf_fe0160*)SP::PlanetModel();
     if (((cPlanetModelProbe_fe0160*)pmodel)->mField24 == 0)
         pmodel->FUN_00b8d750(planet2->FUN_00c713e0(1));
     else
-        planet2->FUN_00c713c0(pmodel->FUN_00b7e380());
+        ((cPlanet_s00c8_30f0*)planet2)->FUN_00c713c0(pmodel->FUN_00b7e380());
 
     ((PlanetWatcher*)SP::GonzagoPhysics())->Update();
     ((SP::cPlanetModel_s00b8_7dc0*)pmodel)->Refresh();
@@ -6900,21 +6920,20 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
     FUN_00fdf9f0();
 
     SlotMessage_00fdc710 msg;
-    msg.mTarget = (uint32_t)(uintptr_t)planet;
+    msg.mTarget = (uint32_t)(uintptr_t)(cSelf_fe0160*)planet;
     ((IMessageServer_s00fe_0570__g7*)SP::MessageServer())->Post(0x248975f, (SlotMessage*)&msg, 0);
     SP::NounManager()->OnIdle();
-    ((PlanetCls*)planet)->FUN_00c73ff0();
-    ((PlanetCls*)planet)->FUN_00c74280();
-    ((PlanetCls*)planet)->FUN_00c73cf0(0);
+    ((PlanetCls*)(cSelf_fe0160*)planet)->FUN_00c73ff0();
+    ((PlanetCls*)(cSelf_fe0160*)planet)->FUN_00c74280();
+    ((PlanetCls*)(cSelf_fe0160*)planet)->FUN_00c73cf0(0);
     ((cSelf_fe0160*)SP::PlanetModel())->FUN_00b87bb0();
     ((SP::cSPUISpace_s0106_6a40*)((cSimGameUI_fe0160*)mp_15c)->mpUI)->FUN_01066d60();
     ((cAppModeSpace_s00fd_ade0*)this)->TransitionFromCivToSpace(1, 1);
 
-    cSelf_fe0160* ts = (cSelf_fe0160*)((cSelf*)SP::NounManager())->FUN_00f67d90();
-    Vector3 v = *(Vector3*)((cTerrainSphere_s00c7_5770*)ts)->GetPropertyListKey();
+    Vector3 v = *(Vector3*)((cTerrainSphere_s00c7_5770*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyListKey();
     if (*(uint32_t*)&v.x == 0) {
         ((cSlotPool_s0102_f0d0*)((cGPtr9938*)DAT_016d9938)->m160)->Take((Triple*)&v);
-        ((cSelf_fe0160*)((cSelf*)SP::NounManager())->FUN_00f67d90())->FUN_00c75740(&v);
+        ((cSelf_fe0160*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c75740(&v);
     }
     if (!((V18pb*)FUN_00401010())->Pick(&v)) {
         Filter8 filter;
@@ -6922,13 +6941,6 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
         ((V4c*)FUN_00401010())->Assign2(&v, &filter);
     }
     ((SlotMessage*)&msg)->Destruct();
-    for (uint32_t* p = local.begin; p < local.end; ++p) {
-        if (*p)
-            ((IRefCounted*)*p)->Release();
-    }
-    if (local.begin && ((int*)local.begin)[-1] != 0)
-        ::operator delete[](local.begin);
-    ((V_c0_fe0160*)planet)->VCall();
 }
 
 // @ 0x00fe0570

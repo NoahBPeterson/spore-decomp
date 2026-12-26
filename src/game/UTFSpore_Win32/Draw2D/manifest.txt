@@ -33,3 +33,5 @@
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ??1Renderable2DBuilder_s0095_2390@UTFWin@EA@@QAE@XZ  00952f80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ??1Renderable2DPool_s0095_3430@UTFWin@EA@@QAE@XZ  009535a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?RectBlit@Draw2D_s0095_4a00@UTFWin@EA@@QAEXPBV?$RectT_s0095_4a00@M@3@0PAUFontMetrics@Text@23@@Z  009553e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Draw2D.cpp  ?FillGradV@Draw2D_s0095_41d0@UTFWin@EA@@QAEXABV?$RectT_s0095_41d0@M@3@II@Z  009541d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Draw2D.cpp  ?DrawTextGlyphs@Draw2D_s0095_59a0@UTFWin@EA@@QAEXPBUGlyphDisplayEntry_s0095_59a0@Text@3@IPBUTextStyle_s0095_59a0@53@@Z  009559a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

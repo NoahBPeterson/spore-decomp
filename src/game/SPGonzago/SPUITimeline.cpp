@@ -2606,18 +2606,11 @@ extern "C" void* g_13eb394[];
 extern "C" void* __cdecl FUN_0067de40();                                             // 0x0067de40
 extern "C" void* __cdecl FUN_0067cab0();                                             // 0x0067cab0
 bool CreateAndBindEditorImage(void* pHost, void* pKey);  // 0x00e3a6b0
-extern "C" void* __cdecl SpVector_erase(void* first, void* last);                    // 0x0050f740
 extern "C" void* __cdecl RandomUint32Uniform(void* self, uint32_t n);                // 0x00a68fb0
-extern "C" void* __cdecl SPUI_BeginModal();                                          // 0x008099a0
 extern "C" void* __cdecl GetCities(void* pCivData);                                  // 0x005c65e0
-extern void* gKeySentinel654c10;                                                     // 0x01654c10
-extern uint32_t gKeyA_15accc8;   // 0x015accc8
-uint32_t gKeyA_15accd0 = 0;   // 0x015accd0
-uint32_t gKeyB_15accd4 = 0;   // 0x015accd4
-uint32_t gKeyB_15accdc = 0;   // 0x015accdc
-extern uint32_t gKeyC_15acce0;   // 0x015acce0
-uint32_t gKeyC_15acce8 = 0;   // 0x015acce8
-extern "C" void  __cdecl FUN_00e3abf0(void* pThis, const void* pKey);   // 0x00e3abf0 UpdateTransition
+extern EA::ResourceMan::Key gKeyA_15accc8;   // 0x015accc8
+extern EA::ResourceMan::Key gKeyB_15accd4;   // 0x015accd4
+extern EA::ResourceMan::Key gKeyC_15acce0;   // 0x015acce0
 extern "C" void  __cdecl QualifyNameWithGroup(void* pOut, void* pIn, int n, uint32_t grp, void* pDst); // 0x00b6ec50
 typedef unsigned short char16;
 struct WideStr { void DeallocateSelf(); };   // defined in UTFSpore_Win32/EAInifile.cpp
@@ -2761,6 +2754,7 @@ struct cBigEditorObject_s00e3_dca0 {
 
     void Dtor();                    // @ 0x00e3dca0
     void Activate(char bOn, const void* pKey, char bFlag);          // @ 0x00e3e350
+    void FUN_00e3abf0(const void* pKey);                            // 0x00e3abf0
     void PrepareBuildingMenu();                                      // @ 0x00e3e7f0
     void RandomKey(KeyTriple* out);                                  // @ 0x00e3ea70
 };
@@ -2914,7 +2908,7 @@ struct IRefCounted {
     virtual void*    ObjC(void*);   // +0x0c
 };
 struct AssetMeta {
-    virtual void      Null0();       // +0x00
+    virtual void      AddRef();      // +0x00
     virtual void      Release();     // +0x04
     virtual void      Obj8();        // +0x08
     virtual AssetMeta* ObjC(uint32_t); // +0x0c
@@ -2938,14 +2932,13 @@ struct SixDwords {
     uint32_t a; uint32_t b; uint32_t c;
     uint32_t d; uint32_t e; uint32_t f;
 };
-extern "C" int   __cdecl IsWorldLayoutFlagSet_s00e3_dca0(int flag);                             // 0x00685520
 struct Builder { void Init(int n, SixDwords v); };                                   // 0x00e3d9e0 __thiscall, ret 0x1c
 extern "C" void* __cdecl WStr_Ctor(void* pOut, const char16* pSrc);                  // 0x0041df50
 extern "C" void  __cdecl SpVector_DoInsertKey(KeyTriple* pos, KeyTriple* value);      // 0x004e3e10
 extern "C" void* __cdecl eastl_wstring_appendAssign(void* pStr, const char16* pSrc); // 0x005c3d90
 extern "C" const char16* __cdecl cString_GetText(void* pStr);                        // 0x006b55c0
 void KeyVec_s00e3_dca0::Clear() {
-    SpVector_erase(mpBegin, mpEnd);
+    ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd);
 }
 void KeyVec_s00e3_dca0::PushBack(KeyTriple& k) {
     if (mpEnd != mpCapacity) {
@@ -5835,51 +5828,45 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
     IWindow_s00e3_dca0* pWin = 0;
     cSPUILayout* pLayout = 0;
 
-    if (IsWorldLayoutFlagSet_s00e3_dca0(2)) {
+    if (IsWorldLayoutFlagSet(2)) {
         pWin = FindWindowByID_dca0((cSPUILayout*)r34c, 0x762350f, 1);
-        if (pKey == (const void*)&gKeySentinel654c10) {
+        if (pKey == (const void*)0x01654c10) {
             pLayout = (cSPUILayout*)r34c;
             mn3f0 = 0;
 
-            IAssetKey ak;
-            ak.mInstance = gKeyA_15accc8 ? gKeyA_15accc8 : gKeyB_15accd4;
-            ak.mType     = 0x30bdee3;
-            ak.mGroup    = gKeyA_15accc8 ? gKeyA_15accd0 : gKeyB_15accdc;
+            EA::ResourceMan::Key ak;
+            if (gKeyA_15accc8.mInstance)
+                ak = gKeyA_15accc8;
+            else
+                ak = gKeyB_15accd4;
+            ak.mType = 0x30bdee3;
 
-            void* hRes = 0;
+            EA::AutoRefCount<AssetMeta> hRes;
             IResourceManager* pMan = (IResourceManager*)SP::ResourceManager();
-            if (hRes) { void* p = hRes; hRes = 0; ((AssetMeta*)p)->Release(); }
-            pMan->Find(&ak, &hRes, 0, 0, 0, 0);
+            pMan->Find((const IAssetKey*)&ak, (void**)hRes.AsPPTypeParam(), 0, 0, 0, 0);
 
-            AssetMeta* pRec = hRes
-                ? (AssetMeta*)((AssetMeta*)hRes)->ObjC(0x30bdee3) : 0;
+            EA::AutoRefCount<AssetMeta> pRec(hRes ? hRes->ObjC(0x30bdee3) : 0);
             if (pRec) {
-                pRec->Null0();
                 const char16* pName = pRec->GetName();
                 ISlot20* pL10 = (ISlot20*)FUN_0067de40();
                 ISlot34* pL14 = (ISlot34*)pL10->v20();
                 pL14->v34(pName, 0);
-                IWindow_s00e3_dca0* pSum = FindWindowByID_dca0((cSPUILayout*)r34c, 0x76236bc, 1);
+                EA::UTFWin::IWindow* pSum = ((cSPUILayout*)r34c)->FindWindowByID(0x76236bc, true);
                 if (pSum)
-                    pSum->SetText(pRec->GetSummary());
+                    pSum->SetText((const wchar_t*)pRec->GetSummary());
             }
             if (pWin)
                 pWin->SetVis(1, 1);
 
-            IAssetKey kBe;
-            kBe.mInstance = gKeyC_15acce0;
-            kBe.mType     = 0x2f7d0004;
-            kBe.mGroup    = gKeyC_15acce8;
-            CreateAndBindEditorImage(FindWindowByID_dca0((cSPUILayout*)r34c, 0x76236be, 1), &kBe);
+            IWindow_s00e3_dca0* wBe = FindWindowByID_dca0((cSPUILayout*)r34c, 0x76236be, 1);
+            EA::ResourceMan::Key kBe = gKeyC_15acce0;
+            kBe.mType = 0x2f7d0004;
+            CreateAndBindEditorImage(wBe, &kBe);
 
-            IAssetKey kBd;
-            kBd.mInstance = gKeyA_15accc8;
-            kBd.mType     = 0x2f7d0004;
-            kBd.mGroup    = gKeyA_15accd0;
-            CreateAndBindEditorImage(FindWindowByID_dca0((cSPUILayout*)r34c, 0x76236bd, 1), &kBd);
-
-            if (pRec) pRec->Release();
-            if (hRes) ((AssetMeta*)hRes)->Release();
+            IWindow_s00e3_dca0* wBd = FindWindowByID_dca0((cSPUILayout*)r34c, 0x76236bd, 1);
+            EA::ResourceMan::Key kBd = gKeyA_15accc8;
+            kBd.mType = 0x2f7d0004;
+            CreateAndBindEditorImage(wBd, &kBd);
         } else {
             pLayout = (cSPUILayout*)r348;
             if (pWin)
@@ -5894,13 +5881,10 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
     vec474.Clear();
 
     for (int i = 0; i < 10; ++i) {
-        IArrC* pc = (IArrC*)arrC[i];
-        if (pc && bOn == 0) {
-            pc->v20();
-            if (arrC[i]) {
-                arrC[i] = 0;
-                ((IArrC*)arrC[i])->Release();
-            }
+        EA::AutoRefCount<IArrC>& rc = ((EA::AutoRefCount<IArrC>*)arrC)[i];
+        if (rc && !bOn) {
+            rc->v20();
+            rc.Reset();
         }
         if (arrA[i])
             ((IWindow_s00e3_dca0*)arrA[i])->SetVis(1, 0);
@@ -5909,7 +5893,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
     IWindow_s00e3_dca0* wT = FindWindowByID_dca0((cSPUILayout*)r348, 0x64db520, 1);
     if (wT)
         wT->SetVis(1, 0);
-    if (IsWorldLayoutFlagSet_s00e3_dca0(2)) {
+    if (IsWorldLayoutFlagSet(2)) {
         IWindow_s00e3_dca0* wT2 = FindWindowByID_dca0((cSPUILayout*)r34c, 0x64db520, 1);
         if (wT2)
             wT2->SetVis(1, 0);
@@ -5919,7 +5903,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
 
     if (bOn) {
         SetVisibility_dca0(pLayout, 1);
-        FUN_00e3abf0(this, pKey);
+        FUN_00e3abf0(pKey);
         if (mb48c)
             ((cSPUITimeline_s00e3_a990*)this)->StartPlayback();
         IMessageServer_s00e3_dca0* pMsg = (IMessageServer_s00e3_dca0*)SP::MessageServer();
@@ -5929,7 +5913,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
             pGT->IncPauseGate(0x4bf38a7);
         }
     } else {
-        if (IsWorldLayoutFlagSet_s00e3_dca0(2))
+        if (IsWorldLayoutFlagSet(2))
             SetVisibility_dca0((cSPUILayout*)r34c, 0);
         SetVisibility_dca0((cSPUILayout*)r348, 0);
         if (mb48c)
@@ -5946,7 +5930,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
         IWindow_s00e3_dca0* wM = FindWindowByID_dca0(pLayout, 0xffffffff, 1);
         if (wM) {
             if (bOn)
-                SPUI_BeginModal();
+                SPUIHelpers::BeginModal((EA::UTFWin::IWindow*)wM, 0, false);
             else
                 SPUIHelpers::EndModal((EA::UTFWin::IWindow*)wM, 0, false);
         }
@@ -5960,11 +5944,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
             ((cSPUICursorManager*)pCab)->Hide();
     }
 
-    void* pBase = (void*)&vtbl4;
-    if (r38[1]) ((IRef104*)r38[1])->Notify(pBase);
-    if (r38[5]) ((IRef104*)r38[5])->Notify(pBase);
-    if (r38[7]) ((IRef104*)r38[7])->Notify(pBase);
-    if (r38[0]) ((IRef104*)r38[0])->Notify(pBase);
+    ((SP::cSPUITimeline*)this)->FUN_00e37910();
 }
 
 // @ 0x00e3e7f0

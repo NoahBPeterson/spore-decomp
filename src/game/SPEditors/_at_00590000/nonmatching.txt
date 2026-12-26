@@ -22,4 +22,3 @@
 00597b80  0  migrate: byte-exact in match/slices/s00597230/s00597230.cpp, not yet in src/game: ~cCollectableItems needs the slice's cCollectableItems stand-in layout
 00595230  0  other: restored from match/slices/s00593840/s00593840.cpp; flags: /O2 /MD /Gy /TP /GS-
 005995d0  0  other: restored from match/slices/s00599040/s00599040.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-0059e8d0  575  CanAffordBlockPile: same ceil idiom causes an aligned ebp frame; otherwise same calls/order; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

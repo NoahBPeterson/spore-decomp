@@ -1914,7 +1914,24 @@ struct cActionsInline {
         mNextState = -1;
     }
     ~cActionsInline() { ((cActionsLocal*)this)->~cActionsLocal(); }
+    operator const cActionsLocal&() const { return *(const cActionsLocal*)this; }
 };
+
+static inline void AssignCString(eastl::string8& dst, const char* src)
+{
+    dst.assign(src, src + strlen(src));
+}
+
+static inline StateActionsMapView* StateActionsMap(cAppStateManager* mgr)
+{
+    return (StateActionsMapView*)&mgr->mStateActionsMap;
+}
+
+static inline bool StateIdExists(const cStateCommand* cmd)
+{
+    const StateActionsIterator it = StateActionsMap(cmd->mMgr)->find(cmd->mMgr->mCurrentStateID);
+    return it != StateActionsMap(cmd->mMgr)->end();
+}
 
 // @ 0x007e3f00
 void cStateCommand::Execute(cArguments* args)
@@ -1922,23 +1939,15 @@ void cStateCommand::Execute(cArguments* args)
     if (!mMgr->mCurrentName.empty())
         throw cError("can't nest states or transitions");
     const char* const* argv = args->MainArguments(1);
-    mMgr->mCurrentName.assign(argv[0], argv[0] + strlen(argv[0]));
-    {
-        cActionsInline fresh;   // retail inlines the default constructor here
-        *(cActionsLocal*)&mMgr->mCurrentActions = *(cActionsLocal*)&fresh;
-    }
-    mMgr->mCurrentActions.mDescription.assign(argv[0], argv[0] + strlen(argv[0]));
+    AssignCString(mMgr->mCurrentName, argv[0]);
+    *(cActionsLocal*)&mMgr->mCurrentActions = cActionsInline();
+    AssignCString(mMgr->mCurrentActions.mDescription, argv[0]);
     const char* const* opt = args->OptionArguments("id", 1);
-    uint32_t id;
     if (opt)
-        id = mParser->StateIdFromString(opt[0]);
+        mMgr->mCurrentStateID = mParser->StateIdFromString(opt[0]);
     else
-        id = EA::Hash::FNV1_String8(mMgr->mCurrentName.mpBegin, 0x811c9dc5, 1);
-    mMgr->mCurrentStateID = id;
-    StateActionsNode* out;
-    StateActionsMapView* map = (StateActionsMapView*)&mMgr->mStateActionsMap;
-    map->find(&out, &mMgr->mCurrentStateID);
-    if (out != map->mpBucketArray[map->mnBucketCount])
+        mMgr->mCurrentStateID = EA::Hash::FNV1_String8(mMgr->mCurrentName.c_str(), 0x811c9dc5, 1);
+    if (StateIdExists(this))
         throw cError("A state with this ID already exists");
     mParser->Notify(this);
 }

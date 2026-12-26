@@ -173,3 +173,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?OrientToAvatar@@YAXPAUcCell@@M@Z  00e70650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e5a2a0@@YAMPAM0M@Z  00e5a2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sResampleNodes@@YAXPAXIPAW4FluidIndex@SP@@PAHHH@Z  00e51a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7d070@@YAXHHM@Z  00e7d070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

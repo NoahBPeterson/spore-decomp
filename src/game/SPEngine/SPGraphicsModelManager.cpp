@@ -100,7 +100,7 @@ struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
     void Build(void const*);  // 0x006ffe00
 }; }
 struct VecBase {  // defined in SPEngine/SPGraphicsMaterialManager.cpp
-    void DestroyRange(void**, void**);  // 0x0070f520
+    void DestroyRange(void**, void**) throw();  // 0x0070f520
 };
 struct CtrlHolder {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     void SetController(CtrlObj*);  // 0x0073ab40
@@ -1484,7 +1484,7 @@ struct TmpVec {
     TmpVec() : b(buf), e(buf), owner(0), prefix(0) {}
 };
 struct RefHolder { RefCounted* p; RefHolder() : p(0) {} ~RefHolder() { if (p) p->Release(); } };
-extern "C" void __cdecl DispatchAll(RefCounted* res, TmpVec* out, void* fn) throw(...);   // 0x7141e0
+extern "C" void __cdecl DispatchAll(RefCounted* res, void* out, void* fn) throw(...);   // 0x7141e0
 __forceinline void DestructRange(TmpVec* v, int, uint32_t* b, uint32_t* e) { ((VecBase*)v)->DestroyRange((void**)b, (void**)e); } // 0x70f520
 struct LoadReq {
     uint32_t key; RefCounted* model; uint32_t a4, a5, idx, z0, z1;
@@ -7452,6 +7452,25 @@ template void eastl::quick_sort_impl<cDrawModelInfo*, int, cAlphaSortLessCompara
 template cOccluder_s0074_c260* eastl::get_partition<cOccluder_s0074_c260*, cOccluder_s0074_c260, OccCmp>(cOccluder_s0074_c260*, cOccluder_s0074_c260*, cOccluder_s0074_c260, OccCmp)
 ;
 
+struct SpFixedVec32 : VecBase {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t mPadding;
+    void* mBuffer[32];
+    SpFixedVec32() : mPadding(0) {
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + 32;
+    }
+    ~SpFixedVec32() {
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin != 0 && mpBegin[-1] != 0)
+            OpDeleteArr(mpBegin);
+    }
+};
+
 // @ 0x0074c670
 __declspec(noinline) bool SP::cModelWorld::ModelIsResidentInMemory(SP::cPropertyList * model)
 {
@@ -7460,37 +7479,29 @@ __declspec(noinline) bool SP::cModelWorld::ModelIsResidentInMemory(SP::cProperty
     if (model == 0)
         return false;
     ResMgrW* mgr = GetResMgrW();
-    int i = 0;
-    do {
+    for (int i = 0; i < 4; ++i) {
         ModelKey k = { 0, 0, 0 };
-        if (!GetPropertyAsKey(model, 0xf9efbb + i, &k)) {
+        if (GetPropertyAsKey(model, 0xf9efbb + i, &k)) {
+            RefHolder res;
+            k.type = 0xe6bce5;
+            if (!mgr->Find14(&k, &res.p) && mgr->Error58(&k) != 0)
+                return false;
+            if (res.p != 0) {
+                SpFixedVec32 v;
+                DispatchAll(res.p, &v, g_fn743910);
+                if (v.mpBegin != v.mpEnd)
+                    return false;
+            } else {
+                k.type = 0x2f4e681b;
+                if (!mgr->Find14(&k, 0) && mgr->Error58(&k) != 0)
+                    return false;
+            }
+        } else {
             if (i == 0)
                 return false;
             break;
         }
-        RefHolder res;
-        k.type = 0xe6bce5;
-        if (!mgr->Find14(&k, &res.p) && mgr->Error58(&k) != 0)
-            return false;
-        if (res.p == 0) {
-            k.type = 0x2f4e681b;
-            if (!mgr->Find14(&k, 0) && mgr->Error58(&k) != 0)
-                return false;
-        } else {
-            TmpVec v;
-            DispatchAll(res.p, &v, g_fn743910);
-            if (v.b != v.e) {
-                DestructRange(&v, 0, v.b, v.e);
-                if (v.b != 0 && v.b[-1] != 0)
-                    OpDeleteArr(v.b);
-                return false;
-            }
-            DestructRange(&v, 0, v.b, v.e);
-            if (v.b != 0 && v.b[-1] != 0)
-                OpDeleteArr(v.b);
-        }
-        ++i;
-    } while (i < 4);
+    }
 
     ModelKey k2 = { 0, 0, 0 };
     if (GetPropertyAsKey(model, 0xf9efc0, &k2)) {
@@ -7498,10 +7509,8 @@ __declspec(noinline) bool SP::cModelWorld::ModelIsResidentInMemory(SP::cProperty
         if (!mgr->Find14(&k2, 0) && mgr->Error58(&k2) != 0)
             return false;
         k2.type = 0x2f4e681b;
-        if (!mgr->Find14(&k2, 0)) {
-            if (mgr->Error58(&k2) != 0)
-                return false;
-        }
+        if (!mgr->Find14(&k2, 0) && mgr->Error58(&k2) != 0)
+            return false;
     }
     return true;
 }

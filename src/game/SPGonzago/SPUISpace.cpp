@@ -5078,9 +5078,17 @@ struct UIGameCtx {
     void* mp254;                                    // +0x254
     void* F106edc0(void* win);                      // 0x0106edc0 (ret 4)
 };
-struct ISpaceWin {
-    char  pad00[0xc];
-    void* mp0c;                                 // +0x0c
+struct ISpaceWinBase {
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c();
+    virtual void v010(); virtual void v014(); virtual void v018(); virtual void v01c();
+    virtual bool IsEnabled();
+    virtual void v024(); virtual void v028(); virtual void v02c();
+    virtual void GetIconKey(KeyData* out);
+    virtual bool GetIconColors(int* outCount, int* outColors);
+    uint mPad04;
+    uint mPad08;
+};
+struct ISpaceWin : public ISpaceWinBase, public EA::COM::IUnknown32 {
     char  pad10[0x14];
     int   mSel24;                               // +0x24
 };
@@ -5185,18 +5193,10 @@ struct UISpace {
     void* mp2c;                               // +0x2c
     CellVec mCells;                           // +0x30
     char pad3c[0x8];                          // +0x3c
-    uint mKey44;                              // +0x44
-    uint mKey48;                              // +0x48
-    void* mp4c;                               // +0x4c
-    uint mKey50;                              // +0x50
-    uint mKey54;                              // +0x54
-    void* mp58;                               // +0x58
-    uint mKey5c;                              // +0x5c
-    uint mKey60;                              // +0x60
-    void* mp64;                               // +0x64
-    uint mKey68;                              // +0x68
-    uint mKey6c;                              // +0x6c
-    void* mp70;                               // +0x70
+    KeyData mKeyDefault;                      // +0x44
+    KeyData mKeyC;                            // +0x50
+    KeyData mKeyB;                            // +0x5c
+    KeyData mKeyA;                            // +0x68
     void* mp74;                               // +0x74  layout init key
     char pad78[0x8];                          // +0x78
     uint  mFlags80;                           // +0x80  layout kind
@@ -13677,7 +13677,7 @@ void CellVec::F1079ff0(uint n)
 }
 
 // @ 0x0107a070
-__declspec(noinline) void UISpace::F107a070(ISpaceWin* win)
+void UISpace::F107a070(ISpaceWin* win)
 {
     uint sel;
     if (mFlag9c == 0 || (sel = (uint)win->mSel24) == 0xffffffffu)
@@ -13698,71 +13698,44 @@ __declspec(noinline) void UISpace::F107a070(ISpaceWin* win)
     UICell* cell = mCells.begin + sel;
     if (cell->mFlag != 0)
     {
-        struct Key { uint a; uint b; void* c; } key;
-        key.a = mKey44;
-        key.b = mKey48;
-        key.c = mp4c;
+        KeyData key = mKeyDefault;
 
-        Item* it = SpaceGameGet_s0107_9260()->GetPlayerInventory()->F00ff3fb0(win);
+        Item* it = (Item*)((unsigned int (__thiscall*)(void*, void*))&::FUN_00ff3fb0)(
+            ((::SP::cSPSimulatorSpaceGame*)::SpaceGameGet())->GetPlayerInventory(), win);
         if (it != 0)
         {
             if (it->F104ccf0())
-            {
-                key.a = mKey68; key.b = mKey6c; key.c = mp70;
-            }
+                key = mKeyA;
             else if (it->F104feb0())
-            {
-                key.a = mKey5c; key.b = mKey60; key.c = mp64;
-            }
+                key = mKeyB;
             else if (it->F104ccd0())
-            {
-                key.a = mKey50; key.b = mKey54; key.c = mp58;
-            }
+                key = mKeyC;
         }
 
-        cSPUILayout_s0107_9260* node = (cSPUILayout_s0107_9260*)operator_new_eastl(0x18, (const char*)kAllocNameUI,
-                                                             0, 0, 0, 0);
-        if (node != 0)
-            node = node->Ctor();
-        else
-            node = 0;
+        EA::AutoRefCount< ::cSPUILayout >& layoutRef = *(EA::AutoRefCount< ::cSPUILayout >*)&cell->mNode;
+        layoutRef = new (kAllocNameUI, 0, 0, 0, 0) ::cSPUILayout;
 
-        cSPUILayout_s0107_9260* old = (cSPUILayout_s0107_9260*)cell->mNode;
-        if (node != old)
+        if (!layoutRef->Init(*(const EA::ResourceMan::Key*)&key, false, 0x5b598fa))
         {
-            if (node != 0)
-                ((IRefObj_s0107_9260*)node)->v01();
-            cell->mNode = node;
-            if (old != 0)
-                ((IRefObj_s0107_9260*)old)->v02();
-        }
-
-        cSPUILayout_s0107_9260* cur = (cSPUILayout_s0107_9260*)cell->mNode;
-        if (!cur->Init(&key, 0, 0x5b598fa))
-        {
-            cSPUILayout_s0107_9260* bad = (cSPUILayout_s0107_9260*)cell->mNode;
-            if (bad != 0)
-            {
-                cell->mNode = 0;
-                ((IRefObj_s0107_9260*)bad)->v02();
-            }
+            layoutRef = 0;
         }
         else
         {
-            INode* n2 = F1079d10(cur, (uint)sel);
+            INode* n2 = F1079d10((cSPUILayout_s0107_9260*)(::cSPUILayout*)layoutRef, sel);
             if (n2 != 0)
             {
-                n2->v050(((UIGameCtx*)::FUN_010666a0())->F106edc0(win));
-                uint en = ((INode*)win)->v020();
-                n2->v054((-(uint)(en != 0) & 0x92ea67df) + 0x70648eae);
-                n2->v0b8(0x600db9c, &win->mp0c);
-                n2->v104(::FUN_010666a0());
-                uint out;
-                ((INode*)win)->v030(&out);
-                SetWindowIconFromLayout((UIWindowInterface*)n2, (::cSPUILayout*)((UIGameCtx*)::FUN_010666a0())->mp254, (int)out, -1);
-                uint v18, v14;
-                if (((INode*)win)->v034(&v18, &v14))
-                    ::SetWindowIconStyles((UIWindowInterface*)n2, (int)v18, (int)v14);
+                EA::UTFWin::IWindow* w = (EA::UTFWin::IWindow*)n2;
+                w->SetId(((cSPUISpace_s0106_ea40*)::FUN_010666a0())->FUN_0106edc0((u32)win));
+                w->SetCommandId(win->IsEnabled() ? 0x034ef68du : 0x70648eaeu);
+                w->SetUserData(0x600db9c, win);
+                w->AddProc((EA::UTFWin::IWinProc*)::FUN_010666a0());
+                KeyData iconKey;
+                win->GetIconKey(&iconKey);
+                UIGameCtx* ctx = (UIGameCtx*)::FUN_010666a0();
+                SetWindowIconFromLayout((UIWindowInterface*)w, (::cSPUILayout*)ctx->mp254, (int)iconKey.mInstance, -1);
+                int colors, count;
+                if (win->GetIconColors(&count, &colors))
+                    ::SetWindowIconStyles((UIWindowInterface*)w, colors, count);
                 F1077bf0(win);
                 cell->mFlag = 0;
             }

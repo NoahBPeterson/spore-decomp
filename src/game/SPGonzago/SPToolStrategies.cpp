@@ -616,6 +616,7 @@ struct Noun2 {
 struct SubObj2 {
 };
 struct Simulator {
+    struct tGameDataVectorT;
     void ClearDirty() { ::FUN_00b78860(this); }  // 0xb78860
 };
 struct XformMsgObj {
@@ -1495,10 +1496,10 @@ virtual void v2d();
 class cGameObject_s0105_b960 {
 public:
     virtual void AddRef();                                       // +0x00
-virtual void v01();
+    virtual void Release();                                      // +0x04
 virtual void v02();
 virtual void v03();
-    virtual void Release();                                      // +0x04
+virtual void v04();
 virtual void v05();
 virtual void v06();
 virtual void v07();
@@ -6817,57 +6818,63 @@ bool cSPCityMarkerStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, const
     return false;
 }
 
-extern float g_01473c70;                                        // 0x01473c70
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();    // 0x00cd7d10
+extern "C" void __cdecl FUN_00dc3250(...);                      // 0x00dc3250
 
 // @ 0x0105ba00
 bool cSPPlaceObjectToolStrategy_s0105_b960::CanUseToolAtLocation(cSpaceToolData_s0105_b960* pTool, const Vector3& position, int a3)
 {
-    if (!CanUseToolAction(pTool, position, a3))
-        return false;
-    cPlanetModel_s0105_b960* model = ((cPlanetModel_s0105_b960*)::SP::PlanetModel());
-    if (model && model->FUN_00b7e3e0(position)) {
-        SetErrorEvent(pTool, 0xcebd3c75, a3 != 0);
-        return false;
-    }
-
-    cGameObject_s0105_b960* hover = ((cGameTerrainCursor*)SP_GetGameTerrainCursor())->GetHoverObject();
-    cGameObject_s0105_b960* obj = hover ? hover->Cast(0x2450023) : 0;
-    if (obj)
-        obj->AddRef();
-
-    cGameDataVector* cities = (cGameDataVector*)((cGameNounManager_s0105_b960*)::SP::NounManager())->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00acdff0, (void*)0x00b1e500,
-        (void*)0x018c43e8);
-    cGameObject_s0105_b960** cityEnd = cities->mpEnd;
-    for (cGameObject_s0105_b960** it = cities->mpBegin; it != cityEnd; ++it) {
-        cSpaceCity* city = (cSpaceCity*)*it;
-        float dist = Distance(*city->mLocation.GetPosition(), *obj->mLocation.GetPosition());
-        if (dist < obj->mLocation.GetRadius() + city->mLocation.GetRadius()) {
-            SetErrorEvent(pTool, 0x9ad55101, a3 != 0);
-            if (obj)
-                obj->Release();
+    if (CanUseToolAction(pTool, position, a3)) {
+        cPlanetModel_s0105_b960* model = ((cPlanetModel_s0105_b960*)::SP::PlanetModel());
+        if (model && model->FUN_00b7e3e0(position)) {
+            FUN_010527f0_s010527f0((int)pTool, 0xcebd3c75, a3);
             return false;
         }
-    }
 
-    cGameDataVector* others = (cGameDataVector*)((cGameNounManager_s0105_b960*)::SP::NounManager())->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00dc3250, (void*)0x00b1e500,
-        (void*)0x04e3fab5);
-    cGameObject_s0105_b960** otherEnd = others->mpEnd;
-    for (cGameObject_s0105_b960** it = others->mpBegin; it != otherEnd; ++it) {
-        cGameObject_s0105_b960* other = *it;
-        float dist = Distance(*other->mLocation.GetPosition(), *obj->mLocation.GetPosition());
-        if (dist < obj->mLocation.GetRadius() + g_01473c70) {
-            SetErrorEvent(pTool, 0x90ab2881, a3 != 0);
-            if (obj)
-                obj->Release();
-            return false;
+        cGameObject_s0105_b960* hover = ((cGameTerrainCursor*)SP_GetGameTerrainCursor())->GetHoverObject();
+        EA::AutoRefCount<cGameObject_s0105_b960> obj(hover ? hover->Cast(0x2450023) : 0);
+
+        SP::cGameNounManager* nm1 = SP::NounManager();
+        eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& cities =
+            nm1->GetGameDataVector(
+                (SP::cGameNounManager::tGameDataVector* (__cdecl*)(void))&CreateGameDataVector,
+                (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))&Fn_00d3d420,
+                (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))&FUN_00acdff0,
+                (bool (__cdecl*)(SP::cGameData*, unsigned int))&FUN_00b1e500,
+                0x018c43e8)->mObjects;
+        SP::cGameData** it = cities.begin();
+        SP::cGameData** cityEnd = cities.end();
+        for (; it != cityEnd; ++it) {
+            cSpaceCity* city = (cSpaceCity*)*it;
+            float dist = Distance(*city->mLocation.GetPosition(), *obj->mLocation.GetPosition());
+            if (dist < city->mLocation.GetRadius() + obj->mLocation.GetRadius()) {
+                FUN_010527f0_s010527f0((int)pTool, 0x9ad55101, a3);
+                return false;
+            }
         }
-    }
 
-    if (obj)
-        obj->Release();
-    return true;
+        SP::cGameNounManager* nm2 = SP::NounManager();
+        eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& others =
+            nm2->GetGameDataVector(
+                (SP::cGameNounManager::tGameDataVector* (__cdecl*)(void))&CreateGameDataVector,
+                (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))&Fn_00d3d420,
+                (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))&FUN_00dc3250,
+                (bool (__cdecl*)(SP::cGameData*, unsigned int))&FUN_00b1e500,
+                0x04e3fab5)->mObjects;
+        SP::cGameData** it2 = others.begin();
+        SP::cGameData** otherEnd = others.end();
+        for (; it2 != otherEnd; ++it2) {
+            cGameObject_s0105_b960* other = (cGameObject_s0105_b960*)*it2;
+            float dist = Distance(*other->mLocation.GetPosition(), *obj->mLocation.GetPosition());
+            if (dist < obj->mLocation.GetRadius() + 10.0f) {
+                FUN_010527f0_s010527f0((int)pTool, 0x90ab2881, a3);
+                return false;
+            }
+        }
+
+        return true;
+    }
+    return false;
 }
 
 // @ 0x0105bc70

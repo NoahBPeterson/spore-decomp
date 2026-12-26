@@ -6,4 +6,3 @@
 0082a8a0 273 complete translation; register allocation differs (retail this=ebp, msg=esi with edi shrink-wrapped into case 9; cl picks this=esi, msg=edi), shifting the case-9 schedule [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]
 00805fe0  0  schedule: proven equivalent (equivalent.txt), not byte-exact: retail loads the saved left edge before the two results of the second ToScreen call, ours after them; 7 variants of the final copy give the same order.
 00807a50  244 complete; button-drawable selection/register schedule differs; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00829160  774  UpdateLayout: complete (call sequence verified); scheduling differs; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

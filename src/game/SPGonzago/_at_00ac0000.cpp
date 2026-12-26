@@ -2619,6 +2619,7 @@ struct AStarOpenList_s5c00 {
     QueueEntry_s5c00* begin;            // +0x00
     QueueEntry_s5c00* end;              // +0x04
     QueueEntry_s5c00* cap;              // +0x08
+    void* allocator[2];                 // +0x0c (retail eastl::vector is 0x14 bytes)
     void reserve(unsigned int n);                                  // 0xac4280
     void swap(AStarOpenList_s5c00* other);                         // 0xac4d50
     QueueEntry_s5c00* erase(QueueEntry_s5c00* f, QueueEntry_s5c00* l); // 0xd018d0 (ret 8)
@@ -2646,7 +2647,6 @@ struct CAStar {
     unsigned int* mpNodes;          // +0x20
     unsigned int* mpCostBits;       // +0x24
     AStarOpenList_s5c00 pathVec;    // +0x28
-    char pad2[0x3c - 0x34];
     struct FixedAllocatorBase_s5c00* alloc; // +0x3c
     struct RequestList {
         void* next;
@@ -2662,7 +2662,7 @@ struct CAStar {
     int run(unsigned int limit);
     unsigned char findPath(void*, void*, void*, void*, float, float);
     void findPathFast(void*, void*, void*, void*, void*, int, void*);
-    void addRequest(void*, void*, void*, float, float, void*, void*, int, void*);
+    void addRequest(void*, void*, void*, float, float, void*, void*, char, void*);
     void drain();
 };
 struct Request7;
@@ -3898,32 +3898,50 @@ int CAStar::step()
     return PushSnapshot_s5c00();
 }
 
+static inline Chunk_s5c00* AllocateAStarRequest(FixedAllocatorBase_s5c00* alloc)
+{
+    do {
+        if (alloc->freeList != 0) {
+            Chunk_s5c00* p = (Chunk_s5c00*)alloc->freeList;
+            alloc->freeList = p->next;
+            p->prev = 0;
+            p->next = 0;
+            return p;
+        }
+    } while (alloc->AddCore(0, 0));
+    return 0;
+}
+
+struct AStarRequestIter {
+    Chunk_s5c00* mpNode;
+    AStarRequestIter(Chunk_s5c00* p) : mpNode(p) {}
+    AStarRequestIter(const AStarRequestIter& other) : mpNode(other.mpNode) {}
+    AStarRequestIter& operator++() { mpNode = mpNode->next; return *this; }
+    bool operator!=(const AStarRequestIter& other) const { return mpNode != other.mpNode; }
+};
+
+static inline void InsertAStarRequest(AStarRequestIter pos, Chunk_s5c00* chunk)
+{
+    Chunk_s5c00* node = pos.mpNode;
+    Chunk_s5c00* prev = node->prev;
+    node->prev = chunk;
+    prev->next = chunk;
+    chunk->prev = prev;
+    chunk->next = node;
+}
+
 // @ 0x00ac65d0
 void CAStar::addRequest(void* a1, void* a2, void* a3, float f1, float f2,
-                        void* a6, void* a7, int flag, void* a9)
+                        void* a6, void* a7, char flag, void* a9)
 {
     Request7* req = (Request7*)a7;
     if (req->chunk != 0)
         this->release(req);
-    float center = (f1 + f2) * kHalf;
-    float half = (float)fabs(f2 - f1) * kHalf;
-    if (half < kf_1459e18)
-        half = kf_1459e18;
-    FixedAllocatorBase_s5c00* alloc = this->alloc;
-    Chunk_s5c00* chunk;
-    for (;;) {
-        if (alloc->freeList != 0) {
-            chunk = (Chunk_s5c00*)alloc->freeList;
-            alloc->freeList = chunk->next;
-            chunk->prev = 0;
-            chunk->next = 0;
-            break;
-        }
-        if (!alloc->AddCore(0, 0)) {
-            chunk = 0;
-            break;
-        }
-    }
+    float center = (f1 + f2) * 0.5f;
+    float half = (float)fabs(f2 - f1) * 0.5f;
+    if (half < 7.04f)
+        half = 7.04f;
+    Chunk_s5c00* chunk = AllocateAStarRequest(this->alloc);
     req->chunk = chunk;
     chunk->owner = req;
     chunk->param6 = a6;
@@ -3943,25 +3961,31 @@ void CAStar::addRequest(void* a1, void* a2, void* a3, float f1, float f2,
     chunk->a1[2] = s1[2];
     chunk->a1[3] = s1[3];
     chunk->a1[4] = s1[4];
-    chunk->flag = (f1 == g_zero);
+    chunk->flag = (f1 == 0.0f) ? 1 : 0;
     chunk->a9 = a9;
-    if ((char)flag != 0) {
+    if (flag != 0) {
         void* old1 = this->mpNodes;
         void* old2 = this->mpCostBits;
         this->mpNodes = (unsigned int*)g_mempool_s5c00_16c8b44->LockedAligned(0x60000, 0x10, 0, 0, 0, 0, 0, 0);
         this->mpCostBits = (unsigned int*)g_mempool_s5c00_16c8b44->LockedAligned(0x60000, 0x10, 0, 0, 0, 0, 0, 0);
-        unsigned int g0, g1, g2, g3, g4;
+        struct PathPerfSnapshot {
+            unsigned int time;
+            unsigned int iterations;
+            unsigned int openNodes;
+            unsigned int pathLength;
+            unsigned int success;
+        } saved;
         AStarOpenList_s5c00 oldPath;
         oldPath.begin = 0;
         oldPath.end = 0;
         oldPath.cap = 0;
         oldPath.swap(&this->pathVec);
-        this->pathVec.reserve((unsigned int)(((char*)oldPath.end - (char*)oldPath.begin) >> 3));
-        g0 = g_167a220;
-        g1 = g_167a224;
-        g2 = g_167a228;
-        g3 = g_167a22c;
-        g4 = g_167a230;
+        this->pathVec.reserve((unsigned int)(((char*)oldPath.cap - (char*)oldPath.begin) >> 3));
+        saved.time = g_167a220;
+        saved.iterations = g_167a224;
+        saved.openNodes = g_167a228;
+        saved.pathLength = g_167a22c;
+        saved.success = g_167a230;
         void* pm = PlanetModel_0b3d350();
         ((PlanetModelOps_s5c00*)pm)->update();
         Chunk_s5c00* head2 = (Chunk_s5c00*)&this->sentinel;
@@ -3976,38 +4000,36 @@ void CAStar::addRequest(void* a1, void* a2, void* a3, float f1, float f2,
         this->mpNodes = (unsigned int*)old1;
         this->mpCostBits = (unsigned int*)old2;
         this->pathVec.swap(&oldPath);
-        g_167a220 = g0;
-        g_167a224 = g1;
-        g_167a228 = g2;
-        g_167a22c = g3;
-        g_167a230 = g4;
+        g_167a220 = saved.time;
+        g_167a224 = saved.iterations;
+        g_167a228 = saved.openNodes;
+        g_167a22c = saved.pathLength;
+        g_167a230 = saved.success;
         if (oldPath.begin != 0 && *(int*)((char*)oldPath.begin - 4) != 0)
             operator delete[](oldPath.begin);
     } else {
-        Chunk_s5c00* head = (Chunk_s5c00*)&this->sentinel;
-        if (a9 == 0) {
+        if (a9 != 0) {
+            Chunk_s5c00* head = (Chunk_s5c00*)&this->sentinel;
+            AStarRequestIter it(head->next);
+            AStarRequestIter end(head);
+            while (it != end) {
+                if (it.mpNode->a9 == a9) {
+                    InsertAStarRequest(++it, chunk);
+                    return;
+                }
+                ++it;
+            }
             chunk->prev = head->prev;
             chunk->next = head;
             head->prev = chunk;
             chunk->prev->next = chunk;
-            return;
+        } else {
+            Chunk_s5c00* head = (Chunk_s5c00*)&this->sentinel;
+            chunk->prev = head->prev;
+            chunk->next = head;
+            head->prev = chunk;
+            chunk->prev->next = chunk;
         }
-        Chunk_s5c00* node = head->next;
-        while (node != head) {
-            if (node->a9 == a9) {
-                Chunk_s5c00* prev = node->prev;
-                node->prev = chunk;
-                prev->next = chunk;
-                chunk->prev = prev;
-                chunk->next = node;
-                return;
-            }
-            node = node->next;
-        }
-        chunk->prev = head->prev;
-        chunk->next = head;
-        head->prev = chunk;
-        chunk->prev->next = chunk;
     }
 }
 

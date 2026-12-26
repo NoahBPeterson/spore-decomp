@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00930180  220  complete: lengths/copies correct, register allocation differs
 009302b0  476  complete: directory-component splitter reproduced, schedule differs
 00930ab0  212  complete: IsSubdirectory logic reproduced, register layout differs
 00930fc0  246  Complete: ReplacePathComponent reproduces the shared component array and retail's argument-slot reuse. Equivalence PASS (212/400 valid, 100% cov; the src/game/UTFSpore_Win32/EAFilePath.cpp mirror also PASSes). Three defects were fixed: the destination components are looked up by param_2/param_3 in the {path,dir,name,ext,null} array instead of being hardcoded to dir/name; the source side defaults to src/0 (not null/null) when flag is false; and retail's second SplitPathPtrs passes the three dead argument slots (param_3, src, flag) as out-pointers, so the array's out-of-range neighbours 7, 8 and 9 alias ext, name and dir -- modelled explicitly for the unvalidated component indices. Mine 247B vs 217B.

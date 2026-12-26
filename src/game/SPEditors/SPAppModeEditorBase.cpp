@@ -4279,7 +4279,9 @@ struct EventInfo : RC1 {                         // cSPEditorAnimatedEventInfo, 
 
 struct EventRef {                                // AutoRefCount<EventInfo> built from a raw pointer
     EventInfo* p;
-    EventRef(EventInfo* e);                      // 0x0061DF40
+    __declspec(noalias) EventRef(EventInfo* e);  // 0x0061DF40
+    ~EventRef() { if (p) p->Release(); }
+    EventInfo* operator->() const { return p; }
 };
 struct Mask16 { uint32_t d[4]; Mask16() {} };
 struct cEditorBase {
@@ -14539,78 +14541,61 @@ void cEditorBase::UpdateIdleAnimations(float x, float y, uint32_t dt)
 {
     if (At<int>(At<void*>((GAppProps*)SP::sAppProperties, 0x3c), 0xdc) == 0)
         return;
-    bool bHasSkin = false;
-    if (At<int>(this, 0x360) && At<SP::cSPEditorSkinManager*>(this, 0x150) && At<SP::cSPEditorSkinManager*>(this, 0x150)->GetSkinPart(SP::cSPEditorSkinManager::kSPSkinTorsoAndLimbs))
-        bHasSkin = true;
+    bool bHasSkin = (At<int>(this, 0x360) != 0 && At<SP::cSPEditorSkinManager*>(this, 0x150) != 0 &&
+                     At<SP::cSPEditorSkinManager*>(this, 0x150)->GetSkinPart(SP::cSPEditorSkinManager::kSPSkinTorsoAndLimbs) != 0);
     if (((Flagged*)SP::AssetBrowser())->mFlag)
         return;
     if (((Flagged*)SP::SporeGuide())->mFlag)
         return;
-    int queued = At<int>(this, 0x31c);
-    if (queued != 0 && queued != 1)
+    if (At<int>(this, 0x31c) != 0 && At<int>(this, 0x31c) != 1)
         return;
-    bool bAnyState = false;
     bool bIdle = false;
+    bool bAnyState = false;
     if (bHasSkin) {
         if (At<char>(this, 0xe9) != 0 || At<char>(this, 0xe8) != 0)
             bAnyState = true;
     }
     if (At<int>(this, 0x148) == 0 && At<int>(this, 0xcc) == 0 && At<int>(this, 0xe4) == 0 &&
-        At<int>(this, 0xd4) == 0 && !bAnyState && (queued != 0 || !IsMousedOverModel(x, y)))
+        At<int>(this, 0xd4) == 0 && !bAnyState && (At<int>(this, 0x31c) != 0 || !IsMousedOverModel(x, y)))
         bIdle = true;
     if (At<int>(this, 0x31c) == 1 && At<PaletteUI*>(this, 0x3c4) && At<PaletteUI*>(this, 0x3c4)->IsPaintByNumber())
         bIdle = false;
     if (At<char>(this, 0x385) == 0) {
-        if (!bIdle)
-            return;
-        float t = (float)dt + At<float>(this, 0x68);
-        At<float>(this, 0x68) = t;
-        if (!(At<float>(this, 0x6c) < t))
-            return;
-        EventInfo* raw = new ("Editor", 0, 0, 0, 0) EventInfo();
-        EventRef info(raw);
-        EventInfo* ev = info.p;
-        ev->MessagePost(0x65d3b051, 0, At<void*>(this, 0x98), 0, 0, 0.0f, 1, -1, 1.0f);
-        if (!HasSkin() && !At<EditorModel*>(this, 0x98)->F4acfd0() && At<EditorModel*>(this, 0x98)) {
-            At<EditorModel*>(this, 0x98)->F4ad1a0();
-            At<char>(this, 0x385) = 1;
+        if (bIdle) {
+            float t = (float)dt + At<float>(this, 0x68);
+            At<float>(this, 0x68) = t;
+            if (At<float>(this, 0x6c) < t) {
+                EventRef info(new ("Editor", 0, 0, 0, 0) EventInfo());
+                info->MessagePost(0x65d3b051, 0, At<void*>(this, 0x98), 0, 0, 0.0f, 1, -1, 1.0f);
+                if (!HasSkin() && !At<EditorModel*>(this, 0x98)->F4acfd0() && At<EditorModel*>(this, 0x98)) {
+                    At<EditorModel*>(this, 0x98)->F4ad1a0();
+                    At<char>(this, 0x385) = 1;
+                }
+            }
         }
-        if (ev)
-            ev->Release();
-        return;
-    }
-    if (HasSkin()) {
-        if (At<AnimMgr*>(this, 0x360)->IsPlayingAnimation(At<int>(this, 0x364)))
-            return;
-        if (At<int>(this, 0x380) != 0)
-            return;
-        float cur = At<float>(this, 0x70);
-        if (cur > 0.0f) {
-            float t = cur - (float)dt;
-            At<float>(this, 0x70) = t;
-            if (t > 0.0f)
-                return;
-            At<float>(this, 0x70) = 0.0f;
-            ((cAppModeEditorBase_s0057_d710*)this)->FUN_0057e340(0);
-            return;
+    } else if (HasSkin()) {
+        if (!At<EA::AutoRefCount<SP::cSPEditorAnimatedCreatureManager_s0059_c4c0> >(this, 0x360)->IsPlayingAnimation(At<unsigned int>(this, 0x364)) &&
+            At<int>(this, 0x380) == 0) {
+            float cur = At<float>(this, 0x70);
+            if (cur > 0.0f) {
+                float t = cur - (float)dt;
+                At<float>(this, 0x70) = t;
+                if (t <= 0.0f) {
+                    At<float>(this, 0x70) = 0.0f;
+                    ((cAppModeEditorBase_s0057_d710*)this)->FUN_0057e340(0);
+                }
+            } else if (!bIdle) {
+                ((SP::cAppModeEditorBase_s0057_3520*)this)->UpdateHint();
+            } else {
+                EventRef info(new ("Editor", 0, 0, 0, 0) EventInfo());
+                info->MessagePost(0x65d3b051, 0, At<void*>(this, 0x98), 0, 0, 0.0f, 0, -1, 1.0f);
+            }
         }
-        if (!bIdle) {
-            ((SP::cAppModeEditorBase_s0057_3520*)this)->UpdateHint();
-            return;
+    } else if (!bIdle) {
+        if (At<EditorModel*>(this, 0x98)->F4acfd0()) {
+            ((SP::cAppModeEditorBase_s0057_7130*)this)->SomeLoader();
+            ((SP::cAppModeEditorBase_s0057_18f0*)this)->StopFade();
         }
-        EventInfo* raw = new ("Editor", 0, 0, 0, 0) EventInfo();
-        EventRef info(raw);
-        EventInfo* ev = info.p;
-        ev->MessagePost(0x65d3b051, 0, At<void*>(this, 0x98), 0, 0, 0.0f, 0, -1, 1.0f);
-        if (ev)
-            ev->Release();
-        return;
-    }
-    if (bIdle)
-        return;
-    if (At<EditorModel*>(this, 0x98)->F4acfd0()) {
-        ((SP::cAppModeEditorBase_s0057_7130*)this)->SomeLoader();
-        ((SP::cAppModeEditorBase_s0057_18f0*)this)->StopFade();
     }
 }
 

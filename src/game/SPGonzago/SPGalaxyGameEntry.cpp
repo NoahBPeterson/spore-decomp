@@ -467,6 +467,7 @@ public:
     uint8_t  m198[0x40];       // +0x198 cInterfaceState subobject
     void**   m1d8;             // +0x1d8 vector begin
     void**   m1dc;             // +0x1dc vector end
+    __forceinline void FUN_00de5d00(uint32_t a1, void* a2, int a3, int a4, int a5, void* a6, void* a7);
 };
 cPanelIDs* kGUI_PanelIDs = 0;   // 0x016a1344
 // The other names below are views of this one pointer, typed as each part of the file sees it.
@@ -481,6 +482,9 @@ public:
     uint8_t  mPad11[3];
     void* __thiscall FUN_00de0a90(void* pOuter, uint8_t b);
 };
+struct cValidationBitset {
+    uint32_t mWords[4];
+};
 class cEditorLaunchData {
 public:
     uint8_t  mPad00[0x0c];   // +0x000
@@ -489,10 +493,15 @@ public:
     uint32_t m14;            // +0x014
     uint32_t m18;            // +0x018
     uint8_t  mPad1c[8];      // +0x01c
-    uint32_t m24;            // +0x024
-    uint32_t m28;            // +0x028
-    uint32_t m2c;            // +0x02c
-    uint32_t m30;            // +0x030
+    union {
+        struct {
+            uint32_t m24;    // +0x024
+            uint32_t m28;    // +0x028
+            uint32_t m2c;    // +0x02c
+            uint32_t m30;    // +0x030
+        };
+        cValidationBitset mEditorValidationLevel; // +0x024  eastl::bitset<128>
+    };
     uint8_t  m34;            // +0x034
     uint8_t  m35;            // +0x035
     uint8_t  m36;            // +0x036
@@ -9858,26 +9867,16 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
     cEditorLaunchData* pEd1;
     {
         void* pRaw = operator new[](0x9c, k_szSporepedia, 0, 0, 0, 0);
-        if (pRaw == 0)
-            pEd1 = 0;
-        else
-            pEd1 = (cEditorLaunchData*)((tHost*)pRaw)->FUN_005a9080();
+        pEd1 = pRaw ? (cEditorLaunchData*)((tHost*)pRaw)->FUN_005a9080() : 0;
     }
     pEd1->m0c = m38;
     pEd1->m90 = 0;
     {
-        void* pCVS;
         void* pRaw = operator new[](0x14, k_szSporepedia, 0, 0, 0, 0);
-        if (pRaw == 0)
-            pCVS = 0;
-        else
-            pCVS = ((cContentValidationSummarizer*)pRaw)->FUN_00de0a90(this, 1);
+        void* pCVS = pRaw ? ((cContentValidationSummarizer*)pRaw)->FUN_00de0a90(this, 1) : 0;
         AssignRef(&pEd1->m94, pCVS, 0, 4);
     }
-    pEd1->m24 = DAT_015da784;
-    pEd1->m28 = DAT_015da788;
-    pEd1->m2c = DAT_015da78c;
-    pEd1->m30 = DAT_015da790;
+    pEd1->mEditorValidationLevel = *(const cValidationBitset*)&DAT_015da784;
     pEd1->m34 = 0;
     pEd1->m36 = 1;
     pEd1->m37 = 1;
@@ -9894,26 +9893,16 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
     cEditorLaunchData* pEd2;
     {
         void* pRaw = operator new[](0x9c, k_szSporepedia, 0, 0, 0, 0);
-        if (pRaw == 0)
-            pEd2 = 0;
-        else
-            pEd2 = (cEditorLaunchData*)((tHost*)pRaw)->FUN_005a9080();
+        pEd2 = pRaw ? (cEditorLaunchData*)((tHost*)pRaw)->FUN_005a9080() : 0;
     }
     pEd2->m0c = 0x465c50ba;
     pEd2->m90 = 0;
     {
-        void* pCVS;
         void* pRaw = operator new[](0x14, k_szSporepedia, 0, 0, 0, 0);
-        if (pRaw == 0)
-            pCVS = 0;
-        else
-            pCVS = ((cContentValidationSummarizer*)pRaw)->FUN_00de0a90(this, 1);
+        void* pCVS = pRaw ? ((cContentValidationSummarizer*)pRaw)->FUN_00de0a90(this, 1) : 0;
         AssignRef(&pEd2->m94, pCVS, 0, 4);
     }
-    pEd2->m24 = DAT_015da784;
-    pEd2->m28 = DAT_015da788;
-    pEd2->m2c = DAT_015da78c;
-    pEd2->m30 = DAT_015da790;
+    pEd2->mEditorValidationLevel = *(const cValidationBitset*)&DAT_015da784;
     pEd2->m34 = 0;
     pEd2->m36 = 1;
     pEd2->m37 = 1;
@@ -9931,13 +9920,10 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
     void* pCVS4;
     {
         void* pRaw = operator new[](0x14, k_szSporepedia, 0, 0, 0, 0);
-        if (pRaw == 0)
-            pCVS4 = 0;
-        else
-            pCVS4 = ((cContentValidationSummarizer*)pRaw)->FUN_00de0a90(this, 1);
+        pCVS4 = pRaw ? ((cContentValidationSummarizer*)pRaw)->FUN_00de0a90(this, 1) : 0;
     }
 
-    FUN_00de5d00(nModeKey, kGUI_PanelIDs, 0, nContext, nUserData, pCVS4, pEd2);
+    kGUI_PanelIDs->FUN_00de5d00(nModeKey, kGUI_PanelIDs, 0, nContext, nUserData, pCVS4, pEd2);
 }
 
 // @ 0x00de0e90
@@ -18387,22 +18373,23 @@ void cGalaxyGameEntryImpl_s00df_6db0::SetDisplayedEntry(cGalaxyGameEntry* pEntry
 {
   if (g_16a1344->mpPending)
     return;
-  cGalaxyGameEntry* pOld = g_16a1344->mpDisplayed;
-  if (pOld == pEntry)
+  if (g_16a1344->mpDisplayed == pEntry)
     return;
-  if (pOld)
-    pOld->mpLayout->SetUIState(1);
+  if (g_16a1344->mpDisplayed)
+    g_16a1344->mpDisplayed->mpLayout->SetUIState(1);
   g_16a1344->mpDisplayed = 0;
   if (!pEntry || !pEntry->mpLayout)
     return;
-  if (pEntry->mEntryKind)
+  if (pEntry->mEntryKind) {
     pEntry->mpLayout->SetUIState(3);
-  else
+    v60(0, 1);
+  } else {
     pEntry->mpLayout->SetUIState(2);
-  v60(0, 1);
+    v60(0, 1);
+  }
   float f1, f2;
   FUN_00de3c70(&pEntry->mSub80[0], &f1, &f2);
-  v64(pEntry, f2, f1);
+  v64(pEntry, f1, f2);
   g_16a1344->mpDisplayed = pEntry;
 }
 
@@ -23006,6 +22993,7 @@ __forceinline void PanelIDs::ShowPublish(uint32_t a) { ((cGalaxyGameEntryImpl*)t
 __forceinline void cSpaceGame::ShowPublish(int a) { ((cGalaxyGameEntryImpl*)this)->ShowPublish((char)a); }
 __forceinline void tHost::ShowPublish(uint32_t a) { ((cGalaxyGameEntryImpl*)this)->ShowPublish((char)a); }
 __forceinline bool cGGEGlobal_s00df_47b0::IsLevelUnlocked(uint32_t level) { return ((cGalaxyGameEntryImpl*)this)->FUN_00de5cb0(level); }
+__forceinline void cPanelIDs::FUN_00de5d00(uint32_t a1, void* a2, int a3, int a4, int a5, void* a6, void* a7) { ((void (__thiscall*)(void*, uint32_t, void*, int, int, int, void*, void*))static_cast<void (__stdcall*)(uint32_t, uint32_t, uint32_t, const PanelKey&, uint8_t, uint32_t, RefObj2*)>(&::FUN_00de5d00))(this, a1, a2, a3, a4, a5, a6, a7); }
 __forceinline void PanelIDs_s00de_e450::FUN_00de5d00(void* a, void* b, void* c, const struct PanelIds_s00de_ef20& d, int e, void* f, void* g) { ((void (__thiscall*)(void*, void*, void*, void*, const PanelIds_s00de_ef20&, int, void*, void*))static_cast<void (__stdcall*)(uint32_t, uint32_t, uint32_t, const PanelKey&, uint8_t, uint32_t, RefObj2*)>(&::FUN_00de5d00))(this, a, b, c, d, e, f, g); }
 __forceinline void GGE_s00df_3be0::Unk_de5d00(uint32_t id, void* cb, uint32_t v, const Zero3& zeros, int a, int b, int c) { ((void (__thiscall*)(void*, uint32_t, void*, uint32_t, const Zero3&, int, int, int))static_cast<void (__stdcall*)(uint32_t, uint32_t, uint32_t, const PanelKey&, uint8_t, uint32_t, RefObj2*)>(&::FUN_00de5d00))(this, id, cb, v, zeros, a, b, c); }
 template<class T> __forceinline void sp_vector_s00df_8730<T>::DestroyRange(T* first, T* last) { ((void (__thiscall*)(void*, T*, T*))static_cast<void (__stdcall*)(RecBC*, RecBC*)>(&::FUN_00de5ee0))(this, first, last); }

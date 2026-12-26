@@ -6403,10 +6403,24 @@ struct Point2D_s005f_6df0 {
   float x, y;
   Point2D_s005f_6df0() {}
   Point2D_s005f_6df0(const Point2D_s005f_6df0& p) : x(p.x), y(p.y) {}
+  Point2D_s005f_6df0& operator=(const Point2D_s005f_6df0& p) {
+    x = p.x;
+    y = p.y;
+    return *this;
+  }
 };
 inline void Interpolate(Point2D_s005f_6df0& cur, const Point2D_s005f_6df0& target, float t) {
   cur.x = (target.x - cur.x) * t + cur.x;
   cur.y = (target.y - cur.y) * t + cur.y;
+}
+inline float DistanceSquaredBetweenPoints(Point2D_s005f_6df0 a, Point2D_s005f_6df0 b) {
+  Point2D_s005f_6df0 d;
+  d.x = b.x - a.x;
+  d.y = b.y - a.y;
+  return d.x * d.x + d.y * d.y;
+}
+inline float DistanceBetweenPoints(Point2D_s005f_6df0 a, Point2D_s005f_6df0 b) {
+  return sqrtf(DistanceSquaredBetweenPoints(a, b));
 }
 namespace SPUIHelpers {
 void SetWindowAlpha(EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window, float alpha);             // 0x00804fc0
@@ -6525,7 +6539,6 @@ class cSPSwatch_s005f_6df0 : public EA_s005f_6df0::UTFWin_s005f_6df0::IWinProc_s
   virtual bool IsShown() = 0;                      // +0x74
   void ReleaseModelWindow();                   // 0x005f68a0
   void Update(int deltaTime);
-  bool IsModelVisible();                                                              // 0x005f2180
   void LoadModel(const EA_s005f_6df0::ResourceMan_s005f_6df0::Key_s005f_6df0& key);  // 0x005f5b40
   void OnModelLoad();                                                                 // 0x005f69a0
   void FrameModel();                                                                  // 0x005f3cf0
@@ -6547,11 +6560,8 @@ void SP_s005f_6df0::cSPSwatch_s005f_6df0::Update(int deltaTime) {
   if (t > 1.0f) t = 1.0f;
 
   Interpolate(mActualViewportCenter, mTargetViewportCenter, t);
-  const float dy = mTargetViewportCenter.y - mActualViewportCenter.y;
-  const float dx = mTargetViewportCenter.x - mActualViewportCenter.x;
-  if (sqrtf(dy * dy + dx * dx) < 1.0f) {
-    mActualViewportCenter.x = mTargetViewportCenter.x;
-    mActualViewportCenter.y = mTargetViewportCenter.y;
+  if (DistanceBetweenPoints(mActualViewportCenter, mTargetViewportCenter) < 1.0f) {
+    mActualViewportCenter = mTargetViewportCenter;
   }
 
   if (mAllowRotation) {
@@ -6573,14 +6583,16 @@ void SP_s005f_6df0::cSPSwatch_s005f_6df0::Update(int deltaTime) {
   if (mModel && mModel->IsLoaded() && !mModelLoaded) OnModelLoad();
   if (mModelLoaded && !mHasBeenFramed) FrameModel();
 
-  const bool visible = (IsModelVisible() && shown) ? true : false;
+  const bool visible = (((unsigned char)((::SP::cSPSwatchPlanner*)this)->Check() != 0) && shown) ? true : false;
   if (visible != m3DView.mVisible) {
     if (visible)
       OnShow();
     else
       OnHide();
   } else if (mModelWindow) {
-    if (mCurrentWindowAlpha != SPUIHelpers::GetWindowAlpha(mModelWindow)) SPUIHelpers::SetWindowAlpha(mModelWindow, mCurrentWindowAlpha);
+    const float alpha = mCurrentWindowAlpha;
+    if (SPUIHelpers::GetWindowAlpha(mModelWindow) != *(const volatile float*)&alpha)
+      SPUIHelpers::SetWindowAlpha(mModelWindow, alpha);
   }
   if (mHideModelWindow) SPUIHelpers::SetWindowAlpha(mModelWindow, 0.0f);
 

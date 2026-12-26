@@ -229,3 +229,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?SelectActionResponse@BehaviorTextSelector@@QAEXIIPAI0@Z  00aef0e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d86240@@YA_NPAVCitizen@@PAX111PAUStateSitHead@@@Z  00d86240  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?EVOLVE_Activate@SP@@YA_NPAVCitizen@@PAX111PAUStateEvolve@@@Z  00d85f20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?Tick_Chase@s00d83a60@@YA_NPAUCreature@1@PAX111PAUS5@1@1M@Z  00d841a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
