@@ -225,6 +225,15 @@ struct PosMap {
     uint32_t mAlloc;         // +0x18
 
     void DoNukeSubtree(MapNode* node);                          // 0x00934460
+    __forceinline void clear()
+    {
+        DoNukeSubtree(mpRoot);
+        mpAnchorSelf = (MapNode*)&mpAnchorSelf;
+        mpAnchorParent = (MapNode*)&mpAnchorSelf;
+        mpRoot = 0;
+        mColor = 0;
+        mSize = 0;
+    }
     MapIter find(const WideStr& k);                             // 0x005e96f0
     void insert(const PairPos& v);                              // 0x00934390
 };
@@ -324,6 +333,7 @@ public:
     bool GetFileLine8To8(WideStr* out);                         // 0x00933b70
     bool GetFileLine16To16(WideStr* out);                       // 0x00933c80
     bool SectionExists(wchar_t* name);                          // 0x009341b0
+    bool LoadSectionNames(int accessFlags);                     // 0x009350f0
     bool WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const wchar_t* pValue); // 0x009344b0
     int  EnumerateSections(SectionCallback callback, void* param); // 0x00934d00
     IniFileImpl* ctor(int path, uint8_t flag);                  // 0x00935450
@@ -1487,12 +1497,150 @@ bool IniFileImpl::Close()
     return true;
 }
 
+// ---- 0x009350f0: the section index
+extern "C" __declspec(dllimport) int __cdecl tolower(int);
+struct StrPair;
+struct StrInsertResult { void* first; bool second; StrInsertResult(void*, bool); };
+struct TrueTag {};
+struct StrMap { StrInsertResult DoInsertValue(const StrPair& value, TrueTag); };   // 0x00614f20
+
+// eastl::wstring as this function uses it, with everything retail inlines here.
+struct SectionString {
+    enum { npos = -1 };
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+
+    SectionString() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+    __forceinline SectionString(const SectionString& x)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        ((WStr_s0042_92a0*)this)->AllocateSelf(x.size() + 1);
+        memcpy(mpBegin, x.mpBegin, x.size() * sizeof(wchar_t));
+        mpEnd = mpBegin + x.size();
+        *mpEnd = 0;
+    }
+    ~SectionString() { Free(); }
+    __forceinline void Free()
+    {
+        if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    void assign(const wchar_t* first, const wchar_t* last)
+    {
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(first, last);
+    }
+    __declspec(noinline) void make_lower()                                       // 0x005e8e80
+    {
+        for (wchar_t* p = mpBegin; p < mpEnd; ++p) {
+            const unsigned c = *p;
+            *p = (wchar_t)(c <= 0xff ? (wchar_t)tolower(c & 0xff) : c);
+        }
+    }
+    // the first character of [p1Begin, p1End) that is not in [p2Begin, p2End)
+    __declspec(noinline) static const wchar_t* FindFirstNotOf(const wchar_t* p1Begin, const wchar_t* p1End,   // 0x005497e0
+                                                              const wchar_t* p2Begin, const wchar_t* p2End)
+    {
+        for (; p1Begin != p1End; ++p1Begin) {
+            const wchar_t* p2;
+            for (p2 = p2Begin; p2 != p2End; ++p2)
+                if (*p1Begin == *p2)
+                    break;
+            if (p2 == p2End)
+                return p1Begin;
+        }
+        return p1End;
+    }
+    static unsigned Length(const wchar_t* p)
+    {
+        const wchar_t* end = p;
+        while (*end) ++end;
+        return (unsigned)(end - p);
+    }
+    unsigned find_first_not_of(const wchar_t* p, unsigned position, unsigned n) const
+    {
+        if (position <= size()) {
+            const wchar_t* const result = FindFirstNotOf(mpBegin + position, mpEnd, p, p + n);
+            if (result != mpEnd)
+                return (unsigned)(result - mpBegin);
+        }
+        return (unsigned)npos;
+    }
+    static const unsigned& Min(const unsigned& a, const unsigned& b) { return b < a ? b : a; }
+    wchar_t* erase(wchar_t* first, wchar_t* last)
+    {
+        if (first != last) {
+            memmove(first, last, ((unsigned)(mpEnd - last) + 1) * sizeof(wchar_t));
+            mpEnd -= (last - first);
+        }
+        return first;
+    }
+    void erase(unsigned position, unsigned n)
+    {
+        erase(mpBegin + position, mpBegin + position + Min(n, size() - position));
+    }
+};
+struct SectionPosition {                                        // eastl::pair<wstring, long>
+    SectionString first;
+    long          second;
+    __declspec(noinline) SectionPosition(const SectionString& name, const long& position) : first(name), second(position) {}   // 0x008d6580
+    __forceinline ~SectionPosition() {}
+};
+struct SectionName {                                            // eastl::pair<wstring, wstring>
+    SectionString first;
+    SectionString second;
+    __declspec(noinline) SectionName(const SectionString& key, const SectionString& name) : first(key), second(name) {}        // 0x0088c0d0
+    __forceinline ~SectionName() {}
+};
+// The strings and pairs above are EASTL inlines.  This object had its own copies of them, so the compiler saw that they
+// keep no pointer to their arguments.
+
 // @ 0x009350f0
-int IniFile_LoadSectionNames(IniFileImpl* self, int unused)
+// Reads the whole file once and remembers where each [section] starts and how its name is spelled.
+bool IniFileImpl::LoadSectionNames(int accessFlags)
 {
-    (void)self;
-    (void)unused;
-    return 0;
+    mSectionPositionMap.clear();
+    mbReadEntryCacheReady = false;
+    if (mpStream && (mpStream->GetAccessFlags() == accessFlags || OpenForWrite(accessFlags))) {
+        SectionString line;
+        SectionString name;
+        SectionString lowerName;
+
+        mpStream->SetPosition(0, (EA::IO::PositionType)0);
+        long position = mpStream->GetPosition((EA::IO::PositionType)0);
+        while (GetFileLine((WideStr*)&line)) {
+            const wchar_t blanks[3] = { L' ', L'\t', 0 };
+            line.erase(0, line.find_first_not_of(blanks, 0, SectionString::Length(blanks)));
+
+            if (!line.empty() && line.mpBegin[0] == L'[') {
+                for (unsigned close = 1, length = line.size(); close < length; ++close) {
+                    if (line.mpBegin[close] == L']') {
+                        if (close >= 2) {
+                            const wchar_t* const first = line.mpBegin + 1;
+                            name.assign(first, first + (close - 1));
+                            lowerName.assign(name.mpBegin, name.mpEnd);
+                            lowerName.make_lower();
+                            const SectionPosition entry(lowerName, position);
+                            ((WStringTree_s00934260*)&mSectionPositionMap)->DoInsertValue(*(const WStringTree_s00934260::value_type*)&entry, eastl_00934260::true_type());
+                            const SectionName spelling(lowerName, name);
+                            ((StrMap*)&mSectionNameMap)->DoInsertValue(*(const StrPair*)&spelling, TrueTag());
+                        }
+                        break;
+                    }
+                }
+            }
+            position = mpStream->GetPosition((EA::IO::PositionType)0);
+        }
+
+        mbReadEntryCacheReady = true;
+        return true;
+    }
+    return false;
 }
 
 struct Anchor_00935450 {
