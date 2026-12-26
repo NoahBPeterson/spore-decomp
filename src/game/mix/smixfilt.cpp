@@ -78,12 +78,12 @@ extern "C" int FUN_01156bb0(int* s)
 {
     while (*(u8*)*s == 0xfc)
         *s = *s + 1;
-    int v = *(u8*)*s;
+    const int v = *(u8*)*s;
     s[1] = (int)v;
-    if (v == 0xff)
+    if (s[1] == 0xff)
         return 0;
     *s = *s + 1;
-    if (v != 0xfd && v != 0xfe) {
+    if (s[1] != 0xfd && s[1] != 0xfe) {
         u32 w = *(u8*)*s;
         s[4] = (int)w;
         if (w == 0xff) {
