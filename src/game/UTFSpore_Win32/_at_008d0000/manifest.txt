@@ -44,3 +44,4 @@
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?lookup400@SortedTable@@QAEHPAHPAI@Z  008d4850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?DoInsertValue@Vector16_8d4400@@QAEXPAUElem16_8d4400@@ABU2@@Z  008d4400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?SetLocation@DatabaseDirectoryFiles@ResourceMan@EA@@QAE_NIHH@Z  008d5fe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d4040@@YAPAPAUOwnerNode@@PAPAU1@UOwnerIterator@@1PBU1@PAX@Z  008d4040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

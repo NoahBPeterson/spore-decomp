@@ -323,7 +323,12 @@ unsigned* FUN_008d38d0(unsigned* a, unsigned* b, unsigned* c);
 void*     FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1,
                        unsigned k2, unsigned k3);
 struct HeapKey16 { unsigned k0, k1, k2, k3; };  // the 16-byte heap node, passed by value
-void* FUN_008d4040(void** pOut, void* head, void* tail, void* key, void* unused);
+struct OwnerIterator {
+    OwnerNode* mpNode;
+    OwnerIterator(OwnerNode* node) : mpNode(node) {}
+    OwnerIterator(const OwnerIterator& other) : mpNode(other.mpNode) {}
+};
+OwnerNode** FUN_008d4040(OwnerNode** pOut, OwnerIterator begin, OwnerIterator end, const OwnerNode* key, void* unused);
 void      FUN_008d40b0(int a, int b, int c);
 void      FUN_008d4110(unsigned* a, int b, int c);
 void      FUN_008d4250(unsigned* a, unsigned* b, unsigned c, unsigned d, unsigned e);
@@ -1436,37 +1441,45 @@ void cMsgQueue::FUN_008d3e30(RunRec* rec, unsigned flags)
     }
 }
 
-// @ 0x008d4040
-void* FUN_008d4040(void** pOut, void* head, void* tail, void* key, void* unused)
+inline int OwnerDistance(OwnerIterator first, OwnerIterator last)
 {
-    int n = 0;
-    for (void* p = head; p != tail; p = *(void**)p)
-        n++;
+    int count = 0;
+    for (OwnerNode* node = first.mpNode; node != last.mpNode; node = node->mpNext)
+        ++count;
+    return count;
+}
+
+// @ 0x008d4040
+OwnerNode** FUN_008d4040(OwnerNode** pOut, OwnerIterator begin, OwnerIterator end, const OwnerNode* key, void* unused)
+{
+    int n = OwnerDistance(begin, end);
     if (n > 0) {
-        int half;
+        const int target = key->mKey8;
         do {
-            half = n >> 1;
+            int half = n >> 1;
+            OwnerNode* mid = begin.mpNode;
             int i = half;
-            void* p = head;
-            if (half < 0) {
+            if (half >= 0) {
+                while (i != 0) {
+                    --i;
+                    mid = mid->mpNext;
+                }
+            } else {
                 i = -half;
                 do {
-                    i--;
-                    p = *((void**)p + 1);
+                    --i;
+                    mid = mid->mpPrev;
                 } while (i != 0);
+            }
+            if (target >= mid->mKey8) {
+                begin.mpNode = mid->mpNext;
+                n += -1 - half;
             } else {
-                for (; i != 0; i--)
-                    p = *(void**)p;
+                n = half;
             }
-            if (*(int*)((char*)p + 8) <= *(int*)((char*)key + 8)) {
-                head = *(void**)p;
-                half = n + (-1 - half);
-            }
-            n = half;
-        } while (half > 0);
+        } while (n > 0);
     }
-    *pOut = head;
-    (void)unused;
+    *pOut = begin.mpNode;
     return pOut;
 }
 
@@ -1507,14 +1520,10 @@ void FUN_008d4110(GlyphKey* first, GlyphKey* last, GlyphLess compare)
 // @ 0x008d41b0
 void cMsgQueue::Cancel(OwnerNode* node)
 {
-    struct It {
-        void* p;
-        It(void* v) : p(v) {}
-        It(const It& o) : p(o.p) {}
-    };
     void* a5 = *(void* volatile*)&node;
     OwnerNode* orig = node;
-    ((void* (*)(void**, It, It, void*, void*))FUN_008d4040)((void**)&node, It((void*)mpNext), It((void*)this), (void*)orig, a5);
+    FUN_008d4040(&node, OwnerIterator((OwnerNode*)mpNext),
+                 OwnerIterator((OwnerNode*)this), orig, a5);
 
     OwnerNode* ins = node;
     OwnerNode* pv = ins->mpPrev;
