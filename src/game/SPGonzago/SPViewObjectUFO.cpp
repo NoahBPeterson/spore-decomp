@@ -31,6 +31,8 @@ int32_t gkPlanetEffects[16];              // 0x016c6380
 #include <new>
 #include "SP/cGameNounManager.h"
 #include "SP/cGonzagoTimer.h"
+#include "SP/cSPTimer.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cTerrainSphere.h"
 using SP::cPlanet;
 using SP::cSPMission;
@@ -39,6 +41,7 @@ using SP::cSPMission;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/Server.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/MathUtilities.h"
 #include "SP/cTerraformingManager.h"
@@ -523,7 +526,7 @@ struct IEffect {                     // EA::Swarm::cIVisualEffect instance
     virtual void Start(int flag);            // 0x08
     virtual void Stop(int flag);             // 0x0c
     virtual bool IsActive();                 // 0x10
-    virtual void v14();                      // 0x14
+    virtual void SetRigidTransform(void* msg);   // 0x14
     virtual void SetTransform(void* msg);    // 0x18
 virtual void v1c();
 virtual void v20();
@@ -531,6 +534,7 @@ virtual void v20();
 template <class T> struct AutoRefCount {     // intrusive ref-count handle
     T* mpObject;                             // +0x00
     void Clear();
+    T** AsPPTypeParam();
 };
 template <class T> void AutoRefCount<T>::Clear()
 {
@@ -539,6 +543,11 @@ template <class T> void AutoRefCount<T>::Clear()
         mpObject = 0;
         p->Release();
     }
+}
+template <class T> __declspec(noinline) T** AutoRefCount<T>::AsPPTypeParam()   // 0x00a16f40
+{
+    Clear();
+    return &mpObject;
 }
 struct XformMsg {                    // 0x38 bytes; ctor @0x434040
     u16 flags;                       // +0x00  |4 = has position, |2 = has matrix
@@ -630,13 +639,15 @@ SP::cStarMap_s0104_4360* SP_FUN_1046fc0();                         // @0x1046fc0
 struct cSPUFOGfx_s00e9_98d0 {
     u8      pad00[0x0c];                 // +0x000
     void*   m_pObj0c;                    // +0x00c render subject
-    u8      pad10[0x68];                 // +0x010
+    u8      pad10[0x48];                 // +0x010
+    SP::cSPTimer mRadarTimer;            // +0x058 time since the last radar ping
     u8      m_flag78;                    // +0x078 effects-enabled flag
     u8      pad79[0x0b];                 // +0x079
     AutoRefCount<IEffect> m_84;          // +0x084 shadow
     AutoRefCount<IEffect> m_88;          // +0x088 spare-phase A
     AutoRefCount<IEffect> m_8c;          // +0x08c spare-phase B
-    u8      pad90[0x0c];                 // +0x090
+    u8      pad90[0x08];                 // +0x090
+    AutoRefCount<IEffect> mRadarPing;    // +0x098
     AutoRefCount<IEffect> m_9c;          // +0x09c AOE repair
     AutoRefCount<IEffect> m_a0;          // +0x0a0 rally call
     AutoRefCount<IEffect> m_a4;          // +0x0a4 shield
@@ -656,6 +667,7 @@ struct cSPUFOGfx_s00e9_98d0 {
     void UpdateE9A470(cSpatialObj* obj);  // 0x00e9a470 (cSPUFOGfx::UpdateE9A470)
     void UpdateCloakEffect(cSpatialObj* obj);  // 0x00e9a590 (cSPUFOGfx::UpdateCloakEffect)
     void UpdateE9A6A0(cSpatialObj* obj);  // 0x00e9a6a0 (cSPUFOGfx::UpdateE9A6A0)
+    void UpdateRadarEffect(cSpatialObj* obj);  // 0x00e9cf30
 };
 #define DROP_EFFECT(ref)                                        \
     do {                                                        \
@@ -3669,12 +3681,14 @@ bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
 }
 
 // The places the radar can point at: a fixed_vector<cSPVector3, 5>. It grows through the shared vector's insert.
-struct Vec3f;
-struct Vec12 { void DoAssignValues(Vec3f* position, const Vec3f& value); };   // 0x00ac4720
+struct Vec12 { void DoAssignValues(Vector3* position, const Vector3& value); };   // 0x00ac4720
 struct cRadarPosition {
     float x, y, z;
+    __forceinline cRadarPosition(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     __forceinline cRadarPosition(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
     __forceinline cRadarPosition(const cRadarPosition& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline cRadarPosition& operator=(const cRadarPosition& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    __forceinline cRadarPosition operator-(const cRadarPosition& v) const { return cRadarPosition(x - v.x, y - v.y, z - v.z); }
     __forceinline bool operator==(const Vector3& v) const { return x == v.x && y == v.y && z == v.z; }
 };
 struct cRadarPositionList {
@@ -3692,7 +3706,7 @@ struct cRadarPositionList {
         if (mpEnd < mpCapacity)
             ::new ((void*)mpEnd++) cRadarPosition(value);
         else
-            ((Vec12*)this)->DoAssignValues((Vec3f*)mpEnd, (const Vec3f&)value);
+            ((Vec12*)this)->DoAssignValues((Vector3*)mpEnd, (const Vector3&)value);
     }
 };
 
@@ -3733,6 +3747,98 @@ bool FUN_00e9cb50(const Vector3& center, Vector3* pOut, float radius)
             found = true;
     }
     return found;
+}
+
+// ---- 0x00e9cf30: the radar tool's ping
+extern "C" void* SpaceGameGet() throw(...);                                   // 0x01002bd0
+struct cSpaceInventory;
+struct Key_s00ff3d40;
+void* __fastcall GetToolFromToolID(cSpaceInventory* self, void* edx, const Key_s00ff3d40* key);   // 0x00ff3d40
+struct ToolSet;
+int __fastcall FUN_00ff3bb0(ToolSet* self, void* edx, void* key);             // 0x00ff3bb0
+struct C_0104be20 { float Get(); };                                           // 0x0104be20
+struct Strategy_s00ce_6940 { float GetRate(); };                              // 0x00ce6940
+struct SpaceTool_s0104_bdc0 { float Get0b(); };                               // 0x0104bdc0
+namespace SP { struct cSPSpaceToolData_s0104_bcc0 { double GetMaxRange(); }; }   // 0x0104be30
+void* __cdecl CopyRangeRet(void* dst, void* a, void* b);                      // 0x0041de20 dst = a * b
+extern "C" void RotationMatrix(Matrix3* out, const Vector3& axis, float angle) throw(...);   // 0x00576b00
+extern Key_s0107_1a00 kRadarToolID;                                           // 0x016c6858
+extern const float kHalfPi;                                                   // 0x015a8af8
+struct cRadarTool {
+    float MinRange() { return ((C_0104be20*)this)->Get(); }
+    float MaxRange() { return (float)((SP::cSPSpaceToolData_s0104_bcc0*)this)->GetMaxRange(); }
+    float NearPingTime() { return ((Strategy_s00ce_6940*)this)->GetRate(); }
+    float FarPingTime() { return ((SpaceTool_s0104_bdc0*)this)->Get0b(); }
+};
+static __forceinline void StopEffect(AutoRefCount<IEffect>& effect)
+{
+    if (IEffect* p = effect.mpObject) {
+        p->Stop(1);
+        if (IEffect* last = effect.mpObject) {
+            effect.mpObject = 0;
+            last->Release();
+        }
+    }
+}
+
+// @ 0x00e9cf30
+// While the player carries a radar, pings towards the nearest target: the closer it is, the faster and stronger.
+void cSPUFOGfx_s00e9_98d0::UpdateRadarEffect(cSpatialObj* obj)
+{
+    if (obj == 0 || obj->m_state714 != 0)
+        return;
+
+    cRadarTool* tool = ((cRadarTool* (__thiscall*)(void*, const Key_s0107_1a00*))&GetToolFromToolID)(
+        ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory(), &kRadarToolID);
+    if (GetUniverseContext() != 0)
+        StopEffect(mRadarPing);
+    if (!((bool (__thiscall*)(void*, const Key_s0107_1a00*))&FUN_00ff3bb0)(
+            ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory(), &kRadarToolID) || GetUniverseContext() != 0)
+        return;
+
+    float minRange = tool->MinRange();
+    float maxRange = tool->MaxRange();
+    float nearTime = tool->NearPingTime();
+    float farTime = tool->FarPingTime();
+    cRadarPosition position(*(const Vector3*)&((cSpatialObj*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory())->m_v718);
+    cRadarPosition target(g_camDefault);
+    if (!FUN_00e9cb50(*(const Vector3*)&position, (Vector3*)&target, maxRange))
+        return;
+
+    if (!mRadarTimer.IsRunning())
+        mRadarTimer.Restart();
+    float dx = position.x - target.x;
+    float dy = position.y - target.y;
+    float dz = position.z - target.z;
+    float distance = (float)sqrt(dx * dx + dy * dy + dz * dz);
+    if (distance < maxRange) {
+        float farness = ((minRange > distance ? minRange : distance) - minRange) / (maxRange - minRange);
+        float strength = 1.0f - farness;
+        SP::MessageServer()->MessageSend(0x5cbe8ff, &strength, 0);
+        if ((float)mRadarTimer.GetElapsedTime() > nearTime + (farTime - nearTime) * farness) {
+            mRadarTimer.Restart();
+            StopEffect(mRadarPing);
+            ((EffectsMgr*)SP::EffectsManager())->CreateEffect(0x687d824e, 0, mRadarPing.AsPPTypeParam());
+            if (IEffect* ping = mRadarPing.mpObject)
+                ping->Start(0);
+        }
+    }
+
+    if (mRadarPing.mpObject) {
+        XformMsg msg;
+        msg.pos = *(const Vector3*)&position;
+        msg.flags |= 4; msg.count += 1;
+        target = target - position;                       // the way the ping points
+        Matrix3 facing;
+        SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&facing, *(const Vector3*)&target, *(const Vector3*)&position);
+        target = cRadarPosition(1.0f, 0.0f, 0.0f);        // the axis that lays the effect along it
+        Matrix3 tilt;
+        RotationMatrix(&tilt, *(const Vector3*)&target, -kHalfPi);
+        Matrix3 turned;
+        msg.mat = *(Matrix3*)CopyRangeRet(&turned, &tilt, &facing);
+        msg.flags |= 2; msg.count += 1;
+        mRadarPing.mpObject->SetRigidTransform(&msg);
+    }
 }
 
 extern "C" SP::cSPLivingUniverse* DAT_016dda8c;   // 0x016dda8c

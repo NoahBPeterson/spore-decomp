@@ -1,2 +1,4 @@
 016c6934 ZERO
 016c6934 kZeroVec
+015a8af8 kHalfPi
+016c6858 kRadarToolID
