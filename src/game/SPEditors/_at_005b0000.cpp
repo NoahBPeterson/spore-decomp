@@ -716,7 +716,7 @@ void FUN_00496300(EditorPart* block, void* pile, cSPVector3_s005b_c0f0 origin, c
                   cSPVector3_s005b_c0f0 startPos, int unk);                                // 0x00496300
 }
 namespace SP {
-extern "C" void FUN_004a6d20(EditorPart* block, void* pile, int flag, int a, int b, int c,
+extern "C" void FUN_004a6d20(EditorPart* block, void* pile, int flag, int a, const void* b, int c,
                   int d, int e) throw(...);                                                // 0x004a6d20
 }
 namespace SP {
@@ -1425,6 +1425,7 @@ struct cSPVector3_s005b_94b0 {
   cSPVector3_s005b_94b0 operator+(const cSPVector3_s005b_94b0& v) const { return cSPVector3_s005b_94b0(x + v.x, y + v.y, z + v.z); }
   cSPVector3_s005b_94b0 operator-(const cSPVector3_s005b_94b0& v) const { return cSPVector3_s005b_94b0(x - v.x, y - v.y, z - v.z); }
   cSPVector3_s005b_94b0 operator*(float f) const { return cSPVector3_s005b_94b0(x * f, y * f, z * f); }
+  bool operator==(const cSPVector3_s005b_94b0& v) const { return x == v.x && y == v.y && z == v.z; }
   float Dot(const cSPVector3_s005b_94b0& v) const { return x * v.x + y * v.y + z * v.z; }
 };
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
@@ -1513,7 +1514,7 @@ class cSPEditorManipulation56 : public cSPEditorManipulationObject_s005b_94b0, p
  public:
   void* m1c;                                  // +0x1c
   void* m20;                                  // +0x20
-  cSPEditorBlock_s0043_a460* mBlock;                     // +0x24
+  EA::AutoRefCount<cSPEditorBlock_s0043_a460> mBlock;    // +0x24
   eastl::sp_vector_s005b_94b0<cSPEditorBlock_s0043_a460*> mVec;     // +0x28
   cSPVector3_s005b_94b0 mV3c;                            // +0x3c
   cSPVector3_s005b_94b0 mV48;                            // +0x48
@@ -1547,7 +1548,7 @@ class cSPEditorAnimatedEventInfo_s005b_94b0 {
   }
   char pad[0x30 - 4];
 };
-__forceinline void UpdateBlockState(cSPEditorBlock_s0043_a460* b, void* pileList, int f, int a, int c, int d, int e, int g) {  // 0x004a6d20
+__forceinline void UpdateBlockState(cSPEditorBlock_s0043_a460* b, void* pileList, int f, int a, const void* c, int d, int e, int g) {  // 0x004a6d20
   SP::FUN_004a6d20((EditorPart*)b, pileList, f, a, c, d, e, g);
 }
 __forceinline void SetSymmetricBlocksUIState(cSPEditorBlock_s0043_a460* b, void* pileList, int state) {  // 0x004a7f30
@@ -1651,26 +1652,21 @@ bool cSPEditorManipulation56::DoOnMouseDown(int button, float x, float y, int mo
 // @ 0x005b9660
 namespace SP {
 void cSPEditorManipulation56::Update(float dt) {
-    cSPEditorBlock_s0043_a460* block = mBlock;
-    if (!block) return;
+    if (!mBlock) return;
 
-    cSPVector3_s005b_94b0 pos(block->mPosition3.x, block->mPosition3.y, block->mPosition3.z);
-    if (pos.x == mV60.x && pos.y == mV60.y && pos.z == mV60.z) return;
+    cSPVector3_s005b_94b0 pos = mBlock->mPosition3;
+    if (pos == mV60) return;
 
-    float s = dt * C_13f9428;
+    dt *= 0.001f;
     cSPVector3_s005b_94b0 origin, dir;
     ((cAppSystem_s005b_94b0&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(mV54.x, mV54.y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
-    if (s > g_013ec478) s = g_013ec478;
+    if (dt > 0.05f) dt = 0.05f;
 
-    cSPVector3_s005b_94b0 newPos;
-    newPos.x = pos.x + ((mV60.x - pos.x) * s) * g_013f6b68;
-    newPos.y = pos.y + ((mV60.y - pos.y) * s) * g_013f6b68;
-    newPos.z = pos.z + ((mV60.z - pos.z) * s) * g_013f6b68;
-    mBlock->SetPosition(newPos, true);
+    mBlock->SetPosition(pos + ((mV60 - pos) * dt) * 12.0f, true);
 
-    F496300(mBlock, &mVec, origin, dir, newPos, 0);
+    F496300(mBlock, &mVec, origin, dir, pos, 0);
     SetSymmetricBlocksUIState(mBlock, &mVec, 0);
-    UpdateBlockState(mBlock, &mVec, 1, 0, 0, 0, 1, 1);
+    UpdateBlockState(mBlock, &mVec, 1, 0, &mV60, 0, 1, 1);
 }
 }  // namespace SP
 

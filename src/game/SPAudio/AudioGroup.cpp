@@ -17,6 +17,7 @@ struct PAggC_s00a1_6a30 {  // defined in SPAudio/SmallFunctions.cpp
     void SetMessageServer(int);  // 0x00a16a30
 };
 struct PHNode;
+struct TableIter;
 
 // ---- items of slice s00a12f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -45,6 +46,8 @@ struct PHTable {
 
     PHNode* AllocNode(const NodePair* pair);   // 0x00a135c0
     void FreeBuckets(PHNode**, unsigned int);  // 0x00a24480
+    TableIter First();
+    TableIter Last();
 };
 struct Group {
     void* mVtbl;             // +0x00
@@ -101,6 +104,8 @@ struct TableIter {
     PHNode* operator->() const { return mpNode; }
     bool operator!=(const TableIter& o) const { return mpNode != o.mpNode; }
 };
+inline TableIter PHTable::First() { TableIter i(mpBuckets); if (!i.mpNode) i.IncrementBucket(); return i; }
+inline TableIter PHTable::Last() { return TableIter(mpBuckets + mnBucketCount); }
 __forceinline AggIterator::AggIterator(PHNode** b) : mpNode(*b), mpBucket(b) {}
 __forceinline AggIterator& AggIterator::operator++() { mpNode = mpNode->next; while (!mpNode) mpNode = *++mpBucket; return *this; }
 // The virtual functions used on an aggregate, on its mixable half (at +4) and on the group's mixees
@@ -580,50 +585,36 @@ bool Group::DisconnectPrimitive(u32 id, void* prim)
 // @ 0x00a138f0
 bool Group::Subscribe(void* mp)
 {
-    Mixee* m = (Mixee*)mp;
-    u32 id = m->GetId();
-    PHTable* t = &mMixees;
-    HashIter it = t->find(id);
-    if (it.node != t->mpBuckets[t->mnBucketCount])
+    EA::Audio::IMixable* m = (EA::Audio::IMixable*)mp;
+    u32 id = m->MixId();
+    PHTable_s00a1_3fc0* t = (PHTable_s00a1_3fc0*)&mMixees;
+    AggIterator it = t->find(id);
+    if (it != t->end())
         return false;
 
     {
-        RefHold<Mixee> hold(m);
-        RefPair<Mixee> pair(m->GetId(), m);
-        t->Insert(&pair, PHTable::Tag());
+        AggRef hold((PAggC*)m);
+        t->Insert(AggRefPair(m->MixId(), hold), AggFalseTag());
     }
 
     // tell the new mixee about every connected aggregate
-    PHNode** b = mAggregates.mpBuckets;
-    PHNode* n = b[0];
-    if (!n) { ++b; while (!*b) ++b; n = *b; }
-    PHNode* end = mAggregates.mpBuckets[mAggregates.mnBucketCount];
-    while (n != end) {
-        Agg* agg = (Agg*)n->value;
-        AggSub* sub = (AggSub*)((char*)agg + 4);
-        if (sub->IsConnected() != 0)
-            m->Bind(agg->GetKey(), agg);
-        n = n->next;
-        if (!n) { do { n = *++b; } while (!n); }
+    for (TableIter ai = mAggregates.First(), aEnd = mAggregates.Last(); ai != aEnd; ++ai) {
+        EA::Audio::PrimitiveAggregate* agg = (EA::Audio::PrimitiveAggregate*)ai->value;
+        if (agg->Count() != 0)
+            m->ConnectPrimitive(agg->Id(), agg);
     }
 
     // push the current value of every registered property to the new mixee
-    PHNode** rb = mRegisters.mpBuckets;
-    PHNode* rn = rb[0];
-    if (!rn) { ++rb; while (!*rb) ++rb; rn = *rb; }
-    PHNode* rend = mRegisters.mpBuckets[mRegisters.mnBucketCount];
-    while (rn != rend) {
-        Prop* v = (Prop*)rn->value;
+    for (TableIter ri = mRegisters.First(), rEnd = mRegisters.Last(); ri != rEnd; ++ri) {
+        Prop* v = (Prop*)ri->value;
         u32 key = v->GetKey();
         void* sys = GetSystemAT();
         if (((void* (__thiscall*)(void*, u32))(*(void***)sys)[0xf8 / 4])(sys, key) == 0)
-            m->SetProp(key, v->GetValue(), 1);
-        rn = rn->next;
-        if (!rn) { do { rn = *++rb; } while (!rn); }
+            m->SetProperty(key, v->GetValue(), true);
     }
 
-    if (mPauseCount != 0)
-        m->SetProp(0xb85523e5, 1.0f, 1);
+    if (mPauseCount > 0)
+        m->SetProperty(0xb85523e5, 1.0f, true);
     return true;
 }
 

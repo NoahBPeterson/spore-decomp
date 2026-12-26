@@ -23,6 +23,7 @@ extern "C" char g_1579e2c[];
 #include <intrin.h>
 #include <stdarg.h>
 #include "SP/cSolarSystem.h"
+#include "SP/cStar.h"
 #include "SP/cCelestialBody.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
@@ -203,6 +204,8 @@ void operator delete[](void* p);                                                
 template <class T> struct intrusive_ptr {
     T* mpObject;
     intrusive_ptr() : mpObject(0) {}
+    intrusive_ptr(T* pObject) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+    intrusive_ptr(const intrusive_ptr& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~intrusive_ptr() { if (mpObject) mpObject->Release(); }
     T* operator->() const { return mpObject; }
     intrusive_ptr& operator=(T* pObject)
@@ -1638,6 +1641,107 @@ float __cdecl StarSpanRadius(int type)
     float side = along.f24 + ft;
     const float& best = up > side ? up : side;
     return best;
+}
+
+// The star's own effect: Swarm's visual effect interface with the retail slots this file calls.
+struct IStarEffect_s00c84620 {
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual void Start(int transition);                       // +0x08
+    virtual void Stop(int transition);                        // +0x0c
+    virtual bool IsRunning();                                 // +0x10
+    virtual void v14();
+    virtual void SetSourceTransform(const RenderItem& transform);  // +0x18
+    virtual void v1c();
+    virtual void SetRigidTransform(const RenderItem& transform);   // +0x20
+};
+struct IEffectsWorld_s00c84620 {
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual bool CreateVisualEffect(uint64_t key, IStarEffect_s00c84620** effect);  // +0x08
+};
+struct SpaceGfx_s00c84620 {
+    uint8_t pad00[0x94];
+    intrusive_ptr<cStarEffectHost> mGalaxyEffects;            // +0x94
+    uint8_t pad98[4];
+    intrusive_ptr<cStarEffectHost> mSystemEffects;            // +0x9c
+};
+struct StarBody_s00c84620 {
+    uint8_t pad00[0x34];
+    int mBodyType;                                            // +0x34
+    uint8_t pad38[0xc0 - 0x38];
+    intrusive_ptr<IStarEffect_s00c84620> mEffect;             // +0xc0
+};
+struct cSolarSystemEffects_s00c84620 : cSolarSystem_s00c8_30f0 {
+    // starts (or stops) the effect of each star at the given scale; name inferred from the calls
+    void ActivateEffects(bool activate, float scale);
+};
+typedef EA::AutoRefCount_s00c8_30f0<EA::Swarm::cIVisualEffect_s00c8_30f0> StarEffectSlot_s00c84620;
+__forceinline intrusive_ptr<IStarEffect_s00c84620>& StarEffect_s00c84620(cCelestialBody* star) { return ((StarBody_s00c84620*)star)->mEffect; }
+template <class T> __forceinline void Assign_s00c84620(intrusive_ptr<T>& to, const intrusive_ptr<T>& from) { to = from.mpObject; }
+__forceinline void SetScale_s00c84620(RenderItem& transform, float scale) { transform.mRadius = scale; transform.mCount++; }
+__forceinline void MakeIdentity_s00c84620(RenderItem& transform)
+{
+    transform.mFlags = 0;
+    transform.mCount = 0;
+    transform.mColor.x = gBodyColorR;
+    transform.mColor.y = gBodyColorG;
+    transform.mColor.z = gBodyColorB;
+    transform.mRadius = kOne;
+    transform.mMatrix.Assign(&g_mtx01694c70);
+}
+
+// @ 0x00c84620
+void cSolarSystemEffects_s00c84620::ActivateEffects(bool activate, float scale)
+{
+    if (activate) {
+        intrusive_ptr<cStarEffectHost> effects(((SpaceGfx_s00c84620*)SP::SpaceGfx())->mSystemEffects);
+        if (GetUniverseContext() == 1) {
+            Assign_s00c84620(effects, ((SpaceGfx_s00c84620*)SP::SpaceGfx())->mGalaxyEffects);
+            IEffectsWorld_s00c84620* world = (IEffectsWorld_s00c84620*)((SpaceGfx_s00c84620*)SP::SpaceGfx())->mGalaxyEffects.mpObject;
+            for (cCelestialBody** it = mpCelestialBodiesBegin; it != mpCelestialBodiesEnd; ++it) {
+                cCelestialBody* const star = *it;
+                intrusive_ptr<IStarEffect_s00c84620>& effect = ((StarBody_s00c84620*)star)->mEffect;
+                if (!star->mEffect) {
+                    switch (((StarBody_s00c84620*)star)->mBodyType) {
+                    case 2:
+                        if (world->CreateVisualEffect(0x3d6f8d8, effect.reset_out()))
+                            effect->Start(0);
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (((Obj48*)mpOwner)->IsBinary()) {
+            sStartStarEffect((StarEffectSlot_s00c84620*)&StarEffect_s00c84620(mStar1), effects, ((Obj48*)mpOwner)->mpStarA);
+            RenderItem transform;
+            MakeIdentity_s00c84620(transform);
+            StarEffect_s00c84620(GetStar(true))->SetRigidTransform(transform);
+            SetScale_s00c84620(transform, scale);
+            StarEffect_s00c84620(GetStar(true))->SetSourceTransform(transform);
+
+            sStartStarEffect((StarEffectSlot_s00c84620*)&StarEffect_s00c84620(mStar2), effects, ((Obj48*)mpOwner)->mpStarB);
+            StarEffect_s00c84620(mStar2)->SetRigidTransform(transform);
+            SetScale_s00c84620(transform, scale);
+            StarEffect_s00c84620(mStar2)->SetSourceTransform(transform);
+        } else {
+            sStartStarEffect((StarEffectSlot_s00c84620*)&StarEffect_s00c84620(mStar1), effects, ((SP::cStar*)mpOwner)->GetType());
+            RenderItem transform;
+            MakeIdentity_s00c84620(transform);
+            StarEffect_s00c84620(mStar1)->SetRigidTransform(transform);
+            SetScale_s00c84620(transform, scale);
+            StarEffect_s00c84620(mStar1)->SetSourceTransform(transform);
+        }
+    } else {
+        for (cCelestialBody** it = mpCelestialBodiesBegin; it != mpCelestialBodiesEnd; ++it) {
+            intrusive_ptr<IStarEffect_s00c84620>& effect = ((StarBody_s00c84620*)*it)->mEffect;
+            if (effect.mpObject) {
+                effect->Stop(1);
+                effect = 0;
+            }
+        }
+    }
 }
 
 // @ 0x00c84950

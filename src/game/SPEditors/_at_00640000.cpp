@@ -291,6 +291,7 @@ template <class T>
 struct AutoRef {
     T* mpObject;
     AutoRef() : mpObject(0) {}
+    AutoRef(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     ~AutoRef() { if (mpObject) mpObject->Release(); }
     AutoRef* AsParam()                       // released first, then filled in by the callee
     {
@@ -463,8 +464,11 @@ struct EditorResourceValidity : IRefCounted {
 };
 struct TmpVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
+    uint32_t mAlloc[2];
     TmpVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~TmpVec() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+    size_t size() const { return mpEnd - mpBegin; }
+    uint32_t& operator[](size_t i) { return mpBegin[i]; }
 };
 extern "C" bool FUN_004f5720(EditorResourceValidity* b, TmpVec* out) throw(...);
 extern "C" bool FUN_004f3d60(EditorValidityBits a, const ValidityBits b) throw(...);
@@ -512,12 +516,24 @@ struct FixedVec5 {
     }
     void DoInsertValue(void** pos, void** val);   // 0x0060A600
     void ReserveVec(int n);                       // 0x00642070
+    size_t size() const { return mpEnd - mpBegin; }
+    void*& operator[](size_t i) { return mpBegin[i]; }
+    void** erase(void** first, void** last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
     void clear()
     {
-        void** first = mpBegin;
-        void** last = mpEnd;
-        memcpy(first, last, (size_t)((char*)last - (char*)last));
-        mpEnd += -(last - first);
+        erase(mpBegin, mpEnd);
+    }
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) void*((void*)value);
+        else
+            DoInsertValue(mpEnd, (void**)&value);
     }
 };
 struct cTimelineSporepediaCardData : cCardBaseA, cCardBaseB, cCardBaseC {
@@ -674,61 +690,44 @@ cTimelineSporepediaCardData::cTimelineSporepediaCardData()
 // @ 0x00642190
 cTimelineSporepediaCardData::~cTimelineSporepediaCardData() {}
 
+template <typename T>
+static inline const T& EastlMax(const T& a, const T& b)
+{
+    return a < b ? b : a;
+}
+
 // @ 0x00642230
 void cTimelineSporepediaCardData::FUN_00642230(IResource* res)
 {
     mField2c = 2;
     mVec.clear();
-    AutoRef<cThumbnail> aRef;
-    AutoRef<EditorResourceValidity> bRef;
-    if (res) {
-        aRef.mpObject = (cThumbnail*)res->Cast(0x670da17);
-        if (aRef.mpObject)
-            aRef.mpObject->AddRef();
-        bRef.mpObject = (EditorResourceValidity*)res->Cast(0x3c609f8);
-        if (bRef.mpObject)
-            bRef.mpObject->AddRef();
-        if (!aRef.mpObject) {
-            if (bRef.mpObject) {
-                mField28 = bRef.mpObject->mField18;
-                EditorValidityBits col;
-                bRef.mpObject->GetValidity(&col, 1);
-                mb25 = FUN_004f3d60(col, SP::EditorValidity::sBits8e0);
-                mb24 = FUN_004f3d60(col, SP::EditorValidity::sBitsb18);
-                mb26 = FUN_004f3d60(col, SP::EditorValidity::sBits80c);
-                TmpVec vec;
-                if (FUN_004f5720(bRef.mpObject, &vec)) {
-                    mVec.ReserveVec((int)(vec.mpEnd - vec.mpBegin));
-                    for (uint32_t i = 0; i < (uint32_t)(vec.mpEnd - vec.mpBegin); ++i) {
-                        void** pos = mVec.mpEnd;
-                        void** pv = (void**)&vec.mpBegin[i];
-                        if (pos < mVec.mpCapacity) {
-                            mVec.mpEnd = pos + 1;
-                            if (pos)
-                                *pos = *pv;
-                        } else
-                            mVec.DoInsertValue(pos, pv);
-                    }
-                }
-            }
-        } else {
-            uint32_t it = ((uint32_t*)aRef.mpObject->FUN_005507a0())[0];
-            uint32_t end = ((uint32_t*)aRef.mpObject->FUN_005507a0())[1];
-            for (; it != end; it += 12)
-                Slot0xb4(it);
+    AutoRef<cThumbnail> aRef(res ? (cThumbnail*)res->Cast(0x670da17) : 0);
+    AutoRef<EditorResourceValidity> bRef(res ? (EditorResourceValidity*)res->Cast(0x3c609f8) : 0);
+    if (aRef.mpObject) {
+        uint32_t it = ((uint32_t*)aRef.mpObject->FUN_005507a0())[0];
+        uint32_t end = ((uint32_t*)aRef.mpObject->FUN_005507a0())[1];
+        for (; it != end; it += 12)
+            Slot0xb4(it);
+    } else if (bRef.mpObject) {
+        mField28 = bRef.mpObject->mField18;
+        EditorValidityBits col;
+        bRef.mpObject->GetValidity(&col, 1);
+        mb25 = FUN_004f3d60(col, SP::EditorValidity::sBits8e0);
+        mb24 = FUN_004f3d60(col, SP::EditorValidity::sBitsb18);
+        mb26 = FUN_004f3d60(col, SP::EditorValidity::sBits80c);
+        TmpVec vec;
+        if (FUN_004f5720(bRef.mpObject, &vec)) {
+            mVec.ReserveVec(vec.size());
+            for (uint32_t i = 0; i < vec.size(); ++i)
+                mVec.push_back(vec[i]);
         }
     }
     mField6c = 0;
     if (PackageManager()) {
-        for (uint32_t i = 0; i < (uint32_t)(mVec.mpEnd - mVec.mpBegin); ++i) {
-            uint32_t x = (uint32_t)mVec.mpBegin[i];
-            cInfoRec* r = ((cInfoMgr*)PackageManager())->FUN_007db5e0(x);
-            if (r) {
-                int* q = &r->mValue;
-                if (r->mValue < mField6c)
-                    q = &mField6c;
-                mField6c = *q;
-            }
+        for (uint32_t i = 0; i < mVec.size(); ++i) {
+            cInfoRec* r = ((cInfoMgr*)PackageManager())->FUN_007db5e0((uint32_t)mVec[i]);
+            if (r)
+                mField6c = EastlMax(r->mValue, mField6c);
         }
     }
 }

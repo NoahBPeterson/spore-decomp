@@ -15,6 +15,10 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/MissionMgr.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/AutoHandler.h"
 namespace SP { void* GetActivePlanet(); }
 namespace SP { cPlanetModel* PlanetModel(); }
 extern "C" void* gPropertyManager;
@@ -1056,6 +1060,128 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
     default:
         return;
     }
+}
+
+// ---- supporting types for 0x00cd1470 ----
+class cSPUITCCCursorStrategy { public: void RegisterCursors(); };   // 0x00cce610
+namespace Simulator { class cCommunityEditor { public: cCommunityEditor(); private: char mData[0x2fc]; }; }   // 0x00d0d200
+struct IWindow;
+struct cCommunityEditor_s00d0_a160 {
+    void Init(uint32_t const* pLayoutId, uint32_t propKey, IWindow* pBudget, uint8_t bFlag);   // 0x00d0a760
+};
+void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+namespace EA { namespace Messaging { Server* GetServer(); } }          // 0x00883860
+extern const uint32_t kTribeEditorMessages[40];                     // 0x01476c28
+extern uint32_t const kTribeEditorLayoutFilename;                   // 0x0169b214
+extern uint32_t g_msgToken169b1c4;                                      // 0x0169b1c4
+extern const float kFifteen;                                        // 0x014007f4
+extern float gDefaultFloatValue;                                    // 0x015d9c6c
+#define SLOTS4_s00cd1470(n) virtual void a##n(); virtual void b##n(); virtual void c##n(); virtual void d##n();
+struct ITerrainCursor_s00cd1470 {
+    SLOTS4_s00cd1470(0) SLOTS4_s00cd1470(1) SLOTS4_s00cd1470(2) SLOTS4_s00cd1470(3) SLOTS4_s00cd1470(4) SLOTS4_s00cd1470(5)
+    SLOTS4_s00cd1470(6) SLOTS4_s00cd1470(7) SLOTS4_s00cd1470(8) SLOTS4_s00cd1470(9) SLOTS4_s00cd1470(10)
+    virtual void vb0(); virtual void vb4();
+    virtual void SetMode(int mode);                                 // +0xb8
+};
+struct IInputManager_s00cd1470 {
+    SLOTS4_s00cd1470(0) SLOTS4_s00cd1470(1) SLOTS4_s00cd1470(2) SLOTS4_s00cd1470(3)
+    virtual void RegisterMessage(uint32_t id, const char* name);    // +0x40
+};
+struct Property_s00cd1470 {
+    void*    mpData;                                                // +0x00
+    char     pad04[0x0c];
+    uint8_t  mFlags;                                                // +0x10
+    uint8_t  pad11;
+    uint16_t mType;                                                 // +0x12
+    __forceinline const void* Value() const { return (mFlags & 0x30) ? mpData : (mType ? this : 0); }
+    __forceinline const float* GetFloat() const { return (mType == 0xd || mType == 0x10) ? (const float*)Value() : &gDefaultFloatValue; }
+};
+struct IPropertyList_s00cd1470 {
+    SLOTS4_s00cd1470(0) SLOTS4_s00cd1470(1)
+    virtual void v20();
+    virtual bool GetProperty(uint32_t id, Property_s00cd1470*& result);   // +0x24
+};
+#undef SLOTS4_s00cd1470
+static __forceinline float PropertyFloat_s00cd1470(uint32_t id, const float& fallback)
+{
+    Property_s00cd1470* property;
+    if (gPropertyManager && ((IPropertyList_s00cd1470*)gPropertyManager)->GetProperty(id, property))
+        return *property->GetFloat();
+    return fallback;
+}
+struct IRefCounted_s00cd1470 {                                      // the editor's first base
+    virtual void v00();
+    virtual void v04();
+    virtual void AddRef();                                          // +0x08
+    virtual void Release();                                         // +0x0c
+};
+struct EditorRef_s00cd1470 {                                        // EA::AutoRefCount
+    IRefCounted_s00cd1470* mpObject;
+    __forceinline EditorRef_s00cd1470& operator=(Simulator::cCommunityEditor* editor)
+    {
+        IRefCounted_s00cd1470* const object = (IRefCounted_s00cd1470*)editor;
+        if (object != mpObject) {
+            IRefCounted_s00cd1470* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+static __forceinline void AddHandler_s00cd1470(EA::Messaging::AutoHandler& handlers, EA::Messaging::Server* server,
+                                                EA::Messaging::IHandler* handler, const uint32_t* ids, uint32_t count)
+{
+    handlers.mpServer = server;
+    handlers.mpHandler = handler;
+    handlers.mpIdArray = (unsigned int*)ids;
+    handlers.mnIdArrayCount = count;
+    handlers.mnPriority = 0;
+    if (server && handler) {
+        for (uint32_t i = 0; i < count; ++i)
+            server->AddHandler(handler, ids[i]);
+    }
+}
+struct InputStrategy_s00cd1470 { virtual void v00(); char pad04[0x3c - 4]; };
+struct cTribeEditorInputStrategy_s00cd1470 : InputStrategy_s00cd1470, EA::Messaging::IHandler {
+    int mPad40;
+    EA::Messaging::AutoHandler mAutoHandler;                         // +0x44
+    float mDragDistanceSquared;                                     // +0x58, name inferred
+    EditorRef_s00cd1470 mEditor;                                    // +0x5c
+    Simulator::IntVecMap mStates;                                   // +0x60
+    void Init();
+};
+
+// @ 0x00cd1470
+// The tribe editor's input strategy starts: cursors, messages, the community editor and the state machine.
+void cTribeEditorInputStrategy_s00cd1470::Init()
+{
+    ((cSPUITCCCursorStrategy*)this)->RegisterCursors();
+    ((ITerrainCursor_s00cd1470*)SP_GetGameTerrainCursor())->SetMode(0);
+    AddHandler_s00cd1470(mAutoHandler, SP::MessageServer(), this, kTribeEditorMessages, 40);
+
+    IInputManager_s00cd1470* const input = (IInputManager_s00cd1470*)SP::GameInputManager();
+    input->RegisterMessage(0x4518420, "TribeBanContent");
+    input->RegisterMessage(0x4518420, "BanContentToolToggled");
+    input->RegisterMessage(0x6203086, "TribeInspectAsset");
+    input->RegisterMessage(0x6203086, "InspectAssetToolToggled");
+
+    mEditor = new("Simulator/cCommunityEditor", 0, 0, 0, 0) Simulator::cCommunityEditor();
+    if (mEditor.mpObject)
+        ((cCommunityEditor_s00d0_a160*)mEditor.mpObject)->Init(&kTribeEditorLayoutFilename, 0x19e50d45, 0, 0);
+
+    mStates.Reset();
+    mStates.mNested1c.Reset();
+    Simulator::cStateMachineHost host(&mStates);
+    ((::cStateMachineHost*)&host)->LoadStateMachine("UIMachineTribeEditor");
+    host.Finish();
+    g_msgToken169b1c4 = 0;
+    EA::Messaging::GetServer()->MessageSend(0x706bf688, 0, 0);
+
+    const float distance = PropertyFloat_s00cd1470(0xa32a6182, kFifteen);
+    mDragDistanceSquared = distance * distance;
 }
 
 // @ 0x00cd16a0

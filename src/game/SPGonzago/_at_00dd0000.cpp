@@ -1050,6 +1050,27 @@ template <class T> struct SPVec4
         return first;
     }
 };
+template <class T> struct SPVec4Local : SPVec4<T>
+{
+    EA::Allocator::EASTLCoreAllocator mAllocator;
+    SPVec4Local()
+    {
+        this->mpBegin = 0;
+        this->mpEnd = 0;
+        this->mpCapacity = 0;
+    }
+    ~SPVec4Local()
+    {
+        for (T* p = this->mpBegin; p != this->mpEnd; ++p)
+        {
+        }
+        if (this->mpBegin != 0 && this->mpBegin[-1] != 0)
+            operator delete[](this->mpBegin);
+    }
+    bool empty() const { return this->mpBegin == this->mpEnd; }
+    T& back() { return *(this->mpEnd - 1); }
+    void pop_back() { --this->mpEnd; }
+};
 SPVec4<Boid_s00dd_be40*> g_scanList;                         // 0x016a0c64 (scratch list rebuilt each step)
 void FUN_013c5f50();                                     // 0x013c5f50 (scratch-list teardown)
 struct ObjA_s00dd_be40
@@ -2900,20 +2921,18 @@ void Swarm_s00dd_be40::FUN_00ddc6d0(uint32_t ticks)
 // @ 0x00ddc820
 void Swarm_s00dd_be40::FUN_00ddc820(uint32_t key)
 {
+    SPVec4Local<Boid_s00dd_be40*> hits;
     unsigned count = (unsigned)(mpEnd - mpBegin);
-    SPVec4<Boid_s00dd_be40*> hits = { 0, 0, 0 };
     for (unsigned i = 0; i < count; ++i)
     {
         if (mpBegin[i]->mFC == key)
             hits.push_back(mpBegin[i]);
     }
-    for (Boid_s00dd_be40** it = hits.mpEnd; it != hits.mpBegin; )
+    while (!hits.empty())
     {
-        --it;
-        FUN_00ddb600(*it);
+        FUN_00ddb600(hits.back());
+        hits.pop_back();
     }
-    if (hits.mpBegin != 0 && hits.mpBegin[-1] != 0)
-        operator delete[](hits.mpBegin);
 }
 
 // @ 0x00ddc8d0

@@ -22,6 +22,9 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cCellGame.h"
 #include "SP/cCellGlobals.h"
 #include "SP/cSPCellData.h"
+#include "SP/cContact.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWModel.h"
 #include "SP/cCellGfx.h"
 #include "SP/cPartGfx.h"
 #include "cSPTransform.h"
@@ -4689,34 +4692,33 @@ char* FUN_00e58c50(char* p)
   return p;
 }
 
+static inline Vector3 ContactSub(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static inline float ContactDot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline Vector3 ContactScale(const Vector3& a, const float& s) { Vector3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+static inline Vector3 ContactNeg(const Vector3& a) { Vector3 r; r.x = -a.x; r.y = -a.y; r.z = -a.z; return r; }
+
 // @ 0x00e58c90
 bool FUN_00e58c90(char* p)
 {
-  void FUN_00e560d0(void* cell, float* v);
-  char* c1 = CellsPool().GetSafe(*(int*)(p + 4));
-  char* c2 = CellsPool().GetSafe(*(int*)(p + 8));
+  SP::cContact* c = (SP::cContact*)p;
+  char* c1 = CellsPool().GetSafe(c->idObj1);
+  char* c2 = CellsPool().GetSafe(c->idObj2);
   if (!c1 || !c2) return false;
   c1 = FUN_00e58c50(c1);
   c2 = FUN_00e58c50(c2);
-  float old = *(float*)(p + 0x28);
-  float dist = (*(float*)(p + 0x38) -
-                ((*(float*)(c2 + 0x98) - *(float*)(c1 + 0x98)) * *(float*)(p + 0x20) +
-                 (*(float*)(c2 + 0x94) - *(float*)(c1 + 0x94)) * *(float*)(p + 0x1c) +
-                 (*(float*)(c2 + 0x90) - *(float*)(c1 + 0x90)) * *(float*)(p + 0x18))) *
-               *(float*)(p + 0x30) + old;
-  dist = (0.0f > dist) ? 0.0f : dist;
-  *(float*)(p + 0x28) = dist;
-  float d = dist - old;
-  float vx = *(float*)(p + 0x18) * d;
-  float vy = *(float*)(p + 0x1c) * d;
-  float vz = *(float*)(p + 0x20) * d;
-  if (*(float*)(p + 0x18) * vx + *(float*)(p + 0x1c) * vy + *(float*)(p + 0x20) * vz >= 0.0f) {
-    float neg[3];
-    neg[0] = -vx; neg[1] = -vy; neg[2] = -vz;
-    FUN_00e560d0(c1, neg);
-    float pos[3];
-    pos[0] = vx; pos[1] = vy; pos[2] = vz;
-    FUN_00e560d0(c2, pos);
+  cSPVector3 n = c->normal;
+  float old = c->accumulatedNormalImpulse;
+  cSPVector3 v2 = *(const cSPVector3*)(c2 + 0x90);
+  float vn = ContactDot(ContactSub(v2, *(const cSPVector3*)(c1 + 0x90)), n);
+  float dPn = (c->bias - vn) * c->massNormal;
+  float newImp = MaxF(old + dPn, 0.0f);
+  c->accumulatedNormalImpulse = newImp;
+  dPn = newImp - old;
+  cSPVector3 impulse(ContactScale(c->normal, dPn));
+  if (!(ContactDot(c->normal, impulse) < 0.0f)) {
+    cSPVector3 negP(ContactNeg(impulse));
+    FUN_00e560d0((int)c1, &negP.x);
+    FUN_00e560d0((int)c2, &impulse.x);
   }
   return true;
 }
@@ -6144,74 +6146,130 @@ extern "C" void FUN_00e66280(int a, int b) throw(...)
     } while (count != 0);
 }
 
+namespace {
+struct PreloadPartEntry {
+    int   field_00;   // +0x00
+    int   kind;       // +0x04
+    int   field_08;   // +0x08
+    int   field_0c;   // +0x0c
+    int   assetId;    // +0x10
+    char  pad14[0x14];
+};
+struct PreloadStructureData {
+    int               effects[5];  // +0x00
+    PreloadPartEntry* parts;       // +0x14
+    int               numParts;    // +0x18
+};
+struct PreloadInsertTag {};
+struct PreloadResourceMap : eastl::map<SP::cResourceHandle*, int> {
+    typedef eastl::rbtree_node<eastl::pair<SP::cResourceHandle* const, int> > Node;
+    typedef eastl::rbtree_iterator<eastl::pair<SP::cResourceHandle* const, int> > Iter;
+    typedef eastl::pair<SP::cResourceHandle* const, int> Pair;
+
+    void DoInsertValue(Iter* out, Iter pos, const Pair& val, PreloadInsertTag tag); // 0x00baa660
+
+    Iter find(SP::cResourceHandle* const& key) { // 0x00e5c780 (ICF-folded eastl::rbtree::find)
+        Node* pCurrent = static_cast<Node*>(mAnchor.mpNodeParent);
+        Node* pRangeEnd = static_cast<Node*>(&mAnchor);
+        while (pCurrent) {
+            if (!(pCurrent->mValue.first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = static_cast<Node*>(pCurrent->mpNodeLeft);
+            } else {
+                pCurrent = static_cast<Node*>(pCurrent->mpNodeRight);
+            }
+        }
+        if (pRangeEnd != &mAnchor && !(key < pRangeEnd->mValue.first))
+            return Iter(pRangeEnd);
+        return Iter(&mAnchor);
+    }
+
+    int& operator[](SP::cResourceHandle* const& key) { // 0x00badea0 (ICF-folded eastl::map::operator[])
+        Node* pTemp = static_cast<Node*>(&mAnchor);
+        Node* pCurrent = static_cast<Node*>(mAnchor.mpNodeParent);
+        while (pCurrent) {
+            if (!(pCurrent->mValue.first < key)) {
+                pTemp = pCurrent;
+                pCurrent = static_cast<Node*>(pCurrent->mpNodeLeft);
+            } else {
+                pCurrent = static_cast<Node*>(pCurrent->mpNodeRight);
+            }
+        }
+        Iter it(pTemp);
+        if (it.mpNode == &mAnchor || key < it.mpNode->mValue.first) {
+            Iter out;
+            Pair val = { key, 0 };
+            DoInsertValue(&out, it, val, PreloadInsertTag());
+            it = out;
+        }
+        return it.mpNode->mValue.second;
+    }
+};
+}
+static inline void ReleaseMWObject(SP::cMWObject* obj)
+{
+    if (obj->mRefCount > 1) {
+        --obj->mRefCount;
+    } else {
+        obj->mWorld->FinalRelease(obj, ((*(u32*)obj->mFlags >> 31) & 1) != 0);
+    }
+}
+
 // @ 0x00e663b0
 void FUN_00e663b0(int map, int key)
 {
     if (key == 0)
         return;
 
-    void* out;
-    char* m = (char*)map;
-    ((RbTree*)m)->find(&out, (const unsigned*)&key);
-    if (*(int*)out != (map + 4))
+    PreloadResourceMap* visited = (PreloadResourceMap*)map;
+    if (visited->find((SP::cResourceHandle* const&)key) != visited->end())
         return;
 
-    int* val = (int*)((RbTree*)m)->operatorIndex(&key);
-    *val = 1;
+    (*visited)[(SP::cResourceHandle* const&)key] = 1;
 
-    char ref1[4];
-    ConstructHandle(ref1);
-    char* a = (char*)FUN_00e4cc40(key, ref1);
-    char ref2[4];
-    ConstructHandle(ref2);
-    char* b = (char*)FUN_00e4cc40(*a, ref2);
+    cHandleRef cellRef;
+    const SP::cSPCellData* cellData = (const SP::cSPCellData*)FUN_00e4cc40(key, &cellRef);
+    cHandleRef structRef;
+    const PreloadStructureData* structure = (const PreloadStructureData*)FUN_00e4cc40((int)cellData->keyStructure, &structRef);
 
-    int n = I(b, 0x18);
-    for (int i = 0; i < n; ++i) {
-        char* desc = *(char**)(b + 0x14) + i * 0x28;
-        switch (I(desc, 4)) {
+    for (int i = 0; i < structure->numParts; ++i) {
+        const PreloadPartEntry* desc = &structure->parts[i];
+        switch (desc->kind) {
         case 0: {
-            void* iface = *(void**)(gspCellGfx + 0x54);
-            typedef void* (__thiscall *PFN_c)(void*, int, int, int);
-            void* obj = ((PFN_c)VT(iface)[0xc / 4])(iface, I(desc, 0x10), 0, 0);
-            if (obj != 0) {
-                I(obj, 0x40) = I(obj, 0x40) + 1;
-                ((cCellGfxStub*)gspCellGfx)->pushObj(obj);
-                int rc = I(obj, 0x40);
-                if (rc < 2)
-                    ((PFN_sb)VT(obj)[0x170 / 4])(obj, (u32)I(obj, 4) >> 31);
-                else
-                    I(obj, 0x40) = rc - 1;
+            int modelId = desc->assetId;
+            SP::cIModelWorld* world = *(SP::cIModelWorld**)(gspCellGfx + 0x54);
+            SP::cMWModel* model = world->CreateModel(modelId, 0, 0);
+            if (model != 0) {
+                ++model->mRefCount;
+                ((cCellGfxStub*)gspCellGfx)->pushObj(model);
+                ReleaseMWObject(model);
             }
         } break;
         case 1:
-            FUN_00e66280(I(desc, 0x10), 0);
+            FUN_00e66280(desc->assetId, 0);
             break;
         case 3:
-            FUN_00e64980(I(desc, 0x10));
+            FUN_00e64980(desc->assetId);
             break;
         }
     }
 
     for (int i = 0; i < 5; ++i)
-        FUN_00e66280(I(b, i * 4), 0);
+        FUN_00e66280(structure->effects[i], 0);
 
-    FUN_00e663b0(map, val[0x37]);
-    FUN_00e663b0(map, val[0x34]);
-    FUN_00e663b0(map, val[0x33]);
-    if (val[0x92] == 0x1008)
-        FUN_00e663b0(map, val[0xaa]);
-    if (val[0x38] == 0x1008)
-        FUN_00e663b0(map, val[0x50]);
-    if (val[0x65] == 0x1008)
-        FUN_00e663b0(map, val[0x7d]);
+    FUN_00e663b0(map, (int)cellData->keyPoison);
+    FUN_00e663b0(map, (int)cellData->keyExpel);
+    FUN_00e663b0(map, (int)cellData->keyLeak);
+    if (cellData->ai_easy.type == 0x1008)
+        FUN_00e663b0(map, (int)cellData->ai_easy.keyTransformation);
+    if (cellData->ai.type == 0x1008)
+        FUN_00e663b0(map, (int)cellData->ai.keyTransformation);
+    if (cellData->ai_hard.type == 0x1008)
+        FUN_00e663b0(map, (int)cellData->ai_hard.keyTransformation);
 
-    FUN_00e4fc20(map, val[0x35]);
-    FUN_00e4fc20(map, val[0x32]);
-    FUN_00e4fc20(map, val[0x36]);
-
-    ReleaseHandle(ref1);
-    ReleaseHandle(ref2);
+    FUN_00e4fc20(map, (int)cellData->keyLoot);
+    FUN_00e4fc20(map, (int)cellData->keyPieces);
+    FUN_00e4fc20(map, (int)cellData->explosionTable);
 }
 
 // @ 0x00e665c0

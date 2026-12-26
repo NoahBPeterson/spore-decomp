@@ -22,8 +22,20 @@ struct ArenaDictEntry_s011e2b30;
 
 struct RwFieldTableRef
 {
+    unsigned int slots[8];
+    void (__cdecl* fixup)(unsigned int, unsigned int, int);
+    void (__cdecl* allocate)(unsigned int, unsigned int, int, unsigned int);
+    unsigned int context;
 	int  lookup(void* out);      // 0x011e2240
 	int  entry(void* out);       // 0x011e2670
+};
+
+struct ArenaResourceStream
+{
+    unsigned int header[3];
+    RwFieldTableRef fields;
+    unsigned int state[17];
+    unsigned int offset;
 };
 
 struct ArenaSizeAlign
@@ -197,23 +209,18 @@ ArenaDescriptor rw_iter_manifest_a(rw::core::arena::ArenaStream* pIterator)
 // @ 0x11eb710
 void FUN_011eb710(int* param_1, int* obj, int index)
 {
-	unsigned int scratch[8];
-	RwFieldTableRef* ft = (RwFieldTableRef*)((char*)obj + 0xc);
-	unsigned int  a = *(unsigned int*)(ft->lookup(scratch) + index * 4);
-	unsigned int  size = *(unsigned int*)(ft->entry(scratch) + index * 8);
-	if (size <= 0)
-		return;
-
-	if (*(void**)((char*)obj + 0x2c) != 0)
-	{
-		((void (__cdecl*)(unsigned int, unsigned int, int))*(void**)((char*)obj + 0x2c))(a, size, 0);
-	}
-	else
-	{
-		((void (__cdecl*)(unsigned int, unsigned int, int, unsigned int))*(void**)((char*)obj + 0x30))(
-			a, size, 0, *(unsigned int*)((char*)obj + 0x34));
-	}
-	*(int*)((char*)obj + 0x7c) += size;
+    unsigned int scratch[8];
+    ArenaResourceStream* stream = (ArenaResourceStream*)obj;
+    RwFieldTableRef* ft = &stream->fields;
+    unsigned int address = ((unsigned int*)ft->lookup(scratch))[index];
+    unsigned int size = ((ArenaSizeAlign*)ft->entry(scratch))[index].mnSize;
+    if (size <= 0)
+        return;
+    if (ft->fixup)
+        ft->fixup(address, size, 0);
+    else
+        ft->allocate(address, size, 0, ft->context);
+    stream->offset += size;
 }
 
 // ---------------------------------------------------------------------------------------------------------

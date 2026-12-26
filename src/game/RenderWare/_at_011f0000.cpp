@@ -1726,11 +1726,10 @@ struct BuildState_s011f9b10
 };
 
 // Resource descriptor used by rw::Resource allocation (four 8-byte base descriptors).
-struct ResourceDesc8
+struct ResourceDesc8 : RwResourceDescriptor
 {
-    u32 m_size;        // +0x00
-    u32 m_alignment;   // +0x04
-    u32 m_rest[6];     // +0x08
+    ResourceDesc8(const u32& size, const u32& alignment)
+        : RwResourceDescriptor(size, alignment) {}
 };
 
 struct ResourceMem
@@ -1807,20 +1806,8 @@ ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(u32 shader, u32 maxShaderD
     (void)shader;
     u32 size = 0x1250;
     if (maxShaderData != 0)
-        size = (maxShaderData * 5 - 5) * 4 + 0x1250;
-
-    ResourceDesc8 d;
-    d.m_size = 0;
-    d.m_rest[0] = 0;
-    d.m_alignment = 1;
-    d.m_rest[1] = 1;
-    d.m_rest[2] = 0;
-    d.m_rest[3] = 1;
-    d.m_rest[4] = 0;
-    d.m_rest[5] = 1;
-    d.m_size = size;
-    d.m_alignment = 0x10;
-    return d;
+        size += (maxShaderData - 1) * 20;
+    return ResourceDesc8(size, 0x10);
 }
 
 // 011f9eb0 -- initialize a BuildState_s011f9b10 inside freshly allocated resource memory.
@@ -1829,7 +1816,7 @@ BuildState_s011f9b10* __cdecl BuildStateInitialize(ResourceMem* res, u32 shader,
 {
     BuildState_s011f9b10* bs = (BuildState_s011f9b10*)res->mem;
     ResourceDesc8 d = BuildStateGetResourceDescriptor(shader, maxShaderData);
-    memset(bs, 0, d.m_size);
+    memset(bs, 0, d.m_base[0].size);
 
     bs->m_uvMapping[0] = 0;
     bs->m_uvMapping[1] = 0;
@@ -2062,7 +2049,8 @@ i32 __cdecl MeshCompiledStateLinkArenaRead(ArenaReadDesc* d, u8* owner)
 void* __cdecl MeshCompiledStateLinkCreate(void** out, u32 id)
 {
     u32* obj = (u32*)*out;
-    memset(obj, 0, 0x40);
+    RwResourceDescriptor desc(0x40, 0x10);
+    memset(obj, 0, desc.m_base[0].size);
     *obj = id;
     return obj;
 }

@@ -76,3 +76,4 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Init@MaterialManagerInit@@QAE_NXZ  0070ec80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?GetExternalReferences@MaterialManagerBig@@QAEHHPAIPAX1@Z  00710790  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Read@ShaderState@@QAE_NPAUStream@@HH@Z  006e5d50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?ReadMaterials@MaterialManagerBig@@QAEHPAUStream@@HPAIPAPAXPAUResKey@@@Z  00711780  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

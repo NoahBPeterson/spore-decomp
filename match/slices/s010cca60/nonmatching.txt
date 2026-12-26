@@ -1,3 +1,2 @@
 # <va>  <diff-bytes>  <reason incl. flags + difftest verdict>
 010ccd60  536  internalRegisterCollisionAgent (/vc71 /O2 /MD /Gy /TP): 553 vs 600 bytes; recursive alternate/primary dispatch and debug-entry construction not fully reproduced. difftest equiv WEAK (210 valid, 59.8% coverage, no mismatch)
-010cd030  644  initCollisionQualityInfo (/vc71 /O2 /MD /Gy /TP): 916 vs 936 bytes; the 1-ulp constants (-0.199999988, -0.14, 0.2, -0.0221, 0.00663 in the q2/q4 blocks) now use retail's exact bit patterns; remaining diff: original keeps the index-5 quality block base in ebx across the four 0xf-dword copies, ours recomputes it from edx.

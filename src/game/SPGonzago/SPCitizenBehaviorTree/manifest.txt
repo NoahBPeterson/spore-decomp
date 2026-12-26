@@ -105,3 +105,4 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d917f0@@YA?AUcSPVector3@@PAX@Z  00d917f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d922f0@@YA_NPAUWanderCreature@@HHIHPAUWanderState@@@Z  00d922f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?Protest_Activate@@YA_NPAVSimulator_cCreatureBase@@NIIPAH@Z  00d959d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d92660@@YA_NPAUWanderCreature@@HHHHPAH@Z  00d92660  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

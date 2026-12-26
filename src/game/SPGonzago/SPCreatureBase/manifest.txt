@@ -219,3 +219,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Attack@cSPCreatureBase@SP@sl_s00c1_e460@@QAEIIPAI@Z  00c1e460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Update_AnimationTarget@SP@@YA_NPAUAnimationTarget_s00c19ee0@@@Z  00c19ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?PostDataLoad@cSPCreatureBase_s00c2_2010@@QAE_NI@Z  00c22470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?InitCreatureBaseAttributes@Simulator@@YAXXZ  01335000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

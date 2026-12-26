@@ -3141,56 +3141,74 @@ long double cPlanetModel_s00b8_15a0::FUN_00b82310(void* param)
     return (long double)f2;
 }
 
+static inline cSPVector3 AddVec3(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static inline cSPVector3 ScaleVec3(const cSPVector3& a, float k)
+{
+    return cSPVector3(a.x * k, a.y * k, a.z * k);
+}
+static inline Quaternion QuaternionFromAxisAngle(const RwVector3& axis, float angle)
+{
+    float halfAngle = angle * 0.5f;
+    float s = sinf(halfAngle);
+    float c = cosf(halfAngle);
+    Quaternion q;
+    q.x = axis.x * s;
+    q.y = axis.y * s;
+    q.z = axis.z * s;
+    q.w = c;
+    return q;
+}
+static inline cSPVector3 RotateByQuaternion(const RwVector3& v, const Quaternion& q)
+{
+    const float yy = q.y * q.y;
+    const float xy = q.y * q.x;
+    const float yz = q.z * q.y;
+    const float xx = q.x * q.x;
+    const float zz = q.z * q.z;
+    const float xz = q.z * q.x;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return cSPVector3(2.0f * ((xy - wz) * v.y + (wy + xz) * v.z) + (1.0f - 2.0f * (zz + yy)) * v.x,
+                      2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (zz + xx)) * v.y,
+                      2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
+static inline void AssignVec3(cSPVector3& dst, const cSPVector3& src)
+{
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
+}
+static inline cSPVector3 RotateBasisByQuat(const float* v, const Quaternion& q)
+{
+    return ((cSPVector3 (__cdecl*)(const float*, const Quaternion*))FUN_0059aed0)(v, &q);
+}
+
 // @ 0x00b832d0
 bool cPlanetModel_s00b8_32d0::FUN_00b832d0(const float* dir, float step)
 {
-    float local_38 = dir[0];
-    if ((dir[1] * dir[1] + dir[2] * dir[2]) + local_38 * local_38 != 0.0f) {
-        float local_30 = 1.0f / (float)sqrt((double)((dir[1] * dir[1] + dir[2] * dir[2]) + local_38 * local_38));
-        local_38 = local_38 * local_30;
-        float local_34 = local_30 * dir[1];
-        local_30 = local_30 * dir[2];
-        float local_10[4];
-        QuaternionFromDirections(local_10, (const float*)&kQuatRef, &local_38);
-        float local_20[3];
-        float* pfVar5 = FUN_0059aed0(local_20, kBasis9, local_10);
-        float fVar1 = pfVar5[0];
-        float fVar2 = pfVar5[1];
-        float fVar3 = pfVar5[2];
-        float angle = 0.0f;
-        if (0.0f < kSpiralMaxAngle) {
-            do {
-                float s = (float)sin((double)(angle * 0.5f));
-                float c = (float)cos((double)(angle * 0.5f));
-                float fVar10 = local_34 * s;
-                float fVar11 = local_30 * s;
-                float fVar9 = s * local_38;
-                float local_2c = ((c * fVar10 + fVar11 * fVar9) * fVar3 +
-                                  (fVar10 * fVar9 - c * fVar11) * fVar2) * 2.0f +
-                                 (1.0f - (fVar11 * fVar11 + fVar10 * fVar10) * 2.0f) * fVar1;
-                float local_28 = ((fVar11 * fVar10 - c * fVar9) * fVar3 +
-                                  (c * fVar11 + fVar10 * fVar9) * fVar1) * 2.0f +
-                                 (1.0f - (fVar11 * fVar11 + fVar9 * fVar9) * 2.0f) * fVar2;
-                float local_24 = ((c * fVar9 + fVar11 * fVar10) * fVar2 +
-                                  (fVar11 * fVar9 - c * fVar10) * fVar1) * 2.0f +
-                                 (1.0f - (fVar9 * fVar9 + fVar10 * fVar10) * 2.0f) * fVar3;
-                local_2c = (dir[0] + local_2c * step) + local_2c;
-                local_28 = (local_28 * step + dir[1]) + local_28;
-                local_24 = (local_24 * step + dir[2]) + local_24;
-                if (mpISphere != 0) {
-                    Vec3POD p;
-                    p.x = local_2c; p.y = local_28; p.z = local_24;
-                    cTerrainMapSet_s00b8_32d0* pcVar6 = mpISphere->s3();
-                    float h = pcVar6->GetHeightAt(&p);
-                    cTerrainMapSet_s00b8_32d0* pc2 = mpISphere->s3();
-                    if (h < pc2->f3c * pc2->f38 + pc2->f34)
-                        return 1;
-                }
-                angle = angle + 1.0f / step;
-            } while (angle < kSpiralMaxAngle);
+    if ((dir[1] * dir[1] + dir[2] * dir[2]) + dir[0] * dir[0] != 0.0f) {
+        const cSPVector3 normDir = NormalizeDirection(*(const RwVector3*)dir);
+        cSPVector3 samplePos;
+        Quaternion basisQuat;
+        QuaternionFromDirections(&basisQuat.x, (const float*)&kQuatRef, &normDir.x);
+        cSPVector3 perp = RotateBasisByQuat(kBasis9, basisQuat);
+        float angleStep = 1.0f / step;
+        for (float angle = 0.0f; angle < kSpiralMaxAngle; angle += angleStep) {
+            cSPVector3 rot = RotateByQuaternion(perp, QuaternionFromAxisAngle(normDir, angle));
+            AssignVec3(samplePos, AddVec3(AddVec3(*(const cSPVector3*)dir, ScaleVec3(rot, step)), rot));
+            if (mpISphere != 0) {
+                float height = ((const ::SP::cTerrainMapSet*)mpISphere->s3())->GetHeightAt(samplePos);
+                cTerrainMapSet_s00b8_32d0* mapSet = mpISphere->s3();
+                if (height < mapSet->f3c * mapSet->f38 + mapSet->f34)
+                    return true;
+            }
         }
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00b83620

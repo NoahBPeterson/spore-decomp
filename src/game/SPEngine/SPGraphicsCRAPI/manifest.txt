@@ -7,3 +7,4 @@
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?WU_open@@YAPAUWuContext@@XZ  006e1d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?BoxMoments@@YAHPBUWuBox@@PBH@Z  006e1480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?AllocWuData@@YAPAUWuData@@XZ  006e1c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?CutBox@@YAHPBUWuData@@PAUWuBox@@1@Z  006e1a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

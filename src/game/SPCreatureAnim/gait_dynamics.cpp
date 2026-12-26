@@ -3927,8 +3927,10 @@ void Layout::SetupFrom(::Src* s)
                 {
                     if ((int)idx >= (int)limit)
                         break;
-                    uint8_t* e = g->items[i];
-                    *(float*)(e + 0x6c) = *(const float*)(s->first + (size_t)idx * 0xc);
+                    const float value = *(const float*)(s->first + (size_t)idx * 0xc);
+                    int zero = 0; // Keep the items load after the source value in the unrolled loop.
+                    uint8_t* e = (&g->items)[zero][i];
+                    *(float*)(e + 0x6c) = value;
                     *(float*)(e + 0x78) = *(const float*)(s->first + (size_t)idx * 0xc + 4);
                     f64 += *(float*)(e + 0x78);
                     ++idx;

@@ -1081,38 +1081,52 @@ template eastl::hashtable_iterator<eastl::pair<const unsigned short, EA::Text::P
 // @ 0x009a6a00
 void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* creature, nSPCreatureAnim::RetailBodyInstanceData* body, float volume)
 {
-    float transformed[3];
-    float* p = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(transformed, &creature->mQuatW, &body->mCenter.x);
+    checkerlib::vector_3 pos;
+    {
+        checkerlib::vector_3 transformed;
+        float* p = reinterpret_cast<QuatRotateRaw>(&nSPCreatureAnim::QuatRotate)(&transformed.x, &creature->mQuatW, &body->mCenter.x);
+        const checkerlib::vector_3& base = creature->mPosition;
+        const float z = p[2], y = p[1];
+        pos.x = p[0] + base.x;
+        pos.y = base.y + y;
+        pos.z = base.z + z;
+    }
 
-    float pos[3];
-    pos[0] = p[0] + creature->mPosition.x;
-    pos[1] = p[1] + creature->mPosition.y;
-    pos[2] = p[2] + creature->mPosition.z;
-
-    const float w = creature->mQuatW;
-    const float x = creature->mQuatX;
-    const float y = creature->mQuatY;
-    const float z = creature->mQuatZ;
+    const float* q = &creature->mQuatW;
+    const float x = q[0], y = q[1], z = q[2], w = q[3];
+    float zz = z;
+    const float yy = y * y;
+    const float xx = x * x;
+    zz *= z;
+    const float xy = x * y, xz = x * z, yz = y * z;
+    const float wx = w * x, wy = w * y, wz = w * z;
 
     float mat[9];
-    mat[0] = 1.0f - (x * x + y * y) * 2.0f;
-    mat[1] = (x * w - z * y) * 2.0f;
-    mat[2] = (z * x + y * w) * 2.0f;
-    mat[3] = (z * y + x * w) * 2.0f;
-    mat[4] = 1.0f - (w * w + y * y) * 2.0f;
-    mat[5] = (x * y - z * w) * 2.0f;
-    mat[6] = (y * w - z * x) * 2.0f;
-    mat[7] = (z * w + x * y) * 2.0f;
-    mat[8] = 1.0f - (w * w + x * x) * 2.0f;
-
-    const float scale = creature->mScale;
-    const float rx = body->mpStaticData->mFootstepExtent.x * scale;
-    const float ry = body->mpStaticData->mFootstepExtent.y * scale;
-    const float rz = body->mpStaticData->mFootstepExtent.z * scale;
-    const float maxDistance = 2.0f * (float)sqrt((double)(rx * rx + ry * ry + rz * rz));
+    mat[0] = 1.0f - (yy + zz) * 2.0f;
+    mat[1] = (xy - wz) * 2.0f;
+    mat[2] = (wy + xz) * 2.0f;
+    mat[3] = (wz + xy) * 2.0f;
+    mat[4] = 1.0f - (xx + zz) * 2.0f;
+    mat[5] = (yz - wx) * 2.0f;
+    mat[6] = (xz - wy) * 2.0f;
+    mat[7] = (wx + yz) * 2.0f;
+    mat[8] = 1.0f - (xx + yy) * 2.0f;
 
     IVisualEffect* effect = 0;
-    EffectsSpawnThunk_009fc050(manager, 0x2d4adb36, pos, mat, &effect);
+    const checkerlib::vector_3& footstepExtent = body->mpStaticData->mFootstepExtent;
+    const float scale = creature->mScale;
+    checkerlib::vector_3 extent;
+    extent.x = footstepExtent.x * scale;
+    extent.y = footstepExtent.y;
+    extent.z = footstepExtent.z;
+    const float ey = extent.y * scale;
+    const float ez = extent.z * scale;
+    float lengthSq = extent.x * extent.x;
+    lengthSq += ey * ey;
+    lengthSq += ez * ez;
+    const float maxDistance = 2.0f * sqrtf(lengthSq);
+
+    EffectsSpawnThunk_009fc050(manager, 0x2d4adb36, &pos.x, mat, &effect);
     if (effect != 0)
         AudioSetEvent1(effect, maxDistance);
 
@@ -1122,12 +1136,12 @@ void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* cr
             effect = 0;
             old->Release();
         }
-        EffectsSpawnThunk_009fc050(manager, 0xdcae75d5, pos, mat, &effect);
+        EffectsSpawnThunk_009fc050(manager, 0xdcae75d5, &pos.x, mat, &effect);
         if (effect != 0)
             AudioSetEvent1(effect, maxDistance);
     }
 
-    nSPCreatureAnim::PlaySound("foot_step", creature, body->mpStaticData->mFootSoundId, pos, 0, 0, volume);
+    nSPCreatureAnim::PlaySound("foot_step", creature, body->mpStaticData->mFootSoundId, &pos.x, 0, 0, volume);
 
     if (effect != 0)
         effect->Release();

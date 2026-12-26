@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP /GS-)
-00711780 796 cMaterialManager::ReadMaterials; complete (all paths), register allocation/block layout differs [equiv: WEAK]

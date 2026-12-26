@@ -2,3 +2,5 @@
 ../src/game/cmn/collection.cpp  ?FUN_01133bd0@Collection@@QAE_NPAX@Z  01133bd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/collection.cpp  ?AddCapacity@Collection@core@audio@rw@@QAE_NH@Z  01133ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/collection.cpp  ?FreeBlocks@Collection_s01133a80@@QAEXXZ  01133b70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/collection.cpp  ?Defragment@Collection@core@audio@rw@@QAE_NXZ  01133c90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+

@@ -530,21 +530,22 @@ public:
     void  RemoveDynamicTags();                                                          // 0x00e9ea40
     void  SamplePointsRebuild();                                                        // 0x00e9ed80
 };
-struct IEff
-{
-    virtual void* Get(uint32_t name, int zero);          // +0x8c (ret 8)
-};
 struct IObject
 {
-    virtual void Slot0();
-    virtual void v04();
+    virtual void AddRef();                               // +0x00
+    virtual void Release();                              // +0x04
     virtual void Slot8();
     virtual void SlotC();
-virtual void Slot10();
-virtual void Slot14();
-virtual void Slot18();
-virtual void Slot1c();
-    virtual float Test(void* p);                         // +0x20 (ret 4)
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual float Test(const RwVector3* p);              // +0x20 (ret 4)
+};
+struct IEff
+{
+    PV16 PV16 PV2 PV
+    virtual IObject* Get(uint32_t name, int zero);       // +0x8c (ret 8)
 };
 class cTerrainMapSet
 {
@@ -578,12 +579,12 @@ virtual void v14();
 virtual void v18();
 virtual void v1c();
     virtual float Test(const RwVector3* p);             // +0x20 (ret 4)
-    bool FUN_00b7e3e0(const RwVector3* pSample) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)pSample); }
 };
 struct PlanetModelT
 {
     uint8_t  pad00[0x24];                                // +0x00
     cPlanetSurface* mpSurface;                           // +0x24
+    bool IsUnderWater(const RwVector3* pSample) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)pSample); }
 };
 struct SampleVec
 {
@@ -594,7 +595,12 @@ struct SampleVec
     uint32_t         mnGuard;                            // +0x14 (0 => inline buffer)
     cTerrainSample*  mBuffer[256];                       // +0x18
     SampleVec()
-        : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 256), mnGuard(0) {}
+    {
+        mnGuard = 0;
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + 256;
+    }
     ~SampleVec()
     {
         if (mpBegin != 0 && ((uint32_t*)mpBegin)[-1] != 0)
@@ -1734,65 +1740,56 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
     PlanetModelT* pModel = (PlanetModelT*)SP::PlanetModel();
     if (!pModel)
         return;
+
     cPlanetSurface* pSurface = ((PlanetModelT*)SP::PlanetModel())->mpSurface;
-    if (!pSurface)
+    if (pSurface)
     {
-        if (mItSamplePts == mItSamplePtsEnd)
-            mPhase = 2;
-        return;
+        EA::AutoRefCount<IObject> pObj(((IEff*)SP::EffectsManager())->Get(0x2c9c762, 0));
+        EA::AutoRefCount<IObject> pLayerProxy(((IEff*)SP::EffectsManager())->Get(0x1c8a626, 0));
+
+        SampleVec samples;
+        ((cObstacleManager*)SP::ObstacleManager())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
+        unsigned nSamples = (unsigned)(samples.mpEnd - samples.mpBegin);
+
+        for (; mItSamplePts != mItSamplePtsEnd; ++mItSamplePts)
+        {
+            LARGE_INTEGER_T now;
+            QueryPerformanceCounter(&now);
+            __int64 remaining = stopwatch.mDeadline.QuadPart - now.QuadPart;
+            if (remaining < 0)
+                break;
+
+            const RwVector3* pt = mItSamplePts;
+            if (pModel->IsUnderWater(pt))
+            {
+                InsertDynamicTag(&mDynamicViewTagsIterator, pt, 0x9e3c3dfa);
+            }
+            else
+            {
+                cTerrainMapSet* pMap = pSurface->GetMap();
+                float height = (pMap->mfBeachHeight + pMap->mfWaterHeight) * pMap->mfMaxHeight
+                             + pMap->mfRadius;
+                float terrainH = ((SP::cTerrainMapSet*)pSurface->GetMap())->GetHeightAt((*(cSPVector3 const*)(pt)));
+                if (terrainH < height)
+                    InsertDynamicTag(&mDynamicViewTagsIterator, pt, 0x9a1731dc);
+            }
+            for (unsigned i = 0; i < nSamples; ++i)
+            {
+                cTerrainSample* p = samples.mpBegin[i];
+                float dx = p->mfX - pt->x;
+                float dy = p->mfY - pt->y;
+                float dz = p->mfZ - pt->z;
+                if (dx * dx + dy * dy + dz * dz < p->mfRadius * p->mfRadius)
+                    InsertDynamicTag(&mDynamicViewTagsIterator, pt, 0x6d5c48c);
+            }
+            if (pObj != 0 && pObj->Test(pt) == 1.0f
+                && pLayerProxy != 0 && pLayerProxy->Test(pt) == 1.0f)
+                InsertDynamicTag(&mDynamicViewTagsIterator, pt, 0xfd3d2ed9);
+        }
+
+        InsertDynamicTag(&mDynamicViewTagsIterator, (const RwVector3*)&mCentre, 0x76822486);
     }
 
-    IObject* pObj = (IObject*)((IEff*)SP::EffectsManager())->Get(0x2c9c762, 0);
-    if (pObj)
-        pObj->Slot0();
-    cAmbienceLayer* pLayerProxy = (cAmbienceLayer*)((IEff*)SP::EffectsManager())->Get(0x1c8a626, 0);
-    if (pLayerProxy)
-        pLayerProxy->v00();
-
-    SampleVec samples;
-    ((cObstacleManager*)SP::ObstacleManager())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
-    unsigned nSamples = (unsigned)(samples.mpEnd - samples.mpBegin);
-
-    for (; mItSamplePts != mItSamplePtsEnd; ++mItSamplePts)
-    {
-        LARGE_INTEGER_T now;
-        QueryPerformanceCounter(&now);
-        __int64 remaining = stopwatch.mDeadline.QuadPart - now.QuadPart;
-        if (remaining < 0)
-            break;
-
-        if (pSurface->FUN_00b7e3e0(mItSamplePts))
-        {
-            InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0x9e3c3dfa);
-        }
-        else
-        {
-            cTerrainMapSet* pMap = pSurface->GetMap();
-            float height = (pMap->mfBeachHeight + pMap->mfWaterHeight) * pMap->mfMaxHeight
-                         + pMap->mfRadius;
-            float terrainH = ((SP::cTerrainMapSet*)pSurface->GetMap())->GetHeightAt((*(cSPVector3 const*)(mItSamplePts)));
-            if (terrainH < height)
-                InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0x9a1731dc);
-        }
-        for (unsigned i = 0; i < nSamples; ++i)
-        {
-            cTerrainSample* p = samples.mpBegin[i];
-            float dz = p->mfZ - mItSamplePts->z;
-            float dy = p->mfY - mItSamplePts->y;
-            float dx = p->mfX - mItSamplePts->x;
-            if (p->mfRadius * p->mfRadius > dz * dz + dy * dy + dx * dx)
-                InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0x6d5c48c);
-        }
-        if (pObj != 0 && pSurface->Test(mItSamplePts) == 1.0f
-            && pObj->Test(mItSamplePts) == 1.0f)
-            InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0xfd3d2ed9);
-    }
-
-    InsertDynamicTag(&mDynamicViewTagsIterator, (const RwVector3*)&mCentre, 0x76822486);
-    if (pLayerProxy)
-        pLayerProxy->v04();
-    if (pObj)
-        pObj->v04();
     if (mItSamplePts == mItSamplePtsEnd)
         mPhase = 2;
 }

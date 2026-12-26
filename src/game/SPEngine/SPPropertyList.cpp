@@ -21,6 +21,7 @@
 #include "eastl/vector_map_search.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/map.h"
+#include "SP/EastlStandIns.h"
 #include <new>
 #include <string.h>
 #include <intrin.h>
@@ -192,7 +193,7 @@ struct PropVector {
   void reserve(size_t n);                                                     // 0x00613020
   PropPair* DoRealloc(unsigned int n, const PropPair* first, const PropPair* last); // 0x00612ea0
   void DestructRangeV(PropPair* first, PropPair* last) { FUN_00685a30((char*)first, (char*)last); }
-  void assign(const PropPair* first, const PropPair* last, int tag);          // 0x00613140
+  void assign(const PropPair* first, const PropPair* last, eastl::random_access_iterator_tag); // 0x00613140
   PropPair* erase(PropPair* first, PropPair* last);
 };
 
@@ -687,11 +688,16 @@ union AssetDirectoryHandle {
   SP::Pollen::cAssetDirectory* mDev;
   SP::Pollen::PollinatorAssetDirectory* mRetail;
 };
+static inline SP::Pollen::PollinatorAssetDirectory* AsRetailAssetDirectory(SP::cPollinator* p) {
+  AssetDirectoryHandle h;
+  h.mDev = p->mpAsssetDirectory;
+  return h.mRetail;
+}
 
 struct cPollenAssetData {
   char mData[0x130 - 0x20];
-  void SetData(uint32_t first, uint32_t last, void* tag) {  // 0x00613140
-    ((eastl::PropVector*)this)->assign((const PropPair*)first, (const PropPair*)last, (int)tag);
+  void SetData(const PropPair* first, const PropPair* last) {  // 0x00613140
+    ((eastl::PropVector*)this)->assign(first, last, eastl::random_access_iterator_tag());
   }
 };
 
@@ -718,7 +724,7 @@ struct AssetRange {
   AssetEntry* second;
 };
 
-extern "C" AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag) throw(...); // 0x007c8160
+extern "C" __declspec(noalias) AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag) throw(...); // 0x007c8160
 
 struct AssetMap {
   AssetEntry* mpBegin;
@@ -1267,33 +1273,27 @@ void cAssetCache::AddAsset(u64 id, const void* data)
     asset->AddRef();
   } else {
     EA::ResourceMan::Key localKey;
-    if (!((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory)->GetLocalKey(id, &localKey)) return;
-    if (!((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory)->IsPending(id)) {
+    if (!AsRetailAssetDirectory(Pollinator_0067cb30())->GetLocalKey(id, &localKey)) return;
+    if (!AsRetailAssetDirectory(Pollinator_0067cb30())->IsPending(id)) {
       if (!AsDevManager(SP::ResourceManager())->GetResource(&localKey, 0, 0, 0, 0, 0)) return;
     }
-    EA::ResourceMan::Key key;
-    key.mInstance = localKey.mInstance;
-    key.mType = 0xfd60f0c1;
-    key.mGroup = localKey.mGroup;
+    EA::ResourceMan::Key key(localKey.mInstance, 0xfd60f0c1, localKey.mGroup);
     RefPtr<IRefCounted> res;
     IResourceManager* mgr = AsDevManager(SP::ResourceManager());
     res = 0;
     if (mgr->GetLoadedResource(&key, &res)) {
-      if (res.p)
-        assetRef = (cPollenAsset*)res.p->Cast(0xaaff1cde);
-      else
-        assetRef = 0;
+      assetRef = res.p ? (cPollenAsset*)res.p->Cast(0xaaff1cde) : 0;
       asset = assetRef.p;
     } else {
       assetRef = new ("Pollinator", 0, 0, 0, 0) cPollenAsset(id);
       asset = assetRef.p;
       asset->mKey = key;
-      RefPtr<cPollenAsset>* slot = mMap.operator_index(id);
-      *slot = assetRef;
+      *mMap.operator_index(id) = assetRef;
     }
   }
   if (asset) {
-    asset->mData.SetData(((const uint32_t*)data)[0], ((const uint32_t*)data)[1], (void*)data);
+    const eastl::PropVector* src = (const eastl::PropVector*)data;
+    asset->mData.SetData(src->mpBegin, src->mpEnd);
     void* area = SP_GetSaveArea(0x11ac19d);
     AsDevManager(SP::ResourceManager())->WriteResource(asset, 0, area, 0, 0);
     AsDevManager(SP::ResourceManager())->CacheResource(asset, true);
@@ -1498,7 +1498,7 @@ static __forceinline PropPair* UninitializedCopyNoTag(const PropPair* first, con
 }
 
 // @ 0x00613140
-void eastl::PropVector::assign(const PropPair* first, const PropPair* last, int /*tag*/)
+void eastl::PropVector::assign(const PropPair* first, const PropPair* last, eastl::random_access_iterator_tag)
 {
   const size_t n = (size_t)(last - first);
   if (n > (size_t)(mpCapacity - mpBegin)) {

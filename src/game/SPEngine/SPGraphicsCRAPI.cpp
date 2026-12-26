@@ -258,14 +258,14 @@ double BoxVariance(const WuData* ctx, const WuBox* box)
 }
 
 // @ 0x006e1880
-double MaximizeVariance(const WuData* ctx, const WuBox* box, int axis, int lo, int hi, int* cut,
-                        int wholeR, int wholeG, int wholeB, int wholeWt)
+float MaximizeVariance(const WuData* ctx, const WuBox* box, int axis, int lo, int hi, int* cut,
+                       int wholeR, int wholeG, int wholeB, int wholeWt)
 {
     int baseR = PlaneMoments(box, (char)axis, ctx->mr);
     int baseG = PlaneMoments(box, (char)axis, ctx->mg);
     int baseB = PlaneMoments(box, (char)axis, ctx->mb);
     int baseWt = PlaneMoments(box, (char)axis, ctx->wt);
-    volatile float best = 0.0f;
+    float best = 0.0f;
     *cut = -1;
     for (; lo < hi; ++lo) {
         int halfR = baseR + PlaneMoments2(box, (char)axis, lo, ctx->mr);
@@ -284,7 +284,7 @@ double MaximizeVariance(const WuData* ctx, const WuBox* box, int axis, int lo, i
             }
         }
     }
-    return (double)best;
+    return best;
 }
 
 // @ 0x006e1a30
@@ -295,11 +295,11 @@ int CutBox(const WuData* ctx, WuBox* box, WuBox* out)
     int wholeB = BoxMoments(box, ctx->mb);
     int wholeWt = BoxMoments(box, ctx->wt);
     int cutR, cutG, cutB;
-    float maxR = (float)MaximizeVariance(ctx, box, 2, box->r0 + 1, box->r1, &cutR, wholeR, wholeG, wholeB, wholeWt);
-    float maxG = (float)MaximizeVariance(ctx, box, 1, box->g0 + 1, box->g1, &cutG, wholeR, wholeG, wholeB, wholeWt);
-    float maxB = (float)MaximizeVariance(ctx, box, 0, box->b0 + 1, box->b1, &cutB, wholeR, wholeG, wholeB, wholeWt);
+    float maxR = MaximizeVariance(ctx, box, 2, box->r0 + 1, box->r1, &cutR, wholeR, wholeG, wholeB, wholeWt);
+    float maxG = MaximizeVariance(ctx, box, 1, box->g0 + 1, box->g1, &cutG, wholeR, wholeG, wholeB, wholeWt);
+    float maxB = MaximizeVariance(ctx, box, 0, box->b0 + 1, box->b1, &cutB, wholeR, wholeG, wholeB, wholeWt);
 
-    int axis;
+    unsigned char axis;
     if (maxR >= maxG && maxR >= maxB) {
         axis = 2;
         if (cutR < 0)
@@ -313,21 +313,25 @@ int CutBox(const WuData* ctx, WuBox* box, WuBox* out)
     out->r1 = box->r1;
     out->g1 = box->g1;
     out->b1 = box->b1;
-    if (axis == 0) {
-        box->b1 = cutB;
-        out->b0 = cutB;
-        out->r0 = box->r0;
-        out->g0 = box->g0;
-    } else if (axis == 1) {
-        box->g1 = cutG;
-        out->g0 = cutG;
-        out->r0 = box->r0;
-        out->b0 = box->b0;
-    } else {
+    switch (axis) {
+    case 2:
         box->r1 = cutR;
         out->r0 = cutR;
         out->g0 = box->g0;
         out->b0 = box->b0;
+        break;
+    case 1:
+        box->g1 = cutG;
+        out->g0 = cutG;
+        out->r0 = box->r0;
+        out->b0 = box->b0;
+        break;
+    case 0:
+        box->b1 = cutB;
+        out->b0 = cutB;
+        out->r0 = box->r0;
+        out->g0 = box->g0;
+        break;
     }
     box->vol = (box->r1 - box->r0) * (box->g1 - box->g0) * (box->b1 - box->b0);
     out->vol = (out->r1 - out->r0) * (out->g1 - out->g0) * (out->b1 - out->b0);

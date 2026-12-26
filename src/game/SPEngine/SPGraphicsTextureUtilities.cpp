@@ -19,6 +19,7 @@
 #include "EA/IO/FileStream.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ArgScript/cIParser.h"
+#include "EA/RectT.h"
 #include "SP/cTextureInstance.h"
 #include "eastl/vector.h"
 
@@ -635,10 +636,12 @@ struct TexPreload {
 };
 
 struct PackNode {
-    int x0, y0, x1, y1;
+    EA::RectT<int> mRect;
     int unk;
     int c1, c2;
     unsigned char used; char mPad[3];
+    int Width() const { return mRect.mRight - mRect.mLeft; }
+    int Height() const { return mRect.mBottom - mRect.mTop; }
     void Set(Span*);                                            // @ 0x0076d9a0
 };
 struct PackTree {
@@ -2562,47 +2565,39 @@ void TexPreload::Push(SP::cTextureInstance* raw)
 // @ 0x007b1bb0
 int PackTree::Place(int idx, int w, int h)
 {
-    PackNode* n = &nodes[idx];
-    if (n->x1 - n->x0 >= w) {
-        while (n->y1 - n->y0 >= h) {
-            if (n->c1 >= 0) {
-                int r = Place(nodes[idx].c1, w, h);
-                if (r < 0)
-                    r = Place(nodes[idx].c2, w, h);
-                return r;
-            }
-            if (n->used)
-                return -1;
-            if (n->x1 - n->x0 == w && n->y1 - n->y0 == h) {
-                nodes[idx].used = 1;
-                return idx;
-            }
-            int a = Alloc();
-            int b = Alloc();
-            nodes[idx].c1 = a;
-            nodes[idx].c2 = b;
-            PackNode* base = nodes;
-            int dw = (base[idx].x1 - base[idx].x0) - w;
-            int dh = (base[idx].y1 - base[idx].y0) - h;
-            Span sp;
-            int ex, ey, ew, eh;
-            if (dh < dw) {
-                base[a].Set(sp.Init(base[idx].x0, base[idx].y0, w, base[idx].y1 - base[idx].y0, idx));
-                base = nodes;
-                ex = base[idx].x0 + w; ey = base[idx].y0; ew = dw; eh = base[idx].y1 - base[idx].y0;
-            } else {
-                base[a].Set(sp.Init(base[idx].x0, base[idx].y0, base[idx].x1 - base[idx].x0, h, idx));
-                base = nodes;
-                ex = base[idx].x0; ey = base[idx].y0 + h; ew = base[idx].x1 - base[idx].x0; eh = dh;
-            }
-            base[b].Set(sp.Init(ex, ey, ew, eh, idx));
-            idx = nodes[idx].c1;
+    if (nodes[idx].Width() < w || nodes[idx].Height() < h)
+        return -1;
+    if (nodes[idx].c1 >= 0) {
+        PackNode* n = &nodes[idx];
+        int r = Place(n->c1, w, h);
+        if (r < 0) {
             n = &nodes[idx];
-            if (n->x1 - n->x0 < w)
-                return -1;
+            r = Place(n->c2, w, h);
         }
+        return r;
     }
-    return -1;
+    if (nodes[idx].used)
+        return -1;
+    if (nodes[idx].Width() == w && nodes[idx].Height() == h) {
+        nodes[idx].used = 1;
+        return idx;
+    }
+    int a = Alloc();
+    int b = Alloc();
+    nodes[idx].c1 = a;
+    nodes[idx].c2 = b;
+    int dw = nodes[idx].Width() - w;
+    int dh = nodes[idx].Height() - h;
+    if (dw > dh) {
+        Span sp;
+        nodes[a].Set(sp.Init(nodes[idx].mRect.mLeft, nodes[idx].mRect.mTop, w, nodes[idx].Height(), idx));
+        nodes[b].Set(sp.Init(nodes[idx].mRect.mLeft + w, nodes[idx].mRect.mTop, dw, nodes[idx].Height(), idx));
+    } else {
+        Span sp;
+        nodes[a].Set(sp.Init(nodes[idx].mRect.mLeft, nodes[idx].mRect.mTop, nodes[idx].Width(), h, idx));
+        nodes[b].Set(sp.Init(nodes[idx].mRect.mLeft, nodes[idx].mRect.mTop + h, nodes[idx].Width(), dh, idx));
+    }
+    return Place(nodes[idx].c1, w, h);
 }
 
 __forceinline void W1da0::Handler(void* r) { ((TexPreload*)this)->Push((SP::cTextureInstance*)r); }

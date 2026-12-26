@@ -12,3 +12,4 @@
 ../src/game/SPCreatureAnim/animation_events.cpp  _checkerlib_matrix_to_quaternion  009a4f10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation_events.cpp  ??E?$hashtable_iterator@U?$pair@$$CBGTPolygonGlyphPtr@Text@EA@@@eastl@@$0A@$0A@@eastl@@QAEAAU01@XZ  009a69d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation_events.cpp  ?PlaySound@nSPCreatureAnim@@YAIPBDPAURetailCreatureInstanceData@1@IPAMDDM@Z  009a5090  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/animation_events.cpp  ?PlayFootstep@@YAXPAXPAURetailCreatureInstanceData@nSPCreatureAnim@@PAURetailBodyInstanceData@2@M@Z  009a6a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

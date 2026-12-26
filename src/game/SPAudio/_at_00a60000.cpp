@@ -1353,49 +1353,54 @@ struct ParsedSymbol {
 };
 bool __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1, struct ParsedSymbol* out2)
 {
-    char buf[0x19];
-    char* text;
+    bool ok = false;
+    char buf[0x1a];
+    buf[0x19] = 0;
+    const char* text;
     PgSymbol sym;
-    if (kind == (int)gFieldKind) {
-        memcpy(buf, *cursor, 0x19);
-        *strchr(buf, ' ') = 0;
-        *cursor += 0x19;
-        text = buf;
-    } else if (kind == 2) {
-        // a NUL-terminated name: the symbol is made from where it starts, the cursor moves past its NUL
-        text = *cursor;
-        if (text == end)
-            return false;
-        while (**cursor != 0) {
-            ++*cursor;
+    do {
+        if ((int)gFieldKind == kind) {
+            memcpy(buf, *cursor, 0x19);
+            char* sp = strchr(buf, ' ');
+            _ReadWriteBarrier();
+            text = buf;
+            *sp = 0;
+            *cursor += 0x19;
+        } else if (kind == 2) {
+            // a NUL-terminated name: the symbol is made from where it starts, the cursor moves past its NUL
+            text = *cursor;
+            while (*cursor != end && **cursor != 0) {
+                ++(*cursor);
+            }
             if (*cursor == end)
                 break;
+            ++(*cursor);
+        } else if (kind == 3) {
+            // a length-prefixed name: the text follows the 4-byte length
+            int len = *(int*)*cursor;
+            *cursor += 4;
+            text = *cursor;
+            *cursor += len;
+        } else {
+            break;
         }
-        if (*cursor == end)
-            return false;
-        ++*cursor;
-    } else if (kind == 3) {
-        // a length-prefixed name: the text follows the 4-byte length
-        char* start = *cursor;
-        text = start + 4;
-        *cursor = text + *(int*)start;
-    } else {
-        return false;
-    }
-    if (text == 0)
-        return false;
-    *out1 = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&sym, text);
-    if (kind == 3) {
-        out2->mSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&sym, *cursor);
+        _ReadWriteBarrier();
+        if (text == 0)
+            break;
+        *out1 = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&sym, text);
+        if (kind == 3) {
+            out2->mSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&sym, *cursor);
+            *cursor += 4;
+        } else {
+            out2->mSymbol = gEmptySymbol;
+        }
+        out2->mCount = *(int*)*cursor;
         *cursor += 4;
-    } else {
-        out2->mSymbol = gEmptySymbol;
-    }
-    out2->mCount = *(int*)*cursor;
-    *cursor += 4;
-    out2->mNext = *cursor;
-    *cursor += out2->mCount;
-    return true;
+        out2->mNext = *cursor;
+        *cursor += out2->mCount;
+        ok = true;
+    } while (0);
+    return ok;
 }
 }}}
 namespace EA { namespace Audio { namespace Eapd {

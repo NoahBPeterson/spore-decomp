@@ -715,11 +715,13 @@ struct PtrVec {                              // SPVector<ObjA8*> at +0xac
     PtrVec *assignSlow(PtrVec const &src);      // 0xb8ef40
 };
 struct PL;                                   // cSPUIPropertyLayout
+struct AutoRef;
 struct ARVec {                               // SPVector<AutoRefCount> at +0xc0
     PL** mBegin;                             // +0x00
     PL** mEnd;                               // +0x04
     PL** mCap;                               // +0x08
-    void DoInsertPtr(PL** pos, PL* const& v); // 0xaea5d0
+    __declspec(noalias) void DoInsertPtr(PL** pos, PL* const& v); // 0xaea5d0
+    inline void push_back(const AutoRef& value);
 };
 struct PL {
     virtual void AddRef();                   // +0x00  slot 0
@@ -756,12 +758,34 @@ struct PL {
 
     void FUN_00e47520(int flag, PL* t);
     void FUN_00e47700(PtrVec* src);
+    inline void SetEntry(ObjA8* w, void* tl);
 };
 struct AutoRef {
     PL* mpObject;
-    AutoRef(PL* p) : mpObject(p) { if (p) p->AddRef(); }
+    AutoRef(PL* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     ~AutoRef() { if (mpObject) mpObject->Release(); }
 };
+inline void ARVec::push_back(const AutoRef& value)
+{
+    if (mEnd < mCap) {
+        PL** slot = mEnd++;
+        if (slot) {
+            *slot = value.mpObject;
+            if (value.mpObject) value.mpObject->AddRef();
+        }
+    } else {
+        DoInsertPtr(mEnd, value.mpObject);
+    }
+}
+inline void PL::SetEntry(ObjA8* w, void* tl)
+{
+    mA8 = w;
+    if (w != 0) {
+        int e = w->m0C->m00;
+        m68 = e;
+        Fn46600(tl, e, 1, 0);
+    }
+}
 struct SPUIPropertyLayout {
     void*    mpVtbl0;                  // +0x00
     void*    mpVtbl1;                  // +0x04
@@ -2333,7 +2357,7 @@ float cSPUITimeline_s00e4_5760::FUN_00e460d0()
         v = 0.0f;
 
     if (((PL*)::SP::Adjectives()) != 0 && m_fieldE4 != 0xbeb528cbu)
-        return (float)((SP::cSPUITimeline*)::SP::Adjectives())->FUN_00e37d70(v);
+        v = (float)((SP::cSPUITimeline*)::SP::Adjectives())->FUN_00e37d70(v);
     return v;
 }
 
@@ -3070,65 +3094,21 @@ void PL::FUN_00e47700(PtrVec* src)
         p = (PL*)((SPUIPropertyLayout*)t)->FUN_00e471e0();
     else
         p = 0;
-    p->mA8 = mA8;
-    if (p->mA8 != 0) {
-        int e = p->mA8->m0C->m00;
-        p->m68 = e;
-        p->Fn46600(m1c, e, 1, 0);
-    }
+    p->SetEntry(mA8, m1c);
     p->mE0 = 1;
     p->mDC = ((cSPUITimeline_s00e4_5760*)this)->FUN_00e460d0();
-    {
-        AutoRef ref(p);
-        if (mRefs.mEnd < mRefs.mCap) {
-            PL** slot = mRefs.mEnd++;
-            if (slot != 0) {
-                *slot = p;
-                p->AddRef();
-            }
-        } else {
-            mRefs.DoInsertPtr(mRefs.mEnd, ref.mpObject);
-        }
-    }
+    mRefs.push_back(p);
 
-    int n = (int)(mVec.mEnd - mVec.mBegin);
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0, n = (int)(mVec.mEnd - mVec.mBegin); i < n; ++i) {
         PL* q;
         if (PL* t = (PL*)operator new[](0x10c, kAllocNameUI, 0, 0, 0, 0))
             q = (PL*)((SPUIPropertyLayout*)t)->FUN_00e471e0();
         else
             q = 0;
-        ObjA8* w = mVec.mBegin[i];
-        q->mA8 = w;
-        if (q->mA8 != 0) {
-            int e = q->mA8->m0C->m00;
-            q->m68 = e;
-            q->Fn46600(m1c, e, 1, 0);
-        }
+        q->SetEntry(mVec.mBegin[i], m1c);
         q->mE0 = 1;
-        if (mE0 != 0) {
-            q->mDC = mDC;
-        } else {
-            float v;
-            if (mA8 != 0)
-                v = mA8->m0C->m04;
-            else
-                v = 0.0f;
-            if (((PL*)::SP::Adjectives()) != 0 && mE4 != 0xbeb528cb)
-                v = (float)((SP::cSPUITimeline*)::SP::Adjectives())->FUN_00e37d70(v);
-            q->mDC = v;
-        }
-
-        AutoRef ref(q);
-        if (mRefs.mEnd < mRefs.mCap) {
-            PL** slot = mRefs.mEnd++;
-            if (slot != 0) {
-                *slot = q;
-                q->AddRef();
-            }
-        } else {
-            mRefs.DoInsertPtr(mRefs.mEnd, ref.mpObject);
-        }
+        q->mDC = ((cSPUITimeline_s00e4_5760*)this)->FUN_00e460d0();
+        mRefs.push_back(q);
     }
 }
 

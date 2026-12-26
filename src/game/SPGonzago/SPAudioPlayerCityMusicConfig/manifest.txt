@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPAudioPlayerCityMusicConfig.cpp  ??0cPlayerCityMusicConfig@@QAE@XZ  00eb19e0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

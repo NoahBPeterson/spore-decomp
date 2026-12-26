@@ -182,11 +182,10 @@ struct cLevelInfo {                  // 0x28
 struct cTerrainDistributeDescription {   // 0xd4
     uint32_t mPad00[2];
     uint32_t mFlags;                     // +0x08
-    cLevelInfo* mLevelInfo;              // +0x0c (array of 5, stride 0x28)
+    cLevelInfo mLevelInfo[5];            // +0x0c (array of 5, stride 0x28)
 };
 
-struct cResourceID { uint32_t mLow, mHigh; };
-struct cResourceKey { uint32_t mLow, mSet, mHigh; };
+struct cResourceKey { uint32_t mInstance, mType, mGroup; };
 
 struct cTerrainDistributeInfo_s : IUnknown32_s {   // retail layout
     int mRefCount;
@@ -425,7 +424,7 @@ class cEffectParamsHost;
 
 class cTerrainDistributeEffect : public cComponentBase_s { public:
     cTerrainDistributeEffect(cTerrainDistributeDescription* desc, int collectionIndex);
-    void Init(cEffectParamsHost* host, int a, int b);
+    void Init(int a, cEffectParamsHost* host, int b);
     void SetTransforms(const void* src, const void* rigid);
     bool SetIntParams(int a, int b, int c);
     bool SetUnknownParam(int index, IUnknown32_s* p);
@@ -465,8 +464,11 @@ class cTerrainSphere { public:
     virtual cTerrainDistributeInfo_s* GetDistributeInfo() = 0; // +0x28 (slot 10)
 };
 cTerrainSphere* __cdecl ActiveTerrainSphere();        // 0x00f48aa0
-class cResourceManager { public: virtual void m00(); virtual void* GetResource(const cResourceKey*, void**, int, int, int, int, int, int); };
 class cEffectResource { public: virtual int AddRef() = 0; virtual int Release() = 0; };
+class cResourceManager { public:
+    virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c();
+    virtual void* GetResource(const cResourceKey*, cEffectResource**, int, int, int, int, int, int);
+};
 class cEffectParamsHost { public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -1270,43 +1272,38 @@ cDistGrid::~cDistGrid()
 }
 
 // @ 0x00f662c0
-void cTerrainDistributeEffect::Init(cEffectParamsHost* host, int a, int b)
+void cTerrainDistributeEffect::Init(int a, cEffectParamsHost* host, int b)
 {
     mGlobalParams = host->GetGlobalParams();
 
     cTerrainSphere* sphere = ActiveTerrainSphere();
-    if (!sphere)
-        return;
-    if (!sphere->GetTerrainMapSet())
-        return;
-    if (!sphere->GetDistributeInfo())
+    if (!sphere || !sphere->GetTerrainMapSet() || !sphere->GetDistributeInfo())
         return;
 
-    cDistGrid* grid = new ("Terrain/DistGrid/cDistGrid", 0, 0, 0, 0) cDistGrid;
-    mDistGrid = grid;
+    mDistGrid = new ("Terrain/DistGrid/cDistGrid", 0, 0, 0, 0) cDistGrid;
 
-    grid->SetTerrainMapSet(sphere->GetTerrainMapSet());
-    grid->Init(mDesc->mLevelInfo, mCollectionIndex);
+    mDistGrid->SetTerrainMapSet(sphere->GetTerrainMapSet());
+    mDistGrid->Init(mDesc->mLevelInfo, mCollectionIndex);
     cTerrainDistributeInfo_s* info = sphere->GetDistributeInfo();
-    grid->SetDistributeInfo(info);
+    mDistGrid->SetDistributeInfo(info);
 
     cResourceManager* manager = reinterpret_cast<cResourceManager*>(SP::ResourceManager());
     cEffectResource* resource = 0;
     const cTerrainDistributeInfo_s::cTypeInfo* typeInfo = info->mTypeInfo;
     for (int row = 0; row < 9; row++, typeInfo++) {
         for (int i = 0; i < 5; i++) {
-            const cResourceID& id = *(const cResourceID*)&typeInfo->mResourceIDs[i];
-            if ((id.mLow & id.mHigh) == 0xffffffff)
-                continue;
-            cResourceKey key;
-            key.mLow = id.mLow;
-            key.mSet = (i < 2) ? 0x2f4e681c : 0x00e6bce5;
-            key.mHigh = id.mHigh;
-            if (resource) {
-                resource = 0;
-                resource->Release();
+            if (typeInfo->mResourceIDs[i] != 0xffffffffffffffffULL) {
+                cResourceKey key;
+                key.mInstance = typeInfo->mResourceIDs[i];
+                key.mGroup = typeInfo->mResourceIDs[i] >> 32;
+                key.mType = (i < 2) ? 0x00e6bce5 : 0x2f4e681c;
+                if (resource) {
+                    cEffectResource* old = resource;
+                    resource = 0;
+                    old->Release();
+                }
+                manager->GetResource(&key, &resource, 0, 0, 0, 0, 0, 0);
             }
-            manager->GetResource(&key, (void**)&resource, 0, 0, 0, 0, 0, 0);
         }
     }
 

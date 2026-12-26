@@ -30,6 +30,7 @@ extern "C" char g_148f598[];
 #include "SP/cTerrainSphere.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
+#include "SP/cIRTTManager.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/Messaging/HandlerHelpers.h"
@@ -1119,8 +1120,8 @@ extern float       g_16c9914;
 extern void*       g_015b0e40;   // 0x015b0e40
 #pragma intrinsic(_InterlockedExchangeAdd)
 #undef V
-extern const u8    T_148f624[];  // 0x0148f624  ping id table (6 dwords)
-extern const u32   D_148f614;    // 0x0148f614  AutoHandler id array
+extern const u32   T_148f624[6]; // 0x0148f624  ping id table (6 dwords)
+extern const u32   D_148f614[4]; // 0x0148f614  AutoHandler id array
 extern u8          g_16c998c[];  // 0x016c998c
 extern u8          g_16c9858[];  // 0x016c9858
 extern u32         g_16c9898;
@@ -1133,14 +1134,6 @@ void  cTransform_PreRotateY();                                                  
 void  Basis3_Build();                                                           // 0x006b9440
 void* __cdecl FUN_011f0440();                                                   // 0x011f0440 thiscall sprite upload
 #define V(n) virtual void v##n();
-struct IVP {
-    V(0) V(1) V(2) V(3)
-    virtual void* CreateRasterID(void* out, int w, int h, int fmt, int a, u32 id, int b); // +0x10
-    V(5)
-    virtual void* GetRaster(u32 pageID, u32 allocID);                        // +0x18
-    V(7) V(8) V(9) V(10) V(11) V(12) V(13) V(14) V(15) V(16) V(17)
-    virtual void  Remap(u32 pageID, u32 allocID, const char* name);          // +0x48
-};
 struct IPropertyManager {
     V(0) V(1) V(2) V(3) V(4) V(5) V(6) V(7) V(8) V(9) V(10)
     virtual void Register(u32 a, u32 b, void** pp);              // +0x2c
@@ -1171,11 +1164,6 @@ struct IApp {
     virtual u32 AppModeID();                     // +0x38
     V(15) V(16) V(17) V(18) V(19)
     virtual ICameraManager* CameraManager();     // +0x50
-};
-struct RectId {
-    u32 pageID;
-    u32 allocID;
-    RectId() : pageID(0xffffffff), allocID(0xffffffff) {}
 };
 struct LockableRaster {
     int  Lock(int a, int b, void* state);    // 0x011ef750
@@ -1279,9 +1267,9 @@ struct cTerrainEditor_s00f6_9a30 : public cEditorInterface, public cEditorHandle
     cEditorAutoHandler mAutoHandler;  // +0x08
     SP::cViewer* mRTTCamera;          // +0x1c
     rw::graphics::Raster* mHeightRasterArray[6]; // +0x20
-    RectId     mHeightRectIDArray[6]; // +0x38
+    SP::cRenderTargetRectID mHeightRectIDArray[6]; // +0x38
     rw::graphics::Raster* mHeightRTPingRaster;   // +0x68
-    RectId     mHeightRTPingRectID;   // +0x6c
+    SP::cRenderTargetRectID mHeightRTPingRectID;   // +0x6c
     cSphereRef mTerrainSphere;        // +0x74
     u8         mGPUDirtyFace[6];      // +0x78
     u8         mAlign7e[2];
@@ -3702,53 +3690,46 @@ void cTerrainEditor_s00f6_9a30::Init()
     IServer* server = (IServer*)SP::MessageServer();
     mAutoHandler.mpServer = (EA::Messaging::Server*)server;
     mAutoHandler.mpHandler = (EA::Messaging::IHandler*)this;
-    mAutoHandler.mpIdArray = &D_148f614;
+    mAutoHandler.mpIdArray = D_148f614;
     mAutoHandler.mnIdArrayCount = 4;
     mAutoHandler.mnPriority = 0;
     if (server) {
         for (u32 i = 0; i < 4; ++i)
-            server->Register(this, mAutoHandler.mpIdArray[i]);
+            server->Register(this, D_148f614[i]);
     }
 
     mTempBuffer0 = 0;
     mTempBufferF = 0.0f;
 
-    for (int i = 0; i < 6; ++i)
-        mGPUDirtyFace[i] = 0;
-
-    const float z = 0.0f;
     for (int i = 0; i < 6; ++i) {
-        mCPUDirtyRect[i].mLeft = z;
-        mCPUDirtyRect[i].mTop = z;
-        mCPUDirtyRect[i].mRight = z;
-        mCPUDirtyRect[i].mBottom = z;
+        mCPUDirtyRect[i].mLeft = 0.0f;
+        mCPUDirtyRect[i].mTop = 0.0f;
+        mCPUDirtyRect[i].mRight = 0.0f;
+        mCPUDirtyRect[i].mBottom = 0.0f;
     }
+    mGPUDirtyFace[0] = 0;
+    mGPUDirtyFace[1] = 0;
+    mGPUDirtyFace[2] = 0;
+    mGPUDirtyFace[3] = 0;
+    mGPUDirtyFace[4] = 0;
+    mGPUDirtyFace[5] = 0;
     for (int i = 0; i < 6; ++i) {
-        mBrushDirtyRect[i].mLeft = z;
-        mBrushDirtyRect[i].mTop = z;
-        mBrushDirtyRect[i].mRight = z;
-        mBrushDirtyRect[i].mBottom = z;
+        mBrushDirtyRect[i].mLeft = 0.0f;
+        mBrushDirtyRect[i].mTop = 0.0f;
+        mBrushDirtyRect[i].mRight = 0.0f;
+        mBrushDirtyRect[i].mBottom = 0.0f;
     }
 
-    IVP* vp = (IVP*)GraphicsSystem_0067dda0();
-    RectId* dst = mHeightRectIDArray;
-    rw::graphics::Raster** rasters = mHeightRasterArray;
-    const u32* ids = (const u32*)&T_148f624;
-    do {
-        u32 tmp[2];
-        u32* r = (u32*)vp->CreateRasterID(tmp, 0x200, 0x200, 0x15, 0, *ids, 0);
-        u32 pageID = r[0];
-        u32 allocID = r[1];
-        vp->Remap(pageID, allocID, "TerrainHeightRasters");
-        if (allocID != 0xffffffff) {
-            *rasters = (rw::graphics::Raster*)vp->GetRaster(pageID, allocID);
-            dst->pageID = pageID;
-            dst->allocID = allocID;
+    SP::cIRTTManager* rttMgr = (SP::cIRTTManager*)GraphicsSystem_0067dda0();
+    for (int i = 0; i < 6; ++i) {
+        SP::cRenderTargetRectID rectID;
+        rectID = rttMgr->AllocateRect(0x200, 0x200, 0x15, 0, T_148f624[i], 0);
+        rttMgr->SetDebugName(rectID, "TerrainHeightRasters");
+        if (rectID.mAllocID != -1) {
+            mHeightRasterArray[i] = rttMgr->GetRTRaster(rectID);
+            mHeightRectIDArray[i] = rectID;
         }
-        ++dst;
-        ++rasters;
-        ++ids;
-    } while ((int)ids < 0x148f63c);
+    }
 
     IResolver* res = GetResolver();
     SP::cTextureInstance* tex = (SP::cTextureInstance*)res->CreateTexture(0xc88d71ef, g_015b0e40, 0x200, 0x200, 1, 8, 0x51, 0);
@@ -3767,20 +3748,17 @@ void cTerrainEditor_s00f6_9a30::Init()
         }
     }
 
-    u32 tmp2[2];
-    u32* r2 = (u32*)vp->CreateRasterID(tmp2, 0x200, 0x200, 0x15, 0, 0x3356f173, 0);
-    u32 pageID = r2[0];
-    u32 allocID = r2[1];
-    vp->Remap(pageID, allocID, "TerrainPing");
-    if (allocID != 0xffffffff) {
-        mHeightRTPingRaster = (rw::graphics::Raster*)vp->GetRaster(pageID, allocID);
-        mHeightRTPingRectID.pageID = pageID;
-        mHeightRTPingRectID.allocID = allocID;
+    SP::cRenderTargetRectID pingRectID;
+    pingRectID = rttMgr->AllocateRect(0x200, 0x200, 0x15, 0, 0x3356f173, 0);
+    rttMgr->SetDebugName(pingRectID, "TerrainPing");
+    if (pingRectID.mAllocID != -1) {
+        mHeightRTPingRaster = rttMgr->GetRTRaster(pingRectID);
+        mHeightRTPingRectID = pingRectID;
     }
 
     ((TempExtract*)&mTileReadback)->Build(0x40);
     ((TempExtract*)&mPingReadback)->Build(0x20);
-    return InitViewer();
+    InitViewer();
 }
 
 // @ 0x00f69e50

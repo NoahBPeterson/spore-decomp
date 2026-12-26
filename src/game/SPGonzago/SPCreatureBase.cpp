@@ -16121,7 +16121,6 @@ void Row19_00572810();
 void Row20_00b1fbf0();
 void Row20_00693090();
 void Row20_00572840();
-void Row20_00572810();
 void Row21_00694fa0();
 void Row21_00693090();
 void Row21_00ac8780();
@@ -16294,7 +16293,7 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mCurrentAttackAnimId", 0x0547c1bf, 0xe90,
-                  (Simulator::ReadFunction_t)&Row20_00572810, (Simulator::WriteFunction_t)&Row20_00572840, (Simulator::ReadTextFunction_t)&Row20_00693090, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  &Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row20_00572840, (Simulator::ReadTextFunction_t)&Row20_00693090, (Simulator::WriteTextFunction_t)&FormatInt32,
                   (Simulator::ValidateFunction_t)&Row20_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         *(Attribute*)&cCreatureBase_sAttributes[20] = a;
     }

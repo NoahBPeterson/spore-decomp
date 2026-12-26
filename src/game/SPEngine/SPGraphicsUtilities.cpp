@@ -44,15 +44,6 @@ struct cDirectPropertyListCR { };     // 0x006a2660
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 struct ColorReduceDst { char pad[0x24]; int mCount; unsigned char mPalette[1]; };
 struct WuImageDesc { int pad[4]; int width; int height; int bpp; uint32_t tail[0xa95]; };
-static inline uint32_t Expand565(uint16_t c)
-{
-    uint32_t v = c;
-    uint32_t t = (v & 0xf800) * 0x20 + (v & 0x1f);
-    t = t * 8;
-    t = t + (t >> 5);
-    uint32_t g = v & 0x7e0;
-    return ((((g * 0x20) + (g >> 1)) ^ t) & 0xff00) ^ t;
-}
 // ---- items of slice s007c1c10 end
 
 // ---- items of slice s007c2ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -233,48 +224,78 @@ void ColorReduce(unsigned char* src, unsigned char* dst, ColorReduceDst* out, in
     
 }
 
+namespace {
+struct DXT1Block {
+    uint16_t color0;
+    uint16_t color1;
+    uint32_t indices;
+};
+
+template <class T>
+inline void StepPointer(T*& p, int bytes)
+{
+    p = (T*)((const char*)p + bytes);
+}
+
+inline uint32_t convert_565to888(uint16_t c)
+{
+    uint32_t g = c & 0x7e0;
+    uint32_t rb = (((c & 0xf800) << 5) + (c & 0x1f)) * 8;
+    g = (g << 5) + (g >> 1);
+    return (g & 0xff00) + ((rb + (rb >> 5)) & 0xff00ff);
+}
+
+inline uint32_t convert_565to8888(uint16_t c)
+{
+    return convert_565to888(c) | 0xff000000;
+}
+
+inline uint32_t onehalf_8888(uint32_t a, uint32_t b)
+{
+    return (a | b) - (((a ^ b) >> 1) & 0x7f7f7f7f);
+}
+
+inline uint32_t onethird_8888(uint32_t a, uint32_t b)
+{
+    uint32_t a1 = (a >> 8) & 0x00ff00ff;
+    uint32_t b1 = (b >> 8) & 0x00ff00ff;
+    uint32_t a0 = a & 0x00ff00ff;
+    uint32_t b0 = b & 0x00ff00ff;
+    return ((a1 * 85 + b1 * 171 + 0x00800080) & 0xff00ff00)
+         + (((a0 * 85 + b0 * 171 + 0x00800080) >> 8) & 0x00ff00ff);
+}
+}
+
 // @ 0x007c2880
 void ConvertDXT1ToARGB8888(uint32_t* dst, int stride, uint16_t* src, int srcPitch, int width, int height)
 {
     int bw = (width + 3) >> 2;
     int bh = (height + 3) >> 2;
     if (bw != 0 && bh != 0) {
-        int x = bw;
-        uint32_t* d = dst;
-        int srcAdv = srcPitch - bw * 8;
-        int dstAdv = (stride - bw * 4) * 4;
+        const DXT1Block* pSrc = (const DXT1Block*)src;
+        uint32_t* pDst = dst;
+        int srcStep = srcPitch - bw * sizeof(DXT1Block);
+        int dstStep = stride * 4 - bw * 16;
         do {
+            int x = bw;
             do {
-                uint16_t c0 = src[0];
-                uint32_t t0 = Expand565(c0);
-                uint16_t c1 = src[1];
-                uint32_t t1 = Expand565(c1);
                 uint32_t cols[4];
-                cols[1] = t1 | 0xff000000;
-                cols[0] = t0 | 0xff000000;
-                if (c0 > c1) {
-                    uint32_t h1 = (cols[1] >> 8) & 0xff00ff;
-                    uint32_t h0 = (cols[0] >> 8) & 0xff00ff;
-                    uint32_t A = h0 * 0xab + h1 * 0x55;
-                    uint32_t B = h1 * 0xab + h0 * 0x55;
-                    uint32_t l0 = cols[0] & 0xff00ff;
-                    uint32_t l1 = cols[1] & 0xff00ff;
-                    cols[2] = ((((l0 * 0xab + 0x800080 + l1 * 0x55) >> 8) ^ (A - 0x7fff80)) & 0xff00ff) ^ (A + 0x800080);
-                    cols[3] = ((((l1 * 0xab + 0x800080 + l0 * 0x55) >> 8) ^ (B - 0x7fff80)) & 0xff00ff) ^ (B + 0x800080);
+                cols[0] = convert_565to8888(pSrc->color0);
+                cols[1] = convert_565to8888(pSrc->color1);
+                if (pSrc->color0 > pSrc->color1) {
+                    cols[2] = onethird_8888(cols[1], cols[0]);
+                    cols[3] = onethird_8888(cols[0], cols[1]);
                 } else {
-                    cols[2] = (cols[1] | cols[0]) - (((cols[1] ^ cols[0]) >> 1) & 0x7f7f7f7f);
+                    cols[2] = onehalf_8888(cols[0], cols[1]);
                     cols[3] = 0;
                 }
-                expand_2_32(d, stride, *(uint32_t*)(src + 2), cols);
-                d += 4;
-                src += 4;
-                --x;
-            } while (x != 0);
-            src = (uint16_t*)((char*)src + srcAdv);
-            d = (uint32_t*)((char*)d + dstAdv);
-            --bh;
-            x = bw;
-        } while (bh != 0);
+                expand_2_32(pDst, stride, pSrc->indices, cols);
+                pDst += 4;
+                pSrc += 1;
+            } while (--x);
+            StepPointer(pSrc, srcStep);
+            StepPointer(pDst, dstStep);
+        } while (--bh);
     }
 }
 

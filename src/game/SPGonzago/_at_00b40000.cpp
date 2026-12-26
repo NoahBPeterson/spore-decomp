@@ -1126,57 +1126,6 @@ __forceinline void Obj_59aed0(float* out, const float* v, const char* mtx) { ((v
 extern "C" Vec4f* __stdcall Slerp(Vec4f* pOut, const Vec4f* pA, const Vec4f* pB, float t); // 0x005b2500
 int FUN_00b3d550(float* v);                              // 0x00b3d550
 // Fn_00d3d420 declared at global scope
-class cStoredObject {
-public:
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v0a();
-virtual void v0b();
-virtual void v0c();
-virtual void v0d();
-virtual void v0e();
-virtual void v0f();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v1a();
-virtual void v1b();
-virtual void v1c();
-virtual void v1d();
-virtual void v1e();
-virtual void v1f();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v2a();
-virtual void v2b();
-virtual void v2c();
-virtual void v2d();
-virtual void AddRef();
-    virtual void Release();                                          // +0xc0
-};
 class cRegistrarObject {
 public:
 virtual void v00();
@@ -1193,9 +1142,15 @@ struct cRecordList {
     void Append(void** ppRecord) { As<cHash30*>(this)->Remove(ppRecord); }   // 0x00b45ab0
 };
 struct cMoverOwner {
+    struct cEntityList {
+        EA::AutoRefCount<SP::cLocomotiveObject>* mpBegin;
+        EA::AutoRefCount<SP::cLocomotiveObject>* mpEnd;
+        int size() const { return (int)(mpEnd - mpBegin); }
+        EA::AutoRefCount<SP::cLocomotiveObject>& operator[](int i) { return mpBegin[i]; }
+        void pop_back() { --mpEnd; mpEnd->~AutoRefCount(); }
+    };
     char          mPad00[0x60];
-    cStoredObject** mpBegin;                      // +0x60
-    cStoredObject** mpEnd;                        // +0x64
+    cEntityList   mEntities;                      // +0x60
     char          mPad68[0x47c - 0x68];
     cRecordList   mRecordList;                    // +0x47c
     void Register(cRegistrarObject* pObj);        // 0x00b470b0
@@ -4914,40 +4869,29 @@ void cMoverOwner::Register(cRegistrarObject* pObj)
         return;
     }
 
-    cStoredObject* pStored = (cStoredObject*)pObj->GetByTag(0x1186577u);
-    if (pStored)
-        pStored->AddRef();
-    void* pRec = pObj->GetByTag(0x116dd1bu);
+    SP::cLocomotiveObject* pLoco = 0;
+    SP::cSpatialObject* pSpatial = 0;
+    pSpatial = (SP::cSpatialObject*)pObj->GetByTag(0x1186577u);
+    EA::AutoRefCount<SP::cSpatialObject> spSpatial(pSpatial);
+    pLoco = (SP::cLocomotiveObject*)pObj->GetByTag(0x116dd1bu);
 
-    if (pStored) {
-        if (pRec == 0) {
-            mRecordList.Append((void**)&pStored);
-        } else {
-            int nCount = (int)(mpEnd - mpBegin);
+    if (pSpatial) {
+        if (pLoco) {
+            int nCount = mEntities.size();
             for (int i = 0; i < nCount; ++i) {
-                if (mpBegin[i] == (cStoredObject*)pRec) {
-                    cStoredObject* pLast = mpBegin[nCount - 1];
-                    cStoredObject* pFound = mpBegin[i];
-                    if (pLast != pFound) {
-                        if (pLast)
-                            pLast->AddRef();
-                        mpBegin[i] = pLast;
-                        if (pFound)
-                            pFound->Release();
-                    }
-                    --mpEnd;
-                    cStoredObject* pRemoved = *mpEnd;
-                    if (pRemoved)
-                        pRemoved->Release();
+                if (mEntities[i] == pLoco) {
+                    mEntities[i] = mEntities[nCount - 1];
+                    mEntities.pop_back();
                     break;
                 }
             }
+        } else {
+            mRecordList.Append((void**)&spSpatial);
         }
 
-        FUN_00b43710((u32)pStored);
+        FUN_00b43710((u32)pSpatial);
         if (g_nAimFlag)
-            UnregisterCell(pStored, (int)pRec);
-        pStored->Release();
+            UnregisterCell(pSpatial, (int)pLoco);
     }
 }
 

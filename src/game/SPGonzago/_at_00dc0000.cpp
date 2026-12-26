@@ -1644,6 +1644,62 @@ bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4,
     return true;
 }
 
+// ---- supporting types for 0x00dc3720 ----
+struct SocialPlace_s00dc3720 {                   // the part of the behaviour block this state uses
+    RwVector3 mOrigin;                           // +0x00
+    float mAngle;                                // +0x0c
+};
+// a random number between low and high
+static __forceinline float RandomBetween_s00dc3720(float low, float high)
+{
+    double value = SP::sMathRandom.RandomDoubleUniform() * ((double)high - low) + low;
+    if (value >= high)
+        value = high;
+    else if (value < low)
+        value = low;
+    return (float)value;
+}
+struct Offset_s00dc3720 {
+    float x, y, z;
+    Offset_s00dc3720(float a, float b, float c) : x(a), y(b), z(c) {}
+    Offset_s00dc3720& operator=(const Offset_s00dc3720& other) { x = other.x; y = other.y; z = other.z; return *this; }
+    Offset_s00dc3720 operator*(float s) const { return Offset_s00dc3720(x * s, y * s, z * s); }
+    Offset_s00dc3720 operator+(const Offset_s00dc3720& other) const { return Offset_s00dc3720(x + other.x, y + other.y, z + other.z); }
+};
+extern Offset_s00dc3720 gFormationPlaces_s00dc3720[];   // 0x016dc060
+extern const float kFormationSpeed_s00dc3720;    // 0x0159d5ac
+extern const float kFormationScale_s00dc3720;    // 0x0159d5b0
+
+// @ 0x00dc3720
+// Vehicles of the same group and state take their places in a loose formation: a fixed place each, moved a
+// little at random along two axes.
+bool FUN_00dc3720(void* owner, double, unsigned int, unsigned int, SocialPlace_s00dc3720* place, void*, float)
+{
+    int index = 0;
+    IntVec* const vehicles = NounManager_s00dc_3940()->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
+                                                    (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
+    NounVec& list = vehicles->mData;
+    int** it = list.mpBegin;
+    int** const end = list.mpEnd;
+    for (; it != end; ++it) {
+        void* const vehicle = (void*)*it;
+        if (D(vehicle, 0x68c) != D(owner, 0x68c) || D(vehicle, 0x714) != D(owner, 0x714))
+            continue;
+        const float along = RandomBetween_s00dc3720(-0.1f, 0.1f);
+        const float across = RandomBetween_s00dc3720(-0.1f, 0.1f);
+        *(Offset_s00dc3720*)&F(vehicle, 0x694) = gFormationPlaces_s00dc3720[index]
+            + (*(const Offset_s00dc3720*)&g_fA24 * across + *(const Offset_s00dc3720*)&g_fA18 * along);
+        D(vehicle, 0x6b0) = index++;
+    }
+    place->mOrigin = g_originThread;
+    place->mAngle = RandomBetween_s00dc3720(-0.6f, 0.6f);
+    F(owner, 0x6b4) = kFormationSpeed_s00dc3720;
+    F(owner, 0x6b8) = kFormationScale_s00dc3720;
+    B(owner, 0x690) = 1;
+    B(owner, 0x624) = 1;
+    return true;
+}
+
 // @ 0x00dc3940
 char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
 {

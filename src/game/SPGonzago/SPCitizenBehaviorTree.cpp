@@ -2338,21 +2338,26 @@ bool FUN_00d92560(WanderCreature* c)
     return 1;
 }
 
+static __forceinline cSPVector3 Displacement(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline cSPVector3 UnitDirection(const cSPVector3& d)
+{
+    const float inv = 1.0f / sqrtf(d.z * d.z + (d.x * d.x + d.y * d.y) + 1e-8f);
+    return cSPVector3(inv * d.x, inv * d.y, inv * d.z);
+}
+
 // @ 0x00d92660
 bool FUN_00d92660(WanderCreature* c, int, int, int, int, int* ctx)
 {
-    ActionSlot* slot = c->mpOwner->mCircle.FindSlot(c->mLoco.GetPosition());
+    const Vector3* position = c->mLoco.GetPosition();
+    Owner* owner = c->mpOwner;
+    ActionSlot* slot = owner->mCircle.FindSlot(position);
     slot->Reserve(c);
 
-    float dx = c->mpOwner->mV0E8.x - slot->mPos.x;
-    float dy = c->mpOwner->mV0E8.y - slot->mPos.y;
-    float dz = c->mpOwner->mV0E8.z - slot->mPos.z;
-    float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + 1e-8f);
-
-    Vector3 dir;
-    dir.x = inv * dx;
-    dir.y = inv * dy;
-    dir.z = inv * dz;
+    const cSPVector3 delta = Displacement(c->mpOwner->mV0E8, slot->mPos);
+    const cSPVector3 dir = UnitDirection(delta);
 
     c->InterruptAnimation(0x2481db0, -1, 0);
     c->MoveToPointAndFacingAtSpeed(2, &slot->mPos, &dir, 1.0f, 2.0f);

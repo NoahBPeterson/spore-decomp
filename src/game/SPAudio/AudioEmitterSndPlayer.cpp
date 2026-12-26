@@ -1411,7 +1411,8 @@ EmitterSndPlayer::EmitterSndPlayer()
     mPos[0] = 0.0f;
     mPos[1] = 0.0f;
     mPos[2] = 0.0f;
-    mRolloff = 1.0f;
+    int zero = 0; // Keep the rolloff store after position initialization.
+    (&mRolloff)[zero] = 1.0f;
     mMinDistance = 1.0f;
     mMaxDistance = 10.0f;
     mDistanceAttenuation = 1.0f;

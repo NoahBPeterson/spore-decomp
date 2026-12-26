@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a13840  0  other: moved from match/slices/s00a12f90/s00a12f90.cpp
-00a138f0  32  frame: EA::Audio::Group::Subscribe, rewritten 2026-12-10 from the original: id = m->GetId(); return false when the id is already in mMixees (the old source had the test inverted); AddRef, pair{GetId(), m} (AddRef), insert via 0x00a136f0 with a hidden return buffer and a one-byte tag, release both; then for each connected aggregate m->Bind(agg->GetKey(), agg); for each property not handled by the system m->SetProp(key, GetValue(), 1); re-apply the pause value when mPauseCount != 0. Retail keeps the references in smart-pointer locals with EH state stores (592 bytes), ours 560. flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

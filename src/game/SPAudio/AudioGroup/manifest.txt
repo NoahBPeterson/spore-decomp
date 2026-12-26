@@ -10,3 +10,4 @@
 ../src/game/SPAudio/AudioGroup.cpp  __unwindfunclet$?ConnectPrimitive@Group_s00a1_3fc0@@QAE_NIPAX@Z$0  01217fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioGroup.cpp  ?SetProperty@Group@@QAEXIM_N@Z  00a13d50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioGroup.cpp  ?Empty@Group@@QAE_NIPAX@Z  00a13c40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioGroup.cpp  ?Subscribe@Group@@QAE_NPAX@Z  00a138f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

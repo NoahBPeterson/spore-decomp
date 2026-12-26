@@ -183,6 +183,7 @@ struct cPlayerCityMusic {
     bool        SelectRhythm(uint32_t);          // 0x00eacdb0
     bool        SelectInstrument(uint32_t);      // 0x00eace30
     void        PlayMelody(uint32_t);            // 0x00eaceb0
+    void        RemoveNote(uint32_t);            // 0x00eae610
     void        PlayNote(uint32_t);              // 0x00eacf10
     void        FUN_00eacf70(uint8_t);           // 0x00eacf70
     void        Pause(uint8_t);                  // 0x00eacff0
@@ -995,7 +996,6 @@ struct cPlayerCityMusic_s00ea_ffc0 {
 typedef          int   s32;
 void* __cdecl    FUN_00eaf410(void* first, void* last, void* dest);                          // 0xeaf410
 void  __fastcall FUN_00eaf510(void* self, int, void* out);                                   // 0xeaf510 AddNote
-void  __fastcall FUN_00eae610(void* self, int, u32 idx);                                     // 0xeae610 RemoveNote
 void  __fastcall FUN_00ead1a0(void* self, int, u8 flag);                                     // 0xead1a0 Reset
 void  __fastcall FUN_00eb0230(void* self, int, u32 n);                                       // 0xeb0230
 void  __fastcall FUN_00eb1460(void* self, int, u32 count, void* tmp);                        // 0xeb1460
@@ -2083,6 +2083,62 @@ void StarRecordVector::DoInsertValueEnd(float* posIn, const float* valIn)
 
 void* __stdcall FUN_00b968b0(int n, const char* first, const char* last);   // 0x00b968b0 (allocate and copy range)
 
+// ---- supporting types for 0x00eae610 ----
+template <class T> struct NoteVector_00eae610 {   // eastl::vector
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    static __forceinline void Copy(const T* first, const T* last, T* out) { memcpy(out, first, (u32)((const char*)last - (const char*)first)); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline void erase(T* position)
+    {
+        if (position + 1 < mpEnd)
+            Copy(position + 1, mpEnd, position);
+        --mpEnd;
+    }
+};
+struct NoteData_00eae610 {                        // the per-note arrays of the player
+    char pad000[0x128];
+    NoteVector_00eae610<uint32_t> mStates;        // +0x128
+    char pad134[0x13c - 0x134];
+    NoteVector_00eae610<uint32_t> mScaleSteps;    // +0x13c
+    char pad148[0x150 - 0x148];
+    float mTotalDuration;                         // +0x150
+    char pad154[0x1cc - 0x154];
+    NoteVector_00eae610<uint32_t> mPitches;       // +0x1cc
+    char pad1d8[0x1e0 - 0x1d8];
+    NoteVector_00eae610<float> mDurations;        // +0x1e0
+};
+static __forceinline void SetAudioValue_00eae610(uint32_t name, float value)
+{
+    SysAT* const audio = (SysAT*)GetSystemAT();
+    if (audio) {
+        audio->Slot38(0x3cdd1a9);
+        audio->Slot40(0x34753a7, name);
+        audio->Slot3c(0x34753aa, value);
+        audio->Slot58();
+    }
+}
+
+// @ 0x00eae610
+// Takes one note out of the tune, then sends the audio system every note that moved and the new note count.
+void SP::Audio::cPlayerCityMusic::RemoveNote(uint32_t note)
+{
+    NoteData_00eae610* const data = (NoteData_00eae610*)this;
+    data->mTotalDuration -= data->mDurations.mpBegin[note];
+    data->mPitches.erase(data->mPitches.mpBegin + note);
+    data->mScaleSteps.erase(data->mScaleSteps.mpBegin + note);
+    data->mDurations.erase(data->mDurations.mpBegin + note);
+    data->mStates.erase(data->mStates.mpBegin + note);
+    const uint32_t count = data->mPitches.size();
+    for (uint32_t i = note; i < count; ++i) {
+        SetAudioValue_00eae610(0xe7b72656, (float)i);
+        SetAudioValue_00eae610(0xfe31e5d9, (float)data->mPitches.mpBegin[i]);
+        SetAudioValue_00eae610(0xc309bcc9, data->mDurations.mpBegin[i]);
+    }
+    SetAudioValue_00eae610(0xead8248, (float)data->mPitches.size());
+}
+
 // @ 0x00eae540
 void Vec4f::Assign(const Vec4f &src)
 {
@@ -3023,7 +3079,7 @@ void cPlayerCityMusic_s00ea_ffc0::FUN_00eb05a0()
             do
             {
                 --dCount;
-                FUN_00eae610(self, 0, dCount);
+                ((SP::Audio::cPlayerCityMusic*)self)->RemoveNote(dCount);
             } while (dCount > self->mMaxNotes);
         }
     }

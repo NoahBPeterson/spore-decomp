@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_13f63fc[];  // 0x013f63fc (cSPUIAnimator::cAnimationTimer vtable)
+extern "C" char g_13f6400[];  // 0x013f6400 (cSPUIAnimator::cAnimation vtable)
 extern "C" char g_1480788[];
 extern "C" char g_1480798[];
 extern "C" char g_14807b0[];
@@ -38,6 +40,10 @@ extern "C" char g_16ac2c8[];
 #include <intrin.h>
 #include "EA/Variant.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/CustomWinProc.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Messaging/IHandlerRC.h"
 #include "EA/Trace/LogReporterVector.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/GameMode.h"
@@ -4542,6 +4548,28 @@ __declspec(noinline) uint8_t cSPUIPosseItem_s00e2_6680::SetControlValue(uint32_t
     return 1;
 }
 
+struct cPosseAnimTimer {
+    void* vptr;
+    EA::COM::IUnknown32* mpTimeFunction;
+    ~cPosseAnimTimer() {
+        vptr = g_13f63fc;
+        if (mpTimeFunction) mpTimeFunction->Release();
+    }
+};
+struct AnimationStorage {
+    void* vptr;
+    void* mActionFunc;
+    cPosseAnimTimer mTimer;
+    uint32_t mData[28];
+    ~AnimationStorage() {
+        vptr = g_13f6400;
+    }
+};
+struct PosseControlValueEntry {
+    u32 mKey;
+    u8  mValue[0x0c];
+};
+
 // @ 0x00e27310
 void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
 {
@@ -4559,70 +4587,85 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
     mState = (i32)state;
     mpPosse->FUN_00e23de0();
 
-    u8 flagC = 0;
-    u8 flag8 = 0;
-    u8 flag4 = 0;
-    switch (state)
+    bool flag8 = false;
+    bool flagC = false;
+    bool flag4 = false;
+    switch (mState)
     {
-    case 4:
-        flagC = 1;
-    case 2:
-        flag4 = 1;
     case 1:
-        flag8 = 1;
+        flag8 = true;
+        break;
+    case 2:
+        flag4 = true;
+        flag8 = true;
         break;
     case 3:
-        flagC = 1;
-        flag8 = 1;
+        flagC = true;
+        flag8 = true;
+        break;
+    case 4:
+        flagC = true;
+        flag4 = true;
+        flag8 = true;
         break;
     }
 
-    void* coll = mWindows.mpData[4];
+    EA::UTFWin::IWindow* coll = (EA::UTFWin::IWindow*)mWindows.mpData[4];
     u32 ids[3] = { 0x3d99162, 0x3d99184, 0 };
     for (u32* idp = ids; *idp != 0; ++idp)
     {
-        void* w = ((void* (__thiscall*)(void*, u32, int))VT(coll)[0xf0 / 4])(coll, *idp, 1);
+        EA::UTFWin::IWindow* w = coll->GetChild(*idp, true);
         if (w != 0)
         {
-            ((void (__thiscall*)(void*, int, u32))VT(w)[0x7c / 4])(w, 1, flag8);
-            void* w2 = ((void* (__thiscall*)(void*, u32, int))VT(w)[0xf0 / 4])(w, 0x56bd1b8, 1);
+            w->SetFlag(1, flag8);
+            EA::UTFWin::IWindow* w2 = w->GetChild(0x56bd1b8, true);
             if (w2 != 0)
-                ((void (__thiscall*)(void*, int, u32))VT(w2)[0x7c / 4])(w2, 1, flagC);
+                w2->SetFlag(1, flagC);
         }
     }
 
-    void* w3 = ((void* (__thiscall*)(void*, u32, int))VT(coll)[0xf0 / 4])(coll, 0x4f656e8, 1);
+    EA::UTFWin::IWindow* w3 = coll->GetChild(0x4f656e8, true);
     if (w3 != 0)
-        ((void (__thiscall*)(void*, int, u32))VT(w3)[0x7c / 4])(w3, 1, flag4);
+        w3->SetFlag(1, flag4);
 
-    float scale = 1.0f;
-    if (mpPosse != 0 && mState != 4 && mState != 3)
-        scale = ((float (__thiscall*)(void*))VT(mpPosse)[0xc8 / 4])(mpPosse);
+    float scale;
+    if (mpPosse != 0)
+    {
+        if (mState != 4 && mState != 3)
+            scale = ((float (__thiscall*)(void*))VT(mpPosse)[0xc8 / 4])(mpPosse);
+        else
+            scale = 1.0f;
+    }
+    else
+    {
+        scale = 1.0f;
+    }
 
-    AnimOut out;
-    SPUICreateWindowAnimationTargetScale((AnimationInstance<WindowScaleAnimData>*)&out, (IWindowMethods*)mpStateRootWindow, scale, SPUIHelpers::GetElapsedSeconds(), *(float*)0x1480574, 0);
-    ((SPUIAnimatorImpl*)mpPosse->mpAnimator)->AddAnimation((AnimationStorage const*)&out, (EA::COM::IRefCount*)mpStateRootWindow, 0x4f7b5dd);
+    EA::UTFWin::IWindow* root = (EA::UTFWin::IWindow*)mpStateRootWindow;
+    AnimationStorage out;
+    SPUICreateWindowAnimationTargetScale((AnimationInstance<WindowScaleAnimData>*)&out,
+        (IWindowMethods*)root, scale, SPUIHelpers::GetElapsedSeconds(), 0.15f, 0);
+    ((SPUIAnimatorImpl*)mpPosse->mpAnimator)->AddAnimation(&out, (EA::COM::IRefCount*)mpStateRootWindow, 0x4f7b5dd);
 
     if (((u8 (__thiscall*)(void*))VT(this)[0xb0 / 4])(this) != 0)
     {
-        void* w = ((void* (__thiscall*)(void*, u32, int))VT(coll)[0xf0 / 4])(coll, 0x4acfcaf, 1);
+        EA::UTFWin::IWindow* w = coll->GetChild(0x4acfcaf, true);
         if (w != 0)
         {
-            u8 mine = ((u8 (__thiscall*)(void*))VT(this)[0xac / 4])(this);
-            u8 theirs = ((u8 (__thiscall*)(void*))VT(w)[0x28 / 4])(w);
-            if (mine != (theirs & 1))
+            bool mine = ((bool (__thiscall*)(void*))VT(this)[0xac / 4])(this);
+            bool theirs = (w->GetFlags() & 1) != 0;
+            if (mine != theirs)
             {
-                ((void (__thiscall*)(void*, int, u8))VT(w)[0x7c / 4])(w, 1, mine);
+                w->SetFlag(1, mine);
 
-                float scale2 = 1.0f;
-                if (mpPosse != 0 && mState != 4 && mState != 3)
-                    scale2 = ((float (__thiscall*)(void*))VT(mpPosse)[0xc8 / 4])(mpPosse);
+                float scale2 = (mpPosse != 0 && mState != 4 && mState != 3)
+                    ? ((float (__thiscall*)(void*))VT(mpPosse)[0xc8 / 4])(mpPosse)
+                    : 1.0f;
 
-                AnimOut out2;
-                SPUICreateWindowAnimationTargetScale((AnimationInstance<WindowScaleAnimData>*)&out2, (IWindowMethods*)w, scale2, SPUIHelpers::GetElapsedSeconds() + 0.075f, *(float*)0x1480574, 0);
-                ((SPUIAnimatorImpl*)mpPosse->mpAnimator)->AddAnimation((AnimationStorage const*)&out2, (EA::COM::IRefCount*)w, 0x4f7c3d1);
-                if (out2.mpRef != 0)
-                    ReleaseI(out2.mpRef);
+                AnimationStorage out2;
+                SPUICreateWindowAnimationTargetScale((AnimationInstance<WindowScaleAnimData>*)&out2,
+                    (IWindowMethods*)w, scale2, SPUIHelpers::GetElapsedSeconds() + 0.075f, 0.15f, 0);
+                ((SPUIAnimatorImpl*)mpPosse->mpAnimator)->AddAnimation(&out2, (EA::COM::IRefCount*)w, 0x4f7c3d1);
             }
         }
     }
@@ -4631,69 +4674,25 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
     if (((u8 (__thiscall*)(void*))VT(this)[0xb4 / 4])(this) != 0)
         ((void (__thiscall*)(void*, int, void*))VT(this)[0x84 / 4])(this, 1, mpFieldAC);
 
-    for (u8* p = mControlValuesBegin; p != mControlValuesEnd; p += 0x10)
-        ((cPosseItem15*)this)->update_control_value(*(u32*)p);
+    for (PosseControlValueEntry* p = (PosseControlValueEntry*)mControlValuesBegin;
+         p != (PosseControlValueEntry*)mControlValuesEnd; )
+    {
+        u32 k = p->mKey;
+        ++p;
+        ((cPosseItem15*)this)->update_control_value(k);
+    }
 
-    ((cSPUIPosseItem_s00e2_1880*)this)->MotiveBarsAndBackgroundReposition((mState == 3 || mState == 4) ? 1u : 0u);
+    ((cSPUIPosseItem_s00e2_1880*)this)->MotiveBarsAndBackgroundReposition(mState == 3 || mState == 4);
 
-    cSPUIPosse_s00e2_7310* posse = mpPosse;
-    do {
-        if (SP::GetCurrentGameMode() == SP::kTribeMode)
-        {
-            void* strat = TribeModeStrategy();
-            void* r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
-            if (r != 0)
-            {
-                strat = TribeModeStrategy();
-                r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
-                ((cTribeDisplayStrategy*)MOPS(r))->FUN_00cca0a0();
-                break;
-            }
-        }
-
-        void* w = ((cSPUILayout*)&posse->mLayout)->FindWindowByID(0x3dae412, true);
-        if (w == 0)
-            break;
-        void* f = ((void* (__thiscall*)(void*, u32))VT(w)[0xc / 4])(w, 0x8ed27e7a);
-        if (f == 0)
-            break;
-
-        u8 c = 0;
-        if (SP::GetCurrentGameMode() == SP::kTribeMode)
-        {
-            void* strat = TribeModeStrategy();
-            void* r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
-            if (r != 0)
-            {
-                strat = TribeModeStrategy();
-                r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
-                c = ((cTribeDisplayStrategy*)MOPS(r))->FUN_00cca090();
-            }
-        }
-        else
-        {
-            u32 n = (u32)((u8*)posse->mpBarEnd - (u8*)posse->mpBarBegin) >> 3;
-            c = (((cSPUIPosse*)posse)->GetAudioCount() == (i32)n) ? 1 : 0;
-        }
-
-        if (c != 0)
-        {
-            if ((((u8 (__thiscall*)(void*))VT(f)[0x20 / 4])(f) & 4) != 0)
-                break;
-            ((void (__thiscall*)(void*, u32, u32))VT(f)[0x28 / 4])(f, 4, 1);
-        }
-        else
-        {
-            if ((((u8 (__thiscall*)(void*))VT(f)[0x20 / 4])(f) & 4) == 0)
-                break;
-            ((void (__thiscall*)(void*, u32, u32))VT(f)[0x28 / 4])(f, 4, 0);
-        }
-        ((cSPUIPosse*)MOPS(posse))->UpdateCaption();
-    } while (0);
-
-    if (out.mpRef != 0)
-        ReleaseI(out.mpRef);
+    ((cSPUIPosse*)mpPosse)->ToggleSelectedButton(true);
 }
+
+struct PosseItemHandlerView : EA::UTFWin::CustomWinProc, EA::Messaging::IHandlerRC {
+    inline void RegisterPosseMessage() {
+        SP::MessageServer()->AddHandler(static_cast<EA::Messaging::IHandlerRC*>(this), 0x3e41916);
+    }
+};
+typedef eastl::vector<EA::AutoRefCount<EA::UTFWin::IWindow> > PosseWindowVec;
 
 // @ 0x00e277b0
 u8 cSPUIPosseItem_s00e2_7310::init(cSPUIPosse_s00e2_7310* posse)
@@ -4701,117 +4700,82 @@ u8 cSPUIPosseItem_s00e2_7310::init(cSPUIPosse_s00e2_7310* posse)
     if (posse == 0)
         return 0;
 
-    cSPUIPosse_s00e2_7310* old = mpPosse;
-    if (posse != old)
-    {
-        AddRefI(posse);
-        mpPosse = posse;
-        if (old != 0)
-            ReleaseI(old);
-    }
+    *(EA::AutoRefCount<EA::COM::IUnknown32>*)&mpPosse = (EA::COM::IUnknown32*)posse;
 
     ((void (__thiscall*)(void*))VT(mpPosse)[0x8c / 4])(mpPosse);
 
-    if (!((::cSPUILayout*)&mLayout)->Init((*(EA::ResourceMan::Key const*)(&mKey)), false, 0x5b598fa))
-        return 0;
-
-    ((EaVec*)&mWindows)->resize(5);
-
-    for (int i = 1; i < 5; ++i)
+    if (((::cSPUILayout*)&mLayout)->Init((*(EA::ResourceMan::Key const*)(&mKey)), false, 0x5b598fa))
     {
-        void* w = ((cSPUILayout*)&mLayout)->FindWindowByID((u32)(i + 0x3d98300), true);
-        void* prev = mWindows.mpData[i];
-        if (w != prev)
+        ((EaVec*)&mWindows)->resize(5);
+
+        for (int i = 1; i < 5; ++i)
         {
+            EA::UTFWin::IWindow* w = (EA::UTFWin::IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID((u32)(i + 0x3d98300), true);
+            (*(PosseWindowVec*)&mWindows)[i] = w;
             if (w != 0)
-                AddRefI(w);
-            mWindows.mpData[i] = w;
-            if (prev != 0)
-                ReleaseI(prev);
+            {
+                w->SetPhysicalPosition(0.0f, 0.0f);
+                w->SetFillColor(0);
+                w->SetFlag(1, i == 4);
+
+                EA::UTFWin::IWindow* c = w->GetChild(0x3d99141, true);
+                if (c != 0)
+                    c->SetFillColor(0);
+                c = w->GetChild(0x3d99151, true);
+                if (c != 0)
+                    c->SetFillColor(0);
+                c = w->GetChild(0x4acfcaf, true);
+                if (c != 0)
+                    c->SetFlag(1, false);
+            }
         }
-        if (w != 0)
-        {
-            ((void (__thiscall*)(void*, float, float))VT(w)[0x70 / 4])(w, 0.0f, 0.0f);
-            ((void (__thiscall*)(void*, int))VT(w)[0xac / 4])(w, 0);
-            ((void (__thiscall*)(void*, int, int))VT(w)[0x7c / 4])(w, 1, (i == 4) ? 1 : 0);
 
-            void* c = ((void* (__thiscall*)(void*, u32, int))VT(w)[0xf0 / 4])(w, 0x3d99141, 1);
-            if (c != 0)
-                ((void (__thiscall*)(void*, int))VT(c)[0xac / 4])(c, 0);
-            c = ((void* (__thiscall*)(void*, u32, int))VT(w)[0xf0 / 4])(w, 0x3d99151, 1);
-            if (c != 0)
-                ((void (__thiscall*)(void*, int))VT(c)[0xac / 4])(c, 0);
-            c = ((void* (__thiscall*)(void*, u32, int))VT(w)[0xf0 / 4])(w, 0x4acfcaf, 1);
-            if (c != 0)
-                ((void (__thiscall*)(void*, int, int))VT(c)[0x7c / 4])(c, 1, 0);
+        EA::UTFWin::IWindow* p = (EA::UTFWin::IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x3d98299, true);
+        *(EA::AutoRefCount<EA::UTFWin::IWindow>*)&mpStateRootWindow = p;
+
+        p->SetFillColor(0);
+        p->AddProc((EA::UTFWin::IWinProc*)this);
+
+        EA::COM::IUnknown32* v = ((EA::COM::IUnknown32* (__thiscall*)(void*, u32))VT(this)[0xc / 4])(this, 0xee3f516e);
+        p->SetUserData(0x3e43b66, v);
+
+        if (SP::MessageServer() != 0)
+            ((PosseItemHandlerView*)this)->RegisterPosseMessage();
+
+        PosseWindowVec& cw = *(PosseWindowVec*)&mColorWindows;
+        if (3u > cw.size())
+        {
+            void* zero = 0;
+            ((EaVec*)&mColorWindows)->insertAt(cw.mpEnd, 3u - cw.size(), &zero);
         }
-    }
-
-    void* p = ((cSPUILayout*)&mLayout)->FindWindowByID(0x3d98299, true);
-    void* prev = mpStateRootWindow;
-    if (p != prev)
-    {
-        if (p != 0)
-            AddRefI(p);
-        mpStateRootWindow = p;
-        if (prev != 0)
-            ReleaseI(prev);
-    }
-
-    ((void (__thiscall*)(void*, int))VT(p)[0xac / 4])(p, 0);
-    ((void (__thiscall*)(void*, void*))VT(p)[0x104 / 4])(p, this);
-
-    u32 v = ((u32 (__thiscall*)(void*, u32))VT(this)[0xc / 4])(this, 0xee3f516e);
-    ((void (__thiscall*)(void*, u32, u32))VT(p)[0xb8 / 4])(p, 0x3e43b66, v);
-
-    if (SP::MessageServer() != 0)
-    {
-        void* server = SP::MessageServer();
-        ((void (__thiscall*)(void*, void*, u32))VT(server)[0x20 / 4])(server, &mRefs, 0x3e41916);
-    }
-
-    u32* cwBegin = (u32*)mColorWindows.mpBegin;
-    u32* cwEnd = (u32*)mColorWindows.mpEnd;
-    u32 have = (u32)(cwEnd - cwBegin);
-    if (have < 3)
-    {
-        u32 zero = 0;
-        ((cVec15b*)&mColorWindows)->f(cwEnd, 3 - have, (void*)&zero);
-    }
-    else
-    {
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mColorWindows)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)(cwBegin + 3))), (EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)cwEnd)));
-    }
-
-    u32* slots = (u32*)mColorWindows.mpBegin;
-    for (int i = 0; i < 3; ++i)
-    {
-        void* w = ((cSPUILayout*)&mLayout)->FindWindowByID((u32)(i + 0x3df0885), true);
-        void* prev = (void*)slots[i];
-        if (w != prev)
+        else
         {
+            ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mColorWindows)->erase(
+                (EA::AutoRefCount<EA::Trace::ILogReporter>*)cw.mpBegin + 3,
+                (EA::AutoRefCount<EA::Trace::ILogReporter>*)cw.mpEnd);
+        }
+
+        for (int i = 0; i < 3; ++i)
+        {
+            cw[i] = (EA::UTFWin::IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID((u32)(i + 0x3df0885), true);
+            cw[i]->SetFlag(1, false);
+        }
+
+        ((cSPUIPosseItem_s00e2_1880*)this)->MotiveBarsAndBackgroundCollectInitialMetrics();
+        ((void (__thiscall*)(void*, int))VT(this)[0xb8 / 4])(this, 1);
+        u8 more = ((u8 (__thiscall*)(void*))VT(this)[0xb4 / 4])(this);
+
+        u32 ids[3] = { 0x3d99162, more ? 0x3d99184u : 0u, 0 };
+        for (u32* idp = ids; *idp != 0; ++idp)
+        {
+            EA::UTFWin::IWindow* w = (EA::UTFWin::IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(*idp + 1, true);
             if (w != 0)
-                AddRefI(w);
-            slots[i] = (u32)w;
-            if (prev != 0)
-                ReleaseI(prev);
+                w->SetFlag(1, false);
         }
-        ((void (__thiscall*)(void*, int, int))VT((void*)slots[i])[0x7c / 4])((void*)slots[i], 1, 0);
+
+        return 1;
     }
-
-    ((cSPUIPosseItem_s00e2_1880*)this)->MotiveBarsAndBackgroundCollectInitialMetrics();
-    ((void (__thiscall*)(void*, int))VT(this)[0xb8 / 4])(this, 1);
-    u8 more = ((u8 (__thiscall*)(void*))VT(this)[0xb4 / 4])(this);
-
-    u32 ids[3] = { 0x3d99162, more ? 0x3d99184u : 0u, 0 };
-    for (u32* idp = ids; *idp != 0; ++idp)
-    {
-        void* w = ((cSPUILayout*)&mLayout)->FindWindowByID(*idp + 1, true);
-        if (w != 0)
-            ((void (__thiscall*)(void*, int, int))VT(w)[0x7c / 4])(w, 1, 0);
-    }
-
-    return 1;
+    return 0;
 }
 
 static const char g_13f6b3c[] = "UI";

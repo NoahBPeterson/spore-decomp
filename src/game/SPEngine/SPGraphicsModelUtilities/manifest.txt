@@ -102,3 +102,4 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?CreateModelInstanceImpl@@YA_NPAVKey@ResourceMan@EA@@PAPAUModelResource@@I@Z  00754960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?RegisterHandle@@YAXUHandleRef@@I@Z  00756280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?RegisterHandle@@YAXUHandleRef@@I@Z$0  01212620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?CreateJob@CreateModelInstanceJob@@QAE_NPAX@Z  00754770  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

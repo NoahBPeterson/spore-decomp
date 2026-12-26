@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00b46660 1317 cSurfaceMover::Update (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): complete, 37/37 calls in order; x87 vs SSE choice in the slide-step expression, frame 0xa0 vs 0xb4
-00b470b0  297  cMoverOwner::Register - complete behaviour port (GetId dispatch 0x3ed8573, GetByTag 0x1186577/0x116dd1b, AddRef/Release, append at +0x47c, remove-by-swap from the +0x60/+0x64 array, Fn_00b43710, optional Fn_00b530e0). not byte-exact: virtual-slot calls and the list-removal block select different instructions/registers (315 vs 329).
 00b47200  548  cSlabTester::Clip - complete behaviour port of the two cSlabBox::Compute projections, interval combination, early-out mask, best-velocity update, normal dot slab clamp with +/-1e20 sentinels and min/max direction writes. not byte-exact: argument-slot reuse and instruction selection differ (665 vs 701). equiv PASS (319/400 valid, 97.0% coverage).

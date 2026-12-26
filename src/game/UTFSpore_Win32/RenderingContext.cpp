@@ -493,8 +493,9 @@ EA::XHTML::Layout::RenderingContext_s008e_dc30::RenderingContext_s008e_dc30(cons
 // @ 0x008ee990
 void EA::XHTML::Layout::RenderingContext_s008e_dc30::Place(void* item, int style)
 {
+    const unsigned int length = *(unsigned int*)((char*)item + 0x1c);
     unsigned int a, b;
-    if (((EA::XHTML::Layout::LayoutItem*)item)->IntersectSelection(&a, &b, *(unsigned int*)((char*)item + 0x1c))) {
+    if (((EA::XHTML::Layout::LayoutItem*)item)->IntersectSelection(&a, &b, length)) {
         int size = ((SP::cSPEditorBlock*)((char*)this + 4))->GetBlockComplexity();
         unsigned int e = a + (unsigned int)size;
         mCount560 = tmin_s008e_dc30(e, mCount560);

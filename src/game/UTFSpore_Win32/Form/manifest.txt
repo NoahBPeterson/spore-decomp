@@ -10,10 +10,11 @@
 ../src/game/UTFSpore_Win32/Form.cpp  ?ClearCounterReset@StyleState@Style@@QAEXXZ  008fbbc0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ?Dtor1@Element@@QAEXXZ  008e4bd0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ?ExcludeGroups@Form@@QAEXPAUElement@@PBG1@Z  008e4c00  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Form.cpp  ?insert@CounterMap@Style@@QAE?AUInsertResult@12@ABUvalue_type@12@PB_W@Z  008fbc80  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Form.cpp  ?insert@CounterMap@Style@@QAE?AUInsertResult@12@ABUvalue_type@12@UUniqueTag@12@@Z  008fbc80  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ?find@CounterMap@Style@@QAE?AUiterator@12@ABQB_W@Z  008fbbf0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ?DoRehash@CounterMap@Style@@QAEXI@Z  008fbac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ?GatherControlValues@Form@@QAEXPAUElement@@PAX11@Z  008e4ce0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ?ResetControlValues@Form@@QAEXPAUElement@@PAUCounterMap_s008e_4310@Style@@@Z  008e4f20  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ??0StyleState@Style@@QAE@ABV01@@Z  008fc130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Form.cpp  ??0StyleState@Style@@QAE@PAVPage@@@Z  008fbe00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Form.cpp  ?Update@TextStyle_s008f_c670@@QAEXXZ  008fc670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

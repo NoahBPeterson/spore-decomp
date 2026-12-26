@@ -159,7 +159,6 @@ struct UIImage {
 // ---- items of slice s009579f0 end
 
 // ---- items of slice s0095b310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_1471064, g_1485720, g_1470f1c, g_13eb1bc_f;
 typedef uint8_t u8;
 typedef uint32_t u32;
 struct Node { Node* next; Node* prev; };
@@ -236,12 +235,15 @@ virtual void i60();
 virtual void i61();
     virtual bool vAccepts(IWin* w);                    // vtbl+0xf8 (62)
 };
-struct ChunkItem { IRel* obj; u32 b; };
+struct IRenderable;
+struct IRenderMode;
+struct ChunkItem { IRenderable* obj; IRenderMode* b; };
 struct Chunk { Chunk* next; int count; ChunkItem items[5]; void __thiscall Swap(Chunk* o); };   // Swap 0x95ba90
 typedef uint16_t u16;
 struct RectF {
     float x0, y0, x1, y1;
     void __thiscall Intersect(const RectF& a, const RectF& b);     // 0x634b60
+    RectF& operator=(const RectF& o) { x0 = o.x0; y0 = o.y0; x1 = o.x1; y1 = o.y1; return *this; }
 };
 struct Xform {
     float m[17];                                                    // 0x44 bytes (Matrix43)
@@ -261,7 +263,7 @@ virtual void m1();
 virtual void m2();
 virtual void m3();
     virtual void Begin();                                           // +0x10
-    virtual void Render(IRenderable* r, RenderCtx* c);              // +0x14
+    virtual void Render(RenderCtx* c, IRenderable* r);              // +0x14
     virtual void End();                                             // +0x18
     virtual bool vFlag();                                           // +0x1c
 };
@@ -307,7 +309,7 @@ struct Batch2D : Base2D {
 };
 struct RenderData {                                                  // 0x5c
     Xform xf;                                                        // +0
-    float r0, r1, r2, r3;                                            // +0x44 clip rect
+    RectF clip;                                                      // +0x44 clip rect
     u32 shade;                                                       // +0x54
     void* rdata;                                                     // +0x58
 };
@@ -358,8 +360,8 @@ struct RenderCtx {
     u32    shade;       // 4
     RectF  clip;        // 8
     RectF  vp;          // 0x18
-    float  trans[3];    // 0x28
-    float  scale[3];    // 0x34
+    rw::math::fpu::Vector3Template<float, 0> trans;     // 0x28
+    rw::math::fpu::Vector3Template<float, 0> scale;     // 0x34
     IRenderMode* mode;  // 0x40
     IRenderMode* defMode;   // 0x44
     Node*  list;        // 0x48
@@ -424,7 +426,7 @@ struct Mat4 {
     int flags;     // 0x40: 0 identity, 1 translate/scale, 2 rotated, 3 projective
 
     void SetIdentity();
-    __declspec(noinline) void SetScaleTranslate(const float* t, const float* s);
+    inline __declspec(noinline) void SetScaleTranslate(const float* t, const float* s);
     void Translate(const float* v);
     void Scale(const float* s);
     void RotateX(float a);
@@ -951,37 +953,48 @@ DisplayListIterator __thiscall RenderCtx::RenderBatch(DisplayListIterator head, 
     return it;
 }
 
+static inline void SetVec3(rw::math::fpu::Vector3Template<float, 0>& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+static inline bool IntersectRectF(RectF& dst, const RectF& a, const RectF& b)
+{
+    if (b.x0 >= a.x1 || a.x0 >= b.x1 || b.y0 >= a.y1 || a.y0 >= b.y1) {
+        dst.y0 = 0.0f;
+        dst.x1 = 0.0f;
+        dst.x0 = 0.0f;
+        dst.y1 = 0.0f;
+        return false;
+    }
+    dst.x0 = (a.x0 > b.x0) ? a.x0 : b.x0;
+    dst.y0 = (a.y0 > b.y0) ? a.y0 : b.y0;
+    dst.x1 = (a.x1 < b.x1) ? a.x1 : b.x1;
+    dst.y1 = (a.y1 < b.y1) ? a.y1 : b.y1;
+    return true;
+}
+
 // @ 0x0095bd60
 void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
 {
     list = lst;
     float sy, sx;
-    sx = g_1470f1c / (r->x1 - r->x0);
-    sy = g_1470f1c / (r->y1 - r->y0);
-    vp.x0 = r->x0;
-    vp.y0 = r->y0;
-    vp.x1 = r->x1;
-    vp.y1 = r->y1;
+    sx = 2.0f / (r->x1 - r->x0);
+    sy = 2.0f / (r->y1 - r->y0);
+    vp = *r;
     IRenderMode* dm = defMode;
     if (!dm)
         dm = GetDefaultMode();
-    bool flag = dm->vFlag();
-    float* t = trans;
-    if (!flag) {
-        t[1] = sy * r->y0 + g_1485720;
-        t[0] = g_13eb1bc_f - r->x0 * sx;
-        t[2] = g_1471064;
+    if (!dm->vFlag()) {
+        SetVec3(trans, -1.0f - r->x0 * sx, sy * r->y0 + 1.0f, 0.5f);
     } else {
-        t[0] = g_13eb1bc_f - (r->x0 + g_1471064) * sx;
-        t[1] = (r->y0 + g_1471064) * sy + g_1485720;
-        t[2] = g_1471064;
+        SetVec3(trans, -1.0f - (r->x0 + 0.5f) * sx, (r->y0 + 0.5f) * sy + 1.0f, 0.5f);
     }
-    float* s = scale;
-    s[0] = sx;
-    s[1] = -sy;
-    s[2] = 0.0f;
+    SetVec3(scale, sx, -sy, 0.0f);
     Xform xf0;
-    xf0.Init(trans, scale);
+    xf0.Init(&trans.x, &scale.x);
     mat = &xf0;
     if (lst->prev == lst)
         return;
@@ -991,22 +1004,20 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
         for (; it != first; it = it->prev) {
             DispEntry* e = (DispEntry*)it->prev;
             if (e->renderer && e->renderer->NeedsPrepass()) {
-                RenderBatch(DisplayListIterator((Node*)e), 1);
+                RenderBatch(DisplayListIterator(it->prev), 1);
             }
         }
     }
-    DispEntry* cur = (DispEntry*)lst->next;
-    Node* anchor = list;
-    u32 firstLowest = cur->lowest;
+    DisplayListIterator it(lst->next);
+    DisplayListIterator end(list);
+    u32 firstLowest = it->lowest;
     IRenderMode* curMode = 0;
     bool first = true;
-    if ((Node*)cur == anchor)
-        return;
-    for (;;) {
-        if (!first && !(cur->lowest > (u16)firstLowest))
+    while (it != end) {
+        if (!first && !(it->lowest > (u16)firstLowest))
             break;
-        RenderData* d = &cur->data[cur->bSecond];
         first = false;
+        RenderData* d = &it->data[it->bSecond];
         xf = &d->xf;
         Xform tmpx;
         if (mat) {
@@ -1014,46 +1025,35 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
             tmpx.Multiply(mat);
             xf = &tmpx;
         }
-        float cx0, cy0, cx1, cy1;
-        if (vp.x0 >= d->r2 || d->r0 >= vp.x1 || vp.y0 >= d->r3 || d->r1 >= vp.y1) {
-            cx0 = 0.0f; cy0 = 0.0f; cx1 = 0.0f; cy1 = 0.0f;
-        } else {
-            cx0 = (d->r0 > vp.x0) ? d->r0 : vp.x0;
-            cy0 = (d->r1 > vp.y0) ? d->r1 : vp.y0;
-            cx1 = (vp.x1 > d->r2) ? d->r2 : vp.x1;
-            cy1 = (vp.y1 > d->r3) ? d->r3 : vp.y1;
-        }
-        clip.x0 = cx0; clip.y0 = cy0; clip.x1 = cx1; clip.y1 = cy1;
+        IntersectRectF(clip, d->clip, vp);
         shade = d->shade;
         if (colorMod != 0xffffffff)
-            shade = ModulateARGB32(d->shade, colorMod);
-        if (cur->renderer) {
+            shade = ModulateARGB32(shade, colorMod);
+        if (it->renderer) {
             if (curMode) {
                 curMode->End();
                 curMode = 0;
             }
-            cur = RenderBatch(DisplayListIterator((Node*)cur), 0).mpNode;
+            it = RenderBatch(it, 0);
         } else {
-            for (Chunk* c = &cur->chunks; c; c = c->next) {
+            for (Chunk* c = &it->chunks; c; c = c->next) {
                 int cnt = c->count;
                 for (int i = 0; i < cnt; i++) {
-                    if (curMode != (IRenderMode*)c->items[i].b) {
+                    if (curMode != c->items[i].b) {
                         if (curMode)
                             curMode->End();
-                        curMode = (IRenderMode*)c->items[i].b;
+                        curMode = c->items[i].b;
                         if (curMode)
                             curMode->Begin();
                     }
                     if (curMode)
-                        curMode->Render((IRenderable*)c->items[i].obj, this);
+                        curMode->Render(this, c->items[i].obj);
                     else
-                        ((IRenderable*)c->items[i].obj)->Render(this);
+                        c->items[i].obj->Render(this);
                 }
             }
-            cur = (DispEntry*)cur->link.next;
+            ++it;
         }
-        if ((Node*)cur == anchor)
-            break;
     }
     if (curMode)
         curMode->End();
@@ -1245,7 +1245,7 @@ static inline void SetRow_0095e810(float* r, float x, float y, float z, float w)
 }
 
 // @ 0x0095e810
-void Mat4::SetScaleTranslate(const float* t, const float* s)
+inline void Mat4::SetScaleTranslate(const float* t, const float* s)
 {
     flags = 1;
     SetRow_0095e810(m + 0,  s[0], 0.0f, 0.0f, 0.0f);

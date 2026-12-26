@@ -965,7 +965,8 @@ struct V8 {
     P8* mpEnd;
     P8* mpCapacity;
     int mReserved[2];
-    void FUN_006ec390(P8* pos, const P8& v);   // 0x006ec390 grow-and-insert
+    __declspec(noalias) void FUN_006ec390(P8* pos, const P8& v);   // 0x006ec390 grow-and-insert
+    bool empty() const { return mpBegin == mpEnd; }
     void push_back(const P8& v)
     {
         P8* e = mpEnd;
@@ -983,6 +984,7 @@ struct V8 {
         for (; d != e0; ++d) ;
         mpEnd = mpEnd - (last - first);
     }
+    inline void Clear() { Erase(mpBegin, mpEnd); }
 };
 // a count at +8 that is dropped, and restored when nothing is left
 struct SharedCount { char mData[8]; volatile long mnRefCount; };
@@ -1197,7 +1199,7 @@ struct TexSlot {
     char mReserved16[2];
     float mSize;               // +0x18
     char mReserved1c[0x30 - 0x1c];
-    float mBox[6];             // +0x30
+    cSPBoundingBox mBox;       // +0x30
     unsigned char mActive;     // +0x48
     unsigned char mInList;     // +0x49
     char mReserved4a[0x70 - 0x4a];
@@ -4258,41 +4260,39 @@ u64 CCreature::m8f60(int a)
 void S5::m8f90(float a, float b, float c, unsigned char flags)
 {
     void* o = mCameraManager.mpCameraManager;
-    if (o == 0 || ((int(__thiscall*)(void*))VFN(o, 0x3c))(o) == 0) {
-        if (0.0f < a)
+    int active = o ? ((int(__thiscall*)(void*))VFN(o, 0x3c))(o) : 0;
+    if (active == 0) {
+        if (a > 0.0f)
             mCameraManager.mpCamera->r7c5350(a * 360.0f);
-        if (0.0f < b)
+        if (b > 0.0f)
             mCameraManager.mpCamera->r7c4ba0(b);
-        if (c <= 0.0f)
-            return;
-        mCameraManager.mpCamera->r7c4bc0(c);
-        return;
+        if (c > 0.0f)
+            mCameraManager.mpCamera->r7c4bc0(c);
+    } else {
+        float v[3];
+        v[0] = a; v[1] = b; v[2] = c;
+        if ((flags & 0x10) != 0) {
+            if (a > 0.0f)
+                ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+                    mCameraManager.mpCameraManager, 0x109d352, &v[0]);
+            if (b > 0.0f)
+                ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+                    mCameraManager.mpCameraManager, 0x109d372, &v[1]);
+            if (c > 0.0f)
+                ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+                    mCameraManager.mpCameraManager, 0x109d375, &v[2]);
+        } else {
+            if (a > 0.0f)
+                ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+                    mCameraManager.mpCameraManager, 0x109d174, &v[0]);
+            if (b > 0.0f)
+                ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+                    mCameraManager.mpCameraManager, 0x109d1aa, &v[1]);
+            if (c > 0.0f)
+                ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+                    mCameraManager.mpCameraManager, 0x109d1af, &v[2]);
+        }
     }
-    float v[3];
-    v[0] = a; v[1] = b; v[2] = c;
-    if ((flags & 0x10) != 0) {
-        if (0.0f < a)
-            ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
-                mCameraManager.mpCameraManager, 0x109d352, &v[0]);
-        if (0.0f < b)
-            ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
-                mCameraManager.mpCameraManager, 0x109d372, &v[1]);
-        if (c <= 0.0f)
-            return;
-        ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
-            mCameraManager.mpCameraManager, 0x109d375, &v[2]);
-        return;
-    }
-    if (0.0f < a)
-        ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
-            mCameraManager.mpCameraManager, 0x109d174, &v[0]);
-    if (0.0f < b)
-        ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
-            mCameraManager.mpCameraManager, 0x109d1aa, &v[1]);
-    if (c <= 0.0f)
-        return;
-    ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
-        mCameraManager.mpCameraManager, 0x109d1af, &v[2]);
 }
 
 // @ 0x006e9120
@@ -7197,7 +7197,13 @@ void Effects0B90::Pass2(unsigned flags, Region** pr, int arg)
 
 int g_16f96a0 = 0;                 // 0x016f96a0
 extern Ident4x4_006eae40 g_16fa4f0;   // 0x016fa4f0 identity-style transform used by the particle passes
-extern "C" void FUN_006ec7c0(P8* first, P8* last, unsigned char cmp);   // 0x006ec7c0 sort
+struct DrawPairSort_006efe90 {};
+extern "C" void FUN_006ec7c0(P8* first, P8* last, DrawPairSort_006efe90 cmp);   // 0x006ec7c0 sort
+static inline cSPVector3 AddVec3(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 SubVec3(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 ScaleVec3(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+static inline cSPVector3 BoxCenter(const cSPBoundingBox& box) { return ScaleVec3(AddVec3(box.mMax, box.mMin), 0.5f); }
+static inline float LengthSqVec3(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 
 // @ 0x006efe90
 void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
@@ -7205,61 +7211,61 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
     m370 = 0;
     m374 = 0;
     m378 = 0;
+    Ident4x4_006eae40 ident;
+    ident.r[0].m = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    ident.r[1].m = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    ident.r[2].m = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    ident.r[3].m = _mm_setzero_ps();
     g_16fa38c |= 0x8000;
-    {
-        g_softStateDirty |= 1;
-        _ReadWriteBarrier();
-        g_softStateDirty |= 0x10;
-    }
-    CurrentColor() = g_whiteColor;
+    g_softStateDirty |= 1;
     DAT_016f9238 = 1;
     g_16f96a0 = 4;
     g_16fa380 = &g_16fa4f0;
-    g_16fa4f0.r[0].m = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
-    g_16fa4f0.r[1].m = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
-    g_16fa4f0.r[2].m = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
-    g_16fa4f0.r[3].m = _mm_setzero_ps();
+    g_16fa4f0 = ident;
+    g_softStateDirty |= 0x10;
+    CurrentColor() = g_whiteColor;
     for (int k = 0; k < 4; ++k)
-        mLayerVecs[k].Erase(mLayerVecs[k].mpBegin, mLayerVecs[k].mpEnd);
+        mLayerVecs[k].Clear();
     cViewer* viewer = (cViewer*)pr->a;
     cSPVector3 cam;
     viewer->GetCameraLocationInfo(&cam, 0, 0, 0);
-    int count = (int)(m60 - m5c);
     int kept = 0;
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0, count = (int)(m60 - m5c); i < count; ++i) {
         TexSlot* s = m48 + (unsigned short)m5c[i];
-        if (s->mActive == 0) {
+        if (s->mActive) {
+            cSPVector3 d = SubVec3(BoxCenter(s->mBox), cam);
+            float d2 = LengthSqVec3(d);
+            float key = d2 + s->mSize * (s->mSize + d2 * 2.0f);
+            if (s->mLayer < 4) {
+                int bits = *(int*)&key;
+                unsigned sortKey = (((unsigned)((bits >> 31) ^ (bits | 0x8000000f))) >> 4) + (((s->mSortBias - 8) & 0xf) * 0x10000000);
+                P8 entry;
+                entry.a = (int)sortKey;
+                entry.b = (int)s;
+                mLayerVecs[s->mLayer].push_back(entry);
+            }
+            if ((s->mFlags & 0x20) && s->mLayer > 0)
+                mLayerFlags[s->mLayer] = 1;
+            else if (s->mLayer > 0)
+                mLayerFlags[s->mLayer] = 0;
+            m5c[kept++] = m5c[i];
+        } else {
             s->mInList = 0;
-            continue;
         }
-        float dx = (s->mBox[0] + s->mBox[3]) * g1471064 - cam[0];
-        float dy = (s->mBox[4] + s->mBox[1]) * g1471064 - cam[1];
-        float dz = (s->mBox[5] + s->mBox[2]) * g1471064 - cam[2];
-        float d2 = dz * dz + dy * dy + dx * dx;
-        float key = (d2 * g_1470f1c + s->mSize) * s->mSize + d2;
-        unsigned char layer = s->mLayer;
-        if (layer < 4) {
-            int bits = *(int*)&key;
-            unsigned sortKey = (((unsigned)((bits >> 31) ^ (bits | 0x8000000f))) >> 4) + (((s->mSortBias - 8) & 0xf) << 28);
-            P8 entry;
-            entry.a = (int)sortKey;
-            entry.b = (int)s;
-            mLayerVecs[layer + 0].push_back(entry);
-        }
-        if ((s->mFlags & 0x20) && layer > 0)
-            mLayerFlags[layer] = 1;
-        else if (layer > 0)
-            mLayerFlags[layer] = 0;
-        m5c[kept++] = m5c[i];
     }
-    ResizeIndexList(&m5c, (unsigned)kept);
-    V8* sortVec = mLayerVecs;
-    for (int n = 4; n != 0; --n, ++sortVec)
-        FUN_006ec7c0(sortVec->mpBegin, sortVec->mpEnd, 0);
+    VShort* active = (VShort*)&m5c;
+    unsigned size = (unsigned)(active->mpEnd - active->mpBegin);
+    if ((unsigned)kept > size) {
+        unsigned short zero = 0;
+        ((S8*)active)->mb40((ushort*)active->mpEnd, (unsigned)kept - size, &zero);
+    } else {
+        active->Erase(active->mpBegin + (unsigned)kept, active->mpEnd);
+    }
+    for (int k = 0; k < 4; ++k)
+        FUN_006ec7c0(mLayerVecs[k].mpBegin, mLayerVecs[k].mpEnd, DrawPairSort_006efe90());
     ((S6*)this)->m470(0, flags, arg, (void*)pr->a);
-    V8* v = &mLayerVecs[1];
-    for (int k = 1; k < 4; ++k, ++v) {
-        if (v->mpBegin != v->mpEnd || m25c->Ready(k - 1)) {
+    for (int k = 1; k < 4; ++k) {
+        if (!mLayerVecs[k].empty() || m25c->Ready(k - 1)) {
             int pair[2] = { -1, -1 };
             m25c->Bind(k - 1, pair, 1);
             m24c->Copy(pr->a, 1, 1);
@@ -7273,7 +7279,7 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
             }
             m24c->Clear(1);
         }
-        if (v->mpBegin != v->mpEnd)
+        if (!mLayerVecs[k].empty())
             ((S6*)this)->m470(k, flags, arg, m24c);
     }
 }

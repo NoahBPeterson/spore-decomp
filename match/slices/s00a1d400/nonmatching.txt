@@ -1,1 +1,0 @@
-00a1d9c0  1242  Sound::SetPropertyInternal: original frame is sub esp,0x14 with ebx/ebp/esi/edi and uses ebp = &this->0xf8 across the whole switch; mine uses sub esp,0x10 and fewer callee-saved regs, so the large case table plus default-map path never align. difftest FAIL 5/5 valid (ours faults at 0x00a26ce8)

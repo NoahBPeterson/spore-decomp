@@ -952,12 +952,10 @@ void* SymbolEngine::ScalarDeletingDtor(u8 flags)
 unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned addr, AddressInfoStrings* strs, unsigned* out)
 {
     unsigned result = 0;
-    HANDLE process = (HANDLE)mpReportWriter;   // +4 holds the process handle
     if (flags & 1) {
-        struct { unsigned size; void* key; unsigned lineNumber; const char* fileName; unsigned long long address; } line = {};
-        line.size = 0x18;
+        struct { unsigned size; void* key; unsigned lineNumber; const char* fileName; unsigned long long address; } line = {sizeof(line)};
         DWORD disp;
-        if (SymGetLineFromAddr64(process, addr, &disp, &line)) {
+        if (SymGetLineFromAddr64((HANDLE)mpReportWriter, addr, &disp, &line)) {
             strs->file.assign(line.fileName);
             *out = line.lineNumber;
             result = 1;
@@ -968,11 +966,16 @@ unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned add
         DWORD64 disp;
         sym.size = 0x20;
         sym.maxName = 0x800;
-        if (SymGetSymFromAddr64(process, addr, &disp, &sym)) {
+        if (SymGetSymFromAddr64((HANDLE)mpReportWriter, addr, &disp, &sym)) {
             const char* name = sym.name;
-            const char* end = name;
-            while (*end) ++end;
-            ((eastl::String8*)&strs->symbol)->assignRange(name, end);
+            eastl::FixedString<64>& symbol = strs->symbol;
+            if (symbol.mpBegin != name) {
+                if (symbol.mpBegin != symbol.mpEnd) {
+                    *symbol.mpBegin = 0;
+                    symbol.mpEnd = symbol.mpBegin;
+                }
+                reinterpret_cast<eastl::String8*>(&symbol)->assignRange(name, name + strlen(name));
+            }
             out[1] = (unsigned)sym.address;
             result |= 2;
         }

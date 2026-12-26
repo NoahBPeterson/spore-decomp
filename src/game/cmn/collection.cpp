@@ -170,103 +170,102 @@ bool Collection::FUN_01133bd0(void* userdata)
 	return r;
 }
 
-// @ 0x01133c90
-bool __fastcall FUN_01133c90(Collection* c)
+namespace rw { namespace audio { namespace core {
+inline ListNode* ListNode::GetNext() const { return pnext; }
+inline ListNode* ListQueue::GetHead() const { return phead; }
+inline ListNode* ListQueue::Pop()
 {
-	CollBlock* blk = c->mBlockHead;
-	bool r = false;
-	if (blk != 0 && blk->pnext != 0 && blk->count <= c->mCapacity - c->mSize)
-	{
-		int i = 0;
-		CollNode* n = (CollNode*)((char*)blk + 8);
-		CollNode* start = n;
-		if (blk->count > 0)
-		{
-			for (;;)
-			{
-				if (*(int*)((char*)n + 8) == 0)   // n[1].data == 0 => free?
-				{
-					if (n == c->mFreeHead)
-						c->mFreeHead = n->pnext;
-					if (n->pprev != 0)
-						n->pprev->pnext = n->pnext;
-					if (n->pnext != 0)
-						n->pnext->pprev = n->pprev;
-				}
-				i++;
-				n = (CollNode*)((char*)n + 0xc);
-				if (i >= blk->count)
-					break;
-			}
-		}
-		int local4 = 0;
-		if (blk->count > 0)
-		{
-			do
-			{
-				CollNode* p = *(CollNode**)((char*)start + 8); // start[1].pnext (userdata slot)
-				if (p != 0)
-				{
-					CollNode* q = p->pnext;
-					p->pnext = 0;
-					q->data = 0;
-					if (q == c->mUsedHead)
-						c->mUsedHead = q->pnext;
-					if (q->pprev != 0)
-						q->pprev->pnext = q->pnext;
-					if (q->pnext != 0)
-						q->pnext->pprev = q->pprev;
-					q->pnext = c->mFreeHead;
-					q->pprev = 0;
-					if (c->mFreeHead != 0)
-						c->mFreeHead->pprev = q;
-					c->mFreeHead = q;
-					c->mSize--;
-					if (start == c->mFreeHead)
-						c->mFreeHead = start->pnext;
-					if (start->pprev != 0)
-						start->pprev->pnext = start->pnext;
-					if (start->pnext != 0)
-						start->pnext->pprev = start->pprev;
-					bool grewFree = false;
-					if (c->mFreeHead == 0)
-					{
-						if ((char)((rw::audio::core::Collection*)c)->AddCapacity(c->mSize + 1) != 0)
-							grewFree = true;
-					}
-					if (!grewFree)
-					{
-						CollNode* f = c->mFreeHead;
-						if (f != 0)
-						{
-							c->mFreeHead = f->pnext;
-							if (c->mFreeHead != 0)
-								c->mFreeHead->pprev = 0;
-						}
-						*(CollNode**)((char*)f + 8) = p;
-						p->pnext = f;
-						f->pnext = c->mUsedHead;
-						f->pprev = 0;
-						if (c->mUsedHead != 0)
-							c->mUsedHead->pprev = f;
-						c->mUsedHead = f;
-						c->mSize++;
-					}
-				}
-				local4++;
-				start = (CollNode*)((char*)start + 0xc);
-			} while (local4 < blk->count);
-		}
-		if (c->mBlockHead != 0)
-		{
-			c->mBlockHead = c->mBlockHead->pnext;
-			if (c->mBlockHead == 0)
-				c->mBlockTail = 0;
-			c->mBlockCount--;
-		}
-		c->mCapacity -= blk->count;
-		((rw::audio::core::System*)rw::audio::core::gSystem)->Free(blk, 0);
-		r = 1;
+	ListNode* node = phead;
+	if (phead != 0) {
+		phead = phead->pnext;
+		if (phead == 0)
+			ptail = 0;
+		entries--;
 	}
-	return r;
+	return node;
+}
+inline bool ListDStack::IsEmpty() { return phead == 0; }
+inline ListDNode* ListDStack::Pop()
+{
+	ListDNode* node = phead;
+	if (node != 0) {
+		phead = node->pnext;
+		if (phead != 0)
+			phead->pprev = 0;
+	}
+	return node;
+}
+inline void ListDStack::Remove(ListDNode* node)
+{
+	if (node == phead)
+		phead = phead->pnext;
+	if (node->pprev != 0)
+		node->pprev->pnext = node->pnext;
+	if (node->pnext != 0)
+		node->pnext->pprev = node->pprev;
+}
+inline void Collection::RemoveNode(ItemNode* node)
+{
+	mUsed.Remove(&node->node);
+	mFree.Push(&node->node);
+	mSize--;
+}
+inline void Collection::RemoveItem(ItemHandle* handle)
+{
+	ItemNode* node = handle->pNode;
+	handle->pNode = 0;
+	node->pHandle = 0;
+	RemoveNode(node);
+}
+inline bool Collection::AddItem(ItemHandle* handle)
+{
+	bool failed = false;
+	if (mFree.IsEmpty()) {
+		failed = AddCapacity(mSize + 1);
+	}
+	if (!failed) {
+		ItemNode* node = (ItemNode*)mFree.Pop();
+		node->pHandle = handle;
+		handle->pNode = node;
+		mUsed.Push(&node->node);
+		mSize++;
+	}
+	return failed;
+}
+} } }
+
+// @ 0x01133c90
+bool rw::audio::core::Collection::Defragment()
+{
+	bool defragmented = false;
+	if (mNodeBlocks.GetHead() != 0)
+	{
+		NodeBlockHeader* block = (NodeBlockHeader*)mNodeBlocks.GetHead();
+		if (block->node.GetNext() != 0 && block->size <= mCapacity - mSize)
+		{
+			ItemNode* nodes = block->GetNodeArray();
+			for (int i = 0; i < block->size; i++)
+			{
+				if (nodes[i].pHandle == 0)
+				{
+					mFree.Remove(&nodes[i].node);
+				}
+			}
+			for (int i = 0; i < block->size; i++)
+			{
+				ItemHandle* pHandle = nodes[i].pHandle;
+				if (pHandle != 0)
+				{
+					RemoveItem(pHandle);
+					mFree.Remove(&nodes[i].node);
+					AddItem(pHandle);
+				}
+			}
+			mNodeBlocks.Pop();
+			mCapacity -= block->size;
+			gSystem->Free(block, 0);
+			defragmented = true;
+		}
+	}
+	return defragmented;
 }

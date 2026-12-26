@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?GetCubeFace@cAmbienceLayerManager_s00e9_db10@@QAEHPBUVector3@@@Z  00e9db10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?InsertTag@cAmbienceLayerManager_s00e9_ed80@@QAE_NIMMMI@Z  00e9f9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?FUN_00e9faa0@cAmbienceLayerManager_s00e9_ed80@@QAE_NPBD@Z  00e9faa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?GenerateDynamicAmbienceTags@cAmbienceLayerManager_s00e9_ed80@@QAEXXZ  00e9f480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

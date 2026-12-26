@@ -87,7 +87,10 @@ struct Vp6Ctx
     u8   mVectorSig[2];         // +0x37a2
     u8   mVectorPdi[2][7];      // +0x37a4 short-vector tree probabilities
     u8   mVectorFdv[2][8];      // +0x37b2 long-vector bit probabilities
-    u8   pad37c2[(0x3b62 - 0x37c2)];
+    u8   probXmitted[4][2][10]; // +0x37c2 mode transition probabilities
+    u8   probModeSame[4][10];   // +0x3812 same-mode probabilities
+    u8   probMode[4][10][9];    // +0x383a mode tree probabilities
+    u8   pad39a2[(0x3b62 - 0x39a2)];
     u8   mDecode3b62;           // +0x3b62
 
     BitState* Bits() { return (BitState*)mBitReader; }
@@ -1678,59 +1681,40 @@ __declspec(noinline) void FUN_00fd3c10(int p)
 // @ 0x00fd3e90
 void FUN_00fd3e90(int p)
 {
-    unsigned char* pbVar5 = (unsigned char*)(p + 0x37cc);
-    unsigned char* pcVar3 = (unsigned char*)(p + 0x383b);
-    int local_4c = 0;
-    int local_48 = -10;
+    int i, j, k;
+    unsigned int total;
+    unsigned int prob[10];
 
-    do
+    for (j = 0; j < 10; j++)
     {
-        unsigned char* local_50 = pbVar5 + 0x46;
-        unsigned char* pbVar4 = pbVar5;
-        unsigned char* q = pcVar3;
-        int local_40 = 3;
-
-        do
+        Vp6Ctx* pbi = (Vp6Ctx*)p;
+        for (i = 0; i < 3; i++)
         {
-            int local_28[10];
-            unsigned iVar6 = 0;
-            int i;
-
-            for (i = 0; i < 10; i++)
+            total = 0;
+            for (k = 0; k < 10; k++)
             {
-                if (local_4c == i)
-                    local_28[i] = 0;
+                if (j == k)
+                    prob[k] = 0;
                 else
-                    local_28[i] = pbVar4[local_48 + i] * 100;
-                iVar6 += local_28[i];
+                    prob[k] = pbi->probXmitted[i][0][k] * 100;
+                total += prob[k];
             }
 
-            *local_50 = (unsigned char)(255 - (pbVar4[0] * 255) / (pbVar4[-10] + pbVar4[0] + 1));
+            pbi->probModeSame[i][j] = 255 - (255 * pbi->probXmitted[i][1][j]) /
+                                      (1 + pbi->probXmitted[i][0][j] + pbi->probXmitted[i][1][j]);
 
-            unsigned iVar1 = local_28[0] + local_28[2] + local_28[3] + local_28[4];
-            q[-1] = (unsigned char)((iVar1 * 255) / (iVar6 + 1)) + 1;
-            q[0]  = (unsigned char)(((local_28[0] + local_28[2]) * 255u) / (iVar1 + 1)) + 1;
-
-            unsigned iVar1b = local_28[5] + local_28[6] + local_28[8] + local_28[9];
-            q[1] = (unsigned char)(((local_28[1] + local_28[7]) * 255u) /
-                                   (iVar1b + local_28[1] + local_28[7] + 1)) + 1;
-            q[2] = (unsigned char)((local_28[0] * 255u) / (local_28[2] + local_28[0] + 1)) + 1;
-            q[3] = (unsigned char)((local_28[3] * 255u) / (local_28[4] + local_28[3] + 1)) + 1;
-            q[4] = (unsigned char)((local_28[1] * 255u) / (local_28[1] + local_28[7] + 1)) + 1;
-            q[5] = (unsigned char)(((local_28[6] + local_28[5]) * 255u) / (iVar1b + 1)) + 1;
-            q[6] = (unsigned char)((local_28[5] * 255u) / (local_28[6] + local_28[5] + 1)) + 1;
-            q[7] = (unsigned char)((local_28[8] * 255u) / (local_28[9] + local_28[8] + 1)) + 1;
-
-            pbVar4 += 0x14;
-            local_50 += 0xa;
-            q += 0x5a;
-        } while (--local_40 != 0);
-
-        local_48--;
-        local_4c++;
-        pbVar5++;
-        pcVar3 += 9;
-    } while (-0x14 < local_48);
+            pbi->probMode[i][j][0] = 1 + (255 * (prob[0] + prob[2] + prob[3] + prob[4])) / (1 + total);
+            pbi->probMode[i][j][1] = 1 + (255 * (prob[0] + prob[2])) / (1 + prob[0] + prob[2] + prob[3] + prob[4]);
+            pbi->probMode[i][j][2] = 1 + (255 * (prob[1] + prob[7])) /
+                                     (1 + prob[1] + prob[7] + prob[5] + prob[6] + prob[8] + prob[9]);
+            pbi->probMode[i][j][3] = 1 + (255 * prob[0]) / (1 + prob[0] + prob[2]);
+            pbi->probMode[i][j][4] = 1 + (255 * prob[3]) / (1 + prob[3] + prob[4]);
+            pbi->probMode[i][j][5] = 1 + (255 * prob[1]) / (1 + prob[1] + prob[7]);
+            pbi->probMode[i][j][6] = 1 + (255 * (prob[5] + prob[6])) / (1 + prob[5] + prob[6] + prob[8] + prob[9]);
+            pbi->probMode[i][j][7] = 1 + (255 * prob[5]) / (1 + prob[5] + prob[6]);
+            pbi->probMode[i][j][8] = 1 + (255 * prob[8]) / (1 + prob[8] + prob[9]);
+        }
+    }
 }
 
 // @ 0x00fd4090

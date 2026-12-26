@@ -4498,8 +4498,8 @@ Vector3T_s0048_6910 operator-(const Vector3T_s0048_6910& a, const Vector3T_s0048
 Vector3T_s0048_6910 operator+(const Vector3T_s0048_6910& a, const Vector3T_s0048_6910& b);    // @ 0x41dc10
 Vector3T_s0048_6910 operator*(const Vector3T_s0048_6910& v, const float& s);       // @ 0x41dca0
 bool operator!=(const Vector3T_s0048_6910& a, const Vector3T_s0048_6910& b);       // @ 0x41dd30
-__forceinline float VectorLength(const Vector3T_s0048_6910& v) { return VectorLength((const void*)&v); }                       // @ 0x40ae50
-__forceinline cSPVector3_s0048_6910 normalized_safe(const Vector3T_s0048_6910& v) { return SameFunction<cSPVector3_s0048_6910 (*)(const Vector3T_s0048_6910&)>(static_cast<Vec3NormalizeSafeFn>(&::SP::normalized_safe))(v); }               // @ 0x449c20
+__forceinline float VectorLength(const cSPVector3_s0048_6910& v) { return VectorLength((const void*)&v); }                       // @ 0x40ae50
+__forceinline void NormalizedSafe(cSPVector3_s0048_6910* out, const cSPVector3_s0048_6910& v) { ::SP::normalized_safe(SamePointer<rw::math::fpu::Vector3Template<float, 0> >(out), SamePointer<const rw::math::fpu::Vector3Template<float, 0> >(&v)); }  // @ 0x449c20
 template<class T> struct vector_s0048_6910 {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];   // +0x14
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
@@ -4552,6 +4552,7 @@ class IMessageManager { public: bool HasZeroKey(int);
     virtual int Release();
     char pad0[0x28 - 4];
     cSPEditorModel_s0048_6910* mEditorModel;               // +0x28
+    cSPEditorModel_s0048_6910* GetEditorModel() const { return mEditorModel; }
     char pad1[0x48 - 0x2c];
     cSPVector3_s0048_6910 mPosition;                       // +0x48
     const cSPVector3_s0048_6910& GetPosition() const { return mPosition; }
@@ -7008,42 +7009,54 @@ void RotationRing::UpdateBig(float rA, float rB)
 }
 
 // @ 0x00486910
+// Clamps the joint's target position against skin clearance, ground height, and model bounds.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
 namespace SP {
 bool cSPEditorLimbJoint_s0048_6910::UpdateLength(bool b)
 {
     bool changed = false;
-    if (!mJointBlock->mEditorModel) return changed;
-    float scale = 0.99f;
-    float f0 = ((SP::cSPEditorModel*)mJointBlock->mEditorModel)->GetBounds() * scale;
-    if (mJointBlock->mFlags.test(0x2d))
-        f0 = mJointBlock->mEditorModel->F_7f9410() * scale;
-    float fa = ((SP::cSPEditorModel*)mJointBlock->mEditorModel)->GetMinHeight() * scale;
-    float fb = ((SP::cSPEditorModel*)mJointBlock->mEditorModel)->GetMaxHeight() * scale;
-    float radius = mJointBlock->GetRadius();
-    float margin = 0.05f;
-    cSPVector3_s0048_6910 pos = mTargetPosition;
-    if (!b && mUpperJoint) {
-        IMessageManager* nearest = mJointBlock->mEditorModel->FindNearestFlag7Block(pos);
-        if (nearest) {
-            cSPVector3_s0048_6910 tip = GetSkinTip(nearest);
-            cSPVector3_s0048_6910 dir = pos - tip;
-            cSPVector3_s0048_6910 ndir = normalized_safe(dir);
-            float r = GetExactSkinRadius(nearest);
-            cSPVector3_s0048_6910 p2 = tip + ndir * r;
-            float dist = VectorLength(pos - p2);
-            if (dist < radius + margin) {
-                pos = p2 + ndir * (radius + margin);
-                changed = true;
+    if (mJointBlock->GetEditorModel()) {
+        float boundsScale = 0.99f;
+        cSPEditorModel_s0048_6910* model = mJointBlock->mEditorModel;
+        float maxBounds = ((SP::cSPEditorModel*)model)->GetBounds() * boundsScale;
+        if (mJointBlock->mFlags.Test(0x2d))
+            maxBounds = model->F_7f9410() * boundsScale;
+        float minHeight = ((SP::cSPEditorModel*)model)->GetMinHeight() * boundsScale;
+        float maxHeight = ((SP::cSPEditorModel*)model)->GetMaxHeight() * boundsScale;
+        float jointRadius = mJointBlock->GetRadius();
+        float skinMargin = 0.05f;
+        cSPVector3_s0048_6910 position = mTargetPosition;
+        if (!b && mUpperJoint) {
+            cSPEditorModel_s0048_6910* pEditorModel = mJointBlock->mEditorModel;
+            IMessageManager* closestBlock = pEditorModel->FindNearestFlag7Block(position);
+            if (closestBlock) {
+                cSPVector3_s0048_6910 skinTip = GetSkinTip(closestBlock);
+                cSPVector3_s0048_6910 unitDir;
+                NormalizedSafe(&unitDir, position - skinTip);
+                ScratchSlots<6>();      // SP::normalized_safe declined inline frame
+                float exactRadius = GetExactSkinRadius(closestBlock);
+                cSPVector3_s0048_6910 skinPoint = skinTip + unitDir * exactRadius;
+                float distance = VectorLength(position - skinPoint);
+                ScratchSlots<1>();      // VectorLength declined inline frame
+                if (distance < jointRadius + skinMargin) {
+                    position = skinPoint + unitDir * (jointRadius + skinMargin);
+                    changed = true;
+                }
             }
         }
+        cSPVector3_s0048_6910 groundTop;
+        F_485b90(&groundTop);
+        if (position[2] < groundTop[2]) {
+            position = groundTop;
+            changed = true;
+        }
+        if (!b) {
+            int classifyResult = ClassifyAgainstSymmetryPlane((V3*)&position, maxBounds, minHeight, maxHeight, 0);
+            if (classifyResult != 3)
+                changed = true;
+        }
+        mTargetPosition = position;
     }
-    cSPVector3_s0048_6910 top;
-    F_485b90(&top);
-    if (top.z > pos.z) { pos = top; changed = true; }
-    if (!b) {
-        if (ClassifyAgainstSymmetryPlane((V3 *)&pos, f0, fa, fb, 0) != 3) changed = true;
-    }
-    mTargetPosition = pos;
     return changed;
 }
 }  // namespace SP

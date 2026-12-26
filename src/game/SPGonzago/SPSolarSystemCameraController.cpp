@@ -2708,20 +2708,14 @@ void UFO::b670(float param)
     float farDist = radius + gPlanetApproachFarOffset;
     float nearDist = gPlanetApproachNearOffset + radius;
 
-    float x = *(float*)((char*)inv + 0x718);
-    float y = *(float*)((char*)inv + 0x71c);
-    float z = *(float*)((char*)inv + 0x720);
-    float dist = sqrtf(x * x + y * y + z * z);
+    const Vector3& pos = *(const Vector3*)((char*)inv + 0x718);
+    float dist = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
     float minDist = SP::FUN_00c375d0((float*)E_s0101_aea0(s)->FUN_0107b70_getUFO()) + camDist;
 
-    float ratio = (dist - minDist) / (nearDist - minDist);
-    float clamped = ratio;
-    if (clamped < 0.0f) clamped = 0.0f;
-    if (clamped > 1.0f) clamped = 1.0f;
+    float clamped = SseClamp((dist - minDist) / (nearDist - minDist), 0.0f, 1.0f);
     float rampT = (DAT_016dd414 - DAT_016dd418) * clamped + DAT_016dd418;
 
-    float alt = *(float*)(s + 0x8c);
-    if (alt == 0.0f) alt = E_s0101_aea0(s)->FUN_01017d30();
+    float alt = (*(float*)(s + 0x8c) != 0.0f) ? *(float*)(s + 0x8c) : E_s0101_aea0(s)->FUN_01017d30();
     float height = ((::cSpaceShip_s00c3_7120*)E_s0101_aea0(inv))->GetReach();
     float absAlt = fabs(alt);
 
@@ -2739,34 +2733,33 @@ void UFO::b670(float param)
 
     char canRamp = FUN_01044920();
     if (*(char*)(s + 0x13d) == 0) {
-        if (!canRamp || nearDist > dist) {
+        if (!canRamp || farDist > dist) {
             *(char*)(s + 0x13e) = 0;
-        } else if (dist == nearDist) {
+        } else if (dist == farDist) {
             if (!*(char*)(s + 0x13e)) {
                 *(char*)(s + 0x13e) = 1;
                 b0f0();
-                ((::UFO*)E_s0101_aea0(inv))->func3daa0(nearDist);
+                ((::UFO*)E_s0101_aea0(inv))->func3daa0(farDist);
                 return;
             }
         } else {
             *(char*)(s + 0x13d) = 1;
             *(char*)(s + 0x13e) = 0;
-            *(u8*)(s + 0x194) = 1;
-            ((::UFO*)E_s0101_aea0(inv))->func3daa0(height * 2.0f);
+            *(bool*)(s + 0x194) = true;
+            ((::UFO*)E_s0101_aea0(inv))->func3daa0(nearDist * 2.0f);
             return;
         }
         if (absAlt > kCameraEpsilon) {
-            param = (height - dist) * DAT_015b6da8 + dist - alt * clamped * param;
-            float* pMax = &param;
-            if (minDist > param) pMax = &minDist;
-            ((::UFO*)E_s0101_aea0(inv))->func3daa0(*pMax);
+            param = (height - dist) * DAT_015b6da8 + dist - alt * rampT * param;
+            const float& target = (param < minDist) ? minDist : param;
+            ((::UFO*)E_s0101_aea0(inv))->func3daa0(target);
         }
-        if (*(float*)(s + 0x60) > 0.0f || *(float*)(s + 0x8c) > 0.0f) *(u8*)(s + 0x194) = 0;
-        else if (*(float*)(s + 0x60) < 0.0f || *(float*)(s + 0x8c) < 0.0f) *(u8*)(s + 0x194) = 1;
+        if (*(float*)(s + 0x60) > 0.0f || *(float*)(s + 0x8c) > 0.0f) *(bool*)(s + 0x194) = false;
+        else if (*(float*)(s + 0x60) < 0.0f || *(float*)(s + 0x8c) < 0.0f) *(bool*)(s + 0x194) = true;
     }
-    if (canRamp) param = FUN_00b0f060(gPlanetApproachRampStartAltitude, gPlanetApproachRampEndAltitude, dist - radius);
-    else param = 0.0f;
-    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)E_s0101_aea0(FUN_00ffbe50()))->FUN_00ffe3d0(param, *(u8*)(s + 0x194));
+    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)FUN_00ffbe50())->FUN_00ffe3d0(
+        canRamp ? FUN_00b0f060(gPlanetApproachRampStartAltitude, gPlanetApproachRampEndAltitude, dist - radius) : 0.0f,
+        *(bool*)(s + 0x194));
 }
 
 // @ 0x0101b9e0

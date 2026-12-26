@@ -1,3 +1,0 @@
-# 0x00604d40: c2's choices that make cl 15.00 build retail's bytes from SPUISettings.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-ftail ?DoMessage@cSPUISettings@SP@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z L18 off

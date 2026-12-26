@@ -119,3 +119,5 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Pass2@Effects0B90@@QAEXIPAPAURegion@@H@Z  006efc70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7270@Host3@@QAEXPAXH@Z  006e7270  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?UpdateCameraView@CEM7@@QAEXABUcTransform@Swarm@EA@@I@Z  006eb6e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m8f90@S5@@QAEXMMME@Z  006e8f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?RenderTextureParticles@Effects0B90@@QAEXIPAURegion@@H@Z  006efe90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

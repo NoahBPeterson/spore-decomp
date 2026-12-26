@@ -55,3 +55,4 @@
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?FUN_00eb0460@cPlayerCityMusic_s00eb_0ea0@@QAEXXZ  00eb0460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?HandleMessage@cPlayerCityMusic_s00eb_0ea0@@QAE_NHPAVcEapdMessage@@@Z  00eb12a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?AddUndoState@cPlayerCityMusic_s00eb_0ea0@@QAEXXZ  00eb1170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?RemoveNote@cPlayerCityMusic@Audio@SP@@QAEXI@Z  00eae610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

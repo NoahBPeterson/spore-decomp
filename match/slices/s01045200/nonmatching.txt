@@ -1,3 +1,2 @@
 01045200 324 BuildVisual: aux call signatures/layout reconstructed from disasm; 392 vs 365 bytes
-01045910 301 CreatePlanetRecordVisual: effect arg setup differs; 165 vs 324 bytes
-01045c80 717 FilterHelperTravelTrail: trail filter loop partially reconstructed; 488 vs 771 bytes
+01045c80 48 FilterHelperTravelTrail: complete source: same size (771 bytes) and same instructions; esi and edi are swapped throughout

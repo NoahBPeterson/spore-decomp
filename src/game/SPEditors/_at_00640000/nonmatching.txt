@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00642230  584  schedule: FUN_00642230 (card data setup from a resource): complete. Fixed: the info-manager lookup passes the vector element to the lookup member (it was passed to the getter), ReserveVec belongs to the fixed vector, the color compare returns bool, the copy uses memcpy, the gColor globals are named by address. Register allocation and block order still differ.
 006435e0  282 Hub::Remove(Key3): complete; this kept in ebp + shorter spill sequence in original
 00644040  576 Hub::Update(vector<Key3>*): complete; large EASTL list/vector inline code, scheduling and register choice differ
 006442e0  421 Hub::Want(Key3*): complete; same list/vector erase inlines, regalloc differs

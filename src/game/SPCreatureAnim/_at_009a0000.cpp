@@ -693,17 +693,17 @@ int GenerateVariantsEntry(Gen* g, void* p) { return GenerateVariantsS(g, p); }
 
 // @ 0x009a1c60  build the per-key variant lists
 bool __stdcall FUN_009a1c60(Gen* g, void* p2) {
-  uint buf[0x100];
-  uint i = 0;
-  VariantEntry* ent = g->mEntries;
-  do {
+  uint buf[0xff];
+  uint setIdx = 0;
+  for (uint i = 0; i < 64; ++i) {
     if (g->mKeys[i].key != -1) {
-      ent->mType = i;
-      ent->mFlag = 0;
-      ent->mFlag2 = g->mKeys[i].val;
-      uint n = FUN_009b2340(buf, 0xff, g->mpCtx,
-                            (char*)g->mpAnim->mpRecords[g->mKeys[i].key] + 0x8c, p2, 1);
-      IntVecI* v = (IntVecI*)&ent->mpBegin;
+      VariantEntry& ent = g->mEntries[setIdx];
+      ent.mType = i;
+      ent.mFlag = 0;
+      ent.mFlag2 = g->mKeys[i].val;
+      AnimRec2* rec = g->mpAnim->mpRecords[g->mKeys[i].key];
+      uint n = FUN_009b2340(buf, 0xff, g->mpCtx, rec->mCtx, p2, 1);
+      IntVecI* v = (IntVecI*)&ent.mpBegin;
       uint cur = (uint)(v->mpEnd - v->mpBegin);
       if (n > cur) {
         int z = 0;
@@ -714,16 +714,15 @@ bool __stdcall FUN_009a1c60(Gen* g, void* p2) {
         memcpy(first, last, (char*)v->mpEnd - (char*)last);
         v->mpEnd = v->mpEnd - (last - first);
       }
-      if (n == 0) {
-        g->mNumEntries = g->mNumEntries - 1;
-        if (ent->mFlag2 != 0) return false;
-      } else {
+      if (n != 0) {
         memcpy(v->mpBegin, buf, n * 4);
-        ++ent;
+        ++setIdx;
+      } else {
+        --g->mNumEntries;
+        if (ent.mFlag2 != 0) return false;
       }
     }
-    ++i;
-  } while (i < 0x40);
+  }
   return true;
 }
 

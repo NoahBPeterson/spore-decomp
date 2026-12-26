@@ -899,11 +899,9 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
   if (rend != 0 && cell->mState->mRenderIndex < 0) {
     if (rend->CreateSet(cell->mState, info, &cell->mState->mRenderIndex)) {
       mRenderer->SetVisible(cell->mState->mRenderIndex, 1);
-      mRenderer->SetBounds(
-          cell->mState->mRenderIndex,
-          &EA::Swarm::cBoundingBox(kFloatZero, kFloatZero, kFloatZero,
-                                   DAT_01485720, DAT_01485720, DAT_01485720),
-          0.0f);
+      ISurfaceRenderer* renderer = mRenderer;
+      EA::Swarm::cBoundingBox bounds(kFloatZero, kFloatZero, kFloatZero, DAT_01485720, DAT_01485720, DAT_01485720);
+      renderer->SetBounds(cell->mState->mRenderIndex, &bounds, 0.0f);
       mRenderer->GetVertexLayout(0, &cell->mState->mLayout);
     }
   }

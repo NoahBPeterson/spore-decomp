@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0091d830 130 GetAddressInfo: SymGetLineFromAddr64/SymGetSymFromAddr64 local struct layout differs flags: /O2 /MD /Gy /EHsc /TP /GS-
 009177b0 1122 reg-clobber: equiv FAIL xmm4 (untouched by original); full-gradient lerp, SSE mix; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00917ac0 990 reg-clobber: equiv FAIL xmm4 (untouched by original); full-gradient lerp, SSE mix; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00917d70 0 other: moved from match/slices/s009177b0/s009177b0.cpp

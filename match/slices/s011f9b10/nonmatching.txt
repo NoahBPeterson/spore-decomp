@@ -12,16 +12,11 @@
                LTCG-inlined/scheduled).  Equiv FAIL only on ecx: our build clobbers ecx, the
                original leaves it untouched (LTCG caller may keep a live value there).  Memory
                effects, the free/realloc/static paths and the returned void are identical.
-011f9e50   73  BuildStateGetResourceDescriptor: complete; equiv PASS (100%).  The 0x1250
-               base size, the shader-data array size/alignment arithmetic and the four
-               descriptors are exact; only the constant materialisation differs.
 011f9eb0  n/a  BuildStateInitialize: complete (ours 299 B vs 210 B; LTCG inlining of the
                zero-fill/descriptor stores).  Equiv PASS (348 valid inputs, 100% coverage).
                rarely produces a hash chain that walks), no behavioural mismatch.
                are reachable with generated inputs), no behavioural mismatch.
                behavioural mismatch reported.
-011fa2d0  n/a  MeshCompiledStateLinkCreate: complete (ours 28 B vs 59 B; the original inlines
-               the 0x40-byte zero fill).  Equiv PASS (100% coverage, return value identical).
 011fa6d0 n/a regalloc: ActiveStateSetTransformConstantC: complete, 417 vs 485 bytes: the row-by-matrix product written with SSE intrinsics on the 16-byte aligned Matrix44. The branch order agrees; from the second row on retail reloads the row of the live transform before each shuffle, ours loads it once.. W7: writing each row straight into m (`TransformRowTo(m.yAxis, a.yAxis, B10)`, partial sums assigned to the out ref) gives retail's reload of the row before every shuffle and 488 vs 485, but leaves a store of each partial sum to the frame (retail keeps sums in registers and stores the four rows at the end, frame 0xb0); a Matrix44 temp copied to m falls back to 417; splat helpers taking __m128 by value change nothing, a by-value Vector4 parameter is C2719
 #
 # ---- tools/difftest/equiv.py verdicts (flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE) ----

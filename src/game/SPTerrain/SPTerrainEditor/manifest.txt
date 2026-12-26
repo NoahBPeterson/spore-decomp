@@ -53,3 +53,4 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ApplyGlobalBrush@cTerrainBrushEffect_s00f4_baa0@@QAEXMPBUcRibbonFalloffParams@SP@@@Z  00f4bcb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?DrawLayer@cTerrainEditor_s00f6_9a30@@UAEXHHHI@Z  00f6b9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ApplyGlobalBrush@cTerrainEditor_s00f4_baa0@@QAEXPAUcBrushTextureInfo@SP@@PAUcBrushHeightInfo@3@HM@Z  00f6df40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?Init@cTerrainEditor_s00f6_9a30@@QAEXXZ  00f69a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

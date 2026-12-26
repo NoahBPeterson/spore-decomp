@@ -55,6 +55,9 @@ extern "C" char g_145ef78[];
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/SlotMessage.h"
+#include "SP/cIModelManager.h"
+#include "SP/cIModelWorld.h"
+#include "EA/Trace/LogReporterVector.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/cBaseCOMFactory.h"
@@ -515,8 +518,6 @@ extern void* vtbl_PaintSystemA[];   // 0x0145ef10
 extern void* vtbl_PaintSystemB[];   // 0x0145eec0
 extern void* vtbl_PaintSystemC[];   // 0x0145eeb8
 extern void* vtbl_PaintSystem[];   // 0x013eb394
-extern void* vtbl_UIMessageBase[];   // 0x013eb90c
-extern void* vtbl_UIMessage[];   // 0x013eb844
 struct IRefCount {
     virtual int AddRef();
     virtual int Release();
@@ -717,13 +718,6 @@ typedef EA::AutoRefCount<EA::COM::IUnknown32> tUnknownRef;
 typedef eastl::vector<EA::AutoRefCount<SP::cGameData>, eastl::sp_vector_allocator> tNounRefVector;
 // thiscall(pVector) with two stack arguments: vector<AutoRefCount<cGameData>>::DoInsertValue(pos, value); the unused edx is the fastcall's second register
 extern void __fastcall DoInsertValue_00aea5d0(tNounRefVector* pVector, int unusedEdx, EA::AutoRefCount<SP::cGameData>* pPos, const EA::AutoRefCount<SP::cGameData>* pValue);   // 0x00aea5d0
-// vector::erase(first, last) of the vector above, as NounVec::erase compiles it
-static void EraseNouns(tNounRefVector* pVector, EA::AutoRefCount<SP::cGameData>* first, EA::AutoRefCount<SP::cGameData>* last)
-{
-    EA::AutoRefCount<SP::cGameData>* pos = (EA::AutoRefCount<SP::cGameData>*)CopyImpl::do_copy((const tUnknownRef*)last, (const tUnknownRef*)pVector->mpEnd, (tUnknownRef*)first);
-    for (EA::AutoRefCount<SP::cGameData>* q = pos; q < pVector->mpEnd; q++) if (q->mpObject) q->mpObject->Release();
-    pVector->mpEnd -= (last - first);
-}
 void NounVec::erase(cNoun** first, cNoun** last)
 {
     cNoun** pos = (cNoun**)CopyImpl::do_copy((const tUnknownRef*)last, (const tUnknownRef*)end, (tUnknownRef*)first);
@@ -886,17 +880,6 @@ struct PS_Gonzago {
 template <class T> static inline T* At(void* base, int off) { return (T*)((char*)base + off); }
 template <class T> static inline T& Fld(void* base, int off) { return *(T*)((char*)base + off); }
 struct SysGui { void __thiscall SetSerializer(); };   // 0x00c2e4e0
-struct ModelMgr {
-virtual void m0();
-virtual void m1();
-virtual void m2();
-virtual void m3();
-virtual void m4();
-virtual void m5();
-virtual void m6();
-    virtual IRefCount* Lookup(unsigned id);   // 7 (+0x1c)
-};
-extern ModelMgr* __cdecl GetModelManager();   // 0x0067dd80
 struct IPending {                       // result of Cast(0x1186577)
 virtual void s0();
 virtual void s1();
@@ -938,16 +921,43 @@ virtual void s35();
 virtual void s37();
 virtual void s38();
 virtual void s39();
-    virtual bool BindCtx(IRefCount* ctx); // 40 (+0xa0)
+    virtual bool BindCtx(SP::cIModelWorld* ctx); // 40 (+0xa0)
 virtual void s41();
 virtual void s42();
     virtual struct PInfo* GetInfo();    // 43 (+0xac)
     char pad04[0x4c];
     unsigned flags;                     // +0x50
 };
-struct PInfo { int pad; unsigned f4; char pad8[0x68]; char data[1]; };  // data at +0x70
+struct PInfo {
+    int pad;
+    unsigned f4;
+    char pad8[0x68];
+    char data[1];
+    bool IsLoaded() const { return (f4 >> 14) & 1; }
+    bool IsPlaceholder() const { return (f4 >> 18) & 1; }
+};  // data at +0x70
 struct PNode { PNode* next; PNode* prev; IRefCount* value; };
-struct UIMessage : SlotMessage {
+struct UIMessageData {
+    int mnRefCount;      // +0x04
+    uint32_t mSlot0[2];  // +0x08
+    uint32_t mSlot1[2];  // +0x10
+    uint32_t mRest[6];   // +0x18..+0x2f
+    uint32_t mId;        // +0x30
+    uint32_t mPad34;     // +0x34
+    UIMessageData() : mId(0) {}
+};
+struct UIMessageBase : UIMessageData {
+    virtual void v0();
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+    UIMessageBase() { _InterlockedExchange((volatile long*)&mnRefCount, 0); }
+};
+struct UIMessage : UIMessageBase {
+    uint32_t mRCFlags;   // +0x38
+    uint32_t mPad3c;     // +0x3c
+    UIMessage() : mRCFlags(0) {}
+    virtual void AddRef();
+    virtual void Release();
 };
 struct cGNM2 {
     char pad[0x80];
@@ -3502,79 +3512,69 @@ void SP::cGameNounManager::RemoveHerd(SP::cHerd* herd)
 }
 
 // a node of the pending list at mPendingDataNode: eastl::list<AutoRefCount<cGameData>>
-struct PendingNode : eastl::ListNodeBase { IRefCount* value; };
+struct PendingNode : eastl::ListNodeBase { EA::AutoRefCount<SP::cGameData> value; };
 
 // @ 0x00b22960
 void SP::cGameNounManager::OnIdle()
 {
     g_167c988.SetSerializer();
-    IRefCount* ctx = GetModelManager()->Lookup(0xeb9968);
-    if (ctx) ctx->AddRef();
+    SP::cIModelManager* pModelMgr = SP::ModelManager();
+    EA::AutoRefCount<SP::cIModelWorld> pModelWorld(pModelMgr->GetModelWorld(0xeb9968));
     PendingNode* node = static_cast<PendingNode*>(mPendingDataNode.mpNext);
     while (node != &mPendingDataNode) {
-        IRefCount* obj = node->value;
+        SP::cGameData* obj = node->value;
         bool keep = false;
         IPending* d = 0;
-        if (obj) d = (IPending*)obj->Cast(0x1186577);
-        PInfo* info = 0;
-        bool erase = false;
-        if (!d) {
-            erase = true;
-        } else {
-            info = d->GetInfo();
+        if (obj) d = static_cast<IPending*>(obj->AsInterface(static_cast<EA::COM::InterfaceId>(0x1186577)));
+        if (d) {
+            PInfo* info = d->GetInfo();
             if (!info) {
-                if (!d->HasCtx() || !d->BindCtx(ctx) || !(info = d->GetInfo())) erase = true;
+                if (d->HasCtx() && d->BindCtx(pModelWorld))
+                    info = d->GetInfo();
             }
-        }
-        if (!erase) {
-            unsigned fl = d->flags;
-            if (!(fl & 0x20)) {
-                if (info->f4 >> 14 & 1) {
-                    d->flags = fl & ~0x10u;
-                    d->Apply(info->data, d->f13());
-                    keep = false;
-                } else {
-                    d->flags = fl | 0x10;
-                    keep = true;
+            if (info) {
+                unsigned fl = d->flags;
+                if (!(fl & 0x20)) {
+                    if (info->IsLoaded()) {
+                        d->flags = fl & ~0x10u;
+                        d->Apply(info->data, d->f13());
+                        keep = false;
+                    } else {
+                        d->flags = fl | 0x10;
+                        keep = true;
+                    }
+                }
+                if (info && (d->flags & 0x8000)) {
+                    if (info->IsLoaded() && !info->IsPlaceholder()) {
+                        d->Apply(info->data, d->f13());
+                        keep = false;
+                    } else {
+                        keep = true;
+                    }
                 }
             }
-            if (info && (d->flags & 0x8000)) {
-                if ((info->f4 >> 14 & 1) && !(info->f4 >> 18 & 1)) {
-                    d->Apply(info->data, d->f13());
-                    erase = true;
-                } else {
-                    node = static_cast<PendingNode*>(node->mpNext);
-                    continue;
-                }
-            } else if (keep) {
-                node = static_cast<PendingNode*>(node->mpNext);
-                continue;
-            } else {
-                erase = true;
-            }
         }
-        // erase the node and broadcast a removal message
-        PendingNode* next = static_cast<PendingNode*>(node->mpNext);
-        PendingNode* dead = static_cast<PendingNode*>(next->mpPrev);
-        dead->mpPrev->mpNext = dead->mpNext;
-        dead->mpNext->mpPrev = dead->mpPrev;
-        if (dead->value) dead->value->Release();
-        operator delete[](dead);
-        UIMessage msg;
-        msg.body[0x0a] = 0;
-        msg.refCount = 0;
-        msg.vptr = vtbl_UIMessageBase;
-        msg.vptr = vtbl_UIMessage;
-        msg.body[0x0c] = 0;
-        msg.body[0] = 3;
-        msg.body[2] = (uint32_t)obj;
-        SP::MessageServer()->MessageSend(0x1a0219e, &msg, 0);
-        msg.Destruct();
-        node = next;
+        if (!keep) {
+            PendingNode* next = static_cast<PendingNode*>(node->mpNext);
+            PendingNode* dead = static_cast<PendingNode*>(next->mpPrev);
+            dead->mpPrev->mpNext = dead->mpNext;
+            dead->mpNext->mpPrev = dead->mpPrev;
+            dead->value.~AutoRefCount();
+            operator delete[](dead);
+            node = next;
+            UIMessage msg;
+            msg.mSlot0[0] = 3;
+            msg.mSlot1[0] = reinterpret_cast<uint32_t>(obj);
+            SP::MessageServer()->MessageSend(0x1a0219e, &msg, 0);
+            reinterpret_cast<SlotMessage*>(&msg)->Destruct();
+        } else {
+            node = static_cast<PendingNode*>(node->mpNext);
+        }
     }
     ClearDeletedGameDataVectorMap();
-    EraseNouns(&mTempNouns, mTempNouns.mpBegin, mTempNouns.mpEnd);
-    if (ctx) ctx->Release();
+    typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> tTempNounEraseVec;
+    tTempNounEraseVec& tempNouns = reinterpret_cast<tTempNounEraseVec&>(mTempNouns);
+    tempNouns.erase(tempNouns.begin(), tempNouns.end());
 }
 
 // @ 0x00b22bc0

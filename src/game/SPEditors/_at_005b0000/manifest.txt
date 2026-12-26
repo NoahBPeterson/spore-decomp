@@ -19,3 +19,4 @@
 ../src/game/SPEditors/_at_005b0000.cpp  ?ConvertKeyProperty@@YA_NPAVPropertyList_s005beaf0@App@@I@Z  005bf7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005b0000.cpp  ?SetKeyProperty@@YAXPAVPropertyList_s005beaf0@App@@I@Z  005bf860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005b0000.cpp  ?DoOnMouseDown@cSPEditorManipulation56@SP@@QAE_NHMMH@Z  005b94b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005b0000.cpp  ?Update@cSPEditorManipulation56@SP@@QAEXM@Z  005b9660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

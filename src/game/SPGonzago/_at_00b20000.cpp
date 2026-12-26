@@ -1092,6 +1092,7 @@ __declspec(noinline) inline WString __cdecl operator+(const WString& a, const wc
 namespace EA { namespace IO { namespace File { bool Exists(const wchar_t* path); } } }   // 0x00931fa0
 namespace EA { namespace IO { namespace File { bool Remove(const wchar_t* path); } } }   // 0x00931fd0
 namespace n00bb4f30 { namespace port_00bb5640 { struct Item; struct StarManager { void UnlinkStar(Item const*); }; } }  // SPGonzago/_at_00bb0000.cpp
+namespace File { bool Create(const wchar_t* path, bool truncate); }   // 0x00931f20 (UTFSpore_Win32/_at_00930000.cpp)
 
 namespace s00b27ee0 {
 
@@ -1200,22 +1201,54 @@ uint8_t GameModeSave::FUN_00b282e0() {
     return ok;
 }
 
+// Wide string derived from WString (EASTL string16 shape) with copy ctor (0x0056e2d0) and substr (0x00453d20)
+// bodies visible so cl keeps the source string's mpBegin in a register across calls.
+struct SavePathStr : ::WString {
+    SavePathStr() {}
+    __declspec(noinline) SavePathStr(const SavePathStr& x) {
+        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    SavePathStr substr(uint32_t pos, uint32_t n) const {
+        uint32_t len = size() - pos;
+        uint32_t cnt = n < len ? n : len;
+        SavePathStr r;
+        r.mpBegin = 0; r.mpEnd = 0; r.mpCapacity = 0;
+        r.RangeInitialize(mpBegin + pos, mpBegin + pos + cnt);
+        return r;
+    }
+    const wchar_t* c_str() const { return mpBegin; }
+};
+
+static inline SavePathStr TrimTrailingSep(const SavePathStr& path) {
+    uint32_t n = path.size();
+    uint32_t m = n - 1;
+    if (m < n)
+        return path.substr(0, m);
+    return path;
+}
+
+static inline SavePathStr* JoinPath(SavePathStr* out, const SavePathStr* base, const wchar_t* suffix) {
+    return reinterpret_cast<SavePathStr*>(PathJoin(reinterpret_cast<WStr*>(out), reinterpret_cast<const WStr*>(base), suffix));
+}
+
+static inline void GetSavePath(GameModeSave* self, SavePathStr* out) {
+    self->GetPath(reinterpret_cast<WStr*>(out));
+}
+
 // @ 0x00b28750
 uint8_t GameModeSave::FUN_00b28750() {
-    WStr path;
-    GetPath(&path);
-    WStr dir;
+    SavePathStr path;
+    GetSavePath(this, &path);
+    SavePathStr dir;
     {
-        WStr base;
-        TrimTrailingSep(base, path);
-        PathJoin(&dir, &base, L".old\\");
+        SavePathStr base = TrimTrailingSep(path);
+        JoinPath(&dir, &base, L".old\\");
     }
-    uint8_t r;
     {
-        WStr base;
-        r = EA_IO_File_Touch(PathJoin(&base, &dir, L"complete")->mpBegin, 1);
+        SavePathStr base;
+        return ::File::Create(JoinPath(&base, &dir, L"complete")->c_str(), true);
     }
-    return r;
 }
 
 // @ 0x00b28850

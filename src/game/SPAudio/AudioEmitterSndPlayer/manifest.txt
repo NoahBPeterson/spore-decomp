@@ -31,3 +31,4 @@
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?GetProperty@EmitterSndPlayer@Audio@EA@@QAE_NIPAM@Z  00a11a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?CreateVoice@EmitterSndPlayer@Audio@EA@@UAE_NXZ  00a13300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?Start@EmitterSndPlayer@Audio@EA@@QAE_NN@Z  00a114a0  /O2 /MD /Gy /TP /EHsc /arch:SSE /GS- /Isrc/game/include
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ??0EmitterSndPlayer@Audio@EA@@QAE@XZ  00a12d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

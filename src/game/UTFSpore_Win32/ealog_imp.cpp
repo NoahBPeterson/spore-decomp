@@ -1547,8 +1547,9 @@ char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord con
             struct tm* tmv = _gmtime64(&secs);
             char buf[32];
             if (mnFlags & kFlagIncludeMs) {
-                size_t n = strftime(buf, 32, "%H:%M:%S", tmv);
-                sprintf(buf + n, ":%03I64d ", ms);
+                size_t n = strftime(buf, sizeof(buf), "%H:%M:%S", tmv);
+                char* fraction = buf + n;
+                sprintf(fraction, ":%03d ", ms);  // retail's format prints the low half of the 64-bit value
             } else {
                 strftime(buf, 32, "%H:%M:%S ", tmv);
             }

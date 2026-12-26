@@ -5116,7 +5116,8 @@ bool CreateModelInstanceJob::CreateJob(void* out)
     if (!mLoaded) return false;
     ModelResourcePtr res(new ("Graphics", 0, 0, 0, 0) ModelResource());
     if (mKey.mType == 0xe6bce5) {
-        res.p->Attach(mLoaded);
+        void* const loaded = mLoaded;
+        res.p->Attach(loaded);
     } else if (mKey.mType == 0x2f4e681b) {
         void* obj = mLoaded;
         if (!(m18 & 1) && HasAnimatedMeshExport((SP::cArenaResource*)obj)) {

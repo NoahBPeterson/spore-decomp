@@ -9,3 +9,4 @@
 ../src/game/UTFSpore_Win32/RenderingContext.cpp  ?ScrollRect@RenderingContext_s008e_dc30@Layout@XHTML@EA@@QAEXUFloatBox_008eeb30@@@Z  008eeb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/RenderingContext.cpp  ?DrawQuadSet2@RenderingContext@Layout@XHTML@EA@@QAEXPBMPAX010101@Z  008eebb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/RenderingContext.cpp  ?SetContextRectRelative@RenderingContext@Layout@XHTML@EA@@QAEXUFloatRectArg@234@@Z  008eedb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/RenderingContext.cpp  ?Place@RenderingContext_s008e_dc30@Layout@XHTML@EA@@QAEXPAXH@Z  008ee990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

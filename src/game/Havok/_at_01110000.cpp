@@ -1446,20 +1446,34 @@ struct MoppBuilder
 // ---- items of slice s0111d560 end
 
 // ---- items of slice s0111ffc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct MoppCompiler_s0111_ffc0;
+struct MoppChainNode;
+struct MoppAllocatorInterface {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void allocateNodes(MoppChainNode* root, MoppCompiler_s0111_ffc0* compiler, int count); // slot 4 (+0x10)
+};
 struct MoppInterface {
-    virtual int  getNumSomething();                      // slot 2 (+8)
-    virtual void* getData();                             // slot 3 (+0xc)
-    virtual void addShape(const void* shape, int first, int last, int* outA, int* outB);   // slot 4 (+0x10)
-    virtual void addShapeRange(const void* shape, int first, int last, int* outA, int* outB); // slot 5 (+0x14)
+    virtual void v0();
+    virtual void v1();
+    virtual int  getNumSomething();                                                                  // slot 2 (+8)
+    virtual void* getData();                                                                         // slot 3 (+0xc)
+    virtual void addShape(const void* shape, int first, int count, float* outLo, float* outHi);      // slot 4 (+0x10)
+    virtual void addShapeRange(const void* shape, int first, int count, float* outLo, float* outHi); // slot 5 (+0x14)
 };
 struct MoppChainNode {
+    struct AxisRange { float m_lo; float m_hi; };
+    struct Bounds { AxisRange m_axis[3]; };
     MoppChainNode* m_parent;      // +0
-    // +4 (byte) flag written as 0
-    uint8_t  m_pad4[8];           // +4 .. +0xc
-    uint32_t m_copies[6];         // +0xc .. +0x24   (six dwords copied from the parent)
-    uint32_t m_pad24[0x94];       // +0x24 .. +0xb8
-    uint32_t m_iB8;               // +0xb8 (compared against a result field)
+    uint8_t  m_isLeaf;            // +4
+    uint8_t  m_pad5[7];           // +5 .. +0xc
+    Bounds   m_bounds;            // +0xc .. +0x24   (six floats copied from the parent)
+    uint8_t  m_pad24[0x94];       // +0x24 .. +0xb8
+    void*    m_iB8;               // +0xb8 (best splitting plane)
     float    m_fbc;               // +0xbc (1.0e10)
+    float    m_fc0;               // +0xc0
     float    m_fc4;               // +0xc4 (1.0e6)
     uint8_t  m_padc8[0x24];       // +0xc8 .. +0xec
     MoppChainNode* m_first;       // +0xec
@@ -1468,33 +1482,43 @@ struct MoppChainNode {
     __forceinline void reset();
 };
 struct MoppCompiler_s0111_ffc0 {
-    uint8_t           m_pad0[8];      // +0
-    void*             m_source;       // +8
-    void*             m_scratch;      // +0xc
-    MoppChainNode*    m_freeA;        // +0x10
-    int32_t           m_freeACount;   // +0x14
-    MoppChainNode*    m_freeB;        // +0x18  (a smaller 0xbc-byte node)
-    int32_t           m_freeBCount;   // +0x1c
-    int32_t           m_i20;          // +0x20
-    MoppInterface*    m_ifaceA;       // +0x24
-    MoppInterface*    m_ifaceB;       // +0x28
-    MoppChainNode*    m_root;         // +0x2c
-    int32_t           m_numEntries;   // +0x30
-    uint8_t*          m_entries;      // +0x34  (stride 0x20)
-    int32_t           m_log2Children; // +0x38
+    struct PrimList { int32_t m_first; int32_t m_count; int32_t m_extra; };
+    struct AxisEntry { float m_plane[4]; float m_penalty; int32_t m_index; int32_t m_pad18[2]; };
+    struct Less {};
+
+    uint8_t                 m_pad0[8];      // +0
+    void*                   m_source;       // +8
+    void*                   m_scratch;      // +0xc
+    MoppChainNode*          m_freeA;        // +0x10
+    int32_t                 m_freeACount;   // +0x14
+    MoppChainNode*          m_freeB;        // +0x18  (a smaller 0xbc-byte node)
+    int32_t                 m_freeBCount;   // +0x1c
+    int32_t                 m_i20;          // +0x20
+    MoppAllocatorInterface* m_ifaceA;       // +0x24
+    MoppInterface*          m_ifaceB;       // +0x28
+    MoppChainNode*          m_root;         // +0x2c
+    int32_t                 m_numEntries;   // +0x30
+    AxisEntry*              m_entries;      // +0x34  (stride 0x20)
+    int32_t                 m_log2Children; // +0x38
 
     // 0x0111ffc0: build a node. `side` selects first/last child, `depth` is the recursion level.
     MoppChainNode* buildNode(MoppChainNode* parent, const int* primList, int side, int depth);
     // MoppQuery members, called on the compiler object itself
-    __forceinline MoppChainNode* newNode(MoppChainNode* parent, const int* primList);                              // 0x0111f9e0
-    __forceinline void chooseSplitAxis(MoppChainNode* node, int* outIdx, float* outDist);                          // 0x0111f4c0
-    __forceinline void processBuckets(MoppChainNode* node, void* entry, const int* primList, int* a, int b);       // 0x0111f670
-    __forceinline void collectBounds(const int* primList, MoppChainNode* node);                                    // 0x0111f400
-    __forceinline void mergeBuckets(const int* primList, MoppChainNode* node, int depth, int* outA, int* outB);    // 0x0111fe30
+    __forceinline MoppChainNode* newNode(MoppChainNode* parent, const int* primList);                                      // 0x0111f9e0
+    __forceinline void chooseSplitAxis(MoppChainNode* node, int* outIdx, float* outDist);                                  // 0x0111f4c0
+    __forceinline void processBuckets(MoppChainNode* node, void* entry, const int* primList, float* a, int b);             // 0x0111f670
+    __forceinline void collectBounds(const int* primList, MoppChainNode* node);                                            // 0x0111f400
+    __forceinline void mergeBuckets(const int* primList, MoppChainNode* node, int depth, PrimList* outA, PrimList* outB);  // 0x0111fe30
     // 0x011202d0: compile entry point.
     MoppChainNode* compile(void* arg0, MoppInterface* ifaceB, int arg2, MoppInterface* ifaceA, void* source, uint32_t* arena);
+    static inline void quickSort(int first, int count, Less less);
 };
-__forceinline void hkFun_0111faa0(int first, int a, int b, int c);
+__forceinline void hkFun_0111faa0(int first, int a, int b, MoppCompiler_s0111_ffc0::Less less);
+inline void MoppCompiler_s0111_ffc0::quickSort(int first, int count, Less less)
+{
+    if (count > 1)
+        hkFun_0111faa0(first, 0, count - 1, less);
+}
 // ---- items of slice s0111ffc0 end
 
 static __forceinline int hkPackedSimplex_AddVertexA(hkPackedSimplex* pSimplex, uint16_t* pWordValues, uint16_t v, int& offset)
@@ -5203,11 +5227,11 @@ typedef hkGeomConvexHullBuilder_s0111_ab80::WeightedLine WeightedLine_s0111_ab80
 typedef hkGeomConvexHullBuilder_s0111_ab80::WrappingLine WrappingLine_s0111_ab80;
 typedef char (*NeighbourLess)(const WeightedNeighbour_s0111_ab80&, const WeightedNeighbour_s0111_ab80&);
 extern char sortByY_s0111_ab80(const WeightedNeighbour_s0111_ab80& a, const WeightedNeighbour_s0111_ab80& b);
-extern void FUN_0111ab80_ab80(char* pOut, hkGeomHull_s0111_ab80* hull, const void* unused, char flag,
+extern hkBool_s0111_8f50 FUN_0111ab80_ab80(hkGeomHull_s0111_ab80* hull, const void* unused, hkBool_s0111_8f50 flag,
 	hkArray_s0111_ab80<WrappingLine_s0111_ab80>* wrapping);
 
 // @ 0x0111ab80
-void FUN_0111ab80_ab80(char* pOut, hkGeomHull_s0111_ab80* hull, const void* /*unused*/, char flag,
+hkBool_s0111_8f50 FUN_0111ab80_ab80(hkGeomHull_s0111_ab80* hull, const void* /*unused*/, hkBool_s0111_8f50 flag,
 	hkArray_s0111_ab80<WrappingLine_s0111_ab80>* wrapping)
 {
 	hkGeomEdge_s0111_ab80* edges = hull->m_edges.m_data;
@@ -5231,7 +5255,7 @@ void FUN_0111ab80_ab80(char* pOut, hkGeomHull_s0111_ab80* hull, const void* /*un
 				cur = v;
 				if (flag != 0)
 					cur = &edges[v->m_twin];
-				if (cur->m_marked == 3) { *pOut = 0; return; }
+				if (cur->m_marked == 3) { return hkBool_s0111_8f50(false); }
 				((hkGeomEdge_s0111_ab80*)cur)->m_marked = 3;
 				cur = v;
 			}
@@ -5252,7 +5276,7 @@ void FUN_0111ab80_ab80(char* pOut, hkGeomHull_s0111_ab80* hull, const void* /*un
 						unsigned short s = t->m_marked;
 						cur2 = v;
 						if (s == 0) ((hkGeomEdge_s0111_ab80*)t)->m_marked = 1;
-						else if (s == 1) { *pOut = 0; return; }
+						else if (s == 1) { return hkBool_s0111_8f50(false); }
 						else if (s == 3) ((hkGeomEdge_s0111_ab80*)t)->m_marked = 2;
 					}
 				}
@@ -5349,11 +5373,12 @@ void FUN_0111ab80_ab80(char* pOut, hkGeomHull_s0111_ab80* hull, const void* /*un
 				else
 					local_14 = 1;
 			}
-			*pOut = local_14;
-			return;
+			hkBool_s0111_8f50 ret;
+			ret.m_bool = local_14;
+			return ret;
 		}
 	}
-	*pOut = 1;
+	return hkBool_s0111_8f50(true);
 }
 
 // @ 0x0111aef0
@@ -5388,33 +5413,27 @@ void hkGeomConvexHullBuilder_s0111_ab80::findWeightedNeighbours(const hkGeomConv
 void hkGeomConvexHullBuilder_s0111_ab80::findWrapping(hkGeomHull_s0111_ab80& hullA, hkGeomHull_s0111_ab80& hullB,
 	const hkArray_s0111_ab80<WeightedLine>& lines, hkArray_s0111_ab80<WrappingLine>& wrapping)
 {
-	int i = 0;
-	if (0 < lines.m_size)
+	for (int i = 0; i < lines.m_size; i++)
 	{
-		do
+		wrapping.m_size = 0;
+		const WeightedLine_s0111_ab80* line = &lines.m_data[i];
+		WrappingLine_s0111_ab80& first = wrapping.pushBack();
+		first.m_edgeA = line->m_edgeA;
+		first.m_edgeB = line->m_edgeB;
+		for (const WeightedLine_s0111_ab80* p = line->m_lastLine; p != 0; p = p->m_lastLine)
 		{
-			const WeightedLine_s0111_ab80* line = &lines.m_data[i];
-			wrapping.m_size = 0;
-			WrappingLine_s0111_ab80& first = wrapping.pushBack();
-			first.m_edgeA = line->m_edgeA;
-			first.m_edgeB = line->m_edgeB;
-			for (const WeightedLine_s0111_ab80* p = line->m_lastLine; p != 0; p = p->m_lastLine)
+			if (p->m_edgeA == line->m_edgeA && p->m_edgeB == line->m_edgeB &&
+				p->m_lastVertex == line->m_lastVertex)
 			{
-				if (p->m_edgeA == line->m_edgeA && p->m_edgeB == line->m_edgeB &&
-					p->m_lastVertex == line->m_lastVertex)
-				{
-					char okA, okB;
-					FUN_0111ab80_ab80(&okA, &hullA, hullB.m_edges.m_data, 1, &wrapping);
-					FUN_0111ab80_ab80(&okB, &hullB, hullA.m_edges.m_data, 0, &wrapping);
-					if (okA != 0 && okB != 0)
-						return;
-				}
-				WrappingLine_s0111_ab80& wl = wrapping.pushBack();
-				wl.m_edgeA = p->m_edgeA;
-				wl.m_edgeB = p->m_edgeB;
+				hkBool_s0111_8f50 okA = FUN_0111ab80_ab80(&hullA, hullB.m_edges.begin(), true, &wrapping);
+				hkBool_s0111_8f50 okB = FUN_0111ab80_ab80(&hullB, hullA.m_edges.begin(), false, &wrapping);
+				if (okA && okB)
+					return;
 			}
-			i++;
-		} while (i < lines.m_size);
+			WrappingLine_s0111_ab80& wl = wrapping.pushBack();
+			wl.m_edgeA = p->m_edgeA;
+			wl.m_edgeB = p->m_edgeB;
+		}
 	}
 	wrapping.m_size = 0;
 }
@@ -6932,22 +6951,21 @@ MoppChainNode* MoppCompiler_s0111_ffc0::buildNode(MoppChainNode* parent, const i
     if (primList[1] == 1)
     {
         if (this->m_freeBCount == 0)
-            this->m_ifaceA->addShape((void*)this->m_root, (int)this, 0x800, 0, 0);
-        // X87/ABI: the call target takes (parent, primList).
+            this->m_ifaceA->allocateNodes(this->m_root, this, 0x800);
         return this->newNode(parent, primList);
     }
 
     if (this->m_freeACount == 0)
-        this->m_ifaceA->addShape((void*)this->m_root, (int)this, 0x800, 0, 0);
+        this->m_ifaceA->allocateNodes(this->m_root, this, 0x800);
 
     MoppChainNode* node = this->m_freeA;
     this->m_freeA = node->m_parent;
     this->m_freeACount -= 1;
     node->reset();
 
-    node->m_pad4[0] = 0;
-    node->m_fc4 = 1.0e6f;                       // 0x49742400
-    node->m_fbc = 1.0e10f;                      // 0x501502f9
+    node->m_isLeaf = 0;
+    node->m_fc4 = 1.0e6f;
+    node->m_fbc = 1.0e10f;
     node->m_first = 0;
     node->m_last = 0;
     node->m_primCount = primList[1];
@@ -6963,73 +6981,63 @@ MoppChainNode* MoppCompiler_s0111_ffc0::buildNode(MoppChainNode* parent, const i
             parent->m_first = node;
         else
             parent->m_last = node;
-        node->m_copies[0] = ((uint32_t*)parent)[3];
-        node->m_copies[1] = ((uint32_t*)parent)[4];
-        node->m_copies[2] = ((uint32_t*)parent)[5];
-        node->m_copies[3] = ((uint32_t*)parent)[6];
-        node->m_copies[4] = ((uint32_t*)parent)[7];
-        node->m_copies[5] = ((uint32_t*)parent)[8];
+        node->m_bounds = parent->m_bounds;
     }
 
+    void* lastPlane = 0;
     int childIdx[3];
     float faceDist[3];
-    // X87-PRECISION: 0x0111f4c0 returns three ints and three floats (two by pointer).
     this->chooseSplitAxis(parent, childIdx, faceDist);
 
-    for (int i = 0; i < 3; ++i)
+    int i;
+    for (i = 0; i < 3; ++i)
     {
-        int entry = childIdx[i] * 0x20;
-        float* e = (float*)(this->m_entries + entry);
-        if (node->m_fc4 > faceDist[i] + e[4])
-        {
-            for (int j = i; j < 3; ++j)
-            {
-                int e2 = childIdx[j] * 0x20;
-                this->m_ifaceB->addShapeRange((void*)(this->m_entries + e2), primList[0], primList[1],
-                                              (int*)((char*)node + 0xc + childIdx[j] * 8),
-                                              (int*)((char*)node + 0x10 + childIdx[j] * 8));
-            }
+        int axis = childIdx[i];
+        AxisEntry* entry = &this->m_entries[axis];
+        if (faceDist[i] + entry->m_penalty > node->m_fc4)
             break;
-        }
 
-        int* slot = (int*)((char*)node + 0xc + childIdx[i] * 8);
-        this->m_ifaceB->addShape((void*)(this->m_entries + entry), primList[0], primList[1],
-                                 slot, slot + 1);
+        MoppChainNode::AxisRange* range = &node->m_bounds.m_axis[axis];
+        this->m_ifaceB->addShape(entry, primList[0], primList[1], &range->m_lo, &range->m_hi);
 
-        if (primList[1] > 1)
-            hkFun_0111faa0(primList[0], 0, primList[1] - 1, 0);
+        quickSort(primList[0], primList[1], Less());
 
-        this->processBuckets(node, (void*)(this->m_entries + entry), primList, slot, depth);
+        lastPlane = entry;
+        this->processBuckets(node, entry, primList, &range->m_lo, depth);
+    }
+    for (; i < 3; ++i)
+    {
+        int axis = childIdx[i];
+        MoppChainNode::AxisRange* range = &node->m_bounds.m_axis[axis];
+        this->m_ifaceB->addShapeRange(&this->m_entries[axis], primList[0], primList[1], &range->m_lo, &range->m_hi);
     }
 
-    if (this->m_numEntries > 3)
+    for (int k = 3; k < this->m_numEntries; ++k)
     {
-        int k = 3;
-        int off = 0x60;
-        do
-        {
-            if (node->m_fc4 <= *(float*)(this->m_entries + off + 0x10))
-                break;
-            this->m_ifaceB->addShape((void*)(this->m_entries + off), primList[0], primList[1],
-                                     childIdx, &childIdx[1]);
-            if (primList[1] > 1)
-                hkFun_0111faa0(primList[0], 0, primList[1] - 1, 0);
-            this->processBuckets(node, (void*)(this->m_entries + off), primList, childIdx, depth);
-            ++k;
-            off += 0x20;
-        } while (k < this->m_numEntries);
+        AxisEntry* entry = &this->m_entries[k];
+        if (entry->m_penalty > node->m_fc4)
+            break;
+        float range[2];
+        this->m_ifaceB->addShape(entry, primList[0], primList[1], &range[0], &range[1]);
+        quickSort(primList[0], primList[1], Less());
+        lastPlane = entry;
+        this->processBuckets(node, entry, primList, range, depth);
     }
 
     this->collectBounds(primList, node);
 
-    if ((void*)node->m_iB8 != (void*)this->m_scratch)
-        this->m_ifaceB->addShape((void*)node->m_iB8, primList[0], primList[1], (int*)node, 0);
+    if (lastPlane != node->m_iB8)
+    {
+        float dummyLo, dummyHi;
+        this->m_ifaceB->addShape(node->m_iB8, primList[0], primList[1], &dummyLo, &dummyHi);
+    }
 
-    // X87/ABI: 0x0111fe30 splits the primitive list for this node into two child lists.
-    this->mergeBuckets(primList, node, depth, &childIdx[0], &childIdx[1]);
+    PrimList childB;
+    PrimList childA;
+    this->mergeBuckets(primList, node, depth, &childA, &childB);
 
-    node->m_last = this->buildNode(node, &childIdx[1], 1, depth + 1);
-    node->m_first = this->buildNode(node, &childIdx[0], 0, depth + 1);
+    node->m_last = this->buildNode(node, &childB.m_first, 1, depth + 1);
+    node->m_first = this->buildNode(node, &childA.m_first, 0, depth + 1);
     return node;
 }
 
@@ -8371,11 +8379,11 @@ void MoppCompiler_s0111_e2c0::func0111d560(void* a, void* b, void* c) { ((MoppCo
 MoppChainNode* MoppCompiler_s0111_ffc0::newNode(MoppChainNode* parent, const int* primList)
 { return (MoppChainNode*)((hkMoppCompiler_01103670*)this)->newNode((MoppChainNode_s0111_e2c0*)parent, (MoppPrimArray*)primList); }
 void MoppCompiler_s0111_ffc0::chooseSplitAxis(MoppChainNode* node, int* outIdx, float* outDist) { ((hkMoppCompiler_01103670*)this)->chooseSplitAxis((MoppChainNode_s0111_e2c0*)node, outIdx, outDist); }
-void MoppCompiler_s0111_ffc0::processBuckets(MoppChainNode* node, void* entry, const int* primList, int* a, int b)
-{ ((hkMoppCompiler_01103670*)this)->processBuckets((MoppBucketState*)node, (float*)entry, (MoppPrimArray*)primList, (float*)a, b); }
+void MoppCompiler_s0111_ffc0::processBuckets(MoppChainNode* node, void* entry, const int* primList, float* a, int b)
+{ ((hkMoppCompiler_01103670*)this)->processBuckets((MoppBucketState*)node, (float*)entry, (MoppPrimArray*)primList, a, b); }
 void MoppCompiler_s0111_ffc0::collectBounds(const int* primList, MoppChainNode* node) { ((hkMoppCompiler_01103670*)this)->collectBounds((MoppPrimArray*)primList, (MoppChainNode_s0111_e2c0*)node); }
-void MoppCompiler_s0111_ffc0::mergeBuckets(const int* primList, MoppChainNode* node, int depth, int* outA, int* outB)
+void MoppCompiler_s0111_ffc0::mergeBuckets(const int* primList, MoppChainNode* node, int depth, PrimList* outA, PrimList* outB)
 { ((hkMoppCompiler_01103670*)this)->mergeBuckets((MoppPrimArray*)primList, (MoppBucketState*)node, depth, (MoppBucketOut*)outA, (MoppBucketOut*)outB); }
-void hkFun_0111faa0(int first, int a, int b, int c)
-{ MoppSortRecs((MoppPrimRec*)first, a, b, MoppLess()); }
+void hkFun_0111faa0(int first, int a, int b, MoppCompiler_s0111_ffc0::Less less)
+{ MoppSortRecs((MoppPrimRec*)first, a, b, *(MoppLess*)&less); }
 void MoppCodeWriter::putByte(int b) { ((hkMoppCounter_01103670*)this)->putByte(b); }

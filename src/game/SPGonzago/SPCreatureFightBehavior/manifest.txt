@@ -21,3 +21,4 @@
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?CheckForNewTarget@SP@@YAPAUTargetObj@1@PAVcSPCreatureBase_s00d6_61a0@1@PAVcCombatant_s00d6_61a0@1@H@Z  00d669c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?CheckForPosseMember@SP@@YAPAVcSPCreatureBase_s00d6_61a0@1@PAV21@0@Z  00d66400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FindNeighbourCreature@SP@@YAPAVcSPCreatureBase_s00d6_61a0@1@PAV21@0@Z  00d66600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FUN_00d66710@SP@@YAHPAUFightMem_s00d6_7d30@1@PAVcSPCreatureBase_s00d6_7d30@1@PAUTargetObj_s00d6_7d30@1@PAHPAM4@Z  00d66710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

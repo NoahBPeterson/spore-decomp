@@ -7220,59 +7220,49 @@ void cRangePanel::Update()
     if (mpTarget40 == 0 || mpSource3c == 0)
         return;
 
-    u32   key;
-    float fMin;
-    float fSpan;
-    float fExtra;
-    float fSlot;
-    float fRange[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    float msg[4];
-
-    mpTarget40->r60(fRange);
+    {
+        UIRectangleF fRange(0.0f, 0.0f, 0.0f, 0.0f);
+        mpTarget40->r60(&fRange);
+    }
 
     Refresh();
 
     Sub184* owner = mpHolder184->m00;
-    fMin = 0.0f;
+    float fMin = 0.0f;
     if (owner != 0) {
         IRangeObj* p = owner->m1c;
         if (p != 0) {
-            fRange[0] = p->r38()[0];
-            fRange[0] = (fRange[0] < fMin) ? fRange[0] : fMin;
-            fMin = fRange[0];
+            fMin = SseMin(p->r38()[0], fMin);
         }
     }
 
-    float* t = mpTarget40->r38();
-    fSpan = t[2] - t[0];
-
     Sub184* owner2 = mppOwner188[-1];
+    float* t = mpTarget40->r38();
+    float fSpan = t[2] - t[0];
     if (owner2 != 0) {
         IRangeObj* p = owner2->m1c;
         if (p != 0) {
-            fRange[0] = p->r38()[2];
-            fRange[0] = (fRange[0] > fSpan) ? fRange[0] : fSpan;
-            fSpan = fRange[0];
+            fSpan = SseMax(p->r38()[2], fSpan);
         }
     }
 
-    fExtra = 0.0f;
+    float fExtra = 0.0f;
     if (owner2 != 0 && owner2->mF0 == 0 && owner2->mE4 != 0x2db6dad3 && mpRange60 != 0) {
-        key = owner2->mE4;
-        fSlot = 0.0f;
+        float fSlot = 0.0f;
+        u32 key = owner2->mE4;
         IRangeObj** slot = mKeyMap.Find(&key);
         if (*slot != 0)
             fSlot = (*slot)->r38()[2];
         float* q = mpRange60->r38();
-        if (fSlot < q[2]) {
-            if (fSlot > q[0])
-                fExtra = fSlot - q[0];
-        } else {
+        if (fSlot >= q[2]) {
             fExtra = q[2] - q[0];
+        } else if (fSlot > q[0]) {
+            fExtra = fSlot - q[0];
         }
     }
 
     float* t2 = mpTarget40->r38();
+    float msg[4];
     msg[0] = t2[0];
     msg[1] = t2[1];
     msg[2] = t2[2];
@@ -7283,8 +7273,7 @@ void cRangePanel::Update()
 
     float* sel = mpSource3c->r38();
     if (mpSlider58 != 0) {
-        bool flag = (msg[2] - msg[0]) > (sel[2] - sel[0]) && SP::GetCurrentGameMode() != SP::kSpaceMode;
-        mpSlider58->r7C(1, flag);
+        mpSlider58->r7C(1, (msg[2] - msg[0]) > (sel[2] - sel[0]) && SP::GetCurrentGameMode() != SP::kSpaceMode);
         if (mpStepArg != 0) {
             u64 r = Step(mpStepArg);
             Apply((u32)r, (u32)(r >> 32));
@@ -7292,7 +7281,8 @@ void cRangePanel::Update()
     }
 
     float* t3 = mpTarget40->r38();
-    float d = (t3[2] - t3[0]) - (sel[2] - sel[0]);
+    UIRectangleF finalRect(t3[0], t3[1], t3[2], t3[3]);
+    float d = (finalRect.r - finalRect.l) - (sel[2] - sel[0]);
     m270 = d;
     m278 = d;
 }

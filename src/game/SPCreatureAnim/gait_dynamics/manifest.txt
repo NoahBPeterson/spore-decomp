@@ -135,3 +135,4 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?FillGroups@S_s009d_9620@@QAEXPAX@Z  009da000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  _stable_sort_key  009d9520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  _stable_sort_subcount  009d9420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SetupFrom@Layout@@QAEXPAUSrc@@@Z  009d2160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

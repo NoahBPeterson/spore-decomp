@@ -7214,11 +7214,11 @@ void cSPEditorBlock_s0043_f3a0::F5b0(Vec3* out, float a, float b, float c, int f
 namespace SP {
 void cSPEditorBlock_s0043_f3a0::SetValid(bool valid, SkinMgr_s0043_f3a0* skin)
 {
-    bool wasLinked = bits.Test(1);
+    bool wasLinked = bits.test(1);
     SetBooleanAttribute(1, valid == 0);
     if (valid != 0) {
-        F3a5e0(0, 1, 0, 0);
-        if (skin != 0 && bits.Test(0xa))
+        ViewAs<cSPEditorBlock_s0043_a460>(this)->SetUIState(kUIState0_s0043_a460, true, false, false);
+        if (skin != 0 && bits.test(0xa))
             skin->SetDefaultMaterialToDetachedLimb(0xca9bb36f, this);
         SetBooleanAttribute(0x25, true);
         if (wasLinked) {
@@ -7226,21 +7226,20 @@ void cSPEditorBlock_s0043_f3a0::SetValid(bool valid, SkinMgr_s0043_f3a0* skin)
                 EditorEffects()->Remove(this);
             if (Paint()) {
                 BoundsBox box = GetBBox(0, false, false);
-                Extent_s0043_f3a0 extent = FUN_0041db10(box.mMax, box.mMin);
-                float size;
-                size = VectorLength(reinterpret_cast<const BoundsVec3&>(extent));
-                XformMsg_s0043_f3a0 msg;
-                msg.SetRotation(mMatrix);
-                BoundsVec3 center;
-                msg.SetOffset(box.GetCenter(center));
-                msg.mScale = size;
-                msg.mChangeCount++;
-                EditorEffects()->PostMsg(0xabf6fbdd, 1, &msg, this);
+                float diagonal = VectorLength(reinterpret_cast<const BoundsVec3&>(Extent_s0043_f3a0(FUN_0041db10(box.mMax, box.mMin))));
+                ScratchSlots<1>();
+                float scale = diagonal;
+                XformMsg_s0043_f3a0 transform;
+                transform.SetRotation(mMatrix);
+                transform.SetOffset(reinterpret_cast<const BoundsVec3&>(reinterpret_cast<const Box_s0043_cad0&>(box).GetCenter()));
+                transform.mScale = scale;
+                transform.mChangeCount++;
+                EditorEffects()->PostMsg(0xabf6fbdd, 1, &transform, this);
             }
         }
     } else {
-        F3a5e0(1, 1, 0, 1);
-        if (skin != 0 && bits.Test(0xa))
+        ViewAs<cSPEditorBlock_s0043_a460>(this)->SetUIState(kUIState1_s0043_a460, true, false, true);
+        if (skin != 0 && bits.test(0xa))
             skin->SetDefaultMaterialToDetachedLimb(0xf691ee89, this);
         if (Paint()) {
             if (!wasLinked || !EditorEffects()->Find(this)) {
@@ -7249,18 +7248,17 @@ void cSPEditorBlock_s0043_f3a0::SetValid(bool valid, SkinMgr_s0043_f3a0* skin)
                 EditorEffects()->Post(0x406ed5d0, 1, this, this);
             }
             BoundsBox box = GetBBox(0, false, false);
-            Extent_s0043_f3a0 extent = FUN_0041db10(box.mMax, box.mMin);
-            float size;
-                size = VectorLength(reinterpret_cast<const BoundsVec3&>(extent));
-            XformMsg_s0043_f3a0 msg;
-            BoundsVec3 center;
-            box.GetCenter(center);
-            if (bits.Test(0x2a))
-                FUN_0041ddb0(center, mV144);
-            msg.SetOffset(center);
-            msg.mScale = size;
-            msg.mChangeCount++;
-            EditorEffects()->Update(this, &msg);
+            float diagonal = VectorLength(reinterpret_cast<const BoundsVec3&>(Extent_s0043_f3a0(FUN_0041db10(box.mMax, box.mMin))));
+            ScratchSlots<2>();
+            float scale = diagonal;
+            XformMsg_s0043_f3a0 transform;
+            Position_s0043_cad0 boxCenter = reinterpret_cast<const Box_s0043_cad0&>(box).GetCenter();
+            if (bits.test(0x2a))
+                FUN_0041ddb0(reinterpret_cast<BoundsVec3&>(boxCenter), mV144);
+            transform.SetOffset(reinterpret_cast<const BoundsVec3&>(boxCenter));
+            transform.mScale = scale;
+            transform.mChangeCount++;
+            EditorEffects()->Update(this, &transform);
         }
     }
 }

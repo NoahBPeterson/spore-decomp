@@ -7,6 +7,7 @@
 #include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "eastl/bitset.h"
 #include "sse_helpers.h"
 #include "SP/cCombatant.h"
 #include "SP/cSPCreatureBase.h"
@@ -733,7 +734,9 @@ struct B4CObj {
 };
 struct Combatant : VT { };      // embedded combatant view (+0x5a8)
 struct SubSys : VT { };         // creature subsystem (+0xc0)
+struct AbilityMask;
 struct Creature : VT {
+    unsigned int ChooseAbility(AbilityMask* mask, Creature* target, float dist, bool flag);   // 0x00c1de20
     U8      mPad04[0xc0 - 0x04];
     SubSys  mSubSys;            // +0xc0
     U8      mPadC4[0x5a8 - 0xc4];
@@ -1143,7 +1146,8 @@ struct FightMem_s00d6_7d30 {
     int      m3c;                                      // +0x3c
     float    m40;                                      // +0x40
     bool     m44;                                      // +0x44
-    char     pad45[0x4e - 0x45];
+    char     pad45[0x4c - 0x45];
+    short    mStandardAttackLimit;                     // +0x4c
     bool     m4e;                                      // +0x4e
     bool     mbAttackOnSight;                          // +0x4f
     float    m50;                                      // +0x50
@@ -2269,6 +2273,98 @@ namespace SP {
 static __forceinline cSPCreatureBase_s00d6_61a0* CreatureOfType(cSPCreatureBase_s00d6_61a0* c, uint32_t t) { return (c && c->GetTypeId() == t) ? c : 0; }
 static __forceinline cSPCreatureBase_s00d6_61a0* CastToType(void* p, uint32_t h) { return p ? ((cSPCreatureBase_s00d6_61a0*)p)->GetByTypeHash(h) : 0; }
 }
+// ---- supporting types for 0x00d66710 ----
+namespace SP {
+struct TargetBody_s00d66710 { char pad00[0x50]; uint32_t mFlags; char pad54[0x77 - 0x54]; uint8_t mbHidden; };   // mbHidden: name inferred
+struct TargetCreature_s00d66710 {
+#define V4_s00d66710(n) virtual void a##n(); virtual void b##n(); virtual void c##n(); virtual void d##n();
+    V4_s00d66710(0) V4_s00d66710(1)
+    virtual uint32_t GetTypeId();                      // +0x20
+};
+struct Target_s00d66710 {
+    virtual void v00(); virtual void v04();
+    virtual TargetBody_s00d66710* GetBody();           // +0x08
+    virtual TargetCreature_s00d66710* GetCreature();   // +0x0c
+    V4_s00d66710(1) V4_s00d66710(2) V4_s00d66710(3) V4_s00d66710(4)
+    virtual void v50(); virtual void v54(); virtual void v58();
+    virtual CastObj* Cast(uint32_t type);              // +0x5c
+#undef V4_s00d66710
+};
+struct AbilitySet_s00d66710 {                          // a bit for each of the 88 abilities
+    uint32_t mWord[3];
+    __forceinline AbilitySet_s00d66710() { memset(mWord, 0, sizeof(mWord)); }
+    __forceinline AbilitySet_s00d66710& set(size_t i) { if (i < 88) { uint32_t& word = mWord[i >> 5]; word |= (uint32_t)1 << (i & 31); } return *this; }
+    __forceinline void reset(size_t i) { if (i < 88) mWord[i >> 5] &= ~((uint32_t)1 << (i & 31)); }
+    __forceinline void flip()
+    {
+        size_t i = 0;
+        do { mWord[i] = ~mWord[i]; ++i; } while (i < 3);
+        mWord[2] &= 0xffffff;
+    }
+};
+static __forceinline bool IsStage_s00d66710(int stage) { return SP::GetCurrentGameMode() == stage; }
+static __forceinline bool HasTarget_s00d66710(const cSPCreatureBase_s00d6_7d30* c) { return (c->mStateFlags >> 9) & 1; }
+}
+
+// @ 0x00d66710
+// Chooses the ability to attack the target with, and how near the creature must come to use it.
+namespace SP {
+int FUN_00d66710(FightMem_s00d6_7d30* mem, cSPCreatureBase_s00d6_7d30* self, TargetObj_s00d6_7d30* targetObject, int* prevIdx, float* maxR, float* minR)
+{
+    Target_s00d66710* const target = (Target_s00d66710*)targetObject;
+    if (!target)
+        return -1;
+    const bool creatureGame = IsStage_s00d66710(0x1654c10);
+    bool countAttacks = true;
+    AbilitySet_s00d66710 abilities;
+    CastObj* const special = target->Cast(0x137e8e0);
+    const bool isSpecial = special && special->mb1c != 0;
+    TargetCreature_s00d66710* const animal = target->GetCreature();
+    bool farAnimal = animal && animal->GetTypeId() == 0x18eb45e && !target->GetBody()->mbHidden
+        && !(target->GetBody()->mFlags & 0x1000);
+    if (farAnimal && mem->mDistance < 1.0f)
+        farAnimal = false;
+    TargetCreature_s00d66710* vehicle;
+    if (!isSpecial && !((vehicle = target->GetCreature()) != 0 && vehicle->GetTypeId() == kTypeA) && !farAnimal) {
+        abilities.flip();
+        if (mem->mbAttackOnSight)
+            abilities.reset(31);
+        if (((C_s00c0_bd70*)self)->Flag388()) {
+            abilities.reset(31);
+            if (IsStage_s00d66710(0x1654c01) || IsStage_s00d66710(0x1654c02))
+                abilities.reset(32);
+        }
+    } else {
+        abilities.set(32).set(61).set(66).set(72);
+        countAttacks = false;
+    }
+
+    int result;
+    if (creatureGame) {
+        for (CooldownIter it = mem->mCooldowns.begin(); it != mem->mCooldowns.end(); ++it) {
+            Ability* const ability = self->GetAbility(it.mpNode->first);
+            if (ability)
+                abilities.reset(*(uint32_t*)((char*)ability + 8));
+        }
+        result = ((::Creature*)self)->ChooseAbility((::AbilityMask*)&abilities, (::Creature*)target, mem->mDistance, mem->mbAttackOnSight);
+    } else {
+        *prevIdx = ((cSPCreatureBase_s00d6_61a0*)self)->CheckRange((AbilityMask*)&abilities, mem->mDistance, true, false, gByte1582df5, true, true);
+        const int best = ((cSPCreatureBase_s00d6_61a0*)self)->CheckRange((AbilityMask*)&abilities, mem->mDistance, false, false, false, true, false);
+        if ((mem->mStandardAttackCounter < mem->mStandardAttackLimit && !mem->m4e && countAttacks) || *prevIdx == -1)
+            result = best;
+        else
+            result = *prevIdx;
+    }
+    if (result != -1) {
+        Ability* const ability = self->GetAbility(result);
+        const float range = ability->mF4 + ability->mRange;
+        *maxR = FUN_00d38a30(0, self) * range;
+        *minR = ((TuningObj*)self->GetAbility(result))->GetBound(HasTarget_s00d66710(self));
+    }
+    return result;
+}
+}  // namespace SP
+
 // @ 0x00d669c0
 namespace SP {
 TargetObj* CheckForNewTarget(cSPCreatureBase_s00d6_61a0* me, cCombatant_s00d6_61a0* target, int tribe)

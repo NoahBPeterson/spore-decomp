@@ -2,4 +2,3 @@
 009a0df0  39  Reset: scheduling of float stores vs the clear() memcpy args
 009a1960  17  schedule: 4 diff lines left. The float stores go through a pointer to the tail that starts at +0x1d4, and the destructor part uses the element itself; retail does sub eax,edi / push eax (the memcpy size) before the first three float stores, ours after them. Inline clear()/erase() wrappers lose the tail pointer (32 lines)
 009a1b00  171  slot range destroy (__stdcall, ret 8): strength-reduced induction var in original; difftest WEAK after fixing calling convention (original is __stdcall, ours was cdecl)
-009a1c60  272  per-key variant lists: entry pointer induction var and spill layout; difftest PASS with --ignore-abi (the checker's "ecx read at entry" is the lea ecx,[ecx] alignment nop at 009a1c7d; declaration is right): 375 valid / 1000 inputs, 73.7% coverage; equiv still UNSUPPORTED (ecx false positive from alignment nop; not fixable by declaration)

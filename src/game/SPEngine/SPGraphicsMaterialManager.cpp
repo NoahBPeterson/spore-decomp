@@ -111,6 +111,7 @@ extern void* __cdecl AllocatorAllocate(unsigned int n, const char* name, int fla
 void* __cdecl EAlloc8(size_t n, unsigned a, int b, int c, const char* d, int e, int f, int g);
 void __cdecl operator delete[](void*);
 void* __cdecl operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 void* __cdecl PropertyManager(void);
 // the hashtable find at 0x0070f690: thiscall, pops 8 (out iterator, key)
@@ -251,7 +252,7 @@ struct Stream {
 };
 __forceinline void WriteUint32(Stream* s, const uint32_t* v, uint32_t n, int flags) { EA::IO::WriteUint32((EA::IO::IStream*)s, v, n, flags); }   // 0x0093aa70
 inline void WriteUint16(Stream* s, const uint32_t* v, uint32_t n, int flags) { EA::IO::WriteUint16((EA::IO::IStream*)s, (const uint16_t*)v, n, flags); }
-bool ReadUint32(Stream* s, uint32_t* v, uint32_t n, int flags);
+__forceinline bool ReadUint32(Stream* s, uint32_t* v, uint32_t n, int flags) { return EA::IO::ReadInt32((EA::IO::IStream*)s, (int32_t*)v, n, flags); }   // 0x0093a780
 
 typedef void(__cdecl* SpriteDispatchFn)(unsigned short, unsigned short, int);
 struct SpriteDispatchSlot {
@@ -785,6 +786,7 @@ struct FixedRefVec {
     ExternalRef mBuffer[16];
     FixedRefVec(uint32_t n);
     ~FixedRefVec() { if (mpBegin && mpBegin != mpFixed) operator delete[](mpBegin); }
+    ExternalRef& operator[](uint32_t i) { return mpBegin[i]; }
 };
 struct KeyVector {  // defined in SPGonzago/SPStarManager.cpp
     __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* pos, const EA::ResourceMan::Key& v);  // 0x004e3e10
@@ -848,21 +850,8 @@ struct ResPtr {
 };
 struct ResourceManager {
     virtual void s0(); virtual void s1(); virtual void s2();
-    virtual bool GetResource(ResKey* key, ResPtr* out, int a, int b, int c, int d);
+    virtual bool GetResource(EA::ResourceMan::Key* key, ResPtr* out, int a, int b, int c, int d);
 };
-struct SubDesc {
-    uint32_t a, b;
-    SubDesc();
-    ~SubDesc();
-};
-struct ExportDesc {
-    int32_t type, object, f2, f3, f4, f5;
-    SubDesc subs[4];
-    ExportDesc(int32_t x) : type(0), object(0), f2(0), f3(0), f4(0), f5(0) { subs[0].a = 0; subs[0].b = x + 1; }
-};
-static inline void ReadArenaExport(Arena* a, int32_t i, ExportDesc* out) {
-    a->GetExportedObjectByIndex(i, reinterpret_cast<rw::core::arena::ArenaExportedObject*>(out));
-}
 struct ArenaHolder { uint8_t mHead[0x18]; Arena* mpArena; };
 // The constructors RenderWare inlines for a stack ArenaExportedObject (used by UnregisterArenaContents, 0x00711b80).
 inline rw::Resource::Resource(void* const& p) {
@@ -880,6 +869,7 @@ inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 struct AutoList {
     AutoList();
     virtual void AddRef();
+    uint8_t mPad[0x1c];
 };
 
 struct MatMap {
@@ -3132,27 +3122,28 @@ int32_t MaterialManagerBig::GetExternalReferenceKeys(int32_t n, uint32_t* ids, K
 int32_t MaterialManagerBig::ReadMaterials(Stream* stream, int32_t count, uint32_t* ids, void** pAutoList, ResKey* defKey)
 {
     MutexGuard guard(&mMutex);
-    uint32_t n = 0;
-    if (!ReadUint32(stream, &n, 1, 0) || n >= 200)
+    uint32_t n;
+    if (!ReadUint32(stream, &n, 1, 0))
+        return -1;
+    if (n >= 200)
         return -1;
     if (n == 0)
         return 0;
     FixedRefVec refs(n);
     for (uint32_t i = 0; i < n; ++i) {
-        ExternalRef* r = &refs.mpBegin[i];
-        if (!ReadUint32(stream, &r->mSourceID, 1, 0) ||
-            !EA::IO::ReadUint16((EA::IO::IStream*)stream, &r->mIndex, 1, 0) ||
-            !ReadUint32(stream, &r->mGroup, 1, 0) ||
-            !ReadUint32(stream, &r->mInstance, 1, 0))
+        if (!ReadUint32(stream, &refs[i].mSourceID, 1, 0) ||
+            !EA::IO::ReadUint16((EA::IO::IStream*)stream, &refs[i].mIndex, 1, 0) ||
+            !ReadUint32(stream, &refs[i].mGroup, 1, 0) ||
+            !ReadUint32(stream, &refs[i].mInstance, 1, 0))
             return -1;
     }
     int32_t found = 0;
     ResourceManager* mgr = (ResourceManager*)SP::ResourceManager();
     for (uint32_t j = 0; j < n; ++j) {
-        ResKey key;
-        key.mInstance = refs.mpBegin[j].mInstance;
+        EA::ResourceMan::Key key;
         key.mType = 0x2F4E681B;
-        key.mGroup = refs.mpBegin[j].mGroup;
+        key.mInstance = refs[j].mInstance;
+        key.mGroup = refs[j].mGroup;
         if (defKey && key.mGroup == 0xFFFFFFFF) {
             key.mGroup = defKey->mGroup;
             if (key.mInstance == 0xFFFFFFFF)
@@ -3162,13 +3153,13 @@ int32_t MaterialManagerBig::ReadMaterials(Stream* stream, int32_t count, uint32_
         ResPtr res;
         if (mgr->GetResource(&key, &res, 0, 0, 0, 0) && res.p->mpArena) {
             SetCachingType(2, res.p);
-            uint32_t idx = refs.mpBegin[j].mIndex & 0xFF;
-            ExportDesc desc(0);
-            ReadArenaExport(res.p->mpArena, idx, &desc);
-            if (desc.type == 0x2000B && desc.object != 0) {
+            uint32_t idx = refs[j].mIndex & 0xFF;
+            rw::core::arena::ArenaExportedObject desc;
+            res.p->mpArena->GetExportedObjectByIndex(idx, &desc);
+            if (desc.typeId == 0x2000B && desc.ptr != 0) {
                 // virtual slot 0x40/4 of the manager: (object, resource)
-                resolved = ((int32_t (__thiscall*)(MaterialManagerBig*, int32_t, ResourceRef*))
-                            (*(void***)this)[0x40 / 4])(this, desc.object, res.p);
+                resolved = ((int32_t (__thiscall*)(MaterialManagerBig*, void*, ResourceRef*))
+                            (*(void***)this)[0x40 / 4])(this, desc.ptr, res.p);
                 if (pAutoList) {
                     if (*pAutoList == 0) {
                         AutoList* l = new ("Graphics", 0, 0, 0, 0) AutoList;
@@ -3180,7 +3171,7 @@ int32_t MaterialManagerBig::ReadMaterials(Stream* stream, int32_t count, uint32_
             }
         }
         for (int32_t k = 0; k < count; ++k) {
-            if (ids[k] == refs.mpBegin[j].mSourceID) {
+            if (ids[k] == refs[j].mSourceID) {
                 ++found;
                 ids[k] = (uint32_t)resolved;
             }

@@ -83,3 +83,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?DistanceBetweenPoints@cPlanetModel@SP@@QBEMABUcSPVector3@@0@Z  00b81470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_ee70@cPlanetModel_s00b7_ea80@@QAEXPAUVec3@@0@Z  00b7ee70  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?RandomDirection3@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@@Z  00b7e560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b832d0@cPlanetModel_s00b8_32d0@@QAE_NPBMM@Z  00b832d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

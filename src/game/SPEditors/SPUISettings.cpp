@@ -4006,6 +4006,7 @@ bool SP::cSPUISettings::DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Mess
       case 0x43c8fd8: {
         for (unsigned char i = 0; i < mSettingsTabs.size(); ++i)
           mSettingsTabs[i]->RestoreSettingsFromEntry();
+        _ReadWriteBarrier();
         BeginClose();
         break;
       }

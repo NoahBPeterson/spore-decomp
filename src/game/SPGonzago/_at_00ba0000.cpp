@@ -1159,7 +1159,10 @@ struct BannerList {
   char padD0[0xdc - 0xd0];
   void** mDC;  // +0xdc  list begin
   void** mE0;  // +0xe0  list end
-  char padE4[0x14c - 0xe4];
+  char padE4[0x104 - 0xe4];
+  GameObj** mpItems;
+  GameObj** mpItemsEnd;
+  char pad10C[0x14c - 0x10c];
   void* m14C;  // +0x14c
   int FindNext(GameObj* obj);
   bool Match(void* arg);   // 0x00ba6e00
@@ -5661,16 +5664,19 @@ int __stdcall FUN_00ba6e80(int* vec, void* civ, float threshold, int maxGroups)
 int BannerList::FindNext(GameObj* obj)
 {
     if (obj->AddRef() == 2) {
-        GameObj**& items = *(GameObj***)((char*)this + 0x104);
-        GameObj** end = *(GameObj***)((char*)this + 0x108);
+        GameObj**& items = mpItems;
+        GameObj** end = mpItemsEnd;
         GameObj** p = items;
         while (p != end && *p != obj)
             ++p;
         int idx = int(p - items);
         if (!((cStarRecord_s00bb_9af0*)obj)->TestFlag(0x400) && ((cStarRecord_s00bb_9af0*)items[--idx])->TestFlag(0x400)) {
             while (--idx >= 0 && ((cStarRecord_s00bb_9af0*)items[idx])->TestFlag(0x400)) {}
+            ++idx;
+        } else {
+            ++idx;
         }
-        return (int)items[++idx];
+        return (int)items[idx];
     }
     return 0;
 }

@@ -96,6 +96,7 @@ namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 namespace Style {
 struct CounterMap {
+    struct UniqueTag {};
     struct node { const wchar_t* key; int value; node* mpNext; };
     struct iterator {
         node* mpNode;       // +0
@@ -104,6 +105,19 @@ struct CounterMap {
         iterator() {}
         iterator(node** b) : mpNode(*b), mpBucket(b) {}
         iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+        void IncrementBucket()
+        {
+            ++mpBucket;
+            while (*mpBucket == 0)
+                ++mpBucket;
+            mpNode = *mpBucket;
+        }
+        void Increment()
+        {
+            mpNode = mpNode->mpNext;
+            while (mpNode == 0)
+                mpNode = *++mpBucket;
+        }
     };
     struct InsertResult {
         node* mpNode;       // +0
@@ -129,7 +143,27 @@ struct CounterMap {
 
     void  DoRehash(unsigned int nNewBucketCount);                                  // 0x008fbac0
     iterator find(const wchar_t* const& k);                                        // 0x008fbbf0
-    InsertResult insert(const value_type& value, const wchar_t* pKey);             // 0x008fbc80
+    InsertResult insert(const value_type& value, UniqueTag);                       // 0x008fbc80
+    __forceinline iterator begin()
+    {
+        iterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.IncrementBucket();
+        return i;
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    __forceinline int& operator[](const wchar_t* const& k)
+    {
+        iterator it = find(k);
+        if (it.mpNode == mpBucketArray[mnBucketCount]) {
+            value_type v;
+            v.first = k;
+            v.second = 0;
+            InsertResult r = insert(v, UniqueTag());
+            return r.mpNode->value;
+        }
+        return it.mpNode->value;
+    }
 };
 }
 namespace Style {
@@ -421,15 +455,23 @@ struct Box5 {
 struct UnitA { int v; };   // 0x8f9660
 struct UnitB { int v; };   // 0x8f95c0
 struct FontMetrics_s008f_c670 {
-    int f0;
-    int f4;
-    int f8;
-    int fc;
-    float f10;      // +0x10
-    float f14;      // +0x14
-    int f18, f1c, f20;
-    float f24;      // +0x24
-    int pad[4];
+    int   mfSizeRaw;               // +0x00 (EA::Text::FontMetrics::mfSize)
+    int   mPitch;                  // +0x04
+    float mfHAdvanceXMax;          // +0x08
+    float mfVAdvanceYMax;          // +0x0c
+    float mfAscent;                // +0x10
+    float mfDescent;               // +0x14
+    float mfLeading;               // +0x18
+    float mfBaseline;              // +0x1c
+    float mfLineHeight;            // +0x20
+    float mfXHeight;               // +0x24
+    float mfCapsHeight;            // +0x28
+    float mfUnderlinePosition;     // +0x2c
+    float mfUnderlineThickness;    // +0x30
+    float mfLinethroughPosition;   // +0x34
+    float mfLinethroughThickness;  // +0x38
+    float mfOverlinePosition;      // +0x3c
+    float mfOverlineThickness;     // +0x40
 };
 struct FontObj {
 virtual void o0();
@@ -469,7 +511,7 @@ struct HMapA {
 };
 template <typename T> inline const T& Clamp(const T& v, const T& lo, const T& hi)
 {
-    return (v > hi) ? hi : ((lo > v) ? lo : v);
+    return (v > hi) ? hi : (!(v < lo) ? v : lo);
 }
 struct TextStyle_s008f_c670 {
     TextStyle_s008f_c670* parent;          // +0
@@ -885,7 +927,7 @@ CounterMap::iterator CounterMap::find(const wchar_t* const& k)
 
 // @ 0x008fbc80
 namespace Style {
-CounterMap::InsertResult CounterMap::insert(const value_type& value, const wchar_t* pKey)
+CounterMap::InsertResult CounterMap::insert(const value_type& value, UniqueTag)
 {
     const unsigned short* c = (const unsigned short*)value.first;
     unsigned int h = 0x811c9dc5u;
@@ -1085,7 +1127,7 @@ void TextStyle_s008f_c670::Update()
         if (m288 == 10)
             sz = base.v[0];
         else
-            sz = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u284)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base) + 0.5f);
+            sz = (float)iat_floor(((EA::XHTML::Style::Length*)&u284)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base) + 0.5f);
         float lineSz;
         if (m29c == 10)
             lineSz = 12.0f;
@@ -1106,58 +1148,42 @@ void TextStyle_s008f_c670::Update()
             FontObj* fo = srv->GetFont(font, 0, 0, 0xffff, -1, 1);
             if (fo) {
                 FontMetrics_s008f_c670 m;
-                m.f0 = 0;
+                m.mfSizeRaw = 0;
                 if (fo->GetMetrics(&m)) {
-                    box.v[2] = m.f24;
-                    box.v[1] = m.f24;
-                    box.v[3] = m.f10;
-                    box.v[4] = m.f14;
+                    box.v[2] = m.mfXHeight;
+                    box.v[1] = m.mfXHeight;
+                    box.v[3] = m.mfAscent;
+                    box.v[4] = m.mfDescent;
                 }
                 fo->Release();
             }
         }
-        f278 = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u2cc)->ToPixels(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
-        f27c = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u2c4)->ToPixels(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
-        f280 = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u290)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
+        f278 = (float)iat_floor(((EA::XHTML::Style::Length*)&u2cc)->ToPixels(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
+        f27c = (float)iat_floor(((EA::XHTML::Style::Length*)&u2c4)->ToPixels(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
+        f280 = (float)iat_floor(((EA::XHTML::Style::Length*)&u290)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
         dirty = 0;
     }
     unsigned c = color;
-    if ((c >> 24) != 0xff)
+    if ((unsigned char)(c >> 24) != 0xff)
         c = Style::BlendColor(c, color2);
     color2 = c;
     if (parent) {
-        HItA it = tbl3fc.begin();
-        HNodeA* node = it.node;
-        HNodeA** bucket = it.bucket;
-        if (node != tbl3fc.mpBucketArray[tbl3fc.mnBucketCount]) {
-            do {
-                const void* val = node->val;
-                parent->tbl3bc[node->key] = val;
-                node = node->next;
-                while (node == 0)
-                    node = *++bucket;
-            } while (node != tbl3fc.mpBucketArray[tbl3fc.mnBucketCount]);
-        }
-        Style::CounterMap::iterator it2(tbl3dc.mpBucketArray);
-        if (it2.mpNode == 0) {
-            do {
-                ++it2.mpBucket;
-            } while (*it2.mpBucket == 0);
-            it2.mpNode = *it2.mpBucket;
-        }
-        while (it2.mpNode != tbl3dc.mpBucketArray[tbl3dc.mnBucketCount]) {
-            Style::CounterMap* m = (Style::CounterMap*)&parent->tbl3bc;
-            Style::CounterMap::node* n = m->find(it2.mpNode->key).mpNode;
-            if (n == m->mpBucketArray[m->mnBucketCount]) {
-                Style::CounterMap::value_type v;
-                v.first = it2.mpNode->key;
-                v.second = 0;
-                n = m->insert(v, 0).mpNode;
+        {
+            HMapA& resetMap = tbl3fc;
+            HItA it = resetMap.begin();
+            if (it.node != resetMap.mpBucketArray[resetMap.mnBucketCount]) {
+                HNodeA* node = it.node;
+                HNodeA** bucket = it.bucket;
+                do {
+                    parent->tbl3bc[node->key] = node->val;
+                    node = node->next;
+                    while (node == 0)
+                        node = *++bucket;
+                } while (node != tbl3fc.mpBucketArray[tbl3fc.mnBucketCount]);
             }
-            n->value += it2.mpNode->value;
-            it2.mpNode = it2.mpNode->mpNext;
-            while (it2.mpNode == 0)
-                it2.mpNode = *++it2.mpBucket;
+        }
+        for (Style::CounterMap::iterator it2 = tbl3dc.begin(); it2.mpNode != tbl3dc.end().mpNode; it2.Increment()) {
+            (*(Style::CounterMap*)&parent->tbl3bc)[it2.mpNode->key] += it2.mpNode->value;
         }
     }
 }
