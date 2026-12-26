@@ -2386,11 +2386,11 @@ void Simulator::cCityDisplayStrategy::RefreshCivUI(void* context)
             VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)end->mpNodeLeft;
             while (node != (void*)end) {
                 int id = (int)node->mValue.second;
-                MapValue* vehicle = (MapValue*)node->mValue.first;
+                Vehicle_s00ce9920* vehicle = (Vehicle_s00ce9920*)node->mValue.first;
                 void* item = ((::cSPUIPosse_s00e2_4700*)mPosses[i])->FindItem(id);
                 if (vehicle && item) {
                     typedef void (__thiscall *SetValue)(void*, int, float, int, int);
-                    ((SetValue)(*(void***)item)[0x80 / 4])(item, 0x3d99162, ((SP::cCombatant*)&vehicle->mField508)->GetHealthPointPercent() * 100.0f, 1, 0);
+                    ((SetValue)(*(void***)item)[0x80 / 4])(item, 0x3d99162, ((SP::cCombatant*)&vehicle->mCombatant)->GetHealthPointPercent() * 100.0f, 1, 0);
                 }
                 node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node);
             }
