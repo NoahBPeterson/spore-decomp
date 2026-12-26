@@ -5797,13 +5797,7 @@ void FUN_0120d190(Frame fp)
     Clean<T_57cb80>(fp, -0x388);
 }
 
-// @ 0x0120d2c0  (FuncInfo 0x014fab2c)
-void FUN_0120d2c0(Frame fp)
-{
-    Clean<T_57cb80>(fp, -0x40);
-    Clean<TripleVector_004e19a0>(fp, -0x54);
-    Clean<TemplateRef_af30_s007a_9610>(fp, 4);
-}
+// @ 0x0120d2c0 (source in src/game/SPEngine/SPLocaleManager.cpp)
 
 // @ 0x0120d2f0 (source in src/game/UTFSpore_Win32/ealog_imp.cpp)
 
