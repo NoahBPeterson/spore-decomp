@@ -5688,9 +5688,9 @@ template <> void cTerrainMap<float>::SetCell(const cCubeMapIndex& c, float v)
 // @ 0x00f87b60
 template <> int cTerrainMap<float>::GetRelativeIndex(int face, int x, int y, int dx, int dy)
 {
-    int size = static_cast<int>(mFaceSize);
-    y += dy;
     x += dx;
+    y += dy;
+    int size = static_cast<int>(mFaceSize);
     if ((~(size - 1)) & (x | y))
         SP_WrapCubeFace(size, (unsigned int*)&face, (unsigned int*)&x, &y, 0, 0);
     return (size * face + y) * size + x;

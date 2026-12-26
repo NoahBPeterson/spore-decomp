@@ -2241,8 +2241,7 @@ void MeshBuilder::addMasked(u8 mask, u32 value)
 // @ 0x00716e40
 void MeshBuilder::addPair120(int elemIdx, int delta, float value)
 {
-    Elem120& e = p120[elemIdx];
-    e.u.push_back((u32)(n168 + delta));
+    p120[elemIdx].u.push_back((u32)(n168 + delta));
     p120[elemIdx].f.push_back(value);
 }
 

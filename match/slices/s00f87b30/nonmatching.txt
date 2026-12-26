@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00f87b60  -1  cTerrainMap<float>::GetRelativeIndex: complete; register scheduling differs (equiv PASS, 352 valid, 100% coverage)
 00f87ea0  -1  cTerrainMap<float>::DownSampleMap: complete; size 386 vs 491, register scheduling differs (equiv WEAK, 319 valid, 14.9% coverage)
 00f88090  -1  FaceTangentBasis: complete; face>5 is UB (original reads uninitialised locals) matched with a volatile xyz[3]; size/regs differ (equiv PASS, 100% coverage)

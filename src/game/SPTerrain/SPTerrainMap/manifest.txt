@@ -69,3 +69,4 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?IntersectRaySphere@@YA_NPBM0MPAM1@Z  00f884a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?F7d7a0@cParticlesEffectView@Swarm@EA@@QAEXPAVcIEffectsWorld_s00f7_caf0@23@PAUcParamFactory@23@PAX@Z  00f7d7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ??0cParticlesEffect_s00f7_a710@@QAE@PAUcParticlesDescription_s00f7_9bb0@Swarm@EA@@I@Z  00f7afd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?GetRelativeIndex@?$cTerrainMap@M@SP@@QAEHHHHHH@Z  00f87b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
