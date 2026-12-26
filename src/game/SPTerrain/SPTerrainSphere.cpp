@@ -12124,16 +12124,12 @@ void cTerrainSphere_s00fa_6480::ClearPlayerModifications() {
 namespace s00fa7450 {
 extern "C" void  __cdecl FUN_00f6a3a0();
 extern "C" void  __cdecl FUN_00f6bd70();
-__forceinline void* FUN_00f48a70() { return SP::TerrainEditor(); }
 extern "C" void  __stdcall FUN_00f9fe70(void*, void*);
 
 
-extern "C" void  __cdecl FUN_00fa6870();
 extern "C" void  __cdecl FUN_00f9bb50();
 
 
-extern "C" void  __cdecl FUN_00f9ba40();
-extern "C" void  __cdecl FUN_00fa5cc0();
 }
 #define g_15fd918 ((char*)&::SP::sAppProperties)
 #define g_16c9e78 ((char*)&gMultipleStreamsVertexDesc)
@@ -12155,11 +12151,11 @@ void cTerrainSphere_s00fa_7450::DrawLayerBackgroundUpdate(void* unused, void* p1
   (void)unused;
   if (INTV(0xa48) != 0) return;
   if (!((cTerrainSphere_s00f9_77c0*)this)->RenderJobPass((uint32_t)(uintptr_t)p1)) return;
-  ((T7450_V1u)s00fa7450::FUN_00f6bd70)(s00fa7450::FUN_00f48a70(), (uint32_t)(uintptr_t)p1);
-  ((T7450_V1)s00fa7450::FUN_00fa6870)(this, p1);
+  ((T7450_V1u)s00fa7450::FUN_00f6bd70)(::SP::TerrainEditor(), (uint32_t)(uintptr_t)p1);
+  ((SP::cTerrainSphere*)this)->UpdateLightingRegions((SP::cRenderStats*)p1);
   if (BYTEV(0x348) != 0) {
-    ((cTerrainEditorObj*)s00fa7450::FUN_00f48a70())->SetLodByte(-1, 1);
-    if (((T7450_V1c)s00fa7450::FUN_00f6a3a0)(s00fa7450::FUN_00f48a70(), p1)) BYTEV(0x348) = 0;
+    ((cTerrainEditorObj*)::SP::TerrainEditor())->SetLodByte(-1, 1);
+    if (((T7450_V1c)s00fa7450::FUN_00f6a3a0)(::SP::TerrainEditor(), p1)) BYTEV(0x348) = 0;
   }
   ((::cTS142*)this)->FUN_00f9bb50();
   s00fa7450::FUN_00f9fe70(p1, p2);
@@ -12174,15 +12170,15 @@ void cTerrainSphere_s00fa_7450::DrawLayer(void* p0, int p1, void* p2, void* p3) 
   if (INTV(0x208) == 0) return;
   if (*(int*)(*(char**)((char*)ap + 0x3c) + 0x10) == 0) return;
   char* b = (char*)this - 4;
-  ((T7450_V1u)s00fa7450::FUN_00f9ba40)(b, *(uint32_t*)p2);
+  ((::cTS142*)b)->FUN_00f9ba40(*(void**)p2);
   ((SkyState*)b)->Update();
   ::FUN_00777ae0(0x305, (char*)this + 0x4f4, 0);
   ::FUN_00777ae0(0x306, (char*)this + 0x6c4, 0);
   if (p1 == 0x21) ((cTerrainSphere_s00fa_7450*)b)->DrawLayerBackgroundUpdate(p2, p3, p0);
-  char c = ((cEditorObj_s00f6_78a0*)s00fa7450::FUN_00f48a70())->Reset();
+  char c = ((cEditorObj_s00f6_78a0*)::SP::TerrainEditor())->Reset();
   if (!c && BYTEV(0x4f0) && BYTEV(0x4f1)) {
     SetActiveVertexDescriptor(*(rw::graphics::VertexDescriptor**)g_16c9e78);
-    if (p1 == 7) { ((T7450_V3u)s00fa7450::FUN_00fa5cc0)(b, p2, p3, p0); return; }
+    if (p1 == 7) { ((T7450_V3u)::FUN_00fa5cc0)(b, p2, p3, p0); return; }
     if (p1 == 8) ((::cTS142*)b)->DrawLayerTerrain((const SP::cViewer* const*)p2, *(SP::cRenderStats*)p3, (unsigned int)p0);
   }
 }

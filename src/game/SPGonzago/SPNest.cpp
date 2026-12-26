@@ -18,6 +18,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cViewer.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cHerd.h"
+#include "SP/cSPCreatureAnimal.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cNest.h"
 #include "SP/cEgg.h"
@@ -98,6 +99,7 @@ namespace EA { namespace Random {
 class RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
   public:
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+    double RandomDoubleUniform();                    // 0x009360d0
 }; } }
 struct RefVec { void ResizeRefs(unsigned int n); };                                  // 0x00b06d90
 struct StarVec { void FUN_00babb70(void* pos, unsigned int n, const void* value); };  // 0x00babb70
@@ -109,6 +111,7 @@ struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     cGameData_s00b1_81d0();  // 0x00b18660
     void DtorBody();  // 0x00b184c0
     bool Init(void*, int, int);  // 0x00b18400
+    void VtableSlot40(int);      // 0x00b183f0
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 void UnregisterCell(void*, int);  // 0x00b530e0
@@ -2815,8 +2818,10 @@ void __cdecl RemoveOwner()
 }
 
 // @ 0x00c6cbf0
-void __cdecl FUN_00c6cbf0()
+// Placeholder body (see partial.txt).  Kept out of line, with a barrier, so callers still emit their call.
+__declspec(noinline) void __cdecl FUN_00c6cbf0()
 {
+    _ReadWriteBarrier();
 }
 
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);
@@ -3688,3 +3693,412 @@ void SP::cHerd::UpdateFromArchetype(const SP::cSpeciesArchetype* pArchetype, boo
         ((cIntVector_s00c6e200&)mValidLocations).PushN(mNumGuardLocations, &one);
     }
 }
+
+// ---- moved from slice s00c6d7c0 (0x00c6d7c0, 0x00c6e120, 0x00c6e4f0)
+namespace EA { namespace UTFWinControls { class IWinText; } }
+using EA::UTFWinControls::IWinText;
+// The egg layer is assigned through the out-of-line AutoRefCount<IWinText>::operator= (0x00b5f950), with which
+// retail's linker folded the creature instance.
+template <> EA::AutoRefCount<IWinText>& EA::AutoRefCount<IWinText>::operator=(IWinText* pObject);
+struct CopyImpl {   // UTFSpore_Win32/ealog_imp.cpp
+    static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first,
+        const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* dest);  // 0x006782c0
+};
+struct cCreature_s00c0_2c70 { int GetValue2c70(); };                        // SPGonzago/SmallFunctions.cpp
+struct cEmpire_s00c3_0f90 { int* GetCityKey(); };                           // SPGonzago/SmallFunctions.cpp
+struct Simulator_cCreatureBase { void* GetTargetAsCreature(); };            // SPGonzago/SPCreatureBase.cpp
+namespace EA { namespace ResourceMan { bool operator!=(const Key& a, const Key& b); } }   // 0x005f78f0
+unsigned char FUN_00685520(int);                                            // 0x00685520 (world layout flag)
+namespace SP {
+class cEmpire;
+cEmpire* GetPlayerEmpire();                                                 // 0x01021300
+void* TribeRelationshipManager();                                           // 0x00b3d4d0
+}
+extern float const g_f1470f1c;          // 0x01470f1c
+extern float const g_kMaxInterpTime;    // 0x0147b9f0
+extern int g_1582f34;                   // 0x01582f34
+extern int g_150c8c4;                   // 0x0150c8c4
+extern int g_1582e58;                   // 0x01582e58
+extern int g_1582e5c;                   // 0x01582e5c
+
+namespace SP {
+
+// Small views of members the headers do not name yet.
+struct HerdPoint_s00c6d7c0 {
+    float x, y, z;
+    HerdPoint_s00c6d7c0(const HerdPoint_s00c6d7c0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct cBehaviorInfo_s00c6d7c0 {
+    char pad0[0x1d8];
+    unsigned int mBehaviorID;        // +0x1d8
+    char pad1dc[0x5fc - 0x1dc];
+    unsigned int mFlags;             // +0x5fc
+};
+struct cCreatureView_s00c6d7c0 {
+    char pad0[0x135];
+    bool mbInWorld;                  // +0x135 (name unverified)
+    char pad136[0x1628 - 0x136];
+    cSPTimer mTimer;                 // +0x1628
+};
+struct cCreatureGrow_s00c6d7c0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
+    virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34();
+    virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44();
+    virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
+    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54();
+    virtual void v55(); virtual void v56(); virtual void v57();
+    virtual void Slot58(int);        // +0xe8
+};
+struct cSpatialFlags_s00c6d7c0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17();
+    virtual bool Slot48();           // +0x48 (cSpatialObject slot 18)
+};
+struct cArchetypeFactor_s00c6d7c0 { char pad[0x364]; float mFactor; };
+struct cGameMode_s00c6d7c0 { char pad[0x2c]; int mMode; };
+struct cEggTimer_s00c6d7c0 { char pad[0x1f8]; cSPTimer mTimer; };
+struct cNestFlags_s00c6d7c0 { char pad[0x84]; unsigned int mFlags; };
+struct cProfileKey_s00c6d7c0 { char pad[0x504]; EA::ResourceMan::Key mKey; };
+struct cKeyRange_s00c6e120 { EA::ResourceMan::Key* mpBegin; EA::ResourceMan::Key* mpEnd; };
+struct cByteVector_s00c6d7c0 {
+    unsigned char* mpBegin; unsigned char* mpEnd; unsigned char* mpCapacity; unsigned int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void erase(unsigned char* first, unsigned char* last)
+    {
+        const size_t n = (size_t)((char*)mpEnd - (char*)last);
+        memcpy(first, last, n);
+        mpEnd -= last - first;
+    }
+    void resize(int n)
+    {
+        unsigned char zero = 0;
+        if ((unsigned int)n > (unsigned int)size()) {
+            ((cCursorByteVec*)this)->Insert(mpEnd, n - size(), zero);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+};
+typedef unsigned char (cGameData_s00b1_81d0::*BaseCheck_s00c6e120)(unsigned int);
+
+struct HerdProfiles_s00c6e120 : public cHerd {
+    unsigned char EnsureProfiles(unsigned int arg);
+};
+struct HerdUpkeep_s00c6e4f0 : public cHerd {
+    void FUN_00c6e4f0();
+};
+
+static inline bool TestBit_s00c6d7c0(unsigned int v, int n) { return (v >> n) & 1; }
+
+__forceinline float DistSq_s00c6d7c0(const HerdPoint_s00c6d7c0* a, const HerdPoint_s00c6d7c0* b)
+{
+    float dx = a->x - b->x;
+    float dy = a->y - b->y;
+    float dz = a->z - b->z;
+    return dz * dz + dy * dy + dx * dx;
+}
+
+__forceinline cSpeciesProfile* AvatarProfile() { return (cSpeciesProfile*)((cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManagerInstance())->GetAvatarProfile(); }
+typedef void (__cdecl* CreateHerdCreature_s00c6d7c0)(const cSPVector3*, cSpeciesProfile*, int, cHerd*, int, int);
+__forceinline cCreatureView_s00c6d7c0* View(cSPCreatureAnimal* c) { return (cCreatureView_s00c6d7c0*)c; }
+__forceinline cBehaviorInfo_s00c6d7c0* Behavior(cSPCreatureAnimal* c) { return (cBehaviorInfo_s00c6d7c0*)c->mpBehaviorTreeData; }
+__forceinline cSPCreatureAnimal* TargetCreature(cSPCreatureAnimal* c)
+{
+    return (cSPCreatureAnimal*)((Simulator_cCreatureBase*)c)->GetTargetAsCreature();
+}
+// The spatial sub-object by offset: a cast to the base loads the vptr in another order than retail.
+__forceinline cSpatialObject* Spatial(cSPCreatureAnimal* c) { return (cSpatialObject*)((char*)c + 0xc0); }
+__forceinline cSpatialObject* EggSpatial(cEgg* e) { return (cSpatialObject*)((char*)e + 0x34); }
+__forceinline bool IsHerdMember(cSPCreatureBase* a, cHerd* herd)
+{
+    return ((bool (__cdecl*)(cSPCreatureBase*, cHerd*))&FUN_00c6af40)(a, herd);
+}
+__forceinline bool CanTarget(cSPCreatureAnimal* a, cHerd* herd)
+{
+    return ((bool (__cdecl*)(cSPCreatureAnimal*, cHerd*))&::CanTarget_s00c6_99a0)(a, herd);
+}
+__forceinline const cSPVector3* HomePos(cHerd* herd)
+{
+    return herd->mpNest.mpObject ? &((cSpatialObject*)((char*)herd->mpNest.mpObject + 0x34))->GetPosition() : &herd->mInitialPosition;
+}
+__forceinline EA::AutoRefCount<IWinText>& EggLayerRef(cHerd* herd) { return *(EA::AutoRefCount<IWinText>*)&herd->mpEggLayer; }
+
+// @ 0x00c6d7c0
+void cHerd::Update(int ms)
+{
+    cSPCreatureAnimal* guardCandidate;
+    cSPCreatureAnimal* avatar = NounManager()->GetAvatar();
+    mNumBabies = 0;
+    mNumGuards = 0;
+    guardCandidate = 0;
+    int idx = 0;
+    if (0 < (int)mHerd.size()) {
+        do {
+            cSPCreatureAnimal* animal = mHerd.mpBegin[idx].mpObject;
+            if (!animal->IsAdult()) {
+                cSPCreatureAnimal* avatarTarget = 0;
+                if (avatar)
+                    avatarTarget = TargetCreature(avatar);
+                bool bBusy;
+                cBehaviorInfo_s00c6d7c0* info = Behavior(animal);
+                if (info && info->mBehaviorID == 0x2d852e6)
+                    bBusy = true;
+                else
+                    bBusy = false;
+                if (!View(animal)->mTimer.IsRunning() && !TestBit_s00c6d7c0(animal->mGeneralFlags, 9) &&
+                    TargetCreature(animal) != avatar && animal != avatarTarget && !bBusy)
+                    guardCandidate = animal;
+                ++mNumBabies;
+            } else if (mpHerdMom.mpObject == 0 && mArchetype != 0xc21f9669 && IsHerdMember(animal, this)) {
+                mpHerdMom = animal;
+                Behavior(mpHerdMom.mpObject)->mFlags |= 0x400000;
+            }
+            ++idx;
+        } while (idx < (int)mHerd.size());
+    }
+
+    if (mNumBabies > 0) {
+        float adultFrac = (mpOwnerSpecies == AvatarProfile()) ? 0.0f : g_1582f58;
+        if (mArchetype != 0) {
+            cArchetypeFactor_s00c6d7c0* arch = (cArchetypeFactor_s00c6d7c0*)((cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManagerInstance())->GetSpeciesArchetype(mArchetype, mGeneration);
+            if (arch)
+                adultFrac = arch->mFactor;
+        }
+        int wanted = SseCeilToInt((float)mTargetHerdSize * adultFrac);
+        if (guardCandidate && (int)mNumBabies > wanted && !TestBit_s00c6d7c0(guardCandidate->mGeneralFlags, 9) &&
+            !TestBit_s00c6d7c0(guardCandidate->mGeneralFlags, 8))
+            ((cCreatureGrow_s00c6d7c0*)guardCandidate)->Slot58(1);
+
+        cSPCreatureAnimal* curMom = mpHerdMom.mpObject;
+        if (!BuildingTarget(curMom) || !IsHerdMember(mpHerdMom.mpObject, this)) {
+            const cSPVector3* home;
+            cSPCreatureAnimal* mom = mpHerdMom.mpObject;
+            if (mom && View(mom)->mbInWorld && mom->mbDead)
+                home = &Spatial(mom)->GetPosition();
+            else
+                home = HomePos(this);
+            HerdPoint_s00c6d7c0 homePos = *(const HerdPoint_s00c6d7c0*)home;
+            cSPCreatureAnimal* best = 0;
+            float bestDist = 3.402823466e+38f;
+            idx = 0;
+            if (0 < (int)mHerd.size()) {
+                do {
+                    cSPCreatureAnimal* member = mHerd.mpBegin[idx].mpObject;
+                    cSPCreatureAnimal* c = (cSPCreatureAnimal*)BuildingTarget(member);
+                    if (IsHerdMember(c, this) &&
+                        (best == 0 || DistSq_s00c6d7c0((const HerdPoint_s00c6d7c0*)&Spatial(c)->GetPosition(), &homePos) < bestDist)) {
+                        best = c;
+                        bestDist = DistSq_s00c6d7c0((const HerdPoint_s00c6d7c0*)&Spatial(c)->GetPosition(), &homePos);
+                    }
+                    ++idx;
+                } while (idx < (int)mHerd.size());
+            }
+            mpHerdMom = best;
+            if (mpHerdMom.mpObject)
+                Behavior(mpHerdMom.mpObject)->mFlags |= 0x400000;
+        }
+    } else {
+        if (mpHerdMom.mpObject)
+            Behavior(mpHerdMom.mpObject)->mFlags &= 0xffbfffff;
+        mpHerdMom.Reset();
+    }
+
+    // egg layer validity
+    cSPCreatureAnimal* layer = mpEggLayer.mpObject;
+    if (!(BuildingTarget(layer) && layer->IsAdult() && !Spatial(layer)->GetIsPlayerOwned() &&
+          layer->mProfile == mpOwnerSpecies && (cSPCreatureAnimal*)((cCityData*)::DramaManagerInstance())->GetCaptureID() != layer)) {
+        if (mpEggLayer.mpObject) {
+            ((CreatureBase*)mpEggLayer.mpObject)->FUN_00c02c20(0);
+            mpEggLayer.Reset();
+        }
+    }
+
+    // respawn / egg laying
+    if (mCreaturePersonality != 7 && mpOwnerSpecies != 0 && !mbTransientHerd && !mbExtinction) {
+        int mode = ((cGameMode_s00c6d7c0*)TribeRelationshipManager())->mMode;
+        if (mode != 1 && mode != 2) {
+            int x;
+            {
+                int y = g_1582f34;
+                int room = mTargetHerdSize - (int)mHerd.size();
+                x = *((room < y) ? &room : &y) - (int)(mEggs.mpEnd - mEggs.mpBegin);
+            }
+            if (x > 0) {
+                cGonzagoTimer* t = &mRespawnTimer;
+                if (t->IsRunning() && t->GetElapsedTime() > (unsigned __int64)mRespawnRate) {
+                        t->Stop();
+                        bool bDone = false;
+                        if (mpEggLayer.mpObject && ((cCreature_s00c0_2c70*)mpEggLayer.mpObject)->GetValue2c70()) {
+                            bDone = true;
+                        } else {
+                            float minD = 3.402823466e+38f;
+                            EA::AutoRefCount<cSPCreatureAnimal>* it = mHerd.mpBegin;
+                            EA::AutoRefCount<cSPCreatureAnimal>* end = mHerd.mpEnd;
+                            for (; it != end; ++it) {
+                                cSPCreatureAnimal* c = it->mpObject;
+                                if (CanTarget(c, this)) {
+                                    const cSPVector3* hp = HomePos(this);
+                                    float d = DistSq_s00c6d7c0((const HerdPoint_s00c6d7c0*)&Spatial(c)->GetPosition(), (const HerdPoint_s00c6d7c0*)hp);
+                                    if (minD > d) {
+                                        EggLayerRef(this) = (IWinText*)c;
+                                        minD = d;
+                                    }
+                                }
+                            }
+                            if (mpEggLayer.mpObject) {
+                                bDone = true;
+                                ((CreatureBase*)mpEggLayer.mpObject)->FUN_00c02c20(x);
+                            }
+                        }
+                        if (mbOkayToRespawn && !bDone) {
+                                                        if (avatar && mpOwnerSpecies == avatar->mProfile) {
+                                FUN_00c09fa0(
+                                    (void*)&PlanetModel()->MakeRandomWorldPosition(*(const cSPVector3*)((cNearNoun*)this)->GetPosition(), g_f1470f1c, g_kMaxInterpTime),
+                                    (int)mpOwnerSpecies, x, ((cSpeciesRef*)this)->GetValue(), this);
+                            } else {
+                                int flag = (idx > 0 && sMathRandom.RandomDoubleUniform() < (double)g_1582f58) ? 0 : 1;
+                                ((CreateHerdCreature_s00c6d7c0)&::FUN_00c099e0)(
+                                    &PlanetModel()->MakeRandomWorldPosition(*(const cSPVector3*)((cNearNoun*)this)->GetPosition(), g_f1470f1c, g_kMaxInterpTime),
+                                    mpOwnerSpecies, flag, this, 0, 1);
+                            }
+                        }
+                } else if (!t->IsRunning()) {
+                    t->Restart();
+                }
+            }
+        }
+    }
+
+    // eggs
+    {
+        EA::AutoRefCount<cEgg>* it = mEggs.mpBegin;
+        if (it != mEggs.mpEnd) {
+            EA::AutoRefCount<cEgg>* next = it + 1;
+            do {
+                EA::AutoRefCount<cEgg> egg(*it);
+                cSPTimer* tm = &((cEggTimer_s00c6d7c0*)egg.mpObject)->mTimer;
+                bool bRemove = false;
+                if (tm->IsRunning()) {
+                    unsigned __int64 el = tm->GetElapsedTime();
+                    if (el > 0x2710)
+                        bRemove = true;
+                }
+                if (!bRemove && mbExtinction && !((cSpatialFlags_s00c6d7c0*)EggSpatial(egg.mpObject))->Slot48())
+                    bRemove = true;
+                if (bRemove) {
+                    NounManager()->RemoveNoun(egg.mpObject);
+                    EA::AutoRefCount<cEgg>* e = mEggs.mpEnd;
+                    if (next < e)
+                        CopyImpl::do_copy((const EA::AutoRefCount<EA::COM::IUnknown32>*)next, (const EA::AutoRefCount<EA::COM::IUnknown32>*)e, (EA::AutoRefCount<EA::COM::IUnknown32>*)it);
+                    --mEggs.mpEnd;
+                    mEggs.mpEnd->~AutoRefCount();
+                } else {
+                    ((cEgg_s00c6_a550*)egg.mpObject)->Update(ms);
+                    ++it;
+                    ++next;
+                }
+            } while (it != mEggs.mpEnd);
+        }
+    }
+
+    if (mpNest)
+        ((cNestFlags_s00c6d7c0*)mpNest.mpObject)->mFlags |= 0x2000;
+    ((void (__fastcall*)(void*))&::FUN_00c6cbf0)(this);
+
+    unsigned int cur = mCurrentFeedingGrounds;
+    if (cur != 0xffffffff && cur >= (unsigned)mFeedingGrounds.size())
+        mCurrentFeedingGrounds = 0;
+
+    cGonzagoTimer* rt = &mChangeFeedingGroundsTimer;
+    if (rt->IsRunning()) {
+        unsigned __int64 el = rt->GetElapsedTime();
+        if (el <= 0x12c)
+            return;
+    }
+    rt->Restart();
+    if (mFeedingGrounds.mpBegin != mFeedingGrounds.mpEnd)
+        mCurrentFeedingGrounds = sMathRandom.RandomUint32Uniform((unsigned int)mFeedingGrounds.size());
+}
+
+// @ 0x00c6e4f0
+void HerdUpkeep_s00c6e4f0::FUN_00c6e4f0()
+{
+    if (mTargetHerdSize == 0) {
+        cSpeciesProfile* sp = mpOwnerSpecies;
+        bool bDo = sp != 0 && sp != AvatarProfile();
+        bool bSet = bDo;
+        if (GetCurrentGameMode() == 0x01654c05 && FUN_00685520(2))
+            bSet = bDo && (((cProfileKey_s00c6d7c0*)sp)->mKey != *(const EA::ResourceMan::Key*)((cEmpire_s00c3_0f90*)GetPlayerEmpire())->GetCityKey());
+        if (bSet)
+            mTargetHerdSize = g_150c8c4;
+    }
+
+    if (mScaleMultiplier == 0.0f)
+        mScaleMultiplier = 1.0f;
+    if (mDamageMultiplier == 0.0f)
+        mDamageMultiplier = 1.0f;
+
+    if (mEggIndex == -1) {
+        unsigned int n = (unsigned int)((g_15d9700 - g_15d96fc) / 0xc);
+        mEggIndex = sMathRandom.RandomUint32Uniform(n);
+    }
+
+    if (mNumGuardLocations > 0 && mNumGuardsPerLocation == 0)
+        mNumGuardsPerLocation = 1;
+
+    {
+        unsigned int count = (unsigned int)mNumGuardLocations;
+        unsigned char zero = 0;
+        cByteVector_s00c6d7c0& v = (cByteVector_s00c6d7c0&)mLocationStatus;
+        if (count > (unsigned int)(v.mpEnd - v.mpBegin)) {
+            ((cCursorByteVec*)&v)->Insert(v.mpEnd, count - (unsigned int)(v.mpEnd - v.mpBegin), zero);
+        } else {
+            v.erase(v.mpBegin + count, v.mpEnd);
+        }
+    }
+
+    int one = 1;
+    ((cIntVector_s00c6e200&)mValidLocations).PushN(mNumGuardLocations, &one);
+    mRespawnTimer.Reset();
+    mChangeFeedingGroundsTimer.Reset();
+
+    if (mOwnedByAvatar && NounManager()->GetAvatar() == 0) {
+        const cSPVector3* pos = HomePos(this);
+        ((CreateHerdCreature_s00c6d7c0)&::FUN_00c099e0)(pos, mpOwnerSpecies, 1, this, 1, 0);
+        ((cHerd_s00c6_a550*)this)->SpawnAnimalsIfUnderfilled();
+    }
+
+    if (mRespawnRate == 0 && mCreaturePersonality != 2) {
+        mRespawnRate = (mpOwnerSpecies == AvatarProfile()) ? g_1582e5c : g_1582e58;
+    }
+}
+
+// @ 0x00c6e120
+unsigned char HerdProfiles_s00c6e120::EnsureProfiles(unsigned int arg)
+{
+    unsigned char ret = 1;
+    if (mpOwnerSpecies == 0) {
+        ret = (((cGameData_s00b1_81d0*)this)->*(BaseCheck_s00c6e120)&cGameData_s00b1_81d0::VtableSlot40)(arg);
+        cSpeciesProfile* profile = (cSpeciesProfile*)((cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManagerInstance())->GetProfile(mOwnerSpeciesKey);
+        mpOwnerSpecies = profile;
+        ret = (unsigned char)(ret & (profile != 0));
+    }
+
+    cKeyRange_s00c6e120& keys = *(cKeyRange_s00c6e120*)mEvolvedSpeciesProfileKeys;
+    int n = (int)(keys.mpEnd - keys.mpBegin);
+    for (unsigned int i = 0; i < (unsigned int)n; ++i)
+        ((cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManagerInstance())->GetProfile(keys.mpBegin[i]);
+
+    ((cByteVector_s00c6d7c0&)mLocationStatus).resize(mNumGuardLocations);
+    return ret;
+}
+
+}  // namespace SP

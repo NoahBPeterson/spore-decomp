@@ -292,15 +292,6 @@ cOwner::cOwner()
     mFeedback.mnSize      = 0;
 }
 
-// cOwner::~cOwner():
-// This is the plain destructor body; the slice VA for the scalar deleting destructor (??_G) is
-// the compiler-generated code that inlines it, which chk.py binds by the similar-size fallback
-// (there is no source definition to name there).
-cOwner::~cOwner()
-{
-    FeedbackTree& rTree = mFeedback;
-    rTree.Purge((FeedbackNode*)rTree.mAnchor.mpNodeParent);
-}
 FeedbackNode* __cdecl Fn_00b71e40(FeedbackTree* pTree, uint32_t* pKey);
 
 // =======================================================================================
@@ -841,14 +832,6 @@ bool __cdecl Fn_00b72890(const float* pA0, float fA1, const float* pDirA, const 
     return true;
 }
 
-
-// ---------------------------------------------------------------------------------------
-// Helper that forces MSVC to emit the scalar deleting destructor (??_G) for cOwner, so the
-// compiler-generated code for slice VA 0x00b71e00 exists in this object. Not a slice VA.
-void Fn_forceOwnerDeletingDtor(cOwner* pOwner)
-{
-    delete pOwner;
-}
 
 // ---------------------------------------------------------------------------
 // 0x00b71e40: the same code as 0x0091af40, for the type used here.

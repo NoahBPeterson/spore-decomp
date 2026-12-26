@@ -175,3 +175,6 @@
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec3880@@YA_NPAUCCreature_s00ec30e0@@HHHEPAUCollector_s00ec30e0@@@Z  00ec3880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?Dispatch@cTestScript@@QAEXXZ  00ec5e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ecc140@PIUI_ecbb10@@QAEXPAX000@Z  00ecc140  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec6e70@@YAEH@Z  00ec6e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec70a0@@YAXH@Z  00ec70a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  @FUN_00ec4980@4  00ec4980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

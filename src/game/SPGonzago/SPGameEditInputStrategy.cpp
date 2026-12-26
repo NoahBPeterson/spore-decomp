@@ -14,6 +14,9 @@ extern "C" char g_1667bae[];
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "SP/cGameEditInputStrategy.h"
+#include "EA/RectT.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "sse_helpers.h"
 #include "cSPUILayout.h"
 #include <math.h>
 #include "SP/cPropertyManager.h"
@@ -6147,3 +6150,158 @@ namespace port_00d160c0 { namespace SP { __forceinline cPropertyManager* Propert
 namespace SP { __forceinline bool GetPropertyAsString8(PropertyList* pList, uint32_t propID, eastl::string8ForProperties& dst) { return ::SP::GetPropertyAsString8((const ::SP::cPropertyList*)pList, propID, (::eastl::basic_string<char, ::eastl::allocator>*)&dst); } }
 __forceinline void EA_Messaging_RemoveHandler(void* a, void* b, void* c, void* d, void* e) { ::EA::Messaging::RemoveHandler((::EA::Messaging::Server*)a, (::EA::Messaging::IHandler*)b, (const unsigned int*)c, (unsigned int)d, (int)e); }
 __forceinline Quaternion* QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing, const Vector3* up) { return (Quaternion*)::QuaternionFromFacingAndUp_0069b600((::RwQuaternion*)out, *(const ::RwVector3*)facing, *(const ::RwVector3*)up); }
+
+// ---- cGameEditInputStrategy::Init (from slice s00d18200) ----
+// Loads the "LevelEditorUI" layout, stretches its root window over the screen and installs this object as its window
+// procedure, registers the editor's input commands, binds the controls the strategy uses, sizes the gameplay marker
+// scrollbar and hot-loads the level editor prop.
+// The wide string as this function builds and frees it inline (eastl/string.h declares no constructors).
+struct String16_s00d18200 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    eastl::allocator mAllocator;
+
+    __forceinline String16_s00d18200(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) {
+        RangeInitialize(p);
+    }
+    __forceinline String16_s00d18200(const String16_s00d18200& x) : mpBegin(0), mpEnd(0), mpCapacity(0) {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    __forceinline void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
+        const unsigned int n = (unsigned int)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = Copy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    static __forceinline wchar_t* Copy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination) {
+        memcpy(pDestination, pSource, (unsigned int)(pSourceEnd - pSource) * sizeof(wchar_t));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    // Retail calls these two out of line (0x00579a90 and 0x00429760); the compiler has to see their bodies here to know
+    // that they only write *this.
+    __declspec(noinline) void RangeInitialize(const wchar_t* pBegin) {
+        const wchar_t* pEnd = pBegin;
+        while (*pEnd)
+            ++pEnd;
+        RangeInitialize(pBegin, pEnd);
+    }
+    __declspec(noinline) void AllocateSelf(unsigned int n) {
+        if (n > 1) {
+            mpBegin = (wchar_t*)operator new[](n * sizeof(wchar_t), "Editor", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (wchar_t*)gEmptyString16;
+            mpEnd = (wchar_t*)gEmptyString16;
+            mpCapacity = (wchar_t*)gEmptyString16 + 1;
+        }
+    }
+    ~String16_s00d18200() {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    const wchar_t* c_str() const { return mpBegin; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+// Input manager, up to the slot used here (+0x40).
+struct cGameInputManager_s00d18200 {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void RegisterCommand(uint32_t commandID, const char* pName);
+};
+
+namespace SP {
+class cGameEditModeStrategy {
+public:
+    static String16_s00d18200* GetLastLoadedScenario();                    // 0x00d1bee0
+};
+}
+
+template <class T> inline T* object_cast_s00d18200(EA::COM::IUnknown32* p, uint32_t typeID)
+{
+    return p ? (T*)p->AsInterface((EA::COM::InterfaceId)typeID) : 0;
+}
+
+namespace SP {
+
+// @ 0x00d18200
+void cGameEditInputStrategy::Init()
+{
+    String16_s00d18200 layoutName(L"LevelEditorUI");
+    mLayout.Init(layoutName.c_str(), 0x40464100, true, 0x5b598fa);
+
+    EA::AutoRefCount<EA::UTFWin::IWindow> pRoot(mLayout.FindWindowByID(0x30170d2c, true));
+    if (pRoot) {
+        pRoot->SetArea(pRoot->GetManager()->GetMainWindow()->GetArea());
+        pRoot->AddProc(this);
+        pRoot->SetFlag(1, true);
+    }
+
+    cGameInputManager_s00d18200* pInput = (cGameInputManager_s00d18200*)::SP::GameInputManager();
+    pInput->RegisterCommand(0x137d8fe, "ManipulateObject");
+    pInput->RegisterCommand(0x2afab18, "AddNoun");
+    pInput->RegisterCommand(0x3a86a56, "AddTemplate");
+    pInput->RegisterCommand(0x3a86a57, "AddRule");
+    pInput->RegisterCommand(0x137c407, "DeleteObject");
+    pInput->RegisterCommand(0xb2ba6adb, "Copy");
+    pInput->RegisterCommand(0x12ba6ae8, "Paste");
+    pInput->RegisterCommand(0x4f64c5d, "DrawPath");
+
+    EA::AutoRefCount<EA::COM::IUnknown32> pTemp;
+    pTemp = mLayout.FindWindowByID(0x1412d5c, true);
+    mLevelNameTextEdit = object_cast_s00d18200<EA::UTFWinControls::IWinTextEdit>(pTemp, 0xcf428691);
+
+    String16_s00d18200* pScenario = cGameEditModeStrategy::GetLastLoadedScenario();
+    String16_s00d18200 scenarioName(*pScenario);
+    size_t length = scenarioName.size();
+    if (length > 0)
+        mLevelNameTextEdit->SetText(scenarioName.c_str(), false);
+
+    pTemp = mLayout.FindWindowByID(0x15cc9fc, true);
+    mPlanetNameTextEdit = object_cast_s00d18200<EA::UTFWinControls::IWinTextEdit>(pTemp, 0xcf428691);
+
+    mLoadDialogWindow = mLayout.FindWindowByID(0x14143aa, true);
+    mLoadDialogWindow->SetFlag(1, false);
+
+    mLoadPlanetDialogWindow = mLayout.FindWindowByID(0x147ccda, true);
+    mLoadPlanetDialogWindow->SetFlag(1, false);
+
+    pTemp = mLayout.FindWindowByID(0x14143c6, true);
+    mGridFileList = object_cast_s00d18200<EA::UTFWinControls::IWinGrid>(pTemp, 0xaf1ee902);
+    mGridFileList->ActLikeAListbox(1, 1, false);
+    mGridFileList->SetCellLimits(1, 100);
+
+    pTemp = mLayout.FindWindowByID(0x147cce4, true);
+    mPlanetGridFileList = object_cast_s00d18200<EA::UTFWinControls::IWinGrid>(pTemp, 0xaf1ee902);
+    mPlanetGridFileList->ActLikeAListbox(1, 1, false);
+    mPlanetGridFileList->SetCellLimits(1, 100);
+
+    mGameplayMarkerRoot = mLayout.FindWindowByID(0x36c3e68, true);
+    mGameplayMarkerArea = mLayout.FindWindowByID(0x36c3e70, true);
+    mGameplayMarkerArea->SetFlag(0x400, true);
+    EA::UTFWin::IWindow* pParent = mGameplayMarkerArea->GetParent();
+    pParent->SetFlag(0x400, true);
+    const EA::RectT<float>& area = pParent->GetPhysicalArea();
+    float height = area.mBottom - area.mTop;
+    float width = area.mRight - area.mLeft;
+    EA::RectT<float> bounds;
+    bounds.mLeft = 0.0f;
+    bounds.mTop = 0.0f;
+    bounds.mRight = width;
+    bounds.mBottom = height;
+    mGameplayMarkerArea->SetArea(bounds);
+
+    mGameplayMarkerScrollbar = object_cast_s00d18200<EA::UTFWinControls::IWinScrollbar>(mLayout.FindWindowByID(0x36c3e74, true), 0x2ef0c885);
+    mGameplayMarkerScrollbar->SetMaximumValue(SseRoundToInt(area.mBottom - area.mTop), true);
+    mGameplayMarkerScrollbar->SetVisibleRange(SseRoundToInt(area.mBottom - area.mTop), true);
+
+    ((port_00d160c0::cGameEditInputStrategy*)this)->HotloadLevelEditorProp();
+}
+
+}  // namespace SP

@@ -88,24 +88,6 @@ int __cdecl FUN_00ed8570(int p)
     return -1;
 }
 
-// ================================================================ 0x00ed85e0
-struct Obj85e0 { void* f(); };
-void* Obj85e0::f()
-{
-    char* s = (char*)this;
-    *(void**)s = g_148a22c;
-    *(int*)(s + 4) = 0;
-    *(int*)(s + 8) = 0;
-    *(int*)(s + 0xc) = 0;
-    *(int*)(s + 0x10) = 0;
-    *(int*)(s + 0x14) = 0;
-    *(int*)(s + 0x18) = 0;
-    *(int*)(s + 0x1c) = 0;
-    *(int*)(s + 0x20) = 0;
-    *(int*)(s + 0x24) = 0;
-    return s;
-}
-
 // ================================================================ 0x00ed8610
 struct RefObj_ed8610 {
     virtual void AddRef();

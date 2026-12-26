@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_00aed050.cpp  ?GetOrInsert@HashMap_s00aed050@@QAEPAXABI@Z  00aed050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

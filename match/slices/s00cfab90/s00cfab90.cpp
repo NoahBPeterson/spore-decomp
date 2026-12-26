@@ -67,14 +67,6 @@ struct Vec3_s00cf_b140 {
     Vec3_s00cf_b140 operator-(const Vec3_s00cf_b140& o) const { return Vec3_s00cf_b140(*this) -= o; }
     Vec3_s00cf_b140 operator*(float s) const { return Vec3_s00cf_b140(*this) *= s; }
 };
-static inline Vec3_s00cf_b140 Normalize_s00cf_b140(const Vec3_s00cf_b140& v)
-{
-    float square = v.z * v.z;
-    square += v.y * v.y;
-    square += v.x * v.x;
-    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
-    return Vec3_s00cf_b140(v.x * inverse, v.y * inverse, v.z * inverse);
-}
 struct Community_s00cf_b140 {
     char pad000[0x120];
     char mPlan[4];                                              // +0x120
@@ -142,7 +134,14 @@ void Strategy_s00cf_b140::FUN_00cfb140(int)
         Noun_s00cf_b140* pNoun = (Noun_s00cf_b140*)pManager->CreateNoun((void*)0x049cec61);
         Vehicle_s00cf_b140* pVehicle = pNoun ? pNoun->Cast(0x049cec5c) : 0;
         const Vec3_s00cf_b140 position = GetPlanet_s00cf_b140()->MakeRandomWorldPosition(center, 0.0f, radius);
-        pVehicle->mSpatial.SetPosition(position - Normalize_s00cf_b140(position) * 2.0f);
+        const float x = position.x;
+        float inverse = 0.0f;
+        float square = position.z * position.z;
+        square += position.y * position.y;
+        square += x * x;
+        inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+        const Vec3_s00cf_b140 normal(x * inverse, position.y * inverse, position.z * inverse);
+        pVehicle->mSpatial.SetPosition(position - normal * 2.0f);
         Community_s00cf_b140* pCommunity = cities[i]->GetCommunity();
         pVehicle->SetPlan(pCommunity ? pCommunity->mPlan : 0);
     }

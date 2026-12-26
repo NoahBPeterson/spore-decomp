@@ -99,27 +99,6 @@ void partial_sort(Elem18* first, Elem18* middle, Elem18* last, Compare18 compare
     eastl::sort_heap(first, middle, compare);
 }
 
-// ---------------------------------------------------------------------------
-// @ 0x004c1b80  eastl::insertion_sort<Elem18*>
-// ---------------------------------------------------------------------------
-template <class It> void insertion_sort(It first, It last);
-
-template <> void insertion_sort<Elem18*>(Elem18* first, Elem18* last)
-{
-    if (first != last) {
-        Elem18* iCurrent;
-        Elem18* iNext;
-        Elem18* iSorted = first;
-        for (++iSorted; iSorted != last; ++iSorted) {
-            const Elem18 temp(*iSorted);
-            iNext = iCurrent = iSorted;
-            for (--iCurrent; (iNext != first) && (temp < *iCurrent); --iNext, --iCurrent)
-                *iNext = *iCurrent;
-            *iNext = temp;
-        }
-    }
-}
-
 } // namespace eastl
 
 // ===========================================================================

@@ -253,26 +253,6 @@ bool cModelWorld::IsVecEmpty(int i) {
     return v->p0 == v->p1;
 }
 
-// ---------------------------------------------------------------- 0x00743b60
-struct RefCounted { virtual void AddRef(); virtual void Release(); };
-struct Elem28 {
-    uint32_t    m0;
-    RefCounted* mRef;
-    uint32_t    m8, mC, m10, m14, m18;
-    Elem28(const Elem28& o);
-};
-Elem28::Elem28(const Elem28& o) {
-    m0 = o.m0;
-    mRef = o.mRef;
-    if (mRef)
-        mRef->AddRef();
-    m8 = o.m8;
-    mC = o.mC;
-    m10 = o.m10;
-    m14 = o.m14;
-    m18 = o.m18;
-}
-
 // ---------------------------------------------------------------- 0x00743fb0
 uint32_t BoxDistSq(const float* p, float radius, const float* box) {
     float d2 = 0.0f;
@@ -440,15 +420,6 @@ void PromoteCocc(cOccluder6* first, int top, int pos, cOccluder6 value,
         parent = (pos - 1) >> 1;
     }
     first[pos] = value;
-}
-
-// 0x00743d90 -- eastl uninitialized_copy of Elem28 (placement new)
-inline void* operator new(unsigned int, void* p) { return p; }
-// @ 0x00743d90
-Elem28* UninitCopy(const Elem28* first, const Elem28* last, Elem28* dst) {
-    for (; first != last; ++first, ++dst)
-        new (dst) Elem28(*first);
-    return dst;
 }
 
 // @ 0x00744870

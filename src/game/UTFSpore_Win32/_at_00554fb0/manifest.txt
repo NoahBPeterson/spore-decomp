@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_00554fb0.cpp  ??$?8D@eastl@@YA_NABV?$basic_string@DVallocator@eastl@@@0@0@Z  00554fb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

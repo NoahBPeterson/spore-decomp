@@ -331,6 +331,7 @@ void SphQuad::FUN_00fb4c10(unsigned int n)
 // The barriers mark where retail stops moving stores; without them cl sinks the bounds stores below the zeroed members.
 TerrainSphereQuad* TerrainSphereQuad::Construct()
 {
+    _ReadWriteBarrier();
     m0 = 0;
     m4 = 0;
     m18 = 0;

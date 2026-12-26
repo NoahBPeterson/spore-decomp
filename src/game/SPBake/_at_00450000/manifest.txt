@@ -77,3 +77,4 @@
 ../src/game/SPBake/_at_00450000.cpp  _FUN_00457450  00457450  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?copy_ref_backward@@YAPAPAURefObj@@PAPAU1@00@Z  004574c0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?uninitialized_copy_Elem32@@YAPAUElem32@@PAU1@00@Z  00457540  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?ResetAndFormat@Str@@QAEXPBDPAX@Z  0045da50  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

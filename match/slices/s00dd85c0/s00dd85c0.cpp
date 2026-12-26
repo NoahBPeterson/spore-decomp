@@ -8,6 +8,7 @@
 //   stores it in the map under its instance ID, drops the old history entry for it and refreshes its UI.
 // Returns the instance ID of the last event entered (0 when nothing was posted).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (UI module, no /EHsc).
+#include <intrin.h>
 #include <string.h>
 #include <math.h>
 #include <new>
@@ -750,8 +751,13 @@ void __stdcall FUN_00dd8f50(cSPUIThrobber* pTarget)
 // @ 0x00dd8ff0
 void __stdcall FUN_00dd8ff0(cSPUIThrobber* pTarget)
 {
-    pTarget->mSoundPosition = pTarget->mPosition;
+    // Copy the position bitwise, loading the sound ID before the final store.
+    memcpy(&pTarget->mSoundPosition, &pTarget->mPosition, 2 * sizeof(float));
+    float z;
+    memcpy(&z, &pTarget->mPosition.z, sizeof(z));
     uint32_t soundId = pTarget->mSoundId;
+    memcpy(&pTarget->mSoundPosition.z, &z, sizeof(z));
+    _ReadWriteBarrier();
     Start3dSoundByName(0x44f21a5d, soundId, pTarget->mPosition.x, pTarget->mPosition.y,
                        pTarget->mPosition.z);
 }

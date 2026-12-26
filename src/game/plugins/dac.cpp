@@ -7,6 +7,8 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include <new>
+#include "SPEngine/RefPtr.h"
+#include "rw/audio/core/System.h"
 
 // ---- items of slice s0113baf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Ctx {
@@ -83,6 +85,7 @@ struct MixerTimer {
     uint8_t b[0x800];
 
     // callees (other TUs)
+    int  Init(void* owner);                   // 0x1154f00
     void M112c560();                          // 0x112c560
     void M112c570();                          // 0x112c570
     void M112c5f0(void*);                     // 0x112c5f0
@@ -208,7 +211,7 @@ extern "C" unsigned char g_016e7ba4[];
 extern int g_16e7ba8;       // 0x016e7ba8
 
 // byte-exact source from slices/s0113cea0/s0113cea0_lift.cpp
-namespace s0112be40 { class System { public: void lockVoiceList(); }; }   // 0x0112c560
+namespace s0112be40 { class System { public: void lockVoiceList(); void setValue(unsigned int* value); }; }   // 0x0112c560, 0x0112c5f0
 
 struct C_0112c570 { void FUN_0112c570(); };
 
@@ -352,6 +355,171 @@ bool MixerTimer::FUN_0113d930()
     ((MixerTimer*)dac->mpOwner)->M11547e0();
     return true;
 }
+// ---- Dac thread entry, factory and the AiffWriter release handler (RenderWare 4 audio core) ----
+struct Mixer {                                  // defined in ealayer30/_at_01150000.cpp
+    char mPad00[0x30008];
+    rw::audio::core::System* mpSystem;          // +0x30008
+    char mPad3000c[0x30080 - 0x3000c];
+    Mixer();                                    // 0x01154e50
+};
+struct System_s011549c0 { void* GetProfiler(); };   // 0x01155670
+struct ThreadParameters_s00922500 {             // EA::Thread::ThreadParameters as retail lays it out
+    void* mpStack;                              // +0x00
+    unsigned int mnStackSize;                   // +0x04
+    int mnPriority;                             // +0x08
+    int mnProcessor;                            // +0x0c
+    bool mbSuspended;                           // +0x10
+    const char* mpName;                         // +0x14
+};
+struct RetailThread {
+    void* Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper);   // 0x00922f30
+};
+extern "C" int __fastcall FUN_00922900(char* self, int edx_unused);   // 0x00922900 ThreadParameters ctor
+void __fastcall FUN_00922e10(void** thread);    // 0x00922e10 Thread dtor
+unsigned int GetDefaultAffinity();              // 0x00922920
+struct Watchdog_s0113df10 {
+    void* mpThreadData;                         // +0x00
+    int mPad04;
+    unsigned __int64 mSemaphore;                // +0x08
+    void Start();                               // 0x011548d0
+};
+struct ComObject_s0113df10 {
+    virtual int __stdcall QueryInterface(void* iid, void** out) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;
+};
+union PlugInAttribute_s0113df10 {
+    float f;
+    double d;
+};
+// the fields of rw::audio::core::System the factory writes (rw/audio/core/System.h keeps them private)
+struct SystemFields_s0113df10 {
+    char mPad00[0x98];
+    float mMixPeriod;                           // +0x98
+    char mPad9c[0xbc - 0x9c];
+    float mBlockPeriod;                         // +0xbc
+    float mSampleRate;                          // +0xc0
+    char mPadc4[0xe8 - 0xc4];
+    int mThreadPriority;                        // +0xe8
+    int mThreadStackSize;                       // +0xec
+    char mPadf0[0xf6 - 0xf0];
+    unsigned char mThreadProcessor;             // +0xf6
+};
+struct Dac {
+    void* vftable;                              // +0x00
+    rw::audio::core::System* mpSystem;          // +0x04
+    char pad08[0x0c - 0x08];
+    PlugInAttribute_s0113df10* mpAttributes;    // +0x0c
+    char pad10[0x24 - 0x10];
+    Mixer* mpMixer;                             // +0x24
+    PlugInAttribute_s0113df10 mAttributes[3];   // +0x28  max channels, sample rate, latency
+    Watchdog_s0113df10* mpWatchdog;             // +0x40
+    char pad44[0x48 - 0x44];
+    ComObject_s0113df10* mpDirectSound;         // +0x48
+    ComObject_s0113df10* mpPrimary;             // +0x4c
+    ComObject_s0113df10* mpSecondary;           // +0x50
+    float field_54;                             // +0x54
+    char pad58[0x78 - 0x58];
+    unsigned int mTime;                         // +0x78
+    unsigned int mPrevTime;                     // +0x7c
+    char pad80[0x100 - 0x80];
+    void Thread();                              // 0x0113dc00
+};
+struct AiffWriter {                             // size 0x50, a PlugIn
+    void* vftable;                              // +0x00
+    rw::audio::core::System* mpSystem;          // +0x04
+    char pad08[0x40 - 0x08];
+    void* mpBuf;                                // +0x40
+    void ReleaseEvent();                        // 0x0113ebb0
+};
+extern "C" int __cdecl FUN_0113e940(void* event);   // 0x0113e940 AiffWriter stop handler
+extern uint8_t g_16e6304;                       // 0x016e6304
+extern uint8_t g_16e6305;                       // 0x016e6305
+extern int g_16e7bbc;                           // 0x016e7bbc
+extern uint8_t g_16e7ba0[];                     // 0x016e7ba0
+extern const unsigned char g_14c2fa0[];         // 0x014c2fa0 (channel count per layout)
+
+// @ 0x0113def0
+int Dac_ThreadEntry(Dac* self)
+{
+    self->Thread();
+    return 0;
+}
+
+// @ 0x0113df10
+bool Dac_CreateInstance(Dac* self)
+{
+    if (self != 0)
+        self->vftable = g_vtbl_014c2fa8;
+    self->mpAttributes = self->mAttributes;
+    self->mpWatchdog = (Watchdog_s0113df10*)(((unsigned)self + 0xa7) & ~7u);
+    new (self->mpWatchdog) EngineRefPtr;
+    self->mpMixer = 0;
+    g_16e7bbc = 0;
+    ((MixerTimer*)g_16e7ba0)->Init(self->mpSystem);
+    *(int*)g_016e6300 = (int)((System_s011549c0*)self->mpSystem)->GetProfiler();
+    if (*(int*)g_016e6300 == 0)
+        return false;
+    self->mpMixer = (Mixer*)self->mpSystem->Alloc(sizeof(Mixer), 0, 0x80, 0);
+    if (self->mpMixer != 0)
+        self->mpMixer = new (self->mpMixer) Mixer;
+    if (self->mpMixer == 0)
+        return false;
+    self->mpMixer->mpSystem = self->mpSystem;
+    g_16e6304 = 0;
+    self->mAttributes[2].f = 0.0f;
+    g_16e6306 = 0;
+    g_16e633c = 0;
+    self->mAttributes[1].f = 48000.0f;
+    self->mAttributes[0].f = 1.0f;
+    g_16e6305 = 2;
+    SystemFields_s0113df10* sys = (SystemFields_s0113df10*)self->mpSystem;
+    const float rate = self->mAttributes[1].f;
+    const float period = 256.0f / rate;
+    sys->mSampleRate = rate;
+    sys->mBlockPeriod = period;
+    sys->mMixPeriod = period;
+    self->field_54 = 45.0f;
+    self->mpDirectSound = 0;
+    self->mpPrimary = 0;
+    self->mpSecondary = 0;
+    self->mTime = 0;
+    self->mPrevTime = 0;
+    g_16e6307 = 1;
+    AtomicExchange64(&self->mpWatchdog->mSemaphore, 0);
+    if (((MixerTimer*)self)->FUN_0113d930()) {
+        if (self->mpDirectSound != 0) {
+            self->mpDirectSound->Release();
+            self->mpDirectSound = 0;
+        }
+    }
+    self->mAttributes[0].f = 1.0f;
+    g_16e6305 = g_14c2fa0[SseRoundToInt(self->mAttributes[0].f)];
+    EngineRefPtr thread;
+    ThreadParameters_s00922500 params;
+    ((int (__fastcall*)(void*))FUN_00922900)(&params);
+    params.mnPriority = ((SystemFields_s0113df10*)self->mpSystem)->mThreadPriority;
+    params.mnStackSize = ((SystemFields_s0113df10*)self->mpSystem)->mThreadStackSize;
+    params.mnProcessor = ((SystemFields_s0113df10*)self->mpSystem)->mThreadProcessor;
+    params.mbSuspended = false;
+    params.mpName = "RWAudioCore Dac";
+    void* handle = ((RetailThread*)&thread)->Start((void*)Dac_ThreadEntry, self, &params, (void*)GetDefaultAffinity());
+    ((s0112be40::System*)self->mpSystem)->setValue((unsigned int*)&handle);
+    self->mpWatchdog->Start();
+    FUN_00922e10((void**)&thread);
+    return true;
+}
+
+// @ 0x0113ebb0
+void AiffWriter::ReleaseEvent()
+{
+    int ev[2];
+    ev[1] = (int)this;
+    FUN_0113e940(ev);
+    if (mpBuf != 0)
+        mpSystem->Free(mpBuf, 0);
+}
+
 // globals this file uses, with the values the game starts with
 int gFoundLayouts_0113d7b0[5];  // 0x016e6308
 

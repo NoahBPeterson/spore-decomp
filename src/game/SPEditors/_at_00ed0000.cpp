@@ -14,6 +14,7 @@
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/Message.h"
 extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/cString.h"
 #include "EA/Text/Typesetter.h"
@@ -1493,6 +1494,25 @@ void Pal::f_ed33a0(int a)
             f_ed3120(((int*)r)[1], 1);
         }
     }
+}
+
+// @ 0x00ed4970
+struct Strategy { void FUN_00ef0b80(); };   // SPEditors/_at_00ef0000.cpp
+struct FocusMessage_s00ed4970 {             // the focus-lost arm of EA::UTFWin::Message
+    char pad0[8];
+    unsigned int mType;                     // +0x08
+    char pad0c[0xc];
+    EA::UTFWin::IWindow* mpOtherWindow;     // +0x18
+};
+bool __cdecl FUN_00ed4970(EA::UTFWin::IWindow*, const EA::UTFWin::Message& msg)
+{
+    const FocusMessage_s00ed4970& focus = (const FocusMessage_s00ed4970&)msg;
+    if (focus.mType == EA::UTFWin::Message::kTypeFocusLost) {
+        EA::UTFWin::IWindow* other = focus.mpOtherWindow;
+        if (other && other->AsInterface((EA::COM::InterfaceId)0xcf428691))
+            ((Strategy*)gpGlobalUI)->FUN_00ef0b80();
+    }
+    return false;
 }
 
 // @ 0x00ed8130
@@ -5915,7 +5935,7 @@ bool __cdecl FUN_00ede9f0(FragOwner<Frag494>* owner, Frag494* source, float v)
 extern "C" unsigned char g_0148a838[];
 extern "C" unsigned char g_0148a854[];
 extern "C" unsigned char g_0148a864[];
-struct C_00ed85e0_s00edeb20 { void FUN_00ed85e0(); };
+struct RefSlots_s00ed85e0 { RefSlots_s00ed85e0* FUN_00ed85e0(); };   // _at_00ed85e0.cpp
 
 // @ 0x00edeb20
 extern "C" int __fastcall FUN_00edeb20(char* self, int edx_unused)
@@ -5946,7 +5966,7 @@ extern "C" int __fastcall FUN_00edeb20(char* self, int edx_unused)
     _ReadWriteBarrier();
     t1005 = (int)(t1002 + (int)72);
     *(int*)((char*)(t1002) + 52) = (int)(t1004);
-    ((C_00ed85e0_s00edeb20*)(t1005))->FUN_00ed85e0();
+    ((RefSlots_s00ed85e0*)(t1005))->FUN_00ed85e0();
     *(int*)((char*)(t1002) + 112) = (int)(t1004);
     *(int*)((char*)(t1002) + 116) = (int)(t1004);
     *(int*)((char*)(t1002) + 120) = (int)(t1004);

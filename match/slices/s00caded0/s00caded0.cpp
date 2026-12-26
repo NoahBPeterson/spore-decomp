@@ -107,14 +107,6 @@ struct Vec3_s00ca_df50 {
     Vec3_s00ca_df50& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
     Vec3_s00ca_df50 operator*(float s) const { return Vec3_s00ca_df50(*this) *= s; }
 };
-static inline Vec3_s00ca_df50 Normalize_s00ca_df50(const Vec3_s00ca_df50& v)
-{
-    float square = v.z * v.z;
-    square += v.y * v.y;
-    square += v.x * v.x;
-    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
-    return v * inverse;
-}
 float SignedAngle_s00ca_df50(const Vec3_s00ca_df50& from, const Vec3_s00ca_df50& to, const Vec3_s00ca_df50& axis);        // 0x006994a0
 Vec3_s00ca_df50 RotateTowards_s00ca_df50(const Vec3_s00ca_df50& from, const Vec3_s00ca_df50& to, float t);                // 0x00b0fd00
 static inline Vec3_s00ca_df50 Cross_s00ca_df50(const Vec3_s00ca_df50& a, const Vec3_s00ca_df50& b)
@@ -139,7 +131,14 @@ static inline float WrapAngle_s00ca_df50(float angle)
 Vec3_s00ca_df50 TurnTowards(const Vec3_s00ca_df50& from, const Vec3_s00ca_df50& to, float turnRate, float dt)
 {
     Vec3_s00ca_df50 result(to);
-    const float angle = fabsf(WrapAngle_s00ca_df50(SignedAngle_s00ca_df50(from, to, Normalize_s00ca_df50(Cross_s00ca_df50(from, to)))));
+    const Vec3_s00ca_df50 axis = Cross_s00ca_df50(from, to);
+    const float x = axis.x, y = axis.y;
+    float inverse = 0.0f;
+    float square = axis.z * axis.z;
+    square += y * y;
+    square += x * x;
+    inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    const float angle = fabsf(WrapAngle_s00ca_df50(SignedAngle_s00ca_df50(from, to, axis * inverse)));
     const float limit = turnRate * dt;
     if (fabsf(angle) > limit)
         result = RotateTowards_s00ca_df50(from, to, limit / angle);

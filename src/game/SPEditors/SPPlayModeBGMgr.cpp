@@ -103,6 +103,7 @@ class cSPPlayModeBGMgr {
   void FUN_0062f610();
   bool FUN_0062f6c0();
 };
+// @ 0x0062f5c0
 void cSPPlayModeBGMgr::FUN_0062f5c0() {
   if (mLastBkgEffectID != 0 && mbChangeInitiated) {
     mChangingEnvironment = true;

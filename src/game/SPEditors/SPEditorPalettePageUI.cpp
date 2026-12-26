@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
+#include "EA/AutoRefCount.h"
 
 // unnamed retail callees and globals (address in the comment)
 static const float g_one = 1.0f;  // 0x01485720
@@ -26,30 +27,6 @@ using SP::cSPPaletteItem;
 // ---- items of slice s005c85d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_half = 0.5f;  // 0x01471064 (0.5f, the grid-cell centring bias)
 #define PV(n) virtual void pv##n();
-namespace EA {
-template <typename T>
-class AutoRefCount_s005c_85d0 {
- public:
-  T* mpObject;
-  AutoRefCount_s005c_85d0() : mpObject(0) {}
-  AutoRefCount_s005c_85d0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s005c_85d0() { if (mpObject) mpObject->Release(); }
-  AutoRefCount_s005c_85d0& operator=(T* p) {
-    if (p != mpObject) {
-      T* const pTemp = mpObject;
-      if (p)
-        p->AddRef();
-      mpObject = p;
-      if (pTemp)
-        pTemp->Release();
-    }
-    return *this;
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};  // namespace EA
-}
-using EA::AutoRefCount_s005c_85d0;
 namespace eastl {
 template <typename T>
 class sp_vector {
@@ -130,9 +107,9 @@ class cSPPalettePageUI : public cUIVtblA, public cUIVtblB {
   static void operator delete(void* p) { operator delete[](p); }
   virtual cRefObj* GetRef(int a, int b, int c, int d);  // +0x20
 
-  AutoRefCount_s005c_85d0<cSPUILayout> mLayout;      // +0xc
+  EA::AutoRefCount<cSPUILayout> mLayout;      // +0xc
   IWindow_s005c_85d0* mSwatch;                       // +0x10
-  AutoRefCount_s005c_85d0<cRefObj> mField14;         // +0x14
+  EA::AutoRefCount<cRefObj> mField14;         // +0x14
   float mFloat18;                         // +0x18
   float mFloat1c;                         // +0x1c
   eastl::sp_vector<cRefNode*> mNodes20;   // +0x20
@@ -141,7 +118,7 @@ class cSPPalettePageUI : public cUIVtblA, public cUIVtblB {
   void SetSwatchFlag(int value);  // 0x005c8bf0
   void Shutdown();                // 0x005c8cc0
   void Accept(int value);         // 0x005c8d30
-  cRefObj* GetAndAssign(int a1, AutoRefCount_s005c_85d0<cRefObj>* out, int a3, int a4);  // 0x005c8c50
+  cRefObj* GetAndAssign(int a1, EA::AutoRefCount<cRefObj>* out, int a3, int a4);  // 0x005c8c50
 };
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -178,11 +155,13 @@ struct PagePartDef {
   float v1c;             // +0x1c
   EA::RectT<float> cPagePartBig(int index);   // 0x005c8d70
 };
-void PagePartCopyBackward(AutoRefCount_s005c_85d0<cSPPaletteItem>* first, AutoRefCount_s005c_85d0<cSPPaletteItem>* last,
-                          AutoRefCount_s005c_85d0<cSPPaletteItem>* dest);          // 0x005c2fa0
+void PagePartCopyBackward(EA::AutoRefCount<cSPPaletteItem>* first, EA::AutoRefCount<cSPPaletteItem>* last,
+                          EA::AutoRefCount<cSPPaletteItem>* dest);          // 0x005c2fa0
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
 extern "C" char kEastlAllocFile[];                // 0x013ebb38 EASTL allocator name
 void* EaBulkMove(void* a, const void* b, unsigned n);                   // 0x011e0744
+// @ 0x005c8c10
+template EA::AutoRefCount<cRefObj>& EA::AutoRefCount<cRefObj>::operator=(cRefObj*);
 // ---- items of slice s005c85d0 end
 
 // ---- items of slice s005c9230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -243,7 +222,7 @@ void cSPPalettePageUI::SetSwatchFlag(int value)
 }
 
 // @ 0x005c8c50
-cRefObj* cSPPalettePageUI::GetAndAssign(int a1, AutoRefCount_s005c_85d0<cRefObj>* out, int a3, int a4)
+cRefObj* cSPPalettePageUI::GetAndAssign(int a1, EA::AutoRefCount<cRefObj>* out, int a3, int a4)
 {
   cRefObj* p = GetRef(a1, 0x4785a3d, a3, a4);
   *out = p;
@@ -447,9 +426,9 @@ void cPaletteItemVector::InsertAux(void* pos, void* item)
     if (pValue >= position && pValue < mpEnd)
       ++pValue;
     ::new (mpEnd) PaletteItemRef(*(mpEnd - 1));
-    PagePartCopyBackward((AutoRefCount_s005c_85d0<cSPPaletteItem>*)position,
-                         (AutoRefCount_s005c_85d0<cSPPaletteItem>*)(mpEnd - 1),
-                         (AutoRefCount_s005c_85d0<cSPPaletteItem>*)mpEnd);
+    PagePartCopyBackward((EA::AutoRefCount<cSPPaletteItem>*)position,
+                         (EA::AutoRefCount<cSPPaletteItem>*)(mpEnd - 1),
+                         (EA::AutoRefCount<cSPPaletteItem>*)mpEnd);
     *position = *pValue;
     ++mpEnd;
   } else {

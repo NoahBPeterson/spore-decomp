@@ -632,25 +632,6 @@ int MapFileGCC3::GetAddressRep(unsigned flags, unsigned address, GccAddressRep* 
     return result;
 }
 
-// @ 0x0091c9b0 ??AFileLineMap@@QAEAAUFileLineEntry@@ABI@Z
-FileLineEntry& FileLineMap::operator[](const unsigned& key)
-{
-    // lower_bound(key), inlined
-    RBNodeBase* pLower = &mAnchor;
-    RBNodeBase* pNode = mAnchor.mpNodeParent;
-    while (pNode) {
-        if (!(((FileLineNode*)pNode)->mKey < key)) {
-            pLower = pNode;
-            pNode = pNode->mpNodeLeft;
-        } else
-            pNode = pNode->mpNodeRight;
-    }
-    iterator it(pLower);
-    if (it.mpNode == &mAnchor || key < ((FileLineNode*)it.mpNode)->mKey)
-        it = insert(it, value_type(key, FileLineEntry()));
-    return ((FileLineNode*)it.mpNode)->mValue;
-}
-
 // @ 0x0091ca40
 void SymbolMap::DoNukeSubtree(SymbolNode* node)
 {

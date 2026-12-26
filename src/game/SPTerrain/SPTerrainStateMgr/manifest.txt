@@ -33,3 +33,4 @@
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?ExportRampTextureEx@PlanetColor_s00fbb1a0@@QAE_NXZ  00fbbc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?GetRampColors@cPlanetLike@@QAE?AURampVector@@_N@Z  00fbf430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?BuildHeightHistogram@PlanetColor_s00fbb1a0@@QAEXXZ  00fbb1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?ResetTerrainGlobals@@YAXXZ  00fc0fe0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

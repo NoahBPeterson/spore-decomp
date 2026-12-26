@@ -7,6 +7,8 @@
 #include <new>
 #include <intrin.h>
 #include "EA/Messaging/Server.h"
+#include "SP/cViewer.h"
+#include "rw/graphics/Camera.h"
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 #pragma intrinsic(_ReadWriteBarrier)
@@ -68,6 +70,12 @@ struct SerializedArray {
     int   mCount;  // +0xc
     void* Notify();
 };
+
+// @ 0x007c3ca0
+float SP::cViewer::GetFarClip() const
+{
+    return mCamera->m_farPlane;
+}
 
 // @ 0x007c5490
 void* SerializedArray::Notify() {

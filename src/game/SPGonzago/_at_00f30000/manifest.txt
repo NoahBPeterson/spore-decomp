@@ -39,11 +39,15 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?f37a40@SPObj@s00f373a0@@QAEXPAXD@Z  00f37a40  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?f37b20@SPObj@s00f373a0@@QAEXXZ  00f37b20  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?f37b60@SPObj@s00f373a0@@QAEXXZ  00f37b60  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f38540@s00f38330@@YIXPAH@Z  00f38540  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f38570@s00f38330@@YIXPAH@Z  00f38570  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f385d0@s00f38330@@YIPAUSetiPanel@1@PAU21@@Z  00f385d0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f38610@s00f38330@@YIXPAUSetiPanel@1@@Z  00f38610  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f38850@s00f38330@@YIXPAUSetiPanel@1@@Z  00f38850  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?f388b0@SpaceObj@s00f38330@@QAEXH@Z  00f388b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?f38ac0@SpaceObj@s00f38330@@QAEXD@Z  00f38ac0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?f38b60@SpaceObj@s00f38330@@QAEXH@Z  00f38b60  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?f38b90@SpaceObj@s00f38330@@QAEXH@Z  00f38b90  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f38c70@s00f38330@@YIPAUBigAssetView@1@PAU21@@Z  00f38c70  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f38ce0@s00f38330@@YIXPAUBigAssetView@1@@Z  00f38ce0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?f38d90@SpaceObj@s00f38330@@QAEDHPAX@Z  00f38d90  /O2 /MD /Gy /TP /Isrc/game/include

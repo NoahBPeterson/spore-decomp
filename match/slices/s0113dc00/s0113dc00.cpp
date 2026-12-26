@@ -634,16 +634,6 @@ int AiffWriter_StopHandler(void* event)
 }
 
 // @ 0x0113ebb0
-void AiffWriter::ReleaseEvent()
-{
-    int ev[2];
-    ev[1] = (int)this;
-    AiffWriter_StopHandler(ev);
-    if (*(void**)((char*)this + 0x40) != 0) {
-        ((System*)(*(void**)((char*)this + 4)))->Free(*(void**)((char*)this + 0x40), 0);
-    }
-}
-
 // @ 0x0113ebe0
 void AiffWriter::PostCommand(int sel, const char** str)
 {
@@ -679,13 +669,6 @@ void AiffWriter::PostCommand(int sel, const char** str)
 // ---------------------------------------------------------------------------
 // Dac device thread + factory
 // ---------------------------------------------------------------------------
-
-// @ 0x0113def0
-int Dac_ThreadEntry(Dac* self)
-{
-    self->Thread();
-    return 0;
-}
 
 // @ 0x0113dc00
 void Dac::Thread()
@@ -804,66 +787,4 @@ void Dac::Thread()
     if (g_16e7b98 != 2) {
         sys->Unlock();
     }
-}
-
-// @ 0x0113df10
-bool Dac_CreateInstance(Dac* self)
-{
-    if (self != 0)
-        self->vftable = g_14c2fa8;
-    self->mpAttributes = self->mAttributes;
-    self->mpWatchdog = (Watchdog*)(((unsigned)self + 0xa7) & ~7u);
-    new (self->mpWatchdog) Thread;
-    self->mpMixer = 0;
-    g_16e7bbc = 0;
-    ((CommandQueue*)g_16e7ba0)->Init(self->mpSystem);
-    g_16e6300 = self->mpSystem->CreateVoicePool();
-    if (g_16e6300 == 0)
-        return false;
-    self->mpMixer = (Mixer*)self->mpSystem->Alloc(sizeof(Mixer), 0, 0x80, 0);
-    if (self->mpMixer != 0)
-        self->mpMixer = new (self->mpMixer) Mixer;
-    if (self->mpMixer == 0)
-        return false;
-    self->mpMixer->mpSystem = self->mpSystem;
-    g_16e6304 = 0;
-    self->mAttributes[2].f = 0.0f;
-    g_16e6306 = 0;
-    g_16e633c = 0;
-    self->mAttributes[1].f = 48000.0f;
-    self->mAttributes[0].f = 1.0f;
-    g_16e6305 = 2;
-    System* sys = self->mpSystem;
-    const float rate = self->mAttributes[1].f;
-    const float period = 256.0f / rate;
-    sys->mSampleRate = rate;
-    sys->mBlockPeriod = period;
-    sys->mMixPeriod = period;
-    self->field_54 = 45.0f;
-    self->mpDirectSound = 0;
-    self->mpPrimary = 0;
-    self->mpSecondary = 0;
-    self->mTime = 0;
-    self->mPrevTime = 0;
-    g_16e6307 = 1;
-    self->mpWatchdog->mSemaphore.Init2(0, 0);
-    if (self->Func_d930()) {
-        if (self->mpDirectSound != 0) {
-            self->mpDirectSound->Release();
-            self->mpDirectSound = 0;
-        }
-    }
-    self->mAttributes[0].f = 1.0f;
-    g_16e6305 = g_14c2fa0[SseRoundToInt(self->mAttributes[0].f)];
-    Thread thread;
-    ThreadParams params;
-    params.mnPriority = self->mpSystem->mThreadPriority;
-    params.mnStackSize = self->mpSystem->mThreadStackSize;
-    params.mnProcessor = self->mpSystem->mThreadProcessor;
-    params.mbSuspended = false;
-    params.mpName = "RWAudioCore Dac";
-    void* handle = thread.Begin((void*)Dac_ThreadEntry, self, &params, Sub_922920());
-    self->mpSystem->SetThreadHandle(&handle);
-    self->mpWatchdog->Start();
-    return true;
 }

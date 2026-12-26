@@ -1100,9 +1100,9 @@ void DebugConsole::ResetImages()
                     ((void (__thiscall *)(void *))(*(void ***)old)[1])(old);
             }
         } else {
-            ((ShadowDesc *)((char *)p + 0x70))->SetMode1(*(int *)((char *)p + 0x70));
+            ((cDropShadowDescriptor *)((char *)p + 0x70))->SetSize(*(int *)((char *)p + 0x70));
             ((ShadowDesc *)((char *)p + 0x70))->SetMode2(*(int *)((char *)p + 0x74));
-            ((ShadowDesc *)((char *)p + 0x48))->SetMode1(*(int *)((char *)p + 0x48));
+            ((cDropShadowDescriptor *)((char *)p + 0x48))->SetSize(*(int *)((char *)p + 0x48));
             ((ShadowDesc *)((char *)p + 0x48))->SetMode2(*(int *)((char *)p + 0x4c));
         }
     }

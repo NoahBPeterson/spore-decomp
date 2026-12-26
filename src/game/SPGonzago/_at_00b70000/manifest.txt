@@ -9,6 +9,7 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b71a30@@YIXPAUMotiveObjectTree@@@Z  00b71a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?ReadFeedback@cOwner@@QAEXPAUIStream@@@Z  00b71a60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ??0cOwner@@QAE@XZ  00b71dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ??_GcOwner@@UAEPAXI@Z  00b71e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Init@cObjectPool@@QAEXHH@Z  00b72080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Destroy@cObjectPool@@QAEXXZ  00b720e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Reset@cObjectPool@@QAEXXZ  00b72110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

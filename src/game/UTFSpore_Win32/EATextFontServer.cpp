@@ -35,7 +35,7 @@ namespace eastl {
 template <typename T> class basic_string_s005e_8e80 { public: void make_lower(); };   // 0x005e8e80
 }
 namespace EA { namespace IO { namespace Path {
-wchar_t* GetFileName(const wchar_t* pFirst, const wchar_t* pLast);     // 0x0088b870
+wchar_t* GetFileName(const wchar_t* pFirst);     // 0x0088b870
 } } }
 struct StrPair {   // eastl::pair<const string16, string16>
     unsigned int mFirstString[4];
@@ -1697,7 +1697,7 @@ namespace RT {
                     pFileStream->GetPath(path.mpBegin, 0x100);
 
                     const wchar_t* const pPathBegin = path.mpBegin;
-                    const wchar_t* pFileName = EA::IO::Path::GetFileName(pPathBegin, path.mpEnd);
+                    const wchar_t* pFileName = EA::IO::Path::GetFileName(pPathBegin);
                     path.resize((uint32_t)(pFileName - pPathBegin));
 
                     const unsigned nTextureCount = pBmpFont->GetTextureCount();
@@ -1707,8 +1707,9 @@ namespace RT {
                         pTextureInfo->mTextureFilePath.insert(pTextureInfo->mTextureFilePath.mpBegin,
                                                               path.mpBegin, path.mpEnd);
 
+                        const wchar_t* texturePath;
                         FileStream_s0088d2a0* pStream = reinterpret_cast<FileStream_s0088d2a0*>(
-                            new ("EAText/BmpFont", 0, 0, 0, 0) EA::IO::FileStream(pTextureInfo->mTextureFilePath.mpBegin));
+                            new ("EAText/BmpFont", 0, 0, 0, 0) EA::IO::FileStream(texturePath = pTextureInfo->mTextureFilePath.mpBegin));
                         pStream->AddRef();
                         if (pStream->Open(1, 6, 1, 0))
                             pBmpFont->ReadBmpTexture(pStream, i);
@@ -2112,6 +2113,167 @@ bool EA::Text::FontServer::Shutdown()
     reinterpret_cast<RT::FaceMapCopy&>(mFaceMap).clear();
     mbInitialized = false;
     return true;
+}
+
+// @ 0x0088ec60
+// The face map iterator as eastl::hashtable::erase takes it (by value, with a user copy constructor).
+struct FaceMapPos_s0088ec60 {
+    RT::FaceNode*  mpNode;
+    RT::FaceNode** mpBucket;
+    __forceinline FaceMapPos_s0088ec60(RT::FaceNode* pNode, RT::FaceNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    FaceMapPos_s0088ec60(const FaceMapPos_s0088ec60&);
+};
+// eastl::hashtable::erase(iterator) of the face map (_at_0088e8f0.cpp): the next position is written to pResult.
+extern "C" int __fastcall FUN_0088e8f0(char* self, int edx_unused, int pResult, FaceMapPos_s0088ec60 position);
+
+// Its callers treat it as a member of the map (same registers; edx is not read).
+typedef int (__thiscall *FaceMapErase_s0088ec60)(void* pMap, void* pResult, FaceMapPos_s0088ec60 position);
+
+uint32_t EA::Text::FontServer::RemoveFace(const wchar_t* pFamilyName)
+{
+    EnterCriticalSection(&mMutex);
+    RT::FaceNode** pBucket = reinterpret_cast<RT::FaceMapRT&>(mFaceMap).mpBucketArray;
+    RT::FaceNode*  pNode = *pBucket;
+    uint32_t nCount = 0;
+    if (!pNode) {
+        ++pBucket;
+        while (*pBucket == 0)
+            ++pBucket;
+        pNode = *pBucket;
+    }
+    RT::FaceMapRT& faceMap = reinterpret_cast<RT::FaceMapRT&>(mFaceMap);
+    while (pNode != faceMap.mpBucketArray[faceMap.mnBucketCount]) {
+        if (_wcsicmp(pNode->mFace.mFamily, pFamilyName) == 0) {
+            int next[2];
+            int* pNext = (int*)((FaceMapErase_s0088ec60)&FUN_0088e8f0)(&faceMap, next, FaceMapPos_s0088ec60(pNode, pBucket));
+            pNode = (RT::FaceNode*)pNext[0];
+            pBucket = (RT::FaceNode**)pNext[1];
+            ++nCount;
+        } else {
+            pNode = pNode->mpNext;
+            while (pNode == 0)
+                pNode = *++pBucket;
+        }
+    }
+    LeaveCriticalSection(&mMutex);
+    return nCount;
+}
+
+// @ 0x0088c850
+// The font objects AddFace opens on its stack, under the names their definitions have.
+struct RBmpFont_s00885d60 { void SetAllocator(void* pAllocator); };                  // 0x00885d60
+namespace EA { namespace IO { class IStream_s00887f80; } }
+struct BmpFont_s00887f80 { bool Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t nStreamCount); }; // 0x00887f80
+struct C_00885cb0 { bool FUN_00885cb0(void* pFontDescription); };
+struct C_0088b630 { void FUN_0088b630(); };
+extern "C" void __fastcall FUN_00887160(void* pThis, int edx_unused);                 // BmpFont::~BmpFont
+extern "C" void __fastcall FUN_008919c0(void* pThis, int edx_unused, int nArg);       // Font::Font
+typedef void (__thiscall *FontDtor_s0088c850)(void* pThis);
+typedef void (__thiscall *FontCtor_s0088c850)(void* pThis, int nArg);
+// BmpFont::SetOption: the linker merged it with the empty two-argument function of SPGonzago/SmallFunctions.cpp.
+extern "C" void __stdcall FUN_00b267f0(int, int);
+typedef void (__thiscall *FontSetOption_s0088c850)(void* pThis, int nOption, int nValue);
+namespace EA { namespace Text {
+class OutlineFont { public: void SetOption(int, int); };                             // 0x00890fa0
+class PolygonFont { public: virtual bool GetFontDescription(FontDescription&); };     // 0x008924d0
+}}
+struct FontHolder_s008911f0 { void SetValue(unsigned int); };                         // 0x008911f0
+struct Doc_s00892030;
+struct Panel_s00892030 { bool Attach(Doc_s00892030* pStream, int nFaceIndex); };      // 0x00892030, OutlineFont::Open
+struct Rec8912D0;
+struct S8912D0 { bool serialize(Rec8912D0* pRecord); };                               // 0x008912d0
+struct Obj_00891950 { ~Obj_00891950(); };                                             // OutlineFont::~OutlineFont
+struct PolygonFont_00892f60 { PolygonFont_00892f60(void* pAllocator); };              // 0x00892f60
+struct PolygonFont_s00892540 { void SetAllocator(void* pAllocator); };                // 0x00892540
+struct Widget_s008924b0 { void Set(int a, int b); };                                  // 0x008924b0
+namespace mig_s008934e0 { namespace EA {
+namespace IO { struct IStream_s008934e0; }
+namespace Text { class PolygonFont { public: bool Open(IO::IStream_s008934e0* pStream); }; }  // 0x008934e0
+}}
+struct PolygonFont_s008930c0 { virtual ~PolygonFont_s008930c0(); };                   // 0x008930c0
+struct FontFaceData_s0088c850 { char pad[0xf4]; int mnFaceCount; };
+
+unsigned int EA::Text::FontServer::AddFace(EA::IO::IStream* pStream, EA::Text::FontType fontType)
+{
+    EnterCriticalSection(&mMutex);
+    unsigned int nCount = 0;
+    pStream->AddRef();
+
+    int faceSourceStorage[sizeof(RT::FaceSource) / sizeof(int)];
+    RT::FaceSource& faceSource = *reinterpret_cast<RT::FaceSource*>(faceSourceStorage);
+    faceSource.RT::FaceSource::FaceSource();
+    faceSource.mpStream = reinterpret_cast<RT::IStream_s0088d2a0*>(pStream);
+    faceSource.mFontType = fontType;
+    faceSource.mnFontIndex = 0;
+
+    int font[180];
+    if (fontType == 2) {
+        int nFaces = nCount + 32;
+        int i = 0;
+        for (;;) {
+            ((FontCtor_s0088c850)&FUN_008919c0)(font, 0);
+            ((C_0088b630*)font)->FUN_0088b630();
+            ((FontHolder_s008911f0*)font)->SetValue((unsigned int)mpCoreAllocator);
+            ((EA::Text::OutlineFont*)font)->SetOption(1, mbOTFEnabled != 0);
+            if (((Panel_s00892030*)font)->Attach((Doc_s00892030*)pStream, i)) {
+                if (((S8912D0*)font)->serialize((Rec8912D0*)&faceSource.mFontDescription)) {
+                    faceSource.mnFontIndex = (uint8_t)i;
+                    ++nCount;
+                    pStream->AddRef();
+                    AddFaceSource(*reinterpret_cast<FaceSource*>(&faceSource));
+                    if (i == 0)
+                        nFaces = (*reinterpret_cast<FontFaceData_s0088c850**>(font + 86))->mnFaceCount;
+                }
+                ((Obj_00891950*)font)->~Obj_00891950();
+                if (++i < nFaces)
+                    continue;
+            } else {
+                ((Obj_00891950*)font)->~Obj_00891950();
+            }
+            break;
+        }
+    } else if (fontType == 1) {
+        ((BmpFontRT*)font)->BmpFontRT::BmpFontRT(0);
+        ((C_0088b630*)font)->FUN_0088b630();
+        ((RBmpFont_s00885d60*)font)->SetAllocator(mpCoreAllocator);
+        ((FontSetOption_s0088c850)&FUN_00b267f0)(font, 1, mbOTFEnabled != 0);
+        if (((BmpFont_s00887f80*)font)->Open((EA::IO::IStream_s00887f80**)&pStream, 1)) {
+            if (((C_00885cb0*)font)->FUN_00885cb0(&faceSource.mFontDescription)) {
+                nCount = 1;
+                pStream->AddRef();
+                AddFaceSource(*reinterpret_cast<FaceSource*>(&faceSource));
+            }
+        }
+        ((FontDtor_s0088c850)&FUN_00887160)(font);
+    } else if (fontType == 4) {
+        ((PolygonFont_00892f60*)font)->PolygonFont_00892f60::PolygonFont_00892f60(0);
+        ((C_0088b630*)font)->FUN_0088b630();
+        ((PolygonFont_s00892540*)font)->SetAllocator(mpCoreAllocator);
+        ((Widget_s008924b0*)font)->Set(1, mbOTFEnabled != 0);
+        if (((mig_s008934e0::EA::Text::PolygonFont*)font)->Open((mig_s008934e0::EA::IO::IStream_s008934e0*)pStream)) {
+            if (((EA::Text::PolygonFont*)font)->EA::Text::PolygonFont::GetFontDescription(*(EA::Text::FontDescription*)&faceSource.mFontDescription)) {
+                nCount = 1;
+                pStream->AddRef();
+                AddFaceSource(*reinterpret_cast<FaceSource*>(&faceSource));
+            }
+        }
+        ((PolygonFont_s008930c0*)font)->PolygonFont_s008930c0::~PolygonFont_s008930c0();
+    }
+    pStream->Release();
+
+    RT::ListNode* pNode = faceSource.mFontList.mNode.mpNext;
+    while (pNode != &faceSource.mFontList.mNode) {
+        RT::ListNode* pCurrent = pNode;
+        pNode = pNode->mpNext;
+        if ((void*)pCurrent >= faceSource.mFontList.mPool.mpPoolBegin && (void*)pCurrent < faceSource.mFontList.mPool.mpPoolEnd) {
+            *(void**)pCurrent = faceSource.mFontList.mPool.mpHead;
+            faceSource.mFontList.mPool.mpHead = pCurrent;
+        } else {
+            operator delete[](pCurrent);
+        }
+    }
+    LeaveCriticalSection(&mMutex);
+    return nCount;
 }
 
 // ============================================================================

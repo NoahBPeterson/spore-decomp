@@ -2,6 +2,7 @@
 // Object file: SPAudio/SPAudioListener.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <new>   // operator delete is throw(): the curves' destructors need no unwind state
 #include "game/types.h"
 #include "SP/Audio/cListener.h"
 #include "EA/Audio/System.h"
@@ -203,6 +204,9 @@ bool IHandler::HandleMessage(uint32_t id, void* pMsg)
     Listener()->ReadTuningValues();
     return true;
 }
+
+// @ 0x00a3ca60
+// ??_GcListener, the scalar deleting destructor: cl emits it with the vtable this constructor stores.
 
 // @ 0x00a3c970
 cListener::cListener()

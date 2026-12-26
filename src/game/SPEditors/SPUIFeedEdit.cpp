@@ -2124,7 +2124,7 @@ extern "C" void __cdecl RemoveWindowCallback(void* window, void* proc) throw(...
 void __cdecl FUN_00e02e10();                         // 0x00e02e10
 void __cdecl FUN_00e09600();                         // 0x00e09600
 void __cdecl FUN_00e097c0();                         // 0x00e097c0
-int  __cdecl FUN_00ed4970();                         // 0x00ed4970 (window callback)
+bool __cdecl FUN_00ed4970(EA::UTFWin::IWindow*, const EA::UTFWin::Message&);   // 0x00ed4970 (window callback)
 void* __cdecl SetupTimers(void* p, int a);           // 0x008085d0
 void __cdecl cUIBanningContent_Init();               // 0x00dd12f0
 void __cdecl cUIBanningContent_Shutdown();           // 0x00dd14b0

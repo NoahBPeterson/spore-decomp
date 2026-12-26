@@ -15,3 +15,4 @@
 ../src/game/UTFSpore_Win32/EAClipboard.cpp  ?FUN_0092ae80_s0092abb0@mig_0092abb0@@YGJPAXIIJ@Z  0092ae80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAClipboard.cpp  ??0DataText16@Clipboard@EA@@QAE@PB_WH@Z  0092aae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAClipboard.cpp  ??0Win32Clipboard_s0092_abb0@@QAE@PAUClipboard_s0092_abb0@@@Z  0092afb0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAClipboard.cpp  ?Clear@Clipboard@1EA@@QAEHI@Z  0092a940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

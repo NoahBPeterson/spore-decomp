@@ -102,7 +102,9 @@ struct Stimuli {
 struct cBehaviorTreeData {
     char    mPad00[8];
     Stimuli mStimuli;                         // +0x08
-    char    mPad09[0x1d8 - 9];
+    char    mPad09[0x1d0 - 9];
+    u32     mKey1d0;                          // +0x1d0
+    char    mPad1d4[4];
     u32     mKey1d8;                          // +0x1d8
     char    mPad1dc[0x600 - 0x1dc];
     void*   mPtr600;                          // +0x600
@@ -1357,3 +1359,70 @@ bool BehaviorTick_00d63fd0(cSPCreatureBase_s00d6_3fd0* c, double d, unsigned a, 
     return true;
 }
 }  // namespace ISliceSP
+
+namespace SP {
+struct Vec3;
+class cNearNoun {   // defined in SPGonzago/SPNest.cpp
+public:
+    const Vec3* GetPosition();                  // 0x00c6acc0
+};
+}
+struct BabyState_s00d63370 {
+    int mState;                                 // +0x00
+    u32 mAnimId;                                // +0x04
+};
+// A null test retail keeps on the leader it has just loaded.
+template <class T>
+static __forceinline T* Load_s00d63370(T* const& m)
+{
+    return m ? m : (T*)0;
+}
+// @ 0x00d63370
+bool BabyStayNearLeader_Tick(::cSPCreatureBase* self, int, int, unsigned flags, int, BabyState_s00d63370* st)
+{
+    HomeInfo* herd = self->FUN_00c04590();
+    const Vec3* leaderPos;
+    if (BuildingTarget(Load_s00d63370(herd->mOwner))) {
+        Loco* leaderLoco = &((::cSPCreatureBase*)herd->mOwner)->mLoco;
+        const Vec3* p = self->mLoco.GetPosition();
+        const Vec3* q = leaderLoco->GetPosition();
+        float dx = q->x - p->x;
+        float dy = q->y - p->y;
+        float dz = q->z - p->z;
+        if (dz * dz + dy * dy + dx * dx > 25.0f)
+            return false;
+        if (self->mpBTree->mKey1d0 == 0xf3e481f8 && ((::cSPCreatureBase*)herd->mOwner)->mpBTree->mKey1d8 != 0x2d852f3)
+            return false;
+        leaderPos = ((::cSPCreatureBase*)herd->mOwner)->mLoco.GetPosition();
+    } else {
+        leaderPos = (const Vec3*)((::SP::cNearNoun*)herd)->GetPosition();
+    }
+    cSPVector3 pos;
+    static_cast<Vector3&>(pos) = *(const Vector3*)leaderPos;
+
+    if (!self->mFlagF90 && !(flags & 0x100000))
+        return true;
+
+    switch (st->mState) {
+    case 0:
+        if (self->AnimationFinished(st->mAnimId)) {
+            ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)2,
+                (Vec3f*)&((::SP::cPlanetModel*)::SP::PlanetModel())->MakeRandomWorldPosition(pos, 3.0f, 5.0f), 1.0f, 3.0f);
+            st->mState = 1;
+        }
+        break;
+    case 1:
+        if (self->mLoco.IsNearGoal()) {
+            int roll = ::SP::sMathRandom.RandomUint32Uniform(1000);
+            if (roll < 350)
+                st->mAnimId = ((CreatureBase*)self)->PlayAnimation(0x315be650, 1, -1);
+            else if (roll < 700)
+                st->mAnimId = ((CreatureBase*)self)->PlayAnimation(0x315be65a, 1, -1);
+            else
+                st->mAnimId = ((CreatureBase*)self)->PlayAnimation(0x715be665, 1, -1);
+            st->mState = 0;
+        }
+        break;
+    }
+    return true;
+}

@@ -120,7 +120,7 @@ ObjState& ObjState::Assign(const ObjState& o) {
 // 0x007640c0 and others below are still partial stubs
 
 // ===========================================================================
-// @ 0x007642c0 / 0x007643d0  refcounted subobject destructors
+// @ 0x007642c0  refcounted subobject destructor
 template <class T> struct AutoRefT { T* p; ~AutoRefT() { if (p) p->Release(); } };
 struct D7642c0 {                    // SP::cGraphicsResourceFactory::cArenaLoadState
     uint32_t size;                 // +0 mRecordSize
@@ -130,14 +130,6 @@ struct D7642c0 {                    // SP::cGraphicsResourceFactory::cArenaLoadS
     __declspec(noinline) ~D7642c0();
 };
 D7642c0::~D7642c0() {}
-struct RefObj { virtual void s0(); virtual void s1(); virtual void s2(); };
-struct AutoRef { RefObj* p; ~AutoRef() { if (p) p->s1(); } };
-struct D7643d0 {
-    AutoRef a;                 // +0
-    AutoRef b;                 // +4
-    ~D7643d0();
-};
-D7643d0::~D7643d0() {}
 
 // ===========================================================================
 // @ 0x00764220  rw::core::arena::Arena default constructor (dev size 0x98)

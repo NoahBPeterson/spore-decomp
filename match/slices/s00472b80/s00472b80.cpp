@@ -230,24 +230,6 @@ Str8::Str8(int unused, const char* p, ...)
     va_end(args);
 }
 
-struct StrW {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
-    void AllocateSelf(uint32_t n);                               // @ 0x00429760
-    void append_sprintf_va_list(const wchar_t* fmt, void* args); // @ 0x004234b0
-    StrW(int unused, const wchar_t* p, ...);
-};
-StrW::StrW(int unused, const wchar_t* p, ...)
-{
-    mpBegin = 0; mpEnd = 0; mpCapacity = 0;
-    const wchar_t* q = p;
-    while (*q) ++q;
-    const uint32_t n = (uint32_t)(q - p) + 1;
-    AllocateSelf(n);
-    va_list args; va_start(args, p);
-    append_sprintf_va_list(p, args);
-    va_end(args);
-}
-
 // ============================== explicit instantiations ========================================
 // (CharVec copy ctor above: marker at its definition)
 // @ 0x00473270

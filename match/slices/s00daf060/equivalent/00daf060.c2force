@@ -1,0 +1,5 @@
+# 0x00daf060: c2's choices that make cl 15.00 build retail's bytes from s00daf060.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?ActivateTribeInteraction@SP@@YAHAAVcSPCreatureBase@1@HHHIPAUState@TribeInteraction@1@@Z current ebx
+scratch ?ActivateTribeInteraction@SP@@YAHAAVcSPCreatureBase@1@HHHIPAUState@TribeInteraction@1@@Z t477 ecx
+order ?ActivateTribeInteraction@SP@@YAHAAVcSPCreatureBase@1@HHHIPAUState@TribeInteraction@1@@Z 2 14 < 4

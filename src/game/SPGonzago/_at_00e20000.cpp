@@ -1423,6 +1423,15 @@ void __fastcall FUN_00e20d30(SwModelPair* self, s32, float angle)
   }
 }
 
+// Keep the reference and pointer copies separate to preserve the x addition order in cl 15.
+static inline SwModel* SecondaryModel(SwModelPair* pair)
+{
+  SwModel*& entry = pair->p1;
+  SwModel* value = entry;
+  SwModel* const secondary = value;
+  return secondary;
+}
+
 // @ 0x00e20d60
 void __fastcall FUN_00e20d60(SwModelPair* self, s32, const void* pArg)   // retail pops the argument (ret 4) and never reads it
 {
@@ -1432,7 +1441,7 @@ void __fastcall FUN_00e20d60(SwModelPair* self, s32, const void* pArg)   // reta
     m->mTransform.mFlags |= cSPTransform::kHasTranslation;
     m->mTransform.mModificationCount++;
   }
-  if (SwModel* m = self->p1) {
+  if (SwModel* m = SecondaryModel(self)) {
     m->mTransform.mTranslation += offset;
     m->mTransform.mFlags |= cSPTransform::kHasTranslation;
     m->mTransform.mModificationCount++;
