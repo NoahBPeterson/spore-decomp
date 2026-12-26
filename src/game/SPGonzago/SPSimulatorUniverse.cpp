@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 
 #include "SP/cStarManager.h"
+#include "SP/cGameTimeManager.h"
 #include "SP/cStarRecord.h"
 #include "SP/cEmpire.h"
 #include "SP/cPlanetRecord.h"
@@ -659,10 +660,10 @@ struct cStarTable {
   u8      mPad_40[0x14];                 // 0x40
   PlanetRecordVector mPlanets_54;        // 0x54
 };
-struct MapNode {
-  MapNode* mpLeft;                       // 0x00
-  MapNode* mpRight;                      // 0x04
-  MapNode* mpParent;                     // 0x08
+struct EmpireMapNode {
+  EmpireMapNode* mpLeft;                       // 0x00
+  EmpireMapNode* mpRight;                      // 0x04
+  EmpireMapNode* mpParent;                     // 0x08
   u32      mColor;                       // 0x0c
   u32      mKey;                         // 0x10
   cEmpire* mpEmpire;                     // 0x14
@@ -670,20 +671,20 @@ struct MapNode {
 };
 struct EmpireMap {                       // eastl::map<u32, pair<cEmpire*,u64>>
   u8       mPad_00[4];                   // 0x00
-  u32      mAnchor_04[4];                // 0x04 the links and color of a MapNode, without its value
+  u32      mAnchor_04[4];                // 0x04 the links and color of a EmpireMapNode, without its value
   u8       mPad_14[0x10];                // 0x14
-  MapNode* Begin() { return End()->mpRight; }
-  MapNode* End()   { return (MapNode*)mAnchor_04; }
-  MapNode* Root()  { return End()->mpParent; }
+  EmpireMapNode* Begin() { return End()->mpRight; }
+  EmpireMapNode* End()   { return (EmpireMapNode*)mAnchor_04; }
+  EmpireMapNode* Root()  { return End()->mpParent; }
   u64*     Index(u32 key);               // 0x01012c20
 };
 struct FloatMap {                        // eastl::map<u32, float>
   u8       mPad_00[4];                   // 0x00
-  u32      mAnchor_04[4];                // 0x04 the links and color of a MapNode, without its value
+  u32      mAnchor_04[4];                // 0x04 the links and color of a EmpireMapNode, without its value
   u8       mPad_14[0x10];                // 0x14
-  MapNode* Begin() { return End()->mpRight; }
-  MapNode* End()   { return (MapNode*)mAnchor_04; }
-  struct iterator { MapNode* mpNode; };
+  EmpireMapNode* Begin() { return End()->mpRight; }
+  EmpireMapNode* End()   { return (EmpireMapNode*)mAnchor_04; }
+  struct iterator { EmpireMapNode* mpNode; };
   __declspec(noalias) iterator find(const u32& key);          // 0x00e5c780
   __declspec(noalias) float*   Find(const unsigned int& key); // 0x00c8c550
   __forceinline float& operator[](const u32& key) { return *Find(key); }
@@ -814,9 +815,9 @@ struct V_00d01790;
 bool __stdcall GatherPlunderTargets(V_00d01790* targets);   // 0x010129c0
 void  __cdecl FUN_010144c0(void* self, cStarRefVec* refs);       // 0x010144c0
 void  __cdecl FUN_01012d70(void* a, void* b, Vector3 pos);          // 0x01012d70
-static MapNode* LowerBoundKey(MapNode* node, MapNode* end, u32 key)
+static EmpireMapNode* LowerBoundKey(EmpireMapNode* node, EmpireMapNode* end, u32 key)
 {
-  MapNode* best = end;
+  EmpireMapNode* best = end;
   while (node != 0) {
     if (node->mKey < key) {
       node = node->mpLeft;
@@ -3004,80 +3005,6 @@ cArrayCopyDst* cArrayCopyDst::assign(const cArrayCopySrc& src)
 }
 }  // namespace eastl
 
-// @ 0x010137b0
-void SimUniverse::UpdateEmpires(u64 elapsed)
-{
-  float dt = (float)elapsed * 0.001f;
-  u64 now = GameTimeGet();
-  u32 playerEmpire = SP::GetPlayerEmpireID();
-
-  U32Vec empires;
-  empires.mpBegin = 0;
-  empires.mpEnd = 0;
-  empires.mpCap = 0;
-  ((void(__stdcall*)(U32Vec*))GatherPlunderTargets)(&empires);
-
-  s32 count = (s32)(empires.mpEnd - empires.mpBegin);
-  for (s32 i = 0; i < count; i++) {
-    cEmpire* empire = (cEmpire*)empires.mpBegin[i];
-    UpdateEmpireAlliancesAndWars(empire, dt);
-    *mEmpireMap_18.Index(empire->mId_84) = now;
-  }
-
-  cRelationshipManager_s0101_37b0* relations = (cRelationshipManager_s0101_37b0*)SP::RelationshipManager();
-  SP::cStarManager* stars = SP::StarManager();
-  EmpireMap* starMap = (EmpireMap*)((tStarManager_s00ba_6430*)stars)->GetBadgeTree();
-  if ((*(u32*)0x16dcd50 & 1) == 0) {
-    *(u32*)0x16dcd4c = starMap->Begin()->mpEmpire->mId_84;
-    *(u32*)0x16dcd50 |= 1;
-  }
-
-  s32 processed = 0;
-  MapNode* end = starMap->End();
-  MapNode* node = LowerBoundKey(starMap->Root(), end, *(u32*)0x16dcd4c);
-  if (node == end || *(u32*)0x16dcd4c < node->mKey)
-    node = end;
-
-  bool budgetSpent = false;
-  for (;;) {
-    if (node != end) {
-      for (;;) {
-        if (processed > 99) {
-          budgetSpent = true;
-          break;
-        }
-        cEmpire* empire = node->mpEmpire;
-        if (((empire->mFlags_50 >> 6) & 1) == 0) {
-          u32 id = empire->mId_84;
-          if (relations->IsAtWar(id, playerEmpire)) {
-            MapNode* hit = LowerBoundKey(mEmpireMap_18.Root(), mEmpireMap_18.End(), id);
-            if (hit == mEmpireMap_18.End() || hit->mKey != id) {
-              u64* slot = mEmpireMap_18.Index(id);
-              slot[0] = now;
-            } else {
-              u64 delta = now - hit->mStamp;
-              UpdateEmpireAlliancesAndWars(empire, (float)delta * 0.001f);
-              hit->mStamp = now;
-            }
-          }
-        }
-        processed++;
-        node = (MapNode*)RBTreeIncrement((RBNode*)node);
-        if (node == starMap->End())
-          break;
-      }
-      if (budgetSpent)
-        break;
-    }
-    node = starMap->Begin();
-    *(u32*)0x16dcd4c = node->mpEmpire->mId_84;
-    if (processed > 99)
-      break;
-  }
-  if (empires.mpBegin != 0)
-    operator delete[](empires.mpBegin);
-}
-
 // @ 0x01013a70
 void SimUniverse::AdjustAwareness(u32 empireID, float adjustmentValue)
 {
@@ -3126,7 +3053,7 @@ void SimUniverse::UpdateAwareness(u32 elapsedLo, u32 elapsedHi)
   u8 allow = sphere->IsSpace();
 
   FloatMap* map = &mFloatMap_17c;
-  for (MapNode* node = map->Begin(); node != map->End(); node = (MapNode*)RBTreeIncrement((RBNode*)node)) {
+  for (EmpireMapNode* node = map->Begin(); node != map->End(); node = (EmpireMapNode*)RBTreeIncrement((RBNode*)node)) {
     u32 empireId = node->mKey;
     if (empireId == (u32)id || empireId == playerEmpire)
       continue;
@@ -4664,6 +4591,76 @@ T& Map<Key, T>::operator[](const Key& key)
 
 // @ 0x01012c20
 template unsigned __int64& MapIndex::Map<unsigned, unsigned __int64>::operator[](const unsigned&);
+
+struct cEmpireFlags_010137b0 { unsigned mLow : 6; unsigned mbBit6 : 1; unsigned mHigh : 25; };   // cEmpire +0x50
+static __forceinline bool HasBit6(const cEmpire* empire) { const bool set = ((const cEmpireFlags_010137b0&)empire->mFlags_50).mbBit6; return set; }
+struct cEmpireList_010137b0 {                                              // eastl::vector<cEmpire*>
+    cEmpire** mpBegin; cEmpire** mpEnd; cEmpire** mpCapacity; int mAllocator[2];
+    cEmpireList_010137b0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cEmpireList_010137b0() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+typedef MapIndex::Map<unsigned, unsigned __int64> EmpireTimes_010137b0;     // the last update of each empire
+typedef MapIndex::Map<unsigned, cEmpire*> StarEmpires_010137b0;
+template <class M> static __forceinline typename M::Iterator FindIn(M& map, const unsigned& key)
+{
+    typename M::Iterator found(map.LowerBound(key));
+    if (found.mpNode == &map.mAnchor || key < found->first)
+        return typename M::Iterator(&map.mAnchor);
+    return found;
+}
+
+// @ 0x010137b0
+// It stands below eastl's map, which it uses. The empires near the player are updated each time; of the others, a hundred
+// at a time, starting where the last call stopped.
+void SimUniverse::UpdateEmpires(u64 elapsed)
+{
+    const float seconds = (float)elapsed * 0.001f;
+    const u64 now = SP::GameTimeManager()->GetTimeAtStartOfFrame();
+    cRelationshipManager_s0101_37b0* const relations = (cRelationshipManager_s0101_37b0*)SP::RelationshipManager();
+    const u32 player = SP::GetPlayerEmpireID();
+
+    cEmpireList_010137b0 near;
+    ((bool (__thiscall*)(void*, cEmpireList_010137b0*))&GatherPlunderTargets)(this, &near);
+    const s32 count = (s32)(near.mpEnd - near.mpBegin);
+    for (s32 i = 0; i < count; ++i) {
+        cEmpire* const empire = near.mpBegin[i];
+        UpdateEmpireAlliancesAndWars(empire, seconds);
+        const u32 id = empire->mId_84;
+        (*(EmpireTimes_010137b0*)&mEmpireMap_18)[id] = now;
+    }
+
+    StarEmpires_010137b0& empires = *(StarEmpires_010137b0*)((tStarManager_s00ba_6430*)SP::StarManager())->GetBadgeTree();
+    static u32 sNextEmpire = ((StarEmpires_010137b0::Node*)empires.mAnchor.mpNodeLeft)->mValue.second->mId_84;
+    s32 updated = 0;
+    StarEmpires_010137b0::Node* it = FindIn(empires, sNextEmpire).mpNode;
+    do {
+        if (it != &empires.mAnchor) {
+            do {
+                if (updated >= 100)
+                    break;
+                cEmpire* const empire = it->mValue.second;
+                if (!HasBit6(empire)) {
+                    const u32 id = empire->mId_84;
+                    if (relations->IsAtWar(id, player)) {
+                        EmpireTimes_010137b0::Iterator last(FindIn(*(EmpireTimes_010137b0*)&mEmpireMap_18, id));
+                        if (last.mpNode == &((EmpireTimes_010137b0*)&mEmpireMap_18)->mAnchor) {
+                            (*(EmpireTimes_010137b0*)&mEmpireMap_18)[id] = now;
+                        } else {
+                            UpdateEmpireAlliancesAndWars(empire, (float)(now - last->second) * 0.001f);
+                            last->second = now;
+                        }
+                    }
+                }
+                ++updated;
+                it = (StarEmpires_010137b0::Node*)RBTreeIncrement((RBNode*)it);
+            } while (it != &empires.mAnchor);
+        }
+        if (it == &empires.mAnchor)
+            it = (StarEmpires_010137b0::Node*)empires.mAnchor.mpNodeLeft;
+        sNextEmpire = it->mValue.second->mId_84;
+    } while (updated < 100);
+}
+
 
 // ---- 0x01011530 / 0x010117c0 helpers (slice shapes, standalone names)
 struct PlanetVec3 {
