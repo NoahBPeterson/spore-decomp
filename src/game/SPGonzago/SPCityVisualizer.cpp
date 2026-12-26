@@ -1118,6 +1118,7 @@ struct cCityVisualizer {
     void  FUN_00d5bfa0(char enable);
     void  UpdateAnimals();                                 // 0x00d58ea0
     void  AddNearbySentient(CCitizen* pSentient);          // 0x00d5ccf0
+    void  AddAnimal(CCitizen* pAnimal);                    // 0x00d5f780
     void  FUN_00d590b0(int nReaction, const Vector3* pPoint, float fRadius);   // 0x00d590b0 (QuickReaction)
     void  StartSpecialVignette(uint vignette_id, CCitizen* pSpecialActor);     // 0x00d5f4d0
     // external member callees
@@ -5633,7 +5634,15 @@ extern const float kTrailMoveThreshold;                    // 0x014853e0
 extern float const g_13ec4b8;
 #pragma intrinsic(sqrt)
 void __cdecl operator delete[](void* p);                   // 0x00f47380
-struct Waypoint { float f[15]; };                          // 0x3c bytes
+struct Waypoint {                                          // SP::tNavigationWaypoint, 0x3c bytes
+    cSPVector3 mDestination;                               // +0x00
+    float mStopDistance;                                   // +0x0c
+    int   mType;                                           // +0x10
+    float mOther[9];                                       // +0x14
+    bool  mFlag;                                           // +0x38
+    __forceinline Waypoint(const cSPVector3& destination) : mDestination(destination), mStopDistance(1.0f), mType(0), mFlag(false) {}
+    Waypoint(const Waypoint& other);                       // 0x00ac1ff0
+};
 struct LocRequest {
     Waypoint* mpBegin;                                     // +0x00 waypoint vector
     Waypoint* mpEnd;                                       // +0x04
@@ -10150,6 +10159,78 @@ void cCityVisualizer::StartSpecialVignette(uint vignette_id, CCitizen* pSpecialA
         AddActor(info.mActors, pSpecialActor);
     }
     TagActors(this, &center, ((Reg*)pVM)->findValue((int)id));
+}
+
+struct T3c;                                                // the waypoint, as SPGonzago/_at_00ac0000.cpp names it
+struct Vec3c { void DoInsertValue(T3c* position, const T3c& value); };           // 0x00ac45e0
+struct WaypointPath {                                      // eastl::vector<SP::tNavigationWaypoint>
+    Waypoint* mpBegin;
+    Waypoint* mpEnd;
+    Waypoint* mpCapacity;
+    __forceinline void push_back(const Waypoint& waypoint)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) Waypoint(waypoint);
+        else
+            ((Vec3c*)this)->DoInsertValue((T3c*)mpEnd, (const T3c&)waypoint);
+    }
+};
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 { void MoveToPointAtSpeed(void* pMode, Vec3f* pPoint, float fStopDistance, float fSpeed); };   // 0x00c1c1d0
+namespace SP { struct cLocomotiveObject_s00c4_32e0 { void InsertUnique(uint32_t value); }; }   // 0x00c43fe0
+struct AnimalHerd { u8 mPad00[0x192]; bool mbInCity; };    // what 0x00c04590 returns; the flag's meaning is a guess
+static inline cSPVector3 Sum(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+// @ 0x00d5f780
+// Takes in an animal that came to the city.  One that eats plants starts a special vignette, or walks out through the
+// nearest gate while such a vignette is running; the citizens near an animal react to it.
+void cCityVisualizer::AddAnimal(CCitizen* pAnimal)
+{
+    mAnimals.push_back(CitizenRef(pAnimal));
+    pAnimal->mpGrid->mnField5fc |= 0x1000000;
+    CVisualSub* pMotion = pAnimal;
+    ((SP::cLocomotiveObject_s00c4_32e0*)pMotion)->InsertUnique((uint)&FUN_00b4c7c0);
+    if ((pAnimal->mpGrid->mnField5fc & 0x800000) && ((COps_s00c0_4590*)pAnimal)->FUN_00c04590())
+        ((AnimalHerd*)((COps_s00c0_4590*)pAnimal)->FUN_00c04590())->mbInCity = true;
+
+    if (pAnimal->FUN_00c0b7a0()) {
+        if (!mbSpecialVignetteInProgress) {
+            if (FUN_00c0b780((CB*)pAnimal))
+                StartSpecialVignette(0xcf4034d, pAnimal);
+            else
+                StartSpecialVignette(0x4f8e9bb0, pAnimal);
+        } else {
+            cCityWalls* pWalls = mCity->GetWalls();
+            cSPVector3 position = *pMotion->GetPosition();
+            cSPVector3 gate = gEmptyPoint;
+            cSPVector3 innerGate = gEmptyPoint;
+            float nearest = FLT_MAX;
+            for (int i = 0; i < 6; ++i) {
+                cSPVector3 candidate = pWalls->GetGatePosition(i);
+                float distance = DistanceBetween(position, candidate);
+                if (distance < nearest) {
+                    nearest = distance;
+                    gate = candidate;
+                    innerGate = pWalls->GetInnerGatePosition(i);
+                }
+            }
+            ((cSPCreatureBase_s00c1_bad0*)pAnimal)->MoveToPointAtSpeed(
+                (void*)3, (Vec3f*)&((SP::cPlanetModel*)::SP::PlanetModel())->DirectionToSurfacePosition(innerGate), 1.0f, 2.0f);
+
+            // Then ten units on from the gate; the position is built anew for each step.
+            ::new (&position) cSPVector3(Difference(gate, innerGate));
+            ::new (&position) cSPVector3(Sum(Scaled(Normalized(position), 10.0f), gate));
+            cSPVector3 ground = ((SP::cPlanetModel*)::SP::PlanetModel())->DirectionToSurfacePosition(position);
+            Waypoint waypoint(ground);
+            ((WaypointPath*)((cLocoObj*)pMotion)->GetRequest())->push_back(waypoint);
+            pAnimal->FUN_00c12310(0x2481db0, -1, 0);
+        }
+    }
+
+    int nReaction = 0;
+    if (FUN_00c0b780((CB*)pAnimal) && !pAnimal->FUN_00c0b7a0())
+        nReaction = 2;
+    FUN_00d590b0(nReaction, pMotion->GetPosition(), 12.0f);
 }
 
 // @ 0x00d5fb60

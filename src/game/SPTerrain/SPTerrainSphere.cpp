@@ -9479,37 +9479,31 @@ void cTerrainSphere::GenerateImpostor(unsigned int face)
 {
     if (mImpostorRectId == 0xffffffffu) {
         cRenderTargetHandle target;
-        RenderManager()->CreateRenderTarget(&target, 0x80, 0x80, 0x15, 1, -1, 0);
-        mpImpostorRaster = (void*)target.mRaster;
-        mImpostorRectId = target.mRectId;
-        RenderManager()->InitializeRenderTarget(target.mRaster, target.mRectId,
-                                                kImpostorRenderTargetName);
+        (cRenderTargetHandle&)mpImpostorRaster = *RenderManager()->CreateRenderTarget(&target, 0x80, 0x80, 0x15, 1, -1, 0);
+        RenderManager()->InitializeRenderTarget((uint32_t)mpImpostorRaster, mImpostorRectId, kImpostorRenderTargetName);
         if (mImpostorRectId == 0xffffffffu)
             return;
     }
-
     mImpostorFace = face;
 
-    ImpostorTextureDesc desc[4] = {
-        { mImpostorSource18, 0x2f4e681c, (mImpostorFlags20 & 0xe6ff28ff) | 0x6002800 },
-        { mImpostorSource18, 0x2f4e681c, (mImpostorFlags20 & 0xe0ff28ff) | 0x2800 },
-        { mImpostorSource18, 0x2f4e681c, (mImpostorFlags20 & 0xe4ff28ff) | 0x4002800 },
-        { mImpostorSource18, 0x2f4e681c, (mImpostorFlags20 & 0xe5ff28ff) | 0x5002800 },
-    };
+    {
+        // every impostor texture has the planet's key, with its own bits in the third word
+        ImpostorTextureDesc key = (ImpostorTextureDesc&)mImpostorSource18;
+        key.mProperty = 0x2f4e681c;
+        ImpostorTextureDesc diffuse = key;
+        diffuse.mFlags = (diffuse.mFlags & 0xe0ff28ff) | 0x2800;
+        ImpostorTextureDesc spec = key;
+        spec.mFlags = (spec.mFlags & 0xe4ff28ff) | 0x4002800;
+        ImpostorTextureDesc normal = key;
+        normal.mFlags = (normal.mFlags & 0xe5ff28ff) | 0x5002800;
+        ImpostorTextureDesc scatter = key;
+        scatter.mFlags = (scatter.mFlags & 0xe6ff28ff) | 0x6002800;
 
-    cResourceSource* source = GetResourceSource();
-    mpImpostorDiffuseTexture.Set(source->CreateTexture((void*)desc[1].mSource, desc[1].mFlags,
-                                                       0x80, 0x80, 1, 0x1008, 0x15, 0));
-    source = GetResourceSource();
-    mpImpostorSpecTexture.Set(source->CreateTexture((void*)desc[2].mSource, desc[2].mFlags,
-                                                    0x80, 0x80, 1, 0x1008, 0x15, 0));
-    source = GetResourceSource();
-    mpImpostorNormalTexture.Set(source->CreateTexture((void*)desc[3].mSource, desc[3].mFlags,
-                                                      0x80, 0x80, 1, 0x1008, 0x15, 0));
-    source = GetResourceSource();
-    mpImpostorScatterTexture.Set(source->CreateTexture((void*)desc[0].mSource, desc[0].mFlags,
-                                                       0x20, 0x20, 1, 0x1008, 0x15, 0));
-
+        mpImpostorDiffuseTexture.Set(GetResourceSource()->CreateTexture((void*)diffuse.mSource, diffuse.mFlags, 0x80, 0x80, 1, 0x1008, 0x15, 0));
+        mpImpostorSpecTexture.Set(GetResourceSource()->CreateTexture((void*)spec.mSource, spec.mFlags, 0x80, 0x80, 1, 0x1008, 0x15, 0));
+        mpImpostorNormalTexture.Set(GetResourceSource()->CreateTexture((void*)normal.mSource, normal.mFlags, 0x80, 0x80, 1, 0x1008, 0x15, 0));
+        mpImpostorScatterTexture.Set(GetResourceSource()->CreateTexture((void*)scatter.mSource, scatter.mFlags, 0x20, 0x20, 1, 0x1008, 0x15, 0));
+    }
     AddGeometryChangeMessage(0, 0);
 }
 

@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00763a80 174 complete: resource-arena write (scope ctor, begin, scan-to-end, install 0x763490 callback, scan, teardown) rewritten; original SEH frame + deep 0x11e2fe0..0x11e2690 arena API; equiv UNSUPPORTED (0/400 valid: import _decode_pointer) flags: /O2 /MD /Gy /EHsc /TP
 00764ce0 13 complete: arena wrapper build/teardown; original keeps this in esi and first block in edi, ours swapped [equiv: UNSUPPORTED (0/400 valid inputs)]
-007664e0 297 PNGWriteCallback: frame layout (0x2a8c vs 0x2a94) + debug-string/EH branch schedule differ; flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: WEAK]
 007666a0 430 CreateByType: control-flow/register layout differs (large property-list construction); flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: WEAK]
 00766950 399 vector<uint32_t>::insert: fill-then-move schedule differs flags: /O2 /MD /Gy /EHsc /TP
 00766b30 534 RequestPaintDecalsFromModels: AutoRefCount EH frame present but branch/register layout differs; flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: WEAK]

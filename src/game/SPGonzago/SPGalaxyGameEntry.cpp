@@ -1587,7 +1587,7 @@ public:
     bool FUN_00dea200();                        // 0x00dea200
     void FUN_00dea420();                        // 0x00dea420
 };
-namespace SP { namespace FunctionalMatch { struct ConstraintNode { ConstraintNode(const ConstraintNode& x); }; } }   // 0x00606880, SPEditors/_at_00600000.cpp
+#include "SPEditors/MatchConstraint.h"
 class cConstraint {
 public:
     uint32_t mPad00[9];                         // +0x00 (0x24 bytes)
@@ -3311,13 +3311,19 @@ public:
     int32_t mnFieldAC;                                          // 0x0ac
     int32_t mnFieldB0;                                          // 0x0b0
 };
+struct InstanceList_s00df_2bb0 {                                // an EASTL vector of instance ids
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    __forceinline bool empty() const { return mpBegin == mpEnd; }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
+};
 class cNewGameModePanel_s00df_1e70 {
 public:
     uint8_t mPad000[0x10];                                      // 0x000
     int32_t mnField10;                                          // 0x010
     uint8_t mPad014[0x60];                                      // 0x014
-    uint32_t* mpValuesBegin;                                    // 0x074
-    uint32_t* mpValuesEnd;                                      // 0x078
+    InstanceList_s00df_2bb0 mValues;                            // 0x074
     uint8_t mPad07C[0x14];                                      // 0x07c
     int32_t mnComboValue;                                       // 0x090
     uint8_t mPad094[0x0c];                                      // 0x094
@@ -16981,48 +16987,44 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::SelectPreviousState()
     mLayout.FindWindowByID(0x5384881, 1)->OnClick();
 }
 
+// a Key made from its three words
+struct Key_s00df_2770 : Key { __forceinline Key_s00df_2770(uint32_t a, uint32_t b, uint32_t c) { mnA = a; mnB = b; mnC = c; } };
+static __forceinline cUIWindow_s00df_1e70* ChildOf_s00df_2770(cUIWindow_s00df_1e70* pWindow, uint32_t nID)
+{
+    return pWindow ? pWindow->FindChild(nID) : 0;
+}
 // @ 0x00df2770
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::OnModeSelection(int32_t nModeID)
 {
+    int32_t anModeIDs[3] = { 0x614c680, 0x614c681, 0x614c682 };
+    int32_t anModes[3] = { 0, 2, 1 };
     int32_t nOldValue = mpModel->mnField90;
-    int32_t anModeIDs[6] = {0x614c680, 0x614c681, 0x614c682, 0, 2, 1};
 
-    for (int32_t i = 0; i < 3; ++i) {
+    for (uint32_t i = 0; i < 3; ++i) {
         int32_t nID = anModeIDs[i];
         cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(nID, 1);
-        if (pWindow == nullptr)
+        if (!pWindow)
             continue;
-
         cUIWindow_s00df_1e70* pButton = pWindow->FindChild(0x8ed27e7a);
-        if (pButton == nullptr)
+        if (!pButton)
             continue;
-
         if (nID == nModeID) {
-            mpModel->mnField90 = anModeIDs[i + 3];
+            mpModel->mnField90 = anModes[i];
             pButton->SetFlag(4, 1);
-        } else {
+        } else
             pButton->SetFlag(4, 0);
-        }
     }
 
-    if (mpModel != nullptr && mpModel->mnFieldA4 != 6 &&
-        nOldValue != mpModel->mnField90) {
-        mpModel->mKey64.mnA = 0;
-        mpModel->mKey64.mnB = 0;
-        mpModel->mKey64.mnC = 0;
-
-        cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(0x5b745cc, 1);
-        cUIWindow_s00df_1e70* pControl = pWindow->GetContent();
-        if (pControl != nullptr)
-            pControl = pControl->FindChild(0x103c1908);
-        pControl->SetParams(0, mStateList.mnField14);
-
+    if (mpModel && mpModel->mnFieldA4 != 6 && nOldValue != mpModel->mnField90) {
         cNewGameModePanel_s00df_1e70* pPanel = &maModePanels[mpModel->mnFieldA4];
+        (Key&)mpModel->mKey64 = Key_s00df_2770(0, 0, 0);
+        ChildOf_s00df_2770(mLayout.FindWindowByID(0x5b745cc, 1)->GetContent(), 0x103c1908)->SetParams(0, mStateList.mnField14);
         mLayout.FindWindowByID(pPanel->mnWindowIDA4, 1)->Show(1, 1);
         mLayout.FindWindowByID(0x5b69a70, 1)->Show(1, 0);
 
-        pWindow = mLayout.FindWindowByID(0x59461b0, 1);
-        if (pWindow != nullptr && ((pWindow->GetFlags() >> 2) & 1) != 0)
+        cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(0x59461b0, 1);
+        bool bIsSet = pWindow ? ((pWindow->GetFlags() >> 2) & 1) != 0 : false;
+        if (bIsSet)
             ((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ToggleAssetLock(0x59461b0);
     }
 
@@ -17093,52 +17095,45 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomByMode(int32_t nPe
     }
 }
 
+// The results vector: SP::sp_vector frees its block only when the word in front of it is set.
+struct MatchedKeys_s00df_2bb0 : KeyVec {
+    uint32_t mAllocator[2];
+    __forceinline MatchedKeys_s00df_2bb0() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    __forceinline ~MatchedKeys_s00df_2bb0() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete_array(mpBegin); }
+};
+static __forceinline void FindMatches_s00df_2bb0(cObjectTemplateDB* pDatabase, KeyVec* pOut, const SP::FunctionalMatch::Constraint_s0055_80e0& first,
+    const SP::FunctionalMatch::Constraint_s0055_80e0& second, const SP::FunctionalMatch::Constraint_s0055_80e0& end)
+{
+    pDatabase->mpVtbl->mpfnFindMatches(pDatabase, pOut, first, second, end);
+}
 // @ 0x00df2bb0
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomCreature()
 {
+    using namespace SP::FunctionalMatch;
     cNewGameModePanel_s00df_1e70* pPanel = &maModePanels[mpModel->mnFieldA4];
+    int32_t nComboValue = pPanel->mnComboValue;
 
-    if (pPanel->mpValuesBegin != pPanel->mpValuesEnd) {
-        uint32_t nCount = (uint32_t)(pPanel->mpValuesEnd - pPanel->mpValuesBegin);
-        uint32_t nIndex = SP::sMathRandom.RandomUint32Uniform(nCount);
-
-        Key key;
-        key.mnA = pPanel->mpValuesBegin[nIndex];
-        key.mnB = 0;
-        key.mnC = (uint32_t)pPanel->mnFieldAC;
+    if (!pPanel->mValues.empty()) {
+        Key key = { 0, (uint32_t)pPanel->mnFieldAC, 0x40616200 };
+        key.mnA = pPanel->mValues[SP::sMathRandom.RandomUint32Uniform(pPanel->mValues.size())];
         mnPendingAssetAction = 0x54045ce;
         OnAssetBrowserSelection(&key);
-        return;
-    }
-
-    if (pPanel->mnComboValue == 0)
-        return;
-
-    KeyVec keys;
-    keys.mpBegin = nullptr;
-    keys.mpEnd = nullptr;
-    keys.mpCap = nullptr;
-
-    cObjectTemplateDB* pDatabase = ObjectTemplateDB();
-    cMatchConstraint first(0);
-    cMatchConstraint second(0x54a32960, 0, 1);
-    cMatchConstraint third(0x52def3f, 0, pPanel->mnComboValue);
-
-    pDatabase->mpVtbl->mpfnFindMatches(pDatabase, &keys, first, second, third);
-
-    GetRandomKey(&keys);
-
-    if (keys.mpBegin != keys.mpEnd) {
-        Key key;
-        FUN_00de3d40(&key, &keys, &mpModel->mKey4C);
-        if (key.mnA != 0) {
-            mnPendingAssetAction = 0x54045ce;
-            OnAssetBrowserSelection(&key);
+    } else if (nComboValue != 0) {
+        MatchedKeys_s00df_2bb0 keys;
+        FindMatches_s00df_2bb0(ObjectTemplateDB(), &keys,
+            Constraint_s0055_80e0(0x52def3f, kEquals_s0055_80e0, nComboValue),
+            Constraint_s0055_80e0(0x54a32960, kEquals_s0055_80e0, 1),
+            Constraint_s0055_80e0(kEndConstraint_s0055_80e0));
+        GetRandomKey(&keys);
+        if (keys.mpBegin != keys.mpEnd) {
+            Key key;
+            FUN_00de3d40(&key, &keys, &mpModel->mKey4C);
+            if (key.mnA != 0) {
+                mnPendingAssetAction = 0x54045ce;
+                OnAssetBrowserSelection(&key);
+            }
         }
     }
-
-    if (keys.mpBegin != nullptr)
-        operator_delete_array(keys.mpBegin);
 }
 
 // @ 0x00df2d60
