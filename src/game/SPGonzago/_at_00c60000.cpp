@@ -537,16 +537,24 @@ struct cMorphHandle {
     cMorphHandle();
     void Offset(float* p, int a);
 };
-struct cTargetMorphHandle : cMorphHandle {
-    float   mF118;              // +0x118
-    float   mF11c;              // +0x11c
-    float   mF120;              // +0x120
-    uint8_t mB124;              // +0x124
-    char    pad125[3];          // +0x125 ... +0x127
+struct TargetMorphHandleVtables : cMorphHandle {
+    TargetMorphHandleVtables();
+};
+struct TargetMorphHandleVector {
+    float x, y, z;
+    TargetMorphHandleVector() : x(0.0f), y(0.0f), z(0.0f) {}
+};
+struct TargetMorphHandleRef {
+    Ref* mpObject;
+    TargetMorphHandleRef() : mpObject(0) {}
+};
+struct cTargetMorphHandle : TargetMorphHandleVtables {
+    TargetMorphHandleVector mV118;  // +0x118
+    bool    mB124;              // +0x124
     int     mI128;              // +0x128
     float   mF12c;              // +0x12c
     int     mI130;              // +0x130
-    Ref*    mpRef;              // +0x134
+    TargetMorphHandleRef mRef;  // +0x134
     char    pad138[0x200 - 0x138];
     cTargetMorphHandle();
     void Dtor();
@@ -2396,33 +2404,19 @@ void cMorphHandle::Offset(float* p, int a)
     }
 }
 
-// @ 0x00c63e30
-cTargetMorphHandle::cTargetMorphHandle()
+// The compiler writes these three when the constructor of the base class returns.
+inline TargetMorphHandleVtables::TargetMorphHandleVtables()
 {
     mpVtbl = (void*)kVtblTgt0;
-    _ReadWriteBarrier();
     mpVtbl04 = (void*)kVtblTgt1;
-    _ReadWriteBarrier();
     mpVtblSpatial = (void*)kVtblTgtSp;
-    _ReadWriteBarrier();
-    SpatialObj* spatial = (SpatialObj*)&mpVtblSpatial;
-    mF118 = 0.0f;
-    _ReadWriteBarrier();
-    mF11c = 0.0f;
-    _ReadWriteBarrier();
-    mF120 = 0.0f;
-    _ReadWriteBarrier();
-    mB124 = 0;
-    _ReadWriteBarrier();
-    mI128 = 0;
-    _ReadWriteBarrier();
-    mF12c = 0.0f;
-    _ReadWriteBarrier();
-    mI130 = 3;
-    _ReadWriteBarrier();
-    mpRef = 0;
-    _ReadWriteBarrier();
-    spatial->SetModelKey(&gTgtMorphKeyData);
+}
+
+// @ 0x00c63e30
+cTargetMorphHandle::cTargetMorphHandle()
+    : mB124(false), mI128(0), mF12c(0.0f), mI130(3)
+{
+    ((SpatialObj*)&mpVtblSpatial)->SetModelKey(&gTgtMorphKeyData);
 }
 
 // @ 0x00c63ef0
@@ -2432,8 +2426,8 @@ void cTargetMorphHandle::Dtor()
     mpVtbl04 = (void*)kVtblTgt1;
     mpVtblSpatial = (void*)kVtblTgtSp;
     _ReadWriteBarrier();
-    if (mpRef)
-        mpRef->v1();
+    if (mRef.mpObject)
+        mRef.mpObject->v1();
     mpVtbl = (void*)kVtblMorph0;
     mpVtbl04 = (void*)kVtblMorph1;
     mpVtblSpatial = (void*)kVtblMorphSp;
@@ -2444,13 +2438,13 @@ void cTargetMorphHandle::Dtor()
 // @ 0x00c63f40
 void cTargetMorphHandle::Release()
 {
-    if (mpRef) {
-        if (mpRef->v4())
-            mpRef->v3(0);
+    if (mRef.mpObject) {
+        if (mRef.mpObject->v4())
+            mRef.mpObject->v3(0);
     }
-    Ref* p = mpRef;
+    Ref* p = mRef.mpObject;
     if (p) {
-        mpRef = 0;
+        mRef.mpObject = 0;
         p->v1();
     }
 }
