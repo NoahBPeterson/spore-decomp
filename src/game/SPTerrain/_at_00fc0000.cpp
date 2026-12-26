@@ -147,17 +147,17 @@ struct cTerrainSphere141 {
     __forceinline void FinishStep() { ((SP::cTerrainSphere_s00f96840*)this)->m00f96d40(); }  // 0x00f96d40
 };
 namespace TE {
-struct cTerrainEditor { bool UpdateCPUFromGPU(float elapsed); };
 struct cEditorObj {
     void* mpVtable;
     void* mpILayer;
     char mReserved[0x1cc - 8];
     bool mUpdatingTextures;
-    __forceinline bool UpdateCPUFromGPU(void* context) {
+    bool UpdateCPUFromGPU(float elapsed);                            // 0x00f6bd70
+    __forceinline bool SyncTerrain(void* context) {
         // Forward the argument unchanged, as in the other calls in this step.
-        typedef bool (cTerrainEditor::*Update)(void*);
-        Update update = reinterpret_cast<Update>(&cTerrainEditor::UpdateCPUFromGPU);
-        return (reinterpret_cast<cTerrainEditor*>(this)->*update)(context);
+        typedef bool (cEditorObj::*Update)(void*);
+        Update update = reinterpret_cast<Update>(&cEditorObj::UpdateCPUFromGPU);
+        return (this->*update)(context);
     }
     bool QuadQueueEmpty();                                           // 0x00f699a0
 };
@@ -222,7 +222,7 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
             advance = false;
         break;
     case 4:
-        editor->UpdateCPUFromGPU(param);
+        editor->SyncTerrain(param);
         sphere->RebuildSurface();
         break;
     case 5:
@@ -236,7 +236,7 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
         break;
     }
     case 8:
-        editor->UpdateCPUFromGPU(param);
+        editor->SyncTerrain(param);
         sphere->RebuildSurface();
         break;
     case 9:
@@ -282,7 +282,7 @@ char __fastcall UpdateFootprintTextures(CCloudTypeStep* step, int, cTerrainSpher
     case 4:
     case 7:
     case 12:
-        editor->UpdateCPUFromGPU(context);
+        editor->SyncTerrain(context);
         sphere->RebuildSurface();
         break;
     case 5:
