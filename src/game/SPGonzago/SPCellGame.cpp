@@ -1119,7 +1119,7 @@ extern "C" void  FUN_00e4ec30(int base, int idx);           // 0x00e4ec30
 extern "C" void* FUN_00e4cc40(int id, void* out);           // 0x00e4cc40  (thunk_FUN_00e823a0)
 extern "C" void  FUN_00e4fc20(int idx, int handle);         // 0x00e4fc20
 extern "C" void  FUN_00e63480(void* effect, int a, void* desc);  // 0x00e63480  sPartIntersectTarget
-extern "C" void  FUN_00e65410(int id, int flag);            // 0x00e65410
+void __cdecl CreateAndRegister_00e65410(void* arg, bool addToSub);            // 0x00e65410
 extern "C" void  __fastcall FUN_00e619a0(void* p);          // 0x00e619a0  Obj ctor (this = ecx)
 extern "C" void* copy_refs_005f4e10(void* a, void* b, void* c) throw(...);   // 0x005f4e10  eastl copy_impl::do_copy
 struct AutoRefVec_s00e6_61c0 {
@@ -7343,12 +7343,12 @@ extern "C" void FUN_00e66280(int a, int b) throw(...)
     void* mgr = SP::EffectsManager();
     EffEntry buf[0x80];
     typedef int (__thiscall *PFN_mgr)(void*, int, int, void*, int);
-    PFN_mgr fn = *(PFN_mgr*)((char*)VT(mgr) + 0x6c);
-    int count = fn(mgr, a, b, buf, 0x80);
+    int count = ((PFN_mgr)VT(mgr)[0x6c / 4])(mgr, a, b, buf, 0x80);
     if (count <= 0)
         return;
 
     EffEntry* e = buf;
+    int remaining = count;
     do {
         switch (e->type) {
         case 0x12:
@@ -7363,12 +7363,13 @@ extern "C" void FUN_00e66280(int a, int b) throw(...)
             break;
         }
         case 2:
-            FUN_00e65410(e->a, 0);
+            CreateAndRegister_00e65410((void*)e->a, false);
             break;
         case 0x102: {
+            int id = e->a;
             void* iface = *(void**)(gspCellGfx + 0x54);
             typedef void* (__thiscall *PFN_c)(void*, int, int, int);
-            void* obj = ((PFN_c)VT(iface)[0xc / 4])(iface, e->a, 0, 0);
+            void* obj = ((PFN_c)VT(iface)[0xc / 4])(iface, id, 0, 0);
             if (obj != 0) {
                 I(obj, 0x40) = I(obj, 0x40) + 1;
                 ((cCellGfxStub*)gspCellGfx)->pushObj(obj);
@@ -7376,7 +7377,9 @@ extern "C" void FUN_00e66280(int a, int b) throw(...)
                 if (rc > 1) {
                     I(obj, 0x40) = rc - 1;
                 } else {
-                    ((PFN_sb)VT(obj)[0x170 / 4])(obj, ((u32)I(obj, 4) >> 31) & 1);
+                    typedef void (__thiscall *Release)(void*, void*, unsigned char);
+                    void* owner = *(void**)obj;
+                    ((Release)VT(owner)[0x170 / 4])(owner, obj, (unsigned char)((u32)I(obj, 4) >> 31) & 1);
                 }
             }
             break;
@@ -7385,8 +7388,8 @@ extern "C" void FUN_00e66280(int a, int b) throw(...)
             break;
         }
         ++e;
-        --count;
-    } while (count != 0);
+        --remaining;
+    } while (remaining != 0);
 }
 
 namespace {
