@@ -6554,6 +6554,12 @@ extern "C" void __cdecl Grid_FlushPending(char flag, unsigned a2, char* obj, uns
     *(unsigned*)(obj + 0x55) = 0;
 }
 
+template<class T>
+static __forceinline const T& GridMaximum(const T& a, const T& b)
+{
+    return a < b ? b : a;
+}
+
 // @ 0x00bc8810
 int __cdecl Grid_VisitNode(void* arg, int* counter, unsigned* limit)
 {
@@ -6563,27 +6569,19 @@ int __cdecl Grid_VisitNode(void* arg, int* counter, unsigned* limit)
         ++*counter;
     }
     int best = 1;
-    if (node->mKind - 1 == 0 && node->mpChildren != 0) {
-        int idx = 0;
-        unsigned i = 0;
-        unsigned n = node->mChildCount;
-        if (n != 0) {
-            unsigned off = 0;
-            do {
-                int r = Grid_VisitNode((char*)node->mpChildren + off, counter, limit);
-                if (idx < r)
-                    idx = r;
-                off += 0x88;
-                i += 1;
-            } while (i < n);
+    switch (node->mKind) {
+    case 1:
+        if (node->mpChildren) {
+            int maxDepth = 0;
+            for (unsigned i = 0; i < node->mChildCount; ++i) {
+                maxDepth = GridMaximum(maxDepth, Grid_VisitNode(&node->mpChildren[i], counter, limit));
+            }
+            best = maxDepth + 1;
+            if (node->mChildMode == 3 || node->mChildMode == 4) {
+                *limit = GridMaximum(*limit, node->mChildCount);
+            }
         }
-        best = idx + 1;
-        if (node->mChildMode == 3 || node->mChildMode == 4) {
-            unsigned v = node->mChildCount;
-            if (v < *limit)
-                v = *limit;
-            *limit = v;
-        }
+        break;
     }
     if (node->mOrder == -1)
         node->mOrder = *counter;

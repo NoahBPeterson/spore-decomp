@@ -155,6 +155,7 @@ struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3dae0(float*);  // 0x00c3dae0
 };
 struct cRaidEvent {  // defined in SPGonzago/SPMissionRaid.cpp
+    float GetTravelProgress();                 // 0x00c5b860
     bool CheckDistanceCondition();             // 0x00c5b6c0
     SP::cStarRecord* GetTargetStarRecord();    // 0x00c5b340
 };
@@ -1159,7 +1160,6 @@ struct Mission {
     void*   GetOwner();                // 0x00c5b340
     __forceinline void* GetStarData() { return ((::SP::cSPMission*)this)->GetTargetPlanet(); }  // 0x00970b30
     __forceinline void* GetEmpire() { return ((::SP::cSPMission*)this)->GetOwnerEmpire(); }   // 0x00c451e0
-    float   GetSpeed();                // 0x00c5b860
 };
 struct MissionOwner {
     char  pad000[0x13c];
@@ -6727,7 +6727,7 @@ void CSporeSim::UpdateMissions()
             }
             if (raid->mpUFO) {
                 cSPVector3 direction = Difference(*source->GetCities(), *target->GetCities());
-                const float progress = ((Mission*)raid)->GetSpeed();
+                const float progress = raid->GetTravelProgress();
                 const cSPVector3 position = Translated(*target->GetCities(), direction * progress);
                 raid->mpUFO->SetDestination(&position);
                 cSPGameDataUFO_s0100_77e0* const ufo = raid->mpUFO;

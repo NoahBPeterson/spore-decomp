@@ -149,3 +149,4 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  _FUN_00bc2670  00bc2670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?copyFrom@PropRecord@@QAEPAU1@ABU1@@Z  00bc54f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?operator_eq@cAgentOrder@@QAEHABU1@@Z  00bca180  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?Grid_VisitNode@@YAHPAXPAHPAI@Z  00bc8810  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
