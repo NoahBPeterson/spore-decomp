@@ -14,6 +14,7 @@
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "EA/UTFWinControls/IWinGrid.h"
+#include "EA/UTFWinControls/WinGridStandIn.h"
 #include "EA/Text/Font.h"
 #include "EA/Text/FontServer.h"
 #include <new>
@@ -603,7 +604,6 @@ public:
 
     uint32_t mGridStorage[0x220];                                 // +0x210
 };
-struct WinGrid_s0097_6f90 { WinGrid_s0097_6f90* Ctor(); };        // 0x009770e0, UTFSpore_Win32/Grid.cpp
 static __forceinline GridWindow* NewGridWindow()
 {
     void* const mem = AllocAligned(sizeof(GridWindow), 8, g_name_WinGrid, (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
