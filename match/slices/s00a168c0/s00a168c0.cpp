@@ -81,9 +81,7 @@ struct PAgg {
     u8     pad65[3];
     int    m68;        // +0x68
 
-    void*  QueryInterface(u32 id);              // 00a16aa0
     void   SetEnabled(bool b);                  // 00a16a40
-    void   OnConfigurePrimitive(void* p);       // 00a16b40
     bool   RemoveElement(IPrimitive* p);        // 00a16b80
     bool   UpdateValueFromChildren();           // 00a16bc0
     void   SetModificationSource(float value, int mod); // 00a16be0
@@ -91,17 +89,6 @@ struct PAgg {
     bool   UpdatePrimitives();                  // 00a16da0
     float  CalculateAggregate();
 };
-
-// ---- PrimitiveAggregate::QueryInterface @ 0x00a16aa0 ----------------------
-void* PAgg::QueryInterface(u32 id)
-{
-    if (id != 0xee3f516e && id != 0x4bc808e5) {
-        if (id == 0x4e73a43a && this != 0)
-            return (char*)this + 4;
-        return 0;
-    }
-    return this;
-}
 
 // ---- PrimitiveAggregate::SetEnabled @ 0x00a16a40 --------------------------
 void PAgg::SetEnabled(bool b)
@@ -117,19 +104,6 @@ void PAgg::SetEnabled(bool b)
         ((void (__thiscall*)(void*, void*))((*(void***)s)[0x1a0 / 4]))(s, this);
         mb64 = false;
     }
-}
-
-// ---- PrimitiveAggregate::OnConfigurePrimitive @ 0x00a16b40 ----------------
-void PAgg::OnConfigurePrimitive(void* p)
-{
-    void** it = mpBegin;
-    void** end = mpEnd;
-    while (it != end) {
-        ((IPrimitive*)*it)->v24((int)p);
-        ++it;
-    }
-    if (mModify == (int)p)
-        mbDirty = false;
 }
 
 // ---- PrimitiveAggregate::RemoveElement @ 0x00a16b80 -----------------------
@@ -370,48 +344,9 @@ struct PB {
     int   mRefCount; // +0x14
     void* mpConfig; // +0x18
 
-    void  SetValue(float v);              // 00a16fd0
-    bool  Commit();                       // 00a16ff0
-    bool  GetDirty(int);                  // 00a17000
-    void  ClearDirty(int);                // 00a17010
     void  SetEnabled(bool b);             // 00a17030
-    int   Release();                      // 00a17070
-    PB*   ctor(void* arg);                // 00a17100
-    void* Destroy(u8 flags);              // 00a17130
 };
 
-extern "C" float g_pbDefault;
-extern "C" char  pbVtbl, pbBaseVtbl;
-
-// ---- PB::SetValue @ 0x00a16fd0 ------------------------------------------
-void PB::SetValue(float v)
-{
-    if (v != mValue) {
-        --mModify;
-        mbDirty = true;
-        mValue = v;
-    }
-}
-
-// ---- PB::Commit @ 0x00a16ff0 --------------------------------------------
-bool PB::Commit()
-{
-    ((void (__thiscall*)(void*, int))((*(void***)this)[0x2c / 4]))(this, 0);
-    return true;
-}
-
-// ---- PB::GetDirty @ 0x00a17000 ------------------------------------------
-bool PB::GetDirty(int)
-{
-    return mbDirty;
-}
-
-// ---- PB::ClearDirty @ 0x00a17010 ----------------------------------------
-void PB::ClearDirty(int arg)
-{
-    if (mModify == arg)
-        mbDirty = false;
-}
 
 // ---- PB::SetEnabled @ 0x00a17030 ----------------------------------------
 void PB::SetEnabled(bool b)
@@ -423,42 +358,6 @@ void PB::SetEnabled(bool b)
         return;
     }
     ((void (__thiscall*)(void*, void*))vt[0x1a0 / 4])(s, this);
-}
-
-// ---- PB::Release @ 0x00a17070 -------------------------------------------
-int PB::Release()
-{
-    if (mRefCount > 1) {
-        --mRefCount;
-        return mRefCount;
-    }
-    ((void (__thiscall*)(void*, int))((*(void***)this)[0x08 / 4]))(this, 1);
-    return 0;
-}
-
-// ---- PB::PB @ 0x00a17100 ------------------------------------------------
-PB* PB::ctor(void* arg)
-{
-    float v = g_pbDefault;
-    m4 = 0;
-    mModify = 0;
-    mRefCount = 0;
-    vtbl0 = &pbVtbl;
-    mValue = v;
-    mbDirty = true;
-    mpConfig = arg;
-    return this;
-}
-
-// ---- PB::Destroy @ 0x00a17130 -------------------------------------------
-void* PB::Destroy(u8 flags)
-{
-    vtbl0 = &pbBaseVtbl;
-    if (flags & 1) {
-        vtbl0 = g_freeList_6d948;
-        g_freeList_6d948 = this;
-    }
-    return this;
 }
 
 // ---------------------------------------------------------------------------
@@ -486,10 +385,6 @@ struct PResp {
     u8    pad385[3];
     int   m388;           // +0x388
 
-    bool  GetDirty(int);                 // 00a17160
-    void  SetEnabled(bool b);            // 00a17170
-    bool  RecomputeValue();              // 00a17250
-    bool  Reconfigure();                 // 00a17280
     void  SetModificationSource(float value, int mod); // 00a172e0
     void  Destroy();                     // 00a17360 (destructor body, no flags)
 };
@@ -500,58 +395,6 @@ extern "C" char prBaseVtbl0;  // 0x013eb938
 extern "C" char prBaseVtbl1;  // 0x013ef094
 extern "C" float g_prDefault;      // 0x01552c48
 extern "C" void* g_prDefaultData;
-
-// ---- PResp::GetDirty @ 0x00a17160 ---------------------------------------
-bool PResp::GetDirty(int)
-{
-    return mbDirty;
-}
-
-// ---- PResp::SetEnabled @ 0x00a17170 -------------------------------------
-void PResp::SetEnabled(bool b)
-{
-    if (b) {
-        SystemAT* s = GetSystemAT();
-        ((void (__thiscall*)(void*, void*))((*(void***)s)[0x19c / 4]))(s, this);
-        mb384 = true;
-        return;
-    }
-    if (mb384) {
-        SystemAT* s = GetSystemAT();
-        ((void (__thiscall*)(void*, void*))((*(void***)s)[0x1a0 / 4]))(s, this);
-        mb384 = false;
-    }
-}
-
-// ---- PResp::RecomputeValue @ 0x00a17250 ---------------------------------
-bool PResp::RecomputeValue()
-{
-    IPrimitive* p = (IPrimitive*)mpPrimitive;
-    if (p != 0) {
-        float v = (float)((float (__thiscall*)(void*))((*(void***)p)[0x1c / 4]))(p);
-        mValue = mCurve.GetOutputValue(v);
-    }
-    return true;
-}
-
-// ---- PResp::Reconfigure @ 0x00a17280 ------------------------------------
-bool PResp::Reconfigure()
-{
-    ((void (__thiscall*)(void*, int))((*(void***)this)[0x2c / 4]))(this, 0);
-    IPrimitive* p = (IPrimitive*)mpPrimitive;
-    if (p != 0) {
-        int a = ((int (__thiscall*)(void*))((*(void***)this)[0x30 / 4]))(this);
-        int b = ((int (__thiscall*)(void*))((*(void***)p)[0x30 / 4]))(p);
-        if (b == a)
-            ((void (__thiscall*)(void*))((*(void***)mpPrimitive)[0x14 / 4]))(mpPrimitive);
-        IPrimitive* q = (IPrimitive*)mpPrimitive;
-        if (q != 0) {
-            mpPrimitive = 0;
-            q->v04();
-        }
-    }
-    return true;
-}
 
 // ---- PResp::SetModificationSource @ 0x00a172e0 --------------------------
 // @ 0x00a172e0

@@ -400,8 +400,7 @@ void FUN_00e28d60(void* param_1, Variant* param_2, Variant* param_3)
 }
 
 // ---------------------------------------------------------------------------
-// cPropertyBinding (0x00e28df0 / 0x00e28e70): refreshes a cached int triple /
-// float triple from a variant slot, reporting whether it changed.
+// cPropertyBinding (0x00e28df0): refreshes a cached int triple from a variant slot, reporting whether it changed.
 // ---------------------------------------------------------------------------
 struct Triple { int x, y, z; };
 
@@ -412,7 +411,6 @@ struct cPropertyBinding {
     union { int i[3]; float f[3]; Triple t; } mState;   // +0x0c
 
     bool RefreshInt(Variant* param_2);        // 0x00e28df0
-    bool RefreshFloat(Variant* param_2);      // 0x00e28e70
 };
 
 // @ 0x00e28df0
@@ -435,32 +433,6 @@ bool cPropertyBinding::RefreshInt(Variant* param_2)
             *(volatile int*)&mState.i[0] = a;
             *(volatile int*)&mState.i[1] = b;
             *(volatile int*)&mState.i[2] = c;
-            return true;
-        }
-    }
-    return false;
-}
-
-// @ 0x00e28e70
-bool cPropertyBinding::RefreshFloat(Variant* param_2)
-{
-    if (VC2(char, param_2, 0x24, u32, mField4, void**, (void**)&param_2)) {
-        float* p;
-        u16 k = param_2->mKind;
-        if (k == 0x32 || k == 0x10) {
-            if ((param_2->mFlags & 0x30) != 0)
-                p = *(float**)param_2;
-            else
-                p = (float*)((k != 0) ? (u32)param_2 : 0);
-        } else {
-            p = (float*)FUN_006bb600();
-        }
-
-        float a = p[0], b = p[1], c = p[2];
-        if (mState.f[0] != a || mState.f[1] != b || mState.f[2] != c) {
-            mState.f[0] = a;
-            mState.f[1] = b;
-            mState.f[2] = c;
             return true;
         }
     }

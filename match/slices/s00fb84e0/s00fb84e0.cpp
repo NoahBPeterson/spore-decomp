@@ -28,25 +28,9 @@ struct ColorRGB {
 };
 struct Vec3 { float x, y, z; };
 
-void __cdecl RGBToHSL(ColorRGB c, float* h, float* s, float* l);    // 0x67ff30
-
 // =============================================================== callees
-// Tile-sampling / quad-build kernels operating on a raw 0x400-strided buffer.
-void __cdecl SampleTileA(void* buf, void* p3, void* p7);            // 0xfb7c70
-void __cdecl SampleTileB(void* buf, void* p5, void* p6, int, int);  // 0xfb7dc0
-void __cdecl SampleTileC(void* buf, void* p4, void* p6, int);       // 0xfb7f00
-void __cdecl ReplicateRows(void* buf, int);                         // 0xfb8060
-void __cdecl BuildQuadTiles(void* buf, int);                        // 0xfb8100
-void __cdecl CopySubBuffer(void* buf, int);                         // 0xfb8410
-void __cdecl ResampleTiles(int buf, int);                           // 0xfb84e0
-
-// Colour-space helpers (platform library).
-ColorRGB __cdecl HSLToRGB(float h, float s, float l);               // 0x67fe30
-float* __cdecl HSLToRGB(float* out, float h, float s, float l);     // the same function, hidden result pointer spelled out
-
-// Property bag access (0x41ea70) and texture lock / unlock (0x11ef750 / 0x11ef880);
+// Texture lock / unlock (0x11ef750 / 0x11ef880);
 // both callees clean their own stack arguments.
-struct PropBag   { float* GetFloat(); };                            // 0x41ea70
 struct TexDevice {
     int  Lock(int a, int b, void** out);                            // 0x11ef750
     void Unlock(void* h);                                           // 0x11ef880
@@ -172,134 +156,6 @@ void ResampleTiles(int base, int param_2)
     } while (iVar3 < 0x100);
 }
 
-// @ 0x00fb8790
-void BuildPaintTexture(void* p1, void* p2, void* p3, void* p4,
-                       void* p5, void* p6, void* p7)
-{
-    SampleTileA(p1, p3, p7);
-    SampleTileB(p1, p5, p6, 0, 0);
-    ReplicateRows(p1, 0);
-    BuildQuadTiles(p1, 0);
-    SampleTileC(p1, p4, p6, 0x7f);
-    CopySubBuffer(p1, 0x7f);
-    ResampleTiles((int)p1, 0x7f);
-    ReplicateRows(p1, 0x7f);
-    BuildQuadTiles(p1, 0x7f);
-    SampleTileB(p1, p2, p6, 0xff, 0);
-    CopySubBuffer(p1, 0xff);
-    ResampleTiles((int)p1, 0xff);
-}
-
-// =============================================================== colour ramp
-
-// the two factors of the ramp's range, read out of the document
-struct PlanetRampSource {
-    u8    pad00[0x38];
-    float mScale;         // +0x38
-    float mRatio;         // +0x3c
-    float GetTop() const { return mScale; }
-    float GetBase() const { return mRatio * mScale; }
-    float GetBaseR() const { return mScale * mRatio; }
-};
-
-template <typename T> inline const T& min_of(const T& a, const T& b) { return a < b ? a : b; }
-template <typename T> inline const T& max_of(const T& a, const T& b) { return a > b ? a : b; }
-
-// @ 0x00fb8830
-float PlanetColor::SampleRampScaled(float t, float scale)
-{
-    const PlanetRampSource* source = static_cast<const PlanetRampSource*>(mpDoc);
-    const float& top = source->mScale;
-    const float base = source->mRatio * source->mScale;
-    t = ((1.0f - (top + base) / (top * 2.0f)) * f124 + f120) / (top - base) * (t - base) * scale;
-    const float lo = 0.0f, hi = 1.0f;
-    return min_of(max_of(t, lo), hi);
-}
-
-extern "C" float g_15b15c0, g_16d66f4, g_15b15bc, g_16d66f0, g_15b15b8, g_15b15b4, g_15b15b0, g_15b15ac, g_15b15a8, g_15b15a4, g_15b15a0, g_15b159c;
-static __forceinline float Remap_fb88d0(float v, float a, float b, float c, float d) { return (v - a) / (b - a) * (d - c) + c; }
-// @ 0x00fb88d0
-float PlanetColor::GetRampFraction()
-{
-    const float v = f30;
-    float lo;
-    float o;
-    if (v < g_15b15c0) {
-        o = Remap_fb88d0(v, g_16d66f4, g_15b15c0, g_16d66f0, g_15b15bc);
-        lo = 0.999f;
-    } else if (v >= g_15b15b8 && v < g_15b15b4) {
-        o = Remap_fb88d0(v, g_15b15b8, g_15b15b4, g_15b15ac, g_15b15b0);
-        lo = (1.0f - fabsf(f2c + f2c - 1.0f)) * 0.999f;
-    } else if (v >= g_15b15a8) {
-        o = Remap_fb88d0(v, g_15b15a8, g_15b15a4, g_15b15a0, g_15b159c);
-        lo = 0.999f;
-    } else {
-        o = g_15b15b0;
-        lo = 0.999f;
-    }
-    return (float)SseRoundToInt(o * 255.0f) + lo;
-}
-
-// @ 0x00fb8a10
-void PlanetColor::InitPaintMatrix()
-{
-    float* f = this->mPaint;
-    f[0] = 0.0f;
-    f[4] = 0.0f;
-    f[1] = 0.0f;
-    f[2] = 1.0f;
-    f[3] = 1.0f;
-    f[5] = 0.0f;
-    f[6] = 1.0f;
-    f[7] = 1.0f;
-    f[8] = 0.0f;
-    f[9] = 0.0f;
-    f[10] = 1.0f;
-    f[11] = 1.0f;
-    f[12] = 0.0f;
-    f[13] = 0.0f;
-    f[14] = 1.0f;
-    f[15] = 1.0f;
-    f[16] = 0.0f;
-    f[17] = 0.0f;
-    f[18] = 1.0f;
-    f[19] = 1.0f;
-    f[20] = 0.0f;
-    f[21] = 0.0f;
-    f[22] = 1.0f;
-    f[23] = 1.0f;
-}
-
-// =============================================================== properties
-
-#define READ_PROP(k, member)                                                    \
-    if (this->mpProp != 0) {                                                    \
-        void* prop;                                                             \
-        u8 ok = ((u8 (__thiscall*)(void*, u32, void**))                         \
-                 *(void**)(*(char**)this->mpProp + 0x24))                       \
-                 (this->mpProp, (k), &prop);                                    \
-        if (ok != 0 && *(i16*)((u8*)prop + 0x12) == 0xd)                        \
-            this->member = *((PropBag*)prop)->GetFloat();                       \
-    }
-
-// @ 0x00fb8ae0
-void PlanetColor::ReadProperties()
-{
-    READ_PROP(0x7d61360, f2c0)
-    READ_PROP(0x7b1ab36, f2c4)
-    READ_PROP(0x7b1ab37, f2c8)
-    READ_PROP(0x7b1ab38, f2cc)
-    READ_PROP(0x7b1ab39, f2d0)
-    READ_PROP(0x7b1ab3a, f2d4)
-    READ_PROP(0x7d61361, f2d8)
-    READ_PROP(0x7b1b699, f2dc)
-    READ_PROP(0x7b1b69a, f2e0)
-    READ_PROP(0x7b1b69b, f2e4)
-    READ_PROP(0x7b1b69c, f2e8)
-    READ_PROP(0x7b1b69d, f2ec)
-    READ_PROP(0x7b1b69e, f2f0)
-}
-
 // =============================================================== sampling
 
 // @ 0x00fb8dd0
@@ -339,32 +195,6 @@ void PlanetColor::SampleColor(float* out, float t)
     out[0] = (A[2] - B[2]) * frac + B[2];
     out[1] = (A[1] - B[1]) * frac + B[1];
     out[2] = (A[0] - B[0]) * frac + B[0];
-}
-
-// =============================================================== HSL helpers
-
-// @ 0x00fb8fc0
-ColorRGB ScaleHSL(ColorRGB c, float sS, float sL)
-{
-    float h, s, l;
-    RGBToHSL(c, &h, &s, &l);
-    ColorRGB out;
-    out = HSLToRGB(h, SseClamp01(s * sS), SseClamp01(l * sL));
-    return out;
-}
-
-// @ 0x00fb90b0
-ColorRGB ScaleHSLDiv(ColorRGB c, float dS, float dL, bool flag)
-{
-    ColorRGB out;
-    if (flag) {
-        float h, s, l;
-        RGBToHSL(c, &h, &s, &l);
-        out = HSLToRGB(h, SseClamp01(s / dS), SseClamp01(l / dL));
-    } else {
-        out = c;
-    }
-    return out;
 }
 
 // =============================================================== stop setters

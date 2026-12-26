@@ -21,7 +21,6 @@ struct PaintStub {
     V32 mValues;
     unsigned char FUN_0055dfe0();
     void* FUN_0055eae0(int* first, int count);
-    char FUN_0055eb70(int* p);
     void* FUN_0055ec10(unsigned flags);
 };
 extern char g_013eb394[]; // Skinner::PaintSystem base table
@@ -64,7 +63,6 @@ bool EA_IO_WriteUint32(void* stream, void* val, int n, int f);   // 0x93aa70
 bool EA_IO_ReadInt32(void* stream, void* val, int n, int f);     // 0x93a780
 void* GetManager();                                              // 0x67dcd0
 void* GetSaveArea(uint32_t id);                                  // 0x6b1f90
-void* FUN_00567190(void* a, void* b, void* c);
 namespace SP { uint32_t EditorEntityToResourceType(uint32_t modelType, int a); }
 static uint32_t SP_EditorEntityToResourceType(uint32_t a, int b) { return SP::EditorEntityToResourceType(a, b); }
 
@@ -74,41 +72,6 @@ typedef bool (__thiscall *OpenFn)(void* self, void* key, void** out, int a, int 
 typedef void (__thiscall *CloseFn)(void* self, void* out);
 typedef void* (__thiscall *GetStreamFn)(void* self);
 typedef int  (__thiscall *ReleaseFn)(void* self);
-typedef bool (__thiscall *GetRes58Fn)(void* self, void* key);
-
-// @ 0x0055dce0
-void FUN_0055dce0(void* pList) {
-    V32* v = (V32*)pList;
-    v->FUN_004769b0(v->mpBegin, v->mpEnd);
-    uint32_t key[3];
-    key[0] = 0x727e3e7; key[1] = 0x727e3e7; key[2] = 0x11ac19c;
-    void* mgr = GetManager();
-    void* obj = (void*)((GetRes58Fn)(*(void***)mgr)[0x58 / 4])(mgr, key);
-    if (obj) {
-        void* stream = 0;
-        if (((OpenFn)(*(void***)obj)[0x34 / 4])(obj, key, &stream, 1, 3, 1, 0)) {
-            void* io = ((GetStreamFn)(*(void***)stream)[0x18 / 4])(stream);
-            int a = 0;
-            if (EA_IO_ReadInt32(io, &a, 1, 0) && a == 0) {
-                uint32_t n = 0;
-                if (EA_IO_ReadInt32(io, &n, 1, 0)) {
-                    bool ok = true;
-                    for (uint32_t i = 0; ok && i < n; ++i) {
-                        uint32_t val = 0;
-                        ok = EA_IO_ReadInt32(io, &val, 1, 0);
-                        if (ok) {
-                            uint32_t tmp[2];
-                            ((PaintSet*)pList)->FUN_00554020(tmp, &val);
-                        }
-                    }
-                }
-            }
-            ((CloseFn)(*(void***)obj)[0x3c / 4])(obj, stream);
-        }
-        if (stream)
-            ((ReleaseFn)(*(void***)stream)[8 / 4])(stream);
-    }
-}
 
 // @ 0x0055de60
 void FUN_0055de60(int* pList) {
@@ -474,23 +437,6 @@ void* PaintStub::FUN_0055eae0(int* first, int count) {
     ((VecRangeStub*)((char*)this_ + 4))->FUN_00568740(first, first + count, flag);
     FUN_0050f0d0((void*)((int*)this_)[1], (void*)((int*)this_)[2]);
     return this_;
-}
-
-// @ 0x0055eb70
-char PaintStub::FUN_0055eb70(int* p) {
-    void* this_ = this;
-    uint32_t key = (uint32_t)p[1];
-    if (key == 0x1a99b06bu)
-        key = (uint32_t)SP_EditorEntityToResourceType((uint32_t)p[2] >> 16 & 0xff, 1);
-    void* end = (void*)((int*)this_)[2];
-    void* it = (void*)FUN_00567190((void*)((int*)this_)[1], end, &key);
-    bool r = (it != end) && (key >= *(uint32_t*)it);
-    // The original leaves the returned iterator in eax when the key was not found, the searched key
-    // otherwise, and only replaces al with the boolean result.
-    uint32_t base = (it == end) ? (uint32_t)it : key;
-    uint32_t result = (base & 0xffffff00u) | (uint32_t)(unsigned char)r;
-    __asm { mov eax, result }
-    return (char)result;
 }
 
 // @ 0x0055ec10

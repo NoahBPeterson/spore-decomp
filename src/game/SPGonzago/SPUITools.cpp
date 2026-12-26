@@ -911,35 +911,34 @@ template void eastl::vector_s004b_5690<EA::AutoRefCount_s004b_5690<SP::cProperty
 // @ 0x00e18600
 char cPanelMsg0c::OnMessage(u32 msg, void *arg)
 {
-    SP::cUIMissionCardPanel *self = static_cast<SP::cUIMissionCardPanel *>(this);
-    char visible = 0;
-    if (msg != 0x65ff54a || m_layout == 0) {
-        return visible;
-    }
-    if (*(u32 *)((u8 *)arg + 0x10) != 0x40464100) {
-        return visible;
-    }
-    void *mission = *(void **)((u8 *)arg + 0x18);
-    u32 key = m_field10;
-    void *cur = ((void *(__thiscall *)(void *, u32))self->m_vtbl00[0x30 / 4])(self, key);
-    if (mission != cur) {
-        return visible;
-    }
-    u32 saved14 = (u32)(unsigned long)m_field14;
-    cSPUILayout *layout = m_layout;
-    u32 savedCard = (u32)(unsigned long)m_card;
-    u32 r570 = (u32)(unsigned long)((cSPUILayout_s00e1_8600 *)layout)->GetWin();
-    visible = layout->IsVisible() ? 1 : 0;
-    if (visible) {
-        ((void (__thiscall *)(void *))self->m_vtbl00[0x20 / 4])(self);
-    }
-    ((void (__thiscall *)(void *))self->m_vtbl00[0x14 / 4])(self);
-    ((void (__thiscall *)(void *, u32, u32, u32, u32))self->m_vtbl00[0x10 / 4])(
-        self, key, saved14, r570, savedCard);
-    if (visible) {
-        ((void (__thiscall *)(void *, u32))self->m_vtbl00[0x1c / 4])(self, 0);
-    }
-    return 1;
+    char handled = 0;
+    do {
+        if (msg != 0x65ff54a || !m_layout)
+            break;
+        if (*(u32 *)((u8 *)arg + 0x10) != 0x40464100)
+            break;
+        SP::cUIMissionCardPanel* self = &static_cast<SP::cUIMissionCardPanel&>(*this);
+        void *mission = *(void **)((u8 *)arg + 0x18);
+        void *cur = ((void *(__thiscall *)(void *, u32))self->m_vtbl00[0x30 / 4])(self, m_field10);
+        if (mission != cur)
+            break;
+        u32 key = m_field10;
+        u32 saved14 = (u32)m_field14;
+        u32 window = ((cSPUILayout_s00e1_8600 *)m_layout)->GetWin();
+        u32 savedCard = (u32)m_card;
+        const bool visible = m_layout->IsVisible();
+        if (visible) {
+            ((void (__thiscall *)(void *))self->m_vtbl00[0x20 / 4])(self);
+        }
+        ((void (__thiscall *)(void *))self->m_vtbl00[0x14 / 4])(self);
+        ((void (__thiscall *)(void *, u32, u32, u32, u32))self->m_vtbl00[0x10 / 4])(
+            self, key, saved14, window, savedCard);
+        if (visible) {
+            ((void (__thiscall *)(void *, u32))self->m_vtbl00[0x1c / 4])(self, 0);
+        }
+        handled = 1;
+    } while (false);
+    return handled;
 }
 
 // @ 0x00e186d0

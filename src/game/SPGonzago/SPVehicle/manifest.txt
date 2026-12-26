@@ -137,3 +137,5 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?SimTrySpawn@@YA_NPAUSimSpawnOut@@PAUSimObjA@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAUSimSpawnSrc@@@Z  00cadc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cabe70@VehicleExt_s00cab550@@QAEXXZ  00cabe70  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetWeaponPosition@cGameDataSub@@QAE?AUcSPVector3@@XZ  00ca3030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?Serialize_00c9ea90@GO_00c9ea90@@QAEXPAX@Z  00c9ea90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca2210@cVehicle_s00ca_2210@@QAE_NPAX@Z  00ca2210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

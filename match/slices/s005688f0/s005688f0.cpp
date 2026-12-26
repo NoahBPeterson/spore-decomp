@@ -44,25 +44,6 @@ struct DequeIter {
     void FUN_00569f40(const DequeIter* a, const DequeIter* b, bool tag);   // 0x00569f40 range copy toward the back
 };
 
-void DequeIter::SetSubarray(Pair** p)
-{
-    mpNode = p;
-    mpFirst = *p;
-    mpLast = mpFirst + 32;
-}
-
-DequeIter& DequeIter::operator--()
-{
-    if (mpCurrent == mpFirst) {
-        --mpNode;
-        mpFirst = *mpNode;
-        mpLast = mpFirst + 32;
-        mpCurrent = mpLast;
-    }
-    --mpCurrent;
-    return *this;
-}
-
 // ---------------------------------------------------------------- deque base
 struct DequeBase {
     Pair** mpPtrArray;      // +0
@@ -79,14 +60,6 @@ struct DequeBase {
     void DoPushFront(const Pair& value);      // @ 0x00569d20
     void DoPushBack(const Pair& value);       // @ 0x00569dc0
 };
-
-void DequeBase::Deallocate(void* p)
-{
-    if (p) {
-        void* q = p;
-        EASTL_allocator_deallocate(q);
-    }
-}
 
 // @ 0x00569290
 void DequeBase::FreeSubarrays(Pair** first, Pair** last)
@@ -186,54 +159,6 @@ void Vec8::DoAssign(const V8* first, const V8* last, bool)
         p += n;
         for (V8* q = p; q < mpEnd; ++q) { }
         mpEnd = p;
-    }
-}
-
-struct V12 { char d[12]; };
-struct Vec12 {
-    V12* mpBegin;
-    V12* mpEnd;
-    V12* mpCapacity;
-    Alloc mAllocator;
-    void* AllocBytes(size_t bytes);
-    void Insert(V12* position, const V12* first, const V12* last);   // @ 0x005688f0
-};
-
-void Vec12::Insert(V12* position, const V12* first, const V12* last)
-{
-    size_t n = last - first;
-    if (n == 0)
-        return;
-    size_t size = mpEnd - mpBegin;
-    if (n > (size_t)(mpCapacity - mpEnd)) {
-        size_t newcap = size * 2;
-        if (newcap < size + n)
-            newcap = size + n;
-        V12* p = (V12*)AllocBytes(newcap * 12);
-        V12* q = p;
-        memcpy(q, mpBegin, (size_t)((char*)position - (char*)mpBegin));
-        q += position - mpBegin;
-        memcpy(q, first, n * 12);
-        q += n;
-        memcpy(q, position, (size_t)((char*)mpEnd - (char*)position));
-        q += mpEnd - position;
-        if (mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
-        mpBegin = p;
-        mpEnd = q;
-        mpCapacity = p + newcap;
-    }
-    else {
-        size_t after = mpEnd - position;
-        memmove(position + n, position, after * 12);
-        if (n <= after) {
-            memcpy(position, first, n * 12);
-        }
-        else {
-            memcpy(position, first, after * 12);
-            memcpy(mpEnd, first + after, (n - after) * 12);
-            mpEnd += n - after;
-        }
     }
 }
 

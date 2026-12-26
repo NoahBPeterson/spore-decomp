@@ -408,11 +408,6 @@ inline void destruct_outofline(TreeItem* first, TreeItem* last)
         first->DeletingDtor(0);
 }
 
-#pragma inline_depth(0)
-// Not inlined: makes cl emit the scalar deleting destructor ??_GTreeItem (0x004E4310) out of line.
-void DestroyTreeItem(TreeItem* p) { p->~TreeItem(); }
-#pragma inline_depth()
-
 // @ 0x004E4FD0
 TreeItem* copy_impl(TreeItem* first, TreeItem* last, TreeItem* result)
 {

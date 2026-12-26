@@ -464,27 +464,6 @@ void FUN_01156780(void) {
     }
 }
 
-// @ 0x01156800
-unsigned FUN_01156800(void) {
-    OSVERSIONINFOA os;
-    int win95 = 0;
-    os.dwOSVersionInfoSize = 0x94;
-    GetVersionExA(&os);
-    unsigned r = 1;
-    if (os.dwPlatformId == 1 && os.dwMinorVersion == 0) win95 = 1;
-    if (FUN_011686e0() != 0) {
-        unsigned cpu[4];
-        FUN_011686fd((int*)cpu, 0);
-        if (cpu[0] >= 1) {
-            FUN_011686fd((int*)cpu, 1);
-            if ((cpu[3] & 0x2000000) && !win95) r = 3;
-            FUN_011686fd((int*)cpu, 0x80000001);
-            if (cpu[3] & 0x80000000) r |= 4;
-        }
-    }
-    return r;
-}
-
 // @ 0x011568a0
 void MIX_setpitch(int param_1, int param_2) {
     int p = param_1 * 0x5c + A32(0x16e8174);

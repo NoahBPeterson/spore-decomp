@@ -2115,6 +2115,46 @@ void __fastcall FUN_006f4b90(char* self, void* state, unsigned a, float b, float
     g_16f9200 = save16f9200;
 }
 
+// The body is in UTFSpore_Win32/Animation.cpp; retail's linker folded the 12-byte instantiations, AnalysisInfo's
+// included, into the Vector3 one. The iterator classes stay incomplete: only the function's address is used.
+namespace Math { struct Vector3; }
+namespace eastl {
+struct false_type;
+template <typename T> class generic_iterator;
+template <typename T> generic_iterator<T> uninitialized_copy_impl(generic_iterator<const T> first, generic_iterator<const T> last,
+                                                                 generic_iterator<T> dest, false_type);  // 0x00951740
+}
+typedef VectorCopy::CopyIterator<AnalysisInfo> (__cdecl* ConstructAnalysisFn_s006f4f30)(
+    VectorCopy::CopyIterator<AnalysisInfo> first, VectorCopy::CopyIterator<AnalysisInfo> last,
+    VectorCopy::CopyIterator<AnalysisInfo> dest, VectorCopy::Tag);
+
+// @ 0x006f4f30
+AnalysisInfo* Vec0C::AllocCopy(unsigned n, AnalysisInfo* first, AnalysisInfo* last)
+{
+    AnalysisInfo* const p = n ? (AnalysisInfo*)operator new[](n * sizeof(AnalysisInfo), "Graphics", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    ((ConstructAnalysisFn_s006f4f30)&eastl::uninitialized_copy_impl<Math::Vector3>)(
+        VectorCopy::CopyIterator<AnalysisInfo>(first), VectorCopy::CopyIterator<AnalysisInfo>(last),
+        VectorCopy::CopyIterator<AnalysisInfo>(p), VectorCopy::Tag());
+    return p;
+}
+
+struct PairIter_00714bc0 {  // defined in SPEngine/_at_00710000.cpp
+    uint32_t* p;
+    PairIter_00714bc0() {}
+    PairIter_00714bc0(uint32_t* q) : p(q) {}
+};
+typedef PairIter_00714bc0 (__cdecl* CopyPairsFn_s006f4f90)(PairIter_00714bc0 first, PairIter_00714bc0 last, PairIter_00714bc0 dst, VectorCopy::Tag);
+
+// @ 0x006f4f90
+Elem8* Vec8::AllocCopy(unsigned n, Elem8* first, Elem8* last)
+{
+    Elem8* const p = n ? (Elem8*)operator new[](n * sizeof(Elem8), "Graphics", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    ((CopyPairsFn_s006f4f90)CopyPairs_00714bc0)(PairIter_00714bc0((uint32_t*)first), PairIter_00714bc0((uint32_t*)last), PairIter_00714bc0((uint32_t*)p), VectorCopy::Tag());
+    return p;
+}
+
 // @ 0x006f5260
 void __fastcall FUN_006f5260(char* self, unsigned a2, int a3, unsigned a4, void** params)
 {

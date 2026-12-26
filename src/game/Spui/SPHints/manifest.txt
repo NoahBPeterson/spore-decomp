@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/Spui/SPHints.cpp  ?GetFlashParent@cUIHints@@QAEPAUIWindowOps@@XZ  0067acc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?FUN_0067aed0@@YGPBDH@Z  0067aed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?TestNoConditions@cUIHints@@QAE_NABUHintConditionVector@@@Z  0067af70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?FindHint@cUIHints@@QAEPAUcHint@@H@Z  0067aee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

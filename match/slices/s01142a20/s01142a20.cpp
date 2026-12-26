@@ -10,8 +10,6 @@
 // Globals
 // ---------------------------------------------------------------------------
 
-struct System;
-
 extern "C" void* g_16e8174;       // 0x16e8174  mixer voice array base
 extern "C" int   g_numChannels;   // 0x15bfe38  mixer channel count
 extern "C" int*  g_16e8084;       // 0x16e8084  per-channel enabled flags (pointer)
@@ -38,14 +36,6 @@ extern "C" uint8_t g_15bffe0[];   // 0x15bffe0
 extern "C" uint8_t g_15bfee0[];   // 0x15bfee0
 extern "C" float g_tab300[];      // 0x14cb300  packed (E0,E1) float pairs, 16 entries
 extern "C" float g_tab2c4[];      // 0x14cb2c4  16 float coefficients
-extern "C" System* g_system;      // 0x16e61a8
-
-class System {
-public:
-    uint8_t pad00[0x14];
-    void* Alloc(int size, const char* name, int align, int flags); // 0x112c820
-    void  Free(void* p, int flags);                                // 0x112c850
-};
 
 // ---------------------------------------------------------------------------
 // Callees
@@ -82,111 +72,6 @@ void  FUN_01142670(void*);                        // 0x1142670
 typedef int (__cdecl *MixCodecFn2)(void*, int, void*, void*, int);
 typedef int (__cdecl *StretchFn2)(int, float, float*, float*);
 
-
-// ===========================================================================
-//  FUN_01142a20
-// ===========================================================================
-// @ 0x01142a20
-extern "C" void FUN_01142a20(int a, int b, float f)
-{
-    // Retail hoists both global loads: the first pointer before the argument setup (`mov
-    // edx,[0x16e8174]`), the second for the flag store, so the flag's index stays in EAX/ECX
-    // and the column add reads its argument from memory.
-    *((float*)((char*)g_16e8174 + 0x1c) + a * 0x17 + b) = f;
-    *((char*)g_16e8174 + a * 0x5c + 1) = 1;
-}
-
-// ===========================================================================
-//  FUN_01142a50
-// ===========================================================================
-// @ 0x01142a50
-extern "C" void FUN_01142a50(int a, int b, float f)
-{
-    *(float*)(*(int*)((char*)g_16e8174 + a * 0x5c + 0x38) + b * 4) = f;
-    *((char*)g_16e8174 + a * 0x5c + 1) = 1;
-}
-
-// ===========================================================================
-//  MIX_create  0x01142a80
-// ===========================================================================
-struct MixerSizes
-{
-    uint8_t voices;
-    uint8_t outputs;
-    uint8_t unused[2];
-};
-// The mixer's globals from 0x016e8078 on.
-struct MixerGlobals
-{
-    MixerSizes sizes;
-    char unknown04[0xac];
-    void* outputBuffer[6];    // 0x016e8128
-    void* alignedOutput[6];   // 0x016e8140
-};
-static __forceinline MixerGlobals& Globals()
-{
-    return *(MixerGlobals*)&g_16e8078;
-}
-static __forceinline int VoiceStateBytes()
-{
-    return (g_numChannels * 8 + 0x5c) * Globals().sizes.voices;
-}
-extern "C" void FUN_0112e9a0();   // 0x0112e9a0
-// @ 0x01142a80
-extern "C" void MIX_create(int* cfg)
-{
-    FUN_01156510((void*)&FUN_01142650);
-    FUN_01156520((void*)&FUN_01142670);
-    FUN_01159850((void*)&FUN_0112e9a0);
-    g_16e8070 = (void*)cfg[0];
-    g_16e8074 = cfg[1];
-    g_16e8078 = cfg[2];
-    FUN_01133450();
-    FUN_011566f0();
-    for (int i = 0; i < g_numChannels; i++)
-        g_16e8084[i] = 0;
-
-    void** slot = &g_16e8120;
-    do
-    {
-        void* const buffer = g_system->Alloc(0x10bc, "Mixer Ping Pong Temp Buf", 0x10, 0);
-        slot[-2] = buffer;
-        *slot = (void*)(((uint32_t)buffer + 0x47) & 0xffffffc0);
-        ++slot;
-    } while ((int)slot < (int)g_16e8128);
-
-    for (int i = 0; i < Globals().sizes.outputs; i++)
-    {
-        void* const buffer = g_system->Alloc(0x440, "Mixer Output Buffer", 0x10, 0);
-        Globals().outputBuffer[i] = buffer;
-        Globals().alignedOutput[i] = (void*)(((uint32_t)buffer + 0x3f) & 0xffffffc0);
-    }
-
-    if (Globals().sizes.voices > 0)
-    {
-        g_16e8174 = g_system->Alloc(VoiceStateBytes(), "Mixer Voice State", 0x10, 0);
-        SNDMEMI_alloc(g_16e8174, VoiceStateBytes());
-        float* gains = (float*)((char*)g_16e8174 + Globals().sizes.voices * 0x5c);
-        for (int i = 0; i < Globals().sizes.voices; i++)
-        {
-            *(float**)((char*)g_16e8174 + i * 0x5c + 0x34) = gains;
-            gains += g_numChannels;
-            *(float**)((char*)g_16e8174 + i * 0x5c + 0x38) = gains;
-            gains += g_numChannels;
-        }
-    }
-
-    FUN_01133460();
-    FUN_01159810();
-    FUN_011597d0();
-    FUN_01159760();
-    g_16e817c = (int)&FUN_01158d00;
-    g_16e8178 = (int)&FUN_01158c60;
-    if ((g_16e7c23 & 2) == 0)
-        g_16e8178 = (int)&FUN_01158be0;
-    for (int i = 0; i < Globals().sizes.outputs; i++)
-        SNDMEMI_alloc(g_16e8140[i], 0x400);
-}
 
 // ===========================================================================
 //  FUN_01142c90   (mixer submit / slice)
@@ -278,41 +163,6 @@ extern "C" void FUN_01142c90(int* out, int nsamples)
         for (int k = 0; k < nsamples; k++)
             p[k] = p[k] * 3.05e-05f;
     }
-}
-
-// ===========================================================================
-//  FUN_011431a0
-// ===========================================================================
-// @ 0x011431a0
-extern "C" void FUN_011431a0(int* src, int total)
-{    int local[6];
-    for (int i = 0; i < (int)g_numOutputs; i++)
-        local[i] = src[i];
-    while (total > 0) {
-        int n = total > 0x100 ? 0x100 : total;
-        FUN_01142c90(local, n);
-        for (int i = 0; i < (int)g_numOutputs; i++)
-            local[i] += 0x400;
-        total -= 0x100;
-    }
-}
-
-// ===========================================================================
-//  FUN_01143210
-// ===========================================================================
-// @ 0x01143210
-extern "C" void FUN_01143210(int index)
-{
-    char* v = (char*)g_sndvoices + index * 0x84;
-    float f = (float)(int)*(int16_t*)(v + 0x42) * (float)(int)*(int8_t*)(v + 0x2b)
-            * *(float*)(v + 0x38) * 6.2000123e-05f;
-    *(float*)(v + 0x48) = f;
-    int p = *(int*)(v + 0x74);
-    if (p != 0)
-        *(float*)(v + 0x48) = (float)(int)*(int8_t*)(*(uint8_t*)(v + 0x50) + p) * f
-                            * 0.0078740157f;
-    if (*(int*)(v + 0x70) != 0)
-        *(float*)(v + 0x48) = (float)(int)*(int8_t*)(*(int*)(v + 0x70) + SseRoundToInt(*(float*)(v + 0x48) * 127.0f));
 }
 
 // ===========================================================================
@@ -450,50 +300,6 @@ extern "C" void __stdcall FUN_01143460(int src, void* dstf)
 // ===========================================================================
 //  FUN_01143600
 // ===========================================================================
-// The stream object that owns the 16-byte block decoder (0x01143460).
-struct CoeffStream
-{
-    void Decode(int block, void* dst);
-};
-
-// @ 0x01143600
-extern "C" void FUN_01143600(int p, int param2)
-{
-    int skip = 0;
-    if (*(int*)(p + 0x38) <= 0)
-    {
-        char* e = (char*)(p + *(int*)(p + 0x24) + *(uint8_t*)(p + 0x30) * 0x14);
-        if (*(int*)(e + 0xc) == 0)
-            e = 0;
-        else
-        {
-            if (++*(volatile uint8_t*)(p + 0x30) >= *(uint8_t*)(p + 0x32))
-                *(uint8_t*)(p + 0x30) = 0;
-        }
-        if (*(int8_t*)(e + 0x10) == 0)
-        {
-            *(int*)(p + 0x38) = 0;
-            *(int*)(p + 0x34) = 0;
-        }
-        *(int*)(p + 0x34) = *(int*)e;
-        const int blocks = *(int*)(e + 8) / 0x80;
-        *(int*)(p + 0x34) += *(uint8_t*)(p + 0x2e) * blocks * 0x4c;
-        skip = *(int*)(e + 8) - blocks * 0x80;
-        *(int*)(p + 0x38) = *(int*)(e + 0xc) - *(int*)(e + 8);
-    }
-    const uint32_t n = *(uint8_t*)(p + 0x2e);
-    for (uint32_t i = 0; i < n; i++)
-    {
-        float* d = *(float**)(param2 + 4) + *(uint16_t*)(param2 + 0xe) * i;
-        ((CoeffStream*)p)->Decode(*(int*)(p + 0x34), (void*)d);
-        *(int*)(p + 0x34) += 0x4c;
-        if (skip > 0)
-            memmove(d, d + skip, (0x80 - skip) * sizeof(float));
-    }
-    *(int*)(p + 0x38) -= skip > 0 ? 0x80 - skip : 0x80;
-}
-
-// ===========================================================================
 //  FUN_011436e0
 // ===========================================================================
 struct SampleChunk {                    // 0x14 bytes
@@ -564,28 +370,6 @@ int Unpack8Unsigned(UnpackState* st, DstBuffer* buf, int n)
         float* const out = buf->mData + buf->mStride * ch;
         for (uint32_t i = 0; i < (uint32_t)n; i++) {
             out[i] = (float)(*s - 0x80) * 0.0078125f;
-            s++;
-        }
-    }
-    st->mData += channels * n;
-    st->mRemain -= n;
-    return n;
-}
-
-// ===========================================================================
-//  FUN_01143830
-// ===========================================================================
-// @ 0x01143830
-int Unpack8Signed(UnpackState* st, DstBuffer* buf, int n)
-{
-    const uint8_t* const data = BeginChunk(st);
-    const uint32_t channels = st->mChannels;
-    const int8_t* src = (const int8_t*)data;
-    for (uint32_t ch = 0; ch < channels; ch++) {
-        const int8_t* s = src + ch;
-        float* const out = buf->mData + buf->mStride * ch;
-        for (uint32_t i = 0; i < (uint32_t)n; i++) {
-            out[i] = (float)*s * 0.0078125f;
             s++;
         }
     }

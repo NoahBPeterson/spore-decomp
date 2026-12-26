@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a32c0@@YAIPBD@Z  006a32c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Forward@cCommandStub@@QAEXHH@Z  006a3310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?GetSupportedTypes@cPropertyManager@SP@@UAEIPAII@Z  006a3400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?SetVec21@VariantLocal@@QAEAAU1@PBX@Z  006a34a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

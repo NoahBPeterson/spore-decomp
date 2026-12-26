@@ -33,3 +33,13 @@
 ../src/game/SPGonzago/_at_00e30000.cpp  ?Update@cSPSwatchView@@QAEXI@Z  00e34310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?AddOrUpdate@MgrCard@@QAEXHPAXIEH@Z  00e30e20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ??0cSPUIRollovers@@QAE@XZ  00e34f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?dtor@CardView@@QAEXXZ  00e31220  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?Construct@CardView@@QAEPAU1@XZ  00e31320  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?show@CardView@@QAEXXZ  00e31650  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?scalar_dtor@MgrA@@QAEPAU1@H@Z  00e30930  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?dtor@MgrCard@@QAEXXZ  00e30f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?Wrapper@MgrCard@@QAEXHHHH@Z  00e31030  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?FUN_00e31050@@YIPAUMgrCard@@PAU1@@Z  00e31050  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?FUN_00e31110@@YIHPAUCardView@@@Z  00e31110  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?FUN_00e31190@@YIXPAUCardView@@@Z  00e31190  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?step@CardView@@QAEXH@Z  00e311b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

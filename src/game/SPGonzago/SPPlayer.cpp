@@ -5394,6 +5394,57 @@ struct PlayerKeyFlags {                                      // eastl::vector_ma
     }
 };
 
+// Reads the sorted vector map from ids to six-bit flag sets that Write_00c77890 writes.
+void __cdecl FUN_00c75ac0(ISerializerReadStream_s00c7_aef0* pStream, uint32_t* pBits);   // 0x00c75ac0
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);   // 0x00d018d0
+
+// @ 0x00c7b240
+void __cdecl FUN_00c7b240(ISerializerReadStream_s00c7_aef0* pStream, cVector_s00c7_7380<cEntry8>* pMap)
+{
+    ((void (__thiscall*)(void*, cEntry8*, cEntry8*))Fd018d0)(pMap, pMap->mpBegin, pMap->mpEnd);   // clear
+    unsigned int nCount = 0;
+    void* const pCountRecord = GetIOStream_s00c7_aef0(pStream);
+    ::EA::IO::ReadInt32((::EA::IO::IStream*)pCountRecord, (int*)&nCount, 1, 0);
+    for (unsigned int i = 0; i < nCount; ++i) {
+        unsigned int nKey;
+        uint32_t bits = 0;
+        void* const pRecord = GetIOStream_s00c7_aef0(pStream);
+        ::EA::IO::ReadInt32((::EA::IO::IStream*)pRecord, (int*)&nKey, 1, 0);
+        pStream->v1c();
+        FUN_00c75ac0(pStream, &bits);
+        pStream->v1c();
+        const cEntry8 value = { nKey, bits };
+
+        cEntry8* it = pMap->mpBegin;                    // lower bound on the key
+        int d = (int)(pMap->mpEnd - it);
+        while (d > 0) {
+            cEntry8* mid = it;
+            int d2 = d >> 1;
+            mid += d2;
+            if (mid->mKey < value.mKey) {
+                it = ++mid;
+                d -= d2 + 1;
+            }
+            else
+                d = d2;
+        }
+        bool inserted = false;
+        if (it == pMap->mpEnd || value.mKey < it->mKey) {
+            if (it != pMap->mpEnd || pMap->mpEnd == pMap->mpCap)
+                pMap->Insert(it, &value);
+            else {
+                cEntry8* const pEnd = pMap->mpEnd++;
+                if (pEnd != 0)
+                    *pEnd = value;
+            }
+            inserted = true;
+        }
+        if (!inserted)
+            it->mBits = bits;
+    }
+    pStream->v1c();
+}
+
 // @ 0x00c7b390
 namespace SP {
 void FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, PlayerKeyFlags* values)
@@ -6602,7 +6653,6 @@ void Row33_00693150();
 void Row33_00ae3450();
 void Row33_00ae3430();
 void Row34_00b1fbf0();
-void Row34_00c7b240();
 void Row35_00675ca0();
 void Row35_00b1fbf0();
 void Row35_00694f00();
@@ -6853,7 +6903,7 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mPlayerSpecificEmpireData", 0x0679fb56, 0x11d8,
-                  (Simulator::ReadFunction_t)&Row34_00c7b240, (Simulator::WriteFunction_t)&::Write_00c77890, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
+                  (Simulator::ReadFunction_t)&::FUN_00c7b240, (Simulator::WriteFunction_t)&::Write_00c77890, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
                   (Simulator::ValidateFunction_t)&Row34_00b1fbf0, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > > >);
         cPlayer_sAttributes[34] = a;
     }

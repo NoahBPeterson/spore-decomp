@@ -225,36 +225,6 @@ struct RBTreeFind {
     void* DoInsert(void* out, const int* key, int value);  // 0x007d0850
 };
 
-struct S0D60 {
-    uint8_t b0;
-    uint8_t m01[3];
-    int f4;
-    uint16_t f8, fa;
-    float fc, f10, f14, f18;
-    Matrix3 m1c;
-    float f40, f44, f48;
-    TreeThing t4c;
-    S0D60& operator=(const S0D60& o);
-};
-
-S0D60& S0D60::operator=(const S0D60& o)
-{
-    b0 = o.b0;
-    f4 = o.f4;
-    f8 = o.f8;
-    fa = o.fa;
-    fc = o.fc;
-    f10 = o.f10;
-    f14 = o.f14;
-    f18 = o.f18;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&m1c)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(o.m1c)));
-    f40 = o.f40;
-    f44 = o.f44;
-    f48 = o.f48;
-    t4c = o.t4c;
-    return *this;
-}
-
 template <class T>
 struct ModelVec {
     T* mpBegin;
@@ -659,6 +629,9 @@ struct RbAnchorNode {
 };
 struct RbTag4 { int w; };
 struct cRBT;
+struct T_007d0ac0 {  // the tree copy constructor, defined in SPEngine/MoreSmallFunctions.cpp
+    T_007d0ac0(const T_007d0ac0&);  // 0x007d0ac0
+};
 cRBT& __fastcall FUN_007d0b80(cRBT* self, int, const cRBT* src);
 struct cRBT : T_007d0b80 {
     uint32_t mCompare;
@@ -732,13 +705,16 @@ template <> __declspec(noinline) generic_iterator<AnimCurve> uninitialized_copy<
 typedef eastl::generic_iterator<AnimCurve> (__cdecl* CurveCopyFn)(eastl::generic_iterator<AnimCurve>, eastl::generic_iterator<AnimCurve>, eastl::generic_iterator<AnimCurve>);
 static __forceinline void* CurveCopy() { const CurveCopyFn copy = &eastl::uninitialized_copy<AnimCurve>; return copy; }
 
+extern const float g_1636f68, g_1636f6c, g_1636f70;            // 0x01636f68: default translation
+extern const rw::math::fpu::Matrix33Template<float, 0> g_16370e8;  // 0x016370e8
+
 // The helper functions eastl::vector's insert, assign and resize call for AnimCurve and SplitCtrl
 // elements (cdecl unless a member), named by address.
 extern "C" {
 void __cdecl FUN_007d0630(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);        // destroys [first, last)
 void __cdecl FUN_007d13d0(AnimCurve* first, unsigned n, const AnimCurve* value, NotTrivial tag) throw(...); // uninitialized fill_n
 void* __cdecl FUN_007d0e50(const void* first, const void* last, void* dest) throw(...);  // uninitialized copy (can throw: copies elements)
-void __cdecl FUN_007d0a00(const void* first, const void* last, void* dest) throw(...);
+void* __cdecl FUN_007d0a00(const void* first, const void* last, void* dest) throw(...);
 void __cdecl FUN_007d0ee0(void* first, unsigned n, const void* value, NotTrivial tag) throw(...);
 SplitCtrl** __cdecl FUN_007d0dd0(SplitCtrl** out, SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest, void* unused) throw(...);
 void __cdecl FUN_007d14b0(SplitCtrl* first, SplitCtrl* last, const SplitCtrl* src) throw(...);
@@ -802,6 +778,27 @@ struct Obj7d06e0 : Pad4c, S9a9600 {
     void* m58;
     void Run();
 };
+// @ 0x007d0670
+cSplitTxf::cSplitTxf()
+{
+    xf.mFlags = 0;
+    xf.mModCount = 0;
+    xf.mTrans[0] = g_1636f68;
+    xf.mTrans[1] = g_1636f6c;
+    xf.mTrans[2] = g_1636f70;
+    xf.mScale = 1.0f;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)xf.mRot)->Assign(g_16370e8);
+    RbAnchorNode* const pAnchor = &map.mAnchor;
+    pAnchor->mpNodeLeft = 0;
+    pAnchor->mpNodeParent = 0;
+    *(int*)&pAnchor->mColor = 0;
+    map.mAnchor.mpNodeLeft = pAnchor;
+    pAnchor->mpNodeRight = pAnchor;
+    map.mAnchor.mpNodeParent = 0;
+    *(char*)&map.mAnchor.mColor = 0;
+    map.mnSize = 0;
+}
+
 // @ 0x007d06e0
 void Obj7d06e0::Run()
 {
@@ -866,6 +863,40 @@ void* CloneTreeOwner::CloneTree(int* src, void* parent)
     return n;
 }
 
+// @ 0x007d0a00
+__declspec(noinline) void* __cdecl FUN_007d0a00(const void* first, const void* last, void* dest) throw(...)
+{
+    for (; first != last; first = (const cSplitTxf*)first + 1) {
+        cSplitTxf* const begin = (cSplitTxf*)first;
+        void** n = (void**)begin->map.mAnchor.mpNodeParent;
+        WorldMapStorage& tree = *(WorldMapStorage*)&begin->map;
+        while (n != 0) {
+            tree.DoNukeSubtree((eastl::rbtree_node_base*)*n);
+            void* next = n[1];
+            operator delete[](n);
+            n = (void**)next;
+        }
+        dest = (cSplitTxf*)dest + 1;
+    }
+    return dest;
+}
+
+// @ 0x007d0b30
+__declspec(noinline) void __fastcall FUN_007d0b30(ModelVec<SplitCtrl>* self, int, SplitCtrl* begin, SplitCtrl* end)
+{
+    while (begin < end) {
+        void** n = (void**)begin->map.mAnchor.mpNodeParent;
+        WorldMapStorage& tree = *(WorldMapStorage*)&begin->map;
+        while (n != 0) {
+            tree.DoNukeSubtree((eastl::rbtree_node_base*)*n);
+            void* next = n[1];
+            operator delete[](n);
+            n = (void**)next;
+        }
+        ++begin;
+    }
+}
+
 // @ 0x007d0c10
 void Read_007d0c10(void* stream, RBTreeFind* tree)
 {
@@ -894,6 +925,72 @@ void ReadC80(void* stream, S68* dst)
     s->Read(&t->mData[1], 0xc);
     Read_007d0c10(stream, (RBTreeFind*)&dst->t4c);
     s->Read(&dst->f40, 0xc);
+}
+
+// @ 0x007d0d60
+cSplitTxf::cSplitTxf(const cSplitTxf& o)
+{
+    mCommand = o.mCommand;
+    mCount = o.mCount;
+    xf.mFlags = o.xf.mFlags;
+    xf.mModCount = o.xf.mModCount;
+    xf.mTrans[0] = o.xf.mTrans[0];
+    xf.mTrans[1] = o.xf.mTrans[1];
+    xf.mTrans[2] = o.xf.mTrans[2];
+    xf.mScale = o.xf.mScale;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)xf.mRot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)o.xf.mRot);
+    mOrigin.x = o.mOrigin.x;
+    mOrigin.y = o.mOrigin.y;
+    mOrigin.z = o.mOrigin.z;
+    ((T_007d0ac0*)&map)->T_007d0ac0::T_007d0ac0(*(const T_007d0ac0*)&o.map);
+}
+
+// ~cGameModelDescription destroys its base and members in reverse order. This file's
+// cGameModelDescription declares them without destructors (the constructor is compiled against it),
+// so the destructor runs through a view of the same layout whose members have them.
+extern "C" char g_13ef094[];   // 0x013ef094, the base class's vtable
+void __fastcall FUN_007d0d00(ModelVec<SplitCtrl>* self);   // the split controller vector's destructor
+namespace dtor_007d0f60 {
+static __forceinline void FreeBlock(void* p)
+{
+    if (p && ((int*)p)[-1])
+        operator delete[](p);
+}
+struct Base_s007d0f60 {
+    void* vftable;
+    __forceinline ~Base_s007d0f60() { vftable = g_13ef094; }
+};
+struct DestroyCurves_s007d0f60 {
+    void FUN_007d08e0(AnimCurve* first, AnimCurve* last) throw();   // 0x007d08e0, destructs [first, last)
+};
+struct Curves_s007d0f60 : ModelVec<AnimCurve> {
+    __forceinline ~Curves_s007d0f60()
+    {
+        ((DestroyCurves_s007d0f60*)this)->FUN_007d08e0(mpBegin, mpEnd);
+        FreeBlock(mpBegin);
+    }
+};
+struct Splitters_s007d0f60 : ModelVec<SplitCtrl> {
+    __forceinline ~Splitters_s007d0f60() { FreeBlock(mpBegin); }
+};
+struct View_s007d0f60 : Base_s007d0f60 {
+    char m04[0x2c];
+    Curves_s007d0f60 mAnimationCurves;       // +0x30
+    Splitters_s007d0f60 mModelSplitters;     // +0x44
+    ModelVec<SplitCtrl> mSplitControllers;   // +0x58
+    void* mpGroups;                          // +0x6c
+    __forceinline ~View_s007d0f60()
+    {
+        FreeBlock(mpGroups);
+        FUN_007d0d00(&mSplitControllers);
+    }
+};
+}
+
+// @ 0x007d0f60
+cGameModelDescription::~cGameModelDescription()
+{
+    ((dtor_007d0f60::View_s007d0f60*)this)->dtor_007d0f60::View_s007d0f60::~View_s007d0f60();
 }
 
 // @ 0x007d1010
@@ -1652,7 +1749,7 @@ template <> void ModelVec<AnimCurve>::DoInsertValues(AnimCurve* pos, unsigned n,
 // retail calls DoNukeSubtree(root) once (TreeThing::~TreeThing), not cSplitTxf's
 // node-by-node loop (which a different function, 007d3b60, needs).
 struct SplitInsertTemp_007d2c70 : S68 {   // an S68 that frees its tree
-    SplitInsertTemp_007d2c70(const SplitInsertTemp_007d2c70& o);   // 0x007d0d60
+    __forceinline SplitInsertTemp_007d2c70(const SplitInsertTemp_007d2c70& o) { ((cSplitTxf*)this)->cSplitTxf::cSplitTxf(*(const cSplitTxf*)&o); }
     ~SplitInsertTemp_007d2c70() { t4c.FreeNodes(); }
 };
 
@@ -1947,7 +2044,7 @@ struct SplitResizeTemp_007d3860 {
     char mTransform[0x38];
     uint32_t m40, m44, m48;
     WorldMapStorage mTree;   // +0x4c
-    SplitResizeTemp_007d3860();       // 0x007d0670
+    __forceinline SplitResizeTemp_007d3860() { ((cSplitTxf*)this)->cSplitTxf::cSplitTxf(); }
 };
 struct SplitErase_007d3860 { void FUN_007d29e0(SplitCtrl* first, SplitCtrl* last); };
 

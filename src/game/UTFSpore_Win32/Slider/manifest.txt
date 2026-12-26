@@ -3,3 +3,7 @@
 ../src/game/UTFSpore_Win32/Slider.cpp  ?FUN_009840d0@@YGPBDH@Z  009840d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Slider.cpp  ??0WinSlider_s0098_5ad0@UTFWinControls@EA@@QAE@XZ  00985ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Slider.cpp  ?GetProperty@AnimCurve_009840e0@@QAEXPAUPropertyRef_009840e0@@@Z  009840e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?SetOrientation@WinSlider_s00983b80@UTFWinControls@EA@@UAEXI@Z  00983b80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?SetDrawable@WinSlider_s00983b80@UTFWinControls@EA@@UAEXPAVISliderDrawable@23@@Z  00983ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?SetValue@WinSlider_s00983b80@UTFWinControls@EA@@UAEXH_N@Z  00983be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?SetMinimumValue@WinSlider_s00983b80@UTFWinControls@EA@@UAEXH_N@Z  00983c60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

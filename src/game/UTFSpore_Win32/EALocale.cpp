@@ -277,7 +277,7 @@ struct LangPrefixObj {
 };
 
 struct LocaleFormatObj {
-    int               mFlags;
+    bool              mbLoadedLocale;  // the fields come from the loaded locale, not from the tables below
     FixedWString<512> big[3];
     FixedWString<16>  small[4];
 };
@@ -335,7 +335,7 @@ char LocaleFormatter_UpdateFormatElements(FormatField* dst, int count, const wch
 bool CRTSetLocale(const wchar_t** localeId);                               // 0x0087f900
 namespace {
 int CRTFindAliasDataByLocaleId(const wchar_t** localeId);                  // 0x0087f700
-int GetLocaleTraits(void* a, int b);                                       // 0x00882380
+bool GetLocaleTraits(LocaleFormatObj* traits, const FixedString16& name);   // 0x00882380
 }
 }}  // namespace EA::Locale
 
@@ -1972,13 +1972,53 @@ extern "C" void __cdecl SetMoneyString_008822e0(double a, int p2, int p3, int p4
     }
 }
 
+static __forceinline void DestroyString(FixedString16& s)
+{
+    typedef eastl::fixed_string<wchar_t, 16, true> String;
+    ((String&)s).~String();
+}
+
 // @ 0x00882380
 namespace EA { namespace Locale { namespace {
-__declspec(noinline) int GetLocaleTraits(void* a, int b)
+__declspec(noinline) bool GetLocaleTraits(LocaleFormatObj* traits, const FixedString16& name)
 {
-    static volatile int sink;   // keeps the stub's callers calling it
-    sink = (a != 0) + b;
-    return 0;
+    if (((LocaleEquals(name, gLocale) || LocaleEquals(name, gDataLocale)) && !LocaleEquals(name, kSystemLocale)) ||
+        (LocaleEquals(name, kSystemLocale) && !LocaleEquals(gLocale, kSystemLocale))) {
+        traits->mbLoadedLocale = true;
+        return true;
+    }
+
+    traits->mbLoadedLocale = false;
+    LocInfo info;
+    if (FindLocale_s0087da90(&info, name)) {
+        FixedString16 id;
+        id.append(kSystemLocale.mpBegin, kSystemLocale.mpEnd);
+        if (Locale_FindByLcid(&info, (LocBuf*)&id)) {
+            FixedString16 part = FixedString16(FixedString16::NoInit());
+            (FixedString16&)traits->small[2] = *(FixedString16*)GetLanguageId((FixedWString<16>*)&part, (int*)&id);
+            part.Free();
+            (FixedString16&)traits->small[3] = *(FixedString16*)GetCountryId((FixedWString<16>*)&part, (int*)&id);
+            part.Free();
+
+            wchar_t* data = (wchar_t*)CRTFindAliasDataByLocaleId((const wchar_t**)&id);
+            if (data) {
+                Locale_SplitField(0, data, (LocBuf*)&id, L'^');
+                FixedString16& country = (FixedString16&)traits->small[1];
+                country = *(FixedString16*)GetCountryId((FixedWString<16>*)&part, (int*)&id);
+                DestroyString(part);
+                FixedString16& language = (FixedString16&)traits->small[0];
+                language = *(FixedString16*)GetLanguageId((FixedWString<16>*)&part, (int*)&id);
+                DestroyString(part);
+                traits->big[1].CopyFrom(&sCountryDataMap[(const FixedWString<16>&)country]);
+                traits->big[0].CopyFrom(&sLanguageDataMap[(const FixedWString<16>&)language]);
+                ((WFixed*)&traits->big[2])->Append(data);
+                DestroyString(id);
+                return true;
+            }
+        }
+        id.Free();
+    }
+    return false;
 }
 }}}  // namespace EA::Locale
 
@@ -2042,7 +2082,7 @@ __declspec(noinline) FixedString16 __cdecl CRTGetLocale_s008825f0()
         if (bVersion) {
             LocTraits_s008825f0 traits;
             InitLocaleFormatObj((LocaleFormatObj*)&traits);
-            EA::Locale::GetLocaleTraits(&traits, (int)&kSystemLocale);
+            EA::Locale::GetLocaleTraits((LocaleFormatObj*)&traits, kSystemLocale);
             if (traits.mCountry.mpBegin != traits.mCountry.mpEnd &&
                 traits.mLanguage.mpBegin != traits.mLanguage.mpEnd) {
                 FixedString16 out;

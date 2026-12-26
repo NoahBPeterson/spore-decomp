@@ -1,0 +1,4 @@
+013eecd8 g_kTwenty
+014853bc SP::kFlThirty
+01488900 kFLTMax
+0168d824 gEditorSimSingleton

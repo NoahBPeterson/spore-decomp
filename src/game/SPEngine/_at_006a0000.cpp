@@ -265,3 +265,11 @@ void* ResHashAllocator_6ac260::AllocateAny(uint32_t size, int flags)
 // @ 0x006abed0
 extern "C" void FUN_00926640();
 void FUN_006abed0() { FUN_00926640(); }
+
+// @ 0x006ae020
+// Calls slot 9 of the held object's vtable.
+void __fastcall FUN_006ae020(void** p)
+{
+    void* q = *p;
+    ((void(__thiscall*)(void*))(*(void***)q)[9])(q);
+}

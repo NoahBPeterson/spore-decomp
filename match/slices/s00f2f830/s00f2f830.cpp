@@ -20,7 +20,7 @@ void  __stdcall pod_array_dtor(void*, unsigned);        // 0x00DFAAF0
 bool  __cdecl check_something(void*);                   // 0x00F278F0
 struct B3D8C0 { void __thiscall init(); };              // 0x00B3D8C0 (some ctor)
 float __cdecl SqrtF(float);                             // inlined sqrt (x87 fsqrt)
-float __cdecl AreaRect(float, float);                   // 0x00f301e0 (s00f2f830_fast.cpp)
+float __cdecl AreaRect(float, float);                   // 0x00f301e0 (src/game/SPGonzago/_at_00f30000.cpp)
 bool  __cdecl ReadInt32(void*, void*, int, int);        // 0x0093A780
 
 // --- data -------------------------------------------------------------------
@@ -310,7 +310,7 @@ bool __stdcall Scenario_TryLoad(ScenarioInput* input, ScenarioObject* object, vo
     return false;
 }
 
-// @ 0x00f301e0  -- AreaRect lives in s00f2f830_fast.cpp (needs /fp:fast).
+// @ 0x00f301e0  -- AreaRect lives in src/game/SPGonzago/_at_00f30000.cpp (needs /fp:fast).
 
 struct cCollisionInfo {
     unsigned collisionType;

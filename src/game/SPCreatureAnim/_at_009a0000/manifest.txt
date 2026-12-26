@@ -61,3 +61,11 @@
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a1c60@@YG_NPAUGen@@PAX@Z  009a1c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a1d90@@YAMHMHH@Z  009a1d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009ab710@XC@@QAEXPAUIter@@I@Z  009ab710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Init@baked_animation_s009aa3a0@nSPCreatureAnim@@QAEX_N@Z  009ac250  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009abce0@C_009abce0@@QAEXXZ  009abce0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009abbb0@@YIPAXPAX0PAPAX@Z  009abbb0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Clear@BakedManager@port_009ab620@@QAEXXZ  009ab620  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?GetFrame@baked_animation@nSPCreatureAnim@@QAEPAUbaked_animation_frame@2@K@Z  009ac2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?UnpackColor@nSPCreatureAnim@@YAXIPAM@Z  009ac300  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?PackColor@nSPCreatureAnim@@YAXPBMPAI@Z  009ac390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?UnpackBytes@nSPCreatureAnim@@YAXPBEPAM@Z  009ac460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

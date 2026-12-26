@@ -1,12 +1,9 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb95c[];
 extern "C" char g_13eecd8[];
-extern "C" char g_13eeda0[];
 extern "C" char g_1485378[];
 extern "C" char g_14853bc[];
 extern "C" char g_1488900[];
-extern "C" char g_1488f74[];
-extern "C" char g_1488f98[];
 extern "C" char g_1488fa4[];
 extern "C" char g_1601760[];
 
@@ -83,8 +80,6 @@ extern "C" int   FUN_00a68fb0(int o, int n);          // RandomUint32Uniform
 struct VecBool;                                        // eastl vector<bool> (3 ptrs)
 extern "C" int   FUN_011e0744(void* a, void* b, int c); // eastl DoInsertValue
 extern "C" int   FUN_00b3d300(void);                  // SP::NounManager
-extern "C" int   FUN_00d99a10(int o);                 // 0x00d99a10
-extern "C" int   FUN_00d998f0(int o);                 // 0x00d998f0
 extern "C" int   FUN_00f5f5b0(int o, int a, void* b);  // eastl vector copy
 extern "C" void  FUN_00f5ee00(void* p);                // eastl free
 
@@ -96,26 +91,6 @@ static float* const g_pZero   = (float*)g_1485378;
 static float* const g_p3      = (float*)g_13eb95c;
 static float* const g_pBig    = (float*)g_1488900;
 static float* const g_pDist2  = (float*)0x01486110;
-static float* const g_p8      = (float*)g_13eeda0;
-static float* const g_pDist1  = (float*)g_14853bc;
-static float* const g_pSmall  = (float*)g_13eecd8;
-
-// The shared decider state block used by several animation deciders.
-struct DeciderState {
-    int    tag;      // +0x00
-    int    pad04;    // +0x04
-    int    pad08;    // +0x08
-    char   active;   // +0x0c
-    char   pad0d[3];
-    int    stage;    // +0x10  (1 == "start" stage)
-    int    anim;     // +0x14
-};
-
-// Two-slot variant used by the "play tag / wait for finish" deciders.
-struct AnimState {
-    int tag;   // +0x00
-    int anim;  // +0x04
-};
 
 // ---------------------------------------------------------------------------
 // 0x00ebfad0 — two-phase teardown of every cSPUILayout in the UI hash at
@@ -324,159 +299,6 @@ int FUN_00ebfec0(int o)
     else
         k = (((ICreature_ebfec0*)o)->Get_d8() != 0) + 1;
     return g_1488f44[k + *(int*)(o + 0x1668) * 3];
-}
-
-// @ 0x00ebff10
-char FUN_00ebff10(int obj, int a, int b, int c, int d, void* out)
-{
-    if (out != 0)
-        *(int*)out = 5;
-    {
-        int anim = FUN_00ebfec0(obj);
-        *(int*)out = *(int*)(obj + 0x1664);
-        CREATURE(obj).PlayAnim(anim, 1, -1);
-    }
-    return 1;
-}
-
-// Partial retail view used by the creature animation decider callbacks.
-// The complete owner class is not yet recovered.
-struct CreatureAnimationPrefix {
-    uint32 mUnknown[0x1660 / 4];
-    float mTimeRemaining_1660;
-    int mAnimationID_1664;
-};
-typedef char CreatureAnimationTimeOffset[(offsetof(CreatureAnimationPrefix, mTimeRemaining_1660) == 0x1660) ? 1 : -1];
-typedef char CreatureAnimationIDOffset[(offsetof(CreatureAnimationPrefix, mAnimationID_1664) == 0x1664) ? 1 : -1];
-typedef char CreatureAnimationPrefixSize[(sizeof(CreatureAnimationPrefix) == 0x1668) ? 1 : -1];
-
-// @ 0x00ebff50
-char FUN_00ebff50(CreatureAnimationPrefix* obj, int a, int b, int c, int d, int* p, int e, float dt)
-{
-    float v = obj->mTimeRemaining_1660 - dt;
-    obj->mTimeRemaining_1660 = v;
-    if (v <= 0.0f)
-        return 0;
-    return obj->mAnimationID_1664 == *p;
-}
-
-// @ 0x00ebff90
-char FUN_00ebff90(int o)
-{
-    return EXT(*(int*)(o + 0xb4c) + 8).i7(0, 0x40000) != 0;
-}
-
-// @ 0x00ebffb0
-float FUN_00ebffb0(int o)
-{
-    if (*(int*)(EXT(o).i0() + 0x4b8) == 3)
-        return 1.0f;
-    return 0.0f;
-}
-
-// @ 0x00ebffd0
-char FUN_00ebffd0(int obj)
-{
-    (*(void (__thiscall**)(int))((*(int*)(obj + 0xc0)) + 0xec))(obj + 0xc0);
-    EXT(*(int*)(obj + 0xb4c) + 8).i9(0x8000000, 0);
-    return 1;
-}
-
-// @ 0x00ec0010
-char FUN_00ec0010(int obj, int a, int b, int c, int d, DeciderState* st)
-{    if (st->active != 0) {
-        char flag;
-        if (EXT(obj).i0() != 0 &&
-            *(char*)(EXT(obj).i0() + 0x4c8) == 0 &&
-            *(int*)(EXT(obj).i0() + 0x4b8) == 1)
-            flag = 1;
-        else
-            flag = 0;
-
-        if (EXT(obj + 0xc0).iB() != 0 || flag) {
-            int v = st->stage - 1;
-            st->active = 0;
-            if (flag)
-                v = (v != 0 ? 0x3baadcbu : 0u) + 0x40e01e0;
-            else
-                v = (v != 0 ? 0xfffffe6au : 0u) + 0x7c8b141;
-            st->anim = CREATURE(obj).InterruptAnim( v, -1, 0);
-        }
-        return 1;
-    }
-    struct Running {
-        bool AnimIsRunning(int p, DeciderState* s) { return CREATURE(p).AnimFinished(s->anim) == 0; }
-    };
-    return (char)Running().AnimIsRunning(obj, st);
-}
-
-// @ 0x00ec00e0
-char FUN_00ec00e0(int noun, int a, int b, int c, int d, float* acc, int e, float dt)
-{
-    float value = *acc + dt;
-    if (value > *g_p3) {
-        *acc = value;
-        EXT(FUN_00b3d300()).v1(noun);
-    } else {
-        *acc = value;
-    }
-    return 1;
-}
-
-// @ 0x00ec0110
-int FUN_00ec0110(int o)
-{
-    int v = EXT(*(int*)(o + 0xb4c) + 8).i7(0x400, 0);
-    if (v != 0 && *(int*)(v + 0xc) != 3) {
-        int w = FUN_00d99a10(v);
-        v = FUN_00d998f0(w);
-        if (v != 0)
-            return v;
-        EXT(*(int*)(o + 0xb4c) + 8).i9(0x400, 0);
-    }
-    return 0;
-}
-
-// @ 0x00ec0160
-char FUN_00ec0160(int obj, int a, int b, int c, int d, AnimState* st)
-{
-    if (EXT(obj + 0xc0).iB() != 0) {
-        if (st->anim == 0) {
-            st->anim = CREATURE(obj).InterruptAnim( st->tag, -1, 0);
-        } else {
-            if (EXT(obj).c1(st->anim) != 0 && (int)EXT(obj).i3() <= 0)
-                return 1;
-            return 0;
-        }
-    }
-    return 1;
-}
-
-// @ 0x00ec01b0
-char FUN_00ec01b0(int obj, int a, int b, int c, int d, AnimState* st)
-{
-    int tag;
-
-    if (st != 0) {
-        st->tag  = 0;
-        st->anim = 0;
-    }
-    if (*(int*)(obj + 0x698) != 3)
-        tag = 0x7ccb8cc;
-    else
-        tag = *(int*)((int)g_1488f74 + *(int*)(obj + 0x69c) * 4);
-    st->tag = tag;
-
-    (*(void (__thiscall**)(int))((*(int*)(obj + 0xc0)) + 0xec))(obj + 0xc0);
-    st->anim = CREATURE(obj).InterruptAnim( st->tag, -1, 0);
-    return 1;
-}
-
-// @ 0x00ec0220
-char FUN_00ec0220(int obj, int a, int b, int c, int d, int* st)
-{
-    if (CREATURE(obj).AnimFinished(st[1]) != 0)
-        st[1] = CREATURE(obj).PlayAnim(st[0], 1, -1);
     return 1;
 }
 
@@ -491,42 +313,6 @@ float FUN_00ec0270(int* a, int* b)
     float distance = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
     distance -= (*(float (__thiscall**)(int*))((*a) + 0x74))(a);
     return distance - (*(float (__thiscall**)(int*))((*b) + 0x74))(b);
-}
-
-// @ 0x00ec02e0
-void FUN_00ec02e0(int obj)
-{
-    if ((*(uint8*)(obj + 0x330) & 1) == 0)
-        return;
-    {
-        char found = 0;
-        int* p;
-        for (p = (int*)g_1488f98; (int)p < (int)((char*)&g_1488f98 + 0xc); p++) {
-            if (EXT(obj).c2(*p) != 0)
-                found = 1;
-        }
-        if (found == 0) {
-            int n = EXT((int)g_1601760).rnd(3);
-            CREATURE(obj).InterruptAnim(*(int*)((int)g_1488f98 + n * 4), -1, 0);
-        }
-    }
-}
-
-struct CastObj_ec0340 {
-    virtual void v00(); virtual void v01(); virtual void v02();
-    virtual void* Cast(unsigned int typeID);   // +0x0c
-};
-
-// @ 0x00ec0340
-bool FUN_00ec0340(CastObj_ec0340* obj)
-{
-    if (obj) {
-        if (char* v = (char*)obj->Cast(0xd0036e08))
-            return (*(unsigned __int64*)(*(char**)(v + 0xb4c) + 0x1c8) & 0x4000000000000ULL) != 0;
-        if (char* v = (char*)obj->Cast(0x137e8e0))
-            return (*(unsigned __int64*)(*(char**)(v + 0xaf0) + 0x1c8) & 0x8000) != 0;
-    }
-    return false;
 }
 
 // @ 0x00ec03c0 — first entry of the object-vector at obj+0x670 whose payload
@@ -670,90 +456,7 @@ float FUN_00ec0530(int obj, int a, int b, int d)
     return 0.0f;
 }
 
-// @ 0x00ec0740
-float FUN_00ec0740(int obj)
-{
-    struct MaskQueryOwnerPrefix { uint32 mUnknown00[2]; ExtApi mQueryInterface_08; };
-    struct CreaturePrimaryPrefix { uint32 mUnknown00[0xc0 / 4]; };
-    struct SpatialBasePrefix { int mVtable; };
-    struct DistanceCreaturePrefix : CreaturePrimaryPrefix, SpatialBasePrefix {
-        uint32 mUnknownC4[(0xb4c - 0xc4) / 4];
-        MaskQueryOwnerPrefix* mMaskQueryOwner_b4c;
-    };
-    struct TargetPrefix { uint32 mUnknown00[5]; int mQueryInterface_14; };
-    struct QueryPrefix { int (__thiscall** mVtable)(int, int); };
-
-
-    // Minimal retail views: the spatial interface is the secondary base at +0xc0.
-    typedef char SpatialOffset[(offsetof(DistanceCreaturePrefix, mVtable) == 0xc0) ? 1 : -1];
-    typedef char QueryOwnerOffset[(offsetof(DistanceCreaturePrefix, mMaskQueryOwner_b4c) == 0xb4c) ? 1 : -1];
-    typedef char CreaturePrefixSize[(sizeof(DistanceCreaturePrefix) == 0xb50) ? 1 : -1];
-    typedef char QueryInterfaceOffset[(offsetof(TargetPrefix, mQueryInterface_14) == 0x14) ? 1 : -1];
-    typedef char QueryOwnerInterfaceOffset[(offsetof(MaskQueryOwnerPrefix, mQueryInterface_08) == 8) ? 1 : -1];
-
-    int v = ((DistanceCreaturePrefix*)obj)->mMaskQueryOwner_b4c->mQueryInterface_08.i7(0, 0x40000);
-    if (v != 0 && ((TargetPrefix*)v)->mQueryInterface_14 != 0) {
-        int p = ((TargetPrefix*)v)->mQueryInterface_14;
-        int o = ((QueryPrefix*)p)->mVtable[3](p, 0x1186577);
-        if (o != 0) {
-            float d = FUN_00ec0270((int*)o, (int*)static_cast<SpatialBasePrefix*>((DistanceCreaturePrefix*)obj));
-            if (d > *g_p8)
-                return 1.0f;
-        }
-    }
-    return 0.0f;
-}
-
-// @ 0x00ec07a0
-float FUN_00ec07a0(int obj)
-{
-    int v = EXT(*(int*)(obj + 0xb4c) + 8).i7(0, 0x40000);
-    if (v != 0) {
-        int p    = *(int*)(v + 0x14);
-        int keep = *(int*)(v + 0x10);
-        if (p != 0) {
-            int o = (*(int (__thiscall**)(int, int))((*(int*)p) + 0xc))(p, 0xce9f6639);
-            if (o != 0) {
-                int r = EXT(*(int*)(o + 0xb4c) + 8).i8(0, 0x40000, *g_pDist1, obj);
-                if (r != 0) {
-                    *(int*)(r + 0x10) = keep;
-                    *(int*)(r + 0xc)  = 7;
-                    return 1.0f;
-                }
-            }
-        }
-    }
-    return 0.0f;
-}
-
-// @ 0x00ec0820
-float FUN_00ec0820(int obj)
-{
-    int v = EXT(*(int*)(obj + 0xb4c) + 8).i7(0, 0x40000);
-    if (v != 0) {
-        int p    = *(int*)(v + 0x14);
-        int keep = *(int*)(v + 0x10);
-        if (p != 0) {
-            int a = (*(int (__thiscall**)(int, int))((*(int*)p) + 0xc))(p, 0x137e8e0);
-            int b = (*(int (__thiscall**)(int, int))((*(int*)p) + 0xc))(p, 0xe9cb8ba);
-            if (a != 0) {
-                EXT(*(int*)(a + 0xaf0) + 8).i8(0x8000, 0, *g_pSmall, 0);
-                {
-                    int r = EXT(*(int*)(a + 0xaf0) + 8).i8(0x8000, 0, *g_pBig, obj);
-                    if (r != 0) {
-                        *(int*)(r + 0x10) = keep;
-                        return 1.0f;
-                    }
-                }
-            } else if (b != 0) {
-                return 1.0f;
-            }
-        }
-    }
-    return 0.0f;
-}
-
-// Lazy SimSingleton accessor used by 0x00ec08d0 and 0x00ec0970 (inlined in both).
+// Lazy SimSingleton accessor used by 0x00ec0970 (inlined).
 static int sim_singleton(void)
 {
     if (g_pSimSingleton == 0) {
@@ -761,29 +464,6 @@ static int sim_singleton(void)
         g_pSimSingleton = (p != 0) ? g_SimSingletonCtor(p) : 0;
     }
     return g_pSimSingleton;
-}
-
-// @ 0x00ec08d0
-// and reports whether one was produced.
-float FUN_00ec08d0(int obj, int a, int b, int d, int stim, char* out)
-{
-    if (EXT(obj).i2() != 5 && EXT(obj).i2() != 4)
-        return 0.0f;
-    {
-        int  src  = (obj != 0) ? obj + 0x5a8 : 0;
-        int  sim  = sim_singleton();
-        int  r;
-        (void)a; (void)b; (void)d;
-        r = EXT(sim).iF(src, 0.0f, 0.0f);
-        if (r != 0) {
-            if (stim != 0)
-                EXT(stim).v2();
-            *out = 1;
-            *(int*)(stim + 4) = r;
-            return 1.0f;
-        }
-    }
-    return 0.0f;
 }
 
 // 0x00ec0970: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ec0970/s00ec0970.cpp

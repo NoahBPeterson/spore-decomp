@@ -8,8 +8,6 @@ typedef unsigned int size_t;
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 
 void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
-inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
-{ return operator new[](size, name, flags, debugFlags, file, line); }
 void* EASTL_Allocate(void* allocator, size_t size, int align, int flags);   // 0x0042dee0
 extern "C" void EASTL_allocator_deallocate(void* p);                        // 0x00f47380
 
@@ -213,12 +211,6 @@ cSPSkinPaintDistributeEffect::cSPSkinPaintDistributeEffect(void* desc, int compo
 // ---------------------------------------------------------------- @ 0x00531310
 cSPSkinPaintDistributeEffect::~cSPSkinPaintDistributeEffect()
 {
-}
-
-// ---------------------------------------------------------------- @ 0x00531220
-cSPSkinPaintDistributeEffect* CreateDistributeEffect(void* desc, int componentId)
-{
-    return new ("Swarm", 0, 0, 0, 0) cSPSkinPaintDistributeEffect(desc, componentId);
 }
 
 // ---------------------------------------------------------------- @ 0x00531360

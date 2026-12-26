@@ -782,7 +782,7 @@ struct KNode : eastl::rbtree_node_base { Key3 key; RCRef val; };
 struct KTree {
     uint32_t first; eastl::rbtree_node_base anchor; uint32_t size; uint32_t alloc;
     Iter find(const Key3& k);
-    void erase(Iter* out, KNode* n);
+    void erase(Iter* out, Iter pos);
     void DoNuke(KNode* n);
 };
 struct LNode { LNode* next; LNode* prev; Key3 key; RCRef val; };
@@ -1040,7 +1040,8 @@ int GridHelper::PendingCount() {
 }
 
 // @ 0x643080
-void KTree::erase(Iter* out, KNode* n) {
+void KTree::erase(Iter* out, Iter pos) {
+    KNode* n = static_cast<KNode*>(pos.n);
     --size;
     eastl::rbtree_node_base* nx = eastl::RBTreeIncrement(n);
     eastl::RBTreeErase(n, &anchor);
@@ -1096,7 +1097,7 @@ void GridHelper::Remove(const Key3* k) {
         KNode* n = (KNode*)it.n;
         n->val.mp->v2();
         Iter r;
-        t.erase(&r, n);
+        t.erase(&r, it);
         return;
     }
     PoolList& l = AT(PoolList, 0x8c);

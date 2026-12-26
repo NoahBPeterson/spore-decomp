@@ -515,3 +515,260 @@ void cLightFilter::FAB0(int param_2, int param_3)
 	if (m5c >= 256.0f)
 		m5c -= 256.0f;
 }
+
+// ---- moved from slice s01153b20: the delay plug-in process function and the device watchdog thread.
+#include <intrin.h>
+
+extern "C" char g_14ce70c[];                                     // 0x014ce70c  infinite wait timeout
+extern "C" unsigned int g_14f8eb4[];                             // 0x014f8eb4  DirectSound GUID
+extern "C" int __stdcall FUN_0120ba6a(const void* guid, void** out); // 0x0120ba6a DSOUND DirectSoundCreate thunk
+uint64_t FUN_0113ccf0(uint8_t* p);                               // 0x0113ccf0
+uint64_t __fastcall AtomicRead64(volatile uint64_t* p);              // 0x0068c140
+void __fastcall FUN_00922d10(void*** p);                         // 0x00922d10
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const& milliseconds); } } // 0x00921df0
+struct ThreadParameters_s00922500;
+struct RetailThread {
+    enum Status { kStatusNone = 0, kStatusRunning = 1, kStatusComplete = 2 };
+    Status WaitForEnd(const unsigned&, int*);                    // 0x00922940
+};
+
+struct cMixRamp {
+    void* mpDispatch;                                            // +0x00
+    void* mpClear;                                               // +0x04
+    void SetFade(float fade);                                    // 0x01163be0
+};
+extern "C" void MixDispatch(cMixRamp* self, int n, int a3, int a4, float** params); // 0x01163b50
+extern "C" void cMixRamp_ClearFade(cMixRamp* p);                 // 0x01163bc0
+namespace rw { namespace audio { namespace core {
+class DelayLine {
+public:
+    void Reset(int readPosition);                                // 0x0114d9d0
+};
+}}}
+struct RetailFxPrimitive_s00fc_cdd0 {
+    void SetKey(int key);                                        // 0x00fccdd0
+};
+struct DelayBuffer_0113cbf0 {
+    void FUN_0115d5c0(int n);                                    // 0x0115d5c0
+    void FUN_0115d990(int a, int b, int c, int d);               // 0x0115d990
+};
+struct DelayBuffer_s01154580 {
+    void FUN_0115d5e0(int memory, int count);                    // 0x0115d5e0
+};
+extern "C" int __fastcall FUN_0115d600(int delayLine);           // 0x0115d600
+void __fastcall FUN_011544d0(int self);                          // 0x011544d0
+
+// The part of the delay plug-in this process function touches.
+struct DelayPlugin_s01154580 {
+    int     field_00;
+    int**   mppScratch;              // +0x04
+    char    pad08[0x28 - 0x08];
+    float   mDelaySeconds;           // +0x28
+    int     field_2c;
+    float   mFade;                   // +0x30
+    int     field_34;
+    int     mState;                  // +0x38
+    char    pad3c[0x44 - 0x3c];
+    cMixRamp mRamp;                  // +0x44
+    char    pad4c[0x5c - 0x4c];
+    char    mDelayLine;              // +0x5c
+};
+
+// @ 0x01154580
+uint32_t __cdecl FUN_01154580(int self, int ctx)
+{
+    DelayPlugin_s01154580* plugin = (DelayPlugin_s01154580*)self;
+    AudioProcessContext* context = (AudioProcessContext*)ctx;
+    cMixRamp* ramp = &plugin->mRamp;
+    char* delay = &plugin->mDelayLine;
+
+    ramp->mpDispatch = (void*)&MixDispatch;
+    ramp->mpClear = (void*)&cMixRamp_ClearFade;
+    ((RetailFxPrimitive_s00fc_cdd0*)delay)->SetKey((int)ramp);
+
+    int sysQ = (int)*plugin->mppScratch;
+    int top = *(int*)(sysQ + 0xc);
+    int lo = top - 0xb00;
+    *(int*)(sysQ + 0xc) = lo;
+    ((DelayBuffer_s01154580*)delay)->FUN_0115d5e0(lo, 0x2c0);
+
+    float fade = plugin->mFade;
+    int state = plugin->mState;
+    int n = (int)(((AudioFormat*)context->mpFormat)->mfSampleRate * plugin->mDelaySeconds);
+
+    switch (state)
+    {
+    case 0:
+        if (n > 0)
+        {
+            ((void(__cdecl*)(cMixRamp*))ramp->mpClear)(ramp);
+            ramp->SetFade(fade);
+            ((rw::audio::core::DelayLine*)delay)->Reset(n);
+            plugin->mState = 1;
+        }
+        break;
+    case 1:
+        if (n <= 0)
+        {
+            plugin->mState = 0;
+        }
+        else
+        {
+            int cur = FUN_0115d600((int)delay);
+            if (cur < n)
+            {
+                plugin->mState = 2;
+            }
+            else
+            {
+                ramp->SetFade(fade);
+                ((DelayBuffer_0113cbf0*)delay)->FUN_0115d5c0(n);
+            }
+        }
+        break;
+    case 2:
+        if (n <= 0)
+        {
+            plugin->mState = 0;
+        }
+        else
+        {
+            int cur = FUN_0115d600((int)delay);
+            if (n <= cur)
+            {
+                ramp->SetFade(fade);
+                ((DelayBuffer_0113cbf0*)delay)->FUN_0115d5c0(n);
+                plugin->mState = 1;
+            }
+        }
+        break;
+    }
+
+    if (plugin->mState != 0)
+    {
+        ((DelayBuffer_0113cbf0*)delay)->FUN_0115d990(0x100, (int)context->mpSrcBuffer,
+                                                     (int)context->mpDstBuffer, 0);
+        AudioChannelBuffer* const output = context->mpDstBuffer;
+        context->mpDstBuffer = context->mpSrcBuffer;
+        context->mpSrcBuffer = output;
+    }
+
+    FUN_011544d0(self);
+
+    (*plugin->mppScratch)[3] = top;
+    return 1;
+}
+
+struct DelayState_s011546f0 {
+    int   mData[4];
+    float mValues[2];
+};
+
+// @ 0x011546f0
+DelayState_s011546f0* __fastcall FUN_011546f0(DelayState_s011546f0* p)
+{
+    int z = 0;
+    p->mData[0] = z;
+    p->mData[1] = z;
+    p->mData[3] = z;
+    p->mData[2] = 1;
+    p->mValues[0] = 0.0f;
+    p->mValues[1] = 0.0f;
+    return p;
+}
+
+// The audio device watchdog thread object; its atomic flags live at +0x10.
+struct ThreadObj {
+    void*           mpData;          // +0x00  EA::Thread::Thread data
+    int             field_04;
+    uint64_t          mDeviceStamp;    // +0x08
+    volatile long   mFlags;          // +0x10
+
+    void FUN_01154730(int value);    // atomic OR
+    void FUN_01154770(int value);    // atomic AND NOT
+    void FUN_011547b0();             // stop and wait
+    void FUN_011547e0();
+    void FUN_01154800();             // watchdog loop
+};
+
+// @ 0x01154730
+void ThreadObj::FUN_01154730(int value)
+{
+    volatile long* p = &mFlags;
+    long old, nv;
+    bool again;
+    do
+    {
+        old = _InterlockedExchangeAdd(p, 0);
+        nv = old | value;
+        again = (_InterlockedCompareExchange(p, nv, old) != old);
+    } while (again);
+}
+
+// @ 0x01154770
+void ThreadObj::FUN_01154770(int value)
+{
+    long old, nv;
+    bool again;
+    do
+    {
+        old = _InterlockedExchangeAdd(&mFlags, 0);
+        nv = ~value & old;
+        again = (_InterlockedCompareExchange(&mFlags, nv, old) != old);
+    } while (again);
+}
+
+// @ 0x011547b0
+void ThreadObj::FUN_011547b0()
+{
+    FUN_01154730(4);
+    FUN_00922d10((void***)this);
+    ((RetailThread*)this)->WaitForEnd(*(const unsigned*)g_14ce70c, 0);
+}
+
+// @ 0x011547e0
+void ThreadObj::FUN_011547e0()
+{
+    FUN_01154730(2);
+    FUN_01154770(1);
+    FUN_00922d10((void***)this);
+}
+
+// @ 0x01154800
+void ThreadObj::FUN_01154800()
+{
+    volatile long* p = &mFlags;
+    long f = _InterlockedExchangeAdd(p, 0);
+
+    while ((f & 4) == 0)
+    {
+        if ((f & 2) == 0)
+        {
+            if ((f & 1) == 0)
+            {
+                uint32_t guid[4];                                // not a char array: keeps the /GS cookie out
+                if (FUN_0120ba6a(g_14f8eb4, (void**)guid) >= 0)
+                {
+                    uint64_t a = AtomicRead64(&mDeviceStamp);
+                    uint64_t b = FUN_0113ccf0((uint8_t*)(guid + 2)); // retail reads the GUID's last eight bytes
+                    if (a != b)
+                        FUN_01154730(1);
+                }
+            }
+        }
+        else
+        {
+            long old, nv;
+            bool retry;
+            do
+            {
+                old = _InterlockedExchangeAdd(p, 0);
+                nv = old & ~2;
+                retry = _InterlockedCompareExchange(p, nv, old) != old;
+            } while (retry);
+        }
+        unsigned int ms = 5000;
+        EA::Thread::ThreadSleep(ms);
+        f = _InterlockedExchangeAdd(p, 0);
+    }
+}

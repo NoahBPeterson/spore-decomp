@@ -142,24 +142,7 @@ static inline void Release(void* p) {
 }
 
 // ---------------------------------------------------------------------------
-// 0x00f30800: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f30800/s00f30800_lifted.cpp
-void __thiscall Payload::CopyFrom(const Payload* s)
-{
-    u0 = s->u0;
-    f[0] = s->f[0];   f[1] = s->f[1];   f[2] = s->f[2];   f[3] = s->f[3];
-    f[4] = s->f[4];   f[5] = s->f[5];   f[6] = s->f[6];   f[7] = s->f[7];
-    f[8] = s->f[8];   f[9] = s->f[9];   f[10] = s->f[10]; f[11] = s->f[11];
-    f[12] = s->f[12]; f[13] = s->f[13]; f[14] = s->f[14]; f[15] = s->f[15];
-    f[16] = s->f[16]; f[17] = s->f[17]; f[18] = s->f[18]; f[19] = s->f[19];
-    f[20] = s->f[20]; f[21] = s->f[21]; f[22] = s->f[22]; f[23] = s->f[23];
-    f[24] = s->f[24];
-    u1 = s->u1;
-    u2 = s->u2;
-    f2 = s->f2;
-    f3 = s->f3;
-    c0 = s->c0;
-    c1 = s->c1;
-}
+// 0x00f30800: Payload::CopyFrom lives in src/game/SPGonzago/_at_00f30000.cpp.
 
 // ---------------------------------------------------------------------------
 // @ 0x00f308d0
@@ -477,28 +460,7 @@ void __cdecl Simulator_OnEvent(int* p)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00f31500
-float __fastcall Simulator_GetTuningValue(int self, int /*edx*/, int unused, unsigned idx)
-{
-    int* vec = (int*)(self + 0x10);
-    if (*(int*)(self + 0x10) == *(int*)(self + 0x14)) {
-        void* terrain = FUN_00b3d320((void*)&g_1654c10, 0);
-        void* t = TerrainMgr_Fn1(terrain);
-        if (t) {
-            int n = 0, ptr = 0;
-            bool ok = SP_GetPropertyAsFloatArray(t, 0xc0b3b39a, &n, &ptr);
-            if (ok) {
-                SpVectorM_resize(vec, 0, n);
-                for (int i = 0; i < n; ++i)
-                    ((float*)*vec)[i] = ((float*)ptr)[i];
-            }
-        }
-    }
-    unsigned nCount = (unsigned)((vec[1] - *vec) >> 2);
-    if (idx >= nCount)
-        return 1.0f;
-    return ((float*)*vec)[idx];
-}
+// 0x00f31500: the tuning-value getter lives in src/game/SPGonzago/_at_00f31500.cpp.
 
 // ---------------------------------------------------------------------------
 #include <math.h>

@@ -1226,3 +1226,13 @@ int g_16c89c4;   // 0x016c89c4
 int g_16c89c8;   // 0x016c89c8
 int g_16c9f54;   // 0x016c9f54
 int g_16c9f5c;   // 0x016c9f5c
+
+// The static arena object whose destructor this is; Release (0x011e2080) ignores the pointer in ECX.
+extern "C" char g_0171e6e5;
+extern "C" void __cdecl FUN_011e2080();
+
+// @ 0x013cbf20
+void FUN_013cbf20()
+{
+    ((void (__fastcall*)(void*))FUN_011e2080)(&g_0171e6e5);
+}

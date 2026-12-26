@@ -50,6 +50,8 @@ using EA::Stopwatch;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "EA/Variant.h"
+#include "eastl/string.h"
+#include "EA/Hash/HashString.h"
 #include "EA/AutoRefCount.h"
 #include "EA/UTFWin/IWindow.h"
 #include "eastl/map.h"
@@ -445,7 +447,7 @@ struct TimelineNode {
     float     fF8;                                          // +0xf8
     float     fFC;                                          // +0xfc
 };
-struct cCameraManager {
+struct cCameraManager_s0098_f940 {
     void* ActiveControllerIndex();                          // 0x0098f940
 };
 Vector2 gVacc90;                                     // 0x016acc90
@@ -3112,7 +3114,7 @@ int64_t SP::cSPUITimeline::GetTimelineTime(void* controller)
     int64_t total = 0;
 
     if (controller != 0) {
-        int* cm = (int*)((::cCameraManager*)controller)->ActiveControllerIndex();
+        int* cm = (int*)((::cCameraManager_s0098_f940*)controller)->ActiveControllerIndex();
         if (cm != 0) {
             int nodeIdx = *(int*)(cm[3] + 8);
 
@@ -3573,25 +3575,25 @@ double SP::cSPUITimeline::FUN_00e37d70(float v)
 TimelineNode* SP::cSPUITimeline::FUN_00e37e50(int idx, int which)
 {
     int last = (int)(mpNodesEnd - mpNodesBegin) - 1;
-    int index = ClampLoHi(idx, 0, last);
-    int step = (which > 0) ? 1 : -1;
-    int prev;
-    int cur = index;
-    void* r;
-    do {
-        prev = cur;
-        cur = prev + step;
-        int m = ClampLoHi(cur, 0, last);
-        void* node = mpNodesBegin[m];
-        r = ((::cCameraManager*)node)->ActiveControllerIndex();
-    } while (r != 0 && prev != index + which);
+    if (idx < 0)
+        idx = 0;
+    else if (idx > last)
+        idx = last;
+
+    int current = idx;
+    const int step = which > 0 ? 1 : -1;
+    for (;;) {
+        last = (int)(mpNodesEnd - mpNodesBegin) - 1;
+        const int next = current + step;
+        const int index = ClampLoHi(next, 0, last);
+        TimelineNode* node = static_cast<TimelineNode** volatile&>(mpNodesBegin)[index];
+        if (!((::cCameraManager_s0098_f940*)node)->ActiveControllerIndex() || current == idx + which)
+            break;
+        current = next;
+    }
 
     last = (int)(mpNodesEnd - mpNodesBegin) - 1;
-    if (prev < 0)
-        return mpNodesBegin[0];
-    if (prev > last)
-        return mpNodesBegin[last];
-    return mpNodesBegin[prev];
+    return static_cast<TimelineNode** volatile&>(mpNodesBegin)[ClampLoHi(current, 0, last)];
 }
 
 // @ 0x00e37f30
@@ -5658,6 +5660,89 @@ void cSPUITimeline::UpdateMarkerTexts() {
       prev = t;
     }
   }
+}
+
+// ---- token translation (slice s00e3cbe0)
+// View of the object's run of translated strings.
+struct TimelineTokens_s00e3cbe0 {
+    char pad000[0x5b0];
+    eastl::string16 mTokens[19];   // +0x5b0
+    bool FUN_00e3cbe0(const wchar_t* name, eastl::string16* out);
+};
+
+// @ 0x00e3cbe0
+bool TimelineTokens_s00e3cbe0::FUN_00e3cbe0(const wchar_t* name, eastl::string16* out)
+{
+    const eastl::string16* src1;
+    const eastl::string16* src2;
+    switch (EA::Hash::FNV1_String16(name, (uint32_t)-2128831035, 1)) {
+      case 707558127:
+        out->assign(mTokens[3]);
+        return true;
+      case 595195050:
+        out->assign(mTokens[6]);
+        return true;
+      case 429829213:
+        out->assign(mTokens[2]);
+        return true;
+      case 956317811:
+        out->assign(mTokens[9]);
+        return true;
+      case 1277980122:
+        out->assign(mTokens[7]);
+        return true;
+      case 1168776925:
+        out->assign(mTokens[0]);
+        return true;
+      case 1137346320:
+        out->assign(mTokens[5]);
+        return true;
+      case 1686641041:
+        src1 = &mTokens[15];
+        if (src1 == out) {
+            return true;
+        }
+        out->assign(src1->mpBegin, src1->mpEnd);
+        return true;
+      case -1907783837:
+        out->assign(mTokens[17]);
+        return true;
+      case 1776030041:
+        out->assign(mTokens[13]);
+        return true;
+      case -1834676941:
+        out->assign(mTokens[16]);
+        return true;
+      case -1336475630:
+        out->assign(mTokens[14]);
+        return true;
+      case -1530071202:
+        out->assign(mTokens[8]);
+        return true;
+      case -1115309193:
+        src2 = &mTokens[1];
+        if (src2 == out) {
+            return true;
+        }
+        out->assign(src2->mpBegin, src2->mpEnd);
+        return true;
+      case -519741811:
+        out->assign(mTokens[12]);
+        return true;
+      case -645818643:
+        out->assign(mTokens[4]);
+        return true;
+      case -475313284:
+        out->assign(mTokens[18]);
+        return true;
+      case -441082759:
+        out->assign(mTokens[10]);
+        return true;
+      case -179497625:
+        out->assign(mTokens[11]);
+        return true;
+    }
+    return false;
 }
 
 // ---- items of slice s00e3ce60 (trade item key string) ----

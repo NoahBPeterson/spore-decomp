@@ -6,3 +6,10 @@
 ../src/game/plugins/pan3d.cpp  ?FAB0@cLightFilter@@QAEXHH@Z  0114fab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/pan3d.cpp  ?F9D0@cLightFilter@@QAEXHMMPAX0@Z  0114f9d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/pan3d.cpp  ?F870@cLightFilter@@QAEXHPAM0M0@Z  0114f870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?FUN_01154580@@YAIHH@Z  01154580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?FUN_011546f0@@YIPAUDelayState_s011546f0@@PAU1@@Z  011546f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?FUN_01154730@ThreadObj@@QAEXH@Z  01154730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?FUN_01154770@ThreadObj@@QAEXH@Z  01154770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?FUN_011547b0@ThreadObj@@QAEXXZ  011547b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?FUN_011547e0@ThreadObj@@QAEXXZ  011547e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp  ?FUN_01154800@ThreadObj@@QAEXXZ  01154800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

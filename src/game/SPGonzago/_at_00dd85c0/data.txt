@@ -1,0 +1,2 @@
+016a0b58 g_maxAngle
+013f561c gNegTen

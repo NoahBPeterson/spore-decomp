@@ -32,3 +32,9 @@
 01470f1c SP::kFlTwo
 01488874 SP::kEffectFade
 01471064 gk_1471064
+015a7d48 g_cellGame_sAttributes
+015a7e38 Simulator::cCellSerialiazibleData_sAttributes
+015a8448 Simulator::g_cellCollisionSounds
+016b3de8 g_nestMissions
+015a8434 gEggkidArchetype
+014851e8 gFMax

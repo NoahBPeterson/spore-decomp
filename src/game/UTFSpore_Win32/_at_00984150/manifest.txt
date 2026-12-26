@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_00984150.cpp  ?GetPreferredSize@WinSlider@UTFWinControls@EA@@QAE_NHPAM@Z  00984150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00984150.cpp  ?GetDrawable@WinSlider@UTFWinControls@EA@@UBEPAVISliderDrawable@23@XZ  009842c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00984150.cpp  ?OnRebuild@WinSlider@UTFWinControls@EA@@UAE_NAAVRenderContext@UTFWin@3@@Z  009842e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00984150.cpp  ?RenderComponent@WinSlider@UTFWinControls@EA@@UAEXAAVRenderContext@UTFWin@3@I@Z  00984340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00984150.cpp  ?PickComponent@WinSlider@UTFWinControls@EA@@UAEHMM@Z  00984410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00984150.cpp  ?ComputeValueAtCursor@WinSlider@UTFWinControls@EA@@UAEHMM@Z  00984880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -38,16 +38,6 @@ struct IFeedback {
     virtual void* v18_call(int a, int b) = 0;         // +0x18
 };
 
-struct IInputHandler {
-    virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0;
-    virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0;
-    virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0;
-    virtual void v24() = 0;
-    virtual void v28_call(int, int) = 0;              // +0x28
-    virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0;
-    virtual void v38_call(int, int) = 0;              // +0x38
-};
-
 struct BlitArgs { int a, b, c, d; };
 
 // Primary-vtable view (slots 0x14 / 0x20 used above).
@@ -375,20 +365,6 @@ extern void* g_pMutexTag;                            // 0x01493900
 extern char g_MutexTagObj;                           // 0x01493900 (address is the tag)
 struct PacketNode { PacketNode* next; PacketNode* prev; void* payload; };
 
-// @ 0x00fd71e0
-void FUN_00fd71e0(int p1, int p2, int p3, int mode, IInputHandler* handler)
-{
-    // Retail reads the mode once for the dispatch and re-reads the parameter
-    // slot on the unmapped path.
-    switch (*(volatile int*)&mode) {
-    case 1: mode = 0; break;
-    case 2: mode = 2; break;
-    case 3: mode = 1; break;
-    }
-    handler->v28_call(p3, mode);
-    handler->v38_call(p1, p2);
-}
-
 // maxss/minss clamp: (min(max(0,x),1)), matching the original's NaN semantics.
 static float Clamp01(float x)
 {
@@ -635,29 +611,6 @@ bool cMovieSystem::Shutdown()
     return true;
 }
 
-// @ 0x00fd79e0
-bool cMovieSystem::StopMovie()
-{
-    if (mPlayer != 0) {
-        if (!mRecording || !mExcludeUI)
-            FUN_0067dd50()->ShowHudMessage(0x1b);
-        if (mAudioActive && EA_Audio_GetSystemAT() != 0)
-            FUN_011330f0();
-        mPlayer->Kill();
-        if (MoviePlayer* pl = mPlayer) {
-            pl->Shutdown();
-            operator_delete(pl);
-        }
-        mPlayer = 0;
-        mField60 = 0.0f;
-        if (UILayoutBox* lb = (UILayoutBox*)mLetterbox)
-            ((cSPUILayout*)lb->mChild)->SetVisibility(false);
-        SP_MessageServer()->PostMsg(0x49731ad, 0, 0);
-        return true;
-    }
-    return false;
-}
-
 // @ 0x00fd7a90
 void* cMovieSystem::GetSomething()
 {
@@ -776,51 +729,6 @@ cMovieSystem::~cMovieSystem()
     *(void**)(p + 0x08) = (void*)0x13eb394;
     *(void**)(p + 0x04) = (void*)0x13eb938;
     *(void**)(p + 0x00) = (void*)0x1403758;
-}
-
-// @ 0x00fd7d80
-void cMovieSystem::StopRecordingMovie(unsigned int dtMs)
-{
-    if (dtMs > 100)
-        dtMs = 100;
-    if (MoviePlayer* pl = mPlayer) {
-        mField60 = (float)dtMs * kFloat_13f9428 + mField60;
-        if (pl->CanPlay())
-            ((IMovieSystemMethods*)this)->PauseMovie();
-    }
-    if (!mRecording)
-        return;
-    EAMutex* mx = &mRecordMutex;
-    mx->Lock(&g_MutexTagObj);
-    IAudioSystem* au = EA_Audio_GetSystemAT();
-    while (mPacketList != &mPacketList && au != 0) {
-        PacketNode* n = (PacketNode*)mPacketList2;
-        int payload = (int)n->payload;
-        n->prev->next = n->next;
-        n->next->prev = n->prev;
-        operator_delete(n);
-        au->v38_set(0x4640907);
-        au->v40_call(0x4501144, 0x52de7b41);
-        au->v4c_call(0x4501150, &payload, 4);
-        au->v48_call(0x45705b8, (void*)FUN_00fd7730);
-        au->v48_call(0x45706c7, this);
-        au->v58();
-    }
-    mx->Unlock();
-    float dt = (float)dtMs;
-    float frame = mFieldC0 * kFloat_13f9428 * dt + mField314;
-    mField310 = dt * kFloat_13f9428 + mField310;
-    mField314 = frame;
-    if (frame >= 1.0f) {
-        float f = frame;
-        int n = RecordFrames(SseFloorToInt(f));
-        mField314 = mField314 - (float)n;
-    }
-    float t = mFieldC4;
-    if (t > 0.0f && t < mField310) {
-        ((IMovieSystemMethods*)this)->ShutdownV();
-        SP_MessageServer()->PostMsg(0x62ff415, 0, 0);
-    }
 }
 
 // @ 0x00fd7f80

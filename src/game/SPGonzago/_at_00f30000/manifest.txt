@@ -1,5 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f301a0@@YGPBDH@Z  00f301a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?AreaRect@@YAMMM@Z  00f301e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?CopyFrom@Payload_s00f30800@@QAEPAU1@PBU1@@Z  00f30800  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?OnPlanetEvent@cSphere@s00f32880@@QAEXPAUcPlanetInfo@2@@Z  00f32880  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?CopyChildElems@s00f32880@@YAPAUcChildElem@1@PBU21@0PAU21@@Z  00f32ac0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FreeResources@cSphere@s00f32880@@QAEXXZ  00f32b90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -135,3 +137,13 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?ActivateEffect@cTemplateF368B0@s00f36450@@QAEXPAXPAUEffect@2@PAUEffectSlot@2@@Z  00f36450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3e6d0@cX@s00f3de30@@QAE_NPAUcGameData_s00b1_81d0@SP@@PAIHPAUcTrack@2@@Z  00f3e6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ??0cEditorNameProvider@s00f3fad0@@QAE@XZ  00f3fad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?fit@TerraformState_s00f32240@@QAEXM@Z  00f32240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?release100@TerraformState_s00f32240@@QAEXXZ  00f323c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f32410@@YAXXZ  00f32410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?tick@TerraformState_s00f32240@@QAEXD@Z  00f32440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?weight@SlotLists_s00f325b0@@QAEMXZ  00f325b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?below@SlotLists_s00f325b0@@QAEHH@Z  00f326d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?onMsg@TerraformState_s00f32240@@QAEDHH@Z  00f326f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f32710@cEditor_s00f355b0@s00f355b0@@QAEXPAUNounEntry@2@@Z  00f32710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FindSlot@cTemplateF368B0@s00f36450@@QAEPAUEffectSlot@2@PAX@Z  00f32790  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f327f0@cEditor_s00f355b0@s00f355b0@@QAE_NXZ  00f327f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -1152,7 +1152,7 @@ struct PropRecord {
 
     void init();                                      // 0x00bc4630
     void destroy();                                   // 0x00bc4730
-    void copyFrom(const PropRecord& src);             // 0x00bc54f0
+    PropRecord* copyFrom(const PropRecord& src);      // 0x00bc54f0
 };
 typedef fixed_vector<void*, 32> EntryVec32;
 struct EntryVec16 { void** mpBegin; void** mpEnd; void** mpCapacity; uint32_t mAlloc[3]; void* mBuffer[16];
@@ -5019,49 +5019,56 @@ __declspec(noinline) void Reg_s00bc_4730::teardown()
     }
 }
 
-// 0x00bc54f0 (byte-exact lifted version: match/slices/s00bc54f0/s00bc54f0.cpp)
-void PropRecord::copyFrom(const PropRecord& src)
+// Point an empty fixed_vector at its own buffer before assigning into it.
+template <class T, int N>
+static __forceinline void resetToBuffer(fixed_vector<T, N>& v)
+{
+    T* const buffer = v.mBuffer;
+    v.mpEnd = v.mpBegin = buffer;
+    v.mAllocator[2] = 0;
+    v.mpCapacity = buffer + N;
+}
+
+static __forceinline void resetToBuffer(fixed_string32& v)
+{
+    char* const buffer = v.mBuffer;
+    { char** pPool = &v.mpBuffer; *pPool = buffer; }  // through a pointer: retail stores this one first
+    char* const capacity = buffer + 32;
+    v.mpEnd = buffer;
+    v.mpBegin = buffer;
+    v.mpCapacity = capacity;
+    *buffer = 0;
+}
+
+// @ 0x00bc54f0
+PropRecord* PropRecord::copyFrom(const PropRecord& src)
 {
     mValue0 = src.mValue0;
     mCount = src.mCount;
 
-    mIndices.init();
-    mIndices = *(const fixed_vector<uint32_t, 8>*)&src.mIndices;
+    resetToBuffer(mIndices);
+    *(FloatVec*)&mIndices = *(const FloatVec*)&src.mIndices;
 
-    mVec2A.init();
-    mVec2A = *(const fixed_vector<Vector2, 32>*)&src.mVec2A;
+    resetToBuffer(mVec2A);
+    *(vector<Pair8, 4>*)&mVec2A = *(const vector<Pair8, 4>*)&src.mVec2A;
 
-    mAngles.init();
-    mAngles = *(const fixed_vector<float, 32>*)&src.mAngles;
+    resetToBuffer(mAngles);
+    *(FloatVec*)&mAngles = *(const FloatVec*)&src.mAngles;
 
-    mFlags.init();
-    mFlags = *(const fixed_vector<uint8_t, 32>*)&src.mFlags;
+    resetToBuffer(mFlags);
+    ((ByteVec*)&mFlags)->assign(*(const ByteVec*)&src.mFlags);
 
-    mVec3.init();
-    mVec3 = *(const fixed_vector<Vector3, 2>*)&src.mVec3;
+    resetToBuffer(mVec3);
+    *(KeyVec*)&mVec3 = *(const KeyVec*)&src.mVec3;
 
-    mVec2B.init();
-    mVec2B = *(const fixed_vector<Vector2, 2>*)&src.mVec2B;
+    resetToBuffer(mVec2B);
+    *(vector<Pair8, 4>*)&mVec2B = *(const vector<Pair8, 4>*)&src.mVec2B;
 
-    mLists.init();
-    mLists = *(const fixed_vector<Elem98_s00bc_4730, 8>*)&src.mLists;
+    resetToBuffer(mLists);
+    ((ElemVec*)&mLists)->assign(*(const ElemVec*)&src.mLists);
 
-    mName.mpBegin = mName.mpBuffer = mName.mBuffer;
-    mName.mpEnd = mName.mBuffer;
-    mName.mpCapacity = mName.mBuffer + 32;
-    mName.mBuffer[0] = 0;
-    {
-        const char* first = src.mName.mpBegin;
-        size_t n = (size_t)(src.mName.mpEnd - first);
-        if ((size_t)(mName.mpCapacity - mName.mpBegin) < n) {
-            char* buf = (char*)operator new[]((unsigned)(n + 1), kSimulator, 0, 0, kAllocFile, 0xd1);
-            mName.mpBegin = mName.mpEnd = buf;
-            mName.mpCapacity = buf + n + 1;
-        }
-        memcpy(mName.mpBegin, first, n);
-        mName.mpBegin[n] = 0;
-        mName.mpEnd = mName.mpBegin + n;
-    }
+    resetToBuffer(mName);
+    ((VecD*)&mName)->FUN_0045f430((int)src.mName.mpBegin, (int)src.mName.mpEnd);
 
     mF78C = src.mF78C;
     mF790 = src.mF790;
@@ -5074,6 +5081,7 @@ void PropRecord::copyFrom(const PropRecord& src)
     mU7A8 = src.mU7A8;
     mBitMask = src.mBitMask;
     mFourCC = src.mFourCC;
+    return this;
 }
 
 // @ 0x00bc5730
@@ -6546,6 +6554,12 @@ extern "C" void __cdecl Grid_FlushPending(char flag, unsigned a2, char* obj, uns
     *(unsigned*)(obj + 0x55) = 0;
 }
 
+template<class T>
+static __forceinline const T& GridMaximum(const T& a, const T& b)
+{
+    return a < b ? b : a;
+}
+
 // @ 0x00bc8810
 int __cdecl Grid_VisitNode(void* arg, int* counter, unsigned* limit)
 {
@@ -6555,27 +6569,19 @@ int __cdecl Grid_VisitNode(void* arg, int* counter, unsigned* limit)
         ++*counter;
     }
     int best = 1;
-    if (node->mKind - 1 == 0 && node->mpChildren != 0) {
-        int idx = 0;
-        unsigned i = 0;
-        unsigned n = node->mChildCount;
-        if (n != 0) {
-            unsigned off = 0;
-            do {
-                int r = Grid_VisitNode((char*)node->mpChildren + off, counter, limit);
-                if (idx < r)
-                    idx = r;
-                off += 0x88;
-                i += 1;
-            } while (i < n);
+    switch (node->mKind) {
+    case 1:
+        if (node->mpChildren) {
+            int maxDepth = 0;
+            for (unsigned i = 0; i < node->mChildCount; ++i) {
+                maxDepth = GridMaximum(maxDepth, Grid_VisitNode(&node->mpChildren[i], counter, limit));
+            }
+            best = maxDepth + 1;
+            if (node->mChildMode == 3 || node->mChildMode == 4) {
+                *limit = GridMaximum(*limit, node->mChildCount);
+            }
         }
-        best = idx + 1;
-        if (node->mChildMode == 3 || node->mChildMode == 4) {
-            unsigned v = node->mChildCount;
-            if (v < *limit)
-                v = *limit;
-            *limit = v;
-        }
+        break;
     }
     if (node->mOrder == -1)
         node->mOrder = *counter;
@@ -7447,32 +7453,19 @@ cAgentOrder::~cAgentOrder()
     mTimer.Destroy();
 }
 
+static __forceinline bool SameVariant(const OrderVariant& a, const OrderVariant& b)
+{
+    return a.mTypeId == b.mTypeId && !memcmp(a.mPayload, b.mPayload, sizeof(a.mPayload));
+}
+
 // @ 0x00bca180
 int cAgentOrder::operator_eq(cAgentOrder const& o)
 {
-    if (mId != o.mId) return 0;
-    if (mSource != o.mSource) return 0;
-    if (mVariant0.mTypeId != o.mVariant0.mTypeId) return 0;
-    if (mVariant0.mPayload[0] != o.mVariant0.mPayload[0]) return 0;
-    if (mVariant0.mPayload[1] != o.mVariant0.mPayload[1]) return 0;
-    if (mVariant0.mPayload[2] != o.mVariant0.mPayload[2]) return 0;
-    if (mVariant0.mPayload[3] != o.mVariant0.mPayload[3]) return 0;
-    if (mVariant1.mTypeId != o.mVariant1.mTypeId) return 0;
-    if (mVariant1.mPayload[0] != o.mVariant1.mPayload[0]) return 0;
-    if (mVariant1.mPayload[1] != o.mVariant1.mPayload[1]) return 0;
-    if (mVariant1.mPayload[2] != o.mVariant1.mPayload[2]) return 0;
-    if (mVariant1.mPayload[3] != o.mVariant1.mPayload[3]) return 0;
-    if (mVariant2.mTypeId != o.mVariant2.mTypeId) return 0;
-    if (mVariant2.mPayload[0] != o.mVariant2.mPayload[0]) return 0;
-    if (mVariant2.mPayload[1] != o.mVariant2.mPayload[1]) return 0;
-    if (mVariant2.mPayload[2] != o.mVariant2.mPayload[2]) return 0;
-    if (mVariant2.mPayload[3] != o.mVariant2.mPayload[3]) return 0;
-    if (mVariant3.mTypeId != o.mVariant3.mTypeId) return 0;
-    if (mVariant3.mPayload[0] != o.mVariant3.mPayload[0]) return 0;
-    if (mVariant3.mPayload[1] != o.mVariant3.mPayload[1]) return 0;
-    if (mVariant3.mPayload[2] != o.mVariant3.mPayload[2]) return 0;
-    if (mVariant3.mPayload[3] != o.mVariant3.mPayload[3]) return 0;
-    return 1;
+    return mId == o.mId && mSource == o.mSource &&
+           SameVariant(mVariant0, o.mVariant0) &&
+           SameVariant(mVariant1, o.mVariant1) &&
+           SameVariant(mVariant2, o.mVariant2) &&
+           SameVariant(mVariant3, o.mVariant3);
 }
 
 // @ 0x00bca280

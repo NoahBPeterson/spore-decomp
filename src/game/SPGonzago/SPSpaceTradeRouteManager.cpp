@@ -561,6 +561,80 @@ cCivData* cSpaceTradeRouteManager::GetPlayerTradeRouteTarget()
     return 0;
 }
 
+// Writes a map from a pair of ids to an object that writes itself (an eastl::map) to an object
+// database stream. Names are inferred.
+namespace PairMapWriter {
+
+struct Stream;
+struct Record {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual Stream* GetStream();  // +0x18
+};
+struct DatabaseStream {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void EndRecord();     // +0x1c
+    virtual Record* GetRecord();  // +0x20
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;   // +0x00
+    NodeBase* mpNodeLeft;    // +0x04
+    NodeBase* mpNodeParent;  // +0x08
+    char mColor;             // +0x0c
+};
+struct Serializable {
+    virtual void Read(DatabaseStream* stream);   // +0x00
+    virtual void Write(DatabaseStream* stream);  // +0x04
+};
+struct Node : NodeBase {
+    unsigned mFirstId;    // +0x10
+    unsigned mSecondId;   // +0x14
+    Serializable mValue;  // +0x18
+};
+struct PairMap {
+    char mCompare;     // +0x00
+    NodeBase mAnchor;  // +0x04
+    unsigned mnSize;   // +0x14
+};
+
+// @ 0x01037fd0
+void WritePairMap(DatabaseStream* stream, PairMap* map)
+{
+    const unsigned count = map->mnSize;
+    Record* __restrict countRecord = stream->GetRecord();
+    unsigned value = count;
+    Stream* const countStream = countRecord->GetStream();
+    EA::IO::WriteUint32((EA::IO::IStream*)countStream, &value, 1, 0);
+
+    for (NodeBase* i = map->mAnchor.mpNodeLeft; i != &map->mAnchor; i = (NodeBase*)::RBTreeIncrement((::RBNode*)i)) {
+        Node* const node = static_cast<Node*>(i);
+        Record* __restrict firstRecord = stream->GetRecord();
+        value = node->mFirstId;
+        Stream* const firstStream = firstRecord->GetStream();
+        EA::IO::WriteUint32((EA::IO::IStream*)firstStream, &value, 1, 0);
+        Record* __restrict secondRecord = stream->GetRecord();
+        value = node->mSecondId;
+        Stream* const secondStream = secondRecord->GetStream();
+        EA::IO::WriteUint32((EA::IO::IStream*)secondStream, &value, 1, 0);
+        stream->EndRecord();
+        node->mValue.Write(stream);
+        stream->EndRecord();
+    }
+    stream->EndRecord();
+}
+
+}  // namespace PairMapWriter
+
 // @ 0x010380b0
 void cTradeRouteTree::erase(cRBNodeBase* pNode)
 {

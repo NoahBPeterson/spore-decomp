@@ -299,6 +299,8 @@ public:
     void  FUN_00c2f5f0();
     char  FUN_00c2f690();
     void  GetFieldValues(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields);
+    void FUN_00c2e470(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields);
+    void FUN_00c2eb20(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields);
 };
 struct ImageKey { unsigned int mA; unsigned int mB; unsigned int mC; };
 // ---- items of slice s00c2e420 end
@@ -397,6 +399,13 @@ unsigned char MissionStub::FUN_00c2e420(int param_2)
     unsigned char b = ser.Serialize(*(SP::cIObjectDatabaseIStream*)param_2);
     a &= b;
     return a;
+}
+
+// @ 0x00c2e470
+void MissionStub::FUN_00c2e470(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)g_1572560, 0x1a80d26);
+    s.GetFields(*fields);
 }
 
 // @ 0x00c2e4b0
@@ -598,6 +607,13 @@ unsigned char MissionStub::FUN_00c2eaa0(int param_2)
     unsigned char c = ser2.Serialize(*(SP::cIObjectDatabaseIStream*)param_2);
     c &= b;
     return c;
+}
+
+// @ 0x00c2eb20
+void MissionStub::FUN_00c2eb20(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)g_1572a18, 0x1a80d26);
+    s.GetFields(*fields);
 }
 
 // @ 0x00c2eb60

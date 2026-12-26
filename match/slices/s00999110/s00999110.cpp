@@ -171,11 +171,7 @@ struct SerializationService {
   void*  mErrorCallback;    // +0x2c
   void*  mpCallbackContext; // +0x30
   SerializationService();
-  __declspec(noinline) void Callback(uint code) {
-    if (mErrorCallback)
-      ((void (__cdecl*)(uint, int, int, int, void*))mErrorCallback)
-        (code, 0, 0, 0, mpCallbackContext);
-  }
+  __declspec(noinline) void Callback(uint code);   // 0x00999480, src/game/UTFSpore_Win32/SerializationService.cpp
   void*  GetReader(void* arg);
   uint   Read(uint a, uint b, uint c, uint d);
   void   AddPlugin(IUnknown32* obj);

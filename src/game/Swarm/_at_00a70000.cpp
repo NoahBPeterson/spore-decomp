@@ -2863,3 +2863,45 @@ void __cdecl FUN_00a7fd60(void* stream, unsigned int* out)
 
 // globals this file uses, with the values the game starts with
 void* g_MaterialFns[8];  // 0x01675a24
+
+extern "C" void* WriteVec3Vec(void* writer, void* v);   // 0x007ec580
+struct SwarmElem {
+    uint32_t mFlags;            // +0x00
+    uint32_t mPad04;
+    unsigned __int64 mKey;      // +0x08
+    float mScale[5];            // +0x10
+    uint32_t mPad24[5];
+    uint32_t mValue38;          // +0x38
+    uint32_t mValue3c;          // +0x3c
+    char mPoints[1];            // +0x40: a vector of Vector3
+};
+namespace EA { namespace IO {
+bool WriteUint32(IStream* s, const uint32_t* p, uint32_t count, int endian);                // 0x0093aa70
+bool WriteUint64(IStream* s, const unsigned __int64* p, uint32_t count, int endian);        // 0x0093ab10
+} }
+
+// @ 0x00a7f1d0
+void __cdecl WriteElem(void* stream, const SwarmElem* e)
+{
+    IStream* s = (IStream*)stream;
+    union { uint32_t u; float f; } value;
+    value.u = e->mFlags;
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    unsigned __int64 key = e->mKey;
+    EA::IO::WriteUint64(s, &key, 1, 0);
+    value.f = e->mScale[0];
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.f = e->mScale[1];
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.f = e->mScale[2];
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.f = e->mScale[3];
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.f = e->mScale[4];
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.u = e->mValue38;
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    value.u = e->mValue3c;
+    EA::IO::WriteUint32(s, &value.u, 1, 0);
+    WriteVec3Vec(stream, (void*)e->mPoints);
+}

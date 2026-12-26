@@ -364,7 +364,6 @@ public:
     bool Init();                            // 0x00c5b600
     void Shutdown();                        // 0x00c5b660
     void ShutdownMissionStepState();        // thiscall on the mission
-    void Update();                          // 0x00c5b860
 };
 class cSPRaidPlunderEvent : public cSPRaidEvent {
 public:
@@ -620,6 +619,7 @@ struct cRaidEvent : cSPMission_s00c5_b9c0 {
   SP::cSPMission* AsMission() const { return (SP::cSPMission*)this; }
   SP::cStarRecord* GetTargetStarRecord();           // 0x00c5b340
   void SetTargetEmpire(SP::cEmpire* empire);        // 0x00c5b370
+  float GetTravelProgress();                        // 0x00c5b860
   bool CheckDistanceCondition();                    // 0x00c5b6c0
   void* p1f0;
   u32   f1f4, f1f8, f1fc, f200, f204, f208;
@@ -1708,44 +1708,31 @@ bool cRaidEvent::CheckDistanceCondition()
 }
 
 // @ 0x00c5b860
-void cSPRaidEvent::Update()
+float cRaidEvent::GetTravelProgress()
 {
-    float fThreshold = 10.0f;
-    void* pDefinition = nullptr;
-    if (pDefinition != nullptr) {
-        if (((ISerializer*)pDefinition)->Serialize((void*)0x3a38abe) &&
-            *(uint16_t*)((uint8_t*)pDefinition + 0x12) == 0xd) {
-            float* pValue = (float*)GetPropertyAsFloat();
-            fThreshold = *pValue;
-        }
+    float seconds = 10.0f;
+    const SP::cPropertyList* list = mMissionPropList;
+    if (list) {
+        const EA::Variant* property;
+        if (list->GetProperty(0x3a38abe, &property) && property->mTypeId == EA::Variant::kTypeFloat)
+            seconds = *property->GetFloat();
     }
+    const uint32_t duration = (uint32_t)(seconds * 1000.0f);
+    const float warpSpeed = ((cUFOKinestheticsTuning_s00c3_ae70*)GetUFOKinestheticsTuning())->mWarpSpeed;
+    const float speed = warpSpeed * ((cUFOKinestheticsTuning_s00c3_ae70*)GetUFOKinestheticsTuning())->GetGalaxyWarpMultiplier(1, 4);
 
-    int nScaled = (int)(float)RoundValue((double)fThreshold * 1000.0);
-
-    cUFOKinestheticsTuning* pKinesthetics = GetKinestheticsTuning();
-    float fWarpSpeed = pKinesthetics->mWarpSpeed;
-    pKinesthetics = GetKinestheticsTuning(1, 4);
-    double fMultiplier = pKinesthetics->GetGalaxyWarpMultiplier(1, 4);
-
-    cCivData* pTarget = nullptr;
-    uint32_t nEmpire = (uint32_t)mTargetId;
-    if (nEmpire != 0)
-        pTarget = GetPlanetEmpire(nEmpire);
-
-    ((SP::cSPMission*)this)->GetTargetPlanet();
-    cCivData* pPlanet = GetPlanetEmpire(0);
-    Vec3* pCitiesA = pPlanet->GetCities();
-    Vec3* pCitiesB = pTarget->GetCities();
-
-    float fDx = pCitiesB->mX - pCitiesA->mX;
-    float fDy = pCitiesB->mY - pCitiesA->mY;
-    float fDz = pCitiesB->mZ - pCitiesA->mZ;
-    float fDistance = (float)(__builtin_sqrtf(fDx * fDx + fDy * fDy + fDz * fDz) /
-                              (fMultiplier * (double)(fWarpSpeed * (float)nScaled)));
-    if (fDistance > 10000.0f)
-        fDistance = 10000.0f;
-
-    UpdateStepUI(this);
+    cCivObject* target = f1f4 ? (cCivObject*)((::SP::cStarManager*)SP::StarManager())->GetBannerByID(f1f4) : 0;
+    cCivObject* star = (cCivObject*)((::cBioElemSort*)((cPlanet*)AsMission()->GetTargetPlanet())->p13c)->SortBanners();
+    const Vec3_s00c5_b9c0* from = star->GetCitiesPos();
+    const Vec3_s00c5_b9c0* to = target->GetCitiesPos();
+    const float dx = to->x - from->x;
+    const float dy = to->y - from->y;
+    const float dz = to->z - from->z;
+    float travelTime = (float)sqrt((dx * dx + dz * dz) + dy * dy) / speed;
+    const float limit = (float)duration;
+    if (travelTime > limit)
+        travelTime = limit;
+    return ((float)AsMission()->mElapsedTimeMS - (limit - travelTime)) / travelTime;
 }
 
 // @ 0x00c5b9c0

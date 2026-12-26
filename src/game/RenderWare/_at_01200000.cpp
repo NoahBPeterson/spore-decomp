@@ -2439,6 +2439,27 @@ void* Tree::m01204c60(void* tree, const float* start, const float* finish)
     return this;
 }
 
+void rwcVolumeRelocateFixupNoOp(void* a, void* b);    // 0x01207110
+extern "C" void __cdecl FUN_012070c0(void* object, int base, int context);     // 0x012070c0  thunk_FUN_011fb220
+
+// @ 0x012056f0
+// Rebases the four pointers at +0x34..+0x40 of a record that moved from `base`.
+extern "C" void __cdecl FUN_012056f0(int record, int base, int context)
+{
+    FUN_012070c0((void*)record, base, context);
+    int delta = record - base;
+    int second = *(int*)(record + 0x38) + delta;
+    *(int*)(record + 0x34) = *(int*)(record + 0x34) + delta;
+    int* third = (int*)(record + 0x3c);
+    int old = *third;
+    *(int*)(record + 0x38) = second;
+    int volume = old + delta;
+    int fourth = *(int*)(record + 0x40) + delta;
+    *(int*)(record + 0x3c) = volume;
+    *(int*)(record + 0x40) = fourth;
+    ((void(__cdecl*)(void*, int, int))&rwcVolumeRelocateFixupNoOp)((void*)volume, base, context);
+}
+
 // @ 0x01205c00
 // The splats of a vector in memory: retail reloads the vector for each component.
 static __forceinline __m128 RowX(const __m128& v) { return _mm_shuffle_ps(v, v, 0x00); }

@@ -287,29 +287,7 @@ void FUN_00e78c00(cCell* cell, uint32 key);                                    /
 void sHatchFromIce_Start();                                                    // 0x00e6ecb0
 void FUN_00e6eb60();                                                           // 0x00e6eb60
 
-// ---------------------------------------------------------------- cell update / message handlers (00e806b0, 00e809a0)
-struct cTriggerTarget {                       // vtable-bearing object embedded at cTriggerMgr+0x04
-    virtual void v00();
-    virtual void v01();
-    virtual void v02();
-    virtual void v03();
-    virtual void v04();
-    virtual void v05();
-    virtual void v06();
-    virtual void v07();
-    virtual void v08();
-    virtual void v09();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void SetTime(int timeMs, int dtMs);   // +0x38
-};
-struct cTriggerMgr {
-    uint32 field_0;                           // +0x00
-    cTriggerTarget mTarget;                   // +0x04
-};
-
+// ---------------------------------------------------------------- cell message handler (00e809a0)
 struct cResource {                            // resource object returned by the cursor provider
     uint32 field_0;                           // +0x00
     uint32 field_4;                           // +0x04
@@ -513,78 +491,6 @@ extern "C" char g_16b4378[];
 bool __cdecl FUN_00e7f550();   // 0x00e7f550
 void FUN_00e53b00(float t);    // 0x00e53b00
 void FUN_00e6c9f0(float t);    // 0x00e6c9f0
-namespace SP {
-class cICheatManager;
-class cIAppStateManager;
-cIAppStateManager* StateManager();   // 0x0067dd20
-cICheatManager* CheatManager();      // 0x0067de20
-void* TribeRelationshipManager();    // 0x00b3d4d0
-void* MissionUI();                   // 0x00b3d3f0
-void sUpdateGfx();                   // 0x00e73f60
-void FUN_00e82de0(uint32_t timeMs, uint32_t dtMs);   // 0x00e82de0
-struct FrustumBuilder { void Build(const void* view); };   // 0x006ffe00
-// @ 0x00e806b0
-void sUpdate(float dt, float time)
-{
-    FUN_00e84bf0();
-    int state = gspCellGame->field_51e0;
-
-    if (state != 0) {
-        if (dt == 0.0f)
-            return;
-        switch (state) {
-        case 1:
-            if (FUN_00e82c70()) {
-                void* obj = StateManager();
-                ((void (__thiscall*)(void*))(*(void***)obj)[0x40 / 4])(obj);
-            }
-            break;
-        case 2:
-            if (FUN_00e82c70()) {
-                void* obj = CheatManager();
-                ((void (__thiscall*)(void*, const char*))(*(void***)obj)[0x20 / 4])(obj, "quit");
-            }
-            break;
-        }
-        return;
-    }
-
-    if (gspCellGame->field_515c == 0 && dt != 0.0f) {
-        gspCellGame->field_5160++;
-        FUN_00e82de0((uint32_t)SseRoundToInt(time * 1000.0f), (uint32_t)SseRoundToInt(dt * 1000.0f));
-
-        ((cTriggerMgr*)TribeRelationshipManager())->mTarget.SetTime(SseRoundToInt(time * 1000.0f), SseRoundToInt(dt * 1000.0f));
-        ((cTriggerMgr*)MissionUI())->mTarget.SetTime(SseRoundToInt(time * 1000.0f), SseRoundToInt(dt * 1000.0f));
-
-        int* pClock = &gspCellGame->mpSerializableData->field_74;
-        *pClock += SseRoundToInt(dt * 1000.0f);
-        FUN_00e5b790(dt);
-        FUN_00e7f3a0(dt);
-        if (gspCellGame->field_51d8 == true) {
-            cSerializableData* ser = gspCellGame->mpSerializableData;
-            bool bHatch = gspCellGame->field_51d9;
-            sLoadLevel(ser->mLevel, ser->field_20, ser->field_24, ser->field_28,
-                       gspCellGame->mbEditor, gspCellGame->field_4110, false);
-            if (bHatch == true)
-                ::FUN_00e7f550();
-            FUN_00e7f3a0(dt);
-        }
-        sUpdateGfx();
-        ::FUN_00e53b00(dt);
-        FUN_00e600a0(dt, 0);
-        ::FUN_00e6c9f0(dt);
-        return;
-    }
-
-    ((cTriggerMgr*)TribeRelationshipManager())->mTarget.SetTime(SseRoundToInt(time * 1000.0f), 0);
-    ((cTriggerMgr*)MissionUI())->mTarget.SetTime(SseRoundToInt(time * 1000.0f), 0);
-    ((FrustumBuilder*)g_16b3cb8)->Build(g_16b4378);
-    FUN_00e600a0(time, 1);
-    ::FUN_00e6c9f0(time);
-}
-
-}   // namespace SP
-
 // Cell level table as ints: 7-dword rows from 0x01483c14 ([1] = level threshold, [2] = value); row 21 is level 1000.
 extern int gCellLevelTable_1483c14[22 * 7];
 float FUN_00e513d0(float a, float b, float c, float lo, float hi);   // 0x00e513d0
@@ -659,23 +565,4 @@ bool FUN_00e809a0(int param_1, void* msg)
             server, 0x6579712, 0x26b05664, 0);
     }
     return true;
-}
-
-// Death-from-being-eaten ending: either reload the level immediately in game mode, or destroy the
-// eaten cell and reload around the resulting level. (gold8 00e80660)
-int __cdecl SP_sDestroyCell(int handle);              // 0x00e4ef60
-
-namespace SP {
-
-// @ 0x00e80660
-void __cdecl sDeathFromBeingEaten_End(uint32 cell)
-{
-    if (gspCellGame->mbEditor) {
-        sLoadLevel(0, 0, 0, 0, true, cell, false);
-        return;
-    }
-    int level = SP_sDestroyCell(cell);
-    sLoadLevel(level, level, 0, 0, false, 0, false);
-}
-
 }

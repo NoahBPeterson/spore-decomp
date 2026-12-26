@@ -432,6 +432,7 @@ public:
     PV(2)
     virtual cSPColorSwatch_s005a_4250* GetSwatch(uint32_t id);   // +0x0c
 };
+struct SwatchColor { float r, g, b; };          // an RGB colour, passed and copied as plain data
 class cSPColorSwatch_s005a_4250 : public EA::UTFWin::IWinProc_s005a_4250, public EA::RefCountVTemplate_s005a_4250<int> {
 public:
     bool mRespondToInput;   // +0xc
@@ -479,7 +480,7 @@ public:
               EA::COM::IUnknown32_s005a_4250* owner);
     void MainColorSelected();                            // 0x005a5960
     void SetSelectedColor();                             // 0x005a4b80
-    void GetExpansionColor(float* out, float a, float b, float c, int d, int e);  // 0x005a4250 (cSPColorSwatch::GetExpansionColor)
+    SwatchColor& GetExpansionColor(SwatchColor& out, SwatchColor base, int i, int j);  // 0x005a4250 (cSPColorSwatch::GetExpansionColor)
     void SubSelect(uint32_t param);                      // 0x005a5ae0
 };
 class cSPEditorColorPicker_s005a_4250 : public EA::RefCountVTemplate_s005a_4250<int>, public EA::COM::IUnknown32_s005a_4250 {
@@ -875,6 +876,14 @@ struct Wrapper {
     void FUN_005a4200(bool flag); // 0x005a4200
 };
 
+// @ 0x005a41e0
+bool Wrapper::FUN_005a41e0()
+{
+    if (mpObject)
+        return (mpObject->Check() & 1) != 0;
+    return false;
+}
+
 // @ 0x005a4200
 void Wrapper::FUN_005a4200(bool flag)
 {
@@ -887,56 +896,60 @@ void Wrapper::FUN_005a4200(bool flag)
     }
 }
 
-// @ 0x005a4250
-__declspec(noinline) void cSPColorSwatch_s005a_4250::GetExpansionColor(float* out, float a, float b, float c, int d, int e)
+void RgbToHsl(unsigned char r, unsigned char g, unsigned char b, float* h, float* s, float* l);   // 0x00918090
+int FUN_0067fe30(float* out, float h, float s, float l);                                          // 0x0067fe30, HSL to RGB, h in degrees; returns out
+static __forceinline float Lerp(float from, float to, float t) { return from + (to - from) * t; }
+// Reads one typed property of the swatch's config list into `out` when present.
+static __forceinline void ReadConfig(cPropertyList_s005a_4250* config, uint32_t id, int& out)
 {
-    int num = 5;
-    if (mColorPickerConfig) {
+    if (config) {
         EA::Variant* prop;
-        if (mColorPickerConfig->GetProperty(0xd29675eb, prop) && prop->mTypeId == 9) {
-            int* p = prop->GetInt();
-            num = *p;
-        }
+        if (config->GetProperty(id, prop) && prop->mTypeId == 9)
+            out = *prop->GetInt();
     }
-    float col2 = 0.0f, col3 = 0.0f, col4 = 0.0f;
-    if (mColorPickerConfig) {
+}
+static __forceinline void ReadConfig(cPropertyList_s005a_4250* config, uint32_t id, float& out)
+{
+    if (config) {
         EA::Variant* prop;
-        if (mColorPickerConfig->GetProperty(0x92fa6b4b, prop) && prop->mTypeId == 0xd) {
-            float* p = prop->GetFloat();
-            col2 = *p;
-        }
+        if (config->GetProperty(id, prop) && prop->mTypeId == 0xd)
+            out = *prop->GetFloat();
     }
-    if (mColorPickerConfig) {
-        EA::Variant* prop;
-        if (mColorPickerConfig->GetProperty(0xd29675ee, prop) && prop->mTypeId == 0xd) {
-            float* p = prop->GetFloat();
-            col3 = *p;
-        }
+}
+
+// @ 0x005a4250
+// The colour of cell (i, j) of the swatch's expansion: a grey ramp for a grey, else the swatch's own hue with the
+// saturation falling over the columns and the lightness over the rows.
+__declspec(noinline) SwatchColor& cSPColorSwatch_s005a_4250::GetExpansionColor(SwatchColor& out, SwatchColor base, int i, int j)
+{
+    int steps = 5;
+    float lightnessExponent = 1.0f;
+    float saturationExponent = 1.0f;
+    float lightnessStart = 1.0f;
+    float saturationStart = 1.0f;
+    ReadConfig(mColorPickerConfig, 0xd29675eb, steps);
+    ReadConfig(mColorPickerConfig, 0x92fa6b4b, lightnessStart);
+    ReadConfig(mColorPickerConfig, 0xd29675ee, lightnessExponent);
+    ReadConfig(mColorPickerConfig, 0xb2fa6d7b, saturationStart);
+    ReadConfig(mColorPickerConfig, 0xd29675ed, saturationExponent);
+
+    if (base.r == base.g && base.r == base.b && base.g == base.b) {
+        const float grey = (float)(steps * i + j) / (float)(steps * steps - 1);
+        base.r = grey;
+        base.g = grey;
+        base.b = grey;
+        out = base;
+        return out;
+    } else {
+        float h, s, l;
+        RgbToHsl((unsigned char)(int)(mBaseColor.r * 255.0f), (unsigned char)(int)(mBaseColor.g * 255.0f),
+                 (unsigned char)(int)(mBaseColor.b * 255.0f), &h, &s, &l);
+        s = pow(Lerp(saturationStart, 0.0f, (float)(steps - i - 1) / (float)steps), saturationExponent);
+        l = pow(Lerp(lightnessStart, 0.0f, (float)j / (float)steps), lightnessExponent);
+        SwatchColor color;
+        out = *(const SwatchColor*)FUN_0067fe30(&color.r, h * 60.0f, s, l);
+        return out;
     }
-    if (mColorPickerConfig) {
-        EA::Variant* prop;
-        if (mColorPickerConfig->GetProperty(0xb2fa6d7b, prop) && prop->mTypeId == 0xd) {
-            float* p = prop->GetFloat();
-            col4 = *p;
-        }
-    }
-    if (mColorPickerConfig) {
-        EA::Variant* prop;
-        if (mColorPickerConfig->GetProperty(0xd29675ed, prop) && prop->mTypeId == 0xd) {
-            float* p = prop->GetFloat();
-            /* stored to 0x1c slot; unused below */
-            (void)p;
-        }
-    }
-    if (a == b && a == c && b == c) {
-        float t = (float)(num * d + e) / (float)(num * num - 1);
-        out[0] = t;
-        out[1] = t;
-        out[2] = t;
-        return;
-    }
-    (void)col2; (void)col3; (void)col4;
-    out[0] = 0.0f; out[1] = 0.0f; out[2] = 0.0f;
 }
 
 // @ 0x005a4500
@@ -1434,7 +1447,7 @@ __forceinline void cSPColorSwatch::SetExpansionArea(int flag)
 __forceinline cSPColorRGB_s005a_5ec0 cSPColorSwatch::GetExpansionColor(cSPColorRGB_s005a_5ec0 base, int i, int j)
 {
     cSPColorRGB_s005a_5ec0 r;
-    ((cSPColorSwatch_s005a_4250*)this)->GetExpansionColor(&r.r, base.r, base.g, base.b, i, j);
+    ((cSPColorSwatch_s005a_4250*)this)->GetExpansionColor(*(SwatchColor*)&r, *(const SwatchColor*)&base, i, j);
     return r;
 }
 __forceinline EA::RectT_s005a_5ec0 cSPEditorColorPicker::GetSwatchArea(int index, int flag)

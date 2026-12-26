@@ -12,6 +12,9 @@ extern "C" float g_fHalf;
 #include "SP/cString.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "cSPUILayout.h"
+#include "cSPUIPropertyLayout.h"
+#include "sse_helpers.h"
+#include "EA/UTFWin/Message.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/Pollen/cAssetMetadata.h"
 #include "SP/cIPropertyManager.h"
@@ -27,6 +30,15 @@ extern "C" float g_fHalf;
 #include "EA/Messaging/Server.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/IWinProc.h"
+#include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/ResourceMan/KeyFilter.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Record.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cVarListSerializer.h"
+#include "SP/Accessor.h"
+#include "EA/ArgScript/cCommandBase.h"
 
 // Definitions in other files that this module calls.
 struct IdVectorDecl;
@@ -1816,6 +1828,334 @@ extern "C" bool __stdcall FUN_00675700(int a4)
 
 }  // namespace mig_00675700
 
+// ===== SP achievements controller, from match/slices/s00676660 =====
+namespace SP { namespace Pollen {
+class cPollinatorJobHost {
+public:
+    bool QueueEvent(void* a1, EA::Variant* ev);                        // 0x0061fdb0
+};
+} }
+namespace UI {
+class AchievementNotifier {
+public:
+    virtual void v00();
+    virtual void AddRef();
+    virtual void Release();
+    AchievementNotifier();      // 0x005fdeb0
+    void SetupLayout();         // 0x005fe050
+};
+}
+namespace EA { namespace ResourceMan { Manager* GetManager(); } }      // 0x008de1a0
+extern "C" void* EditorModelCache();                                   // 0x0061df20
+extern "C" char g_1529330[];
+namespace SP {
+struct cAchievementsRec_00676e90 {
+    unsigned f0 : 1;            // enabled
+    unsigned f1 : 1;            // value is saved
+    unsigned fpad : 6;
+    unsigned f8 : 3;
+    unsigned frest : 21;
+    int value;
+    int threshold;
+};
+}
+// The unlocked set inside the achievements serializer: a sorted array of ids.
+struct IdSet_s00676c80 {
+    unsigned* mBegin; unsigned* mEnd; unsigned* mCap;
+    int a1, a2;
+    int cmp;
+};
+struct AchievementMaps_00675d70 {
+    virtual void AddRef();
+    virtual void Release();
+    char pad04[0x20];
+    IdSet_s00676c80 set;        // +0x24
+    char pad3c[0x80];
+    AchievementMaps_00675d70();                                        // 0x00675d70
+    char FUN_00676910(SP::cIObjectDatabaseIStream* s);
+};
+struct AchievementEntry_s006768b0 {
+    unsigned key;
+    SP::cAchievementsRec_00676e90 rec;
+};
+namespace SP {
+class cAchievementsController {
+public:
+    virtual void Destroy(int flags);
+    UI::AchievementNotifier* mpNotifier;    // +0x04
+    AchievementMaps_00675d70* mpSer;        // +0x08
+    AchievementEntry_s006768b0* mBegin;     // +0x0c
+    AchievementEntry_s006768b0* mEnd;       // +0x10
+    char pad14[0x10];
+    char mFlag24;                           // +0x24
+
+    cAchievementsRec_00676e90* FUN_00676660(unsigned id);              // 0x00676660
+    bool TestTrigger(cAchievementsRec_00676e90* r);                    // 0x006751c0
+    void FUN_006766F0(unsigned id);
+    char FUN_00676810(EA::IO::IStream* s);
+    void FUN_006768B0(EA::IO::IStream* s, unsigned ver);
+    char ParsePropFiles();
+    char Init();
+};
+}
+struct Achievements_006763e0 {
+    char pad[0xa8];
+    Achievements_006763e0();                                           // 0x006763e0
+};
+
+// @ 0x006766f0
+void SP::cAchievementsController::FUN_006766F0(unsigned id)
+{
+    TestTrigger(FUN_00676660(id));
+}
+
+static __forceinline bool ReadOk_s00676810(EA::IO::IStream* s, void* p) { return s->Read(p, 4) == 4; }
+
+// @ 0x00676810
+char SP::cAchievementsController::FUN_00676810(EA::IO::IStream* s)
+{
+    int a;
+    bool ok = ReadOk_s00676810(s, &a);
+    if (ok && a == 1) {
+        int id;
+        while (ok) {
+            ok = ReadOk_s00676810(s, &id);
+            if (!ok || id == -1)
+                break;
+            cAchievementsRec_00676e90* r = FUN_00676660(id);
+            int v;
+            ok = ReadOk_s00676810(s, &v);
+            if (!ok)
+                break;
+            if (r->f1)
+                r->value = v;
+        }
+        return ok;
+    }
+    return false;
+}
+
+// @ 0x006768b0
+void SP::cAchievementsController::FUN_006768B0(EA::IO::IStream* s, unsigned ver)
+{
+    AchievementEntry_s006768b0* e = mBegin;
+    AchievementEntry_s006768b0* end = mEnd;
+    for (; e != end; ++e)
+        if (e->rec.f1)
+            e->rec.value = 0;
+    mFlag24 = 0;
+    if (ver >= 0x230001) {
+        int v;
+        s->Read(&v, 4);
+        mFlag24 = v != 0;
+    }
+    FUN_00676810(s);
+}
+
+static __forceinline void ReadInt_s00676910(SP::cIObjectDatabaseIStream* s, int* out)
+{
+    EA::IO::IStream* h = s->GetRecord()->GetStream();
+    EA::IO::ReadInt32(h, out, 1, 0);
+}
+
+// @ 0x00676910
+char AchievementMaps_00675d70::FUN_00676910(SP::cIObjectDatabaseIStream* s)
+{
+    int tag;
+    ReadInt_s00676910(s, &tag);
+    if (tag != 1)
+        return 0;
+    int n;
+    ReadInt_s00676910(s, &n);
+    for (unsigned i = 0; i < (unsigned)n; i++) {
+        int id;
+        ReadInt_s00676910(s, &id);
+        SP::cAchievementsRec_00676e90* r = ((SP::cAchievementsController*)gAchievementsController)->FUN_00676660(id);
+        ReadInt_s00676910(s, &r->value);
+    }
+    SP::cVarListSerializer vs(this, (SP::cDataSerializerGeneric*)g_1529330, 0x1a80d26);
+    return vs.Serialize(*s);
+}
+
+static __forceinline bool GetBoolProp_s00676a20(SP::cPropertyList* pl, unsigned id, const EA::Variant** pp)
+{
+    bool r = false;
+    const EA::Variant* p = *pp;
+    if (pl && pl->GetProperty(id, pp) && (p = *pp)->mTypeId == 1)
+        r = *p->GetBool();
+    return r;
+}
+static __forceinline unsigned GetUIntProp_s00676a20(SP::cPropertyList* pl, unsigned id, const EA::Variant** pp)
+{
+    unsigned r = 0;
+    const EA::Variant* p = *pp;
+    if (pl && pl->GetProperty(id, pp) && (p = *pp)->mTypeId == 10)
+        r = *p->GetUint32();
+    return r;
+}
+
+// @ 0x00676a20
+char SP::cAchievementsController::ParsePropFiles()
+{
+    SP::cIPropertyManager* mgr = SP::PropertyManager();
+    EA::ResourceMan::Manager* fm = EA::ResourceMan::GetManager();
+    struct TypeGroupFilter : EA::ResourceMan::KeyFilter {
+        unsigned type, group;
+        TypeGroupFilter() : type(0xb1b104), group(0x5befd27) {}
+        virtual bool IsKeyIncluded(const EA::ResourceMan::Key& key) {
+            return key.mType == type && key.mGroup == group;
+        }
+    };
+    // eastl::vector<Key, sp_vector_allocator> as retail lays it out here: the header's version draws a /GS cookie.
+    struct KeyVector_s00676a20 {
+        unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity;
+        unsigned allocatorPad[2];
+        KeyVector_s00676a20() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+        ~KeyVector_s00676a20() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    };
+    KeyVector_s00676a20 keys;
+    TypeGroupFilter filter;
+    const EA::Variant *pa, *pb, *pc, *pd;
+    if (fm && fm->slot_14((eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator>*)&keys, &filter, 0)) {
+        unsigned* it = keys.mpBegin;
+        unsigned* end = keys.mpEnd;
+        if (it != end) {
+            do {
+                unsigned k = *it;
+                SP::cPropertyList* pl = 0;
+                if (mgr->GetPropertyList(k, 0x5befd27, &pl)) {
+                    if (pl->HasProperty(0x5bef2bb)) {
+                        bool b = GetBoolProp_s00676a20(pl, 0x5bef2bb, &pa);
+                        // retail rewrites the low flag byte, not the bit-field
+                        unsigned char* flags = (unsigned char*)FUN_00676660(k);
+                        unsigned c = *flags;
+                        if (b)
+                            c |= 1;
+                        else
+                            c &= ~1u;
+                        *flags = (unsigned char)c;
+                    }
+                    if (pl->HasProperty(0x5bef2cd)) {
+                        bool b = GetBoolProp_s00676a20(pl, 0x5bef2cd, &pb);
+                        // retail rewrites the low flag byte, not the bit-field
+                        unsigned char* flags = (unsigned char*)FUN_00676660(k);
+                        unsigned c = *flags;
+                        if (b)
+                            c |= 2;
+                        else
+                            c &= ~2u;
+                        *flags = (unsigned char)c;
+                    }
+                    if (pl->HasProperty(0x5bef2f7)) {
+                        unsigned v = GetUIntProp_s00676a20(pl, 0x5bef2f7, &pc);
+                        FUN_00676660(k)->f8 = v;
+                    }
+                    if (pl->HasProperty(0x5bef305)) {
+                        unsigned v = GetUIntProp_s00676a20(pl, 0x5bef305, &pd);
+                        FUN_00676660(k)->threshold = v;
+                    }
+                }
+                if (pl)
+                    pl->Release();
+                it += 3;
+            } while (it != end);
+        }
+    }
+    return 1;
+}
+
+// The "achievements" test cheat; its Execute is still in match/slices/s00676660.
+struct cAchievementsTestCheat : EA::ArgScript::cCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments* args);
+};
+
+// @ 0x00676c80
+char SP::cAchievementsController::Init()
+{
+    void* mem = operator new[](0xbc, "AchievementsSerializer", 0, 0, 0, 0);
+    AchievementMaps_00675d70* d;
+    if (mem)
+        d = new (mem) AchievementMaps_00675d70;
+    else
+        d = 0;
+    AchievementMaps_00675d70* old = mpSer;
+    if (d != old) {
+        if (d)
+            d->AddRef();
+        mpSer = d;
+        if (old)
+            old->Release();
+    }
+    if (!ParsePropFiles()) {
+        AchievementMaps_00675d70* x = mpSer;
+        if (x) {
+            mpSer = 0;
+            x->Release();
+        }
+        return 0;
+    }
+    mig_006755c0::FUN_00675ed0((mig_006755c0::SaveSession*)this);
+    SP::CheatManager();
+    void* cm = operator new[](0x10, "AchievementsTestCheat", 0, 0, 0, 0);
+    if (cm)
+        new (cm) cAchievementsTestCheat;
+    EA::Messaging::Server* srv = EA::Messaging::GetServer();
+    srv->AddHandler((EA::Messaging::IHandler*)this, 0x212d3e7);
+    srv->AddHandler((EA::Messaging::IHandler*)this, 0x238de9c);
+    srv->AddHandler((EA::Messaging::IHandler*)this, 0x4bef1e3);
+    srv->AddHandler((EA::Messaging::IHandler*)this, 0x9421c619);
+    void* nm = operator new[](0x64, "UI/AchievementNotifier", 0, 0, 0, 0);
+    UI::AchievementNotifier* n;
+    if (nm)
+        n = new (nm) UI::AchievementNotifier;
+    else
+        n = 0;
+    UI::AchievementNotifier* oldn = mpNotifier;
+    if (n != oldn) {
+        if (n)
+            n->AddRef();
+        mpNotifier = n;
+        if (oldn)
+            oldn->Release();
+    }
+    mpNotifier->SetupLayout();
+    ((void (__cdecl*)(void*))mig_006753a0::FUN_0067cbe0)(mpNotifier);
+    SP::Pollen::cPollinatorJobHost* v = (SP::Pollen::cPollinatorJobHost*)EditorModelCache();
+    if (v) {
+        unsigned* it = mpSer->set.mBegin;
+        unsigned* end = mpSer->set.mEnd;
+        if (it != end) {
+            do {
+                {
+                    EA::Variant var;
+                    var.mUint32 = *it;
+                    var.mTypeId = 10;
+                    var.mFlags = 0;
+                    v->QueueEvent((void*)0x1edc82b0, &var);
+                }
+                ++it;
+            } while (it != end);
+        }
+    }
+    return 1;
+}
+
+// @ 0x00676e40
+void FUN_00676E40()
+{
+    void* mem = operator new[](0xa8, "Pollinator", 0, 0, 0, 0);
+    SP::cAchievementsController* p;
+    if (mem)
+        p = (SP::cAchievementsController*)new (mem) Achievements_006763e0;
+    else
+        p = 0;
+    gAchievementsController = p;
+    char c = ((SP::cAchievementsController*)gAchievementsController)->Init();
+    if (!c && gAchievementsController) {
+        ((SP::cAchievementsController*)gAchievementsController)->Destroy(1);
+    }
+}
+
 // ===== migrated from match/slices/s006775f0/s006775f0.cpp =====
 struct CPL { void SetFlag(bool b); };                                    // defined in Spui/_at_00820000.cpp
 struct Variant_s0082_8c30;
@@ -1824,6 +2164,14 @@ class cEntryMap { public: bool Set(unsigned int key, const Variant_s0082_8c30* v
 struct PropVal_5a74d0 : EA::Variant { PropVal_5a74d0(const cWString& text); };   // defined in SPEditors/SPEditorComplexityMeter.cpp
 unsigned int ColorRGBToU32(const float* c);
 void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char useChildren);
+char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);                        // 0x008068d0
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout* layout, int id) throw(...);                // 0x008061c0
+namespace SPUIHelpers { extern "C" char CreateImageFromResource2(const EA::ResourceMan::Key* key, void** out, char flag, int a, int b) throw(...); }  // 0x00806230
+namespace SP { class cSpaceInventory { public: void FUN_00599530(); void FUN_00599560(); }; }       // 0x00599530, 0x00599560
+struct cSpaceInventory_s00599040 { void ShowRolloverA(int a); };                                     // 0x00599be0
+struct ImageRef_s00677530 { virtual void AddRef(); virtual void Release(); };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, UIWindowInterface* w, char useChildren) throw(...);
 namespace SP {
 extern "C" bool GetPropertyAsText(const cPropertyList* list, unsigned int key, cString* out) throw(...);
@@ -1929,12 +2277,73 @@ struct cSpaceInventory : cSPUIPropertyLayout_s006775f0 {
     bool HandleMsgB(uint32_t a, uint32_t b, uint32_t c);
     void SetMaxCargoAmount(uint32_t n);
     void ShowInv(uint32_t a);
-    void SelectItem(EA::UTFWin::IWindow* pWindow, const Key* pKey);
+    __declspec(noinline) void SelectItem(EA::UTFWin::IWindow* pWindow, const Key* pKey);
+    void FUN_006773B0(EA::UTFWin::IWindow* pWindow);
+    void FUN_00677470(EA::UTFWin::IWindow* pWindow);
+    char FUN_006774C0(uint32_t arg, const EA::UTFWin::Message& msg);
 };
 
 extern "C" bool __stdcall ShowThing(uint32_t a, uint32_t b, uint32_t c);
 
 extern uint32_t g_152976c;
+// @ 0x00677470
+void cSpaceInventory::FUN_00677470(EA::UTFWin::IWindow* pWindow)
+{
+    if (mpWindow7c) {
+        ((cSpaceInventory_s00599040*)mpWindow7c.get())->ShowRolloverA(mItemID);
+        ((::cSPUIPropertyLayout*)mpWindow7c.get())->Update();
+        ((SP::cSpaceInventory*)mpWindow7c.get())->FUN_00599530();
+        PositionPopupWindow((::UIWindowInterface*)pWindow,
+                            (::UIWindowInterface*)((::cSPUIPropertyLayout*)mpWindow7c.get())->GetRootWindow(), 1);
+    }
+}
+
+// @ 0x006774c0
+char cSpaceInventory::FUN_006774C0(uint32_t arg, const EA::UTFWin::Message& msg)
+{
+    switch (msg.mType) {
+    case 0x1b:
+        if (msg.mDst) {
+            if (msg.mDst->GetId() == 0x54f63a3e) {
+                FUN_00677470(msg.mDst);
+                return 0;
+            }
+            FUN_006773B0(msg.mDst);
+        }
+        break;
+    case 0x1c:
+        if (mpWindow7c) {
+            ((SP::cSpaceInventory*)mpWindow7c.get())->FUN_00599560();
+            return 0;
+        }
+        break;
+    }
+    return 0;
+}
+
+// @ 0x00677530
+void cSpaceInventory::SelectItem(EA::UTFWin::IWindow* pWindow, const Key* pKey)
+{
+    ImageRef_s00677530* img = (ImageRef_s00677530*)GetImageFromLayout_008061c0(&mLayout, pKey->mInstance);
+    if (img)
+        img->AddRef();
+    if (!img) {
+        const Rect& area = pWindow->GetArea();
+        int height = SseRoundToInt(area.mBottom - area.mTop);
+        int width = SseRoundToInt(area.mRight - area.mLeft);
+        ImageRef_s00677530* old = img;
+        _ReadWriteBarrier();
+        if (old) {
+            img = 0;
+            old->Release();
+        }
+        SPUIHelpers::CreateImageFromResource2(pKey, (void**)&img, 0, width, height);
+    }
+    SetWindowDrawableImage((::UIWindowInterface*)pWindow, img, -1);
+    if (img)
+        img->Release();
+}
+
 // @ 0x006775f0
 cSpaceInventory::cSpaceInventory()
 {

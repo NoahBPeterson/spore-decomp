@@ -38,17 +38,6 @@ struct Variant {
 extern "C" void* memcpy(void*, const void*, unsigned int);
 
 // ---------------------------------------------------------------------------
-// 0x0069d1c0  two-vptr initialiser
-// ---------------------------------------------------------------------------
-struct C1 { char pad[4]; void init(); };
-
-void C1::init()
-{
-    *(VP*)((char*)this + 4) = g_vtbl_13eb938;
-    *(VP*)((char*)this) = g_vtbl_13effb8;
-}
-
-// ---------------------------------------------------------------------------
 // 0x0069d1d0 / 0x0069d280  flag-reset stubs (ret 8)
 // ---------------------------------------------------------------------------
 struct C2a { char pad[4]; unsigned char flag; bool f(int, int); };

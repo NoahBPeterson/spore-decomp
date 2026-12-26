@@ -266,6 +266,7 @@ struct RecC {
     int tail;            // +0x30
     RecC& operator=(const RecC& src);
 };
+// @ 0x0080b240
 RecC& RecC::operator=(const RecC& src)
 {
     w = src.w;
@@ -820,15 +821,86 @@ struct Sec {
         struct { short mFlags2Lo; short mFlags2Hi; };
     };
 
+    int  Get0x18();
     int  Get0x1c();
+    bool V0x2c();
+    bool V0x30();
+    unsigned Bit1();
+    unsigned Bit0();
+    unsigned Bit2();
+    void SetBit2(int);
+    unsigned Bit3();
+    bool Set0x20(int);
+    bool Zero0x28();
     bool Advance(int, char);
     bool SetSequence(void*);
     bool Set(int visitor, EA::Variant* context);
 };
 // ---- items of slice s00804640 / s008038d0 end
 
+// @ 0x00804620
+int Sec::Get0x18() {
+    if (mpFS != 0) {
+        if (((bool(__thiscall*)(void*))(*(void***)mpFS)[9])(mpFS)) return 1;
+    }
+    return 0;
+}
+
 // @ 0x00804640
 int Sec::Get0x1c() { return SseTruncToInt(mDuration); }
+
+// Slots 13 and 14 of the sequencer section's vtable.
+struct SecSlots_s008046c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual bool IsPaused();    // +0x34
+    virtual bool IsPlaying();   // +0x38
+};
+
+// @ 0x008046c0
+bool Sec::V0x2c() {
+    SecSlots_s008046c0* pSlots = (SecSlots_s008046c0*)this;
+    if (pSlots->IsPlaying()) {
+        if (!pSlots->IsPaused())
+            mStateFlags |= 2;
+    }
+    return pSlots->IsPaused();
+}
+
+// @ 0x008046f0
+bool Sec::V0x30() {
+    SecSlots_s008046c0* pSlots = (SecSlots_s008046c0*)this;
+    if (pSlots->IsPaused())
+        mStateFlags &= ~2;
+    return pSlots->IsPlaying();
+}
+
+// @ 0x00804710
+unsigned Sec::Bit1() { return ((unsigned)mStateFlags >> 1) & 1; }
+
+// @ 0x00804720
+unsigned Sec::Bit0() { return (unsigned)mStateFlags & 1; }
+
+// @ 0x00804660
+bool Sec::Set0x20(int n) {
+    if (n <= 0) n = 1;
+    float f = (float)n;
+    float t = mOOFrameCount * f;
+    mDuration = f;
+    mFrameDuration = t;
+    mOOFrameDuration = 1.0f / t;
+    return true;
+}
+
+// @ 0x008046a0
+bool Sec::Zero0x28() {
+    mStateFlags = 0;
+    mTime = 0.0f;
+    mFrameTime = 0.0f;
+    return true;
+}
 
 // ---- items of slice s008038d0 begin
 extern "C" char g_1417804[];   // 0x01417804 SeqStub vftable
@@ -907,6 +979,18 @@ void port_00804730::AnimationControl::SetFrame(int nFrame, int nDirection, bool 
         }
     }
 }
+
+// @ 0x00804830
+unsigned Sec::Bit2() { return ((unsigned)(int)(signed char)mStateFlags & 4) >> 2; }
+
+// @ 0x00804840
+void Sec::SetBit2(int b) {
+    if (b != 1) { mStateFlags &= ~4; return; }
+    mStateFlags |= 4;
+}
+
+// @ 0x00804860
+unsigned Sec::Bit3() { return ((unsigned)mStateFlags >> 3) & 1; }
 
 // @ 0x008048c0
 void SeqStub::DtorBody() {
@@ -1323,6 +1407,13 @@ bool FUN_0080aa90(void* p)
     o->Fn88(0);
     o->Fn88(1);
     return true;
+}
+
+// @ 0x0080ae70
+__declspec(noinline) void RecVec::DestroyRange2(VecRec* first, VecRec* last)
+{
+    for (; first < last; ++first)
+        first->Destroy(0);
 }
 
 // @ 0x0080b000
@@ -1929,7 +2020,9 @@ void __thiscall cSPUIInfoLineTray::Method(void* p, float fA, float fB, void* ctx
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct LineItem_0080c840 {
     unsigned int mnWindowId;
-    int mData[9];
+    int mData04[4];                  // +0x04; [2] is the flag word
+    float mfData14, mfData18;
+    int mData1c[3];
     LineItem_0080c840(const LineItem_0080c840& other);   // 0x0080a9d0
 };
 struct LineDescription_0080c840 {
@@ -1962,13 +2055,66 @@ struct WindowRef_0080c840 {
     }
 };
 struct LineWindow_0080c840 {
-    unsigned int mData[10];          // +0x04
+    unsigned int mnWindowId;         // +0x04
+    int mData08[4];
+    float mfData18, mfData1c;
+    int mData20[3];
     WindowRef_0080c840 mWindow;             // +0x2c
     unsigned int mnField30;
     LineWindow_0080c840(const LineItem_0080c840& item, EA::UTFWin::IWindow* window);   // 0x0080af20
     LineWindow_0080c840(const LineWindow_0080c840& other);   // 0x0080af90
     inline virtual ~LineWindow_0080c840() { mWindow = 0; }
 };
+// @ 0x0080a9d0
+__declspec(noinline) LineItem_0080c840::LineItem_0080c840(const LineItem_0080c840& other)
+{
+    mnWindowId = other.mnWindowId;
+    mData04[0] = other.mData04[0];
+    mData04[1] = other.mData04[1];
+    mData04[2] = other.mData04[2];
+    mData04[3] = other.mData04[3];
+    mfData14 = other.mfData14;
+    mfData18 = other.mfData18;
+    mData1c[0] = other.mData1c[0];
+    mData1c[1] = other.mData1c[1];
+    mData1c[2] = other.mData1c[2];
+}
+// @ 0x0080af20
+__declspec(noinline) LineWindow_0080c840::LineWindow_0080c840(const LineItem_0080c840& item, EA::UTFWin::IWindow* window)
+{
+    mnWindowId = item.mnWindowId;
+    mData08[0] = item.mData04[0];
+    mData08[1] = item.mData04[1];
+    mData08[2] = item.mData04[2];
+    mData08[3] = item.mData04[3];
+    mfData18 = item.mfData14;
+    mfData1c = item.mfData18;
+    mData20[0] = item.mData1c[0];
+    mData20[1] = item.mData1c[1];
+    mData20[2] = item.mData1c[2];
+    mWindow.mpObject = (WindowObject_0080c840*)window;
+    if (mWindow.mpObject)
+        mWindow.mpObject->AddRef();
+    mnField30 = item.mData04[2];
+}
+// @ 0x0080af90
+__declspec(noinline) LineWindow_0080c840::LineWindow_0080c840(const LineWindow_0080c840& other)
+{
+    mnWindowId = other.mnWindowId;
+    mData08[0] = other.mData08[0];
+    mData08[1] = other.mData08[1];
+    mData08[2] = other.mData08[2];
+    mData08[3] = other.mData08[3];
+    mfData18 = other.mfData18;
+    mfData1c = other.mfData1c;
+    mData20[0] = other.mData20[0];
+    mData20[1] = other.mData20[1];
+    mData20[2] = other.mData20[2];
+    mWindow.mpObject = other.mWindow.mpObject;
+    if (mWindow.mpObject)
+        mWindow.mpObject->AddRef();
+    mnField30 = other.mnField30;
+}
 struct LinePlace_0080c840 {};
 inline void* operator new(size_t, LinePlace_0080c840* where) throw() { return where; }
 struct LineWindowVector_0080c840 {

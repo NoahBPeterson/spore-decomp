@@ -791,60 +791,80 @@ static __declspec(noinline) bool FUN_00d9a110(void* ea, void* param)
 }
 
 // @ 0x00d9a190
-int FUN_00d9a190(void* ecxObj, float* eaxPt)
+static __declspec(noinline) int FUN_00d9a190(float* eaxPt, void* ecxObj)
 {
-    float* pf = *(float**)ecxObj;
-    int    n = (*(int*)((char*)ecxObj + 4) - (int)pf) / 12;
-    float  dx = pf[0] - eaxPt[0];
-    float  dy = pf[1] - eaxPt[1];
-    float  dz = pf[2] - eaxPt[2];
-    float  best = dx * dx + dy * dy + dz * dz;
-    best = (float)sqrt(best);
-    int    bi = 0;
-    int    i;
-    if (n <= 1) return bi;
-    for (i = 1; i < n; ++i) {
-        float* q = pf + i * 3;
-        float ax = q[0] - eaxPt[0];
-        float ay = q[1] - eaxPt[1];
-        float az = q[2] - eaxPt[2];
-        float d = ax * ax + ay * ay + az * az;
-        d = (float)sqrt(d);
-        if (d < best) {
+    const cSPVector3& target = *(const cSPVector3*)eaxPt;
+    const eastl::vector<cSPVector3>& points = *(const eastl::vector<cSPVector3>*)ecxObj;
+    cSPVector3 delta;
+    const float x = target.x;
+    delta.x = points[0].x - x;
+    const float y = target.y;
+    delta.y = points[0].y - y;
+    const float z = target.z;
+    delta.z = points[0].z - z;
+    float best = (float)sqrt((double)(delta.z*delta.z + delta.y*delta.y + delta.x*delta.x));
+    int bi = 0;
+    for (int i = 1; i < (int)points.size(); ++i) {
+        const cSPVector3& candidate = points[i];
+        cSPVector3 d;
+        d.x = candidate.x - x;
+        d.y = candidate.y - y;
+        d.z = candidate.z - z;
+        float distance = (float)sqrt((double)(d.z*d.z + d.y*d.y + d.x*d.x));
+        if (distance < best) {
             bi = i;
-            best = d;
+            best = distance;
         }
     }
     return bi;
 }
 
+struct ActionSlotRecord {
+    char data[0x4b8];
+    int type;
+    char state[12];
+    bool enabled;
+    char tail[0x17];
+};
+struct ActionSlotNoun {
+    char data[0x70];
+    eastl::vector<ActionSlotRecord> slots;
+    eastl::vector<ActionSlotRecord>& GetSlots() { return slots; }
+};
+struct ActionSlotState {
+    char data[0x1c];
+    eastl::vector<cSPVector3> positions;
+    int field30;
+};
+struct ActionSlotTable {
+    int nounId;
+    char data[0x24];
+    eastl::vector<ActionSlotState> states;
+};
+
 // @ 0x00d9a290
 void FUN_00d9a290(int a1, void* a2, void* a3, int* a4)
 {
-    int noun;
-    int off;
-    char* rec;
-    int v;
-    if (a2 == 0) return;
-    if (a1 == 0) return;
+    ActionSlotTable* table = (ActionSlotTable*)a2;
+    if (!table || !a1)
+        return;
     *a4 = a1;
-    noun = (int)((s00f3de30::cX*)*(void**)((char*)gpGlobalUI + 0x74))->FUN_00f3e8a0(*(int*)a2);
-    off = a1 * 0x4e0;
-    rec = (char*)(*(int*)(noun + 0x70) + off);
-    v = *(int*)(rec + 0x4b8);
-    if (!((v == 6) || (v == 4) || (rec[0x4c8] != 0))) return;
-    if (!FUN_00d9a110((void*)(*(int*)((char*)a2 + 0x28) + a1 * 0x34 - 0x18),
-                      (void*)(*(int*)((char*)a2 + 0x28) + a1 * 0x34 + 0x1c))) return;
-    a4[1] = FUN_00d9a190((char*)a2 + 0x28 + a1 * 0x34 + 0x1c, (float*)a3);
-    {
-        int noun2 = (int)((s00f3de30::cX*)*(void**)((char*)gpGlobalUI + 0x74))->FUN_00f3e8a0(*(int*)a2);
-        if (*(int*)(*(int*)(noun2 + 0x70) + off - 0x28) == 6 &&
-            *(int*)(rec + 0x4b8) == 4) {
-            a4[3] = *(int*)a3;
-            a4[4] = *(int*)((char*)a3 + 4);
-            a4[5] = *(int*)((char*)a3 + 8);
-        }
-    }
+    s00f3de30::cX* manager = *(s00f3de30::cX**)((char*)gpGlobalUI + 0x74);
+    ActionSlotNoun* noun = (ActionSlotNoun*)manager->FUN_00f3e8a0(table->nounId);
+    eastl::vector<ActionSlotRecord>& slots = noun->GetSlots();
+    ActionSlotRecord& rec = slots[a1];
+    if (rec.type != 6 && rec.type != 4 && !rec.enabled)
+        return;
+    eastl::vector<cSPVector3>* points = &table->states[a1].positions;
+    if (!FUN_00d9a110(&table->states[a1 - 1].positions, points))
+        return;
+    cSPVector3* position = (cSPVector3*)a3;
+    a4[1] = FUN_00d9a190(&position->x, points);
+    manager = *(s00f3de30::cX**)((char*)gpGlobalUI + 0x74);
+    ActionSlotNoun* current = (ActionSlotNoun*)manager->FUN_00f3e8a0(table->nounId);
+    eastl::vector<ActionSlotRecord>& updated = current->GetSlots();
+    if (updated[a1 - 1].type == 6 && rec.type == 4)
+        *(cSPVector3*)(a4 + 3) = *position;
 }
 
 typedef rw::math::fpu::Vector3Template<float, 0> RwVec3;

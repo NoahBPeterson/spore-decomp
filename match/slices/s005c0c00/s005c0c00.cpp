@@ -488,7 +488,7 @@ class cPaletteItemMessage : public cMessageBase, public EA::RefCountVTemplate<in
 // @ 0x005C1280
 cPaletteItemMessage* ConstructPaletteItemMessage(cPaletteItemMessage* p) { return new (p) cPaletteItemMessage(); }
 
-// @ 0x005C12C0 / 0x005C12F0: ~cPaletteItemMessage (plain and scalar deleting)
+// @ 0x005C12C0: ~cPaletteItemMessage
 class cPaletteItemMessageD : public cPaletteItemMessage {
  public:
   ~cPaletteItemMessageD() {}

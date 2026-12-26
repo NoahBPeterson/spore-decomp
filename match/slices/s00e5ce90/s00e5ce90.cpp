@@ -107,29 +107,7 @@ bool FUN_00e5d340() {
   return r * r >= d;
 }
 
-// Squared distance from a point to the current box against a sphere's radius.
-static __forceinline int SphereTouchesBox(const float* p, float r)
-{
-    float d = 0.0f;
-    float v = p[0], b = g_16b3c88;
-    if (v < b || (b = g_16b3c94, b < v)) d = (v - b) * (v - b);
-    v = p[1]; b = g_16b3c8c;
-    if (v < b || (b = g_16b3c98, b < v)) d = (v - b) * (v - b) + d;
-    v = p[2]; b = g_16b3c90;
-    if (v < b || (b = g_16b3c9c, b < v)) d = (v - b) * (v - b) + d;
-    return r * r >= d;
-}
-extern "C" CMgr19 g_16b3cb8;   // 0x016b3cb8
-
-// @ 0x00e5d410
-char FUN_00e5d410(int id, float* p, float r) {
-  if (id == *(int*)(g_16b3c04 + 0x40fc))
-    return SphereTouchesBox(p, r);
-  unsigned char flags = g_16b3cb8.FUN_006ffbd0(p, r);
-  return !(flags & 0x40);
-}
-
-// @ 0x00e5d580
+// Also at 0x00e5d580 (src/game/SPGonzago/SPCellGame.cpp); kept here for the pickup search below.
 bool FUN_00e5d580(PickupCandidatePrefix* p) {
   if (p->mPickupState_fc == 0)
     return false;
@@ -160,74 +138,6 @@ void FUN_00e5daf0() {
   } else if (FUN_00e4fca0() == 2) {
     FUN_00e50450(SPIDFromName("Callout_CLG_Ending"));
   }
-}
-
-// @ 0x00e5da10
-void FUN_00e5da10() {
-  int id = FUN_00e5c9d0();
-  int key = 0;
-  if (id == (int)0xa8ec6f99) key = 0x13df9c1c;
-  else if (id == (int)0xcfb01b93) key = 0xf967827c;
-  else if (id == (int)0x5ece4770) key = 0x7115ede5;
-  int a[9];
-  for (int i = 0; i < 9; ++i) a[i] = 0;
-  FUN_00e394f0(key, *(int*)(g_16b3c04 + 0x5190) + 0x10, &a[6], &a[3], &a[0]);
-}
-
-struct LookupResource19 {
-  virtual int AddRef();
-  virtual int Release(); // +0x04
-};
-struct LookupManager19 {
-  virtual void p0(); virtual void p1(); virtual void p2();
-  virtual bool GetResource(int* key, LookupResource19** result, int, int, int, int); // +0x0c
-};
-
-// @ 0x00e5d500
-void FUN_00e5d500(int* out) {
-  LookupResource19* local = 0;
-  LookupManager19* mgr = (LookupManager19*)FUN_0067dcd0();
-  if (local) {
-    LookupResource19* old = local;
-    local = 0;
-    old->Release();
-  }
-  bool c = mgr->GetResource(out, &local, 0, 0, 0, 0);
-  if (c == 0) {
-    out[0] = g_15a83a4;
-    out[1] = g_15a83a8;
-    out[2] = g_15a83ac;
-  }
-  if (local) local->Release();
-}
-
-// @ 0x00e5d2b0  random size within [lo,hi] * level size
-// retail returns the float in st0 (x87 TU), so model the return as double
-double FUN_00e5d2b0(int handle, int level) {
-  void* h;                                      // intrusive handle local [esp]
-  FUN_00743b50(&h);
-  char* e = (char*)FUN_00e4cc40((void*)handle, &h);
-  double lo = *(float*)(e + 0x304);
-  double hi = *(float*)(e + 0x308);
-  double t = ((double (__thiscall*)(void*))0x009360d0)((void*)0x01601760);
-  t = t * (hi - lo) + lo;
-  if (hi <= t)
-    t = hi;
-  else if (t < lo)
-    t = lo;
-  double size   = *(float*)(0x01483bd0 + level * 4);
-  double kScale = *(float*)0x013f6bf8;            // 0.033333335f
-  // the clamp keeps the 80-bit value live; multiplying inside each arm avoids
-  // a double-precision spill of the intermediate
-  float result;
-  if (hi <= t)
-    result = (float)(hi * size * kScale);
-  else if (t < lo)
-    result = (float)(lo * size * kScale);
-  else
-    result = (float)(t * size * kScale);
-  FUN_00e82130(&h);
-  return (double)result;
 }
 
 // @ 0x00e5d5b0  pickup search -- partial
