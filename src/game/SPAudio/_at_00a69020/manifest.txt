@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPAudio/_at_00a69020.cpp  @FUN_00a69020@8  00a69020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
