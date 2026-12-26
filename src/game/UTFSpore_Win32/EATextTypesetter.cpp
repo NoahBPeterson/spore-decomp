@@ -2277,7 +2277,6 @@ void Typesetter_0089c5d0::BeginLine(bool bAdvance)
     mLine.Clear();
 }
 
-// @ 0x0089cdf0
 namespace ns0089cdf0 {
 struct C_009e0480_lift { void FUN_009e0480(unsigned int, unsigned int); };
 }
@@ -2285,6 +2284,7 @@ struct Rule;
 struct RuleVector { Rule* erase(Rule* first, Rule* last); };
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
+// @ 0x0089cdf0
 __declspec(noinline) void EA::Text::Typesetter::Reset(bool a4)
 {
     char* const self = (char*)this;
@@ -2309,31 +2309,13 @@ __declspec(noinline) void EA::Text::Typesetter::Reset(bool a4)
         int t1020 = (int)(*(int*)((char*)(t1004) + 980));
         int t1021 = (int)(*(int*)((char*)(t1004) + 976));
         ((RuleVector*)(t1004 + 976))->erase((Rule*)t1021, (Rule*)t1020);
-        *(int*)((char*)(t1004) + 996) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1020) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1000) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1024) = (int)(t1001);
-        _ReadWriteBarrier();
-        *(int*)((char*)(t1004) + 1032) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1040) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1036) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1004) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1028) = (int)(t1001);
-        *(int*)((char*)(t1004) + 1224) = (int)(t1001);
+        mScheduleEnd.mnCharBase = mScheduleEnd.mnCharOffset = mScheduleEnd.mnScheduleIndex = 0;
+        mLineBegin = mScheduleEnd;
+        mAnalysisEnd = mScheduleEnd;
+        mnLastLineEndIndex = 0;
     }
-    int t1030 = (int)(*(int*)((char*)(t1004) + 996));
-    int t1031 = (int)(*(int*)((char*)(t1004) + 1000));
-    int t1032 = (int)(*(int*)((char*)(t1004) + 1004));
-    _ReadWriteBarrier();
-    *(int*)((char*)(t1004) + 1008) = (int)(t1030);
-    _ReadWriteBarrier();
-    *(int*)((char*)(t1004) + 1020) = (int)(t1030);
-    _ReadWriteBarrier();
-    *(int*)((char*)(t1004) + 1012) = (int)(t1031);
-    _ReadWriteBarrier();
-    *(int*)((char*)(t1004) + 1024) = (int)(t1031);
-    *(int*)((char*)(t1004) + 1016) = (int)(t1032);
-    *(int*)((char*)(t1004) + 1028) = (int)(t1032);
+    mLineEnd = mLineBegin;
+    mAnalysisEnd = mLineBegin;
     ((FixedVec11Obj*)(t1004 + 900))->resize(1);
     *(int*)((char*)(t1004) + 956) = (int)(t1004 + 252);
     *(unsigned char*)((char*)(t1004) + 1316) = (unsigned char)((unsigned char)(t1001));
