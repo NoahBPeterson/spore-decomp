@@ -1,1 +1,1 @@
-00e3abf0  960  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) cSPUITimeline::UpdateTransition: 960-byte transition evaluator (track clamping, fade windows, animator triggers); stubbed.
+00e3abf0  960  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) cSPUITimeline::UpdateTransition: 960-byte transition evaluator (track clamping, fade windows, animator triggers); stubbed.  Closer version, lifted by a tool (95% of its instructions): match/slices/s00e3abf0/s00e3abf0.cpp

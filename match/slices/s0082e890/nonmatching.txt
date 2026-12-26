@@ -1,0 +1,1 @@
+0082e890  22  other: lifted by a tool, never hand-edited: complete, shares 95% of its instructions with the original (764 bytes, original 742); flags /O2 /MD /Gy /TP /fp:fast /arch:SSE2

@@ -2,7 +2,7 @@
 007457a0  -   deque insert/grow: DoInsertValue dispatch + reallocation path approximated
 00747340 373 load-queue slot refresh approximated
 00747640  88 deque entry lookup approximated (helper arg list guessed)
-00748530 327 FilterModelSphere approximated (transform/pick protocol guessed)
+00748530 327 FilterModelSphere approximated (transform/pick protocol guessed)  Closer version, lifted by a tool (91% of its instructions): match/slices/s00748530/s00748530.cpp
 0074b390  -  partial: eastl::partial_sort<cOccluder*> (254B template) stubbed.
 007503a0  -  partial: SP::cModelWorld::~cModelWorld (415B) stubbed.
 00751560  1475  heavily inlined /O2 job/refcount/EH code; skeleton only; Earlier, fuller draft: match/slices/s00751560/s00751560.cpp (left behind by the migration); start from it.

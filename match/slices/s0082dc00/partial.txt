@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-0082dc00  1477  not reconstructed: cSPUISerializeHelper::ProcessTokens (EASTL map/vector walks + wcstoul serializer)
-0082e890   742  not reconstructed: EmbeddedState transform flush (strip-mined 20-byte vertex copies, opaque rw calls)
+0082dc00  1477  not reconstructed: cSPUISerializeHelper::ProcessTokens (EASTL map/vector walks + wcstoul serializer)  Closer version, lifted by a tool (97% of its instructions): match/slices/s0082dc00_lift/s0082dc00_lift.cpp
+0082e890   742  not reconstructed: EmbeddedState transform flush (strip-mined 20-byte vertex copies, opaque rw calls)  Closer version, lifted by a tool (95% of its instructions): match/slices/s0082e890/s0082e890.cpp

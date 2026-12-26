@@ -1,1 +1,1 @@
-0063fda0  -  FUN_0063fda0: PARTIAL skeleton (1868 B; ~40-case message-id dispatcher over the photo sub-mode, not reconstructed)
+0063fda0  -  FUN_0063fda0: PARTIAL skeleton (1868 B; ~40-case message-id dispatcher over the photo sub-mode, not reconstructed)  Closer version, lifted by a tool (66% of its instructions): match/slices/s0063fda0/s0063fda0.cpp

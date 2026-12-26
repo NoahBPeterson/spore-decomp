@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
 00ba33e0   353  read relationships: only the header ReadInt32 is present; per-record deserialisation omitted flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00baed60  -  stub: placeholder body (ours 138 bytes, retail 834 bytes); needs real source. Was noted as complete: editor event dispatcher; 0x4b719d4 branch abbreviated, other event ids dispatch normally; equiv UNSUPPORTED (gate timeout on game-global path)
+00baed60  -  stub: placeholder body (ours 138 bytes, retail 834 bytes); needs real source. Was noted as complete: editor event dispatcher; 0x4b719d4 branch abbreviated, other event ids dispatch normally; equiv UNSUPPORTED (gate timeout on game-global path)  Closer version, lifted by a tool (97% of its instructions): match/slices/s00baed60/s00baed60.cpp
 00ba8010  -  stub: placeholder body (ours 57 bytes, retail 334 bytes); needs real source: an earlier, fuller draft is in match/slices/s00ba7720/s00ba7720.cpp (left behind by the migration); start from it. Was noted as complete: complete source; GetPropertyTriple, NOT byte-exact (328 vs 334 bytes; body not reconstructed); equiv UNSUPPORTED (fake-arity) flags: /O2 /MD /Gy /EHsc /TP

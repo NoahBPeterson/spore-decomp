@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00c5f770  1269  FUN_00c5f770: stub only (currently `return GetUniverseContext() != 0`); 12 vs 1273 B - large LOUNGE_VIGNETTE_Decide-style body (spilling frame, eastl basic_string/vector template bodies, atexit-guarded statics and the operator_delete_array release chains) not reconstructed.
+00c5f770  1269  FUN_00c5f770: stub only (currently `return GetUniverseContext() != 0`); 12 vs 1273 B - large LOUNGE_VIGNETTE_Decide-style body (spilling frame, eastl basic_string/vector template bodies, atexit-guarded statics and the operator_delete_array release chains) not reconstructed.  Closer version, lifted by a tool (87% of its instructions): match/slices/s00c5f770/s00c5f770.cpp

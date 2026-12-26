@@ -1,0 +1,1 @@
+00d2ee70  44  other: lifted by a tool, never hand-edited: complete, shares 90% of its instructions with the original (1026 bytes, original 1070); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

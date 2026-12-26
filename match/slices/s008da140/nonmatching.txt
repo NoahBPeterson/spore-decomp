@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
 008da3d0 849 complete: DatabasePackedFile::OpenRecord (lock, index lookup/info copy, access/CD validation, read/decompress/write paths, open-record multimap insert); reconstructed from disassembly, register allocation differs; difftest WEAK (293 valid, 33.4% coverage)
-008da920 534 complete: DatabasePackedFile record-write helper (hole alloc, WriteFileSpan, open-map erase, index delete/add); reconstructed from disassembly, register allocation differs; difftest WEAK (300 valid, 9.8% coverage)
+008da920 534 complete: DatabasePackedFile record-write helper (hole alloc, WriteFileSpan, open-map erase, index delete/add); reconstructed from disassembly, register allocation differs; difftest WEAK (300 valid, 9.8% coverage)  Closer version, lifted by a tool (99% of its instructions): match/slices/s008da920/s008da920.cpp

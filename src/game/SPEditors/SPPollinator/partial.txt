@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
 0060eaf0  -  deque<T,64>::PushSlow (194 B): outline port.
-0060f910  -  SP::cPollinator::Init (1873 B): outline only; the configuration/property setup is not reconstructed. Earlier, fuller draft: match/slices/s0060f910/s0060f910.cpp (left behind by the migration); start from it.
+0060f910  -  SP::cPollinator::Init (1873 B): outline only; the configuration/property setup is not reconstructed. Earlier, fuller draft: match/slices/s0060f910/s0060f910.cpp (left behind by the migration); start from it.  Closer version, lifted by a tool (98% of its instructions): match/slices/s0060f910_lift/s0060f910_lift.cpp
 00610070  -  feed helper (201 B): skeleton. Earlier, fuller draft: match/slices/s0060f910/s0060f910.cpp (left behind by the migration); start from it. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'ret'] vs ]

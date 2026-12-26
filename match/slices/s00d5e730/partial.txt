@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00d5ef80  1349  SP::cCityVisualizer::VignetteCheat - no source: large float/x87 vignette-selection algorithm not reproduced. flags /O2 /MD /Gy /TP /arch:SSE
+00d5ef80  1349  SP::cCityVisualizer::VignetteCheat - no source: large float/x87 vignette-selection algorithm not reproduced. flags /O2 /MD /Gy /TP /arch:SSE  Closer version, lifted by a tool (80% of its instructions): match/slices/s00d5ef80/s00d5ef80.cpp

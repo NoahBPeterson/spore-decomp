@@ -1,0 +1,1 @@
+00705f40  9  other: lifted by a tool, never hand-edited: complete, shares 93% of its instructions with the original (547 bytes, original 556); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

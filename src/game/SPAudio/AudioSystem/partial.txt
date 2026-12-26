@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-00a30460  -   EA::Audio::System::SetProperty approximated; complete body but references an undefined SysMap::insert stub; difftest UNSUPPORTED (unresolved ?insert@SysMap@@QAEXIM@Z)
-00a30940  -   EA::Audio::System::PreloadConfigurations: incomplete stub (23 B vs >1 KB original, no fixed_map enumeration); difftest UNSUPPORTED (our symbol >5x smaller than original, rejected by lookup)
+00a30460  -   EA::Audio::System::SetProperty approximated; complete body but references an undefined SysMap::insert stub; difftest UNSUPPORTED (unresolved ?insert@SysMap@@QAEXIM@Z)  Closer version, lifted by a tool (89% of its instructions): match/slices/s00a30460_lift/s00a30460_lift.cpp
+00a30940  -   EA::Audio::System::PreloadConfigurations: incomplete stub (23 B vs >1 KB original, no fixed_map enumeration); difftest UNSUPPORTED (our symbol >5x smaller than original, rejected by lookup)  Closer version, lifted by a tool (98% of its instructions): match/slices/s00a30940/s00a30940.cpp

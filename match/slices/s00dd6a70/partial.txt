@@ -1,5 +1,5 @@
 # va  size  reason
 00dd6da0  69  FUN_00dd6da0 - base-subobject method (entered with ecx = log+4): while the +0x3c tree size != 0 remove_event(log, ((EventNodeBase*)log->mEvents.mAnchor.mpNodeRight)->mKey), then Shutdown the global layout DAT_016a095c and tail-jump to FUN_00dd5950; no source, not attempted (requires modelling the +4 base sub-object). flags /O2 /MD /Gy /TP /arch:SSE /GS-
-00dd71e0  1081  $E209 - scalar deleting destructor / vtable adjustor for cSPUIEventLog (largest function in the slice); no source, not attempted. flags /O2 /MD /Gy /TP /arch:SSE /GS-
+00dd71e0  1081  $E209 - scalar deleting destructor / vtable adjustor for cSPUIEventLog (largest function in the slice); no source, not attempted. flags /O2 /MD /Gy /TP /arch:SSE /GS-  Closer version, lifted by a tool (87% of its instructions): match/slices/s00dd71e0/s00dd71e0.cpp
 00dd7620  323  SP::cSPUIEventLog::RemoveAllEventsOfSameType - walk the +0x28 EventTree and remove_event every node whose cFeedbackEvent shares the probe event's type; no source, not attempted. flags /O2 /MD /Gy /TP /arch:SSE /GS-
 00dd78b0  187  FUN_00dd78b0 - event-layout initialisation using FNVHash (0x932e80) and the +0x6c property list; no source, not attempted. flags /O2 /MD /Gy /TP /arch:SSE /GS-

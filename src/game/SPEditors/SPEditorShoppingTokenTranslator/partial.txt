@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-005ccc90  1180  cSPEditorShoppingTokenTranslator::TranslateToken: body not reconstructed (stub)
+005ccc90  1180  cSPEditorShoppingTokenTranslator::TranslateToken: body not reconstructed (stub)  Closer version, lifted by a tool (76% of its instructions): match/slices/s005ccc90_lift/s005ccc90_lift.cpp

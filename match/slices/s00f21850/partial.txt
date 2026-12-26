@@ -1,5 +1,5 @@
 # va  diff-bytes  reason  (incomplete / approximate: not counted as decompiled)
                FUN_00f20c60 branches are approximated.
                approximated (variadic signature unknown).
-00f22070  304  SP::UpdateHeldObject: held-transform extraction and candidate-world query approximated; the
+00f22070  304  SP::UpdateHeldObject: held-transform extraction and candidate-world query approximated; the  Closer version, lifted by a tool (67% of its instructions): match/slices/s00f22070/s00f22070.cpp
                candidate iteration loop over the eastl vector is not fully recovered.

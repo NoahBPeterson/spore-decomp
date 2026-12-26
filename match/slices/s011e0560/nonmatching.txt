@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-011e0906    12 iat_floor: complete; linker-generated jump-to-IAT thunk for msvcr90!floor, wrapper calls floor and the codegen is a load/call/store/return sequence instead of one indirect jmp; equivalence PASS 400/400 valid inputs, 100.0% coverage (flags /O2 /MD /Gy /EHsc /TP)
+011e0906    12 iat_floor: complete; linker-generated jump-to-IAT thunk for msvcr90!floor, wrapper calls floor and the codegen is a load/call/store/return sequence instead of one indirect jmp; equivalence PASS 400/400 valid inputs, 100.0% coverage (flags /O2 /MD /Gy /EHsc /TP)  Closer version, lifted by a tool (50% of its instructions): match/slices/s011e0906/s011e0906.cpp

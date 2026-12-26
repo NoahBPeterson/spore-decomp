@@ -1,2 +1,2 @@
 # va        diff-bytes  reason
-00f25f80  n/a      incomplete: jumptable serialization function not reconstructed
+00f25f80  n/a      incomplete: jumptable serialization function not reconstructed  Closer version, lifted by a tool (96% of its instructions): match/slices/s00f25f80/s00f25f80.cpp

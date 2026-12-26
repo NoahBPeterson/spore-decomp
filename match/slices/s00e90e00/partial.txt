@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00e916a0  610  under-built; model fade update reduced to the flag/store prologue, 278 vs 744 bytes; equiv FAIL execution
+00e916a0  610  under-built; model fade update reduced to the flag/store prologue, 278 vs 744 bytes; equiv FAIL execution  Closer version, lifted by a tool (89% of its instructions): match/slices/s00e916a0/s00e916a0.cpp

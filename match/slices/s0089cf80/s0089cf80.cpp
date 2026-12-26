@@ -1,0 +1,347 @@
+// 0x0089cf80: C++ lifted from retail's machine code by c2scope's lift2il + il2c_lift; complete, not byte-exact.
+// Machine-shaped: temporaries, casts and FUN_/g_ names by address. A starting point for hand-written source.
+#include <string.h>
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13(int, int);
+};
+
+extern "C" unsigned char g_013fe614[];
+struct C_00886de0 { void FUN_00886de0(unsigned int, unsigned int, unsigned int); };
+struct C_008931d0 { void FUN_008931d0(unsigned int, unsigned int, unsigned int); };
+struct C_00897790 { void FUN_00897790(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00899ae0 { void FUN_00899ae0(unsigned int, unsigned int, unsigned int); };
+struct C_0089bdb0 { void FUN_0089bdb0(unsigned int); };
+
+// @ 0x0089cf80
+extern "C" void __fastcall FUN_0089cf80(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1007;
+    int v_l72[2];
+    int t1008;
+    int v_l64[3];
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int v_l32[8];
+    int t1016;
+    int t1019;
+    int v_l52[5];
+    int t1020;
+    float t1024;
+    int t1026;
+    float t1027;
+    int t1029;
+    int t1030;
+    float t1032;
+    float t1034;
+    float t1035;
+    float t1036;
+    float t1038;
+    float t1039;
+    int t1040;
+    float t1041;
+    int t1042;
+    float t1043;
+    int t1044;
+    int t1045;
+    int t1046;
+    float t1047;
+    float t1048;
+    float t1049;
+    int v_l76;
+    float t1050;
+    int t1052;
+    int t14;
+    int t1053;
+    int t1054;
+    int t1055;
+    unsigned char t15;
+    int t1056;
+    int t1057;
+    int t1058;
+    int t1060;
+    int t1062;
+    int t1063;
+    int t1064;
+    unsigned short t1065;
+    int t1066;
+    int t1067;
+    int t1068;
+    int t1069;
+    int t1070;
+    int t1074;
+    int t1078;
+    int t1079;
+    int t1080;
+    int t1081;
+    int t1082;
+    int t1083;
+    int t1084;
+    int t1085;
+    int t1086;
+    int t1087;
+    int t1088;
+    int t27;
+    int t1092;
+    int t1093;
+    int t1094;
+    int t1098;
+    int t1099;
+    int t1100;
+    int t1101;
+    int t1102;
+    int t1103;
+    int t1104;
+    int t1105;
+    int t1106;
+    int t1107;
+    int t1108;
+    int t1109;
+    int t1110;
+    int t1111;
+    int t36;
+    int t1115;
+    int t1116;
+    int t1117;
+    int t1118;
+    int t1119;
+    int t1120;
+    int t1121;
+    int t1122;
+    int t1123;
+    int t1124;
+    int t1125;
+    int t1126;
+    int t1130;
+    int t1131;
+    int t1132;
+    int t1133;
+    int t1134;
+    int t1135;
+    int t1136;
+    int t1137;
+    int t1138;
+    int t1142;
+    int t1143;
+    int t46;
+    int t1144;
+    int t1148;
+    int t1149;
+    int t1150;
+    int t1151;
+    int t1152;
+    int t1154;
+    int t1156;
+    int t1157;
+    int t1158;
+    int t1160;
+    int t51;
+    int t1161;
+    t1002 = (int)((int)(self));
+    int& il2c_rs = t1002;
+    t1003 = (int)(*(int*)((char*)(il2c_rs) + 1072));
+    if (t1003 != (int)*(int*)((char*)(il2c_rs) + 1076)) {
+        t1007 = (int)((int)&v_l72);
+        t1008 = (int)((int)&v_l64[1]);
+        (*(int*)&v_l64[0]) = (int)((int)8230);
+        t1009 = (int)(*(int*)((char*)(t1003) + 4));
+        t1010 = (int)((int)&v_l64);
+        t1011 = (int)((int)0);
+        t1012 = (int)(il2c_rs);
+        (*(int*)&v_l72[0]) = (int)(t1011);
+        (*(int*)&v_l32[0]) = (int)(t1009);
+        ((C_00897790*)(t1012))->FUN_00897790((unsigned int)(t1010), (unsigned int)((int)1), (unsigned int)(t1003), (unsigned int)(t1008), (unsigned int)(t1007), (unsigned int)((int)g_013fe614), (unsigned int)((int)1));
+        t1016 = (int)((*(int*)&v_l64[1]));
+        t1019 = (int)((int)&v_l52);
+        t1020 = (int)(t1009);
+        ((il2c_vc0*)(t1020))->s13((int)(t1016), (int)(t1019));
+        t1024 = *(float*)((char*)(il2c_rs) + 888);
+        t1026 = (int)(((int)(*(int*)((char*)(il2c_rs) + 1136))) - (int)*(int*)((char*)(il2c_rs) + 1132));
+        t1027 = (float)((*(float*)&v_l52[3]));
+        t1029 = (int)(((int)(*(int*)((char*)(il2c_rs) + 1136))) - (int)*(int*)((char*)(il2c_rs) + 1132));
+        t1030 = (int)((*(int*)&v_l64[1]));
+        t1032 = (float)((*(float*)&v_l52[2]));
+        t1034 = (float)0;
+        t1035 = t1024;
+        t1036 = t1035 * t1027;
+        t1038 = ((float)(t1027 - (*(float*)&v_l52[1]))) * t1024;
+        t1039 = (float)((*(float*)&v_l52[4]));
+        t1040 = (int)(t1026 >> (int)5);
+        t1041 = -t1038;
+        t1042 = (int)(t1030 & (int)(-28416));
+        (*(float*)&v_l32[7]) = t1041;
+        t1043 = *(float*)((char*)(il2c_rs) + 960);
+        t1044 = (int)(t1040 - (int)1);
+        t1045 = (int)(t1029 >> (int)5);
+        t1046 = (int)(t1042 | (int)4352);
+        t1047 = t1032;
+        t1048 = (float)(t1032 + (*(float*)&v_l52));
+        t1049 = -t1036;
+        (*(float*)&v_l32[2]) = t1034;
+        (*(float*)&v_l32[5]) = t1049;
+        (*(float*)&v_l32[3]) = t1039;
+        v_l76 = (int)(t1011);
+        t1050 = t1043 - t1039;
+        if ((unsigned int)(t1044) < (unsigned int)(t1045)) {
+            t1052 = (int)(t1044);
+            t14 = (int)(t1044 << (int)3);
+            t1053 = (int)(((int)(*(int*)((char*)(il2c_rs) + 1112))) + t14);
+            t1054 = (int)(t1052 << (int)5);
+            (*(int*)&v_l72[0]) = (int)(t1053);
+            do {
+                t1055 = (int)((*(int*)&v_l72[0]));
+                t15 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1055)) & (unsigned char)224);
+                if (!(t15 == (unsigned char)0 && (t1056 = (int)(*(int*)((char*)(il2c_rs) + 1132)), t1050 >= (float)*(float*)((char*)(t1054) + t1056 + 4)))) {
+                    (*(int*)&v_l72[0]) = (int)((*(int*)&v_l72[0]) - (int)8);
+                    t1044 = (int)(t1044 - (int)1);
+                    t1054 = (int)(t1054 - (int)32);
+                } else {
+                    v_l76 = (int)(t1044);
+                    t1011 = (int)(v_l76);
+                    t1057 = (int)(t1044 << (int)5);
+                    t1058 = (int)(t1056);
+                    t1034 = *(float*)((char*)(t1057) + t1058 + 4);
+                    break;
+                }
+            } while ((unsigned int)(t1044) < (unsigned int)(t1045));
+        }
+        t1060 = (int)(*(int*)((char*)(((int)(*(int*)((char*)(il2c_rs) + 1112)))) + (t1011)*8));
+        t1062 = (int)(t1060 ^ t1046);
+        t1063 = (int)(t1062 & (int)16384);
+        t1064 = (int)(t1046 ^ t1063);
+        t1065 = (unsigned short)((unsigned short)((*(int*)&v_l64[1])));
+        *(unsigned short*)((char*)(((int)(*(int*)((char*)(il2c_rs) + 1092)))) + (t1011)*2) = (unsigned short)(t1065);
+        t1066 = (int)(*(int*)((char*)(il2c_rs) + 1112));
+        t1067 = (int)(il2c_rs + (int)1092);
+        *(int*)((char*)(t1066) + (t1011)*8) = (int)(t1064);
+        t1068 = (int)((*(int*)&v_l64[2]));
+        *(int*)((char*)(t1066) + (t1011)*8 + 4) = (int)(t1068);
+        t1069 = (int)(t1011 << (int)5);
+        t1070 = (int)(t1069 + (int)*(int*)((char*)(il2c_rs) + 1132));
+        t1074 = (int)((int)&v_l32);
+        (*(float*)&v_l32[1]) = t1034;
+        (*(float*)&v_l32[4]) = (t1047 + t1034);
+        (*(float*)&v_l32[6]) = (t1048 + t1034);
+        memcpy((void*)(t1070), (const void*)(t1074), (unsigned int)((int)32));
+        t1078 = (int)(*(int*)((char*)(t1067) + 4));
+        t1079 = (int)(*(int*)((char*)(t1067)));
+        t1080 = (int)(v_l76);
+        t1081 = (int)(t1078);
+        t1082 = (int)(t1081 - t1079);
+        t1083 = (int)(t1080 + (int)1);
+        t1084 = (int)(t1082 >> (int)1);
+        if ((unsigned int)(t1083) > (unsigned int)(t1084)) {
+            t1085 = (int)((int)&v_l72);
+            t1086 = (int)(t1083);
+            t1087 = (int)(t1086 - t1084);
+            t1088 = (int)(t1067);
+            (*(int*)&v_l72[0]) = (int)((int)0);
+            ((C_008931d0*)(t1088))->FUN_008931d0((unsigned int)(t1078), (unsigned int)(t1087), (unsigned int)(t1085));
+        } else {
+            t27 = (int)(t1083 << (int)1);
+            t1092 = (int)(t1079 + t27);
+            t1093 = (int)(t1078);
+            t1094 = (int)(t1093 - t1078);
+            (*(int*)&v_l72[0]) = (int)(t1092);
+            memcpy((void*)((unsigned int)(t1092)), (const void*)((unsigned int)(t1078)), (unsigned int)((unsigned int)(t1094)));
+            t1098 = (int)(t1078 - (*(int*)&v_l72[0]));
+            t1099 = (int)(t1098 >> (int)1);
+            t1100 = (int)(-t1099);
+            t1101 = (int)(t1100 + t1100);
+            *(int*)((char*)(t1067) + 4) += t1101;
+        }
+        t1102 = (int)(*(int*)((char*)(il2c_rs) + 1116));
+        t1103 = (int)(*(int*)((char*)(il2c_rs) + 1112));
+        t1104 = (int)(il2c_rs + (int)1112);
+        t1105 = (int)(t1102);
+        t1106 = (int)(t1105 - t1103);
+        t1107 = (int)(t1106 >> (int)3);
+        if ((unsigned int)(t1083) > (unsigned int)(t1107)) {
+            t1108 = (int)((int)0);
+            (*(int*)&v_l72[0]) = (int)(t1108);
+            (*(int*)&v_l72[1]) = (int)(t1108);
+            t1109 = (int)((int)&v_l72);
+            t1110 = (int)(t1083);
+            t1111 = (int)(t1110 - t1107);
+            ((C_00899ae0*)(t1104))->FUN_00899ae0((unsigned int)(t1102), (unsigned int)(t1111), (unsigned int)(t1109));
+        } else {
+            t36 = (int)(t1083 << (int)3);
+            t1115 = (int)(t1103 + t36);
+            t1116 = (int)(t1115);
+            t1117 = (int)(t1102);
+            if (t1102 != t1102) {
+                do {
+                    t1118 = (int)(*(int*)((char*)(t1117)));
+                    *(int*)((char*)(t1116)) = (int)(t1118);
+                    t1119 = (int)(*(int*)((char*)(t1117) + 4));
+                    *(int*)((char*)(t1116) + 4) = (int)(t1119);
+                    t1117 = (int)(t1117 + (int)8);
+                    t1116 = (int)(t1116 + (int)8);
+                } while (t1117 != t1102);
+            }
+            t1120 = (int)(t1102 - t1115);
+            t1121 = (int)(t1120 >> (int)3);
+            t1122 = (int)(-t1121);
+            t1123 = (int)(t1122 + t1122);
+            t1124 = (int)(t1123 + t1123);
+            t1125 = (int)(t1124 + t1124);
+            *(int*)((char*)(il2c_rs) + 1116) += t1125;
+        }
+        t1126 = (int)(il2c_rs + (int)1132);
+        ((C_0089bdb0*)(t1126))->FUN_0089bdb0((unsigned int)(t1083));
+        t1130 = (int)(*(int*)((char*)(il2c_rs) + 1176));
+        t1131 = (int)(*(int*)((char*)(il2c_rs) + 1172));
+        t1132 = (int)(il2c_rs + (int)1172);
+        t1133 = (int)(t1130);
+        t1134 = (int)(t1133 - t1131);
+        t1135 = (int)(t1134 >> (int)2);
+        if ((unsigned int)(t1083) > (unsigned int)(t1135)) {
+            t1136 = (int)((int)&v_l72);
+            t1137 = (int)(t1083 - t1135);
+            t1138 = (int)(t1132);
+            (*(int*)&v_l72[0]) = (int)((int)0);
+            ((C_00886de0*)(t1138))->FUN_00886de0((unsigned int)(t1130), (unsigned int)(t1137), (unsigned int)(t1136));
+        } else {
+            t1142 = (int)(t1130);
+            t1143 = (int)(t1142 - t1130);
+            t46 = (int)(t1083 << (int)2);
+            t1144 = (int)(t1131 + t46);
+            memcpy((void*)((unsigned int)(t1144)), (const void*)((unsigned int)(t1130)), (unsigned int)((unsigned int)(t1143)));
+            t1148 = (int)(t1130 - t1144);
+            t1149 = (int)(t1148 >> (int)2);
+            t1150 = (int)(-t1149);
+            t1151 = (int)(t1150 + t1150);
+            t1152 = (int)(t1151 + t1151);
+            *(int*)((char*)(t1132) + 4) += t1152;
+        }
+        t1154 = (int)(((int)(*(int*)((char*)(il2c_rs) + 1156))) - (int)*(int*)((char*)(il2c_rs) + 1152));
+        t1156 = (int)(((int)(*(int*)((char*)(il2c_rs) + 1156))) - (int)*(int*)((char*)(il2c_rs) + 1152));
+        t1157 = (int)(t1154 >> (int)2);
+        t1003 = (int)(t1157 - (int)1);
+        t1158 = (int)(t1156 >> (int)2);
+        if ((unsigned int)(t1003) < (unsigned int)(t1158)) {
+            do {
+                t1160 = (int)(v_l76);
+                t51 = (int)(t1003 << (int)2);
+                t1161 = (int)(((int)(*(int*)((char*)(il2c_rs) + 1152))) + t51);
+            } while ((unsigned int)*(int*)((char*)(((int)(*(int*)((char*)(il2c_rs) + 1152)))) + (t1003)*4) > (unsigned int)(t1160) && (t1003 = (int)(t1003 - (int)1), *(int*)((char*)(t1161)) = (int)(t1160), (unsigned int)(t1003) < (unsigned int)(t1158)));
+        }
+    }
+    return;
+}

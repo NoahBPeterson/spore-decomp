@@ -3,6 +3,6 @@
            reconstructed (stub); partial
            not reconstructed (stub); partial
            reconstructed (stub); partial
-00b64040   -   Havok hkSimpleMeshShape builder (vertex/primitive array copy + scale): not
+00b64040   -   Havok hkSimpleMeshShape builder (vertex/primitive array copy + scale): not  Closer version, lifted by a tool (71% of its instructions): match/slices/s00b64040/s00b64040.cpp
            reconstructed (stub); partial
            (stub); partial

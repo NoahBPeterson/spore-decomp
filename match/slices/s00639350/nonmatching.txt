@@ -1,0 +1,1 @@
+00639350  17  other: lifted by a tool, never hand-edited: complete, shares 92% of its instructions with the original (1446 bytes, original 1429); flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

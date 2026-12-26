@@ -1,0 +1,1 @@
+00805940  8  other: lifted by a tool, never hand-edited: complete, shares 94% of its instructions with the original (615 bytes, original 623); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
