@@ -69,8 +69,8 @@ class FontServer {
   virtual bool Shutdown();                                               // slot 3, 0x0088ea20
   virtual void SetDefaultGlyphCache(EA::Text::GlyphCache *);             // slot 4, 0x0088b9d0
   virtual EA::Text::Font * CreateNewFont(EA::Text::FontServer::FaceSource *, EA::Text::TextStyle const &, bool); // slot 5, 0x0088daf0
-  virtual EA::Text::Font * GetFont(EA::Text::TextStyle const *, EA::Text::Font **const, unsigned int, wchar_t, EA::Text::Script, bool); // slot 7, 0x0088d2a0
   virtual void slot_6_GetFont();                                         // slot 6, 0x0088e020; UNDECLARABLE (names eastl::fixed_set, which no header defines): virtual EA::Text::Font * GetFont(EA::Text::TextStyle const *, eastl::fixed_set<EA::AutoRefCount<EA::Text::Font>, 8, 1, eastl::less<EA::AutoRefCount<EA::Text::Font>>> &, unsigned int, wchar_t, EA::Text::Script, bool);
+  virtual EA::Text::Font * GetFont(EA::Text::TextStyle const *, EA::Text::Font **const, unsigned int, wchar_t, EA::Text::Script, bool); // slot 7, 0x0088d2a0
   virtual bool AddFont(EA::Text::Font *);                                // slot 8, 0x0088d940
   virtual unsigned int EnumerateFonts(EA::Text::FontDescription *, unsigned int); // slot 9, 0x0088e350
   virtual unsigned int AddFace(EA::IO::IStream *, EA::Text::FontType);   // slot 11, 0x0088c850
