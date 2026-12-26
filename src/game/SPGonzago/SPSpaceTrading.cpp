@@ -1786,12 +1786,12 @@ public:
     uint32_t mPad5c[(0x9c - 0x5c) / 4];  // +0x5c (rare-map state)
     int mLastNPCStoreIndex;              // +0x9c
     uint32_t mPad0a0[(0xe4 - 0xa0) / 4]; // +0xa0
-    Vec<ResourceKey_s0103_c3a0> mRareRequests;      // +0xe4
+    Vec<uint32_t> mRareRequests;      // +0xe4
 
     void BuildSpiceCommodities();
     void RefreshNPCSpiceCosts(cPlanetRef_s00b8_dae0* planet);  // 0x0103cd00 (SP::cSPSpaceTrading::RefreshNPCSpiceCosts)
     void ChooseNPCSpices(cPlanetRef_s00b8_dae0* planet, bool bForce);
-    void ConsiderBuyingRare(uint32_t planetKey, Vec<ResourceKey_s0103_c3a0>* pOut);
+    void ConsiderBuyingRare(uint32_t planetKey, Vec<uint32_t>* pOut);
     void ConsiderRareGroupRequest(uint32_t planetKey);
 };
 __forceinline void cSPSpaceTrading_s0103_e8e0::RefreshNPCSpiceCosts(cPlanetRef* planet) { ((cSPSpaceTrading_s0103_c3a0*)this)->RefreshNPCSpiceCosts((::cPlanetRef_s00b8_dae0*)planet); }
@@ -3782,6 +3782,38 @@ void SP::cSPSpaceTrading_s0103_c3a0::BuildSpiceCommodities()
         pProps->Release();
 }
 
+namespace SP {
+// The body of 0x0040cf10 (SPCastingManager.cpp) is here as well: with it in view cl knows that it keeps no address of the result.
+// @ 0x0040cf10  (a visible copy, not verified against retail; its row is with another file)
+__declspec(noinline) inline bool GetFloatProperty(const cPropertyList* list, uint32_t propertyID, float& result)  // 0x0040cf10
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(propertyID, &property) && property->mTypeId == EA::Variant::kTypeFloat) {
+        result = *property->GetFloat();
+        return true;
+    }
+    return false;
+}
+}
+inline bool ReadFloatProperty(const SP::cPropertyList* list, uint32_t id, float& value)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeFloat) {
+        value = *property->GetFloat();
+        return true;
+    }
+    return false;
+}
+inline bool ReadUint32Property(const SP::cPropertyList* list, uint32_t id, uint32_t& value)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeUint32) {
+        value = *property->GetUint32();
+        return true;
+    }
+    return false;
+}
+
 // @ 0x0103ca40
 void SP::cSPSpaceTrading_s0103_c3a0::ChooseNPCSpices(cPlanetRef_s00b8_dae0* planet, bool bForce)
 {
@@ -3789,68 +3821,55 @@ void SP::cSPSpaceTrading_s0103_c3a0::ChooseNPCSpices(cPlanetRef_s00b8_dae0* plan
         return;
 
     BuildSpiceCommodities();
-    int situation = planet->GetRecord()->Get() - 4;    // 4..11 -> 0..7
-    bool bTradePost = (planet->mFlags & 0x3000) != 0;
-    int nCommodities = (int)(mFoodCommodities.mpEnd - mFoodCommodities.mpBegin);
-    if (nCommodities <= 0)
-        return;
+    const int situation = planet->GetRecord()->Get();
+    const bool bTradePost = (planet->mFlags & 0x1000) || (planet->mFlags & 0x2000);
+    const int nCommodities = mFoodCommodities.size();
+    if (nCommodities > 0) {
+        const float fLimit = (float)::SP::sMathRandom.RandomDoubleUniform();
+        float fSum = 0.0f;
+        for (int i = 0; i < nCommodities; ++i) {
+            AutoRefCount<SP::cPropertyList> props;
+            PropertyManager_Get_s0103_c3a0()->GetPropertyList(mFoodCommodities[i].instance, 0x34d97fa, props.AsOutParam());
 
-    float fLimit = (float)::SP::sMathRandom.RandomDoubleUniform();
-    float fSum = 0.0f;
-    ResourceKey_s0103_c3a0* pKey = mFoodCommodities.mpBegin;
-    for (int i = 0; i < nCommodities; ++i, ++pKey) {
-        AutoRefCount<SP::cPropertyList> props;
-        PropertyManager_Get_s0103_c3a0()->GetPropertyList(pKey->instance, 0x34d97fa, props.AsOutParam());
-
-        union { int mInt; float mFloat; } value;
-        value.mInt = 0;
-        switch (situation) {
-        case 0:
-        case 5:
-        case 6:
-        case 7:
-            if (bTradePost)
-                SP::GetFloatProperty(props.get(), 0x68b657e, *(float*)&value.mInt);
-            else
-                SP::GetFloatProperty(props.get(), 0x68b657d, *(float*)&value.mInt);
-            break;
-        case 1:
-        case 3:
-        case 4:
-            if (bTradePost)
-                SP::GetFloatProperty(props.get(), 0x68b657a, *(float*)&value.mInt);
-            else
-                SP::GetFloatProperty(props.get(), 0x68b6579, *(float*)&value.mInt);
-            break;
-        default: {
-            Property_s0103_c3a0* pProp = 0;
-            if (props.get() != 0) {
-                if (bTradePost) {
-                    if (props->GetProperty(0x68b657c, (const EA::Variant **)&pProp) && pProp->mType == 0x0d)
-                        value.mFloat = *pProp->GetFloatPtr();
-                } else {
-                    if (props->GetProperty(0x68b657b, (const EA::Variant **)&pProp) && pProp->mType == 0x0d)
-                        value.mFloat = *pProp->GetFloatPtr();
-                }
+            float fProbability;
+            switch (situation) {
+            case 5:
+            case 7:
+            case 8:
+            case 9:
+                if (bTradePost)
+                    SP::GetFloatProperty(props.get(), 0x68b657a, fProbability);
+                else
+                    SP::GetFloatProperty(props.get(), 0x68b6579, fProbability);
+                break;
+            case 4:
+            case 10:
+            case 11:
+                if (bTradePost)
+                    SP::GetFloatProperty(props.get(), 0x68b657e, fProbability);
+                else
+                    SP::GetFloatProperty(props.get(), 0x68b657d, fProbability);
+                break;
+            default:
+                if (bTradePost)
+                    ReadFloatProperty(props.get(), 0x68b657c, fProbability);
+                else
+                    ReadFloatProperty(props.get(), 0x68b657b, fProbability);
+                break;
             }
-            break;
-        }
-        }
+            fSum += fProbability;
 
-        fSum += value.mFloat;
-        bool bTake;
-        if (!bForce) {
-            bTake = (fSum >= fLimit);
-        } else {
-            uint32_t rareTag = 0;
-            Property_s0103_c3a0* pProp = 0;
-            if (props.get() != 0 && props->GetProperty(0x58cbb75, (const EA::Variant **)&pProp) && pProp->mType == 0x0a)
-                rareTag = *pProp->GetUIntPtr();
-            bTake = (rareTag == 0xcd3700);
-        }
-        if (bTake) {
-            planet->SetSpiceKey(*pKey);
-            return;
+            if (bForce) {
+                uint32_t rareTag;
+                ReadUint32Property(props.get(), 0x58cbb75, rareTag);
+                if (rareTag == 0xcd3700) {
+                    planet->SetSpiceKey(mFoodCommodities[i]);
+                    return;
+                }
+            } else if (fSum >= fLimit) {
+                planet->SetSpiceKey(mFoodCommodities[i]);
+                return;
+            }
         }
     }
 }
@@ -3952,20 +3971,18 @@ extern "C" void __fastcall FUN_0103d090(char* self, int edx_unused)
     *(void**)self = (void*)kRefCountBaseVtbl;
 }
 
+struct SpUIntVector { void DoInsertValue(unsigned int*, const unsigned int&); };  // defined in UTFSpore_Win32/instantiate.cpp
+template <> __forceinline void Vec<uint32_t>::DoInsertValue(uint32_t* position, const uint32_t& value) { ((SpUIntVector*)this)->DoInsertValue(position, value); }   // 0x004558a0
 // @ 0x0103d110
-void SP::cSPSpaceTrading_s0103_c3a0::ConsiderBuyingRare(uint32_t planetKey, Vec<ResourceKey_s0103_c3a0>* pOut)
+void SP::cSPSpaceTrading_s0103_c3a0::ConsiderBuyingRare(uint32_t planetKey, Vec<uint32_t>* pOut)
 {
-    int nCommodities = (int)(mCommodities.mpEnd - mCommodities.mpBegin);
+    const int nCommodities = mCommodities.size();
     AutoRefCount<SP::cPropertyList> props;
     ResourceKey_s0103_c3a0 key1 = {0, 0, 0};
     ResourceKey_s0103_c3a0 key2 = {0, 0, 0};
     ResourceKey_s0103_c3a0 key3 = {0, 0, 0};
-    if (nCommodities <= 0)
-        return;
-
-    ResourceKey_s0103_c3a0* pKey = mCommodities.mpBegin;
-    do {
-        PropertyManager_Get_s0103_c3a0()->GetPropertyList(pKey->instance, 0x34d97fa, props.AsOutParam());
+    for (int i = 0; i < nCommodities; ++i) {
+        PropertyManager_Get_s0103_c3a0()->GetPropertyList(mCommodities[i].instance, 0x34d97fa, props.AsOutParam());
         if (GetPropertyAsKey_s0103_c3a0(props.get(), 0x5107709, &key1)) {
             GetPropertyAsKey_s0103_c3a0(props.get(), 0x510770a, &key2);
             GetPropertyAsKey_s0103_c3a0(props.get(), 0x510770b, &key3);
@@ -3974,23 +3991,23 @@ void SP::cSPSpaceTrading_s0103_c3a0::ConsiderBuyingRare(uint32_t planetKey, Vec<
             bool bKnown2 = true;
             bool bKnown3 = false;
             if (key1 != kNoKey)
-                bKnown1 = ::SpaceGameGet(key1.instance)->GetPlayerEmpire()->IsCommodityKnown();
+                bKnown1 = ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe4180(key1.instance);
             if (key2 != kNoKey)
-                bKnown2 = ::SpaceGameGet(key2.instance)->GetPlayerEmpire()->IsCommodityKnown();
+                bKnown2 = ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe4180(key2.instance);
             if (key3 != kNoKey)
-                bKnown3 = ::SpaceGameGet(key3.instance)->GetPlayerEmpire()->IsCommodityKnown();
+                bKnown3 = ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe4180(key3.instance);
 
             if ((!bKnown1 || !bKnown2) && !bKnown3) {
                 if (!bKnown1)
                     bKnown1 = (key1.instance == planetKey);
                 if (!bKnown2)
                     bKnown2 = (key2.instance == planetKey);
-                if ((bKnown1 && bKnown2) || key3.instance == planetKey)
-                    pOut->push_back(*pKey);
+                bKnown3 = (key3.instance == planetKey);
+                if ((bKnown1 && bKnown2) || bKnown3)
+                    pOut->push_back(mCommodities[i].instance);
             }
         }
-        ++pKey;
-    } while (--nCommodities != 0);
+    }
 }
 
 // @ 0x0103d360
@@ -4348,11 +4365,11 @@ bool cSPSpaceTrading_s0103_dee0::ConsiderSellingTool(int iObjectID, ToolInfo* pI
         goto Fail;
 
     uint32_t iChanceKey = s_spiceChanceKeys[pInfo->mSpiceIndex];
-    int      iChance = 0;
+    float    fChance = 0.0f;
     if (pProps->HasProperty(iChanceKey))
-        SP_GetPropertyT(pProp, iChanceKey, &iChance);
+        SP_GetPropertyT(pProp, iChanceKey, &fChance);
 
-    if ((float)iChance <= (float)::SP::sMathRandom.RandomDoubleUniform() * 100.0f)
+    if (fChance <= (float)::SP::sMathRandom.RandomDoubleUniform() * 100.0f)
         goto Fail;
 
     float fMultiplier = 1.0f;
@@ -4361,27 +4378,27 @@ bool cSPSpaceTrading_s0103_dee0::ConsiderSellingTool(int iObjectID, ToolInfo* pI
         pMultProp->mValueType == 0x0d)
         fMultiplier = *GetPropertyAsFloat(pMultProp);
 
-    int iPrice = 0x3f800000;
-    SP_GetPropertyT(pProp, s_spicePriceKeys[pInfo->mSpiceIndex], &iPrice);
+    float fPrice = 1.0f;
+    SP_GetPropertyT(pProp, s_spicePriceKeys[pInfo->mSpiceIndex], &fPrice);
 
     float fPriceFactor = 1.0f;
     if (pInfo == mpSelectedToolInfo) {
         int iType = 0;
         GetPropertyAsKeyInstance(pProp, 0x6009608, &iType);
-        if ((iType == (int)0x9ab762c0 && (SpaceGameGet_s0103_dee0()->mFlags & 4) != 0) ||
-            (iType == (int)0x5ec025c8 && (SpaceGameGet_s0103_dee0()->mFlags & 2) != 0)) {
-            fPriceFactor = FUN_01005c60(2);
+        if ((iType == (int)0x9ab762c0 && (SpaceGameGet_s0103_dee0()->mFlags & (1 << SP::cSPSimulatorSpaceGame::kTraitGentleGeneralist)) != 0) ||
+            (iType == (int)0x5ec025c8 && (SpaceGameGet_s0103_dee0()->mFlags & (1 << SP::cSPSimulatorSpaceGame::kTraitSocialSuave)) != 0)) {
+            fPriceFactor = FUN_01005c60(SP::cSPSimulatorSpaceGame::kTraitGentleGeneralist);
         } else {
-            if (iType == (int)0xa4c2f6bd && FUN_00c322c0(6))
-                fPriceFactor = FUN_01005c60(2);
-            if (iType == (int)0x90348c2e && FUN_00c322c0(8))
-                fPriceFactor = FUN_01005c60(2);
+            if (iType == (int)0xa4c2f6bd && FUN_00c322c0(SP::cSPSimulatorSpaceGame::kTraitArmsDealer))
+                fPriceFactor = FUN_01005c60(SP::cSPSimulatorSpaceGame::kTraitGentleGeneralist);
+            if (iType == (int)0x90348c2e && FUN_00c322c0(SP::cSPSimulatorSpaceGame::kTraitColonyCraze))
+                fPriceFactor = FUN_01005c60(SP::cSPSimulatorSpaceGame::kTraitGentleGeneralist);
         }
     }
 
     NounManager_s0103_dee0(0x35edc257);
     float fTerrain = FUN_00c75c30(0x35edc257);
-    float fValue = (float)iPrice * fMultiplier * fTerrain * fPriceFactor;
+    float fValue = fPrice * fMultiplier * fTerrain * fPriceFactor;
 
     cSpaceItem* pItem = 0;
     CreateCommodityFromID(&pItem, (cSpaceItem**)&iKeyOut, pProp, fValue);

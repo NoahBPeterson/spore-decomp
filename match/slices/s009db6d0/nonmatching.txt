@@ -1,3 +1,1 @@
-009dbfd0  86  Assign (Rec44): complete, base offsets read from src+0x34 (115 vs 117); difftest PASS
-009dc050  114  Assign (Rec58): complete, base offsets read from src+0x48 (145 vs 147); difftest PASS
 009db6d0  736  complete; Layout::Build full port (active-segment runs via Call630, time-ratio split with Channel 0x104 stride, per-part particle scaling and index write-back); this cl keeps this in esi vs retail ebp, swaps the start/last registers and lays the f3e0==0 arm out as fallthrough; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv FAIL (5/5 valid, x87 depth)

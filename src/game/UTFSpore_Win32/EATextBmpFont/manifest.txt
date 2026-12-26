@@ -9,3 +9,4 @@
 ../src/game/UTFSpore_Win32/EATextBmpFont.cpp  @FUN_00887160@8  00887160  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextBmpFont.cpp  ??Y?$basic_string_s00887510@_WVallocator_s00887510@eastl@@@eastl@@QAEAAV01@_W@Z  00887510  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextBmpFont.cpp  ?GetGlyphIds@RBmpFont_s00886000@@QAEHPBGIPAG_NH@Z  00886000  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextBmpFont.cpp  ?IsCharSupported@RBmpFont_s00886000@@QAE_NGI@Z  00886100  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include

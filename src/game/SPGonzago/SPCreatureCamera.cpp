@@ -178,6 +178,16 @@ struct cMsgObj {
     virtual void  pv6();
     virtual void** vf1c(int which);                     // +0x1c
 };
+struct cCameraQueryOwner {
+virtual void pv00();
+virtual void pv01();
+virtual void pv02();
+virtual void pv03();
+virtual void pv04();
+virtual void pv05();
+virtual void pv06();
+    virtual void* GetQueryContext();                   // +0x1c
+};
 struct cApp {
 virtual void pv00();
 virtual void pv01();
@@ -199,7 +209,7 @@ virtual void pv10();
 virtual void pv11();
 virtual void pv12();
 virtual void pv13();
-virtual void pv14();
+virtual cCameraQueryOwner* GetQueryOwner();               // +0x50
 virtual void pv15();
     virtual void* vf58();                              // +0x58 -> cViewer
 };
@@ -524,6 +534,7 @@ extern const float g_13eb95c;   // 0x013eb95c
 extern const float g_1470f1c;   // 0x01470f1c
 float g_1582870 = 1.5707964f;
 float g_1582874 = 0.17453292f;
+float gLookAtSpeed = 20.0f;
 bool gUsePitchArg = false;
 bool gUsePitchRefine = false;
 bool g_169de82 = false;
@@ -638,7 +649,7 @@ struct CalleeSet {
     void  FUN_00d247f0();                            // 0x00d247f0
     void  FUN_00d21d90();                            // 0x00d21d90
     __forceinline void FUN_00d21b10(float a, float b, float c) { ((cCreatureCamera*)this)->FUN_00d21b10(a, b, c); }   // 0x00d21b10
-    void  FUN_00d26c90();                            // 0x00d26c90
+    void  CalculateCameraToWorldMatrix();                            // 0x00d26c90
     void  FUN_00d100b0(int a, int b);                // 0x00d100b0
     void  FUN_00d263d0(int n);                       // 0x00d263d0
 };
@@ -712,11 +723,11 @@ struct cCamView {
     u8      mB304;             // +0x304
 
     void FUN_00d26790();
-    void FUN_00d26bb0();
-    void FUN_00d26c90();
+    void Activate();
+    void CalculateCameraToWorldMatrix();
     void FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e);
-    Vector3 FUN_00d270a0();
-    Vector3 FUN_00d271d0();
+    Vector3 GetCurrentCameraPosition();
+    Vector3 GetCurrentCameraFacing();
     void FUN_00d272e0();
 };
 // ---- items of slice s00d26790 end
@@ -1144,9 +1155,7 @@ struct ToolShape { void FUN_00b17790(char flag); };   // 0x00b17790
 struct AimQuery {
     SPVector3 mAim;                      // +0x00 current aim (in/out)
     SPVector3 mDirection;                // +0x0c normalised look direction
-    float     mDeltaX;                   // +0x18 normalised x
-    float     mPitch;                    // +0x1c camera pitch
-    float     mYaw;                      // +0x20 camera yaw
+    SPVector3 mCameraAngles;             // +0x18
     SPVector3 mOffset;                   // +0x24 camera offset
     SPVector3 mField30;                  // +0x30 target offset
     SPVector3 mDesired;                  // +0x3c desired aim
@@ -1181,7 +1190,11 @@ struct AimSpatialList {
 };
 bool __cdecl CameraQueryHandlers(AimQuery* q, AimSpatialList* list);   // 0x00b17c10
 bool __cdecl CameraQueryValue(AimQuery* q, float* value);              // 0x00b17810
-void __cdecl CameraQueryCollect(SPVector3* aim, AimSpatialList* list); // 0x00b16450
+void FUN_00b16450(float* v, int* list);                                // 0x00b16450
+struct AimGroundHit {                    // what CameraQueryValue fills in
+    SPVector3 position;                  // +0x00
+    int type;                            // +0x0c
+};
 void __cdecl CameraQueryApply(AimQuery* q, float* value);              // 0x00b16e50
 struct SpVecAllocHeader {
     int32_t mnCapacity;                  // [[mpBegin - 1]]
@@ -1724,62 +1737,53 @@ bool cCreatureCamera::OnMouseDown(unsigned int id, float x, float y, unsigned in
     return true;
 }
 
+inline float LengthOf(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+// The epsilon keeps a zero vector from dividing by zero.
+inline float SafeLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+inline cSPVector3 Normalized(const cSPVector3& v)
+{
+    cSPVector3 n(v);
+    const float s = 1.0f / SafeLength(v);
+    n.x *= s;
+    n.y *= s;
+    n.z *= s;
+    return n;
+}
+inline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 d;
+    d.x = a.x - b.x;
+    d.y = a.y - b.y;
+    d.z = a.z - b.z;
+    return d;
+}
+inline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
 // @ 0x00d21810
-__declspec(noinline) float cCreatureCamera::GetPitch(float a, float b)
+float cCreatureCamera::GetPitch(float a, float b)
 {
     if (gUsePitchArg) {
         b = a;
-    } else if (gUsePitchRefine) {
-        b = ((tCamCtrl*)this)->RefinePitch(b);
     } else {
-        b = ((tCamCtrl*)this)->FUN_00d20700(a, b);
+        b = gUsePitchRefine ? (float10)((tCamCtrl*)this)->RefinePitch(b) : ((tCamCtrl*)this)->FUN_00d20700(a, b);
     }
 
     cAvatar* avatar = (cAvatar*)SP::NounManager()->GetAvatar();
     if (avatar) {
         if (SP::PlanetModel()) {
-            Vector3 pos = *avatar->mLoco.vf2c();
-            float len = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
-            float inv = 1.0f / sqrtf(mV48.x * mV48.x + mV48.y * mV48.y + mV48.z * mV48.z + 1e-8f);
-            Vector3 scaled;
-            scaled.x = (mV48.x * inv) * len;
-            scaled.y = (mV48.y * inv) * len;
-            scaled.z = (mV48.z * inv) * len;
+            // The angle, seen from the avatar, between the camera at the avatar's height and the ground below the camera.
+            cSPVector3 position(*avatar->mLoco.vf2c());
+            cSPVector3 camera(mV48);
+            cSPVector3 level = Scaled(Normalized(camera), LengthOf(position));
+            cSPVector3 surface;
+            ((cPlanetModel*)SP::PlanetModel())->FUN_00b81630(&surface, &camera);
 
-            Vector3 target;
-            ((cPlanetModel*)SP::PlanetModel())->FUN_00b81630(&target, &mV48);
-
-            Vector3 d;
-            d.x = scaled.x - pos.x;
-            d.y = scaled.y - pos.y;
-            d.z = scaled.z - pos.z;
-            float invD = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + 1e-8f);
-            Vector3 u;
-            u.x = d.x * invD;
-            u.y = d.y * invD;
-            u.z = d.z * invD;
-
-            Vector3 w;
-            w.x = target.x - pos.x;
-            w.y = target.y - pos.y;
-            w.z = target.z - pos.z;
-            float invW = 1.0f / sqrtf(w.x * w.x + w.y * w.y + w.z * w.z + 1e-8f);
-            w.x = w.x * invW;
-            w.y = w.y * invW;
-            w.z = w.z * invW;
-
-            float dot = (w.x * u.x + w.z * u.z) + w.y * u.y;
-            if (dot < -1.0f)
-                dot = -1.0f;
-            if (dot > 1.0f)
-                dot = 1.0f;
-
-            float ang = Acos(dot);
-            mF1E4 = ang;
-            float sign = (len <= sqrtf((target.x * target.x + target.z * target.z) + target.y * target.y))
-                             ? 1.0f : -1.0f;
-            mF1E4 = ang * sign;
-            b = ang * sign + b;
+            const cSPVector3 toLevel = Normalized(Difference(level, position));
+            const cSPVector3 toSurface = Normalized(Difference(surface, position));
+            mF1E4 = acosf(SseClamp(Dot(toLevel, toSurface), -1.0f, 1.0f));
+            mF1E4 *= LengthOf(position) > LengthOf(surface) ? -1.0f : 1.0f;
+            b += mF1E4;
         }
     }
     return b;
@@ -1855,95 +1859,114 @@ __declspec(noinline) Vector3* RotateAroundAxis(Vector3* out, const Vector3* v, c
     return out;
 }
 
+inline cSPVector3 Times(const Vector3& v, const float& s)
+{
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+inline cSPVector3 Plus(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3 Minus(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+inline float DotProduct(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// The epsilon keeps a zero vector from dividing by zero.
+inline cSPVector3 UnitVector(const Vector3& v)
+{
+    Vector3 r;
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+inline float DistanceBetween(const Vector3& a, const Vector3& b)
+{
+    const Vector3 d = Minus(a, b);
+    float sum = d.x * d.x;
+    sum += d.z * d.z;
+    sum += d.y * d.y;
+    return sqrtf(sum);
+}
+inline void SetVector(Vector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+// Both of length 1.
+inline float CosineBetween(const Vector3& a, const Vector3& b)
+{
+    float sum = a.x * b.x;
+    sum += a.y * b.y;
+    sum += a.z * b.z;
+    return sum;
+}
+
 // @ 0x00d21d90
 void cCreatureCamera::UpdateCamera_Free()
 {
+    cSPVector3 position;
     cAvatar* avatar = (cAvatar*)SP::NounManager()->GetAvatar();
     SP::cViewer* viewer = (SP::cViewer*)((cApp*)SP::App())->vf58();
     if (avatar && viewer) {
-        cLoco* loco = &avatar->mLoco;
-
-        Vector3 anchor;
-        Vector3* anchorPos = loco->vf5c(&anchor);
-        mVb8.x = anchorPos->x;
-        mVb8.y = anchorPos->y;
-        mVb8.z = anchorPos->z;
-
-        Vector3* velocity = loco->vf2c();
-        float inv = 1.0f / sqrtf(velocity->x * velocity->x + velocity->y * velocity->y
-                                 + velocity->z * velocity->z + 1e-8f);
-        mVc4.x = velocity->x * inv;
-        mVc4.y = velocity->y * inv;
-        mVc4.z = velocity->z * inv;
-
-        float scale = loco->vf68()->mf14;
-        Vector3 offset;
-        offset.x = mVc4.x * scale;
-        offset.y = mVc4.y * scale;
-        offset.z = mVc4.z * scale;
-        Vector3* position = loco->vf2c();
-        mVa0.x = position->x + offset.x;
-        mVa0.y = position->y + offset.y;
-        mVa0.z = position->z + offset.z;
-
+        cLoco& loco = avatar->mLoco;
+        {
+            Vector3 anchor;
+            mVb8 = *loco.vf5c(&anchor);
+        }
+        mVc4 = UnitVector(*loco.vf2c());
+        SetVector(mVa0, Plus(*loco.vf2c(), Times(mVc4, loco.vf68()->mf14)));
         mV114 = mVa0;
         mV1AC = mVa0;
         mAudioAnchor = mVa0;
 
         if (!mbSkipInit) {
-            cSPVector3 camPos, camDir, camUp, camRight;
-            viewer->GetCameraLocationInfo(&camPos, &camDir, &camUp, &camRight);
+            cSPVector3 facing, up, right;
+            float rotation[9];
+            // Start from where the viewer's camera is now.
+            viewer->GetCameraLocationInfo(&position, &facing, &up, &right);
+            viewer->GetCameraRotationInfo((cSPMatrix3*)rotation);
+            mV48 = (const Vector3&)position;
+            mV13C = (const Vector3&)position;
+            {
+                Quaternion storage;
+                const Quaternion& orientation = *(const Quaternion*)Matrix33ToQuaternion(&storage.x, rotation);
+                mQ60 = orientation;
+                mQ154 = orientation;
+                mQ1B8 = orientation;
+                mQ1D4 = orientation;
+            }
 
-            float mat9[9];
-            viewer->GetCameraRotationInfo((cSPMatrix3*)mat9);
+            float distance = SseClamp(DistanceBetween(mV114, mV48), mMinCameraPhi, mMaxCameraPhi);
 
-            mV48 = camPos;
-            mV13C = camPos;
+            // The heading is the facing without its part along the planet's up axis.
+            float x, y, z;
+            {
+                Vector3 storage;
+                const Vector3& axis = *SP::normalized_safe(&storage, &mV48);
+                const Vector3 level = Minus(facing, Times(axis, DotProduct(axis, facing)));
+                x = level.x;
+                y = level.y;
+                z = level.z;
+            }
+            Vector3 heading;
+            {
+                const cSPVector3 level(x, y, z);
+                SP::normalized_safe(&heading, &level);
+            }
+            const float pitch = SseClamp(CosineBetween(facing, heading), -1.0f, 1.0f);
 
-            Quaternion q;
-            Matrix33ToQuaternion(&q.x, mat9);
-            mQ60 = q;
-            mQ154 = q;
-            mQ1B8 = q;
-            mQ1D4 = q;
-
-            float dx = mV114.x - mV48.x;
-            float dy = mV114.y - mV48.y;
-            float dz = mV114.z - mV48.z;
-            float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-            if (dist < mMinCameraPhi)
-                dist = mMinCameraPhi;
-            if (dist > mMaxCameraPhi)
-                dist = mMaxCameraPhi;
-
-            Vector3 normal;
-            SP::normalized_safe(&normal, &mV48);
-            float d1 = (normal.x * camDir.x + normal.z * camDir.z) + normal.y * camDir.y;
-            Vector3 projected;
-            projected.x = camDir.x - normal.x * d1;
-            projected.y = camDir.y - normal.y * d1;
-            projected.z = camDir.z - normal.z * d1;
-
-            Vector3 up;
-            SP::normalized_safe(&up, &projected);
-            float d2 = (up.x * camDir.x + up.y * camDir.y) + up.z * camDir.z;
-            if (d2 < -1.0f)
-                d2 = -1.0f;
-            if (d2 > 1.0f)
-                d2 = 1.0f;
-
-            mReferenceHeading = up;
+            mReferenceHeading = heading;
             mF174 = 0.0f;
             mFieldF8 = 0.0f;
-            mF17C = dist;
-            mField100 = dist;
-            mF188 = dist;
-            mF194 = dist;
-
-            float ang = Acos(d2);
-            float lifted = ((tCamCtrl*)this)->FUN_00d20700(ang, dist);
-            mF178 = lifted;
-            mFieldFC = lifted;
+            mF17C = distance;
+            mField100 = distance;
+            mF188 = distance;
+            mF194 = distance;
+            mFieldFC = mF178 = (float)((tCamCtrl*)this)->FUN_00d20700(acosf(pitch), distance);
         }
 
         mTransformNeedsUpdating = true;
@@ -1960,9 +1983,7 @@ void cCreatureCamera::UpdateCamera_Free()
         mF12C = 0.0f;
         mF138 = 0.0f;
         mF134 = 0.0f;
-        mV108.x = mVa0.x - mVb8.x;
-        mV108.y = mVa0.y - mVb8.y;
-        mV108.z = mVa0.z - mVb8.z;
+        SetVector(mV108, Minus(mVa0, mVb8));
         mF1E4 = 0.0f;
     }
     mbSkipInit = false;
@@ -2752,7 +2773,7 @@ void cCamView::FUN_00d26790()
 }
 
 // @ 0x00d26bb0
-void cCamView::FUN_00d26bb0()
+void cCamView::Activate()
 {
     if (mB304 != 0)
         return;
@@ -2820,7 +2841,7 @@ static __forceinline void TransformBefore(cSPTransformOps* xf, const cTransform_
 }
 struct Offset : Vector3 { Offset(float a, float b, float c) { x = a; y = b; z = c; } Offset(const Offset& o) { x = o.x; y = o.y; z = o.z; } };
 // @ 0x00d26c90
-void cCamView::FUN_00d26c90()
+void cCamView::CalculateCameraToWorldMatrix()
 {
     cTransform_s00d2_5ac0 view;
     SetIdentity(view);
@@ -2870,7 +2891,7 @@ void cCamView::FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float
     mFfc = pitch;
     mF17c = mF210;
     mF100 = mF210;
-    SELF(this)->FUN_00d26c90();
+    SELF(this)->CalculateCameraToWorldMatrix();
 }
 
 // The rotation of a vector by the camera's matrix, returned by value.
@@ -2881,10 +2902,10 @@ static inline Vec_00d25ca0 Rotate_00d270a0(const Mat3& m, const Vector3& v)
                         m.r0c2 * v.x + m.r1c2 * v.y + m.r2c2 * v.z);
 }
 // @ 0x00d270a0
-Vector3 cCamView::FUN_00d270a0()
+Vector3 cCamView::GetCurrentCameraPosition()
 {
     if (mB298 != 0)
-        SELF(this)->FUN_00d26c90();
+        SELF(this)->CalculateCameraToWorldMatrix();
     const float x = gCameraZeroVec.x, y = gCameraZeroVec.y, z = gCameraZeroVec.z;
     Vector3 r;
     r.x = x;
@@ -2900,10 +2921,10 @@ Vector3 cCamView::FUN_00d270a0()
 }
 
 // @ 0x00d271d0
-Vector3 cCamView::FUN_00d271d0()
+Vector3 cCamView::GetCurrentCameraFacing()
 {
     if (mB298 != 0)
-        SELF(this)->FUN_00d26c90();
+        SELF(this)->CalculateCameraToWorldMatrix();
     const float x = gCameraForwardAxis.x, y = gCameraForwardAxis.y, z = gCameraForwardAxis.z;
     Vector3 r;
     r.x = x;
@@ -3139,101 +3160,108 @@ void cFreeCamera::Update(float dt)
     }
 }
 
+inline float Magnitude(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+// The epsilon keeps a zero vector from dividing by zero.
+inline float GuardedMagnitude(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+inline cSPVector3 DirectionOf(const cSPVector3& v)
+{
+    const float s = 1.0f / GuardedMagnitude(v);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+inline cSPVector3 DirectionOfCopy(const cSPVector3& v)
+{
+    cSPVector3 direction(v);
+    const float s = 1.0f / GuardedMagnitude(v);
+    direction.x *= s;
+    direction.y *= s;
+    direction.z *= s;
+    return direction;
+}
+inline cSPVector3 Offset3(const cSPVector3& from, const cSPVector3& to)
+{
+    cSPVector3 offset;
+    offset.x = to.x - from.x;
+    offset.y = to.y - from.y;
+    offset.z = to.z - from.z;
+    return offset;
+}
+inline cSPVector3 DirectionOfOffset(const cSPVector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    const float s = 1.0f / sqrtf(sum + 1e-8f);
+    Vector3 direction;
+    direction.x = v.x * s;
+    direction.y = v.y * s;
+    direction.z = v.z * s;
+    return direction;
+}
+inline cSPVector3 Stretched(float s, const cSPVector3& v) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 Moved(const cSPVector3& v, const cSPVector3& by) { return cSPVector3(v.x + by.x, v.y + by.y, v.z + by.z); }
+inline void StoreVector(SPVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+inline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+extern float gLookAtSpeed;   // 0x01582878
+
 // @ 0x00d28900
 void cCreatureCamera_s00d2_8900::UpdateDesiredLookAt()
 {
-    // Query object: constructed with the simulator's camera-data context obtained through
-    // App()->vtbl[0x50]->vtbl[0x1c].
-    void* app = SP::App();
-    void* appSub = ((void* (__thiscall*)(void*))VTC(app, 0x50))(app);
-    void* context = ((void* (__thiscall*)(void*))VTC(appSub, 0x1c))(appSub);
-
     AimQuery q;
-    q.Init(context);
-
-    // Normalised delta from the current aim to the desired one.
-    const float dx = mV114.x - mV13C.x;
-    const float dy = mV114.y - mV13C.y;
-    const float dz = mV114.z - mV13C.z;
-    const float invDelta = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + 1e-08f);
-    const float nx = dx * invDelta;
-    const float ny = dy * invDelta;
-    const float nz = dz * invDelta;
-
-    q.mDirection = MakeVec(nx, ny, nz);
-    q.mDeltaX = nx;
-    q.mPitch = mV88.y;
-    q.mYaw = mV88.z;
+    q.Init(((cApp*)SP::App())->GetQueryOwner()->GetQueryContext());
+    q.mAim = mV13C;
+    q.mDirection = (const SPVector3&)DirectionOfOffset(Offset3((const cSPVector3&)mV13C, (const cSPVector3&)mV114));
+    q.mCameraAngles = mV88;
     q.mOffset = mV7c;
     q.mDesired = mV114;
 
     const bool wasSet = mb164;
     mb164 = false;
-
-    if (CameraQueryHandlers(&q, 0))          // 0x00b17c10
+    if (CameraQueryHandlers(&q, 0))
         mb164 = true;
     if (!mb164) {
-        if (CameraQueryValue(&q, 0))         // 0x00b17810
+        if (CameraQueryValue(&q, 0))
             mb164 = true;
     }
 
-    const float curLen = sqrtf(mV13C.x * mV13C.x + mV13C.y * mV13C.y + mV13C.z * mV13C.z);
-    const float desLen = sqrtf(mV168.x * mV168.x + mV168.y * mV168.y + mV168.z * mV168.z);
-
-    if (!mb164) {
-        // Not flagged: only grow the aim when the desired aim is meaningfully longer.
-        if (desLen - curLen > 1.52587890625e-05f) {
-            mb164 = true;
-            const float head = desLen - mDt * 20.0f;
-            const float target = (head > curLen) ? head : curLen;
-            const float invCur = 1.0f / sqrtf(mV13C.x * mV13C.x + mV13C.y * mV13C.y +
-                                              mV13C.z * mV13C.z + 1e-08f);
-            mV168 = MakeVec(mV13C.x * invCur * target, mV13C.y * invCur * target,
-                            mV13C.z * invCur * target);
-            if (wasSet)
-                mb164 = true;
-        }
-    } else {
-        // Already flagged: pull the query aim onto the largest of the two lengths first.
+    const float current = Magnitude((const cSPVector3&)mV13C);
+    const float desired = Magnitude((const cSPVector3&)mV168);
+    if (mb164) {
+        // Something is in the way: start from the higher of the two points and move out of it.
         if (wasSet) {
-            const float target = (desLen > curLen) ? desLen : curLen;
-            const float invCur = 1.0f / sqrtf(mV13C.x * mV13C.x + mV13C.y * mV13C.y +
-                                              mV13C.z * mV13C.z + 1e-08f);
-            q.mAim = MakeVec(mV13C.x * invCur * target, mV13C.y * invCur * target,
-                             mV13C.z * invCur * target);
-            q.SetMode(1);                    // 0x00b17790
+            StoreVector(q.mAim, Stretched(Larger(desired, current), DirectionOf((const cSPVector3&)mV13C)));
+            q.SetMode(1);
         }
 
         AimSpatialList list;
-        list.mpBegin = &list.mInline[0];
-        list.mpEnd = &list.mInline[0];
-        list.mpCap = &list.mInline[8];
+        list.mpEnd = list.mpBegin = &list.mInline[0];
         list.mField14 = 0;
-
-        const bool found = CameraQueryHandlers(&q, &list);          // 0x00b17c10
+        list.mpCap = &list.mInline[8];
+        const bool found = CameraQueryHandlers(&q, &list);
         if (found) {
-            CameraQueryCollect(&q.mAim, &list);                     // 0x00b16450
-            q.SetMode(1);                                           // 0x00b17790
+            FUN_00b16450(&q.mAim.x, (int*)&list);
+            q.SetMode(1);
         }
 
-        float value = 0.0f;
-        int32_t reserved = 0;                // the original zeroes a stack slot here as well
-        const bool haveValue = CameraQueryValue(&q, &value);        // 0x00b17810
-        if (haveValue)
-            CameraQueryApply(&q, &value);                           // 0x00b16e50
+        AimGroundHit hit;
+        hit.type = 0;
+        const bool grounded = CameraQueryValue(&q, &hit.position.x);
+        if (grounded)
+            CameraQueryApply(&q, &hit.position.x);
 
-        if (found || haveValue) {
-            // Advance the query aim along its own direction by one frame step.
-            const float step = mDt * 20.0f;
-            const float invAim = 1.0f / sqrtf(q.mAim.x * q.mAim.x + q.mAim.y * q.mAim.y +
-                                              q.mAim.z * q.mAim.z + 1e-08f);
-            q.mAim.x = (invAim * q.mAim.x) * step + q.mAim.x;
-            q.mAim.y = (invAim * q.mAim.y) * step + q.mAim.y;
-            q.mAim.z = (invAim * q.mAim.z) * step + q.mAim.z;
+        if (found || grounded) {
+            // One frame's step further along the aim itself.
+            const cSPVector3& aim = (const cSPVector3&)q.mAim;
+            const float step = mDt * gLookAtSpeed;
+            StoreVector(q.mAim, Moved(aim, Stretched(step, DirectionOfCopy(aim))));
         }
-
         mV168 = q.mAim;
-        list.Destroy();                      // 0x00ad92d0
+        list.Destroy();
+    } else if (desired - current > 1.52587890625e-05f) {
+        // Nothing in the way any more: come back down to the camera's own height.
+        mb164 = true;
+        StoreVector(mV168, Stretched(Larger(desired - mDt * gLookAtSpeed, current), DirectionOf((const cSPVector3&)mV13C)));
+        if (wasSet)
+            mb164 = true;
     }
 
     // Release the query's heap-allocated handler buffer if one was allocated.

@@ -353,7 +353,7 @@ struct COps
     void  FUN_006751a0(u32 a, void** out);             // 0x006751a0
     void  FUN_00c7a1f0(u32 player);                    // 0x00c7a1f0
     void  FUN_00598540(u32 key);                       // 0x00598540
-    void  FUN_00598db0(i32 a, i32 b, i32 c, i32 d, i32 e,
+    void  AddStaticItemInfo(i32 a, i32 b, i32 c, i32 d, i32 e,
                        i32 f, i32 g, f32 h, i32 i);    // 0x00598db0
     u8    FUN_00595110(void* a, i32 b);                // 0x00595110
     void  FUN_00596da0(i32 a, i32 b, i32 c);           // 0x00596da0
@@ -1222,7 +1222,7 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
             {
                 u64 a = SP::MakeItemId(gVerbBaseA, p[-1]);
                 u64 b = SP::MakeItemId(gVerbBaseB, p[0]);
-                MOPS(ed->mpCollectables)->FUN_00598db0(
+                MOPS(ed->mpCollectables)->AddStaticItemInfo(
                     (i32)b, (i32)(b >> 32), 0, 0, 0, 0, 0, 0.0f, 0);
                 ((SP::cCollectableItems*)ed->mpCollectables)->LockItem(b);
                 if (guard && MOPS(ed->mpCollectables)->FUN_00595110((void*)a, (i32)(a >> 32)))
@@ -1464,10 +1464,11 @@ void FUN_00e84150(u8* param_1, i32 param_2, u16* param_3)
 }
 
 // @ 0x00e84470
-void FUN_00e84470()
+// Is the game's language French?
+u8 FUN_00e84470()
 {
     void* mgr = StatusDisplay();
-    FUN_006ab760(((void* (__thiscall*)(void*))VT(mgr)[0x14 / 4])(mgr), (const u16*)L"fr-fr");
+    return FUN_006ab760(((void* (__thiscall*)(void*))VT(mgr)[0x14 / 4])(mgr), (const u16*)L"fr-fr");
 }
 
 // @ 0x00e84490

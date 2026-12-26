@@ -74,6 +74,7 @@ struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
   void d0c0(unsigned int, bool);                         // 0x00c0d0c0
   void d240();                                           // 0x00c0d240
   void d950(char);                                       // 0x00c0d950
+  void d1e0(int);                                        // 0x00c0d1e0
 };
 class Simulator_cCreatureBase { public: void* ApplyCombatTarget(); };  // 0x00c0ee90
 class cSpeciesProfile_s00c2_2010;
@@ -81,7 +82,7 @@ class cSPCreatureBase_s00c2_2010 {  // defined in SPGonzago/SPCreatureBase.cpp
  public:
   void FUN_00c22210(int);                                // 0x00c22210
   void FUN_00c222f0(cSpeciesProfile_s00c2_2010*);        // 0x00c222f0
-  bool FUN_00c22470(void*);                              // 0x00c22470
+  bool PostDataLoad(unsigned int nID);                   // 0x00c22470
 };
 
 struct CreatureBase {
@@ -278,7 +279,7 @@ struct CB {
     uint8_t  pad1[0x1000 - 0xb5c];
     float    mField1000;                 // +0x1000
 
-    void func74h(int param_2, int param_3);     // 0x00c053b0
+    void func74h(const struct LookAtTarget& target);     // 0x00c053b0
     void func58h(float dt);                     // 0x00c05810
     void func5a8h(int param_2);                 // 0x00c05a80
     float func5bf0();                           // 0x00c05bf0
@@ -1619,69 +1620,156 @@ void CreatureBase_s00c0_45a0::Sub50b0()
   (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
 }
 
-// @ 0x00c053b0
-void CB::func74h(int param_2, int param_3)
+typedef rw::math::fpu::Vector3Template<float,0> LookVector;
+typedef rw::math::fpu::QuaternionTemplate<float,0> LookQuaternion;
+extern cSPVector3 gFlockDirection;         // 0x0169e388
+extern const cSPVector3 gLookRestAxis;     // 0x0168d8c4
+struct cVec3 { float x, y, z; cVec3() {} };   // defined in SPEditors/_at_00590000.cpp
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
+namespace sp7a0 { struct Vec_s005ab7a0; }
+int IsValidDirection(const sp7a0::Vec_s005ab7a0& v);   // 0x0059ab70
+namespace port_00799320 { float* FUN_00799320(float* out, float* in); }       // 0x00799320
+struct LookAtTarget {                      // the object the creature turns its head to
+    uint8_t    mPad00[0x14];
+    cSPVector3 mPosition;                  // 0x14
+};
+struct LookingCreature {                   // the animated creature of a cSPCreatureBase
+    uint8_t mPad00[0x10];
+    LookQuaternion mOrientation;           // 0x10
+    uint8_t mPad20[0x144];
+    cSPVector3 mLookAt;                    // 0x164: the point the creature looks at
+};
+static inline void SetVector(cSPVector3& out, const LookVector& v)
 {
-    void* body = (char*)this + 0xc0;
-    float* p = (float*)(*(void*(__thiscall**)(void*))((*(void***)body)[0x2c / 4]))(body);
-    float px = p[0], py = p[1], pz = p[2];
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+static inline LookVector operator+(const LookVector& a, const LookVector& b)
+{
+    LookVector sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+static __forceinline LookVector operator*(const LookVector& v, float s)
+{
+    LookVector scaled;
+    scaled.x = v.x * s;
+    scaled.y = v.y * s;
+    scaled.z = v.z * s;
+    return scaled;
+}
+static inline LookVector Offset(const LookVector& from, const LookVector& to)
+{
+    LookVector offset;
+    offset.x = to.x - from.x;
+    offset.y = to.y - from.y;
+    offset.z = to.z - from.z;
+    return offset;
+}
+static inline cSPVector3 ToSPVector3(const LookVector& v)
+{
+    cSPVector3 result;
+    LookVector* components = &result;
+    *components = v;
+    return result;
+}
+static inline float Length(const LookVector& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static __forceinline LookVector UnitVector(const LookVector& v)
+{
+    return v * (1.0f / Length(v));
+}
+static __forceinline LookVector WithLength(const LookVector& v, float length)
+{
+    return UnitVector(v) * length;
+}
+static inline LookVector operator-(const LookVector& v)
+{
+    LookVector negated;
+    negated.x = -v.x;
+    negated.y = -v.y;
+    negated.z = -v.z;
+    return negated;
+}
+static inline LookVector Cross(const LookVector& a, const LookVector& b)
+{
+    LookVector r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+static inline float Dot(const LookVector& a, const LookVector& b) { return (a.z * b.z + a.y * b.y) + a.x * b.x; }
+static inline void SetQuaternion(LookQuaternion& q, const LookVector& v, float w)
+{
+    q.x = v.x;
+    q.y = v.y;
+    q.z = v.z;
+    q.w = w;
+}
+static __forceinline void SetAxisAngle(LookQuaternion& q, const LookVector& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const float s = sinf(half);
+    SetQuaternion(q, axis * s, cosf(half));
+}
 
-    Vector3_s pos, dir;
-    if (((mGeneralFlags >> 9) & 1) && g_169e37f) {
-        (*(void(__thiscall**)(void*, void*))((*(void***)body)[0x5c / 4]))(body, &pos);
-        (*(void(__thiscall**)(void*, void*))((*(void***)body)[0x60 / 4]))(body, &dir);
+// @ 0x00c053b0
+// Turns the head: along the turned flock direction while the creature flocks, else towards the target; the point the
+// creature looks at is blended with one along that direction.
+void CB::func74h(const LookAtTarget& target)
+{
+    SP::cSpatialObject* const spatial = (SP::cSpatialObject*)((char*)this + 0xc0);
+    const cSPVector3 position = spatial->GetPosition();
+    cSPVector3 direction;
+    if ((((unsigned char)(mGeneralFlags >> 9)) & 1) && g_169e37f) {
+        const cSPVector3 facing = spatial->GetFacing();
+        const cSPVector3 up = spatial->GetUpDirection();
         if (!(sPiOver3InitGuard & 1)) {
             sPiOver3InitGuard |= 1;
             gF_168d830 = 1.0471976f;
         }
-        float d = dir.x * (dir.z * gF_169e388 - dir.y * gF_169e390) +
-                  dir.y * (dir.x * gF_169e390 - dir.z * gF_169e388) +
-                  dir.z * (dir.y * gF_169e388 - dir.x * gF_169e390);
-        if (d > gF_1485378) {
-            float a = gF_168d830 * gF_1471064;
-            float s = (float)sin(a);
-            float c = (float)cos(a);
-            Vector3_s v;
-            v.x = px * s; v.y = py * s; v.z = pz * s;
-            (void)c;
-            RotateVector(&v, &v, &a);
-        } else {
-            float a = -(gF_168d830 * gF_1471064);
-            float s = (float)sin(a);
-            float c = (float)cos(a);
-            Vector3_s v;
-            v.x = px * s; v.y = py * s; v.z = pz * s;
-            (void)c;
-            RotateVector(&v, &v, &a);
+        LookQuaternion turn;
+        if (Dot(up, Cross(facing, gFlockDirection)) > 0.0f) {
+            SetAxisAngle(turn, up, gF_168d830);
+            LookQuaternion unit;
+            const LookQuaternion* __restrict normalized = (const LookQuaternion*)port_00799320::FUN_00799320(&unit.x, &turn.x);
+            turn = *normalized;
+        }         else {
+            SetAxisAngle(turn, up, -gF_168d830);
+            LookQuaternion unit;
+            const LookQuaternion* __restrict normalized = (const LookQuaternion*)port_00799320::FUN_00799320(&unit.x, &turn.x);
+            turn = *normalized;
         }
+        SetVector(direction, (const LookVector&)mig59acb0::port59aed0::Rotate((const cVec3&)gFlockDirection, (const cQuat&)turn));
     } else {
-        pos.x = *(float*)(param_3 + 0x14) - px;
-        pos.y = *(float*)(param_3 + 0x18) - py;
-        pos.z = *(float*)(param_3 + 0x1c) - pz;
-        float len = (float)sqrt((double)(pos.z * pos.z + pos.y * pos.y) + (double)(pos.x * pos.x));
-        if (len > gF_15716c0) {
-            float inv = 1.0f / len;
-            pos.x = pos.x * inv;
-            pos.y = pos.y * inv;
-            pos.z = pos.z * inv;
+        cSPVector3 toTarget(Offset(position, target.mPosition));
+        const float distance = Length(toTarget);
+        if (distance > gF_15716c0) {
+            toTarget = ToSPVector3(WithLength(toTarget, 1.0f));
+            direction = toTarget;
         } else {
-            pos.x = -gF_169e388;
-            pos.y = -gF_169e38c;
-            pos.z = -gF_169e390;
-            Vector3_s res;
-            RotateVector(&res, &pos, (char*)this + 0x164);
-            if (!FUN_0059ab70(&res))
-                ;
+            // too close: look along the body's rest axis
+            const cSPVector3 axis = gLookRestAxis;
+            cSPVector3 facing(-axis);
+            SetVector(facing, (const LookVector&)mig59acb0::port59aed0::Rotate((const cVec3&)facing, (const cQuat&)((LookingCreature*)mpStrat)->mOrientation));
+            if (!(unsigned char)IsValidDirection((const sp7a0::Vec_s005ab7a0&)facing))
+                SetVector(facing, -axis);
+            toTarget = facing;
+            direction = toTarget;
         }
     }
-    float w = gF_15716bc;
-    float k = kOne - gF_15716b8;
-    void* ac = mpStrat;
-    Vector3_s out;
-    out.x = (*(float*)((char*)ac + 0x164) * gF_15716b8) + (pos.x * w + px) * k;
-    out.y = (*(float*)((char*)ac + 0x168) * gF_15716b8) + (pos.y * w + py) * k;
-    out.z = (*(float*)((char*)ac + 0x16c) * gF_15716b8) + (pos.z * w + pz) * k;
-    FUN_00c0d1e0(&out);
+
+    const float oldWeight = gF_15716b8;
+    const float newWeight = 1.0f - gF_15716b8;
+    const cSPVector3 lookAt = ((LookingCreature*)mpStrat)->mLookAt * oldWeight + (position + direction * gF_15716bc) * newWeight;
+    ((CCB_s00c0_ce80*)this)->d1e0((int)&lookAt);
 }
 
 // @ 0x00c05810
@@ -1900,7 +1988,7 @@ char CB::func5d40(int param_2)
     Listener_c05d40* l = *(Listener_c05d40**)(self + 0x1674);
     if (l)
         l->OnChange(param_2);
-    char bl = ((cSPCreatureBase_s00c2_2010*)self)->FUN_00c22470((void*)param_2);
+    char bl = ((cSPCreatureBase_s00c2_2010*)self)->PostDataLoad((unsigned int)param_2);
     if (bl) {
         if (*(void**)key != 0) {
             void* prof2 = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(*(const EA::ResourceMan::Key*)key);

@@ -46,7 +46,6 @@ class SharedPointer_s0093_b9e0 { public:
     long      field_10;          // +10
     unsigned char field_14;      // +14
     SharedPointer_s0093_b9e0(void* pData, unsigned char freeData, void* alloc);
-    SharedPointer_s0093_b9e0* Init(void* pData, unsigned nSize);                        // 0x0093bca0
     SharedPointer_s0093_b9e0* InitWithAlloc(void* pData, void* alloc, unsigned nSize);  // 0x0093bcf0
     void* Destroy(unsigned char flags);                                      // 0x0093bd90
 };
@@ -186,17 +185,12 @@ SharedPointer_s0093_b9e0::SharedPointer_s0093_b9e0(void* pData, unsigned char fr
 }}  // namespace EA::IO
 
 // @ 0x0093bca0
-EA::IO::SharedPointer_s0093_b9e0* EA::IO::SharedPointer_s0093_b9e0::Init(void* pData, unsigned nSize)
+inline EA::Allocator::ZoneObject::ZoneObject() {}
+EA::IO::SharedPointer::SharedPointer(unsigned nSize, const char* pName)
 {
-    vtable = (void*)&(*(void**)g_vtblBackgroundLoading);
-    base2.vtable = (void*)&(*(void**)kRefCountBaseVtbl);
-    _InterlockedExchange(&base2.mnRefCount, 0);
-    vtable = (void*)&g_vtbl_bg;
-    base2.vtable = (void*)&g_vtbl_bg2;
-    mpAllocator = EA::Trace::GetDefaultAllocatorX();
-    field_10 = (long)((ICoreAllocator_s0093_b9e0*)mpAllocator)->Alloc(pData, nSize, 0);
-    field_14 = 1;
-    return this;
+    mpAllocator = (EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
+    mpData = (unsigned char*)mpAllocator->Alloc(nSize, pName, 0);
+    mbFreeData = true;
 }
 
 // @ 0x0093bcf0

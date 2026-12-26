@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-006acc60 423 Registry::Register: complete; EH unwind states/inlined smartptr differ flags: /O2 /MD /Gy /EHsc /TP /GS-
 006ace70 296 Registry::Unregister: complete; EH unwind states differ flags: /O2 /MD /Gy /EHsc /TP /GS-
 006ad410 280 schedule: 2026-12-19: 2 differing lines left (358 bytes, same size) with a real list class and a scoped lock: retail saves ebp one instruction later. A sweep of issue-order directives found nothing, since a saved-register push cannot be moved that way. Earlier: regalloc: RegList::Add: complete; retail holds the lock target in edi, the found flag at [esp+0x13] and the best index in edx; ours uses ebp/ebx for the counters and re-reads v.mpBegin; loop-head npad order and the empty-list early exit (`jmp` to the epilogue) differ (354 vs 358). Moving the empty-list test to an early return made it worse; difftest WEAK after the RegList layout fix (Mutex at +0x120) flags: /O2 /MD /Gy /EHsc /TP /GS-
 006ac7d0  0  other: restored from match/slices/s006ac630/s006ac630.cpp; flags: /O2 /MD /Gy /TP /GS-

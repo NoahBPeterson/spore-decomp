@@ -28,3 +28,4 @@
 ../src/game/UTFSpore_Win32/EALocale.cpp  _MakeStringFromFormatElements_s008804d0  008804d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?GetLanguageId@Locale@EA@@YAPAXPAU?$FixedWString@$0BA@@@PAH@Z  0087ed70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?GetCountryId@Locale@EA@@YAPAXPAU?$FixedWString@$0BA@@@PAH@Z  0087edd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?SetNumberString@Locale@EA@@YAH_JPA_WH@Z  00881ae0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

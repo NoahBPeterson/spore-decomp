@@ -60,3 +60,4 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ??0PRespC@@QAE@H@Z  00a173f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?FUN_00a14810@@YAHPAUMixSource@@PAUMixCtx@@@Z  00a14810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?VuMeter_Init@@YA_NPAUVuMeter@@@Z  00a16920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?Choose@Playlist@@QAEIXZ  00a146a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

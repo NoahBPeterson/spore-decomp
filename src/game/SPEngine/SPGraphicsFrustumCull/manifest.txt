@@ -4,3 +4,4 @@
 ../src/game/SPEngine/SPGraphicsFrustumCull.cpp  ?TestClip1@VertexCtx@@QAEHPBM0@Z  006ffaf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFrustumCull.cpp  ?FrustumTestSphere@cFrustumCull_s006f_fe00@SP@@QAEIPAH0I@Z  00700120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFrustumCull.cpp  ?Build@FrustumBuilder@SP@@QAEXPBX@Z  006ffe00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFrustumCull.cpp  ?TransposePlain@@YAPAV?$Matrix44Template@M$0A@@fpu@math@rw@@PAV1234@PBV1234@@Z  006ffdc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

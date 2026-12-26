@@ -1116,11 +1116,41 @@ void cDeformSpecBlockCommand_s009fcb30::Execute(ArgArgs* args)
     ((Fn_vp_s009fcb30)(*(void***)base)[0x8c / 4])(base, this);
 }
 
-struct Desc16_s009fcc10 { uint32 f0, f4, f8, fc; };
+struct Desc16_s009fcc10 { uint32 f0; float f4, f8; uint32 fc; };
 struct DescVec16_s009fcc10 {
     Desc16_s009fcc10* begin; Desc16_s009fcc10* end; Desc16_s009fcc10* cap;
     void DoInsertValues(Desc16_s009fcc10* pos, uint32 n, const Desc16_s009fcc10& value);   // 0x009fcc10
     void FUN_009fd530(uint32 n);                 // 0x009fd530 (ret 4)
+    int mAllocator[2];
+    DescVec16_s009fcc10() : begin(0), end(0), cap(0) {}
+    static void* operator new(unsigned int size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    uint32 size() const { return (uint32)(end - begin); }
+    Desc16_s009fcc10& operator[](uint32 n) { return begin[n]; }
+    static __forceinline Desc16_s009fcc10* Copy(const Desc16_s009fcc10* first, const Desc16_s009fcc10* last, Desc16_s009fcc10* result)
+    {
+        for (; first != last; ++first, ++result)
+            *result = *first;
+        return result;
+    }
+    static __forceinline void Destroy(Desc16_s009fcc10* first, Desc16_s009fcc10* last)
+    {
+        for (; first < last; ++first)
+            first->~Desc16_s009fcc10();
+    }
+    __forceinline Desc16_s009fcc10* erase(Desc16_s009fcc10* first, Desc16_s009fcc10* last)
+    {
+        Desc16_s009fcc10* const position = Copy(last, end, first);
+        Destroy(position, end);
+        end -= last - first;
+        return first;
+    }
+    __forceinline void resize(uint32 n)
+    {
+        if (n > size())
+            DoInsertValues(end, n - size(), Desc16_s009fcc10());
+        else
+            erase(begin + n, end);
+    }
 };
 struct InsertIter16_s009fcc10 { Desc16_s009fcc10* mpCurrent; InsertIter16_s009fcc10() : mpCurrent(0) {} };
 struct InsertTag16_s009fcc10 {};
@@ -1873,9 +1903,6 @@ struct SpUIntVector {
     uint32* begin; uint32* end; uint32* cap;
     void DoInsertValue(uint32* pos, const uint32& value);                // 0x004558a0
 };
-struct DescVec16_s009fe6c0 {
-    char* begin; char* end; char* cap;
-};
 
 union Int32Bits { int32_t i; uint32 u; float f; };
 
@@ -1917,125 +1944,103 @@ bool ReadPartsCapsBinary(EA::IO::IStream* stream)
 {
     Int32Bits version;
     EA::IO::ReadInt32(stream, &version.i, 1, 0);
-    if (version.u < 2)
-        return false;
-    Int32Bits threshold;
-    threshold.f = 0.0f;
-    if (version.u >= 4)
-        EA::IO::ReadInt32(stream, &threshold.i, 1, 0);
-    if (!(threshold.f > g_ThresholdLimit))
-        return false;
-    g_ThresholdLimit = threshold.f;
-    PurgeCapabilityTables();
+    if (version.u >= 2) {
+        Int32Bits threshold;
+        threshold.f = 0.0f;
+        if (version.u >= 4)
+            EA::IO::ReadInt32(stream, &threshold.i, 1, 0);
+        if (threshold.f > g_ThresholdLimit) {
+            g_ThresholdLimit = threshold.f;
+            PurgeCapabilityTables();
 
-    int32_t nCaps;
-    EA::IO::ReadInt32(stream, &nCaps, 1, 0);
-    {
-        CapVec* caps = (CapVec*)g_CapabilitiesVec;
-        for (uint32 i = 0; i < nCaps; ++i) {
-            caps->resize((uint32)(caps->end - caps->begin) + 1);
-            char buf[512];
-            EA::IO::ReadString(stream, buf, 0x200, 0);
-            caps->end[-1].name = buf;
-            int32_t v;
-            EA::IO::ReadInt32(stream, &v, 1, 0);
-            caps->end[-1].val = v;
-        }
-    }
+            int32_t nCaps;
+            EA::IO::ReadInt32(stream, &nCaps, 1, 0);
+            CapVec* caps = (CapVec*)g_CapabilitiesVec;
+            for (uint32 i = 0; i < (uint32)nCaps; ++i) {
+                caps->resize((uint32)(caps->end - caps->begin) + 1);
+                char buf[512];
+                EA::IO::ReadString(stream, buf, 0x200, 0);
+                caps->end[-1].name = buf;
+                int32_t v;
+                EA::IO::ReadInt32(stream, &v, 1, 0);
+                caps->end[-1].val = v;
+            }
 
-    int32_t nRemap;
-    EA::IO::ReadInt32(stream, &nRemap, 1, 0);
-    {
-        MapIndex::Map<uint32, UintPair>* m = (MapIndex::Map<uint32, UintPair>*)g_CapabilityNameMap;
-        for (uint32 i = 0; i < nRemap; ++i) {
-            int32_t key, v0, v1;
-            EA::IO::ReadInt32(stream, &key, 1, 0);
-            EA::IO::ReadInt32(stream, &v0, 1, 0);
-            EA::IO::ReadInt32(stream, &v1, 1, 0);
-            uint32* n = (uint32*)&(*m)[key];
-            n[0] = v0;
-            n[1] = v1;
-        }
-    }
+            int32_t nRemap;
+            EA::IO::ReadInt32(stream, &nRemap, 1, 0);
+            MapIndex::Map<uint32, UintPair>* names = (MapIndex::Map<uint32, UintPair>*)g_CapabilityNameMap;
+            for (uint32 i = 0; i < (uint32)nRemap; ++i) {
+                Int32Bits key, first, second;
+                EA::IO::ReadInt32(stream, &key.i, 1, 0);
+                EA::IO::ReadInt32(stream, &first.i, 1, 0);
+                EA::IO::ReadInt32(stream, &second.i, 1, 0);
+                UintPair pair;
+                pair.first = first.u;
+                pair.second = second.u;
+                (*names)[key.u] = pair;
+            }
 
-    int32_t nBehav;
-    EA::IO::ReadInt32(stream, &nBehav, 1, 0);
-    {
-        for (uint32 i = 0; i < nBehav; ++i) {
-            int32_t key, count;
-            EA::IO::ReadInt32(stream, &key, 1, 0);
-            EA::IO::ReadInt32(stream, &count, 1, 0);
-            SpUIntVector* v = (SpUIntVector*)((MapIdxC*)g_CapabilityExtraMap)->insert(key);
-            for (uint32 j = 0; j < count; ++j) {
-                Int32Bits val;
-                EA::IO::ReadInt32(stream, &val.i, 1, 0);
-                uint32* p = v->end;
-                if (p < v->cap) {
-                    v->end = p + 1;
-                    if (p)
-                        *p = val.u;
+            int32_t nBehav;
+            EA::IO::ReadInt32(stream, &nBehav, 1, 0);
+            for (uint32 i = 0; i < (uint32)nBehav; ++i) {
+                Int32Bits key, count;
+                EA::IO::ReadInt32(stream, &key.i, 1, 0);
+                EA::IO::ReadInt32(stream, &count.i, 1, 0);
+                SpUIntVector* values = (SpUIntVector*)((MapIdxC*)g_CapabilityExtraMap)->insert(key.u);
+                for (uint32 j = 0; j < count.u; ++j) {
+                    Int32Bits value;
+                    EA::IO::ReadInt32(stream, &value.i, 1, 0);
+                    uint32* p = values->end;
+                    if (p < values->cap) {
+                        values->end = p + 1;
+                        if (p)
+                            *p = value.u;
+                    }
+                    else {
+                        values->DoInsertValue(p, value.u);
+                    }
+                }
+            }
+
+            int32_t nGroups;
+            EA::IO::ReadInt32(stream, &nGroups, 1, 0);
+            MapIdxB* blocks = (MapIdxB*)g_DeformBlocksMap;
+            for (uint32 i = 0; i < (uint32)nGroups; ++i) {
+                Int32Bits key, added;
+                EA::IO::ReadInt32(stream, &key.i, 1, 0);
+                EA::IO::ReadInt32(stream, &added.i, 1, 0);
+                uint32 count = 0;
+                if (*(DescVec16_s009fcc10**)blocks->insert(key.u) == 0) {
+                    DescVec16_s009fcc10* made = new ("Anim/deformdesc") DescVec16_s009fcc10;
+                    *(DescVec16_s009fcc10**)blocks->insert(key.u) = made;
                 }
                 else {
-                    v->DoInsertValue(p, val.u);
+                    count = (*(DescVec16_s009fcc10**)blocks->insert(key.u))->size();
+                }
+                (*(DescVec16_s009fcc10**)blocks->insert(key.u))->resize(count + added.u);
+                DescVec16_s009fcc10** slot = (DescVec16_s009fcc10**)blocks->insert(key.u);
+                DescVec16_s009fcc10& descs = **slot;
+                for (uint32 j = count; j < count + added.u; ++j) {
+                    Int32Bits a0, a1, a2, a3;
+                    EA::IO::ReadInt32(stream, &a0.i, 1, 0);
+                    descs[j].f0 = a0.u;
+                    EA::IO::ReadInt32(stream, &a1.i, 1, 0);
+                    descs[j].f4 = a1.f;
+                    if (version.u >= 3) {
+                        EA::IO::ReadInt32(stream, &a2.i, 1, 0);
+                        descs[j].f8 = a2.f;
+                    }
+                    else {
+                        descs[j].f8 = 1.0f;
+                    }
+                    EA::IO::ReadInt32(stream, &a3.i, 1, 0);
+                    descs[j].fc = a3.u;
                 }
             }
+            return true;
         }
     }
-
-    int32_t nGroups;
-    EA::IO::ReadInt32(stream, &nGroups, 1, 0);
-    {
-        MapIdxB* t = (MapIdxB*)g_DeformBlocksMap;
-        for (uint32 i = 0; i < nGroups; ++i) {
-            int32_t key, filler;
-            EA::IO::ReadInt32(stream, &key, 1, 0);
-            EA::IO::ReadInt32(stream, &filler, 1, 0);
-            uint32 count = 0;
-            uint32* n = (uint32*)t->insert(key);
-            if (n[0] == 0) {
-                char* p = (char*)operator new[](0x14, "Anim/deformdesc", 0, 0, 0, 0);
-                if (p) {
-                    *(uint32*)p = 0;
-                    *(uint32*)(p + 4) = 0;
-                    *(uint32*)(p + 8) = 0;
-                }
-                n = (uint32*)t->insert(key);
-                n[0] = (uint32)p;
-            }
-            else {
-                DescVec16_s009fe6c0* vec = (DescVec16_s009fe6c0*)((uint32*)t->insert(key))[0];
-                count = (vec->end - vec->begin) >> 4;
-            }
-            uint32 total = count + filler;
-            DescVec16_s009fe6c0* dv = (DescVec16_s009fe6c0*)((uint32*)t->insert(key))[0];
-            uint32 size = (dv->end - dv->begin) >> 4;
-            if (total > size) {
-                uint32 pad[4] = { 0, 0, 0, 0 };
-                reinterpret_cast<DescVec16_s009fcc10*>(dv)->DoInsertValues(reinterpret_cast<Desc16_s009fcc10*>(dv->end), total - size, reinterpret_cast<const Desc16_s009fcc10&>(pad));
-            }
-            else {
-                dv->end = dv->begin + total * 0x10;
-            }
-            DescVec16_s009fe6c0* d3 = (DescVec16_s009fe6c0*)((uint32*)t->insert(key))[0];
-            for (uint32 j = count; j < count + filler; ++j) {
-                int32_t a0, a3;
-                Int32Bits a1, a2;
-                EA::IO::ReadInt32(stream, &a0, 1, 0);
-                *(uint32*)(d3->begin + j * 0x10) = a0;
-                EA::IO::ReadInt32(stream, &a1.i, 1, 0);
-                *(float*)(d3->begin + j * 0x10 + 4) = a1.f;
-                if (version.u < 3)
-                    *(float*)(d3->begin + j * 0x10 + 8) = 1.0f;
-                else {
-                    EA::IO::ReadInt32(stream, &a2.i, 1, 0);
-                    *(float*)(d3->begin + j * 0x10 + 8) = a2.f;
-                }
-                EA::IO::ReadInt32(stream, &a3, 1, 0);
-                *(uint32*)(d3->begin + j * 0x10 + 0xc) = a3;
-            }
-        }
-    }
-    return true;
+    return false;
 }
 
 // @ 0x009feb30

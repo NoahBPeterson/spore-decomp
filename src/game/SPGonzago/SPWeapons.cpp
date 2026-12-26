@@ -557,7 +557,7 @@ public:
     u8   FUN_00cb5e10(f32*, f32*);       // 0x00cb5e10 GetNoteEffectPositionAndOrientation
     u8   FUN_00cb5fe0();                 // 0x00cb5fe0
     u32  FUN_00cb6020();                 // 0x00cb6020
-    u32  FUN_00cb6060();                 // 0x00cb6060 GetNoteEffectID
+    u32  GetNoteEffectID();                 // 0x00cb6060 GetNoteEffectID
     void FUN_00cb6090();                 // 0x00cb6090 StartArea
     void FUN_00cb61d0();                 // 0x00cb61d0 StopArea
 };
@@ -4456,7 +4456,7 @@ u32 cDefaultAoEArea::FUN_00cb6020()
 }
 
 // @ 0x00cb6060
-u32 cDefaultAoEArea::FUN_00cb6060()
+u32 cDefaultAoEArea::GetNoteEffectID()
 {
     cToolData* tool = (cToolData*)mpToolData;
     const EA::AutoRefCount<ToolTargetObj>& item = tool->mpItem114;

@@ -153,9 +153,9 @@ SP::cSPEditorVerbIcon::eVerbIconState SP::cSPEditorVerbIcon::GetState()
 }
 
 // @ 0x00a1ad10
-int SP::cCityData::GetSize() const
+unsigned int SP::cCityData::GetCaptureID() const
 {
-    return mSize;
+    return mCaptureID;
 }
 
 // @ 0x00c22dc0

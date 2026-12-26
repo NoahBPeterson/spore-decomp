@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 007cf8d0  206   MapZ::setSlot: complete slot setter with the grow path; retail keeps the searched slot index live in a different register (mine leaves ecx modified); equiv: FAIL 5/96 valid inputs (first: ecx untouched by the original)
-007cfcd0  943   PMOwner::compile: complete property-model compile (element walk, kind dispatch, property writes), the retail loop bodies and _SP_GetPropertyAsKey call schedule differ; equiv: UNSUPPORTED (1 unresolved reference: _SP_GetPropertyAsKey)

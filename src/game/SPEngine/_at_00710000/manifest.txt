@@ -69,3 +69,4 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?addBulk120@MeshBuilder@@QAEXHHPBHPBM@Z  00716ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  _EmitDisc  0071d960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?CreateMesh_d2f0@@YAXPAUIVt@@M@Z  0071d2f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?addPair120@MeshBuilder@@QAEXHHM@Z  00716e40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

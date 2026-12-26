@@ -1,2 +1,1 @@
 # complete behaviourally-equivalent source, not byte-exact (yet)
-006aee60 434  build memory stream for a finished async request: EH prologue + long vtable-slot sequence; equiv UNSUPPORTED (0/400 valid: fault(read)=307, fault(write)=92)

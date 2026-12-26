@@ -509,7 +509,7 @@ struct Ops {
     char  fnB2A0(void*, void*);
     int   fnC14750(int);
     __forceinline void removeNoun(void* noun) { ((::SP::cGameNounManager*)this)->RemoveNoun((::SP::cGameData*)noun); }
-    void  htBegin(void*);
+    __declspec(noalias) void  htBegin(void*);
     void  copyViewer(void*, char, char);
     __forceinline void* camLoc(void* pout) { return ((::s00ad79d0::CamInfo*)this)->getLocation(pout); }
     void  pushCamera(void*, float, int, int, int);
@@ -581,8 +581,70 @@ struct cObjectContext {
 };
 }
 
+struct CreatureSpatialPrefix {
+    u32 mLead[0x30];
+};
+struct CreatureSpatialBase {
+    u32 mSlot;
+};
+struct CreatureSpatialView : public CreatureSpatialPrefix, public CreatureSpatialBase {
+};
+
+static __forceinline bool IsAvatarCreature(const ::SP::cSPCreatureBase* creature)
+{
+    return (creature->mGeneralFlags & ::SP::cSPCreatureBase::kGeneralFlag_IsAvatar) != 0;
+}
+
 struct TribeMgr {
-    char raw[0x40];
+    struct MapNode {
+        u32 mKeyData[12];
+        void* mpObject;
+        MapNode* mpNext;
+    };
+    struct MapIterator {
+        MapNode* mpNode;
+        MapNode** mpBucket;
+        MapIterator() {}
+        MapIterator(MapNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        void increment()
+        {
+            mpNode = mpNode->mpNext;
+            while (!mpNode)
+                mpNode = *++mpBucket;
+        }
+        MapIterator& operator++() { increment(); return *this; }
+        bool operator!=(const MapIterator& other) const { return mpNode != other.mpNode; }
+    };
+    struct ObjectMap {
+        u32 mFunctors;
+        MapNode** mpBucketArray;
+        u32 mnBucketCount;
+        u32 mnElementCount;
+        float mfMaxLoadFactor;
+        float mfGrowthFactor;
+        u32 mnNextResize;
+        u32 mAllocator;
+        __forceinline MapIterator begin()
+        {
+            MapIterator it;
+            ((Ops*)this)->htBegin(&it);
+            return it;
+        }
+        __forceinline MapIterator end()
+        {
+            return MapIterator(mpBucketArray + mnBucketCount);
+        }
+    };
+
+    void* mpVtbl0;
+    int mRefCount;
+    void* mpVtbl8;
+    int mState;
+    ObjectMap mObjectMap;
+    void** mpCreatedBegin;
+    void** mpCreatedEnd;
+    void** mpCreatedCap;
+    int mCreatedAlloc;
     void update();
 };
 
@@ -631,60 +693,46 @@ Simulator::cObjectContext::cObjectContext()
 // @ 0x00ae0700
 void TribeMgr::update()
 {
-    void* nm = ::SP::NounManager();
-    void* other = ::SP::GonzagoPhysics();
+    ::SP::cGameNounManager* nounManager = ::SP::NounManager();
+    ::SP::cGonzagoPhysics* physics = ::SP::GonzagoPhysics();
 
-    if (nm && other) {
-        int it[2];
-        ((Ops*)(raw + 0x10))->htBegin(it);
-        int end = *(int*)(*(int*)(raw + 0x14) + *(int*)(raw + 0x18) * 4);
-        int node = it[0];
-        int* b = (int*)it[1];
-        if (node != end) {
-            do {
-                void* o30 = *(void**)((char*)node + 0x30);
-                if (o30) {
-                    char* e = (char*)VFN(o30, 0xb8, TC_pi)(o30, 0xce9f6639);
-                    if (e && *(int*)(e + 0xb54) != 0) {
-                        if (*(u8*)(e + 0xb5e) == 0)
-                            ((Ops*)e)->fnC14750(1);
-                        if (((*(u32*)(e + 0xb58) >> 9) & 1) == 0) {
-                            void* slot = *(void**)(e + 0xb54);
-                            void* p = VFN(slot, 0x70, TC_p0)(slot);
-                            VFN(p, 0x40, TC_iii)(p, (int)slot, 4, 1);
-                        }
-                        ((::SP::cGonzagoPhysics*)other)->EnableCreatureCollisions((::SP::cSpatialObject*)(e + 0xc0));
-                        if (VFN(e, 0x20, TC_p0)(e) == (void*)0x18eb4b7 &&
-                            ((::Citizen_s00c2_32c0*)e)->IsValidTarget_c232c0())
-                            ((::SP::cSPCreatureCitizen*)e)->RebuildCitizenOrderListDefault();
+    if (nounManager && physics) {
+        for (MapIterator it = mObjectMap.begin(), end = mObjectMap.end(); it != end; ++it) {
+            void* entry = it.mpNode->mpObject;
+            if (entry) {
+                ::SP::cSPCreatureBase* creature = (::SP::cSPCreatureBase*)VFN(entry, 0xb8, TC_pi)(entry, 0xce9f6639);
+                if (creature && creature->mAnimCreature.mpObject != 0) {
+                    if (!creature->mbDead)
+                        ((Ops*)creature)->fnC14750(1);
+                    if (!IsAvatarCreature(creature)) {
+                        void* modelWorld = VFN(creature->mAnimCreature.mpObject, 0x70, TC_p0)(creature->mAnimCreature.mpObject);
+                        VFN(modelWorld, 0x40, TC_iii)(modelWorld, (int)creature->mAnimCreature.mpObject, 4, 1);
                     }
+                    physics->EnableCreatureCollisions((::SP::cSpatialObject*)static_cast<CreatureSpatialBase*>((CreatureSpatialView*)creature));
+                    if (VFN(creature, 0x20, TC_p0)(creature) == (void*)0x18eb4b7 &&
+                        ((::Citizen_s00c2_32c0*)creature)->IsValidTarget_c232c0())
+                        ((::SP::cSPCreatureCitizen*)creature)->RebuildCitizenOrderListDefault();
                 }
-                node = *(int*)((char*)node + 0x34);
-                while (node == 0) {
-                    b++;
-                    node = *b;
-                }
-            } while (node != end);
+            }
         }
     }
 
-    void** p = *(void***)(raw + 0x30);
-    void** pend = *(void***)(raw + 0x34);
-    for (; p != pend; p++) {
-        void* noun = *p;
-        char* cit = 0;
-        if (noun)
-            cit = (char*)VFN(noun, 0xc, TC_pi)(noun, 0xce9f6639);
-        if (!cit) {
-            ((Ops*)nm)->removeNoun(noun);
-        } else if (*(u8*)(cit + 0x135) != 0) {
-            if (VFN(cit, 0x20, TC_p0)(cit) == (void*)0x18eb4b7 &&
-                ((::SP::cSPCreatureCitizen*)cit)->GetTribe() != 0) {
-                void* tribe = ((::SP::cSPCreatureCitizen*)cit)->GetTribe();
-                VFN(tribe, 0x9c, TC_ii)(tribe, (int)cit, 1);
-            } else {
-                VFN(cit, 0xc8, TC_i1)(cit, 0);
+    for (void** p = mpCreatedBegin, **pend = mpCreatedEnd; p != pend; ++p) {
+        char* creature = 0;
+        if (*p)
+            creature = (char*)VFN(*p, 0xc, TC_pi)(*p, 0xce9f6639);
+        if (creature) {
+            if (*(u8*)(creature + 0x135) != 0) {
+                if (VFN(creature, 0x20, TC_p0)(creature) == (void*)0x18eb4b7 &&
+                    ((::SP::cSPCreatureCitizen*)creature)->GetTribe() != 0) {
+                    void* tribe = ((::SP::cSPCreatureCitizen*)creature)->GetTribe();
+                    VFN(tribe, 0x9c, TC_ii)(tribe, (int)creature, 1);
+                } else {
+                    VFN(creature, 0xc8, TC_i1)(creature, 0);
+                }
             }
+        } else {
+            nounManager->RemoveNoun((::SP::cGameData*)*p);
         }
     }
 }

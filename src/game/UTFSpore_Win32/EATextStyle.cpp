@@ -299,21 +299,48 @@ struct StyleIdMap : TextStyleMap {
     InsertResult insert(const Value& value) { return DoInsertValue(value, UniqueKeysTag()); }
 };
 
+// Holds a critical section for the length of a scope.
+struct AutoMutex {
+    void* mpMutex;
+    AutoMutex(void* pMutex) : mpMutex(pMutex) { EnterCriticalSection(mpMutex); }
+    ~AutoMutex() { LeaveCriticalSection(mpMutex); }
+};
+
 class TextStyleManager {
 public:
     TextStyleManager(Allocator::ICoreAllocator* pCoreAllocator);
     virtual ~TextStyleManager();
+    const TextStyle* GetStyle(uint32_t nStyleId, TextStyle* pStyle) const;
     uint32_t AddStyle(uint32_t nStyleId, const TextStyle* pStyle);
     uint32_t GetUnusedStyleId();            // 0x00894810
 private:
     unsigned int mReserved;
     Allocator::ICoreAllocator* mpCoreAllocator;
-    StyleIdMap mStyles;                     // +0x0c, 0xf0 bytes
+    mutable StyleIdMap mStyles;             // +0x0c, 0xf0 bytes
     unsigned int mnNextStyleId;
-    unsigned char mMutex[24];
+    mutable unsigned char mMutex[24];
 };
 
 static const uint32_t kStyleIdAuto = 0xfffffffeu;
+
+// @ 0x00894670
+// Copies the style to pStyle when there is one, else returns the manager's own; null for an unknown id.
+const TextStyle* TextStyleManager::GetStyle(uint32_t nStyleId, TextStyle* pStyle) const
+{
+    AutoMutex lock(mMutex);
+
+    StyleIdMap::Iterator it(mStyles.find(nStyleId));
+    if (it == mStyles.end())
+        pStyle = 0;
+    else {
+        TextStyle* const pFound = it->mpStyle;
+        if (pStyle)
+            memcpy(pStyle, pFound, sizeof(TextStyle));
+        else
+            pStyle = pFound;
+    }
+    return pStyle;
+}
 
 // @ 0x00894810
 uint32_t TextStyleManager::GetUnusedStyleId()

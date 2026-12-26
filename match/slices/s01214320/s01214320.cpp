@@ -250,7 +250,7 @@ void Unwind_01214cc0(void* frame) {
   Del(frame, -0x20, "Graphics");
 }
 
-// @ 0x1214d30
+// @ 0x1214d30 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 void Unwind_01214d30(void* frame) {
   Clean<T_7a9610>(frame, -0x48);
   Clean<T_69d350>(frame, -0x44);

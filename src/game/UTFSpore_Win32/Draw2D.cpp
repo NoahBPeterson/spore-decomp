@@ -48,6 +48,7 @@ void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int,
 // The text engine pointer used by the Draw2D text path is an EA::Text::Typesetter.
 // Declare its real methods here so calls use the definer's decorated names.
 #include "EA/Text/Typesetter.h"
+#include "rw/math/fpu/VectorTemplates.h"
 int SetupGrad(float const *, float const *, int, float *, int);
 
 // ---- items of slice s00950bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1192,6 +1193,9 @@ struct Vertex2D_s0095_41d0 {
   float x, y;
   uint32_t c;
   float u, v;
+  void Assign(float x_, float y_, uint32_t c_, float u_, float v_) {
+    x = x_; y = y_; c = c_; u = u_; v = v_;
+  }
 };  // namespace Drawing
 }
 }
@@ -2304,38 +2308,6 @@ void Draw2D_s0095_3430::FillQuad(const Point2D* p0, const Point2D* p1, const Poi
 }
 }}  // namespace EA::UTFWin
 
-// @ 0x00953eb0
-namespace EA { namespace UTFWin {
-void Draw2D_s0095_3430::FillGradH(const Rect& r, uint32_t color0, uint32_t color1)
-{
-  if (!mpRenderable) mpRenderable = &mDefaultRenderable;
-
-  float l = r.m[0];
-  float t = r.m[1];
-  float rr = r.m[2];
-  float b = r.m[3];
-  if (mbClip) {
-    if (l < mClipRect.m[0]) l = mClipRect.m[0];
-    if (t < mClipRect.m[1]) t = mClipRect.m[1];
-    if (mClipRect.m[2] < rr) rr = mClipRect.m[2];
-    if (mClipRect.m[3] < b) b = mClipRect.m[3];
-    if (l >= rr) return;
-    if (t >= b) return;
-  }
-
-  const uint32_t c0 = ModulateARGB32(mColor, color0);
-  const uint32_t c1 = ModulateARGB32(mColor, color1);
-
-  const int primType = 2;
-  mpRenderable->BeginPartInline(primType, 0);
-  AddVertexInline(mpRenderable, l, t, c0);
-  AddVertexInline(mpRenderable, rr, t, c1);
-  AddVertexInline(mpRenderable, rr, b, c1);
-  AddVertexInline(mpRenderable, l, b, c0);
-  mpRenderable->EndPart(4);
-}
-}}  // namespace EA::UTFWin
-
 namespace EA { namespace UTFWin {
 template <typename Vec, typename Elem>
 static __forceinline void PushBack20(Vec& vec, const Elem& value)
@@ -2359,6 +2331,53 @@ static __forceinline void BeginPartChecked(Builder* builder, int primType, Img* 
   part.mpImage = pImage;
   part.mPrimType = primType;
   part.mCount = 0;
+}
+
+template <typename Builder, typename Part>
+static __forceinline void BeginPartChecked(Builder* builder, int primType, Part* = 0)
+{
+  if (!builder->mParts.empty()) {
+    Part& part = builder->mParts.back();
+    if (part.mPrimType == primType && !part.mpImage) return;
+  }
+  builder->mParts.push_back();
+  Part& part = builder->mParts.back();
+  part.mpImage = 0;
+  part.mPrimType = primType;
+  part.mCount = 0;
+}
+}}  // namespace EA::UTFWin
+
+// @ 0x00953eb0
+namespace EA { namespace UTFWin {
+void Draw2D_s0095_3430::FillGradH(const Rect& r, uint32_t color0, uint32_t color1)
+{
+  if (!mpRenderable) mpRenderable = &mDefaultRenderable;
+
+  float left = r.m[0];
+  float top = r.m[1];
+  float right = r.m[2];
+  float bottom = r.m[3];
+
+  if (mbClip) {
+    if (mClipRect.m[0] > left) left = mClipRect.m[0];
+    if (mClipRect.m[1] > top) top = mClipRect.m[1];
+    if (right > mClipRect.m[2]) right = mClipRect.m[2];
+    if (bottom > mClipRect.m[3]) bottom = mClipRect.m[3];
+    if (left >= right) return;
+    if (top >= bottom) return;
+  }
+
+  color0 = ModulateARGB32(mColor, color0);
+  color1 = ModulateARGB32(mColor, color1);
+
+  BeginPartChecked(mpRenderable, 2, mpRenderable->mParts.mpBegin);
+  Vertex2D v;
+  v.x = left;  v.y = top;    v.c = color0; v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+  v.x = right; v.y = top;    v.c = color1; v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+  v.x = right; v.y = bottom; v.c = color1; v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+  v.x = left;  v.y = bottom; v.c = color0; v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+  mpRenderable->EndPart(4);
 }
 }}  // namespace EA::UTFWin
 
@@ -2401,30 +2420,32 @@ void Draw2D_s0095_41d0::FillTriGrad(const Point2D_s0095_41d0& p0, uint32_t color
 {
   if (!mpRenderable) mpRenderable = &mDefaultRenderable;
 
+  typedef Drawing::Vertex2D_s0095_41d0 Vertex;
   if (mbClip && !(mClipRect.Contains(p0) && mClipRect.Contains(p1) && mClipRect.Contains(p2))) {
-    Drawing::Vertex2D_s0095_41d0 in[3];
-    in[0].x = p0.x; in[0].y = p0.y; in[0].c = ModulateARGB32(mColor, color0); in[0].u = 0.0f; in[0].v = 0.0f;
-    in[1].x = p1.x; in[1].y = p1.y; in[1].c = ModulateARGB32(mColor, color1); in[1].u = 0.0f; in[1].v = 0.0f;
-    in[2].x = p2.x; in[2].y = p2.y; in[2].c = ModulateARGB32(mColor, color2); in[2].u = 0.0f; in[2].v = 0.0f;
+    Vertex in[3];
+    in[0].Assign(p0.x, p0.y, ModulateARGB32(mColor, color0), 0.0f, 0.0f);
+    in[1].Assign(p1.x, p1.y, ModulateARGB32(mColor, color1), 0.0f, 0.0f);
+    in[2].Assign(p2.x, p2.y, ModulateARGB32(mColor, color2), 0.0f, 0.0f);
 
-    Drawing::Vertex2D_s0095_41d0 out[8];
+    Vertex out[8];
     const uint32_t n = SetupGrad((const float *)&mClipRect, (const float *)in, 3, (float *)out, 8);
     if (n == 0) return;
 
     mpRenderable->BeginPart(1, 0);
     for (uint32_t i = 2; i < n; ++i) {
-      mpRenderable->mVerts.push_back(out[0]);
-      mpRenderable->mVerts.push_back(out[i - 1]);
-      mpRenderable->mVerts.push_back(out[i]);
+      PushBack20(mpRenderable->mVerts, out[0]);
+      PushBack20(mpRenderable->mVerts, out[i - 1]);
+      PushBack20(mpRenderable->mVerts, out[i]);
     }
     mpRenderable->EndPart(n * 3 - 6);
     return;
   }
 
-  mpRenderable->BeginPartInline(1, 0);
-  AddVert(p0, ModulateARGB32(mColor, color0));
-  AddVert(p1, ModulateARGB32(mColor, color1));
-  AddVert(p2, ModulateARGB32(mColor, color2));
+  BeginPartChecked(mpRenderable, 1, mpRenderable->mParts.mpBegin);
+  Vertex v;
+  v.x = p0.x; v.y = p0.y; v.c = ModulateARGB32(mColor, color0); v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+  v.x = p1.x; v.y = p1.y; v.c = ModulateARGB32(mColor, color1); v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+  v.x = p2.x; v.y = p2.y; v.c = ModulateARGB32(mColor, color2); v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
   mpRenderable->EndPart(3);
 }
 }}  // namespace EA::UTFWin
@@ -2715,47 +2736,168 @@ void Draw2D_s0095_59a0::DrawTextGlyphs(const EA::Text::GlyphDisplayEntry_s0095_5
 }
 }}  // namespace EA::UTFWin
 
-// @ 0x00955e20
+// The insert and its fill have a body here: with them in view cl knows that they keep none of the addresses they get.
+// They are the matched ones of 0x00a099e0 (SPCreatureAnimManager.cpp) and 0x006e5760 (SPGraphicsMaterialManager.cpp).
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+extern "C" __declspec(noinline) inline void FillFloat3N(Vector3* dst, unsigned int count, const Vector3* value) throw(...)
+{
+    Vector3* p = dst;
+    while (count > 0) {
+        if (p) {
+            *p = *value;
+        }
+        --count;
+        ++p;
+    }
+}
+extern const char g_allocFile_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+namespace port_00a099e0 {
+struct V3 { float x, y, z; };
+// eastl::vector<Vector3> with an inline buffer; the buffer pointer lives at +0x10 and is compared
+// against mpBegin before every free (that is the `?? 0 && ?? != mInline` test in every helper).
+struct V12
+{
+    V3*   mBegin;                    // +0x00
+    V3*   mEnd;                      // +0x04
+    V3*   mCap;                      // +0x08
+    int   m01C;                      // +0x0c
+    void* mInline;                   // +0x10
+
+    void  insert_n(V3* pos, unsigned n, const V3& v);
+};
+// 0x00a099e0  vector<Vector3>::insert_n(pos, n, value)
+struct InsertVec3 {
+    float x, y, z;
+};
+struct InsertVec3Vector { InsertVec3 *mBegin, *mEnd, *mCap; int m0c; InsertVec3* mInline; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterV3 { InsertVec3* mpCurrent; InsertIterV3() : mpCurrent(0) {} };
+struct InsertTagV3 {};
+InsertIterV3 InsertUninitCopy(const InsertVec3* first, const InsertVec3* last, InsertVec3* dest, InsertTagV3);   // 0x00898b80
+void InsertCopyBackward(InsertVec3* first, InsertVec3* last, InsertVec3* destEnd);   // 0x00abced0
+__declspec(noinline) inline void InsertFill(InsertVec3* first, InsertVec3* last, const InsertVec3* value)   // 0x00a177f0
+{
+    for (; first != last; ++first)
+        *first = *value;
+}
+__declspec(noinline) inline InsertVec3* InsertUninitMove(InsertVec3* first, InsertVec3* last, InsertVec3* dest)   // 0x00a11310
+{
+    for (; first != last; ++first, ++dest)
+        ::new ((void*)dest) InsertVec3(*first);
+    return dest;
+}
+static __forceinline InsertVec3* UninitCopyTail(InsertVec3* first, InsertVec3* last, InsertVec3* dest)
+{
+    InsertTagV3 tag;
+    const InsertIterV3 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertVec3* dest, unsigned n, const InsertVec3* value)
+{
+    FillFloat3N((Vector3*)dest, n, (const Vector3*)value);
+}
+static __forceinline InsertVec3* UninitMoveTail(InsertVec3* first, InsertVec3* last, InsertVec3* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertVectors(InsertVec3Vector* v, InsertVec3* position, unsigned n, const InsertVec3& value)
+{
+    if (n <= (unsigned)(v->mCap - v->mEnd)) {
+        if (n > 0) {
+            const InsertVec3 temp = value;
+            const unsigned nExtra = (unsigned)(v->mEnd - position);
+            InsertVec3* const pEnd = v->mEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mEnd);
+                v->mEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mEnd - v->mBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)operator new[](nNewSize * sizeof(InsertVec3), "EASTL", 0, 0, (char const*)((int)g_allocFile_13ebb38), 0xd1) : 0;
+        InsertVec3* pNewEnd = UninitMoveTail(v->mBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mEnd, pNewEnd + n);
+        if (v->mBegin && v->mBegin != v->mInline)
+            operator delete[](v->mBegin);
+        v->mBegin = pNewData;
+        v->mEnd = pNewEnd;
+        v->mCap = pNewData + nNewSize;
+    }
+}
+
+__declspec(noinline) inline void V12::insert_n(V3* position, unsigned n, const V3& value)
+{
+    InsertVectors((InsertVec3Vector*)this, (InsertVec3*)position, n, *(const InsertVec3*)&value);
+}
+}  // namespace port_00a099e0
+namespace port_009e0480 { struct Item; struct ItemVector { Item* erase(Item* first, Item* last); }; }   // 0x009e0480
+namespace {
+// eastl::vector::resize of the glyph records (0x009557e0 out of line)
+__forceinline void ResizeGlyphs(EA::UTFWin::GlyphInfoVector_s0095_59a0& v, unsigned int n)
+{
+  if (n > v.size()) {
+    port_00a099e0::V3 value;      // not initialised, as in retail
+    ((port_00a099e0::V12*)&v)->insert_n((port_00a099e0::V3*)v.mpEnd, n - v.size(), value);
+  } else
+    ((port_009e0480::ItemVector*)&v)->erase((port_009e0480::Item*)(v.mpBegin + n), (port_009e0480::Item*)v.mpEnd);
+}
+// how many glyphs from p on have the font of the first one
+__forceinline unsigned int CountFontRun(const EA::Text::GlyphLayoutInfo_s0095_59a0* p, const EA::Text::GlyphLayoutInfo_s0095_59a0* end)
+{
+  unsigned int run = 0;
+  if (p < end) {
+    const EA::Text::GlyphLayoutInfo_s0095_59a0* q = p;
+    do {
+      if (p->mpFont != q->mpFont) break;
+      ++q;
+      ++run;
+    } while (q != end);
+  }
+  return run;
+}
+}  // namespace
+
 namespace EA { namespace UTFWin {
+// @ 0x00955e20 ?DrawTextGlyphs@Draw2D_s0095_59a0@UTFWin@EA@@QAEXPBGPBUGlyphLayoutInfo_s0095_59a0@Text@3@I@Z
 void Draw2D_s0095_59a0::DrawTextGlyphs(const unsigned short* pGlyphIds, const EA::Text::GlyphLayoutInfo_s0095_59a0* pInfos,
                                        unsigned int count) {
   if (!mpRenderable) mpRenderable = &mDefaultRenderable;
 
   const EA::Text::GlyphLayoutInfo_s0095_59a0* pEnd = pInfos + count;
-  for (const EA::Text::GlyphLayoutInfo_s0095_59a0* pRun = pInfos;;) {
-    unsigned int run = 0;
-    if (pRun < pEnd) {
-      const EA::Text::GlyphLayoutInfo_s0095_59a0* q = pRun;
-      do {
-        if (pRun->mpFont != q->mpFont) break;
-        ++q;
-        ++run;
-      } while (q != pEnd);
-    }
-    if (run == 0) return;
-
+  while (unsigned int run = CountFontRun(pInfos, pEnd)) {
     mpRenderable->BeginPart(2, (Image_s0095_59a0*)g_uiImage);
+    unsigned int numVerts = 0;
 
-    const unsigned int runColor = mColor;
+    const unsigned int color = mColor;
+
     const unsigned int glyphBase = mpRenderable->mGlyphInfos.size();
-    mpRenderable->mGlyphInfos.resize(glyphBase + run);
+    ResizeGlyphs(mpRenderable->mGlyphInfos, glyphBase + run);
 
     Renderable2DTextGlyphInfo_s0095_59a0* pGlyph = mpRenderable->mGlyphInfos.mpBegin + glyphBase;
 
     Renderable2DTextSpan_s0095_59a0 span;
-    span.mpFont = pRun->mpFont;
+    span.mpFont = pInfos->mpFont;
     span.mVertStart = (unsigned int)(mpRenderable->mVerts.mpEnd - mpRenderable->mVerts.mpBegin);
     span.mGlyphStart = glyphBase;
     span.mGlyphCount = run;
     span.mCacheGen = 0;
-    pRun->mpFont->v2();
-    mpRenderable->mTextSpans.push_back(span);
+    pInfos->mpFont->v2();
+    PushBack20(mpRenderable->mTextSpans, span);
 
-    const EA::Text::GlyphLayoutInfo_s0095_59a0* q = pRun + run;
-    for (const EA::Text::GlyphLayoutInfo_s0095_59a0* p = pRun; p < q; ++p) {
-      pGlyph->mGlyphId = *pGlyphIds++;
-      pGlyph->mU = 0.0f;
-      pGlyph->mV = 0.0f;
+    for (const EA::Text::GlyphLayoutInfo_s0095_59a0* p = pInfos; p < pInfos + run; ++p, ++pGlyphIds) {
+      Renderable2DTextGlyphInfo_s0095_59a0& glyph = *pGlyph++;
+      glyph.mGlyphId = *pGlyphIds;
+      glyph.mU = 0.0f;
+      glyph.mV = 0.0f;
 
       float fLeft = (float)floor(p->mfX1);
       float fTop = (float)floor(p->mfY1);
@@ -2765,12 +2907,12 @@ void Draw2D_s0095_59a0::DrawTextGlyphs(const unsigned short* pGlyphIds, const EA
       if (mbClip) {
         float d = mClipRect.mLeft - fLeft;
         if (0.0f < d) {
-          pGlyph->mU = d;
+          glyph.mU = d;
           fLeft = mClipRect.mLeft;
         }
         d = mClipRect.mTop - fTop;
         if (0.0f < d) {
-          pGlyph->mV = d;
+          glyph.mV = d;
           fTop = mClipRect.mTop;
         }
         if (mClipRect.mRight < fRight) fRight = mClipRect.mRight;
@@ -2782,36 +2924,16 @@ void Draw2D_s0095_59a0::DrawTextGlyphs(const unsigned short* pGlyphIds, const EA
       }
 
       Drawing::Vertex2D_s0095_59a0 v;
-      v.x = fLeft;
-      v.y = fTop;
-      v.c = runColor;
-      v.u = 0.0f;
-      v.v = 0.0f;
-      mpRenderable->mVerts.push_back(v);
+      v.x = fLeft;  v.y = fTop;    v.c = color; v.u = 0.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+      v.x = fRight; v.y = fTop;    v.c = color; v.u = 1.0f; v.v = 0.0f; PushBack20(mpRenderable->mVerts, v);
+      v.x = fRight; v.y = fBottom; v.c = color; v.u = 1.0f; v.v = 1.0f; PushBack20(mpRenderable->mVerts, v);
+      v.x = fLeft;  v.y = fBottom; v.c = color; v.u = 0.0f; v.v = 1.0f; PushBack20(mpRenderable->mVerts, v);
 
-      v.x = fRight;
-      v.y = fTop;
-      v.u = 1.0f;
-      v.v = 0.0f;
-      mpRenderable->mVerts.push_back(v);
-
-      v.x = fRight;
-      v.y = fBottom;
-      v.u = 1.0f;
-      v.v = 1.0f;
-      mpRenderable->mVerts.push_back(v);
-
-      v.x = fLeft;
-      v.y = fBottom;
-      v.u = 0.0f;
-      v.v = 1.0f;
-      mpRenderable->mVerts.push_back(v);
-
-      ++pGlyph;
+      numVerts += 4;
     }
 
-    mpRenderable->EndPart(run * 4);
-    pRun = q;
+    mpRenderable->EndPart(numVerts);
+    pInfos += run;
   }
 }
 }}  // namespace EA::UTFWin

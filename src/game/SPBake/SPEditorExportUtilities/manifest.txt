@@ -42,7 +42,7 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?Init@cExportModelLayout@@QAEPAU1@XZ  00461400  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??0CharVec@@QAE@ABU0@@Z  00473140  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?RegisterCreatureModels@@YAXHIHHH@Z  004615e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorExportUtilities.cpp  ?GetView@IntVecObj@@QAEPAUcBufView@@PAU2@@Z  004728e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?GetView@IntVecObj@@QAE?AUcEltArrayRef@SP@@XZ  004728e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ScaleBoneSubtree@@YAXPAUcRetailCreatureBlock@@HHM@Z  00460bf0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?LookupCapabilityName@@YAPBDH@Z  00461520  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??1cExportBlockVector@@QAE@XZ  00473300  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

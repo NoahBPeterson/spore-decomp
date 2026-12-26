@@ -72,3 +72,4 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?AddEdge@SplitCtx@@QAEXHHHM@Z  0079b520  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_00799320@port_00799320@@YAPAMPAM0@Z  00799320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?CopyFrom@B@@QAEXPAUA@@@Z  007a1740  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?IntersectRay@PlaneQ@@QAEOPAM0@Z  007998a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

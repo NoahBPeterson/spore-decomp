@@ -20,3 +20,8 @@
 ../src/game/SPEngine/SPSaveAreas.cpp  ?CreateDirectorySave@@YA_NIPB_WPAPAUSaveObj6@@I@Z  006b2620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  __unwindfunclet$?CreateDirectorySave@@YA_NIPB_WPAPAUSaveObj6@@I@Z$0  0120e440  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  _SP_SaveNamedResource  006b4010  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  _SP_cAppSystem_CreateHTTPServer  006b27f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  _OpenPreCommitFile  006b2b30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  ?SP_CreateCachedDirectorySave@@YA_NIPB_W0PAPAUIRef6@@1I@Z  006b2dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  __unwindfunclet$_SP_cAppSystem_CreateHTTPServer$0  0120e480  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  __unwindfunclet$_OpenPreCommitFile$0  0120e4f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

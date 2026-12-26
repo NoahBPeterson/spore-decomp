@@ -1884,37 +1884,38 @@ float CCubeQuery::QueryC(const Vec4f* dir)
     return 0.0f;
 }
 
+// The object at CCubeQuery +0x10, whose position QueryD reads (defined in MoreSmallFunctions.cpp).
+struct cPlanetCenter_s00fe0f40 { rw::math::fpu::Vector3Template<float, 0> GetPosition(); };   // 0x00fb8db0
+
+
+// Vector helpers of QueryD.
+static __forceinline float SquaredLength(const Vec3f& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float DotProduct(const Vec3f& a, const Vec3f& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline Vec3f Sum(const Vec3f& a, const Vec3f& b) { Vec3f r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline cSPVector3 Scaled(cSPVector3 v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Normalized(const cSPVector3& v) { return Scaled(v, 1.0f / sqrtf(SquaredLength(v))); }
+static __forceinline cSPVector3 Normalize(cSPVector3 v) { float s = 1.0f / sqrtf(SquaredLength(v)); v.x *= s; v.y *= s; v.z *= s; return v; }
+static __forceinline cSPVector3 NormalizeSafe(cSPVector3 v) { float s = 1.0f / sqrtf(SquaredLength(v) + 1e-8f); v.x *= s; v.y *= s; v.z *= s; return v; }
+
 // @ 0x00f71220
 float CCubeQuery::QueryD(const Vector4* dir)
 {
-    float m[9];
-    Vector4 camLoc;
-    Vector4 camDir;
+    // Only the rotation of this transform is ever set, and nothing reads it.
+    float storage[sizeof(EA::Swarm::cTransform) / sizeof(float)];
+    EA::Swarm::cTransform& transform = *reinterpret_cast<EA::Swarm::cTransform*>(storage);
+    transform.mRotation.Assign(*reinterpret_cast<const rw::math::fpu::Matrix33Template<float, 0>*>(&DAT_016c9a20));
 
-    ((rw::math::fpu::Matrix33Template<float, 0>*)m)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016c9a20);
-    ((const SP::cViewer*)mpViewer)->GetCameraLocationInfo((cSPVector3*)&camLoc, 0, 0, 0);
-    GetCameraDirInfo(mpViewer, &camDir);
+    cSPVector3 eye;
+    ((const SP::cViewer*)mpViewer)->GetCameraLocationInfo(&eye, 0, 0, 0);
+    rw::math::fpu::Vector3Template<float, 0> light = ((cPlanetCenter_s00fe0f40*)mpTerrain)->GetPosition();
 
-    float dx = dir->x, dy = dir->y, dz = dir->z;
-    float dscale = 1.0f / SqrtF((dx * dx + dy * dy + dz * dz) + g_13ec4b8);
-    float cscale = 1.0f / SqrtF(camLoc.x * camLoc.x + camLoc.y * camLoc.y + camLoc.z * camLoc.z);
+    cSPVector3 normal(*(const Vec3f*)dir);
+    normal = NormalizeSafe(normal);
+    cSPVector3 half = Normalize(Sum(*(const Vec3f*)&light, Normalized(eye)));
 
-    camDir.x += cscale * camLoc.x;
-    camDir.y += camLoc.y * cscale;
-    camDir.z += camLoc.z * cscale;
-
-    float nscale = 1.0f / SqrtF(camDir.x * camDir.x + camDir.y * camDir.y + camDir.z * camDir.z);
-    float dot = (camDir.z * nscale) * (dz * dscale)
-              + (camDir.y * nscale) * (dy * dscale)
-              + (nscale * camDir.x) * (dscale * dx);
-
-    float v = dot;
-    if (v < 0.0f)
-        v = 0.0f;
-    if (v > 1.0f)
-        v = 1.0f;
-    float v2 = v * v;
-    return v2 * v2;
+    float d = SseClamp01(DotProduct(half, normal));
+    d *= d;
+    return d * d;
 }
 
 // @ 0x00f713c0
@@ -5688,9 +5689,9 @@ template <> void cTerrainMap<float>::SetCell(const cCubeMapIndex& c, float v)
 // @ 0x00f87b60
 template <> int cTerrainMap<float>::GetRelativeIndex(int face, int x, int y, int dx, int dy)
 {
-    int size = static_cast<int>(mFaceSize);
-    y += dy;
     x += dx;
+    y += dy;
+    int size = static_cast<int>(mFaceSize);
     if ((~(size - 1)) & (x | y))
         SP_WrapCubeFace(size, (unsigned int*)&face, (unsigned int*)&x, &y, 0, 0);
     return (size * face + y) * size + x;

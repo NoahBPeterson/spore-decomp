@@ -2508,7 +2508,12 @@ namespace G7
 
     struct Obj
     {
-        void* pVtbl0; void* pUnk04; void* pVtbl1;
+        virtual int v00();
+        virtual int AddRef();
+        virtual int Release();
+        virtual int v0c();
+        virtual void Notify(void* a, void* b);
+        void* pUnk04; void* pVtbl1;
         char  mNotifyMode; char m0d; char m0e;
     };
     struct Node { Node* pNext; Node* pPrev; Obj* pObj; };
@@ -2533,12 +2538,26 @@ namespace G7
         Node* p;
         NodeIt(Node* n) : p(n) {}
         NodeIt(const NodeIt& o) : p(o.p) {}
+        NodeIt& operator++() { p = p->pNext; return *this; }
+        bool operator!=(const NodeIt& o) const { return p != o.p; }
+        bool operator==(const NodeIt& o) const { return p == o.p; }
     };
     struct List : public ListBase {
         List() : ListBase() {}
         void DoClear();
         NodeIt erase(NodeIt it);
+        NodeIt erase(NodeIt first, NodeIt last);
         __forceinline void Init() { mNode = ListNodeBase_s00ba1c60(); DoInit(); }
+        inline bool empty() const { return (ListNodeBase_s00ba1c60*)mNode.pNext == &mNode; }
+        inline u32 size() const {
+            u32 n = 0;
+            for (const Node* p = mNode.pNext; p != (const Node*)&mNode; p = p->pNext) ++n;
+            return n;
+        }
+        inline NodeIt begin() { return NodeIt(mNode.pNext); }
+        inline NodeIt end() { return NodeIt((Node*)&mNode); }
+        inline void clear();
+        inline void splice(NodeIt position, List& x);
     };
     struct VersionArg { u32 mPad00[3]; u32 mVersion; u32 mBuild; };
     struct Owner {
@@ -2727,12 +2746,6 @@ namespace G7
     { List* l = &mActive; l->DoClear(); l->Init(); }
 
     NodeIt CopyRange(NodeIt first, NodeIt last, NodeIt dst, Obj* const& value);
-    struct Iterator {
-        Node* mpNode;
-        Iterator(Node* node) : mpNode(node) {}
-        Iterator(const Iterator& other) : mpNode(other.mpNode) {}
-    };
-    Iterator __stdcall EraseRange(Iterator first, Iterator last);
 
 // @ 0x00ba2170
     void DeserializeList(Owner* owner, List* list)
@@ -2822,61 +2835,83 @@ namespace G7
         }
     }
 
+    inline void List::clear()
+    {
+        Node* p = mNode.pNext;
+        while (p != (Node*)&mNode) {
+            Node* const pTemp = p;
+            p = p->pNext;
+            Obj* o = pTemp->pObj;
+            if (o) o->Release();
+            operator delete[](pTemp);
+        }
+        DoInit();
+    }
+    inline void List::splice(NodeIt position, List& x)
+    {
+        ListNodeBase_s00ba1c60* first = (ListNodeBase_s00ba1c60*)x.mNode.pNext;
+        ListNodeBase_s00ba1c60* last = &x.mNode;
+        ListNodeBase_s00ba1c60* pos = (ListNodeBase_s00ba1c60*)position.p;
+        if (first != last) {
+            last->pPrev->pNext = (Node*)pos;
+            first->pPrev->pNext = (Node*)last;
+            pos->pPrev->pNext = (Node*)first;
+            Node* const pTemp = pos->pPrev;
+            pos->pPrev = last->pPrev;
+            last->pPrev = first->pPrev;
+            first->pPrev = pTemp;
+        }
+    }
+    static inline NodeIt EraseNode(NodeIt position)
+    {
+        ++position;
+        Node* node = position.p->pPrev;
+        node->pPrev->pNext = node->pNext;
+        node->pNext->pPrev = node->pPrev;
+        Obj* o = node->pObj;
+        if (o) o->Release();
+        operator delete[](node);
+        return position;
+    }
+    static inline NodeIt FindObj(NodeIt first, NodeIt last, Obj* const& value)
+    {
+        while (first != last && first.p->pObj != value)
+            ++first;
+        return first;
+    }
+    static inline NodeIt RemoveObj(NodeIt first, NodeIt last, Obj* const& value)
+    {
+        first = FindObj(first, last, value);
+        if (first != last) {
+            NodeIt i(first);
+            return CopyRange(++i, last, first, value);
+        }
+        return first;
+    }
+
 // @ 0x00ba2400
     void Owner::CommitPending(void* a, void* b, char flag)
     {
-        if (mScratch.pNext != (Node*)&mScratch) {
-            for (Node* s = mScratch.pNext; s != (Node*)&mScratch; s = s->pNext) {
-                Obj* key = s->pObj;
-                Node* n = mActive.pNext;
-                while (n != (Node*)&mActive && n->pObj != key) n = n->pNext;
-                n = n->pNext;
-                Node* node = n->pPrev;
-                node->pPrev->pNext = node->pNext;
-                node->pNext->pPrev = node->pPrev;
-                if (node->pObj) ObjRelease(node->pObj);
-                operator delete[](node);
+        if (!mScratch.empty()) {
+            for (NodeIt s = mScratch.begin(); s != mScratch.end(); ++s) {
+                NodeIt found = FindObj(mActive.begin(), mActive.end(), s.p->pObj);
+                EraseNode(found);
             }
-            Node* s = mScratch.pNext;
-            while (s != (Node*)&mScratch) {
-                Node* next = s->pNext;
-                if (s->pObj) ObjRelease(s->pObj);
-                operator delete[](s);
-                s = next;
-            }
-            mScratch.Init();
+            mScratch.clear();
         }
-        u32 count = 0;
-        for (Node* n = mPending.pNext; n != (Node*)&mPending; n = n->pNext) ++count;
-        if (count > 0) {
-            Node* first = mPending.pNext;
-            if (first != (Node*)&mPending) {
-                mPending.pPrev->pNext = (Node*)&mActive;
-                first->pPrev->pNext = (Node*)&mPending;
-                mActive.pPrev->pNext = first;
-                Node* old = mActive.pPrev;
-                mActive.pPrev = mPending.pPrev;
-                mPending.pPrev = first->pPrev;
-                first->pPrev = old;
-            }
+        if (mPending.size() > 0) {
+            mActive.splice(mActive.end(), mPending);
         }
         mCommitted = 1;
-        Node* end = (Node*)&mActive;
-        for (Node* n = mActive.pNext; n != end; n = n->pNext) {
-            Obj* o = n->pObj;
+        for (NodeIt n = mActive.begin(); n != mActive.end(); ++n) {
+            Obj* o = n.p->pObj;
             if (!o) continue;
             o->mNotifyMode = flag;
             if (o->m0e) continue;
             if (flag && !o->m0d) continue;
-            ((void (__thiscall*)(Obj*, void*, void*))VSlot(o, 0x10))(o, a, b);
+            o->Notify(a, b);
         }
-        Obj* none = 0;
-        Node* n = mActive.pNext;
-        while (n != end && n->pObj != 0) n = n->pNext;
-        if (n != end) {
-            Node* dst = CopyRange(NodeIt(n->pNext), NodeIt(end), NodeIt(n), none).p;
-            EraseRange(Iterator(dst), Iterator(end));
-        }
+        mActive.erase(RemoveObj(mActive.begin(), mActive.end(), (Obj*)0), mActive.end());
         mCommitted = 0;
     }
 
@@ -2918,18 +2953,18 @@ namespace G7
     }
 
 // @ 0x00ba2110
-    G7NOINLINE Iterator __stdcall EraseRange(Iterator first, Iterator last)
+    NodeIt List::erase(NodeIt first, NodeIt last)
     {
-        if (first.mpNode != last.mpNode) {
+        if (first.p != last.p) {
             do {
-                Node* next = first.mpNode->pNext;
+                Node* next = first.p->pNext;
                 Node* node = next->pPrev;
                 node->pPrev->pNext = node->pNext;
                 node->pNext->pPrev = node->pPrev;
                 if (node->pObj) ObjRelease(node->pObj);
                 operator delete[](node);
-                first.mpNode = next;
-            } while (first.mpNode != last.mpNode);
+                first.p = next;
+            } while (first.p != last.p);
         }
         return last;
     }

@@ -708,54 +708,50 @@ bool CreateDirectorySave(uint32_t id, const wchar_t* name, SaveObj6** outFiles, 
     return false;
 }
 
+// Owners of the objects a cached save area is made of.  SubRef counts through the interface at +4, CacheRef through the
+// object itself; Detach hands the reference to the caller.
+template <class T> struct SubRef {
+    T* p;
+    SubRef(T* x) : p(x) { if (p) { p->ref.AddRef(); } }
+    ~SubRef() { if (p) { p->ref.Release(); } }
+    T* Detach() { T* const x = p; p = 0; return x; }
+};
+struct CacheRef {
+    IRef6* p;
+    CacheRef(IRef6* x) : p(x) { if (p) { p->AddRef(); } }
+    ~CacheRef() { if (p) { p->Release(); } }
+    IRef6* Detach() { IRef6* const x = p; p = 0; return x; }
+};
+
 // @ 0x006b27f0
 extern "C" bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRef6** outServer, IRef6** outCache, uint32_t cacheArg, uint32_t extraGroup) throw(...)
 {
-    WStrA dir(SP::GetDirFromID(id));
-    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub), (unsigned short const*)((unsigned short const*)(WStrEnd(sub))));
-    DbDirFiles* files = new("App", 0, 0, 0, 0) DbDirFiles(dir.mpBegin, 0);
-    if (files) {
-        files->ref.AddRef();
-    }
-    if (files == 0) {
+    LStr_006b3430 dir(SP::GetDirFromID(id));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)sub, (unsigned short const*)WStrEnd(sub));
+    SubRef<DbDirFiles> files(new("App", 0, 0, 0, 0) DbDirFiles(dir.mpBegin, 0));
+    if (files.p == 0)
         return false;
-    }
-    IRef6* cache = LRUCacheCreate(files, cacheArg);
-    if (cache) {
-        cache->AddRef();
-    }
-    if (cache == 0) {
-        files->ref.Release();
+    CacheRef cache(LRUCacheCreate(files.p, cacheArg));
+    if (cache.p == 0)
         return false;
-    }
-    DbService* srv = FUN_006b00a0(files, cache);
-    if (srv) {
-        srv->ref.AddRef();
-    }
-    if (srv == 0) {
-        cache->Release();
-        files->ref.Release();
+    SubRef<DbService> service(FUN_006b00a0(files.p, cache.p));
+    if (service.p == 0)
         return false;
-    }
-    srv->Release();
-    ReadExtensionMappingsFromPropFile(0x1c7ac81, (IExtMapSink*)files);
+    service.p->Release();
+    ReadExtensionMappingsFromPropFile(0x1c7ac81, (IExtMapSink*)files.p);
     if (extraGroup) {
-        files->SetMappingFile(extraGroup);
-        ReadExtensionMappingsFromPropFile(extraGroup, (IExtMapSink*)files);
+        files.p->SetMappingFile(extraGroup);
+        ReadExtensionMappingsFromPropFile(extraGroup, (IExtMapSink*)files.p);
     }
-    if (srv->Start(3, 4, 0)) {
-        if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, srv, 1000)) {
-            *outServer = (IRef6*)srv;
-            *outCache = cache;
-            files->ref.Release();
+    if (service.p->Start(3, 4, 0)) {
+        if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, service.p, 1000)) {
+            *outServer = (IRef6*)service.Detach();
+            *outCache = cache.Detach();
             return true;
         }
-        srv->Stop();
+        service.p->Stop();
     }
-    srv->Shutdown();
-    srv->ref.Release();
-    cache->Release();
-    files->ref.Release();
+    service.p->Shutdown();
     return false;
 }
 
@@ -779,100 +775,58 @@ void SaveMap5::Nuke(RBNode5* n)
 // @ 0x006b2b30
 extern "C" bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outServer, IRef6** outCache, uint32_t cacheArg) throw(...)
 {
-    WStrA dir(SP::GetDirFromID(id));
-    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
+    LStr_006b3430 dir(SP::GetDirFromID(id));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)sub1, (unsigned short const*)WStrEnd(sub1));
     EnsureDirectoryExists(dir.mpBegin);
-    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub2), (unsigned short const*)((unsigned short const*)(WStrEnd(sub2))));
-    DbPackedFile* files = new("App", 0, 0, 0, 0) DbPackedFile(dir.mpBegin, 0);
-    if (files) {
-        files->ref.AddRef();
-    }
-    ((EA::ResourceMan::DatabasePackedFile*)files)->SetHoleUse(0x12, g_13eb95c);
-    files->Open(0);
-    IRef6* cache = LRUCacheCreate(files, cacheArg);
-    if (cache) {
-        cache->AddRef();
-    }
-    if (cache == 0) {
-        if (files) {
-            files->ref.Release();
-        }
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)sub2, (unsigned short const*)WStrEnd(sub2));
+    SubRef<DbPackedFile> files(new("App", 0, 0, 0, 0) DbPackedFile(dir.mpBegin, 0));
+    ((EA::ResourceMan::DatabasePackedFile*)files.p)->SetHoleUse(0x12, g_13eb95c);
+    files.p->Open(0);
+    CacheRef cache(LRUCacheCreate(files.p, cacheArg));
+    if (cache.p == 0)
         return false;
-    }
-    DbService* srv = FUN_006b00a0(files, cache);
-    if (srv) {
-        srv->ref.AddRef();
-    }
-    if (srv) {
-        srv->Release();
-        if (srv->Start(3, 6, 0)) {
-            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, srv, 1000)) {
-                *outServer = (IRef6*)srv;
-                *outCache = cache;
-                if (files) {
-                    files->ref.Release();
-                }
-                return true;
-            }
-            srv->Stop();
+    SubRef<DbService> service(FUN_006b00a0(files.p, cache.p));
+    if (service.p == 0)
+        return false;
+    service.p->Release();
+    if (service.p->Start(3, 6, 0)) {
+        if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, service.p, 1000)) {
+            *outServer = (IRef6*)service.Detach();
+            *outCache = cache.Detach();
+            return true;
         }
-        srv->Shutdown();
-        srv->ref.Release();
+        service.p->Stop();
     }
-    cache->Release();
-    if (files) {
-        files->ref.Release();
-    }
+    service.p->Shutdown();
     return false;
 }
 
 // @ 0x006b2dc0
 bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outServer, IRef6** outCache, uint32_t cacheArg)
 {
-    WStrA dir(SP::GetDirFromID(id));
-    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
+    LStr_006b3430 dir(SP::GetDirFromID(id));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)sub1, (unsigned short const*)WStrEnd(sub1));
     EnsureDirectoryExists(dir.mpBegin);
-    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub2), (unsigned short const*)((unsigned short const*)(WStrEnd(sub2))));
-    DbXFile* files = new("App", 0, 0, 0, 0) DbXFile(dir.mpBegin, 0);
-    if (files) {
-        files->ref.AddRef();
-    }
-    ((DatabasePackedFile*)files)->SetHoleOptions(0x12, g_13eb95c);
-    files->Open(0);
-    IRef6* cache = LRUCacheCreate(files, cacheArg);
-    if (cache) {
-        cache->AddRef();
-    }
-    if (cache == 0) {
-        if (files) {
-            files->ref.Release();
-        }
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)sub2, (unsigned short const*)WStrEnd(sub2));
+    SubRef<DbXFile> files(new("App", 0, 0, 0, 0) DbXFile(dir.mpBegin, 0));
+    ((DatabasePackedFile*)files.p)->SetHoleOptions(0x12, g_13eb95c);
+    files.p->Open(0);
+    CacheRef cache(LRUCacheCreate(files.p, cacheArg));
+    if (cache.p == 0)
         return false;
-    }
-    DbService* srv = FUN_006b00a0(files, cache);
-    if (srv) {
-        srv->ref.AddRef();
-    }
-    if (srv) {
-        srv->Release();
-        if (srv->Start(3, 6, 0)) {
-            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, srv, 1000)) {
-                *outServer = (IRef6*)srv;
-                *outCache = cache;
-                if (files) {
-                    files->ref.Release();
-                }
-                return true;
-            }
-            srv->Stop();
+    SubRef<DbService> service(FUN_006b00a0(files.p, cache.p));
+    if (service.p == 0)
+        return false;
+    service.p->Release();
+    if (service.p->Start(3, 6, 0)) {
+        if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, service.p, 1000)) {
+            *outServer = (IRef6*)service.Detach();
+            *outCache = cache.Detach();
+            return true;
         }
-        srv->Shutdown();
-        srv->ref.Release();
+        service.p->Stop();
     }
-    cache->Release();
-    if (files) {
-        files->ref.Release();
-    }
+    service.p->Shutdown();
     return false;
 }
 
@@ -1166,3 +1120,9 @@ SaveMap5 g_m5;   // 0x0152fdc4
 
 // @ 0x0120e440 __unwindfunclet$?CreateDirectorySave@@YA_NIPB_WPAPAUSaveObj6@@I@Z$0
 // (the unwind funclet the compiler emits for the function at 0x006b2620)
+
+// @ 0x0120e480 __unwindfunclet$_SP_cAppSystem_CreateHTTPServer$0
+// (the unwind funclet the compiler emits for the function at 0x006b27f0)
+
+// @ 0x0120e4f0 __unwindfunclet$_OpenPreCommitFile$0
+// (the unwind funclet the compiler emits for the function at 0x006b2b30)

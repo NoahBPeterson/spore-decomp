@@ -1264,6 +1264,9 @@ extern "C" void* g_free_list = 0;  // 0x01678fd8
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
 #include "eastl/memory.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIResources.h"
+#include "EA/Swarm/cIVisualEffect.h"
 
 // @ 0x00aa1d70
 template cAnimationCurve* eastl::uninitialized_copy_ptr<cAnimationCurve>(cAnimationCurve*, cAnimationCurve*, cAnimationCurve*);
@@ -1278,11 +1281,68 @@ extern "C" void  FUN_00a87f50(void* s, void* dst);
 extern "C" void  FUN_00a9a8d0(void* s, void* dst);
 #define VTP_s00aa7470(obj, off)   (*(void**)((char*)(*(void**)(obj)) + (off)))
 
+struct cParticlesDrawInfo {
+    unsigned __int64 mResourceID;   // +0x00
+    unsigned char mFormat;          // +0x08
+    unsigned char mDrawMode;        // +0x09
+    unsigned char mDrawFlags;       // +0x0a
+    unsigned char mBuffer;          // +0x0b
+    short mLayer;                   // +0x0c
+    float mSortOffset;              // +0x10
+    unsigned __int64 mResourceID2;  // +0x18
+};
+
+struct cParticlesRenderer {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void GetElementOffsets(int, unsigned char*);                                       // +0x10
+    virtual void v5();
+    virtual bool AddTextureParticleSet(void*, const cParticlesDrawInfo&, int*);                // +0x18
+    virtual void RemoveTextureParticleSet(int);                                                // +0x1c
+    virtual void v8();
+    virtual void SetTextureParticleSetActive(int, bool);                                       // +0x24
+    virtual void v10();
+    virtual bool AddModelParticleSet(void*, const cParticlesDrawInfo&, int*);                  // +0x2c
+    virtual void RemoveModelParticleSet(int);                                                  // +0x30
+    virtual void v13();
+    virtual void SetModelParticleSetActive(int, bool);                                         // +0x38
+};
+
+struct cParticlesEffectsWorld {
+    virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
+    virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
+    virtual cParticlesRenderer* GetRenderer();             // +0x20
+    virtual void w9(); virtual void w10(); virtual void w11();
+    virtual EA::Swarm::cIEffectsManager* GetManager();     // +0x30
+};
+
+struct cParticlesDescription_s00aa7b30;
+
 struct Self_s00aa7470 {
-    char raw[0x2e0];
+    union {
+        char raw[0x2e0];
+        struct {
+            char pad00[0x0c];
+            bool mStarted;                          // +0x0c
+            bool mDelayedStopActive;                // +0x0d
+            bool mIsVisible;                        // +0x0e
+            char pad0f[0x0d];
+            cParticlesDescription_s00aa7b30* mDesc; // +0x1c
+            int mCollectionIndex;                   // +0x20
+            cParticlesEffectsWorld* mWorld;         // +0x24
+            char pad28[0x154];
+            int mFrameStart;                        // +0x17c
+            char pad180[0x50];
+            unsigned __int64 mOverrideID;           // +0x1d0
+            char pad1d8[0x50];
+            int mModelParticlesID;                  // +0x228
+            int mTextureParticlesID;                // +0x22c
+            unsigned char mOffsets[4];              // +0x230
+            unsigned char mCurrentFormat;           // +0x234
+        };
+    };
     void  FUN_00aa82e0(char p);
     void  FUN_00aa8370(int p);
-    bool  FUN_00aa7fb0(int p2, int* p3, int p4);
+    bool  SetIntParams(int type, const int* values, int count);
 };
 
 // eastl::bitset<34>: 34 bits in two words; the bits above 33 are always clear.
@@ -1340,7 +1400,7 @@ struct cParticlesDescription_s00aa7b30 {
     Vector3 mColorVary;                 // +0x0e8
     cParticleVector mAlphaCurve;        // +0x0f4
     float mAlphaVary;                   // +0x108
-    unsigned long long mDrawInfo[4];    // +0x110
+    cParticlesDrawInfo mDrawInfo;       // +0x110
     uint8_t mPhysicsType;               // +0x130
     uint8_t mOverrideSet;               // +0x131
     uint8_t mTileX;                     // +0x132
@@ -1470,108 +1530,74 @@ void __cdecl ReadParticlesDescription(EA::IO::IStream* stream, int /*version*/, 
 }
 
 // @ 0x00aa7fb0
-struct EffectKey_s00aa7fb0 {
-    int lo;             // +0x00
-    int hi;             // +0x04
-    unsigned char tag;  // +0x08
-    unsigned char kind; // +0x09
-    short pad0a;
-    int w0c, w10, w14;
-    int rangeLo;        // +0x18
-    int rangeHi;        // +0x1c
-};
-bool Self_s00aa7470::FUN_00aa7fb0(int param_2, int* param_3, int param_4)
+bool Self_s00aa7470::SetIntParams(int type, const int* values, int count)
 {
-    char* s = raw;
-    switch (param_2) {
-    case 0: {
-        if (param_4 > 1 && param_3[1] != (int)*(unsigned char*)(*(int*)(s + 0x1c) + 0x131))
+    switch (type) {
+    case EA::Swarm::cIVisualEffect::kParamModelOverride: {
+        if (count >= 2 && values[1] != mDesc->mOverrideSet)
             return true;
-        int v = *param_3;
-        int hi = v >> 31;
-        if (*(int*)(s + 0x1d0) == v && *(int*)(s + 0x1d4) == hi)
-            return true;
-        *(int*)(s + 0x1d0) = v;
-        *(int*)(s + 0x1d4) = 0;
-        if (*(int*)(s + 0x228) < 0)
-            return true;
-        void* p = *(void**)(s + 0x24);
-        void* q = ((void*(__thiscall*)(void*))VTP_s00aa7470(p, 0x20))(p);
-        ((void(__thiscall*)(void*, int))VTP_s00aa7470(q, 0x30))(q, *(int*)(s + 0x228));
-        EffectKey_s00aa7fb0 blk = *(EffectKey_s00aa7fb0*)(*(int*)(s + 0x1c) + 0x110);
-        blk.lo = *(int*)(s + 0x1d0);
-        blk.hi = *(int*)(s + 0x1d4);
-        blk.tag = 9;
-        if (blk.kind == 0x0f) {
-            void* a = ((void*(__thiscall*)(void*))VTP_s00aa7470(*(void**)(s + 0x24), 0x30))(*(void**)(s + 0x24));
-            void* b = ((void*(__thiscall*)(void*))VTP_s00aa7470(a, 0x14))(a);
-            blk.tag = ((unsigned char(__thiscall*)(void*, int, int, unsigned char))VTP_s00aa7470(b, 0x24))(b, blk.lo, blk.hi, blk.tag);
-        }
-        void* iVar8 = ((char*)this - 8) ? (void*)((char*)this - 4) : 0;
-        char cVar4 = ((char(__thiscall*)(void*, void*, void*, void*))VTP_s00aa7470(q, 0x2c))(q, iVar8, &blk, s + 0x228);
-        if (cVar4 != 0) {
-            ((void(__thiscall*)(void*, int, void*))VTP_s00aa7470(q, 0x10))(q, (int)blk.tag, s + 0x230);
-            s[0x234] = blk.tag;
-            if (s[0xc] == 0) return true;
-            if (s[0xe] == 0) return true;
-            ((void(__thiscall*)(void*, int, int))VTP_s00aa7470(q, 0x38))(q, *(int*)(s + 0x228), 1);
-            return true;
-        }
-        *(int*)(s + 0x228) = 0xffffffff;
-        return true;
-    }
-    case 1: {
-        if (param_4 > 1 && param_3[1] != (int)*(unsigned char*)(*(int*)(s + 0x1c) + 0x131))
-            return true;
-        int v = *param_3;
-        int hi = v >> 31;
-        if (*(int*)(s + 0x1d0) == v && *(int*)(s + 0x1d4) == hi)
-            return true;
-        *(int*)(s + 0x1d0) = v;
-        *(int*)(s + 0x1d4) = 0;
-        int* endp = (int*)(s + 0x22c);
-        if (*endp < 0)
-            return true;
-        void* p = *(void**)(s + 0x24);
-        void* q = ((void*(__thiscall*)(void*))VTP_s00aa7470(p, 0x20))(p);
-        ((void(__thiscall*)(void*, int))VTP_s00aa7470(q, 0x1c))(q, *endp);
-        EffectKey_s00aa7fb0* src110 = (EffectKey_s00aa7fb0*)(*(int*)(s + 0x1c) + 0x110);
-        int uvar2 = *(int*)(s + 0x1d0);
-        int uvar3 = *(int*)(s + 0x1d4);
-        EffectKey_s00aa7fb0 blk = *src110;
-        if ((uvar2 & uvar3) != -1) {
-            blk.lo = uvar2;
-            blk.hi = uvar3;
-        }
-        unsigned char kind = blk.kind;
-        blk.tag = 0;
-        if (kind == 0x0f) {
-            if ((blk.rangeLo & blk.rangeHi) != -1 && (uvar2 & uvar3) != -1) {
-                blk.rangeLo = uvar2;
-                blk.rangeHi = uvar3;
-                blk.lo = src110->lo;
-                blk.hi = src110->hi;
-            }
-            void* a = ((void*(__thiscall*)(void*))VTP_s00aa7470(*(void**)(s + 0x24), 0x30))(*(void**)(s + 0x24));
-            void* b = ((void*(__thiscall*)(void*))VTP_s00aa7470(a, 0x14))(a);
-            blk.tag = ((unsigned char(__thiscall*)(void*, int, int, unsigned char))VTP_s00aa7470(b, 0x24))(b, blk.lo, blk.hi, blk.tag);
-        }
-        if ((blk.lo | blk.hi) != 0) {
-            char cVar4 = ((char(__thiscall*)(void*, void*, void*, void*))VTP_s00aa7470(q, 0x18))(q, (char*)this - 8, &blk, endp);
-            if (cVar4 != 0) {
-                ((void(__thiscall*)(void*, int, void*))VTP_s00aa7470(q, 0x10))(q, (int)blk.tag, s + 0x230);
-                s[0x234] = blk.tag;
-                if (s[0xc] == 0) return true;
-                if (s[0xe] == 0) return true;
-                ((void(__thiscall*)(void*, int, int))VTP_s00aa7470(q, 0x24))(q, *endp, 1);
-                return true;
+        if (mOverrideID != *values) {
+            mOverrideID = static_cast<unsigned int>(*values);
+            if (mModelParticlesID >= 0) {
+                cParticlesRenderer* renderer = mWorld->GetRenderer();
+                renderer->RemoveModelParticleSet(mModelParticlesID);
+                cParticlesDrawInfo drawInfo = mDesc->mDrawInfo;
+                drawInfo.mResourceID = mOverrideID;
+                drawInfo.mFormat = 9;
+                if (drawInfo.mDrawMode == 0x0f) {
+                    drawInfo.mFormat = static_cast<unsigned char>(
+                        mWorld->GetManager()->Resources()->GetPreferredMaterialFormat(
+                            drawInfo.mResourceID2, static_cast<EA::Swarm::tBufferFormat>(drawInfo.mFormat)));
+                }
+                void* streamer = ((char*)this - 8) ? (void*)((char*)this - 4) : 0;
+                if (renderer->AddModelParticleSet(streamer, drawInfo, &mModelParticlesID)) {
+                    renderer->GetElementOffsets(drawInfo.mFormat, mOffsets);
+                    mCurrentFormat = drawInfo.mFormat;
+                    if (mStarted && mIsVisible)
+                        renderer->SetModelParticleSetActive(mModelParticlesID, true);
+                } else {
+                    mModelParticlesID = -1;
+                }
             }
         }
-        *endp = 0xffffffff;
         return true;
     }
-    case 2:
-        *(int*)(s + 0x17c) = *param_3;
+    case EA::Swarm::cIVisualEffect::kParamTextureOverride: {
+        if (count >= 2 && values[1] != mDesc->mOverrideSet)
+            return true;
+        if (mOverrideID != *values) {
+            mOverrideID = static_cast<unsigned int>(*values);
+            if (mTextureParticlesID >= 0) {
+                cParticlesRenderer* renderer = mWorld->GetRenderer();
+                renderer->RemoveTextureParticleSet(mTextureParticlesID);
+                cParticlesDrawInfo drawInfo = mDesc->mDrawInfo;
+                if (mOverrideID != ~0ULL)
+                    drawInfo.mResourceID = mOverrideID;
+                drawInfo.mFormat = EA::Swarm::kFormat_Quad_V3F_C4B_T2F;
+                if (drawInfo.mDrawMode == 0x0f) {
+                    if (drawInfo.mResourceID2 != ~0ULL && mOverrideID != ~0ULL) {
+                        drawInfo.mResourceID2 = mOverrideID;
+                        drawInfo.mResourceID = mDesc->mDrawInfo.mResourceID;
+                    }
+                    drawInfo.mFormat = static_cast<unsigned char>(
+                        mWorld->GetManager()->Resources()->GetPreferredMaterialFormat(
+                            drawInfo.mResourceID, static_cast<EA::Swarm::tBufferFormat>(drawInfo.mFormat)));
+                }
+                if (drawInfo.mResourceID != 0 &&
+                    renderer->AddTextureParticleSet((char*)this - 8, drawInfo, &mTextureParticlesID)) {
+                    renderer->GetElementOffsets(drawInfo.mFormat, mOffsets);
+                    mCurrentFormat = drawInfo.mFormat;
+                    if (mStarted && mIsVisible)
+                        renderer->SetTextureParticleSetActive(mTextureParticlesID, true);
+                } else {
+                    mTextureParticlesID = -1;
+                }
+            }
+        }
+        return true;
+    }
+    case EA::Swarm::cIVisualEffect::kParamSelectFrame:
+        mFrameStart = *values;
         return true;
     }
     return false;

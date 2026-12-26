@@ -28,3 +28,4 @@
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?DequeCopyBackward@@YAPAUMessageDequeIter@@PAU1@U1@11@Z  00883c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?MessageSend@Server@Messaging@EA@@UAEXIPAXPAVIHandler@23@@Z  008853b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?ProcessQueue@Server@Messaging@EA@@UAEIXZ  00884700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EAMessage.cpp  ?ctor_impl@ServerCtorHelper@@QAEPAVServer@Messaging@EA@@XZ  00884a20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include

@@ -1191,7 +1191,7 @@ struct Spine {
     bool FUN_005d3010(unsigned key, int, int, int, int, int, int);
     float FUN_005d3100();
     void FUN_005d31b0();
-    void FUN_005d3300(BlockT* b);
+    void RemoveBlockFromSpine(BlockT* b);
     void FUN_005d35c0();
 };
 // ---- items of slice s005d27e0 end
@@ -4059,7 +4059,7 @@ void Spine::FUN_005d31b0()
 }
 
 // @ 0x005d3300
-void Spine::FUN_005d3300(BlockT* b)
+void Spine::RemoveBlockFromSpine(BlockT* b)
 {
     void* cookie = b->cookie;
     FUN_005d1e70();

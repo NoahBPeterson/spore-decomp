@@ -393,6 +393,7 @@ public:
     virtual int GetModeID(const char* name);
 
     bool LoadConfigFile(const wchar_t* path, ICommandLine* cmd, bool flag);
+    bool LoadConfigFile(uint32_t instance, uint32_t group, ICommandLine* cmd, bool flag);  // 0x007e22c0
 
     uint8_t mStateBytes[0x81 - 4];
     bool mFlag81;
@@ -854,6 +855,40 @@ bool cModeManager::LoadConfigFile(const wchar_t* path, ICommandLine* cmd, bool f
     }
     mProps->Load(FUN_0093c440(path, -1).c_str(), 5);
     mProps->Finish();
+
+    if (cmd->FindSwitch(L"preload", 0, 0, 0) != -1) {
+        int id = GetModeID("Preload");
+        if (id != -1)
+            SetActiveMode(id);
+    }
+
+    String16Local state;
+    int id;
+    if (((IDemoQuery*)SP::AppSystem())->IsDemo()) {
+        id = GetModeID("Demo");
+    } else if (cmd->FindSwitch(L"state", 0, &state, 0) != -1) {
+        id = GetModeID(FUN_0093c570(state).c_str());
+    } else {
+        id = GetModeID("Main");
+    }
+    if (id != -1)
+        SetActiveMode(id);
+    return true;
+}
+
+char __cdecl FUN_008476b0(void* parser, void* key);  // 0x008476b0: parse the resource with this key
+
+// @ 0x007e22c0
+bool cModeManager::LoadConfigFile(uint32_t instance, uint32_t group, ICommandLine* cmd, bool flag)
+{
+    EA::ResourceMan::Key key;
+    key.mInstance = instance;
+    key.mType = 0x24a0e52;
+    key.mGroup = group;
+    void* parser = mOwner;
+    mFlag81 = flag;
+    if (!FUN_008476b0(parser, &key))
+        return false;
 
     if (cmd->FindSwitch(L"preload", 0, 0, 0) != -1) {
         int id = GetModeID("Preload");
@@ -2705,3 +2740,6 @@ char gEmptyStringObj[4];  // 0x013ec47c
 
 // @ 0x01216400 __unwindfunclet$?OnRegister@cTransitionCommand@@QAEXPAX0@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007e1b60)
+
+// @ 0x01216890 __unwindfunclet$?Init@cAppStateManager@SP@@UAE_NPBD@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007e5430)

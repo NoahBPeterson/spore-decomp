@@ -1,3 +1,2 @@
 # va diff reason
 007ed7c0 311 effect clone - wstring/vector ctor inlining differs flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast
-007edeb0 295 transform update - float multiply/add grouping differs; equiv PASS (400 valid, 100% cov): SSE2 single-precision is required (x87 and /fp:precise's double promotion change the NaN/inf results); flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Oy-; reading the six params floats inline (only m0/m1/m2 locals) keeps the allocator to xmm0-xmm4 and /Oy- stops the epilogue pop ecx from clobbering ecx (the original writes neither)

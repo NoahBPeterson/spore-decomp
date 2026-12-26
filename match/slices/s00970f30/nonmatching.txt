@@ -1,3 +1,2 @@
 # va  diff  reason   (all: flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast)
 00970fd0  498  complete; DoCursorHitTest. equiv.py: 0 valid inputs (all 400 discarded fake-arity - the float+ref signature needs a calling convention the harness cannot fabricate), no verdict. Residual diff is register allocation over the six-arg thiscall and the CRect writes; all calls present and ordered.
-00971600  678  complete; DrawCell. equiv.py UNSUPPORTED (1 unresolved ref: RenderContext::Begin2D). Bytes complete, both selected/highlighted/normal color branches and the DrawRect/Batch2D call sequence in order; residual diff is the per-branch color lookup and the rect spill schedule.

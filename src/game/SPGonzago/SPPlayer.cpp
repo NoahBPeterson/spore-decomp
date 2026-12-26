@@ -340,10 +340,6 @@ public:
     void** mpVtbl00;                            // +0x00
     void* GetPlayerTribe() { return ((SP::cGameNounManager*)this)->GetPlayerTribe(); }
 };
-class cTribe {
-public:
-    void** mpVtbl00;                            // +0x00
-};
 namespace SP { struct RefVec_s00db5b30 { RefVec_s00db5b30* FUN_00db5b30(RefVec_s00db5b30* other); }; }  // 0x00db5b30
 class cBanModeEntry {
 public:
@@ -2510,12 +2506,12 @@ float cPlayerPropertySource::GetPropertyComponent(uint32_t nId)
 
     if (mpPropList != 0 &&
         SP::GetPropertyAsFloatArray((const SP::cPropertyList*)mpPropList, nId, &nCount, &pValues)) {
-        switch (mnComponent) {
-        case 0:
+        switch (mDifficultyLevel) {
+        case SP::kDiffEasy:
             return pValues[0];
-        case 1:
+        case SP::kDiffMedium:
             return pValues[1];
-        case 2:
+        case SP::kDiffHard:
             return pValues[2];
         }
     }
@@ -3804,44 +3800,57 @@ void SP::cPlayer_s00c7_7380::NoteWarEndedWithPlayer(void* pEmpire)
     operator_delete(pNode);
 }
 
+struct WarEventNode { WarEventNode* mpRight; WarEventNode* mpLeft; WarEventNode* mpParent; uint32_t mColor; int32_t mnKey; };
+// The body of 0x00e5c780 (eastl::rbtree::find, matched in SPCreatureAnimManager.cpp) is here as well: with it in view cl knows that it keeps neither address.
+__declspec(noinline) inline void cWarEventSet::Find(WarEventRecord** ppResult, const int32_t* pnKey)  // 0x00e5c780
+{
+    WarEventNode* current = ((WarEventNode*)&mpEnd)->mpParent;
+    WarEventNode* rangeEnd = (WarEventNode*)&mpEnd;
+    while (current) {
+        if (!((uint32_t)current->mnKey < (uint32_t)*pnKey)) { rangeEnd = current; current = current->mpLeft; }
+        else current = current->mpRight;
+    }
+    if (rangeEnd != (WarEventNode*)&mpEnd && !((uint32_t)*pnKey < (uint32_t)rangeEnd->mnKey))
+        *ppResult = (WarEventRecord*)rangeEnd;
+    else
+        *ppResult = (WarEventRecord*)&mpEnd;
+}
+
 // @ 0x00c784c0
 bool SP::cPlayer_s00c7_84c0::TestPlayerWarVictory(int32_t nEmpireId)
 {
     WarEventRecord* pRecord;
     mWarEvents.Find(&pRecord, &nEmpireId);
-    if (pRecord == mWarEvents.End())
-        return false;
-
-    cEmpire_s00c7_84c0* pEmpire = (cEmpire_s00c7_84c0*)((cStarManager_s00ba_8830*)::StarManager())->GetEmpireByID(nEmpireId);
-    StarVector* pStars = pEmpire->GetStars();
-    int32_t nStarCount = (int32_t)(pStars->mpEnd - pStars->mpBegin);
-    if (nStarCount == 0) {
-        NoteWarEndedWithPlayer(pEmpire);
-        return false;
-    }
-
-    int32_t nProgress = pRecord->mnProgress - pRecord->mnBaseline;
-    if (nProgress <= 0)
-        return false;
-
-    int32_t nCombined = nProgress + nStarCount;
-    if (pRecord->mnLimit > nCombined)
-        pRecord->mnLimit = nCombined;
-
-    int32_t nLimit = pRecord->mnLimit;
-    float fFraction = 1.0f - (float)nProgress / (float)nLimit;
-
-    float fChance = 1.0f;
-    if (nLimit == 1 || nStarCount != 1) {
-        if (!(fFraction < GetSpaceCombatTuning()->GetWarSurrenderThreshold()))
+    if (pRecord != mWarEvents.End()) {
+        cEmpire_s00c7_84c0* pEmpire = (cEmpire_s00c7_84c0*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(nEmpireId);
+        StarVector* pStars = pEmpire->GetStars();
+        int32_t nStarCount = (int32_t)(pStars->mpEnd - pStars->mpBegin);
+        if (nStarCount == 0) {
+            NoteWarEndedWithPlayer(pEmpire);
             return false;
-        SP::GetFloatProperty((const SP::cPropertyList*)::StarManager()->FUN_00baf700(pEmpire), 0x682ede3, fChance);
-    } else {
-        SP::GetFloatProperty((const SP::cPropertyList*)::StarManager()->FUN_00baf700(pEmpire), 0x682f155, fChance);
+        }
+        int32_t nProgress = pRecord->mnProgress - pRecord->mnBaseline;
+        if (nProgress > 0) {
+            if (pRecord->mnLimit > nProgress + nStarCount)
+                pRecord->mnLimit = nProgress + nStarCount;
+            int32_t nLimit = pRecord->mnLimit;
+            float fFraction = 1.0f - (float)nProgress / (float)nLimit;
+            if (nLimit != 1 && nStarCount == 1) {
+                const SP::cPropertyList* pTuning = SP::StarManager()->GetEmpirePersonalityTuning((const SP::cEmpire*)pEmpire);
+                float fChance = 1.0f;
+                SP::GetFloatProperty(pTuning, 0x682f155, fChance);
+                if (SP::sMathRandom.RandomDoubleUniform() < fChance)
+                    return true;
+            } else if (fFraction < GetSpaceCombatTuning()->GetWarSurrenderThreshold()) {
+                const SP::cPropertyList* pTuning = SP::StarManager()->GetEmpirePersonalityTuning((const SP::cEmpire*)pEmpire);
+                float fChance = 1.0f;
+                SP::GetFloatProperty(pTuning, 0x682ede3, fChance);
+                if (SP::sMathRandom.RandomDoubleUniform() < fChance)
+                    return true;
+            }
+        }
     }
-
-    double fRoll = SP::sMathRandom.RandomDoubleUniform();
-    return fChance > fRoll;
+    return false;
 }
 
 // @ 0x00c785e0
@@ -4295,9 +4304,9 @@ void cPlayer::SetBanModePickPriorities(uint32_t nMode, tUintVec* pVec)
 
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         cNounMgr* pNM = (cNounMgr*)SP::NounManager();
-        cTribe* pTribe = (cTribe*)pNM->GetPlayerTribe();
+        SP::cTribe* pTribe = (SP::cTribe*)pNM->GetPlayerTribe();
         if (pTribe != 0) {
-            tUintVec* pList = ((tUintVec*(__thiscall*)(void*))pTribe->mpVtbl00[0x90 / 4])(pTribe);
+            tUintVec* pList = ((tUintVec*(__thiscall*)(void*))(*(void***)pTribe)[0x90 / 4])(pTribe);
             for (uint32_t* p = pList->mpBegin; p != pList->mpEnd; ++p) {
                 void* pObj = (void*)*p;
                 if (pObj != 0) {

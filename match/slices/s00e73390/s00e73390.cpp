@@ -203,26 +203,52 @@ void FUN_00e738f0(int a0, cCell* cell, cCell* a2, cCell* a3, cCell* a4)
     }
 }
 
-// @ 0x00e73bb0
-void FUN_00e73bb0(int p1, cCell* cellA, cCell* p3, cCell* arg3, cCell* p5)
+static __forceinline cSPVector3 CenterOf(cCell* cell, float& radius)
 {
-    cSPVector3 centerA;
-    float radiusA;
-    FUN_00e6d790(cellA, &centerA, &radiusA);
-    cSPVector3 centerB;
-    float radiusB;
-    FUN_00e6d790(p3, &centerB, &radiusB);
-    cSPVector3 contact, normal;
-    float depth;
-    if (!Overlap(radiusA, centerA, radiusB, centerB, contact, normal, depth))
-        return;
-    int uVar4 = FUN_00e573e0((char*)cellA, (char*)p3);
-    if (cellA->mModelKey.instanceID != 0) {
-        cPartSet* set = (cPartSet*)FUN_00e679e0(cellA->mModelKey);
-        FUN_00e73390(p1, cellA, arg3->mFieldB4, set->count, set->parts, p3, p5->mFieldB4, p5->mFieldB0, uVar4);
+    cSPVector3 center;
+    FUN_00e6d790(cell, &center, &radius);
+    return center;
+}
+
+static __forceinline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline void CopyValue(cSPVector3& dst, cSPVector3 src) { dst.x = src.x; dst.y = src.y; dst.z = src.z; }
+static __forceinline cSPVector3 ScaledCopy(cSPVector3 v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline bool OverlapByValue(cSPVector3 a, float radiusA, cSPVector3 b, float radiusB,
+                                         cSPVector3& contact, cSPVector3& normal, float& depth)
+{
+    const cSPVector3 d(b.x - a.x, b.y - a.y, b.z - a.z);
+    float distanceSquared = Dot(d, d);
+    if (distanceSquared < 1.5258789e-05f) { depth = radiusA + radiusB; return true; }
+    float distance = (float)sqrt(distanceSquared);
+    depth = radiusA + radiusB - distance;
+    if (depth < 0.0f)
+        return false;
+    const float k = radiusA - radiusB;
+    CopyValue(normal, ScaledCopy(d, 1.0f / distance));
+    CopyVector(contact, ScaledCopy(Sum(Sum(a, b), ScaledCopy(normal, k)), 0.5f));
+    return true;
+}
+
+// @ 0x00e73bb0
+void FUN_00e73bb0(int p1, cCell* cell, cCell* p3, cCell* arg3, cCell* p5)
+{
+    cCell* const cellA = cell;
+    float radiusA, radiusB;
+    const cSPVector3 centerA = CenterOf(cellA, radiusA);
+    const cSPVector3 centerB = CenterOf(p3, radiusB);
+    {
+        cSPVector3 contact, normal;
+        float depth;
+        if (!OverlapByValue(centerA, radiusA, centerB, radiusB, contact, normal, depth))
+            return;
+        int uVar4 = FUN_00e573e0((char*)cellA, (char*)p3);
+        if (cellA->mModelKey.instanceID != 0) {
+            cPartSet* set = (cPartSet*)FUN_00e679e0(cellA->mModelKey);
+            FUN_00e73390(p1, cellA, arg3->mFieldB4, set->count, set->parts, p3, p5->mFieldB4, p5->mFieldB0, uVar4);
+        }
+        sResolvePartCollision(p1, &contact, &normal, depth, cellA, arg3->mFieldB4, 0xc, -1, p3,
+                              p5->mFieldB4, p5->mFieldB0, uVar4, 0xc, -1);
     }
-    sResolvePartCollision(p1, &contact, &normal, depth, cellA, arg3->mFieldB4, 0xc, -1, p3,
-                          p5->mFieldB4, p5->mFieldB0, uVar4, 0xc, -1);
 }
 
 // @ 0x00e73dd0

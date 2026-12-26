@@ -321,3 +321,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnAssetRemoved@cGalaxyGameEntryUIStateMachine_s00df_0280@SP@@QAEXABUKey@@@Z  00df0830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?DoInsertValue@hash_map_string16_uint@eastl@@QAE?AUinsert_return_type@12@ABU?$pair_s00df_47b0@$$CBU?$basic_string_s00df_47b0@_W@eastl@@I@2@U?$integral_constant@$00@2@@Z  00df0ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetGameToEnter@cGalaxyGameEntryScreen_s00df_8730@@QAEXXZ  00df85e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de9a00@cAssetBrowser@@QAE_NIPAVcUIMessage@@@Z  00de9a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

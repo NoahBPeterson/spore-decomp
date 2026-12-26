@@ -12304,6 +12304,7 @@ struct Creature {
     __forceinline void FUN_00c15150(unsigned id, int a) { ((void(__thiscall*)(void*, unsigned, int))::FUN_00c15150)(this, id, a); }                                 // 0xc15150
     __forceinline bool FUN_00c159c0(void* p, int a, int b) { return ((::cSPCreatureBase_s00c1_5310*)this)->FUN_00c159c0((unsigned int)p, a, b) != 0; }   // 0x00c159c0
     __forceinline void FUN_00c14750(int a) { ((::CreatureBase_s00c1_4350*)this)->UpdateLocomotion(a); }   // 0x00c14750
+    __forceinline bool IsAvatar() const { unsigned f = AT(unsigned, this, 0xb58); return ((f >> 9) & 1) != 0; }
     __forceinline void* FUN_00c04590() { return ((::COps_s00c0_4590*)this)->FUN_00c04590(); }                                                  // 0xc04590
     void SetStealthed(int a, int b);                                       // 0xc1aed0
     __forceinline Creature* GetTargetAsCreature() { return (Creature*)((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }                                       // 0xc0ee70
@@ -12721,19 +12722,20 @@ bool __cdecl Tick_Stealth(Creature* c)
 
 // ---------------------------------------------------------------------------------------------------
 struct Quat { float x, y, z, w; };
+static __forceinline Vec3 MakeV(float a, float b, float c) { Vec3 r; r.x = a; r.y = b; r.z = c; return r; }
 static __forceinline float Distance(const Vec3& v)
 {
     return (float)sqrt((double)(v.x * v.x + v.z * v.z + v.y * v.y));
 }
-static __forceinline VecT Neg(const Vec3& v) { return VecT(-v.x, -v.y, -v.z); }
-static __forceinline VecT Mul(const Vec3& v, float s) { return VecT(v.x * s, v.y * s, v.z * s); }
-static __forceinline VecT Add(const Vec3& a, const Vec3& b) { return VecT(a.x + b.x, a.y + b.y, a.z + b.z); }
-static __forceinline VecT Cross(const Vec3& a, const Vec3& b)
+static __forceinline Vec3 Neg(const Vec3& v) { return MakeV(-v.x, -v.y, -v.z); }
+static __forceinline Vec3 Mul(const Vec3& v, float s) { return MakeV(v.x * s, v.y * s, v.z * s); }
+static __forceinline Vec3 Add(const Vec3& a, const Vec3& b) { return MakeV(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline Vec3 Cross(const Vec3& a, const Vec3& b)
 {
-    return VecT(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    return MakeV(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
 static __forceinline void StoreF(Vec3& c, const Vec3& v) { c.x = v.x; c.y = v.y; c.z = v.z; }
-static __forceinline void StoreR(Vec3& c, const Vec3& v) { c.z = v.z; c.y = v.y; c.x = v.x; }
+static __forceinline void DivEq(Vec3& v, float s) { float inv = kOne / s; v.x *= inv; v.y *= inv; v.z *= inv; }
 static __forceinline float Diff(Vec3& d, const Vec3& a, const Vec3& b)
 {
     const CopyT t = Sub(a, b);
@@ -12753,9 +12755,7 @@ bool __cdecl Tick_Wander(Creature* c)
         if (r != 0 && c->FUN_00c04590() != 0 && pm != 0) {
             float rad = *(float*)&r->kind;
             Vec3 tgt;
-            tgt.x = r->pt.x;
-            tgt.y = r->pt.y;
-            tgt.z = r->pt.z;
+            StoreF(tgt, MakeV(r->pt.x, r->pt.y, r->pt.z));
             bool hasPt = r->hasPt != 0;
             const Vec3* me = ((MC*)c->FUN_00c04590())->FUN_00c6acc0();
             Vec3 dir;
@@ -12771,8 +12771,7 @@ bool __cdecl Tick_Wander(Creature* c)
             } else {
                 if (dist <= 1.52587890625e-05f)
                     dist = Diff(dir, *((SpatialView*)&c->loco)->GetPosition(), tgt);
-                const float inv = kOne / (dist + 9.99999993922529e-09f);
-                StoreF(dir, Mul(dir, inv));
+                DivEq(dir, dist + 9.99999993922529e-09f);
                 Vec3 cand;
                 cand.x = g_DefaultPoint.x;
                 cand.y = g_DefaultPoint.y;
@@ -12787,10 +12786,10 @@ bool __cdecl Tick_Wander(Creature* c)
                         StoreF(cand, Add(Mul(Neg(dir), rad), tgt));
                         break;
                     case 2:
-                        StoreR(cand, Add(Mul(Cross(dir, tgt), rad), tgt));
+                        StoreF(cand, Add(Mul(Cross(dir, tgt), rad), tgt));
                         break;
                     case 3:
-                        StoreR(cand, Add(Mul(Neg(Cross(dir, tgt)), rad), tgt));
+                        StoreF(cand, Add(Mul(Neg(Cross(dir, tgt)), rad), tgt));
                         break;
                     }
                     if (!pm->FUN_00b7e3e0(&cand))
@@ -12822,17 +12821,8 @@ bool __cdecl Tick_Wander(Creature* c)
         }
     }
     bool two = sv == 2;
-    if (GetCurrentGameMode() == 0x1654c10) {
-        if (!two && sv != 1)
-            return 0;
-    } else if (!two) {
-        return 0;
-    }
-    if (m->b28 != 0)
-        return 0;
-    if (m->b29 != 0 && TestBit(AT(unsigned, c, 0xb58), 9))
-        return 0;
-    return 1;
+    bool ok = (GetCurrentGameMode() == 0x1654c10) ? (two || sv == 1) : two;
+    return ok && m->b28 == 0 && !(m->b29 != 0 && c->IsAvatar());
 }
 
 // ---------------------------------------------------------------------------------------------------

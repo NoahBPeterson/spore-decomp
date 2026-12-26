@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00ff46e0 325  FUN_00ff46e0: complete; large inline of the SSO tool-list iteration plus the inventory resize; register homing and branch layout differ throughout (337 vs 350 bytes). [equiv WEAK: 398 valid inputs, 27.3% coverage]
 00ff4b90 343  cSPPlayerInventory::UseToolSet: complete; the tool-set build loop inlines CreateToolFromToolID plus the vector push and retail keeps several pointers live differently (412 vs 439 bytes). [equiv WEAK: 399 valid inputs, 17.0% coverage]

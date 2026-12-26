@@ -3,6 +3,7 @@
 // Byte-exact function bodies keep the slice's code; stand-in structs are suffixed by slice address.
 
 #include "types.h"
+#include <float.h>
 #include <math.h>
 #include <string.h>
 #include <xmmintrin.h>
@@ -18,6 +19,7 @@
 #include "SP/cDirectPropertyList.h"
 #include "EA/Stopwatch.h"
 #include "SP/cTerrainMapSet.h"
+#include "SP/cSpatialObject.h"
 struct PickSrc { void Accumulate(const PickSrc& o); };
 struct XForm2 { void PreRotateX(float angle); void PreRotateY(float angle); };
 struct BasicString { BasicString* assign(const char* pBegin, const char* pEnd); };
@@ -2381,7 +2383,6 @@ __declspec(noinline) void ToolShape::FUN_00b172b0() {
   e[5].x = P + s9;   e[5].y = Q + s10;   e[5].z = R + s11;
 }
 
-extern const float kMaxFloat;   // 0x145d044
 static __forceinline void* SP_NounManager() { return SP::NounManager(); }   // 0x00b3d300
 struct NounRange_b175e0 { int pad; void** begin; void** end; };
 struct cGameNounManager_b175e0 {
@@ -2391,47 +2392,60 @@ struct cGameNounManager_b175e0 {
 typedef void* (__thiscall *FnPtr_b175e0)(void*);
 static inline FnPtr_b175e0 VtP_b175e0(void* o, int off) { return *(FnPtr_b175e0*)(*(char**)o + off); }
 
+namespace SP {
+  class cTribe;
+  class cCity;
+  // Matches SP/GameDataListOf.h (declared without <new> so /EHsc placement-new functions below stay byte-exact;
+  // Create/Clear for cTribe and cCity are instantiated in SPSimulatorPlanet.cpp).
+  template <class T> struct GameDataListOf {
+    bool mDirty;
+    eastl::vector<void*, eastl::sp_vector_allocator> mNouns;
+    static GameDataListOf* Create();
+    static void Clear(GameDataListOf* list);
+  };
+}
+extern "C" void FUN_00accbb0();
+extern "C" void FUN_00acdff0();
+extern "C" void FUN_00b1e500();
+extern "C" void* __fastcall FUN_00b21340(void* manager, int, void* create, void* clear, void* filter, void* match, uint32_t type);
+
 // @ 0x00b175e0
 __declspec(noinline) void FUN_00b175e0(ToolShape* t, Vec3_b172b0* p)
 {
-  float best1 = kMaxFloat;
-  int res1 = 0;
-  cGameNounManager_b175e0* nm = (cGameNounManager_b175e0*)SP_NounManager();
-  NounRange_b175e0* r1 = nm->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
-                                         (void*)0xaccbb0, (void*)0xb1e500,
-                                         (void*)0x18c6d19);
-  for (void** it = r1->begin; it != r1->end; ++it) {
-    int obj = (int)*it;
-    Vec3_b172b0* o = (Vec3_b172b0*)VtP_b175e0((char*)obj + 0x120, 0x2c)((char*)obj + 0x120);
-    float dx = o->x - p->x;
-    float dz = o->z - p->z;
-    float dy = o->y - p->y;
+  struct NounSpatial { char pad[0x120]; SP::cSpatialObject mSpatial; };
+  typedef SP::GameDataListOf<SP::cTribe> TribeList;
+  typedef SP::GameDataListOf<SP::cCity> CityList;
+  typedef void* (__thiscall *GetVecFn)(void*, void*, void*, void*, void*, uint32_t);
+
+  float best = FLT_MAX;
+  NounSpatial* res1 = 0;
+  void* nm = SP_NounManager();
+  eastl::vector<void*, eastl::sp_vector_allocator>& v1 = ((TribeList*)((GetVecFn)&FUN_00b21340)(nm, (void*)&TribeList::Create, (void*)&TribeList::Clear, (void*)&FUN_00accbb0, (void*)&FUN_00b1e500, 0x18c6d19))->mNouns;
+  for (void** it = v1.begin(); it != v1.end(); ++it) {
+    NounSpatial* obj = (NounSpatial*)*it;
+    const cSPVector3& o = obj->mSpatial.GetPosition();
+    float dx = o.x - p->x;
+    float dz = o.z - p->z;
+    float dy = o.y - p->y;
     float d = dx * dx + dz * dz + dy * dy;
-    if (best1 > d) { best1 = d; res1 = obj; }
+    if (d < best) { best = d; res1 = obj; }
   }
 
-  float best2 = kMaxFloat;
-  int res2 = 0;
-  cGameNounManager_b175e0* nm2 = (cGameNounManager_b175e0*)SP_NounManager();
-  NounRange_b175e0* r2 = nm2->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
-                                          (void*)0xacdff0, (void*)0xb1e500,
-                                          (void*)0x18c43e8);
-  if (r2->begin != r2->end) {
-    for (void** it = r2->begin; it != r2->end; ++it) {
-      int obj = (int)*it;
-      Vec3_b172b0* o = (Vec3_b172b0*)VtP_b175e0((char*)obj + 0x120, 0x2c)((char*)obj + 0x120);
-      float dx = o->x - p->x;
-      float dy = o->y - p->y;
-      float dz = o->z - p->z;
-      float d = dx * dx + dy * dy + dz * dz;
-      if (best2 > d) { best2 = d; res2 = obj; }
-    }
-    t->obj1 = res2;
-    t->obj0 = res1;
-  } else {
-    t->obj1 = 0;
-    t->obj0 = res1;
+  best = FLT_MAX;
+  NounSpatial* res2 = 0;
+  void* nm2 = SP_NounManager();
+  eastl::vector<void*, eastl::sp_vector_allocator>& v2 = ((CityList*)((GetVecFn)&FUN_00b21340)(nm2, (void*)&CityList::Create, (void*)&CityList::Clear, (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8))->mNouns;
+  for (void** it = v2.begin(); it != v2.end(); ++it) {
+    NounSpatial* obj = (NounSpatial*)*it;
+    const cSPVector3& o = obj->mSpatial.GetPosition();
+    float dx = o.x - p->x;
+    float dy = o.y - p->y;
+    float dz = o.z - p->z;
+    float d = dx * dx + dy * dy + dz * dz;
+    if (d < best) { best = d; res2 = obj; }
   }
+  t->obj0 = (int)res1;
+  t->obj1 = (int)res2;
 }
 
 // @ 0x00b17790

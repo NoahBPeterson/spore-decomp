@@ -4,20 +4,17 @@
 
 #include "game/types.h"
 #include "rw/core/arena/Arena.h"
+#include "rw/BaseResourceDescriptor.h"
+#include "rw/ResourceDescriptor.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_lightManager;                                  // 0x16c8b44
-extern void* rwSectionInitCombined(void* out, int count, void* data, int a, int b);     // 0x011e4dd0
 extern void* rwArenaSectionsInitialize(void* arr, int count, void* data, int a, int b); // 0x011e4e70
-extern void  __stdcall ehVectorCtor(void* p, int elemSize, int count, void* ctorFn, void* dtorFn);   // 0x011e0b85
-extern void  __stdcall ehVectorDtor(void* p, int elemSize, int count, void* dtorFn);                 // 0x011e0b22
-extern void  FUN_006c0fa0();                                                            // 0x006c0fa0 element constructor
 #include <string.h>
 #include <new>
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cString.h"
-void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
 struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
@@ -34,41 +31,20 @@ struct LightMgr {
 };
 extern void  sub_11fb220(u32);                                // free
 extern void  RegisterKDTreeAsset(void*, void*, void*, int, int, int, const char*);
-// editor resources: a base with a virtual interface (vtable 0x13eb938) and a reference to an object released through
-// vtable slot 1; the destructors unwind through the reference member and the base, so they build EH frames
-struct EditorResourceBase {
-    virtual void Slot0() = 0;
-    ~EditorResourceBase() {}
-};
-struct IEditorReleasable {
-    virtual void Slot0();
-    virtual void Release();
-};
-struct EditorResourceRef {
-    IEditorReleasable* mp;
-    ~EditorResourceRef() { if (mp != 0) mp->Release(); }
-};
-struct __declspec(novtable) EditorResource : EditorResourceBase {
-    char pad04[0x14];
-    void* field18;           // +0x18 arena
-    EditorResourceRef field1c; // +0x1c
-    ~EditorResource();
-};
-struct EditorResource2 : EditorResource {
-    void* field20;           // +0x20
-    u32   arr24[4];          // +0x24
-    u32   arr34[4];          // +0x34
-    ~EditorResource2();
-};
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
 #pragma intrinsic(_InterlockedExchange)
-// the property list's constructor view: a reference-counted base (vtable 0x13ebcdc, count cleared atomically, fields zeroed; destroyed
-// if the rest throws), then its own vtable and the owner reference at +0x1c taken through vtable slot 0
-struct PropertyListBase {
-    virtual void Slot0();
+// The baked arena resource and its bases: an interface (vtable 0x13eb938), a reference-counted resource (vtable 0x13ebcdc, count
+// cleared atomically, fields zeroed), and the editor resource (vtable 0x140a5bc) that holds a reference to its owner.
+struct EditorResourceBase {
+    virtual void AddRef() = 0;
+    ~EditorResourceBase() {}
+};
+struct PropertyListBase : EditorResourceBase {
+    virtual void AddRef();
     volatile long field04;   // +0x04 (atomic reference count)
-    u32   f08, f0c, f10, f14, f18; // +0x08
-    PropertyListBase() { volatile long* r = &field04; _InterlockedExchange(r, 0); f08 = 0; f0c = 0; f10 = 0; f14 = 0; f18 = 0; }
+    u32   f08, f0c, f10, f14; // +0x08
+    void* field18;           // +0x18 arena
+    PropertyListBase() { volatile long* r = &field04; _InterlockedExchange(r, 0); f08 = 0; f0c = 0; f10 = 0; f14 = 0; field18 = 0; }
     ~PropertyListBase() {}
 };
 struct IPropertyListOwner { virtual void AddRef(); virtual void Release(); };
@@ -77,55 +53,59 @@ struct PropertyListOwnerRef {
     PropertyListOwnerRef(void* p) : mp((IPropertyListOwner*)p) { if (p != 0) mp->AddRef(); }
     ~PropertyListOwnerRef() { if (mp != 0) mp->Release(); }
 };
-struct PropertyListObj : PropertyListBase {
+struct EditorResource : PropertyListBase {
     PropertyListOwnerRef field1c;  // +0x1c
-    PropertyListObj(void* p);
+    EditorResource(void* p);
 };
-struct PropertyList {
-    void* vtbl;              // +0x00
-    volatile long field04;   // +0x04 (atomic reference count)
-    u32   f08, f0c, f10, f14, f18; // +0x08
-    void* field1c;           // +0x1c
-};
-typedef void  (__thiscall* FixedVectorInsertFn)(void* vec, int* pos, const int* value);
-typedef void  (__thiscall* ArenaAddObjectFn)(void* arena, void* a, u32 handle, void* b);
-extern void* rwSectionInitCombined(void* out, int count, void* data, int a, int b);     // 0x011e4dd0
 extern void* rwArenaSectionsInitialize(void* arr, int count, void* data, int a, int b); // 0x011e4e70
-extern void* arenaGetResourceDescriptor(void* out, int size, int a, u32 magic,
-                                        void* sections, void* desc, void* mgr);         // 0x011e3190
 extern void* arenaInitialize(void* arr, int size, int a, u32 magic,
                              void* sections, void* desc, void* mgr);                    // 0x011e3f20
 struct ArenaOwner {  // defined in RenderWare/rwarena.cpp
     void Finalize(int arena);   // 0x011e3ed0
 };
-struct ArenaManager {
-    __forceinline void Finalize(void* arena) { ((ArenaOwner*)this)->Finalize((int)arena); }
+struct ArenaManager {                // the interface object the manager is reached through (vtable 0x0140a578)
+    virtual ~ArenaManager() {}       // 0x006c2030
+    virtual void* Data();               // 0x011e3e70
+    virtual void Slot2();               // 0x011e21a0
 };
-extern "C" char g_140a5a8[];      // 0x0140a5a8 vtable of the baked arena resource
-extern "C" void* g_140a578[];     // 0x0140a578 vtable of the arena-manager probe; slot 1 (0x0140a57c) finds the manager
-struct BakedArenaResource : PropertyListObj {   // the property list is 0x20 bytes
-    u32 field20;      // +0x20  sections
-    struct RenderObjSet {   // four render object handles
-        u32 d[4];
-        void Clear() { d[1] = 0; d[2] = 0; d[3] = 0; d[0] = 0; }
-        operator u32*() { return d; }
-    };
+struct RenderObjSet {                   // four render object handles
+    u32 d[4];
+    RenderObjSet() { for (int i = 1; i < 4; ++i) d[i] = 0; d[0] = 0; }
+    operator u32*() { return d; }
+};
+struct BakedArenaResource : EditorResource {   // vtable 0x0140a5a8
+    void* field20;        // +0x20  sections
     RenderObjSet arr24;   // +0x24  resource render objects
     RenderObjSet arr34;   // +0x34  section render objects
-    BakedArenaResource* Construct(void* owner, int count, void* frames, int unique, const char* name);   // 0x006c22b0
-};
-struct BakedFrameRec {
-    u32 d[14];   // 0x38 bytes
+    BakedArenaResource(void* owner, int count, const int* frames, int frameCount, const char* name);   // 0x006c22b0
+    ~BakedArenaResource();   // 0x006c2170
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
 };
 // ---- items of slice s006c1cd0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern void  sub_11fb220(u32);                                // free
 extern void  RegisterKDTreeAsset(void*, void*, void*, int, int, int, const char*);
-extern void* arenaGetResourceDescriptor(void* out, int size, int a, u32 magic,
-                                        void* sections, void* desc, void* mgr);         // 0x011e3190
 extern void* arenaInitialize(void* arr, int size, int a, u32 magic,
                              void* sections, void* desc, void* mgr);                    // 0x011e3f20
+
+namespace rw { namespace core { namespace arena { struct SizeAndAlignment_s011e2b30; } } }   // RenderWare/rwarena.cpp's name for a rw::BaseResourceDescriptor
+struct ArenaDescriptor {
+    rw::BaseResourceDescriptor m_slots[4];
+    ArenaDescriptor(const rw::BaseResourceDescriptor& first = rw::BaseResourceDescriptor()) { m_slots[0] = first; }
+};
+struct ArenaObject;
+rw::ResourceDescriptor __cdecl rw_section_init_combined(u32 typeCount, const u32* typeIds, u32 arenaCount, ArenaObject** arenas);   // 0x011e4dd0
+namespace rw { namespace core { namespace arena {
+struct BaseResources_s011e2b30;
+struct ArenaSectionList;
+struct rwArena {   // defined in RenderWare/rwarena.cpp
+    unsigned int AddObject(BaseResources_s011e2b30* object, unsigned int type, const ::ArenaDescriptor* slots);   // 0x011e3300
+    static ::ArenaDescriptor GetResourceDescriptor(unsigned int nCount, unsigned int nFlags, void* pUnused, ArenaSectionList* pManifest,
+                                                   SizeAndAlignment_s011e2b30* pExtra, void* pManager);   // 0x011e3190
+};
+}}}
 
 // @ 0x006c2060
 extern "C" void CreateRenderObjects(u32* out, u32* in, const char* name) throw(...)
@@ -165,13 +145,11 @@ extern "C" void DestroySomeRenderObjects(u32* arr) throw(...)
     }
 }
 
-// @ 0x006c2120
-EditorResource::~EditorResource()
-{
-}
+// @ 0x006c2120 ??1EditorResourceArenaManagerQAE@XZ
+// (the implicit destructor of EditorResource, emitted for the unwind of the constructor at 0x006c22b0)
 
 // @ 0x006c2170
-EditorResource2::~EditorResource2()
+BakedArenaResource::~BakedArenaResource()
 {
     if (field18 != 0) {
         ((Arena*)field18)->Release();
@@ -183,47 +161,29 @@ EditorResource2::~EditorResource2()
 }
 
 // @ 0x006c2240
-PropertyListObj::PropertyListObj(void* p)
+EditorResource::EditorResource(void* p)
     : field1c(p)
 {
-    f18 = 0;
+    field18 = 0;
 }
 
 // @ 0x006c22b0
-BakedArenaResource* BakedArenaResource::Construct(void* owner, int count, void* frames, int unique, const char* name)
+BakedArenaResource::BakedArenaResource(void* owner, int count, const int* frames, int frameCount, const char* name)
+    : EditorResource(owner), field20(0)
 {
-    new (this) PropertyListObj(owner);
-    *(void**)this = g_140a5a8;
-    field20 = 0;
-    arr24.Clear();
-    arr34.Clear();
+    char* const data = (char*)ArenaManager().Data();
+    ArenaOwner* const manager = (ArenaOwner*)(data + 4);
 
-    struct ArenaProbe { void* vf; } probe;
-    probe.vf = g_140a578;
-    ArenaManager* mgr = (ArenaManager*)((char*)((int(__thiscall*)(ArenaProbe*))g_140a578[1])(&probe) + 4);
+    rw::ResourceDescriptor sections = rw_section_init_combined(frameCount, (const u32*)frames, 0, 0);
+    CreateRenderObjects(arr34, (u32*)&sections, name);
+    field20 = rwArenaSectionsInitialize(arr34, frameCount, (void*)frames, 0, 0);
 
-    u8 secBuffer[32];
-    rwSectionInitCombined(secBuffer, unique, frames, 0, 0);
-    CreateRenderObjects(arr34, (u32*)secBuffer, name);
-    void* sections = rwArenaSectionsInitialize(arr34, unique, frames, 0, 0);
-    field20 = (u32)sections;
-
-    u32 descArgs[8];
-    ehVectorCtor(descArgs, 8, 4, (void*)FUN_006c0fa0, (void*)&NoOp);
-    descArgs[0] = 0;
-    descArgs[1] = 1;
-
-    u8 descBuffer[32];
-    arenaGetResourceDescriptor(descBuffer, count * 4, 1, 0xcafed00d, (void*)field20, descArgs, mgr);
-    CreateRenderObjects(arr24, (u32*)descBuffer, name);
-    void* arena = arenaInitialize(arr24, count * 4, 1, 0xcafed00d, (void*)field20, descArgs, mgr);
-    f18 = (u32)arena;
-    mgr->Finalize(arena);
-
-    ehVectorDtor(descBuffer, 8, 4, (void*)&NoOp);
-    ehVectorDtor(descArgs, 8, 4, (void*)&NoOp);
-    ehVectorDtor(secBuffer, 8, 4, (void*)&NoOp);
-    return this;
+    ArenaDescriptor extra;
+    ArenaDescriptor descriptor = rw::core::arena::rwArena::GetResourceDescriptor(count * 4, 1, (void*)0xcafed00d,
+        (rw::core::arena::ArenaSectionList*)field20, (rw::core::arena::SizeAndAlignment_s011e2b30*)extra.m_slots, manager);
+    CreateRenderObjects(arr24, (u32*)&descriptor, name);
+    field18 = arenaInitialize(arr24, count * 4, 1, 0xcafed00d, field20, &extra, manager);
+    manager->Finalize((int)field18);
 }
 
 extern "C++" __declspec(nothrow) void __cdecl ::operator delete[](void* memory);   // 0x00f47380
@@ -266,22 +226,6 @@ struct ArenaRecord_006c24b0 {
     int mObject[4];   // +0x08
     ArenaSlot_006c24b0 mSlots[4];   // +0x18
 };
-struct ArenaDescriptor;
-namespace rw { namespace core { namespace arena {
-struct BaseResources_s011e2b30;
-struct rwArena {   // defined in RenderWare/rwarena.cpp
-    unsigned int AddObject(BaseResources_s011e2b30* object, unsigned int type, const ::ArenaDescriptor* slots);   // 0x011e3300
-};
-}}}
-struct ArenaResource_006c24b0 {
-    virtual void AddRef();
-    int mData[5];
-    rw::core::arena::rwArena* mpArena;   // +0x18
-    int mRest[10];
-    ArenaResource_006c24b0(void* source, int count, const int* frames, int frameCount, const char* name);   // 0x006c22b0
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
-};
 static inline const int* FindFrame_006c24b0(const int* first, const int* last, const int& value)
 {
     while (first != last && !(*first == value))
@@ -305,14 +249,14 @@ void RegisterKDTreeAsset(void* a, void* b, void* c, int count, int d, int e, con
     } else {
         list = (const int*)d;
     }
-    ArenaResource_006c24b0* const resource = new ("Graphics") ArenaResource_006c24b0(b, count, list, e, name);
-    rw::core::arena::rwArena* const arena = resource->mpArena;
+    BakedArenaResource* const resource = new ("Graphics") BakedArenaResource(b, count, list, e, name);
+    rw::core::arena::rwArena* const arena = (rw::core::arena::rwArena*)resource->field18;
     for (int i = 0; i < count; ++i) {
         ArenaRecord_006c24b0 record = records[i];
         arena->AddObject((rw::core::arena::BaseResources_s011e2b30*)record.mObject, record.mnFrame,
                              (const ArenaDescriptor*)record.mSlots);
     }
-    *(ArenaResource_006c24b0**)a = resource;
+    *(BakedArenaResource**)a = resource;
     resource->AddRef();
 }
 
@@ -335,3 +279,6 @@ int __cdecl CivComm_GetStateIconName(int state)
     default: return 0x1006f;
     }
 }
+
+// @ 0x0120ec30 __unwindfunclet$??0BakedArenaResource@@QAE@PAXHPBHHPBD@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006c22b0)

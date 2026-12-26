@@ -83,7 +83,8 @@ using SP::cDirectPropertyList;
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-struct cStarRecord {
+class cStarRecord {
+public:
     u32 GetStarID();        // 0x00b8de30
     int GetCommContext();   // 0x00ce6950
 };
@@ -1949,10 +1950,12 @@ extern "C" extern f32 g_missionTimeScale;    // 0x013ec5b4
 extern "C" extern f32 g_oneHalf;             // 0x013f9428
 extern "C" extern f32 g_defaultHintValue;    // 0x0146d130
 extern "C" extern u32 g_zeroSpeciesKey[3];   // 0x0168e844
+class VEffect;
 struct cStarMap {
     void RemoveVisual(u32 handle, u32 flag);             // 0x01045a60
     void* Lookup(u32 a, u32 b);                          // 0x01045120
     void* CreatePlanetRecordVisual(void* star, void* planet, void* extra, bool a, bool b); // 0x01045910
+    VEffect* CreateStarRecordVisual(cStarRecord* rec, int key, int group);               // 0x010458f0
     void  FUN_01044d70(void* visual, u32 flag);         // 0x01044d70
     void  FilterHelperRebuildAll();                      // 0x01048ce0
 };

@@ -55,3 +55,9 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?ChaseFromSolarToPlanet@cSPSimulatorSpaceGame_s0100_77e0@@QAEXXZ  01007bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?SimSpaceGame_Shutdown@@YIXPAUcSPSimulatorSpaceGame_s0100_9820@@@Z  01009820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01007430@@YIXPAX0@Z  01007430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?f53c0@SimGame@@QAE_NHPAH@Z  010053c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?ProtectFromBio@cPlanetRecord_s00bb9950@n00bb9950@@QAE_NXZ  00bb9ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?UpdateMissions@CSporeSim@@QAEXXZ  0100b0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?UpdateChasingUFOs@cSPSimulatorSpaceGame_s0100_77e0@@QAEXI@Z  01008270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?GalaxyUpdateNPC_UFOs@cSPSimulatorSpaceGame_s0100_b430@@QAEXI@Z  0100b430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?UpdatePosseUFO@cSPSimulatorSpaceGame_s0100_77e0@@QAEXPAVcSPGameDataUFO_s0100_77e0@@IMMM@Z  01006a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

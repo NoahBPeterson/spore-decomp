@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00cc81f0  347  frame: 2026-12-19: 52 differing lines left with a three-word coordinate in the 20-byte cell: the copies of face, y and x get other stack slots. Earlier: not implemented (no definition); 347-byte cReservationGrid::GetRClusterByCoord (SP_WrapCubeFace + key packing); reserved for follow-up  Closer version, lifted by a tool (99% of its instructions): match/slices/s00cc81f0/s00cc81f0.cpp
 00cc8350  785  not implemented (no definition); 785-byte ReserveSpotsInside (planet model + direction-to-surface helpers); reserved for follow-up
 00cc8be0  740  not implemented (no definition); 740-byte TribeStrategy layout/refresh loop over six Posse children; reserved for follow-up

@@ -361,6 +361,7 @@ struct SpVector_s00be_d920 {
     cSPVector3* mpEnd;
     cSPVector3* mpCapacity;
     uint8_t  mAlloc[8];
+    int size() const { return (int)(mpEnd - mpBegin); }
     cSPVector3* FUN_00479330(cSPVector3* pos, int n, cSPVector3* val);   // 0x00479330 (insert/grow)
 };
 }
@@ -1687,70 +1688,67 @@ void CityWalls::FUN_00bede60(int style)
 {
     if (mStyle == style) return;
 
-    if ((int)((char*)mDockSlots.mpEnd - (char*)mDockSlots.mpBegin) / 0xc != 4)
+    if (mDockSlots.size() != 4)
         ((D_004548d0*)&mDockSlots)->FUN_004548d0(4);
-    if ((int)((char*)field_124.mpEnd - (char*)field_124.mpBegin) / 0xc != 4)
+    if (field_124.size() != 4)
         ((D_004548d0*)&field_124)->FUN_004548d0(4);
 
     void* propObj = 0;
     PropManager* mgr = (PropManager*)SP::PropertyManager();
     if (propObj) {
-        void* p = propObj; propObj = 0;
-        ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+        IObj* p = (IObj*)propObj;
+        propObj = 0;
+        p->Release();
     }
     if (mgr->Resolve(style, 0x2e4b4cc, &propObj)) {
         mStyle = style;
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449ba, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[0]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bb, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[1]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bc, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[2]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bd, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[3]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[0]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[1]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[2]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[3]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449be, (EA::ResourceMan::Key*)&field_138);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x4d83d74, (EA::ResourceMan::Key*)&field_144);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bf, (EA::ResourceMan::Key*)&field_150);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x44449ba, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[0]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x44449bb, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[1]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x44449bc, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[2]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x44449bd, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[3]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[0]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[1]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[2]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[3]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x44449be, (EA::ResourceMan::Key*)&field_138);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x4d83d74, (EA::ResourceMan::Key*)&field_144);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj, 0x44449bf, (EA::ResourceMan::Key*)&field_150);
 
-        for (int o = 0; o < 0x30; o += 0xc) {
-            *(uint32_t*)((char*)mDockSlots.mpBegin + o + 8) = 0x40828100;
-            *(uint32_t*)((char*)field_124.mpBegin + o + 8) = 0x40828100;
-        }
+        int i = 0;
+        do {
+            ((Key*)mDockSlots.mpBegin)[i].k2 = 0x40828100;
+            ((Key*)field_124.mpBegin)[i].k2 = 0x40828100;
+            ++i;
+        } while (i < 4);
 
-        ((void(__thiscall*)(void*, void*))(*(void***)((char*)this + 0x34))[0x94 / 4])(
-            (char*)this + 0x34, (char*)mDockSlots.mpBegin + field_254 * 0xc);
+        ((ISub34*)((char*)this + 0x34))->v94(&mDockSlots.mpBegin[field_254]);
         if (field_254 == 2 || field_254 == 3)
             ((::cCityWalls*)this)->UpdateGatePosition(field_254);
 
-        // gather the city's combatants and hand each one the dock/gate transform vectors
-        uint8_t listbuf[0x80];
-        PtrVec list;
-        list.mpBegin = (void**)listbuf;
-        list.mpEnd = (void**)listbuf;
-        list.mpCapacity = (void**)(listbuf + 0x80);
+        eastl::fixed_vector<IObj*, 32, true> list;
+        list.mpPoolBegin = list.mBuffer;
+        list.mpBegin = list.mpEnd = list.mBuffer;
+        list.mpCapacity = list.mpBegin + 32;
         ((City*)(field_264))->FUN_00be5700(&list);
 
-        for (void** it = list.mpBegin; it != list.mpEnd; ++it) {
-            void* item = *it;
-            if (item) ((void(__thiscall*)(void*))(*(void***)item)[0])(item);
-            if (((SP::cCombatant*)((char*)item + 0x588))->GetDamageState() == 2)
-                ((void(__thiscall*)(void*, void*))(*(void***)((char*)item + 0x34))[0x94 / 4])(
-                    (char*)item + 0x34, &field_150);
+        for (IObj** it = list.mpBegin; it != list.mpEnd; ++it) {
+            IObj* item = *it;
+            if (item) item->AddRef();
+            if (((SP::cCombatant*)((char*)item + 0x588))->GetDamageState() != 2)
+                ((ISub34*)((char*)item + 0x34))->v94(&field_138);
             else
-                ((void(__thiscall*)(void*, void*))(*(void***)((char*)item + 0x34))[0x94 / 4])(
-                    (char*)item + 0x34, &field_138);
-            ((void(__thiscall*)(void*))(*(void***)item)[1])(item);
+                ((ISub34*)((char*)item + 0x34))->v94(&field_150);
+            item->Release();
         }
-        for (void** it = list.mpBegin; it != list.mpEnd; ++it) {
-            void* item = *it;
-            if (item) ((void(__thiscall*)(void*))(*(void***)item)[1])(item);
+        for (IObj** it = list.mpBegin, **end = list.mpEnd; it < end; ++it) {
+            IObj* item = *it;
+            if (item) item->Release();
         }
-        if (list.mpBegin && list.mpBegin != (void**)listbuf)
+        if (list.mpBegin && list.mpBegin != list.mpPoolBegin)
             ::operator delete(list.mpBegin);
     }
     if (propObj) {
-        void* p = propObj; propObj = 0;
-        ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+        ((IObj*)propObj)->Release();
     }
 }
 }  // namespace SP

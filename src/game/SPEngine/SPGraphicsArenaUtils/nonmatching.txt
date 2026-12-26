@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006c22b0 498 other: BakedArenaResource constructor (__thiscall, 5 stack args, ret 0x14): complete, now a member that calls the PropertyList base constructor, the arena manager probe through vtable 0x0140a578 slot 1, and the element constructor 0x006c0fa0 / destructor 0x00c2e4e0 as retail does; frame (no SEH state machine) and zeroing store order differ

@@ -1208,13 +1208,34 @@ bool PropInfo::Commit(SerItem* base, uint32_t* value, int* st)
     return true;
 }
 
-// @ 0x0095df60
-float* FUN_0095df60(float* out, const float* v, const float* m)
+struct Point3_0095df60 { float x, y, z; };
+// a matrix row: x, y, z, w
+struct Row4_0095df60 {
+    float x, y, z, w;
+    Row4_0095df60(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+inline Row4_0095df60 operator*(const Row4_0095df60& r, const float& s) { return Row4_0095df60(r.x * s, r.y * s, r.z * s, r.w * s); }
+inline Row4_0095df60& operator+=(Row4_0095df60& a, const Row4_0095df60& b)
 {
-    float x = v[0], y = v[1], z = v[2];
-    out[0] = z * m[8] + (y * m[4] + x * m[0]);
-    out[1] = m[9] * z + (m[1] * x + m[5] * y);
-    out[2] = m[10] * z + (m[2] * x + m[6] * y);
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    a.w += b.w;
+    return a;
+}
+
+// @ 0x0095df60
+Point3_0095df60 FUN_0095df60(const Point3_0095df60& v, const Row4_0095df60* m)
+{
+    const Row4_0095df60 first = m[0] * v.x;
+    Row4_0095df60 r = first;
+    r += m[1] * v.y;
+    r += m[2] * v.z;
+    Point3_0095df60 out;
+    const float* sum = &r.x;
+    out.x = sum[0];
+    out.y = sum[1];
+    out.z = sum[2];
     return out;
 }
 

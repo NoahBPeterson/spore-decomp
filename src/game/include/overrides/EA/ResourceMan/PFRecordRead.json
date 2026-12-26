@@ -1,11 +1,26 @@
 {
   "EA::ResourceMan::PFRecordRead": {
-    "append": [
+    "insert": [
       {
-        "name": "mUnknown68",
-        "size": 8
+        "after": null,
+        "name": "mpReadBuffer",
+        "type": "void*",
+        "size": 4
+      },
+      {
+        "after": "mpReadBuffer",
+        "name": "mnReadBufferPosition",
+        "type": "unsigned int",
+        "size": 4
       }
     ],
-    "evidence": "retail PFRecordRead is 0x70 (dev 0x68); the +8 is unexplained (leafsizes.py); placed at the end pending a byte-exact user"
+    "extra_methods": [
+      {
+        "decl": "EA::IO::SharedPointer * GetBuffer()",
+        "va": "008dc5e0",
+        "evidence": "retail 0x008dc5e0 loads the record (0x008dc510) and returns the word at +0x30, the memory stream's mpSharedPointer, when the flags at +0x68 are 3; 0x006aee60 takes the result as a counted SharedPointer. The name is src/game's"
+      }
+    ],
+    "evidence": "retail PFRecordRead is 0x70 (dev 0x68): 0x008dc3f0 (byte-exact in src/game/UTFSpore_Win32/DatabasePackedFile.cpp) allocates a 0x200-byte buffer (\"Resource/PFReadBuffer\") at +0x24 and keeps its file position at +0x28, so the memory stream starts at +0x2c, the record info at +0x50 and the flags are at +0x68"
   }
 }

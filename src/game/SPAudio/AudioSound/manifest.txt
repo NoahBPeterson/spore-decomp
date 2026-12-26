@@ -57,3 +57,4 @@
 ../src/game/SPAudio/AudioSound.cpp  ?ShutdownImpl@Sound2@@QAE_NXZ  00a1be10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  __unwindfunclet$?MixSetProperty@Sound2@@UAEXIM_N@Z$0  01218370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?Start@Sound2@@UAE_NN@Z  00a1b8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  __unwindfunclet$?MixConnectPrimitive@Sound2@@UAE_NIPAUIRetailAudioPrimitive@@@Z$0  01218d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

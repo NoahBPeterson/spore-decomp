@@ -71,3 +71,4 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cGetOutOfUFOToolStrategy_0105b240@@QAE_NPAUStrategy@@PAXH1@Z  0105b240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?OnMouseUp@cSPDragInputProjectileToolStrategy@@QAE_NPAVcSpaceToolData_s0105_54c0__tools@@@Z  010554c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseToolAtLocation@cSPPlaceObjectToolStrategy_s0105_b960@@QAE_NPAVcSpaceToolData_s0105_b960@@ABV?$Vector3Template@M$0A@@fpu@math@rw@@H@Z  0105ba00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?TurretDefenseMissile_StartTool@@YG_NPAVcSPToolStrategy_s0105_6f40@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01057210  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

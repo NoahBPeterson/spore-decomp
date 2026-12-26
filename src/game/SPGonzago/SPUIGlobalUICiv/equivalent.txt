@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ShuffleEvents@cSPUILayoutManager_s00ba_a930@@QAEXXZ  00baac30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

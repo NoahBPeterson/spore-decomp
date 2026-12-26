@@ -2506,31 +2506,59 @@ void cPropView::Pump_010468f0(uint32_t key)
     }
 }
 
+// The default constructors of cPropView's members, inline in its own constructor.
+struct DequeIteratorInit_s01046e40 {
+    void* mpCurrent;
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCurrentArrayPtr;
+    DequeIteratorInit_s01046e40() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+struct StarDequeInit_s01046e40 {       // eastl::deque; cSub1::Init allocates its first block
+    void*    mpPtrArray;
+    uint32_t mnPtrArraySize;
+    DequeIteratorInit_s01046e40 mItBegin;
+    DequeIteratorInit_s01046e40 mItEnd;
+    StarDequeInit_s01046e40() : mpPtrArray(0), mnPtrArraySize(0) {}
+};
+struct RefPtrInit_s01046e40 {
+    void* mpObject;
+    RefPtrInit_s01046e40() : mpObject(0) {}
+};
+struct TreeNodeInit_s01046e40 {
+    TreeNodeInit_s01046e40* mpNodeRight;
+    TreeNodeInit_s01046e40* mpNodeLeft;
+    TreeNodeInit_s01046e40* mpNodeParent;
+    uint32_t                mColor;
+};
+struct TreeInit_s01046e40 {            // eastl::rbtree
+    uint8_t                mCompare;
+    TreeNodeInit_s01046e40 mAnchor;
+    uint32_t               mnSize;
+    TreeInit_s01046e40() : mAnchor(), mnSize(0) { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        *(uint8_t*)&mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+
 // @ 0x01046e40
 cPropView::cPropView()
 {
-    uint32_t* q = mSub1.mData;
-
     mFlag0 = 0;
     mFlag1 = 0;
-
-    q[0] = 0; q[1] = 0; q[2] = 0; q[3] = 0; q[4] = 0;
-    q[5] = 0; q[6] = 0; q[7] = 0; q[8] = 0; q[9] = 0;
-
+    ((StarDequeInit_s01046e40*)&mSub1)->StarDequeInit_s01046e40::StarDequeInit_s01046e40();
     mSub1.Init(0);
 
     mField4c = g_1465544;
     mField50 = 1;
-    mpField54 = 0;
+    ((RefPtrInit_s01046e40*)&mpField54)->RefPtrInit_s01046e40::RefPtrInit_s01046e40();
 
-    cIntList* p = &mList;
-    memset(&p->mpHead, 0, 0x0c);
-
-    p->mpHead = p;
-    p->mpNext = p;
-    p->mCount = 0;
-    p->mFlagByte = 0;
-    p->mSize = 0;
+    ((TreeInit_s01046e40*)&mPad58)->TreeInit_s01046e40::TreeInit_s01046e40();
 }
 
 // @ 0x01046eb0

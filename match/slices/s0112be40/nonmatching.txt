@@ -9,7 +9,6 @@
                duplicates the call per case (correct, much larger).
                flags /O2 /MD /Gy /EHsc /TP
                a different register assignment.  flags /O2 /MD /Gy /EHsc /TP
-0112c220 454  regalloc: (2026-12-19) 57 diff lines left: the main loop and the rounding at the end match; the class map and the index swap ebp and ebx, and retail keeps a zero in esi. Earlier: computeMemberOffsets: the per-member offset/alignment walk is complete and
                passes difftest, but the original folds several helper calls (/GL) that a
                single-object rebuild keeps out of line.
                flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

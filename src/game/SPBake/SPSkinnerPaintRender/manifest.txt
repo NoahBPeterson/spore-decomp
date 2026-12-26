@@ -44,3 +44,4 @@
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ??1SkinObj_s004c_6df0@@QAE@XZ  004c72f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Update@EditorObject@@QAEXM@Z  004ca430  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?FUN_004cbf00@SkinPartBuilder@@QAEXPAX0PAUPartCtx@@@Z  004cbf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ??0SkinObj_s004c_6df0@@QAE@PAURes@@@Z  004c6df0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

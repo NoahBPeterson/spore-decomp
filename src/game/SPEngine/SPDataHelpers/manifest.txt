@@ -13,3 +13,5 @@
 ../src/game/SPEngine/SPDataHelpers.cpp  __unwindfunclet$_SetupResources$0  0120c690  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPDataHelpers.cpp  ?DecodeRecord@@YAEPAXIIE@Z  00686520  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPDataHelpers.cpp  _Iterate2  00687a20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPDataHelpers.cpp  ?OpenPackageRecord@@YA_NPBUResKey@@PAXPAPAUDPFile@@H_N@Z  00686d90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPDataHelpers.cpp  __unwindfunclet$?OpenPackageRecord@@YA_NPBUResKey@@PAXPAPAUDPFile@@H_N@Z$0  0120c5d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

@@ -586,12 +586,32 @@ struct CSSTokenReader {
     bool    MatchAscii(const char* s);                                        // 0x008f3480
     template <int> bool MatchAscii(const char* s);                            // 0x008f3480
     bool    MatchWide(const wchar_t* s);                                      // 0x008f34d0
-    int     SkipToSemicolonOrBrace();                                         // 0x008f35d0
     template <class Pred>
-    int     SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0
+    bool    SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0
     bool    SkipUntilWide(const wchar_t* pred);                               // 0x008f3640
     template <int> bool SkipUntilWide(const wchar_t* pred);                 // 0x008f3640
     void    SkipLine();                                                       // 0x008f36c0
+
+    bool More() const { return mpScanPos < mpScanEnd; }
+    bool Advance()   // past one character, counting lines; "\r\n" is one line end
+    {
+        if (More() && *mpScanPos == L'\r') {
+            ++mpScanPos;
+            if (More() && *mpScanPos == L'\n')
+                ++mpScanPos;
+            ++mCurrentLine;
+            mpLineBegin = mpScanPos;
+        } else if (More() && *mpScanPos == L'\n') {
+            ++mpScanPos;
+            ++mCurrentLine;
+            mpLineBegin = mpScanPos;
+        } else if (More()) {
+            ++mpScanPos;
+        } else {
+            return false;
+        }
+        return true;
+    }
     __declspec(noinline) bool SkipUntilAscii(const char* pred);               // 0x008f3710
     char    SkipWhitespace();                                                 // 0x008f3830
     __declspec(noinline) void* Init(wchar_t* s);                              // 0x008f38b0
@@ -1382,38 +1402,21 @@ const SymbolEntry* LowerBound(const SymbolEntry* begin, const SymbolEntry* end, 
     return begin;
 }
 
-// @ 0x008f35d0
-int CSSTokenReader::SkipToSemicolonOrBrace()
+inline bool IsSemicolonOrBrace(int ch) { return ch == L';' || ch == L'}'; }
+
+// Moves to the next ';' or '}'; false when the text ends first.
+template <class Pred>
+__declspec(noinline) bool CSSTokenReader::SkipToSemicolonOrBrace(const Pred&)
 {
-    wchar_t* p = mpScanPos;
-    for (;;) {
-        wchar_t c = *p;
-        if (c == L';') return 1;
-        if (c == L'}') return 1;
-        wchar_t* e = mpScanEnd;
-        if (e <= p) return 0;
-        if (c == L'\r') {
-            p = p + 1;
-            mpScanPos = p;
-            if (p < e && *p == L'\n') {
-                p = p + 1;
-                mpScanPos = p;
-            }
-            p = mpScanPos;
-            mCurrentLine = mCurrentLine + 1;
-            mpLineBegin = p;
-        } else if (c == L'\n') {
-            wchar_t* q = p + 1;
-            mCurrentLine = mCurrentLine + 1;
-            p = q;
-            mpLineBegin = p;
-            mpScanPos = p;
-        } else {
-            p = p + 1;
-            mpScanPos = p;
-        }
-    }
+    do {
+        if (IsSemicolonOrBrace(*mpScanPos))
+            return true;
+    } while (Advance());
+    return false;
 }
+
+// @ 0x008f35d0 ??$SkipToSemicolonOrBrace@D@CSSTokenReader@Style@XHTML@EA@@QAE_NABD@Z
+template bool CSSTokenReader::SkipToSemicolonOrBrace<char>(const char&);
 
 // @ 0x008f3640
 bool CSSTokenReader::SkipUntilWide(const wchar_t* pred)

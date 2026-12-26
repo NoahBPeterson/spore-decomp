@@ -201,10 +201,15 @@ void cTerrainMapSet::GetHeightRange(int level, int face, int x, int y, float* ou
     }
 }
 
+// cSPVector2's two-value constructor, inline in the map set's.
+struct HeightRangeInit_s00f92a50 {
+    float x, y;
+    HeightRangeInit_s00f92a50(float minHeight, float maxHeight) : x(minHeight), y(maxHeight) {}
+};
+
 // @ 0x00f92a50
 cTerrainMapSet::cTerrainMapSet()
 {
-    mRefCount = 0;
     for (int i = 0; i < 11; ++i)
         mMaps[i].mpObject = 0;
     mRadius = 500.0f;
@@ -214,8 +219,7 @@ cTerrainMapSet::cTerrainMapSet()
     mBeachHeight = 0.025f;
     mMinCliffGradient = 0.0f;
     mMaxCliffGradient = 0.0f;
-    mHeightRange.x = -1.0f;
-    mHeightRange.y = 1.0f;
+    ((HeightRangeInit_s00f92a50*)&mHeightRange)->HeightRangeInit_s00f92a50::HeightRangeInit_s00f92a50(-1.0f, 1.0f);
     void* p = operator new[](0x1c, "Terrain/TerrainMapSet/cHeightRanges", 0, 0, 0, 0);
     mHeightRanges = p ? new (p) cHeightRanges : 0;
 }

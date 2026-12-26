@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00921880 555 2008 EASTL RBTreeErase differs structurally from the 2017 ModAPI source (behaviourally equivalent red-black erase); equiv: WEAK 77% coverage

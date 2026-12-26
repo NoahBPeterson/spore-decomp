@@ -1638,6 +1638,7 @@ inline SP::cShaderDataLightingInfo::cShaderDataLightingInfo()
     mBaseLight = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
 }
 inline SP::cEnvLightingCacheEntry::cEnvLightingCacheEntry() {}
+inline SP::cLocalLightingCacheEntry::cLocalLightingCacheEntry() {}
 bool IsNAN(const float* v);                      // 0x00481f00
 bool FUN_0059ab70(const cSPVector3* position);   // 0x0059ab70 position is finite
 struct __declspec(novtable) cRetailLightingWorld : LWLightingWorldInterface, LWRefCountBase {
@@ -4504,41 +4505,11 @@ FixVecCopy_70c3a0::FixVecCopy_70c3a0(const FixVecCopy_70c3a0& x) : FixVecCopy_70
     DoAssign(x.mpBegin, x.mpEnd, tag);
 }
 
-struct LocalLightCell_s0070_c410 {
-    uint8_t mField00;
-    uint8_t mField01;
-    short mField02;
-    float mField04;
-    float mField08;
-    float mField0c;
-    float mField10;
-    uint8_t mField14[0x0c];
-    uint32_t mField20[4];
-    uint8_t mField30[0x190];
-    void* mInfo;
-    uint32_t mPad1c4[3];
-    LocalLightCell_s0070_c410() {}
-    LocalLightCell_s0070_c410(const LocalLightCell_s0070_c410& x);
-};
-
 // @ 0x0070c410
 void cRetailLightingWorld::CreateLocalLightSample(SP::cLightingInfoInternal* info)
 {
-    typedef LocalLightCell_s0070_c410 LocalLightCell;
-    LocalLightCell init;
-    init.mField00 = 0;
-    init.mField01 = 0;
-    init.mField02 = 0;
-    init.mField04 = 0.0f;
-    init.mField08 = 0.0f;
-    init.mField0c = 0.0f;
-    init.mField10 = 0.0f;
-    init.mField20[0] = 0;
-    init.mField20[1] = 0;
-    init.mField20[2] = 0;
-    init.mField20[3] = 0;
-    uint32_t id = mLocalLightingCache.create(reinterpret_cast<const SP::cLocalLightingCacheEntry&>(init));
-    info->mLocalCacheID = (int)id;
+    uint32_t id = mLocalLightingCache.create(SP::cLocalLightingCacheEntry());
+    info->mLocalCacheID = id;
     mLocalLightingCache.At(id).mData.mInfo = info;
     ((cLightingWorld*)this)->UpdateLocalLightSample((int*)info);
 }
@@ -6180,3 +6151,6 @@ float gHemiZH6 = 0.0f;  // 0x01633e64
 
 // @ 0x0120fb10 __unwindfunclet$?Create@LWLocalLights@@QAEIABUcLocalLightInfo@SP@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x0070cce0)
+
+// @ 0x0120fad0 __unwindfunclet$?Create@LWLocalLightCells@@QAEIABULightCfgCopy@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0070c5e0)

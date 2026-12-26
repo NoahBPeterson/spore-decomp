@@ -66,7 +66,7 @@ extern float  gD_13ebc5c;         // 0x013ebc5c
 extern float  gD_1486110;         // 0x01486110
 
 // ---------------------------------------------------------------- callees
-extern "C" int   __cdecl       FUN_00e84470();                        // 0x00e84470 (returns char)
+unsigned char    __cdecl       FUN_00e84470();                        // 0x00e84470 is the language French?
 extern "C" int   __cdecl       FUN_00e50730();                        // 0x00e50730 (config)
 extern "C" void* __cdecl       LayerCatalog_ApplyA(void* out);        // 0x00e4ce40
 extern "C" void  __fastcall     FUN_00743b50(void* self);              // 0x00743b50
@@ -77,11 +77,11 @@ extern "C" unsigned __cdecl    FUN_00e87200(int handle, float* a, float* b, void
 extern "C" void  __cdecl       FUN_00e836f0(unsigned id, float* a, float* b);                  // 0x00e836f0
 extern "C" float __cdecl       FUN_00e513d0(float a, float b, float c, float d, float e);      // 0x00e513d0 (lerp)
 extern "C" float __cdecl       FUN_01041cd0(float a, float b, float x);                        // 0x01041cd0
-extern "C" void* __cdecl       FUN_00e5b0a0(void* out, void* a, void* b, void* c);             // 0x00e5b0a0
+Vec3  __cdecl       FUN_00e5b0a0(const Vec3& from, const Vec3& to, float amount);      // 0x00e5b0a0
 extern "C" void  __cdecl       FUN_00e51060(int zoom);                                         // 0x00e51060 (zoom)
 
 // thiscall callees modelled as members (cl 7.1 rejects __thiscall on free functions)
-struct cObjectPool     { void* GetSafe(int id); };                     // 0x00b721d0
+struct cObjectPool     { void* Get(unsigned int id); void* GetSafe(int id); };                     // 0x00b721d0
 struct cViewer         { void  GetCameraRay(float* origin, float* dir); }; // 0x007c4900
 struct cSPUILayout     { void* FindWindowByID(unsigned id, int find); };// 0x008105b0
 struct cLocalInputState{ void  OnMouseUp(int, float, float, int); };   // 0x00697af0
@@ -118,85 +118,103 @@ struct cUIWindow {
 namespace SP { struct cCellMode { bool OnMouseUp(int, float, float, int); }; }  // 0x00e5c0f0
 
 // ---------------------------------------------------------------- 0x00e5b2e0
-// Move the avatar cell's position toward a camera-follow target derived from the four
-// directional key states (each adds/subtracts a basis vector), then normalise, push through
-// the follow helper 0x00e5b0a0 and offset the cell position by 20 units along the result.
+// Steer the avatar cell with the keyboard: add the directions of the keys that are down, turn the UI's
+// direction towards the sum and put the cell's target 20 units ahead of it. No key: stop the cell once.
+struct cGameInput {
+    unsigned mKeys[0xc4 / 4];                           // one bit for each virtual key
+    bool IsKeyDown(unsigned key) const { return (mKeys[key >> 5] >> (key & 31)) & 1; }
+};
+struct cCellSteering : cGameInput {
+    int  mMouseSteering;                                // +0xc4
+    bool mbKeyboardSteering;                            // +0xc8
+    Vec3 mDirection;                                    // +0xcc
+};
+struct cSteeredCell {
+    int  mID;
+    bool mbStopped;                                     // +0x04
+    Vec3 mTarget;                                       // +0x08
+    char pad14[0x4c - 0x14];
+    Vec3 mPosition;                                     // +0x4c
+};
+struct cCellTutorial { char pad00[0xe0]; bool mbPlayerMoved; };   // +0xe0
+struct cSteeredCellPool : cObjectPool { cSteeredCell* GetCell(int id) { return (cSteeredCell*)Get(id); } };
+struct cCellGameView {
+    char pad0000[0x1c];
+    cSteeredCellPool mCells;                            // +0x1c
+    char pad0020[0x411c - 0x20];
+    int mPlayerCellID;                                  // +0x411c
+    char pad4120[0x5190 - 0x4120];
+    cCellTutorial* mpTutorial;                          // +0x5190
+};
+#define gCellSteering ((cCellSteering*)gCellUI)
+#define gCellGameView ((cCellGameView*)gCellGame)
+#define gCellWorldCenter (*(const Vec3*)&gFwd_16b3c28)
+#define gCellAxisX (*(const Vec3*)&gBasis_15a7c28)
+#define gCellAxisY (*(const Vec3*)&gBasis_15a7c34)
+
+struct cCellVector : Vec3 {
+    cCellVector(float px, float py, float pz) { x = px; y = py; z = pz; }
+    cCellVector(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    cCellVector(const cCellVector& v) { x = v.x; y = v.y; z = v.z; }
+    void operator+=(const Vec3& v) { x += v.x; y += v.y; z += v.z; }
+    void operator-=(const Vec3& v) { x -= v.x; y -= v.y; z -= v.z; }
+};
+static __forceinline float LengthSquared(cCellVector v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline cCellVector Normalized(cCellVector v)
+{
+    const float inverse = 1.0f / sqrtf(LengthSquared(v) + 1e-8f);
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+    return v;
+}
+static __forceinline cCellVector Scaled(const Vec3& v, float scale) { return cCellVector(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline cCellVector Sum(const Vec3& a, const Vec3& b) { return cCellVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline void Assign(Vec3& to, const Vec3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+static __forceinline void SteerWithKeyboard()
+{
+    gCellSteering->mMouseSteering = 0;
+    cCellTutorial* tutorial = gCellGameView->mpTutorial;
+    tutorial->mbPlayerMoved = true;
+}
+
 // @ 0x00e5b2e0
 void FUN_00e5b2e0(float param)
 {
-    char* p = (char*)((cObjectPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(gCellGame + 0x411c));
-    if (p == 0) return;
-
-    float dx = gFwd_16b3c28;
-    float dy = gFwd_16b3c2c;
-    float dz = gFwd_16b3c30;
-
-    // key state 1: bit (FUN_00e84470()? 0x5a : 0x57) of the key dword, or bits 6/8 elsewhere
-    {
-        unsigned b = FUN_00e84470() ? 0x5a : 0x57;
-        if (((*(unsigned*)(gCellUI + ((b >> 5) << 2)) >> (b & 31)) & 1) ||
-            ((*(unsigned*)(gCellUI + 4) >> 6) & 1) ||
-            ((*(unsigned*)(gCellUI + 0xc) >> 8) & 1)) {
-            dx += gBasis_15a7c34; dy += gBasis_15a7c38; dz += gBasis_15a7c3c;
-            *(int*)(gCellUI + 0xc4) = 0;
-            *(char*)(*(char**)(gCellGame + 0x5190) + 0xe0) = 1;
-        }
-    }
-    {
-        if (((*(unsigned*)(gCellUI + 8) >> 0x13) & 1) ||
-            ((*(unsigned*)(gCellUI + 4) >> 8) & 1) ||
-            ((*(unsigned*)(gCellUI + 0xc) >> 2) & 1)) {
-            dx -= gBasis_15a7c34; dy -= gBasis_15a7c38; dz -= gBasis_15a7c3c;
-            *(int*)(gCellUI + 0xc4) = 0;
-            *(char*)(*(char**)(gCellGame + 0x5190) + 0xe0) = 1;
-        }
-    }
-    {
-        unsigned b = FUN_00e84470() ? 0x51 : 0x41;
-        if (((*(unsigned*)(gCellUI + ((b >> 5) << 2)) >> (b & 31)) & 1) ||
-            ((*(unsigned*)(gCellUI + 4) >> 5) & 1) ||
-            ((*(unsigned*)(gCellUI + 0xc) >> 4) & 1)) {
-            dx -= gBasis_15a7c28; dy -= gBasis_15a7c2c; dz -= gBasis_15a7c30;
-            *(int*)(gCellUI + 0xc4) = 0;
-            *(char*)(*(char**)(gCellGame + 0x5190) + 0xe0) = 1;
-        }
-    }
-    {
-        if (((*(unsigned*)(gCellUI + 8) >> 4) & 1) ||
-            ((*(unsigned*)(gCellUI + 4) >> 7) & 1) ||
-            ((*(unsigned*)(gCellUI + 0xc) >> 6) & 1)) {
-            dx += gBasis_15a7c28; dy += gBasis_15a7c2c; dz += gBasis_15a7c30;
-            *(int*)(gCellUI + 0xc4) = 0;
-            *(char*)(*(char**)(gCellGame + 0x5190) + 0xe0) = 1;
-        }
-    }
-
-    float len2 = dz * dz + dy * dy + dx * dx;
-    if (gK_14851ec < len2) {
-        float inv = 1.0f / (float)(double)sqrt((double)(len2 + gK_13ec4b8));
-        float dir[3];
-        dir[0] = dx * inv; dir[1] = dy * inv; dir[2] = dz * inv;
-        char scratch[0x18];
-        float* q = (float*)FUN_00e5b0a0(scratch, gCellUI + 0xcc, dir, &param);
-        *(float*)(gCellUI + 0xcc) = q[0];
-        *(float*)(gCellUI + 0xd0) = q[1];
-        *(float*)(gCellUI + 0xd4) = q[2];
-        float f0 = *(float*)(gCellUI + 0xcc);
-        float f1 = *(float*)(gCellUI + 0xd0);
-        float f2 = *(float*)(gCellUI + 0xd4);
-        *(float*)(p + 8)    = *(float*)(p + 0x4c) + f0 * gK_13eecd8;
-        *(float*)(p + 0xc)  = *(float*)(p + 0x50) + f1 * gK_13eecd8;
-        *(float*)(p + 0x10) = *(float*)(p + 0x54) + f2 * gK_13eecd8;
-        *(char*)(p + 4) = 0;
-        *(char*)(gCellUI + 0xc8) = 1;
+    cSteeredCell* cell = gCellGameView->mCells.GetCell(gCellGameView->mPlayerCellID);
+    if (cell == 0)
         return;
+
+    // WASD (ZQSD on a French keyboard), the arrow keys or the numeric keypad
+    cCellVector heading(gCellWorldCenter);
+    if (gCellSteering->IsKeyDown(FUN_00e84470() ? 'Z' : 'W') || gCellSteering->IsKeyDown(0x26) || gCellSteering->IsKeyDown(0x68)) {
+        heading += gCellAxisY;
+        SteerWithKeyboard();
     }
-    if (*(char*)(gCellUI + 0xc8) == 1) {
-        *(char*)(gCellUI + 0xc8) = 0;
-        *(char*)(p + 4) = 1;
-        *(float*)(gCellUI + 0xcc) = gFwd_16b3c28;
-        *(float*)(gCellUI + 0xd0) = gFwd_16b3c2c;
-        *(float*)(gCellUI + 0xd4) = gFwd_16b3c30;
+    if (gCellSteering->IsKeyDown(FUN_00e84470() ? 'S' : 'S') || gCellSteering->IsKeyDown(0x28) || gCellSteering->IsKeyDown(0x62)) {
+        heading -= gCellAxisY;
+        SteerWithKeyboard();
+    }
+    if (gCellSteering->IsKeyDown(FUN_00e84470() ? 'Q' : 'A') || gCellSteering->IsKeyDown(0x25) || gCellSteering->IsKeyDown(0x64)) {
+        heading -= gCellAxisX;
+        SteerWithKeyboard();
+    }
+    if (gCellSteering->IsKeyDown(FUN_00e84470() ? 'D' : 'D') || gCellSteering->IsKeyDown(0x27) || gCellSteering->IsKeyDown(0x66)) {
+        heading += gCellAxisX;
+        SteerWithKeyboard();
+    }
+
+    if (LengthSquared(heading) > 1.52587890625e-05f) {
+        const cCellVector wanted = Normalized(heading);
+        Vec3& direction = gCellSteering->mDirection;
+        direction = FUN_00e5b0a0(direction, wanted, param);
+        Assign(cell->mTarget, Sum(cell->mPosition, Scaled(gCellSteering->mDirection, 20.0f)));
+        cell->mbStopped = false;
+        gCellSteering->mbKeyboardSteering = true;
+    } else if (gCellSteering->mbKeyboardSteering == true) {
+        gCellSteering->mbKeyboardSteering = false;
+        cell->mbStopped = true;
+        gCellSteering->mDirection = gCellWorldCenter;
     }
 }
 
@@ -312,24 +330,50 @@ static __declspec(noinline) float* MovePointSSE(float* p, float dx, float dy, fl
 
 // ---------------------------------------------------------------- 0x00e5ba90
 // Move point p1 toward p2 by (speed*dt); if the remaining distance is already smaller, snap to p2.
-// @ 0x00e5ba90
-void FUN_00e5ba90(float* p1, float* p2, float speed, float dt)
+// Vector helpers of the function below.
+struct cChaseVector : Vec3 {
+    cChaseVector(float px, float py, float pz) { x = px; y = py; z = pz; }
+    cChaseVector(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    cChaseVector(const cChaseVector& v) { x = v.x; y = v.y; z = v.z; }
+};
+static __forceinline Vec3 Subtract(const Vec3& a, const Vec3& b)
 {
-    if (gK_14851ec <= speed) {
-        float d = speed * dt;
-        float dx = p2[0] - p1[0];
-        float dy = p2[1] - p1[1];
-        float dz = p2[2] - p1[2];
-        float sum = dx * dx + dz * dz + dy * dy;
-        if (d * d > sum) {
-            p1[0] = p2[0];
-            p1[1] = p2[1];
-            p1[2] = p2[2];
-            return;
+    Vec3 difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
+static __forceinline cChaseVector Delta(const Vec3& from, const Vec3& to) { return cChaseVector(to.x - from.x, to.y - from.y, to.z - from.z); }
+static __forceinline float SquaredLength(const Vec3& v) { return v.y * v.y + (v.x * v.x + v.z * v.z); }
+static __forceinline float SquaredDistance(const Vec3& from, const Vec3& to) { return SquaredLength(Delta(from, to)); }
+static __forceinline cChaseVector UnitVector(cChaseVector v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+    return v;
+}
+static __forceinline cChaseVector Multiply(cChaseVector v, float scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+    return v;
+}
+static __forceinline void AddTo(Vec3& to, const Vec3& v) { to.x += v.x; to.y += v.y; to.z += v.z; }
+
+// @ 0x00e5ba90
+void FUN_00e5ba90(Vec3* position, const Vec3* target, float speed, float dt)
+{
+    if (!(speed < 1.52587890625e-05f)) {
+        const float distance = speed * dt;
+        if (SquaredDistance(*position, *target) < distance * distance) {
+            *position = *target;
+        } else {
+            AddTo(*position, Multiply(UnitVector(Subtract(*target, *position)), distance));
         }
-        volatile double ddx = dx, ddy = dy, ddz = dz;
-        volatile float inv = 1.0f / (float)sqrt(ddx * ddx + (ddz * ddz + ddy * ddy) + gK_13ec4b8);
-        MovePointSSE(p1, dx, dy, dz, inv, d);
     }
 }
 

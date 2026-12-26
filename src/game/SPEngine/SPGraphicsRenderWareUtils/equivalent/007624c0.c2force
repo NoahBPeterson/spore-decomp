@@ -1,3 +1,0 @@
-# 0x007624c0: c2's choices that make cl 15.00 build retail's bytes from _at_00760000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order _FUN_007624c0 0 46 < 41 < 42 < 43 < 44

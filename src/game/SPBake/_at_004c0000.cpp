@@ -1923,7 +1923,7 @@ struct Compare18 {
 };
 void make_heap(Elem18* first, Elem18* middle, Compare18 compare);       // 0x004c2460
 void adjust_heap(Elem18* first, int topIndex, int size, int valueIndex, Elem18 value, Compare18 compare); // 0x004c2520
-void partial_sort(Elem18* first, Elem18* middle, Elem18* last, Compare18 compare);
+inline void partial_sort(Elem18* first, Elem18* middle, Elem18* last, Compare18 compare);
 
 inline const Elem18& median(const Elem18& a, const Elem18& b, const Elem18& c, Compare18 compare)
 {
@@ -1941,18 +1941,19 @@ inline const Elem18& median(const Elem18& a, const Elem18& b, const Elem18& c, C
     return b;
 }
 inline void iter_swap(Elem18* a, Elem18* b) { Elem18 tmp(*a); *a = *b; *b = tmp; }
-inline Elem18* get_partition(Elem18* first, Elem18* last, const Elem18& pivotValue, Compare18 compare)
+inline Elem18* get_partition(Elem18* first, Elem18* last, Elem18 pivotValue, Compare18 compare)
 {
-    const Elem18 pivotCopy(pivotValue);
     for (;; ++first) {
-        while (compare(*first, pivotCopy))
+        while (compare(*first, pivotValue))
             ++first;
         --last;
-        while (compare(pivotCopy, *last))
+        while (compare(pivotValue, *last))
             --last;
         if (first >= last)
             return first;
-        eastl::iter_swap(first, last);
+        Elem18 temp = *first;
+        *first = *last;
+        *last = temp;
     }
 }
 

@@ -556,7 +556,6 @@ struct TextZoomName {
     void*    f6c;      // +0x6c
     void*    f70;      // +0x70
 
-    TextZoomName();
     void Dtor();
     void SetActive(char active);
     void Tick(char param);
@@ -1186,28 +1185,61 @@ bool __cdecl FUN_00834560(void* p, void* unused, int mode)
     return true;
 }
 
+// The name's bases and members with their own constructors; the methods use the flat TextZoomName view above.
+struct TextZoomRefCount {
+    void*    vptr0;
+    uint32_t rc;
+    TextZoomRefCount() : rc(0) {}
+};
+struct TextZoomAnimatorListener {
+    void* vptr8;
+    TextZoomAnimatorListener() { vptr8 = &g_vtblAnimBase; }
+};
+struct TextZoomScenarioWindow {
+    void* vptrC;
+    TextZoomScenarioWindow() { vptrC = &g_vtblScenario; }
+};
+struct TextZoomNameBases : TextZoomRefCount, TextZoomAnimatorListener, TextZoomScenarioWindow {
+    TextZoomNameBases()
+    {
+        vptr0 = &g_vtblZoom0;
+        vptr8 = &g_vtblZoom8;
+        vptrC = &g_vtblZoomC;
+    }
+};
+struct TextZoomAnimator {
+    char mData[0x20];
+    TextZoomAnimator() { ((cSPUIAnimator*)this)->cSPUIAnimator::cSPUIAnimator(); }
+};
+struct TextZoomLayout {
+    char mData[0x18];
+    TextZoomLayout() { ((cSPUILayout*)this)->cSPUILayout::cSPUILayout(); }
+};
+struct TextZoomKey {
+    uint32_t instance, type, group;
+};
+struct TextZoomRef {
+    void* mpObject;
+    TextZoomRef() : mpObject(0) {}
+};
+struct TextZoomNameObject : TextZoomNameBases {
+    TextZoomAnimator mAnimator;    // +0x10
+    TextZoomLayout   mLayout;      // +0x30
+    TextZoomKey      mKey;         // +0x48
+    int32_t          f54;          // +0x54
+    float            f58, f5c;     // +0x58
+    bool             b60;          // +0x60
+    TextZoomRef      f64;          // +0x64
+    TextZoomRef      f68;          // +0x68
+    TextZoomRef      f6c;          // +0x6c
+    TextZoomRef      f70;          // +0x70
+    TextZoomNameObject();
+};
+
 // @ 0x008345c0
-TextZoomName::TextZoomName()
+TextZoomNameObject::TextZoomNameObject()
+    : mKey(*(const TextZoomKey*)&g_emptyKey_0164f240), f54(0), f58(0.0f), f5c(0.0f), b60(false)
 {
-    rc = 0;
-    vptr8 = &g_vtblAnimBase;
-    vptrC = &g_vtblScenario;
-    vptr0 = &g_vtblZoom0;
-    vptr8 = &g_vtblZoom8;
-    vptrC = &g_vtblZoomC;
-    ((cSPUIAnimator*)((char*)this + 0x10))->cSPUIAnimator::cSPUIAnimator();
-    ((cSPUILayout*)((char*)this + 0x30))->cSPUILayout::cSPUILayout();
-    f48 = g_emptyKey_0164f240.instance;
-    f4c = g_emptyKey_0164f240.type;
-    f50 = g_emptyKey_0164f240.group;
-    f54 = 0;
-    b60 = 0;
-    f58 = 0.0f;
-    f5c = 0.0f;
-    f64 = 0;
-    f68 = 0;
-    f6c = 0;
-    f70 = 0;
 }
 
 // @ 0x00834660

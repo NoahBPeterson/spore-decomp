@@ -255,21 +255,22 @@ struct InvokeFlagResult {
 };
 extern "C" char g_14613c0[];
 struct Obj507D0 { InvokeFlagResult F(unsigned key, Obj507D0Src* src); }; // 0x00b507d0
-struct SweptSphere {
-    Vec4  mStart;    // +0x00
-    Vec4  mEnd;      // +0x10
-    float mExtra0;   // +0x20
-    float mExtra1;   // +0x24
-    float mUnused0;  // +0x28
-    float mUnused1;  // +0x2c
-    float mRadius;   // +0x30
-    float mParam;    // +0x34
+// An end point of a swept sphere: 16-byte aligned, copied by component.
+struct __declspec(align(16)) SweptPoint {
+    float x, y, z, w;
+    SweptPoint() {}
+    SweptPoint(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+    SweptPoint& operator=(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
 };
-struct SweptSphereOut {
-    Vec4  mStart;    // +0x00
-    Vec4  mEnd;      // +0x10
-    float mExtra0;   // +0x20
-    float mExtra1;   // +0x24
+struct SweptSegment {
+    SweptPoint mStart;   // +0x00
+    SweptPoint mEnd;     // +0x10
+    int        mExtra0;  // +0x20
+    int        mExtra1;  // +0x24
+};
+struct SweptSphere : SweptSegment {
+    float mRadius;       // +0x30
+    float mParam;        // +0x34
 };
 struct IHitInvoke {
 virtual void h0();
@@ -281,7 +282,7 @@ virtual void h5();
 virtual void h6();
 virtual void h7();
     virtual void h8();
-    virtual void Invoke(SweptSphereOut* out, unsigned id, char one, float param, unsigned extra);  // +0x24
+    virtual void Invoke(SweptSegment* out, unsigned id, InvokeFlagResult one, float param, unsigned extra);  // +0x24
 };
 struct Obj50820 {
     void F(const SweptSphere* in, unsigned id, unsigned extra);
@@ -2437,31 +2438,39 @@ InvokeFlagResult __thiscall Obj507D0::F(unsigned key, Obj507D0Src* src)
     return InvokeFlagResult(t.flag);
 }
 
+static __forceinline float DistanceFromCentre(const SweptPoint& p) { return sqrtf(p.x * p.x + (p.y * p.y + p.z * p.z)); }
+static __forceinline SweptPoint Scaled(const SweptPoint& p, float s)
+{
+    SweptPoint r;
+    r.x = p.x * s;
+    r.y = p.y * s;
+    r.z = p.z * s;
+    r.w = p.w * s;
+    return r;
+}
+static __forceinline void Rescale(SweptPoint& p, float s) { p = Scaled(p, s); }
+static __forceinline void Scale(SweptPoint& p, float s) { p.x *= s; p.y *= s; p.z *= s; p.w *= s; }
+
 // @ 0x00b50820
 void __thiscall Obj50820::F(const SweptSphere* in, unsigned id, unsigned extra)
 {
-    SweptSphereOut out;
-    out.mExtra0 = in->mExtra0;
-    out.mExtra1 = in->mExtra1;
-    float lenA = sqrtf(in->mStart.z * in->mStart.z + in->mStart.y * in->mStart.y
-                     + in->mStart.x * in->mStart.x);
-    float invA = kOne / lenA;
-    float scaleA = lenA - in->mRadius;
-    float lenB = sqrtf(in->mEnd.y * in->mEnd.y + in->mEnd.z * in->mEnd.z
-                     + in->mEnd.x * in->mEnd.x);
-    float invB = kOne / lenB;
-    float scaleB = lenB - in->mRadius;
+    // Move both end points towards the planet's centre by the sphere's radius.
+    SweptSegment out(*in);
 
-    out.mStart.x = (in->mStart.x * invA) * scaleA;
-    out.mStart.y = (in->mStart.y * invA) * scaleA;
-    out.mStart.z = (in->mStart.z * invA) * scaleA;
-    out.mStart.w = (in->mStart.w * invA) * scaleA;
-    out.mEnd.x = (in->mEnd.x * invB) * scaleB;
-    out.mEnd.y = (in->mEnd.y * invB) * scaleB;
-    out.mEnd.z = (in->mEnd.z * invB) * scaleB;
-    out.mEnd.w = (in->mEnd.w * invB) * scaleB;
+    float startDistance = DistanceFromCentre(out.mStart);
+    SweptPoint start(out.mStart);
+    Rescale(start, 1.0f / startDistance);
+    out.mStart = start;
+    Scale(out.mStart, startDistance - in->mRadius);
 
-    ((IHitInvoke*)this)->Invoke(&out, id, 1, in->mParam, extra);
+    float endDistance = DistanceFromCentre(out.mEnd);
+    SweptPoint direction(out.mEnd);
+    Rescale(direction, 1.0f / endDistance);
+    SweptPoint end(direction);
+    Scale(end, endDistance - in->mRadius);
+    out.mEnd = end;
+
+    ((IHitInvoke*)this)->Invoke(&out, id, InvokeFlagResult(1), in->mParam, extra);
 }
 
 // @ 0x00b509b0
@@ -8180,72 +8189,60 @@ extern "C" void* __cdecl FUN_00b5df40()
 
 
 struct WideHashtable { void __thiscall DoFreeNodes(void** ppBuckets, unsigned nBuckets); };   // 0x00693230
+struct RehashPolicy_00b5e260 {        // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint32_t mnNextResize;
+    RehashPolicy_00b5e260(float fMaxLoadFactor = 1.0f)
+        : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
 struct VMHash {                       // 0x20-byte eastl::hashtable
     unsigned mnPad00;                 // +0x00
     void*    mpBucketArray;           // +0x04
     unsigned mnBucketCount;           // +0x08
     unsigned mnElementCount;          // +0x0c
-    float    mfLoad;                  // +0x10
-    float    mfGrow;                  // +0x14
-    unsigned mnPad18;                 // +0x18
+    RehashPolicy_00b5e260 mRehashPolicy;  // +0x10
     unsigned mnPad1c;                 // +0x1c
+    VMHash(uint32_t nBucketCount = 0)
+        : mnBucketCount(0), mnElementCount(0), mRehashPolicy()
+    {
+        if (nBucketCount < 2)
+            reset();
+        else
+            mpBucketArray = DoAllocateBuckets(nBucketCount);
+    }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+    void* DoAllocateBuckets(unsigned n);
     void DoFreeBuckets(void **buckets, unsigned int count);   // 0x00693230
 };
 
-struct GonzSub2 {                     // SP::cGonzagoSubsystem-derived
-    void*  mpVftable0;                // +0x00
-    void*  mpVftable1;                // +0x04
-    char   mPad08[0x14];              // +0x08..+0x1b
-    VMHash mHT[5];          // +0x1c..+0xbb
+extern "C" char g_1462920[];   // 0x01462920 vtable
+extern "C" char g_1462918[];   // 0x01462918 vtable
+struct GonzSub2Base : cGonzagoSubsystem {
+    GonzSub2Base()
+    {
+        vt0 = (void**)g_1462920;
+        vt4 = (void**)g_1462918;
+    }
+};
+struct GonzSub2 : GonzSub2Base {      // SP::cGonzagoSubsystem-derived
+    char   mPad0c[0x10];              // +0x0c..+0x1b
+    VMHash mHT[5];                    // +0x1c..+0xbb
     EA::Random::RandomLinearCongruential mRng;           // +0xbc
-    GonzSub2* Construct();            // 0x00b5e260
+    GonzSub2();                       // 0x00b5e260
     void Destroy();                   // 0x00b5e380
 };
 
 // @ 0x00b5e260
-GonzSub2* GonzSub2::Construct()
+GonzSub2::GonzSub2()
 {
-    new (this) cGonzagoSubsystem;
-    mpVftable0 = (void*)0x1462920;
-    mpVftable1 = (void*)0x1462918;
-
-    mHT[0].mfLoad = 1.0f;
-    mHT[0].mfGrow = 2.0f;
-    mHT[0].mnElementCount = 0;
-    mHT[0].mnPad18 = 0;
-    mHT[0].mnBucketCount = 1;
-    mHT[0].mpBucketArray = (void*)0x154df28;
-
-    mHT[1].mfLoad = 1.0f;
-    mHT[1].mfGrow = 2.0f;
-    mHT[1].mpBucketArray = (void*)0x154df28;
-    mHT[1].mnBucketCount = 1;
-    mHT[1].mnElementCount = 0;
-    mHT[1].mnPad18 = 0;
-
-    mHT[2].mfLoad = 1.0f;
-    mHT[2].mfGrow = 2.0f;
-    mHT[2].mpBucketArray = (void*)0x154df28;
-    mHT[2].mnBucketCount = 1;
-    mHT[2].mnElementCount = 0;
-    mHT[2].mnPad18 = 0;
-
-    mHT[3].mfLoad = 1.0f;
-    mHT[3].mfGrow = 2.0f;
-    mHT[3].mpBucketArray = (void*)0x154df28;
-    mHT[3].mnBucketCount = 1;
-    mHT[3].mnElementCount = 0;
-    mHT[3].mnPad18 = 0;
-
-    mHT[4].mfLoad = 1.0f;
-    mHT[4].mfGrow = 2.0f;
-    mHT[4].mpBucketArray = (void*)0x154df28;
-    mHT[4].mnBucketCount = 1;
-    mHT[4].mnElementCount = 0;
-    mHT[4].mnPad18 = 0;
-
     mRng.SetSeed(0xffffffffu);
-    return this;
 }
 
 // @ 0x00b5e380

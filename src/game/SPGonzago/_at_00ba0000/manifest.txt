@@ -121,7 +121,7 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?NotifyAndPrune@Owner@G7@@QAEXPAUVersionArg@2@@Z  00ba1fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?RemoveKey@Owner@G7@@QAEXPAUObj@2@@Z  00ba2070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?ClearActive@Owner@G7@@QAEXXZ  00ba20f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00ba0000.cpp  ?EraseRange@G7@@YG?AUIterator@1@U21@0@Z  00ba2110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?erase@List@G7@@QAE?AUNodeIt@2@U32@0@Z  00ba2110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?DeserializeList@G7@@YAXPAUOwner@1@PAUList@1@@Z  00ba2170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Ctor@Owner@G7@@QAEPAU12@XZ  00ba2250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Dtor@Owner@G7@@QAEPAU12@E@Z  00ba2290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -139,3 +139,4 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FindFirst10@CursorProvider@@QAEPADIUCursorFields@@@Z  00ba5470  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FindFirst24@CursorProvider@@QAEPADIUCursorFields@@@Z  00ba54f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00baf880@Obj880_s00baf880@migrated_baf630@@QAEXXZ  00baf880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?CommitPending@Owner@G7@@QAEXPAX0D@Z  00ba2400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

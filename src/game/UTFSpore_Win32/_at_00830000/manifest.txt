@@ -19,3 +19,4 @@
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  @FUN_00834a00@12  00834a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?Recalc@TextZoomName@@QAEXXZ  00834220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?SetTargetWindow@TextZoomName_s00834a00@@QAE_NPAVIWindow@UTFWin@EA@@00IUKey3@@@Z  00834fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00830000.cpp  ??0TextZoomNameObject@@QAE@XZ  008345c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

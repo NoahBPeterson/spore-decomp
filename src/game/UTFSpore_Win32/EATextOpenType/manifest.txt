@@ -5,3 +5,5 @@
 ../src/game/UTFSpore_Win32/EATextOpenType.cpp  ?Insert@OTFWordVector@@QAEXPAGIABG@Z  008a0fc0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOpenType.cpp  ?Reset@OTFWordVector@@QAEPAU1@IPBG@Z  008a12f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOpenType.cpp  @FUN_008a1600@12  008a1600  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextOpenType.cpp  ?ReadFeatureList@OTF@Text@EA@@QAE_NPAUOTFFeatureList@23@I@Z  0089fb80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextOpenType.cpp  ?BuildFeatureLookup@OTFGsubGpos@Text@EA@@QAEXPAI0PAUOTFFeatureLookupVector@23@@Z  008a11c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -49,7 +49,7 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?CheckFlag@cModelWorld_s0074_4ad0@@QAE_NPAUModel_s0074_4ad0@@H@Z  00745010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetSlot@cModelWorld_s0074_4ad0@@QAEIH@Z  007450a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?HACK_GetArenaResource@cModelWorld@SP@@UAEPAVcArenaResource@2@PAUcMWModel@2@@Z  00745110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1ModelWorldRefs@@QAE@XZ  00745340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1ModelBase@@QAE@XZ  00745340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Init@Small7@@QAEPAXXZ  007453a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Release@AutoRef@@QAEPAU1@XZ  007454f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?next@SlotVec@@QAEHH@Z  00745520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -155,3 +155,6 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0ModelBase@@QAE@PAX@Z  00745f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetEffectEnabled@cModelWorld_s0074_4ad0@@QAEXPAUModel_s0074_4ad0@@DDH@Z  00744d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ModelIsResidentInMemory@cModelWorld@SP@@QAE_NPAVcPropertyList@2@@Z  0074c670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1cModelEntry@@QAE@XZ  00746fc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$??1cModelEntry@@QAE@XZ$0  01211c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ??4E14@@QAEAAU0@ABU0@@Z  007456a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

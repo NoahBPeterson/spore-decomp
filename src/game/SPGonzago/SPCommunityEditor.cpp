@@ -668,7 +668,7 @@ public:
     void   FUN_00d091c0(uint32_t modelType);                                  // 0x00d091c0
     void   SetKeyForModelType(uint32_t modelType, const ResourceKey* key);    // 0x00d09560
     const ResourceKey* GetKeyForModelType(uint32_t modelType);               // 0x00d09600
-    int    FUN_00d09670();                                                    // 0x00d09670
+    int    GetActivePaletteCategoryIndex();                                                    // 0x00d09670
     bool   FUN_00d096b0(void* obj);                                           // 0x00d096b0
     bool   FUN_00d096e0(void* obj);                                           // 0x00d096e0
     bool   FUN_00d09710(void* obj);                                           // 0x00d09710
@@ -2692,7 +2692,7 @@ struct Class12 {
 
     void FUN_00d124e0(void* pArg);
     u8   FUN_00d12910(void* pMsg, int nType);
-    u8   FUN_00d12d00(void* pWindow, const struct EditorMessage_00d12d00* message);
+    u8   DoMessage(void* pWindow, const struct EditorMessage_00d12d00* message);
     void FUN_00d12fc0();
 };
 // ---- items of slice s00d124e0 end
@@ -4952,7 +4952,7 @@ const ResourceKey* cCommunityEditor_s00d0_91c0::GetKeyForModelType(uint32_t mode
 }
 
 // @ 0x00d09670
-int cCommunityEditor_s00d0_91c0::FUN_00d09670()
+int cCommunityEditor_s00d0_91c0::GetActivePaletteCategoryIndex()
 {
     if (mpPaletteUI) return mpPaletteUI->GetCurrentCategoryIndex();
     return -1;
@@ -7964,7 +7964,7 @@ struct EditorPlaces_00d12d00 { void** mpBegin; void** mpEnd; int size() const { 
 // @ 0x00d12d00
 // The editor's own commands: open the guide page for the current stage, step to the next or previous city, and show
 // which of the two rollover buttons the pointer is on.
-u8 Class12::FUN_00d12d00(void* pWindow, const EditorMessage_00d12d00* message)
+u8 Class12::DoMessage(void* pWindow, const EditorMessage_00d12d00* message)
 {
     if (message->mType == 0x287259f6) {
         switch (message->mCommand) {

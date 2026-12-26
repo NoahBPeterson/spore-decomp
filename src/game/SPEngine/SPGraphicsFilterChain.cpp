@@ -412,6 +412,7 @@ struct DescVec {
     FilterDesc* mpBegin;
     FilterDesc* mpEnd;
     FilterDesc* mpCap;
+    bool empty() const { return mpBegin == mpEnd; }
     int size() const { return (int)(mpEnd - mpBegin); }
     void PushBack(const FilterDesc* d) { ((void(__thiscall*)(void*, const FilterDesc*))FUN_006f9c70)(this, d); }   // 0x006f9c70 (the cFilterChain's +0x120 vector)
 };
@@ -784,9 +785,7 @@ struct cFilterChain : FilterBase0, FilterListener, FilterBase2 {
     CustomParams mCustomSD;        // +0x010 (0x100 bytes)
     Vec3 mColor;                   // +0x110
     float mAlpha;                  // +0x11c
-    FilterDesc* mDescBegin;        // +0x120
-    FilterDesc* mDescEnd;          // +0x124
-    FilterDesc* mDescCap;          // +0x128
+    DescVec mFilterChainDescs;     // +0x120 (+0x120 mpBegin, +0x124 mpEnd, +0x128 mpCap)
     int mDescAlloc[2];             // +0x12c
     uint8_t m134;                  // +0x134
     uint8_t mAlign135[3];          // +0x135
@@ -2399,13 +2398,13 @@ cFilterChain::~cFilterChain()
   if (mBitsBegin != 0 && *((int*)mBitsBegin - 1) != 0) operator delete[](mBitsBegin);
   if (mFilters.mpBegin != 0 && *((int*)mFilters.mpBegin - 1) != 0) operator delete[](mFilters.mpBegin);
 
-  uint8_t* p = (uint8_t*)mDescBegin;
-  uint8_t* e = (uint8_t*)mDescEnd;
+  uint8_t* p = (uint8_t*)mFilterChainDescs.mpBegin;
+  uint8_t* e = (uint8_t*)mFilterChainDescs.mpEnd;
   while (p < e) {
     ((FilterDesc78*)p)->Destroy();
     p += 0x78;
   }
-  if (mDescBegin != 0 && *((int*)mDescBegin - 1) != 0) operator delete[](mDescBegin);
+  if (mFilterChainDescs.mpBegin != 0 && *((int*)mFilterChainDescs.mpBegin - 1) != 0) operator delete[](mFilterChainDescs.mpBegin);
 
   vtbl2 = (void*)g_13ec458;
   vtbl1 = (void*)g_13eb394;
@@ -2414,7 +2413,7 @@ cFilterChain::~cFilterChain()
 
 // @ 0x006f9020
 void cFilterChain::RemoveAt(int idx) {
-    if (idx == (int)(mDescEnd - mDescBegin) + 0xc) {
+    if (idx == (int)(mFilterChainDescs.mpEnd - mFilterChainDescs.mpBegin) + 0xc) {
         uint16_t slotU = mArrEnd[-1];
         int slot = (int)(int16_t)slotU;
         cScreenFilter* f = mFilters.mpBegin[slot];
@@ -2423,11 +2422,11 @@ void cFilterChain::RemoveAt(int idx) {
         SlotHash* h = &f->mHash;
         h->ReleaseBuckets(h->mArray, h->mCount);
         h->mField18 = 0;
-        if (mDescBegin != mDescEnd) {
+        if (mFilterChainDescs.mpBegin != mFilterChainDescs.mpEnd) {
             _ReadWriteBarrier();
-            mDescEnd -= 1;
+            mFilterChainDescs.mpEnd -= 1;
             _ReadWriteBarrier();
-            mDescEnd->Destroy();
+            mFilterChainDescs.mpEnd->Destroy();
             mBitsEnd -= 1;
             mArrEnd -= 1;
         }
@@ -2447,20 +2446,18 @@ void cFilterChain::RemoveAt(int idx) {
         if (st > 0.0f) f2->mStrength = 0.0f;
         while (mBitsBegin != mBitsEnd && mBitsEnd[-1] == 0) {
             _ReadWriteBarrier();
-            mDescEnd -= 1;
+            mFilterChainDescs.mpEnd -= 1;
             _ReadWriteBarrier();
-            mDescEnd->Destroy();
+            mFilterChainDescs.mpEnd->Destroy();
             mBitsEnd -= 1;
             mArrEnd -= 1;
         }
-        FilterDesc* b = mDescBegin;
-        if (b != mDescEnd) {
-            _ReadWriteBarrier();
-            int i = (int)(mDescEnd - b) - 1;
+        if (!mFilterChainDescs.empty()) {
+            int i = mFilterChainDescs.size() - 1;
             for (; i >= 0; --i) {
                 uint16_t k = mArrBegin[i];
                 if (k == slotU) {
-                    mFilters.mpBegin[(int16_t)k]->CreateScreenFilterInternal(&mDescBegin[i]);
+                    mFilters.mpBegin[(int16_t)k]->CreateScreenFilterInternal(&mFilterChainDescs.mpBegin[i]);
                     mIndex[slot] = i;
                 }
             }
@@ -2468,7 +2465,7 @@ void cFilterChain::RemoveAt(int idx) {
     } else {
         _ReadWriteBarrier();
         uint32_t s = (uint32_t)(idx - 0xd);
-        if (s < (uint32_t)(mDescEnd - mDescBegin) && s < (uint32_t)(mBitsEnd - mBitsBegin)) {
+        if (s < (uint32_t)(mFilterChainDescs.mpEnd - mFilterChainDescs.mpBegin) && s < (uint32_t)(mBitsEnd - mBitsBegin)) {
             _ReadWriteBarrier();
             mBitsBegin[s] = 0;
         }
@@ -2479,7 +2476,7 @@ void cFilterChain::RemoveAt(int idx) {
 void cFilterChain::AddFilterChain(int a, int* b) {
     uint8_t* const loaded = &mLoaded;
     *loaded = 0;
-    int n = (int)(mDescEnd - mDescBegin) - 1;
+    int n = (int)(mFilterChainDescs.mpEnd - mFilterChainDescs.mpBegin) - 1;
     short idxA = -1;
     bool flagB = false;
     short idxB = -1;
@@ -2496,19 +2493,19 @@ void cFilterChain::AddFilterChain(int a, int* b) {
     }
     if (flagA && flagB) {
         _ReadWriteBarrier();
-        FilterDesc* eA = &mDescBegin[idxB];
-        FilterDesc* eB = &mDescBegin[idxA];
+        FilterDesc* eA = &mFilterChainDescs.mpBegin[idxB];
+        FilterDesc* eB = &mFilterChainDescs.mpBegin[idxA];
         uint16_t cA = (uint16_t)(eA->mEnd - eA->mBegin);
         eA->mBegin[cA - 1].mDest = 0x41;
         ApplyFilters(eA, cA, b, 0);
         ApplyFilters(eB, (uint16_t)(eB->mEnd - eB->mBegin), b, 1);
     } else if (flagA) {
         _ReadWriteBarrier();
-        FilterDesc* eB = &mDescBegin[idxA];
+        FilterDesc* eB = &mFilterChainDescs.mpBegin[idxA];
         ApplyFilters(eB, (uint16_t)(eB->mEnd - eB->mBegin), b, 1);
     } else if (flagB) {
         _ReadWriteBarrier();
-        FilterDesc* eA = &mDescBegin[idxB];
+        FilterDesc* eA = &mFilterChainDescs.mpBegin[idxB];
         uint16_t cA = (uint16_t)(eA->mEnd - eA->mBegin);
         eA->mBegin[cA - 1].mDest = 1;
         ApplyFilters(eA, cA, b, 0);
@@ -2945,7 +2942,7 @@ void CFilterChain::Notify2(int a, int b)
 
 // @ 0x006f9e20
 void cFilterChain::Notify3(int a, int* out, unsigned short c) {
-    DescVec& descs = *(DescVec*)&mDescBegin;
+    DescVec& descs = mFilterChainDescs;
     descs.PushBack((const FilterDesc*)a);
     ((BitsVec*)&mBitsBegin)->push_back(1);
     ((U16Vec*)&mArrBegin)->push_back(c);

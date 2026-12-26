@@ -5577,15 +5577,7 @@ struct T_553e00 { void d(); };
 static inline void DelTagged(Frame fp, int off, const char* tag)
 { ((void (__cdecl*)(void*, const char*, int, int, int, int))&ZoneObject_delete)(*(void**)((char*)fp + off), tag, 0, 0, 0, 0); }
 
-// @ 0x0120c440  (FuncInfo 0x014f9b0c)
-void FUN_0120c440(Frame fp)
-{
-    Clean<T_931e70>(fp, -0x238);
-    DelTagged(fp, -0x240, g_tag_1402f7c);
-    Clean<S2>(fp, -0x240);
-    DelTagged(fp, -0x23c, g_tag_1402f4c);
-    Del(fp, -0x23c, g_tag_1402f30);
-}
+// @ 0x0120c440 (source in src/game/SPEngine/_at_00680000.cpp)
 
 // @ 0x0120c550  (FuncInfo 0x014f9c28)
 void FUN_0120c550(Frame fp)
@@ -5601,15 +5593,7 @@ void FUN_0120c550(Frame fp)
     Clean<WideStr>(fp, -0x27c);
 }
 
-// @ 0x0120c5d0  (FuncInfo 0x014f9c94)
-void FUN_0120c5d0(Frame fp)
-{
-    Clean<T_69d350>(fp, -0x34);
-    DelTagged(fp, 8, g_tag_1402f4c);
-    Clean<mig_00614f20::cSubHolder>(fp, -0x30);
-    Clean<WideStr>(fp, -0x2c);
-    Clean<WideStr>(fp, -0x1c);
-}
+// @ 0x0120c5d0 (source in src/game/SPEngine/SPDataHelpers.cpp)
 
 // @ 0x0120c640 (source in src/game/SPEngine/SPDataHelpers.cpp)
 
@@ -5675,30 +5659,9 @@ struct T_7c8490 { void d(); };
 struct T_6abed0 { void d(); };
 struct T_6ad580 { void d(); };
 
-// @ 0x0120c7f0  (FuncInfo 0x014f9e98)
-void FUN_0120c7f0(Frame fp)
-{
-    Clean<WideStr>(fp, -0x2c);
-    Clean<WideStr>(fp, -0x3c);
-    Clean<WideStr>(fp, -0x4c);
-    Clean<WideStr>(fp, -0x1c);
-    DelTagged(fp, -0x58, g_13f09b4);
-    Clean<mig_00614f20::cSubHolder>(fp, -0x54);
-    DelTagged(fp, -0x50, g_13f09b4);
-}
+// @ 0x0120c7f0 (source in src/game/UTFSpore_Win32/FTPClient.cpp)
 
-// @ 0x0120c860  (FuncInfo 0x014f9ef4)
-void FUN_0120c860(Frame fp)
-{
-    Clean<WideStr>(fp, -0x3c);
-    Clean<WideStr>(fp, -0x4c);
-    Clean<WideStr>(fp, -0x6c);
-    Clean<WideStr>(fp, -0x2c);
-    Clean<WideStr>(fp, -0x5c);
-    Clean<WideStr>(fp, -0x2c);
-    Clean<WideStr>(fp, -0x2c);
-    Clean<WideStr>(fp, -0x1c);
-}
+// @ 0x0120c860 (source in src/game/UTFSpore_Win32/FTPClient.cpp)
 
 // @ 0x0120c930 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120c930(Frame fp)
@@ -5797,13 +5760,7 @@ void FUN_0120d190(Frame fp)
     Clean<T_57cb80>(fp, -0x388);
 }
 
-// @ 0x0120d2c0  (FuncInfo 0x014fab2c)
-void FUN_0120d2c0(Frame fp)
-{
-    Clean<T_57cb80>(fp, -0x40);
-    Clean<TripleVector_004e19a0>(fp, -0x54);
-    Clean<TemplateRef_af30_s007a_9610>(fp, 4);
-}
+// @ 0x0120d2c0 (source in src/game/SPEngine/SPLocaleManager.cpp)
 
 // @ 0x0120d2f0 (source in src/game/UTFSpore_Win32/ealog_imp.cpp)
 
@@ -5944,14 +5901,7 @@ void FUN_0120dce0(Frame fp)
 
 // @ 0x0120de80 (source in src/game/SPEngine/SPLocaleManager.cpp)
 
-// @ 0x0120df00  (FuncInfo 0x014fb824)
-void FUN_0120df00(Frame fp)
-{
-    Clean<TemplateRef_af30_s007a_9610>(fp, -0x2c);
-    Clean<Fc_FUN_006abe00>(fp, 4);
-    Clean<TemplateRef_af30_s007a_9610>(fp, 8);
-    Clean<NodeDtor_s00a2_1bf0>(fp, -0x1c);
-}
+// @ 0x0120df00 (source in src/game/SPEngine/SPResource.cpp)
 
 // @ 0x0120df50  (FuncInfo 0x014fb8b4)
 void FUN_0120df50(Frame fp)
@@ -5968,13 +5918,7 @@ void FUN_0120dfb0(Frame fp)
     CleanPtrAdd<T_6ad580>(fp, -0x30, 0xc);
 }
 
-// @ 0x0120e0a0  (FuncInfo 0x014fba98)
-void FUN_0120e0a0(Frame fp)
-{
-    Clean<S2>(fp, -0x14);
-    DelTagged(fp, -0x10, g_tag_1409528);
-    Del(fp, -0x10, g_tag_1409508);
-}
+// @ 0x0120e0a0 (source in src/game/SPEngine/SPResourceAsync.cpp)
 
 // @ 0x0120e110 (source in src/game/SPEngine/SPResourceAsync.cpp)
 

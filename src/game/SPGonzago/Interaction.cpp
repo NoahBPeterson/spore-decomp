@@ -40,6 +40,16 @@ struct SlotIter {
 };
 static const u32 kSlotEmpty = 0x3fffffff;
 int __cdecl SlotDistance(SlotIter first, SlotIter last);
+// The same iterator as a class with constructors: what the inlined begin()/end() of the searches below build.
+struct SlotSearchIter {
+  SlotVector* mpOwner;
+  u32 mIndex;
+  SlotSearchIter() {}
+  SlotSearchIter(SlotVector* pOwner, u32 i) : mpOwner(pOwner), mIndex(i) {}
+  bool operator!=(const SlotSearchIter& o) const { return (u32)mpOwner + mIndex != (u32)o.mpOwner + o.mIndex; }
+  SlotSearchIter& operator++() { ((SlotIter*)this)->increment(); return *this; }
+  void* operator*() const;
+};
 struct SlotVector {
   SlotBlock** mpBegin;   // +0x00
   SlotBlock** mpEnd;     // +0x04
@@ -64,10 +74,21 @@ struct SlotVector {
     it.mIndex = endIndex();
     return it;
   }
+  SlotSearchIter searchEnd() {
+    SlotSearchIter it;
+    it.mIndex = endIndex();
+    it.mpOwner = this;
+    return it;
+  }
+  SlotSearchIter searchBegin() {
+    if (mBeginIndex < kSlotEmpty) return SlotSearchIter(this, mBeginIndex);
+    return searchEnd();
+  }
   void destroyTargets(int freeMem);  // 0x00abec00
   void destroyAgents(int freeMem);  // 0x00abec70
   int size();  // 0x00abefd0
 };
+inline void* SlotSearchIter::operator*() const { return mpOwner->entry(mIndex)->mpData; }
 struct BlockAllocator {
 };
 struct cInteractionTarget {
@@ -796,18 +817,10 @@ void cInteraction_s00ab_e110::RemoveAgent(AgentFilterRange range)
 // @ 0x00abee20
 bool cInteraction_s00ab_e110::HasAgent(cInteractionAgent* agent)
 {
-  SlotVector* v = &mAgentList;
-  u32 i = v->mBeginIndex;
-  if (i >= kSlotEmpty) i = v->endIndex();
-  SlotIter it;
-  it.mpOwner = v;
-  it.mIndex = i;
-  SlotIter last = v->end();
-  if ((u32)v + it.mIndex != (u32)v + last.mIndex) {
-    do {
-      if (v->entry(it.mIndex)->mpData == agent) return true;
-      it.increment();
-    } while ((u32)v + it.mIndex != (u32)v + last.mIndex);
+  const SlotSearchIter last = mAgentList.searchEnd();
+  SlotSearchIter it;
+  for (it = mAgentList.searchBegin(); last != it; ++it) {
+    if (*it == agent) return true;
   }
   return false;
 }
@@ -815,18 +828,10 @@ bool cInteraction_s00ab_e110::HasAgent(cInteractionAgent* agent)
 // @ 0x00abeeb0
 bool cInteraction_s00ab_e110::HasTarget(cInteractionTarget* target)
 {
-  SlotVector* v = &mTargetList;
-  u32 i = v->mBeginIndex;
-  if (i >= kSlotEmpty) i = v->endIndex();
-  SlotIter it;
-  it.mpOwner = v;
-  it.mIndex = i;
-  SlotIter last = v->end();
-  if ((u32)v + it.mIndex != (u32)v + last.mIndex) {
-    do {
-      if (v->entry(it.mIndex)->mpData == target) return true;
-      it.increment();
-    } while ((u32)v + it.mIndex != (u32)v + last.mIndex);
+  const SlotSearchIter last = mTargetList.searchEnd();
+  SlotSearchIter it;
+  for (it = mTargetList.searchBegin(); last != it; ++it) {
+    if (*it == target) return true;
   }
   return false;
 }

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include)
-00c053b0   929  Simulator::cSPCreatureBase::func74h: complete; equiv UNSUPPORTED (0/400 valid inputs, fault(read)); retail `this` offsets drift from generated header, local CB stub used
 00c05810   477  Simulator::cSPCreatureBase::func58h: complete; equiv UNSUPPORTED (13 unresolved callees); 64-bit timer compare and vtable slot dispatch schedules differ
 00c05a80   384  Simulator::cSPCreatureBase::func5a8h: complete; equiv UNSUPPORTED (6 unresolved callees); XformMsg stack object / vtable arg-passing shape differs
 00c05bf0   253  Simulator::cSPCreatureBase::func5bf0: complete; equiv UNSUPPORTED (1 unresolved callee); branchy rounding (cvtss2si+cvtsi2ss) and global loads differ

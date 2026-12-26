@@ -1180,7 +1180,7 @@ struct IStarMapVisual {
     virtual void vf10(); virtual void vf14(); virtual void vf18(); virtual void vf1c();
     virtual void vf20(); virtual void vf24(); virtual void vf28(); virtual void vf2c();
     virtual void vf30(); virtual void vf34(); virtual void vf38(); virtual void vf3c();
-    virtual void vf40();
+    virtual void SetColors(u32 param, const cSPVector3* values, u32 count);
     virtual void SetParams(u32 param, const f32* values, u32 count);   // +0x44
 };
 
@@ -3363,78 +3363,106 @@ void cSPMission_s00c4_98e0::ShowStarMapDestinationIndicator(char param)
     CallSlotBuffer(vis3, 0x44, 0xd, tmp, n2);
 }
 
+// eastl::vector<unsigned int>, as in UTFSpore_Win32/instantiate.cpp.  The bodies are visible in retail: the visuals
+// stay in registers across the calls although push_back takes them by reference.
+void* EASTL_Allocate(void* alloc, unsigned int bytes, unsigned int align, unsigned int flags);        // 0x0042dee0
+struct SpUIntVector {
+    unsigned* mBegin;       // +0x00
+    unsigned* mEnd;         // +0x04
+    unsigned* mCapacity;    // +0x08
+    void*     mAllocator;   // +0x0c
+
+    // 0x004558a0
+    __declspec(noinline) void DoInsertValue(unsigned* position, const unsigned& value)
+    {
+        if (mEnd != mCapacity) {
+            const unsigned* pValue = &value;
+            if ((pValue >= position) && (pValue < mEnd))
+                ++pValue;
+            ::new(mEnd) unsigned(*(mEnd - 1));
+            memmove(position + 1, position, (char*)(mEnd - 1) - (char*)position);
+            *position = *pValue;
+            ++mEnd;
+        } else {
+            const unsigned nPrevSize = (unsigned)(mEnd - mBegin);
+            const unsigned nNewSize  = nPrevSize ? 2 * nPrevSize : 1;
+            unsigned* const pNewData = (unsigned*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(unsigned), 4, 0);
+            unsigned* pNewEnd = pNewData + (position - mBegin);
+            memcpy(pNewData, mBegin, (char*)position - (char*)mBegin);
+            ::new(pNewEnd) unsigned(value);
+            ++pNewEnd;
+            memcpy(pNewEnd, position, (char*)mEnd - (char*)position);
+            pNewEnd += mEnd - position;
+            if (mBegin && ((const int*)mBegin)[-1])
+                operator delete[](mBegin);
+            mBegin    = pNewData;
+            mEnd      = pNewEnd;
+            mCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct UIntVecOut {
+    unsigned int* mpBegin;     // +0x00
+    unsigned int* mpEnd;       // +0x04
+    unsigned int* mpCapacity;  // +0x08
+    // 0x00454860
+    void push_back(const unsigned int& v)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) unsigned int(v);
+        else
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
+    }
+};
+// The star's ID is the word at +0x70.
+static inline unsigned int StarID(const SP::cStarRecord* star) { return star->citizenSpeciesKey.mInstance; }
 // @ 0x00c49d10
 void SP::cSPMission::ShowStarMapStarClues()
 {
-    u8* p = (u8*)this;
-    int mode = ld32(p, 0xc4) - 0;
-    if (mode == 0) {
-        goto mode0;
+    switch (mStarClue.mType) {
+    case SP::kStarClueTypeDistance: {
+        SP::cStarRecord* star = mStarClue.mLandmarkStars[0];
+        unsigned int visual = (unsigned int)GetStarMap()->CreateStarRecordVisual((::cStarRecord*)star, 0x166521a5, 0xb7355b47);
+        if (visual == 0)
+            return;
+        IStarMapVisual* effect = (IStarMapVisual*)GetStarMap()->Lookup(StarID(star), visual);
+        GetStarMap()->FUN_01044d70((void*)visual, 0);
+        ((UIntVecOut*)&mStarMapEffects)->push_back(visual);
+        float distance = mStarClue.mDistance;
+        effect->SetParams(1, &distance, 1);
+        SP::cSPMission* mission = mpParentMission ? mpParentMission.get() : this;
+        cSPVector3 color;
+        ColorToVector3(&color, ((MissionManager*)SP::GetMissionManager())->FUN_00febf80((int32_t)mission));
+        effect->SetColors(5, &color, 1);
+        break;
     }
-    if (mode - 1 != 0) {
-        return;
+    case SP::kStarClueTypeDistanceRange: {
+        SP::cStarRecord* star = mStarClue.mLandmarkStars[0];
+        float distance = mStarClue.mDistance;
+        // The outer and inner circle of the distance range.
+        int low = SseRoundToInt(distance - 0.5f);
+        int high = SseRoundToInt(distance + 0.5f);
+        float minDistance = (float)low;
+        float maxDistance = (float)high;
+        unsigned int outer = (unsigned int)GetStarMap()->CreateStarRecordVisual((::cStarRecord*)star, 0x166521a5, 0xb7355b47);
+        unsigned int inner = (unsigned int)GetStarMap()->CreateStarRecordVisual((::cStarRecord*)star, 0x166521a5, 0x7ec3db0a);
+        if (outer == 0 || inner == 0)
+            return;
+        IStarMapVisual* outerEffect = (IStarMapVisual*)GetStarMap()->Lookup(StarID(star), outer);
+        GetStarMap()->FUN_01044d70((void*)outer, 0);
+        ((UIntVecOut*)&mStarMapEffects)->push_back(outer);
+        outerEffect->SetParams(1, &maxDistance, 1);
+        IStarMapVisual* innerEffect = (IStarMapVisual*)GetStarMap()->Lookup(StarID(star), inner);
+        GetStarMap()->FUN_01044d70((void*)inner, 0);
+        ((UIntVecOut*)&mStarMapEffects)->push_back(inner);
+        innerEffect->SetParams(1, &minDistance, 1);
+        SP::cSPMission* mission = mpParentMission ? mpParentMission.get() : this;
+        cSPVector3 color;
+        ColorToVector3(&color, ((MissionManager*)SP::GetMissionManager())->FUN_00febf80((int32_t)mission));
+        outerEffect->SetColors(5, &color, 1);
+        innerEffect->SetColors(5, &color, 1);
+        break;
     }
-    {
-        u32 v = ldu32(PointerAt(p, 0xe0), 0);
-        void* vis = CreateStarRecordVisual(FUN_01046fc0((void*)v, 0x166521a5), v, 0xb7355b47);
-        int edi = (int)vis;
-        if (vis == 0) return;
-        void* inner = FUN_01045120(FUN_01046fc0((void*)(ld32((void*)v, 0x70)), (u32)vis), (u32)vis);
-        int vbx = (int)inner;
-        FUN_01044d70(FUN_01046fc0(vis, 0), 0);
-        VecHeader* vec = (VecHeader*)((char*)p + 0x108);
-        if (vec->end < vec->cap) {
-            void* old = vec->end;
-            vec->end = (char*)vec->end + 4;
-            if (old != 0) *(int*)old = edi;
-        } else {
-            VectorInsertU32(vec->end, &edi, (u32)vec->end);
-        }
-        float f = FloatAt(p, 0xc8);
-        *(float*)0 = 0; (void)f;
-        u8 cbuf[4];
-        *(float*)cbuf = f;
-        CallSlotBuffer((void*)vbx, 0x44, 1, cbuf, 1);
-        void* mgr = GetMissionManager(ld32(p, 0x17c) ? PointerAt(p, 0x17c) : p);
-        u32 colv = FUN_00febf80(mgr);
-        u8 vec2[12];
-        ColorToVector3(vec2, colv);
-        CallSlotBuffer((void*)vbx, 0x40, 5, vec2, 1);
-        return;
-    }
-mode0:
-    {
-        float f = FloatAt(p, 0xc8);
-        u32 v = ldu32(PointerAt(p, 0xe0), 0);
-        float eps = *(float*)0x1471064;
-        int lo = (int)(f - eps);
-        int hi = (int)(f + eps);
-        float flo = (float)lo;
-        float fhi = (float)hi;
-        void* visA = CreateStarRecordVisual(FUN_01046fc0((void*)v, 0x166521a5), v, 0xb7355b47);
-        int ebp = (int)visA;
-        int local18 = (int)CreateStarRecordVisual(FUN_01046fc0((void*)v, 0x166521a5), v, 0x7ec3db0a);
-        if (ebp == 0 || local18 == 0) return;
-        void* inner = FUN_01045120(FUN_01046fc0((void*)(ld32((void*)v, 0x70)), (u32)ebp), (u32)ebp);
-        int vbx = (int)inner;
-        FUN_01044d70(FUN_01046fc0((void*)ebp, 0), 0);
-        VecHeader* vec = (VecHeader*)((char*)p + 0x108);
-        int iv = ebp;
-        SimpleVectorPushBack(vec, (const u32*)&iv);
-        u8 fb[4]; *(float*)fb = flo;
-        CallSlotBuffer((void*)vbx, 0x44, 1, fb, 1);
-        (void)fhi;
-        int edi2 = (int)FUN_01045120(FUN_01046fc0((void*)(ld32((void*)v, 0x70)), (u32)local18), (u32)local18);
-        FUN_01044d70(FUN_01046fc0((void*)local18, 0), 0);
-        int iv2 = local18;
-        SimpleVectorPushBack(vec, (const u32*)&iv2);
-        CallSlotBuffer((void*)edi2, 0x44, 1, fb, 1);
-        void* mgr = GetMissionManager(ld32(p, 0x17c) ? PointerAt(p, 0x17c) : p);
-        u32 colv = FUN_00febf80(mgr);
-        u8 vec2[12];
-        ColorToVector3(vec2, colv);
-        CallSlotBuffer((void*)vbx, 0x40, 5, vec2, 1);
-        CallSlotBuffer((void*)edi2, 0x40, 5, vec2, 1);
     }
 }
 

@@ -20,3 +20,4 @@
 0169dea8 kInputConst
 0169de80 gUsePitchArg
 0169de81 gUsePitchRefine
+01582878 gLookAtSpeed

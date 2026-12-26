@@ -1009,7 +1009,7 @@ struct AllocBlockHeader { uint32_t mRefCount; };
 
 struct AllocRef {
     void* mpObject;
-    ~AllocRef()
+    __forceinline ~AllocRef()
     {
         void* p = mpObject;
         if (p != 0 && ((AllocBlockHeader*)p)[-1].mRefCount != 0)
@@ -1234,6 +1234,8 @@ struct cLocomotionRequest {
     float mField60, mField64, mField68, mField6c;
     uint32_t mField70;
     cLocomotionRequest();                     // 0x00ac9850
+    __forceinline cLocomotionRequest(const PodVec3& offset);
+    __forceinline ~cLocomotionRequest() {}
 };
 
 struct LocoCtx {
@@ -1247,6 +1249,28 @@ void FUN_00afa0c0_s010317d0(OrientMatrix* out, const PodVec3* a,
                             const PodVec3* b, const PodVec3* c);
 
 extern float g_kRequestRate;                  // 0x014996fc
+
+__forceinline cLocomotionRequest::cLocomotionRequest(const PodVec3& offset)
+{
+    mRef.mpObject = 0;
+    mField04 = 0;
+    mField08 = 0;
+    mOffset.x = offset.x;
+    mOffset.y = offset.y;
+    mOffset.z = offset.z;
+    mField20 = 1.0f;
+    mField24 = 0;
+    mField4c = 0;
+    mField50 = 0.0f;
+    mField54 = 0.0f;
+    mField58 = 0.0f;
+    mField5c = 0;
+    mField60 = 2.0f;
+    mField64 = 0.9f;
+    mField68 = g_kRequestRate;
+    mField6c = 0.0f;
+    mField70 = 0;
+}
 
 struct cDropToGroundLocomotion {
     void Execute(LocoCtx* ctx);               // ret 4
@@ -1368,17 +1392,16 @@ struct Vec {
     virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
     virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
     virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
-    virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37();
-    virtual void v38(); virtual void v39(); virtual void v3a(); virtual void v3b();
-    virtual void v3c(); virtual void v3d();
+    virtual void v34(); virtual void v35(); virtual void v36();
     virtual void ApplyRequest(cLocomotionRequest* request);  // slot 0xdc
     void FUN_00c44040();                                // 0x00c44040
 };
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 
 struct AbductionBeam {
+    char mData[0x24];
     AbductionBeam(Beam* beam, bool tractor);  // 0x01030e80
-    void* operator new(uint size, const char* name)
+    static __forceinline void* operator new(uint size, const char* name)
     {
         return operator new[](size, name, 0, 0, 0, 0);
     }
@@ -1389,13 +1412,13 @@ struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 
 struct cSPCreatureBase_s00c1_2310 {
-    uint8_t mPad04[0xbc];                               // +0x04
+    uint8_t mPad00[0xc0];                               // +0x00
     Vec mLoco;                   // +0xc0
     unsigned int InterruptAnimation(unsigned int anim, int a, char b);   // 0x00c12310
 };
 
 struct cSPPlantAgent {
-    uint8_t mPad04[0x30];                               // +0x04
+    uint8_t mPad00[0x34];                               // +0x00
     Vec mLoco;                   // +0x34
     uint8_t mPad38[0x528 - 0x38];                       // +0x38
     uint8_t mbAbducted;                                 // +0x528
@@ -1406,82 +1429,73 @@ struct IAudioSystem {
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void* GetEffectHandle();                    // slot 0x20
 };
-static __forceinline void KillSetiEffects(uint id, void* handle) { ::RecordEvent2(id, (unsigned int)handle); }
+
+// Another interface of the agent, asked for by id.
+struct IAgentCast {
+    virtual void v00(); virtual void v01();
+    virtual void* AsInterface(uint id);                 // slot 0x08
+};
+struct AbductedCreature : cSPCreatureBase_s00c1_2310 {
+    __forceinline void Stop(int reason) { ((StopView*)this)->Stop(reason); }
+    struct StopView {
+        virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+        virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b(); virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+        virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+        virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b(); virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+        virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
+        virtual void Stop(int reason);                  // slot 0x9c
+    };
+};
 
 // @ 0x010323d0
+// Takes up a creature or a plant in the abduction beam: it leaves its own movement for the beam's.
 bool cSPSpaceGameBehaviorAbducted::AddAgent(void* agent)
 {
-    bool result = cInteraction_s00ab_f0b0::AddAgent((cInteractionAgent_s00ab_f0b0*)agent);
-    if (mEntityId == kInvalidEntity)
-        return result;
+    const bool result = cInteraction_s00ab_f0b0::AddAgent((cInteractionAgent_s00ab_f0b0*)agent);
+    if (mEntityId != kInvalidEntity) {
+    IEntity* const entity = (IEntity*)mpEntityBlocks[mEntityId >> 7][mEntityId & 0x7f].mpObject;
+    if (entity) {
+    Beam* const beam = (Beam*)entity->GetInterface(0x24630ce);
+    if (beam) {
 
-    EntitySlot* slot = &mpEntityBlocks[mEntityId >> 7][mEntityId & 0x7f];
-    IEntity* entity = (IEntity*)slot->mpObject;
-    if (entity == 0)
-        return result;
-
-    Beam* beam = (Beam*)entity->GetInterface(0x24630ce);
-    if (beam == 0)
-        return result;
-
-    bool fadeIn = (mField7c != 1);
-    bool applyRequest = false;
-
-    if (agent != 0) {
-        cSPCreatureBase_s00c1_2310* creature =
-            (cSPCreatureBase_s00c1_2310*)((IEntity*)agent)->GetInterface(0xce9f6639);
-        if (creature != 0) {
+    const bool pullUp = mField7c != 1;
+    if (agent) {
+        AbductedCreature* const creature = (AbductedCreature*)((IAgentCast*)agent)->AsInterface(0xce9f6639);
+        if (creature) {
             creature->InterruptAnimation(0x3cc7eab, -1, 0);
             ((CreatureBase*)creature)->PlayAnimation(0x3cc7eb4, true, -1);
             creature->mLoco.FUN_00c44040();
-            ((LocoPart_s00c4_21b0*)&creature->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion")
-                AbductionBeam(beam, fadeIn));
-
-            cLocomotionRequest request;
-            request.mOffset.x = g_016ded38;
-            request.mOffset.y = g_016ded3c;
-            request.mOffset.z = g_016ded40;
-            request.mField20 = 1.0f;
-            request.mField60 = g_f1470f1c;
-            request.mField64 = g_13ec4b4;
-            request.mField68 = g_kRequestRate;
-            creature->mLoco.ApplyRequest(&request);
-
-            ((Creature*)creature)->Stop(1);
+            ((LocoPart_s00c4_21b0*)&creature->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion") AbductionBeam(beam, pullUp));
+            {
+                creature->mLoco.ApplyRequest(&cLocomotionRequest(*(const PodVec3*)&g_016ded38));
+            }
+            creature->Stop(1);
             return result;
         }
-
-        cSPPlantAgent* plant =
-            (cSPPlantAgent*)((IEntity*)agent)->GetInterface(0xaeb336b4);
-        if (plant == 0) {
-            plant = (cSPPlantAgent*)((IEntity*)agent)->GetInterface(0x283d961);
-            if (plant != 0) {
-                ((LocoPart_s00c4_21b0*)&plant->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion")
-                    AbductionBeam(beam, fadeIn));
-                applyRequest = true;
-            }
-        } else {
+        cSPPlantAgent* const plant = (cSPPlantAgent*)((IAgentCast*)agent)->AsInterface(0xaeb336b4);
+        if (plant) {
             plant->mbAbducted = 1;
             plant->mLoco.FUN_00c44040();
-            ((LocoPart_s00c4_21b0*)&plant->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion")
-                AbductionBeam(beam, fadeIn));
-            applyRequest = true;
-        }
-
-        if (applyRequest) {
-            cLocomotionRequest request;
-            plant->mLoco.ApplyRequest(&request);
+            ((LocoPart_s00c4_21b0*)&plant->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion") AbductionBeam(beam, pullUp));
+            plant->mLoco.ApplyRequest(&cLocomotionRequest());
+        } else {
+            cSPPlantAgent* const thing = (cSPPlantAgent*)((IAgentCast*)agent)->AsInterface(0x283d961);
+            if (thing) {
+                ((LocoPart_s00c4_21b0*)&thing->mLoco)->SetLocomotion((RefObj3*)new ("Simulator/cAbductionBeamLocomotion") AbductionBeam(beam, pullUp));
+                thing->mLoco.ApplyRequest(&cLocomotionRequest());
+            }
         }
     }
-
-    if (!fadeIn)
-        return result;
-
-    IAudioSystem* audio = (IAudioSystem*)GetSystemAT();
-    if (audio != 0)
-        KillSetiEffects(0x66f9a5ae, audio->GetEffectHandle());
-    else
-        KillSetiEffects(0x66f9a5ae, 0);
+    if (pullUp) {
+        IAudioSystem* const audio = (IAudioSystem*)GetSystemAT();
+        ::RecordEvent2(0x66f9a5ae, audio ? (unsigned int)audio->GetEffectHandle() : 0);
+    }
+    return result;
+    }
+    return result;
+    }
+    return result;
+    }
     return result;
 }
 

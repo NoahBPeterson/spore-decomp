@@ -6547,44 +6547,32 @@ hkBool_s010c54b0 hkTransformShape_s010c54b0::castRay(const hkShapeRayCastInput_s
     return hit;
 }
 
+// The body of the child of a transform shape: it takes its parent and the composed transform, then the child shape and key.
+class hkTransformedChildBody_s010c54b0 : public hkCdBody_s010c54b0
+{ public:
+    hkTransformedChildBody_s010c54b0(const hkCdBody_s010c54b0* parent, const hkTransform_s010c54b0* transform) { m_parent = parent; m_transform = transform; }
+    const hkCdBody_s010c54b0* getParent() const { return m_parent; }
+    void setShape(const hkShape_s010c54b0* shape, unsigned int key) { m_shapeKey = key; m_shape = shape; }
+};
+
 // @ 0x010c5830
 void hkTransformShape_s010c54b0::castRayWithCollector(const hkShapeRayCastInput_s010c54b0& in, const hkCdBody_s010c54b0& body,
                                                       hkRayHitCollector_s010c54b0& collector) const
 {
-    hkMonitorTimer_s010c54b0 timer;
-    timer.enter();
+    hkMonitorWrite_s010c54b0(hkMonitorTimerTtrcTransform);
 
-    hkShapeRayCastInput_s010c54b0 local = in;
-    local.m_from.w = 0.0f;
-    local.m_to.w = 0.0f;
-    local.m_extra.x = 0.0f;
-
-    float dx = in.m_from.x - m_transform.m[12];
-    float dy = in.m_from.y - m_transform.m[13];
-    float dz = in.m_from.z - m_transform.m[14];
-    local.m_from.x = dx * m_transform.m[0] + (dy * m_transform.m[1] + dz * m_transform.m[2]);
-    local.m_from.y = dx * m_transform.m[4] + (dy * m_transform.m[5] + dz * m_transform.m[6]);
-    local.m_from.z = dx * m_transform.m[8] + (dy * m_transform.m[9] + dz * m_transform.m[10]);
-
-    dx = in.m_to.x - m_transform.m[12];
-    dy = in.m_to.y - m_transform.m[13];
-    dz = in.m_to.z - m_transform.m[14];
-    local.m_to.x = dx * m_transform.m[0] + (dy * m_transform.m[1] + dz * m_transform.m[2]);
-    local.m_to.y = dx * m_transform.m[4] + (dy * m_transform.m[5] + dz * m_transform.m[6]);
-    local.m_to.z = dx * m_transform.m[8] + (dy * m_transform.m[9] + dz * m_transform.m[10]);
+    hkAlignedRayCastInput_s010c54b0 local = (const hkAlignedRayCastInput_s010c54b0&)in;
+    local.m_from.setTransformedInversePos(m_transform, in.m_from);
+    local.m_to.setTransformedInversePos(m_transform, in.m_to);
 
     hkTransform_s010c54b0 world;
     world.setMul(*body.m_transform, m_transform);
 
-    hkCdBody_s010c54b0 sub;
-    sub.m_shape = m_shape;
-    sub.m_shapeKey = body.m_shapeKey;
-    sub.m_transform = &world;
-    sub.m_parent = &body;
+    hkTransformedChildBody_s010c54b0 childBody(&body, &world);
+    childBody.setShape(m_shape, childBody.getParent()->m_shapeKey);
+    m_shape->castRayWithCollector((const hkShapeRayCastInput_s010c54b0&)local, childBody, collector);
 
-    m_shape->castRayWithCollector(local, sub, collector);
-
-    timer.leave();
+    hkMonitorWrite_s010c54b0((const char*)g_hkTimerEndTag1);
 }
 
 struct hkStorageSampledHeightFieldShape_s010c54b0 : hkShape_s010c54b0

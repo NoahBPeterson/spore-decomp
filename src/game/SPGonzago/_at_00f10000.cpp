@@ -6987,8 +6987,8 @@ bool PanelHandlerBase_s00f1_7f70::HandleMessage(uint msg, void* payload)
     if (p->mKey18 != 0x3098258b)
         return false;
 
-    Layout_s00f1_7f70* layout = PanelOwner(this)->mpLayout;
     cSPUIProgress_s00f1_7f70* self = PanelOwner(this);
+    Layout_s00f1_7f70* layout = self->mpLayout;
     bool visible;
     if (layout && ((cSPUILayout*)layout)->IsVisible())
         visible = true;

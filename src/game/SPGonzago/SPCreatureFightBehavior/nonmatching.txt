@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00d65c40 134 FIGHT_Tick state machine abbreviated; 148 vs 913 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 00d66120 94 AssignFrom: compiler tail-merges the two payload copies; 102 vs 123 bytes flags: /O2 /MD /Gy /TP /arch:SSE
-00d66400 347 complete source (all paths/calls); not byte-exact: stack-slot assignment and callee-saved-register choice for the exclude argument differ (frame 0x24 vs 0x28); size 496 vs 507; equiv: WEAK (392 valid inputs, 9.6% coverage); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00d66600 281 region in index covers two functions: bound is 946 bytes but 00d66600 itself is 272 (next function 00d66710 is not indexed); source covers 00d66600 only (336 bytes); equiv: FAIL (ours reads unmapped where original succeeds - the harness exercises both regions); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00d66e70 450 complete source (all paths/calls; ability/property hash, RB-tree anchor init, species-trait override, Max() pairs all present); not byte-exact: store ordering and stack-slot sharing differ; size 563 vs 609; equiv: FAIL (crashes inside the property-list virtual GetProperty with the harness fake props where the original returns); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00d67700 172 FindGroup(Creature*): look the "Fight" group up in the B4C object's stimulus flags: /O2 /MD /Gy /EHsc /TP

@@ -4132,6 +4132,15 @@ __declspec(noinline) void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, ch
   return tribe;
 }
 
+struct OwnedPlanetCityVector : public eastl::VectorBase<UintArray*, eastl::sp_vector_allocator> {
+  ~OwnedPlanetCityVector() {
+    if (mpBegin && *((uint32_t*)mpBegin - 1) != 0)
+      operator_delete_(mpBegin);
+  }
+  uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+  UintArray*& operator[](uint32_t i) { return mpBegin[i]; }
+};
+
 // @ 0x00b94420
 char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
 {
@@ -4142,54 +4151,37 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
                           (double)p[1] * (double)p[1] +
                           (double)p[2] * (double)p[2]);
 
-  char bl;
-  if (r3 <= len)
-    bl = 0;
-  else if (pm->FUN_00b832d0(pos, 15.0f))
-    bl = 0;
-  else
-    bl = pm->FUN_00b832d0(pos, 20.0f) ? 1 : 0;
+  bool bl = (len < r3) && !pm->FUN_00b832d0(pos, 15.0f) && pm->FUN_00b832d0(pos, 20.0f);
 
-  Range arr;
+  OwnedPlanetCityVector arr;
   ((ListProvider*)self)->GetList(&arr);
-  int n = (int)(((char*)arr.end - (char*)arr.begin) >> 2);
-  if (n > 0 && bl) {
-    for (int i = 0; i < n; i++) {
-      float* pf = (float*)((UintArray*)arr.begin[i])->Self();
-      if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
-        float dx = pos[0] - pf[0];
-        float dy = pos[1] - pf[1];
-        float dz = pos[2] - pf[2];
-        if (dx * dx + dy * dy + dz * dz > r1 * r1)
-          bl = 1;
-        else
-          bl = 0;
-      }
+  int n = (int)arr.size();
+  float dx, dz;
+  for (int i = 0; i < n && bl; ++i) {
+    float* pf = (float*)arr[i]->Self();
+    if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
+      dx = pos[0] - pf[0];
+      float dy = pos[1] - pf[1];
+      dz = pos[2] - pf[2];
+      bl = (dy * dy + (dx * dx + dz * dz) > r1 * r1);
     }
   }
 
-  Range* arr2 = (Range*)((ListProvider*)self)->GetPtrList();
-  int n2 = (int)(((char*)arr2->end - (char*)arr2->begin) >> 2);
-  if (n2 > 0 && bl) {
-    for (int i = 0; i < n2; i++) {
-      float* pf = ((cGameData_s006e_64f0*)arr2->begin[i])->GetPos();
-      if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
-        float dx = pos[0] - pf[0];
-        float dy = pos[1] - pf[1];
-        float dz = pos[2] - pf[2];
-        if (dx * dx + dy * dy + dz * dz > r2 * r2)
-          bl = 1;
-        else
-          bl = 0;
-      }
+  typedef eastl::vector<cGameData_s006e_64f0*, eastl::sp_vector_allocator> TribeVector;
+  TribeVector& arr2 = *(TribeVector*)((ListProvider*)self)->GetPtrList();
+  int n2 = (int)arr2.size();
+  for (int i = 0; i < n2 && bl; ++i) {
+    float* pf = arr2[i]->GetPos();
+    if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
+      dx = pos[0] - pf[0];
+      float dy = pos[1] - pf[1];
+      dz = pos[2] - pf[2];
+      bl = (dx * dx + dy * dy + dz * dz > r2 * r2);
     }
   }
 
   if (FUN_00b90cb0(pos, g_1465968))
-    bl = 0;
-
-  if (arr.begin && *(int*)((char*)arr.begin - 4) != 0)
-    operator_delete_(arr.begin);
+    bl = false;
 
   return bl;
 }

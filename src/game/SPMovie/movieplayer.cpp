@@ -1497,114 +1497,117 @@ void rw::movie::MoviePlayer_s00fc_b210::Release()
 // @ 0x00fcb920
 bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
 {
-    if (mState != 1)
-        return true;
-
-    if (mVideoStream != 0)
+    switch (mState)
     {
-        if (mIsAVIFile)
+    case 1:
+        if (mVideoStream != 0)
         {
-            if (!ParseAVIHeaders(flag))
-                return false;
-        }
-        else
-        {
-            mWidth = 0;
-            mHeight = 0;
-            mPlaybackFps = 0.0f;
-            int st = mVideoStream->Status();
-            while (st < 0x20)
+            if (mIsAVIFile)
             {
-                EA::Thread::ThreadSleep(*(const unsigned int*)((void*)0x01491d7c));
-                st = mVideoStream->Poll();
+                if (!ParseAVIHeaders(flag))
+                    return false;
+            }
+            else
+            {
+                mWidth = 0;
+                mHeight = 0;
+                mPlaybackFps = 0.0f;
+                int st = mVideoStream->Status();
+                while (st < 0x20)
+                {
+                    EA::Thread::ThreadSleep(*(const unsigned int*)g_01491d7c);
+                    st = mVideoStream->Poll();
+                    if (st == 2)
+                        break;
+                    if ((char)flag == 0)
+                        return false;
+                    st = mVideoStream->Status();
+                }
+                st = mVideoStream->Status();
+                if (st >= 0x20)
+                {
+                    rw::core::filesys::StreamChunk* c = (rw::core::filesys::StreamChunk*)mVideoStream->GetChunk();
+                    if (c != 0)
+                    {
+                        uint32_t* p = (uint32_t*)c->mData;
+                        if (*p == 0x6468564d)   // 'MVhd'
+                        {
+                            mWidth       = *(uint16_t*)((char*)p + 0x0c);
+                            mHeight      = *(uint16_t*)((char*)p + 0x0e);
+                            mTotalFrames = p[4];
+                            mPlaybackFps = (float)p[6] / (float)*(uint16_t*)((char*)p + 0x1c);
+                        }
+                        mVideoStream->ReleaseChunk(c);
+                    }
+                }
+                else
+                {
+                    mVideoStream = 0;
+                }
+            }
+
+            if (mVideoStream != 0)
+            {
+                mMovieDecoder->SetVideoFilter((void*)mVideoFilterCtx);
+                ((S_00fcbce0*)mMovieRenderer)->set((int)mRenderCallbackCtx);
+                ((::S_00fc91e0*)mMovieDecoder)->set((int)(mVideoStream));
+            }
+        }
+
+        if (mAudioStream != 0)
+        {
+            ++mNumberAudioTracks;
+            ((::S_00fc91b0*)mMovieDecoder)->set((int)((void*)mAudioFilterCtx));
+            ((rw::movie::MovieDecoder*)mMovieDecoder)->SetStreamTaps((void*)(mAudioStream), (void*)(mAudioStreamRequestId));
+            ((S_00fc91b0*)mMovieRenderer)->set((int)mSubtitleCallbackCtx);
+            mMovieRenderer->Configure((void*)rw::movie::FUN_00fc9650, (void*)mAudioFilterCtx);
+        }
+
+        if (mSubtitleStream != 0)
+        {
+            int st = mSubtitleStream->Status();
+            while (st == 0)
+            {
+                EA::Thread::ThreadSleep(*(const unsigned int*)g_01491d7c);
+                st = mSubtitleStream->Poll();
                 if (st == 2)
                     break;
                 if ((char)flag == 0)
                     return false;
-                st = mVideoStream->Status();
+                st = mSubtitleStream->Status();
             }
-            st = mVideoStream->Status();
-            if (st < 0x20)
+            st = mSubtitleStream->Status();
+            if (st > 0)
             {
-                mVideoStream = 0;
+                ((::S_00fc91c0*)mMovieDecoder)->set((int)((void*)mSubtitleFilterCtx));
+                ((rw::movie::MovieDecoder*)mMovieDecoder)->SetOverlayStreamTap(mSubtitleStream);
             }
             else
             {
-                int c = (int)mVideoStream->GetChunk();
-                if (c != 0)
-                {
-                    int* p = *(int**)(c + 8);
-                    if (*p == 0x6468564d)   // 'MVhd'
-                    {
-                        mWidth       = *(uint16_t*)((char*)p + 0x0c);
-                        mHeight      = *(uint16_t*)((char*)p + 0x0e);
-                        mTotalFrames = (uint32_t)p[4];
-                        float f = (float)p[6];
-                        if (p[6] < 0)
-                            f += 4294967296.0f;
-                        mPlaybackFps = f / (float)*(uint16_t*)((char*)p + 0x1c);
-                    }
-                    mVideoStream->ReleaseChunk((void*)c);
-                }
+                mSubtitleStream = 0;
             }
         }
 
-        if (mVideoStream != 0)
         {
-            mMovieDecoder->SetVideoFilter((void*)mVideoFilterCtx);
-            ((S_00fcbce0*)mMovieRenderer)->set((int)mRenderCallbackCtx);
-            ((::S_00fc91e0*)mMovieDecoder)->set((int)(mVideoStream));
+            int rate = ((IMovieSourceA*)mVideoFilterCtx)->v0c();
+            int fmt = ((IMovieSourceB*)mRenderCallbackCtx)->v08(rate);
+            if (mIsAVIFile)
+                ((rw::movie::MovieDecoder*)mMovieDecoder)->PrepareDecoder((void*)(int)mWidth, (void*)(int)mHeight, (int)mTotalFrames, (void*)(int)mAVIPCMWaveFormat.nSamplesPerSec, (void*)(int)mAVIPCMWaveFormat.nChannels, (void*)(int)mAVIPCMWaveFormat.wBitsPerSample, (int)mVideoDecodeThreadProcessor, (int)mNumVideoRenderables, fmt);
+            else
+                ((rw::movie::MovieDecoder*)mMovieDecoder)->PrepareDecoder((void*)(int)mWidth, (void*)(int)mHeight, (int)mTotalFrames, 0, 0, 0, (int)mVideoDecodeThreadProcessor, (int)mNumVideoRenderables, fmt);
+            mMovieRenderer->ConfigureAudio((void*)rw::movie::DecodeVideoFrame, (void*)mMovieDecoder);
+            if (mIsAVIFile && mAudioStream != 0)
+                mMovieRenderer->Prepare((void*)mWidth, (void*)mHeight, (void*)mAVIPCMWaveFormat.nSamplesPerSec,
+                                        (void*)mAVIPCMWaveFormat.nChannels);
+            else
+                mMovieRenderer->Prepare((void*)mWidth, (void*)mHeight, 0, 0);
+            mVideoRenderingDelay = mMovieRenderer->GetVideoDelay();
+            mState = 2;
         }
+        break;
+    default:
+        break;
     }
-
-    if (mAudioStream != 0)
-    {
-        ++mNumberAudioTracks;
-        ((::S_00fc91b0*)mMovieDecoder)->set((int)((void*)mAudioFilterCtx));
-        ((rw::movie::MovieDecoder*)mMovieDecoder)->SetStreamTaps((void*)(mAudioStream), (void*)(mAudioStreamRequestId));
-        ((S_00fc91b0*)mMovieRenderer)->set((int)mSubtitleCallbackCtx);
-        mMovieRenderer->Configure((void*)rw::movie::FUN_00fc9650, (void*)mAudioFilterCtx);
-    }
-
-    if (mSubtitleStream != 0)
-    {
-        int st = mSubtitleStream->Status();
-        while (st == 0)
-        {
-            EA::Thread::ThreadSleep(*(const unsigned int*)((void*)0x01491d7c));
-            st = mSubtitleStream->Poll();
-            if (st == 2)
-                break;
-            if ((char)flag == 0)
-                return false;
-            st = mSubtitleStream->Status();
-        }
-        st = mSubtitleStream->Status();
-        if (st < 1)
-        {
-            mSubtitleStream = 0;
-        }
-        else
-        {
-            ((::S_00fc91c0*)mMovieDecoder)->set((int)((void*)mSubtitleFilterCtx));
-            ((rw::movie::MovieDecoder*)mMovieDecoder)->SetOverlayStreamTap(mSubtitleStream);
-        }
-    }
-
-    int rate = ((IMovieSourceA*)mVideoFilterCtx)->v0c();
-    int fmt = ((IMovieSourceB*)mRenderCallbackCtx)->v08(rate);
-    if (mIsAVIFile)
-        ((rw::movie::MovieDecoder*)mMovieDecoder)->PrepareDecoder((void*)(int)mWidth, (void*)(int)mHeight, (int)mTotalFrames, (void*)(int)mAVIPCMWaveFormat.nSamplesPerSec, (void*)(int)mAVIPCMWaveFormat.nChannels, (void*)(int)mAVIPCMWaveFormat.wBitsPerSample, (int)mVideoDecodeThreadProcessor, (int)mNumVideoRenderables, fmt);
-    else
-        ((rw::movie::MovieDecoder*)mMovieDecoder)->PrepareDecoder((void*)(int)mWidth, (void*)(int)mHeight, (int)mTotalFrames, 0, 0, 0, (int)mVideoDecodeThreadProcessor, (int)mNumVideoRenderables, fmt);
-    mMovieRenderer->ConfigureAudio((void*)rw::movie::DecodeVideoFrame, (void*)mMovieDecoder);
-    if (mIsAVIFile && mAudioStream != 0)
-        mMovieRenderer->Prepare((void*)mWidth, (void*)mHeight, (void*)mAVIPCMWaveFormat.nSamplesPerSec,
-                                (void*)mAVIPCMWaveFormat.nChannels);
-    else
-        mMovieRenderer->Prepare((void*)mWidth, (void*)mHeight, 0, 0);
-    mVideoRenderingDelay = mMovieRenderer->GetVideoDelay();
-    mState = 2;
     return true;
 }
 

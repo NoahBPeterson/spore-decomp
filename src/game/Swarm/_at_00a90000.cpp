@@ -2355,73 +2355,79 @@ void cFastParticlesEffect::SwitchDescription(cDescription* pDesc)
 }
 } }
 
+float* cConfigManagerUnnamedBE0(float* out, void* range);   // 0x007cdbe0
+struct FloatRange { float mMin; float mMax; };
+// EARandom's uniform value in [lo, hi)
+static __forceinline double RandomUniform(double lo, double hi)
+{
+    double value = gRandomGlobal.RandomDouble() * (hi - lo) + lo;
+    if (value >= hi)
+        return hi;
+    if (value < lo)
+        return lo;
+    return value;
+}
+static __forceinline double RandomInRange(const FloatRange& range) { return RandomUniform(range.mMin, range.mMax); }
+// A vector that is copied component by component.
+struct cSpawnVector : Vector3 {
+    cSpawnVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    cSpawnVector(const cSpawnVector& o) { x = o.x; y = o.y; z = o.z; }
+};
+static __forceinline float LengthSquared(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline cSpawnVector Difference(const Vector3& a, const Vector3& b) { return cSpawnVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSpawnVector Scaled(cSpawnVector v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+static __forceinline void AddTo(Vector3& v, const Vector3& o)
+{
+    const float x = v.x + o.x, y = v.y + o.y, z = v.z + o.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
 // @ 0x00a94b90
 void cEffectSpawner::ResetParticle(cParticle* particle)
 {
     particle->mAge = 0.0f;
-
-    cSpawnerDesc* desc = mpDesc;
-    double lo = desc->mLifeMin;
-    double hi = desc->mLifeMax;
-    double r = gRandomGlobal.RandomDouble();
-    double v = r * (hi - lo) + lo;
-    if (v < hi) {
-        if (v < lo)
-            v = lo;
-    } else {
-        v = hi;
+    particle->mLife = RandomInRange(*(const FloatRange*)&mpDesc->mLifeMin) * mLifeScale;
+    {
+        Vector3 value;
+        particle->mPosition = *(const Vector3*)cConfigManagerUnnamedBE0(&value.x, &mSpawnRange);
     }
-    particle->mLife = v * mLifeScale;
-
-    particle->mPosition = RandomVector3(&mSpawnRange);
-    particle->mVelocity = RandomVector3(&desc->mVelocityRange);
-
-    double slo = desc->mSpeedMin;
-    double shi = desc->mSpeedMax;
-    r = gRandomGlobal.RandomDouble();
-    double speed = r * (shi - slo) + slo;
-    if (speed < shi) {
-        if (speed < slo)
-            speed = slo;
-    } else {
-        speed = shi;
+    {
+        Vector3 value;
+        particle->mVelocity = *(const Vector3*)cConfigManagerUnnamedBE0(&value.x, &mpDesc->mVelocityRange);
     }
 
-    Vector3 dir = particle->mVelocity;
-    float len2 = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
-    if (len2 > 0.0f) {
-        double k = speed * mSpeedScale / sqrt((double)len2);
-        particle->mVelocity.x = (float)(dir.x * k);
-        particle->mVelocity.y = (float)(dir.y * k);
-        particle->mVelocity.z = (float)(dir.z * k);
+    const double speed = RandomInRange(*(const FloatRange*)&mpDesc->mSpeedMin);
+    const float velocity2 = LengthSquared(particle->mVelocity);
+    if (velocity2 > 0.0f) {
+        float* velocity = &particle->mVelocity.x;
+        const float scale = speed * mSpeedScale / sqrtf(velocity2);
+        for (int i = 0; i < 3; i++)
+            velocity[i] *= scale;
     }
 
-    cSpawnerDesc* attract = mpDesc;
-    if (attract->mAttractRadius != 0.0f) {
-        Vector3 delta;
-        delta.x = particle->mPosition.x - attract->mAttractCenter.x;
-        delta.y = particle->mPosition.y - attract->mAttractCenter.y;
-        delta.z = particle->mPosition.z - attract->mAttractCenter.z;
-        float dist2 = delta.z * delta.z + delta.y * delta.y + delta.x * delta.x;
-        if (dist2 > 0.0f) {
-            float k = (float)(attract->mAttractRadius / sqrt((double)dist2));
-            Vector3 kick;
-            kick.x = delta.x * k;
-            kick.y = delta.y * k;
-            kick.z = delta.z * k;
-            particle->mVelocity.x = particle->mVelocity.x + kick.x;
-            particle->mVelocity.y = particle->mVelocity.y + kick.y;
-            particle->mVelocity.z = particle->mVelocity.z + kick.z;
+    const float radius = mpDesc->mAttractRadius;
+    if (radius != 0.0f) {
+        const cSpawnVector delta = Difference(particle->mPosition, mpDesc->mAttractCenter);
+        const float distance2 = LengthSquared(delta);
+        if (distance2 > 0.0f) {
+            const cSpawnVector kick = Scaled(delta, mpDesc->mAttractRadius / sqrtf(distance2));
+            AddTo(particle->mVelocity, kick);
         }
     }
 
     if (mTransform.mFlags & 2)
         particle->mPosition = Rotate(particle->mPosition, mTransform.mRotation);
-
-    const float scale = mTransform.mScale;
-    particle->mPosition.x = particle->mPosition.x * scale + mTransform.mTranslation.x;
-    particle->mPosition.y = particle->mPosition.y * scale + mTransform.mTranslation.y;
-    particle->mPosition.z = particle->mPosition.z * scale + mTransform.mTranslation.z;
+    const float& scale = mTransform.mScale;
+    float* position = &particle->mPosition.x;
+    const float x = position[0] * scale;
+    const float y = position[1] * scale;
+    const float z = particle->mPosition.z * scale;
+    position[0] = x;
+    particle->mPosition.y = y;
+    particle->mPosition.z = z;
+    AddTo(particle->mPosition, mTransform.mTranslation);
 
     if (mTransform.mFlags & 2)
         particle->mVelocity = Rotate(particle->mVelocity, mTransform.mRotation);

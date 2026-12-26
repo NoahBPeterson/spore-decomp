@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00671840  832  SP::cSPUIMissingExpansionPackPage::ShowMissingExpansionPacks: skeleton only (long EASTL string build + model-validity query not reconstructed); match/slices/s00671840/s00671840.cpp mentions this address and may hold an earlier draft.  Closer version, lifted by a tool (97% of its instructions): match/slices/s00671840_lift/s00671840_lift.cpp

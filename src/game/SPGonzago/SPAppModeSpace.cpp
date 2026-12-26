@@ -2518,14 +2518,36 @@ public:
 };
 struct PlanetTemplateRef { uint32_t mKey; uint32_t mField04; uint32_t mField08; };
 struct PlanetTemplateVec { PlanetTemplateRef* mpBegin; PlanetTemplateRef* mpEnd; };
+struct PlanetTemplateVecList
+{
+    PlanetTemplateVec** mpBegin;
+    PlanetTemplateVec** mpEnd;
+
+    static inline PlanetTemplateVec** uninit_copy(PlanetTemplateVec** first, PlanetTemplateVec** last, PlanetTemplateVec** result)
+    {
+        return (PlanetTemplateVec**)memcpy(result, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+    }
+
+    PlanetTemplateVecList(const PlanetTemplateVecList& x)
+    {
+        size_t n = (size_t)(x.mpEnd - x.mpBegin);
+        mpBegin = n ? (PlanetTemplateVec**)operator new[](n * sizeof(PlanetTemplateVec*), "Simulator", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+        mpEnd = uninit_copy(x.mpBegin, x.mpEnd, mpBegin);
+    }
+    ~PlanetTemplateVecList()
+    {
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
 struct cPlanetRecord
 {
     char pad00[0xd0];
     PlanetTemplateRef* mTemplatesBegin;                                    // +0xd0
     PlanetTemplateRef* mTemplatesEnd;                                      // +0xd4
     char padD8[0x15c - 0xd8];
-    PlanetTemplateVec** mExtraBegin;                                       // +0x15c
-    PlanetTemplateVec** mExtraEnd;                                         // +0x160
+    PlanetTemplateVecList mExtra;                                          // +0x15c
     cBioElemSort* SortBanners();                                           // 0x00b8de30
 };
 // ---- items of slice s00fddba0 end
@@ -6080,40 +6102,36 @@ void NotifyActivePlanetRecord(void* record_)
         ((cObjectTemplateDB*)ObjectTemplateDB_0067cb40())->Unregister(&record->mTemplatesBegin[i]);
 
     cBioElemSort* sort = record->SortBanners();
-
     if (*(int*)((MC_s00bb_9b80*)sort)->f_00bb9b80() != 0)
-        ((cObjectTemplateDB*)ObjectTemplateDB_0067cb40())->Unregister(((MC_s00bb_9b80*)sort)->f_00bb9b80());
+    {
+        cObjectTemplateDB* __restrict db = (cObjectTemplateDB*)ObjectTemplateDB_0067cb40();
+        db->Unregister(((MC_s00bb_9b80*)sort)->f_00bb9b80());
+    }
 
     sort = record->SortBanners();
     if (sort->Func_bb9ae0() == 5)
     {
         cEmpire* empire = ((cStarManager*)SP::StarManager())->GetEmpireByID(sort->GetAvatar());
         if (empire != 0)
-            ((cObjectTemplateDB*)ObjectTemplateDB_0067cb40())->Unregister(empire->GetUFOKey());
-    }
-
-    int n = (int)(record->mExtraEnd - record->mExtraBegin);
-    PlanetTemplateVec** buf = 0;
-    if (n != 0)
-        buf = (PlanetTemplateVec**)operator new[](n * 4, "Simulator", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
-    PlanetTemplateVec** end = (PlanetTemplateVec**)memcpy(buf, record->mExtraBegin,
-        (char*)record->mExtraEnd - (char*)record->mExtraBegin) + n;
-
-    int copied = (int)(end - buf);
-    for (int i = 0; i < copied; i++)
-    {
-        PlanetTemplateVec* v = buf[i];
-        int m = (int)(v->mpEnd - v->mpBegin);
-        for (int j = 0; j < m; j++)
         {
-            PlanetTemplateRef* e = &v->mpBegin[j];
-            if (e->mKey != 0 && e->mKey != 0xffffffff)
-                ((cObjectTemplateDB*)ObjectTemplateDB_0067cb40())->Unregister(e);
+            cObjectTemplateDB* __restrict db = (cObjectTemplateDB*)ObjectTemplateDB_0067cb40();
+            db->Unregister(empire->GetUFOKey());
         }
     }
 
-    if (buf != 0 && ((int*)buf)[-1] != 0)
-        operator delete[](buf);
+    PlanetTemplateVecList civs(record->mExtra);
+    for (int i = 0; i < civs.size(); i++)
+    {
+        PlanetTemplateVec* v = civs.mpBegin[i];
+        int m = (int)(v->mpEnd - v->mpBegin);
+        for (int j = 0; j < m; j++)
+        {
+            uint32_t k = v->mpBegin[j].mKey;
+            PlanetTemplateRef* e = &v->mpBegin[j];
+            if (k != 0 && k != 0xffffffff)
+                ((cObjectTemplateDB*)ObjectTemplateDB_0067cb40())->Unregister(e);
+        }
+    }
 }
 
 // @ 0x00fde3e0

@@ -204,9 +204,9 @@ struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
 };
 struct CStub_s00c9_ef20 {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00c9f2d0(int);  // 0x00c9f2d0
-    void FUN_00c9f5c0();  // 0x00c9f5c0
-    void* FUN_00c9f3d0();  // 0x00c9f3d0
-    void FUN_00c9fa30(void*);  // 0x00c9fa30
+    void UpdatePosseState();  // 0x00c9f5c0
+    void* GetNearestCity();  // 0x00c9f3d0
+    void ModifyOrderTarget(void*);  // 0x00c9fa30
     void* FUN_00c9f1c0();  // 0x00c9f1c0
     void FUN_00ca8180();   // 0x00ca8180 (EndAngryCrowdAttack)
 };
@@ -7974,7 +7974,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                             self->SetAttackTarget(best);
                             return true;
                         }
-                        if (((CStub_s00c9_ef20*)self)->FUN_00c9f3d0() == city) {
+                        if (((CStub_s00c9_ef20*)self)->GetNearestCity() == city) {
                             cGameData_s00dc_d720* g = (cGameData_s00dc_d720*)GetBestOpportunityTarget((::cVehicle*)self, ((SP::cCity*)city)->GetCivilization(), 1, 1, 1);
                             if (g) {
                                 int cnt = 0;
@@ -8002,7 +8002,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                             }
                         }
                     }
-                    if (((CStub_s00c9_ef20*)self)->FUN_00c9f3d0() == city && !city->FUN_00bd7e20()) {
+                    if (((CStub_s00c9_ef20*)self)->GetNearestCity() == city && !city->FUN_00bd7e20()) {
                         EntityVector_s00dc_d720* members = ((EntityVector_s00dc_d720*)((City_s00c8_e810*)city)->GetMembers());
                         for (unsigned i = 0; i < (unsigned)(members->mpEnd - members->mpBegin); ++i) {
                             cEntity* m = members->mpBegin[i];
@@ -8022,7 +8022,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                         if (self->mLoco.FUN_00c42210(90.0f) && tgt->mf1d8 == 2 && tgt->GetController() != self->GetOwnerID()) {
                             cCulturalTarget_s00dc_d720* nt = city->FUN_00bd8d70(self);
                             if (nt) {
-                                ((CStub_s00c9_ef20*)self)->FUN_00c9fa30(nt);
+                                ((CStub_s00c9_ef20*)self)->ModifyOrderTarget(nt);
                                 cCulturalConvertCityOrder_s00dc_d720* ord = FUN_00dc4c80(FUN_00c9efc0()->GetGroupOrder(self->FUN_00ca71d0()));
                                 if (ord && !ord->IsDone()) {
                                     st->mPoliticalID = nt->GetOwnerID();
@@ -8111,7 +8111,7 @@ struct cVehicleBase_s00dce330 {
 struct cVehicle_s00dce330 : cVehicleBase_s00dce330, cGameData_s00dce330 {    // game data base at +0x508
     uint32_t pad50c[(0xb20 - 0x508 - sizeof(cGameData_s00dce330)) / 4];
     int mState;                                                    // +0xb20
-    __forceinline cCity_s00dce330* FUN_00c9f3d0_s00dce330() { return (cCity_s00dce330*)((::CStub_s00c9_ef20*)this)->FUN_00c9f3d0(); }                     // 0x00c9f3d0
+    __forceinline cCity_s00dce330* GetNearestCity_s00dce330() { return (cCity_s00dce330*)((::CStub_s00c9_ef20*)this)->GetNearestCity(); }                     // 0x00c9f3d0
     __forceinline bool FUN_00ca8340_s00dce330(cVehicle_s00dce330* v) { return ((::Simulator::cVehicle_s00ca_75e0*)this)->FUN_00ca8340((::cCity_s00ca_75e0*)v); }            // 0x00ca8340
     void FUN_00c9fb40_s00dce330(Vector3_s00dce330 p, float a, float b); // 0x00c9fb40
     __forceinline void FUN_00cacbe0_s00dce330() { UpdateMovement(this); }                                  // 0x00cabe70
@@ -8141,7 +8141,7 @@ bool FUN_00dce330(cVehicle_s00dce330* self)
         cVehicleVector_s00dce330* vec = empire->FUN_00bef6c0_s00dce330();
         if ((uint32_t)(vec->mpEnd - vec->mpBegin) > 1 || ((cRandomGlobal_s00dce330*)(void*)&::SP::sMathRandom)->RandomDouble_s00dce330() < 0.5f) {
             cVehicle_s00dce330* pick = vec->mpBegin[Random_s00dce330()->RandomUint32Uniform((uint32_t)(vec->mpEnd - vec->mpBegin))];
-            if ((cVehicle_s00dce330*)self->FUN_00c9f3d0_s00dce330() != pick && self->FUN_00ca8340_s00dce330(pick) && !pick->IsDestroyed_s00dce330()) {
+            if ((cVehicle_s00dce330*)self->GetNearestCity_s00dce330() != pick && self->FUN_00ca8340_s00dce330(pick) && !pick->IsDestroyed_s00dce330()) {
                 FUN_00dc5050_s00dce330(self, pick);
                 return true;
             }
@@ -8708,7 +8708,7 @@ extern "C" void __cdecl FUN_00bc8ff0_s00dcedb0(float, double, unsigned int, unsi
 struct C_00bc9980_s00dcedb0 { __forceinline int FUN_00bc9980_s00dcedb0(float dt) { return (int)((::Stimuli*)this)->UpdateStimuli(dt); } };
 struct C_00c9e700_s00dcedb0 { __forceinline void FUN_00c9e700_s00dcedb0() { ((::cVehicle*)this)->UpdateDamageState(); } };
 struct C_00c9f2d0_s00dcedb0 { __forceinline void FUN_00c9f2d0_s00dcedb0(unsigned int a) { ((::CStub_s00c9_ef20*)this)->FUN_00c9f2d0((int)a); } };
-struct C_00c9f5c0_s00dcedb0 { __forceinline void FUN_00c9f5c0_s00dcedb0() { ((::CStub_s00c9_ef20*)this)->FUN_00c9f5c0(); } };
+struct C_00c9f5c0_s00dcedb0 { __forceinline void UpdatePosseState_s00dcedb0() { ((::CStub_s00c9_ef20*)this)->UpdatePosseState(); } };
 struct C_00ca31f0_s00dcedb0 { __forceinline void FUN_00ca31f0_s00dcedb0() { ((::cGameData_s00ca_3030*)this)->FUN_00ca31f0(); } };
 struct C_00ca96b0_s00dcedb0 { void FUN_00ca96b0_s00dcedb0(); };
 struct CVehicle_s00cac360; void __fastcall FUN_00cac710(CVehicle_s00cac360*);
@@ -8827,7 +8827,7 @@ extern "C" int __fastcall FUN_00dcedb0(char* self, int edx_unused, int a4, int a
                 }
             }
             t1093 = (int)(t1045);
-            ((C_00c9f5c0_s00dcedb0*)(t1093))->FUN_00c9f5c0_s00dcedb0();
+            ((C_00c9f5c0_s00dcedb0*)(t1093))->UpdatePosseState_s00dcedb0();
             t1097 = (int)(t1045);
             ((C_00ca31f0_s00dcedb0*)(t1097))->FUN_00ca31f0_s00dcedb0();
             t1101 = (int)(v_l32);
@@ -9260,7 +9260,7 @@ cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVe
     }
 
     if (!pCurrent->mpObject) {
-        if (((CStub_s00c9_ef20*)pVehicle)->FUN_00c9f3d0() == mpCity) {
+        if (((CStub_s00c9_ef20*)pVehicle)->GetNearestCity() == mpCity) {
             cCombatant_s00dc_f2e0* pOpportunity =
                 mpCity->GetBestOpportunityTarget(pVehicle, ((cCivilization_s00dc_f2e0*)((SP::cCity*)mpCity)->GetCivilization()), 1, 1, 1);
             if (pOpportunity) {
@@ -10187,7 +10187,7 @@ struct cVehicle : cVehicleBase, cGameData {
     __forceinline Info* FUN_00ca71d0() { return (Info*)::FUN_00ca71d0((::Object71d0*)this); }                                          // 0x00ca71d0
     cSpatialObject* GetTarget();                                   // 0x00c9fee0
     __forceinline void FUN_00dc4d00(cSpatialObject* s) { SetChaseTarget(this, s); }                          // 0x00dc4d00
-    __forceinline void FUN_00c9fa30(cCulturalTarget* t) { ((::CStub_s00c9_ef20*)this)->FUN_00c9fa30(t); }                         // 0x00c9fa30
+    __forceinline void ModifyOrderTarget(cCulturalTarget* t) { ((::CStub_s00c9_ef20*)this)->ModifyOrderTarget(t); }                         // 0x00c9fa30
 };
 struct State {
     uint32_t mPoliticalID;
@@ -10229,7 +10229,7 @@ bool ConvertCityOrder_Activate(cVehicle_sd930* self, int, int, int, int, State_s
                 self->FUN_00caa900();
                 return false;
             }
-            self->FUN_00c9fa30(ct);
+            self->ModifyOrderTarget(ct);
         } else if (ct == 0 || ct->IsDestroyed()) {
             self->FUN_00ca7250("(6) Invalid city or culture target");
             self->FUN_00caa900();

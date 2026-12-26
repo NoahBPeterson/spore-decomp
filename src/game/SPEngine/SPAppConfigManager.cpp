@@ -3824,31 +3824,7 @@ Pair8* MapV::findOrInsert2(char* out, Pair8* kv)
 // views above are reused.
 // -----------------------------------------------------------------------------
 
-struct AutoRef_s007cfcd0 {
-    void* p;
-    AutoRef_s007cfcd0() {}
-    AutoRef_s007cfcd0(const AutoRef_s007cfcd0& o) {
-        p = o.p;
-        if (p)
-            _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1);
-    }
-};
-struct MapElem_s007cfcd0 { unsigned ka, kb; AutoRef_s007cfcd0 ref; unsigned d; };
-struct ResKey_s007cfcd0 { unsigned a, b, c; };
-struct Id2_s007cfcd0 { int a, b; };
 struct Elem16_s007cfcd0 { unsigned a, b, kind, d; };
-struct Vec3_s007cfcd0 { void* begin; void* end; void* cap; };
-
-struct MgrObj_s007cfcd0;
-struct PMObj_s007cfcd0;
-struct FxObj_s007cfcd0;
-typedef bool  (MgrObj_s007cfcd0::*MgrFind_s007cfcd0)(void*, void**, void**, int, int, int, int);
-typedef bool  (MgrObj_s007cfcd0::*MgrQuery_s007cfcd0)(unsigned __int64, void**);
-typedef void* (PMObj_s007cfcd0::*PMGet_s007cfcd0)(ResKey_s007cfcd0, int);
-typedef void* (FxObj_s007cfcd0::*FxGet_s007cfcd0)(int, int, void*, int);
-static void* VTSlot_s007cfcd0(void* o, unsigned off) { return *(void**)((char*)o + off); }
-
-
 
 // The effects manager: slot 0x6c copies the effects of a unit into a buffer and returns how many there are.
 struct EffectsMgr_s007cfcd0 {
@@ -3898,7 +3874,6 @@ struct Elem16View_s007cfcd0 {
 struct RefPtr_s00ac_8d00 {  // defined in SPGonzago/_at_00ac0000.cpp
     RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00* src);  // 0x00ac9480
 };
-extern "C" void __fastcall FUN_007cabc0(void* self, int, void* out, void* pair); // 0x007cabc0
 
 struct InnerD {
     int    mCount;           // +0x00
@@ -3910,93 +3885,102 @@ struct InnerD {
     void allegianceUpdate(int a, int b);
 };
 
+struct TextureInstance_s007cfcd0 {
+    int pad00[2];
+    volatile long mRefCount;                 // +0x08
+    void AddRef() { _InterlockedExchangeAdd(&mRefCount, 1); }
+    void Release()
+    {
+        _InterlockedDecrement(&mRefCount);
+        if (_InterlockedExchangeAdd(&mRefCount, 0) < 1)
+            _InterlockedIncrement(&mRefCount);   // last reference: the texture is pooled, not freed
+        else
+            _InterlockedExchangeAdd(&mRefCount, 0);
+    }
+};
+struct cAtomicRefObject;
+struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject* p); };   // 0x00576650
+typedef RefPtr<TextureInstance_s007cfcd0> TextureRef_s007cfcd0;
+typedef EastlPair<uint64_t, TextureRef_s007cfcd0> TexturePair_s007cfcd0;
+typedef EastlPair<uint64_t, RefPtr<PropList> > PropertyPair_s007cfcd0;
+struct AssetKey_s007cfcd0 {
+    unsigned mInstance, mType, mGroup;
+    AssetKey_s007cfcd0() : mInstance(0), mType(0), mGroup(0) {}
+    AssetKey_s007cfcd0(unsigned group, unsigned instance) { mInstance = instance; mGroup = group; mType = 0; }   // any type
+    AssetKey_s007cfcd0(unsigned type, unsigned group, unsigned instance) { mInstance = instance; mType = type; mGroup = group; }
+};
+struct Asset_s007cfcd0 {
+    uint64_t mID;
+    int      mKind;
+    int      mPad;
+    Asset_s007cfcd0(uint64_t id, int kind) : mID(id), mKind(kind) {}
+};
+struct TextureMgr_s007cfcd0 {
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03();
+    virtual void Slot04(); virtual void Slot05(); virtual void Slot06();
+    virtual cAtomicRefObject* GetTexture(AssetKey_s007cfcd0 key, int flags);   // slot 0x1c
+};
+static inline uint32_t LowID_s007cfcd0(uint64_t id) { return (uint32_t)id; }
+static inline uint32_t HighID_s007cfcd0(uint64_t id) { return (uint32_t)(id >> 32); }
+struct ResourceMgr_s007cfcd0 {
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03();
+    virtual bool GetResource(const AssetKey_s007cfcd0* key, PropList** out, PropList** pending,
+                             int a, int b, int c, int d, int e);               // slot 0x10
+};
+
 // @ 0x007cfcd0
 void InnerD::compile(int count, Elem16_s007cfcd0* items)
 {
-    MapX* mx4c = (MapX*)((char*)this + 0x4c);
-    MapV* mv34 = (MapV*)((char*)this + 0x34);
     for (int i = 0; i < count; i++) {
-        Elem16_s007cfcd0& it = items[i];
-        unsigned kind = it.kind;
-        if (kind > 0x12) {
-            if (kind == 0x102) {
-                char res[8];
-                mx4c->findOrInsert(res, (Pair8*)&it);
-                if (res[4]) {
-                    void* t = 0;
-                    void* mgr = SP::ResourceManager();
-                    void* qf = VTSlot_s007cfcd0(mgr, 0x2c);
-                    bool ok = (((MgrObj_s007cfcd0*)mgr)->*(*(MgrQuery_s007cfcd0*)&qf))(
-                            *(unsigned __int64*)&it, &t);
-                    if (ok) {
-                        for (int j = 0; j < 4; j++) {
-                            Id2_s007cfcd0 k;
-                            if (SP::GetPropertyAsKey((SP::cPropertyList const *)(t), (unsigned int)(j + 0xf9efbb), (EA::ResourceMan::Key *)(&k))) {
-                                Elem16_s007cfcd0 sub;
-                                sub.a = k.a; sub.b = k.b;
-                                sub.kind = 0; sub.d = 0;
-                                compile(1, &sub);
-                            }
+        Elem16_s007cfcd0& item = items[i];
+        const uint64_t& id = *(const uint64_t*)&item;
+        switch ((int)item.kind) {
+        case 0: {
+            MapResult_s007cfcd0 result;
+            ((MapV*)&mExtra)->findOrInsert2((char*)&result, (Pair8*)&TexturePair_s007cfcd0(id, TextureRef_s007cfcd0()));
+            if (result.mbInserted)
+                *(cAtomicRefPtr*)(result.mpElement + 1) = ((TextureMgr_s007cfcd0*)SP::TextureManager())->GetTexture(
+                    AssetKey_s007cfcd0(item.b, item.a), 0);
+            break;
+        }
+        case 2: {
+            EastlPair<PropMap::iterator, bool> result = ((PropMap*)&mList)->insert(PropertyPair_s007cfcd0(id, RefPtr<PropList>()));
+            if (result.second) {
+                AssetKey_s007cfcd0 key(0xe6bce5, item.b, item.a);
+                RefPtr<PropList> list;
+                RefPtr<PropList> pending;
+                if (!((ResourceMgr_s007cfcd0*)SP::ResourceManager())->GetResource(&key, list.AsPointer(), pending.AsPointer(), 0, 0, 0, 0, 0)) {
+                    key.mType = 0x2f4e681b;
+                    ((ResourceMgr_s007cfcd0*)SP::ResourceManager())->GetResource(&key, list.AsPointer(), pending.AsPointer(), 0, 0, 0, 0, 0);
+                }
+                if (list.mpObject)
+                    ((RefPtr_s00ac_8d00*)&result.first->second)->assign((RefPtr_s00ac_8d00*)&list);
+                else if (pending.mpObject)
+                    ((PropListVec_s004b4930*)((char*)this + 0x64))->push_back(*(PropListRef_s004b4930*)&pending);
+            }
+            break;
+        }
+        case 0x12:
+            allegianceUpdate(item.a, item.b);
+            break;
+        case 0x102: {
+            MapResult_s007cfcd0 result;
+            ((MapX*)((char*)this + 0x4c))->findOrInsert((char*)&result, (Pair8*)&item);
+            if (result.mbInserted) {
+                Asset_s007cfcd0 asset(0, 2);
+                RefPtr<PropList> list;
+                if (((IPropertyManager*)SP::PropertyManager())->GetPropertyList(LowID_s007cfcd0(id), HighID_s007cfcd0(id), list.AsPointer())) {
+                    AssetKey_s007cfcd0 key;
+                    for (int j = 0; j < 4; j++) {
+                        if (SP::GetPropertyAsKey((const SP::cPropertyList*)list.mpObject, 0xf9efbb + j, (EA::ResourceMan::Key*)&key)) {
+                            asset.mID = ((uint64_t)key.mGroup << 32) | key.mInstance;
+                            compile(1, (Elem16_s007cfcd0*)&asset);
                         }
                     }
-                    if (t)
-                        ((void(__thiscall*)(void*))VTSlot_s007cfcd0(t, 4))(t);
                 }
             }
-        } else if (kind == 0x12) {
-            allegianceUpdate((int)it.a, (int)it.b);
-        } else if (kind == 0) {
-            char out[0x10];
-            MapElem_s007cfcd0 tmp;
-            tmp.ka = it.a; tmp.kb = it.b; tmp.ref.p = 0; tmp.d = 0;
-            mv34->findOrInsert2(out, (Pair8*)&tmp);
-            if (tmp.ref.p) {
-                long* cnt = (long*)((char*)tmp.ref.p + 8);
-                long v = _InterlockedExchangeAdd(cnt, -1) - 1;
-                if (v < 1)
-                    _InterlockedExchangeAdd(cnt, 1);
-            }
-            if (out[4]) {
-                void* pm = SP::TextureManager();
-                void* pf = VTSlot_s007cfcd0(pm, 0x1c);
-                ResKey_s007cfcd0 rk;
-                rk.a = it.a; rk.b = 0; rk.c = it.b;
-                void* rv = (((PMObj_s007cfcd0*)pm)->*(*(PMGet_s007cfcd0*)&pf))(rk, 0);
-                AutoRef_s007cfcd0* dst = (AutoRef_s007cfcd0*)(out + 8);
-                new (dst) AutoRef_s007cfcd0(*(const AutoRef_s007cfcd0*)&rv);
-            }
-        } else if (kind == 2) {
-            char out[0x10];
-            MapElem_s007cfcd0 tmp;
-            tmp.ka = it.a; tmp.kb = it.b; tmp.ref.p = 0; tmp.d = 0;
-            FUN_007cabc0((char*)this + 0x1c, 0, out, &tmp);
-            if (tmp.ref.p)
-                ((void(__thiscall*)(void*))VTSlot_s007cfcd0(tmp.ref.p, 4))(tmp.ref.p);
-            if (out[4]) {
-                ResKey_s007cfcd0 kk;
-                kk.a = it.a;
-                kk.b = 0xe6bce5;
-                kk.c = it.b;
-                void* p2 = 0, *p3 = 0;
-                void* mgr = SP::ResourceManager();
-                void* qf = VTSlot_s007cfcd0(mgr, 0x10);
-                bool ok = (((MgrObj_s007cfcd0*)mgr)->*(*(MgrFind_s007cfcd0*)&qf))(
-                        &kk, &p3, &p2, 0, 0, 0, 0);
-                if (!ok) {
-                    kk.b = 0x2f4e681b;
-                    mgr = SP::ResourceManager();
-                    qf = VTSlot_s007cfcd0(mgr, 0x10);
-                    (((MgrObj_s007cfcd0*)mgr)->*(*(MgrFind_s007cfcd0*)&qf))(&kk, &p3, &p2, 0, 0, 0, 0);
-                }
-                if (!p3) {
-                    if (p2)
-                        ((PropListVec_s004b4930*)((char*)this + 0x64))->push_back(*(PropListRef_s004b4930*)&p2);
-                } else {
-                    ((RefPtr_s00ac_8d00*)(*(char**)out + 8))->assign((RefPtr_s00ac_8d00*)&p3);
-                }
-                if (p2)
-                    ((void(__thiscall*)(void*))VTSlot_s007cfcd0(p2, 4))(p2);
-            }
+            break;
+        }
         }
     }
 }
@@ -4063,3 +4047,6 @@ template SP::cOption* eastl::copy_backward_impl::do_copy<SP::cOption>(SP::cOptio
 
 // @ 0x0121577b __ehhandler$??$do_move_commit@PAUcOptionRetail@@PAU1@@?$EastlUninitMoveImpl@$0A@Urandom_access_iterator_tag@std@@@@SAPAUcOptionRetail@@PAU1@00@Z
 // (the unwind funclet the compiler emits for the function at 0x007cb480)
+
+// @ 0x01215a80 __unwindfunclet$?compile@InnerD@@QAEXHPAUElem16_s007cfcd0@@@Z$2
+// (the unwind funclet the compiler emits for the function at 0x007cfcd0)

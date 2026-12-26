@@ -190,7 +190,7 @@ struct Behavior {                               // large behaviour/editor subjec
 
     void baseRemoveAgent(RemoveArgs args);      // 0x00abedb0
 
-    int  FUN_01033f50();
+    int  Action();
     void SetDeathType(int deathType);
     void FUN_01034950(int mode, int unused);
     void FUN_01034b90(void* star);
@@ -293,7 +293,7 @@ struct cDyingCreature_01033f50 {
 
 // @ 0x01033f50
 // Kills the creature by the kind of death set for it, once its animation has played. True when there is nothing more to do.
-int Behavior::FUN_01033f50()
+int Behavior::Action()
 {
     cSlowDeath_01033f50* const self = (cSlowDeath_01033f50*)this;
     Queryable* const agent = self->pv22();

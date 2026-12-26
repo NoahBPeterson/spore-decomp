@@ -27,3 +27,5 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?GetSuperweaponKind@@YAHI@Z  00e053c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SyncStanceWithSelection@cSPUIGlobalUICiv@@QAEXH@Z  00e05930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SetMinimapStateFromButton@cSPUIGlobalUICiv_s00e0_43c0@@QAEX_N@Z  00e04560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ShuffleEvents@cSPUILayoutManager_s00ba_a930@@QAEXXZ  00baac30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bac620@Manager_s00ba_be70@@QAEXH@Z  00bac620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

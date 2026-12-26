@@ -753,17 +753,17 @@ float HermiteTrack::Evaluate(float t)
     if (!(t > mpTimes[i])) break;
     seg = i;
   }
-  float h = mpTimes[seg + 1] - mpTimes[seg];
+  int next = seg + 1;
+  float h = mpTimes[next] - mpTimes[seg];
   float s = (t - mpTimes[seg]) / h;
-  // tangents scaled into a small array: forces float-rounded SSE products, as in the original
-  float m[2];
-  m[0] = mpTangents[seg] * h;
-  m[1] = mpTangents[seg + 1] * h;
   float s2 = s * s;
-  float sum = ((s * 2.0f - 3.0f) * s2 + 1.0f) * mpValues[seg] + ((3.0f - s * 2.0f) * s2) * mpValues[seg + 1];
-  sum = sum + (((s - 2.0f) * s + 1.0f) * s) * m[0];
-  sum = sum + ((s - 1.0f) * s2) * m[1];
-  return sum;
+  const float& m0 = mpTangents[seg] * h;
+  const float& m1 = mpTangents[next] * h;
+  float h00 = (2.0f * s - 3.0f) * s2 + 1.0f;
+  float h01 = (3.0f - 2.0f * s) * s2;
+  float h10 = ((s - 2.0f) * s + 1.0f) * s;
+  float h11 = (s - 1.0f) * s2;
+  return h00 * mpValues[seg] + h01 * mpValues[next] + h10 * m0 + h11 * m1;
 }
 
 // @ 0x0069a750

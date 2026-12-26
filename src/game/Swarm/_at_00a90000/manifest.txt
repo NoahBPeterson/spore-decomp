@@ -43,3 +43,4 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a943a0@cFastParticlesEffect@Swarm@EA@@QAEXXZ  00a943a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a9ba20@@YAHPAVGatherer_s00a9_ba20@@PAVKeySource_s00a9_ba20@@PAUKey_s00a9_ba20@@H@Z  00a9ba20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a9a930@@YAXPAVIStream@IO@EA@@HPAUcParticlesDescription_s00a9a930@@@Z  00a9a930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?ResetParticle@cEffectSpawner@@QAEXPAUcParticle@@@Z  00a94b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

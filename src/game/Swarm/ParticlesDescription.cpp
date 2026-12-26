@@ -11,6 +11,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 #include <intrin.h>
 #include <new>
 #include <string.h>
@@ -231,7 +232,15 @@ struct SimpleVectorF {
     SimpleVectorF() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     __declspec(nothrow) ~SimpleVectorF();
     void push_back(float value);
+    __forceinline void PushBack(const float& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) float(value);
+        else
+            GrowNoThrow(mpEnd, value);
+    }
     void DoInsertValue(float* pEnd, const float& value);
+    void GrowNoThrow(float* pEnd, const float& value) throw();           // 0x00455660
     void Assign(const SimpleVectorF& rhs);                          // 0x0050d4e0
     void resize(int count);                                         // 0x004afc80
     void clear()
@@ -273,7 +282,15 @@ struct SimpleVectorV3 {
     SimpleVectorV3() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     __declspec(nothrow) ~SimpleVectorV3();
     void push_back(const Vec3& value);
+    __forceinline void PushBack(const cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cSPVector3(value);
+        else
+            GrowNoThrow(mpEnd, value);
+    }
     void Insert(Vec3* pEnd, const Vec3& value);
+    __declspec(noalias) void GrowNoThrow(Vec3* pEnd, const Vec3& value) throw();   // 0x007ed1b0
     void* erase(void* first, void* last);                           // 0x009e0480
 };
 
@@ -373,11 +390,25 @@ struct GmeRefCount {
     int mRefCount;
 };
 
+static inline Vec3 Vec3Of(float x, float y, float z) { Vec3 v; v.x = x; v.y = y; v.z = z; return v; }
+struct cEffectRange : Vec2 {
+    cEffectRange(float first, float second) { x = first; y = second; }
+};
+static inline Vec2 MakePair(float x, float y) { Vec2 v; v.x = x; v.y = y; return v; }
+
+// a vector that is copied one float at a time
+struct cPoint3 : Vec3 {
+    cPoint3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
+};
+
 struct cParticleBBox {
     Vec3 mMin;
     Vec3 mMax;
     inline void Inflate3(float dx, float dy, float dz, float s);
     inline void Inflate2(const Vec2& e, float s, float& dy_ref);
+    cParticleBBox() {}
+    cParticleBBox(float ax, float ay, float az, float bx, float by, float bz)
+    { mMin.x = ax; mMin.y = ay; mMin.z = az; mMax.x = bx; mMax.y = by; mMax.z = bz; }
     inline void Translate(const Vec3& __restrict v, float s);
     void ExpandToMin();                                             // helper slot
     void SetToPoint(const Vec3& v) { mMin = v; mMax = v; }
@@ -387,26 +418,13 @@ struct cParticleBBox {
 struct cParticlesDescription : GmeRefCount {
     uint32_t         mFlags;                // +0x008
     uint32_t         mFlags2;               // +0x00c
-    float            mLifeMin;              // +0x010
-    float            mLifeMax;              // +0x014
+    cEffectRange     mLife;                 // +0x010
     float            mPreroll;              // +0x018
-    Vec2             mEmitDelay;            // +0x01c
-    Vec2             mTrigger;              // +0x024
-    union {
-        float            mDir[6];               // +0x02c
-        cParticleBBox    mDirBox;               // +0x02c
-    };
-    union {
-        struct {
-            float            mSpeedMin;             // +0x044
-            float            mSpeedMax;             // +0x048
-        };
-        Vec2             mSpeed;                // +0x044
-    };
-    union {
-        float            mShape[6];             // +0x04c
-        cParticleBBox    mShapeBox;             // +0x04c
-    };
+    cEffectRange     mEmitDelay;            // +0x01c
+    cEffectRange     mTrigger;              // +0x024
+    cParticleBBox    mDirBox;
+    cEffectRange     mSpeed;                // +0x044
+    cParticleBBox    mShapeBox;
     float            mRingThickness;        // +0x064
     SimpleVectorF    mRateCurve;            // +0x068
     float            mLoopTime;             // +0x07c
@@ -420,7 +438,7 @@ struct cParticlesDescription : GmeRefCount {
     float            mRotationVary;         // +0x0cc
     float            mRotationOffset;       // +0x0d0
     SimpleVectorV3   mColorCurve;           // +0x0d4
-    Vec3             mColorVary;            // +0x0e8
+    cPoint3          mColorVary;            // +0x0e8
     SimpleVectorF    mAlphaCurve;           // +0x0f4
     float            mAlphaVary;            // +0x108
     uint64_t         mTexture;              // +0x110 (natural 8-byte align)
@@ -440,11 +458,11 @@ struct cParticlesDescription : GmeRefCount {
     uint8_t          mCount;                // +0x136
     uint8_t          mRandom;               // +0x137
     float            mRateSpeed;            // +0x138
-    Vec3             mForceVec;             // +0x13c
+    cPoint3          mForceVec;             // +0x13c
     float            mWorldWind;            // +0x148
     float            mWorldGravity;         // +0x14c
     float            mBombStrength;         // +0x150
-    Vec3             mBombOffset;           // +0x154
+    cPoint3          mBombOffset;           // +0x154
     float            mDrag;                 // +0x160
     float            mf164;                 // +0x164
     float            mScrew;                // +0x168
@@ -463,18 +481,11 @@ struct cParticlesDescription : GmeRefCount {
     float            mVertical;             // +0x1d0
     float            mKillHeight;           // +0x1d4
     float            mDeath;                // +0x1d8
-    float            mAboveHeight;          // +0x1dc
-    float            mBelowHeight;          // +0x1e0
+    cEffectRange     mHeightRange;          // +0x1dc
     int64_t          mPinToMapID;           // +0x1e8 (natural 8-byte align)
     uint64_t         mSurface;              // +0x1f0
     int64_t          mMapID;                // +0x1f8
-    union {
-        struct {
-            float            mWalkDelayMin;         // +0x200
-            float            mWalkDelayMax;         // +0x204
-        };
-        Vec2             mWalkDelay;        // +0x200
-    };
+    cEffectRange     mWalkDelay;
     union {
         struct {
             float            mWalkStrengthMin;      // +0x208
@@ -487,7 +498,7 @@ struct cParticlesDescription : GmeRefCount {
     float            mWalkMix;              // +0x218
     SimpleVectorF    mWalkCurve;            // +0x21c
     uint8_t          mWalkMode;             // +0x230
-    Vec3             mAttractorPos;         // +0x234 (natural 4-byte align)
+    cPoint3          mAttractorPos;         // +0x234 (natural 4-byte align)
     SimpleVectorF    mAttractorCurve;       // +0x240
     float            mAttractorRange;       // +0x254
     float            mKillRange;            // +0x258
@@ -1738,12 +1749,12 @@ void ParseParticleState(EA::ArgScript::cArguments* args, cParticlesDescription* 
     if ((argv = args->OptionArguments("delay", &argCount, 1, 0x7fffffff)) != 0)
     {
         Vec2 v;
-        state->mEmitDelay = *reinterpret_cast<Vec2*>(ParseVector2(&v.x, evaluator, &argv, argCount));
+        reinterpret_cast<Vec2&>(state->mEmitDelay) = *reinterpret_cast<Vec2*>(ParseVector2(&v.x, evaluator, &argv, argCount));
     }
     if ((argv = args->OptionArguments("trigger", &argCount, 1, 0x7fffffff)) != 0)
     {
         Vec2 v;
-        state->mTrigger = *reinterpret_cast<Vec2*>(ParseVector2(&v.x, evaluator, &argv, argCount));
+        reinterpret_cast<Vec2&>(state->mTrigger) = *reinterpret_cast<Vec2*>(ParseVector2(&v.x, evaluator, &argv, argCount));
     }
 }
 
@@ -1871,99 +1882,30 @@ extern "C" int __fastcall FUN_00aa32f0(char* self, int edx_unused)
 
 // @ 0x00aa3460
 cParticlesDescription::cParticlesDescription()
+    : mFlags(0), mFlags2(0), mLife(2.0f, 2.0f), mPreroll(0.0f),
+      mEmitDelay(-1.0f, -1.0f), mTrigger(-1.0f, -1.0f),
+      mDirBox(0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f),
+      mSpeed(0.0f, 0.0f),
+      mShapeBox(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+      mRingThickness(-1.0f), mLoopTime(1.0f), mLoopMode(0), mSpeedScale(0.0f), mSizeVary(0.0f), mAspectVary(0.0f),
+      mRotationVary(0.0f), mRotationOffset(0.0f), mColorVary(gDefaultVector), mAlphaVary(0.0f),
+      mTexture(0xffffffffffffffffULL), mField118(0), mDrawInfoType(0), mField11a(0), mField11b(0), mW11c(0),
+      mf120(0.0f), mMaterial(0xffffffffffffffffULL), mB130(0), mOverrideSet(0), mTileX(1), mTileY(1), mB134(0),
+      mStart(0), mCount(0), mRandom(0), mRateSpeed(0.0f), mForceVec(gDefaultVector), mWorldWind(0.0f),
+      mWorldGravity(0.0f), mBombStrength(0.0f), mBombOffset(gDefaultVector), mDrag(0.0f), mf164(0.0f),
+      mScrew(0.0f), mBloomAlphaMin(0), mBloomAlphaMax(0xff), mBloomSizeMin(0), mBloomSizeMax(0xff),
+      mBounce(1.0f), mInterval(0.0f), mStrength(0.0f), mScout(0.0f), mVertical(0.0f), mKillHeight(-1.0e9f),
+      mDeath(0.0f), mHeightRange(-10000.0f, 10000.0f), mPinToMapID(-1),
+      mSurface(0xffffffffffffffffULL), mMapID(-1), mWalkDelay(5.0f, 5.0f), mWalkStrengthMin(0.0f), mWalkStrengthMax(0.0f),
+      mWalkTurnMin(0.25f), mWalkTurnMax(0.0f), mWalkMix(0.0f), mWalkMode(2), mAttractorPos(gDefaultVector),
+      mAttractorRange(1.0f), mKillRange(0.0f)
 {
-    mFlags          = 0;
-    mFlags2         = 0;
-    mLifeMin        = kFloat2;
-    mLifeMax        = kFloat2;
-    mPreroll        = 0.0f;
-    mEmitDelay.x    = kFloatMinus1;
-    mEmitDelay.y    = kFloatMinus1;
-    mTrigger.x      = kFloatMinus1;
-    mTrigger.y      = kFloatMinus1;
-    mDir[0]         = 0.0f;
-    mDir[1]         = 0.0f;
-    mDir[2]         = kFloat1;
-    mDir[3]         = 0.0f;
-    mDir[4]         = 0.0f;
-    mDir[5]         = kFloat1;
-    mSpeedMin       = 0.0f;
-    mSpeedMax       = 0.0f;
-    mShape[0]       = 0.0f;
-    mShape[1]       = 0.0f;
-    mShape[2]       = 0.0f;
-    mShape[3]       = 0.0f;
-    mShape[4]       = 0.0f;
-    mShape[5]       = 0.0f;
-    mRingThickness  = kFloatMinus1;
-    mLoopTime       = kFloat1;
-    mLoopMode       = 0;
-    mSpeedScale     = 0.0f;
-    mSizeVary       = 0.0f;
-    mAspectVary     = 0.0f;
-    mRotationVary   = 0.0f;
-    mRotationOffset = 0.0f;
-    mColorVary      = gDefaultVector;
-    mAlphaVary      = 0.0f;
-    mTexture        = 0xffffffffffffffffULL;
-    mField118       = 0;
-    mDrawInfoType   = 0;
-    mField11a       = 0;
-    mField11b       = 0;
-    mW11c           = 0;
-    mf120           = 0.0f;
-    mMaterial       = 0xffffffffffffffffULL;
-    mB130           = 0;
-    mOverrideSet    = 0;
-    mTileX          = 1;
-    mTileY          = 1;
-    mB134           = 0;
-    mStart          = 0;
-    mCount          = 0;
-    mRandom         = 0;
-    mRateSpeed      = 0.0f;
-    mForceVec       = gDefaultVector;
-    mWorldWind      = 0.0f;
-    mWorldGravity   = 0.0f;
-    mBombStrength   = 0.0f;
-    mBombOffset     = gDefaultVector;
-    mDrag           = 0.0f;
-    mf164           = 0.0f;
-    mScrew          = 0.0f;
-    mBloomAlphaMin  = 0;
-    mBloomAlphaMax  = 0xff;
-    mBloomSizeMin   = 0;
-    mBloomSizeMax   = 0xff;
-    mBounce         = kFloat1;
-    mInterval       = 0.0f;
-    mStrength       = 0.0f;
-    mScout          = 0.0f;
-    mVertical       = 0.0f;
-    mKillHeight     = kFloatNeg1e9;
-    mDeath          = 0.0f;
-    mAboveHeight    = kFloatNeg1e4;
-    mBelowHeight    = kFloatPos1e4;
-    mPinToMapID     = -1;
-    mSurface        = 0xffffffffffffffffULL;
-    mMapID          = -1;
-    mWalkDelayMin   = kFloat5;
-    mWalkDelayMax   = kFloat5;
-    mWalkStrengthMin = 0.0f;
-    mWalkStrengthMax = 0.0f;
-    mWalkTurnMin    = kFloatQuarter;
-    mWalkTurnMax    = 0.0f;
-    mWalkMix        = 0.0f;
-    mWalkMode       = 2;
-    mAttractorPos   = gDefaultVector;
-    mAttractorRange = kFloat1;
-    mKillRange      = 0.0f;
-
-    mRateCurve.push_back(kFloat30);
-    mColorCurve.push_back(gDefaultVector);
-    mAlphaCurve.push_back(kFloat1);
-    mSizeCurve.push_back(kFloat1);
-    mAspectCurve.push_back(kFloat1);
-    mRotationCurve.push_back(0.0f);
+    mRateCurve.PushBack(30.0f);
+    mColorCurve.PushBack(cSPVector3(1.0f, 1.0f, 1.0f));
+    mAlphaCurve.PushBack(1.0f);
+    mSizeCurve.PushBack(1.0f);
+    mAspectCurve.PushBack(1.0f);
+    mRotationCurve.PushBack(0.0f);
 }
 
 // @ 0x00aa3a30
@@ -2094,7 +2036,7 @@ void cParticleEmitCommand::Execute(EA::ArgScript::cArguments& args)
         v = mParser->ParseFloat(a[0]);
         if (1 < n)
             w = mParser->ParseFloat(a[1]);
-        mState->mDesc.mSpeed = MakeEmitRange(v, w);
+        reinterpret_cast<Vec2&>(mState->mDesc.mSpeed) = MakeEmitRange(v, w);
     }
 
     a = args.OptionArguments("dir", &n, 1, 2);
@@ -2145,7 +2087,7 @@ void cParticleRandomWalkCommand::Execute(EA::ArgScript::cArguments& args)
         float w = 0.0f;
         if (n > 1)
             w = Parser()->ParseFloat(a[1]);
-        mState->mDesc.mWalkDelay = MakeRange(v, w);
+        reinterpret_cast<Vec2&>(mState->mDesc.mWalkDelay) = MakeRange(v, w);
     }
 
     a = args.OptionArguments("strength", &n, 1, 2);
@@ -2154,7 +2096,7 @@ void cParticleRandomWalkCommand::Execute(EA::ArgScript::cArguments& args)
         float w = 0.0f;
         if (n > 1)
             w = Parser()->ParseFloat(a[1]);
-        mState->mDesc.mWalkStrength = MakeRange(v, w);
+        reinterpret_cast<Vec2&>(mState->mDesc.mWalkStrength) = MakeRange(v, w);
     }
 
     a = args.OptionArguments("turn", &n, 1, 0x7fffffff);
@@ -2200,8 +2142,8 @@ void cParticleLifeCommand::Execute(EA::ArgScript::cArguments& args)
         w = Parser()->ParseFloat(a[1]);
     {
         cParticleParseState* state = mState;
-        mState->mDesc.mLifeMin = v - w;
-        state->mDesc.mLifeMax = v + w;
+        mState->mDesc.mLife.x = v - w;
+        state->mDesc.mLife.y = v + w;
     }
 
     const char* const* p = args.OptionArguments("preroll", 1);
@@ -2335,20 +2277,20 @@ void cParticleSurfaceCommand::Execute(EA::ArgScript::cArguments& args)
     const char* const* p = args.OptionArguments("belowHeight", 1);
     if (p != 0) {
         desc.mFlags |= 0x40u;
-        desc.mBelowHeight = Parser()->ParseFloat(p[0]);
+        desc.mHeightRange.y = Parser()->ParseFloat(p[0]);
     }
 
     p = args.OptionArguments("aboveHeight", 1);
     if (p != 0) {
         desc.mFlags |= 0x40u;
-        desc.mAboveHeight = Parser()->ParseFloat(p[0]);
+        desc.mHeightRange.x = Parser()->ParseFloat(p[0]);
     }
 
     const char* const* q = args.OptionArguments("heightRange", 2);
     if (q != 0) {
         desc.mFlags |= 0x40u;
-        desc.mAboveHeight = Parser()->ParseFloat(q[0]);
-        desc.mBelowHeight = Parser()->ParseFloat(q[1]);
+        desc.mHeightRange.x = Parser()->ParseFloat(q[0]);
+        desc.mHeightRange.y = Parser()->ParseFloat(q[1]);
     }
 
     if (args.HasFlag("density"))
@@ -2537,7 +2479,7 @@ void cParticleColorCommand::Execute(EA::ArgScript::cArguments& args)
     if (vary) {
         float range[3];
         float* src = ParseRangedVector3(range, mParser, vary[0], 0.0f, 1.0f);
-        mState->mDesc.mColorVary = *reinterpret_cast<Vec3*>(src);
+        reinterpret_cast<Vec3&>(mState->mDesc.mColorVary) = *reinterpret_cast<Vec3*>(src);
     }
     const char* name = args[0];
     if (strstr(name, "255"))
@@ -2656,7 +2598,7 @@ void cParticleForceCommand::Execute(EA::ArgScript::cArguments& args)
     args.MainArguments(0);
 
     if (args.HasFlag("reset"))
-        mState->mDesc.mForceVec = gDefaultVector;
+        reinterpret_cast<Vec3&>(mState->mDesc.mForceVec) = gDefaultVector;
 
     {
         const char* const* g = args.OptionArguments("gravity", 1);
@@ -2665,7 +2607,7 @@ void cParticleForceCommand::Execute(EA::ArgScript::cArguments& args)
             gv.x = 0.0f;
             gv.y = 0.0f;
             gv.z = -Parser()->ParseFloat(*g);
-            AddVec3(mState->mDesc.mForceVec, gv);
+            AddVec3(reinterpret_cast<Vec3&>(mState->mDesc.mForceVec), gv);
         }
     }
 
@@ -2690,7 +2632,7 @@ void cParticleForceCommand::Execute(EA::ArgScript::cArguments& args)
                 w[2] *= s;
             }
             int d0 = cnt;
-            Vec3* fv = &((cParticleForceCommand*)za2)->mState->mDesc.mForceVec;
+            Vec3* fv = reinterpret_cast<Vec3*>(&((cParticleForceCommand*)za2)->mState->mDesc.mForceVec);
             fv->x = w[0] + fv->x;
             fv->y = w[1] + fv->y;
             fv->z = w[2] + fv->z;
@@ -2712,7 +2654,7 @@ void cParticleForceCommand::Execute(EA::ArgScript::cArguments& args)
         if (air) {
             mState->mDesc.mBombStrength = Parser()->ParseFloat(*air);
             if (cnt > 1)
-                mState->mDesc.mBombOffset = mParser->ParseVector3(air[1]);
+                reinterpret_cast<Vec3&>(mState->mDesc.mBombOffset) = mParser->ParseVector3(air[1]);
         }
     }
     {
@@ -2724,7 +2666,7 @@ void cParticleForceCommand::Execute(EA::ArgScript::cArguments& args)
     bool hasAttractor = false;
     const char* const* rest = args.OptionArguments("attractor", &cnt, 3, 0x7fffffff);
     if (rest) {
-        mState->mDesc.mAttractorPos = mParser->ParseVector3(*rest);
+        reinterpret_cast<Vec3&>(mState->mDesc.mAttractorPos) = mParser->ParseVector3(*rest);
         --cnt;
         ++rest;
         hasAttractor = true;
@@ -2857,7 +2799,7 @@ void cParticleDirectedWalkCommand::Execute(EA::ArgScript::cArguments& args)
             Vec2 v;
             v.x = lo - hi;
             v.y = lo + hi;
-            mState->mDesc.mWalkDelay = v;
+            reinterpret_cast<Vec2&>(mState->mDesc.mWalkDelay) = v;
         }
     }
     {
@@ -2870,7 +2812,7 @@ void cParticleDirectedWalkCommand::Execute(EA::ArgScript::cArguments& args)
             Vec2 v;
             v.x = lo - hi;
             v.y = lo + hi;
-            mState->mDesc.mWalkStrength = v;
+            reinterpret_cast<Vec2&>(mState->mDesc.mWalkStrength) = v;
         }
     }
     {

@@ -1665,40 +1665,28 @@ char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex)
     IImageDrawable* b = rawB ? static_cast<IImageDrawable*>(rawB->Cast(0xef3c47cf)) : 0;
 
     if (a == 0 && b == 0) {
-        void* alloc = GetDefaultAllocator_009512c0();
-        if (static_cast<unsigned>(stateIndex) < 8u) {
-            StdDrawObj* mem = static_cast<StdDrawObj*>(AllocAligned(0x7c, 4, (char const*)("UI/StdDrawable"), (EA::Allocator::ICoreAllocator*)alloc));
+        ICoreAllocator* alloc = static_cast<ICoreAllocator*>(GetDefaultAllocator_009512c0());
+        if (stateIndex >= 0 && stateIndex < 8) {
+            StdDrawObj* mem = static_cast<StdDrawObj*>(AllocAligned(0x7c, 4, "UI/StdDrawable", alloc));
             StdDrawObj* obj = mem ? mem->ctor() : 0;
-            IStdDrawable* sd = obj ? &obj->mDrawable : 0;
-            void* r = FUN_008055a0(sd);
-            w->SetDrawable(r);
-            if (sd == 0) return 1;
-            a = sd;
+            a = obj ? &obj->mDrawable : 0;
+            w->SetDrawable(FUN_008055a0(a));
         } else {
-            ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocAligned(0x50, 4, (char const*)("UI/ImageDrawable"), (EA::Allocator::ICoreAllocator*)alloc));
+            ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocAligned(0x50, 4, "UI/ImageDrawable", alloc));
             ImgDrawObj* obj = mem ? reinterpret_cast<ImgDrawObj*>(::new (static_cast<void*>(mem)) Cr::ImageDrawableCtor) : 0;
-            IImageDrawable* im = obj ? &obj->mDrawable : 0;
-            if (im != 0) {
-                void* r = im->AsInterface(static_cast<EA::COM::InterfaceId>(0x6ec581fd));
-                w->SetDrawable(r);
-                b = im;
-            } else {
-                w->SetDrawable(0);
-            }
-            if (b == 0) return 1;
+            b = obj ? &obj->mDrawable : 0;
+            w->SetDrawable(b ? b->AsInterface(static_cast<EA::COM::InterfaceId>(0x6ec581fd)) : 0);
         }
     }
 
     if (a != 0) {
         if (stateIndex < 0 || stateIndex >= 8) stateIndex = 0;
-        void* curp = a->GetImage(stateIndex);
-        if (curp != w) {
-            a->SetImage(stateIndex, w);
+        if (a->GetImage(stateIndex) != img) {
+            a->SetImage(stateIndex, img);
             w->Invalidate();
         }
     } else if (b != 0) {
-        Image* curp = b->GetImage();
-        if (curp != img) {
+        if (b->GetImage() != img) {
             b->SetImage(static_cast<Image*>(img));
             w->Invalidate();
         }

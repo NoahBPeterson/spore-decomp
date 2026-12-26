@@ -36,6 +36,7 @@ struct HoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
     void FUN_006bfda0(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bfda0
 };
 struct PFHoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
+    PFHoleTable* FUN_006bf5a0();  // 0x006bf5a0
     void FUN_006bef70(unsigned int, unsigned int);  // 0x006bef70
 };
 
@@ -84,6 +85,7 @@ struct AutoLock {
 
 namespace mig_00928b00 {
 struct BigFile {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    int FUN_00929220(const wchar_t* name);  // 0x00929220
     void FUN_00928f80(const wchar_t* name);
     void FUN_00929450();
 }; }
@@ -877,53 +879,61 @@ bool DatabasePackedFile::RemoveRecord(const Key* key)
 // @ 0x006bcea0
 bool DatabasePackedFile::WriteIndex()
 {
-    if (mnAccessFlags == 0 || (mnAccessFlags & 2) == 0 || !mbIndexDirty)
-        return true;
-    uint32 n = mpIndex->GetSize();
-    void* pData = 0;
-    uint32 nSize = 0;
-    if (!mpIndex->WriteToMemory(&pData, &nSize, n, 1))
-        return false;
-    uint32 oldSize = mHeaderInfo[11];
-    mbHeaderDirty = true;
-    bool result;
-    if (nSize == 0) {
-        result = FreeSpace(mHeaderInfo[8], mHeaderInfo[9], oldSize, 0, 0);
-        mHeaderInfo[11] = 0; mHeaderInfo[9] = 0; mHeaderInfo[8] = 0; mHeaderInfo[10] = 0;
-        if (result)
-            mbIndexDirty = false;
-    } else {
-        mHeaderInfo[10] = n;
-        mHeaderInfo[11] = nSize;
-        bool proceed = true;
-        result = true;
-        if (nSize != oldSize || (mnHoleFlags & 0x10) != 0) {
-            result = FreeSpace(mHeaderInfo[8], mHeaderInfo[9], oldSize, 0, 0);
-            if (!result) {
-                proceed = false;
+    bool result = true;
+    if (mnAccessFlags != 0 && (mnAccessFlags & 2) != 0 && mbIndexDirty) {
+        const uint32 n = mpIndex->GetSize();
+        void* pData = 0;
+        uint32 nSize = 0;
+        result = mpIndex->WriteToMemory(&pData, &nSize, n, 1);
+        if (result) {
+            const uint32 oldSize = mHeaderInfo[11];
+            mbHeaderDirty = true;
+            if (nSize == 0) {
+                result = FreeSpace(mHeaderInfo[8], mHeaderInfo[9], oldSize, 0, 0);
+                mHeaderInfo[10] = 0;
+                mHeaderInfo[8] = 0;
+                mHeaderInfo[9] = 0;
+                mHeaderInfo[11] = 0;
             } else {
-                mHeaderInfo[8] = 0; mHeaderInfo[9] = 0;
-                uint64 allocPos = 0;
-                result = AllocateSpace(&allocPos, mHeaderInfo[11], 0);
-                mHeaderInfo[8] = (uint32)allocPos;
-                mHeaderInfo[9] = (uint32)(allocPos >> 32);
-                if (!result) {
-                    mHeaderInfo[10] = 0; mHeaderInfo[8] = 0; mHeaderInfo[9] = 0; mHeaderInfo[11] = 0;
-                    proceed = false;
+                mHeaderInfo[10] = n;
+                mHeaderInfo[11] = nSize;
+                if (nSize != oldSize || (mnHoleFlags & 0x10) != 0) {
+                    result = FreeSpace(mHeaderInfo[8], mHeaderInfo[9], oldSize, 0, 0);
+                    if (result) {
+                        mHeaderInfo[8] = 0;
+                        mHeaderInfo[9] = 0;
+                        uint64 position = 0;
+                        result = AllocateSpace(&position, mHeaderInfo[11], 0);
+                        mHeaderInfo[8] = (uint32)position;
+                        mHeaderInfo[9] = (uint32)(position >> 32);
+                        if (!result) {
+                            mHeaderInfo[10] = 0;
+                            mHeaderInfo[8] = 0;
+                            mHeaderInfo[9] = 0;
+                            mHeaderInfo[11] = 0;
+                        }
+                    }
+                }
+                if (result) {
+                    const bool written = WriteFileSpan(pData, mHeaderInfo[8], mHeaderInfo[9], nSize);
+                    result = written;
+                    if (!written) {
+                        const uint64 indexPosition = *(const uint64*)&mHeaderInfo[8];
+                        if (indexPosition != 0) {
+                            FreeSpace((uint32)indexPosition, (uint32)(indexPosition >> 32), mHeaderInfo[11], 0, 0);
+                            mHeaderInfo[10] = 0;
+                            mHeaderInfo[8] = 0;
+                            mHeaderInfo[9] = 0;
+                            mHeaderInfo[11] = 0;
+                        }
+                    }
                 }
             }
-        }
-        if (proceed) {
-            result = WriteFileSpan(pData, mHeaderInfo[8], mHeaderInfo[9], nSize);
-            if (result) {
+            if (result)
                 mbIndexDirty = false;
-            } else if ((mHeaderInfo[8] | mHeaderInfo[9]) != 0) {
-                FreeSpace(mHeaderInfo[8], mHeaderInfo[9], mHeaderInfo[11], 0, 0);
-                mHeaderInfo[11] = 0; mHeaderInfo[9] = 0; mHeaderInfo[8] = 0; mHeaderInfo[10] = 0;
-            }
+            mpAllocator->Free(pData, 0);
         }
     }
-    mpAllocator->Free(pData, 0);
     return result;
 }
 
@@ -1267,7 +1277,6 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
     return bAdded;
 }
 
-// @ 0x006bdc50
 namespace {
 struct WString16Ctor {
     wchar_t* mpBegin;
@@ -1286,7 +1295,7 @@ struct WString16Ctor {
 
 struct FileStreamV2Ctor {
     char mData[0x434];
-    FileStreamV2Ctor(const void* params); // 0x00929220
+    FileStreamV2Ctor(const wchar_t* path) { reinterpret_cast<mig_00928b00::BigFile*>(this)->FUN_00929220(path); }
     ~FileStreamV2Ctor();                   // 0x00929450
     void AddRef();                         // 0x00928e10
 };
@@ -1294,7 +1303,7 @@ struct FileStreamV2Ctor {
 struct PFHoleTableV2Ctor {
     int mField0;
     char mStorage[0x24];
-    PFHoleTableV2Ctor();  // 0x006bf5a0
+    PFHoleTableV2Ctor() { reinterpret_cast<PFHoleTable*>(this)->FUN_006bf5a0(); }
     ~PFHoleTableV2Ctor(); // 0x006bef60
 };
 
@@ -1318,15 +1327,17 @@ struct RecMapCtor {
         return u.node;
     }
 
+    struct AnchorInit { RecNode* r; RecNode* l; RecNode* p; uint32 c; };
     RecMapCtor(ICoreAllocator* alloc)
     {
-        mLeft = 0;
-        RecNode* a = Anchor();
-        a->mParent = 0;
-        *(int*)&a->mnColor = 0;
+        *(AnchorInit*)Anchor() = AnchorInit();
         mpAlloc = alloc;
         mnFlags = 0;
-        _ReadWriteBarrier();
+        reset();
+    }
+    void reset()
+    {
+        RecNode* a = Anchor();
         a->mRight = a;
         mLeft = a;
         mParent = 0;
@@ -1361,9 +1372,8 @@ struct DbpfBaseCtor : public DbpfRefCountBaseCtor {
 
 struct HeaderInfoCtor {
     uint32 mData[12];
-    HeaderInfoCtor(float& outRatio15) {
+    HeaderInfoCtor() {
         memset(this, 0, sizeof(*this));
-        outRatio15 = kRatio015;
     }
 };
 
@@ -1371,8 +1381,8 @@ struct HeaderInfoCtor {
 struct DbpfCtorView : public DbpfBaseCtor {
     struct VtblInit {
         VtblInit(DbpfCtorView* self) {
-            *(void* volatile*)&self->mpVtblPrimary = kVtblDbpfPrimary;
-            *(void* volatile*)&self->mpVtblSecondary = kVtblDbpfSecondary;
+            self->mpVtblPrimary = kVtblDbpfPrimary;
+            self->mpVtblSecondary = kVtblDbpfSecondary;
         }
     };
 
@@ -1425,15 +1435,17 @@ struct DbpfCtorView : public DbpfBaseCtor {
           mFile(0),
           mIndexMutex(0, true),
           mReadWriteMutex(0, true),
-          mpIndex((mfCompressRatio = kRatio095, (PFIndexV2*)0)),
+          mpIndex(0),
           mbIndexDirty(false),
           mnUserMajor(0),
           mnUserMinor(0),
           mbCompressionEnabled(true),
+          mfCompressRatio(kRatio095),
           mOpenRecords(mpAllocator),
-          mHeaderInfo(mfHoleRatio),
+          mHeaderInfo(),
           mbHeaderDirty(false),
           mnHoleFlags(0x12),
+          mfHoleRatio(kRatio015),
           mHoleTable0(),
           mHoleTable1(),
           mbHoleTableDirty(false),
@@ -1453,6 +1465,7 @@ struct DbpfCtorView : public DbpfBaseCtor {
 #pragma pack(pop)
 }  // namespace
 
+// @ 0x006bdc50
 void* DatabasePackedFile::Construct(const wchar_t* path, ICoreAllocator* alloc)
 {
     __assume(this != 0);

@@ -29,10 +29,14 @@ struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
 };
 
 // ---- items of slice s00a7b370 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct FloatVec {          // eastl::vector<float> (begin, end, capacity)
-    float* mpBegin;
-    float* mpEnd;
-    float* mpCapacity;
+// eastl::VectorBase: the three pointers
+template <typename T>
+struct PathVectorBase {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+};
+struct FloatVec : PathVectorBase<float> {          // eastl::vector<float>
     void PushSlow(float* pEnd, const float* v);   // 0x00455660 (thiscall)
     void push_back(const float& v) {
         float* p = mpEnd;
@@ -44,7 +48,7 @@ struct FloatVec {          // eastl::vector<float> (begin, end, capacity)
         }
     }
 };
-struct Vec3Vec { Vector3* mpBegin; Vector3* mpEnd; Vector3* mpCapacity; };
+struct Vec3Vec : PathVectorBase<Vector3> {};
 struct Vertex {            // 0x1c bytes: position, direction, parameter
     Vector3 pos;
     Vector3 dir;
@@ -396,6 +400,8 @@ namespace {
 
 struct cPathSample { Vector3 pos; Vector3 dir; float dist; };   // 0x1c
 
+inline void CopyVector(Vector3& to, const Vector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+
 struct SampleVec {
     cPathSample* mpBegin; cPathSample* mpEnd; cPathSample* mpCapacity; uint32_t mAlloc[2];
     cPathSample* begin() { return mpBegin; }
@@ -406,7 +412,11 @@ struct SampleVec {
         cPathSample* e = mpEnd;
         if (e < mpCapacity) {
             mpEnd = e + 1;
-            if (e) *e = value;
+            if (e) {
+                CopyVector(e->pos, value.pos);
+                CopyVector(e->dir, value.dir);
+                e->dist = value.dist;
+            }
         } else {
             DoInsertValue(e, value);
         }
@@ -752,69 +762,91 @@ void SampleVec::DoInsertValue(cPathSample* position, const cPathSample& value)
     mpCapacity = p + newCap;
 }
 
+// A vector built from its three components.
+struct cPathVector : Vector3 {
+    cPathVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+};
+inline Vector3 Difference(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+inline void Subtract(Vector3& r, const Vector3& a, const Vector3& b)
+{
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+}
+inline void SubtractFrom(Vector3& v, const Vector3& o) { v.x -= o.x; v.y -= o.y; v.z -= o.z; }
+inline Vector3 Scaled(const Vector3& v, const float& s)
+{
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+inline float Length(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// The rotation half of the inverse transform: v times the transposed rotation.
+inline Vector3 BackRotated(const Vector3& v, const cPathOpts* opts)
+{
+    float x = v.x;
+    const Vector3& xAxis = opts->mRow0;
+    const Vector3& yAxis = opts->mRow1;
+    const Vector3& zAxis = opts->mRow2;
+    Vector3 r;
+    r.x = xAxis.x * x + xAxis.y * v.y + xAxis.z * v.z;
+    r.y = yAxis.x * x + yAxis.y * v.y + yAxis.z * v.z;
+    r.z = zAxis.x * x + zAxis.y * v.y + zAxis.z * v.z;
+    return r;
+}
+inline void BackTransformVector(const cPathOpts* opts, Vector3& v)
+{
+    if (opts->mScale != 1.0f) {
+        float inv = 1.0f / opts->mScale;
+        v.x *= inv;
+        v.y *= inv;
+        v.z *= inv;
+    }
+    if (opts->mFlags & 2)
+        v = BackRotated(v, opts);
+}
+
 // @ 0x00a7ab40
 void BuildPath(int count, Vector3* pts, float spdScale, cPathOpts* opts, SampleVec* out)
 {
     out->erase(out->begin(), out->end());
-    float dist = 0.0f;
-    if (count <= 0) return;
 
-    int lastIdx = count - 1;
-    for (int i = 1; i <= count; i++) {
-        int idxA = (i - 2 >= 0) ? (i - 2) : 0;
-        int idxB = (i <= lastIdx) ? i : lastIdx;
-        Vector3 d;
-        d.x = pts[idxB].x - pts[idxA].x;
-        d.y = pts[idxB].y - pts[idxA].y;
-        d.z = pts[idxB].z - pts[idxA].z;
-        float sc = opts->mScale;
-        if (sc != g_one) {
-            float inv = g_one / sc;
-            d.x *= inv; d.y *= inv; d.z *= inv;
-        }
-        if (opts->mFlags & 2) {
-            Vector3 t;
-            t.x = d.x * opts->mRow0.x + d.y * opts->mRow0.y + d.z * opts->mRow0.z;
-            t.y = d.x * opts->mRow1.x + d.y * opts->mRow1.y + d.z * opts->mRow1.z;
-            t.z = d.x * opts->mRow2.x + d.y * opts->mRow2.y + d.z * opts->mRow2.z;
-            d = t;
-        }
-        Vector3 delta;
-        delta.x = pts[i - 1].x - opts->mOffset.x;
-        delta.y = pts[i - 1].y - opts->mOffset.y;
-        delta.z = pts[i - 1].z - opts->mOffset.z;
-        float len = (float)sqrt(d.y * d.y + d.z * d.z + d.x * d.x);
-        if (sc != g_one) {
-            float inv = g_one / sc;
-            delta.x *= inv; delta.y *= inv; delta.z *= inv;
-        }
-        if (opts->mFlags & 2) {
-            Vector3 t;
-            t.x = delta.x * opts->mRow0.x + delta.y * opts->mRow0.y + delta.z * opts->mRow0.z;
-            t.y = delta.x * opts->mRow1.x + delta.y * opts->mRow1.y + delta.z * opts->mRow1.z;
-            t.z = delta.x * opts->mRow2.x + delta.y * opts->mRow2.y + delta.z * opts->mRow2.z;
-            delta = t;
-        }
-        Vector3 dir;
-        dir.x = kDefaultDir_16770dc.x;
-        dir.y = kDefaultDir_16770dc.y;
-        dir.z = kDefaultDir_16770dc.z;
-        if (len > g_13f11c8) {
-            float s = spdScale / len;
-            dir.x = d.x * s;
-            dir.y = d.y * s;
-            dir.z = d.z * s;
-        }
-        if (i != 1) {
-            Vector3 dd;
-            dd.x = pts[i - 1].x - pts[i - 2].x;
-            dd.y = pts[i - 1].y - pts[i - 2].y;
-            dd.z = pts[i - 1].z - pts[i - 2].z;
-            dist += (float)sqrt(dd.z * dd.z + dd.y * dd.y + dd.x * dd.x) / spdScale;
-        }
+    float dist = 0.0f;
+    for (int i = 0; i < count; i++) {
+        int prev = Max(i - 1, 0);
+        int next = Min(i + 1, count - 1);
+        cPathVector d(0.0f, 0.0f, 0.0f);
+        Subtract(d, pts[next], pts[prev]);
+        BackTransformVector(opts, d);
+        float len = Length(d);
+
         cPathSample s;
-        s.pos = delta;
-        s.dir = dir;
+        s.pos = pts[i];
+        SubtractFrom(s.pos, opts->mOffset);
+        BackTransformVector(opts, s.pos);
+        if (len > g_13f11c8) {
+            const Vector3 dir = Scaled(d, spdScale / len);
+            s.dir = dir;
+        } else {
+            s.dir = kDefaultDir_16770dc;
+        }
+        if (i > 0) {
+            const Vector3& last = pts[i - 1];
+            const Vector3 step = Difference(pts[i], last);
+            const float length = Length(step);
+            const float time = length / spdScale;
+            dist += time;
+        }
         s.dist = dist;
         out->push_back(s);
     }
@@ -899,55 +931,65 @@ void SwarmImpl::cPathCommand::Execute(cArguments* args)
     mParser->StartBlock((cIBlockCommand*)this);
 }
 
+inline int Count(const Vec3Vec& v) { return (int)(v.mpEnd - v.mpBegin); }
+inline int Count(const FloatVec& v) { return (int)(v.mpEnd - v.mpBegin); }
+inline Vector3 ElementCopy(const Vec3Vec& v, int i) { return v.mpBegin[i]; }
+inline void AppendVertex(VertexVec* out, const Vertex& v)
+{
+    Vertex* p = out->mpEnd;
+    if (p < out->mpCapacity) {
+        out->mpEnd = p + 1;
+        if (p) {
+            CopyVector(p->pos, v.pos);
+            CopyVector(p->dir, v.dir);
+            p->param = v.param;
+        }
+    } else {
+        ((SampleVec*)out)->DoInsertValue((cPathSample*)p, (const cPathSample&)v);
+    }
+}
+
 // @ 0x00a7b370
 void PathBuilder::Build(bool skip)
 {
-    if (skip) return;
-    int n = (int)(mPoints.mpEnd - mPoints.mpBegin);
-    int nTan = (int)(mTangents.mpEnd - mTangents.mpBegin);
-    int nWidth = (int)(mWidths.mpEnd - mWidths.mpBegin);
-    int nParam = (int)(mParams.mpEnd - mParams.mpBegin);
-    bool normalize = false;
+    if (skip)
+        return;
+    int n = Count(mPoints);
+    int nTan = Count(mTangents);
+    int nWidth = Count(mWidths);
+    int nParam = Count(mParams);
 
     if (nParam == 0) {
         if (nWidth == 1) {
             float total = 0.0f;
             for (int i = 1; i < n; ++i)
-                total += SegLen(mPoints.mpBegin[i], mPoints.mpBegin[i - 1]);
-            float v = total / mWidths.mpBegin[0];
-            mParams.push_back(v);
-            normalize = true;
+                total += Length(Difference(mPoints.mpBegin[i], mPoints.mpBegin[i - 1]));
+            mParams.push_back(total / mWidths.mpBegin[0]);
+            nParam = 1;
         } else {
-            float zero = 0.0f;
-            mParams.push_back(zero);
+            mParams.push_back(0.0f);
             float acc = 0.0f;
             for (int i = 1; i < n; ++i) {
-                Vector3 d;
-                d.x = mPoints.mpBegin[i].x - mPoints.mpBegin[i - 1].x;
-                d.y = mPoints.mpBegin[i].y - mPoints.mpBegin[i - 1].y;
-                d.z = mPoints.mpBegin[i].z - mPoints.mpBegin[i - 1].z;
+                Vector3 d = Difference(mPoints.mpBegin[i], mPoints.mpBegin[i - 1]);
                 float w = (mWidths.mpBegin[i - 1] + mWidths.mpBegin[i]) * 0.5f;
                 if (w > 0.0f)
-                    acc = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) / w + acc;
+                    acc += Length(d) / w;
                 mParams.push_back(acc);
             }
+            nParam = n;
         }
-    } else if (nParam == 1) {
-        normalize = true;
     }
 
-    if (normalize && n > 1) {
+    if (nParam == 1 && n > 1) {
         float last = mParams.mpEnd[-1];
         float total = 0.0f;
         for (int i = 1; i < n; ++i)
-            total += SegLen(mPoints.mpBegin[i], mPoints.mpBegin[i - 1]);
+            total += Length(Difference(mPoints.mpBegin[i], mPoints.mpBegin[i - 1]));
         mParams.mpBegin[0] = 0.0f;
         float acc = 0.0f;
-        float inv = 1.0f / total;
         for (int i = 1; i < n; ++i) {
-            acc += SegLen(mPoints.mpBegin[i], mPoints.mpBegin[i - 1]);
-            float v = inv * acc * last;
-            mParams.push_back(v);
+            acc += Length(Difference(mPoints.mpBegin[i], mPoints.mpBegin[i - 1]));
+            mParams.push_back(acc / total * last);
         }
     }
 
@@ -955,11 +997,11 @@ void PathBuilder::Build(bool skip)
         float last = mParams.mpEnd[-1];
         float total = 0.0f;
         for (int i = 1; i < n; ++i)
-            total += SegLen(mPoints.mpBegin[i], mPoints.mpBegin[i - 1]);
-        float w;
-        if (last > 0.0f) w = total / last;
-        else w = 0.0f;
-        mWidths.push_back(w);
+            total += Length(Difference(mPoints.mpBegin[i], mPoints.mpBegin[i - 1]));
+        if (last > 0.0f)
+            mWidths.push_back(total / last);
+        else
+            mWidths.push_back(0.0f);
         nWidth = 1;
     }
 
@@ -967,36 +1009,22 @@ void PathBuilder::Build(bool skip)
     for (int i = 0; i < n; ++i) {
         Vertex v;
         v.pos = mPoints.mpBegin[i];
-        v.param = mParams.mpBegin[i];
+        const float param = mParams.mpBegin[i];
+        v.param = param;
         if (nWidth > 0) {
             float w = (nWidth > 1) ? mWidths.mpBegin[i] : mWidths.mpBegin[0];
-            int ia = Max(i - 1, 0);
-            int ib = Min(i + 1, n - 1);
-            Vector3 d;
-            d.x = mPoints.mpBegin[ib].x - mPoints.mpBegin[ia].x;
-            d.y = mPoints.mpBegin[ib].y - mPoints.mpBegin[ia].y;
-            d.z = mPoints.mpBegin[ib].z - mPoints.mpBegin[ia].z;
-            float len = sqrtf(d.z * d.z + d.y * d.y + d.x * d.x);
-            if (len > 1e-6f) {
-                float s = w / len;
-                v.dir.x = d.x * s;
-                v.dir.y = d.y * s;
-                v.dir.z = d.z * s;
-            } else {
+            int prev = Max(i - 1, 0);
+            int next = Min(i + 1, n - 1);
+            Vector3 d = Difference(mPoints.mpBegin[next], mPoints.mpBegin[prev]);
+            float len = Length(d);
+            if (len > g_13f11c8)
+                v.dir = Scaled(d, w / len);
+            else
                 v.dir = kDefaultDir_16770dc;
-            }
         } else if (nTan > 0) {
-            const Vector3& t = (nTan > 1) ? mTangents.mpBegin[i] : mTangents.mpBegin[0];
-            v.dir = t;
+            if (nTan > 1) v.dir = ElementCopy(mTangents, i); else v.dir = ElementCopy(mTangents, 0);
         }
-        VertexVec* out = mpOut;
-        Vertex* p = out->mpEnd;
-        if (p < out->mpCapacity) {
-            out->mpEnd = p + 1;
-            if (p) *p = v;
-        } else {
-            out->PushSlow(p, &v);
-        }
+        AppendVertex(mpOut, v);
     }
     *mpDone = true;
 }

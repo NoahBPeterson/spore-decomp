@@ -62,3 +62,4 @@
 ../src/game/Havok/_at_010a0000.cpp  ??0hkSimulationIsland_s010a_22b0@@IAE@PAVhkWorld_s010a_22b0@@@Z  010a2810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  _f010aa3c0  010aa3c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?f010a8cb0@@YA?AVhkBool_s010a_22b0@@PBUFeature@@0@Z  010a8cb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?FUN_010a6860@@YAXPAXPAUEdge@@@Z  010a6860  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

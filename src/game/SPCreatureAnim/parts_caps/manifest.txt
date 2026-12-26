@@ -40,3 +40,4 @@
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?BehaviorTableExpand@@YAXH@Z  009fc140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?adjust_heap_elem@@YAXPAUElem14_s009fcac0@@HHHU1@P6A_NABU1@2@Z@Z  009fd040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?Execute@cDeformBlockCommand_s009fd840@@QAEXPAUArgArgs@@@Z  009fd840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?ReadPartsCapsBinary@@YA_NPAVIStream@IO@EA@@@Z  009fe6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

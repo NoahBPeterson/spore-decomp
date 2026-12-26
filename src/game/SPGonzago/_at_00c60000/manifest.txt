@@ -100,3 +100,6 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f660@@YIPAXPAX0@Z  00c6f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Refresh@cArrowMorphHandle@@QAEXPAUcTargetObject@@@Z  00c65780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Apply@cMover2_s00c65610@@QAEXXZ  00c65610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c61e20@Mission@@QAEXHH@Z  00c61e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ??0cTargetMorphHandle@@QAE@XZ  00c63e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Update@COrn@@QAEXXZ  00c68280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

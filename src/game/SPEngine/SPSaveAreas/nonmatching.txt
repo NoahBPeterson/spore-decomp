@@ -1,6 +1,3 @@
 # Complete (all paths present) but not byte-exact.
-006b27f0 500 CreateHTTPServer complete; original keeps new-expression temp in the dead param slot and EH smart-ptr states, register alloc differs
-006b2b30 470 OpenPreCommitFile complete; same dead-param-slot temp / EH state layout difference
-006b2dc0 471 CreateCachedDirectorySave complete; same as OpenPreCommitFile
 006b3680 165 map::operator[] complete; original reuses the key param slot for the insert's sret result; difftest PASS after fixing the DoInsertValue tag argument (an empty true_type passed in the reused key slot, not a literal 0 dword)
 006b37d0 1475 complete; EH-state/stack layout and call-arg scheduling differ (cString/out refs)

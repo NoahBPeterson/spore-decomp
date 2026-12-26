@@ -238,3 +238,12 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?StartupSubmixes@System@Audio@EA@@UAE_NXZ  00a30790  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?BuildKeyToDatabaseMap@System@Audio@EA@@QAEXXZ  00a2da30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?SetupPropertyAggregationRules@System@Audio@EA@@UAEXXZ  00a2dc40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?StartupSubmixes@System@Audio@EA@@UAE_NXZ$0  01218d90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?TryStartSound@Sys_s00a2_8120@@QAE_NPAUSoundStartRecord@@IIPAUIConfig@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a28450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?SetProperty@Submix_s00a2_f660@@QAEXIMI@Z  00a2fe30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?SetProperty@Submix_s00a2_f660@@QAEXIMI@Z$0  01218ce0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?LoadFromResman@Submix_s00a2_f660@@QAEIPBDII@Z  00a2f730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?LoadFromResman@Submix_s00a2_f660@@QAEIPBDII@Z$0  01218c10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Update@Sys_s00a2_bfa0@@QAEXXZ  00a2c140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?Update@Sys_s00a2_bfa0@@QAEXXZ$1  012189c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?Init@Submix_s00a2_af30@@QAE_NPAX@Z$0  01218950  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

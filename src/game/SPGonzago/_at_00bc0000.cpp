@@ -4246,23 +4246,38 @@ void __thiscall C::update(float dt)
     }
 }
 
+struct Vec3_s00b82470;
+struct cPlanetModel_s00b82470 { Vec3_s00b82470* SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag); };   // 0x00b82970
+// A thing placed on the planet: where it stands and which way it faces.
+struct PlacedObject_bc3c20 {
+    uint32_t   mField00;
+    cSPVector3 mPosition;          // +0x004
+    cSPVector3 mDirection;         // +0x010
+    char       pad01c[0x7bd - 0x1c];
+    bool       mUnscaled;          // +0x7bd
+};
+static __forceinline float Length_bc3c20(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f); }
+static __forceinline float LengthZFirst_bc3c20(const cSPVector3& v) { return sqrtf(v.z * v.z + (v.x * v.x + v.y * v.y) + 1.0e-8f); }
+static __forceinline cSPVector3 Scaled_bc3c20(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline cSPVector3 Normalized_bc3c20(const cSPVector3& v) { return Scaled_bc3c20(v, 1.0f / Length_bc3c20(v)); }
+static __forceinline cSPVector3 NormalizedZFirst_bc3c20(const cSPVector3& v) { return Scaled_bc3c20(v, 1.0f / LengthZFirst_bc3c20(v)); }
+static __forceinline cSPVector3 Sum_bc3c20(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Cross_bc3c20(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+
 // @ 0x00bc3c20
 extern "C" void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f) throw(...)
 {
-    float ax = *(float*)(obj + 4), ay = *(float*)(obj + 8), az = *(float*)(obj + 0xc);
-    float bx = *(float*)(obj + 0x10), by = *(float*)(obj + 0x14), bz = *(float*)(obj + 0x18);
-    float ia = 1.0f / sqrtf(az * az + (ax * ax + ay * ay) + 1e-8f);
-    float ib = 1.0f / sqrtf((bx * bx + by * by) + bz * bz + 1e-8f);
-    bx *= ib; by *= ib; bz *= ib;
-    if (*(char*)(obj + 0x7bd)) f = 1.0f;
-    float s = v2[0] * f;
-    float t = v2[1] * f;
-    V3 r;
-    r.x = (by * (ia * az) - bz * (ay * ia)) * s + ax + bx * t;
-    r.y = (bz * (ia * ax) - (ia * az) * bx) * s + ay + by * t;
-    r.z = (bx * (ay * ia) - by * (ia * ax)) * s + az + bz * t;
-    void* pm = PlanetModel(out, &r, 0);
-    ((PM*)pm)->f00b82970();
+    const PlacedObject_bc3c20* const object = (const PlacedObject_bc3c20*)obj;
+    const cSPVector3 position(object->mPosition);
+    const cSPVector3 normal = NormalizedZFirst_bc3c20(position);
+    const cSPVector3 forward = Normalized_bc3c20(object->mDirection);
+    const cSPVector3 up(normal);
+    const cSPVector3 side = Cross_bc3c20(forward, up);
+
+    const float scale = object->mUnscaled ? 1.0f : f;
+    const float along = v2[1] * scale, across = v2[0] * scale;
+    const cSPVector3 target = Sum_bc3c20(Sum_bc3c20(position, Scaled_bc3c20(side, across)), Scaled_bc3c20(forward, along));
+    ((cPlanetModel_s00b82470*)SP::PlanetModel())->SnapB((Vec3_s00b82470*)out, (const Vec3_s00b82470*)&target, 0);
     return out;
 }
 
@@ -4513,81 +4528,135 @@ __declspec(noinline) Entry_s00bc_4730* Entry_s00bc_4730::init()
     return this;
 }
 
+struct MovePoint_00bc4900 { float x, y, z; };    // a position copied whole
+struct MoveVector_00bc4900 : MovePoint_00bc4900 {
+    MoveVector_00bc4900(float px, float py, float pz) { x = px; y = py; z = pz; }
+    MoveVector_00bc4900(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct MoveQuat_00bc4900 { float x, y, z, w; };
+struct MoveLocation_00bc4900 {                  // the creature's placement, at +0xc0
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetTransform(const MovePoint_00bc4900& position, const void* orientation);     // +0x44
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual float GetScale();                                                                // +0x74
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc(); virtual void ve0(); virtual void ve4(); virtual void ve8();
+    virtual void Teleported();                                                               // +0xec
+};
+struct MoveCreature_00bc4900 {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual void v08() = 0; virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3c() = 0; virtual void v40() = 0; virtual void v44() = 0; virtual void v48() = 0; virtual void v4c() = 0; virtual void v50() = 0; virtual void v54() = 0; virtual void v58() = 0; virtual void v5c() = 0; virtual void v60() = 0; virtual void v64() = 0; virtual void v68() = 0; virtual void v6c() = 0; virtual void v70() = 0; virtual void v74() = 0; virtual void v78() = 0; virtual void v7c() = 0; virtual void v80() = 0; virtual void v84() = 0; virtual void v88() = 0; virtual void v8c() = 0; virtual void v90() = 0; virtual void v94() = 0; virtual void v98() = 0; virtual void v9c() = 0; virtual void va0() = 0; virtual void va4() = 0; virtual void va8() = 0; virtual void vac() = 0; virtual void vb0() = 0; virtual void vb4() = 0; virtual void vb8() = 0; virtual void vbc() = 0; virtual void vc0() = 0; virtual void vc4() = 0; virtual void vc8() = 0; virtual void vcc() = 0; virtual void vd0() = 0; virtual void vd4() = 0; virtual void vd8() = 0; virtual void vdc() = 0; virtual void ve0() = 0;
+    virtual void PlayMove(const void* move) = 0;                                                 // +0xe4
+    char mData[0xc0 - 4];
+    MoveLocation_00bc4900 mLocation;            // +0xc0
+    char mDatac4[0x2b0 - 0xc4];
+    int  mField2b0;                             // +0x2b0
+    __forceinline MoveLocation_00bc4900* Location() { return &mLocation; }
+};
+struct MoveRef_00bc4900 {                       // EA::AutoRefCount of a creature
+    MoveCreature_00bc4900* mpObject;
+    __forceinline MoveRef_00bc4900(MoveCreature_00bc4900* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~MoveRef_00bc4900() { if (mpObject) mpObject->Release(); }
+};
+struct CCB_s00c0_ce80 { void d950(char on); };                                                    // 0x00c0d950
+struct P; struct W00e1c7f0 { void FUN_00e1c7f0(const P& value); };                                 // 0x00e1c7f0, push_back
+namespace mig59acb0 { struct cVec3; struct cQuat; namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& q); } }     // 0x0059aed0
+static __forceinline const MovePoint_00bc4900* Rotate_00bc4900(MovePoint_00bc4900* out, const MovePoint_00bc4900* v, const MoveQuat_00bc4900* q)
+{ return ((const MovePoint_00bc4900* (__cdecl*)(MovePoint_00bc4900*, const MovePoint_00bc4900*, const MoveQuat_00bc4900*))mig59acb0::port59aed0::Rotate)(out, v, q); }
+static __forceinline const MovePoint_00bc4900* Normalized_00bc4900(MovePoint_00bc4900* out, const MovePoint_00bc4900* v)
+{ return (const MovePoint_00bc4900*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (const rw::math::fpu::Vector3Template<float, 0>*)v); }
+static __forceinline rw::math::fpu::Vector3Template<float, 0> Between_00bc4900(const MovePoint_00bc4900& a, const MovePoint_00bc4900& b)
+{
+    rw::math::fpu::Vector3Template<float, 0> r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+typedef const MovePoint_00bc4900* (__thiscall *BuildOffsetFn_00bc4900)(void* self, MovePoint_00bc4900* out, Entry_s00bc_4730* entry, const float* place, float scale);
+
+struct MoveTurn_00bc4900 : MoveQuat_00bc4900 {  // a turn of `angle` about a unit axis
+    MoveTurn_00bc4900(const MovePoint_00bc4900& axis, float angle)
+    {
+        const float half = angle * 0.5f;
+        const float s = sinf(half);
+        const MoveVector_00bc4900 scaled(axis.x * s, axis.y * s, axis.z * s);
+        x = scaled.x;
+        y = scaled.y;
+        z = scaled.z;
+        w = cosf(half);
+    }
+};
+typedef MoveVector_00bc4900 (__cdecl *RotateFn_00bc4900)(const MovePoint_00bc4900& v, const MoveQuat_00bc4900& q);
+typedef MoveVector_00bc4900 (__cdecl *NormalizeFn_00bc4900)(const MovePoint_00bc4900& v);
+static __forceinline void Assign_00bc4900(MovePoint_00bc4900& to, const MoveVector_00bc4900& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
 // @ 0x00bc4900
+// Adds a creature to the group that belongs to `c` and sends it to its place in the formation, at once or on foot.
 bool Reg_s00bc_4730::tryMove(Creature* c, Creature* dest, int flag)
 {
-    Node* end = &mSentinel;
-    Node* node = mSentinel.mpNext;
-    while (node != end) {
-        if ((Creature*)node->mEntry.mKey == c)
+    for (Node* node = mSentinel.mpNext; node != &mSentinel; node = node->mpNext) {
+        Entry_s00bc_4730* const e = &node->mEntry;
+        if (e->mKey != (uint32_t)c)
+            continue;
+        if (e->mDisabled || !e->mBusy)
+            return false;
+        MoveCreature_00bc4900* const creature = (MoveCreature_00bc4900*)dest;
+        const int i = e->mCreatures.mpEnd - e->mCreatures.mpBegin;
+        {
+            MoveRef_00bc4900 ref(creature);
+            ((W00e1c7f0*)&e->mCreatures)->FUN_00e1c7f0((const P&)ref);
+        }
+        MovePoint_00bc4900 position;
+        {
+            Vector2 place;
+            place.x = e->rec.mVec2A.mpBegin[i].x;
+            place.y = e->rec.mVec2A.mpBegin[i].y;
+            MovePoint_00bc4900 built;
+            position = *((BuildOffsetFn_00bc4900)&FUN_00bc3c20)(this, &built, e, &place.x, creature->Location()->GetScale());
+        }
+        const float angle = e->rec.mAngles.mpBegin[i];
+        MovePoint_00bc4900 facing;
+        switch (e->rec.mValue0) {
+        case 1:
+            facing = *(const MovePoint_00bc4900*)&e->mPad04[3];
             break;
-        node = node->mpNext;
-    }
-    if (node == end)
-        return 0;
-    Entry_s00bc_4730* e = &node->mEntry;
-    if (e->mDisabled)
-        return 0;
-    if (e->mBusy == 0)
-        return 0;
-
-    int i = (int)(e->mCreatures.mpEnd - e->mCreatures.mpBegin);
-    if (dest) {
-        (*(void (__thiscall**)(Creature*))**(void***)dest)(dest);
-    }
-    E1C7F0(&e->mCreatures, 0, &dest);
-    if (dest)
-        (*(void (__thiscall**)(Creature*))((*(void***)dest)[1]))(dest);
-
-    float* mv = (float*)&e->rec.mVec2A.mpBegin[i];
-    Vector2 v2;
-    v2.x = mv[0];
-    v2.y = mv[1];
-
-    float scale = dest->loco.GetScale();
-    Vector3 off;
-    Vector3* o = BuildOffset(&off, e, (const float*)&v2, scale);
-    Vector3 pos;
-    pos.x = o->x; pos.y = o->y; pos.z = o->z;
-
-    float angle = e->rec.mAngles.mpBegin[i];
-    Vector3 facing;
-    if (e->rec.mValue0 == 1) {
-        facing.x = e->rec.mVec3.mpBegin[0].x;
-        facing.y = e->rec.mVec3.mpBegin[0].y;
-        facing.z = e->rec.mVec3.mpBegin[0].z;
-    } else {
-        Vector3* sn = (Vector3*)PlanetSnapB(0, &e->rec.mVec3.mpBegin[0], 0);
-        Vector3 d;
-        d.x = sn->x - pos.x;
-        d.y = sn->y - pos.y;
-        d.z = sn->z - pos.z;
-        facing = *normalized_safe(0, &d);
-    }
-    if (angle != 0.0f) {
-        Vector3* n = normalized_safe(0, &pos);
-        float s = sinf(angle * 0.5f);
-        float c = cosf(angle * 0.5f);
-        float q[4];
-        q[0] = n->x * s;
-        q[1] = n->y * s;
-        q[2] = n->z * s;
-        q[3] = c;
-        facing = *(Vector3*)QuatMulVec3(0, q, &facing);
-    }
-    if (e->rec.mFlags.mpBegin[i] == 1) {
-        (*(void (__thiscall**)(Creature*, void*))((*(void***)dest)[0x39]))(dest, (char*)this + 0x68);
-        SetSkinFlag(e, 1);
-    }
-    if (flag == 0) {
-        dest->MoveToPointAndFacingAtSpeed(2, &pos, &facing, 0.1f, scale);
+        default: {
+            MovePoint_00bc4900 snapped;
+            const MovePoint_00bc4900* const ground = (const MovePoint_00bc4900*)((cPlanetModel_s00b82470*)SP::PlanetModel())->SnapB((Vec3_s00b82470*)&snapped, (const Vec3_s00b82470*)&e->mPad04[0], 0);
+            const MoveVector_00bc4900 toward = Between_00bc4900(*ground, position);
+            MovePoint_00bc4900 unit;
+            facing = *Normalized_00bc4900(&unit, &toward);
+            break;
+        }
+        }
+        if (angle != 0.0f) {
+            const MoveTurn_00bc4900 turn(((NormalizeFn_00bc4900)(rw::math::fpu::Vector3Template<float, 0>* (*)(rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*))SP::normalized_safe)(position), angle);
+            Assign_00bc4900(facing, ((RotateFn_00bc4900)mig59acb0::port59aed0::Rotate)(facing, turn));
+        }
+        if (e->rec.mFlags.mpBegin[i] == 1) {
+            creature->PlayMove((char*)this + 0x68);
+            ((CCB_s00c0_ce80*)creature)->d950(1);
+        }
+        if (flag & 0xff) {
+            MoveQuat_00bc4900 orientation;
+            creature->Location()->SetTransform(position, ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)&orientation, (const Vec3*)&position, (const Vec3*)&facing));
+            {
+                int* __restrict const cleared = (int*)&creature->mField2b0;
+                *cleared = 0;
+            }
+            creature->Location()->Teleported();
+        } else {
+            dest->MoveToPointAndFacingAtSpeed(2, (Vector3*)&position, (Vector3*)&facing, 0.1f, creature->Location()->GetScale());
+        }
         --e->mBusy;
-        return 1;
+        return true;
     }
-    void* op = PlanetBuildSurface(0, &pos, &facing);
-    dest->SetFacing(op);
-    --e->mBusy;
-    return 1;
+    return false;
 }
 
 // @ 0x00bc4bf0
@@ -8594,117 +8663,116 @@ cAnimalTrap* cAnimalTrap::ScalarDeletingDtor(unsigned flags)
     return this;
 }
 
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+namespace SP { class cTribe_s00c8_fbb0 { public: void* GetChieftain(); }; }   // 0x00c8fd30, as SPTribe.cpp defines it
+// The transform the trap's effects are placed with; its default constructor is inlined.
+struct EffectTransform_bcbc80 : cSPTransform_s00bc2570 {
+    EffectTransform_bcbc80()
+    {
+        mFlags = 0;
+        mModCount = 0;
+        mTranslation[0] = g_vecZero.x;
+        mTranslation[1] = g_vecZero.y;
+        mTranslation[2] = g_vecZero.z;
+        mScale = 1.0f;
+        mRotation.Assign(&g_matrixSeed);
+    }
+    void SetTranslation(const cSPVector3& v) { *(Vector3*)mTranslation = *(const Vector3*)&v; mFlags |= 4; mModCount++; }
+    void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mModCount++; }
+    void SetScale(float fScale) { mScale = fScale; mModCount++; }
+};
+// fixed_vector<AutoRefCount<cSpatialObject>, 32>
+struct SpatialHits_bcbc80 {
+    typedef EA::AutoRefCount<SP::cSpatialObject> Ref;
+    Ref* mpBegin;
+    Ref* mpEnd;
+    Ref* mpCapacity;
+    uint32_t mAllocator[3];
+    uint32_t mBuffer[32];
+    SpatialHits_bcbc80()
+    {
+        mAllocator[2] = 0;
+        Ref* const first = (Ref*)mBuffer;
+        mpBegin = first;
+        mpEnd = first;
+        mpCapacity = first + 32;
+    }
+    ~SpatialHits_bcbc80()
+    {
+        for (Ref *it = mpBegin, *const last = mpEnd; it < last; ++it)
+            it->~Ref();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Ref& operator[](unsigned i) { return mpBegin[i]; }
+};
+struct GameView_bcbc80 {
+    virtual void h00(); virtual void h04(); virtual void h08(); virtual void h0c(); virtual void h10(); virtual void h14();
+    virtual void h18(); virtual void h1c(); virtual void h20(); virtual void h24(); virtual void h28(); virtual void h2c();
+    virtual void h30(); virtual void h34(); virtual void h38(); virtual void h3c(); virtual void h40(); virtual void h44();
+    virtual bool FindObjects(const cSPVector3& center, float radius, SpatialHits_bcbc80* hits, int, int, int);   // +0x48
+};
+static __forceinline SP::cCombatant* Combatant_bcbc80(void* creature) { return creature ? (SP::cCombatant*)((char*)creature + 0x5a8) : 0; }
+static __forceinline cSPVector3 Scaled_bcbc80(const cSPVector3& v, float f)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    return cSPVector3(x * f, y * f, z * f);
+}
+static __forceinline float Length_bcbc80(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f); }
+static __forceinline cSPVector3 Normalized_bcbc80(const cSPVector3& v) { return Scaled_bcbc80(v, 1.0f / Length_bcbc80(v)); }
+static __forceinline void StartEffect_bcbc80(EA::AutoRefCount<EA::Swarm::cIVisualEffect>& effect, uint32_t id, const EffectTransform_bcbc80& transform)
+{
+    if (SP::EffectsManager()->CreateVisualEffect(id, 0, effect.AsPPTypeParam())) {
+        effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+        effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+    }
+}
+
 // @ 0x00bcbc80
 void cAnimalTrap::Update()
 {
-    if (mp114 && ((bool (__thiscall*)(void*))(*(void***)mp114)[4])(mp114))
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect>& effect = (EA::AutoRefCount<EA::Swarm::cIVisualEffect>&)mp114;
+    if (effect.get() && effect->IsRunning())
         return;
 
-    EffectParams ep;
-    ep.mFlags = 0;
-    ep.mRefCount = 0;
-    ep.mPos.x = g_vecZero.x;
-    ep.mPos.y = g_vecZero.y;
-    ep.mPos.z = g_vecZero.z;
+    EffectTransform_bcbc80 transform;
+    SP::cSpatialObject* const spatial = (SP::cSpatialObject*)&mSpatial;
+    transform.SetTranslation(spatial->GetPosition());
+    const cSPVector3 facing = spatial->GetFacing();
+    const cSPVector3 up = Normalized_bcbc80(spatial->GetPosition());
+    Matrix3 rotation;
+    Matrix3FromFacingAndUp(&rotation, (const Vector3*)&facing, (const Vector3*)&up);
+    transform.SetRotation(rotation);
+    transform.SetScale(1.0f);
 
-    Matrix3 mtx;
-    Matrix3Assign(&mtx, &g_matrixSeed);
+    StartEffect_bcbc80(effect, 0x39897926, transform);
+    if (mState == 4)
+        StartEffect_bcbc80(effect, 0x2cb92f84, transform);
 
-    void* spatial = &mSpatial;
-    ep.mPos = *(const Vector3*)((void* (__thiscall*)(void*))(*(void***)spatial)[0x2c / 4])
-                  (spatial);
-    ep.mFlags |= 4;
-    ep.mRefCount++;
+    TribeMgrNoun* const& noun = ((TribeMgr*)SpeciesArchetypes())->mpNoun;
+    const SP::cPropertyList* const tuning = (const SP::cPropertyList*)noun->mpProps;
+    const float radius = SP::GetPropertyFloat(tuning, 0xb1112498, 10.0f);
 
-    Vector3 up;
-    ((void (__thiscall*)(void*, Vector3*))(*(void***)spatial)[0x5c / 4])(spatial, &up);
-
-    const Vector3* pos = (const Vector3*)((void* (__thiscall*)(void*))
-                            (*(void***)spatial)[0x2c / 4])(spatial);
-    Vector3 facing;
-    float inv = 1.0f / sqrtf(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z + g_13ec4b8);
-    facing.x = pos->x * inv;
-    facing.y = pos->y * inv;
-    facing.z = pos->z * inv;
-
-    Matrix3 tmp;
-    Matrix3FromFacingAndUp(&tmp, &up, &facing);
-    mtx = tmp;
-
-    ep.mFlags |= 2;
-    ep.mRefCount++;
-    ep.mRefCount++;
-    ep.mScale = DAT_01485720;
-
-    void* em = SP::EffectsManager();
-    if (mp114) {
-        void* p = mp114;
-        mp114 = 0;
-        ((FnThis0)(*(void***)p)[1])(p);
-    }
-    if (((bool (__thiscall*)(void*, uint32_t, int, void**))(*(void***)em)[0x2c / 4])
-            (em, 0x39897926, 0, &mp114)) {
-        ((void (__thiscall*)(void*, EffectParams*))(*(void***)mp114)[6])(mp114, &ep);
-        ((void (__thiscall*)(void*, int))(*(void***)mp114)[2])(mp114, 0);
-    }
-    if (mState == 4) {
-        void* em2 = SP::EffectsManager();
-        if (mp114) {
-            void* p = mp114;
-            mp114 = 0;
-            ((FnThis0)(*(void***)p)[1])(p);
-        }
-        if (((bool (__thiscall*)(void*, uint32_t, int, void**))(*(void***)em2)[0x2c / 4])
-                (em2, 0x2cb92f84, 0, &mp114)) {
-            ((void (__thiscall*)(void*, EffectParams*))(*(void***)mp114)[6])(mp114, &ep);
-            ((void (__thiscall*)(void*, int))(*(void***)mp114)[2])(mp114, 0);
-        }
-    }
-
-    void* propOwner = SpeciesArchetypes();
-    float radius = SP::GetPropertyFloat((SP::cPropertyList const*)(*(void**)(*(uint32_t*)((char*)propOwner + 0x1c) + 0x130)),
-                                    0xb1112498, g_defaultRadius);
-
-    struct BufHolder { uint32_t mOwner; void* mItems[32]; };
-    BufHolder holder;
-    PtrVec vec;
-    holder.mOwner = 0;
-    vec.mpBegin = holder.mItems;
-    vec.mpEnd = holder.mItems;
-    vec.mpCap = holder.mItems + 32;
-    void* hits = SP::GameViewManager();
-    uint32_t q = ((uint32_t (__thiscall*)(void*, float, PtrVec*, int, int, int))
-                  (*(void***)spatial)[0x2c / 4])(spatial, radius, &vec, 0, 0, 0);
-    if (((bool (__thiscall*)(void*, uint32_t))(*(void***)hits)[0x48 / 4])(hits, q)) {
-        unsigned n = (unsigned)(vec.mpEnd - vec.mpBegin);
-        for (unsigned i = 0; i < n; i++) {
-            void* obj = vec.mpBegin[i];
-            if (!obj)
-                continue;
-            void* found = ((void* (__thiscall*)(void*, uint32_t))(*(void***)obj)[0xb8 / 4])
-                              (obj, 0xd0036e08);
-            if (!found)
-                continue;
-            void* chief = GetChieftain(SP::NounManager()->GetPlayerTribe());
-            void* tool = (void*)((char*)found + 0x5a8);
-            void* chiefTool = chief ? (void*)((char*)chief + 0x5a8) : 0;
-            SP::NounManager();
-            int empire = GetPlayerEmpireOrMinus1();
-            ((void (__thiscall*)(void*, float, int, int, const Vector3*, void*))
-                (*(void***)tool)[6])(tool, g_bigDistance, empire, 0x11, &up, chiefTool);
+    // Everything in range that can fight takes a deadly hit from the player tribe's chieftain.
+    SpatialHits_bcbc80 hits;
+    if (((GameView_bcbc80*)SP::GameViewManager())->FindObjects(spatial->GetPosition(), radius, &hits, 0, 0, 0)) {
+        for (unsigned i = 0, count = hits.size(); i < count; ++i) {
+            SP::cSpatialObject* const object = hits[i].get();
+            if (object) {
+                void* const creature = object->AsInterface((EA::COM::InterfaceId)0xd0036e08);
+                if (creature) {
+                    SP::cCombatant* const attacker = Combatant_bcbc80(((SP::cTribe_s00c8_fbb0*)SP::NounManager()->GetPlayerTribe())->GetChieftain());
+                    Combatant_bcbc80(creature)->TakeHit(9999999.0f, SP::NounManager()->GetPlayerPoliticalID(), (SP::cCombatant::eDamageType)0x11, facing, attacker);
+                }
+            }
         }
     }
 
     mState++;
     if (mState == 5)
         m110 = 0;
-    for (void** it = vec.mpBegin; it < vec.mpEnd; ++it) {
-        void* obj = *it;
-        if (obj)
-            ((void (__thiscall*)(void*))(*(void***)obj)[0xc0 / 4])(obj);
-    }
-    if (vec.mpBegin && *(uint32_t*)(vec.mpBegin - 1))
-        operator delete[](vec.mpBegin);
 }
 
 // @ 0x00bcc010

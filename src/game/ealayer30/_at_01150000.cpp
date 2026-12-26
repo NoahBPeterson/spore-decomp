@@ -862,34 +862,25 @@ void cRibbonEmitter::BuildSegments()
 	mField138 = mField58;
 	if (mCount0 == 2) {
 		for (int i = 0; i < mCount1; i++) {
-			float* pfW = (float*)((char*)this + 0x168 + i * 0x10);
-			float* pfP = (float*)((char*)this + 0xd8 + i * 0x14);
-			float t = (*pfW + 1.0f) * 0.5f;
+			float t = (mAngleTable[i].y + 1.0f) * 0.5f;
 			float u = 1.0f - t;
-			pfP[0]  = u;
-			pfP[-1] = t;
-			float f2 = ((1.0f / sqrt(t * t + u * u)) * mField84) * fSpacing;
-			pfP[-1]  = f2 * t;
-			pfP[0]   = u * f2;
+			mWeights[i][1] = u;
+			mWeights[i][0] = t;
+			float f2 = ((1.0f / sqrt(mWeights[i][1] * mWeights[i][1] + mWeights[i][0] * mWeights[i][0])) * mField84) * fSpacing;
+			mWeights[i][0] *= f2;
+			mWeights[i][1] *= f2;
 		}
 		return;
 	}
 	for (int i = 0; i < mCount1; i++) {
-		float* pfP = (float*)((char*)this + 0xd8 + i * 0x14);
-		SegmentBase(i);
+		((Smoother*)this)->BlendIk(i);
 		AddSegmentOffset(i);
-		float f3 = pfP[3];
-		float f2 = pfP[2];
-		float f1 = pfP[1];
-		float f0 = pfP[-1];
-		float fz = pfP[0];
-		float sc = ((1.0f / sqrt(fz * fz + (f0 * f0 + (f1 * f1 + (f2 * f2 + f3 * f3)))))
-		            * mField84) * fSpacing;
-		pfP[-1] = f0 * sc;
-		pfP[0]  = fz * sc;
-		pfP[1]  = f1 * sc;
-		pfP[2]  = f2 * sc;
-		pfP[3]  = f3 * sc;
+		float sc = ((1.0f / sqrt(mWeights[i][4] * mWeights[i][4] + mWeights[i][3] * mWeights[i][3] + mWeights[i][2] * mWeights[i][2] + mWeights[i][0] * mWeights[i][0] + mWeights[i][1] * mWeights[i][1])) * mField84) * fSpacing;
+		mWeights[i][0] *= sc;
+		mWeights[i][1] *= sc;
+		mWeights[i][2] *= sc;
+		mWeights[i][3] *= sc;
+		mWeights[i][4] *= sc;
 	}
 }
 

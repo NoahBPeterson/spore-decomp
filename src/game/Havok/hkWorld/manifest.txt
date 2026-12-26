@@ -12,3 +12,5 @@
 ../src/game/Havok/hkWorld.cpp  ?removeEntity@hkWorld_s00ae_f610@@QAE?AVhkBool_s00ae_f610@@PAVhkRigidBody_s00ae_f610@@@Z  01083110  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?activateRegion@hkWorld_s0108_3400@@QAEXABUhkAabb_s0108_3400@@@Z  01083ff0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?addEntity@hkWorld_s00ae_f610@@QAEPAVhkRigidBody_s00ae_f610@@PAV2@W4hkEntityActivation@@@Z  01082ee0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ?updateCollisionFilterOnPhantom@hkWorld_s0108_4cf0@@QAEXPAVhkPhantom_s0108_4cf0@@W4hkUpdateCollectionFilterMode@@@Z  01084cf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ?updatePhantomOverlap@@YAXPAVhkPhantom_s0108_2350@@PAVhkLinkedCollidable_s0108_2350@@PBVhkCollisionFilter_s0108_2350@@@Z  01082910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

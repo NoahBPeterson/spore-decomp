@@ -848,54 +848,20 @@ void cSPPlayerInventory::FUN_00ff45e0(cFillEntry* entry)
 // @ 0x00ff46e0
 void cSPPlayerInventory::FUN_00ff46e0()
 {
-    PropertyValue* prop = 0;
-    void* pm = SP::PropertyManager();
-    if (prop != 0) {
-        PropertyValue* old = prop;
-        prop = 0;
-        old->p04();
-    }
-    ((cPropMgr*)pm)->q2c(0x59252ee9, 0x30608f0b, (void**)&prop);
-    void* tm = SP::ToolManager();
-    if (tm != 0) ((cToolMgr*)tm)->r00();
-    if (prop != 0 && prop->p1c(0xf0609ec3) != 0) {
-        cSSO* vec = (cSSO*)prop->p28_(0xf0609ec3);
-        u16 f = vec->mFlags;
-        cFillEntry* data;
-        int count;
-        if ((f & 0x30) != 0) {
-            data = (cFillEntry*)vec->mpHeapBegin;
-            count = vec->mSize;
-        } else {
-            data = vec->mSSOCount ? (cFillEntry*)vec : 0;
-            count = vec->mSSOCount ? 1 : 0;
+    EA::AutoRefCount<SP::cPropertyList> pPropList;
+    SP::PropertyManager()->GetPropertyList(0x59252ee9, 0x30608f0b, pPropList.AsPPTypeParam());
+    EA::AutoRefCount<cToolMgr> pToolManager((cToolMgr*)SP::ToolManager());
+    if (pPropList && pPropList->HasProperty(0xf0609ec3)) {
+        EA::AutoRefCount<cInvItem> pTool;
+        const EA::Variant& prop = pPropList->GetProperty(0xf0609ec3);
+        int nCount = GetKeyCount(prop);
+        ((V_00d01790*)&mInventoryItems)->f(nCount);
+        const EA::ResourceMan::Key* pKeys = GetKeys(prop);
+        for (int i = 0; i < nCount; ++i) {
+            EA::ResourceMan::Key entry(pKeys[i].mInstance, 0, 0);
+            pToolManager->CreateToolFromToolID(&entry, (void**)pTool.AsPPTypeParam());
+            if (pTool) w80(pTool, 0, 1);
         }
-        void* out = 0;
-        ((V_00d01790*)&mInventoryItems)->f(count);
-        if (count > 0) {
-            do {
-                cFillEntry entry;
-                entry.m0 = *(void**)data;
-                entry.m4 = 0;
-                entry.m8 = 0;
-                if (out != 0) {
-                    cInvItem* old = (cInvItem*)out;
-                    out = 0;
-                    old->v08();
-                }
-                ((cToolMgr*)tm)->CreateToolFromToolID(&entry, &out);
-                if (out != 0) ((cSpaceInvBase*)this)->w80(out, 0, 1);
-                data = data + 1;
-                count = count - 1;
-            } while (count != 0);
-        }
-        if (out != 0) ((cInvItem*)out)->v08();
-    }
-    if (tm != 0) ((cToolMgr*)tm)->r04();
-    if (prop != 0) {
-        PropertyValue* old = prop;
-        prop = 0;
-        old->p04();
     }
 }
 

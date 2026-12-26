@@ -1319,21 +1319,25 @@ struct Edge;
 struct Node;
 struct Entry;
 struct Handler {
+  struct RuntimeInfo {
+    int size;
+    int numSolverResults;
+  };
 virtual void v0();
 virtual void v1();
 virtual void v2();
 virtual void v3();
-  virtual void GetSize(int kind, int* outSize);              // +0x10
+  virtual void GetSize(hkBool_s010a_22b0 kind, RuntimeInfo& outSize); // +0x10
   virtual void v5();
   virtual void Write(Edge* e, char* data, int size);         // +0x18
   virtual void v7();
-  virtual void Prepare(int* out);                            // +0x20
+  virtual void Prepare(hkConstraintInfo& out);               // +0x20
 };
 struct Owner {
 virtual void v0();
 virtual void v1();
 virtual void v2();
-  virtual void OnAdd(Edge* e, int* info);                    // +0x0c
+  virtual void OnAdd(Edge* e, hkConstraintInfo& info);       // +0x0c
 };
 struct Edge {
   char pad0[4];
@@ -1343,7 +1347,7 @@ struct Edge {
   Handler* handler;      // 0x0c
   Node* nodes[2];        // 0x10
   unsigned char order;   // 0x18
-  unsigned char kind;    // 0x19
+  hkBool_s010a_22b0 kind;// 0x19
   char pad1a[0x0a];
   Entry* entry;          // 0x24
 };
@@ -4629,9 +4633,11 @@ void FUN_010a6860(void* unused, Edge* e)
   tmp.side = tmp.nodes[0]->f99 != 0;
   Node* node = tmp.nodes[tmp.side];
   e->owner = node->owner;
-  int info;
-  tmp.handler->Prepare(&info);
-  e->owner->OnAdd(e, &info);
+  {
+    hkConstraintInfo info;
+    tmp.handler->Prepare(info);
+    e->owner->OnAdd(e, info);
+  }
 
   EntryArray* arr = &node->entries;
   int n = arr->size;
@@ -4640,47 +4646,55 @@ void FUN_010a6860(void* unused, Edge* e)
     Entry* p = &arr->data[i];
     if (p->order > tmp.order) break;
     if (p->order == tmp.order) {
-      if (p->nodes[0]->rank > tmp.nodes[0]->rank) break;
-      if (p->nodes[0]->rank == tmp.nodes[0]->rank && p->nodes[1]->rank > tmp.nodes[1]->rank) break;
+      unsigned int r0 = p->nodes[0]->rank;
+      unsigned int t0 = tmp.nodes[0]->rank;
+      if (r0 > t0) break;
+      if (r0 == t0 && p->nodes[1]->rank > tmp.nodes[1]->rank) break;
     }
   }
   int start = n < (int)(arr->cap & 0x3fffffff) ? i : 0;
-  InsertRange r;
-  r.p = &tmp;
-  r.count = 1;
-  r.flags = 0x80000001;
-  arr->Insert(i, &r);
+  {
+    InsertRange r;
+    r.p = &tmp;
+    r.count = 1;
+    r.flags = 0x80000001;
+    arr->Insert(i, &r);
+  }
   for (int j = start; j < arr->size; j++)
     arr->data[j].edge->entry = &arr->data[j];
 
   Entry* ent = e->entry;
-  ent->handler->GetSize(e->kind, &info);
-  ent->size = (unsigned short)info;
-  if (info == 0) {
-    ent->data = 0;
-  } else {
-    ByteArray* buf = &node->buffer;
-    char* old = buf->data;
-    int newSize = buf->size + info;
-    if ((int)(buf->cap & 0x3fffffff) < newSize)
-      hkArrayUtil_s0107::_reserveExactly(buf, newSize, 1);
-    buf->size += info;
-    char* pos = buf->data;
-    int delta = pos - old;
-    int k = 0;
-    for (; k < i; k++) {
-      Entry* p = &arr->data[k];
-      if (p->data) {
-        p->data += delta;
-        pos = p->data + p->size;
+  {
+    Handler::RuntimeInfo rinfo;
+    ent->handler->GetSize(e->kind, rinfo);
+    ent->size = (unsigned short)rinfo.size;
+    if (rinfo.size != 0) {
+      ByteArray* buf = &node->buffer;
+      int oldSize = buf->size;
+      char* old = buf->data;
+      if ((int)(buf->cap & 0x3fffffff) < oldSize + rinfo.size)
+        hkArrayUtil_s0107::_reserveExactly(buf, oldSize + rinfo.size, 1);
+      buf->size = oldSize + rinfo.size;
+      char* pos = buf->data;
+      int delta = pos - old;
+      int k = 0;
+      for (; k < i; k++) {
+        Entry* p = &arr->data[k];
+        if (p->data) {
+          p->data += delta;
+          pos = p->data + p->size;
+        }
       }
-    }
-    memmove(pos + ent->size, pos, buf->data - ent->size - pos + buf->size);
-    ent->data = pos;
-    delta += ent->size;
-    for (k++; k < arr->size; k++) {
-      Entry* p = &arr->data[k];
-      p->data = p->data ? p->data + delta : 0;
+      memmove(pos + ent->size, pos, buf->data + buf->size - (pos + ent->size));
+      ent->data = pos;
+      k++;
+      delta += ent->size;
+      for (; k < arr->size; k++) {
+        Entry* p = &arr->data[k];
+        p->data = p->data ? p->data + delta : 0;
+      }
+    } else {
+      ent->data = 0;
     }
   }
   ent->handler->Write(e, ent->data, ent->size);

@@ -62,8 +62,8 @@ struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureA
     bool QueryA(int);  // 0x00a02b40
 };
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    bool FUN_00a04940(int);  // 0x00a04940
-    void FUN_00a04ca0(unsigned char);  // 0x00a04ca0
+    bool IsBlendingOut(int);  // 0x00a04940
+    void SetIsAdult(unsigned char);  // 0x00a04ca0
 };
 struct RefPtr {  // defined in SPEngine/_at_006d0000.cpp
     RefPtr& AssignRefPtr(RefPtr const*);  // 0x006df280
@@ -1561,7 +1561,7 @@ bool SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::IsAnimationPlaying(uint32_
             creature->GetCurrentAnimation(&currentID, 0, 0, 0);
             if (currentID != animID)
                 return ((cAnimatingCreature_s00a0_27a0*)creature)->QueryA(animID) ? true : false;
-            return !((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04940(0);
+            return !((cAnimatingCreature_s00a0_3da0*)creature)->IsBlendingOut(0);
         }
     }
     return false;
@@ -1685,7 +1685,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::SetCreatureMoving(uint32_t
 {
     SP::cAnimatingCreature_s0059_c4c0* creature = GetCreature(id);
     if (creature)
-        ((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04ca0(moving);
+        ((cAnimatingCreature_s00a0_3da0*)creature)->SetIsAdult(moving);
 }
 
 // @ 0x0059d240

@@ -473,6 +473,7 @@ struct ResourceRequest {
 
     ResourceRequest(const uint16_t* url, ILogListener* el);
     bool SetEncoding(int enc, int src);
+    const uint16_t* GetURL() const { return mpURL; }
 };
 
 typedef eastl::pair<unsigned, ResourceRequest*> UPair;
@@ -572,6 +573,8 @@ struct EvtA {
 struct CbPair {
     ReqCb fn;
     void* arg;
+    CbPair() {}
+    CbPair(ReqCb f, void* a) : fn(f), arg(a) {}
 };
 
 struct CbVec {
@@ -586,6 +589,13 @@ struct CbVecRaw {
     CbPair* mpEnd;
     CbPair* mpCap;
     void InsertAux(CbPair* pos, CbPair* val); // 0x009a0c50
+    void push_back(CbPair val)
+    {
+        if (mpEnd < mpCap)
+            ::new ((void*)mpEnd++) CbPair(val);
+        else
+            InsertAux(mpEnd, &val);
+    }
 };
 
 struct WNode {
@@ -611,9 +621,16 @@ struct WIns {
     uint8_t inserted;
 };
 
+struct Pair_8ff450;
 struct WKV {
     const uint16_t* key;
     CbVec val;
+    inline WKV(const Pair_8ff450& p);
+    ~WKV()
+    {
+        if (val.v.mpBegin && ((int*)val.v.mpBegin)[-1] != 0)
+            operator delete[](val.v.mpBegin);
+    }
 };
 
 struct WMap {
@@ -641,6 +658,16 @@ struct WMap {
     void DoRehash(unsigned n);                                                 // 0x008fe710
     WIter* erase(WIter* out, WIter it);                                        // 0x008ff3c0
     WIns* DoInsertValue(WIns* out, WKV* kv, TagT);
+    __forceinline WIter* find(WIter* out, const uint16_t* const* key)
+    {
+        return reinterpret_cast<WIter*>(((SMap*)this)->find(reinterpret_cast<SIter*>(out), key));
+    }
+    __forceinline WIns insert(const WKV& kv)
+    {
+        WIns ins;
+        DoInsertValue(&ins, const_cast<WKV*>(&kv), TagT());
+        return ins;
+    }
     void FreeNodes(WNode** b, unsigned n);                                     // 0x008ff110
     void Destroy()
     {
@@ -674,19 +701,6 @@ struct IProtocolHandler {
     virtual void Slot8();
     virtual void Cancel(ResourceRequest* r);              // +0x24
 };
-
-struct VecVal { // by-value vector argument to BuildVec
-    int u0;
-    int z0, z1, z2;
-    int u4, u5;
-    VecVal() { z0 = 0; z1 = 0; z2 = 0; }
-};
-
-struct VOut {
-    const uint16_t* key;
-    CbVec val;
-};
-
 
 struct IResourceProvider {
     IResourceProvider() : mRefCount(0) {}
@@ -1322,12 +1336,13 @@ static __forceinline Elem8_8ff450* UninitCopyNoTag_8ff450(const Elem8_8ff450* fi
                                                            GenIter_8ff450<Elem8_8ff450*>(result), tag));
     return i.base();
 }
-struct Alloc_8ff450 { uint32_t mWord; };
+struct Alloc_8ff450 { uint32_t mWord; uint32_t mPad; };
 struct VecBase_8ff450 {
     Elem8_8ff450* mpBegin;      // +0x00
     Elem8_8ff450* mpEnd;        // +0x04
     Elem8_8ff450* mpCapacity;   // +0x08
     Alloc_8ff450 mAllocator;    // +0x0c
+    VecBase_8ff450() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     VecBase_8ff450(unsigned n, const Alloc_8ff450& allocator);   // 0x008fea80
     ~VecBase_8ff450()
     {
@@ -1336,6 +1351,7 @@ struct VecBase_8ff450 {
     }
 };
 struct Vec_8ff450 : VecBase_8ff450 {
+    Vec_8ff450() {}
     Vec_8ff450(const Vec_8ff450& x)
         : VecBase_8ff450((unsigned)(x.mpEnd - x.mpBegin), x.mAllocator)
     {
@@ -1345,12 +1361,17 @@ struct Vec_8ff450 : VecBase_8ff450 {
 struct VObj_8ff450 {
     void* x;          // +0x00
     Vec_8ff450 v;     // +0x04
+    VObj_8ff450() {}
 };
 struct Pair_8ff450 {
     const uint16_t* first;
     VObj_8ff450 second;
     Pair_8ff450(const uint16_t* const& a, const VObj_8ff450& b) : first(a), second(b) {}
 };
+inline WKV::WKV(const Pair_8ff450& p) : key(p.first)
+{
+    ((VObj*)&val)->CopyCtor((VObj*)&p.second);
+}
 // @ 0x008ff450
 Pair_8ff450 __cdecl MakePair_8ff450(const uint16_t* a, VObj_8ff450 b)
 {
@@ -1830,32 +1851,18 @@ bool ResourceProvider::Request(unsigned* outId, const uint16_t* url, ReqCb cb, v
             return true;
         }
     }
+    WMap& waiting = mWaiting;
     WIter wi;
-    ((SMap*)&mWaiting)->find((SIter*)&wi, &url);
-    if (wi.node != mWaiting.mBuckets[mWaiting.mBucketCount]) {
+    waiting.find(&wi, &url);
+    if (wi.node != waiting.mBuckets[waiting.mBucketCount]) {
         WNode* n = wi.node;
-        CbPair cp;
-        cp.fn = cb;
-        cp.arg = ctx;
-        if (n->mpEnd < n->mpCap) {
-            CbPair* slot = n->mpEnd;
-            n->mpEnd = slot + 1;
-            if (slot) {
-                slot->fn = cb;
-                slot->arg = ctx;
-            }
-        } else {
-            ((CbVecRaw*)&n->mpBegin)->InsertAux(n->mpEnd, &cp);
-        }
+        ((CbVecRaw*)&n->mpBegin)->push_back(CbPair(cb, ctx));
         *outId = n->req->mRequestId;
         return true;
     }
     ResourceRequest* rq = (ResourceRequest*)mpAllocator->Alloc(0x40, "ResourceProvider/ResourceRequest", 0, 4, 0);
     ResourceRequest* r = rq ? new (rq) ResourceRequest(0, el) : 0;
-    const uint16_t* q = u;
-    while (*q)
-        q++;
-    unsigned len = (unsigned)(q - u);
+    unsigned len = (unsigned)wcslen((const wchar_t*)u);
     uint16_t* dup = (uint16_t*)mpAllocator->Alloc(len * 2 + 2, "ResourceProvider/StrDup", 0);
     memcpy(dup, u, len * 2);
     dup[len] = 0;
@@ -1864,18 +1871,7 @@ bool ResourceProvider::Request(unsigned* outId, const uint16_t* url, ReqCb cb, v
     r->mpContext = ctx;
     *outId = r->mRequestId;
     *mRequests.GetOrInsert(outId) = r;
-    VOut bv;
-    // MakePair_8ff450 (0x008ff450), seen here as filling a VOut from a VecVal.
-    reinterpret_cast<VOut*(__cdecl*)(VOut*, const uint16_t*, VecVal)>(&MakePair_8ff450)(&bv, r->mpURL, VecVal());
-    WKV kv;
-    kv.key = bv.key;
-    ((VObj*)&kv.val)->CopyCtor((VObj*)&bv.val);
-    WIns ins;
-    mWaiting.DoInsertValue(&ins, &kv, TagT());
-    if (kv.val.v.mpBegin && ((int*)kv.val.v.mpBegin)[-1] != 0)
-        operator delete[](kv.val.v.mpBegin);
-    if (bv.val.v.mpBegin && ((int*)bv.val.v.mpBegin)[-1] != 0)
-        operator delete[](bv.val.v.mpBegin);
+    WIns ins = mWaiting.insert(MakePair_8ff450(r->GetURL(), VObj_8ff450()));
     ins.node->req = r;
     mCurrentId = *outId;
     bool ok = h->Start(r, noCache);

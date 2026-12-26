@@ -549,7 +549,7 @@ class cSPUICommScreen {
     void  FUN_00dd2a10();                                    // 0x00dd2a10
     void  FUN_00dd2c60(int index, void* a, void* b);         // 0x00dd2c60
     void  FUN_00dd2d00();                                    // 0x00dd2d00
-    void  FUN_00dd2d30();                                    // 0x00dd2d30
+    void  UpdateResponseButtonClipping();                                    // 0x00dd2d30
     void  FUN_00dd27c0();                                    // 0x00dd27c0
     void  FUN_00dd2800(EA::UTFWin::IWindow* parent);                             // 0x00dd2800
     void  FUN_00dd2780(int kind, int count);                 // 0x00dd2780
@@ -790,7 +790,7 @@ public:
 
 
     __forceinline void FUN_00dd2240(cUIWindow* w, cCity* city) { ((void(__thiscall*)(void*, void*, void*))SP::FUN_00dd2240)(this, w, city); }  // 0x00dd2240
-    __forceinline void FUN_00dd2d30() { ((SP::cSPUICommScreen*)this)->FUN_00dd2d30(); }  // 0x00dd2d30
+    __forceinline void UpdateResponseButtonClipping() { ((SP::cSPUICommScreen*)this)->UpdateResponseButtonClipping(); }  // 0x00dd2d30
 
     __forceinline void SendSlotMessage(unsigned int id, void* value);
 
@@ -1895,7 +1895,7 @@ void cSPUICommScreen::FUN_00dd2d00()
 
 // @ 0x00dd2d30
 namespace SP {
-__declspec(noinline) void cSPUICommScreen::FUN_00dd2d30()
+__declspec(noinline) void cSPUICommScreen::UpdateResponseButtonClipping()
 {
     if (mpObj24 == 0) return;
     IWin* o = mpObj18;
@@ -2150,7 +2150,7 @@ void CommScreenView::LayoutCommButtons()
     mp24->SetPos(&v);
     mp24->SetSub(0.0f, 0.0f);
     FUN_00807690(mp14, 1);
-    FUN_00dd2d30();
+    UpdateResponseButtonClipping();
 }
 
 // @ 0x00dd35c0
@@ -2916,7 +2916,7 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
 bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage* msg)
 {
     if (msg->mType == 0x8ef0c8dd)
-        ((SP::cSPUICommScreen*)this)->FUN_00dd2d30();
+        ((SP::cSPUICommScreen*)this)->UpdateResponseButtonClipping();
 
     // The "comm event closed" notification: only act when the pressed button is the close
     // button (id 1) of the comm-event window itself.

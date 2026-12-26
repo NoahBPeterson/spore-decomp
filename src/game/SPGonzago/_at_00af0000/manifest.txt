@@ -10,3 +10,4 @@
 ../src/game/SPGonzago/_at_00af0000.cpp  ?InitDefault2@SPShape@@QAEPAU1@XZ  00af6be0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?RaySphere@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@0M0MPAM@Z  00af16f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?Generate@cHexPointGenerator_s00af_c640@@QAEXM@Z  00afc640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00af0000.cpp  ?GenerateRing@cHexPointGenerator_s00af_c640@@QAEXH@Z  00afcc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

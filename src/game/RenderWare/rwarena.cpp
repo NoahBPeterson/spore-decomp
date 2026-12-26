@@ -339,7 +339,7 @@ struct rwArena
     static ArenaDescriptor GetResourceDescriptor(unsigned int nCount,
                                       unsigned int nFlags, void* pUnused,
                                       ArenaSectionList* pManifest,
-                                      SizeAndAlignment_s011e2b30* pExtra);    // 0x011e3190
+                                      SizeAndAlignment_s011e2b30* pExtra, void* pManager);    // 0x011e3190
     static void WriteDictionary(rwArena* pArena, ArenaStream* pIterator);   // 0x011e2760
     int ObjectToId(int id);                                         // 0x011e3c30
     void Release();                                                 // 0x011e40a0
@@ -794,7 +794,7 @@ AtomTableRoot* AtomTableSingleton()
 // @ 0x011e3190
 ArenaDescriptor rwArena::GetResourceDescriptor(unsigned int nCount, unsigned int nFlags,
                                   void* pUnused, ArenaSectionList* pManifest,
-                                  SizeAndAlignment_s011e2b30* pExtra)
+                                  SizeAndAlignment_s011e2b30* pExtra, void*)
 {
     DescriptorList list;
 
@@ -1169,9 +1169,8 @@ extern int g_ArenaManagerData2;          // 0x016f499c
 
 struct ArenaManager {
     virtual void  slot0();
-    virtual void  slot1();
+    virtual void* Data();  // slot 1, +0x4
     virtual void* get();   // slot 2, +0x8
-    void* Data();
 };
 
 // @ 0x011e3c70  rwArena::FixupStart

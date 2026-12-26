@@ -10,5 +10,4 @@
 007cf8d0  206  MapZ::setSlot: complete slot setter with the grow path; retail keeps the searched slot index live in a different register (mine leaves ecx modified); equiv: FAIL 5/96 valid inputs (first: ecx untouched by the original)
 007cf9b0  0  other: moved from slices/s007cf310/s007cf310.cpp
 007cfbb0  0  other: moved from slices/s007cf310/s007cf310.cpp
-007cfcd0  943   PMOwner::compile: complete property-model compile (element walk, kind dispatch, property writes), the retail loop bodies and _SP_GetPropertyAsKey call schedule differ; equiv: UNSUPPORTED (1 unresolved reference: _SP_GetPropertyAsKey)
 007cc7f0  0  other: restored from match/slices/s007cc5f0/s007cc5f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

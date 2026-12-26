@@ -1286,6 +1286,8 @@ unsigned int StateCacheVertexStride(void *);
 void StateCacheClearCount();
 void StateCacheEnd();
 extern uint32_t gPropGroup;                     // @ 0x15d8de8
+extern unsigned g_015d91bc;                     // @ 0x15d91bc (default block property group)
+struct Obj { Obj* FUN_00540470(int); };         // 0x00540470, defined in SPBake/_at_00540000.cpp
 struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_004c5e30();  // 0x004c5e30
 };
@@ -1356,28 +1358,17 @@ template <class T> struct AutoRef {
     T* operator->() const { return mp; }
     operator T*() const { return mp; }
 };
-class PropertyList {
-public:
-    virtual int AddRef();
-    virtual int Release();
-};
-struct PropRef {                    // AutoRefCount<PropertyList>: one pointer
-    PropertyList* mp;
-};
-class PropertyManager {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-    virtual bool GetPropertyList(uint32_t instance, uint32_t group, void* out); // 0x2c
+struct PropRef {                    // AutoRefCount<SP::cPropertyList>: one pointer
+    SP::cPropertyList* mp;
+    SP::cPropertyList** AsPPVoidParam() { return reinterpret_cast<SP::cPropertyList**>(reinterpret_cast<OwnPtrV1*>(this)->Reset()); }
+    SP::cPropertyList** AsPPTypeParam() {
+        if (mp) {
+            SP::cPropertyList* old = mp;
+            mp = 0;
+            old->Release();
+        }
+        return &mp;
+    }
 };
 struct VecAlloc {
     uint32_t a, b;
@@ -1387,8 +1378,8 @@ struct BlockVec {
     PropRef* mpBegin;
     PropRef* mpEnd;
     PropRef* mpCapacity;
-    VecAlloc alloc;
-    BlockVec(const AllocTag& tag = AllocTag());   // 0x00540470
+    uint32_t alloc[2];
+    BlockVec(const AllocTag& tag = AllocTag()) { reinterpret_cast<Obj*>(this)->FUN_00540470(reinterpret_cast<int>(&tag)); }
     ~BlockVec();                                   // 0x004B5440
     void resize(unsigned n);                       // 0x00421BF0
     PropRef& operator[](int i) { return mpBegin[i]; }
@@ -1397,8 +1388,8 @@ struct ByteBuf_s004c6df0 {
     uint8_t* mpBegin;
     uint8_t* mpEnd;
     uint8_t* mpCapacity;
-    VecAlloc alloc;
-    ByteBuf_s004c6df0(const AllocTag& tag = AllocTag());    // 0x00540470
+    uint32_t alloc[2];
+    ByteBuf_s004c6df0(const AllocTag& tag = AllocTag()) { reinterpret_cast<Obj*>(this)->FUN_00540470(reinterpret_cast<int>(&tag)); }
     ~ByteBuf_s004c6df0();                                    // 0x0041E5D0
     void resize(unsigned n);                       // 0x004C0410
     uint8_t& operator[](int i) { return mpBegin[i]; }
@@ -1421,7 +1412,7 @@ struct Vec40 {
     void* mpEnd;
     void* mpCapacity;
     VecAlloc alloc;
-    Vec40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Vec40(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~Vec40();                                      // 0x004CD530
 };
 struct Vec54 {
@@ -1429,7 +1420,7 @@ struct Vec54 {
     void* mpEnd;
     void* mpCapacity;
     VecAlloc alloc;
-    Vec54() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Vec54(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~Vec54();                                      // 0x004CDDD0
 };
 struct Vec68 {
@@ -1437,7 +1428,7 @@ struct Vec68 {
     void* mpEnd;
     void* mpCapacity;
     VecAlloc alloc;
-    Vec68() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Vec68(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~Vec68();                                      // 0x0041E090
 };
 struct Vec7c {
@@ -1445,7 +1436,7 @@ struct Vec7c {
     void* mpEnd;
     void* mpCapacity;
     VecAlloc alloc;
-    Vec7c() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Vec7c(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~Vec7c();                                      // 0x00454970
 };
 struct VecA4 {
@@ -1453,7 +1444,7 @@ struct VecA4 {
     void* mpEnd;
     void* mpCapacity;
     VecAlloc alloc;
-    VecA4() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    VecA4(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~VecA4();                                      // 0x0041EB80
 };
 struct ThreadedObj {
@@ -1474,14 +1465,14 @@ struct ThreadedPtr {
 };
 struct RectF {
     float left, top, right, bottom;
-    RectF(float l, float t, float r, float b) : left(l), top(t), right(r), bottom(b) {}
+    RectF(const float& l, const float& t, const float& r, const float& b) : left(l), top(t), right(r), bottom(b) {}
 };
 struct RectVec {
     RectF* mpBegin;
     RectF* mpEnd;
     RectF* mpCapacity;
     VecAlloc alloc;
-    RectVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    RectVec(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), alloc(tag) {}
     ~RectVec();                                    // 0x004748C0
     void resize(unsigned n, const RectF& value);   // 0x004CD710
 };
@@ -1819,44 +1810,30 @@ SkinObj_s004c_6df0::SkinObj_s004c_6df0(Res* pResource)
 : mResource(pResource), mFloat(0.0f)
 {
     CBlock* blocks = pResource->mBlocks.mpBegin;
-    int nBlocks = pResource->mBlocks.size();
-    mBlockProps.resize(nBlocks);
-    for (int i = 0; i < nBlocks; i++) {
-        PropertyManager* pm = (PropertyManager*)SP::PropertyManager();
-        void* pv = ((OwnPtrV1*)&mBlockProps[i])->Reset();
-        if (!pm->GetPropertyList(blocks[i].instance, blocks[i].group, pv)) {
-            PropertyManager* pm2 = (PropertyManager*)SP::PropertyManager();
-            PropRef* slot = &mBlockProps[i];
-            if (slot->mp) {
-                PropertyList* old = slot->mp;
-                slot->mp = 0;
-                old->Release();
-            }
-            pm2->GetPropertyList(0x4f5f8ce, gPropGroup, slot);
+    int numBlocks = pResource->mBlocks.size();
+    mBlockProps.resize(numBlocks);
+    ScratchSlots<3>();
+    for (int i = 0; i < numBlocks; i++) {
+        if (!SP::PropertyManager()->GetPropertyList(blocks[i].instance, blocks[i].group, mBlockProps[i].AsPPVoidParam())) {
+            SP::PropertyManager()->GetPropertyList(0x4f5f8ce, g_015d91bc, mBlockProps[i].AsPPTypeParam());
         }
     }
 
-    int nodeCount = 0;
-    for (int j = 0; j < nBlocks; j++)
-        nodeCount += 1 + ((blocks[j].flags & 2) != 0);
-    mNodeBlockMap.resize(nodeCount);
+    int numNodes = 0;
+    for (int j = 0; j < numBlocks; j++)
+        numNodes += (blocks[j].flags & 2) ? 2 : 1;
+    mNodeBlockMap.resize(numNodes);
+    ScratchSlots<3>();
 
-    int node = 0;
-    for (int k = 0; k < nBlocks; k++) {
+    for (int k = 0, node = 0; k < numBlocks; k++) {
         if (blocks[k].flags & 2) {
-            mNodeBlockMap[node] = (uint8_t)k;
-            node++;
+            mNodeBlockMap[node++] = (uint8_t)k;
         }
-        mNodeBlockMap[node] = (uint8_t)k;
-        node++;
+        mNodeBlockMap[node++] = (uint8_t)k;
     }
 
-    float bottom = 1.0f;
-    float right = 1.0f;
-    float top = 0.0f;
-    float left = 0.0f;
-    RectF rect(left, top, right, bottom);
-    mTextureSubRects.resize(nBlocks, rect);
+    mTextureSubRects.resize(numBlocks, RectF(0.0f, 0.0f, 1.0f, 1.0f));
+    ScratchSlots<2>();
 }
 
 // @ 0x004c72f0

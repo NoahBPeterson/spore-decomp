@@ -67,3 +67,4 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ??0cTerrainCameraCtor_b12890@@QAE@PAUIRefCounted_b12890@@@Z  00b12890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?OnInputMessage_s00b1af20@cInputHandler_s00b1af20@@QAE_NIPAUIMessage_s00b1af20@@@Z  00b1af20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?PickPosition@@YA?AUcSPVector3@@I@Z  00b19000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b175e0@@YAXPAUToolShape@@PAUVec3_b172b0@@@Z  00b175e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

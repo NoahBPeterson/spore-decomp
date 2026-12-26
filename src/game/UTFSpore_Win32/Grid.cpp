@@ -4930,128 +4930,108 @@ void EA::UTFWinControls::WinGrid_s0097_0f30::DrawCellBackground(EA::UTFWinContro
 // @ 0x00971600
 void EA::UTFWinControls::WinGrid_s0097_0f30::DrawCell(EA::UTFWinControls::OwnerDrawInfo_s0097_0f30* pInfo)
 {
-    float l = pInfo->pRectCell->left;
-    float t = pInfo->pRectCell->top;
-    float r = pInfo->pRectCell->right;
-    float b = pInfo->pRectCell->bottom;
+    EA::UTFWinControls::RectF rectCell;
+    rectCell.left = pInfo->pRectCell->left;
+    rectCell.top = pInfo->pRectCell->top;
+    rectCell.right = pInfo->pRectCell->right;
+    rectCell.bottom = pInfo->pRectCell->bottom;
 
     if ((mGrid.mGridFlags & 0x20) && mGrid.mColumnGridColor != 0)
-        l += mGrid.mColumnGridOffset;
+        rectCell.left += mGrid.mColumnGridOffset;
     if ((mGrid.mGridFlags & 0x40) && mGrid.mRowGridColor != 0)
-        t += mGrid.mRowGridOffset;
+        rectCell.top += mGrid.mRowGridOffset;
 
-    float bl = l, bt = t, br = r, bb = b;
+    EA::UTFWinControls::RectF rect;
+    rect.left = rectCell.left;
+    rect.top = rectCell.top;
+    rect.right = rectCell.right;
+    rect.bottom = rectCell.bottom;
     if (pInfo->pRectCellClip) {
-        float cl = pInfo->pRectCellClip->left;
-        if (!(cl < r && l < pInfo->pRectCellClip->right
-              && pInfo->pRectCellClip->top < b && t < pInfo->pRectCellClip->bottom)) {
-            bl = 0.0f;
-            bt = 0.0f;
-            br = 0.0f;
-            bb = 0.0f;
-        }
-        else {
-            if (!(l > cl))
-                bl = cl;
-            if (!(t > pInfo->pRectCellClip->top))
-                bt = pInfo->pRectCellClip->top;
-            if (!(pInfo->pRectCellClip->right > r))
-                br = pInfo->pRectCellClip->right;
-            if (!(pInfo->pRectCellClip->bottom > b))
-                bb = pInfo->pRectCellClip->bottom;
+        const EA::UTFWinControls::RectF& clip = *pInfo->pRectCellClip;
+        if (!(clip.left >= rect.right || rect.left >= clip.right || clip.top >= rect.bottom || rect.top >= clip.bottom)) {
+            if (!(rect.left > clip.left)) rect.left = clip.left;
+            if (!(rect.top > clip.top)) rect.top = clip.top;
+            if (!(clip.right > rect.right)) rect.right = clip.right;
+            if (!(clip.bottom > rect.bottom)) rect.bottom = clip.bottom;
+        } else {
+            rect.left = rect.right = rect.top = rect.bottom = 0.0f;
         }
     }
 
     if (pInfo->pRenderContext) {
         EA::UTFWinControls::Batch2D* pBatch = pInfo->pRenderContext->Begin2D(0);
         if (!(mGrid.mGridFlags & 0x20000)) {
-            unsigned c;
-            if (pInfo->bCellSelected)
-                c = pInfo->pCellFormat->nColor[7];
-            else if (pInfo->bCellHighlighted)
-                c = pInfo->pCellFormat->nColor[5];
-            else
-                c = pInfo->pCellFormat->nColor[1];
-            if (c != 0 && !(mGrid.mGridFlags & 0x80000))
-                pBatch->SetColor(c);
-            pBatch->DrawRect(bl, bt, br, bb);
+            if (pInfo->bCellSelected) {
+                if (pInfo->pCellFormat->nColor[7] != 0 && !(mGrid.mGridFlags & 0x80000))
+                    pBatch->SetColor(pInfo->pCellFormat->nColor[7]);
+            } else if (pInfo->bCellHighlighted) {
+                if (pInfo->pCellFormat->nColor[5] != 0 && !(mGrid.mGridFlags & 0x80000))
+                    pBatch->SetColor(pInfo->pCellFormat->nColor[5]);
+            } else if (pInfo->pCellFormat->nColor[1] != 0) {
+                pBatch->SetColor(pInfo->pCellFormat->nColor[1]);
+            }
+            pBatch->DrawRect(rect.left, rect.top, rect.right, rect.bottom);
         }
     }
 
-    float ax = l, ay = t, az = r, aw = b;
-    ax = ax + mGrid.mCellGutter.left;
-    ay = mGrid.mCellGutter.top + ay;
-    az = az - mGrid.mCellGutter.right;
-    aw = aw - mGrid.mCellGutter.bottom;
+    rectCell.left += mGrid.mCellGutter.left;
+    rectCell.top += mGrid.mCellGutter.top;
+    rectCell.right -= mGrid.mCellGutter.right;
+    rectCell.bottom -= mGrid.mCellGutter.bottom;
 
     EA::UTFWinControls::CellData_s0097_0f30* pData = pInfo->pCellData;
-    if (pData == 0)
+    if (!pData)
         return;
 
-    if (pData->nCellType == 2) {
-        if (pData->pCellData) {
-            EA::UTFWinControls::RectF textRect;
-            textRect.left = ax;
-            textRect.top = ay;
-            textRect.right = az;
-            textRect.bottom = aw;
-            DrawText(pData->pText, &textRect, pInfo);
-        }
-        return;
-    }
-    if (pData->nCellType != 4)
-        return;
+    switch (pData->nCellType) {
+        case EA::UTFWinControls::IWinGrid::kCellTypeText:
+            if (pData->pCellData)
+                DrawText(pData->pText, &rectCell, pInfo);
+            break;
 
-    EA::UTFWinControls::Bitmap* pBmp = pData->pBitmap;
-    if (pBmp == 0)
-        return;
+        case EA::UTFWinControls::IWinGrid::kCellTypeBitmap: {
+            EA::UTFWinControls::Bitmap* pBmp = pData->pBitmap;
+            if (pBmp) {
+                EA::UTFWinControls::RectF dest;
+                dest.left = rectCell.left;
+                dest.top = rectCell.top;
+                dest.right = rectCell.right;
+                dest.bottom = rectCell.bottom;
+                EA::UTFWinControls::RectF src;
+                src.left = 0.0f;
+                src.top = 0.0f;
+                src.right = 1.0f;
+                src.bottom = 1.0f;
 
-    EA::UTFWinControls::RectF dest;
-    EA::UTFWinControls::RectF src;
-    dest.left = ax;
-    dest.top = ay;
-    dest.right = az;
-    dest.bottom = aw;
-    src.left = 0.0f;
-    src.top = 0.0f;
-    src.right = 1.0f;
-    src.bottom = 1.0f;
+                if (!(mGrid.mGridFlags & 0x200000)) {
+                    dest.right = dest.left + pBmp->mnWidth;
+                    dest.bottom = dest.top + pBmp->mnHeight;
 
-    if (!(mGrid.mGridFlags & 0x200000)) {
-        int bw = pBmp->mnWidth;
-        int bh = pBmp->mnHeight;
-        EA::UTFWinControls::CellFormat_s0097_0f30* pFmt = pInfo->pCellFormat;
-        if (pFmt->nHAlignment == 3) {
-            float cx = (az - ax) * 0.5f - (float)(bw / 2) + ax;
-            dest.left = cx;
-            dest.right = (float)bw + cx;
-        }
-        else if (pFmt->nHAlignment == 4) {
-            dest.right = az;
-            dest.left = az - (float)bw;
-        }
-        else {
-            dest.left = ax;
-            dest.right = (float)bw + ax;
-        }
-        if (pFmt->nVAlignment == 6) {
-            float cy = (aw - ay) * 0.5f - (float)(bh / 2) + ay;
-            dest.top = cy;
-            dest.bottom = (float)bh + cy;
-        }
-        else if (pFmt->nVAlignment == 7) {
-            dest.bottom = aw;
-            dest.top = aw - (float)bh;
-        }
-        else {
-            dest.top = ay;
-            dest.bottom = (float)bh + ay;
-        }
-    }
+                    EA::UTFWinControls::CellFormat_s0097_0f30* pFmt = pInfo->pCellFormat;
+                    if (pFmt->nHAlignment == 3) {
+                        dest.left = rectCell.left + ((rectCell.right - rectCell.left) * 0.5f - (pBmp->mnWidth / 2));
+                        dest.right = dest.left + pBmp->mnWidth;
+                    } else if (pFmt->nHAlignment == 4) {
+                        dest.right = rectCell.right;
+                        dest.left = dest.right - pBmp->mnWidth;
+                    }
 
-    if (pInfo->pRenderContext) {
-        EA::UTFWinControls::Batch2D* pBatch = pInfo->pRenderContext->Begin2D(0);
-        pBatch->DrawBitmap(&dest, pBmp, &src);
+                    if (pFmt->nVAlignment == 6) {
+                        dest.top = rectCell.top + ((rectCell.bottom - rectCell.top) * 0.5f - (pBmp->mnHeight / 2));
+                        dest.bottom = dest.top + pBmp->mnHeight;
+                    } else if (pFmt->nVAlignment == 7) {
+                        dest.bottom = rectCell.bottom;
+                        dest.top = dest.bottom - pBmp->mnHeight;
+                    }
+                }
+
+                if (pInfo->pRenderContext) {
+                    EA::UTFWinControls::Batch2D* pBatch = pInfo->pRenderContext->Begin2D(0);
+                    pBatch->DrawBitmap(&dest, pBmp, &src);
+                }
+            }
+            break;
+        }
     }
 }
 

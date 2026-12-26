@@ -330,7 +330,7 @@ virtual void a18();
 virtual void  a1c();
 virtual void a20();
 virtual void a24();
-    virtual char  a28();
+    virtual unsigned int a28();
 virtual void  a2c();
 virtual void a30();
 virtual void a34();
@@ -473,9 +473,7 @@ struct CBr {
     void*  f04;
     unsigned f08;
     char   pad0c[4];
-    char   f10[8];
-    char   pad18[0xc];
-    float  f24;
+    EA::Stopwatch mStopwatch;
     unsigned char f28;
     char   pad29[3];
     void*  f2c;
@@ -1212,11 +1210,13 @@ char CBr::f7e60(unsigned p2, void** msg)
             IWinL* w2 = (IWinL*)lay->FindWindowByID(0x7cc9000, 1);
             if (w2 == 0)
                 break;
-            char b1 = (char)(w1->a28() & 1);
-            char b2 = (char)(w2->a28() & 1);
-            if ((b1 ^ b2) == 0)
+            bool b1 = (w1->a28() & 1) != 0;
+            bool b2 = (w2->a28() & 1) != 0;
+            bool ok = (b1 || b2);
+            ok &= !(b1 && b2);
+            if (!ok)
                 break;
-            if (b1 != 0) {
+            if (b1) {
                 w1->a7c(1, 0);
                 w2->a7c(1, 1);
                 break;
@@ -1251,13 +1251,14 @@ char CBr::f7e60(unsigned p2, void** msg)
             ctx[1] = 0x366a930du;
             ctx[2] = DAT_015b444c;
             fbc = 1;
-            ((MsgSrv*)SP::MessageServer())->v20((char*)this + 4, 0xcc0bf723);
+            void* handler = (char*)this + 4;
+            ((MsgSrv*)SP::MessageServer())->v20(handler, 0xcc0bf723);
             void* ec = *(void**)((char*)gpGlobalUI + 0x1c);
             char r = ((Fns*)ec)->ec5a60(ctx, 0, 0);
             if (r != 0)
                 break;
             fbc = 0;
-            ((MsgSrv*)SP::MessageServer())->v2c((char*)this + 4, 0xcc0bf723, 0xffffd8f1);
+            ((MsgSrv*)SP::MessageServer())->v2c(handler, 0xcc0bf723, 0xffffd8f1);
             SP::GameTimeManager()->DecPauseGate(0x7e9e4b7);
             break;
         }
@@ -1295,22 +1296,16 @@ char CBr::f7e60(unsigned p2, void** msg)
         default:
             break;
         }
-        return 0;
-    }
-
-    if (m2 == 0x0cu) {
-        void* self2c = *(void**)((char*)this + 0x2c);
-        ((Fns*)self2c)->f12680(0x14);
-        if (*(unsigned*)((char*)this + 0x10) == 0 && *(unsigned*)((char*)this + 0x14) == 0)
-            return 0;
-        long long ticks = ((EA::Stopwatch*)((char*)this + 0x10))->GetElapsedTimeCycles();
-        double elapsed = (double)ticks * (double)f24;
-        if (elapsed <= (double)DAT_01477fbc)
-            return 0;
-        ((EA::Stopwatch*)((char*)this + 0x10))->Stop();
-        IWinL* w = (IWinL*)lay->FindWindowByID(0x7551618, 1);
-        if (w != 0)
-            w->a7c(1, 1);
+    } else if (m2 == 0x0cu) {
+        ((Fns*)f2c)->f12680(0x14);
+        EA::Stopwatch* sw = &mStopwatch;
+        if (sw->mnStartTime != 0
+            && (float)sw->GetElapsedTimeCycles() * sw->mfStopwatchCyclesToUnitsCoefficient > 200.0f) {
+            sw->Stop();
+            IWinL* w = (IWinL*)lay->FindWindowByID(0x7551618, 1);
+            if (w != 0)
+                w->a7c(1, 1);
+        }
     }
     return 0;
 }

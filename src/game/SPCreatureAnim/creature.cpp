@@ -3292,14 +3292,11 @@ char __stdcall FUN_009b3430(int a, int b) {
 namespace nSPCreatureAnim {
 __declspec(noinline) int __cdecl FUN_009b3460(int obj)
 {
-  int i = *(int*)(*(int*)(obj + 0x214) + 0x210);
-  if (i == 0) {
-    i = FUN_009b3460(*(int*)(obj + 0x214));
-    *(int*)(obj + 0x210) = i;
-    return i;
-  }
-  *(int*)(obj + 0x210) = i;
-  return i;
+  if (*(int*)(*(int*)(obj + 0x214) + 0x210) == 0)
+    *(int*)(obj + 0x210) = FUN_009b3460(*(int*)(obj + 0x214));
+  else
+    *(int*)(obj + 0x210) = *(int*)(*(int*)(obj + 0x214) + 0x210);
+  return *(int*)(obj + 0x210);
 }
 }  // namespace nSPCreatureAnim
 

@@ -331,7 +331,7 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   char CheckType();                                   // 0x00c4f060
   float FUN_00c4f0e0(cEradicateTarget* t, void* p2);  // 0x00c4f0e0
   float FUN_c44d00(cEradicateTarget* t, void* p2);    // 0x00c44d00
-  void  FUN_00c4f160();                               // 0x00c4f160
+  void  ReturnForRewards();                               // 0x00c4f160
   void  ValidateHerds();                              // 0x00c4f220
   void  FUN_00c4f320();                               // 0x00c4f320
   char  FUN_00c4f4e0();                               // 0x00c4f4e0
@@ -343,12 +343,12 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   __declspec(noinline) void FUN_00c4ecf0();           // 0x00c4ecf0
   __declspec(noinline) void FUN_00c4ec90();           // 0x00c4ec90
   __declspec(noinline) void FUN_00c4ecc0();           // 0x00c4ecc0
-  __declspec(noinline) void UnkEin();                 // 0x00c4ed20
-  __declspec(noinline) void SetState(int v);          // 0x00c4eec0
+  __declspec(noinline) void ValidateWarningEvent();                 // 0x00c4ed20
+  __declspec(noinline) void SetSubstate(int v);          // 0x00c4eec0
   __declspec(noinline) void OnCombatantKilled(void* combatant);  // 0x00c4fe60
   __declspec(noinline) void OnCityDestroyed(void* arg);          // 0x00c50190
   __declspec(noinline) void OnPlanetDeactivate();     // 0x00c505a0
-  void  FUN_00c4fa40();                               // 0x00c4fa40
+  void  UpdateEventLog();                               // 0x00c4fa40
   void  OnAbduction(void* arg);                       // 0x00c4fc00
   void  DestroyHerds();                               // 0x00c504a0
   bool  GetClosestDiseasedAnimal(const rw::math::fpu::Vector3Template<float, 0>& from,
@@ -482,44 +482,36 @@ uint32_t __thiscall cSPMissionEradicate::GetDiseaseEffectID()
 // @ 0x00c4ec90
 void cSPMissionEradicate_s00c4_ef00::FUN_00c4ec90()
 {
-    void* ecx_this = this;
-    int id = *(int*)((char*)ecx_this + 0x218);
-    if (id != -1) {
-        SP::EventLog()->RemoveEvent(id, 0);
-        *(int*)((char*)ecx_this + 0x218) = -1;
+    if (mAlertEvent != -1) {
+        SP::EventLog()->RemoveEvent(mAlertEvent, 0);
+        mAlertEvent = -1;
     }
 }
 
 // @ 0x00c4ecc0
 void cSPMissionEradicate_s00c4_ef00::FUN_00c4ecc0()
 {
-    void* ecx_this = this;
-    int id = *(int*)((char*)ecx_this + 0x21c);
-    if (id != -1) {
-        SP::EventLog()->RemoveEvent(id, 0);
-        *(int*)((char*)ecx_this + 0x21c) = -1;
+    if (mWarningEvent != -1) {
+        SP::EventLog()->RemoveEvent(mWarningEvent, 0);
+        mWarningEvent = -1;
     }
 }
 
 // @ 0x00c4ecf0
 void cSPMissionEradicate_s00c4_ef00::FUN_00c4ecf0()
 {
-    void* ecx_this = this;
-    int id = *(int*)((char*)ecx_this + 0x218);
-    if (id != -1) {
-        if (!(char)SP::EventLog()->RegisterCallback(id))
-            *(int*)((char*)ecx_this + 0x218) = -1;
+    if (mAlertEvent != -1) {
+        if (!(char)SP::EventLog()->RegisterCallback(mAlertEvent))
+            mAlertEvent = -1;
     }
 }
 
 // @ 0x00c4ed20
-void cSPMissionEradicate_s00c4_ef00::UnkEin()
+void cSPMissionEradicate_s00c4_ef00::ValidateWarningEvent()
 {
-    void* ecx_this = this;
-    int id = *(int*)((char*)ecx_this + 0x21c);
-    if (id != -1) {
-        if (!(char)SP::EventLog()->RegisterCallback(id))
-            *(int*)((char*)ecx_this + 0x21c) = -1;
+    if (mWarningEvent != -1) {
+        if (!(char)SP::EventLog()->RegisterCallback(mWarningEvent))
+            mWarningEvent = -1;
     }
 }
 
@@ -577,12 +569,11 @@ int __fastcall FUN_00c4ee90(void* ecx_this, void* edx, int planet, int b)
 }
 
 // @ 0x00c4eec0
-void cSPMissionEradicate_s00c4_ef00::SetState(int v)
+void cSPMissionEradicate_s00c4_ef00::SetSubstate(int v)
 {
-    void* ecx_this = this;
-    if (*(int*)((char*)ecx_this + 0x1f4) != v) {
-        *(int*)((char*)ecx_this + 0x1f4) = v;
-        ((cSPMission_s00c4_7a10*)ecx_this)->TriggerUIUpdate();
+    if (mState != v) {
+        mState = v;
+        ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
     }
 }
 
@@ -659,7 +650,7 @@ float cSPMissionEradicate_s00c4_ef00::FUN_00c4f0e0(cEradicateTarget* t, void* p2
 }
 
 // @ 0x00c4f160
-void cSPMissionEradicate_s00c4_ef00::FUN_00c4f160()
+void cSPMissionEradicate_s00c4_ef00::ReturnForRewards()
 {
   if (mState != 0)
     return;
@@ -909,7 +900,7 @@ void cSPMissionEradicate_s00c4_ef00::PostWarningEvent()
 }
 
 // @ 0x00c4fa40
-void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
+void cSPMissionEradicate_s00c4_ef00::UpdateEventLog()
 {
   if (FUN_00c44c70() != 3)
     return;
@@ -1053,11 +1044,11 @@ void cSPMissionEradicate_s00c4_ef00::OnCombatantKilled(void* combatant)
             st32(ecx_this, 0x208, c);
             if (c < ld32(ecx_this, 0x204)) {
                 ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
-                ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+                ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
                 return;
             }
-            ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4f160();
-            ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+            ((cSPMissionEradicate_s00c4_ef00*)self)->ReturnForRewards();
+            ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
             return;
         }
         if (ldb(ecx_this, 0x214) != 0) {
@@ -1080,16 +1071,16 @@ void cSPMissionEradicate_s00c4_ef00::OnCombatantKilled(void* combatant)
                     ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(eid, s.mpBegin);
                     ((O_00c48e50*)self)->push(eid);
                     ((WideStr*)&s)->DeallocateSelf();
-                    ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+                    ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
                     return;
                 }
             } else {
                 (*(void (__thiscall**)(void*))((char*)vtbl(ecx_this) + 0x70))(ecx_this);
-                ((cSPMissionEradicate_s00c4_ef00*)self)->SetState(2);
+                ((cSPMissionEradicate_s00c4_ef00*)self)->SetSubstate(2);
                 ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
             }
         }
-        ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+        ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
         return;
     }
     if (owner == 0x389683f8) {
@@ -1108,11 +1099,11 @@ void cSPMissionEradicate_s00c4_ef00::OnCombatantKilled(void* combatant)
             st32(ecx_this, 0x208, c);
             if (c < ld32(ecx_this, 0x204)) {
                 ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
-                ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+                ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
                 return;
             }
-            ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4f160();
-            ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+            ((cSPMissionEradicate_s00c4_ef00*)self)->ReturnForRewards();
+            ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
             return;
         }
         if (ldb(ecx_this, 0x214) != 0) {
@@ -1120,12 +1111,12 @@ void cSPMissionEradicate_s00c4_ef00::OnCombatantKilled(void* combatant)
             st32(ecx_this, 0x210, c);
             if (c >= ld32(ecx_this, 0x20c)) {
                 (*(void (__thiscall**)(void*))((char*)vtbl(ecx_this) + 0x70))(ecx_this);
-                ((cSPMissionEradicate_s00c4_ef00*)self)->SetState(2);
+                ((cSPMissionEradicate_s00c4_ef00*)self)->SetSubstate(2);
                 ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
-                ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+                ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
                 return;
             }
-            ((cSPMissionEradicate_s00c4_ef00*)self)->UnkEin();
+            ((cSPMissionEradicate_s00c4_ef00*)self)->ValidateWarningEvent();
             ((cSPMissionEradicate_s00c4_ef00*)self)->PostWarningEvent();
             WStringN s;
             s.mpBegin = gEmptyString16;
@@ -1135,10 +1126,10 @@ void cSPMissionEradicate_s00c4_ef00::OnCombatantKilled(void* combatant)
             int id = ld32(ecx_this, 0x21c);
             ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(id, s.mpBegin);
             ((WideStr*)&s)->DeallocateSelf();
-            ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+            ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
             return;
         }
-        ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+        ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
     }
 }
 
@@ -1159,7 +1150,7 @@ void cSPMissionEradicate_s00c4_ef00::OnCityDestroyed(void* arg)
         ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
     }
     ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
-    ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+    ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
 }
 
 // @ 0x00c501e0
@@ -1259,7 +1250,7 @@ void __fastcall FUN_00c50460(void* ecx_this, void* edx)
     st32(ecx_this, 0x1f4, 3);
     ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
     ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
-    ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+    ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
     ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
@@ -1357,7 +1348,7 @@ void __fastcall OnPlanetActivate(void* ecx_this, void* edx)
                     } while (j < n);
                 }
             } while (cnt2 < avail);
-            ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
+            ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
         }
         int* pi = (int*)local[0];
         int* pe = (int*)local[1];

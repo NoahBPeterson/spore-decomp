@@ -869,39 +869,43 @@ EffectObjectC_7edde0::EffectObjectC_7edde0(void* p)
 {
 }
 
+typedef ::rw::math::fpu::Vector3Template<float, 0> Vector3Base;
+__forceinline void SetVector(Vector3Base& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+__forceinline void ScaleVector(Vector3Base& v, const float& scale) { SetVector(v, v.x * scale, v.y * scale, v.z * scale); }
+__forceinline void AddVector(Vector3Base& v, const Vector3Base& offset) { SetVector(v, v.x + offset.x, v.y + offset.y, v.z + offset.z); }
+__forceinline ::cSPVector3 RotateVector(const Vector3Base& v, const ::rw::math::fpu::Matrix33Template<float, 0>& m)
+{
+    return ::cSPVector3(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
+                        v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                        v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
+}
+// EA::Swarm::cTransform::TransformPoint, inlined.
+__forceinline void TransformPosition(const ::EA::Swarm::cTransform& transform, Vector3Base& point)
+{
+    if ((transform.mFlags & 2) != 0) {
+        const ::cSPVector3 rotated = RotateVector(point, transform.mRotation);
+        point = rotated;
+    }
+    ScaleVector(point, transform.mScale);
+    AddVector(point, transform.mTranslation);
+}
+
 // @ 0x007EDEB0  transform update
 struct TransformObj_s007ed1b0 {
-  void Update(char* src, uint8_t* params);
+  struct Source { int m00; Vector3Base mPosition; float mScale; };
+  struct Owner { int m00, m04; uint8_t mFlags; };
+  int m00, m04, m08;
+  Owner* mpOwner;                       // +0x0c
+  int m10, m14, m18;
+  float mScale;                         // +0x1c
+  Vector3Base mPosition;                // +0x20
+  void Update(const Source& source, const ::EA::Swarm::cTransform& transform);
 };
-void TransformObj_s007ed1b0::Update(char* src, uint8_t* params) {
-  char* self = (char*)this;
-  *(uint32_t*)(self + 0x20) = *(uint32_t*)(src + 4);
-  *(uint32_t*)(self + 0x24) = *(uint32_t*)(src + 8);
-  *(uint32_t*)(self + 0x28) = *(uint32_t*)(src + 0xc);
-  if ((*params & 2) != 0) {
-    float m1 = *(float*)(self + 0x24), m2 = *(float*)(self + 0x28), m0 = *(float*)(self + 0x20);
-    *(float*)(self + 0x20) =
-        (*(float*)(params + 0x20) * m1 + *(float*)(params + 0x2c) * m2) +
-        *(float*)(params + 0x14) * m0;
-    *(float*)(self + 0x24) =
-        (*(float*)(params + 0x18) * m0 + *(float*)(params + 0x24) * m1) +
-        *(float*)(params + 0x30) * m2;
-    *(float*)(self + 0x28) =
-        (*(float*)(params + 0x1c) * m0 + *(float*)(params + 0x28) * m1) +
-        *(float*)(params + 0x34) * m2;
-  }
-  float s = *(float*)(params + 0x10);
-  float y = s * *(float*)(self + 0x24);
-  *(float*)(self + 0x24) = y;
-  float z = s * *(float*)(self + 0x28);
-  *(float*)(self + 0x28) = z;
-  float x = *(float*)(self + 0x20) * s;
-  *(float*)(self + 0x20) = x;
-  *(float*)(self + 0x20) = x + *(float*)(params + 4);
-  *(float*)(self + 0x24) = *(float*)(params + 8) + y;
-  *(float*)(self + 0x28) = *(float*)(params + 0xc) + z;
-  if ((*(uint8_t*)(*(int*)(self + 0xc) + 8) & 1) != 0)
-    *(float*)(self + 0x1c) = *(float*)(src + 0x10) * *(float*)(params + 0x10);
+void TransformObj_s007ed1b0::Update(const Source& source, const ::EA::Swarm::cTransform& transform) {
+  mPosition = source.mPosition;
+  TransformPosition(transform, mPosition);
+  if ((mpOwner->mFlags & 1) != 0)
+    mScale = source.mScale * transform.mScale;
 }
 
 // @ 0x007EDFF0  message handler

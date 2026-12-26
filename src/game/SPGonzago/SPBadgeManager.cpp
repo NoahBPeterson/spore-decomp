@@ -1556,8 +1556,8 @@ long double EventMap::GetWeightedScore()
 void EventMap::FormatScore(uint32 id, void* text)
 {
     wchar_t buf[64];
-    EA::Locale::SetNumberString((uint32_t)(int)mOwner->GetProgressScore(id, 1), buf, 0x40);
-    ((eastl::basic_string<wchar_t>*)text)->sprintf((const wchar_t*)0x13f5c04, buf);
-    EA::Locale::SetNumberString((uint32_t)(int)mOwner->GetProgressScore(id, 2), buf, 0x40);
-    AppendFormatted(text, (const wchar_t*)0x149431c, buf);
+    EA::Locale::SetNumberString((uint32_t)GetScoreRounded(id), buf, 0x40);
+    ((eastl::basic_string<wchar_t>*)text)->sprintf(L"%s", buf);
+    EA::Locale::SetNumberString((uint32_t)((cSPBadgeManager_s00fe_5a20*)this)->GetProgressScore(id, 2), buf, 0x40);
+    AppendFormatted(text, L"/%s", buf);
 }

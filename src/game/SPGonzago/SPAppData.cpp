@@ -1129,24 +1129,29 @@ bool cLoadHook::Load(void* p1, IIdentifiable* p2, uint32_t p3, uint32_t p4)
     return true;
 }
 
+static inline cTypeDef* FindTypeDef(uint32_t id)
+{
+    for (cTypeDef* pType = gspTypes; pType; pType = pType->mpNext)
+        if ((uint32_t)pType->mId == id)
+            return pType;
+    return 0;
+}
+
 // @ 0x00e4b0c0
 bool cLoadHook::LoadStream(IIdentifiable* p1, IEditorObject* p2, uint32_t p3, uint32_t p4)
 {
-    cResourceOwner* pOwner;
-    if (p1)
-        pOwner = (cResourceOwner*)p1->GetObject(0x2269ed1);
-    else
-        pOwner = 0;
+    cResourceOwner* pOwner = p1 ? (cResourceOwner*)p1->GetObject(0x2269ed1) : 0;
     IEditorObject* pObj = (IEditorObject*)p2->v18();
     pObj->v20((uint32_t)(uintptr_t)pOwner->mHandle);
     pObj->v28(0, 2);
-    int32_t id = (int32_t)p4;
-    cTypeDef* pType = gspTypes;
-    while (pType && pType->mId != id)
-        pType = pType->mpNext;
-    ReadRecords((IRecStream*)pObj, pOwner->mData, pType);
+    ReadRecords((IRecStream*)pObj, pOwner->mData, FindTypeDef(p4));
     pObj->v28(0, 0);
-    return EndLoad(p1, p2, p3, p4);
+    bool ok;
+    if (EndLoad(p1, p2, p3, p4))
+        ok = true;
+    else
+        ok = false;
+    return ok;
 }
 
 // @ 0x00e4b170

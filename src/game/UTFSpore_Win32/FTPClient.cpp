@@ -2,12 +2,13 @@
 #include "game/types.h"
 #include "EA/IO/FileUtil.h"
 #include "eastl/string.h"
+#include "EA/Allocator/ZoneObject.h"
 #include "SP/EditorBaseHelpers.h"
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last);  // 0x00429580
-    void AllocateSelf(unsigned int n);                                                 // 0x00429760
+    __declspec(noalias) void AllocateSelf(unsigned int n);                             // 0x00429760
 };
-void operator delete[](void*);
+__declspec(nothrow) void operator delete[](void*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" char g_13f09b4[];
 void * SP_GetSaveArea(unsigned int);
@@ -34,7 +35,25 @@ struct CtorDoNotInitialize {};
         AllocateSelf(n + 1);
         *mpEnd = 0;
     }
-    ~WString();                                                     // 0x00423720
+    WString(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    WString(const WString& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    ~WString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }   // 0x00933960
+    WString& operator=(const WString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    __declspec(noalias) void RangeInitialize(const wchar_t* p);                          // 0x00579a90
+    __declspec(noalias) WString& assign(const wchar_t* pBegin, const wchar_t* pEnd);     // 0x00423650
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+        memcpy(mpBegin, pBegin, n * sizeof(wchar_t));
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
     void AllocateSelf(unsigned n);                                  // 0x00429760
 }; namespace port_00688f00 { using ::WString;
 
@@ -48,146 +67,92 @@ WString __cdecl operator+(const WString& a, const WString& b)
 }
 }  // namespace port_00688f00
 
-// ---------------------------------------------------------------------------
-// Wide-string helpers shared by the FTP job functions below.  These are the
-// eastl::basic_string<wchar_t,eastl::allocator> library instantiations whose
-// addresses are retail relocations (see comments on each declaration).
-// ---------------------------------------------------------------------------
-
-// stand-in for eastl::basic_string<wchar_t,eastl::allocator> (file-local)
-struct WStr_s00688fa0 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void*    mAllocator;
-
-    // mpCapacity is owned by the library routines (AllocateSelf/Assign/AssignCStr) that initialise every
-    // instance below; retail never writes it in these two functions, so do not materialise a +8 store here.
-    WStr_s00688fa0() : mpBegin(0), mpEnd(0) {}
-    ~WStr_s00688fa0()
-    {
-        if (mpEnd - mpBegin > 1 && mpBegin)
-            operator delete[](mpBegin);
-    }
-    void AllocateSelf(unsigned n) { ((WStr_s0042_92a0*)this)->AllocateSelf(n); }
-    void Append(const wchar_t* b, const wchar_t* e)
-    {
-        ((WStr_s0042_92a0*)this)->Append((const unsigned short*)b, (const unsigned short*)e);
-    }
-    void AssignCStr(const wchar_t* s) { ((cWString*)this)->RangeInitialize(s); }
-    void Assign(const wchar_t* b, const wchar_t* e) { ((eastl::basic_string<wchar_t>*)this)->assign(b, e); }
+// The save area's folder, the first of the two paths both job functions build.
+struct SaveArea_s00688fa0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual const wchar_t* GetLocation();              // +0x28
 };
 
-WStr_s00688fa0* ConcatW_s00688f00(WStr_s00688fa0* out, const WStr_s00688fa0* a, const WStr_s00688fa0* b)
-{
-    out->mpBegin = 0;
-    out->mpEnd = 0;
-    // AllocateSelf (0x00429760) sets mpCapacity; retail does not write the +8 field in these callers.
-    unsigned n = ((unsigned)((char*)a->mpEnd - (char*)a->mpBegin) >> 1) +
-                 ((unsigned)((char*)b->mpEnd - (char*)b->mpBegin) >> 1) + 1;
-    out->AllocateSelf(n);
-    *(wchar_t*)out->mpEnd = 0;
-    out->Append(a->mpBegin, a->mpEnd);
-    out->Append(b->mpBegin, b->mpEnd);
-    return out;
-}
+extern "C" const wchar_t kPathSuffix[];                // 0x01403204
 
-// Localized save-area text provider returned by SP::GetSaveArea (0x006b1f90).
-struct TextSource_s00688fa0 { void* vtbl; };
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void* p) throw(...); } }  // UTFSpore_Win32/ZoneObject.cpp
 
-// Allocation-site tag ("EASTL") and the constant path suffix.
-extern "C" const wchar_t kPathSuffix[];      // 0x01403204
-
-void* operator new(unsigned size, const char* area, int a, int b, int c, int d);  // 0x00f473a0
-void operator delete(void* p, const char* area, int a, int b, int c, int d);
-
-struct DbFile_s00688fa0 {                    // 0x008d9f80 ctor, 0x388 bytes, second base at +4
-    void* vtbl0;
-    void* vtbl4;
-    DbFile_s00688fa0(int a, int b);
+inline void EA::Allocator::ZoneObject::operator delete(void* p, const char*, int, int, const char*, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
+struct DbInterface_s00688fa0 {
+    virtual void AddRef(); virtual void Release();
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void SetLocation(const wchar_t* pPath);    // +0x2c
 };
-struct DbObj_s00688fa0 {                     // 0x0069fa60 ctor, 0x24 bytes
-    void* vtbl0;
-    void* vtbl4;
-    DbObj_s00688fa0(void* owner);
+struct ZoneAllocated_s00688fa0 {
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)   // 0x00926020
+    { return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line); }
+    static void operator delete(void* p, const char*, int, unsigned, const char*, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
+};
+struct SourceDatabase_0069fa60;
+struct ObjectDatabase_0069fa60 : ZoneAllocated_s00688fa0 {   // SPEngine/SPObjectDatabase.cpp
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void Open(int a, int b);                   // +0x3c
+    DbInterface_s00688fa0 mInterface;                  // +0x04
+    int mData[7];
+    ObjectDatabase_0069fa60(SourceDatabase_0069fa60* pSource);   // 0x0069fa60
+};
+struct DbFileDatabase_s00688fa0 { virtual void v0(); };
+struct DbFileCounted_s00688fa0 { virtual void AddRef(); virtual void Release(); };
+struct DbFile_s00688fa0 : ZoneAllocated_s00688fa0, DbFileDatabase_s00688fa0, DbFileCounted_s00688fa0 {   // 0x388 bytes, second base at +4
+    int mData[0x380 / 4];
+    DbFile_s00688fa0(int a, int b);                    // 0x008d9f80
+};
+struct FileRef_s00688fa0 {                             // AutoRefCount; ~ is 0x00615bb0
+    DbFile_s00688fa0* p;
+    FileRef_s00688fa0(DbFile_s00688fa0* x) : p(x) { if (p) p->AddRef(); }
+    ~FileRef_s00688fa0() { if (p) p->Release(); }
 };
 
 // @ 0x00688fa0
 void* CommitJob(const wchar_t* path)
 {
-    WStr_s00688fa0 s1;
-    s1.AssignCStr(path);
-    WStr_s00688fa0 s2;
-    TextSource_s00688fa0* ts = (TextSource_s00688fa0 *)(SP_GetSaveArea(0x4729a47));
-    s2.AssignCStr(((const wchar_t*(__thiscall*)(void*))(*(void***)ts)[0x28 / 4])(ts));
+    WString name(path);
+    WString folder(((SaveArea_s00688fa0*)SP_GetSaveArea(0x4729a47))->GetLocation());
+    WString target(folder);
+    EnsureDirectoryExists(target.mpBegin);
+    target = target + name;
+    EA::IO::File::Remove(target.mpBegin);
 
-    WStr_s00688fa0 s3;
-    unsigned n = (unsigned)(s2.mpEnd - s2.mpBegin);
-    s3.AllocateSelf(n + 1);
-    memcpy(s3.mpBegin, s2.mpBegin, n * 2);
-    s3.mpEnd = s3.mpBegin + n;
-    *s3.mpEnd = 0;
-    (void)EnsureDirectoryExists(s3.mpBegin);
-
-    {
-        WStr_s00688fa0 tmp;
-        WStr_s00688fa0* r = ConcatW_s00688f00(&tmp, &s3, &s1);
-        if (r != &s3)
-            s3.Assign(r->mpBegin, r->mpEnd);
-    }
-    (void)EA::IO::File::Remove(s3.mpBegin);
-
-    DbFile_s00688fa0* file = new(((const char*)g_13f09b4), 0, 0, 0, 0) DbFile_s00688fa0(0, 0);
-    if (file != 0)
-        ((void(__thiscall*)(void*))(*(void***)((char*)file + 4))[0])((char*)file + 4);
-    DbObj_s00688fa0* db = new(((const char*)g_13f09b4), 0, 0, 0, 0) DbObj_s00688fa0(file);
-    ((void(__thiscall*)(void*))(*(void***)((char*)db + 4))[1])((char*)db + 4);
-    ((void(__thiscall*)(void*, const wchar_t*))(*(void***)((char*)db + 4))[0x2c / 4])
-        ((char*)db + 4, s3.mpBegin);
-    ((void(__thiscall*)(void*, int, int))(*(void***)db)[0x3c / 4])(db, 0, 1);
-    if (file != 0)
-        ((void(__thiscall*)(void*))(*(void***)((char*)file + 4))[1])((char*)file + 4);
+    FileRef_s00688fa0 file(new (g_13f09b4, 0, 0, 0, 0) DbFile_s00688fa0(0, 0));
+    ObjectDatabase_0069fa60* const db = new (g_13f09b4, 0, 0, 0, 0) ObjectDatabase_0069fa60((SourceDatabase_0069fa60*)file.p);
+    db->mInterface.Release();
+    db->mInterface.SetLocation(target.mpBegin);
+    db->Open(0, 1);
     return db;
 }
 
 // @ 0x006891f0
 void JobCommitFile(const wchar_t* a, const wchar_t* b)
 {
-    (void)a;
-    WStr_s00688fa0 locale;
-    TextSource_s00688fa0* ts = (TextSource_s00688fa0 *)(SP_GetSaveArea(0x4729a47));
-    locale.AssignCStr(((const wchar_t*(__thiscall*)(void*))(*(void***)ts)[0x28 / 4])(ts));
-
-    WStr_s00688fa0 cache;
-    unsigned n = (unsigned)(locale.mpEnd - locale.mpBegin);
-    cache.AllocateSelf(n + 1);
-    memcpy(cache.mpBegin, locale.mpBegin, n * 2);
-    cache.mpEnd = cache.mpBegin + n;
-    *cache.mpEnd = 0;
-    (void)EnsureDirectoryExists(cache.mpBegin);
-
-    WStr_s00688fa0 ext;
-    ext.AssignCStr(b);
-
-    WStr_s00688fa0 out;
-    {
-        WStr_s00688fa0 tmp;
-        WStr_s00688fa0* r = ConcatW_s00688f00(&tmp, &cache, &ext);
-        if (r != &ext)
-            ext.Assign(r->mpBegin, r->mpEnd);
-    }
-    {
-        WStr_s00688fa0 suffix;
-        suffix.AssignCStr(kPathSuffix);
-        WStr_s00688fa0 name;
-        ConcatW_s00688f00(&name, &ext, &suffix);
-        if (EA::IO::File::Exists(ext.mpBegin))
-            EA::IO::File::Move(ext.mpBegin, name.mpBegin, 1);
-        EA::IO::File::Move(out.mpBegin, ext.mpBegin, 1);
-        if (EA::IO::File::Exists(name.mpBegin))
-            (void)EA::IO::File::Remove(name.mpBegin);
-    }
+    WString area(((SaveArea_s00688fa0*)SP_GetSaveArea(0x4729a47))->GetLocation());
+    WString folder(area);
+    EnsureDirectoryExists(folder.mpBegin);
+    WString target(b);
+    target = folder + target;
+    WString source(a);
+    source = folder + source;
+    WString backup(target + WString(kPathSuffix));
+    if (EA::IO::File::Exists(target.mpBegin))
+        EA::IO::File::Move(target.mpBegin, backup.mpBegin, true);
+    EA::IO::File::Move(source.mpBegin, target.mpBegin, true);
+    if (EA::IO::File::Exists(backup.mpBegin))
+        EA::IO::File::Remove(backup.mpBegin);
 }
 
 // @ 0x0120c7c0 __unwindfunclet$??Hport_00688f00@@YA?AUWString@0@ABU10@0@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00688f00)
+
+// @ 0x0120c7f0 __unwindfunclet$?CommitJob@@YAPAXPB_W@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00688fa0)
+
+// @ 0x0120c860 __unwindfunclet$?JobCommitFile@@YAXPB_W0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006891f0)

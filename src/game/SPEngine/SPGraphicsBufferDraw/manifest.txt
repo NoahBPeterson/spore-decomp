@@ -6,3 +6,8 @@
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  _FUN_006dde90  006dde90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  _FUN_006ddeb0  006ddeb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?FUN_006ddf80@@YAXXZ  006ddf80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?Init@CBufferDraw@@QAEXXZ  006dd390  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?Lock@CBufferDraw@@QAEHHPAPAXPAIPAUDrawStats@@@Z  006dd9b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?Lock@VertexBuffer@graphics@rw@@QAEPAV123@IAAVBatchIterator@123@AAIII@Z  006dd250  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?LockIndexed@CBufferDraw@@QAE_NHPAPAXPAIHPAHPAUDrawStats@@@Z  006ddb40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?IssueDraw@CBufferDraw@@QAEXPAUDrawStats@@@Z  006dd540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

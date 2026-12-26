@@ -295,7 +295,7 @@
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?GetRingSamplePointCount@cSPSpaceColonyTuning_s0102_9870@@QAEHXZ  01029870  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?f@CCombatTuning@@QAEIXZ  01029b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?f@H_01029c80@@QAEIXZ  01029c80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/MoreSmallFunctions.cpp  ?FUN_0102fbb0@C_0102fbb0@@QAEHXZ  0102fbb0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/MoreSmallFunctions.cpp  ?GetVehicleCost@C_0102fbb0@@QAEHXZ  0102fbb0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?GetTradingMaxSpiceToBuy@cSpaceEconomyTuning_s0102_ff00@@QAEHXZ  0102fde0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?FUN_0103dcc0@cB3d3d0Obj_s0103_dcc0@@QAEXXZ  0103dcc0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?GetSpread@cToolData_s0104_bda0@@QAEMXZ  0104bda0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

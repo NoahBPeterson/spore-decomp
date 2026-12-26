@@ -1876,14 +1876,39 @@ __declspec(noinline) int SetTimeString(int hour, int minute, int second, wchar_t
 }
 }}  // namespace EA::Locale
 
+// The format element with its string's destructor, which retail inlines here.
+struct FmtElem_s00881ae0 : FmtElem_s008813e0 {
+    ~FmtElem_s00881ae0()
+    {
+        if ((s.mpCapacity - s.mpBegin) > 1 && s.mpBegin) {
+            if (s.mpBegin != s.mpPoolBegin)
+                operator delete[](s.mpBegin);
+        }
+    }
+};
+
 // @ 0x00881ae0
-namespace EA { namespace Locale {
-__declspec(noinline) int SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity)
+int EA::Locale::SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity)
 {
-    (void)value; (void)pBuffer; (void)bufferCapacity;
-    return 0;
+    int result = -1;
+    if (pBuffer) {
+        const wchar_t format[3] = { L'%', L'N', 0 };
+        FmtElem_s00881ae0 elements[2];
+        int count = 2;
+        LocScan_s008813e0 scan;
+        if (Locale_ParseFormat((wchar_t*)format, (FormatField*)elements, &count, (wchar_t**)&scan.cur)) {
+            if (scan.cur == 0) {
+                scan.len = wcslen(format);
+                scan.cur = format;
+                wchar_t number[128];
+                UInt64ToStrW(value, (uint16_t*)number, 10);
+                ((LocBuf*)&elements[0].s)->Assign(number);
+                result = MakeStringFromFormatElements_s008804d0(pBuffer, bufferCapacity, (LocScan_s00880170*)&scan, (LocElem_s00880170*)elements, count);
+            }
+        }
+    }
+    return result;
 }
-}}  // namespace EA::Locale
 
 // @ 0x00881c50
 __declspec(noinline) int FormatNumberHelper(double value, wchar_t* pBuffer, int bufferCapacity,

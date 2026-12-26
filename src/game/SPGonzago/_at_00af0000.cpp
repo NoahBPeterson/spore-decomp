@@ -391,15 +391,6 @@ struct cHexPointGenerator_s00af_c640 {
     void GenerateRing(int ringCount);
 };
 
-static inline cSPVector3 Mul_s00af_c640(const cSPVector3& v, float s)
-{
-    return cSPVector3(v.x * s, v.y * s, v.z * s);
-}
-
-static inline float InvLength_s00af_c640(float x, float y, float z)
-{
-    return 1.0f / (float)sqrt(((x * x + y * y) + z * z) + 1e-8f);
-}
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 
 static inline RwVector3 Scale(const RwVector3& v, float s)
@@ -433,9 +424,9 @@ static inline RwVector3 Normalized(const RwVector3& v)
     float x = v.x;
     float invLength = 1.0f / (float)sqrt(x * x + y * y + z * z + 1e-8f);
     RwVector3 r;
-    r.x = x * invLength;
-    r.y = y * invLength;
-    r.z = z * invLength;
+    r.x = v.x * invLength;
+    r.y = v.y * invLength;
+    r.z = v.z * invLength;
     return r;
 }
 // Component-wise: a RenderWare vector result assigned to a cSPVector3.
@@ -519,27 +510,10 @@ void cHexPointGenerator_s00af_c640::Generate(float startDist)
 // vector already holds (no clear, no mCount reset).
 void cHexPointGenerator_s00af_c640::GenerateRing(int ringCount)
 {
-    const cSPVector3* pc = (const cSPVector3*)g_defCenter;
-    if (!mbFlat) pc = &mDirection;
-    cSPVector3 center = *pc;
+    cSPVector3 center = mbFlat ? *(const cSPVector3*)g_defCenter : mDirection;
+    cSPVector3 up = mbFlat ? *(const cSPVector3*)gSurfaceAltUp : cSPVector3(Normalized(mDirection));
 
-    cSPVector3 normal;
-    const cSPVector3* pn;
-    if (!mbFlat) {
-        float inv = InvLength_s00af_c640(mDirection.x, mDirection.y, mDirection.z);
-        normal.x = mDirection.x * inv;
-        normal.y = mDirection.y * inv;
-        normal.z = mDirection.z * inv;
-        pn = &normal;
-    } else {
-        pn = (const cSPVector3*)gSurfaceAltUp;
-    }
-    cSPVector3 up = *pn;
-
-    cSPVector3 side;
-    side.x = up.y * mAxis.z - up.z * mAxis.y;
-    side.y = up.z * mAxis.x - up.x * mAxis.z;
-    side.z = up.x * mAxis.y - up.y * mAxis.x;
+    cSPVector3 side = Cross(up, mAxis);
 
     float edge = mCellRadius * 2.0f;
     float invEdge = 1.0f / edge;
@@ -547,57 +521,37 @@ void cHexPointGenerator_s00af_c640::GenerateRing(int ringCount)
 
     float newMax = (float)ringCount * edge + mMaxRadius;
     mMaxRadius = newMax;
-    int newRings = SseFloorToInt((newMax - mCellRadius) * invEdge + 1.0f);
-    int numRings = (newRings < oldRings + 1) ? oldRings + 1 : newRings;
+    int numRings = SseFloorToInt((newMax - mCellRadius) * invEdge + 1.0f);
+    numRings = MaxRef(numRings, oldRings + 1);
 
     float angle = 0.0f;
-    float step = g_PI * 0.16666667f;
     cSPVector3 ring[6];
     for (int k = 0; k < 6; ++k) {
         float s = (float)sin(angle);
-        cSPVector3 sv = Mul_s00af_c640(side, s);
         float c = (float)cos(angle);
-        cSPVector3 av = Mul_s00af_c640(mAxis, c);
-        ring[k].x = (av.x + sv.x) * edge;
-        ring[k].y = (av.y + sv.y) * edge;
-        ring[k].z = (av.z + sv.z) * edge;
-        angle = step + angle;
+        Assign(ring[k], Scale(Add(Scale(mAxis, c), Scale(side, s)), edge));
+        angle += g_PI * 0.16666667f;
     }
 
-    float kf = (float)(oldRings - 1);
     cSPVector3 cur;
-    cur.x = ring[4].x * kf + center.x;
-    cur.y = ring[4].y * kf + center.y;
-    cur.z = ring[4].z * kf + center.z;
+    Assign(cur, Scale(ring[4], (float)(oldRings - 1)));
+    Accumulate(cur, center);
 
     for (int i = oldRings; i < numRings; ++i) {
-        cur.x = ring[4].x + cur.x;
-        cur.y = ring[4].y + cur.y;
-        cur.z = ring[4].z + cur.z;
+        Accumulate(cur, ring[4]);
         for (int j = 0; j < 6; ++j) {
-            if (i > 0) {
-                cSPVector3 d = ring[j];
-                for (int m = i; m != 0; --m) {
-                    const cSPVector3* p = &cur;
-                    cSPVector3 pt;
-                    if (!mbFlat) {
-                        float inv = InvLength_s00af_c640(cur.x, cur.y, cur.z);
-                        float sc = mScale;
-                        cSPVector3 sd;
-                        sd.x = (cur.x * inv) * sc;
-                        sd.y = (cur.y * inv) * sc;
-                        sd.z = (cur.z * inv) * sc;
-                        cSPVector3 surf = SP::PlanetModel()->DirectionToSurfacePosition(cur);
-                        pt.x = sd.x + surf.x;
-                        pt.y = surf.y + sd.y;
-                        pt.z = surf.z + sd.z;
-                        p = &pt;
-                    }
-                    mPoints.push_back(tSlot(false, 0, 0, *p));
-                    cur.x = d.x + cur.x;
-                    cur.y = d.y + cur.y;
-                    cur.z = d.z + cur.z;
+            for (int m = 0; m < i; ++m) {
+                const cSPVector3* p;
+                cSPVector3 pt;
+                if (mbFlat) {
+                    p = &cur;
+                } else {
+                    float scale = mScale;
+                    Assign(pt, Add(SP::PlanetModel()->DirectionToSurfacePosition(cur), Scale(Normalized(cur), scale)));
+                    p = &pt;
                 }
+                mPoints.push_back(tSlot(false, 0, 0, *p));
+                Accumulate(cur, ring[j]);
             }
         }
     }

@@ -1117,7 +1117,7 @@ virtual void v13();
 virtual void v14();
 virtual void v15();
 virtual void v16();
-    virtual void GetTargetOrientation(Vec4f* pOut); // +0x5c
+    virtual Vec3f GetDirection();                  // +0x5c
 };
 extern "C" void  __stdcall Fn_00d58510(Vec3f* pOut, cAimObject* pObj, const void* pTarget); // 0x00d58510
 struct cVec3; struct cQuat;
@@ -1653,7 +1653,6 @@ struct cPlanetModel_s00b4_8110 {
 extern cPlanetModel_s00b4_8110* __cdecl PlanetModel_s00b4_8110();                      // 0x00b3d350
 extern Vec3* __cdecl NormalizedSafe(Vec3* pOut, const Vec3* pIn);// 0x00449c20
 extern Quaternion __cdecl Slerp(const Quaternion& a, const Quaternion& b, float t); // 0x005b2500
-extern float __stdcall Fn_00b46df0(cAimObject* pObj, const void* pTarget, float dt, float fSpeed, float fTurn);  // 0x00b46df0
 struct Steering {
     void Update(cSteerState* pState);                            // 0x00b48110 (ret 4)
 };
@@ -4808,49 +4807,59 @@ cCurve* cCurve::Assign(cCurve* pOther)
     return this;
 }
 
-// @ 0x00b46df0
-float __stdcall Fn_00b46df0(cAimObject* pObj, const void* pTarget, float fA3, float fA4, float fA5)
+struct cVec3 { float x, y, z; };
+struct cQuat;
+struct cAimAxis {                    // a vector, copied one float at a time
+    float x, y, z;
+    explicit cAimAxis(const cVec3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct cAimTurn {                    // a quaternion, copied one float at a time
+    float x, y, z, w;
+    cAimTurn(const cAimTurn& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct cAimBits { unsigned int mBits[4]; };
+static __forceinline const float& AimMax(const float& a, const float& b) { return a < b ? b : a; }    // eastl::max
+static __forceinline const float& AimMin(const float& a, const float& b) { return b < a ? b : a; }   // eastl::min
+static __forceinline float AimDot(const Vec3f& a, const cAimAxis& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline bool IsNormalOrZero(float f)
 {
-    Vec3f vIn;
-    Vec3f vRef;
-    Vec4f qTarget;
-    Vec4f qNew;
-
-    Fn_00d58510(&vIn, pObj, pTarget);
-    pObj->GetTargetOrientation(&qTarget);
-    ((void(__cdecl*)(Vec3f*, const void*, const Vec3f*))&mig59acb0::port59aed0::Rotate)(&vRef, &gAimConst, &vIn);
-
-    float fDot = qTarget.x * vRef.x + qTarget.y * vRef.y + qTarget.z * vRef.z;
-    float fCos = fDot;
-    if (fCos > 1.0f) fCos = 1.0f;
-    if (fCos < 0.0f) fCos = 0.0f;
-
-    float fProd = fCos * fA4;
-    float fAngle = (float)acos(fCos);
-
-    // Bail out on a non-finite angle.
-    union { float f; unsigned int u; } bits;
-    bits.f = fAngle;
-    if ((bits.u & 0x7fffffffu) != 0) {
-        unsigned int e = (bits.u + 0xff800000u) & 0x7f800000u;
-        if (e >= 0x7f000000u)
-            return fProd;
+    const unsigned int bits = *(unsigned int*)&f;
+    return (bits & 0x7fffffffu) == 0 || ((bits - 0x00800000u) & 0x7f800000u) < 0x7f000000u;
+}
+void** __stdcall FUN_00d58510(void* out, void* obj, float* pos);      // 0x00d58510
+extern "C" cAimTurn* Slerp_005b2500(cAimBits* out, const cAimTurn& a, const cAimBits& b, float t);    // 0x005b2500
+struct cFollowBehavior { float Approach(cAimObject* pObj, const void* pTarget, float dt, float speed, float turn); };
+typedef void** (__thiscall* FaceTowards)(cFollowBehavior* self, cAimBits* out, cAimObject* obj, const void* target);
+// @ 0x00b46df0
+float cFollowBehavior::Approach(cAimObject* pObj, const void* pTarget, float dt, float speed, float turn)
+{
+    cAimBits target;
+    ((FaceTowards)&FUN_00d58510)(this, &target, pObj, pTarget);
+    const Vec3f direction = pObj->GetDirection();
+    float cosine;
+    {
+        cVec3 rotated;
+        const cAimAxis wanted(*((cVec3*(__cdecl*)(cVec3*, const void*, const void*))&mig59acb0::port59aed0::Rotate)(&rotated, &gAimConst, &target));
+        cosine = AimMax(-1.0f, AimMin(1.0f, AimDot(direction, wanted)));
     }
 
-    float t;
-    if (fAngle > 0.0f) {
-        float fT = (fA3 * fA5) / fAngle;
-        t = (fT > 1.0f) ? 1.0f : fT;
-    } else {
-        t = 1.0f;
+    // slow down when facing away
+    const float facing = AimMax(0.0f, cosine);
+    const float result = facing * speed;
+    const float angle = (float)acos(cosine);
+    if (IsNormalOrZero(angle)) {
+        const float reach = dt * turn;
+        const float step = angle > 0.0f ? AimMin(1.0f, reach / angle) : 1.0f;
+        const cAimTurn& from = *(const cAimTurn*)pObj->GetOrientation();
+        {
+            cAimBits result2;
+            const cAimTurn slerped(*Slerp_005b2500(&result2, from, target, step));
+            target = (const cAimBits&)slerped;
+        }
+        if ((char)FUN_00b3d550((float*)&target))
+            pObj->SetOrientation((Vec4f*)&target);
     }
-
-    Vec4f* pCur = pObj->GetOrientation();
-    Slerp(&qNew, pCur, &qTarget, t);
-    if (((bool(__cdecl*)(Vec4f*))&FUN_00b3d550)(&qNew))
-        pObj->SetOrientation(&qNew);
-
-    return fProd;
+    return result;
 }
 
 // @ 0x00b46ff0
@@ -5371,7 +5380,7 @@ void Steering::Update(cSteerState* pState)
     vTarget.x = vPos.x + vDir.x;
     vTarget.y = vPos.y + vDir.y;
     vTarget.z = vPos.z + vDir.z;
-    float fAmount = Fn_00b46df0((cAimObject*)pState->mpObject, &vTarget, pState->mDt, fSpeed, fTurn);
+    float fAmount = ((cFollowBehavior*)this)->Approach((cAimObject*)pState->mpObject, &vTarget, pState->mDt, fSpeed, fTurn);
     if (fAmount > 0.0f) {
         pState->mVelocity.x = vDir.x * fSpeed;
         pState->mVelocity.y = vDir.y * fSpeed;

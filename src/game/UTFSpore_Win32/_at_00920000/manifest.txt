@@ -95,3 +95,4 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?LoadGroups@EapdSymbolTable@@QAE_NPAUEapdStream@@PAX@Z  00920b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FindByName@NTbl@@QAEHPBDHPAU1@@Z  00920160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Init@MemPool_s009272c0@mig_009272c0@@QAEPAU12@HHHHHH@Z  00927860  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00929470@BigFile@mig_00928b00@@QAE_NIHHH@Z  00929470  /O2 /MD /Gy /TP /GS- /Isrc/game/include

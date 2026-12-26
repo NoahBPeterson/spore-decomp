@@ -10,3 +10,4 @@
 ../src/game/SPBake/_at_004c0000.cpp  ?DoInsertValues@?$vector_s004c_10e0@_N@eastl@@QAEXPA_NIAB_N@Z  004c10e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?partial_sort@eastl@@YAXPAUElem18@1@00UCompare18@1@@Z  004c1e20  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?adjust_heap@eastl@@YAXPAUElem18@1@HHHU21@UCompare18@1@@Z  004c2520  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004c0000.cpp  ?quick_sort_impl@eastl@@YAXPAUElem18@1@0HUCompare18@1@@Z  004c1920  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

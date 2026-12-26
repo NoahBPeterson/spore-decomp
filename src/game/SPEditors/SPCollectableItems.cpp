@@ -445,7 +445,7 @@ public:
     char pad3[0x100];
 
     void EnsureBaseUnlocksForEditor(uint32_t instanceID);                        // 0x00598540
-    void FUN_00598db0(int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00598db0
+    void AddStaticItemInfo(int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00598db0
     void FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i); // 0x00598db0 (float-typed alias, forwarded)
     bool AddCollectableItemInfo(int a, int b, int c, int d, int e, int f, int g); // 0x00598e90
 
@@ -2036,7 +2036,7 @@ FixedVec4* RBTreeHead::find_or_insert(const uint64_t& key)
 }
 
 // @ 0x00598db0
-void SP::COps::FUN_00598db0(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
+void SP::COps::AddStaticItemInfo(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
 {    ItemID key;
     key.instanceID = (uint32_t)a0;
     key.groupID = (uint32_t)a1;
@@ -2066,7 +2066,7 @@ void SP::COps::FUN_00598db0(int a0, int a1, int a2, int a3, int a4, int a5, int 
 // bit-identical integer-typed definition above so both names resolve to real code.
 __declspec(noinline) void SP::COps::FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i)
 {
-    FUN_00598db0(a, b, c, d, e, f, g, *(int*)&h, i);
+    AddStaticItemInfo(a, b, c, d, e, f, g, *(int*)&h, i);
 }
 
 // The SPCommunityEditor calls this same address through its own stand-in class.
@@ -2080,7 +2080,7 @@ public:
 }
 __declspec(noinline) void SP::cCollectableItems_s00d0_e170::AddUnlock(Key k, int a, int b, int c, int d, int e, float f, int g)
 {
-    ((COps*)this)->FUN_00598db0((int)k.a, (int)k.b, a, b, c, d, e, *(int*)&f, g);
+    ((COps*)this)->AddStaticItemInfo((int)k.a, (int)k.b, a, b, c, d, e, *(int*)&f, g);
 }
 
 // @ 0x00598e90

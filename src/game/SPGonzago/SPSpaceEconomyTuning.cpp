@@ -69,7 +69,7 @@ struct cSPSpaceEconomyTuning {
     int   GetPeaceVeryBadOfferDelta(cEmpire* e);          // 0x01030a30
     int   GetPeaceGoodOfferDelta(cEmpire* e);             // 0x01030aa0
     void* f010308d0(char flags);                          // 0x010308d0
-    float f0102f8c0(int index);                           // 0x0102f8c0
+    float GetSpiceMultiplier(int index);                           // 0x0102f8c0
 };
 namespace SP { cStarManager* StarManager(); }  // 0x00b3d2a0
 extern "C" float f010307a0(void* props, uint idA, uint idB) throw(...);        // 0x010307a0

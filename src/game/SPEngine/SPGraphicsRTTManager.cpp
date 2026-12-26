@@ -54,7 +54,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 inline void  operator delete(void*, void*) {}
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
-inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f47410
 
 namespace EA {
 namespace ArgScript {
@@ -1141,31 +1141,66 @@ void BigVec::Insert(BigRec3c* position, BigRec3c* value)
     mCap = pNew + newCap;
 }
 
+extern char gEmptyString;                 // 0x01667bac
+struct RTTName {                          // eastl::string8
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    RTTName() : mpBegin(&gEmptyString), mpEnd(&gEmptyString), mpCapacity(&gEmptyString + 1) {}
+    ~RTTName() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }   // 0x00530670
+};
+struct C00d0 {                            // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+    void* f00;
+    int   f04, f08, f0c, f10;
+    void* f14;
+    int   f18, f1c, f20, f24;
+    C00d0();                              // 0x007b00d0
+};
+struct RTTPageRecord : C00d0 {            // a texture page as AppendPage copies it (0x3c bytes)
+    int f28, f2c, f30, f34;
+    RefObj8* mTexture;                    // +0x38
+    RTTPageRecord() : mTexture(0) {}
+    __forceinline ~RTTPageRecord()        // 0x0076e2c0
+    {
+        if (mTexture) {
+            volatile long* const rc = &mTexture->mRefCount;
+            _InterlockedDecrement(rc);
+            if (_InterlockedExchangeAdd(rc, 0) < 1)
+                _InterlockedExchangeAdd(rc, 1);
+            else
+                _InterlockedExchangeAdd(rc, 0);
+        }
+        if (f14 && ((int*)f14)[-1] != 0)
+            operator delete[](f14);
+        if (f00 && ((int*)f00)[-1] != 0)
+            operator delete[](f00);
+    }
+};
+
 // @ 0x0076f050
 bool cRTTManager::RTTCheatInit()
 {
-    if (mInitialized)
-        return false;
-    mInitialized = true;
-    int w = SP::sAppProperties->HasProperty(0x1132287)
-                ? SP::sAppProperties->GetIntProperty(0x1132287) : 0x400;
-    int n = SP::sAppProperties->HasProperty(0x11322a0)
-                ? SP::sAppProperties->GetIntProperty(0x11322a0) : 2;
-    for (int i = n; i > 0; --i) {
-        RTTRec3c rec;
-        AllocateNewPage(-1, w, w, 0x15, &rec);
-        mTexturePages.AppendPage(&rec);
+    if (!mInitialized) {
+        mInitialized = true;
+        SP::cDirectPropertyList* const props = SP::sAppProperties;
+        const int size = props->HasProperty(0x1132287) ? props->GetIntProperty(0x1132287) : 0x400;
+        int count = props->HasProperty(0x11322a0) ? props->GetIntProperty(0x11322a0) : 2;
+        RTTName name;
+        for (int i = 0; i < count; ++i) {
+            RTTPageRecord page;
+            AllocateNewPage(-1, size, size, 0x15, &page);
+            mTexturePages.AppendPage(&page);
+        }
+        Cheat* const cheats = (Cheat*)SP::CheatManager();
+        if (cheats)
+            new ("Graphics", 0, 0, 0, 0) cRTTCheat(this);
+        MsgSrv* const server = (MsgSrv*)SP::MessageServer();
+        if (server)
+            server->AddListener((RTTListener_s0076f210*)this, 0x3d037f1);
+        return true;
     }
-    Cheat* cheat = (Cheat*)SP::CheatManager();
-    if (cheat) {
-        void* mem = operator new[](0xdc, "Graphics", 0, 0, 0, 0);
-        if (mem)
-            new (mem) cRTTCheat(this);
-    }
-    MsgSrv* srv = (MsgSrv*)SP::MessageServer();
-    if (srv)
-        srv->AddListener(this, 0x3d037f1);
-    return true;
+    return false;
 }
 
 // @ 0x0076f210
@@ -1259,3 +1294,6 @@ void cRTTManager::RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, in
 // Globals this file owns
 extern "C" char g_140e2d0[] = "RTTDump";   // 0x0140e2d0
 extern "C" char g_140e2d8[] = "RTT";       // 0x0140e2d8
+
+// @ 0x01213630 __unwindfunclet$?RTTCheatInit@cRTTManager@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x0076f050)

@@ -104,3 +104,4 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?resize@cBanModeVec@@QAEXI@Z  00c7c4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?NoteWarStartedWithPlayer@cPlayer_s00c7_b120@SP@@QAEXH@Z  00c7bd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c7ba90@cPlayer_s00c7_b120@SP@@QAEXH@Z  00c7ba90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?TestPlayerWarVictory@cPlayer_s00c7_84c0@SP@@QAE_NH@Z  00c784c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

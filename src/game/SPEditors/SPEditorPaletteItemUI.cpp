@@ -60,7 +60,7 @@ namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
 int GetRecorderState();  // 0x00435e90
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
+    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 namespace SP {
 struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
@@ -986,7 +986,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cPaletteFilter* item, UIWindow* parent
       key.mType = 0;
       key.mGroup = 0;
       if (!checkResult) {
-        iconValue = ((SP::cCityData*)item)->GetSize();
+        iconValue = (int)((SP::cCityData*)item)->GetCaptureID();
         key = *item->GetCities();
       } else {
         iconValue = ((cSPPaletteItem_s0064_1770*)item)->GetPriority();

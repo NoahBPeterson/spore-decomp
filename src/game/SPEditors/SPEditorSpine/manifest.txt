@@ -37,7 +37,7 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1ba0@cSpine76@SP@@QAEXXZ  005d1ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1d40@cSpine76@SP@@QAEXXZ  005d1d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d25c0@cSpine76@SP@@QAEXI@Z  005d25c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d3300@Spine@@QAEXPAUBlockT@@@Z  005d3300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?RemoveBlockFromSpine@Spine@@QAEXPAUBlockT@@@Z  005d3300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?CopyE20Range@@YAPAUE20@@PAU1@00@Z  005d5120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?Arc@Curve2D@@QAEXPAMM@Z  005d5160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?SegmentLength@@YIMPAX@Z  005d51e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

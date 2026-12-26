@@ -122,8 +122,8 @@ struct cSPSpaceEconomyTuning {  // defined in SPGonzago/SPSpaceEconomyTuning.cpp
     int CalcAttackRequestCost(int);  // 0x01030650
 };
 struct cMissionMultiStep {  // defined in SPGonzago/SPMissionMultiStep.cpp
-    void FUN_00c59eb0();  // 0x00c59eb0
-    void FUN_00c59f00();  // 0x00c59f00
+    void AcceptCurrentStep();  // 0x00c59eb0
+    void CompleteCurrentStep();  // 0x00c59f00
     void FUN_00c59f60();  // 0x00c59f60
     void* GetCurrSubMission();  // 0x00c59d90
 };
@@ -1385,7 +1385,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         Obj* m = Fn_00aed3f0(mission);
         if (!m) return;
         if (vc0<int>(m, 0x60) == 0) ((SP::cSPMission*)m)->Accept();
-        else ((cMissionMultiStep*)m)->FUN_00c59eb0();
+        else ((cMissionMultiStep*)m)->AcceptCurrentStep();
         return;
     }
     case (int)0xacc50317:
@@ -1511,7 +1511,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         if (!mission) return;
         Obj* m = Fn_00aed3f0(mission);
         if (!m) return;
-        ((cMissionMultiStep*)m)->FUN_00c59f00();
+        ((cMissionMultiStep*)m)->CompleteCurrentStep();
         return;
     }
     case 0xc5d2701:

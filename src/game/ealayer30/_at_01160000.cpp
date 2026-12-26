@@ -1060,8 +1060,9 @@ extern "C" void MixBlockLinear(int n, float scale, float* coef, float* a, float*
 extern "C" void MixBlockCross(int n, float g0, float g1, float* acc,
                               float* e, float* f, float* g, float* out, float* out2)
 {
+    const float one = 1.0f;
     for (int i = 0; i < n; ++i) {
-        out[i] = (1.0f - g[i]) * g0 * e[i] + g[i] * g1 * f[i] + acc[i];
+        out[i] = g0 * (one - g[i]) * *(e + i) + g[i] * f[i] * g1 + acc[i];
         out2[i] = (1.0f - g[i]) * e[i] + g[i] * f[i];
     }
 }

@@ -283,7 +283,7 @@ struct cSPSpaceEconomyTuning {
     int   GetPeaceBadOfferDelta(cEmpire* e);              // 0x010309c0
     int   GetPeaceVeryBadOfferDelta(cEmpire* e);          // 0x01030a30
     int   GetPeaceGoodOfferDelta(cEmpire* e);             // 0x01030aa0
-    float f0102f8c0(int index);                           // 0x0102f8c0
+    float GetSpiceMultiplier(int index);                           // 0x0102f8c0
     int   f0102f8d0(cEmpire* e, float* out);              // 0x0102f8d0
 };
 
@@ -496,7 +496,7 @@ extern "C" int f0102f820(cEmpire* e) throw(...)
 }
 
 // @ 0x0102f8c0
-float cSPSpaceEconomyTuning::f0102f8c0(int index)
+float cSPSpaceEconomyTuning::GetSpiceMultiplier(int index)
 {
     return *(float*)((char*)((int*)this)[3] + index * 4);
 }

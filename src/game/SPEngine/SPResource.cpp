@@ -79,6 +79,9 @@ struct RegIter {
     RegNode* node; RegNode** bucket;
     RegIter() {}
     RegIter(RegNode* n, RegNode** b) : node(n), bucket(b) {}
+    explicit RegIter(RegNode** b) : node(*b), bucket(b) {}
+    bool operator==(const RegIter& x) const { return node == x.node; }
+    bool operator!=(const RegIter& x) const { return node != x.node; }
     RegIter(const RegIter& x) : node(x.node), bucket(x.bucket) {}
 };
 struct RegPair { uint32_t key[3]; IObj* value; };
@@ -92,8 +95,9 @@ struct RegTable {                           // eastl hashtable at Registry+0xc
         void* freelist;                     // +0x2c
         __forceinline void deallocate(void* p) { *(void**)p = freelist; freelist = p; }
     } mAllocator;
+    RegIter end() { return RegIter(buckets + bucketCount); }
     void find(RegIter* out, const uint32_t* key);                     // 0x00833840
-    void insert(RegIter* out, RegPair* pr, bool b);                   // 0x006ac4f0
+    __declspec(noalias) void insert(struct RegInsert* out, const struct RegValue& value, struct RegFalse tag);                   // 0x006ac4f0
     RegIter erase(RegIter it);                                        // 0x006aca20
 };
 namespace EA { namespace Thread {
@@ -819,67 +823,101 @@ void Vec8::InsertN(Elem8* pos, uint32_t n, const Elem8* val)
     ((InsAVec*)this)->DoInsertValues((InsAE*)pos, n, *(const InsAE*)val);
 }
 
+// AutoRefCount to a registered object; operator= is the shared 0x00b5f950 body.
+struct ObjRef {
+    IObj* mpObject;
+    ObjRef() : mpObject(0) {}
+    ObjRef(IObj* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ObjRef(const ObjRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjRef() { if (mpObject) mpObject->Release(); }                    // 0x007a9610
+    IObj* Detach() { IObj* const p = mpObject; mpObject = 0; return p; }
+    void Swap(ObjRef& x) { IObj* const p = mpObject; mpObject = x.mpObject; x.mpObject = p; }
+    IObj* get() const { return mpObject; }
+    bool operator!=(const IObj* p) const { return mpObject != p; }
+    __declspec(noinline) ObjRef& operator=(IObj* p)                     // 0x00b5f950
+    {
+        if (p != mpObject) {
+            IObj* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct RegKey { uint32_t mData[3]; };
+struct RegValue {                                                       // eastl::pair<const Key, AutoRefCount>
+    RegKey first;
+    ObjRef second;
+    __forceinline RegValue(const RegKey& key, const ObjRef& value) : first(key), second(value) {}
+};
+struct WriteLock_006acc60 {
+    cTicketSpinLock* mpLock;
+    explicit WriteLock_006acc60(cTicketSpinLock* p) : mpLock(p) { mpLock->WriteLock(); }
+    ~WriteLock_006acc60()                                               // 0x006abe00
+    {
+        mpLock->mWord.Add(-1);
+        mpLock->mServing.Add(1);
+    }
+};
+struct RegInsert { RegIter first; bool second; };                       // eastl::pair<iterator, bool>
+struct RegFalse {};                                                     // eastl::false_type
+
 // @ 0x006acc60
 bool Registry::Register(void* vkey, void* vobj)
 {
-    const uint32_t* key = (const uint32_t*)vkey;
-    IObj* obj = (IObj*)vobj;
-    bool r = false;
-    IObj* old = 0;
+    const uint32_t* const key = (const uint32_t*)vkey;
+    IObj* const obj = (IObj*)vobj;
+    bool result = false;
+    ObjRef old;
     if (obj) {
-        bool same;
+        bool same = false;
+        bool added = false;
+        lock.ReadLock();
         {
-            ReadGuard g(this);
             RegIter it;
             table.find(&it, key);
-            if (it.node != table.buckets[table.bucketCount] && it.node->value == obj) {
-                r = true;
+            if (it != table.end() && it.node->value == obj) {
+                result = true;
                 same = true;
-            } else {
-                same = false;
             }
         }
+        _InterlockedExchangeAdd(&lock.mWord.mValue, -2);
         if (!same) {
-            bool added;
             {
-                WriteGuard w(this);
-                RegIter it;
+                WriteLock_006acc60 guard(&lock);
+                RegInsert found;
+                RegIter& it = found.first;
                 table.find(&it, key);
-                if (it.node == table.buckets[table.bucketCount]) {
-                    obj->AddRef();
-                    RegPair pr;
-                    pr.key[0] = key[0]; pr.key[1] = key[1]; pr.key[2] = key[2];
-                    pr.value = obj;
-                    obj->AddRef();
-                    obj->Release();
-                    table.insert(&it, &pr, false);
+                if (it == table.end()) {
+                    RegValue value(*(const RegKey*)key, ObjRef(obj));
+                    table.insert(&found, value, RegFalse());
                     added = true;
-                    if (pr.value) pr.value->Release();
+                    result = true;
                 } else {
-                    IObj** slot = &it.node->value;
-                    added = (*slot != obj);
-                    if (added) {
-                        old = *slot;
-                        *slot = 0;
-                        if (obj) obj->AddRef();
-                        *slot = obj;
+                    if (it.node->value != obj) {
+                        ObjRef& current = (ObjRef&)it.node->value;
+                        current.Swap(old);
+                        current = obj;
+                        added = true;
                     }
-                    if (old) {
-                        cResourceBase* p = (cResourceBase*)old->Cast(0x355d6f5);
-                        if (p) p->mnRegistered = 0;
+                    result = true;
+                    if (old.mpObject) {
+                        cResourceBase* const p = (cResourceBase*)old.mpObject->Cast(0x355d6f5);
+                        if (p)
+                            p->mnRegistered = 0;
                     }
                 }
-                r = true;
             }
-            if (old)
-                OnRegister(false, old);
+            if (old.mpObject)
+                OnRegister(false, old.mpObject);
             if (added)
                 OnRegister(true, obj);
         }
     }
-    if (old)
-        old->Release();
-    return r;
+    return result;
 }
 
 // @ 0x006ace70
@@ -1576,3 +1614,6 @@ SP::RCVector* SP::CallbackMap::GetOrInsert(const unsigned*)
 {
     return 0;   // TODO(partial): hash_map find or insert
 }
+
+// @ 0x0120df00 __unwindfunclet$?Register@Registry@@QAE_NPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006acc60)

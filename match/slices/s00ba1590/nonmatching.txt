@@ -2,4 +2,3 @@
 # difftest verdicts: PASS = equivalence harness verified it; WEAK = no mismatch seen but coverage
 # below threshold; UNSUPPORTED = harness could not run it (unresolved externals / no valid inputs).
 00ba1590 1130 complete; call sequence identical (56/56, 0 non-equal); regalloc differs (original keeps gd/loop vars in stack slots, ebx as zero), frame 0x814 vs 0x81c; needs /GS-  [cl2]
-00ba2400 361 CommitPending (gold7): drains mScratch into mActive, splices mPending onto mActive, sets committed, notifies, compacts leading null nodes, clears committed; complete, not byte-exact (splice/notify/compact block layout and register allocation differ; 375 vs 399 bytes); difftest UNSUPPORTED (0/39 valid, original faults).

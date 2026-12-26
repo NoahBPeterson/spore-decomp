@@ -82,41 +82,6 @@ bool NameStringMapDoFindNode(const int32_t* pNode, const int32_t* pKey)
     return false;
 }
 
-// @ 0x00895040  EA::Text::TextStyleReader block scanner (skips to ';' / '}').
-uint32_t TextStyleReaderSkipCommand(int32_t* pStream)
-{
-    for (;;)
-    {
-        char*  p    = (char*)*pStream;
-        char   c    = *p;
-        char*  pEnd = (char*)pStream[1];
-
-        if (c == ';') return 1;
-        if (c == '}') return 1;
-        if (pEnd <= p) return 0;
-
-        if (c == '\r')
-        {
-            char* pNext = p + 1;
-            *pStream = (int32_t)pNext;
-            if (pNext < pEnd && *pNext == '\n')
-                *pStream = (int32_t)(p + 2);
-            ++pStream[3];
-            pStream[2] = *pStream;
-        }
-        else if (c == '\n')
-        {
-            ++pStream[3];
-            *pStream = (int32_t)(p + 1);
-            pStream[2] = (int32_t)(p + 1);
-        }
-        else
-        {
-            *pStream = (int32_t)(p + 1);
-        }
-    }
-}
-
 // @ 0x008950f0  eastl::hashtable<fixed_string<char,12,1>,...>::DoRehash
 void NameStringMapDoRehash(void* pHashtable, uint32_t nNewBucketCount)
 {
@@ -285,6 +250,29 @@ struct TokenReader_s00895770 {
     template<class Predicate>
     bool Match(const MatchExpression_s00895770& test);
     void MatchWhile(const MatchExpression_s00895770& test);
+    template<class Predicate>
+    bool SkipUntil(const MatchExpression_s00895770& test);
+
+    bool More() const { return mScanPos < mScanEnd; }
+    bool Advance()   // past one character, counting lines; "\r\n" is one line end
+    {
+        if (More() && *mScanPos == '\r') {
+            ++mScanPos;
+            if (More() && *mScanPos == '\n')
+                ++mScanPos;
+            ++mCurrentLine;
+            mLineBegin = mScanPos;
+        } else if (More() && *mScanPos == '\n') {
+            ++mScanPos;
+            ++mCurrentLine;
+            mLineBegin = mScanPos;
+        } else if (More()) {
+            ++mScanPos;
+        } else {
+            return false;
+        }
+        return true;
+    }
 };
 
 // The EALexer predicate templates the style reader instantiates Match<> with.  They are
@@ -307,6 +295,7 @@ typedef Alternative_s00895630<
                 Range_s00895770<48, 57> >,
             Character_s00895630<45> > IdentExpr_s00895630;
 typedef Character2_s00895630<45, 43>   SignExpr_s00895630;
+typedef Character2_s00895630<59, 125>  CommandEndExpr_s00895630;   // ';' or '}'
 typedef Character2_s00895630<120, 88>  HexPrefixExpr_s00895630;
 typedef Alternative_s00895630<
             Alternative_s00895630< Range_s00895770<97, 102>, Range_s00895770<65, 70> >,
@@ -324,6 +313,19 @@ __declspec(noinline) bool TokenReader_s00895770::Match(const MatchExpression_s00
     return false;
 }
 
+// Moves to the next character the predicate accepts; false when the text ends first.
+template<class Predicate>
+__declspec(noinline) bool TokenReader_s00895770::SkipUntil(const MatchExpression_s00895770& /*test*/)
+{
+    do {
+        if (Predicate::match(*mScanPos))
+            return true;
+    } while (Advance());
+    return false;
+}
+
+// @ 0x00895040  end of a command (';' or '}')
+template bool TokenReader_s00895770::SkipUntil<CommandEndExpr_s00895630>(const MatchExpression_s00895770&);
 // @ 0x00895630  identifier-continuation expression
 template bool TokenReader_s00895770::Match<IdentExpr_s00895630>(const MatchExpression_s00895770&);
 // @ 0x00895680  sign expression ('-' or '+')
@@ -894,20 +896,20 @@ bool TextStyleReader_s00895630::MatchSymbol(const char* symbol)
     return false;
 }
 
-// @ 0x00895cc0  EA::Text::TextStyleReader::SkipCommand
-struct TextStyleReaderCommandState_s00895630
+struct TextStyleReaderCommandState_s00895630 : MatchExpression_s00895770
 {
     int mState[4];
     TextStyleReaderCommandState_s00895630() {}
 };
 
+// @ 0x00895cc0  EA::Text::TextStyleReader::SkipCommand
 bool TextStyleReader_s00895630::SkipCommand()
 {
     static TextStyleReaderCommandState_s00895630 sCommandState;
 
     if (mToken != TokenSemicolon)
     {
-        TextStyleReaderSkipCommand(sCommandState.mState);
+        TokenReader_s00895770::SkipUntil<CommandEndExpr_s00895630>(sCommandState);
 
         if (StreamMore() && StreamCurrent() == ';')
             StreamAdvance();

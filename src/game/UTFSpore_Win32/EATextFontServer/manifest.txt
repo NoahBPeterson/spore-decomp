@@ -30,3 +30,4 @@
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??1GlyphCache_s0088ee50@ns0088ee50@@UAE@XZ  0088ee50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0?$FixedHashMap@$07$0ENA@$08U?$HashTable@$07$0ENA@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  0088ef30  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0FaceSource@RT@@QAE@XZ  0088c7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0FontServer@Text@EA@@QAE@PAVICoreAllocator@Allocator@2@@Z  0088f0f0  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include

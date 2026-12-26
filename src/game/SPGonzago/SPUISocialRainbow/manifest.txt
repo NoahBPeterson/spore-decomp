@@ -7,7 +7,7 @@
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?FUN_00e32de0@cSPUISocialRainbow_s00e3_2580@@QAEEXZ  00e32de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?ReleaseResources@cSPUISocialRainbow_s00e3_3270@@QAE_NXZ  00e33a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?Reset@cSPUISocialRainbow_s00e3_3270@@QAEXXZ  00e33ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISocialRainbow.cpp  ?FUN_00e32f00@cSPUISocialRainbow_s00e3_2580@@QAEXXZ  00e32f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?set_full@cSPUISocialRainbow_s00e3_2580@@QAEXXZ  00e32f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?HasAnim@cSPUISocialRainbow@@QAE_NHD@Z  00e31aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?SetCurrent@cSPUISocialRainbow@@QAEXHM@Z  00e319d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?Ratio@cSPUISocialRainbow@@QAENH@Z  00e31a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?StartDrain@cSPUISocialRainbow@@QAEXHMM@Z  00e32460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?Stop@cSPUISocialRainbow@@QAEXH@Z  00e324f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ??0Rainbow_00e330c0@@QAE@XZ  00e330c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?Load@CardView@@QAEXXZ  00e31670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

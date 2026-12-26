@@ -245,24 +245,24 @@ struct GlyphMap_s00886000 {
         return GlyphIter_s00886000((GlyphNode_s00886000*)&mAnchor);
     }
 };
+struct ScriptBits_s00886100 {   // eastl::bitset<64>
+    unsigned mWord[2];
+    bool test(unsigned i) const
+    {
+        if (i < 64)
+            return (mWord[i >> 5] & (1 << (i % 32))) != 0;
+        return false;
+    }
+};
 struct RBmpFont_s00886000 {
     char mPad[0x14];
     GlyphId_s00886000 mReplacementGlyph;
-    char mPad2[0x1a2];
+    ScriptBits_s00886100 mScripts;   // +0x18
+    char mPad2[0x198];
     GlyphMap_s00886000 mGlyphMap;
     bool IsCharSupported(uint16_t c, unsigned script);
     int GetGlyphIds(const uint16_t* chars, uint32_t n, GlyphId_s00886000* out, bool useRepl, int stride);
 };
-struct Bitset_s00886100 { bool test(unsigned script); };
-struct CMapIt_s00886100 {
-    void* p;
-    bool operator!=(const CMapIt_s00886100& o) const { return p != o.p; }
-};
-struct CMap_s00886100 {
-    CMapIt_s00886100 find(unsigned c);
-    CMapIt_s00886100 end();
-};
-
 // eastl::basic_string<char> as retail lays it out.
 struct RetailString8 {
     char* mpBegin;
@@ -838,17 +838,19 @@ bool RBmpFont_s00886000::IsCharSupported(uint16_t c, unsigned script)
 {
     if (c < 0x0080)
         return true;
-    if (script < 0x1f) {
-        if (script != 0x1e && script != 0 && script != 0x15)
-            return RF(Bitset_s00886100, 0x18).test(script);
-    } else {
-        if (script != (unsigned)-1)
-            return RF(Bitset_s00886100, 0x18).test(script);
+    switch (script) {
+    case 0:
+    case 0x15:
+    case 0x1e:
+        break;
+    case (unsigned)-1:
         if (c == 0xffff)
             return true;
+        break;
+    default:
+        return mScripts.test(script);
     }
-    CMap_s00886100& cm = RF(CMap_s00886100, 0x1b8);
-    return cm.find(c) != cm.end();
+    return mGlyphMap.find(c) != mGlyphMap.end();
 }
 
 // @ 0x00886200

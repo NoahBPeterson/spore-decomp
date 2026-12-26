@@ -4,4 +4,3 @@
 # the "single-object compile cannot match" class described in docs/matching.md. Recorded as
 # complete rather than chased; per-VA reasons below.
 00a28120  750  complete; StartSoundFromCommand - register allocation and the inlined EASTL hashtable find/erase differ; the boolean-capture slot reuse in the original relies on register coloring into a dead argument slot and is reproduced semantically only. difftest UNSUPPORTED (0/400 valid inputs; opaque global/pointer state)
-00a28450  -  complete; TryStartSound - x87 fsqrt/fabs selection and ResponseCurve branch shapes differ; template field store order differs. difftest UNSUPPORTED (0/400 valid inputs; needs a real IConfig)

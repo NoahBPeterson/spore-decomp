@@ -1035,7 +1035,7 @@ struct PFRecordReadC_006c0b20 : RecBase_006c0b20, RecIStream_006c0b20 {
     RecMemoryStream_006c0b20 mStreamMemory; // +0x2c
     RecInfo_006c0b20 mInfo;    // +0x50
     struct PosSize { u32 pos; u32 size; PosSize() : pos(0), size(0) {} PosSize(const u32& n) : pos(0), size(n) {} } mPos; // +0x68
-    u8    mStreamFlags;        // +0x70
+    volatile u8 mStreamFlags;  // +0x70
     RecAtomic_006c0b20 mnOpenCount; // +0x74
     PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePackedFile_s006c0220* parent);
     PFRecordReadC_006c0b20(PFRecordReadC_006c0b20* source, u32* key, DatabasePackedFile_s006c0220* parent);
@@ -1075,7 +1075,7 @@ PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(PFRecordReadC_006c0b20* source, u
       mnOpenCount(1)
 {
     mStreamMemory.m1();
-    if ((*(volatile u8*)&mStreamFlags & 2) != 0) {
+    if ((mStreamFlags & 2) != 0) {
         RecMemoryStream_006c0b20& other = source->mStreamMemory;
         void* volatile data = other.GetData();
         ((MemoryStreamOps&)mStreamMemory).Attach(data, other.GetSize());

@@ -114,3 +114,8 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?Read@Coder@@QAEHPAXI@Z  0068e3b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include /arch:SSE
 ../src/game/SPEngine/_at_00680000.cpp  ?DecodeFinish@Coder@@QAE_NXZ  0068e0c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Verify@Coder@@QAEDD@Z  0068e490  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?Release@RefCounted@@QAEHXZ  00683f30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?LoadObjects@ObjLoaderT@@QAEXPAXPAUIRd@@@Z  00683700  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?loadA@ObjLoaderT@@QAEXPAXPAUIRd@@@Z  00683ab0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?FUN_00685770@@YA_NPAUIDatabaseOwner_s0068_4ee0@@PB_WH@Z  00685770  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  __unwindfunclet$?FUN_00685770@@YA_NPAUIDatabaseOwner_s0068_4ee0@@PB_WH@Z$0  0120c440  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

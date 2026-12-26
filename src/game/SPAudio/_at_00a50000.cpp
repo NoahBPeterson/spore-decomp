@@ -1814,9 +1814,17 @@ struct RingNode {
     RingNode* prev;        // +0x04
 };
 struct ListItem : RingNode {
-    uint32_t type;         // +0x08
-    uint32_t value;        // +0x0c
-    uint32_t sym;          // +0x10
+    union {
+        CollKey key;
+        struct {
+            uint32_t type;         // +0x08
+            union {
+                uint32_t value;    // +0x0c
+                float    fvalue;
+                t_symbol symval;
+            };
+        };
+    };
 };
 
 // Outlet list object: head link lives at +8; each node is { next, target }.
@@ -2047,9 +2055,7 @@ bool CollRecv::LookupKey(CollKey k, int* outA, int* outB)
 {
     bool ret = false;
     CollLookupKey key;
-    key.key.type = k.type;
-    key.key.value = k.value;
-    key.key.sym = k.sym;
+    key.key = k;
     CollTable* t = &mTable;
     const Pair p = t->Lookup(key);
     if (t->mBuckets[t->mBucketCount] != p.node) {
@@ -2119,32 +2125,22 @@ void DoInt(void* x, t_symbol s, int argc, void* atoms)
 // @ 0x00a57f20
 void Output(void* x)
 {
-    CollRecv* r = (CollRecv*)((char*)x + 0x30);
-    RingNode* sentinel = &r->mSentinel;
-    ListItem* n = (ListItem*)sentinel->next;
-    while (n != (ListItem*)sentinel) {
+    CollRecv* r = &static_cast<CollReceiverObject*>(x)->mRecv;
+    for (ListItem* n = static_cast<ListItem*>(r->mSentinel.next); &r->mSentinel != n; n = static_cast<ListItem*>(n->next)) {
         if (n->type == 2) {
-            t_symbol value = { n->value, reinterpret_cast<const char*>(n->sym) };
-            outlet_symbol(reinterpret_cast<t_outlet*>(r->mOutlets), value);
+            outlet_symbol(reinterpret_cast<t_outlet*>(r->mOutlets), n->symval);
         } else {
-            float v = *(float*)&n->value;
-            ++gOutletCount;
-            if (gOutletCount < 1000) {
-                for (OutletNode* o = r->mOutlets->head; o; o = o->next)
+            float v = n->fvalue;
+            OutletList* ol = r->mOutlets;
+            if (++gOutletCount < 1000) {
+                for (OutletNode* o = ol->head; o; o = o->next)
                     outlet_float(o->target, v);
             }
             --gOutletCount;
         }
-        CollNode key;
-        key.k0 = 0;
-        key.k1 = 0;
-        key.type = n->type;
-        key.value = n->value;
-        key.sym = n->sym;
-        int outA = 0, outB = 0;
-        r->LookupKey(MakeCollKey(n->type, n->value, n->sym), &outA, &outB);
-        outlet_list(r->mOutlets2, gListSymbol.mHash, (uint32_t)gListSymbol.mpName, outA, (void*)outB);
-        n = (ListItem*)n->next;
+        int outA, outB;
+        r->LookupKey(n->key, &outA, &outB);
+        outlet_list(r->mOutlets2, gListSymbol.mHash, reinterpret_cast<uint32_t>(gListSymbol.mpName), outA, reinterpret_cast<void*>(outB));
     }
 }
 

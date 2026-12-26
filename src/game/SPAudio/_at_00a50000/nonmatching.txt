@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00a599a0  15  migrate: unverified in slice s00a59690 (no row there); size 90 vs retail 105, loop/outlet-count handling differs
 00a5dbd0 166 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; same flow, the two outlet loops and the tick allocation block are scheduled differently (size 253 vs 278); outlet_float/getbytes/clock_new/clock_delay unresolved
-00a57f20 187 Output(x): walk sentinel ring emitting symbol/float + outlet_list; loop/regalloc differ (compiled 270 vs original 283). flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid, read faults/budget)
 00a583e0  9  migrate: no manifest row in slice s00a576c0 (slice note: branch layout); in src/game size 137 vs retail 146 (EraseNode(key, bucket, out) unlink/free path)

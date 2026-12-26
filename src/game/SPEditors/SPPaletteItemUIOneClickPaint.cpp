@@ -86,11 +86,8 @@ namespace ResourceMan {
 struct Key_s005e_e480 {
   unsigned int mInstance, mType, mGroup;
   Key_s005e_e480() {}
-  Key_s005e_e480(unsigned int instance, unsigned int type, unsigned int group) {
-    mType = type;
-    mGroup = group;
-    mInstance = instance;
-  }
+  Key_s005e_e480(unsigned int instance, unsigned int type, unsigned int group)
+      : mInstance(instance), mType(type), mGroup(group) {}
 };  // namespace ResourceMan
 }
 }
@@ -204,8 +201,8 @@ namespace Messaging {
 class AutoHandler_s005e_e480 {
  public:
   AutoHandler_s005e_e480() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
-  void Init(Server_s005e_e480* pServer, IHandler_s005e_e480* pHandler, const uint32_t* pIdArray, uint32_t nIdArrayCount,
-            int nPriority) {
+  __forceinline void Init(Server_s005e_e480* pServer, IHandler_s005e_e480* pHandler, const uint32_t* pIdArray,
+                          uint32_t nIdArrayCount, int nPriority) {
     mpServer = pServer;
     mpHandler = pHandler;
     mpIdArray = pIdArray;
@@ -283,7 +280,7 @@ struct cSPPaletteInfo_s005e_e480 {
   int mRefCount;                            // +0x4
   cSPEditorEconomy_s005e_e480* mEconomy;               // +0x8
   uint32_t mPad0c;
-  SwatchInfo* mCollectableItems;     // +0x10
+  AutoRefCount_s005e_e480<SwatchInfo> mCollectableItems;     // +0x10
   uint32_t mPad14;
   wchar_t mCurrencyChar;                    // +0x18
   uint32_t mPad1c[4];
@@ -489,12 +486,19 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cPaletteFilter* item, IWindo
   mWinNewItem.AsOutParam();
   if (item && window) {
     mSelectedLayout = new ("Editor", 0, 0, 0, 0) ::cSPUILayout();
-    mSelectedLayout->Init(*(const EA::ResourceMan::Key*)&(const Key_s005e_e480&)Key_s005e_e480(0xd71d1992, 0x510a95b, 0x40464100), true, 0x5b598fa);
+    EA::ResourceMan::Key layoutKey;
+    layoutKey.mType = 0x510a95b;
+    layoutKey.mGroup = 0x40464100;
+    layoutKey.mInstance = 0xd71d1992;
+    mSelectedLayout->Init(layoutKey, true, 0x5b598fa);
     mRolloverLayout = new ("Editor", 0, 0, 0, 0) ::cSPUILayout();
-    mRolloverLayout->Init(*(const EA::ResourceMan::Key*)&(const Key_s005e_e480&)Key_s005e_e480(0xdd1d231a, 0x510a95b, 0x40464100), true, 0x5b598fa);
+    layoutKey.mType = 0x510a95b;
+    layoutKey.mGroup = 0x40464100;
+    layoutKey.mInstance = 0xdd1d231a;
+    mRolloverLayout->Init(layoutKey, true, 0x5b598fa);
     mWinBase = window;
     IWindow_s005e_e480* const pThumbnail = window->FindWindowByID(0x5cb2c81, true);
-    mSelectedLayout->SetParentWin((EA::UTFWin::IWindow*)mWinBase.mpObject, true, 0x5b598fa);
+    mSelectedLayout->SetParentWin((EA::UTFWin::IWindow*)(IWindow_s005e_e480*)mWinBase, true, 0x5b598fa);
     IWindow_s005e_e480* pWindow = (IWindow_s005e_e480*)mSelectedLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) {
       SPUIHelpers::SetWindowAreaToParent_00806bf0(pWindow);

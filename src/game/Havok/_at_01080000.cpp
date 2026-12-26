@@ -2774,35 +2774,6 @@ __declspec(noinline) void hkBaseRef::addReference()
         m_referenceCount = (uint16_t)(m_referenceCount + 1);
 }
 
-// @ 0x01082910
-extern "C" void hkWorld_updatePhantomOverlap(hkPhantom_s0108_2350* phantom, hkLinkedCollidable_s0108_2350* other, const hkCollisionFilter_s0108_2350* filter) throw(...)
-{
-    hkBool_s0108_2350 added = phantom->isOverlappingCollidableAdded(other);
-    // the filter call goes through the hkCollidableCollidableFilter sub-object (filter + 8), slot 1
-    hkBool_s0108_2350 enabled = static_cast<const hkCollidableCollidableFilter_s0108_2350*>(filter)->isCollisionEnabled(phantom->m_collidable, *other);
-    if (enabled)
-    {
-        if (!added)
-        {
-            phantom->addOverlappingCollidable(other);
-            if (other->m_broadPhaseHandle.m_type == 2)
-            {
-                hkPhantom_s0108_2350* otherPhantom = (hkPhantom_s0108_2350*)((char*)other + other->m_ownerOffset);   // hkCollidable::getOwner
-                otherPhantom->addOverlappingCollidable(&phantom->m_collidable);
-            }
-        }
-    }
-    else if (added)
-    {
-        phantom->removeOverlappingCollidable(other);
-        if (other->m_broadPhaseHandle.m_type == 2)
-        {
-            hkPhantom_s0108_2350* otherPhantom = (hkPhantom_s0108_2350*)((char*)other + other->m_ownerOffset);
-            otherPhantom->removeOverlappingCollidable(&phantom->m_collidable);
-        }
-    }
-}
-
 // @ 0x01082df0
 void hkWorld_registerContactMgrFactories(hkWorld_s00ae_f610* world, hkCollisionDispatcher_s0108_2350* d)
 {

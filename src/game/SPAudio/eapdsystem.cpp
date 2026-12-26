@@ -41,7 +41,7 @@ struct EapdInstance_s00ff_5b80 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
+    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 namespace EA { namespace Audio { namespace Eapd {
 struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
@@ -1316,7 +1316,7 @@ void EapdSystemImpl::UpdateNoTime()
 void EapdSystemImpl::GetInfoA(uint32_t* out)
 {
     out[0] = ((InstanceManager_s005a_acf0*)&mInstanceManager)->GetActiveCount();
-    out[1] = ((SP::cCityData*)&mCallbackManager)->GetSize();
+    out[1] = (int)((SP::cCityData*)&mCallbackManager)->GetCaptureID();
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnCurrentSize;
     mSymbolManager.GetCurrentUsage(&out[3], &out[4], &out[5]);
 }

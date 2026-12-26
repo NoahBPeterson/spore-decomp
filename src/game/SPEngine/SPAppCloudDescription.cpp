@@ -3909,53 +3909,122 @@ void DelayCommand::Execute(Arguments569e0& args)
     }
 }
 
+namespace Mig569e0 {
+template <class P> struct CopyIt_f56 { P mIterator; explicit CopyIt_f56(P p) : mIterator(p) {} };
+// eastl::uninitialized_copy_ptr of trivial elements: the range goes by value as iterators, memcpy's result gives the end.
+static inline CopyIt_f56<float*> UninitializedCopy_f56(CopyIt_f56<const float*> first, CopyIt_f56<const float*> last, CopyIt_f56<float*> dest)
+{
+    size_t bytes = (size_t)((const char*)last.mIterator - (const char*)first.mIterator);
+    return CopyIt_f56<float*>((float*)memcpy(dest.mIterator, first.mIterator, bytes) + (last.mIterator - first.mIterator));
+}
+static inline void CopyVec_f56(SimpleVector<float>& d, const SimpleVector<float>& s)
+{
+    d.AllocateCopy((int)s.size(), s.mAllocator);
+    d.mpEnd = UninitializedCopy_f56(CopyIt_f56<const float*>(s.mpBegin), CopyIt_f56<const float*>(s.mpEnd),
+                                    CopyIt_f56<float*>(d.mpBegin)).mIterator;
+}
+// A vector and the two floats after it, copied as one member (retail addresses all three from the member's start).
+struct VecAndFloats_f56 {
+    SimpleVector<float> mVec;
+    float mFloat14, mFloat18;
+    void CopyFrom(const VecAndFloats_f56& src)
+    {
+        CopyVec_f56(mVec, src.mVec);
+        mFloat14 = src.mFloat14;
+        mFloat18 = src.mFloat18;
+    }
+};
+}
+
 // @ 0x00f56cc0
 CloudEffectCommand::CloudEffectCommand(const CloudEffectCommand& src)
 {
-    mVtbl = (void*)g_0148e910;
     mParser = 0;
+    mVtbl = (void*)g_0148e910;
     mFlags08 = src.mFlags08;
-    for (int i = 0; i < 22; ++i) mFloats[i] = src.mFloats[i];
-    v64.AllocateCopy((int)src.v64.size(), src.v64.mAllocator);
-    void* p = memcpy(v64.mpBegin, src.v64.mpBegin, (uint32_t)((char*)src.v64.mpEnd - (char*)src.v64.mpBegin));
-    v64.mpEnd = (float*)p + src.v64.size();
+    mFloats[0] = src.mFloats[0];
+    mFloats[1] = src.mFloats[1];
+    mFloats[2] = src.mFloats[2];
+    mFloats[3] = src.mFloats[3];
+    mFloats[4] = src.mFloats[4];
+    mFloats[5] = src.mFloats[5];
+    mFloats[6] = src.mFloats[6];
+    mFloats[7] = src.mFloats[7];
+    mFloats[8] = src.mFloats[8];
+    mFloats[9] = src.mFloats[9];
+    mFloats[10] = src.mFloats[10];
+    mFloats[11] = src.mFloats[11];
+    mFloats[12] = src.mFloats[12];
+    mFloats[13] = src.mFloats[13];
+    mFloats[14] = src.mFloats[14];
+    mFloats[15] = src.mFloats[15];
+    mFloats[16] = src.mFloats[16];
+    mFloats[17] = src.mFloats[17];
+    mFloats[18] = src.mFloats[18];
+    mFloats[19] = src.mFloats[19];
+    mFloats[20] = src.mFloats[20];
+    mFloats[21] = src.mFloats[21];
+    CopyVec_f56(v64, src.v64);
     f78 = src.f78; w7c = src.w7c; f80 = src.f80;
-    v84.AllocateCopy((int)src.v84.size(), src.v84.mAllocator);
-    p = memcpy(v84.mpBegin, src.v84.mpBegin, (uint32_t)((char*)src.v84.mpEnd - (char*)src.v84.mpBegin));
-    v84.mpEnd = (float*)p + src.v84.size();
+    CopyVec_f56(v84, src.v84);
     f98 = src.f98;
-    v9c.AllocateCopy((int)src.v9c.size(), src.v9c.mAllocator);
-    p = memcpy(v9c.mpBegin, src.v9c.mpBegin, (uint32_t)((char*)src.v9c.mpEnd - (char*)src.v9c.mpBegin));
-    v9c.mpEnd = (float*)p + src.v9c.size();
+    CopyVec_f56(v9c, src.v9c);
     fb0 = src.fb0;
-    vb4.AllocateCopy((int)src.vb4.size(), src.vb4.mAllocator);
-    p = memcpy(vb4.mpBegin, src.vb4.mpBegin, (uint32_t)((char*)src.vb4.mpEnd - (char*)src.vb4.mpBegin));
-    vb4.mpEnd = (float*)p + src.vb4.size();
+    CopyVec_f56(vb4, src.vb4);
     fc8 = src.fc8; fcc = src.fcc;
     d0.AssignFrom(src.d0);
     fe4 = src.fe4; fe8 = src.fe8; fec = src.fec;
-    vf0.AllocateCopy((int)src.vf0.size(), src.vf0.mAllocator);
-    p = memcpy(vf0.mpBegin, src.vf0.mpBegin, (uint32_t)((char*)src.vf0.mpEnd - (char*)src.vf0.mpBegin));
-    vf0.mpEnd = (float*)p + src.vf0.size();
+    CopyVec_f56(vf0, src.vf0);
     f104 = src.f104;
     blob108 = src.blob108;
-    for (int i = 0; i < 8; ++i) b128[i] = src.b128[i];
-    for (int i = 0; i < 13; ++i) f130[i] = src.f130[i];
+    b128[0] = src.b128[0];
+    b128[1] = src.b128[1];
+    b128[2] = src.b128[2];
+    b128[3] = src.b128[3];
+    b128[4] = src.b128[4];
+    b128[5] = src.b128[5];
+    b128[6] = src.b128[6];
+    b128[7] = src.b128[7];
+    f130[0] = src.f130[0];
+    f130[1] = src.f130[1];
+    f130[2] = src.f130[2];
+    f130[3] = src.f130[3];
+    f130[4] = src.f130[4];
+    f130[5] = src.f130[5];
+    f130[6] = src.f130[6];
+    f130[7] = src.f130[7];
+    f130[8] = src.f130[8];
+    f130[9] = src.f130[9];
+    f130[10] = src.f130[10];
+    f130[11] = src.f130[11];
+    f130[12] = src.f130[12];
     s164.AssignFrom(src.s164);
-    for (int i = 0; i < 5; ++i) b178[i] = src.b178[i];
+    b178[0] = src.b178[0];
+    b178[1] = src.b178[1];
+    b178[2] = src.b178[2];
+    b178[3] = src.b178[3];
+    b178[4] = src.b178[4];
     s180.AssignFrom(src.s180);
-    v194.AllocateCopy((int)src.v194.size(), src.v194.mAllocator);
-    p = memcpy(v194.mpBegin, src.v194.mpBegin, (uint32_t)((char*)src.v194.mpEnd - (char*)src.v194.mpBegin));
-    v194.mpEnd = (float*)p + src.v194.size();
+    CopyVec_f56(v194, src.v194);
     s1a8.AssignFrom(src.s1a8);
-    for (int i = 0; i < 9; ++i) f1bc[i] = src.f1bc[i];
-    for (int i = 0; i < 6; ++i) a1e0[i] = src.a1e0[i];
+    f1bc[0] = src.f1bc[0];
+    f1bc[1] = src.f1bc[1];
+    f1bc[2] = src.f1bc[2];
+    f1bc[3] = src.f1bc[3];
+    f1bc[4] = src.f1bc[4];
+    f1bc[5] = src.f1bc[5];
+    f1bc[6] = src.f1bc[6];
+    f1bc[7] = src.f1bc[7];
+    f1bc[8] = src.f1bc[8];
+    a1e0[0] = src.a1e0[0];
+    a1e0[1] = src.a1e0[1];
+    a1e0[2] = src.a1e0[2];
+    a1e0[3] = src.a1e0[3];
+    a1e0[4] = src.a1e0[4];
+    a1e0[5] = src.a1e0[5];
     s1f8.AssignFrom(src.s1f8);
     f22c = src.f22c; f230 = src.f230; f234 = src.f234;
-    v238.AllocateCopy((int)src.v238.size(), src.v238.mAllocator);
-    p = memcpy(v238.mpBegin, src.v238.mpBegin, (uint32_t)((char*)src.v238.mpEnd - (char*)src.v238.mpBegin));
-    v238.mpEnd = (float*)p + src.v238.size();
-    f24c = src.f24c; f250 = src.f250;
+    ((VecAndFloats_f56&)v238).CopyFrom((const VecAndFloats_f56&)src.v238);
     s254.AssignFrom(src.s254);
 }
 #undef strstr

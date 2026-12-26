@@ -4335,6 +4335,8 @@ extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void
 
 struct hkMonitorStreamRecord { const char* m_name; unsigned int m_time; unsigned int m_pad; };
 
+typedef unsigned int (__cdecl* ReadTicksLow)(void);
+
 static __forceinline void hkMonitorStamp(const char* name)
 {
     void* end = TlsGetValue(g_hkMonitorStreamEndTls);
@@ -4343,11 +4345,11 @@ static __forceinline void hkMonitorStamp(const char* name)
     {
         hkMonitorStreamRecord* r = (hkMonitorStreamRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         r->m_name = name;
-        r->m_time = (unsigned int)__rdtsc();
+        { volatile unsigned int t = ((ReadTicksLow)__rdtsc)(); r->m_time = t; }
         TlsSetValue(g_hkMonitorStreamCurrentTls, r + 1);
     }
 }
-static __forceinline void hkMonitorEnd() { hkMonitorStamp((const char*)0x0149cc34); }
+static __forceinline void hkMonitorEnd() { hkMonitorStamp("Et"); }
 
 
 struct hkThreadMemoryRaw
@@ -4389,6 +4391,13 @@ public:
     hkReal m_invDeltaTime;   // +0x0c
     hkStepInfo_s010f43c0() {}
     hkStepInfo_s010f43c0(hkReal startTime, hkReal endTime);    // 0x01099430
+    inline void set(hkReal startTime, hkReal endTime)
+    {
+        m_startTime = startTime;
+        m_endTime = endTime;
+        m_deltaTime = endTime - startTime;
+        m_invDeltaTime = (m_deltaTime == 0.0f) ? 0.0f : 1.0f / m_deltaTime;
+    }
 };
 
 static __forceinline hkReal hkInvDelta(hkReal delta)
@@ -4503,11 +4512,13 @@ struct hkContactPointMaterial { void* m_userData; hkUint16 m_friction; uint8_t m
 
 struct hkContactPointRemovedEvent
 {
-    hkUint16 m_contactPointId;                       // +0x00
+    inline hkContactPointRemovedEvent(hkUint16 id, void* mgr, hkContactPointMaterial* mat, hkRigidBody_s00ae_f610* a, hkRigidBody_s00ae_f610* b)
+        : m_contactPointId(id), m_contactPointMaterial(mat), m_entityA(a), m_entityB(b), m_internalContactMgr(mgr) {}
+    const hkUint16 m_contactPointId;                 // +0x00
     hkContactPointMaterial* m_contactPointMaterial;  // +0x04
-    hkRigidBody_s00ae_f610* m_entityA;                             // +0x08
-    hkRigidBody_s00ae_f610* m_entityB;                             // +0x0c
-    hkRigidBody_s00ae_f610* m_callbackFiredFrom;                   // +0x10
+    hkRigidBody_s00ae_f610* m_entityA;               // +0x08
+    hkRigidBody_s00ae_f610* m_entityB;               // +0x0c
+    hkRigidBody_s00ae_f610* m_callbackFiredFrom;     // +0x10
     void* m_internalContactMgr;                      // +0x14
 };
 
@@ -4520,6 +4531,7 @@ struct hkToiEvent                                  // 0x40
     void* m_contactMgr;                              // +0x18
     char pad1c[4];
     hkVector4_s010f43c0 m_contactPosition;                     // +0x20
+    hkVector4_s010f43c0 m_separatingNormal;                    // +0x30
 };
 
 } class hkRigidBody_s00ae_f610
@@ -4595,7 +4607,7 @@ class hkContinuousSimulation
 public:
     virtual void vslot0();
     virtual void vslot1();
-    virtual hkStepResult vslot2(hkWorld_s010f43c0* world, int a, int b);
+    virtual hkStepResult stepDeltaTime(hkWorld_s010f43c0* world, hkReal physicsDeltaTime, hkReal frameDeltaTime);
     virtual void vslot3();
     virtual void vslot4();
     virtual void vslot5();
@@ -4622,7 +4634,16 @@ public:
     __forceinline void collide(hkWorld_s010f43c0* world, const hkStepInfo_s010f43c0& stepInfo)   // 0x010f3600
 	{ ((::hkContinuousSimulation_s010f_3460*)this)->collide((::hkWorld_s00ae_f610*)world, (const ::hkStepInfo_s010f43c0&)stepInfo); }
 
-    virtual hkStepResult stepDeltaTime(hkWorld_s010f43c0* world, hkReal physicsDeltaTime, hkReal frameDeltaTime);
+    __forceinline void fireToiEventRemoved(hkToiEvent& e)
+    {
+        hkContactPointRemovedEvent removed(0xffff, e.m_contactMgr, &e.m_material, e.m_entities[0], e.m_entities[1]);
+        hkWorldCallbackUtil::fireContactPointRemoved((mig_s010f43c0::hkWorld_s010f43c0 *)e.m_entities[0]->m_world, removed);
+        if (e.m_entities[0]->m_hasContactPointRemovedCallback != 0)
+            hkEntityCallbackUtil::fireContactPointRemovedInternal(e.m_entities[0], removed);
+        if (e.m_entities[1]->m_hasContactPointRemovedCallback != 0)
+            hkEntityCallbackUtil::fireContactPointRemovedInternal(e.m_entities[1], removed);
+    }
+
     virtual hkStepResult recoverFromStepFailure(hkWorld_s010f43c0* world, hkStepResult stepResult);
 };
 typedef char hkContinuousSimulation_layout_check[(offsetof(hkContinuousSimulation, m_toiEvents) == 0x18
@@ -4746,44 +4767,29 @@ hkStepResult hkContinuousSimulation::stepDeltaTime(hkWorld_s010f43c0* world, hkR
 // @ 0x010f4850
 hkStepResult hkContinuousSimulation::recoverFromStepFailure(hkWorld_s010f43c0* world, hkStepResult stepResult)
 {
-    if (stepResult == (hkStepResult)1)
+    if (stepResult == HK_STEP_RESULT_MEMORY_FAILURE)
     {
-        return vslot2(world, 0, *(int*)((char*)this + 8));
+        return stepDeltaTime(world, 0.0f, m_frameDeltaTime);
     }
 
     hkStepInfo_s010f43c0 stepInfo;
-    stepInfo.m_startTime = world->m_currentTime;
-    stepInfo.m_endTime = world->m_timeOfNextPsi;
-    stepInfo.m_deltaTime = stepInfo.m_endTime - stepInfo.m_startTime;
-    stepInfo.m_invDeltaTime = hkInvDelta(stepInfo.m_deltaTime);
+    stepInfo.set(world->m_currentTime, world->m_timeOfNextPsi);
 
     for (int i = m_toiEvents.m_size - 1; i >= 0; i--)
     {
-        hkToiEvent& e = m_toiEvents.m_data[i];
-        hkContactPointRemovedEvent removed;
-        removed.m_contactPointId = 0xffff;
-        removed.m_contactPointMaterial = (hkContactPointMaterial*)((char*)&e + 0x10);
-        removed.m_entityA = e.m_entities[0];
-        removed.m_entityB = e.m_entities[1];
-        removed.m_internalContactMgr = e.m_contactMgr;
-
-        hkWorldCallbackUtil::fireContactPointRemoved((mig_s010f43c0::hkWorld_s010f43c0 *)e.m_entities[0]->m_world, removed);
-        if (e.m_entities[0]->m_hasContactPointRemovedCallback != 0)
-            hkEntityCallbackUtil::fireContactPointRemovedInternal(e.m_entities[0], removed);
-        if (e.m_entities[1]->m_hasContactPointRemovedCallback != 0)
-            hkEntityCallbackUtil::fireContactPointRemovedInternal(e.m_entities[1], removed);
+        fireToiEventRemoved(m_toiEvents.m_data[i]);
     }
 
     m_toiEvents.m_size = 0;
     world->updateCollisionFilterOnWorld(0, 1);
 
     if (hkMemoryInstance()->m_memoryState == 1)
-        return (hkStepResult)2;
+        return HK_STEP_RESULT_BUSY;
 
     collide(world, stepInfo);
 
     if (hkMemoryInstance()->m_memoryState == 1)
-        return (hkStepResult)2;
+        return HK_STEP_RESULT_BUSY;
 
     const int oldSimulationStep = m_simulationStep;
     m_simulationStep = 0;
@@ -4798,10 +4804,10 @@ hkStepResult hkContinuousSimulation::recoverFromStepFailure(hkWorld_s010f43c0* w
             hkWorldCallbackUtil::firePostSimulationCallback(world, postStep);
             hkMonitorEnd();
         }
-        return (hkStepResult)0;
+        return HK_STEP_RESULT_SUCCESS;
     }
 
-    return vslot2(world, 0, *(int*)((char*)this + 8));
+    return stepDeltaTime(world, 0.0f, m_frameDeltaTime);
 }
 
 static __forceinline BpInt hkShiftInsert(BpInt value, hkUint32 mn, hkUint32 mx)

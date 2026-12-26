@@ -150,8 +150,8 @@ struct cMission {
     void FUN_00c2fc10();
     int* FUN_00c2fcc0(unsigned int flags);
     void FUN_00c2fd20(int id);
-    char FUN_00c2fdd0(int param);
-    void FUN_00c2fde0();
+    char PostDataLoad(int param);
+    void FillInTokens();
     void FUN_00c2fea0();
     int* FUN_00c2fb30();
     int* FUN_00c2ffb0();
@@ -286,12 +286,12 @@ public:
     void  FUN_00c2ebc0();
     unsigned char FUN_00c2e420(int param_2);
 
-    void  FUN_00c2e520();
-    void  FUN_00c2e5a0();
+    void  Update();
+    void  StartCompletedFeedbackTimer();
     unsigned char FUN_00c2e6c0(int param_2);
     unsigned char FUN_00c2e8c0(int param_2);
     unsigned char FUN_00c2eaa0(int param_2);
-    void  FUN_00c2ed20(int* pSocialPropsID, int* pCombatPropsID);
+    void  RefreshCreatureMissionProps(int* pSocialPropsID, int* pCombatPropsID);
     void  FUN_00c2f090();
     int   FUN_00c2f190();
     void  FUN_00c2f520();
@@ -436,7 +436,7 @@ struct MissionListener {
 };
 
 // @ 0x00c2e520
-void MissionStub::FUN_00c2e520()
+void MissionStub::Update()
 {
     char* self = (char*)this;
     SP_cSPTimer* timer = (SP_cSPTimer*)(self + 0x38);
@@ -463,7 +463,7 @@ void MissionStub::FUN_00c2e520()
 }
 
 // @ 0x00c2e5a0
-void MissionStub::FUN_00c2e5a0()
+void MissionStub::StartCompletedFeedbackTimer()
 {
     char* self = (char*)this;
     ((C_00c449c0*)self)->FUN_00c449c0();
@@ -667,7 +667,7 @@ typedef void (__thiscall* MissionMethod)(void*);
 // @ 0x00c2ed20
 // Refreshes the befriended and killed counts, rewards a goal that was just reached, and picks the property lists of the
 // social and the combat mission (0 when there is none).
-void MissionStub::FUN_00c2ed20(int* pSocialPropsID, int* pCombatPropsID)
+void MissionStub::RefreshCreatureMissionProps(int* pSocialPropsID, int* pCombatPropsID)
 {
     SP::cSPCreatureSpeciesMission* self = (SP::cSPCreatureSpeciesMission*)this;
     Goal* goals = (Goal*)SP::SpeciesRelationshipManager();
@@ -1002,7 +1002,7 @@ void MissionStub::FUN_00c2f590()
 void MissionStub::FUN_00c2f5f0()
 {
     char* self = (char*)this;
-    FUN_00c2e520();
+    Update();
 
     int* obj = *(int**)(self + 0x80);
     int cls = ((::RelBook*)((RelClassifyStub*(*)())SP::RelationshipManager)())->GetRelLevel(
@@ -1162,7 +1162,7 @@ void __fastcall FUN_00c2fa50(int* self)
 {
     int local8 = 0;
     int local4 = 0;
-    ((MissionStub*)self)->FUN_00c2ed20(&local8, &local4);
+    ((MissionStub*)self)->RefreshCreatureMissionProps(&local8, &local4);
     if (local8 != 0) {
         PropMgr* pm = (PropMgr*)SP::PropertyManager();
         int* slot = (int*)((char*)self + 0xa4);
@@ -1368,7 +1368,7 @@ void cMission::FUN_00c2fd20(int id)
 }
 
 // @ 0x00c2fdd0
-char cMission::FUN_00c2fdd0(int param)
+char cMission::PostDataLoad(int param)
 {
     (void)param;
     int* self = (int*)this;
@@ -1377,7 +1377,7 @@ char cMission::FUN_00c2fdd0(int param)
 }
 
 // @ 0x00c2fde0
-void cMission::FUN_00c2fde0()
+void cMission::FillInTokens()
 {
     int* self = (int*)this;
     int* obj = (int*)((int(__fastcall*)(void*))(*(void***)self)[0xc0 / 4])(self);

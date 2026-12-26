@@ -416,7 +416,7 @@ struct cCreatureCameraBase_s0062_6db0 : cICameraControllerS, RefCountVS {
   void Activate();                             // 0x627ca0
   void ReloadTuning();                         // 0x626290
   void InitCreatureData(void* pCreature);      // 0x627060
-  void FUN_00627660();                         // 0x627660
+  void KeepCameraAboveGround();                         // 0x627660
   void UpdateDesiredLookAt();                  // 0x625a90
   void UpdateVelocity();                       // 0x625bf0
   void AimTowardsTarget(bool snap);            // 0x625e70
@@ -999,70 +999,71 @@ void SP::cCreatureCameraBase::AimTowardsTarget(bool unused)
   newOrientation = *QuaternionFromFacingAndUp_0069b600(&rotation, &facing, &up);
 }
 
+inline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+inline float Approach(float current, float target, float time, float halfLife) { return (target - current) * (1.0f - (float)exp(time / halfLife * -0.30103f)) + current; }
+inline cSPVector3 ScaledBy(const cSPVector3& v, const float& s) { cSPVector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+inline cSPVector3 DifferenceOf(const cSPVector3& a, const cSPVector3& b) { cSPVector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+inline cSPVector3 SumOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 Stretched(cSPVector3 v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+inline float DotOf(cSPVector3 a, cSPVector3 b)
+{
+    float d = a.z * b.z;
+    d += a.y * b.y;
+    d += a.x * b.x;
+    return d;
+}
+inline cSPVector3 NormalizedOf(const cSPVector3& v)
+{
+    cSPVector3 n(v);
+    float d = v.z * v.z;
+    d += v.y * v.y;
+    d += v.x * v.x;
+    const float s = 1.0f / sqrtf(d);
+    n.x *= s;
+    n.y *= s;
+    n.z *= s;
+    return n;
+}
+inline void SetTo(RwVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+
+// Turns v around the axis; the result lies in *out.
+static __forceinline const cSPVector3& RotateAround(cSPVector3* out, cSPVector3 v, const cSPVector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const cSPVector3 scaled = Stretched(axis, sinf(half));
+    cQuat turn;
+    turn.w = cosf(half);
+    SetTo((RwVector3&)turn, scaled);
+    return *((cSPVector3* (__cdecl*)(cSPVector3*, const cSPVector3&, const cQuat&))Vector3_Rotate)(out, v, turn);
+}
+
 // @ 0x00625f70
 void cCreatureCameraBase::InterpolateCameraPose()
 {
-  float minDist = mMinCameraDistance;
-  float* sel = &mCameraData.desiredPlayerDistance;
-  if (mCameraData.desiredPlayerDistance <= minDist)
-    sel = &minDist;
-  float target = *sel;
-  float dt = mCameraData.dt;
-  mCameraData.desiredPlayerDistance = target;
-  double k = exp((double)(dt / mTuning188) * -0.30103f);
-  double nd = ((double)target - (double)mCameraData.currentPlayerDistance) * (1.0 - k)
-              + (double)mCameraData.currentPlayerDistance;
-  mCameraData.currentPlayerDistance = (float)nd;
-  float dist = (float)nd;
-  cVec3 up;
-  up.x = gUpX;
-  up.y = gUpY;
-  up.z = gUpZ;
-  double k2 = exp((double)(dt / mTuning180) * -0.30103f);
-  double theta = (double)mCameraData.currentPlayerTheta
-                 + ((double)mCameraData.desiredPlayerTheta - (double)mCameraData.currentPlayerTheta) * (1.0 - k2);
-  mCameraData.currentPlayerTheta = (float)theta;
-  double half = theta * 0.5f;
-  cVec3 diff;
-  diff.x = mCameraData.desiredLookAt.x - mCameraData.desiredPosition.x;
-  diff.y = mCameraData.desiredLookAt.y - mCameraData.desiredPosition.y;
-  diff.z = mCameraData.desiredLookAt.z - mCameraData.desiredPosition.z;
-  float sh = (float)sin(half);
-  cQuat q;
-  q.x = up.x * sh;
-  q.y = up.y * sh;
-  q.z = up.z * sh;
-  q.w = (float)cos(half);
-  cVec3 r = Vector3_Rotate(diff, q);
-  float d = r.z * up.z + r.y * up.y + r.x * up.x;
-  float vx = r.x - d * up.x;
-  float vy = r.y - up.y * d;
-  float vz = r.z - up.z * d;
-  // The original rounds each of these to float in memory before the final
-  // single-precision SSE combination; keep that round-trip so the compiler
-  // does not carry x87 extended values into the expression.
-  volatile float invf = (float)(1.0 / sqrt((double)vx * vx + ((double)vy * vy + (double)vz * vz)));
-  double k3 = exp((double)(dt / mTuning184) * -0.30103f);
-  double pitch = (double)mCameraData.currentPlayerPitch
-                 + ((double)mCameraData.desiredPlayerPitch - (double)mCameraData.currentPlayerPitch) * (1.0 - k3);
-  mCameraData.currentPlayerPitch = (float)pitch;
-  volatile float syf = (float)(sin(pitch) * dist);
-  volatile float cyf = (float)(cos(pitch) * dist);
-  volatile float px = invf * vx;
-  volatile float py = vy * invf;
-  volatile float pz = vz * invf;
-  volatile float cx = px * cyf;
-  volatile float cyy = py * cyf;
-  volatile float cz = pz * cyf;
-  volatile float ox = mCameraData.desiredLookAt.x - cx;
-  volatile float oy = mCameraData.desiredLookAt.y - cyy;
-  volatile float oz = mCameraData.desiredLookAt.z - cz;
-  volatile float ux = up.x * syf;
-  volatile float uy = up.y * syf;
-  volatile float uz = up.z * syf;
-  mCameraData.desiredPosition.x = ox + ux;
-  mCameraData.desiredPosition.y = oy + uy;
-  mCameraData.desiredPosition.z = oz + uz;
+    const float minimum = mMinCameraDistance;
+    const float& target = Larger(mCameraData.desiredPlayerDistance, minimum);
+    const float before = mCameraData.currentPlayerDistance;
+    mCameraData.desiredPlayerDistance = target;
+    const float dt = mCameraData.dt;
+    const float distance = mCameraData.currentPlayerDistance =
+        Approach(before, mCameraData.desiredPlayerDistance, dt, mTuning188);
+
+    const cSPVector3 up((const RwVector3&)kAvatarUp);
+    mCameraData.currentPlayerTheta =
+        Approach(mCameraData.currentPlayerTheta, mCameraData.desiredPlayerTheta, dt, mTuning180);
+
+    // Turn the arm around the up axis, then keep only its part in the ground plane.
+    const cSPVector3 arm = DifferenceOf(mCameraData.desiredLookAt, mCameraData.desiredPosition);
+    cSPVector3 storage;
+    const cSPVector3 turned = RotateAround(&storage, arm, up, mCameraData.currentPlayerTheta);
+    const cSPVector3 flat = DifferenceOf(turned, Stretched(up, DotOf(turned, up)));
+    const cSPVector3 away = NormalizedOf(flat);
+
+    const float pitch = mCameraData.currentPlayerPitch =
+        Approach(mCameraData.currentPlayerPitch, mCameraData.desiredPlayerPitch, dt, mTuning184);
+    SetTo(mCameraData.desiredPosition,
+          SumOf(DifferenceOf(mCameraData.desiredLookAt, ScaledBy(away, cosf(pitch) * distance)),
+                ScaledBy(up, sinf(pitch) * distance)));
 }
 
 // @ 0x00626290
@@ -1489,7 +1490,7 @@ struct cCreatureCameraBase_s0062_75d0 : cICameraControllerS, RefCountVS {
 __declspec(noinline) void DestroyCam_s0062_75d0(cCreatureCameraBase_s0062_75d0* p) { p->~cCreatureCameraBase_s0062_75d0(); }
 
 // @ 0x00627660
-void cCreatureCameraBase_s0062_6db0::FUN_00627660()
+void cCreatureCameraBase_s0062_6db0::KeepCameraAboveGround()
 {
   struct V3 {
     float x, y, z;
@@ -1712,7 +1713,7 @@ void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelp
     mCameraData.nonPenetratingPhi = mCameraData.currentPlayerPitch;
     ((cCreatureCameraBase*)this)->NormalizeTheta();
     ((::cCreatureCameraBase*)this)->CalculateCameraToWorldMatrix();
-    ((::cCreatureCameraBase_s0062_6db0*)this)->FUN_00627660();
+    ((::cCreatureCameraBase_s0062_6db0*)this)->KeepCameraAboveGround();
     pHelper->SetViewMatrix(mCameraToWorld);
     pHelper->SetNearClip(mNearClip);
     pHelper->SetFarClip(mFarClip);

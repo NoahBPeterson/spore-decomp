@@ -1200,7 +1200,7 @@ void KillSeti(int arg);  // 0x004a88d0
 struct EditorFrame {
     char pad[0xcc];
     int mcc;              // +0xcc
-    void FUN_005df8d0();
+    void DoNoSaveAndExit();
 };
 struct DialogTarget { };
 struct EditorFrame2 {
@@ -1343,8 +1343,8 @@ struct EUI {
     uint32_t mf8;                 // +0xf8
     uint32_t mfc;                 // +0xfc
 
-    void FUN_005dec10(uint32_t a);
-    void FUN_005def30(uint32_t param);
+    void DoFinalCommand(uint32_t a);
+    void DoDialogEnd(uint32_t param);
     void FUN_005df470(uint32_t cmd, int b);
     bool FUN_005df8f0(ResKeyFor579720 key);
     void FUN_005dca00(Bits128 k);
@@ -2527,7 +2527,7 @@ EditorUI* EditorUI::Construct()
 }
 
 // @ 0x005dec10
-void EUI::FUN_005dec10(uint32_t a)
+void EUI::DoFinalCommand(uint32_t a)
 {
     switch (a) {
     case 0x100: {
@@ -2597,7 +2597,7 @@ bool HandlerSub::HandleMessage(uint32_t msg, int data)
                 FUN_00809db0(mac, &g1519958);
                 return false;
             }
-            ui->FUN_005dec10(mc4);
+            ui->DoFinalCommand(mc4);
             return false;
         }
         return false;
@@ -2614,7 +2614,7 @@ bool HandlerSub::HandleMessage(uint32_t msg, int data)
 }
 
 // @ 0x005def30
-void EUI::FUN_005def30(uint32_t param)
+void EUI::DoDialogEnd(uint32_t param)
 {
     AudioSys* au = GetSystemAT();
     uint32_t v = au ? au->GetValue() : 0;
@@ -2677,10 +2677,10 @@ void EUI::FUN_005def30(uint32_t param)
     case 0xe6c74f99:
     case 0xf46fbea9:
         if (param == 0x5107b1a)
-            FUN_005dec10(mcc);
+            DoFinalCommand(mcc);
         return;
     case 0x3cc9f2f3:
-        FUN_005dec10(mcc);
+        DoFinalCommand(mcc);
         return;
     case 0xa2509b6a:
         switch (param) {
@@ -2718,7 +2718,7 @@ void EUI::FUN_005def30(uint32_t param)
     case 0xbe186a9a:
         switch (param) {
         case 0x5107b17:
-            FUN_005dec10(mcc);
+            DoFinalCommand(mcc);
             break;
         case 0x5107b19:
             if (me4) {
@@ -2751,7 +2751,7 @@ void EUI::FUN_005def30(uint32_t param)
             flag = true;
         switch (param) {
         case 0x5107b17:
-            FUN_005dec10(mcc);
+            DoFinalCommand(mcc);
             break;
         case 0x5107b1a:
             if (me4) {
@@ -2780,7 +2780,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
     bool arm = cmd == 0x103 || cmd == 0x107;
     if (arm) {
         if (sv == 3 || sv == 4) {
-            FUN_005dec10(cmd);
+            DoFinalCommand(cmd);
             return;
         }
         mc8 = g1519970.a;
@@ -2789,7 +2789,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
     }
     switch (sv) {
     case 3:
-        FUN_005dec10(cmd);
+        DoFinalCommand(cmd);
         return;
     case 4: {
         bool ld = cmd == 0x101 || ((SP::cSPEditorUI_s005d_cd80*)this)->IsLoadDialog(cmd);
@@ -2798,7 +2798,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
             mcc = 0;
             return;
         }
-        FUN_005dec10(cmd);
+        DoFinalCommand(cmd);
         return;
     }
     case 2: {
@@ -2888,7 +2888,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
 }
 
 // @ 0x005df8d0
-void EditorFrame::FUN_005df8d0()
+void EditorFrame::DoNoSaveAndExit()
 {
     mcc = 0x103;
     ((EUI*)this)->FUN_005df470(0x103, 1);
@@ -2949,7 +2949,7 @@ bool EUI::FUN_005df8f0(ResKeyFor579720 key)
 // @ 0x005dfb30
 void EditorFrame2::FUN_005dfb30(int a, int b)
 {
-    ((EUI*)mpTarget)->FUN_005def30(b);
+    ((EUI*)mpTarget)->DoDialogEnd(b);
 }
 
 // @ 0x005dfb40
@@ -3015,7 +3015,7 @@ bool cSPEditorUI_s0063_7f80::DoCommand(int cmd)
     return true;
   case 0x103:
     mCurrentCommand = cmd;
-    ((EditorFrame*)this)->FUN_005df8d0();
+    ((EditorFrame*)this)->DoNoSaveAndExit();
     return true;
   case 0x104:
     mCurrentCommand = cmd;

@@ -12740,65 +12740,71 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
     case 0x36c4a10:
         ((cUIObject*)FUN_00df5f40())->v60(0, 1);
         ((cUIObject*)FUN_0067dd20())->v28(1);
-        return false;
+        break;
 
-    case 0x36850d4:
     case 0x43b72d0:
     case 0x447060a:
         ((cUIObject*)FUN_00df5f40())->v60(0, 1);
-        return false;
+        break;
+
+    case 0x36850d4:
+        ((cUIObject*)FUN_00df5f40())->v60(0, 1);
+        break;
 
     case 0x48102ca:
-        KillSetiEffects(GetRecorderState(), 0x8cbe8393);
+        KillSetiEffects(0x8cbe8393, GetRecorderState());
         ((cUIObject*)FUN_00df5f40())->v60(0, 1);
-        if (AuthManager() != 0)
-            ((cUIObject*)AuthManager())->v44();
-        return false;
+        {
+            cUIObject* pAuthManager = (cUIObject*)AuthManager();
+            if (pAuthManager != 0)
+                pAuthManager->v44();
+        }
+        break;
 
     case 0x4699799:
-        KillSetiEffects(GetRecorderState(), 0xd094b811);
+        KillSetiEffects(0xd094b811, GetRecorderState());
         ((cUIObject*)FUN_00df5f40())->v60(0, 1);
         Launch(0x55bdb30f, 0, 0);
-        return false;
+        break;
 
     case 0x469975e:
-        KillSetiEffects(GetRecorderState(), 0x66be5739);
+        KillSetiEffects(0x66be5739, GetRecorderState());
         ((cUIObject*)FUN_00df5f40())->v60(0, 1);
         FUN_00de3e40(0x509cf4cb);
-        return false;
+        break;
 
     case 0x595e0a8:
         ((cAssetBrowserHost*)((uint8_t*)this - 4))->FUN_00de52d0();
-        return false;
+        break;
 
     case 0x61dd69b:
     case 0x62d88e9:
         this->mn104 = 2;
         this->mn108 = 2;
-        return false;
+        break;
 
     case 0x615b966:
-        KillSetiEffects(GetRecorderState(), 0x2ccf3a4d);
+        KillSetiEffects(0x2ccf3a4d, GetRecorderState());
         this->mn104 = 5;
         this->mn108 = 5;
-        return false;
+        break;
 
     case 0x2f1cd64:
     case 0x615b616:
         if (this->mp34 != 0)
             this->mp34->FUN_00e00670(0x42, 0);
-        return false;
+        break;
 
     case 0x6709a13:
-        KillSetiEffects(GetRecorderState(), 0xb7a63c50);
+        KillSetiEffects(0xb7a63c50, GetRecorderState());
         ((cUIObject*)FUN_00df5f40())->v60(0, 1);
         this->mp194->FUN_00dde570();
         break;
 
     case 0x7bfb76e:
-        KillSetiEffects(GetRecorderState(), 0xebadb118);
+        KillSetiEffects(0xebadb118, GetRecorderState());
         this->mn108 = 2;
-        return false;
+        break;
 
     case 0x70d74e7:
         {
@@ -12806,27 +12812,26 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
                 return false;
 
             cPropertyList* pPrefs = (cPropertyList*)gpAppPreferences;
-            uint8_t bEnabled = 0;
-            GetBoolProperty(pPrefs, 0x80d7de1, &bEnabled);
-            if (bEnabled == 0)
+            bool bEnabled = false;
+            GetBoolProperty((IPrefs*)pPrefs, 0x80d7de1, &bEnabled);
+            if (!bEnabled)
             {
                 tIWindow* pWindow = ((tIWindow*)((cSPUILayout*)&this->mLayout140)->FindWindowByID(0x806a310, 1));
                 if (pWindow != 0)
                     pWindow->v7c(1, 0);
 
-                uint32_t nResource = 1;
                 {
-                    EA::Variant variant;
-                    ((::T005dd750*)&variant)->FUN_005dd750((int)(&nResource));
-                    pPrefs->SetProperty(0x80d7de1, variant);
+                    bool bSeen = true;
+                    Variant value(bSeen);
+                    pPrefs->SetProperty(0x80d7de1, *(const EA::Variant*)&value);
                 }
-                SP_SaveResource(pPrefs, SP_GetSaveArea(0x11ac192), 0);
+                SP_SaveResource(pPrefs, (uint32_t)SP_GetSaveArea(0x11ac192), 0);
             }
-            KillSetiEffects(GetRecorderState(), 0x6cd343dc);
+            KillSetiEffects(0x6cd343dc, GetRecorderState());
             this->mn108 = 0xd;
             this->mn104 = 0xd;
         }
-        return false;
+        break;
     }
     }
     return false;

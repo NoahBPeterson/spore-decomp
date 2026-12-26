@@ -9,3 +9,7 @@
 ../src/game/SPEngine/_at_00750000.cpp  ?DoManagerUpdateImpl@@YA_NPBDPAUPngSprite@@HHPAE_N@Z  0075d6a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?BuildRegionToInfoMap@@YA_NPAURegionToInfoMap@@PAUIVtA8@@HPAUcMeshData@SP@@@Z  00756860  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  __unwindfunclet$?BuildSceneCache@@YA_NPBDPAUPngSprite@@_N@Z$0  012129d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00750000.cpp  ?FUN_00756fc0@@YAXABUMeshVector_00756fc0@@AAU1@@Z  00756fc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00750000.cpp  __unwindfunclet$?FUN_00756fc0@@YAXABUMeshVector_00756fc0@@AAU1@@Z$0  012126f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00750000.cpp  ??1CS755da0@@QAE@XZ  00755da0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_00750000.cpp  __unwindfunclet$??1CS755da0@@QAE@XZ$0  01212530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

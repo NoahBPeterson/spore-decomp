@@ -359,6 +359,9 @@ struct AsyncSave : JobBaseA, JobBaseB {
     uint32_t   m50;        // +0x50
     uint16_t   m54;        // +0x54
     AsyncSave(IRefC_s006b_47a0* pTarget, void* pProvider, Key3* pKey);
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+        { return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line); }   // 0x00926020
+    static void operator delete(void* p, const char*, int, unsigned, const char*, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
     bool     Finish(SP::cJob* c);
     virtual bool Complete();   // 0x006b4ce0, overrides JobBaseB's slot 9
 };
@@ -564,43 +567,43 @@ bool AsyncSave::Finish(SP::cJob* c)
     return res;
 }
 
+struct SaveHold {               // counted reference to the save object
+    AsyncSave* p;
+    SaveHold(AsyncSave* x) : p(x) { if (p) p->AddRef(); }
+    ~SaveHold() { if (p) p->Release(); }
+};
+struct SavedResource {          // the resource's key at +8, as EA::ResourceMan::Resource has it
+    void* vptr;
+    int   refCount;
+    Key3  key;
+};
+
 // @ 0x006b4b60
 extern "C" char __cdecl WriteTextureAsyncFallback(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3) throw(...)
 {
-    char result = 0;
-    ResMgr* mgr = (ResMgr*)SP::ResourceManager();
-    if (pArg0 != 0) {
+    ResMgr* const mgr = (ResMgr*)SP::ResourceManager();
+    SavedResource* const resource = (SavedResource*)pArg0;
+    bool result = false;
+    if (resource) {
         Key3 key;
-        if (pArg3 == 0) {
-            key.inst  = *(uint32_t*)((char*)pArg0 + 8);
-            key.type  = *(uint32_t*)((char*)pArg0 + 0xc);
-            key.group = *(uint32_t*)((char*)pArg0 + 0x10);
-        } else {
+        if (pArg3)
             key = *pArg3;
-        }
-        if (pArg1 == 0) {
-            pArg1 = mgr->GetByKey(&key);
-            if (pArg1 == 0)
-                return 0;
-        }
-        if (pArg2 == 0) {
-            pArg2 = (IResProv*)mgr->FindResource(key.type, *(uint32_t*)((char*)pArg0 + 0xc));
-            if (pArg2 == 0)
-                return 0;
-        }
-        AsyncSave* mem = (AsyncSave*)EA::Allocator::ZoneObject::operator new(0x58, "App/AsyncSave", 0, 0, (const char*)0, 0);
-        AsyncSave* job = 0;
-        if (mem != 0)
-            job = new (mem) AsyncSave((IRefC_s006b_47a0*)pArg0, pArg1, &key);
-        if (job != 0)
-            job->AddRef();
-        void* jsec = (job == 0) ? 0 : (void*)((char*)job + 4);
-        result = pArg2->Run(pArg0, jsec, 0, key.type);
-        if (result == 0)
-            job->m44 = 0;
         else
-            job->Complete();
-        job->Release();
+            key = resource->key;
+        if (!pArg1)
+            pArg1 = mgr->GetByKey(&key);
+        if (pArg1) {
+            if (!pArg2)
+                pArg2 = (IResProv*)mgr->FindResource(key.type, resource->key.type);
+            if (pArg2) {
+                SaveHold job(new ("App/AsyncSave", 0, 0, 0, 0) AsyncSave((IRefC_s006b_47a0*)pArg0, pArg1, &key));
+                result = pArg2->Run(pArg0, static_cast<JobBaseB*>(job.p), 0, key.type);
+                if (result)
+                    job.p->Complete();
+                else
+                    job.p->m44 = 0;
+            }
+        }
     }
     return result;
 }
@@ -666,3 +669,6 @@ bool AsyncSave::Complete()
 EA::Thread::Mutex_s006b_47a0 g_saveMutex;  // 0x01604b50
 extern "C" SP::cJob* g_saveJob = 0;  // 0x01604b48
 extern "C" unsigned g_lockTimeout = 0xffffffffu;  // 0x014099b8
+
+// @ 0x0120e6a0 __unwindfunclet$_WriteTextureAsyncFallback$0
+// (the unwind funclet the compiler emits for the function at 0x006b4b60)

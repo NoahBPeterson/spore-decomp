@@ -666,6 +666,7 @@ class wstring : private allocator_s005e_4190 {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  uint32_t mAllocator;
   wstring() { AllocateSelf(); }
   void AllocateSelf() {
     mpBegin = (*(EmptyString*)gEmptyString16).mEmpty16;
@@ -695,6 +696,9 @@ namespace EA {
 struct Point {
   float x;
   float y;
+  Point() {}
+  Point(float x_, float y_) : x(x_), y(y_) {}
+  Point(const Point& o) : x(o.x), y(o.y) {}
 };
 }
 namespace EA {
@@ -727,7 +731,7 @@ class IWindow_s005e_4190 {
   virtual void SetText(const wchar_t* text);          // +0x80
   PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39)
   PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
-  virtual EA::Point ToClient(float x, float y);       // +0xc0
+  virtual EA::Point ToClient(EA::Point pt);           // +0xc0
   PV(49) PV(50) PV(51) PV(52) PV(53)
   virtual void AddWindow(IWindow_s005e_4190* w);                 // +0xd8
   virtual void RemoveWindow(IWindow_s005e_4190* w);              // +0xdc
@@ -808,6 +812,7 @@ struct WStrOut {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  uint32_t mAllocator;
   ~WStrOut() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin)
       EASTL_allocator_deallocate(mpBegin);
@@ -921,14 +926,13 @@ class cSPEditorVerbIconData_s005e_4190 {
   int mArrayIndex;            // +0x50
   uint32_t pad54[5];          // +0x54..0x67
   eastl::wstring mHotKeyText; // +0x68
-  uint32_t pad74;             // +0x74
   uint32_t mUnknown78;        // +0x78
   int mUnknown7c;             // +0x7c
   uint32_t pad80[4];          // +0x80..0x8f
   void* mpImage90;            // +0x90
   void* mpImage94;            // +0x94
   uint32_t pad98[10];         // +0x98..0xbf
-  cPropertyList_s005e_4190* mpPropList;  // +0xc0
+  EA::AutoRefCount_s005e_4190<cPropertyList_s005e_4190> mpPropList;  // +0xc0
 };
 }
 namespace SP {
@@ -2650,9 +2654,8 @@ void cSPEditorVerbIcon_s005e_2470::FUN_005e3920()
     bool flag = false;
     if (mScaleX.mTargetValue == 0.08f || mScaleY.mTargetValue == 0.08f) {
       flag = true;
-      if ((mScaleY.mCurrentValue == mScaleY.mTargetValue && mScaleY.mElapsedTime >= mScaleY.mDuration) &&
-          (mScaleX.mCurrentValue == mScaleX.mTargetValue && mScaleX.mElapsedTime >= mScaleX.mDuration)) {
-        all = flag;
+      if (mScaleY.IsDone() && mScaleX.IsDone()) {
+        all = true;
         SPUIHelpers::SetWindowAlpha(mWinRoot, 0.0f);
       }
     }
@@ -2665,66 +2668,46 @@ void cSPEditorVerbIcon_s005e_2470::FUN_005e3920()
     if (!mIsVisible)
       return;
     mWinRoot->SetFlag(1, true);
-    if (mDirection == 0xe816f049 || mDirection == 0x3eb432) {
+    if (mDirection == kJustificationRight_s005e_2470 || mDirection == kJustificationLeft_s005e_2470) {
       if (all) {
         UI::cWindowTransform::SetScale(mWinRoot, 0.08f, 1.0f);
         mScaleX.mInitialValue = 0.08f;
         mScaleX.mCurrentValue = 0.08f;
+        mScaleX.mTargetValue = 1.0f;
         mScaleX.mDuration = 0.7f;
         mScaleX.mOverShoot = 0.1f;
         mScaleX.mDampenPercent = 0.5f;
-        mScaleX.mTargetValue = 1.0f;
         mScaleX.mElapsedTime = 0.0f;
-        mScaleY.mInitialValue = 1.0f;
-        mScaleY.mCurrentValue = 1.0f;
-        mScaleY.mTargetValue = 1.0f;
+        mScaleY.Reset(1.0f);
       } else {
-        mScaleX.mElapsedTime = f;
         mScaleX.mTargetValue = 1.0f;
+        mScaleX.mElapsedTime = f;
         mScaleX.mInitialValue = 0.08f;
-        mScaleY.mInitialValue = 1.0f;
-        mScaleY.mCurrentValue = 1.0f;
-        mScaleY.mTargetValue = 1.0f;
+        mScaleY.Reset(1.0f);
       }
-      mScaleY.mDampenPercent = 0.0f;
-      mScaleY.mOverShoot = 0.0f;
-      mScaleY.mDuration = 0.0f;
-      mScaleY.mElapsedTime = 0.0f;
     } else {
       if (all) {
         UI::cWindowTransform::SetScale(mWinRoot, 1.0f, 0.08f);
-        mScaleX.mInitialValue = 1.0f;
-        mScaleX.mCurrentValue = 1.0f;
-        mScaleX.mTargetValue = 1.0f;
-        mScaleX.mDuration = 0.0f;
-        mScaleX.mOverShoot = 0.0f;
-        mScaleX.mDampenPercent = 0.0f;
-        mScaleX.mElapsedTime = 0.0f;
+        mScaleX.Reset(1.0f);
+        mScaleY.mInitialValue = 0.08f;
+        mScaleY.mCurrentValue = 0.08f;
         mScaleY.mTargetValue = 1.0f;
         mScaleY.mDuration = 0.7f;
         mScaleY.mOverShoot = 0.1f;
-        mScaleY.mInitialValue = 0.08f;
-        mScaleY.mCurrentValue = 0.08f;
         mScaleY.mDampenPercent = 0.5f;
         mScaleY.mElapsedTime = 0.0f;
       } else {
-        mScaleX.mInitialValue = 1.0f;
-        mScaleX.mCurrentValue = 1.0f;
-        mScaleX.mTargetValue = 1.0f;
-        mScaleX.mDuration = 0.0f;
-        mScaleX.mOverShoot = 0.0f;
-        mScaleX.mDampenPercent = 0.0f;
-        mScaleX.mElapsedTime = 0.0f;
+        mScaleX.Reset(1.0f);
       }
     }
     float g = GetAlpha(mWinRoot);
     if (all) {
       mIconAlpha.mInitialValue = g;
+      mIconAlpha.mMiddleStart = 0.75f;
       mIconAlpha.mCurrentValue = g;
       mIconAlpha.mMiddleValue = 1.0f;
       mIconAlpha.mEndValue = 1.0f;
       mIconAlpha.mDuration = 0.7f;
-      mIconAlpha.mMiddleStart = 0.75f;
       mIconAlpha.mMiddleEnd = 0.75f;
       mIconAlpha.mElapsedTime = 0.0f;
     } else {
@@ -2959,7 +2942,7 @@ void cSPEditorVerbIcon_s005e_4190::UpdateRollover(IWindow_s005e_4190* parent)
 {
   ::SP::cString text;
   if (mIconData->mShowZeroLevel) {
-    g_p015ee298->mDisplayedLevel = (int)mIconData->mLevel;
+    g_p015ee298->mDisplayedLevel = (unsigned int)mIconData->mLevel;
     ::GetPropertyAsText(mIconData->mpPropList, 0x62d00e8, &text);
     eastl::wstring levelText(text.c_str());
     mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&levelText), true, false);
@@ -2968,13 +2951,17 @@ void cSPEditorVerbIcon_s005e_4190::UpdateRollover(IWindow_s005e_4190* parent)
     mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&sNoLevelText), true, false);
   }
 
-  WStrOut nameText;
-  mRollover->SetProperty(0x331cc0e, EA::Variant_s005e_4190(mIconData->Slot20(&nameText, 0)), true, false);
+  {
+    WStrOut nameText;
+    mRollover->SetProperty(0x331cc0e, EA::Variant_s005e_4190(mIconData->Slot20(&nameText, 0)), true, false);
+  }
 
-  WStrOut descriptionText;
-  mRollover->SetProperty(0x331cc0f, EA::Variant_s005e_4190(mIconData->Slot24(&descriptionText)), true, false);
+  {
+    WStrOut descriptionText;
+    mRollover->SetProperty(0x331cc0f, EA::Variant_s005e_4190(mIconData->Slot24(&descriptionText)), true, false);
+  }
 
-  if (mIconData->mHotKeyEnabled && mIconData->mUnknown14 > -1) {
+  if (mIconData->mHotKeyEnabled && mIconData->mUnknown14 > -2) {
     mRollover->SetVisibility(0x4d97710, true);
     mRollover->SetProperty(0x4d97710, EA::Variant_s005e_4190(&mIconData->mHotKeyText), true, false);
   } else {
@@ -2986,22 +2973,20 @@ void cSPEditorVerbIcon_s005e_4190::UpdateRollover(IWindow_s005e_4190* parent)
 
   // The rollover is centred on the parent's area and sized from the main window's world area.
   const Math::Rectangle_s005e_4190& area = parent->GetArea();
-  IWindow_s005e_4190* pParent = parent->GetParent();
-  float centerY = (area.y2 + area.y1) * 0.5f;
-  float centerX = (area.x2 + area.x1) * 0.5f;
-  EA::Point client = pParent->ToClient(centerX, centerY);
+  EA::Point client = parent->GetParent()->ToClient(EA::Point((area.x1 + area.x2) * 0.5f, (area.y1 + area.y2) * 0.5f));
 
-  const Math::Rectangle_s005e_4190& realArea = ((SP::cWindowManager*)::SP::WindowManager())->GetMainWindow()->GetRealArea();
-  float width = (realArea.x2 - realArea.x1) * 0.025f;
-  float height = (realArea.y2 - realArea.y1) * 0.033333335f;
+  Math::Rectangle_s005e_4190 realArea = ((SP::cWindowManager*)::SP::WindowManager())->GetMainWindow()->GetRealArea();
+  float offsetX = realArea.Width() * 0.025f;
+  float x = offsetX;
+  float offsetY = realArea.Height() * 0.033333335f;
   IWindow_s005e_4190* pRoot = mRollover->GetRootWindow();
   if (pRoot) {
     const Math::Rectangle_s005e_4190& rootArea = pRoot->GetArea();
-    width = -(rootArea.x2 - rootArea.x1) - width;
+    x = -rootArea.Width() - offsetX;
   }
 
   mRollover->FUN_006052f0();
-  mRollover->SetPositionAndOffset(client.x, client.y, width, height);
+  mRollover->SetPositionAndOffset(client.x, client.y, x, offsetY);
 }
 }  // namespace SP
 

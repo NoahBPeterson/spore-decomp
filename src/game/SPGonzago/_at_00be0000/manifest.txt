@@ -24,3 +24,4 @@
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00bec890@S@@QAEXXZ  00bec890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?GetIsWallBuilt@cCityWalls@@QAE_NXZ  00bec860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00befd80@CStub@@QAEXME@Z  00befd80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00bede60@CityWalls@SP@@QAEXH@Z  00bede60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

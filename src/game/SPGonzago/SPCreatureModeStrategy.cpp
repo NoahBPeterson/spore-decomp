@@ -5692,49 +5692,43 @@ void __cdecl SpawnCreatureModeCallEffect(uint32_t nTag, const float* pPos)
             }
         }
     }
-    if (g_pModeObject != 0 && ((cEffectMgr_s00d39800*)g_pModeObject)->v10()) {
-        g_modeLatched = 0;
-        return;
+    if (g_pModeObject == 0 || !((cEffectMgr_s00d39800*)g_pModeObject)->v10()) {
+        cEffectMgr_s00d39800* pMgr = (cEffectMgr_s00d39800*)SP::EffectsManager();
+        if (g_pModeObject != 0) {
+            cEffectMgr_s00d39800* pOld = (cEffectMgr_s00d39800*)g_pModeObject;
+            g_pModeObject = 0;
+            pOld->v04();
+        }
+        if (pMgr->v2c((void*)nTag, 0, (void**)&g_pModeObject)) {
+            Quat_s00d39800   quat;
+            Mat33_s00d39800  mat;
+            cLocEffectDesc_s00d39800 desc;
+            desc.mFlags = 0;
+            desc.mCount = 0;
+            desc.mfPosX = g_fLocX_s00d39800;
+            desc.mfPosY = g_fLocY_s00d39800;
+            desc.mfPosZ = g_fLocZ_s00d39800;
+            desc.mfOne = DAT_01485720;
+            ((cTransform3_s00d39800*)&desc.mMatrix)->Assign(&g_locMatrix_s00d39800);
+
+            memcpy(&desc.mfPosX, pPos, 3 * sizeof(float));
+            desc.mFlags |= 4;
+            desc.mCount++;
+
+            ((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&quat, (const ::Vec3*)pPos);
+            const void* pMat = ::SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&mat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&quat);
+            memcpy(desc.mMatrix, pMat, sizeof(desc.mMatrix));
+
+            desc.mFlags |= 2;
+            desc.mCount++;
+
+            cSpeciesProfile_s00d39dc0* pProfile = ((cSpeciesManager_s00d39dc0*)::SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+            const void* pColor = (const void*)((char*)pProfile + 0x4ec);
+            ((cEffectMgr_s00d39800*)g_pModeObject)->v44(5, pColor, 3);
+            ((cEffectMgr_s00d39800*)g_pModeObject)->v18(&desc);
+            ((cEffectMgr_s00d39800*)g_pModeObject)->v08(0);
+        }
     }
-
-    cEffectMgr_s00d39800* pMgr = (cEffectMgr_s00d39800*)SP::EffectsManager();
-    if (g_pModeObject != 0) {
-        cEffectMgr_s00d39800* pOld = (cEffectMgr_s00d39800*)g_pModeObject;
-        g_pModeObject = 0;
-        pOld->v04();
-    }
-    if (!pMgr->v2c((void*)nTag, 0, (void**)&g_pModeObject)) {
-        g_modeLatched = 0;
-        return;
-    }
-
-    Quat_s00d39800   quat;
-    Mat33_s00d39800  mat;
-    cLocEffectDesc_s00d39800 desc;
-    desc.mFlags = 0;
-    desc.mCount = 0;
-    desc.mfPosX = g_fLocX_s00d39800;
-    desc.mfPosY = g_fLocY_s00d39800;
-    desc.mfPosZ = g_fLocZ_s00d39800;
-    desc.mfOne = DAT_01485720;
-    ((cTransform3_s00d39800*)&desc.mMatrix)->Assign(&g_locMatrix_s00d39800);
-
-    memcpy(&desc.mfPosX, pPos, 3 * sizeof(float));
-    desc.mFlags |= 4;
-    desc.mCount++;
-
-    ((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&quat, (const ::Vec3*)pPos);
-    const void* pMat = ::SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&mat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&quat);
-    memcpy(desc.mMatrix, pMat, sizeof(desc.mMatrix));
-
-    desc.mFlags |= 2;
-    desc.mCount++;
-
-    cSpeciesProfile_s00d39dc0* pProfile = ((cSpeciesManager_s00d39dc0*)::SP::GetSpeciesManagerInstance())->GetAvatarProfile();
-    const void* pColor = (const void*)((char*)pProfile + 0x4ec);
-    ((cEffectMgr_s00d39800*)g_pModeObject)->v44(5, pColor, 3);
-    ((cEffectMgr_s00d39800*)g_pModeObject)->v18(&desc);
-    ((cEffectMgr_s00d39800*)g_pModeObject)->v08(0);
     g_modeLatched = 0;
 }
 

@@ -67,28 +67,42 @@ struct MissingPage {
 // ---- items of slice s00671840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                  // 0x01667bac (the empty wide string; its capacity end is 2 characters on)
 extern const wchar_t kUrlAssetIdParam[] = L"?assetid=";          // 0x014009d0  L"?assetid="
-extern const char kUrlAssetIdFormat[] = "%016x";         // 0x014009c4  L"%016x"
+// wide text: SP::string::sprintf (0x004e0850) is declared for char but formats the wide string
+extern const wchar_t kUrlAssetIdFormat[] = L"%016x";       // 0x014009c4  L"%016x"
 extern const wchar_t kUrlBlocksFirst[] = L"?blocks=";           // 0x01400988  L"?blocks="
 extern const wchar_t kUrlBlocksNext[] = L"&blocks=";            // 0x01400974  L"&blocks="
 extern const wchar_t kUrlPaintsFirst[] = L"?paints=";           // 0x014009b0  L"?paints="
 extern const wchar_t kUrlPaintsNext[] = L"&paints=";            // 0x0140099c  L"&paints="
-extern const char kUrlKeyFormat[] = "%08x!%08x";             // 0x01400960  L"%08x!%08x"
+extern const wchar_t kUrlKeyFormat[] = L"%08x!%08x";           // 0x01400960  L"%08x!%08x"
 extern "C" const wchar_t kUrlComma[];                 // 0x013f027c  L","
 struct UrlString : SP::string {                   // eastl::basic_string<wchar_t>
-  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
+  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
   UrlString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
-  // no destructor: the original frees by hand at the end of ShowMissingExpansionPacks (the function has no unwind table)
-  void Free() {
-    if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
+  ~UrlString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+  void Append(const wchar_t* text)
+  {
+    const wchar_t* end = text;
+    while (*end)
+      ++end;
+    ((WStr_s0042_92a0*)this)->Append((unsigned short const*)text, (unsigned short const*)(text + (end - text)));
   }
 };
-static const wchar_t* WideEnd(const wchar_t* p) { while (*p) ++p; return p; }
 struct KeyTriple { unsigned instanceID, typeID, groupID; };
 struct KeyList {                                  // eastl::vector<Key> (12-byte elements)
-  KeyTriple* mpBegin; KeyTriple* mpEnd; KeyTriple* mpCapacity;
+  KeyTriple* mpBegin; KeyTriple* mpEnd; KeyTriple* mpCapacity; int mAllocator[2];
   KeyList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  void Free() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+  ~KeyList() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
   int size() const { return (int)(mpEnd - mpBegin); }
+  bool empty() const { return mpBegin == mpEnd; }
+};
+struct cPageWindow {                              // a window, for the one member this file needs by its real type
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+  virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+  virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+  virtual void SetFlag(int flag, bool value);     // +0x7c
+  virtual void v80(); virtual void v84(); virtual void v88();
+  virtual EA::UTFWin::IWindow* GetWindow();       // +0x8c
 };
 struct IAuthManager_s0067_1840 {
   virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -188,57 +202,58 @@ void MissingPage::SetVisibility(int vis)
 }
 
 // @ 0x00671840
+// Tell the page's server which parts and paints of an asset are unknown here. Offline, only the notice is shown.
 bool MissingPage::ShowMissingExpansionPacks(const EA::ResourceMan::Key* key)
 {
     const bool offline = ((IAuthManager_s0067_1840*)SP::Pollen::AuthManager())->IsOffline();
+    cPageWindow* const notice = (cPageWindow*)((FnVi2ii)((VObj*)mpContentWin)->vt[0xf0 / 4])(mpContentWin, 0x34a5bc7a, 1);
+    if (notice)
+        notice->SetFlag(1, offline);
 
-    void* content = mpContentWin;
-    void* flagWin = (void*)((FnVi2ii)((VObj*)content)->vt[0xf0 / 4])(content, 0x34a5bc7a, 1);
-    if (flagWin) ((FnV2ii)((VObj*)flagWin)->vt[0x7c / 4])(flagWin, 1, offline);
+    EA::UTFWinExtras::cXHTMLFrameSet* const frames = (EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc);
+    void* const frame = frames->GetFrame((wchar_t const*)g_key_expansion_frame);
+    if (frame) {
+        ((cPageWindow*)((char*)frame + 4))->SetFlag(1, !offline);
+        if (!offline) {
+            UrlString url;
+            GetURL(0xf4a5bd1e, (String8*)&url);
+            bool first = true;
+            unsigned long long serverID;
+            SP::Pollen::PollinatorAssetDirectory* const assets = Pollinator_0067cb30()->mpAssets;
+            if (assets->GetServerId(*key, &serverID, 0) && serverID != 0xffffffffffffffffULL) {
+                ((UrlString_s0059_9bb0*)&url)->AppendString(kUrlAssetIdParam);
+                url.sprintf((const char*)kUrlAssetIdFormat, (unsigned)serverID, (unsigned)(serverID >> 32));
+                first = false;
+            }
 
-    void* frame = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->GetFrame((wchar_t const*)g_key_expansion_frame);
-    if (!frame) return false;
-    void* frameWin = (char*)frame + 4;
-    ((FnV2ii)((VObj*)frameWin)->vt[0x7c / 4])(frameWin, 1, !offline);
-    if (offline) return true;
-
-    UrlString url;
-    GetURL(0xf4a5bd1e, (String8*)&url);
-    bool first = true;
-    unsigned long long serverID;
-    if (Pollinator_0067cb30()->mpAssets->GetServerId(*key, &serverID, 0) && ((unsigned)serverID & (unsigned)(serverID >> 32)) != 0xffffffffu) {
-        ((UrlString_s0059_9bb0*)&url)->AppendString(kUrlAssetIdParam);
-        url.sprintf(kUrlAssetIdFormat, (unsigned)serverID, (unsigned)(serverID >> 32));
-        first = false;
-    }
-
-    KeyList paints;
-    KeyList blocks;
-    GetListOfUnknownPartsAndPaints((Key const*)key, (KeyVec*)&blocks, (KeyVec*)&paints);
-
-    if (blocks.mpBegin != blocks.mpEnd) {
-        ((UrlString_s0059_9bb0*)&url)->AppendString(first ? kUrlBlocksFirst : kUrlBlocksNext);
-        first = false;
-        const int n = blocks.size();
-        for (int i = 0; i < n; ++i) {
-            url.sprintf(kUrlKeyFormat, blocks.mpBegin[i].groupID, blocks.mpBegin[i].instanceID);
-            if (i != n - 1) ((WStr_s0042_92a0*)&url)->Append((unsigned short const*)kUrlComma, (unsigned short const*)(WideEnd(kUrlComma)));
+            KeyList blocks;
+            KeyList paints;
+            GetListOfUnknownPartsAndPaints((Key const*)key, (KeyVec*)&blocks, (KeyVec*)&paints);
+            if (!blocks.empty() || !paints.empty()) {
+                if (!blocks.empty()) {
+                    ((UrlString_s0059_9bb0*)&url)->AppendString(first ? kUrlBlocksFirst : kUrlBlocksNext);
+                    const int n = blocks.size();
+                    for (int i = 0; i < n; ++i) {
+                        url.sprintf((const char*)kUrlKeyFormat, blocks.mpBegin[i].groupID, blocks.mpBegin[i].instanceID);
+                        if (i != n - 1)
+                            url.Append(L",");
+                    }
+                    first = false;
+                }
+                if (!paints.empty()) {
+                    url.Append(first ? kUrlPaintsFirst : kUrlPaintsNext);
+                    const int n = paints.size();
+                    for (int i = 0; i < n; ++i) {
+                        url.sprintf((const char*)kUrlKeyFormat, paints.mpBegin[i].groupID, paints.mpBegin[i].instanceID);
+                        if (i != n - 1)
+                            url.Append(L",");
+                    }
+                }
+            }
+            return frames->HandleLocationChange(((cPageWindow*)frame)->GetWindow(), url.mpBegin, 0, false);
         }
+        return true;
     }
-    if (paints.mpBegin != paints.mpEnd) {
-        ((UrlString_s0059_9bb0*)&url)->AppendString(first ? kUrlPaintsFirst : kUrlPaintsNext);
-        const int n = paints.size();
-        for (int i = 0; i < n; ++i) {
-            url.sprintf(kUrlKeyFormat, paints.mpBegin[i].groupID, paints.mpBegin[i].instanceID);
-            if (i != n - 1) ((WStr_s0042_92a0*)&url)->Append((unsigned short const*)kUrlComma, (unsigned short const*)(WideEnd(kUrlComma)));
-        }
-    }
-
-    unsigned frameKey = (unsigned)(size_t)((FnV0)((VObj*)frame)->vt[0x8c / 4])(frame);
-    const bool handled = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->HandleLocationChange((EA::UTFWin::IWindow*)frameKey, (wchar_t const*)((unsigned)(size_t)url.mpBegin), 0, 0);
-    paints.Free();
-    blocks.Free();
-    url.Free();
-    return handled;
+    return false;
 }
 extern "C" char g_key_xhtml_dialog = -89;  // 0x015285a4

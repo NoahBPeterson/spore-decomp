@@ -1967,20 +1967,29 @@ bool cPropertyManager::GetGroupIDFromName(const char* name, unsigned int* out)
 // @ 0x006a60b0
 bool cPropertyManager::GetPropertyList(unsigned int instanceID, unsigned int groupID, SP::cPropertyList** out)
 {
-    Key key;
-    key.mInstance = instanceID;
-    key.mType = groupID;
-    key.mGroup = 0xb1b104;
-    void* iter = 0;
-    HMap* map = (HMap*)&mPropertyLists;
-    map->Find2(&iter, &key);
-    if (iter == map->mpBuckets[map->mnBucketCount]) {
-        char ok = (*(char (__thiscall**)(void*, Key*, SP::cPropertyList**, int, int))(**(int**)&mResourceManager + 0xc))(
-            mResourceManager, &key, out, 0, 0);
-        return ok != 0;
+    Key key(instanceID, 0xb1b104, groupID);
+    bool found = false;
+    unsigned __int64 key64 = ((unsigned __int64)groupID << 32) | instanceID;
+    HMap* lists = (HMap*)&mPropertyLists;
+    HIter iter;
+    lists->Find2(&iter, &key64);
+    if (iter.node != lists->mpBuckets[lists->mnBucketCount]) {
+        SP::cPropertyList* list = static_cast<SP::cPropertyList*>(static_cast<HNode*>(iter.node)->mpValue);
+        if (list) {
+            *out = list;
+            list->AddRef();
+            found = true;
+        }
+    } else {
+        found = mResourceManager->GetResource(key, (EA::ResourceMan::Resource**)out, 0, 0, 0, 0);
+        if (found) {
+            ((cPropertyManagerOps*)this)->ApplyParentProperty(*out);
+            (*(AutoRef<SP::cPropertyList>*)((HashMapKey8*)lists)->operator[](&key64)) = *out;
+        } else {
+            (*(AutoRef<SP::cPropertyList>*)((HashMapKey8*)lists)->operator[](&key64)).reset();
+        }
     }
-    *out = ((SP::cPropertyList**)iter)[2];
-    return true;
+    return found;
 }
 
 // @ 0x006a61c0

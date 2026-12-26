@@ -313,7 +313,16 @@ bool ReadPropRecords(void* src, int dflt) {
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void* p) throw(...); } }  // UTFSpore_Win32/ZoneObject.cpp
 struct IRefSub { virtual void AddRef(); virtual void Release(); };
 struct DPFile {
-    void* vtbl;          // +0
+    virtual void v0();
+    virtual bool Init();                                   // +0x04
+    virtual bool Shutdown();                               // +0x08
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual bool Open(int access, int disposition, int a3);   // +0x18
+    virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void SetLocation(const wchar_t* pPath);        // +0x2c
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void SetStream(void* pStream);                 // +0x50
     IRefSub sub;         // +4
     char pad08[0x388 - 8];
     DPFile(const wchar_t* path, void* alloc);                                   // 0x008d9f80
@@ -330,7 +339,7 @@ struct RefGuard {
     ~RefGuard();
 };
 struct WPath {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; int mAllocator;
     WPath(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
     ~WPath() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin); }
     WPath& operator+=(const wchar_t* s) {
@@ -341,15 +350,16 @@ struct WPath {
         return *this;
     }
 };
+extern "C" wchar_t g_emptyW[];   // 0x01667bac (shared 1-wchar empty buffer)
 struct WEmpty {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
-    WEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; int mAllocator;
+    WEmpty() : mpBegin(g_emptyW), mpEnd(g_emptyW), mpCap(g_emptyW + 1) {}
     ~WEmpty() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin); }
 };
 void __cdecl SPNameFromKeyW(const ResKey* key, void* outStr, const wchar_t* sfx);   // 0x0068d0d0
 bool ReadPropRecords(void* src, int dflt);   // 0x006866f0
-inline RefGuard::RefGuard(DPFile* q) : p(q) { p->sub.AddRef(); }
-inline RefGuard::~RefGuard() { p->sub.Release(); }
+inline RefGuard::RefGuard(DPFile* q) : p(q) { if (p) p->sub.AddRef(); }
+inline RefGuard::~RefGuard() { if (p) p->sub.Release(); }
 // ---- items of slice s006860e0 end
 
 // ---- items of slice s006870a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -641,30 +651,50 @@ __declspec(noinline) unsigned char DecodeRecord(void* rd, uint32_t key, uint32_t
 static inline void* RecStream(void* r)
 { return ((void* (__thiscall*)(void*))VT(r)[0x18 / 4])(r); }
 
+struct PackageRecord {                    // an opened record
+    virtual void v0(); virtual void v1();
+    virtual void Release();               // +0x08
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void* GetStream();            // +0x18
+};
+struct PackageRecordRef {
+    PackageRecord* p;
+    PackageRecordRef() : p(0) {}
+    ~PackageRecordRef() { if (p) p->Release(); }   // 0x0069d350
+};
+struct PackageSource {                    // the database the record is read from
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual const wchar_t* GetLocation(); // +0x28
+    virtual void v11(); virtual void v12();
+    virtual bool OpenRecord(const ResKey* key, PackageRecord** ppRecord, int a3, int a4, int a5, int a6);   // +0x34
+};
+
 // @ 0x00686d90
 bool OpenPackageRecord(const ResKey* key, void* src, DPFile** pOut, int dflt, bool process)
 {
-    RecPtr rec;
-    if (SrcOpen(src, (void*)key, &rec.p)) {
-    DPFile* dpf = new ("App/DatabasePackedFile", 0, 0, 0, 0) DPFile(0, 0);
-    if (dpf)
-        dpf->sub.AddRef();
-    RefGuard guard(dpf);
-    *pOut = dpf;
-    bool result = ((bool (__thiscall*)(void*))VT(dpf)[1])(dpf);
-    WPath path(((const wchar_t* (__thiscall*)(void*))VT(src)[0x28 / 4])(src));
+    PackageRecordRef rec;
+    if (((PackageSource*)src)->OpenRecord(key, &rec.p, 1, 6, 1, 0)) {
+    DPFile* const file = new ("App/DatabasePackedFile", 0, 0, 0, 0) DPFile(0, 0);
+    RefGuard guard(file);
+    file->sub.AddRef();
+    *pOut = file;
+    bool result = file->Init();
+    WPath path(((PackageSource*)src)->GetLocation());
     WEmpty name;
     SPNameFromKeyW(key, &name, 0);
     path += kSlash;
-    ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)((unsigned short const*)name.mpBegin), (unsigned short const*)((unsigned short const*)name.mpEnd));
-    ((void (__thiscall*)(void*, const wchar_t*))VT(dpf)[0x2c / 4])(dpf, path.mpBegin);
-    ((void (__thiscall*)(void*, void*))VT(dpf)[0x50 / 4])(dpf, RecStream(rec.p));
-    if (((bool (__thiscall*)(void*, int, int, int))VT(dpf)[0x18 / 4])(dpf, 1, 3, 0)) {
-        if (process)
-            ReadPropRecords(dpf, dflt);
+    ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)name.mpBegin, (unsigned short const*)name.mpEnd);
+    file->SetLocation(path.mpBegin);
+    file->SetStream(rec.p->GetStream());
+    if (file->Open(1, 3, 0)) {
+        if (process) {
+            ReadPropRecords(file, dflt);
+            return result;
+        }
     } else {
         result = false;
-        ((void (__thiscall*)(void*))VT(dpf)[2])(dpf);
+        file->Shutdown();
     }
     return result;
     }
@@ -1195,3 +1225,6 @@ extern "C" int g_15fe7b8 = 0;  // 0x015fe7b8
 
 // @ 0x0120c690 __unwindfunclet$_SetupResources$0
 // (the unwind funclet the compiler emits for the function at 0x00687610)
+
+// @ 0x0120c5d0 __unwindfunclet$?OpenPackageRecord@@YA_NPBUResKey@@PAXPAPAUDPFile@@H_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00686d90)

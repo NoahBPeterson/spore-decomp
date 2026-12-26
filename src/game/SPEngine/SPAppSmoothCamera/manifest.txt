@@ -23,3 +23,5 @@
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetCurrentZoomLevel@cSmoothCameraController@@UAEXH@Z  007dbfe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?Zoom@cSmoothCameraController@@UBEMXZ  007dc1b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?OnUpdateTargetSet@cSmoothCameraController@@UAEXXZ  007dca30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?StopMotion@cSmoothCameraController@@UAEXXZ  007dbe50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SaveCameraPosition@cSmoothCameraController@@UAEXH@Z  007dbea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

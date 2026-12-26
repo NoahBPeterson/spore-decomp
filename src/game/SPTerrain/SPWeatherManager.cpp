@@ -23,6 +23,8 @@ float __fastcall QuadOneMinusSplit(int);
 #include "EA/Swarm/cIEffectsWorld.h"
 #include "EA/Swarm/cIMap.h"
 #include "EA/Swarm/cIVisualEffect.h"
+#include "EA/AutoRefCount.h"
+#include <new>
 #include "EA/Swarm/cTransform.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "cSPColorRGB.h"
@@ -432,7 +434,7 @@ class cWeatherManager_s00fc6640 {
 public:
     void UpdateStormPhase(int32_t dt);
     void KillEffects();
-    void UpdateStateMachine(float x, float y, float z, int32_t arg4);
+    void UpdateStateMachine(cSPVector3 position, float strength);
 
     void*    mpVtbl0;
     int32_t  mRefCount;
@@ -2628,99 +2630,121 @@ void cWeatherManager_s00fc6640::KillEffects()
     msg.Destroy();
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33f;
+extern "C" const cSPVector3 g_16d70f8;                                 // 0x016d70f8 (0, 0, 0)
+inline const cSPVector3& AxisX() { return (const cSPVector3&)g_015b1724; }
+inline const cSPVector3& AxisY() { return (const cSPVector3&)g_015b1730; }
+
+inline EA::Swarm::cTransform::cTransform() : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = g_16d70f8.x; mTranslation.y = g_16d70f8.y; mTranslation.z = g_16d70f8.z;
+    mScale = 1.0f;
+    mRotation.Assign((const Matrix33f&)g_016d7104);
+}
+__forceinline void EA::Swarm::cTransform::SetTranslation(const Vector3f& translation) { mTranslation = translation; mFlags |= kHasTranslation; mModificationCount += 1; }
+__forceinline void EA::Swarm::cTransform::SetRotation(const Matrix33f& rotation) { mRotation = rotation; mFlags |= kHasRotation; mModificationCount += 1; }
+
+typedef EA::AutoRefCount<EA::Swarm::cIVisualEffect> EffectRef;
+struct EffectVector {                    // eastl::vector<EffectRef>
+    EffectRef* mpBegin;
+    EffectRef* mpEnd;
+    EffectRef* mpCapacity;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    EffectRef& operator[](unsigned int i) { return mpBegin[i]; }
+    __forceinline void push_back(const EffectRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) EffectRef(value);
+        else
+            ((PtrVec*)this)->Insert((cRefObj_s00fc6640**)mpEnd, (cRefObj_s00fc6640**)&value);
+    }
+};
+
+__forceinline int ModeOf(int state)
+{
+    int mode = 1;
+    if (state == 0 || state == 3 || state == 6)
+        mode = 0;
+    else if (state == 2 || state == 5 || state == 8)
+        mode = 2;
+    return mode;
+}
+__forceinline void SetMode(EA::Swarm::cIVisualEffect* effect, int mode) { effect->SetIntParams((EA::Swarm::cIVisualEffect::tIntParamType)3, &mode, 1); }
+__forceinline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+__forceinline cSPVector3 Negated(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+__forceinline void SetRow(Vector3f& row, cSPVector3 v) { row = v; }
+__forceinline float LengthSquared(const cSPVector3& v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+__forceinline float Length1(cSPVector3 v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+__forceinline cSPVector3 Normalized(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(Length1(v) + 1e-8f);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+__forceinline void NormalizeInPlace(cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(LengthSquared(v) + 1e-8f);
+    v.x *= inverse; v.y *= inverse; v.z *= inverse;
+}
+__forceinline float Length2(cSPVector3 v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+__forceinline cSPVector3 Normalized2(cSPVector3 v)
+{
+    const float inverse = 1.0f / sqrtf(Length2(v) + 1e-8f);
+    v.x *= inverse; v.y *= inverse; v.z *= inverse;
+    return v;
+}
+__forceinline Vector3f CrossProduct(const cSPVector3& a, const cSPVector3& b)
+{
+    Vector3f r;
+    r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+struct cAxes : Matrix33f {
+    __forceinline cAxes(const cSPVector3& x, const cSPVector3& y, const cSPVector3& z) { xAxis = Normalized2(x); yAxis = Normalized2(y); zAxis = Normalized2(z); }
+};
+__forceinline cSPVector3 ReferenceAxis(const cSPVector3& up)
+{
+    cSPVector3 axis = AxisX();
+    if (fabsf(DotProduct(up, AxisX()) - 1.0f) < 0.01f) {
+        axis.x = -AxisY().x; axis.y = -AxisY().y; axis.z = -AxisY().z;
+    }
+    return axis;
+}
+
+__forceinline Matrix33f RotationFromUp(cSPVector3 direction)
+{
+    cSPVector3 up = direction;
+    NormalizeInPlace(up);
+    const cSPVector3 reference = ReferenceAxis(up);
+    const cSPVector3 side = Normalized(CrossProduct(up, reference));
+    const cSPVector3 forward = Normalized(CrossProduct(side, up));
+    return cAxes(side, forward, up);
+}
+
 // @ 0x00fc6f00
-void cWeatherManager_s00fc6640::UpdateStateMachine(float x, float y, float z, int32_t arg4)
+void cWeatherManager_s00fc6640::UpdateStateMachine(cSPVector3 position, float strength)
 {
     if (m160 == 0)
         return;
 
-    uint32_t count = (uint32_t)(mEffects.mpEnd - mEffects.mpBegin);
-    if (count != 0 && count >= m160) {
-        cRefObj_s00fc6640* first = mEffects.mpBegin[0];
-        if (first != 0 && first->vf10())
-            first->vf0c(0);
+    if (((EffectVector&)mEffects).size() > 0 && ((EffectVector&)mEffects).size() >= m160) {
+        EA::Swarm::cIVisualEffect* const oldest = ((EffectVector&)mEffects)[0];
+        if (oldest && oldest->IsRunning())
+            oldest->Stop((EA::Swarm::cIVisualEffect::tTransitionType)0);
     }
 
-    cRefObj_s00fc6640* obj = 0;
-    if (mp0C->vf08((uint32_t)mID84, 0, &obj)) {
-        cMotionRecord_s00fc6640 record;
-        record.mFlags = 0;
-        record.mCount = 0;
-        record.mPosition.mX = x;
-        record.mPosition.mY = y;
-        record.mPosition.mZ = z;
-        record.m10 = 1.0f;
-        record.mBasis.InitFrom(&g_016d7104);
+    EffectRef effect;
+    if (((EA::Swarm::cIEffectsWorld*)mp0C)->CreateVisualEffect((unsigned __int64)(uint32_t)mID84, effect.AsPPTypeParam())) {
+        EA::Swarm::cTransform transform;
+        transform.SetTranslation(position);
+        transform.SetRotation(RotationFromUp(position));
+        effect->SetSourceTransform(transform);
 
-        record.mFlags |= 4;
-        record.mCount += 1;
-
-        float inv = 1.0f / sqrtf(x * x + y * y + z * z + g_13ec4b8);
-        cVector3_s00fc6640 u, ref;
-        u.mX = x * inv;
-        u.mY = y * inv;
-        u.mZ = z * inv;
-
-        ref.mX = g_015b1724;
-        ref.mY = g_015b1728;
-        ref.mZ = g_015b172c;
-        float align = u.mX * ref.mX + u.mY * ref.mY + u.mZ * ref.mZ;
-        if (fabsf(align - 1.0f) <= kFloatHundredth) {
-            ref.mX = -g_015b1730;
-            ref.mY = -g_015b1734;
-            ref.mZ = -g_015b1738;
-        }
-
-        float vx = u.mY * ref.mZ - u.mZ * ref.mY;
-        float vy = u.mZ * ref.mX - u.mX * ref.mZ;
-        float vz = u.mX * ref.mY - u.mY * ref.mX;
-        float vInv = 1.0f / sqrtf(vx * vx + vy * vy + vz * vz + g_13ec4b8);
-        vx *= vInv;
-        vy *= vInv;
-        vz *= vInv;
-
-        float wx = vy * u.mZ - vz * u.mY;
-        float wy = vz * u.mX - vx * u.mZ;
-        float wz = vx * u.mY - vy * u.mX;
-        float wInv = 1.0f / sqrtf(wx * wx + wy * wy + wz * wz + g_13ec4b8);
-        wx *= wInv;
-        wy *= wInv;
-        wz *= wInv;
-
-        cMatrix33_s00fc6640 basis;
-        basis.mValue[0] = vx; basis.mValue[1] = vy; basis.mValue[2] = vz;
-        basis.mValue[3] = wx; basis.mValue[4] = wy; basis.mValue[5] = wz;
-        basis.mValue[6] = u.mX; basis.mValue[7] = u.mY; basis.mValue[8] = u.mZ;
-        record.mBasis = basis;
-
-        record.mFlags |= 2;
-        record.mCount += 2;
-
-        obj->vf18(&record);
-
-        int32_t mode = 1;
-        if (m140 == 0 || m140 == 3 || m140 == 6)
-            mode = 0;
-        else if (m140 == 2 || m140 == 5 || m140 == 8)
-            mode = 2;
-
-        obj->vf48(3, &mode, 1);
-        obj->vf44(2, &arg4, 1);
-        obj->vf08(0);
-
-        if (mEffects.mpEnd < mEffects.mpCapacity) {
-            *mEffects.mpEnd = obj;
-            ++mEffects.mpEnd;
-            if (obj != 0)
-                obj->vf00();
-        }
-        else {
-            mEffects.Insert(mEffects.mpEnd, &obj);
-        }
+        SetMode(effect, ModeOf(m140));
+        effect->SetFloatParams((EA::Swarm::cIVisualEffect::tFloatParamType)2, &strength, 1);
+        effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+        ((EffectVector&)mEffects).push_back(effect);
     }
-
-    if (obj != 0)
-        obj->vf04();
 }
 
 namespace {

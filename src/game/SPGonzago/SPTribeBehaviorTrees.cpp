@@ -460,7 +460,7 @@ struct cCreatureCitizen_s00c2_78e0 {  // defined in SPGonzago/SPCreatureCitizen.
     void SetSpecializedTool(int);  // 0x00c279a0
 };
 struct cActionCircleMap {  // defined in SPGonzago/_at_00c20000.cpp
-    cActionCircle* FindOrAdd(int*);  // 0x00c27d20
+    __declspec(noalias) cActionCircle* FindOrAdd(int*);  // 0x00c27d20
 };
 struct cPlanetaryArtifact {  // defined in SPGonzago/SPPlanetaryArtifact.cpp
     bool FUN_00c74ca0();  // 0x00c74ca0
@@ -1580,6 +1580,7 @@ struct GetToolState {
     int      mState;    // +0x14
     int      miResult;  // +0x18
     int      miAnim;    // +0x1c
+    Citizen* GetTool() const { return mpOther; }
 };
 struct ToolNode {
     uint32_t pad[0x1b0 / 4];
@@ -10014,80 +10015,84 @@ bool __cdecl IDLE_IN_PLACE_Tick(Creature_s00da_a530* c, uint32_t, uint32_t, uint
 }
 }  // namespace SP
 
-// @ 0x00dab1f0
 namespace SP {
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3Base_b1f0;
+struct CompVec3_b1f0 : Vector3Base_b1f0 {
+    CompVec3_b1f0(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+struct AssignVec3_b1f0 : Vector3Base_b1f0 {
+    AssignVec3_b1f0() {}
+    AssignVec3_b1f0(const Vector3Base_b1f0& v) { x = v.x; y = v.y; z = v.z; }
+    AssignVec3_b1f0& operator=(const Vector3Base_b1f0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline CompVec3_b1f0 vsub_b1f0(const Vector3Base_b1f0& a, const Vector3Base_b1f0& b) { return CompVec3_b1f0(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline CompVec3_b1f0 vadd_b1f0(const Vector3Base_b1f0& a, const Vector3Base_b1f0& b) { return CompVec3_b1f0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline CompVec3_b1f0 vmul_b1f0(const Vector3Base_b1f0& a, float s) { return CompVec3_b1f0(a.x * s, a.y * s, a.z * s); }
+static __forceinline CompVec3_b1f0 vneg_b1f0(const Vector3Base_b1f0& a) { return CompVec3_b1f0(-a.x, -a.y, -a.z); }
+static __forceinline cSPVector3 dirto_b1f0(const Vector3Base_b1f0& to, const Vector3Base_b1f0& from)
+{
+    cSPVector3 delta = vsub_b1f0(to, from);
+    cSPVector3 direction;
+    normalized_safe(&direction, &delta);
+    return direction;
+}
+struct BBox_b1f0 { Vector3Base_b1f0 mMin; Vector3Base_b1f0 mMax; };
+
+// @ 0x00dab1f0
 bool TRIBE_GET_TOOL_Tick(Citizen* c, int p2, float p3, int p4, int p5, GetToolState* st)
 {
-    if (!st->mpOther) return false;
-    if (st->mpOther->vf2c()) return false;
+    if (st->mpOther && !st->mpOther->vf2c()) {
+        const Vec3* p = st->mpOther->mBundle.GetPosition();
+        cSPVector3 dd = vsub_b1f0(*(const cSPVector3*)p, *(const cSPVector3*)&st->mPosX);
+        float d2 = (dd.y * dd.y + dd.z * dd.z) + dd.x * dd.x;
+        if (!(d2 > 1.0f)) {
+            if (((Citizen_s00bf_3a90*)st->mpOther)->FUN_00bf3a90() > 0) {
+                if (c->mLoco.vf58()) return false;
+            }
+            float box[6];
+            AssignVec3_b1f0 mid;
+            switch (st->mState) {
+            case 0: {
+                Spatial* pBundle = &st->mpOther->mBundle;
+                float selfRadius = c->mLoco.GetRadius();
+                float toolRadius = pBundle->GetRadius();
+                float radius = selfRadius + toolRadius;
+                const cSPVector3* pSlotPos = (const cSPVector3*)((SP::cTribe_s00c9_82a0*)((SP::cSPCreatureCitizen*)c)->GetTribe())->ReserveToolSlot(
+                    st->mTribe, &st->miResult, (SP::cGameData_s00c9_82a0*)c);
+                if (st->miResult < 0) {
+                    st->mpOther->FUN_00c9d150();
+                    return false;
+                }
+                void* part = st->mpOther ? (void*)st->mpOther->mPart120 : (void*)0;
+                c->vf84(part, 1, 4);
 
-    const Vec3* p = st->mpOther->mBundle.GetPosition();
-    float dx = p->x - st->mPosX;
-    float dy = p->y - st->mPosY;
-    float dz = p->z - st->mPosZ;
-    if (dx * dx + dy * dy + dz * dz > 1.0f) return false;
-
-    if (((Citizen_s00bf_3a90*)st->mpOther)->FUN_00bf3a90() > 0) {
-        if (c->mLoco.vf58()) return false;
-    }
-
-    if (st->mState == 0) {
-        float radius = c->mLoco.GetRadius() + st->mpOther->mBundle.GetRadius();
-        float* v = st->mpOther->GetTribe()->FUN_00c986d0(st->mTribe, &st->miResult, c);
-        if (st->miResult < 0) {
-            st->mpOther->FUN_00c9d150();
-            return false;
+                cSPVector3 direction = dirto_b1f0(*pSlotPos, *(const cSPVector3*)st->mpOther->mBundle.GetPosition());
+                float distance = radius + 0.1f;
+                cSPVector3 goal = vadd_b1f0(*(const cSPVector3*)st->GetTool()->mBundle.GetPosition(), vmul_b1f0(direction, distance));
+                ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&goal, (::Vec3f*)&cSPVector3(vneg_b1f0(direction)), kPartyWalkSpeedA, gGroupMaxSpeed);
+                st->mState = 1;
+                break;
+            }
+            case 1:
+                if (!c->mLoco.IsNearGoal()) break;
+                st->mState = 2;
+                {
+                    const BBox_b1f0* m = (const BBox_b1f0*)st->mpOther->mBundle.FUN_v6c(box);
+                    mid = vmul_b1f0(vadd_b1f0(m->mMin, m->mMax), 0.5f);
+                    st->miAnim = ((CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(0x51c73a5, &mid, -1);
+                    break;
+                }
+            case 2:
+                if (c->AnimationFinished(st->miAnim)) {
+                    st->mpOther->FUN_00c9d150();
+                    return false;
+                }
+                break;
+            }
+            return true;
         }
-        void* part = st->mpOther ? (void*)st->mpOther->mPart120 : (void*)0;
-        c->vf84(part, 1, 4);
-
-        const Vec3* q = st->mpOther->mBundle.GetPosition();
-        Vec3 delta;
-        delta.x = v[0] - q->x;
-        delta.y = v[1] - q->y;
-        delta.z = v[2] - q->z;
-        Vec3 dir;
-        SP::normalized_safe(&dir, &delta);
-
-        float d = radius + 0.1f;
-        float offX = dir.x * d;
-        float offY = dir.y * d;
-        float offZ = dir.z * d;
-        const Vec3* r = st->mpOther->mBundle.GetPosition();
-        Vec3 target;
-        target.x = r->x + offX;
-        target.y = r->y + offY;
-        target.z = r->z + offZ;
-        Vec3 facing;
-        facing.x = -dir.x;
-        facing.y = -dir.y;
-        facing.z = -dir.z;
-        c->MoveToPointAndFacingAtSpeed(2, &target, &facing, 1.0f, 2.0f);
-        st->mState = 1;
-        return true;
     }
-
-    if (st->mState == 1) {
-        if (!c->mLoco.IsNearGoal()) return true;
-        st->mState = 2;
-        float box[6];
-        const float* m = st->mpOther->mBundle.FUN_v6c(box);
-        Vec3 mid;
-        mid.x = (m[0] + m[3]) * 0.5f;
-        mid.y = (m[4] + m[1]) * 0.5f;
-        mid.z = (m[5] + m[2]) * 0.5f;
-        st->miAnim = ((CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(0x51c73a5, &mid, -1);
-        return true;
-    }
-
-    if (st->mState == 2) {
-        if (c->AnimationFinished(st->miAnim)) {
-            st->mpOther->FUN_00c9d150();
-            return false;
-        }
-        return true;
-    }
-    return true;
+    return false;
 }
 }  // namespace SP
 
@@ -16461,13 +16466,29 @@ extern uint32_t FUN_00bc2240(uint32_t id, void* a, void* b, void* c);
 extern void     FUN_00bc23d0(void* p, void* a, void* b, void* c);
 
 // ---- items of slice s00dba630 (tribe destination-point selection) ----
-struct Vec3_s00dba630 {
-    float x, y, z;
-    Vec3_s00dba630() {}
-    Vec3_s00dba630(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vec3_s00dba630 operator-(const Vec3_s00dba630& o) const { return Vec3_s00dba630(x - o.x, y - o.y, z - o.z); }
-    Vec3_s00dba630 operator*(float f) const { return Vec3_s00dba630(x * f, y * f, z * f); }
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3Base_a630;
+struct CompVec3_a630 : Vec3Base_a630 {
+    CompVec3_a630(float ax, float ay, float az) { x = ax; y = ay; z = az; }
 };
+struct Vec3_s00dba630 : Vec3Base_a630 {
+    Vec3_s00dba630() {}
+    Vec3_s00dba630(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3_s00dba630(const Vec3Base_a630& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3_s00dba630(const Vec3_s00dba630& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3_s00dba630& operator=(const CompVec3_a630& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+static __forceinline CompVec3_a630 operator-(const Vec3Base_a630& a, const Vec3Base_a630& b) { return CompVec3_a630(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline CompVec3_a630 operator*(const Vec3Base_a630& a, float f) { return CompVec3_a630(a.x * f, a.y * f, a.z * f); }
+static __forceinline float DistSq_zyx_a630(const Vec3Base_a630& a, const Vec3Base_a630& b) {
+    Vec3_s00dba630 d = a - b;
+    float s = d.z * d.z; s += d.y * d.y; s += d.x * d.x;
+    return s;
+}
+static __forceinline float DistSq_xzy_a630(const Vec3Base_a630& a, const Vec3Base_a630& b) {
+    Vec3_s00dba630 d = a - b;
+    float s = d.x * d.x; s += d.z * d.z; s += d.y * d.y;
+    return s;
+}
 struct Goal_s00dba630 { char pad[0x5c]; int mFlag5c; };
 struct Circle_s00dba630 {
     char pad0[0xc];
@@ -16511,65 +16532,50 @@ int FUN_00dba630(Citizen_s00dba630* c, int a)
     cTribe_s00c9_7220* tribe = (cTribe_s00c9_7220*)((const SP::cSPCreatureCitizen*)c)->GetTribe();
     int idx = tribe->FindRegionIndex(a, (int)c);
 
-    Vec3_s00dba630 pos;
-    const Vec3_s00dba630* lp = loco->GetPosition();
-    pos.x = lp->x; pos.y = lp->y; pos.z = lp->z;
+    Vec3_s00dba630 pos = *loco->GetPosition();
     float speed = kPartyWalkSpeedA;
     float radius = loco->GetRadius();
-    Vec3_s00dba630 tmp;
 
     if (idx == -1) {
-        pos = *(Vec3_s00dba630*)tribe->RandomRegionPoint((Vec3*)&tmp, a, (int)c);
+        pos = *(const Vec3_s00dba630*)tribe->RandomRegionPoint((Vec3*)&Vec3_s00dba630(), a, (int)c);
         float r = loco->GetRadius();
-        const Vec3_s00dba630* p = loco->GetPosition();
-        float dx = pos.x - p->x, dy = pos.y - p->y, dz = pos.z - p->z;
-        float t = r * g_13eb95c;
-        if (t * t > dz * dz + dy * dy + dx * dx) {
+        if (DistSq_zyx_a630(pos, *loco->GetPosition()) < (r * 3.0f) * (r * 3.0f)) {
             tribe->InsertRegionValue(a, c);
-            pos = *(Vec3_s00dba630*)tribe->RandomRegionPointAt((int)&tmp, (Vec3*)a, (unsigned int)c);
+            pos = *(const Vec3_s00dba630*)tribe->RandomRegionPointAt((int)&Vec3_s00dba630(), (Vec3*)a, (unsigned int)c);
         } else {
-            speed = t;
-            radius = r * g_014853e0;
+            speed = r * 3.0f;
+            radius = r * 4.0f;
         }
     } else {
-        pos = *(Vec3_s00dba630*)tribe->RandomRegionPointAt((int)&tmp, (Vec3*)a, (unsigned int)c);
+        pos = *(const Vec3_s00dba630*)tribe->RandomRegionPointAt((int)&Vec3_s00dba630(), (Vec3*)a, (unsigned int)c);
     }
 
-    float d2;
-    if (goal->mFlag5c != 0) {
-        const Vec3_s00dba630* p = loco->GetPosition();
-        float dx = p->x - pos.x, dy = p->y - pos.y, dz = p->z - pos.z;
-        d2 = dz * dz + dy * dy + dx * dx;
-        if (g_14774d0 > d2) {
-            const Vec3_s00dba630* gp = (const Vec3_s00dba630*)::FUN_00c423c0((cRoadTail*)goal);
-            float ez = pos.z - gp->z, ey = pos.y - gp->y, ex = pos.x - gp->x;
-            d2 = ez * ez + ey * ey + ex * ex;
+    do {
+        if (goal->mFlag5c != 0) {
+            if (!(2500.0f > DistSq_zyx_a630(*loco->GetPosition(), pos)))
+                break;
+            if (!(DistSq_zyx_a630(pos, *(const Vec3_s00dba630*)::FUN_00c423c0((cRoadTail*)goal)) > 1.0f))
+                break;
+        } else {
+            if (!(DistSq_xzy_a630(*loco->GetPosition(), pos) > 1.0f))
+                break;
         }
-    } else {
-        const Vec3_s00dba630* p = loco->GetPosition();
-        float dx = p->x - pos.x, dz = p->z - pos.z, dy = p->y - pos.y;
-        d2 = dx * dx + dz * dz + dy * dy;
-    }
-    if (d2 > k1485720)
         ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&pos, speed, radius);
+    } while (0);
 
     if (idx == 0 && ((CLocoObject*)loco)->IsNearGoal()) {
-        pos = *(Vec3_s00dba630*)((SP::cTribe_s00c9_82a0*)tribe)->ReserveToolSlot(a, &slot, (SP::cGameData_s00c9_82a0*)c);
+        pos = *(const Vec3_s00dba630*)((SP::cTribe_s00c9_82a0*)tribe)->ReserveToolSlot(a, &slot, (SP::cGameData_s00c9_82a0*)c);
         if (slot != -1) {
             tribe->UpdateRegionSlot(a, (unsigned int*)c);
             int key = a;
             Circle_s00dba630* circ = (Circle_s00dba630*)((cActionCircleMap*)((char*)tribe + 0x394))->FindOrAdd(&key);
             float cr = circ->mRadius;
-            Vec3_s00dba630 v;
-            v.x = circ->mCenter.x; v.y = circ->mCenter.y; v.z = circ->mCenter.z;
-            float r = loco->GetRadius() + cr + g_1488874;
-            Vec3_s00dba630& dir = tmp;
-            float ex = v.x - pos.x, ey = v.y - pos.y, ez = v.z - pos.z;
-            dir.x = ex; dir.y = ey; dir.z = ez;
+            Vec3_s00dba630 v = circ->mCenter;
+            float r = loco->GetRadius() + cr + 0.1f;
+            Vec3_s00dba630 dir = v - pos;
             Vec3_s00dba630 n;
             SP::normalized_safe((rwVec3*)&n, (const rwVec3*)&dir);
-            float px = v.x - n.x * r, py = v.y - n.y * r, pz = v.z - n.z * r;
-            pos.x = px; pos.y = py; pos.z = pz;
+            pos = v - n * r;
             ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&pos, (::Vec3f*)&n, kPartyWalkSpeedA, gGroupMaxSpeed);
         }
     }

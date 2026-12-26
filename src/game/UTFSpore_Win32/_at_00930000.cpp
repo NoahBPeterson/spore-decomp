@@ -251,7 +251,7 @@ class SharedPointer_s0093_b9e0 { public:
     long      field_10;          // +10
     unsigned char field_14;      // +14
     SharedPointer_s0093_b9e0(void* pData, unsigned char freeData, void* alloc);
-    SharedPointer_s0093_b9e0* Init(void* pData, unsigned nSize);                        // 0x0093bca0
+    SharedPointer_s0093_b9e0(unsigned nSize, const char* pName);                        // 0x0093bca0
     SharedPointer_s0093_b9e0* InitWithAlloc(void* pData, void* alloc, unsigned nSize);  // 0x0093bcf0
     void* Destroy(unsigned char flags);                                      // 0x0093bd90
 };

@@ -896,12 +896,8 @@ __declspec(noinline) AllocThing* AllocThing::alloc(size_t count, int)
 // @ 0x007998a0
 long double PlaneQ::IntersectRay(float *pStart, float *pEnd)
 {
-    return ((long double)d -
-            ((long double)x * (long double)*pStart +
-            ((long double)y * (long double)pStart[1] + (long double)z * (long double)pStart[2]))) /
-            ((long double)z * (long double)(pEnd[2] - pStart[2]) +
-            ((long double)y * (long double)(pEnd[1] - pStart[1]) +
-            (long double)x * (long double)(*pEnd - *pStart)));
+    const float dir[3] = { pEnd[0] - pStart[0], pEnd[1] - pStart[1], pEnd[2] - pStart[2] };
+    return (d - (x * pStart[0] + y * pStart[1] + z * pStart[2])) / (x * dir[0] + y * dir[1] + z * dir[2]);
 }
 
 // @ 0x00799940

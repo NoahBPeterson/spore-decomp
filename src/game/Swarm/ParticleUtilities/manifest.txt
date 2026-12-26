@@ -16,3 +16,5 @@
 ../src/game/Swarm/ParticleUtilities.cpp  ?TransformDir@Xform@@QBEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a797f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticleUtilities.cpp  ?Execute@cPathDeltaPointCommand@SwarmImpl@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a7afc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticleUtilities.cpp  ?Execute@cPathDeltaTimeCommand@SwarmImpl@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a7b200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticleUtilities.cpp  ?BuildPath@@YAXHPAV?$Vector3Template@M$0A@@fpu@math@rw@@MPAUcPathOpts@?A0x4ca6549b@@PAUSampleVec@6@@Z  00a7ab40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticleUtilities.cpp  ?Build@PathBuilder@@QAEX_N@Z  00a7b370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

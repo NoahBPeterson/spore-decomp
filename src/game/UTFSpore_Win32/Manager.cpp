@@ -286,15 +286,24 @@ struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
     void GetRehashRequired(unsigned char*, int, int, int);  // 0x00921440
 };
 
+// The allocator of an eastl container: the core allocator and the name it allocates under.
+struct ContainerAllocator_s008e20c0 {
+    EA::Allocator::ICoreAllocator* mpAllocator;
+    const char*                    mpName;
+    ContainerAllocator_s008e20c0(EA::Allocator::ICoreAllocator* a, const char* pName = 0) : mpAllocator(a), mpName(pName) {}
+};
+
 struct HashTable {
     uint32 mUnk0;               // +0x00
     void** mpBucketArray;       // +0x04
     uint32 mnBucketCount;       // +0x08
     uint32 mnElementCount;      // +0x0c
     struct RehashPolicy {
-        bool   mRequired;       // +0x00
-        uint32 mnNewCount;      // +0x04
-        uint32 mExtra;          // +0x08
+        float  mfMaxLoadFactor; // +0x00
+        float  mfGrowthFactor;  // +0x04
+        uint32 mnNextResize;    // +0x08
+        RehashPolicy() {}
+        RehashPolicy(float fMaxLoadFactor) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
         void GetRehashRequired(RehashResult* out, uint32 nBucketCount,
                                uint32 nElementCount, uint32 nAdd)  // 0x00921440
         {
@@ -305,17 +314,21 @@ struct HashTable {
     const char* mpName;         // +0x20
 
     HashTable() {}
-    HashTable(EA::Allocator::ICoreAllocator* a)
+    HashTable(EA::Allocator::ICoreAllocator* a, uint32 nBucketCount = 0)
+        : mnBucketCount(0), mnElementCount(0), mRehash(1.0f)
     {
-        float* pPolicy = reinterpret_cast<float*>(&mRehash);
-        pPolicy[0] = 1.0f;
-        pPolicy[1] = 2.0f;
-        mpAllocator = a;
-        mpName = 0;
+        ((ContainerAllocator_s008e20c0*)&mpAllocator)->ContainerAllocator_s008e20c0::ContainerAllocator_s008e20c0(a);
+        if (nBucketCount < 2)
+            reset();
+        else
+            DoRehash(nBucketCount);
+    }
+    void reset()
+    {
         mnBucketCount = 1;
         mpBucketArray = eastl::gpEmptyBucketArray;
         mnElementCount = 0;
-        mRehash.mExtra = 0;
+        mRehash.mnNextResize = 0;
     }
 
     ~HashTable()
@@ -393,7 +406,12 @@ struct ChangeSet {
     const char*                    mpName;      // +0x1c
 
     ChangeSet(EA::Allocator::ICoreAllocator* a)
-        : mUnk0(0), mAnchor(), mpAllocator(a), mpName(0)
+        : mUnk0(0), mAnchor()
+    {
+        ((ContainerAllocator_s008e20c0*)&mpAllocator)->ContainerAllocator_s008e20c0::ContainerAllocator_s008e20c0(a);
+        reset();
+    }
+    void reset()
     {
         mAnchor.mpNodeRight = &mAnchor;
         mAnchor.mpNodeLeft = &mAnchor;
@@ -602,17 +620,20 @@ struct ManagerCacheEntryVec {
     ManagerCacheEntry*                    mpBegin;     // +0x00
     ManagerCacheEntry*                    mpEnd;       // +0x04
     ManagerCacheEntry*                    mpCap;       // +0x08
-    EA::Allocator::ICoreAllocator* mpAlloc;     // +0x0c
-    int                            mFlags;      // +0x10
+    struct Alloc {
+        EA::Allocator::ICoreAllocator* mpAlloc; // +0x0c
+        int                            mFlags;  // +0x10
+        Alloc(EA::Allocator::ICoreAllocator* a) : mpAlloc(a), mFlags(0) {}
+    } mAlloc;
 
     ManagerCacheEntryVec(EA::Allocator::ICoreAllocator* a)
-        : mpBegin(0), mpEnd(0), mpCap(0), mpAlloc(a), mFlags(0) {}
+        : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(a) {}
 
     ~ManagerCacheEntryVec()
     {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin)
-            CoreFreeRaw(mpAlloc, mpBegin, (mpCap - mpBegin) * sizeof(ManagerCacheEntry));
+            CoreFreeRaw(mAlloc.mpAlloc, mpBegin, (mpCap - mpBegin) * sizeof(ManagerCacheEntry));
     }
 
     __forceinline void insert(ManagerCacheEntry* pos, const ManagerCacheEntry& v)  // 0x8e1690
@@ -1077,7 +1098,44 @@ extern "C" void __cdecl   Fn7e1b00(FactorySlot_s008e1700* first, FactorySlot_s00
 // upstream instantiations that the build already pulls in, and the vendored drop's allocator /
 // template configuration does not reproduce the retail bytes.  The markers and their notes in
 // Manager/nonmatching.txt carry the reconstruction state; see those slices for the upstream build.
-// @ 0x008894a0  eastl::vector<GlyphTextureInfo>::operator= / assign
+// eastl::vector<eastl::basic_string<wchar_t, CoreAllocatorAdapter> >: the parts its copy assignment uses.
+struct WideString14 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator[2]; };
+struct WideStringTag { WideStringTag() {} };
+struct WideStringIterator { WideString14* current; explicit WideStringIterator(WideString14* p) : current(p) {} };
+WideString14* CopyWideStrings(WideString14* first, WideString14* last, WideString14* dest);   // 0x008889d0
+WideStringIterator UninitializedCopyWideStrings(WideStringIterator first, WideStringIterator last, WideStringIterator dest, WideStringTag);   // 0x008887a0
+struct WideStringVector {
+    WideString14* mpBegin;                             // +0x00
+    WideString14* mpEnd;                               // +0x04
+    WideString14* mpCapacity;                          // +0x08
+    EA::Allocator::ICoreAllocator* mpCoreAllocator;    // +0x0c
+    WideString14* DoRealloc(unsigned n, const WideString14* first, const WideString14* last);   // 0x00888980
+    void DoDestroyValues(WideString14* first, WideString14* last);                             // 0x00888940
+    WideStringVector& operator=(const WideStringVector& x);
+};
+// @ 0x008894a0 ??4WideStringVector@@QAEAAU0@ABU0@@Z
+WideStringVector& WideStringVector::operator=(const WideStringVector& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            WideString14* const pNew = DoRealloc(n, x.mpBegin, x.mpEnd);
+            DoDestroyValues(mpBegin, mpEnd);
+            if (mpBegin)
+                CoreFreeRaw(mpCoreAllocator, mpBegin, (mpCapacity - mpBegin) * sizeof(WideString14));
+            mpBegin = pNew;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            CopyWideStrings(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            UninitializedCopyWideStrings(WideStringIterator(x.mpBegin + (mpEnd - mpBegin)), WideStringIterator(x.mpEnd), WideStringIterator(mpEnd), WideStringTag());
+        } else {
+            WideString14* const pNewEnd = CopyWideStrings(x.mpBegin, x.mpEnd, mpBegin);
+            DoDestroyValues(pNewEnd, mpEnd);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return *this;
+}
 // @ 0x00889880  basic_string<...>::RangeInitialize
 extern "C" void* __cdecl memmove_thunk_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744
 // eastl::hash_map<uint32, eastl::vector<uint32> > and hash_map<uint32, uint32> with core allocators, as the word-break

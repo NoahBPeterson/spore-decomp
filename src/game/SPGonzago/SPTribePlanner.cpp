@@ -2448,18 +2448,16 @@ cTribePlanData_s00ce_2330* cTribePlanData_s00ce_2330::FUN_00ce28e0(const cTribeP
 }
 
 // @ 0x00ce2930
-struct WorkerListCopy : WorkerList_s00ce_2330 {
-    WorkerListCopy() {}
-    WorkerListCopy(const WorkerListCopy& s) { mAlloc2 = 0; mpBegin = (void**)mSlots; mpEnd = (void**)mSlots; mpCapacityEnd = (void**)mSlots + 8; assign(s); }
+struct WorkerListCopy2 : WorkerList_s00ce_2330 {
+    WorkerListCopy2(const WorkerListCopy2& s) { mAlloc2 = 0; mpBegin = mSlots; mpEnd = mSlots; mpCapacityEnd = mpBegin + 8; assign(s); }
 };
-struct PlanCopy {
-    uint32_t mID; uint32_t mState; uint32_t mFrequency; float mCheckTime; uint32_t mFoodRequired; float mFoodAccumulated; bool mbCheck; WorkerListCopy mWorkers; void* mpConfiguration;
-    PlanCopy(const PlanCopy& s) : mID(s.mID), mState(s.mState), mFrequency(s.mFrequency), mCheckTime(s.mCheckTime), mFoodRequired(s.mFoodRequired), mFoodAccumulated(s.mFoodAccumulated), mbCheck(s.mbCheck), mWorkers(s.mWorkers), mpConfiguration(s.mpConfiguration) {}
+struct PlanCopy2 {
+    uint32_t mID; uint32_t mState; uint32_t mFrequency; float mCheckTime; uint32_t mFoodRequired; float mFoodAccumulated; bool mbCheck; WorkerListCopy2 mWorkers; void* mpConfiguration;
 };
 inline void* operator new(unsigned, void* p, int) { return p; }
 cTribePlanData_s00ce_2330* FUN_00ce2930(cTribePlanData_s00ce_2330* pFirst, cTribePlanData_s00ce_2330* pLast, cTribePlanData_s00ce_2330* pDest)
 {
-    for (; pFirst != pLast; ++pFirst, ++pDest) new ((void*)pDest, 0) PlanCopy(*(const PlanCopy*)pFirst);
+    for (; pFirst != pLast; ++pFirst, ++pDest) new ((void*)pDest, 0) PlanCopy2(*(const PlanCopy2*)pFirst);
     return pDest;
 }
 

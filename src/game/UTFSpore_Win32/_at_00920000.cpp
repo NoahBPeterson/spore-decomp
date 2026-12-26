@@ -3455,7 +3455,10 @@ bool __fastcall FUN_00929000_mig(char* self, int edx_unused)
 
 } // namespace mig_00929000
 
-// defined in _at_00990000.cpp, _at_00928b00_b.cpp and EASprintf.cpp
+// defined in _at_00990000.cpp, _at_00928b00_b.cpp, SurfaceDecalManager.cpp, GlobalOperatorNew.cpp and EASprintf.cpp
+struct DecalCell;
+struct DecalCellVector { void DoInsertValue(DecalCell**, DecalCell**); };        // 0x00a80dd0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct VecPB { void push_back(unsigned* v); };                                   // 0x00997b10
 namespace EA { namespace Allocator { struct BigFile { char FUN_00929290(); }; }} // 0x00929290
 extern "C" int Snprintf16(wchar_t* pDestination, unsigned int n, const wchar_t* pFormat, ...);
@@ -3546,7 +3549,7 @@ struct BigFile {
     __forceinline char FUN_00929290() { return ((::EA::Allocator::BigFile*)this)->FUN_00929290(); }   // 0x00929290
     char FUN_00929310();
     void FUN_00929450();
-    char FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b00 a3, u32_s00928b00 a4);
+    bool FUN_00929470(unsigned int nAccessFlags, int nCreationDisposition, int nSharing, int nUsageHints);
     char FUN_009297a0(unsigned lo, int hi);
     char FUN_00929900(unsigned lo, int hi, int whence);
     __int64 FUN_00928fc0();
@@ -3750,98 +3753,80 @@ void BigFile::FUN_00929450()
 }
 
 // @ 0x00929470
-char __thiscall BigFile::FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b00 a3, u32_s00928b00 a4)
+bool __thiscall BigFile::FUN_00929470(unsigned int nAccessFlags, int nCreationDisposition, int nSharing, int nUsageHints)
 {
-    u32_s00928b00 flags = (u32_s00928b00)flagsArg;
-    if (mpBegin == mpEnd && flags != 0) {
-        if (mode == 6)
-            mode = ((flags & 2) != 0) + 3;
-        if (mName[0] == 0) {
+    if (mpBegin == mpEnd && nAccessFlags != 0) {
+        if (nCreationDisposition == 6)
+            nCreationDisposition = (nAccessFlags & 2) ? 4 : 3;
+        if (mName[0] == 0 || wcslen(mName) >= 0xff) {
             mnLastError = 0xcfde0003;
-            return 0;
+            return false;
         }
-        wchar_t* s = mName;
-        do { } while (*s++ != 0);
-        if ((u32_s00928b00)(s - (mName + 1)) >= 0xff) {
-            mnLastError = 0xcfde0003;
-            return 0;
-        }
-        u32_s00928b00 count = 1;
+        wchar_t tmp[0x104];
+        unsigned int count = 0;
         if (::EA::IO::File::Exists(mName)) {
-            wchar_t tmp[0x104];
-            u32_s00928b00 idx = 1;
-            do {
+            count = 1;
+            for (unsigned int idx = 1; idx < 0x3e7; ++idx) {
                 FUN_00928f00(tmp, 0x104, idx);
                 if (!::EA::IO::File::Exists(tmp))
                     break;
-                count = count + 1;
+                ++count;
                 if (::EA::IO::File::GetSize(tmp) != 0x40000000u)
                     break;
-                idx = idx + 1;
-            } while (idx < 0x3e7);
-            if (mode == 1) {
-                mnLastError = 0xcfde000a;
-                return 0;
             }
-        } else if (mode == 3 || mode == 5) {
-            mnLastError = 0xcfde0004;
-            return 0;
         }
-        void* fs = ::operator new[](0x22c, "BigFileStream", 0, 0, 0, 0);
-        if (fs) fs = new (fs) ::EA::IO::FileStream(mName);
+        if (count == 0) {
+            if (nCreationDisposition == 3 || nCreationDisposition == 5) {
+                mnLastError = 0xcfde0004;
+                return false;
+            }
+        } else if (nCreationDisposition == 1) {
+            mnLastError = 0xcfde000a;
+            return false;
+        }
+        if (count == 0)
+            count = 1;
+        ::EA::IO::FileStream* pStream = new ("BigFileStream", 0, 0, 0, 0) ::EA::IO::FileStream(mName);
         if (mpEnd < mpCapacity) {
             void** slot = mpEnd;
             mpEnd = slot + 1;
-            if (slot) *slot = fs;
+            if (slot) *slot = pStream;
         } else {
-            FUN_00a80dd0_mig(mpEnd, &fs);
+            ((::DecalCellVector*)this)->DoInsertValue((::DecalCell**)mpEnd, (::DecalCell**)&pStream);
         }
-        void* obj = mpEnd[-1];
-        (*(void(__thiscall**)(void*))((char*)*(void**)obj + 4))(obj);
-        void* obj2 = mpEnd[-1];
-        char ok = (*(char(__thiscall**)(void*, u32_s00928b00, u32_s00928b00, u32_s00928b00, u32_s00928b00))((char*)*(void**)obj2 + 0x4c))(
-            obj2, flags, mode, a3, a4);
-        if (!ok) {
-            void* obj3 = mpEnd[-1];
-            mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)obj3 + 0x14))(obj3);
+        static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->AddRef();
+        if (!static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->Open(nAccessFlags, nCreationDisposition, nSharing, nUsageHints)) {
+            mnLastError = static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->GetState();
             FUN_00929290();
-            return 0;
+            return false;
         }
-        if (mode == 2 || mode == 5) {
-            wchar_t tmp[0x104];
-            for (u32_s00928b00 i = 1; i < count; i = i + 1) {
+        if (nCreationDisposition == 2 || nCreationDisposition == 5) {
+            for (unsigned int i = 1; i < count; ++i) {
                 FUN_00928f00(tmp, 0x104, i);
                 ::EA::IO::File::Remove(tmp);
             }
         } else {
-            wchar_t tmp[0x104];
-            for (u32_s00928b00 i = 1; i < count; i = i + 1) {
+            for (unsigned int i = 1; i < count; ++i) {
                 FUN_00928f00(tmp, 0x104, i);
-                void* nf = ::operator new[](0x22c, "BigFileStream", 0, 0, 0, 0);
-                if (nf) nf = new (nf) ::EA::IO::FileStream(tmp);
-                ((::VecPB*)this)->push_back((unsigned*)&nf);
-                void* obj4 = mpEnd[-1];
-                (*(void(__thiscall**)(void*))((char*)*(void**)obj4 + 4))(obj4);
-                void* obj5 = mpEnd[-1];
-                char ok2 = (*(char(__thiscall**)(void*, u32_s00928b00, u32_s00928b00, u32_s00928b00, u32_s00928b00))((char*)*(void**)obj5 + 0x4c))(
-                    obj5, flags, 3, a3, a4);
-                if (!ok2) {
-                    void* obj6 = mpEnd[-1];
-                    mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)obj6 + 0x14))(obj6);
+                pStream = new ("BigFileStream", 0, 0, 0, 0) ::EA::IO::FileStream(tmp);
+                ((::VecPB*)this)->push_back((unsigned*)&pStream);
+                static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->AddRef();
+                if (!static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->Open(nAccessFlags, 3, nSharing, nUsageHints)) {
+                    mnLastError = static_cast< ::EA::IO::FileStream*>(mpEnd[-1])->GetState();
                     FUN_00929290();
-                    return 0;
+                    return false;
                 }
             }
         }
-        mnFlags = flags;
-        mPad438[0] = mode;
-        mnArg0 = a3;
-        mnArg1 = a4;
+        mnFlags = nAccessFlags;
+        mPad438[0] = nCreationDisposition;
+        mnArg0 = nSharing;
+        mnArg1 = nUsageHints;
         mnLastError = 0;
         mnIndex = 0;
         mnOffset = 0;
     }
-    return (char)(mpBegin != mpEnd);
+    return mpBegin != mpEnd;
 }
 
 // @ 0x009297a0

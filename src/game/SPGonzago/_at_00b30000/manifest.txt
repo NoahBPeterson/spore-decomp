@@ -77,3 +77,5 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?M_cf40@C101@@QAEXXZ  00b3cf40  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b3e860@@YGHPBUcSPVector3@@00PAUVector3_s00b3dfa0@@1@Z  00b3e860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?funcA0h_@cGameTerrainCursor_s00b308f0@@QAEX_NPAX@Z  00b313b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ??0cGameViewManager_s00b379f0@@QAE@XZ  00b379f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b3e3e0@@YAXPBUShape_s00b3dfa0@@0PAUContact_s00b3dfa0@@@Z  00b3e3e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

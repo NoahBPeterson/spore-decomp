@@ -55,9 +55,9 @@ struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetEnableRecordMovieButton(bool);  // 0x00635680
 }; }
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    bool FUN_00a04940(int);  // 0x00a04940
-    bool FUN_00a04990(int);  // 0x00a04990
-    void FUN_00a04ad0(int);  // 0x00a04ad0
+    bool IsBlendingOut(int);  // 0x00a04940
+    bool IsPlayingInfinite(int);  // 0x00a04990
+    void SetSpeedState(int);  // 0x00a04ad0
 };
 struct cEditorGifRecord_583900 {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void FUN_00583900();  // 0x00583900
@@ -74,7 +74,7 @@ struct cSPPlayMode_s0062_9c50 {  // defined in SPEditors/SPPlayMode.cpp
     void SetAllBabySitState();  // 0x0062ab80
 };
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
-    void FUN_00635350(unsigned int, unsigned int);  // 0x00635350
+    void EnableEditorButtons(unsigned int, unsigned int);  // 0x00635350
 };
 namespace SP {
 class cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
@@ -732,7 +732,7 @@ void SP::cSPPlayModeSubModeAction_s0063_7f80::SetWalkAnimation(cAnimatingCreatur
     int tmp = 0;
     mAnim->PlayAnimation(id, 0x452b64a, 1, 0, &tmp);
     if (creature->mpSub) ((QueuedBlender*)creature->mpSub)->SelectPending(tmp);
-    ((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04ad0(mCurrIdleAnimState);
+    ((cAnimatingCreature_s00a0_3da0*)creature)->SetSpeedState(mCurrIdleAnimState);
     uint32_t idleAnim;
     switch (mCurrIdleAnimState) {
     case 2: idleAnim = 0x4485a0f; break;
@@ -938,7 +938,7 @@ float SP::cSPPlayModeSubModeAction::SetIdleAnimation(SP::cAnimatingCreature* cre
         self->mCurrIdleAnimState = 0;
     int stance = 0, stanceDetail = 0;
     if (creature) {
-        ((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04ad0(0);
+        ((cAnimatingCreature_s00a0_3da0*)creature)->SetSpeedState(0);
         ((GaitState*)animated->mBody->mGait)->FUN_009d3f70((Obj2*)animated->mBody);
         ((nSPCreatureAnim::RetailDynamicsFoot*)animated->mBody->mGait)->GetPositionXYBits(&stance, &stanceDetail);
     }
@@ -1062,7 +1062,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::CaptureGIF()
         }
     }
     mPlayMode->mbRecordingGIF = true;
-    ((cSPPlayModeUI_s0063_4490*)mPlayMode->mpUI)->FUN_00635350(0, 1);
+    ((cSPPlayModeUI_s0063_4490*)mPlayMode->mpUI)->EnableEditorButtons(0, 1);
     ((SP::cSPPlayModeUI_s0063_54c0*)mPlayMode->mpUI)->SetEnableTakePictureButton(false);
     ((SP::cSPPlayModeUI_s0063_54c0*)mPlayMode->mpUI)->SetEnableRecordMovieButton(false);
     const int forced = SP::sAppProperties->GetIntProperty(0x5d2e91b);
@@ -1382,8 +1382,8 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
     } else if (mIsWalking && (mPlayMode->mCreatures[0].mpObject->mPathEnd - mPlayMode->mCreatures[0].mpObject->mPathBegin) == 0 && !mIsPickingUp &&
                !mKeyInputButtonState[1] && !mKeyInputButtonState[3]) {
         mIsWalking = false;
-    } else if ((mMouthBidx && (((cAnimatingCreature_s00a0_3da0*)mAnimCreature)->FUN_00a04940(0) || mAnimCreature->IsEventActiveB(0) ||
-                               ((cAnimatingCreature_s00a0_3da0*)mAnimCreature)->FUN_00a04990(0))) ||
+    } else if ((mMouthBidx && (((cAnimatingCreature_s00a0_3da0*)mAnimCreature)->IsBlendingOut(0) || mAnimCreature->IsEventActiveB(0) ||
+                               ((cAnimatingCreature_s00a0_3da0*)mAnimCreature)->IsPlayingInfinite(0))) ||
                ((cAssetBrowser*)SP::AssetBrowser())->mActive || ((::cGuide*)SP::SporeGuide())->mActive) {
         mIsWalking = false;
         SetIdleAnimation(mAnimCreature, mCreatureID, 0, 0);

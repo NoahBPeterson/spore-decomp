@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00921880  555  2008 EASTL RBTreeErase differs structurally from the 2017 ModAPI source (behaviourally equivalent red-black erase); equiv: WEAK 77% coverage
 00922050  316  Condition::Signal: algorithm 8a broadcast/normal paths; equiv: PASS
 009221b0  122  Mutex::Lock: timeout/TryEnterCriticalSection loop shape differs

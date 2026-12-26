@@ -10,3 +10,4 @@
 ../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ?AudioFuncA8@@YG_NHHHHH@Z  00a46080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  _FUN_00a46690@8  00a46690  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  ?StartVoice@Voices_00a45130@@UAE_NHHNPAVEvPropList@@UEvInstanceInfo@@PAH@Z  00a46160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp  __unwindfunclet$?StartVoice@Voices_00a45130@@UAE_NHHNPAVEvPropList@@UEvInstanceInfo@@PAH@Z$0  0121a090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

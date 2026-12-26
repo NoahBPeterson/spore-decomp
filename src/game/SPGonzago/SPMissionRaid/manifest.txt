@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5c0f0@@YAXPAUElemVec@@PAUcPlanet@@PAHIPAMH@Z  00c5c0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?Update@RaidPlunderEvent@SP@@QAEHH@Z  00c5dae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?CheckDistanceCondition@cRaidEvent@@QAE_NXZ  00c5b6c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5c470@@YIXPAUcRaidEvent@@PAX@Z  00c5c470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

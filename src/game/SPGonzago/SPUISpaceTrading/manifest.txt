@@ -21,3 +21,4 @@
 ../src/game/SPGonzago/SPUISpaceTrading.cpp  ?F1075490@cTrading@@QAEXXZ  01075490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpaceTrading.cpp  ?Handle@Trading_s01077360@@QAE_NIPAUEvent_s01077360@@@Z  01077360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpaceTrading.cpp  ?AddItem@cSPUISpaceTrading_s0107_6540@@QAEXPAUIWindow_s0107_6540@@IIIPAUcSpaceInventoryItem@@@Z  01076540  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpaceTrading.cpp  ?DoMessage@cSPUISpaceTrading_s0107_6540@@QAE_NPAUIWindow_s0107_6540@@PAUMessage@@@Z  01076b80  /O2 /MD /Gy /TP /Isrc/game/include

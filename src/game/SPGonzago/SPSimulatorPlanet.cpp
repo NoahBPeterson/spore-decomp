@@ -149,6 +149,7 @@ struct RWSystem_s0098_79d0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
 };
 namespace SP {
 struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    void AddNPC_UFO(class cSPGameDataUFO*);  // 0x01009a40
     cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
 }; }
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
@@ -734,7 +735,7 @@ struct cField1b0 { void FUN_00ebdc20(void* obj, f32 dt) { ((Effects_s00ebdc20*)t
 struct cSPSimPlanetHighLOD_s00ff_5d20 {
     void FUN_00ff6190();                       // 0x00ff6190
     void FUN_00ff6290();                       // 0x00ff6290
-    void FUN_00ff62d0();                       // 0x00ff62d0
+    void AbortUFOCelebration();                       // 0x00ff62d0
     void FUN_00ff6200();                       // 0x00ff6200
     void FUN_00ff6450(Vec3*);                  // 0x00ff6450
     void FUN_00ff6520(void*, f32);             // 0x00ff6520
@@ -2686,7 +2687,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6290()
 }
 
 // @ 0x00ff62d0
-void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff62d0()
+void cSPSimPlanetHighLOD_s00ff_5d20::AbortUFOCelebration()
 {
     if (mp18) {
         mp18->v0c((void*)1);
@@ -2978,7 +2979,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
             ((::cCity_s00bd_81d0*)city)->SetCityData((int)(data));
             city->mSpiceProduction = data->mSpiceProduction;
             ((City*)city)->F73d0(data->mSize, 0);
-            ((::Sim*)city)->FUN_00bd7d10(((SP::cCityData*)data)->GetSize(), ((cBuilding_s00b7_e0a0*)data)->GetValue());
+            ((::Sim*)city)->FUN_00bd7d10((int)((SP::cCityData*)data)->GetCaptureID(), ((cBuilding_s00b7_e0a0*)data)->GetValue());
             ((cCommunityEditor*)civilization)->ReduceCitiesOnPlanet((cCity_s00bf_4170*)city);
 
             if (data->mBuildings.empty()) {
@@ -3695,45 +3696,183 @@ cSPSimPlanetHighLOD_s00ff_8460* __fastcall cSPSimPlanetHighLOD_ctor(cSPSimPlanet
     return self;
 }
 
+class cRewardTierOwner;
+extern cRewardTierOwner* gSimUniverse;                              // 0x016dc798 (cSimulatorUniverse::sInstance)
+struct EAVec;
+struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); };   // 0x00bb1080
+extern "C" void Shuffle4(void** first, void** last, EA::Random::RandomLinearCongruential* rng) throw(...);   // 0x00b96130
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char* self, int, int, int);   // 0x00aea5d0, a vector's insert
+// The ships that come to help an empire's star: the stars they come from, and what is asked of the callees.
+namespace Reinforcements {
+struct Place {
+    float x, y, z;
+    __forceinline Place(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    __forceinline Place operator-(const Place& b) const { return Place(x - b.x, y - b.y, z - b.z); }
+    __forceinline float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
+struct Star {                                                      // SP::cStarRecord
+    virtual void AddRef();
+    virtual void Release();
+    const Place& GetCities();                                      // 0x005c65e0 (returns its position here)
+};
+struct StarRef {                                                   // EA::AutoRefCount<SP::cStarRecord>
+    Star* mpObject;
+    __forceinline StarRef(Star* star) : mpObject(star) { if (mpObject) mpObject->AddRef(); }
+    __forceinline StarRef(const StarRef& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~StarRef() { if (mpObject) mpObject->Release(); }
+};
+struct Stars {
+    StarRef* mpBegin;
+    StarRef* mpEnd;
+    StarRef* mpCapacity;
+    int      mAllocator[2];
+    __forceinline Stars() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~Stars()
+    {
+        StarRef* const last = mpEnd;
+        for (StarRef* star = mpBegin; star < last; ++star)
+            star->~StarRef();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    __forceinline void Add(const StarRef& star)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) StarRef(star);
+        else
+            ((void (__thiscall*)(void*, StarRef*, const StarRef&))&::FUN_00aea5d0)(this, mpEnd, star);
+    }
+};
+struct StarFilter {
+    int   mStarTypes;
+    int   mTechLevels;
+    int   mField08;
+    float mMinDistance;
+    float mMaxDistance;
+    float mField14;
+    int   mField18;
+    __forceinline StarFilter()
+    {
+        mField08 = 0;
+        mField18 = 0;
+        mField14 = -1.0f;
+        mMinDistance = 0.0f;
+        mMaxDistance = -1.0f;
+        mTechLevels = 0x1f;
+        mStarTypes = 0x1fff;
+    }
+};
+struct Property {                                                  // SP::Property
+    uint32_t mData[4];
+    uint8_t  mFlags;
+    uint8_t  mPad11;
+    uint16_t mType;                                                // 9: an int, 13: a float
+    __forceinline const int* GetInt() const { return (mFlags & 0x30) ? *(const int* const*)mData : (const int*)mData; }
+};
+struct Properties {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+    virtual void V20();
+    virtual bool GetProperty(uint32_t id, Property*& result);      // +0x24
+};
+struct Universe { char mPad00[0x10]; Properties* mpProperties; };
+struct PropertiesRef {
+    Properties* mpObject;
+    __forceinline Properties* get() const { return mpObject; }
+};
+static __forceinline bool ReadInt(const PropertiesRef& source, uint32_t id, int& value)
+{
+    Properties* const list = source.get();
+    Property* property;
+    if (list && list->GetProperty(id, property) && property->mType == 9) {
+        value = *property->GetInt();
+        return true;
+    }
+    return false;
+}
+struct CombatTuning {
+    char          mPad00[8];
+    PropertiesRef mProperties;
+};
+struct FleetEmpire {
+    char     mPad00[0x84];
+    uint32_t mHomeStar;
+    uint32_t GetUFOKey();                                          // 0x00c326b0
+};
+struct FleetSound {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+    virtual void* GetSounds();                                     // +0x20
+    virtual void V24(); virtual void V28(); virtual void V2c(); virtual void V30(); virtual void V34();
+    virtual void Start(uint32_t event);                            // +0x38
+    virtual void V3c();
+    virtual void Set(uint32_t parameter, uint32_t value);          // +0x40
+    virtual void V44(); virtual void V48(); virtual void V4c(); virtual void V50(); virtual void V54();
+    virtual void Finish();                                         // +0x58
+};
+struct Ship { char mPad000[0x7b0]; Star* mpHome; };                // SP::cSPGameDataUFO
+}
+
 // @ 0x00ff8ad0
+// Sends ships of the star's empire to its fight: the first from the star itself, the others from its stars nearby.
 __declspec(noinline) void FUN_00ff8ad0(void)
 {
-    void* self   = FUN_01021240();
-    void* avatar = SP_StarManager(self);
-    void* empire = SP_GetEmpireByID(SP_StarManager(avatar));
-    if (empire == 0)
+    using namespace Reinforcements;
+    Star* const here = (Star*)FUN_01021240();
+    Reinforcements::FleetEmpire* const empire = (Reinforcements::FleetEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)((SP::cGameNounManager*)here)->GetAvatar());
+    if (!empire)
         return;
 
-    float range = 10.0f;
-    if (GetSpaceCombatTuning() != 0) {
-        float* pf = SP_GetPropertyAsFloat();
-        if (pf) range = *pf;
+    float distance = 10.0f;
+    Properties* const properties = ((Universe*)gSimUniverse)->mpProperties;
+    if (properties) {
+        Property* property;
+        if (properties->GetProperty(0x55e7dad, property) && property->mType == 13)
+            distance = *((EA::Variant*)property)->GetFloat();
     }
 
-    void* stars = SP_GetStars(empire);
-    SP_GetStarRecords(SP_StarManager(0));
-    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)stars, 0x1601760u, 0);
+    StarFilter filter;
+    filter.mMaxDistance = distance;
+    filter.mStarTypes = 0x1ffd;
+    Stars stars;
+    ((StarGrid*)SP::StarManager())->FUN_00bb1080((float*)&here->GetCities(), &filter, (EAVec*)&stars);
+    ::Shuffle4((void**)stars.mpBegin, (void**)stars.mpEnd, (EA::Random::RandomLinearCongruential*)&SP::sMathRandom);
+
+    const Stars& own = *(const Stars*)&((SP::cEmpire*)empire)->GetStars();
+    for (const StarRef* it = own.mpBegin; it != own.mpEnd; ++it) {
+        Star* const star = it->mpObject;
+        if (star != here) {
+            if ((star->GetCities() - here->GetCities()).Length() < distance)
+                stars.Add(StarRef(star));
+        }
+    }
 
     int count = 3;
-    if (GetSpaceCombatTuning() != 0) {
-        float* pf = SP_GetPropertyAsFloat();
-        if (pf) count = (int)*pf;
-    }
+    ReadInt(((CombatTuning*)GetSpaceCombatTuning())->mProperties, 0x5c2cc0e, count);
 
-    void* ufoKey = FUN_00c326b0(empire);
+    const uint32_t key = empire->GetUFOKey();
     for (int i = 0; i < count; ++i) {
-        void* ufo = SP_CreateUFO(8, 0, ufoKey);
-        SpaceGameGet(ufo);
-        FUN_01009a40(ufo);
+        uint32_t home = empire->mHomeStar;
+        Ship* const ship = (Ship*)SP_CreateUFO(8, &home, (void*)key);
+        ((SP::cSPSimulatorSpaceGame*)((void* (__cdecl*)())&::SpaceGameGet)())->AddNPC_UFO((SP::cSPGameDataUFO*)ship);
+        Star* from = here;
+        if (i > 0) {
+            if (stars.mpBegin == stars.mpEnd)
+                break;
+            from = stars.mpEnd[-1].mpObject;
+            --stars.mpEnd;
+            stars.mpEnd->~StarRef();
+        }
+        ship->mpHome = from;
     }
 
-    RCObject* audio = (RCObject*)SP_GetSystemAT();
-    if (audio != 0) {
-        audio->v0c(0x3475365);
-        audio->v0c(0x3475381);
-        audio->v0c((int)GetPlayerEmpireIDFn());
+    FleetSound* const sounds = (FleetSound*)SP_GetSystemAT();
+    void* const player = sounds ? sounds->GetSounds() : 0;
+    FleetSound* const sound = (FleetSound*)SP_GetSystemAT();
+    if (sound) {
+        sound->Start(0x3475365);
+        sound->Set(0x3475381, 0x39604bdf);
+        sound->Set(0x3475385, (uint32_t)player);
+        sound->Finish();
     }
-    (void)range;
 }
 
 // @ 0x00ff8e00
@@ -3890,7 +4029,43 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
 }
 
 // ---- stand-ins for the category refresh (slice s00ff9390) ----
-struct SpUIntVector { void DoInsertValue(unsigned int*, const unsigned int&); };  // defined in UTFSpore_Win32/instantiate.cpp
+#include "EA/Allocator/GlobalOperators.h"
+extern "C" char g_13f09b4[];
+extern "C" char kEastlAllocFile[];         // 0x013ebb38 "...EASTL/allocator.h"
+struct SpUIntVector {
+    unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity;
+    void DoInsertValue(unsigned* position, const unsigned& value);     // 0x004558a0
+};
+// The body of 0x004558a0 (instantiate.cpp) is here as well: with it in view cl knows that it keeps none of the addresses it gets. Condensed, not verified against retail.
+__declspec(noinline) inline void SpUIntVector::DoInsertValue(unsigned* position, const unsigned& value)
+{
+    if (mpEnd != mpCapacity) {
+        const unsigned* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        *mpEnd = *(mpEnd - 1);
+        for (unsigned* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned size = (unsigned)(mpEnd - mpBegin);
+        const unsigned capacity = size ? size * 2 : 1;
+        unsigned* const data = (unsigned*)operator new[](capacity * sizeof(unsigned), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
+        unsigned* end = data;
+        for (unsigned* p = mpBegin; p != position; ++p, ++end)
+            *end = *p;
+        *end = value;
+        ++end;
+        for (unsigned* p = position; p != mpEnd; ++p, ++end)
+            *end = *p;
+        if (mpBegin && ((unsigned*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
 template <typename T>
 struct PtrVector_s00ff9390 {
     T* mpBegin;
@@ -4295,89 +4470,56 @@ static inline int CategoryCount_s00ff95a0(cCategoryObj_s00ff95a0* obj)
     return obj->m340.size() + obj->m354.size();
 }
 
+struct CategoryTotals_00ff95a0 : PtrVector_s00ff9390<uint32_t> {     // eastl::vector<uint32_t, sp_vector_allocator>
+    uint32_t mAllocator[2];
+    CategoryTotals_00ff95a0() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~CategoryTotals_00ff95a0() { if (mpBegin && mpBegin[-1] != 0) operator delete[](mpBegin); }
+    uint32_t count() const { return (uint32_t)(mpEnd - mpBegin); }
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) uint32_t(value);
+        else
+            FUN_004558a0(mpEnd, value);
+    }
+};
 // @ 0x00ff95a0
 __declspec(noinline) void FUN_00ff95a0()
 {
     cGameNounManager_s00ff9390* nouns = (cGameNounManager_s00ff9390*)SP::NounManager();
-    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* others = &nouns->GetGameDataVector(GameData_b21080, GameData_d3d420,
-                                                               GameData_b236c0, GameData_b1e500,
-                                                               0x18c816a)->mData;
-    int count = (int)(others->mpEnd - others->mpBegin);
-    if (count <= 1)
-        return;
-
-    PtrVector_s00ff9390<int> totals;
-    totals.mpBegin = 0;
-    totals.mpEnd = 0;
-    totals.mpCapacity = 0;
-
-    if (count > 0) {
-        int i = 0;
-        do {
-            cCategoryNoun_s00ff95a0* noun = (cCategoryNoun_s00ff95a0*)(*others)[i];
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>& others = nouns->GetGameDataVector(
+        GameData_b21080, GameData_d3d420, GameData_b236c0, GameData_b1e500, 0x18c816a)->mData;
+    const int count = others.size();
+    if (count > 1) {
+        // The number of objects in the cities of every noun that takes part.
+        CategoryTotals_00ff95a0 totals;
+        for (int i = 0; i < count; ++i) {
+            cCategoryNoun_s00ff95a0* noun = (cCategoryNoun_s00ff95a0*)others[i];
             if (noun->flag89 == 0) {
-                int total = 0;
-                PtrVector_s00ff9390<cCategoryObj_s00ff95a0*>* objs = noun->GetCities();
-                int objCount = objs->size();
-                if (objCount > 0) {
-                    cCategoryObj_s00ff95a0** p = objs->mpBegin;
-                    int remaining = objCount;
-                    do {
-                        total += CategoryCount_s00ff95a0(*p);
-                        p++;
-                        remaining--;
-                    } while (remaining != 0);
-                }
-
-                int* end = totals.mpEnd;
-                if (end < totals.mpCapacity) {
-                    totals.mpEnd = end + 1;
-                    if (end != 0)
-                        *end = total;
-                } else {
-                    totals.FUN_004558a0(end, total);
-                }
+                uint32_t total = 0;
+                PtrVector_s00ff9390<cCategoryObj_s00ff95a0*>& cities = *noun->GetCities();
+                const int cityCount = cities.size();
+                for (int j = 0; j < cityCount; ++j)
+                    total += CategoryCount_s00ff95a0(cities[j]);
+                totals.push_back(total);
             }
-            i++;
-        } while (i < count);
+        }
+
+        FUN_00ff84f0((int)totals.mpBegin, (int)totals.mpEnd);
+        const int median = totals[totals.count() / 2];
+
+        // Flag the nouns below the median.
+        for (int i = 0; i < count; ++i) {
+            int total = 0;
+            cCategoryNoun_s00ff95a0* noun = (cCategoryNoun_s00ff95a0*)others[i];
+            PtrVector_s00ff9390<cCategoryObj_s00ff95a0*>& cities = *noun->GetCities();
+            int j = 0;
+            const int cityCount = cities.size();
+            for (; j < cityCount; ++j)
+                total += CategoryCount_s00ff95a0(cities[j]);
+            ((cCategoryNoun_s00ff95a0*)others[i])->flag8a = total < median;
+        }
     }
-
-    FUN_00ff84f0((int)totals.mpBegin, (int)totals.mpEnd);
-    int median = totals.mpBegin[(totals.mpEnd - totals.mpBegin) >> 1];
-
-    if (count > 0) {
-        int i = 0;
-        do {
-            int sumA = 0;
-            int sumB = 0;
-            int extra = 0;
-            PtrVector_s00ff9390<cCategoryObj_s00ff95a0*>* objs = ((cCategoryNoun_s00ff95a0*)(*others)[i])->GetCities();
-            int objCount = objs->size();
-            int pairs = 0;
-            int skip = 0;
-            if (objCount >= 2) {
-                pairs = ((objCount - 2) >> 1) + 1;
-                skip = pairs * 2;
-                int remaining = pairs;
-                cCategoryObj_s00ff95a0** p = objs->mpBegin;
-                do {
-                    sumA += CategoryCount_s00ff95a0(p[0]);
-                    sumB += CategoryCount_s00ff95a0(p[1]);
-                    p += 2;
-                    remaining--;
-                } while (remaining != 0);
-            }
-            if (skip < objCount)
-                extra = CategoryCount_s00ff95a0((*objs)[skip]);
-
-            ((cCategoryNoun_s00ff95a0*)(*others)[i])->flag8a =
-                (uint8_t)(sumA + sumB + extra < median);
-            i++;
-        } while (i < count);
-    }
-
-    if (totals.mpBegin != 0 && ((int*)totals.mpBegin)[-1] != 0)
-        operator delete[](totals.mpBegin);
 }
 
 // @ 0x00ff9800

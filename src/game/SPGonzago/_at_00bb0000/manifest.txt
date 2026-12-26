@@ -115,3 +115,4 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?UpdateGroupMembers@n00bb57b0@@YIXPAUManager@1@HPAUGroup_s00bb57b0@1@H@Z  00bb57b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb6040@n00bb5d80_b@@YIXPAUcStarManager@1@@Z  00bb6040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb3c70@StarMgr@n00bb3750@@QAEPAUcStarRecord@2@XZ  00bb3c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbf2b0@SimSelf@@QAEXPAUPlanetRecord@@@Z  00bbf2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

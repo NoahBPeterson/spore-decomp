@@ -15,7 +15,10 @@ extern "C" char g_145c748[];
 #include "eastl/sort.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SP/cEmpireViews.h"
 #include "SP/cFruit.h"
+#include "SP/cSPIdentity.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 #include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPEditorAnimatedCreatureData.h"
@@ -25,6 +28,7 @@ extern "C" char g_145c748[];
 #include "SP/cPlanet.h"
 #include "SP/cVisiblePlanet.h"
 #include "SP/cCivData.h"
+#include "SP/eStarType.h"
 #include "SP/cCombatant.h"
 #include <new>
 #include "SP/cInteractableObject.h"
@@ -63,6 +67,8 @@ extern "C" char g_145c748[];
 #include "SP/cBaseCOMFactory.h"
 #include "SP/DirtyState.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSPSpaceEconomyTuning.h"
+#include "SP/cPlayerViews.h"
 namespace SP {
 class cIApp; class cIModelManager; class cIPropertyManager; class cSPEditorSpeciesManager;
 cIApp* App();                                                   // 0x0067dd10
@@ -213,6 +219,7 @@ struct cPlanetModel_s00b8_d190 {
     void FUN_00b8d910();                                                   // 0x00b8d910
     void SetGenerated(bool);                                               // 0x00b8d920
     int FUN_00b8da70();                                                    // 0x00b8da70
+    bool FUN_00b8e040(unsigned int);                                       // 0x00b8e040
 };
 struct S { int FUN_00b8f860(); };                                          // 0x00b8f860
 struct cPlanetModel_s00b7e840 { unsigned int GetAverageRadius(float*); };  // 0x00b7e840
@@ -10213,7 +10220,7 @@ void VPlanet::FUN_00c711e0(int id)
     }
 }
 
-// @ 0x00c71160  SP::RemoveArtifact
+// 0x00c71160  SP::RemoveArtifact (declared only; its body is in match/slices/s00c709d0)
 void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id);
 
 // @ 0x00c71370
@@ -10381,7 +10388,7 @@ extern "C" float g_0147256c, g_015787fc, g_01578c18;
 extern "C" void* g_bgSimManager_016dda8c;
 extern "C" void* g_dummyMat_016944bc;
 extern "C" void* g_dummyVec_015787e4;
-extern "C" uint32_t g_016941dc;
+extern uint32_t k_placespicestorage;  // 0x016941dc
 struct IntVec2_s00c71bf0 { int* begin; int* end; int* cap; };
 struct MinMax_s00c71bf0 { float mn, mx; };
 struct CtorScratch_s00c71bf0 { float f0, f1, f2, f3, f4, f5, f6, f7, f8; };
@@ -10427,17 +10434,16 @@ struct PlanetData_s00c71bf0 {
     char pad_d8[0x124 - 0xd8];
     int mField124;
     char pad_128[0x15c - 0x128];
-    uint32_t mp15C, mp160;
-    char pad_164[0x170 - 0x164];
+    eastl::vector<SP::cCivData*, eastl::sp_vector_allocator> civs;   // +0x15c
     uint32_t mp170, mp174;
-    void* fn_00b8de30(); __forceinline void* fn_00b8dec0(int i) { return (void*)((cPlanetModel_s00b8_d190*)this)->getItems(i); }
+    void* fn_00b8de30(); __forceinline SP::cCivData* GetCiv(int i) { return (SP::cCivData*)((cPlanetModel_s00b8_d190*)this)->getItems(i); }
     __forceinline void fn_00b8df80(int i) { ((cPlanetModel_s00b8_d190*)this)->FUN_00b8df80(i); } void fn_00b8dfe0(int i);
     __forceinline int fn_00b8dab0() { return ((SimCivObject_c7_s00b8_dab0*)this)->GetRecordType(); } void* fn_00b8dad0();
     __forceinline bool fn_00b8dac0() { return ((Slot_s00b8_dac0*)this)->FUN_b8dac0(); } void* fn_00b8da70();
     __forceinline void fn_00b8d910() { ((cPlanetModel_s00b8_d190*)this)->FUN_00b8d910(); } __forceinline void fn_00b8d920(int b) { ((cPlanetModel_s00b8_d190*)this)->SetGenerated(b != 0); }
     void fn_00b8dde0(int a, int b);
     void* fn_00b8d8e0(void* out);
-    bool fn_00b8e040(uint32_t key);
+    __forceinline bool fn_00b8e040(uint32_t key) { return ((cPlanetModel_s00b8_d190*)this)->FUN_00b8e040(key); }
 };
 struct PlanetSimObject_s00c71bf0;
 struct HasSlots_s00c71bf0 {
@@ -10483,8 +10489,10 @@ struct CPlanet {
     float FUN_00c71d30();
     void FUN_00c71da0(float f);
     void* FUN_00c71e30();
+    cEmpire* GetEmpire() { return (cEmpire*)FUN_00c71e30(); }
     void* FUN_00c71e70();
-    void FUN_00c72190(float a);
+    void UpdatePlanetSpiceProduction(float fSeconds);
+    PlanetData_s00c71bf0* GetPlanetRecord() const { return mpPlanet; }
     bool FUN_00c72370();
     void FUN_00c723d0();
     void FUN_00c72450(int a, int b);
@@ -10517,28 +10525,19 @@ void FUN_00c7e280_00_s00c71bf0(void* p);
 void FUN_00c82f00_00_s00c71bf0(void* p);
 float* Matrix3FromQuaternion_0059c190(void* out, void* q);
 void* FUN_00453b20_00_s00c71bf0(void* out, void* vec, float z);
-void FUN_0102f810_00_s00c71bf0(int a);
 namespace SP { extern "C" void* GetSpaceEconomyTuning() throw(...); }
-void FUN_01005c60_00_s00c71bf0(int a);
 __forceinline void* StarManager_00b3d2a0_s00c71bf0() { return ::SP::StarManager(); }
 void FUN_00fc20e0_s00c71bf0(void* out, float a, float b);
-struct SpeciesT_s00c71bf0 { __forceinline int Get() { return ((C_00801920*)this)->Get(); } };
 void* DoFreeNodes(void* a, void* b, void* c);
 __forceinline void* FUN_00ba2e50_s00c71bf0(void* begin, void* end, void* key, int policy) { return ((void*(__cdecl*)(void*, void*, void*, int))(void*(__cdecl*)(int, int, unsigned int*))&::eastl_lower_bound)(begin, end, key, policy); }
-void* FUN_00c75c30_00_s00c71bf0(void* sphere, int id);
-void* FUN_01029790_00_s00c71bf0();
-void* FUN_01029900_00_s00c71bf0();
-void* FUN_0102fad0_00_s00c71bf0();
-void* FUN_0102fa80_00_s00c71bf0();
-void* FUN_0102fb20_00_s00c71bf0();
+namespace SP {
+struct cSPSpaceColonyTuning { int GetMaxSpicePerColony(); };   // 0x01029900
+}
+void* FUN_01029790();                                           // the space stage's colony tuning
+float __stdcall FUN_01005c60(unsigned int);                     // 0x01005c60 a trait's multiplier
 __forceinline void* SpaceGameGet_01002bd0_s00c71bf0() { return ::SpaceGameGet(); }
 struct CivT_s00c71bf0 { float FUN_00bf6fa0_00(int a); };
-struct TuningT_s00c71bf0 { float FUN_0102f8c0_00(int a); };
 void WString_Assign_00423650_s00c71bf0(void* self, void* begin, void* end);
-struct CityDataT_s00c71bf0 {
-    float FUN_00fd9410_00();
-    void FUN_00ff0350_00(float v);
-};
 struct PlanetSimObject_s00c71bf0 {
     virtual void AddRef(); virtual void Release(); virtual void v08();
     virtual PlanetSimObject_s00c71bf0* Cast(uint32_t type);
@@ -10584,7 +10583,8 @@ struct PlanetReadStarManager_s00c71bf0 {
 PlanetReadStarManager_s00c71bf0* GetPlanetReadStarManager_s00c71bf0();
 extern "C" int __cdecl FUN_004554f0(...);
 
-__declspec(noinline) static float FUN_00c71f00_s00c71bf0(float m, float b, float maxSpice, char hw, char storage, char param7, float param8, int planet, char param10);
+// 0x00c71f00
+float __cdecl CalculateSpice(float income, float currentSpice, float seconds, char isHomeworld, char useTraitBonus, char hasSpiceStorage, float starMultiplier, int cityCount, char ignoreCap);
 
 // declarations used by FUN_00c71e30 (from _at_00c71bf0.cpp)
 namespace SP {
@@ -10631,56 +10631,65 @@ void* CPlanet::FUN_00c71e70()
     return mp154;
 }
 
+// Which of the tuning's three spice multipliers a star's planets use: 0 for red stars, 1 for yellow, 2 for blue.
+static inline int GetSpiceTierForStar(int starType)
+{
+    switch (starType) {
+    case SP::kTypeYellow: case SP::kTypeBinaryGG: case SP::kTypeBinaryGM:
+        return 1;
+    case SP::kTypeBlueGiant: case SP::kTypeBinaryOO: case SP::kTypeBinaryOG: case SP::kTypeBinaryOM:
+        return 2;
+    case SP::kTypeRedDwarf: case SP::kTypeBinaryMM:
+        return 0;
+    }
+    return 0;
+}
+
 // @ 0x00c72030
+// The spice that a civilization would make on the active planet in 3600 seconds (an hour).
 float __cdecl FUN_00c72030(void* civ)
 {
-    void* planet = cSPLivingUniverse_GetActivePlanet_01021260();
-    void* sortRes = ((PlanetData_s00c71bf0*)*(void**)((char*)planet + 0x13c))->fn_00b8de30();
-    int arch = ((SpeciesT_s00c71bf0*)sortRes)->Get();
-    int u4;
-    switch (arch) {
-    case 4: case 10: case 11: u4 = 1; break;
-    case 5: case 7: case 8: case 9: u4 = 2; break;
-    case 6: case 12: u4 = 0; break;
-    default: u4 = 0; break;
-    }
-    void* tuning = ::SP::GetSpaceEconomyTuning();
-    float fVar10 = ((TuningT_s00c71bf0*)tuning)->FUN_0102f8c0_00(u4);
-    void* empire = 0;
-    int local8 = 0;
-    {
-        void* mpPlanet = *(void**)((char*)planet + 0x13c);
-        if (mpPlanet != 0 && ((PlanetData_s00c71bf0*)mpPlanet)->fn_00b8dab0() == 5) {
-            void* gd = (char*)planet + 0xd4;
-            void* u = ((void*(__thiscall*)(void*))(*(void***)gd)[0x13])(gd);
-            void* sm = StarManager_00b3d2a0_s00c71bf0();
-            empire = ((StarMgrT_s00c71bf0*)sm)->cStarManager_GetEmpireByID_00ba9370(u);
-            if (empire != 0) {
-                if (*(void**)((char*)planet + 0x13c) ==
-                    ((EmpireT_s00c71bf0*)empire)->cEmpire_GetHomePlanet_00c31730()) {
-                    void* pe = cSPLivingUniverse_GetPlayerEmpire_01021300();
-                    local8 = 1;
-                    if (empire != pe) local8 = 0;
-                }
-            }
+    CPlanet* planet = (CPlanet*)SP::GetActivePlanet();
+    float starMultiplier = ((SP::cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetSpiceMultiplier(
+        GetSpiceTierForStar(((C_00801920*)planet->mpPlanet->fn_00b8de30())->Get()));
+
+    cEmpire* empire = planet->GetEmpire();
+    bool isPlayerHomeworld = empire != 0 && planet->GetPlanetRecord() == (void*)cEmpireGetHomePlanet(empire)
+                             && empire == (cEmpire*)SP::GetPlayerEmpire();
+    bool isPlayerEmpire = empire != 0 && empire == (cEmpire*)SP::GetPlayerEmpire();
+
+    int cityCount = 1;
+    if (!planet->GetPlanetRecord()->civs.empty())
+        cityCount = (int)planet->GetPlanetRecord()->GetCiv(0)->mCities.size();
+
+    return CalculateSpice(((CivT_s00c71bf0*)civ)->FUN_00bf6fa0_00(0), 0.0f, 3600.0f, isPlayerHomeworld,
+                                  isPlayerEmpire, 0, starMultiplier, cityCount, 1);
+}
+
+// @ 0x00c72190
+void CPlanet::UpdatePlanetSpiceProduction(float fSeconds)
+{
+    if (mField1B8 != 0)
+        return;
+
+    float starMultiplier = ((SP::cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetSpiceMultiplier(
+        GetSpiceTierForStar(((C_00801920*)mpPlanet->fn_00b8de30())->Get()));
+
+    cEmpire* empire = GetEmpire();
+    bool isHomeworld = empire != 0 && GetPlanetRecord() == (void*)cEmpireGetHomePlanet(empire);
+    // retail asks for the home world a second time
+    bool isHomeworldAgain = isHomeworld && GetPlanetRecord() == (void*)cEmpireGetHomePlanet(empire);
+    bool hasSpiceStorage = GetPlanetRecord()->fn_00b8e040(k_placespicestorage);
+
+    for (int i = 0, civCount = (int)mpPlanet->civs.size(); i < civCount; ++i) {
+        SP::cCivData* civ = GetPlanetRecord()->GetCiv(i);
+        for (int j = 0, cityCount = (int)civ->mCities.size(); j < cityCount; ++j) {
+            SP::cCityData* city = civ->mCities[j];
+            city->IncSpiceProduction(CalculateSpice(
+                (float)city->GetFinalIncome(), city->GetSpiceProduction(), fSeconds, isHomeworldAgain, isHomeworld,
+                hasSpiceStorage, starMultiplier, cityCount, 0));
         }
     }
-    int uStackc = 0;
-    if (empire != 0) {
-        void* pe = cSPLivingUniverse_GetPlayerEmpire_01021300();
-        uStackc = 1;
-        if (empire != pe) uStackc = 0;
-    }
-    int count = 1;
-    {
-        void* mp = *(void**)((char*)planet + 0x13c);
-        if (*(int*)((char*)mp + 0x15c) != *(int*)((char*)mp + 0x160)) {
-            void* e = ((PlanetData_s00c71bf0*)mp)->fn_00b8dec0(0);
-            count = (*(int*)((char*)e + 0x40) - *(int*)((char*)e + 0x3c)) >> 2;
-        }
-    }
-    float mc = ((CivT_s00c71bf0*)civ)->FUN_00bf6fa0_00(0);
-    return FUN_00c71f00_s00c71bf0(mc, 0.0f, 900.0f, (char)local8, (char)uStackc, 0, fVar10, count, 1);
 }
 
 // @ 0x00c723d0
@@ -10814,37 +10823,27 @@ void CPlanet::FUN_00c72a70(void* p2, void* p3)
     *(uint32_t**)((char*)this + 8) = (uint32_t*)((char*)nb + (size_t)newcap * 8);
 }
 
-// helper 0x00c71f00 used by FUN_00c72030 (migrated from s00c71bf0.cpp)
-__declspec(noinline) static float FUN_00c71f00_s00c71bf0(float m, float b, float maxSpice, char hw, char storage, char param7, float param8, int planet, char param10)
+// @ 0x00c71f00
+// The spice a city makes in `seconds`, from its income; never more than the colony can still store, unless ignoreCap is set.
+float __cdecl CalculateSpice(float income, float currentSpice, float seconds, char isHomeworld, char useTraitBonus,
+                             char hasSpiceStorage, float starMultiplier, int cityCount, char ignoreCap)
 {
-    void* colony = FUN_01029790_00_s00c71bf0();
-    float cap = (float)((int(__thiscall*)(void*))FUN_01029900_00_s00c71bf0)(colony);
-    void* econ = ::SP::GetSpaceEconomyTuning();
-    m = ((float(__thiscall*)(void*))FUN_0102fad0_00_s00c71bf0)(econ) * m * 0.0166666675f;
-    if (hw != 0) {
-        void* e2 = ::SP::GetSpaceEconomyTuning();
-        m = ((float(__thiscall*)(void*))FUN_0102fa80_00_s00c71bf0)(e2) * m;
-    } else if (planet > 4) {
-        m = (4.5f / (float)planet) * m;
-    }
-    m = m * maxSpice;
-    if (param7 != 0) {
-        void* e3 = ::SP::GetSpaceEconomyTuning();
-        cap = ((float(__thiscall*)(void*))FUN_0102fb20_00_s00c71bf0)(e3) * cap;
-    }
-    if (storage != 0) {
-        if (((SgFlags_s00c71f00*)((char*)SpaceGameGet_01002bd0_s00c71bf0() + 0xc4))->Test(0x400)) {
-            float v = ((float(__thiscall*)(void*, int))FUN_01005c60_00_s00c71bf0)(SpaceGameGet_01002bd0_s00c71bf0(), 10);
-            m = v * m;
-        }
-    }
-    m = ((float(__thiscall*)(void*, int))FUN_00c75c30_00_s00c71bf0)(
-            ((SP::cTerrainEditor*)NounManager_00b3d300_s00c71bf0())->GetCurrentTerrainSphere(), 0xcde375c9)
-        * m * param8;
-    if (param10 == 0 && (m + b) > cap) {
-        m = cap - b;
-    }
-    return m;
+    float cap = (float)((SP::cSPSpaceColonyTuning*)FUN_01029790())->GetMaxSpicePerColony();
+    float spice = ((SP::cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetSpiceProductionMultiplier() * income * 0.0166666675f;
+    if (isHomeworld != 0)
+        spice = ((SP::cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetSpiceProductionHomeworldMultiplier() * spice;
+    else if (cityCount > 4)
+        spice = (4.5f / (float)cityCount) * spice;
+    spice = spice * seconds;
+    if (hasSpiceStorage != 0)
+        cap = ((SP::cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetSpiceProductionStorageMultiplier() * cap;
+    if (useTraitBonus != 0 && ((SgFlags_s00c71f00*)&((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->mTraitBonusFlags)->Test(1 << SP::cSPSimulatorSpaceGame::kTraitSpiceSavant))
+        spice = ((float(__thiscall*)(void*, int))FUN_01005c60)(SpaceGameGet(), SP::cSPSimulatorSpaceGame::kTraitSpiceSavant) * spice;
+    spice = ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xcde375c9)
+            * spice * starMultiplier;
+    if (ignoreCap == 0 && (spice + currentSpice) > cap)
+        spice = cap - currentSpice;
+    return spice;
 }
 
 // @ 0x00c72c60
@@ -11260,14 +11259,157 @@ void PlanetCls::FUN_00c73680()
     FUN_00c8a420();
 }
 
-// @ 0x00c737a0
-void FUN_00c737a0(void* self, void* a, void* b)
+// ---- helpers for 0x00c737a0 ----
+struct V3_; struct cSPColorRGB;
+struct PtrVec2;
+struct cBioElemSort { unsigned int SortBanners(); };              // 0x00b8de30, a planet record's star
+struct PAggC_s00a1_6a90 { void SetMethod(int); };                 // 0x00a16a90, sets the star's empire
+struct cSList_s00fc_c200 { void SetField18(int); };               // 0x00fcc200, sets a civilization's color
+struct ICivilization_s00be_bdd0 { void Fn_00bebdd0(const V3_&); };   // 0x00bebdd0
+struct CT { void FUN_00ac8e90(); };                               // 0x00ac8e90
+struct cMembersT { PtrVec2* FUN_00c8e810(); };                    // 0x00c8e810
+namespace S00be4c00 { struct cRaidBeh; struct cSlotVec; void __fastcall FUN_00be5700(cRaidBeh*, void*, cSlotVec*); }   // 0x00be5700
+extern "C" void* __fastcall cEmpireFUN_00c30c80(cEmpire*) throw(...);   // 0x00c30c80
+extern "C" int __fastcall FUN_00b21340(char*, int, int, int, struct il2c_w1_s00b21340, int, int);   // 0x00b21340
+namespace Simulator { struct tGameDataVectorT; } Simulator::tGameDataVectorT* CreateGameDataVector();   // 0x00cd7d10
+extern "C" void Fn_00d3d420(class cLogHolder*);                   // 0x00d3d420
+extern "C" void FUN_00acdff0();                                   // 0x00acdff0
+extern "C" void FUN_00ae72d0();                                   // 0x00ae72d0
+extern "C" void FUN_00b1e500();                                   // 0x00b1e500
+void FUN_00ff9520();                                              // 0x00ff9520
+int GetUniverseContext();                                         // 0x01021080
+namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); class cEmpire; cEmpire* GetPlayerEmpire(); void* CastingManager(); void __cdecl SetPoliticalIDForPlanetRecord(void* planet, uint32_t id); }   // 0x010212a0, 0x01021300, 0x00b3d480
+namespace NewOwner {
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct OwnedNoun : Slots<18> { virtual void SetPoliticalID(int id); };   // +0x48
+struct OwnedNouns {
+    OwnedNoun** mpBegin;
+    OwnedNoun** mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct NounList { bool mDirty; OwnedNouns mNouns; };
+struct EmpireData {                                               // SP::cEmpire
+    int mPad00[4];
+    int mArchetype;                                               // +0x10
+};
+struct CivilizationData : OwnedNoun {                             // SP::cCivilization
+    char mPad04[0x40 - 4];
+    int  mArchetype;                                              // +0x40
+    char mPad44[0xc4 - 0x44];
+    cSPColorRGB_s00c3_2980 mColor;                                             // +0xc4
+};
+struct CityNoun : OwnedNoun {                                     // SP::cCity
+    virtual void Slot4C(); virtual void Slot50(); virtual void Slot54(); virtual void Slot58(); virtual void Slot5C(); virtual void Slot60(); virtual void Slot64(); virtual void Slot68();
+    virtual void Slot6C(); virtual void Slot70(); virtual void Slot74(); virtual void Slot78(); virtual void Slot7C(); virtual void Slot80(); virtual void Slot84(); virtual void Slot88();
+    virtual void SetIsPlayers(int players);                       // +0x8c
+    char  mPad04[0x324 - 4];
+    void* mpWalls;                                                // +0x324
+};
+struct CityRecord { void FUN_0097d160(int id); };               // 0x0097d160, sets its civilization
+struct TurretVector {                                             // eastl::fixed_vector of references, 32 of them
+    OwnedNoun** mpBegin;
+    OwnedNoun** mpEnd;
+    OwnedNoun** mpCapacity;
+    int         mOverflow;
+    void*       mpPool;
+    int         mPad14;
+    OwnedNoun*  mBuffer[32];
+    __forceinline TurretVector() : mpPool(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 32;
+    }
+    __forceinline ~TurretVector()
+    {
+        OwnedNoun** const last = mpEnd;
+        for (OwnedNoun** it = mpBegin; it < last; ++it)
+            if (*it)
+                (*(void (__thiscall**)(void*))(*(char**)*it + 4))(*it);
+        if (mpBegin && (void*)mpBegin != mpPool)
+            operator delete[](mpBegin);
+    }
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct RecordData { char mPad000[0x15c]; void** mpCitiesBegin; void** mpCitiesEnd; };   // +0x15c, SP::cPlanetRecord
+typedef NounList* (__thiscall* GetNounsCall)(void* manager, void* create, void* clear, void* add, void* isType, uint32_t type);
+__forceinline const OwnedNouns& GetNouns(void* add, uint32_t type)
 {
-    void* gd = ((PlanetDataOps*)self)->GetWorldObj();
-    ((FieldSetOps*)gd)->Set((int)a);
-    void* sm = ((Op*)SP_StarManager_00b3d2a0())->Mba9370(a);
-    (void)sm;
-    (void)b;
+    void* const manager = SP::NounManager();
+    return ((GetNounsCall)&FUN_00b21340)(manager, (void*)CreateGameDataVector, (void*)Fn_00d3d420, add, &FUN_00b1e500, type)->mNouns;
+}
+}
+
+// @ 0x00c737a0
+// Gives a planet to another empire: its star, its cities, and all that stands on it if it is the active planet.
+void __cdecl SP::SetPoliticalIDForPlanetRecord(void* planet, uint32_t id)
+{
+    using namespace NewOwner;
+    RecordData* const record = (RecordData*)planet;
+    ((PAggC_s00a1_6a90*)((cBioElemSort*)record)->SortBanners())->SetMethod(id);
+    EmpireData* const empire = (EmpireData*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id);
+    uint32_t i = 0;
+    const uint32_t count = record->mpCitiesEnd - record->mpCitiesBegin;
+    for (; i != count; ++i) {
+        void* const data = (void*)((::cPlanetModel_s00b8_d190*)record)->getItems(i);
+        const int old = ((EA::ResourceMan::DatabasePackedFile*)data)->EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
+        if (old == (int)id)
+            continue;
+        ((CityRecord*)data)->FUN_0097d160(id);
+        if (empire)
+            ((cSList_s00fc_c200*)data)->SetField18(SP::cSPIdentity::GetIDColorIDFromColor((const cSPColorRGB&)((SP::cEmpire_s00c3_2980*)empire)->GetColor()));
+        if ((void*)record != SP::GetActivePlanetRecord() || GetUniverseContext() != 0)
+            continue;
+
+        SP::cCivilization* const present = SP::NounManager()->GetCivilizationById(id);
+        if (present)
+            SP::NounManager()->RemoveNoun((SP::cGameData*)present);
+        CivilizationData* const civilization = (CivilizationData*)SP::NounManager()->GetCivilizationById(old);
+        if (civilization) {
+            civilization->SetPoliticalID(id);
+            if (empire) {
+                civilization->mArchetype = empire->mArchetype;
+                ((cCivilization_s00be_f8f0*)civilization)->SetColor((const V3_&)((SP::cEmpire_s00c3_2980*)empire)->GetColor());
+                ((ICivilization_s00be_bdd0*)civilization)->Fn_00bebdd0(*(const V3_*)((char*)cEmpireFUN_00c30c80((::cEmpire*)empire) + 0x504));
+                ((cCivilization_s00bf_1ba0*)civilization)->FUN_00bf1f40(((Empire_s00bc_e4c0*)empire)->FUN_00bce4c0());
+            }
+        }
+        ((CT*)SP::CastingManager())->FUN_00ac8e90();
+
+        const OwnedNouns& cities = GetNouns(&FUN_00acdff0, 0x18c43e8);
+        int j = 0;
+        const int cityCount = cities.size();
+        for (; j < cityCount; ++j) {
+            CityNoun* const city = (CityNoun*)cities.mpBegin[j];
+            city->SetPoliticalID(id);
+            if (empire && (void*)empire == SP::GetPlayerEmpire())
+                city->SetIsPlayers(1);
+            else
+                city->SetIsPlayers(0);
+            const OwnedNouns& members = *(const OwnedNouns*)((cMembersT*)city)->FUN_00c8e810();
+            const int memberCount = members.size();
+            for (int m = 0; m < memberCount; ++m) {
+                members.mpBegin[m]->SetPoliticalID(id);
+                ((SP::cCombatant*)((char*)members.mpBegin[m] + 0x120))->TimedStop();
+            }
+            TurretVector turrets;
+            ((void (__thiscall*)(void*, void*))&S00be4c00::FUN_00be5700)(city, &turrets);
+            const int turretCount = turrets.size();
+            for (int t = 0; t < turretCount; ++t) {
+                turrets.mpBegin[t]->SetPoliticalID(id);
+                ((SP::cCombatant*)((char*)turrets.mpBegin[t] + 0x588))->TimedStop();
+            }
+            ((ICivilization_s00be_bdd0*)city->mpWalls)->Fn_00bebdd0((const V3_&)civilization->mColor);
+        }
+
+        const OwnedNouns& others = GetNouns(&FUN_00ae72d0, 0x18c6de8);
+        const int otherCount = others.size();
+        for (int o = 0; o < otherCount; ++o)
+            others.mpBegin[o]->SetPoliticalID(id);
+        void* const planetGame = ((SP::cGameNounManager*)::SpaceGameGet())->GetAvatar();
+        if (planetGame)
+            ((void (__thiscall*)(void*))&FUN_00ff9520)(planetGame);
+    }
 }
 
 // @ 0x00c73b60

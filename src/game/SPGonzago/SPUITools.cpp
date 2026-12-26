@@ -760,6 +760,8 @@ public:
     void UpdateTimeoutA();                               // 0x00e36540
     void Shutdown();                                     // 0x00e36500
     void* Init();                                        // 0x00e36550
+    void UpdateLayout();                                 // 0x00e369f0
+    void UpdateTimeoutB(struct UIWindowInterface* pWindow);   // 0x00e365a0
 
     uint8_t mPayload[0x60];                              // +0x04 .. +0x63 (bounded local storage view)
 };
@@ -880,7 +882,7 @@ extern "C" char g_1400244[];                                        // 0x0140024
 struct cUIMissionCardPanel_s00e1_d020 { void SetTitle(int); };  // defined in SPGonzago/SmallFunctions.cpp
 class cSPUITools_s0107_b260 : public cToolWindow {
 public:
-    __declspec(noinline) bool PopulateSelected(cUIObject* pObject); // 0x0107b260
+    __declspec(noinline) void PopulateSelected(cUIObject* pObject); // 0x0107b260
     __declspec(noinline) void PopulateRight();                      // 0x0107b760
     void Open(uint32_t nSlot);                                      // 0x0107bb00
 };
@@ -1312,26 +1314,180 @@ __declspec(noinline) bool __cdecl GetToolAvailability(void* pTool, uint32_t* pnT
 }
 }  // namespace SP
 
-// @ 0x0107b260
-bool cSPUITools_s0107_b260::PopulateSelected(cUIObject* pObject)
-{
-    cPropertyList* pProperty = 0;
-    uint32_t nTool = 0;
-    uint32_t nAvailability = 0;
+// What the tool panel asks of the tool's texts and windows.
+namespace ToolPanel {
+struct PropertyListRef {                                          // EA::AutoRefCount<SP::cPropertyList>
+    cPropertyList* mpObject;
+    __forceinline PropertyListRef() : mpObject(0) {}
+    __forceinline ~PropertyListRef() { if (mpObject) mpObject->Release(); }
+    __forceinline cPropertyList** AsOut()
+    {
+        if (mpObject) {
+            cPropertyList* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+struct SellerEmpire { virtual void AddRef(); virtual void Release(); };
+struct EmpireRef {
+    SellerEmpire* mpObject;
+    __forceinline EmpireRef() : mpObject(0) {}
+    __forceinline ~EmpireRef() { if (mpObject) mpObject->Release(); }
+};
+struct ToolKey {
+    uint32_t mInstance, mType, mGroup;
+    __forceinline ToolKey(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct TokenEmpire { char mPad00[0x38]; SellerEmpire* mpEmpire; };       // SP::cSpaceTokenTranslator
+struct Text {                                                     // EA::UTFWin's text interface
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4)
+    virtual void SetWrapped(int mode);                            // +0x14
+    VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9)
+    virtual void SetColor(uint32_t color);                        // +0x28
+};
+struct PanelSound {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
+    virtual void* GetSounds();                                    // +0x20
+};
+struct Panel {                                                    // cUITimedTooltip
+    __forceinline EA::UTFWin::IWindow* FindWindow(uint32_t id, bool recursive) { return (EA::UTFWin::IWindow*)((cUITimedTooltip*)this)->FindWindow(id, recursive); }
+    __forceinline void UpdateLayout() { ((cUITimedTooltip*)this)->UpdateLayout(); }
+    __forceinline void UpdateTimeoutB(cUIObject* object) { ((cUITimedTooltip*)this)->UpdateTimeoutB((UIWindowInterface*)object); }
+};
+struct Tools {                                                    // SP::cSPUITools
+    char        mPad000[0xb8];
+    Panel       mPanel;                                           // +0x0b8
+    char        mPad0b9[0x118 - 0xb9];
+    float       mMinNameWidth;                                    // +0x118
+    SP::cString mTooExpensive;                                    // +0x11c
+};
+enum Status { kStatusForSale = 1, kStatusUnavailable = 2, kStatusOwned = 3 };
+__forceinline Text* TextOf(EA::UTFWin::IWindow* window) { return (Text*)window->AsInterface((EA::COM::InterfaceId)0xf15f4bd); }
+__forceinline float WidthOf(const EA::RectT<float>& area) { return area.mRight - area.mLeft; }
+__forceinline float HeightOf(const EA::RectT<float>& area) { return area.mBottom - area.mTop; }
+__forceinline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+}
+struct PropertyList;
+namespace SP {
+class cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
+public:
+    bool IsToolAvailableForTrading(uint32_t toolKey, uint32_t, uint32_t, PropertyList** ppProperty);   // 0x010398e0
+};
+}
+extern ToolPanel::TokenEmpire* gpSpaceTokenTranslator;             // 0x016e0d08
+namespace SP { extern "C" bool GetPropertyAsText(cPropertyList const* list, unsigned int key, cString* out) throw(...); }   // 0x006a1360
+void* SP_GetSystemAT();                                           // 0x00a206f0
+void RecordEvent2(unsigned int id, unsigned int sounds);          // 0x00435ed0
 
-    SP::cIPropertyManager* pManager = SP::PropertyManager();
-    if (pProperty != 0) {
-        pProperty->Release();
-        pProperty = 0;
+// @ 0x0107b260
+// Shows the tool under the pointer: its name, description and price or reason, and the buttons that fit its state.
+void cSPUITools_s0107_b260::PopulateSelected(cUIObject* object)
+{
+    using namespace ToolPanel;
+    Tools* const self = (Tools*)this;
+    PropertyListRef tool;
+    SP::cIPropertyManager* const manager = SP::PropertyManager();
+    manager->GetPropertyList((unsigned int)object->GetItem(), 0x30608f0b, tool.AsOut());
+    uint32_t status = 0;
+    uint32_t count;
+    SP::GetToolAvailability(tool.mpObject, &status, &count);
+    if (status != 0) {
+        SP::cString name;
+        SP::GetPropertyAsText(tool.mpObject, 0x3068d95d, &name);
+        SP::cString description;
+        SP::GetPropertyAsText(tool.mpObject, 0x4cad19b, &description);
+        SP::cString reason;
+        uint32_t color = 0;
+        switch (status) {
+        case kStatusForSale: {
+            EmpireRef seller;
+            typedef bool (SP::cSPSpaceTrading::*Defined)(uint32_t, uint32_t, uint32_t, PropertyList**);
+            typedef bool (SP::cSPSpaceTrading::*ByKey)(ToolKey tool, SellerEmpire** seller);      // the key is passed as one struct
+            const Defined ask = &SP::cSPSpaceTrading::IsToolAvailableForTrading;
+            (SP::SpaceTrading()->*(ByKey)ask)(ToolKey(((uint32_t*)tool.mpObject)[2], 0, 0), &seller.mpObject);
+            if (seller.mpObject) {
+                gpSpaceTokenTranslator->mpEmpire = seller.mpObject;
+                SP::GetPropertyAsText(tool.mpObject, 0x5b98d30, &reason);
+            }
+            color = 0xffff0000;
+            break;
+        }
+        case kStatusUnavailable:
+            reason = self->mTooExpensive;
+            color = 0xffffff00;
+            break;
+        }
+
+        Panel& panel = self->mPanel;
+        {
+            EA::UTFWin::IWindow* const window = panel.FindWindow(0x51a37b8, true);
+            if (window) {
+                Text* const text = TextOf(window);
+                if (text) {
+                    window->SetText(name.c_str());
+                    const float oldWidth = WidthOf(window->GetPhysicalArea());
+                    text->SetWrapped(0);
+                    const float textWidth = WidthOf(window->GetPhysicalArea());
+                    const float width = Larger(textWidth, self->mMinNameWidth);
+                    window->SetPhysicalSize(width, HeightOf(window->GetPhysicalArea()));
+                    EA::UTFWin::IWindow* const frame = panel.FindWindow(0x5fd4ce0, true);
+                    const EA::RectT<float>& area = frame->GetPhysicalArea();
+                    frame->SetPhysicalSize(WidthOf(area) + width - oldWidth, HeightOf(area));
+                }
+            }
+        }
+        {
+            EA::UTFWin::IWindow* const window = panel.FindWindow(0x6565a88, true);
+            if (window)
+                window->SetFlag(1, status == kStatusForSale);
+        }
+        {
+            EA::UTFWin::IWindow* const window = panel.FindWindow(0x6565a90, true);
+            if (window)
+                window->SetFlag(1, status == kStatusUnavailable);
+        }
+        {
+            EA::UTFWin::IWindow* const window = panel.FindWindow(0x6567fa0, true);
+            if (window) {
+                Text* const text = TextOf(window);
+                if (text) {
+                    if (status == kStatusOwned) {
+                        window->SetText(L"");
+                    } else {
+                        window->SetText(reason.c_str());
+                        text->SetColor(color);
+                    }
+                    text->SetWrapped(1);
+                }
+            }
+        }
+        {
+            EA::UTFWin::IWindow* const window = panel.FindWindow(0x51a37b9, true);
+            if (window) {
+                Text* const text = TextOf(window);
+                if (text) {
+                    window->SetText(description.c_str());
+                    text->SetWrapped(1);
+                }
+            }
+        }
+        {
+            EA::UTFWin::IWindow* const buy = panel.FindWindow(0x6567ff8, true);
+            EA::UTFWin::IWindow* const close = panel.FindWindow(0x6568000, true);
+            if (buy && close) {
+                buy->SetFlag(1, false);
+                close->SetFlag(1, false);
+                panel.UpdateLayout();
+                buy->SetFlag(1, status == kStatusForSale);
+                close->SetFlag(1, status != kStatusForSale);
+            }
+        }
+        PanelSound* const sound = (PanelSound*)SP_GetSystemAT();
+        ::RecordEvent2(0x8821b509, sound ? (unsigned int)sound->GetSounds() : 0);
+        panel.UpdateTimeoutB(object);
     }
-    nTool = pObject->GetTypeId();
-    pManager->GetPropertyList(0x30608f0b, nTool, &pProperty);
-    SP::GetToolAvailability(pProperty, &nTool, &nAvailability);
-    if (pProperty != 0) {
-        pProperty->Release();
-        pProperty = 0;
-    }
-    return nAvailability != 0;
 }
 
 // @ 0x0107b6f0

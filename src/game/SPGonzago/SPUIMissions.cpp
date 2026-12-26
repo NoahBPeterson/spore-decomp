@@ -2350,7 +2350,7 @@ public:
 
     void FUN_00e145b0(IMission* m);    // 0x00e145b0
     void FUN_00e14690(IMission* m);    // 0x00e14690
-    void FUN_00e16090(IMission* m);
+    void UpdateMissionFieldsCreature(IMission* m);
 };
 class IWindow_s00e1_6800 {
 public:
@@ -4711,7 +4711,7 @@ void PopHeap_e16000(Ref_e16000* first, Ref_e16000* last, Cmp_e16000 compare)
 }
 
 // @ 0x00e16090
-__declspec(noinline) void cMissionTracker::FUN_00e16090(IMission* m)
+__declspec(noinline) void cMissionTracker::UpdateMissionFieldsCreature(IMission* m)
 {
     if (!m)
         return;
@@ -7396,7 +7396,7 @@ char g_szStatusOther[12] = { 54, -14, 106, 43, 4, 0, 125, 47, -123, -76, -103, 1
 char g_szStatusLocked[12] = { 50, -52, -54, 26, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a5704
 
 // Forwarders for the stand-in members above, to the classes that define them.
-__forceinline void cUIMissionCard::UpdateFromMission(void *m) { ((cMissionTracker*)this)->FUN_00e16090((IMission*)m); }
+__forceinline void cUIMissionCard::UpdateFromMission(void *m) { ((cMissionTracker*)this)->UpdateMissionFieldsCreature((IMission*)m); }
 __forceinline void cUIMissionCard::InitForCreature(int a, int state) { ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(a != 0, state); }
 __forceinline void cUIMissionCard::ResizeToContent(int a, int state) { ((cUICard_s00e1_3b50*)this)->ResizeToContent(a != 0, state); }
 __forceinline void WinCards::ResizeToContent(int a, int b) { ((cUICard_s00e1_3b50*)this)->ResizeToContent(a != 0, b); }

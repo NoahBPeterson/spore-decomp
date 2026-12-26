@@ -1,3 +1,2 @@
 # complete (behaviourally equivalent) but not byte-exact: <va> <diff-bytes> <reason>
 00b501d0  1511  terrain height/face sampling: complete (cube-face UV, GetFloat x2, planet-method height query, normal + sink hit); difftest PASS (278 valid, 93.7% cov; read faults/fake-arity discarded); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00b50820   353  swept-sphere hit test: complete (normalise both ends, scale by len-radius, pass extras, invoke host slot +0x24); difftest UNSUPPORTED (0/400 valid, fake-arity=398); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

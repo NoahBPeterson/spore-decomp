@@ -11,7 +11,7 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6190@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXXZ  00ff6190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6200@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXXZ  00ff6200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6290@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXXZ  00ff6290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff62d0@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXXZ  00ff62d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?AbortUFOCelebration@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXXZ  00ff62d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6380@@YAXXZ  00ff6380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff63e0@@YAXXZ  00ff63e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6450@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXPAUVec3@@@Z  00ff6450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -41,3 +41,4 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?RemovePortalEffect@cSPSimPlanetHighLOD_s00ff8300@@QAEXI@Z  00ff8300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff9390@@YAXXZ  00ff9390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  _FUN_00ff8560  00ff8560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff95a0@@YAXXZ  00ff95a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

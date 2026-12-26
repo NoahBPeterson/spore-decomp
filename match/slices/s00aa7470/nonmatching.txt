@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00aa7fb0  300  schedule: Self::FUN_00aa7fb0 (per-command IO apply/dispatch) rewritten against retail: the 32-byte key block is a struct, the 3-arg vslot 0x24 calls take (blk.lo, blk.hi, tag), case 1 stores the id/range into the block before the zero test, no invented memcpy call; SAME SHAPE, only register choice differs.

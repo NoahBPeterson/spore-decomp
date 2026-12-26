@@ -1,3 +1,2 @@
-0076f050  332  cRTTManager::RTTCheatInit: allocate/append/cheat/message sequence complete; EH-state + regalloc differ (395B vs 447B). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED]
 0076f280  446  cRTTManager::RTTBigJob: find/allocate/append/capture sequence complete; scan-loop flag-test order and EH frame differ (703B original). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL]
 0076fb10  205  BakeToArena: arena bake complete; EH base/derived ctor-dtor sequence differs (241B vs 262B). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED]

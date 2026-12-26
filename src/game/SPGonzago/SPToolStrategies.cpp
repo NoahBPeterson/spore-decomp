@@ -4495,62 +4495,62 @@ bool __stdcall DefaultProjectile_StartTool(cSPToolStrategy_s0105_6f40* pSelf, co
     return true;
 }
 
+// The defence missile as this file sees it; its members are defined in SPGonzago/SPWeapons.cpp.
+class IVtblObject;
+class cSpaceDefenseMissile : public SP::cGameData, public SP::cSpatialObject {
+public:
+    virtual void Initialize(void* pTool);                              // slot 21
+    void FUN_00cb8760(const Vector3* pDirection, IVtblObject* pTarget); // 0x00cb8760, sets direction and target
+};
+struct Ctx_s0104_be50 { float GetSpeed(); };                           // 0x0104be50
+
+// Vector helpers of the turret tools.
+static __forceinline cSPVector3 Normalized_s0105_7210(const Vector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static __forceinline cSPVector3 Scaled_s0105_7210(const Vector3& v, float scale)
+{
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
+static __forceinline Vector3 Sum_s0105_7210(const Vector3& a, const Vector3& b)
+{
+    Vector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+
 // @ 0x01057210
 bool __stdcall TurretDefenseMissile_StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vector3* pTarget, void* pParam)
 {
-    if (!StartTool(pSelf, pTarget, pParam))
-        return false;
-    if (pTarget->x == gZeroVector.x && pTarget->y == gZeroVector.y
-        && pTarget->z == gZeroVector.z)
-        return false;
+    bool bResult = false;
+    if (StartTool(pSelf, pTarget, pParam)
+        && (pTarget->x != gZeroVector.x || pTarget->y != gZeroVector.y || pTarget->z != gZeroVector.z)) {
+        cSPAimObject* pOwner = pSelf->mpAimer;
+        SP::cGameData* pSource = pOwner != 0 ? (SP::cGameData*)pOwner->Slotb8((const void*)0x017f243b) : 0;
+        cSPAimObject* pAimedAt = pSelf->mpTarget;
+        IVtblObject* pTargetObject = pAimedAt != 0 ? (IVtblObject*)pAimedAt->Slotb8((const void*)0x013f94d4) : 0;
 
-    cSPAimObject* pAimer = pSelf->mpAimer;
-    cSPNoun* pSource = nullptr;
-    if (pAimer != nullptr)
-        pSource = (cSPNoun*)pAimer->Slotb8(&gMissileHandleName);
+        // The missile starts just below the top of the turret, along the planet's normal.
+        const float fOffset = pOwner->Slot70() * 0.9f;
+        Vector3 offset = Scaled_s0105_7210(Normalized_s0105_7210(*pOwner->GetPosition()), fOffset);
+        const cSPVector3 position = Sum_s0105_7210(*pOwner->GetPosition(), offset);
 
-    cSPNoun* pTargetObject = nullptr;
-    if (pSelf->mpTarget != nullptr)
-        pTargetObject = (cSPNoun*)pSelf->mpTarget->Slotb8(&DAT_013f94d4);
+        SP::cGameNounManager* pNounManager = SP::NounManager();
+        SP::cGameData* pNoun = pNounManager->CreateNoun((EA::COM::ClassId)0x244d3c8);
+        cSpaceDefenseMissile* pMissile = pNoun != 0 ? (cSpaceDefenseMissile*)pNoun->AsInterface((EA::COM::InterfaceId)0x244d3c0) : 0;
+        pMissile->Initialize(pSelf);
+        pMissile->SetPosition(position);
 
-    float fLifetime = pAimer->Slot70() * 0.9f;
-
-    Vector3 direction = *pAimer->GetPosition();
-    float fInvLength = 1.0f / sqrtf(direction.x * direction.x
-                                    + direction.y * direction.y
-                                    + direction.z * direction.z);
-    Vector3 velocity;
-    velocity.x = direction.x * fInvLength * fLifetime;
-    velocity.y = direction.y * fInvLength * fLifetime;
-    velocity.z = direction.z * fInvLength * fLifetime;
-
-    Vector3 origin = *pAimer->GetPosition();
-    origin.x += velocity.x;
-    origin.y += velocity.y;
-    origin.z += velocity.z;
-
-    cSPNoun* pMissile = ((cGameNounManager*)::SP::NounManager())->CreateNoun(0x244d3c8);
-    cSPNoun* pObject = (pMissile != nullptr) ? (cSPNoun*)pMissile->Slot0c(0x244d3c0)
-                                             : nullptr;
-
-    pObject->Slot54(pSelf);
-    Vector3 launchPosition;
-    pObject->Slot38(&launchPosition);
-
-    float fSpeed = FUN_0104be50();
-    Vector3 aim;
-    aim.x = launchPosition.x;
-    aim.y = launchPosition.y;
-    aim.z = launchPosition.z;
-    float fInvAim = 1.0f / sqrtf(aim.x * aim.x + aim.y * aim.y + aim.z * aim.z);
-    Vector3 shot;
-    shot.x = aim.x * fInvAim * fSpeed;
-    shot.y = aim.y * fInvAim * fSpeed;
-    shot.z = aim.z * fInvAim * fSpeed;
-
-    FUN_00cb8760(&shot, pTargetObject);
-    pObject->Slot48(pSource->Slot4c());
-    return true;
+        const float fSpeed = ((Ctx_s0104_be50*)pSelf)->GetSpeed();
+        pMissile->FUN_00cb8760(&Scaled_s0105_7210(Normalized_s0105_7210(position), fSpeed), pTargetObject);
+        pMissile->SetPoliticalID(pSource->GetPoliticalID());
+        bResult = true;
+    }
+    return bResult;
 }
 
 // @ 0x01057460

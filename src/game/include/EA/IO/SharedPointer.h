@@ -5,15 +5,18 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "EA/Allocator/ZoneObject.h"
+#include "EA/RefCountTemplate.h"
+#include "EA/Thread/AtomicInt.h"
 
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 
 namespace EA {
 namespace IO {
 
-// dev size 0x14 -> retail size 0x14 (re-laid from the PDB, unverified in retail)
+// dev size 0x14 -> retail size 0x18 (override)
+// evidence: override applied: retail counts references in a second base at +0x4 (dev: the member mnRefCount)
 #pragma pack(push, 4)
-class SharedPointer : public EA::Allocator::ZoneObject /* +0x0 */ {
+class SharedPointer : public EA::Allocator::ZoneObject /* +0x0 */, public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > /* +0x4 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 1 retail slots, 1 dev slots
   virtual ~SharedPointer();                                              // slot 0, (no retail slot)
@@ -22,18 +25,18 @@ class SharedPointer : public EA::Allocator::ZoneObject /* +0x0 */ {
   void * GetPointer();                                                   // dev only
   int AddRef();                                                          // dev only
   EA::Allocator::ICoreAllocator * GetAllocator() const;                  // dev only
+  SharedPointer(unsigned int, char const *);                             // 0x0093bca0
   SharedPointer(unsigned int);                                           // dev only
   SharedPointer(unsigned int, EA::Allocator::ICoreAllocator *);          // dev only
   SharedPointer(void *, bool, EA::Allocator::ICoreAllocator *);          // dev only
 
  public:  // data (retail offsets)
-  EA::Allocator::ICoreAllocator* mpAllocator;                  // 0x004 relaid
-  unsigned char* mpData;                                       // 0x008 relaid
-  int mnRefCount;                                              // 0x00c relaid
-  bool mbFreeData;                                             // 0x010 relaid
+  EA::Allocator::ICoreAllocator* mpAllocator;                  // 0x00c relaid
+  unsigned char* mpData;                                       // 0x010 relaid
+  bool mbFreeData;                                             // 0x014 relaid
 };
 #pragma pack(pop)
-// sizeof(SharedPointer) expected 0x14 (unverified)
+// sizeof(SharedPointer) expected 0x18 (unverified)
 
 }  // namespace IO
 }  // namespace EA

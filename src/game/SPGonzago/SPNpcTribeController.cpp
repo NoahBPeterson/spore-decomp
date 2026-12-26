@@ -93,7 +93,7 @@ struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
     SP::Vec3 const* GetPosition();  // 0x00c6acc0
 }; }
 struct TribeStrategy_s00cc_8ed0 {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
-    void FUN_00cc93b0(int);  // 0x00cc93b0
+    void SetGlobalUIVisibility(int);  // 0x00cc93b0
 };
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameTimeManager; }
@@ -1905,7 +1905,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
                 ((cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0xed4cefb6, ActionTargetArg(tool ? (char*)tool + 0x34 : 0), 0);
                 ((cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0xd749c1, ActionTargetArg(model ? (char*)model + 0x34 : 0), 0);
                 ((cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0xe44aea33, ActionTargetArg(&tribe->mSpatial), 0);
-                ((TribeStrategy_s00cc_8ed0*)TribeModeStrategy()->GetUI())->FUN_00cc93b0(false);
+                ((TribeStrategy_s00cc_8ed0*)TribeModeStrategy()->GetUI())->SetGlobalUIVisibility(false);
                 ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger("TRG_PRE_FirstTribeAppears", 1, 0, 0, 0, 0);
             }
         }

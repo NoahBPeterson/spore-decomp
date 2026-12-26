@@ -507,7 +507,7 @@ struct IDPair { uint32_t first; IDInfo second; IDPair(uint32_t k) : first(k) {} 
 struct IDMap : RBMapBase {
     IDMap() {}
     IDMap(const IDMap& x) : RBMapBase(x) {}
-    RBInsertResult DoInsertValue(const IDPair& v, true_type);     // 0x0069e770
+    __declspec(noalias) RBInsertResult DoInsertValue(const IDPair& v, true_type);     // 0x0069e770
     IDInfo& operator[](const uint32_t& key);                       // 0x0069eb60
     RBIter erase(RBIter position);
     template <class P> RBInsertResult insert(const P& v) { return DoInsertValue(reinterpret_cast<const IDPair&>(v), true_type()); }
@@ -526,7 +526,8 @@ struct ClassTree : RBMapBase {      // eastl::rbtree under the map: the map's ow
     ClassTree& operator=(const ClassTree& x);                      // 0x0069f7b0
 };
 struct ClassMap : ClassTree {
-    RBInsertResult DoInsertValue(const ClassPair& v, true_type);   // 0x0069eea0
+    __declspec(noalias) RBInsertResult DoInsertValue(const ClassPair& v, true_type);   // 0x0069eea0
+    RBInsertResult insert(const ClassPair& v) { return DoInsertValue(v, true_type()); }
     RBIter DoInsertValue(RBIter hint, const ClassPair& v, true_type); // 0x0069efb0
     ClassInfo& Subscript(const uint32_t& key);                     // 0x0069f950
     ClassInfo& operator[](const uint32_t& key) { return Subscript(key); }
@@ -1953,35 +1954,32 @@ bool SerICOMSerializer::SaveClassObjects()
     return true;
 }
 
+static inline ClassInfo& ClassNodeInfo(RBNodeBase* n) { return static_cast<ClassNode*>(n)->mValue.second; }
+static inline IDInfo& IDNodeInfo(RBNodeBase* n) { return static_cast<IDNode*>(n)->mValue.second; }
+
 // @ 0x006a0110
 bool SerCOMSerializer::onSetSPSerializable(ISerObject* obj, uint32_t id, uint32_t classID)
 {
     RBIter it = mI.mClassIDMap.find(classID);
-    ClassNode* classNode = (ClassNode*)it.mpNode;
-    if (it.mpNode == mI.mClassIDMap.end()) {
+    if (it == RBIter(mI.mClassIDMap.end())) {
         EA::ResourceMan::Key key(kRecordInstance, classID, 0);
         if (mI.mpDatabase->HasKey(key)) {
             mI.mpDatabase->AsDatabase()->DeleteRecord(key);
         }
-        ClassInfo tmp;
-        ClassPair value(classID, tmp);
-        RBInsertResult r = mI.mClassIDMap.DoInsertValue(value, true_type());
-        classNode = (ClassNode*)r.mpNode;
-        classNode->mValue.second.mReadInstanceCount = 0;
-        classNode->mValue.second.mInstanceCount = 0;
+        RBInsertResult r = mI.mClassIDMap.insert(ClassPair(classID, ClassInfo()));
+        it = RBIter(r.mpNode);
+        ClassNodeInfo(it.mpNode).mReadInstanceCount = 0;
+        ClassNodeInfo(it.mpNode).mInstanceCount = 0;
     }
-    ClassInfo& info = classNode->mValue.second;
-    RBIter idIt = info.mInstanceIDMap.find(id);
-    if (idIt.mpNode == info.mInstanceIDMap.end()) {
-        IDPair idValue(id);
-        RBInsertResult r2 = info.mInstanceIDMap.DoInsertValue(idValue, true_type());
-        IDNode* idNode = (IDNode*)r2.mpNode;
+    ClassInfo& info = ClassNodeInfo(it.mpNode);
+    if (info.mInstanceIDMap.find(id) == RBIter(info.mInstanceIDMap.end())) {
+        RBInsertResult r2 = info.mInstanceIDMap.insert(EmptyPair_0069e9e0(id, SerRef<ISerObject>()));
         info.mInstanceCount++;
         mI.mTotalSerializableCount++;
-        idNode->mValue.second.mpSerializable.Assign(obj);
+        IDNodeInfo(r2.mpNode).mpSerializable.Assign(obj);
         if (mI.mbBusyWritingClassObjects) {
-            IDInfo& w = mI.mClassIDMapForWriting[classID].mInstanceIDMap[id];
-            w.mpSerializable.Assign(idNode->mValue.second.mpSerializable.mp);
+            IDInfo& w = mI.mClassIDMapForWriting.Subscript(classID).mInstanceIDMap[id];
+            w.mpSerializable.Assign(IDNodeInfo(r2.mpNode).mpSerializable.mp);
         }
     }
     return true;

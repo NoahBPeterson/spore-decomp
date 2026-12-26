@@ -17,3 +17,4 @@
 ../src/game/ealayer30/_at_01160000.cpp  ?ApplyWeights@cMixRamp@@QAEXHHPAM@Z  01163f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01160000.cpp  ?FUN_01164140@@YAXPAM@Z  01164140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01160000.cpp  _FUN_01165fa0  01165fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01160000.cpp  _MixBlockCross  01163850  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

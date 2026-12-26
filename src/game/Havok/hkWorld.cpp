@@ -122,6 +122,7 @@ class hkLinkedCollidable_s0108_2350 { public:                            // size
     hkTypedBroadPhaseHandle_s0108_2350 m_broadPhaseHandle;        // +0x14
     float m_allowedPenetrationDepth;                   // +0x20
     hkArray<void*[2]> m_collisionEntries;              // +0x24  (8-byte entries)
+    void* getOwner() const { return (char*)this + m_ownerOffset; }
 };
 class hkMultiThreadLock_s0108_2350 { public: uint32_t m_threadId; int m_lockCount; };
 class hkBool_s00ae_f610
@@ -326,6 +327,7 @@ class hkRayCollidableFilter_s0108_2350 {
 };
 class hkCollisionFilter_s0108_2350 : public hkReferencedObject_s0108_2350, public hkCollidableCollidableFilter_s0108_2350, public hkShapeCollectionFilter_s0108_2350, public hkRayShapeCollectionFilter_s0108_2350, public hkRayCollidableFilter_s0108_2350 { public:
     hkCollisionFilter_s0108_2350() {}
+    using hkCollidableCollidableFilter_s0108_2350::isCollisionEnabled;
 };
 // ---- items of slice s01082350 end
 
@@ -597,10 +599,10 @@ public:
     virtual ~hkThreadMemory_s0108_4cf0();              // +0x00
     virtual void _v1();                     // +0x04
     virtual void _v2();                     // +0x08
-    virtual void* allocateChunk(u32 size);  // +0x0c 0x0107daa0
-    virtual void  freeStackAlloc(void* p);  // +0x10
+    virtual void* allocateChunk(u32 size);  // +0x0c 0x0107dc10 (onStackOverflow)
+    virtual void  freeStackAlloc(void* p);  // +0x10 0x0107db90 (onStackUnderflow)
 
-
+    u32   m_pad04[7];       // 0x04..0x1f
     u8*   m_stackCurrent;   // 0x20
     u8*   m_stackMark;      // 0x24
     u8*   m_stackBase;      // 0x28
@@ -614,10 +616,11 @@ static void* hkStackAlloc(u32 bytes) {
     u32 need = (bytes + 0x10) & 0xfffffff0u;
     u8* cur = mem->m_stackCurrent;
     u8* end = cur + need;
-    if ((u32)mem->m_stackLimit < (u32)end)
-        return mem->allocateChunk(need);
-    mem->m_stackCurrent = end;
-    return cur;
+    if ((u32)end <= (u32)mem->m_stackLimit) {
+        mem->m_stackCurrent = end;
+        return cur;
+    }
+    return mem->allocateChunk(need);
 }
 static void hkStackRelease(void* p) {
     hkThreadMemory_s0108_4cf0* mem = hkThreadMemoryInstance();
@@ -638,7 +641,6 @@ public:
 };
 
 
-extern "C" void hkWorld_updatePhantomOverlap(void* phantom, void* other, hkCollisionFilter_s0108_4cf0* filter) throw(...);  // 0x01082910 (retail: phantom in edi, other collidable in esi, filter on the stack)
 class hkTypedBroadPhaseDispatcher_d0b0 {
 public:
     void addPairs(hkBroadPhaseHandlePair_d0b0 *pairs, int numPairs, hkCollidableCollidableFilter_d0b0 const *filter) const;   // 0x010cc410
@@ -651,9 +653,9 @@ void* hkMemoryAllocate(u32 size, int align);         // hkMemory::allocate
 class hkBroadPhaseHandle_s0108_4cf0 {
 public:
     u32 m_id;              // 0x00
-    u16 m_handleType;      // 0x04
+    u8  m_handleType;      // 0x04
     s8  m_ownerOffset;     // 0x05
-    u8  m_pad06[2];        // 0x06
+    u16 m_objectQuality;   // 0x06
     u32 m_pad08;           // 0x08
     u32 m_pad0c;           // 0x0c
     void* owner() const { return (char*)this + m_ownerOffset; }
@@ -1226,6 +1228,42 @@ void hkWorld_s0108_3400::activateRegion(const hkAabb_s0108_3400& aabb)
     }
 }
 
+template <class T> struct hkLocalArray : hkArray_s0108_4cf0<T> {
+    T* m_localMemory;
+    __forceinline hkLocalArray(int capacity) {
+        this->m_data = 0;
+        this->m_size = 0;
+        this->m_capacityAndFlags = (int)0x80000000;
+        this->m_data = (T*)hkStackAlloc((u32)capacity * (u32)sizeof(T));
+        this->m_capacityAndFlags = capacity | (int)0x80000000;
+        this->m_localMemory = this->m_data;
+    }
+    ~hkLocalArray() {
+        hkStackRelease(this->m_localMemory);
+        if ((this->m_capacityAndFlags & 0x80000000) == 0) {
+            ::hkThreadMemory* mem = (::hkThreadMemory*)hkThreadMemoryInstance();
+            mem->deallocateChunk(this->m_data, (this->m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), 0x14);
+        }
+    }
+};
+
+// @ 0x01082910
+static void updatePhantomOverlap(hkPhantom_s0108_2350* phantom, hkLinkedCollidable_s0108_2350* other, const hkCollisionFilter_s0108_2350* filter)
+{
+    hkBool_s00ae_f610 added = phantom->isOverlappingCollidableAdded(other);
+    if (filter->isCollisionEnabled(phantom->m_collidable, *other)) {
+        if (!added) {
+            phantom->addOverlappingCollidable(other);
+            if (other->m_broadPhaseHandle.m_type == 2)
+                static_cast<hkPhantom_s0108_2350*>(other->getOwner())->addOverlappingCollidable(&phantom->m_collidable);
+        }
+    } else if (added) {
+        phantom->removeOverlappingCollidable(other);
+        if (other->m_broadPhaseHandle.m_type == 2)
+            static_cast<hkPhantom_s0108_2350*>(other->getOwner())->removeOverlappingCollidable(&phantom->m_collidable);
+    }
+}
+
 // @ 0x01084cf0
 void hkWorld_s0108_4cf0::updateCollisionFilterOnPhantom(hkPhantom_s0108_4cf0* phantom, hkUpdateCollectionFilterMode mode)
 {
@@ -1242,21 +1280,14 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnPhantom(hkPhantom_s0108_4cf0* ph
     m_lockCount = 1;
     hkTimerBegin("LtUpdateFilterOnPhantom", "broadphase");
 
-    u32 n = (u32)m_broadPhaseQuerySize;
-    hkArray_s0108_4cf0<hkBroadPhaseHandlePair> overlaps;
-    overlaps.m_size = 0;
-    overlaps.m_capacityAndFlags = 0x80000000;
-    void* stackBase = hkStackAlloc(n * 8);                // the stack block is released even if queryAabb moves the array
-    overlaps.m_data = (hkBroadPhaseHandlePair*)stackBase;
-    overlaps.m_capacityAndFlags = (int)(n | 0x80000000u);
+    hkLocalArray<hkBroadPhaseHandlePair> overlaps(m_broadPhaseQuerySize);
 
-    hkBroadPhaseHandle_s0108_4cf0* handle = &phantom->m_collidable.m_handle;
-    m_broadPhase->queryAabb(handle, &overlaps);
+    m_broadPhase->queryAabb(&phantom->m_collidable.m_handle, &overlaps);
 
     hkTimerEnd("StUpdateOverlaps");
     for (int i = 0; i < overlaps.m_size; i++) {
-        if (overlaps.m_data[i].m_b != handle)
-            hkWorld_updatePhantomOverlap(phantom, overlaps.m_data[i].m_b->owner(), m_collisionFilter);
+        if (overlaps.m_data[i].m_b != &phantom->m_collidable.m_handle)
+            updatePhantomOverlap((hkPhantom_s0108_2350*)phantom, (hkLinkedCollidable_s0108_2350*)overlaps.m_data[i].m_b->owner(), (const hkCollisionFilter_s0108_2350*)m_collisionFilter);
     }
 
     if (mode != 0) {
@@ -1269,8 +1300,6 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnPhantom(hkPhantom_s0108_4cf0* ph
         executePendingOperations();
 
     hkTimerEnd(g_hkTimerEndTag);                       // frame boundary
-    hkStackRelease(stackBase);
-    hkArrayFree(overlaps.m_data, overlaps.m_capacityAndFlags, 8);
 }
 
 // @ 0x01084fa0
@@ -1306,7 +1335,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
             char* owner = (char*)overlaps.m_data[i].m_b->owner();
             if (owner[0x18] == 2) {
                 int* collidable = (int*)(owner + *(int*)(owner + 0x10));
-                hkWorld_updatePhantomOverlap(collidable, &entity->m_collidable, m_collisionFilter);
+                updatePhantomOverlap((hkPhantom_s0108_2350*)collidable, (hkLinkedCollidable_s0108_2350*)&entity->m_collidable, (const hkCollisionFilter_s0108_2350*)m_collisionFilter);
                 if (collectionMode != 0)
                     (*(void(**)(void))(*collidable + 0x28))();
                 overlaps.m_size -= 1;

@@ -63,7 +63,7 @@ class StoredList_00a66170 { public: ~StoredList_00a66170(); };  // 0x00620230, i
 }
 struct WideHashtable { void DoFreeNodes(void** buckets, unsigned int count); };  // 0x00693230
 struct Misc34 {  // defined in UTFSpore_Win32/SerCollection.cpp
-    void FUN_00998fc0(void*);  // 0x00998fc0
+    void Append(void*);  // 0x00998fc0
 };
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal { unsigned int FUN_0099a380(wchar_t const*); } } }  // 0x0099a380
@@ -1319,7 +1319,7 @@ bool XmlReaderState_s0099_afe0::ReadGraph()
         IUnknown32_s0099_afe0* obj = ReadObject(&id);
         if (!obj)
           return false;
-        ((Misc34*)mCollection)->FUN_00998fc0(obj);
+        ((Misc34*)mCollection)->Append(obj);
       } else {
         if (wcscmp(mReader->Name(), L"prologue") != 0) {
           Report(0x2fc50001);
@@ -1369,7 +1369,7 @@ uint32_t XmlReaderState_s0099_afe0::Read()
           ok = false;
           break;
         }
-        ((Misc34*)mCollection)->FUN_00998fc0(obj);
+        ((Misc34*)mCollection)->Append(obj);
       }
       Fixup(&mLazyReferences);
     } while (0);

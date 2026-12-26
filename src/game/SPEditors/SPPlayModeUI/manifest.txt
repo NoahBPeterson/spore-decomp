@@ -19,7 +19,7 @@
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?DoCommand103@cSPPlayModeUI_s0063_4490@@QAEXXZ  006352d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?DoCommand102@cSPPlayModeUI_s0063_4490@@QAEXXZ  006352f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?SetPrompt@cSPPlayModeUI_s0063_4490@@QAEXI@Z  00635310  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayModeUI.cpp  ?FUN_00635350@cSPPlayModeUI_s0063_4490@@QAEXII@Z  00635350  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayModeUI.cpp  ?EnableEditorButtons@cSPPlayModeUI_s0063_4490@@QAEXII@Z  00635350  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?ShowEditor@cSPPlayModeUI_s0063_4490@@QAEXXZ  00635380  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?ToggleNameAndDescribe@cSPPlayModeUI_s0063_4490@@QAEX_N@Z  00635390  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?SetTagField@cSPPlayModeUI_s0063_4490@@QAEXI@Z  006353e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -55,3 +55,4 @@
 ../src/game/SPEditors/SPPlayModeUI.cpp  _FindParentDir2  006375e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?DoMessageInternal@cSPPlayModeUI_s0063_6560@@QAE_NIPAUUIMessage@@@Z  00636560  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?ShowMovieSavedDialogCustom@cSPPlayModeUI_s0063_7f80@SP@@QAEXXZ  00638430  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayModeUI.cpp  ?ShowSendEmailDialog@cSPPlayModeUI_s0063_73e0@@QAEXH@Z  00637860  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

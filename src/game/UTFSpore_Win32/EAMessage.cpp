@@ -778,32 +778,62 @@ void MessageDeque::pushBack(const Message* value)
     this->pushBackAux(value);
 }
 
+// The default constructors of the server's eastl members, inline in its own constructor.
+struct QueueIteratorConstructor : MessageDequeIterBase {
+    QueueIteratorConstructor()
+    {
+        mpCurrent = 0;
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCurrentArrayPtr = 0;
+    }
+};
+
+struct QueueConstructor : MessageDeque {
+    QueueConstructor()
+    {
+        mpPtrArray = 0;
+        mnPtrArraySize = 0;
+        ((QueueIteratorConstructor*)&mItBegin)->QueueIteratorConstructor::QueueIteratorConstructor();
+        ((QueueIteratorConstructor*)&mItEnd)->QueueIteratorConstructor::QueueIteratorConstructor();
+        init(0);
+    }
+};
+
+struct RehashPolicyConstructor : eastl::prime_rehash_policy {
+    RehashPolicyConstructor(float fMaxLoadFactor = 1.0f)
+    {
+        mfMaxLoadFactor = fMaxLoadFactor;
+        mfGrowthFactor = 2.0f;
+        mnNextResize = 0;
+    }
+};
+
+struct HandlerMapConstructor : HandlerInfoMap {
+    HandlerMapConstructor()
+    {
+        ((RehashPolicyConstructor*)&mRehashPolicy)->RehashPolicyConstructor::RehashPolicyConstructor();
+        reset();
+    }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = reinterpret_cast<HandlerMapNode**>(&g_154df28);
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+
 // @ 0x00884a20
 EA::Messaging::Server* ServerCtorHelper::ctor_impl()
 {
     EA::Messaging::Server* self = this;
     *(void***)self = &g_ServerVftable;
-    MessageDeque& dq = static_cast<MessageDeque&>(self->mQueue.mQueue);
-    dq.mpPtrArray = 0;
-    dq.mnPtrArraySize = 0;
-    dq.mItBegin.mpCurrent = 0;
-    dq.mItBegin.mpBegin = 0;
-    dq.mItBegin.mpEnd = 0;
-    dq.mItBegin.mpCurrentArrayPtr = 0;
-    dq.mItEnd.mpCurrent = 0;
-    dq.mItEnd.mpBegin = 0;
-    dq.mItEnd.mpEnd = 0;
-    dq.mItEnd.mpCurrentArrayPtr = 0;
-    dq.init(0);
+    ((QueueConstructor*)&self->mQueue.mQueue)->QueueConstructor::QueueConstructor();
     // Placement-construct mutexes via helper or direct call
     ((EA::Thread::Mutex_s0092_15c0*)&self->mQueueMutex)->EA::Thread::Mutex_s0092_15c0::Mutex_s0092_15c0(0, true);
-    self->mHandlerInfoMap.mRehashPolicy.mfMaxLoadFactor = 1.0f;
     self->mnQueueProcessedMessageCount = 0;
-    self->mHandlerInfoMap.mRehashPolicy.mfGrowthFactor = 2.0f;
-    self->mHandlerInfoMap.mnBucketCount = 1;
-    self->mHandlerInfoMap.mpBucketArray = reinterpret_cast<HandlerMapNode**>(&g_154df28);
-    self->mHandlerInfoMap.mnElementCount = 0;
-    self->mHandlerInfoMap.mRehashPolicy.mnNextResize = 0;
+    ((HandlerMapConstructor*)&self->mHandlerInfoMap)->HandlerMapConstructor::HandlerMapConstructor();
     ((EA::Thread::Mutex_s0092_15c0*)&self->mHandlerInfoMapMutex)->EA::Thread::Mutex_s0092_15c0::Mutex_s0092_15c0(0, true);
     self->mbThreadSafetyEnabled = true;
     self->mbReentrantSafetyEnabled = true;

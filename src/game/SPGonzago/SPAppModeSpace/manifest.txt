@@ -38,3 +38,4 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdd200@@YAPAXXZ  00fdd200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  _UpdateSpaceGrid  00fdc340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fe0160@cAppModeSpace_s00fd_f9f0@SP@@QAEXXZ  00fe0160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?NotifyActivePlanetRecord@@YAXPAX@Z  00fde230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

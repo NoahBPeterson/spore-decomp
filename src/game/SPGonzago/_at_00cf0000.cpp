@@ -120,7 +120,7 @@ struct cCityInputStrategy
     u32   FUN_00cf1000(void* a, u32 b);
     void  FUN_00cf1440();
     void  FUN_00cf14d0();
-    void  FUN_00cf1500(u32 a);
+    void  SetGlobalUIVisibility(u32 a);
     u32   FUN_00cf1540();
     u32   FUN_00cf1630(void* a);
     u32   FUN_00cf16f0(void* a, void* b);
@@ -128,7 +128,7 @@ struct cCityInputStrategy
     void  FUN_00cf1810(void* a, u8 b);
     u32   FUN_00cf18b0(void* a, void* b);
     u32   FUN_00cf1ad0(void* a, void* b);
-    void  FUN_00cf1be0(i32 a);
+    void  EnterWeaponMode(i32 a);
 };
 
 // Accessors, singleton getters and constructors defined in sibling modules.
@@ -157,7 +157,7 @@ const u8  kCityModeFlagOn = 1;
 const u32 kCityModeId     = 0x1510d07;
 
 // Id the world hands to the city-mode entry helper: only this arg skips
-// FUN_00cf1500(..., 1) (meaning is a guess; the set-argument call site still uses
+// SetGlobalUIVisibility(..., 1) (meaning is a guess; the set-argument call site still uses
 // the raw value).
 const u32 kCityEntryId = 0xdbdba1;
 // Camera control field +0x384: pitch/behaviour id for the city view (0x3e9).

@@ -12,3 +12,5 @@
 ../src/game/SPGonzago/SPReservationGrid.cpp  ?FilterRCluster@@YGXPAUMap121@@PBUMap100@@@Z  00cc7fa0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPReservationGrid.cpp  ?PosFromRCoord@cReservationGrid@@QAEPAUcVector3@@AAU2@I@Z  00cc78f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPReservationGrid.cpp  ?RemoveReservedByID@@YGXPAUMap100@@I@Z  00cc86a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPReservationGrid.cpp  ?ReserveRCoord@cReservationGrid@@QAE_NI@Z  00cc8140  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPReservationGrid.cpp  ?GetRClusterByCoord@cReservationGrid@@QAEXIPAUMap121@@I@Z  00cc81f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

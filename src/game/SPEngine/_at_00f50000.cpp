@@ -152,6 +152,15 @@ void cContainer::Destroy()
     mvp00 = (void*)::vtbl_cEditorResource;
 }
 
+static __forceinline cVec3 Scaled(const cVec3& a, float s)
+{
+    cVec3 r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+
 // @ 0x00f501d0
 cVec3* cMat4::GetDirection(cVec3* out)
 {
@@ -160,9 +169,7 @@ cVec3* cMat4::GetDirection(cVec3* out)
         cVec3& d = ScratchDirection();
         const float scale = mRows[1].w;
         cVec3 v;
-        v.x = mQ.z * scale;
-        v.y = mQ.w * scale;
-        v.z = mS.x * scale;
+        v = Scaled(*(const cVec3*)&mQ.z, scale);
         d.x = v.x;
         d.y = v.y;
         d.z = v.z;
@@ -173,9 +180,7 @@ cVec3* cMat4::GetDirection(cVec3* out)
     cVec3& d = ScratchDirection();
     const float scale = mRows[1].w;
     cVec3 v;
-    v.x = mQ.z * scale;
-    v.y = mQ.w * scale;
-    v.z = mS.x * scale;
+    v = Scaled(*(const cVec3*)&mQ.z, scale);
     d.x = v.x;
     d.y = v.y;
     d.z = v.z;

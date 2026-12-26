@@ -296,7 +296,7 @@ struct cSPUISpaceTrading {
     int   mField120;                               // +0x120
     bool  mField124;                               // +0x124
 
-    void Fn10759C0(IWindow* w, cSpaceInventoryItem* item, unsigned isUser);
+    void Fn10759C0(IWindow* w, cSpaceInventoryItem* item, bool isUser);
     void Fn1075DB0();                              // destructor body 0x01075db0
     void Deactivate();
     void Fn10762D0();
@@ -1024,7 +1024,7 @@ void cTrading::F1075990()
 }
 
 // @ 0x010759c0
-void cSPUISpaceTrading::Fn10759C0(IWindow* w, cSpaceInventoryItem* item, unsigned isUser)
+void cSPUISpaceTrading::Fn10759C0(IWindow* w, cSpaceInventoryItem* item, bool isUser)
 {
     cSpaceInventoryItem* t;
     int idx = mField120;
@@ -1552,12 +1552,11 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
                     isUser = false;
                     item = SP::SpaceTrading()->GetNPCItem(win->GetControlID() - 0x20000);
                 }
-                IWindow_s0107_6540* w = parent->FindWindowByID(0x64bb040, 1);
                 if (item) {
-                    w->SetFlag(1, 1);
+                    parent->FindWindowByID(0x64bb040, 1)->SetFlag(1, 1);
                     ((cSPUISpaceTrading*)this)->Fn10759C0((IWindow*)parent, (item), isUser);
                 } else {
-                    w->SetFlag(1, 0);
+                    parent->FindWindowByID(0x64bb040, 1)->SetFlag(1, 0);
                     ((cUITimedTooltip*)&mSub50)->Hide();
                 }
             }
@@ -1667,25 +1666,17 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
     }
 
     uint32_t id = win->GetControlID();
-    uint32_t rel = id - 0x20000;
-    if (rel <= 0x1000) {
+    if (id - 0x20000 <= 0x1000) {
         IWindow_s0107_6540* w = ((IWindow_s0107_6540*)((cSPUILayout*)mLayout)->FindWindowByID(id, 1));
-        bool bad;
-        if (!w) {
-            bad = true;
-        } else {
-            uint32_t fl = w->GetParent()->FindWindowByID(0x5dce858, 1)->GetFlags();
-            bad = false;
-            if (fl & 1) bad = true;
-        }
-        cSpaceInventoryItem* item = SP::SpaceTrading()->GetNPCItem(rel);
+        const bool bad = !w || (w->GetParent()->FindWindowByID(0x5dce858, 1)->GetFlags() & 1);
+        cSpaceInventoryItem* item = SP::SpaceTrading()->GetNPCItem(id - 0x20000);
         if (bad || !item)
             return false;
         if (!((SP::cCivData*)item)->GetColorID())
             return false;
         ((cTrading*)this)->RemoveExistingItem();
         mIsUserItem = false;
-        mActiveItemIndex = rel;
+        mActiveItemIndex = id - 0x20000;
         RecordEvent2(0x7cd49637, GetRecorderState());
         IWindow_s0107_6540* c = w->GetParent()->FindWindowByID(0x4c6f028, 1);
         if (c) c->SetFlag(1, 1);
@@ -1694,13 +1685,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
     }
     if (id - 0x10000 <= 0x1000) {
         IWindow_s0107_6540* w = ((IWindow_s0107_6540*)((cSPUILayout*)mLayout)->FindWindowByID(id, 1));
-        bool bad;
-        if (!w) {
-            bad = true;
-        } else {
-            uint32_t fl = w->GetParent()->FindWindowByID(0x5dce858, 1)->GetFlags();
-            if (fl & 1) bad = true; else bad = false;
-        }
+        const bool bad = !w || (w->GetParent()->FindWindowByID(0x5dce858, 1)->GetFlags() & 1);
         SP::SpaceTrading()->GetUserItem(id - 0x10000);
         if (bad)
             return false;

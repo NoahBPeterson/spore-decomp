@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00f56cc0  1244  cCloudEffectCommand::cCloudEffectCommand(const&), complete (all 0x268 bytes copied: vptr, 22 floats, six SimpleVector<float> deep copies, six sub-object AssignFrom copies 0x6f50f0/0xa9a310/0x6f50f0/0xa87920/0xa9a7f0/0xa9a370, blobs and arrays); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid: the harness cannot present a fully-formed 0x268 source object, so every write into the dest faults)

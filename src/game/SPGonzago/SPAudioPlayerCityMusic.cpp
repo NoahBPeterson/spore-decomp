@@ -2897,22 +2897,30 @@ u8 cPlayerCityMusic_s00eb_0ea0::SaveData(cResourceCityMusic* out_)
     return 1;
 }
 
+static inline ListConstIterator FindInList(ListConstIterator first, ListConstIterator last, const int& val)
+{
+    while ((first != last) && !(*first == val))
+        ++first;
+    return first;
+}
+
 // @ 0x00eb0460
 void cPlayerCityMusic_s00eb_0ea0::FUN_00eb0460()
 {
     CityMusic* self = (CityMusic*)this;
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(0);
-    char* head = (char*)self + 0x1b8;
-    for (char* p = *(char**)head; p != head; )
+    ListNode* head = (ListNode*)&self->mListHead;
+    ListNode* p = head->mpNext;
+    while (p != head)
     {
-        char* nxt = *(char**)p;
-        operator delete[](p);
-        p = nxt;
+        ListNode* const pTemp = p;
+        p = p->mpNext;
+        operator delete[](pTemp);
     }
-    *(char**)head = head;
-    *(char**)(head + 4) = head;
+    head->mpNext = head;
+    head->mpPrev = head;
     u32 tmp = 0;
-    ((R00eb1460*)&self->mActiveBegin)->resize_00eb1460(self->mNumLayers, *(const unsigned*)&tmp);
+    ((R00eb1460*)&self->mActiveBegin)->resize_00eb1460(self->mNumLayers, tmp);
     self->mNumActive = 0;
     for (u32 i = 0; i < self->mNumLayers; ++i)
     {
@@ -2921,25 +2929,17 @@ void cPlayerCityMusic_s00eb_0ea0::FUN_00eb0460()
             v = ((EA::Random::RandomLinearCongruential*)self->mRng)->RandomUint32Uniform(self->mNumAmbiences) + 1;
         else
             v = ((EA::Random::RandomLinearCongruential*)self->mRng)->RandomUint32Uniform(self->mNumAmbiences + 1);
-        if (v != 0)
+        if (v != 0 && FindInList(ListConstIterator(head->mpNext), ListConstIterator(head), (int)v) == ListConstIterator(head))
         {
-            char* e = *(char**)head;
-            while (e != head && *(u32*)(e + 8) != v)
-                e = *(char**)e;
-            if (e == head)
-            {
-                self->mActiveBegin[i] = v;
-                char* node = (char*)operator new[](0xc, "Simulator", 0, 0, (const char*)0x13ebb38, 0xd1);
-                if (node + 8)
-                    *(u32*)(node + 8) = v;
-                *(void**)node = head;
-                *(void**)(node + 4) = *(void**)(head + 4);
-                *(void**)(*(void**)(head + 4)) = node;
-                *(void**)(head + 4) = node;
-                ++self->mNumActive;
-            }
-            else
-                self->mActiveBegin[i] = 0;
+            self->mActiveBegin[i] = v;
+            ListNode* node = (ListNode*)operator new[](sizeof(ListNode), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            if (&node->mValue)
+                node->mValue = (int)v;
+            node->mpNext = head;
+            node->mpPrev = head->mpPrev;
+            head->mpPrev->mpNext = node;
+            head->mpPrev = node;
+            ++self->mNumActive;
         }
         else
             self->mActiveBegin[i] = 0;

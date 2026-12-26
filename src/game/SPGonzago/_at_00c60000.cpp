@@ -79,6 +79,11 @@ using SP::cPropertyList;
 #include "SP/cViewer.h"
 #include "SP/cInteractionAgent.h"
 #include "EA/Stopwatch.h"
+#include <new>
+#include "eastl/fixed_vector.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm { class cIEffectsManager; } }
@@ -537,16 +542,24 @@ struct cMorphHandle {
     cMorphHandle();
     void Offset(float* p, int a);
 };
-struct cTargetMorphHandle : cMorphHandle {
-    float   mF118;              // +0x118
-    float   mF11c;              // +0x11c
-    float   mF120;              // +0x120
-    uint8_t mB124;              // +0x124
-    char    pad125[3];          // +0x125 ... +0x127
+struct TargetMorphHandleVtables : cMorphHandle {
+    TargetMorphHandleVtables();
+};
+struct TargetMorphHandleVector {
+    float x, y, z;
+    TargetMorphHandleVector() : x(0.0f), y(0.0f), z(0.0f) {}
+};
+struct TargetMorphHandleRef {
+    Ref* mpObject;
+    TargetMorphHandleRef() : mpObject(0) {}
+};
+struct cTargetMorphHandle : TargetMorphHandleVtables {
+    TargetMorphHandleVector mV118;  // +0x118
+    bool    mB124;              // +0x124
     int     mI128;              // +0x128
     float   mF12c;              // +0x12c
     int     mI130;              // +0x130
-    Ref*    mpRef;              // +0x134
+    TargetMorphHandleRef mRef;  // +0x134
     char    pad138[0x200 - 0x138];
     cTargetMorphHandle();
     void Dtor();
@@ -1428,7 +1441,7 @@ struct COrn {
     char   pad125[3];
     int    mKey128;                    // +0x128
     float  mF12c;                      // +0x12c
-    int    mCount130;                  // +0x130 (segment count)
+    unsigned mCount130;                 // +0x130 (segment count)
     int*   mVec134;                    // +0x134 (view / effect object)
     char   pad138[0x508 - 0x138];
     COrnCombatantSlot mCombatant;      // +0x508
@@ -1453,25 +1466,16 @@ struct COrn {
     int  F1e0(int id);                 // 0xc691e0
     cSpatial* Spatial() { return &mSpatial; }
 };
-struct FixedVec3 {
-    RwVector3* mpBegin;                  // +0x00
-    RwVector3* mpEnd;                    // +0x04
-    RwVector3* mpCapacity;               // +0x08
-    RwVector3* mpHeapBase;               // +0x0c (block to free if moved off-stack)
-    RwVector3* mpInline;                 // +0x10
-    int      mPad14;                   // +0x14
-    RwVector3  mBuf[128];                // +0x18
-    void DoAssignValues(RwVector3* pos, RwVector3* val);     // 0x00ac4720
-    void push_back(RwVector3* v) {
-        RwVector3* e = mpEnd;
-        if (e < mpCapacity) {
-            mpEnd = e + 1;
-            if (e != 0) { e->x = v->x; e->y = v->y; e->z = v->z; }
-        } else {
-            DoAssignValues(e, v);
-        }
+struct FixedVec3 : eastl::fixed_vector<RwVector3, 128> {
+    FixedVec3() { mpPoolBegin = mBuffer; mpEnd = mBuffer; mpBegin = mBuffer; mpCapacity = mBuffer + 128; }
+    ~FixedVec3() { if (mpBegin != 0 && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+    __declspec(noalias) void DoAssignValues(RwVector3* pos, RwVector3* val);     // 0x00ac4720
+    void push_back(const cSPVector3& v) {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) cSPVector3(v);
+        else
+            DoAssignValues(mpEnd, (RwVector3*)&v);
     }
-    int size() const { return (int)(mpEnd - mpBegin); }
 };
 void __cdecl ClearVector(Vec* v);              // 0xc687e0
 char __cdecl FUN_00c649b0(Vec* dst, Vector3Vec* v); // 0xc649b0
@@ -1808,17 +1812,13 @@ int Mission::FUN_00c61dd0(int param)
 // @ 0x00c61e20
 void Mission::FUN_00c61e20(int msg, int arg)
 {
-    int* pa = (int*)arg;
     switch (msg) {
     case 0x038cf2fb:
         ((Mission*)((char*)this - 0x34))->FUN_00c47d80();
         break;
     case 0x038cf2fc:
-        if (pa[2] == *(int*)((char*)this + 0x1c0)) {
+        if (((int*)arg)[2] == *(int*)((char*)this + 0x1c0))
             ((Mission*)((char*)this - 0x34))->FUN_00c4b760();
-            this->FUN_00c4a6b0(msg, arg);
-            return;
-        }
         break;
     }
     this->FUN_00c4a6b0(msg, arg);
@@ -2400,33 +2400,19 @@ void cMorphHandle::Offset(float* p, int a)
     }
 }
 
-// @ 0x00c63e30
-cTargetMorphHandle::cTargetMorphHandle()
+// The compiler writes these three when the constructor of the base class returns.
+inline TargetMorphHandleVtables::TargetMorphHandleVtables()
 {
     mpVtbl = (void*)kVtblTgt0;
-    _ReadWriteBarrier();
     mpVtbl04 = (void*)kVtblTgt1;
-    _ReadWriteBarrier();
     mpVtblSpatial = (void*)kVtblTgtSp;
-    _ReadWriteBarrier();
-    SpatialObj* spatial = (SpatialObj*)&mpVtblSpatial;
-    mF118 = 0.0f;
-    _ReadWriteBarrier();
-    mF11c = 0.0f;
-    _ReadWriteBarrier();
-    mF120 = 0.0f;
-    _ReadWriteBarrier();
-    mB124 = 0;
-    _ReadWriteBarrier();
-    mI128 = 0;
-    _ReadWriteBarrier();
-    mF12c = 0.0f;
-    _ReadWriteBarrier();
-    mI130 = 3;
-    _ReadWriteBarrier();
-    mpRef = 0;
-    _ReadWriteBarrier();
-    spatial->SetModelKey(&gTgtMorphKeyData);
+}
+
+// @ 0x00c63e30
+cTargetMorphHandle::cTargetMorphHandle()
+    : mB124(false), mI128(0), mF12c(0.0f), mI130(3)
+{
+    ((SpatialObj*)&mpVtblSpatial)->SetModelKey(&gTgtMorphKeyData);
 }
 
 // @ 0x00c63ef0
@@ -2436,8 +2422,8 @@ void cTargetMorphHandle::Dtor()
     mpVtbl04 = (void*)kVtblTgt1;
     mpVtblSpatial = (void*)kVtblTgtSp;
     _ReadWriteBarrier();
-    if (mpRef)
-        mpRef->v1();
+    if (mRef.mpObject)
+        mRef.mpObject->v1();
     mpVtbl = (void*)kVtblMorph0;
     mpVtbl04 = (void*)kVtblMorph1;
     mpVtblSpatial = (void*)kVtblMorphSp;
@@ -2448,13 +2434,13 @@ void cTargetMorphHandle::Dtor()
 // @ 0x00c63f40
 void cTargetMorphHandle::Release()
 {
-    if (mpRef) {
-        if (mpRef->v4())
-            mpRef->v3(0);
+    if (mRef.mpObject) {
+        if (mRef.mpObject->v4())
+            mRef.mpObject->v3(0);
     }
-    Ref* p = mpRef;
+    Ref* p = mRef.mpObject;
     if (p) {
-        mpRef = 0;
+        mRef.mpObject = 0;
         p->v1();
     }
 }
@@ -4001,92 +3987,68 @@ bool PathObj_s00c6_7560__g7::Fn68250(void* h)
     return true;
 }
 
+static __forceinline const unsigned& AtMost(const unsigned& a, const unsigned& b) { return a < b ? a : b; }
+static __forceinline const unsigned& AtLeast(const unsigned& a, const unsigned& b) { return a < b ? b : a; }
+static __forceinline cSPVector3 PathOffset(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 PathScale(const RwVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 PathDirection(const RwVector3& v) { float square = v.x * v.x; square += v.z * v.z; square += v.y * v.y; return PathScale(v, 1.0f / sqrtf(square + 1e-8f)); }
+static __forceinline cSPVector3 StepAlong(const cSPVector3& v, float s) { cSPVector3 r(v); r.x *= s; r.y *= s; r.z *= s; return r; }
+static __forceinline cSPVector3 StepFrom(const RwVector3& a, cSPVector3 b) { b.x += a.x; b.y += a.y; b.z += a.z; return b; }
+
 // @ 0x00c68280
 void COrn::Update()
 {
-    if (mVec134 == 0)
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect>& effect = (EA::AutoRefCount<EA::Swarm::cIVisualEffect>&)mVec134;
+    if (effect.mpObject == 0)
         return;
-    unsigned cnt = (unsigned)mCount130;
-    if (cnt >= 0x80)
-        cnt = 0x80;
-    if (cnt < 4)
-        cnt = 3;
-    float scale = mF12c;
-    float* p = Spatial()->GetPosition();
-    float dx = p[0] - mPosX;
-    float dy = p[1] - mPosY;
-    float dz = p[2] - mPosZ;
-    float dist = sqrtf(dz * dz + dy * dy + dx * dx);
-    if (0.0f < scale) {
-        if (scale * 3.0f <= dist) {
-            if (dist <= scale * 128.0f) {
-                double t = (double)dist / (double)scale;
-                cnt = (unsigned)(float)(__int64)(t + 0.5) + 1;
-            } else {
-                scale = dist * 0.0078125f;
-                cnt = 0x80;
-            }
-        } else {
-            scale = dist * 0.33333334f;
-            cnt = 3;
-        }
+    const RwVector3& start = *(const RwVector3*)&mPosX;
+    const unsigned least = 3;
+    const unsigned most = 0x80;
+    unsigned count = AtLeast(least, AtMost(mCount130, most));
+    float spacing = mF12c;
+    const cSPVector3 gone = PathOffset(*(const RwVector3*)Spatial()->GetPosition(), start);
+    float square = gone.y * gone.y;
+    square += gone.z * gone.z;
+    square += gone.x * gone.x;
+    const float distance = sqrtf(square);
+    if (spacing <= 0.0f) {
+        spacing = distance / (float)count;
+    } else if (distance < spacing * 3.0f) {
+        count = 3;
+        spacing = distance / 3.0f;
+    } else if (distance > spacing * 128.0f) {
+        count = 0x80;
+        spacing = distance / 128.0f;
     } else {
-        scale = dist / (float)cnt;
+        count = (unsigned)(distance / spacing) + 1;
     }
-    float* q = Spatial()->GetPosition();
-    float ddx = q[0] - mPosX;
-    float ddy = q[1] - mPosY;
-    float ddz = q[2] - mPosZ;
-    float inv = 1.0f / sqrtf(ddy * ddy + (ddz * ddz + ddx * ddx) + 1e-8f);
-    float vx = (ddx * inv) * scale;
-    float vy = (ddy * inv) * scale;
-    float vz = (ddz * inv) * scale;
-    FixedVec3 seg;
-    seg.mpHeapBase = 0;
-    seg.mpEnd = seg.mpBegin = seg.mBuf;
-    seg.mpInline = seg.mBuf;
-    seg.mpCapacity = seg.mBuf + 128;
-    for (unsigned i = 0; i < cnt; ++i) {
-        float fi = (float)(int)i;
-        RwVector3 pt;
-        pt.x = mPosX + vx * fi;
-        pt.y = mPosY + vy * fi;
-        pt.z = mPosZ + vz * fi;
-        seg.push_back(&pt);
+    const cSPVector3 offset = PathOffset(*(const RwVector3*)Spatial()->GetPosition(), start);
+    const cSPVector3 step = PathScale(PathDirection(offset), spacing);
+
+    FixedVec3 path;
+    for (unsigned i = 0; i < count; ++i) {
+        const cSPVector3 along = StepAlong(step, (float)i);
+        path.push_back(StepFrom(start, along));
     }
-    RwVector3* last = seg.mpEnd - 1;
-    float* r = Spatial()->GetPosition();
-    if (last->x != r[0] || last->y != r[1] || last->z != r[2]) {
-        float* s = Spatial()->GetPosition();
-        RwVector3 tail;
-        tail.x = s[0];
-        tail.y = s[1];
-        tail.z = s[2];
-        seg.push_back(&tail);
-    }
-    if (g_byte1693d70 == 0) {
-        RwVector3 box;
-        int ok = ((TFi_ip)VTSLOT(mVec134, 0x50))(mVec134, 0xd, &box);
-        if (ok != 0 && box.x != (float)seg.size()) {
-            char c = ((TFc_v)VTSLOT(mVec134, 0x10))(mVec134);
-            if (c != 0)
-                ((TFv_i)VTSLOT(mVec134, 0x0c))(mVec134, 1);
-            void* eff = SP::EffectsManager();
-            int* old = mVec134;
-            if (old != 0) {
-                mVec134 = 0;
-                ((TFv_v)VTSLOT(old, 4))(old);
-            }
-            ((TFc_iii)VTSLOT(eff, 0x2c))(eff, mKey128, 0, &mVec134);
-            if (c != 0)
-                ((TFv_i)VTSLOT(mVec134, 8))(mVec134, 1);
-        }
+    const RwVector3& last = path.mpEnd[-1];
+    const RwVector3& end = *(const RwVector3*)Spatial()->GetPosition();
+    if (last.x != end.x || last.y != end.y || last.z != end.z)
+        path.push_back(*(const cSPVector3*)Spatial()->GetPosition());
+
+    if (g_byte1693d70 != 0) {
+        ((Vec12Vector*)&path)->Insert((Vec12*)path.mpEnd, 0x80 - path.size(), *(const Vec12*)(path.mpEnd - 1));
     } else {
-        ((Vec12Vector*)&seg)->Insert((Vec12*)seg.mpEnd, 0x80 - seg.size(), *(const Vec12*)(seg.mpEnd - 1));
+        int points;
+        if (effect->GetVectorParams(EA::Swarm::cIVisualEffect::kParamPositions, &points) != 0 && points != path.size()) {
+            const bool running = effect->IsRunning();
+            if (running)
+                effect->Stop((EA::Swarm::cIVisualEffect::tTransitionType)1);
+            SP::EffectsManager()->CreateVisualEffect(mKey128, 0, effect.AsPPTypeParam());
+            if (running)
+                effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)1);
+        }
     }
-    ((TFv_ipii)VTSLOT(mVec134, 0x40))(mVec134, 0xd, seg.mpBegin, seg.size());
-    if (seg.mpHeapBase != 0 && seg.mpHeapBase != seg.mpEnd)
-        operator delete[](seg.mpHeapBase);
+    effect->SetVectorParams(EA::Swarm::cIVisualEffect::kParamPositions, path.mpBegin, path.size());
 }
 
 // @ 0x00c686d0

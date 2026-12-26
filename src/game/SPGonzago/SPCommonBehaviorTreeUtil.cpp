@@ -644,6 +644,9 @@ static __forceinline Vector3 Scaled(const Vector3& v, float s)
     r.z = v.z * s;
     return r;
 }
+struct BodyVector : Vector3 { BodyVector(float px, float py, float pz) { x = px; y = py; z = pz; } };
+static __forceinline BodyVector Offset(const Vector3& a, const Vector3& b) { return BodyVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline BodyVector Times(const Vector3& v, float s) { return BodyVector(v.x * s, v.y * s, v.z * s); }
 // @ 0x00d99ac0
 float ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, uint32_t nFlag)
 {
@@ -653,21 +656,19 @@ float ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, uint32_t nFlag
     // measure along the ground: bring B to A's height first
     const Vector3* const pPosA = pA->GetPosition();
     const float fScale = 1.0f / sqrtf(pPosA->x * pPosA->x + pPosA->y * pPosA->y + pPosA->z * pPosA->z);
-    const Vector3 up = Scaled(*pPosA, fScale);
+    const BodyVector up = Times(*pPosA, fScale);
     const Vector3 toB = Difference(*pB->GetPosition(), *pPosA);
     float fHeight = toB.y * up.y;
     fHeight += toB.z * up.z;
     fHeight += toB.x * up.x;
-    const Vector3 offset = Scaled(up, fHeight);
+    const BodyVector offset = Times(up, fHeight);
     const Vector3 posB = Difference(*pB->GetPosition(), offset);
     float fRadiusB = 0.0f;   // named before fRadiusA: the order of the sum below follows it
     const float fRadiusA = pA->GetRadius();
     fRadiusB = pB->GetRadius();
-    const Vector3 gap = Difference(*pPosA, posB);
+    const BodyVector gap = Offset(*pPosA, posB);
     float fDist = sqrtf(gap.x * gap.x + gap.y * gap.y + gap.z * gap.z) - (fRadiusA + fRadiusB);
-    if ((bool&)nFlag)
-        fDist = SseMaxZero(fDist);
-    return fDist;
+    return (bool&)nFlag ? SseMaxZero(fDist) : fDist;
 }
 
 // @ 0x00d99cd0

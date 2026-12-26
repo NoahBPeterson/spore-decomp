@@ -32,7 +32,7 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Insert@cUniversePairVector@SP@@QAEPAUtUniversePair@2@PAU32@ABU32@@Z  010153a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?InsertionSortSimple_100ebb0@@YAXPAUUniverseRef@@0UUniverseCmp@@@Z  0100ebb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?InsertionSort_100ea20@@YAXPAUUniverseRef@@0UUniverseCmp@@@Z  0100ea20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?ProbabilityFromRatio@@YAMMM@Z  0100d500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?sProbabilityFromElapsedTime@@YAMMM@Z  0100d500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?MakeNounHeap@@YAXPAUcAutoRef@@0P6AHPAX1@Z@Z  01010c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?SumOfOtherCivValues@@YAHXZ  0100dae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100efc0@@YAXPAURef_100efc0@@HHU1@UDistLess_100efc0@@@Z  0100efc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00d0d0e0_b.cpp  ?FUN_00d0dea0@CE@@QAEXXZ  00d0dea0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00d0d0e0_b.cpp  ?CreatedInterpolatedVectorList@SP@@YAXURibbonPoint@@0AAU?$PointVector@URibbonPoint@@@@@Z  00d0d6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d0d0e0_b.cpp  ??0cCommunityEditor@Simulator@@QAE@XZ  00d0d200  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

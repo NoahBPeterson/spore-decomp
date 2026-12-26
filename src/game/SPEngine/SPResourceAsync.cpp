@@ -11,10 +11,13 @@
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
 #include "EA/Allocator/ZoneObject.h"
+#include "EA/IO/SharedPointer.h"
+#include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/Thread/Mutex.h"
 #include <intrin.h>
 #include <string.h>
 #include "eastl/map.h"
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void* p) throw(...); } }  // UTFSpore_Win32/ZoneObject.cpp
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
@@ -129,7 +132,6 @@ extern void*     __fastcall F_93bca0(void* self, int, void*, void*); // 0x93bca0
 extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int) throw(...);   // 0x9216a0
 extern void      __fastcall F_6ae700(void* self, int, void*, void*, void*, int); // 0x6ae700 hint insert
 extern void      __fastcall F_6ae770(void* self, int, void*, void*, int);        // 0x6ae770 lower bound
-extern void*     __fastcall F_8dc5e0(void* self, int);             // 0x8dc5e0 PFRecordRead::GetBuffer
 extern void*     __fastcall F_c7f560(void* self, int, void*, void*); // 0xc7f560 lower_bound
 extern void*     __fastcall F_6ae510(void* self, int, void*);      // 0x6ae510 Resource::Async ctor
 // ---- items of slice s006ae940 end
@@ -262,6 +264,8 @@ struct AsyncRefCount_006ae2a0 {
 struct AsyncReq_006ae2a0 : AsyncReqBase_006ae2a0, AsyncRefCount_006ae2a0 {};
 struct SharedRef {
     AsyncReq_006ae2a0* mpObj;
+    SharedRef() : mpObj(0) {}
+    ~SharedRef() { if (mpObj) mpObj->Release(); }                      // 0x006855f0
     SharedRef& Assign(AsyncReq_006ae2a0* p);
 };
 // @ 0x006ae2a0
@@ -545,79 +549,95 @@ AsyncResourceManager::AsyncResourceManager()
 }
 
 inline void* operator new(unsigned int, void* p) { return p; }
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);     // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);       // 0x00f47410
 namespace EA { namespace IO {
 class MemoryStreamOps {
 public:
+    virtual void v0();
+    virtual int AddRef();
+    virtual int Release();
     MemoryStreamOps(void* pData, void* nSize, int unused);             // 0x0093c270
     void SetResize(int option, float value);                           // 0x0093bb40
+    int mData[8];
 };
 } }
 
-// 006aee60  build the memory stream for a finished async request
+inline void EA::Allocator::ZoneObject::operator delete(void* p, const char*, int, int, const char*, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
+struct AsyncStreamRef {
+    EA::IO::MemoryStreamOps* mpObject;
+    AsyncStreamRef& operator=(EA::IO::MemoryStreamOps* p)
+    {
+        if (p != mpObject) {
+            EA::IO::MemoryStreamOps* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    EA::IO::MemoryStreamOps* operator->() const { return mpObject; }
+};
+struct AsyncRecordStream {             // the stream of an opened record
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual unsigned GetType();            // +0x0c
+    virtual void v4();
+    virtual int GetState();                // +0x14
+    virtual void v6();
+    virtual unsigned GetSize();            // +0x1c
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual unsigned Read(void* pData, unsigned nSize);   // +0x30
+    AsyncReq_006ae2a0* mpSharedPointer;    // +0x04
+    AsyncReq_006ae2a0* GetShared() const { return mpSharedPointer; }
+};
+struct AsyncBlock { void* mUnk00[4]; void* mpData; void* GetData() const { return mpData; } };   // a SharedPointer seen as its data
+struct AsyncRecord {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual AsyncRecordStream* GetStream();   // +0x18
+};
+struct AsyncReadData {
+    int mUnk00[2];
+    AsyncRecord* mpRecord;             // +0x08
+    AsyncStreamRef mpStream;           // +0x0c
+    AsyncRecordStream* GetRecordStream() const { return mpRecord->GetStream(); }
+    void SetStream(EA::IO::MemoryStreamOps* p) { mpStream = p; }
+    void SetStreamOption(int option, float value) { mpStream->SetResize(option, value); }
+};
+struct AsyncReadRequest {
+    int mUnk00[4];
+    AsyncReadData* mpData;             // +0x10
+    bool OnRead(SP::cJob* pJob);
+};
+
+// Builds the memory stream for a finished asynchronous read: shares the record's memory when it has any, else reads
+// the record into a new block.
 // @ 0x006aee60
-char __fastcall FUN_006aee60(void* self, int, SP::cJob* job)
+bool AsyncReadRequest::OnRead(SP::cJob* pJob)
 {
-    SharedRef local;                                  // AutoRef<> the shared buffer object
-    local.mpObj = 0;
-    void* data  = *(void**)((char*)self + 0x10);
-    void* obj   = *(void**)((char*)data + 8);         // AsyncData::mpObject
-    obj = ((void*(__fastcall*)(void*, int))(*(void***)obj)[6])(obj, 0);   // object payload
-    void* arg = ((void*(__fastcall*)(void*, int))(*(void***)obj)[7])(obj, 0);
-    unsigned type = ((unsigned(__fastcall*)(void*, int))(*(void***)obj)[3])(obj, 0);
-    if (type == 0x347223d2u)
-        local.Assign((AsyncReq_006ae2a0*)*(void**)((char*)obj + 4));
-    if (local.mpObj == 0) {
-        type = ((unsigned(__fastcall*)(void*, int))(*(void***)obj)[3])(obj, 0);
-        if (type == 0x12e4a891u) {
-            void* b = F_8dc5e0((char*)obj - 0x20, 0);
-            local.Assign((AsyncReq_006ae2a0*)b);
-        }
-        if (local.mpObj == 0) {
-            if (((unsigned(__fastcall*)(void*, int))(*(void***)obj)[5])(obj, 0) == 0) {
-                void* mem = EA::Allocator::ZoneObject::operator new(0x18, "App/AsyncRequest/SharedPointer", 0, 0, 0, 0);
-                void* made = mem ? F_93bca0(mem, 0, arg, (void*)"App/AsyncRequest/SharedPointer") : 0;
-                local.Assign((AsyncReq_006ae2a0*)made);
-                if (arg != 0) {
-                    void* p = *(void**)((char*)local.mpObj + 0x10);
-                    if (((void*(__fastcall*)(void*, int, void*, void*))
-                             (*(void***)obj)[12])(obj, 0, p, arg) != arg)
-                        local.Assign(0);
-                }
-            }
+    SharedRef memory;
+    AsyncRecordStream* const pRecord = mpData->GetRecordStream();
+    const unsigned nSize = pRecord->GetSize();
+    if (pRecord->GetType() == 0x347223d2)
+        memory.Assign(pRecord->GetShared());
+    if (!memory.mpObj && pRecord->GetType() == 0x12e4a891)
+        memory.Assign((AsyncReq_006ae2a0*)static_cast<EA::ResourceMan::PFRecordRead&>(*(EA::IO::IStream*)pRecord).GetBuffer());
+    if (!memory.mpObj && pRecord->GetState() == 0) {
+        memory.Assign((AsyncReq_006ae2a0*)new ("App/AsyncRequest/SharedPointer", 0, 0, 0, 0) EA::IO::SharedPointer(nSize, "App/AsyncRequest/SharedPointer"));
+        if (nSize) {
+            const unsigned nRead = pRecord->Read(((AsyncBlock*)memory.mpObj)->GetData(), nSize);
+            if (nRead != nSize)
+                memory.Assign(0);
         }
     }
-    if (local.mpObj != 0) {
-        void* mem2 = operator new[](0x24, "App/AsyncRequest/MemoryStream", 0, 0, 0, 0);
-        void* s = mem2 ? new (mem2) EA::IO::MemoryStreamOps(local.mpObj, arg, (int)"App/SimpleAsync/StreamToMemory") : 0;
-        void* d = *(void**)((char*)self + 0x10);
-        void* old = *(void**)((char*)d + 0x0c);       // AsyncData::mpStream
-        if (s != old) {
-            if (s)
-                ((void(__fastcall*)(void*, int))(*(void***)s)[1])(s, 0);
-            *(void**)((char*)d + 0x0c) = s;
-            if (old)
-                ((void(__fastcall*)(void*, int))(*(void***)old)[2])(old, 0);
-        }
-        void* stream = *(void**)((char*)self + 0x10);
-        stream = *(void**)((char*)stream + 0x0c);
-        ((EA::IO::MemoryStreamOps*)stream)->SetResize(1, 0.0f);
-        stream = *(void**)((char*)self + 0x10);
-        stream = *(void**)((char*)stream + 0x0c);
-        ((EA::IO::MemoryStreamOps*)stream)->SetResize(4, 1.0f);
+    if (memory.mpObj) {
+        mpData->SetStream(new ("App/AsyncRequest/MemoryStream", 0, 0, 0, 0) EA::IO::MemoryStreamOps(memory.mpObj, (void*)nSize, (int)"App/SimpleAsync/StreamToMemory"));
+        mpData->SetStreamOption(1, 0.0f);
+        mpData->SetStreamOption(4, 1.0f);
     }
-    *(int*)((char*)job + 0x18) = 1;                   // cJob::mThreadAffinity
-    char r = job->Continuation(F_6aec50, self) ? 1 : 0;
-    if (local.mpObj) {
-        volatile long* rc = (volatile long*)((char*)local.mpObj + 8);
-        long n = _InterlockedExchangeAdd(rc, -1);
-        if (n == 1) {
-            _InterlockedExchange(rc, 1);
-            void* recv = (char*)local.mpObj + 4;
-            if (*(void**)recv)
-                (*(void(__fastcall**)(void*, int))(*(void***)recv))(recv, 1);
-        }
-    }
-    return r;
+    pJob->mThreadAffinity = 1;
+    return pJob->Continuation(F_6aec50, this);
 }
 
 // eastl map vocabulary for 0x006af080, with the signatures the original template instantiates.
@@ -976,3 +996,9 @@ bool __stdcall FUN_006af260(ResourceStore_6af260* database, void** out, void* a3
 
 // @ 0x0120e110 __unwindfunclet$?AllocateRequest@AsyncManager_6af150@@QAEDPAUAsyncKey@@PAPAXABUAsyncJobRef_6ae510@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x006af150)
+
+// @ 0x0120e150 __unwindfunclet$?FUN_006af260@@YG_NPAUResourceStore_6af260@@PAPAXPAXPAURecord_6af260@@2PBVKey@ResourceMan@EA@@_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006af260)
+
+// @ 0x0120e0a0 __unwindfunclet$?OnRead@AsyncReadRequest@@QAE_NPAVcJob@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006aee60)

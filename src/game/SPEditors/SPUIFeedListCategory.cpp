@@ -311,7 +311,7 @@ struct cSPUIFeedListCategory : IHandlerRC_s0066_3e50, EA::UTFWin::IWinProc {
     FeedItem* FUN_00664640(int id);
     FeedItem* FUN_00664680(int id);
     FeedItem* FUN_006646c0(int id);
-    bool FUN_00664a60(uint32_t id, void* msg);
+    bool HandleMessage(uint32_t id, void* msg);
     FeedItemVector& Feeds() { return *reinterpret_cast<FeedItemVector*>(&m88); }
     __declspec(noinline) FeedItem* AddFeed(unsigned int configID, int sortOrder);   // 0x00665410
     void Refresh();                                                                 // 0x00665870
@@ -949,7 +949,7 @@ template <typename T, typename Compare> __declspec(noinline) void promote_heap(T
 
 
 // @ 0x00664a60
-bool cSPUIFeedListCategory::FUN_00664a60(uint32_t id, void* msg)
+bool cSPUIFeedListCategory::HandleMessage(uint32_t id, void* msg)
 {    if (id != 0xb3d53f95) return false;
     if (!msg) return false;
     FeedItem* target = *(FeedItem**)((char*)msg + 0x10);

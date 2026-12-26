@@ -42,9 +42,15 @@ extern "C" void* __cdecl FUN_0067dd60();                                        
 extern "C" void* __cdecl F_67dd70();                                                    // 0x0067dd70
 extern "C" void  __cdecl F_777ae0(int cmd, void* p, int a);                             // 0x00777ae0
 extern "C" void  __cdecl DrawFullscreenQuad(void* tex, void* slot, int arg) throw(...);                      // 0x006de020
-extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
-extern "C" void  __cdecl GetPropertyAsVector2(void* bag, int id, void* out1) throw(...);                       // 0x006a10c0
-extern "C" void  __cdecl F_40cf10(void* bag, int id, void* out1);                       // 0x0040cf10
+#include "cSPVector2.h"
+#include "SP/PropertyHelpers.h"
+#include "EA/Variant.h"
+namespace SP { extern "C" bool GetPropertyAsVector2(cPropertyList const* list, unsigned int id, cSPVector2* dst) throw(...); }   // 0x006a10c0
+extern "C" char g_140e8fc[];
+extern "C" char g_140e904[];
+extern "C" char g_140e90c[];
+extern "C" char g_140e910[];
+extern "C" char g_140e914[];
 
 int g_1633c90 = 0;             // 0x01633c90
 extern "C" int g_Unk153a2e8 = 1075847424;             // 0x0153a2e8
@@ -234,28 +240,25 @@ struct ShadowWorld {
     int    mUnk1c0;                  // +0x1c0
     bool   mUnk1c4;                  // +0x1c4
     uint8_t m1c5[3];                 // +0x1c5
-    float mF1c8;                     // +0x1c8
-    float mF1cc;                     // +0x1cc
-    int   mI1d0;                     // +0x1d0
-    int   mI1d4;                     // +0x1d4
-    float mF1d8;                     // +0x1d8
-    int   mI1dc;                     // +0x1dc
-    int   mI1e0;                     // +0x1e0
-    int   mI1e4;                     // +0x1e4
-    int   mI1e8;                     // +0x1e8
-    int   mI1ec;                     // +0x1ec
-    int   mI1f0;                     // +0x1f0
-    int   mI1f4;                     // +0x1f4
-    int   mI1f8;                     // +0x1f8
-    int   mI1fc;                     // +0x1fc
-    int   mI200;                     // +0x200
-    float mF204;                     // +0x204
-    float mF208;                     // +0x208
-    float mF20c;                     // +0x20c
-    float mF210;                     // +0x210
-    float mF214;                     // +0x214
-    float mF218;                     // +0x218
-    float mF21c;                     // +0x21c
+    cSPVector2 mCameraRange;         // +0x1c8
+    cSPVector2 mRange1d0;            // +0x1d0
+    float  mScale1d8;                // +0x1d8
+    int    mScaleCurveSize;          // +0x1dc
+    float* mScaleCurve;              // +0x1e0
+    int    mStrengthCurveSize;       // +0x1e4
+    float* mStrengthCurve;           // +0x1e8
+    int    mCasterDistanceCurveSize; // +0x1ec
+    float* mCasterDistanceCurve;     // +0x1f0
+    int    mDepthRangeCurveSize;     // +0x1f4
+    float* mDepthRangeCurve;         // +0x1f8
+    int    mCurve1fcSize;            // +0x1fc
+    float* mCurve1fc;                // +0x200
+    cSPVector2 mRange204;            // +0x204
+    float  mTargetSnap;              // +0x20c
+    float  mShadowDirSnap;           // +0x210
+    float  mShadowDirLerp;           // +0x214
+    float  mScaleSnap;               // +0x218
+    float  mValue21c;                // +0x21c
     int   mUnk220;                   // +0x220
 
     void Init(int n);
@@ -758,7 +761,7 @@ void* EastlAllocate(unsigned int size, const char* name, int a, int b, const cha
 void  EastlFree(void* p);
 void  FUN_0077fa70(void* out, void* first, void* last, void* dst, void* extra);
 void* FUN_00760ba0(void* first, void* last, void* dst);
-void __fastcall FUN_0077f6a0(void* self);
+void __fastcall FUN_0077f6a0(ShadowWorld* self);
 void  FUN_00777ae0(int a, int b, int c);
 void __fastcall FUN_00780810(void* self);
 
@@ -977,63 +980,62 @@ void __fastcall FUN_0077f640(char* p)
     }
 }
 
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+struct ShadowPropertyHost {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual SP::cPropertyList* GetPropertyList();   // +0x38
+};
 // @ 0x0077f6a0
 void __fastcall FUN_0077f6a0(ShadowWorld* self)
 {
-    self->mF1c8 = g_f1486110;
-    self->mF1cc = g_13ec4d0;
-    self->mF1d8 = DAT_01485720;
-    self->mI1d0 = 0;
-    self->mI1d4 = 0;
-    self->mI1dc = 2;
-    self->mI1e0 = 0x140e8fc;
-    self->mI1e4 = 2;
-    self->mI1e8 = 0x140e904;
-    self->mI1ec = 1;
-    self->mI1f0 = 0x140e90c;
-    self->mI1f4 = 1;
-    self->mI1f8 = 0x140e910;
-    self->mI1fc = 1;
-    self->mI200 = 0x140e914;
-    self->mF204 = g_13ef61c;
-    self->mF208 = DAT_01485720;
-    self->mF20c = g_13eb1bc;
-    self->mF210 = DAT_01485720;
-    self->mF214 = k1488874;
-    self->mF218 = 0.0f;
-    self->mF21c = 0.0f;
+    self->mCameraRange = cSPVector2(5.0f, 100.0f);
+    self->mRange1d0 = cSPVector2(0.0f, 0.0f);
+    self->mScale1d8 = 1.0f;
+    self->mScaleCurveSize = 2;
+    self->mScaleCurve = (float*)g_140e8fc;
+    self->mStrengthCurveSize = 2;
+    self->mStrengthCurve = (float*)g_140e904;
+    self->mCasterDistanceCurveSize = 1;
+    self->mCasterDistanceCurve = (float*)g_140e90c;
+    self->mDepthRangeCurveSize = 1;
+    self->mDepthRangeCurve = (float*)g_140e910;
+    self->mCurve1fcSize = 1;
+    self->mCurve1fc = (float*)g_140e914;
+    self->mRange204 = cSPVector2(-2.0f, 1.0f);
+    self->mTargetSnap = -1.0f;
+    self->mShadowDirSnap = 1.0f;
+    self->mShadowDirLerp = 0.1f;
+    self->mScaleSnap = 0.0f;
+    self->mValue21c = 0.0f;
     self->mReady = 0;
 
     if (self->mPropertyHost == 0)
         return;
 
-    void* bag = ((void* (__thiscall*)(void*))
-                     (*(void***)self->mPropertyHost)[0x38 / 4])(self->mPropertyHost);
-
-    self->mReady = (unsigned char)F_6a08b0(bag, 0x27f36bb, &self->mI1e4, &self->mI1e8);
+    const SP::cPropertyList* list = ((ShadowPropertyHost*)self->mPropertyHost)->GetPropertyList();
+    self->mReady = SP::GetPropertyAsFloatArray(list, 0x27f36bb, &self->mStrengthCurveSize, &self->mStrengthCurve);
     if (!self->mReady)
         return;
 
-    GetPropertyAsVector2(bag, 0x27f36b9, &self->mF1c8);
-    F_6a08b0(bag, 0x27f36ba, &self->mI1dc, &self->mI1e0);
+    SP::GetPropertyAsVector2(list, 0x27f36b9, &self->mCameraRange);
+    SP::GetPropertyAsFloatArray(list, 0x27f36ba, &self->mScaleCurveSize, &self->mScaleCurve);
     if (!self->mReady)
         return;
 
-    F_6a08b0(bag, 0x5d1b951, &self->mI1ec, &self->mI1f0);
-    F_6a08b0(bag, 0x5d1b952, &self->mI1f4, &self->mI1f8);
-
+    SP::GetPropertyAsFloatArray(list, 0x5d1b951, &self->mCasterDistanceCurveSize, &self->mCasterDistanceCurve);
+    SP::GetPropertyAsFloatArray(list, 0x5d1b952, &self->mDepthRangeCurveSize, &self->mDepthRangeCurve);
     if (self->mUnk14)
-        F_6a08b0(bag, 0x614a8f1, &self->mF1c8, &self->mI200);
-
-    F_6a08b0(bag, 0x6148bad, &self->mI1fc, &self->mI200);
-    GetPropertyAsVector2(bag, 0x68ce755, &self->mI1d0);
-    F_40cf10(bag, 0x692e9aa, &self->mI1dc);
-    GetPropertyAsVector2(bag, 0x625e847, &self->mI1d4);
-    F_40cf10(bag, 0x681a110, &self->mF204);
-    F_40cf10(bag, 0x5879278, &self->mF208);
-    F_40cf10(bag, 0x5879279, &self->mF20c);
-    F_40cf10(bag, 0x587927a, &self->mF210);
-    F_40cf10(bag, 0x587927b, &self->mF214);
+        SP::GetPropertyAsFloatArray(list, 0x614a8f1, &self->mScaleCurveSize, &self->mScaleCurve);
+    SP::GetPropertyAsFloatArray(list, 0x6148bad, &self->mCurve1fcSize, &self->mCurve1fc);
+    SP::GetPropertyAsVector2(list, 0x68ce755, &self->mRange1d0);
+    SP::GetFloatProperty(list, 0x692e9aa, self->mScale1d8);
+    SP::GetPropertyAsVector2(list, 0x625e847, &self->mRange204);
+    SP::GetFloatProperty(list, 0x681a110, self->mTargetSnap);
+    SP::GetFloatProperty(list, 0x5879278, self->mShadowDirSnap);
+    SP::GetFloatProperty(list, 0x5879279, self->mShadowDirLerp);
+    SP::GetFloatProperty(list, 0x587927a, self->mScaleSnap);
+    SP::GetFloatProperty(list, 0x587927b, self->mValue21c);
 }
 
 struct StageDirtyBits_0077f980 {
@@ -1803,7 +1805,7 @@ void cSWsub::FUN_007824e0()
     mInt21c = last->a;
     SetC(last->c);
     SetB(last->b);
-    FUN_0077f6a0((char*)this - 8);
+    FUN_0077f6a0((ShadowWorld*)((char*)this - 8));
     --mE36e;
     mE36e->v.Destroy();
 }

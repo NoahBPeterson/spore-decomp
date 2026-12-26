@@ -38,10 +38,10 @@ struct IPropList_c4e390 {
 struct Mission_c4e390 {
     char pad[0x180];
     IPropList_c4e390* mpPropList;              // +0x180
-    void FUN_00c4e390(u8* pb, u32* pu, u8* pflag);
+    void ReadPlanetNeedsFullRow(u8* pb, u32* pu, u8* pflag);
 };
 // @ 0x00c4e390
-void Mission_c4e390::FUN_00c4e390(u8* pb, u32* pu, u8* pflag)
+void Mission_c4e390::ReadPlanetNeedsFullRow(u8* pb, u32* pu, u8* pflag)
 {
     if (IPropList_c4e390* pl = mpPropList) {
         PropertyValue* prop;
@@ -77,7 +77,7 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
     if (!ok)
         return 0;
     u32 localFlag = 0;
-    ((Mission_c4e390*)ecx_this)->FUN_00c4e390((u8*)((char*)ecx_this + 0x1f4), &localFlag, (u8*)((char*)ecx_this + 0x1f5));
+    ((Mission_c4e390*)ecx_this)->ReadPlanetNeedsFullRow((u8*)((char*)ecx_this + 0x1f4), &localFlag, (u8*)((char*)ecx_this + 0x1f5));
     MissionOps_c4e440* ops = (MissionOps_c4e440*)ecx_this;
     u32 type = ((SP::cSPMission*)ops)->ReadTargetPlanetType();
     if (type != 0x2ca33bdbu) {

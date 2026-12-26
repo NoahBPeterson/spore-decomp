@@ -794,7 +794,7 @@ struct FeedList {
     void  FUN_006629e0();
     void* FUN_00662a20(uint32_t idx);
     void* FUN_00662a40(int id);
-    void  FUN_00662a90(void* arg);
+    void  ExpandAllCategories(void* arg);
     void  FUN_00662ad0();
     void  FUN_00662b40(void* obj);
     void  FUN_00662c10(void* w);

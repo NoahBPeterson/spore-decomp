@@ -7865,11 +7865,14 @@ struct SwatchItemBase { void ctor(); };
 int* __fastcall FUN_00ecf150(int* param_1)
 {
     ((SwatchItemBase*)param_1)->ctor();
-    volatile int* vp = (volatile int*)param_1;
-    vp[0x1c] = (int)vtbl_13fa72c;
-    vp[0x1b] = (int)vtbl_13fa768;
-    vp[0x1c] = (int)vtbl_13fa750;
-    vp[0x1d] = 0;
+    param_1[0x1c] = (int)vtbl_13fa72c;
+    _ReadWriteBarrier();
+    param_1[0x1b] = (int)vtbl_13fa768;
+    _ReadWriteBarrier();
+    param_1[0x1c] = (int)vtbl_13fa750;
+    _ReadWriteBarrier();
+    param_1[0x1d] = 0;
+    _ReadWriteBarrier();
     param_1[0] = (int)vtbl_1489838;
     param_1[2] = (int)vtbl_1489824;
     param_1[9] = (int)vtbl_14897f4;
@@ -7880,7 +7883,7 @@ int* __fastcall FUN_00ecf150(int* param_1)
     param_1[0x1c] = (int)vtbl_1489738;
     *((char*)param_1 + 0x78) = 0;
     *((char*)param_1 + 0x79) = 0;
-    param_1[0x1f] = 0;
+    *(volatile int*)&param_1[0x1f] = 0;
     ((MemberCtor560*)((char*)param_1 + 0x80))->ctor(4, 0);
     ((MemberCtor480*)((char*)param_1 + 0x80))->ctor(0, 0);
     return param_1;

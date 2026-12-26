@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
 00abece0 80 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); begin/end cmov + stack layout
 00abed40 95 (size 94 vs 97) SP::cInteraction::SetTarget (drain the target slot list through the virtual RemoveTarget, then AddTarget): other: this in edi and &mTargetList in esi as retail, the top/bottom mBeginIndex test compares memory directly (needs a _ReadWriteBarrier before reading the index in the body) and the virtual calls are identical; retail also copies the vector pointer to eax before pushing it (mov eax,esi; push eax) where c2 pushes esi directly, two bytes c2force cannot add - flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-00abee20 135difftest not run (equiv time limit); begin/end cmov + register allocation; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00abeeb0 135difftest not run (equiv time limit); begin/end cmov + register allocation; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

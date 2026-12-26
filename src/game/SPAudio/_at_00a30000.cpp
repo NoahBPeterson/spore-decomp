@@ -12,6 +12,7 @@ extern "C" char kMapDescriptionVtable[];
 #include <string.h>
 #include <math.h>
 #include "EA/Audio/IPrimitive.h"
+#include "EA/Audio/Eapd/t_symbol.h"
 #include "EA/Audio/ResponseCurve.h"
 #include "EA/Audio/Sound.h"
 #include "SP/Audio/cEAPDVoiceManager.h"
@@ -759,7 +760,7 @@ struct Mixer {
     int*  m34;           // +0x34
     char  pad38[4];
     int*  m3c;           // +0x3c
-    void  Command(int a, int b, int count, int* entries);  // 0x00a3cef0
+    void  Command(Eapd::t_symbol selector, int count, int* entries);  // 0x00a3cef0
     int   FindByIndex(int key);                        // 0x00a3d430
     int   FindByName(int key);                         // 0x00a3d480
 };
@@ -1879,38 +1880,136 @@ void FUN_00a3ced0(int self, int a, int b)
     (*(void(__thiscall**)(void*, int, int, int))(VT(obj) + 0x14))((void*)obj, a, b, *(int*)(self + 0x28) + 4);
 }
 
-// @ 0x00a3cef0
-void EA::Audio::Mixer::Command(int a, int b, int count, int* entries)
+// types for 0x00a3cef0
+void FUN_00a170d0(void* p, unsigned int size);           // 0x00a170d0 the matching operator delete
+struct MixerProperty
 {
-    if (count <= 0) return;
-    for (int i = 0; i < count; i++, entries += 3) {
-        int type = entries[0];
-        if (type == 1) {
-            int key = a;
-            EA::Audio::SysObj* sys = EA::Audio::GetSystemAT();
-            EA::Audio::MixerObj* mo;
-            if (sys->Slot62(a) == 0) {
-                sys = EA::Audio::GetSystemAT();
-                mo = sys->Slot93(m4);
-                if (mo) mo->Slot3(a, entries[1], 1);
+    virtual void AddRef();                               // +0x00
+    virtual void Release();                              // +0x04
+    MixerProperty(EA::Audio::Mixer* owner);              // 0x00a17100
+    void SetKey(int key) { ((RetailFxPrimitive_s00fc_cdd0*)this)->SetKey(key); }
+    void FUN_00a16fd0(float value);                      // 0x00a16fd0 set the value
+    static void* operator new(size_t size) { return FUN_00a17090(size); }
+    static void operator delete(void* p, size_t size) { FUN_00a170d0(p, size); }
+    char pad04[0x1c - 0x04];
+};
+struct MixerPropertyRef
+{
+    MixerProperty* p;
+    MixerPropertyRef() : p(0) {}
+    MixerPropertyRef(const MixerPropertyRef& o) : p(o.p) { if (p) p->AddRef(); }
+    ~MixerPropertyRef() { if (p) p->Release(); }
+    MixerPropertyRef& operator=(MixerProperty* next)
+    {
+        if (next != p) {
+            MixerProperty* old = p;
+            if (next) next->AddRef();
+            p = next;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+    MixerProperty* operator->() const { return p; }
+};
+struct MixerPropertyPair
+{
+    int key;
+    MixerPropertyRef value;
+    MixerPropertyPair(int k, const MixerPropertyRef& v) : key(k), value(v) {}
+};
+struct MixerPropertyNode
+{
+    int key;
+    MixerProperty* value;
+    MixerPropertyNode* next;
+};
+struct MixerPropertyIter
+{
+    MixerPropertyNode* node;
+    MixerPropertyNode** bucket;
+    MixerPropertyIter() {}
+    explicit MixerPropertyIter(MixerPropertyNode** b) : node(*b), bucket(b) {}
+    MixerPropertyIter(const MixerPropertyIter& o) : node(o.node), bucket(o.bucket) {}
+    bool operator!=(const MixerPropertyIter& o) const { return node != o.node; }
+};
+struct MixerPropertyInsert { MixerPropertyIter it; bool inserted; };
+struct MixerFalseTag {};
+struct MixerPropertyMap
+{
+    int mUnused;
+    MixerPropertyNode** mpBuckets;
+    unsigned mBucketCount;
+    MixerPropertyIter end() const { return MixerPropertyIter(mpBuckets + mBucketCount); }
+    // eastl::hashtable::find; compiled here so that cl sees it leaves the key alone, as in retail
+    __declspec(noinline) MixerPropertyIter find(const int& key) const   // 0x00645ed0
+    {
+        MixerPropertyNode** const bucket = mpBuckets + (unsigned)key % mBucketCount;
+        MixerPropertyNode* node = *bucket;
+        while (node && node->key != key)
+            node = node->next;
+        MixerPropertyIter it;
+        if (node) { it.node = node; it.bucket = bucket; }
+        else { it.node = mpBuckets[mBucketCount]; it.bucket = mpBuckets + mBucketCount; }
+        return it;
+    }
+    __forceinline void insert(const MixerPropertyPair& pair) { DoInsertValue(pair, MixerFalseTag()); }
+    MixerPropertyInsert DoInsertValue(const MixerPropertyPair& pair, MixerFalseTag tag);   // 0x00a136f0
+};
+struct MixerTarget
+{
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02();
+    virtual void SetProperty(int id, float value, bool flag);          // +0x0c
+    virtual void Slot04(); virtual void Slot05();
+    virtual void ConnectPrimitive(int id, MixerProperty* property);    // +0x18
+};
+struct MixerListener
+{
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02();
+    virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
+    virtual void OnSymbol(int target, EA::Audio::Eapd::t_symbol selector, EA::Audio::Eapd::t_symbol value);   // +0x18
+};
+struct MixerCommandAtom
+{
+    int type;
+    union { float number; EA::Audio::Eapd::t_symbol symbol; };
+};
+// @ 0x00a3cef0
+void EA::Audio::Mixer::Command(Eapd::t_symbol selector, int count, int* entries)
+{
+    for (int i = 0; i < count; ++i) {
+        const MixerCommandAtom* const atom = (const MixerCommandAtom*)entries;
+        entries += 3;
+        switch (atom->type) {
+        case 1: {
+            const int id = selector.mHash;
+            const float value = atom->number;
+            const int found = GetSystemAT()->Slot62(id);
+            if (found == 0) {
+                MixerTarget* const target = (MixerTarget*)GetSystemAT()->Slot93(m4);
+                if (target != 0)
+                    target->SetProperty(id, value, true);
             } else {
-                if (eastl_hashtable_find((void*)((char*)this + 0xc), &key)) {
-                    int obj = (int)FUN_00a17090(0x1c);
-                    if (obj) obj = FUN_00a17100((int)this);
-                    if (obj) {
-                        (*(void(__thiscall**)(int))VT(obj))(obj);
-                    }
-                    ((RetailFxPrimitive_s00fc_cdd0*)obj)->SetKey(a);
-                    FUN_00a16fd0(key);
-                    (*(void(__thiscall**)(int, int))(VT(obj) + 4))(obj, 0);
-                    sys = EA::Audio::GetSystemAT();
-                    mo = sys->Slot93(m4);
-                    if (mo) mo->Slot6(a);
+                MixerPropertyRef property;
+                MixerPropertyMap& map = *(MixerPropertyMap*)&mC;
+                const MixerPropertyIter it = map.find(id);
+                if (it != map.end()) {
+                    property = it.node->value;
+                    property->FUN_00a16fd0(value);
+                } else {
+                    property = new MixerProperty(this);
+                    property->SetKey(id);
+                    property->FUN_00a16fd0(value);
+                    map.insert(MixerPropertyPair(id, property));
+                    MixerTarget* const target = (MixerTarget*)GetSystemAT()->Slot93(m4);
+                    if (target != 0)
+                        target->ConnectPrimitive(id, property.p);
                 }
             }
-        } else if (type == 2) {
-            int obj = m8;
-            (*(void(__thiscall**)(int, int, int, int))(VT(obj) + 0x18))(obj, entries[1], entries[2], 0);
+            break;
+        }
+        case 2:
+            ((MixerListener*)m8)->OnSymbol(m4, selector, atom->symbol);
+            break;
         }
     }
 }
@@ -1918,7 +2017,7 @@ void EA::Audio::Mixer::Command(int a, int b, int count, int* entries)
 // @ 0x00a3d120
 void FUN_00a3d120(int a1, int a2, int a3, int a4, int a5)
 {
-    ((EA::Audio::Mixer*)*(int*)(a1 + 0x28))->Command(a2, a3, a4, (int*)a5);
+    ((EA::Audio::Mixer*)*(int*)(a1 + 0x28))->Command(*(EA::Audio::Eapd::t_symbol*)&a2, a4, (int*)a5);
 }
 
 struct Mixee_00a3d2a0 {
@@ -2314,3 +2413,6 @@ int DAT_0167646c = 0;  // 0x0167646c
 
 // Globals this file owns
 int spMixerClass;   // 0x0166eea0
+
+// @ 0x01219b00 __unwindfunclet$?Command@Mixer@Audio@EA@@QAEXUt_symbol@Eapd@23@HPAH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a3cef0)

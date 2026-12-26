@@ -14,3 +14,4 @@
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?MarkVerticesDirty@cTerrainSphereQuad_s00fa_a5c0@SP@@QAEXHPBM@Z  00faf140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?MarkIndicesDirty@cTerrainSphereQuad_s00fa_a5c0@SP@@QAEXHPBM@Z  00faf400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?SetupTerrainMesh@SP@@YGXPAVVertexBufferRaw@@PAVIBuf@@II@Z  00faef10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fa0000.cpp  ?ClearAboveBelowRange@cTerrainSphereQuad_s00fa_a5c0@SP@@QAEXHHH@Z  00faf070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

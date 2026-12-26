@@ -37,7 +37,7 @@ using SP::cString;
 #include "EA/EAString.h"
 #include "SP/EditorBaseViews.h"
 struct cSPPlayModeSubModePhoto_s0063_ece0 {  // defined in SPEditors/SmallFunctions.cpp
-    void FUN_0063ece0(bool);  // 0x0063ece0
+    void FlashPhotoIcon(bool);  // 0x0063ece0
 };
 struct S_00cee370 {  // defined in SPGonzago/SmallFunctions.cpp
     int Count() const;  // 0x00cee370
@@ -47,7 +47,7 @@ struct EditorUI {  // defined in SPEditors/SPEditorUI.cpp
     void EnableBasicEditorButtons(int, char);  // 0x005de690
 };
 struct EditorFrame {  // defined in SPEditors/SPEditorUI.cpp
-    void FUN_005df8d0();  // 0x005df8d0
+    void DoNoSaveAndExit();  // 0x005df8d0
 };
 struct EditorUI2 {  // defined in SPEditors/SPEditorUI.cpp
     void DoSaveAndExit();  // 0x005dfb40
@@ -859,7 +859,7 @@ struct cSPPlayModeUI_s0063_4490 : IWinProcU, RefCountBaseU {
     void DoCommand103();
     void DoCommand102();
     void SetPrompt(uint32_t v);
-    void FUN_00635350(uint32_t a, uint32_t b);
+    void EnableEditorButtons(uint32_t a, uint32_t b);
     void ShowEditor();
     void ToggleNameAndDescribe(bool v);  // 0x00635390 (cSPPlayModeUI::ToggleNameAndDescribe)
     void SetTagField(uint32_t v);
@@ -943,7 +943,7 @@ struct cSPPlayModeUI_s0063_4490_b : IWinProcU, RefCountBaseU {
     void DoCommand103();  // 0x006352d0 (cSPPlayModeUI::DoCommand103)
     void DoCommand102();  // 0x006352f0 (cSPPlayModeUI::DoCommand102)
     void SetPrompt(uint32_t v);  // 0x00635310 (cSPPlayModeUI::SetPrompt)
-    void FUN_00635350(uint32_t a, uint32_t b);  // 0x00635350 (cSPPlayModeUI::FUN_00635350)
+    void EnableEditorButtons(uint32_t a, uint32_t b);  // 0x00635350 (cSPPlayModeUI::EnableEditorButtons)
     void ShowEditor();  // 0x00635380 (cSPPlayModeUI::ShowEditor)
     void ToggleNameAndDescribe(bool v);  // 0x00635390 (cSPPlayModeUI::ToggleNameAndDescribe)
     void SetTagField(uint32_t v);  // 0x006353e0 (cSPPlayModeUI::SetTagField)
@@ -1278,7 +1278,7 @@ void cSPPlayModeUI_s0063_4490::SetPrompt(uint32_t v)
 }
 
 // @ 0x00635350
-void cSPPlayModeUI_s0063_4490::FUN_00635350(uint32_t a, uint32_t b)
+void cSPPlayModeUI_s0063_4490::EnableEditorButtons(uint32_t a, uint32_t b)
 {
     mApp->mEditorUI->FUN_005de690(a, b);
     mApp->mEditorUI->EnableUIButton(0x58b74e8, a);
@@ -1830,7 +1830,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
     case 0x445ea50:
         RecordEvent2(0x957c48e7, GetRecorderState());
         ToggleWindowVisible(FindPlayModeUIWindow(0x445ea18));
-        ((cSPPlayModeSubModePhoto_s0063_ece0*)mpPlayMode->GetPhotoMode())->FUN_0063ece0(0);
+        ((cSPPlayModeSubModePhoto_s0063_ece0*)mpPlayMode->GetPhotoMode())->FlashPhotoIcon(0);
         if (((SP::cSPPlayModeUI*)this)->IsUIGroupEnabled(0x445ea18)) {
             IWindow_s0063_6560* w = FindPlayModeUIWindow(0x5ac71db);
             if (w) w->SetFlag(2, false);
@@ -1877,7 +1877,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
         if (!(mpEditor->mpEditorUI->FindWindowByID(0x3f67620)->GetFlags() & 1)
             && !((cSPPlayModeSubModePhoto_s0063_e880*)mpPlayMode->GetPhotoMode())->IsPhotosWriting(true)) {
             RecordEvent2(0xa03e74b2, GetRecorderState());
-            ((EditorFrame*)mpEditor->mpEditorUI)->FUN_005df8d0();
+            ((EditorFrame*)mpEditor->mpEditorUI)->DoNoSaveAndExit();
         }
         return true;
 
@@ -2109,7 +2109,6 @@ struct WStr_s0063_7860 {
     void RangeInitialize(const wchar_t* p);   // 0x00579A90
     const wchar_t* c_str() const { return mpBegin; }
 };
-// @ 0x00637860
 struct cPlayModePhoto;
 struct cSPPlayModePhotoBrowser {
     cPlayModePhoto* GetPhotoAt(uint32_t index, bool relative);                // 0x00630060
@@ -2128,17 +2127,21 @@ struct IRelease_s0063_7860 {
 int __cdecl FUN_006b8f00(const char* src, int* dst);                          // 0x006b8f00
 char __cdecl FUN_008068d0(void* w, int obj, int flag);                        // 0x008068d0
 static __forceinline void BeginModal(IWindow_s0063_73e0* w, int, int) { SPUIHelpers::BeginModal((EA::UTFWin::IWindow*)w, (EA::UTFWin::IModalWindowCallback*)0, false); }
+
+// @ 0x00637860
+// Opens the dialog that mails a link to the video to a friend.
 void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
 {
     (void)unused;
     ((cUIHints*)GetYTMgr())->SetEnabled(0, 1);
+    cSPPlayModePhotoBrowser* const photos = (cSPPlayModePhotoBrowser*)((char*)mpPlayMode + 0x238);
     IWindow_s0063_73e0* w = mpEditor->mpEditorUI->FindWindowByID(0x3ffb8cc);
     if (w) {
-        ((cSPPlayModePhotoBrowser*)((char*)mpPlayMode + 0x238))->GetPhotoAt(0, false);
+        photos->GetPhotoAt(0, false);
         FUN_008068d0(w, 0, -1);
     }
+    IAuthEmail_s0063_7860* const auth = (IAuthEmail_s0063_7860*)SP::Pollen::AuthManager();
     eastl::string16_s0063_73e0 yourEmail;
-    IAuthEmail_s0063_7860* auth = (IAuthEmail_s0063_7860*)SP::Pollen::AuthManager();
     FUN_006b8f00(*auth->GetField(), (int*)&yourEmail);
     mpEditor->mpEditorUI->FindWindowByID(0x4581d50)->SetCaption(yourEmail.mpBegin);
     SP::cString text;
@@ -2173,8 +2176,10 @@ void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
     w = mpEditor->mpEditorUI->FindWindowByID(0x56be960); if (w) w->SetFlag(2, 1);
     SP::cString msg;
     msg.Load(0x7518573e, 0x56bcdca, L"*Check out my video!*");
-    WStr_s0063_7860 caption(msg.c_str());
-    mpEditor->mpEditorUI->FindWindowByID(0x4581d90)->SetCaption(caption.c_str());
+    {
+        const WStr_s0063_7860 caption(msg.c_str());
+        mpEditor->mpEditorUI->FindWindowByID(0x4581d90)->SetCaption(caption.c_str());
+    }
     IWindow_s0063_73e0* dlg = mpEditor->mpEditorUI->FindWindowByID(0x3ffb8cc);
     if (dlg) {
         IRelease_s0063_7860* result = 0;

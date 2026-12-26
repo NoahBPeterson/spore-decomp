@@ -108,8 +108,8 @@
 ../src/game/Spui/SPUIBehavior.cpp  ?f@C_7fb0e0@@QAEXPAUSerItem_s007fb0e0@@@Z  007fb0e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?f@C_7fb220@@QAEXPAUSerItem_s007fb0e0@@@Z  007fb220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?GetSerializationInfo@cSPUIPluginProc@@UAEXAAUSerInfo@UTFWin@EA@@@Z  007fbed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIBehavior.cpp  ?FUN_007fc690@D_007fc690@@QAE_NH@Z  007fc690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIBehavior.cpp  ?FUN_007fc790@D_007fc790@@QAE_NH@Z  007fc790  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?SetStateString@D_007fc690@@QAE_NH@Z  007fc690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?SetStateInt@D_007fc790@@QAE_NH@Z  007fc790  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  _FUN_007fd2d0  007fd2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?v22@cSPUIBehaviorTimeFunctionSmoothRamp@@UAEMM@Z  007fd5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ??0cSPUIBehaviorTimeFunctionDampedPeriodic@@QAE@_N@Z  007fd610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

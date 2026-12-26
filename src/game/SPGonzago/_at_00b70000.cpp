@@ -796,7 +796,6 @@ float kRandomChoiceProbability = 0.5f;   // not const: cl would fold the value i
 void  __cdecl FUN_00b75750(void* base, void* cur, cSPVector3 p);      // 0xb75750
 void  __cdecl FUN_00b74d60(void* base, int a, int b, int c, void* o, cSPVector3 p); // 0xb74d60
 void* __cdecl FUN_00b75620(void* first, void* last, void* pivot, cSPVector3 p);  // 0xb75620
-void* __cdecl FUN_00b734e0(void* first, void* mid, void* last, cSPVector3 p);    // 0xb734e0
 void* __cdecl FUN_00b749c0(void* begin, void* end, cSPVector3 p);   // 0xb749c0
 char  __cdecl FUN_00ae5530(void* a, int b, void* c, const wchar_t* d); // 0xae5530
 void  __cdecl FUN_0093c5a0(void* out, const char* s, int n);    // 0x93c5a0
@@ -3524,31 +3523,35 @@ void InsertionSortSimple(PositionedObject** first, PositionedObject** last, Near
 }
 }
 
-// @ 0x00b734e0
-Op** FUN_00b734e0(Op** a, Op** b, Op** c, float x, float y, float z)
+#include <eastl/sort.h>
+#include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/VectorOperators.h"
+namespace med00b734e0 {
+typedef rw::math::fpu::Vector3Template<float, 0> V3;
+struct Pt : public V3 {
+    Pt() {}
+    Pt(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Pt(const V3& o) { x = o.x; y = o.y; z = o.z; }
+    Pt(const Pt& o) { x = o.x; y = o.y; z = o.z; }
+};
+struct Obj { char pad00[0x38]; Pt mPosition; };
+static inline float LenSq(const Pt& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static inline rw::math::fpu::Vector3Value Sub(const V3& a, const V3& b)
 {
-    Op* o1 = *a;
-    Op* o2 = *b;
-    float d1 = (y - o1->y) * (y - o1->y) + (x - o1->x) * (x - o1->x) + (z - o1->z) * (z - o1->z);
-    float d2 = (y - o2->y) * (y - o2->y) + (x - o2->x) * (x - o2->x) + (z - o2->z) * (z - o2->z);
-    if (d2 <= d1) {
-        Op* o3 = *c;
-        float d3 = (y - o3->y) * (y - o3->y) + (x - o3->x) * (x - o3->x) + (z - o3->z) * (z - o3->z);
-        if (d1 < d3)
-            return a;
-        if (d2 < d3)
-            return c;
-    } else {
-        Op* o3 = *c;
-        float d3 = (y - o3->y) * (y - o3->y) + (x - o3->x) * (x - o3->x) + (z - o3->z) * (z - o3->z);
-        if (d3 <= d2) {
-            if (d3 <= d1)
-                return a;
-            return c;
-        }
-    }
-    return b;
+    rw::math::fpu::Vector3Value r(a.x - b.x, a.y - b.y, a.z - b.z);
+    return r;
 }
+struct Nearest {
+    Pt mReference;
+    bool operator()(const Obj* pFirst, const Obj* pSecond) const
+    {
+        return LenSq(Sub(mReference, pFirst->mPosition)) < LenSq(Sub(mReference, pSecond->mPosition));
+    }
+};
+}
+
+// @ 0x00b734e0
+template med00b734e0::Obj* const& eastl::median<med00b734e0::Obj*, med00b734e0::Nearest>(med00b734e0::Obj* const&, med00b734e0::Obj* const&, med00b734e0::Obj* const&, med00b734e0::Nearest);
 
 // @ 0x00b73780
 E18* FUN_00b73780(E18* first, E18* last, E18* dst)
@@ -3824,20 +3827,26 @@ void cObstacle::SetFlag(bool b)
 // @ 0x00b73e70
 __declspec(noinline) void* __fastcall GetTransform(int self)
 {
-    int mode = *(int*)(self + 0x88);
-    if (mode >= 0 && (mode <= 3 || mode == 4)) {
-        if (mode <= 3 && *(int*)(self + 0x58) != 0)
+    switch (*(int*)(self + 0x88)) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        if (*(int*)(self + 0x58) != 0)
             return (void*)(*(int*)(self + 0x5c) * 0x4c + *(int*)(self + 0x58));
+        // fall through
+    case 4:
         if (*(int*)(self + 0x70) != 0)
             return (void*)(*(int*)(self + 0x70) + 8);
+        break;
     }
     if ((g_168814c & 1) == 0) {
         g_168814c |= 1;
+        g_desc.f0 = 0;
+        g_desc.f2 = 0;
         g_desc.f4 = gBoxOrigin.x;
         g_desc.f8 = gBoxOrigin.y;
         g_desc.fc = gBoxOrigin.z;
-        g_desc.f2 = 0;
-        g_desc.f0 = 0;
         g_desc.f10 = g_1485720;
         ((rw::math::fpu::Matrix33Template<float, 0>*)&g_mtx)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gBoxIdentityMatrix)));
     }
@@ -5260,7 +5269,7 @@ void __cdecl FUN_00b76950(cSPVector3* first, cSPVector3* last, int depth, Cmp3 c
 void __cdecl FUN_00b76a60(void** first, void** last, int depth, cSPVector3 p)
 {
     while (last - first > 28 && depth > 0) {
-        void** cut = (void**)FUN_00b75620(first, last, *(void**)FUN_00b734e0(first, first + (last - first) / 2, last - 1, p), p);
+        void** cut = (void**)FUN_00b75620(first, last, (void*)eastl::median((med00b734e0::Obj* const&)*first, (med00b734e0::Obj* const&)first[(last - first) / 2], (med00b734e0::Obj* const&)last[-1], (const med00b734e0::Nearest&)p), p);
         FUN_00b76a60(cut, last, --depth, p);
         last = cut;
     }

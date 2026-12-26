@@ -109,3 +109,4 @@
 ../src/game/SPGonzago/SPMission.cpp  ?OnReject@cSPMission_s00c4_5860@@QAEXXZ  00c468b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetText@cSPMission@SP@@QBEXIPAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00c487d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ??0cSPMission@SP@@QAE@XZ  00c48e90  /O2 /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?ShowStarMapStarClues@cSPMission@SP@@UAEXXZ  00c49d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -222,6 +222,7 @@ extern "C" void  __cdecl FUN_00b1e500();
 extern "C" bool __cdecl FUN_00bbd2a0(int, float, int);     // 0xbbd2a0
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 uint32_t gEmptyKey[3];   // 0x0168a488, the key a failed lookup returns
+struct Key12_bbca30 { int a, b, c; };
 class TObj {
 public:
     // ---- reused __thiscall callees (addresses in comments) -------------------
@@ -250,6 +251,7 @@ public:
 
     // ---- slice targets -------------------------------------------------------
     int*  FUN_00bbca30(int* out, int index, int planet);   // 0xbbca30
+    __declspec(noalias) Key12_bbca30 FUN_00bbca30(int index, struct PlanetRecord* planet);   // 0xbbca30, defined in SPGonzago/SPUISpace.cpp
     void  FUN_00bbcb10(void* key, void* planet);           // 0xbbcb10
     char  FUN_00bbcb90(int param_1, int param_2);          // 0xbbcb90
     char  FUN_00bbcb90(int index, struct PlanetRecord* pRecord);   // 0xbbcb90, defined in SPGonzago/SPUISpace.cpp
@@ -9093,42 +9095,110 @@ void* SimSaveGame::FUN_00bbf1f0()
     return p;
 }
 
-// @ 0x00bbf2b0
-void SimSelf::FUN_00bbf2b0(PlanetRecord* record)
+// ---- helpers for 0x00bbf2b0 ----
+namespace port_00bbc950 {
+struct ResourceKey { int mInstance, mType, mGroup; };
+struct PlanetRecord;
+struct PlanetPanel { __declspec(noalias) ResourceKey GetProfileKey(int index, int slot, PlanetRecord* planet); };   // 0x00bbc950
+}
+void __stdcall fn_bbc870(int* out, int n, int code, void* rec);   // 0x00bbc870
+namespace EcoRefresh {
+typedef port_00bbc950::ResourceKey Key;
+__forceinline bool IsKey(const Key& key)
 {
-    if (record == 0)
-        record = ((PlanetRecord*)::SP::GetActivePlanet());
+    return key.mInstance != (int)gEmptyKey[0] || key.mType != (int)gEmptyKey[1] || key.mGroup != (int)gEmptyKey[2];
+}
+struct KeyNode {
+    KeyNode* mpNext;
+    KeyNode* mpPrev;
+    Key      mKey;
+};
+struct KeyLinks {
+    KeyNode* mpNext;
+    KeyNode* mpPrev;
+};
+struct KeyList {                                                  // eastl::list of keys
+    KeyLinks mLinks;
+    int      mAllocator;
+    __forceinline KeyList() : mLinks()
+    {
+        mLinks.mpNext = (KeyNode*)&mLinks;
+        mLinks.mpPrev = (KeyNode*)&mLinks;
+    }
+    __forceinline ~KeyList()
+    {
+        KeyNode* node = mLinks.mpNext;
+        while (node != (KeyNode*)&mLinks) {
+            KeyNode* const gone = node;
+            node = node->mpNext;
+            operator delete[](gone);
+        }
+    }
+    __forceinline void push_back(const Key& key)
+    {
+        KeyNode* const node = (KeyNode*)operator new[](sizeof(KeyNode), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        Key* const value = &node->mKey;
+        if (value)
+            *value = key;
+        node->mpNext = (KeyNode*)&mLinks;
+        node->mpPrev = mLinks.mpPrev;
+        mLinks.mpPrev->mpNext = node;
+        mLinks.mpPrev = node;
+    }
+};
+__forceinline PlanetRecord* RecordOf(PlanetRecord* planet) { return *(PlanetRecord**)((char*)planet + 0x13c); }
+__forceinline int LevelOf(PlanetRecord* record)
+{
+    if (!record)
+        record = (PlanetRecord*)::SP::GetActivePlanetRecord();
+    return TerraDistClass(*(float*)&record->p_b0, *(float*)&record->p_b4);
+}
+__forceinline bool HasLevel(int level, PlanetRecord* record)
+{
+    if (!record)
+        record = (PlanetRecord*)::SP::GetActivePlanetRecord();
+    return LevelOf(record) >= level;
+}
+typedef Key* (__thiscall* GetPlantKeyCall)(void* self, Key* key, int level, int kind, PlanetRecord* record);
+}
 
-    PlanetRecord* r0 = (PlanetRecord*)record->p_13c;
-    if (r0 == 0)
-        r0 = ((PlanetRecord*)::SP::GetActivePlanetRecord());
-    int lim = SP::CalculateTerraformLevel(r0->p_b0, r0->p_b4);
-    uint uVar2 = *(uint*)(record->p_13c + 0x2c);
-
-    for (int tier = 3; tier >= 1; --tier) {
-        if (lim < tier) {
-            FUN_00bbcb90(tier, record);
-        } else {
-            PlanetRecord* r1 = (PlanetRecord*)record->p_13c;
-            if (r1 == 0)
-                r1 = ((PlanetRecord*)::SP::GetActivePlanetRecord());
-            if (r1 == 0)
-                r1 = ((PlanetRecord*)::SP::GetActivePlanetRecord());
-            int lim2 = SP::CalculateTerraformLevel(r1->p_b0, r1->p_b4);
-            if (lim2 < tier) {
-                FUN_00bbcb90(tier, record);
-            } else {
-                int tmp[3];
-                fn_bbc870(tmp, tier, 0x6d60a1cc, record);
-                fn_bbc870(tmp, tier, 0x29c388a, record);
-                fn_bbc870(tmp, tier, 0x3a8be428, record);
-                if (((uVar2 >> 0xb) & 1) == 0) {
-                    int out[3];
-                    fn_bbc950(out, tier, 1, record);
-                    fn_bbc950(out, tier, 0, record);
-                    FUN_00bbca30(out, tier, record);
-                }
+// @ 0x00bbf2b0
+// Brings the plants and animals of a planet up to date with how far it is terraformed.
+void SimSelf::FUN_00bbf2b0(PlanetRecord* planet)
+{
+    using namespace EcoRefresh;
+    if (!planet)
+        planet = (PlanetRecord*)::SP::GetActivePlanet();
+    PlanetRecord* const record = RecordOf(planet);
+    const int reached = LevelOf(record);
+    const bool closed = ((RecordOf(planet)->flags2c >> 11) & 1) != 0;
+    for (int level = 3; level >= 1; --level) {
+        if (level <= reached && HasLevel(level, record)) {
+            int plants = 0;
+            Key plant1, plant2, plant3;
+            if (IsKey(*((GetPlantKeyCall)&fn_bbc870)(this, &plant1, level, 0x6d60a1cc, record)))
+                ++plants;
+            if (IsKey(*((GetPlantKeyCall)&fn_bbc870)(this, &plant2, level, 0x29c388a, record)))
+                ++plants;
+            if (IsKey(*((GetPlantKeyCall)&fn_bbc870)(this, &plant3, level, 0x3a8be428, record)))
+                ++plants;
+            KeyList animals;
+            if (!closed && plants < 3) {
+                const Key first = ((port_00bbc950::PlanetPanel*)this)->GetProfileKey(level, 1, (port_00bbc950::PlanetRecord*)record);
+                if (IsKey(first))
+                    animals.push_back(first);
+                const Key second = ((port_00bbc950::PlanetPanel*)this)->GetProfileKey(level, 0, (port_00bbc950::PlanetRecord*)record);
+                if (IsKey(second))
+                    animals.push_back(second);
+                const Key12_bbca30 third = ((TObj*)this)->FUN_00bbca30(level, record);
+                if (IsKey((const Key&)third))
+                    animals.push_back((const Key&)third);
+                for (KeyNode* node = animals.mLinks.mpNext; node != (KeyNode*)&animals.mLinks; node = node->mpNext)
+                    ((TObj*)this)->FUN_00bbcb10(&node->mKey, planet);
             }
+        } else {
+            ((TObj*)this)->FUN_00bbcb90(level, planet);
         }
     }
 }

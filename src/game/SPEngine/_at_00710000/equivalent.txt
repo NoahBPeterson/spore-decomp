@@ -5,4 +5,3 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?addIndices0@MeshBuilder8@@QAEXHPBHH@Z  00718680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?addIndicesSlot@MeshBuilder8@@QAEXHPBHHH@Z  00718740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?addIndicesSlot6@MeshBuilder8@@QAEXHPBHHH@Z  007187b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00710000.cpp  ?addPair120@MeshBuilder@@QAEXHHM@Z  00716e40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

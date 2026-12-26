@@ -891,7 +891,7 @@ struct PtrVec {
     u32* c;
     u32 alloc;
     u32* AllocateAndCopy(u32 n, u32* first, u32* last); // 0x009d7560
-    void DoAllocateN(u32 n, void* a);                   // 0x9d69b0
+    __declspec(noalias) void DoAllocateN(u32 n, void* a); // 0x9d69b0
     PtrVec& Assign(const PtrVec& o);                    // 0x9d7bb0 operator= (named so the checker finds it)
 };
 struct Item {
@@ -5787,7 +5787,8 @@ Vec38* Vec38::DoAllocate(unsigned n, void* a)
 }
 
 // @ 0x009d6a70
-extern "C" void __cdecl FUN_009d6a70(char* first, char* last) throw(...)
+struct DestructTag { DestructTag() {} };
+extern "C" void __cdecl FUN_009d6a70(char* first, char* last, DestructTag) throw(...)
 {
     for (; first != last; first += 0x38) {
         void* q = *(void**)(first + 4);
@@ -6260,15 +6261,6 @@ int TOwner::AddElem(void* a, const GaitVector3* p3, const GaitVector4* p4)
     return idx;
 }
 
-// 0x009d69b0. The body is in sight: cl then knows that the vector being copied does not escape. It is not verified against retail
-// (the original returns `this`).
-inline __declspec(noinline) void PtrVec::DoAllocateN(u32 n, void* a)
-{
-    b = n ? (u32*)GAIT_ALLOC(n * 4) : 0;
-    e = b;
-    c = b + n;
-}
-
 // @ 0x009d7dd0
 __declspec(noinline) Item::Item(const Item& o)
 {    key = o.key;
@@ -6375,7 +6367,6 @@ __forceinline Step* copy_backward_step(Step* first, Step* last, Step* dst) { ret
 __forceinline Step* uninit_move_step(Step* first, Step* last, Step* dst) { return (Step*)eastl::uninitialized_copy_ptr<Item>((Item*)first, (Item*)last, (Item*)dst); }
 extern "C" Step* __cdecl FUN_009d6aa0(Step* first, Step* last, Step* dst) throw(...);       // 0x009d6aa0
 extern "C" void  __stdcall FUN_009c15f0(Step* first, Step* last) throw(...);                       // 0x009c15f0
-Step* __cdecl copy_step(Step* first, Step* last, Step* dst);               // 0x009d6a70
 struct StepTag_9d8fd0 { StepTag_9d8fd0() {} };
 template <class P> struct StepIt_9d8fd0 {
     P mIterator;
@@ -6408,8 +6399,19 @@ struct StepSub {
     u32*  end;     // +0x04
     u32*  cap;     // +0x08
     void* alloc;   // +0x0c
-    StepSub() : begin(0), end(0), cap(0), alloc(0) {}
+    StepSub() : begin(0), end(0), cap(0) {}
     StepSub(Uninitialized) {}
+    __forceinline ~StepSub()
+    {
+        for (u32* p = begin; p < end; ++p) {}   // the elements have no destructor
+        if (begin && ((int*)begin)[-1] != 0) operator delete[](begin);
+    }
+    __forceinline void erase(u32* first, u32* last)
+    {
+        mem_copy(first, last, (u32)((char*)end - (char*)last));
+        end -= last - first;
+    }
+    __forceinline void clear() { erase(begin, end); }
     __forceinline StepSub& operator=(const StepSub& o) { ((PtrVec*)this)->Assign(*(const PtrVec*)&o); return *this; }   // 0x009d7bb0
 };
 struct Step {
@@ -6426,8 +6428,15 @@ struct Step {
     float  f30;       // +0x30
     float  f34;       // +0x34
 
-    Step() : obj(0), unused14(0), f18(0.f), f1c(0.f), f20(0.f), b24(0),
-             f28(0.f), f2c(0.f), f30(0.f), f34(0.f) {}
+    Step()
+    {
+        obj = 0;
+        sub.clear();
+        f18 = 0.f;
+        f1c = 0.f;
+        f20 = 0.f;
+        f34 = 0.f;
+    }
     __forceinline Step(const Step& o) : sub(Uninitialized()) { ((Item*)this)->Item::Item(*(const Item*)&o); }   // 0x009d7dd0
 
     __forceinline Step& operator=(const Step& o) { *(Item*)this = *(const Item*)&o; return *this; }   // 0x009d7e50
@@ -7008,35 +7017,37 @@ void merge_sort_key(Step* first, Step* last, Step* buffer, GaitCmp2 cmp)
     }
 }
 
+__forceinline void uninit_fill_step(Step* first, Step* last, const Step& value)
+{
+    for (; first != last; ++first)
+        new (first) Step(value);
+}
+
+extern "C" char g_13ebb38[];   // the allocation site's file name
+
 // @ 0x009d9420
-extern "C" void stable_sort_subcount(Step* first, Step* last, GaitCmp1 cmp) throw(...)
+extern "C" void stable_sort_subcount(Step* first, Step* last, u32 allocator, GaitCmp1 cmp) throw(...)
 {
     ptrdiff_t n = last - first;
     if (n > 1) {
-        Step* buf = (Step*)operator new[]((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, (char const*)0x13ebb38, 0xd1);
-        Step  empty;
-        Step* e = buf + n;
-        for (Step* p = buf; p != e; ++p)
-            new (p) Step(empty);
+        Step* buf = (Step*)operator new[]((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, g_13ebb38, 0xd1);
+        uninit_fill_step(buf, buf + n, Step());
         merge_sort_subcount(first, last, buf, cmp);
-        copy_step(buf, e, last);
-        ::operator delete(buf);
+        FUN_009d6a70((char*)buf, (char*)(buf + n), DestructTag());
+        ::operator delete[](buf);
     }
 }
 
 // @ 0x009d9520
-extern "C" void stable_sort_key(Step* first, Step* last, GaitCmp2 cmp) throw(...)
+extern "C" void stable_sort_key(Step* first, Step* last, u32 allocator, GaitCmp2 cmp) throw(...)
 {
     ptrdiff_t n = last - first;
     if (n > 1) {
-        Step* buf = (Step*)operator new[]((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, (char const*)0x13ebb38, 0xd1);
-        Step  empty;
-        Step* e = buf + n;
-        for (Step* p = buf; p != e; ++p)
-            new (p) Step(empty);
+        Step* buf = (Step*)operator new[]((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, g_13ebb38, 0xd1);
+        uninit_fill_step(buf, buf + n, Step());
         merge_sort_key(first, last, buf, cmp);
-        copy_step(buf, e, last);
-        ::operator delete(buf);
+        FUN_009d6a70((char*)buf, (char*)(buf + n), DestructTag());
+        ::operator delete[](buf);
     }
 }
 

@@ -6648,6 +6648,9 @@ ShaderDataInit* __fastcall InitShaderData238(ShaderDataInit* p)
     return p;
 }
 
+inline SP::cEltArrayRef::cEltArrayRef(int n, void* data, int size, EA::COM::IRefCount* rc, bool)
+    : mNumElts(n), mData((unsigned char*)data), mEltSize((unsigned short)size), mEltStride((unsigned short)size), mDataRC(rc) {}
+
 // @ 0x00472860
 IntVecObj::IntVecObj()
 {
@@ -6660,20 +6663,10 @@ IntVecObj::IntVecObj()
 }
 
 // @ 0x004728e0
-cBufView* IntVecObj::GetView(cBufView* pView)
+SP::cEltArrayRef IntVecObj::GetView()
 {
-    int m;
     int* pBegin = mVec.mpBegin;
-    cIntVec* vec = &mVec;
-    cRefPtr* pRef;
-    m = vec->size();
-    pView->count = m;
-    pView->data = (char*)pBegin;
-    pView->maskIdx = 4;
-    pView->stride = 4;
-    pRef = &pView->ref;
-    *pRef = this;
-    return pView;
+    return SP::cEltArrayRef(mVec.size(), pBegin, 4, (EA::COM::IRefCount*)this, false);
 }
 
 // @ 0x00472990

@@ -8472,6 +8472,12 @@ void Transform::RotateY(float angle)
     mVersion++;
 }
 
+// The same function by its name in cSPTransform.h, for the files that call it there.
+void cSPTransform::PreRotateY(float angle)
+{
+    ((Transform*)this)->RotateY(angle);
+}
+
 // @ 0x00409b30
 __declspec(noinline) void Transform::Scale(float s)
 {

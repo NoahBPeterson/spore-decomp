@@ -361,7 +361,6 @@ struct PropHolder {
     virtual bool Find(int id, void** out);   // slot 9 (0x24)
 };
 struct SlotVec { int* mp; int next(int idx); };
-struct SlotCell { int v[5]; void Assign(int* src); };
 struct ChunkObj { virtual int AddRef(); virtual int Release(); };
 struct DequeIter { int v[4]; int* Advance(int n); };
 struct RefObj { virtual void v0(int); int mRef; };
@@ -682,7 +681,6 @@ struct SlotObj {
 // ---- hand-kept items of s007469b0 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
 #pragma inline_depth(0)
 #pragma inline_depth()
-void FUN_00745340(void);                                                       // 0x00745340
 __forceinline void operator_delete_(void* p) { operator delete[](p); }
 struct RCObj {
     virtual void s0();
@@ -3255,7 +3253,6 @@ struct MwOwner_753bb0 {
 };
 struct List_753c50 { __forceinline void erase(void* key) { ((SlotList*)this)->Erase((int*)key); } };            // 0x0074be40
 struct MwNode_753c50 { MwNode_753c50* mpPrev; MwNode_753c50* mpNext; };
-struct NodeFc_753c50 { void F746fc0(); };                 // 0x00746fc0
 struct cModelWorld_753c50 {
   virtual void cv0();
   virtual void cv1();
@@ -4196,24 +4193,6 @@ __declspec(noinline) void cModelWorld_s0074_4ad0::FillColor(int* out)
     out[4] = *(int*)&w;
 }
 
-// the model world's two counted references (+0x64, +0x90), released in reverse order when they go away
-struct ModelWorldRef {
-    RCObj_s0074_4ad0* mp;
-    ~ModelWorldRef() { if (mp) mp->Release(); }
-};
-struct ModelWorldRefs {
-    char pad00[0x64];
-    ModelWorldRef m64;
-    char pad68[0x90 - 0x68];
-    ModelWorldRef m90;
-    ~ModelWorldRefs();
-};
-
-// @ 0x00745340
-ModelWorldRefs::~ModelWorldRefs()
-{
-}
-
 // @ 0x007453a0
 void* Small7::Init()
 {
@@ -4368,28 +4347,19 @@ extern "C" int SlotCount(SlotCountIterator first, SlotCountIterator last) throw(
     return n;
 }
 
-// @ 0x007456a0
-void SlotCell::Assign(int* src)
+// @ 0x007456a0 ??4E14@@QAEAAU0@ABU0@@Z
+__declspec(noinline) E14& E14::operator=(const E14& o)
 {
-    int* dst = (int*)this;
-    if (((-1 < *src) || (*dst < 0)) && (-1 < *src)) {
-        if (*dst < 0) {
-            if (dst + 1 != 0) {
-                dst[1] = src[1];
-                dst[2] = src[2];
-                dst[3] = src[3];
-                dst[4] = src[4];
-                *dst = *src;
-                return;
-            }
-        } else {
-            dst[1] = src[1];
-            dst[2] = src[2];
-            dst[3] = src[3];
-            dst[4] = src[4];
-        }
+    if (o.IsEmpty() && !IsEmpty())
+        ((E14V*)v)->~E14V();
+    else if (!o.IsEmpty()) {
+        if (IsEmpty())
+            new (v) E14V(*(const E14V*)o.v);
+        else
+            *(E14V*)v = *(const E14V*)o.v;
     }
-    *dst = *src;
+    a = o.a;
+    return *this;
 }
 
 struct ModelEvent_00745710 { int mWords[7]; };   // eight to a block
@@ -4789,6 +4759,11 @@ struct ModelBase {                      // SP::cMWModel, 0x94 bytes
 ModelBase::ModelBase(void* world)
     : mpWorld(world), mFlags(0), mRefCount(0), mColor((const ModelColor&)g_f1537ab0), mAlpha(1.0f), mB5c(false), mB5d(false), mUserData(0),
       mRadius(1.0f), mNear(3.402823466e+38f), mFar(3.402823466e+38f)
+{
+}
+
+// @ 0x00745340
+ModelBase::~ModelBase()
 {
 }
 
@@ -5289,6 +5264,24 @@ struct CookieSlot {                     // a reference to a model's mesh cookie
         }
     }
 };
+struct ModelShared {                    // counted atomically
+    virtual ~ModelShared();
+    volatile long mRefCount;
+    __forceinline int Release()
+    {
+        const long count = _InterlockedDecrement(&mRefCount);
+        if (count == 0) {
+            _InterlockedExchange(&mRefCount, 1);
+            delete this;
+        }
+        return count;
+    }
+};
+struct ModelSharedRef {
+    ModelShared* p;
+    ModelSharedRef() : p(0) {}
+    ~ModelSharedRef() { if (p) p->Release(); }
+};
 struct ModelFlags {                     // bitset<32>
     unsigned int mWord;
     ModelFlags() : mWord(0) {}
@@ -5300,8 +5293,9 @@ struct cModelEntry : ModelLinks, ModelBase {      // 0x13c bytes, what cModelNod
     CookieSlot    mOldCookies[6];       // +0xb4
     int           mCC;                  // +0xcc
     short         mD0;                  // +0xd0
-    int           mD4, mD8;             // +0xd4
-    void*         mpEffects;            // +0xdc
+    int           mD4;                  // +0xd4
+    ModelSharedRef mD8;                 // +0xd8
+    cModelEffectEntry* mpEffects;       // +0xdc
     void*         mpLights;             // +0xe0
     Xf_s0074_9370 mPrevTransform;       // +0xe4
     float         mTimeScale;           // +0x11c
@@ -5314,10 +5308,11 @@ struct cModelEntry : ModelLinks, ModelBase {      // 0x13c bytes, what cModelNod
     void*         mpLightingInfo;       // +0x134
     ModelFlags    mCreateFlags;         // +0x138
     cModelEntry(void* world);
+    ~cModelEntry();
 };
 // @ 0x00746e50
 cModelEntry::cModelEntry(void* world)
-    : ModelBase(world), mD4(0), mD8(0), mpEffects(0), mpLights(0), mTimeScale(1.0f), mGridID(-1), mEffectRange(0.0f), m128(false), m129(false), mLastModificationCount(0), mLastRenderFrame(0), mpLightingInfo(0)
+    : ModelBase(world), mD4(0), mpEffects(0), mpLights(0), mTimeScale(1.0f), mGridID(-1), mEffectRange(0.0f), m128(false), m129(false), mLastModificationCount(0), mLastRenderFrame(0), mpLightingInfo(0)
 {
     mVisibility = 0;
     ((ModelFlags&)mFlags).set(19, true);
@@ -5326,29 +5321,16 @@ cModelEntry::cModelEntry(void* world)
 }
 
 // @ 0x00746fc0
-void FUN_00746fc0(void* self)
+cModelEntry::~cModelEntry()
 {
-    unsigned char* b = (unsigned char*)self;
-    void* p = *(void**)(b + 0xdc);
-    if (p) {
-        operator_delete_((char*)p - 4);
-        *(void**)(b + 0xdc) = 0;
+    if (mpEffects) {
+        delete[] mpEffects;
+        mpEffects = 0;
     }
-    if (*(int*)(b + 0xe0)) {
-        operator_delete_(*(void**)(b + 0xe0));
-        *(void**)(b + 0xe0) = 0;
+    if (mpLights) {
+        operator delete[](mpLights);
+        mpLights = 0;
     }
-    RCObj* r = (RCObj*)*(void**)(b + 0xd8);
-    if (r) {
-        if (--r->mRefCount == 0) { r->mRefCount = 1; (*(void(__thiscall**)(RCObj*, int))(*(void**)r))(r, 1); }
-    }
-    for (int i = 0; i < 6; ++i) {
-        RCObj* q = (RCObj*)*(void**)(b + 0xb4 + i * 4);
-        if (q && --q->mRefCount == 0) { q->mRefCount = 1; (*(void(__thiscall**)(RCObj*, int))(*(void**)q))(q, 1); }
-        RCObj* s = (RCObj*)*(void**)(b + 0x9c + i * 4);
-        if (s && --s->mRefCount == 0) { s->mRefCount = 1; (*(void(__thiscall**)(RCObj*, int))(*(void**)s))(s, 1); }
-    }
-    FUN_00745340();
 }
 
 // @ 0x007470c0
@@ -10054,7 +10036,7 @@ void cModelWorld_753c50::FinalRelease(void** p2, char p3)
   } else {
     cv1();
   }
-  ((NodeFc_753c50*)node)->F746fc0();
+  ((cModelEntry*)node)->~cModelEntry();
   node->mpPrev = (MwNode_753c50*)g_mwFreeList_162ed18;
   g_mwFreeList_162ed18 = node;
 }
@@ -10086,3 +10068,6 @@ template void eastl::sort<cDrawModelInfo*, DrawGreater>(cDrawModelInfo*, cDrawMo
 
 // @ 0x0074d000
 template void eastl::sort<cDrawModelInfo*, cAlphaSortLessComparator>(cDrawModelInfo*, cDrawModelInfo*, cAlphaSortLessComparator);
+
+// @ 0x01211c60 __unwindfunclet$??1cModelEntry@@QAE@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x00746fc0)

@@ -325,25 +325,32 @@ void PropPanelAnim::FUN_01078b80(float x, float z)
     FUN_01077e20();
 }
 
-// =================================================================== @ 0x01078ec0
+// A window area read by value: the member-wise copy loads all four edges up front.
+struct AreaCopy {
+    float x1, y1, x2, y2;
+    AreaCopy(const Rectangle& area) : x1(area.x1), y1(area.y1), x2(area.x2), y2(area.y2) {}
+    float Width() const { return x2 - x1; }
+    float Height() const { return y2 - y1; }
+};
+
+template <class T> inline const T& Max(const T& a, const T& b) { return a > b ? a : b; }
+
 // Snap the window to the nearer cell boundary: horizontal in mode 0x120ad1fb,
 // vertical otherwise.  Picks the larger of the two candidate distances.
+// @ 0x01078ec0
 void PropPanelAnim::FUN_01078ec0()
 {
-    const Rectangle& r = mpWindow->GetRealArea();
-    float x1 = r.x1, y1 = r.y1, x2 = r.x2, y2 = r.y2;
+    AreaCopy area(mpWindow->GetRealArea());
     if (mMode80 == 0x120ad1fb) {
-        float a = mStepZ - (y2 - y1);
-        float b = mTargetZ - mStepZ;
-        const float* p;
-        if (a > b) p = &a; else p = &b;
-        FUN_01078b80(mTargetX, *p);
+        float height = area.Height();
+        float cellEdge = mStepZ - height;
+        float remaining = mTargetZ - mStepZ;
+        FUN_01078b80(mTargetX, Max(cellEdge, remaining));
     } else {
-        float a = mStepX - (x2 - x1);
-        float b = mTargetX - mStepX;
-        const float* p;
-        if (a > b) p = &a; else p = &b;
-        FUN_01078b80(*p, mTargetZ);
+        float width = area.Width();
+        float cellEdge = mStepX - width;
+        float remaining = mTargetX - mStepX;
+        FUN_01078b80(Max(cellEdge, remaining), mTargetZ);
     }
 }
 

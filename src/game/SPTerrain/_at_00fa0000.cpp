@@ -590,17 +590,12 @@ void SP::InitTerrainAtmosphereMesh()
 // @ 0x00faf070
 void SP::cTerrainSphereQuad_s00fa_a5c0::ClearAboveBelowRange(int row, int col, int res)
 {
-    int i = col * res + 1;
-    int end = i + res;
-    if (i < end) {
-        int rowShift = row * res + 1;
-        unsigned int clearMask = ~(((1 << res) - 1) << (rowShift % 32));
-        int shift = rowShift / 32;
-        do {
-            int index = mAboveBelowMapStride * i + shift;
-            ++i;
-            mAboveBelowMap[index] &= mAboveBelowMap[mAboveBelowMapSize / 2 + index] | clearMask;
-        } while (i < end);
+    int size = (1 << res) - 1;
+    int first = col * res + 1;
+    for (int i = first; i < first + res; ++i) {
+        int column = row * res + 1;
+        int index = mAboveBelowMapStride * i + column / 32;
+        mAboveBelowMap[index] &= mAboveBelowMap[mAboveBelowMapSize / 2 + index] | ~(size << (column % 32));
     }
 }
 

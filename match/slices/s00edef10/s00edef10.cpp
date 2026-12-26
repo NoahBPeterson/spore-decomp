@@ -100,7 +100,6 @@ struct Ed {
     void FEF10();
     void F410();
     void F4C0();
-    void F510();
     void* FE10(int*, int, int);
     bool FEA0(float*, float*);
     void FBF0(int*);
@@ -647,108 +646,6 @@ void Ed::F090(int arg)
         if (p != 0)
             VC2(p, 0x28, 4, 1);
     }
-}
-
-// ============================================================ 0x00edf510
-struct BehaviorUI {
-    char  pad00[0x14];
-    void* m14;        // +0x14  swatch item
-    void* m18;        // +0x18  palette window
-    char  pad1c[4];
-    int   m20;        // +0x20  owner/game-object id
-    int   m24;        // +0x24  selected item id
-};
-struct SwatchItem {
-    char  pad00[0x24];
-    void* m24;        // +0x24  embedded cSPPaletteItemUI vtable
-    char  pad28[0x24];
-    void* m4c;        // +0x4c
-};
-struct PaletteInfo {
-    char  pad00[8];
-    void* m08;        // +0x08
-    char  pad0c[4];
-    void* m10;        // +0x10
-    char  pad14[4];
-    u16   m18;        // +0x18
-};
-// @ 0x00edf510
-void Ed::F510()
-{
-    BehaviorUI* self = (BehaviorUI*)this;
-    if (self->m14 != 0)
-        return;
-    if (self->m18 == 0)
-        return;
-    void* palWin = VCP2(self->m18, 0xf0, 0x792e8a8, 1);
-    if (palWin == 0)
-        return;
-
-    FUN_008068d0(palWin, 0, -1);
-
-    void* pal = FUN_00f473a0(0x54, "UI/cScenarioEditModeBehaviorUI/PaletteItem", 0, 0, 0, 0);
-    if (pal != 0) {
-        pal = FUN_005c66a0(pal);
-        if (pal != 0)
-            VC0(pal, 4);
-    }
-    Key3 key;
-    key.h0 = FNVHash((int)"BehaviorUIObject", 0x811c9dc5, 1);
-    key.h4 = 0xb1b104;
-    key.h8 = 0xd87454e6;
-    if (!((char(__thiscall*)(void*, Key3*, int, int))FUN_005c6810)(pal, &key, 0, 0)) {
-        if (pal != 0)
-            VC0(pal, 8);
-        return;
-    }
-
-    SwatchItem* sw = (SwatchItem*)FUN_00f473a0(0x6c, "UI/cScenarioEditModeBehaviorUI/SwatchItemUI", 0, 0, 0, 0);
-    if (sw != 0)
-        sw = (SwatchItem*)FUN_00ece990(sw);
-    self->m14 = sw;
-    VC0(sw, 4);
-
-    PaletteInfo* info = (PaletteInfo*)FUN_00f473a0(0x34, "UI/cScenarioEditModeBehaviorUI/PaletteInfo", 0, 0, 0, 0);
-    if (info != 0) {
-        info = (PaletteInfo*)FUN_005c64e0(info);
-        if (info != 0)
-            VC0(info, 4);
-    }
-    if (info->m08 != 0) {
-        int* rc = (int*)info->m08;
-        info->m08 = 0;
-        int n = rc[1] - 1;
-        rc[1] = n;
-        if (n == 0) {
-            rc[1] = 1;
-            ((void(__thiscall*)(void*, int))((void**)rc[0])[0])(rc, 1);
-        }
-    }
-    if (info->m10 != 0) {
-        void* p = info->m10;
-        info->m10 = 0;
-        VC0(p, 4);
-    }
-    info->m18 = 0x268a;
-
-    VC2(palWin, 0x7c, 0x10, 1);
-
-    void* sub = (char*)sw + 0x24;
-    void* prev = VCP1(palWin, 0x10, (int)info);
-    void** secVt = *(void***)((char*)this + 4);
-    ((void(__thiscall*)(void*, int, int, int))secVt[1])(sub, (int)sw->m24, (int)palWin, (int)prev);
-
-    ((void(__thiscall*)(void*, int))FUN_005f2290)(sw->m4c, 0);
-
-    void* mgr = FUN_00b3d320();
-    void* pl = ((void*(__thiscall*)(void*))FUN_00b1de80)(mgr);
-    float h = 1.0f;
-    FUN_0040cf10(pl, 0xa25ab8e0, &h);
-    ((void(__thiscall*)(void*, float))FUN_00ecd990)(sw, h);
-    ((void(__thiscall*)(void*, int))FUN_00edce20)(this, 0);
-    VC0(info, 8);
-    if (pal != 0)
-        VC0(pal, 8);
 }
 
 // ============================================================ 0x00edf830

@@ -2671,13 +2671,44 @@ extern "C" void* FUN_00f238e0(int* arg) throw(...)
     return res;
 }
 
+struct OrnamentKey_f239f0 {
+    int mInstanceID;
+    int mTypeID;
+    int mGroupID;
+};
+struct OrnamentSpatial_f239f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual void SetPosition(const float* v);     // +0x38
+    virtual void SetOrientation(const float* q);  // +0x3c
+    virtual void SetScale(float s);               // +0x40
+};
+struct OrnamentBase_f239f0 : public SP::cGameData {
+    void* mpVftbl_34;
+    int mPowerupType;
+    OrnamentKey_f239f0 mKey;
+    char pad48[0x28];
+};
+struct SimOrnament : public OrnamentBase_f239f0, public OrnamentSpatial_f239f0 {
+    void SetStyleModel(int style, void* a, int model);
+};
+struct PowerupDef_f239f0 {
+    char pad00[0x48];
+    int mMode;
+    int m4c;
+    OrnamentKey_f239f0 mKey;
+};
+typedef void* (__cdecl* ReadKeyFn_f239f0)(OrnamentKey_f239f0*, V24*, unsigned int, Key_f238e0);
+
 // @ 0x00f239f0
 void FUN_00f239f0(int* ev)
 {
-    int* n = ((Evt*)ev)->v04();
-    int p1c = *(int*)((char*)n + 0x1c);
-    int p18 = *(int*)((char*)((Evt*)ev)->v04() + 0x18);
-    int* gd = ((int*)((SP::cGameData_s00b1_81d0*)((Evt*)ev)->v04())->GetDefinition());
+    SP::cGameData* noun = (SP::cGameData*)((Evt*)ev)->v04();
+    unsigned int p1c = noun->mRetailId1c;
+    unsigned int p18 = ((SP::cGameData*)((Evt*)ev)->v04())->mRetailUint18;
+    PowerupDef_f239f0* gd = (PowerupDef_f239f0*)((SP::cGameData_s00b1_81d0*)((Evt*)ev)->v04())->GetDefinition();
 
     float pos[3];
     float* sp = ((Evt*)((Evt*)ev)->v08())->v2c();
@@ -2694,32 +2725,28 @@ void FUN_00f239f0(int* ev)
     orient[2] = so[2];
     orient[3] = so[3];
 
-    int u1c[3];
-    call_f20be0(u1c, (void*)ev[6], DAT_016c83d0, 0, 0, 0);
-    unsigned int spid = (unsigned int)sub_ac8fa0((void*)ev[6], DAT_016c83a4, 0);
-    ((SP::cGameNounManager*)call_sp_nounmanager())->RemoveNoun((SP::cGameData*)(((Evt*)ev)->v04()));
+    OrnamentKey_f239f0 u1c;
+    ((ReadKeyFn_f239f0)&FUN_00f20be0)(&u1c, (V24*)ev[6], DAT_016c83d0, Key_f238e0());
+    int* prop = (int*)ev[6];
+    unsigned int spid = (unsigned int)FUN_00ac8fa0(prop, (int)DAT_016c83a4, 0);
+    SP::NounManager()->RemoveNoun((SP::cGameData*)((Evt*)ev)->v04());
     FUN_00f21d30((Vec3_f21d*)pos, (Quat_f21d*)orient, scale, spid);
 
-    if (*(int*)((char*)gd + 0x48) != 1) {
-        void* nn = ((Fns*)call_sp_nounmanager())->b20c60(&DAT_018c88e4);
-        ((Fns*)nn)->c6f770(1, 0);
-        if (*(int*)((char*)gd + 0x48) == 2) {
-            *(int*)((char*)nn + 0x3c) = *(int*)((char*)gd + 0x50);
-            *(int*)((char*)nn + 0x40) = *(int*)((char*)gd + 0x54);
-            *(int*)((char*)nn + 0x44) = *(int*)((char*)gd + 0x58);
+    if (gd->mMode != 1) {
+        SimOrnament* nn = (SimOrnament*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18c88e4);
+        nn->SetStyleModel(1, 0, 0);
+        if (gd->mMode == 2) {
+            nn->mKey = gd->mKey;
         } else {
-            *(int*)((char*)nn + 0x3c) = u1c[0];
-            *(int*)((char*)nn + 0x40) = u1c[1];
-            *(int*)((char*)nn + 0x44) = u1c[2];
+            nn->mKey = u1c;
         }
-        Evt* e70 = (Evt*)((char*)nn + 0x70);
-        e70->v38(pos);
-        e70->v3c(orient);
-        e70->v40(scale);
-        *(int*)((char*)nn + 0x18) = p18;
-        *(int*)((char*)nn + 0x38) = 0xe;
-        *(int*)((char*)nn + 0x1c) = p1c;
-        FUN_00f20cb0(nn, (void*)((Evt*)ev)->v04());
+        nn->SetPosition(pos);
+        nn->SetOrientation(orient);
+        nn->SetScale(scale);
+        nn->mRetailUint18 = p18;
+        nn->mPowerupType = 0xe;
+        nn->mRetailId1c = p1c;
+        FUN_00f20cb0((void*)((Evt*)ev)->v04(), nn);
     }
 }
 
@@ -5152,81 +5179,47 @@ struct BigObj_s2a490 {
     bool check();                                          // 0x00f2b340
 };
 
+struct MatchKey_s2a490 { char m_pad00[0x28]; };
+struct MatchEntry_s2a490 { MatchKey_s2a490 m_key; char m_pad28[0x10]; };   // 0x38
+struct MatchRow_s2a490 { char m_pad00[8]; MatchKey_s2a490 m_keys[3]; char m_pad80[0x27e8 - 0x80]; };
+
+static inline void CheckCollectKey(IntVec_s2a490* v, int item, int* count, int key, char stopOnFirst)
+{
+    if ((*count <= 0 || stopOnFirst == 0) && FUN_00f27990(item, key)) {
+        if (v) {
+            int value = item;
+            unsigned int* q = v->mpEnd;
+            if (q < v->mpCapacity) {
+                v->mpEnd = q + 1;
+                if (q) *(int*)q = value;
+            } else {
+                v->DoInsertKey4(q, *(const unsigned int*)&value);
+            }
+        }
+        ++*count;
+    }
+}
+
 // @ 0x00f2b040
 int BigObj_s2a490::collect(int vec, int key, int arg4)
 {
     int count = 0;
-    if (vec)
-        ((IntVec_s2a490*)vec)->reserve((int)((end2bf8 - begin2bf4) / 0x27e8) * 3 +
-                                 (int)((char*)end17c - (char*)begin178) / 0x38 + 1);
+    IntVec_s2a490* out = (IntVec_s2a490*)vec;
+    if (out)
+        out->reserve(((MatchRow_s2a490*)end2bf8 - (MatchRow_s2a490*)begin2bf4) * 3 +
+                     ((MatchEntry_s2a490*)end17c - (MatchEntry_s2a490*)begin178) + 1);
     FUN_00f2af60(vec, (int)&mKey130, &count, key, (char)arg4);
-    int* p = (int*)begin178;
-    while (p != (int*)end17c) {
-        if ((count < 1 || (char)arg4 == 0) && FUN_00f27990((int)p, key)) {
-            if (vec) {
-                IntVec_s2a490* v = (IntVec_s2a490*)vec;
-                unsigned int value = (unsigned int)(int)p;
-                unsigned int* q = v->mpEnd;
-                if (q < v->mpCapacity) { v->mpEnd = q + 1; if (q) { *q = value; } }
-                else { v->DoInsertKey4(q, value); }
-            }
-            ++count;
-        }
-        p = (int*)((char*)p + 0x38);
-    }
-    char* b = begin2bf4;
-    if (b != end2bf8) {
-        char* e = b + 0x58;
-        do {
-            if (count < 1 || (char)arg4 == 0) {
-                if (FUN_00f27990((int)(e - 0x50), key)) {
-                    if (vec) {
-                        IntVec_s2a490* v = (IntVec_s2a490*)vec;
-                        unsigned int value = (unsigned int)(int)(e - 0x50);
-                        unsigned int* q = v->mpEnd;
-                        if (q < v->mpCapacity) { v->mpEnd = q + 1; if (q) { *q = value; } }
-                        else { v->DoInsertKey4(q, value); }
-                    }
-                    ++count;
-                }
-            }
-            if (count < 1 || (char)arg4 == 0) {
-                if (FUN_00f27990((int)(e - 0x28), key)) {
-                    if (vec) {
-                        IntVec_s2a490* v = (IntVec_s2a490*)vec;
-                        unsigned int value = (unsigned int)(int)(e - 0x28);
-                        unsigned int* q = v->mpEnd;
-                        if (q < v->mpCapacity) { v->mpEnd = q + 1; if (q) { *q = value; } }
-                        else { v->DoInsertKey4(q, value); }
-                    }
-                    ++count;
-                }
-            }
-            int cc = count;
-            if (count < 1 || (char)arg4 == 0) {
-                if (FUN_00f27990((int)e, key)) {
-                    if (vec) {
-                        IntVec_s2a490* v = (IntVec_s2a490*)vec;
-                        unsigned int value = (unsigned int)(int)e;
-                        unsigned int* q = v->mpEnd;
-                        if (q < v->mpCapacity) { v->mpEnd = q + 1; if (q) { *q = value; } }
-                        else { v->DoInsertKey4(q, value); }
-                    }
-                    ++cc;
-                    count = cc;
-                }
-            }
-            b += 0x27e8;
-            e += 0x27e8;
-        } while (b != end2bf8);
-        return count;
+    for (MatchEntry_s2a490* entry = (MatchEntry_s2a490*)begin178; entry != (MatchEntry_s2a490*)end17c; ++entry)
+        CheckCollectKey(out, (int)entry, &count, key, (char)arg4);
+    for (MatchRow_s2a490* row = (MatchRow_s2a490*)begin2bf4; row != (MatchRow_s2a490*)end2bf8; ++row) {
+        const MatchKey_s2a490* const keys = row->m_keys;
+        CheckCollectKey(out, (int)keys, &count, key, (char)arg4);
+        CheckCollectKey(out, (int)(keys + 1), &count, key, (char)arg4);
+        CheckCollectKey(out, (int)(keys + 2), &count, key, (char)arg4);
     }
     return count;
 }
 
-struct MatchKey_s2a490 { char m_pad00[0x28]; };
-struct MatchEntry_s2a490 { MatchKey_s2a490 m_key; char m_pad28[0x10]; };   // 0x38
-struct MatchRow_s2a490 { char m_pad00[8]; MatchKey_s2a490 m_keys[3]; char m_pad80[0x27e8 - 0x80]; };
 struct MatchObj_s2a490 {
     char pad0[0x130]; MatchKey_s2a490 m_own; char pad158[0x178 - 0x158];
     MatchEntry_s2a490* m_entries; MatchEntry_s2a490* m_entriesEnd;

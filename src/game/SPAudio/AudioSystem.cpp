@@ -3759,8 +3759,8 @@ virtual void vs93();
 virtual void vs94();
 virtual void vs95();
     virtual void vs96();
-    virtual bool     FindPlaylistTable(Key4_s00a2_8120* key, void* out);                   // slot 97 (+0x188)
-    virtual bool     GetPlaylistOwner(Key4_s00a2_8120* key, void* out);                    // slot 98 (+0x18c)
+    virtual int      FindPlaylistTable(unsigned* key);                           // slot 97 (+0x188)
+    virtual bool     GetPlaylistOwner(unsigned* key, void** out);                       // slot 98 (+0x18c)
     virtual bool     GetPlaylistOwner2(Key4_s00a2_8120* key, void* out);                   // slot 99 (+0x190)
 virtual void vs100();
 virtual void vs101();
@@ -3811,8 +3811,8 @@ virtual void vs120();
     U32Table mTexTable;           // +0x15bbf4
 
     bool StartSoundFromCommand(Command& cmd, unsigned id);          // 00a28120
-    bool TryStartSound(SoundStartRecord* out, unsigned id, IConfig* cfg,
-                       Vector3* pos, unsigned a5);                     // 00a28450
+    bool TryStartSound(SoundStartRecord* out, unsigned id, unsigned curve,
+                       IConfig* cfg, Vector3* pos);                    // 00a28450
     void MaintainLRU();                                             // 00a28810
     __declspec(noinline) void AddTextureRef(Key4_s00a2_8120* key);                                  // 00a28a20
     bool CreatePlaylist(unsigned id, const struct Key12* sounds, int count, Voice** out);   // 00a28aa0
@@ -4476,13 +4476,6 @@ struct Sys_s00a2_bfa0 {
     bool GetAudioB(u32 key);                                  // 0x00a2c590
     __forceinline void NotifyTex(const Key_s00a2_bfa0* key) { ((Sys_s00a2_8120*)this)->AddTextureRef((Key4_s00a2_8120*)key); }
 };
-void** g_vecBegin;                                            // 0x0166da14
-void** g_vecEnd;                                              // 0x0166da18
-void** g_vecCap;                                              // 0x0166da1c
-u32    g_vecInit;                                             // 0x0166da28
-void __cdecl vecBoolClear(void** begin, void** end, int v);   // 0x011e0744
-struct PtrVec { void DoInsertValue(void** pos, void** value); }; // 0x00a80dd0
-struct ObjFn { bool check(void); int check2(void); };
 // ---- items of slice s00a2bfa0 end
 
 // ---- items of slice s00a2f660 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5787,7 +5780,6 @@ void* RbTree_00a21dc0::Find(void** out, void* key)
     return out;
 }
 
-// @ 0x00a21eb0
 // @ 0x00a21eb0
 void HashA_00a21eb0::Rehash(unsigned a)
 {
@@ -8982,7 +8974,7 @@ struct SoundStartRecord {
     float    mfDistanceGain;      // +0x0c
     float    mfVolume;            // +0x10
     unsigned mId;                 // +0x14
-    IConfig* mpConfig;            // +0x18
+    unsigned mCurve;              // +0x18
     unsigned mPriority;           // +0x1c
     unsigned mOwner;              // +0x20
     unsigned mGroup;              // +0x24
@@ -8994,81 +8986,66 @@ struct SoundStartRecord {
     unsigned mField3c;            // +0x3c
 };
 // @ 0x00a28450
-bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* out, unsigned id, IConfig* cfg, Vector3* pos, unsigned a5)
+bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* p, unsigned id, unsigned curve, IConfig* cfg, Vector3* pos)
 {
-    SoundStartRecord* p = out;
     p->mId = id;
-    p->mpConfig = cfg;
+    p->mCurve = curve;
     cfg->GetBool(0x12d2a4d4, &p->mbLimitByDistance);
     cfg->GetBool(0x6dd08218, &p->mbIgnoreMaxDistance);
     cfg->GetBool(0xba134192, &p->mbFlag2);
     if (p->mbLimitByDistance) {
-        float window = 0.0f;
-        if (!cfg->GetFloat(0xf616b72, (float*)&p->mfMinDistance))
+        if (!cfg->GetFloat(0xf616b72, &p->mfMinDistance))
             return false;
-        if (!cfg->GetFloat(0x3593710, (float*)&p->mfMaxDistance))
+        if (!cfg->GetFloat(0x3593710, &p->mfMaxDistance))
             return false;
         if (!pos)
             return false;
         unsigned surf = 0;
         cfg->GetUint32(0xed1f36d5, &surf);
         Vector3* listener = (Vector3*)((ListenerObj*)g_pSystem)->GetListenerTransform(surf);
-        float dx = pos->x - listener->x;
-        float dy = pos->y - listener->y;
-        float dz = pos->z - listener->z;
-        float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-        dist = (float)fabs((double)dist);
+        cSPVector3 diff(pos->x - listener->x, pos->y - listener->y, pos->z - listener->z);
+        float dist = fabs(sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z));
         if (!p->mbIgnoreMaxDistance && dist > p->mfMaxDistance)
             return false;
-        float gain = *(float*)0x01485720;
-        cfg->GetFloat(0x2406a047, (float*)&gain);
-        float fmax = *(float*)0x01485720;
-        cfg->GetFloat(0x25df0108, (float*)&fmax);
-        if (p->mfMinDistance > dist)
-            window = gain * *(float*)0x01485720;
-        else if (gain == 0.0f)
-            window = *(float*)0x01485720;
-        else if (dist > p->mfMaxDistance)
-            window = *(float*)0x01485720;
-        else {
-            ResponseCurve curve;
-            if (curve.InitFromConfiguration(0x1e4db1eb, cfg))
-                window = gain * ((EA::Audio::ResponseCurve*)&curve)->GetOutputValue((dist - p->mfMinDistance) /
-                                                     (p->mfMaxDistance - p->mfMinDistance));
-            else
-                window = *(float*)0x01485720;
+        float gain = 1.0f;
+        cfg->GetFloat(0x2406a047, &gain);
+        float scale = 1.0f;
+        cfg->GetFloat(0x25df0108, &scale);
+        float value;
+        if (p->mfMinDistance > dist || gain == 0.0f) {
+            value = 1.0f;
+        } else if (dist > p->mfMaxDistance) {
+            value = 0.0f;
+        } else {
+            EA::Audio::ResponseCurve curve;
+            curve.InitFromConfiguration((EA::Audio::IConfiguration*)cfg, 0x1e4db1eb);
+            float offset = dist - p->mfMinDistance;
+            float range = p->mfMaxDistance - p->mfMinDistance;
+            value = curve.GetOutputValue(offset / range);
         }
-        p->mfDistanceGain = window;
+        p->mfDistanceGain = value * scale;
     }
-    p->mfVolume = *(float*)0x01485720;
-    cfg->GetFloat(0x393f7f7d, (float*)&p->mfVolume);
+    p->mfVolume = 1.0f;
+    cfg->GetFloat(0x393f7f7d, &p->mfVolume);
     p->mPriority = 1;
     cfg->GetUint32(0xd9ec19d6, &p->mPriority);
     p->mGroup = 0xee8347b0;
     cfg->GetId(0x7f28acc, &p->mGroup);
-    p->mPlaylistRef = (unsigned)AddPlaylistRef(a5, 0);
+    p->mPlaylistRef = AddPlaylistRef(id, 0);
     p->mMode = 2;
     cfg->GetUint32(0xbaf7f4f9, &p->mMode);
     cfg->GetUint32(0x51997db2, &p->mField3c);
-    unsigned* owner = &p->mOwner;
-    cfg->GetId(0x701ed91e, owner);
-    if (*owner == 0)
-        *owner = a5;
-    unsigned slot = *owner;
-    Key4_s00a2_8120 key;
-    key.a = 0;
-    key.b = slot;
-    key.c = 0x3055f61;
-    key.d = 0x21407ee;
+    cfg->GetId(0x701ed91e, &p->mOwner);
+    if (p->mOwner == 0)
+        p->mOwner = id;
     p->mOwnerKey = 0xffffffff;
-    if (FindPlaylistTable(&key, p->mPlaylistTable)) {
-        void* o = 0;
-        if (GetPlaylistOwner(&key, &o) && o)
-            p->mOwnerKey = *(unsigned*)((char*)o + 0x14);
-        if (o)
-            ((SndA*)o)->Release();
+    EA::ResourceMan::Key key(p->mOwner, 0x3055f61, 0x21407ee);
+    if (FindPlaylistTable(&key.mInstance)) {
+        EA::AutoRefCount<SndA> owner;
+        if (GetPlaylistOwner(&key.mInstance, (void**)&owner.mpObject))
+            p->mOwnerKey = *(unsigned*)((char*)owner.mpObject + 0x14);
     } else {
-        p->mOwnerKey = (unsigned)ReleasePlaylistRef(slot);
+        p->mOwnerKey = ReleasePlaylistRef(p->mOwner);
     }
     return true;
 }
@@ -10434,91 +10411,155 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
     return true;
 }
 
+// types for 0x00a2b7d0
+namespace SubmixInit_00a2b7d0 {
+struct VoiceKey { u32 instance; u32 type; u32 group; VoiceKey() : instance(0), type(0), group(0) {} };
+// The properties a submix is configured from (the second base of the configuration, at +0x14)
+struct Properties {
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
+    virtual bool Has(u32 id);                          // +0x18
+    virtual void Slot07(); virtual void Slot08();
+    virtual bool GetBool(u32 id, bool* out);           // +0x24
+    virtual bool GetInt(u32 id, int* out);             // +0x28
+    virtual bool GetUint32(u32 id, u32* out);          // +0x2c
+    virtual void Slot0C();
+    virtual bool GetKey(u32 id, VoiceKey* out);          // +0x34
+    virtual void Slot0E();
+    virtual const wchar_t* GetString(u32 id);          // +0x3c
+};
+struct Configuration { char pad00[0x14]; Properties mProperties; };
+struct SubmixSystem {
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
+    virtual void Slot06(); virtual void Slot07(); virtual void Slot08(); virtual void Slot09(); virtual void Slot0A(); virtual void Slot0B();
+    virtual void Slot0C(); virtual void Slot0D(); virtual void Slot0E(); virtual void Slot0F(); virtual void Slot10(); virtual void Slot11();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15(); virtual void Slot16(); virtual void Slot17();
+    virtual void Slot18(); virtual void Slot19(); virtual void Slot1A(); virtual void Slot1B();
+    virtual void AddTickable(void* tickable);          // +0x70
+    virtual void Slot1D(); virtual void Slot1E(); virtual void Slot1F(); virtual void Slot20(); virtual void Slot21(); virtual void Slot22();
+    virtual void Slot23(); virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27(); virtual void Slot28();
+    virtual void Slot29(); virtual void Slot2A(); virtual void Slot2B(); virtual void Slot2C(); virtual void Slot2D(); virtual void Slot2E();
+    virtual int GetDefaultVoiceType();                 // +0xbc
+    virtual void Slot30(); virtual void Slot31(); virtual void Slot32(); virtual void Slot33(); virtual void Slot34(); virtual void Slot35();
+    virtual void Slot36(); virtual void Slot37(); virtual void Slot38(); virtual void Slot39(); virtual void Slot3A(); virtual void Slot3B();
+    virtual u32 GetSubmixId(const wchar_t* name);      // +0xf0
+    virtual u32 GetNameId(const char* name);           // +0xf4
+    virtual void Slot3E(); virtual void Slot3F(); virtual void Slot40(); virtual void Slot41(); virtual void Slot42(); virtual void Slot43();
+    virtual void Slot44(); virtual void Slot45(); virtual void Slot46(); virtual void Slot47(); virtual void Slot48(); virtual void Slot49();
+    virtual void Slot4A(); virtual void Slot4B(); virtual void Slot4C(); virtual void Slot4D(); virtual void Slot4E(); virtual void Slot4F();
+    virtual void Slot50(); virtual void Slot51(); virtual void Slot52(); virtual void Slot53(); virtual void Slot54(); virtual void Slot55();
+    virtual void Slot56(); virtual void Slot57(); virtual void Slot58(); virtual void Slot59(); virtual void Slot5A(); virtual void Slot5B();
+    virtual void Slot5C(); virtual void Slot5D(); virtual void Slot5E(); virtual void Slot5F(); virtual void Slot60();
+    virtual void GetPlugins(int kind, void** first, void** second);   // +0x184
+};
+typedef EA::Audio::ResourceVoiceTemplate Template;
+struct ResourceManager {
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02();
+    virtual bool GetResource(const VoiceKey& key, Template** out, int a, int b, int c, int d);   // +0x0c
+};
+// the voice template the submix is built from: its release is the shared out-of-line one
+struct VoiceTemplateRef {
+    Template* mpObject;
+    VoiceTemplateRef() : mpObject(0) {}
+    ~VoiceTemplateRef() { ((TemplateRef_af30_s007a_9610*)this)->Rel(); }                             // 0x007a9610
+    Template** AsPPTypeParam() { if (mpObject) { Template* const old = mpObject; mpObject = 0; old->Release(); } return &mpObject; }
+    Template* operator->() const { return mpObject; }
+};
+// eastl::string8 as the name conversion returns it
+struct String8 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    ~String8() { ((EStr_af30*)this)->Dtor(); }
+};
+String8 ConvertToString8(const wchar_t* text, int length = -1);   // 0x0093c440
+struct Name8 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    void operator=(const String8& o) { ((CString8_af30*)this)->Assign((const EStr_af30*)&o); }
+    const char* c_str() const { return mpBegin; }
+};
+struct Send { const char* mpName; };
+struct Voices : VoiceContainer_s00a2_af30 {};
+struct SubmixData {
+    char        pad000[4];
+    char        mTickable[0x0c];                       // +0x004
+    int         mnState;                               // +0x010 the voice container
+    int         mSend;                                 // +0x014
+    Send**      mpSendsBegin;                          // +0x018
+    Send**      mpSendsEnd;                            // +0x01c
+    char        pad020[0x970 - 0x20];
+    u32         mNameId;                               // +0x970
+    u32         mSendId;                               // +0x974
+    Name8       mSendName;                             // +0x978
+    Name8       mName;                                 // +0x988
+    bool        mbInitialized;                         // +0x998
+    char        pad999[0x15f8 - 0x999];
+    int         mPriority;                             // +0x15f8
+    bool        mbStream;                              // +0x15fc
+    char        pad15fd[0x1608 - 0x15fd];
+    u32         mMode;                                 // +0x1608
+    char        pad160c[0x1978 - 0x160c];
+    Send        mSendSlot;                             // +0x1978
+    Voices& voices() { return *(Voices*)&mnState; }
+};
+}
 // @ 0x00a2b7d0
 bool Submix_s00a2_af30::Init(void* param)
 {
-    char* self = (char*)this;
-    if (!g_pSystem) return false;
-    char* esi = (char*)param + 0x14;
-    if (!((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0x544e850b)) return false;
-    if (!((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0x2f8b3bf4)) return false;
+    using namespace SubmixInit_00a2b7d0;
+    SubmixSystem* const system = (SubmixSystem*)g_pSystem;
+    if (!system)
+        return false;
+    SubmixData* const self = (SubmixData*)this;
+    Properties* const properties = &((Configuration*)param)->mProperties;
+    if (!properties->Has(0x544e850b) || !properties->Has(0x2f8b3bf4))
+        return false;
 
-    void* v = ((void*(__thiscall*)(void*))VFN(g_pSystem, 0xbc))(g_pSystem);
-    if (((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0xed4c265f))
-        ((void(__thiscall*)(void*, int, void*))VFN(esi, 0x28))(esi, 0xed4c265f, &v);
-    ((void(__thiscall*)(void*, int, void*))VFN(esi, 0x28))(esi, 0xb2550953, self + 0x15f8);
-    ((void(__thiscall*)(void*, int, void*))VFN(esi, 0x24))(esi, 0x6b16ae3d, self + 0x15fc);
+    int voiceType = system->GetDefaultVoiceType();
+    if (properties->Has(0xed4c265f))
+        properties->GetInt(0xed4c265f, &voiceType);
+    properties->GetInt(0xb2550953, &self->mPriority);
+    properties->GetBool(0x6b16ae3d, &self->mbStream);
 
-    void* ws = ((void*(__thiscall*)(void*, int))VFN(esi, 0x3c))(esi, 0x2f8b3bf4);
-    if (ws) {
-        EStr_af30 tmp;
-        ConvertToString8Impl(&tmp, (const wchar_t*)ws, 0xffffffff);
-        ((CString8_af30*)(self + 0x988))->Assign(&tmp);
-        tmp.Dtor();
-        *(u32*)(self + 0x970) =
-            ((int(__thiscall*)(void*, void*))VFN(g_pSystem, 0xf4))(g_pSystem, *(void**)(self + 0x988));
+    const wchar_t* const name = properties->GetString(0x2f8b3bf4);
+    if (name != 0) {
+        self->mName = ConvertToString8(name);
+        self->mNameId = system->GetNameId(self->mName.c_str());
     }
-
-    if (((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0x2fe09c83)) {
-        void* sid = ((void*(__thiscall*)(void*, int))VFN(esi, 0x3c))(esi, 0x2fe09c83);
-        if (sid) {
-            EStr_af30 tmp;
-            ConvertToString8Impl(&tmp, (const wchar_t*)sid, 0xffffffff);
-            ((CString8_af30*)(self + 0x978))->Assign(&tmp);
-            tmp.Dtor();
-            *(u32*)(self + 0x974) =
-                ((int(__thiscall*)(void*, void*))VFN(g_pSystem, 0xf0))(g_pSystem, sid);
+    if (properties->Has(0x2fe09c83)) {
+        const wchar_t* const send = properties->GetString(0x2fe09c83);
+        if (send) {
+            self->mSendName = ConvertToString8(send);
+            self->mSendId = system->GetSubmixId(send);
         }
     }
 
-    u32 arr[3] = { 0, 0, 0 };
-    ((void(__thiscall*)(void*, int, void*))VFN(esi, 0x34))(esi, 0x544e850b, arr);
-    arr[1] = 0x29e333b;
-    arr[2] = 0x21407ee;
-
-    TemplateRef_af30 q;
-    q.p = 0;
-    void* err = ObjectError();
-    bool ok = ((bool(__thiscall*)(void*, void**, u32*, int, int, int, int))VFN(err, 0xc))
-                  (err, (void**)&q.p, arr, 0, 0, 0, 0);
-    if (q.p) {
-        void* r = q.p;
-        q.p = 0;
-        ((void(__thiscall*)(void*))VFN(r, 4))(r);
-    }
-    if (!ok) return false;
-
-    VoiceContainer_s00a2_af30* vc = (VoiceContainer_s00a2_af30*)(self + 0x10);
-    if (!q.p->ConstructVoice((int)v, *(EA::Audio::VoiceContainer*)vc)) {
-        q.Rel();
+    VoiceKey key;
+    properties->GetKey(0x544e850b, &key);
+    key.type = 0x29e333b;
+    key.group = 0x21407ee;
+    VoiceTemplateRef voice;
+    if (!((ResourceManager*)EA::ResourceMan::GetManager())->GetResource(key, voice.AsPPTypeParam(), 0, 0, 0, 0))
         return false;
-    }
-    if (*(void**)(self + 0x18) == *(void**)(self + 0x1c)) {
-        q.Rel();
+    if (!voice->ConstructVoice(voiceType, *(EA::Audio::VoiceContainer*)&self->mnState))
         return false;
-    }
-    {
-        u32 name = *(u32*)(self + 0x988);
-        char* slot = self + 0x1978;
-        *(u32*)slot = name;
-        *(void**)(*(void**)(self + 0x18)) = slot;
-    }
-    vc->SetSendId(*(u32*)(self + 0x974));
-    if (((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0x8a69beee))
-        ((void(__thiscall*)(void*, int, void*))VFN(esi, 0x2c))(esi, 0x8a69beee, self + 0x1608);
-    vc->Create(*(u8*)(self + 0x1608));
-    if (*(void**)(self + 0x10) == 0) {
-        q.Rel();
+    if (self->mpSendsBegin == self->mpSendsEnd)
         return false;
-    }
 
-    void* plugins[2] = { 0, 0 };
-    ((void(__thiscall*)(void*, int, void**))VFN(g_pSystem, 0x184))(g_pSystem, 0, plugins);
-    vc->MaskPluginBindings(plugins[0], (int)plugins[1]);
-    vc->CommitBoundProperties();
-    ((void(__thiscall*)(void*, void*))VFN(g_pSystem, 0x70))(g_pSystem, self + 4);
-    *(u8*)(self + 0x998) = 1;
-    q.Rel();
+    Send* const slot = &self->mSendSlot;
+    slot->mpName = self->mName.c_str();
+    self->mpSendsBegin[0] = slot;
+    self->voices().SetSendId(self->mSendId);
+    if (properties->Has(0x8a69beee))
+        properties->GetUint32(0x8a69beee, &self->mMode);
+    self->voices().Create((u8)self->mMode);
+    if (self->mnState == 0)
+        return false;
+
+    void* first = 0;
+    void* second = 0;
+    system->GetPlugins(0, &first, &second);
+    self->voices().MaskPluginBindings(first, (int)second);
+    self->voices().CommitBoundProperties();
+    system->AddTickable(self->mTickable);
+    self->mbInitialized = true;
     return true;
 }
 
@@ -10956,79 +10997,6 @@ bool Sys_s00a2_bfa0::GetTextureInstance(const Key_s00a2_bfa0* key, void** out)
         *out = texture.mpObject;
     }
     return true;
-}
-
-// @ 0x00a2c140
-void Sys_s00a2_bfa0::Update()
-{
-    char* self = (char*)this;
-    char* obj  = *(void**)(self + 0x157438) ? (char*)(*(void**)(self + 0x157438)) - 0x10 : 0;
-    char* stop = self + 0x157438 - 0x10;
-
-    while (obj != stop) {
-        if (((*(u8*)(obj + 0xce4) & 0x10) != 0) &&
-            ((ObjFn*)obj)->check() &&
-            ((ObjFn*)obj)->check2() == 0) {
-            if (!g_vecInit) {
-                g_vecInit = 1;
-                g_vecBegin = 0; g_vecEnd = 0; g_vecCap = 0;
-                atexit(0);                                   // 0x013c17f0
-            }
-            void** first = *(void***)(obj + 0xc7c);
-            void** last  = *(void***)(obj + 0xc80);
-            for (void** it = first; it != last; ++it) {
-                void* e = *it;
-                if (e) ((void(__thiscall*)(void*))VFN(e, 0))(e);
-                bool keep = !((bool(__thiscall*)(void*, void*))VFN(e, 0xc4))(e, obj);
-                if (keep) {
-                    if (g_vecEnd < g_vecCap) {
-                        *g_vecEnd++ = e;
-                    } else {
-                        ((PtrVec*)&g_vecBegin)->DoInsertValue(g_vecEnd, &e);
-                    }
-                }
-                if (e) ((void(__thiscall*)(void*))VFN(e, 4))(e);
-            }
-            for (void** it = g_vecBegin; it != g_vecEnd; ++it) {
-                void* e = *it;
-                if (e) ((void(__thiscall*)(void*))VFN(e, 0))(e);
-                ((void(__thiscall*)(void*))VFN(e, 0xc0))(e);
-                if (e) ((void(__thiscall*)(void*))VFN(e, 4))(e);
-            }
-            vecBoolClear(g_vecBegin, g_vecEnd, 0);
-            g_vecEnd -= (g_vecEnd - g_vecBegin);
-
-            void* tmp = 0;
-            if (((bool(__thiscall*)(void*, void**))VFN(this, 0x150))(this, &tmp)) {
-                if (((*(u8*)(obj + 0xce4) & 0x20) != 0) && *(void**)(obj + 0x44)) {
-                    void* p = *(void**)(obj + 0x44);
-                    ((void(__thiscall*)(void*))VFN(p, 0x18))(p);
-                    ((void(__thiscall*)(void*, int))VFN(p, 0x38))(p, 0);
-                    if (p) { *(void**)(obj + 0x44) = 0;
-                             ((void(__thiscall*)(void*))VFN(p, 4))(p); }
-                    *(u32*)(obj + 0xce4) &= ~0x20u;
-                }
-                if ((*(u8*)(obj + 0xce4) & 8) != 0) {
-                    *(u32*)(obj + 0xce4) &= ~8u;
-                    ((void(__thiscall*)(void*, void*))VFN(this, 0x74))(this, obj);
-                }
-                void** f2 = *(void***)(obj + 0xc7c);
-                void** l2 = *(void***)(obj + 0xc80);
-                for (void** it = f2; it != l2; ++it) {
-                    void* e = *it;
-                    if (e) ((void(__thiscall*)(void*))VFN(e, 0))(e);
-                    ((void(__thiscall*)(void*, int))VFN(e, 0xd4))(e, 0);
-                    ((void(__thiscall*)(void*, void*))VFN(this, 0xb8))(this, e);
-                    ((void(__thiscall*)(void*))VFN(e, 4))(e);
-                }
-                vecBoolClear(*(void***)(obj + 0xc7c), *(void***)(obj + 0xc80), 0);
-                *(u32*)(obj + 0xc80) -= (*(u32*)(obj + 0xc80) - *(u32*)(obj + 0xc7c));
-                ((void(__thiscall*)(void*, void*))VFN(tmp, 0xb8))(tmp, obj);
-            }
-            if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
-        }
-        obj = *(void**)(obj + 0x10) ? (char*)(*(void**)(obj + 0x10)) - 0x10 : 0;
-    }
 }
 
 // Declarations the functions below use (from s00a2bfa0.cpp).
@@ -12764,6 +12732,185 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
     return true;
 }
 
+// types for 0x00a2c140 (after 0x00a2e650: cl numbers the guards of local statics in file order, and that
+// function's guard keeps its number this way)
+struct DecalCell;
+struct DecalCellVector { void DoInsertValue(DecalCell** pos, DecalCell** value); };   // 0x00a80dd0 the insert all pointer vectors share
+// A parameter attached to a sound; Update moves it to the player that starts the sound
+struct SoundParam
+{
+	virtual int AddRef();                     // +0x00
+	virtual int Release();                    // +0x04
+	virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05(); virtual void Slot06(); virtual void Slot07();
+	virtual void Slot08(); virtual void Slot09(); virtual void Slot0A(); virtual void Slot0B(); virtual void Slot0C(); virtual void Slot0D();
+	virtual void Slot0E(); virtual void Slot0F(); virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13();
+	virtual void Slot14(); virtual void Slot15(); virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+	virtual void Slot1A(); virtual void Slot1B(); virtual void Slot1C(); virtual void Slot1D(); virtual void Slot1E(); virtual void Slot1F();
+	virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23(); virtual void Slot24(); virtual void Slot25();
+	virtual void Slot26(); virtual void Slot27(); virtual void Slot28(); virtual void Slot29(); virtual void Slot2A(); virtual void Slot2B();
+	virtual void Slot2C(); virtual void Slot2D(); virtual void Slot2E(); virtual void Slot2F();
+	virtual void Detach();                    // +0xc0
+	virtual bool IsReady(void* sound);        // +0xc4
+	virtual void Slot32(); virtual void Slot33(); virtual void Slot34();
+	virtual void SetPending(int pending);     // +0xd4
+};
+struct SoundPlayer
+{
+	virtual int AddRef();                     // +0x00
+	virtual int Release();                    // +0x04
+	virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
+	virtual void Stop();                      // +0x18
+	virtual void Slot07(); virtual void Slot08(); virtual void Slot09(); virtual void Slot0A(); virtual void Slot0B(); virtual void Slot0C();
+	virtual void Slot0D();
+	virtual void SetOwner(void* owner);       // +0x38
+	virtual void Slot0F(); virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13(); virtual void Slot14();
+	virtual void Slot15(); virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19(); virtual void Slot1A();
+	virtual void Slot1B(); virtual void Slot1C(); virtual void Slot1D(); virtual void Slot1E(); virtual void Slot1F(); virtual void Slot20();
+	virtual void Slot21(); virtual void Slot22(); virtual void Slot23(); virtual void Slot24(); virtual void Slot25(); virtual void Slot26();
+	virtual void Slot27(); virtual void Slot28(); virtual void Slot29(); virtual void Slot2A(); virtual void Slot2B(); virtual void Slot2C();
+	virtual void Slot2D();
+	virtual void Attach(void* object);        // +0xb8
+};
+template <class T> struct SoundRef
+{
+	T* p;
+	SoundRef() : p(0) {}
+	SoundRef(T* q) : p(q) { if (p) p->AddRef(); }
+	~SoundRef() { if (p) p->Release(); }
+	SoundRef& operator=(T* next)
+	{
+		if (next != p) {
+			T* old = p;
+			if (next) next->AddRef();
+			p = next;
+			if (old) old->Release();
+		}
+		return *this;
+	}
+	operator T*() const { return p; }
+	T* operator->() const { return p; }
+};
+struct SoundParamVector
+{
+	SoundParam** mpBegin;
+	SoundParam** mpEnd;
+	SoundParam** mpCapacity;
+	SoundParamVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+	~SoundParamVector() { if (mpBegin && ((u32*)mpBegin)[-1]) operator delete[](mpBegin); }
+	void push_back(SoundParam* const& value)
+	{
+		if (mpEnd < mpCapacity)
+			new (mpEnd++) SoundParam*(value);
+		else
+			((DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&value);
+	}
+	SoundParam** erase(SoundParam** first, SoundParam** last)
+	{
+		memcpy(first, last, (char*)mpEnd - (char*)last);
+		mpEnd -= last - first;
+		return first;
+	}
+	void clear() { erase(mpBegin, mpEnd); }
+};
+struct SoundListNode
+{
+	SoundListNode* mpNext;
+	SoundListNode* mpPrev;
+};
+struct SoundObject
+{
+	char pad00[0x10];
+};
+struct ActiveSound : SoundObject, SoundListNode   // the list node is at +0x10
+{
+	char                  pad18[0x44 - 0x18];
+	SoundRef<SoundPlayer> mPlayer;            // +0x44
+	char                  pad48[0xc7c - 0x48];
+	SoundParamVector      mParams;            // +0xc7c
+	char                  padc88[0xce4 - 0xc88];
+	u32                   mFlags;             // +0xce4
+	bool FUN_00a1af60();
+	int  Check() { return ((Obj_s00a1_b3f0*)this)->Check(); }
+};
+struct ActiveSoundList
+{
+	struct iterator
+	{
+		ActiveSound* p;
+		explicit iterator(ActiveSound* q = 0) : p(q) {}
+		iterator(const iterator& o) : p(o.p) {}
+		iterator& operator++() { p = static_cast<ActiveSound*>(p->mpNext); return *this; }
+		bool operator!=(const iterator& o) const { return p != o.p; }
+		ActiveSound* operator*() const { return p; }
+	};
+	SoundListNode mAnchor;
+	iterator begin() { return iterator(static_cast<ActiveSound*>(mAnchor.mpNext)); }
+	iterator end() { return iterator(static_cast<ActiveSound*>(&mAnchor)); }
+};
+struct SoundUpdater
+{
+	virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
+	virtual void Slot06(); virtual void Slot07(); virtual void Slot08(); virtual void Slot09(); virtual void Slot0A(); virtual void Slot0B();
+	virtual void Slot0C(); virtual void Slot0D(); virtual void Slot0E(); virtual void Slot0F(); virtual void Slot10(); virtual void Slot11();
+	virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15(); virtual void Slot16(); virtual void Slot17();
+	virtual void Slot18(); virtual void Slot19(); virtual void Slot1A(); virtual void Slot1B(); virtual void Slot1C();
+	virtual void Restart(ActiveSound* sound);  // +0x74
+	virtual void Slot1E(); virtual void Slot1F(); virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23();
+	virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27(); virtual void Slot28(); virtual void Slot29();
+	virtual void Slot2A(); virtual void Slot2B(); virtual void Slot2C(); virtual void Slot2D(); virtual void Slot2E(); virtual void Slot2F();
+	virtual void Slot30(); virtual void Slot31(); virtual void Slot32(); virtual void Slot33(); virtual void Slot34(); virtual void Slot35();
+	virtual void Slot36(); virtual void Slot37(); virtual void Slot38(); virtual void Slot39(); virtual void Slot3A(); virtual void Slot3B();
+	virtual void Slot3C(); virtual void Slot3D(); virtual void Slot3E(); virtual void Slot3F(); virtual void Slot40(); virtual void Slot41();
+	virtual void Slot42(); virtual void Slot43(); virtual void Slot44(); virtual void Slot45(); virtual void Slot46(); virtual void Slot47();
+	virtual void Slot48(); virtual void Slot49(); virtual void Slot4A(); virtual void Slot4B(); virtual void Slot4C(); virtual void Slot4D();
+	virtual void Slot4E(); virtual void Slot4F(); virtual void Slot50(); virtual void Slot51(); virtual void Slot52(); virtual void Slot53();
+	virtual bool OpenPlayer(ActiveSound* sound, SoundPlayer** player);   // +0x150
+};
+// @ 0x00a2c140
+void Sys_s00a2_bfa0::Update()
+{
+	ActiveSoundList::iterator it = ((ActiveSoundList*)&soundList)->begin();
+	const ActiveSoundList::iterator itEnd = ((ActiveSoundList*)&soundList)->end();
+	for (; it != itEnd; ++it) {
+		ActiveSound* const sound = *it;
+		if ((sound->mFlags & 0x10) == 0 || !sound->FUN_00a1af60() || sound->Check() != 0)
+			continue;
+
+		static SoundParamVector sReady;
+		for (SoundParam **param = sound->mParams.mpBegin, **last = sound->mParams.mpEnd; param != last; ++param) {
+			SoundRef<SoundParam> ref(*param);
+			if (!ref->IsReady(sound))
+				sReady.push_back(ref);
+		}
+		for (SoundParam **param = sReady.mpBegin, **last = sReady.mpEnd; param != last; ++param) {
+			SoundRef<SoundParam> ref(*param);
+			ref->Detach();
+		}
+		sReady.clear();
+
+		SoundRef<SoundPlayer> player;
+		if (((SoundUpdater*)this)->OpenPlayer(sound, &player.p)) {
+			if ((sound->mFlags & 0x20) != 0 && sound->mPlayer.p != 0) {
+				sound->mPlayer->Stop();
+				sound->mPlayer->SetOwner(0);
+				sound->mPlayer = 0;
+				sound->mFlags &= ~0x20u;
+			}
+			if ((*(u8*)&sound->mFlags & 8) != 0) {
+				sound->mFlags &= ~8u;
+				((SoundUpdater*)this)->Restart(sound);
+			}
+			for (SoundParam **param = sound->mParams.mpBegin, **last = sound->mParams.mpEnd; param != last; ++param) {
+				SoundRef<SoundParam> ref(*param);
+				ref->SetPending(0);
+				player->Attach(ref);
+			}
+			sound->mParams.clear();
+			player->Attach(sound);
+		}
+	}
+}
+
 // the same erase as PoolTable_00a2e1b0::erase, as an HT1 member with eastl's by-value iterator; body
 // visible so cl knows it touches only *out and the table.
 __declspec(noinline) HIter* HT1::eraseTo(HIter* out, HIter it)
@@ -13023,46 +13170,41 @@ void NodeAllocator::DoFreeNodes(HashNode0** pNodeArray, u32 n)
 	}
 }
 
+#include "EA/ResourceMan/Database.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/AutoRefCount.h"
+
 // @ 0x00a2f730
 u32 Submix_s00a2_f660::LoadFromResman(const char* resName, u32 flags, u32 extra)
 {
-	Submix_s00a2_f660* volatile self = this;
-	ProfileTimer_s00a2_f660 timer((char*)this + 0x5c);
-	void* const pDebug = EA::ResourceMan::GetManager();
-	if (pDebug == 0)
+	(void)extra;
+	ScopedTimer timer((float*)((char*)this + 0x5c));
+	EA::ResourceMan::Manager* const manager = EA::ResourceMan::GetManager();
+	if (manager == 0)
 		return 0;
 
-	u8 params[0xc] = { 0 };
-	if (ParseResman(resName, params) == 0)
+	EA::ResourceMan::Key key;
+	if (!ParseResman(resName, (u8*)&key))
 		return 0;
 
-	void* const pHook = (*(void*(__thiscall**)(void*, void*))(*(char**)pDebug + 0x58))(pDebug, params);
-
-	void* pRef = 0;
-	if (pHook != 0) {
-		(*(void(__thiscall**)(void*))(*(char**)pHook + 0x00))(pHook);
-
-		u32 nKind = 0;
+	EA::AutoRefCount<EA::ResourceMan::Database> package;
+	package = manager->FindDatabase(key);
+	if (package.mpObject != 0) {
+		int access = 0;
 		if (flags == 0)
-			nKind = 1;
-		else if ((flags & 1) != 0)
-			nKind = 3;
+			access = 1;
+		else if (flags & 1)
+			access = 3;
 
-		if ((*(u8(__thiscall**)(void*, u32*, u32, u32, u32, u32))(*(char**)pHook + 0x34))
-				(pHook, &extra, nKind, 6, 1, 0) != 0) {
-			pRef = pHook;
-			if ((*(void*(__thiscall**)(void*))(*(char**)pHook + 0x18))(pHook) != 0) {
-				void* const pFound = ((AudioSystem*)self)->FUN_00a2e4c0(pHook);
-				(*(void(__thiscall**)(void*))(*(char**)pHook + 0x04))(pHook);
-				((ProfileTimer*)&timer)->Accumulate();
-				return (u32)pFound;
-			}
+		EA::AutoRefCount<EA::ResourceMan::Record> record;
+		if (package->OpenRecord(key, &record.mpObject, access, 6, 1, 0)) {
+			void* const stream = record->GetStream();
+			if (stream != 0)
+				return (u32)((AudioSystem*)this)->FUN_00a2e4c0(record.mpObject);
+			record->RecordClose();
 		}
 	}
-
-	if (pRef != 0)
-		(*(void(__thiscall**)(void*))(*(char**)pRef + 0x04))(pRef);
-
 	return 0;
 }
 
@@ -13191,60 +13333,7 @@ u32 Submix_s00a2_f660::SetPerformanceData(int level, const void* a, u32 b)
 	return nActive;
 }
 
-// @ 0x00a2fe30
-void Submix_s00a2_f660::SetProperty(u32 id, float value, u32 unusedArg)
-{
-	(void)unusedArg;
-	union { float f; u32 u; } v;
-	v.f = value;
-	const u32 magnitude = v.u & 0x7fffffff;
-	if (!(magnitude == 0
-			|| (((v.u - 0x800000) & 0x7f800000) < 0x7f000000)
-			|| ((magnitude - 1) < 0x7fffff)))
-		return;
-
-	void* const pPrim = ((void*(__thiscall*)(void*, u32))(*(void***)gEapdDebug)[0xf8 / 4])(gEapdDebug, id);
-	if (pPrim == 0) {
-		mVoiceContainer.SetProperty(id, v.u);
-		return;
-	}
-
-	IPrimitiveNode* pFound;
-	((void(__thiscall*)(RegTable*, IPrimitiveNode**, u32*))FUN_00645ed0)(&mRegisters, &pFound, &id);
-
-	PrimitiveSlots* pCreated = 0;
-	IPrimitiveNode* const pEnd =
-		*(IPrimitiveNode**)((char*)mRegisters.mpBucketArray + mRegisters.mnBucketCount * 4);
-
-	if (pFound == pEnd) {
-		void* const pStorage = FUN_00a17090(0x1c);
-		if (pStorage != 0)
-			pCreated = ((PrimitiveSlots*(__thiscall*)(void*, Submix_s00a2_f660*))(void*)FUN_00a17100)(pStorage, this);
-		if (pCreated != 0)
-			(*(void(__thiscall**)(PrimitiveSlots*))(*(char**)pCreated + 0x00))(pCreated);
-
-		((void(__thiscall*)(PrimitiveSlots*, u32))(void*)FUN_00fccdd0)(pCreated, id);
-		((void(__thiscall*)(PrimitiveSlots*, float))(void*)FUN_00a16fd0)(pCreated, value);
-
-		struct { u32 key; PrimitiveSlots* value; } entry;
-		entry.key = id;
-		entry.value = pCreated;
-		void* inserted;
-		((void(__thiscall*)(RegTable*, void*, void*, u32))FUN_00a26ce0)(&mRegisters, &inserted, &entry, v.u & 0xffffff00);
-		(*(void(__thiscall**)(Submix_s00a2_f660*, u32, PrimitiveSlots*))(*(char**)this + 0x18))(this, id, pCreated);
-	} else {
-		PrimitiveSlots* const pValue = pFound->mpValue;
-		if (pValue != 0) {
-			(*(void(__thiscall**)(PrimitiveSlots*))(*(char**)pValue + 0x00))(pValue);
-			pCreated = pValue;
-		}
-		((void(__thiscall*)(PrimitiveSlots*, float))(void*)FUN_00a16fd0)(pCreated, value);
-	}
-
-	if (pCreated != 0)
-		(*(void(__thiscall**)(PrimitiveSlots*))(*(char**)pCreated + 0x04))(pCreated);
-}
-
+// types for 0x00a2fe30
 struct PrimitiveAggregateSlots
 {
 	virtual void AddRef();                    // +0x00
@@ -13259,7 +13348,7 @@ struct PAggC : PrimitiveSlots, PrimitiveAggregateSlots
 	using PrimitiveSlots::Release;
 	PAggC(int owner);                         // 0x00a16d00
 	static void* operator new(size_t size) { return FUN_00a16ad0(size); }
-	static void  operator delete(void* ptr) { ::operator delete(ptr); }
+	static void  operator delete(void* ptr, size_t size);   // 0x00a16b10
 	char pad08[0x6c - 0x08];
 };
 template <class T> struct AudioAutoRef
@@ -13344,6 +13433,82 @@ struct IPrimitiveSystem
 	virtual void Slot3C(); virtual void Slot3D();
 	virtual PrimitiveSlots* LookupPrimitiveProperty(u32 key); // +0xf8
 };
+struct RetailFxPrimitive_s00fc_cdd0 { void SetKey(uint32_t key); };   // 0x00fccdd0
+// The 0x1c-byte primitive that holds one property's value
+struct SubmixProperty : PrimitiveSlots
+{
+	SubmixProperty(Submix_s00a2_f660* owner);              // 0x00a17100
+	static void* operator new(size_t size) { return FUN_00a17090(size); }
+	static void  operator delete(void* ptr, size_t size);  // 0x00a170d0
+	void SetLevel(float level) { ((MapValue_s00a2_5c40*)this)->FUN_00a16fd0(level); }
+	char pad04[0x1c - 0x04];
+};
+struct RegisterPair { u32 key; PrimitiveSlots* value; };
+struct RegisterTag { u8 v; };
+struct RegisterMap : RegTable
+{
+	void InsertPair(ConnectInsertRes* out, const RegisterPair& pair, RegisterTag tag) { ((void(__thiscall*)(RegisterMap*, ConnectInsertRes*, const RegisterPair*, RegisterTag))FUN_00a26ce0)(this, out, &pair, tag); }
+};
+struct SubmixCalls
+{
+	virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
+	virtual bool ConnectPrimitive(u32 id, PrimitiveSlots* p);   // +0x18
+};
+static __forceinline bool IsZeroOrNormalFloat(float f)
+{
+	union { float f; u32 u; } v;
+	v.f = f;
+	return (v.u & 0x7fffffff) == 0 || ((v.u - 0x800000u) & 0x7f800000u) < 0x7f000000u;
+}
+static __forceinline bool IsDenormalFloat(float f)
+{
+	union { float f; u32 u; } v;
+	v.f = f;
+	return ((v.u & 0x7fffffff) - 1u) < 0x7fffffu;
+}
+
+static __forceinline void InsertRegister(RegisterMap* map, u32 key, PrimitiveSlots* value)
+{
+	RegisterPair pair;
+	pair.key = key;
+	pair.value = value;
+	RegisterTag tag;
+	tag.v = 0;
+	ConnectInsertRes inserted;
+	map->InsertPair(&inserted, pair, tag);
+}
+// @ 0x00a2fe30
+void Submix_s00a2_f660::SetProperty(u32 id, float value, u32 unusedArg)
+{
+	(void)unusedArg;
+	if (!IsZeroOrNormalFloat(value) && !IsDenormalFloat(value))
+		return;
+
+	PrimitiveSlots* const systemPrim = ((IPrimitiveSystem*)gEapdDebug)->LookupPrimitiveProperty(id);
+	if (systemPrim != 0) {
+		AudioAutoRef<PrimitiveSlots> primitive;
+		ConnectPrimMap* const map = (ConnectPrimMap*)&mRegisters;
+		IPrimitiveNode* node;
+		{
+			ConnectIter it;
+			map->findOut(&it, id);
+			node = it.node;
+		}
+		if (node != ConnectIter((IPrimitiveNode**)(map->mpBucketArray + map->mnBucketCount)).node) {
+			primitive = node->mpValue;
+			((SubmixProperty*)primitive.p)->SetLevel(value);
+		} else {
+			primitive = new SubmixProperty(this);
+			((RetailFxPrimitive_s00fc_cdd0*)primitive.p)->SetKey(id);
+			((SubmixProperty*)primitive.p)->SetLevel(value);
+			InsertRegister((RegisterMap*)map, id, primitive.p);
+			((SubmixCalls*)this)->ConnectPrimitive(id, primitive.p);
+		}
+	} else {
+		((TickVoices_00a2fac0*)&mVoiceContainer)->SetProperty(id, value);
+	}
+}
+
 // @ 0x00a2ffe0
 bool Submix_s00a2_f660::ConnectPrimitive(u32 id, PrimitiveSlots* p)
 {
@@ -14767,3 +14932,18 @@ __forceinline void SharedPtr::operator delete(void* p, const char*, int, int, in
 __forceinline void* DbgObj::operator new(unsigned size, const char* n, int a, int b, int c, int d) { return ::operator new(size, n, a, b, c, d); }
 __forceinline void Mutex_s00a2_5c40::Lock(uint name) { ((EA::Thread::Mutex*)this)->Lock(*(const unsigned int*)name); }
 __forceinline void Mutex_s00a2_5c40::Unlock() { ((EA::Thread::Mutex*)this)->Unlock(); }
+
+// @ 0x01218d90 __unwindfunclet$?StartupSubmixes@System@Audio@EA@@UAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a30790)
+
+// @ 0x01218ce0 __unwindfunclet$?SetProperty@Submix_s00a2_f660@@QAEXIMI@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a2fe30)
+
+// @ 0x01218c10 __unwindfunclet$?LoadFromResman@Submix_s00a2_f660@@QAEIPBDII@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a2f730)
+
+// @ 0x012189c0 __unwindfunclet$?Update@Sys_s00a2_bfa0@@QAEXXZ$1
+// (the unwind funclet the compiler emits for the function at 0x00a2c140)
+
+// @ 0x01218950 __unwindfunclet$?Init@Submix_s00a2_af30@@QAE_NPAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a2b7d0)

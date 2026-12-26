@@ -2636,62 +2636,71 @@ hkResult hkInertiaTensorComputer::combineMassProperties(const hkArray<hkMassElem
     return HK_SUCCESS;
 }
 
+static inline void SetAdd4(hkVector4_s011249c0& out, const hkVector4_s011249c0& a, const hkVector4_s011249c0& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+    out.w = a.w + b.w;
+}
+
+static inline void SetSub4(hkVector4_s011249c0& out, const hkVector4_s011249c0& a, const hkVector4_s011249c0& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w - b.w;
+}
+
+static inline void SetCross(hkVector4_s011249c0& out, const hkVector4_s011249c0& a, const hkVector4_s011249c0& b)
+{
+    out.w = 0.0f;
+    out.x = a.y * b.z - a.z * b.y;
+    out.y = a.z * b.x - a.x * b.z;
+    out.z = a.x * b.y - a.y * b.x;
+}
+
+static inline hkReal Length3(const hkVector4_s011249c0& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+static inline void Mul4Ref(hkVector4_s011249c0& v, const hkReal& scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+    v.w *= scale;
+}
+
 // @ 0x01124c40 InternalInertiaTensorComputer::compVolumeIntegrals
 void InternalInertiaTensorComputer::compVolumeIntegrals(const hkGeometry* geom, const hkVector4_s011249c0& shift)
 {
-    m_O[2] = 0.0f;
-    m_O[1] = 0.0f;
-    m_O[0] = 0.0f;
-    m_D[2] = 0.0f;
-    m_D[1] = 0.0f;
-    m_D[0] = 0.0f;
-    m_P[2] = 0.0f;
-    m_P[1] = 0.0f;
-    m_P[0] = 0.0f;
-    m_volume = 0.0f;
+    const int numTriangles = geom->m_triangles.getSize();
+    m_volume = m_P[0] = m_P[1] = m_P[2] = m_D[0] = m_D[1] = m_D[2] = m_O[0] = m_O[1] = m_O[2] = 0.0f;
 
-    for (int i = 0; i < geom->m_triangles.getSize(); i++)
+    for (int i = 0; i < numTriangles; ++i)
     {
-        const hkGeometry::Triangle& tri = geom->m_triangles[i];
+        const hkGeometry::Triangle tri = geom->m_triangles[i];
         const hkVector4_s011249c0& p0 = geom->m_vertices[tri.m_a];
         const hkVector4_s011249c0& p1 = geom->m_vertices[tri.m_b];
         const hkVector4_s011249c0& p2 = geom->m_vertices[tri.m_c];
 
-        hkVector4_s011249c0 v0, v1, v2;
-        v0.x = p0.x + shift.x;
-        v0.y = p0.y + shift.y;
-        v0.z = p0.z + shift.z;
-        v0.w = p0.w + shift.w;
-        v1.x = p1.x + shift.x;
-        v1.y = p1.y + shift.y;
-        v1.z = p1.z + shift.z;
-        v1.w = p1.w + shift.w;
-        v2.x = p2.x + shift.x;
-        v2.y = p2.y + shift.y;
-        v2.z = p2.z + shift.z;
-        v2.w = p2.w + shift.w;
+        hkVector4_s011249c0 v[3];
+        SetAdd4(v[0], p0, shift);
+        SetAdd4(v[1], p1, shift);
+        SetAdd4(v[2], p2, shift);
 
-        hkReal e1x = v1.x - v0.x;
-        hkReal e1y = v1.y - v0.y;
-        hkReal e1z = v1.z - v0.z;
-        hkReal e2x = v2.x - v0.x;
-        hkReal e2y = v2.y - v0.y;
-        hkReal e2z = v2.z - v0.z;
+        hkVector4_s011249c0 e1, e2, n;
+        SetSub4(e1, v[1], v[0]);
+        SetSub4(e2, v[2], v[0]);
+        SetCross(n, e1, e2);
 
-        hkVector4_s011249c0 n;
-        n.x = e1y * e2z - e1z * e2y;
-        n.y = e1z * e2x - e1x * e2z;
-        n.z = e1x * e2y - e1y * e2x;
-        n.w = 0.0f;
-
-        hkReal len = sqrtf(n.x * n.x + n.y * n.y + n.z * n.z);
+        hkReal len = Length3(n);
         if (len > 0.0f)
         {
             hkReal inv = 1.0f / len;
-            n.x *= inv;
-            n.y *= inv;
-            n.z *= inv;
-            n.w *= inv;
+            Mul4Ref(n, inv);
 
             hkReal ax = fabsf(n.x);
             hkReal ay = fabsf(n.y);
@@ -2708,9 +2717,9 @@ void InternalInertiaTensorComputer::compVolumeIntegrals(const hkGeometry* geom, 
             m_axis[0] = (m_axis[2] + 1) % 3;
             m_axis[1] = (m_axis[0] + 1) % 3;
 
-            compFaceIntegrals(&v0, n);
+            compFaceIntegrals(v, n);
 
-            hkReal f;
+            double f;
             if (m_axis[0] == 0)
             {
                 f = m_face[0];
@@ -6910,6 +6919,17 @@ int hkStructureLayout_getMemberAlignment(hkClassMember* m, u32 type, int align)
     return result;
 }
 
+static inline bool isPointerMemberType(int t)
+{
+    return t == 0x14 || t == 0x16 || t == 0x1a || t == 0x1b || t == 0x1c;
+}
+
+static inline int nextMultipleOf(int align, int val)
+{
+    int rem = val % align;
+    return rem ? (align - rem + val) : val;
+}
+
 // @ 0x0112c220
 void hkStructureLayout_computeMemberOffsets(hkClass* cls, u8* data, hkPointerMap* map)
 {
@@ -6920,65 +6940,56 @@ void hkStructureLayout_computeMemberOffsets(hkClass* cls, u8* data, hkPointerMap
         hkClassMember* m = cls->getMemberThunk(i);
         if (m->mpClass != 0)
         {
-            hkClass* mc = m->getClass();
-            if (map->get(mc) > map->m_threshold)
-                hkStructureLayout_computeMemberOffsets(mc, data, map);
+            if (map->get(m->getClass()) > map->m_threshold)
+                hkStructureLayout_computeMemberOffsets(m->getClass(), data, map);
         }
     }
     hkArrayClass arr;
     arr.m_data = 0; arr.m_size = 0; arr.m_capacity = 0x80000000u;
-    for (hkClass* c = cls; c != 0; )
+    hkClass* c = cls;
+    if (c != 0)
     {
-        hkClass* slot = c;
+        hkClass* slot;
         hkArrayClass tmp;
         tmp.m_data = &slot; tmp.m_size = 1; tmp.m_capacity = 0x80000001u;
-        arr.insertAt(0, &tmp);
-        c = c->getParent();
+        do
+        {
+            slot = c;
+            arr.insertAt(0, &tmp);
+            c = c->getParent();
+        } while (c != 0);
     }
-    u32 baseAlign = data[0];
-    int maxAlign = 1;
     int size = 0;
+    int maxAlign = 1;
+    u32 baseAlign = data[0];
     for (int k = 0; k < arr.m_size; ++k)
     {
         hkClass* c = arr.m_data[k];
-        int nInterfaces = c->getNumInterfaces();
-        for (int i = 0; i < nInterfaces; ++i)
+        for (int i = 0; i < c->getNumInterfaces(); ++i)
         {
-            if ((size % (int)baseAlign) != 0)
-                size += (int)baseAlign - (size % (int)baseAlign);
+            size = nextMultipleOf((int)baseAlign, size);
             size += (int)baseAlign;
             if ((int)baseAlign > maxAlign)
                 maxAlign = (int)baseAlign;
         }
-        int nDeclared = c->getNumDeclaredMembers();
-        for (int i = 0; i < nDeclared; ++i)
+        for (int i = 0; i < c->getNumDeclaredMembers(); ++i)
         {
             hkClassMember* m = c->getDeclaredMember(i);
             if (size == 0 && k != 0 && data[3] == 0)
                 size = 1;
             int a = hkStructureLayout_getMemberAlignment(m, m->m_type, (int)data[0]);
-            u8 t = m->m_type;
-            if (t == 0x14 || t == 0x16 || t == 0x1a || t == 0x1b || t == 0x1c)
+            if (isPointerMemberType(m->m_type) || (m->m_type == 0x13 && isPointerMemberType(m->m_subtype)))
                 a = (int)data[0];
-            else if (t == 0x13)
-            {
-                u8 st = m->m_subtype;
-                if (st == 0x14 || st == 0x16 || st == 0x1a || st == 0x1b || st == 0x1c)
-                    a = (int)data[0];
-            }
             if (a > maxAlign)
                 maxAlign = a;
-            if ((size % a) != 0)
-                size += a - (size % a);
+            size = nextMultipleOf(a, size);
             m->m_offset = (u16)size;
             size += hkStructureLayout_getMemberSize(m, data, m->m_type);
         }
         int rounded = size;
-        if ((rounded % maxAlign) != 0)
-            rounded = maxAlign - (rounded % maxAlign) + rounded;
-        if (rounded == 0)
-            rounded = 1;
-        c->setSize((u32)rounded);
+        if ((size % maxAlign) != 0)
+            rounded = maxAlign - (size % maxAlign) + size;
+        c->setSize((u32)(rounded ? rounded : 1));
         if (data[2] == 0)
             size = rounded;
     }

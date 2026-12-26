@@ -1,3 +1,2 @@
 0069a240  550  ClipSegmentToPolygon complete; FPU/SSE schedule differs; difftest PASS after fixing the slice flags (module is /fp:fast; the checker had compiled ours /fp:precise)
-0069a5f0  149  HermiteTrack::Evaluate complete; x87/SSE mix differs; difftest PASS after fixing the slice flags (/fp:fast: ours was all-SSE float precision), float-rounded tangent*h products (m[2] array) and the NaN-sensitive segment search (!(t > x)) [equiv: PASS]
 0069a750  580  HermiteTrack3::ComputeTangents complete; unroll by 4 not reproduced

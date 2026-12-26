@@ -822,6 +822,7 @@ struct JobView {
 struct JobRef {
     JobView* p;
     JobRef() : p(0) {}
+    JobRef(const JobRef& x) : p(x.p) { if (p) ((SP::cJob*)p)->AddRef(); }
     ~JobRef() { if (p) ((SP::cJob*)p)->Release(); }
     void Reset() { if (p) { JobView* t = p; p = 0; ((SP::cJob*)t)->Release(); } }
     JobView* Detach() { JobView* t = p; p = 0; return t; }
@@ -1173,6 +1174,11 @@ struct VBig2 {
     void Resize(uint32_t n);
 };
 struct V7c { char* b; char* e; char* c; __declspec(noinline) void Insert(char* pos, uint32_t n, const char* value); };   // 0x00767350
+// The factory's readers of one resource type each (dispatched by ReadResourceFromStream).
+struct FactoryReaders {
+    bool ReadMaterialList(IStream* stream, char* obj, uint32_t* key3);   // 0x00767c80
+    bool ReadResourceGameModel(void* stream, void* a2, void* a3);        // 0x00769cf0
+};
 struct JobOwner {
     uint8_t mHead[4];
     bool BuildJob(int* a, int* b, unsigned char c);
@@ -1241,35 +1247,35 @@ struct UnionState {
         }
     }
 };
-struct VecA {
+struct LayerRefVec_00768370 {
     IRefB** mpBegin;
     IRefB** mpEnd;
     IRefB** mpCapacity;
     uint32_t mAllocator[2];
     uint32_t mFlag;
     void* mStorage[0x80 / 4];
-    VecA() {
+    LayerRefVec_00768370() {
         mpBegin = (IRefB**)mStorage;
         mpEnd = mpBegin;
         mFlag = 0;
         mpCapacity = (IRefB**)((char*)mpBegin + 0x80);
     }
-    ~VecA();
+    ~LayerRefVec_00768370() { ((RefVecObj*)this)->FUN_004b5440(); }   // same code as 0x007652b0
 };
-struct VecB {
+struct LayerSlotVec_00768370 {
     void** mpBegin;
     void** mpEnd;
     void** mpCapacity;
     uint32_t mAllocator[2];
     uint32_t mFlag;
     void* mStorage[0x180 / 4];
-    VecB() {
+    LayerSlotVec_00768370() {
         mpBegin = mStorage;
         mpEnd = mpBegin;
         mFlag = 0;
         mpCapacity = (void**)((char*)mpBegin + 0x180);
     }
-    ~VecB() {
+    ~LayerSlotVec_00768370() {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
     }
@@ -1293,8 +1299,8 @@ public:
     LocalAutoRef<IObjRef> m_p28;
     UnionState m_state;
     LocalAutoRef<IRefB> m_100;
-    VecA m_vecA;
-    VecB m_vecB;
+    LayerRefVec_00768370 m_vecA;
+    LayerSlotVec_00768370 m_vecB;
     char m334;
 };
 
@@ -1325,7 +1331,11 @@ struct AsyncReqStateView {
     uint8_t mReserved1c[0xe0];
     uint32_t stateFC;
 };
-struct AsyncResMgr { bool AllocateRequest(void* type, IRef** req, JobRef* job); };
+struct AsyncKey;
+struct AsyncJobRef_6ae510;
+struct AsyncManager_6af150 {
+    char AllocateRequest(AsyncKey* key, void** out, const AsyncJobRef_6ae510& job);   // 0x006af150
+};
 
 static __forceinline JobMgrView* GetJobManager() { return (JobMgrView*)SP::GetJobManager(); }
 static __forceinline bool CreateJobInto(JobMgrView* jm, JobRef& r) {
@@ -3120,8 +3130,13 @@ bool __stdcall PNGWriteCallback(PngArg* arg)
     return wrote;
 }
 
+// The factory's allocation of an empty resource of a type.
+struct ResourceAllocator {
+    bool AllocateGraphicsResource(void** out, uint32_t type, int sub);          // 0x007666a0
+};
+
 // @ 0x007666a0
-bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
+bool ResourceAllocator::AllocateGraphicsResource(void** out, uint32_t type, int sub)
 {
     AutoRef ref;
     ref.p = 0;
@@ -3332,7 +3347,7 @@ bool FactoryView::CreateResource(int* src, void** out, int a, int b)
 {
     void* local = 0;
     int* tmp = (int*)((IFactorySrc*)src)->f4();
-    AllocateGraphicsResource(&local, (uint32_t)b, *(int*)((char*)tmp + 4));
+    ((ResourceAllocator*)this)->AllocateGraphicsResource(&local, (uint32_t)b, *(int*)((char*)tmp + 4));
     if (local) {
         if (this->g9call(src, local, a, b)) {
             *out = local;
@@ -3639,7 +3654,7 @@ bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
 }
 
 // @ 0x00767c80
-bool __stdcall ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
+bool FactoryReaders::ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
 {
     *(uint32_t*)(obj + 8) = key3[0];
     *(uint32_t*)(obj + 0xc) = key3[1];
@@ -4186,9 +4201,9 @@ char __fastcall Func69cb0(void* self, int, int unused)
 
 
 // @ 0x00769cf0
-char __fastcall Func69cf0(void* self, int, void* stream, void* a2, void* a3)
+bool FactoryReaders::ReadResourceGameModel(void* stream, void* a2, void* a3)
 {
-    FactoryReadHelper* f = (FactoryReadHelper*)self;
+    FactoryReadHelper* f = (FactoryReadHelper*)this;
     int version;
     if (((IStream*)stream)->Read(&version, 4) != 4)
         return 0;
@@ -4197,56 +4212,39 @@ char __fastcall Func69cf0(void* self, int, void* stream, void* a2, void* a3)
     ((cCellList*)a2)->Clear();
     if (!f->ReadTriplets((IStream*)stream, (int)a2, (int)a3, version))
         return 0;
-    return ((cGraphicsResourceFactory*)self)->ReadResourceGameModel_Main((EA::IO::IStream*)stream, (EA::ResourceMan::Resource*)a2, *(const Key*)a3, version);
+    return ((cGraphicsResourceFactory*)this)->ReadResourceGameModel_Main((EA::IO::IStream*)stream, (EA::ResourceMan::Resource*)a2, *(const Key*)a3, version);
 }
 
 // @ 0x00769d80
-bool cGraphicsResourceFactory::ReadResourceFromStream(EA::IO::IStream* src, EA::ResourceMan::Resource* res, EA::ResourceMan::Key const& key, unsigned int kind)
+bool cGraphicsResourceFactory::ReadResourceFromStream(EA::IO::IStream* stream, EA::ResourceMan::Resource* res, EA::ResourceMan::Key const& key, unsigned int kind)
 {
-    IStream* holder = 0;
-    IStream* stream = src;
-    if (src && src->GetType() == 0x34722300) {
-        void* p = operator new[](0x34, "Graphics", 0, 0, 0, 0);
-        if (p)
-            p = new (p) EA::IO::StreamBuffer(0x2000, 0, (EA::IO::IStream_s0093_a9d0*)src);
-        if (p) {
-            holder = static_cast<IStream*>(p);
-            holder->AddRef();
+    AutoRefCount<IStream> buffered;
+    if (stream && stream->GetType() == 0x34722300) {
+        buffered = (IStream*)new ("Graphics", 0, 0, 0, 0) EA::IO::StreamBuffer(0x2000, 0, (EA::IO::IStream_s0093_a9d0*)stream);
+        stream = buffered;
+    }
+    switch (key.mType) {
+    case 0x1c135da:
+        return reinterpret_cast<FactoryReaders*>(this)->ReadMaterialList(stream, reinterpret_cast<char*>(res), const_cast<uint32_t*>(&key.mInstance));
+    case 0xe6bce5:
+        return reinterpret_cast<FactoryReaders*>(this)->ReadResourceGameModel(stream, res, const_cast<Key*>(&key));
+    case 0x2cb4f2f:
+        return ReadResourcePCAWeights(stream, res, key);
+    case 0x2f4e681c:
+        switch (kind) {
+        case 0x2f4e681b:
+        case 0x2f7d0007:
+            return false;
+        case 0x2f4e681c:
+            return reinterpret_cast<PaintHolder*>(this)->ReadAndCreateRaster(stream, res, const_cast<Key*>(&key));
+        case 0x2f7d0004:
+            return reinterpret_cast<RasterFactory*>(this)->LoadAndCreateRaster(reinterpret_cast<cRasterFromGimexLoadState*>(stream), static_cast<int>(reinterpret_cast<size_t>(res)), 4, const_cast<Key*>(&key));
         }
-        stream = holder;
+        break;
+    case 0x2f4e681b:
+        return reinterpret_cast<FactoryArenaHelper*>(this)->BuildArena(reinterpret_cast<Stm7*>(stream), reinterpret_cast<Registry*>(res), reinterpret_cast<const V3u*>(&key));
     }
-    uint32_t type = key.mType;
-    bool r = false;
-    bool handled = true;
-    if (type <= 0x2cb4f2f) {
-        if (type == 0x2cb4f2f)
-            r = ReadResourcePCAWeights(stream, res, key);
-        else if (type == 0xe6bce5)
-            r = Func69cf0(this, 0, stream, res, const_cast<Key*>(&key)) != 0;
-        else if (type == 0x1c135da)
-            r = ReadMaterialList(stream, reinterpret_cast<char*>(res), const_cast<uint32_t*>(&key.mInstance));
-        else
-            handled = false;
-    } else if (type == 0x2f4e681b) {
-        r = reinterpret_cast<FactoryArenaHelper*>(this)->BuildArena(reinterpret_cast<Stm7*>(stream), reinterpret_cast<Registry*>(res), reinterpret_cast<const V3u*>(&key));
-    } else if (type == 0x2f4e681c && kind <= 0x2f7d0004) {
-        if (kind == 0x2f7d0004)
-            r = reinterpret_cast<RasterFactory*>(this)->LoadAndCreateRaster(reinterpret_cast<cRasterFromGimexLoadState*>(stream), static_cast<int>(reinterpret_cast<size_t>(res)), 4, const_cast<Key*>(&key));
-        else if (kind != 0x2f4e681b && kind == 0x2f4e681c)
-            r = reinterpret_cast<PaintHolder*>(this)->ReadAndCreateRaster(stream, res, const_cast<Key*>(&key));
-        else
-            handled = false;
-    } else {
-        handled = false;
-    }
-    if (!handled) {
-        if (holder)
-            holder->Release();
-        return false;
-    }
-    if (holder)
-        holder->Release();
-    return r;
+    return false;
 }
 
 struct AsyncConvertRequest {
@@ -4486,71 +4484,33 @@ bool AsyncConvertRequest::CanConvert(JobRef* out)
 // @ 0x0076a940
 extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx* c, void* d) throw(...)
 {
-    void* mgr = GetAsyncMgrRaw();
-    if (!mgr)
+    AsyncManager_6af150* const manager = (AsyncManager_6af150*)GetAsyncMgrRaw();
+    if (!manager)
         return false;
 
-    IRef* res = 0;
-    RecInfo* info = c->Info();
-    if (!AllocateGraphicsResource((void**)&res, (uint32_t)d, info->f4)) {
-        if (res)
-            res->Release();
+    AutoRefCount<IRef> resource;
+    if (!((ResourceAllocator*)a)->AllocateGraphicsResource((void**)&resource.mpObject, (uint32_t)d, c->Info()->f4))
         return false;
-    }
 
-    void* mem = operator new[](0x338, "Graphics", 0, 0, 0, 0);
-    AsyncRequestInit* conv = mem ? new (mem) AsyncRequestInit((IRefB*)res, (IObjRef*)a, (int*)b, (IObjRef*)c, (int)d) : 0;
-    if (conv)
-        ((IRef*)conv)->AddRef();
-
+    AutoRefCount<AsyncRequestInit> request(new ("Graphics", 0, 0, 0, 0) AsyncRequestInit((IRefB*)resource.mpObject, (IObjRef*)a, (int*)b, (IObjRef*)c, (int)d));
     c->Begin();
 
-    JobMgrView* jm = GetJobManager();
-    jm->Lock();
-
+    JobLockGuard lock(GetJobManager());
     JobRef job;
-    if (!((AsyncConvertRequest*)conv)->CanConvert(&job)) {
+    if (!((AsyncConvertRequest*)request.mpObject)->CanConvert(&job)) {
         c->End();
-        job.Reset();
-        jm->Unlock();
-        if (conv)
-            ((IRef*)conv)->Release();
-        if (res)
-            res->Release();
         return false;
     }
 
-    JobRef jobcopy;
-    jobcopy.p = job.p;
-    if (jobcopy.p)
-        ((SP::cJob*)jobcopy.p)->AddRef();
-
-    IRef* req = 0;
-    bool ok = ((AsyncResMgr*)mgr)->AllocateRequest(b, &req, &jobcopy);
+    const JobRef pending(job);
+    AutoRefCount<IRef> result;
+    const char allocated = manager->AllocateRequest((AsyncKey*)b, (void**)&result.mpObject, (const AsyncJobRef_6ae510&)pending);
     ((SP::cJob*)job.p)->Resume();
-
-    if (!ok) {
-        if (req)
-            req->Release();
-        jobcopy.Reset();
-        job.Reset();
-        jm->Unlock();
-        if (conv)
-            ((IRef*)conv)->Release();
-        if (res)
-            res->Release();
+    if (!allocated)
         return false;
-    }
 
-    *(void**)out = req;
-
-    jobcopy.Reset();
-    job.Reset();
-    jm->Unlock();
-    if (conv)
-        ((IRef*)conv)->Release();
-    if (res)
-        res->Release();
+    *(IRef**)out = result.mpObject;
+    result.mpObject = 0;
     return true;
 }
 
@@ -4577,3 +4537,15 @@ extern "C" char g_140dfe0[32] = { 27, 104, 78, 47, 28, 104, 78, 47, -48, -108, 9
 
 // @ 0x01212e30 __unwindfunclet$??0GraphicsResourceFactoryCtor@@QAE@XZ$0
 // (the unwind funclet the compiler emits for the function at 0x007654f0)
+
+// @ 0x012130b0 __unwindfunclet$??0AsyncRequestInit@@QAE@PAUIRefB@@PAUIObjRef@@PAH1H@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00768370)
+
+// @ 0x01213000 __unwindfunclet$?BuildJob@JobOwner@@QAE_NPAUIRef@@PAUAsyncJobRecord@@_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00767590)
+
+// @ 0x01213280 __unwindfunclet$?ReadResourceFromStream@cGraphicsResourceFactory@SP@@QAE_NPAVIStream@IO@EA@@PAVResource@ResourceMan@5@ABVKey@75@I@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00769d80)
+
+// @ 0x01213340 __unwindfunclet$_CreateConvertedResourceAsync$0
+// (the unwind funclet the compiler emits for the function at 0x0076a940)

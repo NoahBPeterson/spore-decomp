@@ -4492,119 +4492,52 @@ void FUN_00d95680(Creature_s00d95680* self, int, int, int, int, Node_s00d95680* 
 // ---- items of slice s00d95680 end
 
 // ---- items of slice s00d959d0 begin
-struct PathQuery_s00d959d0 {
-    void* mpResult;       // +0x00
-    void* mpEnd;          // +0x04
-    void* mpCap;          // +0x08
-    int mUnk0c;           // +0x0c
-    int mUnk10;           // +0x10
-    Vector3 mWeights;     // +0x14
-    float mScale;         // +0x20
-    int mField24;         // +0x24
-    char mUnk28[0x4c - 0x28];
-    char mFlag;           // +0x4c
-    char mPad4d[3];
-    float mDir[3];        // +0x50
-    int mField5c;         // +0x5c
-    float mRange;         // +0x60
-    float mAvoidScale;    // +0x64
-    float mMaxDist;       // +0x68
-    float mField6c;       // +0x6c
-    int mField70;         // +0x70
-};
-struct Locomotion_s00d959d0 {
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual const Vector3* GetPosition();                 // +0x2c
-    PV(12) PV(13)
-    virtual void SetPosition(const Vector3* pPos);        // +0x38
-    virtual void SetOrientation(const void* pOrientation); // +0x3c
-    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
-    PV(26) PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35)
-    PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45)
-    PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54)
-    virtual void RunQuery(PathQuery_s00d959d0* pQuery);  // slot 0x37 (+0xdc)
-};
-struct Creature_s00d959d0;
-struct Slot_s00d959d0 {
-    char pad[0xc];
-    Vector3 mPos;                                     // +0xc
-    void Reserve(Creature_s00d959d0* pCreature);      // 0x00afa030
-};
-struct ActionCircle_s00d959d0 {
-    __forceinline Slot_s00d959d0* FindClosestFreeSlotPtr(const Vector3* pPos) { return (Slot_s00d959d0*)CircleFreeSlot(this, pPos); }  // 0x00afad70
-};
-struct City_s00d959d0 {
-    char pad[0x70];
-    ActionCircle_s00d959d0 mProtestCircle;            // +0x70
-    char pad2[0x84 - 0x71];
-    Vector3 mCentre;                                  // +0x84
-    char pad3[0xa38 - 0x90];
-    int mProtesterCount;                              // +0xa38
-};
-struct PlanetModel_s00d959d0 {
-    const void* BuildSurfaceOrientation2(const Vector3* a, const Vector3* b, const Vector3* c);  // 0x00b7f250
-};
-struct Creature_s00d959d0 {
-    char pad[0xc0];
-    Locomotion_s00d959d0* mpLoco;                     // +0xc0
-    char pad2[0xfb8 - 0xc4];
-    City_s00d959d0* mpCity;                           // +0xfb8
-    int InterruptAnimation(unsigned int id, int a, int b);  // 0x00c12310
-    void MoveToPointAndFacingAtSpeed(int mode, const Vector3* pPos, const Vector3* pFacing, float speed, float arg);  // 0x00c1c5c0
-    void SetCurrentToolEffect(int effect, unsigned int id);  // 0x00c24f40
-};
-extern "C" Vector3 g_169f20c;               // 0x0169f20c
+static inline cSPVector3 OffsetBetween(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 Scaled(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static inline Vector3 UnitVector(const cSPVector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
 
 // @ 0x00d959d0
-bool __cdecl FUN_00d959d0(Creature_s00d959d0* pCreature, int, int, unsigned int flags, int, int* pResult)
+bool __cdecl Protest_Activate(Simulator_cCreatureBase* pCitizen, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, int32_t* pStage)
 {
-    Locomotion_s00d959d0* pLoco = (Locomotion_s00d959d0*)&pCreature->mpLoco;
-    Slot_s00d959d0* pSlot = pCreature->mpCity->mProtestCircle.FindClosestFreeSlotPtr(pLoco->GetPosition());
-    if (!pSlot)
+    cActionSlot* pSlot = ((cActionCircle*)&((SP::cCityVisualizer*)pCitizen->m_pVisualizer)->mPlazaCircle)->FindClosestFreeSlot(pCitizen->m_spatial.GetPosition());
+    if (pSlot == nullptr)
         return false;
-    pSlot->Reserve(pCreature);
-    City_s00d959d0* pCity = pCreature->mpCity;
-    Vector3 d;
-    d.z = pCity->mCentre.z - pSlot->mPos.z;
-    d.x = pCity->mCentre.x - pSlot->mPos.x;
-    d.y = pCity->mCentre.y - pSlot->mPos.y;
-    float inv = 1.0f / (float)sqrt(d.z * d.z + d.x * d.x + d.y * d.y + g_13ec4b8);
-    Vector3 dir;
-    dir.x = inv * d.x;
-    dir.y = inv * d.y;
-    dir.z = d.z * inv;
-    if (flags & 1) {
-        pLoco->SetPosition(&pSlot->mPos);
-        pLoco->SetOrientation(((PlanetModel_s00d959d0*)SP::PlanetModel())->BuildSurfaceOrientation2(&d, &pSlot->mPos, &dir));
-        PathQuery_s00d959d0 query;
-        query.mWeights.x = g_169f20c.x;
-        query.mWeights.y = g_169f20c.y;
-        query.mWeights.z = g_169f20c.z;
-        query.mScale = DAT_01485720;
-        query.mpResult = 0;
-        query.mpEnd = 0;
-        query.mpCap = 0;
-        query.mField24 = 0;
-        query.mFlag = 0;
-        query.mDir[0] = 0.0f;
-        query.mDir[1] = 0.0f;
-        query.mDir[2] = 0.0f;
-        query.mField5c = 0;
-        query.mRange = SP::kFlTwo;
-        query.mAvoidScale = g13ec4b4;
-        query.mMaxDist = g147c0f4;
-        query.mField6c = 0.0f;
-        query.mField70 = 0;
-        pLoco->RunQuery(&query);
-        if (query.mpResult && ((int*)query.mpResult)[-1])
-            operator delete[](query.mpResult);
-    } else {
-        pCreature->InterruptAnimation(0x2481db0, -1, 0);
-        pCreature->MoveToPointAndFacingAtSpeed(2, &pSlot->mPos, &dir, 1.0f, SP::kFlTwo);
+    pSlot->Reserve(pCitizen);
+
+    const cVector3& vSlotPosition = pSlot->m_vPosition;
+    const cSPVector3& vCenter = ((SP::cCityVisualizer*)pCitizen->m_pVisualizer)->mPlazaCircle.mCenter;
+    const cSPVector3 vFacing = UnitVector(OffsetBetween(vCenter, (const cSPVector3&)vSlotPosition));
+    if (nDecisionFlags & 1) {
+        pCitizen->m_spatial.SetPosition(&vSlotPosition);
+        pCitizen->m_spatial.SetOrientation(&((cPlanetModel_s00d95c40*)SP::PlanetModel())->BuildSurfaceOrientation(vSlotPosition, (cVector3&)vFacing));
+        cMoveRequest request;
+        request.m_pPathBegin = nullptr;
+        request.m_pPathEnd = nullptr;
+        request.m_pPathCapacity = nullptr;
+        request.m_f014 = g169f20c;
+        request.m_f018 = g169f210;
+        request.m_f01C = g169f214;
+        request.m_f020 = DAT_01485720;
+        request.m_n024 = 0;
+        request.m_b04C = false;
+        request.m_f050 = 0.0f;
+        request.m_f054 = 0.0f;
+        request.m_f058 = 0.0f;
+        request.m_n05C = 0;
+        request.m_f060 = g_f1470f1c;
+        request.m_f064 = g13ec4b4;
+        request.m_f068 = g147c0f4;
+        request.m_f06C = 0.0f;
+        request.m_n070 = 0;
+        pCitizen->m_spatial.RequestMove(&request);
     }
-    pCreature->SetCurrentToolEffect(0xb, (unsigned int)-1);
-    *pResult = 0;
-    ++pCreature->mpCity->mProtesterCount;
+    else {
+        pCitizen->InterruptAnimation(0x02481db0, -1, 0);
+        pCitizen->MoveToPointAndFacingAtSpeed(2, &vSlotPosition, (cVector3*)&vFacing, 1.0f, 2.0f);
+    }
+    ((SP::cSPCreatureCitizen*)pCitizen)->SetCurrentToolEffect((SP::cSPCreatureCitizen::eToolEffect)0xb, (unsigned int)-1);
+    *pStage = 0;
+    ++((SP::cCityVisualizer*)pCitizen->m_pVisualizer)->mProtestActors;
     return true;
 }
 // ---- items of slice s00d959d0 end

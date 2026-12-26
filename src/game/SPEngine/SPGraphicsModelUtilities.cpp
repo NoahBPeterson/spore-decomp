@@ -30,6 +30,7 @@
 #include "SP/cModelInstance.h"
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
+#include "SP/cMeshData.h"
 #include "SP/tMDElementClass.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
@@ -185,7 +186,6 @@ void AssignGlyphVec(void* dst, const void* src);                                
 void AssignElem7cVec(void* dst, const void* src);                                    // 0x0041f320
 void AssignVecA(void* dst, const void* src);                                         // 0x0041ebe0
 void CopyModelProps6(cPropertyList* list, void* dst, int n);                         // 0x00753e00
-void BuildModelSlot(int* self, uint32_t value);                                      // 0x00756280
 void* ConstructGameModelResource(void* mem);                                         // 0x007004d0
 extern "C" void BuildMeshFromModel(void*, void*, int, void*) throw(...);             // 0x0072c0a0
 extern "C" void BuildMeshListWithBounds(int, void*, int, int) throw(...);            // 0x0072c100
@@ -1025,23 +1025,19 @@ struct ModelRegionBuilder {
     bool BuildGameModel(cJob* job); // 0x00756d80
 };
 
-struct ModelSlotRecord {
-    int m10, m14;
-    uint16_t m18, m1a;
-    IRefCount* mpRef;
-};
+inline SP::cEltArrayRef::cEltArrayRef(int n, void* data, int size, int stride, EA::COM::IRefCount* rc, bool)
+    : mNumElts(n), mData((unsigned char*)data), mEltSize((unsigned short)size), mEltStride((unsigned short)stride), mDataRC(rc) {}
+inline SP::cEltArrayRef::cEltArrayRef(const SP::cEltArrayRef& x)
+    : mNumElts(x.mNumElts), mData(x.mData), mEltSize(x.mEltSize), mEltStride(x.mEltStride), mDataRC(x.mDataRC) {}
+inline SP::cMDElementArray::cMDElementArray(SP::tMDSemantic semantic, int number, SP::tMDDataType type, SP::tMDElementClass eltClass)
+    : mSemantic(semantic), mNumber(number), mType(type), mClass(eltClass), mArray(0, 0, 0, 0, 0, false) {}
+inline SP::cMDElementArray::~cMDElementArray() {}
 
-struct MeshSlotHeader {
-    int a, b, c, d, e;
-    void* base;
-    uint16_t g, stride;
-    IRefCount* p;
-};
-
-struct cBufView;
 struct IntVecObj {
-    cBufView* GetView(cBufView* view);  // 0x004728e0
-    IntVecObj(int a, int const* b); // 0x00723720
+    SP::cEltArrayRef GetView();  // 0x004728e0
+    IntVecObj(int count, const int& value); // 0x00723720
+private:
+    char mData[0x24];
 };
 
 struct CS553Base0 {
@@ -5768,46 +5764,32 @@ char FUN_00756030(int param_1, int param_2)
 #undef VTSLOT
 
 // @ 0x00756280
-void BuildModelSlot(int* self, uint32_t value)
+// Gives every subset of a mesh one material: refills the mesh's array of material ids, or adds one.
+void RegisterHandle(HandleRef h, uint32_t id)
 {
-    int idx = FindMeshSlotIndex(self, 0x15, 0, 6, 8);
-    if (idx < 0) {
-        int n = SP::GetEltCount((const SP::cMeshData*)self, (SP::tMDElementClass)8);
-        if (n == 0) {
-            int cnt = (*(int*)((char*)self + 0x34) - *(int*)((char*)self + 0x30)) / 0x14;
-            n = 0;
-            if (cnt > 0) {
-                int* p = (int*)(*(int*)((char*)self + 0x30) + 0x10);
-                do {
-                    if (n < *p) n = *p;
-                    p = (int*)((char*)p + 0x14);
-                    cnt--;
-                } while (cnt != 0);
-            }
-            n = n + 1;
-        }
-        MeshSlotHeader tmp;
-        tmp.a = 0x15; tmp.b = 0; tmp.c = 6; tmp.d = 8;
-        tmp.e = 0; tmp.base = 0; tmp.g = 0; tmp.stride = 0; tmp.p = 0;
-        AllocMeshSlotBuffer(n, 4, &tmp.e);
-        for (int i = 0; i < n; i++) {
-            uint32_t* elem = (uint32_t*)((char*)tmp.base + (uint32_t)tmp.stride * i);
-            *elem = value;
-        }
-        ((ModelJobExt*)((char*)self + 8))->PushElem20(&tmp);
-        if (tmp.p) tmp.p->Release();
+    SP::cMeshData* const mesh = (SP::cMeshData*)h.v;
+    const int slot = FindMeshSlotIndex(mesh, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDSubsetClass);
+    if (slot >= 0) {
+        const SP::cEltArrayRef old(mesh->EltArrayElts(slot));
+        IntVecObj* const values = new ("Graphics", 0, 0, 0, 0) IntVecObj(old.mNumElts, id);
+        ((ModelJobExt*)&mesh->EltArrayElts(slot))->AssignHandle(&values->GetView());
     } else {
-        char* rec = (char*)(*(int*)((char*)self + 8)) + idx * 0x20;
-        int f10 = *(int*)(rec + 0x10);
-        IRefCount* ref = *(IRefCount**)(rec + 0x1c);
-        if (ref) ref->AddRef();
-        uint32_t v = value;
-        IntVecObj* iv = new ("Graphics", 0, 0, 0, 0) IntVecObj(f10, (int const*)&v);
-        ModelSlotRecord buf;
-        iv->GetView((cBufView*)&buf);
-        ((ModelJobExt*)(rec + 0x10))->AssignHandle(&buf);
-        if (buf.mpRef) buf.mpRef->Release();
-        if (ref) ref->Release();
+        int count = SP::GetEltCount(mesh, SP::kMDSubsetClass);
+        if (count == 0) {
+            int last = 0;
+            const int n = mesh->mPrimitives.size();
+            for (int i = 0; i < n; ++i) {
+                const SP::cMDPrimitive& primitive = mesh->Primitive(i);
+                if (primitive.mSubset > last)
+                    last = primitive.mSubset;
+            }
+            count = last + 1;
+        }
+        SP::cMDElementArray entry(SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDSubsetClass);
+        AllocMeshSlotBuffer(count, 4, &entry.mArray);
+        for (int i = 0; i < count; ++i)
+            *(uint32_t*)(entry.mArray.mData + entry.mArray.mEltStride * i) = id;
+        ((ModelJobExt*)&mesh->mEltArrays)->PushElem20(&entry);
     }
 }
 
@@ -6550,3 +6532,6 @@ __declspec(noinline) void ModelJobExt::ReleaseAutoRefRangeExt(void* first, void*
 
 // @ 0x01212740 __unwindfunclet$?CreateMeshBakeJobs@@YA_NPAPAVcJob@SP@@PAXIIPAURCObj@@1PAVcPropertyList@2@11PAUSub4@@PAVKey@ResourceMan@EA@@PAV12@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007573a0)
+
+// @ 0x01212620 __unwindfunclet$?RegisterHandle@@YAXUHandleRef@@I@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00756280)

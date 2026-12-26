@@ -30,3 +30,4 @@
 ../src/game/SPGonzago/SPStarmap.cpp  ?BuildVisual@cStarMap@@QAEXPAUVisualCtx@@PAX@Z  01045200  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?SerializeFlagGrid@SP@@YA_NPAUFlagGridWriter@1@PBUFlagGridDeque@1@@Z  01044e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelper@cStarMap_s0104_88e0@SP@@QAEXHH@Z  01048b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ??0cPropView@@QAE@XZ  01046e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

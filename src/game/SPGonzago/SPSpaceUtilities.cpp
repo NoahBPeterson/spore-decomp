@@ -284,6 +284,7 @@ class cGameNounManager_s0104_33e0;
 class cGameNounManager_s0104_33e0 {
 public:
 };
+extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
 struct FloatVector {
     float* mpBegin;                                     // +0x00
     float* mpEnd;                                       // +0x04
@@ -292,10 +293,12 @@ struct FloatVector {
     void*  DoPushBack(float* pEnd, const float* pValue); // 0x00455660
     void   clear()
     {
-        memcpy(mpBegin, mpEnd, 0);
-        mpEnd -= (mpEnd - mpBegin);
+        float* const first = mpBegin;
+        float* const last = mpEnd;
+        memmove(first, last, (uint32_t)((char*)last - (char*)mpEnd));
+        mpEnd -= (last - first);
     }
-    void push_back(float fValue)
+    void push_back(const float& fValue)
     {
         if (mpEnd < mpCap) {
             float* pSlot = mpEnd++;
@@ -1286,39 +1289,60 @@ extern "C" void __cdecl FUN_01043c60(int a4, int a8)
     return;
 }
 
+// Vector arithmetic of the path sampler.
+static __forceinline Vector3 Add(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline Vector3 Subtract(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vector3 Multiply(const Vector3& v, const float& scale)
+{
+    Vector3 r;
+    r.x = v.x * scale;
+    r.y = v.y * scale;
+    r.z = v.z * scale;
+    return r;
+}
+static __forceinline float SquaredLength(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// Samples the line between two points at the given step: one half counted from the start, the other half from the end.
 // @ 0x01043d10
 extern "C" void FUN_01043d10(float* pFrom, float* pTo, float fStep, FloatVector* pOut) throw(...)
 {
-    float fDx = pTo[0] - pFrom[0];
-    float fDy = pTo[1] - pFrom[1];
-    float fDz = pTo[2] - pFrom[2];
-    long double fLen = sqrt((long double)fDz * fDz + (long double)fDy * fDy + (long double)fDx * fDx);
-    float fScale = fStep / (float)fLen;
-    float fDirX = fDx * fScale;
-    float fDirY = fDy * fScale;
-    float fDirZ = fDz * fScale;
-    int iSegments = (int)floorf((float)(fLen / fStep * DAT_01471064));
+    const Vector3& from = *(const Vector3*)pFrom;
+    const Vector3& to = *(const Vector3*)pTo;
+
+    cSPVector3 direction(Subtract(to, from));
+    const float length = sqrtf(SquaredLength(direction));
+    direction = cSPVector3(Multiply(direction, fStep / length));
+
+    const int half = SseFloorToInt(length / fStep * 0.5f);
     pOut->clear();
-    int n = iSegments * 2 + 2;
-    pOut->reserve(n * 3);
-    for (int i = 0; i < n; ++i) {
-        float fPx;
-        float fPy;
-        float fPz;
-        if (i <= iSegments) {
-            float fK = (float)i;
-            fPx = pFrom[0] + fDirX * fK;
-            fPy = fDirY * fK + pFrom[1];
-            fPz = pFrom[2] + fDirZ * fK;
+    const int count = half * 2 + 2;
+    pOut->reserve(count * 3);
+    for (int i = 0; i < count; ++i) {
+        if (i <= half) {
+            const cSPVector3 point = Add(from, Multiply(direction, (float)i));
+            pOut->push_back(point.x);
+            pOut->push_back(point.y);
+            pOut->push_back(point.z);
         } else {
-            float fK = (float)(n - 1 - i);
-            fPx = pTo[0] - fDirX * fK;
-            fPy = pTo[1] - fDirY * fK;
-            fPz = pTo[2] - fDirZ * fK;
+            const cSPVector3 point = Subtract(to, Multiply(direction, (float)(count - 1 - i)));
+            pOut->push_back(point.x);
+            pOut->push_back(point.y);
+            pOut->push_back(point.z);
         }
-        pOut->push_back(fPx);
-        pOut->push_back(fPy);
-        pOut->push_back(fPz);
     }
 }
 

@@ -3,5 +3,5 @@
 ../src/game/SPGonzago/SPSpaceGameBehaviorSlowDeath.cpp  ?FUN_01033e60@SlowDeathCore@@QAEPAXE@Z  01033e60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGameBehaviorSlowDeath.cpp  ?FUN_01033ea0@Behavior@@QAE_NH@Z  01033ea0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGameBehaviorSlowDeath.cpp  ?RemoveAgent@Behavior@@QAEXURemoveArgs@@@Z  010345b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceGameBehaviorSlowDeath.cpp  ?FUN_01033f50@Behavior@@QAEHXZ  01033f50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGameBehaviorSlowDeath.cpp  ?Action@Behavior@@QAEHXZ  01033f50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGameBehaviorSlowDeath.cpp  ?SetDeathType@Behavior@@QAEXH@Z  01034260  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

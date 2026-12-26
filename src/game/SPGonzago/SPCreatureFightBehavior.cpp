@@ -320,7 +320,7 @@ namespace SP {
 struct TargetObj { char pad[0x578]; };   // opaque sub-object living at creature+0x5a8
 }
 namespace SP {
-class cSPCreatureBase_s00d6_61a0 {
+class cCreatureBaseHead {
 public:
 virtual void s00();
 virtual void s01();
@@ -368,7 +368,7 @@ virtual void s42();
 virtual void s43();
 virtual void s44();
     virtual void* GetAbility(int idx);                 // +0xb4
-    virtual cSPCreatureBase_s00d6_61a0* GetByTypeHash(uint32_t hash);  // +0xb8
+    virtual class cSPCreatureBase_s00d6_61a0* GetByTypeHash(uint32_t hash);  // +0xb8
     virtual void s47();
     virtual bool CanReach(void* o, float a, float b);  // +0xc0
 
@@ -377,7 +377,12 @@ virtual void s44();
     char      pad0c4[0x135 - 0xc4];
     uint8_t   mb135;                                   // +0x135
     char      pad136[0x5a8 - 0x136];
+};
+struct cCreatureCombatSubobject {
     TargetObj mTargetObj;                              // +0x5a8
+};
+class cSPCreatureBase_s00d6_61a0 : public cCreatureBaseHead, public cCreatureCombatSubobject {
+public:
     int       mB20;                                    // +0xb20
     char      padb24[0xb4c - 0xb24];
     Behav*    mpBehav;                                 // +0xb4c
@@ -2141,9 +2146,36 @@ __declspec(noinline) bool GetFightSlots(cSPCreatureBase_s00d6_61a0* /*c*/, int* 
 }
 }  // namespace SP
 
+namespace SP {
+struct IsValidCreature {
+    char pad;
+};
+struct NeighbourFilterRange {
+    NeighbourEntry** mpCur;
+    NeighbourEntry** mpEnd;
+    IsValidCreature mPred;
+    void SkipInvalid() { FUN_00b3d850(this); }
+    __forceinline NeighbourFilterRange(NeighbourEntry** first, NeighbourEntry** last)
+        : mpCur(first), mpEnd(last)
+    {
+        if (mpCur != mpEnd && !((bool(__thiscall*)(void*, void*))::SP_IsValidNeighbourEntry)(&mPred, *mpCur))
+            SkipInvalid();
+    }
+    bool empty() const { return mpCur == mpEnd; }
+    NeighbourEntry* operator*() const { return *mpCur; }
+    void operator++() {
+        do {
+            ++mpCur;
+            if (mpCur == mpEnd)
+                break;
+        } while (!((bool(__thiscall*)(void*, void*))::SP_IsValidNeighbourEntry)(&mPred, *mpCur));
+    }
+};
+}  // namespace SP
+
 // @ 0x00d66400
 namespace SP {
-NeighbourEntry* FindNeighbourEntry(cSPCreatureBase_s00d6_61a0* c, cSPCreatureBase_s00d6_61a0* exclude)
+cSPCreatureBase_s00d6_61a0* CheckForPosseMember(cSPCreatureBase_s00d6_61a0* c, cSPCreatureBase_s00d6_61a0* exclude)
 {
     if (!exclude)
         return 0;
@@ -2164,33 +2196,22 @@ NeighbourEntry* FindNeighbourEntry(cSPCreatureBase_s00d6_61a0* c, cSPCreatureBas
     if (c->CheckRange(&mask, dist, false, false, gByte1582df5, false, false) != -1)
         return 0;
 
-    NeighbourEntry* best = 0;
-    NeighbourEntry** end = c->mNeighbourEnd;
-    NeighbourIter it;
-    it.mpCur = c->mNeighbourBegin;
-    if (it.mpCur != end && !mask.IsValid(*it.mpCur))
-        it.SkipInvalid();
-    if (it.mpCur == end)
-        return best;
-
-    for (;;) {
-        NeighbourEntry* e = *it.mpCur;
-        cSPCreatureBase_s00d6_61a0* cand = e->mpCreature;
+    cSPCreatureBase_s00d6_61a0* best = 0;
+    NeighbourFilterRange it(c->mNeighbourBegin, c->mNeighbourEnd);
+    for (; !it.empty(); ++it) {
+        cSPCreatureBase_s00d6_61a0* cand = (*it)->mpCreature;
         if (cand && cand->GetTypeId() == 0x18eb4b7 && cand != exclude && cand->mB5E == 0
-            && ((SP::cSPCreatureBase*)cand)->IsAdult() && ((SP::cSPCreatureBase*)cand)->GetTargetObject() == (void*)&c->mTargetObj) {
+            && ((SP::cSPCreatureBase*)cand)->IsAdult()
+            && ((SP::cSPCreatureBase*)cand)->GetTargetObject() == reinterpret_cast<SP::cCombatant*>(static_cast<cCreatureCombatSubobject*>(c))) {
             float d = DistanceBetweenBodies(myPos, myRadius, cand->mLoco.GetPosition(),
                                             cand->mLoco.GetRadius(), true);
             if (dist > d) {
                 dist = d;
-                best = e;
+                best = cand;
             }
         }
-        do {
-            ++it.mpCur;
-            if (it.mpCur == end)
-                return best;
-        } while (!mask.IsValid(*it.mpCur));
     }
+    return best;
 }
 }  // namespace SP
 

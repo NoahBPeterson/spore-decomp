@@ -3641,7 +3641,6 @@ struct TreeOps_s00b37210 {
 };
 struct cEditorRes {
     void  dtor();                     // 0x00b37440
-    cEditorRes* ctor();               // 0x00b379f0
 };
 extern void* vt_editor_0[];
 extern void* vt_editor_4[];
@@ -3714,67 +3713,145 @@ void __thiscall cEditorRes::dtor()
     *(void**)self       = vt_final_0;
 }
 
+// cGameViewManager (the game allocates it as "Simulator/SubSystem/GameViewManager", 0x1a8 bytes) with its members' own
+// constructors. mHoveredObject, mPickPriorities, mpSecondaryWorld and the callbacks are named as in GetHoveredObject below.
+struct ViewLayer_s00b379f0 {            // SP::cILayer
+    void* vt0;
+    ViewLayer_s00b379f0() { vt0 = (void*)g_013f1ab0; }
+};
+struct ViewMessageHandler_s00b379f0 {   // EA::Messaging::IHandler
+    void* vt4;
+    ViewMessageHandler_s00b379f0() { vt4 = (void*)g_013eb384; }
+};
+struct ViewSubsystem_s00b379f0 {        // SP::cGonzagoSubsystem
+    void* vt0;
+    void* vt4;
+    char  pad[0x14];
+    ViewSubsystem_s00b379f0() { ((cGonzagoSubsystem_s00b37210*)this)->ctor(); }
+};
+struct GameViewManagerBase_s00b379f0 : ViewLayer_s00b379f0, ViewMessageHandler_s00b379f0, ViewSubsystem_s00b379f0 {
+    GameViewManagerBase_s00b379f0()
+    {
+        ViewLayer_s00b379f0::vt0 = vt_editor_0;
+        ViewMessageHandler_s00b379f0::vt4 = vt_editor_4;
+        ViewSubsystem_s00b379f0::vt0 = vt_sub_0;
+        ViewSubsystem_s00b379f0::vt4 = vt_sub_4;
+    }
+};
+struct ListAnchor_s00b379f0 {
+    ListAnchor_s00b379f0* mpNext;
+    ListAnchor_s00b379f0* mpPrev;
+    ListAnchor_s00b379f0() { mpNext = mpPrev = this; }
+};
+template <int kSize> struct FixedVector_s00b379f0 {   // eastl::fixed_vector
+    char*    mpBegin;
+    char*    mpEnd;
+    char*    mpCapacity;
+    uint32_t mAllocator;
+    char*    mpPoolBegin;
+    uint32_t pad;
+    char     mBuffer[kSize];
+    FixedVector_s00b379f0() : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + kSize;
+    }
+};
+struct RefPtr_s00b379f0 {
+    void* mpObject;
+    RefPtr_s00b379f0() : mpObject(0) {}
+};
+struct RehashPolicy_s00b379f0 {        // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint32_t mnNextResize;
+    RehashPolicy_s00b379f0(float fMaxLoadFactor = 1.0f)
+        : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+struct HashMap_s00b379f0 {             // eastl::hash_map
+    uint32_t               pad;
+    void*                  mpBucketArray;
+    uint32_t               mnBucketCount;
+    uint32_t               mnElementCount;
+    RehashPolicy_s00b379f0 mRehashPolicy;
+    uint32_t               mAllocator;
+    HashMap_s00b379f0(uint32_t nBucketCount = 0)
+        : mnBucketCount(0), mnElementCount(0), mRehashPolicy()
+    {
+        if (nBucketCount < 2)
+            reset();
+        else
+            mpBucketArray = DoAllocateBuckets(nBucketCount);
+    }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (void*)g_154df28;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+    void* DoAllocateBuckets(uint32_t n);
+};
+struct Vector_s00b379f0 {              // eastl::vector
+    void*    mpBegin;
+    void*    mpEnd;
+    void*    mpCapacity;
+    uint32_t mAllocator[2];
+    Vector_s00b379f0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct TreeNode_s00b379f0 {
+    TreeNode_s00b379f0* mpNodeRight;
+    TreeNode_s00b379f0* mpNodeLeft;
+    TreeNode_s00b379f0* mpNodeParent;
+    int                 mColor;
+};
+struct Tree_s00b379f0 {                // eastl::rbtree
+    char               mCompare;
+    TreeNode_s00b379f0 mAnchor;
+    uint32_t           mnSize;
+    uint32_t           mAllocator;
+    Tree_s00b379f0() : mAnchor(), mnSize(0) { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        *(char*)&mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct cGameViewManager_s00b379f0 : GameViewManagerBase_s00b379f0 {
+    ListAnchor_s00b379f0        mList24;      // +0x24
+    FixedVector_s00b379f0<0x40> mVector2c;    // +0x2c
+    int                         m84;          // +0x84
+    RefPtr_s00b379f0            mHoveredObject;  // +0x88
+    HashMap_s00b379f0           mMap8c;       // +0x8c
+    Vector_s00b379f0            mPickPriorities; // +0xac
+    bool                        mFlagC0;      // +0xc0
+    void*                       mpObjectC4;   // +0xc4
+    Tree_s00b379f0              mTreeC8;      // +0xc8
+    void*                       mpSecondaryWorld;             // +0xe4
+    void*                       mpObjectE8;   // +0xe8
+    int                         mEc;          // +0xec
+    uint32_t                    padF0[3];     // +0xf0
+    void*                       mpObjectRolledOverCallback;   // +0xfc
+    void*                       mpFilterPickedObjectCallback; // +0x100
+    int                         m104;         // +0x104
+    void*                       mpObject108;  // +0x108
+    bool                        mb10c;        // +0x10c
+    bool                        mb10d;        // +0x10d
+    bool                        mb10e;        // +0x10e
+    bool                        mb10f;        // +0x10f
+    FixedVector_s00b379f0<0x80> mVector110;   // +0x110
+    cGameViewManager_s00b379f0();                    // 0x00b379f0
+};
+
 // @ 0x00b379f0
-cEditorRes* cEditorRes::ctor()
+cGameViewManager_s00b379f0::cGameViewManager_s00b379f0()
+    : m84(-1), mFlagC0(false), mpObjectC4(0), mpSecondaryWorld(0), mpObjectE8(0), mEc(0),
+      mpObjectRolledOverCallback(0), mpFilterPickedObjectCallback(0), m104(0), mpObject108(0),
+      mb10c(false), mb10d(false), mb10e(false), mb10f(false)
 {
-    char* self = (char*)this;
-    *(void**)self        = (void*)g_013f1ab0;  // VT_CTOR_0
-    *(void**)(self + 4)  = (void*)g_013eb384;   // VT_CTOR_4
-    ((cGonzagoSubsystem_s00b37210*)(self + 8))->ctor();
-    *(void**)self        = vt_editor_0;         // VT_GME_0
-    *(void**)(self + 4)  = vt_editor_4;         // VT_GME_4
-    *(void**)(self + 8)  = vt_sub_0;            // VT_SUB_0
-    *(void**)(self + 0xc)= vt_sub_4;            // VT_SUB_4
-
-    float one = gOne_s00b37210;
-    *(void**)(self + 0x24) = self + 0x24;
-    *(void**)(self + 0x28) = self + 0x24;
-
-    *(void**)(self + 0x3c) = self + 0x44;
-    *(void**)(self + 0x30) = self + 0x44;
-    *(void**)(self + 0x2c) = self + 0x44;
-    *(void**)(self + 0x34) = self + 0x84;
-
-    *(int*)(self + 0x84)  = -1;
-    *(int*)(self + 0x88)  = 0;
-    *(float*)(self + 0x9c) = one;
-    *(float*)(self + 0xa0) = gTwo_s00b37210;
-    *(int*)(self + 0x98)  = 0;
-    *(int*)(self + 0xa4)  = 0;
-    *(int*)(self + 0x94)  = 1;
-    *(void**)(self + 0x90) = (void*)g_154df28;
-    *(int*)(self + 0xac)  = 0;
-    *(int*)(self + 0xb0)  = 0;
-    *(int*)(self + 0xb4)  = 0;
-    *(char*)(self + 0xc0) = 0;
-    *(int*)(self + 0xc4)  = 0;
-    *(int*)(self + 0xd0)  = 0;
-    *(int*)(self + 0xd4)  = 0;
-    *(int*)(self + 0xd8)  = 0;
-    *(int*)(self + 0xd4)  = 0;
-    *(char*)(self + 0xd8) = 0;
-    *(int*)(self + 0xdc)  = 0;
-
-    *(void**)(self + 0xcc) = self + 0xcc;
-    *(void**)(self + 0xd0) = self + 0xcc;
-
-    *(int*)(self + 0xe4)  = 0;
-    *(int*)(self + 0xe8)  = 0;
-    *(int*)(self + 0xec)  = 0;
-    *(int*)(self + 0xfc)  = 0;
-    *(int*)(self + 0x100) = 0;
-    *(int*)(self + 0x104) = 0;
-    *(int*)(self + 0x108) = 0;
-    *(char*)(self + 0x10c) = 0;
-    *(char*)(self + 0x10d) = 0;
-    *(char*)(self + 0x10e) = 0;
-    *(char*)(self + 0x10f) = 0;
-
-    *(void**)(self + 0x120) = self + 0x128;
-    *(void**)(self + 0x114) = self + 0x128;
-    *(void**)(self + 0x110) = self + 0x128;
-    *(void**)(self + 0x118) = self + 0x1a8;
-    return this;
 }
 
 // ---- editor layer (0x00b378d0 / 0x00b37b70 / 0x00b37c60)
@@ -6184,45 +6261,45 @@ float FUN_00b3dfa0(const Vector3_s00b3dfa0* p1, const Vector3_s00b3dfa0* p2, con
     return sqrtf(ey * ey + (ez * ez + ex * ex));
 }
 
+// Vector helpers of the sphere contact below.
+static __forceinline Vector3_s00b3dfa0 Subtract_s00b3e3e0(const cSPVector3& a, const cSPVector3& b)
+{
+    Vector3_s00b3dfa0 difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
+static __forceinline cSPVector3 ToVector_s00b3e3e0(const Vector3_s00b3dfa0& v) { return cSPVector3(v.x, v.y, v.z); }
+static __forceinline cSPVector3 Difference_s00b3e3e0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Sum_s00b3e3e0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Scaled_s00b3e3e0(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline float LengthSquared_s00b3e3e0(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline void Scale_s00b3e3e0(cSPVector3& v, float scale) { v.x *= scale; v.y *= scale; v.z *= scale; }
+static __forceinline void Assign_s00b3e3e0(Vector3_s00b3dfa0& to, const cSPVector3& v) { to.x = v.x; to.y = v.y; to.z = v.z; }
+
 // @ 0x00b3e3e0
 void FUN_00b3e3e0(const Shape_s00b3dfa0* a, const Shape_s00b3dfa0* b, Contact_s00b3dfa0* out)
 {
-    Vector3_s00b3dfa0 c1, c2;
-    a->GetCenter(c1);
-    b->GetCenter(c2);
-    float r1 = a->GetRadius();
-    float r2 = b->GetRadius();
-
-    float dx = c2.x - c1.x, dy = c2.y - c1.y, dz = c2.z - c1.z;
-    float sum = r1 + r2;
-    float dist2 = dz * dz + dy * dy + dx * dx;
-    if (sum * sum <= dist2)
-        return;
-
-    float dist = sqrtf(dist2);
-    float overlap = sum - dist;
-    float inv = DAT_01485720 / (dist + DAT_01461154);
-
-    float nx = dx * inv, ny = dy * inv, nz = dz * inv;
-
-    float m1 = r1 - overlap;
-    out->p.x = nx * m1 + c1.x;
-    out->p.y = ny * m1 + c1.y;
-    out->p.z = nz * m1 + c1.z;
-
-    float m2 = r2 - overlap;
-    out->q.x = c2.x - nx * m2;
-    out->q.y = c2.y - ny * m2;
-    out->q.z = c2.z - nz * m2;
-
-    out->flag = 1;
-    out->n.x = nx;
-    out->n.y = ny;
-    out->n.z = nz;
-    out->d = 0.0f;
-    out->e.x = nx * overlap;
-    out->e.y = ny * overlap;
-    out->e.z = nz * overlap;
+    cSPVector3 centerA, centerB;
+    a->GetCenter(*(Vector3_s00b3dfa0*)&centerA);
+    b->GetCenter(*(Vector3_s00b3dfa0*)&centerB);
+    const float radiusA = a->GetRadius();
+    const float radiusB = b->GetRadius();
+    cSPVector3 normal = ToVector_s00b3e3e0(Subtract_s00b3e3e0(centerB, centerA));
+    const float radii = radiusA + radiusB;
+    const float distanceSquared = LengthSquared_s00b3e3e0(normal);
+    if (radii * radii > distanceSquared) {
+        const float distance = sqrtf(distanceSquared);
+        Scale_s00b3e3e0(normal, 1.0f / (distance + 1.5258789e-05f));
+        const float overlap = radii - distance;
+        Assign_s00b3e3e0(out->p, Sum_s00b3e3e0(Scaled_s00b3e3e0(normal, radiusA - overlap), centerA));
+        Assign_s00b3e3e0(out->q, Difference_s00b3e3e0(centerB, Scaled_s00b3e3e0(normal, radiusB - overlap)));
+        out->flag = 1;
+        out->n = *(const Vector3_s00b3dfa0*)&normal;
+        Assign_s00b3e3e0(out->e, Scaled_s00b3e3e0(*(const cSPVector3*)&out->n, overlap));
+        out->d = 0.0f;
+    }
 }
 
 // @ 0x00b3e5e0
