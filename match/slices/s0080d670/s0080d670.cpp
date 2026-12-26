@@ -160,12 +160,7 @@ u8 __cdecl FUN_0080d670(void* p, u8* p2)
     return *p2;
 }
 
-// @ 0x0080d6b0
-u8 __cdecl FUN_0080d6b0(void* p, u8* p2)
-{
-    VisitSeq(p, (u8*)*(i32*)(p2 + 4));
-    return *p2;
-}
+u8 __cdecl FUN_0080d6b0(void* p, u8* p2);   // 0x0080d6b0, in src/game/Spui/_at_00800000.cpp
 
 // @ 0x0080d6d0
 u8 __cdecl FUN_0080d6d0(void* p, u8* p2)

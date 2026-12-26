@@ -2616,6 +2616,75 @@ void FUN_00ec4900(Rec_s00ec40b0* base, int root, int len, int hole, uint32_t key
     FUN_00ec45f0((unsigned __int64*)base, root, hole, ((unsigned __int64)value << 32) | key);
 }
 
+struct Ref_s00ec4980 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct Ref2_s00ec4980 {
+    virtual void s0();
+    virtual int s1();
+};
+
+// @ 0x00ec4980
+extern "C" char g_13eb938[];
+
+extern "C" void __fastcall FUN_00ec4980(char* self)
+{
+    struct View_s00ec4980 {
+        void*           vt0;
+        int             pad_04;
+        void*           vt8;
+        void*           vtC;
+        void*           vt10;
+        void*           vt14;
+        Ref2_s00ec4980* owner;             // +0x18
+        char            pad_1c[0x34 - 0x1c];
+        int*            buffer34;          // +0x34
+        char            pad_38[0x4c - 0x38];
+        int*            buffer4c;          // +0x4c
+        char            pad_50[0x60 - 0x50];
+        int*            buffer60;          // +0x60
+        char            pad_64[0x74 - 0x64];
+        Ref_s00ec4980*  child;             // +0x74
+        char            pad_78[0x94 - 0x78];
+        EA::Messaging::Server*   server;   // +0x94
+        EA::Messaging::IHandler* handler;  // +0x98
+        unsigned int*            ids;      // +0x9c
+        unsigned int             count;    // +0xa0
+        int                      priority; // +0xa4
+    };
+    View_s00ec4980* v = (View_s00ec4980*)self;
+    v->vt0 = g_14891f4;
+    v->vt8 = g_14891ec;
+    v->vtC = g_14891d0;
+    v->vt10 = g_14891c4;
+    // the variable index gives retail's issue order for the last vtable store
+    { int n = 5; ((void**)v)[n] = g_14891b4; }
+    EA::Messaging::Server* server = v->server;
+    if (server != 0) {
+        int priority = v->priority;
+        unsigned int count = v->count;
+        unsigned int* ids = v->ids;
+        EA::Messaging::IHandler* handler = v->handler;
+        v->server = 0;
+        EA::Messaging::RemoveHandler(server, handler, ids, count, priority);
+    }
+    if (v->child != 0)
+        v->child->s2();
+    if (v->buffer60 != 0 && v->buffer60[-1] != 0)
+        operator delete[](v->buffer60);
+    if (v->buffer4c != 0 && v->buffer4c[-1] != 0)
+        operator delete[](v->buffer4c);
+    if (v->buffer34 != 0 && v->buffer34[-1] != 0)
+        operator delete[](v->buffer34);
+    if (v->owner != 0)
+        v->owner->s1();
+    v->vtC = g_13eb938;
+    v->vt8 = g_13eb394;
+    v->vt0 = g_13ec458;
+}
+
 // @ 0x00ec4ac0  -- lower_bound
 void* FUN_00ec4ac0(void* first, void* last, const void* val)
 {
@@ -6364,6 +6433,21 @@ void FUN_00ec6e00(void)
         } while (it != *(char**)(*(char**)(*(char**)((char*)g_16c7aa4 + 0x74) + 0x10) + 0x2bf8));
     }
     g_bFlag = 0;
+}
+
+// @ 0x00ec6e70
+unsigned char FUN_00ec6e70(int i)
+{
+    if (g_bFlag != 0)
+        FUN_00ec6e00();
+    return g_ScenarioFlags[i];
+}
+
+// @ 0x00ec70a0
+void FUN_00ec70a0(int param)
+{
+    UIObject* w = (UIObject*)((cSPUILayout*)*(void**)g_16c7584)->FindWindowByID(0x8de6960, 1);
+    w->SetVisible(0x400, param);
 }
 
 // @ 0x00ec74e0

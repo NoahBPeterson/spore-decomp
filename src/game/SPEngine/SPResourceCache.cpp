@@ -10,6 +10,7 @@
 #include "SP/cDirectPropertyList.h"
 #include <wchar.h>
 #include "EA/ResourceMan/Database.h"
+#include "EA/ResourceMan/Record.h"
 
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/ZoneObject.h"
@@ -34,6 +35,9 @@ using SP::cDirectPropertyList;
 using SP::cJob;
 
 #pragma intrinsic(_ReadWriteBarrier)
+extern "C" void* __cdecl memset(void*, int, unsigned int);
+#pragma intrinsic(memset)
+extern "C" char g_14095cc[];         // vtable (first base)
 
 // Retail callees and globals
 extern void   gJobFunc(void);                                            // 0x006b0890
@@ -110,7 +114,6 @@ struct LockFreeQueue {
     AtomicPair mFreeList; // +0x00
     AtomicPair mHead;     // +0x08
     AtomicPair mTail;     // +0x10
-    void* Init();                                      // 0x006b0900
     void Update(struct CacheEvent* ev);                // 0x006b09b0
     void PushFree(AtomicPair node);                    // 0x006afd10
     void ClearFreeList();                              // 0x006afcb0
@@ -250,13 +253,12 @@ struct ResourceCache {
     uint32_t m5c;         // +0x5c
     LockFreeQueue sub;    // +0x60
 
-    ResourceCache(int a, int b);                            // 0x006b0c00
     void  A(Key* e, int v);                                 // 0x006b0ce0
     void  B(Key* e);                                        // 0x006b0d20
     void  C(Key* e);                                        // 0x006b0d60
     __declspec(noinline) void** InsertKey(void** out, uint32_t lo, uint32_t hi); // 0x006b0da0
-    void  Clear();                                          // 0x006b0e40
-    void  Load();                                           // 0x006b14f0
+    __declspec(noinline) void ClearAreas();                 // 0x006b0e40
+    __declspec(noinline) void Load();                       // 0x006b14f0
     void  Refresh();                                        // 0x006b15b0
     void  Init();                                           // 0x006b17a0
     void  Shutdown();                                       // 0x006b1860
@@ -1155,9 +1157,105 @@ __int64 CacheArea::Flush(Sink* pSink)
 }
 }  // namespace port_006b1000
 
+// An area's entries as the removal reads them: the running total, then a vector of (key, size).
+struct AreaEntry_s006b0b80 {
+  uint32_t mnInstance, mnType, mnGroup, mnSize;
+};
+struct AreaEntries_s006b0b80 {
+  uint32_t m00, m04;
+  uint64_t mnTotal;               // +0x08
+  AreaEntry_s006b0b80* mpBegin;   // +0x10
+  AreaEntry_s006b0b80* mpEnd;     // +0x14
+};
+
+// @ 0x006b0b80  drop the entry for a key, returning the change in size
+uint64_t AreaRec::AddFromStream(int* ev)
+{
+  const Key& k = *(const Key*)ev;
+  AreaEntries_s006b0b80* self = (AreaEntries_s006b0b80*)this;
+  AreaEntry_s006b0b80* end = self->mpEnd;
+  AreaEntry_s006b0b80* it = self->mpBegin;
+  if (it != end) {
+    do {
+      if (it->mnInstance == k.mInstance && it->mnType == k.mType && it->mnGroup == k.mGroup) {
+        uint32_t size = it->mnSize;
+        _ReadWriteBarrier();
+        AreaEntry_s006b0b80* last = self->mpEnd;
+        uint64_t result = (uint64_t)(-(int64_t)size);
+        ++it;
+        if (it < last) {
+          AreaEntry_s006b0b80* p = it - 1;
+          do { *p = *it; ++p; ++it; } while (it != last);
+        }
+        self->mpEnd = self->mpEnd - 1;
+        return result;
+      }
+      ++it;
+    } while (it != end);
+  }
+  return 0;
+}
+
 uint64_t AreaRec::SizeTaken(void* owner)
 {
     return ((port_006b1000::CacheArea*)this)->Flush((port_006b1000::Sink*)owner);
+}
+
+// @ 0x006b0e40
+void ResourceCache::ClearAreas()
+{
+  AreaMap* areas = &map;
+  ((WorldMapStorage*)areas)->DoNukeSubtree((eastl::rbtree_node_base*)areas->m0c);
+  areas->m08 = (uint32_t)&areas->head;
+  areas->m0c = 0;
+  *(uint8_t*)&areas->m10 = 0;
+  areas->size = 0;
+  areas->head = (uint32_t)&areas->head;
+  AreaListNode* anchor = &list;
+  while (anchor->mpNext != anchor) {
+    AreaRec* area = (*(AreaListNode* volatile*)&anchor->mpNext)->mpValue;
+    if (area != 0) {
+      FreeOwned(area->mpBuf);
+      operator delete[](area);
+    }
+    AreaListNode* node = anchor->mpNext;
+    node->mpPrev->mpNext = node->mpNext;
+    node->mpNext->mpPrev = node->mpPrev;
+    operator delete[](node);
+  }
+  m40 = 0;
+  mb15 = 1;
+}
+
+// The lifted record reader (0x006b13b0) is a __fastcall function; this calls it as the member it was.
+struct ReadStreamCall_s006b14f0 {
+  union {
+    bool (__fastcall* mpFunction)(char*, int, int);
+    bool (ResourceCache::* mpMember)(EA::IO::IStream*);
+  };
+};
+extern "C" bool __fastcall FUN_006b13b0(char* self, int edx_unused, int a4);
+
+struct AutoRecord_s006b14f0 {
+  EA::ResourceMan::Record* mpRecord;
+  AutoRecord_s006b14f0() : mpRecord(0) {}
+  ~AutoRecord_s006b14f0() { if (mpRecord != 0) mpRecord->Release(); }
+};
+
+// @ 0x006b14f0
+void ResourceCache::Load()
+{
+  ClearAreas();
+  AutoRecord_s006b14f0 record;
+  Key key(0x2e5a9763, 0x2e5a9763, 0);
+  if (((EA::ResourceMan::Database*)m0c)->OpenRecord(key, &record.mpRecord, 1, 3, 1, 0)) {
+    ReadStreamCall_s006b14f0 read;
+    read.mpFunction = FUN_006b13b0;
+    if (!(this->*read.mpMember)(record.mpRecord->GetStream())) {
+      ClearAreas();
+    }
+    record.mpRecord->RecordClose();
+  }
 }
 
 // @ 0x006b17a0
@@ -1199,7 +1297,7 @@ void ResourceCache::Shutdown()
     StartJob();
     FlushStream();
   }
-  Clear();
+  ClearAreas();
   RefObj* s = stream;
   if (s != 0) {
     stream = 0;
@@ -1271,14 +1369,15 @@ void ResourceCache::ReleaseArea(AreaIterator position)
   mb15 = 1;
 }
 
-// Destruction view of ResourceCache (0x006b1ab0)
+// Destruction view of ResourceCache (0x006b1ab0); the constructors serve the construction view (0x006b0c00)
 struct CacheMgrBaseA { virtual void a0() = 0; ~CacheMgrBaseA() {} };
 struct CacheMgrBaseB { virtual void b0() = 0; ~CacheMgrBaseB() {} uint32_t m08; };
-struct CacheMgrOwner { OwnerObj* p; ~CacheMgrOwner() { if (p) p->ref.Release(); } };
+struct CacheMgrOwner { OwnerObj* p; CacheMgrOwner(OwnerObj* a) : p(a) { if (a) a->ref.AddRef(); } ~CacheMgrOwner() { if (p) p->ref.Release(); } };
 struct CacheMgrMap : AreaMap { ~CacheMgrMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)m0c); } };
 void EAFreeNothrow(void* p) throw(); // 0x00f47380
 struct CacheMgrList {
   AreaListNode anchor;
+  CacheMgrList() { anchor.mpNext = &anchor; anchor.mpPrev = &anchor; }
   ~CacheMgrList()
   {
     AreaListNode* it = anchor.mpNext;
@@ -1289,9 +1388,9 @@ struct CacheMgrList {
     }
   }
 };
-struct CacheMgrStream { IStream* p; ~CacheMgrStream() { if (p) p->Release(); } };
+struct CacheMgrStream { IStream* p; CacheMgrStream() : p(0) {} ~CacheMgrStream() { if (p) p->Release(); } };
 struct CacheMgrJobOps { }; // 0x00690120
-struct CacheMgrJob { CacheMgrJobOps* p; ~CacheMgrJob() { if (p) ((SP::cJob*)p)->Release(); } };
+struct CacheMgrJob { CacheMgrJobOps* p; CacheMgrJob() : p(0) {} ~CacheMgrJob() { if (p) ((SP::cJob*)p)->Release(); } };
 struct CacheMgrSub { uint32_t d[4]; ~CacheMgrSub() throw() { ((LockFreeQueue*)this)->Drain(); } };
 struct ResourceCacheDtor : CacheMgrBaseA, CacheMgrBaseB {
   CacheMgrOwner   mOwner;   // +0x0c
@@ -1309,6 +1408,78 @@ struct ResourceCacheDtor : CacheMgrBaseA, CacheMgrBaseB {
   CacheMgrSub     sub;      // +0x60
   ~ResourceCacheDtor();
 };
+
+// Construction view of ResourceCache: two bases with a vtable each, then the members in order.
+struct CacheCtorBaseA_s006b0c00 {
+  uint32_t vt0;
+  CacheCtorBaseA_s006b0c00() { vt0 = (uint32_t)g_14095cc; }
+  ~CacheCtorBaseA_s006b0c00() { vt0 = (uint32_t)g_14095cc; }
+};
+struct CacheCtorBaseB_s006b0c00 {
+  uint32_t vt1;
+  long mnRefCount;
+  CacheCtorBaseB_s006b0c00() { vt1 = (uint32_t)&vtbl_RefObjBase; long* p = &mnRefCount; _InterlockedExchange(p, 0); }
+  ~CacheCtorBaseB_s006b0c00() { vt1 = (uint32_t)&vtbl_RefObjBase; }
+};
+// The map's anchor node is zeroed as a block before it is linked to itself.
+struct MapAnchor_s006b0c00 {
+  void* right; void* left; void* parent; uint32_t color;
+  MapAnchor_s006b0c00() { memset(&left, 0, 12); }
+};
+struct Map_s006b0c00 {
+  uint8_t compare;              // +0x00
+  MapAnchor_s006b0c00 anchor;   // +0x04
+  uint32_t size;                // +0x14
+  uint32_t allocator;           // +0x18
+  Map_s006b0c00()
+  {
+    anchor.right = &anchor;
+    anchor.left = &anchor;
+    anchor.parent = 0;
+    *(uint8_t*)&anchor.color = 0;
+    size = 0;
+  }
+  ~Map_s006b0c00() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)anchor.parent); }
+};
+struct ResourceCache_s006b0c00 : CacheCtorBaseA_s006b0c00, CacheCtorBaseB_s006b0c00 {
+  CacheMgrOwner   mOwner;   // +0x0c
+  uint32_t m10;             // +0x10
+  uint8_t  mb14, mb15;      // +0x14
+  Map_s006b0c00   map;      // +0x18
+  CacheMgrList    list;     // +0x34
+  uint64_t m40, mLimit;     // +0x40
+  uint32_t m50;             // +0x50
+  CacheMgrStream  stream;   // +0x54
+  CacheMgrJob     job;      // +0x58
+  uint32_t m5c;             // +0x5c
+  Queue_006b0900  sub;      // +0x60
+  __declspec(noinline) ResourceCache_s006b0c00(int a, int b);
+  static OwnerObj* SetVtables(ResourceCache_s006b0c00* c, int a)
+  {
+    c->vt0 = (uint32_t)&vtbl_CacheMgrA;
+    c->vt1 = (uint32_t)&vtbl_CacheMgrB;
+    return (OwnerObj*)a;
+  }
+  static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line)
+  {
+    return ::operator new[](n, pName, flags, debugFlags, pFile, line);   // 0x00f473a0
+  }
+  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
+};
+
+// @ 0x006b0c00
+ResourceCache_s006b0c00::ResourceCache_s006b0c00(int a, int b)
+  : mOwner(SetVtables(this, a)), m10(b), mb14(0), mb15(0), m40(0), mLimit(0), m50(9000)
+{
+}
+
+struct IRef6;
+
+// @ 0x006b0ed0
+IRef6* LRUCacheCreate(void* db, uint32_t arg)
+{
+  return (IRef6*)new ("App/LRUCache", 0, 0, 0, 0) ResourceCache_s006b0c00((int)db, arg);
+}
 
 // @ 0x006b1ab0
 ResourceCacheDtor::~ResourceCacheDtor()

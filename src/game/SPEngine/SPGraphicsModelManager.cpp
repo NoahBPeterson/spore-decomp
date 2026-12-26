@@ -305,6 +305,7 @@ struct Elem28 {
     uint32_t    m8, mC, m10, m14, m18;
     Elem28(const Elem28& o);
 };
+// @ 0x00743b60
 Elem28::Elem28(const Elem28& o) {
     m0 = o.m0;
     mRef = o.mRef;

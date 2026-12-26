@@ -1,21 +1,10 @@
-// Slice s00c6d7c0: SP::cHerd::Update (0x00c6d7c0, 2290 bytes, thiscall, 1 stack arg).
-// Per-frame herd upkeep: counts the adult guards, picks the "herd mom" creature (personality),
-// keeps the egg layer valid, respawns animals while under the target size, updates/removes eggs,
-// then ticks the feeding-ground selection.
+// Slice s00c6d7c0: SP::cHerd::UpdateFromArchetype (0x00c6e200).
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc), as in sibling s00c09fa0.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
-
-// float -> int via SSE cvtss2si: returns INT_MIN for NaN/out-of-range, matching
-// the original. Read from a memory temporary to avoid a scratch xmm register.
-__forceinline int FloatToIntSSE(const float& f)
-{
-    volatile float tmp = f;
-    return _mm_cvtss_si32(_mm_load_ss((const float*)&tmp));
-}
 
 #pragma warning(disable: 4100)
 
@@ -32,18 +21,7 @@ struct Vector3 {
     Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
 };
 
-template <typename T> inline const T& MinRef(const T& a, const T& b) { return (a < b) ? a : b; }
-template <typename T> inline const T& Min(const T& a, const T& b) { return (b > a) ? a : b; }
 
-inline bool TestBit(u32 v, int n) { return (v >> n) & 1; }
-
-__forceinline float DistSq(const Vector3* a, const Vector3* b)
-{
-    float dx = a->x - b->x;
-    float dy = a->y - b->y;
-    float dz = a->z - b->z;
-    return dz * dz + dy * dy + dx * dx;
-}
 
 namespace SP {
 
@@ -408,204 +386,6 @@ extern int   gAppNameTag;                      // 0x01654c05 (game-mode identity
 extern u8*   g_speciesKeyBegin;                // 0x015d96fc
 extern u8*   g_speciesKeyEnd;                  // 0x015d9700
 
-// @ 0x00c6d7c0
-void cHerd::Update(int ms)
-{
-    cSPCreatureAnimal* guardCandidate;
-    cSPCreatureAnimal* avatar = NounManager()->GetAvatar();
-    mNumGuards = 0;
-    mEggStatus = 0;
-    guardCandidate = 0;
-    int idx = 0;
-    if (0 < mHerd.size()) {
-        do {
-            cSPCreatureAnimal* animal = mHerd.mpBegin[idx].mpObject;
-            if (!animal->IsBaby()) {
-                cSPCreatureAnimal* avatarTarget = 0;
-                if (avatar)
-                    avatarTarget = avatar->GetTargetAsCreature();
-                bool bBusy;
-                cBehaviorInfo* info = animal->mpBehaviorInfo;
-                if (info && info->mBehaviorID == 0x2d852e6)
-                    bBusy = true;
-                else
-                    bBusy = false;
-                if (!animal->mTimer.IsRunning() && !TestBit(animal->mGeneralFlags, 9) &&
-                    animal->GetTargetAsCreature() != avatar && animal != avatarTarget && !bBusy)
-                    guardCandidate = animal;
-                ++mNumGuards;
-            } else if (mpHerdMom.mpObject == 0 && mArchetype != 0xc21f9669 && FUN_00c6af40(animal, this)) {
-                mpHerdMom = animal;
-                mpHerdMom.mpObject->mpBehaviorInfo->mFlags |= 0x400000;
-            }
-            ++idx;
-        } while (idx < mHerd.size());
-    }
-
-    if (mNumGuards > 0) {
-        float adultFrac = (mpSpeciesProfile == FUN_00401090()->GetAvatarProfile()) ? 0.0f : g_adultFrac;
-        if (mArchetype != 0) {
-            cEditorSpeciesManager::cArchetype* arch = FUN_00401090()->GetSpeciesArchetype(mArchetype, mGeneration);
-            if (arch)
-                adultFrac = arch->mFactor;
-        }
-        int wanted = SseCeilToInt((float)mTargetHerdSize * adultFrac);
-        if (guardCandidate && mNumGuards > wanted && !TestBit(guardCandidate->mGeneralFlags, 9) &&
-            !TestBit(guardCandidate->mGeneralFlags, 8))
-            ((void (__thiscall*)(void*, int))(*(void***)guardCandidate)[0xe8 / 4])(guardCandidate, 1);
-
-        cSPCreatureAnimal* curMom = mpHerdMom.mpObject;
-        if (!FUN_00d99500(curMom) || !FUN_00c6af40(mpHerdMom.mpObject, this)) {
-            const Vector3* home;
-            cSPCreatureAnimal* mom = mpHerdMom.mpObject;
-            if (mom && mom->GetFlag135() && mom->GetFlagB5E())
-                home = mom->Spatial()->GetPosition();
-            else
-                home = HomePos();
-            Vector3 homePos = *home;
-            cSPCreatureAnimal* best = 0;
-            float bestDist = 3.402823466e+38f;
-            idx = 0;
-            if (0 < mHerd.size()) {
-                do {
-                    cSPCreatureAnimal* member = mHerd.mpBegin[idx].mpObject;
-                    cSPCreatureAnimal* c = FUN_00d99500(member);
-                    if (FUN_00c6af40(c, this) &&
-                        (best == 0 || DistSq(c->Spatial()->GetPosition(), &homePos) < bestDist)) {
-                        best = c;
-                        bestDist = DistSq(c->Spatial()->GetPosition(), &homePos);
-                    }
-                    ++idx;
-                } while (idx < mHerd.size());
-            }
-            mpHerdMom = best;
-            if (mpHerdMom.mpObject)
-                mpHerdMom.mpObject->mpBehaviorInfo->mFlags |= 0x400000;
-        }
-    } else {
-        if (mpHerdMom.mpObject)
-            mpHerdMom.mpObject->mpBehaviorInfo->mFlags &= 0xffbfffff;
-        mpHerdMom.reset();
-    }
-
-    // egg layer validity
-    cSPCreatureAnimal* layer = mpEggLayer.mpObject;
-    if (!(FUN_00d99500(layer) && layer->IsBaby() && !layer->Spatial()->Slot58() &&
-          layer->mpSpeciesProfile == mpSpeciesProfile && FUN_00d51660()->FUN_00a1ad10() != layer)) {
-        if (mpEggLayer.mpObject) {
-            mpEggLayer.mpObject->ResetEggLayer(0);
-            mpEggLayer.reset();
-        }
-    }
-
-    // respawn / egg laying
-    if (mCreaturePersonality != 7 && mpSpeciesProfile != 0 && !mbTransientHerd && !mbExtinction) {
-        int mode = FUN_00b3d4d0()->mMode;
-        if (mode != 1 && mode != 2) {
-            int x;
-            {
-                int y = g_maxEggs;
-                int room = mTargetHerdSize - mHerd.size();
-                x = *((room < y) ? &room : &y) - (int)(mEggs.mpEnd - mEggs.mpBegin);
-            }
-            if (x > 0) {
-                cSPTimer* t = &mEggTimer;
-                if (t->IsRunning() && t->GetElapsedTime() > (u64)mRespawnRate) {
-                        t->Stop();
-                        bool bDone = false;
-                        if (mpEggLayer.mpObject && mpEggLayer.mpObject->GetValue2c70()) {
-                            bDone = true;
-                        } else {
-                            float minD = 3.402823466e+38f;
-                            AutoRefCount<cSPCreatureAnimal>* it = mHerd.mpBegin;
-                            AutoRefCount<cSPCreatureAnimal>* end = mHerd.mpEnd;
-                            for (; it != end; ++it) {
-                                cSPCreatureAnimal* c = it->mpObject;
-                                if (FUN_00c699a0(c, this)) {
-                                    const Vector3* hp = HomePos();
-                                    float d = DistSq(c->Spatial()->GetPosition(), hp);
-                                    if (minD > d) {
-                                        mpEggLayer = c;
-                                        minD = d;
-                                    }
-                                }
-                            }
-                            if (mpEggLayer.mpObject) {
-                                bDone = true;
-                                mpEggLayer.mpObject->ResetEggLayer(x);
-                            }
-                        }
-                        if (mbOkayToRespawn && !bDone) {
-                            Vector3 tmp;
-                            if (avatar && mpSpeciesProfile == avatar->mpSpeciesProfile) {
-                                SpawnHerdAnimals(
-                                    PlanetModel()->MakeRandomWorldPosition(&tmp, GetPosition(), g_minRadius, g_maxRadius),
-                                    mpSpeciesProfile, x, FUN_00c69f80(), this);
-                            } else {
-                                int flag = (idx > 0 && g_mathRandom.RandomDoubleUniform() < (double)g_adultFrac) ? 0 : 1;
-                                FUN_00c099e0(
-                                    PlanetModel()->MakeRandomWorldPosition(&tmp, GetPosition(), g_minRadius, g_maxRadius),
-                                    mpSpeciesProfile, flag, this, 0, 1);
-                            }
-                        }
-                } else if (!t->IsRunning()) {
-                    t->Restart();
-                }
-            }
-        }
-    }
-
-    // eggs
-    {
-        cEggPtr* it = mEggs.mpBegin;
-        if (it != mEggs.mpEnd) {
-            cEggPtr* next = it + 1;
-            do {
-                cEggPtr egg(*it);
-                cSPTimer* tm = &egg.mpObject->mTimer;
-                bool bRemove = false;
-                if (tm->IsRunning()) {
-                    u64 el = tm->GetElapsedTime();
-                    if (el > 0x2710)
-                        bRemove = true;
-                }
-                if (!bRemove && mbExtinction && !egg.mpObject->Spatial()->Slot48())
-                    bRemove = true;
-                if (bRemove) {
-                    NounManager()->RemoveNoun(egg.mpObject);
-                    cEggPtr* e = mEggs.mpEnd;
-                    if (next < e)
-                        CopyEggs(next, e, it);
-                    --mEggs.mpEnd;
-                    mEggs.mpEnd->~cEggPtr();
-                } else {
-                    egg.mpObject->Update(ms);
-                    ++it;
-                    ++next;
-                }
-            } while (it != mEggs.mpEnd);
-        }
-    }
-
-    if (mpNest)
-        mpNest->mFlags |= 0x2000;
-    FUN_00c6cbf0();
-
-    u32 cur = mCurrentFeedingGrounds;
-    if (cur != 0xffffffff && cur >= (u32)mFeedingGrounds.size())
-        mCurrentFeedingGrounds = 0;
-
-    cSPTimer* rt = &mRespawnTimer;
-    if (rt->IsRunning()) {
-        u64 el = rt->GetElapsedTime();
-        if (el <= 0x12c)
-            return;
-    }
-    rt->Restart();
-    if (mFeedingGrounds.mpBegin != mFeedingGrounds.mpEnd)
-        mCurrentFeedingGrounds = g_mathRandom.RandomUint32Uniform((u32)mFeedingGrounds.size());
-}
-
 static inline const float& HerdMinRef(const float& a, const float& b) { return (b > a) ? a : b; }
 
 static inline const int& HerdMaxI(const int& a, const int& b) { return (a < b) ? b : a; }
@@ -684,78 +464,6 @@ void cHerd::UpdateFromArchetype(int pArchetype, char bForce)
         int one = 1;
         mEmotionVector.PushN(mSizeTarget, &one);
     }
-}
-
-// @ 0x00c6e4f0
-void cHerd::FUN_00c6e4f0()
-{
-    if (mTargetHerdSize == 0) {
-        cSpeciesProfile* sp = mpSpeciesProfile;
-        bool bDo = sp != 0 && sp != FUN_00401090()->GetAvatarProfile();
-        bool bSet = bDo;
-        if (GetCurrentGameMode() == (void*)0x01654c05 && IsWorldLayoutFlagSet(2))
-            bSet = bDo && ResourceKeyNE((char*)sp + 0x504, ((cPlayerEmpire*)FUN_01021300())->FUN_00c30f90());
-        if (bSet)
-            mTargetHerdSize = gHerdRespawnDelay;
-    }
-
-    if (mHerdSizeScale == 0.0f)
-        mHerdSizeScale = 1.0f;
-    if (mScaleMultiplierC == 0.0f)
-        mScaleMultiplierC = 1.0f;
-
-    if (mRespawnSpecies == -1) {
-        u32 n = (u32)((g_speciesKeyEnd - g_speciesKeyBegin) / 0xc);
-        mRespawnSpecies = g_mathRandom.RandomUint32Uniform(n);
-    }
-
-    if (mSizeTarget > 0 && mMaxSize == 0)
-        mMaxSize = 1;
-
-    {
-        u32 count = (u32)mSizeTarget;
-        u8 zero = 0;
-        cByteVector& v = mGenderVector;
-        if (count > (u32)(v.mpEnd - v.mpBegin)) {
-            v.Insert(v.mpEnd, (int)(count - (u32)(v.mpEnd - v.mpBegin)), &zero);
-        } else {
-            v.erase(v.mpBegin + count, v.mpEnd);
-        }
-    }
-
-    int one = 1;
-    mEmotionVector.PushN(mSizeTarget, &one);
-    mEggTimer.Init();
-    mRespawnTimer.Init();
-
-    if (mbHasAvatarLink && NounManager()->GetAvatar() == 0) {
-        const Vector3* pos = mpNest ? mpNest->Spatial()->GetPosition() : (const Vector3*)((char*)this + 0x34);
-        FUN_00c099e0(pos, mpSpeciesProfile, 1, this, 1, 0);
-        FUN_00c6b540();
-    }
-
-    if (mRespawnRate == 0 && mCreaturePersonality != 2) {
-        mRespawnRate = (mpSpeciesProfile == FUN_00401090()->GetAvatarProfile()) ? gHerdSizeSmall : gHerdSizeLarge;
-    }
-}
-
-// @ 0x00c6e120
-u8 cHerd::EnsureProfiles(u32 arg)
-{
-    u8 ret = 1;
-    if (mpSpeciesProfile == 0) {
-        ret = vtableSlot40(arg);
-        cSpeciesProfile* profile = FUN_00401090()->GetProfile(mKey98);
-        mpSpeciesProfile = profile;
-        ret = (u8)(ret & (profile != 0));
-    }
-
-    int n = (int)((mpKeyEnd - mpKeyBegin) / 0xc);
-    for (u32 i = 0; i < (u32)n; ++i)
-        FUN_00401090()->GetProfile(mpKeyBegin + i * 0xc);
-
-    mGenderVector.resize(mSizeTarget);
-    return ret;
 }
 
 } // namespace SP

@@ -710,6 +710,49 @@ void clock_free_msg(t_message* x)
     clock_free(x->m_clock);
 }
 
+// @ 0x00a4fa40
+// Pure Data's canvas_msg: makes a message box, from saved arguments or at the mouse.
+extern t_class* spMessageClass;       // 0x016754fc
+extern t_class* spMessresponderClass; // 0x016754f8
+t_clock* clock_new(void* owner, void* fn); // 0x00a49080
+
+void canvas_msg(void* gl, t_symbol, int argc, t_atom* argv)
+{
+    t_message* x = static_cast<t_message*>(static_cast<t_text*>(EA::Audio::Eapd::pd_new(spMessageClass)));
+    if (!x)
+        return;
+
+    x->m_sender.mr_pd = spMessresponderClass;
+    x->m_sender.mr_outlet = outlet_new(x, s_float);
+    x->te_width = 0;
+    x->te_type = T_MESSAGE;
+    x->te_binbuf = binbuf_new();
+    x->m_glist = static_cast<t_glist*>(gl);
+    x->m_clock = clock_new(x, (void*)message_tick);
+    if (argc > 1) {
+        x->te_xpix = atom_getfloatarg(0, argc, argv);
+        x->te_ypix = atom_getfloatarg(1, argc, argv);
+        if (argc > 2)
+            EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, argc - 2, argv + 2);
+        glist_add(static_cast<t_glist*>(gl), x);
+    } else {
+        int xpix, ypix;
+        {
+            t_symbol tmp;
+            pd_vmess(asPd(static_cast<t_glist*>(gl)), *gensym(&tmp, "editmode"), "i", 1);
+        }
+        glist_noselect(static_cast<t_glist*>(gl));
+        EA::Audio::Eapd::canvas_getlastxy(static_cast<t_glist*>(gl), &xpix, &ypix);
+        x->te_xpix = xpix - 3;
+        x->te_ypix = ypix - 3;
+        glist_add(static_cast<t_glist*>(gl), x);
+        glist_noselect(static_cast<t_glist*>(gl));
+        glist_select(static_cast<t_glist*>(gl), x);
+        FUN_00a4c690(x, static_cast<t_glist*>(gl), 1);
+        canvas_startmotion(glist_getcanvas(static_cast<t_glist*>(gl)));
+    }
+}
+
 // @ 0x00a4fba0
 // static in Pure Data: only this file calls it, so the compiler passes the address of the result in esi
 static t_symret gatom_escapit(t_symbol s)

@@ -24,7 +24,6 @@ struct S_644b60 {
     void f();   // 0x00644b60
 };
 struct S_ef00b0 { void f(); };
-struct S_ef0b80 { void f(); };
 struct S_f46630 { char f(void*); };
 struct S_b3d3c0 { void* f(); };
 struct S_b3d310 { void* f(); };
@@ -168,20 +167,6 @@ void FUN_00ed4930(void)
     ((S_644b10*)buf)->f();
     SP_ShowContextSensitiveSporepedia(buf);
     ((S_644b60*)buf)->f();
-}
-
-// ================================================================ 0x00ed4970
-char __cdecl FUN_00ed4970(void* a, int* msg)
-{
-    (void)a;
-    if (msg[2] == 0x1b) {
-        int* q = (int*)msg[6];
-        if (q != 0) {
-            if (((FV_ip)(*(void***)q)[3])(q, 0xcf428691) != 0)
-                ((S_ef0b80*)g_16c7aa4)->f();
-        }
-    }
-    return 0;
 }
 
 // ================================================================ 0x00ed49a0

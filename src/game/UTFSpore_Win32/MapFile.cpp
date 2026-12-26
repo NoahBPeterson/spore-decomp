@@ -324,9 +324,13 @@ struct SymbolMap {  // eastl::map<unsigned, Symbol>
     __declspec(noinline) void DoNukeSubtree(SymbolNode* node);     // 0x0091ca40
 };
 
+}  // namespace
+
+// eastl::map<unsigned, FileLineEntry> is outside the anonymous namespace: so ltcg/0091c9b0.cpp names its members.
 struct FileLineEntry {
     String* mpFile;
     int mLine;
+    FileLineEntry() : mpFile(0), mLine(0) {}
 };
 struct FileLineMap {  // eastl::map<unsigned, pair<String*, int>>
     uint32_t mCompare;                 // +0x00  (the comparator)
@@ -342,7 +346,24 @@ struct FileLineMap {  // eastl::map<unsigned, pair<String*, int>>
         mnSize = 0;
     }
     FileLineEntry& operator[](const unsigned& key);  // 0x0091c9b0
+    struct iterator {
+        eastl::rbtree_node_base* mpNode;
+        iterator() {}
+        explicit iterator(eastl::rbtree_node_base* p) : mpNode(p) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+    };
+    struct value_type {
+        const unsigned first;
+        FileLineEntry second;
+        value_type(const unsigned& k, const FileLineEntry& v) : first(k), second(v) {}
+        explicit value_type(const unsigned& k) : first(k), second() {}
+    };
+    struct true_type {};
+    iterator DoInsertValue(iterator position, const value_type& value, true_type);   // 0x0091c3c0
+    iterator insert(iterator position, const value_type& value) { return DoInsertValue(position, value, true_type()); }
 };
+
+namespace {
 
 struct StringNode {
     StringNode* mpNext;
@@ -1080,6 +1101,25 @@ int MapFileGCC3::GetAddressRep(unsigned flags, unsigned address, FixedString* pR
         }
     }
     return result;
+}
+
+// @ 0x0091c9b0
+FileLineEntry& FileLineMap::operator[](const unsigned& key)
+{
+    // lower_bound(key), inlined
+    eastl::rbtree_node_base* pLower = &mAnchor;
+    eastl::rbtree_node_base* pNode = mAnchor.mpNodeParent;
+    while (pNode) {
+        if (!(((FileLineNode*)pNode)->mKey < key)) {
+            pLower = pNode;
+            pNode = pNode->mpNodeLeft;
+        } else
+            pNode = pNode->mpNodeRight;
+    }
+    iterator it(pLower);
+    if (it.mpNode == &mAnchor || key < ((FileLineNode*)it.mpNode)->mKey)
+        it = insert(it, value_type(key, FileLineEntry()));
+    return ((FileLineNode*)it.mpNode)->mValue;
 }
 
 // @ 0x0091ca40

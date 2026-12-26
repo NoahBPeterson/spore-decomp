@@ -25,3 +25,4 @@
 ../src/game/SPEditors/_at_005c0000.cpp  ?Accept@cSPPaletteSubCategoryUI@@QAEXI@Z  005c98a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005c0000.cpp  ?AddSubCategory@cSPPaletteCategory_s005c_1d70@SP@@QAEXPAV12@@Z  005c22b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005c0000.cpp  ?AddPage@cSPPaletteCategory_s005c_1d70@SP@@QAEXPAVcSPPalettePage_s005c_1d70@2@@Z  005c2390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?NotRejected@cPaletteFilter@SP@@QAE_NPAVSwatchInfo@2@@Z  005c6630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

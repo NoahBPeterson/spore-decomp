@@ -298,6 +298,15 @@ extern "C" int __fastcall FUN_00922900(char* self, int edx_unused); // 0x0092290
 typedef void (__thiscall *ThreadParametersInit_fn)(void* parameters);   // how the constructor is called
 extern "C" unsigned int FUN_00922930() throw(...);                  // 0x00922930 the global runnable wrapper
 
+// @ 0x00929bd0
+namespace EA { namespace CallbackSystem {
+bool Update()
+{
+    g_pProcA->Run(0);
+    return true;
+}
+}}  // namespace EA::CallbackSystem
+
 // @ 0x00929bf0
 namespace EA { namespace CallbackSystem {
 bool CallbackProcessor::Remove(Callback* cb)
@@ -324,6 +333,29 @@ bool Callback::Cancel()
         mbActive = false;
         _ReadWriteBarrier();
         SetObj(0);
+    }
+    return true;
+}
+}}  // namespace EA::CallbackSystem
+
+// @ 0x00929ca0
+namespace EA { namespace CallbackSystem {
+bool Shutdown()
+{
+    if (g_pStopwatch) {
+        if (g_pProcB) {
+            delete g_pProcB;
+        }
+        g_pProcB = 0;
+        if (g_pProcA) {
+            delete g_pProcA;
+        }
+        g_pProcA = 0;
+        _InterlockedExchange((long*)&g_counterA, 0);
+        if (g_pStopwatch) {
+            operator delete[](g_pStopwatch);
+        }
+        g_pStopwatch = 0;
     }
     return true;
 }
@@ -413,6 +445,22 @@ Callback_s00929a70::~Callback_s00929a70()
 }
 
 } // namespace mig_00929a70
+
+// @ 0x00929da0
+namespace EA { namespace CallbackSystem {
+bool Callback::Set(CallbackFn fn, void* ctx, IRefCount* obj)
+{
+    if (fn == 0) {
+        mpFn = (CallbackFn)mig_00929a70::CallbackCancel_s00929a70;
+        mpCtx = this;
+    } else {
+        mpFn = fn;
+        mpCtx = ctx;
+    }
+    SetObj(obj);
+    return true;
+}
+}}  // namespace EA::CallbackSystem
 
 namespace mig_00929e00 {
 
@@ -690,6 +738,35 @@ bool CallbackProcessor::Add(Callback* cb, bool oneShot)
         }
     }
     mMutex.Unlock();
+    return true;
+}
+}}  // namespace EA::CallbackSystem
+
+// @ 0x0092a7a0
+namespace EA { namespace CallbackSystem {
+bool Callback::Schedule(bool oneShot)
+{
+    if (!mbActive) {
+        mbActive = ProcFor(mProc)->Add(this, oneShot);
+    }
+    return true;
+}
+}}  // namespace EA::CallbackSystem
+
+// @ 0x0092a7d0
+namespace EA { namespace CallbackSystem {
+bool Callback::SetProcessor(int proc)
+{
+    if (proc != mProc) {
+        bool wasActive = mbActive;
+        if (wasActive) {
+            Cancel();
+        }
+        mProc = proc;
+        if (wasActive && !mbActive) {
+            mbActive = ProcFor(proc)->Add(this, false);
+        }
+    }
     return true;
 }
 }}  // namespace EA::CallbackSystem

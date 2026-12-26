@@ -5,3 +5,6 @@
 ../src/game/plugins/dac.cpp  ?FUN_0113d930@MixerTimer@@QAE_NXZ  0113d930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/dac.cpp  ?FUN_0113cdd0@Ctx@@QAEPAEE@Z  0113cdd0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/dac.cpp  @FUN_0113cea0@8  0113cea0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/plugins/dac.cpp  ?Dac_ThreadEntry@@YAHPAUDac@@@Z  0113def0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/dac.cpp  ?Dac_CreateInstance@@YA_NPAUDac@@@Z  0113df10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/dac.cpp  ?ReleaseEvent@AiffWriter@@QAEXXZ  0113ebb0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

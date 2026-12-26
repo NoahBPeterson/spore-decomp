@@ -5436,6 +5436,7 @@ struct cSPSimulatorSpaceGame_s0100_8910 {
     void GalaxyTestForIntercept();                       // 0x01008910
     void SpawnNPC_UFOs(float fChance);                   // 0x01008e60
     void StartAmbush();                                  // 0x010095e0
+    void StartSetiAmbush();                              // 0x010097f0
     uint8_t mPad00[0x30];
     cSpaceStageUniverse_s0100_8910* mpUniverse;          // +0x30
     uint8_t mPad34[0x78 - 0x34];
@@ -5787,6 +5788,14 @@ void cSPSimulatorSpaceGame_s0100_8910::StartAmbush()
     }
 
     records.Destroy();
+}
+
+// @ 0x010097f0
+void cSPSimulatorSpaceGame_s0100_8910::StartSetiAmbush()
+{
+    StartAmbush();
+    ((cSPSimulatorSpaceGame_s0100_77e0*)this)->UpdateChasingUFOs(0);
+    ((cSPSimulatorSpaceGame_s0100_77e0*)this)->ChaseFromGalaxyToSolar();
 }
 
 // @ 0x010091d0

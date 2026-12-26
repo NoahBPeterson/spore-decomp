@@ -184,14 +184,6 @@ void FUN_00ec6e00(void)
     g_015abcd0 = 0;
 }
 
-// ---------------------------------------------------------------- 0x00ec6e70
-unsigned char FUN_00ec6e70(int i)
-{
-    if (g_015abcd0 != 0)
-        FUN_00ec6e00();
-    return g_16c7574[i];
-}
-
 // ---------------------------------------------------------------- 0x00ec6ea0
 // @ 0x00ec6ea0
 int FUN_00ec6ea0(int** param_1, int* param_2)
@@ -273,13 +265,6 @@ void FUN_00ec6fc0(int param_1, int param_2, int* param_3)
     const float old = *(float*)(self + 0x8bc);
     *(float*)(self + 0x8bc) = MaxOf(width, old);
     self[0x8c4] = 1;
-}
-
-// ---------------------------------------------------------------- 0x00ec70a0
-void FUN_00ec70a0(int param)
-{
-    char* w = (char*)((ILayout*)*g_16c7584)->FindWindowByID(0x8de6960, 1);
-    ((FV_ii)(*(void***)w)[0x7c / 4])(w, 0x400, param);
 }
 
 // ---------------------------------------------------------------- 0x00ec70d0

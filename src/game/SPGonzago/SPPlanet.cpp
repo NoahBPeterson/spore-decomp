@@ -4185,6 +4185,7 @@ struct VarListSerializer {
     VarListSerializer(const void* obj, void* desc, unsigned count); // 0x692f90
     __forceinline bool Serialize(void* pArchive) { return ((SP::cVarListSerializer*)this)->Serialize(*(SP::cIObjectDatabaseOStream*)pArchive); }  // 0x00692900
     bool Read(void* pArchive);                                    // 0x693e10
+    int GetFields(struct FieldVec& out);                          // 0x00695960
 };
 struct GameDataPart { bool Write(void* pArchive); bool Read(void* pArchive); };     // 0xb18590 / 0xb18600
 struct SpatialObjPart { bool Write(void* pArchive); bool Read(void* pArchive); };   // 0xc88a90 / 0xc88b00
@@ -4324,6 +4325,16 @@ void Simulator::cFruit::AddTime(int32_t nUnused, int32_t nDelta)
 {
     if ((int32_t)mnTimer > 0)
         mnTimer -= nDelta;
+}
+
+// @ 0x00aff760
+struct Obj_s00aff760 {
+    int FUN_00aff760(eastl::vector<SP::cField, eastl::sp_vector_allocator>& fields);
+};
+int Obj_s00aff760::FUN_00aff760(eastl::vector<SP::cField, eastl::sp_vector_allocator>& fields)
+{
+    SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)g_1567a80, 0x1a80d26);
+    return ((::VarListSerializer*)&ser)->GetFields(*(::FieldVec*)&fields);
 }
 
 // @ 0x00aff7c0
@@ -7803,6 +7814,48 @@ void* cBigVector::Erase(void* first, void* last)
     }
     mpEnd = (void*)((char*)mpEnd + (((char*)last - (char*)first) >> 7) * -0x80);
     return first;
+}
+
+// @ 0x00b07190
+// eastl::vector<cTreeData>::DoInsertValue
+void TreeVec_s00b0_a310::InsertAt(cTreeData *pWhere, const Simulator_cTreeData *pSrc)
+{
+    int t1004 = (int)mpEnd;
+    if (t1004 != (int)mpCap) {
+        const cTreeData *pValue = (const cTreeData *)pSrc;
+        if (pValue >= pWhere && (unsigned int)pValue < (unsigned int)t1004)
+            pValue = (const cTreeData *)((int)pSrc + 128);
+        new ((void *)t1004) cTreeData((void *)(t1004 - 128));
+        destroy_range_big2(pWhere, (void *)((int)mpEnd - 128), mpEnd);
+        *pWhere = *pValue;
+        mpEnd = (cTreeData *)((int)mpEnd + 128);
+        return;
+    }
+    int t1062;
+    int t1026 = (int)(t1004 - (int)mpBegin) >> 7;
+    if ((unsigned int)t1026 > 0)
+        t1062 = t1026 + t1026;
+    else
+        t1062 = 1;
+    int t1063;
+    if (t1062 != 0)
+        t1063 = (int)operator new(t1062 * 128, g_13f09b4, 0, 0, kEastlAllocFile, 209);
+    else
+        t1063 = 0;
+    cTreeData *t1035 = mpBegin;
+    int t1040 = (int)construct_range_big((BigElem80 *)t1035, (BigElem80 *)pWhere, (BigElem80 *)t1063);
+    DestroyItemRangeInto((cSerializeItem *)t1035, (cSerializeItem *)pWhere, (cSerializeItem *)t1063);
+    new ((void *)t1040) cTreeData((void *)pSrc);
+    int t1050 = t1040 + 128;
+    int t1049 = (int)mpEnd;
+    int t1064 = (int)construct_range_big((BigElem80 *)pWhere, (BigElem80 *)t1049, (BigElem80 *)t1050);
+    DestroyItemRangeInto((cSerializeItem *)pWhere, (cSerializeItem *)t1049, (cSerializeItem *)t1050);
+    if (mpBegin && ((int *)mpBegin)[-1])
+        operator delete[](mpBegin);
+    int t1066 = t1062 * 128 + t1063;
+    mpBegin = (cTreeData *)t1063;
+    mpEnd = (cTreeData *)t1064;
+    mpCap = (cTreeData *)t1066;
 }
 
 // @ 0x00b072d0

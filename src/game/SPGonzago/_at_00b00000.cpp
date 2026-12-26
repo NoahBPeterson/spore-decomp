@@ -1294,6 +1294,171 @@ __declspec(noinline) u32 SlotVec::Acquire(void** value)
 }
 
 // ---------------------------------------------------------------------------
+// s00b0e6a0 / s00b0e810 (lifted, byte-exact C linkage).
+// 0x00b0e6a0 resets the two slot vectors and empties the job list; 0x00b0e810 adds one element.
+// ---------------------------------------------------------------------------
+struct C_00b0e250 { void FUN_00b0e250(unsigned int); };
+
+// DestroySlots is __stdcall, but retail passes the vector in ecx here.
+struct SlotRange_s00b0e6a0 { typedef void (SlotRange_s00b0e6a0::*Fn)(cKeySlot*, cKeySlot*); };
+
+struct il2c_m1_00b0e6a0 {
+    __forceinline void f() {
+        int t1018;
+        int t1019;
+        int t1021;
+        int t1024;
+        int t1029;
+        int t1030;
+        int t1031;
+        int t1032;
+        int t1033;
+        int t1034;
+        int t1035;
+        t1018 = (int)(*(int*)((char*)this));
+        t1019 = (int)(*(int*)((char*)this + 4));
+        t1021 = (int)eastl::copy_impl::do_copy<cKeySlot>((cKeySlot*)(t1019), (cKeySlot*)(t1019), (cKeySlot*)(t1018));
+        t1024 = (int)(*(int*)((char*)((int)this) + 4));
+        union { void (__stdcall* mpFunction)(cKeySlot*, cKeySlot*); SlotRange_s00b0e6a0::Fn mpMember; } destroy = { DestroySlots };
+        (((SlotRange_s00b0e6a0*)this)->*destroy.mpMember)((cKeySlot*)(t1021), (cKeySlot*)(t1024));
+        t1029 = (int)(t1019 - t1018);
+        t1030 = (int)(t1029 >> (int)3);
+        t1031 = (int)(-t1030);
+        t1032 = (int)(t1031 + t1031);
+        t1033 = (int)(t1032 + t1032);
+        t1034 = (int)((int)1073741823);
+        t1035 = (int)(t1033 + t1033);
+        *(int*)((char*)((int)this) + 4) += t1035;
+        *(int*)((char*)((int)this) + 20) = (int)(t1034);
+        *(int*)((char*)((int)this) + 24) = (int)(t1034);
+    }
+};
+struct il2c_m2_00b0e6a0 {
+    __forceinline void f() {
+        int t1036;
+        int t1037;
+        int t1039;
+        int t1042;
+        int t1047;
+        int t1048;
+        int t1049;
+        int t1050;
+        int t1051;
+        int t1052;
+        int t1053;
+        t1036 = (int)(*(int*)((char*)this));
+        t1037 = (int)(*(int*)((char*)this + 4));
+        t1039 = (int)eastl::copy_impl::do_copy<cKeySlot>((cKeySlot*)(t1037), (cKeySlot*)(t1037), (cKeySlot*)(t1036));
+        t1042 = (int)(*(int*)((char*)((int)this) + 4));
+        union { void (__stdcall* mpFunction)(cKeySlot*, cKeySlot*); SlotRange_s00b0e6a0::Fn mpMember; } destroy = { DestroySlots };
+        (((SlotRange_s00b0e6a0*)this)->*destroy.mpMember)((cKeySlot*)(t1039), (cKeySlot*)(t1042));
+        t1047 = (int)(t1037 - t1036);
+        t1048 = (int)(t1047 >> (int)3);
+        t1049 = (int)(-t1048);
+        t1050 = (int)(t1049 + t1049);
+        t1051 = (int)(t1050 + t1050);
+        t1052 = (int)((int)1073741823);
+        t1053 = (int)(t1051 + t1051);
+        *(int*)((char*)((int)this) + 4) += t1053;
+        *(int*)((char*)((int)this) + 20) = (int)(t1052);
+        *(int*)((char*)((int)this) + 24) = (int)(t1052);
+    }
+};
+struct il2c_m3_00b0e6a0 {
+    __forceinline void f() {
+        ((list_0075f3f0*)((int)this))->clear_0075f3f0();
+        *(int*)((char*)((int)this)) = (int)((int)this);
+        *(int*)((char*)((int)this) + 4) = (int)((int)this);
+    }
+};
+
+// @ 0x00b0e6a0
+extern "C" void __fastcall FUN_00b0e6a0(char* self, int edx_unused)
+{
+    int t1002;
+    int t1005;
+    int v_l20[5];
+    int t1007;
+    int t1008;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1059;
+    t1002 = (int)((int)0);
+    t1005 = (int)((int)(self));
+    (*(int*)&v_l20[0]) = (int)(t1002);
+    (*(int*)&v_l20[1]) = (int)(t1002);
+    (*(int*)&v_l20[2]) = (int)(t1002);
+    t1007 = (int)(t1005 + (int)32);
+    t1008 = (int)((int)&v_l20);
+    ((C_00b0e250*)(t1008))->FUN_00b0e250((unsigned int)(t1007));
+    t1012 = (int)((*(int*)&v_l20[1]));
+    t1013 = (int)((*(int*)&v_l20[0]));
+    t1014 = (int)((int)&v_l20);
+    ((ObjVec*)(t1014))->EraseRange((void**)(t1013), (void**)(t1012));
+    ((il2c_m1_00b0e6a0*)((int)(t1005 + (int)92)))->f();
+    ((il2c_m2_00b0e6a0*)((int)(t1005 + (int)120)))->f();
+    ((il2c_m3_00b0e6a0*)((int)(t1005 + (int)52)))->f();
+    t1059 = (int)((int)&v_l20);
+    *(int*)((char*)(t1005) + 152) = (int)((int)0);
+    ((AgentListStub*)(t1059))->Destroy();
+    return;
+}
+
+struct il2c_vc0_00b0e810 {
+    virtual void s0();
+};
+struct il2c_vc1_00b0e810 {
+    virtual void s0();
+    virtual void s1();
+};
+
+// @ 0x00b0e810
+extern "C" void __fastcall FUN_00b0e810(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    int v_l4;
+    int t1011;
+    int t1012;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1033;
+    t1003 = *(volatile int*)&a4;
+    _ReadWriteBarrier();
+    v_l4 = (int)(t1003);
+    if (t1003 != (int)0) {
+        ((il2c_vc0_00b0e810*)(t1003))->s0();
+    }
+    t1011 = (int)((int)&v_l4);
+    t1012 = (int)&*(int*)((char*)((int)(self)) + 96);
+    ((SlotVec*)(t1012))->Acquire((void**)(t1011));
+    if (t1003 != (int)0) {
+        ((il2c_vc1_00b0e810*)(t1003))->s1();
+    }
+    t1022 = (int)(*(int*)((char*)((int)(self)) + 72));
+    _ReadWriteBarrier();
+    t1023 = (int)(*(int*)((char*)((int)(self)) + 88));
+    t1024 = (int)&*(int*)((char*)((int)(self)) + 68);
+    if ((unsigned int)(t1023) < (unsigned int)1073741823) {
+        t1025 = (int)(*(int*)((char*)(t1024)));
+        t1026 = (int)&*(int*)((char*)(t1025) + (t1023)*8);
+    } else {
+        t1026 = (int)(*(int*)((char*)(t1024) + 4));
+    }
+    t1027 = (int)((int)&a4);
+    t1028 = (int)((int)&v_l4);
+    new ((void*)(t1028)) cKeySlotIter(FindSlotRun(*(cKeySlotIter*)&t1026, *(cKeySlotIter*)&t1022, (cSlotObject* const*)(t1027)));
+    t1033 = (int)((int)&a4);
+    ((cKeySlotList*)(t1024))->RemoveRangeTo((KeySlot**)(t1033), (KeySlot*)(v_l4));
+    return;
+}
+
+// ---------------------------------------------------------------------------
 // s00b0e890: FUN_00b0e890 (lifted, byte-exact C linkage).
 // ---------------------------------------------------------------------------
 struct il2c_vc0 { virtual void s0(); };

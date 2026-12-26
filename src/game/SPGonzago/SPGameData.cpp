@@ -501,6 +501,17 @@ bool cGameData_s00b1_81d0::Init(void* a, int, int)
   return false;
 }
 
+// @ 0x00b18420
+struct FieldVec;
+struct VarListSerializer { int GetFields(FieldVec& out); };              // 0x00695960
+namespace SP {
+int cGameData::GetFieldValues(eastl::vector<SP::cField, eastl::sp_vector_allocator>& fields)
+{
+  SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)SP::gVarTable, 0x1a80d26);
+  return ((::VarListSerializer*)&ser)->GetFields(*(::FieldVec*)&fields);
+}
+}
+
 // @ 0x00b18460
 struct C_00b18460 { void* Cast(unsigned int type) const; };
 void* C_00b18460::Cast(unsigned int type) const

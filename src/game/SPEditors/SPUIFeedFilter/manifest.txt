@@ -36,3 +36,4 @@
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?DoMessage@EventLog@@QAEXXZ  0065fd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ??4KeyVec@@QAEAAU0@ABU0@@Z  006609a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ??0FeedFilter_00661020@@QAE@XZ  00661020  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?AllocateAndCopy@KeyVec@@QAEPAVKey@ResourceMan@EA@@IPAV234@0@Z  006604b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

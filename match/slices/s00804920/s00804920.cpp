@@ -35,7 +35,6 @@ struct F4 {
 // helper object so `self` lands in ecx (matching the original thiscall callees)
 struct Helper {
     void   H70(void*, void*);
-    void   Hf0(float, float);
     void   Hc0(int);
     void   H40(void*, float, float, void*);
     void   Hb0();
@@ -81,7 +80,6 @@ struct Sec {
     bool SetSequence(void* seq);            // 0x00804920
     bool Update();                          // 0x00804ab0
     bool Advance(int, char);                // 0x00804b30
-    bool Set(int, Variant*);                // 0x00804e00
 };
 struct __declspec(novtable) RefBase {
     virtual void Ref00();   // +0x00 vptr
@@ -262,12 +260,6 @@ bool Sec::Advance(int dt, char force) {
     return true;
 }
 
-// 0x00804e00
-bool Sec::Set(int a, Variant* v) {
-    mpVisitor = (void*)a;
-    mContext = *v;
-    return true;
-}
 
 // @ 0x00804e20
 cSPUIFrameSequencer::cSPUIFrameSequencer() {
@@ -336,10 +328,6 @@ static inline Helper* WMObj() {
 // 0x00804ed0
 void HelpWFun(void* p1, void* p2) {
     WMObj()->H70(p1, p2);
-}
-// 0x00804f10
-void HelpFF(float a, float b) {
-    WMObj()->Hf0(a, b);
 }
 // 0x00804f50
 void UpdateMouseFocus(int v) {

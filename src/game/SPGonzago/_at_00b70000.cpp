@@ -478,11 +478,13 @@ struct cOwner : cGonzagoBase {
     FeedbackTree mFeedback;          // +0x1c
 
     cOwner();                                // 0x00b71dc0
-    ~cOwner();                               // 0x00b71e00 (deleting)
+    virtual ~cOwner();                       // deleting destructor: 0x00b71e00
 
     void ReadFeedback(IStream* pStream);      // 0x00b71a60
     void RemoveFeedback(IStream* pStream);    // 0x00b71af0
 };
+// @ 0x00b71e00
+// (the scalar deleting destructor, which the compiler generates from this destructor)
 cOwner::~cOwner()
 {
     FeedbackTree& rTree = mFeedback;

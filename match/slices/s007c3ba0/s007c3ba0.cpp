@@ -43,7 +43,6 @@ struct cViewer {
     bool   FUN_007c3ba0();
     void   FUN_007c3c50(unsigned char);
     float  FUN_007c3c90();
-    float  FUN_007c3ca0();
     void   GetCameraLocationInfo(float*, float*, float*, float*);
     cViewer* FUN_007c3f70();
     void   FUN_007c4000();
@@ -128,10 +127,9 @@ void cViewer::FUN_007c3c50(unsigned char param)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x007c3c90 / 0x007c3ca0
+// @ 0x007c3c90
 // ---------------------------------------------------------------------------
 float cViewer::FUN_007c3c90() { return mCamera->f70; }
-float cViewer::FUN_007c3ca0() { return mCamera->f74; }
 
 // ---------------------------------------------------------------------------
 // @ 0x007c3d30  SP::cViewer::GetCameraLocationInfo

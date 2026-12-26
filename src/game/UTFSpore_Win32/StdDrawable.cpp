@@ -203,6 +203,17 @@ EA::UTFWin::Image* RetailStdDrawable::GetImageForState(unsigned state)
     return mpImage[0];
 }
 
+void NoOp();  // 0x00c2e4e0
+
+// @ 0x00987a80
+extern "C" void FUN_00987a80(RetailStdDrawable* drawable)
+{
+    // NoOp is empty (a folded `ret`), but retail passes the drawable in ecx, hence the __fastcall cast.
+    ((void (__fastcall*)(RetailStdDrawable*))&NoOp)(drawable);
+    drawable->mShadow.SetSize(drawable->mShadow.mSize);
+    ((ShadowDesc*)&drawable->mShadow)->SetMode2(drawable->mShadow.mStrength);
+}
+
 // @ 0x00987ad0
 const char* __stdcall FUN_00987ad0(int) { return "StdDrawable"; }
 

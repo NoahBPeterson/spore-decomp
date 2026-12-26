@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_005fadb0.cpp  ?erase@KeyNameTable_s005fadb0@@QAE?AUKeyNameIter_s005fadb0@@U2@@Z  005fadb0  /O2 /MD /Gy /TP /Isrc/game/include

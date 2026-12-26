@@ -4238,12 +4238,14 @@ void SpaceObj::f38330(char bRefresh)
 struct V20 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
              virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
              virtual void q(int); };
+// @ 0x00f38540
 void __fastcall FUN_00f38540(int* self) {
     int v = *(int*)((char*)self + 0xc);
     ((V20*)g_15ad298)->q(0);
     (*(Ctx**)((char*)self + 0x3c))->f32bf0(v);
     return (*(Ctx**)((char*)self + 0x3c))->f37b60();
 }
+// @ 0x00f38570
 void __fastcall FUN_00f38570(int* self) {
     int v = *(int*)((char*)self + 0x24);
     ((V20*)g_15ad298)->q(0);
@@ -4468,12 +4470,14 @@ struct V28 { virtual void p0(); virtual void p1(); virtual void p2(); virtual vo
 struct V24v { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
               virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
               virtual void p8(); virtual void q(int); };
+// @ 0x00f38b60
 void SpaceObj::f38b60(int v) {
     int self = (int)this;
     int* p = *(int**)(self + 0x2c);
     if (p == *(int**)(self + 0x30)) return;
     do { ((V28*)*p)->q(v); p++; } while (p != *(int**)(self + 0x30));
 }
+// @ 0x00f38b90
 void SpaceObj::f38b90(int v) {
     int self = (int)this;
     int* p = *(int**)(self + 0x2c);

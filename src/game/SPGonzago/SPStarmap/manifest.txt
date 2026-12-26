@@ -38,3 +38,4 @@
 ../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelperRelationships@cStarMap@@QAEXH@Z  01047440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?CreateVisual@cStarMap@@QAEPAVVEffect@@PAVcStarRecord@@HHH_N1@Z  01045740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?CreatePlanetRecordVisual@cStarMap@@QAEPAVVEffect@@PAVcStarRecord@@HH_N1@Z  01045910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FUN_01048f00@cStarMap@@QAEXXZ  01048f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

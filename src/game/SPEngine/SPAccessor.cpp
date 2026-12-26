@@ -52,11 +52,7 @@ extern "C" void  __cdecl  VisitWindowTreeDepthFirst(void*, void*, void*) throw(.
 // ---- items of slice s0080d670 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-u8 __cdecl FUN_0080d6b0(void* p, u8* p2)  // 0x0080d6b0 (stays in the slice: not this object's)
-{
-    VisitWindowTreeDepthFirst(p, 0, (void*)*(int*)(p2 + 4));
-    return *p2;
-}
+u8 __cdecl FUN_0080d6b0(void* p, u8* p2);  // 0x0080d6b0, defined in Spui/_at_00800000.cpp
 
 // ---- items of slice s00b318d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);

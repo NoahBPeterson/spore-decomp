@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+../src/game/SPGonzago/_at_004c1b80.cpp  ??$insertion_sort@PAUElem18_s004c1b80@@@eastl@@YAXPAUElem18_s004c1b80@@0@Z  004c1b80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

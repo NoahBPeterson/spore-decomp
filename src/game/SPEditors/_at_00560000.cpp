@@ -3925,3 +3925,21 @@ namespace m46 { namespace SP { namespace FunctionalMatch {
   }
 
 }}}
+
+// a 3-float view: rw::math::fpu::Vector3 (rw/math/fpu/VectorTemplates.h) has no out-of-line zeroing method
+struct Float3_s0056dec0 {
+    float x;
+    float y;
+    float z;
+    Float3_s0056dec0* SetZero();
+};
+
+// @ 0x0056dec0
+Float3_s0056dec0* Float3_s0056dec0::SetZero()
+{
+    ScratchSlots<1>();
+    ((int*)this)[0] = 0;
+    ((int*)this)[1] = 0;
+    ((int*)this)[2] = 0;
+    return this;
+}

@@ -9,6 +9,7 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ResetHighlightCurve@cModelWorld@SP@@UAEXXZ  00743b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Getb20@@YAIPAUModel@@@Z  00743b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0EngineRefPtr@@QAE@XZ  00743b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0Elem28@@QAE@ABU0@@Z  00743b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?DestroyPtrRange@@YGXPAPAX0@Z  00743bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$insertion_sort@PAUcDrawModelInfo@@UDrawGreater@@@eastl@@YAXPAUcDrawModelInfo@@0UDrawGreater@@@Z  00743be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$insertion_sort_simple@PAUcDrawModelInfo@@UDrawGreater@@@eastl@@YAXPAUcDrawModelInfo@@0UDrawGreater@@@Z  00743c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

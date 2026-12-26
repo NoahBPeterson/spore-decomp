@@ -434,8 +434,6 @@ public:
     void StartSetiAmbush();                                         // 0x010097f0
 
     cPlayerInventory* GetPlayerInventory();                         // 0x00a1ad60
-    void FUN_01008270(int32_t nZero);                               // 0x01008270
-    void FUN_010077e0();                                            // 0x010077e0
 
 private:
     uint8_t mPad00[0x30];               // +0x000
@@ -914,14 +912,4 @@ void SP::cSPSimulatorSpaceGame::StartAmbush()
     }
 
     records.Destroy();
-}
-
-// ---------------------------------------------------------------------------
-// 0x010097f0 -- SETI ambush entry point
-// ---------------------------------------------------------------------------
-void SP::cSPSimulatorSpaceGame::StartSetiAmbush()
-{
-    StartAmbush();
-    FUN_01008270(0);
-    FUN_010077e0();
 }

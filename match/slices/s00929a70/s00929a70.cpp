@@ -208,13 +208,6 @@ inline CallbackProcessor* ProcFor(int proc)
     return p;
 }
 
-// 0x929bd0
-bool Update()
-{
-    g_pProcA->Run(0);
-    return true;
-}
-
 // 0x929bf0
 bool CallbackProcessor::Remove(Callback* cb)
 {
@@ -246,27 +239,6 @@ bool Callback::Cancel()
         mbActive = false;
         _ReadWriteBarrier();
         SetObj(0);
-    }
-    return true;
-}
-
-// 0x929ca0
-bool Shutdown()
-{
-    if (g_pStopwatch) {
-        if (g_pProcB) {
-            delete g_pProcB;
-        }
-        g_pProcB = 0;
-        if (g_pProcA) {
-            delete g_pProcA;
-        }
-        g_pProcA = 0;
-        _InterlockedExchange((long*)&g_counterA, 0);
-        if (g_pStopwatch) {
-            EA_operator_delete_cdecl(g_pStopwatch);
-        }
-        g_pStopwatch = 0;
     }
     return true;
 }
@@ -557,52 +529,7 @@ bool CallbackProcessor::Add(Callback* cb, bool oneShot)
     return true;
 }
 
-// 0x92a7a0
-bool Callback::Schedule(bool oneShot)
-{
-    if (!mbActive) {
-        mbActive = ProcFor(mProc)->Add(this, oneShot);
-    }
-    return true;
-}
-
-// 0x92a7d0
-bool Callback::SetProcessor(int proc)
-{
-    if (proc != mProc) {
-        bool wasActive = mbActive;
-        if (wasActive) {
-            Cancel();
-        }
-        mProc = proc;
-        if (wasActive && !mbActive) {
-            mbActive = ProcFor(proc)->Add(this, false);
-        }
-    }
-    return true;
-}
-
 }} // namespace EA::CallbackSystem
-
-// ---------------------------------------------------------------------------
-// 0x92a860: intrusive release helper (refcount at +8, deletes when it would reach zero)
-// ---------------------------------------------------------------------------
-struct RefHolder {
-    virtual ~RefHolder() {}
-    int pad4;
-    unsigned mnRefCount;         // +8
-    int Release();
-};
-// 0x92a860
-int RefHolder::Release()
-{
-    if (mnRefCount > 1) {
-        mnRefCount = mnRefCount - 1;
-        return mnRefCount;
-    }
-    delete this;
-    return 0;
-}
 
 // ---------------------------------------------------------------------------
 // EA::Clipboard
@@ -808,86 +735,3 @@ DataText16* CreateTextData(const wchar_t* s, int len)
 }
 
 }} // namespace EA::Clipboard
-
-// ---------------------------------------------------------------------------
-// 0x929a70: split-file stream writer (a list of streams, each capped at 1 GiB)
-// ---------------------------------------------------------------------------
-namespace EA { namespace IO {
-
-class IStream { public:
-    virtual void s0() = 0;
-    virtual void s1() = 0;
-    virtual void s2() = 0;
-    virtual void s3() = 0;
-    virtual void s4() = 0;
-    virtual int  GetError() = 0;                       // +0x14
-    virtual void s6() = 0;
-    virtual void s7() = 0;
-    virtual void s8() = 0;
-    virtual unsigned GetPosition(int a) = 0;           // +0x24
-    virtual void SetPosition(int a, int b) = 0;        // +0x28
-    virtual void s11() = 0;
-    virtual void s12() = 0;
-    virtual void s13() = 0;
-    virtual bool Write(const void* data, unsigned size) = 0;   // +0x38
-};
-
-struct MultiStreamWriter {
-    IStream** mpBegin;       // +0
-    IStream** mpEnd;         // +4
-    char pad8[0xc];
-    unsigned mCurrent;       // +0x14
-    unsigned mPosition;      // +0x18
-    char pad1c[0x418];
-    unsigned mFlags;         // +0x434
-    char pad438[0xc];
-    int mError;              // +0x444
-
-    bool AddNextStream();    // 0x929310
-    void Cleanup();          // 0x9290a0
-    bool Write(const void* data, unsigned size);        // 0x929a70
-};
-
-bool MultiStreamWriter::Write(const void* data, unsigned size)
-{
-    if (mpBegin == mpEnd) {
-        mError = -2;
-        return false;
-    }
-    if (!(mFlags & 2)) {
-        mError = (int)0xcfde0006;
-        return false;
-    }
-    const char* p = (const char*)data;
-    while (true) {
-        if (size <= 0x40000000 && mPosition + size <= 0x40000000) {
-            if (!mpBegin[mCurrent]->Write(p, size)) {
-                mError = mpBegin[mCurrent]->GetError();
-                Cleanup();
-                return false;
-            }
-            mPosition += size;
-            return true;
-        }
-        unsigned room = 0x40000000 - mPosition;
-        if (room != 0) {
-            if (!mpBegin[mCurrent]->Write(p, room)) {
-                mError = mpBegin[mCurrent]->GetError();
-                mPosition = mpBegin[mCurrent]->GetPosition(0);
-                return false;
-            }
-            mPosition += room;
-            p += room;
-            size -= room;
-        }
-        if (mpBegin + mCurrent + 1 == mpEnd && !AddNextStream()) {
-            mPosition = mpBegin[mCurrent]->GetPosition(0);
-            return false;
-        }
-        ++mCurrent;
-        mPosition = 0;
-        mpBegin[mCurrent]->SetPosition(0, 0);
-    }
-}
-
-}} // namespace EA::IO

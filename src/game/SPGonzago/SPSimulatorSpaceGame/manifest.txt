@@ -63,3 +63,4 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?UpdatePosseUFO@cSPSimulatorSpaceGame_s0100_77e0@@QAEXPAVcSPGameDataUFO_s0100_77e0@@IMMM@Z  01006a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?Serialize_01002d50@GO_01002d50@@QAEXPAX@Z  01002d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?Serialize_01002d90@GO_01002d90@@QAEXPAX@Z  01002d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?StartSetiAmbush@cSPSimulatorSpaceGame_s0100_8910@@QAEXXZ  010097f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

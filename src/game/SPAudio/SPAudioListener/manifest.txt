@@ -4,3 +4,4 @@
 ../src/game/SPAudio/SPAudioListener.cpp  ?SetTuningId@cListener@@QAEXI@Z  00a3c800  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioListener.cpp  ??0cListener@@QAE@XZ  00a3c970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioListener.cpp  ?HandleMessage@IHandler@@UAE_NIPAX@Z  00a3c830  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioListener.cpp  ??_GcListener@@UAEPAXI@Z  00a3ca60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

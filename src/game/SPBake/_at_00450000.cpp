@@ -2486,3 +2486,19 @@ AutoRefCount<cSPUILayout> g_layout;   // 0x015d2dbc
 extern "C" unsigned char g_015d2998[4] = {0};   // 0x015d2998
 extern "C" unsigned char g_015d299c[4] = {0};   // 0x015d299c
 extern "C" unsigned char g_015d29a0[4] = {0};   // 0x015d29a0
+
+// eastl-style string; SprintfCore is defined in SPGonzago/SPCinematicManager.cpp
+struct Str {
+    char* begin;
+    char* end;
+    char* cap;
+    Str* SprintfCore(const char* fmt, void* args);      // 0x0045de10
+    void ResetAndFormat(const char* fmt, void* args);
+};
+
+// @ 0x0045da50
+void Str::ResetAndFormat(const char* fmt, void* args)
+{
+    end = begin;
+    SprintfCore(fmt, args);
+}

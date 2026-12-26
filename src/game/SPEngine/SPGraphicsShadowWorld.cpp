@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
+#include "SP/cShadowWorld.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include <xmmintrin.h>
@@ -366,6 +367,7 @@ struct BoolFlagHolder {
 };
 
 extern cPropertyList* g_AppProperties; // 0x015fd918
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }   // 0x0067dd60
 void* Graphics_67dd60();
 extern "C" void* GraphicsSystem_0067dda0() throw(...);
 
@@ -1401,6 +1403,34 @@ static __forceinline int GetPropertyListVersion(cPropertyList* props)
     return (props->mParent ? props->mParent->GetModificationCount() : 0) + props->mModificationCount;
 }
 
+// @ 0x00780ab0
+void SP::cShadowWorld::Update()
+{
+    ShadowWorld* const self = (ShadowWorld*)this;
+    void* g = SP::TextureManager();
+    bool b = ((bool(__thiscall*)(void*, uint32_t, int))((void**)(*(void**)g))[10])(g, 0x7543c109, g_Unk153a2e8);
+    if (!b) {
+        FUN_0077fbb0();
+        FUN_0077fde0();
+    }
+    ShadowPropertyList* pl = (ShadowPropertyList*)g_AppProperties;
+    if (pl->GetDescription(0x276abef)
+        && pl->GetDescription(0x276abf0)
+        && self->mRenderShadow == 0) {
+        pl = (ShadowPropertyList*)g_AppProperties;
+        self->mUnkD = 1;
+        self->mLightingWorld = 0;
+        self->mUnk1c4 = pl->GetDescription(0x33cb1dac);
+        self->mUnk14 = pl->GetDescription(0x276abf8);
+        self->mUnk15 = pl->GetDescription(0x65a8c87);
+        int n = 1;
+        if (self->mUnk14)
+            n = 2;
+        if (self->mUnk1c4)
+            self->Init(n);
+    }
+}
+
 // @ 0x00780b70
 void cShadowUpdater::UpdateShadows()
 {
@@ -1723,6 +1753,14 @@ inline E12* SWE12UCP(const E12* first, const E12* last, E12* result)
 {
     const SWE12It<E12*> i(SWE12UninitCopy(SWE12It<const E12*>(first), SWE12It<const E12*>(last), SWE12It<E12*>(result), SWE12Tag()));
     return i.mIterator;
+}
+
+// @ 0x007809f0
+E12* Vec12::Allocate(unsigned n, E12* first, E12* last)
+{
+    E12* const p = n ? (E12*)operator new[](n * sizeof(E12), "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    SWE12UCP(first, last, p);
+    return p;
 }
 
 // @ 0x00781b80
