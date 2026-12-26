@@ -262,14 +262,14 @@ struct cTransitionListCommand : cCommandStateView {
     void Execute(cArguments& args);
 };
 
-struct WideHashtable { void DoFreeNodes(void** ppBuckets, unsigned nBuckets); };  // 0x00693230
+struct WideHashtable { void DoFreeNodes(void** ppBuckets, unsigned nBuckets) throw(); };  // 0x00693230
 struct HashTable {
     uint32_t mFunctors;
     int*   mpBuckets;      // +0x4
     int    mnBucketCount;  // +0x8
     int    mnElementCount; // +0xc
     void   rehash(int n);
-    void   vecRelease(void* buckets, unsigned int n);   // 0x0093dc70
+    void   vecRelease(void* buckets, unsigned int n) throw();   // 0x0093dc70
 };
 
 struct SomeDescRef {
@@ -2148,9 +2148,90 @@ void __fastcall FUN_007e4b20(cAppStateCmd* self, void* dummy, cArguments* args)
     ((cAppStateManagerOps*)self->mpState)->AddActionView(args, (RefObj*)m);
 }
 
+struct RefVecObj { void FUN_004b5440(); };                                  // 0x004b5440, eastl::vector<AutoRefCount<> >'s destructor
+extern void* gVtbl_13eb394;                                                // 0x013eb394
+extern void* gVtbl_13eb938;                                                // 0x013eb938
+// SP::cAppStateManager as its destructor sees it: three bases with a vtable each, then the members.
+struct cStateManagerBase0_s007e4bc0 { void* mpVtbl; ~cStateManagerBase0_s007e4bc0() { mpVtbl = &gVtbl_13eb938; } };
+struct cStateManagerBase4_s007e4bc0 { void* mpVtbl; ~cStateManagerBase4_s007e4bc0() { mpVtbl = &gVtbl_13eb394; } };
+struct cStateManagerBase8_s007e4bc0 { void* mpVtbl; ~cStateManagerBase8_s007e4bc0() { mpVtbl = &gVtbl_13ef094; } };
+struct cStateString_s007e4bc0 {                                            // eastl::basic_string<char>
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    ~cStateString_s007e4bc0() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+struct cStateIDs_s007e4bc0 {                                               // eastl::vector<unsigned int>
+    unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity; int mAllocator[2];
+    ~cStateIDs_s007e4bc0() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct cStateEffects_s007e4bc0 {
+    int mWords[5];
+    __forceinline ~cStateEffects_s007e4bc0() { ((RefVecObj*)this)->FUN_004b5440(); }
+};
+struct cStateActionsList_s007e4bc0 {                                       // eastl::vector<cActions>
+    int mWords[5];
+    __forceinline ~cStateActionsList_s007e4bc0() { FUN_007e3250(); }
+    void FUN_007e3250();                                                   // 0x007e3250
+};
+struct cStateActions_s007e4bc0 {
+    int mWords[0x50 / 4];
+    __forceinline ~cStateActions_s007e4bc0() { ((cActionsLocal*)this)->~cActionsLocal(); }
+};
+struct cStateHashBase_s007e4bc0 {                                          // eastl::hashtable
+    int      mHash;
+    void**   mpBuckets;
+    unsigned mnBuckets;
+    int      mnElements;
+    int      mWords[4];
+    static void FreeBuckets(void** buckets, unsigned count)
+    {
+        if (count > 1)
+            operator delete[](buckets);
+    }
+};
+struct cStateHashA_s007e4bc0 : cStateHashBase_s007e4bc0 { ~cStateHashA_s007e4bc0() { ((WideHashtable*)this)->DoFreeNodes(mpBuckets, mnBuckets); mnElements = 0; FreeBuckets(mpBuckets, mnBuckets); } };
+struct cStateHashB_s007e4bc0 : cStateHashBase_s007e4bc0 { ~cStateHashB_s007e4bc0() { ((HashTable*)this)->vecRelease(mpBuckets, mnBuckets); mnElements = 0; FreeBuckets(mpBuckets, mnBuckets); } };
+struct cStateHashC_s007e4bc0 : cStateHashBase_s007e4bc0 { ~cStateHashC_s007e4bc0() { ((HTable*)this)->DoFreeNodes((HashStrNode**)mpBuckets, mnBuckets); mnElements = 0; FreeBuckets(mpBuckets, mnBuckets); } };
+struct cStateHandlers_s007e4bc0 {                                          // EA::Messaging::AutoHandler
+    EA::Messaging::Server* mpServer; EA::Messaging::IHandler* mpHandler; const unsigned int* mpIds; unsigned int mnCount; int mnPriority;
+    ~cStateHandlers_s007e4bc0()
+    {
+        if (mpServer) {
+            EA::Messaging::Server* const server = mpServer;
+            mpServer = 0;
+            EA::Messaging::RemoveHandler(server, mpHandler, mpIds, mnCount, mnPriority);
+        }
+    }
+};
+struct cStateManagerView_s007e4bc0 : cStateManagerBase0_s007e4bc0, cStateManagerBase4_s007e4bc0, cStateManagerBase8_s007e4bc0 {
+    int                                              mWords0c[3];
+    cStateString_s007e4bc0                           mCurrentName;         // +0x18
+    unsigned                                         mCurrentStateID;      // +0x28
+    cStateActions_s007e4bc0                          mCurrentActions;      // +0x2c
+    int                                              mWords7c[5];          // +0x7c
+    cStateIDs_s007e4bc0                              mPreviousStates;      // +0x90
+    cStateActionsList_s007e4bc0                      mActionsList;         // +0xa4
+    cStateHashA_s007e4bc0                            mStateActions;        // +0xb8
+    cStateHashB_s007e4bc0                            mTransitionActions;   // +0xd8
+    cStateHashC_s007e4bc0                            mStateNames;          // +0xf8
+    cStateEffects_s007e4bc0                          mStateEffects;        // +0x118
+    cStateEffects_s007e4bc0                          mSectionEffects;      // +0x12c
+    cStateHandlers_s007e4bc0                         mAutoMessages;        // +0x140
+    EA::AutoRefCount<EA::ArgScript::cIFileParser>    mFileParser;          // +0x154
+    EA::AutoRefCount<EA::ArgScript::cIParser>        mParser;              // +0x158
+    EA::AutoRefCount<EA::ArgScript::cIBlockCommand>  mStateCommand;        // +0x15c
+    EA::AutoRefCount<EA::ArgScript::cIBlockCommand>  mTransitionCommand;   // +0x160
+    cStateString_s007e4bc0                           mLCName;              // +0x164
+    ~cStateManagerView_s007e4bc0();
+};
+
 // @ 0x007e4bc0
-void FUN_007e4bc0(void* a)
-{ (void)a; }
+// SP::cAppStateManager::~cAppStateManager
+cStateManagerView_s007e4bc0::~cStateManagerView_s007e4bc0()
+{
+    cStateManagerBase0_s007e4bc0::mpVtbl = &gVtbl_1413628;
+    cStateManagerBase4_s007e4bc0::mpVtbl = &gVtbl_1413614;
+    cStateManagerBase8_s007e4bc0::mpVtbl = &gVtbl_1413610;
+}
 
 struct StrVecView {
     eastl::string8* mpBegin;

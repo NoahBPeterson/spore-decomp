@@ -114,9 +114,11 @@ struct CCM {  // defined in SPGonzago/SPCreatureBase.cpp
     bool e0c0(int);  // 0x00c0e0c0
 };
 struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void e640(int);  // 0x00c0e640
     int e6a0();  // 0x00c0e6a0
 };
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    char WaitForAnimEventOrEnd(int, unsigned int*, int, int, int);  // 0x00c14ef0
     void UpdateLocomotion(int);  // 0x00c14750
 };
 struct cSPCreatureBase_s00c1_5310 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -185,6 +187,7 @@ struct cCreature {  // defined in SPGonzago/SmallFunctions.cpp
 };
 extern "C" void __fastcall FUN_00c0ba10(void*) throw(...);  // 0x00c0ba10
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void OneShotOverheadEffect(unsigned int);  // 0x00c11920
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
 };
 struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -3338,24 +3341,78 @@ bool SOCIAL_BAND_REACT_Activate(cSPCreatureBase_s00d9_ec20* self, double a2, uns
     return true;
 }
 
+void FUN_00c123f0();                                                           // 0x00c123f0
+void FUN_00c12400();                                                           // 0x00c12400
+struct cBandCreature_00d9f2c0 {
+    char   mPad000[0xc0];
+    char   mLoco[0xb4c - 0xc0];                                                // +0xc0
+    char*  mpBehavior;                                                         // +0xb4c
+    int  PlayAnimation(unsigned int id) { return ((CreatureBase*)this)->PlayAnimation(id, 1, -1); }
+    bool AnimationFinished(int slot) { return ((bool (__thiscall*)(void*, int))&FUN_00c123f0)(this, slot); }
+};
+struct cPlayingBand_00d9f2c0 { int mWord0; int mStage; char mPad08[0x38 - 0x08]; float mScore; };   // a social band: +0x04, +0x38
+static inline const int& LesserOf(const int& a, const int& b) { return b < a ? b : a; }
+
 // @ 0x00d9f2c0
+// A creature watching a band play: walk up, listen, then show a score from 1 to 10 and cheer for a perfect one.
 namespace SP {
 bool SOCIAL_BAND_REACT_Tick(void * self, double a2, unsigned int a3, unsigned int a4, nSPBehaviorTree::behavior_memory_block * a5, nSPBehaviorTree::behavior_memory_block * a6, float a7)
 {
-    char* base = (char*)gSocialBandPool.mpBegin;
-    int* brain = (int*)(*(int*)((char*)self + 0xb4c));
-    unsigned int u = *(unsigned int*)((char*)brain[0x600/4] + 0x1a8) & 0xbfffffff;
-    SocialBandState* st = 0;
-    if (u < (unsigned int)(((char*)gSocialBandPool.mpEnd - base) / 0x210)) {
-        int* slot = (int*)(base + u * 0x210);
-        if (*slot >= 0)
-            st = (SocialBandState*)(slot + 1);
+    SocialBandState* const state = (SocialBandState*)a5;
+    cBandCreature_00d9f2c0* const creature = (cBandCreature_00d9f2c0*)self;
+    char* const target = *(char**)(creature->mpBehavior + 0x600);
+    cPlayingBand_00d9f2c0* const band = (cPlayingBand_00d9f2c0*)GetBand_d9f1c0(*(uint32_t*)(target + 0x1a8));
+    if (((::FindStuffState_s00a7_5010*)target)->IsFinished())
+        return false;
+    if (((Stimuli*)(creature->mpBehavior + 8))->Find(0, 0x80))
+        return false;
+    switch (state->mMode) {
+    case 0:
+        if (((SP::cSPCreatureCitizen*)creature)->ApplyOrder(0, true) && ((CLocoObject*)creature->mLoco)->IsNearGoal())
+            state->mMode = 1;
+        break;
+    case 1:
+        if (band->mStage == 5) {
+            state->mAnimHandle = creature->PlayAnimation(0x750923cf);
+            state->mField04 = 0;
+            state->mMode = 2;
+        } else if (creature->AnimationFinished(0)) {
+            creature->PlayAnimation(0x7477fc4c);
+        }
+        break;
+    case 2:
+        if (band->mStage == 6) {
+            switch (LesserOf(SseTruncToInt(band->mScore), 10)) {
+            case 0:
+            case 1: ((CCM_s00c0_ddb0*)creature)->e640('1rcs'); break;
+            case 2: ((CCM_s00c0_ddb0*)creature)->e640('2rcs'); break;
+            case 3: ((CCM_s00c0_ddb0*)creature)->e640('3rcs'); break;
+            case 4: ((CCM_s00c0_ddb0*)creature)->e640('4rcs'); break;
+            case 5: ((CCM_s00c0_ddb0*)creature)->e640('5rcs'); break;
+            case 6: ((CCM_s00c0_ddb0*)creature)->e640('6rcs'); break;
+            case 7: ((CCM_s00c0_ddb0*)creature)->e640('7rcs'); break;
+            case 8: ((CCM_s00c0_ddb0*)creature)->e640('8rcs'); break;
+            case 9: ((CCM_s00c0_ddb0*)creature)->e640('9rcs'); break;
+            case 10: ((CCM_s00c0_ddb0*)creature)->e640('0rcs'); break;
+            }
+            state->mAnimHandle = ((cSPCreatureBase_s00c1_2310*)creature)->InterruptAnimation(0x5472be56, -1, 0);
+            state->mMode = 4;
+        }
+        break;
+    case 4: {
+        uint32_t event;
+        if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0xbfa50b5a, &event, -1, state->mAnimHandle, 1)) {
+            if (band->mScore >= 10.0f)
+                ((CreatureBase*)creature)->OneShotOverheadEffect(0x95aac3b8);
+            state->mMode = 5;
+        }
+        break;
     }
-    if (((::FindStuffState_s00a7_5010*)brain[0x600 / 4])->IsFinished())
-        return false;
-    if (((char*)self)[0x0c0 + 8 + 0] && false)   // placeholder guard
-        return false;
-    switch (0) { default: break; }
+    case 5:
+        if (((bool (__thiscall*)(void*, int))&FUN_00c12400)(creature, state->mAnimHandle))
+            return false;
+        break;
+    }
     return true;
 }
 }  // namespace SP

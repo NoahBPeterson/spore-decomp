@@ -2880,64 +2880,106 @@ void VecAsn::assign(const VecAsnRef* first, const VecAsnRef* last, const void*)
     }
 }
 
-struct ExportRec { uint32_t type, object, rest[12]; ExportRec() { type = 0; object = 0; } };   // the 0x38-byte exported-object record (type, pointer, resource, descriptor)
-extern "C" void __fastcall FUN_0079ace0(void* vec, int, void* pos, const void* value);   // 0x0079ace0 vector<ExternalRef>::DoInsertValue
+struct ReferenceList { __declspec(noalias) void FUN_0079ace0(ExternalRef* pos, const ExternalRef& value); };   // 0x0079ace0 vector<ExternalRef>::DoInsertValue
+struct ReferenceRecord {
+    uint32_t       mWord4;
+    void*          mpObject;                     // +0x08
+    uint32_t       mWords0c[5];
+    ResourceRef*   mpResource;                   // +0x20
+    uint32_t       mWords24[10];
+};
+struct ReferenceNode {                           // a node of the material map
+    uint32_t        mID;
+    ReferenceRecord mRecord;
+    ReferenceNode* mpNext;                       // +0x4c
+};
+struct ReferenceIteratorBase {
+    ReferenceNode*  mpNode;
+    ReferenceNode** mpBucket;
+    ReferenceIteratorBase(ReferenceNode* node, ReferenceNode** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+struct ReferenceIterator : ReferenceIteratorBase {
+    ReferenceIterator(ReferenceNode* node, ReferenceNode** bucket) : ReferenceIteratorBase(node, bucket) {}
+    ReferenceIterator(ReferenceNode** bucket) : ReferenceIteratorBase(*bucket, bucket) {}
+    ReferenceIterator(const ReferenceIterator& other) : ReferenceIteratorBase(other.mpNode, other.mpBucket) {}
+};
+struct ReferenceTable {
+    uint32_t        mHash;
+    ReferenceNode** mpBucketArray;
+    uint32_t        mnBucketCount;
+    ReferenceNode* DoFindNode(ReferenceNode* node, const uint32_t& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key == node->mID)
+                return node;
+        }
+        return 0;
+    }
+    ReferenceIterator find(const uint32_t& key)
+    {
+        const uint32_t n = key % mnBucketCount;
+        ReferenceNode* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? ReferenceIterator(node, mpBucketArray + n) : ReferenceIterator(mpBucketArray + mnBucketCount);
+    }
+    ReferenceIterator end() { return ReferenceIterator(mpBucketArray + mnBucketCount); }
+};
+struct ReferenceResource { uint32_t mVtbl, mWord4, mInstance, mType, mGroup, mWord14; Arena* mpArena; };   // a ResourceRef's key, +0x08
+struct ReferenceKey { uint32_t mInstance, mType, mGroup; };
+static inline void PushReference(SpFixedRefVec* list, const ExternalRef& ref)
+{
+    if (list->mpEnd < list->mpCapacity)
+        new (list->mpEnd++) ExternalRef(ref);
+    else
+        ((ReferenceList*)list)->FUN_0079ace0(list->mpEnd, ref);
+}
 
 // @ 0x00710790
+// Lists where the materials with these ids are stored. An id whose material isn't exported from its arena becomes -1.
 int32_t MaterialManagerBig::GetExternalReferences(int32_t n, uint32_t* ids, void* pVec, void* pExtra)
 {
-    SpFixedRefVec* vec = (SpFixedRefVec*)pVec;
-    const uint32_t* extra = (const uint32_t*)pExtra;
-    int32_t nFound = 0;
+    SpFixedRefVec* const list = (SpFixedRefVec*)pVec;
+    const ReferenceKey* const own = (const ReferenceKey*)pExtra;
+    ReferenceTable& table = *(ReferenceTable*)((char*)this + 0x174);
+    int32_t found = 0;
     for (int32_t i = 0; i < n; ++i) {
-        uint32_t id = ids[i];
-        uint32_t* node = (uint32_t*)((uint32_t*)mpBucketArray)[id % mnBucketCount];
-        while (node && *node != id)
-            node = (uint32_t*)node[0x13];
-        if (node == 0 || node == (uint32_t*)mpBucketArray[mnBucketCount] || node[8] == 0)
+        const ReferenceIterator it = table.find(ids[i]);
+        if (it.mpNode == ReferenceIterator((ReferenceNode**)mpBucketArray + mnBucketCount).mpNode || !it.mpNode->mRecord.mpResource)
             continue;
-        int32_t have = (int32_t)(vec->mpEnd - vec->mpBegin);
+        const int32_t known = (int32_t)(list->mpEnd - list->mpBegin);
         int32_t k = 0;
-        for (; k < have; ++k)
-            if (ids[i] == vec->mpBegin[k].mSourceID)
-                break;
-        if (k != have) {
-            ++nFound;
-            continue;
-        }
-        ResourceRef* res = (ResourceRef*)node[8];
-        Arena* arena = res->mpArena;
-        int32_t count = (int32_t)arena->GetNumExportedObjects();
-        bool added = false;
-        for (int32_t j = 0; j < count; ++j) {
-            ExportRec desc;
-            arena->GetExportedObjectByIndex(j, (rw::core::arena::ArenaExportedObject*)&desc);   // 0x011e28e0
-            if (desc.type == 0x2000b && desc.object == node[2]) {
-                ExternalRef ref;
-                ref.mSourceID = ids[i];
-                ref.mIndex = (uint16_t)(j + 1);
-                ref.mGroup = ((uint32_t*)res)[4];
-                ref.mInstance = ((uint32_t*)res)[2];
-                if (extra) {
-                    if (ref.mGroup == extra[2])
+        while (k < known && ids[i] != list->mpBegin[k].mSourceID)
+            ++k;
+        if (k == known) {
+            const ReferenceRecord& record = it.mpNode->mRecord;
+            const ReferenceResource* const resource = (const ReferenceResource*)record.mpResource;
+            Arena* const arena = resource->mpArena;
+            const int32_t count = (int32_t)arena->GetNumExportedObjects();
+            bool exported = false;
+            for (int32_t j = 0; j < count; ++j) {
+                rw::core::arena::ArenaExportedObject object;
+                arena->GetExportedObjectByIndex(j, &object);                         // 0x011e28e0
+                if (object.typeId == 0x2000b && object.ptr == record.mpObject) {
+                    ExternalRef ref;
+                    ref.mSourceID = ids[i];
+                    ref.mIndex = (uint16_t)j;
+                    ref.mGroup = resource->mGroup;
+                    ref.mInstance = resource->mInstance;
+                    if (own && resource->mGroup == own->mGroup) {
                         ref.mGroup = 0xffffffff;
-                    if (ref.mInstance == extra[0])
-                        ref.mInstance = 0xffffffff;
+                        if (resource->mInstance == own->mInstance)
+                            ref.mInstance = 0xffffffff;
+                    }
+                    PushReference(list, ref);
+                    exported = true;
+                    break;
                 }
-                if (vec->mpEnd < vec->mpCapacity) {
-                    *vec->mpEnd++ = ref;
-                } else {
-                    FUN_0079ace0(vec, 0, vec->mpEnd, &ref);
-                }
-                added = true;
-                break;
             }
+            if (!exported)
+                ids[i] = 0xffffffff;
         }
-        if (!added)
-            ids[i] = 0xffffffff;
-        ++nFound;
+        ++found;
     }
-    return nFound;
+    return found;
 }
 
 // @ 0x00710a50

@@ -251,7 +251,6 @@ struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct cSPCreatureCitizen_s00c2_5a50 {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void SetCurrentToolEffect(int, unsigned int);  // 0x00c24f40
-    bool FUN_00c25480(unsigned int, bool);  // 0x00c25480
     void FUN_00c25f80();  // 0x00c25f80
     void ForceOrdersUpdate();  // 0x00c26450
     int FUN_00c26120();  // 0x00c26120
@@ -1742,7 +1741,7 @@ struct Citizen_s00da_bdf0 : CreatureBase, CLoco
     __forceinline CTribe* GetTribe() { return (CTribe*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
     __forceinline void FUN_00c14750(int a) { ((::CreatureBase_s00c1_4350*)this)->UpdateLocomotion(a); }  // 0x00c14750
     __forceinline void    FUN_00c0ba10() { ::FUN_00c0ba10((::Simulator::cCreatureBase*)this); }
-    __forceinline bool FUN_00c25480(int a, int b) { return (bool)((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c25480((unsigned int)a, b != 0); }  // 0x00c25480
+    __forceinline bool FUN_00c25480(int a, int b) { return (bool)((SP::cSPCreatureCitizen*)this)->ApplyOrder((unsigned int)a, b != 0); }  // 0x00c25480
     __forceinline void MoveToPointAtSpeed(int mode, const Vec3_s00da_bdf0* point, float s1, float s2) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)mode, (::Vec3f*)point, s1, s2); }  // 0x00c1c1d0
     __forceinline void MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00da_bdf0* point, const Vec3_s00da_bdf0* facing, float s1, float s2) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAndFacingAtSpeed((void*)mode, (::Vec3f*)point, (::Vec3f*)facing, s1, s2); }
     int     FUN_00c22820();
@@ -2111,7 +2110,7 @@ class cSPCreatureCitizen_s00da_cd40 { public:
     __forceinline bool WaitForAnimEventOrEnd(unsigned ev, int* out, int a, int b, int c) { return (bool)((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd((int)ev, (unsigned int*)out, (int)a, (int)b, (int)c); }  // 0x00c14ef0
     __forceinline void MoveToPointAtSpeed(int mode, const cSPVector3* p, float s0, float s1) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)mode, (::Vec3f*)p, s0, s1); }  // 0x00c1c1d0
     __forceinline void MoveToPointAndFacingAtSpeed(int mode, const cSPVector3* p, const cSPVector3* facing, float s0, float s1) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAndFacingAtSpeed((void*)mode, (::Vec3f*)p, (::Vec3f*)facing, (float)s0, (float)s1); }  // 0x00c1c5c0
-    __forceinline bool FUN_00c25480(int a, int b) { return (bool)((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c25480((unsigned int)a, b != 0); }  // 0x00c25480
+    __forceinline bool FUN_00c25480(int a, int b) { return (bool)((SP::cSPCreatureCitizen*)this)->ApplyOrder((unsigned int)a, b != 0); }  // 0x00c25480
     __forceinline void TryJumpToTarget(int a, const cSPVector3* p, void* b, float c, int d) { ((::cSPCreatureBase_s00c1_8b40*)this)->TryJumpToTarget((const ::Vec3f*)a, (const ::Vec3f*)p, (int)b, (float)c, d != 0); }  // 0x00c190e0
     __forceinline void d0c0(unsigned a, char b) { ((::CCB_s00c0_ce80*)this)->d0c0(a, b != 0); }  // 0x00c0d0c0
 };
@@ -2562,7 +2561,7 @@ static inline char  IsNearGoal(void *p) { return ((::CLocoObject*)p)->IsNearGoal
 static inline bool  CCM_e0c0(void *p, int a) { return ((::CCM*)p)->e0c0(a); }
 static inline void  CCB_cff0(void *p, int a) { ((::CCB_s00c0_ce80*)p)->cff0(a); }
 static inline void  FUN_00c14750(void *p, int a) { ((::CreatureBase_s00c1_4350*)p)->UpdateLocomotion(a); }
-static inline char  FUN_00c25480(void *p, int a, int b) { return ((::cSPCreatureCitizen_s00c2_5a50*)p)->FUN_00c25480((unsigned int)a, b != 0); }
+static inline char  FUN_00c25480(void *p, int a, int b) { return ((SP::cSPCreatureCitizen*)p)->ApplyOrder((unsigned int)a, b != 0); }
 static inline void *FUN_00c41ec0_s00db_2060(void *p) { return ((Spatial*)p)->GetContext(); }
 static inline void *FUN_00c423c0_s00db_2060(void *p) { return ::FUN_00c423c0((::cRoadTail*)p); }
 static inline float FUN_00bfc490_s00db_2060(void *p) { return ((SP::cCombatant*)p)->GetHealthPointPercent(); }
@@ -4796,7 +4795,7 @@ struct Citizen_s00db_10d0 {
     void   __thiscall SetFacing(float x, float y, float z);  // 0x00c227f0
     void   __thiscall FUN_00c23300(void* bundle, int a);     // 0x00c23300
     void   __thiscall FUN_00c25f80();                  // 0x00c25f80
-    __forceinline int FUN_00c25480(int a, int b) { return (int)((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c25480((unsigned int)a, b != 0); }  // 0x00c25480
+    __forceinline int FUN_00c25480(int a, int b) { return (int)((SP::cSPCreatureCitizen*)this)->ApplyOrder((unsigned int)a, b != 0); }  // 0x00c25480
     __forceinline void ForceOrdersUpdate() { ((::cSPCreatureCitizen_s00c2_5a50*)this)->ForceOrdersUpdate(); }  // 0x00c26450
     __forceinline void MoveToPointAtSpeed(int a, void* p, float x, float y) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)a, (::Vec3f*)p, x, y); }  // 0x00c1c1d0
     __forceinline void MoveToPointAndFacingAtSpeed(int a, void* p, void* r, float b, float c) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAndFacingAtSpeed((void*)a, (::Vec3f*)p, (::Vec3f*)r, b, c); }  // 0x00c1c5c0
@@ -6025,7 +6024,7 @@ struct Creature_s00db_86a0__b {
     u32    PlayAnimation(u32 id, int a, int b);  // 0x00c12190
     __forceinline void MoveToPointAtSpeed(int a, const Vec3* p, float s0, float s1) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)a, (::Vec3f*)p, s0, s1); }  // 0x00c1c1d0
     int    FUN_00c26120();                       // 0x00c26120
-    __forceinline bool FUN_00c25480(int a, int b) { return (bool)((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c25480((unsigned int)a, b != 0); }  // 0x00c25480
+    __forceinline bool FUN_00c25480(int a, int b) { return (bool)((SP::cSPCreatureCitizen*)this)->ApplyOrder((unsigned int)a, b != 0); }  // 0x00c25480
 };
 struct IdleBlock {
     u32  mState;                                 // +0x00
@@ -15657,7 +15656,7 @@ bool FUN_00db9280(Creature_s00db_86a0__b* self, int, int, u32 flags, int, IdleBl
 {
     switch (mem->mState) {
     case 0:
-        if (((cSPCreatureCitizen_s00c2_5a50*)self)->FUN_00c25480(((cSPCreatureCitizen_s00c2_5a50*)self)->FUN_00c26120(), false))
+        if (((SP::cSPCreatureCitizen*)self)->ApplyOrder(((cSPCreatureCitizen_s00c2_5a50*)self)->FUN_00c26120(), false))
             mem->EnterWalk();
         break;
     case 1:
