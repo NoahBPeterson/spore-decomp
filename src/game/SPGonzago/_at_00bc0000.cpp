@@ -3747,7 +3747,9 @@ extern "C" void FUN_00bc2670(float len)
         if (neg) {
             axis = (float*)p->GetRotationAxis();
             float v[3];
-            float a0 = axis[0], a1 = axis[1], a2 = axis[2];
+            float a0 = axis[0];
+            _ReadWriteBarrier();
+            float a1 = axis[1], a2 = axis[2];
             v[0] = -a0;
             v[1] = -a1;
             v[2] = -a2;
@@ -3764,7 +3766,9 @@ extern "C" void FUN_00bc2670(float len)
             if (r > 0.0f) { p->SetRotationPeriod(r); return; }
             axis = (float*)p->GetRotationAxis();
             float v[3];
-            float a0 = axis[0], a1 = axis[1], a2 = axis[2];
+            float a0 = axis[0];
+            _ReadWriteBarrier();
+            float a1 = axis[1], a2 = axis[2];
             v[0] = -a0;
             v[1] = -a1;
             v[2] = -a2;
