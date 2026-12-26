@@ -19,6 +19,7 @@
 #include "EA/RefCountVTemplate.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/Variant.h"
 #include "Spui/SPUIAnimation.h"
@@ -2363,3 +2364,100 @@ void AssetView_fa20::InitLayout(bool bRespondsToInput, bool bUseLayoutPool)
 // Globals this file owns
 SpVec g_sporeVec;   // 0x015fa018
 
+template <class DataT> struct AnimationInstance;             // these are Spui/SPUIAnimation.cpp's
+struct WindowAreaAnimData;
+struct AnimationTimerStorage;
+class IWindowMethods;
+AnimationInstance<WindowAreaAnimData>* __cdecl SPUICreateWindowAnimationTargetArea(
+    AnimationInstance<WindowAreaAnimData>* out, IWindowMethods* target, const EA::RectT<float>* area, AnimationTimerStorage* timer);  // 0x007f7480
+// Room for the animation the factory fills in; it is released like any other.
+struct AreaAnimation_s0066f210 {
+    int mStorage[sizeof(cSPUIAnimator::cAnimation) / sizeof(int)];
+
+    __forceinline AreaAnimation_s0066f210() {}
+    __forceinline ~AreaAnimation_s0066f210() { ((cSPUIAnimator::cAnimation*)this)->cSPUIAnimator::cAnimation::~cAnimation(); }
+    __forceinline AnimationInstance<WindowAreaAnimData>* Out() { return (AnimationInstance<WindowAreaAnimData>*)this; }
+};
+extern const int kWindowNodeOffset_s0066f210;               // 0x01440aec  from a child list's node to its window
+bool __cdecl FUN_0066f130(void* window);                    // 0x0066f130
+
+// Zooms one child of a window up to fill its parent and hides the others, or puts everything back.
+struct WindowZoom_s0066f210 {
+    void*              mpVtbl;                              // +0x00
+    unsigned int       mZoomedId;                           // +0x04  0 when nothing is zoomed
+    EA::RectT<float>   mNormalArea;                         // +0x08
+
+    void Toggle(cSPUILayout* layout, unsigned int id);
+};
+static __forceinline EA::UTFWin::IWindow* WindowOf_s0066f210(const EA::UTFWin::WindowIterator& it)
+{
+    return (EA::UTFWin::IWindow*)((char*)it.mpNode + kWindowNodeOffset_s0066f210);
+}
+static __forceinline float Width_s0066f210(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float Height_s0066f210(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+static __forceinline void SetRect_s0066f210(EA::RectT<float>& r, float left, float top, float right, float bottom)
+{
+    r.mLeft = left;
+    r.mTop = top;
+    r.mRight = right;
+    r.mBottom = bottom;
+}
+static __forceinline void CopyRect_s0066f210(EA::RectT<float>& to, const EA::RectT<float>& from)
+{
+    to.mLeft = from.mLeft;
+    to.mTop = from.mTop;
+    to.mRight = from.mRight;
+    to.mBottom = from.mBottom;
+}
+
+// @ 0x0066f210
+void WindowZoom_s0066f210::Toggle(cSPUILayout* layout, unsigned int id)
+{
+    EA::UTFWin::IWindow* const window = layout->FindWindowByID(id, true);
+    EA::UTFWin::IWindow* const parent = window ? window->GetParent() : 0;
+    cSPUIAnimator* const animator = CurrentAnimator();
+    if (window && parent) {
+        EA::RectT<float> area;
+        CopyRect_s0066f210(area, window->GetPhysicalArea());
+        if (mZoomedId == 0) {
+            parent->ChildToFront(window);
+            for (EA::UTFWin::WindowIterator it = parent->ChildBegin(); it.mpNode != parent->ChildEnd().mpNode; it.mpNode = it.mpNode->mpNext) {
+                EA::UTFWin::IWindow* const child = WindowOf_s0066f210(it);
+                if (child == window) {
+                    mZoomedId = id;
+                    CopyRect_s0066f210(mNormalArea, child->GetPhysicalArea());
+                    SetRect_s0066f210(area, 0.0f, 0.0f, Width_s0066f210(parent->GetPhysicalArea()), Height_s0066f210(parent->GetPhysicalArea()));
+                } else {
+                    child->SetFlag(1, false);
+                }
+            }
+        } else {
+            for (EA::UTFWin::WindowIterator it = parent->ChildBegin(); it.mpNode != parent->ChildEnd().mpNode; it.mpNode = it.mpNode->mpNext) {
+                EA::UTFWin::IWindow* const child = WindowOf_s0066f210(it);
+                if (child->GetId() == id) {
+                    mZoomedId = 0;
+                    CopyRect_s0066f210(area, mNormalArea);
+                } else {
+                    child->SetFlag(1, true);
+                }
+            }
+        }
+
+        if (animator) {
+            animator->RemoveAnimation(window, (unsigned int)-1);
+            window->SetFlag(0x1000, true);
+            AnimationSequence* sequence;
+            cSPUIAnimator::cAnimation& zoom = SPUICreateAnimationSequence(&sequence);
+            sequence->AddAnimation(
+                (const AnimationStorage*)SPUICreateWindowAnimationTargetArea(AreaAnimation_s0066f210().Out(), (IWindowMethods*)window, &area,
+                    (AnimationTimerStorage*)&SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.3f, 2)),
+                window, 0);
+            sequence->AddAnimation(
+                (const AnimationStorage*)&SPUICreateObjectEventAnimation((ObjectAnimEventFn)&FUN_0066f130, window, EA::Variant()),
+                window, 0);
+            ((SPUIAnimatorImpl*)animator)->AddAnimation((const AnimationStorage*)&zoom, window, 0);
+        } else {
+            window->SetPhysicalArea(area);
+        }
+    }
+}
