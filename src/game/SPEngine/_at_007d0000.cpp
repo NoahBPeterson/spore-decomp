@@ -775,13 +775,21 @@ struct SimVecU {             // SP::SimpleVector<unsigned int> (0x004cd3c0 = res
     unsigned int* mpBegin;
     unsigned int* mpEnd;
     unsigned int* mpCapacity;
-    void resize(unsigned int n);          // 0x004cd3c0
+    int mAllocator[2];
+    SimVecU() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __declspec(noalias) void resize(unsigned int n);          // 0x004cd3c0
     ~SimVecU() { if (mpBegin[-1] != 0) operator delete[](mpBegin); }
+};
+union OptionValue {          // the value an option is reported with; type 2 is an integer
+    char* mText;
+    int mInt;
+    float mFloat;
+    double mDouble;
 };
 struct AutomateRunner {
     char pad0[0xc];
     void (__cdecl* mLog2)(void*);                          // +0xc
-    void (__cdecl* mLog1)(char*, int, unsigned int*);      // +0x10
+    void (__cdecl* mLog1)(char*, int, OptionValue*);       // +0x10
     char pad1[0x18];
     HMODULE mModule;        // +0x2c
     void ListCommands();    // 007db1b0
@@ -800,28 +808,33 @@ struct CmdMsg {
     int a20;          // +0x20
     char pad[0x14];   // +0x24 .. +0x38
 };
+// The options that automated runs can list and set, by property id.
+static const unsigned int kOptionIds[9] = {
+    0x046170a6, 0x0461709e, 0x0461709f, 0x046170a0, 0x046170a3,
+    0x046170a7, 0x05c9482d, 0x4c0dd839, 0x7d8ed666};   // 0x014129d8
+static const unsigned int kNumOptions = 9;
+
+// @ 0x007db2a0
 void AutomateRunner::ListCommands2()
 {
     IConfigManager2* cm = (IConfigManager2*)SP::ConfigManager();
-    if (!cm)
-        return;
-    SimVecU v;
-    v.mpBegin = 0; v.mpEnd = 0; v.mpCapacity = 0;
-    v.resize(9);
-    v.mpBegin[0] = 0x046170a6;
-    v.mpBegin[1] = 0x0461709e;
-    v.mpBegin[2] = 0x0461709f;
-    unsigned int n = (unsigned int)(((int)v.mpEnd - (int)v.mpBegin) >> 2);
-    for (unsigned int i = 0; i < n; ++i) {
-        char buf[32];
-        Sprintf8(buf, "%x", v.mpBegin[i]);
-        CmdMsg m = {};
-        m.mType = 2;
-        m.mText = buf;
-        m.a10 = 1;
-        m.a18 = 3;
-        m.a20 = 3;
-        mLog2(&m);
+    if (cm) {
+        SimVecU ids;
+        ids.resize(kNumOptions);
+        memcpy(ids.mpBegin, kOptionIds, kNumOptions);   // retail copies this many bytes, not this many ids
+        unsigned int n = (unsigned int)(ids.mpEnd - ids.mpBegin);
+        for (unsigned int i = 0; i < n; ++i) {
+            char name[32];
+            Sprintf8(name, "%x", ids.mpBegin[i]);
+            CmdMsg m;
+            memset(&m, 0, sizeof(m));
+            m.mType = 2;
+            m.mText = name;
+            m.a10 = 1;
+            m.a18 = 3;
+            m.a20 = 3;
+            mLog2(&m);
+        }
     }
 }
 struct CommandLine79 {
@@ -1805,20 +1818,19 @@ bool PluginLoader::Load(const char* name, char* afterSemi)
 void AutomateRunner::ListCommands()
 {
     IConfigManager2* cm = (IConfigManager2*)SP::ConfigManager();
-    if (!cm)
-        return;
-    SimVecU v;
-    v.mpBegin = 0; v.mpEnd = 0; v.mpCapacity = 0;
-    v.resize(9);
-    v.mpBegin[0] = 0x046170a6;
-    v.mpBegin[1] = 0x0461709e;
-    v.mpBegin[2] = 0x0461709f;
-    unsigned int n = (unsigned int)(((int)v.mpEnd - (int)v.mpBegin) >> 2);
-    for (unsigned int i = 0; i < n; ++i) {
-        unsigned int id = cm->v12(v.mpBegin[i]);
-        char buf[36];
-        Sprintf8(buf, "%x", v.mpBegin[i]);
-        mLog1(buf, 2, &id);
+    if (cm) {
+        SimVecU ids;
+        ids.resize(kNumOptions);
+        memcpy(ids.mpBegin, kOptionIds, kNumOptions);   // bytes again, as in ListCommands2
+        unsigned int n = (unsigned int)(ids.mpEnd - ids.mpBegin);
+        for (unsigned int i = 0; i < n; ++i) {
+            unsigned int id = cm->v12(ids.mpBegin[i]);
+            char name[32];
+            Sprintf8(name, "%x", ids.mpBegin[i]);
+            OptionValue value;
+            value.mInt = id;
+            mLog1(name, 2, &value);
+        }
     }
 }
 
