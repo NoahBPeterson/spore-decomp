@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0063d170 256 ConstructVideoURL (cdecl bool(in,out)): find_last_of + substr + sprintf with the string passed by value, complete; original keeps the empty-string begin/cap in ebx/ebp and the result flag in memory [equiv: WEAK 166 valid inputs, 100% coverage]
 00df5670 247 flags /O2 /MD /Gy /TP /arch:SSE; difftest FAIL (import: IsDebuggerPresent); cString temporary hoisted to function scope (orig keeps per-block stack frame, sub esp,0x14)

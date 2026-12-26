@@ -13,6 +13,13 @@ uint32_t gEditorSoundHandles[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d223
 uint32_t gListBase1440aec = 0xfffffffc; // 0x01440aec
 #include <math.h>
 #include "SP/cGameNounManager.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IDrawable.h"
+#include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/Image.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "EA/COM/IRefCount.h"
 using EA::COM::IRefCount;
 #include "EA/Audio/IConfiguration.h"
@@ -413,7 +420,6 @@ struct Connector {
     void* mpField10;  // +0x10
     void Init(void* server, void* handler, void* key, int mode);    // 0x004db620 (ret 0x10)
 };
-struct ImageEntry { int m0, m4, m8; };
 struct cCityMusicEditor_s00ea_0910 {
     void* mpVtbl_00;                  // +0x00
     void* mpVtbl_04;                  // +0x04
@@ -424,7 +430,7 @@ struct cCityMusicEditor_s00ea_0910 {
     char  mPad44[0x10];               // +0x44..+0x54
     void* mpArray54;                  // +0x54
     char  mPad58[0x6c];               // +0x58..+0xc4
-    ImageEntry* mpImages[3];          // +0xc4,+0xc8,+0xcc
+    EA::ResourceMan::Key* mpImageKeys[3]; // +0xc4,+0xc8,+0xcc
     void* mpFieldD0;                  // +0xd0
     void* mpFieldD4;                  // +0xd4
     cPlayerCityMusic_s00ea_0910* mpPlayer;       // +0xd8
@@ -1320,40 +1326,40 @@ CityMusicEditor_00ea0ea0::CityMusicEditor_00ea0ea0()
                        : 0;
 }
 
+// The drawable interface 0x103c1908, which takes one image per button state.
+class IStateImageDrawable : public EA::COM::IUnknown32 {
+public:
+    virtual EA::UTFWin::IDrawable* AsIDrawable();                    // slot 4
+    virtual void SetImage(int state, EA::UTFWin::Image* image);      // slot 5
+};
+
 // @ 0x00ea1060
 void __fastcall FUN_00ea1060(cCityMusicEditor_s00ea_0910* self)
 {
-    static const u32 s_ids[3] = { 0x41914e9, 0x41914f0, 0x41914f3 };
-    for (int k = 0; k < 3; ++k) {
-        IWinNode* w = ((IWinNode*)((cSPUILayout*)self->mpLayout)->FindWindowByID(s_ids[k], 1));
-        void* it = 0;
-        void* end = 0;
-        w->vcc(&it);
-        w->vd0(&end);
-        while (it != end) {
-            IWinNode* node = *(IWinNode**)it;
-            IWinNode* created = (IWinNode*)node->vf0(0x5bfe9d0, 0);
-            ImageEntry* images = self->mpImages[k];
-            if (created && images) {
-                int idx = node->v1c();
-                ImageEntry* e = &images[idx - 1];
-                void* image = 0;
-                CreateImageFromResource2(e, &image, 0, -1, -1);
-                IObject* obj = (IObject*)created->va8();
-                if (obj)
-                    obj = (IObject*)obj->o0c(0x103c1908);
-                if (obj)
-                    obj->o14(0, image);
-                if (image)
-                    ((IRef4*)image)->Release();
+    using EA::UTFWin::IWindow;
+    unsigned int panelIds[3] = { 0x41914e9, 0x41914f0, 0x41914f3 };
+    for (unsigned int i = 0; i < 3; ++i) {
+        cSPUILayout* layout = (cSPUILayout*)self->mpLayout;
+        IWindow* panel = layout->FindWindowByID(panelIds[i], true);
+        EA::UTFWin::WindowIterator it = panel->ChildBegin();
+        EA::UTFWin::WindowIterator end = panel->ChildEnd();
+        for (; it.mpNode != end.mpNode; it.mpNode = it.mpNode->mpNext) {
+            IWindow* button = (IWindow*)((char*)it.mpNode + gListBase1440aec);
+            IWindow* icon = button->GetChild(0x5bfe9d0, false);
+            if (icon && self->mpImageKeys[i]) {
+                EA::ResourceMan::Key key = self->mpImageKeys[i][button->GetId() - 1];
+                EA::AutoRefCount<EA::UTFWin::Image> image;
+                CreateImageFromResource2(&key, (void**)&image.mpObject, 0, -1, -1);
+                EA::UTFWin::IDrawable* fill = icon->GetFill();
+                IStateImageDrawable* drawable =
+                    fill ? (IStateImageDrawable*)fill->AsInterface((EA::COM::InterfaceId)0x103c1908) : 0;
+                drawable->SetImage(0, image);
             }
-            it = *(void**)it;
         }
     }
     ((SP::Audio::cCityMusicNoteEditor*)self->mpNoteEditor)->ReloadConfig();
     self->Redraw();
-    IWinNode* w = ((IWinNode*)((cSPUILayout*)self->mpLayout)->FindWindowByID(0x45958e0, 1));
-    w->v104(self);
+    ((cSPUILayout*)self->mpLayout)->FindWindowByID(0x45958e0, true)->AddProc((EA::UTFWin::IWinProc*)self);
 }
 
 // @ 0x00ea1200

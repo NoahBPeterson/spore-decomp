@@ -324,7 +324,7 @@ Blk28* FUN_01068710(Blk28*, Blk28*, Blk28*);  // 0x01068710
 extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 char __stdcall FUN_0106b7e0(void*, void*);  // 0x0106b7e0
 void* FUN_01021370();  // 0x01021370
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+__declspec(noinline) void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using EA::UTFWin::IWinProc;
 
 // ---- items of slice s00435d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1176,7 +1176,7 @@ extern void* FUN_0067cac0(int a, int b);                                // 0x67c
 extern void* FUN_00c37230(void* a, void* b, void* c);                     // 0xc37230
 extern void* __stdcall FUN_00ffbe50(int a, int b);                      // 0xffbe50 SP::GetUFOSimulator (callee cleans)
 
-extern "C" float FUN_010434e0(void* a) throw(...);                                     // 0x10434e0
+extern "C" float FUN_010434e0(void* a, void* b) throw(...);                                     // 0x10434e0
 
 struct Vtbl { void* mSlots[0x120 / 4]; };
 typedef void  (__thiscall *VFn_v)(void*);
@@ -1263,7 +1263,7 @@ struct cSPUISpace_s0106_ada0 {
 
     void FUN_0106ada0();  // 0x0106ada0 (cSPUISpace::FUN_0106ada0)
     void FUN_0106b220(void* badge);
-    void ManageSeti(void* civ, int unusedArg);  // 0x0106b310 (cSPUISpace::ManageSeti)
+    void ManageSeti(const ::SP::cCivData* star, float);  // 0x0106b310 (cSPUISpace::ManageSeti)
     void FUN_0106b500(void* item);  // 0x0106b500 (cSPUISpace::FUN_0106b500)
     void FUN_0106b630();  // 0x0106b630 (cSPUISpace::FUN_0106b630)
     int  FUN_0106b9b0(int key, int index);  // 0x0106b9b0 (cSPUISpace::FUN_0106b9b0)
@@ -9747,69 +9747,95 @@ __declspec(noinline) void cSPUISpace_s0106_ada0::FUN_0106b220(void* badge)
     *(uint8_t*)((char*)tribe + 0xa0) = 1;
 }
 
-// @ 0x0106b310
-void cSPUISpace_s0106_ada0::ManageSeti(void* civ, int unusedArg)
-{
-    (void)unusedArg;
-
-    if (FUN_01021080_s0106_ada0() != 2) {
-        this->FUN_01068230();
-        return;
-    }
-    void* inv = ((::SP::cSPSimulatorSpaceGame*)FUN_01002bd0())->GetPlayerInventory();
-    if (((VFn_ci)VSLOT(inv, 0x74))(inv, 0x16e2368) == 0) {
-        this->FUN_01068230();
-        return;
-    }
-    if ((((GameTimeManager_s0106_ada0*)::SP::GameTimeManager())->mState >> 1) & 1) {
-        this->FUN_01068230();
-        return;
-    }
-
-    if (civ != 0) {
-        float z    = FUN_010434e0(((void* (__cdecl*)(void*))&::FUN_01021240)(((Engine*)civ)->FUN_005c65e0()));
-        float maxz = ((Engine*)FUN_00ffbe50(0, 0))->FUN_00ffbfd0();
-        if (maxz >= z) {
-            char  ok = ((Engine*)civ)->FUN_00bb9fb0();
-            void* h  = this->mSetiHandle;
-            void* audio = ::GetSystemAT();
-            bool  playing = false;
-            if (audio != 0)
-                playing = ((VFn_ci)VSLOT(audio, 0x28))(audio, (int)h) != 0;
-            if (!playing) {
-                void* p = audio != 0 ? ((VFn_p)VSLOT(audio, 0x20))(audio) : 0;
-                int msg = ok != 0 ? 0x40ffb740 : 0x61fcea3d;
-                this->mSetiHandle = p;
-                RecordEvent2(msg, (uint32_t)(size_t)p);
-            }
-            if (ok != 0 && this->mSetiFX == 0) {
-                void* emgr = SP::EffectsManager();
-                if (this->mSetiFX != 0) {
-                    void* t = this->mSetiFX; this->mSetiFX = 0;
-                    ((VFn_v)VSLOT(t, 4))(t);
-                }
-                ((VFn_vpp4)VSLOT(emgr, 0x2c))(emgr, (void*)0x28115ab8, (void*)0, (int)&this->mSetiFX, 0, 0);
-                if (this->mSetiFX != 0) {
-                    XformMsg msg;
-                    ((DirtyState*)&msg)->SetKey(*(const DirtyStateKey*)((Engine*)civ)->FUN_005c65e0());
-                    ((VFn_vp)VSLOT(this->mSetiFX, 0x14))(this->mSetiFX, &msg);
-                    ((VFn_vi)VSLOT(this->mSetiFX, 8))(this->mSetiFX, 0);
-                }
-            }
-            return;
+// What ManageSeti asks of the systems it uses.
+namespace Seti {
+struct Audio {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+    virtual uint32_t NewHandle();                                              // +0x20
+    virtual void V24();
+    virtual uint8_t IsPlaying(uint32_t handle);                                   // +0x28
+};
+struct Effect {                                                                // EA::Swarm::cIVisualEffect
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Start(int transition);                                        // +0x08
+    virtual void V0c(); virtual void V10();
+    virtual void SetTransform(const XformMsg& transform);                      // +0x14
+};
+struct Effects {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+    virtual void V20(); virtual void V24(); virtual void V28();
+    virtual bool Create(uint32_t id, uint32_t group, Effect** result);         // +0x2c
+};
+struct Cargo {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+    virtual void V20(); virtual void V24(); virtual void V28(); virtual void V2c(); virtual void V30(); virtual void V34(); virtual void V38(); virtual void V3c();
+    virtual void V40(); virtual void V44(); virtual void V48(); virtual void V4c(); virtual void V50(); virtual void V54(); virtual void V58(); virtual void V5c();
+    virtual void V60(); virtual void V64(); virtual void V68(); virtual void V6c(); virtual void V70();
+    virtual bool Has(const EA::ResourceMan::Key& item);                        // +0x74
+};
+struct EffectRef {                                                             // EA::AutoRefCount<EA::Swarm::cIVisualEffect>
+    Effect* mpObject;
+    __forceinline Effect** AsPPTypeParam()
+    {
+        if (mpObject) {
+            Effect* const old = mpObject;
+            mpObject = 0;
+            old->Release();
         }
+        return &mpObject;
     }
-
-    // ---- shared tail --------------------------------------------------------
-    void* h = this->mSetiHandle;
-    void* audio = ::GetSystemAT();
-    if (audio != 0 && ((VFn_ci)VSLOT(audio, 0x28))(audio, (int)h) != 0) {
-        PostSoundMessage((uint32_t)h, 1);
-        void* sys = ::GetSystemAT();
-        uint32_t v = sys != 0 ? ((VFn_u)VSLOT(sys, 0x20))(sys) : 0;
-        RecordEvent2(0x17b6fd56, v);
+};
+static __forceinline bool Bit(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
+static __forceinline uint8_t IsPlaying(uint32_t handle)
+{
+    Audio* const audio = (Audio*)::GetSystemAT();
+    return audio ? audio->IsPlaying(handle) : 0;
+}
+static __forceinline uint32_t NewHandle()
+{
+    Audio* const audio = (Audio*)::GetSystemAT();
+    return audio ? audio->NewHandle() : 0;
+}
+}
+extern const EA::ResourceMan::Key kSetiDetectorKey;                            // 0x016e2368
+// Plays the detector's sound and beam while the pointer is over a star in range.
+// @ 0x0106b310
+void cSPUISpace_s0106_ada0::ManageSeti(const ::SP::cCivData* star, float)
+{
+    using namespace Seti;
+    if (FUN_01021080_s0106_ada0() == 2
+        && ((Cargo*)((::SP::cSPSimulatorSpaceGame*)FUN_01002bd0())->GetPlayerInventory())->Has(kSetiDetectorKey)
+        && !Bit(((GameTimeManager_s0106_ada0*)::SP::GameTimeManager())->mState, 1)) {
+        if (star) {
+            const float distance = FUN_010434e0((void*)&((const ::SP::cCivData*)::FUN_01021240())->GetCities(), (void*)&star->GetCities());
+            if (((Engine*)::SP::GetUFOSimulator())->FUN_00ffbfd0() >= distance) {
+                const uint8_t found = (uint8_t)((::n00bb9950::cStarRecord*)star)->HasMonolith();
+                if (!Seti::IsPlaying((uint32_t)mSetiHandle)) {
+                    mSetiHandle = (void*)NewHandle();
+                    RecordEvent2(found ? 0x40ffb540 : 0x61fcea3d, (uint32_t)mSetiHandle);
+                }
+                if (found && !mSetiFX) {
+                    Seti::EffectRef& beam = (Seti::EffectRef&)mSetiFX;
+                    ((Effects*)::SP::EffectsManager())->Create(0x28115ab8, 0, beam.AsPPTypeParam());
+                    if (beam.mpObject) {
+                        XformMsg transform;
+                        ((DirtyState*)&transform)->SetKey((const DirtyStateKey&)star->GetCities());
+                        beam.mpObject->SetTransform(transform);
+                        beam.mpObject->Start(0);
+                    }
+                }
+                return;
+            }
+        }
+        if (Seti::IsPlaying((uint32_t)mSetiHandle)) {
+            PostSoundMessage((uint32_t)mSetiHandle, 1);
+            RecordEvent2(0x17b6fd56, NewHandle());
+        }
+        FUN_01068230();
+    } else {
+        FUN_01068230();
     }
-    this->FUN_01068230();
 }
 
 // @ 0x0106b500

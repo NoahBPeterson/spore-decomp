@@ -42,6 +42,7 @@ template <class T> inline const T& vmax(const T& a, const T& b) { return b < a ?
 
 // ---- items of slice s0091a680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void* pDst, int nValue, size_t nLen);
+extern "C" size_t __cdecl strlen(const char* pText);
 extern "C" wchar_t* __cdecl wcscpy(wchar_t* pDst, const wchar_t* pSrc);
 static const char gEastlAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";    // 0x013ebb38 ".../EASTL/allocator.h"
 extern const void* gWideTokenTable = 0;         // 0x01667b34
@@ -50,9 +51,11 @@ extern "C" void FUN_0057cb10();                                    // 0x0057cb10
 int __cdecl GetSymbolInfoTypeFromDatabase(const void* pDatabase);   // 0x0091a200
 struct cWString {
     uint16_t* mpBegin;                  // +0x00
-    uint16_t* mpCapacityEnd;            // +0x04
-    uint16_t* mpEnd;                    // +0x08
+    uint16_t* mpEnd;                    // +0x04
+    uint16_t* mpCapacity;               // +0x08
     uint16_t* mpSSOBuffer;              // +0x0c
+    bool empty() const { return mpBegin == mpEnd; }
+    const char* c_str() const { return (const char*)mpBegin; }
 };
 struct cLookupNode {
     cLookupNode* mpNext;                // +0x00
@@ -78,7 +81,7 @@ struct cEntryFlags {
         };
         struct {
             uint16_t mPadLow;           // +0x40
-            uint16_t mExtra;            // +0x42
+            int16_t  mExtra;            // +0x42
         };
     };
 };
@@ -138,10 +141,10 @@ struct cAddressRepCache {
     void DoFreeNodes(cHashNode** ppBuckets, uint32_t nBucketCount);     // 0x0091aeb0
     void DoInsert(void** ppIter, const cHashNode* pSource, uint32_t bFlag); // 0x0091ad30
     void DoRehash(uint32_t nBucketCount);                               // 0x0091a380
-    void SetAddressRep(int nIndex, const void* const& pKey, const char* pText,
+    void SetAddressRep(int nIndex, const void* pKey, const char* pText,
                        int nLen, int nValue);                           // 0x0091b000
-    uint32_t GetAddressRep(uint32_t nMask, const void* const& pKey, int* pRep,
-                           int* pLine, char bBuild);                    // 0x0091b0f0
+    uint32_t GetAddressRep(uint32_t nMask, const void* pKey, const char** pRep,
+                           int* pLine, bool bBuild);                    // 0x0091b0f0
 };
 struct cStrStub {
     void Sprintf(const char* pFormat, ...);                   // 0x0091a730
@@ -155,9 +158,23 @@ void GetApplicationPath(wchar_t* buf);  // 0x00935d30
 extern "C" void* FUN_00921150(const wchar_t* pText, const wchar_t* pToken,
                    const void* pTable);                               // 0x00921150
 void  __fastcall FUN_0091a4f0(cAddressRepEntry* pEntry);              // 0x0091a4f0
-void  __stdcall vector_ctor_iterator_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
-                             void* pCtor);                            // 0x00401930
-void  __fastcall FUN_00919a60(cAddressRepEntry* pEntry);              // 0x00919a60 (element constructor)
+// A string that starts out in its own 0x100-byte buffer (constructor in DWARF2File.cpp).
+struct FixedString2048 {
+    char* mpBegin;                      // +0x00
+    char* mpEnd;                        // +0x04
+    char* mpCapacity;                   // +0x08
+    uint32_t mAllocator;                // +0x0c
+    char* mpPoolBegin;                  // +0x10
+    char mBuffer[0x100];                // +0x14
+    FixedString2048();                                                  // 0x00919a60
+    bool empty() const { const char* pEnd = mpEnd; return mpBegin == pEnd; }
+    const char* c_str() const { return mpBegin; }
+    int size() const { return mpEnd - mpBegin; }
+    ~FixedString2048()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
+    }
+};
 // ---- items of slice s0091a680 end
 
 // @ 0x0091a530
@@ -437,7 +454,7 @@ uint32_t cAddressRepLookupSet::GetAddressRep(uint32_t nFlags, const void* pAddre
         ((cStrStub*)((char*)pEntry + 0x33c))->Sprintf("0x%08x", (uint32_t)pAddress);
         nResult |= 8;
     }
-    if ((nFlags & 4) && pEntry->mBlocks[0].mpBegin != pEntry->mBlocks[0].mpCapacityEnd)
+    if ((nFlags & 4) && pEntry->mBlocks[0].mpBegin != pEntry->mBlocks[0].mpEnd)
         nResult |= (uint32_t)GetAddressRepSource(pEntry, pLine);
     return nResult;
 }
@@ -454,7 +471,7 @@ void cAddressRepCache::DoFreeNodes(cHashNode** ppBuckets, uint32_t nBucketCount)
             int k = 3;
             do {
                 --pBlock;
-                int nBytes = (int)((char*)pBlock->mpEnd - (char*)pBlock->mpBegin);
+                int nBytes = (int)((char*)pBlock->mpCapacity - (char*)pBlock->mpBegin);
                 if (nBytes > 1 && pBlock->mpBegin) operator delete[](pBlock->mpBegin);
                 --k;
             } while (k >= 0);
@@ -476,17 +493,17 @@ cAddressRepEntry* cAddressRepCache::operator[](const void* const& pKey)
     uint16_t* pEmpty = (uint16_t*)gEmptyString16;
     uint16_t* pEmptyEnd = (uint16_t*)((const char*)gEmptyString16 + 1);
     value.mBlocks[0].mpBegin = pEmpty;
-    value.mBlocks[0].mpCapacityEnd = pEmpty;
+    value.mBlocks[0].mpEnd = pEmpty;
     value.mBlocks[1].mpBegin = pEmpty;
-    value.mBlocks[1].mpCapacityEnd = pEmpty;
+    value.mBlocks[1].mpEnd = pEmpty;
     value.mBlocks[2].mpBegin = pEmpty;
-    value.mBlocks[2].mpCapacityEnd = pEmpty;
+    value.mBlocks[2].mpEnd = pEmpty;
     value.mBlocks[3].mpBegin = pEmpty;
-    value.mBlocks[3].mpCapacityEnd = pEmpty;
-    value.mBlocks[0].mpEnd = pEmptyEnd;
-    value.mBlocks[1].mpEnd = pEmptyEnd;
-    value.mBlocks[2].mpEnd = pEmptyEnd;
-    value.mBlocks[3].mpEnd = pEmptyEnd;
+    value.mBlocks[3].mpEnd = pEmpty;
+    value.mBlocks[0].mpCapacity = pEmptyEnd;
+    value.mBlocks[1].mpCapacity = pEmptyEnd;
+    value.mBlocks[2].mpCapacity = pEmptyEnd;
+    value.mBlocks[3].mpCapacity = pEmptyEnd;
     *(uint32_t*)&value.mFlags = 0;
 
     cHashNode node(pKey, value);
@@ -498,21 +515,17 @@ cAddressRepEntry* cAddressRepCache::operator[](const void* const& pKey)
 }
 
 // @ 0x0091b000
-void cAddressRepCache::SetAddressRep(int nIndex, const void* const& pKey, const char* pText, int nLen, int nValue)
+void cAddressRepCache::SetAddressRep(int nIndex, const void* pKey, const char* pText, int nLen, int nValue)
 {
     cAddressRepEntry* pEntry = (*this)[pKey];
-    uint32_t nKind = pEntry->mFlags.mKind;
-    nKind = (nKind | (1 << (nIndex & 0x1f)));
-    pEntry->mFlags.mKind = nKind;
+    pEntry->mFlags.mKind |= 1 << nIndex;
     if (nIndex == 1) {
         pEntry->mFlags.mInfo = nValue;
     } else if (nIndex == 0) {
-        pEntry->mFlags.mExtra = (uint16_t)nValue;
+        pEntry->mFlags.mExtra = (int16_t)nValue;
     }
     if (nLen < 0) {
-        const char* pEnd = pText;
-        while (*pEnd) ++pEnd;
-        nLen = (int)(pEnd - pText);
+        nLen = (int)strlen(pText);
     }
     ((BasicString*)((char*)pEntry + (nIndex << 4)))->assign(pText, pText + nLen);
 }
@@ -534,60 +547,54 @@ cAddressRepCache::~cAddressRepCache()
 }
 
 // @ 0x0091b0f0
-uint32_t cAddressRepCache::GetAddressRep(uint32_t nMask, const void* const& pKey, int* pRep, int* pLine, char bBuild)
+uint32_t cAddressRepCache::GetAddressRep(uint32_t nMask, const void* pKey, const char** pRep, int* pLine, bool bBuild)
 {
+    uint32_t nResult = 0;
     cAddressRepEntry* pEntry = (*this)[pKey];
-    if (bBuild && ((pEntry->mFlags.mKind & nMask) != nMask)) {
-        cAddressRepEntry aTemp[4];
-        vector_ctor_iterator_00401930(&aTemp[0], 0x114, 4, (void*)FUN_00919a60);
-        mLookupSet.GetAddressRep(nMask, pKey, aTemp, pLine);
-        for (uint32_t nIndex = 0, nBit = 1; nIndex < 4; nIndex++, nBit <<= 1) {
-            if (nMask & nBit) {
-                cWString* s = &aTemp[nIndex].mBlocks[0];
-                if (s->mpBegin != s->mpCapacityEnd)
-                    SetAddressRep((int)nIndex, pKey, (const char*)s->mpBegin,
-                                  (int)((char*)s->mpCapacityEnd - (char*)s->mpBegin),
-                                  *(int*)&aTemp[nIndex].mFlags);
-            }
-        }
-        for (int k = 3; k >= 0; k--) {
-            cWString* s = &aTemp[k].mBlocks[0];
-            int nBytes = (int)((char*)s->mpEnd - (char*)s->mpBegin);
-            if (nBytes > 1 && s->mpBegin) operator delete[](s->mpBegin);
+    if (bBuild && (pEntry->mFlags.mKind & nMask) != nMask) {
+        FixedString2048 aText[4];
+        int aLine[4] = { 0 };
+        mLookupSet.GetAddressRep(nMask, pKey, (cAddressRepEntry*)aText, aLine);
+        for (uint32_t nIndex = 0; nIndex < 4; nIndex++) {
+            if ((nMask & (1 << nIndex)) && !aText[nIndex].empty())
+                SetAddressRep(nIndex, pKey, aText[nIndex].c_str(), aText[nIndex].size(), aLine[nIndex]);
         }
     }
 
-    uint32_t nResult = 0;
+    const cAddressRepEntry& entry = *pEntry;
+    const cWString* pText = entry.mBlocks;
     uint32_t nHave = pEntry->mFlags.mKind & nMask;
-    if (!(nHave & 1) || pEntry->mBlocks[0].mpBegin == pEntry->mBlocks[0].mpEnd) {
+    if ((nHave & 1) && !pEntry->mBlocks[0].empty()) {
+        pRep[0] = pText[0].c_str();
+        pLine[0] = pEntry->mFlags.mExtra;
+        nResult |= 1;
+    } else {
         pRep[0] = 0;
         pLine[0] = 0;
-    } else {
-        pRep[0] = (int)pEntry->mBlocks[0].mpBegin;
-        pLine[0] = (int)pEntry->mFlags.mExtra;
-        nResult = 1;
     }
-    if (!(nHave & 2) || pEntry->mBlocks[1].mpBegin == pEntry->mBlocks[1].mpEnd) {
-        pRep[1] = 0;
-        pLine[1] = 0;
-    } else {
-        pRep[1] = (int)pEntry->mBlocks[1].mpBegin;
+    if ((nHave & 2) && !pEntry->mBlocks[1].empty()) {
+        pRep[1] = pText[1].c_str();
         pLine[1] = pEntry->mFlags.mInfo;
         nResult |= 2;
-    }
-    if (!(nHave & 4) || pEntry->mBlocks[2].mpBegin == pEntry->mBlocks[2].mpEnd) {
-        pRep[2] = 0;
     } else {
-        pRep[2] = (int)pEntry->mBlocks[2].mpBegin;
+        pRep[1] = 0;
+        pLine[1] = 0;
+    }
+    if ((nHave & 4) && !pEntry->mBlocks[2].empty()) {
+        pRep[2] = pText[2].c_str();
+        pLine[2] = 0;
         nResult |= 4;
+    } else {
+        pRep[2] = 0;
+        pLine[2] = 0;
     }
-    pLine[2] = 0;
-    if ((nHave & 8) && pEntry->mBlocks[3].mpBegin != pEntry->mBlocks[3].mpEnd) {
-        pRep[3] = (int)pEntry->mBlocks[3].mpBegin;
+    if ((nHave & 8) && !pEntry->mBlocks[3].empty()) {
+        pRep[3] = pText[3].c_str();
         pLine[3] = 0;
-        return nResult | 8;
+        nResult |= 8;
+    } else {
+        pRep[3] = 0;
+        pLine[3] = 0;
     }
-    pRep[3] = 0;
-    pLine[3] = 0;
     return nResult;
 }

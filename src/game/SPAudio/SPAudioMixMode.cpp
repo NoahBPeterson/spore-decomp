@@ -371,6 +371,22 @@ struct SoundVector {
     u32* mCap;     // +0x08
     u32  mAlloc[2];// +0x0c
     void VectorInsert(u32* pos, const u32* value);      // 0x00ea9440
+
+    __forceinline void erase(u32* first, u32* last)
+    {
+        memcpy(first, last, (u32)((char*)mEnd - (char*)last));
+        mEnd -= last - first;
+    }
+    __forceinline void clear() { erase(mBegin, mEnd); }
+    __forceinline void push_back(const u32& value)
+    {
+        if (mEnd < mCap) {
+            u32* p = mEnd++;
+            if (p) *p = value;
+        } else {
+            VectorInsert(mEnd, &value);
+        }
+    }
 };
 
 class cSummaryHandler {
@@ -422,22 +438,6 @@ public:
     bool IsRunning();                                   // 0x00ea8ec0
     void ConfigurePrimitive();                          // 0x00ea9550
 };
-
-static void ConfigureVector(SoundVector* v, void* cfg, u32 id);
-
-void cMixMode::ConfigurePrimitive()
-{
-    bool restart = (((Fnf0)VT(this, 0x1c))(this) != 0.0f);
-    if (restart)
-        Stop(false);
-
-    ConfigureVector(&mA, mpConfig, 0x6c4692b7u);
-    ConfigureVector(&mB, mpConfig, 0x4a253755u);
-    ConfigureVector(&mC, mpConfig, 0xecdc329du);
-
-    if (restart)
-        Start();
-}
 
 } // namespace Audio
 } // namespace SP
@@ -2294,7 +2294,12 @@ struct ModeConfig_00ea8f90 {
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44();
     virtual bool GetArray(u32 id, u32* count, u32* data); // +0x48
+    virtual bool GetKeys(u32 id, u32* count, const Key** keys); // +0x4c
 };
+inline bool GetConfigKeys(void* config, u32 id, u32* count, const Key** keys)
+{
+    return config && ((ModeConfig_00ea8f90*)config)->GetKeys(id, count, keys);
+}
 }}  // namespace SP::Audio
 
 // @ 0x00ea8f90
@@ -2501,22 +2506,43 @@ void SoundVector::VectorInsert(u32* pos, const u32* value)
 
 // @ 0x00ea9550
 namespace SP { namespace Audio {
-static void ConfigureVector(SoundVector* v, void* cfg, u32 id)
+void cMixMode::ConfigurePrimitive()
 {
-    u32 cnt = 0, arr = 0;
-    v->mEnd = v->mBegin;
-    if (cfg == 0)
-        return;
-    if (!((Fnb1u)VT(cfg, 0x4c))(cfg, id, &cnt, &arr) || cnt == 0)
-        return;
-    ((StarRecordVector*)v)->reserve(cnt);
-    for (u32 i = 0; i < cnt; ++i) {
-        u32 val = *(u32*)(arr + i * 0xc);
-        if (v->mEnd < v->mCap)
-            *v->mEnd++ = val;
-        else
-            v->VectorInsert(v->mEnd, &val);
+    float value = ((cMixModeVtbl*)this)->GetValue();
+    bool restart = value != 0.0f;
+    if (restart)
+        Stop(false);
+
+    mA.clear();
+    mB.clear();
+    mC.clear();
+
+    u32 count;
+    const Key* keys;
+    if (GetConfigKeys(mpConfig, 0x6c4692b7, &count, &keys)) {
+        ((StarRecordVector*)&mA)->reserve(count);
+        for (u32 i = 0; i < count; i++) {
+            u32 id = keys[i].mInstance;
+            mA.push_back(id);
+        }
     }
+    if (GetConfigKeys(mpConfig, 0x4a253755, &count, &keys)) {
+        ((StarRecordVector*)&mB)->reserve(count);
+        for (u32 i = 0; i < count; i++) {
+            u32 id = keys[i].mInstance;
+            mB.push_back(id);
+        }
+    }
+    if (GetConfigKeys(mpConfig, 0xecdc329d, &count, &keys)) {
+        ((StarRecordVector*)&mC)->reserve(count);
+        for (u32 i = 0; i < count; i++) {
+            u32 id = keys[i].mInstance;
+            mC.push_back(id);
+        }
+    }
+
+    if (restart)
+        Start();
 }
 }}  // namespace SP::Audio
 

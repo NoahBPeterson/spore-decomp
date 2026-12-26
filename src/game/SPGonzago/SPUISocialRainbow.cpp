@@ -143,6 +143,8 @@ class cSPUIAnimator_s007f8c20 {
     float  mLastUpdateTime;                                      // +0x14
     int    mPad;                                                 // +0x18 (aligns the 0x1c retail size)
 };
+inline void* operator new(size_t, void* p) throw() { return p; }
+inline void  operator delete(void*, void*) throw() {}
 struct cRound {
     float mArcTo;          // +0x00
     float mNumSegments;    // +0x04
@@ -155,6 +157,15 @@ class cRoundVector {
     void DoInsertValue(cRound* position, const cRound& value);   // 0x00e33850
     uint size() const { return (uint)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
+    cRound& back() { return *(mpEnd - 1); }
+    void push_back(const cRound& value)
+    {
+        if (mpEnd < mpCapacity) {
+            void* const pSlot = mpEnd++;
+            new (pSlot) cRound(value);
+        } else
+            DoInsertValue(mpEnd, value);
+    }
 
     cRound* mpBegin;                 // +0x00
     cRound* mpEnd;                   // +0x04
@@ -239,7 +250,7 @@ class cSPUISocialRainbow_s00e3_3270 : public cSPUISocialRainbow {
     void Reset();                                              // 0x00e33ce0
     bool ReleaseResources();                                   // 0x00e33a00
     void StartFill(int nSide, int nSegments, float fMinRate, float fRate,
-                   float fFraction, uint color, void* pParam); // 0x00e33ab0
+                   float fFraction, uint color, void* bDeferred); // 0x00e33ab0
 };
 enum { kAnimSideDrain = 0x567c0c2, kAnimSideFill = 0x567c0de };  // cSPUIAnimator animation types, plus the side
 
@@ -265,8 +276,6 @@ class RenderCtx {
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
-inline void* operator new(size_t, void* p) throw() { return p; }
-inline void  operator delete(void*, void*) throw() {}
 extern "C" void       __cdecl EndRender(RenderCtx* pCtx, void* pRenderable) throw(...);                 // 0x00828ef0
 inline EA::Drawing::Vertex2D::Vertex2D(float x_, float y_, unsigned int c_, float u_, float v_)
     : x(x_), y(y_), c(c_), u(u_), v(v_) {}
@@ -1498,57 +1507,45 @@ bool cSPUISocialRainbow_s00e3_3270::ReleaseResources()
     return true;
 }
 
+static const float kMinFill = 0.01f;   // the least rate and share of the arc a round can have
+
 // @ 0x00e33ab0
-void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fMinRate, float fRate, float fFraction, uint color, void* pParam)
+// Starts a new round on one side: the bar grows by fFraction of the arc in nSegments segments of the given color.
+void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fMinRate, float fRate, float fFraction, uint color, void* bDeferred)
 {
     mbRebuild = true;
     Stop(nSide);
 
-    cSideInfo& side = mSideInfos[nSide];
-    float fRoundFrom = 0.0f;
-    float fRoundTo = 0.0f;
-    int nRounds = (int)(side.mRounds.mpEnd - side.mRounds.mpBegin) - 1;
-    get_round_bounds(nSide, nRounds, &fRoundFrom, &fRoundTo);
+    cSideInfo& info = mSideInfos[nSide];
+    float fRoundFrom, fRoundTo;
+    get_round_bounds(nSide, (int)info.mRounds.size() - 1, &fRoundFrom, &fRoundTo);
 
-    cRound round;
-    round.mArcTo = 0.0f;
-    round.mNumSegments = 0.0f;
-    round.mColor = 0;
-    round.mRate = 0.0f;
-    round.mMinRate = 0.0f;
-    if (side.mRounds.mpEnd < side.mRounds.mpCapacity)
-        *side.mRounds.mpEnd++ = round;
+    info.mRounds.push_back(cRound());
+    cRound& round = info.mRounds.back();
+    round.mColor = color;
+    round.mNumSegments = (float)nSegments;
+    round.mMinRate = SseMax(fMinRate, kMinFill);
+    round.mRate = fRate;
+
+    const float fBounded = SseClamp(fFraction, kMinFill, 1.0f);
+    const float fSize = (mArcAngleTo - mArcAngleFrom) * fBounded;
+    float fArcTo;
+    if (nSide == 1)
+        fArcTo = SseClamp(fRoundTo - fSize, mArcAngleFrom, mArcAngleTo);
     else
-        side.mRounds.DoInsertValue(side.mRounds.mpEnd, round);
-
-    cRound& newRound = side.mRounds.mpEnd[-1];
-    newRound.mNumSegments = (float)nSegments;
-    newRound.mColor = color;
-    newRound.mMinRate = fMinRate > 0.01f ? fMinRate : 0.01f;
-    newRound.mRate = fRate;
-
-    float fBounded = fFraction > 0.01f ? fFraction : 0.01f;
-    if (fBounded > 1.0f)
-        fBounded = 1.0f;
-    float fAmount = (mArcAngleTo - mArcAngleFrom) * fBounded;
-
-    float fPos = nSide == 1 ? fRoundTo - fAmount : fRoundTo + fAmount;
-    if (fPos < mArcAngleFrom)
-        fPos = mArcAngleFrom;
-    else if (fPos > mArcAngleTo)
-        fPos = mArcAngleTo;
-    newRound.mArcTo = fPos;
+        fArcTo = SseClamp(fRoundTo + fSize, mArcAngleFrom, mArcAngleTo);
+    round.mArcTo = fArcTo;
 
     IWindow* pBarWindow = 0;
     if (nSide == 1)
-        pBarWindow = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562c170, true);
+        pBarWindow = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562c170, nSide != 0);
     else if (nSide == 0)
         pBarWindow = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562c1b8, true);
-    if (!pBarWindow->GetFlags())
+    if (!(pBarWindow->GetFlags() & 1))
         pBarWindow->SetFlag(1, true);
 
-    side.mArcSizeTarget = side.mArcSize + fAmount;
-    add_bar_animation(nSide, true, pParam != 0);
+    info.mArcSizeTarget = info.mArcSize + fSize;
+    add_bar_animation(nSide, true, *(const bool*)&bDeferred);   // the parameter holds a bool: its caller passes 1
 }
 
 // @ 0x00e33ce0

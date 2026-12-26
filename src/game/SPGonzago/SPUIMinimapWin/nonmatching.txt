@@ -13,5 +13,4 @@
 00e10580 1398 cSPUIMinimapWin::AddIcon: complete (flags/mode -> image id table, WinButton+ButtonDrawableRadio build, map insert, parent/minimap attach); call/vslot sequence identical, size 1680 = 1680; frame layout (0x64 vs 0x54) and register allocation differ (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast)
 00e10e30 2291 cSPUIMinimapWin::draw_trade_routes: both branches (noun-manager road polylines, planet trade-route dot cache with horizon test) complete; same call/vslot sequence, size 0.98x; /O2 register allocation (this in ebx+spill vs edi) and frame layout differ (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast)
 00e0c820 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-00e0cba0 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00e0cea0 595 /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast: schedule: complete (game-mode test, e0b2c0 fallback, two axis-angle rotations of the camera position, sret result); builds 614 bytes vs

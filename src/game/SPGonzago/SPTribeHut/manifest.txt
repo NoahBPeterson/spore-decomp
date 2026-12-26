@@ -12,4 +12,5 @@
 ../src/game/SPGonzago/SPTribeHut.cpp  ?UpdateEmpireColor@cTribeHut@@QAEXXZ  00c9bf30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeHut.cpp  ?Serialize_Write@cTribeTool@@QAE_NPAVcIObjectDatabaseOStream@SP@@@Z  00c9c310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeHut.cpp  ?Serialize_Read@cTribeTool@@QAE_NPAVcIObjectDatabaseIStream@SP@@@Z  00c9c3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeHut.cpp  ?RefreshModelProps@cTribeTool@@QAEXXZ  00c9c680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeHut.cpp  ?TakeHit@HutCombatant@@UAEXMIW4eDamageType@cCombatant@SP@@ABUcSPVector3@@PAV34@@Z  00c9c8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

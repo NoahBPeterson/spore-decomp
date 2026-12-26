@@ -87,6 +87,7 @@ struct Point2F {
     Point2F() {}
     Point2F(float a, float b) : x(a), y(b) {}
     Point2F(const Point2F& o) : x(o.x), y(o.y) {}
+    Point2F& operator=(const Point2F& o) { x = o.x; y = o.y; return *this; }
 };
 
 class IWindowIface;
@@ -692,7 +693,7 @@ public:
     void __thiscall Shutdown();                                                 // 0x0095b860
 
     // External methods on WindowMgr (outside this file).
-    IWin* __thiscall UpdateCursorWindow(Point2F* out, bool flag);       // 0x00959050
+    IWindowIface* __thiscall UpdateCursorWindow(Point2F* outLocal, bool activate);          // 0x00959050
     bool __thiscall SendMsgFull(IWindowIface* src, IWindowIface* win,
                                 WindowMsg* m, bool a4, bool a5);                // 0x00959640
     char __thiscall CallTargetWithMessage(RetailWindow* win, WindowMsg* msg,
@@ -718,8 +719,7 @@ public:
     float mInvHalfViewportW;                             // +0x0b0
     float mInvHalfViewportH;                             // +0x0b4
     RefPtr<CanvasCallbackIface> mpCanvasCallback;        // +0x0b8
-    float mLastCursorX;                                  // +0x0bc
-    float mLastCursorY;                                  // +0x0c0
+    Point2F mLastCursor;                                 // +0x0bc
     uint32_t mCurrentCursor;                             // +0x0c4
     RefPtr<MsgDebugHookIface> mpMessageHook;             // +0x0c8
     uint32_t mNextInstanceId;                            // +0x0cc
@@ -1422,8 +1422,8 @@ RetailWindowMgr::RetailWindowMgr()
     : mpMainWindow(0), mTickIter(&mTickableWindows.mAnchor), mTickWindowRemoved(0),
       mbDisplayListOrderInvalidated(0), mDisplayUpdateLock(0, true), mbDisplayListPending(0),
       mbDisplayListPendingUpdate(0), mDisplayLock(0, true), mHalfViewportW(0.0f), mHalfViewportH(0.0f),
-      mInvHalfViewportW(0.0f), mInvHalfViewportH(0.0f), mpCanvasCallback(0), mLastCursorX(0.0f),
-      mLastCursorY(0.0f), mCurrentCursor(0), mpMessageHook(0), mNextInstanceId(1), mDebugFlags(0),
+      mInvHalfViewportW(0.0f), mInvHalfViewportH(0.0f), mpCanvasCallback(0), mLastCursor(0.0f, 0.0f),
+      mCurrentCursor(0), mpMessageHook(0), mNextInstanceId(1), mDebugFlags(0),
       mMessageFreeCount(InitMsgQueues()), mTypesetter(0), mMessageQueueLock(0, true), mpSendChain(0),
       mColorLocalized(InitModalQueue())
 {
@@ -1453,6 +1453,44 @@ bool RetailWindowMgr::SendModifiedMsg(IWindowIface* src, IWindowIface* w, Window
     if (self->mpMessageHook)
         self->mpMessageHook->Notify(r ? 4 : 5, 0, &msg);
     return r;
+}
+
+// The cursor position as HitTest gets it, between two values it does not read.
+struct CursorHitQuery {
+    float   mDepth;                                 // +0x00
+    Point2F mPoint;                                 // +0x04
+    float   mPad0C;                                 // +0x0c
+    CursorHitQuery(const Point2F& point) : mDepth(-1.0f), mPoint(point), mPad0C(0.0f) {}
+    Point2F* GetPoint() { return &mPoint; }
+};
+
+// @ 0x00959050
+IWindowIface* RetailWindowMgr::UpdateCursorWindow(Point2F* outLocal, bool activate)
+{
+    Point2F local(-1000.0f, -1000.0f);
+    RetailWindow* hit = HitTest(mpMainWindow, CursorHitQuery(mLastCursor).GetPoint(), Point2F(0.0f, 0.0f), &local);
+    if (mModalWindow.mpWindow) {
+        if (mModalWindow.mpWindow->IsChild(hit)) {
+            SetFocusSlot(1, hit);
+        } else {
+            SetFocusSlot(1, mModalWindow.mpWindow);
+            local = mModalWindow.mpWindow->ScreenToWindowPoint(mLastCursor);
+        }
+    } else {
+        SetFocusSlot(1, hit);
+    }
+    RetailWindow* focus = mContexts[1].mpFocus;
+    if (mContexts[1].mpCaptureTarget)
+        local = mContexts[1].mpCaptureTarget->ScreenToWindowPoint(mLastCursor);
+    if (!mContexts[1].mpCaptureTarget && focus && activate) {
+        IWindowIface* parent = focus->mpWinParent;
+        if (parent && (focus->mFlags & 4))
+            parent->ChildToFront(focus);
+        SetFocusSlot(0, focus);
+    }
+    if (outLocal)
+        *outLocal = local;
+    return focus;
 }
 
 // @ 0x00959230
@@ -1654,10 +1692,10 @@ bool RetailWindowMgr::ProcessSystemMsg(WindowMsg* ev, char allowCoalesce)
         case 8:
         case 9: {
             Point2F cursor(ev->mArgs[0].f, ev->mArgs[1].f);
-            mLastCursorX = cursor.x;
-            mLastCursorY = cursor.y;
+            mLastCursor.x = cursor.x;
+            mLastCursor.y = cursor.y;
             Point2F localPos(-1000.0f, -1000.0f);
-            IWindowIface* target = reinterpret_cast<IWindowIface*>(UpdateCursorWindow(&localPos, ev->mType == 6));
+            IWindowIface* target = UpdateCursorWindow(&localPos, ev->mType == 6);
             if (target != 0) {
                 bool send = true;
                 if (allowCoalesce != 0) {

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ea9550 574 SP::Audio::cMixMode::ConfigurePrimitive(): complete (Stop/Start around three ConfigureVector calls); 574 bytes target, no symbol of similar size in our obj (ConfigureVector inlined); semantics reconstructed; equiv UNSUPPORTED (fault(read)=189, budget=142, 0/400 valid)

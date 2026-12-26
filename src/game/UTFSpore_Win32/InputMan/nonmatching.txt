@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 008d2590 1597 complete (XInput + DirectInput paths, every call); frame is 0x68 bytes smaller than the original (original keeps a dead per-change pointer/list at esp+0x90), button loop unrolled 4x here, DI poll flow compiled with setge/test instead of jge; difftest PASS after fixing the trigger scale constant (original uses 0x3b808080, 1/255 rounded down, not 1.0f/255.0f) and the stale Flags comment (now the manifest flags incl. /fp:fast /GS-) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-00959050 395 UpdateCursorWindow complete; V2 copy flavours (movss vs int regs) and store scheduling differ
 008d21a0 0 other: moved from match/slices/s008d1b30/s008d1b30.cpp

@@ -1,1 +1,0 @@
-00c86aa0 400 nonmatching: cSolarSystem::ActivatePtolemaicHitSpheres; 324 vs 449 bytes. Complete source but only 17.5% covered. difftest WEAK (200 valid, 17.5% coverage of 160 insns); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.

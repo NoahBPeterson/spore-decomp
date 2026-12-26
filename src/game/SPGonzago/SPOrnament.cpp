@@ -587,7 +587,7 @@ class SpatialObjS_s00b308f0 {
 public:
     SpatialObjS_s00b308f0();                                   // 0x00c89630
     virtual ~SpatialObjS_s00b308f0();                          // 0x00c8a420
-    void SetLocalExtents(float fMin, float fMax);       // 0x00c89160
+    void SetLocalExtents(float* pExtents, float scale); // 0x00c89160
     void funcA4h();                                     // 0x00c898f0
     uint8_t  mPad04[0x50];                              // +0x004
     int32_t  mn54;                                      // +0x054
@@ -648,33 +648,41 @@ public:
     int32_t        mn144;                       // +0x144
     bool           mb148;                       // +0x148
 };
-class cSpatialNode {
-public:
-    uint8_t  mPad00[0x04];          // +0x000
-    uint32_t mnFlags;               // +0x004
-    uint8_t  mPad08[0x70];          // +0x008
-    float    mf78;                  // +0x078
-    uint8_t  mPad7c[0x08];          // +0x07c
-    float    mf84;                  // +0x084
+struct cPoleVector {
+    float x, y, z;
+    cPoleVector() {}
+    cPoleVector(float px, float py, float pz) : x(px), y(py), z(pz) {}
 };
-class cSimObject {
+struct cPoleSegmentModel {          // SP::cMWModel
+    uint8_t  mPad00[0x04];          // +0x000
+    uint32_t mFlags;                // +0x004
+    uint8_t  mPad08[0x68];          // +0x008
+    cPoleVector mBoundsMin;         // +0x070
+    cPoleVector mBoundsMax;         // +0x07c
+    __forceinline bool Flag(int n) const { return ((mFlags >> n) & 1) != 0; }
+};
+struct cPoleSegmentModels {         // eastl::vector<EA::AutoRefCount<SP::cMWModel>>
+    cPoleSegmentModel** mpBegin;
+    cPoleSegmentModel** mpEnd;
+    __forceinline unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    __forceinline cPoleSegmentModel* operator[](unsigned int n) const { return mpBegin[n]; }
+};
+class cTotemPoleExtents {           // SP::cTotemPole from its cSpatialObject base on
 public:
     uint8_t      mPad00[0x38];      // +0x000
-    float        mf38;              // +0x038
-    float        mf3c;              // +0x03c
-    float        mf40;              // +0x040
-    float        mf44;              // +0x044
-    float        mf48;              // +0x048
-    float        mf4c;              // +0x04c
+    cPoleVector  mWorldMin;         // +0x038
+    cPoleVector  mWorldMax;         // +0x044
     uint8_t      mPad50[0x0c];      // +0x050
-    float        mf5c;              // +0x05c
+    float        mBoundingRadius;   // +0x05c
     uint8_t      mPad60[0x74];      // +0x060
-    cSpatialNode** mpChildBegin;    // +0x0d4
-    cSpatialNode** mpChildEnd;      // +0x0d8
+    cPoleSegmentModels mModels;     // +0x0d4
 
-    void SetLocalExtents(float fMin, float fMax);   // 0x00c89160
-    void FUN_00c8d460(float fA, float fB);          // 0x00c8d460
+    void SetLocalExtents(const cSPBoundingBox& extents, float scale);   // 0x00c8d460
 };
+static __forceinline cPoleVector PoleDifference(const cPoleVector& a, const cPoleVector& b) { return cPoleVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cPoleVector PoleSum(const cPoleVector& a, const cPoleVector& b) { return cPoleVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cPoleVector PoleScaled(const cPoleVector& a, float s) { return cPoleVector(a.x * s, a.y * s, a.z * s); }
+static __forceinline float PoleLength(const cPoleVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 void* __cdecl FUN_00951740(void** ppOut, tAnalysisInfo* pBegin, tAnalysisInfo* pEnd, tAnalysisInfo* pDst, tAnalysisInfo* pPos); // 0x00951740
 void* __cdecl FUN_00abced0(tAnalysisInfo* pDstEnd, tAnalysisInfo* pBegin, tAnalysisInfo* pEnd);   // 0x00abced0
 void  __cdecl FUN_00a177f0(tAnalysisInfo* pBegin, tAnalysisInfo* pEnd, const tAnalysisInfo* pValue); // 0x00a177f0
@@ -1331,33 +1339,26 @@ bool cTotemPole::Write(cOutStream* pStream)
     return false;
 }
 
+// Makes the box high enough for every segment of the pole.
 // @ 0x00c8d460
-void cSimObject::FUN_00c8d460(float fA, float fB)
+void cTotemPoleExtents::SetLocalExtents(const cSPBoundingBox& extents, float scale)
 {
-    SetLocalExtents(fA, fB);
+    ((SpatialObjS_s00b308f0*)this)->SetLocalExtents((float*)&extents, scale);
 
-    int32_t nCount = (int32_t)(mpChildEnd - mpChildBegin);
-    for (int32_t i = 0; i < nCount; ++i)
-    {
-        cSpatialNode* pNode = mpChildBegin[i];
-        if (pNode != 0)
-        {
-            uint32_t nFlags = pNode->mnFlags;
-            if (((nFlags >> 14) & 1) != 0 || ((nFlags >> 16) & 1) != 0)
-                mf4c = pNode->mf84 - pNode->mf78 + mf4c;
-        }
+    cPoleVector& top = mWorldMax;
+    const unsigned int nModels = mModels.size();
+    for (unsigned int i = 0; i < nModels; ++i) {
+        const cPoleSegmentModel* pModel = mModels[i];
+        if (pModel && (pModel->Flag(14) || pModel->Flag(16)))
+            top.z += pModel->mBoundsMax.z - pModel->mBoundsMin.z;
     }
 
-    float fMidX = (mf38 + mf44) * 0.5f;
-    float fMidY = (mf48 + mf3c) * 0.5f;
-    float fMidZ = (mf4c + mf40) * 0.5f;
-    float fAx = mf44 - fMidX;
-    float fAy = mf48 - fMidY;
-    float fAz = mf4c - fMidZ;
-    float fBx = mf38 - fMidX;
-    float fBy = mf3c - fMidY;
-    float fBz = mf40 - fMidZ;
-    mf5c = tMax(sqrtf(fAx * fAx + fAy * fAy + fAz * fAz), sqrtf(fBx * fBx + fBy * fBy + fBz * fBz));
+    cPoleVector center = PoleScaled(PoleSum(mWorldMin, mWorldMax), 0.5f);
+    cPoleVector toMax = PoleDifference(mWorldMax, center);
+    cPoleVector toMin = PoleDifference(mWorldMin, center);
+    float maxLength = PoleLength(toMax);
+    float minLength = PoleLength(toMin);
+    mBoundingRadius = tMax(maxLength, minLength);
 }
 
 // @ 0x00c8d6c0

@@ -537,7 +537,6 @@ struct FetchMission {
     SpeciesEntry* mpSpeciesBegin;            // +0x234
     SpeciesEntry* mpSpeciesEnd;              // +0x238
 
-    void ValidateSpecies(Key_s00c5_4110* pKey);         // 0x00c54110
     bool Init();                             // 0x00c54380
     // cSPMission base helpers
     bool InitBase();                         // 0x00c4ad50 cSPMission::Init
@@ -761,6 +760,7 @@ public:
     void GetUIShortDescription(eastl::string16* pText);           // 0x00c53720
     void GetFetchItemName(eastl::string16* pItemName) const;      // 0x00c53800
     bool PickFetchItem();                                         // 0x00c53bc0
+    void ValidateSpecies(const EA::ResourceMan::Key* pLostSpecies);  // 0x00c54110
     bool IsSatisfied();                                           // 0x00c52a70
     void OnComplete();                                            // 0x00c52620
 };
@@ -1589,79 +1589,67 @@ bool SP::cSPMissionFetch::PickFetchItem()
     return true;
 }
 
-// @ 0x00c54110
-void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
+static inline bool SameKey(const EA::ResourceMan::Key* a, const EA::ResourceMan::Key* b)
 {
-    int i = 0;
-    if (mValidateState == 0 || mValidateState == 1) {
-        switch ((int)mType) {
-        case 0x2dc69129:
-        case 0xfb3b1635:
-        case 0x6d5c48c:
-        case 0x3e994b2b:
-        case 0x69412983:
-        case 0x736c417f:
-            if (*(uint32_t*)&mKeyA != *(uint32_t*)0x016907d4 ||
-                *(uint32_t*)((char*)&mKeyA + 4) != *(uint32_t*)0x016907d8 ||
-                *(uint32_t*)((char*)&mKeyA + 8) != *(uint32_t*)0x016907dc) {
-                if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::PlantSpeciesManager())->GetProfile((*(EA::ResourceMan::Key const*)(&mKeyA))) &&
-                    (pKey == 0 || !FUN_004eb930(pKey, &mKeyA))) {
-                    if (((SP::cSPMissionFetch*)this)->PickFetchItem())
-                        mValidateState = 0;
-                    else {
-                        mKeyA = *(Key_s00c5_4110*)0x016907d4;
+    return FUN_004eb930((const Key_s00c5_4110*)a, (const Key_s00c5_4110*)b);
+}
+// Picks another item when the species this mission asks for is gone, or is the one that is about to go.
+// @ 0x00c54110
+void SP::cSPMissionFetch::ValidateSpecies(const EA::ResourceMan::Key* pLostSpecies)
+{
+    if (mFetchMissionState == kMissionStateFetchItem || mFetchMissionState == kMissionStateDropOffItem) {
+        switch (mTypeOfFetch) {
+        case kFetchSample: {
+            const int nSamples = mSamplerPlate.mpEnd - mSamplerPlate.mpBegin;
+            for (int i = 0; i < nSamples; ++i) {
+                const cFetchSample& sample = mSamplerPlate.mpBegin[i];
+                bool lost;
+                if (sample.mIsAnimal)
+                    lost = !GetAnimalProfile((const EA::ResourceMan::Key&)sample.mSpeciesKey) || (pLostSpecies && SameKey(pLostSpecies, (const EA::ResourceMan::Key*)&sample.mSpeciesKey));
+                else
+                    lost = !GetPlantInfo((const EA::ResourceMan::Key&)sample.mSpeciesKey) || (pLostSpecies && SameKey(pLostSpecies, (const EA::ResourceMan::Key*)&sample.mSpeciesKey));
+                if (lost) {
+                    if (PickFetchItem()) {
+                        mFetchMissionState = kMissionStateFetchItem;
+                    } else {
+                        mSamplerPlate.clear();
+                        ((cSPMission_s00c4_7a10*)this)->SetState(1);
+                    }
+                    break;
+                }
+            }
+            break;
+        }
+        case kFetchAnimal:
+        case kFetchPlant:
+        case kFetchPlantOrAnimal:
+        case kFetchTribeCitizen:
+        case kFetchCivCitizen:
+        case kFetchEmpireCitizen:
+            if (mFetchPlantSpeciesKey != kInvalidItemID) {
+                if (!GetPlantInfo(mFetchPlantSpeciesKey) || (pLostSpecies && SameKey(pLostSpecies, &mFetchPlantSpeciesKey))) {
+                    if (PickFetchItem()) {
+                        mFetchMissionState = kMissionStateFetchItem;
+                    } else {
+                        mFetchPlantSpeciesKey = kInvalidItemID;
                         ((cSPMission_s00c4_7a10*)this)->SetState(1);
                     }
                 }
             }
-
-            if (*(uint32_t*)&mKeyB != *(uint32_t*)0x016907d4 ||
-                *(uint32_t*)((char*)&mKeyB + 4) != *(uint32_t*)0x016907d8 ||
-                *(uint32_t*)((char*)&mKeyB + 8) != *(uint32_t*)0x016907dc) {
-                if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(&mKeyB))) &&
-                    (pKey == 0 || !FUN_004eb930(pKey, &mKeyB)) &&
-                    ((SP::cSPMissionFetch*)this)->PickFetchItem()) {
-                    mValidateState = 0;
-                } else {
-                    mKeyB = *(Key_s00c5_4110*)0x016907d4;
-                    ((cSPMission_s00c4_7a10*)this)->SetState(1);
+            if (mFetchAnimalSpeciesKey != kInvalidItemID) {
+                if (!GetAnimalProfile(mFetchAnimalSpeciesKey) || (pLostSpecies && SameKey(pLostSpecies, &mFetchAnimalSpeciesKey))) {
+                    if (PickFetchItem()) {
+                        mFetchMissionState = kMissionStateFetchItem;
+                    } else {
+                        mFetchAnimalSpeciesKey = kInvalidItemID;
+                        ((cSPMission_s00c4_7a10*)this)->SetState(1);
+                    }
                 }
             }
-            break;
-        case (int)0x23da98ff: {
-            int n = (int)((mpSpeciesEnd - mpSpeciesBegin));   // 0x238 - 0x234 >> 4
-            int off = 0;
-            bool found = false;
-            for (i = 0; i < n; ++i) {
-                char* e = (char*)mpSpeciesBegin + off;
-                Key_s00c5_4110* k = (Key_s00c5_4110*)(e + 4);
-                void* profile;
-                if (*e != 0) {
-                    profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(k)));
-                } else {
-                    profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::PlantSpeciesManager())->GetProfile((*(EA::ResourceMan::Key const*)(k)));
-                }
-                if (!profile || (pKey != 0 && FUN_004eb930(pKey, k))) {
-                    found = true;
-                    break;
-                }
-                off += 0x10;
-            }
-            if (found) {
-                if (((SP::cSPMissionFetch*)this)->PickFetchItem()) {
-                    mValidateState = 0;
-                } else {
-                    ((cFetchSampleVector*)this)->clear();
-                    ((cSPMission_s00c4_7a10*)this)->SetState(1);
-                }
-            }
-            break;
-        }
-        default:
             break;
         }
     }
-    ((cSPMission_s00c4_7a10*)this)->FUN_00c48470((int*)pKey);
+    ((cSPMission_s00c4_7a10*)this)->FUN_00c48470((int*)pLostSpecies);
 }
 
 // @ 0x00c54380

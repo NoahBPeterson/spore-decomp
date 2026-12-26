@@ -752,91 +752,121 @@ extern "C" bool FUN_00c8bb00(cSim* sim) throw(...)
 namespace EA { namespace Random { class RandomLinearCongruential; } }
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
+// What the evolution asks of the property system.
+namespace Evolution {
+struct Property { u8 mPad00[0x12]; u16 mType; };                      // 13: a float
+struct PropertyList {                                                 // SP::cPropertyList
+  virtual void AddRef();
+  virtual void Release();
+  virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+  virtual void V20();
+  virtual bool GetProperty(u32 id, Property*& result);                // 0x24
+};
+struct PropertyManager {
+  virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+  virtual void V20(); virtual void V24(); virtual void V28();
+  virtual bool GetPropertyList(u32 instance, u32 group, PropertyList** result);   // 0x2c
+};
+struct PropertyListRef {                                              // EA::AutoRefCount<SP::cPropertyList>
+  PropertyList* mpObject;
+  __forceinline PropertyListRef() : mpObject(0) {}
+  __forceinline ~PropertyListRef() { if (mpObject) mpObject->Release(); }
+  __forceinline PropertyList** AsPPTypeParam()
+  {
+    if (mpObject) {
+      PropertyList* const old = mpObject;
+      mpObject = 0;
+      old->Release();
+    }
+    return &mpObject;
+  }
+};
+struct PlanetRef {                                                    // EA::AutoRefCount<SP::cPlanetRecord>
+  cNoun* mpObject;
+  __forceinline cNoun* operator->() const { return mpObject; }
+  __forceinline operator cNoun*() const { return mpObject; }
+};
+struct PlanetRefs {                                                   // eastl::vector<PlanetRef>
+  PlanetRef* mpBegin;
+  PlanetRef* mpEnd;
+  PlanetRef* mpCapacity;
+  __forceinline s32 size() const { return (s32)(mpEnd - mpBegin); }
+  __forceinline const PlanetRef& operator[](u32 n) const { return *(mpBegin + n); }
+};
+struct Creature { u8 mPad000[0x504]; u32 mSpeciesKey[3]; };
+const float kMinutesToHalve = 240.0f;
+}
+struct ThiscallStub { void* FUN_00ac10a0(void* id); };                // 0x00ac10a0
+
+// Lets time pass on the star's planets: now and then one of them reaches the next level, or falls back.
 // @ 0x00c8bc10
 extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
 {
+  using namespace Evolution;
   if (((cBioElemSort_s00bb_9c30*)sim)->FUN_00bb9c30())
     return;
-  s32 mode = ((SP::cSPEditorVerbIcon*)sim)->GetState();
-  if (mode == 0 || mode == 5)
+  const s32 level = ((SP::cSPEditorVerbIcon*)sim)->GetState();
+  if (level == 0 || level == 5)
     return;
 
-  PtrVec* nouns = sim->GetNouns();
-  s32 nounCount = nouns->mpEnd - nouns->mpBegin;
-  cNoun* noun = 0;
-  for (s32 i = 0; i < nounCount; ++i) {
-    cNoun* candidate = (cNoun*)nouns->mpBegin[i];
-    if (candidate->GetMode() == mode && candidate->mKind_28 > 2) {
-      noun = candidate;
+  const PlanetRefs& planets = *(const PlanetRefs*)sim->GetNouns();
+  const s32 planetCount = planets.size();
+  cNoun* planet = 0;
+  for (s32 i = 0; i < planetCount; ++i) {
+    if (planets[i]->GetMode() == level && (s32)planets[i]->mKind_28 > 2) {
+      planet = planets[i];
       break;
     }
   }
-  if (!noun)
+  if (!planet)
     return;
 
-  unsigned __int64 stamp = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() / 60000;
+  const u32 now = (u32)(((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() / 60000);
   if (sim->mLastMinute_0c == 0)
-    sim->mLastMinute_0c = (u32)stamp;
-  s32 elapsed = (s32)((u32)stamp - sim->mLastMinute_0c);
+    sim->mLastMinute_0c = now;
+  const s32 elapsed = now - sim->mLastMinute_0c;
   if (elapsed <= 0)
     return;
-  sim->mLastMinute_0c = (u32)stamp;
+  sim->mLastMinute_0c = now;
 
-  Property* prop = 0;
-  PropertyMgr* mgr = (PropertyMgr*)SP::PropertyManager();
-  if (prop) {
-    Property* old = prop;
-    prop = 0;
-    ((void (__thiscall*)(Property*))((void**)old->mpVtbl_00)[1])(old);
-  }
-  ((void (__thiscall*)(PropertyMgr*, u32, u32, Property**))
-      mgr->mpVtbl_00->mGetProperty_2c)(mgr, 0x249e8357, 0x2ae0c7e, &prop);
-
-  float rate = 240.0f;
-  if (prop) {
-    PropValue value;
-    bool found = ((bool (__thiscall*)(Property*, u32, PropValue*))
-        prop->mpVtbl_00->mValueByKey_24)(prop, 0x5ff5b59, &value);
-    if (found && value.mType_12 == 0xd) {
-      rate = *((EA::Variant*)&value)->GetFloat();
-      if (rate <= 0.0f)
-        rate = 240.0f;
+  PropertyListRef tuning;
+  ((Evolution::PropertyManager*)SP::PropertyManager())->GetPropertyList(0x249e8357, 0x2ae0c7e, tuning.AsPPTypeParam());
+  float halfLife = kMinutesToHalve;
+  if (tuning.mpObject) {
+    Evolution::Property* property;
+    if (tuning.mpObject->GetProperty(0x5ff5b59, property) && property->mType == 13) {
+      halfLife = *((EA::Variant*)property)->GetFloat();
+      if (halfLife <= 0.0f)
+        halfLife = kMinutesToHalve;
     }
   }
 
-  if (SP::sMathRandom.RandomDoubleUniform() > 1.0 - exp((double)elapsed / rate * -0.30103f)) {
-    ((cPlanetModel_s00b8_d190*)noun)->UpdateTerrain();
-    ((cPlanetModel_s00b8_d190*)noun)->FUN_00b8df20();
-    switch (noun->GetMode()) {
+  if (SP::sMathRandom.RandomDoubleUniform() < 1.0 - exp(elapsed / halfLife * -0.30103f)) {
+    ((cPlanetModel_s00b8_d190*)planet)->UpdateTerrain();
+    ((cPlanetModel_s00b8_d190*)planet)->FUN_00b8df20();
+    switch (planet->GetMode()) {
     case 1:
-      SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 2);
-      if (*((u32*)((cPlanetModel_s00b8_d190*)noun)->FUN_00b8e090()) == 0) {
-        void* manager = SP::AnimalSpeciesManager();
-        void* world = ((void* (__thiscall*)(void*, u32))0x00ac10a0)(manager, 0x876201aa);
-        if (world)
-          ((::MC_s00bb_9b90*)sim)->f_00bb9b90((*(V3_ const*)((char*)world + 0x504)));
+      SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 2);
+      if (*(u32*)((cPlanetModel_s00b8_d190*)planet)->FUN_00b8e090() == 0) {
+        Creature* const creature = (Creature*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)0x876201aa);
+        if (creature)
+          ((::MC_s00bb_9b90*)sim)->f_00bb9b90((const V3_&)creature->mSpeciesKey);
       }
-      FUN_00b96f40(noun, 2);
+      FUN_00b96f40(planet, 2);
       break;
     case 2:
-      if (SP::sMathRandom.RandomDoubleUniform() <= 0.5) {
-        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 1);
+      if ((float)SP::sMathRandom.RandomDoubleUniform() > 0.5f) {
+        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 4);
+        FUN_00b96f40(planet, 4);
       } else {
-        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 4);
-        FUN_00b96f40(noun, 4);
+        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 1);
       }
       break;
     case 4:
-      SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 2);
-      FUN_00b96f40(noun, 2);
+      SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 2);
+      FUN_00b96f40(planet, 2);
       break;
     }
-  }
-
-  if (prop) {
-    Property* old = prop;
-    prop = 0;
-    ((void (__thiscall*)(Property*))((void**)old->mpVtbl_00)[1])(old);
   }
 }
 

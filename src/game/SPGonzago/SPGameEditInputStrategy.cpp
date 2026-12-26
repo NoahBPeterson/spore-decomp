@@ -517,7 +517,6 @@ struct cGameEditInputStrategy {
 
 // ---- items of slice s00d16f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_01479b60[];                 // 0x01479b60  handler id table (0x23 entries)
-extern void*    g_01440aec;                   // 0x01440aec  element container base
 extern char     FUN_00d16620(uint32_t markerType, int* out);  // 0x00d16620
 #pragma pack(push, 4)
 class cUiObject {
@@ -658,10 +657,6 @@ public:
     virtual void p2c();                                       // 0x2c
     virtual char p30(uint32_t hash, cUiObject** out);         // 0x30
 };
-struct AutoRefCount {
-    cUiObject* mpObject;
-    void Assign(cUiObject* value);                            // 0x00b5f950  operator=
-};
 class cMarkerInfo {
 public:
     char      mPad00[0x34];
@@ -749,6 +744,10 @@ const float kDotThreshold = 0.99f;            // 0x013ef480
 // ---- items of slice s00d1a2b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern int g_1440aec;
+#include "EA/AutoRefCount.h"
+#include "EA/UTFWinControls/IWinText.h"
+template <> __declspec(noalias) EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText*);   // 0x00b5f950
 #pragma intrinsic(memcpy)
 __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -4070,72 +4069,63 @@ void cGameEditInputStrategyForMarkerValues::Activate()
     }
 }
 
-// @ 0x00d172d0
-__declspec(noinline) void cGameEditInputStrategyForMarkerValues::CommitChangesToGameplayMarker(cGameEditModeStrategy* scenario, char apply)
+// Hands a control to its reference; one of the game's shared, out-of-line EA::AutoRefCount assignments.
+template <class T> static __forceinline void AssignControl(EA::AutoRefCount<T>& control, void* pNew)
 {
-    AutoRefCount selectedText;
-    AutoRefCount valueText;
-    selectedText.mpObject = 0;
-    valueText.mpObject = 0;
+    (EA::AutoRefCount<EA::UTFWinControls::IWinText>&)control = (EA::UTFWinControls::IWinText*)pNew;
+}
 
-    if (scenario != 0) {
-        cPropertyManagerForMarkerValues* pm = SP::PropertyManagerView();
-        if (selectedText.mpObject != 0) {
-            selectedText.mpObject = 0;
-            selectedText.mpObject->v04();
-        }
-        uint32_t editorHash = EA::Hash::FNV1_String16(L"LevelEditor", 0x811c9dc5, 1);
-        if (pm->p30(editorHash, &selectedText.mpObject)) {
-            scenario->mMarkerType    = GetGameplayMarkerTypeFromUI();
-            scenario->mMarkerClassId = GetGameplayMarkerClassId(scenario->mMarkerType);
-            scenario->mField110      = FUN_00d16820();
+// @ 0x00d172d0
+// Copies what the marker panel shows into the marker: its type, class, definition and values.
+__declspec(noinline) void cGameEditInputStrategyForMarkerValues::CommitChangesToGameplayMarker(cGameEditModeStrategy* pMarker, char bApply)
+{
+    EA::AutoRefCount<SP::cPropertyList> pTuning;
+    if (pMarker) {
+        cPropertyManagerForMarkerValues* const pPropertyManager = SP::PropertyManagerView();
+        SP::cPropertyList** const ppTuning = pTuning.AsPPTypeParam();
+        const uint32_t tuningName = EA::Hash::FNV1_String16(L"LevelEditor", 0x811c9dc5, 1);
+        if (pPropertyManager->p30(tuningName, (cUiObject**)ppTuning)) {
+            EA::AutoRefCount<EA::UTFWinControls::IWinComboBox> pComboBox;
+            EA::AutoRefCount<EA::UTFWinControls::IWinTextEdit> pTextEdit;
 
-            cUiObject* win = mLayout.FindWindowByID(0xabc0fffa, 1);
-            if (win != 0) {
-                cUiObject* text = win->v0c(0xcf428691);
-                if (text != 0) {
-                    text->v00();
-                    valueText.mpObject = text;
-                    scenario->mMarkerValue = (uint32_t)wcstoul(text->v54(), 0, 10);
-                }
-            }
+            pMarker->mMarkerType = GetGameplayMarkerTypeFromUI();
+            pMarker->mMarkerClassId = GetGameplayMarkerClassId(pMarker->mMarkerType);
+            pMarker->mField110 = FUN_00d16820();
+
+            cUiObject* const pWindow = mLayout.FindWindowByID(0xabc0fffa, 1);
+            pTextEdit = pWindow ? (EA::UTFWinControls::IWinTextEdit*)pWindow->v0c(0xcf428691) : 0;
+            if (pTextEdit)
+                pMarker->mMarkerValue = wcstoul(pTextEdit->GetText(), 0, 10);
 
             int types[32];
-            if (FUN_00d16620(scenario->mMarkerType, types)) {
-                void* it = 0;
-                void* itEnd = 0;
+            if (FUN_00d16620(pMarker->mMarkerType, types)) {
+                void* it;
+                void* itEnd;
                 mpScrollBarA8->vcc(&it);
                 mpScrollBarA8->vd0(&itEnd);
-                while (it != itEnd) {
-                    // the scrollbar hands back the element address itself; the container base
-                    // 0x01440aec is added to it
-                    cUiObject* elem = *(cUiObject**)((char*)g_01440aec + (int)it);
-                    uint32_t v = elem->v1c();
-                    if ((v & 0xfff0) != 0xfff0 && (v & 0xabc00000) == 0xabc00000) {
-                        uint32_t index = v & 0x543fffff;
-                        valueText.Assign(elem->v0c(0xcf428691));
-                        selectedText.Assign(elem->v0c(0x2f5528d9));
-                        if (valueText.mpObject != 0) {
-                            FUN_00d15350((cNoun*)scenario, index, types[index], valueText.mpObject->v54());
-                        } else if (selectedText.mpObject != 0) {
-                            scenario->mMarkerValues[index] = (int)selectedText.mpObject->v40();
-                        }
+                for (; it != itEnd; it = *(void**)it) {
+                    // the list links the windows through a member; the offset leads back to the window
+                    cUiObject* const pControl = (cUiObject*)((char*)it + g_1440aec);
+                    const uint32_t id = pControl->v1c();
+                    if ((id & 0xfff0) != 0xfff0 && (id & 0xabc00000) == 0xabc00000) {
+                        const uint32_t index = id & ~0xabc00000;
+                        AssignControl(pTextEdit, pControl->v0c(0xcf428691));
+                        AssignControl(pComboBox, pControl->v0c(0x2f5528d9));
+                        if (pTextEdit)
+                            FUN_00d15350((cNoun*)pMarker, index, types[index], pTextEdit->GetText());
+                        else if (pComboBox)
+                            pMarker->mMarkerValues[index] = pComboBox->GetCurrentSelection();
                     }
-                    it = *(void**)it;
                 }
             }
         }
     }
 
-    if (apply != 0 && scenario != 0) {
-        FUN_00b931c0(scenario, -1, -1);
+    if (bApply && pMarker) {
+        FUN_00b931c0(pMarker, -1, -1);
         mpUIA4->v7c(1, 0);
         mpScrollBarA8->ve4();
     }
-    if (valueText.mpObject != 0)
-        valueText.mpObject->v04();
-    if (selectedText.mpObject != 0)
-        selectedText.mpObject->v04();
 }
 
 // Support for 0x00d17550 (slice s00d16f40): the marker value's text-edit control.

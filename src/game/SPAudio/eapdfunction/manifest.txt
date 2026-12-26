@@ -3,3 +3,4 @@
 ../src/game/SPAudio/eapdfunction.cpp  ?function_float@Eapd@Audio@EA@@YAXPADM@Z  00a60650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdfunction.cpp  ?g_function_setup@Eapd@Audio@EA@@YA_NXZ  00a609d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdfunction.cpp  ?function_free@Eapd@Audio@EA@@YAXPAD@Z  00a60970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdfunction.cpp  ?function_new@Eapd@Audio@EA@@YAPAXPAX0HPAUt_atom@123@@Z  00a60740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

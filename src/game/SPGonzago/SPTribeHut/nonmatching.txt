@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c9c680 341 equiv=UNSUPPORTED 0/400 (property-manager reads fault)  RefreshModelProps recreated (12 damage-key copies + hi/md/lo property lookups via PropertyManager); property value-pointer inlining and loop layout differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

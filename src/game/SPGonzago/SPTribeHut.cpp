@@ -343,18 +343,23 @@ struct IRefCounted {
 struct ResourceKey {
     uint32_t instance, type, group;
 };
+namespace EA { namespace ResourceMan { extern "C" const Key& DefaultKey(); } }   // 0x006bb640
 struct Property {
     void*    mpData;                                 // +0x00
     uint32_t pad04[3];
     uint16_t mnFlags;                                // +0x10
     uint16_t mnType;                                 // +0x12
-    void* GetValuePtr()
+    const void* GetValuePtr() const
     {
         if (mnFlags & 0x30)
             return mpData;
-        if (mnType != 0)
-            return this;
-        return 0;
+        return mnType ? this : 0;
+    }
+    const EA::ResourceMan::Key& AsKey() const
+    {
+        if (mnType == 0x20 || mnType == 0x10)
+            return *(const EA::ResourceMan::Key*)GetValuePtr();
+        return EA::ResourceMan::DefaultKey();
     }
 };
 struct PropertyList {
@@ -368,7 +373,7 @@ virtual void v6();
     virtual bool HasProperty(uint32_t id);           // +0x1c
 virtual void v8();
 virtual void v9();
-    virtual Property* GetProperty(uint32_t id);      // +0x28
+    virtual const Property& GetProperty(uint32_t id);  // +0x28
 };
 struct IPropManager {
 virtual void v00();
@@ -892,39 +897,35 @@ uint32_t cTribeTool::GetToolPosition(void* pOut)
 }
 
 // @ 0x00c9c680
+// The models of the damage states: the hut's own model, unless its property list names others.
 void cTribeTool::RefreshModelProps()
 {
-    const ResourceKey* pKey = ((ISpatialRef*)mSpatial)->GetModelKey();  // vtable +0x98
-    uint32_t key0 = ((const uint32_t*)pKey)[0];
-    uint32_t key1 = ((const uint32_t*)pKey)[1];
-    uint32_t key2 = ((const uint32_t*)pKey)[2];
-    mDamageLo  = key0; mDamageMd  = key0; mDamageHi  = key0; mDamageHiQ1 = key0;
-    mDamageLoP1 = key1; mDamageMdP1 = key1; mDamageHiP1 = key1; mDamageHiQ2 = key1;
-    mDamageLoP2 = key2; mDamageMdP2 = key2; mDamageHiP2 = key2; mDamageHiQ3 = key2;
+    using EA::ResourceMan::Key;
+    Key* const models = (Key*)&mDamageHi;                              // one per damage state, and the plain one
+    const Key key = ((SP::cSpatialObject*)mSpatial)->GetModelKey();
+    models[2] = key;
+    models[1] = key;
+    models[0] = key;
+    models[3] = key;
 
-    PropertyList* pList = 0;
-    IPropManager* pm = (IPropManager*)SP::PropertyManager();
-    if (!pm->GetPropertyList(key0, key2, &pList))
-        goto done;
-
-    if (pList->HasProperty(kHutDamageHi)) {
-        Property* p = pList->GetProperty(kHutDamageHi);
-        uint32_t* v = (uint32_t*)p->GetValuePtr();
-        mDamageLo = v[0]; mDamageLoP1 = v[1]; mDamageLoP1 = 0xb1b104; mDamageLoP2 = 0x2be764e2;
+    EA::AutoRefCount<PropertyList> list;
+    if (((IPropManager*)SP::PropertyManager())->GetPropertyList(key.mInstance, key.mGroup, list.AsPPTypeParam())) {
+        if (list->HasProperty(kHutDamageHi)) {
+            models[2] = list->GetProperty(kHutDamageHi).AsKey();
+            models[2].mType = 0xb1b104;
+            models[2].mGroup = 0x2be764e2;
+        }
+        if (list->HasProperty(kHutDamageMd)) {
+            models[1] = list->GetProperty(kHutDamageMd).AsKey();
+            models[1].mType = 0xb1b104;
+            models[1].mGroup = 0x2be764e2;
+        }
+        if (list->HasProperty(kHutDamageLo)) {
+            models[0] = list->GetProperty(kHutDamageLo).AsKey();
+            models[0].mType = 0xb1b104;
+            models[0].mGroup = 0x2be764e2;
+        }
     }
-    if (pList->HasProperty(kHutDamageMd)) {
-        Property* p = pList->GetProperty(kHutDamageMd);
-        uint32_t* v = (uint32_t*)p->GetValuePtr();
-        mDamageMd = v[0]; mDamageMdP1 = v[1]; mDamageMdP1 = 0xb1b104; mDamageMdP2 = 0x2be764e2;
-    }
-    if (pList->HasProperty(kHutDamageLo)) {
-        Property* p = pList->GetProperty(kHutDamageLo);
-        uint32_t* v = (uint32_t*)p->GetValuePtr();
-        mDamageHi = v[0]; mDamageHiP1 = v[1]; mDamageHiP1 = 0xb1b104; mDamageHiP2 = 0x2be764e2;
-    }
-done:
-    if (pList != 0)
-        pList->Release();
 }
 
 // @ 0x00c9c8a0

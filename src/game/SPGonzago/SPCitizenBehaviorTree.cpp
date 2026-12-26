@@ -163,10 +163,13 @@ class cLocomotiveObject_s00d9_0640 {
 public:
     PVN(0) PVN(1) PVN(2) PVN(3) PVN(4) PVN(5) PVN(6) PVN(7) PVN(8) PVN(9) PVN(10)
     virtual Vector3* GetPosition();                        // +0x2c
-    PVN(12) PVN(13) PVN(14) PVN(15) PVN(16) PVN(17) PVN(18) PVN(19) PVN(20) PVN(21)
-    PVN(22) PVN(23) PVN(24) PVN(25)
+    PVN(12) PVN(13) PVN(14) PVN(15) PVN(16) PVN(17) 
+    virtual bool pv18();                                // +0x48  true when it can come to rest here
+    PVN(19) PVN(20) PVN(21) PVN(22) PVN(23) PVN(24) PVN(25)
     virtual void* GetAux68();                           // +0x68
-    uint8_t mPad04[0x5c];                               // +0x04 .. +0x5f (size 0x60)
+    uint8_t mPad04[0x4c];                               // +0x04 .. +0x4f
+    uint32_t mFlags;                                    // +0x50
+    uint8_t mPad54[0xc];                                // +0x54 .. +0x5f (size 0x60)
     __forceinline char IsNearGoal() { return LocoNearGoal(this); }                                  // 0x00c42e20
 };
 class cCombatant_s00d9_0640 {
@@ -224,12 +227,18 @@ public:
     uint8_t  mPad04[0xbc];                              // +0x04 .. +0xbf
     cLocomotiveObject_s00d9_0640 mLoco;                            // +0xc0 (size 0x60)
     cCombatant_s00d9_0640 mCombatant;                              // +0x120 (size 0x40)
-    uint8_t  mPad160[0x448];                            // +0x160 .. +0x5a7
+    uint8_t  mPad160[0x150];                            // +0x160 .. +0x2af
+    int      mn2B0;                                     // +0x2b0
+    uint8_t  mPad2B4[0x2f4];                            // +0x2b4 .. +0x5a7
     cCommunity_s00d9_0640 mCommunity;                              // +0x5a8 (size 0x38)
     float    mf5E0;                                     // +0x5e0
     uint8_t  mPad5e4[0x568];                            // +0x5e4 .. +0xb4b
     cBehaviorStimuliOwner* mpB4C;                       // +0xb4c
-    uint8_t  mPadB50[0x440];                            // +0xb50 .. +0xf8f
+    uint8_t  mPadB50[4];                                // +0xb50 .. +0xb53
+    struct B54Obj* mpB54;                               // +0xb54
+    uint8_t  mPadB58[6];                                // +0xb58 .. +0xb5d
+    bool     mbB5E;                                     // +0xb5e
+    uint8_t  mPadB5F[0x431];                            // +0xb5f .. +0xf8f
     char     mbF90;                                     // +0xf90
     uint8_t  mPadF91[0x27];                             // +0xf91 .. +0xfb7
     cBehaviorAgent* mpFB8;                              // +0xfb8
@@ -249,6 +258,7 @@ public:
     void SetSprinting(int s);                           // 0x00c1ad10
     void InterruptAnimation(int anim, int a, int b);    // 0x00c12310
     int  PlayAnimation(int anim, int a, int b);         // 0x00c12190
+    bool __thiscall e0c0(int anim);                     // 0x00c0e0c0  is it playing
     char AnimationFinished(int anim);                   // 0x00c123f0
     char FUN_00c12400(int anim);                        // 0x00c12400
     void Show();                                        // 0x00c0f2b0
@@ -262,7 +272,6 @@ public:
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00d91540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00d90ac0(void*, void*);       // 0x00d90ac0
 extern "C" double __cdecl pow(double, double);
 typedef unsigned int   u32;
 typedef int            s32;
@@ -280,7 +289,6 @@ struct BC5040 { void isDisabled(u32); };                           // 0x00bc5040
 struct BC64A0 { u32  isDisabled(u32, u32, u32, u32); };            // 0x00bc64a0
 struct BC4900 { void isDisabled(u32, u32, u32); };                  // 0x00bc4900
 struct C0E370 { s32  isDisabled(); };                              // 0x00c0e370
-struct C0E0C0 { u8   isDisabled(u32); };                           // 0x00c0e0c0
 struct NearGoal { __forceinline u8  isDisabled() { return LocoNearGoal(this); } };                             // 0x00c42e20
 struct AnimId { u32 v; AnimId(u32 x) : v(x) {} };
 struct PlayAnim { u32  isDisabled(u32, u32, u32); u32 isDisabled(AnimId, u32, u32); };               // 0x00c12190
@@ -332,16 +340,6 @@ struct AnimState {
     u8  mPad0D[3];
     u32 mn10;                                              // +0x10
     u32 mn14;                                              // +0x14
-};
-struct DeadState {
-    u32 mn00;                                              // +0x00
-    f32 mf04;                                              // +0x04
-    u32 mn08;                                              // +0x08
-    f32 mf0C;                                              // +0x0c
-    union { u32 mn10; u8 mb10; };                          // +0x10
-    union { f32 mf14; u32 mn14; };                         // +0x14
-    u8  mb18;                                              // +0x18
-    u8  mPad19[3];
 };
 struct UfoState { u8 mb00; u8 mPad01[3]; f32 mf04; };
 // ---- items of slice s00d91540 end
@@ -2030,71 +2028,68 @@ cSPVector3 FUN_00d917f0(void* citizen)
     return nearest;
 }
 
+// The value moved towards the target; keep is the share of the value that stays.
+static inline float FadeTo_s00d91a40(float value, float target, float keep) { return value * keep + target * (1.0f - keep); }
+
 // @ 0x00d91a40
-bool FUN_00d91a40(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, DeadState* st, u32 a6, f32 dt)
+// Two ticks, then the death (or injured) animation, then the injured wait or the dead fall; the body fades once it rests.
+namespace SP {
+namespace CitizenTree {
+bool DeadOrInjured_Tick(void* pCitizen, void*, void*, void*, void*, BehaviorStateOut* pState, void*, float dt)
 {
-    Creature* c = (Creature*)p0;
-    u32 state = st->mn00;
-    st->mf04 += dt;
-
-    if (state == 0) {
-        st->mn08 += 1;
-        if (st->mn08 >= 2)
-            st->mn00 = 1;
-        return true;
-    }
-    if (state == 1) {
-        if (c->mn2B0 == 3 && (c->mn110 & 0x1000) == 0)
-            return true;
-        st->mn00 = 2;
-        u32 anim = c->mbB5E ? 0x2481db4 : 0x3cc7f35;
-        ((Interrupt*)c)->isDisabled(anim, 0xffffffff, 0);
-        ((FnV)((void**)c->mpVtbl)[0x54 / 4])(c);
-        return true;
-    }
-    if (state != 2)
-        return true;
-
-    if (st->mb10 != 0) {
-        f32 t = st->mf14 - dt;
-        st->mf14 = t;
-        if (t > 0.0f) {
-            if (c->mpB54 != 0) {
-                B54Obj* o = (B54Obj*)c->mpB54;
-                double r = pow(0.1, (double)dt);
-                o->mf80 = (f32)((1.0 - r) * (double)*(f32*)0x13eb960
-                                + (double)o->mf80 * r);
+    CCM* citizen = (CCM*)pCitizen;
+    BehaviorStateOut& timed = *pState;
+    timed.mf04 += dt;
+    switch (timed.m00) {
+    case 0:
+        if (++pState->m08 >= 2)
+            pState->m00 = 1;
+        break;
+    case 1:
+        if (citizen->mn2B0 != 3 || (citizen->mLoco.mFlags & 0x1000) != 0) {
+            pState->m00 = 2;
+            citizen->InterruptAnimation(citizen->mbB5E ? 0x2481db4 : 0x3cc7f35, -1, 0);
+            citizen->pv21();
+        }
+        break;
+    case 2:
+        if (pState->m10) {
+            pState->mf14 -= dt;
+            if (pState->mf14 <= 0.0f) {
+                citizen->FlagC8(0);
                 return true;
             }
+            if (citizen->mpB54) {
+                citizen->mpB54->mf80 = FadeTo_s00d91a40(citizen->mpB54->mf80, 0.01f, pow(0.1, (double)dt));
+                return true;
+            }
+        }
+        if (citizen->mbB5E) {
+            if (!pState->m18 || !citizen->e0c0(0x2481db4)) {
+                pState->m18 = 1;
+                citizen->PlayAnimation(0x2481db4, 1, -1);
+            }
+            pState->mf0C -= dt;
+            if (pState->mf0C <= 0.0f) {
+                if (citizen->mLoco.pv18()) {
+                    pState->m10 = 1;
+                    pState->mf14 = 1.5f;
+                } else {
+                    citizen->FlagC8(0);
+                }
+            }
         } else {
-            ((Fn1)((void**)c->mpVtbl)[0xc8 / 4])(c, 0);
-            return true;
+            float health = citizen->mf5E0 - dt * 5.0f;
+            if (health < 0.0f)
+                health = 0.0f;
+            ((SP::cCombatant*)&citizen->mCommunity)->SetHealthPoints(health);
+            SP::FUN_00d90ac0(citizen, pState);
         }
+        break;
     }
-
-    if (c->mbB5E != 0) {
-        if (st->mb18 == 0 || !((C0E0C0*)c)->isDisabled(0x2481db4)) {
-            st->mb18 = 1;
-            ((PlayAnim*)c)->isDisabled(0x2481db4, 1, 0xffffffff);
-        }
-        st->mf0C -= dt;
-        if (st->mf0C > 0.0f)
-            return true;
-        if (((FnP)((void**)c->mC0.mpVtbl)[0x48 / 4])(&c->mC0)) {
-            st->mb10 = 1;
-            st->mf14 = 1.5f;
-            return true;
-        }
-        ((Fn1)((void**)c->mpVtbl)[0xc8 / 4])(c, 0);
-        return true;
-    }
-
-    f32 v = c->mf5E0 - dt * 5.0f;
-    if (v < 0.0f)
-        v = 0.0f;
-    c->mSub5A8.Set(v);
-    FUN_00d90ac0(c, st);
     return true;
+}
+}  // namespace SP::CitizenTree
 }
 
 // ---- moved from _at_00d90000.cpp (slice s00d91f30) ----
@@ -3220,22 +3215,37 @@ void __cdecl FUN_00d93f70(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32*
     MOPS(a1)->SetSprinting(0);
 }
 
+__forceinline int SetToolEffectId_s00d9_3fd0(void* pCreature, int nId);          // below cSPCreatureBase
+namespace SP {
+struct Direction_s00d9_3fd0 {
+    float x, y, z;
+    Direction_s00d9_3fd0(const Direction_s00d9_3fd0& o) : x(o.x), y(o.y), z(o.z) {}
+    Direction_s00d9_3fd0(const Vector3& to, const Vector3& from) : x(to.x - from.x), y(to.y - from.y), z(to.z - from.z) {}
+};
+__forceinline bool IsBeyondRepair_s00d9_3fd0(Combatant* comb)
+{
+    if (comb->GetDamageState() == 2)
+        return true;
+    const float health = comb->mHealth_38;
+    return health == comb->GetSize_58();
+}
+}
+
 // @ 0x00d93fd0
 namespace SP { namespace CitizenTree {
-bool RepairBuilding_Tick(Citizen* c, int a2, int a3, int a4, int a5, RepairState* st, int a7, int a8)
+bool RepairBuilding_Tick(Citizen* pCitizen, int, int, int, int, RepairState* st, int, int)
 {
+    Citizen* c = pCitizen;
     Citizen* tgt = st->mpTarget_c;
     Combatant* comb = tgt ? &tgt->mCombatant : 0;
-    if (comb->GetDamageState() == 2)
-        return false;
-    if (comb->GetSize_58() == comb->mHealth_38)
+    if (IsBeyondRepair_s00d9_3fd0(comb))
         return false;
     if (c->mLoco.IsNearGoal())
     {
         if (st->mbFlag_0)
         {
             st->mbFlag_0 = 0;
-            if (SP::sMathRandom.RandomUint32Uniform(10) < 5)
+            if ((int)SP::sMathRandom.RandomUint32Uniform(10) < 5)
                 c->PlayAnimation(0x50f3406, 1, -1);
             else
                 c->PlayAnimation(0x50f3407, 1, -1);
@@ -3246,31 +3256,37 @@ bool RepairBuilding_Tick(Citizen* c, int a2, int a3, int a4, int a5, RepairState
         {
             if (outId != -1)
             {
-                c->SetCurrentToolEffect(0x13, (unsigned int)c->SetToolEffectId(outId));
+                outId = SetToolEffectId_s00d9_3fd0(c, outId);
+                c->SetCurrentToolEffect(0x13, (unsigned int)outId);
                 return true;
             }
+            // Step to a neighbouring place around the building, either way with the same chance.
             ActionCircle_s00d9_3fd0* circle = (ActionCircle_s00d9_3fd0*)(c->mpOwner_0fb8->mpActionPool_220 + st->mSlotA_4 * 100);
             int count = (int)(circle->mpEnd_54 - circle->mpBegin_50);
-            int cur = st->mSlotB_8;
             int next;
-            if (SP::sMathRandom.RandomUint32Uniform(10) < 5)
-                next = (cur == count - 1) ? 0 : cur + 1;
+            if ((int)SP::sMathRandom.RandomUint32Uniform(10) < 5)
+            {
+                next = (st->mSlotB_8 == count - 1) ? 0 : st->mSlotB_8 + 1;
+            }
             else
-                next = (cur == 0) ? count - 1 : cur - 1;
+            {
+                if (st->mSlotB_8 == 0)
+                    --count;
+                else
+                    count = st->mSlotB_8 - 1;
+                next = count;
+            }
 
-            CircleSlot* slot = circle->SlotAt((uint32_t)next);
+            cActionCircle_s00af_9aa0* slots = (cActionCircle_s00af_9aa0*)circle;
+            CircleSlot* slot = (CircleSlot*)slots->SlotAt(next);
             if (!slot->mOccupied)
             {
-                circle->SlotAt((uint32_t)cur)->Clear();
+                slots->SlotAt(st->mSlotB_8)->Clear();
                 slot->Reserve(c);
                 st->mSlotB_8 = next;
             }
-            const Vector3* here = c->mLoco.GetPosition();
-            Vector3 facing;
-            facing.x = circle->mPos_14.x - here->x;
-            facing.y = circle->mPos_14.y - here->y;
-            facing.z = circle->mPos_14.z - here->z;
-            c->MoveToPointAndFacingAtSpeed(2, c->mLoco.GetPosition(), &facing, kFlHalf, kFlTwo);
+            Direction_s00d9_3fd0 facing(circle->mPos_14, *c->mLoco.GetPosition());
+            c->MoveToPointAndFacingAtSpeed(2, c->mLoco.GetPosition(), (const Vector3*)&(const Direction_s00d9_3fd0&)Direction_s00d9_3fd0(facing), kFlHalf, kFlTwo);
             c->SetCurrentToolEffect(0, 0xffffffff);
             st->mbFlag_0 = 1;
         }
@@ -5806,6 +5822,7 @@ public:
     __forceinline int32_t GetDamageState() { return CombatantDamageState(this); }                                         // 0x008e7f80
     bool AnimationFinished(int32_t nFlags);                           // 0x00c123f0
     void PlayAnimation(uint32_t nAnimID, int32_t nLoops, int32_t nFlags);  // 0x00c12190
+    int FUN_00c22830(int nValue);                                     // 0x00c22830, sets the tool effect id
     cNearNoun* Get();                                                 // 0x00c04590
     void MoveToPointAtSpeed(int nSpeed, const Vector3* pPos, float fRadius, float fArrival);  // 0x00c1c1d0
 
@@ -5827,6 +5844,7 @@ public:
     uint8_t mPadB5f[0x459];                                           // +0xb5f .. +0xfb7
     void* mFB8;                                                       // +0xfb8
 };
+__forceinline int SetToolEffectId_s00d9_3fd0(void* pCreature, int nId) { return ((cSPCreatureBase*)pCreature)->FUN_00c22830(nId); }
 void* CastCreature(void* pObject, uint32_t nTypeID);                  // 0x00ac80d0
 
 struct TimerData_s00d99440 {

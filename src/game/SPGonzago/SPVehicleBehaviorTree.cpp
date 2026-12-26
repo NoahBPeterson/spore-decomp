@@ -3573,17 +3573,12 @@ void FUN_00dc5760(Obj* self)
 }
 
 // ---- functions of slice s00dc57a0 (self-contained stand-ins, suffixed _s57a0) ----
-extern const float kFloatHundredth;   // 0x013eb960
-extern float   DAT_013f1f04;    // 0x013f1f04
 extern float   DAT_013f9428;    // 0x013f9428
 extern float   g_floatEpsilon;    // 0x01471064
-extern float   DAT_0147c348;    // 0x0147c348
-extern float   DAT_0147c394;    // 0x0147c394
 extern "C" const float g_f1486110;    // 0x01486110
 extern void*   DAT_0147c3fc[];  // 0x0147c3fc
 struct CSimSingleton;
 extern CSimSingleton* gEditorSimSingleton;    // 0x0168d824
-extern uint8_t DAT_0498da10;    // 0x0498da10
 struct EngineSlot_s57a0 { uint8_t pad000[0xb8]; int32_t mIndex; };
 struct EngineRoot_s57a0 { uint8_t pad000[0x78]; EngineSlot_s57a0* mpSlot; };
 extern void* gpGlobalUI;    // 0x016c7aa4
@@ -3602,8 +3597,6 @@ struct Obj_s57a0;
 struct Sub_s57a0 {
     Vtbl_s57a0* mpVtbl;
     float Cbfc400();
-    float Cbfc490();
-    void Set38(float v);
 };
 struct State_s57a0 { uint8_t pad000[0x4b8]; int32_t mState; };
 struct HitInfo_s57a0 { uint8_t pad000[0x4]; Vec3f_s57a0 v4; uint8_t pad010[0x18]; int32_t mField28; };
@@ -3620,8 +3613,6 @@ struct BehaviorTree_s57a0 {
     void* mpField5e8; uint8_t pad5ec[0x10]; void* mpField5fc;
     __forceinline void Cb3d0() { ((::cVarListEditor*)this)->Reset(); }
 };
-struct Noun_s57a0 { uint8_t pad000[0x431]; uint8_t mByte431; };
-struct NounMgr_s57a0 { Noun_s57a0* Find(unsigned int id); };
 struct Spot_s57a0 { Vtbl_s57a0* mpVtbl; Vector3 DirectionToSurfacePosition(const Vector3& dir); };
 struct AudioSys_s57a0 { Vtbl_s57a0* mpVtbl; };
 struct Alloc_s57a0 { void* Ctor(); };
@@ -3643,14 +3634,12 @@ struct Obj_s57a0 {
     uint8_t mPadB24[0x58]; Obj_s57a0* mpObjB7c;
     uint8_t mPadB80[0x4F]; uint8_t mByteBcf;
 
-    Obj_s57a0* C9f3d0();
     Obj_s57a0* C9fee0();
     Obj_s57a0* C9fff0();
     __forceinline State_s57a0* C9f1c0() { return (State_s57a0*)((::CStub_s00c9_ef20*)this)->FUN_00c9f1c0(); }
     __forceinline Obj_s57a0** Ca71d0() { return (Obj_s57a0**)::FUN_00ca71d0((::Object71d0*)this); }
     HitInfo_s57a0* C9c0200();
     int32_t GetFileCount();
-    Vec3f_s57a0* Cbd9480(Vec3f_s57a0* out);
     void Apply(Vec3f_s57a0 v, float a, float b);
     void Take(Vec3f_s57a0* p, float a, float b);
     char C9e940(Vec3f_s57a0* p);
@@ -3688,83 +3677,92 @@ __forceinline void FUN_00dc4ed0(float* a, float* b, Obj_s57a0* self, Obj_s57a0* 
 __forceinline char FUN_00dc4e20(void* a, Obj_s57a0* b) { return FireTargetCheck(a, b); }
 __forceinline void FUN_00dc4610(Obj_s57a0* self) { FUN_00dc4610(static_cast<void*>(self)); }
 char   FUN_00dc5bc0(Obj_s57a0* self);
-#define GameViewManagerOps() ((Obj_s57a0*)::SP::GameViewManager())
 __forceinline float FUN_00f264b0(void* p) { return fn264b0(p); }
 __forceinline void* FUN_00f473a0(unsigned int size, const char* name, unsigned int flags, unsigned int align, void* allocator, unsigned int line) { return operator new[](size, name, (int)flags, align, (const char*)allocator, (int)line); }
 void   FUN_00bc86e0(double t, void* vtbl, Obj_s57a0* self, void* stimB, void* a4, void* a5);
 #define EA_Audio_GetSystemAT() ((AudioSys_s57a0*)::GetSystemAT())
-__forceinline NounMgr_s57a0* SP_NounManager() { return (NounMgr_s57a0*)::SP::NounManager(); }
 #define SP_GameTimeManager() ((GameTimeMgr_s57a0*)::SP::GameTimeManager())
 
+// The city, the effect player and the spatial object as retail's vtables have them.
+struct cCityView_s57a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual bool v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48();
+    virtual unsigned int GetPoliticalID();                                          // +0x4c
+};
+struct cEffectPlayerView_s57a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void PlayEffect(unsigned int effect, const ::cSPVector3& position, const ::cSPVector3& facing);   // +0x60
+};
+struct cSpatialView_s57a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68();
+    virtual ::cSPBoundingBox* GetWorldExtents(::cSPBoundingBox* pOut) const;        // +0x6c  the result's address is the first argument
+};
+static inline ::cSPVector3 SumOf_s57a0(const ::cSPVector3& a, const ::cSPVector3& b) { return ::cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline ::cSPVector3 DifferenceOf_s57a0(const ::cSPVector3& a, const ::cSPVector3& b) { return ::cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline ::cSPVector3 ScaledBy_s57a0(const ::cSPVector3& v, float scale) { return ::cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static inline float LengthOf_s57a0(const ::cSPVector3& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
+static inline ::cSPVector3 CenterOf_s57a0(const ::cSPBoundingBox& box) { return ScaledBy_s57a0(SumOf_s57a0(box.mMax, box.mMin), 0.5f); }
+static inline float HealthOf_s57a0(const Obj_s57a0* vehicle) { return vehicle->mF540; }
+
 // @ 0x00dc57a0
-char FUN_00dc57a0(Obj_s57a0* self, void* a1, void* a2, void* a3, void* a4,
-                  float* pAccum, void* a6, float a7)
+namespace SP {
+namespace VehicleTree {
+// An idle vehicle near one of its own cities is repaired, one percent of its health a second, with an effect every 1.5 seconds.
+bool DoNothing_Tick(void* pObject, void*, void*, void*, void*, float* pEffectTimer, void*, float dt)
 {
-    Obj_s57a0* o = self->C9f3d0();
-    if (!o)
-        return 1;
-    if (((VfnC_s57a0)o->mpVtbl->mSlots[kVt2C_s57a0])(o))
-        return 1;
+    Obj_s57a0* vehicle = (Obj_s57a0*)pObject;
+    cCityView_s57a0* city = (cCityView_s57a0*)((::CStub_s00c9_ef20*)vehicle)->GetNearestCity();
+    if (city == 0)
+        return true;
+    if (city->v2c())
+        return true;
 
-    Sub_s57a0* s = &self->mSub508;
-    if (!(((VfnF_s57a0)s->mpVtbl->mSlots[kVt58_s57a0])(s) > self->mF540))
-        return 1;
+    ::SP::cCombatant& combatant = *(::SP::cCombatant*)&vehicle->mSub508;
+    if (!(HealthOf_s57a0(vehicle) < combatant.GetMaxHealthPoints()))
+        return true;
+    if (city->GetPoliticalID() != combatant.GetOwner())
+        return true;
 
-    unsigned int b = ((VfnU_s57a0)s->mpVtbl->mSlots[kVt10_s57a0])(s);
-    if (((VfnU_s57a0)o->mpVtbl->mSlots[kVt4C_s57a0])(o) != b)
-        return 1;
-
-    Sub_s57a0*   s34 = &self->mSub34;
-    Vec3f_s57a0* p5  = (Vec3f_s57a0*)((VfnP_s57a0)s34->mpVtbl->mSlots[kVt2C_s57a0])(s34);
-
-    Vec3f_s57a0  tmp;
-    Vec3f_s57a0* p6 = o->Cbd9480(&tmp);
-
-    float dz = p6->z - p5->z;
-    float dy = p6->y - p5->y;
-    float dx = p6->x - p5->x;
-    float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-    if (dist <= DAT_013f1f04)
+    const ::SP::cSpatialObject& spatial = *(const ::SP::cSpatialObject*)&vehicle->mSub34;
     {
-        float val = ((float)((VfnF_s57a0)s->mpVtbl->mSlots[kVt58_s57a0])(s) * a7)
-                    * kFloatHundredth + self->mF540;
-        if ((float)((VfnF_s57a0)s->mpVtbl->mSlots[kVt58_s57a0])(s) < val)
-        {
-            val = (float)((VfnF_s57a0)s->mpVtbl->mSlots[kVt58_s57a0])(s);
-            SP_NounManager()->Find(
-                ((VfnU_s57a0)s->mpVtbl->mSlots[kVt10_s57a0])(s))->mByte431 = 1;
-        }
-        s->Set38(val);
-
-        if (self->mByteBcf && s->Cbfc490() > DAT_0147c348)
-            self->mByteBcf = 0;
-
-        if (0.0f >= *pAccum)
-        {
-            Obj_s57a0* a = GameViewManagerOps();
-
-            Vec3f_s57a0  pair[2];
-            Vec3f_s57a0* m = (Vec3f_s57a0*)((VfnPI_s57a0)s34->mpVtbl->mSlots[kVt6C_s57a0])(s34, pair);
-
-            Vec3f_s57a0 mid;
-            mid.x = (m[1].x + m[0].x) * g_floatEpsilon;
-            mid.y = (m[1].y + m[0].y) * g_floatEpsilon;
-            mid.z = (m[1].z + m[0].z) * g_floatEpsilon;
-
-            Vec3f_s57a0  w;
-            Vec3f_s57a0* wp = (Vec3f_s57a0*)((VfnPI_s57a0)s34->mpVtbl->mSlots[kVt5C_s57a0])(s34, &w);
-            ((VfnP3_s57a0)a->mpVtbl->mSlots[kVt60_s57a0])(a, &DAT_0498da10, &mid, wp);
-
-            float v = *pAccum;
-            do
-            {
-                v = v + DAT_0147c394;
-            } while (0.0f >= v);
-            *pAccum = v;
-        }
-        *pAccum = *pAccum - a7;
+        ::cSPVector3 center;
+        if (!(LengthOf_s57a0(DifferenceOf_s57a0(*(const ::cSPVector3*)((::cCity_s00bd_91e0*)city)->GetWallsCenter(&center),
+                                                spatial.GetPosition())) <= 120.0f))
+            return true;
     }
-    return 1;
+
+    float health = HealthOf_s57a0(vehicle) + combatant.GetMaxHealthPoints() * dt * 0.01f;
+    if (health > combatant.GetMaxHealthPoints()) {
+        health = combatant.GetMaxHealthPoints();
+        ((::SP::cGameNounManager*)::SP::NounManager())->GetCivilizationById(combatant.GetOwner())->mbHasHealedVehicle = true;
+    }
+    combatant.SetHealthPoints(health);
+    if (vehicle->mByteBcf && combatant.GetHealthPointPercent() > 0.75f)
+        vehicle->mByteBcf = 0;
+
+    if (*pEffectTimer <= 0.0f) {
+        cEffectPlayerView_s57a0* effects = (cEffectPlayerView_s57a0*)::SP::GameViewManager();
+        ::cSPBoundingBox box;
+        const ::cSPBoundingBox* extents = ((const cSpatialView_s57a0&)spatial).GetWorldExtents(&box);
+        const ::cSPVector3 middle = CenterOf_s57a0(*extents);
+        effects->PlayEffect(0x498da10, middle, spatial.GetFacing());
+        do
+            *pEffectTimer += 1.5f;
+        while (*pEffectTimer <= 0.0f);
+    }
+    *pEffectTimer -= dt;
+    return true;
+}
+}  // namespace SP::VehicleTree
 }
 
 namespace approach_fire {

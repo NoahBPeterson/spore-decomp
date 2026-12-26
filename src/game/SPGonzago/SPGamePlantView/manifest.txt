@@ -3,3 +3,4 @@
 ../src/game/SPGonzago/SPGamePlantView.cpp  ??1cGamePlantView@@QAE@XZ  00e8d160  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGamePlantView.cpp  ?Create@cGamePlantView@@QAEPAV1@PAVcSpatialObject@@@Z  00e8d4f0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGamePlantView.cpp  ??0cGamePlantView@@QAE@XZ  00e8d0e0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGamePlantView.cpp  ?HandleSimulationUpdate@cGamePlantView@@QAEXPAXI@Z  00e8d260  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

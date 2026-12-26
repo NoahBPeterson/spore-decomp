@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <new>
 #include "EA/Audio/Eapd/EapdClass.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_object; }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; }}}
@@ -287,90 +288,6 @@ void function_float(char* x, float f)
 }
 }}}  // namespace EA::Audio::Eapd
 
-// @ 0x00a60740
-namespace EA { namespace Audio { namespace Eapd {
-void* function_new(void* a, void* b, int argc, t_atom* argv)
-{
-    char* x = (char*)pd_new(spFunctionClass);
-    if (x == 0)
-        return x;
-
-    FuncNode* head = (FuncNode*)(x + 0x3c);
-    if (head != 0) {
-        head->mpPrev = head;
-        head->mpNext = head;
-    }
-    *(void**)(x + 0x44) = EA::Audio::Eapd::canvas_getcurrent();
-    *(void**)(x + 0x28) = EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object *)x, gFloatSymbol);
-
-    bool error = false;
-    if (argc == 0) {
-        *(float*)(x + 0x34) = 0.0f;
-        *(float*)(x + 0x2c) = 0.0f;
-        *(int*)(x + 0x5c)   = 0xc8;
-        *(int*)(x + 0x60)   = 0x64;
-        *(int*)(x + 0x6c)   = 0xff0;
-        *(int*)(x + 0x68)   = 0;
-        *(int*)(x + 0x64)   = 0xddd;
-        *(float*)(x + 0x38) = 1.0f;
-        *(float*)(x + 0x30) = 1.0f;
-    } else if (argc < 9) {
-        error = true;
-    } else {
-        for (int i = 0; i < 9; i++) {
-            if (argv[i].a_type != 1)
-                error = true;
-        }
-        if (!error) {
-            *(int*)(x + 0x5c) = (int)argv[0].a_w.w_float;
-            *(int*)(x + 0x60) = (int)argv[1].a_w.w_float;
-            *(int*)(x + 0x64) = (int)argv[2].a_w.w_float;
-            *(int*)(x + 0x68) = (int)argv[3].a_w.w_float;
-            *(int*)(x + 0x6c) = (int)argv[4].a_w.w_float;
-            *(float*)(x + 0x2c) = argv[5].a_w.w_float;
-            *(float*)(x + 0x30) = argv[6].a_w.w_float;
-            *(float*)(x + 0x34) = argv[7].a_w.w_float;
-            *(float*)(x + 0x38) = argv[8].a_w.w_float;
-
-            int n = argc - 10;
-            if (n > 0) {
-                t_atom* at = argv + 9;
-                int k = 0;
-                do {
-                    if (at[0].a_type != 1 || at[1].a_type != 1) {
-                        error = true;
-                        break;
-                    }
-                    FuncNode* nd = (FuncNode*)getbytes(0x10, "EAPd/FunctionNode");
-                    if (nd == 0) {
-                        error = true;
-                        break;
-                    }
-                    nd->mpNext = 0;
-                    nd->mpPrev = 0;
-                    nd->m8     = at[0].a_w.w_float;
-                    nd->mC     = at[1].a_w.w_float;
-                    nd->mpPrev = head->mpPrev;
-                    nd->mpNext = head;
-                    head->mpPrev->mpNext = nd;
-                    head->mpPrev = nd;
-                    at += 2;
-                    k += 2;
-                } while (k < n);
-            }
-        }
-    }
-
-    *(float*)(x + 0x54) = (float)(*(int*)(x + 0x5c) - 10);
-    *(float*)(x + 0x58) = (float)(*(int*)(x + 0x60) - 10);
-    if (error || *(void**)(x + 0x44) == 0 || *(void**)(x + 0x28) == 0) {
-        EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)x);
-        return 0;
-    }
-    return x;
-}
-}}}  // namespace EA::Audio::Eapd
-
 namespace EA { namespace Audio { namespace Eapd {
 // The function object's list of breakpoints (EASTL-style intrusive list).
 struct FuncListNode {
@@ -380,6 +297,8 @@ struct FuncListNode {
 struct FuncListItem : FuncListNode {   // 0x10, same layout as FuncNode
     float m8;                 // +8
     float mC;                 // +0xc
+
+    FuncListItem() { mpNext = mpPrev = 0; }
 };
 struct FuncListIterator {
     FuncListNode* mpNode;
@@ -398,9 +317,17 @@ struct FuncListIterator {
 struct FuncList {
     FuncListNode mAnchor;
 
+    FuncList() { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
     ~FuncList() { reinterpret_cast<IntrusiveList*>(this)->~IntrusiveList(); }
     FuncListIterator begin() { return FuncListIterator(mAnchor.mpNext); }
     FuncListIterator end() { return FuncListIterator(&mAnchor); }
+    void push_back(FuncListItem& item)
+    {
+        item.mpPrev = mAnchor.mpPrev;
+        item.mpNext = &mAnchor;
+        mAnchor.mpPrev = &item;
+        item.mpPrev->mpNext = &item;
+    }
     void erase(FuncListIterator it)
     {
         FuncListNode* pPrev = it.mpNode->mpPrev;
@@ -412,9 +339,99 @@ struct FuncList {
     }
 };
 struct FuncObject {
-    char     mPad00[0x3c];
-    FuncList mItems;          // +0x3c
+    char      mPad00[0x28];
+    t_outlet* mpOutlet;        // +0x28
+    float     mInputOffset;    // +0x2c
+    float     mInputScale;     // +0x30
+    float     mOutputOffset;   // +0x34
+    float     mOutputScale;    // +0x38
+    FuncList  mItems;          // +0x3c
+    t_glist*  mpCanvas;        // +0x44
+    char      mPad48[0xc];     // +0x48
+    float     mInnerWidth;     // +0x54
+    float     mInnerHeight;    // +0x58
+    int       mWidth;          // +0x5c
+    int       mHeight;         // +0x60
+    int       mColor0;         // +0x64
+    int       mColor1;         // +0x68
+    int       mColor2;         // +0x6c
 };
+}}}  // namespace EA::Audio::Eapd
+
+// @ 0x00a60740
+namespace EA { namespace Audio { namespace Eapd {
+void* function_new(void* a, void* b, int argc, t_atom* argv)
+{
+    FuncObject* x = (FuncObject*)pd_new(spFunctionClass);
+    if (x) {
+        new (&x->mItems) FuncList;
+        x->mpCanvas = canvas_getcurrent();
+        x->mpOutlet = outlet_new((t_object*)x, gFloatSymbol);
+
+        bool error = false;
+        if (argc == 0) {
+            x->mOutputOffset = 0.0f;
+            x->mInputOffset = 0.0f;
+            x->mWidth = 200;
+            x->mHeight = 100;
+            x->mColor2 = 0xff0;
+            x->mColor1 = 0;
+            x->mColor0 = 0xddd;
+            x->mOutputScale = 1.0f;
+            x->mInputScale = 1.0f;
+        } else if (argc >= 9) {
+            for (int i = 0; i < 9; i++) {
+                if (argv[i].a_type != 1)
+                    error = true;
+            }
+            if (!error) {
+                x->mWidth = (int)argv[0].a_w.w_float;
+                x->mHeight = (int)argv[1].a_w.w_float;
+                x->mColor0 = (int)argv[2].a_w.w_float;
+                x->mColor1 = (int)argv[3].a_w.w_float;
+                x->mColor2 = (int)argv[4].a_w.w_float;
+                x->mInputOffset = argv[5].a_w.w_float;
+                x->mInputScale = argv[6].a_w.w_float;
+                x->mOutputOffset = argv[7].a_w.w_float;
+                x->mOutputScale = argv[8].a_w.w_float;
+                argv += 9;
+
+                int count = argc - 10;
+                int i = 0;
+                if (count > 0) {
+                    do {
+                        if (argv[i].a_type != 1 || argv[i + 1].a_type != 1) {
+                            error = true;
+                            break;
+                        }
+                        float pointX = argv[i].a_w.w_float;
+                        float pointY = argv[i + 1].a_w.w_float;
+                        FuncListItem* item =
+                            new (getbytes(sizeof(FuncListItem), "EAPd/FunctionNode")) FuncListItem;
+                        if (!item) {
+                            error = true;
+                            break;
+                        }
+                        item->m8 = pointX;
+                        item->mC = pointY;
+                        x->mItems.push_back(*item);
+                        i += 2;
+                    } while (i < count);
+                }
+            }
+        } else {
+            error = true;
+        }
+
+        x->mInnerWidth = (float)(x->mWidth - 10);
+        x->mInnerHeight = (float)(x->mHeight - 10);
+        if (error || !x->mpCanvas || !x->mpOutlet) {
+            pd_free((t_gobj*)x);
+            x = 0;
+        }
+    }
+    return x;
+}
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a60970

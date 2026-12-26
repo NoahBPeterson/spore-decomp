@@ -39,4 +39,5 @@
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d16f40@cGameEditInputStrategyForMarkerValues@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00d16f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?AddGameplayMarkerValue@cGameEditInputStrategyForMarkerValues@@QAEXIIPAIAAM1@Z  00d17550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?AddComboBox@cGameEditInputStrategyForProperties@SP@@QAEIIAAM0@Z  00d15780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?CommitChangesToGameplayMarker@cGameEditInputStrategyForMarkerValues@@QAEXPAVcGameEditModeStrategy@@D@Z  00d172d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?Init@cGameEditInputStrategy@SP@@UAEXXZ  00d18200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

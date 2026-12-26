@@ -272,7 +272,7 @@ struct WStringN {
   int mAllocator;           // +0x0c  eastl allocator slot (never written here)
 };
 void* __cdecl   FUN_00ffbe50();                         // 0x00ffbe50
-void* __cdecl   RandomDirection3(void* out, void* inv); // 0x00b7e560
+rw::math::fpu::Vector3Template<float, 0>* RandomDirection3(rw::math::fpu::Vector3Template<float, 0>* out);  // 0x00b7e560
 struct cGenericPressureEvent {
   void InitBase();                                    // 0x00c48e90
 };
@@ -957,64 +957,76 @@ void cSPMissionEradicate_s00c4_ef00::UpdateEventLog()
   }
 }
 
+// ---- helpers for 0x00c4fc00 ----
+// a text that frees its buffer when it goes out of scope
+struct cMissionText_s00c4_fc00 : public WStringN {
+    cMissionText_s00c4_fc00() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCap = gEmptyString16 + 1; }
+    ~cMissionText_s00c4_fc00() { DeallocateSelf(); }
+    void DeallocateSelf()
+    {
+        if (mpCap - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct IAbductedObject_s00c4_fc00 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(uint id);                     // +0x0c
+};
+// the parts of a creature and of the player's UFO this needs
+struct cAbductedCreature_s00c4_fc00 {
+    char mPad000[0x5a8];
+    char mCombatant[0x5ba];                                 // +0x5a8  SP::cCombatant
+    bool mbDiseased;                                        // +0xb62
+    SP::cCombatant* GetCombatant() { return (SP::cCombatant*)mCombatant; }
+};
+struct cAbductorBase_s00c4_fc00 { char mPad000[0x508]; };
+struct cAbductorCombatant_s00c4_fc00 { int mVtable; };
+struct cAbductor_s00c4_fc00 : public cAbductorBase_s00c4_fc00, public cAbductorCombatant_s00c4_fc00 {};  // the UFO
+
 // @ 0x00c4fc00
 void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
 {
-  if (((SP::cSPMission*)this)->GetTargetPlanet() != FUN_01021260())
-    return;
-  if (mMissionType == 0x1e8763) {
-    if (arg == 0)
-      return;
-    void* c = ((void*(__thiscall*)(void*, uint))VT(arg, 0xc))(arg, 0x4f176642);
-    if (c == 0)
-      return;
-    WStringN s;
-    s.mpBegin = gEmptyString16;
-    s.mpEnd = gEmptyString16;
-    s.mpCap = gEmptyString16 + 1;
-    uint h = (*(char*)((char*)c + 0xb62) != 0) ? 0x0325959a : 0x2e555b9b;
-    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(h), (int)(&s));
-    int fb = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-    SP::EventLog()->ModifyEventText(fb, s.mpBegin);
-    ((::O_00c48e50*)this)->push((unsigned int)fb);
-    void* inv = ((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
-    void* pbase = (inv == 0) ? 0 : (char*)inv + 0x508;
-    void* pl = (char*)c + 0x5a8;
-    float dir[3];
-    RandomDirection3(dir, pbase);
-    int r = ((int(__thiscall*)(void*, int, int, void*))VT(pl, 0x58))(pl, -1, 0, dir);
-    ((void(__thiscall*)(void*, float))VT(pl, 0x18))(pl, (float)r);
-    ((WideStr*)&s)->DeallocateSelf();
-    return;
-  }
-  if (mMissionType != 0x389683f8)
-    return;
-  if (arg == 0)
-    return;
-  void* c = ((void*(__thiscall*)(void*, uint))VT(arg, 0xc))(arg, 0xd0036e08);
-  if (c == 0)
-    return;
-  if (((SP::cSPCreatureBase*)c)->GetSpeciesProfile() != mp16c)
-    return;
-  if ((uint)((cCreatureBase_s00c0_3180*)c)->GetEmpireID() != mPoliticalID)
-    return;
-  WStringN s;
-  s.mpBegin = gEmptyString16;
-  s.mpEnd = gEmptyString16;
-  s.mpCap = gEmptyString16 + 1;
-  uint h = (*(char*)((char*)c + 0xb62) != 0) ? 0x0325959a : 0x2e555b9b;
-  ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(h), (int)(&s));
-  int fb = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-  SP::EventLog()->ModifyEventText(fb, s.mpBegin);
-  ((::O_00c48e50*)this)->push((unsigned int)fb);
-  void* inv = ((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
-  void* pbase = (inv == 0) ? 0 : (char*)inv + 0x508;
-  void* pl = (char*)c + 0x5a8;
-  float dir[3];
-  RandomDirection3(dir, pbase);
-  int r = ((int(__thiscall*)(void*, int, int, void*))VT(pl, 0x58))(pl, -1, 0, dir);
-  ((void(__thiscall*)(void*, float))VT(pl, 0x18))(pl, (float)r);
-  ((WideStr*)&s)->DeallocateSelf();
+    if (FUN_01021260() != ((SP::cSPMission*)this)->GetTargetPlanet())
+        return;
+    switch (mMissionType) {
+    case 0x389683f8:
+        if (arg) {
+            cAbductedCreature_s00c4_fc00* creature =
+                (cAbductedCreature_s00c4_fc00*)((IAbductedObject_s00c4_fc00*)arg)->AsInterface(0xd0036e08);
+            if (creature && ((SP::cSPCreatureBase*)creature)->GetSpeciesProfile() == mp16c) {
+                int empireID = mPoliticalID;
+                if (((cCreatureBase_s00c0_3180*)creature)->GetEmpireID() == empireID) {
+                    cMissionText_s00c4_fc00 text;
+                    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(creature->mbDiseased ? 0x0325959a : 0x2e555b9b), (int)&text);
+                    int event = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+                    SP::EventLog()->ModifyEventText(event, text.mpBegin);
+                    ((::O_00c48e50*)this)->push(event);
+                    cAbductorCombatant_s00c4_fc00* ufo = (cAbductor_s00c4_fc00*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
+                    SP::cCombatant* combatant = creature->GetCombatant();
+                    combatant->TakeHit(combatant->GetMaxHealthPoints(), 0xffffffff, SP::cCombatant::kExplosive,
+                        ((cSPVector3(__cdecl*)())&RandomDirection3)(), (SP::cCombatant*)ufo);
+                }
+            }
+        }
+        break;
+    case 0x1e8763:
+        if (arg) {
+            cAbductedCreature_s00c4_fc00* citizen =
+                (cAbductedCreature_s00c4_fc00*)((IAbductedObject_s00c4_fc00*)arg)->AsInterface(0x4f176642);
+            if (citizen) {
+                cMissionText_s00c4_fc00 text;
+                ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(citizen->mbDiseased ? 0x0325959a : 0x2e555b9b), (int)&text);
+                int event = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+                SP::EventLog()->ModifyEventText(event, text.mpBegin);
+                ((::O_00c48e50*)this)->push(event);
+                cAbductorCombatant_s00c4_fc00* ufo = (cAbductor_s00c4_fc00*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
+                SP::cCombatant* combatant = citizen->GetCombatant();
+                combatant->TakeHit(combatant->GetMaxHealthPoints(), 0xffffffff, SP::cCombatant::kExplosive,
+                    ((cSPVector3(__cdecl*)())&RandomDirection3)(), (SP::cCombatant*)ufo);
+            }
+        }
+        break;
+    }
 }
 
 // @ 0x00c4fe60
@@ -1399,78 +1411,100 @@ void cSPMissionEradicate_s00c4_ef00::OnPlanetActivate()
     }
 }
 
+// An object of the game that answers for its other interfaces and types.
+struct cEradicateObject_s00c50740 {
+    virtual void v00(); virtual void v04();
+    virtual void* CastToCreature(u32 type);                 // +0x08
+    virtual void* AsInterface(u32 type);                    // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v58();
+    virtual void* AsCombatantType(u32 type);                // +0x5c
+};
+// what the messages below carry
+struct cEradicateMessage_s00c50740 {
+    int mUnknown[2];
+    cEradicateObject_s00c50740* mpObject;                   // +0x08
+    int mUnknown0c;
+    cEradicateObject_s00c50740* mpOther;                    // +0x10
+};
+struct cDiseasedCreature_s00c50740 {
+    char mPad000[0xb62];
+    bool mbDiseased;                                        // +0xb62
+};
+// The eradicate mission on the canonical base: HandleMessage sits in the handler vtable of the second base, so it
+// is entered with `this` 0x34 bytes into the mission.
+class cMissionEradicate_s00c50740 : public SP::cSPMission {
+public:
+    u32 mEradicateType;                                     // +0x1f0
+    u32 mEradicateMissionState;                             // +0x1f4
+    virtual bool HandleMessage(unsigned int msg, void* arg);
+};
+
 // @ 0x00c50740
-void __fastcall FUN_00c50740(void* ecx_this, void* edx, u32 msg, void* arg)
+bool cMissionEradicate_s00c50740::HandleMessage(unsigned int msg, void* arg)
 {
-    (void)edx;
-    Mob* self = (Mob*)ecx_this;
-    if (msg <= 0x3029f11u) {
-        if (msg == 0x3029f11u) {
-            void* tp = ((SP::cSPMission*)self)->GetTargetPlanet();
-            void* ap = FUN_01021260();
-            if (ap == tp) {
-                void* p = *(void**)((char*)arg + 8);
-                if (!p)
-                    ((cSPMissionEradicate_s00c4_ef00*)self)->OnAbduction(0);
-                else {
-                    void* v = (*(void* (__thiscall**)(void*, u32))((char*)vtbl(p) + 8))(p, 0xce9f6639u);
-                    ((cSPMissionEradicate_s00c4_ef00*)self)->OnAbduction(v);
-                }
-            }
-        } else if (msg == 0x1622184u) {
-            void* tp = ((SP::cSPMission*)self)->GetTargetPlanet();
-            void* ap = FUN_01021260();
-            if (ap == tp) {
-                void* p = *(void**)((char*)arg + 8);
-                void* q = *(void**)((char*)arg + 0x10);
-                if (((SP::cCombatant*)p)->GetDamageState() == 2) {
-                    int o = ld32(ecx_this, 0x1bc);
-                    if (o == 0x1e8763) {
-                        ((cSPMissionEradicate_s00c4_ef00*)self)->OnCombatantKilled(p);
-                    } else if (o == 0x389683f8) {
-                        if (q && (*(void* (__thiscall**)(void*, u32))((char*)vtbl(q) + 0x5c))(q, 0xd0036e08u)) {
-                            void* ani = FUN_00ae33b0(p);
-                            if (ani && ldb(ani, 0xb62) != 0) {
-                                if (((cCreatureBase_s00c0_3180*)ani)->GetEmpireID() == ld32(ecx_this, 0x1e0)) {
-                                    void* herd = ((COps_s00c0_4590*)ani)->FUN_00c04590();
-                                    if (herd) {
-                                        int eff = ((SP::cSPMissionEradicate*)self)->GetDiseaseEffectID();
-                                        AddInfectedAnimalsToHerd((void*)ld32(ecx_this, 0x138), herd, 1,
-                                                     ld32(ecx_this, 0x1e0), eff);
-                                    }
+    cEradicateMessage_s00c50740* data = (cEradicateMessage_s00c50740*)arg;
+    switch (msg) {
+    case 0x5e37a53: {
+        void* activePlanet = FUN_01021260();
+        if (activePlanet == (void*)GetTargetPlanet())
+            ((cSPMissionEradicate_s00c4_ef00*)this)->OnPlanetActivate();
+        break;
+    }
+    case 0x2489760: {
+        void* planet = data->mpObject;
+        if (planet == (void*)GetTargetPlanet())
+            ((cSPMissionEradicate_s00c4_ef00*)this)->OnPlanetDeactivate();
+        break;
+    }
+    case 0x3029f11:
+        if (FUN_01021260() == (void*)GetTargetPlanet()) {
+            cEradicateObject_s00c50740* object = data->mpObject;
+            ((cSPMissionEradicate_s00c4_ef00*)this)->OnAbduction(object ? object->CastToCreature(0xce9f6639) : 0);
+        }
+        break;
+    case 0x3337cbb:
+        if (mEradicateMissionState == 0 && FUN_01021260() == (void*)GetTargetPlanet()) {
+            cEradicateObject_s00c50740* object = data->mpObject;
+            void* city = object ? object->AsInterface(0xee9b2232) : 0;
+            if (city)
+                ((cSPMissionEradicate_s00c4_ef00*)this)->OnCityDestroyed(city);
+        }
+        break;
+    case 0x1622184:
+        if (FUN_01021260() == (void*)GetTargetPlanet()) {
+            cEradicateObject_s00c50740* victim = data->mpObject;
+            cEradicateObject_s00c50740* attacker = data->mpOther;
+            if (((SP::cCombatant*)victim)->GetDamageState() == 2) {
+                switch (mEradicateType) {
+                case 0x389683f8:
+                    if (attacker && attacker->AsCombatantType(0xd0036e08)) {
+                        cDiseasedCreature_s00c50740* creature = (cDiseasedCreature_s00c50740*)FUN_00ae33b0(victim);
+                        if (creature && creature->mbDiseased) {
+                            u32 empireID = ((cSPMissionEradicate_s00c4_ef00*)this)->mPoliticalID;
+                            if (((cCreatureBase_s00c0_3180*)creature)->GetEmpireID() == (int)empireID) {
+                                void* herd = ((COps_s00c0_4590*)creature)->FUN_00c04590();
+                                if (herd) {
+                                    u32 ownerID = ((cSPMissionEradicate_s00c4_ef00*)this)->mPoliticalID;
+                                    AddInfectedAnimalsToHerd(mTargetAnimalSpecies, herd, 1, ownerID,
+                                        ((SP::cSPMissionEradicate*)this)->GetDiseaseEffectID());
                                 }
                             }
-                        } else {
-                            ((cSPMissionEradicate_s00c4_ef00*)self)->OnCombatantKilled(p);
                         }
+                        break;
                     }
-                }
-            }
-        } else if (msg == 0x2489760u) {
-            void* tp = ((SP::cSPMission*)self)->GetTargetPlanet();
-            if (*(int*)((char*)arg + 8) == (int)tp)
-                ((cSPMissionEradicate_s00c4_ef00*)self)->OnPlanetDeactivate();
-        }
-    } else if (msg == 0x3337cbbu) {
-        if (ld32(ecx_this, 0x1c0) == 0) {
-            void* tp = ((SP::cSPMission*)self)->GetTargetPlanet();
-            void* ap = FUN_01021260();
-            if (ap == tp) {
-                void* p = *(void**)((char*)arg + 8);
-                if (p) {
-                    void* v = (*(void* (__thiscall**)(void*, u32))((char*)vtbl(p) + 0xc))(p, 0xee9b2232u);
-                    if (v)
-                        ((cSPMissionEradicate_s00c4_ef00*)self)->OnCityDestroyed(v);
+                    // fall through
+                case 0x1e8763:
+                    ((cSPMissionEradicate_s00c4_ef00*)this)->OnCombatantKilled(victim);
+                    break;
                 }
             }
         }
-    } else if (msg == 0x5e37a53u) {
-        void* ap = FUN_01021260();
-        void* tp = ((SP::cSPMission*)self)->GetTargetPlanet();
-        if (ap == tp)
-            self->OnPlanetActivate();
+        break;
     }
-    ((SP::cSPMission*)((char*)self - 0x34))->SP::cSPMission::HandleMessage(msg, arg);
+    return SP::cSPMission::HandleMessage(msg, arg);
 }
 
 // @ 0x01340070

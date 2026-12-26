@@ -202,8 +202,8 @@ struct cTypeEntry {
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
-extern Vector3      gDefaultPosition;                         // 0x0169d620
-extern Vector4      gDefaultOrientation;                      // 0x0169d62c
+extern Vector3      gDefaultMarkerPosition;                         // 0x0169d620
+extern Vector4      gDefaultMarkerOrientation;                      // 0x0169d62c
 extern const char* kCommandName;                            // 0x015825e0
 struct cCommandGameplayMarker {
     void*          mpVTable;                                // +0x000
@@ -243,8 +243,8 @@ struct cCommandGameplayMarkerTemplate : cCommandGameplayMarker {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
-extern Vector3      gDefaultPosition;                         // 0x0169d620
-extern Vector4      gDefaultOrientation;                      // 0x0169d62c
+extern Vector3      gDefaultMarkerPosition;                         // 0x0169d620
+extern Vector4      gDefaultMarkerOrientation;                      // 0x0169d62c
 
 // @ 0x00d14460
 const char* cCommandGameplayMarker::Description(int32_t nFlags)
@@ -340,48 +340,60 @@ bool cCommandGameplayMarkerTemplate::Parse(const wchar_t** ppArguments)
     }
 }
 
+static __forceinline bool OrientationsDiffer(const Vector4& a, const Vector4& b)
+{
+    return a.x != b.x || a.y != b.y || a.z != b.z || a.w != b.w;
+}
+
+struct cMarkerOrientation : Quat {
+    cMarkerOrientation(const Vector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+};
+
+static __forceinline bool PositionsDiffer(const Vector3& a, const Vector3& b)
+{
+    return a.x != b.x || a.y != b.y || a.z != b.z;
+}
+
+// EA::AutoRefCount<cGameplayMarker>'s assignment
+static __forceinline void AssignMarker(cNoun*& pMarker, cNoun* pNew)
+{
+    if (pNew != pMarker) {
+        cNoun* const pOld = pMarker;
+        if (pNew)
+            pNew->v000();
+        pMarker = pNew;
+        if (pOld)
+            pOld->v004();
+    }
+}
+
 // @ 0x00d14830
 void cCommandGameplayMarker::SpawnMarker(cArguments* pArguments)
 {
     mpParser->v090(this, "end");
 
-    mPosition = gDefaultPosition;
-    mOrientation = gDefaultOrientation;
+    mPosition = gDefaultMarkerPosition;
+    mOrientation = gDefaultMarkerOrientation;
     mType = 0;
     mID = 0;
     mDefinitionID = 0;
     mGroupID = 0;
-
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)pArguments, (EA::ArgScript::cIParser*)mpParser);
 
-    cNoun* pNoun = (cNoun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x036be27e);
-    if (pNoun)
-        pNoun = (cNoun*)pNoun->v00c(0x036be278);
+    SP::cGameNounManager* const pNounManager = SP::NounManager();
+    cNoun* const pNoun = (cNoun*)pNounManager->CreateNoun((EA::COM::ClassId)0x036be27e);
+    AssignMarker(mpGameplayMarker, pNoun ? (cNoun*)pNoun->v00c(0x036be278) : 0);
+    mpGameplayMarker->mDefA = mType;
+    mpGameplayMarker->mDefB = mID;
+    mpGameplayMarker->mDefC = mDefinitionID;
+    mpGameplayMarker->mDefD = mGroupID;
 
-    if (pNoun != mpGameplayMarker) {
-        if (pNoun)
-            pNoun->v000();
-        mpGameplayMarker = pNoun;
-        if (pNoun)
-            pNoun->v004();
+    if (PositionsDiffer(mPosition, gDefaultMarkerPosition))
+        mpGameplayMarker->mSpatial.SetPosition(&mPosition);
+
+    if (OrientationsDiffer(mOrientation, gDefaultMarkerOrientation)) {
+        mpGameplayMarker->mSpatial.SetOrientation(&cMarkerOrientation(mOrientation));
     }
-
-    cNoun* pMarker = mpGameplayMarker;
-    pMarker->mDefA = mType;
-    pMarker->mDefB = mID;
-    pMarker->mDefC = mDefinitionID;
-    pMarker->mDefD = mGroupID;
-
-    if (mPosition.x != gDefaultPosition.x ||
-        mPosition.y != gDefaultPosition.y ||
-        mPosition.z != gDefaultPosition.z)
-        pMarker->mSpatial.SetPosition(&mPosition);
-
-    if (mOrientation.x != gDefaultOrientation.x ||
-        mOrientation.y != gDefaultOrientation.y ||
-        mOrientation.z != gDefaultOrientation.z ||
-        mOrientation.w != gDefaultOrientation.w)
-        pMarker->mSpatial.SetOrientation(&mOrientation);
 }
 
 // @ 0x00d14a60
@@ -389,8 +401,8 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
 {
     mpParser->v090(this, "end");
 
-    mPosition = gDefaultPosition;
-    mOrientation = gDefaultOrientation;
+    mPosition = gDefaultMarkerPosition;
+    mOrientation = gDefaultMarkerOrientation;
     mType = 0;
     mID = 0;
     mDefinitionID = 0;
@@ -520,5 +532,5 @@ void* cCommandGameplayMarkerTemplate::Init(const Vector3* pAlpha, const Vector3*
 // globals this file uses, with the values the game starts with
 extern "C" char g_13fc890[500] = { 105, 100, 0, 0, 115, 105, 110, 99, 101, 0, 0, 0, 112, 97, 103, 101, 0, 0, 0, 0, 97, 115, 115, 101, 116, 46, 102, 117, 110, 99, 116, 105, 111, 110, 0, 0, 37, 117, 0, 0, 97, 115, 115, 101, 116, 0, 0, 0, 115, 99, 78, 97, 109, 101, 0, 0, 115, 99, 82, 101, 109, 111, 118, 101, 0, 0, 0, 0, 115, 99, 65, 100, 100, 0, 0, 0, 115, 99, 73, 100, 0, 0, 0, 0, 115, 99, 68, 101, 115, 99, 0, 0, 69, 118, 101, 110, 116, 83, 121, 115, 116, 101, 109, 0, 83, 0, 80, 0, 42, 0, 46, 0, 101, 0, 118, 0, 116, 0, 0, 0, 46, 0, 101, 0, 118, 0, 116, 0, 0, 0, 0, 0, 83, 0, 80, 0, 0, 0, 0, 0, 60, 47, 101, 118, 101, 110, 116, 115, 62, 10, 0, 0, 60, 101, 118, 101, 110, 116, 115, 62, 10, 0, 0, 0, 60, 47, 115, 116, 114, 105, 110, 103, 62, 10, 0, 0, 32, 32, 32, 32, 32, 32, 60, 115, 116, 114, 105, 110, 103, 62, 0, 0, 60, 47, 98, 111, 111, 108, 62, 10, 0, 0, 0, 0, 32, 32, 32, 32, 32, 32, 60, 98, 111, 111, 108, 62, 0, 0, 0, 0, 60, 47, 97, 114, 103, 62, 10, 0, 32, 32, 32, 32, 32, 32, 60, 97, 114, 103, 62, 0, 32, 32, 32, 60, 47, 101, 118, 101, 110, 116, 62, 10, 0, 0, 0, 0, 32, 32, 32, 60, 101, 118, 101, 110, 116, 32, 118, 101, 114, 98, 61, 34, 48, 120, 37, 48, 56, 120, 34, 32, 97, 115, 115, 101, 116, 105, 100, 61, 34, 48, 120, 37, 48, 49, 54, 73, 54, 52, 120, 34, 32, 116, 105, 109, 101, 115, 116, 97, 109, 112, 61, 34, 37, 52, 117, 45, 37, 48, 50, 117, 45, 37, 48, 50, 117, 84, 37, 48, 50, 117, 58, 37, 48, 50, 117, 58, 37, 48, 50, 117, 90, 34, 62, 10, 0, 0, 0, 0, 0, 0, 0, 0, 32, 32, 32, 60, 101, 118, 101, 110, 116, 32, 118, 101, 114, 98, 61, 34, 48, 120, 37, 48, 56, 120, 34, 32, 116, 105, 109, 101, 115, 116, 97, 109, 112, 61, 34, 37, 52, 117, 45, 37, 48, 50, 117, 45, 37, 48, 50, 117, 84, 37, 48, 50, 117, 58, 37, 48, 50, 117, 58, 37, 48, 50, 117, 90, 34, 62, 10, 0, 0, 0, 0, 0, 0, 0, -128, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 0, 0, 0, 0, -16, 127, 0, 0, 127, 67, -1, -1, 127, 127, -1, -1, -1, -1, 0, 0, 0, 63, 111, 18, -125, 58, -37, 15, 73, 64, 0, 0, 0, 52 };  // 0x013fc890
 extern "C" char g_1479aac[] = "beta";  // 0x01479aac
-Vector3 gDefaultPosition;  // 0x0167889c
-Vector4 gDefaultOrientation;  // 0x0169d62c
+Vector3 gDefaultMarkerPosition;  // 0x0169d620
+Vector4 gDefaultMarkerOrientation;  // 0x0169d62c

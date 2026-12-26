@@ -183,7 +183,7 @@ namespace eastl { extern void* gpEmptyBucketArray[]; }
 extern "C" char g_14279b0[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags,
                      const char* file, int line);  // 0x00f473a0
-extern "C" void FUN_0084dc70(void* pThis);
+namespace EA { namespace Gimex { void AddPNGImport(); } }  // 0x0084dc70
 
 #define RF(T, off) (*(T*)((char*)this + (off)))
 
@@ -279,79 +279,119 @@ struct RetailString8 {
     RetailString8& append(unsigned n, char c);
 };
 
-// BmpFont constructor (0x00886b70) stand-ins.
+// Members of the retail BmpFont that its constructor (0x00886b70) sets up.
+struct CoreAllocatorRT {                    // EA::Allocator::EASTLICoreAllocator without the allocation name
+    void* mpCoreAllocator;                  // +0x00
+    int   mnFlags;                          // +0x04
+    explicit CoreAllocatorRT(void* pAllocator) : mpCoreAllocator(pAllocator), mnFlags(0) {}
+    CoreAllocatorRT(const CoreAllocatorRT& x) : mpCoreAllocator(x.mpCoreAllocator), mnFlags(x.mnFlags) {}
+};
 struct TreeNode {
     TreeNode* mpNodeRight;
     TreeNode* mpNodeLeft;
     TreeNode* mpNodeParent;
     char mColor;
 };
-struct HashMapRT {
-    void* mpBucketArray;
-    unsigned mnBucketCount;
-    unsigned mnElementCount;
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    unsigned mnNextResize;
-    void* mpAllocator;
-    int mAllocatorExtra;
+struct TreeMapRT {                          // eastl::map
+    char            mCompare;               // +0x00
+    TreeNode        mAnchor;                // +0x04
+    unsigned        mnSize;                 // +0x14
+    CoreAllocatorRT mAllocator;             // +0x18
+    explicit TreeMapRT(const CoreAllocatorRT& allocator) : mAnchor(), mnSize(0), mAllocator(allocator) { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct RehashPolicyRT {                     // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;               // +0x00
+    float    mfGrowthFactor;                // +0x04
+    unsigned mnNextResize;                  // +0x08
+    RehashPolicyRT() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+struct HashMapRT {                          // eastl::hash_map
+    char            mHash;                  // +0x00
+    void*           mpBucketArray;          // +0x04
+    unsigned        mnBucketCount;          // +0x08
+    unsigned        mnElementCount;         // +0x0c
+    RehashPolicyRT  mRehashPolicy;          // +0x10
+    CoreAllocatorRT mAllocator;             // +0x1c
+    explicit HashMapRT(const CoreAllocatorRT& allocator) : mnElementCount(0), mAllocator(allocator) { reset(); }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+struct TextureArrayRT {                     // eastl::fixed_vector<BmpTextureInfo*, 4>
+    void**   mpBegin;                       // +0x00
+    void**   mpEnd;                         // +0x04
+    void**   mpCapacity;                    // +0x08
+    unsigned mOverflowAllocator;            // +0x0c
+    void*    mpPoolBegin;                   // +0x10
+    unsigned mUnknown14;                    // +0x14, never written by the constructor
+    void*    mBuffer[4];                    // +0x18
+    TextureArrayRT() : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 4;
+    }
+};
+struct FontDescriptionRT {
+    unsigned short mFamily[32];             // +0x00
+    float          mfSize;                  // +0x40
+    int            mStyle;                  // +0x44
+    float          mfWeight;                // +0x48
+    float          mfStretch;               // +0x4c
+    int            mPitch;                  // +0x50
+    int            mVariant;                // +0x54
+    int            mSmooth;                 // +0x58
+    unsigned       mEffect;                 // +0x5c
+    float          mfEffectX;               // +0x60
+    float          mfEffectY;               // +0x64
+    unsigned       mEffectBaseColor;        // +0x68
+    unsigned       mEffectColor;            // +0x6c
+    unsigned       mHighLightColor;         // +0x70
+    FontDescriptionRT()
+      : mfSize(0.0f), mStyle(0), mfWeight(400.0f), mfStretch(1.0f), mPitch(0), mVariant(0), mSmooth(0), mEffect(0),
+        mfEffectX(1.0f), mfEffectY(1.0f), mEffectBaseColor(0xffffffff), mEffectColor(0xff000000),
+        mHighLightColor(0xffffffff)
+    {
+        mFamily[0] = 0;
+    }
+};
+struct FontMetricsRT {
+    int   mPitch;                           // +0x00
+    float mfValues[16];                     // +0x04
+    FontMetricsRT() : mPitch(0) {}
 };
 struct FontRT {
-    void* vtbl;
-    int m04;
-    void* mpCoreAllocator;
-    FontRT(void* pAllocator);
+    int      mRefCount;                     // +0x04
+    void*    mpCoreAllocator;               // +0x08
+    unsigned mFontData[15];                 // +0x0c
+    FontRT(void* pAllocator);               // 0x0088b5b0
+    virtual ~FontRT();
 };
 struct BmpFontRT : FontRT {
-    char mPad0[0x48 - 0x0c];
-    unsigned short mFamily0;
-    char mPad1[0x88 - 0x4a];
-    float mF88;
-    void* m8c;
-    float mF90;
-    float mF94;
-    int m98, m9c, mA0, mA4;
-    float mA8, mAC;
-    int mB0;
-    unsigned mB4;
-    int mB8;
-    void* mBC;
-    char mPad2[0x12c - 0xc0];
-    void* mMap1Buckets;
-    int mMap1Count;
-    int mMap1Size;
-    float mMap1Load, mMap1Grow;
-    int mMap1Next;
-    void* mMap1Alloc;
-    int mMap1Extra;
-    int mMap1Policy;
-    void* mMap2Buckets;
-    int mMap2Count;
-    int mMap2Size;
-    float mMap2Load, mMap2Grow;
-    int mMap2Next;
-    void* mMap2Alloc;
-    int mMap2Extra;
-    int mMap2Policy;
-    TreeNode mTree1Anchor;
-    int mTree1Size;
-    void* mTree1Alloc;
-    int mTree1Extra;
-    void* mVecBegin;
-    void* mVecEnd;
-    void* mVecCap;
-    char mPad4[4];
-    void* mVecBuf;
-    char mPad5[4];
-    char mVecStorage[0x10];
-    char mPad6[0x1bc - 0x1b8];
-    TreeNode mTree2Anchor;
-    int mTree2Size;
-    void* mTree2Alloc;
-    int mTree2Extra;
-    int m1d8;
-    unsigned char m1dc;
+    FontDescriptionRT mFontDescription;     // +0x48
+    FontMetricsRT     mFontMetrics;         // +0xbc
+    unsigned          mGlyphBitmap[10];     // +0x100
+    HashMapRT         mGlyphMetricsMap;     // +0x128
+    HashMapRT         mBmpGlyphMetricsMap;  // +0x14c
+    TreeMapRT         mKerningMap;          // +0x170
+    TextureArrayRT    mTextureInfoArray;    // +0x190
+    TreeMapRT         mCharGlyphMap;        // +0x1b8
+    void*             mpGlyphCache;         // +0x1d8
+    bool              mbSystemMemoryCopy;   // +0x1dc
+
     BmpFontRT(void* pAllocator);
+    virtual ~BmpFontRT();
 };
 
 // vector<unsigned>::DoInsertValues helpers.
@@ -950,47 +990,16 @@ RBmpTexInfo::RBmpTexInfo()
 }  // namespace RT
 
 // @ 0x00886b70
-BmpFontRT::BmpFontRT(void* pAllocator) : FontRT(pAllocator)
+BmpFontRT::BmpFontRT(void* pAllocator)
+  : FontRT(pAllocator),
+    mGlyphMetricsMap(CoreAllocatorRT(mpCoreAllocator)),
+    mBmpGlyphMetricsMap(CoreAllocatorRT(mpCoreAllocator)),
+    mKerningMap(CoreAllocatorRT(mpCoreAllocator)),
+    mCharGlyphMap(CoreAllocatorRT(mpCoreAllocator)),
+    mpGlyphCache(0),
+    mbSystemMemoryCopy(true)
 {
-    vtbl = (void*)g_14279b0;
-    mB4 = 0xff000000;
-    mF88 = 0.0f;
-    mF90 = g_f400;
-    const float one = *(float*)&kOne;
-    const float growth = g_1470f1c;
-    mF94 = one;
-    mA8 = one;
-    mAC = one;
-    m8c = 0; m98 = 0; m9c = 0; mA0 = 0; mA4 = 0;
-    mB0 = -1; mB8 = -1;
-    mFamily0 = 0;
-    mBC = 0;
-    _ReadWriteBarrier();
-    mMap1Load = one; mMap1Grow = growth;
-    mMap1Alloc = mpCoreAllocator;
-    mMap1Extra = 0; mMap1Count = 1; mMap1Size = 0; mMap1Next = 0;
-    mMap1Buckets = (char*)eastl::gpEmptyBucketArray;
-    _ReadWriteBarrier();
-    mMap2Alloc = mpCoreAllocator;
-    mMap2Load = one; mMap2Grow = growth;
-    mMap2Extra = 0; mMap2Count = 1; mMap2Size = 0; mMap2Next = 0;
-    mMap2Buckets = (char*)eastl::gpEmptyBucketArray;
-    _ReadWriteBarrier();
-    mTree1Anchor.mpNodeLeft = 0; mTree1Anchor.mpNodeParent = 0; mTree1Anchor.mColor = 0;
-    mTree1Alloc = mpCoreAllocator; mTree1Extra = 0;
-    _ReadWriteBarrier();
-    mTree1Anchor.mpNodeParent = 0; mTree1Anchor.mColor = 0; mTree1Size = 0;
-    mTree1Anchor.mpNodeRight = &mTree1Anchor; mTree1Anchor.mpNodeLeft = &mTree1Anchor;
-    _ReadWriteBarrier();
-    mVecBuf = mVecBegin = mVecEnd = mVecStorage;
-    mVecCap = mVecStorage + 0x10;
-    _ReadWriteBarrier();
-    mTree2Anchor.mpNodeLeft = 0; mTree2Anchor.mpNodeParent = 0; mTree2Anchor.mColor = 0;
-    mTree2Alloc = mpCoreAllocator; mTree2Extra = 0;
-    _ReadWriteBarrier();
-    mTree2Anchor.mpNodeRight = &mTree2Anchor; mTree2Anchor.mpNodeLeft = &mTree2Anchor;
-    mTree2Anchor.mpNodeParent = 0; mTree2Anchor.mColor = 0; mTree2Size = 0; m1d8 = 0; m1dc = 1;
-    FUN_0084dc70(&mTree2Anchor);
+    EA::Gimex::AddPNGImport();
 }
 
 struct C_00899480 { int FUN_00899480(unsigned int, unsigned int); };

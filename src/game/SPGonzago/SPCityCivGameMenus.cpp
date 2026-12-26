@@ -10,6 +10,9 @@
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/ButtonVec.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/cGameData.h"
+#include "SP/cSpatialObject.h"
+#include "SP/cCommodityNode.h"
 #include "eastl/string.h"
 namespace ba5650 { struct TelemetrySource; }
 unsigned int ColorRGBToU32(float const *);
@@ -395,79 +398,130 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
   return (u8)(anySet ? 0 : 1);
 }
 
+// Views of the objects ShowMenu works with, and of the calls it makes.
+struct WKey;
+struct VBlk { void* FindOrAdd2(const WKey* key); };                   // 0x00ba4520
+struct GoalVec { char* FindOrAdd(unsigned int* key); };               // 0x00ba4e60
+struct MgrCard { void Add(void** out, int p); };                      // 0x00e30d20
+struct cCityHallView : public SP::cGameData, public SP::cSpatialObject {
+    virtual void Slot21(); virtual void Slot22(); virtual void Slot23(); virtual void Slot24();
+    virtual void Slot25(); virtual void Slot26(); virtual void Slot27(); virtual void Slot28();
+    virtual void Slot29(); virtual void Slot30(); virtual void Slot31(); virtual void Slot32();
+    virtual SP::cCity* GetCity();                                     // +0x84
+};
+struct cPickCursorView {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual void Slot8(); virtual void Slot9(); virtual void Slot10(); virtual void Slot11();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15();
+    virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+    virtual void Slot20(); virtual void Slot21(); virtual void Slot22();
+    virtual void GetSelection(void* selection);                       // +0x5c
+};
+struct cAudioSystemView {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual u32 GetEventContext();                                    // +0x20
+};
+struct cSelectedObjects {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int    mAllocator[2];
+    cSelectedObjects() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cSelectedObjects() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+    bool empty() const { return mpBegin == mpEnd; }
+};
+struct cPlanetView {
+    char                      pad000[0x13c];
+    cStarRecordRef_s00ce_6950* mpStarRecord;                          // +0x13c
+};
+struct cSeenByContext {                                               // what one communication context has seen
+    char pad00[0x20];
+    VBlk mBuildings;                                                  // +0x20
+};
+struct cTerrainView {
+    char    pad0000[0x11c0];
+    GoalVec mSeen;                                                    // +0x11c0  by communication context
+};
+struct cCityInputStrategyView {
+    char           pad000[0x5c];
+    int*           mpCityMenu;                                        // +0x5c
+    char           pad060[0x68 - 0x60];
+    int*           mpCommodityMenu;                                   // +0x68
+    char           pad06c[0x10c - 0x6c];
+    cCityHallView* mpMenuHall;                                        // +0x10c
+    cCityHallView* mpSelectedHall;                                    // +0x110
+    char           pad114[0x135 - 0x114];
+    bool           mbMenusDisabled;                                   // +0x135
+
+    int ShowMenu(SP::cGameData* pObject, int kind);
+};
+typedef void (MgrCard::*CardNotifyFn)(void*);                         // 0x00e30d20 with the one argument it is given
+// The __fastcall functions of this file as retail's callers use them: `this` in ecx, edx left alone.
+typedef u8   (__thiscall *MenuObjectFn)(void* self, void* object);
+typedef void (__thiscall *MenuUpdateFn)(void* self);
+typedef void (__thiscall *MenuShowFn)(int* menu, SP::cSpatialObject* where, int show);
+typedef void (__thiscall *MenuAddFn)(int* menu, const wchar_t* text, int command, int flags);
+
 // @ 0x00ce8ab0
-s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
+// Opens the menu of a clicked city hall (kind 6) or commodity node (kind 11).  Returns 1 when the click had no menu.
+int cCityInputStrategyView::ShowMenu(SP::cGameData* pObject, int kind)
 {
-  char* p = (char*)self;
-  char* param2 = (char*)a;
+    int result = 0;
+    if (mbMenusDisabled)
+        return result;
+    if (pObject)
+        pObject->AsInterface((EA::COM::InterfaceId)0x1186577);
 
-  if (p[0x135] != 0) return 0;
+    switch (kind) {
+    case 6: {
+        cCityHallView* hall = 0;
+        if (pObject)
+            hall = (cCityHallView*)pObject->AsInterface((EA::COM::InterfaceId)0x1007ae63);
+        cPlanetView* planet = (cPlanetView*)SP::GetActivePlanet();
+        if (hall) {
+            SP::cSpatialObject* spatial = hall;
+            if (!((PlanetCls*)planet)->IsSpeciesScanned(&spatial->GetModelKey())) {
+                cStarRecordRef_s00ce_6950* record = planet->mpStarRecord;
+                unsigned int context = (unsigned int)record->GetCommContext();
+                cTerrainView* terrain = (cTerrainView*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+                VBlk& buildings = ((cSeenByContext*)terrain->mSeen.FindOrAdd(&context))->mBuildings;
+                const EA::ResourceMan::Key& model = spatial->GetModelKey();
+                *(u8*)buildings.FindOrAdd2((const WKey*)&model) = 1;
+                void* placed = ba5650::SetBeingPlaced((ba5650::TelemetrySource*)hall, 1);
+                (((MgrCard*)SP::VignetteManager())->*(CardNotifyFn)&MgrCard::Add)(placed);
+            }
+            unsigned int owner = hall->GetPoliticalID();
+            ((PlanetCls*)SP::GetActivePlanet())->FUN_00c74550(&owner);
+        }
 
-  if (param2 != 0) {
-    ((void(__thiscall*)(void*, u32))(*(void***)param2)[0xc / 4])(param2, 0x01186577);
-  }
-
-  if (b == 6) {
-    char* veh = 0;
-    if (param2 != 0) {
-      veh = (char*)((void*(__thiscall*)(void*, u32))(*(void***)param2)[0xc / 4])(param2, 0x1007ae63);
+        cSelectedObjects selection;
+        ((cPickCursorView*)SP_GetGameTerrainCursor())->GetSelection(&selection);
+        FUN_00b7d390(mpCityMenu);
+        mpSelectedHall = hall;
+        mpMenuHall = hall;
+        if (!selection.empty())
+            ((MenuObjectFn)FUN_00ce8370)(this, pObject);
+        ((MenuUpdateFn)FUN_00ce8160)(this);
+        if (((C_00b5c980*)SP::GonzagoSystem())->Get())
+            ((MenuAddFn)FUN_00b7d2e0)(mpCityMenu, L"<Debug> Force Trade Route", 0x38b, 0);
+        ((MenuShowFn)FUN_00b7cc60)(mpCityMenu, hall->GetCity(), 1);
+        break;
     }
-    void* planet = SP::GetActivePlanet();
-    if (veh != 0) {
-      void* v = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
-      u8 scanned = ((PlanetCls*)planet)->IsSpeciesScanned(v);
-      if (scanned == 0) {
-        void* ctx = ((cStarRecordRef_s00ce_6950*)((char*)planet + 0x13c))->GetCommContext();
-        SP::cTerrainEditor* nm = (SP::cTerrainEditor*)SP::NounManager();
-        SP::cTerrainSphere* ts = nm->GetCurrentTerrainSphere();
-        void* r = ((void*(__cdecl*)(void* self,void* a))FUN_00ba4e60)((char*)ts + 0x11c0, ctx);
-        void* v2 = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
-        u8* slot = (u8*)((void*(__cdecl*)(void* self,void* a))FUN_00ba4520)((char*)r + 0x20, v2);
-        *slot = 1;
-        void* x = ba5650::SetBeingPlaced((ba5650::TelemetrySource *)veh, 1);
-        ((void*(__cdecl*)(void* self))FUN_00e30d20)(((void*(__cdecl*)(void*))SP::VignetteManager)(x));
-      }
-      s32 id = ((s32(__thiscall*)(void*))(*(void***)veh)[0x4c / 4])(veh);
-      void* planet2 = SP::GetActivePlanet();
-      ((PlanetCls*)planet2)->FUN_00c74550((unsigned int*)&id);
+    case 11: {
+        SP::cCommodityNode* node = 0;
+        if (pObject)
+            node = (SP::cCommodityNode*)pObject->AsInterface((EA::COM::InterfaceId)0x403df5f);
+        if (node && ((MenuObjectFn)FUN_00ce87c0)(this, node)) {
+            ((MenuShowFn)FUN_00b7cc60)(mpCommodityMenu, node, 1);
+        } else {
+            cAudioSystemView* audio = (cAudioSystemView*)GetSystemAT();
+            RecordEvent2(0x594303b7, audio ? audio->GetEventContext() : 0);
+            result = 1;
+        }
+        break;
     }
-    u32 vec[3];
-    vec[0] = 0; vec[1] = 0; vec[2] = 0;
-    char* tc = (char*)SP_GetGameTerrainCursor();
-    ((void(__thiscall*)(void*, void*))(*(void***)tc)[0x5c / 4])(tc, vec);
-    FUN_00b7d390(*(int**)(p + 0x5c));
-    p[0x110] = (char)veh;
-    p[0x10c] = (char)veh;
-    if (vec[0] != vec[1]) {
-      FUN_00ce8370(p, 0, param2);
     }
-    FUN_00ce8160(p, 0);
-    void* gui = SP::GonzagoSystem();
-    u8 c = ((C_00b5c980*)gui)->Get();
-    if (c != 0) {
-      ((SP::cString*)vec)->SP::cString::cString(0u, 0u, (const wchar_t*)0);
-      ((void(__cdecl*)(void* self,void* str))FUN_00b7d2e0)(*(void**)(p + 0x5c), (void*)0x01477ad0);
-    }
-    void* veh2 = *(void**)(p + 0x10c);
-    s32 r2 = veh2 ? ((s32(__thiscall*)(void*))(*(void***)veh2)[0x84 / 4])(veh2) : 0;
-    if (r2 != 0) r2 += 0x120;
-    ((void(__cdecl*)(void* self,void* a,int))FUN_00b7cc60)(*(void**)(p + 0x5c), (void*)r2, 1);
-    ((ObjVec_s00ad_92d0*)vec)->Destroy();
-  } else if (b == 0xb) {
-    if (param2 != 0) {
-      char* obj = (char*)((void*(__thiscall*)(void*, u32))(*(void***)param2)[0xc / 4])(param2, 0x403df5f);
-      if (obj != 0 && FUN_00ce87c0(p, 0, obj) != 0) {
-        ((void(__cdecl*)(void* self,void* a,int))FUN_00b7cc60)(*(void**)(p + 0x68), obj + 0x34, 1);
-        return 0;
-      }
-    }
-    void* audio = GetSystemAT();
-    void* s = 0;
-    if (audio != 0) {
-      s = (void*)((void*(__thiscall*)(void*))(*(void***)audio)[0x20 / 4])(audio);
-    }
-    RecordEvent2(0x594303b7u, (u32)s);
-    return 1;
-  }
-  return 0;
+    return result;
 }
