@@ -1265,7 +1265,6 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
     return bAdded;
 }
 
-// @ 0x006bdc50
 namespace {
 struct WString16Ctor {
     wchar_t* mpBegin;
@@ -1316,15 +1315,17 @@ struct RecMapCtor {
         return u.node;
     }
 
+    struct AnchorInit { RecNode* r; RecNode* l; RecNode* p; uint32 c; };
     RecMapCtor(ICoreAllocator* alloc)
     {
-        mLeft = 0;
-        RecNode* a = Anchor();
-        a->mParent = 0;
-        *(int*)&a->mnColor = 0;
+        *(AnchorInit*)Anchor() = AnchorInit();
         mpAlloc = alloc;
         mnFlags = 0;
-        _ReadWriteBarrier();
+        reset();
+    }
+    void reset()
+    {
+        RecNode* a = Anchor();
         a->mRight = a;
         mLeft = a;
         mParent = 0;
@@ -1359,9 +1360,8 @@ struct DbpfBaseCtor : public DbpfRefCountBaseCtor {
 
 struct HeaderInfoCtor {
     uint32 mData[12];
-    HeaderInfoCtor(float& outRatio15) {
+    HeaderInfoCtor() {
         memset(this, 0, sizeof(*this));
-        outRatio15 = kRatio015;
     }
 };
 
@@ -1369,8 +1369,8 @@ struct HeaderInfoCtor {
 struct DbpfCtorView : public DbpfBaseCtor {
     struct VtblInit {
         VtblInit(DbpfCtorView* self) {
-            *(void* volatile*)&self->mpVtblPrimary = kVtblDbpfPrimary;
-            *(void* volatile*)&self->mpVtblSecondary = kVtblDbpfSecondary;
+            self->mpVtblPrimary = kVtblDbpfPrimary;
+            self->mpVtblSecondary = kVtblDbpfSecondary;
         }
     };
 
@@ -1423,15 +1423,17 @@ struct DbpfCtorView : public DbpfBaseCtor {
           mFile(0),
           mIndexMutex(0, true),
           mReadWriteMutex(0, true),
-          mpIndex((mfCompressRatio = kRatio095, (PFIndexV2*)0)),
+          mpIndex(0),
           mbIndexDirty(false),
           mnUserMajor(0),
           mnUserMinor(0),
           mbCompressionEnabled(true),
+          mfCompressRatio(kRatio095),
           mOpenRecords(mpAllocator),
-          mHeaderInfo(mfHoleRatio),
+          mHeaderInfo(),
           mbHeaderDirty(false),
           mnHoleFlags(0x12),
+          mfHoleRatio(kRatio015),
           mHoleTable0(),
           mHoleTable1(),
           mbHoleTableDirty(false),
@@ -1451,6 +1453,7 @@ struct DbpfCtorView : public DbpfBaseCtor {
 #pragma pack(pop)
 }  // namespace
 
+// @ 0x006bdc50
 void* DatabasePackedFile::Construct(const wchar_t* path, ICoreAllocator* alloc)
 {
     __assume(this != 0);
