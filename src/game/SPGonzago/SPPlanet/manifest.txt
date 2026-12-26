@@ -219,3 +219,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c71470@cPlanet_s00c8_30f0@@QAEMXZ  00c71470  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c71570@cPlanet_s00c8_30f0@@QAEPAXXZ  00c71570  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c71680@cPlanet_s00c8_30f0@@QAEXXZ  00c71680  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b02830@@YAXPAPAXPAXHH1PAM@Z  00b02830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

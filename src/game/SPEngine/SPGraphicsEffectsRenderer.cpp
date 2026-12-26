@@ -3024,50 +3024,6 @@ void WriteScaledMatrix(float f0, float f1, float f2, float f3, float f4, float f
     out[14] = f3;
 }
 
-// @ 0x006e7110
-__declspec(noinline) void Host3::Method7110(int arg)
-{
-    Record12* it = (Record12*)m08;
-    Record12* end = (Record12*)m0c;
-    if (it == end) return;
-    do {
-        pushShaderDataNull();
-        EmbeddedState* st = *(EmbeddedState**)((uint8_t*)*(void**)((uint8_t*)it + 4) + 4);
-        if (st->m_softStateDirty & 1) {
-            float mat[16];
-            memcpy(mat, g_16fa380, 0x40);
-            st->D3D9SetTransform((const rw::math::vpu::Matrix44Affine*)mat, (rw::math::vpu::MatrixType)4, 1);
-        }
-        if (st->m_softStateDirty & 0x10) {
-            float col[4];
-            col[0] = g_16f96a8;
-            col[1] = g_16f96ac;
-            col[2] = g_16f96b0;
-            col[3] = g_16f96b4;
-            st->SetMaterialColor(*(const RwRGBARealTag*)col);
-        }
-        void* m = *(void**)it;
-        SetVertexDescriptor(*(VertexDescription**)*(void**)((uint8_t*)m + 0x24));
-        SP::SetShaderData(st);
-        ((rw::graphics::CompiledState*)st)->Dispatch();
-        SP_SetShaderDataParam(3, 0, 0);
-        SP_SetShaderDataParam(4, 0, 0);
-        void* sh = *(void**)((uint8_t*)*(void**)it + 8);
-        g_primitiveType = *(uint32_t*)((uint8_t*)sh + 0x14);
-        int vd = *(int*)*(void**)((uint8_t*)*(void**)it + 0x24);
-        void* prev = g_vertexDescriptor;
-        if (!(prev != 0 && RW_VertexDescriptor_AreEqual(prev, (void*)vd) != 0))
-            g_softStateUpdated |= 0x100000;
-        RW_SetActiveVertexDescriptor((void*)vd, 0);
-        void* sh2 = *(void**)((uint8_t*)it + 8);
-        if (sh2 != 0) ((ShaderDataVec*)sh2)->Push();
-        FUN_011f9710(*(void**)it, 0);
-        if (st->m_softStateDirty & 0x10)
-            st->SetMaterialColor(g_140aef8);
-        FUN_00777c10();
-        it = (Record12*)((uint8_t*)it + 0xc);
-    } while (it != end);
-}
 
 namespace SP { struct cMaterialInfo; }
 struct EffectsDispatchData {            // SP::cEffectsModel::tDispatchData
@@ -3091,6 +3047,44 @@ static inline void DispatchMesh(rw::graphics::Mesh* mesh)
     g_vertexDescriptor = descriptor;
     GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)descriptor);
     ((void(__thiscall*)(rw::graphics::Mesh*))f011f9710)(mesh);
+}
+
+// @ 0x006e7110
+__declspec(noinline) void Host3::Method7110(int arg)
+{
+    (void)arg;
+    const EffectsDispatchData* it = (const EffectsDispatchData*)m08;
+    const EffectsDispatchData* const end = (const EffectsDispatchData*)m0c;
+    for (; it != end; ++it) {
+        pushShaderDataNull();
+        CompiledState* const state = it->mMaterial->mStates[0];
+        if (state->m_softStateDirty & 1) {
+            const TransformRows transform = *(const TransformRows*)g_16fa380;
+            state->D3D9SetTransform((const rw::math::vpu::Matrix44Affine*)&transform, (rw::math::vpu::MatrixType)0, 1);
+        }
+        if (state->m_softStateDirty & 0x10) {
+            const RwRGBARealTag color = gColor;
+            state->SetMaterialColor(color);
+        }
+        SetVertexDescriptor((VertexDescription*)it->mMesh->m_vertexBuffer[0]->m_desc);
+        SP::SetShaderData(state);
+        state->Dispatch();
+        FUN_00777ae0(3, 0, 0);
+        FUN_00777ae0(4, 0, 0);
+        g_primitiveType = it->mMesh->m_indexBuffer->m_primType;
+        rw::graphics::VertexDescriptor* const descriptor = it->mMesh->m_vertexBuffer[0]->m_desc;
+        if (!g_vertexDescriptor || !VertexDescriptor_s011f21a0::AreEqual(*(const VertexDescriptor_s011f21a0*)g_vertexDescriptor,
+                                                                         *(const VertexDescriptor_s011f21a0*)descriptor))
+            g_softStateUpdated |= 0x100000;
+        g_vertexDescriptor = descriptor;
+        GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)descriptor);
+        if (it->mMatInfo)
+            ((ShaderDataVec*)it->mMatInfo)->Push();
+        ((void(__thiscall*)(rw::graphics::Mesh*))f011f9710)(it->mMesh);
+        if (state->m_softStateDirty & 0x10)
+            state->SetMaterialColor(g_140aef8);
+        FUN_00777c10();
+    }
 }
 
 // @ 0x006e7270

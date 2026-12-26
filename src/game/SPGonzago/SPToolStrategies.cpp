@@ -5594,23 +5594,32 @@ extern "C" int __cdecl FUN_01058c90(int a4)
     return (int)(t1003);
 }
 
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();    // 0x00cd7d10
+
 // @ 0x01059040
 bool cSPPlaceColonyToolStrategy::StartTool(uint32_t nArg1, uint32_t nArg2, uint32_t* pnResult)
 {
     if (cSPToolStrategy_s0105_8b60::StartTool(nArg1, nArg2, pnResult)) {
-        cGameNounManager_s0105_8b60* pNounManager = ((cGameNounManager_s0105_8b60*)::SP::NounManager());
-        cGameDataList* pData = (cGameDataList*)pNounManager->GetGameDataVector(
-            0x00cd7d10, 0x00d3d420, 0x00acdff0, 0x00b1e500, g_cityNounTypeId);
-        int nCount = (int)(pData->mpEnd - pData->mpBegin);
-        for (unsigned int i = 0; i < (unsigned int)nCount; ++i) {
-            cGameObject* pObject = (cGameObject*)pData->mpBegin[i];
+        SP::cGameNounManager* manager = SP::NounManager();
+        eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& cities =
+            manager->GetGameDataVector(
+                (SP::cGameNounManager::tGameDataVector* (__cdecl*)(void))&CreateGameDataVector,
+                (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))&Fn_00d3d420,
+                (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))&FUN_00acdff0,
+                (bool (__cdecl*)(SP::cGameData*, unsigned int))&FUN_00b1e500,
+                (unsigned int)g_cityNounTypeId)->mObjects;
+        unsigned int i = 0;
+        const unsigned int nCount = cities.size();
+        for (; i < nCount; ++i) {
+            cGameObject* pObject = (cGameObject*)cities[i];
             pObject->mBubbles.push_back();
+            cEmptyBubble& bubble = pObject->mBubbles.mpEnd[-1];
             const cVector3* pPosition =
                 ((const cVector3* (__thiscall*)(cBubbleSource*))
                      ((void**)pObject->mBubbleSource.mpVtable)[0x2c / 4])(
                     &pObject->mBubbleSource);
-            pObject->mBubbles.mpEnd[-1].mPosition = *pPosition;
-            pObject->mBubbles.mpEnd[-1].mfFade = gEmptyBubbleFade;
+            bubble.mPosition = *pPosition;
+            pObject->mBubbles.mpEnd[-1].mfFade = 1000.0f;
             pObject->mnUnk2d0 = 0;
             pObject->mnUnk2cc = 0;
         }
@@ -6818,7 +6827,6 @@ bool cSPCityMarkerStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, const
     return false;
 }
 
-Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();    // 0x00cd7d10
 extern "C" void __cdecl FUN_00dc3250(...);                      // 0x00dc3250
 
 // @ 0x0105ba00
