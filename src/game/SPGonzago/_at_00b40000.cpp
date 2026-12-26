@@ -5,7 +5,6 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
-#define EASTL_VECTOR_MAP_SUBSCRIPT
 #include "eastl/vector_map_search.h"
 #include "SP/cObjectPool.h"
 #include "hkVector4.h"
@@ -6458,7 +6457,7 @@ uchar __cdecl FUN_00b4bd40(char* first, char* second)
     uint key = ((uint(__cdecl*)(uint, uint))&FUN_00b3d700)(a->id, b->id);
     if (((cRange*)&g_167eb70_s00b4_b590->ht78)->Find((int*)&key) != (int*)g_167eb70_s00b4_b590->ht78.arr)
         return 0;
-    uint mask = (*(eastl::vector_map<uint, uint>*)&g_167eb70_s00b4_b590->ht90)[a->mCurrentCollisionGroup];
+    uint mask = g_167eb70_s00b4_b590->mCollisionMasks[a->mCurrentCollisionGroup];
     if (!(mask & (1u << b->mCurrentCollisionGroup)))
         return 0;
     if (a->mType == 0 && b->mType == 0) {
