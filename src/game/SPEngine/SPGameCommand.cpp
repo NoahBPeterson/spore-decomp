@@ -641,6 +641,19 @@ public:
         CmdIter erase(CmdIter position);
         void find(RbNode** out, const uint32* key);   // 0x00e5c780, body below (same function as RbTreeBase::Find)
         InsertResult* DoInsertValue(InsertResult* out, const CommandInfoPair* value, TrueType t);   // 0x0068ba40
+
+        // The same two as eastl declares them, with the results by value.
+        struct const_iterator {
+            const RbNode* mpNode;
+            const_iterator(const CmdIter& x) : mpNode(x.mpNode) {}
+            const_iterator(const const_iterator& x) : mpNode(x.mpNode) {}
+            bool operator==(const const_iterator& x) const { return mpNode == x.mpNode; }
+        };
+        // noalias: RegisterCommand keeps the key in a register over the call although its address is passed.
+        __declspec(noalias) CmdIter find(const uint32& key);                       // 0x00e5c780
+        InsertResult DoInsertValue(const CommandInfoPair& value, TrueType unique);  // 0x0068ba40
+        CmdIter end() { return CmdIter(&mAnchor); }
+        InsertResult insert(const CommandInfoPair& value) { return DoInsertValue(value, TrueType()); }
         ~CmdMap() { DestroyNodes(mAnchor.mpParent); }
     };
     struct GenSet : RbTreeBase {
@@ -2201,26 +2214,22 @@ bool CommandServerImpl::Shutdown()
 // @ 0x0068bda0
 bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3)
 {
-    if (id != 0 && name != 0) {
-        void* it;
-        mCommandInfoMap.Find(&it, &id);
-        if (*(RbNode**)it == &mCommandInfoMap.mAnchor) {
-            struct PairStore {   // an (id, CommandInfo) pair, destroyed by FUN_00D167E0
-                u32 first; char second[sizeof(CommandInfo)];
-                ~PairStore() { cStrCmp_Destroy((cStrCmp*)this); }
-            } pair;
-            {
-                CommandInfo blank;
-                pair.first = id;
-                new (pair.second) CommandInfo(blank);
-            }
-            CmdMap::InsertResult res;
-            mCommandInfoMap.DoInsertValue(&res, (CommandInfoPair*)&pair, CmdMap::TrueType());
-            CmdInfoNode* node = (CmdInfoNode*)res.mpNode;
-            node->mnID = id;
-            node->msName.AppendCStr(name);
-            this->RegisterCmd(id, p3);
-            ((ParamWalker*)this)->Walk((char*)&node->mnID, 1, 0);
+    const uint32 key = id;
+    if (key != 0 && name != 0) {
+        CmdMap::const_iterator found = mCommandInfoMap.find(id);
+        if (found == CmdMap::const_iterator(mCommandInfoMap.end())) {
+            struct NewCommand {   // an (id, CommandInfo) pair, destroyed by FUN_00D167E0
+                u32 first;
+                CommandInfo second;
+                NewCommand(u32 a, const CommandInfo& b) : first(a), second(b) {}
+            } command(key, CommandInfo());
+
+            CmdMap::InsertResult result = mCommandInfoMap.insert((CommandInfoPair&)command);
+            CommandInfo& info = ((CInfoNode*)result.mpNode)->mValue;
+            info.mnID = key;
+            info.msName.AppendCStr(name);
+            this->RegisterCmd(key, p3);
+            ((ParamWalker*)this)->Walk((char*)&info, 1, 0);
             return true;
         }
     }
