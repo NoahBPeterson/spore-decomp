@@ -6087,7 +6087,7 @@ static float AnimProgress(void* animObj)
     float frac = ((AnimClock_s00a0_52e0*)((char*)animObj + 0x15b8))->GetTime()
                / *(float*)(*(char**)animObj + 0x3ec);
     frac = SseClamp(frac, 0.0f, 1.0f);
-    float p = (float)pow((double)frac, 0.7);
+    float p = (float)pow((double)frac, 0.69999998807907104);
     float s = (float)sin(p * g_piOver2);
     if (s < g_tiny) return 0.0f;
     return s;

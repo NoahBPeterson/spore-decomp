@@ -3952,7 +3952,7 @@ void cRendererCheat::Execute(EA::ArgScript::cArguments_s0068_7c20* args)
       *(unsigned*)&e->a3 = strtoul(args->operator[](3), 0, 16);
       if (n == 5) {
         WStr tmp;
-        ((eastl::basic_string<wchar_t>&)tmp).sprintf(L"", args->operator[](4));
+        ((eastl::basic_string<wchar_t>&)tmp).sprintf(L"%hs", args->operator[](4));
         if (capped == id) {
           EA::IO::FUN_009309b0((wchar_t*)&mStr, (wchar_t const*)tmp.mpBegin, (wchar_t const*)mMode, 4);
           e->name = mStr;

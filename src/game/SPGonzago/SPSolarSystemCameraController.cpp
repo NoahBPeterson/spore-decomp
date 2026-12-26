@@ -1792,7 +1792,7 @@ f32 cSPSpacePlanetCameraController::FUN_01017bb0()
     f32 base = g15b6d88 * l18;
     v = SseClamp(v, base, l18);
     f32 t = (v - base) / (l18 - base);
-    return (mx - dist) * (((2.7f - (t + t)) * t) * t) + dist;
+    return (mx - dist) * (((3.0f - (t + t)) * t) * t) + dist;
 }
 
 // @ 0x01017ce0

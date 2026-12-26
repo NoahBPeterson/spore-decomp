@@ -227,11 +227,11 @@ void cExportHelper::ExportSubmesh(cMeshData* mesh, cSkinWeights* weights)
             cSPVector3_s0050_02d0 q18(*(cSPVector3_s0050_02d0*)(t6 * 0xc + (char*)mesh->mpNormals));
             if (mMoveRootToOrigin)
                 SubInPlace(&p20, mNodes.mpBegin + root_nidx);
-            fprintf(owner, "\t\t\t<POS>%owner %owner %owner</POS>\n", p20[0], p20[1], p20[2]);
-            fprintf(owner, "\t\t\t<NORM>%owner %owner %owner</NORM>\n", q18[0], q18[1], q18[2]);
-            fprintf(owner, "\t\t\t<TEXCOORD>%owner %owner</TEXCOORD>\n", p26[0], 1.0 - p26[1]);
+            fprintf(owner, "\t\t\t<POS>%f %f %f</POS>\n", p20[0], p20[1], p20[2]);
+            fprintf(owner, "\t\t\t<NORM>%f %f %f</NORM>\n", q18[0], q18[1], q18[2]);
+            fprintf(owner, "\t\t\t<TEXCOORD>%f %f</TEXCOORD>\n", p26[0], 1.0 - p26[1]);
             for (uint k2 = 0; k2 < key; ++k2)
-                fprintf(owner, "\t\t\t<INFLUENCE ID=\"%d\">%owner</INFLUENCE>\n", mBones.mpBegin[*((unsigned char*)m2 + k2)].jidx,
+                fprintf(owner, "\t\t\t<INFLUENCE ID=\"%d\">%f</INFLUENCE>\n", mBones.mpBegin[*((unsigned char*)m2 + k2)].jidx,
                         m2->weight[k2]);
             fprintf(owner, "\t\t</VERTEX>\n");
             ++m26;

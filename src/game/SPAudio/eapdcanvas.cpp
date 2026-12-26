@@ -1006,7 +1006,7 @@ void canvas_map(t_glist* c, float flag)
             int x1 = c->gl_screenx1;
             int y2 = y1 + c->gl_pixheight;
             int x2 = x1 + c->gl_pixwidth;
-            ((int (*)(const char* fmt, ...))&NoOp)(".x%lx.c create line %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n",
+            ((int (*)(const char* fmt, ...))&NoOp)(".x%lx.c create line            %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n",
                      (unsigned)glist_getcanvas(c), x1, y1, x2, y1, x2, y2, x1, y2, x1, y1);
         }
         ((int (*)(const char* fmt, ...))&NoOp)("pdtk_canvas_getscroll .x%lx.c\n", (unsigned)c);

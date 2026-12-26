@@ -968,9 +968,9 @@ void AtomParserStream::EndElementHandler(void* pUserData, const wchar_t* name) {
         EndElementMap::iterator it = Helper::Find(name);
         if (it != sAtomEndElementMap.end()) {
             string16& s = pThis->mCharacterData;
-            reinterpret_cast< ::WStr6&>(s).Erase(0, s.find_first_not_of(L" \t\n\r"));
+            reinterpret_cast< ::WStr6&>(s).Erase(0, s.find_first_not_of(L" \t\n\f\r"));
             Helper::Pad2();
-            reinterpret_cast< ::WStr6&>(s).Erase(s.find_last_not_of(L" \t\n\r") + 1, (size_type)-1);
+            reinterpret_cast< ::WStr6&>(s).Erase(s.find_last_not_of(L" \t\n\f\r") + 1, (size_type)-1);
             Helper::Pad2();
             it->second(pThis);
         }

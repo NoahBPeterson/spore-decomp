@@ -1398,11 +1398,11 @@ void FormatUInt64(eastl::string8& dest, void* pData)
 
 // @ 0x00694ee0
 void FormatUInt32(eastl::string8& dest, void* pData)
-{ unsigned int* p = static_cast<unsigned int*>(pData); StrSprintf(Basic8(dest), "%u", *p); }
+{ unsigned int* p = static_cast<unsigned int*>(pData); StrSprintf(Basic8(dest), "%d", *p); }
 
 // @ 0x00694f00
 void FormatInt32(eastl::string8& dest, void* pData)
-{ int* p = static_cast<int*>(pData); StrSprintf(Basic8(dest), "%d", *p); }
+{ int* p = static_cast<int*>(pData); StrSprintf(Basic8(dest), "%u", *p); }
 
 // @ 0x00694f20
 void FormatInt16(eastl::string8& dest, void* pData)
@@ -1410,7 +1410,7 @@ void FormatInt16(eastl::string8& dest, void* pData)
 
 // @ 0x00694f40
 void FormatUInt16(eastl::string8& dest, void* pData)
-{ unsigned short* p = static_cast<unsigned short*>(pData); StrSprintf(Basic8(dest), "%d", (int)*p); }
+{ unsigned short* p = static_cast<unsigned short*>(pData); StrSprintf(Basic8(dest), "%u", (int)*p); }
 
 // @ 0x00694f60
 void FormatInt8(eastl::string8& dest, void* pData)
@@ -1418,7 +1418,7 @@ void FormatInt8(eastl::string8& dest, void* pData)
 
 // @ 0x00694f80
 void FormatUInt8(eastl::string8& dest, void* pData)
-{ unsigned char* p = static_cast<unsigned char*>(pData); StrSprintf(Basic8(dest), "%d", (int)*p); }
+{ unsigned char* p = static_cast<unsigned char*>(pData); StrSprintf(Basic8(dest), "%u", (int)*p); }
 
 // @ 0x00694fa0
 void FormatBool8(eastl::string8& dest, void* pData)

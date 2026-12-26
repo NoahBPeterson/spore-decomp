@@ -485,14 +485,14 @@ StaticDefEqualRange_s00895630(const IStaticDefinition_s00895630<T>* first,
 
 static const IStaticDefinition_s00895630<float> sLengthUnits[] =
 {
-    { "cm", 28.346457f }, { "in", 72.0f }, { "mm", 2.8346457f },
+    { "cm", 28.346401f }, { "in", 72.0f }, { "mm", 2.83464f },
     { "pc", 12.0f }, { "pt", 1.0f }, { "px", 1.0f }
 };
 static const IStaticDefinition_s00895630<float> sFontSizes_s00895630[] =
 {
-    { "large", 13.8f }, { "medium", 12.0f }, { "small", 10.434783f },
-    { "x-large", 15.87f }, { "x-small", 9.0737409f }, { "xx-large", 18.250496f },
-    { "xx-small", 7.8902435f }
+    { "large", 13.799999f }, { "medium", 12.0f }, { "small", 10.434783f },
+    { "x-large", 15.869999f }, { "x-small", 9.073725f }, { "xx-large", 18.2505f },
+    { "xx-small", 7.8901954f }
 };
 static const IStaticDefinition_s00895630<int> sDigitSub_s00896800[] =
 {

@@ -355,7 +355,7 @@ byte pdint_setup()
     spPdintClass = class_new(*sp, (t_newmethod)pdint_new, 0, 0x2c, 0, 5, 0);
     byte ok = (spPdintClass != 0) & 1;
 
-    sp = gensym(&sym, "int");
+    sp = gensym(&sym, "i");
     ok &= class_addcreator((t_newmethod)pdint_new, *sp, 5, 0);
 
     ok &= FUN_00a47f10(spPdintClass, (t_method)pdint_bang);
@@ -418,7 +418,7 @@ byte pdfloat_setup()
     spPdfloatClass = class_new(*sp, (t_newmethod)pdfloat_new, 0, 0x2c, 0, 1, 0);
     byte ok = (spPdfloatClass != 0) & 1;
 
-    sp = gensym(&sym, "float");
+    sp = gensym(&sym, "f");
     ok &= class_addcreator((t_newmethod)pdfloat_new2, *sp, 5, 0);
 
     ok &= FUN_00a47f10(spPdfloatClass, (t_method)pdfloat_bang);
@@ -514,7 +514,7 @@ byte bang_setup()
     spBangClass = class_new(*sp, (t_newmethod)bang_new2, 0, 0x28, 0, 0);
     byte ok = (spBangClass != 0) & 1;
 
-    sp = gensym(&sym, "bang");
+    sp = gensym(&sym, "b");
     ok &= class_addcreator((t_newmethod)bang_new2, *sp, 0);
 
     ok &= FUN_00a47f10(spBangClass, (t_method)bang_bang);
@@ -575,7 +575,7 @@ byte send_setup()
     spSendClass = class_new(*sp, (t_newmethod)send_new, 0, 0x30, 0, 6, 0);
     byte ok = (spSendClass != 0) & 1;
 
-    sp = gensym(&sym, "send");
+    sp = gensym(&sym, "s");
     ok &= class_addcreator((t_newmethod)send_new, *sp, 6, 0);
 
     ok &= FUN_00a47f10(spSendClass, (t_method)send_bang);
@@ -674,7 +674,7 @@ byte receive_setup()
     spReceiveClass = class_new(*sp, (t_newmethod)receive_new, (t_method)stub_vgui, 0x30, 8, 6, 0);
     byte ok = (spReceiveClass != 0) & 1;
 
-    sp = gensym(&sym, "receive");
+    sp = gensym(&sym, "r");
     ok &= class_addcreator((t_newmethod)receive_new, *sp, 6, 0);
 
     ok &= FUN_00a47f10(spReceiveClass, (t_method)bang_bang);
@@ -2094,7 +2094,7 @@ byte value_setup()
     t_symbol* s = gensym(&tmp, "value");
     spValueClass = class_new(*s, (t_newmethod)value_new, (t_method)value_free, 0x34, 0, 6, 0);
     byte ok = (spValueClass != 0) & 1;
-    s = gensym(&tmp, "float");
+    s = gensym(&tmp, "v");
     ok = ok & class_addcreator((t_newmethod)value_new, *s, 6, 0);
     ok = ok & FUN_00a47f10(spValueClass, (t_method)value_bang);
     ok = ok & FUN_00a47f30(spValueClass, (t_method)value_float);

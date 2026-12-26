@@ -1257,9 +1257,9 @@ void AssetView_fa20::PlayAppearAnimation()
         unsigned int shade = AsWindow(mWinShine)->GetShadeColor();
         unsigned int transparent = shade & 0xffffff;
         AsWindow(mWinShine)->SetShadeColor(transparent);
-        float duration = 0.1f;
+        float duration = 0.4f;
         if (SP_AssetBrowser() && *(cPropertyList**)((char*)SP_AssetBrowser() + 0x18))
-            duration = SP::GetPropertyFloat(((EA::AutoRefCount<cPropertyList>*)((char*)SP_AssetBrowser() + 0x18))->get(), 0x24ccfb15, 0.1f);
+            duration = SP::GetPropertyFloat(((EA::AutoRefCount<cPropertyList>*)((char*)SP_AssetBrowser() + 0x18))->get(), 0x24ccfb15, 0.4f);
         const EA::RectT<float>& columns = AsWindow(mWinShine)->GetPhysicalArea();
         float halfWidth = (columns.mRight - columns.mLeft) * 0.5f;
         const EA::RectT<float>& rows = AsWindow(mWinShine)->GetPhysicalArea();
@@ -1677,7 +1677,7 @@ void G_s0065_96b0::FUN_006596b0()
         if (pThumb->IsFlipped()) {
             SetWindowDrawableImage((UIWindowInterface*)self->mWinAuthor, 0, -1);
         } else if (self->mpField98.mpObject) {
-            void* p0 = ::operator new[](0x14, "\x01", 0, 0, 0, 0);
+            void* p0 = ::operator new[](0x14, "UI", 0, 0, 0, 0);
             RefHolder* pSrc = p0 ? new (p0) RefHolder(self->mpField98.mpObject) : 0;
             void* p1 = ::operator new[](0x2c, "UI/Image", 0, 0, 0, 0);
             UIImageView_s0065_96b0* pImage = p1 ? (UIImageView_s0065_96b0*)((UIImage*)p1)->Image(pSrc, pSrc->GetC(), pSrc->GetE(), 0.0f, 0.0f, 1.0f, 1.0f, 0) : 0;
@@ -1716,7 +1716,7 @@ void G_s0065_96b0::FUN_006596b0()
     key[2] = got[2];
 
     if (nAsset) {
-        void* p0 = ::operator new[](0x14, "\x01", 0, 0, 0, 0);
+        void* p0 = ::operator new[](0x14, "UI", 0, 0, 0, 0);
         RefHolder* pSrc = p0 ? new (p0) RefHolder(nAsset) : 0;
 
         float fOffX = 0.0f;

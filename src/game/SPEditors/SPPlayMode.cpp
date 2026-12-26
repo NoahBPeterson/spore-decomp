@@ -1013,7 +1013,7 @@ namespace SP {
 void cPreloadOwner::EnsurePreload()
 {
     if (!mpPreload) {
-        SP::cTexturePreload* pNew = new ("cAppModeEditorBasePhoto", 0, 0, 0, 0) SP::cTexturePreload(-1);
+        SP::cTexturePreload* pNew = new ("Editor", 0, 0, 0, 0) SP::cTexturePreload(-1);
         SP::cTexturePreload* pOld = mpPreload;
         if (pNew != pOld) {
             if (pNew)

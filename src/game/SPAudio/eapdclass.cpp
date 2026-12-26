@@ -861,10 +861,10 @@ bool mess_init()
     gListSymB = gEmptySymbol;
     gListSym3 = gEmptySymbol;
     t_symbol tmp;
-    pd_objectmaker = class_new(*gensym(&tmp, "list"), 0, 0, 4, 0, 0);
+    pd_objectmaker = class_new(*gensym(&tmp, "objectmaker"), 0, 0, 4, 0, 0);
     bool ok = true;
     ok &= pd_objectmaker != 0;
-    gpCanvasMaker = class_new(*gensym(&tmp, "object"), 0, 0, 4, 0, 0);
+    gpCanvasMaker = class_new(*gensym(&tmp, "canvasmaker"), 0, 0, 4, 0, 0);
     ok &= gpCanvasMaker != 0;
     pd_bind(&gpCanvasMaker, gObjectSym);
     ok &= class_addanything(pd_objectmaker, (void*)FUN_00a48050);

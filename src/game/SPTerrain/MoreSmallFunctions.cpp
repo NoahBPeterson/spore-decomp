@@ -28,11 +28,11 @@ extern "C" void FUN_00f94dd0(int a, int b) throw(...) { FUN_00f94d60((void*)b, (
 
 // @ 0x00f95400
 struct T_00f95400 { T_00f95400(void*); char d[228]; };
-extern "C" void* FUN_00f95400(void* a) throw(...) { return new("n", 0, 0u, (const char*)0, 0) T_00f95400(a); }
+extern "C" void* FUN_00f95400(void* a) throw(...) { return new("Swarm", 0, 0u, (const char*)0, 0) T_00f95400(a); }
 
 // @ 0x00fa23a0
 struct cTerrainSphere_s00fa_1bc0 { cTerrainSphere_s00fa_1bc0(); char d[2640]; };
-extern "C" void* FUN_00fa23a0() throw(...) { return new("T_00fa23a0", 0, 0u, (const char*)0, 0) cTerrainSphere_s00fa_1bc0; }
+extern "C" void* FUN_00fa23a0() throw(...) { return new("Terrain/Sphere/cTerrainSphere", 0, 0u, (const char*)0, 0) cTerrainSphere_s00fa_1bc0; }
 
 // @ 0x00fb8db0
 #pragma pack(push, 1)
@@ -43,6 +43,6 @@ Vector3_s00fe0f40 cPlanetCenter_s00fe0f40::GetPosition() { Vector3_s00fe0f40 r =
 // @ 0x00fc1e10
 int* __fastcall FUN_00fc1c00(int* p);   // the constructor
 extern "C" void* FUN_00fc1e10() throw(...) {
-    void* p = operator new(40, "T_00fc1e10", 0, 0u, (const char*)0, 0);
+    void* p = operator new(40, "Terrain/TerrainSystem/cTerrainSystem", 0, 0u, (const char*)0, 0);
     return p ? FUN_00fc1c00((int*)p) : 0;
 }

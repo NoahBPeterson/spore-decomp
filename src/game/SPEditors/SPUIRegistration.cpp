@@ -1073,7 +1073,7 @@ bool cRegistrationDialog_s0061_fbd0::Show2(bool bEnterPressed)
   IWindow_s0061_fbd0* w = ((EA::UTFWin::IWindow_s0061_fbd0*)((cSPUILayout*)&mLayout)->FindWindowByID(0xffffffff, true));
   if (!w) return false;
   w->AddWinProc(this);
-  mpXHTMLFrameSet = (cXHTMLFrameSet_s0061_fbd0*)new ("Pollinator", 0, 0, 0, 0) cXHTMLFrameSet((cXHTMLFrameSet::FrameFactoryFn)FUN_00623f40);
+  mpXHTMLFrameSet = (cXHTMLFrameSet_s0061_fbd0*)new ("UI/Registration/XHTMLFrameSet", 0, 0, 0, 0) cXHTMLFrameSet((cXHTMLFrameSet::FrameFactoryFn)FUN_00623f40);
   ((EA::UTFWinExtras::cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
   if (((EA::UTFWinExtras::cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->Attach((WindowOps*)w, 0x451a4c0)) {
     StandInMessageServer()->PostMSG(0x5bd6378, 0, 0);

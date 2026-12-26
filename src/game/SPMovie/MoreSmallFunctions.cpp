@@ -10,7 +10,7 @@ void MovieTimer_s00fc_c180::Sync() { p->Stop(); }
 
 // @ 0x00fd8140
 class cMovieSystem { public: cMovieSystem(); char d[816]; };   // constructor in SPMovieSystem.cpp
-extern "C" void* FUN_00fd8140() throw(...) { return new("T_00fd8140", 0, 0u, (const char*)0, 0) cMovieSystem; }
+extern "C" void* FUN_00fd8140() throw(...) { return new("Graphics", 0, 0u, (const char*)0, 0) cMovieSystem; }
 
 // @ 0x00fd9440
 #pragma pack(push, 1)

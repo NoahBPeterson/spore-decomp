@@ -550,7 +550,7 @@ TraceServer::~TraceServer()
 namespace EA { namespace Trace {
 ILogManager* GetLogManager()
 {
-    TraceServer* p = new ("Debug/EATrace/TraceServer", 0, 0, 0, 0) TraceServer;
+    TraceServer* p = new ("Debug/EATrace/LogManager", 0, 0, 0, 0) TraceServer;
     p->Init();
     return (ILogManager*)p->AsTracer();
 }
