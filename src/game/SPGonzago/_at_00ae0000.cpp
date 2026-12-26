@@ -3167,9 +3167,11 @@ SimSingleton_s00ae4fd0::SimSingleton_s00ae4fd0()
     mpVtblB = &vtbl_145b9c8;
     g_SimSingleton = (SimSingleton*)this;
     FUN_00b5b6f0((int)this);
+    int first = 0;
     mpVtblA = &vtbl_145ba98;
-    mpVtblB = &vtbl_145ba74;
-    mc10 = 0;
+    (&mpVtblB)[first] = &vtbl_145ba74;
+    int zero = 0;
+    (&mc10)[zero] = 0;
     mVec.b = 0;
     mVec.e = 0;
     mVec.cap = 0;
@@ -3180,6 +3182,7 @@ SimSingleton_s00ae4fd0::SimSingleton_s00ae4fd0()
     ((TC_s00ae4fd0*)mTimer58)->F_00b63890();
     ((TC_s00ae4fd0*)mTimer78)->F_00b63890();
     mStr.mpCap = gEmptyString16 + 1;
+    _ReadWriteBarrier();
     mStr.mpBegin = gEmptyString16;
     mStr.mpEnd = gEmptyString16;
     mcA8 = 0;
@@ -3187,6 +3190,7 @@ SimSingleton_s00ae4fd0::SimSingleton_s00ae4fd0()
     miAC = 0;
     miB0 = 0;
     mcB4 = 0;
+    _ReadWriteBarrier();
     miB8 = 0;
     miBC = 0;
     miC0 = 0;
