@@ -10833,8 +10833,8 @@ __declspec(noinline) static float FUN_00c71f00_s00c71bf0(float m, float b, float
         cap = ((float(__thiscall*)(void*))FUN_0102fb20_00_s00c71bf0)(e3) * cap;
     }
     if (storage != 0) {
-        if (((SgFlags_s00c71f00*)((char*)SpaceGameGet_01002bd0_s00c71bf0() + 0xc4))->Test(0x400)) {
-            float v = ((float(__thiscall*)(void*, int))FUN_01005c60_00_s00c71bf0)(SpaceGameGet_01002bd0_s00c71bf0(), 10);
+        if (((SgFlags_s00c71f00*)&((::SP::cSPSimulatorSpaceGame*)SpaceGameGet_01002bd0_s00c71bf0())->mTraitBonusFlags)->Test(1 << ::SP::cSPSimulatorSpaceGame::kTraitSpiceSavant)) {
+            float v = ((float(__thiscall*)(void*, int))FUN_01005c60_00_s00c71bf0)(SpaceGameGet_01002bd0_s00c71bf0(), ::SP::cSPSimulatorSpaceGame::kTraitSpiceSavant);
             m = v * m;
         }
     }

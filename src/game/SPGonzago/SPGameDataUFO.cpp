@@ -1489,7 +1489,7 @@ struct FnB18E40 { };           // 0x00b18e40 (bool in AL)
 struct Fn104BD50{ bool  __thiscall f(); };           // 0x0104bd50 (bool)
 struct FnC37DC0 { float __thiscall f(); };           // 0x00c37dc0
 struct FnC382E0 { __forceinline void f(); };           // 0x00c382e0
-struct Fn1005C60{ float __thiscall f(int); };        // 0x01005c60 GetWarpScale (this=SpaceGame)
+struct Fn1005C60{ float __thiscall f(int); };        // 0x01005c60 a trait's multiplier (this=SpaceGame)
 struct FnB18420 { int   __thiscall f(void*); };      // 0x00b18420 cGameData::WriteAsText (ret 4)
 struct FnC0AF90 { __forceinline int f(void* p) { return ((::SP::cLocomotiveObject*)this)->GetFieldValues(*(::eastl::vector< ::SP::cField, ::eastl::sp_vector_allocator>*)p); } };      // 0x00c0af90 cLocomotiveObject::GetFieldValues
 struct RefHolder_s00c3_ae70 {
@@ -4104,8 +4104,8 @@ float cUFOKinestheticsTuning_s00c3_ae70::GetGalaxyWarpMultiplier(int index, int 
     float factor = kRealOne;
     if (warpMode == 0) {
         void* pSpaceGame = SP::SpaceGameGet();
-        if ((*(U8*)((char*)pSpaceGame + 0xc4) & 0x20) != 0)
-            factor = ((Fn1005C60*)pSpaceGame)->f(5);
+        if ((((::SP::cSPSimulatorSpaceGame*)pSpaceGame)->mTraitBonusFlags & (1 << ::SP::cSPSimulatorSpaceGame::kTraitSpeedDemon)) != 0)
+            factor = ((Fn1005C60*)pSpaceGame)->f(::SP::cSPSimulatorSpaceGame::kTraitSpeedDemon);
     } else if (warpMode == 4) {
         factor = m2PlumpScale;   // +0x188
     }

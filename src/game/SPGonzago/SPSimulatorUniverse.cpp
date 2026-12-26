@@ -24,6 +24,7 @@ namespace SP { ::SP::cSPSimTicker * SimTicker(); }
 #include "SP/cCivData.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSPTimer.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
@@ -133,7 +134,7 @@ namespace EA { namespace IO { bool WriteUint64(EA::IO::IStream*, unsigned __int6
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
-float ProbabilityFromRatio(float, float);  // 0x0100d500
+float sProbabilityFromElapsedTime(float seconds, float timeToHalf);  // 0x0100d500
 using SP::cSPTimer;
 using EA::Random::RandomLinearCongruential;
 
@@ -509,7 +510,6 @@ struct PirateRaidEvent {
 struct SpaceGame {
     char mPadC4[0xc4];
     uint32_t mFlags;                                          // +0xc4
-    float GetRaidSpeedFactor(int mode);                       // 0x01005c60
 };
 struct IntVector {
     int* mpBegin;                                             // +0x00
@@ -960,16 +960,19 @@ __declspec(noinline) float cSPSimulatorSpaceGame::GetTimerSeconds()
     return (float)mTimer.GetElapsedTime() * kfMillisecondsPerUnit;
 }
 
+// The chance that an event has happened after `seconds`; a larger timeToHalf makes the event rarer.  The constant is
+// log10(0.5), not ln(0.5), so the chance after timeToHalf seconds is 26%, and it reaches a half after 2.3 times as long.
 // @ 0x0100d500
-float ProbabilityFromRatio(float value, float max)
+float sProbabilityFromElapsedTime(float seconds, float timeToHalf)
 {
-    if (max > 0.0f) {
-        double ratio = (double)(value / max);
-        max = 1.0f - (float)exp(ratio * kfHalfLog);
+    float probability;
+    if (timeToHalf > 0.0f) {
+        double ratio = (double)(seconds / timeToHalf);
+        probability = 1.0f - (float)exp(ratio * kfHalfLog);
     } else {
-        max = 0.0f;
+        probability = 0.0f;
     }
-    return max;
+    return probability;
 }
 
 // The writers and readers of single values.
@@ -1083,16 +1086,9 @@ struct SpaceGameData_s0100_f3e0 {
     int m100;                              // +0x100
     int m104;                              // +0x104
 };
-struct GameFlags_s0100_f3e0 {
-    uint32_t mWords[1];
-    uint32_t Test(uint32_t index) const { return mWords[index >> 5] & (1u << (index & 31)); }
-};
 struct SpaceGame_s0100_f3e0 {
     char mPad30[0x30];                     // +0x00
     SpaceGameData_s0100_f3e0* mpData;      // +0x30
-    char mPad34[0x90];                     // +0x34
-    GameFlags_s0100_f3e0 mFlags;           // +0xc4
-    double GetRaidSpeedFactor(int mode);   // 0x01005c60
 };
 struct cSpaceTradeRouteManager_s0100_f3e0 {
     bool FUN_01037d90Pushed();                                 // 0x01037d90
@@ -1147,11 +1143,23 @@ inline void ReleaseVt4_s0100_f3e0(void* p)
 {
     ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
 }
-static __forceinline float ChanceFromRatio_s0100_f3e0(float value, float max)
+// sProbabilityFromElapsedTime (0x0100d500), as retail inlined it
+static __forceinline float InlinedProbabilityFromElapsedTime(float seconds, float timeToHalf)
 {
-    if (max > 0.0f)
-        return 1.0f - (float)exp(value / max * -0.30103f);
+    if (timeToHalf > 0.0f)
+        return 1.0f - (float)exp(seconds / timeToHalf * -0.30103f);
     return 0.0f;
+}
+// the bonuses of the earlier stages' consequence traits
+static __forceinline uint32_t HasTraitBonus(uint32_t trait)
+{
+    // retail matches a bitset's test: the word, then the bit
+    const uint32_t* const words = &((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->mTraitBonusFlags;
+    return words[trait >> 5] & (1u << (trait & 31));
+}
+static __forceinline float GetTraitBonus(int trait)
+{
+    return ((float(__thiscall*)(void*, int))FUN_01005c60)(SpaceGameGet(), trait);
 }
 static __forceinline void ReadTuning_s0100_f3e0(uint32_t id, float& value)
 {
@@ -1311,9 +1319,9 @@ float WarAttackEvent::GetEventFrequency(uint64_t deltaMs)
 {
     mTimeSinceLastRaid += deltaMs;
     if (!SP::GetPlayerEmpire()->mEnemies.empty() && GetTuning_s0100_f3e0(0x31e94b7) * kfThousand < mTimeSinceLastRaid) {
-        float rate = 0.0f;
-        ReadTuning_s0100_f3e0(0x31e94b8, rate);
-        return ChanceFromRatio_s0100_f3e0(deltaMs * 0.001f, rate * ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05));
+        float timeToHalf = 0.0f;
+        ReadTuning_s0100_f3e0(0x31e94b8, timeToHalf);
+        return InlinedProbabilityFromElapsedTime(deltaMs * 0.001f, timeToHalf * ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05));
     }
     return 0.0f;
 }
@@ -1354,7 +1362,8 @@ bool GrobWarAttackEvent::Init()
 struct EmpireRelationships {
     bool IsAtWar(unsigned empireA, unsigned empireB);           // 0x00d01b50
 };
-float RaidFrequencyFromTime(float seconds, float timeToHalf);  // 0x0100d500
+// the declaration the Grob event classes use; retail did not see the body of 0x0100d500 there (sProbabilityFromElapsedTime above)
+float ProbabilityFromElapsedTime(float seconds, float timeToHalf);  // 0x0100d500
 static __forceinline float GetTuningProperty(cPropertyList* list, unsigned id)
 {
     float value = 0.0f;
@@ -1371,7 +1380,7 @@ float GrobTeaseRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
     if (player->mHostileCount != player->mHostileEnd && !atWar) {
         if (GetTuning_s0100_f3e0(0x31e94c0) * kfThousand < mTimeSinceLastRaidMSec) {
             const float timeToHalf = GetTuningProperty(g_16dc798->mTuning.mpObject, 0x31e94b9);
-            return RaidFrequencyFromTime(deltaMs * 0.001f, timeToHalf);
+            return ProbabilityFromElapsedTime(deltaMs * 0.001f, timeToHalf);
         }
     }
     return 0.0f;
@@ -1396,13 +1405,13 @@ int PirateRaidAllyEvent::TryCreateMission(IMission* pMission, int param)
 // @ 0x0100e430
 float GenericDisaster::GetEventFrequency(unsigned __int64 deltaMs)
 {
-    float rate = 0.0f;
+    float timeToHalf = 0.0f;
     const SpaceGameData_s0100_f3e0* const data = ((SpaceGame_s0100_f3e0*)SpaceGameGet())->mpData;
     const int planetCount = data->mPlanets.mpEnd - data->mPlanets.mpBegin;
     if (planetCount > 0) {
         const float fraction = (float)(planetCount - data->m104) / (float)planetCount;
-        ReadTuning_s0100_f3e0(0x319266b, rate);
-        return ChanceFromRatio_s0100_f3e0(deltaMs * 0.001f, rate * ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05)) * fraction;
+        ReadTuning_s0100_f3e0(0x319266b, timeToHalf);
+        return InlinedProbabilityFromElapsedTime(deltaMs * 0.001f, timeToHalf * ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05)) * fraction;
     }
     return 0.0f;
 }
@@ -1412,7 +1421,7 @@ float ArtifactEvent::GetEventFrequency(unsigned __int64 deltaMs)
 {
     mTimeSinceLastArtifactMSec += (unsigned)deltaMs;
     if (GetTuning_s0100_f3e0(0x2e0583d) * kfThousand < mTimeSinceLastArtifactMSec)
-        return ChanceFromRatio_s0100_f3e0(deltaMs * 0.001f, GetTuning_s0100_f3e0(0x2e057f0));
+        return InlinedProbabilityFromElapsedTime(deltaMs * 0.001f, GetTuning_s0100_f3e0(0x2e057f0));
     return 0.0f;
 }
 
@@ -1635,12 +1644,12 @@ float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
         const int count = planets.mpEnd - planets.mpBegin;
         SpaceGameGet();  // retail drops this result
         const float planetCount = (float)count;
-        float rate = 0.0f;
-        ReadTuning_s0100_f3e0(0x31e7620, rate);
-        if (((SpaceGame_s0100_f3e0*)SpaceGameGet())->mFlags.Test(9))
-            rate *= ((float(__thiscall*)(void*, int))FUN_01005c60)(SpaceGameGet(), 9);
-        rate *= ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05);
-        return planetCount > 0.0f ? ChanceFromRatio_s0100_f3e0(deltaMs * 0.001f, rate / planetCount) : 0.0f;
+        float timeToHalf = 0.0f;
+        ReadTuning_s0100_f3e0(0x31e7620, timeToHalf);
+        if (HasTraitBonus(SP::cSPSimulatorSpaceGame::kTraitPiratesBGone))
+            timeToHalf *= GetTraitBonus(SP::cSPSimulatorSpaceGame::kTraitPiratesBGone);
+        timeToHalf *= ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05);
+        return planetCount > 0.0f ? InlinedProbabilityFromElapsedTime(deltaMs * 0.001f, timeToHalf / planetCount) : 0.0f;
     }
     return 0.0f;
 }
@@ -1708,18 +1717,18 @@ float SP::PirateRaidPlunderEvent::GetEventFrequency(uint64_t deltaMs)
 {
     mTimeSinceLastRaidMSec += deltaMs;
     if (GetTuning_s0100_f3e0(0x397a073) * kfThousand < mTimeSinceLastRaidMSec) {
-        float rate = 0.0f;
-        ReadTuning_s0100_f3e0(0x397a072, rate);
-        if (((SpaceGame_s0100_f3e0*)SpaceGameGet())->mFlags.Test(9))
-            rate *= ((float(__thiscall*)(void*, int))FUN_01005c60)(SpaceGameGet(), 9);
-        rate = (float)(((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * rate);
+        float timeToHalf = 0.0f;
+        ReadTuning_s0100_f3e0(0x397a072, timeToHalf);
+        if (HasTraitBonus(SP::cSPSimulatorSpaceGame::kTraitPiratesBGone))
+            timeToHalf *= GetTraitBonus(SP::cSPSimulatorSpaceGame::kTraitPiratesBGone);
+        timeToHalf = (float)(((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * timeToHalf);
         const IntVector& planets = ((SpaceGame_s0100_f3e0*)SpaceGameGet())->mpData->mPlanets;
         const int planetCount = planets.mpEnd - planets.mpBegin;
         const int total = planetCount + ((cSpaceTradeRouteManager_s0100_f3e0*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo())->GetNumberOfPlayerTradeRoutes();
         float chance;
         if (total > 0) {
-            rate /= total;
-            chance = ChanceFromRatio_s0100_f3e0(deltaMs * 0.001f, rate);
+            timeToHalf /= total;
+            chance = InlinedProbabilityFromElapsedTime(deltaMs * 0.001f, timeToHalf);
         } else {
             chance = 0.0f;
         }
@@ -1735,11 +1744,11 @@ float SP::PirateRaidAllyEvent_s0100_f3e0::GetEventFrequency(uint64_t deltaMs)
     if (GetTuning_s0100_f3e0(0x39620ae) * kfThousand < mTimeSinceLastRaidMSec) {
         const IntVector& allies = ((SpaceGame_s0100_f3e0*)SpaceGameGet())->mpData->mList18;
         if (allies.mpBegin != allies.mpEnd) {
-            float rate = 0.0f;
-            ReadTuning_s0100_f3e0(0x39620a6, rate);
-            if (((SpaceGame_s0100_f3e0*)SpaceGameGet())->mFlags.Test(9))
-                rate *= ((float(__thiscall*)(void*, int))FUN_01005c60)(SpaceGameGet(), 9);
-            return ChanceFromRatio_s0100_f3e0(deltaMs * 0.001f, rate * ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05));
+            float timeToHalf = 0.0f;
+            ReadTuning_s0100_f3e0(0x39620a6, timeToHalf);
+            if (HasTraitBonus(SP::cSPSimulatorSpaceGame::kTraitPiratesBGone))
+                timeToHalf *= GetTraitBonus(SP::cSPSimulatorSpaceGame::kTraitPiratesBGone);
+            return InlinedProbabilityFromElapsedTime(deltaMs * 0.001f, timeToHalf * ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05));
         }
     }
     return 0.0f;
@@ -1823,15 +1832,15 @@ float SP::BiosphereCollapseEvent::GetEventFrequency(uint64_t deltaMs)
     if (GetTuning_s0100_f3e0(0x4488192) < mTimeSinceLastEvent) {
         const SpaceGameData_s0100_f3e0* const data = ((SpaceGame_s0100_f3e0*)SpaceGameGet())->mpData;
         const int planetCount = (data->mPlanets.mpEnd - data->mPlanets.mpBegin) - data->m100;
-        float rate = 0.0f;
-        ReadTuning_s0100_f3e0(0x44881a3, rate);
-        if (((SpaceGame_s0100_f3e0*)SpaceGameGet())->mFlags.Test(11))
-            rate *= ((float(__thiscall*)(void*, int))FUN_01005c60)(SpaceGameGet(), 11);
-        rate = (float)(((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * rate);
+        float timeToHalf = 0.0f;
+        ReadTuning_s0100_f3e0(0x44881a3, timeToHalf);
+        if (HasTraitBonus(SP::cSPSimulatorSpaceGame::kTraitGreenKeeper))
+            timeToHalf *= GetTraitBonus(SP::cSPSimulatorSpaceGame::kTraitGreenKeeper);
+        timeToHalf = (float)(((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * timeToHalf);
         float chance;
         if (planetCount > 0) {
-            rate /= planetCount;
-            chance = ChanceFromRatio_s0100_f3e0(seconds, rate);
+            timeToHalf /= planetCount;
+            chance = InlinedProbabilityFromElapsedTime(seconds, timeToHalf);
         } else {
             chance = 0.0f;
         }
@@ -1868,11 +1877,11 @@ double SP::HappinessDisasterEvent_s0100_f3e0::GetEventFrequency(uint64_t deltaMs
     SP::GetFloatProperty((const SP::cPropertyList*)g_16dc798->mTuning.mpObject, 0x4f3b63f, fRate);
     if (((cPlanetModel_s00b8_d190*)pPlanet)->FUN_00b8e040(g_placeHappinessBooster))
         fRate = fRate * 2.0f;
-    if (((SpaceGame_s0100_f3e0*)SpaceGameGet())->mFlags.Test(4))
+    if (HasTraitBonus(SP::cSPSimulatorSpaceGame::kTraitPleasingPerformance))
         fRate = fRate * 3.0f;
     fRate = ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * fRate;
     m08 = ((cStarRecordRef_s0100_f3e0*)pPlanet)->GetCommContext();
-    fRate = (float)ProbabilityFromRatio(fDelta * 0.001f, fRate);
+    fRate = (float)sProbabilityFromElapsedTime(fDelta * 0.001f, fRate);
     if (pRef)
         PlanetRelease_s0100_f3e0(pRef);
     return fRate;
@@ -2381,11 +2390,9 @@ void FUN_01010f70(tGrobShockData* a, tGrobShockData* b)
     *b = temporary;
 }
 
-// the declaration the event classes use; retail did not see the body of 0x0100d500 here (ProbabilityFromRatio above)
 struct UniverseRelationships {
     bool IsAtWar(unsigned int empireA, unsigned int empireB) const;   // 0x00d01f20
 };
-float ProbabilityFromElapsedTime(float seconds, float timeToHalf);  // 0x0100d500
 enum { kAware = 1, kVeryAware = 2, kExtremelyAware = 3 };     // what GetRewardTier returns
 
 // @ 0x01011030
