@@ -1429,7 +1429,6 @@ struct IAudioSystem {
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void* GetEffectHandle();                    // slot 0x20
 };
-static __forceinline void KillSetiEffects(uint id, void* handle) { ::RecordEvent2(id, (unsigned int)handle); }
 
 // Another interface of the agent, asked for by id.
 struct IAgentCast {
