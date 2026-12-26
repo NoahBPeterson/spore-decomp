@@ -4160,6 +4160,12 @@ struct ScenarioResourceFile {
     ScenarioThumbnail mThumbnail;                // +0x18
 
     bool Write(EA::IO::IStream* stream);         // 0x00f25f80
+    static __forceinline void* WriteAddress()
+    {
+        union { bool (ScenarioResourceFile::*member)(EA::IO::IStream*); void* address; } u;
+        u.member = &ScenarioResourceFile::Write;
+        return u.address;
+    }
     __forceinline bool WriteData(void* stream)
     {
         return ((char (__thiscall*)(void*, void*))Address())(this, stream) != 0;
@@ -6208,7 +6214,7 @@ bool __stdcall FUN_00f2c810(VObj_s2c470* a0, void* a1, VObj_s2c470* a2, int type
         return o->V18() != 0;
     }
     if (type != 0xe22261b7)
-        return ((ScenarioResourceFile*)r)->Write((EA::IO::IStream*)a2->V18());
+        return ((TC1r_s2c470)ScenarioResourceFile::WriteAddress())(r, a2->V18()) != 0;
     VObj_s2c470* o = (VObj_s2c470*)operator new[](0x30, "Simulator", 0, 0, 0, 0);
     if (o) o = (VObj_s2c470*)((ZLibStream_s2c470*)o)->ctor(0, -1);
     if (o)
