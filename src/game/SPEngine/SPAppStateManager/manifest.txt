@@ -61,3 +61,4 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Init@cAppStateManager@SP@@UAE_NPBD@Z  007e5430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ??1cStateManagerView_s007e4bc0@@QAE@XZ  007e4bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Execute@cStateCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007e3f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  __unwindfunclet$?Init@cAppStateManager@SP@@UAE_NPBD@Z$0  01216890  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -999,16 +999,7 @@ void Unwind_01216810(Frame fp)
     CleanPtrAdd<T_7e27a0>(fp, -0x10, 0xd8);
 }
 
-// @ 0x01216890  (six tagged deletes, FuncInfo 0x015047c0)
-void Unwind_01216890(Frame fp)
-{
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, 0x04, kAppZoneName);
-}
+// @ 0x01216890 (source in src/game/SPEngine/SPAppStateManager.cpp)
 
 // @ 0x01216960 (source in src/game/SPEngine/SPAppSystem.cpp)
 

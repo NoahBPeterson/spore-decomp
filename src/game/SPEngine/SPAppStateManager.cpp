@@ -2705,3 +2705,6 @@ char gEmptyStringObj[4];  // 0x013ec47c
 
 // @ 0x01216400 __unwindfunclet$?OnRegister@cTransitionCommand@@QAEXPAX0@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007e1b60)
+
+// @ 0x01216890 __unwindfunclet$?Init@cAppStateManager@SP@@UAE_NPBD@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007e5430)
