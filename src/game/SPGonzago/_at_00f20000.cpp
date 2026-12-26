@@ -305,7 +305,8 @@ struct ScenarioSub {
     int  fB8;                                   // +0xb8
     __forceinline int ByIndex(void* arg) { return ((cScenarioPlayProgressBar_s00f1_9840*)this)->ByIndex((unsigned int)arg); }                    // 0x00f19840
 };
-struct UIRoot2 { char pad000[0x78]; ScenarioSub* sub; };
+namespace s00f3de30 { class cX; }
+struct UIRoot2 { char pad000[0x74]; s00f3de30::cX* database; ScenarioSub* sub; };
 extern char g_16c8328;                          // 0x016c8328
 extern float const g_13ec4b8;                  // FLT_EPSILON
 extern float kCtlHalf;                          // 0x01471064 (0.5f)
@@ -750,7 +751,6 @@ static inline void call_removenoun(void* mgr, void* noun) {
 static inline int call_getfilecount(void* p) {
     return (int)((SP::cCombatant*)p)->GetDamageState();
 }
-extern "C" void*        FUN_00f3e900(int a);                   // 0x00f3e900
 extern "C" unsigned int FUN_00f21e60(int* a);                  // 0x00f21e60
 extern "C" unsigned int FUN_00f22070(int* a);                  // 0x00f22070
 static inline void* call_rbtreeincrement(void* n) {
@@ -771,17 +771,11 @@ static inline void* RBTreeIncrementPtr(void* node)
     RBTreeIncrement((RBNode*)node);
     return 0;
 }
-static inline int FieldAt(int iVar2)
-{
-    int iVar5 = *(int*)(*(int*)((char*)gpGlobalUI + 0x78) + 0xb8);
-    int iVar3 = (int)FUN_00f3e900(0);
-    return *(char*)(iVar5 * 0x4e0 + 2 + *(int*)(iVar3 + 0x70)) != 0;
-}
 struct DramaEventMultiMap {
 };
 struct cDramaEventInstance {
     virtual int  AddRef();                  // +0x00  (slot 0)
-    virtual int* GetNoun();                 // +0x04  (slot 1)
+    virtual int  Release();                 // +0x04  (slot 1)
     virtual int* GetOwner();                // +0x08  (slot 2)
     virtual int* GetComponent(uint id);     // +0x0c  (slot 3)
 virtual void v10();
@@ -1141,6 +1135,8 @@ static inline int IntOf_s00f2_2930(Lookup_s00f2_2930* lookup, unsigned int key) 
 struct Creature_s00f22710 {
     char pad[0x5a8];
     SP::cCombatant mCombatant;                              // +0x5a8
+    char pad670[0xe78 - 0x670];
+    bool mEventEnded;
 };
 struct SpatialObject_s00f22710 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -2053,7 +2049,7 @@ int __cdecl FUN_00f217c0(int* self, void* other)
 
 // ---- items of slice s00f21850 begin (local stand-ins named with their address)
 static inline void* VFN(void* obj, int off) { return *(void**)(*(unsigned int*)obj + off); }
-namespace s00f3de30 { class cX { public: void* FUN_00f3e8a0(int id); }; }  // 0x00f3e8a0
+namespace s00f3de30 { class cX { public: void* FUN_00f3e8a0(int id); void* FUN_00f3e900(int* component); }; }  // 0x00f3e8a0
 typedef s00f3de30::cX DB;
 struct HeldObj_s00f21850 {
     char FUN_00f27670();                              // 0x00f27670
@@ -3108,61 +3104,92 @@ extern "C" void FUN_00f24190(int* a, int* b) throw(...)
         ((void(__thiscall*)(void*))*(void**)(*a + 4))(a);
 }
 
+static inline int* FindEventComponent(cDramaEventInstance* instance, uint id)
+{
+    return instance ? instance->GetComponent(id) : 0;
+}
+static inline void ReleaseEventObject(cDramaEventInstance* instance)
+{
+    if (instance)
+        instance->Release();
+}
+
+struct DramaPairNode {
+    DramaPairNode* right;
+    DramaPairNode* left;
+    DramaPairNode* parent;
+    unsigned int color;
+    cDramaEventInstance* event;
+    cDramaEventInstance* target;
+};
+struct DramaPairTree {
+    unsigned int compare;
+    DramaPairNode* right;
+    DramaPairNode* left;
+    DramaPairNode* parent;
+    unsigned int color;
+    int count;
+
+    void erase(DramaPairNode* node)
+    {
+        --count;
+        call_rbtreeincrement(node);
+        call_rbtreeerase(node, &right);
+        ReleaseEventObject(node->target);
+        ReleaseEventObject(node->event);
+        operator delete[](node);
+    }
+    DramaPairNode* end() { return (DramaPairNode*)&right; }
+};
+struct DramaVehicle {
+    char pad[0x508];
+    SP::cCombatant combatant;
+};
+struct DramaBuilding {
+    char pad[0x120];
+    SP::cCombatant combatant;
+};
+struct DramaAct {
+    char pad[2];
+    bool active;
+    char rest[0x4e0 - 3];
+};
+struct DramaEventData {
+    char pad[0x70];
+    DramaAct* acts;
+};
+static inline bool IsActiveInCurrentAct(int* component)
+{
+    UIRoot2* ui = (UIRoot2*)gpGlobalUI;
+    int act = ui->sub->fB8;
+    DB* database = ui->database;
+    DramaEventData* data = (DramaEventData*)database->FUN_00f3e900(component);
+    return data->acts[act].active;
+}
+
 // @ 0x00f24200
 void FUN_00f24200(void)
 {
-    int iVar4 = *(int*)(DAT_016c8318 + 8);
-    if (iVar4 == DAT_016c8318 + 4)
-        return;
+    DramaPairNode* node = ((DramaPairTree*)DAT_016c8318)->left;
+    while (node != ((DramaPairTree*)DAT_016c8318)->end()) {
+        int* component = FindEventComponent(node->event, 0x175cdc9);
+        Creature_s00f22710* creature = (Creature_s00f22710*)FindEventComponent(node->target, 0xce9f6639);
+        DramaVehicle* vehicle = (DramaVehicle*)FindEventComponent(node->target, 0x137e8e0);
+        DramaBuilding* building = (DramaBuilding*)FindEventComponent(node->target, 0x70704db);
 
-    int iVar5 = 0;
-    do {
-        iVar5 = 0;
-        int uStack_4, iVar2, iVar3;
-
-        if (*(int**)(iVar4 + 0x10) == 0)
-            uStack_4 = 0;
-        else
-            uStack_4 = (int)((cDramaEventInstance*)*(int**)(iVar4 + 0x10))->GetComponent(0x175cdc9);
-
-        if (*(int**)(iVar4 + 0x14) == 0) {
-            iVar2 = 0; iVar3 = 0;
+        if (!node->event->IsDead() && !node->target->IsDead()
+            && (!building || building->combatant.GetDamageState() != 2)
+            && (!vehicle || vehicle->combatant.GetDamageState() != 2)
+            && (!creature || creature->mCombatant.GetDamageState() != 2 || IsActiveInCurrentAct(component))) {
+            node = (DramaPairNode*)call_rbtreeincrement(node);
         } else {
-            iVar2 = (int)((cDramaEventInstance*)*(int**)(iVar4 + 0x14))->GetComponent(0xce9f6639);
-            iVar3 = (int)((cDramaEventInstance*)*(int**)(iVar4 + 0x14))->GetComponent(0x137e8e0);
+            DramaPairNode* expired = node;
+            node = (DramaPairNode*)call_rbtreeincrement(node);
+            if (creature)
+                creature->mEventEnded = true;
+            ((DramaPairTree*)DAT_016c8318)->erase(expired);
         }
-        if (*(int**)(iVar4 + 0x14) != 0)
-            iVar5 = (int)((cDramaEventInstance*)*(int**)(iVar4 + 0x14))->GetComponent(0x70704db);
-
-        char cVar1 = ((cDramaEventInstance*)*(int**)(iVar4 + 0x10))->IsDead();
-        bool keep =
-            (cVar1 == 0
-             && ((cDramaEventInstance*)*(int**)(iVar4 + 0x14))->IsDead() == 0
-             && (iVar5 == 0 || call_getfilecount((int*)(iVar5 + 0x120)) != 2)
-             && (iVar3 == 0 || call_getfilecount((int*)(iVar3 + 0x508)) != 2)
-             && (iVar2 == 0
-                 || (call_getfilecount((int*)(iVar2 + 0x5a8)) != 2
-                     || FieldAt(iVar2))));
-
-        if (keep) {
-            iVar5 = (int)RBTreeIncrementPtr((void*)iVar4);
-        } else {
-            int* iVarNext = (int*)RBTreeIncrementPtr((void*)iVar4);
-            if (iVar3 != 0)
-                *(uint8_t*)(iVar3 + 0xe78) = 1;
-            int iVar2b = DAT_016c8318;
-            *(int*)(DAT_016c8318 + 0x14) = *(int*)(DAT_016c8318 + 0x14) - 1;
-            call_rbtreeincrement((void*)iVar4);
-            call_rbtreeerase((void*)iVar4, (void*)(iVar2b + 4));
-            if (*(int**)(iVar4 + 0x14) != 0)
-                ((void(__thiscall*)(void*))*(void**)(**(int**)(iVar4 + 0x14) + 4))(*(void**)&*(int**)(iVar4 + 0x14));
-            if (*(int**)(iVar4 + 0x10) != 0)
-                ((void(__thiscall*)(void*))*(void**)(**(int**)(iVar4 + 0x10) + 4))(*(void**)&*(int**)(iVar4 + 0x10));
-            operator delete[]((void*)iVar4);
-            iVar5 = (int)iVarNext;
-        }
-        iVar4 = iVar5;
-    } while (iVar5 != DAT_016c8318 + 4);
+    }
 }
 
 // @ 0x00f24390

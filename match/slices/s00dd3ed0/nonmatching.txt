@@ -1,1 +1,0 @@
-00dd4950 453 complete (pick response text from empire/star/relationship state); size 376 vs 453, diff 347; EQUIV WEAK 189/400 valid, 41.9% coverage; argument-save frame, inlined vcall sequence and game-data walk differ

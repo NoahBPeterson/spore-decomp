@@ -1033,8 +1033,7 @@ struct GameData {
 };
 struct GameDataVector {
     char pad00[4];
-    void** mpBegin;                                         // +0x04
-    void** mpEnd;                                           // +0x08
+    struct List { GameData** begin; GameData** end; } items;
 };
 struct CommTarget {
     char pad00[0x13c];
@@ -2717,6 +2716,7 @@ bool CommScreenProcView::HandleMessage(uint32_t msg, void* param)
 // @ 0x00dd4950
 bool cSPUICommScreen_s00ae8390::GetResponseText(void* pTarget, uint32_t* pOutText)
 {
+    volatile bool canRespond = false;
     CommTarget* pSel = (CommTarget*)pTarget;
     StarRecord* pStar = ((StarRecord*)((CPlanet*)pSel)->FUN_00c71e30());
     Empire* pEmpire = RenCastPtr<Empire*>(SP::GetPlayerEmpire());
@@ -2728,8 +2728,9 @@ bool cSPUICommScreen_s00ae8390::GetResponseText(void* pTarget, uint32_t* pOutTex
         StarMgr* pMgr = RenCastPtr<StarMgr*>(SP::StarManager());
         if (starId == ((void*)((::Obj_s0088_5c90*)pMgr)->m_885c90())) {
             cRelationshipManager* pRel = RenCastPtr<cRelationshipManager*>(SP::RelationshipManager());
-            if (pRel->IsEnemyOrNeutral(starId, pEmpire->mF84)) {
-                int cls = ((::RelBook*)pRel)->GetRelLevel((unsigned int)(starId), (unsigned int)(pEmpire->mF84), 1);
+            if (pRel->IsEnemyOrNeutral(pStar->mF84, pEmpire->mF84)) {
+                unsigned int starOwnerId = (unsigned int)pStar->mF84;
+                int cls = ((::RelBook*)pRel)->GetRelLevel(starOwnerId, (unsigned int)(pEmpire->mF84), 1);
                 if (cls == 0 || cls == 1)
                     return false;
             }
@@ -2738,29 +2739,38 @@ bool cSPUICommScreen_s00ae8390::GetResponseText(void* pTarget, uint32_t* pOutTex
 
     Empire* pEmpire2 = RenCastPtr<Empire*>(SP::GetPlayerEmpire());
     if (((cEmpire_s00c3_0cb0*)pEmpire2)->FUN_00c30cb0() == 0) {
-        if (pSel->mF13c != pEmpire->GetHomePlanet()) {
+        int targetID = pSel->mF13c;
+        if (targetID != pEmpire->GetHomePlanet()) {
             *pOutText = mStr[3].GetText();
-            return false;
+            return canRespond;
         }
     }
 
-    if (pInv->mF540 != SubFloat(&pInv->mpSubVtbl))
-        return true;
-
-    GameDataVector* v = (GameDataVector*)SP::NounManager()->GetGameDataVector(
-        (SP::cGameNounManager::tGameDataVector* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))Fn_00d3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00ad48b0,
-        (bool (__cdecl*)(SP::cGameData*, unsigned int))IsGameDataType, 0x018ebadc);
-    int count = (int)(v->mpEnd - v->mpBegin);
-    for (int i = 0; i < count; ++i) {
-        GameData* gd = (GameData*)v->mpBegin[i];
-        if (gd != 0 && gd->mF714 == 3) {
-            if (gd->mF540 != SubFloat(&gd->mpSubVtbl))
-                return true;
+    float current = pInv->mF540;
+    if (current == SubFloat(&pInv->mpSubVtbl)) {
+        SP::cGameNounManager* manager = SP::NounManager();
+        GameDataVector* v = (GameDataVector*)manager->GetGameDataVector(
+            (SP::cGameNounManager::tGameDataVector* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))Fn_00d3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00ad48b0,
+            (bool (__cdecl*)(SP::cGameData*, unsigned int))IsGameDataType, 0x018ebadc);
+        GameDataVector::List& list = v->items;
+        int count = (int)(list.end - list.begin);
+        for (int i = 0; i < count; ++i) {
+            GameData* gd = list.begin[i];
+            if (gd != 0 && gd->mF714 == 3) {
+                float amount = gd->mF540;
+                if (amount != SubFloat(&gd->mpSubVtbl)) {
+                    canRespond = true;
+                    return canRespond;
+                }
+            }
         }
+
+        *pOutText = mStr[4].GetText();
+        return canRespond;
     }
 
-    *pOutText = mStr[4].GetText();
-    return false;
+    canRespond = true;
+    return canRespond;
 }
 
 // @ 0x00dd4b20

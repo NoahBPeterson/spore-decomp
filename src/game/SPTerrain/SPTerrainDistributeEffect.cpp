@@ -969,69 +969,42 @@ void cDistGrid::RefreshCell(cCell* cell, int level, int face, int x, int y, int 
 // @ 0x00f65640
 void cDistGrid::UpdateTypesUp(int level, int face, int x0, int y0, int x1, int y1)
 {
-    int hx0 = x0 / 2;
-    int hy0 = y0 / 2;
-    int hx1 = x1 / 2;
-    int hy1 = y1 / 2;
-    if (hx0 == hx1)
+    x0 /= 2;
+    y0 /= 2;
+    x1 /= 2;
+    y1 /= 2;
+    if (x0 == x1 || y0 == y1)
         return;
 
-    int* pLevelOffset = &mLevelOffsets[level + 1];
-    for (;;) {
-        if (hy0 == hy1)
-            return;
-
-        cCell* pLevelCells = mCellData + (pLevelOffset[-1] + mFaceSize * face);
-        cCell* pNextCells = mCellData + (pLevelOffset[0] + mFaceSize * face);
-        int changed = 0;
-
-        if (hy0 < hy1) {
-            int y = hy0;
-            do {
-                int x = hx0;
-                if (x < hx1) {
-                    const uint8_t* high = &g_swizzle[y >> 4];
-                    const uint8_t* low = &g_swizzle[y & 0xf];
-                    do {
-                        unsigned idx = (((g_swizzle[(x & 0xff) >> 4] |
-                                          (unsigned)high[0] * 2) << 7 | low[0]) * 2 |
-                                        g_swizzle[x & 0xf]);
-                        cCell* pHigh = pNextCells + idx * 4;
-                        cCell* pCell = pLevelCells + idx;
-                        unsigned short m0 = pHigh[0].mTypeMask & 0x7fff;
-                        unsigned short m1 = pHigh[1].mTypeMask & 0x7fff;
-                        unsigned short m2 = pHigh[2].mTypeMask & 0x7fff;
-                        unsigned short m3 = pHigh[3].mTypeMask & 0x7fff;
-                        pHigh[0].mTypeMask = m0;
-                        pHigh[1].mTypeMask = m1;
-                        pHigh[2].mTypeMask = m2;
-                        pHigh[3].mTypeMask = m3;
-                        unsigned short mask = m0 | m1 | m2 | m3;
-                        if (pCell->mTypeMask != mask) {
-                            pCell->mTypeMask = mask;
-                            if (pCell->mActiveSlot >= 0)
-                                RefreshCell(pCell, level, face, x, y, 1);
-                            changed++;
-                        }
-                    } while (++x < hx1);
-                }
-            } while (++y < hy1);
-
-            if (changed != 0 && level > 0) {
-                hx0 /= 2;
-                level--;
-                pLevelOffset--;
-                hy0 /= 2;
-                hx1 /= 2;
-                hy1 /= 2;
-                if (hx0 != hx1)
-                    continue;
-                return;
+    cCell* pLevelCells = mCellData + (mLevelOffsets[level] + mFaceSize * face);
+    cCell* pNextCells = mCellData + (mLevelOffsets[level + 1] + mFaceSize * face);
+    int changed = 0;
+    for (int y = y0; y < y1; ++y) {
+        for (int x = x0; x < x1; ++x) {
+            unsigned a = (uint8_t)x;
+            unsigned b = (uint8_t)y;
+            unsigned idx = (((g_swizzle[a >> 4] | (g_swizzle[b >> 4] << 1))
+                             << 7 | g_swizzle[b & 0xf]) * 2 | g_swizzle[a & 0xf]);
+            cCell* pCell = pLevelCells + idx;
+            cCell* pHigh = pNextCells + idx * 4;
+            int mask = pHigh[0].mTypeMask | pHigh[1].mTypeMask |
+                       pHigh[2].mTypeMask | pHigh[3].mTypeMask;
+            pHigh[0].mTypeMask &= 0x7fff;
+            pHigh[1].mTypeMask &= 0x7fff;
+            pHigh[2].mTypeMask &= 0x7fff;
+            pHigh[3].mTypeMask &= 0x7fff;
+            if (pCell->mTypeMask != mask) {
+                pCell->mTypeMask = (uint16_t)mask;
+                if (pCell->mActiveSlot >= 0)
+                    RefreshCell(pCell, level, face, x, y, 1);
+                changed++;
             }
         }
-        pLevelCells->mTypeMask &= 0x7fff;
-        return;
     }
+    if (changed && level > 0)
+        UpdateTypesUp(level - 1, face, x0, y0, x1, y1);
+    else
+        pLevelCells->mTypeMask &= 0x7fff;
 }
 
 // @ 0x00f658a0

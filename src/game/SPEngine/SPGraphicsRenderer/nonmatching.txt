@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0075d9e0 131 complete; monitor/aspect helper (GetMonitorInfoA/CreateDCA/GetDeviceCaps/DeleteDC via dllimport), size/frame differs
-007600d0 179 Shutdown: list clears abstracted to a helper (inlined 2-loop release/erase in original)

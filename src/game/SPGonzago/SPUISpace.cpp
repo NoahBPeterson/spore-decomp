@@ -9439,70 +9439,62 @@ __declspec(noinline) void cSPUISpace_s0106_a0a0::UpdateActivePlanetInfo()
     }
 }
 
+static __forceinline bool canContact(void* empire, cStarRecordRef* record)
+{
+    return ((cCommMgr*)::SP::GetCommManager())->SpaceToolSelect(
+        empire, ((::cStarRecordRef_s00ce_6950*)record)->GetCommContext()) != 0;
+}
+
+static __forceinline u8 commWindowOpen(cLayout* layout)
+{
+    if (layout) {
+        cUIWinNoArgs* window = (cUIWinNoArgs*)layout->FindWindowByID(0x755f180, 1);
+        if (window)
+            return window->w28() & 1;
+    }
+    return 0;
+}
+
 // @ 0x0106a7b0
 void cSPUISpace_s0106_a0a0::UpdateCommButtons(void* outState, void* outColor)
 {
-    u8 show = 0;
-    u8 cam = 0;
+    bool show = false;
+    bool cam = false;
     *(u32*)outColor = 0xffffffff;
-    void* planet = SP_GetActivePlanet();
-    if (planet != 0) {
-        void* p13c = *(void**)((char*)planet + 0x13c);
-        cEmpire* emp = (cEmpire*)((cPlanet_s0106_a0a0*)planet)->FUN_00c71e30();
-        if (emp != 0 && p13c != 0) {
+    cPlanet* planet = (cPlanet*)SP_GetActivePlanet();
+    if (planet) {
+        cStarRecordRef* record = (cStarRecordRef*)planet->m13c;
+        cEmpire* emp = (cEmpire*)planet->FUN_00c71e30();
+        if (emp && record) {
             cGameNounManager_s0106_a0a0* gnm = (cGameNounManager_s0106_a0a0*)SP_SpaceGameGet();
-            void* avatar = gnm->GetAvatar();
-            u8 gameBusy;
-            if (((cGameInputManager_s0106_a0a0*)SP_GetSystemNounManager())->FUN_00e393b0() != 0) gameBusy = 1;
-            else if (IsBakeSplashShown_01065b30()) gameBusy = 1;
-            else if (((cTriggerManager*)SP_GetTriggerManager())->FUN_00ac80f0() != 0) gameBusy = 1;
-            else if (avatar != 0 && (u8)((cAvatar*)avatar)->FUN_00ff6360() != 0) gameBusy = 1;
-            else gameBusy = 0;
+            cAvatar* avatar = (cAvatar*)gnm->GetAvatar();
+            bool gameBusy = ((cGameInputManager_s0106_a0a0*)SP_GetSystemNounManager())->FUN_00e393b0() ||
+                            IsBakeSplashShown_01065b30() ||
+                            ((cTriggerManager*)SP_GetTriggerManager())->FUN_00ac80f0() ||
+                            (avatar && (u8)avatar->FUN_00ff6360());
+            bool universeBlocked = SP_GetUniverseContext() == 2 ||
+                (SP_GetUniverseContext() == 1 &&
+                 !((SP::cPlayerInventory*)((cUFOSimulator*)SP::GetUFOSimulator())->GetPlayerInventory())->mFlag74c);
+            show = !gameBusy && !universeBlocked;
+            cam = show && (!emp->FUN_00c30910() || canContact(emp->m84, record)) &&
+                  ((cHud*)SP_GetHUDSpaceFrame())->IsShown();
 
-            u8 universeBlocked;
-            if (SP_GetUniverseContext() == 2) {
-                universeBlocked = 1;
-            } else if (SP_GetUniverseContext() == 1 &&
-                       ((cSpaceInventory*)((cUFOSimulator*)::SP::GetUFOSimulator())->GetPlayerInventory())->m74c == 0) {
-                universeBlocked = 1;
-            } else {
-                universeBlocked = 0;
-            }
-
-            if (gameBusy || universeBlocked) {
-                show = 0;
-                cam = 0;
-            } else {
-                show = 1;
-                cam = 0;
-                if (emp->FUN_00c30910() != 0) {
-                    if (((cCommMgr*)SP_CommManager())->SpaceToolSelect(emp->m84,
-                            ((cStarRecordRef*)p13c)->GetCommContext()) != 0) {
-                        if (((cHud*)SP_GetHUDSpaceFrame())->IsShown() != 0) cam = 1;
-                    }
-                } else {
-                    if (((cHud*)SP_GetHUDSpaceFrame())->IsShown() != 0) cam = 1;
-                }
-            }
-
-            u32 color;
-            *(u32*)outColor = ColorRGBToU32((const float*)emp->GetColor(&color));
+            float color[3];
+            *(u32*)outColor = ColorRGBToU32((const float*)emp->GetColor(color));
         }
+
+        bool active = ((cCommScreen*)::SP::GetCommManager())->IsActive() ||
+            commWindowOpen(mpGlobalLayout);
+        show &= !active;
+        cam &= !active;
     }
-    {
-        u8 active;
-        if (((cCommScreen*)SP_CommManager())->IsActive() == 0) {
-            bool flag = false;
-            if (mpGlobalLayout != 0) {
-                cUIWinNoArgs* w = (cUIWinNoArgs*)mpGlobalLayout->FindWindowByID(0x755f180, 1);
-                if (w != 0 && (w->w28() & 1) != 0) flag = true;
-            }
-            active = (u8)flag;
-        } else {
-            active = 1;
-        }
-        if (cam != 0 && active == 0) { *(u32*)outState = 1; return; }
-        if (show != 0 && active == 0) { *(u32*)outState = 0; return; }
+    if (cam) {
+        *(u32*)outState = 1;
+        return;
+    }
+    if (show) {
+        *(u32*)outState = 0;
+        return;
     }
     *(u32*)outState = 2;
 }

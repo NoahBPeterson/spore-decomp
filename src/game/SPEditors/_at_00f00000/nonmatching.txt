@@ -10,7 +10,6 @@
 00f07f50  0  other: moved from match/slices/s00f07c90/s00f07c90.cpp
 00f07fd0  726  complete; 5 callee-saved regs vs 4, loop/branch layout and FindWindowByID site differ; difftest UNSUPPORTED (unresolved Layout/Animator/wcscspn references)
 00f08750  0  other: moved from match/slices/s00f07c90/s00f07c90.cpp
-00f089a0  407  complete; cursor-drag maths and reg alloc differ; difftest UNSUPPORTED (import GetCursorPos)
 00f08d10  0  other: moved from match/slices/s00f08c20/s00f08c20.cpp
 00f08ef0  259  complete; size 420 vs 415; reg alloc + the sret Init overload handling differ; difftest UNSUPPORTED (2 unresolved refs: Layout::Init / Layout::SetVisibility)
 00f09c90  0  migrate: byte-exact in match/slices/s00f08c20/s00f08c20.cpp, not yet in src/game: body matches slice source verbatim but the larger translation unit's include context changes codegen (bytes differ under both /GS- and /EHsc flag sets)

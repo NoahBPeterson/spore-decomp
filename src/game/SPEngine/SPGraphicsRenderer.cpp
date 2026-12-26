@@ -19,6 +19,7 @@
 #include "SP/cLayerInfo.h"
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
+#include "EA/Messaging/IMessageRC.h"
 #include "SP/cDirectPropertyList.h"
 #include "EA/Variant.h"
 #include "rw/oldanimation/Controller.h"
@@ -118,12 +119,6 @@ void  __cdecl ShowRaster(int raster);                                           
 
 namespace SP {
 void  __cdecl ResetGlobalState();                                                    // @ 0x007618e0
-void  __cdecl ClearJobList(void* list);
-void  __cdecl CloseArena();
-void  __cdecl DevStop1();
-void  __cdecl DevStop2();
-void  __cdecl DevStop3();
-void  __cdecl timeEndPeriod_(int);
 struct Raster;
 void  __cdecl RestoreVertexShader();                                                 // @ 0x011f81d0
 extern Raster* g_defaultCameraRaster;                                                // @ 0x015d0838
@@ -227,6 +222,7 @@ struct ScopedRendererLock {
 namespace SP {
 
 struct LayerVector {
+    void clear() { erase(mpBegin, mpEnd); }
     cLayerInfo* mpBegin;
     cLayerInfo* mpEnd;
     cLayerInfo* mpCapacity;
@@ -247,8 +243,14 @@ struct RenderJobEntry {
     cIRenderLayer* mLayer;
     int            mPriority;
     unsigned int   mID;
-    int            mCost;
-    unsigned int   mReserved10[(0x38 - 0x10) / 4];
+    int mCost;
+    unsigned int mFlags;
+    bool mPostMessages;
+    unsigned int mStartMessageID;
+    EA::Messaging::IMessageRC* mStartMessage;
+    unsigned int mEndMessageID;
+    EA::Messaging::IMessageRC* mEndMessage;
+    cViewer* mOverrideViewers[4];
 };
 
 struct RenderJobNode {
@@ -1035,6 +1037,10 @@ extern void __cdecl FUN_006926f0(void* pThreadBlock);                           
 extern void __cdecl rwArenaClose();                                                  // 0x011e43c0
 extern "C" bool TryGetUIntProperty(void* pList, unsigned int id, unsigned int* pValue) throw(...);   // 0x00410370
 extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int);
+extern "C" __declspec(dllimport) unsigned int __stdcall timeEndPeriod(unsigned int);
+void FUN_011fb220();
+void FUN_011f7f10();
+void FUN_011f7fa0();
 
 inline bool RendererImpl::InitGraphics()
 {
@@ -1510,41 +1516,49 @@ cLayerInfo* LayerVector::insert(cLayerInfo* position, const cLayerInfo& value)
 }
 } // namespace SP
 
+#pragma intrinsic(memset)
 // @ 0x007600d0
 bool RendererImpl::Shutdown()
 {
-    if (!mInitialized) return false;
-    mInitialized = false;
-    ScopedRendererLock lock(&mMutex);
-    mViewers[0] = 0;
-    mViewers[1] = 0;
-    mViewers[2] = 0;
-    mViewers[3] = 0;
-    mLayers.erase(mLayers.mpBegin, mLayers.mpEnd);
-    mFrameViewers[0] = 0;
-    mFrameViewers[1] = 0;
-    mFrameViewers[2] = 0;
-    mFrameViewers[3] = 0;
-    mFrameLayers.erase(mFrameLayers.mpBegin, mFrameLayers.mpEnd);
-    SP::ClearJobList(&mPreRenderJobs);
-    SP::ClearJobList(&mPostRenderJobs);
-    if (mDeviceStarted) {
-        SP::DevStop1();
-        if (mDeviceStarted) {
-            SP::DevStop2();
-            mDeviceStarted = false;
-            SP::DevStop3();
+    if (mInitialized) {
+        mInitialized = false;
+        ScopedRendererLock lock(&mMutex);
+        memset(mViewers, 0, sizeof(mViewers));
+        mLayers.clear();
+        memset(mFrameViewers, 0, sizeof(mFrameViewers));
+        mFrameLayers.clear();
+        while (mPreRenderJobs.mpNext != (SP::RenderJobNode*)&mPreRenderJobs) {
+            SP::RenderJobEntry& job = mPreRenderJobs.mpNext->mValue;
+            if (job.mStartMessage)
+                job.mStartMessage->Release();
+            if (job.mEndMessage)
+                job.mEndMessage->Release();
+            mPreRenderJobs.pop_front();
         }
+        while (mPostRenderJobs.mpNext != (SP::RenderJobNode*)&mPostRenderJobs) {
+            SP::RenderJobEntry& job = mPostRenderJobs.mpNext->mValue;
+            if (job.mStartMessage)
+                job.mStartMessage->Release();
+            if (job.mEndMessage)
+                job.mEndMessage->Release();
+            mPostRenderJobs.pop_front();
+        }
+        if (mDeviceStarted) {
+            FUN_011fb220();
+            if (mDeviceStarted) {
+                FUN_011f7f10();
+                mDeviceStarted = false;
+                FUN_011f7fa0();
+            }
+        }
+        ShutdownArenaSystem();
+        mMessageServer = 0;
+        timeEndPeriod(1);
+        return true;
     }
-    if (mArenaMem) {
-        SP::CloseArena();
-        mArenaMem = 0;
-    }
-    mMessageServer = 0;
-    SP::timeEndPeriod_(1);
-    return true;
+    return false;
 }
-
+#pragma function(memset)
 
 SP::cLayerInfo& SP::cLayerInfo::operator=(const SP::cLayerInfo& o)
 {
