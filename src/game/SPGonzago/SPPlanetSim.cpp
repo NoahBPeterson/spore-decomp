@@ -37,6 +37,10 @@ extern "C" char g_13f09b4[];
 #include "SP/cString.h"
 #include "Simulator/Serialization.h"
 #include "SP/cEditorModelParser.h"
+#include "SP/cPollinator.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/COM/IUnknown32.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cTribe;
@@ -1707,9 +1711,152 @@ bool fn278f0(int* range)
   return false;
 }
 
+// What a scenario refers to: an asset by key, by local asset id, or by its Sporepedia server id (-1 = not known).
+struct cScenarioResource {
+    EA::ResourceMan::Key mKey;                                           // +0x00
+    unsigned int mAssetId;                                               // +0x0c
+    uint64_t mServerId;                                                  // +0x10
+};
+struct AssetKey3;
+struct Vec3i;
+bool fn25a40(AssetKey3* key, unsigned* pID);                             // 0x00f25a40
+bool fn25930(void* serverIdLow, void* serverIdHigh, Vec3i* out);         // 0x00f25930
+extern "C" SP::cPollinator* Pollinator_0067cb30();                       // 0x0067cb30
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }            // 0x0067dcd0
+extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
+struct Unknown;
+void* QueryA(Unknown**);                                                 // 0x00421eb0
+struct IRefCountPtr {                                                    // constructor out of line at 0x00572660
+    EA::COM::IUnknown32* mpObject;
+    __declspec(noalias) IRefCountPtr(EA::COM::IRefCount* p);
+};
+struct Bits128 { uint32_t w[4]; };                                       // eastl::bitset<128>
+struct PartObj {                                                         // the editor resource's validity query
+    void* CalculateValidity(void* out, Bits128 tests, bool b);           // 0x004bac30
+};
+extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b) throw(...);           // 0x004f3d60: no bit in common
+extern Bits128 g_15dab18;                                                // 0x015dab18
+struct cValidityResourceRef : IRefCountPtr {
+    cValidityResourceRef(void* p) : IRefCountPtr((EA::COM::IRefCount*)p) {}
+    ~cValidityResourceRef() { if (mpObject) ((EA::ResourceMan::Resource*)mpObject)->Release(); }
+};
+
+static inline SP::Pollen::PollinatorAssetDirectory* ScenarioAssetDirectory()
+{
+    return reinterpret_cast<SP::Pollen::PollinatorAssetDirectory*>(Pollinator_0067cb30()->mpAsssetDirectory);
+}
+
+// EA::AutoRefCount<Resource> as GetResource's out parameter, kept inline here.
+struct cResourceOutRef {
+    EA::ResourceMan::Resource* mpObject;
+    cResourceOutRef() : mpObject(0) {}
+    __forceinline ~cResourceOutRef() { if (mpObject) mpObject->Release(); }
+    __forceinline EA::ResourceMan::Resource** AsOutParam()
+    {
+        if (mpObject) {
+            EA::ResourceMan::Resource* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+};
+
 // @ 0x00f27990
-void fn27990(void* a)
-{ (void)a; }
+// Does the referenced asset pass the tests in `flags`?  Low nibble: what the asset may be (0 = anything),
+// 0xf00: where it must come from, 0x30000: whether it may or must not use the checked validity bits.
+bool fn27990(const cScenarioResource* resource, int flags)
+{
+    bool result = true;
+    uint64_t serverId = resource->mServerId;
+    EA::ResourceMan::Key key = resource->mKey;
+    unsigned int assetId = resource->mAssetId;
+    int kind = flags & 0xf;
+    if (kind == 0)
+        kind = 0xf;
+
+    if (serverId == (uint64_t)-1) {
+        if (assetId != 0)
+            fn25a40((AssetKey3*)&key, &assetId);
+        SP::cPollinator* pollinator = Pollinator_0067cb30();
+        reinterpret_cast<SP::Pollen::PollinatorAssetDirectory*>(pollinator->mpAsssetDirectory)
+            ->GetServerId(key, &serverId, true);
+    }
+
+    if (serverId != (uint64_t)-1) {
+        if (!(kind & 4))
+            result = false;
+    } else if (key.mInstance == 0) {
+        result = false;
+    } else if (IsBakeableType(key.mType, 1)) {
+        int state = SP::Pollen::GetAssetState(key);
+        if (state == 0) {
+            if (!(kind & 1))
+                result = false;
+        } else if (state == 1 || state == 2) {
+            if (!(kind & 2))
+                result = false;
+        }
+    } else if (!(kind & 8)) {
+        result = false;
+    }
+
+    if (result) {
+        int source = flags & 0xf00;
+        if (source != 0 && source != 0xf00) {
+            if (serverId != (uint64_t)-1) {
+                EA::ResourceMan::Key localKey;
+                if (fn25930((void*)(unsigned int)serverId, (void*)(unsigned int)(serverId >> 32), (Vec3i*)&localKey)) {
+                    if (SP::ResourceManager()->GetResource(localKey, 0, 0, 0, 0, 0)) {
+                        if (!(source & 0x100))
+                            result = false;
+                    } else if (ScenarioAssetDirectory()->IsPending2(serverId)) {
+                        if (!(source & 0x800))
+                            result = false;
+                    } else if (!(source & 0x400)) {
+                        result = false;
+                    }
+                } else if (!(source & 0x200)) {
+                    result = false;
+                }
+            } else if (SP::ResourceManager()->GetResource(key, 0, 0, 0, 0, 0)) {
+                if (!(source & 0x100))
+                    result = false;
+            } else if (!(source & 0x800)) {
+                result = false;
+            }
+        }
+    }
+
+    if (result) {
+        int validity = flags & 0x30000;
+        if (validity != 0 && validity != 0x30000) {
+            if (IsBakeableType(key.mType, 0)) {
+                EA::ResourceMan::Key localKey = key;
+                result = false;
+                if (serverId != (uint64_t)-1)
+                    fn25930((void*)(unsigned int)serverId, (void*)(unsigned int)(serverId >> 32), (Vec3i*)&localKey);
+                cResourceOutRef resourceRef;
+                if (SP::ResourceManager()->GetResource(localKey, resourceRef.AsOutParam(), 0, 0, 0, 0)) {
+                    cValidityResourceRef editorResource(QueryA((Unknown**)&resourceRef));
+                    if (editorResource.mpObject) {
+                        Bits128 bits;
+                        reinterpret_cast<PartObj*>(editorResource.mpObject)->CalculateValidity(&bits, g_15dab18, true);
+                        if (FUN_004f3d60(bits, g_15dab18)) {
+                            if (validity & 0x10000)
+                                result = true;
+                        } else if (validity & 0x20000) {
+                            result = true;
+                        }
+                    }
+                }
+            } else if (validity & 0x20000) {
+                result = false;
+            }
+        }
+    }
+    return result;
+}
 
 // @ 0x00f27d80
 void fn27d80(void* a)

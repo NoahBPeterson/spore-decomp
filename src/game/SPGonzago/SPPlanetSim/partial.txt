@@ -1,2 +1,1 @@
 # <va>  <diff-bytes>  <reason>
-00f27990  n/a      incomplete: large scenario update function not reconstructed flags: /O2 /MD /Gy /TP /arch:SSE; match/slices/s00f27670/s00f27670.cpp mentions this address and may hold an earlier draft.

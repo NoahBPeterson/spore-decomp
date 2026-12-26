@@ -1,0 +1,1 @@
+00c932a0  914  schedule: complete reconstruction; only the three-component add of hut position + facing*7 differs (load order y,z,x and register choice; tried ctor, locals, member-assign, +=); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
