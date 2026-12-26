@@ -3081,34 +3081,42 @@ Elem20* Vec20::FUN_00d05380(Elem20* pos, Pair* value)
   return mpBegin + idx;
 }
 
+static __forceinline void ResetTree_s00d0_53e0(WorldTree* tree)
+{
+    tree->mAnchor.mpRight = &tree->mAnchor;
+    tree->mAnchor.mpLeft = &tree->mAnchor;
+    tree->mAnchor.mpParent = 0;
+    tree->mAnchor.mColor = 0;
+    tree->mnSize = 0;
+}
+static __forceinline void EraseWords_s00d0_53e0(uint32_t*& vectorEnd, uint32_t* first, uint32_t* last)   // eastl::vector::erase
+{
+    memmove(first, last, (char*)vectorEnd - (char*)last);
+    vectorEnd -= last - first;
+}
+
 // @ 0x00d053e0
 void __fastcall FUN_00d053e0_s00d0_53e0(cSPUILayoutManager_s00d04750* self)
 {
-    wt_clear_outer_s00d04750(&self->mWorlds);
+    FUN_00d03b10(&self->mWorlds, 0, self->mWorlds.mAnchor.mpParent);
+    ResetTree_s00d0_53e0(&self->mWorlds);
     self->mpCurrent = self->mWorlds.mAnchor.mpLeft;
 
-    self->mEmbassies.FUN_00d051e0(self->mEmbassies.mpBegin,
-                                 self->mEmbassies.mpEnd);
-    FUN_00d018d0_s00d0_53e0(&self->mpVecB4, 0, self->mpVecB4, self->mpVecB8);
+    Vec20& embassies = self->mEmbassies;
+    embassies.FUN_00d051e0(embassies.mpBegin, embassies.mpEnd);
+    ((void (__thiscall*)(void*, void*, void*))FUN_00d018d0_s00d0_53e0)(&self->mpVecB4, self->mpVecB4, self->mpVecB8);
     FUN_00530c80_s00d0_53e0(&self->mpVecCC, 0, self->mpVecCC, self->mpVecD0);
-
-    FUN_0011e0744_s00d0_53e0(self->mpBits48, self->mpBits4C, 0);
-    self->mpBits4C = trim_word_end_s00d0_53e0(self->mpBits48, self->mpBits4C);
-
-    FUN_0011e0744_s00d0_53e0(self->mpBits60, self->mpBits64, 0);
-    self->mpBits64 = trim_word_end_s00d0_53e0(self->mpBits60, self->mpBits64);
-
+    EraseWords_s00d0_53e0(self->mpBits4C, self->mpBits48, self->mpBits4C);
+    EraseWords_s00d0_53e0(self->mpBits64, self->mpBits60, self->mpBits64);
     self->mp78 = self->mWorlds.mAnchor.mpLeft;
 
-    wt_clear_nested_s00d04750((WorldTree*)&self->mClassTree);
+    WorldTree* classTree = (WorldTree*)&self->mClassTree;
+    FUN_009a9600(classTree, 0, classTree->mAnchor.mpParent);
+    ResetTree_s00d0_53e0(classTree);
 
     FUN_00d0c930_s00d0_53e0(&gClassTree_s00d0_53e0, 0, gClassTree_s00d0_53e0.mAnchor.mpParent);
-    wt_reset_s00d04750((WorldTree*)&gClassTree_s00d0_53e0);
-
-    uint32_t* bvBegin = gRelationshipEvents.mpBegin;
-    uint32_t* bvEnd   = gRelationshipEvents.mpEnd;
-    FUN_0011e0744_s00d0_53e0(bvBegin, bvEnd, 0);
-    gRelationshipEvents.mpEnd = trim_word_end_s00d0_53e0(bvBegin, bvEnd);
+    ResetTree_s00d0_53e0((WorldTree*)&gClassTree_s00d0_53e0);
+    EraseWords_s00d0_53e0(gRelationshipEvents.mpEnd, gRelationshipEvents.mpBegin, gRelationshipEvents.mpEnd);
 
     if (self->mHandler != 0) {
         int h = self->mHandler;
