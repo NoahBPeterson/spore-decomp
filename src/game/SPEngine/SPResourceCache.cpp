@@ -21,7 +21,7 @@
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace eastl { struct rbtree_node_base; }
 struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    void* FindLower(void**, unsigned int*);  // 0x00a05730
+    __declspec(noalias) void* FindLower(void**, unsigned int*);  // 0x00a05730
 };
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
@@ -202,6 +202,14 @@ struct AreaMap {
     uint32_t m0c;
     uint32_t m10;
     uint32_t size;
+    inline AreaMapNode* End() { return (AreaMapNode*)&head; }
+    inline void EraseNode(AreaMapNode* node)
+    {
+        --size;
+        RBTreeIncrement((RBNode*)node);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)&head);
+        operator delete[](node);
+    }
 };
 
 struct CacheEvent {
@@ -1234,32 +1242,30 @@ void ResourceCache::Notify(CacheEvent* ev)
   }
 }
 
-// @ 0x006b19e0
-void ResourceCache::ReleaseArea(AreaIterator position)
+// eastl::list::erase(position): the iterator is passed by value
+static inline void EraseArea(AreaIterator position)
 {
-  AreaListNode* it = position.mpNode;
-  AreaRec* area;
-  if (it == &list) {
-    area = 0;
-  } else {
-    area = it->mpValue;
-  }
-  Key8 key;
-  key.hi = area->m04;
-  key.lo = area->m00;
-  m40 -= area->SizeTaken(m0c);
-  AreaMapNode* node;
-  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
-  if (node != (AreaMapNode*)&map.head) {
-    --map.size;
-    RBTreeIncrement((RBNode*)node);
-    eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)&map.head);
-    operator delete[](node);
-  }
-  AreaListNode* p = it->mpNext->mpPrev;
+  position.mpNode = position.mpNode->mpNext;
+  AreaListNode* p = position.mpNode->mpPrev;
   p->mpPrev->mpNext = p->mpNext;
   p->mpNext->mpPrev = p->mpPrev;
   operator delete[](p);
+}
+
+// @ 0x006b19e0
+void ResourceCache::ReleaseArea(AreaIterator position)
+{
+  AreaRec* area = (position.mpNode != &list) ? position.mpNode->mpValue : 0;
+  Key8 key;
+  key.lo = area->m00;
+  key.hi = area->m04;
+  m40 -= area->SizeTaken(m0c);
+  AreaMapNode* node;
+  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
+  if (node != map.End()) {
+    map.EraseNode(node);
+  }
+  EraseArea(position);
   FreeOwned(area->mpBuf);
   operator delete[](area);
   mb15 = 1;

@@ -6383,14 +6383,17 @@ void C40::SetVisible(uint8_t visible)
         if (h && p) {
             h->m09(p, *(u32*)g_15ac73c);
         }
-        mPalUI->FindCategoryIndex();
     } else {
         if (mC2c) {
-            EA::Messaging::RemoveHandler((EA::Messaging::Server*)mC2c, (EA::Messaging::IHandler*)mC30, (unsigned int const*)((u32)mC34), (unsigned int)((int)mC38), (int)mC3c);
+            EA::Messaging::Server* s = (EA::Messaging::Server*)mC2c;
             mC2c = 0;
+            EA::Messaging::RemoveHandler(s, (EA::Messaging::IHandler*)mC30, (unsigned int const*)((u32)mC34), (unsigned int)((int)mC38), (int)mC3c);
         }
     }
-    Fn7b40(mPalUI->FindCategoryIndex(), visible);
+    if (visible) {
+        mPalUI->FindCategoryIndex();
+    }
+    ((SpuEd*)this)->SetMode(mPalUI->FindCategoryIndex(), visible);
 }
 
 // @ 0x00ee8d80
@@ -10082,11 +10085,8 @@ struct Vector_s00ee_ebd0 {
     }
 
     void push_back(const T& value) {
-        T* pEnd = mpEnd;
-        if (pEnd < mpCapacity) {
-            mpEnd = pEnd + 1;
-            if (pEnd)
-                ::new (pEnd) T(value);
+        if (mpEnd < mpCapacity) {
+            ::new ((void*)mpEnd++) T(value);
         } else {
             DoInsertValue(mpEnd, value);
         }
@@ -10280,8 +10280,19 @@ namespace s004b5690 { namespace eastl {
 struct sp_vector_allocator_s5690;
 template <class T, class A> class vector_s5690 { public: void DoInsertValue(T* position, const T& value); };
 } }
-extern "C" void FUN_006a0ae0(void* a, void* b, Key_s00ee_ebd0** outBegin, unsigned* outCount);
-int* FUN_00ac0d80(int* first, int* last, int* key);
+extern "C" void FUN_006a0ae0(void* a, void* b, unsigned* outCount, Key_s00ee_ebd0** outBegin);
+// @ 0x00ac0d80
+int* __cdecl FUN_00ac0d80(int* first, int* last, int* key)
+{
+    if (first != last) {
+        do {
+            if (first[0] == key[0] && first[1] == key[1] && first[2] == key[2])
+                break;
+            first += 3;
+        } while (first != last);
+    }
+    return first;
+}
 extern "C" void FUN_006a0ee0(void* a, void* b, int n, void* p);
 struct RefVecObj { void FUN_004b5440(); };  // 0x004b5440: destructor of vector<refcounted>
 extern float g_16c7a04, g_16c7a14, g_16c79f4;
@@ -10465,16 +10476,24 @@ __declspec(noinline) void __cdecl FUN_00eef170(void* modelRaw, int index) {
 struct FixedKeyVector_s00ee_ebd0 : KeyVector_s00ee_ebd0 {
     int mPad;
     Key_s00ee_ebd0 mBuffer[128];
+    FixedKeyVector_s00ee_ebd0() {
+        mAllocator.mData[1] = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 128;
+    }
+    ~FixedKeyVector_s00ee_ebd0() {
+        DoFree(mpBegin, size_type_s00ee_ebd0(mpCapacity - mpBegin));
+    }
     __forceinline Key_s00ee_ebd0* EraseInline(Key_s00ee_ebd0* position) {
-        Key_s00ee_ebd0* const pEnd = mpEnd;
-        if (position + 1 < pEnd) {
+        if (position + 1 < mpEnd) {
             Key_s00ee_ebd0* dest = position;
             Key_s00ee_ebd0* src = position + 1;
-            do {
+            Key_s00ee_ebd0* end = mpEnd;
+            while (src != end) {
                 *dest = *src;
                 ++src;
                 ++dest;
-            } while (src != pEnd);
+            }
         }
         --mpEnd;
         return position;
@@ -10483,24 +10502,19 @@ struct FixedKeyVector_s00ee_ebd0 : KeyVector_s00ee_ebd0 {
 
 // @ 0x00eef330
 void FUN_00eef330_s00ee_ebd0(void* param_1, Key_s00ee_ebd0* key) {
-    unsigned count = 0;
     Key_s00ee_ebd0* begin = 0;
-    FUN_006a0ae0(param_1, (void*)g_16c7a58, &begin, &count);
+    unsigned count = 0;
+    FUN_006a0ae0(param_1, (void*)g_16c7a58, &count, &begin);
     FixedKeyVector_s00ee_ebd0 tmp;
-    tmp.mAllocator.mData[1] = tmp.mBuffer;
-    tmp.mpCapacity = tmp.mBuffer + 128;
-    tmp.mpEnd = tmp.mBuffer;
-    tmp.mpBegin = tmp.mBuffer;
-    ((Vec12Assign_s00ee_ed20*)&tmp)->Assign(begin, begin + count, begin);
-    Key_s00ee_ebd0* pEnd = tmp.mpEnd;
-    Key_s00ee_ebd0* found = (Key_s00ee_ebd0*)FUN_00ac0d80((int*)tmp.mpBegin, (int*)pEnd, (int*)key);
-    if (found != pEnd)
+    void* tag;
+    ((Vec12Assign_s00ee_ed20*)&tmp)->Assign(begin, begin + count, tag);
+    Key_s00ee_ebd0* found = (Key_s00ee_ebd0*)FUN_00ac0d80((int*)tmp.mpBegin, (int*)tmp.mpEnd, (int*)key);
+    if (found != tmp.mpEnd)
         tmp.EraseInline(found);
-    else if (size_type_s00ee_ebd0(pEnd - tmp.mpBegin) == 0x80)
+    else if (size_type_s00ee_ebd0(tmp.mpEnd - tmp.mpBegin) == 0x80)
         tmp.erase(tmp.mpBegin);
     tmp.push_back(*key);
     FUN_006a0ee0(param_1, (void*)g_16c7a58, int(tmp.mpEnd - tmp.mpBegin), tmp.mpBegin);
-    tmp.DoFree(tmp.mpBegin, size_type_s00ee_ebd0(tmp.mpCapacity - tmp.mpBegin));
 }
 
 // @ 0x00eef570

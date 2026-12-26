@@ -6,6 +6,7 @@
 #include "SP/cEditorsTokenTranslator.h"
 #include "SP/cString.h"
 #include "EA/Allocator/GlobalOperators.h"
+void __cdecl operator delete[](void* p) throw();
 struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void reserve(unsigned int);  // 0x0042e610
 };
@@ -82,6 +83,11 @@ struct LocalString16 : string16_s006b_5770 {
         mpCapacity = ((wchar16*)gEmptyString16) + 1;
     }
     ~LocalString16();
+    LocalString16& operator=(const string16_s006b_5770& o) {
+        if (&o != this)
+            assign(o.mpBegin, o.mpEnd);
+        return *this;
+    }
 };
 }
 namespace eastl {
@@ -116,8 +122,8 @@ struct FixedString16_32 {
     wchar16  mBuf[32];     // +0x14
 
     FixedString16_32() {
-        mpEnd = mBuf;
         mpPool = mBuf;
+        mpEnd = mBuf;
         mpBegin = mBuf;
         mpCapacity = mBuf + 32;
         mBuf[0] = 0;
@@ -427,58 +433,56 @@ bool App::cStringDetokenizer::func30h(App::SPCString* s, App::TokenEntry* table,
 // @ 0x006b5d20
 bool App::cStringDetokenizer::ProcessStringEx(const wchar16* pStr, eastl::string16_s006b_5770& dst, App::TokenEntry* table, uint32_t count)
 {
+    const wchar16* cur = pStr;
     bool ok = true;
     bool inToken = false;
     eastl::FixedString16_32 name;
     eastl::LocalString16 result;
-    if (*pStr != 0) {
+    if (*cur != 0) {
         do {
-            const wchar16* tilde = wcschr(pStr, L'~');
+            const wchar16* tilde = wcschr(cur, L'~');
             if (inToken) {
                 if (!tilde)
                     break;
-                if (tilde == pStr) {
+                if (tilde == cur) {
                     dst.push_back(L'~');
-                    pStr = tilde + 1;
+                    cur = tilde + 1;
                     inToken = false;
                 } else {
-                    name.assign(pStr, pStr + (tilde - pStr));
+                    name.assign(cur, cur + (tilde - cur));
                     result.clear();
                     bool found = false;
-                    bool inTable = false;
                     if (table) {
                         uint32_t h = EA::Hash::FNV1_String16((wchar_t const*)name.mpBegin, 0x811c9dc5, 1);
-                        App::TokenEntry* e = table;
-                        for (uint32_t i = 0; i < count; ++i, ++e) {
-                            if (h == e->hash) {
-                                if (&e->str != &result)
-                                    result.assign(e->str.mpBegin, e->str.mpEnd);
+                        for (uint32_t i = 0; i < count; ++i) {
+                            const App::TokenEntry& e = table[i];
+                            if (h == e.hash) {
+                                result = e.str;
                                 found = true;
-                                inTable = true;
                                 break;
                             }
                         }
                     }
-                    if (!inTable)
+                    if (!found)
                         found = FindTokenTranslation(name.mpBegin, result);
                     dst.append(result.mpBegin, result.mpEnd);
                     if (!found)
                         break;
                     inToken = false;
-                    pStr = tilde + 1;
+                    cur = tilde + 1;
                 }
             } else if (tilde) {
-                dst.append(pStr, pStr + (tilde - pStr));
-                pStr = tilde + 1;
+                dst.append(cur, cur + (tilde - cur));
+                cur = tilde + 1;
                 inToken = true;
             } else {
-                const wchar16* e = pStr;
+                const wchar16* e = cur;
                 while (*e)
                     ++e;
-                dst.append(pStr, pStr + (unsigned)(e - pStr));
-                pStr += CharStrlen16(pStr);
+                dst.append(cur, cur + (unsigned)(e - cur));
+                cur += CharStrlen16(cur);
             }
-        } while (*pStr != 0);
+        } while (*cur != 0);
         if (inToken)
             ok = false;
     }

@@ -7114,46 +7114,59 @@ void Effects0B90::Pass2(unsigned flags, Region** pr, int arg)
         want = 8;
     if (flags & 0x40000)
         want |= 0x40;
-    if (!(*pr)->Update())
+    if (!((const SP::cViewer*)*pr)->BeginUpdate())
         return;
-    int count = (int)(m18c - m188);
+    VShort* active = (VShort*)&m188;
+    int i = 0;
+    int count = (int)(active->mpEnd - active->mpBegin);
     int kept = 0;
-    for (int i = 0; i < count; ++i) {
+    if (count > 0)
+    for (; i < count; ++i) {
         ModelSlot* s = m174 + (unsigned short)m188[i];
-        if (s->mActive == 0) {
+        if (s->mActive) {
+            if (s->mpModel->Update())
+                ((Host3*)this)->Method7ac0(s);
+            unsigned char fl = s->mFlags;
+            bool match = (fl & want) == want;
+            bool render = true;
+            if (!(fl & 0x10)) {
+                float minX = s->mMin[0], minY = s->mMin[1], minZ = s->mMin[2];
+                float r = s->mScale * s->mpModel->mBoundingRadius;
+                float maxX = s->mMax[0], maxY = s->mMax[1], maxZ = s->mMax[2];
+                if (minX != g1533c74 && minX != -g1533c74) {
+                    minX -= r;
+                    minY -= r;
+                    minZ -= r;
+                    maxX += r;
+                    maxY += r;
+                    maxZ += r;
+                }
+                if (!match) {
+                    render = false;
+                } else {
+                    float hi[3] = { maxX, maxY, maxZ };
+                    float lo[3] = { minX, minY, minZ };
+                    if (m260.FrustumTestSphere(lo, hi, 0x200) & 0x40)
+                        render = false;
+                }
+            } else {
+                render = match;
+            }
+            if (render)
+                ((Host3*)this)->Method7b50(s);
+            m188[kept++] = m188[i];
+        } else {
             s->mInList = 0;
-            continue;
         }
-        if (s->mpModel->Update())
-            ((Host3*)this)->Method7ac0(s);
-        unsigned char fl = s->mFlags;
-        bool match = (fl & want) == want;
-        if (!(fl & 0x10)) {
-            cEffectsModel* mdl = s->mpModel;
-            float r = s->mScale * mdl->mBoundingRadius;
-            float minX = s->mMin[0], minY = s->mMin[1], minZ = s->mMin[2];
-            float maxX = s->mMax[0], maxY = s->mMax[1], maxZ = s->mMax[2];
-            if (minX != g1533c74 && minX != -g1533c74) {
-                minX -= r;
-                minY -= r;
-                minZ -= r;
-                maxX += r;
-                maxY += r;
-                maxZ += r;
-            }
-            if (match) {
-                float hi[3] = { maxX, maxY, maxZ };
-                float lo[3] = { minX, minY, minZ };
-                if (!(m260.FrustumTestSphere(lo, hi, 0x200) & 0x40))
-                    ((Host3*)this)->Method7b50(s);
-            }
-        } else if (match) {
-            ((Host3*)this)->Method7b50(s);
-        }
-        m188[kept++] = m188[i];
     }
-    ResizeIndexList((short**)&m188, (unsigned)kept);
-    ((SP::cViewer&)*pr).EndUpdate();
+    unsigned size = (unsigned)(active->mpEnd - active->mpBegin);
+    if ((unsigned)kept > size) {
+        unsigned short zero = 0;
+        ((S8*)active)->mb40((ushort*)active->mpEnd, (unsigned)kept - size, &zero);
+    } else {
+        active->Erase(active->mpBegin + (unsigned)kept, active->mpEnd);
+    }
+    ((const SP::cViewer*)*pr)->EndUpdate();
 }
 
 int g_16f96a0 = 0;                 // 0x016f96a0

@@ -198,6 +198,14 @@ struct Ability_00a107a0 {
     void* mpSecondaryConfig;                                                    // +0x10
 };
 
+struct AudioResourceKey {
+    uint32_t mInstance;
+    uint32_t mType;
+    uint32_t mGroup;
+    AudioResourceKey(uint32_t instance, uint32_t type, uint32_t group)
+        : mInstance(instance), mType(type), mGroup(group) {}
+};
+
 // Retail EA::Audio::IEmitter interface (canonical IEmitter.h has unnamed slot_0..slot_18).
 struct IRetailAudioEmitter {
     virtual void AddRef();                                           // +0x00
@@ -206,7 +214,7 @@ struct IRetailAudioEmitter {
     virtual bool Start(double time); virtual void Slot06();
     virtual void SetPaused(int paused);                              // +0x1c
     virtual bool IsPaused();                                         // +0x20
-    virtual void SetInstance(uint32_t id); virtual void Slot0A();
+    virtual void SetInstance(uint32_t id); virtual void SetSource(const AudioResourceKey& key); // +0x28
     virtual void SetProperty(uint32_t key, float value, int flags);  // +0x2c
     virtual bool GetProperty(uint32_t key, float* out);              // +0x30
     virtual void SetData(uint32_t key, void* data, uint32_t size);   // +0x34
@@ -271,7 +279,7 @@ struct IRetailAudioSystem {
     virtual void Slot4B(); virtual void Slot4C(); virtual void Slot4D();
     virtual bool GetConfiguration(uint32_t instance, AudioAutoRef<RefObj>* out, uint32_t group);   // +0x138
     virtual void Slot4F(); virtual void Slot50(); virtual void Slot51(); virtual void Slot52();
-    virtual void Slot53(); virtual void Slot54(); virtual void Slot55(); virtual void Slot56();
+    virtual void Slot53(); virtual bool FindParentSound(Sound2* sound, Sound2** outParent); virtual void Slot55(); virtual void Slot56();
     virtual void Slot57();
     virtual void CreatePlaylist(uint32_t soundId, int count, int arr, Playlist** out); // +0x160
     virtual bool RegisterSound(Sound2* sound);                             // +0x164
@@ -704,7 +712,7 @@ struct IRetailSoundTickable {
     virtual bool GetPropertyInternal(uint32_t key, float* out) = 0;                      // +0xac
     virtual bool ConfigurePrimitives() = 0;                                              // +0xb0
     virtual void Route(uint32_t a, uint32_t b, IRetailAudioPrimitive* prim) = 0;         // +0xb4
-    virtual void Slot2E() = 0;
+    virtual void AddCellDirect(Sound2* cell) = 0;                                        // +0xb8
     virtual void AddCell(Sound2* cell) = 0;                                    // +0xbc
     virtual void Slot30() = 0; virtual void Slot31() = 0;
     virtual void CopyStateFrom(Sound2* src) = 0;                               // +0xc8
@@ -1304,6 +1312,15 @@ bool Sound2::Init()
     return true;
 }
 
+static inline bool GetPropertyValue(Sound2* self, uint32_t key, float& out)
+{
+    float tmp;
+    if (!self->GetPropertyInternal(key, &tmp))
+        return false;
+    out = tmp;
+    return true;
+}
+
 // @ 0x00a1b8a0
 bool Sound2::Start(double time)
 {
@@ -1313,14 +1330,8 @@ bool Sound2::Start(double time)
         mElapsedTime = 0.0f;
         mSamplePosition = 0.0f;
         mPauseGain = kMinusOne;
-        if (mpEmitter != 0) {
-            void* em = mpEmitter;
-            int a = (int)mSampleId;
-            int b = (int)mEmitterType;
-            struct { int a, b, c; } loc;
-            loc.a = a; loc.b = b; loc.c = 0x21407ee;
-            AudioSoundVCall<void(__thiscall*)(void*, void*)>(em, 0x28)(em, &loc);
-        }
+        if (mpEmitter != 0)
+            mpEmitter->SetSource(AudioResourceKey(mSampleId, mEmitterType, 0x21407ee));
         mFlags &= ~0xa0u;
     }
 
@@ -1329,65 +1340,50 @@ bool Sound2::Start(double time)
 
     IRetailAudioSystem* sys = GetSystemAT();
     if (sys == 0) {
-        AudioSoundVCall<void(__thiscall*)(void*, int, int)>(this, 0x80)(this, 4, 0);
+        RequestStop(4, 0);
         return false;
     }
 
-    double d = time;
-    if (d == 0.0 && reinterpret_cast<void*&>(::rw::audio::core::gSystem) != 0)
-        d = *(double*)((char*)reinterpret_cast<void*&>(::rw::audio::core::gSystem) + 8);
-    mSampleStartTime = d + (double)mStartDelayTime;
+    if (time == 0.0 && reinterpret_cast<void*&>(::rw::audio::core::gSystem) != 0)
+        time = *(double*)((char*)reinterpret_cast<void*&>(::rw::audio::core::gSystem) + 8);
+    mSampleStartTime = time + mStartDelayTime;
 
-    void* local = 0;
-    bool direct = false;
-    if (mbDirect != 0 && AudioSoundVCall<bool(__thiscall*)(void*, void*, void**)>(sys, 0x150)(sys, this, &local)) {
-        void* em = local;
-        AudioSoundVCall<void(__thiscall*)(void*, void*)>(em, 0xb8)(em, this);
-        AudioSoundVCall<void(__thiscall*)(void*)>(em, 4)(em);
-        float v;
-        if (GetPropertyInternal(0x98ac8996, &v))
-            mEnvelope.mEnvelope[1] = v;
-        mEnvelope.mbStarted = 1;
-        mEnvelope.mElapsedTime = 0.0f;
-        mEnvelope.mPhase = 1;
-        direct = true;
-    }
-
-    if (!direct) {
+    Sound2* parent = 0;
+    float pitch;
+    if (mbDirect != 0 && sys->FindParentSound(this, &parent)) {
+        parent->AddCellDirect(this);
+        parent->Release();
+        float fAttack;
+        if (GetPropertyInternal(0x98ac8996, &fAttack))
+            mEnvelope.mEnvelope[1] = fAttack;
+        StartEnvelope(mEnvelope);
+    } else {
         if (mPerformanceLevel >= 2) {
-            float v;
-            if (GetPropertyInternal(0x56e7c242, &v)) {
-                int r = rand();
-                float x = ((float)r * (v * 2.0f)) * g_140d4f8 - v;
-                float one = 1.0f;
-                GetPropertyInternal(0x71bc3009, &one);
-                mPitch = one + x;
+            float range;
+            if (GetPropertyValue(this, 0x56e7c242, range)) {
+                float offset = ((float)rand() * (range * 2.0f)) * g_140d4f8 - range;
+                pitch = 1.0f;
+                GetPropertyInternal(0x71bc3009, &pitch);
+                mPitch = pitch + offset;
             }
         }
 
-        void* mix = (char*)this + 4;
-        if (AudioSoundVCall<bool(__thiscall*)(void*, uint32_t)>(mix, 0x14)(mix, 0x66ef9aba)
-            && AudioSoundVCall<bool(__thiscall*)(void*, uint32_t)>(mix, 0x14)(mix, 0xe4dd1818)
-            && AudioSoundVCall<bool(__thiscall*)(void*, uint32_t)>(mix, 0x14)(mix, 0xcd928a9)) {
-            if (!AudioSoundVCall<bool(__thiscall*)(void*)>(this, 0x90)(this)) {
-                AudioSoundVCall<void(__thiscall*)(void*, int, int)>(this, 0x80)(this, 4, 0);
+        if (MixHasProperty(0x66ef9aba)
+            && MixHasProperty(0xe4dd1818)
+            && MixHasProperty(0xcd928a9)) {
+            if (!ConfigureNote()) {
+                RequestStop(4, 0);
                 return false;
             }
-            if ((mFlags & 0x10) && mpEmitter != 0) {
-                void* em = mpEmitter;
-                float f = (float)(int)mSampleId;
-                int b = (int)mEmitterType;
-                struct { float f; int b; int c; } loc2;
-                loc2.f = f; loc2.b = b; loc2.c = 0x21407ee;
-                AudioSoundVCall<void(__thiscall*)(void*, void*)>(em, 0x28)(em, &loc2);
-            }
+            if ((mFlags & 0x10) && mpEmitter != 0)
+                mpEmitter->SetSource(AudioResourceKey(mSampleId, mEmitterType, 0x21407ee));
         }
 
-        AudioSoundVCall<void(__thiscall*)(void*, int)>(this, 0x70)(this, 0);
-        if ((int)mFlags < 0)
+        StartEmitter(0.0f);
+        if (mFlags & 0x80)
             return false;
         if (!(mFlags & 8)) {
-            AudioSoundVCall<void(__thiscall*)(void*, void*)>(sys, 0x70)(sys, this);
+            sys->RegisterTickable(this);
             mFlags |= 8;
         }
     }

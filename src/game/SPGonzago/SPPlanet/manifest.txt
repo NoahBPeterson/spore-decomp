@@ -1,5 +1,4 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00ac0d80@@YAPAHPAH00@Z  00ac0d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?GetFruitHeight@cTreeData@SP@@QBEMXZ  00aff240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?GetValue@cKeyedValue@@QAEII@Z  00aff250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Initialize@cFruit@Simulator@@QAEXXZ  00aff280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -202,3 +201,6 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c74730@PlanetCls@@QAEXPAX0@Z  00c74730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?fillSlot@SimObj@@QAEXPAUSimEnt@@@Z  00b04aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FindNth@cFruitGroupOps@@QAEIIII@Z  00b03320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$median@PAUcPositionedObject@@UcNearestObjectFirst@@@eastl@@YAABQAUcPositionedObject@@ABQAU1@00UcNearestObjectFirst@@@Z  00b00cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$median@PAUcNode@@UcNearestNodeFirst@@@eastl@@YAABQAUcNode@@ABQAU1@00UcNearestNodeFirst@@@Z  00b00f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$median@PAUcSortPoint@@UcNearestPointFirst@@@eastl@@YAABQAUcSortPoint@@ABQAU1@00UcNearestPointFirst@@@Z  00b011f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

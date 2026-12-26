@@ -3521,9 +3521,9 @@ struct WinGrid_s0097_5ea0 {
     IWinGridIface mIface;        // +0x20c
     char     padRest[0x004];
 
-    __forceinline void PlaceCellWindow(int col, int row, void* pWindow, int a4, int a5);       // 0x009720a0, ret 0x14
+    __forceinline void PlaceCellWindow(int col, int row, void* pWindow, bool a4, bool a5);       // 0x009720a0, ret 0x14
     __forceinline void DisposeOfCellData(int col, int row, EA::UTFWinControls::CellData_s0097_5ea0* p, bool bParam) { ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->DisposeOfCellData(col, row, (EA::UTFWinControls::CellData_s0097_4c60*)p, bParam); }          // 0x00975c50, ret 0x10
-    void DoWindowAddition(int col, int row, void* pWindow, int a4, int a5);      // 0x00975ea0, ret 0x14
+    void DoWindowAddition(int col, int row, void* pWindow, bool a4, bool a5);    // 0x00975ea0, ret 0x14
     bool CopyCellData(int c1, int r1, EA::UTFWinControls::CellData_s0097_5ea0* src, int c2, int r2, EA::UTFWinControls::CellData_s0097_5ea0* dst); // 0x00976010, ret 0x18
     bool DisposeOfAllCellData();                                                 // 0x00976d20
 };
@@ -6148,29 +6148,45 @@ __declspec(noinline) void SparseMatrix::RowEnd(Iter* ret, int key)
 // @ 0x00973800
 __declspec(noinline) bool SparseMatrix::GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax)
 {
+    struct RowIter {
+        OutNode* mpNode;
+        RowIter() {}
+        RowIter(OutNode* n) : mpNode(n) {}
+        RowIter& operator++() { mpNode = (OutNode*)RBTreeIncrement(&mpNode->b); return *this; }
+        RowIter& operator--() { mpNode = (OutNode*)RBTreeDecrement(&mpNode->b); return *this; }
+        OutValue* operator->() const { return mpNode->Value(); }
+        OutValue& operator*() const { return *mpNode->Value(); }
+        bool operator!=(const RowIter& o) const { return mpNode != o.mpNode; }
+    };
+    struct RevIter {
+        RowIter mIterator;
+        RevIter() {}
+        explicit RevIter(RowIter i) : mIterator(i) {}
+        OutValue& operator*() const { RowIter i(mIterator); --i; return *i; }
+        RevIter& operator++() { --mIterator; return *this; }
+        bool operator!=(const RevIter& o) const { return mIterator != o.mIterator; }
+    };
+    bool bFound = false;
     *pMin = 0x7fffffff;
     *pMax = 0x80000000;
-    bool r = false;
-    OutNode* n = Begin();
-    if (n == End())
-        return r;
-    do {
-        if (InnerFind(&n->inner, col) != (InNode*)&n->inner.anchor) {
-            *pMin = n->f14;
-            *pMax = n->f14;
-            r = true;
-            for (OutNode* it = End(); it != Begin(); it = (OutNode*)RBTreeDecrement(&it->b)) {
-                OutValue* v = ((OutNode*)RBTreeDecrement(&it->b))->Value();
-                if (InnerFind(&v->inner, col) != (InNode*)&v->inner.anchor) {
-                    *pMax = v->f14;
-                    return true;
-                }
-            }
-            return r;
+    for (RowIter it(Begin()); it != RowIter(End()); ++it) {
+        if (InnerFind(&it->inner, col) != (InNode*)&it->inner.anchor) {
+            *pMin = it->f14;
+            *pMax = it->f14;
+            bFound = true;
+            break;
         }
-        n = (OutNode*)RBTreeIncrement(&n->b);
-    } while (n != End());
-    return false;
+    }
+    if (bFound) {
+        for (RevIter rit = RevIter(RowIter(End())); rit != RevIter(RowIter(Begin())); ++rit) {
+            OutValue& v = *rit;
+            if (InnerFind(&v.inner, col) != (InNode*)&v.inner.anchor) {
+                *pMax = v.f14;
+                break;
+            }
+        }
+    }
+    return bFound;
 }
 
 // @ 0x00973930
@@ -7282,7 +7298,7 @@ int* __cdecl MergeSelection(int* first1, int* last1, int* first2, int* last2, in
 }
 
 // @ 0x00975ea0
-void WinGrid_s0097_5ea0::DoWindowAddition(int col, int row, void* pWindow, int a4, int a5)
+void WinGrid_s0097_5ea0::DoWindowAddition(int col, int row, void* pWindow, bool a4, bool a5)
 {
     if (pWindow == 0)
         return;
@@ -10402,65 +10418,61 @@ bool WinGridIface_s0097_bfb0::SetCellImage(int col, int row, void* image, int di
 
 // @ 0x0097cea0
 namespace Gr {
-bool WinGridIface::SetCellWindow(int colIn, int rowIn, void* w, bool b1, bool b2, int flag)
+bool WinGridIface::SetCellWindow(int col, int row, void* w, bool b1, bool b2, int flag)
 {
+    ::EA::UTFWinControls::IWinGrid* grid = (::EA::UTFWinControls::IWinGrid*)this;
     if (flag == 0) flag = 1;
-    if (((bool(__thiscall*)(void*, void*, int, int, int))GVT(this, 0x1b8 / 4))(this, w, 0, 0, 0))
-        return false;
-    int col = colIn, row = rowIn;
-    {
-    int mn, mx;
-    if (col == 0x7fffffff) {
-        bool skipToRow = false;
-        if (row == 0x7fffffff) {
-            col = mCells.GetMaxUsedColAndRow(&mx);
-            if (col == (int)0x80000000) { col = 0; skipToRow = true; }
-            else if (col != 0x7fffffff) skipToRow = true;
+    if (!grid->IsWindowACellWindow((::EA::UTFWin::IWindow*)w, 0, 0, 0)) {
+        if (col == ::EA::UTFWinControls::IWinGrid::kColumnLastUsed) {
+            if (row == ::EA::UTFWinControls::IWinGrid::kRowLastUsed) {
+                int dummyRow;
+                col = mCells.GetMaxUsedColAndRow(&dummyRow);
+                if (col == (int)0x80000000)
+                    col = 0;
+            }
+            if (col == ::EA::UTFWinControls::IWinGrid::kColumnLastUsed) {
+                int mn, mx;
+                if (!mCells.GetMinMaxUsedColForRow(row, &mn, &mx))
+                    col = 0;
+                else
+                    col = mx + 1;
+            }
         }
-        if (!skipToRow) {
-            if (!mCells.GetMinMaxUsedColForRow(row, &mn, &mx)) col = 0;
-            else col = mx + 1;
+        if (row == ::EA::UTFWinControls::IWinGrid::kRowLastUsed) {
+            int mn, mx;
+            if (!mCells.GetMinMaxUsedRowForCol(col, &mn, &mx))
+                row = 0;
+            else
+                row = mx + 1;
         }
+        if (grid->IsCellWithinBounds(col, row)) {
+            if (w) {
+                ::CellData* n = NEW_G(::CellData)();
+                if (n) {
+                    n->nCellType = ::EA::UTFWinControls::IWinGrid::kCellTypeWindow;
+                    n->nColumn = col;
+                    n->nRow = row;
+                    ::CellData* cell = n;
+                    n->pCellData = w;
+                    if (b1) n->nCellFlags |= ::EA::UTFWinControls::WinGrid::kCellFlagWindowStretchHorizontal;
+                    if (b2) n->nCellFlags |= ::EA::UTFWinControls::WinGrid::kCellFlagWindowStretchVertical;
+                    WinGridMain* wg = (WinGridMain*)((char*)this - 0x20c);
+                    wg->SetupCell(col, row, 1, flag);
+                    ((::CellsMatrix_s0097_6f90*)&mCells)->InsertCell(col, row, &cell, 0);
+                    wg->InitCellWindow(col, row, w, b1, b2);
+                }
+                mbDirty = true;
+                ((::EA::UTFWin::IWindow*)((char*)this - 0x208))->SetFlag(8, true);
+            } else {
+                grid->ClearCell(col, row);
+            }
+            mLastRow = row;
+            mLastCol = col;
+            return true;
+        }
+        grid->ClearCell(col, row);
     }
-    if (row == 0x7fffffff) {
-        if (!mCells.GetMinMaxUsedRowForCol(col, &mn, &mx)) row = 0;
-        else row = mx + 1;
-    }
-    }
-    if (!((bool(__thiscall*)(void*, int, int))GVT(this, 0xd4 / 4))(this, col, row)) {
-        ((void(__thiscall*)(void*, int, int))GVT(this, 0x164 / 4))(this, col, row);
-        return false;
-    }
-    if (w == 0) {
-        ((void(__thiscall*)(void*, int, int))GVT(this, 0x164 / 4))(this, col, row);
-        mLastRow = row;
-        mLastCol = col;
-        return true;
-    }
-    CellData_s0097_cea0* cell = 0;
-    CellData_s0097_cea0* n = (CellData_s0097_cea0*)operator new[](0x1c, "UTFWin/Grid", 0, 0, 0, 0);
-    if (n) {
-        n->pad10 = 0;
-        n->pad14 = 0;
-        n->mFlags = 0;
-        n->mType = 1;
-        n->mCol = col;
-        n->mRow = row;
-        n->mpWindow = w;
-        cell = n;
-        if (b1) n->mFlags |= 1;
-        if (b2) n->mFlags |= 2;
-        WinGridMain* wg = (WinGridMain*)((char*)this - 0x20c);
-        wg->SetupCell(col, row, 1, flag);
-        mCells.InsertCell(col, row, &cell, 0);
-        wg->InitCellWindow(col, row, w, b1, b2);
-    }
-    mbDirty = true;
-    void* sub = (char*)this - 0x208;
-    ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
-    mLastRow = row;
-    mLastCol = col;
-    return true;
+    return false;
 }
 }  // namespace Gr
 
@@ -10501,7 +10513,7 @@ __forceinline void WinGridBase::RefreshImpl()
 { ((Gr::WinGrid_s0097_b110*)this)->RecalculateAll(); }
 __forceinline void Gr::WinGridMain::SetupCell(int col, int row, int one, int flag)
 { ((Gr::WinGrid_s0097_bfb0*)this)->MakeRoom(col, row, one, flag); }
-__forceinline void WinGrid_s0097_5ea0::PlaceCellWindow(int col, int row, void* pWindow, int a4, int a5)
-{ ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->PlaceCellWindow(col, row, (EA::UTFWinControls::ICellWindow*)pWindow, *(bool*)&a4, *(bool*)&a5); }
+__forceinline void WinGrid_s0097_5ea0::PlaceCellWindow(int col, int row, void* pWindow, bool a4, bool a5)
+{ ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->PlaceCellWindow(col, row, (EA::UTFWinControls::ICellWindow*)pWindow, a4, a5); }
 __forceinline void WinGrid_s0097_3dd0::PlaceCellWindow(int col, int row, void* w, bool b1, bool b2)
 { ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->PlaceCellWindow(col, row, (EA::UTFWinControls::ICellWindow*)w, b1, b2); }

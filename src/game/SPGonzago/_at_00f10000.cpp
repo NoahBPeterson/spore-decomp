@@ -2848,7 +2848,19 @@ ScenarioInteractTuning gScenarioInteract = { 0.5f, 1.0f, 0.5f, 0.5f, 6.0f, 6.0f,
 extern uint32_t g_15ada60;   // 0x015ada60
 extern uint32_t g_15ada6c;   // 0x015ada6c
 
-struct BBox { Vec3 mMin; Vec3 mMax; };
+inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 operator*(const cSPVector3& a, float k) { return cSPVector3(a.x * k, a.y * k, a.z * k); }
+inline float VecLength_s00f1_9e70(const cSPVector3& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+struct IGameViewRay {
+    PV16 PV4
+    virtual bool Raycast(const cSPVector3& a, const cSPVector3& b, bool (__cdecl* pred)(int), EA::AutoRefCount<RefObj>* outObj, cSPVector3& hitPos, bool flag); // +0x50
+};
+struct BBox {
+    cSPVector3 mMin;
+    cSPVector3 mMax;
+    cSPVector3 GetCenter() const { return (mMax + mMin) * 0.5f; }
+};
 struct Avatar_s00f1_9e70;
 struct ISpatial
 {
@@ -2856,7 +2868,7 @@ struct ISpatial
     virtual Vec3* GetPos();                           // 0x2c
     PV8 PV4 PV2                                       // 0x30..0x64
     virtual BBox* GetBBoxAt68();                      // 0x68
-    virtual BBox* GetBBox(BBox* out);                 // 0x6c
+    virtual BBox GetBBox();                           // 0x6c
     virtual void v70();                               // 0x70
     virtual float GetRadius();                        // 0x74
 };
@@ -3014,10 +3026,11 @@ struct cScenarioMode
 // 0x016c7aa4 is gpGlobalUI.
 struct cActionTarget
 {
-    int mValue;
+    uint32_t mData[12];                                // 0x30 bytes
     cActionTarget(void* ref);                          // 0x00ad7a30
     ~cActionTarget();                                  // 0x00ad7ad0
 };
+namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }
 struct cTriggerMgr
 {
     char pad[0x3c4];
@@ -3028,7 +3041,7 @@ struct cTriggerMgr
 cTriggerMgr* __cdecl TribeRelationshipManager();                  // 0x00b3d4d0
 struct IAudio
 {
-    PV8 PV8 PV4                                        // 0x00..0x34
+    PV8 PV4 PV2                                        // 0x00..0x34
     virtual void SetA(uint32_t id);                    // 0x38
     virtual void SetB(uint32_t id);                    // 0x3c
     virtual void SetC(uint32_t id, int b);             // 0x40
@@ -3040,10 +3053,16 @@ virtual void v4c();
     virtual void SetE();                               // 0x58
 };
 extern "C" IAudio* __cdecl GetSystemAT() throw(...);                         // 0x00a206f0
-struct ICreatureComp84
+struct ICreatureComp84_Base
 {
-    PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV                         // 0x00..0x80
-    virtual void SetSomething(int a, void* b, int c);          // 0x84
+    PV16 PV16 PV                                               // 0x00..0x80
+    virtual void SetSomething(SP::cCombatant* b, int a, int c); // 0x84
+    char mPad04[0x5a4];
+};
+struct ICreatureComp84 : public ICreatureComp84_Base, public SP::cCombatant
+{
+    char mPad670[0xb4c - 0x670];
+    ICreatureData* mpData;                                     // +0xb4c
 };
 struct IGoalObj
 {
@@ -7929,59 +7948,27 @@ extern "C" __declspec(noinline) bool __cdecl FUN_00f19e00(int a4)
 // @ 0x00f19e70
 void __stdcall FUN_00f19e70(void* target, bool* outA, bool* outB)
 {
-    cGameNounManager* nouns = (cGameNounManager*)SP::NounManager();
-    Avatar_s00f1_9e70* avatar = ((Avatar_s00f1_9e70*)((SP::cGameNounManager*)nouns)->GetAvatar());
+    SP::cGameNounManager* nouns = SP::NounManager();
+    Avatar_s00f1_9e70* avatar = (Avatar_s00f1_9e70*)nouns->GetAvatar();
+    ISpatial* targetSp = target ? (ISpatial*)((ObjHdr*)target)->Query(0x1186577) : 0;
+    ISpatial* avatarSp = &avatar->mSpatial;
 
-    ISpatial* targetSp = 0;
-    if (target)
-        targetSp = (ISpatial*)((ObjHdr*)target)->Query(0x1186577);
+    cSPVector3 centerA = avatarSp->GetBBox().GetCenter();
+    cSPVector3 centerB = targetSp->GetBBox().GetCenter();
 
-    BBox boxA;
-    BBox* a = avatar->mSpatial.GetBBox(&boxA);
-    Vec3 centerA;
-    centerA.x = (a->mMax.x + a->mMin.x) * g_1471064;
-    centerA.y = (a->mMax.y + a->mMin.y) * g_1471064;
-    centerA.z = (a->mMax.z + a->mMin.z) * g_1471064;
-
-    BBox boxB;
-    BBox* b = targetSp->GetBBox(&boxB);
-    Vec3 centerB;
-    centerB.x = (b->mMax.x + b->mMin.x) * g_1471064;
-    centerB.y = (b->mMax.y + b->mMin.y) * g_1471064;
-    centerB.z = (b->mMax.z + b->mMin.z) * g_1471064;
-
-    float dx = centerA.x - centerB.x;
-    float dy = centerA.y - centerB.y;
-    float dz = centerA.z - centerB.z;
-    float dist = sqrtf(dx * dx + (dy * dy + dz * dz));
-    float d = dist - avatar->mSpatial.GetRadius();
-    d = d - targetSp->GetRadius();
+    cSPVector3 diff = centerA - centerB;
+    float d = VecLength_s00f1_9e70(diff) - avatarSp->GetRadius() - targetSp->GetRadius();
 
     if (gScenarioInteract.selectRange > d)
     {
-        int selected = 0;
-        void* mgr = SP::GameViewManager();
-        void* vt = *(void**)mgr;
-        typedef bool (__thiscall* Fn)(void*, Vec3*, Vec3*, bool (__cdecl*)(void*), int*, BBox*, int);
-        Fn fn = (Fn)((void**)vt)[0x50 / 4];
-        if (fn(mgr, &centerA, &centerB, cScenarioPlayProgressBar_Pred, &selected, &boxA, 1)
-            && (void*)selected == target)
+        EA::AutoRefCount<RefObj> selected;
+        cSPVector3 hitPos;
+        if (((IGameViewRay*)SP::GameViewManager())->Raycast(centerA, centerB, FUN_00f19e00, &selected, hitPos, true)
+            && (void*)selected.mpObject == target)
         {
             *outA = true;
             *outB = d < gScenarioInteract.nearRange;
-            if (selected)
-            {
-                void* obj = (void*)selected;
-                void* ovt = *(void**)obj;
-                ((void (__thiscall*)(void*))((void**)ovt)[1])(obj);
-            }
             return;
-        }
-        if (selected)
-        {
-            void* obj = (void*)selected;
-            void* ovt = *(void**)obj;
-            ((void (__thiscall*)(void*))((void**)ovt)[1])(obj);
         }
     }
     *outA = false;
@@ -8029,57 +8016,36 @@ __declspec(noinline) void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a120(
     field_C8 = refA;
     field_CC = refB;
 
-    void* classRef = 0;
-    if (target)
-        classRef = target->Query(0x1186577);
-
-    cActionTarget action(classRef);
-    TribeRelationshipManager()->PostAction(0x57c38207, &action, 0);
+    cActionTarget action(target ? target->Query(0x1186577) : 0);
+    ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x57c38207, (int)&action, 0);
 
     Avatar_s00f1_9e70* avatar = ((Avatar_s00f1_9e70*)(SP::NounManager())->GetAvatar());
-    ObjHdr* comp = 0;
-    if (avatar)
-        comp = (ObjHdr*)((ObjHdr*)avatar)->Query(0xce9f6639);
+    ICreatureComp84* comp = avatar ? (ICreatureComp84*)((ObjHdr*)avatar)->Query(0xce9f6639) : 0;
+    comp->SetSomething(target ? (SP::cCombatant*)target->Query(0x13f94d4) : 0, 1, 0);
 
-    void* arg = 0;
-    if (target)
-        arg = target->Query(0x13f94d4);
-    ((ICreatureComp84*)comp)->SetSomething(1, arg, 0);
-
-    ICreatureComp84* other = 0;
-    if (target)
-        other = (ICreatureComp84*)target->Query(0xce9f6639);
+    ICreatureComp84* other = target ? (ICreatureComp84*)target->Query(0xce9f6639) : 0;
     if (other)
-        other->SetSomething(1, (char*)avatar + 0x5a8, 0);
+        other->SetSomething(comp, 1, 0);
 
     mCurrentDialogBoxIndex = -1;
-    field_D8 = TribeRelationshipManager()->PostTrigger(0x148c2c8, 1, 0, 0, 0, 0);
+    field_D8 = ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"SNM_TalkTo", 1, 0, 0, 0, 0);
 
     int mode = 0;
-    bool decided = false;
-    if (target)
-    {
-        if (target->Query(0x0e9cb8ba))
-            decided = true;
-        else if (target->Query(0x137e8e0))
-        {
-            mode = 1;
-            decided = true;
-        }
-    }
-    if (!decided && other)
+    if (target ? target->Query(0x0e9cb8ba) : 0)
+        mode = 0;
+    else if (target ? target->Query(0x137e8e0) : 0)
+        mode = 1;
+    else if (other)
     {
         if (((C_s00c0_bd70*)other)->Flag388())
-        {
             mode = 2;
-        }
         else
         {
-            ICreatureData* data = *(ICreatureData**)((char*)other + 0xb4c);
+            ICreatureData* data = other->mpData;
             mode = (data->mFlags & 0x200) ? 3 : 4;
         }
     }
-    TribeRelationshipManager()->mCurrentTriggerType = mode;
+    ((cTriggerMgr*)SP::TribeRelationshipManager())->mCurrentTriggerType = mode;
     ++mSummary.mNumCastMembersTalkedTo;
     field_D0 = mode;
 }
@@ -11761,7 +11727,6 @@ namespace EA { namespace ResourceMan { class Key_s005b_eaf0; class IDatabase; } 
 int GetEditorPropertyList(const EA::ResourceMan::Key&, App::PropertyList_s005b_eaf0*&);
 bool SaveEditorPropertyList(const EA::ResourceMan::Key_s005b_eaf0&, App::PropertyList_s005b_eaf0*, int, EA::ResourceMan::IDatabase*);
 int AddToIntProperty(App::PropertyList_s005b_eaf0*, unsigned int, int);
-namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }
 struct COps_s00c0_4590 { void* FUN_00c04590(); };
 struct CTick { void Tick(); };
 struct Spatial { void SetEffectUsesScale(int, bool); };

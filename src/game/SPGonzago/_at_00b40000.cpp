@@ -8258,32 +8258,29 @@ void __stdcall FUN_00b4f420(ListenerArg* arg)
 // @ 0x00b4f470
 hkPerpVectors* __cdecl FUN_00b4f470(const RwVector3* v)
 {
+    cSPVector3 t(gPerpBase.x, gPerpBase.y, gPerpBase.z);
+    cSPVector3 s(gPerpBase.x, gPerpBase.y, gPerpBase.z);
     float w;
-    float sx = gPerpBase.x, sy = gPerpBase.y, sz = gPerpBase.z;
-    float tx = gPerpBase.x, ty = gPerpBase.y, tz = gPerpBase.z;
-    const float y = v->y;
-    const float z = v->z;
 
-    if (z > y && z > v->x) {
-        w = 0.25f * (v->x + y);
-        tz = 0.5f * z - w;
-        sz = -tz;
-    } else if (y > v->x) {
-        w = 0.25f * (v->x + z);
-        ty = 0.5f * y - w;
-        sy = -ty;
+    if (v->z > v->y && v->z > v->x) {
+        w = (v->x + v->y) * 0.25f;
+        t.z = v->z * 0.5f - w;
+        s.z = -t.z;
+    } else if (v->y > v->x) {
+        w = (v->x + v->z) * 0.25f;
+        t.y = v->y * 0.5f - w;
+        s.y = -t.y;
     } else {
-        w = 0.25f * (y + z);
-        tx = 0.5f * v->x - w;
-        sx = -tx;
+        w = (v->y + v->z) * 0.25f;
+        t.x = v->x * 0.5f - w;
+        s.x = -t.x;
     }
 
     hkPerpVectors* obj = (hkPerpVectors*)MemoryManager()->allocate(0x30, 0x24);
     obj->mSizeAndFlags = 0x30;
-    hkVector4 a(tx, ty, tz, 0.0f);
-    hkVector4 b(sx, sy, sz, 0.0f);
-    new (obj) hkPerpVectors(a, b, w);
-    return obj;
+    __declspec(align(16)) hkVector4 b(s.x, s.y, s.z, 0.0f);
+    __declspec(align(16)) hkVector4 a(t.x, t.y, t.z, 0.0f);
+    return new (obj) hkPerpVectors(a, b, w);
 }
 
 // @ 0x00b4f610

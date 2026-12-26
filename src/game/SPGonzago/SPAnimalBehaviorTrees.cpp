@@ -3057,6 +3057,7 @@ public:
     cB54*    mpB54;                               // +0xb54
     union {
         volatile uint32_t mFlagsB58;              // +0xb58..+0xb5b
+        uint32_t mFlagsB58Plain;                  // +0xb58..+0xb5b
         struct {
             uint16_t mB58lo;                      // +0xb58
             uint8_t  mbB5a;                       // +0xb5a
@@ -3116,11 +3117,12 @@ class cMatrix3 {
 public:
     __forceinline void Assign(const void* src) { ((::rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const ::rw::math::fpu::Matrix33Template<float, 0>*)src); }
 };
+class cB4Obj;
 class cCreatureModeStrategy {
 public:
     static void NotifyEvent(float amount);   // 0x00d2e8a0
     uint32_t pad00[0xb4 / 4];                     // +0x000..+0x0b3
-    cObj*    mpB4;                                // +0x0b4
+    EA::COM::AutoRefCount<cB4Obj> mProperties;    // +0x0b4
     __forceinline void SignalCreatureEvent(unsigned id) { ((::SP::cCreatureModeStrategy_s00d3_c970*)this)->SignalCreatureEvent(id); }  // 0x00d3cdc0
 };
 
@@ -3142,13 +3144,13 @@ struct StateSit {                                  // 0x00d86130
     EA::AutoRefCount<cNoun> mp20;                  // +0x20
 };
 struct StateEvolve {                               // 0x00d85f20
-    int      m0;                                   // +0x00
-    int      m4;                                   // +0x04
-    int      m8;                                   // +0x08
-    float    mf0c;                                 // +0x0c  evolve duration
-    float    mf10;                                 // +0x10
-    Vec3Pod     mPos;                                 // +0x14
-    cObj*    m20;                                  // +0x20
+    int        m0;                                 // +0x00
+    int        m4;                                 // +0x04
+    int        m8;                                 // +0x08
+    float      mf0c;                               // +0x0c  evolve duration
+    float      mf10;                               // +0x10
+    cSPVector3 mPos;                               // +0x14
+    cObj*      m20;                                // +0x20
 };
 struct StateSitHead {                              // 0x00d86240
     int      m0;                                   // +0x00
@@ -3231,31 +3233,6 @@ struct EffectSpecSmall {                          // 0x00d85e40: 0x38 bytes
     float    mf10;                                 // +0x10
     Mat33    mMat;                                 // +0x14
 };
-struct EffectSpec {                                // 0x00d86240: 0x78 bytes
-    void*    mpData;                               // +0x00
-    void*    mpEnd;                                // +0x04
-    void*    mpCap;                                // +0x08
-    uint32_t m0c;                                  // +0x0c
-    float    mf10;                                 // +0x10
-    float    mf14;                                 // +0x14
-    float    mf18;                                 // +0x18
-    float    mf1c;                                 // +0x1c
-    float    mf20;                                 // +0x20
-    uint32_t m24;                                  // +0x24
-    int      m28;                                  // +0x28
-    uint8_t  pad2c[0x50 - 0x2c];                   // +0x2c..+0x4f
-    uint8_t  mb50;                                 // +0x50
-    uint8_t  pad51[3];                             // +0x51..+0x53
-    float    mf54;                                 // +0x54
-    float    mf58;                                 // +0x58
-    float    mf5c;                                 // +0x5c
-    float    mf60;                                 // +0x60
-    float    mf64;                                 // +0x64
-    uint32_t m68;                                  // +0x68
-    float    mf6c;                                 // +0x6c
-    float    mf70;                                 // +0x70
-    int      m74;                                  // +0x74
-};
 class cB4Obj {
 public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
@@ -3270,6 +3247,7 @@ class cPlayerData {
 public:
     uint8_t pad00[0x160];                          // +0x000..+0x15f
     cPlayerNear* mpNear160;                        // +0x160
+    cPlayerNear* GetNest() const { return mpNear160; }
     __forceinline const Vec3Pod* GetPosition() { return (const Vec3Pod*)NounPositionOf(this); }   // 0x00c6acc0, ret 0
 };
 class cGlobalMgr {
@@ -13446,6 +13424,30 @@ bool __cdecl FUN_00d85e40(Citizen* c)
 }
 }  // namespace SP
 
+// Declared after line 10200 so SP::cNearNoun does not hide global ::cNearNoun above.
+namespace SP {
+struct Vec3;
+class cNearNoun { public: const Vec3* GetPosition(); };                         // 0x00c6acc0
+}
+
+static __forceinline const float* VariantGetFloat_00d85f20(const EA::Variant* info)
+{
+    unsigned short t = info->mTypeId;
+    if (t == 0xd || t == 0x10) {
+        if ((info->mFlags & 0x30) != 0)
+            return (const float*)info->mPointer.mpData;
+        return (const float*)((t != 0 ? -1 : 0) & (int)info);
+    }
+    return &gDefaultFloatValue;
+}
+static inline float GetPropFloat_00d85f20(cB4Obj* list, uint32_t id, float defVal)
+{
+    EA::Variant* info;
+    if (list != 0 && list->Query(id, (void**)&info))
+        return *VariantGetFloat_00d85f20(info);
+    return defVal;
+}
+
 // @ 0x00d85f20
 namespace SP {
 bool __cdecl EVOLVE_Activate(Citizen* c, void*, void*, void*, void*, StateEvolve* st)
@@ -13454,51 +13456,32 @@ bool __cdecl EVOLVE_Activate(Citizen* c, void*, void*, void*, void*, StateEvolve
         st->m20 = 0;
     bool instant = (c->mB58.mbB5a & 1) != 0;
     st->m8 = 0x37048f6;
-    ::cCreatureModeStrategy* strategy = ((::cCreatureModeStrategy*)::SP::CreatureModeStrategy());
-    Variant* info;
-    float speed;
-    if (strategy->mpB4 != 0 && ((cB4Obj*)strategy->mpB4)->Query(0xc4f054b6, (void**)&info)) {
-        unsigned short t = info->mTypeId;
-        float* pv;
-        if (t != 0xd && t != 0x10)
-            pv = &gDefaultFloatValue;
-        else if ((info->mFlags & 0x30) != 0)
-            pv = (float*)info->mPointer.mpData;
-        else
-            pv = (float*)((t != 0 ? -1 : 0) & (int)info);
-        speed = *pv;
-    } else {
-        speed = kSixty;
-    }
-    st->mf0c = speed;
-    st->mf10 = 0;
-    st->mPos = *c->mLoco.GetPosition();
+    st->mf0c = GetPropFloat_00d85f20(((::cCreatureModeStrategy*)::SP::CreatureModeStrategy())->mProperties.get(), 0xc4f054b6, 60.0f);
+    st->mf10 = 0.0f;
+    st->mPos = *(const ::cSPVector3*)c->mLoco.GetPosition();
     st->m4 = 0;
     if (instant) {
         st->m0 = 2;
         c->mb131 = 1;
         c->mb12f = 0;
-        Citizen* avatar = (Citizen*)((cGameNounManager_s00d8_5ad0*)::SP::NounManager())->GetAvatar();
+        Citizen* avatar = (Citizen*)::SP::NounManager()->GetAvatar();
         if (avatar != 0 && avatar->GetTargetAsCreature() == c)
             avatar->vf84(0, 0, 0);
     } else {
-        float near = kFive;
-        float range = kTen;
         st->m0 = 0;
+        float near = 5.0f;
+        float range = 10.0f;
         cPlayerData* player = (cPlayerData*)c->GetPlayer();
-        cPlayerNear* pn = player->mpNear160;
-        if (pn != 0) {
-            near = pn->mBundle.GetRadius();
-            range = c->mLoco.GetRadius() * 2.0f + pn->mBundle.GetRadius();
+        if (player->GetNest() != 0) {
+            near = player->GetNest()->mBundle.GetRadius();
+            range = c->mLoco.GetRadius() * 2.0f + player->GetNest()->mBundle.GetRadius();
         }
-        Vec3Pod out;
-        Vec3Pod* r = ((cPlanetModel_s00d8_5ad0*)((void*)::SP::PlanetModel()))->MakeRandomWorldPosition(
-                      &out, player->GetPosition(), near, range);
-        st->mPos = *r;
-        c->MoveToPointAtSpeed(2, &st->mPos, kOne, g_f1470f1c);
+        st->mPos = ::SP::PlanetModel()->MakeRandomWorldPosition(
+                      *(const ::cSPVector3*)((::SP::cNearNoun*)player)->GetPosition(), near, range);
+        c->MoveToPointAtSpeed(2, (const Vec3Pod*)&st->mPos, 1.0f, 2.0f);
     }
     c->FUN_00c14750(0);
-    c->mFlagsB58 |= 4;
+    c->mFlagsB58Plain |= 4;
     return true;
 }
 }  // namespace SP
@@ -13530,54 +13513,37 @@ void __cdecl FUN_00d86130(Citizen* c, void*, void*, void*, void*, StateSit* st)
 }
 
 // @ 0x00d86240
-bool __cdecl FUN_00d86240(Citizen* c, void*, void*, void*, void*, void*, void*, StateSitHead* st)
+bool __cdecl FUN_00d86240(Citizen* c, void*, void*, void*, void*, StateSitHead* st)
 {
     cAnimNode* node = (cAnimNode*)c->mpBehavior->mHead.Find(0x1000, 0);
-    if (node == 0)
-        return false;
-    st->mb10 = (cObj*)QueryStimulus((::cStimulusContext*)node, 0x3a25119) != 0;
-    st->m0c = 0;
-    st->mb08 = node->mKind == 1;
-    st->mb12 = 0;
-    st->mb11 = node->mKind == 2;
-    if (st->mb08) {
-        st->m0 = node->mAnim14;
-        st->m4 = node->mAnim18;
-        c->InterruptAnimation(st->m0, -1, 0);
-        c->PlayAnimation(st->m4, 1, -1);
-    } else if (st->mb11) {
-        st->m0c = c->InterruptAnimation(0x63bfcaa, -1, 0);
-    } else if (st->mb10) {
-        st->m0c = c->InterruptAnimation(0x61c2bfe, -1, 0);
-    } else if (c->mb137 == 0 && (c->mFlags110 & 0x1000) == 0) {
-        st->mb12 = 1;
-    } else {
-        st->m0c = c->InterruptAnimation(0x2481e14, -1, 0);
+    if (node != 0) {
+        st->mb10 = (cObj*)QueryStimulus((::cStimulusContext*)node, 0x3a25119) != 0;
+        st->m0c = 0;
+        st->mb08 = node->mKind == 1;
+        st->mb11 = node->mKind == 2;
+        st->mb12 = 0;
+        if (st->mb08) {
+            st->m0 = node->mAnim14;
+            st->m4 = node->mAnim18;
+            c->InterruptAnimation(st->m0, -1, 0);
+            c->PlayAnimation(st->m4, 1, -1);
+        } else if (st->mb11) {
+            st->m0c = c->InterruptAnimation(0x63bfcaa, -1, 0);
+        } else if (st->mb10) {
+            st->m0c = c->InterruptAnimation(0x61c2bfe, -1, 0);
+        } else if (c->mb137 == 0 && (c->mFlags110 & 0x1000) == 0) {
+            st->mb12 = 1;
+        } else {
+            st->m0c = c->InterruptAnimation(0x2481e14, -1, 0);
+        }
+        c->SetStealthed(0, 0);
+        LocoEffectSpec spec;
+        InitLocoEffectSpec(&spec);
+        c->mLoco.PlayEffectSpec(&spec);
+        FreeOwnedBuffer(spec.mpData);
+        return true;
     }
-    c->SetStealthed(0, 0);
-    EffectSpec spec;
-    spec.mf14 = kEffect14;
-    spec.mf18 = kEffect18;
-    spec.mf1c = kEffect1c;
-    spec.mf20 = kOne;
-    *(volatile float*)&spec.mf60 = g_f1470f1c;
-    spec.mf64 = kPointNine;
-    spec.mpData = 0;
-    spec.mpEnd = 0;
-    spec.mpCap = 0;
-    spec.m28 = 0;
-    spec.mb50 = 0;
-    spec.mf54 = 0;
-    spec.mf58 = 0;
-    spec.mf5c = 0;
-    spec.mf60 = 0;
-    spec.mf6c = kFloatMax;
-    spec.mf70 = 0;
-    spec.m74 = 0;
-    c->mLoco.PlayEffectSpec(&spec);
-    if (spec.mpData != 0 && *(int*)((char*)spec.mpData - 4) != 0)
-        operator delete[](spec.mpData);
-    return true;
+    return false;
 }
 
 // @ 0x00d86410
@@ -17887,10 +17853,6 @@ bool __cdecl EAT_BUNDLE_Tick(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, 
 }
 
 // Declared last: inside namespace SP these names would hide the global ones the code above uses.
-namespace SP {
-struct Vec3;
-class cNearNoun { public: const Vec3* GetPosition(); };                         // 0x00c6acc0
-}
 __forceinline void* NounPositionOf(void* noun) { return (void*)((::SP::cNearNoun*)noun)->GetPosition(); }
 __forceinline void* HerdWateringHoleOf(void* herd) { return ((::SP::cHerd_s00c6_b660*)herd)->GetWateringHolePosition(); }
 __forceinline int HerdClaimGuardLocation(void* herd, float unused, void* out) { return ((::SP::cHerd_s00c6_b660*)herd)->ClaimEmptyGuardLocation(unused, (::SP::Vec3*)out); }

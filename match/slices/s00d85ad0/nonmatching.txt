@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-00d85f20  405  EVOLVE_Activate complete: strategy speed query, creature-mode flags, instant flag branch, world-position spread and MoveToPointAtSpeed; 520 vs 521 bytes, the query result/inline speed temporary is scheduled differently; equiv UNSUPPORTED (0/400 valid inputs)
-00d86240  317  FUN_00d86240 complete: Play(0x1000), anim triple selection with 3 ids, SetStealthed, 0x78-byte effect spec (2.0 dead store then 0, 0.9, FLT_MAX) and buffer release; 454 vs 452 bytes, spec fill order differs; equiv FAIL (5/74 valid inputs, memory pool mismatch)

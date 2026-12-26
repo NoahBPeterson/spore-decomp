@@ -60,6 +60,7 @@ using SP::cSolarSystem;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/cPlayerViews.h"
+#include "EA/AutoRefCount.h"
 using SP::cCivilization;
 struct cTribeList;
 namespace SP { class cIObjectDatabaseOStream; }
@@ -5722,67 +5723,68 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::DestroyNPC_UFOs(char bParam2, char bP
 }
 
 // ---- stand-ins and helpers moved from slice s01009820 (Shutdown) ----
-struct cSPSimulatorSpaceGame_s0100_9820 {
-    void* mpVtable00; char pad04[4]; void* mpVtable08; char pad0c[4]; void* mpVtable10;
-    void* mpSpaceUI;      // +0x14
-    void* mpObj18;        // +0x18
-    int   mField1c;       // +0x1c
-    void* mpObj20;        // +0x20
-    void* mpObj24;        // +0x24
-    void* mpObj28;        // +0x28
-    char  pad2c[4];
-    void* mpObj30;        // +0x30
-    char  pad34[0x40 - 0x34];
-    void* mpInv_40;       // +0x40
-    void* mpObj44;        // +0x44
-    char  pad48[0x54 - 0x48];
-    void* mpEditorResult; // +0x54
-    void* mpMsgHandler58; // +0x58
-    void* mpMsgArg5c;     // +0x5c
-    void* mpMsgArg60;     // +0x60
-    void* mpMsgArg64;     // +0x64
-    void* mpMsgArg68;     // +0x68
-    char  pad6c[0x70 - 0x6c];
-    void* mpSub70;        // +0x70
-    char  pad74[0xb4 - 0x74];
-    void* mpSubB4;        // +0xb4
-    void* mpSubB8;        // +0xb8
-    void* mpSubBC;        // +0xbc
-    void* mpSubC0;        // +0xc0
-    __forceinline void DestroyNPC_UFOs(char a, char b, int flags) { ((SP::cSPSimulatorSpaceGame_s0100_9df0*)this)->DestroyNPC_UFOs(a, b, flags); }  // 0x01009470
+struct cRefObjSlot1 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct cRefObjSlot2 {
+    virtual void v0();
+    virtual int AddRef();
+    virtual int Release();
+};
+struct cRefObjSlot3 {
+    virtual void v0();
+    virtual void v1();
+    virtual int AddRef();
+    virtual int Release();
 };
 namespace SP {
-struct cSimulatorUniverse_s0101_46c0 { void FUN_01015130(); };     // 0x01015130
-struct cSPUISpace_s0107_0ba0 { void Shutdown(); };                 // 0x01071570
+struct cSimulatorUniverse_s0101_46c0 : cRefObjSlot2 { void FUN_01015130(); };     // 0x01015130
+struct cSPUISpace_s0107_0ba0 : cRefObjSlot1 { void Shutdown(); };                 // 0x01071570
 }
-struct cSPUISpaceTrading { void Fn10762D0(); };                    // 0x010762d0
-struct cSPMissionManager_s00fe_f140 { __forceinline void ShutdownForGame() { ((void (__fastcall*)(void*))&FUN_00fef5d0)(this); } };   // 0x00fef5d0
-struct cSPSimulatorWalkAround {
+struct cSPUISpaceTrading : cRefObjSlot1 { void Fn10762D0(); };                    // 0x010762d0
+struct cSPMissionManager_s00fe_f140 : cRefObjSlot2 { __forceinline void ShutdownForGame() { ((void (__fastcall*)(void*))&FUN_00fef5d0)(this); } };   // 0x00fef5d0
+struct cSPSimulatorWalkAround : cRefObjSlot2 {
     void ShutdownForGame();                    // 0x010168c0
 };
-struct Class12 { void FUN_00d12fc0(); };                          // 0x00d12fc0
-struct Fn01001110 { void FUN_01001110(); };                       // 0x01001110
+struct Class12 : cRefObjSlot3 { void FUN_00d12fc0(); };                          // 0x00d12fc0
+struct Fn01001110 : cRefObjSlot2 { void FUN_01001110(); };                       // 0x01001110
+struct cSPSimulatorSpaceGame_s0100_9820 {
+    void* mpVtable00; char pad04[4]; void* mpVtable08; char pad0c[4]; void* mpVtable10;
+    EA::AutoRefCount<SP::cSPUISpace_s0107_0ba0>       mpSpaceUI;      // +0x14
+    EA::AutoRefCount<cSPUISpaceTrading>               mpObj18;        // +0x18
+    int                                               mField1c;       // +0x1c
+    EA::AutoRefCount<Class12>                         mpObj20;        // +0x20
+    void*                                             mpObj24;        // +0x24
+    EA::AutoRefCount<cRefObjSlot1>                    mpObj28;        // +0x28
+    char                                              pad2c[4];
+    cCachedEventData*                                 mpObj30;        // +0x30
+    char                                              pad34[0x40 - 0x34];
+    EA::AutoRefCount<cRefObjSlot1>                    mpInv_40;       // +0x40
+    EA::AutoRefCount<cRefObjSlot2>                    mpObj44;        // +0x44
+    char                                              pad48[0x54 - 0x48];
+    EA::AutoRefCount<cRefObjSlot2>                    mpEditorResult; // +0x54
+    void*                                             mpMsgHandler58; // +0x58
+    void*                                             mpMsgArg5c;     // +0x5c
+    void*                                             mpMsgArg60;     // +0x60
+    void*                                             mpMsgArg64;     // +0x64
+    void*                                             mpMsgArg68;     // +0x68
+    char                                              pad6c[0x70 - 0x6c];
+    EA::AutoRefCount<cRefObjSlot2>                    mpSub70;        // +0x70
+    char                                              pad74[0xb4 - 0x74];
+    EA::AutoRefCount<Fn01001110>                      mpSubB4;        // +0xb4
+    EA::AutoRefCount<cSPMissionManager_s00fe_f140>    mpSubB8;        // +0xb8
+    EA::AutoRefCount<cSPSimulatorWalkAround>          mpSubBC;        // +0xbc
+    EA::AutoRefCount<SP::cSimulatorUniverse_s0101_46c0> mpSubC0;      // +0xc0
+    __forceinline void DestroyNPC_UFOs(char a, char b, int flags) { ((SP::cSPSimulatorSpaceGame_s0100_9df0*)this)->DestroyNPC_UFOs(a, b, flags); }  // 0x01009470
+};
 
-static __forceinline void TickerCall(void* arg)
+static inline void TickerCall(void* arg)
 {
     void* t = SP::SimTicker();
     ((void (__thiscall*)(void*, void*))(*(void***)t)[0x54 / 4])(t, arg);
 }
-static __forceinline void VRelease(void* p, int slot)
-{
-    ((void (__thiscall*)(void*))(*(void***)p)[slot])(p);
-}
 extern "C" char g_145f924[] = "Simulator/SimSingleton";                                          // 0x0145f924  "Simulator/SimSingleton"
-static __forceinline void PostSim()
-{
-    if (g_167a690 == 0) {
-        void* mem = ::operator new[](0x40, g_145f924, 0, 0, 0, 0);
-        g_167a690 = mem ? new (mem) cCitySimulator : 0;
-    }
-    cCitySimulator* sim = g_167a690;
-    sim->PostMsg();
-    TickerCall(sim);
-}
 
 // @ 0x01009820
 void __fastcall SimSpaceGame_Shutdown(cSPSimulatorSpaceGame_s0100_9820* self)
@@ -5794,98 +5796,55 @@ void __fastcall SimSpaceGame_Shutdown(cSPSimulatorSpaceGame_s0100_9820* self)
         self->mpMsgHandler58 = 0;
         EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)self->mpMsgArg5c, (const unsigned int*)self->mpMsgArg60, (unsigned int)self->mpMsgArg64, (int)self->mpMsgArg68);
     }
-    if (self->mpObj28 != 0) {
-        void* p = self->mpObj28;
-        self->mpObj28 = 0;
-        VRelease(p, 1);
-    }
-    if (self->mpInv_40 != 0) {
-        void* p = self->mpInv_40;
-        self->mpInv_40 = 0;
-        VRelease(p, 1);
-    }
+    self->mpObj28 = 0;
+    self->mpInv_40 = 0;
     if (self->mpEditorResult != 0) {
-        ((SP::cSPSimPlanetHighLOD_s00ff_a2c0*)self->mpEditorResult)->FUN_00ffa2c0();
-        if (self->mpEditorResult != 0) {
-            void* p = self->mpEditorResult;
-            self->mpEditorResult = 0;
-            VRelease(p, 2);
-        }
+        ((SP::cSPSimPlanetHighLOD_s00ff_a2c0*)self->mpEditorResult.get())->FUN_00ffa2c0();
+        self->mpEditorResult = 0;
     }
     if (self->mpSubC0 != 0) {
-        ((SP::cSimulatorUniverse_s0101_46c0*)self->mpSubC0)->FUN_01015130();
-        if (self->mpSubC0 != 0) {
-            void* p = self->mpSubC0;
-            self->mpSubC0 = 0;
-            VRelease(p, 2);
-        }
+        self->mpSubC0->FUN_01015130();
+        self->mpSubC0 = 0;
     }
     if (self->mpSubB8 != 0) {
-        ((cSPMissionManager_s00fe_f140*)self->mpSubB8)->ShutdownForGame();
-        if (self->mpSubB8 != 0) {
-            void* p = self->mpSubB8;
-            self->mpSubB8 = 0;
-            VRelease(p, 2);
-        }
+        self->mpSubB8->ShutdownForGame();
+        self->mpSubB8 = 0;
     }
     if (self->mpSubBC != 0) {
-        ((cSPSimulatorWalkAround*)self->mpSubBC)->ShutdownForGame();
-        if (self->mpSubBC != 0) {
-            void* p = self->mpSubBC;
-            self->mpSubBC = 0;
-            VRelease(p, 2);
-        }
+        self->mpSubBC->ShutdownForGame();
+        self->mpSubBC = 0;
     }
     if (self->mpObj20 != 0) {
-        ((Class12*)self->mpObj20)->FUN_00d12fc0();
-        if (self->mpObj20 != 0) {
-            void* p = self->mpObj20;
-            self->mpObj20 = 0;
-            VRelease(p, 3);
-        }
+        self->mpObj20->FUN_00d12fc0();
+        self->mpObj20 = 0;
     }
-    ((cCachedEventData*)self->mpObj30)->Shutdown();
+    self->mpObj30->Shutdown();
     self->DestroyNPC_UFOs(0, 0, 1);
     if (self->mpSubB4 != 0) {
-        ((Fn01001110*)self->mpSubB4)->FUN_01001110();
-        if (self->mpSubB4 != 0) {
-            void* p = self->mpSubB4;
-            self->mpSubB4 = 0;
-            VRelease(p, 2);
-        }
+        self->mpSubB4->FUN_01001110();
+        self->mpSubB4 = 0;
     }
     if (self->mpSub70 != 0) {
         void* t = SP::SimTicker();
-        ((void (__thiscall*)(void*, void*))(*(void***)t)[0x54 / 4])(t, self->mpSub70);
-        if (self->mpSub70 != 0) {
-            void* p = self->mpSub70;
-            self->mpSub70 = 0;
-            VRelease(p, 2);
-        }
+        ((void (__thiscall*)(void*, void*))(*(void***)t)[0x54 / 4])(t, self->mpSub70.get());
+        self->mpSub70 = 0;
     }
-    PostSim();
+    if (g_167a690 == 0) {
+        g_167a690 = new (g_145f924, 0, 0, 0, 0) cCitySimulator();
+    }
+    cCitySimulator* sim = g_167a690;
+    sim->PostMsg();
+    TickerCall(sim);
     if (self->mpObj18 != 0) {
-        ((cSPUISpaceTrading*)self->mpObj18)->Fn10762D0();
-        if (self->mpObj18 != 0) {
-            void* p = self->mpObj18;
-            self->mpObj18 = 0;
-            VRelease(p, 1);
-        }
+        self->mpObj18->Fn10762D0();
+        self->mpObj18 = 0;
     }
     if (self->mpSpaceUI != 0) {
-        ((SP::cSPUISpace_s0107_0ba0*)self->mpSpaceUI)->Shutdown();
-        if (self->mpSpaceUI != 0) {
-            void* p = self->mpSpaceUI;
-            self->mpSpaceUI = 0;
-            VRelease(p, 1);
-        }
+        self->mpSpaceUI->Shutdown();
+        self->mpSpaceUI = 0;
     }
     if (self->mpObj44 != 0) {
-        void* p = self->mpObj44;
-        if (p != 0) {
-            self->mpObj44 = 0;
-            VRelease(p, 2);
-        }
+        self->mpObj44 = 0;
     }
 }
 

@@ -2611,6 +2611,8 @@ void cAppSystem::LoadEffectCollections()
                 mLoadedCollections.push_back(collection);
             }
         }
+        // Keep the last address-taken local scope inside resource's scope (outside the push_back temporary).
+        { int scopeAnchor = 0; int& ref = scopeAnchor; }
     }
 }
 

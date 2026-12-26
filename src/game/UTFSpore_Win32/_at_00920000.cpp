@@ -332,9 +332,7 @@ int NTbl::FindByName(const char* name, int extra, NTbl* tbl)
 {
     unsigned found = 0;
     unsigned handles[0x80];
-    if (tbl == 0) {
-        tbl = n10(name, &found);
-    } else {
+    if (tbl != 0) {
         unsigned n = (unsigned)tbl->n04(handles, 0x80);
         unsigned i = 0;
         while (i < n) {
@@ -343,6 +341,8 @@ int NTbl::FindByName(const char* name, int extra, NTbl* tbl)
             ++i;
         }
         if (i == n) return 0;
+    } else {
+        tbl = n10(name, &found);
     }
     if (tbl == 0) return 0;
     return tbl->n08((int)found, extra);
@@ -2387,7 +2387,11 @@ void* StringPool::Intern(const char* s)
     return result;
 }
 
+void FUN_00926930(int, void*);  // 0x00926930 (defined in SPEngine/SPGraphicsLightingManager.cpp)
+
 }} // namespace EA::Allocator
+
+namespace mig_00928b00 { void FUN_00928de0_mig(const char*); }  // 0x00928de0 (defined below)
 
 // =============================================================================
 // Phase-1 migration from match/slices.  Each block keeps the slice's
@@ -2403,7 +2407,6 @@ typedef unsigned char uint8_s009272c0;
 
 void* __stdcall VirtualAllocLocal(void*, unsigned, unsigned, unsigned);
 void* __cdecl operatorNewLocal(unsigned, const char*, int, int, const char*, int);
-void* __cdecl operatorNewRawLocal(void*, int, unsigned);
 void* __cdecl fun_00926100(void*);
 
 
@@ -2448,7 +2451,49 @@ void cLocalLightInfo_s009272c0::Release(int param)
 }
 
 struct MemPool_s009272c0 {
-    uint8_s009272c0 m[0x510];
+    uint8_s009272c0  mInitialized;                    // +0x000
+    uint32_s009272c0 mMaxFastBinSize;                 // +0x004
+    uint32_s009272c0 mFastBins[10];                   // +0x008
+    uint32_s009272c0 mBins[256];                      // +0x030
+    uint32_s009272c0 mFenceChunk[4];                  // +0x430
+    uint32_s009272c0 mpTopChunk;                      // +0x440
+    uint32_s009272c0 mTopTag;                         // +0x444
+    uint32_s009272c0 mHeadCoreBlock[8];               // +0x448
+    uint32_s009272c0 mpTrimEnd;                       // +0x468
+    uint8_s009272c0  mTrimEndFixed;                   // +0x46c
+    uint8_s009272c0  mAutoHeapValidation;             // +0x46d
+    uint32_s009272c0 mOption470;                      // +0x470
+    uint8_s009272c0  mFill474;                        // +0x474
+    uint8_s009272c0  mFill475;                        // +0x475
+    uint32_s009272c0 mOption478;                      // +0x478
+    uint32_s009272c0 mOption47c;                      // +0x47c
+    uint32_s009272c0 mOption480;                      // +0x480
+    uint8_s009272c0  mFlag484;                        // +0x484
+    uint32_s009272c0 mMappedCount;                    // +0x488
+    uint32_s009272c0 mMaxMappedCount;                 // +0x48c
+    uint32_s009272c0 mMMapThreshold;                  // +0x490
+    uint32_s009272c0 mMaxMMapThreshold;               // +0x494
+    uint8_s009272c0  mFlag498;                        // +0x498
+    uint32_s009272c0 mHeadMappedChunk[4];             // +0x49c
+    uint32_s009272c0 mOption4ac;                      // +0x4ac
+    uint32_s009272c0 mOption4b0;                      // +0x4b0
+    uint32_s009272c0 mOption4b4;                      // +0x4b4
+    void (*mpAssertionFailureFunction)(int, void*);   // +0x4b8
+    void*            mpAssertionFailureContext;       // +0x4bc
+    void (*mpTraceFunction)(const char*);             // +0x4c0
+    void*            mpTraceContext;                  // +0x4c4
+    uint32_s009272c0 mMaxTotal;                       // +0x4c8
+    uint32_s009272c0 mPageGranularity;                // +0x4cc
+    uint32_s009272c0 mSavedTop;                       // +0x4d0
+    uint32_s009272c0 mPageSize;                       // +0x4d4
+    uint32_s009272c0 mCoreIncrementSize;              // +0x4d8
+    uint32_s009272c0 mMinCoreSize;                    // +0x4dc
+    uint8_s009272c0  mFlag4e0;                        // +0x4e0
+    void*            mpMutex;                         // +0x4e4
+    uint32_s009272c0 mMutexData[8];                   // +0x4e8
+    void*            mpHook;                          // +0x508
+    uint8_s009272c0  mHooked;                         // +0x50c
+
     MemPool_s009272c0* Init(int, int, int, int, int, int);    // 0x00927860
     void* Alloc(unsigned);                                   // 0x009272c0
     void ShrinkHeap();                                       // 0x00927700
@@ -2463,43 +2508,48 @@ struct MemPool_s009272c0 {
 // @ 0x00927860
 MemPool_s009272c0* MemPool_s009272c0::Init(int a, int b, int c, int d, int e, int f)
 {
-    *(uint8_s009272c0*)((char*)this + 0x000) = 0;
-    F32_9272(0x004) = 0;
-    F32_9272(0x008) = 0; F32_9272(0x00c) = 0; F32_9272(0x010) = 0; F32_9272(0x014) = 0;
-    F32_9272(0x018) = 0; F32_9272(0x01c) = 0; F32_9272(0x020) = 0; F32_9272(0x024) = 0;
-    F32_9272(0x028) = 0; F32_9272(0x02c) = 0;
-    operatorNewRawLocal((char*)this + 0x30, 0, 0x400);
-    F32_9272(0x430) = 0; F32_9272(0x434) = 0; F32_9272(0x438) = 0; F32_9272(0x43c) = 0;
-    F32_9272(0x440) = 0; F32_9272(0x444) = 0;
-    F32_9272(0x448) = 0; F32_9272(0x44c) = 0; F32_9272(0x450) = 0; F32_9272(0x454) = 0;
-    F32_9272(0x458) = 0; F32_9272(0x45c) = 0; F32_9272(0x460) = 0; F32_9272(0x464) = 0;
-    F32_9272(0x468) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x46c) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x46d) = 1;
-    F32_9272(0x470) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x474) = 9;
-    *(uint8_s009272c0*)((char*)this + 0x475) = 10;
-    F32_9272(0x478) = 0; F32_9272(0x47c) = 0; F32_9272(0x480) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x484) = 0;
-    F32_9272(0x488) = 0; F32_9272(0x48c) = 0; F32_9272(0x490) = 0; F32_9272(0x494) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x498) = 0;
-    F32_9272(0x49c) = 0; F32_9272(0x4a0) = 0; F32_9272(0x4a4) = 0; F32_9272(0x4a8) = 0;
-    F32_9272(0x4ac) = 0; F32_9272(0x4b0) = 0;
-    F32_9272(0x4b4) = 0x100;
-    F32_9272(0x4c8) = 0; F32_9272(0x4cc) = 0; F32_9272(0x4d0) = 0;
-    F32_9272(0x4d4) = 0x1000;
-    F32_9272(0x4d8) = 0x1000000;
-    F32_9272(0x4dc) = 0x400000;
-    *(uint8_s009272c0*)((char*)this + 0x4e0) = 0;
-    F32_9272(0x4e4) = 0;
-    F32_9272(0x4e8) = 0; F32_9272(0x4ec) = 0; F32_9272(0x4f0) = 0; F32_9272(0x4f4) = 0;
-    F32_9272(0x4f8) = 0; F32_9272(0x4fc) = 0; F32_9272(0x500) = 0; F32_9272(0x504) = 0;
-    F32_9272(0x508) = 0;
-    *(uint8_s009272c0*)((char*)this + 0x50c) = 0;
-    F32_9272(0x4b8) = (uint32_s009272c0)(void*)&EA::Allocator::ChunkToMemory;
-    F32_9272(0x4bc) = (uint32_s009272c0)this;
-    F32_9272(0x4c0) = (uint32_s009272c0)(void*)&fun_00926fd0;
-    F32_9272(0x4c4) = (uint32_s009272c0)this;
+    mInitialized = 0;
+    mMaxFastBinSize = 0;
+    memset(mFastBins, 0, sizeof(mFastBins));
+    memset(mBins, 0, sizeof(mBins));
+    memset(mFenceChunk, 0, sizeof(mFenceChunk));
+    mpTopChunk = 0;
+    mTopTag = 0;
+    memset(mHeadCoreBlock, 0, sizeof(mHeadCoreBlock));
+    mpTrimEnd = 0;
+    mTrimEndFixed = 0;
+    mAutoHeapValidation = 1;
+    mOption470 = 0;
+    mFill474 = 9;
+    mFill475 = 10;
+    mOption478 = 0;
+    mOption47c = 0;
+    mOption480 = 0;
+    mFlag484 = 0;
+    mMappedCount = 0;
+    mMaxMappedCount = 0;
+    mMMapThreshold = 0;
+    mMaxMMapThreshold = 0;
+    mFlag498 = 0;
+    memset(mHeadMappedChunk, 0, sizeof(mHeadMappedChunk));
+    mOption4ac = 0;
+    mOption4b0 = 0;
+    mOption4b4 = 0x100;
+    mMaxTotal = 0;
+    mPageGranularity = 0;
+    mSavedTop = 0;
+    mPageSize = 0x1000;
+    mCoreIncrementSize = 0x1000000;
+    mMinCoreSize = 0x400000;
+    mFlag4e0 = 0;
+    mpMutex = 0;
+    memset(mMutexData, 0, sizeof(mMutexData));
+    mpHook = 0;
+    mHooked = 0;
+    mpAssertionFailureFunction = &EA::Allocator::FUN_00926930;
+    mpAssertionFailureContext = this;
+    mpTraceFunction = &mig_00928b00::FUN_00928de0_mig;
+    mpTraceContext = this;
     LazyInit(a, b, c, d, e, f);
     return this;
 }

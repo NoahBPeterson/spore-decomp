@@ -1,1 +1,0 @@
-006b5d20  462  complete (flags /GS-); register allocation differs (this is spilled and table/count live in ebx/esi in the original; bInToken lives in the dead pStr arg slot), block order otherwise follows [equiv: WEAK, no mismatch]

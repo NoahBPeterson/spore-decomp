@@ -9676,16 +9676,15 @@ void SP::cCreatureModeStrategy::ContinueLoading(IHandlerRC_s00d43e30* handler)
 
 // ---- 0x00d45530 local stand-ins (verbatim slice layout, names kept unique to this function) ----
 struct cGameMode_s00d45530;
-struct cModeStrategyVtbl_s00d45530 {
-    char pad00[0x20];
-    cGameMode_s00d45530* (__thiscall* GetGameMode)(void* self);              // +0x20
-    char pad24[0x20];
-    void (__thiscall* SetGameMode)(void* self, cGameMode_s00d45530* mode);   // +0x44
-    char pad48[0x04];
-    void (__thiscall* OnTransitionEnd)(void* self);                          // +0x4c
-};
 struct cModeStrategy_s00d45530 {
-    cModeStrategyVtbl_s00d45530* mpVtbl;   // +0x00
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual cGameMode_s00d45530* GetGameMode();                                 // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetGameMode(cGameMode_s00d45530* mode);                        // +0x44
+    virtual void v48();
+    virtual void OnTransitionEnd();                                             // +0x4c
     char  pad04[0x3d];
     unsigned char m41;                     // +0x41  "creature mode entered" flag
     char  pad42[0x56];
@@ -9710,110 +9709,115 @@ struct cCreatureModeStrategy_s00d45530 {
     cModeStrategy_s00d45530 mStrategy;    // +0x08  (the `this` of PostGameModeTransition)
 };
 
-// the message / effects / avatar / server vtables reached through the returned objects
+// the message / effects / avatar / server views reached through the returned objects
+#pragma pack(push, 4)
 struct cSlotMessage_s00d45530 {
-    char pad00[0x08];
-    int  m08;                 // +0x08  floor of the app tick period
-    char pad0c[0x04];
-    int  m10;                 // +0x10  the avatar's current action id
-    char pad14[0x04];
-    int  m18;                 // +0x18  1 = post as an app message
-    char pad1c[0x14];
-    int  m30;                 // +0x30  message id
+    virtual void v00();
+    virtual int AddRef();                 // +0x04
+    virtual int Release();                // +0x08
+    int mRef;                             // +0x04
+    union Data {
+        unsigned int u32;
+        int i32;
+        unsigned __int64 u64;
+        float f;
+        void* p;
+    };
+    Data mData[5];                        // +0x08..+0x2f (5 8-byte slots)
+    unsigned int mId;                     // +0x30  message id
     char pad34[0x0c];
+    void SetInt(int i, int v) { mData[i].i32 = v; }
+    unsigned int GetId() const { return mId; }
 };
-struct cSlotMessageVtbl_s00d45530 {
-    void* m00;                                       // +0x00
-    void (__thiscall* Init)(void* self);             // +0x04
-    void (__thiscall* Release)(void* self);          // +0x08
+#pragma pack(pop)
+struct cMessageServer_s00d45530 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10();
+    virtual void MessageSend(unsigned int id, void* msg, void* handler);        // +0x14
 };
-static cSlotMessageVtbl_s00d45530* SlotMessageVtbl_s00d45530(void* msg) {
-    return *(cSlotMessageVtbl_s00d45530**)msg;
-}
-struct cMessageServerVtbl_s00d45530 {
-    char pad00[0x14];
-    void (__thiscall* PostMessage)(void* self, int id, void* msg, int flags);  // +0x14
+struct cAvatar_s00d45530 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc();
+    virtual void vd0(); virtual void vd4();
+    virtual int GetActionId();                                                  // +0xd8
 };
-static cMessageServerVtbl_s00d45530* MessageServerVtbl_s00d45530(void* ms) {
-    return *(cMessageServerVtbl_s00d45530**)ms;
-}
-struct cAvatarVtbl_s00d45530 {
-    char pad00[0xd8];
-    int (__thiscall* GetActionId)(void* self);       // +0xd8
+struct cEffectsManager_s00d45530 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94();
+    virtual void SetAppFlag(int flag, bool value);                              // +0x98
 };
-static cAvatarVtbl_s00d45530* AvatarVtbl_s00d45530(void* avatar) {
-    return *(cAvatarVtbl_s00d45530**)avatar;
-}
-struct cEffectsManagerVtbl_s00d45530 {
-    char pad00[0x98];
-    void (__thiscall* SetCreatureMode)(void* self, int a, int b);  // +0x98
-};
-static cEffectsManagerVtbl_s00d45530* EffectsManagerVtbl_s00d45530(void* eff) {
-    return *(cEffectsManagerVtbl_s00d45530**)eff;
-}
 class cGameTimeManager { public: __forceinline int IncPauseGate(unsigned id) { return ((::SP::cGameTimeManager*)this)->IncPauseGate(id); } };   // 0x00b32220
 
 // @ 0x00d45530
 void cModeStrategy_s00d45530::PostGameModeTransition(cGameMode_s00d45530* from, cGameMode_s00d45530* to)
 {
-    if (mpVtbl->GetGameMode(this) == to)
+    if (GetGameMode() == to)
         return;
 
-    mpVtbl->SetGameMode(this, to);
+    SetGameMode(to);
 
-    if (from != (cGameMode_s00d45530*)0x01654c01) {
-        if (to != (cGameMode_s00d45530*)0x01654c01) {
-            mpVtbl->OnTransitionEnd(this);
-            return;
-        }
+    if (from != (cGameMode_s00d45530*)SP::kCreatureMode && to != (cGameMode_s00d45530*)SP::kCreatureMode) {
+        OnTransitionEnd();
+        return;
+    }
+
+    if (to == (cGameMode_s00d45530*)SP::kCreatureMode) {
+        ((cEffectsManager_s00d45530*)::SP::EffectsManager())->SetAppFlag(8, true);
+
+        m98 = 0;
+        m41 |= (from == (cGameMode_s00d45530*)SP::kCellMode);
+        m9c = (int)from;
+        ma0 = (int)to;
+        ma4 = 0;
+
+        ((cGameTimeManager*)SP::GameTimeManager())->IncPauseGate(0x4bf38a7);
+        ((SP::cCreatureModeStrategy*)((char*)this - offsetof(cCreatureModeStrategy_s00d45530, mStrategy)))
+            ->ContinueLoading(0);
     } else {
-        if (to != (cGameMode_s00d45530*)0x01654c01) {
-            if ((int)to == 0x00dbdba1) {
-                void* ms = SP_MessageServer();
-                if (ms != 0) {
-                    void* avatar = SP_NounManager()->GetAvatar();
-                    SlotMessage* obj = (SlotMessage*)operator new(0x40u, "App", 0, 0u, (const char*)0, 0);
-                    if (obj != 0) {
-                        obj = obj->Construct(0);
-                        if (obj != 0)
-                            SlotMessageVtbl_s00d45530(obj)->Init(obj);
-                    }
-                    cSlotMessage_s00d45530* msg = (cSlotMessage_s00d45530*)obj;
-                    msg->m30 = 0x90a03fdf;
-                    msg->m08 = SseFloorToInt(::GetCurrentDNA());
-                    msg->m10 = AvatarVtbl_s00d45530(avatar)->GetActionId(avatar);
-                    const int id = msg->m30;
-                    msg->m18 = 1;
-                    MessageServerVtbl_s00d45530(ms)->PostMessage(ms, id, obj, 0);
-                    SlotMessageVtbl_s00d45530(obj)->Release(obj);
-                    mpVtbl->OnTransitionEnd(this);
-                    return;
-                }
-            } else {
-                if ((int)to == 0x02ccd1d2 || (int)to == -1)
-                    FUN_00b976f0();
-                md6 = 0;
-                md4 = 0;
+        if ((int)to == SP::kEditorMode) {
+            cMessageServer_s00d45530* ms = (cMessageServer_s00d45530*)SP_MessageServer();
+            if (ms != 0) {
+                cAvatar_s00d45530* avatar = (cAvatar_s00d45530*)SP_NounManager()->GetAvatar();
+                SlotMessage* raw = (SlotMessage*)operator new(0x40u, "App", 0, 0u, (const char*)0, 0);
+                cSlotMessage_s00d45530* msg = raw ? (cSlotMessage_s00d45530*)raw->Construct(0) : 0;
+                if (msg != 0)
+                    msg->AddRef();
+                msg->mId = 0x90a03fdf;
+                int slot = 0;
+                msg->SetInt(slot++, SseFloorToInt(::GetCurrentDNA()));
+                msg->SetInt(slot++, avatar->GetActionId());
+                msg->SetInt(slot++, 1);
+                ms->MessageSend(msg->GetId(), msg, 0);
+                msg->Release();
             }
-            mpVtbl->OnTransitionEnd(this);
-            return;
+        } else {
+            if ((int)to == SP::kMainMenuMode || (int)to == SP::kNoActiveGameMode)
+                FUN_00b976f0();
+            md6 = 0;
+            md4 = 0;
         }
     }
 
-    void* eff = ::SP::EffectsManager();
-    EffectsManagerVtbl_s00d45530(eff)->SetCreatureMode(eff, 8, 1);
-
-    m41 |= (from == (cGameMode_s00d45530*)0x01654c00);
-    m98 = 0;
-    m9c = (int)from;
-    ma0 = (int)to;
-    ma4 = 0;
-
-    ((cGameTimeManager*)SP::GameTimeManager())->IncPauseGate(0x4bf38a7);
-    ((SP::cCreatureModeStrategy*)((char*)this - offsetof(cCreatureModeStrategy_s00d45530, mStrategy)))
-        ->ContinueLoading(0);
-
-    mpVtbl->OnTransitionEnd(this);
+    OnTransitionEnd();
 }
 
 // ---- 0x00d43a00: pre-game-mode transition (verbatim slice s00d42ea0 spelling) ----

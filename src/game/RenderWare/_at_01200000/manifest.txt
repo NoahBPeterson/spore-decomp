@@ -89,3 +89,4 @@
 ../src/game/RenderWare/_at_01200000.cpp  ?SetCross@SegVolume@@QAEXPBU__m128@@@Z  01201810  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ??0SPSegment@@QAE@ABU__m128@@0@Z  012016f0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?GetWorldNormal@TriangleVolume_s0120_1810@@QBEXPAU__m128@@PBX@Z  01202020  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?BuildSwept@AABB@@QAEXPBM000@Z  01204890  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

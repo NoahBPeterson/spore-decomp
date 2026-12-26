@@ -63,3 +63,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DrawAOMeshes@cAmbOccJob@cThumbnailManager@SP@@QAEXPAVcViewer@3@ABUcRenderTargetRectID@3@PAUcRenderStats@3@@Z  007b3820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Init@TimelineJob_007b7530@@QAEXPAUThumbnailOutput_007b7530@@@Z  007b3760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?StartJob@ThumbnailTargetOwner_007b7530@@QAEXPBUTimelineRequest_007b7530@@@Z  007b7530  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Setup@cPlanetCapture@@QAEXPAUCaptureCam@@@Z  007b91f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

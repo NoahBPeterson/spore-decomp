@@ -1023,6 +1023,7 @@ cGameCinematicsCameraController::~cGameCinematicsCameraController()
 namespace eastl { struct true_type {}; }
 #include "cSPVector3.h"
 #include "EA/AutoRefCount.h"
+#include "EA/UTFWinControls/IWinText.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cViewer.h"
 #include "SP/cICameraManager.h"
@@ -1301,7 +1302,6 @@ struct Win18   { void* __thiscall Ctor(); };
 struct Win1C   { void  __thiscall SetReload(void*, void*, int); };
 struct EvtA    { void __thiscall Do(); };
 extern "C" void* __cdecl GetImageFromLayout_008061c0(void* layout, int id);
-struct AutoRefWinText { void* Assign(void* p); };
 struct Fn120d { void __thiscall F(void* id, int one, int two) { ((cSPUILayout*)this)->Init(*(const EA::ResourceMan::Key*)id, one != 0, two); } };
 struct Fn121b { void __thiscall F(void* p, int one, int two) { ((cSPUILayout*)this)->SetParentWin((EA::UTFWin::IWindow*)p, one != 0, two); } };
 struct Fn10090{ void __thiscall F(void* fn, void* self); };
@@ -1562,8 +1562,6 @@ void __thiscall Obj::OnShow(void* msg)
 	((Base18*)this)->OnMsg(msg);
 }
 
-struct IWinText_s00eb8340 { virtual void AddRef(); virtual void Release(); };
-
 // @ 0x00eb85f0
 void __fastcall Obj::Update()
 {
@@ -1578,19 +1576,20 @@ void __fastcall Obj::Update()
 	{
 		if (visible)
 		{
-			if (index < 0)
-				index = 0;
-			else if (index > 10)
-				index = 10;
+			if (index < 0 || index > 10)
+			{
+				if (index < 0)
+					index = 0;
+				else
+					index = 10;
+			}
 			void* layout = f20;
-			IWinText_s00eb8340* ref = 0;
-			((AutoRefWinText*)&ref)->Assign(GetImageFromLayout_008061c0(layout, index + 0x7d21870));
+			EA::AutoRefCount<EA::UTFWinControls::IWinText> ref;
+			ref = (EA::UTFWinControls::IWinText*)GetImageFromLayout_008061c0(layout, index + 0x7d21870);
 			if (ref)
 			{
-				IWinText_s00eb8340* text = ref;
-				SetWindowDrawableImage((UIWindowInterface *)f114, text, 0);
+				SetWindowDrawableImage((UIWindowInterface *)f114, ref, 0);
 				((Wnd*)f110)->ShowE(1, 1);
-				text->Release();
 			}
 			else
 			{
@@ -4896,9 +4895,9 @@ void FUN_00ebecc0(float* out, int resource)
 
 struct Simulator_cCreatureBase { void __thiscall Hide(); void __thiscall Show(); }; // 0x00c0f280 / 0x00c0f2b0
 
-// @ 0x00ebed50 ?FUN_00ebed50@@YAXPAXH@Z
+// @ 0x00ebed50 ?FUN_00ebed50@@YAXPAX_N@Z
 void* __cdecl f_00eec0d0(void* p);
-static __declspec(noinline) void FUN_00ebed50(void* owner, int enable)
+static __declspec(noinline) void FUN_00ebed50(void* owner, bool enable)
 {
     int* mgr = (int*)f_00eec0d0(owner);
     if (mgr == 0)
@@ -5060,6 +5059,34 @@ void FUN_00ebf160()
     }
 }
 
+struct BadgeRect {
+    float left, top, right, bottom;
+    void operator=(const BadgeRect& o) { left = o.left; top = o.top; right = o.right; bottom = o.bottom; }
+};
+struct BadgeVec {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    int mAllocator[2];
+    __forceinline void push_back(const unsigned& v) {
+        if (mpEnd < mpCapacity) {
+            unsigned* p = mpEnd++;
+            if (p) *p = v;
+        } else {
+            ((SPVectorU_eb*)this)->DoInsertKey4(mpEnd, v);
+        }
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    bool empty() const { return size() == 0; }
+    unsigned& operator[](unsigned i) { return mpBegin[i]; }
+};
+struct BadgeSlot {
+    int f0;
+    BadgeRect box;
+    BadgeVec vec;
+    int f28;
+    byte_eb dirty;
+};
 // @ 0x00ebf290
 void FUN_00ebf290(int obj, int* cursor)
 {
@@ -5068,42 +5095,36 @@ void FUN_00ebf290(int obj, int* cursor)
     if (rating != 1)
         return;
     int* target = FUN_00efc910();
-    float box[4];
-    FUN_00ebecc0(box, obj);
-    float left = box[0] - 25.0f;
-    float top = box[1] - 25.0f;
-    float right = box[0] + 25.0f;
-    float bottom = box[1] + 25.0f;
+    float pos[2];
+    FUN_00ebecc0(pos, obj);
+    float rect[4];
+    rect[0] = pos[0] - 25.0f;
+    rect[1] = pos[1] - 25.0f;
+    rect[2] = pos[0] + 25.0f;
+    rect[3] = pos[1] + 25.0f;
     int it = ((WinProc_eb*)DAT_016c744c)->GetPriority();
-    for (int* e = Pool_eb()->Next(&it); e != 0; e = Pool_eb()->Next(&it))
+    for (BadgeSlot* e = (BadgeSlot*)Pool_eb()->Next(&it); e != 0; e = (BadgeSlot*)Pool_eb()->Next(&it))
     {
-        if (((e[6] - e[5]) & ~3) == 0) continue;
-        if ((int*)*(int*)e[5] == target) continue;
-        if (!(*(float*)(e + 3) > left)) continue;
-        if (!(right > *(float*)(e + 1))) continue;
-        if (!(*(float*)(e + 4) > top)) continue;
-        if (!(bottom > *(float*)(e + 2))) continue;
-        int* a = e + 5;
-        int* endp = (int*)a[1];
-        if (endp < (int*)a[2]) { a[1] = (int)(endp + 1); if (endp != 0) *endp = obj; }
-        else ((SPVectorU_eb*)a)->DoInsertKey4((unsigned*)endp, (const unsigned&)obj);
-        float tmp[4];
-        float* r = FUN_00ebee10(tmp, a);
-        *(float*)(e + 1) = r[0]; *(float*)(e + 2) = r[1];
-        *(float*)(e + 3) = r[2]; *(float*)(e + 4) = r[3];
-        *(byte_eb*)(e + 0xb) = 1;
-        return;
+        if (!e->vec.empty() && (int*)e->vec[0] != target &&
+            e->box.right > rect[0] && rect[2] > e->box.left &&
+            e->box.bottom > rect[1] && rect[3] > e->box.top)
+        {
+            e->vec.push_back((unsigned)obj);
+            float* r = FUN_00ebee10(rect, (int*)&e->vec);
+            e->box = *(BadgeRect*)r;
+            e->dirty = 1;
+            return;
+        }
     }
-    int* e = Pool_eb()->Next(cursor);
+    BadgeSlot* e = (BadgeSlot*)Pool_eb()->Next(cursor);
     if (e == 0)
         return;
-    *(float*)(e + 1) = left; *(float*)(e + 2) = top;
-    *(float*)(e + 3) = right; *(float*)(e + 4) = bottom;
-    int* a = e + 5;
-    int* endp = (int*)a[1];
-    if (endp < (int*)a[2]) { a[1] = (int)(endp + 1); if (endp != 0) *endp = obj; }
-    else ((SPVectorU_eb*)a)->DoInsertKey4((unsigned*)endp, (const unsigned&)obj);
-    *(byte_eb*)(e + 0xb) = 0;
+    e->box.left = rect[0];
+    e->box.top = rect[1];
+    e->box.right = rect[2];
+    e->box.bottom = rect[3];
+    e->vec.push_back((unsigned)obj);
+    e->dirty = 0;
 }
 
 static __forceinline void SwapEventPointers_eb(int*& first, int*& second)
