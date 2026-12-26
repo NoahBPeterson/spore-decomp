@@ -9187,11 +9187,8 @@ struct cWaterPoint_00da9ad0 {
 };
 extern float g_169f3b8[3];  // 0x0169f3b8
 struct cCreature_00da9ad0;
-struct cTribe_00da9ad0 {
-    bool AlwaysTrue();                                    // 0x00b1fbf0
-    __forceinline const cWaterPoint_00da9ad0* GetClosestWater() { return (const cWaterPoint_00da9ad0*)((SP::cTribe_s00c8_fbb0*)this)->GetClosestWater(); }  // 0x00c8fe20
-    __forceinline void* GetToolOfType(int type) { return ((::cTribe*)this)->GetToolOfType(type); }  // 0x00c8f6e0
-};
+struct TribeWaterCheck_00da9ad0 { bool AlwaysTrue(); };    // 0x00b1fbf0
+__forceinline const cWaterPoint_00da9ad0* GetClosestWater(cTribe* tribe) { return (const cWaterPoint_00da9ad0*)((SP::cTribe_s00c8_fbb0*)tribe)->GetClosestWater(); }  // 0x00c8fe20
 struct cLayoutTableManager_00da9ad0 {
     bool LookupB(cCreature_00da9ad0* p, int n, float* out);  // 0x00af0bd0
 };
@@ -9210,7 +9207,7 @@ struct cBehaviorTree_00da9ad0 {
 struct cCreature_00da9ad0 {
     char pad000[0xb4c];
     cBehaviorTree_00da9ad0* mpBTree;                      // +0xb4c
-    __forceinline cTribe_00da9ad0* GetTribe() { return (cTribe_00da9ad0*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
+    __forceinline cTribe* GetTribe() { return (cTribe*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
     __forceinline int GetSpecializedTool() { return (int)((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); }  // 0x00c22dc0
     __forceinline void FUN_00c24680(int a, int b, float c, void* d, int e, int f) { ((::CitizenCall*)this)->FUN_00c24680(a, b, c, (unsigned int)d, (void*)e, f); }  // 0x00c24680
 };
@@ -9220,7 +9217,7 @@ struct cToolSource_00da9ad0 {
     virtual void* v1c();
 };
 extern u32 DAT_0169ef30;          // 0x0169ef30
-__forceinline float FUN_00da83b0(cTribe_00da9ad0* tribe, void* a) { return TribeMemberStateFraction((Creature*)tribe, (int)a); }
+__forceinline float FUN_00da83b0(cTribe* tribe, void* a) { return TribeMemberStateFraction((Creature*)tribe, (int)a); }
 
 // @ 0x00da9ad0
 float __cdecl FUN_00da9ad0(cCreature_00da9ad0* p, u32, u32, u8 param_4)
@@ -9228,8 +9225,8 @@ float __cdecl FUN_00da9ad0(cCreature_00da9ad0* p, u32, u32, u8 param_4)
     if (SP::GetCurrentGameMode() == (SP::eGameMode)(u32)&g_01654c02) return 0.0f;
 
     float fStack = 0.0f;
-    cTribe_00da9ad0* tribe = p->GetTribe();
-    if (tribe->AlwaysTrue() && *tribe->GetClosestWater() != *(const cWaterPoint_00da9ad0*)g_169f3b8
+    cTribe* tribe = p->GetTribe();
+    if (((TribeWaterCheck_00da9ad0*)tribe)->AlwaysTrue() && *GetClosestWater(tribe) != *(const cWaterPoint_00da9ad0*)g_169f3b8
         && CreateLayoutManager()->LookupB((SP::cSPCreatureBase*)p, 5, &fStack)) {
         bool bTrigger = p->GetSpecializedTool() == 8;
         if (!bTrigger && (param_4 & 1) == 0)
