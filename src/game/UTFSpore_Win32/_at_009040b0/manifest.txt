@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_009040b0.cpp  ?FUN_009040b0@@YAXH@Z  009040b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -94,3 +94,4 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FinishEdges@SP@@YAXPAUcMeshData@1@@Z  0073a4b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??0ElemPool24@s00737b40@@QAE@IABUPoolAllocator_737dc0@1@@Z  00737dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?NormalizeGroup@@YAXPAX00PAUGroupIn_s38e90@@@Z  00738e90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  _FUN_007321a0  007321a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

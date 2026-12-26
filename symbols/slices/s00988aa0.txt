@@ -1,0 +1,1 @@
+00988aa0 ?GetProperty@AnimCurve_00988aa0@@QAEXPAUPropertyRef_00988aa0@@@Z  # AnimCurve_00988aa0::GetProperty migrated from s00988aa0 (verbatim, slice spelling)

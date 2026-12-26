@@ -48,3 +48,6 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_InterpChars@@YAXPAUTTExecCtx@@PAE1@Z  008ac4c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_IP@@YAXPAUTTExecCtx@@@Z  008adc30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  _fnt_Super45Round  008ac100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  _FUN_008acfd0  008acfd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  _FUN_008ad430  008ad430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  _FUN_008aebe0  008aebe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

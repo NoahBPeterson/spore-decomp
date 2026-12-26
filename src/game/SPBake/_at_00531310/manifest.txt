@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_00531310.cpp  ?FUN_00531310@D_00531310@@QAEXXZ  00531310  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

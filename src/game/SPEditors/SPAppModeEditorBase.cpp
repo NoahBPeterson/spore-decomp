@@ -23458,3 +23458,20 @@ __forceinline void RemoveHandler(int h, int a, int b, int c, int d) { ::EA::Mess
 namespace EA { namespace Messaging { __forceinline void RemoveHandler(IMessageServer_s0058_7a20* pServer, IHandler_s0058_7a20* pHandler, const uint32_t* pIDs, int count, int flags) { ::EA::Messaging::RemoveHandler((::EA::Messaging::Server*)pServer, (::EA::Messaging::IHandler*)pHandler, pIDs, count, flags); } } }
 __forceinline void __cdecl PostSoundMessage(const void* obj, uint32_t value) { ::PostSoundMessage((unsigned int)obj, (unsigned int)value); }
 namespace SP { __forceinline void cAppModeEditorBase_s0058_9ce0::ResetEconomy() { ((::SP::cAppModeEditorBase_s0057_5270*)this)->ResetEconomy(); } }
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_0150d100[];
+
+struct GO_005724e0 {
+    void Serialize_005724e0(void* stream);
+};
+
+// @ 0x005724e0
+void GO_005724e0::Serialize_005724e0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_0150d100, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}

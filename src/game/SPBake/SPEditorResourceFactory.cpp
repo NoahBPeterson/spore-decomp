@@ -3342,3 +3342,16 @@ extern "C" unsigned char g_0150c874[4] = {0};   // 0x0150c874
 extern "C" void __cdecl FUN_004bfc10(int a4);
 void FreeThroughThreadAllocator(void* p);   // 0x004c0100
 void* gXmlMemorySuite[3] = { (void*)FUN_004bfc10, (void*)FUN_004c0020, (void*)FreeThroughThreadAllocator };   // 0x0150c50c
+
+// 0x004bec80: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+#pragma optimize("y", off)
+// @ 0x004bec80
+extern "C" bool __cdecl FUN_004bec80(int a4)
+{
+    bool t1003;
+    *(int*)((char*)((int)(a4)) + 15012) = (int)((int)(-1));
+    t1003 = true;
+    return (bool)(t1003);
+}
+#pragma optimize("", on)

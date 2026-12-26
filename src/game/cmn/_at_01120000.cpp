@@ -1,4 +1,4 @@
-// src/game/cmn/_at_01120000.cpp -- migrated from slice(s) s0112dca0, s0112ce20 by tools/migrate/rewrite.py
+// src/game/cmn/_at_01120000.cpp -- migrated from slice(s) s0112fc10, s0112dca0, s0112ce20 by tools/migrate/rewrite.py
 // Object file: cmn/_at_01120000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -147,6 +147,11 @@ int __fastcall Stream_GetChunk(void* stream);                                   
 }
 }
 // ---- items of slice s0112dca0 end
+
+// ---- items of slice s0112fc10_lift begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" int __cdecl FUN_0112fb50(...);
+struct C_011e7c70 { void FUN_011e7c70(unsigned int); };
+// ---- items of slice s0112fc10_lift end
 
 // @ 0x0112ce20
 namespace rw { namespace audio { namespace core {
@@ -443,6 +448,7 @@ struct PacketStream_0112e9b0 {
     int mPadD8[4];
     int mbQueued[4];                      // +0xE8
 };
+
 // @ 0x0112e9b0
 void FUN_0112e9b0(int* s, int param_2, unsigned param_3, int param_4, u8 param_5)
 {
@@ -581,4 +587,32 @@ extern "C" int __cdecl FUN_0112f230(int a4, int a8)
     F_0113ff00((unsigned int)(t1005), (unsigned int)(t1003));
     t1009 = (int)((int)0);
     return (int)(t1009);
+}
+
+// @ 0x0112fc10
+extern "C" void __cdecl FUN_0112fc10(int a4, int a8)
+{
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    t1004 = (int)((int)0);
+    t1005 = (int)((int)(a8) + (int)200);
+    while ((int)(a4) != (int)*(int*)((char*)(t1005)) && (t1004 = (int)(t1004 + (int)1), t1005 = (int)(t1005 + (int)4), t1004 < (int)4)) {
+    }
+    *(int*)((char*)((int)(a8)) + 188) -= (int)1;
+    t1006 = (int)(*(int*)((char*)((int)(a8)) + (t1004)*4 + 216));
+    if (t1006 != (int)0) {
+        t1007 = (int)(*(int*)((char*)((int)(a8)) + 148));
+        ((C_011e7c70*)(t1007))->FUN_011e7c70((unsigned int)(t1006));
+        *(int*)((char*)((int)(a8)) + (t1004)*4 + 216) = (int)((int)0);
+    }
+    *(int*)((char*)((int)(a8)) + (t1004)*4 + 232) = (int)((int)0);
+    if ((int)*(int*)((char*)((int)(a8)) + 188) == (int)0) {
+        if ((unsigned int)*(int*)((char*)((int)(a8)) + 144) <= (unsigned int)0) {
+            *(int*)((char*)((int)(a8)) + 12) = (int)((int)3);
+        }
+    }
+    FUN_0112fb50((unsigned int)((int)(a8)));
+    return;
 }

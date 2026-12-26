@@ -1360,3 +1360,100 @@ void fnt_Arithmetic(TTExecCtx* c)
   }
   c->mStack = st;
 }
+
+// 0x008acfd0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s008acbf0/s008acbf0.cpp.
+// @ 0x008acfd0
+extern "C" void __cdecl FUN_008acfd0(int a4)
+{
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    *(int*)((char*)((int)(a4)) + 32) += (int)(-4);
+    t1002 = (int)(*(int*)((char*)((int)(a4)) + 40));
+    t1003 = (int)(*(volatile int*)((char*)((int)(a4)) + 32));
+    t1004 = (int)(*(unsigned short*)((char*)(t1003)));
+    *(unsigned short*)((char*)(t1002) + 136) = (unsigned short)((unsigned short)(t1004));
+    int* lq1 = (int*)((char*)(t1002) + 152);
+    t1005 = (int)(*lq1);
+    t1006 = (int)((short)(t1004));
+    t1007 = (int)((int (__cdecl*)(int, int))(t1005))((int)(t1002), (int)(t1006));
+    *(int*)((char*)(t1002) + 96) = (int)(t1007);
+    return;
+}
+
+// 0x008ad430: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s008acbf0/s008acbf0.cpp.
+// @ 0x008ad430
+extern "C" void __cdecl FUN_008ad430(int a4, int a8, int a12, int a16)
+{
+    int t1006;
+    int t1008;
+    int t1009;
+    unsigned char t1;
+    int t17;
+    int t1022;
+    int t1031;
+    int t1032;
+    *(int*)((char*)((int)(a4)) + 32) += (int)(-4);
+    t1006 = (int)(*(int*)((char*)((int)(a4)) + 8));
+    t1008 = (int)(*(int*)((char*)(((int)(*(int*)((char*)((int)(a4)) + 32))))));
+    int* hs_p1 = (int*)((char*)((int)(a4)) + 40);
+    t1009 = (int)(((int)(*hs_p1)) + (int)88);
+    t1 = (unsigned char)((unsigned char)*(unsigned char*)((char*)((int)(a4)) + 4) & (unsigned char)1);
+    *(int*)((char*)((int)(a4)) + 52) = (int)(t1008);
+    *(int*)((char*)((int)(a4)) + 48) = (int)(t1008);
+    if (t1 != (unsigned char)0) {
+        t17 = (int)((int (__cdecl*)(int, int, int))(((int)(*(int*)((char*)((int)(a4)) + 72)))))((int)((int)(a4)), (int)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(t1006))))) + (t1008)*4)))), (int)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(t1006) + 4)))) + (t1008)*4)))));
+        t1022 = (int)(((int)((int (__cdecl*)(int, int, int))(((int)(*(int*)((char*)(t1009) + 24)))))((int)((int)(a4)), (int)(t17), (int)((int)0))) - t17);
+    } else {
+        t1022 = (int)((int)0);
+    }
+    ((int (__cdecl*)(int, int, int, int))(((int)(*(int*)((char*)((int)(a4)) + 68)))))((int)((int)(a4)), (int)(t1006), (int)(t1008), (int)(t1022));
+    return;
+}
+
+// 0x008aebe0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s008aea40/s008aea40.cpp.
+struct C_008aeb00 { int FUN_008aeb00(); };
+
+// @ 0x008aebe0
+extern "C" void __cdecl FUN_008aebe0(int a4)
+{
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    *(int*)((char*)((int)(a4)) + 32) += (int)(-4);
+    t1002 = (int)(*(volatile int*)((char*)((int)(a4)) + 32));
+    if ((int)*(int*)((char*)(t1002)) == (int)0) {
+        t1004 = (int)((int)1);
+        do {
+            t1005 = (int)(*(int*)((char*)((int)(a4))));
+            t1006 = (int)(*(unsigned char*)((char*)(t1005)));
+            t1007 = (int)(t1005 + (int)1);
+            *(int*)((char*)((int)(a4)) + 4) = (int)(t1006);
+            *(int*)((char*)((int)(a4))) = (int)(t1007);
+            switch ((unsigned int)(t1006)) {
+              default:
+                t1002 = (int)((C_008aeb00*)(t1007))->FUN_008aeb00();
+                break;
+              case 89:
+                t1004 = (int)(t1004 - (int)1);
+                break;
+              case 88:
+                t1004 = (int)(t1004 + (int)1);
+                break;
+              case 27:
+                if (t1004 == (int)1) {
+                    return;
+                }
+            }
+        } while (t1004 != (int)0);
+    }
+    return;
+}
