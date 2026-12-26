@@ -1252,3 +1252,6 @@ const Vector3_00a35aa0 gZeroVector_00a35aa0;   // 0x0166e110
 
 // @ 0x01219660 __unwindfunclet$?ConfigurePrimitives@cAmbienceLayer@Audio@SP@@QAE_NXZ$0
 // (the unwind funclet the compiler emits for the function at 0x00a36250)
+
+// @ 0x01219620 __unwindfunclet$?ConnectPrimitive@cAmbienceLayer@Audio@SP@@QAEXIPAUIRetailAudioPrimitive@@@Z$2
+// (the unwind funclet the compiler emits for the function at 0x00a36070)
