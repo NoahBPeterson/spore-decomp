@@ -2116,13 +2116,18 @@ static __forceinline float SignMaskMin(float a, float b)
 }
 
 // two Newton-Raphson steps of rcp
-static __forceinline __m128 Reciprocal2(__m128 x)
+static __forceinline __m128 Reciprocal2(const __m128& x)
 {
     const __m128 two = Splat(2.0f);
     __m128 r = _mm_rcp_ps(x);
     r = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(r, x)), r);
     r = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(r, x)), r);
     return r;
+}
+
+static __forceinline __m128 MakeVector3(float x, float y, float z)
+{
+    return _mm_set_ps(x, z, y, x);
 }
 
 // @ 0x012045a0
@@ -2213,13 +2218,15 @@ void AABB::BuildSwept(const float* a2, const float* a3, const float* a4, const f
     __m128 d1 = _mm_sub_ps(*(const __m128*)(a5 + 4), v1);
     __m128 d2 = _mm_sub_ps(*(const __m128*)a5, v1);
     __m128 absmax = _mm_max_ps(Abs(d2), Abs(d1));
+    __m128 minDelta = _mm_mul_ps(absmax, Splat(1e-6f));
     __m128 delta = _mm_mul_ps(_mm_sub_ps(*(const __m128*)a3, v1), Splat(0.5f));
     __m128 adelta = Abs(delta);
-    __m128 slack = _mm_sub_ps(_mm_max_ps(_mm_mul_ps(absmax, Splat(1e-6f)), adelta), adelta);
-    float sx = Get(delta, 0) >= 0.0f ? 1.0f : -1.0f;
-    float sy = Get(delta, 1) >= 0.0f ? 1.0f : -1.0f;
-    float sz = Get(delta, 2) >= 0.0f ? 1.0f : -1.0f;
-    __m128 off = _mm_mul_ps(_mm_set_ps(sx, sz, sy, sx), slack);
+    __m128 sign = MakeVector3(
+        LaneX(delta) >= 0.0f ? 1.0f : -1.0f,
+        LaneY(delta) >= 0.0f ? 1.0f : -1.0f,
+        LaneZ(delta) >= 0.0f ? 1.0f : -1.0f);
+    __m128 slack = _mm_sub_ps(_mm_max_ps(adelta, minDelta), adelta);
+    __m128 off = _mm_mul_ps(sign, slack);
     mn = _mm_sub_ps(v1, off);
     mx = _mm_sub_ps(_mm_add_ps(*(const __m128*)a3, off), mn);
     rcp = Reciprocal2(mx);

@@ -503,11 +503,6 @@ void  __fastcall ElemCopy28(void* dst, const void* src);
 void* __fastcall LayoutCtor(void* self);              // 0x810000
 extern "C" void __fastcall Vec34Dtor(int* v) throw(...);    // 0x80b8f0
 extern "C" void __fastcall Vec42CDtor(int* v) throw(...);   // 0x80b930
-// The line helpers take the line in ecx (a __thiscall); declare them on a line-shaped stub so the call does too.
-struct TrayLineOps {
-    void  __thiscall FUN_0080b4d0(void* ctx);            // 0x80b4d0
-    void  __thiscall FUN_0080b000();                     // 0x80b000
-};
 extern "C" void* __cdecl  FUN_0080cab0(void* last, void* end, void* first) throw(...);   // 0x80cab0
 extern "C" void  __cdecl  FUN_0080aee0(void* first, void* last, void* dst) throw(...);      // 0x80aee0
 void* __cdecl  VecCopyCtor(void* first, void* last, void* dst);     // 0x80cbd0
@@ -1889,47 +1884,45 @@ Win* Big3::FUN_0080c520(float a, float b, int c)
 // @ 0x0080c5d0
 void __thiscall cSPUIInfoLineTray::Method(void* p, float fA, float fB, void* ctx)
 {
-    cSPUIInfoLine* old = mCurrent;
-    if (p != old) {
-        if (p) ((VF0v)VT(p)[0])(p);          // AddRef
-        mCurrent = (cSPUIInfoLine*)p;
-        if (old) ((VF0v)VT(old)[1])(old);    // Release
+    EA::UTFWin::IWindow* parent = (EA::UTFWin::IWindow*)p;
+    EA::UTFWin::IWindow* old = (EA::UTFWin::IWindow*)mCurrent;
+    if (parent != old) {
+        if (parent) parent->AddRef();
+        mCurrent = (cSPUIInfoLine*)parent;
+        if (old) old->Release();
     }
-    f32 acc = 0.0f;
-    for (u32 i = 0, off = 0; i < (u32)mVec.Count(); ++i, off += 0x42c) {
-        cSPUIInfoLine* e = (cSPUIInfoLine*)((u8*)mVec.begin + off);
-        if (((AtlasState*)e)->Validate() && e->layout && e->flag41c) {
-            void* win = e->layout->FindWindowByID(0x79830aa, 0);
-            ((TrayLineOps*)e)->FUN_0080b4d0(ctx);
-            ((Big3*)e)->FUN_0080b6b0();
-            ((TrayLineOps*)e)->FUN_0080b000();
+    float maxWidth = 0.0f;
+    for (u32 i = 0; i < (u32)(mVec.end - mVec.begin); ++i) {
+        cSPUIInfoLine* line = &mVec.begin[i];
+        if (((AtlasState*)line)->Validate()) {
+            EA::UTFWin::IWindow* win = (EA::UTFWin::IWindow*)((Big3*)line)->method((int)ctx);
             if (win) {
-                float* r = (float*)((VF0)VT(win)[0x38 / 4])(win);
-                f32 d = r[2] - r[0];
-                acc = SseMax(acc, d);
+                const EA::RectT<float>& area = win->GetPhysicalArea();
+                float width = area.mRight - area.mLeft;
+                maxWidth = SseMax(maxWidth, width);
             }
         }
     }
-    acc = SseClamp(acc, fA, fB);
-    f32 pos = 0.0f;
-    for (u32 i = 0, off = 0; i < (u32)mVec.Count(); ++i, off += 0x42c) {
-        cSPUIInfoLine* e = (cSPUIInfoLine*)((u8*)mVec.begin + off);
-        if (!((AtlasState*)e)->Validate()) continue;
-        cSPUIInfoLine* x = (cSPUIInfoLine*)((Big3*)e)->FUN_0080c520(acc, acc, (int)ctx);
-        if (!x) continue;
-        ((VF0v)VT(x)[0])(x);                       // AddRef
-        void* s = ((VF0)VT(x)[0x10 / 4])(x);
-        if (s) {
-            void* s2 = ((VF0)VT(x)[0x10 / 4])(x);
-            ((VF1v)VT(s2)[0xdc / 4])(s2, x);
+    maxWidth = SseClamp(maxWidth, fA, fB);
+    float yPos = 0.0f;
+    for (u32 i = 0; i < (u32)(mVec.end - mVec.begin); ++i) {
+        cSPUIInfoLine* line = &mVec.begin[i];
+        if (((AtlasState*)line)->Validate()) {
+            EA::UTFWin::IWindow* win = (EA::UTFWin::IWindow*)((Big3*)line)->FUN_0080c520(maxWidth, maxWidth, (int)ctx);
+            if (win) {
+                win->AddRef();
+                if (win->GetParent()) {
+                    win->GetParent()->ChildRemove(win);
+                }
+                parent->ChildAdd(win);
+                win->SetPhysicalPosition(0.0f, yPos);
+                const EA::RectT<float>& area = win->GetPhysicalArea();
+                yPos += area.mBottom - area.mTop;
+                win->Release();
+            }
         }
-        ((VF1v)VT(p)[0xd8 / 4])(p, x);
-        ((VFFv)VT(x)[0x70 / 4])(x, 0.0f, pos);
-        float* r = (float*)((VF0)VT(x)[0x38 / 4])(x);
-        pos += r[3] - r[1];
-        ((VF0v)VT(x)[1])(x);                       // Release
     }
-    ((VFFv)VT(p)[0x74 / 4])(p, acc, pos);
+    parent->SetPhysicalSize(maxWidth, yPos);
 }
 
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0

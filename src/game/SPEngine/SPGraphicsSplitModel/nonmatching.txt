@@ -9,7 +9,6 @@
 0079e950 0 other: moved from match/slices/s0079e950/s0079e950.cpp; register allocation and loop schedule differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 007a1000  150  complete; register allocation/spill of loop pointer differs
 007a11c0  420  complete; loop/iterator skeleton and spill layout differ
-007a1740 444 B::CopyFrom complete; regalloc/loop-carried spills differ (this spilled, ebx=idx in orig); needs /GS- flags; difftest WEAK (777/1500 valid, 55% coverage, no mismatch) after fixing two receivers: vector resize at 0x71f7e0 runs on A+0x1c and Build at 0x7a1400 on the sub-object at B+8 flags: /O2 /MD /Gy /EHsc /TP
 007998a0 75 complete equivalence PASS; plane-intersection (float10/x87) evaluation order differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 007999a0 292 complete equivalence FAIL-KEPT 1/400 inputs 1-ULP x87 st0 difference flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00799b50 163 complete equivalence FAIL-KEPT st0 NaN sign (positive vs negative QNaN) on 5/65 inputs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

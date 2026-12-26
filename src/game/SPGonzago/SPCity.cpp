@@ -1424,8 +1424,11 @@ struct cCityCreature {
     __forceinline int Release() { return ((cAnimatingCreature_s00a0_4d20*)this)->Release(); }
     __forceinline void SetTurnRate(int rate) { ((cAnimatingCreature_s00a0_4c80*)this)->SetTurnRate(rate); }
     void FUN_00a047d0(u8 a);                           // 0x00a047d0
-    __forceinline void SetColor(const CreatureColor& color) { mColor.r = color.r; mColor.g = color.g; mColor.b = color.b; mColor.a = 1.0f; }
-    static __forceinline CreatureColor Opaque(const float* rgb) { return CreatureColor(rgb[0], rgb[1], rgb[2], 1.0f); }
+    void SetColor(const CreatureColor& color) {
+        float& r = mColor.r; float& g = mColor.g; float& b = mColor.b; float& a = mColor.a;
+        r = color.r; g = color.g; b = color.b; a = 1.0f;
+    }
+    static CreatureColor Opaque(const float* rgb) { return CreatureColor(rgb[0], rgb[1], rgb[2], 1.0f); }
 };
 struct cCityCreatureWorld {
     virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3(); virtual void w4();

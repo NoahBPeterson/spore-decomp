@@ -14,6 +14,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/KeyFilter.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
@@ -1888,13 +1889,22 @@ template <typename T> struct RefPtr {
     }
 };
 
-struct IKeyFilter;
-template <typename T> struct KeyVec { T* mpBegin; T* mpEnd; T* mpCapacity; };
+template <typename T> struct KeyVec {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    const char* mpAllocName;
+    uint32_t mAllocPad;
+    KeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+};
 struct IResourceManager {
     virtual ~IResourceManager();
     virtual bool Initialize();
     virtual bool Dispose();
-    virtual bool GetResource(const ResourceKey* key, RefPtr<IRefCounted>* dst, void* a, void* b, void* c, void* d);  // 0x0c
+    virtual bool GetResource(const EA::ResourceMan::Key& key, IRefCounted** dst = 0, void* a = 0, void* b = 0, void* c = 0, void* d = 0);  // 0x0c
     virtual bool GetResourceAsync();
     virtual bool GetLoadedResource(const ResourceKey* key, RefPtr<IRefCounted>* dst);                                 // 0x14
     virtual bool ReloadResource();
@@ -1905,7 +1915,7 @@ struct IResourceManager {
     virtual int GetTypeMapping();
     virtual int FindRecord();
     virtual int GetResourceKeyList();
-    virtual int GetRecordKeyList(KeyVec<ResourceKey>* dst, IKeyFilter* filter, void* dbs);                            // 0x38
+    virtual int GetRecordKeyList(KeyVec<EA::ResourceMan::Key>* dst, EA::ResourceMan::KeyFilter* filter, void* dbs);   // 0x38
     virtual int GetRecordKeyList2();
     virtual bool RegisterChangeNotification();
     virtual bool RegisterFactory(bool add, struct IFactory_s0061_4050* factory, int arg);                            // 0x44
@@ -1922,10 +1932,7 @@ struct IResourceManager {
 };
 inline IResourceManager* GetManager() { return (IResourceManager*)SP::ResourceManager(); }
 
-struct IKeyFilter { virtual bool Accept(const ResourceKey*); };
-} extern "C" void* g_13eb394[];  // base-class vtable
-namespace mig_00614050 {
-struct TypeKeyFilter : IKeyFilter {
+struct TypeKeyFilter : EA::ResourceMan::KeyFilter {
     uint32_t mnType;
     TypeKeyFilter(uint32_t t) : mnType(t) {}
 };
@@ -1933,6 +1940,7 @@ struct TypeKeyFilter : IKeyFilter {
 struct cPollinator_s0061_4050 {
     char pad[0x58];
     SP::Pollen::PollinatorAssetDirectory* mpAssetDirectory;
+    SP::Pollen::PollinatorAssetDirectory* AssetDirectory() { return mpAssetDirectory; }
 };
 cPollinator_s0061_4050* GetPollinator();   // 0x0067cb30
 
@@ -2026,37 +2034,27 @@ struct PFRecordRead_s0061_4050 : RecordReadBase {
 // @ 0x00614050
 void cAssetCache::LoadAll()
 {
-    KeyVec<ResourceKey> keys = { 0, 0, 0 };
+    KeyVec<EA::ResourceMan::Key> keys;
     TypeKeyFilter filter(0xfd60f0c1);
     GetManager()->GetRecordKeyList(&keys, &filter, 0);
-    for (uint32_t i = 0; i < (uint32_t)(keys.mpEnd - keys.mpBegin); ++i) {
-        RefPtr<IRefCounted> obj;
-        IResourceManager* mgr = GetManager();
-        obj = 0;
-        if (mgr->GetResource(&keys.mpBegin[i], &obj, 0, 0, 0, 0)) {
-            if (obj.p) {
-                cPollenAsset* a = (cPollenAsset*)obj.p->Cast(0xaaff1cde);
+    for (uint32_t i = 0; i < keys.size(); ++i) {
+        EA::AutoRefCount<IRefCounted> obj;
+        if (GetManager()->GetResource(keys[i], obj.AsPPTypeParam())) {
+            if (obj.mpObject) {
+                cPollenAsset* a = (cPollenAsset*)obj.mpObject->Cast(0xaaff1cde);
                 if (a) {
-                    u64 key1;
-                    u64 key2;
-                    ResourceKey lk = { 0, 0, 0 };
-                    if (mpPollinator->mpAssetDirectory->GetLocalKey(a->GetId(), (EA::ResourceMan::Key *)&lk) &&
-                        GetManager()->GetResource(&lk, 0, 0, 0, 0, 0)) {
-                        key1 = a->GetId();
-                        *mMap.operator_index(key1) = a;
+                    EA::ResourceMan::Key lk;
+                    if (mpPollinator->AssetDirectory()->GetLocalKey(a->GetId(), &lk) &&
+                        GetManager()->GetResource(lk)) {
+                        *mMap.operator_index(a->GetId()) = a;
                     } else if (a->GetId() < 0xffffffffull) {
-                        key2 = a->GetId();
-                        *mMap.operator_index(key2) = a;
+                        *mMap.operator_index(a->GetId()) = a;
                     } else {
                         Fn613c60(a);
                     }
                 }
             }
         }
-    }
-    *(void* volatile*)&filter = g_13eb394;
-    if (keys.mpBegin) {
-        if (((int*)keys.mpBegin)[-1]) operator delete[](keys.mpBegin);
     }
 }
 

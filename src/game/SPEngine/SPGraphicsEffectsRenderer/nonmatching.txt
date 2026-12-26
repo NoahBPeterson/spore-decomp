@@ -19,7 +19,6 @@
 006f0fb0 881 complete AddParticleSet; EH frame/refcount-release layout differs; difftest PASS 317 valid 62.4% (flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE)
 006f1510 197 complete vector Insert; EH unwind states (objects with dtors) not reproduced flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 006ec0c0 253 regalloc: S8::m0c0 slot-buffer fill (returns bool, 5 args): argument layout and calls now match retail; remaining diff is register choice and the slot pointer being recomputed.
-006efc70 535 regalloc: Effects0B90::Pass2 model-particle pass: near match; swapped movss load order for the radius and the loop store of the inactive flag.
 006efe90 1166 regalloc: Effects0B90::RenderTextureParticles: same calls, loops and stores; retail uses a different register assignment for the identity-matrix stores and frame size.
 006f0320 627 frame: cEffectsRenderer::AddTextureParticleSet: behaviour matches; retail builds its temp as a 0x70-byte object inside an EH frame, ours uses an S5 (0x240) temp.
 006f05a0 610 frame: cEffectsRenderer::AddModelParticleSet: behaviour matches; same temp-size and EH-frame difference as 006f0320.

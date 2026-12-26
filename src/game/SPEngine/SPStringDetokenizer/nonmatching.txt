@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 006b59d0 292 complete (flags /GS-); alloc size is add/add in the original but lea here, plus two register picks (edx/ecx) [equiv: WEAK, no mismatch]
-006b5d20 459 complete (flags /GS-); register allocation differs (this is spilled and table/count live in ebx/esi in the original; bInToken lives in the dead pStr arg slot), block order otherwise follows [equiv: WEAK, no mismatch]
 006b6000  0  other: restored from match/slices/s006b5770/s006b5770.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

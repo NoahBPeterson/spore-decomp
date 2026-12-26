@@ -2865,62 +2865,64 @@ cPickContext* __cdecl AllocPickCtx(void*, int, int); // 0x012016d0
 // @ 0x0073e080
 bool SP::cModelInstanceRetail::PickLineWithHit(const float* pLine, const float* pDir, cTransformData* pTransform, float* pOut)
 {
-    if (mHull.p == 0)
-        return false;
-
-    __m128 origin = _mm_set_ps(pLine[0], pLine[2], pLine[1], pLine[0]);
-    __m128 dir    = _mm_set_ps(pDir[0], pDir[2], pDir[1], pDir[0]);
-    cM4 xf;
-    if (pTransform->mScale != kOne) {
-        pTransform->BackTransformPoint(&origin);
-        pTransform->BackTransformPoint(&dir);
-        _mm_store_ps((float*)&xf.t, _mm_setzero_ps());
-        _mm_store_ps((float*)&xf.r2, _mm_set_ps(0.0f, kOne, 0.0f, 0.0f));
-        _mm_store_ps((float*)&xf.r1, _mm_set_ps(0.0f, 0.0f, kOne, 0.0f));
-        _mm_store_ps((float*)&xf.r0, _mm_set_ps(0.0f, 0.0f, 0.0f, kOne));
-    } else {
-        float s = pTransform->mScale;
-        *(cVec3POD*)&xf.t = pTransform->mTranslation;
-        xf.r0.x = pTransform->mRotation[0] * s; xf.r0.y = pTransform->mRotation[1] * s; xf.r0.z = pTransform->mRotation[2] * s;
-        xf.r1.x = pTransform->mRotation[3] * s; xf.r1.y = pTransform->mRotation[4] * s; xf.r1.z = pTransform->mRotation[5] * s;
-        xf.r2.x = pTransform->mRotation[6] * s; xf.r2.y = pTransform->mRotation[7] * s; xf.r2.z = pTransform->mRotation[8] * s;
-    }
-
-    cPickContext* ctx = g_pPickCtx;
-    if (ctx == 0) {
-        rw::BaseResources<4> desc;
-        rw::BaseResourceDescriptors<4> tmp = AllocPickDesc4V(4, 4);
-        PickCombine_540(&desc, tmp);
-        ctx = AllocPickCtx(&desc, 4, 4);
-        g_pPickCtx = ctx;
-    }
-    uint32_t scratch[25];
-    void* pScratch = scratch;
-    ctx->InitM128(&pScratch, 0, 1, &origin, &dir);
-    ctx->mMode = 2;
-    float minDist = kFltMax;
-    int n;
-    bool miss;
-    do {
-        ctx->mnHits = 0;
-        ctx->mE8 = 0;
-        cHullDb* db = ((cHullResForPick*)mHull.p)->GetAllocator();
-        typedef int (__thiscall *TraverseFn)(cHullDb*, cPickContext*, cM4*);
-        int r = ((TraverseFn)db->mpVtbl2[5])(db, ctx, &xf);
-        ctx = g_pPickCtx;
-        n = ctx->mnHits;
-        miss = (r == 0);
-        for (int i = 0; i < n; i++) {
-            float d = ctx->mpHits[i].mDist;
-            if (d < minDist)
-                minDist = d;
+    cIRefCount* hull0 = mHull.p;
+    if (hull0) {
+        cVec3Aligned a0((const cVec3*)pLine);
+        cVec3Aligned a1((const cVec3*)pDir);
+        float scale = pTransform->mScale;
+        cM4a mat;
+        int i = 0;
+        if (scale != kOne) {
+            pTransform->BackTransformPoint((__m128*)&a0);
+            pTransform->BackTransformPoint((__m128*)&a1);
+            mat.Set(
+                _mm_set_ps(0.0f, 0.0f, 0.0f, kOne),
+                _mm_set_ps(0.0f, 0.0f, kOne, 0.0f),
+                _mm_set_ps(0.0f, kOne, 0.0f, 0.0f),
+                _mm_setzero_ps());
+        } else {
+            float r00 = pTransform->mRotation[0], r01 = pTransform->mRotation[1], r02 = pTransform->mRotation[2];
+            mat.r0.x = r00 * scale; mat.r0.y = r01 * scale; mat.r0.z = r02 * scale;
+            float r10 = pTransform->mRotation[3], r11 = pTransform->mRotation[4], r12 = pTransform->mRotation[5];
+            mat.r1.x = r10 * scale; mat.r1.y = r11 * scale; mat.r1.z = r12 * scale;
+            float r20 = pTransform->mRotation[6], r21 = pTransform->mRotation[7], r22 = pTransform->mRotation[8];
+            mat.r2.x = r20 * scale; mat.r2.y = r21 * scale; mat.r2.z = r22 * scale;
+            *(cVec3POD*)&mat.t = pTransform->mTranslation;
         }
-    } while (pOut != 0 && (unsigned)n > 0u && miss);
-
-    if (kFltMax > minDist) {
-        if (pOut != 0)
-            *pOut = minDist;
-        return true;
+        cPickContext* ctx = g_pPickCtx;
+        if (ctx == 0) {
+            rw::BaseResources<4> res;
+            PickCombine_540(&res, AllocPickDesc4V(4, 4));
+            ctx = AllocPickCtx(&res, 4, 4);
+            g_pPickCtx = ctx;
+        }
+        uint32_t buf[24];
+        void* bufPtr = buf;
+        ((cPickInitObj*)ctx)->Init((int)&bufPtr, 0, 1, (cVec4Aligned*)&a0, (cVec4Aligned*)&a1);
+        float k0 = kFltMax;
+        ctx->mMode = 2;
+        float minDist = k0;
+        bool again;
+        do {
+            ctx->mnHits = 0;
+            ctx->mE8 = 0;
+            cHullResForPick* h = (cHullResForPick*)mHull.p;
+            cHullDb* db = h->GetAllocator();
+            void** iface = db->mpVtbl2;
+            typedef int (__thiscall *TraverseFn)(cHullDb*, cPickContext*, cM4a*);
+            again = (((TraverseFn)iface[5])(db, ctx, &mat) == 0);
+            ctx = g_pPickCtx;
+            int nh = ctx->mnHits;
+            for (i = 0; i < nh; ++i) {
+                if (minDist > ctx->mpHits[i].mDist)
+                    minDist = ctx->mpHits[i].mDist;
+            }
+        } while (pOut && (unsigned)ctx->mnHits > 0u && again);
+        if (kFltMax > minDist) {
+            if (pOut != 0)
+                *pOut = minDist;
+            return true;
+        }
     }
     return false;
 }

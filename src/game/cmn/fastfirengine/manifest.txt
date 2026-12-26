@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/cmn/fastfirengine.cpp  ?LoadDistributionCalc@FastFirEngine@core@audio@rw@@QAEXHH@Z  0114e400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/fastfirengine.cpp  ?Configure@FastFirEngine@core@audio@rw@@QAEHHHHHHHPAF@Z  0114e5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

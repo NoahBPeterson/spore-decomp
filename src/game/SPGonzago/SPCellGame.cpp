@@ -3322,7 +3322,7 @@ static inline int sBuildResampleGroups(void* tree, int fromLevel, int toLevel, i
   return FUN_00e4f750(tree, fromLevel, toLevel, 0, &output, &numFrom, &numTo);
 }
 
-static inline void sAccumulate(Vector3& sum, const Vector3& v)
+static inline void sAccumulate(const Vector3& v, Vector3& sum)
 {
   float x = sum.x + v.x, y = sum.y + v.y, z = sum.z + v.z;
   sum.x = x;
@@ -3352,23 +3352,27 @@ static __declspec(noinline) void sResampleNodes(void* tree, unsigned int cellId,
     if (*numNodes == 1) {
       cCellPool* cells = &gspCellGame->mCellPool;
       char* cell = cells->Get(cellId);
-      for (; total < ((const cResampleGroup*)groups)->numToNodes; ++total)
-        nodes[total] = FUN_00e4dbc0((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, (const Vector3*)(cell + 0x4c),
-                                    (const Vector3*)(cell + 0x90), 1.0f, cellId);
+      if (groups[1] > 0 && groups[1] != 0)
+        for (; total < ((const cResampleGroup*)groups)->numToNodes; ++total)
+          nodes[total] = FUN_00e4dbc0((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, (const Vector3*)(cell + 0x4c),
+                                      (const Vector3*)(cell + 0x90), 1.0f, cellId);
     } else {
-      for (int i = 0; i < *numNodes; ++i) {
-        position[i] = ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->position[nodes[i]];
-        velocity[i] = ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->velocity[nodes[i]];
-        FUN_00e4ec30((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, nodes[i]);
-        nodes[i] = SP::kFluidIndexNone;
-      }
+      int i = 0;
+      if (*numNodes > 0)
+        for (; i < *numNodes; ++i) {
+          position[i] = ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->position[nodes[i]];
+          velocity[i] = ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->velocity[nodes[i]];
+          FUN_00e4ec30((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, nodes[i]);
+          nodes[i] = SP::kFluidIndexNone;
+        }
       const cResampleGroup* group = (const cResampleGroup*)groups;
-      for (int i = 0; i < numGroups; ++i) {
-        for (int j = 0; j < group->numToNodes; ++j)
-          nodes[total++] = FUN_00e4dbc0((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, &position[i], &velocity[i],
-                                        1.0f, cellId);
-        group = (const cResampleGroup*)&group->items[group->numToNodes + 1];
-      }
+      if (numGroups > 0)
+        for (int i = 0; i < numGroups; ++i) {
+          for (int j = 0; j < group->numToNodes; ++j)
+            nodes[total++] = FUN_00e4dbc0((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, &position[i], &velocity[i],
+                                          1.0f, cellId);
+          group = (const cResampleGroup*)&group->items[group->numToNodes + 1];
+        }
     }
     *numNodes = total;
   } else {
@@ -3379,9 +3383,9 @@ static __declspec(noinline) void sResampleNodes(void* tree, unsigned int cellId,
       position[i] = gCellWorldCenter;
       for (int j = 0; j < group->numFromNodes; ++j) {
         const SP::FluidIndex node = nodes[total];
-        sAccumulate(position[i], ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->position[node]);
+        sAccumulate(((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->position[node], position[i]);
         Vector3& groupVelocity = velocity[i];
-        sAccumulate(groupVelocity, ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->velocity[node]);
+        sAccumulate(((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->velocity[node], groupVelocity);
         FUN_00e4ec30((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, node);
         nodes[total++] = SP::kFluidIndexNone;
       }
@@ -5370,20 +5374,28 @@ void keep_00e5a1a0(char* cell) { FUN_00e5a1a0(cell); }
 // @ 0x00e5a2a0
 float FUN_00e5a2a0(float* a, float* b, float d)
 {
+  struct Vec3Assign : cSPVector3 {
+    Vec3Assign() {}
+    Vec3Assign(float px, float py, float pz) : cSPVector3(px, py, pz) {}
+    Vec3Assign& operator=(const Vec3Assign& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    static Vec3Assign Transform(const float* m, const float* v)
+    {
+      return Vec3Assign(
+        m[0] * v[0] + m[3] * v[1] + m[6] * v[2],
+        m[1] * v[0] + m[4] * v[1] + m[7] * v[2],
+        m[2] * v[0] + m[5] * v[1] + m[8] * v[2]);
+    }
+  };
   if ((gCellNegAxisYSet & 1) == 0) {
     gCellNegAxisYSet |= 1;
     gCellNegAxisY[0] = -gCellAxisY[0];
     gCellNegAxisY[1] = -gCellAxisY[1];
     gCellNegAxisY[2] = -gCellAxisY[2];
   }
-  float va[3], vb[3];
-  va[0] = (a[6] * gCellNegAxisY[2] + a[3] * gCellNegAxisY[1]) + a[0] * gCellNegAxisY[0];
-  va[1] = (a[7] * gCellNegAxisY[2] + a[4] * gCellNegAxisY[1]) + a[1] * gCellNegAxisY[0];
-  va[2] = (a[8] * gCellNegAxisY[2] + a[5] * gCellNegAxisY[1]) + a[2] * gCellNegAxisY[0];
-  vb[0] = (b[6] * gCellNegAxisY[2] + b[3] * gCellNegAxisY[1]) + b[0] * gCellNegAxisY[0];
-  vb[1] = (b[7] * gCellNegAxisY[2] + b[4] * gCellNegAxisY[1]) + b[1] * gCellNegAxisY[0];
-  vb[2] = (b[8] * gCellNegAxisY[2] + b[5] * gCellNegAxisY[1]) + b[2] * gCellNegAxisY[0];
-  return AngleBetween(va, vb, gCellAxisZ) / d;
+  Vec3Assign va, vb;
+  va = Vec3Assign::Transform(a, gCellNegAxisY);
+  vb = Vec3Assign::Transform(b, gCellNegAxisY);
+  return AngleBetween(&va.x, &vb.x, gCellAxisZ) / d;
 }
 
 // @ 0x00e5a850

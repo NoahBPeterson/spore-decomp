@@ -1,5 +1,3 @@
-00f19e70 398 scenario-progress predicate query; register allocation/FP association differ; equiv UNSUPPORTED (original faults on all inputs)
-00f1a120 398 dialog-target setup; layout-driven codegen differs; equiv UNSUPPORTED (original faults on all inputs)
 00f1a320 259 goal/avatar scan; register allocation differs; equiv PASS
 00f1a440 430 goal-pair scan; register allocation differs; equiv WEAK (203 valid, 34.7%)
 00f1a640 256 goal/act scan; register allocation differs; equiv WEAK (159 valid, 68.7%)

@@ -17,6 +17,22 @@
 #include "_at_00790000/refvec_fwd.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
+namespace mig_s0042cbf0 {  // defined in SPEngine/SPGraphicsModelUtilities.cpp
+struct HandleEntry;
+struct fwd_tag {};
+struct FixedEntryVector3 {
+    void DoAssign(const HandleEntry* first, const HandleEntry* last, fwd_tag);  // 0x0042d020
+};
+}
+struct KeyVector {  // defined in SPEngine/SPGraphicsMeshJoin.cpp
+    uint32_t d[5];
+    KeyVector& operator=(const KeyVector&);  // 0x00735dd0
+};
+struct SectionVec {  // defined in SPEngine/SPGraphicsMeshJoin.cpp
+    struct Vert* b;
+    struct Vert* e;
+    void resize(unsigned n);  // 0x0071f7e0
+};
 struct FixedIdVector6 {  // defined in SPEngine/_at_00710000.cpp
     FixedIdVector6* Assign(FixedIdVector6 const&);  // 0x00719170
 };
@@ -562,8 +578,20 @@ struct EntVec3 {
     uint32_t* b;
     uint32_t* e;
     void Erase(uint32_t* f, uint32_t* l);               // 0x004772a0
-    void DoAssign(uint32_t* f, uint32_t* l, void* tag); // 0x0042d020
     uint32_t cap;
+    void assign(uint32_t* f, uint32_t* l) {
+        mig_s0042cbf0::fwd_tag tag;
+        ((mig_s0042cbf0::FixedEntryVector3*)this)->DoAssign(
+            (const mig_s0042cbf0::HandleEntry*)f,
+            (const mig_s0042cbf0::HandleEntry*)l, tag);
+    }
+    EntVec3& operator=(const EntVec3& o) {
+        if (this != &o) {
+            Erase(b, e);
+            assign(o.b, o.e);
+        }
+        return *this;
+    }
 };
 
 struct Vert {
@@ -576,25 +604,15 @@ struct Vert {
 
 struct Prim { int a, b, c, d, e; };
 
-struct Inline8 {
-    void Assign(const Inline8&);            // 0x00735dd0
-    uint32_t d[5];
-};
-
-struct VertVec {
-    Vert* b;
-    Vert* e;
-    void resize(int n);                     // 0x0071f7e0
-};
-
 struct A : RcBase {
-    Inline8 inl;                            // +0x08
-    Vert* vb;                               // +0x1c
-    Vert* ve;                               // +0x20
+    KeyVector inl;                          // +0x08
+    union {
+        struct { Vert* vb; Vert* ve; };
+        SectionVec mSections;
+    };
     uint32_t m24, m28, m2c;
     Prim* pb;                               // +0x30
     Prim* pe;                               // +0x34
-    void ResizeVerts(int n) { ((VertVec*)&vb)->resize(n); }
 };
 
 struct B;
@@ -612,9 +630,24 @@ struct C {
     __forceinline RcBase* Build(A* src);    // 0x007a1400
 };
 
+template <class T> struct BRef {
+    T* mp;
+    T* operator->() const { return mp; }
+    operator T*() const { return mp; }
+    BRef& operator=(T* o) {
+        if (o != mp) {
+            T* old = mp;
+            if (o) o->AddRef();
+            mp = o;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+
 struct B {
-    A* p;                                   // +0x00
-    RcBase* q;                              // +0x04
+    BRef<A> p;                              // +0x00
+    BRef<RcBase> q;                         // +0x04
     C c;                                    // +0x08
     Vec16* idx;                             // +0x48
     uint32_t m4c[6];
@@ -4537,10 +4570,9 @@ __forceinline RcBase* C::Build(A* src) { return (RcBase*)((GeomBuilder*)this)->B
 
 // @ 0x007a1740
 void B::CopyFrom(A* src) {
-  A* pp = p;
-  if (pp->pe - pp->pb > 0) {
-    p->inl.Assign(src->inl);
-    p->ResizeVerts(src->ve - src->vb);
+  if (p->pe - p->pb > 0) {
+    p->inl = src->inl;
+    p->mSections.resize(src->ve - src->vb);
     int n = src->ve - src->vb;
     for (int i = 0; i < n; ++i) {
       Vert* d = &p->vb[i];
@@ -4548,12 +4580,7 @@ void B::CopyFrom(A* src) {
       Vec16* iv = &idx[i];
       d->f10 = s->f10;
       d->f14 = s->f14;
-      EntVec3* sp = &s->f44;
-      EntVec3* dp = &d->f44;
-      if (dp != sp) {
-        dp->Erase(dp->b, dp->e);
-        dp->DoAssign(sp->b, sp->e, src);
-      }
+      d->f44 = s->f44;
       int cnt = iv->e - iv->b;
       if (cnt != 0) {
         Range r(cnt, iv->b);
@@ -4561,18 +4588,9 @@ void B::CopyFrom(A* src) {
       }
     }
   } else {
-    if (pp) {
-      p = 0;
-      pp->Release();
-    }
+    p = 0;
   }
-  RcBase* np = c.Build(src);
-  RcBase* old = q;
-  if (np != old) {
-    if (np) np->AddRef();
-    q = np;
-    if (old) old->Release();
-  }
+  q = c.Build(src);
 }
 
 #define ONE_DST(NAME, CB)                                                  \

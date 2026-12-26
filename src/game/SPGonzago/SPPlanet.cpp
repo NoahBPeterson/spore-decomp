@@ -48,6 +48,7 @@ extern "C" char g_145c748[];
 #include "EA/Messaging/Server.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/VectorOperators.h"
 #include "EA/AutoRefCount.h"
 // Real classes and functions the stand-ins below forward to.
 #include "SP/cGonzagoTimer.h"
@@ -621,37 +622,50 @@ struct cSpatialEntry {
     int mField18;                // 0x18
     int mPad1c;                  // 0x1c
 };
+// orders points, nodes and placed objects by squared distance from a reference point
+struct cSortPoint : public rw::math::fpu::Vector3Template<float, 0> {
+    cSortPoint() {}
+    cSortPoint(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    cSortPoint(const rw::math::fpu::Vector3Template<float, 0>& other) { x = other.x; y = other.y; z = other.z; }
+    cSortPoint(const cSortPoint& other) { x = other.x; y = other.y; z = other.z; }
+};
 struct cPositionedObject {
     uint8_t mPad00[0x5c];        // 0x00
     float mX;                    // 0x5c
     float mY;                    // 0x60
     float mZ;                    // 0x64
+    const cSortPoint& GetPosition() const { return *(const cSortPoint*)&mX; }
 };
 struct cNode {
     uint8_t mPad00[0x10];        // 0x00
     float mX;                    // 0x10
     float mY;                    // 0x14
     float mZ;                    // 0x18
+    const cSortPoint& GetPosition() const { return *(const cSortPoint*)&mX; }
 };
-// orders points, and nodes by their position, nearest to a reference point first
-struct cSortPoint {
-    float x, y, z;
-    cSortPoint(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    cSortPoint(const cSortPoint& other) : x(other.x), y(other.y), z(other.z) {}
-    cSortPoint& operator-=(const cSortPoint& other) { x -= other.x; y -= other.y; z -= other.z; return *this; }
-    cSortPoint operator-(const cSortPoint& other) const { return cSortPoint(x - other.x, y - other.y, z - other.z); }
-    float LengthSquared() const { return x * x + y * y + z * z; }
-};
+static inline rw::math::fpu::Vector3Value SortSubtract(
+    const rw::math::fpu::Vector3Template<float, 0>& a,
+    const rw::math::fpu::Vector3Template<float, 0>& b)
+{
+    rw::math::fpu::Vector3Value r(a.x - b.x, a.y - b.y, a.z - b.z);
+    return r;
+}
+static inline float SortLengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+static inline float SortPointLengthSquared(const cSortPoint& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
 struct cNearestPointFirst {
     cSortPoint mReference;
     cNearestPointFirst(float x, float y, float z) : mReference(x, y, z) {}
     bool operator()(const cSortPoint* pFirst, const cSortPoint* pSecond) const
     {
-        cSortPoint toFirst = mReference;
-        toFirst -= *pFirst;
-        cSortPoint toSecond = mReference;
-        toSecond -= *pSecond;
-        return toFirst.LengthSquared() < toSecond.LengthSquared();
+        cSortPoint toFirst = SortSubtract(mReference, *pFirst);
+        cSortPoint toSecond = SortSubtract(mReference, *pSecond);
+        return SortLengthSquared(toFirst) < SortLengthSquared(toSecond);
     }
 };
 struct cNearestNodeFirst {
@@ -659,7 +673,8 @@ struct cNearestNodeFirst {
     cNearestNodeFirst(float x, float y, float z) : mReference(x, y, z) {}
     bool operator()(const cNode* pFirst, const cNode* pSecond) const
     {
-        return (mReference - *(const cSortPoint*)&pFirst->mX).LengthSquared() < (mReference - *(const cSortPoint*)&pSecond->mX).LengthSquared();
+        return SortPointLengthSquared(SortSubtract(mReference, pFirst->GetPosition()))
+             < SortPointLengthSquared(SortSubtract(mReference, pSecond->GetPosition()));
     }
 };
 // orders placed objects, nearest to a point held by the caller first
@@ -667,7 +682,10 @@ struct cNearestObjectFirst {
     const cSortPoint* mpReference;
     bool operator()(const cPositionedObject* pFirst, const cPositionedObject* pSecond) const
     {
-        return (*mpReference - *(const cSortPoint*)&pFirst->mX).LengthSquared() < (*mpReference - *(const cSortPoint*)&pSecond->mX).LengthSquared();
+        const cSortPoint& firstPos = pFirst->GetPosition();
+        const cSortPoint& secondPos = pSecond->GetPosition();
+        return SortPointLengthSquared(SortSubtract(*mpReference, firstPos))
+             < SortPointLengthSquared(SortSubtract(*mpReference, secondPos));
     }
 };
 struct cTreeClumpData {
@@ -1167,7 +1185,6 @@ struct HeapPos {
 };
 void  make_heap_range2(void* a, void* b, HeapPos pos);       // 0x00b03e40
 void  heap_adjust(void* a, int n, int i, int j, void* v, float x, float y, float z); // 0x00b02a40
-cPositionedObject** NearestOfThree_Positioned(cPositionedObject** ppA, cPositionedObject** ppB, cPositionedObject** ppC, const Vec3* pReference);  // 0x00b00cd0
 void* sort_partition_a(void* a, void* b, void* c, int d);                  // 0x00b038e0
 void __cdecl sort_by_distance(void** first, void** last, const float* pos, int compareArg);  // 0x00b04590
 void* RBTreeIncrement(void* n);                                            // 0x00921580
@@ -4176,18 +4193,8 @@ struct VisiblePlanet {
 };
 // ---- items of slice s00c6f6e0 end
 
-// @ 0x00ac0d80
-int* __cdecl FUN_00ac0d80(int* first, int* last, int* key)
-{
-    if (first != last) {
-        do {
-            if (first[0] == key[0] && first[1] == key[1] && first[2] == key[2])
-                break;
-            first += 3;
-        } while (first != last);
-    }
-    return first;
-}
+// 0x00ac0d80 moved to src/game/SPEditors/_at_00ee0000.cpp (needed visible by 0x00eef330)
+int* __cdecl FUN_00ac0d80(int* first, int* last, int* key);
 
 // @ 0x00aff240
 float SP::cTreeData::GetFruitHeight() const
@@ -4777,52 +4784,14 @@ void InsertionSortByDistance_Node(cNode** pFirst, cNode** pLast, float refX, flo
     }}
 
 
-// squared distance from a reference point; retail evaluates it again at each comparison
-template <class T>
-static __forceinline float DistanceSquared(const T* pObject, float refX, float refY, float refZ)
-{
-    float dx = refX - pObject->mX;
-    float dy = refY - pObject->mY;
-    float dz = refZ - pObject->mZ;
-    return dx * dx + dy * dy + dz * dz;
-}
-template <class T>
-static __forceinline T** PickOfThree(T** ppA, T** ppB, T** ppC, float refX, float refY, float refZ)
-{
-    if (DistanceSquared(*ppB, refX, refY, refZ) <= DistanceSquared(*ppA, refX, refY, refZ)) {
-        if (DistanceSquared(*ppC, refX, refY, refZ) > DistanceSquared(*ppA, refX, refY, refZ))
-            return ppA;
-        if (DistanceSquared(*ppC, refX, refY, refZ) > DistanceSquared(*ppB, refX, refY, refZ))
-            return ppC;
-        return ppB;
-    }
-    if (DistanceSquared(*ppC, refX, refY, refZ) > DistanceSquared(*ppB, refX, refY, refZ))
-        return ppB;
-    if (DistanceSquared(*ppC, refX, refY, refZ) > DistanceSquared(*ppA, refX, refY, refZ))
-        return ppC;
-    return ppA;
-}
-
 // @ 0x00b00cd0
-cPositionedObject** NearestOfThree_Positioned(cPositionedObject** ppA, cPositionedObject** ppB, cPositionedObject** ppC, const Vec3* pReference)
-{
-    float refX = pReference->mX;
-    float refY = pReference->mY;
-    float refZ = pReference->mZ;
-    return PickOfThree(ppA, ppB, ppC, refX, refY, refZ);
-}
+template cPositionedObject* const& eastl::median<cPositionedObject*, cNearestObjectFirst>(cPositionedObject* const&, cPositionedObject* const&, cPositionedObject* const&, cNearestObjectFirst);
 
 // @ 0x00b00f50
-cNode** NearestOfThree_Node(cNode** ppA, cNode** ppB, cNode** ppC, float refX, float refY, float refZ)
-{
-    return PickOfThree(ppA, ppB, ppC, refX, refY, refZ);
-}
+template cNode* const& eastl::median<cNode*, cNearestNodeFirst>(cNode* const&, cNode* const&, cNode* const&, cNearestNodeFirst);
 
 // @ 0x00b011f0
-Vec3** NearestOfThreeVec3(Vec3** ppA, Vec3** ppB, Vec3** ppC, float refX, float refY, float refZ)
-{
-    return PickOfThree(ppA, ppB, ppC, refX, refY, refZ);
-}
+template cSortPoint* const& eastl::median<cSortPoint*, cNearestPointFirst>(cSortPoint* const&, cSortPoint* const&, cSortPoint* const&, cNearestPointFirst);
 
 // @ 0x00b01470
 cSpatialEntry* SpatialEntryResetRangeWithOutput(cSpatialEntry* pFirst, cSpatialEntry* pLast, cSpatialEntry* pOut)
@@ -7077,9 +7046,11 @@ void FUN_00b05410(int first, int last, int depthLimit, int compareArg)
 {
     uint span = (uint)(last - first);
     while ((int)(span & 0xfffffffc) > 0x70 && depthLimit > 0) {
-        int* mid = (int*)NearestOfThree_Positioned((cPositionedObject**)first,
-                                     (cPositionedObject**)(first + (((last - first) >> 2) / 2) * 4),
-                                     (cPositionedObject**)(last - 4), (const Vec3*)compareArg);
+        cNearestObjectFirst cmp;
+        cmp.mpReference = (const cSortPoint*)compareArg;
+        int* mid = (int*)&eastl::median(*(cPositionedObject**)first,
+                                     *(cPositionedObject**)(first + (((last - first) >> 2) / 2) * 4),
+                                     *(cPositionedObject**)(last - 4), cmp);
         int i = (int)sort_partition_a((void*)first, (void*)last, (void*)*mid, compareArg);
         int next = depthLimit - 1;
         FUN_00b05410(i, last, next, compareArg);

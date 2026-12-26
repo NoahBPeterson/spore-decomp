@@ -10632,53 +10632,53 @@ __declspec(noinline) void cSPUISpace_s0106_ea40::FUN_0106f1a0(int msgAddr, char 
     if (m23c != 0xb0000016)
         return;
 
-    u32 flag = (*(int*)((char*)msgAddr + 0x10) != 0) ? 1 : 0;
-    int kind = *(int*)((char*)msgAddr + 0x18);
+    Blk28* msg = (Blk28*)msgAddr;
+    u32 flag = (msg->m10 != 0) ? 1 : 0;
 
-    if (kind == 0) {
-        int r = mpToolList->v64(flag, (void*)((char*)msgAddr + 4));
-        if (r <= 0)
-            return;
-        mpWindow61c->FUN_00e30ae0(0x622c9ce);
-        void* item = mpToolList->v60((u32)r);
-        mp294->v34(item);
-        mpWindow61c->FUN_00e31030(FUN_0106edc0((u32)item), 0x622c9ce, 0, 0);
-        return;
+    switch (msg->m18) {
+    case 0: {
+        int r = mpToolList->v64(flag, &msg->m04);
+        if (r > 0) {
+            mpWindow61c->FUN_00e30ae0(0x622c9ce);
+            void* item = mpToolList->v60((u32)r);
+            mp294->v34(item);
+            cWindow* w = mpWindow61c;
+            w->FUN_00e31030(FUN_0106edc0((u32)item), 0x622c9ce, 0, 0);
+        }
+        break;
     }
-    if (kind != 3)
-        return;
-
-    mpWindow61c->FUN_00e30ae0(0x622c9ce);
-    char first = 1;
-    int count = mpToolList->v5c();
-    if (count <= 0)
-        return;
-
-    int i = 0;
-    for (;;) {
-        SpItem* item = (SpItem*)mpToolList->v60((u32)i);
-        if (item->mFlag == flag && !item->v44()) {
-            void* a = item->mSub.v0c(0x70a2863c);
-            void* b = item->mSub.v0c(0x30fc270b);
-            int sel = *(int*)((char*)msgAddr + 0x10);
-            bool hit = false;
-            if (sel == 0)
-                hit = (((B8F860*)a)->Get() == *(int*)((char*)msgAddr + 0x14));
-            else if (sel == 1)
-                hit = !((AC0C50*)b)->Test();
-            else if (sel == 2)
-                hit = ((AC0C50*)b)->Test();
-            if (hit) {
-                if (first) {
-                    mp294->v34(item);
-                    first = 0;
+    case 3: {
+        mpWindow61c->FUN_00e30ae0(0x622c9ce);
+        bool first = true;
+        for (int i = 0, count = mpToolList->v5c(); i < count; ++i) {
+            SpItem* item = (SpItem*)mpToolList->v60((u32)i);
+            if (item->mFlag == flag && !item->v44()) {
+                void* a = item->mSub.v0c(0x70a2863c);
+                void* b = item->mSub.v0c(0x30fc270b);
+                bool hit = false;
+                switch (msg->m10) {
+                case 0:
+                    hit = (((B8F860*)a)->Get() == (int)msg->m14);
+                    break;
+                case 1:
+                    hit = !((AC0C50*)b)->Test();
+                    break;
+                case 2:
+                    hit = ((AC0C50*)b)->Test();
+                    break;
                 }
-                mpWindow61c->FUN_00e31030(FUN_0106edc0((u32)item), 0x622c9ce, 0, 0);
+                if (hit) {
+                    if (first) {
+                        mp294->v34(item);
+                        first = false;
+                    }
+                    cWindow* w = mpWindow61c;
+                    w->FUN_00e31030(FUN_0106edc0((u32)item), 0x622c9ce, 0, 0);
+                }
             }
         }
-        ++i;
-        if (i >= count)
-            return;
+        break;
+    }
     }
 }
 

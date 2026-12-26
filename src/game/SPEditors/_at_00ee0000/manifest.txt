@@ -145,3 +145,6 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f00eedba0@@YA?AUColorRGB@@H@Z  00eedba0  /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_00eeccb0@@YAXPAX@Z  00eeccb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_00eec5c0@@YAMPAX@Z  00eec5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?SetVisible@C40@@UAEXE@Z  00ee8cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00ac0d80@@YAPAHPAH00@Z  00ac0d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eef330_s00ee_ebd0@@YAXPAXPAUKey_s00ee_ebd0@@@Z  00eef330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

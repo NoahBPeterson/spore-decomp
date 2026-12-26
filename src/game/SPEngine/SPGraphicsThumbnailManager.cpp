@@ -1411,7 +1411,6 @@ struct PtrFixedVec {
     ~PtrFixedVec() { if (begin && begin != buf) operator delete[](begin); }
 };
 struct BBox6 { float mn[3]; float mx[3]; };
-#pragma float_control(precise, off, push)
 struct CaptureCam {
     virtual void v0();
     virtual void AddRef();
@@ -1424,23 +1423,51 @@ struct Vec3 {
     Vec3() {}
     Vec3(float a, float b, float c) : x(a), y(b), z(c) {}
 };
-struct CapBox { Vec3 mn; Vec3 mx; };
+struct CapBox {
+    Vec3 mn;
+    Vec3 mx;
+    void MakeEmpty() {
+        mn = Vec3(FLT_MAX, FLT_MAX, FLT_MAX);
+        mx = Vec3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+    }
+    void Inflate(float r) {
+        mn.x -= r; mn.y -= r; mn.z -= r;
+        mx.x += r; mx.y += r; mx.z += r;
+    }
+};
 struct CapBoxVec {
     CapBox* b; CapBox* e; CapBox* c;
-    void DoInsertValue(CapBox* pos, const CapBox* v);                  // 00424010
+    int mAllocatorSlot[2];
+    CapBoxVec() : b(0), e(0), c(0) {}
+    __declspec(noalias) void DoInsertValue(CapBox* pos, const CapBox* v);  // 00424010
+    void push_back(const CapBox& v) {
+        if (e < c) { *e = v; ++e; }
+        else DoInsertValue(e, &v);
+    }
     ~CapBoxVec() { if (b && ((int*)b)[-1]) operator delete[](b); }
 };
-void* LightingManager();                                                  // 0067dd90
-void* CaptureService();                                                   // 0067ddb0
+struct IPlanetLightingMgr {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8();
+    virtual void GetSunDir(Vec3& out);                                     // +0x24
+};
+struct IPlanetThumbMgr {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void FrameBBoxes(CapBoxVec& boxes, cViewer_s007b_87f0* v, unsigned int key, const Vec3& origin, float fov, float yaw); // +0x50
+};
 struct cPlanetCapture {
     char pad0[0xc];
     bool mInit;                         // +0xc
     char pad1[3];
     cViewer_s007b_87f0* mViewer;                   // +0x10
-    CaptureCam* mCam;                   // +0x14
+    EA::AutoRefCount<CaptureCam> mCam;             // +0x14
     void Setup(CaptureCam* cam);
 };
-#pragma float_control(pop)
 struct ResKey { unsigned int a, b, c; };
 struct cCSAJobParams {
     char pad0[8];
@@ -5868,45 +5895,29 @@ void cCSAThumbnailJob::RenderLargeTiledImage(int a0, int a1, int* a2, int a3)
 }
 
 // @ 0x007b91f0
-#pragma float_control(precise, off, push)
 void cPlanetCapture::Setup(CaptureCam* cam)
 {
     if (mInit)
         return;
-    CaptureCam* old = mCam;
-    if (cam != old) {
-        if (cam) cam->AddRef();
-        mCam = cam;
-        if (old) old->Release();
-    }
-    cViewer_s007b_87f0* v = NewViewer();
-    mViewer = v;
-    v->Init(0);
+    mCam = cam;
+    mViewer = NewViewer();
+    mViewer->Init(0);
     mInit = true;
 
     CapBox bb;
-    bb.mn = Vec3(FLT_MAX, FLT_MAX, FLT_MAX);
-    bb.mx = Vec3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
-    float r = mCam->radius;
-    bb.mn.x -= r; bb.mn.y -= r; bb.mn.z -= r;
-    bb.mx.x += r; bb.mx.y += r; bb.mx.z += r;
+    bb.MakeEmpty();
+    bb.Inflate(mCam->radius);
 
     CapBoxVec boxes;
-    boxes.b = 0; boxes.e = 0; boxes.c = 0;
-    boxes.DoInsertValue(0, &bb);
+    boxes.push_back(bb);
 
     unsigned int key = EA::Hash::FNV1_String8("PlanetCapture", 0x811c9dc5u, 1);
     Vec3 sun;
-    typedef void (__thiscall* GetDirFn)(void*, Vec3*);
-    void* lm = LightingManager();
-    ((GetDirFn)VSLOT(lm, 9))(lm, &sun);
+    ((IPlanetLightingMgr*)SP::LightingManager())->GetSunDir(sun);
 
-    typedef void (__thiscall* CaptureFn)(void*, CapBoxVec*, cViewer_s007b_87f0*, unsigned int, Vec3*, float, float);
-    void* svc = CaptureService();
-    Vec3 origin(0.0f, 0.0f, 0.0f);
-    ((CaptureFn)VSLOT(svc, 20))(svc, &boxes, mViewer, key, &origin, 30.0f, (float)atan2((double)sun.y, (double)sun.x));
+    float yaw = atan2f(sun.y, sun.x);
+    ((IPlanetThumbMgr*)SP::ThumbnailManager())->FrameBBoxes(boxes, mViewer, key, Vec3(0.0f, 0.0f, 0.0f), 30.0f, yaw);
 }
-#pragma float_control(pop)
 
 // @ 0x007b9420
 void cJobPostFilter::Init(bool b)

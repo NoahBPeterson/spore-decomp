@@ -2603,34 +2603,27 @@ void SP::cEmpire_s00c3_3ab0::Destroy()
 }
 
 // @ 0x00c344f0
-bool SP::cEmpire_s00c3_3ab0::CollectColonizable_344f0(EVec* out, void* arg2)
+bool SP::cEmpire_s00c3_3ab0::CollectColonizable_344f0(EVec* out, void* flag)
 {
-    int ns = (int)(((char*)mStars.mEnd - (char*)mStars.mBegin) >> 2);
-    for (int i = 0; i < ns; ++i) {
-        void* star = ((void**)mStars.mBegin)[i];
+    EmpireStarList& stars = (EmpireStarList&)mStars;
+    EmpireStarList& result = *(EmpireStarList*)out;
+    int starCount = (int)stars.size();
+    for (int i = 0; i < starCount; ++i) {
+        SP::cStarRecord* star = stars[i].mpObject;
         if (star == 0) continue;
-        EVec* list = (EVec*)((void*(__thiscall*)(void*))FUN_00bba790)(star);
-        int nm = (int)(((char*)list->mEnd - (char*)list->mBegin) >> 2);
-        for (int j = 0; j < nm; ++j) {
-            void* item = ((void**)list->mBegin)[j];
-            if (item == 0) continue;
-            if (SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7 *)item, (WorldObject_c7 *)this, (char)arg2)) {
-                if (item) ADDREF(item);
-                if ((char*)out->mEnd < (char*)out->mCapacity) {
-                    void** slot = (void**)out->mEnd;
-                    out->mEnd = slot + 1;
-                    if (slot != 0) {
-                        *slot = item;
-                        if (item) ADDREF(item);
-                    }
-                } else {
-                    ((void(__thiscall*)(void*, void*, void*))FUN_00aea5d0)(out, out->mEnd, &item);
-                }
-                if (item) RELEASE(item);
+        EmpireStarList* planets = (EmpireStarList*)((void*(__thiscall*)(void*))FUN_00bba790)(star);
+        int planetCount = (int)planets->size();
+        for (int j = 0; j < planetCount; ++j) {
+            SP::cStarRecord* planet = (*planets)[j].mpObject;
+            if (planet == 0) continue;
+            if (SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7 *)planet, (WorldObject_c7 *)this, (char)flag)) {
+                result.push_back(StarRef(planet));
             }
         }
     }
-    return out->mBegin != out->mEnd;
+    if (!result.empty())
+        return true;
+    return false;
 }
 
 // @ 0x00c345f0

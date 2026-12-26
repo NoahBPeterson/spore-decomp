@@ -5207,15 +5207,21 @@ extern "C" void __fastcall FUN_00f4f000(char* value, int unused, float x, float 
 // ---------------------------------------------------------------------------------------------
 
 
-// Four-float vector: rows of the transform, and its two derived vectors.
-struct cVec4 {
-    float x;
-    float y;
-    float z;
-    float w;
-
+// Four-float vector (quaternion interpolation value): derives from QuaternionTemplate<float, 0>
+// like cSPQuaternion, with scalar multiplication returning the base type and float-wise assignment
+// from the base type returning *this (while cVec4 = cVec4 uses implicit memberwise assignment).
+struct cVec4 : public rw::math::fpu::QuaternionTemplate<float, 0> {
     inline void Set(float ax, float ay, float az, float aw) {
         w = aw; x = ax; y = ay; z = az;
+    }
+    inline rw::math::fpu::QuaternionTemplate<float, 0> operator*(float s) const {
+        rw::math::fpu::QuaternionTemplate<float, 0> r;
+        r.x = x * s; r.y = y * s; r.z = z * s; r.w = w * s;
+        return r;
+    }
+    inline cVec4& operator=(const rw::math::fpu::QuaternionTemplate<float, 0>& o) {
+        x = o.x; y = o.y; z = o.z; w = o.w;
+        return *this;
     }
 };
 
@@ -5242,25 +5248,11 @@ struct cMat4 {
 // @ 0x00f4fe50
 void cMat4::SetColumns(cVec4 v)
 {
-    const float zero = 0.0f;
-
-    // All four rows get the same (a, b, c, d) vector.
-    mRows[3] = v;
-    mRows[2] = v;
-    mRows[1] = v;
-    mRows[0] = v;
-
+    mRows[0] = mRows[1] = mRows[2] = mRows[3] = v;
     mb00 = 0;
     mb01 = 0;
-    mf08 = zero;
-    mf04 = zero;
-
-    mQ.x = v.x * zero;
-    mQ.y = v.y * zero;
-    mQ.z = v.z * zero;
-    mQ.w = v.w * zero;
-
-    mS = mQ;
+    mf04 = mf08 = 0.0f;
+    mS = mQ = v * 0.0f;
 }
 
 namespace ns_f4fe50 {

@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/AutoRefCount.h"
+#include "eastl/bitset.h"
 #include "SP/cSPPaletteCategoryUI.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Variant.h"
@@ -602,18 +603,19 @@ namespace SP {
 class cSwatchMaterial {
  public:
   char pad[4];
-  uint32_t mFlags;           // +0x4
+  eastl::bitset<32> mFlags;  // +0x4
   char pad8[0x4c - 8];
   cSPColorRGB mColor;        // +0x4c
   float mAlpha;              // +0x58
-  char mLayer;               // +0x5c
-  void SetColor(const cSPColorRGB& color) {
-    mFlags |= 2;
+  char mHighlightType;       // +0x5c
+  void SetColor(const cSPColorRGB& color, float alpha) {
+    mFlags.set(cMWModel::kFlagApplyColor, true);
     mColor = color;
-  }
-  void SetAlpha(float alpha) {
     mAlpha = alpha;
-    mFlags |= 8;
+  }
+  void SetHighlight(char highlightType) {
+    mFlags.set(cMWModel::kFlagSelectionHighlight, true);
+    mHighlightType = highlightType;
   }
 };
 }
@@ -624,14 +626,14 @@ namespace SP {
 struct cSwatchMaterialSlot;
 }
 namespace SP {
-extern "C" cSwatchMaterialSlot* Canvas_0067cad0(cSwatchMaterial* material, int index) throw(...);  // 0x0067cad0
+extern "C" cSwatchMaterialSlot* Canvas_0067cad0() throw(...);  // 0x0067cad0
 }
 namespace SP {
 class cSwatchMaterialSlot { public: void* GetModel(); /* FUN_006c10e0 */ };
 }
 namespace SP {
 namespace EditorUtils {
-void CreateAndSetPaintMaterial(tSPEditorPaint_0059_1690 paint, void* model);  // 0x004b8180
+void CreateAndSetPaintMaterial(tSPEditorPaint_0059_1690 paint, void* modelWorld, cSwatchMaterial* model, int region);  // 0x004b8180
 }
 }
 namespace SP {
@@ -2170,10 +2172,9 @@ void cSPPaletteCategoryUI_0059_1690::UpdatePreviewSwatch()
     paint.mPaint = mSelectedItemID;
     paint.mColor1 = mSelectedColor1;
     paint.mColor2 = mSelectedColor2;
-    material->SetColor(kSwatchColor);
-    material->SetAlpha(1.0f);
-    material->mLayer = 7;
-    SP::EditorUtils::CreateAndSetPaintMaterial(paint, Canvas_0067cad0(material, -1)->GetModel());
+    material->SetColor(kSwatchColor, 1.0f);
+    material->SetHighlight(cMWModel::kHighlightEditorRolloverSelected);
+    SP::EditorUtils::CreateAndSetPaintMaterial(paint, Canvas_0067cad0()->GetModel(), material, -1);
   }
 }
 }  // namespace SP

@@ -15177,20 +15177,21 @@ public:
 
 namespace SP {
 
-class cSPCreatureBase {
-public:
+struct cCreaturePrimaryBase {
     PV16 PV16 PV8 PV4
     virtual int GetAbilitiesCount();                                          // 0xb0
     virtual cCreatureAbility* GetAbility(int nIndex);                         // 0xb4
+    /* +0x004 */ char pad000[0xc0 - 0x04];
+};
+typedef char check_primary_base_size[sizeof(cCreaturePrimaryBase) == 0xc0 ? 1 : -1];
 
-
+class cSPCreatureBase : public cCreaturePrimaryBase, public cSpatialObject {
+public:
     void CancelAttackAnimation(int nIndex);                                   // 0x00c073a0
     unsigned int InterruptAnimation(unsigned int nAnimationID, int nA, int nB);   // 0x00c12310
     unsigned int InterruptAnimationWithTarget(unsigned int nAnimationID, void* pTarget,
                                               int nA, int nB);                // 0x00c149c0
 
-    /* +0x000 */ char pad000[0xc0 - 0x04];
-    /* +0x0c0 */ cSpatialObject mBody;
     /* +0x0c4 */ char pad0c4[0xb20 - 0x0c4];
     /* +0xb20 */ SpeciesData* mpSpecies;
     /* +0xb24 */ char pad0b24[0xb4c - 0xb24];
@@ -15212,7 +15213,6 @@ public:
 
     unsigned int Attack(unsigned int nAttackIndex, unsigned int* pnAnimationID);
 };
-CHECK_OFFSET(cSPCreatureBase, mBody, 0xc0);
 CHECK_OFFSET(cSPCreatureBase, mpSpecies, 0xb20);
 CHECK_OFFSET(cSPCreatureBase, mpAnimatedCreature, 0xb54);
 CHECK_OFFSET(cSPCreatureBase, mbFlags5c, 0xb5c);
@@ -15227,10 +15227,8 @@ unsigned int cSPCreatureBase::Attack(unsigned int nAttackIndex, unsigned int* pn
 {
     unsigned int nAbilityIndex = ((::cSPCreatureBase_s00c1_8b40*)this)->FUN_00c196a0(nAttackIndex, true, false);
     if (nAbilityIndex != (unsigned int)-1) {
-        int nVariant;
         IQueryTarget* pTarget = mpTargetHolder;
         cCreatureAbility* pAbility = GetAbility(nAbilityIndex);
-        bool bCheckTribe = true;
 
         if (pAbility->mRangeF4 > ::kZero && pAbility->mAnimationID != (unsigned int)-1) {
             mCurrentAttackAnimId = pAbility->mAnimationID;
@@ -15240,84 +15238,75 @@ unsigned int cSPCreatureBase::Attack(unsigned int nAttackIndex, unsigned int* pn
             mRushDistanceLeft += g_1582ef4;
             mbFlags5c = pAbility->mbFlags100;
         } else if (pAbility->mType == 0x2b) {
-            if (pTarget == NULL) {
-                bCheckTribe = false;
-            } else {
+            if (pTarget != NULL) {
                 void* pSpatial = pTarget->ToSpatialObject();
-                float fDistance = ::ComputeBodyDistance((::cSpatialObject*)&mBody, (::cSpatialObject*)pSpatial, 1);
+                float fDistance = ::ComputeBodyDistance((::cSpatialObject*)static_cast<cSpatialObject*>(this),
+                                                        (::cSpatialObject*)pSpatial, 1);
                 if (::FUN_00d38a30(0, (::cSPCreatureBase*)this) * pAbility->mRangeF4 < fDistance) {
                     mCurrentAttackAnimId = kAnimNone;
-                    bCheckTribe = false;
-                }
-            }
-            if (bCheckTribe) {
-                unsigned int nCount =
-                    (unsigned int)(pAbility->mAnimIds.mpEnd - pAbility->mAnimIds.mpBegin);
-                if (nCount > 0) {
-                    unsigned int nIndex = ::sMathRandom.RandomUint32Uniform(nCount);
-                    mCurrentAttackAnimId = pAbility->GetAnimationID(nIndex);
                 } else {
-                    unsigned int nIndex = 0;
+                    unsigned int nCount =
+                        (unsigned int)(pAbility->mAnimIds.mpEnd - pAbility->mAnimIds.mpBegin);
+                    unsigned int nIndex = (nCount > 0) ? ::sMathRandom.RandomUint32Uniform(nCount) : 0;
                     mCurrentAttackAnimId = pAbility->GetAnimationID(nIndex);
+                    cGameData* pGameData = pTarget->ToGameData();
+                    unsigned int nNounID = pGameData->GetNounID();
+                    if ((nNounID == kNounTribeTool || nNounID == kNounTribeHut)
+                        && pAbility->mTribeAnimationID != 0)
+                        mCurrentAttackAnimId = pAbility->mTribeAnimationID;
                 }
             }
         } else {
             if (mpOverride != NULL && mpOverride->mbFlags388 != 0) {
                 mCurrentAttackAnimId = (unsigned int)::FUN_00c0b380((Simulator::cCreatureBase*)this, (TuningObj*)pAbility);
-                bCheckTribe = false;
             } else {
                 unsigned int nCount =
                     (unsigned int)(pAbility->mAnimIds.mpEnd - pAbility->mAnimIds.mpBegin);
                 unsigned int nIndex = (nCount > 0) ? ::sMathRandom.RandomUint32Uniform(nCount) : 0;
                 mCurrentAttackAnimId = pAbility->GetAnimationID(nIndex);
-                if (pTarget == NULL)
-                    bCheckTribe = false;
-            }
-        }
-        if (bCheckTribe) {
-            cGameData* pGameData = pTarget->ToGameData();
-            unsigned int nNounID = pGameData->GetNounID();
-            if ((nNounID == kNounTribeTool || nNounID == kNounTribeHut)
-                && pAbility->mTribeAnimationID != 0)
-                mCurrentAttackAnimId = pAbility->mTribeAnimationID;
-        }
-
-        {
-            nVariant = -1;
-            if (mBody.CanAttack() && mAttackState == 2) {
-                int nType = pAbility->mType;
-                switch (nType) {
-                case 0x1e: {
-                    cIdVector* pAnimList = mpSpecies->GetAnimationList(mpAnimatedCreature);
-                    unsigned int nCount =
-                        (unsigned int)(pAnimList->mpEnd - pAnimList->mpBegin);
-                    nVariant = pAnimList->mpBegin[::sMathRandom.RandomUint32Uniform(nCount)];
-                    break;
-                }
-                case 0x21: {
-                    unsigned int aResults[0xff];
-                    ContextQueryRecord record = { 0, 0x73726b73, 0, 0 };
-                    unsigned int nFound = FUN_009b2340(aResults, 0xff,
-                                                       *(unsigned int*)mpAnimatedCreature->mpModel,
-                                                       &record, 0, 0);
-                    if (nFound > 0)
-                        nVariant = aResults[::sMathRandom.RandomUint32Uniform(nFound)];
-                    break;
-                }
+                if (pTarget != NULL) {
+                    cGameData* pGameData = pTarget->ToGameData();
+                    unsigned int nNounID = pGameData->GetNounID();
+                    if ((nNounID == kNounTribeTool || nNounID == kNounTribeHut)
+                        && pAbility->mTribeAnimationID != 0)
+                        mCurrentAttackAnimId = pAbility->mTribeAnimationID;
                 }
             }
-
-            unsigned int nResult;
-            void* pQueryResult = (pTarget != NULL) ? pTarget->Query(0x1186577) : NULL;
-            if (pQueryResult != NULL)
-                nResult = InterruptAnimationWithTarget(mCurrentAttackAnimId, pQueryResult, -1, nVariant);
-            else
-                nResult = ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(mCurrentAttackAnimId, nVariant, 0);
-
-            if (pnAnimationID != NULL)
-                *pnAnimationID = nResult;
-            CancelAttackAnimation(nAbilityIndex);
         }
+
+        int nVariant = -1;
+        if (CanAttack() && mAttackState == 2) {
+            int nType = pAbility->mType;
+            switch (nType) {
+            case 0x1e: {
+                cIdVector* pAnimList = mpSpecies->GetAnimationList(mpAnimatedCreature);
+                unsigned int nCount =
+                    (unsigned int)(pAnimList->mpEnd - pAnimList->mpBegin);
+                nVariant = pAnimList->mpBegin[::sMathRandom.RandomUint32Uniform(nCount)];
+                break;
+            }
+            case 0x21: {
+                unsigned int aResults[0xff];
+                ContextQueryRecord record = { 0, 0x73726b73, 0, 0 };
+                unsigned int nModel = *(unsigned int*)mpAnimatedCreature->mpModel;
+                unsigned int nFound = FUN_009b2340(aResults, 0xff, nModel, &record, 0, 0);
+                if (nFound > 0)
+                    nVariant = aResults[::sMathRandom.RandomUint32Uniform(nFound)];
+                break;
+            }
+            }
+        }
+
+        unsigned int nResult;
+        void* pQueryResult = (pTarget != NULL) ? pTarget->Query(0x1186577) : NULL;
+        if (pQueryResult != NULL)
+            nResult = InterruptAnimationWithTarget(mCurrentAttackAnimId, pQueryResult, -1, nVariant);
+        else
+            nResult = ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(mCurrentAttackAnimId, nVariant, 0);
+
+        if (pnAnimationID != NULL)
+            *pnAnimationID = nResult;
+        CancelAttackAnimation(nAbilityIndex);
     }
     return nAbilityIndex;
 }

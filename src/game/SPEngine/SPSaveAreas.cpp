@@ -397,7 +397,7 @@ struct PropListFn6 {
 extern PropListFn6* g_appProps6;   // 0x15fd918
 struct WStr6 : SP::string {
   wchar_t* b; wchar_t* e; wchar_t* cap; void* alloc;
-  WStr6() : b(0), e(0), cap(0) {}
+  WStr6(const wchar_t* s) : b(0), e(0), cap(0) { ((cWString*)this)->RangeInitialize(s); }
   int rfind(wchar_t c, unsigned int pos);   // 0x0041dfc0
   ~WStr6() { if ((((char*)cap - (char*)b) & ~1) > 2 && b) operator delete[](b); }   // byte capacity, signed compare
 };
@@ -1115,18 +1115,17 @@ void SP_CreateDefaultSaveAreas()
 extern "C" bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res) throw(...)
 {
   if (res == 0) return false;
+  ResMgr6* mgr = (ResMgr6*)SP::ResourceManager();
   Key3 k;
   k.inst = key->inst;
   k.type = key->type;
   k.group = key->group;
-  WStr6 str;
-  ((cWString*)&str)->RangeInitialize(name);
-  ResMgr6* mgr = (ResMgr6*)SP::ResourceManager();
+  WStr6 str(name);
   int dot = str.rfind(L'.', -1);
   Res6* r2 = 0;
   if (res->GetKind() == 0x34728492) {
-    k.group = res->GetGroup();
     r2 = res;
+    k.group = r2->GetGroup();
   }
   if (dot == -1 && r2) {
     const wchar_t* ext = r2->GetName(k.type);
@@ -1136,7 +1135,7 @@ extern "C" bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* re
     }
     ((wstring*)&str)->push_back(L'.');
     if (ext) ((UrlString_s0059_9bb0*)&str)->AppendString(ext);
-    else str.sprintf("0x%08x", k.type);
+    else str.sprintf((const char*)L"0x%08x", k.type);
   }
   SPKeyFromNameW((EA::ResourceMan::Key*)&k.inst, str.b, k.type, k.group);
   if (r2) {
@@ -1151,15 +1150,14 @@ extern "C" bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* re
   key->type = k.type;
   key->group = k.group;
   Fmt6* fmt = (Fmt6*)mgr->GetFormat(k.type, -1);
-  if (fmt == 0) return false;
-  IStream6* strm = 0;
-  if (res->Open(&k.inst, &strm, 2, 2, 1, 0)) {
-    bool r = fmt->Write(key, strm, 0, k.type);
-    strm->Close();
-    if (strm) strm->Release();
-    return r;
+  if (fmt != 0) {
+    EA::AutoRefCount<IStream6> strm;
+    if (res->Open(&k.inst, &strm.AsOutParam(), 2, 2, 1, 0)) {
+      bool r = fmt->Write(key, strm, 0, k.type);
+      strm->Close();
+      return r;
+    }
   }
-  if (strm) strm->Release();
   return false;
 }
 
