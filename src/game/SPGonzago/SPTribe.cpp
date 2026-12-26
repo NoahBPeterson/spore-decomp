@@ -2710,7 +2710,6 @@ struct cTribe_s00c9_9140 : public cTribeVirtuals_s00c9_9140 {
     bool __thiscall SetupTotemPole();  // 0x00c99140 (cTribe::SetupTotemPole)
     void __thiscall UpdateGridAndHutArea(int unused);  // 0x00c99550 (cTribe::UpdateGridAndHutArea)
     void __thiscall ReserveToolsSlots(bool active);  // 0x00c998c0 (cTribe::ReserveToolsSlots)
-    void __thiscall ChooseNewHutModel();  // 0x00c99c30 (cTribe::ChooseNewHutModel)
     const SP::cPropertyList* GetLayout() const { return (const SP::cPropertyList*)mpTool2d4; }
     cSpeciesProfile_s00c9_9140* GetSpecies(int type) const { return mpSpecies[type]; }
     void SetSpecies(cSpeciesProfile_s00c9_9140* p, int type) { mpSpecies[type] = p; }
@@ -4156,7 +4155,6 @@ VPAD(41);
     void SetOwner(int a);                                                      // 0x00b18550
     const SpVector<cSPVector3>& GetClosestForests();                           // 0x00c97020
     void UpdateToolPositions();                                                // 0x00c91250
-    void ChooseNewHutModel();                                                  // 0x00c99c30
     void AddExistingCreatureInternal(cCitizen_s00c9_a080* c, int flag);                   // 0x00c95d70
     void FUN_00ff03b0(int v);                                                  // 0x00ff03b0
     bool CheckToolsTimeout();                                                  // 0x00c9a960
@@ -9634,14 +9632,15 @@ static inline bool HasSecondPart_s00c9_9140(const cTribe_s00c9_9140* tribe)
 }
 
 // @ 0x00c99c30
-void __thiscall cTribe_s00c9_9140::ChooseNewHutModel()
+void SP::cTribe::ChooseNewHutModel()
 {
+    cTribe_s00c9_9140* const tribe = reinterpret_cast<cTribe_s00c9_9140*>(this);
     unsigned model;
-    if (((TFnC)VSLOT(&this->mQueue120, 0x58))(&this->mQueue120)) {
-        cSpeciesProfile_s00c9_9140* profile = this->mpSpecies[0];
-        if (HasFirstPart_s00c9_9140(profile) && HasSecondPart_s00c9_9140(this))
+    if (((TFnC)VSLOT(&tribe->mQueue120, 0x58))(&tribe->mQueue120)) {
+        cSpeciesProfile_s00c9_9140* profile = tribe->mpSpecies[0];
+        if (HasFirstPart_s00c9_9140(profile) && HasSecondPart_s00c9_9140(tribe))
             model = 0x653f6b8;
-        else if (HasSecondPart_s00c9_9140(this))
+        else if (HasSecondPart_s00c9_9140(tribe))
             model = 0x653f6b6;
         else
             model = 0x653f6b7;
@@ -9655,20 +9654,20 @@ void __thiscall cTribe_s00c9_9140::ChooseNewHutModel()
         int count = 0;
         if (FUN_006a0ae0(modelList, model, &count, &keys)) {
             EA::ResourceMan::Key key(0, 0xb1b104, 0x2be764e2);
-            int index = reinterpret_cast<const SP::cCityData*>(this)->GetSize();
+            int index = reinterpret_cast<const SP::cCityData*>(tribe)->GetSize();
             key = reinterpret_cast<EA::ResourceMan::Key*>(keys)[index];
-            reinterpret_cast<VObj94*>(&this->mpHut368->mSpatial)->OnRequest(&key);
-            this->mpHut368->RefreshModelProps();
+            reinterpret_cast<VObj94*>(&tribe->mpHut368->mSpatial)->OnRequest(&key);
+            tribe->mpHut368->RefreshModelProps();
             float h = reinterpret_cast<cReserveParams*>(&gReserveParams)->GetHeight(index);
             // Retail loads the hut once and re-forms the combatant address for each call: the store goes
             // through a raw pointer, the two calls through the smart pointer itself.
-            EA::AutoRefCount<TribeHut>& hut = this->mpHut368;
+            EA::AutoRefCount<TribeHut>& hut = tribe->mpHut368;
             TribeHut* p = hut;
             p->mCombatant.mMaxHealthPoints = h;
             hut->mCombatant.SetHealthPoints(hut->mCombatant.GetMaxHealthPoints());
         }
     }
-    this->FinishTask(0xc);
+    tribe->FinishTask(0xc);
 }
 
 // @ 0x00c99dc0
@@ -9832,7 +9831,7 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
         int n = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;
         FUN_00ff03b0(FUN_00c00aa0(n));
     }
-    ChooseNewHutModel();
+    ((SP::cTribe*)this)->ChooseNewHutModel();
     ((cTribe_s00c9_9140*)this)->ReserveToolsSlots(true);
     if (!sp->IsEditor()) {
         int n = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;

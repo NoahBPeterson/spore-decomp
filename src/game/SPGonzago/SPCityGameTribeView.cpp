@@ -25,6 +25,7 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "Simulator/cSpatialObject.h"
 #include "SP/GonzagoAccessor.h"
 #include "Simulator/cSpatialObjectView.h"
+#include "SP/cCombatant.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSpatialObject;
@@ -37,12 +38,20 @@ struct cTribe_s00c9_bf10 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP {
+class cTribeTuningData;
+extern cTribeTuningData gTribeTuningData;  // 0x01581208
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
 }; }
 namespace Simulator { struct SpatialEffect; }
 struct cTribe_s00c9_0b40 {  // defined in SPGonzago/SPTribe.cpp
     void CheckFoodTutorialComplete();  // 0x00c91970
+};
+struct Strategy_s00ce_6940 {  // defined in SPGonzago/SmallFunctions.cpp
+    float GetRate();  // 0x00ce6940
+};
+struct cSpaceToolData_s00ce_6930 {  // defined in SPGonzago/SmallFunctions.cpp
+    float GetDamageRadius();  // 0x00ce6930
 };
 struct cTribe_s00c9_a080 {  // defined in SPGonzago/SPTribe.cpp
     bool CheckToolsTimeout();  // 0x00c9a960
@@ -54,14 +63,10 @@ using SP::cGonzagoTimer;
 
 // ---- items of slice s00e93c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t  gGameModeSentinel;                           // 0x01654c04
-extern const float    kZeroPoint999;                         // 0x01486cd8  (0.999f)
 static const float kEpsilon = 1e-08f;                              // 0x013ec4b8  (1e-8f)
 static const float kQuarter = 0.25f;                              // 0x013ec480  (0.2f)
 extern const float kOneThousandTwentyFour = 1024.0f;                // 0x013ef574  (1024.0f)
 static const float kTwenty = 20.0f;                               // 0x013eecd8  (20.0f)
-float kDamageScaleA = 0.0f;                               // 0x016c5c7c
-float kDamageScaleB = 0.0f;                               // 0x016c5c80
-uint32_t kDamageScaleFlags = 0;                           // 0x016c5c84
 #define PV(n) virtual void pv##n();
 extern "C" const Vector3 kDefaultOffset_16c5c70;             // 0x016c5c70
 namespace SP {
@@ -109,7 +114,7 @@ class cSpatial {
     PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
     virtual float* GetBounds();                              // +0x68
     PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36)
-    virtual void  SetPos(const Vector3* p);                     // +0x94
+    virtual void  SetModelKey(const EA::ResourceMan::Key& key); // +0x94
     virtual Vector3* GetVec3();                                 // +0x98
     PV(39) PV(40) PV(41) PV(42)
     virtual cEffectsView* GetEffectsView();                  // +0xac
@@ -157,10 +162,10 @@ class cTribe_s00e9_3c60 {
     uint8_t  pad124[0x170 - 0x124];
     uint32_t mFlags_170;                                     // +0x170
     uint8_t  pad174[0x1e8 - 0x174];
-    Vector3     mPosA_1e8;                                      // +0x1e8
-    Vector3     mPosB_1f4;                                      // +0x1f4
-    Vector3     mPosC_200;                                      // +0x200
-    Vector3     mPosD_20c;                                      // +0x20c
+    EA::ResourceMan::Key mModelKey_1e8;                      // +0x1e8  health below 99.9%
+    EA::ResourceMan::Key mModelKey_1f4;                      // +0x1f4  health below the "damaged" level
+    EA::ResourceMan::Key mModelKey_200;                      // +0x200  health below the "critical" level
+    EA::ResourceMan::Key mModelKey_20c;                      // +0x20c  full health
     uint8_t  mByte_218;                                      // +0x218
     uint8_t  pad219[0x21c - 0x219];
     int      mInt_21c;                                       // +0x21c
@@ -170,13 +175,12 @@ class cTribe_s00e9_3c60 {
     cTribeSubObj* mpSub_2d0;                                 // +0x2d0
     uint8_t  pad2d4[0x556 - 0x2d4];
     uint8_t  mByte_556;                                      // +0x556
-
-    void ChooseNewHutModel();                                // 0x00c99c30
 };
 }
 namespace SP {
 struct OpaqueModel { uint8_t b[0x11]; };
 }
+#pragma pack(push, 4)  // the 64-bit transition time sits at +0x38, after the vtable at +0
 namespace SP {
 class cSpatialObjectView {
  public:
@@ -207,9 +211,8 @@ class cSpatialObjectView {
     OpaqueModel mModel_24;                                   // +0x24
     uint8_t  mbTransition_35;                                // +0x35
     uint8_t  pad36[0x02];
-    uint32_t mTimerTarget_38;                                // +0x38
-    uint32_t mTimerTargetHi_3c;                              // +0x3c
-    cSPTimer_s00e9_3c60 mTimer_40;                                      // +0x40
+    unsigned __int64 mTransitionTime_38;                     // +0x38
+    cSPTimer_s00e9_3c60 mTimer_40;                           // +0x40
     int      mState_60;                                      // +0x60
     uint8_t  pad64[0x78 - 0x64];
     cSPTimer_s00e9_3c60 mTimer_78;                                      // +0x78
@@ -227,6 +230,7 @@ class cSpatialObjectView {
     void   SetEffectFloatB(uint32_t id, float f);            // 0x00c8a020
 };
 }
+#pragma pack(pop)
 namespace SP {
 class cTribeView : public cSpatialObjectView {
  public:
@@ -474,196 +478,6 @@ void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
 }
 }  // namespace SP
 
-// @ 0x00e93f50
-namespace SP {
-void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60* param_3)
-{
-    int mode = ((SP::cCityData*)param_2)->GetSize();
-    uint32_t id;
-    Simulator::cSpatialObject* sp = (Simulator::cSpatialObject*)mpObject;
-    if (mode == 0)
-        id = 0x79610ed9;
-    else if (mode == 1)
-        id = 0x5de08196;
-    else
-        id = 0x4ae13146;
-
-    if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 || sp->EffectIsRunning(id))
-    {
-        if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 && sp->EffectIsRunning(id))
-            sp->DestroyEffect(id, 1);
-    }
-    else
-    {
-        sp->sub_b1a0((void*)id);
-        void* e = sp->FindEntry(id);
-        Vector3 off = kDefaultOffset_16c5c70;
-        Matrix3 rot(kDefaultRotationMatrix);
-        const Vector3* pos = param_2->mSpatial.GetPosition();
-        float len;
-        {
-            Vector3 dir = *pos;
-            float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + kEpsilon);
-            dir.x *= inv;
-            dir.y *= inv;
-            dir.z *= inv;
-            float* b = mpObject->Slot68();
-            float h = b[5];
-            off.x += dir.x * h;
-            off.y += dir.y * h;
-            off.z += dir.z * h;
-            len = h;
-        }
-        Quaternion* q = (Quaternion*)mpObject->Slot30();
-        float rot3[9];
-        SP::Matrix3FromQuaternion((Matrix33*)rot3, *q);
-        for (int i = 0; i < 9; ++i)
-            rot.m[i] = rot3[i];
-        (void)len;
-        (void)e;
-    }
-
-    if ((kDamageScaleFlags & 1) == 0)
-    {
-        kDamageScaleFlags |= 1;
-        kDamageScaleB = 0.0f;
-    }
-    if ((kDamageScaleFlags & 2) == 0)
-    {
-        kDamageScaleFlags |= 2;
-        kDamageScaleA = 0.0f;
-    }
-
-    float t = 0.0f;
-    int state;
-    if (t > 0.0f)
-    {
-        if (kDamageScaleA <= t)
-        {
-            if (kDamageScaleB <= t)
-            {
-                state = 2;
-                if (kZeroPoint999 <= t)
-                    state = 1;
-            }
-            else
-            {
-                state = 3;
-            }
-        }
-        else
-        {
-            state = 4;
-        }
-    }
-    else
-    {
-        state = 5;
-    }
-
-    int old = mState_60;
-    bool changed = false;
-    if (state != old)
-    {
-        if (old == 0 || state == 1)
-        {
-            changed = true;
-        }
-        else if (state == 5)
-        {
-            mbTransition_35 = 1;
-            ((SP::cSPTimer*)&mTimer_40)->Restart();
-            mTimerTarget_38 = 0x12c;
-            mTimerTargetHi_3c = 0;
-            int mode2 = ((SP::cCityData*)param_3)->GetSize();
-            uint32_t id2;
-            if (mode2 == 0)
-                id2 = 0x8324e848;
-            else if (mode2 == 1)
-                id2 = 0x47604335;
-            else
-                id2 = 0xa4f54965;
-            sp->DestroyEffect(id2, 1);
-            sp->sub_b210((void*)id2);
-        }
-        else
-        {
-            mbTransition_35 = 0;
-            changed = true;
-        }
-    }
-
-    if (mbTransition_35 != 0)
-    {
-        unsigned long long el = ((SP::cSPTimer*)&mTimer_40)->GetElapsedTime();
-        uint32_t hi = (uint32_t)(el >> 32);
-        uint32_t lo = (uint32_t)el;
-        if (hi >= mTimerTargetHi_3c && (hi > mTimerTargetHi_3c || lo > mTimerTarget_38))
-        {
-            ((SP::cSPTimer*)&mTimer_40)->Reset();
-            mbTransition_35 = 0;
-            changed = true;
-        }
-    }
-
-    SP::eGameMode mode3 = SP::GetCurrentGameMode();
-    if (mode3 == SP::kCivMode)
-    {
-        if (g_SimSingleton == 0)
-        {
-            void* mem = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-            g_SimSingleton = (SimSingleton*)(mem ? new(mem) cSimSingleton() : 0);
-        }
-        if (((::Sim*)g_SimSingleton)->HasId((int)(param_3)))
-        {
-            mState_60 = state;
-            return;
-        }
-    }
-
-    if (!changed)
-    {
-        mState_60 = state;
-        return;
-    }
-
-    Vector3 target;
-    target.x = target.y = target.z = 0.0f;
-    switch (state)
-    {
-    case 1:
-        target = param_2->mPosD_20c;
-        break;
-    case 2:
-        target = param_2->mPosA_1e8;
-        break;
-    case 3:
-        target = param_2->mPosB_1f4;
-        break;
-    case 4:
-        target = param_2->mPosC_200;
-        break;
-    case 5:
-        target.x = -1290983.8f;
-        target.y = 1.6318384e-38f;
-        target.z = 1.6441538e-12f;
-        break;
-    default:
-        param_2->ChooseNewHutModel();
-        mState_60 = state;
-        return;
-    }
-    if (target.x != 0.0f)
-    {
-        param_2->mSpatial.SetPos(&target);
-        mState_60 = state;
-        return;
-    }
-    param_2->ChooseNewHutModel();
-    mState_60 = state;
-}
-}  // namespace SP
-
 struct OffsetBits { uint32_t mBits[3]; };
 struct Offset {                  // a vector, copied one float at a time
     float x, y, z;
@@ -679,11 +493,160 @@ struct EffectPlace {             // 0x38 bytes, a cSPTransform that starts as th
     EffectPlace()
         : mFlags(0), mModificationCount(0), mTranslation((const Offset&)kDefaultOffset_16c5c70), mScale(1.0f), mRotation(SP::kDefaultRotationMatrix) {}
     void SetTranslation(const Offset& p) { (OffsetBits&)mTranslation = (const OffsetBits&)p; mFlags |= 4; mModificationCount++; }
+    void SetRotation(const SP::Matrix3& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
 };
 static __forceinline Offset Scaled(const Vector3& v, float s) { Offset r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
 static __forceinline Offset ScaledO(const Offset& v, float s) { Offset r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
 static __forceinline Offset Normalized(const Vector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f)); }
 static __forceinline void AddTo(Offset& a, const Offset& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+static __forceinline Offset Raised(const float& s, const Offset& v) { Offset r; r.x = s * v.x; r.y = s * v.y; r.z = s * v.z; return r; }
+static __forceinline ::Sim* GetSimSingleton()
+{
+    if (g_SimSingleton == 0)
+    {
+        void* mem = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+        g_SimSingleton = (SimSingleton*)(mem ? new(mem) SP::cSimSingleton() : 0);
+    }
+    return (::Sim*)g_SimSingleton;
+}
+// @ 0x00e93f50
+namespace SP {
+void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60* param_3)
+{
+    uint32_t effectID;
+    switch (((SP::cCityData*)param_3)->GetSize())
+    {
+    case 0: effectID = 0x79610ed9; break;
+    case 1: effectID = 0x5de08196; break;
+    default: effectID = 0x4ae13146; break;
+    }
+
+    if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() && !(char)SpatialObjectOf(mpObject)->EffectIsRunning(effectID))
+    {
+        SpatialObjectOf(mpObject)->sub_b1a0((void*)effectID);
+        EA::Swarm::cIVisualEffect* effect = (EA::Swarm::cIVisualEffect*)SpatialObjectOf(mpObject)->FindEntry(effectID);
+        // place the effect on top of the model, facing the way it does
+        EffectPlace place;
+        const Offset up = Normalized(*param_2->mSpatial.GetPosition());
+        const float* const bounds = mpObject->Slot68();
+        Offset position = Raised(bounds[5], up);
+        AddTo(position, (const Offset&)*param_2->mSpatial.GetPosition());
+        place.SetTranslation(position);
+        Matrix3 orientation;
+        SP::Matrix3FromQuaternion((Matrix33*)&orientation, *(const Quaternion*)mpObject->Slot30());
+        place.SetRotation(orientation);
+        effect->SetSourceTransform((const EA::Swarm::cTransform&)place);
+    }
+    else if (!((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() && (char)SpatialObjectOf(mpObject)->EffectIsRunning(effectID))
+    {
+        SpatialObjectOf(mpObject)->DestroyEffect(effectID, 1);
+    }
+
+    // health levels below which the model shows more damage
+    static const float sDamagedHealth = ((Strategy_s00ce_6940*)&SP::gTribeTuningData)->GetRate();
+    static const float sCriticalHealth = ((cSpaceToolData_s00ce_6930*)&SP::gTribeTuningData)->GetDamageRadius();
+
+    const float health = ((const SP::cCombatant*)&param_2->mpTribe_120)->GetHealthPointPercent();
+    int state;
+    if (health <= 0.0f)
+        state = 5;
+    else if (health < sCriticalHealth)
+        state = 4;
+    else if (health < sDamagedHealth)
+        state = 3;
+    else if (health < 0.999f)
+        state = 2;
+    else
+        state = 1;
+
+    bool changed = false;
+    if (state != mState_60)
+    {
+        if (mState_60 == 0)
+        {
+            changed = true;
+        }
+        else
+        {
+            switch (state)
+            {
+            case 1:
+                changed = true;
+                break;
+            default:
+                mbTransition_35 = 0;
+                changed = true;
+                break;
+            case 5:
+            {
+                // destroyed: play the collapse effect before swapping the model
+                mbTransition_35 = 1;
+                ((SP::cSPTimer*)&mTimer_40)->Restart();
+                mTransitionTime_38 = 300;
+                uint32_t collapseID;
+                switch (((SP::cCityData*)param_3)->GetSize())
+                {
+                case 0: collapseID = 0x8324e848; break;
+                case 1: collapseID = 0x47604335; break;
+                default: collapseID = 0xa4f54965; break;
+                }
+                SpatialObjectOf(mpObject)->DestroyEffect(collapseID, 1);
+                SpatialObjectOf(mpObject)->sub_b210((void*)collapseID);
+                break;
+            }
+            }
+        }
+    }
+
+    if (mbTransition_35 && ((SP::cSPTimer*)&mTimer_40)->GetElapsedTime() > mTransitionTime_38)
+    {
+        ((SP::cSPTimer*)&mTimer_40)->Reset();
+        mbTransition_35 = 0;
+        changed = true;
+    }
+
+    if (SP::GetCurrentGameMode() == SP::kCivMode && GetSimSingleton()->HasId((int)param_3))
+    {
+        mState_60 = state;
+        return;
+    }
+
+    if (!changed)
+    {
+        mState_60 = state;
+        return;
+    }
+
+    EA::ResourceMan::Key modelKey;
+    switch (state)
+    {
+    case 5:
+        modelKey = EA::ResourceMan::Key(0xc99d973e, 0xb1b104, 0x2be764e2);
+        break;
+    case 1:
+        modelKey = param_2->mModelKey_20c;
+        break;
+    case 4:
+        modelKey = param_2->mModelKey_200;
+        break;
+    case 3:
+        modelKey = param_2->mModelKey_1f4;
+        break;
+    case 2:
+        modelKey = param_2->mModelKey_1e8;
+        break;
+    }
+    if (modelKey.mInstance != 0)
+    {
+        param_2->mSpatial.SetModelKey(modelKey);
+        mState_60 = state;
+        return;
+    }
+    ((SP::cTribe*)param_3)->ChooseNewHutModel();
+    mState_60 = state;
+}
+}  // namespace SP
+
 // @ 0x00e94450
 namespace SP {
 void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
