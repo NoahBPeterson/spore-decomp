@@ -36,7 +36,7 @@ public:
     const wchar_t* GetAttribute(const wchar_t* name);    // 0x00900720, by its definition's name
     void EndElement();                                   // 0x009007b0, by its definition's name
     __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, uint32_t* pOut);
-    void FUN_009008f0();
+    const wchar_t* ReadText();                           // 0x009008f0
     void* FUN_00900970(const void* v);   // 0x00900970
 
     XmlReader(void* pAllocator);

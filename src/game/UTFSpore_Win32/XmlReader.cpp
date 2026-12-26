@@ -117,7 +117,7 @@ public:
     int  FUN_00900720(const uint16* s);
     void FUN_009007b0();
     __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, uint32* pOut);
-    void FUN_009008f0();
+    const wchar_t* ReadText();
     void* FUN_00900970(const void* v);
 
     XmlReader(void* pAllocator);
@@ -172,8 +172,8 @@ void* XmlReader::ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, ui
 }
 
 // @ 0x009008f0
-void XmlReader::FUN_009008f0()
+const wchar_t* XmlReader::ReadText()
 {
     uint32 local;
-    ReadString((EA::Allocator::StackAllocator_s0090_0410*)this->mAllocator, &local);
+    return (const wchar_t*)ReadString((EA::Allocator::StackAllocator_s0090_0410*)this->mAllocator, &local);
 }
