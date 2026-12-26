@@ -8613,8 +8613,8 @@ struct RandomLCG {
 // @ 0x00da8fe0
 float10 f00da8fe0(void)
 {
-    double lo = 0.1;
-    double x = SP::sMathRandom.RandomDoubleUniform() * 0.9 + lo;
+    double lo = 0.1f;
+    double x = SP::sMathRandom.RandomDoubleUniform() * (1.0 - 0.1f) + lo;
     if (x >= 1.0) {
         x = 1.0;
     } else if (x < lo) {

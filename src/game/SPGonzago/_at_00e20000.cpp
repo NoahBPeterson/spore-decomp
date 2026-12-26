@@ -660,7 +660,7 @@ extern cSPVector3 DAT_016a0dd0;   // offset vector
 inline void VectorAdd(cSPVector3* r, const cSPVector3* a, const cSPVector3* b) { const float x = a->x + b->x, y = a->y + b->y, z = a->z + b->z; r->x = x; r->y = y; r->z = z; }
 inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b) { const cSPVector3* const pb = &b; VectorAdd(&a, &a, pb); return a; }
 float gFramesPerRevolution;
-extern const float kTwoPi = 6.2831855f;
+extern const float kTwoPi = 6.28318f;
 typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;

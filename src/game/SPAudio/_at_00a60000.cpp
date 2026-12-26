@@ -1335,7 +1335,7 @@ bool XThisInstance::StoreFlag(uint8_t flag)
 {
     PgSymbol s;
     mbInstanceFlag = flag;
-    gEventSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "--current--");
+    gEventSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "pd");
     gGrpSymbol   = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "grp");
     gGrandSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "snr");
     gFieldSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "sns");

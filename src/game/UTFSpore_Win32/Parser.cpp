@@ -1777,7 +1777,7 @@ cString8& eastl::cString8::insert(unsigned pos, const cString8& s)
 void FindParentDir(const char* pPath, cString8* pOut)
 {
     pOut->assign(pPath, pPath + strlen(pPath));
-    int pos = pOut->find_last_of("/\\", 0xffffffffu);
+    int pos = pOut->find_last_of("\\/", 0xffffffffu);
     if (pos != -1)
         pOut->erase(static_cast<unsigned>(pos + 1), 0xffffffffu);
     else
@@ -2462,7 +2462,7 @@ void cParser::ParseCommand(const char* pText)
             }
         }
     } catch (cError& err) {
-        Sprintf(&mLastErrorString, "%s: %s", err.mMessage.mpBegin, line.mpBegin);
+        Sprintf(&mLastErrorString, "%s\n      in command '%s'", err.mMessage.mpBegin, line.mpBegin);
         throw cError(mLastErrorString.mpBegin);
     }
 }

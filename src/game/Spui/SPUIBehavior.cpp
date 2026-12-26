@@ -3096,11 +3096,11 @@ bool DampedTimeFunction::ValidateDamped()
   float damping = mParamDamping;
   if (damping == 0.0f) {
     if (0.0f < delta && CanExpire()) {
-      mParamDamping = -(static_cast<float>(log(0.001)) / delta);
+      mParamDamping = -(static_cast<float>(log(0.0010000000474974513)) / delta);
       BaseEval();
     }
   } else if (0.0f < damping) {
-    mParamDuration = ((-1.0f / damping) * static_cast<float>(log(0.001))) /
+    mParamDuration = ((-1.0f / damping) * static_cast<float>(log(0.0010000000474974513))) /
                      (1.0f - mParamPreDelayFactor - mParamPostDelayFactor);
     BaseEval();
   }

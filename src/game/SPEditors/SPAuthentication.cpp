@@ -1480,7 +1480,7 @@ namespace {
 class cConnectingDialog_s0060_87b0 : public EA::UTFWin::CustomWinProc_s0060_87b0 {
  public:
   cConnectingDialog_s0060_87b0()
-      : mTimeout(30.0f), mEndConnecting(false), mEndConnected(false), mRotation(0.0f, 0.0f, 1.0f, 0.0f) {}
+      : mTimeout(2.5f), mEndConnecting(false), mEndConnected(false), mRotation(0.0f, 0.0f, 1.0f, 0.0f) {}
   bool Init();                       // 0x00606c40
   void HandleResults(bool success);  // 0x006075c0
   void Show(const char* text);       // 0x00608710
@@ -2335,7 +2335,7 @@ void __stdcall OnAuthMessage(uint32_t unused, uint32_t messageID)
       string16 path;
       if (ReadRegistryString(reinterpret_cast<cAppProperties*&>(::SP::sAppProperties)->mpInner->mValue ? kRegKeyA : kRegKeyB, path)) {
         string16::size_type pos;
-        while ((pos = path.find(L"\"")) != (string16::size_type)string16::npos) path.replace(pos, 1, L"");
+        while ((pos = path.find(L"-")) != (string16::size_type)string16::npos) path.replace(pos, 1, L"");
         path.Trim();
         pPollinator->PostTxn0xa8((void *)(pAuth->GetUser().c_str()), (void *)(pAuth->GetPassword().c_str()), (void *)path.c_str());
       } else {
@@ -2446,7 +2446,7 @@ bool cAuthManager_s0060_87b0::Init()
 namespace SP { namespace Pollen {
 void cAuthManager_s0060_87b0::ShowLoginLayout(bool bOfflineAvailable)
 {
-  mpLoginLayout = new ("LoginLayout", 0, 0, 0, 0) cSPUILayout_s0060_87b0();
+  mpLoginLayout = new ("UI", 0, 0, 0, 0) cSPUILayout_s0060_87b0();
   if (mpLoginLayout->Init(kLoginLayout, 0, 0x5b598f7)) {
     MessageServerView2()->PostMSG(0x4fd2bce, 0, 0);
     EA::UTFWin::IWindow_s0060_87b0* pDialog = mpLoginLayout->FindWindowByID(0x40cf9b0, true);

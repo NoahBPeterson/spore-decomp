@@ -10158,7 +10158,7 @@ void SmallStubs::DoInsertValue(ArgElem_a2ac20* pos, const ArgElem_a2ac20* pValue
         ArgElem_a2ac20* pNewData;
         if (nNewSize) {
             const unsigned nBytes = nNewSize * sizeof(ArgElem_a2ac20);
-            pNewData = (ArgElem_a2ac20*)Allocate(nBytes, kArgScriptName, 0, 0, EASTL_FILE, 0xd1);
+            pNewData = (ArgElem_a2ac20*)Allocate(nBytes, "EASTL", 0, 0, EASTL_FILE, 0xd1);
         } else {
             pNewData = 0;
         }

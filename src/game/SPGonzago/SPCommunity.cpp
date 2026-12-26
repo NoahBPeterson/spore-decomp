@@ -1041,7 +1041,7 @@ void LaneRecVec::DoInsertPoint(LaneRec* pos, const LaneRec* value)
         unsigned int newCount = count > 0 ? count * 2 : 1;
         LaneRec* newBegin;
         if (newCount != 0)
-            newBegin = (LaneRec*)operator new[](newCount * 0x20, "LaneRec", 0, 0,
+            newBegin = (LaneRec*)operator new[](newCount * 0x20, "Simulator", 0, 0,
                                             "SPCommunity.cpp", 209);
         else
             newBegin = 0;

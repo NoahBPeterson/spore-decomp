@@ -32,7 +32,7 @@ void FUN_00a49d00();                        // 0x00a49d00
 // @ 0x00a49080
 t_clock* clock_new(void* owner, void* fn)
 {
-    t_clock* c = static_cast<t_clock*>(getbytes(kClockBytes, "clock"));
+    t_clock* c = static_cast<t_clock*>(getbytes(kClockBytes, "EAPd/t_clock"));
     c->c_settime = s_ctime;
     c->c_set = 0;
     c->c_owner = owner;

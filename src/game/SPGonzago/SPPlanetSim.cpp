@@ -1441,7 +1441,7 @@ struct cOrnamentDataA_s00ff_1530 {
     cOrnamentTail_s00ff_1530 mTail;           // 0x0c
 };
 cOrnamentDataA_s00ff_1530* CopyOrnamentRange(cOrnamentDataA_s00ff_1530* first, cOrnamentDataA_s00ff_1530* last, cOrnamentDataA_s00ff_1530* dest); // 0x00ff1290
-static const char* const kAllocName = "cOrnamentDataA";
+static const char* const kAllocName = "Simulator";
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct OrnamentVector {

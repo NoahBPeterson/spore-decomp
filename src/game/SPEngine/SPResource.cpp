@@ -800,7 +800,7 @@ struct InsAVec {
             const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
             const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
             const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-            InsAE* const pNewData = nNewSize ? (InsAE*)operator new[](nNewSize * 8, "Graphics", 0, 0,
+            InsAE* const pNewData = nNewSize ? (InsAE*)operator new[](nNewSize * 8, "App", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
             InsAE* pNewEnd = FUN_0099efa0(mpBegin, position, pNewData);
             InsAFillNInline(InsAIt<InsAE*>(pNewEnd), n, value, InsATag());

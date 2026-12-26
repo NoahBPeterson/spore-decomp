@@ -2623,9 +2623,9 @@ void FUN_00777f80(int a, int b, int hard)
     data[1] = s;
     data[2] = 0.25f * s + 0.5f;
     data[3] = (s + 1.0f) * 0.5f;
-    data[4] = t * 0.0035f;
+    data[4] = t * 0.0034999999f;
     data[5] = t * 0.0045f;
-    data[6] = t * 0.0065f;
+    data[6] = t * 0.0064999997f;
     data[7] = t * 0.0055f;
     if (hard)
         g_d3dDevice->m_vtbl->m_call178(g_d3dDevice, a, (int)data, 2);

@@ -430,7 +430,7 @@ struct Animator {
 // @ 0x005db8a0
 void Animator::Animate(WindowPtr pWindow, HandlerPtr pHandler, int nEasing, float fFrom, float fTo, int nDuration)
 {
-    Interpolator_s005db8a0* const p = new("cAppModeEditorBasePhoto", 0, 0, 0, 0) Interpolator_s005db8a0;
+    Interpolator_s005db8a0* const p = new("Editor", 0, 0, 0, 0) Interpolator_s005db8a0;
     SetUp(p, 9, fFrom, fTo, fTo - fFrom, nEasing, nDuration);
     mHandlers[pWindow] = pHandler;
     mInterpolators[pWindow].push_back(p);
@@ -512,7 +512,7 @@ struct Animator {
 // @ 0x005db9e0
 void Animator::AnimateChannel(HandlerPtr pWindow, int nType, float fTo, float fDelta, int nDuration)
 {
-    Interpolator_s005db9e0* const p = new("cAppModeEditorBasePhoto", 0, 0, 0, 0) Interpolator_s005db9e0;
+    Interpolator_s005db9e0* const p = new("Editor", 0, 0, 0, 0) Interpolator_s005db9e0;
     Interpolator_s005db9e0* const pEntry = p;
     float fValue;
     switch (nType) {

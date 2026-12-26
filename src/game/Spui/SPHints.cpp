@@ -851,7 +851,7 @@ void cUIHints::InitHints() {
   mCondEnd -= (last - first);
   ParseHints();
 
-  cSPUILayout* lay = new ("cSPUILayout", 0, 0, 0, 0) cSPUILayout();
+  cSPUILayout* lay = new ("UI", 0, 0, 0, 0) cSPUILayout();
   mpLayout = lay;
   lay->Init(L"Hint", 0x40464100, true, 0xcbdf6e1d);
   IWindowOps* w = FindHintWin(-1);
@@ -864,7 +864,7 @@ void cUIHints::InitHints() {
   w = FindHintWin(0x52432e0);
   if (w) mOriginalFlash = Height(w->GetArea());
   mState = 0;
-  KillAllHintsCmd* cmd = new ("cCommand", 0, 0, 0, 0) KillAllHintsCmd();
+  KillAllHintsCmd* cmd = new ("UI", 0, 0, 0, 0) KillAllHintsCmd();
   CheatManager()->AddCommand(kKillAllHintsName, cmd, 0);
 }
 

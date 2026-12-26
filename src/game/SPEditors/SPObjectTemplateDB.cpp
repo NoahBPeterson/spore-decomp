@@ -5737,7 +5737,10 @@ bool cSPObjectTemplateDB_s0055_98b0::Init()
 namespace SP { namespace Audio {
 uint32_t cCityMusicSummarizer::GetParamId(uint32_t index)
 {
-    static const uint32_t s_table[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    static const uint32_t s_table[8] = {
+        0x2399be55u, 0x2b978c46u, 0x24682294u, 0x476a98c7u,
+        0x438f6347u, 0x3d97a8e4u, 0x04f684a4u, 0x366a930du
+    };
     if (index < 8)
         return s_table[index];
     return 0xffffffff;
@@ -5755,7 +5758,10 @@ void c55a580::sub()
 namespace SP { namespace Audio {
 uint32_t cCityMusicSummarizer::GetParamType(uint32_t index)
 {
-    static const uint32_t s_table[6] = { 0, 0, 0, 0, 0, 0 };
+    static const uint32_t s_table[6] = {
+        0x2399be55u, 0x2b978c46u, 0x24682294u, 0x476a98c7u,
+        0x438f6347u, 0x3d97a8e4u
+    };
     if (index < 6)
         return s_table[index];
     return 0xffffffff;
@@ -5937,7 +5943,11 @@ const char* cFunctionalTestCheat_s0055_beb0::Description(int index)
         return "Used to debug OTDB parameters";
     else
         return "\n-get_key_params <SPID key name>\n   dump otdb parameters associated with the given file/key\n"
-               "-get_id_params <SPID key name>\n   dump otdb parameters associated with the given server id.\n";
+               "-get_id_params <SPID key name>\n   dump otdb parameters associated with the given server id, if that asset has been downloaded.\n"
+               "-query <parameter GUID=Value>\n   list all assets that satisfy the equal constraint\n"
+               "-test_asset <SPID key name> <parameter GUID=Value>\n   check to see if the given asset key satisfies the given equality constraint\n"
+               "-touch <SPID key name>\n   touch asset's last access date time\n"
+               "-reindex\n   force otdb re-index.\n";
 }
 }  // namespace SP
 

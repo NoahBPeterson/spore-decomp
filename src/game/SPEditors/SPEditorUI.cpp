@@ -2290,7 +2290,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         float r[4];
         r[0] = area[0]; r[1] = area[1]; r[2] = area[2]; r[3] = area[3];
         mClick.p->SetArea(r);
-        mClick.p->SetSize((r[2] - r[0]) * 0.5f, (r[3] - r[1]) * 0.5f);
+        mClick.p->SetSize((r[2] - r[0]) * 2.0f, (r[3] - r[1]) * 2.0f);
         mClick.p->SetLayoutId(0x52dac0d);
         mClick.p->GetParent()->AddChild(mClick.p);
 

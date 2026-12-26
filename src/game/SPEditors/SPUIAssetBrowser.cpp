@@ -2490,7 +2490,7 @@ void SP::cSPUIAssetBrowser::PreloadTextures()
         ResourceKey(0x84f7a71d, 0x510a95b, 0x851d4139), ResourceKey(0xdecdb609, 0x510a95b, 0x851d4139),
         ResourceKey(0xc1966e00, 0x510a95b, 0x851d4139), ResourceKey(0x5a71fb79, 0x510a95b, 0x851d4139),
         ResourceKey(0xd525562b, 0x510a95b, 0x851d4139), ResourceKey(0x993618cc, 0x510a95b, 0x851d4139) };
-    void* mem = operator new[](0x34, "", 0, 0, 0, 0);
+    void* mem = operator new[](0x34, "UI", 0, 0, 0, 0);
     TexturePreload* tp = mem ? ((TexturePreload*)mem)->ctor(-1) : 0;
     PlainRC* old = AT(PlainRC*, 0x218);
     if (tp != (TexturePreload*)old) {
