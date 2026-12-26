@@ -1237,8 +1237,7 @@ void __cdecl FUN_01219d80()
 // @ 0x01219f10 (source in src/game/SPAudio/SPAudioSystem.cpp)
 // @ 0x01219fa0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219fa0() {}
-// @ 0x0121a090
-void __cdecl FUN_0121a090() {}
+// @ 0x0121a090 (source in src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp)
 // @ 0x0121a180 (source in src/game/SPAudio/eapdsystem.cpp)
 // @ 0x0121a210 (source in src/game/SPAudio/eapdplay.cpp)
 // @ 0x0121a290 (source in match/slices/s01213b70/s01213b70.cpp)

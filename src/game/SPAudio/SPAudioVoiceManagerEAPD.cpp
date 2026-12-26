@@ -459,3 +459,6 @@ extern "C" int __stdcall FUN_00a46690(int p, unsigned int n)
     } while (0);
     return result;
 }
+
+// @ 0x0121a090 __unwindfunclet$?StartVoice@Voices_00a45130@@UAE_NHHNPAVEvPropList@@UEvInstanceInfo@@PAH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a46160)
