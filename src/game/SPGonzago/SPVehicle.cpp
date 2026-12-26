@@ -193,6 +193,9 @@ struct StarDeque {  // defined in SPGonzago/SPStarmap.cpp
 };
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
+    void SetIsAdult(unsigned char);  // 0x00a04ca0
+    void FUN_00a04cc0(unsigned char);  // 0x00a04cc0
+    void SetSpeedState(int);  // 0x00a04ad0
 };
 struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     int Release();  // 0x00a05270
@@ -6422,6 +6425,153 @@ static __forceinline void ReadFloat_s00ca6630(PropRef_s00ca6630& l, uint32_t id,
     Property_s00ca6630* p;
     if (l.p && l.p->GetProperty(id, p) && p->mTypeId == 13)
         out = *p->GetFloat();
+}
+
+// ---- what 0x00ca3f20 needs; the field names without a source are guesses from the use
+struct Quat_s00ca3f20 { float x, y, z, w; Quat_s00ca3f20() {} Quat_s00ca3f20(const Quat_s00ca3f20& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} Quat_s00ca3f20(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {} };
+struct Color_s00ca3f20 { float r, g, b, a; Color_s00ca3f20() {} Color_s00ca3f20(float R, float G, float B, float A) : r(R), g(G), b(B), a(A) {} Color_s00ca3f20(const Color_s00ca3f20& o) : r(o.r), g(o.g), b(o.b), a(o.a) {} Color_s00ca3f20& operator=(const Color_s00ca3f20& o) { r = o.r; g = o.g; b = o.b; a = o.a; return *this; } };
+float gDefaultIdentityColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };          // 0x0157c750
+extern "C" float g_15d9650[6];                                        // 0x015d9650: speed per gear, defined in SPCreatureBase.cpp
+extern "C" char g_169c9c8;                                            // 0x0169c9c8: the locomotion table, defined in SPCityGameFormulas.cpp
+struct Corner_s00ca3f20 { float x, y, z; Corner_s00ca3f20() {} Corner_s00ca3f20(float a, float b, float c) : x(a), y(b), z(c) {} Corner_s00ca3f20(const Corner_s00ca3f20& o) : x(o.x), y(o.y), z(o.z) {} };
+struct Box_s00ca3f20 { Corner_s00ca3f20 mMin, mMax; Box_s00ca3f20() {} Box_s00ca3f20(const Corner_s00ca3f20& a, const Corner_s00ca3f20& b) : mMin(a), mMax(b) {} };
+struct Spatial_s00ca3f20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual const Vec3_s00ca6630& GetPosition();                 // +0x2c
+    virtual const Quat_s00ca3f20& GetOrientation();             // +0x30
+    virtual float GetScale();                              // +0x34
+    virtual void s14(); virtual void s15();
+    virtual void SetScale(float);                          // +0x40
+    virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void SetBounds(const Box_s00ca3f20& box, float scale);   // +0x64
+};
+struct Combatant_s00ca3f20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual uint32_t GetOwner();                           // +0x10
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual float GetMaxHealthPoints();                    // +0x58
+    char pad[0x28];
+    float mSpeed;    // +0x534
+    char pad2[8];
+    float mHealth;   // +0x540
+};
+struct cAnimatingCreature_s00a0_4c80 { void SetTurnRate(int); };
+struct S_00a02c30 { int f(); };
+struct IUnknown_s00a0_3da0;
+struct Animator_s00ca3f20 { void FUN_009b3410(float value); };          // 0x009b3410 stores it at +0x3ec
+struct Creature_s00ca3f20 {
+    char pad0[0x3c];
+    float mScale;                     // +0x3c
+    char pad40[0x74 - 0x40];
+    Color_s00ca3f20 mColor;                // +0x74
+    bool mbColor;                     // +0x84
+    char pad85[0x17c - 0x85];
+    Animator_s00ca3f20** mpAnimator;       // +0x17c
+    __forceinline void AddRef() { ((S_00a02c30*)this)->f(); }
+    __forceinline void Release() { ((cAnimatingCreature_s00a0_4d20*)this)->Release(); }
+};
+struct CreatureRef_s00ca3f20 {
+    Creature_s00ca3f20* p;
+    __forceinline CreatureRef_s00ca3f20& operator=(Creature_s00ca3f20* q) { if (q != p) { Creature_s00ca3f20* old = p; if (q) q->AddRef(); p = q; if (old) old->Release(); } return *this; }
+    Creature_s00ca3f20* operator->() const { return p; }
+};
+struct Profile_s00ca3f20 {
+    char pad0[0x504];
+    ResourceKey_s00ca6630 mKey;       // +0x504
+    char pad510[0x544 - 0x510];
+    int mGear;                        // +0x544
+    char pad548[0x554 - 0x548];
+    Vec3_s00ca6630 mSize;             // +0x554
+};
+struct CreatureWorld_s00ca3f20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual Creature_s00ca3f20* Create(const ResourceKey_s00ca6630& key, int, const Vec3_s00ca6630& pos, const Quat_s00ca3f20& q, int);   // +0x30
+};
+extern "C" void* FUN_00b33f40();
+extern "C" int __fastcall FUN_00ca03a0(char* self, int edx_unused, int a4);
+struct CivColor_s00ca3f20 { Vec3_s00ca6630 mRgb; float mAlpha; };
+struct Civ_s00ca3f20 { char pad[0xc4]; Vec3_s00ca6630 mColor; };
+struct cVehicle_s00ca3f20 {
+    char pad0[0x34];
+    Spatial_s00ca3f20 mSpatial;            // +0x34
+    char pad38[0x218 - 0x38];
+    float mRadius;                    // +0x218
+    float mTurn;                      // +0x21c
+    char pad220[0x508 - 0x220];
+    Combatant_s00ca3f20 mCombatant;        // +0x508
+    char pad544[0xb1c - 0x544];
+    uint32_t mLocomotion;             // +0xb1c
+    char padb20[0xc50 - 0xb20];
+    Vec3_s00ca6630 mStats;            // +0xc50
+    float mC5c;                       // +0xc5c
+    char padc60[0xd00 - 0xc60];
+    CreatureRef_s00ca3f20 mCreature;       // +0xd00
+    Profile_s00ca3f20* mpProfile;          // +0xd04
+    char padd08[0xd2c - 0xd08];
+    float mD2c;                       // +0xd2c
+    void ResetCreature();
+};
+// @ 0x00ca3f20
+// Makes the vehicle's animated model from its profile, and takes the vehicle's size and speed from the locomotion table.
+void cVehicle_s00ca3f20::ResetCreature()
+{
+    if (!mpProfile)
+        return;
+    Quat_s00ca3f20 orientation;
+    {
+        ResourceKey_s00ca6630 key = mpProfile->mKey;
+        ::new (&orientation) Quat_s00ca3f20(mSpatial.GetOrientation());
+        orientation = Quat_s00ca3f20(orientation.y, -orientation.x, orientation.w, -orientation.z);
+        if (FUN_00b33f40())
+            mCreature = ((CreatureWorld_s00ca3f20*)FUN_00b33f40())->Create(key, 0, mSpatial.GetPosition(), orientation, 1);
+    }
+    if (!mCreature.p)
+        return;
+
+    mSpatial.SetScale(10.0f);
+    mCreature->mScale = mSpatial.GetScale();
+    Civ_s00ca3f20* civilization =
+        (Civ_s00ca3f20*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(mCombatant.GetOwner());
+    Color_s00ca3f20 color = (const Color_s00ca3f20&)gDefaultIdentityColor;
+    if (civilization) {
+        CivColor_s00ca3f20 identity;
+        identity.mRgb = civilization->mColor;
+        color.b = identity.mRgb.z;
+        color.g = identity.mRgb.y;
+        color.r = identity.mRgb.x;
+    }
+    mCreature->mColor = color;
+    mCreature->mbColor = true;
+    ((cAnimatingCreature_s00a0_3da0*)mCreature.p)->FUN_00a04af0((IUnknown_s00a0_3da0*)this);
+    if (mCreature->mpAnimator)
+        (*mCreature->mpAnimator)->FUN_009b3410(g_15d9650[mpProfile->mGear]);
+    ((cAnimatingCreature_s00a0_4c80*)mCreature.p)->SetTurnRate(6);
+    ((cAnimatingCreature_s00a0_3da0*)mCreature.p)->SetIsAdult(1);
+    ((cAnimatingCreature_s00a0_3da0*)mCreature.p)->FUN_00a04cc0(1);
+    ((cAnimatingCreature_s00a0_3da0*)mCreature.p)->SetSpeedState(2);
+    ((int (__thiscall*)(cVehicle_s00ca3f20*, int))FUN_00ca03a0)(this, 0x2481db0);
+
+    float radius, speed, maxSpeed;
+    ((LocoTable_s00ca6630&)g_169c9c8).Lookup(mLocomotion, mStats.x, mStats.y, mStats.z, &maxSpeed, &speed, &radius);
+    mC5c = maxSpeed;
+    mRadius = radius;
+    mCombatant.mSpeed = speed;
+    if (mCombatant.mHealth == -1.0f)
+        mCombatant.mHealth = mCombatant.GetMaxHealthPoints();
+    mD2c = mRadius * 0.1f;
+    mTurn = kQuarterPi;
+
+    Corner_s00ca3f20 size = (const Corner_s00ca3f20&)mpProfile->mSize;
+    Corner_s00ca3f20 low(size.x * -0.5f, size.y * -0.5f, 0.0f);
+    mSpatial.SetBounds(Box_s00ca3f20(low, Corner_s00ca3f20(-low.x, -low.y, size.z)), mSpatial.GetScale());
 }
 
 // @ 0x00ca6630
