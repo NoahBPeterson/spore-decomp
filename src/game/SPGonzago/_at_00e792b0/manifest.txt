@@ -1,0 +1,1 @@
+../src/game/SPGonzago/_at_00e792b0.cpp  ?SP_sDigestion_End@@YAXHM@Z  00e792b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

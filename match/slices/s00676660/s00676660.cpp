@@ -39,22 +39,16 @@ struct ResMgr {
 };
 ResMgr* GetManager();                                      // 0x0067DCD0
 
-void  __fastcall FUN_00828BE0(void* pThis);   // 0x00828BE0
 void  FUN_00808B20(void* a, void* b, int c);      // 0x00808B20
 void  __fastcall FUN_00599530(void* a);    // 0x00599530 (thiscall receiver)
-void* __fastcall FUN_005994D0(void* a);    // 0x005994D0 (cSpaceInventory ctor)
 struct PropertyLayout {
     void* GetRootWindow();                 // 0x00828100
 };
 struct LayoutHolder {
     LayoutWindow* FindWindowByID(uint32_t id, int a);   // 0x008105B0
 };
-void SetWindowImage(LayoutWindow* w, ResKey* k, int a);  // 0x00807BB0 cdecl
-void SetWindowAreaToParent(LayoutWindow* w);             // 0x00806BF0 cdecl
 struct ImgObj { virtual void AddRef(); virtual void Release(); };
-struct Inv827 { void FUN_00827FA0(uint32_t id, uint32_t g); };                // 0x00827FA0 thiscall
 void FUN_006A0AE0(void* a, uint32_t id, int* o1, void** o2);                 // 0x006A0AE0 cdecl
-extern uint32_t g_0152976C;                                                  // 0x0152976C
 
 struct SmartObj {
     virtual void o0(); virtual void o1(); virtual void o2();
@@ -75,38 +69,9 @@ struct UIHost {
     char          mPad99[3];
     void*         mp9c;   // +0x9c
 
-    void FUN_00677360(uint32_t arg);
-    void FUN_00677380();
     void FUN_006773B0(WinParent* p);
-    char FUN_00677220(WinParent* parent, char a, char b);
-    void FUN_00677190(int* msg);
 
-    char InitCursor();                                      // 0x00828250 (UI::CursorAttachment::Initialize)
-    void SetFlag(int a);                                    // 0x00828020
 };
-
-// @ 0x00677360
-void UIHost::FUN_00677360(uint32_t arg)
-{
-    LayoutWindow* w = mp78;
-    if (w)
-        w->SetTooltip(2, (int)arg);
-}
-
-// @ 0x00677380
-void UIHost::FUN_00677380()
-{
-    LayoutWindow* w = mp7c;
-    if (w) {
-        w->v09();
-        w = mp7c;
-        if (w) {
-            mp7c = 0;
-            w->v01();
-        }
-    }
-    FUN_00828BE0(this);
-}
 
 struct TooltipRec { uint32_t a, b, c; };
 struct SetupHolder { void SetupTooltip(void* a, uint32_t v); };   // 0x00599C40
@@ -127,68 +92,6 @@ void UIHost::FUN_006773B0(WinParent* p)
         FUN_00599530(mp7c);
         FUN_00808B20(p, ((PropertyLayout*)mp7c)->GetRootWindow(), 1);
     }
-}
-
-// @ 0x00677190
-void UIHost::FUN_00677190(int* msg)
-{
-    LayoutWindow* w = mLayout.FindWindowByID(0x6679bc8, 1);
-    if (w) {
-        ResKey key;
-        key.instance = msg[0];
-        key.type = 0x2f7d0004;
-        key.group = msg[2];
-        w->SetTooltip(1, 0);
-        if (GetManager()->Get(&key, 0, 0, 0, 0, 0)) {
-            w->SetTooltip(1, 1);
-            SetWindowImage(w, &key, -1);
-        }
-    }
-}
-
-// @ 0x00677220
-char UIHost::FUN_00677220(WinParent* parent, char a, char b)
-{
-    mp98 = a;
-    char ok = InitCursor();
-    if (ok) {
-    SetFlag(0);
-    LayoutWindow* w = mLayout.FindWindowByID(0x125f2c4f, 1);
-    LayoutWindow* old = mp78;
-    if (w != old) {
-        if (w)
-            w->v00();
-        mp78 = w;
-        if (old)
-            old->v01();
-    }
-    if (mp78 && parent) {
-        if (mp78->v04() == 0) {
-            parent->AddChild(mp78);
-            parent->LayoutChild(mp78);
-            mp78->v1C(0.0f, 0.0f);
-            SetWindowAreaToParent(mp78);
-        }
-    }
-    if (b) {
-        LayoutWindow* n = (LayoutWindow*)EAAllocate(0xb0, "Editor", 0, 0, 0, 0);
-        if (n)
-            n = (LayoutWindow*)FUN_005994D0(n);
-        else
-            n = 0;
-        LayoutWindow* o2 = mp7c;
-        if (n != o2) {
-            if (n)
-                n->v00();
-            mp7c = n;
-            if (o2)
-                o2->v01();
-        }
-        ((Inv827*)mp7c)->FUN_00827FA0(0x14e46c34, g_0152976C);
-        mp7c->v07();
-    }
-    }
-    return ok;
 }
 
 // ---------------------------------------------------------------------------
@@ -269,8 +172,6 @@ struct Controller {
     __declspec(noinline) void  AutoTest(uint32_t id, int n);
     __declspec(noinline) void  FUN_00676ED0(uint32_t id, uint32_t bits, char on);
     __declspec(noinline) void  DecrementAccumulatorValue();  // 0x00676F20
-    __declspec(noinline) void  FUN_00676F60(int* msg);
-    char  FUN_00677140(uint32_t id, uint32_t arg);
     __forceinline void OrBits(uint32_t id, uint32_t bits)
     {
         if (!mFlag24) {
@@ -396,18 +297,6 @@ void Controller::DecrementAccumulatorValue()
     }
 }
 
-// @ 0x00676F60
-void Controller::FUN_00676F60(int* pmsg)
-{
-    ResKey msg = *(ResKey*)pmsg;
-    if (msg.type == 0x366a930d && !mFlag24) {
-        Rec* r = FUN_00676660(0xcccf91a1);
-        r->value++;
-        if (r->f0 && FUN_006751C0(r))
-            AwardAchievement(0xcccf91a1);
-    }
-}
-
 // @ 0x00676FC0
 void cAchievementsTestCheat::Execute(void* argsv)
 {
@@ -452,22 +341,3 @@ void cAchievementsTestCheat::Execute(void* argsv)
     }
 }
 
-// @ 0x00677140
-char Controller::FUN_00677140(uint32_t id, uint32_t arg)
-{
-    switch (id) {
-    case 0x4bef1e3:
-        DecrementAccumulatorValue();
-        return 1;
-    case 0x212d3e7:
-    case 0x238de9c:
-        FUN_006754D0();
-        return 1;
-    case 0x9421c619:
-        FUN_00676F60((int*)arg);
-        return 1;
-    default:
-        break;
-    }
-    return 1;
-}

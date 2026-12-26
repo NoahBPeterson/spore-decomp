@@ -530,6 +530,7 @@ struct ThreadParameters_s00922500;
 struct RetailThread {
     enum Status { kStatusNone = 0, kStatusRunning = 1, kStatusComplete = 2 };
     Status WaitForEnd(const unsigned&, int*);                    // 0x00922940
+    void* Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper);   // 0x00922f30
 };
 
 struct cMixRamp {
@@ -771,4 +772,35 @@ void ThreadObj::FUN_01154800()
         EA::Thread::ThreadSleep(ms);
         f = _InterlockedExchangeAdd(p, 0);
     }
+}
+
+// Device watchdog thread (defined partly in dac.cpp, which calls Start).
+extern "C" int __fastcall FUN_00922900(char* self, int edx_unused);   // 0x00922900 ThreadParameters ctor
+unsigned int GetDefaultAffinity();              // 0x00922920
+struct Watchdog_s0113df10 {
+    void* mpThreadData;                         // +0x00
+    int mPad04;
+    unsigned __int64 mSemaphore;                // +0x08
+    void Start();                               // 0x011548d0
+};
+
+// @ 0x011548c0
+unsigned int FUN_011548c0(int self)
+{
+    ((ThreadObj*)self)->FUN_01154800();
+    return 0;
+}
+
+// @ 0x011548d0
+void Watchdog_s0113df10::Start()
+{
+    ((ThreadObj*)this)->FUN_01154770(-1);
+    ((ThreadObj*)this)->FUN_01154730(2);
+
+    unsigned char params[0x18];
+    ((void (__fastcall*)(void*))FUN_00922900)(params);
+    params[0x10] = 0;
+    *(const char**)(params + 0x14) = "RwAudioCore Device WatchDog";
+    void* wrapper = (void*)GetDefaultAffinity();
+    ((RetailThread*)this)->Start((void*)&FUN_011548c0, this, (const ThreadParameters_s00922500*)params, wrapper);
 }

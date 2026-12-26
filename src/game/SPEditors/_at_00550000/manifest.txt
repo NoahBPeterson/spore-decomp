@@ -28,3 +28,4 @@
 ../src/game/SPEditors/_at_00550000.cpp  ?KeyResetAxis@W1G2_55@SP@@YAXPAUKey@12@I@Z  005562a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00550000.cpp  ?KeyCombine@W1G2_55@SP@@YAIHHHH@Z  00556440  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00550000.cpp  ??0Constraint_s0055_80e0@FunctionalMatch@SP@@QAE@XZ  005587f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00550000.cpp  ?DoInsertValues@StringVector_s00555540@@QAEXHHH@Z  00555540  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

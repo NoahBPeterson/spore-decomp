@@ -40,3 +40,5 @@
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?AddBool@cPropertyUI@SP@@QAEII_NPAVIWindow@UTFWin@EA@@@Z  00825110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?ClearControlVectors@cPropertyUI@SP@@QAEXXZ  00824c20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?Init@cPropertyUI@SP@@QAE_NPB_WH@Z  0081e6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ??0PropertyVariant@@QAE@ABV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00820b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ??0PropertyVariant@@QAE@ABV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00820b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

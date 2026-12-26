@@ -1102,6 +1102,55 @@ int cSPMissionFetch::UpdateDuration()
     return value;
 }
 
+// @ 0x00c52a70
+// Whether the player's inventory holds what this mission asks for.
+bool SP::cSPMissionFetch::IsSatisfied()
+{
+    cInventory* pInventory = SpaceGameGet()->GetPlayerInventory();
+    if (!pInventory)
+        return false;
+
+    switch (mTypeOfFetch) {
+    case kFetchCommodity:
+        return pInventory->FindItem(4, mFetchCommodityKey) != -1;
+    case kFetchSample: {
+        const int nSamples = mSamplerPlate.mpEnd - mSamplerPlate.mpBegin;
+        for (int i = 0; i < nSamples; ++i) {
+            if (pInventory->FindItem(mSamplerPlate.mpBegin[i].mIsAnimal != 0, (const EA::ResourceMan::Key&)mSamplerPlate.mpBegin[i].mSpeciesKey) == -1)
+                return false;
+        }
+        return true;
+    }
+    case kFetchArtifact:
+        return pInventory->FindItem(5, mFetchArtifactCargoItemID) != -1;
+    case kFetchCivCitizen:
+    case kFetchEmpireCitizen:
+    case kFetchTribeCitizen:
+        // the not-found result is compared unsigned here
+        return (unsigned)pInventory->FindItem(6, mFetchAnimalSpeciesKey) != 0xffffffffu;
+    case kFetchAnimal:
+    case kFetchPlant:
+    case kFetchPlantOrAnimal: {
+        int nIndex = -1;
+        if (mFetchAnimalSpeciesKey != kInvalidItemID)
+            nIndex = pInventory->FindItem(1, mFetchAnimalSpeciesKey);
+        else if (mFetchPlantSpeciesKey != kInvalidItemID)
+            nIndex = pInventory->FindItem(0, mFetchPlantSpeciesKey);
+        return nIndex != -1;
+    }
+    case kFetchRare: {
+        const int nItems = pInventory->GetItemCount();
+        for (int i = 0; i < nItems; ++i) {
+            cSPSpaceInventoryItem* pItem = pInventory->GetItem(i);
+            if (pItem && IsItemARare((unsigned int*)&pItem->GetItemKey()))
+                return true;
+        }
+        return false;
+    }
+    }
+    return false;
+}
+
 // @ 0x00c52930
 bool cSPMissionFetch::HasPickedFetchItem()
 {

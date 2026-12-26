@@ -9250,6 +9250,49 @@ bool __cdecl PropertyPairRead(const ResourceKey* key, float* a, float* b)
     }
     return false;
 }
+// @ 0x00eed280   property float read (per-typeID dispatch)
+struct V3u;                                    // the ResourceKey, as callers pass it
+extern float g_16c7924, g_16c7994, g_16c79c4;
+float __cdecl F_eed280(V3u* v, int n)
+{
+    const ResourceKey* key = (const ResourceKey*)v;
+    float value = DAT_01485720;
+    switch (key->typeID) {
+    case 0x24682294:
+    case 0x476a98c7:
+        value = g_16c7994;
+        break;
+    case 0x2399be55:
+        value = g_16c79c4;
+        break;
+    case 0x2b978c46:
+        value = g_16c7924;
+        break;
+    case 0xb1b104: {
+        ResourceKey k;
+        FUN_00eeca60(&k, (void*)key);
+        switch (k.typeID) {
+        case 0x2a8fb3f:
+        case 0x3a2511e: {
+            void* noun = ((Ht64Owner*)(SP::NounManager()))->FUN_00b21000((int)k.typeID, (int)k.instanceID);
+            if (!noun)
+                break;
+            GetPropertyT(*(IntrusivePtr_s00eec5c0<SP::cPropertyList>*)((char*)noun + 0xc), 0x7611535, &value);
+            break;
+        }
+        case 0x74e0069:
+        case 0x7b38ba7: {
+            IntrusivePtr_s00eec5c0<SP::cPropertyList> ptr;
+            if (((PropMgr_s00eec5c0*)(PropMgr*)(SP::PropertyManager()))->GetPropertyList(key->instanceID, key->groupID, &ptr))
+                GetPropertyT(ptr, 0x7611535, &value);
+            break;
+        }
+        }
+        break;
+    }
+    }
+    return value;
+}
 // ---- items of slice s00eec5c0 end
 
 // @ 0x00eed3f0

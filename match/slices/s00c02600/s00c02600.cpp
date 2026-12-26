@@ -211,7 +211,6 @@ struct CreatureBase {
     int  FUN_00c029b0();
     char FUN_00c029e0(ObjA* target, int a, int b);
     void FUN_00c02b10(float f);
-    void FUN_00c02ba0();
     void FUN_00c02c20(int arg);
     void FUN_00c02c80(float f);
     void FUN_00c02c90();
@@ -425,23 +424,6 @@ void CreatureBase::FUN_00c02b10(float f)
         v = SseClamp((float)x, lo, f);
     }
     f_00c0bf10(0x1000, 0, 0x1000, 0, (float)v, 0, 0x4000000, 0, 0, 0, 0);
-}
-
-// @ 0x00c02ba0
-void CreatureBase::FUN_00c02ba0()
-{
-    f_00c0b9a0();
-    if (f_00b3d310() != 0) {
-        void* p = (this != 0) ? (void*)((char*)this + 0xc0) : 0;
-        ((MgrB*)f_00b3d310())->f_00b453a0(p);
-    }
-    vcc(0);
-    f_00c12190(0x2481de5, 1, -1);
-    void* p2 = (void*)((char*)this + 0x58);
-    BehaviorManager_t* mgr = BehaviorManager_00b3d260();
-    mgr->b38(p2);
-    ((T1624*)mpField1624)->f_00bc9de0(-1);
-    vbc();
 }
 
 // @ 0x00c02c20

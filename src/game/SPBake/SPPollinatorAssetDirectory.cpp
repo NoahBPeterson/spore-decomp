@@ -1993,6 +1993,60 @@ SP::Pollen::LocalKeyMapInsertTable::DoInsertValue(const uint64_t& value, TrueTyp
     return HashInsertReturn<LocalKeyNode>(HashIter<LocalKeyNode>(pNode, mpBucketArray + n), false);
 }
 
+// Constructor of a 64-bit-keyed hash table: set the rehash policy, then use the shared empty bucket
+// array (fewer than 2 buckets) or allocate the buckets.
+extern const float kOne_00552ec0;                 // 0x01485720
+extern const float kTwo_00552ec0;                 // 0x01470f1c
+struct PoolRehashPolicy { int GetNextBucketCount(unsigned int n); };   // 0x00921360
+struct Key_s554250;
+namespace eastl {
+    extern void* gpEmptyBucketArray[];            // 0x0154df28
+    template <class T1, class T2> struct pair_s554170;
+    template <class Pair> struct use_first_s554170;
+    template <class Value> struct hash_node_s554170;
+    template <class K, class V, class ExtractKey> class hashtable_s554170 {
+    public:
+        hash_node_s554170<V>** DoAllocateBuckets(unsigned int n);   // 0x00554410
+    };
+}
+typedef eastl::pair_s554170<const uint64_t, Key_s554250> BucketPair_s00552ec0;
+typedef eastl::hashtable_s554170<uint64_t, BucketPair_s00552ec0, eastl::use_first_s554170<BucketPair_s00552ec0> > BucketTable_s00552ec0;
+
+struct BufferParams_s00552ec0 {
+    float growth;       // +0x10
+    float scale;        // +0x14
+    int   offset;       // +0x18
+};
+struct Pad24_s00552ec0 { unsigned int w[6]; };
+struct SmallBuffer_s00552ec0 {
+    unsigned int pad0;
+    void** mpData;            // +4
+    unsigned int mnCapacity;  // +8
+    unsigned int mnCount;     // +0xc
+    BufferParams_s00552ec0 mParams;   // +0x10
+    unsigned int pad1c;       // +0x1c
+    SmallBuffer_s00552ec0(unsigned int n, Pad24_s00552ec0 unused);
+};
+
+// @ 0x00552ec0
+SmallBuffer_s00552ec0::SmallBuffer_s00552ec0(unsigned int n, Pad24_s00552ec0 unused)
+    : mnCapacity(0), mnCount(0)
+{
+    BufferParams_s00552ec0* p = &mParams;
+    p->growth = kOne_00552ec0;
+    p->scale = kTwo_00552ec0;
+    p->offset = 0;
+    if (n < 2) {
+        mnCapacity = 1;
+        mpData = eastl::gpEmptyBucketArray;
+        mnCount = 0;
+        mParams.offset = 0;
+    } else {
+        mnCapacity = ((PoolRehashPolicy*)&mParams)->GetNextBucketCount(n);
+        mpData = (void**)((BucketTable_s00552ec0*)this)->DoAllocateBuckets(mnCapacity);
+    }
+}
+
 // @ 0x00552f80
 SP::Pollen::HashPlainIter<SP::Pollen::ServerIdNode>
 SP::Pollen::ServerIdMapConstTable::Find(const Key& k)

@@ -4,23 +4,6 @@
 
 inline void* operator new(unsigned int, void* storage) { return storage; }
 
-// The destructor called by this cleanup is retail 0x0045daf0, currently
-// reconstructed elsewhere as RawVec8::dealloc.
-struct CleanupBase_0045daf0 {
-    CleanupBase_0045daf0();
-    ~CleanupBase_0045daf0();
-};
-struct ConstructedBase : CleanupBase_0045daf0 {
-    __forceinline ConstructedBase(void (*initialize)()) : CleanupBase_0045daf0() { initialize(); }
-};
-
-// Retail cleanup group 0x01213b70; the manifest names its compiler-generated funclet.
-// The cleanup destroys the base if initialization throws; its FuncInfo is 0x01501a88.
-void InitializeBase(void* storage, void (*initialize)())
-{
-    new (storage) ConstructedBase(initialize);
-}
-
 // The member destructor called by this cleanup is retail 0x00a20780.
 struct CleanupMember_00a20780 {
     CleanupMember_00a20780();

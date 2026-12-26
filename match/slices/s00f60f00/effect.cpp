@@ -155,68 +155,6 @@ static inline bool TestBit(uint32_t flags, int bit) { return ((flags >> bit) & 1
 
 }} // namespace EA::Swarm
 
-// ---------------------------------------------------------------------------------------
-// 0x00f473a0 (name guessed): the module's sized operator new with a tag string.
-void* FUN_00f473a0(uint32_t size, const char* tag, uint32_t a, uint32_t b, uint32_t c, uint32_t d);
-
-// Object header carrying the sub-object factory entry point at 0x00f608c0.
-class cSwarmEffectAlloc
-{
-public:
-    char* FUN_00f608c0(uint32_t a, uint32_t b);            // 0x00f608c0, ret 8
-};
-
-void FUN_00f5eb30();                                       // 0x00f5eb30
-
-extern void* gSwarmEffectFactory;                          // 0x01676418
-extern void* gSwarmEffectUpdate;                           // 0x01676410
-
-// @ 0x00f61a30
-int FUN_00f61a30(uint32_t a, uint32_t b)
-{
-    char* mem = (char*)FUN_00f473a0(0x248, "Swarm", 0, 0, 0, 0);
-    if (mem) {
-        char* r = ((cSwarmEffectAlloc*)mem)->FUN_00f608c0(a, b);
-        if (r)
-            return (int)(r + 8);
-    }
-    return 0;
-}
-
-// @ 0x00f61a70
-void FUN_00f61a70()
-{
-    gSwarmEffectFactory = (void*)&FUN_00f61a30;
-    gSwarmEffectUpdate = (void*)&FUN_00f5eb30;
-}
-
-// @ 0x00f61ab0
-void EA::Swarm::cParticlesEffect::TickRetrigger(float dt)
-{
-    if (mRetriggerTime > 0.0f) {
-        dt = mRetriggerTime - dt;
-        mRetriggerTime = dt;
-        if (dt > 0.0f)
-            return;
-        dt = -dt;
-    }
-
-    float limit = mDesc->mMaxTimeSlice;
-    if (limit > kRetriggerEpsilon) {
-        limit = limit - kRetriggerEpsilon;
-        if (dt > limit)
-            dt = limit;
-    }
-
-    uint32_t flags = mDesc->mFlags;
-    if (TestBit(flags, 1))
-        UpdateByType(dt);
-    else if (TestBit(flags, 0))
-        UpdateByFrames(dt);
-    else
-        Update(dt);
-}
-
 // @ 0x00f61600
 void EA::Swarm::cParticlesEffect::UpdateByFrames(float dt)
 {

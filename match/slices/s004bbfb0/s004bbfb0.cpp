@@ -419,29 +419,14 @@ bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject* stream, uint
 extern char g_vtbl_Anim_BackgroundLoading[];
 extern char g_vtbl_Resource_PFRecordRead[];
 extern char g_vtbl_scalar_deleting_dtor[];
-extern char g_vtbl_cSPEditorResourceFactory[];
 extern "C" void FreeMemory(void* p);   // 0x926060
-extern "C" long _InterlockedExchange(volatile long* Target, long Value);
-#pragma intrinsic(_InterlockedExchange)
 
 struct FactoryObject {
     void* vptr;          // +0x0
     int32_t mnRefCount;  // +0x4
 
-    FactoryObject* Init();                 // 004bbfb0
     FactoryObject* Destroy(uint32_t p);    // 004bc030
 };
-
-// 004bbfb0
-FactoryObject* FactoryObject::Init() {
-    vptr = g_vtbl_Anim_BackgroundLoading;
-    vptr = g_vtbl_Resource_PFRecordRead;
-    long* p = (long*)&mnRefCount;
-    _InterlockedExchange(p, 0);
-    vptr = g_vtbl_scalar_deleting_dtor;
-    vptr = g_vtbl_cSPEditorResourceFactory;
-    return this;
-}
 
 // 004bc030  SP::cSPEditorResourceFactory::`scalar deleting destructor'
 FactoryObject* FactoryObject::Destroy(uint32_t param_2) {

@@ -17,6 +17,7 @@
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cGonzagoPhysics.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cHerd.h"
 #include "SP/cGameTimeManager.h"
@@ -34,12 +35,12 @@ void NoOp();  // 0x00c2e4e0
 using rw::math::vpu::Quaternion;
 struct VarSource;
 extern "C" uint32_t g_168d248;              // 0x0168d248  application mode (0..4)
-struct State1c { void ReleaseObjects(); };                               // 0x00bc9c90
+struct State1c { void ReleaseObjects(); void ClearMask(unsigned int mask); };   // 0x00bc9c90, 0x00bc9de0
 struct cAgentOrderManager { unsigned int FindSlot(int, int, int, int); }; // 0x00bca0c0
 class cVarListEditor { public: void SetListObject(VarSource* item); };   // 0x00bcb660
 struct OrientObject;
 struct cSPCreatureBase;
-namespace Simulator { struct cCreatureBase { int GetStrengthRating() const; }; }   // 0x00c0b8d0
+namespace Simulator { struct cCreatureBase { int GetStrengthRating() const; void func90h(); }; }   // 0x00c0b8d0, 0x00c0b9a0
 namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpeciesManagerInstance(); extern "C" void* GetCreatureMissionManager(); extern "C" void* SpeciesArchetypes(); extern "C" void* CreatureModeStrategy(); extern EA::Random::RandomLinearCongruential sMathRandom; }
 float GetSkinLevelValue(int level);                      // 0x004d12a0
 
@@ -119,6 +120,8 @@ struct CreatureBase {
   bool  funcACh(float f);
   int   func3C20(int param);
   int   FUN_00c029b0();
+  void  FUN_00c02ba0();
+  int   PlayAnimation(unsigned int id, bool stopCurrent, int slotArg);   // 0x00c12190
   void  FUN_00c02c20(int arg);
   bool  FUN_00c02eb0(CreatureBase* other);
   uint32_t FUN_00c03190(uint64_t flags, float c, int d, int e, int f, int g);
@@ -550,6 +553,36 @@ int CreatureBase::FUN_00c029b0()
     if (s.mField1684 == 0)
         s.mField1684 = SP::sMathRandom.RandomUint32Uniform(3) + 1;
     return s.mField1684;
+}
+
+// The vtable slots 0x00c02ba0 calls.
+struct CreatureVtbl_s00c02ba0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46();
+    virtual void v47();                                  // +0xbc
+    virtual void v48(); virtual void v49(); virtual void v50();
+    virtual void v51(int arg);                           // +0xcc
+};
+struct BehaviorManager_s00c02ba0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(void* agent);                       // +0x38
+};
+namespace SP { class cGameBehaviorManager; cGameBehaviorManager* BehaviorManager(); }   // 0x00b3d260
+
+// @ 0x00c02ba0
+void CreatureBase::FUN_00c02ba0()
+{
+    ((Simulator::cCreatureBase*)this)->func90h();
+    if (SP::GonzagoPhysics() != 0) {
+        SP::cSpatialObject* pSpatial = static_cast<SP::cSpatialObject*>(Base());
+        SP::GonzagoPhysics()->EnableCreatureCollisions(pSpatial);
+    }
+    ((CreatureVtbl_s00c02ba0*)this)->v51(0);
+    PlayAnimation(0x2481de5, true, -1);
+    void* pAgentBase = (char*)this + 0x58;
+    void*& pAgent = pAgentBase;
+    ((BehaviorManager_s00c02ba0*)SP::BehaviorManager())->v14(pAgent);
+    ((State1c*)((CreatureBase_s00c02600*)this)->mpField1624)->ClearMask(0xffffffff);
+    ((CreatureVtbl_s00c02ba0*)this)->v47();
 }
 
 // @ 0x00c02c20

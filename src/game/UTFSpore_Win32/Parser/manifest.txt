@@ -25,6 +25,7 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ?Execute@cSCreateCommand@?A0x4aba2774@@UAEXPAVcArguments@ArgScript@EA@@@Z  00841ae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?Execute@cShowArgumentsCommand@?A0x4aba2774@@UAEXPAVcArguments@ArgScript@EA@@@Z  00841b70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?Execute@cTraceCommand@?A0x4aba2774@@UAEXPAVcArguments@ArgScript@EA@@@Z  00841bf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ??_GcSetECommand@?A0x4aba2774@@UAEPAXI@Z  00841c30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ??1cMacroDefinitionBody@ArgScript@EA@@QAE@XZ  00841fd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?Execute@cArrayCreateCommand@?A0x4aba2774@@UAEXPAVcArguments@ArgScript@EA@@@Z  00842230  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?EvalInt@cVariableExistsFunction@?A0x4aba2774@@QAEHPAPBDPAUcParserExpression@ArgScript@EA@@@Z  00842310  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

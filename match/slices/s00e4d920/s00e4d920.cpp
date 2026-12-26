@@ -15,7 +15,6 @@ extern "C" char g_1667bae[];
 
 // ---------------------------------------------------------------- globals
 extern int*  g_pCellData;      // 0x016ad1f0
-extern char  g_16ad698;        // 0x016ad698
 extern int   g_16b39a8;        // 0x016b39a8
 extern int   g_16b39ac;        // 0x016b39ac
 extern int   g_16b39b0;        // 0x016b39b0
@@ -23,7 +22,6 @@ extern float g_cellX;          // 0x016b3c88
 extern float g_cellY;          // 0x016b3c8c
 extern float g_cellW;          // 0x016b3c94
 extern float g_cellH;          // 0x016b3c98
-extern void* g_vt_pfread;      // 0x013effa8
 extern void* g_vt_1482e64;     // 0x01482e64
 extern void* g_vt_proplist;    // 0x013ebcdc
 extern void* g_vt_1482de8;     // 0x01482de8
@@ -35,36 +33,12 @@ extern float g_15a7b8c_;
 // ---------------------------------------------------------------- callees
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);  // 0xf473a0
 void  __cdecl operator_delete(void*);                                           // 0xf47380
-void  __cdecl FUN_006adc60(int, int);                                           // 0x6adc60
-void  __cdecl FUN_00e4d6c0(int, int, void*);                                    // 0xe4d6c0
-void  __cdecl SP_LayerLoaderInit(void);                                         // 0xe4d840
-int   __cdecl FUN_0067de20(void);                                               // 0x67de20
-void* __cdecl EA_ZoneNew(unsigned, const char*, int, int, const char*, int);    // 0x926020
-int   __cdecl FUN_008de1a0(void);                                               // 0x8de1a0
 int   __cdecl FNVHash(const char*, unsigned, int);                              // 0x932e80
 int   __cdecl WStr_Format(void*, const wchar_t*, ...);                          // 0x41e050
 int   __cdecl SP_GetManager(void);                                              // 0x67dcd0
 int   __cdecl FUN_009289f0(int, int, int, int, int, int);                       // 0x9289f0
 char  __cdecl FUN_00e831d0(int, int, int, int);                                 // 0xe831d0
-char  __cdecl SP_sIsLayerDataPacked(void);                                      // 0xe4ccf0
 void  __cdecl FUN_006acfe0(void*, void*);                                       // 0x6acfe0
-
-struct cArguments {
-    void* MainArguments(void* out, int, int);
-};
-
-// ---------------------------------------------------------------- 0x00e4dae0
-void __cdecl SP_ImportAdvectMap(void* name, int size);
-
-void __stdcall FUN_00e4dae0(cArguments* self)
-{
-    void* r;
-    int   local;
-    r = self->MainArguments(&local, 0, 0x7fffffff);
-    if (local == 1) {
-        SP_ImportAdvectMap(*(void**)r, 0x80);
-    }
-}
 
 // ---------------------------------------------------------------- 0x00e4d920
 // Advect-velocity-volume import: name -> FNV hash -> resource key
@@ -199,33 +173,6 @@ bool __cdecl ImportAdvectMap(const char* name, int dim)
 }
 
 }   // namespace SP
-
-// ---------------------------------------------------------------- 0x00e4db10
-void __cdecl FUN_00e4db10(void)
-{
-    FUN_006adc60(7, 2);
-    FUN_00e4d6c0(0, 0, &g_16ad698);
-    g_pCellData = (int*)operator_new(8, "Simulator/Cell/Data", 0, 0, 0, 0);
-    if (!SP_sIsLayerDataPacked()) {
-        SP_LayerLoaderInit();
-        FUN_0067de20();
-        FUN_0067de20();
-    } else {
-        *g_pCellData = 0;
-    }
-    void* p = EA_ZoneNew(8, "Simulator", 0, 0, 0, 0);
-    if (p) {
-        *(void**)p = &g_vt_pfread;
-        _InterlockedExchange((volatile long*)((char*)p + 4), 0);
-        *(void**)p = &g_vt_1482e64;
-    } else {
-        p = 0;
-    }
-    g_pCellData[1] = (int)p;
-    int r = FUN_008de1a0();
-    int q = *(int*)((char*)g_pCellData + 4);
-    ((void(__thiscall*)(int, int, int, int))(*(void***)r)[0x44 / 4])(r, 1, q, 0);
-}
 
 // ---------------------------------------------------------------- 0x00e4dbc0
 // @ 0x00e4dbc0

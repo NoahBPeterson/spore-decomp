@@ -1,3 +1,1 @@
-slices/s01153b20/s01153b20.cpp  ?FUN_011548c0@@YAIH@Z  011548c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s01153b20/s01153b20.cpp  ?FUN_011548d0@ThreadObj@@QAEXXZ  011548d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s01153b20/s01153b20.cpp  ?HandleBufferStatusUnavailable@Mixer@core@audio@rw@@QAEIHHH@Z  01154920  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+

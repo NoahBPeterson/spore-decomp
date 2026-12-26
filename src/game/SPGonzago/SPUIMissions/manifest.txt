@@ -19,6 +19,8 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?ShowCard@CardLayout@@QAEXXZ  00e148d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?UpdateScrollButtons@CardLayout@@QAEXXZ  00e14900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?HideButtons@CardLayout@@QAEXXZ  00e149e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSort_s00e14d90@USortFwd_s00e14d90@@@@YAXPAUSortRef@@0USortFwd_s00e14d90@@@Z  00e14d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSortSimple_s00e14e60@USortFwd_s00e14d90@@@@YAXPAUSortRef@@0USortFwd_s00e14d90@@@Z  00e14e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?ShowAllCards@cUIMissionCardPanel@SP@@QAEXXZ  00e15b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e173b0@cMissionPanel@@QAEXXZ  00e173b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e173c0@cMissionPanel@@QAEXXZ  00e173c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -36,6 +38,11 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  _cSortMissionsByMode@8  00e19dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?CompareWString@@YG_NPAX0@Z  00e19f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?CompareMissionsByDistanceToReference@@YG_NPAUcIObject@@0@Z  00e1a040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSort_s00e14d90@USortFwd_s00e1a1d0@@@@YAXPAUSortRef@@0USortFwd_s00e1a1d0@@@Z  00e1a1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSortSimple_s00e14e60@USortFwd_s00e1a1d0@@@@YAXPAUSortRef@@0USortFwd_s00e1a1d0@@@Z  00e1a2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSort_s00e14d90@USortFwd_s00e1a370@@@@YAXPAUSortRef@@0USortFwd_s00e1a370@@@Z  00e1a370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSortSimple_s00e14e60@USortFwd_s00e1a370@@@@YAXPAUSortRef@@0USortFwd_s00e1a370@@@Z  00e1a440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSort_s00e14d90@USortFwd_s00e1a510@@@@YAXPAUSortRef@@0USortFwd_s00e1a510@@@Z  00e1a510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Construct@cMissionPanelDerived@@QAEPAU1@XZ  00e1b2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Shutdown@cUIMissionButton@SP@@QAEXXZ  00e1ca30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e1cb80@SP@@YAXPAX00@Z  00e1cb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

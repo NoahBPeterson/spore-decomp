@@ -1606,7 +1606,12 @@ struct PlanetColor {
     unsigned char pad34[0x120 - 0x34];
     float f120;           // +0x120
     float f124;           // +0x124
-    unsigned char pad128[0x2c0 - 0x128];
+    unsigned char pad128[0x268 - 0x128];
+    ColorRGB stop0;       // +0x268 colour stops
+    ColorRGB stop1;       // +0x274
+    ColorRGB stop2;       // +0x280
+    ColorRGB stop3;       // +0x28c
+    unsigned char pad298[0x2c0 - 0x298];
     float f2c0, f2c4, f2c8, f2cc, f2d0, f2d4, f2d8, f2dc,
           f2e0, f2e4, f2e8, f2ec, f2f0;   // +0x2c0 .. +0x2f0 stop parameters
     unsigned char pad2f4[0x494 - 0x2f4];
@@ -1618,6 +1623,12 @@ struct PlanetColor {
     float GetRampFraction();
     void  InitPaintMatrix();
     void  ReadProperties();
+    void  SetStop3(float r, float g, float b);
+    void  SetStop2(float r, float g, float b);
+    ColorRGB GetStop2(bool flag);
+    ColorRGB GetStop3(bool flag);
+    ColorRGB GetStop0(bool flag);
+    ColorRGB GetStop1(bool flag);
 };
 
 // @ 0x00fb8790
@@ -1763,6 +1774,60 @@ ColorRGB ScaleHSLDiv(ColorRGB c, float dS, float dL, bool flag)
         out = c;
     }
     return out;
+}
+
+// the stops copied as three plain words, not through ColorRGB's float-wise assignment
+struct StopWords_s00fb91d0 { unsigned int r, g, b; };
+// ScaleHSL with its hidden result pointer spelled out: the setters copy through the pointer it returns
+typedef ColorRGB* (__cdecl* ScaleHSLOutFn)(ColorRGB* out, ColorRGB c, float sS, float sL);
+
+// @ 0x00fb91d0
+void PlanetColor::SetStop3(float r, float g, float b)
+{
+    ColorRGB scaled;
+    const ColorRGB* p = reinterpret_cast<ScaleHSLOutFn>(&ScaleHSL)(&scaled, ColorRGB(r, g, b), f2d0, f2e8);
+    *reinterpret_cast<StopWords_s00fb91d0*>(&stop3) = *reinterpret_cast<const StopWords_s00fb91d0*>(p);
+}
+
+// @ 0x00fb9240
+void PlanetColor::SetStop2(float r, float g, float b)
+{
+    // retail writes the first two words back into the r and g argument slots; only volatile copies keep them
+    ColorRGB scaled;
+    const volatile unsigned int* words = reinterpret_cast<const volatile unsigned int*>(
+        reinterpret_cast<ScaleHSLOutFn>(&ScaleHSL)(&scaled, ColorRGB(r, g, b), f2cc, f2e4));
+    const unsigned int red = words[0];
+    reinterpret_cast<volatile unsigned int&>(r) = red;
+    const unsigned int green = words[1];
+    reinterpret_cast<volatile unsigned int&>(g) = green;
+    const unsigned int blue = words[2];
+    reinterpret_cast<volatile unsigned int&>(stop2.r) = red;
+    reinterpret_cast<volatile unsigned int&>(stop2.g) = green;
+    reinterpret_cast<volatile unsigned int&>(stop2.b) = blue;
+}
+
+// @ 0x00fb92c0
+ColorRGB PlanetColor::GetStop2(bool flag)
+{
+    return ScaleHSLDiv(stop2, f2cc, f2e4, flag);
+}
+
+// @ 0x00fb9310
+ColorRGB PlanetColor::GetStop3(bool flag)
+{
+    return ScaleHSLDiv(stop3, f2d0, f2e8, flag);
+}
+
+// @ 0x00fb9360
+ColorRGB PlanetColor::GetStop0(bool flag)
+{
+    return ScaleHSLDiv(stop0, f2c4, f2dc, flag);
+}
+
+// @ 0x00fb93b0
+ColorRGB PlanetColor::GetStop1(bool flag)
+{
+    return ScaleHSLDiv(stop1, f2c8, f2e0, flag);
 }
 
 #undef READ_PROP

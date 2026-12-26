@@ -4021,6 +4021,88 @@ struct SortCmp_e19dd0 { bool operator()(SortObj* a, SortObj* b) const; };   // 0
 struct SortCmp_e19f60 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e19f60
 struct SortCmp_e1a040 { bool operator()(SortObj* a, SortObj* b) const; };   // 0x00e1a040
 
+extern "C" bool __stdcall cSortMissionsByMode(int* a, int* b);   // 0x00e19dd0
+bool __stdcall CompareWString(void* pa, void* pb);              // 0x00e19f60
+
+// The sorts call their comparator as a member function; these forward to the functions defined in this file.
+struct SortFwd_s00e14d90 {
+    bool operator()(SortObj* a, SortObj* b)
+    {
+        union { bool (__stdcall* fn)(void*, void*); bool (SortFwd_s00e14d90::*method)(SortObj*, SortObj*); } u = { &FUN_00e13160 };
+        return (this->*u.method)(a, b);
+    }
+};
+struct SortFwd_s00e1a1d0 {
+    bool operator()(SortObj* a, SortObj* b)
+    {
+        union { bool (__stdcall* fn)(int*, int*); bool (SortFwd_s00e1a1d0::*method)(SortObj*, SortObj*); } u = { &cSortMissionsByMode };
+        return (this->*u.method)(a, b);
+    }
+};
+struct SortFwd_s00e1a370 {
+    bool operator()(SortObj* a, SortObj* b) { return ((cSortMissions*)this)->operator()((int*)a, (int*)b); }
+};
+struct SortFwd_s00e1a510 {
+    bool operator()(SortObj* a, SortObj* b)
+    {
+        union { bool (__stdcall* fn)(void*, void*); bool (SortFwd_s00e1a510::*method)(SortObj*, SortObj*); } u = { &CompareWString };
+        return (this->*u.method)(a, b);
+    }
+};
+
+// eastl::insertion_sort
+template <class Compare>
+void InsertionSort_s00e14d90(SortRef* first, SortRef* last, Compare compare)
+{
+    if (first != last) {
+        SortRef* iCurrent;
+        SortRef* iNext;
+        SortRef* iSorted = first;
+
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const SortRef temp(*iSorted);
+
+            iNext = iCurrent = iSorted;
+
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+
+            *iNext = temp;
+        }
+    }
+}
+
+// eastl::insertion_sort_simple (unguarded)
+template <class Compare>
+void InsertionSortSimple_s00e14e60(SortRef* first, SortRef* last, Compare compare)
+{
+    for (SortRef* current = first; current != last; ++current) {
+        SortRef* end(current);
+        SortRef* prev(current);
+        const SortRef value(*current);
+
+        for (--prev; compare(value, *prev); --end, --prev)
+            *end = *prev;
+
+        *end = value;
+    }
+}
+
+// @ 0x00e14d90
+template void InsertionSort_s00e14d90(SortRef*, SortRef*, SortFwd_s00e14d90);
+// @ 0x00e14e60
+template void InsertionSortSimple_s00e14e60(SortRef*, SortRef*, SortFwd_s00e14d90);
+// @ 0x00e1a1d0
+template void InsertionSort_s00e14d90(SortRef*, SortRef*, SortFwd_s00e1a1d0);
+// @ 0x00e1a2a0
+template void InsertionSortSimple_s00e14e60(SortRef*, SortRef*, SortFwd_s00e1a1d0);
+// @ 0x00e1a370
+template void InsertionSort_s00e14d90(SortRef*, SortRef*, SortFwd_s00e1a370);
+// @ 0x00e1a440
+template void InsertionSortSimple_s00e14e60(SortRef*, SortRef*, SortFwd_s00e1a370);
+// @ 0x00e1a510
+template void InsertionSort_s00e14d90(SortRef*, SortRef*, SortFwd_s00e1a510);
+
 // @ 0x00e14fb0
 void PromoteHeap_e14fb0(SortRef* first, int topPosition, int position, SortRef value, SortCmp_e13160 compare)
 {

@@ -48,8 +48,12 @@ struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
 };
 void operator delete[](void*);  // 0x00f47380
+// cGameData's two virtual bases
+struct cGameDataVirtual0_s00c9d230 { virtual void Slot00(); };
+struct cGameDataVirtual1_s00c9d230 { virtual void Slot00(); };
 namespace SP {
-struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+struct cGameData_s00b1_81d0 : cGameDataVirtual0_s00c9d230, cGameDataVirtual1_s00c9d230 {  // defined in SPGonzago/SPGameData.cpp
+    char mData[0x2c];
     void DtorBody();  // 0x00b184c0
     cGameData_s00b1_81d0();  // 0x00b18660
 }; }
@@ -57,6 +61,8 @@ struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
 };
 struct SpatialObjS_s00b308f0 {  // defined in SPGonzago/SPSpatialObject.cpp
+    virtual void Slot00();
+    char mData[0xd0];
     SpatialObjS_s00b308f0();  // 0x00c89630
     void SetLocalExtents(float*, float);  // 0x00c89160
 };
@@ -220,6 +226,8 @@ struct cInteractionTarget {
     void FUN_00ac0520();                           // 0x00ac0520
 };
 struct cCombatant {                                // defined in SPGonzago/SPCombatant.cpp
+    virtual void Slot00();
+    char mData[0xc4];
     cCombatant();                                  // 0x00bfd4e0
     ~cCombatant();                                 // 0x00bfcd00
     void TakeHit(float damage, unsigned int attackerId, SP::cCombatant::eDamageType type, const cSPVector3& direction,
@@ -273,7 +281,7 @@ struct cTribeTool {
     cInteractionTarget interact;                   // +0x108
     CombatantPart      combatant;                  // +0x120
 
-    cTribeTool();                                  // 0x00c9d230, in match/slices/s00c9d230/s00c9d230_ctor.cpp
+    cTribeTool();                                  // 0x00c9d230, written below as cTribeToolObject_s00c9d230
     ~cTribeTool();
 
     void Init(DefObj* p);
@@ -942,6 +950,30 @@ float Node::GetTimeSinceLastUse()
     }
     return 0.0f;
 }
+
+// The tool over its real bases, as its constructor builds it (SP::cTribeTool's header layout is shorter).
+struct cOwnerRef_s00c9d230 {
+    DefObj* mpObject;
+    cOwnerRef_s00c9d230() : mpObject(0) {}
+};
+// the planner-placeable base is only a vtable pointer here (the header declares an out-of-line constructor)
+struct cPlaceableVtable_s00c9d230 { virtual void Slot00(); };
+struct cTribeToolObject_s00c9d230 : SP::cGameData_s00b1_81d0, SpatialObjS_s00b308f0, SP::cInteractionTarget,
+                                    cCombatant, cPlaceableVtable_s00c9d230 {
+    float mCc;                                         // +0x1ec
+    unsigned int mD0, mD4;                             // +0x1f0
+    cOwnerRef_s00c9d230 mpOwner;                       // +0x1f8
+    unsigned int mDc;                                  // +0x1fc
+    SP::cGonzagoTimer timer1, timer2;                  // +0x200, +0x220
+    unsigned int m120, m124, m128;                     // +0x240
+    cTribeToolObject_s00c9d230();
+    virtual ~cTribeToolObject_s00c9d230();             // 0x00c9d3b0, matched as cTribeTool::~cTribeTool below
+    virtual void Shutdown();                           // the tool's own override
+    virtual void Slot00();
+};
+
+// @ 0x00c9d230
+cTribeToolObject_s00c9d230::cTribeToolObject_s00c9d230() : mCc(0.0f), mD0(0), mD4(0), mDc(0), m120(0), m124(0), m128(0) {}
 
 // @ 0x00c9d3b0
 cTribeTool::~cTribeTool()

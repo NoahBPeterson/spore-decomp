@@ -1636,6 +1636,72 @@ int F_0113ff00(int a, int val)
     return handle;
 }
 
+// ---- 0x01131460
+int F_0113f9b0(int index);  // 0x0113f9b0
+void __fastcall Stream_ReleaseChunk(void* self, int, char* chunk);  // 0x011e7c70
+namespace rw { namespace audio { namespace core {
+
+extern System* gSystem;  // 0x016e61a8
+
+// Only the fields the destroy function touches.
+struct Mp3Player_s01131460 {
+    char  pad00[0x8];
+    int   mState;            // +0x08
+    char  pad0c[0xb0 - 0xc];
+    int   mHandle;           // +0xb0
+    char  pad_b4[0xb8 - 0xb4];
+    void* mChunks[10];       // +0xb8
+    void* mpStream;          // +0xe0
+    char  pad_e4[0xf0 - 0xe4];
+    void* mpExtra;           // +0xf0
+    int   mListNext;         // +0xf4
+    int   mListPrev;         // +0xf8
+    void* mpOnFree;          // +0xfc
+};
+struct StreamCall_s01131460 { void ReleaseChunk(void* chunk); };
+
+// @ 0x01131460
+int Mp3Player_destroy(Mp3Player_s01131460* self)
+{
+    typedef void (StreamCall_s01131460::*ReleaseFn)(void*);
+    union { void (__fastcall* f)(void*, int, char*); ReleaseFn m; } release = { &Stream_ReleaseChunk };
+    if (self != 0) {
+        if (self->mState != 2) {
+            F_0113f9b0(self->mHandle);
+            F_0113f750(self->mHandle);
+            if (self->mpExtra != 0) {
+                (((StreamCall_s01131460*)self->mpStream)->*release.m)(self->mpExtra);
+                self->mpExtra = 0;
+            }
+            void** chunk = self->mChunks;
+            int count = 10;
+            do {
+                if (*chunk != 0) {
+                    (((StreamCall_s01131460*)self->mpStream)->*release.m)(*chunk);
+                    *chunk = 0;
+                }
+                ++chunk;
+            } while (--count != 0);
+            self->mState = 2;
+        }
+        if (self->mpOnFree != 0) {
+            int* head = g_voiceList;
+            int* node = &self->mListNext;
+            if (node == head)
+                g_voiceList = (int*)*head;
+            if (node[1] != 0)
+                *(int*)node[1] = node[0];
+            if (node[0] != 0)
+                *(int*)(node[0] + 4) = node[1];
+            SNDMEMI_alloc(node, 0x10);
+        }
+        gSystem->Free(self, 0);
+    }
+    return 0;
+}
+
+} } }
+
 // globals this file uses, with the values the game starts with
 int g_key = 1816478547;  // 0x015ba628
 SNDSTREAMSTATE* g_streamStates[1];  // 0x016e61e0

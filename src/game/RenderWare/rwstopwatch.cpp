@@ -67,6 +67,7 @@ struct Stopwatch_s011e76b0 {
     float mCoeff;       // 0x20
 
     Stopwatch_s011e76b0(int units, bool start);
+    static u64 GetStopwatchCycle();
     void  SetUnits(int units);
     void  Stop();
 };
@@ -188,6 +189,14 @@ void TimerInitialize()
     g_cycleOverhead = best2;
 
     g_cpuRatio = (u32)(g_cpuFreq / g_swFreq);
+}
+
+// @ 0x011e8080
+u64 Stopwatch_s011e76b0::GetStopwatchCycle()
+{
+    u64 t;
+    QueryPerformanceCounter((long long*)&t);
+    return t;
 }
 
 // @ 0x011e82d0

@@ -24,6 +24,7 @@ extern "C" float g_fHalf;
 #include "EA/Point2DT.h"
 #include "EA/RectT.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Manager.h"
 #include "EA/COM/AutoRefCount.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/IHandler.h"
@@ -1896,6 +1897,10 @@ public:
     void FUN_006768B0(EA::IO::IStream* s, unsigned ver);
     char ParsePropFiles();
     char Init();
+    char AwardAchievement(unsigned id);                                // 0x00676710
+    void DecrementAccumulatorValue();                                  // 0x00676f20
+    void FUN_00676F60(const EA::ResourceMan::Key* pMessage);
+    char FUN_00677140(unsigned id, const void* pMessage);
 };
 }
 struct Achievements_006763e0 {
@@ -2156,8 +2161,128 @@ void FUN_00676E40()
     }
 }
 
+// @ 0x00676f60
+__declspec(noinline) void SP::cAchievementsController::FUN_00676F60(const EA::ResourceMan::Key* pMessage)
+{
+    EA::ResourceMan::Key msg = *pMessage;
+    if (msg.mType == 0x366a930d && !mFlag24) {
+        SP::cAchievementsRec_00676e90* r = FUN_00676660(0xcccf91a1);
+        r->value++;
+        if (r->f0 && TestTrigger(r))
+            AwardAchievement(0xcccf91a1);
+    }
+}
+
+// @ 0x00677140
+char SP::cAchievementsController::FUN_00677140(unsigned id, const void* pMessage)
+{
+    switch (id) {
+    case 0x4bef1e3:
+        DecrementAccumulatorValue();
+        return 1;
+    case 0x212d3e7:
+    case 0x238de9c:
+        mig_00674640::FUN_006754d0((char*)this);
+        return 1;
+    case 0x9421c619:
+        FUN_00676F60((const EA::ResourceMan::Key*)pMessage);
+        return 1;
+    default:
+        break;
+    }
+    return 1;
+}
+
+struct UIWindowInterface;
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface* w, const EA::ResourceMan::Key* res, int flag) throw(...);   // 0x00807bb0
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface* w) throw(...);   // 0x00806bf0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+struct CPL { virtual bool func24h(); void SetFlag(bool value); };   // 0x00828be0 (Shutdown), 0x00828020
+namespace mig599040 {
+class TraitSuperPowerRollover599040 {   // 0x005994d0: the space inventory, a cSPUIPropertyLayout
+public:
+    TraitSuperPowerRollover599040();
+    char mData[0xb0];
+};
+}
+namespace mig_006775f0 { extern uint32_t g_152976c; }   // 0x0152976c
+
+// The layout that owns a window and the space inventory shown with it.
+class cSPUIHost_s00677220 : public cSPUIPropertyLayout {
+public:
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow;      // +0x78
+    EA::AutoRefCount<cSPUIPropertyLayout> mpInventory;   // +0x7c
+    void* mpUnknown80;
+    char mPad84[0x14];
+    bool mbUnknown98;                                    // +0x98
+
+    void SetImage(const EA::ResourceMan::Key* pMessage);
+    bool Setup(EA::UTFWin::IWindow* pParent, bool a, bool bCreateInventory);
+    void SetWindowEnabled(bool bEnabled);
+    void ReleaseInventory();
+};
+
+// @ 0x00677190
+void cSPUIHost_s00677220::SetImage(const EA::ResourceMan::Key* pMessage)
+{
+    EA::UTFWin::IWindow* w = mLayout.FindWindowByID(0x6679bc8, true);
+    if (w) {
+        EA::ResourceMan::Key key;
+        key.mInstance = pMessage->mInstance;
+        key.mType = 0x2f7d0004;
+        key.mGroup = pMessage->mGroup;
+        w->SetFlag(1, false);
+        if (SP::ResourceManager()->GetResource(key, 0, 0, 0, 0, 0)) {
+            w->SetFlag(1, true);
+            SetWindowImage_00807bb0((UIWindowInterface*)w, &key, -1);
+        }
+    }
+}
+
+// @ 0x00677220
+bool cSPUIHost_s00677220::Setup(EA::UTFWin::IWindow* pParent, bool a, bool bCreateInventory)
+{
+    mbUnknown98 = a;
+    bool ok = cSPUIPropertyLayout::Init();
+    if (ok) {
+        ((CPL*)this)->SetFlag(false);
+        mpWindow = mLayout.FindWindowByID(0x125f2c4f, true);
+        if (mpWindow && pParent) {
+            if (mpWindow->GetParent() == 0) {
+                pParent->ChildAdd(mpWindow);
+                pParent->ChildToFront(mpWindow);
+                mpWindow->SetPhysicalPosition(0.0f, 0.0f);
+                SetWindowAreaToParent_00806bf0((UIWindowInterface*)(EA::UTFWin::IWindow*)mpWindow);
+            }
+        }
+        if (bCreateInventory) {
+            void* mem = operator new[](0xb0, "Editor", 0, 0, 0, 0);
+            mpInventory = (cSPUIPropertyLayout*)(mem ? new (mem) mig599040::TraitSuperPowerRollover599040 : 0);
+            ((cSPUIPropertyLayout_s0082_7fa0*)(cSPUIPropertyLayout*)mpInventory)->SetCargoKey(0x14e46c34, mig_006775f0::g_152976c);
+            mpInventory->Init();
+        }
+    }
+    return ok;
+}
+
+// @ 0x00677360
+void cSPUIHost_s00677220::SetWindowEnabled(bool bEnabled)
+{
+    if (mpWindow)
+        mpWindow->SetFlag(2, bEnabled);
+}
+
+// @ 0x00677380
+void cSPUIHost_s00677220::ReleaseInventory()
+{
+    if (mpInventory) {
+        mpInventory->Shutdown();
+        mpInventory = 0;
+    }
+    ((CPL*)this)->CPL::func24h();
+}
+
 // ===== migrated from match/slices/s006775f0/s006775f0.cpp =====
-struct CPL { void SetFlag(bool b); };                                    // defined in Spui/_at_00820000.cpp
 struct Variant_s0082_8c30;
 class IRef;
 class cEntryMap { public: bool Set(unsigned int key, const Variant_s0082_8c30* value, unsigned int flags, IRef* ref); };   // defined in Spui/SPUIPropertyLayout.cpp

@@ -2470,6 +2470,16 @@ struct GlyphVec {
     GlyphInfo_s4060* allocCopy(uint4060 n, GlyphInfo_s4060* f, GlyphInfo_s4060* l); // 0x00ac4000
     GlyphVec& assignVec(const GlyphVec& x);
 };
+
+// @ 0x00ac4000
+__declspec(noinline) GlyphInfo_s4060* GlyphVec::allocCopy(uint4060 n, GlyphInfo_s4060* f, GlyphInfo_s4060* l)
+{
+    extern VectorCopy::Iterator<GlyphInfo_s4060> __cdecl UninitializedCopy_0076ffd0(GlyphInfo_s4060*, GlyphInfo_s4060*, GlyphInfo_s4060*, VectorCopy::Tag); // 0x0076ffd0
+
+    GlyphInfo_s4060* const p = n ? (GlyphInfo_s4060*)EA_ALLOC4060(n * sizeof(GlyphInfo_s4060)) : 0;
+    UninitializedCopy_0076ffd0(f, l, p, VectorCopy::Tag());
+    return p;
+}
 struct T3c {
     uint4060 d[15];
     void CopyFrom(const T3c& src);   // 0x00ac1ff0
@@ -6140,6 +6150,19 @@ struct E12VVec {
         return *this;
     }
 };
+
+extern const char kAllocTagSimulator[];
+extern "C" char const kEastlAllocFile[];
+
+// @ 0x00acaa50
+__declspec(noinline) E12V* E12VVec::DoRealloc(unsigned n, const E12V* first, const E12V* last)
+{
+    typedef E12VIt<E12V*> (__cdecl* E12VUninitCopyFn)(E12VIt<const E12V*>, E12VIt<const E12V*>, E12VIt<E12V*>, E12VTag);
+
+    E12V* const p = n ? (E12V*)operator new[](n * sizeof(E12V), kAllocTagSimulator, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    reinterpret_cast<E12VUninitCopyFn>(static_cast<void* (__cdecl*)(void**, PairIter, PairIter, void*)>(&FUN_00ac94c0))(E12VIt<const E12V*>(first), E12VIt<const E12V*>(last), E12VIt<E12V*>(p), E12VTag());
+    return p;
+}
 
 // @ 0x00acbd90
 int* VO::FUN_00acbd90(int* other)

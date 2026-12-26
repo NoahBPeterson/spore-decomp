@@ -8248,6 +8248,18 @@ struct E12CVVec {
     }
 };
 
+extern "C" char g_13f09b4[];    // 0x013f09b4 allocator name
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+
+// @ 0x00d59410
+__declspec(noinline) E12CV* E12CVVec::DoRealloc(unsigned n, const E12CV* first, const E12CV* last)
+{
+    E12CV* const p = n ? (E12CV*)operator new[](n * sizeof(E12CV), g_13f09b4, 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    E12CVUCP(first, last, p);
+    return p;
+}
+
 // @ 0x00d5a010
 __declspec(noinline) void* VecHeader::Assign12(void** src)
 {

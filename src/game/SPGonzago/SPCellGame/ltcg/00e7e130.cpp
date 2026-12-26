@@ -26,7 +26,8 @@ __declspec(noinline) void FUN_00e50400(void* object, char stop)
     cinematic->Release();
 }
 
-__declspec(noinline) void FUN_00e7cbb0(char stop, char quiet, CinematicObject* cinematic)
+// inline: a stub only; the function itself is in SPGonzago/_at_00e7cbb0.cpp.
+inline __declspec(noinline) void FUN_00e7cbb0(char stop, char quiet, CinematicObject* cinematic)
 {
     GetTriggerMgr()->GoStop();
     if (stop)

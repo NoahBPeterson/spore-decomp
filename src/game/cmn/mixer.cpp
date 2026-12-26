@@ -64,6 +64,28 @@ extern "C" void* FUN_01143430(s32 a, s32 b, s32 c, void* name, void* obj, void* 
 #include <string.h>   // memset: the CRT thunk at 0x011e073e
 // ---- items of slice s011549c0 end
 
+// @ 0x01154920
+__declspec(noinline) int Mixer::HandleBufferStatusUnavailable(Voice* voice, PlugIn* plugIn, s32 count)
+{
+    float decay = voice->mDecaySamples;
+    if (decay > voice->mExpelAfterDecaySamples)
+        voice->mExpelAfterDecaySamples = decay;
+
+    if (voice->mDecayEatenSamples >= voice->mExpelAfterDecaySamples) {
+        voice->mDiscontinuityPlugIn = 0;
+        return 0;
+    }
+
+    voice->mDecayEatenSamples = (float)count + voice->mDecayEatenSamples;
+    SampleBuffer* buffer = (SampleBuffer*)mpSampleBuffer[0];
+    for (u32 i = 0; i < plugIn->mOutputChannels; i++) {
+        void* dst = buffer->mpStorage + buffer->mMaxSamples * i * 4;
+        memset(dst, 0, count * 4);
+    }
+    mSrcNumSamples = count;
+    return 1;
+}
+
 // @ 0x011549c0
 int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
 {

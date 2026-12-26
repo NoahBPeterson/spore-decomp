@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/RenderWare/_at_011f4e70.cpp  ?RegisterArenaReadCallbacks@IndexDescriptor@graphics@rw@@SAXXZ  011f4e70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

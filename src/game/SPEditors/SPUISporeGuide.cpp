@@ -943,6 +943,9 @@ public:
     fixed_vector(const fixed_vector& x) : base_type() {
         this->DoAssignFromIterator(x.mpBegin, x.mpEnd, std::random_access_iterator_tag_s0067_3870());
     }
+    // Out of line in retail for both of cVar's vectors (strings, then actions).
+    // @ 0x006736b0
+    // @ 0x00673810
     fixed_vector& operator=(const fixed_vector& x) {
         if (this != &x) { this->erase(this->mpBegin, this->mpEnd); this->assign(x.mpBegin, x.mpEnd); }
         return *this;
@@ -963,6 +966,7 @@ public:
     fixed_vector<cAction, 8, true>                                  mActions;  // +0xac
     fixed_vector<fixed_string<wchar_t, 32, true>, 8, true>          mStrings;  // +0x384
     cVar(const cVar& x);
+    cVar& operator=(const cVar& x);
 };
 
 } // namespace detok_s0067_3870
@@ -971,6 +975,17 @@ public:
 __declspec(noinline) detok_s0067_3870::cVar::cVar(const cVar& x)
     : mId(x.mId), mName((_ReadWriteBarrier(), x.mName)), mValue(x.mValue), mActions(x.mActions), mStrings(x.mStrings)
 {
+}
+
+// @ 0x00673940
+detok_s0067_3870::cVar& detok_s0067_3870::cVar::operator=(const cVar& x)
+{
+    mId = x.mId;
+    mName = x.mName;
+    mValue = x.mValue;
+    mActions = x.mActions;
+    mStrings = x.mStrings;
+    return *this;
 }
 
 extern "C" unsigned char g_013eb430[];

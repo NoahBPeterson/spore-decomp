@@ -6,6 +6,7 @@
 // (cCellGame+0x1c); the 0x4c-stride "marker" records handled by sMarkerActivate belong to a spawn
 // list and are modelled by cMarker.
 #include "types.h"
+#include "game/types.h"   // no manifest row is left, so this is what adds /Isrc/game/include
 #include "SP/cMarker.h"
 #include "SP/cCellGlobals.h"
 #include "SP/cCellInteraction.h"
@@ -147,7 +148,6 @@ struct TempScratch {
     void Clear();     // 0x00743b50
     void Release();   // 0x00e82130
 };
-void  sCinematicGoldy_Start();                                                 // 0x00e79720
 bool  FUN_00e7bfb0(cSPCell* p, float dt);                                      // 0x00e7bfb0
 void  FUN_00e7a190(cSPCell* p, void* def, float dt);                                                          // 0x00e7a190
 void  CellUpdateAnimation(cSPCell* p, void* def, float dt);                    // 0x00e6d340
@@ -157,39 +157,6 @@ void  FUN_00e6dae0(cSPCell* p);                                                /
 void  FUN_00e6b370(cSPCell* p);                                                // 0x00e6b370
 void  FUN_00e5ac10(cSPCell* p, float dt);                                      // 0x00e5ac10
 void  FUN_00e5ae80(cSPCell* p, float dt);                                      // 0x00e5ae80
-void  FUN_00e53660(int a, bool b);                                             // 0x00e53660
-void  FUN_00e50450(uint32 id, void* owner);                                    // 0x00e50450
-extern void* g_15a842c;       // 0x015a842c
-void  FUN_00e56a10();                                                          // 0x00e56a10
-struct ConfigMgr {
-    virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c();
-    virtual void slot10(); virtual void slot14(); virtual void slot18(); virtual void slot1c();
-    virtual void slot20(); virtual void slot24(); virtual void slot28(); virtual void slot2c();
-    virtual uint32 Query(uint32 id);                                           // +0x30
-};
-ConfigMgr* ConfigManager();                                                    // 0x0067dd30
-int   FUN_00e4fca0();                                                          // 0x00e4fca0
-SP::cCellInteraction* FUN_00e56870();                                          // 0x00e56870
-int   FUN_00e7ba30(SP::cCellInteraction* self, float dt);                      // 0x00e7ba30
-struct TriggerMgr { void GoStop(); };                                          // 0x00ad7dc0
-TriggerMgr* GetTriggerMgr();                                                   // 0x00b3d4d0
-struct CinematicObject {
-    virtual void slot00();
-    virtual void Release();                                                    // +0x04
-    virtual void slot08();
-    virtual void Stop(int how);                                                // +0x0c
-};
-struct ResourceGuard {                                                         // the guard the resource getters fill
-    void* mpResource;
-    ResourceGuard();                                                           // 0x00743b50
-    ~ResourceGuard();                                                          // 0x00e82130
-};
-namespace SP { void* GlobalsGet(void* guard); }                                // 0x00e4ce40
-static __forceinline int TutorialMethod()                                      // 0x00e4fca0, inlined
-{
-    ResourceGuard guard;
-    return static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&guard))->tutorialMethod;
-}
 void  FUN_00e7c6c0(cGridBlock* p, int a);                                      // 0x00e7c6c0
 bool  FUN_00e5cde0(cSPCell* p);                                                // 0x00e5cde0
 bool  FUN_00e78c00(cSPCell* p, void* def);                                     // 0x00e78c00
@@ -197,26 +164,6 @@ namespace EA { namespace Hash { uint32 FNV1_String8(const char* s, uint32 hash, 
 
 struct cListA { int pad0[2]; int count; void* base; };   // +8 count, +0xc base, stride 0x4c
 struct cListB { int count; void* base; };                // +0 count, +4 base, stride 0xc
-
-// ---------------------------------------------------------------- 0x00e7bfb0
-// Refresh one cell's "desired scale" interpolator and advance its animation timer. Returns false (and
-// resets through 0x00e780a0) when the scale collapses and the cell is not the avatar.
-// @ 0x00e7bfb0
-bool FUN_00e7bfb0(cSPCell* p, float dt)
-{
-    cSPCell* __restrict rp = p;
-    float t = dt * 1000.0f;   // g_13ec5b4
-    float v = rp->f58;
-    FUN_01042570(&v, (char*)rp + 0xa8, rp->fB4, rp->fAC, g_14908cc, t);
-    if (g_14851ec > v && rp->id != *(int*)(gspCellGame + 0x411c)) {
-        FUN_00e780a0(rp->id, 0, dt, 0);
-        return false;
-    }
-    rp->count4a = (uint16)(rp->count4a + 1);
-    rp->f58 = v;
-    FUN_01042500((char*)rp + 0xa0, rp->fA4, g_13f9428, t);
-    return true;
-}
 
 // ---------------------------------------------------------------- 0x00e7c080
 // Move a cell by its integrated velocity / fluid-advected drift, refresh its previous position, then
@@ -461,99 +408,4 @@ void SP_sUpdateCells(float dt)
         ((TempScratch*)local)->Release();
         p = (cSPCell*)pool->Next(&it);
     }
-}
-
-// ---------------------------------------------------------------- 0x00e7cb90
-// @ 0x00e7cb90
-void FUN_00e7cb90()
-{
-    char* p = *(char**)(gspCellGame + 0x5190);
-    if (p[0x69] == 0)
-        sCinematicGoldy_Start();
-}
-
-static __forceinline cObjectPool* InteractionPool()
-{
-    return (cObjectPool*)(gspCellGame + 0x54);
-}
-
-// ---------------------------------------------------------------- 0x00e7cbb0
-// @ 0x00e7cbb0
-// Ends the cinematic object of an interaction and moves the tutorial on.
-void FUN_00e7cbb0(char a1, char a2, CinematicObject* obj)
-{
-    GetTriggerMgr()->GoStop();
-    if (a1)
-        obj->Stop(1);
-    obj->Release();
-    if (a2 == 1)
-        return;
-    if (TutorialMethod() == 1 || TutorialMethod() == 2) {
-        if (a1) {
-            FUN_00e53660(2, true);
-            *(uint8*)(gspCellUI + 0x938) = 1;
-            FUN_00e50450(EA::Hash::FNV1_String8("CAllout_CLG_Opening", 0x811c9dc5, 1), 0);
-            FUN_00e50450(EA::Hash::FNV1_String8("CAllout_CLG_ProgressBar", 0x811c9dc5, 1), &g_15a842c);
-        } else if (ConfigManager()->Query(0x4ea96cb) > 0) {
-            FUN_00e56a10();
-        }
-    } else if (FUN_00e4fca0() == 0) {
-        SP::cCellInteraction* interaction = (SP::cCellInteraction*)InteractionPool()->GetSafe(g_16b3c10);
-        if (a1) {
-            if (interaction == 0)
-                interaction = FUN_00e56870();
-            FUN_00e7ba30(interaction, interaction->endTimer - 4.0f);
-        }
-    }
-}
-
-// ---------------------------------------------------------------- 0x00e7cd10
-static __forceinline cObjectPool* CellPool()
-{
-    return (cObjectPool*)(gspCellGame + 0x1c);
-}
-
-static __forceinline cObjectPool* GridPool()
-{
-    return (cObjectPool*)(gspCellGame + 0x38);
-}
-
-static __forceinline cSPCell* Follow(const cSPCell* cell)
-{
-    return (cSPCell*)CellPool()->GetSafe(cell->f36c);
-}
-
-// The last cell of the chain that starts at a cell.
-static __forceinline const cSPCell* LastOf(const cSPCell* cell)
-{
-    const cSPCell* last = cell;
-    while (const cSPCell* next = Follow(last))
-        last = next;
-    return last;
-}
-
-// @ 0x00e7cd10
-void FUN_00e7cd10()
-{
-    int it = CellPool()->Begin();
-    cSPCell* p;
-    while ((p = (cSPCell*)CellPool()->Next(&it)) != 0)
-    {
-            if (FUN_00e5cde0(p) && p->f358 != -1)
-            {
-                const cSPCell* last = p;
-                int handle = p->f36c;
-                while (const cSPCell* next = (const cSPCell*)CellPool()->GetSafe(handle))
-                {
-                    last = next;
-                    handle = next->f36c;
-                }
-                if (last == p)
-                    FUN_00e780a0(p->id, 0, 0.0f, 0);
-            }
-    }
-    it = GridPool()->Begin();
-    cGridBlock* block;
-    while ((block = (cGridBlock*)GridPool()->Next(&it)) != 0)
-        FUN_00e7c6c0(block, 0);
 }

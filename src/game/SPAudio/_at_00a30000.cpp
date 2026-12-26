@@ -1093,7 +1093,7 @@ PRespX_s00a3_6d60::PRespX_s00a3_6d60(int arg)
     ((EA::Audio::ResponseCurve*)&mCurve)->SetResponseCurveData((const float*)g_prX_data, 2);
 }
 
-// SetSoundGain @ 0x00a37240
+// @ 0x00a37240
 void SetSoundGain(void* handle, float gain)
 {
     AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();

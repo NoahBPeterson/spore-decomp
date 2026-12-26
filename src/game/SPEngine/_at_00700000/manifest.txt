@@ -22,3 +22,10 @@
 ../src/game/SPEngine/_at_00700000.cpp  ?Clear@cCellList@@QAEXXZ  007006d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?Construct@cCellList@@QAEPAU1@XZ  007004d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ??0RDer@@QAE@XZ  00704d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerA@@QAE@XZ  00704b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerB@@QAE@XZ  00704b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerC@@QAE@XZ  00704bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerD@@QAE@XZ  00704c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerE@@QAE@XZ  00704c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerF@@QAE@XZ  00704cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ??0DerG@@QAE@XZ  00704d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
