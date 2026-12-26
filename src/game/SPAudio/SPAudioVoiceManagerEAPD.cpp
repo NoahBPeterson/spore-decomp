@@ -30,9 +30,15 @@ public:
 };
 class EvResB : public EvSub {
 };
+extern void* gFreeNodeList;   // the free list of EvNode blocks
 class EvNode : public EvSub {
 public:
     static void* operator new(unsigned n);     // 0x00a10750 (cdecl)
+    static void operator delete(void* p, unsigned)   // 0x00a10780 (cdecl)
+    {
+        *(void**)p = gFreeNodeList;
+        gFreeNodeList = (void**)p;
+    }
     EvNode(EvResB* b, EvSub* s);               // 0x00a10860 (thiscall, ret 8)
     char pad[0x10];
 };
@@ -458,3 +464,6 @@ extern "C" int __stdcall FUN_00a46690(int p, unsigned int n)
     } while (0);
     return result;
 }
+
+// @ 0x0121a090 __unwindfunclet$?StartVoice@Voices_00a45130@@UAE_NHHNPAVEvPropList@@UEvInstanceInfo@@PAH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a46160)

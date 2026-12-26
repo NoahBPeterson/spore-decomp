@@ -13259,7 +13259,7 @@ struct PAggC : PrimitiveSlots, PrimitiveAggregateSlots
 	using PrimitiveSlots::Release;
 	PAggC(int owner);                         // 0x00a16d00
 	static void* operator new(size_t size) { return FUN_00a16ad0(size); }
-	static void  operator delete(void* ptr) { ::operator delete(ptr); }
+	static void  operator delete(void* ptr, size_t size);   // 0x00a16b10
 	char pad08[0x6c - 0x08];
 };
 template <class T> struct AudioAutoRef
@@ -14767,3 +14767,6 @@ __forceinline void SharedPtr::operator delete(void* p, const char*, int, int, in
 __forceinline void* DbgObj::operator new(unsigned size, const char* n, int a, int b, int c, int d) { return ::operator new(size, n, a, b, c, d); }
 __forceinline void Mutex_s00a2_5c40::Lock(uint name) { ((EA::Thread::Mutex*)this)->Lock(*(const unsigned int*)name); }
 __forceinline void Mutex_s00a2_5c40::Unlock() { ((EA::Thread::Mutex*)this)->Unlock(); }
+
+// @ 0x01218d90 __unwindfunclet$?StartupSubmixes@System@Audio@EA@@UAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a30790)

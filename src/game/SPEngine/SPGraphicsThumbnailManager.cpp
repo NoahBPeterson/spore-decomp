@@ -8364,3 +8364,6 @@ float g_fVecY;   // 0x01635644
 float g_defaultPosX;   // 0x01635648
 float g_defaultPosY;   // 0x0163564c
 float g_defaultPosZ;   // 0x01635650
+
+// @ 0x01214c90 __unwindfunclet$?Setup@cPlanetCapture@@QAEXPAUCaptureCam@@@Z$1
+// (the unwind funclet the compiler emits for the function at 0x007b91f0)

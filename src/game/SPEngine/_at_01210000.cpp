@@ -575,12 +575,7 @@ void Unwind_01214c50(Frame fp)
     ((T_933960*)((char*)fp - 0x1c))->d();
 }
 
-// @ 0x01214c90
-void Unwind_01214c90(Frame fp)
-{
-    cleanup_delete(Slot(fp, 4), g_013eb8a4);
-    ((T_41e730*)((char*)fp - 0x38))->d();
-}
+// @ 0x01214c90 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
 // @ 0x01214cc0
 void Unwind_01214cc0(Frame fp)
@@ -1004,16 +999,7 @@ void Unwind_01216810(Frame fp)
     CleanPtrAdd<T_7e27a0>(fp, -0x10, 0xd8);
 }
 
-// @ 0x01216890  (six tagged deletes, FuncInfo 0x015047c0)
-void Unwind_01216890(Frame fp)
-{
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, -0x10, kAppZoneName);
-    Del(fp, 0x04, kAppZoneName);
-}
+// @ 0x01216890 (source in src/game/SPEngine/SPAppStateManager.cpp)
 
 // @ 0x01216960 (source in src/game/SPEngine/SPAppSystem.cpp)
 
@@ -1207,10 +1193,8 @@ void __cdecl FUN_01218c10() {}
 void __cdecl FUN_01218c40() {}
 // @ 0x01218ce0
 void __cdecl FUN_01218ce0() {}
-// @ 0x01218d10
-void __cdecl FUN_01218d10() {}
-// @ 0x01218d90
-void __cdecl FUN_01218d90() {}
+// @ 0x01218d10 (source in src/game/SPAudio/AudioSound.cpp)
+// @ 0x01218d90 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218de0
 void __cdecl FUN_01218de0() {}
 // @ 0x01218ea0
@@ -1221,8 +1205,7 @@ void __cdecl FUN_01218f10() {}
 void __cdecl FUN_01218f70() {}
 // @ 0x01219280 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219280() {}
-// @ 0x01219620
-void __cdecl FUN_01219620() {}
+// @ 0x01219620 (source in src/game/SPAudio/SPAudioAmbienceLayer.cpp)
 // @ 0x01219660 (source in src/game/SPAudio/SPAudioAmbienceLayer.cpp)
 // @ 0x01219770 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219770() {}
@@ -1251,12 +1234,10 @@ void __cdecl FUN_01219d80()
     *g_pEhFlags0166f3a8 &= ~2u;
 }
 // @ 0x01219e00 (source in src/game/SPAudio/SPAudioSystem.cpp)
-// @ 0x01219f10
-void __cdecl FUN_01219f10() {}
+// @ 0x01219f10 (source in src/game/SPAudio/SPAudioSystem.cpp)
 // @ 0x01219fa0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219fa0() {}
-// @ 0x0121a090
-void __cdecl FUN_0121a090() {}
+// @ 0x0121a090 (source in src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp)
 // @ 0x0121a180 (source in src/game/SPAudio/eapdsystem.cpp)
 // @ 0x0121a210 (source in src/game/SPAudio/eapdplay.cpp)
 // @ 0x0121a290 (source in match/slices/s01213b70/s01213b70.cpp)

@@ -97,3 +97,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  __unwindfunclet$?create@SlotVecCell@@QAEIABUcLocalLightingCacheEntry@SP@@@Z$0  0120fa90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  __unwindfunclet$?Create@LWLocalLights@@QAEIABUcLocalLightInfo@SP@@@Z$0  0120fb10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Create@LWLocalLightCells@@QAEIABULightCfgCopy@@@Z  0070c5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  __unwindfunclet$?Create@LWLocalLightCells@@QAEIABULightCfgCopy@@@Z$0  0120fad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
