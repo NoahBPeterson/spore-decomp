@@ -1,3 +1,4 @@
+#define EASTL_VECTOR_MAP_SUBSCRIPT
 // src/game/SPGonzago/_at_00b40000.cpp -- migrated from slice(s) s00b4c270, s00b4fd80, s00b4ed50, s00b4e1d0, s00b4d220, s00b4b590, s00b4a720, s00b498d0, s00b48f20, s00b48110, s00b47600, s00b46660, s00b45170, s00b43290, s00b42760, s00b41900, s00b40a20 by tools/migrate/rewrite.py
 // Object file: SPGonzago/_at_00b40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -6438,37 +6439,48 @@ void __cdecl FUN_00b4bc20(char* a, char* b, float* p3, float* p4, float f1, floa
     *(float*)(rec + 0x34) = g_167eb70_s00b4_b590->a8 * r;
 }
 
-// @ 0x00b4bd40
-uchar __cdecl FUN_00b4bd40(char* a, char* b)
+struct CollisionObjectState {
+    char reserved[0x71];
+    uchar busy;
+    char reserved72[0x1a0 - 0x72];
+    float nextCollisionTime;
+};
+static __forceinline uchar CollisionBusy(SP::cCollidable* object)
 {
+    switch (object->mType) {
+    case 0: return ((CollisionObjectState*)object->pObject)->busy;
+    case 1: return ((CollisionObjectState*)object->pObject)->busy;
+    default: return 1;
+    }
+}
+
+// @ 0x00b4bd40
+uchar __cdecl FUN_00b4bd40(char* first, char* second)
+{
+    SP::cCollidable* a = As<SP::cCollidable*>(first);
+    SP::cCollidable* b = As<SP::cCollidable*>(second);
     if (a == 0 || b == 0) return 0;
 
-    int kindA = *(int*)(a + 4);
-    bool aReady = (kindA == 0 || kindA == 1) && *(char*)(*(char**)(a + 0x40) + 0x71) == 0;
-    if (!aReady) {
-        int kindB = *(int*)(b + 4);
-        if (kindB != 0 && kindB != 1) return 0;
-        if (*(char*)(*(char**)(b + 0x40) + 0x71) != 0) return 0;
+    if (CollisionBusy(a)) {
+        if (CollisionBusy(b)) return 0;
     }
 
     if (As<cSpatialProxy*>(a)->IsAvailable()) return 0;
     if (As<cSpatialProxy*>(b)->IsAvailable()) return 0;
-    if (!FUN_00b3d5f0(a)) return 0;
-    if (!FUN_00b3d5f0(b)) return 0;
+    if (!a->GetIsEnabled()) return 0;
+    if (!b->GetIsEnabled()) return 0;
 
-    uint key = ((uint(__cdecl*)(uint, uint))&FUN_00b3d700)(*(uint*)a, *(uint*)b);
-    char* w = (char*)g_167eb70_s00b4_b590;
-    if (((cRange*)(w + 0x78))->Find((int*)&key) == *(int**)(w + 0x7c)) {
-        uint* v = (uint*)FUN_00564a10((char*)w + 0x90, 0, a + 0x38);
-        if ((*v & (1u << (*(uchar*)(b + 0x38) & 0x1f))) != 0) {
-            if (*(int*)(a + 4) == 0 && *(int*)(b + 4) == 0) {
-                *(uint*)(*(char**)(a + 0x40) + 0x1a0) = 0x7f7fffff;
-                *(uint*)(*(char**)(b + 0x40) + 0x1a0) = 0x7f7fffff;
-            }
-            return 1;
-        }
+    uint key = ((uint(__cdecl*)(uint, uint))&FUN_00b3d700)(a->id, b->id);
+    if (((cRange*)&g_167eb70_s00b4_b590->ht78)->Find((int*)&key) != (int*)g_167eb70_s00b4_b590->ht78.arr)
+        return 0;
+    uint mask = (*(eastl::vector_map<uint, uint>*)&g_167eb70_s00b4_b590->ht90)[a->mCurrentCollisionGroup];
+    if (!(mask & (1u << b->mCurrentCollisionGroup)))
+        return 0;
+    if (a->mType == 0 && b->mType == 0) {
+        ((CollisionObjectState*)a->pObject)->nextCollisionTime = FLT_MAX;
+        ((CollisionObjectState*)b->pObject)->nextCollisionTime = FLT_MAX;
     }
-    return 0;
+    return 1;
 }
 
 // @ 0x00b4be50

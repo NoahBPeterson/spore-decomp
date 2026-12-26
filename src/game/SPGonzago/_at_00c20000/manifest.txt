@@ -15,3 +15,4 @@
 ../src/game/SPGonzago/_at_00c20000.cpp  ?f_00c29530@@YAMABUcSPVector3@@0M@Z  00c29530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c20000.cpp  _FUN_00c2c7b0  00c2c7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c20000.cpp  _f_00c29880  00c29880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c20000.cpp  _FUN_00c28870  00c28870  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

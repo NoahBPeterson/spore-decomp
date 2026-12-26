@@ -71,7 +71,7 @@ namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 float* FUN_00ca10a0();  // 0x00ca10a0
-struct cTerrainCameraController_s00b1_0200 { float* FUN_00b10260(); };  // 0x00b10260
+struct cTerrainCameraController_s00b1_0200 { float* FUN_00b10260(); float* FUN_00b10200(); };  // 0x00b10260
 struct cGameData_s00ca_3030 { void FUN_00ca3350(char enable); };  // 0x00ca3350
 struct TimerOwner { TimerOwner* Ctor(); void Dtor(); };  // 0x00af14b0 / 0x00af1430, SPGonzago/_at_00af0000.cpp
 struct SubObject_b146a0 { void FUN_00b146a0_s00b146a0(float* arg1, bool arg2, int arg3); };  // 0x00b146a0
@@ -2354,43 +2354,49 @@ void Simulator::cCityDisplayStrategy::PlayModeEffect(void* a)
     pEffect->Start(0);
 }
 
+#include "EA/UTFWin/CustomWinProc.h"
+#include "sse_helpers.h"
+
+struct Quat_b137d0 { float x, y, z; };
+struct cTerrainCameraController_b137d0 { Quat_b137d0 GetOrientationDirA(); };
+struct Vec3_s00e0_c490 { float x, y, z; };
+struct MinimapView_s00e0_c490 { bool SetAxes(const Vec3_s00e0_c490*, const Vec3_s00e0_c490*); };
+struct cSPUIGlobalUICiv_s00e0_43c0 { void SetProgress(float, int); };
+namespace mig_cf_8e20 { double PlayerCityCountRatio(); }
 // @ 0x00cea970
-void Simulator::cCityDisplayStrategy::RefreshCivUI()
+void Simulator::cCityDisplayStrategy::RefreshCivUI(void* context)
 {
     void* cam = SP::ActiveGameCamera();
-    if (cam != 0) {
-        if (mpMiniMapWin != 0) {
-            char tmp[0x10];
-            typedef void* (__thiscall* M)(void*, void*);
-            char* r = (char*)((M)0xb13900)(cam, tmp);
-            typedef void* (__thiscall* M2)(void*);
-            void* r2 = ((M2)0xb10200)(cam);
-            (void)r; (void)r2;
-        }
+    if (cam) if (void* minimap = mpMiniMapWin) {
+        ((MinimapView_s00e0_c490*)minimap)->SetAxes(
+            (const Vec3_s00e0_c490*)((cTerrainCameraController_s00b1_0200*)cam)->FUN_00b10200(),
+            (const Vec3_s00e0_c490*)&((cTerrainCameraController_b137d0*)cam)->GetOrientationDirA());
     }
-    SP::cGameNounManager* nm = SP::NounManager();
-    void* civ = nm->GetPlayerCivilization();
+    SP::cCivilization* civ = (SP::cCivilization*)SP::NounManager()->GetPlayerCivilization();
     Update();
-    if (mpGlobalCivUI != 0 && civ != 0) {
-        float f = *(float*)((char*)civ + 0x98);
-        int n = (int)f;
-        float fn = (float)n;
-        if (f < fn) n -= 1;
-        void* v = mpGlobalCivUI;
-        void* ms = CivModeStrategy();
-        float r = ((float(__thiscall*)(void*, int))0xcf8e20)(ms, n);
-        typedef void(__thiscall* S)(void*, float);
-        ((S)0xe04540)(v, r);
+    if (mpGlobalCivUI && civ) {
+        int wealth = SseFloorToInt(civ->mWealth);
+        cSPUIGlobalUICiv_s00e0_43c0* global = (cSPUIGlobalUICiv_s00e0_43c0*)mpGlobalCivUI;
+        global->SetProgress((float)((double (__fastcall*)(void*))mig_cf_8e20::PlayerCityCountRatio)(CivModeStrategy()), wealth);
     }
-    cSPUIPosse** posses = mPosses;
-    int n = 4;
-    do {
-        if (*posses != 0) {
-            void* item = ((::cSPUIPosse_s00e2_4700*)*posses)->FindItem(0);
-            (void)item;
+
+    for (int i = 0; i < 4; ++i) {
+        if (mPosses[i]) {
+            eastl::rbtree_node_base* end = &mVehiclePosseMaps[i].mAnchor;
+            VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)end->mpNodeLeft;
+            while (node != (void*)end) {
+                int id = (int)node->mValue.second;
+                Vehicle_s00ce9920* vehicle = (Vehicle_s00ce9920*)node->mValue.first;
+                void* item = ((::cSPUIPosse_s00e2_4700*)mPosses[i])->FindItem(id);
+                if (vehicle && item) {
+                    typedef void (__thiscall *SetValue)(void*, int, float, int, int);
+                    ((SetValue)(*(void***)item)[0x80 / 4])(item, 0x3d99162, ((SP::cCombatant*)&vehicle->mCombatant)->GetHealthPointPercent() * 100.0f, 1, 0);
+                }
+                node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node);
+            }
         }
-        posses++;
-    } while (--n);
+    }
+    ((EA::UTFWin::CustomWinProc*)this)->EA::UTFWin::CustomWinProc::OnAdd((EA::UTFWin::IWindow*)context);
 }
 
 // @ 0x00ceaac0

@@ -6327,6 +6327,17 @@ void ObjectFinder::FindObjects(const Vector3_s00bc_52a0& vPosition, float fRadiu
 }
 }
 
+static __forceinline int GridLevel(float value)
+{
+    int n = SseCeilToInt(value);
+    int level = 0;
+    while (n) {
+        n >>= 1;
+        ++level;
+    }
+    return level - 1;
+}
+
 // @ 0x00bc8200
 void __fastcall FUN_00bc8200(WE** ppEvents)
 {
@@ -6334,14 +6345,20 @@ void __fastcall FUN_00bc8200(WE** ppEvents)
     w->FUN_00bc7c40((int)w->begin, (int)w->end);
     w->freeI = 0x3fffffff;
     w->activeI = 0x3fffffff;
-    WE* w2 = *ppEvents;
-    if (*(int*)((char*)w2 + 0x40) != *(int*)((char*)w2 + 0x44)) {
-        cHierGrid_Shutdown(&w2->grid);
-    }
+    WE* events = *ppEvents;
+    if (((SP::cHierGrid*)&events->grid)->mGrids.mpBegin != ((SP::cHierGrid*)&events->grid)->mGrids.mpEnd)
+        cHierGrid_Shutdown(&events->grid);
 
-    Vec3f mn;
-    Vec3f mx;
-    Vec3f size;
+    struct Bounds {
+        cSPVector3 minimum, maximum;
+        Bounds() {
+            minimum = cSPVector3(FLT_MAX_, FLT_MAX_, FLT_MAX_);
+            maximum = cSPVector3(-FLT_MAX_, -FLT_MAX_, -FLT_MAX_);
+        }
+    } box;
+    cSPVector3& mn = box.minimum;
+    cSPVector3& mx = box.maximum;
+    cSPVector3 size;
     mn.x = DAT_0168ab70 - 650.0f;
     mn.y = DAT_0168ab74 - 650.0f;
     mn.z = DAT_0168ab78 - 650.0f;
@@ -6356,27 +6373,19 @@ void __fastcall FUN_00bc8200(WE** ppEvents)
     if (size.z > *pmax) {
         pmax = &size.z;
     }
-    float broad = *pmax * 2.0f;
+    float extent = *pmax;
+    float broad = extent * 2.0f;
     float narrow = broad * 9.999999f;
     broad = broad * 0.01f;
 
-    int n0 = (int)broad;
-    if ((float)n0 < broad) n0 = n0 + 1;
-    int bits0 = 0;
-    for (; n0 != 0; n0 = n0 >> 1) bits0 = bits0 + 1;
-
-    int n1 = (int)narrow;
-    if ((float)n1 < narrow) n1 = n1 + 1;
-    int bits1 = 0;
-    for (; n1 != 0; n1 = n1 >> 1) bits1 = bits1 + 1;
-
+    int low = GridLevel(broad);
+    int high = GridLevel(narrow);
     int level = 0;
-    if (0 < bits0 - 1) level = bits0 - 1;
+    if (low > level) level = low;
     int maxLevel = 7;
-    if (bits1 - 1 < 7) maxLevel = bits1 - 1;
+    if (high < maxLevel) maxLevel = high;
     if (maxLevel < level) maxLevel = level;
-
-    (*ppEvents)->grid.Init(mn, *pmax, level, maxLevel);
+    ((SP::cHierGrid*)&(*ppEvents)->grid)->Init(mn, extent, level, maxLevel);
 }
 
 // @ 0x00bc8400

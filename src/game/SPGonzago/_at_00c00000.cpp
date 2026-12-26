@@ -1901,39 +1901,65 @@ void CB::func5a8h(int param_2)
     (*(void(__thiscall**)(int*, void*))((*(void***)piVar5)[0x18 / 4]))(piVar5, &msg);
 }
 
+// Retail scenario fields from the class-act and resource attribute tables.
+struct CombatantCreatureFlags {
+    char reserved[0x5b0]; // mGeneralFlags at +0xb58 relative to the creature
+    unsigned mGeneralFlags;
+};
+struct ScenarioActHealth {
+    char reserved[0x48c];
+    float healthMultiplier;
+    char rest[0x4e0 - 0x490];
+};
+struct ScenarioDefinitionHealth {
+    char reserved[0x70];
+    ScenarioActHealth* acts;
+};
+struct ScenarioResourceHealth {
+    char reserved[0x170];
+    float avatarHealthMultiplier;
+};
+struct ScenarioManagerHealth : ThingMgrStub {
+    char reserved[0x10];
+    ScenarioResourceHealth* resource;
+};
+struct ScenarioSystemsHealth {
+    char reserved[0x74];
+    ScenarioManagerHealth* manager;
+};
+
+static __forceinline ScenarioActHealth* CreatureModeEntry(SP::cSPCreatureBase* self)
+{
+    if (SP::GetCurrentGameMode() == (SP::eGameMode)(unsigned)g_1654c10) {
+        ScenarioDefinitionHealth* definition = (ScenarioDefinitionHealth*)((SP::cGameData_s00b1_81d0*)self)->GetDefinition();
+        if (definition) {
+            int index = ((ScenarioSystemsHealth*)g_16c7aa4)->manager->GetThing();
+            return definition->acts + index;
+        }
+    }
+    return 0;
+}
+
 // @ 0x00c05bf0
 float CB::func5bf0()
 {
-    char* self = (char*)this - 0x5a8;
-    float base = (*(float(__thiscall**)(void*))((*(void***)self)[0x7c / 4]))(self);
-    SP::eGameMode gm = SP::GetCurrentGameMode();
-    if (gm != 0x1654c10) {
-        float f = gF_1582e80;
-        if (!((*(uint32_t*)((char*)this + 0x5b0) >> 9) & 1))
-            f = kOne;
-        char c = (char)((SP::cSPCreatureBase*)self)->IsAdult();
-        if (c == 0)
-            f = kOffStateFactor * f;
-        else if ((*(uint8_t*)((char*)this + 0x5b0) & 1) != 0)
-            f = gF_1582f50 * f;
-        return f * base;
+    SP::cSPCreatureBase* self = (SP::cSPCreatureBase*)((char*)this - 0x5a8);
+    float base = ((float(__thiscall*)(void*))((*(void***)self)[0x7c / 4]))(self);
+    if (SP::GetCurrentGameMode() == (SP::eGameMode)(unsigned)g_1654c10) {
+        ScenarioActHealth* entry = CreatureModeEntry(self);
+        if (entry)
+            return (float)SseCeilToInt(entry->healthMultiplier * base);
+        float fallback = ((ScenarioSystemsHealth*)g_16c7aa4)->manager->resource->avatarHealthMultiplier;
+        return (float)SseCeilToInt(fallback * base);
     }
-    if (SP::GetCurrentGameMode() == 0x1654c10) {
-        void* gd = FUN_00b18530(self);
-        if (gd) {
-            int* e = (int*)(FUN_00f3c0e0(*(void**)((char*)g_16c7aa4 + 0x74)) * 0x4e0 + *(int*)((char*)gd + 0x70));
-            if (e) {
-                float v = *(float*)((char*)e + 0x48c) * base;
-                int i = (int)v;
-                if ((float)i < v) i = i + 1;
-                return (float)i;
-            }
-        }
-    }
-    float v = *(float*)(*(int*)(*(int*)((char*)g_16c7aa4 + 0x74) + 0x10) + 0x170) * base;
-    int i = (int)v;
-    if ((float)i < v) i = i + 1;
-    return (float)i;
+    CombatantCreatureFlags* combatant = (CombatantCreatureFlags*)this;
+    uint8_t flags = (uint8_t)(combatant->mGeneralFlags >> 9);
+    float f = (flags & 1) ? gF_1582e80 : kOne;
+    if (!self->IsAdult())
+        f = kOffStateFactor * f;
+    else if ((combatant->mGeneralFlags & 1) != 0)
+        f = gF_1582f50 * f;
+    return f * base;
 }
 
 struct Listener_c05d40 {

@@ -141,10 +141,9 @@ struct IntRbTree {
 // ---- items of slice s00e4aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13f09b4[];   // 0x013f09b4 "Simulator"
 extern const wchar_t* gCatalogFileName;   // 0x015a5c20 catalog file name
-extern char szCellGame[];        // 0x015a5c1c
-extern char szDataDir[];         // data dir name used by the .cel scan
+extern const wchar_t* szCellGame; // 0x015a5c1c
 extern wchar_t gEmptyString16[]; // 0x01667bac
-extern "C" void* GetDataDir(void*) throw(...);  // 0x00688cb0  SP::GetDataDir
+extern "C" const wchar_t* GetDataDir() throw(...);  // 0x00688cb0  SP::GetDataDir
 extern "C" int ParseEnum(const char* pText, int* pOut) throw(...);                                 // 0x00840bb0
 void* Matrix3FromEulerXYZ(void* pOut, const void* pEuler);                   // 0x005f4e80
 int FUN_006b8d60(const char* pSrc, wchar_t* pDst, int nMax);                  // 0x006b8d60
@@ -1362,7 +1361,7 @@ void* SP_sAssetCreate(const wchar_t* pName, uint32_t p2, uint32_t p3, uint32_t p
 bool FUN_00e4b870()
 {
     string16 dir;
-    ((eastl::basic_string<wchar_t>*)&dir)->sprintf(L"%s%s", GetDataDir(szCellGame), (const wchar_t*)szDataDir);
+    ((eastl::basic_string<wchar_t>*)&dir)->sprintf(L"%s%s", GetDataDir(), szCellGame);
     void* pFind = EntryFindFirst(dir.c_str(), L"*.cel", 0, false);
     if (pFind) {
         EntryFindFinish((EntryFindData*)pFind);
@@ -1682,7 +1681,7 @@ static __declspec(noinline) bool SP_sAppDataCompile(void* arg, const sFileInfoDa
 }
 
 // @ 0x00e4c130
-void SP_sReadAppDataResource(const char* dir, int threshold)
+static __declspec(noinline) void SP_sReadAppDataResource(const wchar_t* dir, int threshold)
 {
     EaStringW path;
     path.mpBegin_00 = gEmptyString16;
@@ -1978,34 +1977,24 @@ void FUN_00e4c9e0()
     }
 }
 
-void FUN_00e4c130(void* p);                 // 0x00e4c130
-void FUN_00e4c440(void* s, void* p);        // 0x00e4c440
-
 // @ 0x00e4cad0
-void* FUN_00e4cad0(const wchar_t* name, int line)
+void FUN_00e4cad0(const wchar_t* name, int line)
 {
-    char* base = (char*)0x015a758c - 8;   // object at 0x15a7584
-    void* a = (*(void*(__thiscall**)(void*))0x00b72160)(base);
-    void* obj = (*(void*(__thiscall**)(void*, void*))0x00b72210)(base, a);
-    unsigned h = EA::Hash::FNV1_String16(name, 0x811c9dc5, 1);
-    *(unsigned*)((char*)obj + 4) = h;
-    wchar_t buf1[6];
-    buf1[0] = 0x67bac & 0xffff; buf1[1] = 0x67bac & 0xffff; buf1[2] = 0x67bae & 0xffff;
-    void* dd = GetDataDir((void*)name);
-    ((eastl::basic_string<wchar_t>*)buf1)->sprintf(L"%s%s", dd);
-    wchar_t buf2[6];
-    buf2[0] = 0x67bac & 0xffff; buf2[1] = 0x67bac & 0xffff; buf2[2] = 0x67bae & 0xffff;
-    void* dd2 = GetDataDir((void*)name);
-    ((eastl::basic_string<wchar_t>*)buf2)->sprintf(L"%s%sBinary/", dd2);
+    unsigned id = ((cObjectPool*)&gspAppDataGlobals->mSearch)->Alloc();
+    cObjectPool* pool = (cObjectPool*)&gspAppDataGlobals->mSearch;
+    cEntryNode* entry = (cEntryNode*)pool->At(id);
+    entry->mHash = EA::Hash::FNV1_String16(name, 0x811c9dc5, 1);
+    string16 path;
+    ((eastl::basic_string<wchar_t>*)&path)->sprintf(L"%s%s", GetDataDir(), name);
+    string16 binary;
+    ((eastl::basic_string<wchar_t>*)&binary)->sprintf(L"%s%sBinary/", GetDataDir(), name);
     if (FUN_00e4b870()) {
-        void* v = FUN_00e4a9f0(buf2);
-        *(void**)((char*)obj + 0xc) = v;
-        FUN_00e4c130((void*)0);
-        FUN_00e4c440(buf1, v);
-        SP_sFormatCatalogLine(buf1, line);
+        entry->mpResource = FUN_00e4a9f0(binary.c_str());
+        SP_sReadAppDataResource(path.c_str(), line);
+        SP_sCellResourceCompileAll(path.c_str(), entry->mpResource);
+        SP_sFormatCatalogLine(path.c_str(), line);
     } else {
-        *(void**)((char*)obj + 0xc) = 0;
+        entry->mpResource = 0;
     }
-    *(void**)((char*)obj + 8) = FUN_00e4b6c0(buf1, *(void**)obj);
-    return obj;
+    entry->mpObject = FUN_00e4b6c0(path.mpBegin, entry->mpKey);
 }

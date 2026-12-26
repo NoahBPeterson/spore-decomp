@@ -5065,47 +5065,42 @@ void FUN_00b96aa0(int param_1)
         planet->FUN_00b8ef00(new ("Simulator/cTribeData", 0, 0, 0, 0) SP::cTribeData(population, food));
 }
 
+// These setters share their retail addresses with identical stores in SmallFunctions.
+// @ 0x009879d0
+__declspec(noinline) void SP::cCityData::SetSize(int size) { mSize = size; }
+
+// @ 0x00bfc460
+__declspec(noinline) void SP::cCityData::SetVehicleSpeciality(SP::eVehiclePurpose purpose) { mVehicleSpecialty = purpose; }
+
+// @ 0x00ff0380
+__declspec(noinline) void SP::cCityData::SetWallStyle(unsigned int style) { mWallStyle = style; }
+
+struct cCityData_s00ff_21d0;
+struct cCitySummary { void AddRecord(cCityData_s00ff_21d0*); };
+
+struct O_00b8eec0 { void push(unsigned int x); };
+
 // @ 0x00b96b80
 void FUN_00b96b80(int param_1)
 {
-    char local_94[0x94];
-    new (local_94) ::cArithmeticaProgram;
-    LoadArithmeticaFile(0x18657795, 0x24a4f5a, local_94);
-    FUN_007f2500();
-    int local_a8 = (int)((::VarMap_s00b2f870*)local_94)->GetVar("num_cities");
-    float fVar7 = ((::VarMap_s00b2f870*)local_94)->GetVar("wealth_min");
-    float fVar8 = ((::VarMap_s00b2f870*)local_94)->GetVar("wealth_max");
-    if (0 < local_a8) {
-        int local_9c = (int)ROUND(fVar8 - fVar7);
-        do {
-            unsigned iVar1 = sMathRandom.RandomUint32Uniform(local_9c + 1);
-            int iVar2 = (int)operator new[](0x50, "Simulator/cCivData", 0, 0, 0, 0);
-            undefined4 uVar3;
-            if (iVar2 == 0)
-                uVar3 = 0;
-            else
-                uVar3 = FUN_00ff34c0((float)iVar1 + fVar7);
-            iVar1 = (int)operator new[](0xc4, "Simulator/cCityData", 0, 0, 0, 0);
-            void* pVVar4;
-            if (iVar1 == 0)
-                pVVar4 = 0;
-            else
-                pVVar4 = (void*)FUN_00ff1cb0();
-            VideoEncoder_Jpeg_SetWidth(pVVar4, 4);
-            unsigned uVar5 = sMathRandom.RandomUint32Uniform(3);
-            uVar5 = FUN_00bef920(uVar5);
-            FUN_00bfc460(uVar5);
-            unsigned uVar6 = sMathRandom.RandomUint32Uniform(3);
-            uVar5 = GetClassId(uVar5, uVar6);
-            FUN_00ff0380(uVar5);
-            FUN_00ff2c70(pVVar4);
-            FUN_00b8eec0((void*)uVar3);
-            local_a8 = local_a8 + -1;
-        } while (local_a8 != 0);
-        FUN_007f1d90();
-        return;
+    ArithmeticaProgram_s00b96aa0 program;
+    LoadArithmeticaFile(0x18657795, 0x24a4f5a, &program);
+    program.FUN_007f2500();
+    VarMap_s00b2f870* vars = (VarMap_s00b2f870*)&program;
+    int count = SseTruncToInt(vars->GetVar("num_cities"));
+    float minWealth = vars->GetVar("wealth_min");
+    float maxWealth = vars->GetVar("wealth_max");
+    for (int i = 0; i < count; ++i) {
+        float wealth = (int)sMathRandom.RandomUint32Uniform((int)(maxWealth - minWealth) + 1) + minWealth;
+        SP::cCivData* civ = new ("Simulator/cCivData", 0, 0, 0, 0) SP::cCivData(wealth);
+        SP::cCityData* city = new ("Simulator/cCityData", 0, 0, 0, 0) SP::cCityData;
+        city->SetSize(4);
+        int purpose = FUN_00bef920(sMathRandom.RandomUint32Uniform(3));
+        city->SetVehicleSpeciality((SP::eVehiclePurpose)purpose);
+        city->SetWallStyle(GetClassId(purpose, sMathRandom.RandomUint32Uniform(3)));
+        ((cCitySummary*)civ)->AddRecord((cCityData_s00ff_21d0*)city);
+        ((O_00b8eec0*)param_1)->push((unsigned)civ);
     }
-    FUN_007f1d90();
 }
 
 // @ 0x00b96d40

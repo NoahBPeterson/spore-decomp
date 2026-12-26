@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00fdbf90  370  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) space achievement sweep; the empire item walk, the property keys and the inventory add are unresolved so the nested key tests collapse; equiv UNSUPPORTED (unresolved property and inventory services)
 00fdc800  255  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) editor-to-planet transition; the planet view creation, the message post and the three context arms are unresolved; equiv UNSUPPORTED (unresolved transition services)

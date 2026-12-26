@@ -58,7 +58,9 @@ static __forceinline void EA_IO_WriteUint32(void* writer, const void* src, int c
     EA::IO::WriteUint32(static_cast<EA::IO::IStream*>(writer), static_cast<const uint32_t*>(src), count, flag);
 }
 extern "C" char ParseEnum(const char* text, const void* enumTable);  // 0x00840bb0
-int   __cdecl EA_GetPropertyAsKey(cPropertyList* props, unsigned int key, void* outKey);
+namespace EA { namespace ResourceMan { struct Key; } }
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...);
+struct cTypeInfo { cTypeInfo& operator=(const cTypeInfo&); };
 
 struct AppPropsFields { AppPropsFields(); };  // 0x0083cdd0, defined in UTFSpore_Win32/instantiate.cpp
 namespace EA { namespace Swarm {
@@ -331,10 +333,9 @@ __declspec(noinline) SP::cTerrainDistributeDescription::~cTerrainDistributeDescr
 // @ 0x00f62ea0
 void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props)
 {
-    cTerrainTypeInfo* info = &mTypes[idx];
-
     cTerrainTypeInfo tmp;
-    *info = tmp;
+    cTerrainTypeInfo* info = &mTypes[idx];
+    *(cTypeInfo*)info = *(const cTypeInfo*)&tmp;
 
     cPropertyList* old = info->mpProps;
     if (props != old) {
@@ -347,18 +348,18 @@ void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props
 
     unsigned int key[3] = { 0, 0, 0 };
     for (int i = 0; i < 5; ++i) {
-        if (EA_GetPropertyAsKey(props, g_terrainDistributePropKeys[i], key) && key[0] != 0x2ebcd6a6) {
-            info->mResourceIDs[i] = ((unsigned __int64)key[2] << 32) | key[0];
+        if (GetPropertyAsKey_006a1250(props, g_terrainDistributePropKeys[i], (EA::ResourceMan::Key*)key) && key[0] != 0x2ebcd6a6) {
+            mTypes[idx].mResourceIDs[i] = ((unsigned __int64)key[2] << 32) | key[0];
         }
     }
 
     if (props != 0) {
-        const EA::Variant* prop = 0;
+        const EA::Variant* prop;
         if (props->GetProperty(0x4057881, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
             const float* val = (prop->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
                                    ? (const float*)prop->mPointer.mpData
                                    : &prop->mFloat;
-            info->mSpriteScale = *val;
+            mTypes[idx].mSpriteScale = *val;
         }
     }
 }
