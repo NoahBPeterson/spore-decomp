@@ -23,3 +23,4 @@
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Shutdown@cCreatureTimerBar_s00d2bc60@@QAEXXZ  00d2bc60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Deactivate@cCreatureDisplayStrategy_s00d2_cea0@SP@@QAEXXZ  00d2cea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Update@cCreatureTimerBar@@QAEXHPAX@Z  00d2bd00  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Init@cCreatureDisplayStrategy_s00d2_cea0@SP@@QAEPAU12@XZ  00d2d690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

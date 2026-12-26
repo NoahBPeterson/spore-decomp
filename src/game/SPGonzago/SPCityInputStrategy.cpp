@@ -2787,97 +2787,101 @@ void CityInputStrategy::Reset(u32 mode)
     ((EA::ArgScript::cCommandBase*)&local)->EA::ArgScript::cCommandBase::~cCommandBase();
 }
 
+struct CityInputTreeNode {
+    CityInputTreeNode* mpNodeRight;
+    CityInputTreeNode* mpNodeLeft;
+    CityInputTreeNode* mpNodeParent;
+    char mColor;
+};
+struct CityInputTree {                        // eastl::rbtree, 0x1c bytes
+    uint32_t mCompare;
+    CityInputTreeNode mAnchor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    __forceinline CityInputTree() : mAnchor(), mnSize(0) { reset(); }
+    __forceinline void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct CityInputRef {                     // a pointer that starts empty
+    void* mpObject;
+    __forceinline CityInputRef() : mpObject(0) {}
+};
+struct CityInputVector {                  // eastl::vector, 0x14 bytes
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    __forceinline CityInputVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct CityInputSmallObj {
+    virtual void Slot0();
+    virtual void AddRef();
+};
+struct CityInputSmallRef {
+    CityInputSmallObj* mpObject;
+    __forceinline CityInputSmallRef(CityInputSmallObj* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+};
+struct CityInputStrategyBase {
+    virtual void Slot0();
+    CityInputTree mTree04;
+    CityInputTree mTree20;
+    __forceinline CityInputStrategyBase() {}
+};
+struct CityInputHandlerBase {
+    virtual void HandleMessage();
+    __forceinline CityInputHandlerBase() {}
+};
+struct CityInputRefCountBase {
+    virtual void AddRef();
+    int mnRefCount;
+    __forceinline CityInputRefCountBase() : mnRefCount(0) {}
+};
+static __forceinline CityInputSmallObj* NewCityInputSmallObj()
+{
+    SmallObj* obj = (SmallObj*)operator new[](0x28, "Simulator", 0, 0, 0, 0);
+    if (obj) obj = obj->Ctor();
+    else     obj = 0;
+    return (CityInputSmallObj*)obj;
+}
+struct CityInputStrategyMembers : CityInputStrategyBase, CityInputHandlerBase, CityInputRefCountBase {
+    bool mb48;
+    u32 mn4C;
+    CityInputRef mp50, mp54, mp58, mp5C, mp60, mp64, mp68, mp6C, mp70, mp74;
+    u32 mn78, mn7C;
+    CityInputRef mp80;
+    CityInputTree mTree84;
+    CityInputTree mTreeA0;
+    u32 mPadBC;
+    EA::Stopwatch mStopwatch;             // +0xc0
+    CityInputRef mpD8;
+    bool mbDC;
+    u32 mnE0;
+    CityInputSmallRef mpE4;
+    CityInputVector mE8Vector;
+    u32 mnFC, mn100, mn104, mn108, mn10C, mn110, mn114, mn118, mn11C, mn120, mn124, mn128, mn12C, mn130;
+    bool mb134, mb135, mb136;
+    u32 mn138, mn13C, mn140;
+    virtual void Slot0();
+    virtual void HandleMessage();
+    virtual void AddRef();
+    __forceinline CityInputStrategyMembers(u32 param)
+        : mb48(false), mn4C(param), mn78(0), mn7C(0), mStopwatch(4, false), mbDC(false), mnE0(0),
+          mpE4(NewCityInputSmallObj()), mnFC(0), mn100((u32)-1), mn104(0), mn108(0), mn10C(0), mn110(0), mn114(0),
+          mn118(0), mn11C(0), mn120(0), mn124(0), mn128(0), mn12C(0), mn130(0), mb134(false), mb135(false),
+          mb136(false), mn138(0x1510d07), mn13C(0), mn140((u32)-1)
+    {
+    }
+};
 // @ 0x00cf4ca0
 CityInputStrategy* CityInputStrategy::Ctor(u32 param)
 {
-    mn0C = 0;
-    mn10 = 0;
-    mn14 = 0;
-    mn10 = 0;
-    mb14 = 0;
-    mn18 = 0;
-    mn08 = (u32)((char*)this + 8);
-    mn0C = (u32)((char*)this + 8);
-    mn28 = 0;
-    mn2C = 0;
-    mn30 = 0;
-    mn2C = 0;
-    mb30 = 0;
-    mn34 = 0;
-    mn24 = (u32)((char*)this + 0x24);
-    mn28 = (u32)((char*)this + 0x24);
-    mpVtbl3C = (void*)0x13eb384;
-    mpVtbl40 = (void*)0x13ec458;
-    mn44 = 0;
-    mn4C = param;
-    mpVtbl = (void*)0x14787bc;
-    mpVtbl3C = (void*)0x14787ac;
-    mpVtbl40 = (void*)0x147879c;
-    mb48 = 0;
-    mp50 = 0;
-    mp54 = 0;
-    mp58 = 0;
-    mp5C = 0;
-    mp60 = 0;
-    mp64 = 0;
-    mp68 = 0;
-    mp6C = 0;
-    mp70 = 0;
-    mp74 = 0;
-    mn78 = 0;
-    mn7C = 0;
-    mp80 = 0;
-    mn8C = 0;
-    mn90 = 0;
-    mn94 = 0;
-    mn88 = (u32)((char*)this + 0x88);
-    mn8C = (u32)((char*)this + 0x88);
-    mn90 = 0;
-    mb94 = 0;
-    mn98 = 0;
-    mnA8 = 0;
-    mnAC = 0;
-    mnB0 = 0;
-    mnA4 = (u32)((char*)this + 0xA4);
-    mnA8 = (u32)((char*)this + 0xA4);
-    mnAC = 0;
-    mbB0 = 0;
-    mnB4 = 0;
-    new (&mStopwatch) EA::Stopwatch(4, false);
-    mpD8 = 0;
-    mbDC = 0;
-    mnE0 = 0;
-
-    SmallObj* obj = (SmallObj*)operator new[](0x28, (const char*)0x13f09b4, 0, 0, 0, 0);
-    if (obj != 0)
-        obj = obj->Ctor();
-    mpE4 = obj;
-    if (obj != 0)
-        ((void(__fastcall*)(void*))(*(void***)obj)[4 / 4])(obj);
-
-    mE8Vector.mpBegin = 0;
-    mE8Vector.mpEnd = 0;
-    mE8Vector.mpCap = 0;
-    mn100 = (u32)-1;
-    mn140 = (u32)-1;
-    mnFC = 0;
-    mn104 = 0;
-    mn108 = 0;
-    mn10C = 0;
-    mn110 = 0;
-    mn114 = 0;
-    mn118 = 0;
-    mn11C = 0;
-    mn120 = 0;
-    mn124 = 0;
-    mn128 = 0;
-    mn12C = 0;
-    mn130 = 0;
-    mb134 = 0;
-    mb135 = 0;
-    mb136 = 0;
-    mn13C = 0;
-    mn138 = 0x1510d07;
+    ((CityInputStrategyMembers*)this)->CityInputStrategyMembers::CityInputStrategyMembers(param);
     return this;
 }
 

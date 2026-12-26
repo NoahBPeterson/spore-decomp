@@ -14,3 +14,4 @@
 ../src/game/UTFSpore_Win32/Slider.cpp  ?OnFocusChange@WinSlider_s00983cc0@UTFWinControls@EA@@QAE_NHPAX@Z  00983f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Slider.cpp  ?GetNaturalSize@SliderDrawable@UTFWinControls@EA@@QAE_NPAMHH@Z  00983ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Slider.cpp  ?SetComponentImage@SliderDrawableImages_s00984040@UTFWinControls@EA@@QAEXIPAVImage@UTFWin@3@@Z  00984040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ?CreateInstance@BasicFactory_SliderDrawable@UTFWinControls@EA@@QAEPAVSliderDrawable_s0098_5ad0@23@HPAX@Z  00985bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

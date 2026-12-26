@@ -7964,54 +7964,72 @@ void* __fastcall FUN_00e646d0(void* self)
     return self;
 }
 
+// The members of SP::cCellGfx as its constructor initializes them.  Retail's class starts with more textures than the
+// development build's, so the header's offsets do not hold here; the names are the header's where the order agrees.
+struct CellGfxRef {                           // a reference-counted pointer: starts empty
+    void* mpObject;
+    __forceinline CellGfxRef() : mpObject(0) {}
+};
+struct CellGfxPool {                          // cSPObjectPoolT<SP::cPartGfx, 256>
+    uint32_t mData[7];
+    __forceinline CellGfxPool() { ConstructHandle(this); }
+};
+struct CellGfxSoundMap {                      // spstl::fixed_vector_map<int, SP::cCollisionSound, 2048>
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t  mCompare;
+    uint32_t* mpPool;
+    uint32_t  mAlign;
+    uint32_t  mBuffer[0x16004 / 4];
+    __forceinline CellGfxSoundMap() : mpPool(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 0x16000 / 4;
+    }
+};
+struct CellGfxModifiers {                     // eastl::vector, 0x74 bytes per element
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    __forceinline CellGfxModifiers() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct CellGfxMembers {
+    CellGfxRef mTextures00_0, mTextures00_1, mTextures00_2;                // +0x00
+    float      mParams0c[2];
+    CellGfxRef mTextures14_0, mTextures14_1, mTextures14_2;                // +0x14
+    float      mParams20[2];
+    CellGfxRef mTextures28_0, mTextures28_1, mTextures28_2;                // +0x28
+    float      mParams34[2];
+    CellGfxRef mTextures3c_0, mTextures3c_1, mTextures3c_2, mTextures3c_3;                // +0x3c
+    float      mBackgroundScaleFactor;        // +0x4c
+    CellGfxRef mTextures50_0, mTextures50_1, mTextures50_2;                // +0x50
+    CellGfxRef mSkyboxEffects[64];            // +0x5c
+    CellGfxRef mBackgroundEffects_0, mBackgroundEffects_1, mBackgroundEffects_2;         // +0x15c
+    CellGfxPool mPartGfx;                     // +0x168
+    CellGfxSoundMap mCollisionSounds;         // +0x184
+    CellGfxRef mLightingWorld;                // +0x161a0
+    CellGfxRef mBeachEffectsRenderer;
+    CellGfxRef mBeachModelWorld;
+    CellGfxRef mBeachEffectsWorld;
+    CellGfxRef mSkyboxEffectsRenderer;        // +0x161b0
+    CellGfxRef mSkyboxEffectsWorld;
+    CellGfxRef mBackgroundEffectsRenderer;
+    CellGfxRef mBackgroundEffectsWorld;
+    CellGfxRef mBackgroundModelWorld;         // +0x161c0
+    CellGfxRef mBackgroundAnimWorld;
+    CellGfxRef mMainEffectsWorld;
+    CellGfxRef mMainModelWorld;
+    CellGfxRef mMainAnimWorld;                // +0x161d0
+    CellGfxRef mForegroundEffectsWorld;
+    CellGfxRef mForegroundEffectsRenderer;
+    CellGfxModifiers mModifiers;              // +0x161dc
+    __forceinline CellGfxMembers() {}
+};
 // @ 0x00e647d0
 void* __fastcall FUN_00e647d0(void* self)
 {
-    int* p = (int*)self;
-    p[0] = 0;
-    p[1] = 0;
-    p[2] = 0;
-    p[5] = 0;
-    p[6] = 0;
-    p[7] = 0;
-    p[10] = 0;
-    p[11] = 0;
-    p[12] = 0;
-    p[15] = 0;
-    p[16] = 0;
-    p[17] = 0;
-    p[18] = 0;
-    p[20] = 0;
-    p[21] = 0;
-    p[22] = 0;
-    for (int i = 0; i < 0x40; i++) p[0x17 + i] = 0;
-    p[87] = 0;
-    p[88] = 0;
-    p[89] = 0;
-    ConstructHandle((char*)self + 0x168);
-    char* list = (char*)self + 0x19c;
-    p[0x65] = (int)list;
-    p[0x62] = (int)list;
-    p[0x61] = (int)list;
-    p[0x63] = (int)(list + 0x16000);
-    p[22632] = 0;
-    p[22633] = 0;
-    p[22634] = 0;
-    p[22635] = 0;
-    p[22636] = 0;
-    p[22637] = 0;
-    p[22638] = 0;
-    p[22639] = 0;
-    p[22640] = 0;
-    p[22641] = 0;
-    p[22642] = 0;
-    p[22643] = 0;
-    p[22644] = 0;
-    p[22645] = 0;
-    p[22646] = 0;
-    p[22647] = 0;
-    p[22648] = 0;
-    p[22649] = 0;
+    ((CellGfxMembers*)self)->CellGfxMembers::CellGfxMembers();
     return self;
 }
 

@@ -6,6 +6,7 @@
 extern "C" void* const kRefCountBaseVtbl[];
 
 #include "assign_vector_range.h"
+#include "fixed_hash_map.h"
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cReservationGrid.h"
@@ -940,6 +941,7 @@ struct cTribeDisplayStrategy_s00cc_c190 {
     void*  m_p8c;                          // +0x08c
     void*  m_p90;                          // +0x090
     CitizenTree m_tree;                    // +0x094
+    u32    m_treeAllocator;                // +0x0ac
     void*  m_ornament;                     // +0x0b0
     void*  m_swatchMgr;                    // +0x0b4
     ModelSet m_sets[2];                    // +0x0b8
@@ -4058,84 +4060,92 @@ void* CitizenTree::DoInsertValue(void* value)
     return &p->second;
 }
 
+struct TribeDisplayTreeNode {
+    TribeDisplayTreeNode* mpNodeRight;
+    TribeDisplayTreeNode* mpNodeLeft;
+    TribeDisplayTreeNode* mpNodeParent;
+    char mColor;
+};
+struct TribeDisplayTree {                        // eastl::rbtree, 0x1c bytes
+    uint32_t mCompare;
+    TribeDisplayTreeNode mAnchor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    __forceinline TribeDisplayTree() : mAnchor(), mnSize(0) { reset(); }
+    __forceinline void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct TribeDisplayRef {                  // a pointer that starts empty
+    void* mpObject;
+    __forceinline TribeDisplayRef() : mpObject(0) {}
+};
+struct TribeDisplayVector {               // eastl::vector
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    __forceinline TribeDisplayVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct __declspec(novtable) TribeDisplayBase {   // the shared display strategy base, 0x38 bytes
+    virtual void Slot0();
+    u32 mData[0x34 / 4];
+    __forceinline TribeDisplayBase() { ((TimerOwner*)this)->Ctor(); }
+};
+struct TribeDisplayMixIn { virtual void MixInSlot0(); __forceinline TribeDisplayMixIn() {} };
+struct TribeDisplayHandler { virtual void HandleMessage(); __forceinline TribeDisplayHandler() {} };
+struct TribeDisplayRefCount {
+    virtual void AddRef();
+    int mnRefCount;
+    __forceinline TribeDisplayRefCount() : mnRefCount(0) {}
+};
+struct TribeDisplayOrnaments {            // one table of ornament ids, all unset
+    int mIds[0xa0 / 4];
+    __forceinline TribeDisplayOrnaments() { for (int i = 0; i < 0xa0 / 4; i++) mIds[i] = -1; }
+};
+struct TribeDisplayModels {               // cModelInstanceSet, 0x60 bytes
+    u32 mData[0x60 / 4];
+    __forceinline TribeDisplayModels() { ((cModelInstanceSet*)this)->cModelInstanceSet::cModelInstanceSet(); }
+};
+struct TribeDisplayMembers : TribeDisplayBase, TribeDisplayMixIn, TribeDisplayHandler, TribeDisplayRefCount {
+    TribeDisplayRef m_p48, m_ui, m_mode;  // +0x048
+    bool m_b54;
+    TribeDisplayRef m_server, m_handler;  // +0x058
+    TribeDisplayRef m_idTable, m_idCount, m_p68, m_p6c, m_minimap, m_layout, m_posse;   // +0x060
+    u32 m_ownerId;                        // +0x07c
+    u32 m_unknown80;
+    bool m_b84, m_b85;
+    TribeDisplayRef m_p88, m_p8c, m_p90;  // +0x088
+    TribeDisplayTree m_tree;              // +0x094
+    TribeDisplayRef m_ornament, m_swatchMgr;   // +0x0b0
+    TribeDisplayModels m_sets[2];         // +0x0b8
+    TribeDisplayOrnaments m_ornInitA, m_ornInitB;   // +0x178
+    TribeDisplayRef m_swatch, m_swatchWin;     // +0x2b8
+    FixedHash::FixedHashMap<16, 20> m_pool;    // +0x2c0
+    TribeDisplayVector m_p4d8;            // +0x4d8
+    u32 m_unknown4e4[3];
+    TribeDisplayRef m_helperA, m_helperB; // +0x4f0
+    virtual void Slot0();
+    virtual void MixInSlot0();
+    virtual void HandleMessage();
+    virtual void AddRef();
+    __forceinline TribeDisplayMembers(u32 ownerId) : m_b54(false), m_ownerId(ownerId), m_b84(false), m_b85(false) {}
+};
 // @ 0x00cccc50
 cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
 {
-    ((TimerOwner*)this)->Ctor();
-
-    // Placeholder MixIn vtables (immediately replaced by the real ones below).
-    m_vt38 = g_13eb394;
-    m_vt3c = g_14426a0;
-    m_vt40 = g_13ec458;
-    m_p44  = 0;
-
-    // Real vtables.
-    m_vtable = g_vtblDispBase;
-    m_vt38   = g_vtblB20;
-    m_vt3c   = g_vtblB04;
-    m_vt40   = g_vtblAf4;
-
-    m_p48     = 0;
-    m_ui      = 0;
-    m_mode    = 0;
-    m_b54     = 0;
-    m_server  = 0;
-    m_handler = 0;
-    m_idTable = 0;
-    m_idCount = 0;
-    m_p68     = 0;
-    m_p6c     = 0;
-    m_minimap = 0;
-    m_layout  = 0;
-    m_posse   = 0;
-    m_ownerId = ownerId;
-    m_b84     = 0;
-    m_b85     = 0;
-    m_p88     = 0;
-    m_p8c     = 0;
-    m_p90     = 0;
-
-    // Self-linked eastl rbtree header (anchor points at itself).
-    m_tree.mCount  = 0;
-    m_tree.mAnchor = &m_tree;
-    m_tree.mEnd    = 0;
-    m_tree.mP0c    = 0;
-    m_tree.mB10    = 0;
-    m_tree.mFlags  = 0;
-
-    m_ornament  = 0;
-    m_swatchMgr = 0;
-
-    // Two cModelInstanceSet sub-objects.
-    for (int i = 0; i < 2; ++i)
-        m_sets[i].Ctor();
-
-    // Two 0xA0-byte ornament tables, every dword initialised to -1.
-    for (u32 i = 0; i < (2 * 0xa0) / 4; ++i)
-        m_ornInit[i] = 0xffffffffu;
-
-    m_swatch    = 0;
-    m_swatchWin = 0;
-
-    {
-        u32 dummy1 = 0;
-        u32 dummy2 = 0;
-        m_pool.FUN_00cccb00((u32)&dummy1, (u32)&dummy2);
-    }
-
-    m_p4d8    = 0;
-    m_p4dc    = 0;
-    m_p4e0    = 0;
-    m_helperA = 0;
-    m_helperB = 0;
+    ((TribeDisplayMembers*)this)->TribeDisplayMembers::TribeDisplayMembers(ownerId);
 
     // Global tribe-UI singleton.
     if (g_pSList == 0) {
         void* mem = operator new[](0x20, g_13f09b4, 0, 0, 0, 0);
         void* made = mem ? TribeTokenTranslatorCtor((SP::cTokenTranslatorFields*)mem) : 0;
         g_pSList = made;
-        if (made != 0)
-            ((Fn_void_v)VTSLOT(made, 0x04))(made);
+        ((Fn_void_v)VTSLOT(made, 0x04))(made);
     }
 
     {
@@ -4154,12 +4164,6 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
     {
         void* mem = operator new[](0x18, g_streamerTag, 0, 0, 0, 0);
         m_helperB = mem ? ((Obj00ce97b0*)mem)->init() : 0;
-    }
-
-    // Ensure the Simulator singleton exists for later frames.
-    if (g_pSimSingleton_0169b054 == 0) {
-        void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
-        g_pSimSingleton_0169b054 = mem ? FUN_00cc5a70(mem) : 0;
     }
 }
 

@@ -31,4 +31,3 @@
 00ba39f0  0  other: restored from match/slices/s00ba3860/s00ba3860.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba4e60  0  other: restored from match/slices/s00ba47b0/s00ba47b0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE
 00ba9960  0  other: restored from match/slices/s00ba9810/s00ba9810.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-00bae490  531  (/O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) manager constructor; the base-class construct plus the two secondary vtable stores, the list header self-pointers at +0x24/+0x130/+0x188, the rbtree anchors at +0x154, the empty-string world name and the long run of zero stores up to +0x228 are modelled field by field, but the multiple-inheritance base layout (vptrs at 0, 4 and 0x1c) and the full 0x228-byte member map cannot be recovered from the stores alone, so 148 bytes replace 572; equiv UNSUPPORTED (our vtable/constant addresses are the linked copy, not the image's); flags: /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

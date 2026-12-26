@@ -2,7 +2,6 @@
 00bba2a0 464 complete: OnBan species-key search loop; equiv WEAK, extensive register/scheduling differences flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 01003df0  2718  complete interceptor-UFO update (both universe contexts, leave/abandon path, timed orbit around the player, nearest-attacker targeting); frame 0x9c vs 0xc0, register allocation and SSE
 01006370 344 /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL memory-pool 1-ulp diff (register-ABI external callee)
-010066e0 229 /O2 /MD /Gy /TP /arch:SSE /fp:fast PASS behaviourally equivalent, not byte-exact
 01006ef0 891 /O2 /MD /Gy /TP /arch:SSE /fp:fast UNSUPPORTED 0/400 inputs valid (unresolved-import faults)
 010077e0 661 ChaseFromGalaxyToSolar; the BeginChase(1) entry, the player-position anchor, the per-UFO IsDestroyed branch, the star-map RemoveVisual call, the orbit-angle basis rotation, the double length/normalise, the SetDestination/PopToDestination with the 100.0f offset, the facing quaternion and the shared erase/release tail are all modelled, but MSVC 2008 schedules the x87 transcendentals and the SSE vector multiplies with different register pressure, so the whole 983-byte body is shifted (983 vs 1027 bytes). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast  equiv: WEAK 201/400 valid, 10.2% coverage (need 200 valid / 60%)
 010091d0  456  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) spawn solar-system NPC UFO; the state-6 guard over the NPC-UFO list, the star-record list gate, the inlined exp threshold, the rando
