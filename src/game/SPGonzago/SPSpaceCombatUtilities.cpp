@@ -805,40 +805,44 @@ __declspec(noinline) bool FUN_0102aa50(Planet* a, Planet* b, bool c)
     int aId = a->base.v4c();
     switch (bType) {
     case 0: case 3:
-        if (aType == 0) return false;
-        if (aType == 3) return false;
+        if (aType == 0) break;
+        if (aType == 3) break;
         if (FUN_01029a60(a, c)) return true;
-        if (aType != 8) return false;
-        if (GetUniverseContext() != 0) return false;
-        if (((SP::cGameNounManager*)FUN_01021240())->GetAvatar() != (void*)a->base.v4c()) return false;
-        return c != 0;
-    case 1:
-        if (aType != 2 && aType != 4 && aType != 5 && aType != 8) return false;
-        if (a->f6c8 == 0) return true;
-        if (((::Stimuli*)&a->f6c8->base)->Find(8, 0) != 0) return false;
-        return true;
+        if (aType != 8) break;
+        if (GetUniverseContext() != 0) break;
+        if (((SP::cGameNounManager*)FUN_01021240())->GetAvatar() != (void*)a->base.v4c()) break;
+        if (c) return true;
+        break;
     case 2: case 4: case 5:
         if (((::Stimuli*)&b->f6c8->base)->Find(0x10, 0) == 0 &&
             (aType == 0 || aType == 3) && FUN_01029a60(b, c))
             return true;
-        if (aType != 6) return false;
-        return bId != aId;
+        if (aType != 6) break;
+        if (bId != aId) return true;
+        break;
+    case 8:
+        if (aType != 0 && aType != 3) break;
+        if (FUN_01029a60(b, c)) return true;
+        break;
     case 6:
         if ((aType == 2 || aType == 4 || aType == 5) && bId != aId) {
             if (a->f6c8 == 0) return true;
             if (((::Stimuli*)&a->f6c8->base)->Find(8, 0) == 0) return true;
         }
-        if (aType != 0 && aType != 3) return false;
-        return FUN_01029a60(b, c);
-    case 8:
-        if (aType != 0 && aType != 3) return false;
-        return FUN_01029a60(b, c);
+        if (aType != 0 && aType != 3) break;
+        if (FUN_01029a60(b, c)) return true;
+        break;
+    case 1:
+        if (aType != 2 && aType != 4 && aType != 5 && aType != 8) break;
+        if (a->f6c8 == 0 || ((::Stimuli*)&a->f6c8->base)->Find(8, 0) == 0) return true;
+        break;
     case 11:
         if (aType == 0 || aType == 3) return true;
-        return false;
+        break;
     default:
-        return false;
+        break;
     }
+    return false;
 }
 
 // @ 0x0102ac50

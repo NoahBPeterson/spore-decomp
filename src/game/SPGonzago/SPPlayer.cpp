@@ -495,6 +495,14 @@ struct cBanModeEntry_s00c7_c0c0 {
 };
 class cBanModeVec {
 public:
+    __forceinline void clear()
+    {
+        cBanModeEntry_s00c7_c0c0* first = (cBanModeEntry_s00c7_c0c0*)mpBegin;
+        cBanModeEntry_s00c7_c0c0* last = (cBanModeEntry_s00c7_c0c0*)mpEnd;
+        void* rest = FUN_00c79ae0(last, last, first);
+        FUN_00c77ab0(rest, mpEnd);
+        mpEnd = (cBanModeEntry_s00c7_c0c0*)mpEnd - (last - first);
+    }
     void* mpBegin;                           // +0x00
     void* mpEnd;                             // +0x04
     void* mpCap;                             // +0x08
@@ -506,9 +514,12 @@ public:
     void  FUN_00c77a00(uint32_t n);                                            // 0x00c77a00
 };
 struct tUintVec_s00c7_c0c0 {
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void erase(uint32_t* first, uint32_t* last);
     uint32_t* mpBegin;                       // +0x00
     uint32_t* mpEnd;                         // +0x04
     uint32_t* mpCap;                         // +0x08
+    uint32_t mAllocator[2];                  // +0x0c
 };
 class cPlanetVec {
 public:
@@ -542,11 +553,16 @@ public:
     tUintVec_s00c7_c0c0 mVec1184;                       // +0x1184
     tUintVec_s00c7_c0c0 mVec1198;                       // +0x1198
     tUintVec_s00c7_c0c0 mVec11AC;                       // +0x11ac
-    uint8_t  mPad11B8[0x11f4 - 0x11b8];      // +0x11b8
+    uint8_t  mPad11C0[0x11f4 - 0x11c0];      // +0x11c0
     cRefObj* mpRef11F4;                      // +0x11f4
     uint8_t  mPad11F8[0x1244 - 0x11f8];      // +0x11f8
     void*    mp1244;                         // +0x1244
 
+    __forceinline void RemoveHandler(uint32_t id)
+    {
+        void* handler = this ? &mpVtbl34 : 0;
+        ((cMessageServerObj*)SP::MessageServer())->Broadcast(handler, id, -9999);
+    }
     void RemoveOwner();                                                  // 0x00c7c220
     void SetGameDataOwner(int owner);                                    // 0x00c7c6d0
     bool Read(void* stream);                                             // 0x00c7c7c0
@@ -6076,64 +6092,42 @@ void cBanModeVec::DoInsertValue(cBanModeEntry_s00c7_c0c0* position, const cBanMo
                              (const port_00c7c0c0::InsertE20*)&value);
 }
 
+__forceinline void tUintVec_s00c7_c0c0::erase(uint32_t* first, uint32_t* last)
+{
+    memcpy(first, last, (char*)mpEnd - (char*)last);
+    mpEnd -= last - first;
+}
+
+static __forceinline void ReleaseRef(cRefObj*& ref)
+{
+    if (ref) {
+        cRefObj* p = ref;
+        ref = 0;
+        p->Release();
+    }
+}
+
 // @ 0x00c7c220
 void cPlayer_s00c7_c0c0::RemoveOwner()
 {
-    if (mpOwner2C != 0) {
-        cRefObj* p = mpOwner2C;
-        mpOwner2C = 0;
-        p->Release();
-    }
-    if (mpRef10E8 != 0) {
-        cRefObj* p = mpRef10E8;
-        mpRef10E8 = 0;
-        p->Release();
-    }
+    ReleaseRef(mpOwner2C);
+    ReleaseRef(mpRef10E8);
+    mBanModeTable.clear();
+    mVec1184.clear();
+    mVec1198.clear();
+    mVec11AC.clear();
+    ReleaseRef(mpRef11F4);
 
-    // clear the ban-mode table
-    {
-        void* b = mBanModeTable.mpBegin;
-        void* e = mBanModeTable.mpEnd;
-        void* r = FUN_00c79ae0(e, e, b);
-        mBanModeTable.FUN_00c77ab0(r, e);
-        mBanModeTable.mpEnd = (char*)mBanModeTable.mpEnd -
-                              ((uint32_t)(((char*)e - (char*)b) / 0x14) * 0x14);
-    }
-
-    // clear the three member-id vectors (memcpy(begin,end,0); end -= size)
-    {
-        uint32_t* e = mVec1184.mpEnd;
-        uint32_t* b = mVec1184.mpBegin;
-        memcpy(b, e, 0);
-        mVec1184.mpEnd = (uint32_t*)((char*)mVec1184.mpEnd + ((((char*)e - (char*)b) >> 2) * -4));
-    }
-    {
-        uint32_t* e = mVec1198.mpEnd;
-        uint32_t* b = mVec1198.mpBegin;
-        memcpy(b, e, 0);
-        mVec1198.mpEnd = (uint32_t*)((char*)mVec1198.mpEnd + ((((char*)e - (char*)b) >> 2) * -4));
-    }
-    {
-        uint32_t* e = mVec11AC.mpEnd;
-        uint32_t* b = mVec11AC.mpBegin;
-        memcpy(b, e, 0);
-        mVec11AC.mpEnd = (uint32_t*)((char*)mVec11AC.mpEnd + ((((char*)e - (char*)b) >> 2) * -4));
-    }
-
-    if (mpRef11F4 != 0) {
-        cRefObj* p = mpRef11F4;
-        mpRef11F4 = 0;
-        p->Release();
-    }
-
-    static const uint32_t kIds[10] = {
-        0x4bef1e3, 0x44f1189, 0x5e902d3, 0x6524498, 0x6526395,
-        0x6667038, 0x6666683, 0x6527231, 0x6527eaf, 0x1a0219e
-    };
-    for (int i = 0; i < 10; ++i) {
-        cMessageServerObj* ms = (cMessageServerObj*)SP::MessageServer();
-        ms->Broadcast((char*)this + 0x34, kIds[i], -9999);
-    }
+    RemoveHandler(0x4bef1e3);
+    RemoveHandler(0x44f1189);
+    RemoveHandler(0x5e902d3);
+    RemoveHandler(0x6524498);
+    RemoveHandler(0x6526395);
+    RemoveHandler(0x6667038);
+    RemoveHandler(0x6666683);
+    RemoveHandler(0x6527231);
+    RemoveHandler(0x6527eaf);
+    RemoveHandler(0x1a0219e);
 }
 
 namespace BanModeInsert {
