@@ -15,6 +15,8 @@ extern "C" char g_154f964[];
 #include "EA/UTFWinControls/IWinButton.h"
 #include "EA/UTFWinControls/IWinText.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/Message.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" const wchar_t g_OK[];        // 0x014439bc
@@ -355,27 +357,30 @@ void vt31();
     void SetDrawable(IRef* p);                   // 0x0097efa0, ret 4
 };
 struct Msg_s0097_e1f0 {                                     // UTFWin::Message
-    IRef*    source;                             // +0
-    int      pad4;
+    EA::UTFWin::IWindow* source;                 // +0
+    EA::UTFWin::IWindow* dest;                   // +4
     unsigned eventType;                          // +8
-    unsigned subType;                            // +0xc
-    int      pad10;
-    int      id;                                 // +0x14
+    unsigned controlId;                          // +0xc
+    unsigned commandId;                          // +0x10
+    int      pad14[2];                           // +0x14
 };
 struct WinMessageBox_s0097_e1f0 {
     void*  mVptr;                                // +0
     void*  mSerVptr;                             // +4
     void*  mIWindowVptr;                         // +8
     char   pad0[0x34 - 0xc];
-    void*  mInstanceId;                          // +0x34
+    EA::UTFWin::IWindowMgr* mpWindowMgr;         // +0x34
     char   pad1[0x80 - 0x38];
-    void*  mCommentBegin;                        // +0x80
-    void*  mCommentEnd;                          // +0x84
+    unsigned mnID;                               // +0x80
+    unsigned mnCommandID;                        // +0x84
     char   pad2[0x338 - 0x88];
     MsgBoxSub mSub;                              // +0x338
     char   pad3[0x40];                           // +0x340 .. +0x380
-    IRef** mpButtonsBegin;                       // +0x380
-    IRef** mpButtonsEnd;                         // +0x384
+    EA::UTFWinControls::IWinButton** mpButtonsBegin;                 // +0x380
+    EA::UTFWinControls::IWinButton** mpButtonsEnd;                   // +0x384
+
+    EA::UTFWin::IWindow* AsIWindow() { return reinterpret_cast<EA::UTFWin::IWindow*>(&mSerVptr); }
+    unsigned GetControlID() const { return mnCommandID ? mnCommandID : mnID; }
 
     void SerUpdate();                            // 0x0097ec90
     bool DoMessage(Msg_s0097_e1f0* msg);                    // 0x0097efe0
@@ -781,55 +786,38 @@ void MsgBoxSub::SetDrawable(IRef* p)
 // @ 0x0097efe0
 bool WinMessageBox_s0097_e1f0::DoMessage(Msg_s0097_e1f0* msg)
 {
-    IRef** it;
-    IRef* found;
-
-    if (msg->eventType == 0x287259f6) {
-        it = mpButtonsBegin;
-        for (; it != mpButtonsEnd; ++it) {
-            found = VCALL0(IRef*, *it, 0x10 / 4);        // button -> GetWindow()
-            if (found != 0 && found == msg->source)
-                goto found_it;
-        }
-        if (msg->subType == 0x4f0dd487) {
-            if (mInstanceId != 0) {
-                void* w = (char*)this + 4;
-                if (VCALL1(bool, mInstanceId, 0x80 / 4, void*, w)) {
-                    VCALL2(void, mInstanceId, 0x78 / 4, void*, w, int, 3);
-                    return true;
+    switch (msg->eventType) {
+    case 0x287259f6:   // a button was pressed
+        for (EA::UTFWinControls::IWinButton** it = mpButtonsBegin; it != mpButtonsEnd; ++it) {
+            EA::UTFWin::IWindow* button = (*it)->AsIWindow();
+            if (button && button == msg->source) {
+                if (mpWindowMgr && mpWindowMgr->IsModal(AsIWindow())) {
+                    mpWindowMgr->EndModal(AsIWindow(), button->GetId());
+                } else {
+                    Msg_s0097_e1f0 result;
+                    result.eventType = 0x8f4d1281;
+                    result.controlId = GetControlID();
+                    result.commandId = button->GetId();
+                    AsIWindow()->Notify(reinterpret_cast<const EA::UTFWin::Message&>(result));
                 }
+                return true;
             }
-            {
-                struct { int pad0; int pad1; unsigned evt; void* text; int id; } local;
-                local.evt = 0x8f4d1281;
-                local.text = mCommentEnd ? mCommentEnd : mCommentBegin;
-                local.id = 3;
-                VCALL1(void, (char*)this + 4, 0x114 / 4, void*, &local);
+        }
+        switch (msg->controlId) {
+        case 0x4f0dd487:   // the dialog's close button
+            if (mpWindowMgr && mpWindowMgr->IsModal(AsIWindow())) {
+                mpWindowMgr->EndModal(AsIWindow(), 3);
+            } else {
+                Msg_s0097_e1f0 result;
+                result.eventType = 0x8f4d1281;
+                result.controlId = GetControlID();
+                result.commandId = 3;
+                AsIWindow()->Notify(reinterpret_cast<const EA::UTFWin::Message&>(result));
             }
             return true;
         }
     }
     return reinterpret_cast<EA::UTFWinControls::WinDialog*>(this)->DoMessage(msg);
-
-found_it:
-    {
-        void* w = (char*)this + 4;
-        if (mInstanceId != 0) {
-            if (VCALL1(bool, mInstanceId, 0x80 / 4, void*, w)) {
-                unsigned id = VCALL0(unsigned, found, 0x1c / 4);
-                VCALL2(void, mInstanceId, 0x78 / 4, void*, w, unsigned, id);
-                return true;
-            }
-        }
-        {
-            struct { int pad0; int pad1; unsigned evt; void* text; int id; } local;
-            local.evt = 0x8f4d1281;
-            local.text = mCommentEnd ? mCommentEnd : mCommentBegin;
-            local.id = (int)VCALL0(unsigned, found, 0x1c / 4);
-            VCALL1(void, (char*)this + 4, 0x114 / 4, void*, &local);
-        }
-        return true;
-    }
 }
 
 // @ 0x0097f130

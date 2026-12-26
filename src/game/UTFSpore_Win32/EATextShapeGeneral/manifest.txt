@@ -1,4 +1,5 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/EATextShapeGeneral.cpp  ?GetGeneralCharCluster@Typesetter@Text@EA@@QAEIIIPA_WAAI@Z  008a2ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextShapeGeneral.cpp  @FUN_008a3430@16  008a3430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeGeneral.cpp  ?AppendGeneralGlyphCluster@Typesetter@Text@EA@@QAEXIIPB_WIPBGIH@Z  008a3110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextShapeGeneral.cpp  ?DoInsertValue@GlyphLayoutVector_s008a2fe0@@QAEXPAUGlyphLayoutInfo@Text@EA@@ABU234@@Z  008a2fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

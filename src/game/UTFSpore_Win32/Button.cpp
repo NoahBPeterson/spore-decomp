@@ -538,25 +538,38 @@ const char* __stdcall FUN_00964850(int)
     return "WinButton";
 }
 
+static inline void CopyRect(RectT<float>& to, const RectT<float>& from)
+{
+    to.mLeft = from.mLeft;
+    to.mTop = from.mTop;
+    to.mRight = from.mRight;
+    to.mBottom = from.mBottom;
+}
+
+static inline void OffsetRect(RectT<float>& rect, float dx, float dy)
+{
+    rect.mLeft += dx;
+    rect.mTop += dy;
+    rect.mRight += dx;
+    rect.mBottom += dy;
+}
+
 // @ 0x00964c90
 bool WinButton::OnRebuild(RenderContext* rc)
 {
     Refresh();
-    DrawableInterface* painter = mpFillDrawable;
-    if (painter == 0) {
-        WindowOnRebuild(rc);
-    } else {
+    if (mpFillDrawable != 0) {
         uint32_t state = mState;
+        bool isHighlighted = (state >> 3) & 1;
         bool isSelected = (state >> 2) & 1;
         bool isDepressed = (state >> 1) & 1;
-        bool isHighlighted = (state >> 3) & 1;
-        uint32_t winFlags = GetFlags();
+        bool isEnabled = (GetFlags() >> 1) & 1;
         DrawParams drawParams;
         drawParams.flags = 0;
         drawParams.unused = 0;
         drawParams.fillColor = mFillColor;
         drawParams.shadeColor = mShadeColor;
-        if (!((winFlags >> 1) & 1))
+        if (!isEnabled)
             drawParams.flags = 1;
         uint32_t type = mButtonType;
         if (type == kBtnTypeToggle || type == kBtnTypeRadio) {
@@ -568,7 +581,9 @@ bool WinButton::OnRebuild(RenderContext* rc)
         } else if (isHighlighted) {
             drawParams.flags = 2;
         }
-        painter->CreateRenderables(rc, &mDrawableRect, &drawParams);
+        mpFillDrawable->CreateRenderables(rc, &mDrawableRect, &drawParams);
+    } else {
+        WindowOnRebuild(rc);
     }
     if (mText.mpBegin != mText.mpEnd) {
         StyleManager* styleManager = EA::Text::GetStyleManager(true);
@@ -577,13 +592,13 @@ bool WinButton::OnRebuild(RenderContext* rc)
             if (style) {
                 uint32_t savedColor = style->mColor;
                 style->mColor = mCurrentCaptionColor;
-                float left = mCaptionOffset[0] + mCaptionRect.mLeft;
-                float top = mCaptionOffset[1] + mCaptionRect.mTop;
-                float right = mCaptionOffset[0] + mCaptionRect.mRight;
-                float bottom = mCaptionOffset[1] + mCaptionRect.mBottom;
+                RectT<float> captionArea;
+                CopyRect(captionArea, mCaptionRect);
+                OffsetRect(captionArea, mCaptionOffset[0], mCaptionOffset[1]);
                 mLineLayout.Clear(true);
                 unsigned int glyphCount = mTypesetter.LayoutParagraph(
-                    mText.mpBegin, mText.length(), left, top, right, bottom, style, mLineLayout, 0x14);
+                    mText.mpBegin, mText.length(), captionArea.mLeft, captionArea.mTop,
+                    captionArea.mRight, captionArea.mBottom, style, mLineLayout, 0x14);
                 Draw2D& draw2d = rc->Begin2D(0);
                 bool colorLocalized = static_cast<EA::UTFWin::WindowMgr*>(static_cast<void*>(GetManager()))->ColorLocalized();
                 mDropShadow.DrawTextGlyphs(draw2d, mLineLayout.mGlyphArray.mpBegin,

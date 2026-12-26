@@ -45,7 +45,11 @@ namespace EA { namespace XHTML { namespace Style { class Rule; } } }
 namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
 namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, ::EA::XHTML::Style::Rule**, unsigned int, ::EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
 double iat_floor(double);  // 0x011e0906
-extern "C" long __cdecl _wtol(const wchar_t* s);  // CRT wide-string to long
+struct DecalCell;
+struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
+    __declspec(noalias) void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+};
+extern "C" __declspec(dllimport) long __cdecl _wtol(const wchar_t* s);  // CRT wide-string to long
 void operator delete[](void* p);  // 0x00f47380 (defined in SPGonzago/MemoryMan.cpp)
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -725,14 +729,32 @@ public:
     RectSlice_s008e8310<float> mRect30;             // +0x30
 };
 
-// Non-template view of an eastl::vector header, used for the one-value insert path.
-struct VectorOps_s008f1700 {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    uint32_t mAllocator[2];
-    void DoInsertValue(void** pos, void* const& value);  // 0x00a80dd0
+// eastl::vector of pointers: the header's vector is layout-only (no push_back / clear), so this stand-in overlays its
+// head.  Retail folded the pointer vectors' DoInsertValue into one function.
+template <typename T>
+struct PointerVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) T(value);
+        else
+            ((DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&value);
+    }
+    void erase(T* first, T* last)
+    {
+        memcpy(first, last, (const char*)(const void*)mpEnd - (const char*)(const void*)last);
+        mpEnd += -(last - first);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
 };
+
+// eastl::max
+template <typename T>
+inline const T& eastl_max(const T& a, const T& b) { return (a < b) ? b : a; }
 
 }  // namespace Layout
 }  // namespace XHTML
@@ -2522,52 +2544,26 @@ void TableRow::Dispose()
 // @ 0x008f1700
 void TableRow::Build(Table* pTable)
 {
-    if (pTable->mRows.mpEnd < pTable->mRows.mpCapacity) {
-        TableRow** slot = pTable->mRows.mpEnd;
-        pTable->mRows.mpEnd = slot + 1;
-        if (slot)
-            *slot = this;
-    } else {
-        void* pv = this;
-        reinterpret_cast<VectorOps_s008f1700*>(&pTable->mRows)->DoInsertValue(
-            reinterpret_cast<void**>(pTable->mRows.mpEnd), pv);
-    }
+    ((PointerVector<TableRow*>&)pTable->mRows).push_back(this);
+    ((PointerVector<TableCell*>&)mCells).clear();
 
-    memcpy(mCells.mpBegin, mCells.mpEnd, 0);
-    mCells.mpEnd -= (mCells.mpEnd - mCells.mpBegin);
+    for (Item* pItem = ItemFromNode(mChildItems.mAnchor.mpNext);
+         pItem != ItemFromNode(&mChildItems.mAnchor);
+         pItem = ItemFromNode(pItem->mpNext)) {
+        if (pItem->mItemType != 7)
+            continue;
 
-    Item* pEnd = reinterpret_cast<Item*>(reinterpret_cast<char*>(&mChildItems) - 4);
-    Item* pItem = mChildItems.mAnchor.mpNext
-        ? reinterpret_cast<Item*>(reinterpret_cast<char*>(mChildItems.mAnchor.mpNext) - 4) : 0;
-    while (pItem != pEnd) {
-        if (pItem->mItemType == 7) {
-            TableCell* pCell = static_cast<TableCell*>(pItem);
-            EA::XHTML::DOM::Element* pElement = pCell->mpElement;
-            if (pElement != 0) {
-                const wchar_t* pAttr = pElement->GetAttrValue(L"colspan");
-                if (pAttr != 0) {
-                    int span = static_cast<int>(_wtol(pAttr));
-                    pCell->mColSpan = span < 1 ? 1 : span;
-                }
-                pAttr = pElement->GetAttrValue(L"rowspan");
-                if (pAttr != 0) {
-                    int span = static_cast<int>(_wtol(pAttr));
-                    pCell->mRowSpan = span < 1 ? 1 : span;
-                }
-            }
-            if (mCells.mpEnd < mCells.mpCapacity) {
-                TableCell** slot = mCells.mpEnd;
-                mCells.mpEnd = slot + 1;
-                if (slot)
-                    *slot = pCell;
-            } else {
-                void* pv = pCell;
-                reinterpret_cast<VectorOps_s008f1700*>(&mCells)->DoInsertValue(
-                    reinterpret_cast<void**>(mCells.mpEnd), pv);
-            }
+        TableCell* pCell = static_cast<TableCell*>(pItem);
+        TableCell& cell = *pCell;
+        if (cell.mpElement) {
+            const wchar_t* pValue = cell.mpElement->GetAttrValue(L"colspan");
+            if (pValue)
+                cell.mColSpan = eastl_max<int>(_wtol(pValue), 1);
+            pValue = cell.mpElement->GetAttrValue(L"rowspan");
+            if (pValue)
+                cell.mRowSpan = eastl_max<int>(_wtol(pValue), 1);
         }
-        void* pNext = pItem->mpNext;
-        pItem = pNext ? reinterpret_cast<Item*>(reinterpret_cast<char*>(pNext) - 4) : 0;
+        ((PointerVector<TableCell*>&)mCells).push_back(pCell);
     }
 }
 

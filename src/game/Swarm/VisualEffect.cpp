@@ -315,7 +315,7 @@ class VisualEffectRetail : public IVisualEffectMethods, public ComponentBaseReta
   virtual void GetRigidTransform(cSPTransform* out) const;                    // 0x00a82870
   virtual void GetSourceTransform(cSPTransform* out) const;                   // 0x00a82880
   void ApplyParams();                                                         // 0x00a828a0
-  void ApplyCursorControl(const float* ray);                                  // 0x00a82a10
+  void ApplyCursorControl(const Vector3f* ray);                                  // 0x00a82a10
   virtual bool SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val);       // 0x00a82cc0
   virtual bool IsRunning() const;                                             // 0x00a83ee0
   virtual bool SetFloatParams(uint32_t type, const float* data, int count);   // 0x00a840c0
@@ -1060,73 +1060,68 @@ extern "C" void __fastcall FUN_00a828a0(char* self, int edx_unused)
     return;
 }
 
-// @ 0x00a82a10
-void VisualEffectRetail::ApplyCursorControl(const float* ray)
+static __forceinline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 operator-(const Vector3f& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 operator*(const Vector3f& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline float Dot(const Vector3f& a, const Vector3f& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cSPVector3 RotateVector(const Matrix3f& m, const Vector3f& v)
 {
-    float a = mSourceTransform.mTranslation.x;
-    float b = mSourceTransform.mTranslation.y;
-    float c = mSourceTransform.mTranslation.z;
-    if (mRigidTransform.mFlags & cSPTransform::kHasRotation) {
-        float x = mRigidTransform.mRotation.zAxis.x * c
-                + mRigidTransform.mRotation.yAxis.x * b
-                + mRigidTransform.mRotation.xAxis.x * a;
-        float y = mRigidTransform.mRotation.zAxis.y * c
-                + mRigidTransform.mRotation.yAxis.y * b
-                + mRigidTransform.mRotation.xAxis.y * a;
-        float z = mRigidTransform.mRotation.zAxis.z * c
-                + mRigidTransform.mRotation.yAxis.z * b
-                + mRigidTransform.mRotation.xAxis.z * a;
-        a = x;
-        b = y;
-        c = z;
-    }
-    float scale = mRigidTransform.mScale;
-    float qx = mRigidTransform.mTranslation.x + scale * a;
-    float qy = mRigidTransform.mTranslation.y + scale * b;
-    float qz = mRigidTransform.mTranslation.z + scale * c;
-    float dx = ray[0] - qx;
-    float dy = ray[1] - qy;
-    float dz = ray[2] - qz;
-    float num = (ray[5] * dz + ray[4] * dy) + ray[3] * dx;
-    float den = (ray[5] * ray[5] + ray[4] * ray[4]) + ray[3] * ray[3];
-    float s = -(num / den);
-    dx += ray[3] * s;
-    dy += ray[4] * s;
-    dz += ray[5] * s;
-    float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
+    return cSPVector3(m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z,
+                      m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z,
+                      m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z);
+}
+static __forceinline void SetFlag(uint32_t* flags, int bit, bool on)
+{
+    if (on)
+        *flags |= 1u << bit;
+    else
+        *flags &= ~(1u << bit);
+}
+static __forceinline bool TestFlag(uint32_t flags, int bit) { return static_cast<unsigned char>((flags >> bit) & 1) != 0; }
 
-    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
-    uint32_t fl = mFlags;
-    uint8_t cur = static_cast<uint8_t>((fl >> 4) & 1);
-    uint8_t hit = cur;
-    uint32_t descFlags = ReadBitset32(desc->mFlags);
-    if (descFlags & 0x20000) {
-        EA::Swarm::cGlobalParams* gp = mGlobalParams;
-        if ((gp->mButtonChangedFlags & gp->mButtonFlags) & 1) {
-            if (desc->mCursorActiveDistance > dist)
-                hit = 1;
+// @ 0x00a82a10
+void VisualEffectRetail::ApplyCursorControl(const Vector3f* ray)
+{
+    cSPVector3 position;
+    position.x = mSourceTransform.mTranslation.x;
+    position.y = mSourceTransform.mTranslation.y;
+    position.z = mSourceTransform.mTranslation.z;
+    if (mRigidTransform.mFlags & cSPTransform::kHasRotation)
+        position = RotateVector(mRigidTransform.mRotation, position);
+    position = mRigidTransform.mTranslation + position * mRigidTransform.mScale;
+
+    // the point of the ray closest to the effect, relative to the effect
+    cSPVector3 offset = ray[0] - position;
+    const cSPVector3 step = ray[1] * -(Dot(ray[1], offset) / Dot(ray[1], ray[1]));
+    offset = offset + step;
+    const float distance = sqrtf(Dot(offset, offset));
+
+    bool active = TestFlag(mFlags, 4);
+    if (TestFlag(ReadBitset32(mDesc->mFlags), 17)) {
+        if (mGlobalParams->mButtonChangedFlags & mGlobalParams->mButtonFlags & 1) {
+            if (mDesc->mCursorActiveDistance > distance)
+                active = true;
             else
-                hit = 0;
+                active = false;
         }
-    } else if (descFlags & 0x40000) {
-        if (desc->mCursorActiveDistance > dist) {
-            EA::Swarm::cGlobalParams* gp = mGlobalParams;
-            if ((gp->mButtonChangedFlags & gp->mButtonFlags) & 1)
-                hit = cur == 0;
-        }
+    } else if (TestFlag(ReadBitset32(mDesc->mFlags), 18)) {
+        if (mDesc->mCursorActiveDistance > distance && (mGlobalParams->mButtonChangedFlags & mGlobalParams->mButtonFlags & 1))
+            active = !active;
     } else {
-        hit = desc->mCursorActiveDistance > dist;
+        if (mDesc->mCursorActiveDistance > distance)
+            active = true;
+        else
+            active = false;
     }
-    if (hit != cur) {
-        if (hit) {
-            mFlags |= 0x10;
-            uint32_t f2 = mFlags;
-            if (!(f2 & 0x200) || (f2 & 0x400))
+
+    if (active != TestFlag(mFlags, 4)) {
+        if (active) {
+            SetFlag(&mFlags, 4, true);
+            if (!TestFlag(mFlags, 9) || TestFlag(mFlags, 10))
                 Start(0);
         } else {
-            mFlags &= ~0x10;
-            uint32_t f2 = mFlags;
-            if ((f2 & 0x200) && !(f2 & 0x400))
+            SetFlag(&mFlags, 4, false);
+            if (TestFlag(mFlags, 9) && !TestFlag(mFlags, 10))
                 Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
         }
     }
@@ -1534,6 +1529,9 @@ struct cTransform_s00a83bd0 {
     Vector3 mOffset;
     float mScale;
     Matrix3 mRotation;
+    void SetScale(float scale) { mScale = scale; mModCount++; }
+    void SetRotation(const Matrix3& rotation) { mRotation = rotation; mFlags |= kRotation; mModCount++; }
+    void SetOffset(const Vector3& offset) { mOffset = offset; mFlags |= kOffset; mModCount++; }
     cTransform_s00a83bd0& operator=(const cTransform_s00a83bd0& t) {  // 0x00537dc0
         reinterpret_cast<cSPTransform*>(this)->operator=(reinterpret_cast<const cSPTransform&>(t));
         return *this;
@@ -1600,7 +1598,7 @@ struct cComponentRec_s00a83bd0 {
     cIComponent* mComponent;
     uint32_t mDescRecIndex;
     float mTimeScale;
-    uint32_t mFlags;
+    bitset_s00a83bd0<9> mFlags;
     uint32_t mStateDescIndices[5];
 };
 typedef cComponentRec_s00a83bd0 cComponentRec;
@@ -1658,7 +1656,6 @@ void cVisualEffect_s00a83bd0::ApplyEffect(float timeScale, float dt, cComponentS
     if (mDesc == 0)
         return;
 
-    bool dirty = true;
     stats->mNumApplies++;
 
     if (mFlags.test(kFlagTimestepPreroll)) {
@@ -1668,47 +1665,34 @@ void cVisualEffect_s00a83bd0::ApplyEffect(float timeScale, float dt, cComponentS
     mFlags.reset(kFlagNeedsPriming);
 
     if (!mFlags.test(kFlagHidden)) {
-        const bool bRelevant =
-            mDesc->mFlags.test(cVisualEffectDescription::kFlagViewRelative) ||
-            mDesc->mFlags.test(cVisualEffectDescription::kFlagCameraFacing) ||
-            mDesc->mFlags.test(cVisualEffectDescription::kFlagScreenSizeRange);
-        if (!mFlags.test(kFlagTransformsDirty) && !bRelevant)
-            dirty = false;
+        const bitset_s00a83bd0<22> descFlags = mDesc->mFlags;
+        const bool viewDependent =
+            descFlags.test(cVisualEffectDescription::kFlagViewRelative) ||
+            descFlags.test(cVisualEffectDescription::kFlagCameraFacing) ||
+            descFlags.test(cVisualEffectDescription::kFlagScreenSizeRange);
+        bool dirty = mFlags.test(kFlagTransformsDirty) || viewDependent;
 
         if (mDesc->mFlags.test(cVisualEffectDescription::kFlagInCameraSpaceRigid)) {
-            mRigidTransform.mModCount++;
-            mRigidTransform.mScale = kOne;
-            mRigidTransform.mRotation = mGlobalParams->mCameraOrientation;
-            mRigidTransform.mFlags |= cTransform::kRotation;
-            mRigidTransform.mModCount++;
-            mRigidTransform.mOffset = mGlobalParams->mCameraTranslation;
-            mRigidTransform.mFlags |= cTransform::kOffset;
-            mRigidTransform.mModCount++;
+            mRigidTransform.SetScale(1.0f);
+            mRigidTransform.SetRotation(mGlobalParams->mCameraOrientation);
+            mRigidTransform.SetOffset(mGlobalParams->mCameraTranslation);
             dirty = true;
         }
         if (mDesc->mFlags.test(cVisualEffectDescription::kFlagInCameraSpace)) {
-            mSourceTransform.mModCount++;
-            mSourceTransform.mScale = kOne;
-            mSourceTransform.mRotation = mGlobalParams->mCameraOrientation;
-            mSourceTransform.mFlags |= cTransform::kRotation;
-            mSourceTransform.mModCount++;
-            mSourceTransform.mOffset = mGlobalParams->mCameraTranslation;
-            mSourceTransform.mFlags |= cTransform::kOffset;
-            mSourceTransform.mModCount++;
+            mSourceTransform.SetScale(1.0f);
+            mSourceTransform.SetRotation(mGlobalParams->mCameraOrientation);
+            mSourceTransform.SetOffset(mGlobalParams->mCameraTranslation);
             dirty = true;
         }
 
-        if (mRigidBone != 0 &&
-            mRigidBone->GetTransform(&mRigidBoneModCount, &mRigidTransform))
+        if (mRigidBone != 0 && mRigidBone->GetTransform(&mRigidBoneModCount, &mRigidTransform))
             dirty = true;
-        if (mSourceBone != 0 &&
-            mSourceBone->GetTransform(&mSourceBoneModCount, &mSourceTransform))
+        if (mSourceBone != 0 && mSourceBone->GetTransform(&mSourceBoneModCount, &mSourceTransform))
             dirty = true;
 
-        float lo = mLODSizeScale[0];
-        if (lo >= g_zero) {
-            float old = mSizeScaleLOD;
-            mSizeScaleLOD = (mLODSizeScale[1] - lo) * dt + lo;
+        if (mLODSizeScale[0] >= 0.0f) {
+            const float old = mSizeScaleLOD;
+            mSizeScaleLOD = (mLODSizeScale[1] - mLODSizeScale[0]) * dt + mLODSizeScale[0];
             if (dirty || mSizeScaleLOD != old)
                 UpdateTransforms();
         } else if (dirty) {
@@ -1716,18 +1700,21 @@ void cVisualEffect_s00a83bd0::ApplyEffect(float timeScale, float dt, cComponentS
         }
     }
 
-    cComponentRec* end = mComponentRecsEnd;
+    cComponentRec* const end = mComponentRecsEnd;
     for (cComponentRec* rec = mComponentRecsBegin; rec != end; ++rec) {
         stats->mNumComponents++;
-        if (!rec->mComponent->IsRunning())
-            continue;
-        stats->mNumRunning++;
-        float blend;
-        if (rec->mFlags & (1u << cComponentRec::kFlagBlendOverride))
-            blend = (rec->mFlags & (1u << cComponentRec::kFlagBlendZero)) ? 0.0f : 1.0f;
-        else
-            blend = mCurrentLODLerp;
-        rec->mComponent->ApplyEffect(rec->mTimeScale * timeScale, blend, stats);
+        if (rec->mComponent->IsRunning()) {
+            stats->mNumRunning++;
+            const float recScale = rec->mTimeScale;
+            if (rec->mFlags.test(cComponentRec::kFlagBlendOverride)) {
+                if (rec->mFlags.test(cComponentRec::kFlagBlendZero))
+                    rec->mComponent->ApplyEffect(recScale * timeScale, 0.0f, stats);
+                else
+                    rec->mComponent->ApplyEffect(recScale * timeScale, 1.0f, stats);
+            } else {
+                rec->mComponent->ApplyEffect(recScale * timeScale, mCurrentLODLerp, stats);
+            }
+        }
     }
 }
 
@@ -1860,7 +1847,7 @@ bool VisualEffectRetail::SetFloatParams(uint32_t type, const float* data, int co
         return false;
     if (type == 0xb) {
         if ((mFlags >> 13) & 1)
-            ApplyCursorControl(data);
+            ApplyCursorControl(reinterpret_cast<const Vector3f*>(data));
     } else if (type == 0x13) {
         mLODDistanceScale = *data;
     }

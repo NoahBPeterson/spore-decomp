@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-009234f0 252 ITracer::TraceVaList (needs /GS-): complete; original keeps constant 0 in ebx, ours uses immediates
+009234f0 252 Server::TraceVaList (needs /GS-): complete; 301 of 305 bytes, ours keeps the result in ebx, the original in esi
 00923bc0 112 regalloc: LogFilterGroupLevels::RemoveGroupLevel: complete; fixed the whole-tree clear (start from mAnchor.mpRight, DoNukeSubtree(root->mpLeft), next=root->mpRight) and marked DoNukeSubtree __declspec(noinline) so it is called, not inlined; only `this` in ebp vs edi and the anchor-reset zero register differ. fix1: quick check could not decide (emulator time limit)
 009246c0 101 LogFilterGroupLevels::Clone: complete; inline rbtree ctor store order/zero-register differs, extra push ecx slot flags: /O2 /MD /Gy /TP /GS-
 00924c60 48 regalloc: Reordering the max operands kept the size at 129 but the proof found a return-register difference. Earlier: FString::push_back: complete; eastl::max temp/register layout differs flags: /O2 /MD /Gy /TP /GS-

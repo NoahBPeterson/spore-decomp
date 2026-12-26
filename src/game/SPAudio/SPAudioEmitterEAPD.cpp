@@ -8,6 +8,9 @@
 #include "EA/Audio/IEmitter.h"
 #include "EA/RefCountTemplate.h"
 #include "EA/Audio/IPrimitive.h"
+#include "EA/Audio/IConfiguration.h"
+#include "EA/Variant.h"
+#include "eastl/set.h"
 #include "EA/Audio/ResponseCurve.h"
 #include "EA/Audio/Sound.h"
 #include "SP/Audio/cEAPDVoiceManager.h"
@@ -98,11 +101,13 @@ struct cEmitterEAPD : EA::Audio::ITickable, EA::Audio::IEmitter, EA::RefCountTem
     u8    mPaused;      // +0x34
 
     cEmitterEAPD();                     // 0xa37b10
-    u32  SetPropertyInternal(int a, float f); // 0xa379d0
     ~cEmitterEAPD();                    // 0xa37c40
+    __forceinline void StoreProperty(int id, float value) { SetPropertyInternal(id, value); }
+    __forceinline void SetFlag(u32 flag) { mFlags |= flag; }
     bool Load();                        // 0xa37cc0
 
     virtual void Tick(float, float);    // 0xa37860
+    virtual u32 SetPropertyInternal(int a, float f);   // 0xa379d0
     virtual bool Init();                // 0xa37dd0
     virtual bool Shutdown();            // 0xa37b90
     virtual bool Start(double);         // 0xa377b0
@@ -123,11 +128,16 @@ struct EapdPropertyKeyList {
     void* mpParent;
     int   mColor;
     int   mnSize;
+
+    struct Node {
+        void*        mpNode[3];
+        int          mColor;
+        unsigned int mValue;
+    };
+    Node* begin() { return static_cast<Node*>(mpLeft); }
+    Node* end() { return reinterpret_cast<Node*>(&mpRight); }
 };
 extern EapdPropertyKeyList gEapdPropertyKeys;   // 0x0155332c
-extern "C" float DAT_01485720;        // 0x1485720  1.0f
-typedef unsigned short u16;
-#define VFN(p, off) ((*(void***)(p))[(off) / 4])
 // stand-in property objects defined in SPAudio/MoreSmallFunctions.cpp and
 // SPGonzago/SmallFunctions.cpp; declared here with the same names/layouts so
 // the decorated names match the retail callees (0xa37ae0, 0x5727e0).
@@ -135,9 +145,13 @@ typedef unsigned short u16;
 struct C_00a37ae0 { void* p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void* Get(); }; // 0xa37ae0
 struct Property_s0057_27b0 { void* p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void* GetFloatValue(); }; // 0x5727e0
 #pragma pack(pop)
-struct EAPDLoad { };                          // 0xa37cc0 cEmitterEAPD::Load
 namespace SP { class cSystemTuning { public: void ApplyPolyphonySettings(); }; }  // 0xa439b0
-struct SysB { };           // 0xa466b0
+typedef eastl::set<unsigned int, eastl::less<unsigned int>, eastl::allocator> EapdPropertyIDSet;
+// What mpPatch holds: the patch object the audio system hands out for a key.
+struct EapdPatch {
+    char  pad[0x1c];
+    void* mpData;     // +0x1c
+};
 // ---- items of slice s00a37dd0 end
 
 // @ 0x00a377b0
@@ -347,71 +361,48 @@ bool cEmitterEAPD::Load()
 // @ 0x00a37dd0
 bool cEmitterEAPD::Init()
 {
-    char* esi = (char*)static_cast<EA::Audio::IEmitter*>(this);
-    void* sys = EapdGetSingletonPtr();
-    if (!sys) return false;
-    if (*(u8*)(esi + 0x28) & 1) return false;
-
-    char* ebx4 = esi - 4;
-    if (!Load()) return false;
-
-    void* s2 = EapdGetSingletonPtr();
-    if (s2) {
-        void* ecx = *(void**)(esi + 0x1c);
-        ecx = *(void**)((char*)ecx + 0x1c);
-        void* edi = esi + 0x18;
-        if (!((bool(__thiscall*)(void*, void*, void*))VFN(s2, 0x24))(s2, ecx, edi))
+    if (EapdGetSingletonPtr() != 0 && !(mFlags & 1)) {
+        if (!Load())
             return false;
-    }
 
-    if (*(void**)(esi + 0x2c) != 0) {
-        void* c = *(void**)(esi + 0x2c);
-        ((void(__thiscall*)(void*, void*, u32))VFN(c, 0xc))(c, &gEapdPropertyKeys, 1);
-        void* it = gEapdPropertyKeys.mpLeft;
-        if (it != &gEapdPropertyKeys.mpRight) {
-            for (;;) {
-                void* pv = *(void**)((char*)it + 0x10);
-                void* cc = *(void**)(esi + 0x2c);
-                void* local = 0;
-                ((void(__thiscall*)(void*, void*, void**))VFN(cc, 0x1c))(cc, pv, &local);
-                void* rec = local;
-                u32 t = (u32)*(u16*)((char*)rec + 0x12);
-                float val;
-                u32 d = t - 1;
-                if (d == 0) {
-                    char* p = (char*)((C_00a37ae0*)rec)->Get();
-                    val = (*p == 0) ? 0.0f : DAT_01485720;
-                } else {
-                    if (d - 0xc != 0) {
-                        it = RBTreeIncrement((RBNode*)it);
-                        if (it == &gEapdPropertyKeys.mpRight) break;
-                        continue;
-                    }
-                    val = *(float*)((Property_s0057_27b0*)rec)->GetFloatValue();
+        EapdSystem* eapd = EapdGetSingletonPtr();
+        if (eapd != 0) {
+            EapdPatch* const patch = static_cast<EapdPatch*>(mpPatch.mpObject);
+            u32* const instance = &mhInstance;
+            if (!((bool (__thiscall*)(void*, void*, u32*))((*(void***)eapd)[0x24 / 4]))(eapd, patch->mpData, instance))
+                return false;
+        }
+
+        EA::Audio::IConfiguration* config = static_cast<EA::Audio::IConfiguration*>(mConfig.mpObject);
+        if (config != 0) {
+            config->GetPropertyIDs(reinterpret_cast<EapdPropertyIDSet*>(&gEapdPropertyKeys), true);
+            for (EapdPropertyKeyList::Node* it = gEapdPropertyKeys.begin(); it != gEapdPropertyKeys.end();
+                 it = reinterpret_cast<EapdPropertyKeyList::Node*>(RBTreeIncrement(reinterpret_cast<RBNode*>(it)))) {
+                const u32 id = it->mValue;
+                EA::Variant* property;
+                static_cast<EA::Audio::IConfiguration*>(mConfig.mpObject)->GetProperty(id, &property);
+                switch (property->mTypeId) {
+                case EA::Variant::kTypeBool:
+                    StoreProperty(id, *static_cast<const bool*>(reinterpret_cast<C_00a37ae0*>(property)->Get()) ? 1.0f : 0.0f);
+                    break;
+                case EA::Variant::kTypeFloat:
+                    StoreProperty(id, *static_cast<const float*>(reinterpret_cast<Property_s0057_27b0*>(property)->GetFloatValue()));
+                    break;
                 }
-                ((void(__thiscall*)(void*, void*, float))VFN(ebx4, 0xc))(ebx4, pv, val);
-                it = RBTreeIncrement((RBNode*)it);
-                if (it == &gEapdPropertyKeys.mpRight) break;
             }
         }
+
+        reinterpret_cast<SP::cSystemTuning*>(SPGetSystem())->ApplyPolyphonySettings();
+        SetFlag(1);
+
+        ::S_00a466b0* const voiceManager = *reinterpret_cast<::S_00a466b0**>(reinterpret_cast<char*>(SPGetSystem()) + 0x15bc80);
+        mGroupId = reinterpret_cast<u32>(this);
+        AudioSystem* audio = GetSystemAT();
+        ((void (__thiscall*)(void*, u32))((*(void***)audio)[0x120 / 4]))(audio, mGroupId);
+        voiceManager->set(mhInstance, mGroupId);
+        return true;
     }
-
-    void* s3 = SPGetSystem();
-    ((SP::cSystemTuning*)s3)->ApplyPolyphonySettings();
-    *(u32*)(ebx4 + 0x2c) |= 1;
-
-    void* s4 = SPGetSystem();
-    void* edi = *(void**)((char*)s4 + 0x15bc80);
-    *(void**)(esi + 0x24) = esi - 4;
-
-    void* at = GetSystemAT();
-    void* p = *(void**)(esi + 0x24);
-    ((void(__thiscall*)(void*, void*))VFN(at, 0x120))(at, p);
-
-    void* q = *(void**)(esi + 0x24);
-    void* r = *(void**)(esi + 0x18);
-    ((::S_00a466b0*)edi)->set((int)(r), (int)(q));
-    return true;
+    return false;
 }
 
 // globals this file uses, with the values the game starts with

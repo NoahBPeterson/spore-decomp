@@ -103,11 +103,26 @@ struct FixedString : RawFixed {
         mCapacity = (uint8_t*)(buf + N);
         *buf = 0;
     }
+    enum DoNotInitialize { kDoNotInitialize };
+    FixedString(DoNotInitialize) {}   // for a string that a call fills in
+    explicit FixedString(const wchar_t* s) { ((WideFixedBuf*)this)->WideFixedBuf::WideFixedBuf((const unsigned short*)s); }
     ~FixedString() {
         if ((((int)((char*)mCapacity - (char*)mBegin) & -2) > 2) && mBegin &&
             mBegin != mBuffer) {
             operator delete[](mBegin);
         }
+    }
+    wchar_t* begin() const { return (wchar_t*)mBegin; }
+    wchar_t* end() const { return (wchar_t*)mEnd; }
+    uint32_t size() const { return (uint32_t)(end() - begin()); }
+    // position of the first c, -1 when there is none
+    __forceinline int Find(wchar_t c) const {
+        if (size() > 0) {
+            const wchar_t* p = begin();
+            while (p != end() && *p != c) ++p;
+            if (p != end()) return (int)(p - begin());
+        }
+        return -1;
     }
 };
 struct cDataURI {
@@ -567,66 +582,51 @@ void cDataURI::init(const wchar_t* p)
     mValue.Reset1024(0);
     mScheme.Reset32(0);
     mEncoding = 0;
-    if (!p) return;
+    if (p) {
+        FixedString<256> uri(p);
+        const int colon = uri.Find(L':');
+        if (colon != -1) {
+            uint32_t pos = colon + 1;
+            if (wcsncmp(uri.begin(), gDataUriPrefix, pos) == 0) {
+                int comma = uri.RFindCh(L',', -1);
+                if (comma != -1 && (uint32_t)(comma + 2) < uri.size()) {
+                    uri.begin()[comma] = L';';   // ends the last parameter like the others
+                    ++comma;   // the data starts here
+                    {
+                        FixedString<256> data(FixedString<256>::kDoNotInitialize);
+                        mValue.AssignCStr((const wchar_t*)uri.SubstrInto(&data, comma, uri.size() - comma)->mBegin);
+                    }
 
-    FixedString<256> local;
-    ((WideFixedBuf*)&local)->WideFixedBuf::WideFixedBuf((const unsigned short*)p);
-
-    wchar_t* begin = (wchar_t*)local.mBegin;
-    wchar_t* end = (wchar_t*)local.mEnd;
-    int size = (int)(end - begin);
-    if (size == 0) return;
-
-    wchar_t* colon = begin;
-    while (colon != end) {
-        if (*colon == L':') break;
-        ++colon;
-    }
-    if (colon == end) return;
-
-    int colonIdx = (int)(colon - begin);
-    if (colonIdx == -1) return;
-    unsigned prefixLen = (unsigned)(colonIdx + 1);
-    if (wcsncmp(begin, gDataUriPrefix, prefixLen) != 0) return;
-
-    int comma = local.RFindCh(L',', -1);
-    if (comma == -1) return;
-    if ((unsigned)(comma + 2) >= (unsigned)size) return;
-
-    begin[comma] = L';';
-    unsigned mediaEnd = (unsigned)(comma + 1);
-
-    {
-        FixedString<256> temp;
-        local.SubstrInto(&temp, mediaEnd, (unsigned)size - mediaEnd);
-        mValue.AssignCStr((const wchar_t*)temp.mBegin);
-    }
-
-    for (unsigned pos = prefixLen; pos != mediaEnd; ) {
-        unsigned semi = local.FindCh(L';', pos);
-        if (wcsncmp(L"base64", begin + pos, semi - pos) == 0) {
-            mbBase64 = true;
-        } else {
-            unsigned eq = local.FindCh(L'=', pos);
-            if (eq == 0xffffffffu || semi <= eq) {
-                unsigned slash = local.FindCh(L'/', pos);
-                if (slash != 0xffffffffu && slash < semi) {
-                    FixedString<256> temp;
-                    local.SubstrInto(&temp, pos, semi - pos);
-                    mScheme.AssignCStr((const wchar_t*)temp.mBegin);
+                    while (pos != comma) {
+                        const uint32_t semicolon = uri.FindCh(L';', pos);
+                        const uint32_t length = semicolon - pos;
+                        if (wcsncmp(L"base64", uri.begin() + pos, length) == 0) {
+                            mbBase64 = true;
+                        } else {
+                            const uint32_t equals = uri.FindCh(L'=', pos);
+                            if (equals != 0xffffffffu && equals < semicolon) {
+                                const uint32_t valueBegin = equals + 1;
+                                const uint32_t valueLength = semicolon - valueBegin;
+                                const wchar_t* value = uri.begin() + valueBegin;
+                                if (wcsncmp(value, L"utf-16", valueLength) == 0) mEncoding = 0x10;
+                                else if (wcsncmp(value, L"utf-8", valueLength) == 0) mEncoding = 8;
+                                else if (wcsncmp(value, L"ascii", valueLength) == 0) mEncoding = 4;
+                                else if (wcsncmp(value, L"iso-8859-1", valueLength) == 0) mEncoding = 0x6faf;
+                                else if (wcsncmp(value, L"unknown", valueLength) == 0) mEncoding = 0;
+                                else { init(0); return; }
+                            } else {
+                                const uint32_t slash = uri.FindCh(L'/', pos);
+                                if (slash != 0xffffffffu && slash < semicolon) {
+                                    FixedString<256> type(FixedString<256>::kDoNotInitialize);
+                                    mScheme.AssignCStr((const wchar_t*)uri.SubstrInto(&type, pos, length)->mBegin);
+                                }
+                            }
+                        }
+                        pos = semicolon + 1;
+                    }
                 }
-            } else {
-                unsigned n = semi - (eq + 1);
-                const wchar_t* value = begin + eq + 1;
-                if (wcsncmp(value, L"utf-16", n) == 0) mEncoding = 0x10;
-                else if (wcsncmp(value, L"utf-8", n) == 0) mEncoding = 8;
-                else if (wcsncmp(value, L"ascii", n) == 0) mEncoding = 4;
-                else if (wcsncmp(value, L"iso-8859-1", n) == 0) mEncoding = 0x6faf;
-                else if (wcsncmp(value, L"unknown", n) == 0) mEncoding = 0;
-                else { init(0); return; }
             }
         }
-        pos = semi + 1;
     }
 }
 

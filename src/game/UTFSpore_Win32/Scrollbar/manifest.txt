@@ -15,3 +15,5 @@
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetVisibleRange@IWinScrollbar_s0098_0760@UTFWinControls@EA@@QAEXHH@Z  009811b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?GetNaturalSize@ScrollbarDrawable@UTFWinControls@EA@@QAE_NPAMHH@Z  00981800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetComponentImage@IScrollbarDrawable_s0098_1860@UTFWinControls@EA@@QAEXIPAUImage_s0098_1860@23@@Z  00981860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?OnMouseDown@WinScrollbar_s0098_0760@UTFWinControls@EA@@QAE_NMMHH@Z  00981220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?OnTick@WinScrollbar_s0098_0760@UTFWinControls@EA@@QAE_NXZ  00981500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
