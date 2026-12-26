@@ -4234,7 +4234,7 @@ public:
     char  FUN_00c0bab0();                        // 0x00c0bab0
     char  FUN_00c0ba30();                        // 0x00c0ba30
     int   FUN_00c0c080(int nId);                 // 0x00c0c080  FindIndex
-    char  FUN_00b183f0(void* pArg);              // 0x00b183f0
+    bool  FUN_00b183f0(unsigned int nID);        // 0x00b183f0  the base class's PostDataLoad
     void  FUN_00c1d640(const char* pVox, int a, int b);  // 0x00c1d640
     void  FUN_00c15d50(void* pArg, int a, int b);        // 0x00c15d50
     void  FUN_00c42350();                        // 0x00c42350
@@ -4247,7 +4247,7 @@ public:
     void  FUN_00c22210(int nAge);                        // 0x00c22210
     void  FUN_00c22240();                                // 0x00c22240
     void  FUN_00c222f0(cSpeciesProfile_s00c2_2010* pNew);           // 0x00c222f0
-    bool  FUN_00c22470(void* pArg);                      // 0x00c22470
+    bool  PostDataLoad(unsigned int nID);                // 0x00c22470
     float GetBaseMaxHitPoints();                         // 0x00c22720
     char  IsDefaultSpecies();                                // 0x00c22750
     void  FUN_00c227c0();                                // 0x00c227c0
@@ -15920,32 +15920,31 @@ void cSPCreatureBase_s00c2_2010::FUN_00c222f0(cSpeciesProfile_s00c2_2010* pNew)
 }
 
 // @ 0x00c22470
-bool cSPCreatureBase_s00c2_2010::FUN_00c22470(void* pArg)
+bool cSPCreatureBase_s00c2_2010::PostDataLoad(unsigned int nID)
 {
-    if (mb0xB67 != 0 && mb0x75 == 0)
-        return true;
-
-    cSpeciesProfile_s00c2_2010* p1 = ((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(mKey0xB28);
-    if (FUN_00b183f0(pArg) == 0)
-        return false;
-
-    bool b;
-    if (mKey0xB28.mA == 0) {
-        b = (mb0x75 == 0);
-    } else {
-        cSpeciesProfile_s00c2_2010* p2 = ((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(mKey0xB28);
-        if (p1 != p2) {
-            FUN_00c222f0(p2);
-            b = (mpSpeciesProfile != 0);
-        } else {
-            mpSpeciesProfile = p2;
-            FUN_00c21bf0(1, 1);
-            b = (mpSpeciesProfile != 0);
+    bool b = true;
+    if (mb0xB67 == 0 || mb0x75 != 0) {
+        cSpeciesProfile_s00c2_2010* p1 = ((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(mKey0xB28);
+        b = FUN_00b183f0(nID);
+        if (b) {
+            if (mKey0xB28.mA != 0) {
+                cSpeciesProfile_s00c2_2010* p2 = ((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(mKey0xB28);
+                if (p1 != p2) {
+                    FUN_00c222f0(p2);
+                    b = (mpSpeciesProfile != 0);
+                } else {
+                    mpSpeciesProfile = p2;
+                    FUN_00c21bf0(1, 1);
+                    b = (mpSpeciesProfile != 0);
+                }
+            } else {
+                b = (mb0x75 == 0);
+            }
+            if (b && mp0xE80 != 0)
+                mp0xE84 = (cSpeciesArchetype*)((cSpeciesManager*)SP::GetSpeciesManagerInstance())
+                              ->GetSpeciesArchetype(mp0xE80, 0);
         }
     }
-    if (b && mp0xE80 != 0)
-        mp0xE84 = (cSpeciesArchetype*)((cSpeciesManager*)SP::GetSpeciesManagerInstance())
-                      ->GetSpeciesArchetype(mp0xE80, 0);
     return b;
 }
 

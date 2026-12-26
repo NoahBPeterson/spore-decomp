@@ -81,7 +81,7 @@ class cSPCreatureBase_s00c2_2010 {  // defined in SPGonzago/SPCreatureBase.cpp
  public:
   void FUN_00c22210(int);                                // 0x00c22210
   void FUN_00c222f0(cSpeciesProfile_s00c2_2010*);        // 0x00c222f0
-  bool FUN_00c22470(void*);                              // 0x00c22470
+  bool PostDataLoad(unsigned int nID);                   // 0x00c22470
 };
 
 struct CreatureBase {
@@ -1900,7 +1900,7 @@ char CB::func5d40(int param_2)
     Listener_c05d40* l = *(Listener_c05d40**)(self + 0x1674);
     if (l)
         l->OnChange(param_2);
-    char bl = ((cSPCreatureBase_s00c2_2010*)self)->FUN_00c22470((void*)param_2);
+    char bl = ((cSPCreatureBase_s00c2_2010*)self)->PostDataLoad((unsigned int)param_2);
     if (bl) {
         if (*(void**)key != 0) {
             void* prof2 = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(*(const EA::ResourceMan::Key*)key);
