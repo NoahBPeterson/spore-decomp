@@ -223,7 +223,7 @@ extern "C" void FUN_00ae72d0();
 // ---- items of slice s00d990a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 struct cCombatantSlot;
-void * F8ea70(unsigned int);
+void * TribeArchetypeData(unsigned int);
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT * CreateGameDataVector();
 // ---- items of slice s00d990a0 end
@@ -1341,7 +1341,7 @@ void cScaleHelper::FUN_00d9ccc0(float a, float b)
     void* p = *(void**)((u8*)mpField_0c + 0x550);
     if (p == 0)
         return;
-    u8* r = (u8*)F8ea70((unsigned int)p);
+    u8* r = (u8*)TribeArchetypeData((unsigned int)p);
     float f = *(float*)(r + 0x94);
     if (mField_ec == 1)
         f = *(float*)(r + 0x90);

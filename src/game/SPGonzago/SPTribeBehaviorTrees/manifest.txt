@@ -197,3 +197,6 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_RESET_TOOL_Tick@@YA_NPAUcSPCreatureBase_s00d9_bee0@@HHHHPAUCONJURE_FOOD_out@@@Z  00d9d5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8c40@@YAMPAVcSPCreatureBase@SP@@@Z  00da8c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8630@@YAMPAUCreature@ApproachTarget@@HHHPAUbehavior_stimuli@@PA_N@Z  00da8630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8a40@@YAMPAUcSPCreatureCitizen@@HHIPAUbehavior_stimuli@@PA_N@Z  00da8a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8e20@@YAMPAUcSPCreatureCitizen@@HHHPAUbehavior_stimuli@@PA_N@Z  00da8e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da94c0@@YAMPAUcSPCreatureCitizen@@HHIPAUbehavior_stimuli@@PA_N@Z  00da94c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

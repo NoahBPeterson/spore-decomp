@@ -4874,7 +4874,7 @@ uint32_t __fastcall F8e9f0(Tribe* pSelf)
 }
 
 // @ 0x00c8ea70
-void* __cdecl F8ea70(unsigned int nSlot)
+void* __cdecl TribeArchetypeData(unsigned int nSlot)
 {
     if (nSlot - 1 <= 0x1e) {
         int nTerrain = ((TerrainSphere*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere())->GetSubIndex();

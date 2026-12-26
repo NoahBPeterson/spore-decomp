@@ -8562,12 +8562,6 @@ float FUN_00da8630(ApproachTarget::Creature* self, int, int, int, behavior_stimu
     return 0.0f;
 }
 
-// @ 0x00da8a40
-void FUN_00da8a40(int self)
-{
-    (void)self;
-}
-
 // A tribe member's search for an outsider it can sense: the nouns and creatures as this decider calls them.
 namespace SenseOutsider {
 template <int N, class B> struct Slots : Slots<N - 1, B> { virtual void Slot(Slots<N, B>*); };
@@ -8612,6 +8606,81 @@ static inline float DistanceSquared(const cSPVector3& a, const cSPVector3& b)
 }
 }
 
+// A carnivorous tribe member's look for an animal to hunt.
+namespace HuntTarget {
+using SenseOutsider::Slots;
+using SenseOutsider::NoBase;
+struct Body : Slots<11, NoBase> {                               // SP::cSpatialObject
+    virtual const cSPVector3& GetPosition();                    // +0x2c
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3C();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual bool IsMoving();                                    // +0x48
+};
+struct Noun : Slots<8, NoBase> {
+    virtual uint32_t GetNounID();                               // +0x20
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual bool IsDestroyed();                                 // +0x2c
+    char  pad004[0x135 - 0x04];
+    bool  mbAdult;                                              // +0x135
+    char  pad136[0xb50 - 0x136];
+    int   mHunters;                                             // +0xb50
+    char  padb54[0xb5e - 0xb54];
+    bool  mbWild;                                               // +0xb5e
+    char  padb5f[0xb84 - 0xb5f];
+    float mFood;                                                // +0xb84
+};
+static __forceinline float DistanceSquared(const cSPVector3& a, const cSPVector3& b)
+{
+    const SenseOutsider::Delta d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return d.y * d.y + d.x * d.x + d.z * d.z;
+}
+}
+
+// @ 0x00da8a40
+float FUN_00da8a40(cSPCreatureCitizen* self, int, int, uint32_t flags, behavior_stimuli* memory, bool* found)
+{
+    HuntTarget::Body* const body = (HuntTarget::Body*)&self->mSubC0;
+    if (!body->IsMoving() && (flags & 0x300) != 0)
+        return 0.0f;
+    if (self->IsSomething()) {
+        const cSPVector3& position = body->GetPosition();
+        float nearest = g_f147c218;
+        HuntTarget::Noun* best = 0;
+        HuntTarget::Noun* second = 0;
+        SenseOutsider::NeighborList* const neighbors = (SenseOutsider::NeighborList*)((GObj*)body)->FUN_00c420d0();
+        for (SenseOutsider::FindSlots **it = neighbors->mpBegin, **end = neighbors->mpEnd; it != end; ++it) {
+            SenseOutsider::FindSlots* const neighbor = *it;
+            if (!neighbor)
+                continue;
+            HuntTarget::Noun* const animal = (HuntTarget::Noun*)neighbor->Cast(0x17f243b);
+            if (animal && animal->GetNounID() == 0x18eb45e && !animal->IsDestroyed() && animal->mbAdult && animal->mbWild && animal->mFood > 0.0f) {
+                const float distance = HuntTarget::DistanceSquared(position, ((SenseOutsider::Body*)neighbor)->GetPosition());
+                if (distance < nearest) {
+                    nearest = distance;
+                    second = best;
+                    if (animal->mHunters == 0)
+                        best = animal;
+                }
+            }
+        }
+        if (!best)
+            best = second;
+        if (best) {
+            if (memory)
+                memory->GetAny();
+            memory->mTarget = static_cast<Combatant*>(reinterpret_cast<StimulusCombatantCitizen*>(best));
+            *found = true;
+            return 1.0f;
+        }
+    }
+    return 0.0f;
+}
+
 // @ 0x00da8c40
 float FUN_00da8c40(SP::cSPCreatureBase* pActor)
 {
@@ -8648,10 +8717,46 @@ float FUN_00da8c40(SP::cSPCreatureBase* pActor)
     return 0.0f;
 }
 
-// @ 0x00da8e20
-void FUN_00da8e20(int self)
+template <class T> struct SpVector;
+namespace SP {
+class cPlanetModel_s00b8_15a0__match { public: cSPVector3* DirectionToSurfacePosition(cSPVector3* out, cSPVector3 const* dir) const; };   // 0x00b815a0
+}
+struct cTribe_s00c9_a080 {                                       // defined in SPGonzago/SPTribe.cpp
+    const SpVector<cSPVector3>& GetClosestForests();             // 0x00c97020
+    SP::cTribeTool* GetBackupTool(SP::eTribeToolType type) const;   // 0x00c96150
+};
+struct ForestList { const cSPVector3* mpBegin; const cSPVector3* mpEnd; };
+struct ForestGoal {                                              // what the behavior remembers
+    char       pad00[0x0c];
+    cSPVector3 mPosition;                                        // +0x0c
+    int        mGait;                                            // +0x18
+};
+
+static __forceinline float ForestDistanceSquared(const cSPVector3& a, const cSPVector3& b)
 {
-    (void)self;
+    const SenseOutsider::Delta d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return d.x * d.x + d.y * d.y + d.z * d.z;
+}
+
+// @ 0x00da8e20
+// Goes to the closest forest, or back to the hut when that is near.
+float FUN_00da8e20(cSPCreatureCitizen* self, int, int, int, behavior_stimuli* memory, bool* found)
+{
+    cTribe* const tribe = self->GetTribe();
+    const ForestList& forests = (const ForestList&)((cTribe_s00c9_a080*)tribe)->GetClosestForests();
+    if (forests.mpBegin != forests.mpEnd) {
+        cSPVector3 position;
+        ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&position, forests.mpBegin);
+        if (ForestDistanceSquared(((SenseOutsider::Body*)&self->mSubC0)->GetPosition(), position) < 900.0f)
+            position = ((SenseOutsider::Body*)&tribe->mCombat)->GetPosition();
+        if (memory)
+            memory->GetAny();
+        ((ForestGoal*)memory)->mPosition = position;
+        ((ForestGoal*)memory)->mGait = 2;
+        *found = true;
+        return 1.0f;
+    }
+    return 0.0f;
 }
 
 // @ 0x00da8960
@@ -8847,10 +8952,53 @@ float10 f00da9390(int self, int a2)
     return (float10)0;
 }
 
+void* TribeArchetypeData(unsigned int);                                      // 0x00c8ea70
+struct TribeMembers { cSPCreatureCitizen** mpBegin; cSPCreatureCitizen** mpEnd; };
+struct TribeRoles {                                              // a tribe's archetype
+    char  pad00[0x54];
+    float mShare[10];                                            // +0x54, how much of the tribe has each tool
+};
+
 // @ 0x00da94c0
-void f00da94c0(int self)
+// SP::NPC_PICK_ROLE_Decide: picks a tool that too few members of the tribe have.
+float FUN_00da94c0(cSPCreatureCitizen* self, int, int, uint32_t flags, behavior_stimuli* memory, bool* found)
 {
-    (void)self;
+    if ((flags & 0x21) == 0) {
+        cTribe* const tribe = self->GetTribe();
+        int counts[14];
+        memset(counts, 0, sizeof(counts));
+        const TribeMembers& members = *(*(const TribeMembers* (__thiscall**)(void*))(*(char**)tribe + 0x90))(tribe);
+        for (cSPCreatureCitizen **it = members.mpBegin, **end = members.mpEnd; it != end; ++it)
+            ++counts[(*it)->FUN_c22dc0()];
+        --counts[self->FUN_c22dc0()];
+        const uint32_t archetype = *(uint32_t*)((char*)tribe + 0x550);
+        ResAnim* tool = 0;
+        if (archetype) {
+            const TribeRoles* const roles = (const TribeRoles*)TribeArchetypeData(archetype);
+            const float scale = 1.0f / (float)(uint32_t)(members.mpEnd - members.mpBegin);
+            for (uint32_t i = 1; i <= 9; ++i) {
+                if (roles->mShare[i] > counts[i] * scale) {
+                    tool = (ResAnim*)tribe->GetToolOfType(i);
+                    if (tool)
+                        break;
+                    tool = (ResAnim*)((cTribe_s00c9_a080*)tribe)->GetBackupTool((SP::eTribeToolType)i);
+                    if (tool)
+                        break;
+                }
+            }
+            if (tool) {
+                const int kind = tool->v58();
+                if (kind == self->FUN_c22dc0())
+                    return 0.0f;
+                if (memory)
+                    memory->GetAny();
+                memory->mValue = tool;
+                *found = true;
+                return 1.0f;
+            }
+        }
+    }
+    return 0.0f;
 }
 
 struct TribeIntruder {                                       // SP::cSPCreatureCitizen as the intruder scan reads it
