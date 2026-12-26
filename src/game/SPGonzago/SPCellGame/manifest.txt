@@ -294,3 +294,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?sPartIntersectTarget@SP@@YAXPAVcIVisualEffect@Swarm@EA@@PBUcSPTransform@@PBUcTransform@34@@Z  00e63480  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?UpdatePropulsionEffect@@YAXPAUcIEffectsWorld@@PAPAUcIVisualEffect_s00e7_3f60@@PBUcSPTransform_s00e7_3f60@@2MMIPBD@Z  00e639d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?SP_sUpdateDNAEffect@@YAXPAXH@Z  00e642a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e63ac0@@YAXPAUCellArray@@@Z  00e63ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
