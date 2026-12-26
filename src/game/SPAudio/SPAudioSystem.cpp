@@ -3663,3 +3663,6 @@ namespace FixedHash { void* gpEmptyBucketArray[2] = { 0, reinterpret_cast<void*>
 
 // @ 0x01219e00 __unwindfunclet$?CreateSound@@YG_NPAPAVcSound@Audio@SP@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00a42670)
+
+// @ 0x01219f10 __unwindfunclet$?InitAT@AudioEngineAT_00a45130@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a45130)

@@ -1234,8 +1234,7 @@ void __cdecl FUN_01219d80()
     *g_pEhFlags0166f3a8 &= ~2u;
 }
 // @ 0x01219e00 (source in src/game/SPAudio/SPAudioSystem.cpp)
-// @ 0x01219f10
-void __cdecl FUN_01219f10() {}
+// @ 0x01219f10 (source in src/game/SPAudio/SPAudioSystem.cpp)
 // @ 0x01219fa0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219fa0() {}
 // @ 0x0121a090
