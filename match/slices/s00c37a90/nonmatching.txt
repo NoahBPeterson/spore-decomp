@@ -49,11 +49,6 @@
 #                integrated fields are stored.
 #                equiv FAIL (5/35): one float-special input produces a negative NaN where the original
 #                produces a positive one (the radial magnitude's sign fix-up is fused differently).
-00c381e0  67   SetOffset(const Vector3&): stores mOffsetFromPosition and re-applies
-#                SetPosition(mNextPosition + mOffsetFromPosition).  Complete reconstruction
-#                (119 vs 120 bytes); the original copies the offset through two xmm registers before the
-#                vector add, ours uses one.
-#                equiv UNSUPPORTED: 0/400 valid (fake-arity on the vtable call).
 #                when its +0x13c object answers true, when the UFO is not warping, and - for
 #                non-positive mf540 - when the planet's owner differs from the current one or a mission is
 #                active there.  Complete reconstruction (113 vs 108 bytes); the original emits the merged
