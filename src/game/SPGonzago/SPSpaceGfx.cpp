@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include "SP/cMWModel.h"
 #include "SP/cViewer.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWPickInfo.h"
+#include "SP/cPlanet.h"
+#include "EA/COM/IUnknown32.h"
 #include "SP/cCivData.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "EA/AutoRefCount.h"
@@ -74,9 +78,7 @@ extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
 static const float kThresh144 = 144.0f;     // 0x014998fc  144.0f
 static const float kThresh500 = 500.0f;     // 0x01465544  500.0f
-extern const float kPickA;  // 0x016df344
-extern const float kPickB;  // 0x016df348
-extern const float kPickC;  // 0x016df34c
+extern const cSPVector3 kZeroVector;  // 0x016df344
 static const float kViewAngle = 50.0f;                         // 0x014998d4
 
 // ---- items of slice s01036830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -240,17 +242,13 @@ extern "C" Vector3* FUN_00c8b360(void* p);                 // 0x00c8b360  return
 namespace SP { float sCalcTiltAlpha(); }                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
 void  SetViewAngle(float angle);                       // 0x007c5350  cViewer::SetViewAngle
-void  FUN_007c46f0(void* a, void* b);                  // 0x007c46f0
-int   FUN_00c6ff90(void* p);                           // 0x00c6ff90
+struct IBodyComponent_s00c6_ff90 { int GetState(); };   // 0x00c6ff90  SP::cPlanet::GetPlanetVisibility
 extern "C" const Matrix3 kIdentityMatrix_16df384;  // 0x016df384
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
 // 0x014998fc  144.0f
 // 0x01465544  500.0f
-extern const float kPickA;  // 0x016df344
-extern const float kPickB;  // 0x016df348
-extern const float kPickC;  // 0x016df34c
 struct ResourceManKey {
     uint32_t mId;        // +0x00
     uint32_t mType;      // +0x04
@@ -383,46 +381,11 @@ virtual void _v00();
 virtual void _v04();
     virtual void Switch(int a, int b, void** ppOut);    // +0x08
 };
-struct cFound {
-virtual void _v00();
-virtual void _v04();
-virtual void _v08();
-    virtual void* FindName(uint32_t name);             // +0x0c
-};
-struct cSearchElem {
-    uint8_t pad00[0x64];
-    cFound* mp64;                                      // +0x64
-};
-struct cSearchSource {                                 // FUN_00b3d240 result
-virtual void _v00();
-virtual void _v04();
-virtual void _v08();
-virtual void _v0c();
-virtual void _v10();
-virtual void _v14();
-virtual void _v18();
-virtual void _v1c();
-virtual void _v20();
-virtual void _v24();
-virtual void _v28();
-virtual void _v2c();
-    virtual void _v30();
-    virtual void Collect(cSearchElem*** ppBegin, cSearchElem*** ppEnd, int a, int b); // +0x34
-    virtual void GetProbe(Vector3* pOut, int a, Vector3 in); // +0x38
-virtual void _v3c();
-virtual void _v40();
-virtual void _v44();
-virtual void _v48();
-virtual void _v4c();
-virtual void _v50();
-virtual void _v54();
-virtual void _v58();
-virtual void _v5c();
-virtual void _v60();
-virtual void _v64();
-virtual void _v68();
-    virtual void _v6c();
-    virtual cSearchSource* GetInner();                 // +0x70
+struct cGameView {                                     // SP::cGameViewManager
+    PV8 PV4 PV2                                        // +0x00 .. +0x34
+    virtual cSPVector3 GetCursorHitPosition(int flags, cSPVector3 defaultPosition);   // +0x38
+    PV8 PV4 PV                                         // +0x3c .. +0x6c
+    virtual SP::cIModelWorld* GetModelWorld();         // +0x70
 };
 struct RBNode {
     RBNode*  mpLeft;      // +0x00
@@ -1982,53 +1945,36 @@ void cSPSpaceGfx::SetEffectTransform(const Vector3& position)
     ((cEffectByName*)mpPlanetBackgroundDustEffect)->_v14SetTransform(&xform);
 }
 
+// the models a line crosses: eastl::fixed_vector<SP::cMWModel*, 16>
+struct ModelsOnLine : public eastl::fixed_vector<SP::cMWModel*, 16, true> {
+    ModelsOnLine() { mpBegin = mpEnd = (SP::cMWModel**)(mpPoolBegin = mBuffer); mpCapacity = mBuffer + 16; }
+    ~ModelsOnLine() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+};
+static inline SP::cPlanet* GetModelPlanet(SP::cMWModel* pModel)
+{
+    EA::COM::IUnknown32*& attachment = (EA::COM::IUnknown32*&)pModel->mAttachment;
+    return attachment ? (SP::cPlanet*)attachment->AsInterface((EA::COM::InterfaceId)0x3275872) : 0;
+}
+
+// The planet model under the cursor in the Ptolemaic (solar system) view.
 // @ 0x01036e20
 extern "C" int FUN_01036e20() throw(...)
 {
-    cSearchSource* pSource = (cSearchSource*)SP::GameViewManager();
-    Vector3 probe;
-    probe.x = kPickA;
-    probe.y = kPickB;
-    probe.z = kPickC;
-    pSource->GetProbe(&probe, 0, probe);               // slot 0x38
+    cSPVector3 hit = ((cGameView*)SP::GameViewManager())->GetCursorHitPosition(0, kZeroVector);
+    if (hit.x == kZeroVector.x && hit.y == kZeroVector.y && hit.z == kZeroVector.z) {
+        cSPVector3 nearPoint, farPoint;
+        ((SP::cViewer*)&g_15b7844)->GetWorldLineFromCursor(&nearPoint, &farPoint);
 
-    if (probe.x != kPickA || probe.y != kPickB || probe.z != kPickC)
-        return 0;
-
-    uint8_t scratch1[64];
-    uint8_t scratch2[32];
-    FUN_007c46f0(scratch2, scratch1);
-
-    cSearchSource* pSource2 = (cSearchSource*)SP::GameViewManager();
-    cSearchSource* pInner = pSource2->GetInner();
-
-    cSearchElem** pBegin = 0;
-    cSearchElem** pEnd = 0;
-    cSearchElem** pCap = 0;
-    uint8_t flags[8];
-    flags[0] = 0;
-    flags[1] = 1;
-    pInner->Collect(&pBegin, &pEnd, 0, 0);
-
-    cSearchElem** pIt = pBegin;
-    if (pBegin != pEnd) {
-        do {
-            cSearchElem* pElem = *pIt;
-            cFound* pFound = pElem->mp64;
-            if (pFound != 0) {
-                void* pObj = pFound->FindName(0x3275872);
-                if (pObj != 0 && FUN_00c6ff90(pObj) == 2) {
-                    if (pBegin != 0 && pBegin != pCap)
-                        operator delete[](pBegin);
-                    return (int)pObj;
-                }
-            }
-            ++pIt;
-        } while (pIt != pEnd);
+        SP::cIModelWorld* pWorld = ((cGameView*)SP::GameViewManager())->GetModelWorld();
+        ModelsOnLine models;
+        pWorld->FindModelsAlongLine(nearPoint, farPoint, &models,
+            SP::cMWPickInfo(SP::cMWPickInfo::kLevelBoundingSphere, SP::cMWPickInfo::kFlagModelDependent), 0.0f);
+        for (SP::cMWModel** it = models.mpBegin; it != models.mpEnd; ++it) {
+            SP::cPlanet* pPlanet = GetModelPlanet(*it);
+            if (pPlanet && ((IBodyComponent_s00c6_ff90*)pPlanet)->GetState() == 2)
+                return (int)pPlanet;
+        }
     }
-
-    if (pBegin != 0 && pBegin != pCap)
-        operator delete[](pBegin);
     return 0;
 }
 
