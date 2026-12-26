@@ -1890,6 +1890,45 @@ struct tNounManagerHandler {
 };
 class cGameNounManager_s00b2_5c30;
 class cNounManagerMessaging;                                     // sub-object at cGameNounManager+0x04
+// the two noun lists of the manager
+struct NounLink_s00b211e0 { NounLink_s00b211e0* mpNext; NounLink_s00b211e0* mpPrev; };
+struct NounBase_s00b211e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual uint32_t GetNounID();                                   // +0x20
+    int mField04;
+    int mField08;
+};
+struct Noun_s00b211e0 : NounBase_s00b211e0, NounLink_s00b211e0 {};  // list node at +0x0c
+// the intrusive list of nouns
+struct NounList_s00b211e0 {
+    NounLink_s00b211e0 mAnchor;
+    struct iterator {
+        Noun_s00b211e0* mpNode;
+        explicit iterator(Noun_s00b211e0* pNode) : mpNode(pNode) {}
+        Noun_s00b211e0* operator*() const { return mpNode; }
+        iterator& operator++() { mpNode = static_cast<Noun_s00b211e0*>(mpNode->mpNext); return *this; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    iterator begin() { return iterator(static_cast<Noun_s00b211e0*>(mAnchor.mpNext)); }
+    iterator end() { return iterator(static_cast<Noun_s00b211e0*>(&mAnchor)); }
+};
+// the pending eastl::list of nouns
+struct NounPtrList_s00b211e0 {
+    struct NodeBase { NodeBase* mpNext; NodeBase* mpPrev; };
+    struct Node : NodeBase { Noun_s00b211e0* mValue; };
+    struct iterator {
+        Node* mpNode;
+        explicit iterator(NodeBase* pNode) : mpNode((Node*)pNode) {}
+        Noun_s00b211e0*& operator*() const { return mpNode->mValue; }
+        iterator& operator++() { mpNode = (Node*)mpNode->mpNext; return *this; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    NodeBase mAnchor;
+    iterator begin() { return iterator(mAnchor.mpNext); }
+    iterator end() { return iterator(&mAnchor); }
+};
+
 class cGameNounManager_s00b2_5c30 {
 public:
     uint32_t mPad00[0x40 / 4];                   // +0x00 (vptr, definition map)
@@ -1899,15 +1938,16 @@ public:
     tNounVector   mPosseMembers;                // +0x5c
     tAutoRefCount mPlayerTribe;                 // +0x70
     tAutoRefCount mpPlayer;                     // +0x74
-    void*         mNounListNext;                // +0x78 (intrusive list anchor)
-    void*         mNounListPrev;                // +0x7c
+    NounList_s00b211e0 mNouns;                  // +0x78 (intrusive list)
     tNounVector   mTempNouns;                   // +0x80
     tNounMap      mGameDataVectorMap;           // +0x94
     tNounMap      mGameDataVectorMapDeleted;    // +0xb0
     tNounMap      mPoliticalMap;                // +0xcc
     tNounMap      mPlanetaryContextPoliticalMap; // +0xe8
     uint32_t      mLastPoliticalID;             // +0x104
-    uint32_t      mPad108[(0x118 - 0x108) / 4]; // +0x108 (pending list, damage display)
+    uint32_t      mPad108;                      // +0x108 (pending list allocator)
+    NounPtrList_s00b211e0 mPending;             // +0x10c (pending list)
+    void*         mDamageDisplay;               // +0x114
 
     tGameDataVector* GetGameDataVector(tVectorCreateFn fnCreate, tVectorClearFn fnClear,
                                        tVectorAddFn fnAdd, tVectorMatchFn fnMatch,
@@ -2730,6 +2770,73 @@ void* __thiscall cGameNounManager_s00b1_fd50::CreateDebugNoun(unsigned a, void* 
 {
     (void)a; (void)b;
     return 0;
+}
+
+// 0x00b211e0 counts the managed nouns by noun id: the live ones into pSetA, the pending ones into pSetB.
+namespace {
+// 8-aligned: the shipped function realigns its frame for its pair temporaries.
+struct __declspec(align(8)) CountPair_s00b211e0 {
+    uint32_t first;
+    int second;
+    CountPair_s00b211e0(const uint32_t& a, const int& b) : first(a), second(b) {}
+};
+struct CountNode_s00b211e0 : Node00d0c930 { CountPair_s00b211e0 mValue; };
+struct CountInsert_s00b211e0 {
+    CountNode_s00b211e0* first;
+    bool second;
+};
+struct CountTag_s00b211e0 {};
+struct CountMap_s00b211e0 {                  // eastl::map<uint32_t, int> over a SetMap
+    int mCompare;
+    Node00d0c930 mAnchor;                    // +0x04
+    uint32_t mnSize;
+
+    CountNode_s00b211e0* end() { return (CountNode_s00b211e0*)&mAnchor; }
+    CountNode_s00b211e0* lower_bound(const uint32_t& key)
+    {
+        CountNode_s00b211e0* pCurrent  = (CountNode_s00b211e0*)mAnchor.parent;
+        CountNode_s00b211e0* pRangeEnd = (CountNode_s00b211e0*)&mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mValue.first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent  = (CountNode_s00b211e0*)pCurrent->left;
+            } else {
+                pCurrent = (CountNode_s00b211e0*)pCurrent->right;
+            }
+        }
+        return pRangeEnd;
+    }
+    CountNode_s00b211e0* find(const uint32_t& key)
+    {
+        CountNode_s00b211e0* const itLower = lower_bound(key);
+        if (itLower == end() || key < itLower->mValue.first)
+            return end();
+        return itLower;
+    }
+    CountInsert_s00b211e0 FUN_00579bd0(const CountPair_s00b211e0& value, CountTag_s00b211e0);   // 0x00579bd0
+    CountInsert_s00b211e0 insert(const CountPair_s00b211e0& value) { return FUN_00579bd0(value, CountTag_s00b211e0()); }
+};
+}
+
+// @ 0x00b211e0
+void cGameNounManager_s00b2_5c30::BuildClassSets(SetMap* pSetA, SetMap* pSetB)
+{
+    CountMap_s00b211e0& counts = *(CountMap_s00b211e0*)pSetA;
+    CountMap_s00b211e0& pendingCounts = *(CountMap_s00b211e0*)pSetB;
+    for (NounList_s00b211e0::iterator it = mNouns.begin(); it != mNouns.end(); ++it) {
+        CountNode_s00b211e0* found = counts.find((*it)->GetNounID());
+        if (found == counts.end())
+            counts.insert(CountPair_s00b211e0((*it)->GetNounID(), 1));
+        else
+            ++found->mValue.second;
+    }
+    for (NounPtrList_s00b211e0::iterator it = mPending.begin(); it != mPending.end(); ++it) {
+        CountNode_s00b211e0* found = pendingCounts.find((*it)->GetNounID());
+        if (found == pendingCounts.end())
+            pendingCounts.insert(CountPair_s00b211e0((*it)->GetNounID(), 1));
+        else
+            ++found->mValue.second;
+    }
 }
 
 // @ 0x00b21340

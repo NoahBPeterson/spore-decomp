@@ -3852,6 +3852,99 @@ void cSPSimulatorPlayerUFO_s01001110::Shutdown()
     StopEffect_s01001110(mEffects[3]);
 }
 
+// ---- 0x01000bb0 (cSPSimulatorPlayerUFO::~cSPSimulatorPlayerUFO) ----
+extern "C" char g_14951c4[], g_14951a0[], g_1495198[];      // the class's three vtables
+extern "C" char g_13eb394[], g_13eb938[], g_13ec458[];      // the base classes' vtables
+extern "C" int g_16dba14;                                   // 0x016dba14
+struct SimulatorBases_s01000bb0 {
+    void*   mpVtable;                                     // +0x00
+    uint32_t pad04;
+    void*   mpVtable1;                                    // +0x08
+    uint32_t pad0c;
+    void*   mpVtable2;                                    // +0x10
+    uint8_t pad14[0x2c - 0x14];
+    __forceinline ~SimulatorBases_s01000bb0() { mpVtable2 = g_13eb394; mpVtable1 = g_13eb938; mpVtable = g_13ec458; }
+};
+struct AutoHandlerMember_s01000bb0 {
+    EA::Messaging::Server* mpServer;                      // EA::Messaging::AutoHandler's members
+    EA::Messaging::IHandler* mpHandler;
+    unsigned int const* mpIdArray;
+    unsigned int mnIdArrayCount;
+    int mnPriority;
+    __forceinline ~AutoHandlerMember_s01000bb0()
+    {
+        if (mpServer) {
+            EA::Messaging::Server* const server = mpServer;
+            mpServer = 0;
+            EA::Messaging::RemoveHandler(server, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+        }
+    }
+};
+struct ModelVectorMember_s01000bb0 : ModelVector_s01001110 {
+    __forceinline ~ModelVectorMember_s01000bb0()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+struct ListNode_s01000bb0 { ListNode_s01000bb0* mpNext; };
+struct PosseList_s01000bb0 {
+    ListNode_s01000bb0 mNode;
+    uint32_t mPad[3];
+    __forceinline ~PosseList_s01000bb0()
+    {
+        ListNode_s01000bb0* node = mNode.mpNext;
+        while (node != &mNode) {
+            ListNode_s01000bb0* const current = node;
+            node = node->mpNext;
+            operator delete[](current);
+        }
+    }
+};
+class cSPSimulatorPlayerUFO_s01000bb0 : public SimulatorBases_s01000bb0 {
+public:
+    AutoHandlerMember_s01000bb0 mAutoHandler;             // +0x2c
+    EA::AutoRefCount<tUFOPlanet_s00ffd710> mpPlayerUFO;   // +0x40
+    EA::AutoRefCount<tUFOPlanet_s00ffd710> mp44;          // +0x44
+    uint8_t mPad48[0x58 - 0x48];
+    ModelVectorMember_s01000bb0 mHitSpheres;              // +0x58
+    EA::AutoRefCount<tUFOPlanet_s00ffd710> mpModelWorld;  // +0x6c
+    PosseList_s01000bb0 mPosseUFOList;                    // +0x70
+    SP::cGonzagoTimer mIdleTimer;                         // +0x80
+    uint8_t mPadTimer[0xa4 - 0x80 - sizeof(SP::cGonzagoTimer)];
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpA4;     // +0xa4
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpA8;     // +0xa8
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpAC;     // +0xac
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpB0;     // +0xb0
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpB4;     // +0xb4
+    uint8_t mPadB8[0xd0 - 0xb8];
+    EA::AutoRefCount<tUFOTarget_s00ffd710> mpD0;          // +0xd0
+    EA::AutoRefCount<tUFOTarget_s00ffd710> mpD4;          // +0xd4
+    EA::AutoRefCount<tUFOTarget_s00ffd710> mpD8;          // +0xd8
+    EA::AutoRefCount<tUFOPlanet_s00ffd710> mpDc;          // +0xdc
+
+    ~cSPSimulatorPlayerUFO_s01000bb0();                   // 0x01000bb0
+};
+
+// @ 0x01000bb0
+cSPSimulatorPlayerUFO_s01000bb0::~cSPSimulatorPlayerUFO_s01000bb0()
+{
+    mpVtable = g_14951c4;
+    mpVtable1 = g_14951a0;
+    mpVtable2 = g_1495198;
+    g_16dba14 = 0;
+
+    for (int i = 0; i < mHitSpheres.size(); ++i) {
+        mHitSpheres[i]->mWorld->SetInWorld(mHitSpheres[i], false);
+        mHitSpheres[i]->mAttachment = 0;
+    }
+    mHitSpheres.clear();
+
+    SP::ModelManager()->RemoveModelWorld(0x56723400);
+    mpModelWorld = 0;
+}
+
 namespace SP { extern "C" bool GetPropertyAsVector3(cPropertyList const* list, unsigned int id, cSPVector3* value) throw(...); }   // 0x006a1110
 // ---- helpers for 0x01000740 (cSPSimulatorPlayerUFO::cSPSimulatorPlayerUFO) ----
 struct MsgHandler_s01000740 { __forceinline MsgHandler_s01000740() { _ReadWriteBarrier(); }  /* its vtable goes in before the members */ virtual void c0(); };         // EA::Messaging::IMsgHandler

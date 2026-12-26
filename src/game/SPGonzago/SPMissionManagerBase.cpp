@@ -222,7 +222,7 @@ struct wstr {
     if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin) EASTLFree(mpBegin);
   }
   wstr& assign(const wchar_t* b, const wchar_t* e);  // @ 0x423650
-  wstr& append(const wchar_t* p);                    // @ 0x5c3d90
+  wstr& append(const wchar_t* p);                    // 0x5c3d90
   wstr& operator=(const wstr& o);                    // @ 0x57cb60
   void RangeInitialize(const wchar_t* p);            // @ 0x579a90
 };

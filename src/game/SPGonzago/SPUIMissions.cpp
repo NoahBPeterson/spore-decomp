@@ -47,6 +47,7 @@ extern "C" char g_147ffc8[];
 #include "SP/GonzagoSystems.h"
 #include "Spui/SPUIHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "eastl/sort.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPMission;
 void FUN_00c485d0();  // 0x00c485d0
@@ -5842,6 +5843,58 @@ uint32_t __fastcall FUN_00e1a1a0(CIndexedArray* pThis)
         return pThis->mBegin_44[iIndex];
     return 0;
 }
+
+// the comparators of the insertion sorts below: each forwards to the function that compares two objects
+struct MissionNameLess_s00e1a5e0 {
+    __forceinline bool operator()(SortObj* a, SortObj* b) const
+    {
+        // retail passes the comparator in ecx, which the __stdcall function ignores
+        union { bool (__stdcall* mpFunction)(void*, void*); bool (MissionNameLess_s00e1a5e0::*mpMethod)(SortObj*, SortObj*) const; } call;
+        call.mpFunction = CompareWString;  // 0x00e19f60
+        return (this->*call.mpMethod)(a, b);
+    }
+};
+struct MissionDistanceLess_s00e1a6b0 {
+    __forceinline bool operator()(SortObj* a, SortObj* b) const
+    {
+        // retail passes the comparator in ecx, which the __stdcall function ignores
+        union { bool (__stdcall* mpFunction)(cIObject*, cIObject*); bool (MissionDistanceLess_s00e1a6b0::*mpMethod)(SortObj*, SortObj*) const; } call;
+        call.mpFunction = CompareMissionsByDistanceToReference;  // 0x00e1a040
+        return (this->*call.mpMethod)(a, b);
+    }
+};
+struct cGameNoun;
+struct BioProtectorSort {                  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    bool CompareAndCheck(cGameNoun* a, cGameNoun* b);   // 0x0100dc20
+};
+struct NounLess_s0100ed20 {
+    __forceinline bool operator()(SortObj* a, SortObj* b) const { return ((BioProtectorSort*)this)->CompareAndCheck((cGameNoun*)a, (cGameNoun*)b); }
+};
+
+// eastl::insertion_sort_simple as these copies were built: the iterators are set up before the value is copied
+// (eastl/sort.h copies the value first, which orders one instruction differently)
+template <typename Iterator, typename Compare>
+void InsertionSortSimple_s00e1a5e0(Iterator first, Iterator last, Compare compare)
+{
+    for (Iterator current = first; current != last; ++current) {
+        Iterator end(current), prev(current);
+        const SortRef value(*current);
+        for (--prev; compare(value, *prev); --end, --prev)
+            *end = *prev;
+        *end = value;
+    }
+}
+
+// @ 0x00e1a5e0
+template void InsertionSortSimple_s00e1a5e0(SortRef* first, SortRef* last, MissionNameLess_s00e1a5e0 compare);
+// @ 0x00e1a6b0
+template void eastl::insertion_sort(SortRef* first, SortRef* last, MissionDistanceLess_s00e1a6b0 compare);
+// @ 0x00e1a780
+template void InsertionSortSimple_s00e1a5e0(SortRef* first, SortRef* last, MissionDistanceLess_s00e1a6b0 compare);
+// @ 0x0100ed20
+template void eastl::insertion_sort(SortRef* first, SortRef* last, NounLess_s0100ed20 compare);
+// @ 0x0100edf0
+template void InsertionSortSimple_s00e1a5e0(SortRef* first, SortRef* last, NounLess_s0100ed20 compare);
 
 // the object's reference counting lives in vtable slots 0x0/0x4
 struct Obj_e1a850 {

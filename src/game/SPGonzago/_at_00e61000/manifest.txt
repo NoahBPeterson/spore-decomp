@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00e61000.cpp  ??4CellXform_s00e61000@@QAEAAU0@ABU0@@Z  00e61000  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e61000.cpp  ??0CellXform_s00e61000@@QAE@ABU0@@Z  00e61750  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e61000.cpp  ??0SmallRec_s00e617e0@@QAE@ABU0@@Z  00e617e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

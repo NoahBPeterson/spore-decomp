@@ -1159,7 +1159,7 @@ extern cSPVector3 g_AxisYaw;  // 0x0169a28c
 // ---- items of slice s00ca2210 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define SIM_MODE_ADDR ((void*)0x01654c10)
 struct cVehicle_s00ca_2210 {
-    bool  FUN_00ca2210(void* p);            // 0x00ca2210 (byte-exact in match/slices/s00ca2210)
+    bool  FUN_00ca2210(void* p);            // 0x00ca2210
     void  CreateDefaultTool(void);          // 0x00ca2ae0
 };
 // ---- items of slice s00ca2210 end
@@ -3629,6 +3629,23 @@ bool cVehicle::Write(cArchive* ar)
     return false;
 }
 
+struct FieldVec;
+// Retail method of cVarListSerializer that the generated header does not declare (defined in SPEngine/SPLoadSaveHelp.cpp).
+struct VarListSerializer : SP::cVarListSerializer {
+    int GetFields(FieldVec& out);   // 0x00695960
+};
+struct GO_00c9ea90 {
+    void Serialize_00c9ea90(void* stream);
+};
+
+// @ 0x00c9ea90
+void GO_00c9ea90::Serialize_00c9ea90(void* stream)
+{
+    SP::cVarListSerializer serializer(this, gVehicleSerializationFields,
+                                      SP::cVarListSerializer::kSignature);
+    ((VarListSerializer*)&serializer)->GetFields(*(FieldVec*)stream);
+}
+
 // @ 0x00c9eaf0
 int cVehicle::GetMode()
 {
@@ -5400,6 +5417,55 @@ void PathSolver::Evaluate(PathSegment* seg, float t, RwVector3* pos, RwVector3* 
     pos->z = (pos->z * inv) * height;
 
     *out = FUN_00ca1210(seg, t);
+}
+
+// Planet terrain tests that 0x00ca2210 inlines.
+static __forceinline uint32_t TerrainFlags_00ca2210(cPlanetModel* pPlanet, const RwVector3& vPosition) { return pPlanet->GetAverageRadius((int)&vPosition); }
+static __forceinline bool IsFlagSet_00ca2210(unsigned n, int nBit) { return (n >> nBit & 1) != 0; }
+static __forceinline bool CanPass_00ca2210(cVehicle* pVehicle, const RwVector3& vPosition)
+{
+    bool bClear = true;
+    const int nTerrain = pVehicle->mFieldB1c;
+    cPlanetModel* const pPlanet = (cPlanetModel*)SP::PlanetModel();
+    switch (nTerrain) {
+    case 0:
+        bClear = (TerrainFlags_00ca2210(pPlanet, vPosition) & 0x98000000) == 0;
+        break;
+    case 1:
+        bClear = (TerrainFlags_00ca2210(pPlanet, vPosition) & 0x58000000) == 0;
+        break;
+    case 2:
+        bClear = !IsFlagSet_00ca2210(TerrainFlags_00ca2210(pPlanet, vPosition), 29);
+        break;
+    }
+    if (!bClear)
+        return false;
+    bool bSame = true;
+    if (pVehicle->mFieldB1c != 2) {
+        cPlanetModel* const pModel = (cPlanetModel*)SP::PlanetModel();
+        bSame = pModel->GetContinent(pVehicle->mLoco.Slot2c()) == pModel->GetContinent((int)&vPosition);
+    }
+    return bSame;
+}
+
+// @ 0x00ca2210
+// Whether the vehicle can follow the planned path; this is the path locomotion, with its vehicle at +0x10.
+bool cVehicle_s00ca_2210::FUN_00ca2210(void* p)
+{
+    const PathRequest* path = (const PathRequest*)p;
+    cVehicle* const& pVehicle = *(cVehicle**)&((PathSolver*)this)->mPlanet;
+    if (path->total > 5000.0f)
+        return false;
+    if (!pVehicle->CanOccupyTerrain((int)&path->startPos) && pVehicle->CanOccupyTerrain((int)&path->endPos))
+        return true;
+    for (float fDistance = 2.0f; path->total > fDistance; fDistance += 2.0f) {
+        RwVector3 vPosition;
+        RwVector3 vDirection;
+        ((PathSolver*)this)->Evaluate((PathSegment*)path, fDistance, &vPosition, &vDirection);
+        if (!CanPass_00ca2210(pVehicle, vPosition))
+            return false;
+    }
+    return true;
 }
 
 // @ 0x00ca2370

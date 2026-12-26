@@ -4,52 +4,6 @@
 #include <new>
 
 // ---------------------------------------------------------------------------
-class RefObj {
-public:
-    virtual void ScalarDtor(int flag);   // +0x00
-    int          mnRefCount;             // +0x04
-};
-
-// @ 0xa69150
-class SizeHolder {
-public:
-    char pad[4];
-    int  mnSize;                         // +0x04
-    bool AddSize(int a, int b);
-};
-bool SizeHolder::AddSize(int a, int b)
-{
-    mnSize += b;
-    return true;
-}
-
-// @ 0xa69180
-class TableHolder {
-public:
-    char pad[0xc];
-    int** mTable;                        // +0x0c
-    int GetA(int a, int b);
-};
-int TableHolder::GetA(int a, int b)
-{
-    int* p = *(int**)((char*)mTable + b * 0x14);
-    return p[a];
-}
-
-// @ 0xa691a0
-class TableHolder2 {
-public:
-    char pad[0x20];
-    int** mTable;                        // +0x20
-    int GetB(int a, int b);
-};
-int TableHolder2::GetB(int a, int b)
-{
-    int* p = *(int**)((char*)mTable + b * 0x14);
-    return p[a];
-}
-
-// ---------------------------------------------------------------------------
 // EA::Random::RandomLinearCongruential
 // ---------------------------------------------------------------------------
 extern "C" {
@@ -100,54 +54,6 @@ float RandomLinearCongruential::RandomFloatSSE()
         return 0.0f;
     return f;
 }
-
-// @ 0xa69070  forward intrusive_ptr assignment
-void AssignPtrs(RefObj** first, RefObj** last, RefObj** src)
-{
-    for (; first != last; ++first) {
-        RefObj* p = *src;
-        RefObj* q = *first;
-        if (p != q) {
-            if (p)
-                p->mnRefCount++;
-            *first = p;
-            if (q) {
-                int n = (*(volatile int*)&q->mnRefCount += -1);
-                if (n == 0) {
-                    q->mnRefCount = 1;
-                    _ReadWriteBarrier();
-                    q->ScalarDtor(1);
-                }
-            }
-        }
-    }
-}
-
-// @ 0xa690d0  backward intrusive_ptr assignment
-RefObj** AssignPtrsRev(RefObj** first, RefObj** last, RefObj** dst)
-{
-    if (last != first) {
-        do {
-            RefObj* p = *--last;
-            RefObj* q = *--dst;
-            if (p != q) {
-                if (p)
-                    p->mnRefCount++;
-                *dst = p;
-                if (q) {
-                    int n = (*(volatile int*)&q->mnRefCount += -1);
-                    if (n == 0) {
-                        q->mnRefCount = 1;
-                        _ReadWriteBarrier();
-                        q->ScalarDtor(1);
-                    }
-                }
-            }
-        } while (last != first);
-    }
-    return dst;
-}
-
 
 // ---------------------------------------------------------------------------
 // Allocator interface used by the pools / lists (vtable slots 2 and 3)

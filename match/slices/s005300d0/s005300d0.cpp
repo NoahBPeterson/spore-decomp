@@ -1,7 +1,7 @@
 // Slice s005300d0: Swarm skin-paint "distribute" effect.
 // cSPSkinPaintDistributeDescription serialization (Read/Write), the basic_string<char>
-// and eastl::vector<pair<int,float>> helpers it uses, and two cCommandStateT::OnRegister
-// thunks. Unoptimized module: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc needed
+// and eastl::vector<pair<int,float>> helpers it uses, and a cCommandStateT::OnRegister
+// thunk. Unoptimized module: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc needed
 // except for the vector copy constructor).
 #include "types.h"
 
@@ -186,12 +186,6 @@ void WriteDistributeDescription(IStream* stream, cSPSkinPaintDistributeDescripti
     Write(stream, d->mParticleSelectIndependent);
 }
 
-// ---------------------------------------------------------------- @ 0x00530670
-string::~string()
-{
-    DeallocateSelf();
-}
-
 // @ 0x005306c0
 void string::push_back(char c)
 {
@@ -298,21 +292,7 @@ VectorIF& VectorIF::operator=(const VectorIF& x)
     return *this;
 }
 
-// ---------------------------------------------------------------- @ 0x00530c00 / @ 0x00530c40
-struct CBlockCommandBase {
-    char pad[0x30];
-    void OnRegister(void* parser, void* state);   // 0x0083c780
-};
-struct CmdStateBlock : CBlockCommandBase {
-    void* mState;                                  // +0x30
-    void OnRegister(void* parser, void* state);
-};
-void CmdStateBlock::OnRegister(void* parser, void* state)
-{
-    mState = state ? (void*)((char*)state - 0xc) : 0;
-    CBlockCommandBase::OnRegister(parser, state);
-}
-
+// ---------------------------------------------------------------- @ 0x00530c40
 struct CMetaCommandBase {
     char pad[0x0c];
     void OnRegister(void* parser, void* state);   // 0x0083c7f0

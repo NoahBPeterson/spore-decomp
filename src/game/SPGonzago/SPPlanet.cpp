@@ -10156,6 +10156,14 @@ bool cPlanet_s00c8_30f0::FUN_00c70d10(uint32_t* key)
     return (uint32_t*)::FUN_00ac0d80((int*)pd->mpD0, (int*)last, (int*)key) != last;
 }
 
+// @ 0x00c70d40
+bool cPlanet_s00c8_30f0::FUN_00c70d40(uint32_t* key)
+{
+    PlanetData* pd = mpPlanet;
+    uint32_t* last = pd->mpC0;
+    return (uint32_t*)::FUN_00ac0d80((int*)pd->mpBC, (int*)last, (int*)key) != last;
+}
+
 // @ 0x00c70d70
 int VPlanet::FUN_00c70d70(uint32_t* key)
 {
@@ -10273,8 +10281,27 @@ void VPlanet::FUN_00c711e0(int id)
     NotifyIfNoCivs_s00c709d0(mpPlanet);
 }
 
-// 0x00c71160  SP::RemoveArtifact (declared only; its body is in match/slices/s00c709d0)
-void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id);
+// @ 0x00c71160
+// SP::RemoveArtifact: drops the first artifact with this key and id by moving the last one over it.
+void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id)
+{
+    int count = planet->mpArtifactsEnd - planet->mpArtifactsBegin;
+    _ReadWriteBarrier();
+    int i = 0;
+    if (count > 0) {
+        const uint32_t keyValue = *key;
+        ArtifactEntry* entry = planet->mpArtifactsBegin;
+        do {
+            if (entry->mKey == keyValue && entry->mId == (short)id) {
+                planet->mpArtifactsBegin[i] = planet->mpArtifactsEnd[-1];
+                --planet->mpArtifactsEnd;
+                return;
+            }
+            ++i;
+            ++entry;
+        } while (i < count);
+    }
+}
 
 // @ 0x00c71370
 void cPlanet_s00c8_30f0::FUN_00c71370(int id)
@@ -10295,6 +10322,24 @@ void cPlanet_s00c8_30f0::FUN_00c71370(int id)
 // @ 0x00c713c0
 void cPlanet_s00c8_30f0::FUN_00c713c0(int a) { if (mpPlanet != 0) ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dde0((cKey3*)a, 0); }
 
+struct cBioElemSort { unsigned int SortBanners(); };              // 0x00b8de30, a planet record's star
+
+// @ 0x00c713f0
+void cPlanet_s00c8_30f0::FUN_00c713f0()
+{
+    ((SP::cGameNounManager*)((cBioElemSort*)mp68)->SortBanners())->GetAvatar();
+}
+
+// @ 0x00c71400
+bool cPlanet_s00c8_30f0::FUN_00c71400(int i)
+{
+    if ((unsigned)i < 5) {
+        uint32_t bit = 1u << (i & 0x1f);
+        return (mField1BC & bit) ? true : false;
+    }
+    return false;
+}
+
 // @ 0x00c71430
 cPlanet_s00c8_30f0* cPlanet_s00c8_30f0::FUN_00c71430(int i, char on)
 {
@@ -10306,8 +10351,68 @@ cPlanet_s00c8_30f0* cPlanet_s00c8_30f0::FUN_00c71430(int i, char on)
     return this;
 }
 
+// @ 0x00c71470
+float cPlanet_s00c8_30f0::FUN_00c71470()
+{
+    PlanetData* pd = mpPlanet;
+    float v = 0.0f;
+    if (pd == 0 || pd->mField28 != 0) {
+        void* a = mp18c;
+        if (a != 0 && ((Node0AC_s00c709d0*)a)->naC() != 0) {
+            void* r = ((Node0AC_s00c709d0*)mp18c)->naC();
+            char* p = (char*)r + 8;
+            v = *(float*)(p + 0x10);
+        } else {
+            void* b = mp188;
+            if (b != 0 && ((Node0AC_s00c709d0*)((char*)b + 0x70))->naC() != 0) {
+                void* r = ((Node0AC_s00c709d0*)((char*)mp188 + 0x70))->naC();
+                char* p = (char*)r + 8;
+                v = *(float*)(p + 0x10);
+            }
+        }
+    }
+    return v;
+}
+
 // @ 0x00c71560
 void cPlanet_s00c8_30f0::FUN_00c71560(uint32_t mask) { mpPlanet->mField2C &= mask; }
+
+#include "Simulator/cSpatialObject.h"
+struct SpatialObjS_s00b308f0 { SpatialObjS_s00b308f0(); };         // 0x00c89630 cSpatialObject::cSpatialObject
+extern "C" char g_1472414[];
+extern "C" char g_1472428[];
+extern "C" char g_1472480[];
+
+// @ 0x00c71570
+// Simulator::cVisiblePlanet::cVisiblePlanet: the two base constructors, then the three vtables.
+void* cPlanet_s00c8_30f0::FUN_00c71570()
+{
+    ((SpatialObjS_s00b308f0*)this)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
+    ((SP::cGameData_s00b1_81d0*)((char*)this + 0xd4))->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
+    *(void**)this = g_1472480;
+    *(void**)((char*)this + 0xd4) = g_1472428;
+    *(void**)((char*)this + 0xd8) = g_1472414;
+    mpCommon = 0;
+    _ReadWriteBarrier();
+    mFieldA6 = 0;
+    return this;
+}
+
+// @ 0x00c71680
+void cPlanet_s00c8_30f0::FUN_00c71680()
+{
+    void* p = mpCommon;
+    if (p != 0) {
+        mpCommon = 0;
+        ((void(__thiscall*)(void*))(*(void***)p)[0xc0 / 4])(p);
+    }
+    void* q = mp100;
+    if (q != 0) {
+        mp100 = 0;
+        ((void(__thiscall*)(void*))(*(void***)q)[4 / 4])(q);
+    }
+    ((Simulator::cSpatialObject*)this)->sub_b2e0();
+}
 
 // @ 0x00c71750
 void VPlanet::FUN_00c71750(PlanetData_s00c709d0* p)
@@ -11315,7 +11420,6 @@ void PlanetCls::FUN_00c73680()
 // ---- helpers for 0x00c737a0 ----
 struct V3_; struct cSPColorRGB;
 struct PtrVec2;
-struct cBioElemSort { unsigned int SortBanners(); };              // 0x00b8de30, a planet record's star
 struct PAggC_s00a1_6a90 { void SetMethod(int); };                 // 0x00a16a90, sets the star's empire
 struct cSList_s00fc_c200 { void SetField18(int); };               // 0x00fcc200, sets a civilization's color
 struct ICivilization_s00be_bdd0 { void Fn_00bebdd0(const V3_&); };   // 0x00bebdd0

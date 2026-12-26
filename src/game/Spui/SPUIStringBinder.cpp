@@ -11,6 +11,7 @@
 #include "EA/AutoRefCount.h"
 #include "EA/COM/IRefCount.h"
 #include "EA/Messaging/Server.h"
+#include <stdlib.h>
 void operator delete[](void*);  // 0x00f47380
 struct CursorResource;
 bool __stdcall LoadCursorFromFile(wchar_t const*, CursorResource*);  // 0x008026b0
@@ -82,7 +83,7 @@ struct DragCallback {
   void* ctx;            // +0x0c
   bool b10;             // +0x10
   bool active;          // +0x11
-  bool Setup();         // 0x00803b40
+  __declspec(noinline) bool Setup();   // 0x00803b40
 };
 struct DragEvent {
   uint32_t type;        // +0x00
@@ -154,6 +155,8 @@ struct DragDropCaptureWin {
   bool Sub8040e0(const DragCallback& callback, void* object);   // 0x008040e0
   void Sub8038d0(int event);                                // 0x008038d0
   void UpdateTarget();         // 0x00803e60
+  void* ScalarDeletingDtor(char flags);                     // 0x008044a0
+  bool Sub8045a0(void* object, void* data);                 // 0x008045a0
   __forceinline void Leave(DragCallback* cb) {
     DragEvent e;
     e.type = 0x7be2446;
@@ -380,6 +383,12 @@ void DragDropCaptureWin::Sub8038d0(int event)
         break;
     }
   }
+}
+
+// @ 0x00803b40
+bool DragCallback::Setup()
+{
+  return Resolve();
 }
 
 // @ 0x00803bd0
@@ -619,4 +628,67 @@ void DragDropCaptureWin::UpdateTarget()
       Transition(0x7be2444, &b);
     }
   }
+}
+
+extern "C" char g_1417694[];          // 0x01417694 DragDropCaptureWin vftable
+extern char g_164c078[];              // 0x0164c078 the capture window singleton
+int g_164c0b8;                        // 0x0164c0b8 its initialised flag
+void f_013c0510();                    // 0x013c0510 its static destructor
+
+// @ 0x008044a0
+void* DragDropCaptureWin::ScalarDeletingDtor(char flags)
+{
+  vtable = (void**)g_1417694;
+  Dispose(false);
+  if (p)
+    ((DragRefCounted*)p)->Release();
+  if (win)
+    win->Release();
+  if (b.mpRef)
+    b.mpRef->Release();
+  if (a.mpRef)
+    a.mpRef->Release();
+  if (flags & 1)
+    operator delete[](this);
+  return this;
+}
+
+// @ 0x00804500
+DragDropCaptureWin* GetDragDropCaptureWin()
+{
+  DragDropCaptureWin* const instance = (DragDropCaptureWin*)g_164c078;
+  if (!(g_164c0b8 & 1)) {
+    g_164c0b8 |= 1;
+    instance->vtable = (void**)g_1417694;
+    instance->a.mpField0 = 0;
+    instance->a.mpRef = 0;
+    instance->a.fn = 0;
+    instance->a.ctx = 0;
+    instance->a.b10 = true;
+    instance->a.active = false;
+    instance->b.mpField0 = 0;
+    instance->b.mpRef = 0;
+    instance->b.fn = 0;
+    instance->b.ctx = 0;
+    instance->b.b10 = true;
+    instance->b.active = false;
+    instance->x = 0.0f;
+    instance->y = 0.0f;
+    instance->id = 0;
+    instance->win = 0;
+    instance->p = 0;
+    atexit(&f_013c0510);
+  }
+  return instance;
+}
+
+// @ 0x008045a0
+bool DragDropCaptureWin::Sub8045a0(void* object, void* data)
+{
+  DragCallback callback;
+  if (object) {
+    ((DragRefCounted*)object)->AddRef();
+    callback.mpRef = (DragRefCounted*)object;
+  }
+  return Sub8040e0(callback, data);
 }

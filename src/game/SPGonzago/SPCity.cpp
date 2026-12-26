@@ -11552,55 +11552,49 @@ void CreatureHost::RemoveByPointer(void* target)
     }
 }
 
-// 0x00bdf9e0 (byte-exact lifted version: match/slices/s00bdf9e0/s00bdf9e0.cpp)
+// @ 0x00bdf9e0
+struct NounWithId_s00bdf9e0 : NounObj_00bdf920 {
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16();
+    virtual void v17(); virtual void v18();
+    virtual uint32_t GetId();           // +0x4c
+};
 void* CreatureHost::RemoveById(uint32_t id)
 {
     RefElemVec* vec = (RefElemVec*)((char*)this + 0x55c);
-    char* it = vec->mpBegin;
-    void* result = 0;
-    if (it == vec->mpEnd)
-        return 0;
-    do {
-        IdObject* obj = *(IdObject**)it;
-        if (obj == 0 || obj->GetId() != id) {
-            it += 0xc;
+    RefElem_00bdf920* it = (RefElem_00bdf920*)vec->mpBegin;
+    NounObj_00bdf920* result = 0;
+    while (it != (RefElem_00bdf920*)vec->mpEnd) {
+        NounObj_00bdf920* found = it->p0.p;
+        if (found != 0 && ((NounWithId_s00bdf9e0*)found)->GetId() == id) {
+            if (NounObj_00bdf920* p = it->p0.p) {
+                it->p0.p = 0;
+                p->Release();
+            }
+            if (SP::PlanetModel()) {
+                ((PlanetModel_00bdf920*)SP::PlanetModel())->RemoveEdge(this, found);
+                ((PlanetModel_00bdf920*)SP::PlanetModel())->Remove(it->p4);
+            }
+            if (it->p4 && !it->p4->IsPersistent())
+                SP::NounManager()->RemoveNoun(NounData(it->p4));
+            if (NounObj_00bdf920* p = it->p4.p) {
+                it->p4.p = 0;
+                p->Release();
+            }
+            // Erase this element (shift the tail down, then release the last).
+            char* next = (char*)(it + 1);
+            char* end = vec->mpEnd;
+            if (next < end)
+                AssignRefPairRange((cAutoRef12*)next, (cAutoRef12*)end, (cAutoRef12*)it);
+            vec->mpEnd -= 0xc;
+            RefElem_00bdf920* last = (RefElem_00bdf920*)vec->mpEnd;
+            if (last->p4.p != 0) last->p4->Release();
+            if (last->p0.p != 0) last->p0->Release();
+            ((CreatureHost*)found)->RemoveByPointer(this);   // ecx = the removed object, argument = this
+            result = found;
             continue;
         }
-        result = *(void**)it;
-        if (result != 0) {
-            *(void**)it = 0;
-            ((RefCounted*)result)->Release();
-        }
-        if (SP::PlanetModel() != 0) {
-            FUN_00b86790(this, result);
-            FUN_00b7e360(*(void**)(it + 4));
-        }
-        RefCounted* p4 = *(RefCounted**)(it + 4);
-        if (p4 != 0) {
-            if (!((bool (*)(void*))((void**)p4->m_vtbl)[0x2c / 4])(p4)) {
-                void* nm = SP::NounManager();
-                NounsOf(nm)->RemoveNoun(NounData(p4));
-            }
-        }
-        RefCounted* p4b = *(RefCounted**)(it + 4);
-        if (p4b != 0) {
-            *(void**)(it + 4) = 0;
-            p4b->Release();
-        }
-        // Erase this element (shift the tail down, then release the last).
-        char* next = it + 0xc;
-        char* end = vec->mpEnd;
-        if (next < end)
-            AssignRefPairRange((cAutoRef12*)next, (cAutoRef12*)end, (cAutoRef12*)it);
-        vec->mpEnd -= 0xc;
-        char* last = vec->mpEnd;
-        RefCounted* a = *(RefCounted**)(last + 4);
-        if (a != 0) a->Release();
-        RefCounted* b = *(RefCounted**)last;
-        if (b != 0) b->Release();
-        ((CreatureHost*)result)->RemoveByPointer(this);   // FUN_00bdf920(ecx=obj, arg=self)
-        break;
-    } while (it != vec->mpEnd);
+        ++it;
+    }
     return result;
 }
 

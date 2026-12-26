@@ -46,6 +46,8 @@ struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
     void Decode();  // 0x00fcb490
     void Tick();  // 0x00fcb6e0
     void TickReverse();  // 0x00fcb710
+    void Shutdown();  // 0x00fcb740
+    void Release();  // 0x00fcb860
 }; } }
 namespace rw { namespace movie {
 class MovieEncoder_Avi {  // defined in SPMovie/movieencoder_avi.cpp
@@ -954,6 +956,31 @@ bool cMovieSystem::Shutdown()
     return true;
 }
 
+// @ 0x00fd79e0
+int FUN_011330f0();                                   // 0x011330f0
+
+bool cMovieSystem::StopMovie()
+{
+    if (mPlayer != 0) {
+        if (!mRecording || !mExcludeUI)
+            Renderer_0067dd50()->ShowHudMessage(0x1b);
+        if (mFlag20.mbValue && GetSystemAT() != 0)
+            FUN_011330f0();
+        ((rw::movie::MoviePlayer_s00fc_b210*)mPlayer.mpObject)->Shutdown();
+        if (MoviePlayer* pl = mPlayer) {
+            ((rw::movie::MoviePlayer_s00fc_b210*)pl)->Release();
+            operator delete[](pl);
+        }
+        mPlayer.mpObject = 0;
+        mField60 = 0.0f;
+        if (UILayoutBox* lb = mLetterbox)
+            ((cSPUILayout*)lb->mChild)->SetVisibility(false);
+        MsgServer()->PostMsg(0x49731ad, 0, 0);
+        return true;
+    }
+    return false;
+}
+
 // @ 0x00fd7a90
 void* cMovieSystem::GetSomething()
 {
@@ -990,6 +1017,61 @@ cMovieSystem::cMovieSystem()
 // @ 0x00fd7cd0
 cMovieSystem::~cMovieSystem()
 {
+}
+
+// @ 0x00fd7d80
+// The movie system's own vtable as this body calls it (+0x20 PauseMovie, +0x38 stops the recording).
+struct IMovieSystemRecord_s00fd7d80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void PauseMovie();
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void StopRecording();
+};
+extern const float g_13f9428;                        // 0x013f9428
+
+void cMovieSystem::StopRecordingMovie(unsigned int dtMs)
+{
+    if (dtMs > 100)
+        dtMs = 100;
+    if (MoviePlayer* pl = mPlayer) {
+        mField60 = (float)dtMs * g_13f9428 + mField60;
+        if (pl->CanPlay())
+            ((IMovieSystemRecord_s00fd7d80*)this)->PauseMovie();
+    }
+    if (!mRecording)
+        return;
+    EA::Thread::Mutex* mx = &mRecordMutex;
+    mx->Lock(g_pMutexTag[0]);
+    IAudioSystem* au = GetSystemAT();
+    while (mPacketList.mpNext != (PacketNode*)&mPacketList && au != 0) {
+        PacketNode* n = mPacketList.mpPrev;
+        int payload = (int)n->mpPayload;
+        n->mpPrev->mpNext = n->mpNext;
+        n->mpNext->mpPrev = n->mpPrev;
+        operator delete[](n);
+        au->v38_set(0x4640907);
+        au->v40_call(0x4501144, 0x52de7b41);
+        au->v4c_call(0x4501150, &payload, 4);
+        au->v48_call(0x45705b8, (void*)FUN_00fd7730);
+        au->v48_call(0x45706c7, this);
+        au->v58();
+    }
+    mx->Unlock();
+    float dt = (float)dtMs;
+    float frame = mFieldC0 * g_13f9428 * dt + mField314;
+    mField310 = dt * g_13f9428 + mField310;
+    mField314 = frame;
+    if (frame >= 1.0f) {
+        float f = frame;
+        int n = RecordFrames(SseFloorToInt(f));
+        mField314 = mField314 - (float)n;
+    }
+    float t = mFieldC4;
+    if (t > 0.0f && t < mField310) {
+        ((IMovieSystemRecord_s00fd7d80*)this)->StopRecording();
+        MsgServer()->PostMsg(0x62ff415, 0, 0);
+    }
 }
 
 // @ 0x00fd7f80

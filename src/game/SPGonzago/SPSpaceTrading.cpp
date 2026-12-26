@@ -4129,6 +4129,38 @@ void FUN_0103d4a0(void* stream, cNPCStoreFixedVec* vec)
     s->v1c();
 }
 
+// Buys a rare the trade group of 'key' still needs, and lists it among the NPC's items.
+// @ 0x0103d580
+void SP::cSPSpaceTrading_s0103_e8e0::ConsiderBuyingRareGroup(ResourceKey key)
+{
+    intrusive_ptr_s0103_e8e0<PropertyList_s0103_e8e0> props;
+    PropertyManager_Get()->GetPropertyList(key.instance, 0x34d97fa, props.AsOutParam());
+
+    int groupID;
+    {
+        void* prop;
+        groupID = (props && ((VProp24*)props.get())->v24(0x3c72dc6, &prop) && ((EA::Variant*)prop)->mTypeId == EA::Variant::kTypeInt32)
+            ? *((EA::Variant*)prop)->GetInt() : key.instance;
+    }
+
+    int group = ((T760*)SP::SpaceTrading())->find(groupID);
+    if (((TSx*)this)->f_ac70(group, true)) {
+        float cost;
+        intrusive_ptr_s0103_e8e0<PropertyList_s0103_e8e0> rareProps;
+        PropertyManager_Get()->GetPropertyList(key.instance, 0x34d97fa, rareProps.AsOutParam());
+        {
+            void* costProp;
+            if (rareProps && ((VProp24*)rareProps.get())->v24(0x34f1a4a, &costProp) &&
+                ((EA::Variant*)costProp)->mTypeId == EA::Variant::kTypeFloat)
+                cost = *((EA::Variant*)costProp)->GetFloat();
+        }
+
+        ItemPtr item;
+        CreateCommodityFromID(item, key, 0, cost);
+        mNPCItems.push_back(item);
+    }
+}
+
 // @ 0x0103d9b0
 void SP::cSPSpaceTrading_s0103_e8e0::ConsiderBuyingSpice(cPlanetRef* planet, ResourceKey spice)
 {

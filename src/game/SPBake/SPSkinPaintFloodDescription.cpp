@@ -156,7 +156,7 @@ class cICommand { public:
 class cCommandBase : public cICommand { public:
     cIParser* mParser; int mRefCount;
     cCommandBase();                                                        // @ 0x83c800
-    void OnRegister(cIParser* parser, cState* state);                      // @ 0x83c780
+    void OnRegister(cIParser* parser, cState* state);                      // 0x83c780
 };
 class cIBlockCommand : public cICommandList { public: };
 struct EnumTable;
@@ -169,7 +169,7 @@ template<class T> class cCommandT : public cCommandStateT<T, cCommandBase> { pub
 class cBlockCommandBase : public cIBlockCommand { public:
     cIParser* mParser; int mRefCount; cState* mChildState; uint32_t mCommands[8];
     cBlockCommandBase();                                                   // @ 0x83cdd0
-    void OnRegister(cIParser* parser, cState* state);                      // @ 0x83c780
+    void OnRegister(cIParser* parser, cState* state);                      // 0x83c780
     void SetChildState(cState* state);                                     // @ 0xfd9450
 };
 template<class T> class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> { public: cBlockCommandT() {} };
@@ -844,6 +844,20 @@ void cPaintAddVariableCommand::Execute(cArguments_s53x& args)
     y->mModifiers.push_back(a);
     mState->mCurrentModifier = (int)y->mModifiers.size() - 1;
     mParser->Notify(this);
+}
+
+// A paint-variable command's reset: puts 0xff in the field at +0x50 of the object it keeps at +0x30.
+struct Target_s005368f0 { char mUnknown00[0x50]; int mVarNum; };
+struct Host_s005368f0 {
+    char mUnknown00[0x30];
+    Target_s005368f0* mpTarget;
+    void Set(void* a);
+};
+
+// @ 0x005368f0
+void Host_s005368f0::Set(void*)
+{
+    mpTarget->mVarNum = 0xff;
 }
 
 // @ 0x00536910

@@ -311,32 +311,6 @@ void Build_0120dfb0(void (*initialize)())
 }
 
 
-// Retail cleanup group 0x01212f00; FuncInfo 0x1500dfc.
-struct Part_01212f00_00a16a20 {
-    unsigned char mUnmodeled[4];
-    Part_01212f00_00a16a20();
-    ~Part_01212f00_00a16a20();
-};
-struct Local_01212f00_006c0fb0 {
-    unsigned char mUnmodeled[32];
-    Local_01212f00_006c0fb0();
-    ~Local_01212f00_006c0fb0();
-};
-struct Placed_01212f00 : Part_01212f00_00a16a20 {
-    unsigned int mUnmodeled[6];
-    Part_01212f00_00a16a20 mMember;
-    __forceinline Placed_01212f00(void (*initialize)()) : Part_01212f00_00a16a20(), mMember()
-    {
-        Local_01212f00_006c0fb0 local;
-        initialize();
-    }
-};
-void Build_01212f00(void (*initialize)())
-{
-    new (AcquireCleanupStorage()) Placed_01212f00(initialize);
-}
-
-
 struct Argument_012145c0_006ae110 {
     unsigned int mOpaque;
     Argument_012145c0_006ae110();
@@ -370,33 +344,6 @@ struct Allocation_01210960_00c2e4e0 {
 void Build_01210960(int unused, void* placement, void (*initialize)())
 {
     new (placement) Allocation_01210960_00c2e4e0(initialize);
-}
-
-
-// Retail cleanup group 0x0120f710; FuncInfo 0x14fd3c8.
-struct Allocation_0120f710_00c2e4e0 {
-    unsigned int mOpaque;
-    static void* operator new(unsigned int size, void* placement);
-    static void operator delete(void* storage, void* placement);
-    __forceinline Allocation_0120f710_00c2e4e0(void (*initialize)()) { initialize(); }
-};
-void* AcquirePlacementArgument_0120f710();
-void Build_0120f710(void (*initialize)())
-{
-    new (AcquirePlacementArgument_0120f710()) Allocation_0120f710_00c2e4e0(initialize);
-}
-
-
-// Retail cleanup group 0x0120f980; FuncInfo 0x14fd6c4.
-struct Allocation_0120f980_00c2e4e0 {
-    unsigned int mOpaque;
-    static void* operator new(unsigned int size, void* placement);
-    static void operator delete(void* storage, void* placement);
-    __forceinline Allocation_0120f980_00c2e4e0(void (*initialize)()) { initialize(); }
-};
-void Build_0120f980(void* placement, void (*initialize)())
-{
-    new (placement) Allocation_0120f980_00c2e4e0(initialize);
 }
 
 
@@ -530,23 +477,6 @@ void Build_0120be90(void (*initialize)())
     initialize();
 }
 
-// Retail cleanup group 0x0120f000; FuncInfo 0x14fcc80.
-struct ArrayPart_0120f000_N0_007a41a0 {
-    unsigned char mUnmodeled[20];
-    ArrayPart_0120f000_N0_007a41a0();
-    ~ArrayPart_0120f000_N0_007a41a0();
-};
-
-struct ArrayLifetime_0120f000 {
-    unsigned char mUnmodeledGap0[200];
-    ArrayPart_0120f000_N0_007a41a0 mPart0[16];
-    ArrayLifetime_0120f000(void (*initialize)());
-};
-ArrayLifetime_0120f000::ArrayLifetime_0120f000(void (*initialize)())
-{
-    initialize();
-}
-
 // Retail cleanup group 0x01211c30; FuncInfo 0x14ff984.
 struct ArrayPart_01211c30_N0_00745340 {
     unsigned char mUnmodeled[148];
@@ -650,36 +580,6 @@ struct ArrayLifetime_01212410 {
     ArrayLifetime_01212410(void (*initialize)());
 };
 ArrayLifetime_01212410::ArrayLifetime_01212410(void (*initialize)())
-{
-    initialize();
-}
-
-// Retail cleanup group 0x0120e760; FuncInfo 0x14fc2f0.
-struct ArrayPart_0120e760_N0_005725a0 {
-    unsigned char mUnmodeled[8];
-    ArrayPart_0120e760_N0_005725a0();
-    ~ArrayPart_0120e760_N0_005725a0();
-};
-
-struct ArrayPart_0120e760_N1_005c7f10 {
-    unsigned char mUnmodeled[20];
-    ArrayPart_0120e760_N1_005c7f10();
-    ~ArrayPart_0120e760_N1_005c7f10();
-};
-
-struct ArrayPart_0120e760_N2_00933960 {
-    unsigned char mUnmodeled[16];
-    ArrayPart_0120e760_N2_00933960();
-    ~ArrayPart_0120e760_N2_00933960();
-};
-
-struct ArrayLifetime_0120e760 {
-    ArrayPart_0120e760_N0_005725a0 mPart0;
-    ArrayPart_0120e760_N1_005c7f10 mPart1;
-    ArrayPart_0120e760_N2_00933960 mPart2[4];
-    ArrayLifetime_0120e760(void (*initialize)());
-};
-ArrayLifetime_0120e760::ArrayLifetime_0120e760(void (*initialize)())
 {
     initialize();
 }

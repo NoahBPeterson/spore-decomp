@@ -1,8 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s00983790/s00983790.cpp  ?SetOrientation@IWinSlider@UTFWinControls@EA@@QAEXH@Z  00983b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ?SetDrawable@IWinSlider@UTFWinControls@EA@@QAEXPAX@Z  00983ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ?SetValue@IWinSlider@UTFWinControls@EA@@UAEXHD@Z  00983be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ?SetMinimumValue@IWinSlider@UTFWinControls@EA@@QAEXHH@Z  00983c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ?SetMaximumValue@IWinSlider@UTFWinControls@EA@@QAEXHH@Z  00983c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ?OnMouseDown@WinSlider@UTFWinControls@EA@@QAE_NMMHH@Z  00983cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ?OnMouseUp@WinSlider@UTFWinControls@EA@@QAE_NMMHH@Z  00983dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
@@ -11,6 +7,3 @@ slices/s00983790/s00983790.cpp  ?GetNaturalSize@SliderDrawable@UTFWinControls@EA
 slices/s00983790/s00983790.cpp  ?SetComponentImage@ISliderDrawable@UTFWinControls@EA@@QAEXIPAUImage@23@@Z  00984040  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ?OnFocusChange@WinSlider@UTFWinControls@EA@@QAE_NHPAX@Z  00983f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ??0ScrollbarDrawableView@ScrollbarConstruction@UTFWinControls@EA@@QAE@XZ  009838a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR-
-slices/s00983790/s00983790.cpp  ?CreateDefault@WinScrollbar@UTFWinControls@EA@@SAPAVIWinScrollbar@23@HHHH@Z  009839b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ??0WinScrollbar@UTFWinControls@EA@@QAE@XZ  00983790  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00983790/s00983790.cpp  ?CreateInstance@BasicFactory_ScrollbarDrawable@UTFWinControls@EA@@QAEPAVScrollbarDrawableView@ScrollbarConstruction@23@HPAX@Z  00983940  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -9,6 +9,7 @@
 #include <new>
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "SP/StrWriter.h"
 #include "EA/Audio/Allocator.h"
 #include "EA/AutoRefCount.h"
 #include "EA/Messaging/AutoHandler.h"
@@ -828,8 +829,7 @@ struct FixedTextureVec : eastl::fixed_vector<EA::AutoRefCount<SP::cTextureInstan
     FixedTextureVec* Construct();                                    // 0x0051d0d0
     void Destroy();                                                  // 0x0051d180
     inline void Clear() { ScratchSlots<9>(); ((PtrVector*)this)->erase((TextureRefPtr*)mpBegin, (TextureRefPtr*)mpEnd); }
-    void PushBack(EA::AutoRefCount<SP::cTextureInstance>* value);    // 0x0051d1e0
-    void PushBack(const PreloadTexRef& value);                       // 0x0051d1e0 (same asm)
+    void PushBack(const PreloadTexRef& value);                       // 0x0051d1e0
 };
 
 // Byte vector used by ExtractGreenChannelTexture (0x0051a6a0)
@@ -3491,7 +3491,7 @@ void PaintRendererCtorView::PreloadTextures(bool deep)
     for (it = brushTable->Begin(); it != brushTable->End(); it.Increment()) {
         for (int i = 0; i < 3; i++) {
             if (it->mTextures[i].get() != 0) {
-                mTextures.PushBack(&it.mpNode->mTextures[i]);
+                mTextures.PushBack(*(const PreloadTexRef*)&it.mpNode->mTextures[i]);
                 ScratchSlots<3>();
             }
         }
@@ -3944,6 +3944,26 @@ struct ImageDataRef_s0051d270 {
     virtual void Release();
 };
 __forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) operator delete[](reinterpret_cast<void*>(p)); }
+
+// @ 0x0051d180
+void FixedTextureVec::Destroy()
+{
+    TextureRefPtr* last = (TextureRefPtr*)mpEnd;
+    TextureRefPtr* first;
+    ScratchSlots<3>();
+    for (first = (TextureRefPtr*)mpBegin; first < last; ++first)
+        first->~TextureRefPtr();
+    ((StrWriter*)this)->Free();
+}
+
+// @ 0x0051d1e0
+void FixedTextureVec::PushBack(const PreloadTexRef& value)
+{
+    if ((TextureRefPtr*)mpEnd < (TextureRefPtr*)mpCapacity)
+        ::new ((TextureRefPtr*)mpEnd++) TextureRefPtr(*(const TextureRefPtr*)&value);
+    else
+        ((RCPtrVec*)this)->DoInsertValue((TextureRefPtr*)mpEnd, (const TextureRefPtr*)&value);
+}
 
 // @ 0x0051d270
 SP::cImageDataRaw** AutoRefVector::erase(SP::cImageDataRaw** pos)

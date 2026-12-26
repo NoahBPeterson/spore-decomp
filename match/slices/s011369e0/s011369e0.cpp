@@ -90,10 +90,6 @@ struct EALayer3CoreH
 	int   FUN_0114a4a0(int slot);      // 0x0114a4a0  EALayer3Core::ResetSlot
 	void* FUN_01149f70(int a);         // 0x01149f70  EALayer3Core ctor (this = storage)
 };
-struct MixSlotFree
-{
-	void FUN_011e7c70(int a);          // 0x011e7c70
-};
 struct DecoderCoreVt                   // vtable-only view of an EALayer3Core (slot 0 called with 0)
 {
 	virtual void FUN_call(int a);
@@ -665,59 +661,6 @@ int __cdecl FUN_01137910(int* param_1)
 }
 
 // ---------------------------------------------------------------------------
-struct PlayerRequest
-{
-	char pad0[0x18];
-	int mBuffered;
-	char pad1c[0x34];
-};
-// One entry of the player's chunk table.
-struct PlayedChunk
-{
-	int* mChunk;
-	MixSlotFree* mStream;
-	int f8;
-	uint8_t mEntry;
-	uint8_t mState;
-	uint8_t mChannel;
-	uint8_t pad;
-};
-// @ 0x01137950
-// ---------------------------------------------------------------------------
-void __fastcall FUN_01137950(int param_1)
-{
-	for (int i = 0; i < 0x14; ++i)
-	{
-		PlayedChunk& slot = ((PlayedChunk*)(param_1 + 0x5c))[i];
-		if (slot.mState == 2)
-		{
-			const uint8_t index = slot.mEntry;
-			const int player = *(int*)(param_1 + *(uint16_t*)(param_1 + 0x1c4) + slot.mChannel * 0x30 + 8);
-			const int entry = player + *(int*)(player + 0x24) + index * 0x14;
-			int remaining = *(int*)(entry + 0xc);
-			if (remaining != 0)
-			{
-				if (index == *(uint8_t*)(player + 0x31))
-					remaining -= *(int*)(player + 0x1c);
-				else
-					remaining -= *(int*)(entry + 8);
-			}
-			if (remaining == 0)
-			{
-				slot.mState = 0;
-				if (slot.mChunk != 0)
-				{
-					PlayerRequest& request = (*(PlayerRequest**)(param_1 + 0x58))[slot.mChannel];
-					request.mBuffered -= slot.mChunk[1];
-					if (slot.mStream != 0)
-						slot.mStream->FUN_011e7c70((int)slot.mChunk);
-					slot.mChunk = 0;
-				}
-			}
-		}
-	}
-}
-
 // ---------------------------------------------------------------------------
 // @ 0x011379f0
 // ---------------------------------------------------------------------------

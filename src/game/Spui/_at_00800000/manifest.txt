@@ -56,3 +56,6 @@
 ../src/game/Spui/_at_00800000.cpp  ??0LineWindow_0080c840@@QAE@ABULineItem_0080c840@@PAVIWindow@UTFWin@EA@@@Z  0080af20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ??0LineWindow_0080c840@@QAE@ABU0@@Z  0080af90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ??4RecC@@QAEAAU0@ABU0@@Z  0080b240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Get0x18@Sec@@QAEHXZ  00804620  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Set0x20@Sec@@QAE_NH@Z  00804660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Zero0x28@Sec@@QAE_NXZ  008046a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

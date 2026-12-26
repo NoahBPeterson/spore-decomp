@@ -9,6 +9,7 @@
 #include "EA/Point2DT.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
 #include "SP/cString.h"
 #include "SP/Accessor.h"
 #include "cSPUILayout.h"
@@ -482,6 +483,15 @@ bool cUIHints::Check(cHint* h) {
   if (h->mAbsentList.byteSpan() != 0 && !Any(&h->mAbsentList)) return false;
   if (h->mCancelList.byteSpan() != 0 && All(&h->mCancelList)) return false;
   return true;
+}
+
+extern "C" void* GetManager_00957f30() throw(...);                                   // 0x00957f30
+
+// @ 0x0067acc0
+IWindowOps* cUIHints::GetFlashParent() {
+  if (!mCur || !mCur->mFlashInstance) return 0;
+  EA::UTFWin::IWindowMgr* manager = (EA::UTFWin::IWindowMgr*)GetManager_00957f30();
+  return reinterpret_cast<IWindowOps*>(manager->GetMainWindow()->GetChild(mCur->mFlashInstance, true));
 }
 
 // @ 0x0067aed0

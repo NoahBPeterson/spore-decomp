@@ -330,30 +330,8 @@ bool ParamWalker::Walk(char* node, uint32 flags, void* sink)
     return true;
 }
 
-// ===========================================================================
-// @ 0x00688DD0 / @ 0x00688E50  post a command-prototype notification
-// ===========================================================================
 void* operator new(unsigned size, const char* area, int a, int b, int c, int d);
 void operator delete(void* p, const char* area, int a, int b, int c, int d);
-struct NewObj { int mData[8]; NewObj(int param); };
-struct MsgSrv { void* vtbl; };
-MsgSrv* SP_MessageServer(); // 0x0067dcc0
-
-void PostMsgA(int param)
-{
-    NewObj* o = new("App", 0, 0, 0, 0) NewObj(param);
-    MsgSrv* s = SP_MessageServer();
-    ((void(__thiscall*)(void*, unsigned, void*, int))(*(void***)s)[0x14 / 4])
-        (s, 0x411e1e8d, o, 0);
-}
-
-void PostMsgB(int param)
-{
-    NewObj* o = new("App", 0, 0, 0, 0) NewObj(param);
-    MsgSrv* s = SP_MessageServer();
-    ((void(__thiscall*)(void*, unsigned, void*, int))(*(void***)s)[0x14 / 4])
-        (s, 0x24ce123, o, 0);
-}
 
 // ===========================================================================
 // ===========================================================================

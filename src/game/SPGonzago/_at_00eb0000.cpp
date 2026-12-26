@@ -267,7 +267,8 @@ __forceinline Matrix3_s00eb4420* MatrixFromQuat(Matrix3_s00eb4420* out, const Qu
 __forceinline Vec3_s00b82470* normalized_safe(Vec3_s00b82470* out, const Vec3_s00b82470* in) { return (Vec3_s00b82470*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (const rw::math::fpu::Vector3Template<float, 0>*)in); }   // 0x00449C20
 extern "C" Quat* __cdecl QuaternionFromFacingAndUp_0069b600(Quat* out, const Vec3_s00b82470* facing, const Vec3_s00b82470* up);  // 0x0069B600
 __forceinline char Vector3Equal(const Vec3_s00b82470* a, const Vec3_s00b82470* b) { return rw::math::fpu::operator==(*(const rw::math::fpu::Vector3Template<float, 0>*)a, *(const rw::math::fpu::Vector3Template<float, 0>*)b); }   // 0x004232C0
-float    __stdcall DistSq(float, float, float, float, float, float);   // 0x00EB3220
+struct Vec3f { float x, y, z; };
+float    __stdcall DistSq(Vec3f a, Vec3f b);                          // 0x00EB3220
 extern Vec3_s00b82470 gAxes[3];                                          // 0x015A940C
 
 struct cView {
@@ -341,6 +342,125 @@ static __forceinline void ClampToPlanet(cView* v, cSPTransform_s00eb4420* t)
 	t->mFlags |= 6;
 	t->mOffset = pos;
 	t->mModificationCount += 2;
+}
+
+// ---- from s00eb2eb0: terrain-camera spring helpers ---------------------------------------------
+extern "C" Vector3_s00eb6490 g_16c7284;   // 0x016c7284
+
+namespace SP {
+struct Spring3 {
+	struct Vec3f { float x, y, z; };
+	union { struct { float m00, m04, m08; }; Vec3f v00; };    // +0x00 out
+	union { struct { float m0c, m10, m14; }; Vec3f v0c; };    // +0x0c start
+	union { struct { float m18, m1c, m20; }; Vec3f v18; };    // +0x18 target
+	unsigned char b24;                                        // +0x24
+	char  pad25[3];
+	float m28;                                                // +0x28 t
+	union { struct { float m2c, m30, m34; }; Vec3f v2c; };    // +0x2c
+	void Init();
+};
+}
+
+struct Vec4u_s00eb30d0 { unsigned int a, b, c, d; };
+
+// The terrain-camera "scratch" object.
+struct CTerrainCam {
+	char  pad00[0x18];
+	float m18, m1c, m20;      // +0x18 target
+	char  pad24[0x2c - 0x24];
+	float m2c, m30, m34;      // +0x2c
+	char  pad38[0x40 - 0x38];
+	float m40, m44, m48;      // +0x40
+	char  pad4c[0xec - 0x4c];
+	float mec, mf0, mf4;      // +0xec
+	char  padf8[0x10a - 0xf8];
+	unsigned char b10a, b10b; // +0x10a,+0x10b
+	char  pad10c[0x110 - 0x10c];
+	int   i110;               // +0x110
+	int   m114;               // +0x114
+	char  pad118[0x124 - 0x118];
+	unsigned int m124, m128, m12c;          // +0x124
+	unsigned int m130, m134, m138, m13c;    // +0x130
+	unsigned int m140, m144, m148, m14c;    // +0x140
+	unsigned int m150, m154, m158, m15c;    // +0x150
+
+	void SetZ(float v);
+	void SetQuad(unsigned int a, unsigned int b, unsigned int c, unsigned int d);
+	void SetTri(unsigned int a, unsigned int b, unsigned int c);
+	void ZeroVectors();
+	void SetTime(float v);
+};
+
+// @ 0x00eb2eb0
+void SP::Spring3::Init()
+{
+	unsigned int* d = (unsigned int*)this;
+	const unsigned int* zero = (const unsigned int*)&g_16c7284;
+	d[0] = zero[0];
+	d[1] = zero[1];
+	d[2] = zero[2];
+	memcpy(&v0c, &g_16c7284, sizeof(v0c));
+	v18 = v00;
+	m28 = 0.0f;
+	d[0xb] = zero[0];
+	d[0xc] = zero[1];
+	d[0xd] = zero[2];
+	b24 = 0;
+}
+
+// @ 0x00eb30a0
+void CTerrainCam::SetZ(float v)
+{
+	if (b10a)
+		mf0 = v;
+	mf4 = v;
+	mec = mf0;
+}
+
+// @ 0x00eb30d0
+void CTerrainCam::SetQuad(unsigned int a, unsigned int b, unsigned int c, unsigned int d)
+{
+	if (b10a) {
+		m140 = a; m144 = b; m148 = c; m14c = d;
+	}
+	m150 = a; m154 = b; m158 = c; m15c = d;
+	if (b10b || b10a) {
+		*(Vec4u_s00eb30d0*)&m130 = *(Vec4u_s00eb30d0*)&m140;
+	}
+}
+
+// @ 0x00eb3160
+void CTerrainCam::SetTri(unsigned int a, unsigned int b, unsigned int c)
+{
+	m124 = a;
+	m128 = b;
+	m12c = c;
+}
+
+// @ 0x00eb3190
+void CTerrainCam::ZeroVectors()
+{
+	m30 = 0; m34 = 0; m2c = 0;
+	m1c = 0; m20 = 0; m18 = 0;
+	m44 = 0; m48 = 0; m40 = 0;
+}
+
+// @ 0x00eb31d0
+// Retail rounds the scaled time to nearest, not by truncating: the reviewed
+// SseRoundToInt helper gives the memory form of cvtss2si it uses.
+void CTerrainCam::SetTime(float v)
+{
+	m114 = 0;
+	i110 = SseRoundToInt(v * 1000.0f);
+}
+
+// @ 0x00eb3220
+__declspec(noinline) float __stdcall DistSq(Vec3f a, Vec3f b)
+{
+	float dx = a.x - b.x;
+	float dy = a.y - b.y;
+	float dz = a.z - b.z;
+	return dx * dx + dy * dy + dz * dz;
 }
 
 // @ 0x00eb4420
@@ -459,7 +579,7 @@ void cView::UpdateTransform(cSPTransform_s00eb4420* t)
 				mFacing.y = ny;
 				mFacing.z = nz;
 			}
-			if (DistSq(mTarget.x, mTarget.y, mTarget.z, mPos.x, mPos.y, mPos.z) > 1.0f) {
+			if (((float (__stdcall*)(float, float, float, float, float, float))&DistSq)(mTarget.x, mTarget.y, mTarget.z, mPos.x, mPos.y, mPos.z) > 1.0f) {
 				Vec3_s00b82470 d = { mTarget.x - mPos.x, mTarget.y - mPos.y, mTarget.z - mPos.z };
 				mFacing = *normalized_safe(&vtmp6, &d);
 			}

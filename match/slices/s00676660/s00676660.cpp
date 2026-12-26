@@ -41,9 +41,7 @@ ResMgr* GetManager();                                      // 0x0067DCD0
 
 void  __fastcall FUN_00828BE0(void* pThis);   // 0x00828BE0
 void  FUN_00808B20(void* a, void* b, int c);      // 0x00808B20
-struct Inv599 { void FUN_00599BE0(void* a); };  // 0x00599BE0 thiscall
 void  __fastcall FUN_00599530(void* a);    // 0x00599530 (thiscall receiver)
-void  __fastcall FUN_00599560(void* a);    // 0x00599560 (thiscall receiver)
 void* __fastcall FUN_005994D0(void* a);    // 0x005994D0 (cSpaceInventory ctor)
 struct PropertyLayout {
     void* GetRootWindow();                 // 0x00828100
@@ -53,10 +51,7 @@ struct LayoutHolder {
 };
 void SetWindowImage(LayoutWindow* w, ResKey* k, int a);  // 0x00807BB0 cdecl
 void SetWindowAreaToParent(LayoutWindow* w);             // 0x00806BF0 cdecl
-void* GetImageFromLayout(LayoutHolder* l, uint32_t id);  // 0x008061C0 cdecl
 struct ImgObj { virtual void AddRef(); virtual void Release(); };
-void CreateImageFromResource(ResKey* k, ImgObj** out, int a, int w, int h); // 0x00806230 cdecl
-void SetDrawableImage(LayoutWindow* w, ImgObj* img, int a);                  // 0x008068D0 cdecl
 struct Inv827 { void FUN_00827FA0(uint32_t id, uint32_t g); };                // 0x00827FA0 thiscall
 void FUN_006A0AE0(void* a, uint32_t id, int* o1, void** o2);                 // 0x006A0AE0 cdecl
 extern uint32_t g_0152976C;                                                  // 0x0152976C
@@ -83,10 +78,7 @@ struct UIHost {
     void FUN_00677360(uint32_t arg);
     void FUN_00677380();
     void FUN_006773B0(WinParent* p);
-    void FUN_00677470(uint32_t arg);
-    char FUN_006774C0(uint32_t arg, int* msg);
     char FUN_00677220(WinParent* parent, char a, char b);
-    void FUN_00677530(LayoutWindow* w, ResKey* k);
     void FUN_00677190(int* msg);
 
     char InitCursor();                                      // 0x00828250 (UI::CursorAttachment::Initialize)
@@ -116,17 +108,6 @@ void UIHost::FUN_00677380()
     FUN_00828BE0(this);
 }
 
-// @ 0x00677470
-void UIHost::FUN_00677470(uint32_t arg)
-{
-    if (mp7c) {
-        ((Inv599*)mp7c)->FUN_00599BE0(mp9c);
-        mp7c->v08();
-        FUN_00599530(mp7c);
-        FUN_00808B20((void*)arg, ((PropertyLayout*)mp7c)->GetRootWindow(), 1);
-    }
-}
-
 struct TooltipRec { uint32_t a, b, c; };
 struct SetupHolder { void SetupTooltip(void* a, uint32_t v); };   // 0x00599C40
 
@@ -146,29 +127,6 @@ void UIHost::FUN_006773B0(WinParent* p)
         FUN_00599530(mp7c);
         FUN_00808B20(p, ((PropertyLayout*)mp7c)->GetRootWindow(), 1);
     }
-}
-
-// @ 0x006774C0
-char UIHost::FUN_006774C0(uint32_t arg, int* msg)
-{
-    switch (msg[2]) {
-    case 0x1b:
-        if (msg[1]) {
-            if (((LayoutWindow*)msg[1])->v07() == 0x54f63a3e) {
-                FUN_00677470((uint32_t)msg[1]);
-                return 0;
-            }
-            FUN_006773B0((WinParent*)msg[1]);
-        }
-        break;
-    case 0x1c:
-        if (mp7c) {
-            FUN_00599560(mp7c);
-            return 0;
-        }
-        break;
-    }
-    return 0;
 }
 
 // @ 0x00677190
@@ -231,37 +189,6 @@ char UIHost::FUN_00677220(WinParent* parent, char a, char b)
     }
     }
     return ok;
-}
-
-struct ImgRef {
-    ImgObj* p;
-    void reset() { ImgObj* t = p; if (t) { p = 0; t->Release(); } }
-};
-
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-
-// @ 0x00677530
-void UIHost::FUN_00677530(LayoutWindow* w, ResKey* k)
-{
-    ImgObj* img = (ImgObj*)GetImageFromLayout(&mLayout, k->instance);
-    if (img)
-        img->AddRef();
-    if (!img) {
-        float* r = w->v0D();
-        int h = SseRoundToInt(r[3] - r[1]);
-        int wd = SseRoundToInt(r[2] - r[0]);
-        ImgObj* t = img;
-        _ReadWriteBarrier();
-        if (t) {
-            img = 0;
-            t->Release();
-        }
-        CreateImageFromResource(k, &img, 0, wd, h);
-    }
-    SetDrawableImage(w, img, -1);
-    if (img)
-        img->Release();
 }
 
 // ---------------------------------------------------------------------------

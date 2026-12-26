@@ -35,8 +35,8 @@ typedef int (*TTSingleWidthFn)(TTExecCtx*);
 
 extern "C" int fnt_SuperRound(TTExecCtx* st, int d, int a);                // 0x008ac0b0
 extern "C" int fnt_Super45Round(TTExecCtx* st, int d, int a);              // 0x008ac100
-TTZone* fnt_SH_Common(TTExecCtx* ctx, int* dx, int* dy, int* point);     // 0x008ad850
-static void fnt_SHP_Common(TTExecCtx* c, int dx, int dy);                  // 0x008ad950
+static TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point);  // 0x008ad850
+static __declspec(noinline) void fnt_SHP_Common(TTExecCtx* c, int dx, int dy);  // 0x008ad950
 static int fnt_GetCVTScale(TTExecCtx* s);                                  // 0x008ac370
 unsigned char* fnt_MovePoint(TTExecCtx* env, TTZone* zone, int idx, int delta); // 0x008ac1a0
 unsigned int fnt_RoundDownToGrid(int unused, int d, int a);                // 0x008abfe0
@@ -743,6 +743,78 @@ void fnt_SFVTL(TTExecCtx* s)
   }
   fnt_ComputeAndCheck_PF_Proj(s);
   s->mMoveFnAddr = 0x8ac1a0;
+}
+
+// @ 0x008ad850
+static TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point)
+{
+  TTZone* z;
+  int idx;
+  if (c->mOpcode & 1) {
+    idx = c->mZp0Idx;
+    z = c->mZp0;
+  } else {
+    idx = c->mZp1Idx;
+    z = c->mZp1;
+  }
+
+  int d = c->mProjFn(c, z->mOrgX[idx] - z->mCurX[idx],
+                        z->mOrgY[idx] - z->mCurY[idx]);
+  if (c->mAaField != 0x4000) {
+    if (c->mSingleX != 0) {
+      int f = util_FixDiv((int)c->mSingleX << 4, c->mAaField);
+      *dx = (util_FixMul(d, f) + 4) >> 4;
+    }
+    if (c->mSingleY != 0) {
+      int f = util_FixDiv((int)c->mSingleY << 4, c->mAaField);
+      *dy = (util_FixMul(d, f) + 4) >> 4;
+    }
+  } else {
+    if (c->mSingleX != 0)
+      *dx = ((int (*)(int, unsigned short))util_ShortFracMul)(d, c->mSingleX);
+    if (c->mSingleY != 0)
+      *dy = ((int (*)(int, unsigned short))util_ShortFracMul)(d, c->mSingleY);
+  }
+  *point = idx;
+  return z;
+}
+
+// @ 0x008ad9c0
+// Retail's SHP handler; the name fnt_SHP is taken in this file by the 0x008aded0 function.
+void FUN_008ad9c0(TTExecCtx* c)
+{
+  int dx, dy, point;
+  fnt_SH_Common(c, &dx, &dy, &point);
+  fnt_SHP_Common(c, dx, dy);
+}
+
+// @ 0x008ada00
+void fnt_SHC(TTExecCtx* c)
+{
+  int dx, dy, point;
+  TTZone* zone = fnt_SH_Common(c, &dx, &dy, &point);
+  int moveX = 0;
+  int moveY = 0;
+  if (c->mSingleX) moveX = dx;
+  if (c->mSingleY) moveY = dy;
+  int contour = *--c->mStack;
+  TTZone* target = c->mZp2;
+  if (contour < target->mContourCount) {
+    int p = target->mStartPts[contour];
+    short remaining = target->mEndPts[contour] - p;
+    for (; remaining >= 0; --remaining, ++p) {
+      if (p != point || zone != target) {
+        if (moveX != 0) {
+          target->mOrgX[p] += moveX;
+          target->mTouchFlags[p] |= 1;
+        }
+        if (moveY != 0) {
+          target->mOrgY[p] += moveY;
+          target->mTouchFlags[p] |= 2;
+        }
+      }
+    }
+  }
 }
 
 // @ 0x008adac0

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_0120f980.cpp  __unwindfunclet$?Build_0120f980@@YAXPAXP6AXXZ@Z$0  0120f980  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -1,4 +1,4 @@
-// UTFWinControls: WinScrollbar ctor/factory, WinSlider, SliderDrawable (0x983790-0x984880).
+// UTFWinControls: WinSlider, SliderDrawable (0x983790-0x984880).
 // Window is an offset-faithful stub (vtable calls go through slot casts).
 // WinSlider = Window (0x20c bytes) + IWinSlider subobject at +0x20c; IWinSlider methods get
 // `this` = window + 0x20c (the IWindow subobject is at this-0x208).
@@ -9,162 +9,7 @@ inline void* operator new(size_t, void* p) { return p; }
 typedef void (__thiscall *VFn0)(void*);
 #define VSLOT(T, obj, off) ((T)(*(void***)(obj))[(off) / 4])
 
-extern void* vtbl_WinScrollbar[];
-extern void* vtbl_ScrollbarDrawable[];     // 0x01444874
-
-void* GetDefaultAllocator();                                                       // 009512C0
-void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc);  // 009512D0 (cdecl)
-
-namespace EA {
-class Stopwatch { public:
-    uint32_t pad[6];
-    Stopwatch(int a, int b);                // 0093A560 (ctor)
-    void SetUnits(int units);               // 0093A1A0
-};
-}
-
 namespace EA { namespace UTFWinControls {
-
-struct ScrollWinPrim {
-    virtual void p00();
-    virtual void p04();
-    virtual void p08();
-    virtual void p0c();
-    virtual void p10();
-    virtual void p14();
-    virtual void p18();
-    virtual void p1c();
-    virtual void p20();
-    virtual void p24();
-    virtual void p28();
-    virtual void p2c();
-    virtual void p30();
-    virtual void p34();
-    virtual void p38();
-    virtual void p3c();
-    virtual void p40();
-    virtual void p44();
-    virtual void p48();
-    virtual void p4c();
-    virtual void p50();
-    virtual void p54();
-    virtual void p58();
-    virtual void p5c();
-    virtual void p60();
-    virtual void p64();
-    virtual void p68();
-    virtual void p6c();
-    virtual void p70();
-    virtual void p74();
-    virtual void p78();
-    virtual void p7c();
-    virtual void p80();
-    virtual void p84();
-    virtual void p88();
-    virtual bool GetFlags();                                    // 0x8c
-};
-struct ScrollWinIWin {
-    virtual void w00();
-    virtual void w04();
-    virtual void w08();
-    virtual void w0c();
-    virtual void w10();
-    virtual void w14();
-    virtual void w18();
-    virtual void w1c();
-    virtual void w20();
-    virtual void w24();
-    virtual void w28();
-    virtual void w2c();
-    virtual void w30();
-    virtual void w34();
-    virtual void w38();
-    virtual void w3c();
-    virtual void w40();
-    virtual void w44();
-    virtual void w48();
-    virtual void w4c();
-    virtual void w50();
-    virtual void w54();
-    virtual void w58();
-    virtual void w5c();
-    virtual void w60();
-    virtual void w64();
-    virtual void w68();
-    virtual void w6c();
-    virtual void w70();
-    virtual void w74();
-    virtual void w78();
-    virtual void Notify(int what, int value);                   // 0x7c
-};
-
-struct Window : ScrollWinPrim, ScrollWinIWin {
-    uint32_t p08[(0x20c - 8) / 4];
-    Window();                           // 00962A10
-};
-
-// ---------------------------------------------------------------- scrollbar
-class IWinScrollbar { public:
-    virtual void i00();
-    virtual void i04();
-    virtual void i08();
-    virtual void i0c();
-    virtual void i10();
-    virtual void v14(int a);                                    // 0x14
-    virtual void i18();
-    virtual void i1c();
-    virtual void i20();
-    virtual void v24(int a, int b);                             // 0x24
-    virtual void i28();
-    virtual void v2c(int a, int b);                             // 0x2c
-    virtual void i30();
-    virtual void v34(int a, int b);                             // 0x34
-    virtual void i38();
-    virtual void v3c(int a, int b);                             // 0x3c
-    virtual void i40();
-    virtual void i44();
-    virtual void i48();
-    virtual void i4c();
-    virtual void i50();
-    virtual void i54();
-    virtual void i58();
-    virtual void SetDrawable(void* d);                          // 0x5c
-    IWinScrollbar() {}
-};
-
-class WinScrollbar : public Window, public IWinScrollbar { public:
-    int f210, f214, minThumbSize;
-    int orientation;
-    int hl, sel;
-    int f228, f22c, f230;
-    uint8_t hlComp, selComp;            // 0x234, 0x235
-    uint8_t pad236[2];
-    float thumbOffset;                  // 0x238
-    uint8_t refresh;                    // 0x23c
-    uint8_t pad23d[3];
-    int f240, f244;
-    EA::Stopwatch timer;                // 0x248
-    WinScrollbar();                     // 00983790
-    static IWinScrollbar* CreateDefault(int a1, int a2, int a3, int a4);   // 009839B0
-};
-
-// @ 0x983790
-WinScrollbar::WinScrollbar()
-    : Window(), IWinScrollbar()
-    , f210(0), f214(0), minThumbSize(0x100), orientation(0x10)
-    , hl(1), sel(1), f228(0xf), f22c(8), f230(2)
-    , hlComp(0xff), selComp(0xff)
-    , thumbOffset(0.0f), refresh(0), f240(0)
-    , timer(0, 0)
-{
-    timer.SetUnits(4);
-    if (refresh != 1) {
-        refresh = 1;
-        ScrollWinPrim* p = this;
-        ScrollWinIWin* iw = this;
-        iw->Notify(8, p->GetFlags());
-    }
-}
 
 // Standalone constructor view. The primary IDrawable, secondary ISerializable
 // plus reference count, and IScrollbarDrawable subobjects occupy +0, +4, and +0xc.
@@ -233,30 +78,6 @@ typedef char ScrollbarDrawableViewSize[(sizeof(ScrollbarDrawableView) == 0x2c) ?
 // @ 0x009838a0
 ScrollbarDrawableView::ScrollbarDrawableView() {}
 } // namespace ScrollbarConstruction
-
-class BasicFactory_ScrollbarDrawable { public:
-    ScrollbarConstruction::ScrollbarDrawableView* CreateInstance(int unused, void* alloc);
-};
-
-// @ 0x983940
-ScrollbarConstruction::ScrollbarDrawableView* BasicFactory_ScrollbarDrawable::CreateInstance(int unused, void* alloc) {
-    if (alloc == 0) alloc = GetDefaultAllocator();
-    return new (AllocAligned(0x2c, 4, "UTFWin/EA::UTFWinControls::ScrollbarDrawable", alloc)) ScrollbarConstruction::ScrollbarDrawableView();
-}
-
-// @ 0x9839b0
-IWinScrollbar* WinScrollbar::CreateDefault(int a1, int a2, int a3, int a4) {
-    IWinScrollbar* s = new (AllocAligned(0x2d0, 8, "UTFWin/WinScrollbar", GetDefaultAllocator())) WinScrollbar();
-    if (s) {
-        s->v14(a1);
-        s->v2c(a2, 1);
-        s->v34(a3, 1);
-        s->v3c(a4, 1);
-        s->v24(a2, 0);
-        s->SetDrawable(new (AllocAligned(0x2c, 4, "UTFWin/ScrollbarDrawable", GetDefaultAllocator())) ScrollbarConstruction::ScrollbarDrawableView());
-    }
-    return s;
-}
 
 // ---------------------------------------------------------------- slider
 // Real virtual classes: slot placeholders (sXX = byte offset of the slot) keep the vtable layout.
@@ -447,9 +268,6 @@ class IWinSlider { public:
     float rect[3][4];                   // +0x1c (0x228)
     SliderData* win() { return (SliderData*)((char*)this - 0x20c); }
     SliderIWin* iwin() { return (SliderIWin*)((char*)this - 0x208); }
-    void SetOrientation(int o);                     // 00983B80
-    void SetDrawable(void* d);                      // 00983BA0
-    void SetMinimumValue(int v, int notify);        // 00983C60
     void SetMaximumValue(int v, int notify);        // 00983C90
 };
 
@@ -468,52 +286,6 @@ class WinSlider : public SliderData, public IWinSlider { public:
     void Refresh();                                             // 009844C0
     virtual int ComputeValueAtCursor(float x, float y);         // 00984880
 };
-
-// @ 0x983b80
-void IWinSlider::SetOrientation(int o) {
-    if (o != orient) {
-        orient = o;
-        dirty = 1;
-    }
-}
-
-// @ 0x983ba0
-void IWinSlider::SetDrawable(void* d) {
-    void* r;
-    if (d) r = VSLOT(void*(__thiscall*)(void*), d, 0x10)(d);
-    else r = 0;
-    iwin()->SetDrawable(r);
-    dirty = 1;
-}
-
-// @ 0x983be0
-void IWinSlider::SetValue(int v, char notify) {
-    int old = cur;
-    if (v > maxV) v = maxV;
-    if (v < minV) v = minV;
-    if (v != old) {
-        cur = v;
-        if (notify) {
-            SliderMsg m;
-            m.type = 0xef00a884;
-            m.src = win()->id1 ? win()->id1 : win()->id0;
-            m.from = old;
-            m.to = v;
-            iwin()->SendMessage(&m);
-        }
-        dirty = 1;
-    }
-}
-
-// @ 0x983c60
-void IWinSlider::SetMinimumValue(int v, int notify) {
-    if (minV != v) {
-        int c = cur;
-        minV = v;
-        SetValue(c, notify);
-        dirty = 1;
-    }
-}
 
 // @ 0x983c90
 void IWinSlider::SetMaximumValue(int v, int notify) {

@@ -1929,7 +1929,7 @@ struct wstr {
   ~wstr() {
     if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
   }
-  wstr& append(const wchar_t* p);                    // @ 0x5c3d90
+  wstr& append(const wchar_t* p);                    // 0x5c3d90
   wstr& operator=(const wstr& o);                    // @ 0x57cb60
 };
 struct ColorNode : rbtree_node_base {

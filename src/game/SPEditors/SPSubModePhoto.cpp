@@ -460,8 +460,19 @@ void replace(ForwardIterator first, ForwardIterator last, const T& old_value, co
 }
 }
 namespace eastl {
-template void replace<wchar_t*, wchar_t>(wchar_t*, wchar_t*, const wchar_t&, const wchar_t&);   // 0x0063eda0
+// @ 0x0063eda0
+template void replace<wchar_t*, wchar_t>(wchar_t*, wchar_t*, const wchar_t&, const wchar_t&);
 }
+// an editor resource with two polymorphic bases that owns one buffer
+struct cEditorResBaseX { virtual ~cEditorResBaseX() {} };
+struct cEditorResBaseY { virtual ~cEditorResBaseY() {} };
+struct cEditorBinding : cEditorResBaseX, cEditorResBaseY {
+    uint32_t pad[6];
+    void* mpData;           // +0x20
+    virtual ~cEditorBinding();
+};
+// @ 0x0063ede0 (scalar deleting destructor, emitted with the vtable)
+cEditorBinding::~cEditorBinding() { if (mpData) operator delete(mpData); }
 struct cEffectFactory { IRefCounted* Create(uint32_t id, int a); };  // 0x0045AE10
 __declspec(noinline) IRefCounted* cEffectFactory::Create(uint32_t id, int a) { return 0; }
 struct cUIParamMessageBase { virtual ~cUIParamMessageBase() {} };
