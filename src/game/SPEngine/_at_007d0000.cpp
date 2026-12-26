@@ -838,9 +838,36 @@ struct WideStr {                 // EA::string16-like object returned by 0x0092b
     const wchar_t* mpBegin;
     const wchar_t* mpEnd;
 };
-struct PluginLoader {            // 0x007db0c0  (Loads a plugin DLL by name)
-    bool Load(const char* name, char* afterSemi);
+extern "C" __declspec(dllimport) HMODULE __stdcall LoadLibraryA(const char* name);          // kernel32
+extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(HMODULE module, const char* name);
+struct PluginVersion {
+    int mMajor;
+    int mMinor;
+    int mCustom;
+    int mBuild;
 };
+struct PluginError {
+    int mCode;
+    int mReserved[3];
+};
+struct PluginFunctionTable {
+    unsigned int mStructSize;    // +0x0
+    void* mFunctions[10];        // +0x4
+};
+typedef PluginFunctionTable* (__cdecl* PluginInitFn)(const char* initString, int* pError, PluginVersion version);
+struct PluginLoader : PluginFunctionTable {            // 0x007db0c0  (Loads a plugin DLL by name)
+    HMODULE mModule;             // +0x2c
+    bool Load(const char* name, char* afterSemi);
+    void Unload()
+    {
+        if (mModule) {
+            FreeLibrary(mModule);
+            mModule = 0;
+            memset(this, 0, sizeof(PluginFunctionTable));
+        }
+    }
+};
+inline const unsigned int& SmallerSize(const unsigned int& a, const unsigned int& b) { return b < a ? b : a; }
 struct CommandRunner {
     char pad0[4];
     int (__cdecl* mReadCmd)(int*);   // +0x4
@@ -1749,6 +1776,29 @@ void ManifestSource::Load()
         cm->v11(value, *(int*)((char*)entry + 8));
         entry = (int*)mNext();
     }
+}
+
+// Loads the OpenAutomate plugin DLL and copies its function table (interface version 0.2.0.6).
+// @ 0x007db0c0
+bool PluginLoader::Load(const char* name, char* afterSemi)
+{
+    Unload();
+    mModule = LoadLibraryA(name);
+    if (mModule) {
+        memset(this, 0, sizeof(PluginFunctionTable));
+        PluginVersion version = { 0, 2, 0, 6 };
+        PluginInitFn pInit = (PluginInitFn)GetProcAddress(mModule, "oaPluginInit");
+        if (pInit) {
+            PluginError error;
+            PluginFunctionTable* pTable = pInit(afterSemi, &error.mCode, version);
+            if (pTable && error.mCode == 0) {
+                memcpy(this, pTable, SmallerSize(sizeof(PluginFunctionTable), pTable->mStructSize));
+                return true;
+            }
+        }
+    }
+    Unload();
+    return false;
 }
 
 // @ 0x007db1b0
