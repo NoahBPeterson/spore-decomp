@@ -264,7 +264,7 @@ struct Tree {                                                     // eastl::map
     }
 };
 struct __declspec(novtable) IEditor { virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0c() = 0; };
-struct IHandler { virtual bool HandleMessage(uint32_t id, void* message) = 0; };
+struct IEditorHandler { virtual bool HandleMessage(uint32_t id, void* message) = 0; };
 struct IView {
     virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0c() = 0; virtual void Slot10() = 0; virtual void Slot14() = 0; virtual void Slot18() = 0;
 };
@@ -275,7 +275,7 @@ struct ICounted {
 };
 }
 
-class cCommunityEditor : public CommunityEditorParts::IEditor, public CommunityEditorParts::IHandler,
+class cCommunityEditor : public CommunityEditorParts::IEditor, public CommunityEditorParts::IEditorHandler,
                          public CommunityEditorParts::IView, public CommunityEditorParts::ICounted {
 public:
     cCommunityEditor();                                           // 0x00d0d200

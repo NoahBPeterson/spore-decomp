@@ -11269,7 +11269,6 @@ struct PtrVec2;
 struct cBioElemSort { unsigned int SortBanners(); };              // 0x00b8de30, a planet record's star
 struct PAggC_s00a1_6a90 { void SetMethod(int); };                 // 0x00a16a90, sets the star's empire
 struct cSList_s00fc_c200 { void SetField18(int); };               // 0x00fcc200, sets a civilization's color
-struct Empire_s00bc_e4c0 { void* FUN_00bce4c0(); };               // 0x00bce4c0, its name
 struct ICivilization_s00be_bdd0 { void Fn_00bebdd0(const V3_&); };   // 0x00bebdd0
 struct CT { void FUN_00ac8e90(); };                               // 0x00ac8e90
 struct cMembersT { PtrVec2* FUN_00c8e810(); };                    // 0x00c8e810
@@ -11311,7 +11310,7 @@ struct CityNoun : OwnedNoun {                                     // SP::cCity
     char  mPad04[0x324 - 4];
     void* mpWalls;                                                // +0x324
 };
-struct CityRecord { void SetElementSize(int id); };               // 0x0097d160, sets its civilization
+struct CityRecord { void FUN_0097d160(int id); };               // 0x0097d160, sets its civilization
 struct TurretVector {                                             // eastl::fixed_vector of references, 32 of them
     OwnedNoun** mpBegin;
     OwnedNoun** mpEnd;
@@ -11360,7 +11359,7 @@ void __cdecl SP::SetPoliticalIDForPlanetRecord(void* planet, uint32_t id)
         const int old = ((EA::ResourceMan::DatabasePackedFile*)data)->EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
         if (old == (int)id)
             continue;
-        ((CityRecord*)data)->SetElementSize(id);
+        ((CityRecord*)data)->FUN_0097d160(id);
         if (empire)
             ((cSList_s00fc_c200*)data)->SetField18(SP::cSPIdentity::GetIDColorIDFromColor((const cSPColorRGB&)((SP::cEmpire_s00c3_2980*)empire)->GetColor()));
         if ((void*)record != SP::GetActivePlanetRecord() || GetUniverseContext() != 0)

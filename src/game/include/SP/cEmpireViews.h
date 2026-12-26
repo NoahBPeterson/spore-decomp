@@ -13,6 +13,9 @@ public:
     cSPColorRGB_s00c3_2980 GetColor();    // 0x00c32cd0
 };
 }
+struct Empire_s00bc_e4c0 {                // SPGonzago/SmallFunctions.cpp
+    void* FUN_00bce4c0();                 // 0x00bce4c0, the empire's name
+};
 struct cCivilization_s00be_f8f0 {         // SPGonzago/SmallFunctions.cpp
     void SetColor(const V3_&);            // 0x00bef8f0
 };
