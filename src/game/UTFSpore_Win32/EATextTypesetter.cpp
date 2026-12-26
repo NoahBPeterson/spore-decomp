@@ -29,9 +29,6 @@ extern "C" char kEastlAllocFile[];
 struct Quad16; extern "C" Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result) throw(...);
 namespace rw { namespace audio { namespace core { struct PlugInConfig; }}}
 rw::audio::core::PlugInConfig * CopyPlugInConfigs(rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig *);
-namespace ns0089cdf0 {
-struct C_009e0480_lift { void FUN_009e0480(unsigned int, unsigned int); };
-}
 struct Rule;
 struct RuleVector { Rule* erase(Rule* first, Rule* last); };
 struct RBNode;
@@ -2294,16 +2291,7 @@ __declspec(noinline) void EA::Text::Typesetter::Reset(bool a4)
         *(int*)((char*)(t1006) + 168) = (int)(t1001);
         _ReadWriteBarrier();
         _ReadWriteBarrier();
-        int t1007 = (int)(*(int*)((char*)(t1006) + 4));
-        if (t1007 != (int)*(int*)((char*)(t1006) + 8)) {
-            *(unsigned short*)((char*)(t1007)) = (unsigned short)((unsigned short)((int)0));
-            int t1009 = (int)(*(int*)((char*)(t1006) + 4));
-            *(int*)((char*)(t1006) + 8) = (int)(t1009);
-        }
-        int t1010 = (int)(*(int*)((char*)(t1006) + 28));
-        int t1011 = (int)(*(int*)((char*)(t1006) + 24));
-        ((ns0089cdf0::C_009e0480_lift*)(t1006 + 24))->FUN_009e0480((unsigned int)(t1011), (unsigned int)(t1010));
-        ((EA::Text::LineLayout*)(t1006))->NewLine();
+        reinterpret_cast<LineText_0089c5d0*>(&mLineLayout)->Clear();
         int t1020 = (int)(*(int*)((char*)(t1004) + 980));
         int t1021 = (int)(*(int*)((char*)(t1004) + 976));
         ((RuleVector*)(t1004 + 976))->erase((Rule*)t1021, (Rule*)t1020);
