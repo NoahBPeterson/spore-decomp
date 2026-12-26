@@ -1,4 +1,4 @@
-# Classes that only their generated header defines (tools/ci/copy_check.py --update writes this file).
+# Classes a header under src/game/include defines (tools/ci/copy_check.py --update writes this file).
 # A src/game file that defines one of these at namespace scope fails the byte-match check: include the
 # header instead. <class><TAB><header under src/game/include>
 AABBoxMemoryDumpPolicy	rw/collision/AABBoxMemoryDumpPolicy.h
@@ -75,6 +75,7 @@ BoxSpecificData	rw/collision/BoxSpecificData.h
 Bucket10	SPGonzago/GonzagoPhysicsHelpers.h
 Bucket90	SPGonzago/GonzagoPhysicsHelpers.h
 BufferedVec	SP/cObstacleManager.h
+BufferedWriter	rw/movie/BufferedWriter.h
 BuildState	rw/graphics/BuildState.h
 ButtonVec	SP/ButtonVec.h
 C3ObjA	SP/LoadSaveHelp.h
@@ -110,6 +111,7 @@ ConstraintAllocator	SP/SpeciesManagerTypes.h
 ConstraintVector	SP/SpeciesManagerTypes.h
 ConstraintVectorBase	SP/SpeciesManagerTypes.h
 Constraint_s004d_f2d0	SP/SpeciesManagerTypes.h
+Constraint_s0055_80e0	SP/SpeciesManagerTypes.h
 Container14	SPGonzago/SPMissionTypes.h
 ContextCoreAllocator	EA/Allocator/ContextCoreAllocator.h
 ControllerFormat	rw/oldanimation/ControllerFormat.h
@@ -132,6 +134,7 @@ CurveSampleRot	nSPCreatureAnim/GaitDynamics.h
 CustomDrawable	EA/UTFWin/CustomDrawable.h
 CustomWinProc	EA/UTFWin/CustomWinProc.h
 CustomWindow	EA/UTFWin/CustomWindow.h
+D3D9AdapterInfo	rw/graphics/D3D9AdapterInfo.h
 DasmData	EA/Dasm/DasmData.h
 Database	EA/ResourceMan/Database.h
 DatabasePackedFile	EA/ResourceMan/DatabasePackedFile.h
@@ -191,13 +194,13 @@ Elem12	SPGonzago/SPMissionTypes.h
 EmbeddedMesh	rw/graphics/EmbeddedMesh.h
 EmbeddedState	rw/graphics/EmbeddedState.h
 Empire	SPGonzago/SPMissionTypes.h
+Empire_s00bc_e4c0	SP/cEmpireViews.h
 EncoderRegistry	rw/audio/core/EncoderRegistry.h
 EngineRefPtr	SPEngine/RefPtr.h
 Entry12	SPGonzago/SPMissionTypes.h
 Envelope	EA/Audio/Envelope.h
 Error	EA/Sockets/Error.h
 EventListener	EA/XHTML/DOM/EventListener.h
-EventMap	SP/cSPUIEventLog.h
 ExtentSrc	nSPCreatureAnim/GaitDynamics.h
 ExtinguishBuilding_memory_block	SP/CitizenTree/ExtinguishBuilding_memory_block.h
 Factory	EA/ResourceMan/Factory.h
@@ -217,6 +220,7 @@ FixedBufferAllocator	EA/Allocator/FixedBufferAllocator.h
 FixupContextImpl	rw/core/arena/FixupContextImpl.h
 FloatVec92B0	SP/CreatureAbilityStandIns.h
 FontDescription	EA/Text/FontDescription.h
+FontDescription_s0088b500	EA/Text/FontDescriptionRetail.h
 FontServer	EA/Text/FontServer.h
 FontStyle	EA/Text/FontStyle.h
 FootPair	nSPCreatureAnim/GaitDynamics.h
@@ -249,6 +253,7 @@ GaitVector3	nSPCreatureAnim/GaitDynamics.h
 GaitVector4	nSPCreatureAnim/GaitDynamics.h
 GaitWaypointEntry	nSPCreatureAnim/GaitDynamics.h
 GaitWaypointVec	nSPCreatureAnim/GaitDynamics.h
+GameDataListBase	SP/GameDataListOf.h
 GameTalkProtocol	EA/GameTalk/GameTalkProtocol.h
 GateCitizen_memory_block	SP/CitizenTree/GateCitizen_memory_block.h
 GenParams	SPGonzago/SPMissionTypes.h
@@ -327,6 +332,7 @@ IMessageRC	EA/Messaging/IMessageRC.h
 IMessageServer_s004a_0b70	SP/cSPEditorBlockLimb.h
 IMixable	EA/Audio/IMixable.h
 IModalWindowCallback	EA/UTFWin/IModalWindowCallback.h
+IModalWindowCallbackBase	SP/cSPUISettings.h
 IMsgDebugHook	EA/UTFWin/IMsgDebugHook.h
 INIT_ENCODING	INIT_ENCODING.h
 INetFileCache	EA/Internet/INetFileCache.h
@@ -347,6 +353,8 @@ IResourceManager_s005b_eaf0	SP/EditorPropertyListTypes.h
 IScrollbarDrawable	EA/UTFWinControls/IScrollbarDrawable.h
 ISerAutoUpdate	EA/UTFWinTools/ISerAutoUpdate.h
 ISerializable	EA/UTFWin/ISerializable.h
+ISerializableObject	SPGonzago/SPGonzagoSimulatorBase.h
+ISerializer	EA/UTFWin/ISerializer.h
 ISerializerStream	SP/MissionMgr.h
 IServer	EA/Trace/IServer.h
 IShader	EA/UTFWin/IShader.h
@@ -451,13 +459,13 @@ Matrix44	rw/math/fpu/VectorTemplates.h
 Matrix44Affine	rw/math/vpu/Matrix44Affine.h
 MemoryPool	SP/MemoryPool.h
 MemoryStream	EA/IO/MemoryStream.h
+MemoryStream_s0093_b9e0	EA/IO/MemoryStreamStandIns.h
 MeshCompiledStateLink	rw/graphics/MeshCompiledStateLink.h
 MessageBasic	EA/Messaging/MessageBasic.h
 MessageBasicRC	EA/Messaging/MessageBasicRC.h
 MessageBasicRC5	SP/SpeciesManagerTypes.h
 MessageQueue	EA/Messaging/MessageQueue.h
 MessageRC	EA/Messaging/MessageBasicRC.h
-MessageSendInterface	SP/SpeciesManagerTypes.h
 MessageServer	SPGonzago/SPMissionTypes.h
 MessageValue	SP/SpeciesManagerTypes.h
 Message_s005f_e1d0	SP/cSPUIChoiceDialog.h
@@ -547,6 +555,7 @@ PieTable2090	SP/cSPPieMenu.h
 Plane_s004a_3dc0	SP/cSPEditorBlockSnap.h
 PlanetModel_s00b7_94e0	SP/cObstacleManager.h
 PlanetNameHolder	SPGonzago/SPMissionTypes.h
+PlayerPlanetData	SP/PlayerPlanetData.h
 Playlist	EA/Audio/Playlist.h
 PlugIn	rw/audio/core/PlugIn.h
 PlugInConfig	rw/audio/core/PlugInConfig.h
@@ -602,6 +611,7 @@ RefBlock	nSPCreatureAnim/animation_helpers.h
 RefBlockVec	SP/cSPEditorBlockRepin.h
 RefCountTemplate_s004a_6690	SP/cSPEditorBlockCollision.h
 RefCountTemplate_s004a_b690	SP/cSPEditorModelBlocks.h
+RefCountVBase	SPGonzago/SPGonzagoSimulatorBase.h
 RefCountVTemplate	EA/RefCountVTemplate.h
 RefCountVTemplate_s005f_e1d0	SP/cSPUIChoiceDialog.h
 RefCounted	EA/RefCounted.h
@@ -726,6 +736,7 @@ StrWriter	SP/StrWriter.h
 StreamPool	rw/audio/core/StreamPool.h
 StreamSocket	EA/Sockets/StreamSocket.h
 Stylesheet	EA/XHTML/Style/Stylesheet.h
+SubConstraintVector_s0055_80e0	SP/SpeciesManagerTypes.h
 SubMix	rw/audio/core/SubMix.h
 SubModeParams_t	SP/SubModeParams_t.h
 Submix	EA/Audio/Submix.h
@@ -775,6 +786,7 @@ UIRectangle	Spui/SPUIHelpers.h
 UIRectangleF	Spui/SPUIHelpers.h
 UIScrollHost	Spui/SPUIHelpers.h
 UIWindowInterface	Spui/SPUIHelpers.h
+UIntVecOut	SP/CreatureAbilityStandIns.h
 UIntVector_s004a_0b70	SP/cSPEditorBlockLimb.h
 UfoFear_memory_block	SP/CitizenTree/UfoFear_memory_block.h
 UfoOpenClump_memory_block	SP/CitizenTree/UfoOpenClump_memory_block.h
@@ -829,6 +841,7 @@ WarDataMap	SP/cPlayerViews.h
 WarDataNode	SP/cPlayerViews.h
 WarFlagMap	SP/cPlayerViews.h
 WinGrid	EA/UTFWinControls/WinGrid.h
+WinGrid_s0097_6f90	EA/UTFWinControls/WinGridStandIn.h
 WinProcListMarshaller	EA/UTFWin/WinProcListMarshaller.h
 WinXHTML	EA/UTFWinExtras/WinXHTML.h
 Window	EA/UTFWin/Window.h
@@ -868,13 +881,19 @@ animation_static_data	nSPCreatureAnim/latest_version/animation_static_data.h
 archetype_iterator	SP/SpeciesManagerTypes.h
 archetype_iterator_base	SP/SpeciesManagerTypes.h
 baked_animation	nSPCreatureAnim/baked_animation.h
+baked_animation_data_s009ac530	nSPCreatureAnim/BakedAnimationStandIns.h
+baked_animation_s009ac530	nSPCreatureAnim/BakedAnimationStandIns.h
 basic_string	eastl/string.h
 basic_string_s004a_b690	SP/cSPEditorModelBlocks.h
+basic_string_s0060_87b0	SP/EastlStringStandIns.h
+basic_string_s0060_b730	SP/EastlStringStandIns.h
 behavior_memory_block	nSPBehaviorTree/behavior_memory_block.h
+behavior_stimuli	nSPBehaviorTree/behavior_stimuli.h
 behavior_tree_memory	nSPBehaviorTree/behavior_tree_memory.h
 bignum_st	bignum_st.h
 binary_function	eastl/map.h
 bio_st	bio_st.h
+bitset	eastl/bitset.h
 bitset_s0049_fbd0	SP/cSPEditorBlockRepin.h
 bitset_s004a_0b70	SP/cSPEditorBlockLimb.h
 bitset_s004a_5970	SP/cSPEditorBlockSpine.h
@@ -887,6 +906,8 @@ cAStarClient	SP/cAStarClient.h
 cAStarRequest	SP/cAStarRequest.h
 cAStarSearchMethod	SP/cAStarSearchMethod.h
 cActionCircle	SP/cActionCircle.h
+cActionCircle_s00af_9aa0	SPGonzago/ActionCircleStandIns.h
+cActionCircle_s00af_ab70	SPGonzago/ActionCircleStandIns.h
 cAddBuddyByNameTransaction	SP/Pollen/cAddBuddyByNameTransaction.h
 cAddModelBrushesStep	SP/cAddModelBrushesStep.h
 cAddModelDecalsStep	SP/cAddModelDecalsStep.h
@@ -896,7 +917,9 @@ cAdventurePlanet	SPGonzago/SPMissionTypes.h
 cAgentOrder	SP/cAgentOrder.h
 cAirTradeRoutesGfx	SP/cAirTradeRoutesGfx.h
 cAnimInfo	SP/cAnimInfo.h
+cAnimState	SP/cAnimState.h
 cAnimatingCreature	SP/cAnimatingCreature.h
+cAnimatingCreature_s00a0_27a0	SPGonzago/StandInCallees.h
 cAnimation	SPGonzago/GonzagoCreatureHelpers.h
 cAnimationRemapping	SP/cAnimationRemapping.h
 cAppModeEditorBase	SP/cAppModeEditorBase.h
@@ -941,7 +964,6 @@ cBomb	SP/cBomb.h
 cBoneRange	SP/cBoneRange.h
 cBoolVec	SP/EditorBaseHelpers.h
 cBoundingBox	EA/Swarm/cBoundingBox.h
-cBufView	SP/EditorUtils/ExportContainers.h
 cBufferDraw	SP/cBufferDraw.h
 cBuildMipLevelsJobData	SP/cBuildMipLevelsJobData.h
 cBuilding	SP/cBuilding.h
@@ -958,30 +980,44 @@ cCellBinary	SP/cCellBinary.h
 cCellFluidMap	SP/cCellFluidMap.h
 cCellGame	SP/cCellGame.h
 cCellGfx	SP/cCellGfx.h
+cCellGlobals	SP/cCellGlobals.h
 cCellInfo	SP/cCellInfo.h
 cCellInteraction	SP/cCellInteraction.h
 cCellInteractionState	SP/cCellInteractionState.h
 cCellMode	SP/cCellMode.h
+cCellPowersData	SP/cCellPowersData.h
 cCellSkyboxDrawLayer	SP/cCellSkyboxDrawLayer.h
 cCellUI	SP/cCellUI.h
 cChartPacker	SP/cChartPacker.h
 cCity	SP/cCity.h
 cCityData	SP/cCityData.h
+cCityData_s00fe_ff80	SPGonzago/StandInCallees.h
 cCityDisplayStrategy	Simulator/cCityDisplayStrategy.h
+cCityInputStrategy	Simulator/cCivModeStrategy.h
 cCityMusicNoteEditor	SP/Audio/cCityMusicNoteEditor.h
 cCityTerritory	SP/cCityTerritory.h
 cCityVisualizer	SP/cCityVisualizer.h
 cCityWalls	SP/cCityWalls.h
+cCity_s00bd_8160	SPGonzago/StandInCallees.h
+cCity_s00bd_91e0	SPGonzago/StandInCallees.h
 cCivData	SP/cCivData.h
+cCivModeStrategy	Simulator/cCivModeStrategy.h
 cCivilization	SP/cCivilization.h
+cCivilization_s00be_eb70	SP/cCivilizationViews.h
+cCivilization_s00be_f8f0	SP/cEmpireViews.h
+cCivilization_s00bf_1ba0	SP/cEmpireViews.h
 cClassifierFactory	SP/Traits/cClassifierFactory.h
 cClearRenderingToHeightMapStep	SP/cClearRenderingToHeightMapStep.h
 cClearStallOnBrushTextureStep	SP/cClearStallOnBrushTextureStep.h
+cClearedString16	SP/cSPMission.h
+cClearedVector	SP/cCityVisualizer.h
 cClusterInfo	SP/cClusterInfo.h
 cClusterRect	SP/cClusterRect.h
+cCollectableItems	SP/cCollectableItems.h
 cCollidable	SP/cCollidable.h
 cCollisionResult	SP/cCollisionResult.h
 cCollisionSound	SP/cCollisionSound.h
+cCombatant	SP/cCombatant.h
 cCommManager	SPGonzago/SPMissionTypes.h
 cCommandBase	EA/ArgScript/cCommandBase.h
 cCommandParameterSet	SP/cCommandParameterSet.h
@@ -1079,6 +1115,8 @@ cEffectsResources	SP/cEffectsResources.h
 cEllipticalOrbit	SP/cEllipticalOrbit.h
 cEltArrayRef	SP/cEltArrayRef.h
 cEmbassyData	SP/cEmbassyData.h
+cEmpire	SP/cEmpire.h
+cEmpire_s00c3_2980	SP/cEmpireViews.h
 cEmpire_s00c7_5d70	SP/cPlayerViews.h
 cEmptyBubble	SP/cEmptyBubble.h
 cEntity	SPGonzago/SPMissionTypes.h
@@ -1099,6 +1137,7 @@ cFastParticlesEffect	EA/Swarm/cFastParticlesEffect.h
 cFeatureVector	SP/Traits/cFeatureVector.h
 cFeedUnsubscribeTransaction	SP/Pollen/cFeedUnsubscribeTransaction.h
 cField	SP/cField.h
+cFieldDef	SP/cFieldDef.h
 cFilterChain	SP/cFilterChain.h
 cFilterChainDesc	EA/Swarm/cFilterChainDesc.h
 cFilterDesc	EA/Swarm/cFilterDesc.h
@@ -1119,6 +1158,7 @@ cFutureBase	SP/cFutureBase.h
 cFutureResult	SP/cFutureResult.h
 cGameBundle	SP/cGameBundle.h
 cGameBundleContainer	SP/cGameBundleContainer.h
+cGameData	SP/cGameData.h
 cGameDataBase	SPGonzago/SPMissionTypes.h
 cGameDataView	SP/cGameDataView.h
 cGameEditInputStrategy	SP/cGameEditInputStrategy.h
@@ -1127,8 +1167,11 @@ cGameModelAnimData	SP/cGameModelAnimData.h
 cGameModelDescription	SP/cGameModelDescription.h
 cGameModelResource	SP/cGameModelResource.h
 cGameNounManager	SP/cGameNounManager.h
+cGameNounManager_s00b1_f9c0	SPGonzago/StandInCallees.h
+cGameNounManager_s00b2_5c30	SP/cCivilizationViews.h
 cGameTab	SP/cGameTab.h
 cGameThumbnailInfo	SP/cGameThumbnailInfo.h
+cGameTimeManager	SP/cGameTimeManager.h
 cGenericPressureEvent	SPGonzago/SPMissionTypes.h
 cGetAssetFeedTransaction	SP/Pollen/cGetAssetFeedTransaction.h
 cGetChildWindowCache	EA/UTFWin/cGetChildWindowCache.h
@@ -1138,6 +1181,9 @@ cGetHeightMapStep	SP/cGetHeightMapStep.h
 cGlobalParams	EA/Swarm/cGlobalParams.h
 cGonzagoPhysics	SP/cGonzagoPhysics.h
 cGonzagoSimulator	SP/cGonzagoSimulator.h
+cGonzagoSimulator_s00b20000	SPGonzago/SPGonzagoSimulatorBase.h
+cGonzagoSubsystem	SP/cGonzagoSubsystem.h
+cGonzagoTimer	SP/cGonzagoTimer.h
 cGonzagoTimer_s00c7_b120	SP/cPlayerViews.h
 cGraphicsResource	SP/cGraphicsResource.h
 cGraphicsResourceFactory	SP/cGraphicsResourceFactory.h
@@ -1166,11 +1212,13 @@ cIAmbienceLayerManager	SP/Audio/cIAmbienceLayerManager.h
 cIApp	SP/cIApp.h
 cIAppMode	SP/cIAppMode.h
 cIAppStateManager	SP/cIAppStateManager.h
+cIAppSystem	SP/cIAppSystem.h
 cIAudioGonzagoAccessor	SP/Audio/cIAudioGonzagoAccessor.h
 cIBlockCommand	EA/ArgScript/cIBlockCommand.h
 cIBone	EA/Swarm/cIBone.h
 cICOMSerializer	SP/cICOMSerializer.h
 cICameraController	SP/cICameraController.h
+cICameraManager	SP/cICameraManager.h
 cICityMusic	SP/Audio/cICityMusic.h
 cIClassifier	SP/Traits/cIClassifier.h
 cICommand	EA/ArgScript/cICommand.h
@@ -1217,6 +1265,7 @@ cIProjectile	SP/cIProjectile.h
 cIPropertyManager	SP/cIPropertyManager.h
 cIRTTManager	SP/cIRTTManager.h
 cIReleaseCallback	SP/cIReleaseCallback.h
+cIRenderer	SP/cIRenderer.h
 cIResourceInfo	EA/Swarm/cIResourceInfo.h
 cIResources	EA/Swarm/cIResources.h
 cIRwResource	SP/cIRwResource.h
@@ -1300,6 +1349,7 @@ cListener	SP/Audio/cListener.h
 cLoadJobInfo	SP/cLoadJobInfo.h
 cLoadStampTexturesNowStep	SP/cLoadStampTexturesNowStep.h
 cLoadTerrainTexturesNowStep	SP/cLoadTerrainTexturesNowStep.h
+cLoadingState	Simulator/cCivModeStrategy.h
 cLocalInputState	SP/cLocalInputState.h
 cLocalLightCell	SP/cLocalLightCell.h
 cLocalLightInfo	SP/cLocalLightInfo.h
@@ -1307,6 +1357,7 @@ cLocalLightList	SP/cLocalLightList.h
 cLocalLightingCacheEntry	SP/cLocalLightingCacheEntry.h
 cLocalizedString	SP/cLocalizedString.h
 cLocation	SP/cLocation.h
+cLocomotiveObject	SP/cLocomotiveObject.h
 cMDBoneTransform	SP/cMDBoneTransform.h
 cMDEdgeInfo	SP/cMDEdgeInfo.h
 cMDElementArray	SP/cMDElementArray.h
@@ -1353,6 +1404,7 @@ cMetadataSummarizer	SP/cMetadataSummarizer.h
 cMilitaryAttackCityOrder	SP/cMilitaryAttackCityOrder.h
 cMissionAdventure	SPGonzago/SPMissionTypes.h
 cMissionBalance	SPGonzago/SPMissionTypes.h
+cMissionCommEvent	SPGonzago/SPMissionTypes.h
 cMissionManager	SPGonzago/SPMissionTypes.h
 cMissionManager_s00c4_a850	SPGonzago/SPMissionTypes.h
 cMissionMessage	SPGonzago/SPMissionTypes.h
@@ -1361,6 +1413,7 @@ cMissionRequisite	SP/cSPMissionManager.h
 cMissionUpdateMessage	SPGonzago/SPMissionTypes.h
 cMixMode	SP/Audio/cMixMode.h
 cMixModeManager	SP/Audio/cMixModeManager.h
+cModeSubsystem	Simulator/cCivModeStrategy.h
 cModelDeformationHandle	SP/cModelDeformationHandle.h
 cModelInstance	SP/cModelInstance.h
 cModelManager	SP/cModelManager.h
@@ -1384,6 +1437,7 @@ cNoun	SPEditors/EditorHelpers.h
 cNounCOMFactory	SP/cNounCOMFactory.h
 cNounDefinition	SP/cNounDefinition.h
 cNounWatchWindow	SP/cNounWatchWindow.h
+cNoun_s00c3_f540	SPGonzago/StandInCallees.h
 cNullState	EA/ArgScript/cNullState.h
 cNullTextureManager	cNullTextureManager.h
 cOTDBPrefetchTransaction	SP/Pollen/cOTDBPrefetchTransaction.h
@@ -1398,6 +1452,7 @@ cObstacleManager	SP/cObstacleManager.h
 cOccluder	cOccluder.h
 cOnlineTab	SP/cOnlineTab.h
 cOption	SP/cOption.h
+cOptionTab	SP/cOptionTab.h
 cOptionsSpec	EA/ArgScript/cOptionsSpec.h
 cOrnament	SP/cOrnament.h
 cOrnamentData	SP/cOrnamentData.h
@@ -1428,9 +1483,11 @@ cPathPoint	EA/Swarm/SwarmMath.h
 cPerimeterRoute	SP/cPerimeterRoute.h
 cPersonalityUnlockTable	SP/cPlayerViews.h
 cPhysicsNounTuning	SP/cPhysicsNounTuning.h
+cPlanet	SP/cPlanet.h
 cPlanetClue	SP/cPlanetClue.h
 cPlanetClueObj	SPGonzago/SPMissionTypes.h
 cPlanetList	SPGonzago/SPMissionTypes.h
+cPlanetModel	SP/cPlanetModel.h
 cPlanetRange	SPGonzago/SPMissionTypes.h
 cPlanetRecord	SP/cPlanetRecord.h
 cPlanetRibbonGfx	SP/cPlanetRibbonGfx.h
@@ -1444,6 +1501,7 @@ cPlayModePath	SP/cPlayModePath.h
 cPlayModePhoto	SP/cPlayModePhoto.h
 cPlayModePhotoName	SP/cPlayModePhoto.h
 cPlayModeTokenTranslator	SP/cPlayModeTokenTranslator.h
+cPlayer	SP/cPlayer.h
 cPlayerInner	SP/cPlayerViews.h
 cPlayerInventory	SPGonzago/SPMissionTypes.h
 cPlayerPropertySource	SP/cPlayerViews.h
@@ -1463,6 +1521,7 @@ cPrivateObjectDatabaseOStream	SP/cPrivateObjectDatabaseOStream.h
 cProfZone	SP/cProfZone.h
 cProfZoneStack	SP/cProfZoneStack.h
 cPropLayout	Spui/SPUIHelpers.h
+cPropertyList	SP/cPropertyList.h
 cPropertyList_s00c4_a850	SPGonzago/SPMissionTypes.h
 cPropertyManager	SP/cPropertyManager.h
 cPropertyUI	SP/cPropertyUI.h
@@ -1481,14 +1540,13 @@ cRectAllocator	SP/cRectAllocator.h
 cRefCountedBase	SP/EditorUtils/ExportContainers.h
 cRefCountedKDTree	SP/cRefCountedKDTree.h
 cRefObject	cRefObject.h
-cRefPtr	SP/EditorUtils/ExportContainers.h
-cRefTarget	SP/EditorUtils/ExportContainers.h
 cRegNode	SP/LoadSaveHelp.h
 cRegisterSkinModelJob	SP/EditorUtils/cRegisterSkinModelJob.h
 cRegistrationDialog	SP/Pollen/cRegistrationDialog.h
 cRegistry	SP/cRegistry.h
 cRehashPolicy	SP/cPlayerViews.h
 cRelationshipData	SP/cRelationshipData.h
+cRelationshipManager	SP/cRelationshipManager.h
 cRenderConvolutionShadow	SP/cRenderConvolutionShadow.h
 cRenderJobInfo	SP/cRenderJobInfo.h
 cRenderStats	SP/cRenderStats.h
@@ -1524,10 +1582,12 @@ cSPCellPartAttachment	SP/cSPCellPartAttachment.h
 cSPColorRGB	cSPColorRGB.h
 cSPColorRGBA	cSPColorRGBA.h
 cSPColorRGB_s004a_b690	SP/cSPEditorModelBlocks.h
+cSPColorRGB_s00c3_2980	SP/cEmpireViews.h
 cSPColorSwatch	SP/cSPColorSwatch.h
 cSPCreatureAnimManager	SP/cSPCreatureAnimManager.h
 cSPCreatureAnimWorld	SP/cSPCreatureAnimWorld.h
 cSPCreatureAnimal	SP/cSPCreatureAnimal.h
+cSPCreatureBase	SP/cSPCreatureBase.h
 cSPCreatureCitizen	SP/cSPCreatureCitizen.h
 cSPCreatureMission	SP/cSPCreatureSpeciesMission.h
 cSPCreatureSpeciesMission	SP/cSPCreatureSpeciesMission.h
@@ -1553,12 +1613,14 @@ cSPEditorComplexityMeter	SP/cSPEditorComplexityMeter.h
 cSPEditorDevUI	SP/cSPEditorDevUI.h
 cSPEditorEconomy	SP/cSPEditorEconomy.h
 cSPEditorExportCreatureModel	SP/cSPEditorExportCreatureModel.h
+cSPEditorHandle	SP/cSPEditorHandle.h
 cSPEditorHandleBallConnector	SP/cSPEditorHandleBallConnector.h
 cSPEditorHandleDeform	SP/cSPEditorHandleDeform.h
 cSPEditorHandleRotationBall	SP/cSPEditorHandleRotationBall.h
 cSPEditorHandleRotationRing	SP/cSPEditorHandleRotationRing.h
 cSPEditorHandleSpine	SP/cSPEditorHandleSpine.h
 cSPEditorLimbJoint	SP/cSPEditorLimbJoint.h
+cSPEditorLimbStructure	SP/cSPEditorLimbStructure.h
 cSPEditorLimbStructure_s004a_0b70	SP/cSPEditorBlockLimb.h
 cSPEditorManipulationObject	SP/cSPEditorManipulationObject.h
 cSPEditorManipulationPinKneeSurface	SP/cSPEditorManipulationPinKneeSurface.h
@@ -1613,9 +1675,11 @@ cSPLivingUniverse	SP/cSPLivingUniverse.h
 cSPMatrix3	cSPMatrix3.h
 cSPMatrix3_s0049_fbd0	SP/cSPEditorBlockRepin.h
 cSPMatrix4	cSPMatrix4.h
+cSPMission	SP/cSPMission.h
 cSPMissionAdventureBase	SPGonzago/SPMissionTypes.h
 cSPMissionBase	SP/cSPMissionBase.h
 cSPMissionHappinessEvent	SP/cSPMissionHappinessEvent.h
+cSPMissionManager	SP/cSPMissionManager.h
 cSPMissionMultiDelivery	SPGonzago/SPMissionTypes.h
 cSPMission_s00c4_4c70	SPGonzago/SPMissionTypes.h
 cSPMission_s00c4_5860	SPGonzago/SPMissionTypes.h
@@ -1669,6 +1733,7 @@ cSPSkinPaintParticleDescription	cSPSkinPaintParticleDescription.h
 cSPSpaceEconomyTuning	SP/cSPSpaceEconomyTuning.h
 cSPSpaceInventoryItem	SP/cSPSpaceInventoryItem.h
 cSPSpaceToolData	SP/cSPSpaceToolData.h
+cSPSpaceToolData_s0104_bcc0	SPGonzago/SPToolManager.h
 cSPSphereTree	SP/cSPSphereTree.h
 cSPSwatch	SP/cSPSwatch.h
 cSPTimer	SP/cSPTimer.h
@@ -1699,6 +1764,8 @@ cSPUICursorManagerPrimaryBase	Spui/cSPUICursorManager.h
 cSPUICursorManagerSecondaryBase	Spui/cSPUICursorManager.h
 cSPUICursorManagerVtable	Spui/cSPUICursorManager.h
 cSPUICustomRenderer	Spui/cSPUICustomRenderer.h
+cSPUIEventLog	SP/cSPUIEventLog.h
+cSPUIEventLogMap	SP/cSPUIEventLog.h
 cSPUIEventLog_s00c4_5860	SPGonzago/SPMissionTypes.h
 cSPUIFeedEdit	SP/cSPUIFeedEdit.h
 cSPUIFeedEditAssetView	SP/cSPUIFeedEditAssetView.h
@@ -1813,6 +1880,7 @@ cSpacePlayerWarData	SP/cSpacePlayerWarData.h
 cSpacePlayerWarData_s00c7_b120	SP/cPlayerViews.h
 cSpaceRelationshipTuning	SPGonzago/SPMissionTypes.h
 cSpaceTradeRouteManager	SP/cSpaceTradeRouteManager.h
+cSpatialObject	SP/cSpatialObject.h
 cSpatialObjectView	Simulator/cSpatialObjectView.h
 cSpear	SP/cSpear.h
 cSpeciesArchetype	SP/cSpeciesArchetype.h
@@ -1828,8 +1896,10 @@ cSpeedInfo	SP/cSpeedInfo.h
 cSphereLight	SP/cSphereLight.h
 cStar	SP/cStar.h
 cStarClue	SP/cStarClue.h
+cStarManager	SP/cStarManager.h
 cStarManager_s00c4_a850	SPGonzago/SPMissionTypes.h
 cStarMap	SPGonzago/SPMissionTypes.h
+cStarRecord	SP/cStarRecord.h
 cStarRecord_s00c4_7a10	SPGonzago/SPMissionTypes.h
 cStartBrushRendering	SP/cStartBrushRendering.h
 cState	EA/ArgScript/cState.h
@@ -1857,6 +1927,7 @@ cSystem	SP/Audio/cSystem.h
 cTelemetry	SP/cTelemetry.h
 cTelemetryItem	SP/cTelemetryItem.h
 cTelemetryUploadTransaction	SP/Pollen/cTelemetryUploadTransaction.h
+cTerraformingManager	SP/cTerraformingManager.h
 cTerrainDecal	SP/cTerrainDecal.h
 cTerrainDecalSegListInfo	SP/cTerrainDecalSegListInfo.h
 cTerrainDecalSegmentInfo	SP/cTerrainDecalSegmentInfo.h
@@ -1866,6 +1937,7 @@ cTerrainGenerationSteps	SP/cTerrainGenerationSteps.h
 cTerrainMapBase	SP/cTerrainMapBase.h
 cTerrainMapRef	SP/cTerrainMapSet.h
 cTerrainMapSet	SP/cTerrainMapSet.h
+cTerrainSphere	SP/cTerrainSphere.h
 cTerrainSphereConfig	SP/cTerrainSphereConfig.h
 cTerrainSphereDecal	SP/cTerrainSphereDecal.h
 cTerrainSphereImpostorJob	SP/cTerrainSphereImpostorJob.h
@@ -1917,7 +1989,7 @@ cUnknownTypedValueToString	SP/cUnknownTypedValueToString.h
 cUserMatchTransaction	SP/Pollen/cUserMatchTransaction.h
 cVarListSerializer	SP/cVarListSerializer.h
 cVariantFragmentInfo	SP/cVariantFragmentInfo.h
-cVec2	Spui/SPUIHelpers.h
+cVec2	Spui/cVec2.h
 cVehicle	SP/cVehicle.h
 cVehicleData	SP/cVehicleData.h
 cVehicleGroupOrder	SP/cVehicleGroupOrder.h
@@ -1960,6 +2032,7 @@ decider_preconditions	nSPBehaviorTree/decider_preconditions.h
 decider_state	nSPBehaviorTree/decider_state.h
 decider_timer	nSPBehaviorTree/decider_timer.h
 deforms	nSPCreatureAnim/deforms.h
+deque	eastl/deque.h
 dh_method	dh_method.h
 dh_st	dh_st.h
 dtls1_bitmap_st	dtls1_bitmap_st.h
@@ -2084,6 +2157,7 @@ key_data_float32	nSPCreatureAnim/latest_version/key_data_float32.h
 key_data_frame_info	nSPCreatureAnim/latest_version/key_data_frame_info.h
 key_data_quaternion	nSPCreatureAnim/latest_version/key_data_quaternion.h
 key_data_vector3	nSPCreatureAnim/latest_version/key_data_vector3.h
+map_value_compare	eastl/vector_map_search.h
 matrix_3x3	checkerlib/matrix_3x3.h
 metaball_m128_block	nSPSkinner/metaball_m128_block.h
 multimap	eastl/map.h
@@ -2147,10 +2221,10 @@ tUintVec	SP/cPlayerViews.h
 tVehicleOrders	SP/tVehicleOrders.h
 tVignetteEntry	SP/tVignetteEntry.h
 tWeaponInfo	SP/tWeaponInfo.h
-t_atom	EA/Audio/Eapd/EapdClass.h
+t_atom	EA/Audio/Eapd/t_atom.h
 t_class	EA/Audio/Eapd/EapdClass.h
 t_methodentry	EA/Audio/Eapd/EapdClass.h
-t_symbol	EA/Audio/Eapd/EapdClass.h
+t_symbol	EA/Audio/Eapd/t_symbol.h
 tagRECT	tagRECT.h
 tidHolder	EA/Audio/tidHolder.h
 unary_function	eastl/map.h
@@ -2164,6 +2238,7 @@ vector_allocator_slot	eastl/vector.h
 vector_map	eastl/vector_map.h
 vector_s004a_b690	SP/cSPEditorModelBlocks.h
 vector_set	eastl/vector_map.h
+wide_string	eastl/wide_string.h
 x509_st	x509_st.h
 x509_store_ctx_st	x509_store_ctx_st.h
 x509_store_st	x509_store_st.h
