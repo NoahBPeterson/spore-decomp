@@ -301,11 +301,9 @@ struct Vec3
     f32 y;
     f32 z;
 };
-struct Quaternion;
-struct Vec3;
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation_2(rw::math::fpu::QuaternionTemplate<float, 0>*, const Vec3*, const Vec3*);  // 0x00b7f1f0
-    Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vec3* position);  // 0x00b7f190
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* position);  // 0x00b7f190
 };
 __forceinline void COps::FUN_00b7f1f0(void* a, void* b, u32 c)
 { ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation_2((rw::math::fpu::QuaternionTemplate<float, 0>*)a, (const Vec3*)b, (const Vec3*)c); }
@@ -1846,6 +1844,7 @@ class cAStar;
 cAStar* GamePathManager();                                 // 0x00b3d290
 class cGameData_s00af_9aa0;
 namespace cActionCircle_s00af_9aa0 { class tSlot { public: void Reserve(cGameData_s00af_9aa0* noun); }; }   // 0x00afa030
+struct ActionCircleStorage { uint32_t mData[sizeof(cActionCircle) / 4]; };
 struct VehicleSelection;
 struct SelectionCursor {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
@@ -1878,6 +1877,11 @@ struct VehicleSelection {                                  // vector<AutoRefCoun
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     VehicleSelection() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~VehicleSelection() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+};
+struct VehicleCircle : ActionCircleStorage {              // SP::cActionCircle
+    __forceinline VehicleCircle() { ((cActionCircle*)this)->cActionCircle::cActionCircle(); }
+    __forceinline ~VehicleCircle() { ((cActionCircle_s00af_ab70*)this)->~cActionCircle_s00af_ab70(); }
+    __forceinline eastl::vector<cActionCircle::tSlot, eastl::sp_vector_allocator>& Slots() { return ((cActionCircle*)this)->mSlots; }
 };
 static __forceinline SelectionCursor* TheCursor() { return (SelectionCursor*)SP_GetGameTerrainCursor(); }
 // the first g_1581994 vehicles get mode 1, the others mode 2
@@ -1915,7 +1919,7 @@ __declspec(noinline) int cCityInputStrategy_s00cf_1ca0::EndSelection(const void*
         } else if (destination->x * destination->x + destination->y * destination->y + destination->z * destination->z > 0.0f) {
             int sent = 0;
             const int groupID = FUN_00ac15e0((char*)GamePathManager());
-            cActionCircle circle;
+            VehicleCircle circle;
             const float radius = (float)FUN_00af9dd0(8.0f, selection.size()) + 16.0f;
             const cSPVector3 facing = *(const cSPVector3*)&gSurfaceDir;
             (((cPlanetModel_s00b7_ea80*)PlanetModel())->*reinterpret_cast<OrientationFn>(&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation))(*destination);
@@ -1928,10 +1932,10 @@ __declspec(noinline) int cCityInputStrategy_s00cf_1ca0::EndSelection(const void*
             for (cSpatialObject** it = selection.mpBegin; it != selection.mpEnd; ++it) {
                 ::cVehicle* const vehicle = *it ? (::cVehicle*)(*it)->AsInterface((EA::COM::InterfaceId)0x137e8e0) : 0;
                 if (vehicle && vehicle->CanOccupyTerrain((int)destination)) {
-                    const int slotCount = (int)circle.mSlots.size();
+                    const int slotCount = (int)circle.Slots().size();
                     cSPVector3 position = *destination;
                     for (int i = 0; i < slotCount; ++i) {
-                        cActionCircle::tSlot& slot = circle.mSlots[i];
+                        cActionCircle::tSlot& slot = circle.Slots()[i];
                         if (!slot.mOccupied && vehicle->CanOccupyTerrain((int)&slot.mPos)) {
                             ((cActionCircle_s00af_9aa0::tSlot*)&slot)->Reserve((cGameData_s00af_9aa0*)vehicle);
                             position = slot.mPos;

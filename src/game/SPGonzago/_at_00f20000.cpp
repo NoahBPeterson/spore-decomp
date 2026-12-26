@@ -43,7 +43,6 @@ extern wchar_t gEmptyString16[];
 #include "EA/IO/MemoryStream.h"
 #include "EA/AutoRefCount.h"
 #include "EA/Allocator/ZoneObject.h"
-#include "EA/ResourceMan/DatabasePackedFile.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Variant.h"
 #include "EA/IO/StreamAdapter.h"
@@ -4185,7 +4184,7 @@ bool ScenarioResourceFile::Write(EA::IO::IStream* stream)
 {
     bool bOk = WriteValue(stream, kScenarioSignature) && WriteValue(stream, kScenarioVersion) && mThumbnail.Write(stream);
 
-    EA::AutoRefCount<ScenarioPackage> package((ScenarioPackage*)new ("Simulator", 0, 0, 0, 0) EA::ResourceMan::DatabasePackedFile(0, 0));
+    EA::AutoRefCount<ScenarioPackage> package((ScenarioPackage*)new ("Simulator", 0, 0, 0, 0) DatabasePackedFile(0, 0));
     EA::AutoRefCount<EA::IO::MemoryStream> memory(
         (EA::IO::MemoryStream*)new ("Simulator", 0, 0, 0, 0) EA::IO::MemoryStreamOps(0, 0, (int)"UTF/MemoryStream"));
     ((EA::IO::MemoryStreamOps*)memory.get())->SetResize(1, 1.0f);

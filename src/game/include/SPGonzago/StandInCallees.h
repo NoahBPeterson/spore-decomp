@@ -3,8 +3,19 @@
 // other files can name them.
 #ifndef GAME_SPGONZAGO_STANDINCALLEES_H
 #define GAME_SPGONZAGO_STANDINCALLEES_H
+#include "EA/Allocator/ZoneObject.h"
 
 struct cCreatureList;
+
+struct IAlloc;
+struct DatabasePackedFile {              // UTFSpore_Win32/DatabasePackedFile.cpp
+    DatabasePackedFile(const wchar_t* path, IAlloc* alloc);   // 0x008d9f80
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line);
+    }
+    char mData[0x388];
+};
 namespace rw { namespace math { namespace fpu { template <typename T, int Tag> class Vector3Template; } } }
 
 struct cCity_s00bd_91e0 {                // SPGonzago/SPCity.cpp

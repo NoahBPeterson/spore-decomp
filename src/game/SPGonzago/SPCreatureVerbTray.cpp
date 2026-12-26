@@ -1213,7 +1213,7 @@ struct cSPUITooltipManager {                             // defined in Spui/SPUI
     uint32_t ShowTooltip(char bShow, void* pParent, float* pRect, int wndID, float* pOffset, const wchar_t* text,
                          uint32_t data, uint32_t behavior, char bDetail);                                          // 0x008356e0
 };
-struct SpeciesDBLayout { int GetField(int ability); };   // 0x004d47d0, the evolution points an ability adds
+void SpeciesDB_Op2(void* self);                          // 0x004d47d0, called as int (species, ability): the evolution points an ability adds
 struct RolloverText {                                    // eastl::basic_string<wchar_t>
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -1240,7 +1240,7 @@ struct RolloverAbility {
 };
 struct RolloverCreature {
     char             mPad0[0xb20];
-    SpeciesDBLayout* mpSpecies;                          // +0xb20
+    void*            mpSpecies;                          // +0xb20
 };
 struct TextFormatter {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
@@ -1285,7 +1285,7 @@ void sRollover_SetFields(uint32_t buttonID)
 
                 RolloverCreature* const creature = (RolloverCreature*)FUN_00d1e610();
                 if (creature && IsCreatureGame() && (ability->mType == 0 || ability->mType == 1)) {
-                    const int64_t points = (uint32_t)creature->mpSpecies->GetField(ability->mAbility);
+                    const int64_t points = (uint32_t)((int (__thiscall*)(void*, int))&SpeciesDB_Op2)(creature->mpSpecies, ability->mAbility);
                     if (points > 0) {
                         textID = 0x681d203;
                         tokenCount = 4;
