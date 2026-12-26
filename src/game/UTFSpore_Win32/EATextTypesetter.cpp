@@ -29,6 +29,11 @@ extern "C" char kEastlAllocFile[];
 struct Quad16; extern "C" Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result) throw(...);
 namespace rw { namespace audio { namespace core { struct PlugInConfig; }}}
 rw::audio::core::PlugInConfig * CopyPlugInConfigs(rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig *);
+namespace ns0089cdf0 {
+struct C_009e0480_lift { void FUN_009e0480(unsigned int, unsigned int); };
+}
+struct Rule;
+struct RuleVector { Rule* erase(Rule* first, Rule* last); };
 struct RBNode;
 RBNode * RBTreeIncrement(RBNode *);
 namespace eastl { struct rbtree_node_base; }
@@ -2277,13 +2282,6 @@ void Typesetter_0089c5d0::BeginLine(bool bAdvance)
     mLine.Clear();
 }
 
-namespace ns0089cdf0 {
-struct C_009e0480_lift { void FUN_009e0480(unsigned int, unsigned int); };
-}
-struct Rule;
-struct RuleVector { Rule* erase(Rule* first, Rule* last); };
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x0089cdf0
 __declspec(noinline) void EA::Text::Typesetter::Reset(bool a4)
 {
