@@ -179,3 +179,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?CaptureGIF@cAppModeEditorBase_s0058_5d40@SP@@QAEXPAUEmptyStr_s0058_5d40@2@@Z  005809a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?UpdateIdleAnimations@cEditorBase@@QAEXMMI@Z  0057e480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?DrawLayerGif@EditorBaseMain@@QAEXHHPAUDrawCtx@@H@Z  005812b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnMouseMoveUpdate@cAppModeEditorBase@SP@@QAE_NMMII@Z  0058ba60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

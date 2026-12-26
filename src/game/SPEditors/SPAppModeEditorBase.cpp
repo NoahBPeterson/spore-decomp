@@ -19181,34 +19181,32 @@ bool SP::cAppModeEditorBase::OnKeyDown(unsigned int a, unsigned int b)
 bool SP::cAppModeEditorBase::OnMouseUp(unsigned int x, float y, float button, unsigned int flags)
 { (void)x; (void)y; (void)button; (void)flags; return 0; }
 
+namespace SP { namespace EditorUtils {
+struct cSkinOwner;
+void RefreshLimbSkins(cSPEditorBlock_s004a_5970*, bool);           // 0x004a6660
+void RebuildLimbSkins(cSPEditorBlock_s004a_5970*, cSkinOwner*);    // 0x004a6640
+} }
 namespace n58ba60 {
-extern const float g_13f9428;   // 0x013f9428
-struct PickResult {
-    void* block;        // +0x00
-    void* handle;       // +0x04
-    float hit[3];       // +0x08
-    bool pickedSkin;    // +0x14
-    int region;         // +0x18
-};
-struct cModel {
-    int GetBlockCount();                   // 0x004accf0
-    void* GetBlock(int index, int zero);   // 0x004accb0
-};
-struct cBlockF {
-    void FUN_0043a830();                   // 0x0043a830
+struct cBlock {
+    char     pad000[0xdc8];
+    uint32_t mFlags;                       // +0xdc8
+    __forceinline bool TestFlag(int bit) const { return ((mFlags >> bit) & 1) != 0; }
 };
 struct cHandle {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual int GetTypeId();               // +0x10
-    void* GetEditorBlock();                // 0x0047e6c0
+    cBlock* GetEditorBlock();              // 0x0047e6c0
 };
-struct cPalette { bool FUN_005ca920(); };   // 0x005ca920
-__forceinline void* GetBoneForHandle(int* handle) { return ::GetBoneForHandle((::IObjV**)handle); }       // 0x004aa030
-__forceinline bool AreInSameLimb(void* a, void* b) { return ::SP::EditorUtils::AreInSameLimb((::SP::cSPEditorBlock_s004a_5970*)a, (::SP::cSPEditorBlock_s004a_5970*)b); }      // 0x004a60a0
-__forceinline bool IsBlockLocked(void* p) { return ::SP::EditorUtils::IsLimbConnected((::SP::cSPEditorBlock_s004a_5970*)p); }               // 0x004a6120
-void RefreshLimbSkins(void* p, int v);     // 0x004a6660
-void RebuildLimbSkins(void* p, void* q);   // 0x004a6640
-struct cBoolVecF { void FUN_005810a0(); };     // 0x005810a0
+typedef ::SP::cSPEditorBlock_s004a_5970 LimbBlock;
+__forceinline cHandle* HandleOf(void* model)
+{
+    if (model) {
+        ::IObjV** const owner = (::IObjV**)((char*)model + 0x64);
+        if (*owner)
+            return (cHandle*)::GetBoneForHandle(owner);
+    }
+    return 0;
+}
 }
 struct cEditorMouseMove_58ba60 {
     uint32_t pad00[0x34 / 4];
@@ -19219,9 +19217,9 @@ struct cEditorMouseMove_58ba60 {
     uint32_t pad40[(0x68 - 0x40) / 4];
     float m68;                             // +0x68
     uint32_t pad6c[(0x98 - 0x6c) / 4];
-    n58ba60::cModel* mpModel;              // +0x98
+    ::SP::cSPEditorModel* mpModel;         // +0x98
     uint32_t pad9c[(0xcc - 0x9c) / 4];
-    n58ba60::cBlockF* mpBlock;             // +0xcc
+    n58ba60::cBlock* mpBlock;             // +0xcc
     uint32_t padd0[(0xe4 - 0xd0) / 4];
     n58ba60::cHandle* mpHandle;            // +0xe4
     bool mbE8;                             // +0xe8
@@ -19241,9 +19239,9 @@ struct cEditorMouseMove_58ba60 {
     uint8_t pad384;
     bool mb385;                            // +0x385
     uint8_t pad386[(0x39c - 0x386)];
-    n58ba60::cBoolVecF mBoolVec;           // +0x39c
+    cBoolVec* mBoolVec;           // +0x39c
     uint32_t pad39c[(0x3c4 - 0x39c - 4) / 4];
-    n58ba60::cPalette* mpPalette;          // +0x3c4
+    ::SP::cSPPaletteUI_s005c_a070* mpPalette;          // +0x3c4
     uint32_t pad3c8[(0x470 - 0x3c8) / 4];
     uint8_t pad470[2];
     bool mb472;                            // +0x472
@@ -19257,170 +19255,122 @@ struct cEditorMouseMove_58ba60 {
     uint32_t pad48c[(0x4d4 - 0x48c) / 4];
     bool mb4d4;                            // +0x4d4
 
-    __forceinline bool OnMouseMoveUpdate(float x, float y, unsigned int a, unsigned int b);
-    n58ba60::PickResult* Pick(n58ba60::PickResult* out, float x, float y, bool blocksOnly);   // 0x0057af00
-    void FUN_00586960();                   // 0x00586960
-    bool IsMousedOverModel(float x, float y);   // 0x00573a60
-    void SomeLoader();                     // 0x00577dd0
-    void UpdateHint();                     // 0x00573970
-    void FUN_005724a0();                   // 0x005724a0
-    void SetRolloverHandle(void* handle, int mode);   // 0x00573d70
-    void SetActiveBlock(void* block, int region);     // 0x00573c00
-    void FUN_005820a0();                   // 0x005820a0
+    EditorPickResult Pick(float x, float y, bool blocksOnly) { return ((::SP::cAppModeEditorBase_s0057_af00*)this)->Pick(x, y, blocksOnly); }
+    __forceinline void PaintSkin() { ((::SP::cAppModeEditorBase_s0058_5d40*)this)->FUN_00586960(); }
+    __forceinline bool IsMousedOverModel(float x, float y) { return ((::SP::cAppModeEditorBase_s0057_3520*)this)->IsMousedOverModel(x, y); }
+    __forceinline void ShowCursor() { ((::SP::cAppModeEditorBase_s0057_7130*)this)->::SP::cAppModeEditorBase_s0057_7130::SomeLoader(); }
+    __forceinline void UpdateHint() { ((::SP::cAppModeEditorBase_s0057_3520*)this)->UpdateHint(); }
+    __forceinline void StopFade() { ((::SP::cAppModeEditorBase_s0057_18f0*)this)->StopFade(); }
+    __forceinline void SetRolloverHandle(void* handle, int mode) { ((::SP::cAppModeEditorBase_s0057_3520*)this)->SetRolloverHandle((::SP::cSPEditorHandle_s0057_3520*)handle, mode); }
+    __forceinline void SetActiveBlock(void* block, int region) { ((::SP::cAppModeEditorBase_s0057_3520*)this)->SetActiveBlock((::SP::cEditorBlock*)block, region); }
 };
 
-__forceinline bool cEditorMouseMove_58ba60::OnMouseMoveUpdate(float x, float y, unsigned int a, unsigned int b)
+// @ 0x0058ba60
+// Follows the mouse over the model: which block or handle is under it, and what that lights up.
+bool SP::cAppModeEditorBase::OnMouseMoveUpdate(float x, float y, unsigned int, unsigned int elapsed)
 {
     using namespace n58ba60;
-    (void)a;
+    cEditorMouseMove_58ba60* const self = (cEditorMouseMove_58ba60*)this;
     bool pickedSkin = false;
-    PickResult pick;
-    if (mb472) {
-        m474 = (float)b * g_13f9428 + m474;
-        float deadline = m474;
-
-        bool expired = deadline >= m478;
-        if (!expired) {
-            float dx = x - m480;
-            float dy = y - m484;
-            float dist = InlineSqrt(dx * dx + dy * dy);
-            expired = dist > m47c;
+    if (self->mb472) {
+        self->m474 += (float)elapsed * 0.001f;
+        bool paint = self->m474 >= self->m478;
+        if (!paint) {
+            const float dx = x - self->m480;
+            const float dy = y - self->m484;
+            paint = InlineSqrt(dx * dx + dy * dy) > self->m47c;
         }
-        if (expired)
-            FUN_00586960();
+        if (paint)
+            self->PaintSkin();
     }
-
-    if (!mb38)
+    if (!self->mb38)
         return true;
 
-    bool cVar5 = mb385;
-    mb38 = false;
-
-    if (cVar5 && mEditorMode == 0) {
-        if (!mb4d4) {
-            if (IsMousedOverModel(x, y)) {
-                m68 = 0.0f;
-                SomeLoader();
-                UpdateHint();
+    self->mb38 = false;
+    if (self->mb385 && self->mEditorMode == 0) {
+        if (!self->mb4d4) {
+            if (self->IsMousedOverModel(x, y)) {
+                self->m68 = 0.0f;
+                self->ShowCursor();
+                self->UpdateHint();
             }
         } else {
-            float dx = x - m480;
-            float dy = y - m484;
-            float m = m488;
-            if (dx * dx + dy * dy > m * m)
-                FUN_005724a0();
+            const float dx = x - self->m480;
+            const float dy = y - self->m484;
+            if (dx * dx + dy * dy > self->m488 * self->m488)
+                self->StopFade();
         }
     }
 
-    if (!mb472) {
-        switch (mEditorMode) {
-        case 1:
-            if (mb2f1)
+    if (!self->mb472) {
+        switch (self->mEditorMode) {
+        case 1: {
+            if (self->mb2f1)
                 return true;
-
-            mBoolVec.FUN_005810a0();
-
-            {
-                int n = mpModel->GetBlockCount();
-                for (int i = 0; i < n; ++i)
-                    ((cBlockF*)mpModel->GetBlock(i, 0))->FUN_0043a830();
-            }
-
-            Pick(&pick, x, y, true);
-            mFlags &= ~1u;
-
-            if (mpPalette == 0)
+            ((cBoolVec*)&self->mBoolVec)->EraseAll();
+            int i = 0;
+            const int count = self->mpModel->GetBlockCount();
+            for (; i < count; ++i)
+                ((::SP::cSPEditorBlock_s0043_a460*)self->mpModel->GetBlock(i))->F830(0);
+            const EditorPickResult pick = self->Pick(x, y, true);
+            self->mFlags &= ~1u;
+            if (!self->mpPalette || !self->mpPalette->::SP::cSPPaletteUI_s005c_a070::IsPaintByNumber())
                 return true;
-            if (!mpPalette->FUN_005ca920())
-                return true;
-
-            ++mFlags;
-
-            if (pick.block != 0 && (((uint8_t)(*(unsigned*)((char*)pick.block + 0xdc8) >> 3)) & 1) == 0) {
-                SetActiveBlock(pick.block, pick.region);
-                if (mpBlock != 0) {
-                    FUN_005820a0();
+            ++self->mFlags;
+            if (pick.mpBlock && !((const cBlock*)pick.mpBlock)->TestFlag(3)) {
+                self->SetActiveBlock(pick.mpBlock, pick.mHitIndex);
+                if (self->mpBlock) {
+                    ((cAppModeEditorBase_5820a0*)self)->FUN_005820a0();
                     return true;
                 }
             }
-
-            SetActiveBlock(0, -1);
+            self->SetActiveBlock(0, -1);
             return true;
+        }
         case 0:
-            if (m148 == 0 && m34 == 0) {
-            cHandle* pc8 = mpHandle;
-            void* pc10 = mpBlock;
+            if (self->m148 == 0 && self->m34 == 0) {
+                cHandle* const handle = self->mpHandle;
+                cBlock* before = self->mpBlock;
+                if (handle && !before && handle->GetTypeId() == 0x50e8e23)
+                    before = handle->GetEditorBlock();
+                if (before && before->TestFlag(1))
+                    before = 0;
 
-            if (pc8 != 0 && pc10 == 0) {
-                if (pc8->GetTypeId() == 0x50e8e23)
-                    pc10 = pc8->GetEditorBlock();
-            }
-            if (pc10 != 0 && (((uint8_t)(*(unsigned*)((char*)pc10 + 0xdc8) >> 1)) & 1) != 0)
-                pc10 = 0;
+                const EditorPickResult pick = self->Pick(x, y, false);
+                pickedSkin = pick.mbSkin;
+                cHandle* const bone = HandleOf(pick.mpModel);
+                self->SetRolloverHandle(bone, 1);
+                void* const hit = pick.mpBlock;
+                if (!self->mpHandle)
+                    self->SetActiveBlock(hit, -1);
+                if (hit || pick.mpModel)
+                    self->m68 = 0.0f;
 
-            Pick(&pick, x, y, false);
-            pickedSkin = pick.pickedSkin;
-
-            cHandle* bone = 0;
-            if (pick.handle != 0 && *(unsigned*)((char*)pick.handle + 0x64) != 0)
-                bone = (cHandle*)GetBoneForHandle((int*)((char*)pick.handle + 0x64));
-
-            SetRolloverHandle(bone, 1);
-
-            if (mpHandle == 0)
-                SetActiveBlock(pick.block, -1);
-
-            if (pick.block != 0 || pick.handle != 0)
-                m68 = 0.0f;
-
-            void* active = mpBlock;
-            if (bone != 0 && bone->GetTypeId() == 0x50e8e23)
-                active = bone->GetEditorBlock();
-
-            bool same = AreInSameLimb(active, pc8);
-            if (!same && pc8 != active) {
-                if (pc8 != 0 && IsBlockLocked(pc8))
-                    RefreshLimbSkins(pc8, 0);
-                if (active != 0 && IsBlockLocked(active))
-                    RebuildLimbSkins(active, mpFactory);
-            }
+                cBlock* after = self->mpBlock;
+                if (bone && bone->GetTypeId() == 0x50e8e23)
+                    after = bone->GetEditorBlock();
+                if (!::SP::EditorUtils::AreInSameLimb((LimbBlock*)after, (LimbBlock*)before) && before != after) {
+                    if (before && ::SP::EditorUtils::IsLimbConnected((LimbBlock*)before))
+                        ::SP::EditorUtils::RefreshLimbSkins((LimbBlock*)before, false);
+                    if (after && ::SP::EditorUtils::IsLimbConnected((LimbBlock*)after))
+                        ::SP::EditorUtils::RebuildLimbSkins((LimbBlock*)after, (::SP::EditorUtils::cSkinOwner*)self->mpFactory);
+                }
             }
             break;
         }
     }
 
-    if (mp14c == 0)
-        return true;
-
-    {
-        void* block = mpBlock;
-        bool b3 = false;
-        bool b4 = false;
-        if (block != 0) {
-            unsigned flags = *(unsigned*)((char*)block + 0xdc8);
-            b3 = ((flags >> 7) & 1) == 0;
-            b4 = ((flags >> 7) & 1) != 0;
-        }
-
-        unsigned char u = 0;
-        if (mb2b2 && m148 == 0 && !b3 && (b4 || pickedSkin))
-            u = 1;
-
-        if ((unsigned char)mbE8 != u)
-            mbE8 = u != 0;
+    if (self->mp14c) {
+        const cBlock* const block = self->mpBlock;
+        const bool plain = block && !block->TestFlag(7);
+        const bool skinned = block && block->TestFlag(7);
+        bool light = false;
+        if (self->mb2b2 && self->m148 == 0 && !plain && (skinned || pickedSkin))
+            light = true;
+        if (light != self->mbE8)
+            self->mbE8 = light;
     }
-
     return true;
-}
-
-// @ 0x0058ba60
-bool SP::cAppModeEditorBase::OnMouseMoveUpdate(float x, float y, unsigned int a, unsigned int b)
-{
-    (void)x;
-    (void)y;
-    (void)a;
-    (void)b;
-    return 0;
 }
 
 
