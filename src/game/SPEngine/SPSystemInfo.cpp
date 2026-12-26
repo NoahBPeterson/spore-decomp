@@ -401,54 +401,51 @@ struct DiskExtent_s006b82a0 {                    // DISK_EXTENT, 0x18 bytes
     uint8_t  mDiskNumber[4];
     uint32_t mPad;
     uint8_t  mStartingOffset[8];
-    uint64_t mExtentLength;
+    uint8_t  mExtentLength[8];
 };
 struct VolumeDiskExtents_s006b82a0 {             // VOLUME_DISK_EXTENTS
-    union { uint32_t mNumberOfDiskExtents; uint8_t mNumberOfDiskExtentsBytes[4]; };
+    uint32_t    mNumberOfDiskExtents;
     uint32_t    mPad;
-    DiskExtent_s006b82a0  mExtents[32];
+    DiskExtent_s006b82a0  mExtents[1];
 };
 bool __cdecl FUN_006b82a0(char driveLetter, uint32_t* pHash)
 {
-    bool ok = false;
     char root[4] = "X:\\";
+    bool ok = false;
     root[0] = driveLetter;
-    if (GetDriveTypeA(root) != 3)            // DRIVE_FIXED
-        return false;
+    if (GetDriveTypeA(root) == 3) {              // DRIVE_FIXED
+        char path[0x104];
+        sprintf(path, "%c:\\", (int)driveLetter);
 
-    char path[0x104];
-    sprintf(path, "%c:\\", (int)driveLetter);
+        char volumeName[0x105];
+        char fsName[0x105];
+        union { uint32_t serial; uint8_t serialBytes[4]; } serialVal;
+        uint32_t maxComponent;
+        uint32_t fsFlags;
+        if (!GetVolumeInformationA(path, volumeName, 0x104, &serialVal.serial, &maxComponent,
+                                   &fsFlags, fsName, 0x104))
+            return false;
 
-    char     volumeName[0x104];
-    char     fsName[0x104];
-    union { uint32_t serial; uint8_t serialBytes[4]; } serialVal;
-    serialVal.serial = 0;
-    uint32_t maxComponent = 0;
-    uint32_t fsFlags = 0;
-    if (!GetVolumeInformationA(path, volumeName, 0x104, &serialVal.serial, &maxComponent,
-                               &fsFlags, fsName, 0x104))
-        return false;
+        *pHash = EA::Hash::FNV1(serialVal.serialBytes, 4, *pHash);
 
-    *pHash = EA::Hash::FNV1(serialVal.serialBytes, 4, *pHash);
+        sprintf(path, "\\\\.\\%c:", (int)driveLetter);
+        HANDLE h = CreateFileA(path, 0, 3, 0, 3, 0, 0);
+        if (h == (HANDLE)-1)
+            return false;
 
-    char device[0x104];
-    sprintf(device, "\\\\.\\%c:", (int)driveLetter);
-    HANDLE h = CreateFileA(device, 0, 3, 0, 3, 0, 0);
-    if (h == (HANDLE)-1)
-        return false;
-
-    VolumeDiskExtents_s006b82a0 extents;
-    uint32_t bytesReturned = 0;
-    if (DeviceIoControl(h, 0x560000u, 0, 0, &extents, 0x400, &bytesReturned, 0)) {
-        for (uint32_t i = 0; i < extents.mNumberOfDiskExtents; i++) {
-            DiskExtent_s006b82a0* e = &extents.mExtents[i];
-            *pHash = EA::Hash::FNV1(extents.mNumberOfDiskExtentsBytes, 4, *pHash);
-            *pHash = EA::Hash::FNV1(e->mDiskNumber, 8, *pHash);
-            *pHash = EA::Hash::FNV1(e->mStartingOffset, 8, *pHash);
+        uint8_t extentsBuffer[0x400];
+        VolumeDiskExtents_s006b82a0* extents = (VolumeDiskExtents_s006b82a0*)extentsBuffer;
+        uint32_t bytesReturned;
+        if (DeviceIoControl(h, 0x560000u, 0, 0, extents, sizeof(extentsBuffer), &bytesReturned, 0)) {
+            for (uint32_t i = 0; i < extents->mNumberOfDiskExtents; i++) {
+                *pHash = EA::Hash::FNV1(extents->mExtents[i].mDiskNumber, 4, *pHash);
+                *pHash = EA::Hash::FNV1(extents->mExtents[i].mStartingOffset, 8, *pHash);
+                *pHash = EA::Hash::FNV1(extents->mExtents[i].mExtentLength, 8, *pHash);
+            }
+            ok = true;
         }
-        ok = true;
+        CloseHandle(h);
     }
-    CloseHandle(h);
     return ok;
 }
 

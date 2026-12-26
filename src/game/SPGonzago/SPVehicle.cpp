@@ -6461,7 +6461,7 @@ struct Combatant_s00ca3f20 {
     char pad2[8];
     float mHealth;   // +0x540
 };
-struct cAnimatingCreature_s00a0_4c80 { void SetTurnRate(int); };
+#include "SPCreatureAnim/SmallFunctions.h"
 struct S_00a02c30 { int f(); };
 struct IUnknown_s00a0_3da0;
 struct Animator_s00ca3f20 { void FUN_009b3410(float value); };          // 0x009b3410 stores it at +0x3ec
