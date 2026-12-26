@@ -5411,13 +5411,17 @@ void FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, PlayerKeyFlags* valu
 }
 }  // namespace SP
 
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);   // 0x00d018d0
 struct PlayerFlag { uint32_t mID; bool mbValue; };
 class CPlanet { public: __declspec(noalias) void FUN_00c72a70(void* position, void* value); };   // 0x00c72a70
 struct PlayerFlags {                                         // eastl::vector_map
     PlayerFlag* mpBegin;
     PlayerFlag* mpEnd;
     PlayerFlag* mpCapacity;
-    PlayerFlag* erase(PlayerFlag* first, PlayerFlag* last);  // 0x00d018d0
+    __forceinline PlayerFlag* erase(PlayerFlag* first, PlayerFlag* last)
+    {
+        return ((PlayerFlag* (__thiscall*)(void*, PlayerFlag*, PlayerFlag*))Fd018d0)(this, first, last);
+    }
     __forceinline void insert(PlayerFlag* position, const PlayerFlag& value)
     {
         if (position == mpEnd && mpEnd != mpCapacity) {
