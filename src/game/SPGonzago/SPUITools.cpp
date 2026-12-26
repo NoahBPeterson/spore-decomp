@@ -1585,3 +1585,11 @@ bool cToolsMessage::OnMessage(uint32_t nMessage, cToolsEvent* pEvent)
     }
     return cUIMissionCardPanel_s0107_b260::OnMessage(nMessage, pEvent);
 }
+
+// constant getter: mov eax, imm32; ret 4 (one stack arg, __stdcall)
+// @ 0x00e185c0
+unsigned __stdcall FUN_0000e185c0(int) { return 0x051a0140u; }
+
+// constant getter: mov eax, imm32; ret 4 (one stack arg, __stdcall)
+// @ 0x0107ac10
+unsigned __stdcall FUN_000107ac10(int) { return 0xe53f0420u; }

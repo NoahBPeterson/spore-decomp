@@ -110,3 +110,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?CalcVisiblePosition@cCreatureModeStrategy_s00d3_a830@@QAEPAUVec3@@PAU2@PBU2@M@Z  00d3b0c0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?PostGameModeTransition@cModeStrategy_s00d45530@@QAEXPAUcGameMode_s00d45530@@0@Z  00d45530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SpawnCreatureModeCallEffect@@YAXIPBM@Z  00d39dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Serialize_00d2e300@GO_00d2e300@@QAEXPAX@Z  00d2e300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

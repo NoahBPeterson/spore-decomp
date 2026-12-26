@@ -48,3 +48,4 @@
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e84e40  00e84e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e837c0@SP@@YAMIM@Z  00e837c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82e00@SP@@YAXPAVcTextureInstance@1@0PBM@Z  00e82e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_0000e828f0@@YGIH@Z  00e828f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

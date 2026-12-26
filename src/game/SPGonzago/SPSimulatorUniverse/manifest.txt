@@ -91,3 +91,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?UpdateGrobShock@cSimulatorUniverse_s0101_46c0@SP@@QAEXHH@Z  01014a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@PirateRaidPlunderEvent@SP@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  010133c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@WarAttackEvent@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01013200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  _FUN_01013160  01013160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

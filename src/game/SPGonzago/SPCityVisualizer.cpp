@@ -10762,3 +10762,37 @@ extern "C" { char g_167a3d0[572]; }  // 0x0167a3d0
 
 // @ 0x00d5d570
 template cActionCircle_s00d5_ccf0* eastl::copy_backward_impl::do_copy<cActionCircle_s00d5_ccf0>(cActionCircle_s00d5_ccf0*, cActionCircle_s00d5_ccf0*, cActionCircle_s00d5_ccf0*);
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_1565f48[];
+
+struct GO_00ac85e0 {
+    void Serialize_00ac85e0(void* stream);
+};
+
+// @ 0x00ac85e0
+void GO_00ac85e0::Serialize_00ac85e0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_1565f48, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_01565f48[];
+
+struct GO_00ac8620 {
+    void Serialize_00ac8620(void* stream);
+};
+
+// @ 0x00ac8620
+void GO_00ac8620::Serialize_00ac8620(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_01565f48, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+}

@@ -749,3 +749,19 @@ cNPCCityMusic* cNPCCityMusic::Destroy(int flags)
 }
 }}  // namespace SP::Audio
 
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_015a9018[];
+
+struct GO_00eab2a0 {
+    void Serialize_00eab2a0(void* stream);
+};
+
+// @ 0x00eab2a0
+void GO_00eab2a0::Serialize_00eab2a0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_015a9018, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}

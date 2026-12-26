@@ -12310,3 +12310,37 @@ template void eastl::quick_sort_impl<cNode*, cNearestNodeFirst>(cNode**, cNode**
 
 // @ 0x00b06340
 template void eastl::sort<cNode*, cNearestNodeFirst>(cNode**, cNode**, cNearestNodeFirst);
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_0167b578[];
+
+struct GO_00aff190 {
+    void Serialize_00aff190(void* stream);
+};
+
+// @ 0x00aff190
+void GO_00aff190::Serialize_00aff190(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_0167b578, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_0167b578[];
+
+struct GO_00aff1d0 {
+    void Serialize_00aff1d0(void* stream);
+};
+
+// @ 0x00aff1d0
+void GO_00aff1d0::Serialize_00aff1d0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_0167b578, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+}

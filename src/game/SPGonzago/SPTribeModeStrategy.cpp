@@ -11459,3 +11459,37 @@ T g_0157f3f8;  // 0x0157f3f8
 T g_0157f434;  // 0x0157f434
 T g_0157f470;  // 0x0157f470
 T g_0157f4ac;  // 0x0157f4ac
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_157f190[];
+
+struct GO_00cd3ea0 {
+    void Serialize_00cd3ea0(void* stream);
+};
+
+// @ 0x00cd3ea0
+void GO_00cd3ea0::Serialize_00cd3ea0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_157f190, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_157f190[];
+
+struct GO_00cd3ee0 {
+    void Serialize_00cd3ee0(void* stream);
+};
+
+// @ 0x00cd3ee0
+void GO_00cd3ee0::Serialize_00cd3ee0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_157f190, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+}

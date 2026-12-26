@@ -558,3 +558,7 @@ bool cEmpireB::DefineLeftScroll_01064f00(int id, void* ev)
     }
     return false;
 }
+
+// constant getter: mov eax, imm32; ret 4 (one stack arg, __stdcall)
+// @ 0x010646e0
+unsigned __stdcall FUN_00010646e0(int) { return 0xea479d2au; }

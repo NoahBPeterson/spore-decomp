@@ -5244,3 +5244,37 @@ void FUN_013a72b0(void)
     rec.mFieldOfs  = 0xe4;
     g_t15b8360[2] = rec;
 }
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15b8360[];
+
+struct GO_01039860 {
+    void Serialize_01039860(void* stream);
+};
+
+// @ 0x01039860
+void GO_01039860::Serialize_01039860(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15b8360, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15b8360[];
+
+struct GO_010398a0 {
+    void Serialize_010398a0(void* stream);
+};
+
+// @ 0x010398a0
+void GO_010398a0::Serialize_010398a0(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15b8360, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+}

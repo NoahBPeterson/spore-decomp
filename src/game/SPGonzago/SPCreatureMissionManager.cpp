@@ -202,3 +202,14 @@ bool cSPCreatureMissionManager::Read(void* stream)
         return true;
     return false;
 }
+
+// 0x00d37d30: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+struct S_00804910 { int f(); };
+
+// @ 0x00d37d30
+extern "C" void __fastcall FUN_00d37d30(char* self, int edx_unused)
+{
+    ((S_00804910*)((int)(self)))->f();
+    return;
+}

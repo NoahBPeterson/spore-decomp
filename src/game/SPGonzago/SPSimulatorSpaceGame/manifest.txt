@@ -61,3 +61,5 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?UpdateChasingUFOs@cSPSimulatorSpaceGame_s0100_77e0@@QAEXI@Z  01008270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?GalaxyUpdateNPC_UFOs@cSPSimulatorSpaceGame_s0100_b430@@QAEXI@Z  0100b430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?UpdatePosseUFO@cSPSimulatorSpaceGame_s0100_77e0@@QAEXPAVcSPGameDataUFO_s0100_77e0@@IMMM@Z  01006a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?Serialize_01002d50@GO_01002d50@@QAEXPAX@Z  01002d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?Serialize_01002d90@GO_01002d90@@QAEXPAX@Z  01002d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

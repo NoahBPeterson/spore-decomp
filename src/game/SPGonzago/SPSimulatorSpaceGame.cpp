@@ -8252,3 +8252,37 @@ const ResourceKey k_placecolony;          // 0x016dc1f8
 const ResourceKey k_CreatureCreate;       // 0x016dc3b4
 const ResourceKey k_CreatureEdit;         // 0x016dc3c0
 }
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15b67c0[];
+
+struct GO_01002d50 {
+    void Serialize_01002d50(void* stream);
+};
+
+// @ 0x01002d50
+void GO_01002d50::Serialize_01002d50(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15b67c0, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}
+
+// Reads or writes the object through its list of serializable members.
+
+#include "SP/cVarListSerializer.h"
+
+extern char DAT_15b67c0[];
+
+struct GO_01002d90 {
+    void Serialize_01002d90(void* stream);
+};
+
+// @ 0x01002d90
+void GO_01002d90::Serialize_01002d90(void* stream)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_15b67c0, SP::cVarListSerializer::kSignature);
+    s.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+}
