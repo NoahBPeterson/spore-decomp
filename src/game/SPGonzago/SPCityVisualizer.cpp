@@ -10161,6 +10161,8 @@ void cCityVisualizer::StartSpecialVignette(uint vignette_id, CCitizen* pSpecialA
     TagActors(this, &center, ((Reg*)pVM)->findValue((int)id));
 }
 
+struct T3c;                                                // the waypoint, as SPGonzago/_at_00ac0000.cpp names it
+struct Vec3c { void DoInsertValue(T3c* position, const T3c& value); };           // 0x00ac45e0
 struct WaypointPath {                                      // eastl::vector<SP::tNavigationWaypoint>
     Waypoint* mpBegin;
     Waypoint* mpEnd;
@@ -10170,9 +10172,8 @@ struct WaypointPath {                                      // eastl::vector<SP::
         if (mpEnd < mpCapacity)
             ::new ((void*)mpEnd++) Waypoint(waypoint);
         else
-            DoInsertValue(mpEnd, waypoint);
+            ((Vec3c*)this)->DoInsertValue((T3c*)mpEnd, (const T3c&)waypoint);
     }
-    void DoInsertValue(Waypoint* position, const Waypoint& waypoint);          // 0x00ac45e0
 };
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 { void MoveToPointAtSpeed(void* pMode, Vec3f* pPoint, float fStopDistance, float fSpeed); };   // 0x00c1c1d0
