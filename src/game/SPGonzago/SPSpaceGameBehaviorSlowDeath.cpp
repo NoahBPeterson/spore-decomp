@@ -254,118 +254,202 @@ bool Behavior::FUN_01033ea0(int value)
     return result;
 }
 
+#include "SP/cCombatant.h"
+struct cUnitVector_01033f50 { float x, y, z; cUnitVector_01033f50() {} };                 // left as it is until it is normalized into
+struct CreatureBase { int PlayAnimation(unsigned int, bool, int); };           // 0x00c12190
+struct DyingTarget_01033f50 {                                                  // SP::cCombatant
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5)
+    virtual void TakeHit(float damage, unsigned int attackerID, int type, const cUnitVector_01033f50& direction, void* attacker);   // +0x18
+    PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17)
+    PV(18) PV(19) PV(20) PV(21)
+    virtual float GetMaxHealthPoints();                                         // +0x58
+};
+struct cDeathMover_01033f50 {                                                  // its +0xc0
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+    virtual const cSPVector3* pv11();                                          // +0x2c, its position
+};
+struct CCM { void* e040(); };                                                  // 0x00c0e040
+struct cSlowDeath_01033f50 {
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17)
+    PV(18) PV(19) PV(20) PV(21)
+    virtual Queryable* pv22();                                                 // +0x58, the agent
+    uint8_t mPad04[0x74 - 0x04];
+    int32_t mKind;                                                             // +0x74
+    SlowDeathTimer mTimer;                                                     // +0x78
+    int32_t mAnimation;                                                        // +0x98
+};
+struct cDyingCreature_01033f50 {
+    uint8_t mPad00[0xc0];
+    cDeathMover_01033f50 mMover;                                               // +0xc0
+    uint8_t mPadC4[0x5a8 - 0xc4];
+    DyingTarget_01033f50 mCombatant;                                             // +0x5a8
+    uint8_t mPad5AC[0xb54 - 0x5ac];
+    EA::AutoRefCount<cAnimatingCreature_s00a0_3da0> mpAnimation;                            // +0xb54
+};
+
+// the surface normal at the creature: its position from the planet's centre, normalized into a temporary
+#define UP_01033f50(creature) ((const cUnitVector_01033f50&)*Vector3_Normalize((cSPVector3*)&(const cUnitVector_01033f50&)cUnitVector_01033f50(), (creature)->mMover.pv11()))
+#define KILL_01033f50(creature, damageType) (creature)->mCombatant.TakeHit((creature)->mCombatant.GetMaxHealthPoints(), (unsigned int)-1, damageType, UP_01033f50(creature), 0)
+
 // @ 0x01033f50
+// Kills the creature by the kind of death set for it, once its animation has played. True when there is nothing more to do.
 int Behavior::FUN_01033f50()
 {
-    DeathView* self = (DeathView*)this;
-    Queryable* q = self->pv22();
-    if (q == 0) {
+    cSlowDeath_01033f50* const self = (cSlowDeath_01033f50*)this;
+    Queryable* const agent = self->pv22();
+    cDyingCreature_01033f50* const creature = agent ? (cDyingCreature_01033f50*)agent->pv2(0xce9f6639) : 0;
+    if (!creature)
         return 0;
-    }
-    Creature* c = (Creature*)q->pv2(0xce9f6639);
-    if (c == 0) {
-        return 0;
-    }
-    if (c->GetCurrentAnimationGUID() == 0x3cc7f55) {
+    if ((int)((CCM*)creature)->e040() == 0x3cc7f55)
         return 1;
-    }
-    if (!((CCM_s00c0_ddb0*)c)->e420() && ((cAnimatingCreature_s00a0_3da0*)c->mB54)->FUN_00a049f0(self->m98) < 1.0f) {
-        return 1;
-    }
-    Vector3 buf;
-    switch (self->m74) {
-    case 1:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 6, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-        return 0;
-    case 2:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-        return 0;
-    case 3:
-        // partial: retail normalises into the 0x4c frame slot and breaks out to the code after the
-        // switch (shared with mode 6's alternate path); the exact animation index is not recovered.
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-        return 0;
-    case 4:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-        return 0;
-    case 5:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-        return 0;
-    case 6:
-        if (c->GetCurrentAnimationGUID() != 0x3cc80e8) {
-            c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 5, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-            return 0;
+    if (((CCM_s00c0_ddb0*)creature)->e420() || creature->mpAnimation->FUN_00a049f0(self->mAnimation) >= 1.0f) {
+        switch (self->mKind) {
+        case 1: KILL_01033f50(creature, SP::cCombatant::kCrushing); return 0;
+        case 2: KILL_01033f50(creature, SP::cCombatant::kDamageOverTime); return 0;
+        case 3: KILL_01033f50(creature, 0x12); return 0;
+        case 4: KILL_01033f50(creature, SP::cCombatant::kExplosive); return 0;
+        case 5: KILL_01033f50(creature, SP::cCombatant::kDamageOverTime); return 0;
+        case 7: KILL_01033f50(creature, SP::cCombatant::kCrushing); return 0;
+        case 8: KILL_01033f50(creature, 0x12); return 0;
+        case 6:
+            if ((int)((CCM*)creature)->e040() != 0x3cc80e8) {
+                KILL_01033f50(creature, SP::cCombatant::kStarvation);
+                return 0;
+            }
+            if (((SP::cSPTimer*)&self->mTimer)->GetElapsedTime() > 10000)
+                self->mAnimation = ((CreatureBase*)creature)->PlayAnimation(0x3cc838c, true, -1);
+            break;
         }
-        // partial: retail compares the cSPTimer elapsed time against 0x2711 and, while it is below,
-        // plays animation 0x3cc838c (1, 0xffffffff) and stores the returned id into the behaviour's
-        // animation-id slot (+0x98).
-        self->m98 = c->PlayAnim(0x3cc838c, 1, 0xffffffff);
-        return 0;
-    default:
-        // partial: modes 7 and 8 (the two "interrupt 0x4286319 / 0x428631a" paths) are not recovered.
-        return 0;
     }
+    return 1;
 }
 
+struct Position_01034260 {
+    float x, y, z;
+    Position_01034260() {}
+    Position_01034260(const float* from) : x(from[0]), y(from[1]), z(from[2]) {}
+};
+struct cNavigationGoal { cNavigationGoal* InitAt(float* p, float a, float b); };   // 0x00ad29d0
+struct CCB_s00c0_ce80 { void cff0(int); };                                     // 0x00c0cff0
+struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* position); };         // 0x00b7e3e0, under water
+class cPlanetModel { public: Position_01034260* MakeRandomWorldPosition(Position_01034260* out, const Position_01034260* center, float nearest, float farthest); };   // 0x00b81780
+struct MoveGoal_01034260 {                                                     // SP::tNavigationGoal
+    int *mpPath, *mpPathEnd, *mpPathCapacity;
+    int mPathAllocator[2];
+    Position_01034260 mDestination;                                            // +0x14
+    float mStopDistance;
+    int mType;
+    float mUnset[9];
+    uint8_t mWaypointFlags;                                                    // +0x4c
+    Position_01034260 mFacing;                                                 // +0x50
+    int mMode;                                                                 // +0x5c
+    float mAcceptableStopDistance, mStopFacing, mCachedDistance, mNoProgressTime;
+    int mFlags;                                                                // +0x70
+    __forceinline ~MoveGoal_01034260() { if (mpPath && mpPath[-1]) operator delete[](mpPath); }
+};
+struct NoGoal_01034260 : MoveGoal_01034260 {
+    __forceinline NoGoal_01034260()
+    {
+        mpPath = 0; mpPathEnd = 0; mpPathCapacity = 0;
+        mDestination.x = ((const float*)g_16df2f8)[0]; mDestination.y = ((const float*)g_16df2f8)[1]; mDestination.z = ((const float*)g_16df2f8)[2];
+        mStopDistance = 1.0f;
+        mType = 0;
+        mWaypointFlags = 0;
+        mFacing.x = 0.0f; mFacing.y = 0.0f; mFacing.z = 0.0f;
+        mMode = 0;
+        mAcceptableStopDistance = 2.0f;
+        mStopFacing = 0.9f;
+        mCachedDistance = 3.402823466e+38f;
+        mNoProgressTime = 0.0f;
+        mFlags = 0;
+    }
+};
+struct UnsetGoal_01034260 : MoveGoal_01034260 { __forceinline UnsetGoal_01034260() {} };
+struct Mover_01034260 {                                                        // SP::cLocomotiveObject, at a creature's +0xc0
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+    virtual const Position_01034260* pv11();                                   // +0x2c, its position
+    PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
+    PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49)
+    PV(50) PV(51) PV(52) PV(53) PV(54)
+    virtual void SetGoal(const MoveGoal_01034260& goal);                       // +0xdc
+};
+struct StoppedCreature_01034260 {
+    char mPad00[0xc0];
+    Mover_01034260 mMover;                                                     // +0xc0
+    char mPadC4[0x2b0 - 0xc4];
+    int m2b0;                                                                  // +0x2b0
+    int Interrupt(unsigned int id) { return ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, -1, 0); }
+    int Play(unsigned int id) { return ((CreatureBase*)this)->PlayAnimation(id, true, -1); }
+};
+
 // @ 0x01034260
+// Starts one of eight kinds of death: its animation, a halt, and for a creature that flees a dry place nearby to run to.
 void Behavior::SetDeathType(int deathType)
 {
-    DeathView* self = (DeathView*)this;
-    self->m74 = deathType;
+    cSlowDeath_01033f50* const self = (cSlowDeath_01033f50*)this;
+    self->mKind = deathType;
     ((SP::cSPTimer*)&self->mTimer)->Restart();
-    Queryable* q = self->pv22();
-    if (q == 0) {
+    Queryable* const agent = self->pv22();
+    if (!agent)
         return;
-    }
-    Creature* c = (Creature*)q->pv2(0xce9f6639);
-    if (c == 0) {
+    StoppedCreature_01034260* const creature = (StoppedCreature_01034260*)agent->pv2(0xce9f6639);
+    if (!creature)
         return;
-    }
-    bool retry = false;
-    self->m98 = 0;
-    switch (self->m74) {
-    case 1:
-        self->m98 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f35, 0xffffffff, 0);
-        break;
-    case 2:
-        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
-        self->m98 = c->PlayAnim(0x3cc83ce, 1, 0xffffffff);
-        break;
-    case 3:
-        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
-        self->m98 = c->PlayAnim(0x5c01ade, 1, 0xffffffff);
-        retry = true;
-        break;
-    case 4:
-        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
-        self->m98 = c->PlayAnim(0x3cc7fd0, 1, 0xffffffff);
-        break;
-    case 5:
-        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
-        self->m98 = c->PlayAnim(0x3cc8401, 1, 0xffffffff);
-        break;
-    case 6:
-        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
-        self->m98 = c->PlayAnim(0x3cc80e8, 1, 0xffffffff);
-        retry = true;
+    bool flees = false;
+    self->mAnimation = 0;
+    switch (self->mKind) {
+    case 8:
+        self->mAnimation = creature->Interrupt(0x428631a);
+        creature->m2b0 = 6;
         break;
     case 7:
-        self->m98 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x4286319, 0xffffffff, 0);
-        c->m2B0 = 6;
+        self->mAnimation = creature->Interrupt(0x4286319);
+        creature->m2b0 = 6;
         break;
-    case 8:
-        self->m98 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x428631a, 0xffffffff, 0);
-        c->m2B0 = 6;
+    case 1:
+        self->mAnimation = creature->Interrupt(0x3cc7f35);
         break;
-    default:
+    case 2:
+        creature->Interrupt(0x3cc7f55);
+        self->mAnimation = creature->Play(0x3cc83ce);
+        break;
+    case 3:
+        creature->Interrupt(0x3cc7f55);
+        self->mAnimation = creature->Play(0x5c01ade);
+        flees = true;
+        break;
+    case 4:
+        creature->Interrupt(0x3cc7f55);
+        self->mAnimation = creature->Play(0x3cc7fd0);
+        break;
+    case 5:
+        creature->Interrupt(0x3cc7f55);
+        self->mAnimation = creature->Play(0x3cc8401);
+        break;
+    case 6:
+        creature->Interrupt(0x3cc7f55);
+        self->mAnimation = creature->Play(0x3cc80e8);
+        flees = true;
         break;
     }
-    // partial: the trailing block re-arms the graphics state (globals 0x016df2f8/0x016df2fc/
-    // 0x016df300 plus the locomotion surface position through the loco slot 0xdc call), releases the
-    // temporary, calls FUN_00c0cff0(0) and - when the script above set `retry` - loops on
-    // cPlanetModel::MakeRandomWorldPosition until FUN_00b7e3e0 accepts the point before calling
-    // FUN_00c0cff0(2).  It is not reconstructed here.
-    (void)retry;
+    creature->mMover.SetGoal(NoGoal_01034260());
+    ((CCB_s00c0_ce80*)creature)->cff0(0);
+    if (flees) {
+        Position_01034260 refuge((const float*)g_16df2f8);
+        bool found = false;
+        cPlanetModel* const planet = (cPlanetModel*)SP::PlanetModel();
+        int tries = 10;
+        while (!found && --tries >= 0) {
+            Position_01034260 position;
+            refuge = *planet->MakeRandomWorldPosition(&position, creature->mMover.pv11(), 20.0f, 30.0f);
+            found = !((cPlanetModel_s00b7e3e0*)planet)->FUN_00b7e3e0(&refuge.x);
+        }
+        if (found) {
+            const float stopDistance = 1.0f, acceptable = 2.0f;
+            creature->mMover.SetGoal((const MoveGoal_01034260&)*((cNavigationGoal&)(const MoveGoal_01034260&)UnsetGoal_01034260()).InitAt(&refuge.x, stopDistance, acceptable));
+            ((CCB_s00c0_ce80*)creature)->cff0(2);
+        }
+    }
 }
 
 // @ 0x010345b0

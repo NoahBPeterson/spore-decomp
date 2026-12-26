@@ -6,3 +6,4 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?SetupMeshClusterer@@YIXPAUcMeshClusterer@SP@@@Z  00724100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??0ElemPool24@s00737b40@@QAE@IABUPoolAllocator_737dc0@1@@Z  00737dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??0cUVJobInfo@@QAE@ABUUVIndexList@@MPBIPBUXform56@@H@Z  007280b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_007368a0@@YAXPAH@Z  007368a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

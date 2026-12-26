@@ -134,7 +134,24 @@ struct cGameObject;
 struct cSpatialVec { cGameObject** erase(cGameObject** first, cGameObject** last); };
 namespace SP { class cGonzagoSystem; cGonzagoSystem* GonzagoSystem(); }
 struct PoolList { void FreeNodes(); };
-struct cNavigationGoal { cNavigationGoal* InitToward(float* p, float* q, float a, float b); };
+struct cNavigationGoal {       // the fields as in SPCinematicActions.cpp, which defines InitToward
+    float* pathBegin;          // +0x00
+    float* pathEnd;            // +0x04
+    float* pathCap;            // +0x08
+    char   pad0c[0x14 - 0x0c];
+    float  destX, destY, destZ;// +0x14
+    float  f20;                // +0x20
+    int    i24;                // +0x24
+    char   pad28[0x4c - 0x28];
+    unsigned char b4c;         // +0x4c
+    char   pad4d[0x50 - 0x4d];
+    struct { float x, y, z; } v50;  // +0x50
+    int    i5c;                // +0x5c
+    float  f60, f64, f68, f6c; // +0x60
+    int    i70;                // +0x70
+    cNavigationGoal* InitAt(float* p, float a, float b);                // 0x00ad29d0
+    cNavigationGoal* InitToward(float* p, float* q, float a, float b);  // 0x00ad2a50
+};
 class IWinTextBase;
 struct Subtitles { void Clear(); bool SetWindow(IWinTextBase* window); };
 class cAchievementsController_s005c_0dd0 { public: bool IsDisabled(); };
@@ -337,7 +354,6 @@ struct tNavigationGoal_s00ad0000 {
     int    i5c;                // +0x5c
     float  f60, f64, f68, f6c; // +0x60
     int    i70;                // +0x70
-    tNavigationGoal_s00ad0000* InitAt(float* p, float a, float b);           // 0x00ad29d0
     tNavigationGoal_s00ad0000* InitToward(float* p, float* q, float a, float b); // 0x00ad2a50
 };
 
@@ -433,8 +449,10 @@ int __cdecl FUN_00ad2910(void* param)
     return 1;
 }
 
+}  // namespace s00ad20e0
+
 // @ 0x00ad29d0
-tNavigationGoal_s00ad0000* tNavigationGoal_s00ad0000::InitAt(float* p, float a, float b)
+cNavigationGoal* cNavigationGoal::InitAt(float* p, float a, float b)
 {
     pathBegin = 0;
     pathEnd = 0;
@@ -450,13 +468,15 @@ tNavigationGoal_s00ad0000* tNavigationGoal_s00ad0000::InitAt(float* p, float a, 
     v50.z = 0.0f;
     f60 = b;
     f64 = g_13ec4b4;
-    const float f68v = kf_145a5c8;
+    const float f68v = s00ad20e0::kf_145a5c8;
     i5c = 1;
     f68 = f68v;
     f6c = 0.0f;
     i70 = 0;
     return this;
 }
+
+namespace s00ad20e0 {
 
 // ================================================================================================
 // 0x00ad2a50 -- cNavigationGoal::InitToward.
@@ -1101,7 +1121,7 @@ bool UpdateMoveAction(cAction* pAction, bool bArrive)
         loco->GetStat()->mFlags |= 2;
     } else {
         float r = loco->GetScale() + scale;
-        ((::s00ad20e0::tNavigationGoal_s00ad0000*)&goal)->InitAt((float*)&pos1, scale, r);
+        ((::cNavigationGoal*)&goal)->InitAt((float*)&pos1, scale, r);
         loco->Request(&goal);
         loco->GetStat()->mFlags |= 2;
         loco->SetSpeed(loco->GetSpeed(1));
