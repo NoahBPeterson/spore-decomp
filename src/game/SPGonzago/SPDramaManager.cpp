@@ -81,6 +81,15 @@ class cNoun_s00b2_30b0;
 struct ControlDrawable;
 struct Quat;
 struct Vec3;
+namespace SP {
+class cPlanetModel_s00b8_7dc0 {  // defined in SPGonzago/SPPlanetModel.cpp
+  public:
+    unsigned int GetCellValue(rw::math::fpu::Vector3Template<float, 0> const*);  // 0x00b88590
+}; }
+struct Vec3_s00b82470;
+struct cPlanetModel_s00b82470 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Vec3_s00b82470* SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag);  // 0x00b82970 the point on the surface
+};
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*, Vec3 const*);  // 0x00b7f250
@@ -519,8 +528,8 @@ struct cPlanetModel_s00d4_bc60 {
     u8     pad28[0x3c];
     void*  mpVisited64;                  // +0x64
     u8     pad68[0x28];
-    void FUN_00b81630(Vec3* out, const Vec3* in);                      // 0x00b81630
-    i32  GetContinent(const Vec3* pos);                                // 0x00b88590
+    Vec3 FUN_00b81630(const Vec3& in);                                 // 0x00b81630 the point on the surface
+    __forceinline i32 GetContinent(const Vec3* pos) { return (i32)((SP::cPlanetModel_s00b8_7dc0*)this)->GetCellValue((const Vector3f*)pos); }   // 0x00b88590
     bool RayCast(const Vec3* dir, float radius, Vec3* out, float a,
                  u32 b, u32 c);                                        // 0x00b88770
     i32  FUN_00b7ea00(i32 continent);                                  // 0x00b7ea00
@@ -2499,42 +2508,53 @@ void FUN_00d4c5e0()
     ((SP::cCreatureModeStrategy_s00d3_c970*)CreatureModeStrategy())->SignalCreatureEvent(0xd3353639);
 }
 
+// The value of a property, or the default when the list has none of that type.
+static __forceinline u32 PropertyOr(cPropertyList_s00d4_bc60* properties, u32 id, u32 value)
+{
+    Property* property;
+    if (properties && properties->FindProperty(id, &property) && property->m_type12 == 10)
+        value = *((EA::Variant*)property)->GetUint32();
+    return value;
+}
+static __forceinline float PropertyOr(cPropertyList_s00d4_bc60* properties, u32 id, float value)
+{
+    Property* property;
+    if (properties && properties->FindProperty(id, &property) && property->m_type12 == 13)
+        value = *((EA::Variant*)property)->GetFloat();
+    return value;
+}
+
 // @ 0x00d4c650
+// Never on the continent of the avatar's nest. On a marked continent its cell count decides, elsewhere the ray cast
+// from the avatar's surface position.
 bool SP::cSeaMonsterEvent::ShouldActivate()
 {
-    cGameNounManager_s00d4_bc60* nm = (cGameNounManager_s00d4_bc60*)SP::NounManager();
-    void* avatar = ((SP::cGameNounManager*)nm)->GetAvatar();
-    cPlanetModel_s00d4_bc60* pm = (cPlanetModel_s00d4_bc60*)SP::PlanetModel();
+    void* avatar = SP::NounManager()->GetAvatar();
+    cPlanetModel_s00d4_bc60* planet = (cPlanetModel_s00d4_bc60*)SP::PlanetModel();
 
-    Vec3 avatarPos = *((cAvatarAnchor*)((u8*)avatar + 0xc0))->GetPos();
-    void* holder = ((COps_s00c0_4590*)avatar)->FUN_00c04590();
-    Vec3* otherPos = (Vec3*)((cNearNoun*)holder)->GetPosition();
+    Vec3 position;
+    const Vec3* avatarPosition = ((cAvatarAnchor*)((u8*)avatar + 0xc0))->GetPos();
+    position.x = avatarPosition->x;
+    position.y = avatarPosition->y;
+    position.z = avatarPosition->z;
+    const Vec3* nestPosition = (const Vec3*)((cNearNoun*)((COps_s00c0_4590*)avatar)->FUN_00c04590())->GetPosition();
 
-    i32 contA = pm->GetContinent(&avatarPos);
-    i32 contB = pm->GetContinent(otherPos);
-    if (contA == contB) return false;
-
-    if (*((u8*)pm->mpVisited64 + contA) != 0) {
-        i32 count = pm->FUN_00b7ea00(contA);
-        u32 threshold = 100;
-        if (mpPropList40 != 0) {
-            Property* p = 0;
-            if (mpPropList40->FindProperty(0x58d4cf9a, &p) && p->m_type12 == 10)
-                threshold = *((EA::Variant*)p)->GetUint32();
+    bool activate = false;
+    const i32 continent = planet->GetContinent(&position);
+    const i32 nestContinent = planet->GetContinent(nestPosition);
+    if (continent != nestContinent) {
+        if (((const u8*)planet->mpVisited64)[continent]) {
+            const u32 cells = (u32)planet->FUN_00b7ea00(continent);
+            const u32 threshold = PropertyOr(mpPropList40, 0x58d4cf9a, 100u);
+            activate = cells > threshold;
+        } else {
+            position = planet->FUN_00b81630(position);
+            const float radius = PropertyOr(mpPropList40, 0x9388b444, g_13ec4d0);
+            Vec3 hit;
+            activate = !planet->RayCast(&position, radius, &hit, 1.0f, 0, 0);
         }
-        return (u32)count > threshold;
     }
-
-    Vec3 dir;
-    pm->FUN_00b81630(&dir, &avatarPos);
-    float radius = g_13ec4d0;
-    if (mpPropList40 != 0) {
-        Property* p = 0;
-        if (mpPropList40->FindProperty(0x9388b444, &p) && p->m_type12 == 13)
-            radius = *((EA::Variant*)p)->GetFloat();
-    }
-    Vec3 hit;
-    return !pm->RayCast(&avatarPos, radius, &hit, 1.0f, 0, 0);
+    return activate;
 }
 
 // @ 0x00d4ca70
@@ -4849,13 +4869,11 @@ struct DramaManager {
 DramaManager* g_sDramaInstance;                     // 0x0169e43c
 static inline DramaManager* GetDramaInstance()
 {
-    DramaManager* p = g_sDramaInstance;
-    if (p == 0) {
-        p = (DramaManager*)G7_NEW(0x70);
-        p = p ? p->Ctor() : 0;
-        g_sDramaInstance = p;
+    if (g_sDramaInstance == 0) {
+        DramaManager* p = (DramaManager*)G7_NEW(0x70);
+        g_sDramaInstance = p ? p->Ctor() : 0;
     }
-    return p;
+    return g_sDramaInstance;
 }
 
 // @ 0x00d516a0
@@ -5076,58 +5094,92 @@ void SeaMonsterEvent::TriggerEvent(u32 arg)
     } while (p != pEnd);
 }
 
+typedef rw::math::fpu::QuaternionTemplate<float, 0> PlanetOrientation;
+// the spatial interface at +0xc0 of a creature
+struct CreatureSpatial {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();                                                              // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetPositionAndOrientation(const cSPVector3& position, const PlanetOrientation& rotation); // +0x44
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual cSPVector3 GetFacing();                                                                       // +0x5c
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual float GetRadius();                                                                            // +0x74
+};
+static __forceinline void SnapToSurface(cSPVector3& out, const cSPVector3& position)
+{
+    ((::cPlanetModel_s00b82470*)SP::PlanetModel())->SnapB((::Vec3_s00b82470*)&out, (const ::Vec3_s00b82470*)&position, 0);
+}
+static __forceinline void OrientOnSurface(PlanetOrientation& out, const cSPVector3& position, const cSPVector3& facing)
+{
+    ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&out, (const Vec3*)&position, (const Vec3*)&facing);
+}
+struct RefCountedNoun { virtual void AddRef(); virtual void Release(); };
+
+static __forceinline CreatureSpatial* SpatialOf(void* creature) { return (CreatureSpatial*)((char*)creature + 0xc0); }
+
+static __forceinline Vector3f Negated(const Vector3f& v)
+{
+    Vector3f negated;
+    negated.x = -v.x;
+    negated.y = -v.y;
+    negated.z = -v.z;
+    return negated;
+}
+static __forceinline Vector3f Sum(const Vector3f& a, const Vector3f& b)
+{
+    Vector3f sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+static __forceinline Vector3f Scaled(const Vector3f& v, float scale)
+{
+    Vector3f scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+static __forceinline void SetMate(void*& slot, void* mate)
+{
+    if (mate != slot) {
+        RefCountedNoun* const old = (RefCountedNoun*)slot;
+        if (mate)
+            ((RefCountedNoun*)mate)->AddRef();
+        slot = mate;
+        if (old)
+            old->Release();
+    }
+}
+
 // @ 0x00d51950
+// Starts the baby game: the avatar's mate, created when there is none, comes to stand before the avatar.
 void Method1950()
 {
-    DramaManager* dm = GetDramaInstance();
-    void* avatar = ((SP::cGameNounManager*)GetNounManager())->GetAvatar();
+    DramaManager* drama = GetDramaInstance();
+    SP::cSPCreatureAnimal* avatar = SP::NounManager()->GetAvatar();
     *(u8*)((char*)avatar + 0x131) = 1;
-    ((cSPDramaManager_s00d4b220*)dm)->CheckBabyTeacher();
+    ((cSPDramaManager_s00d4b220*)drama)->CheckBabyTeacher();
 
-    float v[3];
-    ((void(__thiscall*)(void*, float*))VTC((char*)avatar + 0xc0, 0x5c))((char*)avatar + 0xc0, v);
-
-    if (dm->mp14 == 0) {
-        void* a = ((void*(__thiscall*)(void*, int, int))0x00c04590)(avatar, 0, 1);
-        void* b = ((void*(__thiscall*)(void*, u32, int))0x00c04590)(avatar, *(u32*)((char*)avatar + 0xb20), 1);
-        void* pos = ((void*(__thiscall*)(void*))0x00c6acc0)(b);
-        void* mate = ((void*(__cdecl*)(void*))0x00c099e0)(pos);
-        void* old = dm->mp14;
-        if (mate != old) {
-            if (mate != 0)
-                ((void(__thiscall*)(void*))VTC(mate, 0))(mate);
-            dm->mp14 = mate;
-            if (old != 0)
-                ((void(__thiscall*)(void*))VTC(old, 4))(old);
-        }
+    const cSPVector3 facing = SpatialOf(avatar)->GetFacing();
+    if (drama->mp14 == 0) {
+        // no mate yet: one of the avatar's species, from its herd
+        COps_s00c0_4590* owner = (COps_s00c0_4590*)avatar;   // FUN_00c04590: the herd
+        SetMate(drama->mp14, FUN_00c099e0((float*)((SP::cNearNoun*)owner->FUN_00c04590())->GetPosition(), avatar->mProfile, 1,
+                                          owner->FUN_00c04590(), false, true));
     }
 
-    float scale = ((float(__thiscall*)(void*))VTC((char*)dm->mp14 + 0xc0, 0x74))((char*)dm->mp14 + 0xc0);
-    scale = scale * 2.0f + *(float*)0x1471064;
-
-    float off[3];
-    off[0] = v[0] * scale; off[1] = v[1] * scale; off[2] = v[2] * scale;
-
-    void* asub = (char*)avatar + 0xc0;
-    const G7Vec3* ap = ((const G7Vec3*(__thiscall*)(void*))VTC(asub, 0x2c))(asub);
-    float p2[3];
-    p2[0] = ap->x + off[0]; p2[1] = ap->y + off[1]; p2[2] = ap->z + off[2];
-
-    float snapped[3];
-    GetPlanetModel()->SnapB(snapped, p2, 0);
-
-    float neg[3];
-    neg[0] = -v[0]; neg[1] = -v[1]; neg[2] = -v[2];
-
-    float orient[3];
-    ((::cPlanetModel_s00b7_ea80*)GetPlanetModel())->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)orient, (Vec3 const*)snapped, (Vec3 const*)neg);
-
-    void* msub = (char*)dm->mp14 + 0xc0;
-    ((void(__thiscall*)(void*, const float*, const float*))VTC(msub, 0x44))(msub, snapped, orient);
-
-    float f = g_147af20;
-    void* mpSub = ((SeaObj*)dm->mp14)->mpSub;
-    ((Stimuli*)((char*)mpSub + 8))->Add(0, 0x4000000, f, (StimulusTarget*)0);
+    // in front of the avatar, on the surface, turned towards it
+    const float distance = SpatialOf(drama->mp14)->GetRadius() * 2.0f + 0.5f;
+    cSPVector3 position;
+    SnapToSurface(position, cSPVector3(Sum(SpatialOf(avatar)->GetPosition(), Scaled(facing, distance))));
+    PlanetOrientation orientation;
+    OrientOnSurface(orientation, position, cSPVector3(Negated(facing)));
+    SpatialOf(drama->mp14)->SetPositionAndOrientation(position, orientation);
+    ((Stimuli*)((char*)((SeaObj*)drama->mp14)->mpSub + 8))->Add(0, 0x4000000, g_147af20, 0);
 }
 
 // @ 0x00d51b60

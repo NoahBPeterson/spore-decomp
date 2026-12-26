@@ -23,6 +23,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cEgg.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+#include "sse_helpers.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cCombatant.h"
@@ -97,13 +99,14 @@ class RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
   public:
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
-struct RefVec { void F06d90(unsigned int n); };                                  // 0x00b06d90
+struct RefVec { void ResizeRefs(unsigned int n); };                                  // 0x00b06d90
 struct StarVec { void FUN_00babb70(void* pos, unsigned int n, const void* value); };  // 0x00babb70
 struct KeyVector { void DoInsertValue(EA::ResourceMan::Key* pos, EA::ResourceMan::Key const& value); };  // 0x004e3e10
 struct cCursorByteVec { void Insert(unsigned char* pos, unsigned int n, unsigned char const& value); };  // 0x005151b0
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    cGameData_s00b1_81d0();  // 0x00b18660
     void DtorBody();  // 0x00b184c0
     bool Init(void*, int, int);  // 0x00b18400
 }; }
@@ -376,7 +379,17 @@ struct PtrVec_s00c6_c760
     void** mpBegin;
     void** mpEnd;
     void** mpCap;
+    int size() const { return (int)(mpEnd - mpBegin); }
     void* erase(void** first, void** last);             // 0x00e25bd0
+    void resize(unsigned int count)
+    {
+        if (count > (unsigned int)(mpEnd - mpBegin)) {
+            void* const none = 0;
+            ((StarVec*)this)->FUN_00babb70(mpEnd, count - (unsigned int)(mpEnd - mpBegin), &none);
+        } else {
+            erase(mpBegin + count, mpEnd);
+        }
+    }
     __declspec(noalias) void DoInsertValue(void** pos, void* const* value); // 0x00aea5d0
     template <class T> void push_back(const HerdPtr<T>& value)
     {
@@ -507,7 +520,7 @@ extern "C" bool  __cdecl FUN_00c8a550(void* so, void* modelWorld) throw(...);   
 typedef          int   s32;
 void* __cdecl FUN_00b20e40(void* self, void*, void*); // 0x00b20e40 cGameNounManager::CreateDebugNoun
 void* __cdecl FUN_00b5f950(void* self, void*);    // 0x00b5f950 AutoRefCount::operator=<IWinText>
-void* __cdecl FUN_00e25bd0(void* a, void* b);     // 0x00e25bd0 eastl::vector::erase
+
 float __cdecl PickScaledValue(float x);           // 0x00c6a180 herd-scale helper
 void* __cdecl FUN_00b9a750(u32 id, void* a, int b, int c, void* out); // 0x00b9a750 create-object helper
 void* __cdecl FUN_00c6e200(void* self, void*, int); // 0x00c6e200 cHerd::UpdateFromArchetype
@@ -559,7 +572,82 @@ virtual void v58();
 }
 struct GuardVector;
 namespace SP {
-class cHerd_s00c6_b660
+// The parts of the herd the constructor below builds: each one has the inlined constructor retail shows.
+struct HerdGameData                                     // SP::cGameData, 0x34 bytes
+{
+    void* mVTable;                       // +0x00
+    void* mSerializableVTable;           // +0x04
+    unsigned char pad008[0x34 - 0x08];
+    HerdGameData();
+};
+struct HerdPosition : Vec3
+{
+    HerdPosition() {}
+    HerdPosition(float fX, float fY, float fZ) { x = fX; y = fY; z = fZ; }
+};
+template <typename T> struct HerdVector                 // eastl::vector with the 8 byte retail allocator
+{
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    unsigned char mAllocator[8];
+    HerdVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct HerdSpeciesKey
+{
+    u32 mInstance, mType, mGroup;
+    HerdSpeciesKey() : mInstance(0), mType(0), mGroup(0) {}
+};
+struct HerdKeyList                                      // spstl::sp_fixed_vector<Key, 4>
+{
+    HerdSpeciesKey* mpBegin;
+    HerdSpeciesKey* mpEnd;
+    HerdSpeciesKey* mpCapacity;
+    unsigned char mAllocator[8];
+    u32 mPoolName;
+    u32 mBuffer[4 * 3];
+    HerdKeyList()
+    {
+        mPoolName = 0;
+        mpBegin = (HerdSpeciesKey*)mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 4;
+    }
+};
+struct HerdMinMax
+{
+    float mMin, mMax;
+    HerdMinMax(float low, float high) : mMin(low), mMax(high) {}
+};
+struct HerdTimer                                        // SP::cGonzagoTimer
+{
+    u32 mData[8];
+    HerdTimer();
+};
+template <typename T> struct HerdRef                    // EA::AutoRefCount
+{
+    T* mpObject;
+    HerdRef() : mpObject(0) {}
+    operator T*() const { return mpObject; }
+};
+struct HerdListPool { u32 mData[8]; };                  // EA::Allocator::FixedAllocatorBase
+struct HerdListAllocator : HerdListPool                 // spstl::block_allocator<ListNode, 8>
+{
+    HerdListAllocator();
+    ~HerdListAllocator();
+};
+struct HerdFollowerList                                 // eastl::list with that allocator
+{
+    void* mpNext;
+    void* mpPrev;
+    HerdListPool mAllocator;
+    HerdFollowerList(const HerdListPool& allocator = HerdListAllocator()) : mAllocator(allocator)
+    {
+        mpNext = this;
+        mpPrev = this;
+    }
+};
+class cHerd_s00c6_b660 : public HerdGameData
 {
   public:
     cHerd_s00c6_b660();                             // 0x00c6c110
@@ -573,82 +661,70 @@ class cHerd_s00c6_b660
     // 0x00c6bdc0
     Vec3* GetWateringHolePosition();  // 0x00c6bdc0 (SP::cHerd::GetWateringHolePosition)
 
-    ISpatial_s00c6_b660* NestSpatial() { return reinterpret_cast<ISpatial_s00c6_b660*>(mpNest); }
+    ISpatial_s00c6_b660* NestSpatial() { return reinterpret_cast<ISpatial_s00c6_b660*>((void*)mpNest); }
     const Vec3* OwnPosition() { return reinterpret_cast<const Vec3*>(this); }
 
-    unsigned char pad000[0x34];
-    Vec3 mInitialPosition;               // 0x34
-    unsigned char pad040[0x54 - 0x40];
-    void** mpEggsBegin;                  // 0x54
-    void** mpEggsEnd;                    // 0x58
-    unsigned char pad05c[0x80 - 0x5c];
-    int   mCurrentFeedingGrounds;        // 0x80  (= -1)
-    u8    mb084;                         // 0x84
-    u8    mbShouldEvolve;                // 0x85  (= 1)
-    unsigned char pad086[0x94 - 0x86];
+    HerdPosition mInitialPosition;       // 0x34
+    HerdVector<void*> mHerd;             // 0x40
+    HerdVector<void*> mEggs;             // 0x54
+    void* mFeedingGroundsBegin;          // 0x68
+    void* mFeedingGroundsEnd;            // 0x6c
+    void* mFeedingGroundsCap;            // 0x70
+    unsigned char pad074[0x7c - 0x74];
+    bool  mbCheckedForForests;           // 0x7c
+    int   mCurrentFeedingGrounds;        // 0x80
+    bool  mOwnedByAvatar;                // 0x84
+    bool  mbShouldEvolve;                // 0x85
+    u32   mArchetype;                    // 0x88
+    u32   mArchetypeGroup;               // 0x8c
+    u32   mScheduleIndex;                // 0x90
     float mDNAEvolutionThreshold;        // 0x94
-    unsigned char pad098[0xa4 - 0x98];
-    void* mpSpeciesProfile;              // 0xa4
-    unsigned char pad0a8[0x108 - 0xa8];
+    HerdSpeciesKey mOwnerSpeciesKey;     // 0x98
+    HerdRef<void> mpOwnerSpecies;        // 0xa4
+    HerdKeyList mEvolvedSpeciesProfileKeys; // 0xa8
+    u32   mGeneration;                   // 0xf0
+    int   mTargetHerdSize;               // 0xf4
+    int   mInitialShortfall;             // 0xf8
+    bool  mbEggStatusChanged;            // 0xfc
+    u32   mNumGuards;                    // 0x100
+    int   mNumBabies;                    // 0x104
     float mTerritoryRadius;              // 0x108
-    int   mNumGuardsPerLocation;         // 0x10c
-    int   mNumGuards;                    // 0x110  (= 1)
-    float mGuardMinRadius;               // 0x114  (= 10.0f)
-    float mGuardMaxRadius;               // 0x118  (= 15.0f)
-    unsigned char pad11c[0x120 - 0x11c];
-    int   mNumGuardLocations;            // 0x120
-    int   mActivateBrainLevel;           // 0x124
-    unsigned char pad128[0x130 - 0x128];
-    unsigned char mGonzagoTimer130[0x20];// 0x130
+    int   mNumGuardLocations;            // 0x10c
+    int   mNumGuardsPerLocation;         // 0x110
+    HerdMinMax mGuardMinMaxRadius;       // 0x114
+    u32   mRespawnRate;                  // 0x11c
+    int   mActivateBrainLevel;           // 0x120
+    int   mDeactivateBrainLevel;         // 0x124
+    bool  mbOkayToRespawn;               // 0x128
+    int   mEggIndex;                     // 0x12c
+    HerdTimer mCallTimer;                // 0x130
     float mScaleMultiplier;              // 0x150
     float mHitpointOverride;             // 0x154
     float mDamageMultiplier;             // 0x158
-    unsigned char pad15c[0x160 - 0x15c];
-    void* mpNest;                        // 0x160
-    RefObj_s00c6_b660* mpHerdMom;                   // 0x164
-    unsigned char pad168[0x190 - 0x168];
-    u8    mbExtinction;                  // 0x190
-    u8    mbBestFriends;                 // 0x191
-    u8    mbTransientHerd;               // 0x192
-    void* mpEggLayer;                    // 0x194
-    u8    mbEggsInNest;                  // 0x198
-    unsigned char pad199[0x1a0 - 0x199];
-    unsigned char mGonzagoTimer1a0[0x20];// 0x1a0
-    unsigned char mChangeFeedingGrounds[0x20]; // 0x1c0
-    int*  mValidLocationsBegin;          // 0x1e0
-    int*  mValidLocationsEnd;            // 0x1e4
-    int*  mValidLocationsCap;            // 0x1e8
-    unsigned char pad1ec[0x1f4 - 0x1ec];
-    u8*   mLocationStatusBegin;          // 0x1f4
-    u8*   mLocationStatusEnd;            // 0x1f8
-    u8*   mLocationStatusCap;            // 0x1fc
-    unsigned char pad200[0x208 - 0x200];
-    u8    mbCheckedForWateringHole;      // 0x208
-    unsigned char pad209[0x20c - 0x209];
-    Vec3  mWateringHolePosition;         // 0x20c
-};  // namespace SP
+    int   mCreaturePersonality;          // 0x15c
+    HerdRef<void> mpNest;                // 0x160
+    HerdRef<RefObj_s00c6_b660> mpHerdMom; // 0x164
+    HerdFollowerList mBabyFollowers;     // 0x168
+    bool  mbExtinction;                  // 0x190
+    bool  mbBestFriends;                 // 0x191
+    bool  mbTransientHerd;               // 0x192
+    HerdRef<void> mpEggLayer;            // 0x194
+    bool  mbEggsInNest;                  // 0x198
+    unsigned char pad19c[0x1a0 - 0x19c];
+    HerdTimer mRespawnTimer;             // 0x1a0
+    HerdTimer mChangeFeedingGroundsTimer; // 0x1c0
+    HerdVector<int> mValidLocations;     // 0x1e0
+    HerdVector<u8> mLocationStatus;      // 0x1f4
+    bool  mbCheckedForWateringHole;      // 0x208
+    HerdPosition mWateringHolePosition;  // 0x20c
+};
 }
 // ---- items of slice s00c6b660 end
 
 // ---- helpers for the moved cHerd_s00c6_b660 methods (Claim/SetPosition/ctor)
-extern "C" void  __fastcall FUN_00b18660(void* gameData);// 0x00b18660 cGameData ctor
-extern "C" void  __fastcall FUN_00b63890(void* timer);   // 0x00b63890 cGonzagoTimer ctor
-extern "C" void  __fastcall FUN_00926640(void* self);    // 0x00926640 FixedAllocatorBase dtor
+extern "C" void FUN_00926640() throw(...);               // 0x00926640 FixedAllocatorBase dtor (register argument)
 extern float const kOne;    // 0x01485720  1.0f
-namespace SP { extern const float K_140; }   // 0x0140f334  64.0f
-extern const float g_140e968;   // 0x0140e968  1/64
-extern const float g_c10;   // 0x01473c70  10.0f
-extern const float kFifteen;   // 0x014007f4  15.0f
 extern float gFLTMax;      // 0x014718e8  FLT_MAX
-struct PlanetM_s00c6b660 {
-    void* __thiscall FUN_00b7ee70(void* out, const void* dir);   // 0x00b7ee70 ret 8
-    float __thiscall FUN_00b7e840(const void* pos);              // 0x00b7e840 ret 4
-};
-struct FixedAllocatorBaseM_s00c6b660 {
-    void* __thiscall FUN_00926720(u32 objectSize, u32 alignment, u32 maxObjects,
-                                  u32 objectSize2, int flag, void* alloc, void* free,
-                                  const char* name);             // 0x00926720 ctor ret 0x20
-};
 
 // ---- moved from slice s00c6b660 (0x00c6b660)
 float gAngleStep;                    // 0x01693eac  2*pi / segment (runtime-init)
@@ -698,10 +774,10 @@ struct PlanetM_c6b660 {
     GuardVector __thiscall FUN_00b815a0(const GuardVector& position);      // 0x00b815a0 position on the surface
 };
 
-inline SP::ISpatial_s00c6_b660* GuardSpatial(SP::cHerd_s00c6_b660* herd) { return &((GuardNest*)herd->mpNest)->mSpatial; }
+inline SP::ISpatial_s00c6_b660* GuardSpatial(SP::cHerd_s00c6_b660* herd) { return &((GuardNest*)herd->mpNest.mpObject)->mSpatial; }
 inline const GuardVector* GuardAnchor(SP::cHerd_s00c6_b660* herd)
 {
-    GuardNest* const nest = (GuardNest*)herd->mpNest;
+    GuardNest* const nest = (GuardNest*)herd->mpNest.mpObject;
     if (nest)
         return (const GuardVector*)nest->mSpatial.GetPosition();
     return (const GuardVector*)&herd->mInitialPosition;
@@ -712,9 +788,9 @@ GuardVector SP::cHerd_s00c6_b660::GuardLocation(int index)
     if (index == 0)
         return *GuardAnchor(this);
 
-    const float low = mGuardMinRadius, high = mGuardMaxRadius;
+    const float low = mGuardMinMaxRadius.mMin, high = mGuardMinMaxRadius.mMax;
     const float radius = RandomRange(low, high);
-    const float angle = (float)(index - 1) * gAngleStep / (float)(mNumGuardsPerLocation - 1);
+    const float angle = (float)(index - 1) * gAngleStep / (float)(mNumGuardLocations - 1);
     const GuardQuaternion turn(GuardNormalized(*GuardAnchor(this)), angle);
 
     GuardVector offset;
@@ -745,26 +821,26 @@ int SP::cHerd_s00c6_b660::ClaimEmptyGuardLocation(float unused, SP::Vec3* out)
     void* const planet = SP::PlanetModel();
     ((SP::cPlanetModel_s00b8_7dc0*)planet)->Refresh();
 
-    const int count = (int)(mLocationStatusEnd - mLocationStatusBegin);
+    const int count = (int)(mLocationStatus.mpEnd - mLocationStatus.mpBegin);
     for (int i = 0; i < count; ++i) {
-        if (mLocationStatusBegin[i] != 0)
+        if (mLocationStatus.mpBegin[i] != 0)
             continue;
 
         const GuardVector location = GuardLocation(i);
-        int& slot = mValidLocationsBegin[i];
+        int& slot = mValidLocations.mpBegin[i];
         if (slot == 1) {
             slot = 0;
             if (0.65f > GuardLength(((PlanetC_c6b8e0*)planet)->FUN_00b7ee70(location)) && (((PlanetC_c6b8e0*)planet)->FUN_00b7e840(location) & 0x98000000) == 0)
                 slot = 2;
         }
         if (slot == 2) {
-            mLocationStatusBegin[i] = 1;
+            mLocationStatus.mpBegin[i] = 1;
             *out = (const Vec3&)location;
             return i;
         }
         if (i == 0) {
             slot = 2;
-            mLocationStatusBegin[0] = 1;
+            mLocationStatus.mpBegin[0] = 1;
             *out = (const Vec3&)location;
             return 0;
         }
@@ -772,108 +848,127 @@ int SP::cHerd_s00c6_b660::ClaimEmptyGuardLocation(float unused, SP::Vec3* out)
     return -1;
 }
 
+// A cell of the planet's cube map: 128 by 128 cells on each face, face = 2 * axis + (negative side).
+struct HerdCubeCell { int x, y, face; };
+static __forceinline void DirectionToCubeCell(HerdCubeCell& cell, const SP::Vec3& dir, int size, float half)
+{
+    const float ax = fabsf(dir.x);
+    const float ay = fabsf(dir.y);
+    const float az = fabsf(dir.z);
+    if (az >= ax && az >= ay) {
+        cell.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+        cell.face = (dir.z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        cell.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+        cell.face = (dir.y >= 0.0f) ? 4 : 5;
+    } else {
+        cell.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+        cell.face = (dir.x >= 0.0f) ? 2 : 3;
+    }
+    if (cell.x == size) cell.x = size - 1;
+    if (cell.y == size) cell.y = size - 1;
+}
+static inline float CubeCellCenter(int i) { return ((float)i + 0.5f) * 0.015625f - 1.0f; }
+// the unit direction through the point (fx, fy) of a cube face
+static __forceinline void CubeFaceDirection(int face, float fx, float fy, float* dir)
+{
+    const u8* axes = &kAxisPermutations[(face >> 1) * 4];
+    float lengthSquared = fy * fy;
+    lengthSquared += fx * fx;
+    lengthSquared += 1.0f;
+    const float inverse = 1.0f / sqrtf(lengthSquared);
+    const float normal = (face & 1) ? -inverse : inverse;
+    dir[axes[0]] = normal * fx;
+    dir[axes[1]] = inverse * fy;
+    dir[axes[2]] = normal;
+}
+
 // @ 0x00c6ba20
+// Snaps the position to the centre of its cube map cell, on the planet's surface.
 void SP::cHerd_s00c6_b660::SetPosition(const SP::Vec3* pos)
 {
-    float px = pos->x, py = pos->y, pz = pos->z;
-    float ax = (px < 0.0f) ? -px : px;
-    float ay = (py < 0.0f) ? -py : py;
-    float az = (pz < 0.0f) ? -pz : pz;
-
-    int q0, q1;
-    u32 axis;
-    if (az >= ax && az >= ay) {
-        q0 = (int)((px / pz + kOne) * SP::K_140);
-        q1 = (int)((py / az + kOne) * SP::K_140);
-        axis = (pz < 0.0f) ? 1u : 0u;
-    } else if (ax >= ay) {
-        q0 = (int)((pz / py + kOne) * SP::K_140);
-        q1 = (int)((px / ay + kOne) * SP::K_140);
-        axis = (py < 0.0f) ? 5u : 4u;
-    } else {
-        q0 = (int)((py / px + kOne) * SP::K_140);
-        q1 = (int)((pz / ax + kOne) * SP::K_140);
-        axis = (px < 0.0f) ? 3u : 2u;
-    }
-    if (q0 == 0x80) q0 = 0x7f;
-    if (q1 == 0x80) q1 = 0x7f;
-
-    float v = ((float)q0 + gHalf) * g_140e968 - kOne;
-    float w = ((float)q1 + gHalf) * g_140e968 - kOne;
-    float inv = 1.0f / (float)sqrt(v * v + w * w + kOne);
-    float sgn = (axis & 1) ? -inv : inv;
-
-    const u8* perm = kAxisPermutations + (axis >> 1) * 4;
+    HerdCubeCell cell;
+    DirectionToCubeCell(cell, *pos, 128, 64.0f);
     SP::Vec3 dir;
-    ((float*)&dir)[perm[0]] = sgn * v;
-    ((float*)&dir)[perm[1]] = inv * w;
-    ((float*)&dir)[perm[2]] = sgn;
+    CubeFaceDirection(cell.face, CubeCellCenter(cell.x), CubeCellCenter(cell.y), &dir.x);
 
-    void* pm = SP::PlanetModel();
-    float radius = ((cPlanetModel_s00b7_ea80*)pm)->GetRadiusAt((unsigned int)&dir);
-    dir.x *= radius; dir.y *= radius; dir.z *= radius;
-
+    const float radius = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->GetRadiusAt((unsigned int)&dir);
+    dir.x *= radius;
+    dir.y *= radius;
+    dir.z *= radius;
     if (mpNest)
-        ((SP::cNest_s00c6_a550*)mpNest)->MoveNest(*(const SP::Vec3*)&dir);
-    mInitialPosition.x = dir.x;
-    mInitialPosition.y = dir.y;
-    mInitialPosition.z = dir.z;
+        ((SP::cNest_s00c6_a550*)(void*)mpNest)->MoveNest(dir);
+    (SP::Vec3&)mInitialPosition = dir;
+}
+
+extern "C" char g_1471c00[];            // 0x01471c00 cHerd's cISerializableObject vtable
+extern "C" char g_1471c10[];            // 0x01471c10 cHerd's vtable
+extern "C" void FUN_006abeb0(void*) throw(...);                  // 0x006abeb0 operator new of the pool
+void f_47410(void*, void*);                                      // 0x00f47410 operator delete of the pool
+
+inline SP::HerdGameData::HerdGameData()
+{
+    ((SP::cGameData_s00b1_81d0*)this)->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
+    mVTable = g_1471c10;
+    mSerializableVTable = g_1471c00;
+}
+inline SP::HerdTimer::HerdTimer()
+{
+    ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::cGonzagoTimer();
+}
+inline SP::HerdListAllocator::HerdListAllocator()
+{
+    typedef EA::Allocator::FixedAllocatorBase Pool;
+    ((Pool*)this)->Pool::FixedAllocatorBase(12, 4, 8, 0, (unsigned int)-1, (void* (*)(unsigned int, void*))FUN_006abeb0,
+                                            f_47410, (void*)"Simulator/list");   // 0x00926720
+}
+inline SP::HerdListAllocator::~HerdListAllocator()
+{
+    ((void (__fastcall*)(void*))FUN_00926640)(this);
 }
 
 // @ 0x00c6c110
 SP::cHerd_s00c6_b660::cHerd_s00c6_b660()
+    : mInitialPosition(0.0f, 0.0f, 0.0f)
+    , mFeedingGroundsBegin(0)
+    , mFeedingGroundsEnd(0)
+    , mFeedingGroundsCap(0)
+    , mbCheckedForForests(false)
+    , mCurrentFeedingGrounds(-1)
+    , mOwnedByAvatar(false)
+    , mbShouldEvolve(true)
+    , mArchetype(0)
+    , mArchetypeGroup(0)
+    , mScheduleIndex(0)
+    , mDNAEvolutionThreshold(gFLTMax)
+    , mGeneration(0)
+    , mTargetHerdSize(0)
+    , mInitialShortfall(0)
+    , mbEggStatusChanged(false)
+    , mNumGuards(0)
+    , mNumBabies(0)
+    , mTerritoryRadius(0.0f)
+    , mNumGuardLocations(0)
+    , mNumGuardsPerLocation(1)
+    , mGuardMinMaxRadius(10.0f, 15.0f)
+    , mRespawnRate(0)
+    , mActivateBrainLevel(0)
+    , mDeactivateBrainLevel(5)
+    , mbOkayToRespawn(true)
+    , mEggIndex(0)
+    , mScaleMultiplier(0.0f)
+    , mHitpointOverride(0.0f)
+    , mDamageMultiplier(0.0f)
+    , mCreaturePersonality(0)
+    , mbExtinction(false)
+    , mbBestFriends(false)
+    , mbTransientHerd(false)
+    , mbEggsInNest(false)
+    , mbCheckedForWateringHole(false)
 {
-    FUN_00b18660(this);
-    *(void**)this = (void*)0x1471c10;
-    *(void**)((char*)this + 4) = (void*)0x1471c00;
-
-    char* p = (char*)this;
-    *(void**)(p + 0x40) = 0; *(void**)(p + 0x44) = 0; *(void**)(p + 0x48) = 0;
-    mInitialPosition.x = 0.0f; mInitialPosition.y = 0.0f; mInitialPosition.z = 0.0f;
-    *(void**)(p + 0x54) = 0; *(void**)(p + 0x58) = 0; *(void**)(p + 0x5c) = 0;
-    *(void**)(p + 0x68) = 0; *(void**)(p + 0x6c) = 0; *(void**)(p + 0x70) = 0;
-    *(u8*)(p + 0x7c) = 0;
-    mCurrentFeedingGrounds = -1;
-    mb084 = 0;
-    *(void**)(p + 0x88) = 0; *(void**)(p + 0x8c) = 0; *(void**)(p + 0x90) = 0;
-    mbShouldEvolve = 1;
-    mDNAEvolutionThreshold = gFLTMax;
-    *(void**)(p + 0x98) = 0; *(void**)(p + 0x9c) = 0; *(void**)(p + 0xa0) = 0;
-    mpSpeciesProfile = 0;
-    *(void**)(p + 0xbc) = 0;
-    *(void**)(p + 0xa8) = p + 0xc0; *(void**)(p + 0xac) = p + 0xc0; *(void**)(p + 0xb0) = p + 0xf0;
-    *(float*)(p + 0x108) = 0.0f;
-    *(void**)(p + 0x110) = (void*)1;
-    *(void**)(p + 0xf0) = 0; *(void**)(p + 0xf4) = 0; *(void**)(p + 0xf8) = 0;
-    *(u8*)(p + 0xfc) = 0;
-    *(void**)(p + 0x100) = 0; *(void**)(p + 0x104) = 0; *(void**)(p + 0x10c) = 0;
-    mGuardMinRadius = g_c10;
-    mGuardMaxRadius = kFifteen;
-    *(u8*)(p + 0x128) = 1;
-    *(void**)(p + 0x11c) = 0; *(void**)(p + 0x120) = 0; *(void**)(p + 0x124) = (void*)5;
-    *(void**)(p + 0x12c) = 0;
-    FUN_00b63890(p + 0x130);
-
-    *(float*)(p + 0x150) = 0.0f; *(float*)(p + 0x154) = 0.0f; *(float*)(p + 0x158) = 0.0f;
-    *(void**)(p + 0x15c) = 0; *(void**)(p + 0x160) = 0; *(void**)(p + 0x164) = 0;
-
-    char localAlloc[0x20];
-    ((FixedAllocatorBaseM_s00c6b660*)localAlloc)->FUN_00926720(0xc, 4, 8, 0, -1, (void*)0x6abeb0, (void*)0xf47410, "Simulator/list");
-    char* head = p + 0x168;
-    for (int i = 0; i < 8; ++i)
-        *(u32*)(head + 8 + i * 4) = *(u32*)(localAlloc + i * 4);
-    *(void**)head = head;
-    *(void**)(head + 4) = head;
-    FUN_00926640(localAlloc);
-
-    *(u8*)(p + 0x190) = 0; *(u8*)(p + 0x191) = 0; *(u8*)(p + 0x192) = 0;
-    *(void**)(p + 0x194) = 0; *(u8*)(p + 0x198) = 0;
-    FUN_00b63890(p + 0x1a0);
-    FUN_00b63890(p + 0x1c0);
-
-    *(void**)(p + 0x1e0) = 0; *(void**)(p + 0x1e4) = 0; *(void**)(p + 0x1e8) = 0;
-    *(void**)(p + 0x1f4) = 0; *(void**)(p + 0x1f8) = 0; *(void**)(p + 0x1fc) = 0;
-    mbCheckedForWateringHole = 0;
     mWateringHolePosition.x = gViewerOrigin[0];
     mWateringHolePosition.y = gViewerOrigin[1];
     mWateringHolePosition.z = gViewerOrigin[2];
@@ -2560,8 +2655,6 @@ SP::Vec3* SP::cHerd_s00c6_b660::GetWateringHolePosition()
 }
 
 // ---- moved from slice s00c6b660 (0x00c6bde0)
-extern "C" char g_1471c00[];
-extern "C" char g_1471c10[];
 void __cdecl FUN_00f47380(void* p);                     // 0x00f47380 operator delete
 void __fastcall FUN_00ae6970(void* vec);                // 0x00ae6970 eastl/sp_vector dtor
 void __fastcall FUN_00b184c0(void* gameData);           // 0x00b184c0 cGameData dtor
@@ -2573,7 +2666,7 @@ SP::cHerd_s00c6_b660::~cHerd_s00c6_b660()
     void* vt1 = (void*)g_1471c00;
     *(void**)this = vt0;
     *(void* volatile*)((char*)this + 4) = vt1;
-    void* a = *(void* volatile*)&mLocationStatusBegin;
+    void* a = *(void* volatile*)&mLocationStatus.mpBegin;
     if (a && *(int*)((char*)a - 4) != 0)
         FUN_00f47380(a);
     void* b = *(void**)((char*)this + 0x1e0);
@@ -2588,7 +2681,7 @@ SP::cHerd_s00c6_b660::~cHerd_s00c6_b660()
     {
         char* listBase = (char*)this + 0x168;
         FUN_00c6bd60(listBase);
-        FUN_00926640(listBase + 8);
+        ((void (__fastcall*)(void*))FUN_00926640)(listBase + 8);
     }
     if (mpHerdMom) {
         void* m = mpHerdMom;
@@ -2931,6 +3024,17 @@ static __forceinline void AssignRef(SP::RefObj*& slot, SP::RefObj* object)
             old->Release();
     }
 }
+static __forceinline void AssignRefOrNull(SP::RefObj*& slot, SP::RefObj* object)
+{
+    if (object != slot) {
+        SP::RefObj* const old = slot;
+        if (object)
+            object->AddRef();
+        slot = object;
+        if (old)
+            old->Release();
+    }
+}
 // @ 0x00c6cf10
 void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* rot, bool bFixedHatchTime, int state, void* toHatch)
 {
@@ -2972,83 +3076,31 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
 #pragma float_control(pop)
 
 // @ 0x00c6e710
-void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count)
+void SP::cHerd::SetupEggs(int count)
 {
-  char* p = (char*)self;
-  void* mgr = SP::NounManager();
-  s32 cur = (s32)(*(u32**)(p + 0x58) - *(u32**)(p + 0x54)) >> 2;
-  u32 i = count;
-  (void)cur;
-
-  if (cur < (s32)count) {
-    char* arche = *(char**)(p + 0xa4);
-    float scale = PickScaledValue(
-        *(float*)(arche + 0x554) * *(float*)(arche + 0x554) +
-        *(float*)(arche + 0x558) * *(float*)(arche + 0x558) +
-        *(float*)(arche + 0x55c) * *(float*)(arche + 0x55c));
-    (void)scale;
-    ((RefVec*)(p + 0x54))->F06d90(count);
-    if (cur < (s32)count) {
-      u32 idx = (u32)cur;
-      do {
-        char* noun = (char*)((SP::cGameNounManager*)mgr)->CreateNoun((EA::COM::ClassId)0x02a034cd);
-        if (noun != 0) {
-          ((void(__thiscall*)(void*))(*(void***)noun)[0 / 4])(noun);
+    SP::cHerd_s00c6_a550* herd = reinterpret_cast<SP::cHerd_s00c6_a550*>(this);
+    SP::cGameNounManager* nouns = SP::NounManager();
+    int current = herd->mEggs.size();
+    if (count > current) {
+        const SP::Vec3* size = &herd->mpArchetype->mSize;
+        float scale = PickScaledValue(sqrtf(size->x * size->x + size->y * size->y + size->z * size->z));
+        ((RefVec*)&herd->mEggs)->ResizeRefs(count);
+        for (int i = current; i < count; ++i) {
+            HerdPtr<SP::cEgg_s00c6_a550> egg((SP::cEgg_s00c6_a550*)nouns->CreateNoun((EA::COM::ClassId)0x02a034cd));
+            AssignRef(egg->mpHerd, herd);
+            egg->mEffectScale = scale;
+            egg->Spatial()->SetScale(scale);
+            AssignRef((SP::RefObj*&)herd->mEggs.mpBegin[i], egg.mpObject);
         }
-        // +0x1f4 = ref to owning herd
-        void* oldHerd = *(void**)(noun + 0x1f4);
-        if (p != oldHerd) {
-          ((void(__thiscall*)(void*))(*(void***)p)[0 / 4])(p);
-          *(void**)(noun + 0x1f4) = p;
-          if (oldHerd != 0) {
-            ((void(__thiscall*)(void*))(*(void***)oldHerd)[4 / 4])(oldHerd);
-          }
+    } else if (count < current) {
+        for (int i = count; i < current; ++i) {
+            SP::cEgg_s00c6_a550* egg = (SP::cEgg_s00c6_a550*)herd->mEggs.mpBegin[i];
+            AssignRefOrNull(egg->mpHerd, 0);
+            AssignRefOrNull(egg->mpToHatch, 0);
+            nouns->RemoveNoun((SP::cGameData*)egg);
         }
-        // +0x220 = egg scale; +0x34 = transform whose vtable slot 0x40 sets it
-        *(float*)(noun + 0x220) = scale;
-        ((void(__thiscall*)(void*, float))(*(void***)(noun + 0x34))[0x40 / 4])(noun + 0x34, scale);
-        u32* vec = *(u32**)(p + 0x54);
-        void* oldSlot = (void*)vec[idx];
-        if (noun != oldSlot) {
-          ((void(__thiscall*)(void*))(*(void***)noun)[0 / 4])(noun);
-          vec[idx] = (u32)noun;
-          if (oldSlot != 0) {
-            ((void(__thiscall*)(void*))(*(void***)oldSlot)[4 / 4])(oldSlot);
-          }
-        }
-        ((void(__thiscall*)(void*))(*(void***)noun)[4 / 4])(noun);
-        cur++;
-        idx++;
-      } while (cur < (s32)count);
-      return;
+        herd->mEggs.resize(count);
     }
-  } else if ((s32)count < cur) {
-    do {
-      char* noun = *(char**)(*(u32**)(p + 0x54) + i * 4);
-      // +0x1f4 herd-ref, +0x218 secondary ref
-      void* r1 = *(void**)(noun + 0x1f4);
-      if (r1 != 0) {
-        *(u32*)(noun + 0x1f4) = 0;
-        ((void(__thiscall*)(void*))(*(void***)r1)[4 / 4])(r1);
-      }
-      void* r2 = *(void**)(noun + 0x218);
-      if (r2 != 0) {
-        *(u32*)(noun + 0x218) = 0;
-        ((void(__thiscall*)(void*))(*(void***)r2)[4 / 4])(r2);
-      }
-      ((SP::cGameNounManager*)mgr)->RemoveNoun((SP::cGameData*)noun);
-      i++;
-    } while ((s32)i < cur);
-    u32* vec = *(u32**)(p + 0x54);
-    u32* end = *(u32**)(p + 0x58);
-    if ((u32)((end - vec) >> 2) < count) {
-      u32 n = count - (u32)((end - vec) >> 2);
-      u32 zero = 0;
-      ((StarVec*)(p + 0x54))->FUN_00babb70(end, n, &zero);
-      return;
-    }
-    FUN_00e25bd0(vec + count, end);
-  }
 }
 
 // @ 0x00c6e8f0
@@ -3504,7 +3556,6 @@ extern "C" int sTuning_150c8d8 = 60000;  // 0x0150c8d8
 
 // ---- moved from slice s00c6d7c0 (0x00c6e200)
 #include <string.h>
-#include "sse_helpers.h"
 
 extern "C" u8* g_15d96fc;    // 0x015d96fc species-key array begin
 extern "C" u8* g_15d9700;    // 0x015d9700 species-key array end

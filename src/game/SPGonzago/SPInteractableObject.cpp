@@ -345,12 +345,15 @@ extern const void* sInteractableFields;
 // ---- items of slice s00c3ee20 end
 
 // helpers used by 0x00c3fc80 (InitFromDefinition)
-void* PlanetModel();
-bool QueryProperty(void* pDefinition, int key, void* pOut);
-bool QueryPropertyExists(void* pDefinition, int key);
-void* GetPropertyAsKeyArray(void* pDefinition, int key);
-void GetPropertyAsText(void* pDefinition, int key, void* pOut);
-int SplitModelVariantList(void* pDefinition, int key, int* pCount, void** ppList);
+#include "SP/cPropertyList.h"
+#include "SP/cTerrainSphere.h"
+#include "EA/Variant.h"
+namespace EA { namespace ResourceMan { extern "C" const Key& DefaultKey() throw(...); } }   // 0x006bb640
+class cPropertyList_s00dd_85c0;
+bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, unsigned int id, bool& result);   // 0x00407190
+bool GetPropertyAsKeyArray(const SP::cPropertyList* list, unsigned int id, int* count, EA::ResourceMan::Key** keys);   // 0x006a0ae0
+extern "C" bool GetPropertyAsText(const SP::cPropertyList* list, unsigned int id, SP::cString* text) throw(...);   // 0x006a1360
+namespace SP { SP::cTerrainSphere* ActiveTerrainSphere(); }   // 0x00f48aa0
 #include "EA/Random/RandomLinearCongruential.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
@@ -459,7 +462,9 @@ void RetailInteractableObject::cInteractableObject::SetModelState(int nState, bo
 
 struct SpatialObjS_s00b308f0 {
     virtual void vs() = 0;
-    uint8_t mPad[0x108 - 0x34 - 4];
+    uint8_t mPad[0xc4 - 0x34 - 4];
+    EA::ResourceMan::Key mModelKey;     // +0xc4 of the interactable object
+    uint8_t mPadD0[0x108 - 0xd0];
     SpatialObjS_s00b308f0(); // 0x00c89630
 };
 struct Ptr10c_00c3f9b0 {
@@ -477,6 +482,7 @@ public:
     uint8_t m12d;
 
     cInteractableObject_00c3f9b0();
+    bool InitFromDefinition(void* pData, int a, int b);
 };
 
 // @ 0x00c3f9b0 ??0cInteractableObject_00c3f9b0@@QAE@XZ
@@ -611,46 +617,69 @@ bool RetailInteractableObject::cInteractableObject::Read(void* data)
     return false;
 }
 
-// @ 0x00c3fc80
-bool cInteractableObject::InitFromDefinition(void* pData, int a, uint flags)
+static const unsigned short kTypeKey = 0x20;   // the type id of a resource key in an EA::Variant
+static __forceinline const void* GetData(const EA::Variant& value)
 {
-    if (!((SP::cGameData_s00b1_81d0*)this)->Init(pData, a, flags))
-        return false;
-
-    void* pDefinition = *(void**)((uint8_t*)pData + 0xc);
-    if (!QueryPropertyExists(pDefinition, 0x2e9c0dc))
-        return false;
-
-    void* pKeyArray = GetPropertyAsKeyArray(pDefinition, 0x2e9c0dc);
-    if (pKeyArray != nullptr) {
-        mDefinitionWord = *(uint64_t*)pKeyArray;
-        mModelId = *(uint32_t*)((uint8_t*)pKeyArray + 8);
+    if (value.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return *(const void* const*)&value;
+    return value.mTypeId ? &value : 0;
+}
+static __forceinline const EA::ResourceMan::Key& GetKeyValue(const EA::Variant& value)
+{
+    if (value.mTypeId == kTypeKey || value.mTypeId == EA::Variant::kTypeVoid)
+        return *(const EA::ResourceMan::Key*)GetData(value);
+    return EA::ResourceMan::DefaultKey();
+}
+static __forceinline bool ReadBool(const SP::cPropertyList* list, unsigned int id, bool& result)
+{
+    const EA::Variant* value;
+    if (list->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeBool) {
+        result = *value->GetBool();
+        return true;
     }
-
-    uint8_t nArray[4];
-    if (QueryProperty(pDefinition, 0x5309c7d, &nArray)) {
-        mModelReady = nArray[0];
+    return false;
+}
+static __forceinline bool ReadInt(const SP::cPropertyList* list, unsigned int id, uint32_t& result)
+{
+    const EA::Variant* value;
+    if (list->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeInt32) {
+        result = *value->GetInt();
+        return true;
     }
+    return false;
+}
 
-    uint32_t nCount = 0;
-    void* pList = nullptr;
-    if (QueryProperty(pDefinition, 0x67364ba, &nArray) && nArray[0] != 0) {
-        void* pOrnamentList = PlanetModel();
-        if (pOrnamentList != nullptr)
-            (void)SplitModelVariantList(pDefinition, 0x3d08e15, (int*)&nCount, &pList);
-        if ((int)nCount > 0) {
-            uint32_t nPick = SP::sMathRandom.RandomUint32Uniform((unsigned int)nCount);
-            uint32_t* pEntry = (uint32_t*)pList + nPick * 3;
-            mDefinitionWord = *(uint64_t*)pEntry;
-            mModelId = pEntry[2];
+// @ 0x00c3fc80
+// Takes the model, the flags and the name of an interactable object from its definition.  A definition may ask for one of
+// the planet's own models: then the model is picked at random from the list the planet's definition has for the kind.
+bool cInteractableObject_00c3f9b0::InitFromDefinition(void* pData, int a, int b)
+{
+    if (Init(pData, a, b)) {
+        const SP::cPropertyList* const definition = *(const SP::cPropertyList**)((uint8_t*)pData + 0xc);
+        if (definition->HasProperty(0x2e9c0dc)) {
+            mModelKey = GetKeyValue(definition->GetProperty(0x2e9c0dc));
+            ReadBool(definition, 0x5309c7d, *(bool*)&m12c);
+
+            bool fromPlanet = false;
+            if (ReadBool(definition, 0x67364ba, fromPlanet) && fromPlanet) {
+                SP::cPropertyList* planet = 0;
+                if (SP::cTerrainSphere* const sphere = SP::ActiveTerrainSphere())
+                    planet = sphere->GetDefinition();
+                bool second = false;
+                GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)definition, 0x3d08e15, second);
+                int count = 0;
+                EA::ResourceMan::Key* keys = 0;
+                GetPropertyAsKeyArray(planet, second ? 0x6735ed4 : 0x6735ee5, &count, &keys);
+                if (count > 0)
+                    mModelKey = keys[SP::sMathRandom.RandomUint32Uniform(count)];
+            }
+
+            ReadInt(definition, 0x1a85fc9d, m114);
+            GetPropertyAsText(definition, 0x738fe71, &m118);
+            return true;
         }
     }
-
-    float fScale = 0.0f;
-    if (QueryProperty(pDefinition, 0x1a85fc9d, &nArray))
-        mScale = fScale;
-    GetPropertyAsText(pDefinition, 0x738fe71, &mOrnamentId);
-    return true;
+    return false;
 }
 
 // @ 0x00c3fe70

@@ -872,7 +872,7 @@ virtual void v3c();
     void  SetVisitEffectActive(char flag, float v);     // 0x00bd8380
     char  InVisitEffectWindow();                        // 0x00bd8630
     IObj* PickSlot();                                   // 0x00bd8660
-    void* NearestCombatant(IObj* carrier);              // 0x00bd8d70
+    cCity* GetBestCulturalTarget(cCombatCarrier* vehicle);   // 0x00bd8d70
     float* DirToThing(Vector3* out, Vector3* target);     // 0x00bd8750 (free-ish)
     int   CountTypeId();                                // 0x00bd8960
     int   NumBig();                                     // 0x00bd89c0
@@ -7613,59 +7613,47 @@ void cCity::UpdateVisitEffects()
 }
 
 // @ 0x00bd8d70
-void* __fastcall FUN_00bd8d70(cCity* ecx_this, void* edx, cCombatCarrier* carrier)
+// The cultural target of this city a vehicle should go to: one its owner already holds, else the nearest one.
+cCity* cCity::GetBestCulturalTarget(cCombatCarrier* vehicle)
 {
-    if (ecx_this->v2c() != 0) {
+    if (v2c())
         return 0;
-    }
-    u32 start = 0;
-    u32 stop = 3;
-    if (carrier->iB1c == 1) {
-        start = 3;
-        stop = 4;
+
+    u32 first = 0;
+    cCity* target = 0;
+    u32 last = 3;
+    if (vehicle->iB1c == 1) {
+        first = 3;
+        last = 4;
     }
     float best = kCityFloatMax;
-    Vector3* pf = carrier->mObj34.GetPosition();
-    float fx = pf->x, fy = pf->y, fz = pf->z;
-    void* target = carrier->mObj508.Slot10();
-    void* chosen = 0;
-    for (u32 i = start; i < stop; ++i) {
-        cCity* e = ecx_this->mBeg62c[i];
-        char isTwo = (char)(e->i1d8 == 2);
-        char isTarget = (char)(e->i1dc == (int)target);
-        char has = 0;
-        cCity** it = e->mBeg1e0;
-        cCity** end = e->mEnd1e4;
-        if (it != end) {
-            do {
-                if (has != 0) {
-                    break;
-                }
-                has = (char)(*it == target);
-                ++it;
-            } while (it != end);
-        }
-        if (isTarget != 0) {
-            chosen = e;
+    const cSPVector3 position(*(const cSPVector3*)vehicle->mObj34.GetPosition());
+    const int politicalID = (int)vehicle->mObj508.Slot10();
+    for (u32 i = first; i < last; ++i) {
+        cCity* const candidate = mBeg62c[i];
+        const int state = candidate->i1d8;
+        const bool destroyed = state == 2;
+        const bool owned = candidate->i1dc == politicalID;
+        bool allied = false;
+        for (cCity** it = candidate->mBeg1e0, **end = candidate->mEnd1e4; it != end && !allied; ++it)
+            allied = (int)*it == politicalID;
+        if (owned || (!destroyed && allied)) {
+            target = mBeg62c[i];
             break;
         }
-        if (isTwo == 0) {
-            if (has != 0) {
-                chosen = e;
-                break;
-            }
-            Vector3* q = e->mRegion38.mObj100.GetPosition();
-            float dz = fz - q->z;
-            float dy = fy - q->y;
-            float dx = fx - q->x;
-            float d = dz * dz + dy * dy + dx * dx;
-            if (d < best) {
-                chosen = e;
-                best = d;
+        if (state != 2) {
+            const Vector3* q = candidate->mRegion38.mObj100.GetPosition();
+            float dx = position.x - q->x;
+            float dy = position.y - q->y;
+            float dz = position.z - q->z;
+            float distance = dx * dx + dy * dy + dz * dz;
+            if (best > distance) {
+                target = mBeg62c[i];
+                best = distance;
             }
         }
     }
-    return chosen;
+    return target;
 }
 
 // @ 0x00bd8f30

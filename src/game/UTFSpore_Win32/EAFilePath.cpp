@@ -95,37 +95,15 @@ namespace IO {
 // ---- items of slice s00930180 end
 
 // ---- items of slice s00931460 begin (TODO(rewrite): local stubs, replace by canonical classes)
-const wchar_t* kTempPathPrefix[23] = {  // 0x0154e028: the reserved device names
+const wchar_t* kReservedDeviceNames[23] = {  // 0x0154e028: the reserved device names
     L"con", L"prn", L"aux", L"clock$", L"nul",
     L"com1", L"com2", L"com3", L"com4", L"com5", L"com6", L"com7", L"com8", L"com9",
     L"lpt1", L"lpt2", L"lpt3", L"lpt4", L"lpt5", L"lpt6", L"lpt7", L"lpt8", L"lpt9",
 };
-extern "C" const wchar_t kReservedSubstring[];   // 0x0143e664
 struct FixedPathString {
-    wchar_t* mpBegin;      // +0x00
-    wchar_t* mpEnd;        // +0x04
-    wchar_t* mpCapacity;   // +0x08
-    int      mAllocPad;    // +0x0c
-    wchar_t* mpFixed;      // +0x10  the in-object buffer
-    wchar_t  mBuffer[260]; // +0x14
-
-    FixedPathString() {
-        mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + 260;
-        mpFixed = mBuffer;
-        mBuffer[0] = 0;
-    }
-    void assign(const wchar_t* b, const wchar_t* e);           // 0x0088c3d0
     void make_lower();                                         // 0x005e8e80
-    void DeallocateSelf() {
-        wchar_t* b = mpBegin;
-        if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b && b != mpFixed)
-            operator delete[](b);
-    }
 };
-bool operator==(const FixedPathString& s, const wchar_t* p);   // 0x006ab760
-extern "C" const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last, const wchar_t* setFirst, const wchar_t* setLast) throw(...);  // 0x00930ba0
+extern "C" __declspec(noinline) const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last, const wchar_t* setFirst, const wchar_t* setLast) throw(...);  // 0x00930ba0
 static inline unsigned CharStrlen(const wchar_t* s) {
     const wchar_t* p = s;
     while (*p)
@@ -759,7 +737,7 @@ bool IsSubdirectory(const wchar_t* parent, const wchar_t* child, int mode)
 
 // @ 0x00930ba0
 namespace EA { namespace IO {
-extern "C" const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last, const wchar_t* setFirst, const wchar_t* setLast) throw(...)
+extern "C" __declspec(noinline) const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last, const wchar_t* setFirst, const wchar_t* setLast) throw(...)
 {
     for (; first != last; ++first) {
         const wchar_t* ps = setFirst;
@@ -980,6 +958,16 @@ struct FixedPath {
         mpBegin = mpEnd = mpPoolBegin;
         mpCapacity = mpBegin + 260;
     }
+    explicit FixedPath(const wchar_t* pString)
+    {
+        Init();
+        assign(pString, pString + CharStrlen(pString));
+    }
+    FixedPath(const FixedPath& x)
+    {
+        Init();
+        assign(x.mpBegin, x.mpEnd);
+    }
     ~FixedPath()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
@@ -988,7 +976,45 @@ struct FixedPath {
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
     void push_back(wchar_t c);           // 0x00930ed0
     void resize(size_t n);               // 0x009310a0
+
+    static const size_t npos = (size_t)-1;
+    void Init()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 260;
+        *mpBegin = 0;
+    }
+    void assign(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x0088c3d0
+    size_t find(wchar_t c, size_t position = 0) const
+    {
+        if (position < size()) {
+            const wchar_t* pResult = mpBegin + position;
+            while (pResult != mpEnd && *pResult != c)
+                ++pResult;
+            if (pResult != mpEnd)
+                return (size_t)(pResult - mpBegin);
+        }
+        return npos;
+    }
+    size_t find_first_not_of(const wchar_t* pSet) const
+    {
+        const wchar_t* pResult = FUN_00930ba0(mpBegin, mpEnd, pSet, pSet + CharStrlen(pSet));
+        if (pResult != mpEnd)
+            return (size_t)(pResult - mpBegin);
+        return npos;
+    }
+    void MakeLower() { ((FixedPathString*)this)->make_lower(); }
+    void erase(size_t position, size_t n = npos) { ((WStrErase*)this)->Fn8e3a70(position, n); }
 };
+// eastl::operator==(const basic_string<T>&, const T*).  The body is visible here, as in the original header: the
+// compiler then knows the call leaves the string unchanged.
+template <typename T>
+__declspec(noinline) bool operator==(const FixedPath& a, const T* p)   // 0x006ab760
+{
+    const size_t n = CharStrlen(p);
+    return a.size() == n && memcmp(a.mpBegin, p, n * sizeof(T)) == 0;
+}
 __forceinline bool IsReservedCharacter(wchar_t c)
 {
     return c == L'<' || c == L'>' || c == L':' || c == L'\\' || c == L'/' || c == L'"' || c == L'|' || c == L'*' || c == L'?';
@@ -1009,54 +1035,30 @@ bool MakeFileNameValid(const wchar_t* pSource, wchar_t* pDestination)
 }}  // namespace EA::IO
 
 // @ 0x00931460
-bool __cdecl CheckPathName(const wchar_t* name, int mode)
+namespace EA { namespace IO {
+bool IsFileNameValid(const wchar_t* pName, int nFileSystem)
 {
-    FixedPathString s1;
-    s1.assign(name, name + CharStrlen(name));
-    unsigned len = (unsigned)(s1.mpEnd - s1.mpBegin);
-    if (len > 0x100) {
-        s1.DeallocateSelf();
-        return true;
-    }
-    for (unsigned i = 0; i < len; ++i) {
-        wchar_t c = s1.mpBegin[i];
-        if (c == '<' || c == '>' || c == ':' || c == '\\' || c == '/' || c == '"' || c == '|' || c == '*' || c == '?') {
-            s1.DeallocateSelf();
-            return false;
-        }
-    }
-    if (mode == 2 || mode == 3 || mode == 4 || mode == 5) {
-        FixedPathString s2;
-        s2.assign(s1.mpBegin, s1.mpEnd);
-        s2.make_lower();
-        if (s2.mpEnd - s2.mpBegin != 0) {
-            for (wchar_t* p = s2.mpBegin; p != s2.mpEnd; ++p) {
-                if (*p == '.') {
-                    if (p != s2.mpEnd) {
-                        unsigned idx = (unsigned)(p - s2.mpBegin);
-                        if (idx != (unsigned)-1)
-                            ((WStrErase*)&s2)->Fn8e3a70(idx, (unsigned)-1);
-                    }
-                    break;
-                }
-            }
-        }
-        for (unsigned i = 0; i < 0x5c; i += 4) {
-            if (s2 == *(const wchar_t**)((char*)kTempPathPrefix + i)) {
-                s2.DeallocateSelf();
-                s1.DeallocateSelf();
+    FixedPath name(pName);
+    const size_t nLength = name.size();
+    if (nLength <= 256) {
+        for (size_t i = 0; i < nLength; ++i) {
+            if (IsReservedCharacter(name.mpBegin[i]))
                 return false;
+        }
+        if (nFileSystem == 2 || nFileSystem == 3 || nFileSystem == 4 || nFileSystem == 5) {
+            FixedPath baseName(name);
+            baseName.MakeLower();
+            const size_t nDot = baseName.find(L'.');
+            if (nDot != FixedPath::npos)
+                baseName.erase(nDot);
+            for (size_t i = 0; i < sizeof(kReservedDeviceNames) / sizeof(kReservedDeviceNames[0]); ++i) {
+                if (baseName == kReservedDeviceNames[i])
+                    return false;
             }
         }
-        s2.DeallocateSelf();
+        if (name.find_first_not_of(L". ") == FixedPath::npos)
+            return false;
     }
-    wchar_t* b = s1.mpBegin;
-    wchar_t* e = s1.mpEnd;
-    const wchar_t* hit = FUN_00930ba0(b, e, kReservedSubstring, kReservedSubstring + CharStrlen(kReservedSubstring));
-    if (hit != e && (hit - b) != -1) {
-        s1.DeallocateSelf();
-        return true;
-    }
-    s1.DeallocateSelf();
-    return false;
+    return true;
 }
+}}  // namespace EA::IO

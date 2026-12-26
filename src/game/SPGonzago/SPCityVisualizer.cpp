@@ -94,7 +94,7 @@ extern "C" void __fastcall FUN_00c0ba10(CB* self) throw(...);                   
 struct C_00c0bf00 { void Set(bool on); };                                       // 0x00c0bf00
 struct C_s00c0_bd70 { bool Flag388(); };                                        // 0x00c0c0e0
 void __cdecl FUN_00c0d3a0(int creature);                                        // 0x00c0d3a0
-struct CCB_s00c0_ce80 { void d950(char useStyle); };                            // 0x00c0d950
+struct CCB_s00c0_ce80 { void cff0(int param); void d950(char useStyle); };       // 0x00c0cff0, 0x00c0d950
 struct cSPCreatureBase_s00c1_2310 { unsigned int InterruptAnimation(unsigned int anim, int slot, char pause); };   // 0x00c12310
 class cSpeciesProfile_s00c2_2010;
 struct cSPCreatureBase_s00c2_2010 { void FUN_00c222f0(cSpeciesProfile_s00c2_2010* profile); };   // 0x00c222f0
@@ -212,6 +212,8 @@ using SP::sMathRandom;
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
+#include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#include "SPGonzago/StandInCallees.h"
 #include "EA/Stopwatch.h"
 #include <float.h>
 #include "SP/cHerd.h"
@@ -1557,27 +1559,18 @@ struct CountMap {
     int*  slot(int* key);               // 0x007c3a90
     void  erase(int* key);              // 0x00a460d0
 };
-struct StageTemp {                      // 0x74 temporary built by 0x00ac9850
-    void* mpAllocated;                  // +0x00
-    uint  mRest[0x1c];                  // +0x04
-    void  ctor();                       // 0x00ac9850
-};
 typedef void  (__thiscall *VoidFn)(void*);
 typedef void* (__thiscall *PtrFn)(void*);
 typedef int   (__thiscall *IntFn)(void*);
 typedef void  (__thiscall *Void1Fn)(void*, void*);
 typedef void* (__thiscall *PtrIntFn)(void*, int);
-typedef void  (__thiscall *VoidFloatFn)(void*, float);
 typedef void  (__thiscall *Void2Fn)(void*, void*, void*);
 static int   objType(void* o)                 { return ((IntFn)vc(o, 0x20))(o); }
 static void  objAddRef(void* o)               { ((VoidFn)vc(o, 0x00))(o); }
 static void  objRelease(void* o)              { ((VoidFn)vc(o, 0x04))(o); }
 static void* objFind(void* o, int id)         { return ((PtrIntFn)vc(o, 0x0c))(o, id); }
 static void  vcall0(void* o, int slot)        { ((VoidFn)vc(o, slot))(o); }
-static void* vcall0p(void* o, int slot)       { return ((PtrFn)vc(o, slot))(o); }
 static void  vcall1(void* o, int slot, void* a) { ((Void1Fn)vc(o, slot))(o, a); }
-static void  vcall2(void* o, int slot, void* a, void* b) { ((Void2Fn)vc(o, slot))(o, a, b); }
-static void  vcallf(void* o, int slot, float a) { ((VoidFloatFn)vc(o, slot))(o, a); }
 void  __cdecl FUN_00ac97f0(void* a, void* b, void* c);
 void  __cdecl FUN_00ac89a0(void* a, void* b, void* c);
 void* __cdecl FUN_00ac95a0(void* a, void* b, void* c);
@@ -1603,26 +1596,11 @@ struct CStage {
     __forceinline char  hasA() { return ((CStage_s00c2_32b0*)this)->hasA(); }                     // 0x00c232b0
     __forceinline char  hasB() { return ((Citizen_s00c2_32c0*)this)->IsValidTarget_c232c0(); }                     // 0x00c232c0
     __forceinline void* getHerd() { return ((COps_s00c0_4590*)this)->FUN_00c04590(); }                  // 0x00c04590
-    void  setHerd(void* p);           // 0x00c045a0
-};
-struct Herd {
-    uchar mPad00[0x40];               // +0x00
-    int*  mpVecBegin;                 // +0x40 (vector header address)
-    uchar mPad44[0x20];               // +0x44..+0x63
-    uchar mFlag64;                    // +0x64
-};
-struct LinkObj {                      // object returned through stage vtable +0xac
-    void* mpOwner;                    // +0x00
-    uint  mFlags;                     // +0x04
 };
 struct Singleton {                    // object returned by 0x00b3d310
     uchar mPad00[0x20];               // +0x00
     int   mValue20;                   // +0x20
 };
-struct AllocHeader { int mSize; };    // eastl allocation header (at mem-4)
-struct CUnknown48770 { void apply(void* p, int one); };   // 0x00b48770
-struct CUnknownCff0  { void set(int a); };                // 0x00c0cff0
-struct CUnknown2b00  { void set(int a); };                // 0x00a02b00
 struct PtrVec {
     void** mpBegin;
     void** mpEnd;
@@ -3000,119 +2978,157 @@ void* FUN_00accf20(int end, int begin, int out)
     return (void*)out;
 }
 
-// Body of 0x00acca00 (another object's function; s00acc140 defines it ahead of 0x00accf80, so cl sees through it there):
-// an unmarked local copy keeps the codegen of 0x00accf80 the slice's.
-bool FUN_00acca00_s00ac_c140(int* vec, int* val) {
-    int* p = (int*)*vec;
-    int* end = (int*)vec[1];
-    if (p != end) {
-        do {
-            if (*p == *val) {
-                if (p + 1 < end) {
-                    int* d = p;
-                    int* s = p + 1;
-                    for (; s < end; s++, d++) *d = *s;
-                }
-                vec[1] -= 4;
-                int* last = (int*)vec[1];
-                if (*last) ((void (__thiscall*)(void*))vc((void*)*last, 4))((void*)*last);
-                return 1;
-            }
-            p++;
-        } while (p != end);
+struct cGameObject;
+struct cSim_s00b4_8110 { void Fn_00b48770(cGameObject* pObj, bool bFlag); };     // 0x00b48770, defined in _at_00b40000.cpp
+// What a stage's object is asked for by id, and the parts of the results that RemoveStage uses.
+struct StagedObject_00accf80 {
+    virtual int   AddRef();
+    virtual int   Release();
+    virtual void  v08();
+    virtual void* AsInterface(unsigned int id);      // +0x0c
+    PV4                                              // 0x10 .. 0x1c
+    virtual unsigned int GetType();                  // +0x20
+};
+struct StagedBehavior_00accf80 {
+    PV8 PV4 PV                                       // 0x00 .. 0x30
+    virtual void v34();
+};
+struct BehaviorManager_00accf80 {
+    PV8 PV4 PV2 PV                                   // 0x00 .. 0x38
+    virtual void Remove(StagedBehavior_00accf80* behavior);   // +0x3c
+};
+struct AnimatingCreature_00accf80 : cAnimatingCreature_s00a0_27a0 {
+    uchar mPad00[0x64];
+    bool  mbLooping;                                 // +0x64
+};
+struct StagedCreature_00accf80 {
+    PV8 PV8 PV8 PV8 PV8 PV8 PV                                // 0x00 .. 0xc0
+    virtual void v0c4();
+    uchar mPad004[0xb50];
+    AnimatingCreature_00accf80* mpAnimation;         // +0xb54
+    uchar mPadB58[0xe54 - 0xb58];
+    int   mAnimationStops;                           // +0xe54
+};
+struct cLocomotionRequest {                  // 0x74 bytes, starts with a vector
+    void* mpBegin;
+    uint  mRest[0x1c];
+    cLocomotionRequest();                    // 0x00ac9850
+    ~cLocomotionRequest() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+struct ModelWorld_00accf80;
+struct StagedModel_00accf80 {
+    ModelWorld_00accf80* mpWorld;                    // +0x00
+    uint                 mFlags;                     // +0x04
+};
+struct ModelWorld_00accf80 {
+    PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV2 PV              // 0x000 .. 0x168
+    virtual void SetInWorld(StagedModel_00accf80* model, int inWorld);   // +0x16c
+};
+struct StagedMover_00accf80 {                        // interface 0x116dd1b
+    PV8 PV4 PV2                                      // 0x00 .. 0x34
+    virtual void SetPosition(const Vector3& position);    // +0x38
+    PV8 PV8 PV8 PV4                                  // 0x3c .. 0xa8
+    virtual StagedModel_00accf80* GetModel();        // +0xac
+    PV2                                              // 0xb0, 0xb4
+    virtual void* AsCreature(unsigned int id);       // +0xb8
+    PV2                                              // 0xbc, 0xc0
+    virtual void SetSpeed(float speed, int mode);    // +0xc4
+    PV4 PV                                           // 0xc8 .. 0xd8
+    virtual void RequestLocomotion(const cLocomotionRequest& request);   // +0xdc
+    PV4 PV                                           // 0xe0 .. 0xf0
+    virtual void v0f4();
+    uchar mPad04[0x71 - 4];
+    bool  mbHidden;                                  // +0x71
+    uchar mPad72[3];
+    bool  mbActive;                                  // +0x75
+};
+struct StagedHerd_00accf80 : StagedObject_00accf80 {
+    uchar mPad04[0x3c];
+    int   mMembers;                                  // +0x40 the vector of members
+};
+// The node of a type in the sorted map at +0x88, or its end.
+static __forceinline MapNode* FindStageNode(const VO* visualizer, int type)
+{
+    MapNode* const end = visualizer->mpMapEnd;
+    int key = type;
+    MapNode* const lower = (MapNode*)FUN_00aca1f0(visualizer->mpMapBegin, end, &key, visualizer->mMapMode);
+    MapNode* upper = lower;
+    if (lower != end && type >= lower->mKey)
+        ++upper;
+    return lower != upper ? lower : end;
+}
+
+// Takes a citizen, if there is one, out of the herd it belongs to.
+static __forceinline void LeaveHerd(StagedObject_00accf80* citizen)
+{
+    StagedObject_00accf80* member = citizen;
+    EA::AutoRefCount<StagedObject_00accf80> citizenRef(citizen);
+    if (citizenRef) {
+        EA::AutoRefCount<StagedHerd_00accf80> herd((StagedHerd_00accf80*)((COps_s00c0_4590*)citizenRef.mpObject)->FUN_00c04590());
+        if (herd) {
+            remove_1st(&herd->mMembers, (int*)&member);
+            ((CreatureBase_s00c0_45a0*)citizenRef.mpObject)->SetHerd(0);
+        }
     }
-    return 0;
 }
 
 // @ 0x00accf80
+// Takes an object off its stage: stops its behavior, hides it and lets a citizen leave its herd.
 bool VO::FUN_00accf80(void* p)
 {
-    if (!p) return false;
+    StagedObject_00accf80* object = (StagedObject_00accf80*)p;
+    if (!object)
+        return false;
 
-    int key = objType(p);
-    MapNode* found = (MapNode*)FUN_00aca1f0(mpMapBegin, mpMapEnd, &key, mMapMode);
-    MapNode* node = mpMapEnd;
-    if (found != mpMapEnd && found->mKey <= key) node = found;
-    if (node == mpMapEnd) return false;
+    const int type = object->GetType();
+    MapNode* const node = FindStageNode(this, type);
+    if (node != mpMapEnd) {
+        const int count = (int)(node->mpRecordsEnd - node->mpRecordsBegin);
+        for (int i = 0; i < count; ++i) {
+            StagedObject_00accf80* const staged = (StagedObject_00accf80*)node->mpRecordsBegin[i].mpStage;
+            if (staged != object)
+                continue;
 
-    int n = (int)(node->mpRecordsEnd - node->mpRecordsBegin);
-    if (n <= 0) return false;
-
-    StageRec* rec = node->mpRecordsBegin;
-    for (int i = 0; i < n; i++, rec++) {
-        if (rec->mpStage != p) continue;
-
-        rec->mActive = 0;
-
-        if (node->mFlag9) {
-            void* child = p ? objFind(p, 0x11c0ba3) : 0;
-            vcall0(child, 0x34);
-            void* bm = SP::BehaviorManager();
-            vcall1(bm, 0x3c, child);
-        }
-
-        if (node->mFlag8) {
-            void* child = objFind(p, 0x116dd1b);
-            if (child) {
-                ((CStage*)child)->mFlag71 = 1;
-                ((CStage*)child)->mFlag75 = 0;
-                vcall1(child, 0x38, (void*)0x167a390);
-
-                StageTemp temp;
-                temp.ctor();
-                vcall1(child, 0xdc, &temp);
-                void* mem = temp.mpAllocated;
-                if (mem && ((AllocHeader*)mem)[-1].mSize != 0)
-                    operator delete[](mem);
-
-                void* q = ((PtrIntFn)vc(child, 0xb8))(child, 0xce9f6639);
-                if (q)
-                    ((CUnknownCff0*)q)->set(0);
-                else
-                    vcallf(child, 0xc4, 0.0f);
-
-                vcall0(child, 0xf4);
-
-                void* r = vcall0p(child, 0xac);
-                if (r) {
-                    LinkObj* link = (LinkObj*)r;
-                    link->mFlags &= 0xfffffffeu;
-                    vcall2(link->mpOwner, 0x16c, r, (void*)0);
-                }
-
-                void* s = SP::GonzagoPhysics();
-                if (((Singleton*)s)->mValue20 == 1) {
-                    void* s2 = SP::GonzagoPhysics();
-                    ((CUnknown48770*)s2)->apply(p, 1);
+            node->mpRecordsBegin[i].mActive = 0;
+            if (node->mFlag9) {
+                StagedBehavior_00accf80* const behavior = staged ? (StagedBehavior_00accf80*)staged->AsInterface(0x11c0ba3) : 0;
+                behavior->v34();
+                ((BehaviorManager_00accf80*)SP::BehaviorManager())->Remove(behavior);
+            }
+            if (node->mFlag8) {
+                StagedMover_00accf80* const mover = staged ? (StagedMover_00accf80*)staged->AsInterface(0x116dd1b) : 0;
+                if (mover) {
+                    mover->mbHidden = true;
+                    mover->mbActive = false;
+                    mover->SetPosition(g_InvalidPos);
+                    mover->RequestLocomotion(cLocomotionRequest());
+                    if (CCB_s00c0_ce80* const creature = (CCB_s00c0_ce80*)mover->AsCreature(0xce9f6639))
+                        creature->cff0(0);
+                    else
+                        mover->SetSpeed(0.0f, 0);
+                    mover->v0f4();
+                    if (StagedModel_00accf80* const model = mover->GetModel()) {
+                        uint& flags = model->mFlags;
+                        flags &= ~1u;
+                        model->mpWorld->SetInWorld(model, 0);
+                    }
+                    if (((Singleton*)SP::GonzagoPhysics())->mValue20 == 1)
+                        ((cSim_s00b4_8110*)SP::GonzagoPhysics())->Fn_00b48770((cGameObject*)object, true);
                 }
             }
-        }
 
-        if (p) {
-            void* q = objFind(p, 0xce9f6639);
-            if (q) {
-                vcall0(q, 0xc4);
-                Herd* h = (Herd*)((CStage*)q)->mpFieldB54;
-                if (h) {
-                    h->mFlag64 = 0;
-                    ((CUnknown2b00*)h)->set(1);
+            if (StagedCreature_00accf80* const creature = staged ? (StagedCreature_00accf80*)staged->AsInterface(0xce9f6639) : 0) {
+                creature->v0c4();
+                if (creature->mpAnimation) {
+                    creature->mpAnimation->mbLooping = false;
+                    creature->mpAnimation->Detach(1);
                 }
-                ++((CStage*)q)->mCountE54;
+                ++creature->mAnimationStops;
             }
 
-            if (objType(p) == 0x18eb45e) {
-                objAddRef(p);
-                Herd* herd = (Herd*)((CStage*)p)->getHerd();
-                if (herd) {
-                    objAddRef(herd);
-                    FUN_00acca00_s00ac_c140((int*)&herd->mpVecBegin, (int*)&p);
-                    ((CStage*)p)->setHerd(0);
-                    objRelease(herd);
-                }
-                objRelease(p);
-            }
+            LeaveHerd(staged && staged->GetType() == 0x18eb45e ? staged : 0);
+            return true;
         }
-        return true;
     }
     return false;
 }
@@ -5419,7 +5435,6 @@ struct City_s00d5_b0c0 {
     __forceinline void FUN_00c00510(int i) { ((void (__thiscall*)(void*, int))&::FUN_00c00510)(this, i); }                         // 0x00c00510
     __forceinline struct Vec* GetMembers() { return (struct Vec*)((City_s00c8_e810*)this)->GetMembers(); }                        // 0x00c8e810
     SP::cActionCircle* FUN_00bd7f40();               // 0x00bd7f40 (returns this+0x3ec)
-    int   GetVehicleSpecialty();                     // 0x00bd81d0
     char mPad004[0x120 - 0x4];                       // +0x004
     SP::cSpatialObject mSpatial;                     // +0x120
 };
@@ -5569,21 +5584,6 @@ struct ObjVector {                               // eastl vector of AutoRefCount
 struct CultureSlot {                             // 0x198-byte staged scene slot
     unsigned      mFlag00;                       // +0x00  cleared when emptied
     unsigned char mPad04[0xa78];                 // +0x04
-};
-struct TimeOfDay { int FUN_00bc2b80(); };        // 0x00bc2b80
-extern "C" TimeOfDay* FUN_00bc30b0(int unused) throw(...);             // 0x00bc30b0
-struct FixedIntVec16 {                           // eastl::fixed_vector<int,16>
-    int  mBuffer[16];                            // +0x00
-    int* mpEnd;                                  // +0x40
-    void push_back(const int* value) { *mpEnd++ = *value; }   // 0x00422380
-};
-struct CityVehicles {
-    float         mMinBand;         // +0x78c
-    float         mMaxBand;         // +0x790
-    int           mSpecialty;       // +0x794
-    int           mSize;            // +0x798
-    unsigned char mFlags;           // +0x79c
-    int           mTier;            // +0x7a0
 };
 struct SlotRange {
     typedef SP::cActionCircle::tSlot Value;
@@ -8830,51 +8830,88 @@ __declspec(noinline) void Viz_s00d5_b0c0::UpdateBackgroundNoise()
     }
 }
 
+struct IntVec {                                      // 0x00422380 is defined in _at_00420000.cpp
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t  mAllocator;
+    uint32_t* mInline;
+    void PushByte(const uint32_t& value);
+};
+struct IndexList_00d5b6c0 : IntVec {                 // eastl::fixed_vector<unsigned int, 64>
+    uint32_t mReserved;                              // +0x14
+    uint32_t mBuffer[64];                            // +0x18
+    IndexList_00d5b6c0() { mInline = mBuffer; mpBegin = mpEnd = mBuffer; mpCapacity = mBuffer + 64; }
+    ~IndexList_00d5b6c0() { if (mpBegin && mpBegin != mInline) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct cCityVehicles { int FUN_00bd81d0(); };                                    // 0x00bd81d0, defined in SPLinkMissingB.cpp
+struct cTimeOfDay { int FUN_00bc2b80(void* position); };                         // 0x00bc2b80, defined in _at_00bc0000.cpp
+extern "C" cTimeOfDay* Instance();                                               // 0x00bc30b0, defined in SPLinkMissingB.cpp
+struct Vignette_00d5b6c0 {                           // a vignette and the cities it suits
+    char  mPad000[0x78c];
+    float mMinHappiness;                             // +0x78c
+    float mMaxHappiness;                             // +0x790
+    int   mSpecialty;                                // +0x794, 0 for any
+    int   mWealth;                                   // +0x798
+    bool  mbRiot;                                    // +0x79c
+    int   mTimeOfDay;                                // +0x7a0, 0 for any
+    char  mPad7a4[0x7b4 - 0x7a4];
+};
+struct VignetteOwner_00d5b6c0 {
+    char mPad000[0xaf0];
+    City_s00d5_b0c0* mpCity;                         // +0xaf0
+    char mPadaf4[0xba8 - 0xaf4];
+    Vignette_00d5b6c0* mpVignettesBegin;             // +0xba8
+    Vignette_00d5b6c0* mpVignettesEnd;               // +0xbac
+    char mPadbb0[0xc3c - 0xbb0];
+    int  mForcedVignette;                            // +0xc3c
+};
+struct VignetteCity_00d5b6c0 {
+    char mPad000[0x29c];
+    int  mWealth;                                    // +0x29c
+    bool mbHasWealth;                                // +0x2a0
+};
+
 // @ 0x00d5b6c0
+// The index of a vignette that suits the city now, or the one asked for beforehand; -1 when there is none.
 int Viz_s00d5_b0c0::FUN_00d5b6c0()
 {
-    int prev = F<int>(this, 0xc3c);
-    if (prev >= 0) {
-        F<int>(this, 0xc3c) = -1;
-        return prev;
+    VignetteOwner_00d5b6c0* const self = (VignetteOwner_00d5b6c0*)this;
+    const int forced = self->mForcedVignette;
+    if (forced > -1) {
+        self->mForcedVignette = -1;
+        return forced;
     }
 
-    City_s00d5_b0c0* city = CITY;
-    float dist = city->FUN_00bd7d00();
-    int specialty = city->GetVehicleSpecialty() + 1;
-    Vector3 pos;
-    void* tod = city->FUN_00bd9480(&pos);
-    int time = FUN_00bc30b0((int)tod)->FUN_00bc2b80();
-    int tierWant = (time != 0) + 1;
-    int sizeWant = F<unsigned char>(city, 0x2a0) ? F<int>(city, 0x29c) + 1 : 0;
-    unsigned char flagWant = city->FUN_00bd7df0() ? 1 : 0;
-    CivStrategy* strat = CivModeStrategyGet();
-    bool active = strat->FUN_00cf7a90();
-    if (!active || F<unsigned char>(city, 0x2a0)) {
-        int n = (int)(F<int>(this, 0xbac) - F<int>(this, 0xba8)) / (int)sizeof(CityVehicles);        FixedIntVec16 found;
-        found.mpEnd = found.mBuffer;
-        for (int i = 0; i < n; ++i) {
-            CityVehicles* v = (CityVehicles*)(F<int>(this, 0xba8) + i * (int)sizeof(CityVehicles));
-            if (v->mMinBand <= dist && dist <= v->mMaxBand
-                && (v->mSpecialty == 0 || v->mSpecialty == specialty)
-                && (v->mTier == 0 || v->mTier == tierWant)
-                && v->mSize == sizeWant
-                && v->mFlags == flagWant)
-                found.push_back(&i);
-        }
-        if (found.mpEnd != found.mBuffer) {
-            int pick = found.mBuffer[sMathRandom.RandomUint32Uniform(
-                            ((u32)found.mpEnd - (u32)found.mBuffer) >> 2)];
-            if (found.mBuffer != 0 && found.mBuffer != (int*)&found)
-                ::operator delete[](found.mBuffer);
-            return pick;
-        }
-        if (found.mBuffer != 0 && found.mBuffer != (int*)&found)
-            ::operator delete[](found.mBuffer);
-    } else {
-        flagWant = 0;
+    IndexList_00d5b6c0 suitable;
+    const float happiness = self->mpCity->FUN_00bd7d00();
+    const int specialty = ((cCityVehicles*)self->mpCity)->FUN_00bd81d0() + 1;
+    Vector3 center;
+    cCity_s00bd_91e0* const centered = (cCity_s00bd_91e0*)self->mpCity;
+    const int timeOfDay = Instance()->FUN_00bc2b80(centered->GetWallsCenter((rw::math::fpu::Vector3Template<float, 0>*)&center)) ? 1 : 2;
+    const VignetteCity_00d5b6c0* const city = (const VignetteCity_00d5b6c0*)self->mpCity;
+    const int wealth = city->mbHasWealth ? city->mWealth + 1 : 0;
+    bool riot = self->mpCity->FUN_00bd7df0();
+    if (((bool (__fastcall*)(void*))IsCivTriggerActive)(CivModeStrategy())) {
+        riot = false;
+        if (!((const VignetteCity_00d5b6c0*)self->mpCity)->mbHasWealth)
+            return -1;
     }
-    return -1;
+
+    const int count = (int)(self->mpVignettesEnd - self->mpVignettesBegin);
+    for (uint32_t i = 0; (int)i < count; ++i) {
+        const Vignette_00d5b6c0& vignette = self->mpVignettesBegin[i];
+        if (!(vignette.mMinHappiness > happiness) && !(happiness > vignette.mMaxHappiness)
+            && (vignette.mSpecialty == 0 || specialty == vignette.mSpecialty)
+            && (vignette.mTimeOfDay == 0 || vignette.mTimeOfDay == timeOfDay)
+            && vignette.mWealth == wealth
+            && vignette.mbRiot == riot)
+            suitable.PushByte(i);
+    }
+    if (suitable.mpBegin == suitable.mpEnd)
+        return -1;
+    return suitable.mpBegin[sMathRandom.RandomUint32Uniform(suitable.size())];
 }
 
 struct SlotObj_s00d5b8d0 {

@@ -6,3 +6,4 @@
 ../src/game/UTFSpore_Win32/WatchGraph.cpp  ?SetHistorySize@WatchGraph@UTFWinControls@EA@@QAEXI@Z  00992080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/WatchGraph.cpp  @FUN_00992480@8  00992480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/WatchGraph.cpp  @FUN_00992550@12  00992550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/WatchGraph.cpp  ?OnRebuild@WatchGraph@UTFWinControls@EA@@QAE_NAAVRenderContext@UTFWin@3@@Z  00992180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -64,3 +64,5 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?ChooseNPCSpices@cSPSpaceTrading_s0103_c3a0@SP@@QAEXPAVcPlanetRef_s00b8_dae0@@_N@Z  0103ca40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?Serialize_01039860@GO_01039860@@QAEXPAX@Z  01039860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?Serialize_010398a0@GO_010398a0@@QAEXPAX@Z  010398a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?AddCitySpicePile@cSPSpaceTrading@SP@@QAEXPAVcPlanetRecord@2@ABUResourceKey@@HPAUcSpiceCity@2@@Z  0103ad50  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?RefreshNPCSpiceCosts@cSPSpaceTrading_s0103_c3a0@SP@@QAEXPAVcPlanetRef_s00b8_dae0@@@Z  0103cd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

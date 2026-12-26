@@ -116,7 +116,9 @@ struct Sim {
     void** mpVtable;
     uint32_t mUnknown04[(0x20 - 4) / 4];
     bool mbCheatsEnabled;                                   // +0x20
-    uint32_t mUnknown24[(0x758 - 0x24) / 4];
+    uint32_t mUnknown24[(0x51c - 0x24) / 4];
+    int mCenter[3];                                         // +0x51c, a position (the caller passes a Vector3)
+    uint32_t mUnknown528[(0x758 - 0x528) / 4];
     float mUpgradeMeter_758;
     int mSelection_75c;
 };
@@ -185,7 +187,15 @@ extern "C" void __fastcall FUN_00bd7f30_00bd7e20(int param_1) throw(...)
     _ReadWriteBarrier();        // the original ends with `call 0xac8d40; ret`, not a tail jmp
 }
 
-// @ 0x00bd7f70 
+// @ 0x00bd7f70
+// The centre of the object and the radius around it.
+void Sim::FUN_00bd7f70(int* p2, float* p3)
+{
+    p2[0] = mCenter[0];
+    p2[1] = mCenter[1];
+    p2[2] = mCenter[2];
+    *p3 = 8.0f;
+}
 
 // @ 0x00bd7fc0 — predicate: selection matches and "needs upgrade" meter >= 100.
 bool Sim::FUN_00bd7fc0(int param_2)

@@ -51,7 +51,7 @@ struct RefVec : LogReporterVec {
     void  growAt(void* where, unsigned n, void* value);    // 0xbabb70
     void** F05b40(void** pos, void** value);               // 0x00b05b40
     void*  F05d80(void* pos);                              // 0x00b05d80
-    void   F06d90(uint32_t n);                             // 0x00b06d90
+    void   ResizeRefs(uint32_t n);                             // 0x00b06d90
 };
 
 void** RefVec::F05b40(void** pos, void** value) {
@@ -116,7 +116,7 @@ GlyphElem* FUN_00b06550(GlyphElem* first, GlyphElem* last, GlyphElem* dst) {
 
 void FUN_00b065c0(RefVec* out, RefVec* src);
 
-void RefVec::F06d90(uint32_t n) {
+void RefVec::ResizeRefs(uint32_t n) {
     if (n > (uint32_t)(((char*)mpEnd - (char*)mpBegin) >> 2)) {
         uint32_t cur = (uint32_t)(((char*)mpEnd - (char*)mpBegin) >> 2);
         uint32_t zero = 0;

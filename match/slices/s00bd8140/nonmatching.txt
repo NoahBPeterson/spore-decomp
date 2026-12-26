@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00bd8d70  374  combat-carrier pickup scan: callee set and field reads agree, but the original's block layout and register allocation in the two nested scans differ (401 vs 436 B)

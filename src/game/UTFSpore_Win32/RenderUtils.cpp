@@ -189,7 +189,7 @@ virtual void v10();
 virtual void v11();
 virtual void v12();
 virtual void v13();
-    virtual void FillRectangle(uint32_t color, float x0, float y0, float x1); // +0x38
+    virtual void FillRectangle(float x0, float y0, float x1, float y1); // +0x38
     virtual void v15();                                               // +0x3c
 virtual void v16();
 virtual void v17();
@@ -617,76 +617,6 @@ void __cdecl GradientBox(Canvas* c, const float* outer, const float* inner, cons
 }
 }}}  // namespace EA::UTFWin::Drawing
 
-// @ 0x0095d780
-namespace EA { namespace UTFWin { namespace Drawing {
-void __cdecl DrawStdButton(Canvas* c, const float* rect, uint32_t color, uint32_t state, float thickness)
-{
-    float inner[4];
-    inner[0] = rect[0] + 3.0f;
-    inner[1] = rect[1] + 3.0f;
-    inner[2] = rect[2] - 3.0f;
-    inner[3] = rect[3] - 3.0f;
-    (void)thickness;
-
-    uint32_t col = color;
-    uint32_t g[4];             // four gradient colours (g[0]..g[3] = original local_30..local_24)
-    uint32_t hi;               // the "highlight" endpoint colour
-
-    const uint32_t kind = state & 7;
-    uint32_t dark = state & 8;
-
-    bool gradient = true;
-    switch (kind) {
-    case 0:
-        if (dark)
-            col = Color::Lerp(col, col & 0xff000000, 0.1f);
-        break;
-    case 1:
-        col = Color::Lerp(col, 0xff7f7f7f, 0.2f);
-        g[0] = Color::Lerp(col, col | 0xffffff, 0.2f);
-        g[1] = Color::Lerp(col, col | 0xffffff, 0.3f);
-        hi = col & 0xff000000;
-        g[2] = Color::Lerp(col, hi, 0.2f);
-        g[3] = Color::Lerp(col, hi, 0.3f);
-        gradient = false;
-        break;
-    case 2:
-        if (!dark)
-            col = Color::Lerp(col, col | 0xffffff, 0.4f);
-        break;
-    case 3:
-        col = Color::Lerp(col, col & 0xff000000, 0.1f);
-        dark = 8;
-        break;
-    default:
-        // The original's default case (state&7 > 3) jumps straight to the draw with the four
-        // gradient colours left uninitialised; keep that shape (no writes here).
-        gradient = false;
-        break;
-    }
-    if (gradient) {
-        if (dark) {
-            g[0] = Color::Lerp(col, col & 0xff000000, 0.4f);
-            g[1] = Color::Lerp(col, col & 0xff000000, 0.7f);
-            hi = col | 0xffffff;
-        } else {
-            g[0] = Color::Lerp(col, col | 0xffffff, 0.6f);
-            g[1] = Color::Lerp(col, col | 0xffffff, 0.9f);
-            hi = col & 0xff000000;
-        }
-        g[2] = Color::Lerp(col, hi, 0.4f);
-        g[3] = Color::Lerp(col, hi, 0.7f);
-    }
-    {
-        uint32_t fill[4] = { col, col, col, col };
-        GradientBox(c, rect, inner, (const float*)g, (const float*)fill);
-    }
-    c->SetColor(col);
-    c->FillRectangle(g[3], inner[0], inner[1], inner[2]);
-}
-}}}  // namespace EA::UTFWin::Drawing
-
-// @ 0x0095da40
 namespace EA { namespace UTFWin { namespace Drawing {
 // Copy of a rect given as four floats (left, top, right, bottom), grown in place.
 struct BevelRect : EA::RectT<float> {
@@ -698,6 +628,85 @@ struct BevelColors {
     uint32_t mColor[4];
     BevelColors(uint32_t c) { mColor[0] = mColor[1] = mColor[2] = mColor[3] = c; }
 };
+}}}  // namespace EA::UTFWin::Drawing
+
+// @ 0x0095d780
+namespace EA { namespace UTFWin { namespace Drawing {
+void __cdecl DrawStdButton(Canvas* c, const float* rect, uint32_t color, uint32_t state, float)
+{
+    BevelRect inner(rect);
+    inner.Inflate(-3.0f, -3.0f);
+    // Edge colours in the order GradientBox reads them: left, top, right, bottom.
+    // As in retail, a state above 3 draws with them unset.
+    uint32_t edge[4];
+    if (state & 8) {
+        switch (state & 7) {
+        case 0:
+        case 3:
+            color = Color::Lerp(color, color & 0xff000000, 0.1f);
+            edge[0] = Color::Lerp(color, color & 0xff000000, 0.4f);
+            edge[1] = Color::Lerp(color, color & 0xff000000, 0.7f);
+            edge[2] = Color::Lerp(color, color | 0x00ffffff, 0.4f);
+            edge[3] = Color::Lerp(color, color | 0x00ffffff, 0.7f);
+            break;
+        case 1:
+            color = Color::Lerp(color, 0xff7f7f7f, 0.2f);
+            edge[0] = Color::Lerp(color, color | 0x00ffffff, 0.2f);
+            edge[1] = Color::Lerp(color, color | 0x00ffffff, 0.3f);
+            edge[2] = Color::Lerp(color, color & 0xff000000, 0.2f);
+            edge[3] = Color::Lerp(color, color & 0xff000000, 0.3f);
+            break;
+        case 2:
+            edge[0] = Color::Lerp(color, color & 0xff000000, 0.4f);
+            edge[1] = Color::Lerp(color, color & 0xff000000, 0.7f);
+            edge[2] = Color::Lerp(color, color | 0x00ffffff, 0.4f);
+            edge[3] = Color::Lerp(color, color | 0x00ffffff, 0.7f);
+            break;
+        }
+    } else {
+        switch (state & 7) {
+        case 0:
+            edge[0] = Color::Lerp(color, color | 0x00ffffff, 0.6f);
+            edge[1] = Color::Lerp(color, color | 0x00ffffff, 0.9f);
+            edge[2] = Color::Lerp(color, color & 0xff000000, 0.4f);
+            edge[3] = Color::Lerp(color, color & 0xff000000, 0.7f);
+            break;
+        case 1:
+            color = Color::Lerp(color, 0xff7f7f7f, 0.2f);
+            edge[0] = Color::Lerp(color, color | 0x00ffffff, 0.2f);
+            edge[1] = Color::Lerp(color, color | 0x00ffffff, 0.3f);
+            edge[2] = Color::Lerp(color, color & 0xff000000, 0.2f);
+            edge[3] = Color::Lerp(color, color & 0xff000000, 0.3f);
+            break;
+        case 3:
+            color = Color::Lerp(color, color & 0xff000000, 0.1f);
+            edge[0] = Color::Lerp(color, color & 0xff000000, 0.4f);
+            edge[1] = Color::Lerp(color, color & 0xff000000, 0.7f);
+            edge[2] = Color::Lerp(color, color | 0x00ffffff, 0.4f);
+            edge[3] = Color::Lerp(color, color | 0x00ffffff, 0.7f);
+            break;
+        case 2:
+            color = Color::Lerp(color, color | 0x00ffffff, 0.4f);
+            edge[0] = Color::Lerp(color, color | 0x00ffffff, 0.6f);
+            edge[1] = Color::Lerp(color, color | 0x00ffffff, 0.9f);
+            edge[2] = Color::Lerp(color, color & 0xff000000, 0.4f);
+            edge[3] = Color::Lerp(color, color & 0xff000000, 0.7f);
+            break;
+        }
+    }
+    uint32_t fill[4];
+    fill[0] = color;
+    fill[2] = color;
+    fill[1] = color;
+    fill[3] = color;
+    GradientBox(c, rect, &inner.mLeft, (const float*)edge, (const float*)fill);
+    c->SetColor(color);
+    c->FillRectangle(inner.mLeft, inner.mTop, inner.mRight, inner.mBottom);
+}
+}}}  // namespace EA::UTFWin::Drawing
+
+// @ 0x0095da40
+namespace EA { namespace UTFWin { namespace Drawing {
 void __cdecl DrawBevel(Canvas* c, const float* rect, uint32_t color, float width)
 {
     BevelColors colInner(0);

@@ -25,7 +25,6 @@
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _GetCreatureColorProperty  0102c720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _GetSpaceCombatTuning  01029940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _SP_CreateUFO  0102acb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetWeaponLevel@cSPSpaceCombatTuning_s0102_97e0@@QAEHUPosition@1@@Z  0102a360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102b690  0102b690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetUFOHealth@cSPSpaceCombatTuning_s0102_97e0@@QAEMHH@Z  0102a630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102aec0@@YA_NPAUDistObj@@PAUVec3@@1@Z  0102aec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -37,3 +36,5 @@
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _PickCombatTarget  0102c460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?UpdatePosseMembers@@YAXPAX@Z  0102c1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?IsHostileToAll@@YA_NPAX@Z  0102c600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102ba30  0102ba30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetWeaponLevel@cSPSpaceCombatTuning_s0102_97e0@@QAEHUcSPVector3@@@Z  0102a360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

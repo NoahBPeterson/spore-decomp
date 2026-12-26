@@ -96,3 +96,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?ReadHeaderRecord@DatabasePackedFile@ResourceMan@EA@@UAE_NXZ  008d8c50  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Release@HoleSet_s008d_aff0@@QAEXIH@Z  008dc000  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CloseRecord@DatabasePackedFile@@QAE_NPAURecord@@@Z  008d9a10  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Open@DatabasePackedFile@ResourceMan@EA@@UAE_NHH_N@Z  008d8980  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

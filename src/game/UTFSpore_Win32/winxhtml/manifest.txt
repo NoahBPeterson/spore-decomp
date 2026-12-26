@@ -34,3 +34,4 @@
 ../src/game/UTFSpore_Win32/winxhtml.cpp  ?OnMouseUp@WinXHTML@UTFWinExtras@EA@@UAE_NMMII@Z  009960b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/winxhtml.cpp  ?GetProperty@AnimCurve_00992fb0@@QAEXPAUPropertyRef_00992fb0@@@Z  00992fb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/winxhtml.cpp  @FUN_009932c0@16  009932c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/winxhtml.cpp  ?GetFormControlSize@WinXHTMLFormControls@@UAEXPAVFormControl@DOM@XHTML@EA@@AAU?$Point2DT@M@5@@Z  00993900  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

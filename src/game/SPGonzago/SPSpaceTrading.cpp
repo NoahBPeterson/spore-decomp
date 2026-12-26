@@ -16,6 +16,10 @@
 #include "SP/cPlayerViews.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPSpaceInventoryItem.h"
+#include "SP/cSpatialObject.h"
+#include "SP/cPlanetModel.h"
+#include "SP/cActionCircle.h"
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cStarManager.h"
 #include "SP/cStarRecord.h"
@@ -198,10 +202,6 @@ struct CStub {  // defined in SPGonzago/SPCity.cpp
 struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
     void F090();  // 0x00c69090
 };
-namespace SP {
-struct cCityData_s00fe_ff80 {  // defined in SPGonzago/_at_00ff0000.cpp
-    void AddValue(float);  // 0x00ff0350
-}; }
 namespace SP {
 struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     void CalcMaxTravelDistance();  // 0x00ffc6d0
@@ -489,7 +489,7 @@ public:
     cSpaceInventoryItem* GetUserItem(uint32_t index);
     cSpaceInventoryItem* GetNPCItem(uint32_t index);
     void CreateCommodityFromID(void** out, const ResourceKey& id, int count, float cost);  // 0x0103a480
-    void FUN_0103ad50(void* self, int* p2, int a3, int a4);                  // 0x0103ad50
+    void AddCitySpicePile(SP::cPlanetRecord* planet, const ResourceKey& spice, int amount, struct cSpiceCity* city);   // 0x0103ad50
 };
 }
 using SP::cSPSpaceTrading;
@@ -1336,10 +1336,6 @@ __forceinline SP::cGameNounManager *NounManager() { return SP::NounManager(); } 
 void* GetPlayerEmpire();                                                       // 0x01021300
 __forceinline void* RBTreeIncrement(void* node) { return ::RBTreeIncrement((RBNode*)node); }                                             // 0x00921580
 extern "C" void FUN_00ae2e40(void* a, void* b) throw(...);                      // 0x00ae2e40
-namespace SP { void  AddArtifact(int a, int b, int c, int d, int e, int f, int g, int h, int i); }  // 0x00c731a0
-namespace SP { void  AddArtifact(int a, int b, int c); }                                       // 3-arg form (0x00c731a0)
-namespace SP { void  AddArtifact(int a, int b, int c, int d); }                                // 4-arg form (0x00c731a0)
-void  FUN_00afa030(void* o);                                                   // 0x00afa030
 struct Vec3f { float x, y, z; };
 struct Commodity {
     char pad0[0x10];
@@ -1419,56 +1415,12 @@ __forceinline bool SP::cSPSpaceTrading_s0103_b3e0::ToolConditionA(PropertyList* 
 __forceinline bool SP::cSPSpaceTrading_s0103_e8e0::FUN_0103b320(PropertyList_s0103_e8e0* list) { return ((TSx*)this)->f_b320((int*)list); }
 struct ItemVecB { char pad0[0x3c]; void** mBegin; void** mEnd; };  // +0x3c / +0x40
 struct cPlanetModel_s00b8_d190  { int getItems(int kind); };                  // 0x00b8dec0 (thiscall, ret 4)
-struct WorldItemAd { Vec3f* getPos(); };                            // 0x00572590 (thiscall)
-struct VItem3 {
-virtual void z0();
-virtual void z1();
-virtual void Release();
-virtual void z3();
-virtual void z4();
-virtual void z5();
-    virtual void* v18(int a, int b, Vec3f pos);                     // +0x18
-};
-struct VItem2 {
-virtual void z0();
-virtual void z1();
-virtual void Release();
-virtual void z3();
-virtual void z4();
-virtual void z5();
-    virtual void* v18(int a, int b);                                // +0x18
-};
-struct VPosAd {
-virtual void z0();
-virtual void z1();
-virtual void z2();
-virtual void z3();
-virtual void z4();
-virtual void z5();
-virtual void z6();
-virtual void z7();
-virtual void z8();
-virtual void z9();
-virtual void z10();
-    virtual int  get_2c();                                          // +0x2c
-    virtual void z12();                                             // +0x30
-    virtual void z13();                                             // +0x34
-    virtual void get_38(Vec3f* out);                                // +0x38
-    virtual void set_3c(int v);                                     // +0x3c
-};
-struct ArtifactAd {
-    char pad0[0x34];
-    VPosAd mPos;                                                    // +0x34 (vptr)
-};
-struct SetterAd { void set(void* a, void* b); };                    // 0x00c74d30 (thiscall, 2 args)
-struct ModelAd  { int build(int angle, Vec3f* pos); };              // 0x00b7f190 (thiscall, 2 args)
 struct NounAd {
 virtual void z0();
 virtual void z1();
 virtual void z2();
     virtual void* getArtifact(int id);                              // +0x0c
 };
-struct NounMgrAd { void* createNoun(int id) { return ((SP::cGameNounManager*)this)->CreateNoun((EA::COM::ClassId)id); } };                     // 0x00b20c60 (thiscall, ret 4)
 struct WorldObj {
     Vec3i* pos_00b8dad0();           // returns this+0x198
     __forceinline void* item_00b8dec0(int idx) { return (void*)((cPlanetModel_s00b8_d190*)this)->getItems(idx); }   // 0x00b8dec0
@@ -1477,9 +1429,6 @@ struct ItemVec {                     // container read at +0x3c/+0x40
     char pad0[0x3c];
     void** mBegin;                   // +0x3c
     void** mEnd;                     // +0x40
-};
-struct Ad50 {                        // view of the trading object for the AddCitySpicePile call
-    void call_0103ad50(void* star, Vec3i* pos, uint amount, int extra);
 };
 struct RefObj_s0103_a480 { char pad[8]; V4 base; };
 struct VecDtor {
@@ -1709,15 +1658,6 @@ public:
             DoInsertValue(mpEnd, value);
     }
 };
-class cTerrainSphere_s0103_c3a0 {
-public:
-    double Measure();                    // 0x00c75c30
-};
-class cNounManager {
-public:
-    cTerrainSphere_s0103_c3a0* GetCurrentTerrainSphere() { return (cTerrainSphere_s0103_c3a0*)((SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); }   // 0x00f67d90
-};
-cNounManager* NounManager(uint32_t id);          // 0x00b3d300
 class cPlanetRef_s00b8_dae0 {
 public:
     ResourceKey_s0103_c3a0* GetSpiceKey() { return (ResourceKey_s0103_c3a0*)((cPlanetEco_s00b8_dad0*)this)->GetCommodityKey(); }          // 0x00b8dad0 (this+0x198)
@@ -2935,56 +2875,79 @@ bool TSx::f_ac70(int group, bool needInventory)
     return true;
 }
 
+struct UintArray { UintArray* Self(); };                             // 0x00572590 (returns this)
+class ActionCircle_s00d9_3fd0;
+struct City_s00bd_7f50 { ActionCircle_s00d9_3fd0* GetActions(); };   // 0x00bd7f50
+namespace SP {
+struct cSpiceCity;
+}
+struct Sim { void FUN_00bd7f70(int* center, float* radius); };   // 0x00bd7f70, SPGonzago/_at_00bd70b0_b.cpp
+struct ArtifactKey;
+struct cArtifact { void Set(int itemType, const ArtifactKey& itemID, int chargeCount, bool moved); };   // 0x00c74d30
+struct SpicePileArtifact {
+    char pad0[0x34];
+    SP::cSpatialObject mSpatial;   // +0x34
+};
+struct PlacedArtifact {
+    uint mItemInstance;            // +0x00
+    char pad4[0x2c - 4];
+};
+struct PlanetSpiceView {
+    char pad0[0x134];
+    struct { PlacedArtifact* mpBegin; PlacedArtifact* mpEnd; } mArtifacts;   // +0x134
+    char pad13c[0x15c - 0x13c];
+    struct { void** mpBegin; void** mpEnd; uint size() const { return (uint)(mpEnd - mpBegin); } } mCivs;   // +0x15c
+};
+
 // @ 0x0103ad50
-void SP::cSPSpaceTrading::FUN_0103ad50(void* self, int* p2, int a3, int a4)
+void SP::cSPSpaceTrading::AddCitySpicePile(SP::cPlanetRecord* planet, const ResourceKey& spice, int amount, cSpiceCity* city)
 {
-    if ((*(int*)((char*)self + 0x160) - *(int*)((char*)self + 0x15c)) == 0) return;
-    ItemVecB* bp = (ItemVecB *)(((cPlanetModel_s00b8_d190*)self)->getItems(0));
-    int cnt = (int)(bp->mEnd - bp->mBegin);
-    if (cnt == 0) return;
-    uint matches = 0;
-    for (int* q = *(int**)((char*)self + 0x134); q != *(int**)((char*)self + 0x138); q += 3) {
-        if (q[0] == p2[0]) ++matches;
+    PlanetSpiceView* view = (PlanetSpiceView*)planet;
+    if (view->mCivs.size() == 0) return;
+    ItemVecB* civ = (ItemVecB*)((cPlanetModel_s00b8_d190*)planet)->getItems(0);
+    const uint cityCount = (uint)(civ->mEnd - civ->mBegin);
+    if (cityCount == 0) return;
+    const uint spiceInstance = spice.instance;
+    uint piles = 0;
+    for (const PlacedArtifact* p = view->mArtifacts.mpBegin; p != view->mArtifacts.mpEnd; ++p) {
+        if (p->mItemInstance == spiceInstance) ++piles;
     }
-    if (matches >= (uint)(cnt * 2)) return;
-    Vec3f pos;
-    void* placed = 0;
-    if (a4 == 0) {
-        uint k = ::SP::sMathRandom.RandomUint32Uniform(cnt);
-        Vec3f* v = ((WorldItemAd*)bp->mBegin[k])->getPos();
-        pos.x = v->x;
-        pos.y = v->y;
-        pos.z = v->z;
+    if (piles >= cityCount * 2) return;
+
+    cSPVector3 position;
+    SP::cActionCircle::tSlot* slot = 0;
+    if (city) {
+        float radius;
+        ((Sim*)city)->FUN_00bd7f70((int*)&position, &radius);
+        slot = (SP::cActionCircle::tSlot*)((SP::cActionCircle_s00af_ab70*)((City_s00bd_7f50*)city)->GetActions())->FindClosestFreeSlotPtr((const SP::cSPVector3_s00af_ab70*)&position);
+        if (slot)
+            position = slot->mPos;
+        else
+            position = SP::PlanetModel()->MakeRandomWorldPosition(position, 0.0f, radius);
     } else {
-        pos.x = 0.0f;
-        pos.y = 0.0f;
-        pos.z = 0.0f;
+        const uint index = ::SP::sMathRandom.RandomUint32Uniform(cityCount);
+        UintArray* data = (UintArray*)civ->mBegin[index];
+        position = *(const cSPVector3*)data->Self();
     }
-    void* item = 0;
-    CreateCommodityFromID(&item, *(const ResourceKey*)p2, a3, 0.0f);
-    void* id = ((VItem3*)item)->v18(*(int*)((char*)item + 0x10), 1, pos);
-    SP::AddArtifact((int)self, 4, (int)id, 0);
-    if (a4 != 0) {
-        void* mgr = NounManager();
-        void* noun = mgr ? ((NounMgrAd*)mgr)->createNoun(0x2dd8c42) : 0;
+
+    SP::cSPSpaceInventoryItem* item = 0;
+    CreateCommodityFromID((void**)&item, spice, amount, 0.0f);
+    SP::AddArtifact(planet, 4, (ResourceKey_s0103_c3a0*)&item->GetItemKey(), item->mItemCount, 1, (const Vec3_s0103_aa00&)position, 0);
+    if (city) {
+        SP::cGameNounManager* nounManager = SP::NounManager();
+        SP::cGameData* noun = nounManager->CreateNoun((EA::COM::ClassId)0x2dd8c42);
         if (noun) {
-            void* art = ((NounAd*)noun)->getArtifact(0x2dd8c33);
-            if (art) {
-                ArtifactAd* a = (ArtifactAd*)art;
-                Vec3f apos;
-                a->mPos.get_38(&apos);
-                int angle = a->mPos.get_2c();
-                ModelAd* model = (ModelAd*)SP::PlanetModel();
-                int orient = model->build(angle, &apos);
-                a->mPos.set_3c(orient);
-                ((COrn*)a)->F090();
-                void* aid = ((VItem2*)item)->v18(*(int*)((char*)item + 0x10), 1);
-                ((SetterAd*)art)->set(*(void**)((char*)item + 0x14), aid);
-                if (placed) FUN_00afa030(art);
+            SpicePileArtifact* artifact = (SpicePileArtifact*)((NounAd*)noun)->getArtifact(0x2dd8c33);
+            if (artifact) {
+                artifact->mSpatial.SetPosition(position);
+                artifact->mSpatial.SetOrientation(SP::PlanetModel()->BuildSurfaceOrientation(artifact->mSpatial.GetPosition()));
+                ((COrn*)artifact)->F090();
+                ((cArtifact*)artifact)->Set(item->mItemType, (const ArtifactKey&)item->GetItemKey(), item->mItemCount, true);
+                if (slot) ((SP::cActionCircle_s00af_9aa0::tSlot*)slot)->Reserve((SP::cGameData_s00af_9aa0*)artifact);
             }
         }
     }
-    ((VItem3*)item)->Release();
+    item->Release();
 }
 
 // @ 0x0103af90
@@ -3012,8 +2975,8 @@ void TSx::Exchange(void* p1, void* p2)
             }
         }
     } else {
-        ((Ad50*)this)->call_0103ad50(p1, ((WorldObj*)p2)->pos_00b8dad0(), a, 0);
-        ((Ad50*)this)->call_0103ad50(p2, ((WorldObj*)p1)->pos_00b8dad0(), b, 0);
+        ((SP::cSPSpaceTrading*)this)->AddCitySpicePile((SP::cPlanetRecord*)p1, *(const ResourceKey*)((WorldObj*)p2)->pos_00b8dad0(), a, 0);
+        ((SP::cSPSpaceTrading*)this)->AddCitySpicePile((SP::cPlanetRecord*)p2, *(const ResourceKey*)((WorldObj*)p1)->pos_00b8dad0(), b, 0);
     }
 }
 
@@ -3874,46 +3837,46 @@ void SP::cSPSpaceTrading_s0103_c3a0::ChooseNPCSpices(cPlanetRef_s00b8_dae0* plan
     }
 }
 
+inline bool ReadFloatValue(const SP::cPropertyList* list, uint32_t id, float& value)
+{
+    const Property_s0103_c3a0* property;
+    if (list && list->GetProperty(id, (const EA::Variant**)&property) && property->mType == EA::Variant::kTypeFloat) {
+        value = *((property->mFlags & 0x30) ? (const float*)property->mValue.mpData : &property->mValue.mFloat);
+        return true;
+    }
+    return false;
+}
+
 // @ 0x0103cd00
 void SP::cSPSpaceTrading_s0103_c3a0::RefreshNPCSpiceCosts(cPlanetRef_s00b8_dae0* planet)
 {
-    // Per-slot price scales (0.6f .. 3.0f), a static local so the compiler pools them.
-    static const float kSpiceCostScale[10] = {
-        0.6f, 0.75f, 0.85f, 1.0f, 1.2f, 1.4f, 1.65f, 2.0f, 2.5f, 3.0f
-    };
+    const float costScales[10] = { 0.6f, 0.75f, 0.85f, 1.0f, 1.2f, 1.4f, 1.65f, 2.0f, 2.5f, 3.0f };
 
     BuildSpiceCommodities();
-    if ((int)(mFoodCommodities.mpEnd - mFoodCommodities.mpBegin) <= 0)
-        return;
+    if ((int)mFoodCommodities.size() > 0) {
+        random_shuffle((ResourceKey*)mFoodCommodities.mpBegin, (ResourceKey*)mFoodCommodities.mpEnd, &::SP::sMathRandom);
 
-    random_shuffle((ResourceKey *)mFoodCommodities.mpBegin, (ResourceKey *)mFoodCommodities.mpEnd, &::SP::sMathRandom);
+        int next = 0;
+        for (int slot = 0; slot < 3; ++slot) {
+            // Never price the planet's own spice; step over it.
+            const ResourceKey_s0103_c3a0& candidate = mFoodCommodities[next];
+            if (candidate == *planet->GetSpiceKey())
+                ++next;
 
-    SP::cPropertyList* pProps = 0;
-    int nKey = 0;                        // next commodity to price
-    for (int slot = 0; slot < 3; ++slot) {
-        // Never price the planet's own spice; step over it.
-        if (mFoodCommodities[nKey] == *planet->GetSpiceKey())
-            ++nKey;
-        const ResourceKey_s0103_c3a0& commodity = mFoodCommodities[nKey];
+            AutoRefCount<SP::cPropertyList> props;
+            PropertyManager_Get_s0103_c3a0()->GetPropertyList(mFoodCommodities[next].instance, 0x34d97fa, props.AsOutParam());
 
-        if (pProps != 0) {
-            pProps->Release();
-            pProps = 0;
+            // The original does not set a price of its own when the spice has no cost property.
+            float cost;
+            ReadFloatValue(props.get(), 0x34f1a4a, cost);
+            cost = ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0x1c2e590d) * cost;
+
+            mNPCStore[mLastNPCStoreIndex]->mSpiceID.mpBegin[slot] = mFoodCommodities[next];
+            const uint32_t pick = ::SP::sMathRandom.RandomUint32Uniform(10);
+            mNPCStore[mLastNPCStoreIndex]->mSpiceCost.mpBegin[slot] = costScales[pick] * cost;
+            ++next;
         }
-        PropertyManager_Get_s0103_c3a0()->GetPropertyList(commodity.instance, 0x34d97fa, &pProps);
-
-        float fBase = 0.0f;
-        Property_s0103_c3a0* pProp = 0;
-        if (pProps != 0 && pProps->GetProperty(0x34f1a4a, (const EA::Variant **)&pProp) && pProp->mType == 0x0d)
-            fBase = (pProp->mFlags & 0x30) ? *(float*)pProp->mValue.mpData : pProp->mValue.mFloat;
-
-        mNPCStore[mLastNPCStoreIndex]->mSpiceID.mpBegin[slot] = commodity;
-        mNPCStore[mLastNPCStoreIndex]->mSpiceCost.mpBegin[slot] =
-            (float)(::NounManager(0x1c2e590d)->GetCurrentTerrainSphere()->Measure() * fBase) *
-            kSpiceCostScale[::SP::sMathRandom.RandomUint32Uniform(10)];
     }
-    if (pProps != 0)
-        pProps->Release();
 }
 
 // @ 0x0103cf20
