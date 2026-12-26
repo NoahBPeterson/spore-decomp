@@ -7455,32 +7455,19 @@ cAgentOrder::~cAgentOrder()
     mTimer.Destroy();
 }
 
+static __forceinline bool SameVariant(const OrderVariant& a, const OrderVariant& b)
+{
+    return a.mTypeId == b.mTypeId && !memcmp(a.mPayload, b.mPayload, sizeof(a.mPayload));
+}
+
 // @ 0x00bca180
 int cAgentOrder::operator_eq(cAgentOrder const& o)
 {
-    if (mId != o.mId) return 0;
-    if (mSource != o.mSource) return 0;
-    if (mVariant0.mTypeId != o.mVariant0.mTypeId) return 0;
-    if (mVariant0.mPayload[0] != o.mVariant0.mPayload[0]) return 0;
-    if (mVariant0.mPayload[1] != o.mVariant0.mPayload[1]) return 0;
-    if (mVariant0.mPayload[2] != o.mVariant0.mPayload[2]) return 0;
-    if (mVariant0.mPayload[3] != o.mVariant0.mPayload[3]) return 0;
-    if (mVariant1.mTypeId != o.mVariant1.mTypeId) return 0;
-    if (mVariant1.mPayload[0] != o.mVariant1.mPayload[0]) return 0;
-    if (mVariant1.mPayload[1] != o.mVariant1.mPayload[1]) return 0;
-    if (mVariant1.mPayload[2] != o.mVariant1.mPayload[2]) return 0;
-    if (mVariant1.mPayload[3] != o.mVariant1.mPayload[3]) return 0;
-    if (mVariant2.mTypeId != o.mVariant2.mTypeId) return 0;
-    if (mVariant2.mPayload[0] != o.mVariant2.mPayload[0]) return 0;
-    if (mVariant2.mPayload[1] != o.mVariant2.mPayload[1]) return 0;
-    if (mVariant2.mPayload[2] != o.mVariant2.mPayload[2]) return 0;
-    if (mVariant2.mPayload[3] != o.mVariant2.mPayload[3]) return 0;
-    if (mVariant3.mTypeId != o.mVariant3.mTypeId) return 0;
-    if (mVariant3.mPayload[0] != o.mVariant3.mPayload[0]) return 0;
-    if (mVariant3.mPayload[1] != o.mVariant3.mPayload[1]) return 0;
-    if (mVariant3.mPayload[2] != o.mVariant3.mPayload[2]) return 0;
-    if (mVariant3.mPayload[3] != o.mVariant3.mPayload[3]) return 0;
-    return 1;
+    return mId == o.mId && mSource == o.mSource &&
+           SameVariant(mVariant0, o.mVariant0) &&
+           SameVariant(mVariant1, o.mVariant1) &&
+           SameVariant(mVariant2, o.mVariant2) &&
+           SameVariant(mVariant3, o.mVariant3);
 }
 
 // @ 0x00bca280
