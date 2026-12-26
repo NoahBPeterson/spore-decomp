@@ -5617,39 +5617,16 @@ struct Vec3_00b02930 {
     Vec3_00b02930 operator-(const Vec3_00b02930& v) const { return Vec3_00b02930(x - v.x, y - v.y, z - v.z); }
     float SquaredLength() const { return x * x + y * y + z * z; }
 };
-struct HeapNodeBig {
-    uint32 pad00[0x5c / 4];
-    float  x;           // +0x5c
-    float  y;           // +0x60
-    float  z;           // +0x64
-};
 // @ 0x00b02830
 void __cdecl FUN_00b02830(void** first, void* last, int n, int holeIndex, void* top, float* pos)
 {
-    int child = holeIndex * 2 + 2;
-    if (child < n) {
-        float py = pos[1];
-        float pz = pos[2];
-        float px = pos[0];
-        for (;;) {
-            HeapNodeBig* left  = (HeapNodeBig*)first[child];
-            HeapNodeBig* right = (HeapNodeBig*)first[child - 1];
-            float dly = py - left->y;
-            float dlx = px - left->x;
-            float dlz = pz - left->z;
-            float drx = px - right->x;
-            float dry = py - right->y;
-            float drz = pz - right->z;
-            float dl = dlz * dlz + dlx * dlx + dly * dly;
-            float dr = drz * drz + dry * dry + drx * drx;
-            if (dl < dr)
-                --child;
-            first[holeIndex] = first[child];
-            holeIndex = child;
-            child = child * 2 + 2;
-            if (child >= n)
-                break;
-        }
+    cNearestObjectFirst compare = { (const cSortPoint*)pos };
+    int child = 2 * holeIndex + 2;
+    for (; child < n; child = 2 * child + 2) {
+        if (compare((cPositionedObject*)first[child], (cPositionedObject*)first[child - 1]))
+            --child;
+        first[holeIndex] = first[child];
+        holeIndex = child;
     }
     if (child == n) {
         first[holeIndex] = first[child - 1];
