@@ -34,3 +34,4 @@
 ../src/game/Spui/SPUIPieMenu.cpp  ?AddItem@cSPUIPieMenu@@QAE_NIPB_WHH@Z  0081a940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?Show@cSPUIPieMenu@@QAEXMMPAUIScreenTracker@@H@Z  00819ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?DoMessage@cSPUIPieMenu@@QAE_NPAVPieWindow@@PAUPieMessage@@@Z  00818d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPieMenu.cpp  ?DrawItem@cSPUIPieMenu@@QAEXPAUIPieDraw@@ABU?$Point2DT@M@EA@@1HHMPAVIUnknown32@COM@4@@Z  008183a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

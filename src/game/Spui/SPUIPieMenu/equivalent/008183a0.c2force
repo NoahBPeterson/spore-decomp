@@ -1,5 +1,0 @@
-# 0x008183a0: c2's choices that make cl 15.00 build retail's bytes from SPUIPieMenu.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?DrawItem@cSPUIPieMenu@@QAEXPAUIPieDraw@@ABU?$Point2DT@M@EA@@1HHMPAVIUnknown32@COM@4@@Z 0 27 < 26
-swap ?DrawItem@cSPUIPieMenu@@QAEXPAUIPieDraw@@ABU?$Point2DT@M@EA@@1HHMPAVIUnknown32@COM@4@@Z 29
-swap ?DrawItem@cSPUIPieMenu@@QAEXPAUIPieDraw@@ABU?$Point2DT@M@EA@@1HHMPAVIUnknown32@COM@4@@Z 31

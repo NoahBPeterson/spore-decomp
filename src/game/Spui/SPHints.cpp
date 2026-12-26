@@ -790,7 +790,7 @@ void cUIHints::ParseHints() {
   int n = static_cast<int>(ids.mpEnd - ids.mpBegin);
   vec->Reserve(n);
   for (int i = 0; i < n; i++) {
-    HintRef<cHint> hint(new ("cHint", 0, 0, 0, 0) cHint());
+    HintRef<cHint> hint(new ("UI", 0, 0, 0, 0) cHint());
     PropertyListRef pl;
     unsigned count = 0;
     Key* data = 0;

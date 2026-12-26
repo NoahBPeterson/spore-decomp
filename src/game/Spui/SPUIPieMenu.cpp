@@ -705,6 +705,7 @@ bool cSPUIPieMenu::ContainsWindow(PieWindow* win)
     return result;
 }
 
+static inline Point2D operator-(const Point2D& a, const Point2D& b) { return Point2D(a.x - b.x, a.y - b.y); }
 static inline Point2D Perpendicular(const Point2D& d) { return Point2D(-d.y, d.x); }
 
 #pragma float_control(precise, off, push)
@@ -712,23 +713,14 @@ static inline Point2D Perpendicular(const Point2D& d) { return Point2D(-d.y, d.x
 // Draws a ray as a triangle: its tip at `from`, its `width` wide base centred on `to`.
 __declspec(noinline) void cSPUIPieMenu::DrawItem(IPieDraw* dr, const Point2D& from, const Point2D& to, int c1, int c2, float width, EA::COM::IUnknown32* tex)
 {
-    float dx = to.x;
-    float dy = to.y;
     Point2D base(to);
-    dx -= from.x;
-    dy -= from.y;
-    Point2D side = Perpendicular(Point2D(dx, dy));
     float halfWidth = width * 0.5f;
+    Point2D side = Perpendicular(to - from);
     float invLength = 1.0f / static_cast<float>(sqrt(static_cast<double>(side.x * side.x + side.y * side.y)));
-    side.y *= invLength;
     side.x *= invLength;
-    Point2D left, right;
-    side.x *= halfWidth;
-    left.x = side.x + base.x;
-    side.y *= halfWidth;
-    left.y = side.y + base.y;
-    right.x = base.x - side.x;
-    right.y = base.y - side.y;
+    side.y *= invLength;
+    Point2D left(side.x * halfWidth + base.x, side.y * halfWidth + base.y);
+    Point2D right(base.x - side.x * halfWidth, base.y - side.y * halfWidth);
     if (tex) {
         PieVert v[3];
         v[0].x = from.x; v[0].y = from.y; v[0].c = c1; v[0].u = 1.0f; v[0].v = 0.5f;
