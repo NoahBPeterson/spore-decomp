@@ -802,7 +802,7 @@ struct Counted_6af260 {                                                        /
     virtual void Release() = 0;
     virtual void v3() = 0; virtual void v4() = 0; virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0;
 };
-struct CountedRef_6af260 {
+struct HeldRef_6af260 {
     Counted_6af260* mp;
     __forceinline void Assign(Counted_6af260* p)
     {
@@ -816,7 +816,7 @@ struct CountedRef_6af260 {
         }
     }
 };
-struct Database_6af260 : Counted_6af260 {
+struct ResourceStore_6af260 : Counted_6af260 {
     virtual bool GetResource(void** request, void* a, Counted_6af260* record, void* b, unsigned int type, const EA::ResourceMan::Key* key) = 0;   // +0x20
 };
 struct Record_6af260 : Counted_6af260 {
@@ -825,8 +825,8 @@ struct Record_6af260 : Counted_6af260 {
 struct JobBuffer_6af260 {                                                      // a record read from memory
     void* mpVtbl;
     volatile long mRefCount;
-    CountedRef_6af260 mRecord;                                                 // +0x08
-    CountedRef_6af260 mStream;                                                 // +0x0c
+    HeldRef_6af260 mRecord;                                                 // +0x08
+    HeldRef_6af260 mStream;                                                 // +0x0c
     __forceinline void SetRecord(Counted_6af260* p)
     {
         Counted_6af260* const old = mRecord.mp;
@@ -860,7 +860,7 @@ struct JobData_6af260 {
     void* mpVtbl0;
     void* mpVtbl4;
     volatile long mRefCount;
-    CountedRef_6af260 mDatabase;                                               // +0x0c
+    HeldRef_6af260 mDatabase;                                               // +0x0c
     JobBuffer_6af260* mpBuffer;                                                // +0x10
     void* mpContext;                                                           // +0x14
     struct { unsigned int mInstance, mType, mGroup; } mKey;                     // +0x18
@@ -937,7 +937,7 @@ __forceinline void SetJobCallback(SP::cJob* job, void (*callback)(void*, void*),
 
 // @ 0x006af260
 // Starts reading a resource on a worker thread and hands out the request. A shared request is looked for first, and registered.
-bool __stdcall FUN_006af260(Database_6af260* database, void** out, void* a3, Record_6af260* record, void* context, const EA::ResourceMan::Key* key, bool shared)
+bool __stdcall FUN_006af260(ResourceStore_6af260* database, void** out, void* a3, Record_6af260* record, void* context, const EA::ResourceMan::Key* key, bool shared)
 {
     if (shared) {
         const bool found = database->GetResource(out, a3, record, context, key->mType, key);
@@ -949,7 +949,7 @@ bool __stdcall FUN_006af260(Database_6af260* database, void** out, void* a3, Rec
     ((JobManager_6af260*)SP::GetJobManager())->CreateJob(job.Out());
     JobDataRef_6af260 data(new ("App/AsyncRequest/JobData", 0, 0, 0, 0) JobData_6af260);
     data.mp->mDatabase.Assign(database);
-    ((CountedRef_6af260&)data.mp->mpBuffer).Assign((Counted_6af260*)new (EA::Allocator::ZoneObject::operator new(sizeof(JobBuffer_6af260), "App/AsyncRequest/Buffer", 0, 0, 0, 0)) JobBuffer_6af260);
+    ((HeldRef_6af260&)data.mp->mpBuffer).Assign((Counted_6af260*)new (EA::Allocator::ZoneObject::operator new(sizeof(JobBuffer_6af260), "App/AsyncRequest/Buffer", 0, 0, 0, 0)) JobBuffer_6af260);
     data.mp->mpBuffer->SetRecord(record);
     data.mp->mpBuffer->ClearStream();
     data.mp->mpContext = context;
