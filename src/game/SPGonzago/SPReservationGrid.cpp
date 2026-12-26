@@ -32,12 +32,21 @@ struct cVector3 {
     float& operator[](int i) { return (&x)[i]; }
 };
 
-// A spot on the reservation grid: the cube-map cell (mX/mY/mZ are the header's
-// cCubeMapIndex mCol/mRow/mFace) plus the reserving id and two flags.
-struct cReservedSpot {
-    u32 mX;            // +0x00  cube-map column
-    u32 mY;            // +0x04  cube-map row
-    u32 mZ;            // +0x08  cube-map face
+// The three parts of a packed cell coordinate.
+struct cReservedCell {
+    int mX;            // +0x00  cube-map row, bits 16-28
+    int mY;            // +0x04  cube-map column, bits 0-15
+    int mZ;            // +0x08  cube-map face, bits 29-31
+
+    cReservedCell() {}
+    cReservedCell(int row, int col, int face) : mX(row), mY(col), mZ(face) {}
+};
+static inline cReservedCell CellFromRCoord(u32 rcoord) {
+    return cReservedCell((rcoord >> 16) & 0x1fff, rcoord & 0xffff, rcoord >> 29);
+}
+
+// A spot on the reservation grid: the cell plus the reserving id and two flags.
+struct cReservedSpot : cReservedCell {
     u32 mID;           // +0x0c  id of the reserver, 0 = none
     bool mbReserved;   // +0x10
     bool mbHasCitizen; // +0x11
@@ -59,6 +68,7 @@ struct ReservedPair {
 };
 struct Map100;
 struct Map121;
+struct ReservedRange;
 ReservedPair* LowerBound(ReservedPair* first, ReservedPair* last, const u32* key, bool compare); // 0x00612db0
 
 // Backing store of a `spstl::fixed_vector_map<unsigned int, cReservedSpot, N, 1>`: an inline
@@ -89,6 +99,10 @@ struct Map100 {
     ReservedPair* DoAssignFromIterator(ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag); // 0x00cc7d20
     ReservedPair* DoReallocateFromIterator(u32 n, ReservedPair* first, eastl::random_access_iterator_tag tag); // 0x00cc7bf0
     unsigned eraseKey(const u32& key);                                   // 0x00cc7e60
+
+    // The inline vector_map lookup ReserveRCoord expands.
+    ReservedRange EqualRange(const u32& key);
+    ReservedPair* FindKey(const u32& key);
 };
 // eastl::lower_bound over the sorted pairs (0x00612db0). The body has to be visible: cl then sees it writes
 // nothing, and FilterRCluster's two finds share one call.
@@ -113,6 +127,18 @@ struct ReservedRange {
     ReservedPair* second;
     ReservedRange(ReservedPair* a, ReservedPair* b) : first(a), second(b) {}
 };
+
+inline ReservedRange Map100::EqualRange(const u32& key) {
+    ReservedPair* const itLower = LowerBoundPairs(mpBegin, mpEnd, key, mCompare);
+    if (itLower == mpEnd || key < itLower->mKey)
+        return ReservedRange(itLower, itLower);
+    ReservedPair* itUpper = itLower;
+    return ReservedRange(itLower, ++itUpper);
+}
+inline ReservedPair* Map100::FindKey(const u32& key) {
+    const ReservedRange range(EqualRange(key));
+    return (range.first != range.second) ? range.first : mpEnd;
+}
 
 struct Map121 {
     ReservedPair* mpBegin; // +0x000
@@ -165,7 +191,7 @@ struct cReservationGrid {
     float ComputeGridResolution(float a, float b);            // 0x00cc7830
     cVector3* PosFromRCoord(cVector3& out, u32 rcoord);       // 0x00cc78f0
     u32 GetClosestInRVector(const Map100& map, const cVector3& pos); // 0x00cc79d0
-    void GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 face); // 0x00cc81f0
+    void GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 radius); // 0x00cc81f0
     void GetRCluster(void* position, Map121* cluster, u32 face); // 0x00cc8670
     cReservationGrid();                                      // 0x00cc7e10
     ~cReservationGrid();                                     // 0x00cc7c50
@@ -511,17 +537,51 @@ cReservedSpot& Map121::Get(const u32& key)
 // @ 0x00cc8140
 bool cReservationGrid::ReserveRCoord(u32 rcoord)
 {
-    u32 key = rcoord;
-    if (mReservedSpots.find(key) == mReservedSpots.mpEnd) {
+    bool added = false;
+    const u32 key = rcoord;
+    if (mReservedSpots.FindKey(key) == mReservedSpots.mpEnd) {
+        const cReservedCell cell = CellFromRCoord(rcoord);
         cReservedSpot spot;
-        spot.mX = (rcoord >> 16) & 0x1fff;
-        spot.mY = rcoord & 0xffff;
-        spot.mZ = rcoord >> 29;
-        spot.mID = 0;
+        (cReservedCell&)spot = cell;
         mReservedSpots.Get(rcoord) = spot;
-        return true;
+        added = true;
     }
-    return false;
+    return added;
+}
+
+// @ 0x00cc81f0
+// Fill `cluster` with every cell within `radius` of `rcoord`, following the grid over the edges of the cube's faces.
+void cReservationGrid::GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 radius)
+{
+    // An 11 x 11 square is all the cluster has room for.
+    if (radius > 5)
+        return;
+    cluster->clear();
+
+    SP::cCubeMapIndex center;
+    center.mCol = rcoord & 0xffff;
+    center.mRow = (rcoord >> 16) & 0x1fff;
+    center.mFace = rcoord >> 29;
+    int rowEnd = center.mRow + radius + 1;
+    int colEnd = center.mCol + radius + 1;
+    for (int row = center.mRow - radius; row < rowEnd; ++row) {
+        for (int col = center.mCol - radius; col < colEnd; ++col) {
+            int wrappedRow = row;
+            int wrappedCol = col;
+            int face = center.mFace;
+            SP_WrapCubeFace(mGridRes, (u32*)&face, (u32*)&wrappedRow, &wrappedCol, 0, 0);
+
+            // The face is read back first: that order also decides the three locals' stack slots.
+            cReservedCell cell;
+            cell.mZ = face;
+            cell.mX = wrappedRow;
+            cell.mY = wrappedCol;
+            cReservedSpot spot;
+            (cReservedCell&)spot = cell;
+            u32 key = (((face << 13) + (wrappedRow & 0x1fff)) << 16) + (wrappedCol & 0xffff);
+            cluster->Get(key) = spot;
+        }
+    }
 }
 
 // @ 0x00cc8350
