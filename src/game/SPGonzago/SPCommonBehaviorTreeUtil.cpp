@@ -793,20 +793,23 @@ static __declspec(noinline) bool FUN_00d9a110(void* ea, void* param)
 // @ 0x00d9a190
 static __declspec(noinline) int FUN_00d9a190(float* eaxPt, void* ecxObj)
 {
-    const cSPVector3 target = *(const cSPVector3*)eaxPt;
+    const cSPVector3& target = *(const cSPVector3*)eaxPt;
     const eastl::vector<cSPVector3>& points = *(const eastl::vector<cSPVector3>*)ecxObj;
-    int n = (int)points.size();
     cSPVector3 delta;
-    delta.x = points[0].x - target.x;
-    delta.y = points[0].y - target.y;
-    delta.z = points[0].z - target.z;
+    const float x = target.x;
+    delta.x = points[0].x - x;
+    const float y = target.y;
+    delta.y = points[0].y - y;
+    const float z = target.z;
+    delta.z = points[0].z - z;
     float best = (float)sqrt((double)(delta.z*delta.z + delta.y*delta.y + delta.x*delta.x));
     int bi = 0;
-    for (int i = 1; i < n; ++i) {
+    for (int i = 1; i < (int)points.size(); ++i) {
+        const cSPVector3& candidate = points[i];
         cSPVector3 d;
-        d.x = points[i].x - target.x;
-        d.y = points[i].y - target.y;
-        d.z = points[i].z - target.z;
+        d.x = candidate.x - x;
+        d.y = candidate.y - y;
+        d.z = candidate.z - z;
         float distance = (float)sqrt((double)(d.z*d.z + d.y*d.y + d.x*d.x));
         if (distance < best) {
             bi = i;
