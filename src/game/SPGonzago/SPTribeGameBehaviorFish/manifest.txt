@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  ?FindSpot@cTribe_s00c9_82a0@SP@@QAEXHH@Z  00c98750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  ?SP_ClearCellByIndex@@YAXPAUcSurfaceSampler@SP@@I@Z  00d726e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  ?SP_ClearCellAtPos@@YAXPBUcSPVector3@SP@@I@Z  00d72720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  _SP_GetCellByIndex  00d72770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

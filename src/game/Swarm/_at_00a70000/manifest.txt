@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/Swarm/_at_00a70000.cpp  ?DoInsertValue@EffectRefVector@@QAEXPAV?$AutoRefCount@VcIVisualEffect@Swarm@EA@@@EA@@ABV23@@Z  00a0a360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?cMapInfo_One@Swarm@EA@@YGMPAX@Z  00a75000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?NormalizeNoWrap@cMapInfo@Swarm@EA@@QAEXXZ  00a751a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?NormalizeFloor@cMapInfo@Swarm@EA@@QAEXXZ  00a75200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

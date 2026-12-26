@@ -11,6 +11,7 @@
 ../src/game/cmn/_at_01140000.cpp  ??0CombFilter@core@audio@rw@@QAE@XZ  0114dce0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ??0AllPassFilter@core@audio@rw@@QAE@XZ  0114e230  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ??0FastFirEngine@core@audio@rw@@QAE@XZ  0114e300  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ??1FastFirEngine@core@audio@rw@@QAE@XZ  0114e340  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?SetChannels@FastFirEngine@core@audio@rw@@QAEHHH@Z  0114e370  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F_01140780@@YAHXZ  01140780  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F_01140b20@@YAHHH@Z  01140b20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

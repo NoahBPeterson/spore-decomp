@@ -4,6 +4,7 @@
 ../src/game/Swarm/EffectsWorld.cpp  ?Reset@cSmoothTrail@@QAEXXZ  00a6ff20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?Apply@ParamUpdate@@QAEXXZ  00a6ff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?StopStopped@cDistributeWorldExt_00a92d90@@QAEXXZ  00a70330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ??0cGlobalParams@Swarm@EA@@QAE@ABU012@@Z  00a704b0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?CopyRange@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a70730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ??1cDistributeWorldExt_00a92d90@@QAE@XZ  00a70870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?Init@cComponentRecOps@@QAEPAU1@XZ  00a70910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

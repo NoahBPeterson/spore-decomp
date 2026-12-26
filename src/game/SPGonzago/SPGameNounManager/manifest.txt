@@ -42,6 +42,8 @@
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?GetPlayerCivilization@cGameNounManager@SP@@QAEPAVcCivilization@2@XZ  00b25fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?Flush@FlushMgr@@QAEXXZ  00b206d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?resize@ByteString@@QAEXI@Z  00b20610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?InitFruitManagerAttributes@Simulator@@YAXXZ  01318c70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?InitGameNounManagerAttributes@Simulator@@YAXXZ  0131aac0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?InitGameNounManagerExAttributes@Simulator@@YAXXZ  0131ad80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?DirtyGameDataVectorMap@cGameNounManager@SP@@QAEXPAVcGameData@2@@Z  00b201a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b1fa70@@YGPBDH@Z  00b1fa70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

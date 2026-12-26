@@ -48,6 +48,7 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?CopyCtor@RefOps@@QAEPAXPAU1@@Z  00ca0900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?AssignA@RefOps@@QAEPAXPAU1@@Z  00ca0940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?AssignB@RefOps@@QAEPAXPAU1@@Z  00ca09a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?SortClosestBegin@@YAXPAPAURefCounted@@0UVec4@@@Z  00ca0ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca0da0@@YAPAUE18@@PAU1@00@Z  00ca0da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca0e10@@YAPAUE18@@PAU1@00@Z  00ca0e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca0e80@@YAPAUE16@@PAU1@00@Z  00ca0e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -59,6 +60,7 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca3350@cGameData_s00ca_3030@@QAEXD@Z  00ca3350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?Clear@cOwner@@QAEXXZ  00ca42c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca4320@cVehicle_s00ca4320@@QAE_NPAX@Z  00ca4320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  _ShiftClosest  00ca4600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca6f20@@YIPAHPAD@Z  00ca6f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca7250@StringOwner@@QAEXPAD@Z  00ca7250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca7520@SpatialObject@@QAEXPAUModelKey@@@Z  00ca7520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

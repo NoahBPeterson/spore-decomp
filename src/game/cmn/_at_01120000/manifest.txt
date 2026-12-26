@@ -1,6 +1,8 @@
 # source  symbol  va  flags
 ../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite1x2@core@audio@rw@@YAXPAPAM0MH@Z  0112ce20  /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite1x4@core@audio@rw@@YAXPAPAM0MH@Z  0112ce70  /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite2x1@core@audio@rw@@YAXPAPAM0MH@Z  0112cf50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite2x2@core@audio@rw@@YAXPAPAM0MH@Z  0112cfa0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite2x6@core@audio@rw@@YAXPAPAM0MH@Z  0112d050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite4x4@core@audio@rw@@YAXPAPAM0MH@Z  0112d1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite6x2@core@audio@rw@@YAXPAPAM0MH@Z  0112d370  /O2 /MD /Gy /TP /Isrc/game/include /fp:fast

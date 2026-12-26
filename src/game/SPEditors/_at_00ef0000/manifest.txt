@@ -65,6 +65,7 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?SetCategoryState@cScenarioTutorials_s00ef_9e40@@QAEXHD@Z  00efa0b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_efb4e0@cChecklist@@QAEXXZ  00efb4e0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_efbdf0@cChecklist@@QAEXXZ  00efbdf0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  _FUN_00efc520  00efc520  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc5f0@@YAHPAXM@Z  00efc5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc6c0@@YIXPADHH@Z  00efc6c0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc7a0@@YI_NPAD@Z  00efc7a0  /O2 /MD /Gy /TP /Isrc/game/include

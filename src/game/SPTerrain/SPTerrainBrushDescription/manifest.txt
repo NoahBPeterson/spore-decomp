@@ -8,6 +8,9 @@
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Filter@cBrushCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f49660  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Cond@cBrushCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f49780  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Cond2@cBrushCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f499a0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushVecCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f49c50  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushSizeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f4a3b0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushVaryCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f4a4c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ??4cTerrainBrushDescription@@QAEAAU0@ABU0@@Z  00f4a5d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushCondRangeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f49b30  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushFloatsCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f4a130  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

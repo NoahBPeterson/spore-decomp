@@ -9,6 +9,7 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Imprint@cTerrainBrushEffect@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@HHHPBX@Z  00f4b870  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ApplyBrush@cTerrainBrushEffect_s00f4_baa0@@QAEXMHPAUcRibbonBrushPoly@SP@@PBUcRibbonFalloffParams@3@@Z  00f4baa0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?push_back@?$vector_s00f4_baa0@UcBrushVertex_s00f4_baa0@SP@@Usp_vector_allocator_s00f4_baa0@eastl@@@eastl@@QAEXXZ  00f4c150  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?DoInsertValue@?$vector_s00f4_baa0@UcRibbonBrushPoly@SP@@Usp_vector_allocator_s00f4_baa0@eastl@@@eastl@@QAEXPAUcRibbonBrushPoly@SP@@ABU34@@Z  00f4c180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Start@cTerrainBrushEffect_s00f4_baa0@@QAEXH@Z  00f4c2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ApplyEffect@cTerrainBrushEffect_s00f4_c300@@UAEXMMPAUcComponentStats@@@Z  00f4c300  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ??1cDistCellMesh@SP@@QAE@XZ  00f66e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

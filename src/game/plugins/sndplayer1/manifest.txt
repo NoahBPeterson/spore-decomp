@@ -2,6 +2,8 @@
 ../src/game/plugins/sndplayer1.cpp  ?Initialize_SndPlayer1@TimerHandle_01138ec0@core@audio@rw@@QAEPAV1234@XZ  0112dbb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?RegisterBuiltInPlugIns@PlugInRegistry_s0112_ce20@core@audio@rw@@QAEXXZ  0112dbd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?RegisterBuiltInDecoders@core@audio@rw@@YIXPAVDecoderRegistry_s0112_dca0@123@@Z  0112dca0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FreeAllRequests@core@audio@rw@@YAXPAVSndPlayer1@123@@Z  01137c30  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?Shutdown@SndPlayer1@core@audio@rw@@QAEXXZ  01137c90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  _ResetCommand  01137cd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?FreeFinishedRequests@SndPlayer1@core@audio@rw@@QAEXXZ  01137bc0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  _FUN_01137d60  01137d60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -1,4 +1,8 @@
 # source  symbol  va  flags
+../src/game/mix/_at_01140000.cpp  _FUN_01141f10  01141f10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/mix/_at_01140000.cpp  _FUN_01141f20  01141f20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/mix/_at_01140000.cpp  _FUN_01142650  01142650  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/mix/_at_01140000.cpp  _FUN_01142670  01142670  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/mix/_at_01140000.cpp  _FUN_01142690  01142690 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/mix/_at_01140000.cpp  _FUN_01141dd0  01141dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/mix/_at_01140000.cpp  _FUN_01142730  01142730  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
