@@ -15,6 +15,7 @@ extern "C" void* const kRefCountBaseVtbl[];
 #include "cSPUIPosse.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameDataListOf.h"
 #include "cSPUILayout.h"
 #include <math.h>
 #include "SP/cTribe.h"
@@ -104,6 +105,7 @@ cGameCameraController* ActiveGameCamera();  // 0x00b3d280
 cGameNounManager* NounManager();  // 0x00b3d300
 class cPlanetModel;
 cPlanetModel* PlanetModel();  // 0x00b3d350
+void* FruitManager();  // 0x00b3d440
 void* TribeModeStrategy();    // 0x00cd40b0
 void* GetActivePlanet();      // 0x01021260
 class cInteractiveOrnament {  // defined in SPGonzago/SPOrnament.cpp
@@ -4319,11 +4321,165 @@ void cTribeDisplayStrategy_s00cc_d050::UpdateTargetedTreeEffects()
     // fixed-vector / rbtree template bodies, atexit-guarded statics, _ftol2 packing).
 }
 
+extern "C" void FUN_00b1e500();                                   // 0x00b1e500
+// The tribe stage's minimap: what its icons are made from.
+namespace TribeMap {
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct MapPlace {
+    float x, y, z;
+    __forceinline MapPlace(const MapPlace& p) : x(p.x), y(p.y), z(p.z) {}
+};
+struct Spatial : Slots<11> { virtual const MapPlace& GetPosition(); };  // +0x2c
+struct MapTribe   { char mPad000[0x120]; Spatial mSpatial; };        // SP::cTribe
+struct MapNest   { char mPad000[0x34]; Spatial mSpatial; };         // an animal's nest
+struct MapObject  { char mPad000[0x34]; Spatial mSpatial; char mPad038[0x108 - 0x38]; uint32_t mKind; };
+struct MapCitizen { void* GetTribe(); };                             // 0x00c22f50
+struct MapFruit   { MapPlace mPosition; char mPad0c[4]; IWinText* mpModel; };
+struct MapHotSpot { char mPad00[8]; MapPlace mPosition; char mPad14[0x60 - 0x14]; };
+struct HotSpots { MapHotSpot* mpBegin; MapHotSpot* mpEnd; };
+template <class T> struct Nouns { T** mpBegin; T** mpEnd; __forceinline int size() const { return (int)(mpEnd - mpBegin); } };
+template <class T> struct NounList { bool mDirty; Nouns<T> mNouns; };
+typedef void (*Call)();
+struct MapManager {                                                  // SP::cGameNounManager
+    void* GetGameDataVector(Call create, Call clear, Call add, Call isType, uint32_t type);   // 0x00b21340
+    MapTribe* GetPlayerTribe();                                      // 0x00bfc5f0
+};
+template <class T> __forceinline NounList<T>* GetNouns(Call add, uint32_t type)
+{
+    MapManager* const manager = (MapManager*)::SP::NounManager();
+    return (NounList<T>*)manager->GetGameDataVector((Call)&::SP::GameDataListOf<T>::Create, (Call)&::SP::GameDataListOf<T>::Clear, add, (Call)&FUN_00b1e500, type);
+}
+struct MapPlanet { int GetContinent(const MapPlace& position); };       // 0x00b88590
+struct FruitVector {                                              // eastl::fixed_vector<SP::cFruit*, 32>
+    MapFruit** mpBegin;
+    MapFruit** mpEnd;
+    MapFruit** mpCapacity;
+    int     mAllocator[2];
+    int     mFlag;
+    MapFruit*  mBuffer[32];
+    __forceinline FruitVector() : mFlag(0)
+    {
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mBuffer + 32;
+    }
+    __forceinline ~FruitVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct Fruits { void FindNear(const MapPlace& centre, float radius, FruitVector& fruits, int a, int b); };   // 0x00b09340
+struct Minimap {                                                  // cSPUIMinimapWin
+    bool RemoveAllIcons();                                        // 0x00e0fb50
+    void SetCenter(const MapPlace& position);                        // 0x00e0c1f0
+    void SetZoom(float zoom);                                     // 0x00e0c2a0
+    void AddPOI(MapPlace position, bool main);                       // 0x00e0abe0
+    void ComputeZoomFromPOIs(bool apply);                         // 0x00e0c320
+    void SetMode(uint32_t flags);                                 // 0x00e0ad00
+    void UpdateMapSpace();                                        // 0x00e0e1a0
+};
+struct MinimapRef {                                               // EA::AutoRefCount<cSPUIMinimapWin>
+    Minimap* mpObject;
+    __forceinline Minimap* operator->() const { return mpObject; }
+    __forceinline operator Minimap*() const { return mpObject; }
+};
+struct MapStrategy {
+    char     mPad000[0x70];
+    MinimapRef mpMinimap;                                         // +0x70
+    void NoteTribeMemberAdded(MapCitizen* citizen);                  // 0x00ccc400
+    void MakeTribeIcon(MapTribe* tribe);                             // 0x00cc9460
+    __forceinline void SetFruitIcon(const void* id, const MapPlace& position) { SetResourceIcon(id, position, true, true); }
+    void SetNestIcon(MapNest* nest, bool show);                     // 0x00cc9640
+    void SetResourceIcon(const void* id, MapPlace position, bool fruit, bool show);   // 0x00cc9740
+};
+}
+extern "C" void FUN_00accbb0();                                   // 0x00accbb0
+extern "C" void FUN_00ace070();                                   // 0x00ace070
+extern "C" void FUN_00accb30();                                   // 0x00accb30
+extern "C" void FUN_00bbf9b0();                                   // 0x00bbf9b0
+extern float g_TribeMapZoom;                                      // 0x01581274
+extern bool g_TribeMapFixedZoom;                                  // 0x0169b0ec
+extern TribeMap::HotSpots g_TribeHotSpots;                        // 0x0157abb0
+
 // @ 0x00ccd8a0
+// Fills the tribe stage's minimap: the tribes set its zoom, then come the fruit, the fishing spots, the citizens and the nests.
 void cTribeDisplayStrategy_s00cc_d050::MakeTribeIcons()
 {
-    // Minimap icon pass (RemoveAllIcons, the citizen/tribe icon filters and the final
-    // MakeTribeIcon loop).  Not reconstructed (eastl vector sweeps at 0x902 bytes).
+    using namespace TribeMap;
+    MapStrategy* const self = (MapStrategy*)this;
+    if (!self->mpMinimap)
+        return;
+    MapPlanet* const planet = (MapPlanet*)::SP::PlanetModel();
+    self->mpMinimap->RemoveAllIcons();
+    const NounList<MapTribe>* const tribes = GetNouns<MapTribe>(&FUN_00accbb0, 0x18c6d19);
+    MapTribe* const player = ((MapManager*)::SP::NounManager())->GetPlayerTribe();
+    int continent = -1;
+    if (player) {
+        const MapPlace& home = player->mSpatial.GetPosition();
+        continent = planet->GetContinent(home);
+        self->mpMinimap->SetCenter(home);
+        self->mpMinimap->SetZoom(g_TribeMapZoom);
+        self->mpMinimap->AddPOI(home, true);
+        if (!g_TribeMapFixedZoom) {
+            const int count = tribes->mNouns.size();
+            for (int i = 0; i < count; ++i)
+                self->mpMinimap->AddPOI(tribes->mNouns.mpBegin[i]->mSpatial.GetPosition(), false);
+            const NounList<MapObject>* const objects = GetNouns<MapObject>(&FUN_00ace070, 0x36be27e);
+            MapObject** it = objects->mNouns.mpBegin;
+            MapObject** const last = objects->mNouns.mpEnd;
+            for (; it != last; ++it) {
+                MapObject* const object = *it;
+                if (object->mKind == 0x57f09e5e)
+                    self->mpMinimap->AddPOI(object->mSpatial.GetPosition(), false);
+            }
+        }
+        self->mpMinimap->ComputeZoomFromPOIs(true);
+    }
+
+    FruitVector fruits;
+    ((Fruits*)::SP::FruitManager())->FindNear(player->mSpatial.GetPosition(), 350.0f, fruits, 0, 0);
+    {
+        MapFruit** it = fruits.mpBegin;
+        MapFruit** const last = fruits.mpEnd;
+        for (; it != last; ++it) {
+            MapFruit* const fruit = *it;
+            if (planet->GetContinent(fruit->mPosition) == continent)
+                self->SetFruitIcon(fruit->mpModel, fruit->mPosition);
+        }
+    }
+    {
+        MapHotSpot* spot = g_TribeHotSpots.mpBegin;
+        MapHotSpot* const last = g_TribeHotSpots.mpEnd;
+        for (; spot != last; ++spot)
+            self->SetResourceIcon(&spot->mPosition, spot->mPosition, false, true);
+    }
+    self->mpMinimap->SetMode(4);
+    self->mpMinimap->UpdateMapSpace();
+    {
+        const Nouns<MapCitizen>& citizens = GetNouns<MapCitizen>(&FUN_00accb30, 0x18eb4b7)->mNouns;
+        MapCitizen** it = citizens.mpBegin;
+        MapCitizen** const last = citizens.mpEnd;
+        for (; it != last; ++it) {
+            MapCitizen* const citizen = *it;
+            if (citizen->GetTribe())
+                self->NoteTribeMemberAdded(citizen);
+        }
+    }
+    {
+        const Nouns<MapNest>& nests = GetNouns<MapNest>(&FUN_00bbf9b0, 0x52aa6122)->mNouns;
+        MapNest** it = nests.mpBegin;
+        MapNest** const last = nests.mpEnd;
+        for (; it != last; ++it) {
+            MapNest* const nest = *it;
+            if (planet->GetContinent(nest->mSpatial.GetPosition()) == continent)
+                self->SetNestIcon(nest, true);
+        }
+    }
+    const int count = tribes->mNouns.size();
+    for (int i = 0; i < count; ++i)
+        self->MakeTribeIcon(tribes->mNouns.mpBegin[i]);
 }
 
 // ---- helpers for the migrated DrawLayer (0x00ccdc30)

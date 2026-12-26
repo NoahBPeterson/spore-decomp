@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00ccd3a0  1277  SP::cTribeDisplayStrategy::UpdateTargetedTreeEffects: stub only; 1 vs 1277 B - eastl fixed-vector / rbtree template bodies, atexit-guarded statics, _ftol2 conversions and the targeted-tree-effect walk not reconstructed  Closer version, lifted by a tool (92% of its instructions): match/slices/s00ccd3a0/s00ccd3a0.cpp
-00ccd8a0  902  SP::cTribeDisplayStrategy::MakeTribeIcons: stub only; 1 vs 902 B - GetGameDataVector sweeps, minimap RemoveAllIcons, citizen/citizen-tribe icon passes and the final MakeTribeIcon loop not reconstructed  Closer version, lifted by a tool (97% of its instructions): match/slices/s00ccd8a0/s00ccd8a0.cpp
