@@ -102,3 +102,4 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ??AWarDataMap@SP@@QAEPAUcSpacePlayerWarData_s00c7_b120@1@PBI@Z  00c7bc50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?DoInsertValues@cBanModeVec@@QAEXPAXIPBX@Z  00c7bea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?resize@cBanModeVec@@QAEXI@Z  00c7c4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?NoteWarStartedWithPlayer@cPlayer_s00c7_b120@SP@@QAEXH@Z  00c7bd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

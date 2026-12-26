@@ -5850,23 +5850,43 @@ cSpacePlayerWarData_s00c7_b120* WarDataMap::operator[](const uint32_t* key)
 }
 }  // namespace SP
 
+struct cCivData;
+cCivData* __fastcall cEmpireFindNearestCity(cEmpire*, Vec3);  // 0x00c313d0
+namespace n00bb4f30 {
+struct cStarItem;
+struct cStarManager { cStarItem* GetMatchingItem(cStarItem* item); };   // 0x00bb5ae0
+}
+namespace Ns00aeb3e0 { int __stdcall FUN_00aeb3e0(int empireID, int city, int star, int context, int event, int kind, int target, char show); }   // 0x00aeb3e0
+struct WarPosition {                                         // a position passed by value
+    float x, y, z;
+    __forceinline WarPosition(const WarPosition& p) : x(p.x), y(p.y), z(p.z) {}
+};
+struct GamePoint_00df7ce0;
+struct GameStar_00df7ce0 { const GamePoint_00df7ce0* GetPosition(); };   // folded into 0x005c65e0
+extern "C" int FUN_01021240() throw(...);                    // 0x01021240, the current star
+
 // @ 0x00c7bd40
 namespace SP {
 void cPlayer_s00c7_b120::NoteWarStartedWithPlayer(int otherPlayer)
 {
-    int enemyEmpire = *(int*)(otherPlayer + 0x84);
-    uint32_t key = (uint32_t)enemyEmpire;
-    cSpacePlayerWarData_s00c7_b120* rec = mWarData.operator[](&key);
-    rec->mEnemyEmpireID = (uint32_t)enemyEmpire;
+    const uint32_t enemyEmpire = *(uint32_t*)(otherPlayer + 0x84);
+    cSpacePlayerWarData_s00c7_b120* const rec = mWarData[&(const uint32_t&)enemyEmpire];
+    rec->mEnemyEmpireID = enemyEmpire;
     rec->mEnemyCaptured = 0;
     rec->mPlayerCaptured = 0;
-    int* stars = FUN_00c308d0((void*)otherPlayer);
+    const int* const stars = FUN_00c308d0((void*)otherPlayer);
     rec->mEnemyStartStars = (uint32_t)((stars[1] - stars[0]) >> 2);
-    void* me = SP::GetPlayerEmpire();
-    int* myStars = FUN_00c308d0(me);
+    const int* const myStars = FUN_00c308d0(SP::GetPlayerEmpire());
     rec->mPlayerStartStars = (uint32_t)((myStars[1] - myStars[0]) >> 2);
-    rec->mTimer.Restart();
-    FUN_00c77bf0(0x5763207);
+    ((SP::cSPTimer*)&rec->mTimer)->Restart();
+    ((cPlayer_s00c7_7380*)this)->HasFlagOrInsert(0x5763207);
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+        const int city = ((int (__fastcall*)(int, WarPosition))cEmpireFindNearestCity)(otherPlayer, *(const WarPosition*)((GameStar_00df7ce0*)FUN_01021240())->GetPosition());
+        cStarRecordRef_s00ce_6950* const star = (cStarRecordRef_s00ce_6950*)((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((n00bb4f30::cStarItem*)city);
+        const int speaker = *(int*)(otherPlayer + 0x84);
+        ((int (__thiscall*)(void*, int, int, int, int, int, int, int, char))Ns00aeb3e0::FUN_00aeb3e0)(
+            SP::GetCommManager(), speaker, city, (int)star->GetCommContext(), 0x95bbbbfc, 0x5663ab52, 2, 0, 1);
+    }
 }
 }  // namespace SP
 

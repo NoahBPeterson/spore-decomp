@@ -335,7 +335,7 @@ struct cSPTimer_s00c7_b120 {
     uint32_t mBaseLo;                               // 0x10
     uint32_t mBaseHi;                               // 0x14
     bool     mbRunning;                             // 0x18
-    uint32_t pad_19[3];                             // 0x19..0x1c
+    uint8_t  pad_19[3];                             // 0x19..0x1c
     void*    mpFn;                                  // 0x1c
     void Start();                                   // 0x00BC30F0
     void Restart();                                 // 0x00BC3130
