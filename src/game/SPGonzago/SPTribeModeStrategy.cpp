@@ -661,7 +661,7 @@ public:
     unsigned char F_cd5550();
     bool          Write(SP::cIObjectDatabaseOStream* pStream);
     void          F_cd56e0();
-    int           F_cd5750();
+    bool          F_cd5750();
     bool          F_cd5e40();
     void          F_cd6390(unsigned char enable);
     void          F_cd6130(uint32_t id);
@@ -6018,25 +6018,16 @@ __declspec(noinline) void cTribeModeStrategy::F_cd56e0()
 }
 
 // @ 0x00cd5750
-int cTribeModeStrategy::F_cd5750()
+bool cTribeModeStrategy::F_cd5750()
 {
     void* tribe = ((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
-    if (!tribe)
-        return false;
-    float f = gTokenValue;
-    if (mb_3a3) {
-        unsigned char noKey = ((TM*)this)->F_cd44a0();
-        if (!noKey) {
-            int required = SseTruncToInt(f);
-            if (((int(__thiscall*)(void*))(*(void***)tribe)[0xa4 / 4])(tribe) >= required) {
-                uint32_t pop = ((cTribe*)tribe)->GetAdultPopulation();
-                uint32_t max = Tribe_GetMaxPopulation((Tribe*)tribe);
-                if (pop < max)
-                    return true;
-            }
-        }
+    if (tribe) {
+        float cost = gTokenValue;
+        return mb_3a3 && !((TM*)this)->F_cd44a0()
+            && ((int(__thiscall*)(void*))(*(void***)tribe)[0xa4 / 4])(tribe) >= SseTruncToInt(cost)
+            && (uint32_t)((cTribe*)tribe)->GetAdultPopulation() < (uint32_t)Tribe_GetMaxPopulation((Tribe*)tribe);
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00cd5810

@@ -1808,17 +1808,13 @@ int Mission::FUN_00c61dd0(int param)
 // @ 0x00c61e20
 void Mission::FUN_00c61e20(int msg, int arg)
 {
-    int* pa = (int*)arg;
     switch (msg) {
     case 0x038cf2fb:
         ((Mission*)((char*)this - 0x34))->FUN_00c47d80();
         break;
     case 0x038cf2fc:
-        if (pa[2] == *(int*)((char*)this + 0x1c0)) {
+        if (((int*)arg)[2] == *(int*)((char*)this + 0x1c0))
             ((Mission*)((char*)this - 0x34))->FUN_00c4b760();
-            this->FUN_00c4a6b0(msg, arg);
-            return;
-        }
         break;
     }
     this->FUN_00c4a6b0(msg, arg);
