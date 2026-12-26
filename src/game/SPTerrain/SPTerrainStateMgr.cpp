@@ -3178,9 +3178,28 @@ void ResetTerrainGlobals()
 
     {
         RenderState renderState;
-        void** refs = &renderState.images[0].mpResource;  // 22 reference slots, images then refs
-        for (unsigned i = 0; i < 22; i++)
-            refs[i] = 0;
+        renderState.images[0].mpResource = 0;
+        renderState.images[1].mpResource = 0;
+        renderState.images[2].mpResource = 0;
+        renderState.images[3].mpResource = 0;
+        renderState.images[4].mpResource = 0;
+        renderState.images[5].mpResource = 0;
+        renderState.images[6].mpResource = 0;
+        renderState.images[7].mpResource = 0;
+        renderState.images[8].mpResource = 0;
+        renderState.images[9].mpResource = 0;
+        renderState.images[10].mpResource = 0;
+        renderState.images[11].mpResource = 0;
+        renderState.images[12].mpResource = 0;
+        renderState.images[13].mpResource = 0;
+        renderState.refs[0].mpObject = 0;
+        renderState.refs[1].mpObject = 0;
+        renderState.refs[2].mpObject = 0;
+        renderState.refs[3].mpObject = 0;
+        renderState.refs[4].mpObject = 0;
+        renderState.refs[5].mpObject = 0;
+        renderState.refs[6].mpObject = 0;
+        renderState.mpWaterPCA.mpObject = 0;
         gTerrainPreset = renderState;
         renderState.ReleaseImages();
     }

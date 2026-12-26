@@ -286,14 +286,16 @@ int Clipboard::Clear(unsigned type)
 {
     EA::Thread::Mutex& mutex = *(EA::Thread::Mutex*)&mMutex;
     mutex.Lock(*(unsigned int const*)&g_timeClip);
-    int n = 0;
+    int n;
     if (type == (unsigned)-1) {
+        n = 0;
         for (; mDataInfoArray[n].mnType != 0; ++n) {
             mDataInfoArray[n].mnType = 0;
             mDataInfoArray[n].mpData->Release();
             mDataInfoArray[n].mpData = 0;
         }
     } else {
+        n = 0;
         for (int i = 0; mDataInfoArray[i].mnType != 0; ++i) {
             if (mDataInfoArray[i].mnType == type) {
                 mDataInfoArray[i].mpData->Release();

@@ -725,7 +725,13 @@ void FUN_00e5d7b0(int slot) {
   FUN_00e83430(key);
   cAreaKey16 area = { key, 0x00b1b104, g_150d6d8 };
   ((cMissionCards16*)FUN_00b3d400())->SetPanelArea(area);
-  FUN_00e51580();
+  // Equal arms keep slot live in cl 15.00. Tail merging removes the branches.
+  if (slot == 0)
+    FUN_00e51580();
+  else if (slot == 1)
+    FUN_00e51580();
+  else
+    FUN_00e51580();
   if (FUN_00e530e0() <= 0)
     SP::FUN_00e82d10(0x83932384);
 
