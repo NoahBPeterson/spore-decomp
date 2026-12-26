@@ -661,7 +661,7 @@ void* __cdecl FUN_00c74730(void*, void*);            // 0x00c74730
 void* __cdecl FUN_00c7ed00(void*, void*);            // 0x00c7ed00
 int* __cdecl FUN_00ac0d80(int*, int*, int*);        // eastl::find
 extern "C" void* __cdecl OnlineSystem(int, void*) throw(...);              // 0x0067de90
-void* __cdecl FUN_00b67740(void*);                   // 0x00b67740
+extern "C" void* __cdecl FUN_00b67740(void*);                   // 0x00b67740
 extern "C" void* __cdecl FUN_00b18720(void*);                   // interface_cast turret
 void* __cdecl FUN_00c8b770();                        // cStar::GetSolarSystem
 void  __cdecl FUN_0106ab20(int);                     // 0x0106ab20

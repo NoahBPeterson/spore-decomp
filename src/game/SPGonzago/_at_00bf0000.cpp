@@ -27,7 +27,10 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include <math.h>
 #include "sse_helpers.h"
 #include "SP/cGameNounManager.h"
-#include "SP/GameDataListOf.h"
+#include "SP/cCivilizationViews.h"
+#include "SP/cPlayerViews.h"
+#include "SP/cSPUIFeedListItem.h"
+#include "Simulator/cCityDisplayStrategy.h"
 #include "SP/cGameData.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTerrainEditor.h"
@@ -7434,16 +7437,11 @@ struct Vec3; struct cPlanetModel_s00b7_ea80 { int FUN_ea80(const Vec3*); };     
 struct ColorPanel_841a0 { void SetColor(int, unsigned int, int); void SetNodeFlag(int, bool); };   // 0x00b841a0, 0x00b7ea30
 struct cPlanet_s00c8_30f0 { int GetTechLevel(); };                // 0x00c70e00
 void __stdcall FUN_00ff5b30(void*);                               // 0x00ff5b30
-namespace SP { class cSPUIFeedListItem { public: unsigned int GetSporeGuideStringTable() const; }; }   // 0x00cf7500, the same code as CivMode's display strategy
-namespace Simulator { struct cCityDisplayStrategy { void AddNounToMinimap(void*); }; }   // 0x00ce90a0
 extern "C" void FUN_00ae5ea0();                                   // 0x00ae5ea0
 extern "C" void* GetController_00675250() throw(...);             // 0x00675250
 namespace SP { class cAchievementsController { public: char AwardAchievement(unsigned int); }; }   // 0x00676710
-class cGameData_s00b2_5c30; struct cGameNounManager_s00b2_5c30 { cGameData_s00b2_5c30* FUN_00b25c30(); };   // 0x00b25c30
-namespace SP { struct cPlayer_s00c7_7380 { void AddToSet(const unsigned int*); }; }   // 0x00c78420
 struct Strat { void DoNext(int, char); };                         // 0x00cfa990
 namespace SP { class cSPUIEventLog { public: unsigned int PostFeedbackEvent(unsigned int, unsigned int, const float*, bool, int, void*); }; }   // 0x00dd8640
-namespace SP { class cCivilization_s00be_eb70 { public: void* GetSpeciesProfile(); }; }   // 0x00bef950
 struct Rec_s00e3_c7c0;
 Rec_s00e3_c7c0* __cdecl FUN_00e3c7c0(unsigned int, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, int, int, int);   // 0x00e3c7c0
 extern "C" char vtbl_UI_BehaviorMessage[];                        // 0x013eb90c
@@ -7563,7 +7561,7 @@ void CommodityNode::FUN_00bff2d0(int owner, int attacker)
         MineCivilization* const player = GetPlayer();
         if (player && player->GetPoliticalID() == owner) {
             void* const manager = SP::NounManager();
-            const MineNouns& mines = ((GetNounsCall)&FUN_00b21340)(manager, &SP::GameDataListOf<MineNoun>::Create, &SP::GameDataListOf<MineNoun>::Clear, &FUN_00ae5ea0, &FUN_00b1e500, 0x403df5c)->mNouns;
+            const MineNouns& mines = ((GetNounsCall)&FUN_00b21340)(manager, (void*)CreateGameDataVector, (void*)Fn_00d3d420, &FUN_00ae5ea0, &FUN_00b1e500, 0x403df5c)->mNouns;
             const uint32_t count = mines.size();
             uint32_t i;
             for (i = 0; i < count; ++i)

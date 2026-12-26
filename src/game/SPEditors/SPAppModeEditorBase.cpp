@@ -19181,8 +19181,7 @@ bool SP::cAppModeEditorBase::OnKeyDown(unsigned int a, unsigned int b)
 bool SP::cAppModeEditorBase::OnMouseUp(unsigned int x, float y, float button, unsigned int flags)
 { (void)x; (void)y; (void)button; (void)flags; return 0; }
 
-namespace SP { namespace EditorUtils {
-struct cSkinOwner;
+namespace SP { struct cSkinOwner; namespace EditorUtils {
 void RefreshLimbSkins(cSPEditorBlock_s004a_5970*, bool);           // 0x004a6660
 void RebuildLimbSkins(cSPEditorBlock_s004a_5970*, cSkinOwner*);    // 0x004a6640
 } }
@@ -19353,7 +19352,7 @@ bool SP::cAppModeEditorBase::OnMouseMoveUpdate(float x, float y, unsigned int, u
                     if (before && ::SP::EditorUtils::IsLimbConnected((LimbBlock*)before))
                         ::SP::EditorUtils::RefreshLimbSkins((LimbBlock*)before, false);
                     if (after && ::SP::EditorUtils::IsLimbConnected((LimbBlock*)after))
-                        ::SP::EditorUtils::RebuildLimbSkins((LimbBlock*)after, (::SP::EditorUtils::cSkinOwner*)self->mpFactory);
+                        ::SP::EditorUtils::RebuildLimbSkins((LimbBlock*)after, (::SP::cSkinOwner*)self->mpFactory);
                 }
             }
             break;
