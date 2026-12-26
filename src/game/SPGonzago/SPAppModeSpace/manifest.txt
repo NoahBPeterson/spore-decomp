@@ -41,3 +41,4 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?NotifyActivePlanetRecord@@YAXPAX@Z  00fde230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?SetDefaultPickPriority@cAppModeSpace_s00fd_dba0@@SAXXZ  00fddba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fddfa0@@YAXXZ  00fddfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?AwardSpaceAchievements@@YAXXZ  00fdbf90  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

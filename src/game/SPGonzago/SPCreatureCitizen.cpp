@@ -3685,51 +3685,69 @@ i32_s00c2_5a50 cSPCreatureCitizen_s00c2_5a50::FUN_00c26170()
     cOrder* pOrder = (cOrder*)mpOrders_b4c->FUN_00bca2c0();
     if (pOrder == 0)
         return mnCurTool_ffc;
+    int tool = 0;
     switch (pOrder->mType_00) {
     case 1:
-        return ((SP::cSPCreatureCitizen*)this)->IsLeader() ? 0x11 : 4;
+        tool = ((SP::cSPCreatureCitizen*)this)->IsLeader() ? 0x11 : 4;
+        break;
     case 2:
-        return ((SP::cSPCreatureCitizen*)this)->IsLeader() ? 0x11 : 0x10;
-    case 4:
-        return FUN_00c26120();
-    case 5:
-        if (mnToolEffectIndex == 9)
-            return 0x12;
-        /* fall through */
+        tool = ((SP::cSPCreatureCitizen*)this)->IsLeader() ? 0x11 : 0x10;
+        break;
+    case 0x16:
+        tool = 0x11;
+        break;
+    case 0x18:
+        {
+            f32 health = ((SP::cCombatant*)((SP::cSPCreatureBase*)this)->GetTargetObject())->GetHealthPointPercent();
+            f32 threshold = ((SpaceTool_s0104_bdb0*)&g_1581208)->Get02();
+            bool healthy = health >= threshold;
+            tool = healthy ? 0x13 : 0;
+        }
+        break;
+    case 0x19:
+        tool = 0x0c;
+        break;
     case 3:
     case 6:
     case 0x1c:
-        return mnCurTool_ffc;
+        tool = mnCurTool_ffc;
+        break;
+    case 5:
+        tool = mnToolEffectIndex == 9 ? 0x12 : mnCurTool_ffc;
+        break;
     case 7:
     case 10:
     case 0xf:
         if (((SP::cSPCreatureCitizen*)this)->IsLeader())
-            return 0x11;
-        if (((cSPCreatureBase*)this)->FUN_00c22dd0() == 1)
-            return FUN_00c26120();
-        if (mnToolEffectIndex == 9)
-            return 0x12;
+            tool = 0x11;
+        else if (((cSPCreatureBase*)this)->FUN_00c22dd0() == 1)
+            tool = FUN_00c26120();
+        else if (mnToolEffectIndex == 9)
+            tool = 0x12;
         break;
-    case 0x19:
-        return 0x0c;
     case 0x1a:
         if (((SP::cSPCreatureCitizen*)this)->IsLeader())
-            return 0x11;
-        if (((cSPCreatureBase*)this)->FUN_00c22dd0() == 2)
-            return FUN_00c26120();
+            tool = 0x11;
+        else if (((cSPCreatureBase*)this)->FUN_00c22dd0() == 2)
+            tool = FUN_00c26120();
         break;
-    case 0x16:
-        return 0x11;
-    case 0x18:
-        {
-            f32 a = ((SP::cCombatant*)((SP::cSPCreatureBase*)this)->GetTargetObject())->GetHealthPointPercent();
-            f32 b = ((SpaceTool_s0104_bdb0*)&g_1581208)->Get02();
-            return (a < b) ? 0 : 0x13;
-        }
-    default:
+    case 4:
+        tool = FUN_00c26120();
+        break;
+    case 0:
+    case 8:
+    case 9:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 20:
+    case 21:
+    case 27:
+        tool = 0;
         break;
     }
-    return 0;
+    return tool;
 }
 
 static inline bool IsLeader_c26310(cSPCreatureCitizen_s00c2_5a50* who)

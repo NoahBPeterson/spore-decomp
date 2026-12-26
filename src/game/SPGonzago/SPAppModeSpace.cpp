@@ -4912,56 +4912,59 @@ void cAppModeSpace_s00fd_bd60::EnterSpaceGame()
     SP::NounManager()->OnIdle();
 }
 
+namespace App { class PropertyList_s005b_eaf0; }
+namespace Simulator { class cCollectableItems; }
+namespace SP { void SplitItemId(unsigned __int64, uint32_t*, uint32_t*); }
+int GetEditorPropertyList(const EA::ResourceMan::Key&, App::PropertyList_s005b_eaf0*&);
+bool LoadCollectableItems(App::PropertyList_s005b_eaf0*, Simulator::cCollectableItems**);
+struct Target_s0059_39a0 { void* GetUnlockedItems(); };
+namespace mig_006755c0 {
+    struct SortedListOwner;
+    bool __fastcall FUN_00675e80(SortedListOwner*, int, unsigned int);
+}
+struct cFillEntry { uint32_t id, flags, count; };
+struct cSPPlayerInventory { void FUN_00ff45e0(cFillEntry*); };
+
 // @ 0x00fdbf90
 __declspec(noinline) void AwardSpaceAchievements()
 {
-    void* pEmpire = nullptr;
-    GetPlayerEmpire(&pEmpire);
+    struct ItemNode {
+        ItemNode* next;
+        ItemNode* prev;
+        unsigned __int64 id;
+    };
+    App::PropertyList_s005b_eaf0* list = 0;
+    if ((unsigned char)GetEditorPropertyList(*(const EA::ResourceMan::Key*)((cEmpire_s00c3_0f90*)SP::GetPlayerEmpire())->GetCityKey(), list)) {
+        Simulator::cCollectableItems* items = 0;
+        LoadCollectableItems(list, &items);
+        if (items) {
+            ItemNode* head = (ItemNode*)((Target_s0059_39a0*)items)->GetUnlockedItems();
+            for (ItemNode* node = head->next; node != head; node = node->next) {
+                uint32_t group = 0, instance = 0;
+                SP::SplitItemId(node->id, &group, &instance);
+                PropertyListPtr item;
+                if (((IPropertyManager*)SP::PropertyManager())->GetPropertyList(instance, group, &item)) {
+                    ResourceKey achievement = {0, 0, 0};
+                    if (GetPropertyAsKey_006a1250(item, 0xccc6b976, &achievement)) {
+                        typedef bool (__thiscall *IsUnlocked)(void*, uint32_t);
+                        if (!((IsUnlocked)mig_006755c0::FUN_00675e80)(SP::Achievements::GetController_00675250(), achievement.instanceID))
+                            ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AwardAchievement(achievement.instanceID);
 
-    void* pUniverse = LivingUniverseEmpire();
-    if (!IsSpaceGameActive()) {
-        if (pEmpire != nullptr)
-            ((cPropertyList*)pEmpire)->Release();
-        return;
-    }
-    (void)pUniverse;
-
-    void* pItems = nullptr;
-    GetEmpireItems(pEmpire, &pItems);
-    if (pItems != nullptr) {
-        cPropertyList** ppItem = (cPropertyList**)pItems;
-        while (ppItem != nullptr) {
-            uint32_t nItemId = 0;
-            uint32_t nItemKind = 0;
-            (void)nItemId;
-            (void)nItemKind;
-
-            cPropertyList* pItem = nullptr;
-            void* pPropertyManager = nullptr;
-            (void)pPropertyManager;
-            if (ReadPropertyKey(pItem, 0xccc6b976u, (void**)&pItem)) {
-                uint32_t nKey = (uint32_t)(intptr_t)pItem;
-                cController* pController = (cController*)ControllerFromKey(nKey);
-                if (!AchievementUnlocked(nKey))
-                    pController->AwardAchievement(nKey);
-
-                uint32_t nItemKey = 0;
-                if (ReadPropertyKey(pItem, 0x6b1e3e7bu, (void**)&nItemKey)) {
-                    cSPSimulatorSpaceGame* pSpaceGame = (cSPSimulatorSpaceGame*)SpaceGameGet();
-                    cInventory* pInventory = (cInventory*)((SP::cSPSimulatorSpaceGame*)pSpaceGame)->GetPlayerInventory();
-                    if (!pInventory->AddItem(&nItemKey))
-                        ShowItemPopup(&nItemKey);
+                        ResourceKey award = {0, 0, 0};
+                        if (GetPropertyAsKey_006a1250(item, 0x6b1e3e7b, &award)) {
+                            cFillEntry entry = {award.instanceID, 0, 0};
+                            cSPPlayerInventory* inventory = (cSPPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
+                            typedef bool (__thiscall *TryAdd)(cSPPlayerInventory*, cFillEntry*);
+                            if (!((TryAdd)(*(void***)inventory)[0x74 / 4])(inventory, &entry))
+                                inventory->FUN_00ff45e0(&entry);
+                        }
+                    }
                 }
             }
-            if (pItem != nullptr)
-                pItem->Release();
-            ppItem = nullptr;
+            if (items) ((cPropertyList_s00fd_eac0*)items)->Release();
         }
-        if (pItems != nullptr)
-            ((cPropertyList*)pItems)->Release();
     }
-    if (pEmpire != nullptr)
-        ((cPropertyList*)pEmpire)->Release();
+    if (list) ((cPropertyList_s00fd_eac0*)list)->Release();
 }
 
 // @ 0x00fdc150

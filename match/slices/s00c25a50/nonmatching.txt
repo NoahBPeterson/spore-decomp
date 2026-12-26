@@ -22,7 +22,6 @@
 
 
 
-00c26170  280 cSPCreatureCitizen::FUN_00c26170(void): desired tool effect for the pending order type.  The full case map is recovered (1->0x11/4, 2->0x11/0x10, 4->FUN_00c26120, 5->0x12 when tool==9 else fall to +0xffc, 3/6/0x1c->+0xffc, 7/10/0xf and 0x1a gated by FUN_00c22dd0, 0x16->0x11, 0x18->float compare, 0x19->0x0c).  The original dispatches through a byte-indexed jump table at 0xc262bc (index table 0xc262ec); a plain C++ switch compiles to a dword table, and the return/register scheduling differs.  Size 336 vs 409.  equiv WEAK 190 valid inputs (need 200), 23.5% coverage (need 60%)
 
 
 00c26450  208  schedule: cSPCreatureCitizen::ForceOrdersUpdate(void); the pending-order-type -> action-bitmask map, the +0xb4c player Play() call and the +0xc record patch are complete, but the bitmask switch's jump-table/load scheduling differs (614 vs 616 bytes). c2force forces scratch picks/registers but 57 bytes / 31 rdiff remain and the order directives are refused. flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
