@@ -3311,13 +3311,19 @@ public:
     int32_t mnFieldAC;                                          // 0x0ac
     int32_t mnFieldB0;                                          // 0x0b0
 };
+struct InstanceList_s00df_2bb0 {                                // an EASTL vector of instance ids
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    __forceinline bool empty() const { return mpBegin == mpEnd; }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
+};
 class cNewGameModePanel_s00df_1e70 {
 public:
     uint8_t mPad000[0x10];                                      // 0x000
     int32_t mnField10;                                          // 0x010
     uint8_t mPad014[0x60];                                      // 0x014
-    uint32_t* mpValuesBegin;                                    // 0x074
-    uint32_t* mpValuesEnd;                                      // 0x078
+    InstanceList_s00df_2bb0 mValues;                            // 0x074
     uint8_t mPad07C[0x14];                                      // 0x07c
     int32_t mnComboValue;                                       // 0x090
     uint8_t mPad094[0x0c];                                      // 0x094
@@ -17089,52 +17095,55 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomByMode(int32_t nPe
     }
 }
 
+namespace SP { namespace FunctionalMatch {
+enum Sentinel_s0055_80e0 { kEndConstraint_s0055_80e0 = 0 };
+enum EqualConstraint_s0055_80e0 { kEquals_s0055_80e0 = 0 };
+struct Constraint_s0055_80e0 {                                     // defined in SPEditors/SPObjectTemplateDB.cpp
+    Constraint_s0055_80e0(Sentinel_s0055_80e0);                                          // 0x00558830
+    Constraint_s0055_80e0(unsigned int param, EqualConstraint_s0055_80e0, int value);    // 0x00558960
+    ~Constraint_s0055_80e0();                                                            // 0x006066f0
+    uint32_t mData[9];
+};
+} }
+// The results vector: SP::sp_vector frees its block only when the word in front of it is set.
+struct MatchedKeys_s00df_2bb0 : KeyVec {
+    uint32_t mAllocator[2];
+    __forceinline MatchedKeys_s00df_2bb0() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    __forceinline ~MatchedKeys_s00df_2bb0() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete_array(mpBegin); }
+};
+static __forceinline void FindMatches_s00df_2bb0(cObjectTemplateDB* pDatabase, KeyVec* pOut, const SP::FunctionalMatch::Constraint_s0055_80e0& first,
+    const SP::FunctionalMatch::Constraint_s0055_80e0& second, const SP::FunctionalMatch::Constraint_s0055_80e0& end)
+{
+    pDatabase->mpVtbl->mpfnFindMatches(pDatabase, pOut, first, second, end);
+}
 // @ 0x00df2bb0
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomCreature()
 {
+    using namespace SP::FunctionalMatch;
     cNewGameModePanel_s00df_1e70* pPanel = &maModePanels[mpModel->mnFieldA4];
+    int32_t nComboValue = pPanel->mnComboValue;
 
-    if (pPanel->mpValuesBegin != pPanel->mpValuesEnd) {
-        uint32_t nCount = (uint32_t)(pPanel->mpValuesEnd - pPanel->mpValuesBegin);
-        uint32_t nIndex = SP::sMathRandom.RandomUint32Uniform(nCount);
-
-        Key key;
-        key.mnA = pPanel->mpValuesBegin[nIndex];
-        key.mnB = 0;
-        key.mnC = (uint32_t)pPanel->mnFieldAC;
+    if (!pPanel->mValues.empty()) {
+        Key key = { 0, (uint32_t)pPanel->mnFieldAC, 0x40616200 };
+        key.mnA = pPanel->mValues[SP::sMathRandom.RandomUint32Uniform(pPanel->mValues.size())];
         mnPendingAssetAction = 0x54045ce;
         OnAssetBrowserSelection(&key);
-        return;
-    }
-
-    if (pPanel->mnComboValue == 0)
-        return;
-
-    KeyVec keys;
-    keys.mpBegin = nullptr;
-    keys.mpEnd = nullptr;
-    keys.mpCap = nullptr;
-
-    cObjectTemplateDB* pDatabase = ObjectTemplateDB();
-    cMatchConstraint first(0);
-    cMatchConstraint second(0x54a32960, 0, 1);
-    cMatchConstraint third(0x52def3f, 0, pPanel->mnComboValue);
-
-    pDatabase->mpVtbl->mpfnFindMatches(pDatabase, &keys, first, second, third);
-
-    GetRandomKey(&keys);
-
-    if (keys.mpBegin != keys.mpEnd) {
-        Key key;
-        FUN_00de3d40(&key, &keys, &mpModel->mKey4C);
-        if (key.mnA != 0) {
-            mnPendingAssetAction = 0x54045ce;
-            OnAssetBrowserSelection(&key);
+    } else if (nComboValue != 0) {
+        MatchedKeys_s00df_2bb0 keys;
+        FindMatches_s00df_2bb0(ObjectTemplateDB(), &keys,
+            Constraint_s0055_80e0(0x52def3f, kEquals_s0055_80e0, nComboValue),
+            Constraint_s0055_80e0(0x54a32960, kEquals_s0055_80e0, 1),
+            Constraint_s0055_80e0(kEndConstraint_s0055_80e0));
+        GetRandomKey(&keys);
+        if (keys.mpBegin != keys.mpEnd) {
+            Key key;
+            FUN_00de3d40(&key, &keys, &mpModel->mKey4C);
+            if (key.mnA != 0) {
+                mnPendingAssetAction = 0x54045ce;
+                OnAssetBrowserSelection(&key);
+            }
         }
     }
-
-    if (keys.mpBegin != nullptr)
-        operator_delete_array(keys.mpBegin);
 }
 
 // @ 0x00df2d60
