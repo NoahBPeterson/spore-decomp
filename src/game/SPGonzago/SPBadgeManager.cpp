@@ -1092,15 +1092,77 @@ namespace ContainerWriter {
 template bool WriteTree<Map<unsigned, TypedValue<Int32Type> > >(Writer*, const char*, const Tree*);
 }  // namespace ContainerWriter
 
-// @ 0x00fe4d60
-void __cdecl FUN_00fe4d60()
-{
-}
 
-// @ 0x00fe4e80
-void __cdecl FUN_00fe4e80()
+// Reads the maps that the writers above write.
+namespace ContainerReader {
+struct Record {                                              // a value of the stream
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual EA::IO::IStream* GetStream();                    // +0x18
+};
+struct Reader {                                              // Simulator::ISerializerReadStream
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void EndValue();                                 // +0x1c
+    virtual Record* GetValue();                              // +0x20
+};
+struct Node { Node* mpRight; Node* mpLeft; Node* mpParent; char mColor; };
+template <class T> struct __declspec(align(8)) Pair {
+    unsigned int first;
+    T            second;
+    __forceinline Pair(const unsigned int& a, const T& b) : first(a), second(b) {}
+};
+template <class T> struct ValueNode : Node { Pair<T> mValue; };   // +0x10
+template <class T> struct Iterator {
+    Node* mpNode;
+    Pair<T>* operator->() const { return &((ValueNode<T>*)mpNode)->mValue; }
+};
+struct UniqueTag {};
+template <class T> struct Map {                              // eastl::map<unsigned int, T>
+    struct Inserted { Iterator<T> first; bool second; };
+    int          mCompare;
+    Node         mAnchor;                                    // +0x04
+    unsigned int mnSize;                                     // +0x14
+    __forceinline void clear()
+    {
+        ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpParent);
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    Inserted insert(const Pair<T>& value, UniqueTag tag);    // 0x00ba8420 for a signed value, 0x00de5830 for an unsigned one
+};
+template <class T> static __forceinline void ReadValue(Reader* reader, T& value)
 {
+    EA::IO::IStream* const stream = reader->GetValue()->GetStream();
+    EA::IO::ReadInt32(stream, (int32_t*)&value, 1, 0);
 }
+template <class T> void ReadMap(Reader* reader, Map<T>& values)
+{
+    values.clear();
+    unsigned int count = 0;
+    ReadValue(reader, count);
+    for (unsigned int i = 0; i < count; ++i) {
+        unsigned int key;
+        T value;
+        ReadValue(reader, key);
+        reader->EndValue();
+        ReadValue(reader, value);
+        reader->EndValue();
+        const Pair<T> entry(key, value);
+        const typename Map<T>::Inserted result(values.insert(entry, UniqueTag()));
+        if (!result.second)
+            result.first->second = value;
+    }
+    reader->EndValue();
+}
+}  // namespace ContainerReader
+
+// @ 0x00fe4d60 ??$ReadMap@H@ContainerReader@@YAXPAUReader@0@AAU?$Map@H@0@@Z
+namespace ContainerReader { template void ReadMap<int>(Reader*, Map<int>&); }
+
+// @ 0x00fe4e80 ??$ReadMap@I@ContainerReader@@YAXPAUReader@0@AAU?$Map@I@0@@Z
+namespace ContainerReader { template void ReadMap<unsigned int>(Reader*, Map<unsigned int>&); }
 
 // @ 0x00fe4fa0
 extern "C" void __fastcall cSPBadgeManagerCtor(void* this_, int unused) throw(...)
