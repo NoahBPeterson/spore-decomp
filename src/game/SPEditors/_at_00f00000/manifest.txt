@@ -143,3 +143,5 @@
 ../src/game/SPEditors/_at_00f00000.cpp  ?ScoreFacing_s00f07c90@@YAMPAUWnd_s00f07c90@@0@Z  00f08350  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00f00000.cpp  ?ClearTextSlotSelection@@YAXXZ  00f0aa80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00f00000.cpp  ?ToolSnapUpdate@@YAXXZ  00efdc00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00f00000.cpp  ?CreateMinimap@cSPUISpace@mrc_s00f0f8f0@@QAEXXZ  00f0fbc0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00f00000.cpp  ?CommitPlacement@UI@@QAEXPAX@Z  00f00bd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

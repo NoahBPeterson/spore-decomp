@@ -416,9 +416,9 @@ struct ImgObj {
     volatile long mRef;                                         // +0x08
     void AddRef() { _InterlockedIncrement(&mRef); }
     void Release() {
-        _InterlockedExchangeAdd(&mRef, -1);
+        _InterlockedDecrement(&mRef);
         if (_InterlockedExchangeAdd(&mRef, 0) < 1)
-            _InterlockedExchangeAdd(&mRef, 1);
+            _InterlockedIncrement(&mRef);
         else
             _InterlockedExchangeAdd(&mRef, 0);
     }
@@ -1721,16 +1721,17 @@ extern "C" bool CopyAlphaChannelToGrayscale(ImgRef a, ImgRef b) throw(...)
                     int srcBuf[7];
                     if (tb->Lock(2, 0, dstBuf)) {
                         if (ta->Lock(1, 0, srcBuf)) {
-                            for (int y = 0; y < (int)h; ++y) {
-                                int row = h - y - 1;
-                                for (int x = 0; x < (int)w; ++x)
-                                    ((unsigned char*)dstBuf[0])[row * w + x] = ((unsigned char*)srcBuf[0])[(row * w + x) * 4 + 3];
+                            unsigned char* dst = (unsigned char*)dstBuf[0];
+                            const unsigned char* src = (const unsigned char*)srcBuf[0];
+                            for (int y = 0; y < h; ++y) {
+                                for (int x = 0; x < w; ++x)
+                                    dst[(h - 1 - y) * w + x] = src[((h - 1 - y) * w + x) * 4 + 3];
                             }
                             ta->Unlock(srcBuf);
                         }
                         tb->Unlock(dstBuf);
+                        return true;
                     }
-                    return true;
                 }
             }
         }
