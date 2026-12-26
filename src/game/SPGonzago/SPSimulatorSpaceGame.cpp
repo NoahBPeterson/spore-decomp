@@ -4182,63 +4182,104 @@ extern char g_149544c[];   // 0x0149544c
 extern "C" char vtbl_IHandlerRC[];   // 0x013eb384
 extern char g_1495428[];   // 0x01495428
 extern char g_1495418[];   // 0x01495418
+// The bases and members of SP::cSPSimulatorSpaceGame as its constructor initializes them.  The member names are the
+// class header's; its members are plain pointers there, while the constructor needs types that initialize themselves.
+struct SpaceGameSimulatorBase {               // SP::cGonzagoSimulator
+  void*    mpVtable00;
+  uint32_t mField04;
+  void*    mpVtable08;
+  uint32_t mField0c;
+  __forceinline SpaceGameSimulatorBase() { TC_b5b6c0(this); }
+};
+struct SpaceGameHandlerBase {                 // EA::Messaging::IHandlerRC
+  void* mpVtable10;
+  __forceinline SpaceGameHandlerBase() { mpVtable10 = vtbl_IHandlerRC; }
+};
+struct SpaceGameBases : SpaceGameSimulatorBase, SpaceGameHandlerBase {
+  __forceinline SpaceGameBases()
+  {
+    mpVtable00 = g_149544c;
+    mpVtable08 = g_1495428;
+    mpVtable10 = g_1495418;
+  }
+};
+struct SpaceGameRef {                         // a reference-counted pointer: starts empty
+  void* mpObject;
+  __forceinline SpaceGameRef() : mpObject(0) {}
+};
+struct SpaceGameVector {
+  void* mpBegin;
+  void* mpEnd;
+  void* mpCapacity;
+  __forceinline SpaceGameVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct SpaceGameTimer {                       // SP::cGonzagoTimer
+  uint32_t mData[7];
+  __forceinline SpaceGameTimer() { TC_b63890(this); }
+};
+static __forceinline void* NewSpaceGameObj30()
+{
+  void* obj = operator new[](0x108, "Simulator", 0, 0, 0, 0);
+  if (obj) obj = TC_fe68a0(obj);
+  else     obj = 0;
+  return obj;
+}
+struct SpaceGameMembers : SpaceGameBases {
+  SpaceGameRef    mpSpaceUI;                  // +0x14
+  SpaceGameRef    mpObj18;
+  int             mField1c;
+  SpaceGameRef    mpObj20;                    // +0x20
+  SpaceGameRef    mpObj24;
+  SpaceGameRef    mpObj28;
+  uint32_t        mField2c;
+  void*           mpObj30;                    // +0x30
+  float           mf34;
+  float           mf38;
+  float           mfCamOffset_3c;
+  SpaceGameRef    mpInv_40;                   // +0x40
+  SpaceGameRef    mpObj44;
+  SpaceGameRef    mpShared48;
+  bool            mFlag4c;
+  bool            mFlag4d;
+  bool            mFlag4e;
+  bool            mFlag4f;
+  SpaceGameRef    mpObj50;                    // +0x50
+  SpaceGameRef    mpEditorResult;
+  SpaceGameRef    mpMsgHandler58;
+  SpaceGameRef    mpMsgArgs[4];               // +0x5c
+  bool            mFlag6c;
+  SpaceGameRef    mpSub70;                    // +0x70
+  bool            mFlag74;
+  bool            mFlag75;
+  bool            mFlag76;
+  bool            mFlag77;
+  SpaceGameVector mNPCUFOs;                   // +0x78
+  uint32_t        mField84[3];
+  SpaceGameTimer  mTimeSinceStartedSpaceGame; // +0x90
+  uint32_t        mFieldAC;
+  SpaceGameRef    mpObjB0;                    // +0xb0
+  SpaceGameRef    mpSubB4;
+  SpaceGameRef    mpSubB8;
+  SpaceGameRef    mpSubBC;
+  SpaceGameRef    mpSubC0;                    // +0xc0
+  uint32_t        mTraitBonusFlags;
+  SpaceGameVector mFrags;                     // +0xc8
+  uint32_t        mFieldD4[2];
+  uint32_t        mPlanetsToUplift[3];        // +0xdc
+  __forceinline SpaceGameMembers()
+    : mField1c(-1), mpObj30(NewSpaceGameObj30()), mf34(0.0f), mf38(0.0f),
+      mFlag4c(false), mFlag4d(false), mFlag4e(false), mFlag4f(false), mFlag6c(false),
+      mFlag74(false), mFlag75(true), mFlag76(false), mFlag77(false), mTraitBonusFlags(0)
+  {
+    mPlanetsToUplift[0] = 0;
+    mPlanetsToUplift[1] = 0;
+    mPlanetsToUplift[2] = 0;
+  }
+};
 void* __fastcall FUN_010066e0(void* thisPtr, void* /*edx*/)
 {
   cSPSimulatorSpaceGame* self = (cSPSimulatorSpaceGame*)thisPtr;
-  TC_b5b6c0(self);                        // cGonzagoSimulator base ctor
-  // Retail installs the listener base vtable before the derived one.
-  static_cast<volatile cSPSimulatorSpaceGame*>(self)->mpVtable10 = vtbl_IHandlerRC;
-  self->mpVtable00 = g_149544c;
-  self->mpVtable08 = g_1495428;
-  self->mpVtable10 = g_1495418;
-  self->mpSpaceUI = 0;
-  self->mpObj18 = 0;
-  self->mField1c = -1;
-  self->mpObj20 = 0;
-  self->mpObj24 = 0;
-  self->mpObj28 = 0;
-  void* sub = operator new[](0x108, "Simulator", 0, 0, 0, 0);
-  if (sub) sub = TC_fe68a0(sub);
-  else     sub = 0;
-  self->mpObj30 = sub;
-  self->mf34 = 0.0f;
-  self->mf38 = 0.0f;
-  self->mpInv_40 = 0;
-  self->mpObj44 = 0;
-  self->mpShared48 = 0;
-  self->mFlag4c = false;
-  self->mFlag4d = false;
-  self->mFlag4e = false;
-  self->mFlag4f = false;
-  self->mpObj50 = 0;
-  self->mpEditorResult = 0;
-  self->mpMsgHandler58 = 0;
-  self->mpMsgArg5c = 0;
-  self->mpMsgArg60 = 0;
-  self->mpMsgArg64 = 0;
-  self->mpMsgArg68 = 0;
-  *(u8*)((char*)self + 0x6c) = 0;
-  self->mpSub70 = 0;
-  self->mFlag74 = false;
-  self->mFlag75 = true;
-  self->mFlag76 = false;
-  self->mFlag77 = false;
-  self->mNPCUFOs.mpBegin = 0;
-  self->mNPCUFOs.mpEnd = 0;
-  self->mNPCUFOs.mpCapacity = 0;
-  TC_b63890(self->mTimeSinceStartedSpaceGame);   // cGonzagoTimer ctor
-  self->mpObjB0 = 0;
-  self->mpSubB4 = 0;
-  self->mpSubB8 = 0;
-  self->mpSubBC = 0;
-  self->mpSubC0 = 0;
-  self->mTraitBonusFlags = 0;
-  self->mpFragBegin = 0;
-  self->mpFragEnd = 0;
-  self->mpObjD0 = 0;
-  self->mPlanetsToUplift[0] = 0;
-  self->mPlanetsToUplift[1] = 0;
-  self->mPlanetsToUplift[2] = 0;
+  ((SpaceGameMembers*)thisPtr)->SpaceGameMembers::SpaceGameMembers();
   gSimulatorSpaceGameInstance = self;                       // singleton
   {
     void* obj = self->mpObj28;

@@ -9,6 +9,10 @@
 #include "EA/UTFWinControls/IWinSlider.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/CustomDrawable.h"
+inline EA::UTFWin::IDrawable::IDrawable() {}
+inline EA::UTFWin::ISerializable::ISerializable() {}
+inline EA::UTFWin::CustomDrawable::CustomDrawable() : mRefCount(0) {}
 struct Batch2D;
 struct IRenderMode;
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
@@ -138,15 +142,7 @@ struct AsyncBase {
 }
 namespace EA {
 namespace UTFWinControls {
-class SliderDrawable_s0098_5ad0 : public ObjHead, public AsyncBase { public:
-    int f[3];                               // +0x10, +0x14, +0x18
-    SliderDrawable_s0098_5ad0() {
-        vt = vtbl_SliderDrawable;
-        vt4 = vtbl_SliderDrawable_1;
-        vtc = vtbl_SliderDrawable_3;
-        f[0] = 0; f[1] = 0; f[2] = 0;
-    }
-};
+class SliderDrawable_s0098_5ad0;
 }
 }
 namespace EA {
@@ -611,14 +607,23 @@ EA::UTFWinControls::WinSlider_s0098_5ad0::WinSlider_s0098_5ad0() {
     iw()->SetFlag(8, 1);
 }
 
+namespace EA { namespace UTFWinControls {
+class SliderImageRef {
+public:
+    UTFWin::Image_s0098_4a70* mpObject;
+    SliderImageRef() : mpObject(0) {}
+};
+class SliderDrawable_s0098_5ad0 : public EA::UTFWin::CustomDrawable, public ISliderDrawable { public:
+    SliderImageRef mpImages[3];
+    SliderDrawable_s0098_5ad0() {}
+};
+}}
 // @ 0x00985bd0
 EA::UTFWinControls::SliderDrawable_s0098_5ad0* EA::UTFWinControls::BasicFactory_SliderDrawable::CreateInstance(int unused, void* alloc)
 {
-    (void)unused;
     if (alloc == 0) alloc = GetDefaultAllocator_009512c0();
-    void* mem = AllocAligned(0x1c, 4, "UTFWin/EA::UTFWinControls::SliderDrawable", (EA::Allocator::ICoreAllocator*)alloc);
-    if (mem) return new (mem) EA::UTFWinControls::SliderDrawable_s0098_5ad0();
-    return 0;
+    return ::new (AllocAligned(0x1c, 4, "UTFWin/EA::UTFWinControls::SliderDrawable", (EA::Allocator::ICoreAllocator*)alloc))
+        SliderDrawable_s0098_5ad0();
 }
 
 // Same shape as s009515e0's AnimationCurve::GetProperty (0x00951650): fills a
