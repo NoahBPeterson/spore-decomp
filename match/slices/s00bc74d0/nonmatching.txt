@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00bc8200 409 FUN_00bc8200: complete (erase all records, reset the cursors, Shutdown the embedded grid, then Init it around DAT_0168ab70/74/78 +/-650 with log2-derived levels). Fixed this session: cHierGrid::Init was declared __fastcall, so the Vec3 argument was passed in edx; the original is thiscall with the Vec3 on the stack, which made Init read *pmax as a pointer. difftest PASS (300 valid, 97.7% coverage).
