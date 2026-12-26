@@ -9346,13 +9346,21 @@ struct PoolAllocator_737dc0 {
     int mName;
     int mFlags;
     void* allocate(unsigned n, int flags = 0) { return ::operator new[](n, "Graphics", flags, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
+    void* allocate(unsigned n, unsigned alignment, unsigned offset, int flags = 0);
 };
+// eastl::allocate_memory
+inline void* AllocateMemory_737dc0(PoolAllocator_737dc0& a, unsigned n, unsigned alignment, unsigned alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
 struct ElemPoolBase_737dc0 {                            // eastl::VectorBase of the 0x24-byte element
     Elem24_735fa0* mpBegin;                             // +0x00
     Elem24_735fa0* mpEnd;                               // +0x04
     Elem24_735fa0* mpCapacity;                          // +0x08
     PoolAllocator_737dc0 mAllocator;                    // +0x0c
-    Elem24_735fa0* DoAllocate(unsigned n) { return n ? (Elem24_735fa0*)mAllocator.allocate(n * sizeof(Elem24_735fa0)) : 0; }
+    Elem24_735fa0* DoAllocate(unsigned n) { return n ? (Elem24_735fa0*)AllocateMemory_737dc0(mAllocator, n * sizeof(Elem24_735fa0), __alignof(Elem24_735fa0), 0) : 0; }
     ElemPoolBase_737dc0(unsigned n, const PoolAllocator_737dc0&)
     {
         mpBegin = DoAllocate(n);

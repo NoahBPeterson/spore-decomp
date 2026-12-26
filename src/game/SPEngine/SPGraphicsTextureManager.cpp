@@ -353,6 +353,7 @@ public:
         float    mfMaxLoadFactor; // +0x00
         float    mfGrowthFactor;  // +0x04
         uint32_t mnNextResize;    // +0x08
+        RehashPolicy(float fMaxLoadFactor = 1.0f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
         MapRehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd);
     };
     struct InsertResult { HashIterator it; bool second; };
@@ -362,11 +363,17 @@ public:
     void*&       operator[](const TextureKey& key);                   // 0x007ac080
     void         DoRehash(uint32_t nNewBucketCount);                  // 0x007a9920
 
-    TextureInstanceMap() {
-        mRehashPolicy.mfMaxLoadFactor = 1.0f;
-        mRehashPolicy.mfGrowthFactor = 2.0f;
+    TextureInstanceMap(uint32_t nBucketCount = 0) : mnBucketCount(0), mnElementCount(0), mRehashPolicy()
+    {
+        if (nBucketCount < 2)
+            reset();
+        else
+            DoRehash(nBucketCount);
+    }
+    void reset()
+    {
         mnBucketCount = 1;
-        mpBucketArray = (TextureNode**)((void**)eastl::gpEmptyBucketArray);
+        mpBucketArray = (TextureNode**)eastl::gpEmptyBucketArray;
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
@@ -528,6 +535,11 @@ struct cTIRefCounted {
     virtual void Release();
 };
 
+// eastl::intrusive_list<cTextureInstanceInternal>::iterator
+struct TextureInstanceIterator {
+    cTextureInstanceInternal* mpNode;
+    TextureInstanceIterator(cTextureInstanceInternal* pNode = 0) : mpNode(pNode) {}
+};
 class TextureManagerImpl : public cTmBaseA, public cTmBaseB {
 public:
     TextureManagerImpl();
@@ -573,7 +585,7 @@ public:
     Mutex             mArenaMutex;               // +0x98
     int               mNumCacheFrames;           // +0xc8
     int               mCurrentMipLodSetting;     // +0xcc
-    cTextureInstanceInternal* mUpdateCursor;     // +0xd0
+    TextureInstanceIterator mUpdateCursor;       // +0xd0
     cLoadQueue        mLoadQueue;                // +0xd4
     bool              mShowStats;                // +0x148
     char              mReserved149[3];
@@ -1907,7 +1919,7 @@ bool SP::cTextureManager::Shutdown()
     }
     head->mpPrev = head;
     head->mpNext = head;
-    self->mUpdateCursor = 0;
+    self->mUpdateCursor.mpNode = 0;
     if (self->mInvalidRaster != 0) {
         DestroyRaster_7ab460(self->mInvalidRaster);
         self->mInvalidRaster = 0;
@@ -2104,11 +2116,11 @@ void TextureManagerImpl::Update()
 
     ((void(__thiscall*)(void*))(void*)LoadQueueUpdate)(&mLoadQueue); // retail thiscall
 
-    if (mUpdateCursor == 0 || mUpdateCursor == (cTextureInstanceInternal*)&mTextureInstances)
-        mUpdateCursor = (cTextureInstanceInternal*)mTextureInstances.mpNext;
+    if (mUpdateCursor.mpNode == 0 || mUpdateCursor.mpNode == (cTextureInstanceInternal*)&mTextureInstances)
+        mUpdateCursor.mpNode = (cTextureInstanceInternal*)mTextureInstances.mpNext;
 
     cTextureInstanceInternal* tmp;
-    cTextureInstanceInternal* pCur = *(bChanged ? &(tmp = (cTextureInstanceInternal*)mTextureInstances.mpNext) : &mUpdateCursor);
+    cTextureInstanceInternal* pCur = *(bChanged ? &(tmp = (cTextureInstanceInternal*)mTextureInstances.mpNext) : &mUpdateCursor.mpNode);
     int nLeft = bChanged ? 0x7fffffff : g_MipLodSetting;
 
     while (pCur != (cTextureInstanceInternal*)&mTextureInstances && nLeft != 0) {
@@ -2155,7 +2167,7 @@ void TextureManagerImpl::Update()
 
         nLeft--;
     }
-    mUpdateCursor = pCur;
+    mUpdateCursor.mpNode = pCur;
 
     if (bChanged) {
         ScopedMutex_007abc90 arenaLock(&mArenaMutex);
@@ -2202,7 +2214,7 @@ cLoadQueue_s007a_bc90::cLoadQueue_s007a_bc90()
 TextureManagerImpl::TextureManagerImpl()
     : mIsInitialized(false), mInvalidRaster(0), mLoadingRaster(0),
       mMutex(0, true), mArenaMutex(0, true),
-      mNumCacheFrames(10), mCurrentMipLodSetting(0), mUpdateCursor(0)
+      mNumCacheFrames(10), mCurrentMipLodSetting(0), mUpdateCursor()
 {
 }
 
