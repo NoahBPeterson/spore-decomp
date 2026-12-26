@@ -2113,9 +2113,66 @@ struct cEditor_s00f355b0 {
     void FUN_00f35f70();
     __forceinline bool FUN_00f33d70(NounEntry* out, u32 keyId, cSPTransform_s00f355b0* xform, u32 index, u32 flags) { return ((::s00f338c0::cTerrainSphere*)this)->AddTerrainPlacement((::s00f338c0::V4*)out, (int)keyId, (::s00f338c0::TerrainDesc*)xform, index, (::s00f338c0::IWorldObj*)flags); }   // 0x00f33d70
     void FUN_00f32710(NounEntry* entry);                                                                // 0x00f32710
+    bool FUN_00f327f0();                                                                                // 0x00f327f0
     void F36380();
     void F363c0();
 };
+
+// The first four words of a cSPTransform, as the placement update writes them.
+struct XformHead_s00f32710 { u16 mFlags; u16 mModificationCount; u32 mTranslation[3]; char rest[0x28]; };
+struct Position_s00f32710 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual const u32* GetPosition();   // +0x2c
+};
+
+// Copies the noun's current position into the transform placed for it.
+// @ 0x00f32710
+void cEditor_s00f355b0::FUN_00f32710(NounEntry* entry)
+{
+    cNoun_s00f355b0* noun = entry->m_noun;
+    cNoun_s00f355b0* owner = (cNoun_s00f355b0*)entry->m_owner;
+    u32 index = entry->m_index;
+    Position_s00f32710* object = (Position_s00f32710*)::FUN_00b18e00((::VObj*)noun);
+    if (owner->m_flag68) {
+        XformHead_s00f32710* xform = (XformHead_s00f32710*)&m_xformsB.mBegin[index];
+        const u32* position = object->GetPosition();
+        xform->mTranslation[0] = position[0];
+        xform->mTranslation[1] = position[1];
+        xform->mTranslation[2] = position[2];
+        xform->mFlags |= 4;
+        xform->mModificationCount++;
+    } else {
+        XformHead_s00f32710* xform = (XformHead_s00f32710*)&m_xforms.mBegin[index];
+        const u32* position = object->GetPosition();
+        xform->mTranslation[0] = position[0];
+        xform->mTranslation[1] = position[1];
+        xform->mTranslation[2] = position[2];
+        xform->mFlags |= 4;
+        xform->mModificationCount++;
+    }
+}
+
+// True if any of the two key lists names something that resolves.
+// @ 0x00f327f0
+bool cEditor_s00f355b0::FUN_00f327f0()
+{
+    unsigned i = 0;
+    unsigned n = m_keys.count();
+    for (; i < n; i++) {
+        const Key* key = m_keys.mBegin + i;
+        if (::FUN_00ecc100(key->m_id))
+            return true;
+    }
+    i = 0;
+    n = m_keysB.count();
+    for (; i < n; i++) {
+        const Key* key = m_keysB.mBegin + i;
+        if (::FUN_00ecc100(key->m_id))
+            return true;
+    }
+    return false;
+}
 
 } using namespace ::s00f355b0; struct OwnedVector3Vector {
     Vector3_s00f355b0* mBegin;
@@ -3068,6 +3125,30 @@ public:
     int mSlotIndex;
     bool mbActive;
 };
+
+extern int g_15b0150;   // 0x015b0150
+struct Typed_s00f32790 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual int GetType();   // +0x20
+};
+
+// The slot whose object is `owner`, if `owner` is of the slot objects' type.
+// @ 0x00f32790
+EffectSlot* cTemplateF368B0::FindSlot(void* owner)
+{
+    if (!owner)
+        return 0;
+    if (((Typed_s00f32790*)owner)->GetType() != g_15b0150)
+        return 0;
+    unsigned i = 0;
+    unsigned n = (unsigned)(mSlots.mpEnd - mSlots.mpBegin);
+    _ReadWriteBarrier();
+    for (; i < n; i++)
+        if (owner == *(void**)&mSlots.mpBegin[i])
+            return &mSlots.mpBegin[i];
+    return 0;
+}
 
 // @ 0x00f368b0
 void cTemplateF368B0::ReadParameters()

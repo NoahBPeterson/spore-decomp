@@ -2076,7 +2076,7 @@ extern void RW_a687f0();
 // ---- slice s00a68140 ----------------------------------------------------
 class RefObj { public: virtual void ScalarDtor(int flag); int mnRefCount; };
 
-// @ 0xa69150
+// @ 0x00a69150
 class SizeHolder { public: char pad[4]; int mnSize; bool AddSize(int a, int b); };
 bool SizeHolder::AddSize(int a, int b)
 {
@@ -2084,7 +2084,7 @@ bool SizeHolder::AddSize(int a, int b)
     return true;
 }
 
-// @ 0xa69180
+// @ 0x00a69180
 class TableHolder { public: char pad[0xc]; int** mTable; int GetA(int a, int b); };
 int TableHolder::GetA(int a, int b)
 {
@@ -2092,7 +2092,7 @@ int TableHolder::GetA(int a, int b)
     return p[a];
 }
 
-// @ 0xa691a0
+// @ 0x00a691a0
 class TableHolder2 { public: char pad[0x20]; int** mTable; int GetB(int a, int b); };
 int TableHolder2::GetB(int a, int b)
 {
@@ -2128,7 +2128,7 @@ float RandomLinearCongruential_s00a6_8fe0::RandomFloat()
     return (float)d;
 }
 
-// @ 0xa69070
+// @ 0x00a69070
 void AssignPtrs(RefObj** first, RefObj** last, RefObj** src)
 {
     for (; first != last; ++first) {
@@ -2150,7 +2150,7 @@ void AssignPtrs(RefObj** first, RefObj** last, RefObj** src)
     }
 }
 
-// @ 0xa690d0
+// @ 0x00a690d0
 RefObj** AssignPtrsRev(RefObj** first, RefObj** last, RefObj** dst)
 {
     if (last != first) {

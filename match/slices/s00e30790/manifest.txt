@@ -1,14 +1,7 @@
 # source  symbol  original VA  [flags override]
-slices/s00e30790/s00e30790.cpp  ?scalar_dtor@MgrA@@QAEPAU1@H@Z          00e30930  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e30790/s00e30790.cpp  ?dtor@FlashMgr@@QAEXXZ                  00e30f90  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e30790/s00e30790.cpp  ?Wrapper@MgrCard@@QAEXHHHH@Z            00e31030  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e30790/s00e30790.cpp  ?FlashMgr_ctor@@YIPAUFlashMgr@@PAU1@@Z  00e31050  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00e30790/s00e30790.cpp  ?UTFWin_IWinProc_GetPriority@@YIHPAX@Z  00e31100  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e30790/s00e30790.cpp  ?FUN_00e31110@@YIHPAX@Z                00e31110  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00e30790/s00e30790.cpp  ?FUN_00e31130@@YIXPAX@Z                00e31130  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00e30790/s00e30790.cpp  ?FUN_00e31170@@YIHPAX@Z                00e31170  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e30790/s00e30790.cpp  ?FUN_00e31190@@YIXPAX@Z                00e31190  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e30790/s00e30790.cpp  ?step@StateObj@@QAEXH@Z                00e311b0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00e30790/s00e30790.cpp  ?DoInsertValue@EntryVector@port_00e30790@@QAEXPAUEntry@2@ABU32@@Z  00e30790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00e30790/s00e30790.cpp  ??AMap@port_00e30b60@@QAEAAUValue@1@ABI@Z  00e30b60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00e30790/s00e30790.cpp  ?Update@Card@port_00e313c0@@QAEXM@Z  00e313c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

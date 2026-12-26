@@ -10,8 +10,6 @@ extern "C" float __cdecl sinf(float);
 #pragma intrinsic(sinf)
 
 // ---------------------------------------------------------------- vtables (masked)
-extern void* g_vt_flash0;    // 0x1481948  vtbl_UI::cUIFlashWindowManager
-extern void* g_vt_flash1;    // 0x1481940
 extern void* g_vt_card0;     // 0x1481968
 extern void* g_vt_card1;     // 0x1481958
 extern void* g_vt_sim;       // 0x13ec458
@@ -20,7 +18,6 @@ extern void* g_vt_editor;    // 0x13eb938
 extern void* g_vt_gon0;      // 0x14818d8
 extern void* g_vt_gon1;      // 0x14818d0
 extern void* g_vt_gon2;      // 0x14818c0
-extern void* g_data_154df28;
 
 // ---------------------------------------------------------------- free callees
 void* __cdecl operator_new(unsigned, const char*, int, int, int, int);        // 0xf473a0
@@ -174,25 +171,7 @@ struct MgrA {
     char   pad1[0x24 - 0x20];
     char   sub24[0x2c]; // +0x24 .. +0x50
     void*  p50;         // +0x50
-    MgrA* scalar_dtor(int flag);
 };
-
-MgrA* MgrA::scalar_dtor(int flag)
-{
-    ((void***)this)[0] = &g_vt_gon0;
-    ((void***)this)[1] = &g_vt_gon1;
-    ((void***)this)[7] = &g_vt_gon2;
-    _ReadWriteBarrier();
-    void* p = *(void**)((char*)this + 0x50);
-    if (p)
-        ((void(__thiscall*)(void*))(*(void***)p)[2])(p);
-    ((TC*)((char*)this + 0x24))->f_60e660();
-    *(void**)((char*)this + 0x1c) = &g_vt_paint;
-    ((TC*)this)->f_b5b9a0();
-    if (flag & 1)
-        operator_delete(this);
-    return this;
-}
 
 // ---------------------------------------------------------------- 0x00e30990
 // @ 0x00e30990
@@ -354,7 +333,6 @@ struct MgrCard {
     char   pad2[0x44 - 0x34];
     void Add(void** out, int p);
     void AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e);
-    void Wrapper(int a, int b, int c, int d);
     void Destroy();
     void applyFrame(FrameValue* fv);   // 0x00e2fcb0
 };
@@ -463,85 +441,10 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
     if (prop) { FrameProp* old = prop; old->Release(); }
 }
 
-// ---------------------------------------------------------------- 0x00e30f90
-struct FlashMgr {
-    void** vt0;   // +0x00
-    void*  m04;   // +0x04
-    void** vt1;   // +0x08
-    char   pad[0x10 - 0x0c];
-    void*  buf;   // +0x10
-    char   pad2[0x24 - 0x14];
-    NodeList list; // +0x24
-    char   pad3[0x44 - 0x34];
-    int    handler; // +0x44
-    int    h48, h4c, h50, h54;
-    void dtor();
-};
-
-void FlashMgr::dtor()
-{
-    ((void***)this)[0] = &g_vt_flash0;
-    ((void***)this)[2] = &g_vt_flash1;
-    _ReadWriteBarrier();
-    int h = handler;
-    if (h) {
-        handler = 0;
-        EA_RemoveHandler(h, h48, h4c, h50, h54);
-    }
-    NodeList& l = *(NodeList*)((char*)this + 0x24);
-    l.destroy(l.array, l.count);
-    l.cap = 0;
-    if ((unsigned)l.count > 1)
-        operator_delete(l.array);
-    void* b = buf;
-    if (b && *(int*)((char*)b - 4))
-        operator_delete(b);
-    _ReadWriteBarrier();
-    ((void***)this)[2] = &g_vt_paint;
-    ((void***)this)[0] = &g_vt_sim;
-}
-
-// ---------------------------------------------------------------- 0x00e31030
-void MgrCard::Wrapper(int a, int b, int c, int d)
-{
-    AddOrUpdate(a, 0, (unsigned)b, (uint8_t)c, d);
-}
-
-// ---------------------------------------------------------------- 0x00e31050
-FlashMgr* __fastcall FlashMgr_ctor(FlashMgr* self)
-{
-    *(uint32_t volatile*)((char*)self + 4) = 0;
-    *(void* volatile*)((char*)self + 8) = &g_vt_paint;
-    *(void* volatile*)((char*)self + 0) = &g_vt_flash0;
-    *(void* volatile*)((char*)self + 8) = &g_vt_flash1;
-    *(uint32_t volatile*)((char*)self + 0x0c) = 0;
-    *(uint32_t volatile*)((char*)self + 0x10) = 0;
-    *(uint32_t volatile*)((char*)self + 0x14) = 0;
-    *(uint32_t volatile*)((char*)self + 0x18) = 0;
-    *(float volatile*)((char*)self + 0x34) = 1.0f;
-    *(float volatile*)((char*)self + 0x38) = 2.0f;
-    *(uint32_t volatile*)((char*)self + 0x2c) = 1;
-    *(void* volatile*)((char*)self + 0x28) = &g_data_154df28;
-    *(uint32_t volatile*)((char*)self + 0x30) = 0;
-    *(uint32_t volatile*)((char*)self + 0x3c) = 0;
-    *(uint32_t volatile*)((char*)self + 0x44) = 0;
-    *(uint32_t volatile*)((char*)self + 0x48) = 0;
-    *(uint32_t volatile*)((char*)self + 0x4c) = 0;
-    *(uint32_t volatile*)((char*)self + 0x50) = 0;
-    *(uint32_t volatile*)((char*)self + 0x54) = 0;
-    return self;
-}
-
 // ---------------------------------------------------------------- 0x00e31100
 int __fastcall UTFWin_IWinProc_GetPriority(void*)
 {
     return 0;
-}
-
-// ---------------------------------------------------------------- 0x00e31110
-int __fastcall FUN_00e31110(void* self)
-{
-    return *(float*)((char*)self + 0x68) >= 1.0f;
 }
 
 // ---------------------------------------------------------------- 0x00e31130
@@ -565,35 +468,6 @@ int __fastcall FUN_00e31170(void* self)
     if (p && ((TC*)p)->f_810070())
         return 1;
     return 0;
-}
-
-// ---------------------------------------------------------------- 0x00e31190
-void __fastcall FUN_00e31190(void* self)
-{
-    void* p = *(void**)((char*)self + 0xa4);
-    ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 1);
-}
-
-// ---------------------------------------------------------------- 0x00e311b0
-struct StateObj { void step(int state); };
-void StateObj::step(int state)
-{
-    switch (state) {
-    case 2: {
-        void* p = *(void**)((char*)this + 0x9c);
-        ((void(__thiscall*)(void*, int))(*(void***)p)[0x14 / 4])(p, 2);
-        void* q = *(void**)((char*)this + 0xa0);
-        ((void(__thiscall*)(void*, int))(*(void***)q)[0x14 / 4])(q, 3);
-        break;
-    }
-    case 3: {
-        void* p = *(void**)((char*)this + 0x9c);
-        ((void(__thiscall*)(void*, int))(*(void***)p)[0x14 / 4])(p, 3);
-        void* q = *(void**)((char*)this + 0xa0);
-        ((void(__thiscall*)(void*, int))(*(void***)q)[0x14 / 4])(q, 4);
-        break;
-    }
-    }
 }
 
 // ---------------------------------------------------------------- 0x00e31220

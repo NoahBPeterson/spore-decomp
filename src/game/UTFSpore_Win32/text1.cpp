@@ -372,6 +372,64 @@ struct FloatRectCopy {
         : l(o.mLeft), t(o.mTop), r(o.mRight), b(o.mBottom) {}
 };
 
+// UTFWin property accessors: each fills a property reference with its class's property descriptor,
+// the object, a count of one and the value its fifth virtual returns. The classes differ only in the
+// descriptor, so each descriptor is named by its own address.
+struct PropertyDesc;
+
+struct PropertyRef {
+    const PropertyDesc* type;  // +0x0
+    void* obj;                 // +0x4
+    int count;                 // +0x8
+    int value;                 // +0xc
+};
+
+// A UTFWin object that exposes one property: its value comes from vtable slot 0x14.
+template <const PropertyDesc* Desc>
+struct SinglePropertyObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual int GetValue();  // slot 0x14
+    virtual void GetProperty(PropertyRef* out);
+};
+
+template <const PropertyDesc* Desc>
+void SinglePropertyObject<Desc>::GetProperty(PropertyRef* out)
+{
+    out->type = Desc;
+    out->obj = this;
+    out->count = 1;
+    out->value = GetValue();
+}
+
+extern const PropertyDesc g_PropertyDesc_01415dd0;
+extern const PropertyDesc g_PropertyDesc_01415df0;
+extern const PropertyDesc g_PropertyDesc_01415e10;
+extern const PropertyDesc g_PropertyDesc_01415f84;
+extern const PropertyDesc g_PropertyDesc_01416480;
+extern const PropertyDesc g_PropertyDesc_014164a0;
+extern const PropertyDesc g_PropertyDesc_01416580;
+
+// @ 0x007fd9d0
+template struct SinglePropertyObject<&g_PropertyDesc_01415dd0>;
+
+// @ 0x007fda00
+template struct SinglePropertyObject<&g_PropertyDesc_01415df0>;
+
+// @ 0x007fda50
+template struct SinglePropertyObject<&g_PropertyDesc_01415e10>;
+
+// @ 0x007fe040
+template struct SinglePropertyObject<&g_PropertyDesc_01415f84>;
+
+// @ 0x007ff740
+template struct SinglePropertyObject<&g_PropertyDesc_01416480>;
+
+// @ 0x007ff770
+template struct SinglePropertyObject<&g_PropertyDesc_014164a0>;
+
+// @ 0x007ff9c0
+template struct SinglePropertyObject<&g_PropertyDesc_01416580>;
+
 // @ 0x008323d0
 void __fastcall FUN_008323d0(char* self, int)
 {
@@ -441,14 +499,88 @@ static inline void** VT(void* o) { return *(void***)o; }
 extern "C" void  FUN_004c1c80(void);          // string assign/reset
 extern "C" void  FUN_007f8f00(void);          // animator stop
 extern "C" void  FUN_007f83e0(void);          // animator ctor
-extern "C" void  FUN_008324d0(void);
-extern "C" void  FUN_008326c0(void);
+extern "C" void __fastcall FUN_008324d0(char* self, int edx_unused);   // 0x008324d0
 extern "C" void  FUN_0093a560(void);          // Stopwatch ctor
 extern "C" void  FUN_00b5f950(void);          // AutoRefCount::operator=
 
 extern char g_vtblSub0;                       // 0x141a894
 extern char g_vtblSub1;                       // 0x141a884
 extern char g_vtblSubTmp;                     // 0x13eb384
+
+// ---- the console/subtitles object's timer and animation functions (cSPUIAnimator at +0x40)
+#include "cSPUIAnimator.h"
+
+extern "C" void __fastcall FUN_00832580(char* self, int edx_unused);   // 0x00832580
+struct DebugConsole {
+    void* vptr0;                    // +0x00
+    uint32_t pad4;                  // +0x04
+    void* vptr8;                    // +0x08
+    uint32_t padC;                  // +0x0c
+    EA::Stopwatch mTimer;           // +0x10
+    uint32_t pad28[2];              // +0x28
+    float fDuration;                // +0x30
+    float f34;                      // +0x34
+    uint8_t b38;                    // +0x38
+    uint8_t pad39[7];               // +0x39
+    char mAnimator[0x20];           // +0x40  cSPUIAnimator
+    IWindowBase* mpRectProvider;    // +0x60
+    IWindowBase* mpWindow;          // +0x64
+
+    bool CheckTimeout();            // 0x008321d0
+    bool LayoutCheck(bool animate); // 0x00832230
+    bool StateCheck();              // 0x00832370
+    void Update();                  // 0x008326c0
+};
+
+static __forceinline double ElapsedUnits(const EA::Stopwatch& timer)
+{
+    return (double)timer.GetElapsedTimeCycles() * timer.mfStopwatchCyclesToUnitsCoefficient;
+}
+
+// @ 0x008321d0
+bool DebugConsole::CheckTimeout()
+{
+    const EA::RectT<float>& area = mpWindow->GetParent()->GetPhysicalArea();
+    return 0.0f > area.mBottom
+        || ElapsedUnits(mTimer) > fDuration ? 1 : 0;
+}
+
+// A live timer value means the object is already armed; otherwise re-run the
+// layout check, restart the timer when it reports work, and when the timer still
+// reads zero stop the timer and drop the running animation.
+// @ 0x00832370
+bool DebugConsole::StateCheck()
+{
+    EA::Stopwatch* timer = &mTimer;
+    if (timer->mnStartTime != 0)
+        return true;
+    if (LayoutCheck(1))
+        timer->Start();
+    if (timer->mnStartTime == 0) {
+        timer->Stop();
+        reinterpret_cast<cSPUIAnimator*>(mAnimator)->RemoveAnimation((EA::COM::IRefCount*)mpWindow, 0x61ee327);
+    }
+    _ReadWriteBarrier();
+    return timer->mnStartTime ? 1 : 0;
+}
+
+// Idle tick: while no animation runs, apply a pending refresh and then poll the
+// timeout (refreshing the values when it expires); the animator is updated last.
+// @ 0x008326c0
+void DebugConsole::Update()
+{
+    cSPUIAnimator* anim = reinterpret_cast<cSPUIAnimator*>(mAnimator);
+    EA::COM::IRefCount* window = (EA::COM::IRefCount*)mpWindow;
+    if (!anim->HasAnimation(window, 0x61ee329)) {
+        if (b38 != 0)
+            ((void (__fastcall*)(DebugConsole*))FUN_00832580)(this);
+        if (mTimer.mnStartTime != 0) {
+            if (CheckTimeout())
+                ((void (__fastcall*)(DebugConsole*))FUN_008324d0)(this);
+        }
+    }
+    anim->Update();
+}
 
 // virtual interfaces used by Subtitles::Clear (slots preserved from _at_00830000.cpp)
 struct SubP {
@@ -669,7 +801,7 @@ bool SubtitlesMsg::CustomWindowDoMessage(int msgId, void* msg)
     if (msgId == 0x61dd1b7) {
         if (*(void**)((char*)msg + 8) != (char*)this - 8)
             return false;
-        ((VFv)FUN_008326c0)((char*)this - 8);
+        reinterpret_cast<DebugConsole*>((char*)this - 8)->Update();
         void* srv = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, int, void*, int, int))VT(srv)[0x18 / 4])
             (srv, 0x61dd1b7, msg, 0, 0);
@@ -1256,7 +1388,6 @@ extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" unsigned char g_013eb844[];
 extern "C" unsigned char g_013eb90c[];
 extern "C" unsigned char g_013f6b3c[];
-struct C_00832370 { void FUN_00832370(); };
 
 // @ 0x00832580
 extern "C" void __fastcall FUN_00832580(char* self, int edx_unused)
@@ -1326,7 +1457,7 @@ extern "C" void __fastcall FUN_00832580(char* self, int edx_unused)
     ((cSPUIAnimator*)(t1058))->RemoveAnimation((EA::COM::IRefCount *)(t1057), (unsigned int)((int)102687527));
     if ((unsigned char)*(unsigned char*)((char*)(t1002) + 57) != (unsigned char)0) {
         t1062 = (int)(t1002);
-        ((C_00832370*)(t1062))->FUN_00832370();
+        ((DebugConsole*)(t1062))->StateCheck();
     }
     *(unsigned char*)((char*)(t1002) + 56) = (unsigned char)((int)0);
     t1066 = (int)((int)operator new[]((unsigned int)((int)64), (char const *)((int)g_013f6b3c), (int)((int)0), (unsigned int)((int)0), (char const *)((int)0), (int)((int)0)));
@@ -1351,6 +1482,10 @@ extern "C" void __fastcall FUN_00832580(char* self, int edx_unused)
     ((il2c_vc6*)(t1080))->s6((int)(t1077), (int)(t1072), (int)((int)0), (int)((int)0));
     return;
 }
+
+extern const PropertyDesc g_PropertyDesc_01441d3c;
+// @ 0x0096bcd0
+template struct SinglePropertyObject<&g_PropertyDesc_01441d3c>;
 
 // Same shape as s009515e0's AnimationCurve::GetProperty (0x00951650): fills a
 // PropertyRef with the curve descriptor, this, count 1 and the slot-5 vtable call.

@@ -1,0 +1,5 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+../src/game/SPEditors/_at_00549e40.cpp  ?UninitializedRelocate_s00549e40@@YAPAV?$basic_string@_WVallocator@eastl@@@eastl@@PAV12@00@Z  00549e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00549e40.cpp  ?LowerBoundString_s00549f80@@YAPAV?$basic_string@_WVallocator@eastl@@@eastl@@PAV12@0ABV12@ULessString@lb_s00549f80@@@Z  00549f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00549e40.cpp  ?DoInsertValue@Vector16_s0054a070@@QAEXPAUElem16@@ABU2@@Z  0054a070  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00549e40.cpp  ?LowerBoundEntry_s0054a2d0@@YAPAUEntry@lb_s00549f80@@PAU12@0ABU12@ULessEntry@2@@Z  0054a2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

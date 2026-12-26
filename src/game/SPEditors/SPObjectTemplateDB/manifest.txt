@@ -138,3 +138,5 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?BanAsset@cSPObjectTemplateDB_s0056_34e0@SP@@QAEXABUResourceKey_s0056_34e0@@_N@Z  005634e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?ScoreCandidates@LookupDB70@SP@@QAEXPAXPAUU32Vec@@IPAUPodDeque_s0056_2f50@2@@Z  00563090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  _FUN_0055de60  0055de60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?LoadPaintIds@@YAXAAUPaintIds_s0055dce0@@@Z  0055dce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?IsValid@IdFilter_s0055eb70@@QAE_NABUResourceKey@@@Z  0055eb70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

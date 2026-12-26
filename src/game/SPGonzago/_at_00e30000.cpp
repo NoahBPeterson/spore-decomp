@@ -228,6 +228,15 @@ extern uint8_t gGameModeSpace;
 extern uint8_t gGameModeTribe;
 
 // ---- items of slice s00e30790 begin (TODO(rewrite): local stubs, replace by canonical classes)
+#include "SPGonzago/cGonzagoSubsystem.h"
+extern void* g_vt_flash0;    // 0x1481948  vtbl_UI::cUIFlashWindowManager
+extern void* g_vt_flash1;    // 0x1481940
+extern void* g_vt_sim;       // 0x13ec458
+namespace eastl { extern void* gpEmptyBucketArray[]; }   // 0x0154df28
+struct CardPanel_s00e311b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void SetState(int state);   // +0x14
+};
 extern "C" float __cdecl sinf(float);
 extern void* g_vt_card0;     // 0x1481968
 extern void* g_vt_paint;     // 0x13eb394
@@ -401,6 +410,7 @@ struct MgrCard {
     void AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e);
     void Wrapper(int a, int b, int c, int d);
     void Destroy();
+    void dtor();                                  // 0x00e30f90
 };
 struct Card {
     void** vt0;    // +0x00
@@ -496,6 +506,7 @@ struct CardView {
     void hide();
     void show();
     void add(uint32_t a, uint32_t b);
+    void step(int state);                         // 0x00e311b0
 };
 // ---- items of slice s00e30790 end
 
@@ -1509,6 +1520,23 @@ inline uint32_t FlashLimit(const Elem1c& e)
         return *(uint32_t*)e.f18;
     return 0x1388u;
 }
+// @ 0x00e30930
+MgrA* MgrA::scalar_dtor(int flag)
+{
+    ((void***)this)[0] = &g_vt_gon0;
+    ((void***)this)[1] = &g_vt_gon1;
+    ((void***)this)[7] = &g_vt_gon2;
+    _ReadWriteBarrier();
+    if (mpCurrentCard)
+        ((IRefCounted*)mpCurrentCard)->v08();
+    ((TC*)&mCards)->f_60e660();
+    ((void***)this)[7] = &g_vt_paint;
+    ((cGonzagoSubsystem*)this)->cGonzagoSubsystem::~cGonzagoSubsystem();
+    if (flag & 1)
+        operator delete[](this);
+    return this;
+}
+
 // @ 0x00e30990
 void MgrVec::update(int dt)
 {
@@ -1712,6 +1740,89 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
             ((cSPUIAssetDiscoveryCard*)this)->ApplyFrame((CardFrame_e2fcb0*)fv);
             el->f18 = (uint32_t)fv;
         }
+    }
+}
+
+// @ 0x00e30f90
+void MgrCard::dtor()
+{
+    ((void***)this)[0] = &g_vt_flash0;
+    ((void***)this)[2] = &g_vt_flash1;
+    _ReadWriteBarrier();
+    int h = *(int*)((char*)this + 0x44);
+    if (h) {
+        *(uint32_t*)((char*)this + 0x44) = 0;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)(*(int*)((char*)this + 0x48)), (unsigned int const*)(*(int*)((char*)this + 0x4c)),
+                        *(int*)((char*)this + 0x50), *(int*)((char*)this + 0x54));
+    }
+    NodeList& list = *(NodeList*)((char*)this + 0x24);
+    list.destroy(list.array, list.count);
+    list.cap = 0;
+    if ((unsigned)list.count > 1)
+        operator delete[](list.array);
+    void* buffer = vec.begin;
+    if (buffer && *(int*)((char*)buffer - 4))
+        operator delete[](buffer);
+    _ReadWriteBarrier();
+    ((void***)this)[2] = &g_vt_paint;
+    ((void***)this)[0] = &g_vt_sim;
+}
+
+// @ 0x00e31030
+void MgrCard::Wrapper(int a, int b, int c, int d)
+{
+    AddOrUpdate(a, 0, (unsigned)b, (uint8_t)c, d);
+}
+
+// @ 0x00e31050
+MgrCard* __fastcall FUN_00e31050(MgrCard* self)     // cUIFlashWindowManager ctor
+{
+    *(uint32_t volatile*)((char*)self + 4) = 0;
+    *(void* volatile*)((char*)self + 8) = &g_vt_paint;
+    *(void* volatile*)((char*)self + 0) = &g_vt_flash0;
+    *(void* volatile*)((char*)self + 8) = &g_vt_flash1;
+    *(uint32_t volatile*)((char*)self + 0x0c) = 0;
+    *(uint32_t volatile*)((char*)self + 0x10) = 0;
+    *(uint32_t volatile*)((char*)self + 0x14) = 0;
+    *(uint32_t volatile*)((char*)self + 0x18) = 0;
+    *(float volatile*)((char*)self + 0x34) = 1.0f;
+    *(float volatile*)((char*)self + 0x38) = 2.0f;
+    *(uint32_t volatile*)((char*)self + 0x2c) = 1;
+    *(void* volatile*)((char*)self + 0x28) = eastl::gpEmptyBucketArray;
+    *(uint32_t volatile*)((char*)self + 0x30) = 0;
+    *(uint32_t volatile*)((char*)self + 0x3c) = 0;
+    *(uint32_t volatile*)((char*)self + 0x44) = 0;
+    *(uint32_t volatile*)((char*)self + 0x48) = 0;
+    *(uint32_t volatile*)((char*)self + 0x4c) = 0;
+    *(uint32_t volatile*)((char*)self + 0x50) = 0;
+    *(uint32_t volatile*)((char*)self + 0x54) = 0;
+    return self;
+}
+
+// @ 0x00e31110
+int __fastcall FUN_00e31110(CardView* self)
+{
+    return self->f68 >= 1.0f;
+}
+
+// @ 0x00e31190
+void __fastcall FUN_00e31190(CardView* self)
+{
+    ((CardWindow*)self->aa4)->SetFlag(1, 1);
+}
+
+// @ 0x00e311b0
+void CardView::step(int state)
+{
+    switch (state) {
+    case 2:
+        ((CardPanel_s00e311b0*)a9c)->SetState(2);
+        ((CardPanel_s00e311b0*)aa0)->SetState(3);
+        break;
+    case 3:
+        ((CardPanel_s00e311b0*)a9c)->SetState(3);
+        ((CardPanel_s00e311b0*)aa0)->SetState(4);
+        break;
     }
 }
 

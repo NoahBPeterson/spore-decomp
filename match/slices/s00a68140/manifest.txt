@@ -1,9 +1,6 @@
 slices/s00a68140/s00a68140.cpp  ?RemoveEntry@Outer310@@QAEXH@Z  00a68410
 slices/s00a68140/s00a68140.cpp  ?ScalarDtor@EapdSystem@@QAEPAXH@Z  00a68e80
 slices/s00a68140/s00a68140.cpp  ?RandomUint32Uniform@RandomLinearCongruential@@QAEII@Z  00a68fb0
-slices/s00a68140/s00a68140.cpp  ?AddSize@SizeHolder@@QAE_NHH@Z  00a69150
-slices/s00a68140/s00a68140.cpp  ?GetA@TableHolder@@QAEHHH@Z  00a69180
-slices/s00a68140/s00a68140.cpp  ?GetB@TableHolder2@@QAEHHH@Z  00a691a0
 slices/s00a68140/s00a68140.cpp  ??1NodePool@@QAE@XZ  00a687f0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00a68140/s00a68140.cpp  ?GetInfoA@EapdInfo@@QAEXPAH@Z  00a68140
 slices/s00a68140/s00a68140.cpp  ?GetInfoB@EapdInfo@@QAEXPAH@Z  00a68190
@@ -14,9 +11,5 @@ slices/s00a68140/s00a68140.cpp  ?PushTask@EapdTasks@@QAEXPAX@Z  00a685a0
 slices/s00a68140/s00a68140.cpp  ?Init@EapdAssets@@QAE_NHHH@Z  00a685e0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a68140/s00a68140.cpp  ??1EapdSystemFull@@UAE@XZ  00a68dd0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00a68140/s00a68140.cpp  ??1FixedInputManagerS@@UAE@XZ  00a68aa0  /O2 /MD /Gy /EHsc /TP /GS-
-slices/s00a68140/s00a68140.cpp  ??1SymbolManagerExt@@UAE@XZ  00a68af0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00a68140/s00a68140.cpp  ??0FixedInputManagerS@@QAE@XZ  00a68bf0  /O2 /MD /Gy /EHsc /TP /GS-
-slices/s00a68140/s00a68140.cpp  ??_GFixedInputManagerS@@UAEPAXI@Z  00a68c50  /O2 /MD /Gy /EHsc /TP /GS-
-slices/s00a68140/s00a68140.cpp  ?AssignPtrs@@YAXPAPAVRefObj@@00@Z  00a69070  /O2 /MD /Gy /EHsc /TP /GS-
-slices/s00a68140/s00a68140.cpp  ?AssignPtrsRev@@YAPAPAVRefObj@@PAPAV1@00@Z  00a690d0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00a68140/s00a68140.cpp  ?RandomFloat@RandomLinearCongruential@@QAEMXZ  00a68fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

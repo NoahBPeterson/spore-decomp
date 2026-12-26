@@ -12,6 +12,9 @@ extern "C" float g_fHalf;
 #include "SP/cString.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "cSPUILayout.h"
+#include "cSPUIPropertyLayout.h"
+#include "sse_helpers.h"
+#include "EA/UTFWin/Message.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/Pollen/cAssetMetadata.h"
 #include "SP/cIPropertyManager.h"
@@ -2161,6 +2164,14 @@ class cEntryMap { public: bool Set(unsigned int key, const Variant_s0082_8c30* v
 struct PropVal_5a74d0 : EA::Variant { PropVal_5a74d0(const cWString& text); };   // defined in SPEditors/SPEditorComplexityMeter.cpp
 unsigned int ColorRGBToU32(const float* c);
 void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char useChildren);
+char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);                        // 0x008068d0
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout* layout, int id) throw(...);                // 0x008061c0
+namespace SPUIHelpers { extern "C" char CreateImageFromResource2(const EA::ResourceMan::Key* key, void** out, char flag, int a, int b) throw(...); }  // 0x00806230
+namespace SP { class cSpaceInventory { public: void FUN_00599530(); void FUN_00599560(); }; }       // 0x00599530, 0x00599560
+struct cSpaceInventory_s00599040 { void ShowRolloverA(int a); };                                     // 0x00599be0
+struct ImageRef_s00677530 { virtual void AddRef(); virtual void Release(); };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, UIWindowInterface* w, char useChildren) throw(...);
 namespace SP {
 extern "C" bool GetPropertyAsText(const cPropertyList* list, unsigned int key, cString* out) throw(...);
@@ -2266,12 +2277,73 @@ struct cSpaceInventory : cSPUIPropertyLayout_s006775f0 {
     bool HandleMsgB(uint32_t a, uint32_t b, uint32_t c);
     void SetMaxCargoAmount(uint32_t n);
     void ShowInv(uint32_t a);
-    void SelectItem(EA::UTFWin::IWindow* pWindow, const Key* pKey);
+    __declspec(noinline) void SelectItem(EA::UTFWin::IWindow* pWindow, const Key* pKey);
+    void FUN_006773B0(EA::UTFWin::IWindow* pWindow);
+    void FUN_00677470(EA::UTFWin::IWindow* pWindow);
+    char FUN_006774C0(uint32_t arg, const EA::UTFWin::Message& msg);
 };
 
 extern "C" bool __stdcall ShowThing(uint32_t a, uint32_t b, uint32_t c);
 
 extern uint32_t g_152976c;
+// @ 0x00677470
+void cSpaceInventory::FUN_00677470(EA::UTFWin::IWindow* pWindow)
+{
+    if (mpWindow7c) {
+        ((cSpaceInventory_s00599040*)mpWindow7c.get())->ShowRolloverA(mItemID);
+        ((::cSPUIPropertyLayout*)mpWindow7c.get())->Update();
+        ((SP::cSpaceInventory*)mpWindow7c.get())->FUN_00599530();
+        PositionPopupWindow((::UIWindowInterface*)pWindow,
+                            (::UIWindowInterface*)((::cSPUIPropertyLayout*)mpWindow7c.get())->GetRootWindow(), 1);
+    }
+}
+
+// @ 0x006774c0
+char cSpaceInventory::FUN_006774C0(uint32_t arg, const EA::UTFWin::Message& msg)
+{
+    switch (msg.mType) {
+    case 0x1b:
+        if (msg.mDst) {
+            if (msg.mDst->GetId() == 0x54f63a3e) {
+                FUN_00677470(msg.mDst);
+                return 0;
+            }
+            FUN_006773B0(msg.mDst);
+        }
+        break;
+    case 0x1c:
+        if (mpWindow7c) {
+            ((SP::cSpaceInventory*)mpWindow7c.get())->FUN_00599560();
+            return 0;
+        }
+        break;
+    }
+    return 0;
+}
+
+// @ 0x00677530
+void cSpaceInventory::SelectItem(EA::UTFWin::IWindow* pWindow, const Key* pKey)
+{
+    ImageRef_s00677530* img = (ImageRef_s00677530*)GetImageFromLayout_008061c0(&mLayout, pKey->mInstance);
+    if (img)
+        img->AddRef();
+    if (!img) {
+        const Rect& area = pWindow->GetArea();
+        int height = SseRoundToInt(area.mBottom - area.mTop);
+        int width = SseRoundToInt(area.mRight - area.mLeft);
+        ImageRef_s00677530* old = img;
+        _ReadWriteBarrier();
+        if (old) {
+            img = 0;
+            old->Release();
+        }
+        SPUIHelpers::CreateImageFromResource2(pKey, (void**)&img, 0, width, height);
+    }
+    SetWindowDrawableImage((::UIWindowInterface*)pWindow, img, -1);
+    if (img)
+        img->Release();
+}
+
 // @ 0x006775f0
 cSpaceInventory::cSpaceInventory()
 {

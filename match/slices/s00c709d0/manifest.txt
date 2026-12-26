@@ -4,27 +4,20 @@ slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70a50@VPlanet@@QAEXM@Z  00c70a50  /O2 /M
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70a70@VPlanet@@QAEHXZ  00c70a70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70bc0@VPlanet@@QAEXH@Z  00c70bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70d10@VPlanet@@QAE_NPAI@Z  00c70d10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70d40@VPlanet@@QAE_NPAI@Z  00c70d40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70e00@VPlanet@@QAEHXZ  00c70e00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70fd0@VPlanet@@QAEHH@Z  00c70fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c713c0@VPlanet@@QAEXH@Z  00c713c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-slices/s00c709d0/s00c709d0.cpp  ?FUN_00c713f0@VPlanet@@QAEXXZ  00c713f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c71430@VPlanet@@QAEPAU1@HD@Z  00c71430  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c71560@VPlanet@@QAEXI@Z  00c71560  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-slices/s00c709d0/s00c709d0.cpp  ?FUN_00c71680@VPlanet@@QAEXXZ  00c71680  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70fb0@VPlanet@@QAEXXZ  00c70fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c710c0@VPlanet@@QAEHXZ  00c710c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c71120@VPlanet@@QAEHXZ  00c71120  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70b20@VPlanet@@QAE_NHH@Z  00c70b20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-slices/s00c709d0/s00c709d0.cpp  ?FUN_00c71400@VPlanet@@QAE_NH@Z  00c71400  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-slices/s00c709d0/s00c709d0.cpp  ?FUN_00c71570@VPlanet@@QAEPAXXZ  00c71570  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70c10@VPlanet@@QAEHXZ  00c70c10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70c90@VPlanet@@QAEHXZ  00c70c90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70b50@VPlanet@@QAE_NXZ  00c70b50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c71370@VPlanet@@QAEXH@Z  00c71370  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c709d0@VPlanet@@QAEMXZ  00c709d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70a20@VPlanet@@QAEMXZ  00c70a20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-slices/s00c709d0/s00c709d0.cpp  ?RemoveArtifact_00c71160@@YAXPAUPlanetData@@PBIH@Z  00c71160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c70aa0@VPlanet@@QAEXM@Z  00c70aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00c709d0/s00c709d0.cpp  ?FUN_00c71910@VPlanet@@QAEXXZ  00c71910  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast
-slices/s00c709d0/s00c709d0.cpp  ?FUN_00c71470@VPlanet@@QAEMXZ  00c71470  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast

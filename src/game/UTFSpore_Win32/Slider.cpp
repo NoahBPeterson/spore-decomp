@@ -6,6 +6,8 @@
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWinControls/IWinSpinner.h"
+#include "EA/UTFWinControls/IWinSlider.h"
+#include "EA/UTFWin/IWindow.h"
 struct Batch2D;
 struct IRenderMode;
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
@@ -270,6 +272,81 @@ class WinSlider_s0098_5ad0 : public WindowLayout, public IWinSpinner_s0098_5ad0 
 
 // @ 0x00983b00
 const char* __stdcall FUN_00983b00(int) { return "SliderDrawable"; }
+
+// The IWinSlider subobject of WinSlider (window + 0x20c): `this` in these methods is the subobject, and the window's
+// IWindow interface is at window + 4.
+namespace EA { namespace UTFWinControls {
+class ISliderDrawable : public EA::COM::IUnknown32 {
+public:
+    virtual EA::UTFWin::IDrawable* AsIDrawable();               // +0x10
+};
+struct SliderWindow_s00983be0 { char mPad[0x80]; int mId; int mCommandId; };
+struct SliderMessage_s00983be0 { uint32_t mSrc, mDst, mType, mSenderId; int mFrom, mTo; uint32_t mPad; };
+
+class WinSlider_s00983b80 : public IWinSlider {
+public:
+    int mDragStart;                     // +0x04
+    int mValue, mMinimum, mMaximum;     // +0x08
+    int mOrientation;                   // +0x14
+    uint8_t mHighlighted, mSelected, mDirty, mPad;              // +0x18
+    virtual void SetOrientation(unsigned int orientation);
+    virtual void SetValue(int value, bool notify);
+    virtual void SetMinimumValue(int value, bool notify);
+    virtual void SetDrawable(ISliderDrawable* drawable);
+    SliderWindow_s00983be0* Data() { return (SliderWindow_s00983be0*)((char*)this - 0x20c); }
+    EA::UTFWin::IWindow* Window() { return (EA::UTFWin::IWindow*)((char*)this - 0x208); }
+};
+
+// @ 0x00983b80
+void WinSlider_s00983b80::SetOrientation(unsigned int orientation)
+{
+    if (orientation != mOrientation) {
+        mOrientation = orientation;
+        mDirty = 1;
+    }
+}
+
+// @ 0x00983ba0
+void WinSlider_s00983b80::SetDrawable(ISliderDrawable* drawable)
+{
+    EA::UTFWin::IDrawable* fill;
+    if (drawable) fill = drawable->AsIDrawable();
+    else fill = 0;
+    Window()->SetFill(fill);
+    mDirty = 1;
+}
+
+// @ 0x00983be0
+void WinSlider_s00983b80::SetValue(int value, bool notify)
+{
+    int old = mValue;
+    if (value > mMaximum) value = mMaximum;
+    if (value < mMinimum) value = mMinimum;
+    if (value != old) {
+        mValue = value;
+        if (notify) {
+            SliderMessage_s00983be0 message;
+            message.mType = 0xef00a884;
+            message.mSenderId = Data()->mCommandId ? Data()->mCommandId : Data()->mId;
+            message.mFrom = old;
+            message.mTo = value;
+            Window()->Notify((const EA::UTFWin::Message&)message);
+        }
+        mDirty = 1;
+    }
+}
+
+// @ 0x00983c60
+void WinSlider_s00983b80::SetMinimumValue(int value, bool notify)
+{
+    if (mMinimum != value) {
+        int current = mValue;
+        mMinimum = value;
+        SetValue(current, notify);
+        mDirty = 1;
+    }
+}
+}}  // namespace EA::UTFWinControls
 
 // @ 0x009840d0
 const char* __stdcall FUN_009840d0(int) { return "WinSlider"; }

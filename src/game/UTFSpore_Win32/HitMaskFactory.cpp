@@ -158,6 +158,14 @@ bool HitMask::Contains(const int* pt)
     return false;
 }
 
+// @ 0x00957110
+unsigned short* UShortVec::DoAllocateAndCopy(unsigned int n, const unsigned short* first, const unsigned short* last)
+{
+    unsigned short* pNew = n ? (unsigned short*)operator new[](n * 2, g_13f2150, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    memcpy(pNew, first, (int)((const char*)last - (const char*)first));
+    return pNew;
+}
+
 static inline unsigned short* CopyU16(const unsigned short* first, const unsigned short* last, unsigned short* dest)
 {
     memcpy(dest, (void*)first, (int)((const char*)last - (const char*)first));

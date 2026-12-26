@@ -3213,3 +3213,26 @@ int** DAT_016d9404;   // 0x016d9404
 extern "C" unsigned __int64 g_15b3bb0 = 0x8080808080808080u;   // 0x015b3bb0
 extern "C" int g_vp6_mode = 0;   // 0x016d940c
 extern "C" int g_vp6_scratch[72] = {0};   // 0x016d9420
+
+// @ 0x00fd71e0
+struct IInputHandler_s00fd71e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual void v28_call(int a, int b);
+    virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38_call(int a, int b);
+};
+
+void FUN_00fd71e0(int p1, int p2, int p3, int mode, IInputHandler_s00fd71e0* handler)
+{
+    // Retail reads the mode once for the dispatch and re-reads the parameter
+    // slot on the unmapped path.
+    switch (*(volatile int*)&mode) {
+    case 1: mode = 0; break;
+    case 2: mode = 2; break;
+    case 3: mode = 1; break;
+    }
+    handler->v28_call(p3, mode);
+    handler->v38_call(p1, p2);
+}

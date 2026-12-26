@@ -6,8 +6,6 @@ slices/s0063e880/s0063e880.cpp  ?CloseSendPhotoWindow@cSPPlayModeSubModePhoto@@Q
 slices/s0063e880/s0063e880.cpp  ?IsFlashAIdle@cSPPlayModeSubModePhoto@@QAE_NXZ  0063ecf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s0063e880/s0063e880.cpp  ?DefaultPathA@cSPPlayModeSubModePhoto@@SAXXZ  0063ed00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s0063e880/s0063e880.cpp  ?DefaultPathB@cSPPlayModeSubModePhoto@@SAXXZ  0063ed50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s0063e880/s0063e880.cpp  ??$replace@PA_W_W@eastl@@YAXPA_W0AB_W1@Z  0063eda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s0063e880/s0063e880.cpp  ??_GcEditorBinding@@UAEPAXI@Z  0063ede0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s0063e880/s0063e880.cpp  ?Init@cSPPlayModeSubModePhoto@@QAEXPAX@Z  0063ee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s0063e880/s0063e880.cpp  ?Shutdown@cSPPlayModeSubModePhoto@@QAEXXZ  0063eef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s0063e880/s0063e880.cpp  ?HandleKey@cSPPlayModeSubModePhoto@@QAE_NIH@Z  0063ef30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
