@@ -1,5 +1,8 @@
 #include "game/types.h"
 #include "SP/Accessor.h"
+#include "SP/cTextureManager.h"
+#include "SP/cTextureInstance.h"
+#include <intrin.h>
 #include "SP/cILightingManager.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
@@ -63,8 +66,7 @@ extern "C" unsigned __int64 __rdtsc(void);
 
 // 8-byte element of the per-state cycle vector: one 64-bit rdtsc counter.
 struct SStepCycles {
-    unsigned int mLo;
-    unsigned int mHi;
+    unsigned __int64 mElapsed;
 };
 
 struct VecBase { void DestroyRange(void** first, void** last); };  // 0x0070f520
@@ -112,44 +114,60 @@ struct CCloudTypeStep {
     int mState;
     int mField0c;
     float mField10;
-    int mField14;
-    CPointerVector mVec18;
+    int mNextTexture;
+    CPointerVector mFootprintTextures;
     int mField24;
     int mField28;
     CStepCycleVector mCycles;
     int mField38;
     int mField3c;
-    int mField40;
+    int mCompletionCount;
 };
 
 struct CTerrainSphereVtbl {
-    void* mpSlots[0x36];
+    void* mpSlots[0x2a];
+    void (__thiscall* mReset)(void* self);
+    void* mpBeforeIdle[0xb];
     char (__thiscall* mIsIdle)(void* self);                          // +0xd8
 };
 namespace SP { class cTerrainSphere_s00f96840 { public: void m00f96d40(); }; }   // SPTerrain/SPTerrainSphere.cpp
 void __fastcall FUN_00f9a590_moved(void* sphere);                           // SPTerrain/SPTerrainSphere.cpp
+extern "C" void __fastcall FUN_00f9ee90(char* self, int unused, int, int, int);
 struct cTerrainSphere141 {
     CTerrainSphereVtbl* mpVtable;
-    void CollectTextures(int* value0, float* value1, float param);   // 0x00f9ee90
+    __forceinline void CollectTextures(int* value0, float* value1, void* context) {
+        // The lifted fastcall definition ignores EDX. Retail passes all three arguments on the stack.
+        typedef void (__thiscall* Collect)(cTerrainSphere141*, int*, float*, void*);
+        reinterpret_cast<Collect>(&FUN_00f9ee90)(this, value0, value1, context);
+    }
     void FUN_00f9a610();                                             // SPTerrain/SPTerrainSphere.cpp
     __forceinline void RebuildSurface() { FUN_00f9a610(); }          // 0x00f9a610
-    void SetParameter(float param);                                  // 0x00f9ef70
-    void PrepareClouds();                                            // 0x00f9eda0
+    void SetParameter(void* context);                                // 0x00f9ef70
     __forceinline void SetCloudType() { FUN_00f9a590_moved(this); }  // 0x00f9a590
     __forceinline void FinishStep() { ((SP::cTerrainSphere_s00f96840*)this)->m00f96d40(); }  // 0x00f96d40
 };
 namespace TE {
+struct cTerrainEditor { bool UpdateCPUFromGPU(float elapsed); };
 struct cEditorObj {
     void* mpVtable;
     void* mpILayer;
-    bool UpdateCPUFromGPU(float param);                              // 0x00f6bd70
+    char mReserved[0x1cc - 8];
+    bool mUpdatingTextures;
+    __forceinline bool UpdateCPUFromGPU(void* context) {
+        // Forward the argument unchanged, as in the other calls in this step.
+        typedef bool (cTerrainEditor::*Update)(void*);
+        Update update = reinterpret_cast<Update>(&cTerrainEditor::UpdateCPUFromGPU);
+        return (reinterpret_cast<cTerrainEditor*>(this)->*update)(context);
+    }
     bool QuadQueueEmpty();                                           // 0x00f699a0
 };
 }  // namespace TE
 using TE::cEditorObj;
+struct JobDesc;
+typedef void (__thiscall* SubmitJob)(void*, void*, int, const JobDesc&);
 struct CCommandSinkVtbl {
     void* mpSlots[0x1e];
-    void (__thiscall* mSubmit)(void* self, void* layer, int zero, void* request);  // +0x78
+    SubmitJob mSubmit;                                              // +0x78
 };
 struct CCommandSink { CCommandSinkVtbl* mpVtable; };
 struct JobDesc {  // defined in SPBake/SPSkinnerPaintRender.cpp
@@ -165,8 +183,16 @@ struct FixedVectorHolder {
     int mVec2Begin;
 };
 
+struct TextureVec;
+struct cTerrainSphere_s00fa_86c0 { void CollectFootprintTextures(TextureVec&); };
+struct cTerrainSphere_s00fa_5610 { void AddPaintDecalsFromModels(void*); };
+struct cTerrainSphere_s00fa_9300 { void ResetQuadsCaller(); };
+struct cTerrainSphere_s00f9_77c0 { void ReleaseRasters(); };
+struct cTerrainSphere8 { void RefreshTerraform(); };
+namespace SP { cTextureManager* TextureManager(); }
+
 // @ 0x00fc10d0
-char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141* sphere, float param) {
+char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141* sphere, void* param) {
     (void)dummy;
     if (step->mDone)
         return 1;
@@ -184,10 +210,10 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
         sphere->CollectTextures(&step->mField0c, &step->mField10, param);
         break;
     case 2: {
-        void* layer = editor ? editor->mpILayer : 0;
+        void* layer = editor ? &editor->mpILayer : 0;
         CCommandSink* sink = (CCommandSink*)SP::Renderer_0067dd50();
-        JobDesc request;
-        sink->mpVtable->mSubmit(sink, layer, 0, &request);
+        SubmitJob* submit = &sink->mpVtable->mSubmit;
+        (*submit)(sink, layer, 0, JobDesc());
         break;
     }
     case 3:
@@ -203,10 +229,10 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
         sphere->SetParameter(param);
         break;
     case 7: {
-        void* layer = editor ? editor->mpILayer : 0;
+        void* layer = editor ? &editor->mpILayer : 0;
         CCommandSink* sink = (CCommandSink*)SP::Renderer_0067dd50();
-        JobDesc request;
-        sink->mpVtable->mSubmit(sink, layer, 0, &request);
+        SubmitJob* submit = &sink->mpVtable->mSubmit;
+        (*submit)(sink, layer, 0, JobDesc());
         break;
     }
     case 8:
@@ -214,7 +240,7 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
         sphere->RebuildSurface();
         break;
     case 9:
-        sphere->PrepareClouds();
+        ((cTerrainSphere8*)sphere)->RefreshTerraform();
         break;
     case 10:
         sphere->SetCloudType();
@@ -225,27 +251,94 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
         break;
     }
 
-    step->mCycles.mpBegin[step->mState].mLo += (unsigned int)(__rdtsc() - start);
+    step->mCycles.mpBegin[step->mState].mElapsed += __rdtsc() - start;
     if (step->mDone)
-        ++step->mField40;
+        ++step->mCompletionCount;
     if (advance)
         ++step->mState;
     return step->mDone;
 }
 
+// @ 0x00fc14c0
+char __fastcall UpdateFootprintTextures(CCloudTypeStep* step, int, cTerrainSphere141* sphere, void* context) {
+    if (step->mDone)
+        return 1;
+
+    cEditorObj* editor = (cEditorObj*)SP::TerrainEditor();
+    unsigned __int64 start = __rdtsc();
+    switch (step->mState) {
+    case 0:
+        editor->mUpdatingTextures = true;
+        break;
+    case 1:
+        ((cTerrainSphere_s00fa_86c0*)sphere)->CollectFootprintTextures((TextureVec&)step->mFootprintTextures);
+        break;
+    case 2:
+        ((cTerrainSphere_s00f9_77c0*)sphere)->ReleaseRasters();
+        break;
+    case 3:
+        sphere->CollectTextures(&step->mField0c, &step->mField10, context);
+        break;
+    case 4:
+    case 7:
+    case 12:
+        editor->UpdateCPUFromGPU(context);
+        sphere->RebuildSurface();
+        break;
+    case 5:
+        ((cTerrainSphere8*)sphere)->RefreshTerraform();
+        break;
+    case 6:
+        sphere->SetParameter(context);
+        break;
+    case 8: {
+        const unsigned count = step->mFootprintTextures.mpEnd - step->mFootprintTextures.mpBegin;
+        for (unsigned i = 0; i < count; ++i) {
+            SP::TextureManager()->StallUntilLoaded(static_cast<SP::cTextureInstance*>(step->mFootprintTextures.mpBegin[i]));
+        }
+        break;
+    }
+    case 9:
+        ((cTerrainSphere_s00fa_5610*)sphere)->AddPaintDecalsFromModels(context);
+        break;
+    case 10:
+        ((cTerrainSphere_s00fa_9300*)sphere)->ResetQuadsCaller();
+        break;
+    case 11:
+        sphere->mpVtable->mReset(sphere);
+        break;
+    case 13:
+        sphere->SetCloudType();
+        break;
+    case 14:
+        editor->mUpdatingTextures = false;
+        break;
+    case 15:
+        sphere->FinishStep();
+        step->mDone = 1;
+        break;
+    }
+
+    step->mCycles.mpBegin[step->mState].mElapsed += __rdtsc() - start;
+    if (step->mDone)
+        ++step->mCompletionCount;
+    ++step->mState;
+    return step->mDone;
+}
+
 // @ 0x00fc16b0
 CCloudTypeStep* __fastcall FUN_00fc16b0(CCloudTypeStep* step) {
-    step->mVec18.Init();
+    step->mFootprintTextures.Init();
     step->mCycles.Init();
-    step->mField40 = 0;
+    step->mCompletionCount = 0;
     step->mpVtable = (void*)g_1491270;
     step->mCycles.Resize(12);
     step->mDone = 0;
     step->mState = 0;
     step->mField0c = 0;
     step->mField10 = 0.0f;
-    step->mField14 = 0;
-    step->mVec18.Clear();
+    step->mNextTexture = 0;
+    step->mFootprintTextures.Clear();
     return step;
 }
 
@@ -265,33 +358,33 @@ int __fastcall FUN_00fc1780(int p, int dummy, char del) {
 
 // @ 0x00fc17e0
 CCloudTypeStep* __fastcall FUN_00fc17e0(CCloudTypeStep* step) {
-    step->mVec18.Init();
+    step->mFootprintTextures.Init();
     step->mCycles.Init();
-    step->mField40 = 0;
+    step->mCompletionCount = 0;
     step->mpVtable = (void*)g_149127c;
     step->mCycles.Resize(16);
     step->mDone = 0;
     step->mState = 0;
     step->mField0c = 0;
     step->mField10 = 0.0f;
-    step->mField14 = 0;
-    step->mVec18.Clear();
+    step->mNextTexture = 0;
+    step->mFootprintTextures.Clear();
     return step;
 }
 
 // @ 0x00fc18c0
 CCloudTypeStep* __fastcall FUN_00fc18c0(CCloudTypeStep* step) {
-    step->mVec18.Init();
+    step->mFootprintTextures.Init();
     step->mCycles.Init();
-    step->mField40 = 0;
+    step->mCompletionCount = 0;
     step->mpVtable = (void*)g_1491288;
     step->mCycles.Resize(16);
     step->mDone = 0;
     step->mState = 0;
     step->mField0c = 0;
     step->mField10 = 0.0f;
-    step->mField14 = 0;
-    step->mVec18.Clear();
+    step->mNextTexture = 0;
+    step->mFootprintTextures.Clear();
     return step;
 }
 
