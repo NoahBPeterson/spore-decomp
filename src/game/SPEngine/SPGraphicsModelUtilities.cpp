@@ -6355,7 +6355,8 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
     Service* jm = jmLock.p;
     if (((cIJobManager*)jm)->CreateJob(pJob)) {
         ((ModelJobExt*)*pJob)->SetCallback(&kMeshJobCallbackMain, obj.p);
-        (*pJob)->mThreadAffinity = 0x80000000;
+        cJob* primary = *pJob;
+        primary->mThreadAffinity = 0x80000000;
         ((ModelJobExt*)*pJob)->SetExtra(obj.p);
         JobRef jobA;
         ((cIJobManager*)jm)->CreateJob(&jobA.p);
