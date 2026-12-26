@@ -40,6 +40,10 @@ extern wchar_t gEmptyString16[];
 #include "SPEditors/EditorHelpers.h"
 #include "Simulator/cSpatialObject.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/MemoryStream.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Allocator/ZoneObject.h"
+#include "SP/LoadSaveHelp.h"
 #include "EA/Variant.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/Accessor.h"
@@ -67,7 +71,6 @@ struct TypeD;
 TypeD * CopyAssignD(TypeD *, TypeD *, TypeD *);
 char * CopyTaskRangeBack(char *, char *, char *);
 bool fn259b0(int *, void **);
-int fn25f80();
 namespace Simulator { bool ToXmlScenarioClass(void *, char const *, void *); }
 namespace Simulator { bool ToXmlScenarioAct(void *, char const *, void *); }
 void __stdcall F_dfaf0(unsigned int, unsigned int);
@@ -4109,9 +4112,132 @@ bool DataObj::fn25f60()
   return true;
 }
 
+// ---- 0x00f25f80: writing a scenario resource
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+namespace EA { namespace IO {
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);   // 0x0093aa70
+class MemoryStreamOps {                          // the name EAStreamMemory.cpp and _at_00930000.cpp define these by
+public:
+    MemoryStreamOps(void* pData, void* nSize, int name);   // 0x0093c270
+    void SetResize(int index, float value);                // 0x0093bb40, MemoryStream::SetOption
+    char mData[0x24];
+};
+} }
+struct SourceDatabase_0069fa60;
+struct ObjectDatabase_0069fa60 {                 // defined in SPEngine/SPObjectDatabase.cpp
+    ObjectDatabase_0069fa60(SourceDatabase_0069fa60* database);   // 0x0069fa60
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line);
+    }
+    char mData[0x24];
+};
+struct Binder_00693900 { virtual ~Binder_00693900(); };           // defined in SPEngine/SPLoadSaveHelp.cpp
+struct C3_s0069_2ea0 { int FUN_00692ea0(); };                     // 0x00692ea0, defined in SPEngine/SmallFunctions.cpp
+struct GO_00f25880 { void Serialize_00f25880(void* stream); };    // 0x00f25880, defined in _at_00f25880.cpp
+extern unsigned int g_dw1897c18;                                  // 0x01897c18
+
+struct ScenarioRefCount { virtual int AddRef(); virtual int Release(); };
+struct ScenarioPackage {                         // EA::ResourceMan::DatabasePackedFile
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual bool SetStream(EA::IO::IStream* stream);   // +0x50
+    ScenarioRefCount mRefCount;                  // +0x04
+    int AddRef() { return mRefCount.AddRef(); }
+    int Release() { return mRefCount.Release(); }
+};
+struct ScenarioDatabaseSource {                  // the EA::ResourceMan::Database part of an object database
+    virtual void s00();
+    virtual bool Init();                         // +0x04
+    virtual bool Shutdown();                     // +0x08
+    virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18();
+    virtual bool Close();                        // +0x1c
+    virtual void s20();
+    virtual bool Flush();                        // +0x24
+};
+struct ScenarioDatabase {                        // SP::cObjectDatabase
+    virtual int AddRef();
+    virtual int Release();
+    virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
+    virtual void s28();
+    virtual bool SaveClassObjects();             // +0x2c
+    virtual void s30(); virtual void s34(); virtual void s38();
+    virtual bool Open(bool bRead, bool bWrite);  // +0x3c
+    ScenarioDatabaseSource mSource;              // +0x04
+};
+// The database's one record, open for writing while this object lives.
+struct ScenarioRecord {
+    void* mpVtable;
+    void* mpFile;                                // +0x04
+    void* mpStream;                              // +0x08
+    __forceinline ScenarioRecord(ScenarioDatabase* database)
+    {
+        ((C3ObjB*)this)->C3ObjB::C3ObjB((IC3Target*)database, &g_dw1897c18, &g_dw1897c18, &g_dw1897c18);
+    }
+    __forceinline ~ScenarioRecord() { ((Binder_00693900*)this)->Binder_00693900::~Binder_00693900(); }
+};
+struct ScenarioThumbnail {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual bool Write(EA::IO::IStream* stream); // +0x40
+};
+struct ScenarioResourceFile {
+    char mPad00[0x18];
+    ScenarioThumbnail mThumbnail;                // +0x18
+
+    bool Write(EA::IO::IStream* stream);         // 0x00f25f80
+    static __forceinline void* WriteAddress()
+    {
+        union { bool (ScenarioResourceFile::*member)(EA::IO::IStream*); void* address; } u;
+        u.member = &ScenarioResourceFile::Write;
+        return u.address;
+    }
+    __forceinline bool WriteData(void* stream)
+    {
+        return ((char (__thiscall*)(void*, void*))Address())(this, stream) != 0;
+    }
+    static __forceinline void* Address()
+    {
+        union { void (GO_00f25880::*member)(void*); void* address; } u;
+        u.member = &GO_00f25880::Serialize_00f25880;
+        return u.address;
+    }
+};
+static __forceinline bool WriteValue(EA::IO::IStream* stream, uint32_t value)
+{
+    return EA::IO::WriteUint32(stream, &value, 1, 1);
+}
+const uint32_t kScenarioSignature = 0xb523d4f9;
+const uint32_t kScenarioVersion = 0x11;
+
 // @ 0x00f25f80
-int fn25f80()
-{ return 0; }
+// Writes the scenario: a signature and version, its thumbnail, then a package file built in memory that holds its data.
+bool ScenarioResourceFile::Write(EA::IO::IStream* stream)
+{
+    bool bOk = WriteValue(stream, kScenarioSignature) && WriteValue(stream, kScenarioVersion) && mThumbnail.Write(stream);
+
+    EA::AutoRefCount<ScenarioPackage> package((ScenarioPackage*)new ("Simulator", 0, 0, 0, 0) DatabasePackedFile(0, 0));
+    EA::AutoRefCount<EA::IO::MemoryStream> memory(
+        (EA::IO::MemoryStream*)new ("Simulator", 0, 0, 0, 0) EA::IO::MemoryStreamOps(0, 0, (int)"UTF/MemoryStream"));
+    ((EA::IO::MemoryStreamOps*)memory.get())->SetResize(1, 1.0f);
+    bOk = bOk && package->SetStream(memory);
+
+    EA::AutoRefCount<ScenarioDatabase> database(
+        (ScenarioDatabase*)new ("Simulator", 0, 0, 0, 0) ObjectDatabase_0069fa60((SourceDatabase_0069fa60*)package.get()));
+    bOk = bOk && database->mSource.Init() && database->Open(false, true);
+    if (bOk) {
+        ScenarioRecord record(database);
+        ((C3_s0069_2ea0*)&record)->FUN_00692ea0();
+        bOk = WriteData(record.mpStream);
+    }
+    bOk = bOk && database->SaveClassObjects() && database->mSource.Flush();
+
+    const uint32_t size = memory->GetSize();
+    bOk = bOk && WriteValue(stream, kScenarioVersion) && WriteValue(stream, size) && stream->Write(memory->GetData(), size) &&
+          database->mSource.Close() && database->mSource.Shutdown();
+    return bOk;
+}
 
 // @ 0x00f26230
 void fn26230(void* self)
@@ -6115,7 +6241,7 @@ bool __stdcall FUN_00f2c810(VObj_s2c470* a0, void* a1, VObj_s2c470* a2, int type
         return o->V18() != 0;
     }
     if (type != 0xe22261b7)
-        return ((TC1r_s2c470)(void*)fn25f80)(r, a2->V18()) != 0;
+        return ((TC1r_s2c470)ScenarioResourceFile::WriteAddress())(r, a2->V18()) != 0;
     VObj_s2c470* o = (VObj_s2c470*)operator new[](0x30, "Simulator", 0, 0, 0, 0);
     if (o) o = (VObj_s2c470*)((ZLibStream_s2c470*)o)->ctor(0, -1);
     if (o)
