@@ -67,4 +67,5 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?CopyPlannerGroups@@YA?AU?$EntryIterator@PAUEntry@port_00ce4e10_fix@@U12@@port_00ce4e10_fix@@U?$EntryIterator@PBUEntry@port_00ce4e10_fix@@$$CBU12@@2@0U12@UTag@2@@Z  00ce4ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  _FillPlannerGroups  00ce4d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?GetTribePlanConfiguration@SP@@YAPAUcTribePlanConfiguration_s00ce_2330@@I@Z  00ce2d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?Read@cTribePlannerSerializable_s00ce63f0@@QAE_NPAH@Z  00ce63f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce2930@@YAPAUcTribePlanData_s00ce_2330@@PAU1@00@Z  00ce2930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

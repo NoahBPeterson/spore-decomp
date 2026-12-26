@@ -421,7 +421,7 @@ class cNearNoun {
 public:
 };
 struct Key_s0107_1a00 { int x, y, z; };
-struct TerraformMgr { Key_s0107_1a00 GetKeyB(); };  // defined in SPGonzago/SmallFunctions.cpp
+struct TerraformMgr { Key_s0107_1a00 GetKeyA(); Key_s0107_1a00 GetKeyB(); };  // defined in SPGonzago/SmallFunctions.cpp
 class cPropertyObject {
 public:
     uint8_t m_pad000[0x64c];                     // +0x000
@@ -3555,6 +3555,80 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
     return false;
 }
 }  // namespace SP
+
+// ---- 0x00e9c9a0: where the nearest thing the player's sample tools can pick up stands
+struct SPVec;
+struct cBigList { void FUN_00b09340(Vector3* center, float radius, SPVec* found, bool, Vector3* speciesKey); };   // 0x00b09340
+struct S { void* FUN_00b90410(void* speciesKey); int FUN_00b8f860(); };       // 0x00b90410 species by key, 0x00b8f860 its id
+struct PlantObstacle;
+struct ObstacleMgr { int FindById(unsigned int* idLow, int idHigh, int id); };   // 0x00b74e90
+uint64_t __stdcall Fn_00b72410(uint32_t speciesId, uint32_t index);           // 0x00b72410
+// Both obstacle calls as this file makes them: on the manager, with the id as one 64-bit value.
+typedef uint64_t (__thiscall *MakeObstacleId_fn)(void* obstacles, uint32_t speciesId, uint32_t index);
+typedef const PlantObstacle* (__thiscall *FindObstacle_fn)(void* obstacles, uint64_t id, int which);
+static __forceinline FindObstacle_fn FindObstacle()
+{
+    union { int (__thiscall ObstacleMgr::*m)(unsigned int*, int, int); FindObstacle_fn f; } u;
+    u.m = &ObstacleMgr::FindById;
+    return u.f;
+}
+struct Owner; struct Src;
+void FUN_00accc30(Owner*, Src*);                                              // 0x00accc30
+extern const Key_s0107_1a00 kNoSpeciesKey;                                    // 0x016c6380
+__forceinline bool operator!=(const Key_s0107_1a00& a, const Key_s0107_1a00& b) { return !(a.x == b.x && a.y == b.y && a.z == b.z); }
+
+struct FruitInstance { char mPad00[0x10]; uint32_t mIndex; };                 // +0x10
+struct PlantObstacle {
+    char    mPad00[0x34];
+    uint8_t mFlags;                                                           // +0x34 bit 0: gone
+    char    mPad35[3];
+    Vector3 mPosition;                                                        // +0x38
+};
+// eastl::fixed_vector<FruitInstance*, 32>
+struct FruitList {
+    FruitInstance** mpBegin;
+    FruitInstance** mpEnd;
+    FruitInstance** mpCapacity;
+    uint32_t        mAllocator[2];
+    uint32_t        mOverflow;
+    FruitInstance*  mBuffer[32];
+    FruitList() { mOverflow = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 32; }
+    ~FruitList() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+
+// @ 0x00e9c9a0
+bool FUN_00e9c9a0(const Vector3& center, Vector3* pOut, float radius)
+{
+    bool found = false;
+    Key_s0107_1a00 plantKey = ((TerraformMgr*)SP::TerraformingManager())->GetKeyA();
+    Key_s0107_1a00 animalKey = ((TerraformMgr*)SP::TerraformingManager())->GetKeyB();
+    if (kNoSpeciesKey != plantKey) {
+        FruitList fruits;
+        ((cBigList*)SP::FruitManager())->FUN_00b09340((Vector3*)&center, radius, (SPVec*)&fruits, true, (Vector3*)&plantKey);
+        if (fruits.mpBegin != fruits.mpEnd) {
+            FruitInstance* const fruit = *fruits.mpBegin;
+            S* const species = (S*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(&plantKey);
+            if (fruit && species) {
+                const PlantObstacle* const plant = FindObstacle()(SP::ObstacleManager(),
+                    ((MakeObstacleId_fn)&Fn_00b72410)(SP::ObstacleManager(), species->FUN_00b8f860(), fruit->mIndex), 0);
+                if (plant && !(plant->mFlags & 1)) {
+                    *pOut = plant->mPosition;
+                    found = true;
+                }
+            }
+        }
+    } else if (kNoSpeciesKey != animalKey) {
+        SP::cGameNounManager_s00e9_bb40* const manager = (SP::cGameNounManager_s00e9_bb40*)SP::NounManager();
+        SP::NounVector* const herds = manager->GetGameDataVector(
+            (SP::NounFilterFn)&CreateGameDataVector, SP::Fn_00d3d420, (SP::NounFilterFn)&FUN_00accc30, SP::FUN_00b1e500, 0x1be418e);
+        SP::cNearNoun* const herd = (SP::cNearNoun*)FUN_00e98f60((cNounVector*)&herds->mObjects, &center, (char (*)(void*))&FUN_00e98d30);
+        if (herd) {
+            *pOut = *(const Vector3*)herd->GetPosition();
+            return true;
+        }
+    }
+    return found;
+}
 
 // @ 0x00e9c7f0
 namespace SP {

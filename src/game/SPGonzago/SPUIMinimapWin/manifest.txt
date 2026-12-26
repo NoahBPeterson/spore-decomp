@@ -41,3 +41,6 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?OnMouseDownInternal@cSPUIMinimapWin@@QAE_NPAMHPAXD@Z  00e0b990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ??0cSPUIMinimapWin_s00e0_fc90@@QAE@HHABUcSPVector3@@0M_N@Z  00e0fc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?draw_civilization_borders@cDataValue@@QAEXPAVRenderContext_s00e1_0e30@UTFWin@EA@@PAVcSPUIMinimapWin_s00e1_0e30@@@Z  00e0f2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?ComputeIconPositionFromMinimapCoords@cSPUIMinimapWin@@QAEXPAMPAXD@Z  00e0bf40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?GetZoomedMiniMapUVFromPos2@@YA?AUcMapPoint@@HABUcMapDirection@@0MPAM@Z  00e0b350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0c320@cSPUIMinimapWin@@QAEX_N@Z  00e0c320  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

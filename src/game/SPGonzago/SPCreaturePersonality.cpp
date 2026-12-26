@@ -23,6 +23,7 @@ struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 void FUN_00c12400();  // 0x00c12400
 void FUN_00c123f0();  // 0x00c123f0
+struct CreatureBase { int PlayAnimation(uint32_t id, bool stopCurrent, int slotArg); };  // 0x00c12190
 namespace SP { struct Vec3; }
 namespace SP {
 struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
@@ -493,6 +494,107 @@ float FUN_00d6ded0(cCreature_s00d6_ded0* self, int, int, int, behavior_stimuli_s
         }
     }
     return 0.0f;
+}
+
+// The epic predator that guards its herd, reduced to what the guard behavior uses.
+namespace EpicGuard {
+struct Locomotive {
+    PV8 PV2 PV                                       // 0x00..0x28
+    virtual const Vector3* GetPosition();            // +0x2c
+    PV8 PV8 PV                                       // 0x30..0x70
+    virtual float GetBodyRadius();                   // +0x74
+};
+struct Herd {
+    char  pad000[0x108];
+    float mfRadius;                                  // +0x108
+    const Vector3* GetPosition() { return (const Vector3*)((SP::cNearNoun*)this)->GetPosition(); }
+};
+struct Predator {
+    char       pad000[0xc0];
+    Locomotive mLocomotive;                          // +0xc0
+    char       pad0c4[0x110 - 0xc4];
+    uint32_t   mFlags;                               // +0x110
+    char       pad114[0x137 - 0x114];
+    bool       mbStopped;                            // +0x137
+    char       pad138[0xf90 - 0x138];
+    bool       mbAngry;                              // +0xf90
+
+    bool Hover(bool bEnable);                                     // 0x00c13a30
+    __forceinline int  PlayAnimation(uint32_t nAnimID, bool bLoop, int nFlags) { return ((CreatureBase*)this)->PlayAnimation(nAnimID, bLoop, nFlags); }
+    __forceinline bool AnimationFinished(int nFlags) { return ((bool(__thiscall*)(void*, int))FUN_00c123f0)(this, nFlags); }
+    Herd* GetHerd() { return (Herd*)((COps_s00c0_4590*)this)->FUN_00c04590(); }
+    bool IsNearGoal() { return ((CLocoObject*)&mLocomotive)->IsNearGoal(); }
+    void MoveToPointAtSpeed(int nSpeed, const Vector3* pPoint, float fArrivalRadius, float fRadius)
+    {
+        ((cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)nSpeed, (Vec3f*)pPoint, fArrivalRadius, fRadius);
+    }
+};
+enum State { kStateArrive = 0, kStateWait = 1, kStateIdleAnimation = 2, kStateAggressiveAnimation = 3 };
+__forceinline const float& Max(const float& a, const float& b) { return a < b ? b : a; }
+}
+namespace SP { uint32_t PickAggressiveEpicAnimation(void* pCreature); }                                      // 0x00d7a060
+void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
+
+// @ 0x00d6df70
+// SP::EPIC_PREDATOR_GUARD_Tick: walk to a point near the herd, play a few animations there, then pick the next point.
+bool EPIC_PREDATOR_GUARD_Tick(void* pNoun, int, int, uint32_t nStimuli, int, int* pState)
+{
+    EpicGuard::Predator* const self = (EpicGuard::Predator*)pNoun;
+
+    if ((uint32_t)*pState > EpicGuard::kStateAggressiveAnimation)
+        return true;
+
+    switch (*pState) {
+    case EpicGuard::kStateArrive:
+        if (self->IsNearGoal()) {
+            self->Hover(false);
+            if (self->mbStopped || (self->mFlags & 0x1000)) {
+                if (!self->mbAngry && !(nStimuli & 0x180000)) {
+                    *pState = EpicGuard::kStateWait;
+                    return true;
+                }
+
+                const int nRoll = SP::sMathRandom.RandomUint32Uniform(1000);
+                if (nRoll < 450) {
+                    self->PlayAnimation(0x027844ad, true, -1);
+                    *pState = EpicGuard::kStateIdleAnimation;
+                    return true;
+                }
+                if (nRoll < 700) {
+                    self->PlayAnimation(0x03139a53, true, -1);
+                    *pState = EpicGuard::kStateIdleAnimation;
+                    return true;
+                }
+                const uint32_t nAnimID = SP::PickAggressiveEpicAnimation(self);
+                self->PlayAnimation(nAnimID, true, -1);
+                *pState = EpicGuard::kStateAggressiveAnimation;
+            }
+        }
+        break;
+
+    case EpicGuard::kStateWait:
+        if (self->mbAngry || (nStimuli & 0x180000))
+            *pState = EpicGuard::kStateArrive;
+        break;
+
+    case EpicGuard::kStateIdleAnimation:
+    case EpicGuard::kStateAggressiveAnimation:
+        if (self->AnimationFinished(0)) {
+            *pState = EpicGuard::kStateArrive;
+
+            EpicGuard::Herd* const pHerd = self->GetHerd();
+            const float fRadius = EpicGuard::Max(pHerd->mfRadius, 30.0f);
+            Vector3 point;
+            ((PlanetModelStub*)SP::PlanetModel())->FUN_00b81780(
+                &point, (void*)((nStimuli & 0x8400) ? self->mLocomotive.GetPosition() : pHerd->GetPosition()), 5.0f, fRadius);
+            ProjectToSurface((const rw::math::fpu::Vector3Template<float, 0>*)self->mLocomotive.GetPosition(),
+                             (rw::math::fpu::Vector3Template<float, 0>*)&point);
+            self->MoveToPointAtSpeed(2, &point, self->mLocomotive.GetBodyRadius() * 0.5f, self->mLocomotive.GetBodyRadius());
+            self->Hover(true);
+        }
+        break;
+    }
+    return true;
 }
 
 // @ 0x00d6e2e0

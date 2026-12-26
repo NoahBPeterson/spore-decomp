@@ -1438,6 +1438,7 @@ Semaphore_s00922500* Semaphore_s00922500::Create(Semaphore_s00922500* p)
 // @ 0x00922940
 RetailThread::Status RetailThread::WaitForEnd(const unsigned& timeout, int* pValue)
 {
+    _ReadWriteBarrier(); // Keep the timeout load after the register saves and the mpData test.
     if (mpData) {
         if (mpData->mhThread != 0) {
             unsigned t = timeout;

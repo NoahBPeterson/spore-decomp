@@ -38,6 +38,7 @@
 #include "SP/cBuilding.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cStarManager.h"
+#include "SP/cCivData.h"
 #include "EA/Text/Font.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/UTFWin/CustomWinProc.h"
@@ -473,3 +474,9 @@ struct StarState_00df7f60 {
     int  GetState();
 };
 int StarState_00df7f60::GetState() { return mState; }
+
+// Getters that SPMissionWar.cpp and SPTribeMissionManager.cpp call. Retail's linker folded each into a function with the
+// same code (the address in the comment), so they have no address of their own.
+eastl::vector<SP::cCityData *, eastl::sp_vector_allocator> const & SP::cCivData::GetCities() const { return mCities; }   // 0x005c65e0
+unsigned int SP::cCivData::GetPoliticalID() const { return mPoliticalID; }                                               // 0x00ff0420
+SP::cPlayer * SP::cGameNounManager::GetPlayer() { return mpPlayer.mpObject; }                                            // 0x00f67d90

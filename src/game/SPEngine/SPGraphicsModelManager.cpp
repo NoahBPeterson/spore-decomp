@@ -2717,7 +2717,7 @@ struct cSPTransform_s0075_1560 {
 namespace SP {
 class cMWObject_s0075_1560 {
  public:
-  void* mWorld;
+  cIModelWorld* mWorld;
   uint32_t mFlags;
   char pad_8[0x38];
   int mRefCount;  // +0x40
@@ -2730,21 +2730,32 @@ struct cModelInfo_s0075_1560 {
 };
 }
 namespace SP {
+inline cModelInfo_s0075_1560* CopyModelInfos(cModelInfo_s0075_1560* first, cModelInfo_s0075_1560* last, cModelInfo_s0075_1560* dest) {
+  for (; first != last; ++first, ++dest)
+    *dest = *first;
+  return dest;
+}
+struct ModelInfoVector_s0075_1560 {
+  cModelInfo_s0075_1560* mpBegin;
+  cModelInfo_s0075_1560* mpEnd;
+  cModelInfo_s0075_1560* mpCapacity;
+  int size() const { return (int)(mpEnd - mpBegin); }
+  static void DoDestroyValues(cModelInfo_s0075_1560* first, cModelInfo_s0075_1560* last) {
+    for (; first != last; ++first)
+      first->~cModelInfo_s0075_1560();
+  }
+  void clear() {
+    cModelInfo_s0075_1560* const first = mpBegin;
+    cModelInfo_s0075_1560* const last = mpEnd;
+    cModelInfo_s0075_1560* const position = CopyModelInfos(last, mpEnd, first);
+    DoDestroyValues(position, mpEnd);
+    mpEnd -= (last - first);
+  }
+};
 class cMWGroup_s0075_1560 {
  public:
   char pad_0[0x44];
-  cModelInfo_s0075_1560* mObjectsBegin;
-  cModelInfo_s0075_1560* mObjectsEnd;
-  cModelInfo_s0075_1560* mObjectsCapacity;
-  __forceinline cModelInfo_s0075_1560* erase(cModelInfo_s0075_1560* first,
-                                             cModelInfo_s0075_1560* last) {
-    cModelInfo_s0075_1560* const end = mObjectsEnd;
-    cModelInfo_s0075_1560* d = first;
-    for (cModelInfo_s0075_1560* s = last; s != end; ++s, ++d)
-      *d = *s;
-    mObjectsEnd -= (last - first);
-    return first;
-  }
+  ModelInfoVector_s0075_1560 mObjects;  // +0x44
 };
 }
 namespace SP {
@@ -8965,47 +8976,20 @@ void SP::cModelWorld::UpdateHighlightProps()
 
 // @ 0x00751d00
 namespace SP {
-// cIModelWorld: Release/DestroyModel is vtable slot 0x170/4 of the model world interface.
-struct IModelWorld_s00751d00 {
-    virtual void v000(); virtual void v001(); virtual void v002(); virtual void v003();
-    virtual void v004(); virtual void v005(); virtual void v006(); virtual void v007();
-    virtual void v008(); virtual void v009(); virtual void v00a(); virtual void v00b();
-    virtual void v00c(); virtual void v00d(); virtual void v00e(); virtual void v00f();
-    virtual void v010(); virtual void v011(); virtual void v012(); virtual void v013();
-    virtual void v014(); virtual void v015(); virtual void v016(); virtual void v017();
-    virtual void v018(); virtual void v019(); virtual void v01a(); virtual void v01b();
-    virtual void v01c(); virtual void v01d(); virtual void v01e(); virtual void v01f();
-    virtual void v020(); virtual void v021(); virtual void v022(); virtual void v023();
-    virtual void v024(); virtual void v025(); virtual void v026(); virtual void v027();
-    virtual void v028(); virtual void v029(); virtual void v02a(); virtual void v02b();
-    virtual void v02c(); virtual void v02d(); virtual void v02e(); virtual void v02f();
-    virtual void v030(); virtual void v031(); virtual void v032(); virtual void v033();
-    virtual void v034(); virtual void v035(); virtual void v036(); virtual void v037();
-    virtual void v038(); virtual void v039(); virtual void v03a(); virtual void v03b();
-    virtual void v03c(); virtual void v03d(); virtual void v03e(); virtual void v03f();
-    virtual void v040(); virtual void v041(); virtual void v042(); virtual void v043();
-    virtual void v044(); virtual void v045(); virtual void v046(); virtual void v047();
-    virtual void v048(); virtual void v049(); virtual void v04a(); virtual void v04b();
-    virtual void v04c(); virtual void v04d(); virtual void v04e(); virtual void v04f();
-    virtual void v050(); virtual void v051(); virtual void v052(); virtual void v053();
-    virtual void v054(); virtual void v055(); virtual void v056(); virtual void v057();
-    virtual void v058(); virtual void v059(); virtual void v05a(); virtual void v05b();
-    virtual void DestroyModel(cMWObject_s0075_1560* m, bool flag);  // +0x170
-};
 void MWGroupDtorStub::F()
 {
   cMWGroupInternal_s0075_1560* self = (cMWGroupInternal_s0075_1560*)this;
-  const int n = (int)(self->mGroup.mObjectsEnd - self->mGroup.mObjectsBegin);
+  const int n = self->mGroup.mObjects.size();
   for (int i = 0; i < n; ++i) {
-    cMWObject_s0075_1560* o = self->mGroup.mObjectsBegin[i].mObject;
+    cMWObject_s0075_1560* o = self->mGroup.mObjects.mpBegin[i].mObject;
     if (o) {
       if (o->mRefCount > 1)
         o->mRefCount = o->mRefCount - 1;
       else
-        ((IModelWorld_s00751d00*)o->mWorld)->DestroyModel(o, ((o->mFlags >> 31) & 1) != 0);
+        o->mWorld->FinalRelease((SP::cMWObject*)o, ((o->mFlags >> SP::cMWObject::kFlagGroup) & 1) != 0);
     }
   }
-  self->mGroup.erase(self->mGroup.mObjectsBegin, self->mGroup.mObjectsEnd);
+  self->mGroup.mObjects.clear();
 }
 }  // namespace SP
 

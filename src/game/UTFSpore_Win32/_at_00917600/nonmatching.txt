@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00917600 308 LerpColor: complete + equivalent. The four per-byte lerps (b-a)*t+a are all there, each masked to 0xff and re-assembled with the shifts/ANDs of the original (and the alpha byte shifted in unmasked, as the original does). Residual is only that cl keeps the intermediates in registers where the original re-reads esp slots, so 314 bytes vs 182. difftest PASS (400 valid inputs, 100.0% coverage). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

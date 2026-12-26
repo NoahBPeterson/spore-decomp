@@ -9,7 +9,7 @@
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
 #include "EA/IO/StreamAdapter.h"
-#include <xmmintrin.h>
+#include <intrin.h>
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern char g_vsProfile[];   // 0x01539eb8 ("vs_x_x")
@@ -63,7 +63,14 @@ bool cShaderBase::Write(EA::IO::IStream* io)
     const uint32_t geomType = (uint32_t)m_geomType;
     const uint32_t flags = m_flags;
     const uint32_t elementTypes = m_elementTypes;
-    const uint32_t maxVS = m_maxVSVersionSupported > 0 ? (uint32_t)m_maxVSVersionSupported | 0xfffe0000 : 0;
+    uint32_t maxVS;
+    if (m_maxVSVersionSupported > 0) {
+        const uint32_t version = m_maxVSVersionSupported | 0xfffe0000;
+        _ReadWriteBarrier();  // Finish encoding the version before saving it across the writes.
+        maxVS = version;
+    } else {
+        maxVS = 0;
+    }
     const uint32_t maxPS = m_maxPSVersionSupported > 0 ? (uint32_t)m_maxPSVersionSupported | 0xffff0000 : 0;
     WriteValue(io, flags);
     WriteValue(io, geomType);

@@ -241,6 +241,7 @@ struct CursorWindowObj : PrimaryBase, Sub4 {   // Sub4 is the interface at +4
     char    pad[0x204];                  // +8 .. +0x20c
     ImageCursor* mpCursor;               // +0x20c
     Pt      mMouse;                      // +0x210, +0x214
+    __forceinline void SetCursor(ImageCursor* cursor) { mpCursor = cursor; Slot36(); }
     bool    OnRebuild(RenderContext* ctx);                // 0x97db30, ret 4
     void    PushMouse(Vec3Sink* sink);                    // 0x97db90, ret 4
 };
@@ -540,40 +541,36 @@ bool Provider::HasCursor(unsigned key)
 
 // @ 0x0097de20
 namespace Cur {
+// Shows the cursor of the key in the cursor window, or none for key 0; the window is in the main window only then.
 bool Provider::SetCursor(unsigned key)
 {
-    bool ok = false;
-    Manager* mgr = GetManager_00957f30();
-    if (!mgr) return ok;
-    void* obj = VCALL0(void*, mgr, 1);
-    if (!obj) return false;
-    ImageCursor* cur = 0;
-    ok = true;
-    if (key) {
-        HIter it;
-        Table* t = &mCursorMap;
-        t->Find(&it, &key);
-        if (it.mpNode == t->End()) ok = false;
-        else cur = &it.mpNode->mValue.second;
-    }
-    CursorWindowObj* w = mpCursorWindow;
-    w->mpCursor = cur;
-    w->Slot36();
-    w = mpCursorWindow;
-    if (cur) {
-        if (!w->Slot5()) {
-            w = mpCursorWindow;
-            VCALL1(void, obj, 54, void*, w ? static_cast<Sub4*>(w) : 0);
-            w = mpCursorWindow;
-            VCALL1(void, obj, 58, void*, w ? static_cast<Sub4*>(w) : 0);
+    bool found = false;
+    if (void* const manager = GetManager_00957f30()) {
+        void* const mainWindow = VCALL0(void*, manager, 1);
+        if (mainWindow) {
+        ImageCursor* cursor = 0;
+        found = true;
+        if (key) {
+            HIter it;
+            mCursorMap.Find(&it, &key);
+            if (it.mpNode != mCursorMap.End())
+                cursor = &it.mpNode->mValue.second;
+            else
+                found = false;
         }
-    } else {
-        if (w->Slot5()) {
-            w = mpCursorWindow;
-            VCALL1(void, obj, 55, void*, w ? static_cast<Sub4*>(w) : 0);
+        mpCursorWindow->SetCursor(cursor);
+
+        if (cursor) {
+            if (!mpCursorWindow->Slot5()) {
+                VCALL1(void, mainWindow, 54, Sub4*, mpCursorWindow);
+                VCALL1(void, mainWindow, 58, Sub4*, mpCursorWindow);
+            }
+        } else if (mpCursorWindow->Slot5()) {
+            VCALL1(void, mainWindow, 55, Sub4*, mpCursorWindow);
+        }
         }
     }
-    return ok;
+    return found;
 }
 }  // namespace Cur
 

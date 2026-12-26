@@ -52,6 +52,9 @@ class cXHTMLFrameSet {
   };
 
   struct JobDequeIter {
+    struct Increment {};
+    struct TrivialFlag {};
+
     JobEntry*  mpCurrent;            // +0x00
     JobEntry*  mpBegin;              // +0x04
     JobEntry*  mpEnd;                // +0x08
@@ -62,16 +65,30 @@ class cXHTMLFrameSet {
         : mpCurrent(cur), mpBegin(begin), mpEnd(end), mpCurrentArrayPtr(arr) {}
     JobDequeIter(const JobDequeIter& o)
         : mpCurrent(o.mpCurrent), mpBegin(o.mpBegin), mpEnd(o.mpEnd), mpCurrentArrayPtr(o.mpCurrentArrayPtr) {}
+    JobDequeIter(const JobDequeIter& o, Increment)
+        : mpCurrent(o.mpCurrent), mpBegin(o.mpBegin), mpEnd(o.mpEnd), mpCurrentArrayPtr(o.mpCurrentArrayPtr)
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 16;
+            mpCurrent = mpBegin;
+        }
+    }
 
     JobDequeIter& __thiscall operator+=(int n);                                                       // 0x009964c0
-    void __thiscall move_backward(JobDequeIter* first, JobDequeIter* last, JobDequeIter* out);        // 0x00996b40
+    JobDequeIter operator+(int n) const { return JobDequeIter(*this).operator+=(n); }
+    friend int operator-(const JobDequeIter& a, const JobDequeIter& b)
+    {
+        return 16 * ((a.mpCurrentArrayPtr - b.mpCurrentArrayPtr) - 1) + (a.mpCurrent - a.mpBegin) + (b.mpEnd - b.mpCurrent);
+    }
+    void copy_backward(const JobDequeIter& first, const JobDequeIter& last, TrivialFlag);             // 0x00996b40
     void SetNode(JobEntry** pNode)
     {
         mpCurrentArrayPtr = pNode;
         mpBegin = *pNode;
         mpEnd = mpBegin + 16;
     }
-    void __thiscall move_forward(JobDequeIter* tmp, JobDequeIter* next, JobDequeIter* end, JobDequeIter* out); // 0x00996ad0
+    JobDequeIter copy(const JobDequeIter& first, const JobDequeIter& last, TrivialFlag);              // 0x00996ad0
   };
 
   class JobDeque {
@@ -108,7 +125,30 @@ class cXHTMLFrameSet {
         --tmp.mpCurrent;
         return *tmp.mpCurrent;
     }
-    JobDequeIter* __thiscall erase(JobDequeIter* out, JobDequeIter pos); // 0x00996f10
+    unsigned size() const { return (unsigned)(mItEnd - mItBegin); }
+    void pop_front()
+    {
+        if (mItBegin.mpCurrent + 1 != mItBegin.mpEnd) {
+            ++mItBegin.mpCurrent;
+        } else {
+            if (mItBegin.mpBegin)
+                operator delete[](mItBegin.mpBegin);
+            mItBegin.SetNode(mItBegin.mpCurrentArrayPtr + 1);
+            mItBegin.mpCurrent = mItBegin.mpBegin;
+        }
+    }
+    void pop_back()
+    {
+        if (mItEnd.mpCurrent != mItEnd.mpBegin) {
+            --mItEnd.mpCurrent;
+        } else {
+            if (mItEnd.mpBegin)
+                operator delete[](mItEnd.mpBegin);
+            mItEnd.SetNode(mItEnd.mpCurrentArrayPtr - 1);
+            mItEnd.mpCurrent = mItEnd.mpEnd - 1;
+        }
+    }
+    JobDequeIter erase(JobDequeIter position);                       // 0x00996f10
     void Zero()
     {
         mpPtrArray = 0;

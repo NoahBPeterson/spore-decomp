@@ -1143,7 +1143,7 @@ __declspec(noinline) inline float FastSine(float x)
 
 // @ 0x00a78ce0
 namespace EA { namespace Swarm {
-__declspec(noinline) void sincosf_fast(float angle, float* outSin, float* outCos)
+__declspec(noinline) void sincosf_fast(float angle, float* outSin, float* __restrict outCos)
 {
     float scaled = g_SinFreq * angle + 12582912.0f;
     int bits = *(int*)&scaled;       // 0x4B400000 is the bit pattern of 12582912.0f

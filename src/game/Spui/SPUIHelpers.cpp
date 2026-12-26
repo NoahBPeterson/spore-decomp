@@ -1291,51 +1291,49 @@ void DrawArc(Batch2D* canvas, float cx, float cy, float rad, uint32_t centerColo
 }
 
 // @ 0x00805940
+// A pie slice from angle a0 to a1, drawn as a fan of triangles around (cx, cy), one for each step; a texture is laid over it unscaled.
 void DrawRadialWedge(Batch2D* canvas, float cx, float cy, float rad, int colorOuter, int colorCenter,
                      float a0, float a1, TextureInfo* tex, float step)
 {
-    float prevEnd = a1;
-    int colorCenterCopy = colorCenter;
-    int colorEdge = colorCenter;
-    if (a1 < a0) { a1 = a0; a0 = prevEnd; }
-    if (rad < 0.1f && tex != 0) rad = tex->mHeight;
-    float sa = sinf(a0);
-    float ca = cosf(a0);
-    float centerPt[2] = { cx, cy };
-    float prevY = cy - sa * rad;
-    float prevX = ca * rad + cx;
-    int curColor = colorOuter;
-    if (a1 <= a0) return;
-    float s = a0;
-    for (;;) {
+    ArcVertex verts[3] = {
+        ArcVertex(0.0f, 0.0f, colorCenter, 0.0f, 0.0f),
+        ArcVertex(0.0f, 0.0f, colorOuter, 0.0f, 0.0f),
+        ArcVertex(0.0f, 0.0f, colorCenter, 0.0f, 0.0f),
+    };
+    if (a0 > a1) {
+        const float t = a1;
+        a1 = a0;
+        a0 = t;
+    }
+    if (rad < 0.1f && tex)
+        rad = (float)tex->mHeight;
+    verts[0].x = cx;
+    verts[0].y = cy;
+    verts[1].y = cy - sinf(a0) * rad;
+    verts[1].x = cosf(a0) * rad + cx;
+    while (a1 > a0) {
         float d = step;
-        if (a1 - a0 < step) d = a1 - a0;
-        s = s + d;
-        a0 = s;
-        float s2 = sinf(s);
-        float c2 = cosf(s);
-        float nextY = cy - s2 * rad;
-        float nextX = c2 * rad + cx;
-        float invH = rad;
-        float invW = rad;
-        if (tex != 0) {
-            invH = tex->mHeight;
-            invW = tex->mWidth;
-        }
-        invW = 1.0f / invW;
-        invH = 1.0f / invH;
-        if (tex == 0) {
-            float p0[2] = { centerPt[0], centerPt[1] };
-            float p1[2] = { prevX, prevY };
-            float p2[2] = { nextX, nextY };
-            canvas->DrawTriColor(p0, colorCenterCopy, p1, curColor, p2, colorEdge);
+        if (step > a1 - a0)
+            d = a1 - a0;
+        verts[2].y = cy - sinf(a0 + d) * rad;
+        verts[2].x = cosf(a0 + d) * rad + cx;
+        float w = tex ? (float)tex->mWidth : rad;
+        float h = tex ? (float)tex->mHeight : rad;
+        verts[0].u = verts[0].x / w;
+        verts[0].v = verts[0].y / h;
+        verts[1].u = verts[1].x / w;
+        verts[1].v = verts[1].y / h;
+        verts[2].u = verts[2].x / w;
+        verts[2].v = verts[2].y / h;
+        if (tex) {
+            canvas->DrawTriTex(&verts[0].x, 1, tex);
         } else {
-            canvas->DrawTriTex(centerPt, 1, tex);
+            canvas->DrawTriColor(ArcPoint(verts[0].x, verts[0].y), verts[0].color,
+                                 ArcPoint(verts[1].x, verts[1].y), verts[1].color,
+                                 ArcPoint(verts[2].x, verts[2].y), verts[2].color);
         }
-        prevX = nextX;
-        prevY = nextY;
-        if (a1 <= a0) break;
-        curColor = colorEdge;
+        verts[1] = verts[2];
+        a0 += d;
     }
 }
 

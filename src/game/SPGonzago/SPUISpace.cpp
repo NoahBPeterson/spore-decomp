@@ -253,7 +253,8 @@ unsigned int __fastcall FUN_00ff3fb0(cSpaceInventory* ecx_this, void* edx, void*
 int __fastcall FUN_00e393b0(Timeline_s00e3_8ce0* self, void* dummy);
 int __stdcall FUN_00ffc4e0(ICiv* self, void* nounMgr);
 char* __cdecl FUN_00e2eba0(cSimNoun* pNoun);
-void FUN_01065f00(unsigned int* out, void* planet);
+namespace EA { namespace ResourceMan { class Key; } }
+EA::ResourceMan::Key FUN_01065f00(void* planet);
 int GetUniverseContext();
 void* GetPlayerHomePlanet();
 extern "C" void __cdecl FUN_00e2e6e0(uint32_t nEmpire, void* pWindow) throw(...);
@@ -1591,7 +1592,7 @@ struct IElement {                           // element with a +0xc(unsigned) slo
     virtual void v08();
     virtual void v0c(u32 flag);             // +0x0c
 };
-struct Uid { u32 m0; u32 m1; u32 m2; };
+struct Uid { u32 m0; u32 m1; u32 m2; Uid() : m0(0), m1(0), m2(0) {} };
 struct cSPUIGlobalUI_s0106_ea40 {
     void* FindWindowByID(u32 id) { return ((::GlobalUI*)this)->FindWindowByID((void*)id); }           // 0x00e012b0
 };
@@ -1614,7 +1615,7 @@ struct cUIWindow {
     virtual void v00();
     virtual void v04();
     virtual void v08();
-    virtual void* QueryIn(const Uid& uid, u32 a, u32 b, u32 c, u32 d);  // +0x0c
+    virtual void* Query(u32 id);                                         // +0x0c
 virtual void v10();
 virtual void v14();
 virtual void v18();
@@ -1657,9 +1658,16 @@ virtual void v4c();
     virtual void v50(u32 id);               // +0x50
 
     void Shutdown();                        // 0x00834e30
-    void SetTargetWindow(void* w);          // 0x00834fa0
-    cTextZoomName* Construct();             // 0x008345c0
+    bool SetTargetWindow(void* source, void* parent, void* props, u32 param, Uid key);   // 0x00834fa0
+    char mPad04[0x74];
 };
+struct TextZoomPtr_s0106_f3d0 {                 // counted pointer to a cTextZoomName
+    cTextZoomName* mp;
+    TextZoomPtr_s0106_f3d0(cTextZoomName* p) : mp(p) { if (mp) mp->AddRef(); }
+    TextZoomPtr_s0106_f3d0(const TextZoomPtr_s0106_f3d0& x) : mp(x.mp) { if (mp) mp->AddRef(); }
+    ~TextZoomPtr_s0106_f3d0() { if (mp) mp->Release(); }
+};
+
 // eastl::list<u32>, as far as FUN_0106e940 and FUN_0106ea40 use it
 struct ToolNodeBase {
     ToolNodeBase* mpNext;       // +0x00
@@ -1776,7 +1784,17 @@ struct PtrVec {
     EA::Swarm::cIVisualEffect** erase(EA::Swarm::cIVisualEffect** first, EA::Swarm::cIVisualEffect** last);
     void** eraseA(void** first, void** last) { return (void**)erase((EA::Swarm::cIVisualEffect**)first, (EA::Swarm::cIVisualEffect**)last); }
     void** eraseB(void** first, void** last);      // 0x005c2170
-    void** insertEntry(void** pos, void** value);  // 0x00f14270
+    __declspec(noalias) void insertEntry(void** pos, void** value);  // 0x00f14270
+    __forceinline void push_back(const TextZoomPtr_s0106_f3d0& value)
+    {
+        if (mpEnd < mpCap) {
+            void** slot = mpEnd;
+            mpEnd = slot + 1;
+            ::new ((void*)slot) TextZoomPtr_s0106_f3d0(value);
+        } else
+            insertEntry(mpEnd, (void**)&value);
+    }
+
 };
 struct Sub0c {
     virtual void v00();
@@ -3044,6 +3062,10 @@ virtual void s28();
 struct TextZoomName {
     void Activate(uint v);                    // 0x00834a00
     void Deactivate(uint v);                  // 0x00834c60
+    char mData[0x78];
+};
+struct TextZoomNameObject : TextZoomName {
+    TextZoomNameObject();                     // 0x008345c0
 };
 struct T5d20 {
     char pad0[0x618];
@@ -7313,34 +7335,29 @@ void SPUISpace::HideToolChargeBar()
     if (w) w->SetShown(1, 0);
 }
 
+struct cProfileKeys_s0106_5f00 { char mPad000[0x504]; EA::ResourceMan::Key mKey; };   // a species profile, up to its key (+0x504)
 // @ 0x01065f00
-__declspec(noinline) void FUN_01065f00(uint* out, void* planet)
+__declspec(noinline) EA::ResourceMan::Key FUN_01065f00(void* planet)
 {
-    cPlanet_s0106_5c30* pl = (cPlanet_s0106_5c30*)planet;
-    uint a = 0, b = 0, c = 0;
-    int kind = pl->GetKind();
-    if (kind == 5) {
-        void* game = pl->Project();
-        void* avatar = ((cSpaceGame_s0106_5c30*)game)->GetAvatar();
-        void* emp = ((StarMgr_s0106_5c30*)StarManager_s0106_5c30())->GetEmpireByID((uint)avatar);
-        if (!((cEmpire_s0106_5c30*)emp)->IsScannable() && emp != GetPlayerEmpire_s0106_5c30()) {
-            out[0] = kUnscannableSpeciesKey.mInstance;
-            out[1] = kUnscannableSpeciesKey.mType;
-            out[2] = kUnscannableSpeciesKey.mGroup;
-            return;
+    EA::ResourceMan::Key key;
+    switch (((::TechLevelView*)planet)->GetRecordType()) {
+    case 5: {
+        ::SP::cEmpire* const pEmpire = (::SP::cEmpire*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(
+            (uint)((::SP::cGameNounManager*)((cPlanet_s0106_5c30*)planet)->Project())->GetAvatar());
+        if (!((cEmpire_s0106_5c30*)pEmpire)->IsScannable() && pEmpire != ::SP::GetPlayerEmpire())
+            return *(const EA::ResourceMan::Key*)&kUnscannableSpeciesKey;
+    }
+    case 2:
+    case 4: {
+        const cProfileKeys_s0106_5f00* const pProfile = (const cProfileKeys_s0106_5f00*)
+            ((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile(*(const Key*)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8e090());
+        if (pProfile) {
+            key = pProfile->mKey;
+            key.mType = 0x2f7d0004;
         }
     }
-    if (kind == 2 || kind == 4 || kind == 5) {
-        void* key = pl->GetSpeciesKey();
-
-        void* prof = ((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile(*(const Key*)key);
-        if (prof) {
-            a = *(uint*)((char*)prof + 0x504);
-            c = *(uint*)((char*)prof + 0x50c);
-            b = 0x2f7d0004;
-        }
     }
-    out[0] = a; out[1] = b; out[2] = c;
+    return key;
 }
 
 struct UfoInventory {                       // the player's ship: health, energy and the combatant part
@@ -10691,54 +10708,24 @@ __declspec(noinline) void cSPUISpace_s0106_ea40::FUN_0106f380()
 // @ 0x0106f3d0
 __declspec(noinline) void cSPUISpace_s0106_ea40::FUN_0106f3d0()
 {
-    int n = (int)(mZoomVec.mpEnd - mZoomVec.mpBegin);
-    for (int i = 0; i < n; ++i) {
-        cTextZoomName* p = (cTextZoomName*)mZoomVec.mpBegin[i];
-        if (p != 0)
-            p->Shutdown();
+    const int zoomCount = (int)(mZoomVec.mpEnd - mZoomVec.mpBegin);
+    PtrVec& zoomNames = mZoomVec;
+    for (int i = 0; i < zoomCount; ++i) {
+        cTextZoomName* const zoom = (cTextZoomName*)zoomNames.mpBegin[i];
+        if (zoom != 0)
+            zoom->Shutdown();
     }
-    mZoomVec.eraseB(mZoomVec.mpBegin, mZoomVec.mpEnd);
+    zoomNames.eraseB(zoomNames.mpBegin, zoomNames.mpEnd);
 
-    LayoutSet* ls = &mLayoutSet;
-    int count = ls->Count();
-    for (int i = 0; i < count; ++i) {
-        cSPUILayout_s0106_ea40* lay = ls->At(i);
-        if (lay == 0)
-            continue;
-
-        cTextZoomName* t = (cTextZoomName*)operator_new(0x78u, "UI/cSPUITextZoom", 0, 0, 0, 0);
-        if (t == 0) {
-            t = 0;
-        } else {
-            t = t->Construct();
-        }
-
-        cTextZoomName* local = t;
-        if (local != 0)
-            local->AddRef();
-
-        if (mZoomVec.mpEnd < mZoomVec.mpCap) {
-            void** slot = mZoomVec.mpEnd++;
-            if (slot != 0) {
-                *slot = local;
-                if (local != 0)
-                    local->AddRef();
+    for (int i = 0, count = mLayoutSet.Count(); i < count; ++i) {
+        cSPUILayout_s0106_ea40* const layout = mLayoutSet.At(i);
+        if (layout != 0) {
+            zoomNames.push_back(TextZoomPtr_s0106_f3d0((cTextZoomName*)new ("UI/cSPUITextZoom", 0, 0, 0, 0) TextZoomNameObject()));
+            cUIWindow* const label = (cUIWindow*)layout->FindWindowByID(0x7edb1e8, 1);
+            if (label != 0) {
+                label->SetId(0x7edb1e8 + i);
+                ((cTextZoomName*)zoomNames.mpBegin[i])->SetTargetWindow(label->Query(0xf15f4bd), 0, 0, 0, Uid());
             }
-        } else {
-            mZoomVec.insertEntry(mZoomVec.mpEnd, (void**)&local);
-        }
-        if (local != 0)
-            local->Release();
-
-        cUIWindow* win = (cUIWindow*)lay->FindWindowByID(0x7edb1e8, 1);
-        if (win != 0) {
-            win->SetId(0x7edb1e8 + (u32)i);
-            Uid uid;
-            uid.m0 = 0;
-            uid.m1 = 0;
-            uid.m2 = 0;
-            void* w2 = win->QueryIn(uid, 0, 0, 0, 0xf15f4bd);
-            ((cTextZoomName*)mZoomVec.mpBegin[i])->SetTargetWindow(w2);
         }
     }
 }

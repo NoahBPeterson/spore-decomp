@@ -71,3 +71,5 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ??0cParticlesEffect_s00f7_a710@@QAE@PAUcParticlesDescription_s00f7_9bb0@Swarm@EA@@I@Z  00f7afd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?GetRelativeIndex@?$cTerrainMap@M@SP@@QAEHHHHHH@Z  00f87b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?QueryD@CCubeQuery@@QAEMPBV?$Vector4Template@M$0A@@fpu@math@rw@@@Z  00f71220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?PushOut@cTerrainSphereProbe@@QAE_NMHPAUProbeVector3@@0PBUcProbeBlock@@H@Z  00f71fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?ClosestPoint@cTerrainSphereProbe@@QAE_NPBUProbeVector3@@PAU2@1PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PBUcProbeBlock@@H@Z  00f72290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

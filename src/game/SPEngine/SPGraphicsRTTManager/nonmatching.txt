@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0076db40 87 cRTTManager::GetTextureHandle: lazy raster resolve (0067dd60 -> vtbl[0x34] Resolve, return raster) complete; register ABI differs (i in esi vs original edi, count in eax vs esi) [equiv: WEAK: 2-arg build vs 3-arg original] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 0076dbb0 75 cRTTManager::GetTexture: bounds+refcount check and texture return complete; ABI fixed (2-arg ret 8), register schedule differs (i in esi vs original edi; compiler writes ecx the original never writes) [equiv: FAIL-KEPT ecx untouched] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 0076dc70 121 cRTTManager::GetRectSizes: rect + w/h deltas complete; register schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 0076ddb0 95 cRTTManager::FindPage: linear search on (mRefCount==0, mA, mB, mC) complete; register rotation differs (count esi vs eax, iterator eax vs ecx) [equiv: PASS] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2

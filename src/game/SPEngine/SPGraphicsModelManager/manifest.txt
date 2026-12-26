@@ -158,3 +158,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1cModelEntry@@QAE@XZ  00746fc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$??1cModelEntry@@QAE@XZ$0  01211c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??4E14@@QAEAAU0@ABU0@@Z  007456a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?F@MWGroupDtorStub@SP@@QAEXXZ  00751d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

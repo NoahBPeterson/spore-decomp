@@ -1,0 +1,3 @@
+# 0x00f72a80: c2's choices that make cl 15.00 build retail's bytes from SPTerrainMap.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?FarthestPoint@cTerrainSphereProbe@@QAE_NPBUProbeVector3@@PAU2@1PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PBUcProbeBlock@@H@Z 127

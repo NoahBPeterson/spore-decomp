@@ -263,7 +263,9 @@ static float FUN_00e0af90_clamp(float v)
 // ---- items of slice s00e0a4c0 end
 
 // ---- items of slice s00e0b350 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float* __cdecl FUN_00e0b350(float* out, void* a2, float* a3, float* a4, float f5, float* a6);
+struct cMapPoint;
+struct cMapDirection;
+cMapPoint GetZoomedMiniMapUVFromPos2(int, const cMapDirection& pos, const cMapDirection& center, float zoom, float* outsideAngle);  // 0x00e0b350
 float* __cdecl FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float f6, void* a7);
 static inline void RefAddRef(void* p) {
     ((void (__thiscall*)(void*))*((void***)*(void**)p + 0))(p);
@@ -348,13 +350,17 @@ struct cSPUIMinimapWin {
     u32   mFlags35C;                                   // 0x35c
     char  pad360[0x98c - 0x360];
     UIWindowInterface* mpField98C;                     // 0x98c  ref-counted
+    float mPoiLonMin, mPoiLonMax;                      // 0x990  longitudes that hold every point of interest
+    float mPoiLatMin, mPoiLatMax;                      // 0x998  their latitudes
 
     void  FUN_00e0b970();                              // 0x00e0b970
     char  ProjectCenter(float* p2, float* out, void* p4); // 0x00e0bcb0
     void  FUN_00e0be50();                              // 0x00e0be50
     bool  OnMouseDownInternal(float* p2, int p3, void* p4, char p5); // 0x00e0b990
     void  FUN_00e0c1f0(float* v);                      // 0x00e0c1f0
+    void  FUN_00e0c320(bool refresh);                  // 0x00e0c320
     void  ComputeIconPositionFromMinimapCoords(float* p2, void* p3, char p4); // 0x00e0bf40
+    __forceinline float GetRowInset(float y) const { return (float)mBytes280[(int)(mF218 * y)] * mF220; }   // the map edge on the row of y
 };
 // ---- items of slice s00e0b350 end
 
@@ -2333,63 +2339,62 @@ void __cdecl FUN_00e0b2c0(float* out, u32 unused, float* a, float* b, float w)
     out[2] = (float)sin(f4);
 }
 
-// @ 0x00e0b350
-float* FUN_00e0b350(float* out, void* a2, float* a3, float* a4, float f5, float* a6)
+// The projection's vectors: a map point, and a direction from the planet's centre.
+struct cMapPoint { float x, y; cMapPoint(float fx, float fy) : x(fx), y(fy) {} };
+struct cMapDirection { float x, y, z; };
+extern const float kMapPi, kMapHalfPi;                     // 0x015a4c00, 0x015a4bfc
+#pragma intrinsic(atan2, sqrt)
+static __forceinline float MapElevation(float x, float y, float z) { return atan2f(z, sqrtf(x * x + y * y)); }
+static __forceinline float MapAzimuth(float x, float y) { return kMapHalfPi - atan2f(y, x); }
+static __forceinline void GetCenterAngles(const cMapDirection& v, float& azimuth, float& elevation)
 {
-    (void)a2;
-    float ay = a4[1];
-    float ax = a4[0];
-    float az = a4[2];
-    out[0] = 0.0f;
-    out[1] = 0.0f;
-    float lim    = *(float*)0x15a4c00;
-    float halfpi = *(float*)0x15a4bfc;
-    float pi     = *(float*)0x16a2024;
-    float pitchA = (float)atan2((double)az, (double)sqrtf(ay * ay + ax * ax));
-    float half   = 0.5f;
-    float yawA   = (float)atan2((double)ay, (double)ax);
-    float dA     = (halfpi - yawA) - f5;
-    float b      = dA;
-    float by = a3[1];
-    float bx = a3[0];
-    float yawB = halfpi - (float)atan2((double)by, (double)bx);
-    float d    = yawB;
-    float pitchB = (float)atan2((double)a3[2], (double)sqrtf(bx * bx + by * by));
-    if (dA <= 0.0f) {
-        if (0.0f < d) {
-            d = yawB - pi;
-            if (lim < fabsf((yawB - pi) - dA))
-                b = b - pi;
-        }
-    } else {
-        if (d < 0.0f) {
-            d = pi + d;
-            yawB = d;
-        }
-        if (lim < fabsf(yawB - dA))
-            b = pi + b;
+    const float y = v.y, x = v.x, z = v.z;
+    elevation = MapElevation(x, y, z);
+    azimuth = MapAzimuth(x, y);
+}
+static __forceinline void GetPointAngles(const cMapDirection& v, float& azimuth, float& elevation)
+{
+    const float y = v.y, x = v.x, z = v.z;
+    azimuth = MapAzimuth(x, y);
+    elevation = MapElevation(x, y, z);
+}
+
+// @ 0x00e0b350
+// Where a direction lies on the map zoomed around another: (0, 0) to (1, 1) inside it. A map that does not show the
+// whole planet clamps the point to its edge, and gives the angle towards a point outside.
+cMapPoint GetZoomedMiniMapUVFromPos2(int, const cMapDirection& pos, const cMapDirection& center, float zoom, float* outsideAngle)
+{
+    cMapPoint uv(0.0f, 0.0f);
+    float left, bottom;
+    GetCenterAngles(center, left, bottom);
+    bottom -= zoom * 0.5f;
+    left -= zoom;
+    float azimuth, elevation;
+    GetPointAngles(pos, azimuth, elevation);
+
+    // take the short way round
+    if (left > 0.0f) {
+        if (azimuth < 0.0f)
+            azimuth += g_16a2024;
+        if (fabsf(azimuth - left) > kMapPi)
+            left += g_16a2024;
+    } else if (azimuth > 0.0f) {
+        azimuth -= g_16a2024;
+        if (fabsf(azimuth - left) > kMapPi)
+            left -= g_16a2024;
     }
-    float v1 = 1.0f - (d - b) / (f5 * 2.0f);
-    float v0 = 1.0f - (pitchB - (pitchA - f5 * half)) / f5;
-    out[1] = v0;
-    out[0] = v1;
-    if (lim <= f5)
-        return out;
-    if (a6 && (1.0f < v1 || 1.0f < v0 || v1 < 0.0f || v0 < 0.0f))
-        *a6 = (float)atan2((double)v0 - (double)half, (double)v1 - (double)half);
-    float c0 = 0.0f;
-    if (0.0f <= v0)
-        c0 = v0;
-    if (1.0f <= c0)
-        c0 = 1.0f;
-    out[1] = c0;
-    float c1 = 0.0f;
-    if (0.0f <= v1)
-        c1 = v1;
-    if (1.0f <= c1)
-        c1 = 1.0f;
-    out[0] = c1;
-    return out;
+
+    const float u = 1.0f - (azimuth - left) / (zoom * 2.0f);
+    const float v = 1.0f - (elevation - bottom) / zoom;
+    uv.y = v;
+    uv.x = u;
+    if (zoom < kMapPi) {
+        if (outsideAngle && (uv.x > 1.0f || uv.y > 1.0f || uv.x < 0.0f || uv.y < 0.0f))
+            *outsideAngle = atan2f(uv.y - 0.5f, uv.x - 0.5f);
+        uv.y = SseClamp01(uv.y);
+        uv.x = SseClamp01(uv.x);
+    }
+    return uv;
 }
 
 // @ 0x00e0b580
@@ -2398,7 +2403,7 @@ float* FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float
     (void)a2;
     SP::eGameMode gm = SP::GetCurrentGameMode();
     if (gm != SP::kSpaceMode && gm != SP::kCivMode)
-        return FUN_00e0b350(out, a2, a3, a4, f6, (float*)a7);
+        return ((float* (__cdecl*)(float*, void*, float*, float*, float, float*))&GetZoomedMiniMapUVFromPos2)(out, a2, a3, a4, f6, (float*)a7);
 
     float v6 = a3[0];
     float v7 = a3[1];
@@ -2647,42 +2652,72 @@ void cSPUIMinimapWin::FUN_00e0be50()
     VT_EC((char*)this + 4, mpField98C);
 }
 
+// The icon and window views ComputeIconPositionFromMinimapCoords works with.
+struct cMinimapArea {
+    float mLeft, mTop, mRight, mBottom;
+    cMinimapArea(const cMinimapArea& o) : mLeft(o.mLeft), mTop(o.mTop), mRight(o.mRight), mBottom(o.mBottom) {}
+    float Width() const { return mRight - mLeft; }
+    float Height() const { return mBottom - mTop; }
+};
+struct cMinimapAreaWindow {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual const cMinimapArea& GetArea();                 // +0x38
+};
+struct cMinimapIconWindow : cMinimapAreaWindow {
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void SetLocation(float x, float y);            // +0x64
+    virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(uint32_t flag, bool on);          // +0x7c
+};
+struct cModeApp {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual uint32_t GetGameMode();                        // +0x38
+};
+
 // @ 0x00e0bf40
+// Centres an icon on a minimap point: outside the map area it is hidden, or in the modes with a full map pushed back in.
 void cSPUIMinimapWin::ComputeIconPositionFromMinimapCoords(float* p2, void* p3, char p4)
 {
-    float* r1 = (float*)VT_38(p3);
-    float lo0 = r1[0];
-    float lo1 = r1[1];
-    float lo2 = r1[2];
-    float lo3 = r1[3];
+    cMinimapIconWindow* const icon = (cMinimapIconWindow*)p3;
+    const cMinimapArea iconArea = icon->GetArea();
     float x = p2[0];
     float y = p2[1];
-    float edge = (float)mBytes280[(int)(mF218 * y) + 0x30] * mF220;
-    void* iw = mpObj4;
-    int flag = 1;
-    float* r2 = (float*)VT_38(iw);
-    float inner0 = r2[0];
-    float inner2 = r2[2];
-    void* app = SP::App();
-    void* gm = VT_38(app);
-    float big = (lo2 - lo0) * 2.0f;
-    if ((gm == (void*)0x1654c02 || (gm == (void*)0x1654c10 && p4 == 0)) &&
-        (x < big + edge || ((inner2 - inner0) - edge) - big < x))
-        flag = 0;
-    float halfH = (lo3 - lo1) * 0.5f;
-    if ((gm != (void*)0x1654c02 && (gm != (void*)0x1654c10 || p4 != 0)) ||
-        (halfH <= y && y <= ((float*)VT_38(iw))[3] - ((float*)VT_38(iw))[1] - halfH)) {
-        float* r3 = (float*)VT_38(iw);
-        if (halfH <= y && (r3[3] - r3[1]) - halfH < y)
-            VT_38(iw);
+    const float iconWidth = iconArea.Width();
+    const float iconHeight = iconArea.Height();
+    bool visible = true;
+    const float inset = GetRowInset(y);
+    const float right = ((cMinimapAreaWindow*)&mpObj4)->GetArea().Width() - inset;
+    const uint32_t mode = ((cModeApp*)SP::App())->GetGameMode();
+
+    if ((mode == 0x1654c02 || (mode == 0x1654c10 && !p4)) && (x < inset + iconWidth * 2.0f || x > right - iconWidth * 2.0f)) {
+        visible = false;
+        x -= iconWidth * 0.5f;
+    } else if (x < inset + iconWidth * 0.5f) {
+        x = inset;
+    } else if (x > right - iconWidth * 0.5f) {
+        x = right - iconWidth;
     } else {
-        flag = 0;
+        x -= iconWidth * 0.5f;
     }
-    void* o = (void*)((void* (__thiscall*)(void*, int, int))
-                      ((void***)*(void**)p3)[0x7c / 4])(p3, 1, flag);
-    float w = lo3 - lo1;
-    ((void (__thiscall*)(void*, float, float))
-     ((void***)*(void**)o)[0x64 / 4])(o, w, y);
+
+    const float halfHeight = iconHeight * 0.5f;
+    if ((mode == 0x1654c02 || (mode == 0x1654c10 && !p4)) &&
+        (y < halfHeight || y > ((cMinimapAreaWindow*)&mpObj4)->GetArea().Height() - halfHeight)) {
+        visible = false;
+        y -= halfHeight;
+    } else if (y < halfHeight) {
+        y = 0.0f;
+    } else if (y > ((cMinimapAreaWindow*)&mpObj4)->GetArea().Height() - halfHeight) {
+        y = ((cMinimapAreaWindow*)&mpObj4)->GetArea().Height() - iconHeight;
+    } else {
+        y -= halfHeight;
+    }
+
+    icon->SetFlag(1, visible);
+    icon->SetLocation(x, y);
 }
 
 // @ 0x00e0c1f0
@@ -2702,6 +2737,57 @@ void cSPUIMinimapWin::FUN_00e0c1f0(float* v)
     VT_90((char*)this + 4);
     VT_8C(this);
     mFlags35C |= 3;
+}
+
+// Limits of the zoom that shows every point of interest, in radians
+static float sMinPoiSpan = kMapPi * 0.125f;             // 0x016a2064
+static float sMaxPoiSpan = kMapPi;                           // 0x016a2068
+static float sPoiMargin = kMapHalfPi * 0.15f;          // 0x016a206c
+
+// @ 0x00e0c320  zoom and centre the minimap so that every point of interest fits
+void cSPUIMinimapWin::FUN_00e0c320(bool refresh)
+{
+    const float lonMin = mPoiLonMin - sPoiMargin;
+    mPoiLonMin = lonMin;
+    const float lonMax = mPoiLonMax + sPoiMargin;
+    mPoiLonMax = lonMax;
+    const float latMin = mPoiLatMin - sPoiMargin;
+    mPoiLatMin = latMin;
+    const float latMax = mPoiLatMax + sPoiMargin;
+    mPoiLatMax = latMax;
+
+    float span = lonMax - lonMin;                            // the map is twice as wide as it is high
+    if (span < (latMax - latMin) * 2.0f)
+        span = (latMax - latMin) * 2.0f;
+    if (sMinPoiSpan > span)
+        span = sMinPoiSpan;
+
+    const float center = (lonMax - lonMin) * 0.5f + lonMin;
+    mPoiLonMin = center - span * 0.5f;
+    mPoiLonMax = span * 0.5f + center;
+
+    bool fits = true;
+    if (span > sMaxPoiSpan) {
+        span = kMapHalfPi * 0.5f;
+        fits = false;
+    }
+    const float zoom = span * 0.5f;
+    mF350 = zoom;
+
+    if (fits) {
+        const float lat = (mPoiLatMax - mPoiLatMin) * 0.5f + mPoiLatMin;
+        const float lon = zoom + mPoiLonMin;
+        float v[3];
+        v[0] = sinf(lon) * cosf(lat);
+        v[1] = cosf(lat) * cosf(lon);
+        v[2] = sinf(lat);
+        FUN_00e0c1f0(v);
+    }
+    if (refresh) {
+        VT_90((char*)this + 4);
+        VT_8C(this);
+        mFlags35C |= 3;
+    }
 }
 
 // @ 0x00e0c2a0

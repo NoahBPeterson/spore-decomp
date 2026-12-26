@@ -10,9 +10,10 @@
 #include "SP/cEmpire.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPMission.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 #include "EA/Variant.h"
 int GetUniverseContext();                           // 0x01021080
-namespace SP { void* GetActivePlanet(); }
+namespace SP { void* GetActivePlanet(); cEmpire* GetPlayerEmpire(); }  // 0x01021260, 0x01021300
 namespace EA { class PropertyValue { public: bool* GetBool(); }; }
 struct RefObj4;
 struct MissionWideString;
@@ -24,6 +25,7 @@ namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c471c0();  // 0x00c471c0
     void FUN_00c472e0();  // 0x00c472e0
+    void Update(int deltaMs);
 }; }
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
@@ -101,7 +103,6 @@ public:
     cMissionFindAliens();
     bool IsActive() { return ((SP::cSPMission*)this)->IsActive(); }
     void* GetTargetRecord(uint32_t nType);
-    void* UpdateBase(void* pParam);
     void BaseCtor();
     __forceinline void GetText(uint32_t nPropertyId, void* pParam)
     { ((SP::cSPMission*)this)->GetText(nPropertyId, (eastl::basic_string<wchar_t, eastl::allocator>*)pParam); }
@@ -110,7 +111,9 @@ public:
     void GetUIShortDescription(eastl::string16* description);
     char Init();
     virtual bool HandleMessage(unsigned message, void* data);
-    void Update(void* pParam);
+    int Update(int delta);
+    bool HasContact();
+    void SetFindAliensState(int state);
     void ReturnForRewards();
     char BindTarget();
 
@@ -128,15 +131,11 @@ public:
     int32_t mnNumAliensFound;                   // 0x1f8
     bool mbContactGrob;                         // 0x1fc
 };
-int32_t GetPlayerEmpire();
 void* GetPropertyAsKeyArray();
 void AssignString(void* pDst, void* pValue);
 char BaseMissionInit(void* pMission);
 void RemoveAliensHerd(void* pPlanet);
-char CheckMissionProgress();
-char CheckAliensComplete();
 char CheckHerdsComplete();
-char SetMissionState(void* pMission);
 void HandleMissionMessage(void* pMission, int nMessage, void* pParam);
 void SetMissionFlag(void* pTarget, int nValue);
 void OnAcceptMission(void* pMission);
@@ -232,58 +231,72 @@ void cMissionFindAliens::GetUILongDescription(void* pParam)
     }
 }
 
-// @ 0x00c55390
-void cMissionFindAliens::Update(void* pParam)
+// What the update reaches outside this file, under the names the defining files use.
+struct Mission { void FUN_00c5ed90(int state); };                           // 0x00c5ed90
+struct CPlanet { void* FUN_00c71e30(); };                                   // 0x00c71e30  GetEmpire
+struct cPlanet_s00c8_30f0 { int GetTechLevel(); };                          // 0x00c70e00
+struct cStarManager_s00ba_8830 { void* GetByFieldID(); };                   // 0x00ba93b0  the Grox empire
+struct cSPPlayerInventory { char mPad0[0x74c]; bool mbCanContactAliens; };
+void* __cdecl GetUFOSimulator();                                            // 0x00ffbe50
+
+// The player is over a planet of the empire this mission is about.
+__forceinline bool cMissionFindAliens::HasContact()
 {
-    int32_t nResult = (int32_t)(intptr_t)UpdateBase(pParam);
-    if (nResult != 3)
-        return;
-
-    if (mnNumAliensFound != 0) {
-        if (mnNumAliensFound != 1)
-            return;
-        int32_t nContext = GetUniverseContext();
-        if (nContext != 1 && nContext != 0)
-            return;
-
-        if (!mbContactGrob) {
-            if (SP::GetActivePlanet() != nullptr && CheckMissionProgress() == 5) {
-                if (CheckAliensComplete() == (char)GetPlayerEmpire())
-                    return;
-            }
-        } else {
-            if (SP::GetActivePlanet() == nullptr)
-                return;
-            if (CheckAliensComplete() != (char)(intptr_t)SP::NounManager())
-                return;
-        }
-        if (mnNumAliensToFind != 0) {
-            mnNumAliensToFind = 0;
-            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
-        }
-        return;
+    if (mbContactGrob) {
+        CPlanet* const planet = (CPlanet*)SP::GetActivePlanet();
+        return planet && planet->FUN_00c71e30() == ((cStarManager_s00ba_8830*)SP::StarManager())->GetByFieldID();
     }
+    CPlanet* const planet = (CPlanet*)SP::GetActivePlanet();
+    return planet && ((cPlanet_s00c8_30f0*)planet)->GetTechLevel() == 5 &&
+           planet->FUN_00c71e30() != SP::GetPlayerEmpire();
+}
 
-    int32_t nContext = GetUniverseContext();
-    if (nContext != 1 && nContext != 0)
-        return;
-
-    if (!mbContactGrob) {
-        if (SP::GetActivePlanet() == nullptr)
-            return;
-        if (CheckMissionProgress() != 5)
-            return;
-        if (CheckAliensComplete() == (char)GetPlayerEmpire())
-            return;
-    } else {
-        if (SP::GetActivePlanet() == nullptr)
-            return;
-        if (CheckAliensComplete() != (char)(intptr_t)SP::NounManager())
-            return;
-    }
-    if (SetMissionState(this)) {
+__forceinline void cMissionFindAliens::SetFindAliensState(int state)
+{
+    if (mnFindAliensState != state) {
+        mnFindAliensState = state;
         ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
     }
+}
+
+// @ 0x00c55390
+int cMissionFindAliens::Update(int delta)
+{
+    typedef int (SP::cSPMission_s00c4_6ab0::*UpdateFn)(int);
+    const int state = (((SP::cSPMission_s00c4_6ab0*)this)->*(UpdateFn)&SP::cSPMission_s00c4_6ab0::Update)(delta);
+    if (state == 3) {
+        switch (mnFindAliensState) {
+        case 0: {
+            const int context = GetUniverseContext();
+            if (context != 1 && context != 0)
+                break;
+            if (HasContact()) {
+                if (((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory()->mbCanContactAliens)
+                    ((Mission*)this)->FUN_00c5ed90(1);
+            }
+            break;
+        }
+        case 1: {
+            const int context = GetUniverseContext();
+            if (context != 1 && context != 0)
+                break;
+            if (mbContactGrob) {
+                CPlanet* const planet = (CPlanet*)SP::GetActivePlanet();
+                if (planet && planet->FUN_00c71e30() == ((cStarManager_s00ba_8830*)SP::StarManager())->GetByFieldID())
+                    break;
+                SetFindAliensState(0);
+            } else {
+                CPlanet* const planet = (CPlanet*)SP::GetActivePlanet();
+                if (planet && ((cPlanet_s00c8_30f0*)planet)->GetTechLevel() == 5 &&
+                    planet->FUN_00c71e30() != SP::GetPlayerEmpire())
+                    break;
+                SetFindAliensState(0);
+            }
+            break;
+        }
+        }
+    }
+    return state;
 }
 
 // @ 0x00c55500

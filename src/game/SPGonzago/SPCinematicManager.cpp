@@ -2154,6 +2154,15 @@ struct cPropertyList_s005a2600 {
     virtual bool QueryProperty(unsigned id, void** out);
     virtual void* GetProperty(unsigned id);
 };
+struct cTerrainPoint {
+    float x, y, z;
+    cTerrainPoint() {}
+    cTerrainPoint(const cTerrainPoint& p) : x(p.x), y(p.y), z(p.z) {}
+    cTerrainPoint& operator=(const cTerrainPoint& p) { x = p.x; y = p.y; z = p.z; return *this; }
+    cTerrainPoint(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    cTerrainPoint& operator+=(const cTerrainPoint& p) { x += p.x; y += p.y; z += p.z; return *this; }
+    cTerrainPoint operator*(float s) const { return cTerrainPoint(x * s, y * s, z * s); }
+};
 namespace EA { namespace Swarm {
 struct cTransform_s005a2600 {
     uint16_t mFlags;
@@ -2163,14 +2172,39 @@ struct cTransform_s005a2600 {
     rw::math::fpu::Matrix33Template<float, 0> mRotation;
     void PreRotateX(float angle);   // 0x005a2d90
     void PreRotateY(float angle);   // 0x004099b0
+    void PreTranslateBy(const cTerrainPoint& v) { PreTranslateBy(mScale, v); }
+    void PreTranslateBy(const float& s, const cTerrainPoint& v)
+    {
+        cTerrainPoint t;
+        t.x = s * v.x;
+        t.y = s * v.y;
+        t.z = s * v.z;
+        *(cTerrainPoint*)mOffset += Rotate(t);
+        mFlags |= 4;
+        mModificationCount = mModificationCount + 1;
+    }
+    cTerrainPoint Rotate(const cTerrainPoint& v) const
+    {
+        cTerrainPoint r;
+        r.x = (mRotation.yAxis.x * v.y + mRotation.zAxis.x * v.z) + mRotation.xAxis.x * v.x;
+        r.y = (mRotation.yAxis.y * v.y + mRotation.zAxis.y * v.z) + mRotation.xAxis.y * v.x;
+        r.z = (mRotation.yAxis.z * v.y + mRotation.zAxis.z * v.z) + mRotation.xAxis.z * v.x;
+        return r;
+    }
+    void PostTranslateBy(const cTerrainPoint& v)
+    {
+        cTerrainPoint* tr = (cTerrainPoint*)mOffset;
+        float x = tr->x + v.x;
+        float y = tr->y + v.y;
+        float z = tr->z + v.z;
+        tr->x = x;
+        tr->y = y;
+        tr->z = z;
+        mFlags |= 4;
+        mModificationCount = mModificationCount + 1;
+    }
 };
 }}
-struct cTerrainPoint {
-    float x, y, z;
-    cTerrainPoint() {}
-    cTerrainPoint(const cTerrainPoint& p) : x(p.x), y(p.y), z(p.z) {}
-    cTerrainPoint& operator=(const cTerrainPoint& p) { x = p.x; y = p.y; z = p.z; return *this; }
-};
 cTerrainPoint g_15e6a6c;   // 0x015e6a6c  fixed reference point
 struct cTerrainCameraState {
     float mPitch, mYaw, mZoom, mPosX, mPosY;
@@ -2477,36 +2511,29 @@ void* Cam::ScalarDelete(unsigned flags)
     return this;
 }
 
+static inline cTerrainPoint TerrainPoint(float x, float y, float z) { cTerrainPoint p; p.x = x; p.y = y; p.z = z; return p; }
+static inline float ClampZoom(float v, float lo, float hi)
+{
+    if (v > hi)
+        return hi;
+    if (lo > v)
+        return lo;
+    return v;
+}
+
 // @ 0x005a3080
 void Cam::UpdateTransform(EA::Swarm::cTransform_s005a2600* t)
 {
-    EA::Swarm::cTransform_s005a2600* tr = t;
-    float k = 0.52f / *(float*)((char*)this + 0x8c);
-    float v = *(float*)((char*)this + 0x4c);
-    if (v > *(float*)((char*)this + 0x5c))
-        v = *(float*)((char*)this + 0x5c);
-    else if (*(float*)((char*)this + 0x58) > v)
-        v = *(float*)((char*)this + 0x58);
-    tr->PreRotateY(-*(float*)((char*)this + 0x44));
-    tr->PreRotateX(*(float*)((char*)this + 0x48));
-    float ax = -*(float*)((char*)this + 0x50) * v * k;
-    float ay = -v;
-    float az = *(float*)((char*)this + 0x54) * v * k;
-    float s = tr->mScale;
-    ax *= s;
-    ay *= s;
-    az *= s;
-    float* m = &tr->mRotation.xAxis.x;
-    tr->mOffset[0] += m[6] * az + m[3] * ay + m[0] * ax;
-    tr->mOffset[1] += m[7] * az + m[4] * ay + m[1] * ax;
-    tr->mOffset[2] += m[8] * az + m[5] * ay + m[2] * ax;
-    tr->mFlags |= 4;
-    tr->mModificationCount++;
-    tr->mOffset[0] += *(float*)((char*)this + 0x74);
-    tr->mOffset[1] += *(float*)((char*)this + 0x78);
-    tr->mOffset[2] += *(float*)((char*)this + 0x7c);
-    tr->mFlags |= 4;
-    tr->mModificationCount++;
+    float scale = 0.52f / mScale;
+    float zoom = mTarget.mZoom;
+    if (zoom > mMaxZoom)
+        zoom = mMaxZoom;
+    else if (mMinZoom > zoom)
+        zoom = mMinZoom;
+    t->PreRotateY(-mTarget.mPitch);
+    t->PreRotateX(mTarget.mYaw);
+    t->PreTranslateBy(TerrainPoint(-(mTarget.mPosX * zoom * scale), -zoom, mTarget.mPosY * zoom * scale));
+    t->PostTranslateBy(mEye);
 }
 
 // @ 0x005a2b30

@@ -15,7 +15,7 @@
 #include "SP/Accessor.h"
 struct TransformSource;
 struct cSPEditorBlock_s004a_6f10;
-namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10*); } }   // 0x004a6f10
+namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10* block, void* pileList); } }   // 0x004a6f10
 struct BoundingBoxF;
 class RetailEditorBlock {  // defined in SPBake/SPEditorBlock.cpp
 public:
@@ -288,7 +288,7 @@ bool PlanarInter::OnMouseUp(int button, float x, float y, int mods) {
         }
       }
     }
-    ((void (*)(TransformSource*, void*))&SP::EditorUtils::DeleteInvalidBlocks)((TransformSource*)m1c, &mPile);
+    SP::EditorUtils::DeleteInvalidBlocks((cSPEditorBlock_s004a_6f10*)m1c, &mPile);
   }
   ((PM::cSwarmManager*)SP::EditorEffects())->Remove(0x16d0daed);
   return true;

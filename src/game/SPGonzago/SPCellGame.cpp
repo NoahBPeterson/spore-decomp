@@ -7872,11 +7872,7 @@ float FUN_00e6d200(cCell* c, int a2, int a3, int a4)
         fadeOut = fadeOut * s;
     }
 
-    EffectObj* obj;
-    {
-        cCellPool& pool = gspCellGfx_s00e6_cbd0->mEffects;
-        obj = (EffectObj*)pool.At(c->mPoolHandle);
-    }
+    EffectObj* const obj = (EffectObj*)gspCellGfx_s00e6_cbd0->mEffects.Get(c->mPoolHandle);
     obj->FUN_00e4f330(effectId, duration, fadeIn, fadeOut, flags);
 
     if ((char)flags)
@@ -10761,6 +10757,19 @@ __declspec(noinline) static void sDropPieces(void* cell, KeyMap4* list, int loot
     }
 }
 }  // namespace SP
+
+// @ 0x00e61d90
+// The effect that a cell's catalog entry lists for a state, at the cell and turned towards the target.
+__declspec(noinline) static void sPlayStateEffect(cCell* cell, cCell* target, int state)
+{
+    cGuard16 entryRef;
+    const int* entry = (const int*)FUN_00e4cc40(cell->mType, &entryRef);
+    cGuard16 effectRef;
+    const uint32* effects = (const uint32*)FUN_00e4cc40(entry[0], &effectRef);
+    if (effects[state] != 0)
+        SP::sPlayEffect(cell->mEffectGroup != gspCellGame->midPlayerCell, &effects[state], (const Vector3*)&cell->mPosition, (const Vector3*)&target->mPosition);
+}
+void Keep_00e61d90(cCell* cell, cCell* target, int state) { sPlayStateEffect(cell, target, state); }
 
 static inline cCellPool& CellInteractions() { return gspCellGame->mInteractions; }
 // @ 0x00e671c0

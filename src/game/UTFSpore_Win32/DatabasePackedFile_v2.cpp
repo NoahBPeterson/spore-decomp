@@ -32,7 +32,7 @@ struct ChangeSet {  // defined in UTFSpore_Win32/Manager.cpp
 }; }
 struct HoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
     void FUN_006bff10(HoleTable*);  // 0x006bff10
-    bool FUN_006bff90(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bff90
+    bool FUN_006bff90(unsigned __int64, unsigned __int64);  // 0x006bff90
     void FUN_006bfda0(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bfda0
 };
 struct PFHoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
@@ -947,14 +947,15 @@ void DatabasePackedFile::RebuildHoleTable()
     ((PFHoleTable*)&mHoleTable1)->FUN_006bef70(lo, hi);
     if ((mnHoleFlags & 2) != 0) {
         ((PFHoleTable*)&mHoleTable0)->FUN_006bef70(0, 0);
-        ((HoleTable*)&mHoleTable0)->FUN_006bff90(0, 0, 0x78, 0);
+        ((HoleTable*)&mHoleTable0)->FUN_006bff90(0, 0x78);
         if ((mnHoleFlags & 8) != 0) {
             WriteFileSpan("BUSY", 0, 0, 4);
             mbHeaderDirty = true;
             mbIndexDirty = true;
             return;
         }
-        if (((HoleTable*)&mHoleTable0)->FUN_006bff90(mHeaderInfo[8], mHeaderInfo[9], mHeaderInfo[11], 0) &&
+        HoleTable& holes = (HoleTable&)mHoleTable0;
+        if (holes.FUN_006bff90(*(const uint64*)&mHeaderInfo[8], mHeaderInfo[11]) &&
             mpIndex->PopulateHoleTable(&mHoleTable0, 0x78, 0, lo, hi))
             return;
         ((PFHoleTable*)&mHoleTable0)->FUN_006bef70(lo, hi);

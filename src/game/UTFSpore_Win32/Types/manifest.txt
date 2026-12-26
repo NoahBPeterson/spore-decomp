@@ -9,3 +9,4 @@
 ../src/game/UTFSpore_Win32/Types.cpp  _Inv3  0095f490  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Types.cpp  ?TransformPoint3B@CM@@QAEXPAMPBM@Z  0095efb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Types.cpp  ?TransformPoint3@CM@@QAEXPAMPBM@Z  0095eeb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Types.cpp  ?Invert@CM@@QAEXXZ  0095f620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

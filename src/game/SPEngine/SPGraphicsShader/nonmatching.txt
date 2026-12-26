@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00777760 5 regalloc: cShaderBase::Write: complete, 216 of 217 bytes, proven equivalent (angr layer); each value goes through a small by-value write helper (retail's shared stack slots). Left: retail builds the vertex shader version in eax and copies it to ebp, ours builds it in ebp (the pixel shader one is the same in both). About 60 forms of the version expression did not move it. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

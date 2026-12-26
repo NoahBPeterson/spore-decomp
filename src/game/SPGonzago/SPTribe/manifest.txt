@@ -134,3 +134,5 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?UpdateToolPositions@cTribe_s00c9_a080@@QAEXXZ  00c91250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?RemoveCreature@cTribe_s00c9_5980@SP@@QAEXPAXE@Z  00c95ee0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?InsertRegionValue@cTribe_s00c9_7220@@QAEHIPAX@Z  00c97ca0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?PromoteHeap@@YAXPAUVec3@@HHU1@1@Z  00c90f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?RefreshAreaEffect@cTribe_s00c9_0b40@@QAEXXZ  00c91700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -9,7 +9,6 @@
 00d03d70  0  other: moved from match/slices/s00d03860/s00d03860.cpp
 00d03fd0  0  other: moved from match/slices/s00d03860/s00d03860.cpp
 00d04290  0  other: moved from match/slices/s00d03860/s00d03860.cpp
-00d04aa0 472 world-map serializer (stream reads + cVarListSerializer); eastl copy-constructor inlined differently (equiv WEAK)
 00d05010  0  other: moved from match/slices/s00d04750/s00d04750.cpp
 00d05240  0  other: moved from match/slices/s00d04750/s00d04750.cpp
 00d01110  0  other: restored from match/slices/s00d00ee0/s00d00ee0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

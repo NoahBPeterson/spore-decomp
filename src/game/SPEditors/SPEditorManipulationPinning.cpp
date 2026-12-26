@@ -198,10 +198,10 @@ namespace EditorUtils {
 void RepinBlockToTorso(RWXform* block, cSPVector3 pos, cSPMatrix3_s005b_1e30 orient, int flag);   // 0x0049fbd0
 }
 }
-namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(::cSPEditorBlock_s004a_6f10* block); } }  // 0x004a6f10
+namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(::cSPEditorBlock_s004a_6f10* block, void* pileList); } }  // 0x004a6f10
 namespace SP {
 namespace EditorUtils {
-inline void DeleteInvalidBlocks(RWXform* block, void* pileList) { DeleteInvalidBlocks((::cSPEditorBlock_s004a_6f10*)block); }                              // 0x004a6f10
+inline void DeleteInvalidBlocks(RWXform* block, void* pileList) { DeleteInvalidBlocks((::cSPEditorBlock_s004a_6f10*)block, pileList); }                              // 0x004a6f10
 }
 }
 namespace SP {
@@ -786,18 +786,28 @@ __declspec(noinline) cSPQuaternion_s005b_1e30 __cdecl Lerp(const cSPQuaternion_s
   }
 }
 
+struct cPinVector : cSPVector3 {
+  cPinVector() {}
+  cPinVector(float ax, float ay, float az) : cSPVector3(ax, ay, az) {}
+  cPinVector(const cSPVector3& v) : cSPVector3(v) {}
+  cPinVector& operator=(const cPinVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+inline cPinVector RotateByBlock(const float* m, const cSPVector3& v)
+{
+  cPinVector r;
+  r.x = (m[3] * v.y + m[6] * v.z) + m[0] * v.x;
+  r.y = (m[1] * v.x + m[4] * v.y) + m[7] * v.z;
+  r.z = (m[2] * v.x + m[5] * v.y) + m[8] * v.z;
+  return r;
+}
+inline cPinVector operator+(const cSPVector3& a, const cPinVector& b) { return cPinVector(a.x + b.x, a.y + b.y, a.z + b.z); }
 // @ 0x005b1e30
 namespace SP {
 bool cSPEditorManipulationPinning::OnMouseUp(int button, float x, float y, int modifiers)
 {
   if (mManipulateCursor && mBlock.mpObject) {
-    cSPVector3 world(
-        mBlock->mPosition.x + ((mBlock->mRot[3] * mMouseOffset3D.y + mBlock->mRot[6] * mMouseOffset3D.z) +
-                               mMouseOffset3D.x * mBlock->mRot[0]),
-        mBlock->mPosition.y + ((mBlock->mRot[1] * mMouseOffset3D.x + mBlock->mRot[4] * mMouseOffset3D.y) +
-                               mBlock->mRot[7] * mMouseOffset3D.z),
-        mBlock->mPosition.z + ((mBlock->mRot[2] * mMouseOffset3D.x + mBlock->mRot[5] * mMouseOffset3D.y) +
-                               mBlock->mRot[8] * mMouseOffset3D.z));
+    const cSPVector3& position = mBlock->mPosition;
+    cSPVector3 world = position + RotateByBlock(mBlock->mRot, mMouseOffset3D);
     float sx, sy;
     WorldToScreen(&world, &sx, &sy);
     float dx = sx - x;
@@ -809,33 +819,31 @@ bool cSPEditorManipulationPinning::OnMouseUp(int button, float x, float y, int m
 
   cSPMatrix3_s005b_1e30 rot;
   Matrix3FromQuaternion(&rot, &mTargetOrientation);
-  EditorUtils::RepinBlockToTorso(mBlock.mpObject, mTargetPosition, rot, 0);
+  EditorUtils::RepinBlockToTorso(mBlock, mTargetPosition, rot, 0);
   GetMsgSink()->Fire(0x03f1bf5d);
   GetMsgSink()->Fire(0x03f1bf5e);
 
   if (mChangedObject) {
     if (mOriginalParent) {
-      if (mBlock.mpObject->mParent) {
+      if (mBlock->mParent) {
         EA::AutoRefCount<AnimEventInfo> info(new ("Editor", 0, 0, 0, 0) AnimEventInfo());
-        info->MessageSend((eAnimatedEvent)0xda95baa5, (::RWXform*)mBlock.mpObject, (SP::cSPEditorModel_s0059_d300*)(mBlock.mpObject == 0 ? 0 : mBlock.mpObject->mEditorModel), 0, false,
+        info->MessageSend((eAnimatedEvent)0xda95baa5, (::RWXform*)mBlock.mpObject, (SP::cSPEditorModel_s0059_d300*)(mBlock.mpObject == 0 ? 0 : mBlock->mEditorModel), 0, false,
                           0.0f, false, -1, 1.0f);
       } else {
         EA::AutoRefCount<AnimEventInfo> info(new ("Editor", 0, 0, 0, 0) AnimEventInfo());
-        info->MessageSend((eAnimatedEvent)0x0428e920, (::RWXform*)mBlock.mpObject, (SP::cSPEditorModel_s0059_d300*)(mBlock.mpObject == 0 ? 0 : mBlock.mpObject->mEditorModel), 0, false,
+        info->MessageSend((eAnimatedEvent)0x0428e920, (::RWXform*)mBlock.mpObject, (SP::cSPEditorModel_s0059_d300*)(mBlock.mpObject == 0 ? 0 : mBlock->mEditorModel), 0, false,
                           0.0f, false, -1, 1.0f);
       }
-    } else if (mBlock.mpObject->mParent) {
+    } else if (mBlock->mParent) {
       EA::AutoRefCount<AnimEventInfo> info(new ("Editor", 0, 0, 0, 0) AnimEventInfo());
-      info->MessageSend((eAnimatedEvent)0x8e04ce1a, (::RWXform*)mBlock.mpObject, (SP::cSPEditorModel_s0059_d300*)(mBlock.mpObject == 0 ? 0 : mBlock.mpObject->mEditorModel), 0, false,
+      info->MessageSend((eAnimatedEvent)0x8e04ce1a, (::RWXform*)mBlock.mpObject, (SP::cSPEditorModel_s0059_d300*)(mBlock.mpObject == 0 ? 0 : mBlock->mEditorModel), 0, false,
                         0.0f, false, -1, 1.0f);
     }
   }
 
-  if (mBlock.mpObject->mParent) {
-    RWXform* parent = mBlock.mpObject->mParent;
-    parent->SetHighlight(mParentPreviousState, 1, 0, 1);
-    RWXform* b = mBlock.mpObject;
-    b->SetVecC(*(cSPVector3*)&b->mRot[3]);
+  if (mBlock->mParent) {
+    mBlock->mParent->SetHighlight(mParentPreviousState, 1, 0, 1);
+    ((m00437b00::RWXform*)mBlock.mpObject)->SetVecC(*(cSPVector3*)&mBlock->mRot[3]);
   }
   EditorUtils::DeleteInvalidBlocks(mBlock.mpObject, &mPileList);
   return true;

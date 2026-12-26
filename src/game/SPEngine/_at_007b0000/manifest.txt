@@ -2,3 +2,4 @@
 ../src/game/SPEngine/_at_007b0000.cpp  ?FUN_007b1f40@@YAPAXPAURasterHdr@@@Z  007b1f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007b0000.cpp  ?FUN_007b2270@@YAXPAEHHHHPBEHH@Z  007b2270  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007b0000.cpp  ?SaveTga7b2380@@YA_NPBDPAVRaster@graphics@rw@@@Z  007b2380  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_007b0000.cpp  ?FUN_007b2320@@YAXPAEHHHHPBEHH@Z  007b2320  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

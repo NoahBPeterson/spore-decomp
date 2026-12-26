@@ -590,8 +590,6 @@ struct GridEntry_s0065_15a0 {
     GridEntry_s0065_15a0& operator=(const GridEntry_s0065_15a0&);   // 0x0064f450
 };
 namespace eastl {
-template <typename It, typename Distance, typename T, typename Compare>
-void promote_heap_ref(It first, Distance topPosition, Distance position, T value, Compare& compare);
 template <class ForwardIterator, class T, class Compare>
 ForwardIterator lower_bound(ForwardIterator first, ForwardIterator last, const T& value, Compare compare)
 {
@@ -1206,6 +1204,8 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     int  FindFirstVisibleEntry();                                // 0x00653b80
     void UpdateScrolling(int a);                                 // 0x0064fa20
 };
+struct AssignTag_s0065_6240 { AssignTag_s0065_6240() {} };
+struct AssetRecord_s0065_6240 { unsigned int mFields[4]; };
 struct IntKeyVecBase { void* mpBegin; IntKeyVecBase() : mpBegin(0) {} };
 struct IntKeyVec : IntKeyVecBase {
     void*         mpEnd;             // +0x04
@@ -1222,15 +1222,16 @@ struct IntKeyVec : IntKeyVecBase {
         mpBegin = mStore;
         mpCapacityEnd = (char*)mStore + sizeof(mStore);
     }
-    IntKeyVec(void* first, void* last, void* extra)
+    IntKeyVec(const IntKeyVec& x)
     {
-        mAllocBuf = mStore;
-        mpEnd = mStore;
-        mpBegin = mStore;
-        mpCapacityEnd = (char*)mStore + sizeof(mStore);
-        Assign(first, last, extra);
+        void* const buffer = mStore;
+        mAllocBuf = buffer;
+        mpEnd = buffer;
+        mpBegin = buffer;
+        mpCapacityEnd = (char*)buffer + sizeof(mStore);
+        Assign(x.mpBegin, x.mpEnd, AssignTag_s0065_6240());
     }
-    void Assign(void* first, void* last, void* extra);   // 0x00654050
+    void Assign(void* first, void* last, AssignTag_s0065_6240 tag);   // 0x00654050
 };
 extern "C" void* __cdecl FUN_006536e0(void* first, void* last, IntKeyVec keys);                    // 0x006536e0
 extern "C" void* __cdecl FUN_00653780(void* dst, void* last, void* src, IntKeyVec keys);            // 0x00653780
@@ -1423,17 +1424,23 @@ struct AutoRefCount_s0065_35b0 {
     }
     AutoRefCount_s0065_35b0& operator=(const AutoRefCount_s0065_35b0&);
 };
+struct GridEntryKey_s0065_35b0 {
+    unsigned int mInstance, mType, mGroup;
+    GridEntryKey_s0065_35b0() : mInstance(0), mType(0), mGroup(0) {}
+};
+struct GridEntryPos_s0065_35b0 {
+    float x, y;
+    GridEntryPos_s0065_35b0() {}
+    GridEntryPos_s0065_35b0(const GridEntryPos_s0065_35b0& other) : x(other.x), y(other.y) {}
+};
 struct GridEntry_s0065_35b0 {
-    void* m00;
-    void* m04;
-    void* m08;
+    GridEntryKey_s0065_35b0 mKey;                             // +0x00
     AutoRefCount_s0065_35b0<EntryView_s0065_35b0> m0c;
     AutoRefCount_s0065_35b0<EntryData_s0065_35b0> m10;
-    float m14;
-    float m18;
+    GridEntryPos_s0065_35b0 mPos;                             // +0x14
     bool  m1c;
     bool  m1d;
-    GridEntry_s0065_35b0() : m00(0), m04(0), m08(0) {}
+    GridEntry_s0065_35b0() {}
     GridEntry_s0065_35b0& operator=(const GridEntry_s0065_35b0&);   // 0x0064f450
 };
 struct CompareA {                 // 0x0064ff90: by value
@@ -1448,9 +1455,8 @@ GridEntry_s0065_35b0* DestroyRange(GridEntry_s0065_35b0* first, GridEntry_s0065_
 void       CopyBackward(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0* destEnd);        // 0x64f950
 GridEntry_s0065_35b0* GetPartitionA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0 pivot, CompareA compare); // 0x652e70
 GridEntry_s0065_35b0* GetPartitionB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0 pivot, TypeGridEntrySort_s0065_35b0* compare = 0);  // 0x653110
-void       MakeHeapA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last);                               // 0x6533d0
-void       AdjustHeapA(GridEntry_s0065_35b0* first, int top, int heapSize, int pos, GridEntry_s0065_35b0 value);  // 0x6525d0
-extern "C" void       FUN_00653470(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last) throw(...);                               // 0x653470
+void       AdjustHeapA(GridEntry_s0065_35b0* first, int top, int heapSize, int pos, GridEntry_s0065_35b0 value, CompareA compare);  // 0x6525d0
+extern "C" void       FUN_00653470(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, CompareA compare) throw(...);                               // 0x653470
 void       PartialSortB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last, TypeGridEntrySort_s0065_35b0* compare = 0);  // 0x653230
 const GridEntry_s0065_35b0& MedianA(const GridEntry_s0065_35b0& a, const GridEntry_s0065_35b0& b, const GridEntry_s0065_35b0& c, CompareA compare); // 0x6515a0
 GridEntry_s0065_35b0** FUN_0064f730(GridEntry_s0065_35b0** pOut, GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last,
@@ -1505,7 +1511,6 @@ inline const GridEntry_s0065_35b0& medianRef(const GridEntry_s0065_35b0& a, cons
     }
     return b;
 }
-void PartialSortA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last);
 void PartialSortA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last, CompareA compare); // 0x00653960
 struct cSPUIAssetGrid_s0065_35b0 {
     int GridScanFwd();
@@ -3567,7 +3572,7 @@ template <typename It, typename Distance, typename T, typename Compare> __declsp
         *(first + position) = *(first + (childPosition - 1));
         position = childPosition - 1;
     }
-    eastl::promote_heap_ref<It, Distance, T, Compare>(first, topPosition, position, value, compare);
+    ((void (__cdecl*)(It, Distance, Distance, T, Compare&))&::PromoteHeapEntries)(first, topPosition, position, value, compare);   // 0x0064f990
 }
 }  // namespace eastl
 
@@ -3970,6 +3975,49 @@ struct HeapEntry {
 typedef bool (__cdecl* HeapCompare)(const HeapEntry& a, const HeapEntry& b);
 void __cdecl adjust_heap(HeapEntry* first, int nTop, int nSize, int nPosition, HeapEntry value, HeapCompare compare);  // 0x006525d0
 
+// The grid entry as eastl's heap functions copy it: the key and the position are small structs of their own.
+struct GridPos_00653230 {
+    float x, y;
+    GridPos_00653230() {}
+    GridPos_00653230(const GridPos_00653230& o) : x(o.x), y(o.y) {}
+};
+struct GridEntry_00653230 {
+    SP::ResourceKey_s0064_eb60 mAssetKey;                       // +0x00
+    AutoRefCount_s0065_35b0<EntryView_s0065_35b0> mpView;       // +0x0c
+    AutoRefCount_s0065_35b0<EntryData_s0065_35b0> mpData;       // +0x10
+    GridPos_00653230 mPos;                                      // +0x14
+    bool mFlag1C;                                               // +0x1c
+    bool mFlag1D;                                               // +0x1d
+    GridEntry_00653230& operator=(const GridEntry_00653230&);   // 0x0064f450
+};
+struct TypeGridEntrySort_00653230 {        // 0x0066a830: by reference
+    bool operator()(const GridEntry_00653230& a, const GridEntry_00653230& b) const;
+    bool operator()(const GridEntry_s0065_15a0& a, const GridEntry_s0065_15a0& b) const;
+};
+#define MakeHeap_00653230 ((void (__cdecl*)(GridEntry_00653230*, GridEntry_00653230*, TypeGridEntrySort_00653230&))&port_006527b0::make_heap)
+#define AdjustHeap_00653230 ((void (__cdecl*)(GridEntry_00653230*, int, int, int, GridEntry_00653230, TypeGridEntrySort_00653230&))&eastl::adjust_heap_ref<GridEntry_s0065_15a0*, int, GridEntry_s0065_15a0, TypeGridEntrySort_00653230>)
+#define PopHeap_00653230 ((void (__cdecl*)(GridEntry_00653230*, GridEntry_00653230*, TypeGridEntrySort_00653230&))&eastl::pop_heap_ref<GridEntry_s0065_15a0*, TypeGridEntrySort_00653230>)
+inline void SortHeap_00653230(GridEntry_00653230* first, GridEntry_00653230* last, TypeGridEntrySort_00653230& compare)
+{
+    for (; (last - first) > 1; --last)
+        PopHeap_00653230(first, last, compare);
+}
+
+// @ 0x00653230
+void PartialSortB(GridEntry_00653230* first, GridEntry_00653230* middle, GridEntry_00653230* last, TypeGridEntrySort_00653230* compare)
+{
+    // eastl::partial_sort
+    MakeHeap_00653230(first, middle, *compare);
+    for (GridEntry_00653230* i = middle; i < last; ++i) {
+        if ((*compare)(*i, *first)) {
+            const GridEntry_00653230 temp(*i);
+            *i = *first;
+            AdjustHeap_00653230(first, 0, (int)(middle - first), 0, temp, *compare);
+        }
+    }
+    SortHeap_00653230(first, middle, *compare);
+}
+
 // @ 0x006533d0
 // eastl::make_heap<HeapEntry*, HeapCompare>
 void __cdecl make_heap(HeapEntry* first, HeapEntry* last, HeapCompare compare)
@@ -4133,17 +4181,18 @@ void QuickSortImplB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, int
 }
 
 // @ 0x00653960
-void PartialSortA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last)
+void PartialSortA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last, CompareA compare)
 {
-    MakeHeapA(first, middle);
+    using namespace port_006533d0;
+    port_006533d0::make_heap((port_006533d0::HeapEntry*)first, (port_006533d0::HeapEntry*)middle, (port_006533d0::HeapCompare&)compare);
     for (GridEntry_s0065_35b0* i = middle; i < last; ++i) {
-        if (CompareA()(*i, *first)) {
-            GridEntry_s0065_35b0 temp(*i);
+        if (compare(*i, *first)) {
+            const GridEntry_s0065_35b0 temp(*i);
             *i = *first;
-            AdjustHeapA(first, 0, (int)(middle - first), 0, temp);
+            AdjustHeapA(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_00653470(first, middle);
+    FUN_00653470(first, middle, compare);
 }
 
 // @ 0x00653b80
@@ -5321,9 +5370,11 @@ void cSPUIAssetGrid_s0065_53b0::Update(int arg)
 // @ 0x00656240
 void* FUN_00656240(void* first, void* last, IntKeyVec keys)
 {
-    void* pos = FUN_006536e0(first, last, IntKeyVec(keys.mpBegin, keys.mpEnd, last));
-    if (pos != last)
-        pos = FUN_00653780((char*)pos + 0x10, last, pos, IntKeyVec(keys.mpBegin, keys.mpEnd, last));
+    void* pos = FUN_006536e0(first, last, keys);
+    if (pos != last) {
+        AssetRecord_s0065_6240* next = (AssetRecord_s0065_6240*)pos;
+        pos = FUN_00653780(++next, last, pos, keys);
+    }
     if (keys.mpBegin && keys.mpBegin != keys.mAllocBuf)
         operator delete[](keys.mpBegin);
     return pos;

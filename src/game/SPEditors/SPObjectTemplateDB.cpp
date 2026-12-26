@@ -4434,25 +4434,7 @@ struct ResourceKey_s0056_09a0 {
     uint32_t mTypeID;
     uint32_t mGroupID;
 };
-struct DatabasePackedFile_s0056_09a0 {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-    virtual void v08();
-    virtual void Commit();
-virtual void v0a();
-virtual void v0b();
-virtual void v0c();
-virtual void v0d();
-virtual void v0e();
-virtual void v0f();
-    virtual void DeleteRecord(const ResourceKey_s0056_09a0& key);  // 0x006bc5f0 (DatabasePackedFile::DeleteRecord)
-};
+struct DatabasePackedFile_s0056_09a0;
 struct IResourceFilter_s0056_09a0 {
     IResourceFilter_s0056_09a0() {}
     virtual ~IResourceFilter_s0056_09a0() {}

@@ -94,7 +94,7 @@ struct SimSingleton;
 extern SimSingleton* g_SimSingleton;  // 0x0167a60c
 namespace Ns00ae4fd0 { struct SimSingleton_s00ae4fd0 { SimSingleton_s00ae4fd0(); }; }  // 0x00ae5c30
 namespace mig_s00b99070 { void* FindPlaceholder(unsigned int id); }  // 0x00b993c0
-namespace Ns00ae3ed0 { void __stdcall StartEffect_s00ae3ed0(const rw::math::fpu::Vector3Template<float, 0>& position, const rw::math::fpu::QuaternionTemplate<float, 0>& orientation); }  // 0x00ae4810
+namespace Ns00ae3ed0 { void __stdcall StartEffect(const rw::math::fpu::Vector3Template<float, 0>& position, const rw::math::fpu::QuaternionTemplate<float, 0>& orientation); }  // 0x00ae4810
 namespace SP { class cCivModeStrategy { public: void SetCameraTrackObject(cSpatialObject* object); }; }  // 0x00cf8d70
 namespace SP { class cUIMissionCardPanel { public: void SetCardsVisibility(bool bVisible); }; }  // 0x00e14c10
 namespace eastl { struct rbtree_node_base; }
@@ -197,7 +197,7 @@ struct IMinimapEntry {
   virtual void f20();  // +0x20
   virtual void f24();  // +0x24
   virtual void f28();  // +0x28
-  virtual float* GetQuaternion(float* q);  // +0x2c
+  virtual float* GetQuaternion();          // +0x2c
   virtual float* GetPosition();            // +0x30
   virtual void f34();  // +0x34
   virtual void f38();  // +0x38
@@ -1140,47 +1140,45 @@ struct ElemVector {
 namespace SP {
 void cCityDisplayStrategy::UpdateMinimapCityIcon(int icon)
 {
-  int count = mCount;
-  if (count <= 0)
-    return;
-  char* rec = (char*)mpArrayBegin + 0x38;
-  int i = 0;
-  IMinimapRoot* root = 0;
-  for (;;) {
-    if (rec[-8] == 1) {
-      root = *(IMinimapRoot**)rec;
-      if (root != 0)
+  typedef void (__thiscall *IconEffectFn)(cCityDisplayStrategy*, const void* pPosition, const void* pOrientation);
+  // the city this view shows is the first record of type 1 that has one
+  struct Record { unsigned char mPad0[0x30]; bool mbIsCity; unsigned char mPad1[7]; IMinimapRoot* mpCity; unsigned char mPad2[0x28]; };
+  IMinimapRoot* city;
+  for (int i = 0;; ++i) {
+    if (i >= mCount)
+      return;
+    if (((Record*)mpArrayBegin)[i].mbIsCity == 1) {
+      city = ((Record*)mpArrayBegin)[i].mpCity;
+      if (city)
         break;
     }
-    i++;
-    rec += 0x64;
-    if (i >= count)
-      return;
   }
-  char* owner = (char*)root->GetEntry34();
-  if (owner == 0)
+  MinimapVectorElem* const hall = (MinimapVectorElem*)city->GetEntry34();
+  if (!hall)
     return;
-  IMinimapEntry* entry = (IMinimapEntry*)(owner + 0x34);
-  if (!entry->IsActive())
+  IMinimapEntry& entry = hall->mEntry;
+  if (!entry.IsActive())
     return;
-  if (icon == 1) {
-    float* a = entry->GetPosition();
-    float* q = entry->GetQuaternion(a);
-    Ns00ae3ed0::StartEffect_s00ae3ed0(*(const rw::math::fpu::Vector3Template<float, 0>*)q, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)a);
-  } else if (icon == 2) {
-    entry->GetIconObject()[1] &= ~1u;
+
+  switch (icon) {
+    case 1:
+      ((IconEffectFn)Ns00ae3ed0::StartEffect)(this, entry.GetQuaternion(), entry.GetPosition());
+      break;
+    case 2:
+      entry.GetIconObject()[1] &= ~1u;
+      break;
   }
-  void** vec = root->GetVec();
-  MinimapVectorElem** it = (MinimapVectorElem**)vec[0];
-  MinimapVectorElem** stop = (MinimapVectorElem**)vec[1];
-  for (; it != stop; it++) {
-    IMinimapEntry* e = &(*it)->mEntry;
-    if (icon == 1) {
-      float* a = e->GetPosition();
-      float* q = e->GetQuaternion(a);
-      Ns00ae3ed0::StartEffect_s00ae3ed0(*(const rw::math::fpu::Vector3Template<float, 0>*)q, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)a);
-    } else if (icon == 2) {
-      e->GetIconObject()[1] &= ~1u;
+
+  void** const buildings = city->GetVec();
+  for (MinimapVectorElem **it = (MinimapVectorElem**)buildings[0], **end = (MinimapVectorElem**)buildings[1]; it != end; ++it) {
+    MinimapVectorElem& building = **it;
+    switch (icon) {
+      case 1:
+        ((IconEffectFn)Ns00ae3ed0::StartEffect)(this, building.mEntry.GetQuaternion(), building.mEntry.GetPosition());
+        break;
+      case 2:
+        building.mEntry.GetIconObject()[1] &= ~1u;
+        break;
     }
   }
 }

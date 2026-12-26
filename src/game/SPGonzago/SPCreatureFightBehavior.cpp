@@ -2215,47 +2215,53 @@ cSPCreatureBase_s00d6_61a0* CheckForPosseMember(cSPCreatureBase_s00d6_61a0* c, c
 }
 }  // namespace SP
 
+namespace SP {
+// The valid entries of a creature's neighbour list. IsValidNeighbourEntry is called with the filter in ecx, though it does not use it.
+struct NeighbourFilter {
+    __forceinline bool IsValid(NeighbourEntry* const& e)
+    {
+        return ((bool (__thiscall*)(NeighbourFilter*, NeighbourEntry*))SP_IsValidNeighbourEntry)(this, e);
+    }
+};
+struct ValidNeighbourIter {
+    NeighbourEntry** mpCur;                         // +0x00
+    NeighbourEntry** mpEnd;                         // +0x04
+    NeighbourFilter  mFilter;                       // +0x08
+    void SkipInvalid() { FUN_00b3d850(this); }
+};
+}
+
 // @ 0x00d66600
 namespace SP {
-__declspec(noinline) cSPCreatureBase_s00d6_61a0* FindNeighbourCreature(cSPCreatureBase_s00d6_61a0* c, cSPCreatureBase_s00d6_61a0* tgt)
+__declspec(noinline) cSPCreatureBase_s00d6_61a0* FindNeighbourCreature(cSPCreatureBase_s00d6_61a0* target, cSPCreatureBase_s00d6_61a0* c)
 {
-    if (!tgt)
-        return 0;
-    if (((Simulator_cCreatureBase*)c)->ApplyCombatTarget() == tgt)
-        return 0;
-    if (c->mpBehav->m1d8 != 0x02d852e6)
-        return 0;
-
-    NeighbourEntry** end = tgt->mNeighbourEnd;
-    AbilityMask mask;
-    mask.mBits[0] = 0xffffffff;
-    mask.mBits[1] = 0xffffffff;
-    mask.mBits[2] = 0x00ffffff;
-    NeighbourIter it;
-    it.mpCur = tgt->mNeighbourBegin;
-    if (it.mpCur == end)
-        return 0;
-    if (!mask.IsValid(*it.mpCur))
-        it.SkipInvalid();
-    if (it.mpCur == end)
-        return 0;
-
-    for (;;) {
-        NeighbourEntry* e = *it.mpCur;
-        if (e->mDistance > FUN_00d38a30(5, tgt))
-            return 0;
-        cSPCreatureBase_s00d6_61a0* cand = e->mpCreature;
-        if (cand) {
-            cSPCreatureBase_s00d6_61a0* o = cand->GetByTypeHash(0xd0036e08);
-            if (o && o != c && cand->mB5E == 0 && tgt->IsInRange(o) && ((Simulator::cCreatureBase*)c)->TimerDelta((Simulator::cCreatureBase*)o) > 0)
-                return o;
+    if (c && ((Simulator_cCreatureBase*)c)->ApplyCombatTarget() != target && c->mpBehav->m1d8 == 0x02d852e6) {
+        ValidNeighbourIter it;
+        it.mpCur = target->mNeighbourBegin;
+        it.mpEnd = target->mNeighbourEnd;
+        if (it.mpCur != it.mpEnd) {
+            if (!it.mFilter.IsValid(*it.mpCur))
+                it.SkipInvalid();
+            while (it.mpCur != it.mpEnd) {
+                NeighbourEntry* e = *it.mpCur;
+                if (e->mDistance > FUN_00d38a30(5, target))
+                    return 0;
+                cGameData* data = (cGameData*)e->mpCreature;
+                if (data) {
+                    cSPCreatureBase_s00d6_61a0* o = (cSPCreatureBase_s00d6_61a0*)data->AsInterface((EA::COM::InterfaceId)0xd0036e08);
+                    if (o && o != c && o->mB5E == 0 && target->IsInRange(o)
+                        && ((Simulator::cCreatureBase*)c)->TimerDelta((Simulator::cCreatureBase*)o) > 0)
+                        return o;
+                }
+                do {
+                    ++it.mpCur;
+                    if (it.mpCur == it.mpEnd)
+                        break;
+                } while (!it.mFilter.IsValid(*it.mpCur));
+            }
         }
-        do {
-            ++it.mpCur;
-            if (it.mpCur == end)
-                return 0;
-        } while (!mask.IsValid(*it.mpCur));
     }
+    return 0;
 }
 }  // namespace SP
 

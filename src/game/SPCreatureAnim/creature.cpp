@@ -6622,9 +6622,9 @@ void ResetBodies(creature_instance_data* c)
     c->walk_goal_delta.rot.z = 0.0f;
     c->walk_goal_delta.rot.w = 0.0f;
     const unsigned int maskSize = ((unsigned int)(count * 2 + 7)) >> 3;
+    float* weight = &c->walk_goal_delta.rot_weight;
     _ReadWriteBarrier();
-    c->walk_goal_delta.rot_weight = 0.0f;
-    _ReadWriteBarrier();
+    *weight = 0.0f;
     memset((c->mbGoalPosReset = 0, c->mbGoalRotReset = 0, c->WalkInPlace = 1, c->mBodyGoalBits),
            0, maskSize);
     c->mUpdatePhase++;

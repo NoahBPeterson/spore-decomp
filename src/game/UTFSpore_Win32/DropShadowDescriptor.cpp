@@ -263,9 +263,10 @@ void BigVec::Insert(Big* position, uint32_t count, const Big* value)
 // @ 0x0096e6d0
 void GlyphVec::resize(unsigned n)
 {
-    if (n > size()) {
+    unsigned oldSize = size();
+    if (n > oldSize) {
         GlyphLayoutInfo tmp;
-        for (int i = 0; i < 8; i++) ((unsigned*)&tmp)[i] = 0;
+        memset(&tmp, 0, sizeof(tmp));
         insert((GlyphLayoutInfo*)v[1], n - size(), &tmp);
         return;
     }

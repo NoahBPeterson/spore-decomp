@@ -60,6 +60,7 @@ using SP::cSPSimulatorSpaceGame;
 #include "EA/Stopwatch.h"
 #include "SP/cViewer.h"
 #include "SP/cVarListSerializer.h"
+#include "SPPickPriorityList.h"
 using SP::cSPUIEventLog;
 struct tGameDataVectorT;
 tGameDataVectorT* FUN_00b21080();  // 0x00b21080
@@ -2437,46 +2438,8 @@ public:
     cSPSpaceGameState_s00fd_dba0* mpSpaceGame;                                // +0x15c
     static __forceinline cAppModeSpace_s00fd_dba0* Instance() { return (cAppModeSpace_s00fd_dba0*)DAT_016d9938; }// 0x016d9938
 };
-struct PickPriority
-{
-    uint32_t mKey;          // interface id the picker looks for
-    uint32_t mMode;         // pick mode it applies to
-    int32_t  mPriority;     // lower runs first
-    PickPriority(uint32_t key, uint32_t mode, int32_t priority)
-        : mKey(key), mMode(mode), mPriority(priority) {}
-};
-struct Item12; struct Vec12 { void Insert(Item12* pos, const Item12* value); };  // defined in SPGonzago/_at_00b50000.cpp
-struct PickPriorityVec
-{
-    PickPriority* mpBegin;
-    PickPriority* mpEnd;
-    PickPriority* mpCapacity;
-
-    PickPriorityVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-
-    __forceinline void DoInsertValue(PickPriority* pos, const PickPriority& value) { ((Vec12*)this)->Insert((Item12*)pos, (const Item12*)&value); }// 0x00b535d0 (ret 8)
-
-    void push_back(const PickPriority& value)
-    {
-        PickPriority* end = mpEnd;
-        if (end < mpCapacity)
-        {
-            mpEnd = end + 1;
-            if (end != 0)
-                *end = value;
-        }
-        else
-        {
-            DoInsertValue(end, value);
-        }
-    }
-
-    ~PickPriorityVec()
-    {
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-    }
-};
+typedef Simulator::PickPriority PickPriority;
+typedef Simulator::PickPriorityList PickPriorityVec;
 class cPickPriorityMgr
 {
 public:

@@ -30,3 +30,4 @@
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?Init@cSPMissionEradicate_s00c4_ef00@@QAEPAXXZ  00c4f7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?UpdateEventLog@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4fa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?GetClosestDiseasedAnimal@cSPMissionEradicate_s00c4_ef00@@QAE_NABV?$Vector3Template@M$0A@@fpu@math@rw@@AAV2345@@Z  00c50300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionEradicate.cpp  ?OnPlanetActivate@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c50600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

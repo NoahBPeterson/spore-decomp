@@ -43,3 +43,4 @@
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ParseVectorArgument@cArgumentSpec@ArgScript@EA@@QAE?AW4tArgError@23@ABUcArgInfo@23@PBD@Z  0083aaa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?AddArgDocs@cArgumentSpec@ArgScript@EA@@QBEXPAV?$basic_string@DVallocator@eastl@@@eastl@@ABV?$vector@UcArgInfo@ArgScript@EA@@Usp_vector_allocator@eastl@@@5@W4tHelpType@23@@Z  00839c00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ParseArgument@cArgumentSpec@ArgScript@EA@@QAE?AW4tArgError@23@ABUcArgInfo@23@PBD@Z  0083afc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ParseOption@cArgumentSpec@ArgScript@EA@@QAE?AW4tArgError@23@AAPAPBDPAPBDPAVcIParser@23@@Z  0083b6d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

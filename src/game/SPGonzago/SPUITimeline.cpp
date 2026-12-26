@@ -6912,6 +6912,121 @@ void EntryPanel_s00e4_00f0::UpdateRange() {
     mpD->SetVec4(&out.x);
 }
 
+// ---- 0x00e40420: turn over the current timeline card and show a random creation on it
+struct cTimelineSporepediaCardData {
+    virtual void D00();                          // +0x00
+    virtual void SetAsset(const void* assetId);  // +0x04
+    virtual void Reset();                        // +0x08
+    cTimelineSporepediaCardData();                // 0x00642100
+    char mPad04[0x78 - 0x04];
+};
+struct AssetView_fa20 {                          // defined in SPEditors/SPUIAssetView.cpp
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18();
+    virtual void SetContent(IWindow_s00e3_7f90* window, cTimelineSporepediaCardData* data, int a, int b);   // +0x1c
+    virtual void Reset();                        // +0x20
+    virtual void V24();
+    virtual void SetVisible(bool visible);       // +0x28
+    virtual void V2c();
+    virtual void SetFlags(bool a, bool b);       // +0x30
+    AssetView_fa20();                // 0x00657f70
+    char mPad04[0x108 - 0x04];
+};
+struct CardDataRef {
+    cTimelineSporepediaCardData* mpObject;
+    CardDataRef& operator=(cTimelineSporepediaCardData* object);      // 0x006428c0
+};
+struct CardViewRef {
+    AssetView_fa20* mpObject;
+    CardViewRef& operator=(AssetView_fa20* object);          // 0x00b5f950
+};
+struct CardRotation {
+    float x, y, z, w;
+    CardRotation(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
+    CardRotation(const CardRotation& other);
+    // turned back about y by the half angle
+    explicit CardRotation(const float& angle) { x = 0.0f; z = 0.0f; float a = angle; y = 1.0f; w = -a; }
+};
+cSPUIWindowAnimation_s00e3 SPUICreateWindowAnimationRotation(IWindow_s00e3_7f90* pWindow, CardRotation rotation, float fDuration, float fFrom, int nType);
+struct CardAssetId {                             // a creation's key and its server id
+    KeyTriple mKey;
+    uint32_t  mServerId;
+    CardAssetId(const KeyTriple& key) { mServerId = 0; mKey = key; }
+};
+struct TimelineCards_s00e4_0420 {
+    char                      mPad000[0x374];
+    IWindow_s00e3_7f90*       mCards[10];        // +0x374
+    UIWindowInterface*        mImages[10];       // +0x39c
+    CardDataRef               mCardData;         // +0x3c4
+    CardViewRef               mCardViews[10];    // +0x3c8
+    char                      mPad3f0[0x438 - 0x3f0];
+    EA::Stopwatch_s00e3_7f90  mTurnTime;         // +0x438
+    float                     mTurnDuration;     // +0x450
+    char                      mPad454[4];
+    cSPUIAnimator_s00e3*      mpAnimator;        // +0x458
+    char                      mPad45c[0x488 - 0x45c];
+    uint32_t                  mCardCount;        // +0x488
+    char                      mPad48c[4];
+    uint32_t                  mIndex;            // +0x490
+
+    __forceinline CardAssetId PickAsset()
+    {
+        KeyTriple key = { 0, 0, 0 };
+        ((cBigEditorObject_s00e3_dca0*)this)->RandomKey(&key);
+        return CardAssetId(key);
+    }
+    bool FUN_00e40420();
+};
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface* window, const EA::ResourceMan::Key* image, int state) throw(...);
+static __forceinline void ClearImage(UIWindowInterface* window)
+{
+    const EA::ResourceMan::Key noImage(0, 0, 0);
+    SetWindowImage_00807bb0(window, &noImage, 0);
+}
+static __forceinline void SetRotation(IWindow_s00e3_7f90* window, const CardRotation& rotation)
+{
+    SetWindowRotation((UIWindowInterface*)window, (const F4*)&rotation);
+}
+
+// @ 0x00e40420
+bool TimelineCards_s00e4_0420::FUN_00e40420()
+{
+    const uint32_t index = mIndex - 1;
+    bool turned = false;
+    if (index < mCardCount) {
+        IWindow_s00e3_7f90* const card = mCards[index];
+        if (mpAnimator && card) {
+            CardAssetId asset(PickAsset());
+            CardDataRef& data = mCardData;
+            if (cTimelineSporepediaCardData* const old = data.mpObject)
+                old->Reset();
+            if (!data.mpObject)
+                data = new("UI/TimelineSporepediaCardData", 0, 0, 0, 0) cTimelineSporepediaCardData();
+            if (asset.mKey.mInstance != 0 && asset.mKey.mGroup != 0 && asset.mKey.mType != 0)
+                data.mpObject->SetAsset(&asset);
+
+            CardViewRef& view = mCardViews[index];
+            if (AssetView_fa20* const old = view.mpObject)
+                old->Reset();
+            if (!view.mpObject)
+                view = new("UI/TimelineSporepediaCardView", 0, 0, 0, 0) AssetView_fa20();
+            cTimelineSporepediaCardData* const shown = mCardData.mpObject;
+            view.mpObject->SetContent(card, shown, 1, 0);
+            view.mpObject->SetFlags(false, false);
+            view.mpObject->SetVisible(true);
+
+            ClearImage(mImages[index]);
+            SetRotation(card, CardRotation(0.0f, 1.0f, 0.0f, gHalfPi));
+            mpAnimator->AddAnimation(
+                SPUICreateWindowAnimationRotation(card, CardRotation(gHalfPi),
+                                                  GetElapsedSeconds(), mTurnDuration, 0),
+                card, 1);
+            ((EA::Stopwatch*)&mTurnTime)->Restart();
+        }
+        turned = true;
+    }
+    return turned;
+}
+
 // @ 0x00e40670
 IObj_s00e3_f970* EntryPanel_s00e3_f970::GetMappedObject(IObj_s00e3_f970* src)
 {

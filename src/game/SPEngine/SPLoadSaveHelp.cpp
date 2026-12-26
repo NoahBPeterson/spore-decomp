@@ -322,6 +322,7 @@ struct Vec60b {
 
 struct WStr {
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; eastl::allocator mAllocator;
+  WStr(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(text); }
   WStr() { mpBegin = (wchar_t*)((char*)gEmptyString16); mpEnd = mpBegin; mpCapacity = (wchar_t*)(((char*)gEmptyString16) + 2); }
   ~WStr() {
     if ((int)(((unsigned)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffeu) > 2 && mpBegin)
@@ -334,14 +335,14 @@ struct WStr {
   }
 };
 
-WStr WStrConcat(const cWString& a, const WStr& b);                            // 0x00688f00
+WStr WStrConcat(const WStr& a, const WStr& b);                            // 0x00688f00
 
 struct ProfileNode;
 
 struct ProfileParent;
 struct ProfileParentPtrVec {
   ProfileParent** mpBegin; ProfileParent** mpEnd; ProfileParent** mpCapacity;
-  void DoInsertValue(ProfileParent** pos, ProfileParent*& value);             // 0x00690b80
+  __declspec(noalias) void DoInsertValue(ProfileParent** pos, ProfileParent*& value);             // 0x00690b80
   void push_back(ProfileParent* const& value) {
     if (mpEnd < mpCapacity)
       ::new (mpEnd++) ProfileParent*(value);
@@ -358,17 +359,22 @@ struct ProfileNode {
   WStr mOpenTag;                                                              // +0x3c
   WStr mCloseTag;                                                             // +0x4c
   uint32_t mReserved5C[6];
-  ProfileNode* init(unsigned key);                                            // 0x00694e60
+  ProfileNode(unsigned key);                                                  // 0x00694e60
 };
 
 
 struct HashIter {
   void* mpNode;
   void** mpBucket;
+  HashIter(void* node, void** bucket) : mpNode(node), mpBucket(bucket) {}
   HashIter() {}                  // non-POD like eastl::hashtable_iterator: returned through a hidden pointer
   bool operator==(const HashIter& x) const { return mpNode == x.mpNode; }
 };
-struct HashPair { unsigned first; ProfileNode* second; };
+struct HashPair {
+  unsigned first; ProfileNode* second;
+  HashPair(unsigned key, ProfileNode* node) : first(key), second(node) {}
+};
+struct HashUniqueKeys {};                                                     // eastl::true_type: the table has unique keys
 struct HashResult { HashIter mIter; bool mbInserted; };
 
 struct ProfileNodeTable {
@@ -376,13 +382,12 @@ struct ProfileNodeTable {
   void** mpBucketArray;                                                       // +0x04
   unsigned mnBucketCount;                                                     // +0x08
   HashIter end() const {
-    HashIter i;
-    i.mpNode = mpBucketArray[mnBucketCount];
-    i.mpBucket = mpBucketArray + mnBucketCount;
-    return i;
+    void** const bucket = mpBucketArray + mnBucketCount;
+    return HashIter(*bucket, bucket);
   }
   __declspec(noalias) HashIter find(const unsigned& key) const;                                   // 0x00645ed0
-  HashResult insert(const HashPair& value, bool b);                           // 0x007c3990
+  HashResult DoInsertValue(const HashPair& value, HashUniqueKeys);            // 0x007c3990
+  HashResult insert(const HashPair& value) { return DoInsertValue(value, HashUniqueKeys()); }
 };
 extern ProfileNodeTable gNodeTable;                                           // 0x0152d69c
 
@@ -1473,28 +1478,21 @@ ProfileNode* ProfileParent::GetOrCreate(unsigned key, const wchar_t* name)
   HashIter it = gNodeTable.find(key);
   ProfileNode* node;
   if (it == gNodeTable.end()) {
-    ProfileNode* mem = (ProfileNode*)operator new[](0x74, "Simulator", 0, 0, 0, 0);
-    node = mem ? mem->init(key) : 0;
+    node = new ("Simulator", 0, 0, 0, 0) ProfileNode(key);
     WStr suffix;
     suffix.sprintf(L" @ 0x%08x", key);
-    {
-      cWString full(name);
-      node->mName = WStrConcat(full, suffix);
-    }
-    mChildren.push_back(node);
+    node->mName = WStrConcat(WStr(name), suffix);
+    ((ProfileParentPtrVec&)mChildren).push_back((ProfileParent* const&)node);
     node->mParents.push_back(this);
-    HashPair pair;
-    pair.first = key;
-    pair.second = node;
-    gNodeTable.insert(pair, false);
+    gNodeTable.insert(HashPair(key, node));
     if (g_bTextFlag) {
       node->mOpenTag.sprintf(L"<%s>", name);
       node->mCloseTag.sprintf(L"</%s>", name);
     }
   } else {
     node = ((HashPair*)it.mpNode)->second;
-    mChildren.push_back(node);
-    node->mParents.push_back(this);
+    ((ProfileParentPtrVec&)mChildren).push_back((ProfileParent* const&)node);
+  node->mParents.push_back(this);
   }
   return node;
 }

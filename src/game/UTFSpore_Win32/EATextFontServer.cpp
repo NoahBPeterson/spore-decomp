@@ -18,6 +18,7 @@
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 #include "EA/IO/FileStream.h"
 #include "SP/EditorBaseHelpers.h"
+#include "EA/Text/FontDescriptionRetail.h"
 
 extern "C" char const kEastlAllocFile[];   // 0x013ebb38
 extern "C" char const kEastlTag[];         // 0x013f2150
@@ -502,7 +503,8 @@ struct FixedList_0088c500 {
 namespace ns0088c600 {
 // eastl::hashtable<basic_string<wchar_t>, pair<..., Face>, ...>::find_as(const wchar_t*)
 struct HashNode;
-struct EqualTo2 { int pad; };
+struct Hash {};                                 // eastl::hash<>: value-initialized by the caller
+struct EqualTo2 { EqualTo2() {} };              // eastl::equal_to_2<>: passed uninitialized
 struct HashIter { HashNode* mpNode; HashNode** mpBucket;
   HashIter() {}
   HashIter(HashNode* n, HashNode** b) : mpNode(n), mpBucket(b) {}
@@ -515,7 +517,7 @@ struct FaceHashtable {
     int pad0;
     HashNode** mpBucketArray;
     unsigned mnBucketCount;
-    HashIter find_as(const wchar_t* const& key, int hashFn, EqualTo2 pred);
+    HashIter find_as(const wchar_t* const& key, Hash hashFn, EqualTo2 pred);
     __declspec(noinline) HashNode* DoFindNode(HashNode* pNode, const wchar_t* const& key, EqualTo2 pred) const;  // 0x0088c010 (this unused)
 };
 
@@ -535,7 +537,7 @@ HashNode* FaceHashtable::DoFindNode(HashNode* pNode, const wchar_t* const& key, 
 }
 
 // @ 0x0088c600
-HashIter FaceHashtable::find_as(const wchar_t* const& key, int, EqualTo2 pred)
+HashIter FaceHashtable::find_as(const wchar_t* const& key, Hash, EqualTo2 pred)
 {
     unsigned h = 0x811c9dc5u;
     const wchar_t* p = key;
@@ -913,6 +915,12 @@ namespace RT
         bool empty() const { return mNode.mpNext == &mNode; }
         __declspec(noinline) void DoClear();               // 0x0088def0
         ~FaceSourceList() { DoClear(); }
+        void clear()
+        {
+            DoClear();
+            mNode.mpNext = &mNode;
+            mNode.mpPrev = &mNode;
+        }
     };
 
     // eastl::basic_string<wchar_t, eastl::allocator> (string16): 0x10 bytes.
@@ -1179,7 +1187,7 @@ namespace RT
 
         __forceinline HashIter<FaceNode> find_as(const wchar_t* const& key, EmptyFunctor, EmptyPred)
         {
-            const ns0088c600::HashIter it = reinterpret_cast<ns0088c600::FaceHashtable*>(this)->find_as(key, 0, ns0088c600::EqualTo2());
+            const ns0088c600::HashIter it = reinterpret_cast<ns0088c600::FaceHashtable*>(this)->find_as(key, ns0088c600::Hash(), ns0088c600::EqualTo2());
             HashIter<FaceNode> result;
             result.mpNode = reinterpret_cast<FaceNode*>(it.mpNode);
             result.mpBucket = reinterpret_cast<FaceNode**>(it.mpBucket);
@@ -1874,7 +1882,7 @@ void FaceSourceListBase::DoAssign(FaceConstIter first, FaceConstIter last, false
 }
 
 // ============================================================================
-// 0x0088e210 -- FontPtrList copy constructor (from s0088e980, non-matching)
+// 0x0088e210 -- FontPtrList copy constructor (from s0088e980)
 // ============================================================================
 namespace ns0088e980 {
 typedef unsigned int size_t_e980;
@@ -1904,16 +1912,17 @@ struct FaceSourceListBase : ns0088e740::FaceSourceListBase {
     FaceSourceListBase(const fixed_node_allocator_e980<0x380, 0xe0, 4>& a) : ns0088e740::FaceSourceListBase(), mAllocator(a) { DoInit(); }
     void DoInit() { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
     void assign(const ns0088e740::ListNodeBase_s0088e740* first, const ns0088e740::ListNodeBase_s0088e740* last)
-    { DoAssign(ns0088e740::FaceConstIter(first), ns0088e740::FaceConstIter(last), ns0088e740::false_type()); }
+    {
+        ns0088e740::false_type tag;
+        DoAssign(ns0088e740::FaceConstIter(first), ns0088e740::FaceConstIter(last), tag);
+    }
 };
 struct FaceSourceList : FaceSourceListBase {
     char mBuffer[0x380];
     __declspec(noinline) FaceSourceList(const FaceSourceList& x);
 };
 
-// @ 0x0088e980
-// Nonmatching (proved equivalent in the slice): retail loads the uninitialized tag word and x from
-// the same argument slot as two loads; ours loads once, pushes, then reloads (6 instructions).
+// @ 0x0088e980 ??0FaceSourceList@ns0088e980@@QAE@ABU01@@Z
 FaceSourceList::FaceSourceList(const FaceSourceList& x)
     : FaceSourceListBase(fixed_node_allocator_e980<0x380, 0xe0, 4>(mBuffer))
 {
@@ -1934,12 +1943,175 @@ struct FontPtrList : FontPtrListBase {
     __declspec(noinline) FontPtrList(const FontPtrList& x) throw();
 };
 
-// @ 0x0088e210
+// @ 0x0088e210 ??0FontPtrList@ns0088e980@@QAE@ABU01@@Z
 FontPtrList::FontPtrList(const FontPtrList& x) throw()
     : FontPtrListBase(fixed_node_allocator_e980<0x30, 0xc, 4>(mBuffer))
 {
     assign(x.mNode.mpNext, &x.mNode);
 }
+}
+
+// ============================================================================
+// EA::Text::FontServer::EnumerateFonts
+// ============================================================================
+namespace RT
+{
+    // A FaceSource held by value: copying one copies its font list, which frees its nodes again.
+    struct FontListCopy : ns0088e980::FontPtrList   // copy constructor: 0x0088e210
+    {
+        uint32_t mSlack[3];
+
+        FontListCopy(const FontListCopy& x) throw() : ns0088e980::FontPtrList(x) {}
+        __forceinline ~FontListCopy() { DoClear(); }
+        __forceinline void clear()
+        {
+            DoClear();
+            mNode.mpNext = &mNode;
+            mNode.mpPrev = &mNode;
+        }
+        __forceinline void DoClear()
+        {
+            ns0088d230::ListNodeBase_s0088d230* p = mNode.mpNext;
+            while (p != &mNode)
+            {
+                void* const pTemp = p;
+                p = p->mpNext;
+                if (pTemp < mAllocator.mPool.mpNext || pTemp >= mAllocator.mPool.mpCapacity)
+                    ::operator delete[](pTemp);
+                else
+                {
+                    *(void**)pTemp = mAllocator.mPool.mpHead;
+                    mAllocator.mPool.mpHead = pTemp;
+                }
+            }
+        }
+    };
+    struct FaceSourceCopy
+    {
+        IStream_s0088d2a0*        mpStream;           // +0x00
+        EA::Text::FontType        mFontType;          // +0x04
+        EA::Text::FontDescription mFontDescription;   // +0x08
+        uint8_t                   mnFontIndex;        // +0x7c
+        FontListCopy              mFontList;          // +0x80
+    };
+
+    // eastl::hashtable's iterators over the face map.  begin() const finds the first bucket before it builds the
+    // iterator; begin() builds it on the first bucket and moves it on.
+    struct FaceMapIterBase
+    {
+        FaceNode*  mpNode;
+        FaceNode** mpBucket;
+
+        __forceinline FaceMapIterBase(FaceNode* pNode, FaceNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+        void increment_bucket()
+        {
+            ++mpBucket;
+            while (*mpBucket == 0)
+                ++mpBucket;
+            mpNode = *mpBucket;
+        }
+        void increment()
+        {
+            mpNode = mpNode->mpNext;
+            while (mpNode == 0)
+                mpNode = *++mpBucket;
+        }
+    };
+    struct FaceMapIter : FaceMapIterBase
+    {
+        FaceMapIter(FaceNode** pBucket) : FaceMapIterBase(*pBucket, pBucket) {}
+        __forceinline FaceMapIter(FaceNode* pNode, FaceNode** pBucket) : FaceMapIterBase(pNode, pBucket) {}
+        FaceMapIter& operator++() { increment(); return *this; }
+        bool operator!=(const FaceMapIter& x) const { return mpNode != x.mpNode; }
+    };
+    struct FaceMapCopy : FaceMapRT
+    {
+        FaceMapIter begin() const
+        {
+            FaceNode** pBucket = mpBucketArray;
+            FaceNode*  pNode   = *pBucket;
+            if (!pNode)
+            {
+                ++pBucket;
+                while (*pBucket == 0)
+                    ++pBucket;
+                pNode = *pBucket;
+            }
+            return FaceMapIter(pNode, pBucket);
+        }
+        FaceMapIter end() const
+        {
+            return FaceMapIter(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+        }
+        FaceMapIter begin()
+        {
+            FaceMapIter it(mpBucketArray);
+            if (!it.mpNode)
+                it.increment_bucket();
+            return it;
+        }
+        FaceMapIter end() { return FaceMapIter(mpBucketArray + mnBucketCount); }
+        void DoFreeNodes(FaceNode** pBucketArray, uint32_t nBucketCount);   // 0x0088e860
+        __forceinline void clear()
+        {
+            DoFreeNodes(mpBucketArray, mnBucketCount);
+            mnElementCount = 0;
+        }
+    };
+}
+
+// @ 0x0088e350
+uint32_t EA::Text::FontServer::EnumerateFonts(FontDescription* pFontDescriptionArray, uint32_t nCapacity)
+{
+    RT::AutoMutex autoMutex(&mMutex);
+    const RT::FaceMapCopy& faceMap = reinterpret_cast<const RT::FaceMapCopy&>(mFaceMap);
+    uint32_t nCount = 0;
+    uint32_t nWritten = 0;
+
+    for (RT::FaceMapIter it = faceMap.begin(); it != faceMap.end(); ++it)
+    {
+        for (RT::ListNode* p = it.mpNode->mFace.mFaceSourceList.mNode.mpNext;
+             p != &it.mpNode->mFace.mFaceSourceList.mNode; p = p->mpNext)
+        {
+            const RT::FaceSourceCopy faceSource(*(const RT::FaceSourceCopy*)(p + 1));
+
+            if (nWritten < nCapacity)
+            {
+                pFontDescriptionArray[nWritten] = faceSource.mFontDescription;
+                ++nWritten;
+            }
+            ++nCount;
+        }
+    }
+    return nCount;
+}
+
+// @ 0x0088ea20
+bool EA::Text::FontServer::Shutdown()
+{
+    RT::AutoMutex autoMutex(&mMutex);
+
+    for (RT::FaceMapIter it = reinterpret_cast<RT::FaceMapCopy&>(mFaceMap).begin(); it != reinterpret_cast<RT::FaceMapCopy&>(mFaceMap).end(); ++it)
+    {
+        for (RT::ListNode* p = it.mpNode->mFace.mFaceSourceList.mNode.mpNext;
+             p != &it.mpNode->mFace.mFaceSourceList.mNode; p = p->mpNext)
+        {
+            RT::FaceSourceCopy faceSource(*(const RT::FaceSourceCopy*)(p + 1));
+
+            for (ns0088d230::ListNodeBase_s0088d230* pFont = faceSource.mFontList.mNode.mpNext;
+                 pFont != &faceSource.mFontList.mNode; pFont = pFont->mpNext)
+                ((RT::FontNode*)pFont)->value->Release();
+            faceSource.mFontList.clear();
+
+            if (faceSource.mpStream)
+                faceSource.mpStream->Release();
+        }
+        it.mpNode->mFace.mFaceSourceList.clear();
+    }
+
+    reinterpret_cast<RT::FaceMapCopy&>(mFaceMap).clear();
+    mbInitialized = false;
+    return true;
 }
 
 // ============================================================================
@@ -2479,146 +2651,157 @@ Node_s0088f000* Hashtable_s0088f000::DoInsertValue(const Value_s0088f000& value,
 namespace ns0088f1b0 {
 typedef uint16_t Char;
 
-extern "C" {
-__declspec(dllimport) void __stdcall EnterCriticalSection(void* pCriticalSection);
-__declspec(dllimport) void __stdcall LeaveCriticalSection(void* pCriticalSection);
+using ns0088c600::HashIter;
+
+inline size_t CharStrlen(const wchar_t* pString)
+{
+    const wchar_t* pEnd = pString;
+    while (*pEnd)
+        ++pEnd;
+    return pEnd - pString;
 }
 
-struct FaceValue_s0088f1b0 {
-    wchar_t mName[0x20];
-    ns0088e5a0::FaceSourceList mSourceList;
-};
-
-struct Face_s0088f1b0 {
-    cWString mKey;
-    FaceValue_s0088f1b0 mValue;
-};
-
-class WString_s0088f1b0 : public eastl::basic_string_s005e_8e80<wchar_t> {
-public:
+// eastl::fixed_string<wchar_t, 48>
+struct FamilyName : eastl::basic_string_s005e_8e80<wchar_t> {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    uint32_t mPad0c;
-    wchar_t* mpFixed;
-    wchar_t  mBuffer[0x30];
+    uint32_t mAllocator;
+    wchar_t* mpFixedBegin;
+    wchar_t  mBuffer[48];
 
-    void Assign(const uint16_t* pBegin, const uint16_t* pEnd);  // 0x0088c3d0
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    FamilyName()
+    {
+        mpFixedBegin = mBuffer;
+        mpBegin = mpEnd = mpFixedBegin;
+        mpCapacity = mpBegin + 48;
+        *mpBegin = 0;
+    }
+    ~FamilyName()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpFixedBegin)
+            operator delete[](mpBegin);
+    }
+    void assign(const wchar_t* pBegin, const wchar_t* pEnd);    // 0x0088c3d0
+    size_t size() const { return mpEnd - mpBegin; }
+    const wchar_t* c_str() const { return mpBegin; }
 };
 
-struct CriticalSection_s0088f1b0 {
-    uint32_t mData[6];
+// eastl::basic_string<wchar_t>
+struct String16 : cWString {
+    __forceinline String16(const wchar_t* pString)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(pString);
+    }
+    __forceinline ~String16()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+
+struct FaceSource {
+    void*                                        mpStream;          // +0x00
+    int                                          mFontType;         // +0x04
+    RT::FontDescription_s0088b500 mFontDescription;                 // +0x08
+};
+struct FaceSourceNode {
+    FaceSourceNode* mpNext;
+    FaceSourceNode* mpPrev;
+    FaceSource      mValue;
+};
+
+// eastl::fixed_list<FaceSource, 4, 1>
+struct FaceSourceList {
+    FaceSourceNode* mpNext;
+    FaceSourceNode* mpPrev;
+    char            mPool[0x47c - 8];
+
+    FaceSourceList() { ::new (this) ns0088e510::FaceSourceList; }
+    ~FaceSourceList() { reinterpret_cast<RT::FaceSourceList*>(this)->DoClear(); }
+    __forceinline void push_back(const FaceSource& value)
+    {
+        FaceSourceNode* const pNode = reinterpret_cast<FaceSourceNode*>(
+            reinterpret_cast<ns0088e5a0::FaceSourceList*>(this)->DoCreateNode(reinterpret_cast<const EA::Text::FontServer::FaceSource&>(value)));
+        pNode->mpNext = reinterpret_cast<FaceSourceNode*>(this);
+        pNode->mpPrev = mpPrev;
+        mpPrev->mpNext = pNode;
+        mpPrev = pNode;
+    }
+};
+
+struct Face {
+    wchar_t        mFamily[32];
+    FaceSourceList mFaceSourceList;                                 // +0x40
+    Face() { memset(mFamily, 0, sizeof(mFamily)); }
+};
+
+// eastl::pair<const string16, Face>
+struct FaceMapValue {
+    String16 first;
+    Face     second;                                                // +0x10
+    FaceMapValue(const String16& key, const Face& face);            // 0x0088ed90
+};
+
+// eastl::fixed_hash_map<string16, Face, 8, 9, 1>
+struct FaceMap : ns0088c600::FaceHashtable {
+    struct UniqueKeys {};
+    char mRest[0x2bd4 - sizeof(ns0088c600::FaceHashtable)];
+
+    HashIter DoInsertValue(const FaceMapValue& value, UniqueKeys);  // 0x0088f000
+    ns0088c600::HashNode* end() const { return mpBucketArray[mnBucketCount]; }
 };
 
 class FontServer_s0088f1b0 {
 public:
     virtual void Slot00();
-    virtual void Slot04();
-    virtual void Slot08();
-    virtual void Slot0c();
-    virtual bool GetFont(const void* pTextStyle, void* fontSelection, uint32_t maxCount, uint32_t a4, uint32_t a5, uint32_t a6);
 
-    char          mPad004[0x284];
-    ns0088c600::FaceHashtable mFaceMap;
-    char          mPad288[0x2fb0 - 0x288 - sizeof(ns0088c600::FaceHashtable)];
-    CriticalSection_s0088f1b0 mMutex;
+    char               mPad004[0x284];
+    FaceMap            mFaceMap;                                    // +0x288
+    char               mPad2e5c[0x2fb0 - 0x288 - sizeof(FaceMap)];
+    uint32_t           mMutex[6];                                   // +0x2fb0
 
-    bool AddFaceSource(const EA::Text::FontDescription* pFontDescription);
+    bool AddFaceSource(const FaceSource* pFaceSource);
 };
 }
 
 // @ 0x0088f1b0
-bool ns0088f1b0::FontServer_s0088f1b0::AddFaceSource(const EA::Text::FontDescription* pFontDescription)
+// EA::Text::FontServer::AddFaceSource: files the source under its family, making a new face for a family not seen before.
+bool ns0088f1b0::FontServer_s0088f1b0::AddFaceSource(const FaceSource* pFaceSource)
 {
+    RT::AutoMutex lock(&mMutex);
     bool bResult = false;
 
-    EnterCriticalSection(&mMutex);
+    const wchar_t* const pFamily = pFaceSource->mFontDescription.mFamily;
+    FamilyName familyName;
+    familyName.assign(pFamily, pFamily + CharStrlen(pFamily));
 
-    const wchar_t* const pFamilyName = pFontDescription->mFamily;
-
-    WString_s0088f1b0 familyName;
-    familyName.mpFixed = familyName.mBuffer;
-    familyName.mpEnd = familyName.mBuffer;
-    familyName.mpCapacity = familyName.mBuffer + 0x30;
-    familyName.mpBegin = familyName.mBuffer;
-    familyName.mBuffer[0] = 0;
-
-    const wchar_t* pFamilyNameEnd = pFamilyName;
-    while (*pFamilyNameEnd != 0)
-        ++pFamilyNameEnd;
-    familyName.Assign(reinterpret_cast<const uint16_t*>(pFamilyName), reinterpret_cast<const uint16_t*>(pFamilyNameEnd));
-
-    if (familyName.size() < 0x20)
-    {
+    if (familyName.size() < 32) {
         familyName.make_lower();
 
-        const wchar_t* pKey = familyName.mpBegin;
-        const ns0088c600::HashIter found = mFaceMap.find_as(pKey, 0, ns0088c600::EqualTo2());
-        Face_s0088f1b0* pFace = reinterpret_cast<Face_s0088f1b0*>(found.mpNode);
+        HashIter it = mFaceMap.find_as(familyName.c_str(), ns0088c600::Hash(), ns0088c600::EqualTo2());
+        if (it.mpNode == mFaceMap.end()) {
+            Face face;
+            wcscpy(face.mFamily, familyName.c_str());
 
-        if (found.mpNode == mFaceMap.mpBucketArray[mFaceMap.mnBucketCount])
-        {
-            FaceValue_s0088f1b0 value;
-            memset(&value, 0, sizeof(value.mName) + 3 * sizeof(void*));
-            const wchar_t* pSrc = familyName.mpBegin;
-            wchar_t* pDst = value.mName;
-            wchar_t c;
-            do {
-                c = *pSrc++;
-                *pDst++ = c;
-            } while (c != 0);
-
-            cWString key;
-            key.mpBegin = 0;
-            key.mpEnd = 0;
-            key.mpCapacity = 0;
-            key.RangeInitialize(value.mName);
-
-            Face_s0088f1b0 temp;
-            ::new (&temp) ns0088ed20::FaceMapValue_s0088ed20(
-                reinterpret_cast<const eastl::string16&>(key),
-                reinterpret_cast<const EA::Text::FontServer::Face&>(value));
-            if (((key.mpCapacity - key.mpBegin) > 1) && key.mpBegin)
-                operator delete[](key.mpBegin);
-
-            reinterpret_cast<ns0088f000::Hashtable_s0088f000&>(mFaceMap).DoInsertValue(
-                reinterpret_cast<const ns0088f000::Value_s0088f000&>(temp), ns0088f000::FalseType_s0088f000());
-            pFace = reinterpret_cast<Face_s0088f1b0*>(reinterpret_cast<const ns0088cef0::StringKeyMap&>(mFaceMap).find_as(
-                reinterpret_cast<const ns0088cef0::Str16&>(temp.mKey)).mpNode);
+            const FaceMapValue value(face.mFamily, face);
+            mFaceMap.DoInsertValue(value, FaceMap::UniqueKeys());
+            it = reinterpret_cast<const HashIter&>(static_cast<const ns0088cef0::HashIter&>(
+                reinterpret_cast<const ns0088cef0::StringKeyMap&>(mFaceMap).find_as(reinterpret_cast<const ns0088cef0::Str16&>(value.first))));
         }
 
-        ns0088e5a0::FaceSourceList* const pList = &pFace->mValue.mSourceList;
-        ns0088e5a0::FaceSourceNode* const pEnd = static_cast<ns0088e5a0::FaceSourceNode*>(static_cast<void*>(pList));
         bool bFound = false;
-
-        for (ns0088e5a0::FaceSourceNode* pSource = pList->mpNext; pSource != pEnd; pSource = pSource->mpNext)
-        {
-            if (pSource->mValue.mFontDescription.mFamily && pFamilyName &&
-                wcscmp(pSource->mValue.mFontDescription.mFamily, pFamilyName) == 0)
+        FaceSourceList& sourceList = reinterpret_cast<FaceMapValue*>(it.mpNode)->second.mFaceSourceList;
+        for (FaceSourceNode* pNode = sourceList.mpNext; !bFound && pNode != reinterpret_cast<FaceSourceNode*>(&sourceList); pNode = pNode->mpNext) {
+            if (pFaceSource->mFontDescription == pNode->mValue.mFontDescription)
                 bFound = true;
-            if (bFound)
-                break;
         }
-
         if (!bFound)
-        {
-            ns0088e5a0::FaceSourceNode* const pNewSource = pList->DoCreateNode(
-                reinterpret_cast<const EA::Text::FontServer::FaceSource&>(*pFontDescription));
-            pNewSource->mpNext = pEnd;
-            pNewSource->mpPrev = pList->mpPrev;
-            pList->mpPrev->mpNext = pNewSource;
-            pList->mpPrev = pNewSource;
-        }
-
+            sourceList.push_back(*pFaceSource);
         bResult = true;
     }
-
-    if ((familyName.mpCapacity - familyName.mpBegin) > 1 && familyName.mpBegin
-        && familyName.mpBegin != familyName.mpFixed)
-        operator delete[](familyName.mpBegin);
-
-    LeaveCriticalSection(&mMutex);
-
     return bResult;
 }

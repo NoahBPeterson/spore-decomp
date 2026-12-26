@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (complete, not byte-exact)
-00653230  71  schedule: 2026-12-19: 4 differing lines left with eastl partial_sort over the 32-byte entry that matches make_heap at 0x006527b0: one key word is read through the other pointer, and the float at +0x18 is stored two pushes late. Earlier: eastl::partial_sort<GridEntry*,TypeGridEntrySort>: make_heap/pop_heap/sort_heap shape and calls match; same base-anchor cascade; equiv: UNSUPPORTED (unresolved refs to comparator/adjust_heap_ref/pop_heap_ref; symbol now found)

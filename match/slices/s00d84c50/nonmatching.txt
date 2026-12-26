@@ -1,1 +1,0 @@
-00d858a0 427   complete: near-noun approach direction (+eps normalise, zero-dir fallback to loco), reach offset, PlanetModel random world position, MoveToPointAtSpeed, avatar sim bind, *pOut=5; equiv UNSUPPORTED (0/400 valid: fault(read)=321, fault(write)=66, fake-arity=10)

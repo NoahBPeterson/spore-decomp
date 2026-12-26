@@ -96,7 +96,7 @@ struct GlyphLayoutVector_s008a2fe0 {
     ICoreAllocator* mpAllocator; // +0x0c
     uint32_t mFlags;             // +0x10
 
-    uint32_t GetNewCapacity(uint32_t cur) { return cur ? 2 * cur : 1; }
+    uint32_t GetNewCapacity(uint32_t cur) { return cur > 0 ? 2 * cur : 1; }
     GlyphLayoutInfo* DoAllocate(uint32_t n)
     {
         return n ? (GlyphLayoutInfo*)mpAllocator->Alloc(n * sizeof(GlyphLayoutInfo), 0, mFlags) : 0;
@@ -131,10 +131,12 @@ void GlyphLayoutVector_s008a2fe0::DoInsertValue(GlyphLayoutInfo* position, const
     const uint32_t nNewSize  = GetNewCapacity(nPrevSize);
     GlyphLayoutInfo* const pNewData = DoAllocate(nNewSize);
 
+    GlyphLayoutInfo* pFirst = mpBegin;
     GlyphLayoutInfo* pNewEnd =
-        (GlyphLayoutInfo*)UninitializedCopyPtr(mpBegin, position, pNewData);
+        (GlyphLayoutInfo*)UninitializedCopyPtr(pFirst, position, pNewData);
     ::new((void*)pNewEnd) GlyphLayoutInfo(value);
-    pNewEnd = (GlyphLayoutInfo*)UninitializedCopyPtr(position, mpEnd, ++pNewEnd);
+    GlyphLayoutInfo* pOldEnd = mpEnd;
+    pNewEnd = (GlyphLayoutInfo*)UninitializedCopyPtr(position, pOldEnd, pNewEnd + 1);
 
     GlyphLayoutInfo* pOldBegin = mpBegin;
     if (pOldBegin != 0)

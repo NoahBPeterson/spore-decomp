@@ -5237,6 +5237,97 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
     return true;
 }
 
+// ---- supporting types for 0x00d9f840: the end of a creature's part in a social proposal ----
+namespace SP {
+struct cBehaviorSpaceTurret;
+int __cdecl AddPosseMember(cBehaviorSpaceTurret* pTurret, void* pCreature);  // 0x00d54330
+}
+void* PosseSim_Instance();                                                   // 0x00d539d0
+struct FixedPtrVec { void Free(); };                                              // 0x008e2b20
+struct Proposer_s00d9f840 {                                                  // a creature
+  virtual void AddRef();
+  virtual void Release();                                                    // +0x04
+  virtual void v08();
+  virtual void* Cast(uint32_t type);                                         // +0x0c
+#define V_s00d9f840(n) virtual void a##n(); virtual void b##n(); virtual void c##n(); virtual void d##n();
+  V_s00d9f840(1) V_s00d9f840(2) V_s00d9f840(3) V_s00d9f840(4) V_s00d9f840(5) V_s00d9f840(6) V_s00d9f840(7)
+#undef V_s00d9f840
+  virtual void v80();
+  virtual void SetTarget(void* target, int, int);                            // +0x84
+};
+struct ProposerRef_s00d9f840 {                                               // a counted reference
+  Proposer_s00d9f840* mp;
+  ProposerRef_s00d9f840& operator=(Proposer_s00d9f840* other) { Reset(); mp = other; return *this; }
+  ~ProposerRef_s00d9f840() { if (mp) mp->Release(); }
+  void Reset() { Proposer_s00d9f840* const old = mp; if (old) { mp = 0; old->Release(); } }
+};
+struct ProposerVector_s00d9f840 {
+  ProposerRef_s00d9f840* mpBegin;
+  ~ProposerVector_s00d9f840() { ((FixedPtrVec*)this)->Free(); }
+  ProposerRef_s00d9f840& operator[](uint32_t n) { return *(mpBegin + n); }
+};
+struct Proposal_s00d9f840 {                                                  // the data of the action
+  ProposerRef_s00d9f840 mOwner;                                              // +0x00
+  ProposerRef_s00d9f840 mPartner;                                            // +0x04
+  char pad08[0x38 - 0x08];
+  SocialGoalRuntime* mRuntime;                                               // +0x38
+  char pad3c[0x58 - 0x3c];
+  uint32_t mFlags;                                                           // +0x58
+  ProposerVector_s00d9f840 mTargets;                                         // +0x5c
+};
+struct Action_s00d9f840 {
+  char pad00[0x10];
+  int mUsers;                                                                // +0x10
+  char pad14[0x1a4 - 0x14];
+  char mData[0x84];                                                          // +0x1a4
+};
+
+static __forceinline bool HasTarget_s00d9f840(const Proposer_s00d9f840* creature)
+{
+  return (*(const uint32_t*)((const char*)creature + 0xb58) >> 9) & 1;
+}
+
+// @ 0x00d9f840
+// A creature leaves a social proposal: hide the progress display, take the creature out of the
+// proposal, and destroy the proposal with its last user.
+void SOCIAL_PROPOSE_Deactivate(Proposer_s00d9f840* creature, double, unsigned int, unsigned int, SocialProposeState* state, void*, float)
+{
+  char* const brain = *(char**)((char*)creature + 0xb4c);
+  Action_s00d9f840* const action = *(Action_s00d9f840**)(brain + 0x600);
+  if (action) {
+    Proposal_s00d9f840* proposal = (Proposal_s00d9f840*)action->mData;
+    if (state->mFlag8) {
+      proposal->mRuntime->SetActive(0);
+      if (proposal->mFlags & 0x10) {
+        void* const avatar = creature->Cast(0xd0036e08);
+        if (avatar)
+          ((int (__thiscall*)(void*, void*))&SP::AddPosseMember)(PosseSim_Instance(), avatar);
+      }
+      cSPCreatureBase* const partner = (cSPCreatureBase*)proposal->mPartner.mp;
+      if (ExtinguishTarget(partner)) {
+        if (HasTarget_s00d9f840(proposal->mPartner.mp)) {
+          if (((::Simulator_cCreatureBase*)proposal->mPartner.mp)->GetTargetAsCreature() == creature)
+            proposal->mPartner.mp->SetTarget(0, 0, 0);
+        }
+      }
+    }
+    for (uint32_t i = 0; i < 3; ++i) {
+      if (proposal->mTargets[i].mp == creature)
+        proposal->mTargets[i].Reset();
+    }
+    proposal = (Proposal_s00d9f840*)action->mData;
+    if (action->mUsers == 1) {
+      if (proposal)
+        proposal->~Proposal_s00d9f840();
+      proposal->mOwner.mp = 0;
+    }
+    (*(cVarListEditor**)((char*)creature + 0xb4c))->ClearSelection();
+  }
+  ((Stimuli*)(*(char**)((char*)creature + 0xb4c) + 8))->ClearAll(0x10000000, 0);
+  ((Stimuli*)(*(char**)((char*)creature + 0xb4c) + 8))->ClearAll(0x10000, 0);
+  creature->SetTarget(0, 0, 0);
+}
+
 // @ 0x00da49f0
 uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int, int, SocialProposeState* pState, int, float dt)
 {

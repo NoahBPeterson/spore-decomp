@@ -5,7 +5,6 @@
 00844ac0 290 vector<char>::insert(range) 4-arg: complete; structure close but frame/branch layout differs
 00844c40 366 cDefineCommand::Execute: complete; name reloaded from MainArguments in original, inline ctor scheduling
 00844fb0 406 cParser::InstantiateMacro: complete incl. try/catch rethrow; funclet layout/sizes differ
-008454e0 8 complete StringMap::erase(key) (eastl hashtable<string8,string8>::erase): inline FNV-1a (h=0x811c9dc5, *=0x1000193, ^=byte), mod by mnBucketCount, walk the bucket with String8Equal, free every consecutive match and return oldCount-mnElementCount; body is byte-identical except the two scratch registers in the node-free block are swapped (ecx/edx) (size 215 vs 215); flags /O2 /MD /Gy /EHsc /TP /GS-
 00846280  407  cParser::DefineMacro: length matches the original exactly (407 bytes) but the body is not reproduced — ours only builds the two string8 temporaries and does not drive the macro hash_map insert/erase path the original walks. flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: UNSUPPORTED — unresolved _CopyBytes extern]
 00846a50  0  other: restored from match/slices/s00846280/s00846280.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00843cc0  0  other: restored from match/slices/s00843650/s00843650.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

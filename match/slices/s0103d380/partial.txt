@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0103d720  -  cSPSpaceTrading::CreateCommodityFromID: not reconstructed this pass - 644-byte /O2 routine with a 19-entry jump table (0x103d958) switching on the commodity type to select a property-string id, then PropertyManager lookups and the commodity construction; only the other slice functions were written  Closer version, lifted by a tool (78% of its instructions): match/slices/s0103d720/s0103d720.cpp

@@ -19,3 +19,4 @@
 ../src/game/UTFSpore_Win32/_at_00940000.cpp  ?Fn0094eb50@@YAHHPAVMutex@Thread@EA@@@Z  0094eb50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00940000.cpp  ?FindInsert@LayoutTree@@QAE?AUInsertResult@1@PBULayoutKey@@UTrueType@1@@Z  0094ce40  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00940000.cpp  ??0NameLookupResolve@@QAE@XZ  0094d230  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00940000.cpp  ?FindCached@NameLookupResolve@@QAEPAIPBD@Z  0094d0e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

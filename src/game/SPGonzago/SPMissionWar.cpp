@@ -6,6 +6,13 @@
 #include "SP/cSPMission.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
+#include "SP/cCityData.h"
+#include "SP/cEmpire.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cCity.h"
+#include "SP/cCivData.h"
+#include "SP/cGameNounManager.h"
+#include "SPGonzago/StandInCallees.h"
 int GetUniverseContext();                           // 0x01021080
 namespace SP { void* GetActivePlanet(); }
 namespace SP {
@@ -14,6 +21,7 @@ struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c472e0();  // 0x00c472e0
     void FUN_00c47180(unsigned int);  // 0x00c47180
     void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
+    void Update(int deltaMs);  // 0x00c478b0
 }; }
 void NoOp();  // 0x00c2e4e0
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
@@ -62,6 +70,95 @@ struct TextOpts {
   int mField3c;                    // +0x3c
   int mField40;                    // +0x40
 };
+// What cSPMissionWar asks of the planet, the empires, the cities and the turrets.
+extern "C" void FUN_00acdff0();
+extern "C" void FUN_00b1e500();
+extern "C" void Fn_00d3d420();
+extern "C" char g_18c43e8[];                                              // 0x018c43e8
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();                      // 0x00cd7d10
+struct MissionThing;
+float __stdcall GetFactor_c44d00(MissionThing* pTarget, bool const* pMode);   // 0x00c44d00
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }                          // 0x01021300
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }         // 0x00b3d2c0
+struct RelBook {
+    float GetRel(unsigned int, unsigned int, int);                         // 0x00d00a10
+    __forceinline bool AreFriendly(unsigned int a, unsigned int b) { return GetRel(a, b, 0) > 0.0f; }
+};
+struct TerraformingManager { bool has_unlocks(int planet); };             // 0x00bbe5c0
+struct cEmpire;
+struct cSPMission { cEmpire* GetEmpire(); };                              // 0x00c452a0
+struct cBioElemSort { unsigned int SortBanners(); };                      // 0x00b8de30, the record's star
+struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int empireID); };   // 0x00ba9370
+struct SimCivObject_c7;
+struct WorldObject_c7;
+bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag);   // 0x00c70150
+struct cPlanet_s00c8_30f0 {
+    bool FUN_00c70b20(int a, int b);                                      // 0x00c70b20
+    int  FUN_00c710c0();                                                  // 0x00c710c0
+};
+struct cPlanet_s00c7_1000 { char* GetItems(); };                          // 0x00c71000
+struct cPlanet_s00c7_1030 { void GetItem(); };                            // 0x00c71030
+extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);       // 0x00bba790
+extern "C" int __fastcall FUN_00b21340(char*, int, int, int, int, int, int);   // 0x00b21340
+struct cRewardTierOwner;
+extern "C" cRewardTierOwner* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self) throw(...);   // 0x00c31730
+extern "C" int __fastcall cEmpireGetWeaponryLevel(SP::cEmpire* self) throw(...);   // 0x00c317a0
+namespace WarMission {
+template <class T> struct List { T* mpBegin; T* mpEnd; int size() const { return mpEnd - mpBegin; } };
+typedef List<SP::cCityData*> CityList;
+struct CityGroup {                       // cCivData: the cities one empire has on the planet
+    char     pad00[0x3c];
+    CityList mCities;                    // +0x3c
+};
+struct Planet {
+    __forceinline int GetNumItemGroups() { return ((cPlanet_s00c8_30f0*)this)->FUN_00c710c0(); }
+    __forceinline List<CityGroup*>* GetItems() { return (List<CityGroup*>*)((cPlanet_s00c7_1000*)this)->GetItems(); }
+};
+struct StarRecord { __forceinline void* GetStar() { return (void*)((cBioElemSort*)this)->SortBanners(); } };
+struct Star {
+    __forceinline int   GetAvatar() { return (int)((SP::cGameNounManager*)this)->GetAvatar(); }   // the star's empire: retail shares the body
+    __forceinline void* GetPlanets() { return ((void*(__fastcall*)(void*))FUN_00bba790)(this); }
+};
+struct Civilization {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10();
+    virtual void Slot14(); virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24();
+    virtual void Slot28(); virtual void Slot2c(); virtual void Slot30(); virtual void Slot34(); virtual void Slot38();
+    virtual void Slot3c(); virtual void Slot40(); virtual void Slot44(); virtual void Slot48();
+    virtual unsigned GetPoliticalID();           // +0x4c
+};
+struct City {
+    __forceinline Civilization* GetCivilization() { return (Civilization*)((SP::cCity*)this)->GetCivilization(); }
+};
+struct CityVector { int mField00; List<City*> mCities; };
+struct NounManager {
+    __forceinline CityVector* GetGameDataVector(void* a, void* b, void* c, void* d, void* e)
+    {
+        return ((CityVector*(__thiscall*)(void*, void*, void*, void*, void*, void*))FUN_00b21340)(this, a, b, c, d, e);
+    }
+};
+struct Mission : MissionWar {
+    SP::cSPMission* Base() { return (SP::cSPMission*)this; }
+    __forceinline Planet*      GetTargetPlanet() { return (Planet*)Base()->GetTargetPlanet(); }
+    __forceinline SP::cEmpire* GetEmpire() { return (SP::cEmpire*)((::cSPMission*)this)->GetEmpire(); }
+    __forceinline bool IsNoWarTarget(SP::cEmpire* pEmpire) { return !pEmpire || pEmpire == mEmpire90 || pEmpire == SP::GetPlayerEmpire(); }
+
+    float ScoreTargetPlanet(SP::cPlanetRecord* pPlanet, bool const* pMode);
+    int   Update(unsigned int nDelta);
+    int   GetNumCities();
+    void  ReturnForRewards();
+};
+// 0x00c71030 with the index it takes and the group it returns, which its definition leaves out
+typedef CityGroup* (__thiscall *GetItemFn)(void* pPlanet, int index);
+__forceinline GetItemFn PlanetGetItem()
+{
+    union { void (cPlanet_s00c7_1030::*mpMember)(); GetItemFn mpFunction; } item;
+    item.mpMember = &cPlanet_s00c7_1030::GetItem;
+    return item.mpFunction;
+}
+__forceinline bool IsPoliticalID(unsigned id, Civilization* pCivilization) { return pCivilization->GetPoliticalID() == id; }
+}
 // ---- items of slice s00c62880 end
 
 // @ 0x00c62ed0
@@ -93,51 +190,40 @@ void __fastcall M_GetUILong(void* self, int _e, void* out)
 }
 
 // @ 0x00c62ff0
-float __fastcall M_C62ff0(void* self, int _e, int a, void* b)
+// SP::cSPMissionWar::VerifyTargetPlanet: how good a target the planet is, 0 when there is no reason to attack it.
+float WarMission::Mission::ScoreTargetPlanet(SP::cPlanetRecord* pPlanet, bool const* pMode)
 {
-  MissionWar* w = (MissionWar*)self;
+    const float fScore = GetFactor_c44d00((MissionThing*)pPlanet, pMode);
+    if (fScore <= 0.0f)
+        return fScore;
 
-  float score = ((float(__stdcall*)(int, void*))0x00c44d00)(a, b);
-  if (!(score > 0.0f)) return score;
+    SP::cEmpire* const pEmpire = (SP::cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())
+        ->GetEmpireByID(((Star*)((StarRecord*)pPlanet)->GetStar())->GetAvatar());
+    if (IsNoWarTarget(pEmpire))
+        return 0.0f;
 
-  void* obj = ((void*(__thiscall*)(void*))0x00b8de30)((void*)a);
-  void* avatar = ((void*(__thiscall*)(void*))0x00b1fdb0)(obj);
-  void* starMgr = ((void*(__cdecl*)())0x00b3d2a0)();
-  void* empire = ((void*(__thiscall*)(void*, void*))0x00ba9370)(starMgr, avatar);
+    RelBook* const     pRelationships = (RelBook*)SP::RelationshipManager();
+    const unsigned int nOwnerID = Base()->GetOwnerEmpire()->mPoliticalID;
+    if (pRelationships->AreFriendly(pEmpire->mPoliticalID, nOwnerID))
+        return 0.0f;
+    if (mKey78 == 0xb19b8de3 && cEmpireGetWeaponryLevel(pEmpire) > 0)
+        return 0.0f;
 
-  if (!empire || empire == w->mEmpire90 || empire == ((void*(__cdecl*)())0x01021300)())
-    return 0.0f;
-
-  void* relMgr = ((void*(__cdecl*)())0x00b3d2c0)();
-  void* owner = ((void*(__thiscall*)(void*))0x00c451e0)(self);
-  float rel = ((float(__thiscall*)(void*, int, int, int))0x00d00a10)(
-      relMgr, *(int*)((char*)empire + 0x84), *(int*)((char*)owner + 0x84), 0);
-  if (rel > 0.0f) return 0.0f;
-
-  if (w->mKey78 == 0xb19b8de3 &&
-      ((int(__thiscall*)(void*))0x00c317a0)(empire) > 0)
-    return 0.0f;
-
-  obj = ((void*(__thiscall*)(void*))0x00b8de30)((void*)a);
-  void* cities = ((void*(__thiscall*)(void*))0x00bba790)(obj);
-  int count = 0;
-  for (void** p = *(void***)cities; p != *(void***)((char*)cities + 4); p++) {
-    if (((char(__cdecl*)(void*, void*, int))0x00c70150)(*p, empire, 0))
-      count++;
-  }
-  if (count > 1) return 0.0f;
-
-  if (w->mFlag) {
-    void* global = ((void*(__cdecl*)())0x00b3d430)();
-    char flag = ((char(__thiscall*)(void*, void*))0x00bbe5c0)(global, (void*)a);
-    int result = 0;
-    if (flag) {
-      int home = ((int(__thiscall*)(void*))0x00c31730)(empire);
-      if (home != a) result = 1;
+    int nColonies = 0;
+    const List<void*>& planets = *(const List<void*>*)((Star*)((StarRecord*)pPlanet)->GetStar())->GetPlanets();
+    if (planets.mpBegin != planets.mpEnd) {
+        for (void **it = planets.mpBegin, **end = planets.mpEnd; it != end; ++it) {
+            void* const pObject = *it;
+            if (SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7*)pObject, (WorldObject_c7*)pEmpire, false))
+                ++nColonies;
+        }
     }
-    return (float)result;
-  }
-  return 1.0f;
+    if (nColonies > 1)
+        return 0.0f;
+
+    if (mFlag)
+        return (float)(((::TerraformingManager*)SP::TerraformingManager())->has_unlocks((int)pPlanet) && (SP::cPlanetRecord*)cEmpireGetHomePlanet(pEmpire) != pPlanet);
+    return 1.0f;
 }
 
 // @ 0x00c63130
@@ -171,54 +257,50 @@ void __fastcall M_OnTimerExpire(void* self, int _e)
 }
 
 // @ 0x00c631b0
-void __fastcall M_ReturnForRewards(void* self, int _e)
+// SP::cSPMissionWar::ReturnForRewards
+void WarMission::Mission::ReturnForRewards()
 {
-  MissionWar* w = (MissionWar*)self;
-  SP::cSPMission_s00c4_6ab0* base = (SP::cSPMission_s00c4_6ab0*)self;
-  if (w->mState != 0) return;
-  (*(void(__thiscall*)(void*))((*(void***)self)[0x6c/4]))(self);
-  if (w->mState != 1) {
-    w->mState = 1;
-    ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
-  }
-  base->FUN_00c472e0();
-  base->FUN_00c471c0();
+    SP::cSPMission_s00c4_6ab0* const pBase = (SP::cSPMission_s00c4_6ab0*)this;
+    if (mState != 0)
+        return;
+    (*(void(__thiscall*)(void*))((*(void***)this)[0x6c / 4]))(this);
+    if (mState != 1) {
+        mState = 1;
+        ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
+    }
+    pBase->FUN_00c472e0();
+    pBase->FUN_00c471c0();
 }
 
 // @ 0x00c631f0
-int __fastcall M_C631f0(void* self, int _e, int a)
+// SP::cSPMissionWar::Update: the war is won once the target planet has no turret left, or none of the empire's colonies.
+int WarMission::Mission::Update(unsigned int nDelta)
 {
-  MissionWar* w = (MissionWar*)self;
-
-  int result = ((int(__thiscall*)(void*, int))0x00c478b0)(self, a);
-  if (result != 3) return result;
-  if (w->mState != 0) return result;
-  if (((void*(__cdecl*)())0x01021080)() != 0) return result;
-
-  void* target = ((void*(__thiscall*)(void*))0x00970b30)(self);
-  if (((void*(__cdecl*)())0x01021260)() != target) return result;
-
-  if (w->mFlag) {
-    int count = ((int(__thiscall*)(void*))0x00c710c0)(target);
-    char any = 0;
-    for (int i = 0; i < count; i++) {
-      void* city = ((void*(__thiscall*)(void*, int))0x00c71030)(target, i);
-      void** begin = *(void***)((char*)city + 0x3c);
-      void** end = *(void***)((char*)city + 0x40);
-      for (void** p = begin; p != end; p++) {
-        if (((int(__thiscall*)(void*))0x00ff0760)(*p) > 0)
-          any = 1;
-      }
+    typedef int (SP::cSPMission_s00c4_6ab0::*UpdateFn)(int);
+    const int state = (((SP::cSPMission_s00c4_6ab0*)this)->*(UpdateFn)&SP::cSPMission_s00c4_6ab0::Update)((int)nDelta);
+    if (state == 3 && mState == 0 && GetUniverseContext() == 0 && SP::GetActivePlanet() == GetTargetPlanet()) {
+        if (mFlag) {
+            bool bTurretLeft = false;
+            int i = 0;
+            const int nGroups = GetTargetPlanet()->GetNumItemGroups();
+            for (; i < nGroups; ++i) {
+                CityGroup* const pGroup = PlanetGetItem()(((SP::cSPMission*)this)->GetTargetPlanet(), i);
+                const int nCities = pGroup->mCities.size();
+                for (int j = 0; j < nCities; ++j) {
+                    if (((SP::cCityData_s00fe_ff80*)pGroup->mCities.mpBegin[j])->GetNumTurrets() > 0) {
+                        bTurretLeft = true;
+                        break;
+                    }
+                }
+            }
+            if (!bTurretLeft)
+                ReturnForRewards();
+        } else {
+            if (!((cPlanet_s00c8_30f0*)((SP::cSPMission*)this)->GetTargetPlanet())->FUN_00c70b20((int)((::cSPMission*)this)->GetEmpire(), 0))
+                ReturnForRewards();
+        }
     }
-    if (!any) ((void(__thiscall*)(void*))0x00c631b0)(self);
-    return count;
-  }
-
-  void* empire = ((void*(__thiscall*)(void*))0x00c452a0)(self);
-  void* target2 = ((void*(__thiscall*)(void*))0x00970b30)(self);
-  char ok = ((char(__thiscall*)(void*, void*, int))0x00c70b20)(target2, empire, 0);
-  if (!ok) ((void(__thiscall*)(void*))0x00c631b0)(self);
-  return result;
+    return state;
 }
 
 // @ 0x00c63330
@@ -382,59 +464,43 @@ void __fastcall M_GetProgressDisplayText(void* self, int _e, void* out)
 }
 
 // @ 0x00c635c0
-int __fastcall M_GetNumCities(void* self, int _e)
+// SP::cSPMissionWar::GetNumCities: the empire's cities on the target planet that still stand, -1 when it is not loaded.
+int WarMission::Mission::GetNumCities()
 {
-  void* empire = ((void*(__thiscall*)(void*))0x00c452a0)(self);
-  ((void*(__thiscall*)(void*))0x00970b30)(self);
+    int nCities = 0;
+    SP::cEmpire* const pEmpire = GetEmpire();
+    GetTargetPlanet();
 
-  if (((void*(__cdecl*)())0x01021080)() == 0) {
-    void* target = ((void*(__thiscall*)(void*))0x00970b30)(self);
-    if (((void*(__cdecl*)())0x01021260)() == target) {
-      void* nm = ((void*(__cdecl*)())0x00b3d300)();
-      void* res = ((void*(__thiscall*)(void*, int, int, int, int, int))0x00b21340)(
-          nm, 0xcd7d10, 0xd3d420, 0xacdff0, 0xb1e500, 0x18c43e8);
-      void** begin = *(void***)((char*)res + 4);
-      void** end = *(void***)((char*)res + 8);
-      int count = 0;
-      int empireId = *(int*)((char*)empire + 0x84);
-      for (void** p = begin; p != end; p++) {
-        void* city = *p;
-        void* owner = ((void*(__thiscall*)(void*))0x00bd9bf0)(city);
-        if (owner) {
-          owner = ((void*(__thiscall*)(void*))0x00bd9bf0)(city);
-          if (((int(__thiscall*)(void*))Vt(owner)[0x4c/4])(owner) == empireId) {
-            int a = ((int(__thiscall*)(void*))0x00bd9bb0)(city);
-            int b = ((int(__thiscall*)(void*))0x00bd9b70)(city);
-            if (a + b > 0) count++;
-          }
+    if (GetUniverseContext() == 0 && SP::GetActivePlanet() == GetTargetPlanet()) {
+        WarMission::NounManager* const pNouns = (WarMission::NounManager*)SP::NounManager();
+        const List<City*>& cities = pNouns->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00acdff0,
+                                                              (void*)FUN_00b1e500, g_18c43e8)->mCities;
+        for (City **it = cities.mpBegin, **end = cities.mpEnd; it != end; ++it) {
+            City* const pCity = *it;
+            if (pCity->GetCivilization() && IsPoliticalID(pEmpire->mPoliticalID, pCity->GetCivilization())
+                && ((cCity_s00bd_91e0*)pCity)->CountEmptyBuildings() + ((cCity_s00bd_91e0*)pCity)->CountEmptyTurrets() > 0)
+                ++nCities;
         }
-      }
-      return count;
+    } else {
+        const List<CityGroup*>& groups = *GetTargetPlanet()->GetItems();
+        if (groups.mpBegin != groups.mpEnd) {
+            for (CityGroup **it = groups.mpBegin, **end = groups.mpEnd; it != end; ++it) {
+                CityGroup* const pGroup = *it;
+                const unsigned   politicalID = pEmpire->mPoliticalID;
+                if (((SP::cCivData*)pGroup)->GetPoliticalID() == politicalID) {
+                    const CityList& cities = *(const CityList*)&((SP::cCivData*)pGroup)->GetCities();
+                    for (SP::cCityData **itCity = cities.mpBegin, **endCity = cities.mpEnd; itCity != endCity; ++itCity) {
+                        SP::cCityData* const pCity = *itCity;
+                        if (((SP::cCityData_s00fe_ff80*)pCity)->GetNumBuildings() + ((SP::cCityData_s00fe_ff80*)pCity)->GetNumTurrets() > 0)
+                            ++nCities;
+                    }
+                }
+            }
+        } else {
+            return -1;
+        }
     }
-  }
-
-  void* planet = ((void*(__thiscall*)(void*))0x00970b30)(self);
-  void* vec = ((void*(__thiscall*)(void*))0x00c71000)(planet);
-  void** begin = *(void***)vec;
-  void** end = *(void***)((char*)vec + 4);
-  if (begin == end) return -1;
-
-  int count = 0;
-  int empireId = *(int*)((char*)empire + 0x84);
-  for (void** p = begin; p != end; p++) {
-    void* city = *p;
-    if (((int(__thiscall*)(void*))0x00ff0420)(city) == empireId) {
-      void* tv = ((void*(__thiscall*)(void*))0x005c65e0)(city);
-      void** tb = *(void***)tv;
-      void** te = *(void***)((char*)tv + 4);
-      for (void** q = tb; q != te; q++) {
-        int a = ((int(__thiscall*)(void*))0x00ff0870)(*q);
-        int b = ((int(__thiscall*)(void*))0x00ff0760)(*q);
-        if (a + b > 0) count++;
-      }
-    }
-  }
-  return count;
+    return nCities;
 }
 
 // @ 0x00c63740
@@ -450,7 +516,7 @@ bool __fastcall M_GetTagString(void* self, int _e, int key, void* out)
     return true;
   }
   if (key == (int)0xc74ba481) {
-    int n = M_GetNumCities(self, _e);
+    int n = ((WarMission::Mission*)self)->GetNumCities();
     if (n >= 0) {
       ((eastl::basic_string<wchar_t>*)out)->sprintf(g_13f01bc, n);
     } else {

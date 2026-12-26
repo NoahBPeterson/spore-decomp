@@ -1,302 +1,173 @@
-// 0x0103d720: C++ lifted from retail's machine code by c2scope's lift2il + il2c_lift; complete, not byte-exact.
-// Machine-shaped: temporaries, casts and FUN_/g_ names by address. A starting point for hand-written source.
-struct il2c_vc0 {
-    virtual void s0();
-    virtual void s1();
+// 0x0103d720  SP::cSPSpaceTrading::CreateCommodityFromID, object file SPGonzago/SPSpaceTrading.obj.
+// It is not in src/game/SPGonzago/SPSpaceTrading.cpp because it only matches when cl knows that SP::GetFloatProperty does
+// not keep the address it gets (noalias below), and there that changes the code of unmatched functions.  The types are that
+// file's.
+#include "game/types.h"
+#include "EA/ResourceMan/Key.h"
+#include "SP/cPropertyManager.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+inline void* operator new(size_t, void* p) { return p; }
+namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }   // 0x0067de30
+namespace SP { extern "C" void* SpaceGameGet() throw(...); }                  // 0x01002bd0
+#define VSLOT(n) virtual void _v##n();
+struct ResourceKey {
+    uint32_t instance, type, group;
 };
-struct il2c_vc1 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11(int, int, int);
+template <class T> struct vector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator;
+    int size() const { return mpEnd - mpBegin; }
+    T& operator[](int i) { return mpBegin[i]; }
+    void DoInsertValue(T* position, const T& value);
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
-struct il2c_vc2 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual int s25(int, int);
+struct PropertyList_s0103_e8e0 {
+    virtual int AddRef();
+    virtual int Release();
 };
-struct il2c_vc3 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual int s24(int);
+struct PropertyManager {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10)
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList_s0103_e8e0** ppDst);   // +0x2c
 };
-struct il2c_vc4 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
+__forceinline PropertyManager* PropertyManager_Get() { return (PropertyManager*)SP::PropertyManager(); }                                         // 0x0067de30
+template <class T> struct intrusive_ptr_s0103_e8e0 {
+    T* mpObject;
+    intrusive_ptr_s0103_e8e0() : mpObject(0) {}
+    intrusive_ptr_s0103_e8e0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    intrusive_ptr_s0103_e8e0(const intrusive_ptr_s0103_e8e0& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~intrusive_ptr_s0103_e8e0() { if (mpObject) mpObject->Release(); }
+    T** AsOutParam()
+    {
+        if (mpObject) { T* pOld = mpObject; mpObject = 0; pOld->Release(); }
+        return &mpObject;
+    }
+    intrusive_ptr_s0103_e8e0& operator=(T* p)
+    {
+        T* const pTemp = mpObject;
+        if (p != pTemp) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    intrusive_ptr_s0103_e8e0& operator=(const intrusive_ptr_s0103_e8e0& o) { return operator=(o.mpObject); }
+    T* get() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
 };
-struct il2c_vc5 {
-    virtual void s0();
-    virtual void s1();
-};
-struct il2c_vc6 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-};
-struct il2c_vc7 {
-    virtual void s0();
-    virtual void s1();
-};
+struct cSpaceInventoryItem_s0103_e8e0 {
+    VSLOT(0)
+    virtual int AddRef();                                                    // +0x04
+    virtual int Release();                                                   // +0x08
+    VSLOT(3)
+    virtual uint32_t GetType();                                              // +0x10
+    virtual void SetItemID(const ResourceKey& key);                          // +0x14
+    virtual const ResourceKey& GetItemID();                                  // +0x18
 
-extern "C" void __cdecl FUN_0040cf10(...);
-struct C_0041ea70 { int FUN_0041ea70(); };
-extern "C" int __cdecl FUN_0067de30(...);
-struct C_00a1ad60 { int FUN_00a1ad60(); };
-struct C_00f14270 { void FUN_00f14270(unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_01002bd0(...);
-struct C_0103a480 { void FUN_0103a480(unsigned int, unsigned int, unsigned int, float); };
+    uint32_t mnRefCount;                                                     // +0x04
+    uint32_t pad08[2];
+    int mItemCount;                                                          // +0x10
+    uint32_t mItemType;                                                      // +0x14
+    uint32_t mItemCost;                                                      // +0x18
+    uint32_t pad1c[5];
+    PropertyList_s0103_e8e0* mpPropList;                                                // +0x30
+
+    int GetUnitValue_006c0200();
+};
+typedef intrusive_ptr_s0103_e8e0<cSpaceInventoryItem_s0103_e8e0> ItemPtr;
+template <> __declspec(noalias) void vector<ItemPtr>::DoInsertValue(ItemPtr* position, const ItemPtr& value);   // 0x00f14270
+struct cSpaceInventory_s0103_b3e0 {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9)
+    VSLOT(10) VSLOT(11) VSLOT(12) VSLOT(13) VSLOT(14) VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18)
+    VSLOT(19) VSLOT(20) VSLOT(21) VSLOT(22) VSLOT(23)
+    virtual cSpaceInventoryItem_s0103_e8e0* GetItemEntry(int index);         // +0x60
+    virtual int IndexOf(uint32_t type, const ResourceKey& id);               // +0x64
+};
+struct cEmpire_s0103_e8e0 {
+    char pad00[0x58];
+    int  mArchetype;                                                         // +0x58
+};
+namespace SP {
+class cSPSpaceTrading {
+public:
+    __declspec(noalias) void CreateCommodityFromID(void** out, const ResourceKey& id, int count, float cost);   // 0x0103a480
+};
+class cSPSpaceTrading_s0103_e8e0 {
+public:
+    uint32_t pad00[0x88 / 4];
+    vector<ItemPtr> mNPCItems;                                               // +0x88
+
+    void CreateCommodityFromID(ItemPtr& dst, const ResourceKey& id, int count, float cost) { ((SP::cSPSpaceTrading*)this)->CreateCommodityFromID((void**)&dst, id, count, cost); }   // 0x0103a480
+    void CreateCommodityFromID(cEmpire_s0103_e8e0* empire, ResourceKey commodity);   // 0x0103d720
+};
+__declspec(noalias) bool GetFloatProperty(const cPropertyList* list, uint32_t propertyID, float& result);   // 0x0040cf10
+}
+
+static __forceinline bool ReadFloatProperty(const SP::cPropertyList* pList, uint32_t propertyID, float& result)
+{
+    const EA::Variant* pProperty;
+    if (pList && pList->GetProperty(propertyID, &pProperty) && pProperty->mTypeId == EA::Variant::kTypeFloat) {
+        result = *pProperty->GetFloat();
+        return true;
+    }
+    return false;
+}
 
 // @ 0x0103d720
-extern "C" void __fastcall FUN_0103d720(char* self, int edx_unused, int a4, int a8, int a12, int a16)
+// SP::cSPSpaceTrading::CreateCommodityFromID: offers the commodity on the empire's side of the trade if the player carries any of it.
+// The price is the commodity's own, scaled by what an empire of this archetype pays.
+void SP::cSPSpaceTrading_s0103_e8e0::CreateCommodityFromID(cEmpire_s0103_e8e0* empire, ResourceKey commodity)
 {
-    int t1003;
-    int t1004;
-    int t1007;
-    int t1008;
-    int t1015;
-    int t1018;
-    int t1022;
-    int t1025;
-    int t1026;
-    int t1029;
-    int t1032;
-    int t1033;
-    int t1034;
-    int t1039;
-    int t1040;
-    float t1043;
-    int t1045;
-    int t1052;
-    int t1053;
-    float t1056;
-    int t1057;
-    int t1058;
-    float t1059;
-    int t45;
-    int t44;
-    float t27;
-    int t1079;
-    int t1083;
-    int t1084;
-    int t1085;
-    int t1089;
-    int t1099;
-    int t1103;
-    t1003 = (int)((int)(self));
-    {
-        int v_l8[2];
-        (*(int*)&v_l8[0]) = (int)((int)0);
-        t1004 = (int)FUN_0067de30();
-        t1007 = (int)((*(int*)&v_l8[0]));
-        t1008 = (int)(t1004);
-        if (t1007 != (int)0) {
-            (*(int*)&v_l8[0]) = (int)((int)0);
-            ((il2c_vc0*)(t1007))->s1();
-        }
-        t1015 = (int)((int)(a8));
-        t1018 = (int)(t1008);
-        ((il2c_vc1*)(t1018))->s11((int)(t1015), (int)((int)55416826), (int)(((int)((int)&v_l8))));
-        t1022 = (int)FUN_01002bd0();
-        t1025 = (int)(t1022);
-        t1026 = (int)((C_00a1ad60*)(t1025))->FUN_00a1ad60();
-        t1029 = (int)(t1026);
-        t1032 = (int)((int)&a8);
-        t1033 = (int)(t1029);
-        t1034 = (int)((il2c_vc2*)(t1033))->s25((int)((int)4), (int)(t1032));
-        if (t1034 != (int)(-1)) {
-            t1039 = (int)(t1029);
-            t1040 = (int)((il2c_vc3*)(t1039))->s24((int)(t1034));
-            t1043 = (float)(*(int*)((char*)(t1040) + 16));
-            if (!(t1043 == 0.0f)) {
-                int x4;
-                int v_l12;
-                t1045 = (int)((*(int*)&v_l8[0]));
-                if (t1045 != (int)0) {
-                    if ((unsigned char)((int)((il2c_vc4*)(t1045))->s9((int)((int)55515722), (int)(((int)((int)&v_l12))))) != (unsigned char)0) {
-                        t1052 = (int)(v_l12);
-                        if ((unsigned short)*(unsigned short*)((char*)(t1052) + 18) == (unsigned short)13) {
-                            t1053 = (int)((C_0041ea70*)(t1052))->FUN_0041ea70();
-                            t1056 = *(float*)((char*)(t1053));
-                            (*(float*)&v_l8[1]) = t1056;
-                        }
-                    }
-                    t1045 = (int)((*(int*)&v_l8[0]));
-                }
-                t1057 = (int)((int)(a4));
-                t1058 = (int)(*(int*)((char*)(t1057) + 88));
-                t1059 = 1.0f;
-                *(float*)&(v_l12) = t1059;
-                switch ((unsigned int)(t1058)) {
-                  case 0:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947570);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 1:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947571);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 2:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947572);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 3:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947573);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 4:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947574);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 5:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947575);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 6:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947576);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 7:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947577);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 8:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947578);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 9:
-                  case 11:
-                    t45 = (int)(((int)((int)&v_l12)));
-                    t44 = (int)((int)95947580);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 10:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947579);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 12:
-                  case 16:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947581);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 13:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947581);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 15:
-                  case 17:
-                    t45 = (int)((int)&v_l12);
-                    t44 = (int)((int)95947579);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                    break;
-                  case 14:
-                  case 18:
-                    t45 = (int)(((int)((int)&v_l12)));
-                    t44 = (int)((int)95947580);
-                    FUN_0040cf10((unsigned int)(t1045), (unsigned int)(t44), (unsigned int)(t45));
-                }
-                t27 = (float)((*(float*)&v_l12) * (*(float*)&v_l8[1]));
-                *(int*)&(x4) = (int)((int)0);
-                t1079 = (int)(t1003);
-                ((C_0103a480*)(t1079))->FUN_0103a480((unsigned int)(((int)((int)&x4))), (unsigned int)(((int)((int)&a8))), (unsigned int)((int)0), t27);
-                t1083 = (int)(*(int*)((char*)(t1003) + 140));
-                t1084 = (int)(t1003 + (int)136);
-                if ((unsigned int)(t1083) < (unsigned int)*(int*)((char*)(t1084) + 8)) {
-                    t1085 = (int)((int)(x4));
-                    *(int*)((char*)(t1084) + 4) = (int)(((int)(t1083 + (int)4)));
-                    if (t1083 != (int)0) {
-                        *(int*)((char*)(t1083)) = (int)(t1085);
-                        if (t1085 != (int)0) {
-                            t1089 = (int)(t1085);
-                            ((il2c_vc5*)(t1089))->s1();
-                        }
-                    }
-                } else {
-                    ((C_00f14270*)(t1084))->FUN_00f14270((unsigned int)(t1083), (unsigned int)(((int)((int)&x4))));
-                    t1085 = (int)((int)(x4));
-                }
-                if (t1085 != (int)0) {
-                    t1099 = (int)(t1085);
-                    ((il2c_vc6*)(t1099))->s2();
-                }
+    intrusive_ptr_s0103_e8e0<PropertyList_s0103_e8e0> props;
+    PropertyManager_Get()->GetPropertyList(commodity.instance, 0x34d97fa, props.AsOutParam());
+
+    cSpaceInventory_s0103_b3e0* inventory = (cSpaceInventory_s0103_b3e0*)((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->GetPlayerInventory();
+    int index = inventory->IndexOf(4, commodity);
+    if (index != -1) {
+        if ((float)inventory->GetItemEntry(index)->mItemCount != 0.0f) {
+            float baseCost;
+            ReadFloatProperty((const SP::cPropertyList*)props.get(), 0x34f1a4a, baseCost);
+
+            const SP::cPropertyList* pPropertyList = (const SP::cPropertyList*)props.get();
+            float cost = 1.0f;
+            switch (empire->mArchetype) {
+            case 0: SP::GetFloatProperty(pPropertyList, 0x05b80b32, cost); break;
+            case 1: SP::GetFloatProperty(pPropertyList, 0x05b80b33, cost); break;
+            case 2: SP::GetFloatProperty(pPropertyList, 0x05b80b34, cost); break;
+            case 3: SP::GetFloatProperty(pPropertyList, 0x05b80b35, cost); break;
+            case 4: SP::GetFloatProperty(pPropertyList, 0x05b80b36, cost); break;
+            case 5: SP::GetFloatProperty(pPropertyList, 0x05b80b37, cost); break;
+            case 6: SP::GetFloatProperty(pPropertyList, 0x05b80b38, cost); break;
+            case 7: SP::GetFloatProperty(pPropertyList, 0x05b80b39, cost); break;
+            case 8: SP::GetFloatProperty(pPropertyList, 0x05b80b3a, cost); break;
+            case 9: SP::GetFloatProperty(pPropertyList, 0x05b80b3c, cost); break;
+            case 10: SP::GetFloatProperty(pPropertyList, 0x05b80b3b, cost); break;
+            case 11: SP::GetFloatProperty(pPropertyList, 0x05b80b3c, cost); break;
+            case 12: SP::GetFloatProperty(pPropertyList, 0x05b80b3d, cost); break;
+            case 13: SP::GetFloatProperty(pPropertyList, 0x05b80b3d, cost); break;
+            case 14: SP::GetFloatProperty(pPropertyList, 0x05b80b3c, cost); break;
+            case 15: SP::GetFloatProperty(pPropertyList, 0x05b80b3b, cost); break;
+            case 16: SP::GetFloatProperty(pPropertyList, 0x05b80b3d, cost); break;
+            case 17: SP::GetFloatProperty(pPropertyList, 0x05b80b3b, cost); break;
+            case 18: SP::GetFloatProperty(pPropertyList, 0x05b80b3c, cost); break;
             }
+            cost *= baseCost;
+
+            ItemPtr item;
+            CreateCommodityFromID(item, commodity, 0, cost);
+            mNPCItems.push_back(item);
         }
-        t1103 = (int)((*(int*)&v_l8[0]));
     }
-    if (t1103 != (int)0) {
-        ((il2c_vc7*)(t1103))->s1();
-    }
-    return;
 }

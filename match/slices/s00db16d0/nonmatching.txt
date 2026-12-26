@@ -1,1 +1,0 @@
-00db1aa0  366  schedule: 2026-12-19: 2 differing lines left: retail reads the virtual function pointer before it sets flag 0x800, ours after; the compiler refuses the swap because the two may overlap

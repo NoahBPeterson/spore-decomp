@@ -202,3 +202,5 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da94c0@@YAMPAUcSPCreatureCitizen@@HHIPAUbehavior_stimuli@@PA_N@Z  00da94c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dba630@@YAHPAUCitizen_s00dba630@@H@Z  00dba630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_GET_TOOL_Tick@SP@@YA_NPAUCitizen@@HMHHPAUGetToolState@@@Z  00dab1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db1aa0@@YA_NPAUCreature_00db1aa0@@HHHHPAUStDying_00db1aa0@@@Z  00db1aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db9a00@SP@@YAMPAUcNoun@1@PAX1IPAUbehavior_stimuli_s00db_9380@1@PA_N@Z  00db9a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

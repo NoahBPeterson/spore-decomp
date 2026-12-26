@@ -925,6 +925,7 @@ void LoadSavedGameStream(void* self, void* a2)
 
 }  // namespace s00b26fb0
 
+struct WString;
 namespace s00b27ee0 {
 
 void operator delete(void*);
@@ -994,7 +995,7 @@ struct GameModeSave {
     int  FUN_00b28070();
     uint8_t FUN_00b282e0();
     uint8_t FUN_00b28750();
-    void FUN_00b28850(const WStr*);
+    void FUN_00b28850(const WString&);
     void FUN_00b28990();
     uint8_t FUN_00b289e0();
     int FUN_00b28c20();
@@ -1021,7 +1022,7 @@ inline unsigned Length_00b27ee0(const wchar_t* p)
 // The wide string (EASTL shape). WString and its operator+ (retail 0x00688f00) are the ones of UTFSpore_Win32/FTPClient.cpp;
 // the body is in sight here because retail's caller was compiled with it (it keeps the string's begin in a register).
 struct WStr_s0042_92a0 {                                                   // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last);  // 0x00429580
+    __declspec(noalias) WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last);  // 0x00429580
     __declspec(noalias) void AllocateSelf(unsigned int n);                 // 0x00429760
 };
 namespace port_00688f00 {
@@ -1078,8 +1079,19 @@ __declspec(noinline) inline WString __cdecl operator+(const WString& a, const WS
     ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)b.mpBegin, (const unsigned short*)b.mpEnd);
     return result;
 }
+// 0x0057cba0: defined in SPEditors/SPAppModeEditorBase.cpp; its body is in sight here because retail's callers were compiled with it
+__declspec(noinline) inline WString __cdecl operator+(const WString& a, const wchar_t* p)
+{
+    const unsigned n = s00b27ee0::Length_00b27ee0(p);
+    WString result(CtorDoNotInitialize(), a.size() + n);
+    ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)a.mpBegin, (const unsigned short*)a.mpEnd);
+    ((::WStr_s0042_92a0*)&result)->Append((const unsigned short*)p, (const unsigned short*)(p + n));
+    return result;
+}
 }  // namespace port_00688f00
 namespace EA { namespace IO { namespace File { bool Exists(const wchar_t* path); } } }   // 0x00931fa0
+namespace EA { namespace IO { namespace File { bool Remove(const wchar_t* path); } } }   // 0x00931fd0
+namespace n00bb4f30 { namespace port_00bb5640 { struct Item; struct StarManager { void UnlinkStar(Item const*); }; } }  // SPGonzago/_at_00bb0000.cpp
 
 namespace s00b27ee0 {
 
@@ -1207,19 +1219,15 @@ uint8_t GameModeSave::FUN_00b28750() {
 }
 
 // @ 0x00b28850
-void GameModeSave::FUN_00b28850(const WStr* name) {
-    WStr path;
-    GetPath(&path);
-    WStr sub;
-    PathJoin(&sub, name, DAT_015689a8);
-    WStr copy(sub.mpBegin, sub.mpEnd);
-    WStr out;
-    WStr* r = PathPick(&out, &path, &copy);
-    if (r != &path)
-        path.Assign(r->mpBegin, r->mpEnd);
-    ((StarManager*)::SP::StarManager())->FUN_00bb5640(name);
-    if (EA_IO_File_Exists(path.mpBegin))
-        EA_IO_File_Remove(path.mpBegin);
+void GameModeSave::FUN_00b28850(const WString& name) {
+    using port_00688f00::operator+;
+    WString path;
+    ((::s00b26fb0::SavedGamePath*)this)->GetSavedGamePath((::s00b26fb0::SavedGameString*)&path);
+    WString file(name + DAT_015689a8);
+    path = path + WString(file);
+    ((::n00bb4f30::port_00bb5640::StarManager*)::SP::StarManager())->UnlinkStar((const ::n00bb4f30::port_00bb5640::Item*)&name);
+    if (EA::IO::File::Exists(path.mpBegin))
+        EA::IO::File::Remove(path.mpBegin);
 }
 
 // @ 0x00b28990
@@ -5638,7 +5646,6 @@ namespace s00b2a8d0 { __forceinline PoolIter_s00b2b8a0 __cdecl PoolUninitCopy_s0
 namespace s00b2a8d0 { __forceinline void __cdecl PoolFillN_s00b2b8a0(PoolRef_s00b2b8a0* dest, unsigned n, const PoolRef_s00b2b8a0* value, PoolTag_s00b2b8a0 tag) { typedef void (__cdecl* Fill)(PoolRef_s00b2b8a0*, unsigned, const PoolRef_s00b2b8a0*, PoolTag_s00b2b8a0); (reinterpret_cast<Fill>(::s00b2a8d0::CopyAddRef))(dest, n, value, tag); } }
 
 // Forwarders to the definitions of the obstacle, allocator and other retail functions above.
-namespace n00bb4f30 { namespace port_00bb5640 { struct Item; struct StarManager { void UnlinkStar(Item const*); }; } }  // SPGonzago/_at_00bb0000.cpp
 struct cSim_s00bb_9ad0 { void FUN_00bb9ad0(int); };                                   // SPGonzago/SmallFunctions.cpp
 struct SimVec12 { SimVec12* Ctor(int, void const*); };                                // SPTerrain/SPTerrainMap.cpp
 struct CubeMapBuffer { void SetSize(int, int); };                                     // SPTerrain/SPTerrainMap.cpp

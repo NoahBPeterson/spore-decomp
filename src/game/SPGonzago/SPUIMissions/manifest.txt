@@ -100,3 +100,5 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?UpdateProgressWindows@cUIMissionCardPanel@SP@@QAEX_N@Z  00e154d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e170f0@cMissionPanel@@QAEXXZ  00e170f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?UpdateMissionFieldsCreature@cMissionTracker@@QAEXPAVIMission@@@Z  00e16090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?HandleMessage@cPanelHandler24@@QAEDIPAX@Z  00e18380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
+../src/game/SPGonzago/SPUIMissions.cpp  ?OnEvent@cUIMissionCardPanel@SP@@QAE_NHPAUEventMsg@@@Z  00e14a30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

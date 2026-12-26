@@ -69,3 +69,4 @@
 ../src/game/SPGonzago/SPEmpire.cpp  @cEmpireIsHostileToPlayer@4  00c309e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?AddStar@cEmpire_s00c3_3ab0@SP@@QAEXPAX@Z  00c341a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?CollectColonizable_344f0@cEmpire_s00c3_3ab0@SP@@QAE_NPAUEVec@@PAX@Z  00c344f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?Init_01064fd0@cEmpire_s0106_4990@@QAEXXZ  01064fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

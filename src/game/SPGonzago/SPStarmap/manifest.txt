@@ -11,7 +11,7 @@
 ../src/game/SPGonzago/SPStarmap.cpp  ?ForEachFlagEntry@SP@@YA_NPAXPBUcFlagGrid@1@@Z  01044f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?AllocSharedRef@SP@@YGPAUSharedRefBlock@1@PBUSharedRefSrc@1@@Z  010450b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?FindEntryByLongId@cStarMap_s0104_4360@SP@@QAEIIII@Z  01045190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPStarmap.cpp  ?DoInsertValueImpl@RBTree@@QAE?AUiterator@1@PBI_N@Z  01045490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?DoInsertValueImpl@RBTree@@QAE?AUiterator@1@PBIUInsertTag@@@Z  01045490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?CreateStarRecordVisual@cStarMap@@QAEPAVVEffect@@PAVcStarRecord@@HH@Z  010458f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?ResetTravelTrail@cStarMap@@QAEXXZ  01045c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelperRemove@cStarMap@@QAEXH@Z  01045c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -31,3 +31,6 @@
 ../src/game/SPGonzago/SPStarmap.cpp  ?SerializeFlagGrid@SP@@YA_NPAUFlagGridWriter@1@PBUFlagGridDeque@1@@Z  01044e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelper@cStarMap_s0104_88e0@SP@@QAEXHH@Z  01048b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ??0cPropView@@QAE@XZ  01046e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelperHome@cStarMap_s0104_88e0@SP@@QAEXI@Z  010488e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FilterHelperVisited@cStarMap@@QAEXI@Z  01045f90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?Pump_01046160@cPropView@@QAEXI@Z  01046160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

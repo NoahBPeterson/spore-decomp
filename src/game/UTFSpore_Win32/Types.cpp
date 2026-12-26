@@ -438,38 +438,76 @@ void CM::SetRotationAtLeast2(float* axis, float angle)
         m[i] = tmp[i];
 }
 
+// The rows of a Transform: the last one is assigned as a whole or component by component.
+struct TransformRow {
+    float x, y, z, w;
+    TransformRow() {}
+    TransformRow(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+    TransformRow operator-() const { return TransformRow(-x, -y, -z, -w); }
+};
+struct TransformVector {
+    float x, y, z;
+    TransformVector& operator=(const TransformVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+struct __declspec(align(16)) TransformAxis {
+    float x, y, z;
+    TransformAxis() {}
+    TransformAxis(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct TransformAxes {
+    TransformAxis mAxis[3];
+    TransformAxes() {}
+    __forceinline TransformAxes(const TransformAxis& xAxis, const TransformAxis& yAxis, const TransformAxis& zAxis)
+    {
+        ((void(__thiscall*)(void*, const void*, const void*, const void*))FUN_0095f090)(this, &xAxis, &yAxis, &zAxis);
+    }
+};
+static __forceinline void SetTransformAxis(float* pRow, const TransformAxis& axis)
+{
+    pRow[0] = axis.x;
+    pRow[1] = axis.y;
+    pRow[2] = axis.z;
+    pRow[3] = 0.0f;
+}
+
 // @ 0x0095f620
+// EA::UTFWin::Transform::Invert
 void CM::Invert()
 {
-    int type = *(int*)&m[16];
-    if (type == 1) {
-        float f1 = m[9];
-        float f6 = 1.0f / m[10];
-        m[10] = f6;
-        float f2 = m[11];
-        float f7 = 1.0f / m[15];
-        m[15] = f7;
-        float f5 = 1.0f / m[0];
-        m[0] = f5;
-        m[12] = -(m[12] * f5);
-        m[13] = -(f1 * f6);
-        m[14] = -(f2 * f7);
+    int& type = *(int*)&m[16];
+
+    switch (type) {
+    case 3:     // kTypeFull4x4
+        type = MatInvertFull(this, this) ? type : 4;
+        break;
+
+    case 2: {   // kTypeRigid4x3
+        float         determinant;
+        TransformAxes axes(TransformAxis(m[0], m[1], m[2]), TransformAxis(m[4], m[5], m[6]), TransformAxis(m[8], m[9], m[10]));
+        TransformAxes inverse;
+
+        Inv3((CM*)&inverse, (const float*)&axes, &determinant);
+        SetTransformAxis(m + 0, inverse.mAxis[0]);
+        SetTransformAxis(m + 4, inverse.mAxis[1]);
+        SetTransformAxis(m + 8, inverse.mAxis[2]);
+        *(TransformRow*)&m[12] = -*(const TransformRow*)&m[12];
         m[15] = 1.0f;
-    } else if (type == 2) {
-        float axes[12];
-        ((CM*)axes)->SetAxes(m + 8, m + 4, m);
-        float inv[12];
-        float det;
-        Inv3((CM*)inv, axes, &det);
-        for (int i = 0; i < 12; i++)
-            m[i] = inv[i];
-        m[3] = 0.0f; m[7] = 0.0f; m[11] = 0.0f;
-        m[12] = -m[12]; m[13] = -m[13]; m[14] = -m[14];
+        break;
+    }
+
+    case 1: {   // kTypeTranslationAndScale
+        const float scaleX = 1.0f / m[0], scaleY = 1.0f / m[5], scaleZ = 1.0f / m[10];
+        m[0]  = scaleX;
+        m[5]  = scaleY;
+        m[10] = scaleZ;
+
+        TransformVector translation;
+        translation.y = -(m[13] * scaleY);
+        translation.z = -(m[14] * scaleZ);
+        translation.x = -(m[12] * scaleX);
+        *(TransformVector*)&m[12] = translation;
         m[15] = 1.0f;
-    } else if (type == 3) {
-        if (MatInvertFull(this, this))
-            *(int*)&m[16] = *(int*)&m[16];
-        else
-            *(int*)&m[16] = 4;
+        break;
+    }
     }
 }

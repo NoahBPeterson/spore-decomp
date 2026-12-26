@@ -8,6 +8,9 @@
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
+#include "EA/AutoRefCount.h"
+#include "EA/COM/IRefCount.h"
+#include "EA/Messaging/Server.h"
 void operator delete[](void*);  // 0x00f47380
 struct CursorResource;
 bool __stdcall LoadCursorFromFile(wchar_t const*, CursorResource*);  // 0x008026b0
@@ -55,8 +58,8 @@ struct DragCallback {
     }
   }
   DragCallback& operator=(const DragCallback& other);   // 0x00803b70
-  bool operator==(const DragCallback& other) const { return fn == other.fn && ctx == other.ctx; }
-  bool operator!=(const DragCallback& other) const { return !(*this == other); }
+  __forceinline bool operator==(const DragCallback& other) const { return fn == other.fn && ctx == other.ctx; }
+  __forceinline bool operator!=(const DragCallback& other) const { return !(*this == other); }
   // Resolves the function to call from the object the callback was given; false if there is none.
   __forceinline bool Resolve() {
     if (fn)
@@ -79,6 +82,7 @@ struct DragCallback {
   void* ctx;            // +0x0c
   bool b10;             // +0x10
   bool active;          // +0x11
+  bool Setup();         // 0x00803b40
 };
 struct DragEvent {
   uint32_t type;        // +0x00
@@ -94,8 +98,8 @@ struct DragEvent {
   void* p;              // +0x1c
 };
 struct CursorWindow {
-  virtual void v0();
-  virtual void v1();
+  virtual void AddRef();
+  virtual void Release();
   virtual void v2();
   virtual void v3();
   virtual void v4();
@@ -127,6 +131,14 @@ struct CursorWindow {
   virtual void SetCursor(uint32_t cursor);
   virtual void SetFlag(uint32_t flag, bool value);
 };
+// the window message a capture window receives
+struct DragMessage {
+  uint32_t pad00[2];
+  uint32_t type;        // +0x08
+  float x;              // +0x0c
+  union { float y; int key; };   // +0x10
+  int id;               // +0x14
+};
 struct DragDropCaptureWin {
   void** vtable;        // +0x00
   DragCallback a;       // +0x04
@@ -137,6 +149,10 @@ struct DragDropCaptureWin {
   CursorWindow* win;    // +0x38
   void* p;              // +0x3c
   void Transition(int ev, DragCallback* cb);
+  bool OnEvent(void* window, const DragMessage* message);   // 0x008042f0
+  void Dispose(bool accepted);                              // 0x00803bd0
+  bool Sub8040e0(const DragCallback& callback, void* object);   // 0x008040e0
+  void Sub8038d0(int event);                                // 0x008038d0
   void UpdateTarget();         // 0x00803e60
   __forceinline void Leave(DragCallback* cb) {
     DragEvent e;
@@ -153,7 +169,6 @@ struct DragDropCaptureWin {
       cb->active = false;
     }
   }
-  int OnEvent(int a, int b);   // 0x008042f0
 };
 // ---- items of slice s00802a30 end
 
@@ -204,9 +219,9 @@ int cSPUIDebugConsole_DoMessage(void* self, void* msg, void* data)
 // ---- items of slice s00803710 end
 
 // @ 0x00803710
-int __cdecl FUN_00803710(int a, int b, DragDropCaptureWin* self)
+bool __cdecl FUN_00803710(int window, int message, DragDropCaptureWin* self)
 {
-    return self->OnEvent(a, b);
+    return self->OnEvent((void*)window, (const DragMessage*)message);
 }
 
 // @ 0x00803730
@@ -230,9 +245,9 @@ void DragDropCaptureWin::Transition(int ev, DragCallback* cb)
 {
   DragEvent e;
   e.type = ev;
-  e.p = p;
   e.z0 = 0;
   e.cursor = 0;
+  e.p = p;
   e.cb = &a;
   e.x = x;
   e.y = y;
@@ -267,6 +282,282 @@ void DragDropCaptureWin::Transition(int ev, DragCallback* cb)
         cb->fn(cb->ctx, &e);
       return;
   }
+}
+
+struct ParentWindow_s00803bd0;
+struct UIManager_s00803bd0 {
+  virtual void v00();
+  virtual ParentWindow_s00803bd0* GetMouseWindow(); // +0x04
+  virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+  virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+  virtual void SetMouseWindow(int which, void* window);   // +0x4c
+  virtual void v50();
+  virtual void* GetFocus(int which);                // +0x54
+  virtual void SetFocus(int which, void* window);   // +0x58
+  virtual void ReleaseFocus(int which, void* window);   // +0x5c
+};
+struct ParentWindow_s00803bd0 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual ParentWindow_s00803bd0* GetParent();      // +0x10
+  virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+  virtual void v4c();
+  virtual void SetControlID(uint32_t id);           // +0x50
+  virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64();
+  virtual void v68();
+  virtual void SetArea(const float* area);          // +0x6c
+  virtual void v70(); virtual void v74(); virtual void v78();
+  virtual void SetFlag(int flag, int value);        // +0x7c
+  virtual void v80();
+  virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+  virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8();
+  virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4();
+  virtual void AddChild(void* window);              // +0xd8
+  virtual void vdc();
+  virtual void RemoveChild(void* window);           // +0xe0
+  virtual void ve4();
+  virtual void BringToFront(void* window);          // +0xe8
+};
+struct UIWindowInterface;
+namespace EA { namespace Messaging { Server* GetServer(); } }   // 0x00883860
+extern "C" void RemoveWindowCallback(UIWindowInterface* window, int callback) throw(...);     // 0x00807590
+void UpdateMouseFocus(int force);                                   // 0x00804f50
+
+// a counted reference held while the callback runs
+template <class T> struct Ref_s00803bd0 {
+  T* mp;
+  Ref_s00803bd0(T* p) : mp(p) { if (mp) mp->AddRef(); }
+  ~Ref_s00803bd0() { if (mp) mp->Release(); }
+  __forceinline void Reset() { T* const old = mp; if (old) { mp = 0; old->Release(); } }
+};
+struct DragCallbackHolder_s00803bd0 {
+  void* mpField0;
+  Ref_s00803bd0<EA::COM::IRefCount> mRef;
+  DragCallbackFn mFunction;
+  void* mContext;
+  bool mFlag10;
+  bool mActive;
+  __forceinline DragCallbackHolder_s00803bd0(const DragCallback& other)
+      : mpField0(other.mpField0), mRef((EA::COM::IRefCount*)other.mpRef), mFunction(other.fn), mContext(other.ctx), mFlag10(other.b10), mActive(other.active) {}
+};
+
+// @ 0x008038d0
+void DragDropCaptureWin::Sub8038d0(int event)
+{
+  if (!(a != b)) {
+    Transition(event, &a);
+    if (event == 0x7be2447)
+      Transition(0x7be2446, &a);
+  } else if (event == 0x7be2447) {
+    Transition(event, &b);
+    Transition(0x7be2446, &b);
+    Transition(0x7be2446, &a);
+  } else if (b.b10) {
+    switch (event) {
+      case 0x7be2444:
+        Transition(event, &b);
+        Transition(0x7be2446, &a);
+        break;
+      case 0x7be2445:
+        Transition(event, &b);
+        Transition(0x7be2446, &a);
+        break;
+      case 0x7be2446:
+        Transition(event, &b);
+        Transition(0x7be2444, &a);
+        break;
+    }
+  } else {
+    switch (event) {
+      case 0x7be2444:
+      case 0x7be2446:
+        Transition(event, &a);
+        Transition(event, &b);
+        break;
+      case 0x7be2445:
+        Transition(event, &a);
+        break;
+    }
+  }
+}
+
+// @ 0x00803bd0
+void DragDropCaptureWin::Dispose(bool accepted)
+{
+  if (a.fn) {
+    if (accepted)
+      Sub8038d0(0x7be2447);
+    Transition(0x7be2446, &b);
+    Transition(0x7be2446, &a);
+  }
+
+  if (win) {
+    Ref_s00803bd0<CursorWindow> window(win);
+    ((Ref_s00803bd0<CursorWindow>&)win).Reset();
+    RemoveWindowCallback((UIWindowInterface*)window.mp, (int)&FUN_00803710);
+    UIManager_s00803bd0* const manager = (UIManager_s00803bd0*)GetManager_00957f30();
+    if (manager) {
+      manager->ReleaseFocus(1, window.mp);
+      manager->ReleaseFocus(0, window.mp);
+      ParentWindow_s00803bd0* const child = (ParentWindow_s00803bd0*)window.mp;
+      if (child->GetParent())
+        child->GetParent()->RemoveChild(window.mp);
+      UpdateMouseFocus(1);
+      manager->SetMouseWindow(0, manager->GetMouseWindow());
+    }
+  }
+
+  if (a.fn) {
+    Ref_s00803bd0<EA::COM::IRefCount> object((EA::COM::IRefCount*)p);
+    DragCallbackHolder_s00803bd0 callback(a);
+    DragEvent e;
+    e.type = 0x7be2441;
+    e.x = 0.0f;
+    e.y = 0.0f;
+    e.id = 0;
+    e.z0 = 0;
+    e.cursor = 0;
+    e.p = object.mp;
+    e.cb = &a;
+    ((Ref_s00803bd0<EA::COM::IRefCount>&)p).Reset();
+    a = DragCallback();
+    b = DragCallback();
+    callback.mFunction(callback.mContext, &e);
+    EA::Messaging::GetServer()->MessageSend(e.type, &e, 0);
+  }
+}
+
+extern "C" void HelpWFun(void* x, void* y) throw(...);   // 0x00804ed0 the cursor position
+
+// @ 0x008042f0
+bool DragDropCaptureWin::OnEvent(void* window, const DragMessage* message)
+{
+  bool handled = true;
+  bool moved = false;
+  bool done = false;
+  bool accepted = false;
+  switch (message->type) {
+    case 6:
+    case 8:
+      moved = true;
+      x = message->x;
+      y = message->y;
+      id = message->id;
+      break;
+    case 7:
+      done = true;
+      accepted = true;
+      x = message->x;
+      y = message->y;
+      id = message->id;
+      break;
+    case 1:
+      if (message->key == 0x1b) {
+        HelpWFun(&x, &y);
+        id = message->id;
+        done = true;
+        accepted = false;
+      }
+      break;
+    case 28:
+      done = true;
+      accepted = false;
+      break;
+    case 2:
+    case 5:
+    case 9:
+    case 10:
+    case 27:
+      break;
+    default:
+      handled = false;
+      break;
+  }
+
+  if (moved || done) {
+  UpdateTarget();
+  if (done) {
+    Dispose(accepted);
+  } else if (moved) {
+    if (a != b && b.b10) {
+      Transition(0x7be2445, &b);
+      Transition(0x7be2446, &a);
+    } else {
+      Transition(0x7be2445, &a);
+    }
+  }
+  }
+  return handled;
+}
+
+// the object 0x007f3160 constructs; its window interface is at +4
+struct DragCaptureWindow {
+  void* vptr0;
+  CursorWindow mWindow;
+  DragCaptureWindow* Construct();                   // 0x007f3160
+};
+namespace EA { namespace UTFWinControls { class IWinText; } }
+// every AutoRefCount<T>::operator=(T*) is the same code; retail keeps one copy
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);   // 0x00b5f950
+typedef EA::AutoRefCount<EA::UTFWinControls::IWinText> CountedSlot_s008040e0;
+namespace EA { namespace Allocator { struct ICoreAllocator; } }
+namespace EA { namespace UTFWin { extern "C" void* GetDefaultAllocator_009512c0() throw(...); } }   // 0x009512c0
+void* AllocAligned(uint32_t size, uint32_t align, const char* name, EA::Allocator::ICoreAllocator* allocator);   // 0x009512d0
+void AddWindowCallback(UIWindowInterface* window, void* function, int context, void* a, void* b);   // 0x008085d0
+
+// @ 0x008040e0
+bool DragDropCaptureWin::Sub8040e0(const DragCallback& callback, void* object)
+{
+  if (a.fn)
+    return false;
+  UIManager_s00803bd0* const manager = (UIManager_s00803bd0*)GetManager_00957f30();
+  if (manager->GetFocus(1) || manager->GetFocus(0))
+    return false;
+
+  DragCallback& current = a;
+  current = callback;
+  if (!current.Setup())
+    return false;
+  (CountedSlot_s008040e0&)p = (EA::UTFWinControls::IWinText*)object;
+
+  DragEvent e;
+  e.type = 0x7be2440;
+  e.x = 0.0f;
+  e.y = 0.0f;
+  e.id = 0;
+  e.z0 = 0;
+  e.cursor = 0;
+  e.p = p;
+  e.cb = &current;
+  a.b10 = true;
+  current.fn(current.ctx, &e);
+  EA::Messaging::GetServer()->MessageSend(e.type, &e, 0);
+
+  DragCaptureWindow* const memory = (DragCaptureWindow*)AllocAligned(0x20c, 4, "DragDropCaptureWin",
+      (EA::Allocator::ICoreAllocator*)EA::UTFWin::GetDefaultAllocator_009512c0());
+  DragCaptureWindow* const constructed = memory ? memory->Construct() : 0;
+  CursorWindow* const created = constructed ? &constructed->mWindow : 0;
+  CountedSlot_s008040e0& windowSlot = (CountedSlot_s008040e0&)win;
+  windowSlot = (EA::UTFWinControls::IWinText*)created;
+  ParentWindow_s00803bd0*& window = (ParentWindow_s00803bd0*&)win;
+
+  float area[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+  window->SetArea(area);
+  window->SetControlID(0x7bf9347);
+  manager->GetMouseWindow()->AddChild(window);
+  AddWindowCallback((UIWindowInterface*)window, (void*)&FUN_00803710, 0x41, 0, this);
+  window->SetFlag(0x40, 1);
+  window->GetParent()->BringToFront(window);
+  manager->SetMouseWindow(0, manager->GetMouseWindow());
+  manager->SetFocus(1, window);
+  manager->SetFocus(0, window);
+  id = 0;
+  HelpWFun(&x, &y);
+  b = a;
+  Sub8038d0(0x7be2444);
+  return false;
 }
 
 // @ 0x00803b70

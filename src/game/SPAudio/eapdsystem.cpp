@@ -1522,7 +1522,8 @@ NOINLINE bool EapdSystemImpl::Init(EapdInitArgs* a)
     mOverflowAllocator.mData = a->m1c;
     bool ok = (mSymbolManager.Init(a->m0c, a->m10, a->m14, mAllocator, mOverflowAllocator, a->m30) & 1);
     ok &= mCallbackManager.Init(a->m04, mAllocator, mOverflowAllocator);
-    ok &= mGlobalInputManager.mFixedInputMap.Init(a->m08, (int)&mAllocator, (int)&mOverflowAllocator);
+    int count = a->m08;
+    ok &= mGlobalInputManager.mFixedInputMap.Init(count, (int)&mAllocator, (int)&mOverflowAllocator);
     ok &= mAssetManager.OnX(a->m20);
     ok &= mInstanceManager.Init(a->m00, mAllocator, mOverflowAllocator);
     ok &= EA::Audio::Eapd::conf_init();

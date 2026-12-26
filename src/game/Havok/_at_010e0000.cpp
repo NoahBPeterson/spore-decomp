@@ -834,21 +834,21 @@ void hkSymmetricAgent_hkShapeCollectionAgent::processCollision(const hkCdBody_s0
 #include "hkThreadMemory.h"
 static inline hkThreadMemory* getThreadMemory() { return (hkThreadMemory*)hkTlsGet(g_hkThreadMemoryTls); }
 
-static __forceinline void InitAgents(hkShapeCollectionAgentArray& agents)
+static __forceinline void InitAgents(hkInplaceArray<hkShapeCollectionKeyAgentPair, 4>& agents)
 {
 	agents.m_data = agents.m_storage;
 	agents.m_size = 0;
 	agents.m_capacityAndFlags = 0x80000004;
 }
 
-static __forceinline void ReserveAgents(hkShapeCollectionAgentArray& agents, int count)
+static __forceinline void ReserveAgents(hkInplaceArray<hkShapeCollectionKeyAgentPair, 4>& agents, int count)
 {
 	const int capacity = agents.getCapacity();
 	if (capacity < count)
 		hkArrayUtil::_reserveExactly(&agents, count < 2 * capacity ? 2 * capacity : count, sizeof(hkShapeCollectionKeyAgentPair));
 }
 
-static __forceinline hkShapeCollectionKeyAgentPair& ExpandAgents(hkShapeCollectionAgentArray& agents)
+static __forceinline hkShapeCollectionKeyAgentPair& ExpandAgents(hkInplaceArray<hkShapeCollectionKeyAgentPair, 4>& agents)
 {
 	hkShapeCollectionKeyAgentPair* const data = agents.m_data;
 	const int index = agents.m_size;
@@ -2848,60 +2848,30 @@ static __forceinline hkCollisionAgent* hkCreateAgent(const hkCollisionInput_s010
 hkMultiSphereAgent::hkMultiSphereAgent(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input, hkContactMgr* mgr)
 	: hkCollisionAgent(mgr)
 {
-	m_agents.m_data = m_agents.m_storage;
-	m_agents.m_size = 0;
-	m_agents.m_capacityAndFlags = (int)0x80000004;
-
+	InitAgents(m_agents);
 	const hkMultiSphereShapeView* multiSphere = (const hkMultiSphereShapeView*)bodyA.m_shape;
-	int numSpheres = multiSphere->m_numSpheres;
-	if (m_agents.getCapacity() < numSpheres)
-	{
-		int newCapacity = m_agents.getCapacity() * 2;
-		if (numSpheres >= newCapacity)
-			newCapacity = numSpheres;
-		hkArrayUtil::_reserveExactly(&m_agents, newCapacity, 8);
-	}
-
+	const int numSpheres = multiSphere->m_numSpheres;
+	ReserveAgents(m_agents, numSpheres);
 	hkSphereShape sphere(0.0f);
-	hkMotionState motionCopy;
-	motionCopy = *bodyA.m_motion;
-	const hkMotionState* motionA = bodyA.m_motion;
-
-	hkCdBody_s010e0000 sphereBody;
-	sphereBody.m_motion = &motionCopy;
-	sphereBody.m_parent = &bodyA;
-
-	const hkVector4* spheres = multiSphere->m_spheres;
-	for (int i = 0; i < numSpheres; ++i)
+	hkMotionState motion;
+	motion = *bodyA.m_motion;
+	hkCdBody_s010e0000 childBody;
+	childBody.m_motion = &motion;
+	childBody.m_parent = &bodyA;
+	const hkVector4* centre = multiSphere->m_spheres;
+	for (int i = 0; i < numSpheres; ++centre, ++i)
 	{
-		hkX87Real cx = spheres[i].x;
-		hkX87Real cy = spheres[i].y;
-		hkX87Real cz = spheres[i].z;
-		float xr = (float)((cz * motionCopy.m_transform.m_rot[2].x + cy * motionCopy.m_transform.m_rot[1].x) + cx * motionCopy.m_transform.m_rot[0].x);
-		float yr = (float)((cz * motionCopy.m_transform.m_rot[2].y + cy * motionCopy.m_transform.m_rot[1].y) + cx * motionCopy.m_transform.m_rot[0].y);
-		hkX87Real zr = (cz * motionCopy.m_transform.m_rot[2].z + cy * motionCopy.m_transform.m_rot[1].z) + cx * motionCopy.m_transform.m_rot[0].z;
-
-		motionCopy.m_transform.m_trans.x = xr + motionA->m_transform.m_trans.x;
-		motionCopy.m_transform.m_trans.y = yr + motionA->m_transform.m_trans.y;
-		motionCopy.m_transform.m_trans.z = (float)(zr + motionA->m_transform.m_trans.z);
-		memcpy(&motionCopy.m_transform.m_trans.w, &motionA->m_transform.m_trans.w, sizeof(float));
-		motionCopy.m_sweptTransform.m_centerOfMass0.x = xr + motionA->m_sweptTransform.m_centerOfMass0.x;
-		motionCopy.m_sweptTransform.m_centerOfMass0.y = yr + motionA->m_sweptTransform.m_centerOfMass0.y;
-		motionCopy.m_sweptTransform.m_centerOfMass0.z = (float)(zr + motionA->m_sweptTransform.m_centerOfMass0.z);
-		memcpy(&motionCopy.m_sweptTransform.m_centerOfMass0.w, &motionA->m_sweptTransform.m_centerOfMass0.w, sizeof(float));
-		motionCopy.m_sweptTransform.m_centerOfMass1.x = xr + motionA->m_sweptTransform.m_centerOfMass1.x;
-		motionCopy.m_sweptTransform.m_centerOfMass1.y = yr + motionA->m_sweptTransform.m_centerOfMass1.y;
-		motionCopy.m_sweptTransform.m_centerOfMass1.z = (float)(zr + motionA->m_sweptTransform.m_centerOfMass1.z);
-		memcpy(&motionCopy.m_sweptTransform.m_centerOfMass1.w, &motionA->m_sweptTransform.m_centerOfMass1.w, sizeof(float));
-
-		sphere.m_radius = spheres[i].w;
-		sphereBody.m_shape = &sphere;
-		hkShapeCollectionKeyAgentPair* entry = &m_agents.m_data[m_agents.m_size];
-		m_agents.m_size = m_agents.m_size + 1;
-		sphereBody.m_shapeKey = (unsigned int)i;
-		hkCollisionAgent* agent = hkCreateAgent(input, sphereBody, bodyB, mgr);
-		entry->m_agent = agent;
-		entry->m_key = (unsigned int)i;
+		hkVector4 offset;
+		hkRotatedDir_ms((hkVector4_ms&)offset, (const hkTransform_ms&)motion.m_transform, (const hkVector4_ms&)*centre);
+		setAdd_s010e5a00(motion.m_transform.m_trans, offset, bodyA.m_motion->m_transform.m_trans);
+		setAdd_s010e5a00(motion.m_sweptTransform.m_centerOfMass0, offset, bodyA.m_motion->m_sweptTransform.m_centerOfMass0);
+		setAdd_s010e5a00(motion.m_sweptTransform.m_centerOfMass1, offset, bodyA.m_motion->m_sweptTransform.m_centerOfMass1);
+		sphere.m_radius = centre->w;
+		childBody.m_shape = &sphere;
+		childBody.m_shapeKey = i;
+		hkShapeCollectionKeyAgentPair& entry = ExpandAgents(m_agents);
+		entry.m_agent = hkCreateAgent(input, childBody, bodyB, mgr);
+		entry.m_key = i;
 	}
 }
 

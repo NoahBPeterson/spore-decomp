@@ -23,7 +23,7 @@
 #include "SP/SPEditorManipulationUtilities.h"
 #include "SP/Accessor.h"
 struct cSPEditorBlock_s004a_6f10;
-namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10*); } }   // 0x004a6f10
+namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10* block, void* pileList); } }   // 0x004a6f10
 struct cSPEditorBlock_s0049_fbd0;
 struct cSPVector3_s0049_fbd0;
 struct cSPMatrix3_s0049_fbd0;
@@ -1061,7 +1061,7 @@ bool RotationHandle::OnMouseUp(int button, float x, float y, int mods)
       ((SP::cSPEditorAnimatedEventInfo*)msg.operator->())->MessagePost((SP::cSPEditorAnimatedEventInfo::eAnimatedEvent)0x211685f7, (SP::cSPEditorBlock*)m20,
           (SP::cSPEditorModel*)(m20 == 0 ? 0 : m20->model), 0, false, 0.0f, false, -1, 1.0f);
     }
-    ((void (*)(PM::Blk*, void*))&SP::EditorUtils::DeleteInvalidBlocks)(m20, &mPile);
+    SP::EditorUtils::DeleteInvalidBlocks((cSPEditorBlock_s004a_6f10*)m20, &mPile);
   }
   return true;
 }

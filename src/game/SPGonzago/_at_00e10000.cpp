@@ -2593,54 +2593,18 @@ Pair* __cdecl FUN_00e1f570(Pair* first, Pair* last, u32 key, u8 flag, RefObj* re
 }
 
 // @ 0x00e1f5c0
-void __cdecl FUN_00e1f5c0(void* a, void* b, void* c, int d)
+void __cdecl FUN_00e1f5c0(HeapElem* first, HeapElem* middle, HeapElem* last, HeapKeyLess compare)
 {
-    Pair* first  = (Pair*)a;
-    Pair* middle = (Pair*)b;
-    char*    last   = (char*)c;
-    int      cmp    = d;
-
-    FUN_00e1f2c0((HeapElem*)first, (HeapElem*)middle, *(HeapKeyLess*)&cmp);
-
-    if ((char*)middle < last) {
-        u32      count = ((u32)(last - (char*)middle) - 1) / 0xc + 1;
-        Pair* it    = middle;
-
-        do {
-            if (it->mKey < first->mKey) {
-                Pair tmp;                       // displaced record, holds its own reference
-                RefObj* old;
-
-                tmp.mKey  = it->mKey;
-                tmp.mFlag = it->mFlag;
-                tmp.mpObj  = it->mpObj;
-                if (tmp.mpObj != 0)
-                    (*(void (__thiscall**)(RefObj*))(*(char**)tmp.mpObj + 4))(tmp.mpObj);
-
-                old      = it->mpObj;
-                it->mKey  = first->mKey;
-                it->mFlag = first->mFlag;
-                if (first->mpObj != old) {
-                    if (first->mpObj != 0)
-                        (*(void (__thiscall**)(RefObj*))(*(char**)first->mpObj + 4))(first->mpObj);
-                    it->mpObj = first->mpObj;
-                    if (old != 0)
-                        (*(void (__thiscall**)(RefObj*))(*(char**)old + 8))(old);
-                }
-
-                // tmp is handed to adjust_heap by value, so the parameter carries a reference
-                if (tmp.mpObj != 0)
-                    (*(void (__thiscall**)(RefObj*))(*(char**)tmp.mpObj + 4))(tmp.mpObj);
-                pairSiftDown(first, 0, (int)(((char*)middle - (char*)first) / 0xc), 0,
-                              tmp.mKey, tmp.mFlag, tmp.mpObj, cmp);
-                if (tmp.mpObj != 0)
-                    (*(void (__thiscall**)(RefObj*))(*(char**)tmp.mpObj + 8))(tmp.mpObj);
-            }
-            ++it;
-        } while (--count != 0);
+    // eastl::partial_sort
+    FUN_00e1f2c0(first, middle, compare);
+    for (HeapElem* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const HeapElem temp(*i);
+            *i = *first;
+            FUN_00e1e8c0(first, 0, (int)(middle - first), 0, temp, compare);
+        }
     }
-
-    FUN_00e1f330((HeapElem*)first, (HeapElem*)middle, *(HeapKeyLess*)&cmp);
+    FUN_00e1f330(first, middle, compare);
 }
 
 // @ 0x00e1f700
@@ -2782,7 +2746,7 @@ void __cdecl PairQuickSort(PairSort_e1f920::SortPair* first, PairSort_e1f920::So
         last = cut;
     }
     if (depth == 0)
-        FUN_00e1f5c0(first, last, last, compare.mPad);
+        FUN_00e1f5c0((HeapElem*)first, (HeapElem*)last, (HeapElem*)last, *(HeapKeyLess*)&compare);
 }
 
 // @ 0x00e1fa20

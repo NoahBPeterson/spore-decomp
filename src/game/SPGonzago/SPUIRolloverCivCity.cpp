@@ -399,8 +399,9 @@ struct RelMap {   // 28-byte scored-event map / comparator
     void CopyFrom(const RelMap* o);     // FUN_00d01a40
     float* Find(unsigned* key);         // FUN_00be0790
 };
+struct cScoreMap;
 void RelationshipAdjustHeap(uint32_t* first, int32_t hole, int32_t length,
-    int32_t top, uint32_t value, RelMap less); // 0x00e2d220
+    int32_t top, uint32_t value, cScoreMap less); // 0x00e2d220
 void SortEvents(unsigned* b, unsigned* e, RelMap cmp);        // FUN_00e2d5f0
 void SetNumberString(long long v, wchar_t* buf, int n);   // 0x00881ae0
 class cSPUIPropertyLayout_s00e2_d6a0 { public:
@@ -1621,28 +1622,13 @@ cRelationshipValues& cRelationshipValues::Read(uint32_t nFrom, uint32_t nTo)
     return *this;
 }
 
-// @ 0x00e2cd70
-void RelationshipInsertionSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
-{
-    if (pFirst == pLast)
-        return;
-
-    for (uint32_t* pCur = pFirst + 1; pCur != pLast; ++pCur) {
-        uint32_t nValue = *pCur;
-        uint32_t* pHole = pCur;
-        for (; pHole != pFirst; --pHole) {
-            uint32_t nPrev = pHole[-1];
-            if (!less(nValue, nPrev))
-                break;
-            *pHole = nPrev;
-        }
-        *pHole = nValue;
-    }
-}
+struct cFalseTag { char mDummy; cFalseTag() : mDummy(0) {} };
 
 // event id -> score, passed by value as the sort's comparator
 struct cScoreMap : eastl::map<uint32_t, float> {
     cScoreMap(const cScoreMap& o) { ((RelMap*)this)->CopyFrom((const RelMap*)&o); }
+    __declspec(noinline) float& operator[](const uint32_t& nKey);   // 0x00be0790, visible: the sorts keep values across it
+    iterator DoInsertValue(iterator itPosition, const eastl::pair<uint32_t, float>& value, cFalseTag tag);   // 0x00de6a60
     ~cScoreMap()
     {
         eastl::rbtree_node_base* n = mAnchor.mpNodeParent;
@@ -1654,6 +1640,49 @@ struct cScoreMap : eastl::map<uint32_t, float> {
         }
     }
 };
+
+// eastl::map::operator[]: finds the event's score, or inserts it with a score of 0
+float& cScoreMap::operator[](const uint32_t& nKey)
+{
+    typedef eastl::rbtree_node<eastl::pair<const uint32_t, float> > Node;
+    eastl::rbtree_node_base* pLower = &mAnchor;
+    eastl::rbtree_node_base* pNode = mAnchor.mpNodeParent;
+    while (pNode) {
+        if (!(((Node*)pNode)->mValue.first < nKey)) {
+            pLower = pNode;
+            pNode = pNode->mpNodeLeft;
+        } else {
+            pNode = pNode->mpNodeRight;
+        }
+    }
+    if (pLower == &mAnchor || nKey < ((Node*)pLower)->mValue.first) {
+        eastl::pair<uint32_t, float> value;
+        value.first = nKey;
+        value.second = 0.0f;
+        pLower = DoInsertValue(iterator(pLower), value, cFalseTag()).mpNode;
+    }
+    return ((Node*)pLower)->mValue.second;
+}
+
+// the order of all the sorts below: the larger absolute score first
+static __forceinline bool ScoresHigher(cScoreMap& scores, uint32_t nLeft, uint32_t nRight)
+{
+    return fabsf(scores[nLeft]) > fabsf(scores[nRight]);
+}
+
+// @ 0x00e2cd70
+void RelationshipInsertionSort(uint32_t* pFirst, uint32_t* pLast, cScoreMap less)
+{
+    if (pFirst != pLast) {
+        for (uint32_t* pSorted = pFirst + 1; pSorted != pLast; ++pSorted) {
+            const uint32_t nValue = *pSorted;
+            uint32_t* pHole = pSorted;
+            for (; pHole != pFirst && ScoresHigher(less, nValue, pHole[-1]); --pHole)
+                *pHole = pHole[-1];
+            *pHole = nValue;
+        }
+    }
+}
 
 // true when the first event's absolute score is the larger one
 static __forceinline bool HasGreaterScore(cScoreMap& scores, const uint32_t& nLeft, uint32_t nRight)
@@ -1683,82 +1712,67 @@ void RelationshipInsertionSortTail(uint32_t* pFirst, uint32_t* pLast, cScoreMap 
 }
 
 // @ 0x00e2ced0
-uint32_t* RelationshipMedianOfThree(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pMiddle, uint32_t* pLast)
+uint32_t* RelationshipMedianOfThree(uint32_t* pFirst, uint32_t* pMiddle, uint32_t* pLast, RelMap lessMap)
 {
-    if (less(*pFirst, *pMiddle)) {
-        if (less(*pMiddle, *pLast))
+    cScoreMap& less = (cScoreMap&)lessMap;
+    if (ScoresHigher(less, *pFirst, *pMiddle)) {
+        if (ScoresHigher(less, *pMiddle, *pLast))
             return pMiddle;
-        if (less(*pFirst, *pLast))
+        else if (ScoresHigher(less, *pFirst, *pLast))
             return pLast;
+        else
+            return pFirst;
+    } else if (ScoresHigher(less, *pFirst, *pLast)) {
         return pFirst;
-    }
-    if (less(*pFirst, *pLast))
-        return pFirst;
-    if (less(*pMiddle, *pLast))
+    } else if (ScoresHigher(less, *pMiddle, *pLast)) {
         return pLast;
+    }
     return pMiddle;
 }
 
 // @ 0x00e2d0a0
-uint32_t* RelationshipPartition(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast, uint32_t nPivot)
+uint32_t* RelationshipPartition(uint32_t* pFirst, uint32_t* pLast, uint32_t nPivot, cScoreMap less)
 {
-    for (;;) {
-        while (less(*pFirst, nPivot))
+    for (;; ++pFirst) {
+        while (ScoresHigher(less, *pFirst, nPivot))
             ++pFirst;
         --pLast;
-        while (less(nPivot, *pLast))
+        while (ScoresHigher(less, nPivot, *pLast))
             --pLast;
-        if (pLast <= pFirst)
+        if (pFirst >= pLast)
             return pFirst;
-        uint32_t nSwap = *pFirst;
+        const uint32_t nSwap = *pFirst;
         *pFirst = *pLast;
         *pLast = nSwap;
-        ++pFirst;
     }
 }
 
 // @ 0x00e2d180
-void RelationshipPushHeap(cAbsValueLess& less, uint32_t* pFirst, int32_t nHole, uint32_t nValue)
+void RelationshipPushHeap(uint32_t* pFirst, int32_t nTop, int32_t nHole, uint32_t nValue, cScoreMap less)
 {
-    int32_t nParent = (nHole - 1) / 2;
-    while (nHole > 0 && less(pFirst[nParent], nValue)) {
+    for (int32_t nParent = (nHole - 1) >> 1; nHole > nTop && ScoresHigher(less, pFirst[nParent], nValue);
+         nParent = (nHole - 1) >> 1) {
         pFirst[nHole] = pFirst[nParent];
         nHole = nParent;
-        nParent = (nHole - 1) / 2;
     }
     pFirst[nHole] = nValue;
 }
 
 // @ 0x00e2d220
-void RelationshipAdjustHeap(cAbsValueLess& less, uint32_t* pFirst, int32_t nHole, int32_t nLength, uint32_t nValue)
+void RelationshipAdjustHeap(uint32_t* pFirst, int32_t nTop, int32_t nLength, int32_t nHole, uint32_t nValue, cScoreMap less)
 {
-    int32_t nChild = nHole * 2 + 2;
-    while (nChild < nLength) {
-        if (less(pFirst[nChild], pFirst[nChild - 1]))
+    int32_t nChild = 2 * nHole + 2;
+    for (; nChild < nLength; nChild = 2 * nChild + 2) {
+        if (ScoresHigher(less, pFirst[nChild], pFirst[nChild - 1]))
             --nChild;
         pFirst[nHole] = pFirst[nChild];
         nHole = nChild;
-        nChild = nChild * 2 + 2;
     }
     if (nChild == nLength) {
         pFirst[nHole] = pFirst[nChild - 1];
         nHole = nChild - 1;
     }
-    RelationshipPushHeap(less, pFirst, nHole, nValue);
-}
-
-// The remaining unmatched sort routines still use the earlier reference interface.
-void RelationshipMakeHeapReference(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
-{
-    int32_t nLength = (int32_t)(pLast - pFirst);
-    if (nLength < 2)
-        return;
-
-    int32_t nHole = (nLength - 2) / 2 + 1;
-    do {
-        --nHole;
-        RelationshipAdjustHeap(less, pFirst, nHole, nLength, pFirst[nHole]);
-    } while (nHole != 0);
+    RelationshipPushHeap(pFirst, nTop, nHole, nValue, less);
 }
 
 // @ 0x00e2d300
@@ -1769,7 +1783,7 @@ void RelationshipMakeHeap(uint32_t* pFirst, uint32_t* pLast, RelMap less)
         int32_t nHole = ((nLength - 2) >> 1) + 1;
         do {
             --nHole;
-            RelationshipAdjustHeap(pFirst, nHole, nLength, nHole, pFirst[nHole], less);
+            RelationshipAdjustHeap(pFirst, nHole, nLength, nHole, pFirst[nHole], (cScoreMap&)less);
         } while (nHole != 0);
     }
 }
@@ -1814,30 +1828,18 @@ void RelationshipSortHeap(uint32_t* pFirst, uint32_t* pLast, RelMap_00e2d360 les
     }
 }
 
-void RelationshipSortHeapLegacy(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
-{
-    int32_t nLength = (int32_t)(pLast - pFirst);
-    while (nLength > 1) {
-        --pLast;
-        uint32_t nValue = *pLast;
-        *pLast = *pFirst;
-        --nLength;
-        RelationshipAdjustHeap(less, pFirst, 0, nLength, nValue);
-    }
-}
-
 // @ 0x00e2d430
-void RelationshipPartialSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pMiddle, uint32_t* pLast)
+void RelationshipPartialSort(uint32_t* pFirst, uint32_t* pMiddle, uint32_t* pLast, cScoreMap less)
 {
-    RelationshipMakeHeapReference(less, pFirst, pMiddle);
+    RelationshipMakeHeap(pFirst, pMiddle, (RelMap&)less);
     for (uint32_t* pCur = pMiddle; pCur < pLast; ++pCur) {
-        if (less(*pFirst, *pCur)) {
-            uint32_t nValue = *pCur;
+        if (ScoresHigher(less, *pCur, *pFirst)) {
+            const uint32_t nValue = *pCur;
             *pCur = *pFirst;
-            RelationshipAdjustHeap(less, pFirst, 0, (int32_t)(pMiddle - pFirst), nValue);
+            RelationshipAdjustHeap(pFirst, 0, (int32_t)(pMiddle - pFirst), 0, nValue, less);
         }
     }
-    RelationshipSortHeapLegacy(less, pFirst, pMiddle);
+    RelationshipSortHeap(pFirst, pMiddle, (RelMap_00e2d360&)less);
 }
 
 // @ 0x00e2d520

@@ -43,6 +43,7 @@ extern "C" char g_14771e0[];
 #include "EA/Variant.h"
 #include "SP/SlotMessage.h"
 #include "SP/cSPUIEventLog.h"
+#include "SPPickPriorityList.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
 using SP::cPollinator;
@@ -488,7 +489,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual void SetPickPriorities(void* vec, int flag);    // +0x2c
+    virtual void SetPickPriorities(const Simulator::PickPriorityList* priorities, bool renumber);    // +0x2c
 virtual void v30();
 virtual void v34();
 virtual void v38();
@@ -541,18 +542,6 @@ virtual void v6c();
 };
 }
 namespace SP {
-struct PickPriority
-{
-    u32 mId;        // +0x00
-    int mPriority;  // +0x04
-    int mWeight;    // +0x08
-};
-struct PickPriorityVec
-{
-    PickPriority* mBegin;
-    PickPriority* mEnd;
-    PickPriority* mCap;
-};
 }
 // ---- items of slice s00cf1ca0 end
 
@@ -1907,89 +1896,48 @@ __declspec(noinline) int cCityInputStrategy_s00cf_1ca0::EndSelection(const void*
 namespace SP {
 __declspec(noinline) void cCityInputStrategy_s00cf_1ca0::SetDefaultPickPriorities()
 {
-    PickPriorityVec vec;
-    vec.mBegin = 0;
-    vec.mEnd   = 0;
-    vec.mCap   = 0;
-
-    PickPriority rec;
-    u32 ids[] = {
-        0x137e8e0, 0x436f315, 0xecade42, 0xff10521, 0x1a55e4d,
-        0x137e8e0, 0x175cdc9, 0x1007ae63, 0xd0036e08
-    };
-    int prios[] = { 1, 0, 0, 0, 0, 2, 0, 0, 0 };
-
-    for (int i = 0; i < 9; i++) {
-        rec.mId = ids[i];
-        rec.mPriority = prios[i];
-        rec.mWeight = 100;
-        if (vec.mEnd < vec.mCap) {
-            if (vec.mEnd) *vec.mEnd = rec;
-            vec.mEnd++;
-        } else {
-            ((Vec12*)&vec)->Insert((Item12*)vec.mEnd, (Item12 const*)&rec);
-        }
-    }
-
-    PickWorld* w = (PickWorld*)SP::GameViewManager();
-    ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
+    Simulator::PickPriorityList priorities;
+    priorities.push_back(Simulator::PickPriority(0x137e8e0, 1, 100));
+    priorities.push_back(Simulator::PickPriority(0x436f315, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0xecade42, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0xff10521, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0x1a55e4d, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0x137e8e0, 2, 100));
+    priorities.push_back(Simulator::PickPriority(0x175cdc9, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0x1007ae63, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0xd0036e08, 0, 100));
+    ((SP::PickWorld*)SP::GameViewManager())->SetPickPriorities(&priorities, true);
 }
 }  // namespace SP
 
 // @ 0x00cf2b70
 __declspec(noinline) void CityInputStrategy_s00cf_2fd0::Func_CF2B70()
 {
-    SP::PickPriorityVec vec;
-    vec.mBegin = 0;
-    vec.mEnd   = 0;
-    vec.mCap   = 0;
-
-    SP::PickPriority rec;
-    u32 ids[] = {
-        0x137e8e0, 0x436f315, 0xecade42, 0xff10521,
-        0x1a55e4d, 0x4f176642, 0x1007ae63, 0xd0036e08
-    };
-    for (int i = 0; i < 8; i++) {
-        rec.mId = ids[i];
-        rec.mPriority = 0;
-        rec.mWeight = 100;
-        if (vec.mEnd < vec.mCap) {
-            if (vec.mEnd) *vec.mEnd = rec;
-            vec.mEnd++;
-        } else {
-            ((Vec12*)&vec)->Insert((Item12*)vec.mEnd, (Item12 const*)&rec);
-        }
-    }
-    SP::PickWorld* w = (SP::PickWorld*)SP::GameViewManager();
-    ((void(__thiscall**)(SP::PickWorld*, SP::PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
+    Simulator::PickPriorityList priorities;
+    priorities.push_back(Simulator::PickPriority(0x137e8e0, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0x436f315, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0xecade42, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0xff10521, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0x1a55e4d, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0x4f176642, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0x1007ae63, 0, 100));
+    ((SP::PickWorld*)SP::GameViewManager())->SetPickPriorities(&priorities, true);
 }
 
 // @ 0x00cf2d60
 __declspec(noinline) void CityInputStrategy_s00cf_2fd0::Func_CF2D60()
 {
-    SP::PickPriorityVec vec;
-    vec.mBegin = 0;
-    vec.mEnd   = 0;
-    vec.mCap   = 0;
-
-    SP::PickPriority rec;
-    u32 ids[] = {
-        0x137e8e0, 0xecade42, 0xff10521, 0x1a55e4d, 0x4f176642,
-        0xaeb336b4, 0xd0036e08, 0xce9f6639, 0x1007ae63
-    };
-    for (int i = 0; i < 9; i++) {
-        rec.mId = ids[i];
-        rec.mPriority = 0;
-        rec.mWeight = 100;
-        if (vec.mEnd < vec.mCap) {
-            if (vec.mEnd) *vec.mEnd = rec;
-            vec.mEnd++;
-        } else {
-            ((Vec12*)&vec)->Insert((Item12*)vec.mEnd, (Item12 const*)&rec);
-        }
-    }
-    SP::PickWorld* w = (SP::PickWorld*)SP::GameViewManager();
-    ((void(__thiscall**)(SP::PickWorld*, SP::PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
+    Simulator::PickPriorityList priorities;
+    priorities.push_back(Simulator::PickPriority(0x137e8e0, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0xecade42, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0xff10521, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0x1a55e4d, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0x4f176642, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0xaeb336b4, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0xd0036e08, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0xce9f6639, 0, 100));
+    priorities.push_back(Simulator::PickPriority(0x1007ae63, 0, 100));
+    ((SP::PickWorld*)SP::GameViewManager())->SetPickPriorities(&priorities, true);
 }
 
 // @ 0x00cf2fd0

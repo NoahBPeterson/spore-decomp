@@ -722,7 +722,7 @@ struct CommandNode : public PairBObj {
     CommandNode* mpNext;          // +0x14
 };
 
-// Flat string8 without base class so StringNode::~StringNode preserves c2 temp numbering for 0x008454e0.c2force.
+// StringNode stores its key and value as flat strings without a base class.
 struct cFlatString8 {
     char* mpBegin;
     char* mpEnd;
@@ -2875,8 +2875,8 @@ int StringMap::erase(const string8_s0084_5370& key)
         h ^= c;
         c = *p;
     }
-    StringNode** link = mpBucketArray + h % mnBucketCount;
     uint32_t oldCount = mnElementCount;
+    StringNode** link = mpBucketArray + h % mnBucketCount;
     if (*link) {
         do {
             StringNode* n = *link;

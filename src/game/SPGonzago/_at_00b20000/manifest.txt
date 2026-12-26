@@ -88,3 +88,4 @@
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FindPlantByModel@cGamePlantManager@s00b2a8d0@@QAEPBUcPlantModelInfo@2@PBUcPlantHit@2@@Z  00b2b1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?CreatePlantFromSample@cGamePlantManager@s00b2a8d0@@QAEPAUcEffectPlant@2@PAVcDistributeEffect@Swarm@EA@@PBUcDistributeSample@56@HABVKey@ResourceMan@6@@Z  00b2b2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?CreatePlant@cGamePlantManager@s00b2a8d0@@QAEPAUcGamePlant@2@UcSPVector3@@HPBUcSpeciesProfile@SP@@ABVKey@ResourceMan@EA@@PBUcTransform@Swarm@9@@Z  00b2b430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b28850@GameModeSave@s00b27ee0@@QAEXABUWString@@@Z  00b28850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

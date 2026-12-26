@@ -1375,66 +1375,79 @@ void SlerpOrientation_s00b12890(Quat_b12890* out, const Vector3_b12890* a, const
     *out = *r;
 }
 
+// a transform that changes nothing
+static __forceinline void SetIdentity_b12890(cSPTransform_b12890& xf)
+{
+    xf.mFlags = 0;
+    xf.mModificationCount = 0;
+    xf.mTranslation.x = G_167bbf8;
+    xf.mTranslation.y = G_167bbfc;
+    xf.mTranslation.z = G_167bc00;
+    xf.mScale = 1.0f;
+    xf.mRotation.Assign(G_167bd14);
+}
+struct Offset_b12890 : Vector3_b12890 {
+    Offset_b12890(float a, float b, float c) { x = a; y = b; z = c; }
+    Offset_b12890(const Offset_b12890& o) { x = o.x; y = o.y; z = o.z; }
+};
+static __forceinline Offset_b12890 Scale_b12890(const Vector3_b12890& v, const float& s) { return Offset_b12890(v.x * s, v.y * s, v.z * s); }
+static __forceinline void Translate_b12890(cSPTransform_b12890& xf, Offset_b12890 offset)
+{
+    xf.mFlags |= 4;
+    xf.mModificationCount++;
+    xf.mTranslation.x += offset.x;
+    xf.mTranslation.y += offset.y;
+    xf.mTranslation.z += offset.z;
+}
+static __forceinline void SetOrientation_b12890(cSPTransform_b12890& xf, const F4_b12890& orientation)
+{
+    cSPMatrix3_b12890 rotation;
+    Matrix3FromQuaternion(&rotation, &orientation.x);
+    xf.mRotation = rotation;
+    xf.mFlags |= 2;
+    xf.mModificationCount++;
+}
+// applies `first` before what `xf` already does
+static __forceinline void TransformBefore_b12890(cSPTransform_b12890& xf, const cSPTransform_b12890& first)
+{
+    cSPTransform_b12890 copy;
+    copy.mFlags = first.mFlags;
+    copy.mModificationCount = first.mModificationCount;
+    copy.mTranslation.x = first.mTranslation.x;
+    copy.mTranslation.y = first.mTranslation.y;
+    copy.mTranslation.z = first.mTranslation.z;
+    copy.mScale = first.mScale;
+    copy.mRotation.CopyFrom(&first.mRotation);
+    copy.ComposeWith(&xf);
+    xf.AssignFrom(&copy);
+}
+
 // @ 0x00b134a0
 __declspec(noinline) void cTerrainCameraController_b12890::FUN_00b134a0()
 {
     cSPTransform_b12890 t;
-    t.mTranslation.x = G_167bbf8;
-    t.mTranslation.y = G_167bbfc;
-    t.mModificationCount = 0;
-    t.mTranslation.z = G_167bc00;
-    t.mFlags = 0;
-    t.mScale = 1.0f;
-    t.mRotation.Assign(G_167bd14);
-    t.mFlags |= 4;
-    t.mModificationCount = (uint16_t)(t.mModificationCount + 1);
-
-    float dt = -mCameraDistance.current;
-    t.mTranslation.x += G_167bd44 * dt;
-    t.mTranslation.y += G_167bd48 * dt;
-    t.mTranslation.z += G_167bd4c * dt;
-
+    SetIdentity_b12890(t);
+    const float distance = -mCameraDistance.current;
+    const Offset_b12890 forward(G_167bd44, G_167bd48, G_167bd4c);
+    Translate_b12890(t, Offset_b12890(forward.x * distance, forward.y * distance, forward.z * distance));
     t.PreRotateXAngle(-mCameraPitch.current);
     t.PreRotateYAngle(mCameraYaw.current);
 
     if (mCameraAnchorOrientation.current.w < 1.0f)
     {
-        cSPTransform_b12890 q;
-        q.mFlags = 0;
-        q.mModificationCount = 0;
-        q.mTranslation.x = G_167bbf8;
-        q.mTranslation.y = G_167bbfc;
-        q.mTranslation.z = G_167bc00;
-        q.mScale = 1.0f;
-        q.mRotation.Assign(G_167bd14);
-
-        cSPMatrix3_b12890 m;
-        Matrix3FromQuaternion(&m, &mCameraAnchorOrientation.current.x);
-        q.mRotation = m;
-        q.mFlags |= 2;
-        q.mModificationCount = (uint16_t)(q.mModificationCount + 1);
-
-        cSPTransform_b12890 composed;
-        composed.mTranslation = q.mTranslation;
-        composed.mScale = q.mScale;
-        composed.mRotation.CopyFrom(&q.mRotation);
-        composed.mFlags = q.mFlags;
-        composed.mModificationCount = q.mModificationCount;
-        composed.ComposeWith(&t);
-        t.AssignFrom(&composed);
+        cSPTransform_b12890 turn;
+        SetIdentity_b12890(turn);
+        SetOrientation_b12890(turn, *(const F4_b12890*)&mCameraAnchorOrientation.current);
+        TransformBefore_b12890(t, turn);
     }
 
-    if ((G_167bd6c & 1) == 0)
-        G_167bd6c |= 1;
-    G_167bd60 = mCameraAnchorRadius.current;
-    t.mFlags |= 4;
-    t.mModificationCount = (uint16_t)(t.mModificationCount + 1);
-    G_167bd64 = mCameraAnchorDirection.current.y * G_167bd60;
-    G_167bd68 = mCameraAnchorDirection.current.z * G_167bd60;
-    G_167bd60 = G_167bd60 * mCameraAnchorDirection.current.x;
-    t.mTranslation.x += G_167bd60;
-    t.mTranslation.y += G_167bd64;
-    t.mTranslation.z += G_167bd68;
+    if ((gCurrentOffset.lazyInitFlag & 1) == 0)
+        gCurrentOffset.lazyInitFlag |= 1;
+    const Offset_b12890 offset(Scale_b12890(*(const Vector3_b12890*)&mCameraAnchorDirection.current, mCameraAnchorRadius.current));
+    gCurrentOffset.x = offset.x;
+    gCurrentOffset.y = offset.y;
+    gCurrentOffset.z = offset.z;
+    Translate_b12890(t, offset);
     t.PreRotateX(f26c);
     t.RotateY(f270);
     mCameraToWorld.AssignFrom(&t);
@@ -2895,7 +2908,7 @@ bool CheckAppProperty() {
 }
 
 // @ 0x00b18f90
-bool __fastcall CheckPawnFlags(IObj* o, int edx, u8 flags) {
+static __declspec(noinline) bool CheckPawnFlags(IObj* o, u8 flags) {
   if (o) {
     IPawn* p = o->Query(0x1186577);
     if (!p)
@@ -4210,7 +4223,7 @@ struct IGameData {
   virtual void p0(); virtual void p1(); virtual void p2();
   virtual IPositionComponent* QueryInterface(unsigned id);  // +0xc
 };
-struct GameDataPtrVec { IGameData** mpBegin; IGameData** mpEnd; IGameData** mpCapacity; };
+struct GameDataPtrVec { IGameData** mpBegin; IGameData** mpEnd; IGameData** mpCapacity; IGameData*& operator[](unsigned i) { return mpBegin[i]; } };
 struct GameDataVector { int pad; GameDataPtrVec vec; };
 struct cTerrainCameraController { const float* __thiscall GetAnchorDirection1();  // 0x00b10260
 };
@@ -4219,36 +4232,42 @@ struct cGameNounManager_s00b1add0 {
 };
 static __forceinline cTerrainCameraController* GetTerrainCameraController() { return (cTerrainCameraController*)SP::ActiveGameCamera(); }  // 0x00b3d280
 static __forceinline cGameNounManager_s00b1add0* NounManager() { return (cGameNounManager_s00b1add0*)SP::NounManager(); }                         // 0x00b3d300
-bool __cdecl GameDataMatches(IGameData* obj, int flags);  // 0x00b18f90 (ecx = obj)
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector();   // 0x00cd7d10
 void FUN_00d3d420(); void FUN_00b1a4c0();
 struct VObj;
 bool CheckId(VObj* o, int a);   // 0x00b1e520
 
+// The squared distance from an object to a position, FLT_MAX for an object without a position.
+static __forceinline float DistanceSquared_b1add0(IGameData* const& obj, const Vec3_b181d0& from)
+{
+    IPositionComponent* comp = obj ? obj->QueryInterface(0x1186577) : 0;
+    float result = 3.4028234663852886e+38f;
+    if (comp) {
+        const Vec3_b181d0& p = *(const Vec3_b181d0*)comp->GetPosition();
+        const float dx = p.x - from.x;
+        const float dy = p.y - from.y;
+        const float dz = p.z - from.z;
+        result = dx * dx + dy * dy + dz * dz;
+    }
+    return result;
+}
 // @ 0x00b1add0
 void* FindClosestGameData_s00b1add0(unsigned key, int flags) {
   const float* a = GetTerrainCameraController()->GetAnchorDirection1();
-  float ax = a[0], ay = a[1], az = a[2];
+  Vec3_b181d0 from;
+  from.x = a[0]; from.y = a[1]; from.z = a[2];
   IGameData* best = 0;
   float bestD = 0.0f;
-  GameDataPtrVec* v = &NounManager()->FUN_00b21340(
+  GameDataPtrVec& v = NounManager()->FUN_00b21340(
       (void (*)())CreateGameDataVector, FUN_00d3d420, FUN_00b1a4c0, (void (*)())CheckId, (int)key)->vec;
-  unsigned n = (unsigned)(v->mpEnd - v->mpBegin);
+  const unsigned n = (unsigned)(v.mpEnd - v.mpBegin);
   for (unsigned i = 0; i < n; i++) {
-    if (GameDataMatches(v->mpBegin[i], flags)) {
-      IGameData* obj = v->mpBegin[i];
-      IPositionComponent* comp = obj ? obj->QueryInterface(0x1186577) : 0;
-      float d = 3.4028234663852886e+38f;
-      if (comp) {
-        const float* p = comp->GetPosition();
-        float dy = p[1] - ay;
-        float dx = p[0] - ax;
-        float dz = p[2] - az;
-        d = dz * dz + dy * dy + dx * dx;
-      }
-      if (!best || bestD > d) {
-        best = v->mpBegin[i];
+    IGameData* const member = v.mpBegin[i];
+    if (CheckPawnFlags((IObj*)member, (u8)flags)) {
+      const float d = DistanceSquared_b1add0(v.mpBegin[i], from);
+      if (best == 0 || bestD > d) {
+        best = v.mpBegin[i];
         bestD = d;
       }
     }

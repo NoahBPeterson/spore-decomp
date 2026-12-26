@@ -1252,10 +1252,8 @@ void VerbTray_Update(void)
         break;
     }
 
-    void* ctx = GetManager_00957f30()->GetRoot(1);
-    if (ctx)
-        ctx = ((VTRoot_s00d4a930*)ctx)->GetContext();
-    FUN_00d4a5f0(ctx);
+    VTRoot_s00d4a930* root = GetManager_00957f30()->GetRoot(1);
+    FUN_00d4a5f0(!root ? 0 : root->GetContext());
 
     for (int i = 0; i < (int)gButtonTable->mFieldC8; i++) {
         int base;
@@ -1272,7 +1270,6 @@ void VerbTray_Update(void)
         case 1: base = gButtonTable->mBase1; break;
         case 2: base = 0x1012030; break;
         case 4: base = 0x1012040; break;
-        default: __assume(0);
         }
         for (int j = 0; j < (int)gButtonTable->mCategoryCount; j++) {
             ButtonEntry* slot = &gButtonTable->mCategories[i].mEntries[j];
@@ -1334,8 +1331,10 @@ void VerbTray_Update(void)
         if (((SP::cGameNounManager*)SP::NounManager())->GetAvatar())
             sActivatePanel(IsHUDHidden(), flag);
         break;
-    case 0x1654c02:
-        sActivatePanel(((cTribeModeStrategy*)SP::TribeModeStrategy())->mSlot390, flag);
+    case 0x1654c02: {
+        cTribeModeStrategy* tribe = (cTribeModeStrategy*)SP::TribeModeStrategy();
+        sActivatePanel(tribe->mSlot390, flag);
         break;
+    }
     }
 }

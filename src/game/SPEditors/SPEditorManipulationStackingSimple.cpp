@@ -47,7 +47,7 @@ struct BlockVector_s004a_6690;
 struct cSPEditorBlock_s004a_6690;
 struct cSPEditorBlock_s004a_6f10;
 namespace SP { namespace EditorUtils {
-void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10*);   // 0x004a6f10
+void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10* block, void* pileList);   // 0x004a6f10
 } }
 struct cSPEditorBlock_s0049_fbd0;
 struct cSPVector3_s0049_fbd0;
@@ -487,7 +487,7 @@ bool cSPEditorManipulationStackingSimple::OnMouseUp(unsigned int button, float x
       mEffectList[i]->Update(0);
   }
 
-  ((void (*)(cSPEditorBlock_s005b_c0f0*, void*))&SP::EditorUtils::DeleteInvalidBlocks)(mBlock.mpObject, &mPileList);
+  SP::EditorUtils::DeleteInvalidBlocks((cSPEditorBlock_s004a_6f10*)mBlock.mpObject, &mPileList);
   if (mBlock.mpObject->NeedPostUpdate())
     UpdatePostBlock_s005b_c0f0(mBlock.mpObject);
   return true;

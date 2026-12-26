@@ -1442,69 +1442,110 @@ struct MapNode_s00dd_7620 {
     uint32_t mKey;                // +0x10
     Entry_s00dd_7620* mpValue;    // +0x14
 };
-struct KeyVec_s00dd_7620 {
+struct KeyVec_s00dd_7620 {                 // eastl::fixed_vector<uint32_t, 32>
     uint32_t* mpBegin;
     uint32_t* mpEnd;
-    uint32_t* mpCap;
-    uint32_t mAllocator;
-    uint32_t* mpFixed;
+    uint32_t* mpCapacity;
+    uint32_t mOverflowAllocator;
+    void* mpPoolBegin;
     uint32_t mPad;
-    uint32_t mBuf[32];
-    void push_back(const uint32_t& v) {
-        if (mpEnd < mpCap) {
-            uint32_t* p = mpEnd++;
-            if (p) *p = v;
-        } else {
-            ((PtrVec_s00cd0550*)this)->insert((void**)mpEnd, (void**)&v);
+    uint32_t mBuffer[32];
+
+    KeyVec_s00dd_7620() {
+        mpPoolBegin = mBuffer;
+        uint32_t* const p = mBuffer;
+        mpEnd = p;
+        mpBegin = p;
+        mpCapacity = p + 32;
+    }
+    ~KeyVec_s00dd_7620() {
+        for (uint32_t* p = mpBegin; p < mpEnd; ++p)      // DoDestroyValues: nothing to destroy, but the loop reads the bounds
+            ;
+        DoFree(mpBegin);
+    }
+    __forceinline void DoFree(uint32_t* p) { if (p && (void*)p != mpPoolBegin) operator delete[](p); }
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+    void push_back(const uint32_t& value) {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) uint32_t(value);
+        else
+            ((PtrVec_s00cd0550*)this)->insert((void**)mpEnd, (void**)&value);
+    }
+};
+struct EventLogIter {                      // eastl::rbtree_iterator over cSPUIEventLogMap
+    MapNode_s00dd_7620* mpNode;
+    EventLogIter(const MapNode_s00dd_7620* pNode) : mpNode((MapNode_s00dd_7620*)pNode) {}
+    EventLogIter(const EventLogIter& other) : mpNode(other.mpNode) {}
+    bool operator==(const EventLogIter& other) const { return mpNode == other.mpNode; }
+    bool operator!=(const EventLogIter& other) const { return mpNode != other.mpNode; }
+    EventLogIter& operator++() { mpNode = (MapNode_s00dd_7620*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    MapNode_s00dd_7620* operator->() const { return mpNode; }
+};
+struct EventLogTree : cSPUIEventLogMap {   // the inline members of eastl::map that 0x00dd7620 uses
+    MapNode_s00dd_7620* Anchor() { return (MapNode_s00dd_7620*)&mAnchor; }
+    EventLogIter begin() { return EventLogIter(Anchor()->mpLeft); }
+    EventLogIter end() { return EventLogIter(Anchor()); }
+    EventLogIter find(const uint32_t& key) {
+        MapNode_s00dd_7620* pCurrent = Anchor()->mpParent;
+        MapNode_s00dd_7620* pRangeEnd = Anchor();
+        while (pCurrent) {
+            if (!(pCurrent->mKey < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpLeft;
+            } else
+                pCurrent = pCurrent->mpRight;
         }
+        if (pRangeEnd != Anchor() && !(key < pRangeEnd->mKey))
+            return EventLogIter(pRangeEnd);
+        return EventLogIter(Anchor());
     }
 };
 struct EventLog_s00dd_7620 {
-    char pad[0x2c];
-    MapNode_s00dd_7620 mHeader;            // +0x2c sentinel (mpLeft = first node, mpParent = root)
-    void RemoveEvent(uint32_t key) { ((SP::cSPUIEventLog*)this)->remove_event(key); }
+    char pad[0x28];
+    EventLogTree mEvents;                  // +0x28
+
+    __forceinline Entry_s00dd_7620* GetEvent(uint32_t key) {
+        EventLogIter it = mEvents.find(key);
+        if (it == mEvents.end())
+            return 0;
+        return it->mpValue;
+    }
+    __forceinline void remove_event(uint32_t key) { ((SP::cSPUIEventLog*)this)->remove_event(key); }
+    __forceinline void Expire(uint32_t key) {
+        Entry_s00dd_7620* const e = GetEvent(key);
+        if (e) {
+            e->mFlags &= ~4u;
+            _ReadWriteBarrier();           // as in SP::cSPUIEventLog::RemoveEvent (0x00dd6d10)
+            e->mWeight = 0.0f;
+        }
+    }
     bool Fn(uint32_t ownerId, bool bRemove, uint32_t tag);
 };
 #pragma pack(pop)
 
 // @ 0x00dd7620
+// Removes the events of one owner, or only those with the given tag.
 bool EventLog_s00dd_7620::Fn(uint32_t ownerId, bool bRemove, uint32_t tag)
 {
-    KeyVec_s00dd_7620 keys;
-    keys.mpBegin = keys.mpEnd = keys.mBuf;
-    keys.mpCap = keys.mBuf + 32;
-    keys.mpFixed = keys.mBuf;
     bool found = false;
+    KeyVec_s00dd_7620 keys;
 
-    for (MapNode_s00dd_7620* n = mHeader.mpLeft; n != &mHeader; n = (MapNode_s00dd_7620*)RBTreeIncrement((RBNode*)n)) {
-        Entry_s00dd_7620* e = n->mpValue;
+    for (EventLogIter it(mEvents.begin()); it != mEvents.end(); ++it) {
+        Entry_s00dd_7620* const e = it->mpValue;
         if (e->mOwner == ownerId && (tag == 0 || tag == e->mTag))
             keys.push_back(e->mKey);
     }
-    if (keys.mpBegin != keys.mpEnd) {
+    while (!keys.empty()) {
         found = true;
-        do {
-            uint32_t key = keys.mpEnd[-1];
-            if (!bRemove) {
-                RemoveEvent(key);
-            } else {
-                MapNode_s00dd_7620* best = &mHeader;
-                for (MapNode_s00dd_7620* c = mHeader.mpParent; c; ) {
-                    if (key > c->mKey) c = c->mpRight;
-                    else { best = c; c = c->mpLeft; }
-                }
-                if (best == &mHeader || key < best->mKey) best = &mHeader;
-                if (best != &mHeader && best->mpValue) {
-                    Entry_s00dd_7620* e = best->mpValue;
-                    e->mFlags &= ~4u;
-                    e->mWeight = 0.0f;
-                }
-            }
-            --keys.mpEnd;
-        } while (keys.mpBegin != keys.mpEnd);
+        const uint32_t key = keys.back();
+        if (!bRemove)
+            remove_event(key);
+        else
+            Expire(key);
+        keys.pop_back();
     }
-    if (keys.mpBegin && keys.mpBegin != keys.mBuf)
-        operator delete[](keys.mpBegin);
     return found;
 }
 

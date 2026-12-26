@@ -495,9 +495,9 @@ struct CityWalls {
     uint32_t field_10c;          // 0x10c
     SpVector_s00be_d920 mDockSlots;         // 0x110
     SpVector_s00be_d920 field_124;          // 0x124
-    cSPVector3  field_138;          // 0x138
-    cSPVector3  field_144;          // 0x144
-    cSPVector3  field_150;          // 0x150
+    EA::ResourceMan::Key field_138; // 0x138
+    EA::ResourceMan::Key field_144; // 0x144
+    EA::ResourceMan::Key field_150; // 0x150
     SpVector_s00be_d920 field_15c;          // 0x15c
     SpVector_s00be_d920 field_170;          // 0x170
     SpVector_s00be_d920 field_184;          // 0x184
@@ -1282,40 +1282,62 @@ void S::FUN_00becac0(int idx)
   }
 }
 
+#include "EA/Swarm/cTransform.h"
+#include "SPGonzago/VectorOperators.h"
+// 0x0041cb40  (a visible copy of the body in SPBlobShadow.cpp; its row is with that file)
+struct VisibleMatrix33 : Matrix33 { VisibleMatrix33& Assign(const Matrix33& m); };
+__declspec(noinline) inline VisibleMatrix33& VisibleMatrix33::Assign(const Matrix33& m)
+{
+    xAxis = rw::math::fpu::Vector3Value(m.xAxis);
+    yAxis = rw::math::fpu::Vector3Value(m.yAxis);
+    zAxis = rw::math::fpu::Vector3Value(m.zAxis);
+    return *this;
+}
+extern "C" const char g_168c490[];                     // 0x0168c490 the identity matrix
+// EA::Swarm::cTransform's inline members, as the game's code expands them.
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0)
+{
+    mScale = 1.0f;
+    static_cast<VisibleMatrix33&>(mRotation).Assign(*(const Matrix33*)g_168c490);
+}
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+}
+inline void EA::Swarm::cTransform::SetRotation(const Matrix33& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
+}
+inline void EA::Swarm::cTransform::TransformPoint(rw::math::fpu::Vector3Template<float, 0>& point) const
+{
+    if (mFlags & kHasRotation) {
+        const float x = point.x * mRotation.xAxis.x + point.y * mRotation.yAxis.x + point.z * mRotation.zAxis.x;
+        const float y = point.x * mRotation.xAxis.y + point.y * mRotation.yAxis.y + point.z * mRotation.zAxis.y;
+        const float z = point.x * mRotation.xAxis.z + point.y * mRotation.yAxis.z + point.z * mRotation.zAxis.z;
+        _ReadWriteBarrier();
+        point.x = x;
+        point.y = y;
+        point.z = z;
+    }
+    point.x *= mScale; point.y *= mScale; point.z *= mScale;
+    point.x += mTranslation.x; point.y += mTranslation.y; point.z += mTranslation.z;
+}
+
 // @ 0x00becb10
 float* S::FUN_00becb10(float* out, float* pos)
 {
-  char* self = (char*)this;
-  float scale = *(float*)0x01485720;
   out[0] = pos[0];
   out[1] = pos[1];
   out[2] = pos[2];
-
-  Matrix33 m;                                    // local_24 matrix
-  unsigned short flags = 0;                      // local_38
-  float trans[3];                                // fStack_34/30/2c
-  float sc = 1.0f;                               // local_28
-  m.Assign(*(const Matrix33*)0x0168c490);
-  float* p = (float*)VCall0(self + 0x34, 0x2c);
-  trans[0] = p[0];
-  trans[1] = p[1];
-  trans[2] = p[2];
-  flags |= 4;
-  void* q = VCall0(self + 0x34, 0x30);
-  Matrix33 m2;
-  m = *SP::Matrix3FromQuaternion(&m2, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q);
-  if (flags & 4) {
-    float x = out[0], y = out[1], z = out[2];
-    float rx = x * m.xAxis.x + y * m.yAxis.x + z * m.zAxis.x;
-    float ry = x * m.xAxis.y + y * m.yAxis.y + z * m.zAxis.y;
-    float rz = x * m.xAxis.z + y * m.yAxis.z + z * m.zAxis.z;
-    out[0] = rx;
-    out[1] = ry;
-    out[2] = rz;
-  }
-  out[0] = out[0] * sc + trans[0];
-  out[1] = sc * out[1] + trans[1];
-  out[2] = out[2] * sc + trans[2];
+  EA::Swarm::cTransform transform;
+  const SP::cSpatialObject* const spatial = (SP::cSpatialObject*)((char*)this + 0x34);
+  transform.SetTranslation(spatial->GetPosition());
+  Matrix33 rotation;
+  transform.SetRotation(*SP::Matrix3FromQuaternion(&rotation, spatial->GetOrientation()));
+  transform.TransformPoint(*(Vector3*)out);
   return out;
 }
 
@@ -1478,27 +1500,31 @@ void S::FUN_00becd70(char param_2)
       }
     }
     if (*piVar1 != 0) {
-      float tr[3];
-      int q0 = 0;
-      float sc = 1.0f;
-      tr[0] = *(float*)0x0168c46c;
-      tr[1] = *(float*)0x0168c470;
-      tr[2] = *(float*)0x0168c474;
-      q0 = 0;
-      Matrix33 m;
-      m.Assign(*(const Matrix33*)0x0168c4b4);
-      char* src = *(char**)(param_1[0x99] + 0x120);
-      float* p = (float*)VCall0(src, 0x2c);
-      tr[0] = p[0]; tr[1] = p[1]; tr[2] = p[2];
-      q0 |= 4;
-      q0 += 1;
-      void* qq = VCall0(src, 0x30);
+      struct {                                 // the layout of EA::Swarm::cTransform
+        unsigned short flags, revision;
+        float translation[3];
+        float scale;
+        Matrix33 rotation;
+      } placement;
+      placement.flags = 0;
+      placement.revision = 0;
+      placement.translation[0] = *(float*)0x0168c46c;
+      placement.translation[1] = *(float*)0x0168c470;
+      placement.translation[2] = *(float*)0x0168c474;
+      placement.scale = 1.0f;
+      placement.rotation.Assign(*(const Matrix33*)0x0168c4b4);
+      float* p = (float*)VCall0(*(char**)(param_1[0x99] + 0x120), 0x2c);
+      placement.translation[0] = p[0];
+      placement.translation[1] = p[1];
+      placement.translation[2] = p[2];
+      placement.flags |= 4;
+      placement.revision += 1;
+      void* qq = VCall0(*(char**)(param_1[0x99] + 0x120), 0x30);
       Matrix33 m2;
-      m = SP::QuaternionToMatrix(m2, *(const Quaternion*)qq);
-      q0 |= 2;
-      q0 += 1;
-      ((void (*)(int*, int*))VFn(*piVar1, 0x18))(*piVar1, &q0);
-      (void)sc; (void)tr;
+      placement.rotation = SP::QuaternionToMatrix(m2, *(const Quaternion*)qq);
+      placement.flags |= 2;
+      placement.revision += 1;
+      ((void (*)(int*, void*))VFn(*piVar1, 0x18))(*piVar1, &placement);
     }
   }
 }
@@ -1632,46 +1658,56 @@ void __cdecl FUN_00bed920(uint32_t prop, uint32_t value)
 }
 }  // namespace SP
 
+namespace SP {
+// The members' inline constructors, as cCityWalls' constructor expands them.
+inline void ClearVector(SpVector_s00be_d920& v) { v.mpBegin = 0; v.mpEnd = 0; v.mpCapacity = 0; }
+inline void ClearKey(EA::ResourceMan::Key& key) { key.mInstance = 0; key.mType = 0; key.mGroup = 0; }
+inline void SetInvalidPosition(cSPVector3& v) { v.x = g168c420; v.y = g168c424; v.z = g168c428; }
+}  // namespace SP
+
 // @ 0x00bedb70
 namespace SP {
 CityWalls* CityWalls::ctor()
 {
     ((cGameData_s00be_d920*)this)->ctor();
-    ((cSpatialObject_s00be_d920*)((char*)this + 0x34))->ctor();
-    *(void**)((char*)this + 0x34) = (void*)0x1468fd8;
-    vtbl_a = (void*)0x14690b0;
-    vtbl_b = (void*)0x146909c;
+    ((cSpatialObject_s00be_d920*)&vtbl_spatial)->ctor();
+    vtbl_spatial = g_1468fd8;
+    vtbl_a = g_14690b0;
+    vtbl_b = g_146909c;
     field_108 = 0;
     field_10c = 0;
-    mDockSlots.mpBegin = 0; mDockSlots.mpEnd = 0; mDockSlots.mpCapacity = 0;
-    field_124.mpBegin = 0;  field_124.mpEnd = 0;  field_124.mpCapacity = 0;
-    field_138.x = field_138.y = field_138.z = 0.0f;
-    field_144.x = field_144.y = field_144.z = 0.0f;
-    field_150.x = field_150.y = field_150.z = 0.0f;
-    field_15c.mpBegin = 0; field_15c.mpEnd = 0; field_15c.mpCapacity = 0;
-    field_170.mpBegin = 0; field_170.mpEnd = 0; field_170.mpCapacity = 0;
-    field_184.mpBegin = 0; field_184.mpEnd = 0; field_184.mpCapacity = 0;
-    field_198.mpBegin = 0; field_198.mpEnd = 0; field_198.mpCapacity = 0;
-    field_1ac.mpBegin = 0; field_1ac.mpEnd = 0; field_1ac.mpCapacity = 0;
-    field_1c0.mpBegin = 0; field_1c0.mpEnd = 0; field_1c0.mpCapacity = 0;
-    field_1d4.mpBegin = 0; field_1d4.mpEnd = 0; field_1d4.mpCapacity = 0;
-    field_1e8.mpBegin = 0; field_1e8.mpEnd = 0; field_1e8.mpCapacity = 0;
-    field_1fc.mpBegin = 0; field_1fc.mpEnd = 0; field_1fc.mpCapacity = 0;
-    field_210.mpBegin = 0; field_210.mpEnd = 0; field_210.mpCapacity = 0;
-    field_224.x = g168c420; field_224.y = g168c424; field_224.z = g168c428;
-    field_230.x = g168c420; field_230.y = g168c424; field_230.z = g168c428;
-    field_23c.x = g168c420; field_23c.y = g168c424; field_23c.z = g168c428;
-    field_248.x = g168c420; field_248.y = g168c424; field_248.z = g168c428;
+    ClearVector(mDockSlots);
+    ClearVector(field_124);
+    ClearKey(field_138);
+    ClearKey(field_144);
+    ClearKey(field_150);
+    ClearVector(field_15c);
+    ClearVector(field_170);
+    ClearVector(field_184);
+    ClearVector(field_198);
+    ClearVector(field_1ac);
+    ClearVector(field_1c0);
+    ClearVector(field_1d4);
+    ClearVector(field_1e8);
+    ClearVector(field_1fc);
+    ClearVector(field_210);
+    SetInvalidPosition(field_224);
+    SetInvalidPosition(field_230);
+    SetInvalidPosition(field_23c);
+    SetInvalidPosition(field_248);
     mInnerRadius = kWallInnerRadius;
     mOuterRadius = kWallOuterRadius;
     field_254 = 0;
     field_260 = 0.0f;
     field_264 = 0;
-    field_268.x = gF_0156f530; field_268.y = gF_0156f534; field_268.z = gF_0156f538;
+    field_268.x = gF_0156f530;
+    field_268.y = gF_0156f534;
+    field_268.z = gF_0156f538;
     mStyle = 0x9181a194;
     field_348 = 0;
     field_34c = 0;
     field_350 = 0;
+    _ReadWriteBarrier();
     field_354 = 0;
     ((V_00473810*)&field_198)->FUN_00473810(6);
     ((V_00473810*)&field_184)->FUN_00473810(6);

@@ -624,10 +624,10 @@ bool __stdcall OnCaptureMessage(int msgId, void* payload)
 // @ 0x0076db40
 void* cRTTManager::GetTextureHandle(int i, int)
 {
-    if (i < 0 || i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return 0;
-    PageInfo* p = mTexturePages.mBegin + i;
-    if (p->mRefCount <= 0) return 0;
-    RTTTexRef* t = (RTTTexRef*)p->mTexture;
+    if (i < 0 || i >= mTexturePages.size()) return 0;
+    const PageInfo& page = mTexturePages[i];
+    if (page.mRefCount <= 0) return 0;
+    RTTTexRef* t = (RTTTexRef*)page.mTexture;
     if (!(t->mFlags & 1))
         GetRTTResolver()->Resolve(t);
     return t->mRaster;

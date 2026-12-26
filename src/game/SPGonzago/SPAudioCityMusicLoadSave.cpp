@@ -53,6 +53,8 @@ namespace Achievements { extern "C" cAchievementsController* GetController_00675
 
 // ---- items of slice s00ea1900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+inline void* __cdecl operator new(unsigned int size, void* p) { (void)size; return p; }
 #define nullptr 0
 class IRefCounted {
 public:
@@ -71,8 +73,9 @@ public:
     void SetDescription(const wchar_t* pDescription);   // 0x00eae0c0
     void SaveData(void* pWriter);
 };
-class cCityMusicViewer : public IRefCounted {
+class cCityMusicViewer : public EA::Messaging::IHandler, public EA::RefCountVTemplate<int> {
 public:
+    cCityMusicViewer();                                 // 0x00ea4a10
     bool Init(cSPUILayout* pLayout);
     void SetMusic(cPlayerCityMusic* pMusic);
     void Shutdown();
@@ -92,7 +95,21 @@ public:
     virtual void RegisterHandler(void* pHandler, uint32_t nMessage);
     virtual void UnregisterHandler(void* pHandler, uint32_t nMessage, int nFlags);
 };
-class cCityMusicLoadSave : public IWinProc {
+struct LoadSaveThumbnailSize {
+    LoadSaveThumbnailSize() : mWidth(0xffffffff), mHeight(0xffffffff) {}
+    uint32_t mWidth, mHeight;
+};
+struct __declspec(novtable) LoadSaveRefCount {              // +0x00
+    LoadSaveRefCount() : mRefCount(0) {}
+    virtual void v00();
+    virtual int AddRef();
+    virtual int Release();
+    int mRefCount;
+};
+struct LoadSaveBrowserCallback { virtual void v00() = 0; };     // +0x08
+struct LoadSaveWinProc { virtual void v00() = 0; };             // +0x0c
+struct LoadSaveHandler { virtual void v00() = 0; };             // +0x10
+class cCityMusicLoadSave : public LoadSaveRefCount, public LoadSaveBrowserCallback, public LoadSaveWinProc, public LoadSaveHandler {
 public:
     cCityMusicLoadSave();
     void StartDialog(IWindow* pDialog);
@@ -104,19 +121,16 @@ public:
     __declspec(noinline) void Shutdown();
     void* QueryKey(uint32_t nKey);
 
-    uint8_t mPad10[0x10];                   // 0x04..0x13
-    cPlayerCityMusic* mpMusic;              // 0x14
-    cCityMusicViewer* mpViewer;             // 0x18
-    cSPUILayout* mpThumbnailLayout;         // 0x1c
-    cSPUILayout* mpSaveDialogLayout;        // 0x20
+    EA::AutoRefCount<cPlayerCityMusic> mpMusic;         // 0x14
+    EA::AutoRefCount<cCityMusicViewer> mpViewer;       // 0x18
+    EA::AutoRefCount<cSPUILayout> mpThumbnailLayout;   // 0x1c
+    EA::AutoRefCount<cSPUILayout> mpSaveDialogLayout;  // 0x20
     uint8_t mbWaitingForSaveDialog;         // 0x31
     uint8_t mbWaitingForThumbnail;          // 0x32
     uint8_t mbThumbnailPending;             // 0x26
     uint8_t mPad27;
     void*   mpWindow;                       // 0x28
-    uint32_t mThumbnailWidth;               // 0x2c
-    uint32_t mThumbnailHeight;                       // 0x3c
-    uint32_t mAllocID;                      // 0x40
+    LoadSaveThumbnailSize mThumbnailSize;   // 0x2c
 };
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void* operator_new(size_t nSize, const char* pName, int a);
@@ -131,7 +145,6 @@ void* GetLayoutManager();
 void* GetMusicObjectDB();
 void SaveThumbnailToDisk(cPlayerCityMusic* pMusic, void* pMetadata);
 void DownloadThumbnail(void* pData);
-cCityMusicViewer* CreateCityMusicViewer(void* pMemory);
 cAssetMetadata* CreateAssetMetadata(void* pMemory);
 void* GetResourceData(void* pObject);
 extern uint32_t gCityMusicGroupID;   // 0x015a8bf8: the resource group of saved city music
@@ -154,7 +167,6 @@ typedef unsigned int   u32;
 typedef int            s32;
 static inline void** VTP(void* p) { return *(void***)p; }
 void* __cdecl operator new(unsigned int size);
-inline void* __cdecl operator new(unsigned int size, void* p) { (void)size; return p; }
 extern "C" void* __cdecl GraphicsSystem_0067dda0() throw(...);            // UI manager
 extern "C" void* __cdecl Renderer_0067dd50() throw(...);            // window manager
 class cSPUILayout_s00e3_6150;
@@ -282,57 +294,14 @@ void cCityMusicLoadSave::StopDialog(IWindow* pDialog)
 
 // @ 0x00ea2170
 cCityMusicLoadSave::cCityMusicLoadSave()
+    : mbWaitingForSaveDialog(false), mbWaitingForThumbnail(false), mbThumbnailPending(false), mpWindow(0)
 {
-    mpThumbnailLayout = nullptr;
-    mpMusic = nullptr;
-    mpSaveDialogLayout = nullptr;
-    mpViewer = nullptr;
-    mbWaitingForSaveDialog = 0;
-    mbWaitingForThumbnail = 0;
-    mThumbnailHeight = 0xffffffffu;
-    mAllocID = 0xffffffffu;
-
-    cCityMusicViewer* pViewer = nullptr;
-    void* pViewerMemory = (void*)(intptr_t)operator_new(0x10c, "Audio", 0, 0, 0, 0);
-    if (pViewerMemory != nullptr)
-        pViewer = CreateCityMusicViewer(pViewerMemory);
-
-    cCityMusicViewer* pOldViewer = mpViewer;
-    if (pViewer != pOldViewer) {
-        if (pViewer != nullptr)
-            pViewer->AddRef();
-        mpViewer = pViewer;
-        if (pOldViewer != nullptr)
-            pOldViewer->Release();
-    }
-
-    cSPUILayout* pThumbnail = nullptr;
-    void* pMemory = (void*)(intptr_t)operator_new(0x18, "Audio", 0, 0, 0, 0);
-    if (pMemory != nullptr) {
-        pThumbnail = new (pMemory) cSPUILayout();
-    }
-    cSPUILayout* pOldThumbnail = mpThumbnailLayout;
-    if (pThumbnail != pOldThumbnail) {
-        if (pThumbnail != nullptr)
-            pThumbnail->AddRef();
-        mpThumbnailLayout = pThumbnail;
-        if (pOldThumbnail != nullptr)
-            pOldThumbnail->Release();
-    }
-
-    cSPUILayout* pDialog = nullptr;
-    void* pDialogMemory = (void*)(intptr_t)operator_new(0x18, "Audio", 0, 0, 0, 0);
-    if (pDialogMemory != nullptr) {
-        pDialog = new (pDialogMemory) cSPUILayout();
-    }
-    cSPUILayout* pOldDialog = mpSaveDialogLayout;
-    if (pDialog != pOldDialog) {
-        if (pDialog != nullptr)
-            pDialog->AddRef();
-        mpSaveDialogLayout = pDialog;
-        if (pOldDialog != nullptr)
-            pOldDialog->Release();
-    }
+    void* pMemory = operator new[](0x10c, "Audio", 0, 0, 0, 0);
+    mpViewer = pMemory ? new (pMemory) cCityMusicViewer : 0;
+    pMemory = operator new[](0x18, "Audio", 0, 0, 0, 0);
+    mpThumbnailLayout = pMemory ? new (pMemory) cSPUILayout : 0;
+    pMemory = operator new[](0x18, "Audio", 0, 0, 0, 0);
+    mpSaveDialogLayout = pMemory ? new (pMemory) cSPUILayout : 0;
 }
 
 // @ 0x00ea22c0
@@ -372,11 +341,11 @@ void cCityMusicLoadSave::SetMusic(cPlayerCityMusic* pMusic)
     if (pMusic != pOldMusic) {
         if (pMusic != nullptr)
             pMusic->AddRef();
-        mpMusic = pMusic;
+        mpMusic.mpObject = pMusic;
         if (pOldMusic != nullptr)
             pOldMusic->Release();
     }
-    ((Viewer*)mpViewer)->SetMusic((IFace*)pMusic);
+    ((Viewer*)(cCityMusicViewer*)mpViewer)->SetMusic((IFace*)pMusic);
 }
 
 // @ 0x00ea23e0
@@ -406,8 +375,8 @@ void cCityMusicLoadSave::SaveThumbnail()
 
     void* pThumbnailData = GetThumbnailManager();
     void* pMusicData = nullptr;
-    if (mpMusic != nullptr)
-        pMusicData = GetResourceData((uint8_t*)mpMusic + 0x178);
+    if (mpMusic.mpObject != nullptr)
+        pMusicData = GetResourceData((uint8_t*)mpMusic.mpObject + 0x178);
 
     mpMusic->SaveData(pFirst);
     void* pResourceManager = SP::ResourceManager();
@@ -477,7 +446,7 @@ void cCityMusicLoadSave::FinishSave()
 
     if (GraphicsSystem_0067dda0() != 0) {
         il2c_vc0_s00ea25f0* pGraphics = (il2c_vc0_s00ea25f0*)GraphicsSystem_0067dda0();
-        pGraphics->s5(mThumbnailWidth, mThumbnailHeight);
+        pGraphics->s5(mThumbnailSize.mWidth, mThumbnailSize.mHeight);
     }
     if (mbThumbnailPending != 0) {
         if (Renderer_0067dd50() != 0) {
@@ -564,7 +533,7 @@ void cCityMusicLoadSave::Shutdown()
 
     cPlayerCityMusic* pMusic = mpMusic;
     if (pMusic != nullptr) {
-        mpMusic = nullptr;
+        mpMusic.mpObject = nullptr;
         pMusic->Release();
     }
 
@@ -574,7 +543,7 @@ void cCityMusicLoadSave::Shutdown()
     pServer = (cMessageServer*)SP::MessageServer();
     pServer->UnregisterHandler(pHandler, 0x5132389u, 0xffffd8f1);
 
-    ((C_00ea4b40_s00ea26f0*)mpViewer)->FUN_00ea4b40();
+    ((C_00ea4b40_s00ea26f0*)(cCityMusicViewer*)mpViewer)->FUN_00ea4b40();
     mpThumbnailLayout->Shutdown(true);
     mpSaveDialogLayout->Shutdown(true);
 }

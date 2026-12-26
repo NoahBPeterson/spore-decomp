@@ -30,6 +30,7 @@ int __cdecl GetUniverseContext();  // 0x01021080
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cHerd.h"
 #include "cSPVector3.h"
+#include "SPGonzago/StandInCallees.h"
 #include <new>
 using SP::cPollinator;
 struct MissionWideString;
@@ -349,6 +350,7 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   __declspec(noinline) void OnCityDestroyed(void* arg);          // 0x00c50190
   __declspec(noinline) void OnPlanetDeactivate();     // 0x00c505a0
   void  UpdateEventLog();                               // 0x00c4fa40
+  void  OnPlanetActivate();                           // 0x00c50600
   void  OnAbduction(void* arg);                       // 0x00c4fc00
   void  DestroyHerds();                               // 0x00c504a0
   bool  GetClosestDiseasedAnimal(const rw::math::fpu::Vector3Template<float, 0>& from,
@@ -1319,47 +1321,81 @@ void cSPMissionEradicate_s00c4_ef00::OnPlanetDeactivate()
     }
 }
 
-// @ 0x00c50600
-void __fastcall OnPlanetActivate(void* ecx_this, void* edx)
-{
-    (void)edx;
-    Mob* self = (Mob*)ecx_this;
-    int owner = ld32(ecx_this, 0x1f0);
-    if (owner == 0x1e8763) {
-        void* mgr = SP::NounManager();
-        void* vec = (void*)FUN_00b21340(mgr, (void*)0xcd7d10, (void*)0xd3d420,
-                                        (void*)0xacdff0, (void*)0xb1e500, (void*)0x18c43e8);
-        int cnt = (int)((*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) >> 2);
-        FUN_00b93c60(cnt, (char*)vec + 0x10);
-        int local[3] = {0, 0, 0};
-        UninitCopyRefs_00829110(local, *(void**)((char*)vec + 4), *(void**)((char*)vec + 8), 0, 0);
-        int n = (int)(((char*)local[1] - (char*)local[0]) >> 2);
-        int avail = ld32(ecx_this, 0x1f8) - ld32(ecx_this, 0x208);
-        if (n > 0 && avail > 0) {
-            int cnt2 = 0;
-            do {
-                int j = 0;
-                if (n > 0) {
-                    cnt2 += n;
-                    do {
-                        void* a = ((void**)local[0])[j];
-                        FUN_00bd8140(a, FUN_00bd8160d(a) + 1);
-                        j++;
-                    } while (j < n);
-                }
-            } while (cnt2 < avail);
-            ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
+namespace Simulator { struct tGameDataVectorT; }
+// A copy of the list of the planet's cities, holding a reference to each (eastl::vector on the "Simulator" heap).
+struct ReferencedCity {
+    virtual void AddRef();                               // +0x00
+    virtual void Release();                              // +0x04
+    __forceinline int GetNumDiseased() { return ((cCity_s00bd_8160*)this)->FUN_00bd8160(); }
+    void SetNumDiseased(int count);                      // 0x00bd8140
+};
+struct CityCopyTag { CityCopyTag() {} };
+struct CityIterator {
+    ReferencedCity** mpIterator;
+    CityIterator() {}
+    explicit CityIterator(ReferencedCity** p) : mpIterator(p) {}
+};
+typedef void (__cdecl *CityCopyFn)(CityIterator* pResult, CityIterator first, CityIterator last, CityIterator dest, CityCopyTag tag);
+struct CityAllocator { uint32_t mWords[2]; };
+struct CityListBase {
+    ReferencedCity** mpBegin;
+    ReferencedCity** mpEnd;
+    ReferencedCity** mpCapacity;
+    CityAllocator    mAllocator;
+    __declspec(noalias) CityListBase(uint32_t count, const CityAllocator& allocator);   // 0x00b93c60
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct CityList : CityListBase {
+    CityList(const CityList& other) : CityListBase((uint32_t)other.size(), other.mAllocator)
+    {
+        CityIterator last;
+        ((CityCopyFn)UninitCopyRefs_00829110)(&last, CityIterator(other.mpBegin), CityIterator(other.mpEnd), CityIterator(mpBegin), CityCopyTag());
+        mpEnd = last.mpIterator;
+    }
+    ~CityList()
+    {
+        for (ReferencedCity** p = mpBegin; p < mpEnd; ++p) {
+            if (*p)
+                (*p)->Release();
         }
-        int* pi = (int*)local[0];
-        int* pe = (int*)local[1];
-        for (; pi < pe; pi++)
-            if (*pi)
-                (*(void (__thiscall**)(int))((char*)vtbl((void*)*pi) + 4))(*pi);
-        if (local[0] && *(int*)((char*)local[0] - 4) != 0)
-            operator delete[]((void*)local[0]);
-    } else if (owner == 0x389683f8) {
-        if (ld32(ecx_this, 0x78) != 0x509cc23f)
-            ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4f320();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct CityGameData { void* mpHeader; CityList mCities; };
+struct CityNounManager { CityGameData* GetGameDataVector(void* create, void* f2, void* filter, void* f4, uint32_t typeID); };   // 0x00b21340
+
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();   // 0x00cd7d10
+extern "C" void Fn_00d3d420();            // 0x00d3d420
+extern "C" void FUN_00acdff0();           // 0x00acdff0
+extern "C" void FUN_00b1e500();           // 0x00b1e500
+
+// @ 0x00c50600
+void cSPMissionEradicate_s00c4_ef00::OnPlanetActivate()
+{
+    switch (mMissionType) {
+        case 0x1e8763: {
+            CityNounManager* const nouns = (CityNounManager*)SP::NounManager();
+            CityList cities(nouns->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8)->mCities);
+            const int count = cities.size();
+            if (count > 0) {
+                // spread what is still to be diseased evenly over the cities
+                const int left = m1f8 - m208;
+                for (int spread = 0; spread < left;) {
+                    for (int i = 0; i < count; ++i) {
+                        ReferencedCity* const city = cities.mpBegin[i];
+                        city->SetNumDiseased(city->GetNumDiseased() + 1);
+                        ++spread;
+                    }
+                }
+                UpdateEventLog();
+            }
+            break;
+        }
+        case 0x389683f8:
+            if (ld32(this, 0x78) != 0x509cc23f)
+                FUN_00c4f320();
+            break;
     }
 }
 

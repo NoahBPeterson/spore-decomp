@@ -7925,10 +7925,13 @@ void __cdecl FUN_00b4e620(u32 a1, float a2, float a3, u32 a4, float a5, float a6
             thr = g_thr10000;
         }
         float* p = ((FnGetVec)(*(void**)(*(u32*)sys + 0x10)))((void*)sys, 0);
-        float dy = p[1] - v[1];
-        float dx = p[0] - v[0];
-        float dz = p[2] - v[2];
-        float d2 = dz * dz + dx * dx + dy * dy;
+        float dy = p[1];
+        float dx = p[0];
+        float dz = p[2];
+        dx -= v[0];
+        dy -= v[1];
+        dz -= v[2];
+        float d2 = dx * dx + dy * dy + dz * dz;
         if (!(d2 > thr)) {
             if (g_recorder == 0) {
                 g_recorder = GetRecorderState();

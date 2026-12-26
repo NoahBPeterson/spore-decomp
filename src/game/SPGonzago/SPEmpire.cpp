@@ -3158,31 +3158,103 @@ void cEmpire_s00c3_49e0::SetUFOKey(int* key)
     }
 }
 
+// ---- cEmpire_s0106_4990::Init: fills the rares list of the selected empire
+struct UIWindowInterface;
+unsigned char SetWindowIconFromResource(UIWindowInterface* w, const EA::ResourceMan::Key* res, int idx);   // 0x00807cb0
+void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);                      // 0x00806de0
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }   // 0x006a1360
+extern "C" const EA::ResourceMan::Key g_15b90cc;     // 0x015b90cc
+extern "C" const wchar_t g_149c120[];                // 0x0149c120
+
+struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
+    void Reserve(int, int);  // 0x00666630
+};
+struct VecMgr_s00e0_9c90 { int At(int i); };         // 0x00e09c90
+struct PlanetCls { void* find(int* key); };          // 0x0103ac40
+
+namespace RaresList {
+
+struct Button {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void SetButtonState(int state, bool on);                    // +0x28
+};
+struct ItemWindow {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(unsigned int type);                              // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void SetControlID(unsigned int id);                         // +0x50
+    virtual void SetCommandID(unsigned int id);                         // +0x54
+    virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool on);                            // +0x7c
+};
+struct Selection {
+    uint8_t  mPad00[0x17c];
+    uint32_t mType;                                                     // +0x17c
+    __forceinline void Reserve(int* pCount, EA::ResourceMan::Key** ppItems) { ((CFeed*)this)->Reserve((int)pCount, (int)ppItems); }
+};
+struct Grid {
+    __forceinline bool SetLayout(const EA::ResourceMan::Key* pLayout, int count)
+    {
+        return ((bool(__thiscall*)(void*, const EA::ResourceMan::Key*, int))::FUN_00e0a780)(this, pLayout, count);
+    }
+    __forceinline cSPUILayout* At(int index) { return (cSPUILayout*)((VecMgr_s00e0_9c90*)this)->At(index); }
+};
+struct Trading {
+    __forceinline int find(const EA::ResourceMan::Key* pItem) { return (int)((PlanetCls*)this)->find((int*)pItem); }
+};
+extern "C" const EA::ResourceMan::Key g_16e2224;     // 0x016e2224
+
+__forceinline ItemWindow* Find(void* pLayout, unsigned int id) { return (ItemWindow*)((cSPUILayout*)pLayout)->FindWindowByID(id, true); }
+__forceinline Button* AsButton(ItemWindow* pWindow) { return pWindow ? (Button*)pWindow->Cast(0x8ed27e7a) : 0; }
+
+}  // namespace RaresList
+
 // @ 0x01064fd0
 void cEmpire_s0106_4990::Init_01064fd0()
 {
-    if (mpSelected == 0)
-        return;
-
-    bool differ = (*(int*)((char*)mpSelected + 0x17c) != 0x56624a99);
-
-    void* w1 = ((cSPUILayout*)mpLayout)->FindWindowByID(0x6032b88, 1);
-    ((Tc2ii)VTS(w1, 0x7c))(w1, 1, (int)mpLayout);
-
-    void* w2 = ((cSPUILayout*)mpLayout)->FindWindowByID(0x6032bd8, 1);
-    ((Tc2ii)VTS(w2, 0x7c))(w2, 1, differ ? 0 : 1);
-
-    if (!differ)
-        return;
-
-    SP::SpaceTrading();
-    ((FeedList*)mpFeedList)->FUN_00662920(0);
-    (void)0;
-
-    if (!((bool(__thiscall*)(void*, int, int))FUN_00e0a780)(&m48, 0x16e2224, 0))
-        return;
-
-    ((cEmpire*)this)->PopulateLeft_01064b60();
+    using namespace RaresList;
+    if (mpSelected) {
+        const bool hasItems = ((Selection*)mpSelected)->mType != 0x56624a99;
+        Find(mpLayout, 0x6032b88)->SetFlag(1, hasItems);
+        Find(mpLayout, 0x6032bd8)->SetFlag(1, !hasItems);
+        if (hasItems) {
+            Trading* const pTrading = (Trading*)SP::SpaceTrading();
+            int count = 0;
+            EA::ResourceMan::Key* pItems;
+            ((Selection*)mpSelected)->Reserve(&count, &pItems);
+            Grid* const pGrid = (Grid*)&m48;
+            if (pGrid->SetLayout(&g_16e2224, count)) {
+                for (int i = 0; i < count; ++i) {
+                    ItemWindow* const pWindow = (ItemWindow*)((cSPUILayout*)((VecMgr_s00e0_9c90*)pGrid)->At(i))->FindWindowByID(0x5f02308, true);
+                    AsButton(pWindow)->SetButtonState(4, pItems[i].mInstance == (unsigned int)m44);
+                    pWindow->SetControlID(pItems[i].mInstance);
+                    pWindow->SetCommandID(0x51aff90);
+                    EA::AutoRefCount<SP::cPropertyList> pProperties;
+                    SP::PropertyManager()->GetPropertyList(pItems[i].mInstance, 0x34d97fa, pProperties.AsPPTypeParam());
+                    if ((int)((PlanetCls*)pTrading)->find((int*)&pItems[i]) == 1) {
+                        EA::ResourceMan::Key icon;
+                        SP::GetPropertyAsKey_006a1250(pProperties.mpObject, 0x653a6cf, &icon);
+                        icon.mType = 0x2f7d0004;
+                        SetWindowIconFromResource((UIWindowInterface*)pWindow, &icon, 0);
+                        SP::cString text;
+                        SP::GetPropertyAsText(pProperties.mpObject, 0x3068d95d, &text);
+                        SetTooltipText((UIWindowInterface*)pWindow, text.c_str(), (void*)-1, 1);
+                        pWindow->SetFlag(2, true);
+                    } else {
+                        SetWindowIconFromResource((UIWindowInterface*)pWindow, &g_15b90cc, 0);
+                        SP::cString text(0x2db6dad3, 0x3e81c65, g_149c120);
+                        SetTooltipText((UIWindowInterface*)pWindow, text.c_str(), (void*)-1, 1);
+                        pWindow->SetFlag(2, false);
+                    }
+                }
+                ((cEmpire*)this)->PopulateLeft_01064b60();
+            }
+        }
+    }
 }
 
 // @ 0x01065360
@@ -3218,9 +3290,6 @@ struct S_00664600 {  // defined in SPEditors/SmallFunctions.cpp
 struct FeedItem;
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     FeedItem* FUN_00664610(unsigned int);  // 0x00664610
-};
-struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
-    void Reserve(int, int);  // 0x00666630
 };
 
 // @ 0x01065510

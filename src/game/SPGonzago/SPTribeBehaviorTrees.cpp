@@ -13074,6 +13074,90 @@ int __cdecl FUN_00db1790(Citizen_s00db_10d0* c, float lim, int, int, int, StEat*
     return 1;
 }
 
+struct EntityRef;
+struct TribeStrategy_s00cc_8ed0 { void FUN_00cc9d50(EntityRef* ref); };   // 0x00cc9d50, defined in SPGonzago/SPTribeDisplayStrategy.cpp
+extern float g_1581228;   // 0x01581228, 0.0f
+// What the behavior remembers between two calls.
+struct StDying_00db1aa0 {
+    int   mPhase;        // +0x00
+    float m04;           // +0x04
+    float m08;           // +0x08
+    float m0c;           // +0x0c
+    float m10;           // +0x10
+    float mDelay;        // +0x14
+    bool  mb18;          // +0x18
+    bool  mb19;          // +0x19
+};
+struct Loco_00db1aa0 {
+    PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f)
+    PV(10) PV(11) PV(12) PV(13) PV(14)
+    virtual void vf54(int a);                                // +0x54
+    virtual bool IsAlive();                                  // +0x58
+    PV(17) PV(18) PV(19) PV(1a) PV(1b) PV(1c) PV(1d) PV(1e) PV(1f) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27)
+    PV(28) PV(29) PV(2a) PV(2b) PV(2c) PV(2d) PV(2e) PV(2f) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38)
+    PV(39) PV(3a)
+    virtual void vfec();                                     // +0xec
+    char     mPad04[0x50 - 0x04];
+    unsigned mFlags50;                                       // +0x50
+};
+struct Creature_00db1aa0 {
+    PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f)
+    PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(1a) PV(1b) PV(1c) PV(1d) PV(1e) PV(1f)
+    PV(20) PV(21) PV(22)
+    virtual void vf8c();                                     // +0x8c
+    char     mPad004[0xc0 - 0x04];
+    Loco_00db1aa0 mLoco;                                     // +0xc0
+    char     mPad114[0x12f - 0xc0 - sizeof(Loco_00db1aa0)];
+    bool     mbF12f;                                         // +0x12f
+    char     mPad130[0xb58 - 0x130];
+    unsigned mFlagsB58;                                      // +0xb58
+    __forceinline SP::cTribe_s00da_cd40* GetTribe() { return (SP::cTribe_s00da_cd40*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
+};
+struct Strategy_00db1aa0 {
+    PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f)
+    PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(1a)
+    virtual TribeStrategy_s00cc_8ed0* GetDisplayStrategy();  // +0x6c
+};
+
+// @ 0x00db1aa0
+// A tribe member leaves the game: off the ground, out of its tribe, and the tribe's timer starts.
+bool FUN_00db1aa0(Creature_00db1aa0* self, int, int, int, int, StDying_00db1aa0* st)
+{
+    SP::cTribe_s00da_cd40* tribe = self->GetTribe();
+    SP::GonzagoPhysics()->DisableCreatureCollisions((SP::cSpatialObject*)(self != 0 ? &self->mLoco : 0));
+    Loco_00db1aa0& loco = self->mLoco;
+    loco.mFlags50 |= 0x80;
+    self->vf8c();
+    self->mbF12f = false;
+    if (self->GetTribe() != 0)
+        ((cTribe_s00c9_47d0*)self->GetTribe())->RemoveRefObject(self);
+    loco.vfec();
+    loco.vf54(0);
+    ((::cCreaturePart*)&loco)->SetStimulusTarget(*(const V3_*)g_169f3b8);
+    ((Obj0xc0*)&loco)->SetAngularDir(*(const V3_*)g_169f3b8);
+    self->mFlagsB58 |= 0x800;
+    if (self->mLoco.IsAlive()) {
+        Strategy_00db1aa0* strategy = (Strategy_00db1aa0*)SP::TribeModeStrategy();
+        if (strategy != 0 && strategy->GetDisplayStrategy() != 0)
+            strategy->GetDisplayStrategy()->FUN_00cc9d50((EntityRef*)self);
+        st->mDelay = g_1581228;
+    } else {
+        st->mDelay = SP::GetPropertyFloat((const SP::cPropertyList*)gPropertyList, 0xa9a67944, g_1581228);
+    }
+    if (st->mDelay < 0.0f)
+        st->mDelay = 1.0f;
+    if (tribe->mTimer <= 0.0f)
+        tribe->mTimer = st->mDelay;
+    st->m04 = 5.0f;
+    st->m08 = 3.0f;
+    st->m0c = 3.0f;
+    st->m10 = 1.0f;
+    st->mb18 = false;
+    st->mb19 = false;
+    st->mPhase = 0;
+    return true;
+}
+
 // @ 0x00db1c10
 char __cdecl FUN_00db1c10(Citizen_s00db_10d0* c, int, int, int, int, StEat* st)
 {
@@ -16168,9 +16252,12 @@ float __cdecl FUN_00db9a00(cNoun* pNearest, void*, void*, unsigned nFlags, behav
             cNoun* const pNoun = *pIt;
             if (!pNoun->IsHealBlocked(1)) {
                 const cSPVector3* const pPosition = pNoun->mSpatial.GetPosition();
-                const float fDy = pPosition->y - pSourcePos->y;
-                const float fDx = pPosition->x - pSourcePos->x;
-                const float fDz = pPosition->z - pSourcePos->z;
+                float fDy = pPosition->y;
+                float fDx = pPosition->x;
+                float fDz = pPosition->z;
+                fDx -= pSourcePos->x;
+                fDy -= pSourcePos->y;
+                fDz -= pSourcePos->z;
                 const float fDistance = fDx * fDx + fDy * fDy + fDz * fDz;
                 if (fDistance < fBestDistance) {
                     pNearest = pNoun;

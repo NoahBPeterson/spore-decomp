@@ -19,3 +19,4 @@
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?Dtor@cCityDisplayStrategy@Simulator@@QAEXXZ  00ceac50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?RefreshMinimapVehicles@cCityDisplayStrategy@Simulator@@QAEXXZ  00cec6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?RefreshVehicleIcons@cCityDisplayStrategy@Simulator@@QAEXPAUcGameData@@@Z  00ce9c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?UpdateMinimapCityIcon@cCityDisplayStrategy@SP@@QAEXH@Z  00ae4ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

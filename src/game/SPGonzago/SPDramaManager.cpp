@@ -19,6 +19,7 @@ extern "C" char g_147b278[];
 #include "EA/Variant.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cEmpire.h"
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyList.h"
@@ -127,7 +128,7 @@ extern "C" void* __fastcall FUN_00c326b0(void*, void*);                 // 0x00c
 extern "C" void* CreatureModeStrategy();                                // 0x00d38840
 struct Obj_s0088_5c90 { int m_885c90(); };                              // 0x00885c90
 struct Vector3; struct SPVec;
-struct cBigList { void FUN_00b09340(Vector3*, float, SPVec*, bool, Vector3*); };  // 0x00b09340
+struct cBigList { void FUN_00b09340(rw::math::fpu::Vector3Template<float, 0>*, float, SPVec*, bool, rw::math::fpu::Vector3Template<float, 0>*); };  // 0x00b09340
 struct VO {  // defined in SPGonzago/SPCityVisualizer.cpp
     void FUN_00acd2d0(void*);  // 0x00acd2d0
 };
@@ -279,14 +280,16 @@ struct cSPDramaManager {
     void          *m_mate38;            // +0x38  AutoRefCount<creature>
     float          m_checkMate3c;       // +0x3c
     void          *m_tuning40;          // +0x40
-    float          m_progress48;        // +0x48
-    u8             m_pad4c[8];
+    float          m_progress48;        // +0x44
+    float          m_nestFightTimer48;  // +0x48  time until the next nest fight check
+    u8             m_pad4c[4];
     u8             m_tree54[0x20];      // +0x54  eastl::multimap<u32,AutoRefCount<...>>
 
     void  MatedWith(cSPCreatureAnimal *mate);   // 0x00d4b180
     void  ClearMate(cSPCreatureAnimal *mate);   // 0x00d4b1d0
     void  PostLoad(void *p);                    // 0x00d4b410
     int   IsValidBabyTeacher(cSPCreatureAnimal *c); // 0x00d4b2f0
+    void  SetNestUpgradeLevel(float dt);        // 0x00d4b860
 };
 struct RefEntry {
     u32   m_pad00;
@@ -2226,6 +2229,116 @@ void RegisterDramaEventsFactories()
         sThing9.Initialize();
 }
 
+// ---- cSPDramaManager::SetNestUpgradeLevel: the avatar's fight partner alerts the nearest nest mate
+class cSpatialObject;
+float ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, unsigned int nFlag);   // 0x00d99ac0
+int __stdcall SP_IsValidNeighbourEntry(void* entry);                                     // 0x00c02600
+extern "C" void** __fastcall FUN_00b3d850(void** self) throw(...);                       // 0x00b3d850
+extern "C" const float g_f1486110;                   // 0x01486110 (5.0f)
+extern "C" const float g_147af20;                    // 0x0147af20 (FLT_MAX)
+
+namespace Simulator { class cCreatureBase { public: bool CheckTargetC(void* other); }; }   // 0x00c0b860
+
+namespace NestFight {
+
+struct SpatialPart {
+    u32 mUnknown00;
+};
+struct CreatureHead {
+    u8 mPad00[0xc0];
+};
+struct Behavior {
+    u8      mPad00[8];
+    Stimuli mStimuli;                                // +0x08
+};
+struct Creature : CreatureHead, SpatialPart {        // the spatial part is at +0xc0
+    u8        mPadC4[0xb4c - 0xc4];
+    Behavior* mpBehavior;                            // +0xb4c
+};
+struct NeighbourEntry {
+    void* mpOwnerKey;                                // +0x00
+    u32   mFlags04;                                  // +0x04
+    void* mpCreature;                                // +0x08
+};
+struct NeighbourList {
+    NeighbourEntry** mpBegin;
+    NeighbourEntry** mpEnd;
+};
+struct Avatar : Creature {
+    u8            mPadB50[0x1124 - 0xb50];
+    NeighbourList mNeighbours;                       // +0x1124
+
+    __forceinline NeighbourList& GetNeighbours() { return mNeighbours; }
+};
+struct NeighbourFilter {};
+typedef char (__thiscall *ValidFn)(NeighbourFilter*, NeighbourEntry*);
+struct NeighbourIterator {
+    NeighbourEntry** mpCurrent;                      // +0x00
+    NeighbourEntry** mpEnd;                          // +0x04
+    NeighbourFilter  mFilter;                        // +0x08
+
+    __forceinline NeighbourIterator(const NeighbourList& list) : mpCurrent(list.mpBegin), mpEnd(list.mpEnd)
+    {
+        if (mpCurrent != mpEnd && !((ValidFn)SP_IsValidNeighbourEntry)(&mFilter, *mpCurrent))
+            Advance();
+    }
+    __forceinline void Advance() { FUN_00b3d850((void**)this); }
+    __forceinline NeighbourIterator& operator++()
+    {
+        do {
+            ++mpCurrent;
+        } while (mpCurrent != mpEnd && !((ValidFn)SP_IsValidNeighbourEntry)(&mFilter, *mpCurrent));
+        return *this;
+    }
+    __forceinline bool AtEnd() const { return mpCurrent == mpEnd; }
+};
+struct CreatureList {
+    Creature** mpBegin;
+    Creature** mpEnd;
+};
+struct NounManager {
+    __forceinline CreatureList* GetItemID() { return (CreatureList*)((cGameNounManager_s00b1_f9c0*)this)->GetItemID(); }
+};
+__forceinline cSpatialObject* AsSpatial(Creature* pCreature) { return (cSpatialObject*)static_cast<SpatialPart*>(pCreature); }
+
+}  // namespace NestFight
+
+// @ 0x00d4b860
+void cSPDramaManager::SetNestUpgradeLevel(float dt)
+{
+    m_nestFightTimer48 -= dt;
+    if (m_nestFightTimer48 < 0.0f) {
+        m_nestFightTimer48 = 1.0f;
+        NestFight::Avatar* const pAvatarCreature = (NestFight::Avatar*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+        NestFight::NeighbourIterator it(pAvatarCreature->GetNeighbours());
+        NestFight::Creature* const pAvatar = pAvatarCreature;
+        for (; !it.AtEnd(); ++it) {
+            NestFight::NeighbourEntry* const pEntry = *it.mpCurrent;
+            NestFight::Creature* const pEnemy = (NestFight::Creature*)BuildingTarget(pEntry->mpCreature);
+            if (pEnemy && ((Simulator::cCreatureBase*)pEnemy)->CheckTargetC(pAvatar)) {
+                NestFight::Creature* pNearest = 0;
+                float nearestDistance = g_147af20;
+                NestFight::CreatureList& mates = *(NestFight::CreatureList*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
+                for (NestFight::Creature **p = mates.mpBegin, **pEnd = mates.mpEnd; p != pEnd; ++p) {
+                    NestFight::Creature* const pMate = *p;
+                    if (ComputeBodyDistance(NestFight::AsSpatial(pMate), NestFight::AsSpatial(pAvatar), 1) < kTen) {
+                        const float distance = ComputeBodyDistance(NestFight::AsSpatial(pMate), NestFight::AsSpatial(pEnemy), 1);
+                        if (distance < nearestDistance) {
+                            nearestDistance = distance;
+                            pNearest = pMate;
+                        }
+                    }
+                }
+                if (pNearest) {
+                    pNearest->mpBehavior->mStimuli.Add(0, 0x80, g_f1486110, (StimulusTarget*)pEnemy);
+                    m_nestFightTimer48 = kTen;
+                }
+                return;
+            }
+        }
+    }
+}
+
 // @ 0x00d4ba40
 cDramaEventInstanceData* cDramaEventInstanceData::Construct()
 {
@@ -3844,7 +3957,7 @@ bool SP::cMeteorStrikeEvent_s00d4_f2e0::ShouldActivate()
                 fValue = *((EA::Variant*)p)->GetFloat();
             }
         }
-        ((cBigList*)SP::FruitManager())->FUN_00b09340((Vector3*)((AnchorPath*)((u8*)avatar + 0xc0))->v2c(), fValue, (SPVec*)&path, false, 0);
+        ((cBigList*)SP::FruitManager())->FUN_00b09340((rw::math::fpu::Vector3Template<float, 0>*)((AnchorPath*)((u8*)avatar + 0xc0))->v2c(), fValue, (SPVec*)&path, false, 0);
         bool bEmpty = (path.mpBegin == path.mpEnd);
         if (path.mpBegin != 0 && *(u32*)(path.mpBegin - 4) != 0) {
             operator delete[](path.mpBegin);
@@ -5729,7 +5842,7 @@ extern "C" void  __fastcall FUN_00d4b860_s00d522c0(void* self, int, float f);
 extern "C" void  __fastcall FUN_00b5f950_s00d522c0(void* cell, int, void* obj);
 extern "C" int*  __fastcall FUN_00b21340(void* nm, int, void* a, void* b, void* c, void* d, unsigned e);
 extern "C" void  __fastcall FUN_00b41a40_s00d522c0(void* it, int, void* range, void* unused);
-extern "C" void  __fastcall FUN_00b3d850(void* it);
+
 extern "C" int   __fastcall FUN_00ba3f90_s00d522c0(void* s, int, void* a, void* b, void* c);
 extern "C" void  __fastcall FUN_00b82970_s00d522c0(void* pm, int, float* out, void* pos, int zero);
 extern "C" void* __fastcall FUN_00d20600_s00d522c0(void* o, int);
@@ -5840,7 +5953,7 @@ static void MateCaseOne(::cSPDramaManager* self, void* avatar, void** mateSlot)
                 *(unsigned*)((char*)*mateSlot + 0xb58) |= 0x10u;
                 break;
             }
-            FUN_00b3d850(it);
+            FUN_00b3d850((void**)it);
         } while (it[0] != it[1]);
     }
     if (*mateSlot != 0) return;
@@ -5899,7 +6012,7 @@ void __fastcall FUN_00d522c0(::cSPDramaManager* self, int, unsigned long long t)
                         break;
                     }
                 }
-                FUN_00b3d850(it);
+                FUN_00b3d850((void**)it);
             } while (it[0] != it[1]);
         }
         if (*(void**)(S + 0x4c) == 0) {

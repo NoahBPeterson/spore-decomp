@@ -121,3 +121,4 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?DrawArc@@YAXPAUBatch2D@@MMMIIMMPAUTextureInfo@@M@Z  00805740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?UpdateLayout@cPropLayout@@QAEX_N@Z  00829160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?SetWindowDrawableImage@@YADPAUUIWindowInterface@@PAXH@Z  008068d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?DrawRadialWedge@@YAXPAUBatch2D@@MMMHHMMPAUTextureInfo@@M@Z  00805940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

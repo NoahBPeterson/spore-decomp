@@ -3403,7 +3403,7 @@ struct cBigList
     char pad000[0x1e5f0];
     BigElem_s00b0_8670* mpBegin;                                      // +0x1e5f0
     BigElem_s00b0_8670* mpEnd;                                        // +0x1e5f4
-    void FUN_00b09340(Vector3* p, float radius, SPVec* out, bool full, Vector3* filter);
+    void FUN_00b09340(rw::math::fpu::Vector3Template<float, 0>* p, float radius, SPVec* out, bool full, rw::math::fpu::Vector3Template<float, 0>* filter);
 };
 struct FixedPool
 {
@@ -8460,7 +8460,7 @@ void cCreatureHitBoxes::FUN_00b091d0()
 }
 
 // @ 0x00b09340
-void cBigList::FUN_00b09340(Vector3* p, float radius, SPVec* out, bool full, Vector3* filter)
+void cBigList::FUN_00b09340(rw::math::fpu::Vector3Template<float, 0>* p, float radius, SPVec* out, bool full, rw::math::fpu::Vector3Template<float, 0>* filter)
 {
     const int n = (int)(mpEnd - mpBegin);
     if (n == 0)
@@ -8875,7 +8875,7 @@ void Mgr::UpdateFruit(int period)
             vec.mpBegin = (uint32_t *)buf;
             vec.mpEnd = (uint32_t *)buf;
             vec.mpCapacity = (uint32_t *)buf + 0x40;
-            ((cBigList *)this)->FUN_00b09340((Vector3 *)loc, 200.0f, &vec, false, 0);
+            ((cBigList *)this)->FUN_00b09340((rw::math::fpu::Vector3Template<float, 0>*)loc, 200.0f, &vec, false, 0);
             pBegin = (int *)vec.mpBegin;
             pEnd = (int *)vec.mpEnd;
         }
@@ -9654,7 +9654,7 @@ void SimPlanet::SetRotationPeriod(float v)
 // canonical header classes.  Their member offsets are the retail ones and are what the
 // byte-exact functions below were compiled against.
 #define SqrtF_s00c709d0(x) ((float)sqrt((double)(x)))
-struct IntVec_s00c709d0 { int* begin; int* end; int* cap; };
+struct IntVec_s00c709d0 { int* begin; int* end; int* cap; int size() const { return end - begin; } bool empty() const { return begin == end; } };
 struct MinMax_s00c709d0 { float mn, mx; };
 namespace EA { namespace Random { class RandomLinearCongruential; } }
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
@@ -9689,6 +9689,7 @@ struct ArtifactEntry_s00c709d0 {
 struct Slot_s00b8_dac0 { bool FUN_b8dac0(); };
 struct PlanetData_s00c709d0 {
     __forceinline void* GetCommContext_00ce6950() { return ((cStarRecordRef_s00ce_6950*)this)->GetCommContext(); }
+    __forceinline IntVec_s00c709d0& GetCivs() { return *(IntVec_s00c709d0*)&mp15C; }     // +0x15c, the planet's cCivData
     virtual int AddRef(); virtual int Release();
     char pad_08[0x28 - 4];
     uint32_t mField28, mField2C;
@@ -10179,45 +10180,44 @@ int cPlanet_s00c8_30f0::FUN_00c71120()
     return (int)(v.end - v.begin);
 }
 
+static __forceinline SimSingleton* GetSimSingleton_s00c709d0()
+{
+    if (g_SimSingleton == 0) {
+        void* mem = operator_new_00f473a0_s00c709d0(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+        g_SimSingleton = (SimSingleton*)(mem ? ((SimSingleton_s00c709d0*)mem)->FUN_00ae5c30_ctor() : 0);
+    }
+    return g_SimSingleton;
+}
+static __forceinline void NotifyIfNoCivs_s00c709d0(PlanetData_s00c709d0*& mpPlanet)
+{
+    if (mpPlanet->GetCivs().empty() && !((Sim*)GetSimSingleton_s00c709d0())->Head()) {
+        void* ms = MessageServer_0067dcc0_s00c709d0();
+        ((void(__thiscall*)(void*, uint32_t, int, int, int))(*(void***)ms)[6])(ms, 0x43f2583, 0, 0, 0);
+        SetPlanetTechLevel_00c706d0_s00c709d0(mpPlanet, 1);
+    }
+}
+
 // @ 0x00c711e0
+// SP::cPlanet::RemoveCity: takes the city from the civilization that has it.  A civilization without cities goes as well.
 void VPlanet::FUN_00c711e0(int id)
 {
-    PlanetData_s00c709d0* pd = mpPlanet;
-    int n = (int)(pd->mp160 - pd->mp15C) >> 2;
-    bool found = false;
-    for (int i = 0; i < n && !found; ++i) {
-        cCivData_s00c709d0* civ = (cCivData_s00c709d0*)pd->fn_00b8dec0(i);
-        IntVec_s00c709d0* vec = civ->GetCities_005c65e0();
-        int cnt = (int)(vec->end - vec->begin);
-        int* p = vec->begin;
-        for (int j = 0; j < cnt; ++j, ++p) {
-            if (*p == id) {
+    int i = 0, n = mpPlanet->GetCivs().size();
+    for (; i < n; ++i) {
+        PlanetData_s00c709d0* const pd  = mpPlanet;
+        cCivData_s00c709d0*         civ = (cCivData_s00c709d0*)pd->fn_00b8dec0(i);
+        IntVec_s00c709d0&           cities  = *civ->GetCities_005c65e0();
+        const int                   nCities = cities.size();
+        for (int j = 0; j < nCities; ++j) {
+            if (id == cities.begin[j]) {
                 civ->EraseCity_00ff1fb0(j);
-                if (vec->begin == vec->end) {
-                    if (g_SimSingleton == 0) {
-                        void* mem = operator_new_00f473a0_s00c709d0(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-                        g_SimSingleton = (SimSingleton*)(mem ? ((SimSingleton_s00c709d0*)mem)->FUN_00ae5c30_ctor() : 0);
-                    }
-                    int acc = ((HasAccess_s00c709d0*)civ)->GetAccessFlags_00ff0420();
-                    if (!((SimSingleton_s00c709d0*)g_SimSingleton)->FUN_00ae4180_00(acc))
-                        mpPlanet->fn_00b8df80(i);
-                }
-                found = true;
-                break;
+                if (cities.empty() && !((SimSingleton_s00c709d0*)GetSimSingleton_s00c709d0())->FUN_00ae4180_00(((HasAccess_s00c709d0*)civ)->GetAccessFlags_00ff0420()))
+                    mpPlanet->fn_00b8df80(i);
+                NotifyIfNoCivs_s00c709d0(mpPlanet);
+                return;
             }
         }
     }
-    if (mpPlanet->mp15C == mpPlanet->mp160) {
-        if (g_SimSingleton == 0) {
-            void* mem = operator_new_00f473a0_s00c709d0(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-            g_SimSingleton = (SimSingleton*)(mem ? ((SimSingleton_s00c709d0*)mem)->FUN_00ae5c30_ctor() : 0);
-        }
-        if (!((Sim*)g_SimSingleton)->Head()) {
-            void* ms = MessageServer_0067dcc0_s00c709d0();
-            ((void(__thiscall*)(void*, uint32_t, int, int, int))(*(void***)ms)[6])(ms, 0x43f2583, 0, 0, 0);
-            SetPlanetTechLevel_00c706d0_s00c709d0(mpPlanet, 1);
-        }
-    }
+    NotifyIfNoCivs_s00c709d0(mpPlanet);
 }
 
 // 0x00c71160  SP::RemoveArtifact (declared only; its body is in match/slices/s00c709d0)

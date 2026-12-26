@@ -1,0 +1,1 @@
+slices/s0103d720/s0103d720.cpp  ?CreateCommodityFromID@cSPSpaceTrading_s0103_e8e0@SP@@QAEXPAUcEmpire_s0103_e8e0@@UResourceKey@@@Z  0103d720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

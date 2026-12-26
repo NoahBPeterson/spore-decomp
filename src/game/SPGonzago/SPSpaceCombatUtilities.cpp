@@ -68,6 +68,7 @@ struct MinimapHost_s0106_7e60 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.cpp
     void* GetMissionList();  // 0x00fedd50
+    bool DoMissionsPreventHostility(void* pPlanet, void* pTool);  // 0x00fedea0
 };
 namespace SP { class cEmpire; }
 struct Vec3;
@@ -479,19 +480,12 @@ void* SpaceGameGet();
 void* SpaceGameGet(uint32_t nA, int nB);
 void* ResolveNoun(void* pNoun);
 void* RandomMath();
-char ResolveSpaceObject(void* pObject);
 char ResolvePlanet(void* pPlanet);
 char IsTribeOwned(void* pOwner);
-char CheckMissionAllowed(void* pOwner, void* pMission);
-char DoMissionsPreventHostility(void* pOwner, void* pMission);
 extern "C" char GetPropertyAsColorRGB(void* pProperties, uint32_t nId, void* pOut) throw(...);
 int GetCreatureCount(void* pData);
 int GetCombatantDamageState(void* pCombatant);
-int GetLanguageId(void* pCreature);
-int GetEmpireId(void* pCreature);
-int GetLanguageOwner(int nLanguage);
 unsigned char GetEmbassyData(void* pA, unsigned char pB);
-int IsCreatureComplete(void* pCreature);
 uint32_t RandomUint32Uniform(void* pRandom, int nRange);
 float fsinf(float fAngle);
 float fcosf(float fAngle);
@@ -515,6 +509,7 @@ struct Planet_s0102_97e0_fp {
     float f220;                              // +0x220
     char pad1[0x748 - 0x224];
     float f748;                              // +0x748
+    __forceinline bool IsAlive() const { return f220 > 0.0f; }
 };
 // ---- items of slice s010297e0fp end
 
@@ -1577,6 +1572,7 @@ namespace ba5650 { struct PlanetObj; int __stdcall FUN_00ba6460(PlanetObj* obj);
 extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);   // 0x00bba790, GetPlanetRecords
 namespace n00bb59b0 { struct cPlanetRecord_s00bb59b0; struct cPlanet; struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* rec, cPlanet** out); }; }   // 0x00bb59b0
 struct cPlanet_s00c8_30f0 {                                           // SP::cPlanet
+    int GetTechLevel();                                               // 0x00c70e00
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
     virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
@@ -1749,49 +1745,39 @@ struct cSpaceObject {
     virtual void* GetType();                                       // +0x20
 };
 
-// @ 0x0102c600
-char IsHostileToAll(void* pPlanet)
+// The player may attack this city and the empires are at war, or its defences are up (inlined 0x01029950).
+static __forceinline bool PlanetHasHostileCity()
 {
-    if (ResolveSpaceObject(pPlanet) == 0)
-        return 0;
-    int nMode = GetLanguageId(nullptr);
-    if (nMode != 5 && nMode != 4)
-        return 0;
-
-    cObjectVector* pCreatures = (cObjectVector*)GetCreatureDataVector();
-    void** pBegin = pCreatures->mpBegin;
-    int nCount = (int)(((uint8_t*)pCreatures->mpEnd - (uint8_t*)pBegin) >> 2);
-    for (int i = 0; i < nCount; ++i) {
-        void* pCreature = pBegin[i];
-        void* pOwner = ((void* (*)(void*))((void**)*(void**)pCreature)[0x4c >> 2])(pCreature);
-        (void)pOwner;
-        int nEmpire = GetLanguageOwner(0);
-        int nPlayerEmpire = GetEmpireId(nullptr);
-        if (nEmpire == nPlayerEmpire)
-            continue;
-        if ((float)((int*)pCreature)[0x1d2] < 100.0f) {
-            if (0.0f < (float)((int*)pCreature)[0x88])
-                goto CheckPrevention;
-            if (nEmpire != 0) {
-                (void)CheckMissionAllowed((void*)(intptr_t)nEmpire, (void*)(intptr_t)nPlayerEmpire);
-                if (IsCreatureComplete((void*)(intptr_t)nEmpire) != 0)
-                    goto CheckPrevention;
-            }
-        }
-        continue;
-
-CheckPrevention:
-        {
-            void* pMission = nullptr;
-            (void)pMission;
-            void* pManager = ((void* (*)(void*))SP::GetMissionManager)(pPlanet);
-            (void)pManager;
-            if (DoMissionsPreventHostility(pPlanet, (void*)0x016de144) == 0)
-                return 1;
-            return 0;
+    bool hostile = false;
+    SP::cGameNounManager* const nouns = SP::NounManager();
+    cNounVector& cities = GetGameData(nouns, (void*)FUN_00acdff0, 0x18c43e8)->mObjects;
+    for (uint32_t i = 0; i < cities.size(); ++i) {
+        Planet_s0102_97e0_fp* const city = (Planet_s0102_97e0_fp*)cities[i];
+        const uint32_t ownerID = city->base.v4c();
+        Obj4c* const owner = (Obj4c*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ownerID);
+        Obj4c* const player = (Obj4c*)SP::GetPlayerEmpire();
+        if (owner != player && !(city->f748 >= 100.0f) &&
+            (city->IsAlive() || (owner && ((cRelationshipManager*)SP::RelationshipManager())->RecordEvent(owner, player)))) {
+            hostile = true;
+            break;
         }
     }
-    return 0;
+    return hostile;
+}
+
+extern "C" char DAT_016de144;
+
+// @ 0x0102c600
+bool IsHostileToAll(void* pPlanet)
+{
+    if (FUN_00fe3b10((cGalaxyPlanet*)pPlanet) &&
+        (((cPlanet_s00c8_30f0*)pPlanet)->GetTechLevel() == 5 || ((cPlanet_s00c8_30f0*)pPlanet)->GetTechLevel() == 4)) {
+        bool hostile = PlanetHasHostileCity();
+        if (hostile && ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->DoMissionsPreventHostility(pPlanet, &DAT_016de144))
+            return false;
+        return hostile;
+    }
+    return false;
 }
 
 // @ 0x0102c720

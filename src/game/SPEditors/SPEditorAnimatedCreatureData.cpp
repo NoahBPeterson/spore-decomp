@@ -10,7 +10,7 @@
 #include "SP/Accessor.h"
 #pragma intrinsic(sqrt)
 
-extern "C" const float g_13f64b0 = 5.0f;   // 5.0f, the target-position length limit
+extern "C" const float g_13f64b0;          // 5.0f, the target-position length limit (kept out of constant folding)
 static const float g_13ec5b4 = 1000.0f;   // 1000.0f
 extern "C" const float g_1465544 = 500.0f;   // 500.0f
 
@@ -44,52 +44,68 @@ struct RetailAnimatingCreature {
 };
 }  // namespace SP
 
-#pragma float_control(precise, off, push)
-static inline float VectorLength(const cSPVector3& v)
-{
-    return (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z));
-}
+// The vector arithmetic SetTargetPosition uses: passed and returned by value.
+struct cTargetVector {
+    float x, y, z;
+    cTargetVector() {}
+    cTargetVector(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+    cTargetVector(const cTargetVector& v) : x(v.x), y(v.y), z(v.z) {}
+};
+static __forceinline cTargetVector& Vec(cSPVector3& v) { return (cTargetVector&)v; }
+static __forceinline cTargetVector operator*(const cTargetVector& v, float scale) { return cTargetVector(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline cTargetVector operator-(cTargetVector a, cTargetVector b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; return a; }
+static __forceinline float Length(const cTargetVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline cTargetVector Normalized(const cTargetVector& v) { return v * (1.0f / Length(v)); }
+
+// The pick settings: every model of the included groups at level 4.
+struct cGroundPick : SP::RetailPickInfo {
+    __forceinline cGroundPick()
+    {
+        mIncludedGroups[0] = 0;
+        mIncludedGroups[1] = 0;
+        mExcludedGroups[0] = 0;
+        mExcludedGroups[1] = 0;
+        mFilter = 0;
+        mFlags = 0;
+        mLevel = 4;
+    }
+    __forceinline void IncludeGroup(uint32_t group)
+    {
+        if (group < 64)
+            mIncludedGroups[group >> 5] |= 1 << (group & 31);
+    }
+};
+
 // @ 0x0059b0f0
 void SP::cSPEditorAnimatedCreatureData::SetTargetPosition(const cSPVector3* pos, bool updatePosition, bool groundClamp)
 {
-    mRawTargetPosition = *pos;
-    mTargetPosition = *pos;
+    Vec(mRawTargetPosition) = *(const cTargetVector*)pos;
+    Vec(mTargetPosition) = *(const cTargetVector*)pos;
 
-    if (VectorLength(mTargetPosition) > g_13f64b0) {
-        float inv = 1.0f / VectorLength(mTargetPosition);
-        float ux = mTargetPosition.x * inv;
-        float uy = mTargetPosition.y * inv;
-        float uz = mTargetPosition.z * inv;
-        mTargetPosition.x = ux * g_13f64b0;
-        mTargetPosition.y = uy * g_13f64b0;
-        mTargetPosition.z = uz * g_13f64b0;
+    // the target stays within 5 units of the origin
+    if (Length(Vec(mTargetPosition)) > g_13f64b0) {
+        const cTargetVector limited = Normalized(Vec(mTargetPosition)) * g_13f64b0;
+        Vec(mTargetPosition).x = limited.x;
+        Vec(mTargetPosition).y = limited.y;
+        Vec(mTargetPosition).z = limited.z;
     }
-
     if (groundClamp)
-        mTargetPosition.z = 0.0f;
+        Vec(mTargetPosition).z = 0.0f;
 
     if (updatePosition) {
-        cAnimatingCreature* creature = mAnimatingCreature.mpObject;
-        creature->mPosition = mTargetPosition;
-        mActualPosition = mTargetPosition;
+        Vec(mAnimatingCreature.mpObject->mPosition) = Vec(mTargetPosition);
+        Vec(mActualPosition) = Vec(mTargetPosition);
 
         if (groundClamp) {
-            cSPVector3 start(creature->mPosition.x, creature->mPosition.y, g_1465544);
-            RetailPickInfo pick;
-            pick.mIncludedGroups[0] = pick.mIncludedGroups[1] = 0;
-            pick.mExcludedGroups[0] = pick.mExcludedGroups[1] = 0;
-            pick.mFilter = 0;
-            pick.mLevel = 4;
-            pick.mFlags = 0;
-            uint32_t group = ((RetailModelManager*)SP::ModelManager())->GetGroupFlag(0x26f3933, 0);
-            if (group < 64)
-                pick.mIncludedGroups[group >> 5] |= 1u << (group & 31);
-            cSPVector3 end(start.x, start.y, start.z - g_13ec5b4);
-            cSPVector3 hit;
-            if (((RetailModelWorld*)mModelWorld)->FindFirstModelAlongLine(start, end, 0, &hit, 0, pick, 0, 0))
-                creature->mPosition.z = hit.z;
+            // drop the creature onto the ground below it
+            cTargetVector start(mAnimatingCreature.mpObject->mPosition.x, mAnimatingCreature.mpObject->mPosition.y, g_1465544);
+            cGroundPick pick;
+            pick.IncludeGroup(((RetailModelManager*)SP::ModelManager())->GetGroupFlag(0x26f3933, 0));
+            cTargetVector hit;
+            const cTargetVector end = start - cTargetVector(0.0f, 0.0f, g_13ec5b4);
+            if (((RetailModelWorld*)mModelWorld)->FindFirstModelAlongLine((const cSPVector3&)start, (const cSPVector3&)end, 0, (cSPVector3*)&hit, 0, pick, 0, 0))
+                mAnimatingCreature.mpObject->mPosition.z = hit.z;
         }
-        ((RetailAnimatingCreature*)creature)->SetShown(1);
+        ((RetailAnimatingCreature*)mAnimatingCreature.mpObject)->SetShown(1);
     }
 }
-#pragma float_control(pop)

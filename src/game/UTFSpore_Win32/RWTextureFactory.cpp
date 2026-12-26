@@ -360,6 +360,62 @@ bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * r
     return false;
 }
 
+// 0x00997dc0 is UTFSpore_Win32/HitMaskFactory.obj: it stands here, beside the texture factory's ReadResource, because
+// retail compiled it without seeing the bodies of HitMask's functions, which HitMaskFactory.cpp holds.
+struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
+    void BuildFromMask(const int* dims, int stride, const unsigned char* data);     // 0x00957230
+    void BuildFromAlpha(const int* dims, int stride, const unsigned char* data);    // 0x00957300
+};
+struct HitMaskContainer {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual HitMask* GetInterface(unsigned int type);   // +0x0c
+    int mnRefCount;               // +0x04
+    TextureKey_009983d0 mKey;     // +0x08
+};
+struct HMFactory {
+    bool ReadResource(TextureRecord_009983d0* record, HitMaskContainer* container, void* a3, unsigned int a4);   // 0x00997dc0
+};
+
+// @ 0x00997dc0
+bool HMFactory::ReadResource(TextureRecord_009983d0* record, HitMaskContainer* container, void* a3, unsigned int a4)
+{
+    const unsigned int type = record->GetKey().mType - 0x2f7d0000;
+    if (container) {
+        HitMask* const mask = container->GetInterface(0xf074e1c8);
+        if (mask) {
+            TextureKey_009983d0 key = record->GetKey();
+            key.mType = a4;
+            container->mKey = key;
+            ImageReader_009983d0 image;
+            if (image.Open(record->GetStream())) {
+                int format;
+                if (image.ReadHeader(type, &format)) {
+                    ImgInfo* const info = image.GetImage(0);
+                    if (info) {
+                        int dims[2] = { info->w, info->h };
+                        const int stride = info->w * (info->bpp / 8);
+                        unsigned char* const pixels = (unsigned char*)operator new[](stride * info->h, "UTFWin/HitMaskImage", 0, 0, 0, 0);
+                        if (image.ReadA((int)info, (int)pixels, stride)) {
+                            if (info->bpp == 32)
+                                mask->BuildFromAlpha(dims, dims[0], pixels);
+                            else if (info->bpp == 8)
+                                mask->BuildFromMask(dims, dims[0], pixels);
+                        }
+                        operator delete[](pixels);
+                        image.FreeImage(info);
+                    }
+                    return true;
+                }
+                return false;
+            }
+            return false;
+        }
+    }
+    return false;
+}
+
 // @ 0x00998530
 bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource * container, EA::ResourceMan::Record * stream, void * a3, unsigned int base)
 {

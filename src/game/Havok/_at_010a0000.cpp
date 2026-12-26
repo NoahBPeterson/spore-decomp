@@ -102,44 +102,49 @@ class hkThreadMemory
 };
 extern unsigned long g_hkMonitorStreamCurrentTls; // 0x016E42A4
 extern unsigned long g_hkMonitorStreamEndTls;     // 0x016E42A8
+// The low half of the time stamp counter (cl 13 drops the upper half only when the intrinsic is called through this type).
+typedef uint32_t (__cdecl* ReadTicksLow_s010a2ac0)();
+struct hkMonitorCommand_s010a2ac0 { const char* m_commandAndMonitor; uint32_t m_time0; uint32_t m_pad; };   // 12 bytes
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 static __forceinline void hkMonitorStream_startTimer(const char* name)
 {
-    unsigned char* end = (unsigned char*)TlsGetValue(g_hkMonitorStreamEndTls);
-    unsigned char* current = (unsigned char*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if (current < end)
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end)
     {
-        current = (unsigned char*)TlsGetValue(g_hkMonitorStreamCurrentTls);   // the original re-reads it for the store
-        *(const char**)(current) = name;
-        volatile uint32_t t = (uint32_t)__rdtsc();
-        *(uint32_t*)(current + 4) = t;
-        TlsSetValue(g_hkMonitorStreamCurrentTls, current + 0xc);
+        hkMonitorCommand_s010a2ac0* command = (hkMonitorCommand_s010a2ac0*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        command->m_commandAndMonitor = name;
+        volatile uint32_t ticks = ((ReadTicksLow_s010a2ac0)__rdtsc)();
+        _ReadWriteBarrier();
+        command->m_time0 = ticks;
+        TlsSetValue(g_hkMonitorStreamCurrentTls, command + 1);
     }
 }
 static __forceinline void hkMonitorStream_endTimer(const char* marker)
 {
-    unsigned char* end = (unsigned char*)TlsGetValue(g_hkMonitorStreamEndTls);
-    unsigned char* current = (unsigned char*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if (current < end)
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end)
     {
-        current = (unsigned char*)TlsGetValue(g_hkMonitorStreamCurrentTls);   // the original re-reads it for the store
-        *(const char**)(current) = marker;
-        volatile uint32_t t = (uint32_t)__rdtsc();
-        *(uint32_t*)(current + 4) = t;
-        TlsSetValue(g_hkMonitorStreamCurrentTls, current + 0xc);
+        hkMonitorCommand_s010a2ac0* command = (hkMonitorCommand_s010a2ac0*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        command->m_commandAndMonitor = marker;
+        volatile uint32_t ticks = ((ReadTicksLow_s010a2ac0)__rdtsc)();
+        _ReadWriteBarrier();
+        command->m_time0 = ticks;
+        TlsSetValue(g_hkMonitorStreamCurrentTls, command + 1);
     }
 }
 static __forceinline void hkMonitorStream_startTimerList(const char* name, const char* firstSplit)
 {
-    unsigned char* end = (unsigned char*)TlsGetValue(g_hkMonitorStreamEndTls);
-    unsigned char* current = (unsigned char*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if (current < end)
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end)
     {
-        current = (unsigned char*)TlsGetValue(g_hkMonitorStreamCurrentTls);   // the original re-reads it for the store
-        *(const char**)(current) = name;
-        *(const char**)(current + 0xc) = firstSplit;
-        volatile uint32_t t = (uint32_t)__rdtsc();
-        *(uint32_t*)(current + 4) = t;
-        TlsSetValue(g_hkMonitorStreamCurrentTls, current + 0x10);
+        hkMonitorCommand_s010a2ac0* command = (hkMonitorCommand_s010a2ac0*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        command[0].m_commandAndMonitor = name;
+        command[1].m_commandAndMonitor = firstSplit;
+        volatile uint32_t ticks = ((ReadTicksLow_s010a2ac0)__rdtsc)();
+        _ReadWriteBarrier();
+        command->m_time0 = ticks;
+        TlsSetValue(g_hkMonitorStreamCurrentTls, (char*)command + 0x10);
     }
 }
 struct hkArrayUtil_s0107
@@ -3470,11 +3475,10 @@ hkBroadPhaseBorder::hkBroadPhaseBorder(hkWorld_s010a_22b0* world, BroadPhaseBord
     m_world = world;
     m_behaviour = behaviour;
     addReference();
-    ((hkWorld_s00ae_f610*)world)->addWorldDeletionListener(this);
+    ((hkWorld_s00ae_f610*)world)->addWorldDeletionListener(static_cast<hkWorldDeletionListener_s010a_22b0*>(this));
 
-    const hkAabb_s010a_22b0& bounds = world->m_broadPhaseBorder;
-    const hkReal minX = bounds.m_min.x, minY = bounds.m_min.y, minZ = bounds.m_min.z;
-    const hkReal maxX = bounds.m_max.x, maxY = bounds.m_max.y, maxZ = bounds.m_max.z;
+    const hkVector4_s010a_22b0 minimum = m_world->m_broadPhaseBorder.m_min;
+    const hkVector4_s010a_22b0 maximum = m_world->m_broadPhaseBorder.m_max;
 
     struct PhantomFactory
     {
@@ -3482,35 +3486,35 @@ hkBroadPhaseBorder::hkBroadPhaseBorder(hkWorld_s010a_22b0* world, BroadPhaseBord
         {
             hkAabbPhantom* phantom = (hkAabbPhantom*)hkMemory::s_instance->allocateChunk(0xa0, 0x2e);
             phantom->m_memSizeAndFlags = 0xa0;
-            new ((void*)phantom) hkAabbPhantom(aabb, 0);
+            phantom = new (phantom) hkAabbPhantom(aabb, 0);
             phantom->m_phantomType = 3;
-            ((hkPhantom_s0108_e080*)phantom)->overlapPushBack(owner);
+            phantom->overlapPushBack(owner);
             return phantom;
         }
     };
 
-    hkAabb_s010a_22b0 aabb;
-    hkAabb_set(aabb, maxX, minY, minZ, maxX, maxY, maxZ);
+    __declspec(align(16)) hkAabb_s010a_22b0 aabb;
+    hkAabb_set(aabb, maximum.x, minimum.y, minimum.z, maximum.x, maximum.y, maximum.z);
     m_phantoms[0] = PhantomFactory::create(aabb, this);
     ((hkWorld_s00ae_f610*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[0]);
 
-    hkAabb_set(aabb, minX, minY, minZ, minX, maxY, maxZ);
+    hkAabb_set(aabb, minimum.x, minimum.y, minimum.z, minimum.x, maximum.y, maximum.z);
     m_phantoms[1] = PhantomFactory::create(aabb, this);
     ((hkWorld_s00ae_f610*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[1]);
 
-    hkAabb_set(aabb, minX, maxY, minZ, maxX, maxY, maxZ);
+    hkAabb_set(aabb, minimum.x, maximum.y, minimum.z, maximum.x, maximum.y, maximum.z);
     m_phantoms[2] = PhantomFactory::create(aabb, this);
     ((hkWorld_s00ae_f610*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[2]);
 
-    hkAabb_set(aabb, minX, minY, minZ, maxX, minY, maxZ);
+    hkAabb_set(aabb, minimum.x, minimum.y, minimum.z, maximum.x, minimum.y, maximum.z);
     m_phantoms[3] = PhantomFactory::create(aabb, this);
     ((hkWorld_s00ae_f610*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[3]);
 
-    hkAabb_set(aabb, minX, minY, maxZ, maxX, maxY, maxZ);
+    hkAabb_set(aabb, minimum.x, minimum.y, maximum.z, maximum.x, maximum.y, maximum.z);
     m_phantoms[4] = PhantomFactory::create(aabb, this);
     ((hkWorld_s00ae_f610*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[4]);
 
-    hkAabb_set(aabb, minX, minY, minZ, maxX, maxY, minZ);
+    hkAabb_set(aabb, minimum.x, minimum.y, minimum.z, maximum.x, maximum.y, minimum.z);
     m_phantoms[5] = PhantomFactory::create(aabb, this);
     ((hkWorld_s00ae_f610*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[5]);
 }

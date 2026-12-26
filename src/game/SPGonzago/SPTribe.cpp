@@ -6175,7 +6175,12 @@ __declspec(noinline) void __cdecl PromoteHeap(Vec3* heap, s32 size, s32 hole, Ve
   while (hole > size) {
     Vec3* p = &heap[parent];
     float x = origin.x - value.x, y = origin.y - value.y, z = origin.z - value.z;
-    float dy = origin.y - p->y, dz = origin.z - p->z, dx = origin.x - p->x;
+    float dy = origin.y;
+    float dz = origin.z;
+    float dx = origin.x;
+    dx -= p->x;
+    dy -= p->y;
+    dz -= p->z;
     if (!(x*x + y*y + z*z > dx*dx + dz*dz + dy*dy))
       break;
     heap[hole] = *p;
@@ -6290,7 +6295,8 @@ void cTribe_s00c9_0b40::RefreshAreaEffect()
   t.mFlags_00 |= 2;
   t.mStamp_02++;
 
-  mAreaEffect_19d4 = body->AddTransform(&t, mEffectId_2d4);
+  const unsigned effectId = mEffectId_2d4;
+  mAreaEffect_19d4 = body->AddTransform(&t, effectId);
 }
 
 Vec3 g_1695448;          // 0x01695448

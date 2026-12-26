@@ -8749,6 +8749,8 @@ public:
 // ---- items of slice s0058cee0 end
 
 // ---- items of slice s0057ce80 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct IntTriple { int x, y, z; IntTriple(int ax, int ay, int az) : x(ax), y(ay), z(az) {} };
+struct FloatTriple { float x, y, z; FloatTriple(float ax, float ay, float az) : x(ax), y(ay), z(az) {} };
 struct Zd { uint32_t v; Zd() : v(0) {} };            // zeroed dword / pointer / AutoRefCount
 struct Zb { uint8_t  v; Zb() : v(0) {} };            // false
 struct Ob { uint8_t  v; Ob() : v(1) {} };            // true
@@ -8765,7 +8767,8 @@ struct WString {                                      // eastl::basic_string<wch
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
     WString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
 };
-struct RbMap {                                        // eastl::map<K,V> header (24 bytes)
+struct RbCompareBase { uint8_t mCompare; };
+struct RbMap : RbCompareBase {                        // eastl::map<K,V> header (28 bytes)
     rbtree_node_base mAnchor; uint32_t mnSize; uint32_t mAllocator;
     RbMap() : mAnchor(), mnSize(0) { reset(); }
     void reset() {
@@ -8828,105 +8831,103 @@ public:
     Zd f188;                    // 0x188
     uint32_t f18c;              // 0x18c
     Ob f190; Ob f191; uint8_t pad192[2];        // 0x190
-    Zd f194;                    // 0x194
+    uint32_t f194;                    // 0x194
     uint32_t f198;              // 0x198
-    Zd f19c;                    // 0x19c
-    uint32_t f1a0, f1a4, f1a8;  // 0x1a0
-    Zd f1ac;                    // 0x1ac
-    uint32_t u1b0;              // 0x1b0
+    uint32_t f19c;                    // 0x19c
+    IntTriple f1a0;  // 0x1a0
+    uint32_t f1ac;                    // 0x1ac
     RbMap mResourceToConfigMap; // 0x1b4
-    Zd f1cc, f1d0, f1d4, f1d8;  // 0x1cc
+    uint32_t f1cc, f1d0, f1d4, f1d8;  // 0x1cc
     WString f1dc;               // 0x1dc
-    Zd f1ec, f1f0, f1f4, f1f8, f1fc, f200, f204, f208;   // 0x1ec..0x208
-    uint16_t u20c; Zb f20e; uint8_t pad20f;     // 0x20c
-    Zd f210, f214, f218, f21c, f220, f224, f228, f22c, f230, f234;   // 0x210
-    Zd f238, f23c, f240, f244, f248, f24c, f250, f254, f258, f25c;
-    Zd f260, f264, f268, f26c, f270, f274, f278, f27c, f280, f284;   // ..0x284
+    uint32_t f1ec, f1f0, f1f4, f1f8, f1fc, f200, f204, f208;   // 0x1ec..0x208
+    uint16_t u20c; bool f20e; uint8_t pad20f;     // 0x20c
+    uint32_t f210, f214, f218, f21c, f220, f224, f228; Zd f22c, f230, f234;   // 0x210
+    Zd f238, f23c, f240; uint32_t f244, f248, f24c, f250, f254, f258, f25c;
+    uint32_t f260, f264, f268, f26c, f270, f274; Zd f278, f27c, f280, f284;   // ..0x284
     float f288;                 // 0x288
-    Zd f28c, f290, f294, f298, f29c, f2a0, f2a4, f2a8, f2ac;   // 0x28c..0x2ac
-    Zb f2b0; uint8_t u2b1; Ob f2b2; Zb f2b3; Zb f2b4; uint8_t pad2b5[3];   // 0x2b0
+    Zd f28c, f290, f294, f298, f29c, f2a0, f2a4; uint32_t f2a8, f2ac;   // 0x28c..0x2ac
+    bool f2b0; uint8_t u2b1; bool f2b2; bool f2b3; bool f2b4; uint8_t pad2b5[3];   // 0x2b0
     float f2b8, f2bc, f2c0, f2c4;   // 0x2b8
-    float f2c8, f2cc, f2d0;     // 0x2c8
-    Zf f2d4;                    // 0x2d4
-    Zd f2d8;                    // 0x2d8
+    FloatTriple f2c8;     // 0x2c8
+    float f2d4;                    // 0x2d4
+    uint32_t f2d8;                    // 0x2d8
     int f2dc, f2e0, f2e4;       // 0x2dc
     uint32_t u2e8;              // 0x2e8
-    Zf f2ec;                    // 0x2ec
-    uint8_t u2f0; Zb f2f1; Zb f2f2; Zb f2f3; Zb f2f4; Zb f2f5; Zb f2f6; uint8_t u2f7, u2f8;   // 0x2f0
-    Ob f2f9; Zb f2fa; uint8_t u2fb;             // 0x2f9
-    Zd f2fc, f300, f304, f308, f30c;            // 0x2fc
+    float f2ec;                    // 0x2ec
+    uint8_t u2f0; bool f2f1; bool f2f2; bool f2f3; bool f2f4; bool f2f5; bool f2f6; uint8_t u2f7, u2f8;   // 0x2f0
+    bool f2f9; bool f2fa; uint8_t u2fb;             // 0x2f9
+    uint32_t f2fc, f300, f304; Zd f308, f30c;            // 0x2fc
     Ob f310; uint8_t pad311[3];                 // 0x310
     float f314;                 // 0x314
-    Zd f318, f31c, f320, f324, f328;            // 0x318
+    Zd f318; uint32_t f31c, f320, f324, f328;            // 0x318
     uint32_t u32c, u330;        // 0x32c
-    Zd f334, f338, f33c;        // 0x334
+    uint32_t f334, f338, f33c;        // 0x334
     uint32_t u340, u344;        // 0x340
     int f348, f34c;             // 0x348
-    Zd f350, f354, f358, f35c, f360, f364, f368, f36c, f370, f374;   // 0x350
+    uint32_t f350, f354, f358, f35c, f360, f364, f368, f36c, f370, f374;   // 0x350
     uint32_t u378, u37c;        // 0x378
-    Zd f380;                    // 0x380
-    Zb f384; Zb f385; uint8_t u386, u387;       // 0x384
+    uint32_t f380;                    // 0x380
+    bool f384; bool f385; uint8_t u386, u387;       // 0x384
     uint32_t u388;              // 0x388
-    Zd f38c, f390;              // 0x38c
-    Zb f394; Zb f395; uint8_t u396; Zb f397;    // 0x394
-    Ob f398; Ob f399; Ob f39a; uint8_t u39b;    // 0x398
-    Zd f39c, f3a0, f3a4;        // 0x39c
+    uint32_t f38c, f390;              // 0x38c
+    bool f394; bool f395; uint8_t u396; bool f397;    // 0x394
+    bool f398; bool f399; bool f39a; uint8_t u39b;    // 0x398
+    uint32_t f39c, f3a0, f3a4;        // 0x39c
     uint32_t u3a8, u3ac, u3b0, u3b4;            // 0x3a8
-    Zd f3b8, f3bc, f3c0, f3c4; // 0x3b8
-    Zb f3c8; Ob f3c9; uint8_t u3ca[2];          // 0x3c8
+    uint32_t f3b8, f3bc, f3c0, f3c4; // 0x3b8
+    bool f3c8; bool f3c9; uint8_t u3ca[2];          // 0x3c8
     uint32_t u3cc, u3d0, u3d4, u3d8, u3dc;      // 0x3cc
-    Zb f3e0; Zb f3e1; uint8_t u3e2[2];          // 0x3e0
-    Zd f3e4;                    // 0x3e4
+    bool f3e0; bool f3e1; uint8_t u3e2[2];          // 0x3e0
+    uint32_t f3e4;                    // 0x3e4
     uint32_t f3e8;              // 0x3e8
-    Zd f3ec, f3f0, f3f4, f3f8;  // 0x3ec
+    uint32_t f3ec, f3f0, f3f4, f3f8;  // 0x3ec
     uint32_t f3fc;              // 0x3fc
-    Zd f400;                    // 0x400
+    uint32_t f400;                    // 0x400
     uint32_t f404;              // 0x404
-    Zd f408, f40c, f410;        // 0x408
+    uint32_t f408, f40c, f410;        // 0x408
     uint32_t u414, u418;        // 0x414
-    Zd f41c, f420, f424;        // 0x41c
+    uint32_t f41c, f420, f424;        // 0x41c
     uint32_t u428, u42c;        // 0x428
-    Zb f430; uint8_t pad431[3]; // 0x430
-    Zd f434, f438, f43c, f440, f444, f448, f44c;   // 0x434
+    bool f430; uint8_t pad431[3]; // 0x430
+    uint32_t f434, f438, f43c, f440, f444, f448, f44c;   // 0x434
     uint32_t f450;              // 0x450
-    uint32_t u454;              // 0x454
     RbMap f458;                 // 0x458
-    Zb f470; uint8_t u471; Zb f472; uint8_t pad473;   // 0x470
-    Zf f474;                    // 0x474
+    bool f470; uint8_t u471; bool f472; uint8_t pad473;   // 0x470
+    float f474;                    // 0x474
     float f478, f47c;           // 0x478
-    Zf f480, f484;              // 0x480
+    float f480, f484;              // 0x480
     float f488;                 // 0x488
     uint32_t u48c, u490;        // 0x48c
-    Zd f494, f498, f49c, f4a0, f4a4;   // 0x494
+    uint32_t f494, f498, f49c, f4a0, f4a4;   // 0x494
     uint32_t u4a8;              // 0x4a8
     uint32_t f4ac;              // 0x4ac
-    Ob f4b0; Ob f4b1; Zb f4b2; uint8_t u4b3, u4b4; Zb f4b5; uint8_t u4b6; Zb f4b7; Zb f4b8; Zb f4b9; uint8_t u4ba[2];   // 0x4b0
-    Zd f4bc, f4c0, f4c4;        // 0x4bc
-    Zb f4c8; Zb f4c9; uint8_t u4ca[2];          // 0x4c8
-    Zd f4cc;                    // 0x4cc
+    bool f4b0; bool f4b1; bool f4b2; uint8_t u4b3, u4b4; bool f4b5; uint8_t u4b6; bool f4b7; bool f4b8; bool f4b9; uint8_t u4ba[2];   // 0x4b0
+    uint32_t f4bc, f4c0, f4c4;        // 0x4bc
+    bool f4c8; bool f4c9; uint8_t u4ca[2];          // 0x4c8
+    uint32_t f4cc;                    // 0x4cc
     float f4d0;                 // 0x4d0
     uint32_t u4d4;              // 0x4d4
-    Zd f4d8, f4dc, f4e0;        // 0x4d8
+    uint32_t f4d8, f4dc, f4e0;        // 0x4d8
     uint32_t u4e4[(0x508 - 0x4e4) / 4];         // 0x4e4
-    Zd f508, f50c, f510;        // 0x508
+    uint32_t f508, f50c, f510;        // 0x508
     uint32_t u514, u518;        // 0x514
-    Zd f51c, f520, f524;        // 0x51c
+    uint32_t f51c, f520, f524;        // 0x51c
     uint32_t u528, u52c;        // 0x528
-    Zd f530, f534, f538;        // 0x530
+    uint32_t f530, f534, f538;        // 0x530
     uint32_t u53c, u540;        // 0x53c
-    Zd f544, f548, f54c;        // 0x544
+    uint32_t f544, f548, f54c;        // 0x544
     uint32_t u550, u554;        // 0x550
-    Zd f558, f55c, f560;        // 0x558
+    uint32_t f558, f55c, f560;        // 0x558
     uint32_t u564, u568;        // 0x564
-    Zd f56c, f570, f574;        // 0x56c
+    uint32_t f56c, f570, f574;        // 0x56c
     uint32_t u578[(0x588 - 0x578) / 4];         // 0x578
-    Zd f588, f58c, f590;        // 0x588
+    uint32_t f588, f58c, f590;        // 0x588
     uint32_t u594, u598;        // 0x594
-    Zd f59c;                    // 0x59c
+    uint32_t f59c;                    // 0x59c
     float f5a0;                 // 0x5a0
     uint32_t u5a4;              // 0x5a4
     Stopwatch mStopwatch;       // 0x5a8
-    Zd f5c0, f5c4, f5c8, f5cc, f5d0, f5d4, f5d8, f5dc, f5e0, f5e4, f5e8, f5ec, f5f0, f5f4, f5f8;  // 0x5c0
+    uint32_t f5c0, f5c4, f5c8, f5cc, f5d0, f5d4, f5d8, f5dc, f5e0, f5e4, f5e8, f5ec, f5f0, f5f4, f5f8;  // 0x5c0
 };
 }
 namespace SP {
@@ -14258,23 +14259,28 @@ extern "C" void SetResourceName(cResourceTable* table, int index, const wchar_t*
 // @ 0x0057ce80
 namespace SP {
 cAppModeEditorBase_s0057_ce80::cAppModeEditorBase_s0057_ce80()
-: f18c(0x465c50ba), f198(2), f1a0(2), f1a4(2), f1a8(2),
-      f288(1.2f), f2b8(2.0f), f2bc(2.0f), f2c0(-2.0f), f2c4(2.0f),
-      f2c8(3.402823466e+38f), f2cc(3.402823466e+38f), f2d0(3.402823466e+38f),
-      f2dc(-1), f2e0(-1), f2e4(-1), f314(0.5f), f348(-1), f34c(-1),
-      f3e8(5), f3fc(0x24), f404(1), f450(1),
-      f478(0.3f), f47c(10.0f), f488(30.0f), f4ac(1), f4d0(57.29578f), f5a0(1.0f),
-      mStopwatch(4, 0)
+: f18c(0x465c50ba), f194(0), f198(2), f19c(0), f1a0(2, 2, 2), f1ac(0), f1cc(0), f1d0(0), f1d4(0), f1d8(0),
+      f1ec(0), f1f0(0), f1f4(0), f1f8(0), f1fc(0), f200(0), f204(0), f208(0), f20e(false), f210(0), f214(0), f218(0),
+      f21c(0), f220(0), f224(0), f228(0), f244(0), f248(0), f24c(0), f250(0), f254(0), f258(0), f25c(0), f260(0),
+      f264(0), f268(0), f26c(0), f270(0), f274(0), f288(1.2f), f2a8(0), f2ac(0), f2b0(false), f2b2(true),
+      f2b3(false), f2b4(false), f2b8(2.0f), f2bc(2.0f), f2c0(-2.0f), f2c4(2.0f),
+      f2c8(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f), f2d4(0.0f), f2d8(0), f2dc(-1), f2e0(-1), f2e4(-1),
+      f2ec(0.0f), f2f1(false), f2f2(false), f2f3(false), f2f4(false), f2f5(false), f2f6(false), f2f9(true),
+      f2fa(false), f2fc(0), f300(0), f304(0), f314(0.5f), f31c(0), f320(0), f324(0), f328(0), f334(0), f338(0),
+      f33c(0), f348(-1), f34c(-1), f350(0), f354(0), f358(0), f35c(0), f360(0), f364(0), f368(0), f36c(0), f370(0),
+      f374(0), f380(0), f384(false), f385(false), f38c(0), f390(0), f394(false), f395(false), f397(false),
+      f398(true), f399(true), f39a(true), f39c(0), f3a0(0), f3a4(0), f3b8(0), f3bc(0), f3c0(0), f3c4(0), f3c8(false),
+      f3c9(true), f3e0(false), f3e1(false), f3e4(0), f3e8(5), f3ec(0), f3f0(0), f3f4(0), f3f8(0), f3fc(0x24),
+      f400(0), f404(1), f408(0), f40c(0), f410(0), f41c(0), f420(0), f424(0), f430(false), f434(0), f438(0), f43c(0),
+      f440(0), f444(0), f448(0), f44c(0), f450(1), f470(false), f472(false), f474(0.0f), f478(0.3f), f47c(10.0f),
+      f480(0.0f), f484(0.0f), f488(30.0f), f494(0), f498(0), f49c(0), f4a0(0), f4a4(0), f4ac(1), f4b0(true),
+      f4b1(true), f4b2(false), f4b5(false), f4b7(false), f4b8(false), f4b9(false), f4bc(0), f4c0(0), f4c4(0),
+      f4c8(false), f4c9(false), f4cc(0), f4d0(57.29578f), f4d8(0), f4dc(0), f4e0(0), f508(0), f50c(0), f510(0),
+      f51c(0), f520(0), f524(0), f530(0), f534(0), f538(0), f544(0), f548(0), f54c(0), f558(0), f55c(0), f560(0),
+      f56c(0), f570(0), f574(0), f588(0), f58c(0), f590(0), f59c(0), f5a0(1.0f), mStopwatch(4, 0), f5c0(0), f5c4(0),
+      f5c8(0), f5cc(0), f5d0(0), f5d4(0), f5d8(0), f5dc(0), f5e0(0), f5e4(0), f5e8(0), f5ec(0), f5f0(0), f5f4(0),
+      f5f8(0)
 {
-    // the base constructors above only set placeholder vtables; store retail's
-    void** vt = (void**)this;
-    vt[0] = g_013f57f8;
-    vt[1] = g_013f57e4;
-    vt[2] = g_013f57e0;
-    vt[3] = g_013f57c8;
-    vt[4] = g_013f57b8;
-    vt[5] = g_013f57a8;
-    vt[7] = g_013f57a4;
     sInstance = this;
 }
 }  // namespace SP
@@ -16842,13 +16848,13 @@ struct cRefCounted_s0058_4300 {
     int AddRef() { return ++mnRefCount; }
     int Release()
     {
-        int n = mnRefCount - 1;
-        mnRefCount = n;
-        if (n == 0) {
-            mnRefCount = 1;
-            delete this;
-        }
-        return n;
+        const int n = mnRefCount - 1;
+        mnRefCount = mnRefCount - 1;
+        if (n)
+            return n;
+        mnRefCount = 1;
+        delete this;
+        return 0;
     }
 };
 
@@ -16898,9 +16904,10 @@ struct cWorldMap {
 };
 
 // eastl::map<unsigned int, unsigned int>
+struct MapUU { uint32_t* operator_idx(const uint32_t* k); };   // 0x00643a40
 struct cUIntMap {
     uint32_t mData[7];
-    uint32_t& operator[](const uint32_t& key);       // 0x00643a40
+    __forceinline uint32_t* operator[](const uint32_t& key) { return ((MapUU*)this)->operator_idx(&key); }
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -17102,7 +17109,7 @@ void FUN_00563de0();                                 // 0x00563de0
 extern AutoRefCount_s0058_4300<cEditorsTokenTranslator_s0058_4300> g_TokenTranslator;   // 0x015eebec
 extern const char g_EditorKey[];                     // 0x0150cfa0
 
-static const uint32_t kEditorMessageIds[1] = { 0xb03bc30c };   // 0x013f5c9c
+static const uint32_t kInitMessageIds[1] = { 0xb03bc30c };   // 0x013f5c9c
 
 struct cMessageRegistration {
     IMessageServer_s0058_4300* mpServer;
@@ -17198,19 +17205,19 @@ bool cAppModeEditorBase_s0058_4300::Init(cIApp_s0058_4300* app)
 
     {
         uint32_t key;
-        key = 0x3d97a8e4; mResourceToConfigMap[key] = 0x3615a30b;
-        key = 0x2b978c46; mResourceToConfigMap[key] = 0x465c50ba;
-        key = 0x2399be55; mResourceToConfigMap[key] = 0xd817cd63;
-        key = 0x24682294; mResourceToConfigMap[key] = 0x99f87089;
-        key = 0x476a98c7; mResourceToConfigMap[key] = 0x96b24187;
-        key = 0x438f6347; mResourceToConfigMap[key] = 0x1c7eca95;
+        key = 0x3d97a8e4; { uint32_t* __restrict p = mResourceToConfigMap[key]; *p = 0x3615a30b; }
+        key = 0x2b978c46; { uint32_t* __restrict p = mResourceToConfigMap[key]; *p = 0x465c50ba; }
+        key = 0x2399be55; { uint32_t* __restrict p = mResourceToConfigMap[key]; *p = 0xd817cd63; }
+        key = 0x24682294; { uint32_t* __restrict p = mResourceToConfigMap[key]; *p = 0x99f87089; }
+        key = 0x476a98c7; { uint32_t* __restrict p = mResourceToConfigMap[key]; *p = 0x96b24187; }
+        key = 0x438f6347; { uint32_t* __restrict p = mResourceToConfigMap[key]; *p = 0x1c7eca95; }
     }
 
     RegisterAllEditorPropertyLists();
 
     IMessageServer_s0058_4300* pServer = MessageServer();
     if (pServer) {
-        mRegistration.Init(pServer, AsHandler(), kEditorMessageIds, 1);
+        mRegistration.Init(pServer, AsHandler(), kInitMessageIds, 1);
         pServer->AddListener(AsHandler(), 0x29d57f4);
         pServer->AddListener(AsHandler(), 0x3fc3f13);
         pServer->AddListener(AsHandler(), 0x62628f0);

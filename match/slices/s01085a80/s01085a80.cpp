@@ -8,6 +8,7 @@
 // Module flags: /vc71 (Havok dependency), /O2 /MD /Gy /EHsc /TP.
 #include <stddef.h>
 #include "types.h"
+#include <intrin.h>
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -85,39 +86,31 @@ static inline void hkStackFree(void* data, int caps, int elemSize)
         tm->deallocateChunk(data, (caps & HK_ARRAY_FLAG_MASK) * elemSize, 0x14);
 }
 
-// Inline (stack-resident) arrays keep caps with the sign bit set, so their free is a no-op.
-static inline void hkStackInlineFree(void* data, int caps, int elemSize)
-{
-    if (caps >= 0) {
-        hkThreadMemory* tm = hkThreadMemoryInstance();
-        tm->deallocateChunk(data, (caps & HK_ARRAY_FLAG_MASK) * elemSize, 0x14);
-    }
-}
-
 // ------------------------------------------------------------------ telemetry (hkMonitorStream)
 struct hkTimerEntry3 { const char* name; u32 time; u32 pad; };                       // 12 bytes
 struct hkTimerEntry4 { const char* name; u32 time; u32 pad; const char* name2; };    // 16 bytes
-static inline u32 hkRdtsc() { u32 t; __asm { rdtsc } __asm { mov t, eax } return t; }
-static inline bool hkTimerHasRoom()
+// The timers keep only the low 32 bits of the time stamp counter.
+typedef u32 (__cdecl* ReadTicksLow)();
+static __forceinline void hkTimerSplit(const char* name)
 {
-    return (u32)TlsGetValue(g_hkMonitorStreamCurrentTls) < (u32)TlsGetValue(g_hkMonitorStreamEndTls);
-}
-static inline void hkTimerSplit(const char* name)
-{
-    if (hkTimerHasRoom()) {
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
         hkTimerEntry3* p = (hkTimerEntry3*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         p->name = name;
-        p->time = hkRdtsc();
+        volatile u32 ticks = ((ReadTicksLow)__rdtsc)();
+        p->time = ticks;
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 1);
     }
 }
-static inline void hkTimerBeginList(const char* name, const char* name2)
+static __forceinline void hkTimerBeginList(const char* name, const char* name2)
 {
-    if (hkTimerHasRoom()) {
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
         hkTimerEntry4* p = (hkTimerEntry4*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         p->name = name;
         p->name2 = name2;
-        p->time = hkRdtsc();
+        volatile u32 ticks = ((ReadTicksLow)__rdtsc)();
+        p->time = ticks;
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 1);
     }
 }
@@ -263,7 +256,28 @@ public:
     const char* m_name;                              // +0x14
 };
 
-struct hkCollisionInput { char pad0[8]; float m_tolerance; };            // tolerance at +0x08
+// An hkBool is a class, so functions return it through a hidden pointer.
+class hkBool { public: hkBool(bool b) : m_bool(b) {} operator bool() const { return m_bool != 0; } char m_bool; };
+
+// The agent functions of a pair of shape types, and the tables that lead to them.
+struct hkAgentFuncs {
+    void* m_createFunc;                              // +0x00
+    void (*m_getPenetrationsFunc)(const hkCollidable&, const hkCollidable&, const hkCollisionInput&, hkCdBodyPairCollector&);   // +0x04
+    void* m_getClosestPointFunc;                     // +0x08
+    void* m_linearCastFunc;                          // +0x0c
+    u32   m_flags;                                   // +0x10
+};
+class hkCollisionDispatcher { public:
+    char pad0[0x190];                                // +0x000
+    u8   m_agent2Types[32][32];                      // +0x190
+    u8   m_agent2TypesPred[32][32];                  // +0x590
+    hkAgentFuncs m_agent2Func[64];                   // +0x990
+};
+struct hkCollisionInput {
+    const hkCollisionDispatcher* m_dispatcher;       // +0x00
+    const void* m_filter;                            // +0x04
+    float m_tolerance;                               // +0x08
+};
 struct hkProcessCollisionInput { char pad0[8]; float m_tolerance; };     // +0x08
 
 class hkCollidableCollidableFilter { };     // opaque, reached at hkCollisionFilter+8
@@ -271,7 +285,7 @@ class hkCollidableCollidableFilter { };     // opaque, reached at hkCollisionFil
 class hkCdBodyPairFilterIface {
 public:
     virtual char* slot0();                                                  // +0x00
-    virtual char* isCollisionEnabled(char* out, const void* a, const void* b);   // +0x04
+    virtual hkBool isCollisionEnabled(const hkCollidable& a, const hkCollidable& b) const;   // +0x04
 };
 
 class hkCollisionFilter {
@@ -280,8 +294,6 @@ public:
     hkCdBodyPairFilterIface m_iface;       // +0x08
 };
 
-// Shape-pair dispatch table of an hkCdBodyPairCollector; the byte table and the handler pointers
-// live in the collector's class data block, which is reached through its vtable pointer.
 class hkCdBodyPairCollector {
 public:
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -378,7 +390,7 @@ public:
 };
 
 // Bounds of one object, as the broadphase takes them.
-struct hkAabb { float m_min[4]; float m_max[4]; };
+struct __declspec(align(16)) hkAabb { float m_min[4]; float m_max[4]; };
 
 // Pending batch operation on phantoms: the head of a queued hkWorldOperationBase.
 struct hkPhantomBatchOperation { u8 m_type; hkPhantom* const* m_phantoms; u16 m_numPhantoms; };
@@ -766,48 +778,26 @@ void hkWorld::getPenetrations(const hkCollidable* collidable, const hkCollisionI
     hkTimerBeginList("LthkWorld::getPenetrations", "broadphase");
 
     // Query the broadphase for the collidable's fattened AABB, then narrowphase each candidate.
-    float tolerance = input.m_tolerance - m_collisionInput->m_tolerance * 0.5f;
-    hkVector4 aabb[2];
-    collidable->m_shape->slot3(collidable->m_motion, tolerance, &aabb);
+    hkAabb aabb;
+    collidable->m_shape->slot3(collidable->m_motion, input.m_tolerance - m_collisionInput->m_tolerance * 0.5f, &aabb);
 
-    void* pairBuffer[0x80];
-    hkStackArray pairs;
-    pairs.m_data = (void*)pairBuffer;
-    pairs.m_size = 0;
-    pairs.m_caps = HK_ARRAY_DONT_DEALLOCATE | 0x80;
+    hkInplaceArray<hkTypedBroadPhaseHandlePair, 128> pairs;
     m_broadPhase->query(&aabb, &pairs);
 
-    unsigned cShapeType = collidable->m_shape->slot2();
+    const hkTypedBroadPhaseHandlePair* pair = pairs.m_data;
+    const unsigned typeA = collidable->m_shape->slot2();
     hkTimerSplit("Stnarrowphase");
 
-    for (int i = pairs.m_size - 1; i >= 0; --i) {
-        hkTypedBroadPhaseHandle* handle = ((hkTypedBroadPhaseHandle**)pairs.m_data)[i * 2 + 1];
-        hkCollidable* other = (hkCollidable*)((char*)handle + handle->m_ownerOffset);
-        if (other == (hkCollidable*)collidable)
-            continue;
-
-        char hit = 0;
-        char* hitFlag = m_collisionFilter->m_iface.isCollisionEnabled(&hit, (const void*)collidable,
-                                                                       (const void*)other);
-        if (*hitFlag == 0)
-            continue;
-        if (other->m_shape == 0)
-            continue;
-
-        unsigned otherShapeType = other->m_shape->slot2();
-        // The collector's class data block holds, at +0x190, a [cShapeType][otherShapeType] table of
-        // dispatch codes; code N selects the handler at vtable+0x994 + N*0x14.
-        void** collectorVtbl = *(void***)&collector;
-        u8 code = ((u8*)collectorVtbl)[0x190 + cShapeType * 0x20 + otherShapeType];
-        typedef void (*HkPairDispatch)(const hkCollidable*, hkCollidable*, const hkCollisionInput&,
-                                       hkCdBodyPairCollector&);
-        HkPairDispatch dispatch =
-            (HkPairDispatch)(*(void**)((char*)collectorVtbl + 0x994 + code * 0x14));
-        dispatch(collidable, other, input, collector);
-        if (collector.m_hasHit != 0)
-            break;
+    for (int i = pairs.m_size - 1; i >= 0; ++pair, --i) {
+        const hkTypedBroadPhaseHandle* handle = pair->m_b;
+        const hkCollidable* other = (const hkCollidable*)((const char*)handle + handle->m_ownerOffset);
+        if (collidable != other && m_collisionFilter->m_iface.isCollisionEnabled(*collidable, *other) && other->m_shape != 0) {
+            const unsigned typeB = other->m_shape->slot2();
+            const hkCollisionDispatcher* dispatcher = input.m_dispatcher;
+            dispatcher->m_agent2Func[dispatcher->m_agent2Types[typeA][typeB]].m_getPenetrationsFunc(*collidable, *other, input, collector);
+            if (collector.m_hasHit)
+                break;
+        }
     }
     hkTimerSplit("lt");
-
-    hkStackInlineFree(pairs.m_data, pairs.m_caps, 8);
 }

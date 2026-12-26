@@ -2289,8 +2289,8 @@ extern "C" bool FUN_00ce2330(cTribePlannerContext_s00ce2330_lift* pContext, uint
 }
 
 // helpers of cTribePlanner::Write below (addresses in the comments)
-extern char g_varListNameA_00ce2420;    // 0x01581000
-extern char g_varListNameB_00ce2420;    // 0x01580de0
+extern char DAT_01581000;               // 0x01581000 the planner's own fields
+// the steps' own fields are g_01580de0
 class cVarListSerializer_s00ce2420 {
 public:
     __forceinline void ctor(void* pOwner, const void* pName, uint32_t uType) { ((SP::cVarListSerializer*)this)->SP::cVarListSerializer::cVarListSerializer(pOwner, (SP::cDataSerializerGeneric*)pName, uType); }
@@ -2316,7 +2316,7 @@ unsigned char cTribePlanner_Write_s00ce2420(cTribePlanner_s00ce2420* pThis, int*
     EA::IO::WriteUint32((EA::IO::IStream*)pSer->GetIO()->GetStream(), &uVersion, 1, 0);
 
     cVarListSerializer_s00ce2420 varList;
-    varList.ctor(pThis, &g_varListNameA_00ce2420, 0x1a80d26);
+    varList.ctor(pThis, &DAT_01581000, 0x1a80d26);
     unsigned char bResult = varList.Serialize(pSerializer);
 
     if (pThis->mpBehaviorTreeData)
@@ -2338,7 +2338,7 @@ unsigned char cTribePlanner_Write_s00ce2420(cTribePlanner_s00ce2420* pThis, int*
                 cTribePlanData_s00ce_2330* pStepEnd = pGroup->mSteps.mpEnd;
                 do {
                     cVarListSerializer_s00ce2420 stepList;
-                    stepList.ctor(pStep, &g_varListNameB_00ce2420, 0x1a80d26);
+                    stepList.ctor(pStep, &g_01580de0, 0x1a80d26);
                     stepList.Serialize(pSerializer);
                     ++pStep;
                 } while (pStep != pStepEnd);
@@ -2366,7 +2366,6 @@ wchar_t const * SP::cTribePlanner::GetStatString(SP::cGonzagoSimulator::eStatStr
 
 // The float vector 0x00ce27a0 fills, with eastl's clear() and push_back() inlined; reserve (0x004e0880)
 // and the grow-at-end insert (0x00455660) are its out-of-line members.
-extern "C" void* __cdecl memcpy_thunk_ce27a0(void*, const void*, unsigned int);  // 0x011e0744
 struct cFloatVecRd_ce27a0 {
     float* mpBegin;
     float* mpEnd;
@@ -2375,7 +2374,7 @@ struct cFloatVecRd_ce27a0 {
     void DoInsertValueEnd(float* pos, const float* pValue);     // 0x00455660
     __forceinline float* erase(float* first, float* last)
     {
-        memcpy_thunk_ce27a0(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
         mpEnd -= (last - first);
         return first;
     }
@@ -4627,6 +4626,78 @@ void TribePlanner_s00ce6260::Attach(Tribe_s00ce6260* tribe, bool bSkipPlans)
             }
         }
     }
+}
+
+// ---- 0x00ce63f0: the read half of cTribePlanner::Write (0x00ce2420)
+struct GO_00bc9ac0 { void Serialize_00bc9ac0(void* stream); };                // 0x00bc9ac0 the behavior tree data's Read
+struct FloatVector { void DoInsertValues(float* position, unsigned int n, const float* value); };   // 0x004b0a10
+struct PlannerFloatVector : cFloatVecRd_ce27a0 {
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline void resize(uint32_t n)
+    {
+        if (n > size()) {
+            const float zero = 0.0f;
+            ((FloatVector*)this)->DoInsertValues(mpEnd, n - size(), &zero);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+};
+static __forceinline void ReadUint32_s00ce63f0(ISerializer* stream, uint32_t* value)
+{
+    EA::IO::IStream* const source = (EA::IO::IStream*)stream->GetIO()->GetStream();
+    EA::IO::ReadInt32(source, (int*)value, 1, 0);
+}
+// cTribePlanner seen from its serializable base, which is at +8
+struct cTribePlannerSerializable_s00ce63f0 {
+    void*              mpVtable;                 // planner +0x08
+    uint8_t            mbPaused;                 // +0x0c
+    uint8_t            mPad0d[3];
+    GO_00bc9ac0*       mpBehaviorTreeData;       // +0x10
+    PlannerGroupMap    mPlans;                   // +0x14
+    PlannerFloatVector mWeights;                 // +0x2c
+    char               mPad38[0x74 - 0x38];
+    Tribe_s00ce6260*   mpTribe;                  // +0x74
+
+    __forceinline TribePlanner_s00ce6260* GetPlanner() { return (TribePlanner_s00ce6260*)((char*)this - 8); }
+    bool Read(int* pSerializer);
+};
+
+// @ 0x00ce63f0
+bool cTribePlannerSerializable_s00ce63f0::Read(int* pSerializer)
+{
+    ISerializer* const stream = (ISerializer*)pSerializer;
+    mWeights.clear();
+
+    uint32_t version;
+    ReadUint32_s00ce63f0(stream, &version);
+    TribePlanner_s00ce6260* const planner = GetPlanner();
+    cVarListSerializer_s00ce2420 varList;
+    varList.ctor(planner, &DAT_01581000, 0x1a80d26);
+    const bool result = ((SP::cVarListSerializer*)&varList)->Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+    mpBehaviorTreeData->Serialize_00bc9ac0(stream);
+
+    uint32_t groupCount = 0;
+    ReadUint32_s00ce63f0(stream, &groupCount);
+    mPlans.resize(groupCount);
+    for (uint32_t i = 0; i < groupCount; ++i) {
+        uint32_t planType;
+        uint32_t stepCount;
+        ReadUint32_s00ce63f0(stream, &planType);
+        ReadUint32_s00ce63f0(stream, &stepCount);
+        if (planType != 0) {
+            PlannerStepVector& steps = mPlans[planType];
+            steps.FUN_00ce5b30(stepCount);
+            for (uint32_t j = 0; j < stepCount; ++j) {
+                cVarListSerializer_s00ce2420 stepList;
+                stepList.ctor(&steps.mpBegin[j], &g_01580de0, 0x1a80d26);
+                ((SP::cVarListSerializer*)&stepList)->Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+            }
+        }
+    }
+    mWeights.resize(12);
+    planner->Attach(mpTribe, true);
+    return result;
 }
 // ---- items of slice s00ce6260 end
 

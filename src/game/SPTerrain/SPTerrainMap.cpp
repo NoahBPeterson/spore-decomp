@@ -2100,6 +2100,246 @@ void __stdcall SetTransformHeight(cTerrainHeightSource* src, const void* unused,
         xf->mHeight = *p;
 }
 
+// The sphere the terrain probes push a point out of; the block it belongs to carries its transform and an extra radius.
+struct ProbeVector3 {
+    float x, y, z;
+    ProbeVector3() {}
+    ProbeVector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    ProbeVector3(const ProbeVector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct cProbeBlock {
+    EA::Swarm::cTransform mTransform;   // +0x00
+    float mRadius;                      // +0x38
+};
+struct cTerrainSphereProbe {
+    char  pad00[0xc];
+    float mRadius;                      // +0x0c
+    bool PushOut(float radius, int flags, ProbeVector3* pPoint, ProbeVector3* pNormal, const cProbeBlock* pBlock, int user);  // 0x00f71fc0
+    bool ClosestPoint(const ProbeVector3* pPoint, ProbeVector3* outPos, ProbeVector3* outDir, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat,
+                      const cProbeBlock* pBlock, int user);  // 0x00f72290
+    bool FarthestPoint(const ProbeVector3* pPoint, ProbeVector3* outPos, ProbeVector3* outDir, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat,
+                       const cProbeBlock* pBlock, int user);  // 0x00f72a80
+};
+struct ProbeOps {
+    static __forceinline ProbeVector3 Neg(const ProbeVector3& v) { return ProbeVector3(-v.x, -v.y, -v.z); }
+    static __forceinline ProbeVector3 Unit(const ProbeVector3& v, float len) { float inv = 1.0f / len; return ProbeVector3(v.x * inv, v.y * inv, v.z * inv); }
+    static __forceinline float Len(const ProbeVector3& v) { float r = v.z * v.z; r += v.y * v.y; r += v.x * v.x; return sqrtf(r); }
+    static __forceinline float LenZXY(const ProbeVector3& v) { float r = v.z * v.z; r += v.x * v.x; r += v.y * v.y; return sqrtf(r); }
+    static __forceinline ProbeVector3 Mul(const float& s, const ProbeVector3& v) { return ProbeVector3(s * v.x, s * v.y, s * v.z); }
+    static __forceinline ProbeVector3 Add(const ProbeVector3& a, const ProbeVector3& b) { return ProbeVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+};
+
+// @ 0x00f71fc0
+bool cTerrainSphereProbe::PushOut(float radius, int, ProbeVector3* pPoint, ProbeVector3* pNormal, const cProbeBlock* pBlock, int)
+{
+    const EA::Swarm::cTransform* xf = &pBlock->mTransform;
+    ProbeVector3 p;
+    p.x = pPoint->x;
+    p.y = pPoint->y;
+    p.z = pPoint->z;
+    if (xf->mFlags & EA::Swarm::cTransform::kHasRotation) {
+        const rw::math::fpu::Matrix33Template<float, 0>& m = xf->mRotation;
+        ProbeVector3 r;
+        float px = p.x, py = p.y, pz = p.z;
+        float sx = m.yAxis.x * py;
+        sx += m.zAxis.x * pz;
+        sx += m.xAxis.x * px;
+        r.x = sx;
+        float sy = m.yAxis.y * py;
+        sy += m.xAxis.y * px;
+        sy += m.zAxis.y * pz;
+        r.y = sy;
+        float sz = m.yAxis.z * py;
+        sz += m.xAxis.z * px;
+        sz += m.zAxis.z * pz;
+        r.z = sz;
+        p = r;
+    }
+    const float& s = xf->mScale;
+    const rw::math::fpu::Vector3Template<float, 0>& o = xf->mTranslation;
+    p.x *= s;
+    p.y *= s;
+    p.z *= s;
+    p.x += o.x;
+    p.y += o.y;
+    p.z += o.z;
+    p = ProbeVector3(p.x, p.y, p.z + 1e-6f);   // never a zero length
+    float d = pBlock->mRadius + mRadius + radius;
+    float dist = ProbeOps::Len(p);
+    if (d > dist) {
+        float x = p.x;
+        float inv = 1.0f / dist;
+        ProbeVector3 n(x * inv, p.y * inv, p.z * inv);
+        ProbeVector3 q;
+        q = n;
+        p = ProbeOps::Mul(d, n);
+        if (xf->mScale != 1.0f || (xf->mFlags & (EA::Swarm::cTransform::kHasRotation | EA::Swarm::cTransform::kHasTranslation)) != 0) {
+            xf->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+            if (xf->mFlags & EA::Swarm::cTransform::kHasRotation) {
+                const ProbeVector3& u = q;
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = xf->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = xf->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = xf->mRotation.zAxis;
+                float x = u.x;
+                ProbeVector3 r;
+                r.x = xAxis.x * x + xAxis.y * u.y + xAxis.z * u.z;
+                r.y = yAxis.x * x + yAxis.y * u.y + yAxis.z * u.z;
+                r.z = zAxis.x * x + zAxis.y * u.y + zAxis.z * u.z;
+                q = r;
+            }
+        }
+        *pPoint = p;
+        *pNormal = q;
+        return true;
+    }
+    return false;
+}
+
+struct Matrix3;
+__declspec(noalias) void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV);   // 0x00a81b80
+struct ProbeQuaternion : rw::math::fpu::QuaternionTemplate<float, 0> {
+    ProbeQuaternion(const rw::math::fpu::QuaternionTemplate<float, 0>& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+
+// @ 0x00f72290
+bool cTerrainSphereProbe::ClosestPoint(const ProbeVector3* pPoint, ProbeVector3* outPos, ProbeVector3* outDir,
+                                       rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, const cProbeBlock* pBlock, int)
+{
+    const EA::Swarm::cTransform* xf = &pBlock->mTransform;
+    ProbeVector3 p = *pPoint;
+    if (xf->mFlags & 2) {
+        const rw::math::fpu::Matrix33Template<float, 0>& m = xf->mRotation;
+        ProbeVector3 r;
+        float px = p.x, py = p.y, pz = p.z;
+        float sx = m.zAxis.x * pz;
+        sx += m.yAxis.x * py;
+        sx += m.xAxis.x * px;
+        r.x = sx;
+        float sy = m.zAxis.y * pz;
+        sy += m.xAxis.y * px;
+        sy += m.yAxis.y * py;
+        r.y = sy;
+        float sz = m.zAxis.z * pz;
+        sz += m.xAxis.z * px;
+        sz += m.yAxis.z * py;
+        r.z = sz;
+        p = r;
+    }
+    const float& s = xf->mScale;
+    const rw::math::fpu::Vector3Template<float, 0>& o = xf->mTranslation;
+    p.x *= s;
+    p.y *= s;
+    p.z *= s;
+    p.x += o.x;
+    p.y += o.y;
+    p.z += o.z;
+    p = ProbeVector3(p.x, p.y, p.z + 1e-6f);
+    float dist = ProbeOps::LenZXY(p);
+    if (dist >= 1e-6f) {
+        ProbeVector3 n = ProbeOps::Mul(1.0f / dist, p);
+        float d = pBlock->mRadius + mRadius;
+        ProbeVector3 q;
+        q = n;
+        p = ProbeOps::Mul(d, n);
+        xf->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+        *outPos = p;
+        if (outDir) {
+            if (xf->mFlags & 2) {
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = xf->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = xf->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = xf->mRotation.zAxis;
+                float x = n.x;
+                ProbeVector3 r;
+                r.x = xAxis.x * x + xAxis.y * n.y + xAxis.z * n.z;
+                r.y = yAxis.x * x + yAxis.y * n.y + yAxis.z * n.z;
+                r.z = zAxis.x * x + zAxis.y * n.y + zAxis.z * n.z;
+                q = r;
+            }
+            *outDir = q;
+        }
+        if (outQuat) {
+            rw::math::fpu::Matrix33Template<float, 0> basis;
+            BuildBasisMode4((const cSPVector3*)&q, (Matrix3*)&basis);
+            rw::math::fpu::Matrix33Template<float, 0> m = basis;
+            rw::math::fpu::QuaternionTemplate<float, 0> quat;
+            *outQuat = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &m, 0.0f));
+        }
+        return true;
+    }
+    return false;
+}
+
+// The point of the sphere on the other side of its centre, with the direction and a rotation of that point.
+// @ 0x00f72a80
+bool cTerrainSphereProbe::FarthestPoint(const ProbeVector3* pPoint, ProbeVector3* outPos, ProbeVector3* outDir,
+                                        rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, const cProbeBlock* pBlock, int)
+{
+    const EA::Swarm::cTransform* xf = &pBlock->mTransform;
+    ProbeVector3 p = *pPoint;
+    if (xf->mFlags & 2) {
+        const rw::math::fpu::Matrix33Template<float, 0>& m = xf->mRotation;
+        ProbeVector3 r;
+        float px = p.x, py = p.y, pz = p.z;
+        float sx = m.zAxis.x * pz;
+        sx += m.yAxis.x * py;
+        sx += m.xAxis.x * px;
+        r.x = sx;
+        float sy = m.zAxis.y * pz;
+        sy += m.xAxis.y * px;
+        sy += m.yAxis.y * py;
+        r.y = sy;
+        float sz = m.zAxis.z * pz;
+        sz += m.xAxis.z * px;
+        sz += m.yAxis.z * py;
+        r.z = sz;
+        p = r;
+    }
+    const float& s = xf->mScale;
+    const rw::math::fpu::Vector3Template<float, 0>& o = xf->mTranslation;
+    p.x *= s;
+    p.y *= s;
+    p.z *= s;
+    p.x += o.x;
+    p.y += o.y;
+    p.z += o.z;
+    p = ProbeVector3(p.x, p.y, p.z + 1e-6f);
+    float dist = ProbeOps::LenZXY(p);
+    if (dist >= 1e-6f) {
+        ProbeVector3 away = ProbeOps::Neg(p);
+        ProbeVector3 n = ProbeOps::Unit(away, dist);
+        float d = pBlock->mRadius + mRadius;
+        ProbeVector3 q;
+        q = n;
+        p = ProbeOps::Mul(d, n);
+        xf->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+        *outPos = p;
+        if (outDir) {
+            if (xf->mFlags & 2) {
+                const ProbeVector3& u = q;
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = xf->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = xf->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = xf->mRotation.zAxis;
+                float x = u.x;
+                ProbeVector3 r;
+                r.x = xAxis.x * x + xAxis.y * u.y + xAxis.z * u.z;
+                r.y = yAxis.x * x + yAxis.y * u.y + yAxis.z * u.z;
+                r.z = zAxis.x * x + zAxis.y * u.y + zAxis.z * u.z;
+                q = r;
+            }
+            *outDir = q;
+        }
+        if (outQuat) {
+            rw::math::fpu::Matrix33Template<float, 0> basis;
+            BuildBasisMode4((const cSPVector3*)&q, (Matrix3*)&basis);
+            rw::math::fpu::Matrix33Template<float, 0> m = basis;
+            rw::math::fpu::QuaternionTemplate<float, 0> quat;
+            *outQuat = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &m, 0.0f));
+        }
+        return true;
+    }
+    return false;
+}
+
 // ---- Terrain-contact helper on the simulator owner (0x00f72e00) ----
 struct Sim_s00f72e00 {
     char                    m00[0xc];   // +0x00

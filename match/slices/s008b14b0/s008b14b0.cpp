@@ -496,30 +496,27 @@ int ReadKerningEntry(int count, int16 key, int16* o1, int16* o2, int16* o3)
 // @ 0x008b1b80
 void FUN_008b1b80(PFRClass* p)
 {
-    uint16* A  = (uint16*)p->f44;
-    uint16* B  = (uint16*)p->f48;
-    uint8*  C  = (uint8*)p->f4c;
+    int16* A = (int16*)p->f44;
+    int16* B = (int16*)p->f48;
+    uint8* C = (uint8*)p->f4c;
 
     for (int16 i = 0; i < (int16)p->f36; i++) {
-        int16 a = (int16)((uint16*)p->f3c)[i];
-        int16 b = (int16)((uint16*)p->f40)[i];
-        int n = (b - a) / 2;
-        if (n > 0) {
-            int lo = a + 1;
-            int hi = b;
-            do {
-                uint16 sa = A[lo], sb = B[lo];
-                uint8  sc = C[lo];
-                A[lo] = A[hi];
-                B[lo] = B[hi];
-                C[lo] = C[hi];
-                A[hi] = sa;
-                B[hi] = sb;
-                C[hi] = sc;
-                hi--;
-                lo++;
-                n--;
-            } while (n != 0);
+        int16 start = ((int16*)p->f3c)[i];
+        int16 end = ((int16*)p->f40)[i];
+        int16 n = (int16)((end - start) / 2);
+        start++;
+        for (int16 j = 0; j < n; j++) {
+            int16 lo = (int16)(start + j);
+            int16 hi = (int16)(end - j);
+            int16 sa = A[lo];
+            int16 sb = B[lo];
+            uint8 sc = C[lo];
+            A[lo] = A[hi];
+            B[lo] = B[hi];
+            C[lo] = C[hi];
+            A[hi] = sa;
+            B[hi] = sb;
+            C[hi] = sc;
         }
     }
 }

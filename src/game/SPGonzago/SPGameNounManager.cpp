@@ -3905,11 +3905,37 @@ cCulturalConvertCityOrder* Create_cCulturalConvertCityOrder()
     return new ("Simulator/cCulturalConvertCityOrder", 0, 0, 0, 0) cCulturalConvertCityOrder;
 }
 
+// the manager's members that Shutdown clears, as EASTL containers
+struct NounTree {
+    int mPad00;
+    Node00d0c930 mAnchor;
+    unsigned mnSize;
+    void clear()
+    {
+        ((PS_Tree*)this)->Nuke(mAnchor.parent);
+        mAnchor.left = &mAnchor;
+        mAnchor.parent = 0;
+        mAnchor.color = 0;
+        mnSize = 0;
+        mAnchor.right = &mAnchor;
+    }
+};
+struct NounHash : cBucketMap {
+    void clear() { FreeBucketNodes((void**)mp04, (uint32_t)mp08); mn0c = 0; }
+};
+static __forceinline void ClearRefs(cRefVector& refs) { refs.erase(refs.mpBegin, refs.mpEnd); }
+struct NounMaps {
+    char mPad000[0x98];
+    ListSeg mMapA;       // +0x098
+    int mPad0b0;
+    ListSeg mMapB;       // +0x0b4
+    // the body of cGameNounManager::Dummy225b0 (0x00b225b0)
+    void FlushMaps() { ((FlushMgr*)this)->Flush(); mMapA.FUN_00b21da0(&mMapB); }
+};
+
 // @ 0x00b237d0
 void cGNMPart::FUN_00b237d0()
 {
-    cGameNounManager_s00b2_30b0* pManager = ManagerOfPart(this);
-
     if (mn03c != 0)
     {
         EA::Messaging::Server* nHandler = mn03c;
@@ -3918,31 +3944,21 @@ void cGNMPart::FUN_00b237d0()
     }
     mRef050 = (cNoun_s00b2_30b0*)0;
     mRef054 = (cNoun_s00b2_30b0*)0;
-    pManager->ClearPosseMembersReal();
+    ManagerOfPart(this)->ClearPosseMembersReal();
     mRef06c = (cNoun_s00b2_30b0*)0;
+    ManagerOfPart(this)->FUN_00b23610();
 
-    cNoun_s00b2_30b0* pOld = mRef070.mpObject;
-    if (pOld != 0)
-    {
-        pManager->RemoveNoun(pOld);
-        pManager->ProcessPending();
-        mRef070 = (cNoun_s00b2_30b0*)0;
-    }
-
-    mTree0cc.clear();
-    mTree0e8.clear();
-
-    mBucket1c.FreeBucketNodes((void**)mBucket1c.mp04, (uint32_t)mBucket1c.mp08);
-    mBucket1c.mn0c = 0;
-    pManager->ValidateClassSets();
+    ((NounTree*)&mTree0cc)->clear();
+    ((NounTree*)&mTree0e8)->clear();
+    ((NounHash*)&mBucket1c)->clear();
+    ManagerOfPart(this)->ValidateClassSets();
 
     mHead074.ClearNodes();
-    mVec07c.erase(mVec07c.mpBegin, mVec07c.mpEnd);
-    pManager->Flush();
-    mFlush094.FUN_00b21da0(&mn0b0);
-    pManager->Flush();
-    mFlush094.FUN_00b21da0(&mn0b0);
-    mHead108.ClearNodes();
+    ClearRefs(mVec07c);
+    ((NounMaps*)ManagerOfPart(this))->FlushMaps();
+    ((NounMaps*)ManagerOfPart(this))->FlushMaps();
+    ((list_0075f3f0*)&mHead108)->clear_0075f3f0();
+    mHead108.Init();
 }
 
 // 0x00b23940: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b23940/s00b23940.cpp

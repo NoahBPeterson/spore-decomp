@@ -640,7 +640,7 @@ struct cPropertyList : GmeEditorResBase {
     uint32_t m198, m19c, m1a0;         // +0x198
     uint32_t m1a4, m1a8, m1ac;         // +0x1a4
 
-    void Ctor();
+    cPropertyList* Ctor();
     void Dtor();
     cPropertyList& operator=(const cPropertyList& o);
     cPropertyList& AssignCopy(const cPropertyList& o);
@@ -778,7 +778,6 @@ extern "C" void  __cdecl FUN_00b8fc10(void** out, void* pos, void* key, int b); 
 extern "C" void  __cdecl FUN_00b8fc80(void* out, void* key, unsigned b);                   // 0x00b8fc80
 extern "C" void  __cdecl FUN_00b8eaa0(void* p);                                            // 0x00b8eaa0
 extern "C" void  __cdecl FUN_00b8db70(void* p);                                            // 0x00b8db70
-extern "C" char __cdecl FUN_00b8f230(void* param, void* a, void* b, void* c);   // 0x00b8f230
 extern "C" char __cdecl FUN_00b8f470(void* param, void* a, void* b, void* c);   // 0x00b8f470
 struct Node00b8fd90;
 struct Tree00b8fd90 { void Erase(Node00b8fd90* n); };                               // 0x00b8fd90
@@ -1592,7 +1591,7 @@ void* __cdecl FUN_00b8e0f0(void** out, const cBioElem* first, const cBioElem* la
 }
 
 // @ 0x00b8e180
-void cPropertyList::Ctor()
+cPropertyList* cPropertyList::Ctor()
 {
     undefined4* p = (undefined4*)this;
     p[0] = (undefined4)0x013ebcdc;       // PropBaseA22 vtable
@@ -1635,6 +1634,7 @@ void cPropertyList::Ctor()
     p[0x67] = *(const uint32_t*)g_16882b0;
     p[0x68] = *(const uint32_t*)g_16882b4;
     p[0x69] = 0; p[0x6a] = 0; p[0x6b] = 0;
+    return this;
 }
 
 // @ 0x00b8e3f0
@@ -1778,7 +1778,7 @@ struct String {
 }
 
 namespace port_00b8f030 {
-struct Transform_s00b8_f030 { int mnData[26]; };
+struct Block104_s00b8_f030 { int mnData[26]; };   // 104 bytes of unknown content (cSPTransform is only 56)
 }
 
 namespace port_00b8f030 {
@@ -1821,7 +1821,7 @@ struct PropertyList {
     String mName;
     int mnData28;
     int mnData2c;
-    Transform_s00b8_f030 mTransform;
+    Block104_s00b8_f030 mBlock;
     bool mbData98;
     int mnData9c;
     int mnDataA0;
@@ -1864,7 +1864,7 @@ void PropertyList::AssignCopy(const PropertyList& x)
     mName = x.mName;
     mnData28 = x.mnData28;
     mnData2c = x.mnData2c;
-    mTransform = x.mTransform;
+    mBlock = x.mBlock;
     mbData98 = x.mbData98;
     mnData9c = x.mnData9c;
     mnDataA0 = x.mnDataA0;
@@ -1898,52 +1898,85 @@ void PropertyList::AssignCopy(const PropertyList& x)
 }
 }
 
+#include "SP/LoadSaveHelp.h"
+#include "EA/IO/PositionType.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
+#include "SP/cObjectDatabase.h"
+class memorystream { public: memorystream* Init(char* pData, unsigned int nSize); };   // 0x0093ba40, UTFSpore_Win32/EAStreamfixedmemory.cpp
+struct SourceDatabase_0069fa60;
+struct IAlloc;
+struct DatabasePackedFile {  // the name UTFSpore_Win32/DatabasePackedFile.cpp defines the constructor by
+    DatabasePackedFile(const wchar_t* path, IAlloc* alloc);  // 0x008d9f80
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line);
+    }
+    char mData[0x388];
+};
+struct ObjectDatabase_0069fa60 {  // defined in SPEngine/SPObjectDatabase.cpp
+    ObjectDatabase_0069fa60(SourceDatabase_0069fa60* database);  // 0x0069fa60
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line);
+    }
+    char mData[0x24];
+};
+struct Binder_00693900 { virtual ~Binder_00693900(); };  // defined in SPEngine/SPLoadSaveHelp.cpp
+// A record of the database, open for reading while this object lives (SP::cPrivateObjectDatabaseIStream).
+struct RecordReader_00b8f230 {
+    void* mpVtable;                          // +0x00
+    void* mpDatabase;                        // +0x04
+    SP::cIObjectDatabaseIStream* mpIStream;  // +0x08
+    __forceinline RecordReader_00b8f230(SP::cObjectDatabase* database, unsigned int instance, unsigned int type, unsigned int group)
+    { ((C3ObjA*)this)->C3ObjA::C3ObjA((IC3Target*)database, (void*)instance, (void*)type, (void*)group); }
+    __forceinline ~RecordReader_00b8f230() { ((Binder_00693900*)this)->Binder_00693900::~Binder_00693900(); }
+    __forceinline void IsOpen() { ((C3_s0069_2ea0*)this)->FUN_00692ea0(); }
+    void SetGameSerializationVersion(unsigned int version);  // 0x00692ec0
+};
+
 // @ 0x00b8f230
-char __cdecl FUN_00b8f230(EA::ResourceMan::Record* param, void* a, void* b, void* c)
+bool __stdcall FUN_00b8f230(EA::ResourceMan::Record* record, cPropertyList** out, void*, void*)
 {
-  (void)a; (void)b; (void)c;
-  void* buf = operator new[](50000, "Simulator", 0, 0, 0, 0);
-  EA::IO::IStream* io = param->GetStream();
-  int32_t readv = 0;
-  EA::IO::ReadInt32(io, &readv, 1, 0);
-  int len = (int)((int (*)(void*))VFn(io, 0x1c))(io);
-  ((void (*)(void*, int))VFn(io, 0x30))(io, len);
+    void* const buffer = operator new[](50000, "Simulator", 0, 0, 0, 0);
+    EA::IO::IStream* const stream = record->GetStream();
+    int32_t version;
+    EA::IO::ReadInt32(stream, &version, 1, 0);
+    stream->Read(buffer, stream->GetSize());
 
-  int zu = 0;
-  void* mem = EA::Allocator::ZoneObject::operator new(0x18, "App/memorystream", 0, 0, 0, 0);
-  if (mem) { mem = (void*)((void* (*)(void*, int))0x00d9a1b0)(mem, 0); }
+    memorystream* const storage = (memorystream*)operator new[](0x18, "App/memorystream", 0, 0, 0, 0);
+    EA::IO::IStream* const memory = storage ? (EA::IO::IStream*)storage->Init(0, 0) : 0;
+    if (memory)
+        memory->AddRef();
+    ((EA::IO::FixedMemoryStream*)memory)->SetData(buffer, stream->GetSize());
+    memory->SetPosition(0, EA::IO::kPositionTypeBegin);
 
-  int l2 = (int)((int (*)(void*))VFn(param, 0x1c))(param);
-  ((EA::IO::FixedMemoryStream*)mem)->SetData(buf, l2);
-  ((void (*)(void*, int))VFn(mem, 0x28))(mem, 0);
-  zu = 0;
-
-  void* dpf = EA::Allocator::ZoneObject::operator new(0x388, "Simulator", 0, 0, 0, 0);
-  if (dpf) { dpf = (void*)((void* (*)(void*, int, int))0x008d9f80)(dpf, 0, 0); }
-
-  void* odb = EA::Allocator::ZoneObject::operator new(0x24, "Simulator", 0, 0, 0, 0);
-  if (odb) { odb = (void*)((void* (*)(void*, void*))0x0069fa60)(odb, dpf); }
-
-  ((void (*)(void*, void*, int))VFn(dpf, 0x50))(dpf, mem, 0);
-  ((void (*)(void*, int, int))VFn(odb, 0x3c))(odb, 1, 0);
-  ((void (*)(void*, int))VFn(odb, 0x20))(odb, zu);
-  FUN_00693cd0(odb, 1, 1, 1);
-  ((C3_s0069_2ea0*)odb)->FUN_00692ea0();
-  FUN_00692ec0(0);
-
-  void* res = EA::Allocator::ZoneObject::operator new(0x1b0, "Simulator", 0, 0, 0, 0);
-  if (res) ((cPropertyList*)res)->Ctor();
-  *(void**)b = res;                         // *unaff_EBP = res
-  ((void (*)(void*))VFn(res, 0))(res);
-  FUN_00b8eaa0(0);
-  FUN_00693900();
-  ((void (*)(void*))VFn(odb, 0x1c))(odb);
-  ((void (*)(void*))VFn(odb, 0x08))(odb);
-  operator delete[](0);
-  ((void (*)(void*))VFn(odb, 0x04))(odb);
-  ((void (*)(void*))VFn(dpf, 0x04))(dpf);
-  ((void (*)(void*))VFn(mem, 0x08))(mem);
-  return 1;
+    EA::ResourceMan::DatabasePackedFile* const file = (EA::ResourceMan::DatabasePackedFile*)new ("Simulator", 0, 0, 0, 0) ::DatabasePackedFile(0, 0);
+    if (file)
+        file->AddRef();
+    SP::cObjectDatabase* const database = (SP::cObjectDatabase*)new ("Simulator", 0, 0, 0, 0) ObjectDatabase_0069fa60((SourceDatabase_0069fa60*)file);
+    if (database)
+        database->AddRef();
+    database->Init();
+    file->SetStream(memory);
+    database->Open(true, false);
+    database->LoadClassObjects(version);
+    {
+        RecordReader_00b8f230 reader(database, 1, 1, 1);
+        reader.IsOpen();
+        reader.SetGameSerializationVersion(version);
+        cPropertyList* const block = (cPropertyList*)operator new[](0x1b0, "Simulator", 0, 0, 0, 0);
+        cPropertyList* const planet = block ? block->Ctor() : 0;
+        *out = planet;
+        ((RCObj*)planet)->AddRef();
+        planet->Serialize(reader.mpIStream);
+    }
+    database->Close();
+    database->Shutdown();
+    operator delete[](buffer);
+    database->Release();
+    file->Release();
+    memory->Release();
+    return true;
 }
 
 // @ 0x00b8f470

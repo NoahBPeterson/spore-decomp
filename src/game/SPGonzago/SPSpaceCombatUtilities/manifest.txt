@@ -36,3 +36,4 @@
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _ReleaseCreaturePosse  0102c0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _PickCombatTarget  0102c460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?UpdatePosseMembers@@YAXPAX@Z  0102c1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?IsHostileToAll@@YA_NPAX@Z  0102c600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

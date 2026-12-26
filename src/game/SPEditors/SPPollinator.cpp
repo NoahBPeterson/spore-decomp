@@ -2956,11 +2956,22 @@ void SP::cPollinator::ProcessTransactionQueue()
     }
 }
 
+// Mark the second argument as address-taken so cl 15 puts the queue's temporary
+// reference in the first argument slot. The marker folds away (docs/codegen.md 20.7).
+static __forceinline void PreserveFeedArgumentSlot(void** argument)
+{
+    const bool markSlot = false;
+    if (markSlot) {
+        void** volatile slot = argument;
+    }
+}
+
 // @ 0x006103d0
 namespace SP {
 void cPollinator_s0060_f910::PostGetAssetFeed(void* a, void* b)
 {
     if (mEnabled == 0) return;
+    PreserveFeedArgumentSlot(&b);
     void* const mem = Alloc0xf0(0xf0);
     void* const transaction = mem ? ((TxnMem*)mem)->GetAssetFeed(a, b) : 0;
     ((TransactionDeque_006105d0*)&mTransactionQueue)->Post((Transaction_006105d0*)transaction);
@@ -3157,6 +3168,7 @@ namespace SP {
 void cPollinator_s0061_08a0::PostGetAssetFeedEx(void* a, void* b)
 {
     if (mEnabled == 0) return;
+    PreserveFeedArgumentSlot(&b);
     void* const mem = Alloc0x110(0x110);
     void* const transaction = mem ? (void*)((TxnMem_s0061_08a0*)mem)->GetAssetFeedEx(a, b) : 0;
     ((TransactionDeque_006105d0*)&mTransactionQueue)->Post((Transaction_006105d0*)transaction);

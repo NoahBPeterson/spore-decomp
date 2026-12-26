@@ -655,74 +655,111 @@ bool Group::Unsubscribe(void* m)
     return true;
 }
 
+// an intrusive pointer to a mixee, and the (id, mixee) pair stored in the group's table
+struct MixeeRef {
+    Mixee* mp;
+    MixeeRef(Mixee* p) : mp(p) { if (mp) mp->AddRef(); }
+    MixeeRef(const MixeeRef& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    ~MixeeRef() { if (mp) mp->Release(); }
+    Mixee* operator->() const { return mp; }
+};
+struct MixeeRefPair {
+    u32 first;
+    MixeeRef second;
+    MixeeRefPair(const u32& k, const MixeeRef& v) : first(k), second(v) {}
+};
+struct MixeeTable : PHTable_s00a1_3fc0 {
+    __declspec(noalias) AggIterator erase(AggIterator it);   // 0x00d2c9f0
+};
+
 // @ 0x00a13c40
 bool Group::Empty(u32 id, void* m)
 {
-    PHTable* t = &mMixees;
-    HashIter it = t->find(id);
-    if (it.node == t->mpBuckets[t->mnBucketCount])
+    MixeeTable& table = (MixeeTable&)mMixees;
+    const AggIterator it = table.find(id);
+    if (it.mpNode == table.end().mpNode)
         return false;
-
-    ((void (__thiscall*)(void*))(*(void***)m)[0])(m);
-    struct Pair { u32 key; void* value; } pair;
-    pair.key = ((u32 (__thiscall*)(void*))(*(void***)m)[2])(m);
-    ((void (__thiscall*)(void*))(*(void***)m)[0])(m);
-    pair.value = m;
-    FUN_00a136f0(t, &pair, 0);
-    t->erase(it);
+    {
+        const MixeeRef mixee((Mixee*)m);
+        table.Insert((const AggRefPair&)MixeeRefPair(mixee->GetId(), mixee), AggFalseTag());
+    }
+    table.erase(it);
     return true;
 }
+
+static __forceinline bool IsZeroOrNormalFloat(float f)
+{
+    union { float f; u32 u; } u;
+    u.f = f;
+    return (u.u & 0x7fffffff) == 0 || ((u.u - 0x800000u) & 0x7f800000u) < 0x7f000000u;
+}
+static __forceinline bool IsDenormalFloat(float f)
+{
+    union { float f; u32 u; } u;
+    u.f = f;
+    return ((u.u & 0x7fffffff) - 1u) < 0x7fffffu;
+}
+void FUN_00a170d0(void* p, u32 size);                       // 0x00a170d0 the matching operator delete
+struct PropObject : Prop {
+    PropObject(Group* owner);                               // 0x00a17100
+    static void* operator new(size_t n) { return FUN_00a17090(n); }
+    static void operator delete(void* p, size_t n) { FUN_00a170d0(p, n); }
+    char mData[0x18];
+};
+struct RetailFxPrimitive_s00fc_cdd0 { void SetKey(int); };  // 0x00fccdd0, defined in SPMovie/SmallFunctions.cpp
+struct PropRef {
+    Prop* mp;
+    PropRef(Prop* p) : mp(p) { if (mp) mp->AddRef(); }
+    PropRef(const PropRef& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    ~PropRef() { if (mp) mp->Release(); }
+};
+struct PropRefPair {
+    u32 first;
+    PropRef second;
+    PropRefPair(const u32& k, const PropRef& v) : first(k), second(v) {}
+};
+struct SystemPrimitives_00a13d50 {
+    void* mVtbl;
+    void* Lookup(u32 id) { return ((void* (__thiscall*)(void*, u32))(*(void***)this)[0xf8 / 4])(this, id); }
+};
+struct GroupConnect_00a13d50 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void ConnectProperty(u32 id, Prop* p);
+};
 
 // @ 0x00a13d50
 void Group::SetProperty(u32 id, float value, bool flag)
 {
-    union { float f; u32 u; } bits;
-    bits.f = value;
-    u32 mag = bits.u & 0x7fffffffu;
-    if (mag != 0 && ((bits.u + 0xff800000u) & 0x7f800000u) >= 0x7f000000u && mag - 1 >= 0x7fffffu)
-        return;                      // infinity and NaN are rejected (zero, denormals and normals pass)
+    if (!IsZeroOrNormalFloat(value) && !IsDenormalFloat(value))
+        return;
 
-    if (id == 0xb85523e5) {
-        Pause(value != 0.0f);
+    const u32 key = id;
+    if (key == 0xb85523e5) {
+        Pause(0.0f != value);
         return;
     }
-
-    PHTable* t = &mRegisters;
-    HashIter it = t->find(id);
-    if (it.node != t->mpBuckets[t->mnBucketCount]) {
-        ((Prop*)it.node->value)->SetValue(value);
+    PHTable_s00a1_3fc0& table = ((Group_s00a1_3fc0*)this)->mRegisters.mTable;
+    const AggIterator it = table.find(id);
+    if (it != table.end()) {
+        ((Prop*)it.mpNode->value)->SetValue(value);
         return;
     }
-
-    void* mem = FUN_00a17090(0x1c);
-    Prop* p = 0;
-    if (mem)
-        p = ((Prop*)mem)->Init(this);
-    p->v4();
-    p->SetId(id);
-    p->SetValue(value);
+    Prop* const prop = new PropObject(this);
+    prop->v4();
+    ((RetailFxPrimitive_s00fc_cdd0*)prop)->SetKey(key);
+    prop->SetValue(value);
     {
-        RefHold<Prop> hold(p);
-        RefPair<Prop> pair(id, p);
-        t->Insert(&pair, PHTable::Tag());
+        const PropRef ref(prop);
+        table.Insert((const AggRefPair&)PropRefPair(key, ref), AggFalseTag());
     }
-
-    void* sys = GetSystemAT();
-    if (((void* (__thiscall*)(void*, u32))(*(void***)sys)[0xf8 / 4])(sys, id) != 0) {
-        ((void (__thiscall*)(void*, u32, void*))(*(void***)this)[6])(this, id, p);
+    if (((SystemPrimitives_00a13d50*)GetSystemAT())->Lookup(key)) {
+        ((GroupConnect_00a13d50*)this)->ConnectProperty(key, prop);
         return;
     }
-
-    PHTable* mt = &mMixees;
-    HashIter bit = mt->begin();
-    PHNode* n = bit.node;
-    PHNode** bucket = bit.bucket;
-    PHNode* end = mt->mpBuckets[mt->mnBucketCount];
-    while (n != end) {
-        Mixee* v = (Mixee*)n->value;
-        v->SetProp(id, p->GetValue(), 1);
-        n = n->next;
-        if (!n) { do { n = *++bucket; } while (!n); }
+    PHTable_s00a1_3fc0& mixees = ((Group_s00a1_3fc0*)this)->mMixees.mTable;
+    for (AggIterator mi = mixees.begin(), miEnd = mixees.end(); mi != miEnd; ++mi) {
+        Mixee& mixee = *(Mixee*)mi.mpNode->value;
+        mixee.SetProp(id, prop->GetValue(), 1);
     }
 }
 

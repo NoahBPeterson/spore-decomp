@@ -632,26 +632,34 @@ unsigned FUN_00e4d550(void* self, void* geo, void* factory)
     return (unsigned)((char*)cursor - (char*)self) / 0x2c;
 }
 
+struct LayerPoint_00e4d600 : LayerVec3 {
+    LayerPoint_00e4d600(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static inline LayerPoint_00e4d600 AddPoints(const LayerVec3& a, const LayerVec3& b) { return LayerPoint_00e4d600(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline LayerPoint_00e4d600 ScalePoint(const LayerVec3& v, float scale) { return LayerPoint_00e4d600(v.x * scale, v.y * scale, v.z * scale); }
+struct LayerNode_00e4d600 {
+    LayerNode_00e4d600* mParent;
+    LayerNode_00e4d600* mChildren[4];
+    LayerVec3 mMin;
+    LayerVec3 mMax;
+};
+
 // @ 0x00e4d600
-void FUN_00e4d600(int* node, float** out, int depth, int maxDepth)
+// Writes the centre of every quadtree cell at level depth to *cursor.
+void FUN_00e4d600(int* tree, float** cursor, int depth, int level)
 {
-    if (depth == maxDepth) {
-        float* p = *out;
-        float s0 = (*(float*)((char*)node + 0x14) + *(float*)((char*)node + 0x20)) * 0.5f;
-        float s1 = (*(float*)((char*)node + 0x24) + *(float*)((char*)node + 0x18)) * 0.5f;
-        float s2 = (*(float*)((char*)node + 0x28) + *(float*)((char*)node + 0x1c)) * 0.5f;
-        p[0] = s0;
-        p[1] = s1;
-        p[2] = s2;
-        *out = p + 3;
+    const LayerNode_00e4d600* node = (const LayerNode_00e4d600*)tree;
+    LayerVec3** out = (LayerVec3**)cursor;
+    if (depth == level) {
+        const LayerVec3& boxMin = node->mMin;
+        const LayerVec3& boxMax = node->mMax;
+        *(*out)++ = ScalePoint(AddPoints(boxMin, boxMax), 0.5f);
         return;
     }
-    int n = 4;
-    do {
-        ++node;
-        if (*node) FUN_00e4d600((int*)*node, out, depth, maxDepth + 1);
-        --n;
-    } while (n != 0);
+    for (int i = 0; i < 4; ++i) {
+        if (node->mChildren[i])
+            FUN_00e4d600((int*)node->mChildren[i], cursor, depth, level + 1);
+    }
 }
 
 extern "C" char g_1482c20[];   // 0x01482c20

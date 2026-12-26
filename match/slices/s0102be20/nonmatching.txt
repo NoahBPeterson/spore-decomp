@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 0102be20  427  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) posse formation sweep; the creature data vector, game mode iteration and flock constants are unresolved so the per member flock transform and the count bookkeeping collapse to calls; equiv UNSUPPORTED (unresolved posse services)
-0102c600  210  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) hostility test; the language, empire and creature data services are unresolved so the relationship arms and the mission prevention test reduce to calls; equiv UNSUPPORTED (unresolved empire services)
 0102cae0  242  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) gift giving; the tuning, empire and relationship services are unresolved so the three gift cost arms and the relationship comparison collapse; equiv UNSUPPORTED (unresolved gift services)

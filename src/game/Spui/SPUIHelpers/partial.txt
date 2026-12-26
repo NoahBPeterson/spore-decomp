@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00805940  0  approximate math/drawing transcription (fsin/fcos arc helper) - not verified complete  Closer version, lifted by a tool (94% of its instructions): match/slices/s00805940_lift/s00805940_lift.cpp
 00805bb0  0  approximate math/drawing transcription (ellipse/rect arc helper) - not verified complete  Closer version, lifted by a tool (95% of its instructions): match/slices/s00805bb0/s00805bb0.cpp

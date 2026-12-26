@@ -477,36 +477,112 @@ void NameLookupResolve::AddToCache(const char* name, unsigned int value, int fla
     mMutex.Unlock();
 }
 
+extern "C" char kEastlAllocFile[];          // 0x013ebb38
+extern char kEastlTag[];                     // 0x013f2150 "EASTL"
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void operator delete[](void*);              // 0x00f47380
+extern "C" unsigned FUN_0094d340() throw(...);    // 0x0094d340 the thread clock
+
+// eastl::string as the cache lookup builds it, and the lock on the cache's mutex.
+struct CacheKeyString {
+    static __forceinline char CharToLower(unsigned char c) { return (char)tolower(c); }
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+    {
+        memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline CacheKeyString(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + strlen(p)); }
+    __forceinline ~CacheKeyString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    void make_lower()
+    {
+        for (char* p = mpBegin; p < mpEnd; ++p)
+            *p = CharToLower((unsigned char)*p);
+    }
+};
+struct CacheLock {
+    MutexLike* mpMutex;
+    CacheLock(MutexLike& mutex) : mpMutex(&mutex) { mpMutex->Lock(g_mutexTimeout_143f9c4[0]); }
+    ~CacheLock() { mpMutex->Unlock(); }
+};
+// eastl::map's find for a string key (0x00b20930), a template instance this file has as well: with its body in view
+// the compiler knows that the key's address is not kept.
+namespace port_00b20930 {
+struct Node { Node* mpNodeRight; Node* mpNodeLeft; Node* mpNodeParent; char mColor; };
+// eastl's operator< for two strings (0x00812210)
+__declspec(noinline) bool __cdecl operator<(const CacheKeyString& a, const CacheKeyString& b)
+{
+    return CompareStrings(a.mpBegin, a.mpEnd, b.mpBegin, b.mpEnd) < 0;
+}
+struct ValueNode : Node { CacheKeyString mKey; };
+struct Iterator { CacheNode* mpNode; Iterator(Node* p) : mpNode((CacheNode*)p) {} Iterator(const Iterator& x) : mpNode(x.mpNode) {} };
+struct StringMap {
+    unsigned m00;
+    Node     mAnchor;
+    unsigned mnSize;
+    Iterator end() { return Iterator(&mAnchor); }
+    __declspec(noinline) Iterator find(const CacheKeyString& key)
+    {
+        Node* pCurrent = mAnchor.mpNodeParent;
+        Node* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            const CacheKeyString& x = ((ValueNode*)pCurrent)->mKey;
+            if (!(CompareStrings(x.mpBegin, x.mpEnd, key.mpBegin, key.mpEnd) < 0)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            } else {
+                pCurrent = pCurrent->mpNodeRight;
+            }
+        }
+        if (pRangeEnd != &mAnchor && !(key < ((ValueNode*)pRangeEnd)->mKey))
+            return Iterator(pRangeEnd);
+        return Iterator(&mAnchor);
+    }
+};
+}
+
 // @ 0x0094d0e0
 // Look up a live cache entry; expired entries are erased.
 unsigned int* NameLookupResolve::FindCached(const char* name)
 {
-    mMutex.Lock(g_mutexTimeout_143f9c4[0]);
-    const char* e = name;
-    while (*e) ++e;
-    unsigned len = (unsigned)(e - name);
+    CacheLock lock(mMutex);
+    CacheKeyString key(name);
+    key.make_lower();
 
-    char* dst;
-    if (len + 1 < 2)
-        dst = ((char*)gEmptyString16);
-    else
-        dst = (char*)operator_new(len + 1);
-    memcpy(dst, name, len);
-    char* mid = dst + (e - name);
-    *mid = 0;
-    for (char* p = dst; p < mid; ++p)
-        *p = (char)tolower((unsigned char)*p);
-
-    void* it = 0;
-    ((MapStrFind*)&mCacheEntryMap)->Find(&it, dst);
-    if (it != (void*)((char*)this + 0x10) &&
-        (unsigned)EAThread_GetThreadTime() < *(unsigned*)((char*)it + 0x24)) {
-        mMutex.Unlock();
-        return (unsigned int*)((char*)it + 0x20);
+    const port_00b20930::Iterator it = ((port_00b20930::StringMap*)&mCacheEntryMap)->find(key);
+    if (it.mpNode != (CacheNode*)&mCacheEntryMap.mAnchor) {
+        unsigned int* const entry = &it.mpNode->value;       // the address, and behind it the deadline
+        const unsigned now = FUN_0094d340();
+        if (now < entry[1])
+            return entry;
+        ((RBTree1*)&mCacheEntryMap)->eraseSys(it.mpNode);
     }
-    if (it != (void*)((char*)this + 0x10))
-        ((RBTree1*)&mCacheEntryMap)->eraseSys(it);
-    mMutex.Unlock();
     return 0;
 }
 

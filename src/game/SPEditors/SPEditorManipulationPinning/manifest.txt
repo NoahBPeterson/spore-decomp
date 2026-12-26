@@ -4,3 +4,4 @@
 ../src/game/SPEditors/SPEditorManipulationPinning.cpp  ??1cSPEditorManipulationPinning@SP@@UAE@XZ  005b24a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationPinning.cpp  _SlerpWrap  005b26f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationPinning.cpp  ?Init@cSPEditorManipulationPinning@SP@@QAEXABV?$AutoRefCount@URWXform@@@EA@@UcSPVector3@@V?$AutoRefCount@VcSPEditorSkinManager_s005b_1e30@SP@@@4@_N@Z  005b2180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationPinning.cpp  ?OnMouseUp@cSPEditorManipulationPinning@SP@@QAE_NHMMH@Z  005b1e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

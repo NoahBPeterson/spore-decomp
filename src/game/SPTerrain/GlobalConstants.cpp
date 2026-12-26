@@ -72,6 +72,7 @@ extern const float kBaseSamplePointX = 0.0f;  // 0x016d6710
 extern const float kBaseSamplePointY = 0.0f;  // 0x016d6714
 extern const float kBaseSamplePointZ = 0.0f;  // 0x016d6718
 extern "C" { unsigned int gCubeFaceClipPlanes[81]; }  // 0x016d6fa8
+extern "C" const unsigned char T_148f5fc[12] = { 0, 1, 2, 0, 1, 2, 0, 0, 2, 0, 1, 0 };  // 0x0148f5fc
 extern "C" const unsigned char T_148f608[12] = { 0, 1, 2, 0, 2, 0, 1, 0, 1, 2, 0, 0 };  // 0x0148f608
 extern "C" { unsigned int sPhysicsUpdate[4]; }  // 0x015b0ebc
 extern "C" const unsigned char g_swizzle[16] = { 0, 1, 4, 5, 16, 17, 20, 21, 64, 65, 68, 69, 80, 81, 84, 85 };  // 0x01491464

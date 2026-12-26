@@ -2,3 +2,4 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetParagraphAtTextIndexImpl@TextEditIface@UTFWinControls@EA@@QAEHI@Z  0098e8d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ??0WinTextEdit@UTFWinControls@EA@@QAE@XZ  0098c110  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetParagraphAtPositionImpl@TextEditIface@UTFWinControls@EA@@QAEHM@Z  0098e930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?RecalculateCursorPosition@WinTextEdit@UTFWinControls@EA@@QAEXXZ  0098e9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -627,9 +627,18 @@ public:
     uint8_t  mPad064[0x08];                                     // 0x064
 };
 class cMusicRing;
+// eastl::ring_buffer_iterator
 struct cRingIter {
     cMusicRing* mpRing;                                         // 0x00
     cResourceCityMusic* mpState;                                // 0x04
+
+    cRingIter() {}
+    cRingIter(cMusicRing* pRing, cResourceCityMusic* pState) : mpRing(pRing), mpState(pState) {}
+    cRingIter(const cRingIter& x) : mpRing(x.mpRing), mpState(x.mpState) {}
+    cRingIter& operator++();
+    cRingIter& operator--();
+    cRingIter& operator+=(int n);
+    cRingIter operator+(int n) const { return cRingIter(*this) += n; }
 };
 class cMusicRing {
 public:
@@ -700,6 +709,7 @@ public:
     void ResetUndoBuffer();                                     // 0x00eb10d0
     void AddUndoState();                                        // 0x00eb1170
     bool HandleMessage(int32_t nType, cEapdMessage* pMessage);  // 0x00eb12a0
+    __forceinline cPlayerCityMusic_s00eb_0ea0* Player();        // the player of its IHandler part
     void FUN_00eb0460();                                        // 0x00eb0460
     void Reset(bool bFull);                                     // 0x00ead1a0
 
@@ -3468,115 +3478,139 @@ void cPlayerCityMusic_s00eb_0ea0::ResetUndoBuffer()
     mpUndoBegin = begin;
 }
 
+// eastl::ring_buffer, as far as AddUndoState uses it
+static __forceinline int RingDistanceToEnd(const cRingIter& x)
+{
+    return x.mpRing->mpEnd - x.mpState;
+}
+__forceinline cRingIter& cRingIter::operator++()
+{
+    if (++mpState == mpRing->mpEnd)
+        mpState = mpRing->mpBegin;
+    return *this;
+}
+__forceinline cRingIter& cRingIter::operator--()
+{
+    if (mpState == mpRing->mpBegin)
+        mpState = mpRing->mpEnd;
+    --mpState;
+    return *this;
+}
+__forceinline cRingIter& cRingIter::operator+=(int n)
+{
+    const int nToEnd = RingDistanceToEnd(*this);
+    if (n >= nToEnd)
+        mpState = mpRing->mpBegin - nToEnd;
+    mpState += n;
+    return *this;
+}
+static __forceinline cRingIter RingEnd(cMusicRing& ring)
+{
+    cRingIter x;
+    x.mpRing  = &ring;
+    x.mpState = ring.mpTail;
+    return x;
+}
+static __forceinline bool RingFull(cMusicRing& ring)
+{
+    cRingIter x(&ring, ring.mpTail);
+    ++x;
+    return x.mpState == ring.mpHead;
+}
+static __forceinline void RingPushBack(cMusicRing& ring)
+{
+    if (++ring.mpTail == ring.mpEnd)
+        ring.mpTail = ring.mpBegin;
+    if (ring.mpTail == ring.mpHead) {
+        if (++ring.mpHead == ring.mpEnd)
+            ring.mpHead = ring.mpBegin;
+    }
+    else
+        ++ring.mnWrap;
+}
+template <class T> static inline const T& RingMin(const T& a, const T& b) { return b < a ? b : a; }
+
 // @ 0x00eb1170
+// Drops the states that were undone, makes room for one more (at most mIcons[2] + 1) and saves the current one.
 void cPlayerCityMusic_s00eb_0ea0::AddUndoState()
 {
-    cMusicRing* pRing = &mUndoBuffer;
-    cMusicRing* pSaved = mpUndo;
+    cRingIter& position = *(cRingIter*)&mpUndo;
+    mUndoBuffer.erase(position + 1, RingEnd(mUndoBuffer));
 
-    int32_t nCount = pRing->GetCount();
-    cResourceCityMusic* pFirst = mpUndoBegin;
-    if (nCount <= 1)
-        pFirst = pRing->mpBegin - nCount;
+    const uint32_t nCapacity = mUndoBuffer.GetCount() - 1;
+    if (nCapacity <= mConfig.mIcons[2] && RingFull(mUndoBuffer))
+        mUndoBuffer.reserve(RingMin<uint32_t>(nCapacity == 0 ? 1 : nCapacity + nCapacity, mConfig.mIcons[2] + 1));
 
-    cResourceCityMusic* pNext = pFirst + 1;
-    cRingIter aFirst;
-    aFirst.mpRing = pSaved;
-    aFirst.mpState = mpUndoBegin;
-    cRingIter aLast;
-    aLast.mpRing = pRing;
-    aLast.mpState = pNext;
-    pRing->erase(aFirst, aLast);
+    RingPushBack(mUndoBuffer);
+    SaveData((--RingEnd(mUndoBuffer)).mpState);
 
-    int32_t nSize = pRing->GetCount() - 1;
-    if ((uint32_t)nSize <= mConfig.mIcons[2]) {
-        cResourceCityMusic* pHead = pRing->mpHead + 1;
-        if (pHead == pRing->mpEnd)
-            pHead = pRing->mpBegin;
-        if (pHead == mpUndoBegin) {
-            uint32_t nWanted = (uint32_t)(nSize + 1);
-            uint32_t nDoubled = (nSize == 0) ? 1 : (uint32_t)(nSize * 2);
-            uint32_t nReserve = (nWanted < nDoubled) ? nWanted : nDoubled;
-            pRing->reserve((int32_t)nReserve);
-        }
-    }
-
-    pRing->mpTail = pRing->mpTail + 1;
-    if (pRing->mpTail == pRing->mpEnd)
-        pRing->mpTail = pRing->mpBegin;
-
-    if (pRing->mpTail == pRing->mpHead) {
-        pRing->mpHead = pRing->mpHead + 1;
-        if (pRing->mpHead == pRing->mpEnd)
-            pRing->mpHead = pRing->mpBegin;
-    }
-    else {
-        ++pRing->mnWrap;
-    }
-
-    cResourceCityMusic* pTail = pRing->mpTail;
-    if (pTail == pRing->mpBegin)
-        pTail = pRing->mpEnd;
-
-    SaveData(pTail - 1);
-
-    cResourceCityMusic* pSavedTail = pRing->mpTail;
-    if (pSavedTail == pRing->mpBegin)
-        pSavedTail = pRing->mpEnd;
-
-    mpUndo = pRing;
-    mpUndoBegin = pSavedTail - 1;
+    cRingIter last(RingEnd(mUndoBuffer));
+    position = --last;
 }
+
+// The three words of the resource key a reload message names.
+struct ReloadKey { uint32_t mWords[3]; ReloadKey(uint32_t a, uint32_t b, uint32_t c) { mWords[0] = a; mWords[1] = b; mWords[2] = c; } };
+struct ReloadMessage { uint32_t mPad00[2]; uint32_t mInstance; uint32_t mPad0C; uint32_t mType; uint32_t mPad14; uint32_t mGroup; };
+struct cReloadableConfig {
+    __forceinline bool Reload(ReloadKey key)         // the three words of the key are the callee's three parameters
+    {
+        typedef bool (cPlayerCityMusicConfig::*ReloadFn)(ReloadKey);
+        return (((cPlayerCityMusicConfig*)this)->*(ReloadFn)&cPlayerCityMusicConfig::Reload)(key);
+    }
+};
+
+__forceinline cPlayerCityMusic_s00eb_0ea0* cPlayerCityMusic_s00eb_0ea0::Player() { return (cPlayerCityMusic_s00eb_0ea0*)((uint8_t*)this - 4); }
 
 // @ 0x00eb12a0
 bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMessage)
 {
-    switch (nType) {
-    case 0x69aa284:
-        Reset(true);
-        return true;
-
-    case 0x539a4cf:
-        ((cMessageServer*)SP::MessageServer())->Send(0x69aa284, 0, 0, 0);
-        return true;
-
-    case 0xf62def:
-        if (!mConfig.Reload(pMessage->mnField08, pMessage->mnField10, pMessage->mnField18))
-            return true;
-        ResetUndoBuffer();
-        FUN_00eb0460();
-        return true;
-
+    // `this` is the EA::Messaging::IHandler part, 4 bytes into the player
+    bool bHandled = true;
+    switch ((uint32_t)nType) {
     case 0x41638ca: {
-        uint32_t nSubType = pMessage->GetType();
-        if (nSubType == 0x620bba33) {
-            float fValue;
+        float fValue;
+        switch (pMessage->GetType()) {
+        case 0xdec4e95f:
             ((SP::Audio::cEapdMessage*)pMessage)->GetNextFloat(&fValue);
-            mnField15C = (int32_t)fValue;
-            mfField174 = GetCyclesToUnitsCoefficient(5) * fValue * 0.0010416667f;
-        }
-        else if (nSubType == 0xdec4e95f) {
-            float fValue;
+            Player()->mnField158 = (uint32_t)fValue;
+            break;
+        case 0x620bba33:
             ((SP::Audio::cEapdMessage*)pMessage)->GetNextFloat(&fValue);
-            mnField158 = (int32_t)fValue;
-            pMessage->MarkProcessed();
-            return true;
+            Player()->mnField15C = (uint32_t)fValue;
+            *(float*)((uint8_t*)this + 0x170) = fValue * GetCyclesToUnitsCoefficient(5) * 0.0010416667f;
+            // fall through
+        case 0xe66bc36a:
+            ((EA::Stopwatch*)&Player()->mStopwatch)->Restart();
+            break;
+        default:
+            bHandled = false;
+            break;
         }
-        else if (nSubType != 0xe66bc36a) {
-            pMessage->MarkProcessed();
-            return false;
-        }
-
-        ((EA::Stopwatch*)&mStopwatch)->Restart();
         pMessage->MarkProcessed();
-        return true;
-    }
-
-    default:
         break;
     }
 
-    return false;
+    case 0xf62def: {
+        const ReloadMessage* const pReload = (const ReloadMessage*)pMessage;
+        if (((cReloadableConfig*)&Player()->mConfig)->Reload(ReloadKey(pReload->mGroup, pReload->mInstance, pReload->mType))) {
+            Player()->ResetUndoBuffer();
+            Player()->FUN_00eb0460();
+        }
+        break;
+    }
+
+    case 0x539a4cf:
+        ((cMessageServer*)SP::MessageServer())->Send(0x69aa284, 0, 0, 0);
+        break;
+
+    case 0x69aa284:
+        Player()->Reset(true);
+        break;
+
+    default:
+        return false;
+    }
+    return bHandled;
 }
 
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are

@@ -331,6 +331,9 @@ public:
     void Collapse();   // 0x24
 
     bool OnEvent(int bUnused, EventMsg* pMsg);            // 0x00e14a30
+    cUICard* AsCard() { return (cUICard*)this; }          // the card this panel belongs to
+    bool OnCloseButton(EventMsg* pMsg);                   // inlined in OnEvent
+    bool OnTrackButton(EventMsg* pMsg);                   // inlined in OnEvent
     void UpdateCardPositions();                           // 0x00e14b70
     void SetCardsVisibility(bool bVisible);               // 0x00e14c10
     void ShutdownCard();                                  // 0x00e18810
@@ -388,7 +391,8 @@ enum eGameMode {
     eGameModeSpg = 0x1654c05,
     eGameModeScenario = 0x1654c10,
 };
-int GetRecorderState();
+int GetRecorderState();                                // 0x00435e90
+void RecordEvent2(uint32_t eventId, uint32_t state);   // 0x00435ed0
 void* FindGameData();
 struct cScenarioProgressBar;
 class cGameData {
@@ -3818,54 +3822,54 @@ void CardLayout::HideButtons()
     w->SetVisible(1, 0);
 }
 
-// @ 0x00e14a30
-bool SP::cUIMissionCardPanel::OnEvent(int bUnused, EventMsg* pMsg)
+enum {
+    kMissionCardZoomWindow  = 0x5397388,
+    kMissionCardCloseButton = 0x5235138,
+    kMissionCardTrackButton = 0x5235aa8,
+    kMsgButtonClicked       = 0x287259f6
+};
+
+__forceinline bool SP::cUIMissionCardPanel::OnCloseButton(EventMsg* pMsg)
 {
-    struct PanelVtbl_00e14a30 {
-        void* mSlots[0x20 / 4];
-        void (__thiscall* Expand)(void* pThis);
-        void (__thiscall* Collapse)(void* pThis);
-    };
-    struct PanelView_00e14a30 {
-        PanelVtbl_00e14a30* mpVtbl;
-    };
+    if (pMsg->mType == kMsgButtonClicked)
+        ((cPanel*)SP::MissionUI())->FUN_00e18dd0((void*)-0xc, (int)this);
+    return true;
+}
 
-    uint32_t type = pMsg->mType;
-
-    if (type < 0x1d) {
-        if (type == 0x1c) {
-            if (pMsg->mSubType == 1 && pMsg->mpSource->GetObjectId() == 0x5397388) {
-                mpTextZoom->Deactivate(true);
-                return false;
-            }
-            return false;
-        }
-        if (type == 0xc) {
-            ((PanelView_00e14a30*)this)->mpVtbl->Collapse(this);
-            return false;
-        }
-        if (type == 0x1b && pMsg->mSubType == 1 &&
-            pMsg->mpSource->GetObjectId() == 0x5397388) {
-            mpTextZoom->Activate(true);
-            return false;
-        }
-        return false;
+__forceinline bool SP::cUIMissionCardPanel::OnTrackButton(EventMsg* pMsg)
+{
+    if (pMsg->mType == kMsgButtonClicked) {
+        if (AsCard()->mbFlag10)
+            RecordEvent2(0xcc089e57, GetRecorderState());
+        else
+            RecordEvent2(0x6e649e21, GetRecorderState());
+        AsCard()->Expand();
     }
+    return true;
+}
 
-    if (type != 0x287259f6)
-        return false;
-
-    if (pMsg->mSubType == 0x5235138) {
-        // Panel collapsed: let the owning panel handle it.
-        SP::cUIMissionCardPanel* pOwner = (SP::cUIMissionCardPanel*)-0xc;
-        (void)pOwner;
-        return true;
-    }
-    if (pMsg->mSubType == 0x5235aa8) {
-        GetRecorderState();
-        mCardSpacing = mCardSpacing;
-        ((PanelView_00e14a30*)this)->mpVtbl->Expand(this);
-        return true;
+// @ 0x00e14a30
+bool SP::cUIMissionCardPanel::OnEvent(int, EventMsg* pMsg)
+{
+    switch (pMsg->mType) {
+    case 0xc:
+        AsCard()->Collapse();
+        break;
+    case 0x1b:
+        if (pMsg->mSubType == 1 && pMsg->mpSource->GetObjectId() == kMissionCardZoomWindow)
+            mpTextZoom->Activate(0);
+        break;
+    case 0x1c:
+        if (pMsg->mSubType == 1 && pMsg->mpSource->GetObjectId() == kMissionCardZoomWindow)
+            mpTextZoom->Deactivate(0);
+        break;
+    case kMsgButtonClicked:
+        switch (pMsg->mSubType) {
+        case kMissionCardCloseButton:
+            return OnCloseButton(pMsg);
+        case kMissionCardTrackButton:
+            return OnTrackButton(pMsg);
+        }
     }
     return false;
 }
@@ -5601,60 +5605,46 @@ void cUIMissionCardList::RemoveHandlerAndRelease()
 // @ 0x00e18380
 char cPanelHandler24::HandleMessage(u32 msg, void *arg)
 {
-    cUIMissionCardPanel_s00e1_7c10 *self = static_cast<cUIMissionCardPanel_s00e1_7c10 *>(this);
-    if (msg == 0x38cf2fd) {
-        SP::cSPMission* p = *(SP::cSPMission**)((u8 *)arg + 8);
-        if (p == 0) {
-            return 0;
-        }
-        SP::cSPMission* mission = *(SP::cSPMission**)((u8 *)p + 0x17c);
-        if (mission == 0) {
-            mission = p;
-        }
-        if (((cUIMissionCardPanel*)this)->HasMissionCard((IMission*)mission)) {
-            if (mission->IsActive()) {
-                if (((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febe50(mission, 0)
-                    || ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febc70() == (uint32_t)mission) {
+    switch (msg) {
+        case 0xf46092d0:
+            ((cUIMissionCardPanel*)((cUIMissionCardPanel_s00e1_7c10 *)((u8 *)this - 0x24)))->CollapseOtherMissionCards(*(IMission**)((u8 *)arg + 8));
+            return true;
+
+        case 0x38cf2ff:
+            ((cUIMissionCardPanel_s00e1_7c10 *)((u8 *)this - 0x24))->RemoveMissionCard(*(void **)((u8 *)arg + 8));
+            break;
+
+        case 0x38cf2fd: {
+            SP::cSPMission* const changed = *(SP::cSPMission**)((u8 *)arg + 8);
+            if (changed == 0)
+                break;
+            // a step of a multi-step mission is shown on its parent's card
+            SP::cSPMission* const parent = *(SP::cSPMission**)((u8 *)changed + 0x17c);
+            SP::cSPMission* const mission = parent ? parent : changed;
+            cUIMissionCardPanel_s00e1_7c10 *const self = ((cUIMissionCardPanel_s00e1_7c10 *)((u8 *)this - 0x24));
+
+            if (((cUIMissionCardPanel*)self)->HasMissionCard((IMission*)mission)) {
+                if (mission->IsActive()
+                    && (((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febe50(mission, 0)
+                        || ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febc70() == (uint32_t)mission))
                     self->UpdateCardDetails(mission);
-                } else {
+                else
                     self->RemoveMissionCard(mission);
-                }
-            } else {
-                self->RemoveMissionCard(mission);
+            } else if (((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febe50(mission, 0)) {
+                if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+                    self->SetupMissionCard(mission, 1, 1, 0);
+                else
+                    self->SetupMissionCard(mission, ((u8 (__thiscall *)(void *))(*(void ***)mission)[0x180 / 4])(mission), 1, 0);
+            } else if (((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febc70() == (uint32_t)mission) {
+                if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+                    self->SetupMissionCard(mission, 1, 1, 0);
+                else
+                    self->SetupMissionCard(mission, 0, 1, 0);
             }
-            return 0;
+            break;
         }
-        if (((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febe50(mission, 0)) {
-            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-                self->SetupMissionCard(mission, 1, 1, 0);
-            } else {
-                u8 r = ((u8 (__thiscall *)(void *))(*(void ***)mission)[0x180 / 4])(mission);
-                self->SetupMissionCard(mission, r, 1, 0);
-            }
-            return 0;
-        }
-        if (((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febc70() == (uint32_t)mission) {
-            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-                self->SetupMissionCard(mission, 1, 1, 0);
-            } else {
-                self->SetupMissionCard(mission, 1, 0, 0);
-            }
-        }
-        return 0;
     }
-    if (msg == 0x38cf2ff) {
-        void *p = *(void **)((u8 *)arg + 8);
-        self->RemoveMissionCard(p);
-        return 0;
-    }
-    if (msg == 0xf46092d0) {
-        void *p = *(void **)((u8 *)arg + 8);
-        ((cUIMissionCardPanel*)self)->CollapseOtherMissionCards((IMission*)p);
-        // eax must be zero-extended on return (upper bits are compared).
-        volatile int zero = 0;
-        return (char)(zero + 1);
-    }
-    return 0;
+    return false;
 }
 
 // views for RefreshFromMissionList: the manager's mission vector and the thiscall helpers it uses

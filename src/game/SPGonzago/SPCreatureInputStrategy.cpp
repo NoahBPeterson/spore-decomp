@@ -3710,10 +3710,13 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateInput(cGameInputManager_s00d3_
       cSpatialObject_s00d3_2330* pSpatial = ((cSpatialObject_s00d3_2330*)((Spatial*)&avatar->mLoco)->GetContext());
       if (pSpatial->mpTarget != 0) {
         const Vector3_s0059aed0* pPos = pSpatial->GetPosition();
-        float dx = pPos->x - mLastMarkerPos.x;
-        float dz = pPos->z - mLastMarkerPos.z;
-        float dy = pPos->y - mLastMarkerPos.y;
-        bLeft = dx * dx + dz * dz + dy * dy > 1.0f;
+        float dx = pPos->x;
+        float dz = pPos->z;
+        float dy = pPos->y;
+        dx -= mLastMarkerPos.x;
+        dy -= mLastMarkerPos.y;
+        dz -= mLastMarkerPos.z;
+        bLeft = dx * dx + dy * dy + dz * dz > 1.0f;
       }
       if (bLeft) {
         mpMarker->Activate(true);

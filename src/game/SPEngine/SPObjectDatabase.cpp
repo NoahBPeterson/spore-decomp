@@ -38,6 +38,7 @@ extern "C" void SmartSlotAttach(void*);                            // 0x005766e0
 #include "SP/cIObjectDatabase.h"
 #include "SP/cIObjectDatabaseIStream.h"
 #include "SP/cIObjectDatabaseOStream.h"
+#include "SP/cObjectDatabaseIStream.h"
 #include "SP/cObjectDatabaseOStream.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
@@ -201,17 +202,6 @@ struct StreamHolder {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
     virtual void slot_3(); virtual void slot_4(); virtual void slot_5();
     virtual EA::IO::IStream* GetStream();   // 0x18
-};
-struct R540 {
-    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
-    virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
-    virtual void slot_8(); virtual void slot_9();
-    virtual bool ReadObj(unsigned iid, void* dst, int);      // 0x28
-    unsigned char flag;                                      // +4
-    char mAlign5[3];
-    void* mReserved8;
-    StreamHolder* stream;                                    // +0xc
-    bool readVariant(SerializedVariant* v);
 };
 struct Tmp8 {
     virtual void slot_0(); virtual void slot_1(); virtual void Release();
@@ -822,59 +812,46 @@ int ObjectDatabaseIStream_69d4f0::ReadSerializableObject(void** out, bool deep)
     return r;
 }
 
-// @ 0x0069d540
-bool R540::readVariant(SerializedVariant* v)
+namespace EA { namespace IO {
+inline bool ReadUint16(IStream* stream, uint16_t* value, int endian) { return ReadUint16(stream, value, 1, endian); }
+inline bool ReadUint32(IStream* stream, uint32_t* value, int endian) { return ReadInt32(stream, reinterpret_cast<int32_t*>(value), 1, endian); }
+} }
+static inline void* GetVariantData(EA::Variant& v)
 {
-    bool present;
-    EA::IO::IStream* io;
-    flag = flag && EA::IO::ReadBool8((EA::IO::IStream*)(stream->GetStream()), &present);
-    if (present) {
-        if (flag && ReadVariant((EA::IO::IStream*)(stream->GetStream()), (EA::Variant*)v, 0)) {
-            int r = 1;
-            flag = r;
-            return r;
-        }
-        int r = 0;
-        flag = r;
-        return r;
-    }
-    unsigned i = 0;
-    if (v->mTypeId != 0) {
-        SerializedVariant tmp;
-        *v = tmp;
-    }
-    v->mTypeId = 0x11;
-    flag = flag && (io = stream->GetStream(), EA::IO::ReadUint16((EA::IO::IStream*)io, (unsigned short*)&v->mFlags, 1, 0));
-    if ((v->mFlags & 0x50) == 0) {
-        if ((v->mFlags & 0x20) == 0) {
-            flag = 0;
-            return flag;
-        }
-        flag = flag && (io = stream->GetStream(), EA::IO::ReadInt32(io, &v->mCount, 1, 0));
-        flag = flag && (io = stream->GetStream(), EA::IO::ReadInt32(io, &v->mElem, 1, 0));
-        if (flag && ReadObj(0xee3f516e, v, 0)) {
-            int r = 1;
-            flag = r;
-            return r;
-        }
-        int r = 0;
-        flag = r;
-        return r;
-    }
-    flag = flag && (io = stream->GetStream(), EA::IO::ReadInt32(io, &v->mCount, 1, 0));
-    flag = flag && (io = stream->GetStream(), EA::IO::ReadInt32(io, &v->mElem, 1, 0));
-    v->mPtr = operator new[](v->mElem * v->mCount, kName_PointerPtr, 0, 0, 0, 0);
-    char* arr = (char*)((v->mFlags & 0x30) ? v->mPtr : (v->mTypeId ? (void*)v : 0));
-    if (v->mCount != 0) {
-        while (flag) {
-            bool b = ReadObj(0xee3f516e, arr, 0) != 0;
-            i++;
-            flag = b;
-            arr += 4;
-            if (i >= v->mCount) return b;
+    if (v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) return v.mPointer.mpData;
+    if (v.mTypeId != EA::Variant::kTypeUndefined) return &v;
+    return 0;
+}
+static const EA::COM::InterfaceId kIIDUnknown32 = (EA::COM::InterfaceId)0xee3f516e;
+
+// @ 0x0069d540
+bool SP::cObjectDatabaseIStream::ReadVariant(EA::Variant& v)
+{
+    bool isPlainValue;
+    mbOK = mbOK && EA::IO::ReadBool8(mpRecord->GetStream(), &isPlainValue);
+    if (isPlainValue) {
+        mbOK = mbOK && ::ReadVariant(mpRecord->GetStream(), &v, 0);
+    } else {
+        if (v.mTypeId != EA::Variant::kTypeUndefined)
+            v = EA::Variant();
+        v.mTypeId = EA::Variant::kTypeIUnknown32;
+        mbOK = mbOK && EA::IO::ReadUint16(mpRecord->GetStream(), &v.mFlags, 0);
+        if (v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfPointerPtr)) {
+            mbOK = mbOK && EA::IO::ReadUint32(mpRecord->GetStream(), &v.mPointer.mElementCount, 0);
+            mbOK = mbOK && EA::IO::ReadUint32(mpRecord->GetStream(), &v.mPointer.mElementSize, 0);
+            v.mPointer.mpData = operator new[](v.mPointer.mElementSize * v.mPointer.mElementCount, kName_PointerPtr, 0, 0, 0, 0);
+            void** objects = static_cast<void**>(GetVariantData(v));
+            for (uint32_t i = 0; i < v.mPointer.mElementCount && mbOK; i++)
+                mbOK = mbOK && ReadSerializableObject(kIIDUnknown32, &objects[i], false);
+        } else if (v.mFlags & EA::Variant::kfRawPointer) {
+            mbOK = mbOK && EA::IO::ReadUint32(mpRecord->GetStream(), &v.mPointer.mElementCount, 0);
+            mbOK = mbOK && EA::IO::ReadUint32(mpRecord->GetStream(), &v.mPointer.mElementSize, 0);
+            mbOK = mbOK && ReadSerializableObject(kIIDUnknown32, &v.mPointer.mpData, false);
+        } else {
+            mbOK = false;
         }
     }
-    return flag;
+    return mbOK;
 }
 
 // @ 0x0069d830
@@ -960,7 +937,6 @@ static inline const void* GetVariantData(const EA::Variant& v)
     return 0;
 }
 
-static const EA::COM::InterfaceId kIIDUnknown32 = (EA::COM::InterfaceId)0xee3f516e;
 
 // @ 0x0069d9d0
 bool SP::cObjectDatabaseOStream::WriteVariant(const EA::Variant& v)

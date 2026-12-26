@@ -5154,6 +5154,7 @@ struct RandomGlobal {
     __forceinline uint RandomUint32Uniform(uint count) { return ((::EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(count); }
 };
 RandomGlobal g_Random_s00ae_d700;                            // 0x01601760
+struct BehaviorValues { unsigned int v[4]; };                     // the record's +0x50..+0x5c
 struct RelationBuilder {
 virtual bool v0();
 virtual bool v1();
@@ -5171,7 +5172,10 @@ virtual bool v9();
     bool FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3,
                       void* arg4, cString* outName, void* arg6);
     void FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVec* names,
-                      Dword4Vec* datas, ByteVec* flags);
+                      Dword4Vec* datas, ByteVec* flags, void* context);
+    BehaviorValues* GetBehaviorVectorFromResource(BehaviorValues* out, unsigned instance, int entry, uint* mask, void* first,
+                                                  void* second, cString* text, CStringVec* names, Dword4Vec* datas,
+                                                  ByteVec* flags, void* context);
 };
 bool RelationBuilder::FUN_00aed580(OuterEntry* entry, uint* mask)
 {
@@ -7370,7 +7374,7 @@ bool RelationBuilder::FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3,
 }
 
 // @ 0x00aee4c0
-void RelationBuilder::FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVec* names, Dword4Vec* datas, ByteVec* flags)
+void RelationBuilder::FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVec* names, Dword4Vec* datas, ByteVec* flags, void* context)
 {
     for (OuterEntry* e = entries->mpBegin; e != entries->mpEnd; e++) {
         if (!FUN_00aed580(e, mask))
@@ -7643,24 +7647,59 @@ void BehaviorTextSelector::SelectResourceText(unsigned instance, int entry,
         table->Release();
 }
 
+// The records of the behavior resource: four values, and the lists its text and its relations are picked from.
+struct BehaviorValueRecord {
+    uint8_t mPad00[0x18];
+    BehaviorValues mValues;                           // 0x18
+    SubEntryVec mTexts;                               // 0x28
+    uint8_t mPad34[0x08];
+    OuterEntryVec mRelations;                         // 0x3c
+};
+struct BehaviorValueMap {
+    typedef eastl::pair<const int, BehaviorValueRecord> value_type;
+    typedef eastl::rbtree_iterator<value_type> iterator;
+    eastl::less<int> mCompare;
+    eastl::rbtree_node_base mAnchor;                  // 0x04
+    uint32_t mSize;
+    eastl::allocator mAllocator;
+
+    iterator find(const int& key);                    // 0x00e39fb0
+    BehaviorValueRecord& operator[](const int& key);  // 0x00684610
+};
+class BehaviorValueResourceView : public EA::ResourceMan::Resource {
+public:
+    uint8_t mPad14[0x04];
+    BehaviorValueMap mRecords;                        // 0x18
+};
+
 // @ 0x00aeec90
-uint32_t* GetBehaviorVectorFromResource(uint32_t* pOut, void* pKey, int a, int b, int c)
+BehaviorValues* RelationBuilder::GetBehaviorVectorFromResource(BehaviorValues* out, unsigned instance, int entry, uint* mask,
+                                                              void* first, void* second, cString* text, CStringVec* names,
+                                                              Dword4Vec* datas, ByteVec* flags, void* context)
 {
-    cBehaviorTable* pTable = (cBehaviorTable*)LookupResourceRecord(pKey);
-    if (pTable != nullptr) {
-        GatherBehaviorValues((uint8_t*)pTable + 0x3c, pKey, a, b, c);
-        GatherBehaviorVectors(&pTable->mnId24, pKey, (void*)b, a, c);
-        pOut[0] = pTable->mnId18;
-        pOut[1] = pTable->mnId1c;
-        pOut[2] = pTable->mnId20;
-        pOut[3] = pTable->mnId24;
-        ((cPropertyList*)pTable)->Release();
-        return pOut;
+    EA::ResourceMan::Resource* resource = nullptr;
+    EA::ResourceMan::Key key;
+    key.mType = 0x55ada24;
+    key.mGroup = 0x55ada23;
+    key.mInstance = instance;
+    ((EA::ResourceMan::Manager*)::SP::ResourceManager())->GetResource(key, &resource, nullptr, nullptr, nullptr, nullptr);
+    BehaviorValueMap* records = &static_cast<BehaviorValueResourceView*>(resource)->mRecords;
+    BehaviorValueResourceView* table = static_cast<BehaviorValueResourceView*>(resource);
+    if (records->find(entry).mpNode != &table->mRecords.mAnchor) {
+        BehaviorValueRecord& record = (*records)[entry];
+        FUN_00aee4c0(&record.mRelations, mask, names, datas, flags, context);
+        FUN_00aee290(&record.mTexts, mask, first, second, text, context);
+        *out = record.mValues;
+        if (resource != nullptr)
+            resource->Release();
+        return out;
     }
-    pOut[1] = 0;
-    pOut[2] = 0;
-    pOut[3] = 0;
-    return pOut;
+    out->v[1] = 0;
+    out->v[2] = 0;
+    out->v[3] = 0;
+    if (table != nullptr)
+        table->Release();
+    return out;
 }
 
 // ---- items of slice s00aeeda0 begin (byte-exact lifter source) ----
@@ -7774,7 +7813,6 @@ struct BehaviorRecordMap {                                        // at the reso
     void** find(void** out, const unsigned int* key);             // 0x00e39fb0
     BehaviorRecordList* operator[](const unsigned int* key);      // 0x00684610
 };
-struct BehaviorValues { unsigned int v[4]; };                     // the record's +0x50..+0x5c
 struct BehaviorOwner {
     IBehaviorResourceManager* ResourceManager();                  // 0x0067dcd0 (called with this in ecx)
     bool MatchesFilter(char* record, void* filter);               // 0x00aed580
@@ -13233,46 +13271,54 @@ bool __cdecl FUN_00d856e0(cSPCreatureBase_s00d8_4c50* pCreature)
     return true;
 }
 
+// Vector maths of FUN_00d858a0: a sum takes its first operand by value, component by component.
+struct Vec3_s00d858a0 {
+    float x, y, z;
+    Vec3_s00d858a0() {}
+    Vec3_s00d858a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d858a0(const Vec3_s00d858a0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+__forceinline Vec3_s00d858a0 operator*(const Vec3_s00d858a0& v, float s) { return Vec3_s00d858a0(v.x * s, v.y * s, v.z * s); }
+__forceinline Vec3_s00d858a0 operator+(Vec3_s00d858a0 a, const Vec3_s00d858a0& b) { return Vec3_s00d858a0(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline void SubTo(Vec3_s00d858a0& d, const Vector3* a, const Vector3* b)
+{
+    d.x = a->x - b->x; d.y = a->y - b->y; d.z = a->z - b->z;
+}
+__forceinline void ToSurface(Vector3* out, const Vec3_s00d858a0& pos) { ((cPlanetModel_s00d8_4c50*)::SP::PlanetModel())->FUN_00b81630(out, (Vector3*)&pos); }
+
 // @ 0x00d858a0
 bool __cdecl FUN_00d858a0(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, float* pOut)
 {
-    cNearNoun_s00d8_4c50* pNoun = FUN_00c04590(pCreature);
-    void* pSub = pNoun->mpSubObj160;                 // +0x160
-    cSpatialObject_s00d8_4c50* pNounLoco = (cSpatialObject_s00d8_4c50*)((char*)pSub + 0x34);
+    void*& pNounSlot = FUN_00c04590(pCreature)->mpSubObj160;
+    void* pNoun = pNounSlot;
+    ((::cSPCreatureBase*)pCreature)->FUN_00c14750(!pCreature->mLoco.vf8());
 
-    pCreature->FUN_00c14750(!pCreature->mLoco.vf8());
+    cSpatialObject_s00d8_4c50* pNounLoco = (cSpatialObject_s00d8_4c50*)((char*)pNoun + 0x34);
+    Vector3* pFrom = pNounLoco->v2c();
+    Vector3* pTo = pCreature->mLoco.v2c();
+    Vec3_s00d858a0 d;
+    SubTo(d, pTo, pFrom);
+    float fLengthSq = d.y * d.y;
+    fLengthSq += d.x * d.x;
+    fLengthSq += d.z * d.z;
+    float fInv = 1.0f / sqrtf(fLengthSq + kVectorEpsilon);
+    Vec3_s00d858a0 vAway(d.x * fInv, d.y * fInv, d.z * fInv);
 
-    Vector3* pA = pNounLoco->v2c();
-    Vector3* pB = pCreature->mLoco.v2c();
+    // Away from the noun, or where the creature faces when it stands on the noun.
+    Vec3_s00d858a0 vDir = vAway;
+    if (vAway.x == g_kZeroV && vAway.y == g_kZeroV2 && vAway.z == g_kZeroV3)
+    {
+        Vec3_s00d858a0 vFacing;
+        vDir = *(Vec3_s00d858a0*)pCreature->mLoco.v5c((Vector3*)&vFacing);
+    }
 
-    float fDx = pB->x - pA->x;
-    float fDy = pB->y - pA->y;
-    float fDz = pB->z - pA->z;
-
-    float fInv = kOne / sqrtf(fDx * fDx + fDy * fDy + fDz * fDz + kVectorEpsilon);
-    Vector3 vDir;
-    vDir.x = fInv * fDx;
-    vDir.y = fInv * fDy;
-    vDir.z = fInv * fDz;
-
-    if (vDir.x == g_kZeroV && vDir.y == g_kZeroV2 && vDir.z == g_kZeroV3)
-        pCreature->mLoco.v5c(&vDir);
-
-    float fTotal = pNounLoco->v74() + pCreature->mLoco.v74();
-
-    Vector3* pPos = pNounLoco->v2c();
-    Vector3 vOut;
-    vOut.x = pPos->x + vDir.x * fTotal;
-    vOut.y = pPos->y + vDir.y * fTotal;
-    vOut.z = pPos->z + vDir.z * fTotal;
-
+    float fReach = pCreature->mLoco.v74() + pNounLoco->v74();
     Vector3 vSurface;
-    ((cPlanetModel_s00d8_4c50*)::SP::PlanetModel())->FUN_00b81630(&vSurface, &vOut);
-    pCreature->MoveToPointAtSpeed(2, &vSurface, kOne, g_f1470f1c);
+    ToSurface(&vSurface, *(Vec3_s00d858a0*)pNounLoco->v2c() + vDir * fReach);
+    pCreature->MoveToPointAtSpeed(2, &vSurface, 1.0f, g_f1470f1c);
 
     cSPCreatureBase_s00d8_4c50* pAvatar = (cSPCreatureBase_s00d8_4c50*)((cGameNounManager_s00d8_4c50*)::SP::NounManager())->GetAvatar();
-    void* pSim = (pAvatar != 0) ? ((char*)pAvatar + 0x5a8) : 0;
-    pCreature->v84(pSim, 1, 0);
+    pCreature->v84(pAvatar ? &pAvatar->mCombatant : 0, 1, 0);
 
     *pOut = kFive;
     return true;
@@ -15168,13 +15214,15 @@ static __forceinline SP::cSPVector3 Sum(const SP::cSPVector3& a, const SP::cSPVe
     v.z = a.z + b.z;
     return SP::cSPVector3(v.x, v.y, v.z);
 }
-static __forceinline SP::cSPVector3 Negated(const SP::cSPVector3& a)
+static __forceinline void NegateInto(const SP::cSPVector3& a, SP::cSPVector3& out)
 {
     float3 v;
     v.x = -a.x;
     v.y = -a.y;
     v.z = -a.z;
-    return SP::cSPVector3(v.x, v.y, v.z);
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
 }
 
 // @ 0x00d89fb0
@@ -15200,22 +15248,22 @@ bool FUN_00d89fb0(cSPCreatureBase_s00d8_9430* c, int, int, int, int, ReceiveItem
     st->mTargetIndex = c->mpE40[idx * 9];
 
     // stand in front of the giver, both bodies' lengths away, and face it
+    struct Approach {
+        cSPVector3 facing;
+        cSPVector3 forward;
+        cSPVector3 scratch;
+    } target;
     float reach = c->mLoco.GetHeight() + st->mpGiver.mpObject->GetHeight();
     cSPCreatureBase_s00d8_9430* giver = st->mpGiver.mpObject;
-    cSPVector3 forward;
-    cSPVector3 off = Scaled(*giver->GetForward(&forward), reach);
+    cSPVector3 off = Scaled(*giver->GetForward(&target.forward), reach);
     cSPVector3 spot = Sum(*giver->GetPosition(), off);
-    {
-        cSPVector3 surface;
-        st->mDesiredPos = *(const cSPVector3*)((const ::SP::cPlanetModel_s00b8_15a0__match*)::SP::PlanetModel())
-                               ->DirectionToSurfacePosition((::cSPVector3*)&surface, (const ::cSPVector3*)&spot);
-    }
+    st->mDesiredPos = *(const cSPVector3*)((const ::SP::cPlanetModel_s00b8_15a0__match*)::SP::PlanetModel())
+                           ->DirectionToSurfacePosition((::cSPVector3*)&target.scratch, (const ::cSPVector3*)&spot);
+
     float speed = c->mLoco.GetHeight();
-    {
-        cSPVector3 giverForward;
-        cSPVector3 facing = Negated(*st->mpGiver.mpObject->GetForward(&giverForward));
-        c->MoveToPointAndFacingAtSpeed(2, &st->mDesiredPos, &facing, speed, g_1470f1c);
-    }
+    const cSPVector3& current = *st->mpGiver.mpObject->GetForward(&target.scratch);
+    NegateInto(current, target.facing);
+    c->MoveToPointAndFacingAtSpeed(2, &st->mDesiredPos, &target.facing, speed, g_1470f1c);
 
     st->mOverallReceiveTime = 0.0f;
     st->mHeldOutItemTime = 0.0f;

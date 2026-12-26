@@ -18,3 +18,5 @@
 ../src/game/UTFSpore_Win32/EAFilePath.cpp  ?SplitPathPtrs@@YAXPAGPAPAX11@Z  00930070  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAFilePath.cpp  ?FUN_00930a30@IO@EA@@YAPA_WPB_WPA_W_W@Z  00930a30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAFilePath.cpp  ?SplitPath@IO@EA@@YAXPB_WPA_W111@Z  00930180  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAFilePath.cpp  ?MakeFileNameValid@IO@EA@@YA_NPB_WPA_W@Z  00931250  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAFilePath.cpp  ?SplitDirectory@IO@EA@@YAIPB_WPA_WI@Z  009302b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

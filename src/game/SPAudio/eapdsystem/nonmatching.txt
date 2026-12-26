@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a52ff0 285 Group::Init: not emitted as a symbol of similar size (inlined / different COMDAT split); logic modeled from the card ; difftest UNSUPPORTED (0/400 valid inputs; all 400 discard as fault(read) - the Eapd Group layout the harness would have to synthesise is not modelled; 0/168 insns covered) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00a68890 140 EapdSystemImpl::Init; complete. Two scratch-register choices are c2's (which temp holds the allocator result while the table is built), so it is recorded c2force-equivalent (equivalent.txt + equivalent/00a68890.{json,c2force}, 2 minimized `scratch` directives). Source levers tried before that: none moved the scratch pick. flags /O2 /MD /Gy /EHsc /TP /GS-

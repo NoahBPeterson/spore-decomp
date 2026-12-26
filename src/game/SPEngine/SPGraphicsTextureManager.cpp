@@ -604,13 +604,6 @@ struct DqIterB {
     DqIterB* __thiscall move_forward(DqIterB* tmp, DqIterB* next, DqIterB* e, DqIterB* out); // 0x007abb80
 };
 
-struct DequeIterator_007a98b0;
-struct AsyncDeque {
-    char    mOpaque0[8];
-    DqIterB begin; // +0x08
-    DqIterB end;   // +0x18
-    __declspec(noalias) DequeIterator_007a98b0 erase(DequeIterator_007a98b0 position); // 0x007ac480
-};
 
 struct Vec128Ctor { Vec128Ctor(); ~Vec128Ctor(); int mData[2]; };
 
@@ -938,8 +931,63 @@ struct DequeIterator_007a98b0 {
     int*  mpBegin;           // +0x04
     int*  mpEnd;             // +0x08
     int** mpCurrentArrayPtr; // +0x0c
+    struct Increment {};
+    struct TrivialFlag {};
     DequeIterator_007a98b0(const DequeIterator_007a98b0& x)
         : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    DequeIterator_007a98b0(const DequeIterator_007a98b0& x, Increment)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr)
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 0x40;
+            mpCurrent = mpBegin;
+        }
+    }
+    void SetSubarray(int** array)
+    {
+        mpCurrentArrayPtr = array;
+        mpBegin = *array;
+        mpEnd = mpBegin + 0x40;
+    }
+    DequeIterator_007a98b0& operator+=(int n) { return (DequeIterator_007a98b0&)((DequeIter2&)*this += n); }
+    DequeIterator_007a98b0 operator+(int n) const { return DequeIterator_007a98b0(*this).operator+=(n); }
+    DequeIterator_007a98b0 copy(const DequeIterator_007a98b0& first, const DequeIterator_007a98b0& last, TrivialFlag);   // 0x007abb80
+    void copy_backward(const DequeIterator_007a98b0& first, const DequeIterator_007a98b0& last, TrivialFlag);            // 0x007ac170
+};
+inline int operator-(const DequeIterator_007a98b0& a, const DequeIterator_007a98b0& b)
+{
+    return 0x40 * ((a.mpCurrentArrayPtr - b.mpCurrentArrayPtr) - 1) + (int)(a.mpCurrent - a.mpBegin) + (int)(b.mpEnd - b.mpCurrent);
+}
+struct AsyncDeque {
+    int**                  mpPtrArray;         // +0x00
+    unsigned               mnPtrArraySize;     // +0x04
+    DequeIterator_007a98b0 mItBegin;           // +0x08
+    DequeIterator_007a98b0 mItEnd;             // +0x18
+    unsigned size() const { return (unsigned)(mItEnd - mItBegin); }
+    void pop_front()
+    {
+        if (mItBegin.mpCurrent + 1 != mItBegin.mpEnd)
+            ++mItBegin.mpCurrent;
+        else {
+            if (mItBegin.mpBegin)
+                operator delete[](mItBegin.mpBegin);
+            mItBegin.SetSubarray(mItBegin.mpCurrentArrayPtr + 1);
+            mItBegin.mpCurrent = mItBegin.mpBegin;
+        }
+    }
+    void pop_back()
+    {
+        if (mItEnd.mpCurrent != mItEnd.mpBegin)
+            --mItEnd.mpCurrent;
+        else {
+            if (mItEnd.mpBegin)
+                operator delete[](mItEnd.mpBegin);
+            mItEnd.SetSubarray(mItEnd.mpCurrentArrayPtr - 1);
+            mItEnd.mpCurrent = mItEnd.mpEnd - 1;
+        }
+    }
+    __declspec(noalias) DequeIterator_007a98b0 erase(DequeIterator_007a98b0 position); // 0x007ac480
 };
 
 // @ 0x007a98b0
@@ -2272,56 +2320,21 @@ void* TextureManagerImpl::CreateInstance(TextureKey* key, void* pResource, void*
 // @ 0x007ac480
 DequeIterator_007a98b0 AsyncDeque::erase(DequeIterator_007a98b0 position)
 {
-    DqIterB& pos = (DqIterB&)position;
-    DqIterB result;
-    DqIterB next = pos;
-    next.cur = pos.cur + 1;
-    if (next.cur == pos.last) {
-        next.node = pos.node + 1;
-        next.first = *next.node;
-        next.last = next.first + 0x40;
-        next.cur = next.first;
-    }
-
-    int n = (int)(pos.node - begin.node) * 0x40
-          + (int)(begin.last - begin.cur)
-          + (int)(pos.cur - pos.first)
-          - 0x40;
-
-    int size = ((int)(end.node - begin.node) - 1) * 0x40
-             + (int)(end.cur - end.first)
-             + (int)(begin.last - begin.cur);
-
-    if (n < (size >> 1)) {
-        next.move_backward_b(&begin, &pos, &result);
-        if (begin.cur + 1 == begin.last) {
-            if (begin.first != 0)
-                operator delete[](begin.first);
-            begin.node = begin.node + 1;
-            begin.first = *begin.node;
-            begin.last = begin.first + 0x40;
-            begin.cur = begin.first;
+    int i;
+    {   // `next` ends here: the returned temporary reuses its stack slot
+        DequeIterator_007a98b0 next(position, DequeIterator_007a98b0::Increment());
+        i = position - mItBegin;
+        if (i < (int)(size() / 2)) {
+            DequeIterator_007a98b0::TrivialFlag flag;
+            next.copy_backward(mItBegin, position, flag);
+            pop_front();
         } else {
-            begin.cur = begin.cur + 1;
-        }
-    } else {
-        pos.move_forward(&next, &next, &end, &result);
-        if (end.cur == end.first) {
-            if (end.first != 0)
-                operator delete[](end.first);
-            end.node = end.node - 1;
-            end.first = *end.node;
-            end.last = end.first + 0x40;
-            end.cur = end.last - 1;
-        } else {
-            end.cur = end.cur - 1;
+            DequeIterator_007a98b0::TrivialFlag flag;
+            position.copy(next, mItEnd, flag);
+            pop_back();
         }
     }
-
-    DqIterB t = begin;
-    DqIterB* r = (DqIterB*)&(*(DequeIter2*)&t += n);
-    result = *r;
-    return (DequeIterator_007a98b0&)result;
+    return mItBegin + i;
 }
 
 // @ 0x007ac600

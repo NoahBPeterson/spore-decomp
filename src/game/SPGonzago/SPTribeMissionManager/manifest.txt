@@ -10,3 +10,4 @@
 ../src/game/SPGonzago/SPTribeMissionManager.cpp  ?WriteTribe@TM@@QAEEPAX@Z  00cd3480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeMissionManager.cpp  ?ReadTribe@TM@@QAEEPAX@Z  00cd3530  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeMissionManager.cpp  ??$WriteContents@U?$Map@IU?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@0@@Z  00cd3920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeMissionManager.cpp  ?NotifyNewTarget@cSPTribeMissionManager@@SA_NPAUInterface@NewTarget@@@Z  00cd1960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

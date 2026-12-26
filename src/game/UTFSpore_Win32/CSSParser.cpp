@@ -3035,6 +3035,7 @@ struct Length2 {
 
 class Property2 {
 public:
+    Property2() : mpNext(0) {}
     virtual void Apply(void* pState);
     Property2* mpNext;
 };
@@ -3080,6 +3081,11 @@ struct Setter2 {
     uint32_t mWords[4];
 };
 
+}  // namespace s008f6620
+inline void* operator new(unsigned int nSize, s008f6620::StackAllocator2& allocator) throw() { return allocator.Allocate((nSize + 7) & ~7u); }
+inline void operator delete(void*, s008f6620::StackAllocator2&) throw() {}
+namespace s008f6620 {
+
 struct PropertyFuncU2 : Property2 {
     Setter2 mpSetter;
     unsigned mValue;
@@ -3117,6 +3123,16 @@ struct Reader2 {
     String2  mMatchText;
     int      mResult;
 };
+
+typedef void (EA::XHTML::Style::StyleState::*UintSetter)(unsigned);
+struct PropertyFuncUint2 : Property2 {
+    PropertyFuncUint2(UintSetter setter, unsigned arg) : mSetter(setter), mArg(arg) {}
+    UintSetter mSetter;
+    unsigned mArg;
+};
+static inline Property2* NewPropertyFuncUint2(StackAllocator2* pAllocator, UintSetter setter, const unsigned& arg) {
+    return new (*pAllocator) PropertyFuncUint2(setter, arg);
+}
 
 class Parser2 {
 public:
@@ -3479,13 +3495,7 @@ bool Parser2::ParseBackground(PropertyList2* pList)
     for (;;) {
         unsigned color;
         if (MatchColor(&color)) {
-            void* pMem = mAllocator->Allocate(sizeof(PropertyFuncU2));
-            if (pMem) {
-                PropertyFuncU2* pFunc = (PropertyFuncU2*)pMem;
-                pFunc->mpSetter = Setter2(EA::XHTML::Style::SetterAddr<unsigned int>(&EA::XHTML::Style::StyleState::SetBackgroundColor));
-                pFunc->mValue = color;
-            }
-            pList->Add((Property2*)pMem);
+            pList->Add(NewPropertyFuncUint2(mAllocator, &EA::XHTML::Style::StyleState::SetBackgroundColor, color));
         } else if (!ParseBackgroundImage(pList) && !ParseBackgroundRepeat(pList) &&
                    !ParseBackgroundAttachment(pList) && !ParseBackgroundPosition(pList)) {
             return bFound;

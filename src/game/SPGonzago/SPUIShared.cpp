@@ -438,6 +438,7 @@ void cSPUIRelationshipStrip::FUN_00e2ed40()
 }
 
 // @ 0x00e2ed70
+// @ 0x00e2ed70
 void cSPUIRelationshipStrip::FUN_00e2ed70(int32_t nState)
 {
     for (uint32_t i = 0; i < 6; ++i)
@@ -450,6 +451,13 @@ void cSPUIRelationshipStrip::FUN_00e2ed70(int32_t nState)
 
     switch (nState)
     {
+    case 5:
+    {
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d06, 1);
+        pSlot->v7c(1, 1);
+        ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
+        break;
+    }
     case 1:
     {
         tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d05, 1);
@@ -476,13 +484,6 @@ void cSPUIRelationshipStrip::FUN_00e2ed70(int32_t nState)
     case 4:
     {
         tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d03, 1);
-        pSlot->v7c(1, 1);
-        ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
-        break;
-    }
-    case 5:
-    {
-        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d06, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
         break;

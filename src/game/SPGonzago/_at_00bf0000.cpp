@@ -1725,7 +1725,7 @@ struct GameData_s00bf_cc80 {
     unsigned char mFlag6c;                                      // +0x6c
 
     void SetDefinitionID();                                     // 0x00BFD800
-    float* SetGameDataOwner(float* out, int index);             // 0x00BFD840
+    cSPVector3 SetGameDataOwner(int index);                     // 0x00BFD840
     void Cleanup();                                             // 0x00BFD610
 };
 extern float g_defPoint[3];                                     // 0x168cb6c
@@ -3980,27 +3980,46 @@ void cCommunityEditor::RemoveAllCities(cCity_s00bf_4170* pCity)
         mpCitiesBegin[i]->VehicleCreateHook(this);
     }}
 
+struct V_00ba95a0 { __declspec(noalias) V_00ba95a0& FUN_00ba95a0(const V_00ba95a0& other); };   // 0x00ba95a0
+struct ResourceKey { uint32_t mInstanceID, mGroupID, mTypeID; };
+class cAgentAction { public: void AgentCommand(int32_t nAction, ResourceKey key); };   // 0x00be3720, SPGonzago/SPCity.cpp
+extern char gTemplateSlotTable[];   // 0x0168caf0: the model-type -> position map (cVector3Map) the vehicle editor keeps
+// A copy of the civilization's city list, holding a reference to every city.
+struct CityListCopy_00bf4eb0 {
+    cCity_s00bf_4170** mpBegin;
+    cCity_s00bf_4170** mpEnd;
+    cCity_s00bf_4170** mpCapacity;
+    int mAllocator[2];
+    CityListCopy_00bf4eb0(cCity_s00bf_4170** const& cities) { ((V_00ba95a0*)this)->FUN_00ba95a0((const V_00ba95a0&)cities); }
+    ~CityListCopy_00bf4eb0()
+    {
+        for (cCity_s00bf_4170** it = mpBegin; it < mpEnd; ++it) {
+            if (*it)
+                (*it)->Release();
+        }
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+
 // @ 0x00bf4eb0
 void cCommunityEditor::RebuildCityFromTerrainSphere()
 {
-    cTerrainEditor* pTerrain = (cTerrainEditor*)NounManager_s00bf_4170();
-    cTerrainSphere* pSphere = pTerrain->GetCurrentTerrainSphere();
-    if (pSphere->mModelB == 0)
+    const ResourceKey& key = *(const ResourceKey*)&((cTerrainEditor*)NounManager_s00bf_4170())->GetCurrentTerrainSphere()->mModelKind;
+    if (key.mTypeID == 0)
         return;
 
-    Vec3_s00bf_4170 position;
-    position.mX = (float)pSphere->mModelKind;
-    position.mY = (float)pSphere->mModelA;
-    position.mZ = (float)pSphere->mModelB;
-    SetModelTypeKey((void*)((char*)this + 0x6c), 0, (int*)0x99e92f05, &position);
-
-    RemoveAllCities((cCity_s00bf_4170*)0x9c);
-
-    Vec3_s00bf_4170 stored;
-    stored.mX = (float)pSphere->mModelKind;
-    stored.mY = (float)pSphere->mModelA;
-    stored.mZ = (float)pSphere->mModelB;
-    SetModelTypeKey((void*)0x168caf0, 0, (int*)0x99e92f05, &stored);
+    SetModelTypeKey((char*)this + 0x6c, 0, (int*)0x99e92f05, (const Vec3_s00bf_4170*)&key);
+    {
+        CityListCopy_00bf4eb0 cities(mpCitiesBegin);
+        const int count = (int)(cities.mpEnd - cities.mpBegin);
+        for (int i = 0; i < count; ++i) {
+            cCity_s00bf_4170* const city = cities.mpBegin[i];
+            if (city)
+                ((cAgentAction*)city)->AgentCommand(0x99e92f05, key);
+        }
+    }
+    SetModelTypeKey(gTemplateSlotTable, 0, (int*)0x99e92f05, (const Vec3_s00bf_4170*)&key);
 }
 
 extern char gTemplateSlotTable[];   // 0x0168caf0: the model-type -> position map (cVector3Map) the vehicle editor keeps
@@ -4273,54 +4292,37 @@ void FUN_00bf55d0()
         trees[i].clear();
 }
 
+struct IP_00bab900;
+struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    __declspec(noalias) void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
+};
+// The vectors of counted pointers that cCivilization holds: push_back inlined, the slow path out of line.
+template <class T> struct RefVector_00bf5630 {
+    typedef EA::AutoRefCount<T> Ref;
+    Ref* mpBegin;
+    Ref* mpEnd;
+    Ref* mpCapacity;
+    void DoInsertValue(Ref* position, const Ref& value) { FUN_00aea5d0(position, value); }
+    __declspec(noalias) void FUN_00aea5d0(Ref* position, const Ref& value);  // 0x00aea5d0
+    void push_back(const Ref& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) Ref(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+template <> inline void RefVector_00bf5630<SP::cSpatialObject>::DoInsertValue(Ref* position, const Ref& value)
+{ ((V_00bab900*)this)->f((IP_00bab900*)position, (const IP_00bab900&)value); }
+
 // @ 0x00bf5630
 void FeedbackSink::AddPair(void* obj)
 {
-    void* value = obj;
-
-    if (obj != 0)
-        ((void (__thiscall*)(void*))_vt(obj, 0))(obj);
-
-    if (m_events.m_end < m_events.m_cap) {
-        void** slot = m_events.m_end;
-        m_events.m_end = slot + 1;
-        if (slot != 0) {
-            *slot = obj;
-            if (obj != 0)
-                ((void (__thiscall*)(void*))_vt(obj, 0))(obj);
-        }
-    }
-    else {
-        ((void (__thiscall*)(void*, void**, void* const&))FUN_00aea5d0)
-            (&m_events, m_events.m_end, value);
-    }
-
-    if (value != 0)
-        ((void (__thiscall*)(void*))_vt(value, 4))(value);
-
-    void* entry = obj;
-    void* id = ((void* (__thiscall*)(void*))_vt(this, 0x4c))(this);
-    ((void (__thiscall*)(void*, void*))_vt(entry, 0x48))(entry, id);
-
-    void* other = ((void* (__thiscall*)(void*, void*))_vt(obj, 0x0c))(obj, (void*)0x01186577);
-    if (other != 0) {
-        ((void (__thiscall*)(void*))_vt(other, 0xbc))(other);
-
-        if (m_sounds.m_end < m_sounds.m_cap) {
-            void** slot = m_sounds.m_end;
-            m_sounds.m_end = slot + 1;
-            if (slot != 0) {
-                *slot = other;
-                ((void (__thiscall*)(void*))_vt(other, 0xbc))(other);
-            }
-        }
-        else {
-            ((void (__thiscall*)(void*, void**, void* const&))FUN_00bab900)
-                (&m_sounds, m_sounds.m_end, other);
-        }
-
-        ((void (__thiscall*)(void*))_vt(other, 0xc0))(other);
-    }
+    ((RefVector_00bf5630<SP::cGameData>&)m_events).push_back((SP::cGameData*)obj);
+    ((SP::cGameData*)obj)->SetPoliticalID(((SP::cGameData*)this)->GetPoliticalID());
+    SP::cSpatialObject* const spatial = (SP::cSpatialObject*)((SP::cGameData*)obj)->AsInterface((EA::COM::InterfaceId)0x1186577);
+    if (spatial)
+        ((RefVector_00bf5630<SP::cSpatialObject>&)m_sounds).push_back(spatial);
 }
 
 // types and callees for the byte-exact 0x00bf5720 (slice s00bf51d0)
@@ -6626,38 +6628,51 @@ extern "C" void __fastcall FUN_00bfd800(char* self, int edx_unused)
     return;
 }
 
-// @ 0x00bfd840
-float* GameData_s00bf_cc80::SetGameDataOwner(float* out, int index)
+#include "EA/Swarm/cTransform.h"
+inline int CountOf_bfd840(const SpVec3& v) { return v.mpEnd - v.mpBegin; }
+inline const cSPVector3& PointAt_bfd840(const SpVec3& v, int index) { return v.mpBegin[index]; }
+// EA::Swarm::cTransform's inline members, as the game's code expands them.
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
 {
-    if (mDefs.mpBegin == mDefs.mpEnd || mFlag6c != 0)
-        Cleanup();
-    int count = (int)((char*)mDefs.mpEnd - (char*)mDefs.mpBegin) / 12;
-    if (index > count || index == -1)
-        index = 0;
-    Vector3 v = ((Vector3*)mDefs.mpBegin)[index];
-    out[0] = v.x;
-    out[1] = v.y;
-    out[2] = v.z;
-
-    Matrix3 basis;
-    Matrix3_Assign(&basis, (const void*)0x168d12c);
-
-    WorldTransform wt;
-    wt.flags = 0;
-    void* sp = ((GetAccessor)(*(void***)this)[2])(this);
-    cSpatialObject_LocalToWorldTransform(sp, &wt);
-    sp = ((GetAccessor)(*(void***)this)[2])(this);
-    float scale = ((GetFloat)(*(void***)sp)[0xd])(sp);
-    if (wt.flags & 2) {
-        float x = out[0], y = out[1], z = out[2];
-        out[0] = x * wt.m.m[0] + y * wt.m.m[3] + z * wt.m.m[6];
-        out[1] = x * wt.m.m[1] + y * wt.m.m[4] + z * wt.m.m[7];
-        out[2] = x * wt.m.m[2] + y * wt.m.m[5] + z * wt.m.m[8];
+    mTranslation.x = g_defPoint[0];
+    mTranslation.y = g_defPoint[1];
+    mTranslation.z = g_defPoint[2];
+    mScale = 1.0f;
+    mRotation.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_168d12c);
+}
+inline void EA::Swarm::cTransform::SetScale(float scale)
+{
+    mScale = scale;
+}
+inline void EA::Swarm::cTransform::TransformPoint(rw::math::fpu::Vector3Template<float, 0>& point) const
+{
+    if (mFlags & kHasRotation) {
+        const float x = point.x * mRotation.xAxis.x + point.y * mRotation.yAxis.x + point.z * mRotation.zAxis.x;
+        const float y = point.x * mRotation.xAxis.y + point.y * mRotation.yAxis.y + point.z * mRotation.zAxis.y;
+        const float z = point.x * mRotation.xAxis.z + point.y * mRotation.yAxis.z + point.z * mRotation.zAxis.z;
+        _ReadWriteBarrier();
+        point.x = x;
+        point.y = y;
+        point.z = z;
     }
-    out[0] = out[0] * scale + basis.m[0];
-    out[1] = out[1] * scale + basis.m[1];
-    out[2] = out[2] * scale + basis.m[2];
-    return out;
+    point.x *= mScale; point.y *= mScale; point.z *= mScale;
+    point.x += mTranslation.x; point.y += mTranslation.y; point.z += mTranslation.z;
+}
+
+// @ 0x00bfd840
+cSPVector3 GameData_s00bf_cc80::SetGameDataOwner(int index)
+{
+    if (mDefs.empty() || mFlag6c != 0)
+        Cleanup();
+    if (index > CountOf_bfd840(mDefs) || index == -1)
+        index = 0;
+    cSPVector3 point(mDefs.mpBegin[index]);
+    EA::Swarm::cTransform transform;
+    ((SpatialObjS_s00b308f0*)AsSpatialObject())->LocalToWorldTransform((Transform*)&transform);
+    transform.SetScale(AsSpatialObject()->GetScale());
+    transform.TransformPoint(point);
+    return point;
 }
 
 // @ 0x00bfd9f0

@@ -8,3 +8,5 @@
 ../src/game/UTFSpore_Win32/EATextLayout.cpp  ?GetTextLayoutMetrics@Layout@Text@EA@@QAEMHHPBUTextStyle@23@PAULayoutMetrics@23@@Z  00890cc0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextLayout.cpp  ?GetMaxBaseline@Layout@Text@EA@@QAEMPBUTextStyle@23@@Z  00890d20  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextLayout.cpp  ?GetMinDescent@Layout@Text@EA@@QAEMPBUTextStyle@23@@Z  00890e20  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextLayout.cpp  ?ShapeGlyphs@Layout@Text@EA@@QAEIPBUTextRun@23@IPAIPBURunInfo@Typesetter@23@IPAUGlyphAttributes@23@I1@Z  0088f9b0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextLayout.cpp  ?LayoutTextLine@Layout@Text@EA@@QAEIPB_WIMMPBUTextStyle@23@PAUGlyphAttributes@23@IPAULayoutMetrics@23@@Z  00890570  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

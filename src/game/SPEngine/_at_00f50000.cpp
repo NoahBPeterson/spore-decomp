@@ -702,6 +702,11 @@ cGameCameraController::cGameCameraController(IRefCounted* owner)
 // ---------------------------------------------------------------------------------------------
 // slice s00f523a0 -- camera controller / map emit-colour helpers
 // ---------------------------------------------------------------------------------------------
+struct XForm2 { void PreRotateX(float angle); void PreRotateY(float angle); };       // 0x006ba940, 0x006baa70
+struct Transform { void RotateY(float angle); };                                      // 0x004099b0
+struct PickSrc { void Accumulate(const PickSrc& other); };                            // 0x0040ccb0
+namespace EA { namespace Swarm { struct cTransform_s005a2600 { void PreRotateX(float angle); }; } }   // 0x005a2d90
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::QuaternionTemplate<float, 0>&); }   // 0x0059c190
 namespace s00f523a0 {
 
 typedef unsigned int u32;
@@ -732,36 +737,9 @@ struct cGameCameraController {
 struct Vec3f_s00f523a0 { float x, y, z; };
 struct Matrix33_s00f523a0 { float m[9]; };
 
-struct cTransform_s00f523a0 {
-    unsigned short mFlags;              // +0x00
-    unsigned short mModificationCount;  // +0x02
-    Vec3f_s00f523a0 mTranslation;       // +0x04
-    float mScale;                       // +0x10
-    Matrix33_s00f523a0 mRotation;       // +0x14
-};
-
-struct cSPTransform_s00f523a0 {
-    unsigned short mFlags;              // +0x00
-    unsigned short mModificationCount;  // +0x02
-    Vec3f_s00f523a0 mTranslation;       // +0x04
-    float mScale;                       // +0x10
-    Matrix33_s00f523a0 mRotation;       // +0x14
-};
-
-struct cQuaternion_s00f523a0 { float x, y, z, w; };
-
 extern float DAT_016c91a4, DAT_016c91a8, DAT_016c91ac;
 extern float DAT_016c9170;
 extern Matrix33_s00f523a0 DAT_016c9174;
-
-void Matrix3_Assign(Matrix33_s00f523a0* dst, const Matrix33_s00f523a0* src);
-void Matrix3FromQuaternion(Matrix33_s00f523a0* dst, const cQuaternion_s00f523a0* q);
-void ComposeTransforms(cTransform_s00f523a0* t);
-void XForm2_PreRotateX(cTransform_s00f523a0* t, float angle);
-void XForm2_PreRotateY(cTransform_s00f523a0* t, float angle);
-void cXform_PreRotateX(cTransform_s00f523a0* t, float angle);
-void EA_Swarm_cTransform_PreRotateY(cTransform_s00f523a0* t, float angle);
-void cSPTransformOps_Assign(cSPTransform_s00f523a0* dst, const void* src);
 
 // ---- zoom-message support (from the s00f526c0 slice) ----
 struct cTerrainSphere_s00f523a0 {
@@ -789,76 +767,100 @@ struct SlotMessage_s00f523a0 {
     unsigned m38;           // +0x38
 };
 
+typedef rw::math::fpu::Matrix33Template<float, 0> CameraMatrix;
+struct CameraVector : ::rw::math::fpu::Vector3Template<float, 0> {
+    CameraVector() {}
+    CameraVector(float a, float b, float c) { x = a; y = b; z = c; }
+    CameraVector(const CameraVector& o) { x = o.x; y = o.y; z = o.z; }
+};
+// The camera's transform, laid out as EA::Swarm::cTransform, with the operations the camera needs.
+struct CameraTransform {
+    unsigned short mFlags;              // +0x00
+    unsigned short mModificationCount;  // +0x02
+    Vec3f_s00f523a0 mTranslation;       // +0x04
+    float mScale;                       // +0x10
+    Matrix33_s00f523a0 mRotation;       // +0x14
+
+    CameraMatrix& Rotation() { return (CameraMatrix&)mRotation; }
+    const CameraMatrix& Rotation() const { return (const CameraMatrix&)mRotation; }
+
+    __forceinline void SetIdentity()
+    {
+        mFlags = 0;
+        mModificationCount = 0;
+        mTranslation.x = ::s00f502b0::cSPVector3_s00f502b0::ZERO.x;
+        mTranslation.y = ::s00f502b0::cSPVector3_s00f502b0::ZERO.y;
+        mTranslation.z = ::s00f502b0::cSPVector3_s00f502b0::ZERO.z;
+        mScale = 1.0f;
+        Rotation().Assign((const CameraMatrix&)DAT_016c9174);
+    }
+    __forceinline void Translate(CameraVector offset)
+    {
+        mFlags |= 4;
+        mModificationCount++;
+        mTranslation.x += offset.x;
+        mTranslation.y += offset.y;
+        mTranslation.z += offset.z;
+    }
+    __forceinline void SetOrientation(const ::rw::math::fpu::QuaternionTemplate<float, 0>& orientation)
+    {
+        CameraMatrix rotation;
+        ::SP::Matrix3FromQuaternion(&rotation, orientation);
+        Rotation() = rotation;
+        mFlags |= 2;
+        mModificationCount++;
+    }
+    __forceinline void TransformBefore(const CameraTransform& first)
+    {
+        CameraTransform copy;
+        copy.mFlags = first.mFlags;
+        copy.mModificationCount = first.mModificationCount;
+        copy.mTranslation.x = first.mTranslation.x;
+        copy.mTranslation.y = first.mTranslation.y;
+        copy.mTranslation.z = first.mTranslation.z;
+        copy.mScale = first.mScale;
+        copy.Rotation().Assign(first.Rotation());
+        ((::PickSrc*)&copy)->Accumulate(*(const ::PickSrc*)this);
+        *(::cSPTransform*)this = *(const ::cSPTransform*)&copy;
+    }
+};
+struct cCameraView : ::s00f502b0::SP::cGameCameraController_s00f502b0 {
+    char pad28c[0x2cc - 0x28c];
+    char mCameraTransform[0x38];        // +0x2cc
+    bool mCameraTransformChanged;       // +0x304
+};
+
 // @ 0x00f523a0
-void __fastcall FUN_00f523a0(int param_1)
+void __fastcall FUN_00f523a0(cCameraView* self)
 {
-    cTransform_s00f523a0   local_a8;
-    cSPTransform_s00f523a0 local_38;
-    Matrix33_s00f523a0     local_5c;
-    Matrix33_s00f523a0     local_24;
-    float        local_6c, local_68, local_64;
-    unsigned     local_60;
-    unsigned short local_70, local_6e;
+    CameraTransform view;
+    view.SetIdentity();
+    const CameraVector forward(DAT_016c91a4, DAT_016c91a8, DAT_016c91ac);
+    const float distance = -self->mCameraDistance.current;
+    view.Translate(CameraVector(forward.x * distance, forward.y * distance, forward.z * distance));
+    ((::XForm2*)&view)->PreRotateX(-self->mCameraPitch.current);
+    ((::XForm2*)&view)->PreRotateY(self->mCameraYaw.current);
 
-    local_a8.mTranslation.x = ::s00f502b0::cSPVector3_s00f502b0::ZERO.x;
-    local_a8.mTranslation.y = ::s00f502b0::cSPVector3_s00f502b0::ZERO.y;
-    local_a8.mModificationCount = 0;
-    local_a8.mTranslation.z = ::s00f502b0::cSPVector3_s00f502b0::ZERO.z;
-    local_a8.mFlags = 0;
-    local_a8.mScale = 1.0f;
-    Matrix3_Assign(&local_a8.mRotation, &DAT_016c9174);
-
-    local_a8.mFlags |= 4;
-    local_a8.mModificationCount++;
-
-    float f = -*(float*)(param_1 + 0x10c);
-    local_a8.mTranslation.x += DAT_016c91a4 * f;
-    local_a8.mTranslation.y += DAT_016c91a8 * f;
-    local_a8.mTranslation.z += DAT_016c91ac * f;
-
-    XForm2_PreRotateX(&local_a8, *(float*)(param_1 + 0x130));
-    XForm2_PreRotateY(&local_a8, *(float*)(param_1 + 0x154));
-
-    if (*(float*)(param_1 + 0xb8) <= 1.0f && *(float*)(param_1 + 0xb8) != 1.0f) {
-        local_6c = ::s00f502b0::cSPVector3_s00f502b0::ZERO.x;
-        local_68 = ::s00f502b0::cSPVector3_s00f502b0::ZERO.y;
-        local_70 = 0;
-        local_6e = 0;
-        local_64 = ::s00f502b0::cSPVector3_s00f502b0::ZERO.z;
-        local_60 = 0x3f800000;
-        Matrix3_Assign(&local_5c, &DAT_016c9174);
-        Matrix3FromQuaternion(&local_38.mRotation, (const cQuaternion_s00f523a0*)(param_1 + 0xac));
-        for (int i = 0; i < 9; ++i)
-            local_5c.m[i] = local_38.mRotation.m[i];
-        local_70 |= 2;
-        local_38.mTranslation.x = local_6c;
-        local_6e++;
-        local_38.mTranslation.y = local_68;
-        local_38.mTranslation.z = local_64;
-        local_38.mScale = *(float*)&local_60;
-        local_38.mFlags = local_70;
-        local_38.mModificationCount = local_6e;
-        Matrix3_Assign(&local_24, &local_5c);
-        ComposeTransforms(&local_a8);
-        cSPTransformOps_Assign((cSPTransform_s00f523a0*)&local_a8, &local_38);
+    if (self->mCameraAnchorOrientation.current.w < 1.0f) {
+        CameraTransform turn;
+        turn.SetIdentity();
+        turn.SetOrientation((const ::rw::math::fpu::QuaternionTemplate<float, 0>&)self->mCameraAnchorOrientation.current);
+        view.TransformBefore(turn);
     }
 
-    if ((::s00f4fe50::g_scratchDirectionInit & 1) == 0) ::s00f4fe50::g_scratchDirectionInit |= 1;
+    ::s00f4fe50::cVec3& anchor = ::s00f4fe50::ScratchDirection();
+    const float& radius = self->mCameraAnchorRadius.current;
+    const ::s00f502b0::cSPVector3_s00f502b0& direction = self->mCameraAnchorDirection.current;
+    const CameraVector position(direction.x * radius, direction.y * radius, direction.z * radius);
+    anchor.x = position.x;
+    anchor.y = position.y;
+    anchor.z = position.z;
+    view.Translate(position);
 
-    ::s00f4fe50::g_scratchDirection.x = *(float*)(param_1 + 0x28);
-    local_a8.mFlags |= 4;
-    local_a8.mModificationCount++;
-    ::s00f4fe50::g_scratchDirection.y = *(float*)(param_1 + 0x58) * ::s00f4fe50::g_scratchDirection.x;
-    ::s00f4fe50::g_scratchDirection.z = *(float*)(param_1 + 0x5c) * ::s00f4fe50::g_scratchDirection.x;
-    ::s00f4fe50::g_scratchDirection.x = ::s00f4fe50::g_scratchDirection.x * *(float*)(param_1 + 0x54);
-    local_a8.mTranslation.x += ::s00f4fe50::g_scratchDirection.x;
-    local_a8.mTranslation.y += ::s00f4fe50::g_scratchDirection.y;
-    local_a8.mTranslation.z += ::s00f4fe50::g_scratchDirection.z;
-
-    cXform_PreRotateX(&local_a8, *(float*)(param_1 + 0x26c));
-    EA_Swarm_cTransform_PreRotateY(&local_a8, *(float*)(param_1 + 0x270));
-    cSPTransformOps_Assign((cSPTransform_s00f523a0*)(param_1 + 0x2cc), &local_a8);
-    *(unsigned char*)(param_1 + 0x304) = 0;
+    ((::EA::Swarm::cTransform_s005a2600*)&view)->PreRotateX(self->mCurrentCameraPreRotateX);
+    ((::Transform*)&view)->RotateY(self->mCurrentCameraPreRotateZ);
+    *(::cSPTransform*)&self->mCameraTransform = *(const ::cSPTransform*)&view;
+    self->mCameraTransformChanged = false;
 }
 
 // @ 0x00f526c0
@@ -910,7 +912,7 @@ void cGameCameraController::FUN_00f526c0(int ms, SP::cViewer* viewer)
         ApplyStateFromProperty(*(int*)(base + 0x30c), len - h);
     }
 
-    FUN_00f523a0((int)this);
+    FUN_00f523a0((cCameraView*)this);
 
     if (*(char*)(base + 0x365) != 0)
         (**(void (__thiscall**)(void*, float))(*(int*)this + 0x58))(this, dt);

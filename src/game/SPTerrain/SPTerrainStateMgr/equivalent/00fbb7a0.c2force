@@ -1,0 +1,9 @@
+# 0x00fbb7a0: c2's choices that make cl 15.00 build retail's bytes from SPTerrainStateMgr.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?SampleRampValue_s00fbb7a0@@YA?AURampColor_s00fbb7a0@@MHABU?$RampStops_s00fbb7a0@URampColor_s00fbb7a0@@@@ABU?$RampStops_s00fbb7a0@M@@@Z 63
+swap ?SampleRampValue_s00fbb7a0@@YA?AURampColor_s00fbb7a0@@MHABU?$RampStops_s00fbb7a0@URampColor_s00fbb7a0@@@@ABU?$RampStops_s00fbb7a0@M@@@Z 64
+swap ?SampleRampValue_s00fbb7a0@@YA?AURampColor_s00fbb7a0@@MHABU?$RampStops_s00fbb7a0@URampColor_s00fbb7a0@@@@ABU?$RampStops_s00fbb7a0@M@@@Z 65
+swap ?SampleRampValue_s00fbb7a0@@YA?AURampColor_s00fbb7a0@@MHABU?$RampStops_s00fbb7a0@URampColor_s00fbb7a0@@@@ABU?$RampStops_s00fbb7a0@M@@@Z 67
+reg ?SampleRampValue_s00fbb7a0@@YA?AURampColor_s00fbb7a0@@MHABU?$RampStops_s00fbb7a0@URampColor_s00fbb7a0@@@@ABU?$RampStops_s00fbb7a0@M@@@Z local210 xmm3
+reg ?SampleRampValue_s00fbb7a0@@YA?AURampColor_s00fbb7a0@@MHABU?$RampStops_s00fbb7a0@URampColor_s00fbb7a0@@@@ABU?$RampStops_s00fbb7a0@M@@@Z local211 xmm4
+reg ?SampleRampValue_s00fbb7a0@@YA?AURampColor_s00fbb7a0@@MHABU?$RampStops_s00fbb7a0@URampColor_s00fbb7a0@@@@ABU?$RampStops_s00fbb7a0@M@@@Z local212 xmm5

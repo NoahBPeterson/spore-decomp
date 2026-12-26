@@ -1139,6 +1139,18 @@ template <class T> static __forceinline void ReadValue(Reader* reader, T& value)
     EA::IO::IStream* const stream = reader->GetValue()->GetStream();
     EA::IO::ReadInt32(stream, (int32_t*)&value, 1, 0);
 }
+template <class T> static __forceinline void UpdateExisting(Iterator<T> it, const T& value)
+{
+    it->second = value;
+}
+
+// The signed map loads the node before reloading the value on duplicate keys.
+static __forceinline void UpdateExisting(Iterator<int> it, const int& value)
+{
+    _ReadWriteBarrier();
+    it->second = value;
+}
+
 template <class T> void ReadMap(Reader* reader, Map<T>& values)
 {
     values.clear();
@@ -1154,7 +1166,7 @@ template <class T> void ReadMap(Reader* reader, Map<T>& values)
         const Pair<T> entry(key, value);
         const typename Map<T>::Inserted result(values.insert(entry, UniqueTag()));
         if (!result.second)
-            result.first->second = value;
+            UpdateExisting(result.first, value);
     }
     reader->EndValue();
 }

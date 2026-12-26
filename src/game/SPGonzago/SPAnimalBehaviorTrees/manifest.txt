@@ -231,3 +231,6 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?EVOLVE_Activate@SP@@YA_NPAVCitizen@@PAX111PAUStateEvolve@@@Z  00d85f20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?Tick_Chase@s00d83a60@@YA_NPAUCreature@1@PAX111PAUS5@1@1M@Z  00d841a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?Tick_Wander@s00d83a60@@YA_NPAUCreature@1@@Z  00d84610  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d858a0@@YA_NPAVcSPCreatureBase_s00d8_4c50@@IIIIPAM@Z  00d858a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?GetBehaviorVectorFromResource@RelationBuilder@@QAEPAUBehaviorValues@@PAU2@IHPAIPAX2PAVcString@SP@@PAUCStringVec@@PAUDword4Vec@@PAUByteVec@@2@Z  00aeec90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d89fb0@SP@@YA_NPAVcSPCreatureBase_s00d8_9430@1@HHHHPAUReceiveItemBlock@1@@Z  00d89fb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

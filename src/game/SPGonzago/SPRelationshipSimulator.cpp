@@ -2669,55 +2669,85 @@ void __fastcall FUN_00d04a60(Vec20* v)
         operator_delete_array(v->mpBegin);
 }
 
-// @ 0x00d04aa0
-void FUN_00d04aa0(cSPUILayoutManager_s00d04750* self, WorldTree* tree)
-{
-    wt_clear_outer_s00d04750(tree);
-
-    int32_t count = 0;
-    StreamObj_s00d04750* s = self->stream();
-    void* reader = s->mpVtbl->v18(s);
-    FUN_0093a780_s00d04750(reader, (uint32_t*)&count, 1, 0);
-
-    for (int32_t i = 0; i < count; ++i) {
-        WorldValue_s00d04750 v;
-        v.mKey.mFirst = 0;
-        v.mKey.mSecond = 0;
-        v.mWorld.mFloat = g_1478d8c;
-        v.mWorld.mField = 0;
-        wt_reset_s00d04750((WorldTree*)&v.mWorld.mTree);
-
-        s = self->stream();
-        reader = s->mpVtbl->v18(s);
-        FUN_0093a780_s00d04750(reader, &v.mKey.mFirst, 1, 0);
-
-        s = self->stream();
-        reader = s->mpVtbl->v18(s);
-        FUN_0093a780_s00d04750(reader, &v.mKey.mSecond, 1, 0);
-
-        self->endScope();
-        uint8_t ser[0xa10];
-        ::new ((void*)ser) SP::cVarListSerializer(&v.mWorld, (SP::cDataSerializerGeneric*)kpVarList_s00d04750, 0x1a80d26);
-        FUN_00693e10_s00d04750(ser, 0, self);
-        self->endScope();
-
-        WorldValue_s00d04750 copy;
-        copy.mKey = v.mKey;
-        copy.mWorld.mFloat = v.mWorld.mFloat;
-        copy.mWorld.mField = v.mWorld.mField;
-        FUN_00d01a40_s00d04750(&copy.mWorld.mTree, 0, &v.mWorld.mTree);
-
-        WorldInsertResult_s00d04750 res;
-        FUN_00d040a0_s00d04750(tree, 0, (void**)&res, &copy, 0);
-        wt_clear_nested_s00d04750((WorldTree*)&copy.mWorld.mTree);
-        if (!res.mbInserted) {
-            res.mpNode->mWorld.mFloat = v.mWorld.mFloat;
-            res.mpNode->mWorld.mField = v.mWorld.mField;
-            FUN_00d02250_s00d04750(&res.mpNode->mWorld.mTree, 0, &v.mWorld.mTree);
+struct T_00d02250 { T_00d02250& operator=(const T_00d02250& source); };      // 0x00d02250
+namespace worldread_00d04aa0 {
+// The nested relation-event map; its nodes are freed in the reader itself.
+struct RelationEvents {
+    uint32_t mCompare; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
+    struct Allocator {} mAllocator;
+    RelationEvents() : mAnchor(), mnSize(0) { reset(); }
+    __forceinline RelationEvents(const RelationEvents& x) { ForwardCopyTree_00d01a40(this, &x); }      // 0x00d01a40
+    __forceinline RelationEvents& operator=(const RelationEvents& x) { *(T_00d02250*)this = *(const T_00d02250*)&x; return *this; }
+    ~RelationEvents() { DoNukeSubtree(mAnchor.mpParent); }
+    __forceinline void DoNukeSubtree(WorldNodeBase_s00d04750* node)
+    {
+        while (node) {
+            ((::WorldMapStorage*)this)->DoNukeSubtree((::eastl::rbtree_node_base*)node->mpRight);
+            WorldNodeBase_s00d04750* const left = node->mpLeft;
+            operator delete[](node);
+            node = left;
         }
-        wt_clear_nested_s00d04750((WorldTree*)&v.mWorld.mTree);
     }
-    self->endScope();
+    void reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct Relation {
+    float mFloat; uint32_t mField; RelationEvents mEvents;
+    Relation() : mFloat(g_1478d8c), mField(0) {}
+    Relation(const Relation& x) : mFloat(x.mFloat), mField(x.mField), mEvents(x.mEvents) {}
+    Relation& operator=(const Relation& x) { mFloat = x.mFloat; mField = x.mField; mEvents = x.mEvents; return *this; }
+    __forceinline bool Read(SP::cIObjectDatabaseIStream& stream)
+    {
+        SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)kVarListDescA, SP::cVarListSerializer::kSignature);
+        return serializer.Serialize(stream);
+    }
+};
+struct RelationPair {
+    Key8 first; Relation second;
+    RelationPair(const Key8& key, const Relation& value) : first(key), second(value) {}
+};
+static __forceinline void ReadUint32(SP::cIObjectDatabaseIStream& stream, uint32_t* value)
+{
+    EA::IO::IStream* const input = stream.GetRecord()->GetStream();
+    EA::IO::ReadInt32(input, (int*)value, 1, 0);
+}
+struct RelationMap : SP::RelationTree {
+    __forceinline InsertResult Insert(const RelationPair& value)
+    {
+        return DoInsertValue(*(const SP::RelationKey*)&value.first, SP::RelationUnique());
+    }
+};
+}  // namespace worldread_00d04aa0
+
+// @ 0x00d04aa0
+void FUN_00d04aa0(SP::cIObjectDatabaseIStream& stream, WorldTree* tree)
+{
+    using namespace worldread_00d04aa0;
+    ((SP::tRelSub*)tree)->FUN_00d03b10((SP::tRelNode*)tree->mAnchor.mpParent);
+    ((RelationEvents*)tree)->reset();
+
+    uint32_t count = 0;
+    ReadUint32(stream, &count);
+    for (uint32_t i = 0; i < count; i++) {
+        Key8 key = { 0, 0 };
+        Relation relation;
+        ReadUint32(stream, &key.mFirst);
+        ReadUint32(stream, &key.mSecond);
+        stream.IsGood();
+        relation.Read(stream);
+        stream.IsGood();
+
+        const SP::RelationTree::InsertResult result = ((RelationMap*)tree)->Insert(RelationPair(key, relation));
+        if (!result.mbInserted)
+            *(Relation*)&((WorldNode_s00d04750*)result.mpNode)->mWorld = relation;
+    }
+    stream.IsGood();
 }
 
 // @ 0x00d05010
@@ -3126,7 +3156,7 @@ bool RelBook::Read(SP::cIObjectDatabaseIStream& stream)
             Pair embassy;
             in = stream.GetRecord()->GetStream();
             EA::IO::ReadInt32(in, (int*)&embassy.mKey, 1, 0);
-            FUN_00d04aa0((cSPUILayoutManager_s00d04750*)&stream, (WorldTree*)&relationships);
+            FUN_00d04aa0(stream, (WorldTree*)&relationships);
             Sub04* saved = (Sub04*)&((EmbassyVectorMap&)embassies)[embassy.mKey];
             saved->FUN_00d049d0(&relationships);
         }

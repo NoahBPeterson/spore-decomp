@@ -16,6 +16,15 @@ extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void*)
 extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void*);        // IAT 0x013cc2d8
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);        // IAT 0x013cc2dc
 
+struct IterS;
+struct NodeS;
+struct TblS {  // eastl::hashtable of pairs of 8 bytes, defined in SPGonzago/_at_00b50000.cpp; the first parameter is the result
+    __declspec(noalias) IterS* erase(IterS* out, NodeS* node, NodeS** bucket);  // 0x00b51640
+};
+struct HashBase {  // defined in SPAudio/AudioSound.cpp
+    void DoFreeNodes(void* ppBuckets, unsigned int nCount);  // 0x00a1b6c0
+};
+
 namespace EA {
 namespace Allocator { class ICoreAllocator; }
 namespace Text {
@@ -174,44 +183,6 @@ TextStyle::TextStyle(const TextStyle& other)
     memcpy(this, &other, sizeof(TextStyle));
 }
 
-// @ 0x00894700  EA::Text::TextStyleManager::RemoveStyle
-// (declared in the retail EATextStyle.h; dropped from the vendored header, so supplied
-//  here as a namespace-scope function operating on the same mStyleMap layout.)
-void StyleManagerRemoveStyle(void* pStyleManager, uint32_t nStyleId)
-{
-    uint8_t* pThis = (uint8_t*)pStyleManager;
-    int32_t* pBuckets = *(int32_t**)(pThis + 0x10);       // mStyleMap.mBucketArray
-    uint32_t nBuckets =  *(uint32_t*)(pThis + 0x14);      // mStyleMap.mnBucketCount
-
-    if (nStyleId == 0xffffffffu)
-    {
-        int32_t* pBucket = pBuckets;
-        int32_t  node    = *pBucket;
-        if (node == 0)
-        {
-            do { node = *++pBucket; } while (node == 0);
-        }
-        int32_t nodeEnd = pBuckets[nBuckets];
-        while (node != nodeEnd)
-        {
-            int32_t* pRef = (int32_t*)(*(int32_t*)(node + 4) + 0); // TextStyleEx::mnRefCount
-            if (--*pRef == 0)
-            {
-                void** pAllocVtbl = *(void***)(pThis + 0x08);      // mpCoreAllocator
-                ((void (*)(int32_t, int))pAllocVtbl[3])(*(int32_t*)(node + 4), 0);
-            }
-            node = *(int32_t*)(node + 8);                          // mpNext
-            while (node == 0) { int32_t* pNextBucket = ++pBucket; node = *pNextBucket; }
-        }
-        // DoFreeNodes(buckets, nBuckets); mnElementCount = 0;
-        *(uint32_t*)(pThis + 0x18) = 0;
-    }
-    else
-    {
-        // find(nStyleId) then decrement the reference count and erase.
-        (void)nStyleId;
-    }
-}
 
 } // namespace Text
 } // namespace EA
@@ -279,7 +250,14 @@ struct StyleIdMap : TextStyleMap {
 
     Node** Buckets() { return reinterpret_cast<Node**>(mpBucketArray); }
     Iterator end() { return Iterator(Buckets()[mnBucketCount], Buckets() + mnBucketCount); }
-    Iterator find(const uint32_t& nStyleId);                               // 0x00645ed0
+    Iterator begin() { return Iterator(Buckets()); }
+    __declspec(noalias) Iterator find(const uint32_t& nStyleId);                               // 0x00645ed0
+    __forceinline Iterator erase(Iterator position) { return (this->*(Iterator (StyleIdMap::*)(Iterator))&TblS::erase)(position); }
+    void clear()
+    {
+        reinterpret_cast<HashBase*>(this)->DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
     __forceinline Node* DoFindNode(Node* pNode, const uint32_t& nStyleId) const
     {
         for (; pNode; pNode = pNode->mpNext)
@@ -312,6 +290,7 @@ public:
     virtual ~TextStyleManager();
     const TextStyle* GetStyle(uint32_t nStyleId, TextStyle* pStyle) const;
     uint32_t AddStyle(uint32_t nStyleId, const TextStyle* pStyle);
+    void RemoveStyle(uint32_t nStyleId);    // 0x00894700
     uint32_t GetUnusedStyleId();            // 0x00894810
 private:
     unsigned int mReserved;
@@ -322,6 +301,32 @@ private:
 };
 
 static const uint32_t kStyleIdAuto = 0xfffffffeu;
+static const uint32_t kStyleIdAll = 0xffffffffu;
+
+// @ 0x00894700
+void TextStyleManager::RemoveStyle(uint32_t nStyleId)
+{
+    EnterCriticalSection(mMutex);
+
+    if (nStyleId == kStyleIdAll) {
+        for (StyleIdMap::Iterator it(mStyles.Buckets()); it != mStyles.end(); ++it) {
+            TextStyleEx* const pStyle = it->mpStyle;
+            if (--pStyle->mnRefCount == 0)
+                mpCoreAllocator->Free(pStyle, 0);
+        }
+        mStyles.clear();
+    } else {
+        const StyleIdMap::Iterator it = mStyles.find(nStyleId);
+        if (it != mStyles.end()) {
+            TextStyleEx* const pStyle = it->mpStyle;
+            if (--pStyle->mnRefCount == 0)
+                mpCoreAllocator->Free(pStyle, 0);
+            mStyles.erase(it);
+        }
+    }
+
+    LeaveCriticalSection(mMutex);
+}
 
 // @ 0x00894670
 // Copies the style to pStyle when there is one, else returns the manager's own; null for an unknown id.

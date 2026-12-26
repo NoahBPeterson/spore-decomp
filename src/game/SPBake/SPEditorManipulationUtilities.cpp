@@ -14357,9 +14357,10 @@ void FUN_4a6d20(cSPEditorBlock_s004a_6690* block, BlockVector_s004a_6690* blocks
     }
 }
 
+// Every caller passes the manipulator's pile list, or 0; the function does not use it.
 // @ 0x004a6f10
 namespace SP { namespace EditorUtils {
-void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10* block)
+void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10* block, void* /*pileList*/)
 {
     AutoRefCount_s004a_6f10<cSPEditorModel_s004a_6f10> model(block->GetEditorModel());
     if (model) {

@@ -33,3 +33,4 @@
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ??0cCreatureModeInputStrategy@SP@@QAE@XZ  00d37970  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d339d0@@YAXPAURef_d31980@@0UCmp_d33a60@@@Z  00d339d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d33a60@@YAXPAURef_d31980@@00UCmp_d33a60@@@Z  00d33a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?UpdateInput@cCreatureModeInputStrategy_s00d3_2330@SP@@QAEXPAVcGameInputManager_s00d3_2330@2@I@Z  00d32df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

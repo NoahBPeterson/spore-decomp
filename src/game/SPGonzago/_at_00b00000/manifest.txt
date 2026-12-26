@@ -24,3 +24,4 @@
 ../src/game/SPGonzago/_at_00b00000.cpp  ?CreateAgentLinkFlag@cSkinner@@QAEPAXPAUAgent@@0II@Z  00b0db30  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b00000.cpp  ??4cKeySlot@@QAEAAU0@ABU0@@Z  00b0d050  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b00000.cpp  ??0cSkinner_b0d8d0@@QAE@XZ  00b0d8d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b00000.cpp  ?FindOrCreate@cPlanetRecordTable@@QAEPAVcPlanetObjectData@@PBI@Z  00b0c610  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

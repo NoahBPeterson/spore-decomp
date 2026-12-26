@@ -2572,7 +2572,7 @@ void cGameplayMarkerView_s00ae3ed0::UpdateMarkerTransform(unsigned int id, const
 }
 
 // @ 0x00ae4810
-void __stdcall StartEffect_s00ae3ed0(const rw::math::fpu::Vector3Template<float, 0>& position,
+void __stdcall StartEffect(const rw::math::fpu::Vector3Template<float, 0>& position,
                                      const rw::math::fpu::QuaternionTemplate<float, 0>& orientation)
 {
     EA::AutoRefCount<IEffect_s00ae3ed0> effect;

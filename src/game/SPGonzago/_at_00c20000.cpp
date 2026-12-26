@@ -1895,7 +1895,10 @@ extern "C" float __cdecl f_00c29880(const Vec3_s00c289b0* p1, const Vec3_s00c289
 {
 	Vec3_s00c289b0 q1 = Vec3Add(*p1, Vec3Scale(*p2, s));
 	Vec3_s00c289b0 q2 = Vec3Add(*p3, Vec3Scale(*p4, s));
-	Vec3_s00c289b0 d = Vec3Sub(q1, q2);
+	Vec3_s00c289b0 d;
+	d.x = q1.x - q2.x;
+	d.y = q1.y - q2.y;
+	d.z = q1.z - q2.z;
 	return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
 }
 

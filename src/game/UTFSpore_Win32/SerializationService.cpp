@@ -23,7 +23,7 @@ typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vecto
 void operator delete[](void*);  // 0x00f47380
 struct ARCObj;
 struct IRefLite;
-extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
+extern "C" __declspec(noalias) ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -165,6 +165,12 @@ struct BinderVector {
   void** mpEnd;
   void** mpCapacity;
   void DoInsertValue(void** position, void* const& value);           // 0x00a80dd0
+  void** erase(void** first, void** last) {
+    memcpy(first, last, (uint)((char*)mpEnd - (char*)last));
+    mpEnd -= last - first;
+    return first;
+  }
+  void clear() { erase(mpBegin, mpEnd); }
   void push_back(void* const& value) {
     if (mpEnd < mpCapacity)
       {
@@ -188,34 +194,32 @@ void SerializationService::AddPlugin(IUnknown32* obj)
   }
 }
 
+// eastl::remove for the plugin vector: find the first match, then compact the rest.
+static inline void** RemovePluginRef(void** first, void** last, IUnknown32* const& value)
+{
+  while (first != last && *first != value)
+    ++first;
+  if (first != last) {
+    void** i = first;
+    return (void**)FUN_00b6f4f0((ARCObj*)++i, (ARCObj*)last, (ARCObj*)first, (IRefLite**)&value);
+  }
+  return first;
+}
+
 // @ 0x00999640
 void SerializationService::RemovePlugin(IUnknown32* obj)
 {
-  RcVec* plugins = (RcVec*)&mPlugins.mpBegin;
-  SpVec* binders = (SpVec*)&mBinders.mpBegin;
-  void** it = plugins->b;
-  void** end = plugins->e;
-  for (; it != end; ++it) {
-    if (*it == obj) {
-      if (it != end)
-        it = (void**)FUN_00b6f4f0((ARCObj*)(it + 1), (ARCObj*)end, (ARCObj*)it, (IRefLite**)&obj);
-      break;
-    }
-  }
-  if (it != plugins->e) {
-    union { RcVec* raw; LogReporterVector* typed; } pv;
-    pv.raw = plugins;
-    union { void** raw; LogReporterVector::iterator typed; } fst;
-    fst.raw = it;
-    pv.typed->erase(fst.typed, pv.typed->mpEnd);
-    binders->clear_all();
-    void** e2 = plugins->e;
-    for (void** q = plugins->b; q != e2; ++q) {
-      IUnknown32* p = (IUnknown32*)*q;
-      if (p) {
-        void* c = p->Cast(0x4fc56322);
-        if (c)
-          binders->push_back(c);
+  void** const newEnd = RemovePluginRef(mPlugins.mpBegin, mPlugins.mpEnd, obj);
+  if (newEnd != mPlugins.mpEnd) {
+    ((LogReporterVector&)mPlugins).erase((LogReporterVector::iterator)newEnd, (LogReporterVector::iterator)mPlugins.mpEnd);
+    ((BinderVector&)mBinders).clear();
+    void** const end = mPlugins.mpEnd;
+    for (void** it = mPlugins.mpBegin; it != end; ++it) {
+      IUnknown32* plugin = (IUnknown32*)*it;
+      if (plugin) {
+        void* binder = plugin->Cast(0x4fc56322);
+        if (binder)
+          ((BinderVector&)mBinders).push_back(binder);
       }
     }
   }

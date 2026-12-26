@@ -1,1 +1,1 @@
-007ac480 302 eastl::deque<cTextureAsyncQueueEntry,eastl::allocator,64>::erase complete (iterator-recompute, block index, size/2 pivot, move_backward/move_forward block-boundary fixup, plus_assign result). Non-exact: the whole helper/member call schedule differs. [equiv: FAIL (2/134 valid inputs diverge; ours faults at 0x7a9690 where the original returns -- residual begin/end mapping error in the else-branch)] flags: /O2 /MD /Gy /EHsc /TP
+

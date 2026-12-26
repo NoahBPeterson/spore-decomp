@@ -1,1 +1,0 @@
-00890570  15  other: lifted by a tool, never hand-edited: complete, shares 95% of its instructions with the original (714 bytes, original 699); flags /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast

@@ -26,6 +26,7 @@ extern "C" char g_148f598[];
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/graphics/IndexBuffer.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
@@ -1214,6 +1215,7 @@ struct cMessageHandler {                          // the interface under it, wit
 struct cEditorHandler : cMessageHandler {         // the +0x04 base, EA::Messaging::IHandlerRC
     virtual int AddRef() = 0;
     virtual int Release() = 0;
+    virtual void DrawLayer(int, int, int, u32 layer) = 0;    // of cILayer
 };
 struct cHeightReadback {                          // a pair of extract textures and their CPU copies
     SP::cRenderTargetRectID mRects[2];
@@ -1272,6 +1274,7 @@ struct cEditorAutoHandler {
         }
     }
 };
+struct DirtyRect_s00f6_b9a0;
 struct cTerrainEditor_s00f6_9a30 : public cEditorInterface, public cEditorHandler {
     cEditorAutoHandler mAutoHandler;  // +0x08
     SP::cViewer* mRTTCamera;          // +0x1c
@@ -1311,6 +1314,8 @@ struct cTerrainEditor_s00f6_9a30 : public cEditorInterface, public cEditorHandle
     bool DrawBrushLayer(u32 param);                                   // 0x00f6a3a0
     virtual int AddRef();
     virtual int Release();
+    virtual void DrawLayer(int, int, int, u32 layer);                 // 0x00f6b9a0, of the cILayer base at +0x04
+    void MergeCPUDirtyRect(int face, const DirtyRect_s00f6_b9a0& rect);
     cTerrainEditor_s00f6_9a30();                                      // 0x00f6a4b0
     ~cTerrainEditor_s00f6_9a30();                                     // 0x00f6a5d0
     void DrawBrush(u32 a, u32 b, void* p, void* q, u32 c);            // 0x00f6a6a0
@@ -2846,7 +2851,7 @@ __declspec(noinline) void cTerrainEditorObj::MergeRectA(int slot, float* r)
 }
 
 // @ 0x00f679b0
-void cTerrainEditorObj::MergeRectB(int slot, float* r)
+__declspec(noinline) void cTerrainEditorObj::MergeRectB(int slot, float* r)
 {
     Vector4* v = (Vector4*)((char*)this + ((slot + 0xe) << 4));
     if (v->x == v->z || v->y == v->w) {
@@ -4407,6 +4412,124 @@ void QuadMgr::Destroy()
     mp208 = 0;
 }
 
+// ---- the queue of brush quads (0x00f6b9a0) ----
+struct DirtyRect_s00f6_b9a0 {
+    float mLeft, mTop, mRight, mBottom;
+    DirtyRect_s00f6_b9a0() {}
+    DirtyRect_s00f6_b9a0(float left, float top, float right, float bottom) : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+    DirtyRect_s00f6_b9a0& operator=(const DirtyRect_s00f6_b9a0& other)
+    {
+        mLeft = other.mLeft; mTop = other.mTop; mRight = other.mRight; mBottom = other.mBottom;
+        return *this;
+    }
+    __forceinline bool IsEmpty() const { return mLeft == mRight || mTop == mBottom; }
+    __forceinline void Merge(const DirtyRect_s00f6_b9a0& other)
+    {
+        mLeft   = mLeft   < other.mLeft   ? mLeft   : other.mLeft;
+        mTop    = mTop    < other.mTop    ? mTop    : other.mTop;
+        mRight  = mRight  > other.mRight  ? mRight  : other.mRight;
+        mBottom = mBottom > other.mBottom ? mBottom : other.mBottom;
+    }
+};
+struct QueuedQuad_s00f6_b9a0 {                               // QuadSource with its fields named
+    uint32_t mRaw[0x7c / 4];                                 // +0x00
+    int      mFace;                                          // +0x7c
+    ImgDescRaw mDesc;                                        // +0x80
+    int      mLod;                                           // +0xf8
+    float    mRect[4];                                       // +0xfc
+    uint32_t mnVertices;                                     // +0x10c
+    char     mVertices[0x0c * 0x10];                         // +0x110
+    uint32_t m1d0;                                           // +0x1d0
+    void*    mPolys[3];                                      // +0x1d4
+    char     mPad1e0[8];                                     // +0x1e0
+
+    __forceinline QueuedQuad_s00f6_b9a0(const QueuedQuad_s00f6_b9a0& other)
+    { ((void* (__thiscall*)(void*, const void*))FUN_00f6b670)(this, &other); }
+    __forceinline ~QueuedQuad_s00f6_b9a0() { ((QuadSource*)this)->Release(); }   // 0x00f6b2d0
+};
+struct QueuedQuadLink_s00f6_b9a0 {
+    QueuedQuadLink_s00f6_b9a0* mpNext;
+    QueuedQuadLink_s00f6_b9a0* mpPrev;
+    __forceinline void remove()
+    {
+        mpPrev->mpNext = mpNext;
+        mpNext->mpPrev = mpPrev;
+    }
+};
+struct QueuedQuadNode_s00f6_b9a0 : QueuedQuadLink_s00f6_b9a0 { QueuedQuad_s00f6_b9a0 mValue; };
+struct QuadQueue_s00f6_b9a0 : QueuedQuadLink_s00f6_b9a0 {    // eastl::list
+    __forceinline bool empty() const { return mpNext == (const QueuedQuadLink_s00f6_b9a0*)this; }
+    __forceinline int count() const                          // of a list that is not empty
+    {
+        int n = 0;
+        const QueuedQuadLink_s00f6_b9a0* p = mpNext;
+        do {
+            ++n;
+            p = p->mpNext;
+        } while (p != this);
+        return n;
+    }
+    __forceinline QueuedQuad_s00f6_b9a0& front() { return ((QueuedQuadNode_s00f6_b9a0*)mpNext)->mValue; }
+    __forceinline void DoErase(QueuedQuadLink_s00f6_b9a0* pNode)
+    {
+        pNode->remove();
+        ((QueuedQuadNode_s00f6_b9a0*)pNode)->mValue.~QueuedQuad_s00f6_b9a0();
+        operator delete[]((QueuedQuadNode_s00f6_b9a0*)pNode);
+    }
+    __forceinline void pop_front() { DoErase(mpNext); }
+};
+namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
+__forceinline void cTerrainEditor_s00f6_9a30::MergeCPUDirtyRect(int face, const DirtyRect_s00f6_b9a0& rect)
+{
+    if (((DirtyRect_s00f6_b9a0*)mCPUDirtyRect)[face].IsEmpty())
+        ((DirtyRect_s00f6_b9a0*)mCPUDirtyRect)[face] = rect;
+    else
+        ((DirtyRect_s00f6_b9a0*)mCPUDirtyRect)[face].Merge(rect);
+}
+#define QUAD_QUEUE (*(QuadQueue_s00f6_b9a0*)&TE::g_gateList)
+
+// @ 0x00f6b9a0
+// Draws the queued brush quads, a limited number a frame, and hands the finished area on to the CPU copy.
+void cTerrainEditor_s00f6_9a30::DrawLayer(int, int, int, u32 layer)
+{
+    int maxQuads = 120;
+    SP::cDirectPropertyList* const props = SP::sAppProperties;
+    if (props->HasProperty(0xd40905a7))
+        maxQuads = props->GetIntProperty(0xd40905a7);
+    if (QUAD_QUEUE.empty())
+        return;
+    QUAD_QUEUE.count();
+
+    for (int i = 0; i < maxQuads; ++i) {
+        if (QUAD_QUEUE.empty())
+            break;
+        QueuedQuad_s00f6_b9a0 quad(QUAD_QUEUE.front());
+        if (quad.mDesc.mHandle) {
+            if (!(((const u8*)quad.mDesc.mHandle)[4] & 1))
+                return;
+            if (((const u8*)quad.mDesc.mHandle)[4] & 4) {
+                QUAD_QUEUE.pop_front();
+                continue;
+            }
+        }
+        if (quad.mnVertices)
+            TextureMapQuadRTT((u32)quad.mVertices, quad.mnVertices, quad.mFace, quad.mRaw, (u32)&quad.mDesc, (void*)quad.mLod, layer);
+        else
+            DrawBrush((u32)quad.mPolys, quad.mFace, quad.mRaw, &quad.mDesc, layer);
+        ((cTerrainEditorObj*)this)->MergeRectB(quad.mFace, quad.mRect);
+        QUAD_QUEUE.pop_front();
+    }
+
+    if (QUAD_QUEUE.empty()) {
+        for (int face = 0; face < 6; ++face) {
+            DirtyRect_s00f6_b9a0& rect = ((DirtyRect_s00f6_b9a0*)mBrushDirtyRect)[face];
+            MergeCPUDirtyRect(face, rect);
+            rect = DirtyRect_s00f6_b9a0(0.0f, 0.0f, 0.0f, 0.0f);
+        }
+    }
+}
+#undef QUAD_QUEUE
+
 // @ 0x00f6bc10
 namespace TE {
 void cTerrainEditor::ResetEditor()
@@ -4745,6 +4868,58 @@ void cTerrainEditor_s00f6_c800::RenderFace(void* polys, int face, const BrushRaw
     q.m10c = 0;
     ((TE::ListHead*)&TE::g_gateList)->PushFront(&q);
     q.Release();
+}
+
+// ---- 0x00f6df40: a brush over the whole planet, one full quad per cube face
+extern "C" const unsigned char T_148f5fc[][4];   // 0x0148f5fc: which world axis each of a face's own axes is
+extern "C" const cSPVector3 DAT_015b0e10;        // 0x015b0e10 (0, 0, 1)
+
+// The direction through point (u, v) of a cube face; odd faces look the other way along the same axis.
+static __forceinline cSPVector3 CubeFaceDirection(int face, float u, float v)
+{
+    const float scale = 1.0f / sqrtf(u * u + v * v + 1.0f);
+    const unsigned char* const axes = T_148f5fc[face >> 1];
+    const float forward = (face & 1) ? -scale : scale;
+    float direction[3];
+    direction[axes[0]] = forward * u;
+    direction[axes[1]] = scale * v;
+    direction[axes[2]] = forward;
+    return cSPVector3(direction[0], direction[1], direction[2]);
+}
+
+// @ 0x00f6df40
+void cTerrainEditor_s00f4_baa0::ApplyGlobalBrush(SP::cBrushTextureInfo* texInfo, SP::cBrushHeightInfo* heightInfo,
+                                                 int flags, float)
+{
+    cBrushTextureInfo_s00f68d50* const texture = (cBrushTextureInfo_s00f68d50*)texInfo;
+    BrushTarget* const target = (BrushTarget*)heightInfo;
+    target->mWidth = 0x200;
+    target->mHeight = 0x200;
+    target->mDepth = 0x200;
+
+    const float rect[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
+    for (int face = 0; face < 6; ++face) {
+        const cSPVector3 direction = CubeFaceDirection(face, 0.0f, 0.0f);
+        const Vec3_s00f68d50* const origin = (const Vec3_s00f68d50*)&g_16c990c;
+        Vec4& plane = texture->mTexturePlane;
+        texture->mZeroUVLoc = *origin;
+        plane.x = direction.x;
+        plane.y = direction.y;
+        plane.z = direction.z;
+        plane.w = 0.0f;
+        texture->mDirectionU = *origin;
+        texture->mScaleU = 1.0f;
+        texture->mDirectionV = *origin;
+        texture->mScaleV = 1.0f;
+
+        cSPVector3 corners[4] = { DAT_015b0e10, DAT_015b0e10, DAT_015b0e10, DAT_015b0e10 };
+        corners[1].y = (float)target->mHeight;
+        corners[2].x = (float)target->mWidth;
+        corners[2].y = (float)target->mHeight;
+        corners[3].x = (float)target->mWidth;
+        ((cTerrainEditor_s00f6_c600*)this)->RenderQuads((const BrushRaw_s00f6_c800*)target, corners, 4, face,
+                                                        (const unsigned int*)texInfo, rect, true, flags);
+    }
 }
 
 // @ 0x00f6e120

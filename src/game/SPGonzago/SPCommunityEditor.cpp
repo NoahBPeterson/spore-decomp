@@ -926,6 +926,9 @@ struct IApp {
   virtual void* Slot50();                  // 0x50
 };
 struct CommunityStub {
+  virtual void Slot00();
+  virtual void Slot04();
+  virtual void Slot08();
   virtual void* Slot0c(u32 id);          // 0x0c (query interface)
   u8 pad04[0x34 - 0x04];
   IWindow mNameProvider_34;              // 0x34 (embedded provider, slot 1 = name)
@@ -940,6 +943,8 @@ struct ModelType {
   u32 mKeyA_0c;                          // 0x0c
   u8  pad10[0x14 - 0x10];
   u32 mKeyB_14;                          // 0x14
+  u8  pad18[0x24 - 0x18];
+  u32 mItemType_24;                      // 0x24
 };
 u32 __cdecl GetModelType(ModelType* p);   // 0x00d0a6e0
 struct WindowCtrl {
@@ -1033,11 +1038,6 @@ void* __cdecl FUN_00d1deb0(u32 a);        // 0xd1deb0
 void* __cdecl FUN_00d07420(u32 a);        // 0xd07420
 void* __cdecl FUN_00d07720(u32 a);        // 0xd07720
 void* __cdecl FUN_00d07a40(cCommunityEditor_s00d0_a160* self); // 0xd07a40
-void* __cdecl FUN_005c7b80();             // 0x5c7b80
-void  __cdecl FUN_005c7bc0(u32 a);        // 0x5c7bc0
-u32   __cdecl FUN_005c7e80(u32,u32,u32,u32); // 0x5c7e80
-u32   __cdecl FUN_005c7e20(u32,u32,u32,u32); // 0x5c7e20
-s32   __cdecl GetPlayerBuildingCostFromType(); // 0xc9e7c0
 s32   __cdecl FUN_00c9e7c0_();            // fallback (same idea)
 int GetPropertyInt(unsigned int instanceID, unsigned int groupID, unsigned int propertyID, int def); // 0x00bda3b0 (SPCity.cpp)
 s32   __cdecl FUN_00c9cfd0();             // 0xc9cfd0
@@ -4153,7 +4153,6 @@ void         BuildSurfaceOrientation(IEditorObj* pModel);   // 0x00b7f1f0
 IActionCircle* FUN_00bd7f40(ICreatureProxy* pCurrent);      // 0x00bd7f40
 // FUN_00bd8230 is the city route getter (City_s00bd_8230::GetRoutes)
 bool         FUN_00c3f540(ILinkAnchor* pAnchor);            // 0x00c3f540
-void         FUN_00d0d880(void* pArg, tBuildingLinkEffect* pValue);  // 0x00d0d880
 __forceinline IEffectHost* GetAudioSystem() { return (IEffectHost*)EA::Audio::GetSystemAT(); } // 0x00a206f0
 __forceinline void KillSetiEffects(uint32_t nID, void* pAudio) { ::RecordEvent2(nID, (uint32_t)pAudio); } // 0x00435ed0
 __forceinline Node* RBTreeIncrement(Node* pNode) { return (Node*)RBTreeIncrement((RBNode*)pNode); } // 0x00921580
@@ -4204,6 +4203,7 @@ struct cCommunityEditor_s00d1_1730 {
     void UpdatePlacementOverlay() { ((::cCommunityEditor_s00d0_a160*)this)->HidePlacementCursor(); }   // 0x00d0a5b0 (thiscall)
     IEditorObj* FadeOutVehicle(IEditorObj* pVehicle);                       // 0x00d0a3f0 (thiscall)
     int  EndVehiclePlacement(int nArg0, int nArg1);                         // 0x00d11730
+    void UpdateBuildingLinkEffect(unsigned int deltaTime, tBuildingLinkEffect* link);  // 0x00d0d880
     void UpdateBuildingLinkEffects(LinkMap* map, int nMode, void* pArg);    // 0x00d11f80
 };
 // ---- items of slice s00d11730 end
@@ -4683,10 +4683,6 @@ static __declspec(noinline) int FUN_00d089d0(u32 modelType, int subType)
         return SseTruncToInt(FUN_00bce400(empire));
     return -1;
 }
-int FUN_00d089d0_caller(u32* item, int subType)
-{
-    return FUN_00d089d0(item[9], subType);
-}
 
 // @ 0x00d08a70
 __declspec(noinline) u32 Obj8A70::Do(u32 a, u32 b)
@@ -5131,38 +5127,71 @@ void cCommunityEditor_s00d0_91c0::SetObjectSpecificData()
     }
 }
 
+// The posted "tool removed" form of the set-creation message: a null key.
+struct cNullKey { uint32_t mInstance, mType, mGroup; __forceinline cNullKey() : mInstance(0), mType(0), mGroup(0) {} };
+struct cToolMsgBase { __forceinline cToolMsgBase() {} virtual void Base0(); };                       // vtable 0x013ff7f0
+struct cToolMsgData { __forceinline cToolMsgData() : mField8(0) {} virtual void Data0(); int mField8; int mFieldC; };   // vtable 0x013f6c9c
+struct cToolRemovedMsg : cToolMsgBase, cToolMsgData {
+    cNullKey mKey;
+    int      mToolType;
+    __forceinline cToolRemovedMsg() {}
+};
+struct cRemovableTool {                                    // cTool: its type is slot +0x58
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual int GetToolType();                             // +0x58
+};
+struct cMessagePoster {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void PostMessage(uint32_t id, void* message, void* handler);   // +0x14
+};
+struct cCityObjects {                                      // the cCity removal members
+    void FUN_00be2070(void* turret, int);                  // 0x00be2070 (cCity::RemoveTurret)
+    void DestroyAgent(void* building);                     // 0x00be33e0 (cCity::RemoveBuilding)
+    void RemoveSlotAgent(void* object);                    // 0x00be34a0
+};
+struct cTribeObjects { void SetStimuli(int a, int b, float duration, void* source); };   // 0x00c8f470
+struct cPlayerBadges { void FUN_00fe5430(unsigned int id, int count); };                 // 0x00fe5430 (cSPBadgeManager::TrackEvent)
+static const float g_fFLTMaxStimulus = 3.402823466e+38f;   // 0x14791d8 = FLT_MAX
+
+template <class T, class P> static __forceinline T* CastSpatial(const P& object, uint32_t typeID)
+{
+    return object ? (T*)object->Cast(typeID) : 0;
+}
+
 // @ 0x00d09d30
 void cCommunityEditor_s00d0_91c0::RemoveObjectFromCommunity(cSpatialObject* obj)
 {
-    if (!mpCommunity) return;
-    cCity_s00d0_91c0* city = AsCity(mpCommunity);
-    cCommunity* comm = (cCommunity*)CastTo(mpCommunity, TYPE_cTribe);
-    if (!obj) return;
-
-    void* f1 = obj->Cast(0x0436f315);
-    void* f2 = obj->Cast(0x0e9cb8ba);
-    void* f3 = obj->Cast(0x0116d858);
-    void* f4 = obj->Cast(0x0175cdc9);
-
-    if (f1 && city) { FUN_00be2070(f1, 0); return; }
-    if (f2 && city) {
-        FUN_00be33e0(f2);
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            cSPLivingUniverse* lu = GetActivePlanetOwner_01021260();
-            if (!lu->FUN_00c70b50()) {
-                cGameNounManager* sg = (cGameNounManager*)((void*(__cdecl*)(int, int))SP::SpaceGameGet)(0, -1);
-                void* tribe = sg->GetPlayerTribe();
-                FUN_00fe5430(tribe, -1);
-                return;
-            }
-        }
+    if (!mpCommunity)
         return;
-    }
-    if (f3 && comm) {
-        FUN_00c8f470(comm, f3, 0, 0x800000, *(float*)0x14791d8, 0);
+    cCityObjects* const city = CastSpatial<cCityObjects>(mpCommunity, TYPE_cCity);
+    cCommunity* const tribe = CastSpatial<cCommunity>(mpCommunity, TYPE_cTribe);
+    if (!obj)
         return;
+
+    void* const turret = obj->Cast(0x0436f315);
+    void* const building = obj->Cast(0x0e9cb8ba);
+    cRemovableTool* const tool = (cRemovableTool*)obj->Cast(0x0116d858);
+    void* const other = obj->Cast(0x0175cdc9);
+
+    if (turret && city) {
+        city->FUN_00be2070(turret, 0);
+    } else if (building && city) {
+        city->DestroyAgent(building);
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && !GetActivePlanetOwner_01021260()->FUN_00c70b50())
+            ((cPlayerBadges*)((cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0, -1);
+    } else if (tool && tribe) {
+        cToolRemovedMsg msg;
+        msg.mToolType = tool->GetToolType();
+        msg.mKey = cNullKey();
+        ((cMessagePoster*)SP::MessageServer())->PostMessage(0x53850baf, &msg, 0);
+        ((cSpatialObject*)tribe)->Cast((uint32_t)tool);    // cTribe's slot +0xb8 removes the tool
+        ((cTribeObjects*)tribe)->SetStimuli(0, 0x800000, g_fFLTMaxStimulus, 0);
+    } else if (other && city) {
+        city->RemoveSlotAgent(other);
     }
-    if (f4 && comm) { FUN_00be34a0(f4, 0); }
 }
 
 // @ 0x00d09f00
@@ -5263,64 +5292,57 @@ u8 cCommunityEditor_s00d0_a160::CanShowPreview()
   return 0;
 }
 
+// The gauge that shows how much of the limits a palette category uses: one kind per editor situation, 12 bytes each.
+struct cLimitGauge : IRollover { u32 mData[2]; };
+struct cCityGauge : cLimitGauge { cCityGauge(void* city); };                  // 0x00d06eb0
+struct cCityComplexityGauge : cLimitGauge { cCityComplexityGauge(void* city); };     // 0x00d1deb0
+struct cColonyGauge : cLimitGauge { cColonyGauge(void* empire); };            // 0x00d07420
+struct cColonyComplexityGauge : cLimitGauge { cColonyComplexityGauge(void* empire); };   // 0x00d07720
+template <class C> static __forceinline void* LimitCity(C* community) { return community ? community->Slot0c(0xee9b2232) : 0; }
+
 // @ 0x00d0a1e0
 void cCommunityEditor_s00d0_a160::UpdateLimitMeter(s32 mode)
 {
-  u32 want = 0;
-  if (mpCommunity_40 != 0) {
-    void* p = mpCommunity_40->Slot0c(0xee9b2232);
-    if (p != 0) {
-      if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        want = (mode != 1) ? 3u : 4u;
-      } else if (mode == 1 || mode == 0) {
-        want = 2;
-      } else {
-        want = 1;
+  u32 kind;
+  if (!LimitCity(mpCommunity_40))
+    kind = 0;
+  else if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+    kind = mode == 1 ? 4 : 3;
+  else if (mode == 1 || mode == 0)
+    kind = 2;
+  else
+    kind = 1;
+
+  if (kind != mLimitMode_80) {
+    if (mpSellback_7c) {
+      mpSellback_7c->Release();
+      SporeFreeArray(mpSellback_7c);
+      mpSellback_7c = 0;
+    }
+    void* const city = LimitCity(mpCommunity_40);
+    IWindow* const window = (IWindow*)mEditorUI_88.FindWindowByID(0x499da93, 1);
+    if (window) {
+      switch (kind) {
+      case 2:
+        mpSellback_7c = new ("Editor", 0, 0, 0, 0) cCityComplexityGauge(city);
+        break;
+      case 1:
+        mpSellback_7c = new ("Editor", 0, 0, 0, 0) cCityGauge(city);
+        break;
+      case 3:
+        mpSellback_7c = new ("Editor", 0, 0, 0, 0) cColonyGauge(GetPlayerEmpire());
+        break;
+      case 4:
+        mpSellback_7c = new ("Editor", 0, 0, 0, 0) cColonyComplexityGauge(GetPlayerEmpire());
+        break;
+      }
+      if (mpSellback_7c) {
+        mpSellback_7c->Show(window);
+        mpSellback_7c->Slot08();
       }
     }
+    mLimitMode_80 = kind;
   }
-  if (want == mLimitMode_80)
-    return;
-  IRollover* old = mpSellback_7c;
-  if (old != 0) {
-    old->Release();
-    SporeFreeArray(old);
-    mpSellback_7c = 0;
-  }
-  u32 arg = 0;
-  if (mpCommunity_40 != 0)
-    arg = (u32)(SIZE_T)mpCommunity_40->Slot0c(0xee9b2232);
-  IWindow* win = (IWindow*)mEditorUI_88.FindWindowByID(0x499da93, 1);
-  IRollover* made = 0;
-  if (win != 0) {
-    switch (want) {
-    case 1:
-      if (SporeAlloc(0xc, "Editor", 0, 0, 0, 0) != 0)
-        made = (IRollover*)FUN_00d06eb0(arg);
-      break;
-    case 2:
-      if (SporeAlloc(0xc, "Editor", 0, 0, 0, 0) != 0)
-        made = (IRollover*)FUN_00d1deb0(arg);
-      break;
-    case 3:
-      if (SporeAlloc(0xc, "Editor", 0, 0, 0, 0) != 0)
-        made = (IRollover*)FUN_00d07420((u32)(SIZE_T)GetPlayerEmpire());
-      break;
-    case 4:
-      if (SporeAlloc(0xc, "Editor", 0, 0, 0, 0) != 0)
-        made = (IRollover*)FUN_00d07720((u32)(SIZE_T)GetPlayerEmpire());
-      break;
-    default:
-      break;
-    }
-    mpSellback_7c = made;
-  }
-  IRollover* cur = mpSellback_7c;
-  if (cur != 0) {
-    cur->Show(win);
-    cur->Slot08();
-  }
-  mLimitMode_80 = want;
 }
 
 // @ 0x00d0a390
@@ -5533,41 +5555,49 @@ void cCommunityEditor_s00d0_a160::Init(u32 const* pLayoutId, u32 propKey, IWindo
     ((IProperty*)mpRingDefinition_c4)->Slot24();
 }
 
+namespace SP {
+class cSPPalette_s005c_7500;
+struct cSPPaletteCursor {                         // size 0x20
+    cSPPaletteCursor();                           // 0x005c7b80
+    virtual void v0();
+    virtual void AddRef();                        // +4
+    virtual void Release();                       // +8
+    void SetPalette(cSPPalette_s005c_7500* palette);   // 0x005c7bc0
+    int GetFirst(void*, int*, int*, int*);        // 0x005c7e80
+    int GetNext(void*, int*, int*, int*);         // 0x005c7e20
+    u32 pad[7];
+};
+}
+
 // @ 0x00d0aa70
+// Writes what the player pays for a building or vehicle now into the property list of every item in the palette.
 void cCommunityEditor_s00d0_a160::RefreshBuildingCosts()
 {
-  if (SporeAlloc(0x20, "Editor", 0, 0, 0, 0) == 0)
+  SP::cSPPaletteCursor* const cursor = new ("Editor", 0, 0, 0, 0) SP::cSPPaletteCursor;
+  if (cursor == 0)
     return;
-  void* iter = (void*)FUN_005c7b80();
-  if (iter == 0)
-    return;
-  ((IWindow*)iter)->Release();
-  FUN_005c7bc0((u32)(SIZE_T)mpProjector_b0);
-  for (u32 i = FUN_005c7e80(0, 0, 0, 0); i != 0; i = FUN_005c7e20(0, 0, 0, 0)) {
-    u32 type = GetModelType((ModelType*)i);
-    s32 cost = GetPlayerBuildingCostFromType();
+  cursor->AddRef();
+  cursor->SetPalette((SP::cSPPalette_s005c_7500*)mpProjector_b0);
+  for (ModelType* item = (ModelType*)cursor->GetFirst(0, 0, 0, 0); item != 0; item = (ModelType*)cursor->GetNext(0, 0, 0, 0)) {
+    const int cost = FUN_00d089d0(item->mItemType_24, GetModelType(item));
     if (cost != -1) {
       IProperty* inst = 0;
-      IProperty* pmgr = (IProperty*)SP::PropertyManager();
+      IProperty* mgr = (IProperty*)SP::PropertyManager();
       if (inst != 0) {
+        IProperty* old = inst;
         inst = 0;
-        inst->Release();
+        old->Release();
       }
-      if (pmgr->Slot2c(((ModelType*)i)->mKeyA_0c, ((ModelType*)i)->mKeyB_14,
-                       (void**)&inst) != 0 &&
-          inst->Slot1c(0x2166464) != 0) {
-        u32 var[3];
-        var[0] = 0;
-        var[1] = 0;
-        *(s32*)&var[2] = cost;
-        inst->Slot14(0x2166464, var);
+      if (mgr->Slot2c(item->mKeyA_0c, item->mKeyB_14, (void**)&inst) != 0 && inst->Slot1c(0x2166464) != 0) {
+        EA::Variant value;
+        value = cost;
+        inst->Slot14(0x2166464, &value);
       }
       if (inst != 0)
         inst->Release();
     }
-    (void)type;
   }
-  ((IWindow*)iter)->Slot08();
+  cursor->Release();
 }
 
 // @ 0x00d0abd0
@@ -7613,7 +7643,7 @@ void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nM
 
     Node* pNode = map->Begin();
     while (pNode != map->End()) {
-        FUN_00d0d880(pArg, &pNode->value);
+        UpdateBuildingLinkEffect((unsigned int)pArg, &pNode->value);
         if (!pNode->value.mTicked && pNode->value.mState != 2 && pNode->value.mState != 3)
             pNode->value.mState = 2;
         if (pNode->value.mState != 3) {
@@ -8584,3 +8614,75 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
     return false;
 }
 }  // namespace SP
+
+// ---- the ribbon effect between two linked buildings
+struct RibbonPoint {
+    float x, y, z;
+    RibbonPoint() {}
+    RibbonPoint(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    RibbonPoint(const RibbonPoint& v) : x(v.x), y(v.y), z(v.z) {}
+    RibbonPoint& operator=(const RibbonPoint& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    RibbonPoint operator+(const RibbonPoint& b) const { return RibbonPoint(x + b.x, y + b.y, z + b.z); }
+    RibbonPoint operator-(const RibbonPoint& b) const { return RibbonPoint(x - b.x, y - b.y, z - b.z); }
+    RibbonPoint operator*(float s) const { return RibbonPoint(x * s, y * s, z * s); }
+    RibbonPoint& operator+=(const RibbonPoint& b) { x += b.x; y += b.y; z += b.z; return *this; }
+};
+template<class V> struct PointVector { V* mpBegin; V* mpEnd; V* mpCapacity; };
+namespace SP {
+// 0x00d0d6b0, defined in _at_00d0d0e0_b.cpp.  noalias: it keeps no pointer to the list
+__declspec(noalias) void CreatedInterpolatedVectorList(RibbonPoint from, RibbonPoint to, PointVector<RibbonPoint>& out);
+}
+struct RibbonPoints : PointVector<RibbonPoint> {                        // vector<cSPVector3, sp_vector_allocator>
+    const char* mAllocatorName;
+    int mAllocatorFlags;
+    RibbonPoints() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~RibbonPoints()
+    {
+        for (RibbonPoint* p = mpBegin; p < mpEnd; ++p)
+            p->~RibbonPoint();
+        DoFree(mpBegin);
+    }
+    void DoFree(RibbonPoint* p) { if (p && ((int*)p)[-1] != 0) operator delete[](p); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+template<class T> static __forceinline const T& LinkMax(const T& a, const T& b) { return a > b ? a : b; }
+template<class T> static __forceinline const T& LinkMin(const T& a, const T& b) { return a < b ? a : b; }
+static __forceinline RibbonPoint Lerp(const RibbonPoint& a, const RibbonPoint& b, float t) { return a + (b - a) * t; }
+extern const unsigned int kLinkEffectGrowTime = 400;                    // 0x014791c4
+
+// @ 0x00d0d880  SP::cCommunityEditor::UpdateBuildingLinkEffect: grow or shrink the ribbon of one building link
+void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffect(unsigned int deltaTime, tBuildingLinkEffect* link)
+{
+    float t = 0.0f;
+    RibbonPoints points;
+    if (link && link->mLinkEffect.p) {
+        const RibbonPoint& from = *(const RibbonPoint*)&link->mPos1;
+        const RibbonPoint& to = *(const RibbonPoint*)&link->mPos2;
+        switch (link->mState) {
+        case 2:
+            link->mTimer = deltaTime = LinkMax<int>((int)(link->mTimer - deltaTime), 0);
+            t = deltaTime * (1.0f / 400.0f);
+            t *= t;
+            SP::CreatedInterpolatedVectorList(from, Lerp(from, to, t), points);
+            link->mLinkEffect->SetVectorParams(0xd, (const Vec3c*)points.mpBegin, points.size());
+            link->mLinkEffect->SetFloatParams(4, &t, 1);
+            if (link->mIconEffect.p)
+                link->mIconEffect->SetFloatParams(4, &t, 1);
+            if (link->mTimer == 0)
+                link->mState = 3;
+            break;
+        case 0:
+            link->mTimer = deltaTime = LinkMin<unsigned int>(link->mTimer + deltaTime, kLinkEffectGrowTime);
+            t = deltaTime * (1.0f / 400.0f);
+            t *= t;
+            SP::CreatedInterpolatedVectorList(from, Lerp(from, to, t), points);
+            link->mLinkEffect->SetVectorParams(0xd, (const Vec3c*)points.mpBegin, points.size());
+            link->mLinkEffect->SetFloatParams(4, &t, 1);
+            if (link->mIconEffect.p)
+                link->mIconEffect->SetFloatParams(4, &t, 1);
+            if (link->mTimer == kLinkEffectGrowTime)
+                link->mState = 1;
+            break;
+        }
+    }
+}

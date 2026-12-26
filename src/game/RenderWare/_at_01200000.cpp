@@ -2891,29 +2891,51 @@ int rwcVolumeRelocateFixupReturnOne(void* a, void* b)
     FUN_012057f0((char*)a + 0x10, b);
     return 1;}
 
+// The two corners AABB::Transform reads and writes.
+struct BoxCorners {
+    __m128 mn;   // +0x00
+    __m128 mx;   // +0x10
+};
+
 // @ 0x01207180
 int AggregateVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* out)
 {
     (void)unused;
     const AABB* agg = (const AABB*)aggregateData.agg;
-    AABB src;
-    src.mn = agg->mn;
-    src.mx = agg->mx;
-
-    AABB dst;
+    BoxCorners box, moved;
+    AABB* result;
+    box.mn = agg->mn;
+    box.mx = agg->mx;
     if (xf) {
-        __m128 composed[4];
-        composed[0] = Compose(xf->xAxis.mV, xf->yAxis.mV, xf->zAxis.mV, transform.xAxis.mV);
-        composed[1] = Compose(xf->xAxis.mV, xf->yAxis.mV, xf->zAxis.mV, transform.yAxis.mV);
-        composed[2] = Compose(xf->xAxis.mV, xf->yAxis.mV, xf->zAxis.mV, transform.zAxis.mV);
-        composed[3] = _mm_add_ps(Compose(xf->xAxis.mV, xf->yAxis.mV, xf->zAxis.mV, transform.wAxis.mV),
-                                 _mm_mul_ps(xf->wAxis.mV, Splat(1.0f)));
-        src.Transform(&dst, (const Matrix44Affine*)composed);
+        _ReadWriteBarrier();
+        __m128 row0, row1, row2, row3;
+        row0 = _mm_mul_ps(xf->xAxis.mV, RowX(transform.xAxis.mV));
+        row0 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(transform.xAxis.mV)), row0);
+        row0 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(transform.xAxis.mV)), row0);
+        row1 = _mm_mul_ps(xf->xAxis.mV, RowX(transform.yAxis.mV));
+        row1 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(transform.yAxis.mV)), row1);
+        row1 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(transform.yAxis.mV)), row1);
+        row2 = _mm_mul_ps(xf->xAxis.mV, RowX(transform.zAxis.mV));
+        row2 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(transform.zAxis.mV)), row2);
+        row2 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(transform.zAxis.mV)), row2);
+        row3 = _mm_mul_ps(xf->xAxis.mV, RowX(transform.wAxis.mV));
+        row3 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(transform.wAxis.mV)), row3);
+        row3 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(transform.wAxis.mV)), row3);
+        row3 = _mm_add_ps(_mm_mul_ps(xf->wAxis.mV, Splat(1.0f)), row3);
+        // the four rows are written to the matrix only once all of them are known, the translation last
+        _ReadWriteBarrier();
+        Transform4 world;
+        world.c0 = row0;
+        world.c1 = row1;
+        world.c2 = row2;
+        _ReadWriteBarrier();
+        world.t = row3;
+        result = ((AABB*)&box)->Transform((AABB*)&moved, (const Matrix44Affine*)&world);
     } else {
-        src.Transform(&dst, &transform);
+        result = ((AABB*)&box)->Transform((AABB*)&moved, &transform);
     }
-    out->mn = dst.mn;
-    out->mx = dst.mx;
+    out->mn = result->mn;
+    out->mx = result->mx;
     return 1;
 }
 
@@ -3324,6 +3346,7 @@ struct BoxVolume {
         uint32_t m_key50;                               // +0x50
         float mRadius;                                  // +0x50
     };
+    int GetBBox(const Matrix44Affine* xf, const void* unused, AABB* out) const;                           // 0x01209060
     int CreateInstance(void* out, const void* transform) const;
     int LinearCast(const __m128* from, const __m128* to, const Transform4* xf, VolumeCastResult* out);   // 0x012080d0
 };
@@ -3865,12 +3888,6 @@ private:
     int  m_mask;               // +0x08
 };
 
-// The bounding-box builder is a thiscall member (ecx = the transform, three stack arguments).
-class hkAabbUtil {
-public:
-    int calcAabb(const hkAabbShape* b, int unused, hkVector4* out);
-};
-
 // Swept-transform family (hkSweptTransformUtil, hkSweptTransform, hkMotionState).  The vector, quaternion, rotation and
 // transform types they use are stand-ins named by the slice that wrote them; the matching real classes are in the
 // hkVector4 / hkQuaternion / hkRotation / hkTransform headers.
@@ -3920,58 +3937,34 @@ struct hkMath {
 };
 
 // @ 0x01209060
-// Axis-aligned box from a transform: rotates the four rows by "b" (identity when
-// b is null) and expands by the radii at +0x44/+0x48/+0x4c plus the padding at
-// +0x50.  Writes the min corner at out[0] and the max corner at out[0x10].
-int hkAabbUtil::calcAabb(const hkAabbShape* b, int unused, hkVector4* out)
+int BoxVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* out) const
 {
     (void)unused;
-    __m128 m0 = _mm_load_ps(((const hkAabbShape*)this)->m);
-    __m128 r0, r1, r2, r3;
-
-    if (b != 0) {
-        __m128 b0 = _mm_load_ps(b->m);
-        __m128 b1 = _mm_load_ps(b->m + 4);
-        __m128 b2 = _mm_load_ps(b->m + 8);
-
-        r0 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(b0, _mm_shuffle_ps(m0, m0, 0x00)),
-                                   _mm_mul_ps(b1, _mm_shuffle_ps(m0, m0, 0x55))),
-                        _mm_mul_ps(b2, _mm_shuffle_ps(m0, m0, 0xaa)));
-
-        __m128 m1 = _mm_load_ps(((const hkAabbShape*)this)->m + 4);
-        r1 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(b0, _mm_shuffle_ps(m1, m1, 0x00)),
-                                   _mm_mul_ps(b1, _mm_shuffle_ps(m1, m1, 0x55))),
-                        _mm_mul_ps(b2, _mm_shuffle_ps(m1, m1, 0xaa)));
-
-        __m128 m2 = _mm_load_ps(((const hkAabbShape*)this)->m + 8);
-        r2 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(b0, _mm_shuffle_ps(m2, m2, 0x00)),
-                                   _mm_mul_ps(b1, _mm_shuffle_ps(m2, m2, 0x55))),
-                        _mm_mul_ps(b2, _mm_shuffle_ps(m2, m2, 0xaa)));
-
-        __m128 m3 = _mm_load_ps(((const hkAabbShape*)this)->m + 12);
-        __m128 b3 = _mm_load_ps(b->m + 12);
-        r3 = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(b0, _mm_shuffle_ps(m3, m3, 0x00)),
-                                              _mm_mul_ps(b1, _mm_shuffle_ps(m3, m3, 0x55))),
-                                   _mm_mul_ps(b2, _mm_shuffle_ps(m3, m3, 0xaa))),
-                        _mm_mul_ps(b3, _mm_set1_ps(1.0f)));
+    __m128 row0 = m_row0;
+    __m128 row1, row2, row3;
+    if (xf) {
+        row0 = _mm_mul_ps(xf->xAxis.mV, RowX(m_row0));
+        row0 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(m_row0)), row0);
+        row0 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(m_row0)), row0);
+        row1 = _mm_mul_ps(xf->xAxis.mV, RowX(m_row1));
+        row1 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(m_row1)), row1);
+        row1 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(m_row1)), row1);
+        row2 = _mm_mul_ps(xf->xAxis.mV, RowX(m_row2));
+        row2 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(m_row2)), row2);
+        row2 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(m_row2)), row2);
+        row3 = _mm_mul_ps(xf->xAxis.mV, RowX(m_row3));
+        row3 = _mm_add_ps(_mm_mul_ps(xf->yAxis.mV, RowY(m_row3)), row3);
+        row3 = _mm_add_ps(_mm_mul_ps(xf->zAxis.mV, RowZ(m_row3)), row3);
+        row3 = _mm_add_ps(_mm_mul_ps(xf->wAxis.mV, Splat(1.0f)), row3);
     } else {
-        r0 = m0;
-        r1 = _mm_load_ps(((const hkAabbShape*)this)->m + 4);
-        r2 = _mm_load_ps(((const hkAabbShape*)this)->m + 8);
-        r3 = _mm_load_ps(((const hkAabbShape*)this)->m + 12);
+        row1 = m_row1;
+        row2 = m_row2;
+        row3 = m_row3;
     }
-
-    __m128 neg = _mm_set1_ps(-1.0f);
-    __m128 ext = _mm_add_ps(
-        _mm_add_ps(
-            _mm_add_ps(
-                _mm_mul_ps(_mm_max_ps(_mm_mul_ps(neg, r0), r0), _mm_set1_ps(((const hkAabbShape*)this)->m[0x11])),
-                _mm_mul_ps(_mm_max_ps(_mm_mul_ps(neg, r1), r1), _mm_set1_ps(((const hkAabbShape*)this)->m[0x12]))),
-            _mm_mul_ps(_mm_max_ps(_mm_mul_ps(neg, r2), r2), _mm_set1_ps(((const hkAabbShape*)this)->m[0x13]))),
-        _mm_set1_ps(((const hkAabbShape*)this)->m[0x14]));
-
-    _mm_store_ps(&out->x, _mm_sub_ps(r3, ext));
-    _mm_store_ps(&out[1].x, _mm_add_ps(r3, ext));
+    const __m128 extent = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(Abs(row0), Splat(m_extent0)),
+        _mm_mul_ps(Abs(row1), Splat(m_extent1))), _mm_mul_ps(Abs(row2), Splat(m_extent2))), _mm_set_ps(mRadius, mRadius, mRadius, mRadius));
+    _mm_store_ps((float*)&out->mn, _mm_sub_ps(row3, extent));
+    _mm_store_ps((float*)&out->mx, _mm_add_ps(row3, extent));
     return 1;
 }
 

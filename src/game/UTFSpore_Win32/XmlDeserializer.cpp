@@ -836,87 +836,91 @@ void XmlReaderState::Splice(void* param_2)
 
 // @ 0x0099aa20
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
-bool XmlReaderState::ParsePropertyValue(double* param_2, unsigned param_3, wchar_t* param_4)
+bool XmlReaderState::ParsePropertyValue(double* value, unsigned type, wchar_t* text)
 {
-    switch (param_3) {
+    switch (type) {
     case 2:
-        *(bool*)param_2 = (_wcsicmp(param_4, L"true") == 0);
-        return 1;
+        *(bool*)value = (_wcsicmp(text, L"true") == 0);
+        break;
     case 3:
-        *(char*)param_2 = (char)wcstol(param_4, 0, 0);
-        return 1;
+        *(char*)value = (char)wcstol(text, 0, 0);
+        break;
     case 4:
-        *(short*)param_2 = (short)wcstol(param_4, 0, 0);
-        return 1;
+        *(short*)value = (short)wcstol(text, 0, 0);
+        break;
     case 5:
-        *(uint32_t*)param_2 = (uint32_t)wcstol(param_4, 0, 0);
-        return 1;
+        *(uint32_t*)value = (uint32_t)wcstol(text, 0, 0);
+        break;
     case 6:
-        *(long long*)param_2 = (long long)StrtoI6416(param_4, 0, 0);
-        return 1;
+        *(long long*)value = (long long)StrtoI6416(text, 0, 0);
+        break;
     case 7:
-        *(char*)param_2 = (char)wcstoul(param_4, 0, 0);
-        return 1;
+        *(char*)value = (char)wcstoul(text, 0, 0);
+        break;
     case 8:
-        *(short*)param_2 = (short)wcstoul(param_4, 0, 0);
-        return 1;
+        *(short*)value = (short)wcstoul(text, 0, 0);
+        break;
     case 9:
-        *(uint32_t*)param_2 = (uint32_t)wcstoul(param_4, 0, 0);
-        return 1;
+        *(uint32_t*)value = (uint32_t)wcstoul(text, 0, 0);
+        break;
     case 10:
-        *(unsigned long long*)param_2 = (unsigned long long)FUN_0092d710(param_4, 0, 0);
-        return 1;
+        *(unsigned long long*)value = (unsigned long long)FUN_0092d710(text, 0, 0);
+        break;
     case 11:
-        *(float*)param_2 = (float)wcstod(param_4, 0);
-        return 1;
+        *(float*)value = (float)wcstod(text, 0);
+        break;
     case 12:
-        *param_2 = wcstod(param_4, 0);
-        return 1;
+        *value = wcstod(text, 0);
+        break;
     case 13:
+        break; // This type succeeds without writing to the destination.
     case 18:
-        *(void**)param_2 = StrDup(param_4);
-        return 1;
+        *(void**)value = StrDup(text);
+        break;
     case 14: {
-        int n = swscanf(param_4, L"%d,%d,%d,%d", (char*)param_2, (char*)param_2 + 4,
-                            (char*)param_2 + 8, (char*)param_2 + 12);
+        int* components = reinterpret_cast<int*>(value);
+        int n = swscanf(text, L"%d,%d,%d,%d", &components[0], &components[1], &components[2], &components[3]);
         if (n != 4) {
             Result() = (void*)0x2fc50006;
-            return 0;
+            return false;
         }
-        return 1;
+        break;
     }
     case 15: {
-        int n = swscanf(param_4, L"%d,%d", (char*)param_2, (char*)param_2 + 4);
+        int* components = reinterpret_cast<int*>(value);
+        int n = swscanf(text, L"%d,%d", &components[0], &components[1]);
         if (n != 2) {
             Result() = (void*)0x2fc50006;
-            return 0;
+            return false;
         }
-        return 1;
+        break;
     }
     case 16: {
-        int n = swscanf(param_4, L"%g,%g,%g,%g", (char*)param_2, (char*)param_2 + 4,
-                            (char*)param_2 + 8, (char*)param_2 + 12);
+        float* components = reinterpret_cast<float*>(value);
+        int n = swscanf(text, L"%g,%g,%g,%g", &components[0], &components[1], &components[2], &components[3]);
         if (n != 4) {
             Result() = (void*)0x2fc50006;
-            return 0;
+            return false;
         }
-        return 1;
+        break;
     }
     case 17: {
-        int n = swscanf(param_4, L"%g,%g", (char*)param_2, (char*)param_2 + 4);
+        float* components = reinterpret_cast<float*>(value);
+        int n = swscanf(text, L"%g,%g", &components[0], &components[1]);
         if (n != 2) {
             Result() = (void*)0x2fc50006;
-            return 0;
+            return false;
         }
-        return 1;
+        break;
     }
     case 19:
     case 20:
         Result() = (void*)0x2fc50006;
-        return 0;
+        return false;
     default:
-        return 0;
+        return false;
     }
+    return true;
 }
 }}}  // namespace EA::UTFWinTools::UTFWinToolsInternal
 

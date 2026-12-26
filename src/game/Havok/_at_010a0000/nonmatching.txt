@@ -5,8 +5,6 @@
 010a3a70  0  migrate: byte-exact in match/slices/s010a32c0/s010a32c0.cpp, not yet in src/game: hkConstraintData/hkConstraintInstance stand-in names differ from the slice's shared header
 010a0130 0 havok-equivalent flags: /vc71 /O2 /MD /Gy /EHsc /TP; this module's marker defers to the proven slice (the module TU only builds with cl 15, the slice rebuilds under /vc71)
 010a0190 0 havok-equivalent flags: /vc71 /O2 /MD /Gy /EHsc /TP
-010a2ac0 183 schedule: the monitor-stream helpers each re-read TlsGetValue(g_hkMonitorStreamCurrentTls) after the current<end test before storing the timer entry (3 calls per block, as retail); m_startTime >= m_worldTimeResetDelay and the splitSimulationIslands/resetWorldTime/checkDeactivation targets are right. Still differs: `rdtsc` placement, the fp compare lowering (retail `fcomp` + `test ah,1` against ours `fcompp` + `test ah,0x41`), and the push-ebp frame order. flags: /vc71 /O2 /MD /Gy /TP /GS- /fp:fast
-010a2db0 35 size 875 vs 941; original keeps a frame pointer for the aabb local; equiv UNSUPPORTED (0/400 valid inputs) flags: /vc71 /O2 /MD /Gy /TP /GS- /fp:fast
 010a32c0 520 havok-equivalent; equiv UNSUPPORTED (unresolved refs: hkMemoryWatchdog_getMaxAllowedMemory/getUsedMemory annotation-implausible, hkWorld_integrateIslandsAtPsi) flags: /O2 /MD /Gy /TP /GS- /fp:fast
 010a3a90 297 frame: 28 bytes left; retail frame 0x50, ours 0x30. The second cross product stores x to the vector and y and z to separate float temporaries. Earlier: havok-equivalent; equiv FAIL: 5/43, atan2fApproximation arg ULP (x87 vs folded constant) flags: /O2 /MD /Gy /TP /GS- /fp:fast
 010a3c90 327 havok-equivalent; equiv FAIL: 5/5, ours faults at 010a7767 (hkSetInvMassBuildJacobian scratch sizing) flags: /O2 /MD /Gy /TP /GS- /fp:fast

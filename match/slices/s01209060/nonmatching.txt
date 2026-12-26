@@ -1,4 +1,3 @@
-01209060  347  complete  SSE box builder (this + 3 stack args); identical results, but regalloc uses ecx as scratch and the original leaves this in ecx [equiv: UNSUPPORTED]
 01209220  n/a  n/a  not a function: static Havok class-descriptor data (34 8f 4f 01 ...), no code emitted
 01209540  n/a  complete  hkUnionFind::addEdge loop-form/regalloc differs (186 vs 215 bytes), identical behaviour [equiv: PASS]
 01209c50  577  complete  hkSweptTransformUtil::lerp2; x87 excess-precision spill pattern differs, results agree to <=4 ulp; equiv's mismatch is one dword of the shared scratch pool (freed between runs and rebuilt with different intermediate values), not a function result [equiv: UNSUPPORTED]

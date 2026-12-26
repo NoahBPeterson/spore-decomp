@@ -10237,53 +10237,6 @@ extern "C" char PickUpdate(Obj* obj) throw(...)
   return ok;
 }
 
-// @ 0x00efdc00
-void ToolSnapUpdate()
-{
-  UICtx* g = (*(UICtx**)&g_016c7b88);
-  Obj* obj = (Obj*)g->fc;
-  float* rc = (float*)GetEnt((XGet*)obj);
-  ThingA* t = (ThingA*)FUN_00b18e00((VObj*)obj);
-  const Vector3* s = &(*(UICtx**)&g_016c7b88)->v7c;
-  Vector3 r;
-  float f;
-  if (RayHitPlane(s, &r)) {
-    float dx = r.x - s->x, dy = r.y - s->y, dz = r.z - s->z;
-    float inv = 1.0f / (float)sqrt((double)(s->x * s->x + s->y * s->y + s->z * s->z));
-    f = (s->x * inv) * dx + (inv * s->z) * dz + (inv * s->y) * dy;
-  }
-  g = (*(UICtx**)&g_016c7b88);
-  f = f - g->fa0;
-  float inv2 = 1.0f / (float)sqrt((double)(g->v7c.x * g->v7c.x + g->v7c.y * g->v7c.y + g->v7c.z * g->v7c.z));
-  r.x = g->v7c.x + (g->v7c.x * inv2) * f;
-  r.y = g->v7c.y + (g->v7c.y * inv2) * f;
-  r.z = g->v7c.z + (g->v7c.z * inv2) * f;
-  float* pos = rc + 1;
-  AT(float, rc, 4) = r.x;
-  AT(float, rc, 8) = r.y;
-  AT(float, rc, 0xc) = r.z;
-  SelState st;
-  st.a = 2; st.b = 0; st.c = 1; st.d = 0.0f; st.flags = 0;
-  f00eed720((cNoun *)rc, (SpinOwner *)t, (SpinOut *)&st);
-  int b = (st.flags >> 4) & 1;
-  int one = 1;
-  AT(float, rc, 0x220) = f_00eec370(pos, b, (int)&one);
-  char bx, by;
-  f_00eec8e0((int*)rc, &bx, &by);
-  float v = AT(float, rc, 0x220);
-  if ((v > 0.0f && by == 0) || (v < 0.0f && bx == 0)) {
-    Vector3 buf;
-    Vector3* p = (Vector3*)((cPlanetModel_s00b82470*)SP::PlanetModel())->ProjectToSurface((Vec3_s00b82470*)&buf, (Vec3_s00b82470 const*)pos, (char)b, 1, 1, 0);
-    AT(float, rc, 4) = p->x;
-    AT(float, rc, 8) = p->y;
-    AT(float, rc, 0xc) = p->z;
-    AT(float, rc, 0x220) = 0.0f;
-  }
-  ((s00f3cf10::cSec3*)((*(G2**)&gpGlobalUI)->f74))->FUN_00f3da90((char*)rc, 0);
-  if (g_15acb40)
-    FUN_00eee760(rc, (ListRange*)(*(UICtx**)&g_016c7b88)->v8c);
-}
-
 // @ 0x00efde90
 // NOTE: retail compares byte +0x18 with 1 (see the instruction diff). The branch that skips the
 // COM-interface query when the selected object answers 0x137e8e0 (TAG_ANIM_TARGET) is kept.

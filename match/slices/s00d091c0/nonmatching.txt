@@ -2,4 +2,3 @@
 00d091c0 861 SP::cCommunityEditor::FUN_00d091c0 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (3.7% coverage). Not exact: large switch/jump-table control flow, frame and register allocation differ (389 vs 915 bytes)
 00d098b0 158 SP::cCommunityEditor::GetCameraZoomProgramID complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (13.3% coverage). Not exact: vtable cast/GetMode call ordering vs cl scheduling
 00d09ad0 502 SP::cCommunityEditor::SetObjectSpecificData complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (7.6% coverage). Not exact: loop unrolling and repeated cast-call sequences scheduled differently
-00d09d30 398 SP::cCommunityEditor::RemoveObjectFromCommunity complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (19.7% coverage). Not exact: container iteration/erase and cast-call ordering

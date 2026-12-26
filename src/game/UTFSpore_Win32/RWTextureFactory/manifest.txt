@@ -9,3 +9,4 @@
 ../src/game/UTFSpore_Win32/RWTextureFactory.cpp  ?InitTextureResources@RWTexResource@@QAEXXZ  00998250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/RWTextureFactory.cpp  ?ReadResource@RWTextureFactory@UTFWinTools@EA@@UAE_NPAVRecord@ResourceMan@3@PAVResource@53@PAXI@Z  009983d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/RWTextureFactory.cpp  ?WriteResource@RWTextureFactory@UTFWinTools@EA@@UAE_NPAVResource@ResourceMan@3@PAVRecord@53@PAXI@Z  00998530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/RWTextureFactory.cpp  ?ReadResource@HMFactory@@QAE_NPAUTextureRecord_009983d0@@PAUHitMaskContainer@@PAXI@Z  00997dc0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

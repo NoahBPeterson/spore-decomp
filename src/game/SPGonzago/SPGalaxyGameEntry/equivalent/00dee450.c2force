@@ -1,3 +1,0 @@
-# 0x00dee450: c2's choices that make cl 15.00 build retail's bytes from SPGalaxyGameEntry.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?HandleMessage@cGalaxyUIHandler_s00de_e450@@QAE_NIPAX@Z this ebp

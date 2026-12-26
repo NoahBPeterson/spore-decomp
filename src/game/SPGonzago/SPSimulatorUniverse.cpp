@@ -296,10 +296,15 @@ struct cSimulatorUniverse_s0100_d0d0 {
     void Write(cOutStream* pOut);   // 0x0100d560
     void Read(cOutStream* pOut);    // 0x0100d790
 };
+struct UniverseAction;
+template <typename T> struct RefVector;
+struct cSPMission_s0101_37b0;
+typedef RefVector<cSPMission_s0101_37b0> RunningEventList;
 struct WarAttackEvent {
     uint8_t pad00[8];
     uint64_t mTimeSinceLastRaid;    // +0x08
     float GetEventFrequency(uint64_t deltaMs);   // 0x0100dfb0
+    int TryCreateMission(UniverseAction& action, RunningEventList& missions);   // 0x01013200
 };
 struct cGrobShockSelection {
     uint8_t pad000[0x110];
@@ -1179,6 +1184,7 @@ struct PirateRaidPlunderEvent {
     virtual void vf0();
     uint64_t mTimeSinceLastRaidMSec;
     float GetEventFrequency(uint64_t deltaMs);
+    int TryCreateMission(UniverseAction& action, RunningEventList& missions);   // 0x010133c0
 };
 struct PirateRaidAllyEvent_s0100_f3e0 {
     virtual void vf0();
@@ -3089,32 +3095,80 @@ static __forceinline void* AllocateVectorMemory(u32 size, u32 alignment, u32 ali
     return operator new[](size, "Simulator", 0, 0, file, 0xd1);
   return operator new[](size, alignment, alignmentOffset, "Simulator", 0, 0, file, 0xd1);
 }
-// eastl::vector<unsigned int> of n zeros, as retail inlines it
-struct WeightList {
+// eastl::vector<T> of n zeros, as retail inlines it
+template <typename T>
+struct WeightVector {
   struct allocator_type {                // eastl::sp_vector_allocator: never written, and a copy copies nothing
     u32 mUnused[2];
     allocator_type() {}
     allocator_type(const allocator_type&) {}
   };
-  u32* mpBegin;                          // 0x00
-  u32* mpEnd;                            // 0x04
-  u32* mpCapacity;                       // 0x08
+  T* mpBegin;                            // 0x00
+  T* mpEnd;                              // 0x04
+  T* mpCapacity;                         // 0x08
   allocator_type mAllocator;             // 0x0c
-  static __forceinline u32* Allocate(int n) { return n ? (u32*)AllocateVectorMemory(n * sizeof(u32), 4, 0) : 0; }
-  __forceinline explicit WeightList(int n, const allocator_type& allocator = allocator_type()) : mAllocator(allocator)
+  static __forceinline T* Allocate(int n) { return n ? (T*)AllocateVectorMemory(n * sizeof(T), 4, 0) : 0; }
+  __forceinline explicit WeightVector(int n, const allocator_type& allocator = allocator_type()) : mAllocator(allocator)
   {
     mpBegin = Allocate(n);
     mpCapacity = mpBegin + n;
     mpEnd = mpCapacity;
-    for (u32* p = mpBegin; n > 0; --n)
+    for (T* p = mpBegin; n > 0; --n)
       *p++ = 0;
   }
-  __forceinline ~WeightList()
+  __forceinline ~WeightVector()
   {
-    if (mpBegin && mpBegin[-1])
+    if (mpBegin && ((int*)mpBegin)[-1])
       operator delete[](mpBegin);
   }
 };
+typedef WeightVector<u32> WeightList;
+typedef WeightVector<float> FloatWeightList;
+
+// 0x00fec010, whose body the caller below sees: it reads the weights and changes nothing
+__declspec(noinline) int PickWeightedIndex(const FloatWeightList* pWeights)
+{
+  double total = 0.0;
+  for (const float* p = pWeights->mpBegin; p != pWeights->mpEnd; ++p)
+    total += *p;
+  if (total > 0.0) {
+    const double draw = SP::sMathRandom.RandomDoubleUniform() * total;
+    if (draw < total) {
+      double sum = 0.0;
+      int index = 0;
+      for (const float* p = pWeights->mpBegin; p != pWeights->mpEnd; ++p, ++index) {
+        sum += *p;
+        if (draw < sum)
+          return index;
+      }
+    }
+    return (pWeights->mpEnd - pWeights->mpBegin) - 1;
+  }
+  return pWeights->mpEnd - pWeights->mpBegin;
+}
+
+// @ 0x010133c0
+int SP::PirateRaidPlunderEvent::TryCreateMission(UniverseAction& action, RunningEventList& missions)
+{
+  ((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo();   // retail drops this result and the next
+  GetPlayerHomePlanet();
+  const PlanetRecordVector& planets = ((cSpaceGame*)SpaceGameGet())->mpStars_30->mPlanets_2c;
+  const int count = planets.mpEnd - planets.mpBegin;
+  FloatWeightList weights(count);
+  for (int i = 0; i < count; ++i) {
+    SP::cPlanetRecord* const pPlanet = planets.mpBegin[i].mpObject;
+    weights.mpBegin[i] = (float)FUN_010103f0(pPlanet);
+  }
+  const int pick = PickWeightedIndex(&weights);
+  if (pick < count) {
+    SP::cPlanetRecord* const pPlanet = planets.mpBegin[pick].mpObject;
+    if (pPlanet) {
+      mTimeSinceLastRaidMSec = 0;
+      return action.Start(pPlanet, missions);
+    }
+  }
+  return 0;
+}
 
 // @ 0x01013d20
 bool SimUniverse::StartEvent(u32 eventID)
@@ -3279,6 +3333,35 @@ struct PlanetRecordCopy : PlanetRecordBuffer {
 // eastl::sort
 void SortPlanets_01024df0(EA::AutoRefCount<SP::cPlanetRecord>* first, EA::AutoRefCount<SP::cPlanetRecord>* last,
                           bool (*compare)(cGameNoun*, cGameNoun*));
+
+bool c8ba00(void* planetRecord);                            // 0x00c8ba00
+// @ 0x01013200
+int WarAttackEvent::TryCreateMission(UniverseAction& action, RunningEventList& missions)
+{
+    mTimeSinceLastRaid = 0;
+    const PlanetRecordVector& planets = ((cSpaceGame*)SpaceGameGet())->mpStars_30->mPlanets_2c;
+    SP::cPlanetRecord* const pHomePlanet = (SP::cPlanetRecord*)::GetPlayerHomePlanet();
+    RefVector<SP::cPlanetRecord> targets;
+
+    const int planetCount = planets.size();
+    for (int i = 0; i < planetCount; ++i) {
+        SP::cPlanetRecord* const pPlanetRecord = planets[i].mpObject;
+        if (c8ba00(pPlanetRecord))
+            continue;
+        if (pPlanetRecord == pHomePlanet
+            && SimCivObject_CountBuildings((SimCivObject_c7*)pHomePlanet) <= (int)((cGameDataStub_s0096_7e70*)FUN_0107bcb0())->GetGameDataOwner())
+            continue;
+        if (g_16dc798->FUN_0100fb00(pPlanetRecord))
+            targets.push_back(pPlanetRecord);
+    }
+    if (targets.mpBegin != targets.mpEnd) {
+        SP::cPlanetRecord* const pVictimPlanetRecord =
+            targets.mpBegin[SP::sMathRandom.RandomUint32Uniform(targets.mpEnd - targets.mpBegin)].mpObject;
+        if (pVictimPlanetRecord)
+            return action.Start(pVictimPlanetRecord, missions);
+    }
+    return 0;
+}
 
 // @ 0x01014220
 int GrobWarAttackEvent::TryCreateMission(UniverseAction& action, RunningEventList& missions)

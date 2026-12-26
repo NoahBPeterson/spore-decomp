@@ -68,3 +68,6 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ?OnInputMessage_s00b1af20@cInputHandler_s00b1af20@@QAE_NIPAUIMessage_s00b1af20@@@Z  00b1af20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?PickPosition@@YA?AUcSPVector3@@I@Z  00b19000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b175e0@@YAXPAUToolShape@@PAUVec3_b172b0@@@Z  00b175e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b134a0@cTerrainCameraController_b12890@@QAEXXZ  00b134a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FindClosestGameData_s00b1add0@@YAPAXIH@Z  00b1add0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?CheckPawnFlags@@YA_NPAUIObj@@E@Z  00b18f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

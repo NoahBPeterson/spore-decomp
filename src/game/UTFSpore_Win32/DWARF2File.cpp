@@ -835,6 +835,8 @@ void Parser::F919090(void* a1)
 {
     if (a1 == (void*)mCur.a) {
         f88 = 1;
+        mSeg = mCur;
+        return;
     } else if (mSeg.d != 0 && a1 >= (void*)mSeg.a && a1 < (void*)mCur.a) {
         f88 = 1;
         return;

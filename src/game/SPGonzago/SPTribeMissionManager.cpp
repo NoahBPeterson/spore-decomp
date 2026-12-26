@@ -11,6 +11,9 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/MissionMgr.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/cSPCreatureCitizen.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cSPSpaceToolData.h"
 #include "EA/IO/StreamAdapter.h"
 struct VObj3;
 struct VSink;
@@ -176,6 +179,127 @@ struct TM {
     void RegisterCityHallAndStartCinematic(int* pos);  // 0x00cd43e0
 };
 // ---- items of slice s00cd3480 end
+
+struct GoalVec { char* FindOrAdd(unsigned int* key); };                   // 0x00ba4e60
+struct PlanetCls { int* FUN_00c735e0(int* key); };                        // 0x00c735e0
+struct Planet_s00cf_4660 : PlanetCls { bool Known(unsigned int* key); };  // 0x00c744e0
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };             // 0x00ce6950
+struct MgrCard { void Add(void** out, int p); };                          // 0x00e30d20
+int __cdecl FUN_00ba4f30(int* obj);                                       // 0x00ba4f30
+namespace ba5650 { struct TelemetryObject; void* __cdecl FUN_00ba58e0(TelemetryObject* obj, int modeType); }   // 0x00ba58e0
+// The objects NotifyNewTarget looks at, reduced to the calls it makes on them.
+namespace NewTarget {
+struct Interface {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void VirtualFunc08();
+    virtual void* Cast(uint32_t nInterfaceId);                    // +0x0c
+};
+struct Tribe : Interface {
+    virtual void VirtualFunc10(); virtual void VirtualFunc14(); virtual void VirtualFunc18(); virtual void VirtualFunc1c();
+    virtual void VirtualFunc20(); virtual void VirtualFunc24(); virtual void VirtualFunc28(); virtual void VirtualFunc2c();
+    virtual void VirtualFunc30(); virtual void VirtualFunc34(); virtual void VirtualFunc38(); virtual void VirtualFunc3c();
+    virtual void VirtualFunc40(); virtual void VirtualFunc44(); virtual void VirtualFunc48();
+    virtual uint32_t GetPoliticalID();                            // +0x4c
+};
+struct TribeBuilding : Interface {
+    virtual void VirtualFunc10(); virtual void VirtualFunc14(); virtual void VirtualFunc18(); virtual void VirtualFunc1c();
+    virtual void VirtualFunc20(); virtual void VirtualFunc24(); virtual void VirtualFunc28(); virtual void VirtualFunc2c();
+    virtual void VirtualFunc30(); virtual void VirtualFunc34(); virtual void VirtualFunc38(); virtual void VirtualFunc3c();
+    virtual void VirtualFunc40(); virtual void VirtualFunc44(); virtual void VirtualFunc48(); virtual void VirtualFunc4c();
+    virtual void VirtualFunc50(); virtual void VirtualFunc54();
+    virtual Tribe* GetTribe();                                    // +0x58
+};
+struct OwnedObject : Interface {
+    virtual void VirtualFunc10(); virtual void VirtualFunc14(); virtual void VirtualFunc18(); virtual void VirtualFunc1c();
+    virtual void VirtualFunc20(); virtual void VirtualFunc24(); virtual void VirtualFunc28(); virtual void VirtualFunc2c();
+    virtual Interface* GetOwner();                                // +0x30
+};
+struct TribeTool    { __forceinline Tribe* GetTribe() { return (Tribe*)((SP::cSPSpaceToolData*)this)->GetMilitaryRewardCount(); } };   // 0x00c9d9e0: the tribe is at the same +0x1f8, retail shares the body
+struct TribeCitizen { __forceinline Tribe* GetTribe() { return (Tribe*)((SP::cSPCreatureCitizen*)this)->GetTribe(); } };
+struct StarRecord   { __forceinline uint32_t GetCommContext() { return (uint32_t)((cStarRecordRef_s00ce_6950*)this)->GetCommContext(); } };
+struct KnownTribes  { __forceinline bool* FindOrAdd(const uint32_t& tribeID) { return (bool*)((PlanetCls*)this)->FUN_00c735e0((int*)&tribeID); } };
+struct ScanRecord {
+    char        pad00[0x68];
+    KnownTribes mKnownTribes;                                     // +0x68
+};
+struct ScanRecordMap { __forceinline ScanRecord* FindOrAdd(const uint32_t& starID) { return (ScanRecord*)((GoalVec*)this)->FindOrAdd((unsigned int*)&starID); } };
+struct PlayerData {
+    char          pad0000[0x11c0];
+    ScanRecordMap mScanRecords;                                   // +0x11c0
+};
+struct GameNouns { __forceinline PlayerData* GetPlayerData() { return (PlayerData*)((SP::cGameNounManager*)this)->GetPlayer(); } };
+struct Planet {
+    char        pad000[0x13c];
+    StarRecord* mpStarRecord;                                     // +0x13c
+
+    __forceinline bool IsTribeKnown(const uint32_t& tribeID) { return ((Planet_s00cf_4660*)this)->Known((unsigned int*)&tribeID); }
+    __forceinline KnownTribes& GetKnownTribes()
+    {
+        const uint32_t starID = mpStarRecord->GetCommContext();
+        PlayerData* const pPlayer = ((GameNouns*)SP::NounManager())->GetPlayerData();
+        return pPlayer->mScanRecords.FindOrAdd(starID)->mKnownTribes;
+    }
+};
+typedef void (MgrCard::*NotifyFn)(void*);                          // 0x00e30d20 with the one argument it is given
+}
+namespace SP { void* GetActivePlanet(); }                         // 0x01021260
+namespace SP { void* VignetteManager(); }                         // 0x00b3d4f0
+static __forceinline void* GetTribeTelemetry(NewTarget::Tribe* pTribe, int nModeType) { return ba5650::FUN_00ba58e0((ba5650::TelemetryObject*)pTribe, nModeType); }
+
+struct cSPTribeMissionManager {
+    static bool NotifyNewTarget(NewTarget::Interface* pTarget);   // 0x00cd1960
+};
+
+// Marks the tribe as known on this planet; false if there is no tribe or it was known already.
+static __forceinline bool NotifyNewTribe(NewTarget::Planet* pPlanet, NewTarget::Tribe* pTribe)
+{
+    if (!pTribe)
+        return false;
+    const uint32_t tribeID = pTribe->GetPoliticalID();
+    if (pPlanet->IsTribeKnown(tribeID))
+        return false;
+    NewTarget::KnownTribes& known = pPlanet->GetKnownTribes();
+    *known.FindOrAdd(tribeID) = true;
+    (((MgrCard*)SP::VignetteManager())->*(NewTarget::NotifyFn)&MgrCard::Add)(GetTribeTelemetry(pTribe, 1));
+    return true;
+}
+
+// @ 0x00cd1960
+bool cSPTribeMissionManager::NotifyNewTarget(NewTarget::Interface* pTarget)
+{
+    void* const                    pCreature = pTarget ? pTarget->Cast(0xd0036e08) : 0;
+    NewTarget::TribeBuilding* const pBuilding = pTarget ? (NewTarget::TribeBuilding*)pTarget->Cast(0x00ee02c7) : 0;
+    NewTarget::TribeCitizen* const pCitizen = pTarget ? (NewTarget::TribeCitizen*)pTarget->Cast(0x4f176642) : 0;
+    NewTarget::TribeTool* const    pTool = pTarget ? (NewTarget::TribeTool*)pTarget->Cast(0x0116d858) : 0;
+    NewTarget::OwnedObject* const  pObject = pTarget ? (NewTarget::OwnedObject*)pTarget->Cast(0x0629baec) : 0;
+    NewTarget::Planet* const       pPlanet = (NewTarget::Planet*)SP::GetActivePlanet();
+
+    if (pCreature && ((bool(__thiscall*)(void*, void*))FUN_00ba4f30)(SP::SpeciesRelationshipManager(), pCreature))
+        return true;
+    if (pBuilding && NotifyNewTribe(pPlanet, pBuilding->GetTribe()))
+        return true;
+    if (pTool && NotifyNewTribe(pPlanet, pTool->GetTribe()))
+        return true;
+    if (pCitizen && NotifyNewTribe(pPlanet, pCitizen->GetTribe()))
+        return true;
+
+    if (pObject) {
+        NewTarget::Interface* const pOwner = pObject->GetOwner();
+        NewTarget::Tribe* const     pTribe = pOwner ? (NewTarget::Tribe*)pOwner->Cast(0x4f396a66) : 0;
+
+        if (pTribe && !pPlanet->IsTribeKnown(pTribe->GetPoliticalID())) {
+            uint32_t id = pPlanet->mpStarRecord->GetCommContext();
+            NewTarget::PlayerData* const pPlayer = ((NewTarget::GameNouns*)SP::NounManager())->GetPlayerData();
+            NewTarget::KnownTribes&      known = pPlayer->mScanRecords.FindOrAdd(id)->mKnownTribes;
+            id = pTribe->GetPoliticalID();
+            *known.FindOrAdd(id) = true;
+            (((MgrCard*)SP::VignetteManager())->*(NewTarget::NotifyFn)&MgrCard::Add)(GetTribeTelemetry(pTribe, 1));
+            return true;
+        }
+    }
+    return false;
+}
 
 // @ 0x00cd3460
 const char* __stdcall FUN_00cd3460(int) { return "T"; }

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-007144f0  98  record comparator (4 key dwords then 2 more); mpBase is a pointer-to-pointer and the second 2-dword loop was missing; [equiv: PASS]
 007145b0 114 matrix table store; only 12 floats are written and the copy schedule differs

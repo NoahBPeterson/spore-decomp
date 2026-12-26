@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Stopwatch.h"
 #include "SP/cGameNounManager.h"
 #include "SP/EditorBaseHelpers.h"
 struct cDescNode;
@@ -43,6 +44,7 @@ struct IRefObj_s00cd_18a0 {
 struct RefPtr_s00cd_18a0 {
     IRefObj_s00cd_18a0* mp;
 
+    RefPtr_s00cd_18a0() : mp(0) {}
     ~RefPtr_s00cd_18a0() { if (mp) mp->Release(); }
 };
 struct IHandle_s00cd_18a0 {
@@ -54,36 +56,42 @@ virtual void v08();
 struct HandlePtr_s00cd_18a0 {
     IHandle_s00cd_18a0* mp;
 
+    HandlePtr_s00cd_18a0() : mp(0) {}
     ~HandlePtr_s00cd_18a0() { if (mp) mp->Release(); }
 };
 struct IntVecNode;
+struct TreeAnchor_s00cd_18a0 {
+    TreeAnchor_s00cd_18a0* mpNodeRight;
+    TreeAnchor_s00cd_18a0* mpNodeLeft;
+    IntVecNode* mpNodeParent;
+    char mColor;
+};
 struct IntVecMap {
     int mCompare;
-    IntVecNode* mpNodeRight;
-    IntVecNode* mpNodeLeft;
-    IntVecNode* mpNodeParent;
-    int mColor;
+    TreeAnchor_s00cd_18a0 mAnchor;
     int mnSize;
     int mAllocator;
 
-    ~IntVecMap() { DoNuke(mpNodeParent); }
+    IntVecMap() : mAnchor(), mnSize(0) { reset(); }
+    ~IntVecMap() { DoNuke(mAnchor.mpNodeParent); }
+    void reset() { mAnchor.mpNodeRight = &mAnchor; mAnchor.mpNodeLeft = &mAnchor; mAnchor.mpNodeParent = 0; mAnchor.mColor = 0; mnSize = 0; }
     void DoNuke(IntVecNode* node);  // 0x00b1b830
 };
 struct MapB_s00cd_18a0 {
     int mCompare;
-    IntVecNode* mpNodeRight;
-    IntVecNode* mpNodeLeft;
-    IntVecNode* mpNodeParent;
-    int mColor;
+    TreeAnchor_s00cd_18a0 mAnchor;
     int mnSize;
     int mAllocator;
 
-    ~MapB_s00cd_18a0() { ((cDescTree*)this)->Free((cDescNode*)mpNodeParent); }
+    MapB_s00cd_18a0() : mAnchor(), mnSize(0) { reset(); }
+    ~MapB_s00cd_18a0() { ((cDescTree*)this)->Free((cDescNode*)mAnchor.mpNodeParent); }
+    void reset() { mAnchor.mpNodeRight = &mAnchor; mAnchor.mpNodeLeft = &mAnchor; mAnchor.mpNodeParent = 0; mAnchor.mColor = 0; mnSize = 0; }
 };
 struct Block_s00cd_18a0 {
     void* mpData;  // +0x00
     int mA, mB, mC, mD;
 
+    Block_s00cd_18a0() : mpData(0), mA(0), mB(0), mC(0), mD(0) {}
     ~Block_s00cd_18a0()
     {
         if (mpData) {
@@ -106,19 +114,31 @@ struct BaseB_s00cd_18a0 {
     virtual ~BaseB_s00cd_18a0() {}
 };
 struct Object_s00cd_18a0 : BaseA_s00cd_18a0, BaseB_s00cd_18a0 {
-    char pad40[4];
+    void* mpOwner;                     // +0x40
     Block_s00cd_18a0 mBlock;           // +0x44
-    char pad58[4];
+    float m58;                         // +0x58
     HandlePtr_s00cd_18a0 mpHandle;     // +0x5c
     MapPair_s00cd_18a0 mMaps2;         // +0x60
     RefPtr_s00cd_18a0 mpRef98;         // +0x98
     RefPtr_s00cd_18a0 mpRef9c;         // +0x9c
-    char pada0[0xc0 - 0xa0];
+    int mA0;                           // +0xa0
+    char pada4[4];
+    EA::Stopwatch mTimer;              // +0xa8
     RefPtr_s00cd_18a0 mpRefc0;         // +0xc0
+    bool mbC4;                         // +0xc4
+    int mC8;                           // +0xc8
+
+    Object_s00cd_18a0(void* pOwner);
 
     virtual ~Object_s00cd_18a0();
 };
 // ---- items of slice s00cd18a0 end
+
+// @ 0x00cd1790
+Object_s00cd_18a0::Object_s00cd_18a0(void* pOwner)
+    : mpOwner(pOwner), m58(225.0f), mA0(0), mTimer(4, false), mbC4(false), mC8(0)
+{
+}
 
 // @ 0x00cd18a0
 Object_s00cd_18a0::~Object_s00cd_18a0()

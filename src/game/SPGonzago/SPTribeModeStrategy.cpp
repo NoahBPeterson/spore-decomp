@@ -194,8 +194,7 @@ struct PlanetCls {  // SPGonzago/SPPlanet.cpp, _at_00c70000.cpp
     void FUN_00c73330();
     char FUN_00c744e0(unsigned int* k) { return ((Planet_s00cf_4660*)this)->Known(k); }  // 0x00c744e0
 };
-struct S_00c77320 { int b[1]; };
-struct Sphere_s00d40cc0 { void FUN_00c77320(S_00c77320); };   // SPGonzago/MoreSmallFunctions.cpp
+struct Sphere_s00d40cc0 { void ClearFlag(unsigned int id); };   // 0x00c77320 SPGonzago/MoreSmallFunctions.cpp
 struct S_00c79f00 {  // defined in SPGonzago/SmallFunctions.cpp
     void set(int, int);  // 0x00c79f00
 };
@@ -7215,9 +7214,7 @@ struct cTransitionEvent_s00cd8070 {
     ~cTransitionEvent_s00cd8070();           // 0x00ad7ad0
 };
 struct cPlayerState_s00cd8070 {
-    __forceinline void FUN_00adf390(int v) { ((SP::cCinematicManager*)this)->SetEnabled(v != 0); }
     void FUN_00ae09b0(uint32_t, const cTransitionEvent_s00cd8070&, int);
-    __forceinline void FUN_00ae0930(const char* name, int a, int b, int c, int d, int e) { ((cTriggerMgr*)this)->PostTrigger((int)name, a, b, (unsigned int*)c, d, e); }
     int  FUN_00ad7db0(const char*);
 };
 struct cConfigManager_s00cd8070 {
@@ -7239,7 +7236,6 @@ struct cTerrainSphere_s00cd8070 {
     int  FUN_00c77340(uint32_t);
     void FUN_00cd3e00(void*);
     void FUN_00cd3e30(void*);
-    void FUN_00c77320(uint32_t key) { S_00c77320 s; s.b[0] = key; ((Sphere_s00d40cc0*)this)->FUN_00c77320(s); }
     void FUN_00c79f00(int, int);
 };
 inline void CTerrain_s00cd_3480::F_00c79f00(int key, int v) { ((cTerrainSphere_s00cd8070*)this)->FUN_00c79f00(key, v); }
@@ -7350,7 +7346,7 @@ struct cXformSource_s00cd8070 {
 struct cTribeTuningData_s00cd8070 { void Init(); };
 extern cTribeTuningData_s00cd8070 gTribeTuningData_s00cd8070;
 void FUN_00d40b20_s00cd8070(uint32_t);
-struct cB3d340_s00cd8070 { __forceinline void FUN_00b27170() { s00b26fb0::ResetDefaultSavedGame(); } };
+struct cB3d340_s00cd8070 { __forceinline void FUN_00b27170() { ((bool (__thiscall*)(void*))s00b26fb0::ResetDefaultSavedGame)(this); } };
 static __forceinline cB3d340_s00cd8070* FUN_00b3d340_s00cd8070() { return (cB3d340_s00cd8070*)SP::GamePersistenceManager(); }
 struct cEventLog_s00cd8070 { __forceinline void FUN_00dd6d70() { ((SP::cSPUIEventLog*)this)->clear_events(); } };   // 0x00dd6d70
 cEventLog_s00cd8070* EventLog_s00cd8070();
@@ -7434,7 +7430,7 @@ public:
     void SignalTribeEvent(uint32_t);
     void SetTrackHut(bool enable) { ((cTribeModeStrategy*)this)->SetTrackHut(enable); }
     void FUN_00cd5b80();
-    void FUN_00cd4b70(int v) { ::FUN_00cd4b70((cTribeModeStrategy*)this, 0, v); }
+    void FUN_00cd4b70(int v) { ((void (__thiscall*)(void*, int))::FUN_00cd4b70)(this, v); }
     void FUN_00cd7320(Vector3_s00cd8070);
 };
 
@@ -7472,18 +7468,18 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
     }
     case 0x30c11c7:
         if (msg && msg->m0c == 0x116dd1b) {
-            ((cPlayerState_s00cd8070*)SP::TribeRelationshipManager())->FUN_00adf390(1);
+            ((SP::cCinematicManager*)SP::TribeRelationshipManager())->SetEnabled(true);
             SignalTribeEvent(0x5312da01);
             mPlanner.FUN_00572620(msg->m44 ? 0 : msg);
             if (mbInCityHallEditorDuringTransitionFlow) {
                 if (msg->m14 == 0x99e92f05 && !msg->m44)
-                    NounManager_s00cd8070()->GetCurrentTerrainSphere()->FUN_00cd3e00(&msg->m18);
+                    ((cTerrainSphere_s00cd8070*)((::SP::cTerrainEditor*)NounManager_s00cd8070())->GetCurrentTerrainSphere())->FUN_00cd3e00(&msg->m18);
                 return true;
             }
             if (mbInAccessoryEditorDuringTransitionFlow) {
                 uint32_t k = msg->m14;
                 if ((k == 0x7d433fad || k == 0xf670aa43 || k == 0x9ad7d4aa) && !msg->m44)
-                    NounManager_s00cd8070()->GetCurrentTerrainSphere()->FUN_00cd3e30(&msg->m18);
+                    ((cTerrainSphere_s00cd8070*)((::SP::cTerrainEditor*)NounManager_s00cd8070())->GetCurrentTerrainSphere())->FUN_00cd3e30(&msg->m18);
                 return true;
             }
         }
@@ -7534,7 +7530,7 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
         cTribe_s00cd8070* tribe = NounManager_s00cd8070()->GetPlayerTribe();
         cTerrainSphere_s00cd8070* sphere = NounManager_s00cd8070()->GetCurrentTerrainSphere();
         if (tribe && sphere && sphere->FUN_00c77340(0x575e6e1)) {
-            sphere->FUN_00c77320(0x575e6e1);
+            ((Sphere_s00d40cc0*)sphere)->ClearFlag(0x575e6e1);
             tribe->FUN_00c93000();
             tribe->UpgradeHut();
             return false;
@@ -7545,7 +7541,7 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
         cTribe_s00cd8070* tribe = NounManager_s00cd8070()->GetPlayerTribe();
         cTerrainSphere_s00cd8070* sphere = NounManager_s00cd8070()->GetCurrentTerrainSphere();
         if (tribe && sphere && sphere->FUN_00c77340(0x575e6e2)) {
-            sphere->FUN_00c77320(0x575e6e2);
+            ((Sphere_s00d40cc0*)sphere)->ClearFlag(0x575e6e2);
             tribe->UpdateModel();
             return false;
         }
@@ -7555,7 +7551,7 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
         cTribe_s00cd8070* tribe = NounManager_s00cd8070()->GetPlayerTribe();
         cTerrainSphere_s00cd8070* sphere = NounManager_s00cd8070()->GetCurrentTerrainSphere();
         if (tribe && sphere && sphere->FUN_00c77340(0x575e6e3)) {
-            sphere->FUN_00c77320(0x575e6e3);
+            ((Sphere_s00d40cc0*)sphere)->ClearFlag(0x575e6e3);
             tribe->FUN_00c99840();
             return false;
         }
@@ -7572,11 +7568,10 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
             FUN_00cd49d0((char*)a, (char*)b, victim ? victim + 0x5a8 : 0);
             mpDisplayStrategy->SetGlobalUIVisibility(0);
             ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->SetFlags(0xd456d958, 4, 1);
-            ((cPlayerState_s00cd8070*)SP::TribeRelationshipManager())->FUN_00ae0930("TRG_PRE_PopDestroyed", 1, 0, 0, 0, 0);
+            ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"TRG_PRE_PopDestroyed", 1, 0, 0, 0, 0);
             ResourceKey_s00cd8070 key(0, 0, 0);
             tribe->FUN_00c8eb50(&key);
             SP::Pollinator_0067cb30()->UpdateProperty(0x89d36710, *(const EA::ResourceMan::Key*)&key);
-            return false;
         }
         break;
     }
@@ -7593,7 +7588,7 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
                 mpDisplayStrategy->SetGlobalUIVisibility(0);
                 FUN_00cd49d0((char*)attacker, 0, hut ? hut + 0x120 : 0);
                 ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->SetFlags(0xd456d958, 4, 1);
-                ((cPlayerState_s00cd8070*)SP::TribeRelationshipManager())->FUN_00ae0930("TRG_PRE_HutDestroyed", 1, 0, 0, 0, 0);
+                ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"TRG_PRE_HutDestroyed", 1, 0, 0, 0, 0);
                 ResourceKey_s00cd8070 key(0, 0, 0);
                 tribe->FUN_00c8eb50(&key);
                 SP::Pollinator_0067cb30()->UpdateProperty(0x89d36710, *(const EA::ResourceMan::Key*)&key);

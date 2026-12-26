@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-005b1e30 655 SP::cSPEditorManipulationPinning::OnMouseUp: complete; SSE register order in world-position math and merged message-send tail differ
 005b2500 410 Slerp: complete; q0/q1 copies and blend scheduled differently; difftest PASS after fixing the blend precision (s0/s1 rounded to float and blended in SSE via quaternion operator* / operator+, was x87 extended) and passing b itself, not the copy, to Nlerp
 005b2750 450 SP::cSPEditorManipulationPinning::Update: complete; frame layout (temps for quaternion/matrix copies) differs
 005b2a50 618 SP::cSPEditorManipulationPinning::DoOnMouseDown: complete; frame layout/temp order differs

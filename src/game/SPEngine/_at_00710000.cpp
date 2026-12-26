@@ -1290,11 +1290,11 @@ __declspec(noinline) bool RecordCmp::less(uint32_t a, uint32_t b) const
     const uint32_t* pb = base + b * 6;
     for (int i = 0; i < 4; ++i) {
         if (pa[i] < pb[i]) return true;
-        if (pa[i] != pb[i]) return false;
+        if (pa[i] > pb[i]) return false;
     }
-    for (int i = 4; i < 6; ++i) {
-        if (pa[i] < pb[i]) return true;
-        if (pa[i] != pb[i]) return false;
+    for (int i = 0; i < 2; ++i) {
+        if (pa[i + 4] < pb[i + 4]) return true;
+        if (pa[i + 4] > pb[i + 4]) return false;
     }
     return false;
 }

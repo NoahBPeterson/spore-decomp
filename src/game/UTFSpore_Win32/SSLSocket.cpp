@@ -167,34 +167,37 @@ int __cdecl SSLSocketBIOShutdown(void* p)
 // @ 0x009500c0
 unsigned __cdecl SSLSocketBIOControl(void* p, int cmd, int arg, int* parg)
 {
+    long ret = 1;
     switch (cmd) {
     case 1:
         SSLSocketBIOShutdown(p);
+    case 3: case 0xa: case 0xd: case 0x80: case 0x85:
         return 0;
-    case 8:
-        return (unsigned)I32(p, 0x10);
-    case 9:
-        I32(p, 0x10) = arg;
-        return 1;
-    case 0xb:
-    case 0xc:
-        return 1;
     case 0x68:
         I32(p, 0x1c) = *parg;
         I32(p, 0x10) = arg;
         I32(p, 0xc) = 1;
-        return 1;
+        break;
     case 0x69:
+        if (I32(p, 0xc) != 0) {
+            if (parg != 0)
+                *parg = I32(p, 0x1c);
+            ret = I32(p, 0x1c);
+        } else
+            ret = -1;
+        return ret;
+    case 8:
+        return (unsigned)I32(p, 0x10);
+    case 9:
+        I32(p, 0x10) = arg;
+        break;
+    case 0xb:
+    case 0xc:
         break;
     default:
         return 0;
     }
-    if (I32(p, 0xc) != 0) {
-        if (parg != 0)
-            *parg = I32(p, 0x1c);
-        return (unsigned)I32(p, 0x1c);
-    }
-    return 0xffffffffu;
+    return ret;
 }
 
 // @ 0x00950200

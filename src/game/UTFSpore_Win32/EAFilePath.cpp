@@ -362,91 +362,75 @@ void SplitPath(const wchar_t* path, wchar_t* drive, wchar_t* dir, wchar_t* filen
 }
 }}  // namespace EA::IO
 
-// @ 0x009302b0
+// @ 0x009302b0  EA::IO::SplitDirectory: the components of a path, last one first, each with a trailing separator
 namespace EA { namespace IO {
+static __forceinline bool IsSeparator(int c) { return c == L'\\' || c == L'/' || c == L':'; }
+enum { kMaxDirectoryLength = 260 };                 // characters in each entry of the output array
+
 uint32 SplitDirectory(const wchar_t* path, wchar_t* out, uint32 maxCount)
 {
-    size_t len = wcslen(path);
-    if (len == 0)
-        return 0;
+    const uint32 length = (uint32)wcslen(path);
+    if (length != 0) {
+        uint32 count = 0;
+        int remaining = (int)length - 1;            // characters still to be split off, without a trailing separator
+        int i = (int)length - 1;
 
-    int sVar5 = (int)len - 1;
-    wchar_t last = path[sVar5];
-    uint32 count = 0;
-    uint32 local_10 = 0;
-    size_t _Count = len - 1;
-    size_t _Count_00 = _Count;
-    if (last == L'\\' || last == L'/' || last == L':')
-        sVar5 = (int)len - 2;
+        if (IsSeparator(path[i]))
+            --i;
+        if (!out)
+            maxCount = 0xffffffff;                  // only count the components
 
-    if (out == 0)
-        maxCount = 0xffffffff;
-
-    if (sVar5 >= 0) {
-        int local_8 = 0;
-        uint32 local_c = 1;
-        wchar_t* pwVar3 = out;
-        wchar_t* local_4 = out;
-        do {
-            _Count = _Count_00;
-            if (maxCount <= local_c)
-                break;
-            wchar_t wVar1 = path[sVar5];
-            bool split = true;
-            if (wVar1 == L'\\' || wVar1 == L'/' || wVar1 == L':') {
-                _Count_00 = _Count_00 - (size_t)sVar5;
-                _Count = (size_t)sVar5;
-                if (out != 0)
-                    wcsncpy(pwVar3, path + sVar5 + 1, _Count_00);
-            } else if (sVar5 == 0) {
-                if (out != 0)
-                    wcsncpy(pwVar3, path, _Count_00);
-                _Count = 0;
-            } else {
-                split = false;
-            }
-            if (split) {
-                if (_Count_00 - 1 > 0xfe)
+        for (; i >= 0 && maxCount > count + 1; --i) {
+            const bool separator = IsSeparator(path[i]);
+            if (separator || i == 0) {
+                uint32 n;
+                if (separator) {
+                    n = remaining - i;
+                    if (out)
+                        wcsncpy(out + count * kMaxDirectoryLength, path + i + 1, n);
+                    remaining = i;
+                } else {
+                    n = remaining;
+                    if (out)
+                        wcsncpy(out + count * kMaxDirectoryLength, path, n);
+                    remaining = 0;
+                }
+                if (n - 1 > 0xfe)                   // empty, or too long
                     return 0;
-                if (out != 0) {
-                    wVar1 = out[local_8 + _Count_00 - 1];
-                    pwVar3 = out + local_8 + _Count_00;
-                    if (wVar1 == L'\\' || wVar1 == L'/' || wVar1 == L':') {
-                        *pwVar3 = 0;
-                    } else {
-                        *pwVar3 = L'\\';
-                        pwVar3[1] = 0;
+                if (out) {
+                    wchar_t* const end = out + count * kMaxDirectoryLength + n;
+                    if (IsSeparator(end[-1]))
+                        end[0] = 0;
+                    else {
+                        end[0] = L'\\';
+                        end[1] = 0;
                     }
                 }
-                local_c = local_c + 1;
-                count = local_10 + 1;
-                pwVar3 = local_4 + 0x104;
-                local_8 = local_8 + 0x104;
-                local_10 = count;
-                local_4 = pwVar3;
+                ++count;
             }
-            sVar5 = sVar5 - 1;
-            _Count_00 = _Count;
-        } while (sVar5 >= 0);
-    }
-
-    if (_Count != 0 && count < maxCount) {
-        if (_Count > 0xff)
-            return 0;
-        if (out != 0) {
-            wcsncpy(out + count * 0x104, path, _Count);
-            int iVar4 = (int)local_10 * 0x104 + (int)_Count;
-            wchar_t* pwVar3 = out + iVar4;
-            if (IsFilePathSeparator(out[iVar4 - 1])) {
-                *pwVar3 = 0;
-                return local_10 + 1;
-            }
-            *pwVar3 = L'\\';
-            pwVar3[1] = 0;
         }
-        count = local_10 + 1;
+
+        bool fits = true;
+        if ((uint32)remaining > 0 && maxCount > count) {    // what is left is the root
+            if ((uint32)remaining < 256) {
+                if (out) {
+                    wcsncpy(out + count * kMaxDirectoryLength, path, remaining);
+                    wchar_t* const end = out + count * kMaxDirectoryLength + remaining;
+                    if (IsFilePathSeparator(end[-1]))
+                        end[0] = 0;
+                    else {
+                        end[0] = L'\\';
+                        end[1] = 0;
+                    }
+                }
+                ++count;
+            } else
+                fits = false;
+        }
+        if (fits)
+            return count;
     }
-    return count;
+    return 0;
 }
 }}  // namespace EA::IO
 
@@ -979,27 +963,48 @@ void PathBuf::SetName(const wchar_t* src, int flag)
 
 // @ 0x00931250
 namespace EA { namespace IO {
-bool MakeFileNameValid(const wchar_t* src, wchar_t* dst)
+namespace {
+// eastl::fixed_string<wchar_t, 260>
+struct FixedPath {
+    wchar_t* mpBegin;                    // +0x00
+    wchar_t* mpEnd;                      // +0x04
+    wchar_t* mpCapacity;                 // +0x08
+    int      mOverflowAllocator;         // +0x0c
+    wchar_t* mpPoolBegin;                // +0x10
+    wchar_t  mBuffer[260];               // +0x14
+
+    FixedPath()
+    {
+        mpPoolBegin = mBuffer;
+        mBuffer[0]  = 0;
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + 260;
+    }
+    ~FixedPath()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    size_t size() const { return (size_t)(mpEnd - mpBegin); }
+    void push_back(wchar_t c);           // 0x00930ed0
+    void resize(size_t n);               // 0x009310a0
+};
+__forceinline bool IsReservedCharacter(wchar_t c)
 {
-    wchar_t buf[260];
-    buf[0] = 0;
-    size_t n = 0;
-    for (const wchar_t* p = src; *p; ++p) {
-        wchar_t c = *p;
-        if (!(c == L'<' || c == L'>' || c == L':' || c == L'\\' || c == L'/' ||
-              c == L'"' || c == L'|' || c == L'*' || c == L'?'))
-            buf[n++] = c;
+    return c == L'<' || c == L'>' || c == L':' || c == L'\\' || c == L'/' || c == L'"' || c == L'|' || c == L'*' || c == L'?';
+}
+}
+bool MakeFileNameValid(const wchar_t* pSource, wchar_t* pDestination)
+{
+    FixedPath name;
+    for (; *pSource; ++pSource) {
+        if (!IsReservedCharacter(*pSource))
+            name.push_back(*pSource);
     }
-    buf[n] = 0;
-    if (n > 0x100) {
-        n = 0x100;
-        buf[n] = 0;
-    }
-    wchar_t* d = dst;
-    const wchar_t* s = buf;
-    while ((*d++ = *s++) != 0)
-        ;
-    return n != 0;
+    if (name.size() > 256)
+        name.resize(256);
+    wcscpy(pDestination, name.mpBegin);
+    return name.size() > 0;
 }
 }}  // namespace EA::IO
 

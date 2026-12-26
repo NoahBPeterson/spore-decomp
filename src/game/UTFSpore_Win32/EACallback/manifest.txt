@@ -7,3 +7,5 @@
 ../src/game/UTFSpore_Win32/EACallback.cpp  ?Init@CallbackSystem@EA@@YA_NXZ  0092a020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACallback.cpp  ?Cancel@Callback@CallbackSystem@EA@@QAE_NXZ  00929c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACallback.cpp  ?Run@CallbackProcessor@CallbackSystem@EA@@UAEHPAX@Z  0092a220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EACallback.cpp  ?Remove@CallbackProcessor@CallbackSystem@EA@@QAE_NPAUCallback@23@@Z  00929bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EACallback.cpp  ??1CallbackProcessor@CallbackSystem@EA@@UAE@XZ  0092a4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -28,3 +28,4 @@
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Effects_PrepareRender@SnapshotWrap@@QAEXUcRenderTargetRectID@SP@@PAUPrepOut@@_N@Z  0076da50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?RTTCheatInit@cRTTManager@@QAE_NXZ  0076f050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  __unwindfunclet$?RTTCheatInit@cRTTManager@@QAE_NXZ$0  01213630  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?GetTextureHandle@cRTTManager@@QAEPAXHH@Z  0076db40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

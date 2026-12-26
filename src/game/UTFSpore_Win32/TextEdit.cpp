@@ -3460,18 +3460,24 @@ void EA::UTFWinControls::TextEditIface::GetTextExtent(Point2* out)
     out->y = mTextExtentY;
 }
 
+// The index goes by value: retail passes the address of its own copy.
+static __forceinline unsigned int* FindLineBreak(unsigned int* first, unsigned int* last, uint32_t index)
+{
+    return UpperBound(first, last, &index);
+}
+
+// @ 0x0098e9d0
 // @ 0x0098e9d0
 void EA::UTFWinControls::WinTextEdit::RecalculateCursorPosition()
 {
     if (mDirtyFlags & 4)
         RecalculateLineBreaks();
-    uint32_t cursor = mCursorIndex;
     mDirtyFlags &= ~1u;
-    const Paragraph* para = eastl::upper_bound(mParagraphs.mpBegin, mParagraphs.mpEnd, cursor, TextIndexComparator()) - 1;
+    const Paragraph* para = FindParagraphByTextIndex(mCursorIndex);
     SetParagraphCache(para);
-    uint32_t rel = mCursorIndex - para->mTextIndex;
-    const uint32_t* lb = mLineBreaks.mpBegin;
-    uint32_t line = static_cast<uint32_t>((UpperBound((unsigned int*)lb, (unsigned int*)mLineBreaks.mpEnd, (unsigned int const*)rel) - 1) - lb);
+    unsigned int* lineBreaks = (unsigned int*)mLineBreaks.mpBegin;
+    unsigned int* __restrict lineBreak = FindLineBreak(lineBreaks, (unsigned int*)mLineBreaks.mpEnd, mCursorIndex - para->mTextIndex) - 1;
+    uint32_t line = static_cast<uint32_t>(lineBreak - lineBreaks);
     mCursorParaLine = line;
     uint32_t lineOffset, found;
     EA::Text::LineLayout* layout = LayoutLine(para, line, &lineOffset, &found);
@@ -3480,9 +3486,8 @@ void EA::UTFWinControls::WinTextEdit::RecalculateCursorPosition()
         mCaretRect.mLeft = 0.0f;
     } else {
         float x = layout->GetDisplayPositionFromTextPosition(
-            mCursorColumn, EA::Text::kGlyphSideBefore, EA::Text::kDirectionLTR) - mBorders.mLeft;
-        float zero = 0.0f;
-        mCaretRect.mLeft = MaxVal(zero, x);
+            mCursorColumn, EA::Text::kGlyphSideBefore, EA::Text::kDirectionLTR);
+        mCaretRect.mLeft = MaxVal(0.0f, x - mBorders.mLeft);
     }
     float size = mActualStyle.mfSize;
     float width;

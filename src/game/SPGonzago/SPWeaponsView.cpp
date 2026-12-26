@@ -35,6 +35,7 @@ using SP::cSPSpaceToolData;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SPGonzago/StandInCallees.h"
 namespace SP {
 struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetWebpageID() const;  // 0x00cf74f0
@@ -191,7 +192,6 @@ u32   __cdecl FUN_00c9c2b0();                                         // 0x00c9c
 int   __cdecl FUN_00cb37c0();                                         // 0x00cb37c0
 void  __cdecl FUN_00434040();                                         // 0x00434040
 void  __cdecl FUN_00cb5450(void* a, void* b);                         // 0x00cb5450
-void  __cdecl FUN_00cb5d80(void* a, void* b);                         // 0x00cb5d80
 void* __cdecl FUN_00b894a0(float* v);                                 // 0x00b894a0
 static inline void* VT_B8_1(void* p, int a) {
     return ((void* (__thiscall*)(void*, int))*((void***)*(void**)p + 0xb8 / 4))(p, a);
@@ -474,6 +474,15 @@ struct Transform {
     Transform& SetOffset(const Vector3_s00cc_4270& v) { mOffset = v; mnFlags |= 4; mnTransformCount++; return *this; }
     Transform& SetRotation(const Matrix3& r) { mRotation = r; mnFlags |= 2; mnTransformCount++; return *this; }
     Transform& SetScale(float scale) { mfScale = scale; mnTransformCount++; return *this; }
+    __forceinline Transform& SetScaleAndRotation(float scale, const Matrix3& r) { SetRotation(r); return SetScale(scale); }
+    __forceinline void MakeIdentity()
+    {
+        mRotation = Matrix3::IDENTITY;
+        mOffset = Vector3_s00cc_4270::ZERO;
+        mfScale = 1.0f;
+        mnFlags = 0;
+        mnTransformCount = 0;
+    }
 };
 namespace Swarm {
 enum { kFloatParamBeamPoints = 0xd, kVectorParamBeamEnd = 9, kFloatParamBeamScale = 10 };
@@ -1350,38 +1359,50 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
     }
 }
 
+struct cEffectArea {                                 // SP::cDefaultAoEArea as this view uses it
+    char  pad000[0x12c];
+    float mRadius;                                   // 0x12c
+    void GetMainEffectPositionAndOrientation(Vector3_s00cc_4270* pPosition, rw::math::fpu::QuaternionTemplate<float, 0>* pOrientation);   // 0x00cb5d80
+    __forceinline void GetNoteEffectPositionAndOrientation(Vector3_s00cc_4270* pPosition, rw::math::fpu::QuaternionTemplate<float, 0>* pOrientation)
+    {
+        ((N_cb5e10::cDefaultAoEArea*)this)->GetAim((N_cb5e10::V3*)pPosition, (N_cb5e10::Quat*)pOrientation);
+    }
+};
 // @ 0x00cc3f40
+// SP::cDefaultAoEAreaView::HandleSimulationUpdate
 void cSpatialObjectView_s00cc_3220::FUN_00cc3f40(u32 fbits, u32 f2)
 {
     HandleSimulationUpdate(fbits, f2);
-    if (!mpObject)
+
+    void* const object = mpObject;
+    if (!object)
         return;
-    void* area = (void*)VT_B8_1(mpObject, 0x4167194);
+    cEffectArea* const area = (cEffectArea*)VT_B8_1(object, 0x4167194);
     if (!area)
         return;
-    void* e = ((cSpatialObject*)mpObject)->GetEffectObject(0x4178e6e);
-    if (!e)
-        return;
 
-    float scratch[4];
-    FUN_00cb5d80(scratch, scratch + 2);
+    Vector3_s00cc_4270 position;
+    rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+    Matrix3 rotation;
+    Transform transform;
 
-    EffectUpdate blk;
-    blk.mFlags = 0;
-    blk.mCount = 0;
-    blk.mPosition.x = scratch[0];
-    blk.mPosition.y = scratch[1];
-    blk.mPosition.z = scratch[2];
-    blk.mOrientation.Ctor(&Matrix3::IDENTITY);
-    float* q = (float*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)blk.mOrientation.m,
-                                                 *(const rw::math::fpu::QuaternionTemplate<float, 0>*)(scratch + 1));
-    for (int i = 0; i < 9; ++i)
-        blk.mOrientation.m[i] = q[i];
-    // NOTE: the final scale component comes from the AoE area object (offset not
-    // reconstructed).
-    blk.mFlags |= 4;
-    blk.mCount = (u8)(blk.mCount + 1);
-    VT_18_1(e, &blk);
+    // the area's own effect, as large as the area
+    void* const mainEffect = ((cSpatialObject*)mpObject)->GetEffectObject(0x4178e6e);
+    if (mainEffect) {
+        area->GetMainEffectPositionAndOrientation(&position, &orientation);
+        transform.SetOffset(position);
+        transform.SetScaleAndRotation(area->mRadius, ::Matrix3FromQuaternion(rotation, (const Quaternion&)orientation));
+        VT_18_1(mainEffect, &transform);
+    }
+
+    void* const noteEffect = ((cSpatialObject*)mpObject)->GetEffectObject(0x4178e6f);
+    if (noteEffect) {
+        transform.MakeIdentity();
+        area->GetNoteEffectPositionAndOrientation(&position, &orientation);
+        transform.SetOffset(position);
+        transform.SetRotation(::Matrix3FromQuaternion(rotation, (const Quaternion&)orientation));
+        VT_18_1(noteEffect, &transform);
+    }
 }
 
 // @ 0x00cc4160

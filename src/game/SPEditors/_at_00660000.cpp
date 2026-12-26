@@ -1054,40 +1054,53 @@ void __fastcall FUN_0066f9f0(void* self, void* edx, char arg) {
     }
 }
 
+#include "EA/Messaging/AutoHandler.h"
+#include "EA/AutoRefCount.h"
+
+// The base classes of the panel whose constructor is 0x006700d0.
+struct PanelRefObject_0066fee0 { virtual int AddRef(); virtual int Release(); };
+struct PanelProc_0066fee0 { virtual ~PanelProc_0066fee0() {} };        // +0x00
+struct PanelHandler_0066fee0 { virtual ~PanelHandler_0066fee0() {} };  // +0x04
+struct PanelListener_0066fee0 { virtual void v0() = 0; };              // +0x08
+struct PanelRefCount_0066fee0 {                                        // +0x0c
+    virtual ~PanelRefCount_0066fee0() {}
+    int mRefCount;
+};
+struct PanelString_0066fee0 {
+    wchar16* mpBegin; wchar16* mpEnd; wchar16* mpCapacity; void* mAllocator;
+    ~PanelString_0066fee0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+};
+struct PanelRow_0066fee0 {
+    uint32_t mIdLo, mIdHi, mKeyLo, mKeyHi;
+    PanelString_0066fee0 mText;                                                          // +0x10
+    uint8_t mFlag;                                                     // +0x20
+    uint32_t mState;                                                   // +0x24
+};
+inline EA::Messaging::AutoHandler::~AutoHandler()
+{
+    if (mpServer) {
+        EA::Messaging::Server* const pServer = mpServer;
+        mpServer = 0;
+        EA::Messaging::RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+    }
+}
+struct AssetPanel_0066fee0 : PanelProc_0066fee0, PanelHandler_0066fee0, PanelListener_0066fee0, PanelRefCount_0066fee0 {
+    typedef EA::AutoRefCount<PanelRefObject_0066fee0> Ref;
+    Ref mpAuth;                              // +0x14
+    PanelRow_0066fee0 mRow[2];               // +0x18
+    uint32_t mField68;                       // +0x68
+    uint32_t mPad6c;                         // +0x6c
+    uint8_t mActive70;                       // +0x70
+    Ref mpWin74, mpWin78, mpWin7c, mpWin80, mpWin84;
+    Ref mCard0[2], mCard1[2], mCard2[2], mCard3[2], mCard4[2], mCard5[2];  // +0x88
+    EA::Messaging::AutoHandler mAutoHandler; // +0xb8
+    virtual void v0();
+    ~AssetPanel_0066fee0();
+};
+
 // @ 0x0066fee0
-void __fastcall FUN_0066fee0(void* self) {
-    Owner_s0066f9f0* o = (Owner_s0066f9f0*)self;
-    o->mpVt00 = (void*)0x1400888;
-    o->mpVt04 = (void*)0x1400880;
-    o->mpVt08 = (void*)0x1400874;
-    o->mpVt0c = (void*)0x1400864;
-    if (o->mpHandlerB8 != 0) {
-        void* h = o->mpHandlerB8;
-        o->mpHandlerB8 = 0;
-        ((void (__cdecl*)(void*, unsigned int, unsigned int, unsigned int, unsigned int))EA::Messaging::RemoveHandler)
-            (h, o->mBc, o->mC0, o->mC4, o->mC8);
-    }
-    for (int k = 5; k >= 0; --k) {
-        for (int i = 1; i >= 0; --i) {
-            void* c = o->mpCard[k][i];
-            if (c) ((Fn_v)VS(c, 0x04))(c);
-        }
-    }
-    if (o->mpWin84) ((Fn_v)VS(o->mpWin84, 0x04))(o->mpWin84);
-    if (o->mpWin80) ((Fn_v)VS(o->mpWin80, 0x04))(o->mpWin80);
-    if (o->mpWin7c) ((Fn_v)VS(o->mpWin7c, 0x04))(o->mpWin7c);
-    if (o->mpWin78) ((Fn_v)VS(o->mpWin78, 0x04))(o->mpWin78);
-    if (o->mpWin74) ((Fn_v)VS(o->mpWin74, 0x04))(o->mpWin74);
-    for (int i = 1; i >= 0; --i) {
-        Str16_s0066f9f0* t = &o->mRow[i].mText;
-        int n = (int)((char*)t->mpCapacity - (char*)t->mpBegin) & ~1;
-        if (n > 2 && t->mpBegin != 0)
-            ((void (__cdecl*)(void*))operator delete[])(t->mpBegin);
-    }
-    if (o->mpAuth != 0) ((Fn_v)VS(o->mpAuth, 0x04))(o->mpAuth);
-    o->mpVt0c = (void*)0x13ec458;
-    o->mpVt04 = (void*)0x13eb394;
-    o->mpVt00 = (void*)0x13eb938;
+AssetPanel_0066fee0::~AssetPanel_0066fee0()
+{
 }
 
 // globals this file uses, with the values the game starts with

@@ -96,3 +96,4 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?ReadResourceFromStream@cGraphicsResourceFactory@SP@@QAE_NPAVIStream@IO@EA@@PAVResource@ResourceMan@5@ABVKey@75@I@Z$0  01213280  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _CreateConvertedResourceAsync  0076a940  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$_CreateConvertedResourceAsync$0  01213340  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?BuildJob@JobOwner@@QAE_NPAVResource@ResourceMan@EA@@PAVRecord@34@_N@Z  00767590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include /GS-

@@ -3736,39 +3736,45 @@ void cSPGameDataUFO_s00c3a180::SetFacing(const Vector3_s00c3a180* pFacing, const
 // @ 0x00c3ad40
 __declspec(noinline) float cSPGameDataUFO_s00c3a180::GetContextScale()
 {
-    float* pTuning = (float*)::gUFOKinestheticsTuning;
+    const cUFOKinestheticsTuning* pTuning = ::gUFOKinestheticsTuning;
+    float scale;
     switch (this->mUFOType)
     {
-    case 1:
-        return pTuning[0x38 / 4];
-    case 2:
-        if (GetUniverseContext() == 2)
-            return pTuning[0x48 / 4];
-        return pTuning[0x34 / 4];
-    case 3:
-        return pTuning[0x3c / 4];
-    case 4:
-        if (GetUniverseContext() == 2)
-            return pTuning[0x44 / 4];
-        return pTuning[0x30 / 4];
-    case 5:
-        break;
     case 6:
         if (GetUniverseContext() == 2)
-            return pTuning[0x50 / 4];
-        return pTuning[0x40 / 4];
-    case 7:
-        break;
-    case 8:
+            scale = pTuning->mVelocityFactorNPC;
+        else
+            scale = pTuning->mPlumpTransitionScale;
         break;
     case 9:
         if (GetUniverseContext() == 2)
-            return pTuning[0x4c / 4];
+            scale = pTuning->mVelocityFactor;
+        else
+            scale = pTuning->mKeyboardMovementSpeedZoomedIn;
+        break;
+    case 4:
+        if (GetUniverseContext() == 2)
+            scale = pTuning->mNPCPlumpScale;
+        else
+            scale = pTuning->mUberTurretScale;
+        break;
+    case 2:
+        if (GetUniverseContext() == 2)
+            scale = pTuning->mBasePlanetScale;
+        else
+            scale = pTuning->mAllyScale;
+        break;
+    case 1:
+        scale = pTuning->mPlumpDistance;
+        break;
+    case 3:
+        scale = pTuning->mPlumpScale;
         break;
     default:
+        scale = pTuning->mKeyboardMovementSpeedZoomedIn;
         break;
     }
-    return pTuning[0x64 / 4];
+    return scale;
 }
 
 } // namespace mig_s00c3a180

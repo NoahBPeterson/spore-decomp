@@ -1782,7 +1782,6 @@ void DragObjectToSurface()
 }
 
 extern UICtx* g_16c7b88;                                        // 0x016c7b88
-void __cdecl FUN_00efdc00();                                    // 0x00efdc00
 extern float g_1485378;                                         // 0x01485378 zero
 struct Plane_s00f0_1c20 {
     float x, y, z, d;
@@ -1855,6 +1854,66 @@ struct cEditorServices_s00f0_1c20 {
     cSelectionService_s00f0_1c20* mpSelection;                  // +0x74
 };
 extern cEditorServices_s00f0_1c20* gEditorServices_16c7aa4;                   // 0x016c7aa4
+void __cdecl f_00eec8e0(int* pEnt, char* pBelow, char* pAbove);   // 0x00eec8e0
+// The snapped position: the vector helpers return the plain vector.
+struct SnapPoint_s00ef_dc00 {
+    float x, y, z;
+    SnapPoint_s00ef_dc00() {}
+    SnapPoint_s00ef_dc00(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct SnapTarget_s00ef_dc00 : SnapPoint_s00ef_dc00 {
+    SnapTarget_s00ef_dc00(const SnapPoint_s00ef_dc00& o) { x = o.x; y = o.y; z = o.z; }
+    SnapTarget_s00ef_dc00(const SnapTarget_s00ef_dc00& o) { x = o.x; y = o.y; z = o.z; }
+};
+static inline float SnapDot_s00ef_dc00(const SnapPoint_s00ef_dc00& a, const SnapPoint_s00ef_dc00& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline float SnapLength_s00ef_dc00(const SnapPoint_s00ef_dc00& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static inline SnapPoint_s00ef_dc00 SnapAdd_s00ef_dc00(const SnapPoint_s00ef_dc00& a, const SnapPoint_s00ef_dc00& b) { return SnapPoint_s00ef_dc00(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline SnapPoint_s00ef_dc00 SnapSub_s00ef_dc00(const SnapPoint_s00ef_dc00& a, const SnapPoint_s00ef_dc00& b) { return SnapPoint_s00ef_dc00(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline SnapPoint_s00ef_dc00 SnapMul_s00ef_dc00(const SnapPoint_s00ef_dc00& a, float s) { return SnapPoint_s00ef_dc00(a.x * s, a.y * s, a.z * s); }
+static inline SnapPoint_s00ef_dc00 SnapNormalized_s00ef_dc00(const SnapPoint_s00ef_dc00& v) { float inv = 1.0f / SnapLength_s00ef_dc00(v); return SnapPoint_s00ef_dc00(v.x * inv, v.y * inv, v.z * inv); }
+// @ 0x00efdc00
+void ToolSnapUpdate()
+{
+    typedef SnapPoint_s00ef_dc00 Point;
+    uint32_t handle = g_16c7b88->handle;
+    Ent* pEnt = f_00eebf80(handle);
+    Thing* pThing = GetThing(handle);
+    Vector3 hit;
+    float along;
+    const Vector3* start = &g_16c7b88->m7c;
+    if (RayHitPlane(start, &hit)) {
+        Point offset = SnapSub_s00ef_dc00(*(const Point*)&hit, *(const Point*)start);
+        Point normal = SnapNormalized_s00ef_dc00(*(const Point*)start);
+        along = SnapDot_s00ef_dc00(offset, normal);
+    }
+    float move = along - *(float*)g_16c7b88->m_a0;
+    Point up = SnapNormalized_s00ef_dc00(*(const Point*)&g_16c7b88->m7c);
+    SnapTarget_s00ef_dc00 target = SnapAdd_s00ef_dc00(*(const Point*)&g_16c7b88->m7c, SnapMul_s00ef_dc00(up, move));
+    Point* pPos = (Point*)&pEnt->px;
+    *pPos = target;
+
+    Query query;
+    query.a = 0;
+    query.b = 1;
+    query.c = 0.0f;
+    query.flags = 0;
+    query.mode = 2;
+    f00eed720((cNoun*)pEnt, (SpinOwner*)pThing, (SpinOut*)&query);
+    bool lead = ((query.flags >> 4) & 1) != 0;
+    int flag = 1;
+    pEnt->f220 = ((float (__cdecl*)(void*, bool, void*))f_00eec370)(pPos, lead, &flag);
+    char below, above;
+    f_00eec8e0((int*)pEnt, &below, &above);
+    if ((pEnt->f220 > 0.0f && above == 0) || (pEnt->f220 < 0.0f && below == 0)) {
+        Point out;
+        *pPos = *(Point*)((cPlanetModel_s00b82470*)SP::PlanetModel())->ProjectToSurface((Vec3_s00b82470*)&out, (const Vec3_s00b82470*)pPos, lead, 1, 1, 0);
+        pEnt->f220 = 0.0f;
+    }
+    ((EntMgr*)gEditorServices_16c7aa4->mpSelection)->Commit((char*)pEnt, 0);
+    if (g_015acb40)
+        FUN_00eee760(pEnt, (ListRange*)g_16c7b88->snapVec);
+}
+
 // @ 0x00f01c20
 void FUN_00f01c20()
 {
@@ -1887,7 +1946,7 @@ void FUN_00f01c20()
         DragObjectToSurface();
         break;
     case 2:
-        FUN_00efdc00();
+        ToolSnapUpdate();
         break;
     case 3:
         BuildScene();

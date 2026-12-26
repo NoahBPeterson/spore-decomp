@@ -102,3 +102,4 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50040@cMeteorStrikeEvent_s00d5_0380@SP@@QAEPAXIABUcSPVector3@@MM@Z  00d50040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d4c1b0@@YGPAXPAUVec3@@MD@Z  00d4c1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50ef0@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXXZ  00d50ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?SetNestUpgradeLevel@cSPDramaManager@@QAEXM@Z  00d4b860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

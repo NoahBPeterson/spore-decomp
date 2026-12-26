@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include "EA/Stopwatch.h"
 #include "EA/RectT.h"
+#include "EA/Point2DT.h"
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
@@ -195,7 +196,9 @@ struct IComboPrimaryVtbl {
 struct IWinGridVtbl {
     virtual void d00(); virtual void d01(); virtual void d02(); virtual void d03();
     virtual void* GetWindow();                                 // +0x10
-    virtual void d05(); virtual void d06(); virtual void d07(); virtual void d08();
+    virtual void d05();
+    virtual void SetCellSize(int row, int col, float width, float height);   // +0x18
+    virtual void d07(); virtual void d08();
     virtual void d09(); virtual void d10();
     virtual void SetFlag(int flag, int val);                   // +0x2c
     virtual void d12();
@@ -813,25 +816,18 @@ void ComboBoxDrawableComponentIface::SetComponentImage(uint32_t index, AutoRefCo
 const char* __stdcall FUN_009680e0(int) { return "WinComboBox"; }
 
 // @ 0x009680f0
-void __cdecl WinComboBox_TransformComponent(void* pDst, void* pFrom, void* pUnused, float* pRect)
+EA::RectT<float> TransformRect(EA::UTFWin::IWindow* pSource, EA::UTFWin::IWindow* pTarget, const EA::RectT<float>& rect)
 {
-    (void)pUnused;
-    float in0 = pRect[0], in1 = pRect[1], in3 = pRect[3];
-    float outA[2];
-    ITransformVtbl* from = static_cast<ITransformVtbl*>(pFrom);
-    ITransformVtbl* dstXform = static_cast<ITransformVtbl*>(pDst);
-    from->GetA(outA);
-    float* r = dstXform->GetB(&outA[0]);
-    float outB[2];
-    outB[0] = r[0];
-    outB[1] = r[1];
-    from->GetA(outB);
-    float* q = dstXform->GetB(&outB[0]);
-    float* dst = reinterpret_cast<float*>(static_cast<uint32_t>(in3));
-    dst[0] = in0;
-    dst[1] = in1;
-    dst[2] = q[0];
-    dst[3] = q[1];
+    EA::Point2DT<float> lt(rect.mLeft, rect.mTop);
+    EA::Point2DT<float> rb(rect.mRight, rect.mBottom);
+    lt = pTarget->ScreenToWindow(pSource->WindowToScreen(lt));
+    rb = pTarget->ScreenToWindow(pSource->WindowToScreen(rb));
+    EA::RectT<float> result;
+    result.mLeft = lt.x;
+    result.mTop = lt.y;
+    result.mRight = rb.x;
+    result.mBottom = rb.y;
+    return result;
 }
 
 // @ 0x00968210
@@ -1022,13 +1018,10 @@ void WinComboBox::ShowListBox()
         if (((int (__thiscall*)(void*, void*))prevVt[0xd8 / 4])(prev, 0)) {
             ((void* (__thiscall*)(void*))prevVt[0x34 / 4])(prev);
             void* parent = this->mpWinParent ? reinterpret_cast<char*>(this->mpWinParent) + 4 : 0;
-            float tmp[4];
-            float src[4];
-            src[0] = this->mArea.mLeft;
-            src[1] = this->mArea.mTop;
-            src[2] = this->mArea.mRight;
-            src[3] = this->mArea.mBottom;
-            WinComboBox_TransformComponent(tmp, parent, prev, src);
+            EA::RectT<float> area = TransformRect((EA::UTFWin::IWindow*)parent, (EA::UTFWin::IWindow*)prev, this->mArea);
+            (void)area;
+            gridObj->SetCellSize(-1, this->mReserved238, this->mArea.mRight - this->mArea.mLeft, 0.0f);
+            ((void (__thiscall*)(void*, int, int))gridVt[0x188 / 4])(gridIface, 0, this->mSelectedIndex);
             (void)w3;
         }
     }

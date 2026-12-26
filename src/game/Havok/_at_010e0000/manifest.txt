@@ -112,3 +112,4 @@
 ../src/game/Havok/_at_010e0000.cpp  ?migMultiSphereStaticLinearCast@@YAXABVhkCdBody_s010e0000@@0ABUhkLinearCastCollisionInput@@AAVhkCdPointCollector_s010e0000@@PAV3@@Z  010e5dd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?getPenetrations@hkMultiSphereAgent@@UAEXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0000@@AAVhkCdBodyPairCollector_s010e0000@@@Z  010e5fd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?migMultiSphereStaticGetPenetrations@@YAXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0000@@AAVhkCdBodyPairCollector_s010e0000@@@Z  010e61a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ??0hkMultiSphereAgent@@QAE@ABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0000@@PAVhkContactMgr@@@Z  010e6530  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -9,7 +9,7 @@
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?insert@FixedWideString@ns0088c170@@QAEXPA_WPB_W1@Z  0088c170  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?DoAllocateNode@FamilySubstitutionTable@ns0088c380@@QAEPAUSubstitutionNode@2@ABUStrPair@2@@Z  0088c380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?erase@FontPtrListBase@ns0088d230@@QAE?AUFontIter@2@U32@0@Z  0088c500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?find_as@FaceHashtable@ns0088c600@@QAE?AUHashIter@2@ABQB_WHUEqualTo2@2@@Z  0088c600  /O2 /MD /Gy /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?find_as@FaceHashtable@ns0088c600@@QAE?AUHashIter@2@ABQB_WUHash@2@UEqualTo2@2@@Z  0088c600  /O2 /MD /Gy /EHsc /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  @FUN_0088c690@12  0088c690  /O2 /MD /Gy /EHsc /TP /MT /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?DoFindNode@StringKeyMap@ns0088cef0@@QBEPAXPAXABUStr16@2@I@Z  0088c720  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?DoInsert@FontPtrListBase@ns0088d230@@QAEXPAUListNodeBase_s0088d230@2@UFontConstIter@2@1Ufalse_type@2@@Z  0088c760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -31,3 +31,8 @@
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0?$FixedHashMap@$07$0ENA@$08U?$HashTable@$07$0ENA@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  0088ef30  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0FaceSource@RT@@QAE@XZ  0088c7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0FontServer@Text@EA@@QAE@PAVICoreAllocator@Allocator@2@@Z  0088f0f0  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?Shutdown@FontServer@Text@EA@@UAE_NXZ  0088ea20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?EnumerateFonts@FontServer@Text@EA@@UAEIPAUFontDescription@23@I@Z  0088e350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?AddFaceSource@FontServer_s0088f1b0@ns0088f1b0@@QAE_NPBUFaceSource@2@@Z  0088f1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0FaceSourceList@ns0088e980@@QAE@ABU01@@Z  0088e980  /O2 /MD /Gy /EHsc /TP /MT /GS- /GR- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0FontPtrList@ns0088e980@@QAE@ABU01@@Z  0088e210  /O2 /MD /Gy /EHsc /TP /MT /GS- /GR- /arch:SSE /Isrc/game/include

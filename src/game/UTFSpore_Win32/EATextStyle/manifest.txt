@@ -9,3 +9,4 @@
 ../src/game/UTFSpore_Win32/EATextStyle.cpp  ??0TextStyleManager@Text@EA@@QAE@PAVICoreAllocator@Allocator@2@@Z  00894be0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextStyle.cpp  ?GetUnusedStyleId@TextStyleManager@Text@EA@@QAEIXZ  00894810  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextStyle.cpp  ?GetStyle@TextStyleManager@Text@EA@@QBEPBUTextStyle@23@IPAU423@@Z  00894670  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextStyle.cpp  ?RemoveStyle@TextStyleManager@Text@EA@@QAEXI@Z  00894700  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include

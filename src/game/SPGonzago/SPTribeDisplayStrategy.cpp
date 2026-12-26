@@ -2126,49 +2126,52 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9d50(EntityRef* ref)
     }
 }
 
+struct TribeCitizen_s00cc_9e20 {                // the citizen as the strategy sees it
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55)
+    virtual const float* GetIDColor();          // +0xe0  identity colour
+    uint8_t mPad04[0xc0 - 0x04];
+    Sub120  mSpatial;                           // +0xc0  embedded spatial object
+};
+
 // @ 0x00cc9e20
 void cTribeDisplayStrategy::FUN_00cc9e20(void* citizen)
 {
-    u8* p = (u8*)this;
-    u8* c = (u8*)citizen;
-    if (ld32(p, 0x70) != 0 && ((SP::cSPCreatureCitizen*)CIT(citizen))->GetTribe() != 0) {
-        ((cSPUIMinimapWin_s00e0_f050*)*(void**)((char*)p + 0x70))->RemoveIcon((uint32_t)citizen, 1, 0);
+    TribeStrategy_s00cc_8ed0* const strategy = (TribeStrategy_s00cc_8ed0*)this;
+    EntityRef* const ref = (EntityRef*)citizen;
+    if (strategy->m70 != 0 && ((SP::cSPCreatureCitizen*)citizen)->GetTribe() != 0) {
+        strategy->m70->RemoveIcon(citizen, 1, 0);
 
-        u8 rec[0x20];
-        *(u32*)(rec + 0x00) = 0;
-        *(u32*)(rec + 0x04) = 0;
-        *(u32*)(rec + 0x08) = 0;
-        *(u32*)(rec + 0x0c) = 0xbf800000;
-        *(u32*)(rec + 0x10) = 0x2008;
-        *(u32*)(rec + 0x14) = 0;
-        *(u32*)(rec + 0x18) = 0;
-        *(u32*)(rec + 0x1c) = 0;
+        IconDef icon;
+        icon.mColor = 0;
+        icon.mPos.x = 0.0f;
+        icon.mPos.y = 0.0f;
+        icon.mPos.z = -1.0f;
+        icon.mOwner.mPtr = 0;
+        icon.mRadius = 0.0f;
+        icon.mExtra1C = 0;
+        icon.mExtra20 = 0;
+        icon.mKind = 0x2008;
+        icon.mColor = PackIconColor(IconTint(((TribeCitizen_s00cc_9e20*)citizen)->GetIDColor()));
+        icon.mPos = *((TribeCitizen_s00cc_9e20*)citizen)->mSpatial.pv11();
+        icon.mOwner = (IWinText*)citizen;
 
-        float* col = (float*)(*(void*(__thiscall**)(void*))((char*)vtbl(c) + 0xe0))((void*)c);
-        u32 r = (u32)(long long)(col[0] * 255.0f);
-        u32 g = (u32)(long long)(col[1] * 255.0f);
-        u32 b = (u32)(long long)(col[2] * 255.0f);
-        *(u32*)(rec + 0x00) = ((((r | 0xffffff00) << 8) | (g & 0xff)) << 8) | (b & 0xff);
-
-        u8* pos = (u8*)(*(void*(__thiscall**)(void*))((char*)vtbl(c) + 0xc0))((void*)c);
-        *(u32*)(rec + 0x04) = *(u32*)(pos + 0x00);
-        *(u32*)(rec + 0x08) = *(u32*)(pos + 0x04);
-        *(u32*)(rec + 0x0c) = *(u32*)(pos + 0x08);
-
-        FUN_00e10580(*(void**)((char*)p + 0x70), citizen, rec, 0, 0);
+        strategy->m70->AddIcon(citizen, (IconDef*)&icon, 0, 0);
+        if (icon.mOwner.mPtr != 0) {
+            icon.mOwner.mPtr->pv1();
+        }
     }
 
-    void* ps = *(void**)((char*)p + 0x78);
-    u32 kind;
-    if (CIT(citizen)->FUN_00c0b770() != 0) {
-        kind = (u32)POSSE(ps)->FUN_00cc88e0(CIT(citizen)->FUN_00c22dc0());
+    TribeStrategy_s00cc_8ed0* const posses = strategy->m78;
+    int slot;
+    if (ref->FUN_00c0b770() != 0) {
+        slot = posses->FUN_00cc88e0(ref->FUN_00c22dc0());
     } else {
-        kind = 5;
+        slot = 5;
     }
-    void* pose = *(void**)((char*)ps + 8 + kind * 4);
-    void* item = POSSE(pose)->FindItem(citizen);
-    if (citizen != 0 && item != 0) {
-        (*(void(__thiscall**)(void*, u32, float, int, int))((char*)vtbl(item) + 0x80))(item, 0x3dea7f0, 0.0f, 1, 1);
+
+    PosseItem* const item = (PosseItem*)posses->mChild[slot]->FindItem(ref);
+    if (ref != 0 && item != 0) {
+        item->pv32(0x3dea7f0, 100.0f, 1, 1);
     }
 }
 

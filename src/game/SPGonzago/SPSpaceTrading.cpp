@@ -1073,7 +1073,7 @@ public:
     __forceinline bool FUN_0103b320(PropertyList_s0103_e8e0* list);
     __forceinline void RefreshNPCSpiceCosts(cPlanetRef* planet);             // 0x0103cd00
     void ConsiderBuyingRareGroup(ResourceKey key);                           // 0x0103d580
-    void CreateCommodityEntry_0103d720(cEmpire_s0103_e8e0* empire, ResourceKey key);    // 0x0103d720
+    void CreateCommodityFromID(cEmpire_s0103_e8e0* empire, ResourceKey commodity);   // 0x0103d720
     void ConsiderBuyingSpice(cPlanetRef* planet, ResourceKey spice);         // 0x0103d9b0
     void ConsiderSellingTool(cPlanetRef* planet, uint32_t flag, ResourceKey key);   // 0x0103dee0
     void FUN_0103e6e0(cPlanetRef* planet, ResourceKey key);
@@ -4563,7 +4563,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
             FUN_0103e6e0(planet, mCommodities.mpBegin[i]);
             break;
         case 0x7ecbe6f5:
-            CreateCommodityEntry_0103d720(empire, mCommodities.mpBegin[i]);
+            CreateCommodityFromID(empire, mCommodities.mpBegin[i]);
             break;
         case 0xeb1a8062:
             ConsiderBuyingRareGroup(mCommodities.mpBegin[i]);

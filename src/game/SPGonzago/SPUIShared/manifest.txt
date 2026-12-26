@@ -14,3 +14,4 @@
 ../src/game/SPGonzago/SPUIShared.cpp  ?FUN_00ec6a00@@YAHH@Z  00ec6a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIShared.cpp  ?f_e2f480@TC@@QAEXPAX@Z  00e2f480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIShared.cpp  @FUN_00e2fc40@16  00e2fc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIShared.cpp  ?FUN_00e2ed70@cSPUIRelationshipStrip@@QAEXH@Z  00e2ed70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

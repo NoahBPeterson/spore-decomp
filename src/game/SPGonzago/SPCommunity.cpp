@@ -40,6 +40,7 @@ char gLanePayloadVarList[0xb8];
 #include "SP/LoadSaveHelp.h"
 #include "SP/cEditorModelParser.h"
 #include "SP/GameNounManagerHelpers.h"
+#include "SP/HierGridHelpers.h"
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -342,6 +343,41 @@ struct cActionCircle {
     void SetAtCenter(const Vector3* center, float radius, const Vector3* facing,
                      float altitude);                          // 0x00af9cf0
 };
+// A straight path an agent is about to walk, and the steering constraints found along it (0x00b4c730 builds one per agent).
+struct SteerNode {
+    int      mType;                                            // +0x00 (4: circle around a town wall)
+    int      mField04;                                         // +0x04
+    cSPVector3  mPosition;                                        // +0x08
+    float    mWeight;                                          // +0x14
+    uint32_t mPad18[5];
+};
+struct SteerVec {
+    SteerNode* mpBegin;
+    SteerNode* mpEnd;
+    SteerNode* mpCap;
+    void push_back();                                          // 0x00b48e00
+};
+__forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+__forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+struct SteerAgent {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual float v70();                                       // +0x70
+};
+struct SteerPath {
+    cSPVector3     mStart;                                        // +0x00
+    uint32_t    mPad0c[5];
+    cSPVector3     mEnd;                                          // +0x20
+    uint32_t    mPad2c[21];
+    SteerAgent* mpAgent;                                       // +0x80
+    SteerVec    mNodes;                                        // +0x84
+};
 static const float kLaneLinkDistance = 6.0f;
 struct cCommunity {
 virtual void v00();
@@ -373,8 +409,17 @@ virtual void v25();
     virtual void* GetSourceList();                             // slot 26 (+0x68)
     virtual void* GetLaneZone();                               // slot 27 (+0x6c)
 
-    uint32_t pad04[(0x84 - 0x04) / 4];
+    uint32_t pad04[(0x50 - 0x04) / 4];
+    float mInnerWallRadius;                                    // +0x50
+    float mOuterWallRadius;                                    // +0x54
+    uint32_t pad58[(0x6c - 0x58) / 4];
+    bool mbNeedsNavigationUpdate;                              // +0x6c
+    uint32_t pad70[(0x84 - 0x70) / 4];
     LaneRecVec mOut;                                           // +0x84
+
+    float DistanceTo(const cSPVector3& point);                   // inlined
+    bool OuterWallIntersects(const cSPVector3& start, const cSPVector3& end, float* outT);   // inlined
+    void FUN_00c01350(SteerPath& path);                        // 0x00c01350
 
     void UpdateLanes();                                        // 0x00c01f90
 };
@@ -1136,6 +1181,47 @@ void Vec20::FUN_00c01310()
     Elem20_s00c0_1310* end = mpEnd;
     copy_Rec20((Rec20 const*)end, (Rec20 const*)end, (Rec20*)begin);
     mpEnd -= end - begin;
+}
+
+__forceinline float cCommunity::DistanceTo(const cSPVector3& point)
+{
+    Vector3 buffer;
+    const Vector3* position = GetPosition(&buffer);
+    const float dx = position->x - point.x;
+    const float dy = position->y - point.y;
+    const float dz = position->z - point.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+
+__forceinline bool cCommunity::OuterWallIntersects(const cSPVector3& start, const cSPVector3& end, float* outT)
+{
+    Vector3 buffer;
+    return SegmentIntersectsSphere(start, end,
+                                   *(const cSPVector3*)GetPosition(&buffer), mOuterWallRadius, outT);
+}
+
+// Where the path crosses the outer wall, add a node at the crossing point.
+// @ 0x00c01350
+void cCommunity::FUN_00c01350(SteerPath& path)
+{
+    if (mbNeedsNavigationUpdate)
+        return;
+    path.mpAgent->v70();
+    if (mInnerWallRadius > 0.0f && DistanceTo(path.mStart) <= mOuterWallRadius + 2.0f) {
+        float t;
+        if (OuterWallIntersects(path.mStart, path.mEnd, &t)) {
+            const cSPVector3 crossing = Sum(path.mStart, Scaled(Difference(path.mEnd, path.mStart), t));
+            path.mNodes.push_back();
+            SteerNode& node = path.mNodes.mpEnd[-1];
+            node.mType = 4;
+            node.mField04 = 1;
+            cSPVector3& position = node.mPosition;
+            position.x = crossing.x;
+            position.y = crossing.y;
+            position.z = crossing.z;
+            node.mWeight = 1.0f;
+        }
+    }
 }
 
 // @ 0x00c014c0 ?RebuildObstacles@ILaneObjectX@@QAEXXZ

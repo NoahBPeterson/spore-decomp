@@ -1011,43 +1011,63 @@ void SP::cCombatant::PartialRepair(float amount)
     }
 }
 
+#include "EA/Swarm/cTransform.h"
+// 0x0168d174 and 0x0168d150: this file's Vector3 zero and Matrix3 identity.
+extern const Vector3 g_168d174;
+extern const rw::math::fpu::Matrix33Template<float, 0> g_168d150;
+namespace SP {
+Vector3* FindOrthoVector(Vector3* out, const Vector3& v);       // 0x006985b0
+}
+struct Vec3;
+struct cPlanetModel {  // defined in SPGonzago/_at_00b7daf0_b.cpp
+    Vec3* __thiscall GetNormalAt(Vec3* a, Vec3 const* b);       // 0x00b7e3b0
+};
+// Retail inlines these dev-only members.
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = g_168d174.x; mTranslation.y = g_168d174.y; mTranslation.z = g_168d174.z;
+    mScale = 1.0f;
+    mRotation.Assign(g_168d150);
+}
+inline void EA::Swarm::cTransform::SetTranslation(const Vector3& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetScale(float scale)
+{
+    mScale = scale;
+    ++mModificationCount;
+}
+
 // @ 0x00bfd2b0
 void __fastcall FUN_00bfd2b0(OrientObject* self)
 {
-    if (self->mEffectHandle30 == 0)
+    SP::cCombatant* const combatant = (SP::cCombatant*)self;
+    if (!combatant->mObjectSelectionEffect.mpObject)
         return;
-    Placement p;
-    p.flags = 0;
-    p.count = 0;
-    p.pos.x = *(float*)0x168d174;
-    p.pos.y = *(float*)0x168d178;
-    p.pos.z = *(float*)0x168d17c;
-    p.scale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&p.basis)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x168d150)));
 
-    void* a = ((GetAccessor)(*(void***)self)[2])(self);
-    p.pos = *((Vector3*)((GetVector)(*(void***)a)[0xb])(a));
-    p.flags |= 4;
-    ++p.count;
+    EA::Swarm::cTransform transform;
+    transform.SetTranslation(combatant->AsSpatialObject()->GetPosition());
 
-    a = ((GetAccessor)(*(void***)self)[2])(self);
-    Vector3* dir = (Vector3*)((GetVector)(*(void***)a)[0xb])(a);
-    Vector3 normal;
-    SP::PlanetModel();
-    Vector3 side;
-    OrthogonalVector(&side, &normal);
-    Matrix3 basis;
-    SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&basis, side, normal);
-    for (int i = 0; i < 9; ++i)
-        p.basis.m[i] = basis.m[i];
-    p.flags |= 2;
-    ++p.count;
+    Vector3 up;
+    ((cPlanetModel*)SP::PlanetModel())->GetNormalAt((Vec3*)&up, (const Vec3*)&combatant->AsSpatialObject()->GetPosition());
+    Vector3 facing;
+    SP::FindOrthoVector(&facing, up);
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    SP::Matrix3FromFacingAndUp(&rotation, facing, up);
+    transform.SetRotation(rotation);
 
-    a = ((GetAccessor)(*(void***)self)[2])(self);
-    p.scale = ((GetFloat)(*(void***)a)[0x1d])(a);
-    ++p.count;
-
-    ((RcHandle*)self->mEffectHandle30)->Apply(&p);
+    transform.SetScale(combatant->AsSpatialObject()->SpatialSlot29());
+    combatant->mObjectSelectionEffect.mpObject->SetSourceTransform(transform);
 }
 
 // @ 0x00bfd3e0

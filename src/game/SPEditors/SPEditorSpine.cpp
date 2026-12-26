@@ -4728,36 +4728,41 @@ __declspec(noinline) int CircXY::Intersect(const CircXY* b, float* out)
   return 2;
 }
 
+inline bool IsNear(const Vector2& a, const Vector2& b) { return fabs(a.x - b.x) < 1.52587890625e-05f && fabs(a.y - b.y) < 1.52587890625e-05f; }
+inline float Length2(Vector2 v) { return sqrtf(v.x * v.x + v.y * v.y); }
+inline void Subtract2(Vector2* out, const Vector2* a, const Vector2* b) { out->x = a->x - b->x; out->y = a->y - b->y; }
+inline void Normalize2(Vector2* out, const Vector2* in) { float len = Length2(*in); out->x = in->x / len; out->y = in->y / len; }
+
 // @ 0x005d53e0
 __declspec(noinline) float cPathShape::FindNextIntersection(const Vector2& point, bool clockwise, PathIntersection** result)
 {
-  float px = point.x;
-  float py = point.y;
-  float dx = px - mCircle.mCenter.x;
-  float dy = py - mCircle.mCenter.y;
-  float invLength = 1.0f / (float)sqrt(dx * dx + dy * dy);
-  float dirX = invLength * dx;
-  float dirY = invLength * dy;
+  Vector2 offset;
+  Subtract2(&offset, &point, &mCircle.mCenter);
+  Vector2 direction;
+  Normalize2(&direction, &offset);
   PathIntersection* best = 0;
   float bestAngle = kTwoPi;
   for (unsigned int i = 0; i < mIntersections.size(); i++) {
     PathIntersection& entry = mIntersections[i];
-    if (fabs(px - entry.mPosition.x) > 1.52587890625e-05f || fabs(py - entry.mPosition.y) > 1.52587890625e-05f) {
-      float ex = entry.mPosition.x;
-      float ey = entry.mPosition.y;
-      float edx = ex - mCircle.mCenter.x;
-      float edy = ey - mCircle.mCenter.y;
-      float invLen = 1.0f / (float)sqrt(edx * edx + edy * edy);
-      float dot = invLen * edx * dirX + invLen * edy * dirY;
+    if (!IsNear(point, entry.mPosition)) {
+      const Vector2* __restrict pPosition = &entry.mPosition;
+      Vector2 entryOffset;
+      Subtract2(&entryOffset, pPosition, &mCircle.mCenter);
+      Vector2 entryDirection;
+      Normalize2(&entryDirection, &entryOffset);
+      float dot = Dot(direction, entryDirection);
       if (dot > 1.0f)
         dot = 1.0f;
       else if (dot < -1.0f)
         dot = -1.0f;
-      float angle = (float)acos(dot);
-      float cross = (px - mCircle.mCenter.x) * (ey - mCircle.mCenter.y) -
-                    (py - mCircle.mCenter.y) * (ex - mCircle.mCenter.x);
-      if (!(cross < 0.0f))
-        angle = kTwoPi - angle;
+      float angle = acosf(dot);
+      const Vector2& center = mCircle.mCenter;
+      float cross = point.x - center.x;
+      cross *= pPosition->y - center.y;
+      float right = point.y - center.y;
+      right *= pPosition->x - center.x;
+      cross -= right;
+      angle = cross < 0.0f ? angle : kTwoPi - angle;
       if (!clockwise)
         angle = kTwoPi - angle;
       if (angle < bestAngle) {
@@ -4767,7 +4772,9 @@ __declspec(noinline) float cPathShape::FindNextIntersection(const Vector2& point
     }
   }
   *result = best;
-  return clockwise ? bestAngle : -bestAngle;
+  if (clockwise)
+    return bestAngle;
+  return -bestAngle;
 }
 
 // @ 0x005d5630

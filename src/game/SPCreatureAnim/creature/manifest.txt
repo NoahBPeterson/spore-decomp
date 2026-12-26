@@ -99,3 +99,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?Clear@creature_body_static_view@@QAEXXZ  009b3180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Bone_AddScaledVectors@@YAPAMPAMPAUBone@nSPCreatureAnim@@M@Z  009b53f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b3460@nSPCreatureAnim@@YAHH@Z  009b3460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?ResetBodies@nSPCreatureAnim@@YAXPAUcreature_instance_data@1@@Z  009bd340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

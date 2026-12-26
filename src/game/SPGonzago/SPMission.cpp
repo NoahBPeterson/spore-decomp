@@ -3125,103 +3125,154 @@ int SPObject::GetTagString(u32 tag, MissionWideStringAlloc* out)
     return 1;
 }
 
+struct KeyVector { __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // 0x004e3e10
+namespace RewardTools {
+// EA::ResourceMan::Key with only the instance given.
+struct Key {
+    unsigned mnInstance;
+    unsigned mnType;
+    unsigned mnGroup;
+    Key(unsigned nInstance, unsigned nType = 0, unsigned nGroup = 0) : mnInstance(nInstance), mnType(nType), mnGroup(nGroup) {}
+};
+struct KeyVector {
+    Key* mpBegin;
+    Key* mpEnd;                         // +0x04
+    Key* mpCapacity;                    // +0x08
+    __forceinline int size() const { return mpEnd - mpBegin; }
+    __forceinline void pop_back() { --mpEnd; }
+    __forceinline void push_back(const Key& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) Key(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    __forceinline void DoInsertValue(Key* position, const Key& value)
+    {
+        ((::KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)position, (const EA::ResourceMan::Key&)value);
+    }
+};
+struct Property {
+    const void*    mpData;
+    int            mnData04;
+    int            mnCount;             // +0x08
+    int            mnData0c;
+    unsigned short mnFlags;             // +0x10
+    unsigned short mnType;              // +0x12
+    __forceinline int GetCount() const
+    {
+        if (mnFlags & 0x30)
+            return mnCount;
+        if (mnType == 0)
+            return 0;
+        return 1;
+    }
+    __forceinline const void* GetData() const
+    {
+        if (mnFlags & 0x30)
+            return mpData;
+        return mnType ? this : 0;
+    }
+};
+struct PropertyList {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual bool HasProperty(unsigned nId) = 0;                     // +0x1c
+    virtual void Slot20() = 0;
+    virtual bool GetProperty(unsigned nId, Property*& pProperty) = 0;  // +0x24
+    virtual Property* GetProperty28(unsigned nId) = 0;              // +0x28
+};
+struct Mission {
+    char          pad000[0x11c];
+    KeyVector     mRewardTools;         // +0x11c
+    char          pad128[0x180 - 0x128];
+    PropertyList* mpSettings;           // +0x180
+};
+static __forceinline bool GetPropertyAsInt(PropertyList* pList, unsigned nId, int& nValue)
+{
+    Property* pProperty;
+    if (pList && pList->GetProperty(nId, pProperty) && pProperty->mnType == 9) {
+        nValue = *((const EA::Variant*)pProperty)->GetInt();
+        return true;
+    }
+    return false;
+}
+}  // namespace RewardTools
+
 // @ 0x00c495c0
+// SP::cSPMission::PickRewardUnlockTools: adds the mission's unlockable tools to the reward list, then drops random ones until
+// only the wanted number is left. Both settings can have a value of their own for the archetype of the empire that owns the mission.
 __declspec(noinline) void SPObject::PickRewardUnlockTools()
 {
-    int group = 0;
-    void* empire = GetOwnerEmpire();
-    if (empire)
-        group = *(int*)((char*)empire + 0x54);
+    RewardTools::Mission* const self = (RewardTools::Mission*)this;
 
-    ToolSet* tools = (ToolSet*)mpField180;
-    if (!tools)
+    int nArchetype = 0;
+    void* const pEmpire = GetOwnerEmpire();
+    if (pEmpire)
+        nArchetype = *(int*)((char*)pEmpire + 0x54);
+
+    RewardTools::PropertyList* const pSettings = self->mpSettings;
+    if (!pSettings)
         return;
 
-    u32 tag = 0x7895f232;
-    if (group == 1) {
-        u32 alt = 0xefc800f5;
-        if (tools->HasTag(alt)) tag = alt;
-    }
-    else if (group == 2) {
-        u32 alt = 0xb1fc43;
-        if (tools->HasTag(alt)) tag = alt;
-    }
-    else if (group == 3) {
-        u32 alt = 0xb3fef39a;
-        if (tools->HasTag(alt)) tag = alt;
-    }
-
-    if (!tools->HasTag(tag))
-        return;
-
-    tools = (ToolSet*)mpField180;
-    if (!tools)
-        return;
-
-    UnlockEntry entry;
-    if (!tools->GetEntry(tag, &entry))
-        return;
-    if (entry.mField12 != 9)
-        return;
-
-    int* pCount = entry.mpProperty ? entry.mpProperty->GetInt() : 0;
-    if (!pCount || *pCount < 1)
-        return;
-
-    u32 tag2 = 0x828f44dc;
-    if (group == 1) {
-        u32 alt = 0xeaaaac60;
-        if (tools->HasTag(alt)) tag2 = alt;
-    }
-    else if (group == 2) {
-        u32 alt = 0x8aa0ab86;
-        if (tools->HasTag(alt)) tag2 = alt;
-    }
-    else if (group == 3) {
-        u32 alt = 0x1625a62d;
-        if (tools->HasTag(alt)) tag2 = alt;
-    }
-
-    if (!tools->HasTag(tag2))
-        return;
-
-    MissionKeyList* list = (MissionKeyList*)tools->GetList(tag2);
-    if (!list)
-        return;
-
-    int n;
-    Entry12* src;
-    if ((list->mFlags10 & 0x30) == 0) {
-        if (list->mField12 == 0)
-            return;
-        n = 1;
-        src = (Entry12*)list;
-    }
-    else {
-        n = list->mCount;
-        if (n < 1)
-            return;
-        src = list->mpData;
-    }
-
-    int oldCount = (int)(mVec11C.mpEnd - mVec11C.mpBegin);
-    for (int i = 0; i < n; ++i) {
-        Entry12 e;
-        e.mKey = src[i].mKey;
-        e.mField4 = 0;
-        e.mField8 = 0;
-        mVec11C.push_back(e);
-    }
-
-    int rem = n - oldCount;
-    for (int i = 0; i < rem; ++i) {
-        int count = (int)(mVec11C.mpEnd - mVec11C.mpBegin);
-        u32 idx = gRandom.RandomUint32Uniform((u32)count);
-        if ((int)idx != count - 1) {
-            Entry12* last = mVec11C.mpEnd - 1;
-            mVec11C.mpBegin[idx] = *last;
+    unsigned nCountId = 0x7895f232;
+    {
+        unsigned nId = 0;
+        switch (nArchetype) {
+        case 1: nId = 0xefc800f5; break;
+        case 2: nId = 0x00b1fc43; break;
+        case 3: nId = 0xb3fef39a; break;
         }
-        mVec11C.mpEnd -= 1;
+        if (nId && pSettings->HasProperty(nId))
+            nCountId = nId;
+    }
+    if (!self->mpSettings->HasProperty(nCountId))
+        return;
+
+    int nKeep;
+    if (!RewardTools::GetPropertyAsInt(self->mpSettings, nCountId, nKeep))
+        return;
+    if (nKeep <= 0)
+        return;
+
+    unsigned nToolsId = 0x828f44dc;
+    {
+        unsigned nId = 0;
+        switch (nArchetype) {
+        case 1: nId = 0xeaaaac60; break;
+        case 2: nId = 0x8aa0ab86; break;
+        case 3: nId = 0x1625a62d; break;
+        }
+        if (nId && self->mpSettings->HasProperty(nId))
+            nToolsId = nId;
+    }
+    if (!self->mpSettings->HasProperty(nToolsId))
+        return;
+
+    const RewardTools::Property* const pTools = self->mpSettings->GetProperty28(nToolsId);
+    const int nTools = pTools->GetCount();
+    if (nTools <= 0)
+        return;
+
+    const RewardTools::Key* const pKeys = (const RewardTools::Key*)pTools->GetData();
+    for (int i = 0; i < nTools; ++i) {
+        const unsigned nInstance = pKeys[i].mnInstance;
+        self->mRewardTools.push_back(RewardTools::Key(nInstance));
+    }
+
+    const int nDrop = nTools - nKeep;
+    for (int i = 0; i < nDrop; ++i) {
+        const int nSize = self->mRewardTools.size();
+        const int nIndex = gRandom.RandomUint32Uniform(nSize);
+        // retail reads one past the last key here, not the last one
+        if (nIndex != nSize - 1)
+            self->mRewardTools.mpBegin[nIndex] = self->mRewardTools.mpBegin[nSize];
+        self->mRewardTools.pop_back();
     }
 }
 

@@ -474,51 +474,23 @@ void __cdecl FormParamCallback(const wchar_t* name, const wchar_t* value, void* 
 }
 
 // @ 0x00996f10
-JobDequeIter* JobDeque::erase(JobDequeIter* out, JobDequeIter pos)
+JobDequeIter JobDeque::erase(JobDequeIter position)
 {
-    JobDequeIter next = pos;
-    next.mpCurrent = pos.mpCurrent + 1;
-    if (next.mpCurrent == pos.mpEnd) {
-        next.mpCurrentArrayPtr = pos.mpCurrentArrayPtr + 1;
-        next.mpBegin = *next.mpCurrentArrayPtr;
-        next.mpEnd = next.mpBegin + 16;
-        next.mpCurrent = next.mpBegin;
-    }
-    int idx = (int)((pos.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) * 16)
-            + (int)(mItBegin.mpEnd - mItBegin.mpCurrent)
-            + (int)(pos.mpCurrent - pos.mpBegin) - 16;
-    unsigned size = (unsigned)(((mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr - 1) * 16)
-            + (int)(mItEnd.mpCurrent - mItEnd.mpBegin)
-            + (int)(mItBegin.mpEnd - mItBegin.mpCurrent));
-    if (idx < (int)(size >> 1)) {
-        next.move_backward(&mItBegin, &pos, out);
-        if (mItBegin.mpCurrent + 1 == mItBegin.mpEnd) {
-            if (mItBegin.mpBegin)
-                operator delete[](mItBegin.mpBegin);
-            mItBegin.mpCurrentArrayPtr++;
-            mItBegin.mpBegin = *mItBegin.mpCurrentArrayPtr;
-            mItBegin.mpEnd = mItBegin.mpBegin + 16;
-            mItBegin.mpCurrent = mItBegin.mpBegin;
+    int i;
+    {   // `next` ends here: the returned temporary reuses its stack slot
+        JobDequeIter next(position, JobDequeIter::Increment());
+        i = position - mItBegin;
+        if (i < (int)(size() / 2)) {
+            JobDequeIter::TrivialFlag flag;
+            next.copy_backward(mItBegin, position, flag);
+            pop_front();
         } else {
-            mItBegin.mpCurrent++;
-        }
-    } else {
-        JobDequeIter tmp;
-        pos.move_forward(&tmp, &next, &mItEnd, out);
-        if (mItEnd.mpCurrent == mItEnd.mpBegin) {
-            if (mItEnd.mpBegin)
-                operator delete[](mItEnd.mpBegin);
-            mItEnd.mpCurrentArrayPtr--;
-            mItEnd.mpBegin = *mItEnd.mpCurrentArrayPtr;
-            mItEnd.mpEnd = mItEnd.mpBegin + 16;
-            mItEnd.mpCurrent = mItEnd.mpEnd - 1;
-        } else {
-            mItEnd.mpCurrent--;
+            JobDequeIter::TrivialFlag flag;
+            position.copy(next, mItEnd, flag);
+            pop_back();
         }
     }
-    JobDequeIter t = mItBegin;
-    *out = (t += idx);
-    return out;
+    return mItBegin + i;
 }
 
 static inline void EraseFrameMapRange(FrameMapVector& vec, FrameMapEntry* first, FrameMapEntry* last, FrameMapEntry* end)
@@ -571,8 +543,7 @@ EA::UTFWinExtras::WinXHTML* cXHTMLFrameSet::GetJobInfo(uint32_t jobId, bool* out
         if (cur->mnJobID == jobId) {
             EA::UTFWinExtras::WinXHTML* target = cur->mpTarget;
             *outWasReload = cur->mbWasReload;
-            JobDequeIter res;
-            mJobQueue.erase(&res, JobDequeIter(cur, segBegin, segEnd, arr));
+            mJobQueue.erase(JobDequeIter(cur, segBegin, segEnd, arr));
             return target;
         }
         cur++;

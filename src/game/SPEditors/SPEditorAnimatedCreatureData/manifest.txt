@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorAnimatedCreatureData.cpp  ?SetTargetPosition@cSPEditorAnimatedCreatureData@SP@@QAEXPBUcSPVector3@@_N1@Z  0059b0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

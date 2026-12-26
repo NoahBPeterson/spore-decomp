@@ -27,6 +27,7 @@ extern "C" void FUN_00ae3310();
 #include <new>
 #include <intrin.h>
 #include "SP/cEmbassyData.h"
+#include "SP/cRelationshipManager.h"
 #include "SP/cSpacePlayerWarData.h"
 #include "SP/cSPTimer.h"
 #include "SP/cSPSpaceEconomyTuning.h"
@@ -1381,6 +1382,7 @@ struct cEmbassyEntry {
     uint32_t mFlag;                                 // +0x00
     uint8_t  mPad04[0x10];                          // +0x04
     float    mfTimer;                               // +0x14
+    uint8_t  mPad18[0x14];                          // +0x18
 };
 class cStarRecordView {
 public:
@@ -3250,73 +3252,72 @@ void SP::cPlayer_s00c7_7380::RemoveEmbassyFromPlanet(void* pStarRecordRef)
     operator_delete(pNode);
 }
 
+// The callees of UpdateEmbassyEffects under the types it uses them with.
+struct cEmbassyRecord : cStarRecordView {           // the planet record an embassy stands on
+    SP::cGameNounManager* SortBanners();            // 0x00b8de30
+    void EraseRule(uint32_t nFlag);                 // 0x00b8e7d0
+};
+struct BannerList { int FUN_00ba6dc0(unsigned int id); };                           // 0x00ba6dc0
+class cSpaceTuning { public: uint32_t FUN_01040870(); };                            // 0x01040870
+struct cEmbassyTimerNode { cTreeNode mNode; uint32_t mKey; uint32_t mPad14; uint32_t mnElapsedMs; };        // key +0x10, timer +0x18
+
+// eastl::rbtree::erase(iterator)
+static __forceinline cTreeNode* EraseTreeNode(cPlayerTree& tree, cTreeNode* pNode)
+{
+    --tree.mnCount;
+    cTreeNode* const pNext = (cTreeNode*)RBTreeIncrement(pNode);
+    RBTreeErase(pNode, &tree.mpEnd);
+    operator_delete(pNode);
+    return pNext;
+}
+
 // @ 0x00c774b0
 void SP::cPlayer_s00c7_7380::UpdateEmbassyEffects(int32_t nElapsedMs)
 {
-    cPlayerTree* pTree = &mEmbassyTree;
-    for (cTreeNode* pNode = pTree->mpHead; pNode != (cTreeNode*)&pTree->mpEnd; ) {
-        cEmbassyNode_s00c7_7380* pEmbassy = (cEmbassyNode_s00c7_7380*)pNode;
-        void* pStar = pEmbassy->mStarRecord;
-        pEmbassy->mnEmbassyTimer += nElapsedMs;
+    const float kSecondsPerMs = 0.001f;
+    for (cTreeNode* pNode = mEmbassyTree.mpHead; pNode != (cTreeNode*)&mEmbassyTree.mpEnd;) {
+        cEmbassyTimerNode* const pEmbassy = (cEmbassyTimerNode*)pNode;
+        const uint32_t nKey = pEmbassy->mKey;
+        pEmbassy->mnElapsedMs += nElapsedMs;
 
-        cStarRecordView* pStarRec = (cStarRecordView*)GetStarRecord(::StarManager(pStar));
-        void* pList = SortBanners(pStarRec, 0);
-        int32_t nAvatar = GetAvatar(pList);
-        void* pEmpire = GetEmpireByID(::StarManager((void*)nAvatar), (uint32_t)nAvatar);
+        cEmbassyRecord* const pRecord = (cEmbassyRecord*)((BannerList*)SP::StarManager())->FUN_00ba6dc0(nKey);
+        const uint32_t nOwner = (uint32_t)pRecord->SortBanners()->GetAvatar();
+        ::cEmpire* const pEmpire = (::cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(nOwner);
 
-        bool bExpired = false;
-        if (pEmpire == 0 || !IsHostileToPlayer(pEmpire)) {
-            // non-hostile: threshold gate, then decay + relationship event
-            if ((uint32_t)pEmbassy->mnEmbassyTimer <= GetEmbassyTuningValue(GetSpaceRelationshipTuning()))
-                goto next;
-            if (!StarHasEmbassyFlag(pStarRec, g_nEmbassyEvent)) {
-                bExpired = true;
+        bool bGone = false;
+        if (pEmpire && cEmpireIsHostileToPlayer(pEmpire)) {
+            // the empire's fighters wear the embassy down, unless the player is there to see it
+            if (GetUniverseContext() != 0 || GetActivePlanetRecord() != pRecord) {
+                const float fDamage = cEmpireGetBackgroundFighterDPS(pEmpire) * ((float)(uint32_t)nElapsedMs * kSecondsPerMs);
+                const int32_t nCount = (int32_t)(pRecord->mpEmbassyEnd - pRecord->mpEmbassyBegin);
+                for (int32_t i = 0; i < nCount; ++i) {
+                    cEmbassyEntry& entry = pRecord->mpEmbassyBegin[i];
+                    if (entry.mFlag == g_nEmbassyEvent) {
+                        entry.mfTimer -= fDamage;
+                        if (entry.mfTimer <= 0.0f) {
+                            pRecord->EraseRule(entry.mFlag);
+                            bGone = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        } else if (pEmbassy->mnElapsedMs > ((cSpaceTuning*)GetSpaceRelationshipTuning())->FUN_01040870()) {
+            if (!StarHasEmbassyFlag(pRecord, g_nEmbassyEvent)) {
+                bGone = true;
             } else {
-                pEmbassy->mnEmbassyTimer -= (int32_t)GetEmbassyTuningValue(GetSpaceRelationshipTuning());
-                if (nAvatar != -1) {
-                    uint32_t nPlayer = ::GetPlayerEmpireID(0x0580e23b, 0x3f800000);
-                    RecordRelationshipEvent(::RelationshipManager((uint32_t)nAvatar, nPlayer),
-                                            (uint32_t)nAvatar, nPlayer, 0x0580e23b, 1.0f);
-                }
-                goto next;
+                // every full period improves the relationship
+                pEmbassy->mnElapsedMs -= ((cSpaceTuning*)GetSpaceRelationshipTuning())->FUN_01040870();
+                if (nOwner != 0xffffffff)
+                    ((SP::cRelationshipManager*)SP::RelationshipManager())->RecordEvent(nOwner, SP::GetPlayerEmpireID(), (SP::eRelationshipEvents)0x0580e23b, 1.0f);   // 0x00d06240
             }
+        }
+
+        if (bGone) {
+            pNode = EraseTreeNode(mEmbassyTree, pNode);
         } else {
-            // hostile: decay every embassy flag attached to the star
-            if (GetUniverseContext() == 0 && GetActivePlanetRecord() == pStarRec)
-                goto next;
-
-            float fDelta = (float)nElapsedMs;
-            if (nElapsedMs < 0)
-                fDelta += g_fTwoTo32;
-            fDelta *= g_fMilliToSeconds;
-            fDelta *= GetBackgroundFighterDPS(pEmpire);
-
-            int32_t nCount = (int32_t)((pStarRec->mpEmbassyEnd - pStarRec->mpEmbassyBegin) / 0x2c);
-            for (int32_t i = 0; i < nCount; ++i) {
-                cEmbassyEntry* pEntry = &pStarRec->mpEmbassyBegin[i];
-                if (pEntry->mFlag != g_nEmbassyEvent)
-                    continue;
-                float fLeft = pEntry->mfTimer - fDelta;
-                pEntry->mfTimer = fLeft;
-                if (fLeft <= 0.0f) {
-                    StarClearEmbassyFlag(pStarRec, g_nEmbassyEvent);
-                    bExpired = true;
-                    break;
-                }
-            }
+            pNode = (cTreeNode*)RBTreeIncrement(pNode);
         }
-
-        if (bExpired) {
-            --pTree->mnCount;
-            cTreeNode* pNext = (cTreeNode*)RBTreeIncrement(pNode);
-            RBTreeErase(pNode, &pTree->mpEnd);
-            operator_delete(pNode);
-            pNode = pNext;
-            continue;
-        }
-
-    next:
-        pNode = (cTreeNode*)RBTreeIncrement(pNode);
     }
 }
 

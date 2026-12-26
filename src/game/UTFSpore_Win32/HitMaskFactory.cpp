@@ -88,7 +88,6 @@ struct Obj34 { // HitMaskResource: retail factory allocates 0x3c bytes.
 };
 struct HMFactory {
     bool CreateResource(int param2, void** out, void* p4, void* p5);   // 0x00998050
-    bool ReadResource(char* self, char* p2, void* p3, void* p4);       // 0x00997dc0
 };
 // ---- items of slice s00997f50 end
 
@@ -321,72 +320,6 @@ int Obj33::Release()
             (*(void(__thiscall**)(void*, int))((char*)*(void**)p + 8))(p, 1);
     }
     return n;
-}
-
-// The Gimex stream wrapper (match/slices/s0087bdc0 defines it); the image CallA returns has its size at +0x10.
-struct Stream {
-    void**  vtbl;     // +0x00
-    void*   file;     // +0x04
-    void*   fmt;      // +0x08
-    int     handle;   // +0x0c
-    unsigned char open;  // +0x10
-
-    char AttachA(void* p);                        // 0x0087ce00
-    int  CallA(int p);                            // 0x0087ced0
-    bool ReadA(int a, int b, int c);              // 0x0087cf00
-    bool OpenByIdA(int type, int* pResult);       // 0x0087d0b0
-    void DestroyA();                              // 0x0087d070
-};
-extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...);    // 0x0087cde0
-
-struct StreamImage {
-    char pad[0x10];
-    int  mWidth;      // +0x10
-    int  mHeight;     // +0x14
-    int  mBitCount;   // +0x18
-};
-
-// @ 0x00997dc0
-bool HMFactory::ReadResource(char* self, char* p2, void* p3, void* p4)
-{
-    int i2 = (*(int(__thiscall**)(char*))((char*)*(void**)self + 0x10))(self);
-    unsigned ebx = *(unsigned*)(i2 + 4) - 0x2f7d0000;
-    if (p2 == 0)
-        return false;
-    char* ebp = (char*)(*(void*(__thiscall**)(char*, int))((char*)*(void**)p2 + 0xc))(p2, 0xf074e1c8);
-    if (ebp == 0)
-        return false;
-    int q = (*(int(__thiscall**)(char*))((char*)*(void**)self + 0x10))(self);
-    int ca = *(int*)(q + 0);
-    int cc = *(int*)(q + 8);
-    *(int*)(p2 + 8) = ca;
-    *(int*)(p2 + 0xc) = (int)p4;
-    *(int*)(p2 + 0x10) = cc;
-    Stream stream;
-    Stream_CtorA(&stream);
-    int u = (*(int(__thiscall**)(char*))((char*)*(void**)self + 0x18))(self);
-    if (!stream.AttachA((void*)u) || !stream.OpenByIdA((int)ebx, (int*)&self)) {
-        stream.DestroyA();
-        return false;
-    }
-    StreamImage* img = (StreamImage*)stream.CallA(0);
-    if (img != 0) {
-        int dims[2];
-        dims[0] = img->mWidth;
-        dims[1] = img->mHeight;
-        int row = (img->mBitCount / 8) * dims[0];
-        unsigned char* buf = (unsigned char*)operator new[](dims[1] * row, "UTFWin/HitMaskImage", 0, 0, 0, 0);
-        if (stream.ReadA((int)img, (int)buf, row)) {
-            if (img->mBitCount == 0x20)
-                ((HitMask*)ebp)->BuildFromAlpha(dims, dims[0], buf);
-            else if (img->mBitCount == 8)
-                ((HitMask*)ebp)->BuildFromMask(dims, dims[0], buf);
-        }
-        operator delete[](buf);
-        FUN_0087cef0(img);
-    }
-    stream.DestroyA();
-    return true;
 }
 
 // @ 0x00997f30

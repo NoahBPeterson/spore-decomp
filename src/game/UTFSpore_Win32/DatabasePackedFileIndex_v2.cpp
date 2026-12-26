@@ -112,15 +112,65 @@ struct HoleNode {
 struct HoleTable {
     char data[0x20];
     void FUN_006bfda0(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi); // 0x6bfda0
-    bool FUN_006bff90(u32 a, u32 b, u32 c, u32 d);                       // 0x6bff90
+    bool FUN_006bff90(uint64 start, uint64 size);                       // 0x6bff90
     void FUN_006bff10(HoleTable* other);                                 // 0x6bff10
+};
+struct RecordInfo {
+    uint64 mOffset;
+    u32    mSize;
+    u32    mnMemorySize;
+    u32    mnFlags;
+};
+struct RecordValue { u32 mKey[4]; RecordInfo mInfo; };
+struct RecordNode {
+    RecordValue mValue;
+    RecordNode* mpNext;        // +0x28
+};
+struct RecordIteratorBase {
+    RecordNode*  mpNode;
+    RecordNode** mpBucket;
+    RecordIteratorBase(RecordNode* pNode, RecordNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+};
+struct RecordIterator : RecordIteratorBase {
+    explicit RecordIterator(RecordNode** pBucket) : RecordIteratorBase(*pBucket, pBucket) {  }
+    RecordIterator(RecordNode* pNode, RecordNode** pBucket) : RecordIteratorBase(pNode, pBucket) {}
+    
+    RecordValue& operator*() const { return mpNode->mValue; }
+    RecordValue* operator->() const { return &mpNode->mValue; }
+    RecordIterator& operator++() { Increment(); return *this; }
+};
+inline bool operator!=(const RecordIteratorBase& a, const RecordIteratorBase& b) { return a.mpNode != b.mpNode; }
+struct RecordConstIterator : RecordIteratorBase {
+    RecordConstIterator(const RecordIterator& x) : RecordIteratorBase(x.mpNode, x.mpBucket) {}
+    const RecordValue* operator->() const { return &mpNode->mValue; }
+    RecordConstIterator& operator++() { Increment(); return *this; }
+};
+// eastl::hash_map<Key, RecordInfo>
+struct RecordMap {
+    void*        mHashCode;
+    RecordNode** mpBucketArray;
+    u32          mnBucketCount;
+    RecordIterator begin() { RecordIterator i(mpBucketArray); if (i.mpNode == 0) i.IncrementBucket(); return i; }
+    RecordIterator end() { return RecordIterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
 };
 struct PFIndexModifiable {
     void* vtbl;                // +0x00
-    char  pad04[0x28];
-    void** mpBucketArray;      // +0x2c
-    u32    mnBucketCount;      // +0x30
-    bool func24h(HoleTable* holes, u32 a, u32 b, u32 c, u32 d);
+    char  pad04[0x24];
+    RecordMap mRecords;        // +0x28
+    bool func24h(HoleTable* holes, uint64 beginOffset, uint64 endOffset);
 };
 struct HashNode {
     u32      pad00[4];         // +0x00
@@ -842,8 +892,10 @@ void HoleTable::FUN_006bff10(HoleTable* other)
 }
 
 // @ 0x006bff90
-bool HoleTable::FUN_006bff90(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi)
+bool HoleTable::FUN_006bff90(uint64 start, uint64 size)
 {
+    const u32 startLo = (u32)start, startHi = (u32)(start >> 32);
+    const u32 sizeLo = (u32)size, sizeHi = (u32)(size >> 32);
     u32* base = (u32*)data;
     if ((sizeLo | sizeHi) == 0)
         return true;
@@ -905,45 +957,17 @@ bool HoleTable::FUN_006bff90(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi)
 }
 
 // @ 0x006c0120
-bool PFIndexModifiable::func24h(HoleTable* holes, u32 a, u32 b, u32 c, u32 d)
+bool PFIndexModifiable::func24h(HoleTable* holes, uint64 beginOffset, uint64 endOffset)
 {
-    HashNode* node = (HashNode*)*mpBucketArray;
-    void** bucketPtr = mpBucketArray;
-    if (node == 0) {
-        bucketPtr = mpBucketArray + 1;
-        node = (HashNode*)*bucketPtr;
-        while (node == 0) {
-            bucketPtr = bucketPtr + 1;
-            node = (HashNode*)*bucketPtr;
-        }
-    }
-    if (node == (HashNode*)mpBucketArray[mnBucketCount])
-        return true;
-    for (;;) {
-        u32 size = node->sizeLo;
-        if (size != 0) {
-            u32 sLo = node->startLo;
-            u32 sHi = node->startHi;
-            if (!(sHi >= b && (sHi > b || sLo >= a)))
+    for (RecordConstIterator it = mRecords.begin(); it != mRecords.end(); ++it) {
+        const u32 size = it->mInfo.mSize;
+        if (size) {
+            const uint64 offset = it->mInfo.mOffset;
+            if (offset < beginOffset || offset >= endOffset || size > endOffset - offset)
                 return false;
-            if (!(sHi <= d && (sHi < d || sLo < c)))
-                return false;
-            u32 lenLo = c - sLo;
-            u32 lenHi = d - sHi - (c < sLo ? 1u : 0u);
-            if (lenHi == 0 && size > lenLo)
-                return false;
-            if (!holes->FUN_006bff90(sLo, sHi, size, 0))
+            if (!holes->FUN_006bff90(offset, size))
                 return false;
         }
-        node = node->next;
-        if (node == 0) {
-            do {
-                bucketPtr = bucketPtr + 1;
-                node = (HashNode*)*bucketPtr;
-            } while (node == 0);
-        }
-        if (node == (HashNode*)mpBucketArray[mnBucketCount])
-            break;
     }
     return true;
 }

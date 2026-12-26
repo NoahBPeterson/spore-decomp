@@ -207,3 +207,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72030@@YAMPAX@Z  00c72030  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?UpdatePlanetSpiceProduction@CPlanet@@QAEXM@Z  00c72190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?CalculateSpice@@YAMMMMDDDMHD@Z  00c71f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c711e0@VPlanet@@QAEXH@Z  00c711e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

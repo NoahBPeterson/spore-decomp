@@ -2,3 +2,4 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?TestEffect@CubeOwner@@QAEMPBM@Z  00f70660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?QueryA@CCubeQuery@@QAEMPBV?$Vector4Template@M$0A@@fpu@math@rw@@@Z  00f708d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?QueryB@CCubeQuery@@QAEMPBV?$Vector4Template@M$0A@@fpu@math@rw@@@Z  00f70c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?FarthestPoint@cTerrainSphereProbe@@QAE_NPBUProbeVector3@@PAU2@1PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PBUcProbeBlock@@H@Z  00f72a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

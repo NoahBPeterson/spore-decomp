@@ -1181,7 +1181,7 @@ struct FactoryReaders {
 };
 struct JobOwner {
     uint8_t mHead[4];
-    bool BuildJob(int* a, int* b, unsigned char c);
+    bool BuildJob(EA::ResourceMan::Resource* resource, EA::ResourceMan::Record* record, bool c);
 };
 
 struct AsyncUnionHolder {
@@ -1378,7 +1378,7 @@ struct AsyncResHolder {
     RefIface* Detach() { RefIface* p = mpObject; mpObject = 0; return p; }
 };
 
-struct AsyncJobBase1 { virtual ~AsyncJobBase1(); };
+struct AsyncJobBase1 { virtual int AddRef(); virtual int Release(); virtual ~AsyncJobBase1(); };
 struct AsyncJobBase2 {
     AtomicInt<int> mnRefCount;
     AsyncJobBase2() {}
@@ -1386,8 +1386,8 @@ struct AsyncJobBase2 {
 };
 struct AsyncJobMember { void* p; AsyncJobMember() : p(0) {} ~AsyncJobMember(); };
 struct AsyncJobItem : AsyncJobBase1, AsyncJobBase2 {
-    AsyncJobMember m0c;
-    uint32_t m10;
+    EA::AutoRefCount<EA::ResourceMan::Resource> mpResource;    // +0x0c
+    EA::AutoRefCount<EA::ResourceMan::Record> mpRecord;        // +0x10
     uint32_t m14;
     uint8_t m18;
     AsyncJobItem();
@@ -2218,12 +2218,9 @@ bool __cdecl ClearArenaDisposableRefs(void* arena)
 }
 
 // @ 0x007640c0
-AsyncJobItem::AsyncJobItem()
+__declspec(noinline) AsyncJobItem::AsyncJobItem()
+    : mpResource(0), mpRecord(0), m18(true)
 {
-    m10 = 0;
-    m18 = 1;
-    int z = 0;
-    if (z) ((void(__cdecl*)())0)();
 }
 
 // @ 0x007641c0
@@ -3515,31 +3512,30 @@ void V7c::Insert(char* pos, uint32_t n, const char* value)
     ((Tmp7c*)&tmp)->~Tmp7c();
 }
 
-// @ 0x00767590
-bool JobOwner::BuildJob(int* a, int* b, unsigned char c)
+static __forceinline void SetJobCallback(SP::cJob* job, void (*callback)(), void* data)
 {
-    int* h = (int*)operator new[](0x1c, "Graphics", 0, 0, 0, 0);
-    if (h)
-        h = (int*)new (h) AsyncJobItem();
-    if (!h)
-        return false;
-    if (a != (int*)h[3]) {
-        if (a) ((void(__thiscall**)(void*))*(void***)a)[0](a);
-        h[3] = (int)a;
-    }
-    if (b != (int*)h[4]) {
-        if (b) ((void(__thiscall**)(void*))*(void***)b)[1](b);
-        h[4] = (int)b;
-    }
-    h[5] = 0x4755bcf;
-    *(unsigned char*)(h + 6) = c;
-    if (b) ((void(__thiscall**)(void*))*(void***)b)[8](b);
-    void* node = SP::GetJobManager();
-    SP::cJob* local = 0;
-    ((void(__thiscall**)(void*, SP::cJob**))*(void***)node)[4](node, &local);
-    FUN_0068f9b0(h);
-    local->Resume();
-    if (h) ((void(__thiscall**)(void*))*(void***)h)[1](h);
+    job->mpCallback = callback;
+    job->mpCallbackData = data;
+}
+struct C_00766940_007664e0;
+void FUN_00766940(int, C_00766940_007664e0*);                                    // 0x00766940
+
+// @ 0x00767590
+bool JobOwner::BuildJob(EA::ResourceMan::Resource* resource, EA::ResourceMan::Record* record, bool c)
+{
+    EA::AutoRefCount<AsyncJobItem> item(new ("Graphics", 0, 0, 0, 0) AsyncJobItem());
+    item->mpResource = resource;
+    item->mpRecord = record;
+    item->m14 = 0x4755bcf;
+    item->m18 = c;
+    record->RecordOpen();
+    SP::cIJobManager* const jobManager = SP::GetJobManager();
+    EA::AutoRefCount<SP::cJob> job;
+    jobManager->CreateJob(&job.mpObject);
+    SetJobCallback(job, (void (*)())FUN_00766940, this);
+    job->mThreadAffinity = 0x80000000;
+    job->SetResult(item);
+    job->Resume();
     return true;
 }
 
@@ -3916,7 +3912,7 @@ bool FactoryWriteHelper::WriteResource(void* obj, void* src, void* u3, void* u4)
         uint32_t type = *(uint32_t*)((char*)obj + 0xc);
         switch (type) {
         case 0x46194d0:
-            r = ((JobOwner*)this)->BuildJob((int*)obj, (int*)src, 1);
+            r = ((JobOwner*)this)->BuildJob((EA::ResourceMan::Resource*)obj, (EA::ResourceMan::Record*)src, true);
             break;
         case 0x1c135da:
             r = ((cGraphicsResourceFactory*)this)->WriteResourceGameMeshes((EA::ResourceMan::Resource*)obj, (EA::IO::IStream*)st.p);
@@ -3925,7 +3921,7 @@ bool FactoryWriteHelper::WriteResource(void* obj, void* src, void* u3, void* u4)
             r = ((SP::cGraphicsResourceFactory_s0076_89a0*)this)->WriteResourceGameModel((Model*)obj, (Stream*)st.p);
             break;
         case 0x65ea4ec:
-            r = ((JobOwner*)this)->BuildJob((int*)obj, (int*)src, 0);
+            r = ((JobOwner*)this)->BuildJob((EA::ResourceMan::Resource*)obj, (EA::ResourceMan::Record*)src, false);
             break;
         case 0x2f4e681b:
             r = ((cGraphicsResourceFactory*)this)->WriteResourceArena((EA::ResourceMan::Resource*)obj, (EA::IO::IStream*)st.p);

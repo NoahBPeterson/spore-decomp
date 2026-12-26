@@ -1,2 +1,1 @@
-005d53e0  496  cPathShape::FindNextIntersection: x87/SSE mix (sqrt, acos) scheduling and frame differ; logic complete
 005d59c0  3    cPathSegmentList::~cPathSegmentList: memmove size temp lands in ecx instead of eax

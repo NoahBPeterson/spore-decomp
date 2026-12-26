@@ -78,6 +78,7 @@ bool ReadInt32(IStream* pStream, int* pValue, u32 nCount, int nFlags);
 
 class cPlanetRecord_s00b0c190;
 class cPlanetRecordTable;
+struct cPlanetRecord;
 class cPlanetObjectData;
 class cSlotObject;
 class cObjectKey;
@@ -90,6 +91,7 @@ class cPlanetModel;
 
 extern cPlanetRecord_s00b0c190* LowerBoundRecords(cPlanetRecord_s00b0c190* pBegin, cPlanetRecord_s00b0c190* pEnd,
                                                   const u32* pKey, bool bSorted);   // 0x00b02750
+unsigned char* LowerBoundRecords(unsigned char* pBegin, unsigned char* pEnd, const u32* pKey, unsigned char bSorted);   // 0x00b02750
 extern void DestroyRecordRange(cPlanetRecord_s00b0c190* pBegin, cPlanetRecord_s00b0c190* pEnd);
 extern void CollapseRecordRange(cPlanetRecord_s00b0c190* pBegin, cPlanetRecord_s00b0c190* pEnd);
 extern void __stdcall SetSelectedKey(const cObjectKey* pKey);                   // 0x00b01db0
@@ -263,7 +265,7 @@ class cPlanetObjectReader
 class cPlanetRecordTable
 {
  public:
-    cPlanetRecord_s00b0c190* Insert(cPlanetRecord_s00b0c190* pPos, const u32* pKey);
+    cPlanetRecord* Insert(cPlanetRecord* pPos, const u32* pKey);   // 0x00b0c570
     cPlanetRecord_s00b0c190* InsertRecord(cPlanetRecord_s00b0c190* pPos, const u32* pKey);   // 0x00b0c110
     cPlanetObjectData* FindOrCreate(const u32* pKey);
     void ReleaseAll();
@@ -546,19 +548,6 @@ bool cPlanetDataBlockSaver::Save(IObjectPipe* pPipe)
     Local::WriteU32(pAccess->GetBytes(), mId);
     WriteObjectList(pPipe, mObjects);
     return true;}
-// @ 0x00b0c610
-cPlanetObjectData* cPlanetRecordTable::FindOrCreate(const u32* pKey)
-{
-    cPlanetRecord_s00b0c190* pEnd = mEnd;
-    cPlanetRecord_s00b0c190* pFound = LowerBoundRecords(mBegin, pEnd, pKey, mbSorted);
-    if (pFound != pEnd && *pKey <= pFound->mKey)
-        return &pFound->mData;
-    cPlanetObjectReader reader;
-    reader.mKey = *pKey;
-    reader.Initialize();
-    cPlanetRecord_s00b0c190* pRecord = Insert(pFound, &reader.mKey);
-    return &pRecord->mData;
-}
 class cPlanetBlock
 {
  public:
@@ -566,36 +555,37 @@ class cPlanetBlock
     virtual ~cPlanetBlock();
     char mBody[0x7c];
 };
-struct cScatterRefVec { cSlotObject** mBegin; cSlotObject** mEnd; char mBody[0x58 - 8]; };
-struct cScatterBlockVec { cPlanetBlock* mBegin; cPlanetBlock* mEnd; char mBody[0x818 - 8]; };
+struct cScatterRefVec
+{
+    cSlotObject** mBegin; cSlotObject** mEnd; char mBody[0x58 - 8];
+    inline ~cScatterRefVec()                                         // 0x00ae6970
+    {
+        for (cSlotObject** pp = mBegin; pp < mEnd; ++pp) {
+            if (*pp != 0)
+                (*pp)->Release();
+        }
+        if (mBegin != 0 && ((int*)mBegin)[-1] != 0)
+            operator delete[](mBegin);
+    }
+};
+struct cScatterBlockVec
+{
+    cPlanetBlock* mBegin; cPlanetBlock* mEnd; char mBody[0x818 - 8];
+    inline ~cScatterBlockVec()                                       // 0x00b00560
+    {
+        for (cPlanetBlock* p = mBegin; p < mEnd; ++p)
+            p->~cPlanetBlock();
+        if (mBegin != 0 && ((int*)mBegin)[-1] != 0)
+            operator delete[](mBegin);
+    }
+};
 class cScatter
 {
  public:
     cScatter();                                                      // 0x00b04270
     cScatter(const cScatter& src);                                   // 0x00b09570
-    __forceinline ~cScatter()
-    {
-        DestroyBlocks(mBlocksC); DestroyBlocks(mBlocksB); DestroyBlocks(mBlocksA);
-        DestroyRefs(mRefC); DestroyRefs(mRefB); DestroyRefs(mRefA);
-    }
     char ReadFrom(IObjectPipe* pPipe);                               // 0x00b09740
     cScatter& AssignFrom(const cScatter& src);                       // 0x00b0a3f0
-    static __forceinline void DestroyBlocks(cScatterBlockVec& v)
-    {
-        for (cPlanetBlock* p = v.mBegin; p < v.mEnd; ++p)
-            p->~cPlanetBlock();
-        if (v.mBegin != 0 && ((int*)v.mBegin)[-1] != 0)
-            operator delete[](v.mBegin);
-    }
-    static __forceinline void DestroyRefs(cScatterRefVec& v)
-    {
-        for (cSlotObject** pp = v.mBegin; pp < v.mEnd; ++pp) {
-            if (*pp != 0)
-                (*pp)->Release();
-        }
-        if (v.mBegin != 0 && ((int*)v.mBegin)[-1] != 0)
-            operator delete[](v.mBegin);
-    }
     char mHead[0x44];                // +0x00
     cScatterRefVec mRefA;            // +0x44
     cScatterRefVec mRefB;            // +0x9c
@@ -605,11 +595,22 @@ class cScatter
     cScatterBlockVec mBlocksB;       // +0x970
     cScatterBlockVec mBlocksC;       // +0x1188
 };
-struct cScatterRecord
+struct __declspec(align(8)) cScatterRecord
 {
-    cScatterRecord(u32 nKey, const cScatter& data) : mKey(nKey), mData(data) {}
+    cScatterRecord(const u32& nKey, const cScatter& data) : mKey(nKey), mData(data) {}
     u32 mKey; u32 mPad; cScatter mData;
 };
+// @ 0x00b0c610
+cPlanetObjectData* cPlanetRecordTable::FindOrCreate(const u32* pKey)
+{
+    cPlanetRecord_s00b0c190* const pEnd = mEnd;
+    cPlanetRecord_s00b0c190* pFound = (cPlanetRecord_s00b0c190*)LowerBoundRecords((unsigned char*)mBegin, (unsigned char*)pEnd, pKey,
+                                                                                  (unsigned char)mbSorted);
+    if (pFound == pEnd || *pKey < pFound->mKey) 
+        pFound = (cPlanetRecord_s00b0c190*)Insert((cPlanetRecord*)pFound,
+                                                  (const u32*)&(const cScatterRecord&)cScatterRecord(*pKey, cScatter()));
+    return &pFound->mData;
+}
 extern cPlanetRecord_s00b0c190* CopyRecords(cPlanetRecord_s00b0c190* pFirst, cPlanetRecord_s00b0c190* pLast, cPlanetRecord_s00b0c190* pDest); // 0x00b0a4f0
 class cRecordDestroyer
 {
