@@ -3124,13 +3124,8 @@ void GaitKeyArray::Sample(float key, GaitKeyData* out)
 }
 
 GaitKeyData::GaitKeyData(const GaitKeyData& o)
+    : items(), gaits()
 {
-    items.mpBegin = 0;
-    items.mpEnd = 0;
-    items.mpCapacity = 0;
-    gaits.mpBegin = 0;
-    gaits.mpEnd = 0;
-    gaits.mpCapacity = 0;
     Assign(&o);
     AssignItems(&o);
     if (g_useGaitPaths) AssignGaits(&o);
