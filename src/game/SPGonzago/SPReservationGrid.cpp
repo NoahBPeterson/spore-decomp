@@ -165,7 +165,7 @@ struct cReservationGrid {
     float ComputeGridResolution(float a, float b);            // 0x00cc7830
     cVector3* PosFromRCoord(cVector3& out, u32 rcoord);       // 0x00cc78f0
     u32 GetClosestInRVector(const Map100& map, const cVector3& pos); // 0x00cc79d0
-    void GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 face); // 0x00cc81f0
+    void GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 radius); // 0x00cc81f0
     void GetRCluster(void* position, Map121* cluster, u32 face); // 0x00cc8670
     cReservationGrid();                                      // 0x00cc7e10
     ~cReservationGrid();                                     // 0x00cc7c50
@@ -522,6 +522,38 @@ bool cReservationGrid::ReserveRCoord(u32 rcoord)
         return true;
     }
     return false;
+}
+
+// @ 0x00cc81f0
+// Fill `cluster` with every cell within `radius` of `rcoord`, following the grid over the edges of the cube's faces.
+void cReservationGrid::GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 radius)
+{
+    // An 11 x 11 square is all the cluster has room for.
+    if (radius > 5)
+        return;
+    cluster->clear();
+
+    SP::cCubeMapIndex center;
+    center.mCol = rcoord & 0xffff;
+    center.mRow = (rcoord >> 16) & 0x1fff;
+    center.mFace = rcoord >> 29;
+    int rowEnd = center.mRow + radius + 1;
+    int colEnd = center.mCol + radius + 1;
+    for (int row = center.mRow - radius; row < rowEnd; ++row) {
+        for (int col = center.mCol - radius; col < colEnd; ++col) {
+            int wrappedRow = row;
+            int wrappedCol = col;
+            int face = center.mFace;
+            SP_WrapCubeFace(mGridRes, (u32*)&face, (u32*)&wrappedRow, &wrappedCol, 0, 0);
+
+            cReservedSpot spot;
+            spot.mX = wrappedRow;
+            spot.mY = wrappedCol;
+            spot.mZ = face;
+            u32 key = (((face << 13) + (wrappedRow & 0x1fff)) << 16) + (wrappedCol & 0xffff);
+            cluster->Get(key) = spot;
+        }
+    }
 }
 
 // @ 0x00cc8350
