@@ -8,6 +8,7 @@
 #include "Simulator/cSpatialObjectView.h"
 
 // unnamed retail callees and globals (address in the comment)
+void e92a10_c(void* object);     // 0x00e92a10, defined in SPSpatialObjectView.cpp
 extern void* g_vtbl_014863cc[];   // 0x014863cc  SP::cCreatureView vftable
 extern void* g_vtbl_01455648[];   // 0x01455648  view base vftable
 extern void* g_vtbl_014605e4[];   // 0x014605e4  SP::cCreatureAnimalView vftable
@@ -885,7 +886,7 @@ void SP::cCreatureView_s00e8_c120::HandleUpdate(int a, int b)
 
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         if (c->IsActive())
-            ((Simulator::cSpatialObjectView*)c)->UpdateFadeState();
+            ::e92a10_c(c);
         if (c->m330 & 1) {
             if (*(float*)(void*)((Spatial*)((char*)c + 0xc0))->GetContext() > kEffectNearDist) {
                 if (!c->FindEffect(0x6885174))

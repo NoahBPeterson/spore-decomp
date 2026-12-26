@@ -592,7 +592,9 @@ class cMission
     int    mCounter1c8;            // 0x1c8
     unsigned char pad1cc[0x1f0 - 0x1cc];
     int    mField1f0;              // 0x1f0
-    unsigned char pad1f4[0x1f8 - 0x1f4];
+    unsigned char pad1f4;
+    u8 mField1f5;
+    unsigned char pad1f6[2];
     int    mCount1f8;              // 0x1f8
     int    mCount1fc;              // 0x1fc
     unsigned char pad200[0x204 - 0x200];
@@ -1084,38 +1086,38 @@ void* __fastcall FUN_00c4e570(void* ecx_this, void* edx, u32* a)
 int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
 {
     SP::ThisStubs* self = (SP::ThisStubs*)ecx_this;
-    int r = self->Update(a);
-    if (r != 3)
-        return r;
-    int owner = ((SP::cMission*)ecx_this)->mField1f0;
-    if (owner == 0) {
-        bool ok;
-        if (((SP::cMission*)ecx_this)->mField78 == 0x398aca5eu) {
-            void* v[3];
-            v[0] = 0; v[1] = 0; v[2] = 0;
-            ((FnC344f0*)SP::GetPlayerEmpire())->f(v, 0);
-            int cnt = (int)((char*)v[1] - (char*)v[0]) / 4;
-            ok = cnt > 1;
-            ((FnAe6970*)v)->f();
-        } else {
-            void* player = SP::GetPlayerEmpire();
-            ok = ((FnC70b20*)((SP::cSPMission*)self)->GetTargetPlanet())->f(player, 0) != 0;
+    SP::cMission* mission = static_cast<SP::cMission*>(ecx_this);
+    const int result = self->Update(a);
+    if (result == 3) {
+        switch (mission->mField1f0) {
+        case 1:
+            if (((FnC70b20*)((SP::cSPMission*)self)->GetTargetPlanet())->f(SP::GetPlayerEmpire(), 1))
+                ((cMissionFindAliens*)self)->ReturnForRewards();
+            break;
+        case 0: {
+            char ok;
+            if (mission->mField78 == 0x398aca5eu) {
+                void** planets[5];
+                planets[0] = 0;
+                planets[1] = 0;
+                planets[2] = 0;
+                ((FnC344f0*)SP::GetPlayerEmpire())->f(planets, 0);
+                ok = (unsigned)(planets[1] - planets[0]) > 1;
+                ((FnAe6970*)planets)->f();
+            } else {
+                ok = ((FnC70b20*)((SP::cSPMission*)self)->GetTargetPlanet())->f(SP::GetPlayerEmpire(), 0);
+            }
+            if (ok) {
+                if (mission->mField1f5)
+                    ((Mission*)self)->FUN_00c5ed90(1);
+                else
+                    ((cMissionFindAliens*)self)->ReturnForRewards();
+            }
+            break;
         }
-        if (!ok)
-            return 3;
-        if (*(u8*)((char*)ecx_this + 0x1f5) != 0) {
-            ((Mission*)self)->FUN_00c5ed90(1);
-            return 3;
         }
-    } else if (owner != 1) {
-        return 3;
-    } else {
-        void* player = SP::GetPlayerEmpire();
-        if (!((FnC70b20*)((SP::cSPMission*)self)->GetTargetPlanet())->f(player, 1))
-            return 3;
     }
-    ((cMissionFindAliens*)self)->ReturnForRewards();
-    return 3;
+    return result;
 }
 
 struct C_00b8de30_s00c4ea70 { unsigned int SortBanners(); };               // cPlanetRec method

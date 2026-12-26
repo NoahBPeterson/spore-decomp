@@ -21,5 +21,3 @@
 # MATCHes (10/18): FUN_00ead660, FUN_00ead6a0, Start(00ead6f0), FUN_00ead840,
 # FUN_00eada10, FUN_00eada50, FUN_00eadab0, FUN_00eadb10, ~cPlayerCityMusic,
 # FUN_00eade60.
-
-00eadd60  215 cPlayerCityMusic::SelectAmbience(int,u32*): scan the +0x114 vector for the requested state; on a hit clear the slot, publish 0xaa1b3b8d, decrement +0x110 and stop; otherwise advance *outIndex and, once the end is reached, hand the key to the +0x1b8 list (FUN_00eada10).  Ours reproduces the hit path, the publish, the counter and the list fallback, but MSVC loads the `*outIndex` argument before the frame is established and lays the loop out differently (the `test <addr>` / `cmp edi,[edx]` rotated form), so most of the 247-byte body differs.  equiv UNSUPPORTED only 0/400 inputs valid (dead pointer dereference in the reconstructed scan)

@@ -445,7 +445,7 @@ struct TimelineNode {
     float     fF8;                                          // +0xf8
     float     fFC;                                          // +0xfc
 };
-struct cCameraManager {
+struct cCameraManager_s0098_f940 {
     void* ActiveControllerIndex();                          // 0x0098f940
 };
 Vector2 gVacc90;                                     // 0x016acc90
@@ -3112,7 +3112,7 @@ int64_t SP::cSPUITimeline::GetTimelineTime(void* controller)
     int64_t total = 0;
 
     if (controller != 0) {
-        int* cm = (int*)((::cCameraManager*)controller)->ActiveControllerIndex();
+        int* cm = (int*)((::cCameraManager_s0098_f940*)controller)->ActiveControllerIndex();
         if (cm != 0) {
             int nodeIdx = *(int*)(cm[3] + 8);
 
@@ -3573,25 +3573,25 @@ double SP::cSPUITimeline::FUN_00e37d70(float v)
 TimelineNode* SP::cSPUITimeline::FUN_00e37e50(int idx, int which)
 {
     int last = (int)(mpNodesEnd - mpNodesBegin) - 1;
-    int index = ClampLoHi(idx, 0, last);
-    int step = (which > 0) ? 1 : -1;
-    int prev;
-    int cur = index;
-    void* r;
-    do {
-        prev = cur;
-        cur = prev + step;
-        int m = ClampLoHi(cur, 0, last);
-        void* node = mpNodesBegin[m];
-        r = ((::cCameraManager*)node)->ActiveControllerIndex();
-    } while (r != 0 && prev != index + which);
+    if (idx < 0)
+        idx = 0;
+    else if (idx > last)
+        idx = last;
+
+    int current = idx;
+    const int step = which > 0 ? 1 : -1;
+    for (;;) {
+        last = (int)(mpNodesEnd - mpNodesBegin) - 1;
+        const int next = current + step;
+        const int index = ClampLoHi(next, 0, last);
+        TimelineNode* node = static_cast<TimelineNode** volatile&>(mpNodesBegin)[index];
+        if (!((::cCameraManager_s0098_f940*)node)->ActiveControllerIndex() || current == idx + which)
+            break;
+        current = next;
+    }
 
     last = (int)(mpNodesEnd - mpNodesBegin) - 1;
-    if (prev < 0)
-        return mpNodesBegin[0];
-    if (prev > last)
-        return mpNodesBegin[last];
-    return mpNodesBegin[prev];
+    return static_cast<TimelineNode** volatile&>(mpNodesBegin)[ClampLoHi(current, 0, last)];
 }
 
 // @ 0x00e37f30
