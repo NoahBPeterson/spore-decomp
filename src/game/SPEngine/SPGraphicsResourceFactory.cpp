@@ -4577,3 +4577,6 @@ extern "C" char g_140dfe0[32] = { 27, 104, 78, 47, 28, 104, 78, 47, -48, -108, 9
 
 // @ 0x01212e30 __unwindfunclet$??0GraphicsResourceFactoryCtor@@QAE@XZ$0
 // (the unwind funclet the compiler emits for the function at 0x007654f0)
+
+// @ 0x012130b0 __unwindfunclet$??0AsyncRequestInit@@QAE@PAUIRefB@@PAUIObjRef@@PAH1H@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00768370)
