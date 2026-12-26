@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_01082580.cpp  ?FUN_0001082580@@YGIH@Z  01082580  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00bc3230.cpp  ?Serialize_00bc3230@GO_00bc3230@@QAEXPAX@Z  00bc3230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
