@@ -136,10 +136,9 @@ int __cdecl FUN_011f7d00(int* p)
     g_present[10] = p[7];
     g_present[11] = (p[7] == 0x46 || p[7] == 0x52 || p[10] == 1) ? 1 : 0;
     g_present[12] = (p[9] != 0) ? p[4] : 0;
-    // The HRESULT is both stored as the 14th dword and returned in eax.
-    int hr = (-(p[8] != 0) & 0x80000001) + 0x80000000;
-    g_present[13] = hr;
-    return hr;
+    const int interval = p[8] ? 1 : 0x80000000;
+    g_present[13] = interval;
+    return interval;
 }
 
 // @ 0x011f7de0
