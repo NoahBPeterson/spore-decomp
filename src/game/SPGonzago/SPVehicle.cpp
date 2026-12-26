@@ -6499,7 +6499,7 @@ extern "C" void* FUN_00b33f40();
 extern "C" int __fastcall FUN_00ca03a0(char* self, int edx_unused, int a4);
 struct CivColor_s00ca3f20 { Vec3_s00ca6630 mRgb; float mAlpha; };
 struct Civ_s00ca3f20 { char pad[0xc4]; Vec3_s00ca6630 mColor; };
-struct cVehicle_s00ca3f20 {
+struct VehicleWithModel {
     char pad0[0x34];
     Spatial_s00ca3f20 mSpatial;            // +0x34
     char pad38[0x218 - 0x38];
@@ -6521,7 +6521,7 @@ struct cVehicle_s00ca3f20 {
 };
 // @ 0x00ca3f20
 // Makes the vehicle's animated model from its profile, and takes the vehicle's size and speed from the locomotion table.
-void cVehicle_s00ca3f20::ResetCreature()
+void VehicleWithModel::ResetCreature()
 {
     if (!mpProfile)
         return;
@@ -6557,7 +6557,7 @@ void cVehicle_s00ca3f20::ResetCreature()
     ((cAnimatingCreature_s00a0_3da0*)mCreature.p)->SetIsAdult(1);
     ((cAnimatingCreature_s00a0_3da0*)mCreature.p)->FUN_00a04cc0(1);
     ((cAnimatingCreature_s00a0_3da0*)mCreature.p)->SetSpeedState(2);
-    ((int (__thiscall*)(cVehicle_s00ca3f20*, int))FUN_00ca03a0)(this, 0x2481db0);
+    ((int (__thiscall*)(VehicleWithModel*, int))FUN_00ca03a0)(this, 0x2481db0);
 
     float radius, speed, maxSpeed;
     ((LocoTable_s00ca6630&)g_169c9c8).Lookup(mLocomotion, mStats.x, mStats.y, mStats.z, &maxSpeed, &speed, &radius);
