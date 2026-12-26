@@ -65,7 +65,7 @@ extern "C" void FUN_0087cef0() throw(...);   // 0x0087cef0
 extern "C" unsigned char SetWindowImage_00807bb0(void* w, const void* key, int flag) throw(...);   // 0x00807bb0
 struct cSPUITooltipWinProc_s0063_4490_b;
 struct SpHandlerVec {  // defined in SPEditors/SmallFunctions.cpp
-    void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
+    __declspec(noalias) void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
 };
 struct cSPPlayModeUI_s0063_4490_b {  // defined in SPEditors/SPPlayModeUI.cpp
     void ShowToolTip(unsigned int, unsigned int, wchar_t const *, cSPUITooltipWinProc_s0063_4490_b *, float *);  // 0x00635040
@@ -2353,46 +2353,47 @@ uint32_t cSPPlayModePhotoBrowser_s0063_2780::FindValidPhotos()
     return count;
 }
 
+struct PhotoRef {                                            // EA::AutoRefCount<cPlayModePhoto>
+    cPlayModePhoto_s0063_2780* mpObject;
+    __forceinline PhotoRef(cPlayModePhoto_s0063_2780* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    __forceinline PhotoRef(const PhotoRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~PhotoRef() { if (mpObject) mpObject->Release(); }
+};
+struct PhotoRefs {                                           // eastl::vector of them
+    PhotoRef* mpBegin;
+    PhotoRef* mpEnd;
+    PhotoRef* mpCapacity;
+    __forceinline void push_back(const PhotoRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) PhotoRef(value);
+        else
+            ((SpHandlerVec*)this)->f((SpRefSlot*)mpEnd, (const SpRefSlot&)value);
+    }
+};
+struct PhotoInfo { uint32_t mType; uint32_t mRaster[3]; };   // the map's value
+
 // @ 0x006338a0
+// Lists the photos that are there, up to 99 of them.
 void cSPPlayModePhotoBrowser_s0063_2780::ResetPhotoCounts()
 {
     FindValidPhotos();
-    cSPPlayModePhotoBrowser_s0063_2780* volatile owner = this;
-    RBNode* anchor = (RBNode*)&mPhotoTypeMap.mAnchor;
     uint32_t count = 0;
-    for (RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft; node != anchor; node = RBTreeIncrement(node)) {
-        if (count >= 0x63)
-            return;
-        cPlayModePhoto_s0063_2780* p;
-        void* mem = operator new[](0x3c, "Editor", 0, 0, 0, 0);
-        if (mem)
-            p = new (mem) cPlayModePhoto_s0063_2780();
-        else
-            p = 0;
-        p->photo_guid = node->key;
-        p->raster10 = node->value.key[0];
-        p->raster14 = node->value.key[1];
-        p->raster18 = node->value.key[2];
-        p->bIsSelected = 0;
-        p->writeJob.Reset();
-        p->loadJob.Reset();
-        p->bIsLoaded = 0;
-        p->AddRef();
-        cSPPlayModePhotoBrowser_s0063_2780* o = owner;
-        cPlayModePhoto_s0063_2780** end = (cPlayModePhoto_s0063_2780**)o->mPhotos.mpEnd;
-        PhotoPtrVec* v = (PhotoPtrVec*)&o->mPhotos;
-        if (end < v->mpCapacity) {
-            v->mpEnd = end + 1;
-            if (end) {
-                *end = p;
-                p->AddRef();
-            }
-        } else {
-            ((::SpHandlerVec*)v)->f((SpRefSlot*)(end), (*(SpRefSlot const*)(&p)));
-        }
-        if (p)
-            p->Release();
-        ++count;
+    for (RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft; node != (RBNode*)&mPhotoTypeMap.mAnchor; node = RBTreeIncrement(node), ++count) {
+        if (count >= 99)
+            break;
+        cPlayModePhoto_s0063_2780* const photo = new ("Editor", 0, 0, 0, 0) cPlayModePhoto_s0063_2780;
+        photo->photo_guid = node->key;
+        const PhotoInfo info = (const PhotoInfo&)node->value;
+        photo->raster10 = info.mRaster[0];
+        photo->raster14 = info.mRaster[1];
+        photo->raster18 = info.mRaster[2];
+        photo->bIsSelected = 0;
+        photo->writeJob.Reset();
+        photo->loadJob.Reset();
+        photo->bIsLoaded = 0;
+        const PhotoRef reference(photo);
+        ((PhotoRefs&)mPhotos).push_back(reference);
     }
 }
 
