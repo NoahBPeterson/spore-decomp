@@ -775,13 +775,21 @@ struct SimVecU {             // SP::SimpleVector<unsigned int> (0x004cd3c0 = res
     unsigned int* mpBegin;
     unsigned int* mpEnd;
     unsigned int* mpCapacity;
-    void resize(unsigned int n);          // 0x004cd3c0
+    int mAllocator[2];
+    SimVecU() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __declspec(noalias) void resize(unsigned int n);          // 0x004cd3c0
     ~SimVecU() { if (mpBegin[-1] != 0) operator delete[](mpBegin); }
+};
+union OptionValue {          // the value an option is reported with; type 2 is an integer
+    char* mText;
+    int mInt;
+    float mFloat;
+    double mDouble;
 };
 struct AutomateRunner {
     char pad0[0xc];
     void (__cdecl* mLog2)(void*);                          // +0xc
-    void (__cdecl* mLog1)(char*, int, unsigned int*);      // +0x10
+    void (__cdecl* mLog1)(char*, int, OptionValue*);       // +0x10
     char pad1[0x18];
     HMODULE mModule;        // +0x2c
     void ListCommands();    // 007db1b0
@@ -800,28 +808,33 @@ struct CmdMsg {
     int a20;          // +0x20
     char pad[0x14];   // +0x24 .. +0x38
 };
+// The options that automated runs can list and set, by property id.
+static const unsigned int kOptionIds[9] = {
+    0x046170a6, 0x0461709e, 0x0461709f, 0x046170a0, 0x046170a3,
+    0x046170a7, 0x05c9482d, 0x4c0dd839, 0x7d8ed666};   // 0x014129d8
+static const unsigned int kNumOptions = 9;
+
+// @ 0x007db2a0
 void AutomateRunner::ListCommands2()
 {
     IConfigManager2* cm = (IConfigManager2*)SP::ConfigManager();
-    if (!cm)
-        return;
-    SimVecU v;
-    v.mpBegin = 0; v.mpEnd = 0; v.mpCapacity = 0;
-    v.resize(9);
-    v.mpBegin[0] = 0x046170a6;
-    v.mpBegin[1] = 0x0461709e;
-    v.mpBegin[2] = 0x0461709f;
-    unsigned int n = (unsigned int)(((int)v.mpEnd - (int)v.mpBegin) >> 2);
-    for (unsigned int i = 0; i < n; ++i) {
-        char buf[32];
-        Sprintf8(buf, "%x", v.mpBegin[i]);
-        CmdMsg m = {};
-        m.mType = 2;
-        m.mText = buf;
-        m.a10 = 1;
-        m.a18 = 3;
-        m.a20 = 3;
-        mLog2(&m);
+    if (cm) {
+        SimVecU ids;
+        ids.resize(kNumOptions);
+        memcpy(ids.mpBegin, kOptionIds, kNumOptions);   // retail copies this many bytes, not this many ids
+        unsigned int n = (unsigned int)(ids.mpEnd - ids.mpBegin);
+        for (unsigned int i = 0; i < n; ++i) {
+            char name[32];
+            Sprintf8(name, "%x", ids.mpBegin[i]);
+            CmdMsg m;
+            memset(&m, 0, sizeof(m));
+            m.mType = 2;
+            m.mText = name;
+            m.a10 = 1;
+            m.a18 = 3;
+            m.a20 = 3;
+            mLog2(&m);
+        }
     }
 }
 struct CommandLine79 {
@@ -837,13 +850,63 @@ extern "C" __declspec(dllimport) int __stdcall FreeLibrary(void*);           // 
 struct WideStr {                 // EA::string16-like object returned by 0x0092b1b0
     const wchar_t* mpBegin;
     const wchar_t* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    const wchar_t& operator[](unsigned int i) const { return mpBegin[i]; }
 };
-struct PluginLoader {            // 0x007db0c0  (Loads a plugin DLL by name)
+extern "C" __declspec(dllimport) HMODULE __stdcall LoadLibraryA(const char* name);          // kernel32
+extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(HMODULE module, const char* name);
+struct PluginVersion {
+    int mMajor;
+    int mMinor;
+    int mCustom;
+    int mBuild;
+};
+struct PluginError {
+    int mCode;
+    int mReserved[3];
+};
+struct PluginFunctionTable {
+    unsigned int mStructSize;    // +0x0
+    void* mFunctions[10];        // +0x4
+};
+typedef PluginFunctionTable* (__cdecl* PluginInitFn)(const char* initString, int* pError, PluginVersion version);
+struct PluginLoader : PluginFunctionTable {            // 0x007db0c0  (Loads a plugin DLL by name)
+    HMODULE mModule;             // +0x2c
     bool Load(const char* name, char* afterSemi);
+    __forceinline void Unload()
+    {
+        if (mModule) {
+            FreeLibrary(mModule);
+            mModule = 0;
+            memset(this, 0, sizeof(PluginFunctionTable));
+        }
+    }
+};
+inline const unsigned int& SmallerSize(const unsigned int& a, const unsigned int& b) { return b < a ? b : a; }
+struct PluginCommand {           // OpenAutomate's command record
+    int mType;
+    const char* mBenchmarkName;
+};
+// The 8-bit form of a wide argument; ConvertToString8 constructs it.
+struct NarrowName {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    unsigned int mAllocator;
+    NarrowName(const WideStr& s)
+    {
+        EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)this,
+                             (const eastl::basic_string<wchar_t, eastl::allocator>&)s);
+    }
+    ~NarrowName()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
 };
 struct CommandRunner {
     char pad0[4];
-    int (__cdecl* mReadCmd)(int*);   // +0x4
+    int (__cdecl* mReadCmd)(PluginCommand*);   // +0x4
     char pad2[0x24];
     HMODULE mModule;                 // +0x2c
     bool Run(const char* args, char* flagOut);
@@ -1751,24 +1814,46 @@ void ManifestSource::Load()
     }
 }
 
+// Loads the OpenAutomate plugin DLL and copies its function table (interface version 0.2.0.6).
+// @ 0x007db0c0
+bool PluginLoader::Load(const char* name, char* afterSemi)
+{
+    Unload();
+    mModule = LoadLibraryA(name);
+    if (mModule) {
+        memset(this, 0, sizeof(PluginFunctionTable));
+        PluginVersion version = { 0, 2, 0, 6 };
+        PluginInitFn pInit = (PluginInitFn)GetProcAddress(mModule, "oaPluginInit");
+        if (pInit) {
+            PluginError error;
+            PluginFunctionTable* pTable = pInit(afterSemi, &error.mCode, version);
+            if (pTable && error.mCode == 0) {
+                memcpy(this, pTable, SmallerSize(sizeof(PluginFunctionTable), pTable->mStructSize));
+                return true;
+            }
+        }
+    }
+    Unload();
+    return false;
+}
+
 // @ 0x007db1b0
 void AutomateRunner::ListCommands()
 {
     IConfigManager2* cm = (IConfigManager2*)SP::ConfigManager();
-    if (!cm)
-        return;
-    SimVecU v;
-    v.mpBegin = 0; v.mpEnd = 0; v.mpCapacity = 0;
-    v.resize(9);
-    v.mpBegin[0] = 0x046170a6;
-    v.mpBegin[1] = 0x0461709e;
-    v.mpBegin[2] = 0x0461709f;
-    unsigned int n = (unsigned int)(((int)v.mpEnd - (int)v.mpBegin) >> 2);
-    for (unsigned int i = 0; i < n; ++i) {
-        unsigned int id = cm->v12(v.mpBegin[i]);
-        char buf[36];
-        Sprintf8(buf, "%x", v.mpBegin[i]);
-        mLog1(buf, 2, &id);
+    if (cm) {
+        SimVecU ids;
+        ids.resize(kNumOptions);
+        memcpy(ids.mpBegin, kOptionIds, kNumOptions);   // bytes again, as in ListCommands2
+        unsigned int n = (unsigned int)(ids.mpEnd - ids.mpBegin);
+        for (unsigned int i = 0; i < n; ++i) {
+            unsigned int id = cm->v12(ids.mpBegin[i]);
+            char name[32];
+            Sprintf8(name, "%x", ids.mpBegin[i]);
+            OptionValue value;
+            value.mInt = id;
+            mLog1(name, 2, &value);
+        }
     }
 }
 
@@ -1777,48 +1862,42 @@ bool CommandRunner::Run(const char* args, char* flagOut)
 {
     CommandLine79* cmdLine = (CommandLine79*)args;   // the parameter carries the process command line
     *flagOut = 0;
-    int idx = cmdLine->Find(L"-openautomate", 1, 0, 0, 0);
-    if (idx == -1)
-        return false;
-    if (idx + 1 >= ((S_008d3ac0*)cmdLine)->Count())
-        return false;
-    *flagOut = 1;
-    WideStr* ws = (WideStr*)cmdLine->GetArg(idx + 1);
-    const wchar_t* wp = ws->mpBegin;
-    unsigned int wcount = (unsigned int)(ws->mpEnd - wp) >> 1;
-    int semi = -1;
-    for (unsigned int k = 0; k < wcount; ++k) {
-        if (wp[k] == L';') { semi = (int)k; break; }
-    }
-    Str s;
-    EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)&s, *(const eastl::basic_string<wchar_t, eastl::allocator>*)ws);
-    char buf[1024];
-    strcpy(buf, s.mpBegin);
-    char* rest = buf + (int)(s.mpEnd - s.mpBegin);
-    if (semi >= 0) {
-        buf[semi] = 0;
-        rest = buf + semi + 1;
-    }
-    if (((PluginLoader*)this)->Load(buf, rest)) {
+    int index = cmdLine->Find(L"-openautomate", 1, 0, 0, 0);
+    if (index != -1 && index + 1 < ((S_008d3ac0*)cmdLine)->Count()) {
+        *flagOut = 1;
+        const WideStr* arg = (const WideStr*)cmdLine->GetArg(index + 1);
+        int separator = -1;
+        for (unsigned int i = 0, n = arg->size(); i < n; ++i) {
+            if ((*arg)[i] == L';') {
+                separator = (int)i;
+                break;
+            }
+        }
+        NarrowName name(*arg);
+        char plugin[1024];
+        strcpy(plugin, name.mpBegin);
+        char* options = plugin + (name.mpEnd - name.mpBegin);
+        if (separator >= 0) {
+            plugin[separator] = 0;
+            options = &plugin[separator + 1];
+        }
+        if (!((PluginLoader*)this)->Load(plugin, options))
+            return false;
         *flagOut = 0;
-        int c = 0;
-        for (;;) {
-            c = 0;
-            c = ((int (__cdecl*)(int*))*(void**)((char*)this + 4))(&c);
-            switch (c) {
+        PluginCommand command;
+        int type;
+        do {
+            type = command.mType = mReadCmd(&command);
+            switch (type) {
             case 0: *flagOut = 1; break;
+            case 1: break;
             case 2: ((AutomateRunner*)this)->ListCommands2(); break;
             case 3: ((AutomateRunner*)this)->ListCommands(); break;
             case 4: ((ManifestSource2*)this)->Load(); break;
             }
-            if (*flagOut) break;
-            if (c == 1) break;
-        }
-        if (mModule) {
-            FreeLibrary(mModule);
-            mModule = 0;
-            memset(this, 0, 0x2c);
-        }
+        } while (!*flagOut && type != 1);
+        if (*flagOut)
+            ((PluginLoader*)this)->Unload();
         return true;
     }
     return false;

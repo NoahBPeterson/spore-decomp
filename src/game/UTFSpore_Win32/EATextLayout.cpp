@@ -620,46 +620,36 @@ uint32_t Layout::GetGlyphs(const Char* pText, uint32_t nTextLen, float penX, flo
     if (!pFont && fontSelection.mnSize)
         pFont = fontSelection.mpNodeLeft->mpFont;
 
-    const float fYScale = mLayoutSettings.mfYScale;
-
     if (mLayoutSettings.mbCellTopPosition)
     {
         FontMetrics fontMetrics;
-        fontMetrics.mfSize = 0.f;
+        fontMetrics.mnSizeBits = 0;
         pFont->GetFontMetrics(fontMetrics);
-        penY += fYScale * fontMetrics.mfBaseline;
+        penY += mLayoutSettings.mfYScale * fontMetrics.mfBaseline;
     }
 
     pFont->GetGlyphIds(reinterpret_cast<const wchar_t*>(pText), nTextLen, &pGlyphAttributes->mGlyphId, true, (uint32_t)sizeof(GlyphAttributes));
 
-    uint32_t nGlyphCount = nTextLen;
-
-    if (pText < pText + nTextLen)
+    for (const Char* const pTextEnd = pText + nTextLen; pText < pTextEnd; ++pText, ++pGlyphAttributes)
     {
-        uint32_t nCount = ((uint32_t)((pText + nTextLen) - pText) - 1) / 2 + 1;
+        EA::Text::GlyphMetrics glyphMetrics;
 
-        do
-        {
-            EA::Text::GlyphMetrics glyphMetrics;
+        pGlyphAttributes->mpFont = pFont;
+        pFont->GetGlyphMetrics(pGlyphAttributes->mGlyphId, glyphMetrics);
 
-            pGlyphAttributes->mpFont = pFont;
-            pFont->GetGlyphMetrics(pGlyphAttributes->mGlyphId, glyphMetrics);
+        pGlyphAttributes->mfPenX = penX;
+        pGlyphAttributes->mfPenY = penY;
+        pGlyphAttributes->mfX1 = penX + glyphMetrics.mfHBearingX;
+        pGlyphAttributes->mfY1 = penY - glyphMetrics.mfHBearingY * mLayoutSettings.mfYScale;
+        pGlyphAttributes->mfX2 = pGlyphAttributes->mfX1 + glyphMetrics.mfSizeX;
+        pGlyphAttributes->mfY2 = pGlyphAttributes->mfY1 + glyphMetrics.mfSizeY * mLayoutSettings.mfYScale;
+        pGlyphAttributes->mfAdvance = glyphMetrics.mfHAdvanceX;
+        pGlyphAttributes->mGLA.mValue = 0;
 
-            pGlyphAttributes->mfX1 = glyphMetrics.mfHBearingX + penX;
-            pGlyphAttributes->mfX2 = pGlyphAttributes->mfX1 + glyphMetrics.mfSizeX;
-            pGlyphAttributes->mfPenY = penY;
-            pGlyphAttributes->mfPenX = penX;
-            pGlyphAttributes->mfY1 = penY - glyphMetrics.mfHBearingY * fYScale;
-            pGlyphAttributes->mfY2 = pGlyphAttributes->mfY1 + glyphMetrics.mfSizeY * fYScale;
-            pGlyphAttributes->mfAdvance = glyphMetrics.mfHAdvanceX;
-            pGlyphAttributes->mGLA.mValue = 0;
-
-            ++pGlyphAttributes;
-            penX += glyphMetrics.mfHAdvanceX;
-        } while (--nCount);
+        penX += pGlyphAttributes->mfAdvance;
     }
 
-    return nGlyphCount;
+    return nTextLen;
 }
 
 // @ 0x0088f9b0

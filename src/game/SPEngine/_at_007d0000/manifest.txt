@@ -20,3 +20,7 @@
 ../src/game/SPEngine/_at_007d0000.cpp  ?Serialize@cSafeDynamicKernelStorage@@QAEXPAX@Z  007dfac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?SetTransform@cAbilityCmd@@QAEXPAXPBUTransformTemp@@@Z  007d7f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?CreateRandomKernel@cSafeDynamicKernelStorage@@QAEPAXXZ  007df780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?Load@PluginLoader@@QAE_NPBDPAD@Z  007db0c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?ListCommands2@AutomateRunner@@QAEXXZ  007db2a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?ListCommands@AutomateRunner@@QAEXXZ  007db1b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?Run@CommandRunner@@QAE_NPBDPAD@Z  007db3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include

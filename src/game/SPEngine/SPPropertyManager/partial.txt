@@ -4,4 +4,3 @@
 006a43b0  119  hashtable erase-by-key: approximate node walk
 006a58a0  182  message handler: server/vtable calls stubbed
 006a5fd0  180  name lookup with temp string: approximate
-006a60b0  227  property lookup/apply: approximate

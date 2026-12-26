@@ -12,6 +12,7 @@
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cViewer.h"
 namespace SP {
@@ -173,6 +174,9 @@ struct tLerpVector3 {
 };
 }
 struct cSPMatrix3_s007d_a2d0 : rw::math::fpu::Matrix33Template_s007d_a2d0 {};   // size 0x24
+// The same transform as cSPTransform, under the names that the files defining its other methods give it.
+struct Matrix3_s005b_5110;
+struct MatX { void Rotate(float angle); };         // 0x006b9050, _at_006b0000.cpp
 struct cTransform {
     uint16_t mFlags;                 // +0x0
     uint16_t mModificationCount;     // +0x2
@@ -180,10 +184,10 @@ struct cTransform {
     float mScale;                    // +0x10
     rw::math::fpu::Matrix33Template_s007d_a2d0 mRotation;  // +0x14
     cTransform();                            // 0x00409930
-    void SetRotation(const cSPMatrix3_s007d_a2d0&);     // 0x005b51b0
-    void RotateY(float);                     // 0x004099b0
+    void PreRotate(const Matrix3_s005b_5110&);          // 0x005b51b0
     void PreRotateX(float);                  // 0x005a2d90
-    void Rotate(float);                      // 0x006b9050
+    void PreTranslateBy(const cSPVector3& v);           // in this transform's space
+    void PostTranslateBy(const cSPVector3& v);
 };
 namespace SP {
 class cMouseCameraController_s007d_a2d0 {
@@ -518,6 +522,187 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
 extern "C" void* SP_CreateMouseCameraController(cPropertyList* arg) throw(...)
 {
     return new ("App", 0, 0, 0, 0) cMouseCameraController(arg);
+}
+
+// A row of a rotation, scaled.
+static inline cSPVector3 ScaledRow(const float* row, float scale)
+{
+    return cSPVector3(row[0] * scale, row[1] * scale, row[2] * scale);
+}
+static inline void AddTo(cSPVector3& v, const cSPVector3& other)
+{
+    v.x += other.x;
+    v.y += other.y;
+    v.z += other.z;
+}
+static inline void SetTo(cSPVector3& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+inline void cTransform::PreTranslateBy(const cSPVector3& v)
+{
+    cSPVector3 scaled;
+    scaled.x = v.x * mScale;
+    scaled.y = v.y * mScale;
+    float z = mScale * v.z;
+    scaled.z = z;
+    const Vec3* row = (const Vec3*)mRotation.m;
+    cSPVector3 offset;
+    offset.x = row[2].x * scaled.z + row[1].x * scaled.y + row[0].x * scaled.x;
+    offset.y = row[2].y * scaled.z + row[1].y * scaled.y + row[0].y * scaled.x;
+    offset.z = row[2].z * scaled.z + row[1].z * scaled.y + row[0].z * scaled.x;
+    AddTo(mTranslation, offset);
+    mFlags |= 4;
+    mModificationCount += 1;
+}
+inline void cTransform::PostTranslateBy(const cSPVector3& v)
+{
+    SetTo(mTranslation, mTranslation.x + v.x, mTranslation.y + v.y, mTranslation.z + v.z);
+    mFlags |= 4;
+    mModificationCount += 1;
+}
+
+// Applies mouse travel since the start of the drag: 0 turns, 1 pans, 2 to 4 zoom.
+// @ 0x007da2d0
+void SP::cMouseCameraController_s007d_a2d0::ApplyMotion(int mode, float a, float b)
+{
+    switch (mode) {
+    case 1: {
+        float panX = a * kNegFour;
+        float panY = b * kNegFour;
+        if (mExponential) {
+            float scale = mStartCameraDistance * mExponentialPanScale;
+            panX *= scale;
+            panY *= scale;
+        }
+        if (mPanSubjectPos) {
+            // Move the subject in the plane of the screen.
+            cTransform camera;
+            camera.PreRotate((const Matrix3_s005b_5110&)mCameraBaseOrientation);
+            ((cSPTransform&)camera).PreRotateY(-mCameraTheta.mCurrent);
+            camera.PreRotateX(mCameraPhi.mCurrent);
+            ((MatX&)camera).Rotate(mCameraRoll.mCurrent);
+            const cSPVector3& up = ScaledRow(camera.mRotation.m + 6, panY);
+            cSPVector3 position = ScaledRow(camera.mRotation.m, panX);
+            AddTo(position, mStartSubjectPosition);
+            SetTo(mSubjectPosition.mCurrent, position.x - up.x, position.y - up.y, position.z - up.z);
+            mSubjectPosition.mTarget = mSubjectPosition.mCurrent;
+        } else {
+            mCamOffset.mTarget.x = mCamOffset.mCurrent.x = mStartCameraOffsetX + panX;
+            mCamOffset.mTarget.y = mCamOffset.mCurrent.y = mStartCameraOffsetY + panY;
+        }
+        return;
+    }
+    case 2:
+    case 3:
+    case 4:
+        switch (mode) {
+        case 4:   // the larger of the two
+            if (fabsf(b) > fabsf(a))
+                a = b * kNegFour;
+            else
+                a = a * kNegFour;
+            break;
+        case 3:
+            a = b * kNegFour;
+            break;
+        case 2:
+            a = a * 4.0f;
+            break;
+        }
+        if (mExponential)
+            mCamOffset.mCurrent.z = expf(a) * mStartCameraDistance;
+        else
+            mCamOffset.mCurrent.z = mStartCameraDistance + a;
+        mCamOffset.mTarget.z = mCamOffset.mCurrent.z;
+        return;
+    case 0: {
+        static float sHalfTurn = 3.1415927410125732f;   // 0x0153e5c0
+        mCameraTheta.mTarget = mCameraTheta.mCurrent = sHalfTurn * a + mStartCameraTheta;
+        mCameraPhi.mCurrent = mStartCameraPhi - sHalfTurn * b;
+        if (mCameraMinPitch > mCameraPhi.mCurrent)
+            mCameraPhi.mCurrent = mCameraMinPitch;
+        if (mCameraPhi.mCurrent > mCameraMaxPitch)
+            mCameraPhi.mCurrent = mCameraMaxPitch;
+        mCameraPhi.mTarget = mCameraPhi.mCurrent;
+        return;
+    }
+    }
+}
+
+// The camera's transform: turned around the subject, then moved back from it by the camera offset.
+// @ 0x007da5f0
+void SP::cMouseCameraController_s007d_a2d0::BuildTransform(cTransform* out)
+{
+    if (mCameraMinZoomDistance > mCamOffset.mCurrent.z)
+        mCamOffset.mCurrent.z = mCameraMinZoomDistance;
+    if (mCamOffset.mCurrent.z > mCameraMaxZoomDistance)
+        mCamOffset.mCurrent.z = mCameraMaxZoomDistance;
+
+    out->PreRotate((const Matrix3_s005b_5110&)mCameraBaseOrientation);
+    ((cSPTransform*)out)->PreRotateY(-mCameraTheta.mCurrent);
+    out->PreRotateX(mCameraPhi.mCurrent);
+    ((MatX*)out)->Rotate(mCameraRoll.mCurrent);
+    const cSPVector3& offset = cSPVector3(mCamOffset.mCurrent.x, -mCamOffset.mCurrent.z, -mCamOffset.mCurrent.y);
+    out->PreTranslateBy(offset);
+    out->PostTranslateBy(mSubjectPosition.mCurrent);
+}
+
+// Turns a modifier combination into a camera motion (scaled mouse travel) and remembers the last three modifiers.
+// @ 0x007da800
+bool SP::cMouseCameraController_s007d_a2d0::ProcessInput(float x, float y, int modifier)
+{
+    if (modifier != 0) {
+        int motion;
+        float scale;
+        bool moves = true;
+        if (mIsMayaStyle) {
+            if (modifier == 0x1c || modifier == 0x24) {
+                scale = mZoomScale;
+                motion = 4;
+            } else if (modifier == 0x14) {
+                scale = mTranslateScale;
+                motion = 1;
+                if (((cAppHasState*)this)->Check())
+                    moves = false;
+            } else if (modifier == 0xc) {
+                scale = mRotateScale;
+                motion = 0;
+                if (((cAppHasState*)this)->Check())
+                    moves = false;
+            } else {
+                moves = false;
+            }
+        } else if (modifier == 0x10 || modifier == 0xa) {
+            scale = mTranslateScale;
+            motion = 1;
+        } else if (modifier == 0x20 || modifier == 9) {
+            scale = mZoomScale;
+            motion = 3;
+        } else if (modifier == 8) {
+            scale = mRotateScale;
+            motion = 0;
+        } else {
+            moves = false;
+        }
+        if (moves) {
+            float dx = x - mAnchorX;
+            float dy = y - mAnchorY;
+            dx *= scale;
+            dy *= scale;
+            ApplyMotion(motion, dx * 0.01f, dy * 0.01f);
+        }
+
+        mPrevModIndex++;
+        if (mPrevModIndex >= 3)
+            mPrevModIndex = 0;
+        mPreviousModifiers[mPrevModIndex] = modifier;
+        return true;
+    }
+    return false;
 }
 
 // @ 0x007da910

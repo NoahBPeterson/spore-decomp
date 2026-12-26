@@ -2381,6 +2381,40 @@ GlyphCache_s0088ee50::~GlyphCache_s0088ee50()
 template FixedHash::FixedHashMap<8, 0x4d0>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // ============================================================================
+// 0x0088f0f0 -- FontServer constructor
+// ============================================================================
+extern "C" unsigned int FUN_008859d0() throw(...);   // EA::Text::GetAllocator
+extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void* pCriticalSection);
+
+inline EA::Thread::Futex::Futex() { InitializeCriticalSection(this); }
+
+typedef eastl::fixed_vector<EA::Text::FontServer::Face*, 8, 1> FaceArray;
+
+// Empty, with the storage inside the object: what the vector's own constructor does.
+static inline void ConstructFaceArray(FaceArray& array)
+{
+    array.mpPoolBegin = array.mBuffer;
+    array.mpBegin = array.mpEnd = (EA::Text::FontServer::Face**)array.mpPoolBegin;
+    array.mpCapacity = array.mpBegin + 8;
+}
+
+// @ 0x0088f0f0
+// As in TextStyleManager's constructor (0x00894be0), retail builds the empty map policies in the dead stack slot of
+// pCoreAllocator, and both reference arguments are that one address. mFaceArray is a member between the two maps, and
+// eastl/fixed_vector.h declares no constructor for it, so it is set up on the way to the second map.
+EA::Text::FontServer::FontServer(EA::Allocator::ICoreAllocator* pCoreAllocator)
+    : mbInitialized(false), mbOTFEnabled(true), mbSmartFallbackEnabled(false),
+      mpCoreAllocator(pCoreAllocator ? pCoreAllocator : (EA::Allocator::ICoreAllocator*)FUN_008859d0()),
+      mFaceMap(*(KeyHash*)&pCoreAllocator,
+               *(KeyEqual*)((char*)&pCoreAllocator - sizeof(KeyHash) + sizeof(KeyEqual))),
+      mpGlyphCacheDefault(0),
+      mFamilySubstitutionMap(*(KeyHash*)&pCoreAllocator,
+                             (ConstructFaceArray(mFaceArray),
+                              *(KeyEqual*)((char*)&pCoreAllocator - sizeof(KeyHash) + sizeof(KeyEqual))))
+{
+}
+
+// ============================================================================
 // 0x0088f000 -- eastl::hashtable::DoInsertValue (from s0088e210)
 // ============================================================================
 namespace ns0088f000 {
