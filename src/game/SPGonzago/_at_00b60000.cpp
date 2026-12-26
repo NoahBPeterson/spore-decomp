@@ -2051,6 +2051,7 @@ struct StringSetT {
   StrMap_s00b6_e3d0 mMap;
   const wchar_t* Get(int idx);  // @ 0xb6a6e0
 };
+// @ 0x00b6e750 scalar deleting destructor, ColorTranslator (compiler generated)
 struct ColorTranslator : cStringTokenTranslator {
   wstr mText0;        // +8
   wstr mText1;        // +0x18
@@ -8647,6 +8648,8 @@ void MarkNearestColors()
     if (found != 0xffffffff) g_used[found] = true;
   }
 }
+
+// @ 0x00b6f2e0 scalar deleting destructor, cColorSet (compiler generated, emitted with the vtable)
 
 // @ 0x00b6f280
 cColorSet::cColorSet()

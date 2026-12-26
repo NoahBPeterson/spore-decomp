@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/mix/smixer.cpp  ?Unpack8Signed@@YAHPAUUnpackState@@PAUDstBuffer@@H@Z  01143830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

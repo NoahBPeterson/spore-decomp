@@ -3342,3 +3342,114 @@ void FUN_0116fdc0(const float* src, int16_t* dst)
     (void)done;
 }
 }}}  // namespace rw::audio::core
+
+// MPEG audio helper base (the class the layer 2/3 decoders derive from).
+extern "C" char g_d_014daaa0;                        // 0x014daaa0  vftable
+extern "C" char g_d_014dabd8;                        // 0x014dabd8  vftable
+void operator delete[](void* p);                     // 0x00f47380
+
+struct CMpegBase {
+    void* vftable;              // 0x00
+    int   mSampFreq;            // 0x04
+    int   mRealSampFreq;        // 0x08
+    int   mBitRate;             // 0x0c
+    int   cFrameSize;           // 0x10
+    uint16_t mFrameSamples;     // 0x14
+    uint8_t mLayer;             // 0x16
+    const uint8_t* mBufPtr;     // 0x18
+    const uint8_t* mBufPtrBase; // 0x1c
+    const uint8_t* mBufPtrNext; // 0x20
+    uint32_t mShiftReg;         // 0x24
+    int   mShiftRegBits;        // 0x28
+    uint8_t mBandOffset0;       // 0x2c
+    uint8_t mBandOffset1;       // 0x2d
+    uint8_t mMPEG25;            // 0x2e
+    uint8_t mLSF;               // 0x2f
+    uint8_t sfreq;              // 0x30
+    uint8_t mUnused31;          // 0x31
+    uint8_t mVersion;           // 0x32
+    uint8_t mErrorProt;         // 0x33
+    uint8_t mBitRateIdx;        // 0x34
+    uint8_t mSampFreqIdx;       // 0x35
+    uint8_t mPadding;           // 0x36
+    uint8_t mMode;              // 0x37
+    uint8_t mModeExt;           // 0x38
+    uint8_t mCopyright;         // 0x39
+    uint8_t mOriginal;          // 0x3a
+    uint8_t mOpened;            // 0x3b
+    uint8_t mChannels;          // 0x3c
+    int   mHeader;              // 0x40
+    void* mpHistory;            // 0x44
+
+    void FUN_01170500();                            // 0x01170500
+    int  FUN_01170510();                            // 0x01170510
+    __declspec(noinline) void FUN_01170540();       // 0x01170540
+    void* ScalarDeletingDtor2(uint8_t flags);       // 0x01170570
+};
+
+// The layer 3 decoder's extra allocation, freed by its scalar deleting destructor.
+struct CMpegLayer3_s011700e0 : CMpegBase {
+    uint8_t mLayer3State[0x180];    // 0x48
+    void* mpTemp;                   // 0x1c8
+    void* ScalarDeletingDtor(uint8_t flags);        // 0x011700e0
+};
+
+// @ 0x011700e0
+void* CMpegLayer3_s011700e0::ScalarDeletingDtor(uint8_t flags)
+{
+    void* h = mpTemp;
+    vftable = &g_d_014daaa0;
+    if (h != 0)
+        rw::audio::core::gSystem->Free(h, 0);
+    FUN_01170540();
+    if ((flags & 1) != 0)
+        operator delete[](this);
+    return this;
+}
+
+// @ 0x01170500
+void CMpegBase::FUN_01170500()
+{
+    mBufPtrNext = mBufPtr;
+    mShiftReg = 0;
+    mShiftRegBits = 0;
+}
+
+// @ 0x01170510
+int CMpegBase::FUN_01170510()
+{
+    if (mOpened != 0) {
+        mHeader = 0;
+        mOpened = 0;
+        if (mpHistory != 0)
+            rw::audio::core::gSystem->Free(mpHistory, 0);
+    }
+    return 0;
+}
+
+// @ 0x01170540
+void CMpegBase::FUN_01170540()
+{
+    vftable = &g_d_014dabd8;
+    if (mOpened != 0) {
+        mHeader = 0;
+        mOpened = 0;
+        if (mpHistory != 0)
+            rw::audio::core::gSystem->Free(mpHistory, 0);
+    }
+}
+
+// @ 0x01170570
+void* CMpegBase::ScalarDeletingDtor2(uint8_t flags)
+{
+    vftable = &g_d_014dabd8;
+    if (mOpened != 0) {
+        mHeader = 0;
+        mOpened = 0;
+        if (mpHistory != 0)
+            rw::audio::core::gSystem->Free(mpHistory, 0);
+    }
+    if ((flags & 1) != 0)
+        operator delete[](this);
+    return this;
+}

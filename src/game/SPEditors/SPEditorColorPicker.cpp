@@ -875,6 +875,14 @@ struct Wrapper {
     void FUN_005a4200(bool flag); // 0x005a4200
 };
 
+// @ 0x005a41e0
+bool Wrapper::FUN_005a41e0()
+{
+    if (mpObject)
+        return (mpObject->Check() & 1) != 0;
+    return false;
+}
+
 // @ 0x005a4200
 void Wrapper::FUN_005a4200(bool flag)
 {

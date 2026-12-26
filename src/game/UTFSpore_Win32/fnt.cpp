@@ -797,15 +797,12 @@ void fnt_SHE(TTExecCtx* c)
   }
 }
 
+// @ 0x008ad950
 static __declspec(noinline) void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)
 {
   TTZone* z = c->mZp2;
   short reps = c->mRepeat;
-  if (reps < 0) {
-    c->mRepeat = 0;
-    return;
-  }
-  do {
+  for (; reps >= 0; reps--) {
     c->mStack -= 1;
     int p = *c->mStack;
     if (c->mSingleX != 0) {
@@ -816,8 +813,7 @@ static __declspec(noinline) void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)
       z->mOrgY[p] += dy;
       z->mTouchFlags[p] |= 2;
     }
-    reps--;
-  } while (reps >= 0);
+  }
   c->mRepeat = 0;
 }
 
@@ -1470,6 +1466,66 @@ void fnt_CLEAR(TTExecCtx* c)
   c->mStack = c->mGS->mStackBase;
 }
 
+// @ 0x008ad350
+void fnt_SWAP(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  int a = *c->mStack;
+  c->mStack -= 1;
+  int b = *c->mStack;
+  c->mStack[0] = a;
+  c->mStack += 1;
+  *c->mStack = b;
+  c->mStack += 1;
+}
+
+// @ 0x008ad380
+void fnt_DEPTH(TTExecCtx* c)
+{
+  *c->mStack = static_cast<int>(c->mStack - c->mGS->mStackBase);
+  c->mStack += 1;
+}
+
+// @ 0x008ad3a0
+void fnt_CINDEX(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  int* p = c->mStack;
+  p[0] = p[-p[0]];
+  c->mStack += 1;
+}
+
+// @ 0x008ad3c0
+void fnt_MINDEX(TTExecCtx* c)
+{
+  int* p = c->mStack - 1;
+  int n = p[0];
+  int* q = p - n;
+  int v = *q;
+  if (n != 0) {
+    do {
+      *q = q[1];
+      q++;
+      n--;
+    } while (n != 0);
+    p--;
+  }
+  *p = v;
+  c->mStack = p + 1;
+}
+
+// @ 0x008ad400
+void fnt_ROLL(TTExecCtx* c)
+{
+  int* q = c->mStack;
+  int a = *--q;
+  int b = *--q;
+  *q = a;
+  int d = *--q;
+  *q = b;
+  q[2] = d;
+}
+
 // 0x008ad430: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s008acbf0/s008acbf0.cpp.
 // @ 0x008ad430
@@ -1499,6 +1555,48 @@ extern "C" void __cdecl FUN_008ad430(int a4, int a8, int a12, int a16)
     }
     ((int (__cdecl*)(int, int, int, int))(((int)(*(int*)((char*)((int)(a4)) + 68)))))((int)((int)(a4)), (int)(t1006), (int)(t1008), (int)(t1022));
     return;
+}
+
+// The rounding part of the graphics state, seen from GS+0x58.
+struct TTRoundState_s008ad4b0 {
+  int mCutIn;                                                              // +0x00 (GS+0x58)
+  char mPad04[0x14];
+  int (*mRound)(TTExecCtx*, int, int);                                     // +0x18 (GS+0x70)
+};
+
+int util_ShortFracMul(int a, short b);                                     // 0x008d1670
+typedef int (*TTShortFracMulFn_s008ad4b0)(int, unsigned short);
+
+// @ 0x008ad4b0
+void fnt_MIAP(TTExecCtx* c)
+{
+  TTRoundState_s008ad4b0* gs = reinterpret_cast<TTRoundState_s008ad4b0*>(&c->mGS->mParBlock);
+  TTZone* z = c->mZp0;
+  c->mStack -= 1;
+  int dist = c->mReadFn(c, *c->mStack);
+  c->mStack -= 1;
+  int p = *c->mStack;
+  c->mZp0Idx = p;
+  c->mRefPt = p;
+
+  if (z == c->mZp2Ref) {
+    TTShortFracMulFn_s008ad4b0 mul =
+        reinterpret_cast<TTShortFracMulFn_s008ad4b0>(static_cast<int (*)(int, short)>(util_ShortFracMul));
+    z->mCurX[p] = mul(dist, static_cast<unsigned short>(c->mVecX));
+    z->mOrgX[p] = z->mCurX[p];
+    z->mCurY[p] = mul(dist, static_cast<unsigned short>(c->mVecY));
+    z->mOrgY[p] = z->mCurY[p];
+  }
+
+  int v = c->mProjFn(c, z->mOrgX[p], z->mOrgY[p]);
+  if (c->mOpcode & 1) {
+    int d = dist - v;
+    if (d < 0)
+      d = -d;
+    dist = (d > gs->mCutIn) ? v : dist;
+    dist = gs->mRound(c, dist, 0);
+  }
+  c->mMoveFn(c, z, p, dist - v);
 }
 
 // 0x008aebe0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.

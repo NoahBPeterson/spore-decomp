@@ -36,3 +36,5 @@
 015a7e38 Simulator::cCellSerialiazibleData_sAttributes
 015a8448 Simulator::g_cellCollisionSounds
 016b3de8 g_nestMissions
+015a8434 gEggkidArchetype
+014851e8 gFMax

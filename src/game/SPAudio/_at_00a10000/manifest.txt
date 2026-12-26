@@ -54,6 +54,12 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ?ConstructPlayerNode@@YAXPAUPlayerNode@@H@Z  00a16870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?ScalarDeletingDtor@SysGui@@QAEPAXI@Z  00a168c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?FUN_00a17090@@YAPAXI@Z  00a17090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?ctor@PB@@QAEPAU1@PAX@Z  00a17100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?Destroy@PB@@QAEPAXE@Z  00a17130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?GetDirty@PResp@@QAE_NH@Z  00a17160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?SetEnabled@PResp@@QAEX_N@Z  00a17170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?RecomputeValue@PResp@@QAE_NXZ  00a17250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?Reconfigure@PResp@@QAE_NXZ  00a17280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ??1PRespDtorView_a17360@@QAE@XZ  00a17360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?Init@PrimitiveBase@Audio@EA@@UAE_NXZ  00a16f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?Dispatch@CAudioDispatch@@QAEPAX_N@Z  00a17030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -61,3 +67,10 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ?FUN_00a14810@@YAHPAUMixSource@@PAUMixCtx@@@Z  00a14810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?VuMeter_Init@@YA_NPAUVuMeter@@@Z  00a16920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?Choose@Playlist@@QAEIXZ  00a146a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?AsInterface@PrimitiveAggregate@Audio@EA@@UAEPAXW4InterfaceId@COM@3@@Z  00a16aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?OnConfigurePrimitive@AggregateView_s00a16b40@@QAEXPAX@Z  00a16b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?SetValue@Primitive_s00a16fd0@@QAEXM@Z  00a16fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?Commit@Primitive_s00a16fd0@@QAE_NXZ  00a16ff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?GetDirty@Primitive_s00a16fd0@@QAE_NH@Z  00a17000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?ClearDirty@Primitive_s00a16fd0@@QAEXH@Z  00a17010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?Release@Primitive_s00a16fd0@@QAEHXZ  00a17070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

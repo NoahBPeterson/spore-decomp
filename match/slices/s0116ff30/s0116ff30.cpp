@@ -15,7 +15,6 @@ struct RwSystem {
 };
 extern "C" RwSystem* g_rwSystem;             // 0x016e61a8
 extern "C" int   g_d_016f1840;               // 0x016f1840
-extern "C" char  g_d_014daaa0;               // 0x014daaa0  vftable
 extern "C" char  g_d_014dabd8;               // 0x014dabd8  vftable
 extern "C" char  g_t_014dab04;               // 0x014dab04  sample-rate table (u16[])
 extern "C" char  g_t_014daaf8;               // 0x014daaf8  bitrate table (s16[])
@@ -23,7 +22,6 @@ extern "C" char  g_s_014dabec;               // 0x014dabec  "PolySynthHistoryS"
 extern "C" char  g_s_014ce518;               // 0x014ce518  "PolySynthHistoryF"
 
 void* operator_new__(void* p, int v, u32 size);   // 0x011e073e
-void  __cdecl operator_delete__(void* p);         // 0x00f47380
 
 struct CMpegBase {
     void* vftable;          // 0x00
@@ -66,12 +64,7 @@ struct CMpegBase {
     int    ProcessHeader(u32 h);              // 0x011702c0
     int    FUN_01170480();                    // 0x01170480
     int    OpenLayer();                       // 0x011704d0
-    void   FUN_01170500();                    // 0x01170500
-    int    FUN_01170510();                    // 0x01170510
-    __declspec(noinline) void FUN_01170540(); // 0x01170540
-    void*  ScalarDeletingDtor2(u8 flags);     // 0x01170570
     int    Open(int buf, int unused);         // 0x011705b0
-    void*  ScalarDeletingDtor(u8 flags);      // 0x011700e0
 };
 
 float* CopyArr(void* dstBase, CMpegBase* src); // 0x0116ff30
@@ -95,19 +88,6 @@ float* CopyArr(void* dstBase, CMpegBase* src)
         ww[0x1a] = vv[0x1f6]; ww[0x1b] = vv[0x1f7]; ww[0x1c] = vv[0x1f8]; ww[0x1d] = vv[0x1f9];
     }
     return w;
-}
-
-// @ 0x011700e0
-void* CMpegBase::ScalarDeletingDtor(u8 flags)
-{
-    void* h = *(void**)((char*)this + 0x1c8);
-    this->vftable = &g_d_014daaa0;
-    if (h != 0)
-        g_rwSystem->Free(h, 0);
-    this->FUN_01170540();
-    if ((flags & 1) != 0)
-        operator_delete__(this);
-    return this;
 }
 
 // @ 0x01170120
@@ -256,53 +236,6 @@ int CMpegBase::OpenLayer()
     this->mBandOffset0 = 1;
     this->mBandOffset1 = 1;
     return 0;
-}
-
-// @ 0x01170500
-void CMpegBase::FUN_01170500()
-{
-    this->mBufPtrNext = this->mBufPtr;
-    this->mShiftReg = 0;
-    this->mShiftRegBits = 0;
-}
-
-// @ 0x01170510
-int CMpegBase::FUN_01170510()
-{
-    if (this->mOpened != 0) {
-        this->mHeader = 0;
-        this->mOpened = 0;
-        if (this->mpHistory != 0)
-            g_rwSystem->Free(this->mpHistory, 0);
-    }
-    return 0;
-}
-
-// @ 0x01170540
-void CMpegBase::FUN_01170540()
-{
-    this->vftable = &g_d_014dabd8;
-    if (this->mOpened != 0) {
-        this->mHeader = 0;
-        this->mOpened = 0;
-        if (this->mpHistory != 0)
-            g_rwSystem->Free(this->mpHistory, 0);
-    }
-}
-
-// @ 0x01170570
-void* CMpegBase::ScalarDeletingDtor2(u8 flags)
-{
-    this->vftable = &g_d_014dabd8;
-    if (this->mOpened != 0) {
-        this->mHeader = 0;
-        this->mOpened = 0;
-        if (this->mpHistory != 0)
-            g_rwSystem->Free(this->mpHistory, 0);
-    }
-    if ((flags & 1) != 0)
-        operator_delete__(this);
-    return this;
 }
 
 // @ 0x011705b0

@@ -1,7 +1,3 @@
-slices/s011369e0/s011369e0.cpp  ?FUN_01136ca0@@YAHHPAH@Z  01136ca0  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_01136b40@@YAXH@Z  01136b40  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_01136ec0@@YIXH@Z  01136ec0  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_01136f80@@YAHH@Z  01136f80  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s011369e0/s011369e0.cpp  ?FUN_01137060@DecoderThunk@@QAEXHH@Z  01137060  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s011369e0/s011369e0.cpp  ?FUN_011370d0@@YA_NPAH@Z  011370d0  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s011369e0/s011369e0.cpp  ?FUN_011370f0@@YAPAHXZ  011370f0  /vc71 /O2 /MD /Gy /TP /arch:SSE
@@ -17,8 +13,5 @@ slices/s011369e0/s011369e0.cpp  ?FUN_01137910@@YAHPAH@Z  01137910  /vc71 /O2 /MD
 slices/s011369e0/s011369e0.cpp  ?FUN_01137450@DecoderThunk@@QAEXH@Z  01137450  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s011369e0/s011369e0.cpp  ?FUN_011377f0@DecoderThunk@@QAEXHHH@Z  011377f0  /O2 /MD /Gy /TP
 slices/s011369e0/s011369e0.cpp  ?FUN_01137950@@YIXH@Z  01137950  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s011369e0/s011369e0.cpp  ?FUN_01136b50@@YAXHH@Z  01136b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s011369e0/s011369e0.cpp  ?FUN_011369e0@@YAIHH@Z  011369e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s011369e0/s011369e0.cpp  ?FUN_01136fa0@@YA_NPAH@Z  01136fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s011369e0/s011369e0.cpp  ?FUN_01136ee0@@YAXH@Z  01136ee0  /vc71 /O2 /MD /Gy /TP /arch:SSE /G7
 slices/s011369e0/s011369e0.cpp  ?FUN_011376d0@DecoderThunk@@QAEXHH@Z  011376d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -201,7 +201,7 @@ struct StrNode : RbNode {
 struct StrMap : RbTreeData {
     ~StrMap() { DoNukeSubtree(mAnchor.mpParent); }
     void DoNukeSubtree(RbNode* node);   // 0x00e4b990 (string-valued node nuke)
-    StrNode* DoCreateNode(const StrPair& value);   // 0xa3a6d0
+    StrNode* DoCreateNode(const StrPair& value);   // 0xa3a6d0 (src/game/SPAudio)
     String8& operator[](const uint32_t& key);      // 0xa3a9a0
     RbIter find(const uint32_t& key);
     RbIter DoInsertValue(RbIter hint, const StrPair& v, TrueType unique);   // 0x00a3a8b0
@@ -263,8 +263,6 @@ void cEventModifierPrimitive::Append(char* dst, int capacity, char* str, bool se
         strcpy(dst + dstLen, str);
     }
 }
-
-// 0xa3a530 is the cEventModifierPrimitive constructor above; 0xa3a5b0 is its scalar deleting destructor.
 
 // 0xa3a610
 bool cEventModifierPrimitive::ReadTuningValues(const ResourceKey* key) {
@@ -331,8 +329,6 @@ class cEventModifierPrimitiveMouthType : public cEventModifierPrimitive { public
 cEventModifierPrimitiveMouthType::cEventModifierPrimitiveMouthType(const char* name)
     : cEventModifierPrimitive(name) {}
 
-// 0xa3a0e0 cEventModifierPrimitiveMouthType::~cEventModifierPrimitiveMouthType (implicit destructor, called by its scalar deleting destructor at 0xa3a160)
-
 class cEventModifierPrimitiveAlias : public cEventModifierPrimitive { public:
     StrMap mMap;   // +0x18 (allocator slot) .. +0x2c
     int mPad30;
@@ -340,8 +336,6 @@ class cEventModifierPrimitiveAlias : public cEventModifierPrimitive { public:
     virtual void ModifyEvent(Command* cmd, int a, char* name, int capacity);   // 0xa3a670
     virtual bool ReadTuningValues(const ResourceKey* key);              // 0xa3aa80
 };
-
-// 0xa39ff0 cEventModifierPrimitiveAlias::~cEventModifierPrimitiveAlias (implicit destructor, called by its scalar deleting destructor)
 
 // 0xa3a670
 void cEventModifierPrimitiveAlias::ModifyEvent(Command* cmd, int a, char* name, int capacity) {
@@ -359,13 +353,6 @@ void cEventModifierPrimitiveAlias::ModifyEvent(Command* cmd, int a, char* name, 
             d++;
         } while (c != 0);
     }
-}
-
-// 0xa3a6d0
-StrNode* StrMap::DoCreateNode(const StrPair& value) {
-    StrNode* p = (StrNode*)operator new(0x24, "EASTL", 0, 0, kEastlFile, 0xd1);
-    new (&p->mKey) StrPair(value);
-    return p;
 }
 
 // @ 0x00a3aa80

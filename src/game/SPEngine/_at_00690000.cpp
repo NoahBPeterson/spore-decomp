@@ -287,3 +287,18 @@ void ClrTriple::clr150()
     v[1].eraseQ();
     v[2].eraseQ();
 }
+
+extern "C" char g_13eb938[];
+extern "C" char g_13effb8[];
+struct VtablePair_s0069d1c0 {
+    void* mpVtable0;   // +0x00
+    void* mpVtable1;   // +0x04
+    void init();
+};
+
+// @ 0x0069d1c0
+void VtablePair_s0069d1c0::init()
+{
+    mpVtable1 = g_13eb938;
+    mpVtable0 = g_13effb8;
+}

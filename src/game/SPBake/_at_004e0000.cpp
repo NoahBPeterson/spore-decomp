@@ -1835,6 +1835,8 @@ struct value_type_s004e_3e10 {
     Key_s004e_3e10 first;
     KeyValue_s004e_3e10 second;
 };
+// The compiler-generated scalar deleting destructor (emitted through RbMap::DoNuke).
+// @ 0x004e49e0
 struct Node_s004e_3e10 : eastl::rbtree_node_base {
     value_type_s004e_3e10 mValue;
 };
@@ -2296,6 +2298,12 @@ void uninitialized_fill_n_s004e_3e10(InsertConstraint* first, size_t n, const In
 }
 
 } // namespace mig_s004e3e10
+
+#pragma inline_depth(0)
+// Not inlined: makes cl emit the scalar deleting destructor ??_GInsertConstraint out of line.
+// @ 0x004e4310
+void DestroyInsertConstraint_s004e4310(InsertConstraint* p) { p->~InsertConstraint(); }
+#pragma inline_depth()
 
 // @ 0x004e5d00
 void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)

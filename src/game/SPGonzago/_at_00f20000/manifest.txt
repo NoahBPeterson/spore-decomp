@@ -151,3 +151,7 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f21bb0@@YAPAIIPAI@Z  00f21bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f239f0@@YAXPAH@Z  00f239f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?collect@BigObj_s2a490@@QAEHHHH@Z  00f2b040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20ba0@@YAXPAUV0c@@H@Z  00f20ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20c90@@YAHHH@Z  00f20c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f21040@@YAXXZ  00f21040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f22710@@YAXPAUDramaEvent_s00f22710@@PAUCreature_s00f22710@@@Z  00f22710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

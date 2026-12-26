@@ -4,6 +4,7 @@
 #include "../include/nSPCreatureAnim/BakedAnimationStandIns.h"   // relative: some rows compile without /Isrc/game/include
 #include "../include/nSPCreatureAnim/animation_helpers.h"
 #include "../include/nSPCreatureAnim/creature_instance_data.h"
+#include "../include/nSPCreatureAnim/baked_animation.h"
 struct RBNode;
 
 extern "C" void _ReadWriteBarrier(void);
@@ -3014,12 +3015,57 @@ void baked_animation_s009acac0::Evaluate(float time, anim_pose_accum* pose, anim
 #undef QuatAccumulate
 }  // namespace mig_009acac0
 
+// @ 0x009ac2e0
+nSPCreatureAnim::baked_animation_frame* nSPCreatureAnim::baked_animation::GetFrame(unsigned long index) {
+    unsigned long count = data->mElementCount;
+    return (baked_animation_frame*)((char*)(data + 1) + (count * 8 + 0x54) * index);
+}
+
+// 10:11:11 colour pack / unpack, scaled by the global colour scale.
+extern float g_colorScale;      // 0x0166c0d8
+
+namespace nSPCreatureAnim {
+
+// @ 0x009ac300  unpack a packed RGB value into 3 floats
+__declspec(noinline) void __cdecl UnpackColor(uint32_t packed, float* out) {
+    float* __restrict p = out;
+    p[0] = ((float)(packed >> 0x15) * 0.00048875855f - 0.5f) * g_colorScale;
+    p[1] = ((float)((packed >> 0xa) & 0x7ff) * 0.00048875855f - 0.5f) * g_colorScale;
+    p[2] = ((float)(packed & 0x3ff) * 0.0009784736f - 0.5f) * g_colorScale;
+}
+
+static __forceinline float ClampRange_s009ac390(float v, float lo, float hi) {
+    if (!(v > lo)) return lo;
+    if (v > hi) return hi;
+    return v;
+}
+
+// @ 0x009ac390  pack 3 floats to a 10:11:11 value
+void __cdecl PackColor(const float* in, uint32_t* out) {
+    *out = SseTruncToInt(ClampRange_s009ac390(in[0] / g_colorScale + 0.5f, 0.0f, 1.0f) * 2046.0f) << 21;
+    *out |= SseTruncToInt(ClampRange_s009ac390(in[1] / g_colorScale + 0.5f, 0.0f, 1.0f) * 2046.0f) << 10;
+    *out |= SseTruncToInt(ClampRange_s009ac390(in[2] / g_colorScale + 0.5f, 0.0f, 1.0f) * 1022.0f);
+}
+
+// @ 0x009ac460  unpack 3 bytes to floats, then derive the 4th component
+__declspec(noinline) void __cdecl UnpackBytes(const uint8_t* in, float* out) {
+    out[0] = ((float)in[0] * 0.0039370079f - 0.5f) * 2.0f;
+    out[1] = ((float)in[1] * 0.0039370079f - 0.5f) * 2.0f;
+    out[2] = ((float)in[2] * 0.0039370079f - 0.5f) * 2.0f;
+
+    float q = 1.0f - out[0] * out[0] - out[1] * out[1] - out[2] * out[2];
+    float r = q > 0.0f ? q : 0.0f;
+    out[3] = (float)sqrt((double)(r > 1.0f ? 1.0f : r));
+}
+
+}  // namespace nSPCreatureAnim
+
 // ===========================================================================
 // Migrated from match/slices/s009adb30/s009adb30.cpp
 // ===========================================================================
 #pragma inline_depth(8)
-extern "C" void  FUN_009ac300(int a, ...);          // 0x009ac300
-extern "C" void  FUN_009ac460(int a, void* b);      // 0x009ac460
+#define FUN_009ac300 ((void(__cdecl*)(int, ...))&nSPCreatureAnim::UnpackColor)
+#define FUN_009ac460 ((void(__cdecl*)(int, void*))&nSPCreatureAnim::UnpackBytes)
 #define FUN_0099c1a0 ((void*(__cdecl*)(void*, void*, void*))&nSPCreatureAnim::QuatRotate)
 #define FUN_009ac640 ((void(__stdcall*)(void*, void*))&PackBoneFrame)
 

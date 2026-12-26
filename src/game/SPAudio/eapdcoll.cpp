@@ -28,6 +28,7 @@ struct PoolRehashPolicy {
     float growth;
     int   limit;
     void GetRehashRequired(unsigned char* out, int a, int b, int c);                    // 0x00921440
+    int  GetBucketCount(int elementCount);                                              // 0x009213c0
 };
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; struct t_object; struct t_symbol; struct InitAllocator; } } }
 namespace EA { namespace Audio { namespace Eapd { void Symbol_(void*, unsigned int, unsigned int); } } }  // 0x00a57d20
@@ -189,6 +190,7 @@ struct CollTableAllocator {
     unsigned    mSize;
     CollNode*   mSpecial;
 
+    bool InitBuckets(unsigned count, InitAllocator* a, InitAllocator* b);         // 0x00a53360
     ~CollTableAllocator();                                        // 0xa67d30
 };
 
@@ -599,6 +601,29 @@ NOINLINE void CollRecv::Clear()
     CollTableClear(mTable);
 }
 }}}  // namespace EA::Audio::Eapd
+
+// @ 0x00a58950
+extern float g_13f0620;                                         // 0x013f0620 (10000.0f)
+extern float g_1470f1c;                                         // 0x01470f1c (2.0f)
+namespace EA { namespace Audio { namespace Eapd {
+__declspec(noinline) bool CollTable::Init(int count, void* a, void* b)
+{
+    CollPool* pool = reinterpret_cast<CollPool*>(&mAllocator);
+    bool ok = pool->Init(count, a, b);
+    if (ok) {
+        FreeChains(pool->mSize - 1);
+        ::PoolRehashPolicy policy;
+        policy.scale = g_13f0620;
+        policy.growth = g_1470f1c;
+        policy.limit = 0;
+        mPolicy = policy;
+        unsigned n = policy.GetBucketCount(mElems);
+        if (n > mBucketCount)
+            FreeChains(n);
+    }
+    return ok;
+}
+}}}
 
 // @ 0x00a589e0
 namespace EA { namespace Audio { namespace Eapd {
@@ -1015,3 +1040,68 @@ extern "C" { EA::Audio::Eapd::t_symbol g_1675620; }  // 0x01675620
 
 // @ 0x0121a2d0 __unwindfunclet$?CollNew@Eapd@Audio@EA@@YAPAXPAXHHPAUAtom@123@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00a593e0)
+
+// The same initialisation for the two list tables of eapdinstance.cpp.
+namespace EA { namespace Audio { namespace Eapd {
+class FixedHashtableAllocator { public: bool InitBucketsEx(uint32_t size, uint32_t a, uint32_t b); };   // 0x00a656b0
+class PatchHashTable { public: void Rehash16(uint32_t count); };                                        // 0x00a658b0
+class InstanceHashTable { public: void Rehash20(uint32_t count); };                                     // 0x00a659e0
+
+struct ListTable_s00a65db0 {
+    uint32_t           mReserved0;                                // +0x00
+    void**             mBuckets;                                  // +0x04
+    uint32_t           mBucketCount;                              // +0x08
+    uint32_t           mElems;                                    // +0x0c
+    ::PoolRehashPolicy mPolicy;                                   // +0x10
+    CollTableAllocator mAllocator;                                // +0x1c
+    bool Init(int count, int a, int b);
+};
+
+struct ListTable_s00a65e40 {
+    uint32_t           mReserved0;                                // +0x00
+    void**             mBuckets;                                  // +0x04
+    uint32_t           mBucketCount;                              // +0x08
+    uint32_t           mElems;                                    // +0x0c
+    ::PoolRehashPolicy mPolicy;                                   // +0x10
+    CollTableAllocator mAllocator;                                // +0x1c
+    bool Init(int count, int a, int b);
+};
+
+// @ 0x00a65db0
+bool ListTable_s00a65db0::Init(int count, int a, int b)
+{
+    CollTableAllocator* allocator = &mAllocator;
+    bool ok = reinterpret_cast<FixedHashtableAllocator*>(allocator)->InitBucketsEx(count, a, b);
+    if (ok) {
+        reinterpret_cast<PatchHashTable*>(this)->Rehash16(allocator->mSize - 1);
+        ::PoolRehashPolicy policy;
+        policy.scale = g_13f0620;
+        policy.growth = g_1470f1c;
+        policy.limit = 0;
+        mPolicy = policy;
+        unsigned n = policy.GetBucketCount(mElems);
+        if (n > mBucketCount)
+            reinterpret_cast<PatchHashTable*>(this)->Rehash16(n);
+    }
+    return ok;
+}
+
+// @ 0x00a65e40
+bool ListTable_s00a65e40::Init(int count, int a, int b)
+{
+    CollTableAllocator* allocator = &mAllocator;
+    bool ok = allocator->InitBuckets(count, reinterpret_cast<InitAllocator*>(a), reinterpret_cast<InitAllocator*>(b));
+    if (ok) {
+        reinterpret_cast<InstanceHashTable*>(this)->Rehash20(allocator->mSize - 1);
+        ::PoolRehashPolicy policy;
+        policy.scale = g_13f0620;
+        policy.growth = g_1470f1c;
+        policy.limit = 0;
+        mPolicy = policy;
+        unsigned n = policy.GetBucketCount(mElems);
+        if (n > mBucketCount)
+            reinterpret_cast<InstanceHashTable*>(this)->Rehash20(n);
+    }
+    return ok;
+}
+}}}

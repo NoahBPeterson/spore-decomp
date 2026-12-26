@@ -1540,6 +1540,219 @@ void __stdcall StreamPool_ReleaseStream(StreamDesc_s0112_dca0* desc)
 
 // ---- items of slice s0113a8b0 end
 
+// ---- decoder callbacks of slice s011369e0
+struct CMpegBase_s01148050 {  // defined in cmn/_at_01140000.cpp
+    void SetBuffer(unsigned char* p);                                           // 0x01148a00
+    void ResetBits();                                                           // 0x01148cb0
+};
+struct HELPER_CEALayer3DecF_s01148050 {  // defined in cmn/_at_01140000.cpp
+    void ResetDecoders();                                                       // 0x01148e30
+};
+struct Layer3DecObj_s01135a30 {  // defined in plugins/_at_01130000.cpp
+    int FUN_01136460(int arg);                                                  // 0x01136460
+    int FUN_01136980(int arg, int arg2);                                        // 0x01136980
+};
+namespace rw { namespace audio { namespace core {
+class HELPER_CEALayer3DecF {  // defined in ealayer30/helper_ealayer3decf.cpp
+public:
+    int Feed(unsigned char* pData, int numSamples, unsigned int numChannels);   // 0x01148eb0
+};
+class HELPER_CEALayer3DecF_s0114_8fd0 {  // defined in ealayer30/helper_ealayer3decf.cpp
+public:
+    int Decode(int output, int* pNumDecoded);                                   // 0x01149490
+    ~HELPER_CEALayer3DecF_s0114_8fd0();                                         // 0x01148fd0
+};
+void ScaleSamples(float* pData, float scale, int numSamples);                   // 0x01148da0
+}}}  // namespace rw::audio::core
+extern "C" void __fastcall FUN_01136e10(char* self, int edx_unused);            // 0x01136e10
+
+struct SampleBlock_s011369e0 {
+    int mData;                  // +0x00
+    int pad04[2];
+    int mNumSamples;            // +0x0c
+    char mContinued;            // +0x10
+    char pad11[3];
+};
+struct OutputBuffer_s011369e0 {
+    int pad00;
+    float* mpSamples;           // +0x04
+    char pad08[6];
+    unsigned short mStride;     // +0x0e
+};
+// Fields shared by the two EaLayer3 decoder instances.
+struct DecoderBase_s011369e0 {
+    char pad00[0x24];
+    int mBlockTableOffset;      // +0x24
+    char pad28[6];
+    uint8_t mNumChannels;       // +0x2e
+    char pad2f;
+    uint8_t mCurrentBlock;      // +0x30
+    char pad31;
+    uint8_t mNumBlocks;         // +0x32
+    char pad33;
+};
+struct GranuleDecoder_s011369e0 : DecoderBase_s011369e0 {
+    char mDecoder[0x10];        // +0x34
+    int mBlockHeaderSize;       // +0x44
+    unsigned short mGranuleSize;  // +0x48
+    char pad4a[0x310 - 0x4a];
+    float mGranule[(0x2f20 - 0x310) / 4];  // +0x310
+    int mData;                  // +0x2f20
+    int mSamplesLeft;           // +0x2f24
+};
+struct EventDecoder_s011369e0 : DecoderBase_s011369e0 {
+    void* mpDecoder;            // +0x34
+    int mData;                  // +0x38
+    int mSamplesLeft;           // +0x3c
+};
+
+// The current sample block, or 0 when the queue is empty; steps on to the next one.
+static __forceinline SampleBlock_s011369e0* NextBlock_s011369e0(DecoderBase_s011369e0* self)
+{
+    SampleBlock_s011369e0* const block = (SampleBlock_s011369e0*)(self->mBlockTableOffset + self->mCurrentBlock * sizeof(SampleBlock_s011369e0) + (int)self);
+    if (block->mNumSamples == 0)
+        return 0;
+    if (++*(volatile uint8_t*)&self->mCurrentBlock >= self->mNumBlocks)
+        self->mCurrentBlock = 0;
+    return block;
+}
+
+// @ 0x011369e0
+uint32_t __cdecl FUN_011369e0(int instance, int output)
+{
+    GranuleDecoder_s011369e0* const self = (GranuleDecoder_s011369e0*)instance;
+    OutputBuffer_s011369e0* const out = (OutputBuffer_s011369e0*)output;
+    if (self->mSamplesLeft <= 0)
+    {
+        const SampleBlock_s011369e0* const block = NextBlock_s011369e0(self);
+        if (block->mContinued == 0)
+            ((CMpegBase_s01148050*)self->mDecoder)->ResetBits();
+        self->mData = block->mData;
+        self->mSamplesLeft = block->mNumSamples;
+        ((Layer3DecObj_s01135a30*)self)->FUN_01136980(self->mData, 0);
+    }
+    else
+        ((CMpegBase_s01148050*)self->mDecoder)->SetBuffer((unsigned char*)self->mData);
+
+    if (((Layer3DecObj_s01135a30*)self)->FUN_01136460((int)self->mGranule) < 0)
+        return 0;
+
+    for (uint32_t channel = 0; channel < self->mNumChannels; ++channel)
+    {
+        float* const samples = out->mpSamples + out->mStride * channel;
+        memcpy(samples, self->mGranule + self->mGranuleSize * channel, self->mGranuleSize * sizeof(float));
+        rw::audio::core::ScaleSamples(samples, 0.000030517578125f, self->mGranuleSize);
+    }
+    self->mData += self->mBlockHeaderSize + 4;
+    self->mSamplesLeft -= self->mGranuleSize;
+    return self->mGranuleSize;
+}
+
+// @ 0x01136b40
+void __cdecl FUN_01136b40(int instance)
+{
+    ((rw::audio::core::HELPER_CEALayer3DecF_s0114_8fd0*)((EventDecoder_s011369e0*)instance)->mpDecoder)->~HELPER_CEALayer3DecF_s0114_8fd0();
+}
+
+// @ 0x01136b50
+void __cdecl FUN_01136b50(int instance, int output)
+{
+    EventDecoder_s011369e0* const self = (EventDecoder_s011369e0*)instance;
+    OutputBuffer_s011369e0* const out = (OutputBuffer_s011369e0*)output;
+    if (self->mSamplesLeft <= 0)
+    {
+        const SampleBlock_s011369e0* const block = NextBlock_s011369e0(self);
+        if (block->mContinued == 0)
+        {
+            self->mSamplesLeft = 0;
+            self->mData = 0;
+            ((HELPER_CEALayer3DecF_s01148050*)self->mpDecoder)->ResetDecoders();
+        }
+        self->mData = block->mData;
+        self->mSamplesLeft = block->mNumSamples;
+        ((rw::audio::core::HELPER_CEALayer3DecF*)self->mpDecoder)->Feed((unsigned char*)self->mData, self->mSamplesLeft, self->mNumChannels);
+    }
+    rw::audio::core::HELPER_CEALayer3DecF_s0114_8fd0* const decoder = (rw::audio::core::HELPER_CEALayer3DecF_s0114_8fd0*)self->mpDecoder;
+    int decoded = 0;
+    do
+    {
+        const int consumed = decoder->Decode(output, &decoded);
+        for (uint32_t channel = 0; channel < self->mNumChannels; ++channel)
+            rw::audio::core::ScaleSamples(out->mpSamples + out->mStride * channel, 0.000030517578125f, decoded);
+        self->mData += consumed;
+    } while (decoded <= 0);
+    self->mSamplesLeft -= decoded;
+}
+
+// @ 0x01136ca0
+int __cdecl FUN_01136ca0(int numChannels, int* pAlignment)
+{
+    *pAlignment = 0x10;
+    return ((uint32_t)(numChannels + 1) >> 1) * 4 + 0x58;
+}
+
+// VuMeter plug-in state as these callbacks read it
+struct VuSystem_s01136ee0 {
+    char pad00[0xc0];
+    float mSampleRate;                  // +0xc0
+};
+struct VuLevel_s01136ee0 {
+    float mValue;
+    float mHold;
+};
+struct VuMeter_s01136ee0 {
+    char pad00[4];
+    VuSystem_s01136ee0* mpSystem;       // +0x04
+    char pad08[0x24 - 8];
+    char mTimer[0x40 - 0x24];           // +0x24
+    VuLevel_s01136ee0 mLevels[12];      // +0x40
+    char padA0[0x148 - 0xa0];
+    short mWindowSize;                  // +0x148
+    char pad14a[2];
+    char mbSkipClear;                   // +0x14c
+    char mbTimerAdded;                  // +0x14d
+};
+
+// @ 0x01136ec0
+void __fastcall FUN_01136ec0(int instance)
+{
+    VuMeter_s01136ee0* const self = (VuMeter_s01136ee0*)instance;
+    if (self->mbTimerAdded == 1)
+        ((::System_s0112_dad0*)self->mpSystem)->RemoveTimer((::s0112ce20::TimerHandle_s0112ce20*)self->mTimer);
+}
+
+// @ 0x01136ee0
+void __cdecl FUN_01136ee0(int instance)
+{
+    VuMeter_s01136ee0* self = (VuMeter_s01136ee0*)instance;
+    if (self->mWindowSize == 0)
+        self->mWindowSize = (short)SseRoundToInt(self->mpSystem->mSampleRate * 0.01f);
+    if (self->mbSkipClear)
+    {
+        self->mbSkipClear = 0;
+        return;
+    }
+    self->mLevels[0].mValue = 0.0f;
+    self->mLevels[1].mValue = 0.0f;
+    self->mLevels[2].mValue = 0.0f;
+    self->mLevels[3].mValue = 0.0f;
+    self->mLevels[4].mValue = 0.0f;
+    self->mLevels[5].mValue = 0.0f;
+    self->mLevels[6].mValue = 0.0f;
+    self->mLevels[7].mValue = 0.0f;
+    self->mLevels[8].mValue = 0.0f;
+    self->mLevels[9].mValue = 0.0f;
+    self->mLevels[10].mValue = 0.0f;
+    self->mLevels[11].mValue = 0.0f;
+}
+
+// @ 0x01136f80
+int __cdecl FUN_01136f80(int instance)
+{
+    ((void (__fastcall*)(int))&FUN_01136e10)(*(int*)(instance + 4));
+    return 8;
+}
+
 // @ 0x011376a0
 char __stdcall FUN_011376a0(uint8_t param_1)
 {

@@ -1,0 +1,6 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_012132b0.cpp  __unwindfunclet$?Build_012132b0@@YAXP6AXXZ@Z$0  012132b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_012132b0.cpp  __unwindfunclet$??0ArrayLifetime_01213930@@QAE@P6AXXZ@Z$0  01213930  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_012132b0.cpp  __unwindfunclet$??0ArrayLifetime_01213a10@@QAE@P6AXXZ@Z$0  01213a10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_012132b0.cpp  __unwindfunclet$??0ArrayLifetime_01213a70@@QAE@P6AXXZ@Z$0  01213a70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_012132b0.cpp  __unwindfunclet$?Build_01213ae0@@YAXP6AXXZ@Z$0  01213ae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

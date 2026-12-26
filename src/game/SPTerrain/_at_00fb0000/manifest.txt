@@ -1,4 +1,11 @@
 # source  symbol  va  flags
+../src/game/SPTerrain/_at_00fb0000.cpp  ?BuildPaintTexture@s00fb84e0@@YAXPAX000000@Z  00fb8790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?SampleRampScaled@PlanetColor@s00fb84e0@@QAEMMM@Z  00fb8830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?GetRampFraction@PlanetColor@s00fb84e0@@QAEMXZ  00fb88d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?InitPaintMatrix@PlanetColor@s00fb84e0@@QAEXXZ  00fb8a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?ReadProperties@PlanetColor@s00fb84e0@@QAEXXZ  00fb8ae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?ScaleHSL@s00fb84e0@@YA?AUColorRGB@1@U21@MM@Z  00fb8fc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?ScaleHSLDiv@s00fb84e0@@YA?AUColorRGB@1@U21@MM_N@Z  00fb90b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9420@@YIXHHMMPAM@Z  00fb9420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?GetSunAngleFactor@cPlanetLike@@QAENM@Z  00fb9740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?EvalCurve_s00fbf570@@YANPAXM@Z  00fb9870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

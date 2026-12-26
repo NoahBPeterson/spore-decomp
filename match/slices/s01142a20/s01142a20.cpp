@@ -571,25 +571,3 @@ int Unpack8Unsigned(UnpackState* st, DstBuffer* buf, int n)
     st->mRemain -= n;
     return n;
 }
-
-// ===========================================================================
-//  FUN_01143830
-// ===========================================================================
-// @ 0x01143830
-int Unpack8Signed(UnpackState* st, DstBuffer* buf, int n)
-{
-    const uint8_t* const data = BeginChunk(st);
-    const uint32_t channels = st->mChannels;
-    const int8_t* src = (const int8_t*)data;
-    for (uint32_t ch = 0; ch < channels; ch++) {
-        const int8_t* s = src + ch;
-        float* const out = buf->mData + buf->mStride * ch;
-        for (uint32_t i = 0; i < (uint32_t)n; i++) {
-            out[i] = (float)*s * 0.0078125f;
-            s++;
-        }
-    }
-    st->mData += channels * n;
-    st->mRemain -= n;
-    return n;
-}

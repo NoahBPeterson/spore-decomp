@@ -426,13 +426,6 @@ struct Sec {
     int  Get0x1c();          // 0x00804640
     bool Set0x20(int);       // 0x00804660
     bool Zero0x28();         // 0x008046a0
-    bool V0x2c();            // 0x008046c0
-    bool V0x30();            // 0x008046f0
-    unsigned Bit1();         // 0x00804710
-    unsigned Bit0();         // 0x00804720
-    unsigned Bit2();         // 0x00804830
-    void SetBit2(int);       // 0x00804840
-    unsigned Bit3();         // 0x00804860
 };
 
 struct cSPUIFrameSequencer {
@@ -472,40 +465,6 @@ bool Sec::Zero0x28() {
     mFrameTime = 0.0f;
     return true;
 }
-
-// 0x008046c0
-bool Sec::V0x2c() {
-    if (((bool(__thiscall*)(void*))((void**)*(void**)this)[0xe])(this)) {
-        if (!((bool(__thiscall*)(void*))((void**)*(void**)this)[0xd])(this))
-            mStateFlags |= 2;
-    }
-    return ((bool(__thiscall*)(void*))((void**)*(void**)this)[0xd])(this);
-}
-
-// 0x008046f0
-bool Sec::V0x30() {
-    if (((bool(__thiscall*)(void*))((void**)*(void**)this)[0xd])(this))
-        mStateFlags &= ~2;
-    return ((bool(__thiscall*)(void*))((void**)*(void**)this)[0xe])(this);
-}
-
-// 0x00804710
-unsigned Sec::Bit1() { return ((unsigned)mStateFlags >> 1) & 1; }
-
-// 0x00804720
-unsigned Sec::Bit0() { return (unsigned)mStateFlags & 1; }
-
-// 0x00804830
-unsigned Sec::Bit2() { return ((unsigned)(int)(signed char)mStateFlags & 4) >> 2; }
-
-// 0x00804840
-void Sec::SetBit2(int b) {
-    if (b != 1) { mStateFlags &= ~4; return; }
-    mStateFlags |= 4;
-}
-
-// 0x00804860
-unsigned Sec::Bit3() { return ((unsigned)mStateFlags >> 3) & 1; }
 
 // 0x00804730
 void cSPUIFrameSequencer::SetFrameRange(int p2, int p3, char p4) {

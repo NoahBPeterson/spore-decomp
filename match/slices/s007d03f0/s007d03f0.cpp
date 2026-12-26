@@ -13,8 +13,6 @@ void WB(void*, const void*, int);          // 0x0093a9a0
 
 extern "C" void* __cdecl RBTreeIncrement(void* node);                                // 0x00921580
 extern "C" void  __cdecl RBTreeInsert(void* node, void* parent, void* anchor, int f); // 0x009216a0
-extern "C" void  __stdcall FUN_007d08e0(void* b, void* e);   // ret 8
-struct VecDtor58 { void FUN_007d0d00(); };   // 0x007d0d00 thiscall (ecx = vector)
 extern "C" void  __cdecl FUN_0053bd00(void*, void*);
 extern "C" void* __cdecl FUN_004aa350(void* self, int n, const void* src);
 extern "C" void* __cdecl VecDoInsert(void* dst, const void* src, unsigned size);
@@ -22,17 +20,9 @@ extern "C" void* __cdecl VecDoInsert(void* dst, const void* src, unsigned size);
 void Ser360(void* stream, char* p);   // 0x007d0360
 void* Ser2B0(void*, int*);            // 0x007d02b0
 
-struct Matrix3 {
-    float m[9];
-    void Assign(const Matrix3& o);   // 0x0041cb40 thiscall
-};
-
 static float g_1485720 = 1.0f;
-extern const float g_1636f68, g_1636f6c, g_1636f70;
-extern const Matrix3 g_16370e8;
 extern const float g_1636ef4, g_1636ef8, g_1636efc;
 static void* s_vt_1411f04[1];
-extern void* s_vt_13ef094[];   // 0x013ef094
 static void* s_vt_1411f48[1];
 extern char g_empty1[];   // 0x01667bac (equiv t3)
 extern char g_empty2[];   // 0x01667bad (equiv t3)
@@ -47,7 +37,6 @@ struct cSPTransform {
 };
 struct TreeThing {
     TreeThing& operator=(const TreeThing& o);   // external 0x007d0b80
-    TreeThing* CopyConstruct(const TreeThing& o);   // external 0x007d0ac0
 };
 
 // ===========================================================================
@@ -136,39 +125,6 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
 }
 
 // ===========================================================================
-// 0x007d0670  LayoutWorld::LayoutWorld
-// ===========================================================================
-struct LayoutWorld {
-    char pad0[8];
-    uint16_t f8;
-    uint16_t fa;
-    float fc, f10, f14, f18;
-    Matrix3 m1c;
-    char pad40[0x50 - 0x40];
-    void* p50;
-    void* p54;
-    void* p58;
-    union { uint8_t b5c; uint32_t b5cWord; };   // retail zeroes all four bytes at 0x5c
-    uint32_t f60;
-    LayoutWorld();
-};
-LayoutWorld::LayoutWorld()
-{
-    fa = 0;
-    f8 = 0;
-    fc = g_1636f68;
-    f10 = g_1636f6c;
-    f14 = g_1636f70;
-    f18 = g_1485720;
-    m1c.Assign(g_16370e8);
-    p50 = (char*)this + 0x50;
-    p54 = (char*)this + 0x50;
-    p58 = 0;
-    b5cWord = 0;
-    f60 = 0;
-}
-
-// ===========================================================================
 // @ 0x007d06f0  dialog-list serialization (top level)
 // ===========================================================================
 void Ser6F0(void* stream, char* p)
@@ -230,52 +186,6 @@ void* CloneTreeOwner::CloneTree(int* src, void* parent)
 }
 
 // ===========================================================================
-// 0x007d0a00  nuke range (returns end)
-// ===========================================================================
-struct RBTree {
-    void DoNukeSubtree(void* node);   // 0x009a9600 thiscall
-};
-struct Item68 {
-    char pad0[0x4c];
-    RBTree tree;
-    char pad50[8];
-    void* root;
-};
-void* NukeRange(Item68* begin, Item68* end, char* out)
-{
-    for (; begin != end; begin = (Item68*)((char*)begin + 0x68)) {
-        void** n = (void**)begin->root;
-        RBTree& tree = begin->tree;
-        while (n != 0) {
-            tree.DoNukeSubtree(*n);
-            void* next = n[1];
-            EFree(n);
-            n = (void**)next;
-        }
-        out += 0x68;
-    }
-    return out;
-}
-
-// ===========================================================================
-// 0x007d0b30  nuke range (stdcall)
-// ===========================================================================
-void __stdcall NukeRange2(Item68* begin, Item68* end)
-{
-    while (begin < end) {
-        void** n = (void**)begin->root;
-        RBTree& tree = begin->tree;
-        while (n != 0) {
-            tree.DoNukeSubtree(*n);
-            void* next = n[1];
-            EFree(n);
-            n = (void**)next;
-        }
-        begin = (Item68*)((char*)begin + 0x68);
-    }
-}
-
-// ===========================================================================
 // 0x007d0c10 / 0x007d0c80  read helpers
 // ===========================================================================
 bool RI32(void* stream, void* dst, int count, int flag);   // 0x0093a780
@@ -320,41 +230,6 @@ void ReadC80(void* stream, char* p)
     ((IByteStream*)stream)->ReadAt(p + 0x40, 0xc);
 }
 
-// ===========================================================================
-// 0x007d0d60  operator=
-// ===========================================================================
-struct S0D60 {
-    uint8_t b0;
-    char pad1[3];
-    int f4;
-    uint16_t f8, fa;
-    float fc, f10, f14, f18;
-    Matrix3 m1c;
-    float f40, f44, f48;
-    TreeThing t4c;
-    S0D60& operator=(const S0D60& o);
-};
-S0D60& S0D60::operator=(const S0D60& o)
-{
-    b0 = o.b0;
-    f4 = o.f4;
-    f8 = o.f8;
-    fa = o.fa;
-    fc = o.fc;
-    f10 = o.f10;
-    f14 = o.f14;
-    f18 = o.f18;
-    m1c.Assign(o.m1c);
-    f40 = o.f40;
-    f44 = o.f44;
-    f48 = o.f48;
-    t4c.CopyConstruct(o.t4c);
-    return *this;
-}
-
-// ===========================================================================
-// 0x007d0f60  cGameModelDescription::~cGameModelDescription
-// ===========================================================================
 struct cGameModelDescription {
     void* vftable;
     int mRefCount;
@@ -381,24 +256,7 @@ struct cGameModelDescription {
     char pad86[2];
     int a88;
     cGameModelDescription();
-    ~cGameModelDescription();
 };
-cGameModelDescription::~cGameModelDescription()
-{
-    void* p6c = a6c;
-    if (p6c && *(int*)((char*)p6c - 4) != 0)
-        EFree(p6c);
-    ((VecDtor58*)((char*)this + 0x58))->FUN_007d0d00();
-    void* p44 = a44;
-    if (p44 && *(int*)((char*)p44 - 4) != 0)
-        EFree(p44);
-    FUN_007d08e0(a30, a34);
-    void* p30 = a30;
-    if (p30 && *(int*)((char*)p30 - 4) != 0)
-        EFree(p30);
-    *(uint32_t*)this = (uint32_t)s_vt_13ef094;
-}
-
 // ===========================================================================
 // 0x007d1010  cGameModelDescription::cGameModelDescription
 // ===========================================================================

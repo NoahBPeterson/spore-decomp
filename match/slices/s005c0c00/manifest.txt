@@ -9,7 +9,6 @@ slices/s005c0c00/s005c0c00.cpp  ??1cSPEditorPaintLikeThis@  005c1050  /O2 /MD /G
 slices/s005c0c00/s005c0c00.cpp  ?Shutdown@cSPEditorPaintLikeThis@  005c1130  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c0c00/s005c0c00.cpp  ??0cPaletteItemMessage@  005c1280  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c0c00/s005c0c00.cpp  ??1cPaletteItemMessage@  005c12c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s005c0c00/s005c0c00.cpp  ??_GcPaletteItemMessage@  005c12f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c0c00/s005c0c00.cpp  ?OnAssetBrowserSelection@cSPEditorPaintLikeThis@  005c1340  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c0c00/s005c0c00.cpp  ?SendPaletteItemMessage@cSPEditorPaintLikeThis@  005c13b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c0c00/s005c0c00.cpp  ??$find@PAPAVcSPPaletteItem@  005c1cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

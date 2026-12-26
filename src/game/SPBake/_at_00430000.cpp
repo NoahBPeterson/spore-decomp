@@ -748,6 +748,44 @@ EditorState::EditorState()
 // migrated from match/slices/s00435d40/s00435d40.cpp
 // ===========================================================================
 struct PickSrc { void Accumulate(const PickSrc& parent); };   // 0x0040ccb0
+// cSPEditorBlock as these two see it: the header does not reach the retail-only members at +0xdb4 and +0xdc8.
+struct BitSet60_s00435c80 {
+    uint32_t w[2];
+};
+struct BlockStateView_s00435c80 {
+    char pad0[0xdb4];
+    uint32_t mResourceDb4;          // +0xdb4
+    uint32_t mResourceDb8;          // +0xdb8
+    uint32_t mResourceDbc;          // +0xdbc
+    uint32_t pad_dc0[2];
+    BitSet60_s00435c80 mFlags;      // +0xdc8
+
+    inline bool TestBit(uint32_t i);
+    uint32_t GetPropertyValue(uint32_t id);
+    bool IsSymmetryLocked();
+};
+
+// @ 0x00435c20
+uint32_t BlockStateView_s00435c80::GetPropertyValue(uint32_t id)
+{
+    switch (id) {
+    case 0xdd94fb65: return mResourceDb4; break;
+    case 0x2dc2a89d: return mResourceDbc; break;
+    case 0x0e40c402: return mResourceDb8; break;
+    }
+    return 0;
+}
+
+inline bool BlockStateView_s00435c80::TestBit(uint32_t i)
+{
+    uint32_t w; bool r;
+    if (i < 60) { w = mFlags.w[i / 32]; r = (w & (1u << (i % 32))) != 0; } else r = false;
+    return r;
+}
+
+// @ 0x00435c80
+bool BlockStateView_s00435c80::IsSymmetryLocked() { return TestBit(0x39) || TestBit(0x3a); }
+
 namespace m00435d40 {
 #define VS1_s00435d40(p) virtual void p##_a();
 #define VS2_s00435d40(p) VS1_s00435d40(p##0) VS1_s00435d40(p##1)

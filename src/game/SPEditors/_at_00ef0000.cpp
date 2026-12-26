@@ -60,6 +60,8 @@ char __cdecl SetWindowDrawableImage(UIWindowInterface*, void*, int);
 #include "EA/Variant.h"
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/CustomWinProc.h"
 using SP::cString;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -6591,6 +6593,78 @@ void __fastcall FUN_00ef4e40(cAssetPanel* self)
         }
     }
     WndRelease(w);
+}
+
+// The asset view's per-frame tick (thiscall, one int): notify the win proc, update the
+// child object, then spin the busy window while there is work.
+struct F4;
+void SetWindowRotation(UIWindowInterface*, F4 const*);              // 0x00808230
+namespace SPUIHelpers { float GetElapsedSeconds(); }                // 0x00805080
+
+// only the slots this function calls are named
+struct IUpdatable_s00ef4f80 {
+    virtual void Slot0();  virtual void Slot1();  virtual void Slot2();  virtual void Slot3();
+    virtual void Slot4();  virtual void Slot5();  virtual void Slot6();
+    virtual void Update(int arg);                                   // +0x1c
+    virtual void Slot8();  virtual void Slot9();
+    virtual unsigned char IsBusy();                                 // +0x28
+};
+
+class cSpinner {
+public:
+    char mUnk00[0x2c];
+    EA::UTFWin::IWindow* mpB;            // +0x2c
+    char mUnk30[0x68 - 0x30];
+    EA::UTFWin::IWindow* mpTransform;    // +0x68
+    EA::UTFWin::IWindow* mpC;            // +0x6c
+    char mUnk70[0x74 - 0x70];
+    EA::UTFWin::CustomWinProc* mpWinProc; // +0x74
+    char mUnk78[0x84 - 0x78];
+    IUpdatable_s00ef4f80* mpD;           // +0x84
+    char mUnk88[0x9e - 0x88];
+    unsigned char mFlag9e;               // +0x9e
+    unsigned char mFlag9f;               // +0x9f
+
+    void Update(int arg);
+};
+
+// Quaternion-like rotation {0, 0, 1, -2 * elapsed}. The target is taken by reference so the
+// member is read after GetElapsedSeconds() returns.
+__forceinline void SetSpinRotation_s00ef4f80(EA::UTFWin::IWindow* const& target) {
+    float rot[4];
+    rot[3] = SPUIHelpers::GetElapsedSeconds() * -2.0f;
+    rot[0] = 0.0f;
+    rot[1] = 0.0f;
+    rot[2] = 1.0f;
+    SetWindowRotation((UIWindowInterface*)target, (F4 const*)rot);
+}
+
+// @ 0x00ef4f80
+void cSpinner::Update(int arg)
+{
+    if (mpWinProc)
+        mpWinProc->EA::UTFWin::CustomWinProc::OnAdd((EA::UTFWin::IWindow*)arg);
+    IUpdatable_s00ef4f80* d = mpD;
+    if (d != 0)
+        d->Update(arg);
+    if (mpTransform != 0 && mpC != 0) {
+        bool spin;
+        if (mFlag9f == 0 && mFlag9e == 0) {
+            IUpdatable_s00ef4f80* e = mpD;
+            spin = e != 0 && e->IsBusy() != 0;
+        } else {
+            spin = true;
+        }
+        if (spin) {
+            mpC->SetFlag(1, 1);
+            SetSpinRotation_s00ef4f80(mpTransform);
+        } else {
+            mpC->SetFlag(1, 0);
+        }
+    }
+    EA::UTFWin::IWindow* b = mpB;
+    if (b != 0 && (b->GetFlags() & 1) != 0)
+        SetSpinRotation_s00ef4f80(mpB);
 }
 
 // @ 0x00ef50a0

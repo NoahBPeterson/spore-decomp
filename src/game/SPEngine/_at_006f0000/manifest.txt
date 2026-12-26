@@ -32,3 +32,5 @@
 ../src/game/SPEngine/_at_006f0000.cpp  ??1cEffectsResources31b0@port_006f2710@@UAE@XZ  006f3030  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?W5f80@cState@@QAEXPAUcColorCtx@@0HHHHH@Z  006f5f80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?W6270@cState@@QAEXPAUcColorCtx@@0HHHHH@Z  006f6270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?AllocCopy@Vec0C@@QAEPAUAnalysisInfo@Text@EA@@IPAU234@0@Z  006f4f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?AllocCopy@Vec8@@QAEPAUElem8@@IPAU2@0@Z  006f4f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
