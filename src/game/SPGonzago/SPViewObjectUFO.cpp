@@ -3668,6 +3668,73 @@ bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
 }
 }
 
+// The places the radar can point at: a fixed_vector<cSPVector3, 5>. It grows through the shared vector's insert.
+struct Vec3f;
+struct Vec12 { void DoAssignValues(Vec3f* position, const Vec3f& value); };   // 0x00ac4720
+struct cRadarPosition {
+    float x, y, z;
+    __forceinline cRadarPosition(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline cRadarPosition(const cRadarPosition& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline bool operator==(const Vector3& v) const { return x == v.x && y == v.y && z == v.z; }
+};
+struct cRadarPositionList {
+    cRadarPosition* mpBegin;
+    cRadarPosition* mpEnd;
+    cRadarPosition* mpCapacity;
+    uint32_t        mAllocator;
+    cRadarPosition* mpPoolBegin;
+    uint32_t        mOverflow;
+    char            mBuffer[5 * sizeof(cRadarPosition)];
+    __forceinline cRadarPositionList() { mpPoolBegin = (cRadarPosition*)mBuffer; mpBegin = mpEnd = (cRadarPosition*)mBuffer; mpCapacity = mpBegin + 5; }
+    __forceinline ~cRadarPositionList() { if (mpBegin && mpBegin != mpPoolBegin) operator delete(mpBegin); }
+    __forceinline void push_back(const cRadarPosition& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) cRadarPosition(value);
+        else
+            ((Vec12*)this)->DoAssignValues((Vec3f*)mpEnd, (const Vec3f&)value);
+    }
+};
+
+// @ 0x00e9cb50
+// The nearest of the things the UFO's radar looks for around `center`.
+bool FUN_00e9cb50(const Vector3& center, Vector3* pOut, float radius)
+{
+    cRadarPositionList positions;
+    {
+        cRadarPosition position(g_camDefault);
+        if (SP::GetAbductedNounsCenter((int)&center, (Vector3_s00e9_bb40*)&position))
+            positions.push_back(position);
+    }
+    {
+        cRadarPosition position(g_camDefault);
+        if (SP::GetMissionObjectCenter((int)&center, (Vector3_s00e9_bb40*)&position))
+            positions.push_back(position);
+    }
+    cRadarPosition diseased(g_camDefault);
+    if (sGetClosestDiseasedCreature((void*)&center, &diseased))
+        positions.push_back(diseased);
+    cRadarPosition fetchTarget(g_camDefault);
+    if (FUN_00e98c80((void*)&center, &fetchTarget))
+        positions.push_back(fetchTarget);
+    {
+        cRadarPosition position(g_camDefault);
+        if (FUN_00e9c9a0(center, (Vector3*)&position, radius))
+            positions.push_back(position);
+    }
+    cRadarPosition deliveryTarget(g_camDefault);
+    if (FUN_00e98bd0((void*)&center, &deliveryTarget))
+        positions.push_back(deliveryTarget);
+    bool found = false;
+    if (positions.mpBegin != positions.mpEnd) {
+        Vector3 nearest;
+        *pOut = *FUN_00e99010(&nearest, (cNounVector*)&positions, &center);
+        if (!(*(cRadarPosition*)pOut == g_camDefault))
+            found = true;
+    }
+    return found;
+}
+
 extern "C" SP::cSPLivingUniverse* DAT_016dda8c;   // 0x016dda8c
 
 // @ 0x01021080
