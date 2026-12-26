@@ -472,7 +472,13 @@ void cRaidBeh::FUN_00be5740()
 struct Vec3_s00be_5be0 {
     float x, y, z;
     Vec3_s00be_5be0() {}
-    Vec3_s00be_5be0(const Vec3_s00be_5be0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00be_5be0(const Vec3_s00be_5be0& o)
+    {
+        const float ox = o.x, oy = o.y, oz = o.z;
+        x = ox;
+        y = oy;
+        z = oz;
+    }
 };
 static inline Vec3_s00be_5be0 Normalize_s00be_5be0(Vec3_s00be_5be0 v)
 {

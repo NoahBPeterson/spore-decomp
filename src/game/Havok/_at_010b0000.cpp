@@ -2739,9 +2739,9 @@ void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw,
 	impulse[3] = 0.0f;
 	velocity[3] = 0.0f;
 }
-// 0x010bf800 hkSimpleConstraintUtil_getPointVelocity (its /vc71 source stays in match/slices/s010bee60/s010bee60_g7.cpp)
-void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo_s010bee60& info, const hkVector4_s010bee60* velocityA,
-                                             const hkVector4_s010bee60* velocityB, hkVector4_s010bee60& out);
+// 0x010bf800 hkSimpleConstraintUtil_getPointVelocity (defined in _at_010b0000_vc71.cpp)
+void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo_s010bee60& info, const hkVector4* velocityA,
+                                             const hkVector4* velocityB, hkVector4& out);
 
 // @ 0x010bf980
 float hkSimpleConstraintUtil_Collide(const float* m,
@@ -2750,7 +2750,7 @@ float hkSimpleConstraintUtil_Collide(const float* m,
                                      float* sb)
 {
 	__declspec(align(16)) hkVector4_s010bee60 rel4;
-	hkSimpleConstraintUtil_getPointVelocity(*(const hkSimpleConstraintInfo_s010bee60*)m, (const hkVector4_s010bee60*)sa, (const hkVector4_s010bee60*)sb, *(hkVector4_s010bee60*)&rel4.x);
+	hkSimpleConstraintUtil_getPointVelocity(*(const hkSimpleConstraintInfo_s010bee60*)m, (const hkVector4*)sa, (const hkVector4*)sb, *(hkVector4*)&rel4.x);
 	float* rel = &rel4.x;
 
 	if (rel[0] > work.m_separation)

@@ -201,35 +201,6 @@ void BoolFlagHolder::SetFlag(bool b)
 }
 
 // ===========================================================================
-// 0x00780ab0 : cShadowWorld::Update
-// ===========================================================================
-void cShadowWorld::Update()
-{
-    void* g = Graphics_67dd60();
-    bool b = ((bool(__thiscall*)(void*, uint32_t, int))((void**)(*(void**)g))[10])(g, 0x7543c109, g_Unk153a2e8);
-    if (!b) {
-        FUN_0077fbb0();
-        FUN_0077fde0();
-    }
-    cPropertyList* pl = g_AppProperties;
-    if (pl->GetDescription(0x276abef)
-        && pl->GetDescription(0x276abf0)
-        && mRenderShadow == 0) {
-        pl = g_AppProperties;
-        mUnkD = 1;
-        mLightingWorld = 0;
-        mUnk1c4 = pl->GetDescription(0x33cb1dac);
-        mUnk14 = pl->GetDescription(0x276abf8);
-        mUnk15 = pl->GetDescription(0x65a8c87);
-        int n = 1;
-        if (mUnk14)
-            n = 2;
-        if (mUnk1c4)
-            Init(n);
-    }
-}
-
-// ===========================================================================
 // 0x007806a0 : cShadowWorld::Cleanup
 // ===========================================================================
 void cShadowWorld::Cleanup()

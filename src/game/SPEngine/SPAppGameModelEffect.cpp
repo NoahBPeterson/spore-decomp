@@ -358,6 +358,11 @@ struct ListVector {
     void DoInsertValues(cSplitInstanceList* position, size_type n, const cSplitInstanceList& value);  // 0x007d72e0
     void resize(size_type n);                                                                         // 0x007d7560
     void erase(cSplitInstanceList* first, cSplitInstanceList* last);                                  // 0x007d7280
+    void FUN_007d5360(cSplitInstanceList* first, cSplitInstanceList* last) throw();                   // 0x007d5360
+    __forceinline ~ListVector() {
+        FUN_007d5360(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
 };
 
 struct cSplitInstanceRef { int mSplitID; int mKey; };
@@ -366,6 +371,8 @@ struct cSplitManager : GmeRefCount {
     cSwarmTransform mComponentTransform;  // +0x08
     ListVector mSplitClientList;          // +0x40
     cSplitManager();                                                         // 0x007d5d50
+    // @ 0x007d62d0
+    // (compiler-generated scalar deleting destructor)
     void SetComponentTransform(const cSwarmTransform& t);                    // 0x007d4980
     cSplitInstanceRef* AddSplitInstance(cSplitInstanceRef* out, int index, int a, int b);  // 0x007d7640
 };

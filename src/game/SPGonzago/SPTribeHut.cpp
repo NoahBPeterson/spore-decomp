@@ -951,8 +951,9 @@ void HutCombatant::TakeHit(float damage, unsigned int attackerId, SP::cCombatant
                 SP::RelationshipManager()->RecordEvent(Hut()->mpTribe->GetPoliticalID(), attackerId, (SP::eRelationshipEvents)0x530cf04, 1.0f);
             }
             if (attacker) {
-SP::cSpatialObject* const attackerBody = attacker->AsSpatialObject();
-                SP::cSpatialObject* const spatial = Hut()->AsSpatial();
+                SP::cSpatialObject* spatial = 0;
+                SP::cSpatialObject* const attackerBody = attacker->AsSpatialObject();
+                spatial = Hut()->AsSpatial();
                 GetHitGrid()->NewEntry(0xb9d14c31, &spatial->GetPosition(), attackerBody->SpatialSlot29() + spatial->SpatialSlot29(), 5.0f, attacker->AsGameData(), Hut());
                 const TribeMemberList& members = Hut()->mpTribe->GetMembers();
                 StimulusTarget* const stimulus = (StimulusTarget*)attacker->AsInterface((EA::COM::InterfaceId)0xee3f516e);

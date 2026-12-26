@@ -3367,6 +3367,115 @@ void __stdcall FUN_00ddf300(EA::Swarm::cTransform* out)
     XformPostTranslateBy(out, g_15a3048.x, g_15a3048.y, g_15a3048.z);
 }
 
+// The product with the x and z terms of the lower two rows summed first (0x00ddf800 adds them in this order).
+inline Vector3 RotateUpOffset_s00ddf800(const Matrix33& m, const Vector3& v)
+{
+    Vector3 r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z;
+    r.y = m.yAxis.y * v.y + (m.xAxis.y * v.x + m.zAxis.y * v.z);
+    r.z = m.yAxis.z * v.y + (m.xAxis.z * v.x + m.zAxis.z * v.z);
+    return r;
+}
+
+// The scale is passed by reference, so it is read before the offset is negated.
+inline void XformPreTranslateBy_s00ddf4d0(EA::Swarm::cTransform* x, const float& s, const Vector3& v)
+{
+    Vector3 t;
+    t.x = s * v.x;
+    t.y = s * v.y;
+    t.z = s * v.z;
+    Vector3 d = x->mRotation * t;
+    Vector3* tr = &x->mTranslation;
+    tr->x = tr->x + d.x;
+    tr->y = tr->y + d.y;
+    tr->z = tr->z + d.z;
+    x->mFlags |= 4;
+    x->mModificationCount = x->mModificationCount + 1;
+}
+
+inline void XformPreTranslateByUp_s00ddf800(EA::Swarm::cTransform* x, const float& s, const Vector3& v)
+{
+    Vector3 t;
+    t.x = s * v.x;
+    t.y = s * v.y;
+    t.z = s * v.z;
+    Vector3 d = RotateUpOffset_s00ddf800(x->mRotation, t);
+    Vector3* tr = &x->mTranslation;
+    tr->x = tr->x + d.x;
+    tr->y = tr->y + d.y;
+    tr->z = tr->z + d.z;
+    x->mFlags |= 4;
+    x->mModificationCount = x->mModificationCount + 1;
+}
+
+inline void XformPostTranslateBy_s00ddf660(EA::Swarm::cTransform* x, const Vector3& v)
+{
+    XformPostTranslateBy(x, v.x, v.y, v.z);
+}
+
+// The three transform sources: each rotates by its own pitch and yaw, drops a local -Y offset through the
+// rotation, then adds a world translation.
+struct cViewSourceA {
+    uint32_t pad00[8];       // +0x00
+    float    mAngleX;        // +0x20
+    uint32_t pad24;          // +0x24
+    float    mOffsetY;       // +0x28
+    uint32_t pad2c;          // +0x2c
+    float    mAngleY;        // +0x30
+    Vector3  mPosition;      // +0x34
+    void Build(EA::Swarm::cTransform* out) const;
+};
+
+struct cViewSourceB {
+    uint32_t pad00[2];       // +0x00
+    float    mAngleY;        // +0x08
+    uint32_t pad0c[2];       // +0x0c
+    float    mAngleX;        // +0x14
+    uint32_t pad18;          // +0x18
+    float    mOffsetY;       // +0x1c
+    void Build(EA::Swarm::cTransform* out) const;
+};
+
+struct cViewSourceC {
+    uint32_t pad00[4];       // +0x00
+    float    mOffsetY;       // +0x10
+    uint32_t pad14;          // +0x14
+    Vector3  mPosition;      // +0x18
+    void Build(EA::Swarm::cTransform* out) const;
+};
+
+// @ 0x00ddf4d0
+void cViewSourceA::Build(EA::Swarm::cTransform* out) const
+{
+    XformMakeIdentity(out);
+    out->PreRotateY(-mAngleY);
+    ((EA::Swarm::cTransform_s005a2600*)out)->PreRotateX(mAngleX);
+    XformPreTranslateBy_s00ddf4d0(out, out->mScale, MakeVector3(0.0f, -mOffsetY, 0.0f));
+    XformPostTranslateBy(out, mPosition.x, mPosition.y, mPosition.z);
+}
+
+// @ 0x00ddf660
+void cViewSourceC::Build(EA::Swarm::cTransform* out) const
+{
+    const float angleY = g_15a308c.x;
+    const float angleX = g_15a308c.y;
+    XformMakeIdentity(out);
+    out->PreRotateY(-angleY);
+    ((EA::Swarm::cTransform_s005a2600*)out)->PreRotateX(angleX);
+    XformPreTranslateBy_s00ddf4d0(out, out->mScale, MakeVector3(0.0f, -mOffsetY, 0.0f));
+    XformPostTranslateBy_s00ddf660(out, mPosition);
+}
+
+// @ 0x00ddf800
+void cViewSourceB::Build(EA::Swarm::cTransform* out) const
+{
+    XformMakeIdentity(out);
+    out->PreRotateY(-mAngleY);
+    ((EA::Swarm::cTransform_s005a2600*)out)->PreRotateX(mAngleX);
+    XformPreTranslateByUp_s00ddf800(out, out->mScale, MakeVector3(0.0f, -mOffsetY, 0.0f));
+    XformPostTranslateBy(out, g_15a3048.x, g_15a3048.y, g_15a3048.z);
+}
+
 // The interface state as a real class: an interface, a second interface (vtable 0x013eb384), the counted base (vtable
 // 0x013ef094) and a counted reference to the target.  The two defaults at 0x0147da8c and 0x0147da90 are
 // file-local constants.

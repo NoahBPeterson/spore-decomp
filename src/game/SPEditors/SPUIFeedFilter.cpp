@@ -1307,6 +1307,15 @@ Key* __cdecl KeyLowerBound(Key* first, Key* last, const Key* key)
     return first;
 }
 
+// @ 0x006604b0
+__declspec(noinline) Key* KeyVec::AllocateAndCopy(unsigned n, Key* first, Key* last)
+{
+    Key* const data = n ? (Key*)::operator new[](n * sizeof(Key), kEditorAllocName, 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    VectorCopy::constructRange(first, last, data, UninitCopyPtr);
+    return data;
+}
+
 // @ 0x00660510
 extern "C" __declspec(noinline) FeedEntry* __cdecl FeedDestroyRange(FeedEntry* first, FeedEntry* last, FeedEntry* out) throw(...)
 {

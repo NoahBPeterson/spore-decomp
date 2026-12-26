@@ -1,4 +1,3 @@
-00505850  0  other: moved from match/slices/s00505850/s00505850.cpp
 005064a0  0  other: moved from match/slices/s00505850/s00505850.cpp
 00506590  0  migrate: byte-exact in match/slices/s00506590/s00506590.cpp, not yet in src/game: stand-in names and /Od temporaries differ
 005066d0  0  migrate: byte-exact in match/slices/s00505850/s00505850.cpp, not yet in src/game: Cleanup rewritten with Disposable stand-in

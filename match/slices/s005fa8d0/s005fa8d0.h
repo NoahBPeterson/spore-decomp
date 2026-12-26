@@ -264,7 +264,7 @@ uint32_t hashtable<V, K, H, E>::erase(const K& k) {
   return nElementCountSaved - mnElementCount;
 }
 
-// @ 0x005fadb0
+// 0x005fadb0: moved to src/game/SPEditors/_at_005fadb0.cpp
 template <typename V, typename K, typename H, typename E>
 typename hashtable<V, K, H, E>::iterator hashtable<V, K, H, E>::erase(const_iterator i) {
   iterator iNext(i.mpNode, i.mpBucket);

@@ -124,10 +124,10 @@ struct Vec3_s009e_dcf0 {
 struct Quat_s009e_dcf0 {
     float x, y, z, w;
     __forceinline void Set(const Vec3_s009e_dcf0& v, float aw) { x = v.x; y = v.y; z = v.z; w = aw; }
-    __forceinline float Length() const { return sqrtf(w * w + x * x + z * z + y * y); }
     __forceinline void Normalize()
     {
-        const float length = Length();
+        const float xw = w * w + x * x;
+        const float length = sqrtf(xw + z * z + y * y);
         if (length != 0.0f)
         {
             const float inverse = 1.0f / length;

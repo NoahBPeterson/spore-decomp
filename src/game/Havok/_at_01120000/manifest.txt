@@ -102,3 +102,4 @@
 ../src/game/Havok/_at_01120000.cpp  ?ExecuteTimers@TimerManager_s0112ce20@s0112ce20@@QAEXH@Z  0112d9b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?hkStructureLayout_computeMemberOffsets@s0112be40@@YAXPAVhkClass@1@PAEPAVhkPointerMap@1@@Z  0112c220  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?compVolumeIntegrals@InternalInertiaTensorComputer@s011249c0@@QAEXPBUhkGeometry@2@ABVhkVector4_s011249c0@2@@Z  01124c40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?clone@hkpReorientAction@s01127ee0@@QBEPAU12@ABUhkListView_s011290b0@2@0@Z  011290b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

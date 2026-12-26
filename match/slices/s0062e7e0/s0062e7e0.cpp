@@ -240,7 +240,6 @@ class cSPPlayModeBGMgr {
   void UpdateBGHilite();
   void UpdateBGCountText();
   void FUN_0062f2f0();
-  void FUN_0062f5c0();
   void FUN_0062f610();
   bool FUN_0062f6c0();
 };
@@ -317,16 +316,6 @@ void cSPPlayModeBGMgr::FUN_0062f2f0() {
         return;
       }
     }
-  }
-}
-
-// @ 0x0062f340 is above; 0x0062f5c0:
-void cSPPlayModeBGMgr::FUN_0062f5c0() {
-  if (mLastBkgEffectID != 0 && mbChangeInitiated) {
-    mChangingEnvironment = true;
-    mLightingWorld->SetLighting(((BGInfo*)mBackGroundInfo.mpBegin[mCurrThumbnailNum])->mLightID);
-    FUN_00401050(mLastBkgEffectID)->FUN_0045ae10(1);
-    mbChangeInitiated = false;
   }
 }
 

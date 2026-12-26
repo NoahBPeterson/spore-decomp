@@ -2,6 +2,7 @@
 // Moved verbatim from match/slices/s009a0d60, s009a2c90, s009a9600 and s009a9680.
 #include "types.h"
 #include "../include/nSPCreatureAnim/BakedAnimationStandIns.h"   // relative: some rows compile without /Isrc/game/include
+#include "../include/nSPCreatureAnim/animation_helpers.h"
 struct RBNode;
 
 extern "C" void _ReadWriteBarrier(void);
@@ -1741,6 +1742,50 @@ struct AnimState;
 void FUN_009a9c00(CreatureAnim* c, AnimState* a, float t);  // 0x009A9C00
 void __cdecl F9aa3a0(void* o, void* p2, nSPCreatureAnim::baked_animation_s009aa3a0* b, unsigned n);  // 0x009AA3A0
 
+// Instance data of an animation, as far as the time advance reads it.
+struct AnimData_s009a1d90 {
+    char  pad000[0x120];
+    float mLength;               // +0x120
+    char  pad124[8];
+    int   mSerial;               // +0x12c
+};
+struct AnimInstance_s009a1670;
+void FUN_009a1670(AnimInstance_s009a1670* obj, float f, char p3, char p4, unsigned __int64 mask,
+                  unsigned __int64 mask2);                              // 0x009a1670
+double FUN_0099bfe0(float f);                                           // 0x0099bfe0 (fractional part)
+extern int gNextAnimationSerial;                                        // 0x0166b260
+
+// @ 0x009a1d90  advance an animation instance to time t, returning the phase
+__declspec(noinline) float FUN_009a1d90(int instance, float t, int p3, int p4)
+{
+    nSPCreatureAnim::SAnim* a = (nSPCreatureAnim::SAnim*)instance;
+    if (a->p00 == 0 || a->bAc == 0) return 0.0f;
+    ((VecP8*)a->helper)->resize(0);
+    a->dB0 = (double)t;
+    float ratio = (float)((double)t / a->dB8);
+    float r;
+    if (a->dB8 <= (double)t) {
+        uint k = (uint)SseFloorToInt(ratio);
+        if (k > (uint)a->c4) {
+            a->c4 = k;
+            if (a->bAd != 0) {
+                ((AnimData_s009a1d90*)a->p00)->mSerial = gNextAnimationSerial;
+                gNextAnimationSerial = gNextAnimationSerial + 1;
+                a->c0 = a->c0 + 1;
+            }
+        }
+    }
+    if (a->bAd != 0) {
+        r = (float)FUN_0099bfe0(ratio);
+    } else {
+        r = ratio;
+    }
+    unsigned __int64* m = (unsigned __int64*)a->p08;
+    float scale = (((AnimData_s009a1d90*)a->p00)->mLength - g_one) * r;
+    FUN_009a1670((AnimInstance_s009a1670*)a, scale, p3, p4, m[0], m[1]);
+    return r;
+}
+
 // @ 0x009AAAB0
 void __cdecl BuildBaked(Obj* o, void* p2, Baked* b, float t, float rate)
 {
@@ -1777,6 +1822,7 @@ struct XC {
     RefD* FUN_009aa8a0(RefB* k, ObjX* o, int v);
     void RemoveEntry(Iter* pit);
     int RemoveAll(int key, int max);
+    void FUN_009ab710(Iter* pit, unsigned int frame);
 };
 
 // @ 0x009AA820
@@ -1858,6 +1904,41 @@ void XC::RemoveEntry(Iter* pit)
             total -= z->size;
     }
     Local::ClearD(((NodeP*)pit->n)->v.second.q);}
+
+// A baked animation as the seek reads it: the data, then the frame it holds now.
+struct BakedSeek_s009ab710 { BakedData* d; unsigned int mNumFrames; };
+
+// @ 0x009ab710  seek an entry's baked animation; once it holds the last frame, stop its track
+void XC::FUN_009ab710(Iter* pit, unsigned int frame)
+{
+    NodeP* node = (NodeP*)pit->n;
+    BakedSeek_s009ab710* baked = (BakedSeek_s009ab710*)node->v.second.q;
+    BakedData* data = baked->d;
+    if (data) {
+        unsigned int count = *(volatile uint32_t*)&data->count;
+        if (frame < count) {
+            Iter it = t2.Find((const uint32_t*)&node->v.first.p);
+            if (it.n != &t2.anchor_) {
+                void* source = ((NodeQ*)it.n)->v;
+                if (source) {
+                    F9aa3a0(source, node->v.second.p,
+                            (nSPCreatureAnim::baked_animation_s009aa3a0*)baked, frame);
+                    if (baked->mNumFrames == (baked->d ? baked->d->count : 0)) {
+                        ((nSPCreatureAnim::SAnim*)((NodeP*)pit->n)->v.second.p)->Reset(0);
+                        RefC** held = &((NodeP*)pit->n)->v.second.p;
+                        ((GoalPool*)gAnimObjectFreeList)->push_back(held);
+                        RefC*& track = ((NodeP*)pit->n)->v.second.p;
+                        RefC* old = track;
+                        if (old) {
+                            track = 0;
+                            old->Release();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 // ---------------------------------------------------------------------------
 // 0x009ab2c0: the same code as 0x0091af40, for the type used here.

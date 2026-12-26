@@ -1159,8 +1159,9 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
         mLayer->Reset(0);
         mLayer->SetViewer(mViewer, 0);
         cLayerObj_s0063_9bd0* const pLayer = mLayer;
+        int flags = 0;
         cLayerMgr_s0063_9bd0* const pMgr = Renderer_0067dd50();
-        pMgr->SetRoot(pLayer->GetLayerRoot(), 0x1c, 0);
+        pMgr->SetRoot(pLayer->GetLayerRoot(), 0x1c, flags);
         if (!mEffectWorld) {
             mEffectWorld = ((IEffectsManager*)SP::EffectsManager())->CreateEffectWorld(0x61c8236, "Movement Cursor Effects World");
             mEffectWorld->SetOwner(mLayer);

@@ -2,7 +2,6 @@ slices/s005c6340/s005c6340.cpp  ?Init@cSPPalette@SP@@QAE_NABVKey@ResourceMan@EA@
 slices/s005c6340/s005c6340.cpp  ??0cPaletteFilter@SP@@QAE@XZ  005c64e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c6340/s005c6340.cpp  ??1cPaletteFilter@SP@@UAE@XZ  005c6530  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c6340/s005c6340.cpp  ?CheckAccepts@cPaletteFilter@SP@@QAE_NPAVcFilterTarget@2@@Z  005c65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s005c6340/s005c6340.cpp  ?NotRejected@cPaletteFilter@SP@@QAE_NPAVcFilterTarget@2@@Z  005c6630  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c6340/s005c6340.cpp  ?CheckMatches@cPaletteFilter@SP@@QAE_NPAVcFilterTarget@2@@Z  005c6670  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c6340/s005c6340.cpp  ??0cPaletteObject66a0@SP@@QAE@XZ  005c66a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c6340/s005c6340.cpp  ?CheckRejected@cPaletteFilter@SP@@QAE_NPAVcFilterTarget@2@@Z  005c6730  /O2 /MD /Gy /TP /arch:SSE /fp:fast

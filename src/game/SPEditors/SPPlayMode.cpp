@@ -4,6 +4,7 @@
 
 namespace SP { class cDirectPropertyList; }   // class key of sAppProperties
 #include "SP/Accessor.h"
+#include "EA/UTFWin/IWindowMgr.h"
 #include "SP/EditorAccessors.h"
 #include "SP/cSPPlayModeSubModeDance.h"
 #include "SP/SPUISpaceFuncs.h"
@@ -459,8 +460,10 @@ struct cPlayModeTokenTranslator {                // 0x006345b0 (ctor), global sc
   virtual int AddRef();
   virtual int Release();
 };
+struct UIWin;
 struct cSPPlayModeUI_s0063_4490 {                // 0x00634c10 (ctor), global scope as in SPPlayModeUI.cpp
   cSPPlayModeUI_s0063_4490();
+  UIWin* FindEditorUIWindow(unsigned int id);      // 0x00634e40
   virtual int AddRef();
   virtual int Release();
   void EnableEditorButtons(unsigned a, unsigned b);       // 0x00635350
@@ -1068,6 +1071,83 @@ int cSPPlayMode_s0062_7d50::GetMouthPartIdx()
     return outIndex;
 }
 }  // namespace SP
+
+// The window manager's SetFocus slot, read from the vtable before the window argument is looked up (the
+// order retail has; a plain wm->SetFocus(0, ...) reads it afterwards). One type per branch, or cl merges
+// the four calls into one.
+template <int Branch> struct FocusSetter_s00628af0 {
+    bool SetFocus(int index, ::EA::UTFWin::IWindow* pWindow);
+    typedef bool (FocusSetter_s00628af0::*Fn)(int, ::EA::UTFWin::IWindow*);
+};
+
+// @ 0x00628af0
+unsigned char SP::cSPPlayMode_s0062_7d50::OnKeyDown(int key, int flag)
+{
+    ::SP::WindowManager()->GetModalWindow();
+    ::SP::AssetBrowser();
+    if (key != 9) {
+        if (key == 0x43 && flag == 0) {
+            ((::SP::cSPPlayMode*)this)->HandleButton(0x3a8ede4);
+            return true;
+        }
+    } else {
+        ::EA::UTFWin::IWindow* pTab = (::EA::UTFWin::IWindow*)((cSPPlayModeUI_s0063_4490*)mpUI)->FindEditorUIWindow(0x3f67620);
+        if (pTab) {
+            if ((unsigned char)pTab->GetFlags() & 1) {
+                ::EA::UTFWin::IWindowMgr* mgr = ::SP::WindowManager();
+                cSPPlayModeUI_s0063_4490* ui = (cSPPlayModeUI_s0063_4490*)mpUI;
+                ::EA::UTFWin::IWindow* focus = mgr->GetFocus(0);
+                if (focus == (::EA::UTFWin::IWindow*)ui->FindEditorUIWindow(0x4581d50)) {
+                    ::EA::UTFWin::IWindowMgr* wm = ::SP::WindowManager();
+                    cSPPlayModeUI_s0063_4490* target = (cSPPlayModeUI_s0063_4490*)mpUI;
+                    int slot = *(int*)wm + 0x4c;
+                    ::EA::UTFWin::IWindow* next = (::EA::UTFWin::IWindow*)target->FindEditorUIWindow(0x4581d78);
+                    (((FocusSetter_s00628af0<0>*)wm)->**(FocusSetter_s00628af0<0>::Fn*)slot)(0, next);
+                } else {
+                    ::EA::UTFWin::IWindowMgr* mgr2 = ::SP::WindowManager();
+                    cSPPlayModeUI_s0063_4490* ui2 = (cSPPlayModeUI_s0063_4490*)mpUI;
+                    ::EA::UTFWin::IWindow* focus2 = mgr2->GetFocus(0);
+                    if (focus2 == (::EA::UTFWin::IWindow*)ui2->FindEditorUIWindow(0x4581d78)) {
+                        ::EA::UTFWin::IWindowMgr* wm = ::SP::WindowManager();
+                        cSPPlayModeUI_s0063_4490* target = (cSPPlayModeUI_s0063_4490*)mpUI;
+                        int slot = *(int*)wm + 0x4c;
+                        ::EA::UTFWin::IWindow* next = (::EA::UTFWin::IWindow*)target->FindEditorUIWindow(0x4581d90);
+                        (((FocusSetter_s00628af0<1>*)wm)->**(FocusSetter_s00628af0<1>::Fn*)slot)(0, next);
+                    } else {
+                        ::EA::UTFWin::IWindowMgr* mgr3 = ::SP::WindowManager();
+                        cSPPlayModeUI_s0063_4490* ui3 = (cSPPlayModeUI_s0063_4490*)mpUI;
+                        ::EA::UTFWin::IWindow* focus3 = mgr3->GetFocus(0);
+                        if (focus3 == (::EA::UTFWin::IWindow*)ui3->FindEditorUIWindow(0x4581d90)) {
+                            ::EA::UTFWin::IWindowMgr* wm = ::SP::WindowManager();
+                            cSPPlayModeUI_s0063_4490* target = (cSPPlayModeUI_s0063_4490*)mpUI;
+                            int slot = *(int*)wm + 0x4c;
+                            ::EA::UTFWin::IWindow* next = (::EA::UTFWin::IWindow*)target->FindEditorUIWindow(0x4581d50);
+                            (((FocusSetter_s00628af0<2>*)wm)->**(FocusSetter_s00628af0<2>::Fn*)slot)(0, next);
+                        } else {
+                            ::EA::UTFWin::IWindowMgr* wm = ::SP::WindowManager();
+                            cSPPlayModeUI_s0063_4490* target = (cSPPlayModeUI_s0063_4490*)mpUI;
+                            int slot = *(int*)wm + 0x4c;
+                            ::EA::UTFWin::IWindow* next = (::EA::UTFWin::IWindow*)target->FindEditorUIWindow(0x4581d50);
+                            (((FocusSetter_s00628af0<3>*)wm)->**(FocusSetter_s00628af0<3>::Fn*)slot)(0, next);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    unsigned char r = 0;
+    ISubMode** p = mSubModes;
+    int n = 4;
+    do {
+        if (*p) {
+            ISubMode* mode = *(ISubMode* volatile*)p;
+            r |= mode->OnKeyDown(key, flag);
+        }
+        ++p;
+        --n;
+    } while (n != 0);
+    return r;
+}
 
 // @ 0x00628ca0
 namespace SP {

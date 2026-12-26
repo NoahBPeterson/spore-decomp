@@ -3299,6 +3299,18 @@ bool SP::Thumbnail::cImportExport_s005f_a8d0::Shutdown()
   return true;
 }
 
+// erase(iterator) of mKeyToNameMap, defined in SPEditors/_at_005fadb0.cpp
+struct KeyNameIter_s005fadb0 {
+  void* mpNode;
+  void* mpBucket;
+  KeyNameIter_s005fadb0(void* pNode, void* pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+  KeyNameIter_s005fadb0(const KeyNameIter_s005fadb0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+class KeyNameTable_s005fadb0 {
+ public:
+  KeyNameIter_s005fadb0 erase(KeyNameIter_s005fadb0 i);   // 0x005fadb0
+};
+
 // @ 0x005faec0
 bool SP::Thumbnail::cImportExport_s005f_a8d0::RemoveExportThumb(const Key_s005f_a8d0& key)
 {
@@ -3308,7 +3320,8 @@ bool SP::Thumbnail::cImportExport_s005f_a8d0::RemoveExportThumb(const Key_s005f_
     eastl::string16_s005f_a8d0 name(range.first.mpNode->mValue.second);
     EA::IO::File::Remove(name.c_str());
     mNameToKeyMap.erase(range.first.mpNode->mValue.second);
-    mKeyToNameMap.erase(range.first);
+    ((KeyNameTable_s005fadb0*)&mKeyToNameMap)->erase(
+        KeyNameIter_s005fadb0(range.first.mpNode, range.first.mpBucket));
     KeyGuidMap::iterator it2 = mKeyToGuidMap.find(key);
     if (it2 != mKeyToGuidMap.end()) {
       mGuidToKeyMap.erase(it2.mpNode->mValue.second);

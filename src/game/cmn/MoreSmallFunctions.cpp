@@ -122,3 +122,10 @@ extern "C" void __fastcall FUN_01136e10(char* self, int edx_unused)
     *(float*)((char*)((int)(self)) + 324) = (float)(t1001);
     return;
 }
+
+// @ 0x01137150
+struct SizedRecords_s01137150 { char pad0[8]; unsigned char mCount; };   // 28-byte records after a 128-byte header
+extern "C" int __cdecl FUN_01137150(const SizedRecords_s01137150* info) throw(...)
+{
+    return info->mCount * 28 + 128;
+}

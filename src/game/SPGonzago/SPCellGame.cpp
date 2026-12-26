@@ -21,6 +21,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cIApp.h"
 #include "SP/cCellGame.h"
 #include "SP/cCellGlobals.h"
+#include "SP/cSPCell.h"
 #include "SP/cSPCellData.h"
 #include "SP/cContact.h"
 #include "SP/cIModelWorld.h"
@@ -8568,6 +8569,50 @@ static __declspec(noinline) void FUN_00e514c0(cCell* cell)
         FUN_00e394f0(0x28b55137, gspCellGame->mpSerializableData->mCreatureKey, &cell->mKey, &CellMessageKey(), &CellMessageKey());
 }
 
+// Telemetry ids and the message instance that goes with each.
+struct CellStatMessage { int mId; uint32_t mInstance; };
+extern CellStatMessage g_1483e98[12];                                                   // 0x01483e98
+extern uint32_t gVerbBaseA;                                                             // 0x0150d6d8
+
+static __forceinline uint32_t FindStatInstance(int id)
+{
+    for (int i = 0; i < 12; ++i) {
+        if (g_1483e98[i].mId == id)
+            return g_1483e98[i].mInstance;
+    }
+    return 0;
+}
+
+// The three resource keys (instance, type, group) the message helper takes, in the order retail keeps them.
+struct CellStatKeys_s00e51580 { uint32_t mMessage[3], mSource[3], mTarget[3]; };
+
+// @ 0x00e51580
+static __declspec(noinline) void FUN_00e51580(int id)
+{
+    SP::cTelemetryItem* item = OnlineSystem()->AddStat(0, 3);
+    item->SetDataSize(4);
+    item->mData.mpBegin[0].mInt = gspCellGame->mpSerializableData->mTime;
+    item->mData.mpBegin[1].mInt = gspCellGame->mpSerializableData->mLevel;
+    item->mData.mpBegin[3].mInt = id;
+    CellStatKeys_s00e51580 keys;
+    keys.mMessage[0] = FindStatInstance(id);
+    keys.mMessage[1] = 0xb1b104;
+    keys.mMessage[2] = gVerbBaseA;
+    keys.mSource[0] = 0;
+    keys.mSource[1] = 0;
+    keys.mSource[2] = 0;
+    keys.mTarget[0] = 0;
+    keys.mTarget[1] = 0;
+    keys.mTarget[2] = 0;
+    FUN_00e394f0(0x4ba824f0, gspCellGame->mpSerializableData->mCreatureKey, keys.mTarget, keys.mSource, keys.mMessage);
+}
+
+// Its caller (0x00e5d7b0) is not written yet; this keeps the static function (the id arrives in edi).
+extern "C" void __cdecl il2c_caller_00e51580(int id)
+{
+    FUN_00e51580(id);
+}
+
 // Tells telemetry and the tutorial which cell killed the player.
 // @ 0x00e5c8e0
 static __declspec(noinline) void FUN_00e5c8e0(int id)
@@ -12623,6 +12668,21 @@ bool FUN_00e52b40(int i)
     return kind == 1 || kind == 2;
 }
 
+// @ 0x00e52b70
+extern "C" float FUN_00e52b70(void)
+{
+    int mode = ((CellGameStub*)gCellGame)->m5190->m7c;
+    if (mode == 1) {
+        cHandleRef globals;
+        return ((const SP::cCellGlobals*)SP::GlobalsGet(&globals))->escapeDelayMedium;
+    }
+    if (mode == 2) {
+        cHandleRef globals;
+        return ((const SP::cCellGlobals*)SP::GlobalsGet(&globals))->escapeTimerHard;
+    }
+    return gK_13eecd8;
+}
+
 // 0x00e53340: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00e52d80/s00e52d80.cpp.
 #include "SP/cObjectPool.h"
@@ -13320,6 +13380,18 @@ float FUN_00e5a9c0(SP::cMarker* marker, int level, int flags)
     float mul = sGetBoxSizeMultiplier2(level, flags) * kBoxScale;
     float count = HeightBlend(marker->count, marker->count_easy, marker->count_med, marker->count_hard);
     return count * (mul * mul * kCountScale);
+}
+
+// @ 0x00e5aab0
+// Copies the position of the cell with this handle into `out`.
+float* FUN_00e5aab0(float* out, unsigned int handle)
+{
+    cObjectPool* cells = (cObjectPool*)((SP::cCellGame*)gCellGame)->mCells;
+    const cSPVector3& position = ((SP::cSPCell*)cells->At(handle))->mTransform.mTranslation;
+    out[0] = position.x;
+    out[1] = position.y;
+    out[2] = position.z;
+    return out;
 }
 
 // 0x00e5c1a0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.

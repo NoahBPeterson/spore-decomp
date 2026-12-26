@@ -348,25 +348,6 @@ void SpaceObj::f38330(char bRefresh)
 }
 
 // ===========================================================================
-// 0x00f38540 / 0x00f38570 -- close a sub-window and refresh
-// ===========================================================================
-struct V20 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
-             virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
-             virtual void q(int); };
-void __fastcall FUN_00f38540(int* self) {
-    int v = *(int*)((char*)self + 0xc);
-    ((V20*)g_15ad298)->q(0);
-    (*(Ctx**)((char*)self + 0x3c))->f32bf0(v);
-    return (*(Ctx**)((char*)self + 0x3c))->f37b60();
-}
-void __fastcall FUN_00f38570(int* self) {
-    int v = *(int*)((char*)self + 0x24);
-    ((V20*)g_15ad298)->q(0);
-    (*(Ctx**)((char*)self + 0x3c))->f32bf0(v);
-    return (*(Ctx**)((char*)self + 0x3c))->f37b60();
-}
-
-// ===========================================================================
 // 0x00f385a0 -- query-interface style filter
 // ===========================================================================
 int SpaceObj::f385a0(int k) {
@@ -608,28 +589,6 @@ int SpaceObj::f38b30(int k) {
         if (k != 0x2f009dd0) return 0;
     }
     return -(int)(self != 4) & self;
-}
-
-// ===========================================================================
-// 0x00f38b60 / 0x00f38b90 -- broadcast to child widgets
-// ===========================================================================
-struct V28 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
-             virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
-             virtual void p8(); virtual void p9(); virtual void q(int); };
-struct V24v { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
-              virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
-              virtual void p8(); virtual void q(int); };
-void SpaceObj::f38b60(int v) {
-    int self = (int)this;
-    int* p = *(int**)(self + 0x2c);
-    if (p == *(int**)(self + 0x30)) return;
-    do { ((V28*)*p)->q(v); p++; } while (p != *(int**)(self + 0x30));
-}
-void SpaceObj::f38b90(int v) {
-    int self = (int)this;
-    int* p = *(int**)(self + 0x2c);
-    if (p == *(int**)(self + 0x30)) return;
-    do { ((V24v*)*p)->q(v); p++; } while (p != *(int**)(self + 0x30));
 }
 
 // ===========================================================================

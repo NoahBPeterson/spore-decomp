@@ -157,7 +157,8 @@ struct VecBase_a9d0 {
     int mAllocator[2];
     __forceinline VecBase_a9d0(unsigned n)
     {
-        mpBegin = n ? (Pair8_a9d0*)::operator new(n * 8, "Graphics", 0, 0, ALLOC_PATH_s0079a4f0, 0xd1) : 0;
+        unsigned bytes;
+        mpBegin = n ? (Pair8_a9d0*)::operator new((bytes = n * sizeof(Pair8_a9d0)), "Graphics", 0, 0, ALLOC_PATH_s0079a4f0, 0xd1) : 0;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + n;
     }
@@ -3176,7 +3177,8 @@ struct VecBase_a8f0 {
     int mAllocator[2];
     __forceinline VecBase_a8f0(unsigned n)
     {
-        mpBegin = n ? (Pair8_a8f0*)::operator new(n * 8, "Graphics", 0, 0, ALLOC_PATH_s0079a8f0, 0xd1) : 0;
+        unsigned bytes;
+        mpBegin = n ? (Pair8_a8f0*)::operator new((bytes = n * sizeof(Pair8_a8f0)), "Graphics", 0, 0, ALLOC_PATH_s0079a8f0, 0xd1) : 0;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + n;
     }

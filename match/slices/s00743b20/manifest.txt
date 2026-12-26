@@ -1,7 +1,6 @@
 # source  symbol  original VA  [flags override]
 slices/s00743b20/s00743b20.cpp  ?Getb20@@YAIPAUModel@@@Z  00743b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00743b20/s00743b20.cpp  ?VecClear@cModelWorld@@QAEPAXXZ  00743b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00743b20/s00743b20.cpp  ??0Elem28@@QAE@ABU0@@Z  00743b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00743b20/s00743b20.cpp  ?DestroyPtrRange@@YGXPAPAX0@Z  00743bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00743b20/s00743b20.cpp  ?SortDescGuarded@@YAXPAUPair8@@0@Z  00743be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00743b20/s00743b20.cpp  ?SortAscGuarded@@YAXPAUPair8@@0@Z  00743cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

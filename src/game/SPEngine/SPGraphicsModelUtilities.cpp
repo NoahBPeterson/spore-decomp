@@ -5435,6 +5435,19 @@ void CreateModelInstanceJob::LoadAsArenaJob(cJob* job)
     ((ModelJobExt*)job)->AddContinuation((void*)FUN_00754c10, this);
 }
 
+extern "C" const char g_013eb8a4[];   // 0x013eb8a4 "Graphics"
+
+// EASTL vector<GlyphInfo>::DoRealloc: allocate n elements and copy [first, last) into them.
+// @ 0x00754f80
+__declspec(noinline) GlyphInfo* GlyphVec::DoRealloc(unsigned n, GlyphInfo* first, GlyphInfo* last)
+{
+    extern VectorCopy::Iterator<GlyphInfo> __cdecl UninitializedCopy_0076ffd0(GlyphInfo*, GlyphInfo*, GlyphInfo*, VectorCopy::Tag); // 0x0076ffd0
+
+    GlyphInfo* const p = n ? (GlyphInfo*)::operator new(n * sizeof(GlyphInfo), g_013eb8a4, 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    UninitializedCopy_0076ffd0(first, last, p, VectorCopy::Tag());
+    return p;
+}
+
 // @ 0x007552e0
 GlyphVec& GlyphVec::Assign(const GlyphVec& x)
 {
@@ -6355,7 +6368,8 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
     Service* jm = jmLock.p;
     if (((cIJobManager*)jm)->CreateJob(pJob)) {
         ((ModelJobExt*)*pJob)->SetCallback(&kMeshJobCallbackMain, obj.p);
-        (*pJob)->mThreadAffinity = 0x80000000;
+        cJob* primary = *pJob;
+        primary->mThreadAffinity = 0x80000000;
         ((ModelJobExt*)*pJob)->SetExtra(obj.p);
         JobRef jobA;
         ((cIJobManager*)jm)->CreateJob(&jobA.p);

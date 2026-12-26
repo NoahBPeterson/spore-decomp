@@ -1,4 +1,4 @@
-// Slice s00d18200: SP::cGameEditInputStrategy::Init (0x00d18200, 1630 bytes).
+// Slice s00d18200: SP::cGameEditInputStrategy support (Init, 0x00d18200, is in src/game/SPGonzago/SPGameEditInputStrategy.cpp).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- (same module as HandleMessage / ShowGameplayMarkerProperties).
 //
 // Level-editor input strategy start-up: loads the "LevelEditorUI" layout, stretches its root
@@ -194,18 +194,6 @@ class cSPUILayout { public:
     IWindow* FindWindowByID(uint32_t controlID, bool recursive);                    // 0x008105b0
 };
 
-struct IGameInputManager {
-    PV16
-    virtual void RegisterCommand(uint32_t commandID, const char* pName);            // +0x40
-};
-IGameInputManager* GameInputManager();                                              // 0x00b3d250
-
-namespace SP {
-class cGameEditModeStrategy { public:
-    static eastl::string16* GetLastLoadedScenario();                                // 0x00d1bee0
-};
-}
-
 template <class T> inline T* object_cast(IObject* p, uint32_t typeID)
 {
     return p ? (T*)p->Cast(typeID) : 0;
@@ -245,76 +233,6 @@ public:
     void SetButtonHighlight(IWindow* pButton);           // 0x00d18860
     bool GetSaveFileName(eastl::string16* pOutName, bool bAppendExtension);   // 0x00d18b40
 };
-
-// @ 0x00d18200
-void cGameEditInputStrategy::Init()
-{
-    eastl::string16 layoutName(L"LevelEditorUI");
-    mLayout.Init(layoutName.c_str(), 0x40464100, 1, 0x5b598fa);
-
-    AutoRefCount<IWindow> pRoot(mLayout.FindWindowByID(0x30170d2c, true));
-    if (pRoot) {
-        pRoot->SetArea(pRoot->GetWindowManager()->GetMainWindow()->GetArea());
-        pRoot->AddWinProc(this);
-        pRoot->SetFlag(1, true);
-    }
-
-    IGameInputManager* pInput = GameInputManager();
-    pInput->RegisterCommand(0x137d8fe, "ManipulateObject");
-    pInput->RegisterCommand(0x2afab18, "AddNoun");
-    pInput->RegisterCommand(0x3a86a56, "AddTemplate");
-    pInput->RegisterCommand(0x3a86a57, "AddRule");
-    pInput->RegisterCommand(0x137c407, "DeleteObject");
-    pInput->RegisterCommand(0xb2ba6adb, "Copy");
-    pInput->RegisterCommand(0x12ba6ae8, "Paste");
-    pInput->RegisterCommand(0x4f64c5d, "DrawPath");
-
-    AutoRefCount<IObject> pTemp;
-    pTemp = mLayout.FindWindowByID(0x1412d5c, true);
-    mLevelNameTextEdit = object_cast<IWinTextEdit>(pTemp, 0xcf428691);
-
-    eastl::string16* pScenario = SP::cGameEditModeStrategy::GetLastLoadedScenario();
-    eastl::string16 scenarioName(*pScenario);
-    size_t length = scenarioName.size();
-    if (length > 0)
-        mLevelNameTextEdit->SetText(scenarioName.c_str(), 0);
-
-    pTemp = mLayout.FindWindowByID(0x15cc9fc, true);
-    mPlanetNameTextEdit = object_cast<IWinTextEdit>(pTemp, 0xcf428691);
-
-    mLoadDialogWindow = mLayout.FindWindowByID(0x14143aa, true);
-    mLoadDialogWindow->SetFlag(1, false);
-
-    mLoadPlanetDialogWindow = mLayout.FindWindowByID(0x147ccda, true);
-    mLoadPlanetDialogWindow->SetFlag(1, false);
-
-    pTemp = mLayout.FindWindowByID(0x14143c6, true);
-    mGridFileList = object_cast<IWinGrid>(pTemp, 0xaf1ee902);
-    mGridFileList->SetGridSize(1, 1, 0);
-    mGridFileList->SetCellSize(1, 100);
-
-    pTemp = mLayout.FindWindowByID(0x147cce4, true);
-    mPlanetGridFileList = object_cast<IWinGrid>(pTemp, 0xaf1ee902);
-    mPlanetGridFileList->SetGridSize(1, 1, 0);
-    mPlanetGridFileList->SetCellSize(1, 100);
-
-    mGameplayMarkerRoot = mLayout.FindWindowByID(0x36c3e68, true);
-    mGameplayMarkerArea = mLayout.FindWindowByID(0x36c3e70, true);
-    mGameplayMarkerArea->SetFlag(0x400, true);
-    IWindow* pParent = mGameplayMarkerArea->GetParent();
-    pParent->SetFlag(0x400, true);
-    const Rectangle& area = pParent->GetRealArea();
-    float height = area.y2 - area.y1;
-    float width = area.x2 - area.x1;
-    Rectangle bounds(0.0f, 0.0f, width, height);
-    mGameplayMarkerArea->SetArea(bounds);
-
-    mGameplayMarkerScrollbar = object_cast<IWinScrollbar>(mLayout.FindWindowByID(0x36c3e74, true), 0x2ef0c885);
-    mGameplayMarkerScrollbar->SetPageSize(SseRoundToInt(area.y2 - area.y1), 1);
-    mGameplayMarkerScrollbar->SetMaxValue(SseRoundToInt(area.y2 - area.y1), 1);
-
-    HotloadLevelEditorProp();
-}
 
 // ------------------------------------------------------------------ editor property lists
 wchar_t* WStr_Format(wchar_t* pDestination, const wchar_t* pFormat, ...);   // 0x0041e050

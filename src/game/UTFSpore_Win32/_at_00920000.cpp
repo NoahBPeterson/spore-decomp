@@ -3553,6 +3553,7 @@ struct BigFile {
     bool FUN_00929470(unsigned int nAccessFlags, int nCreationDisposition, int nSharing, int nUsageHints);
     char FUN_009297a0(unsigned lo, int hi);
     char FUN_00929900(unsigned lo, int hi, int whence);
+    bool FUN_00929a70(const void* data, unsigned size);   // writes across the 1 GiB streams
     __int64 FUN_00928fc0();
     char FUN_00929000();
 };
@@ -3954,6 +3955,49 @@ char __thiscall BigFile::FUN_00929900(unsigned lo, int hi, int whence)
     return 0;
 }
 
+// @ 0x00929a70
+bool BigFile::FUN_00929a70(const void* data, unsigned size)
+{
+    if (mpBegin == mpEnd) {
+        mnLastError = (u32_s00928b00)-2;
+        return false;
+    }
+    if (!(mnFlags & 2)) {
+        mnLastError = 0xcfde0006;
+        return false;
+    }
+    const char* p = (const char*)data;
+    while (true) {
+        if (size <= 0x40000000 && mnOffset + size <= 0x40000000) {
+            if (!((::EA::IO::IStream**)mpBegin)[mnIndex]->Write(p, size)) {
+                mnLastError = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetState();
+                FUN_009290a0();
+                return false;
+            }
+            mnOffset += size;
+            return true;
+        }
+        unsigned room = 0x40000000 - mnOffset;
+        if (room != 0) {
+            if (!((::EA::IO::IStream**)mpBegin)[mnIndex]->Write(p, room)) {
+                mnLastError = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetState();
+                mnOffset = (u32_s00928b00)((::EA::IO::IStream**)mpBegin)[mnIndex]->GetPosition(::EA::IO::kPositionTypeBegin);
+                return false;
+            }
+            mnOffset += room;
+            p += room;
+            size -= room;
+        }
+        if (mpBegin + mnIndex + 1 == mpEnd && !FUN_00929310()) {
+            mnOffset = (u32_s00928b00)((::EA::IO::IStream**)mpBegin)[mnIndex]->GetPosition(::EA::IO::kPositionTypeBegin);
+            return false;
+        }
+        ++mnIndex;
+        mnOffset = 0;
+        ((::EA::IO::IStream**)mpBegin)[mnIndex]->SetPosition(0, ::EA::IO::kPositionTypeBegin);
+    }
+}
+
 } // namespace mig_00928b00
 
 namespace mig_00929a70 {
@@ -4338,6 +4382,25 @@ long double __cdecl FUN_0092ddc0_s0092d3e0(const wchar_t* nptr, const wchar_t** 
 } // namespace mig_0092d3e0
 
 // MIG-END-5
+
+// Intrusive release: the count is at +8; the object deletes itself instead of reaching zero.
+struct RefHolder {
+    virtual ~RefHolder() {}
+    int pad4;
+    unsigned mnRefCount;         // +8
+    int Release();
+};
+
+// @ 0x0092a860
+int RefHolder::Release()
+{
+    if (mnRefCount > 1) {
+        mnRefCount = mnRefCount - 1;
+        return mnRefCount;
+    }
+    delete this;
+    return 0;
+}
 
 // Globals this file owns
 void* g_1668eb0;   // 0x01668eb0

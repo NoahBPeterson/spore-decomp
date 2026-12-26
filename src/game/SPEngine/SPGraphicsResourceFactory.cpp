@@ -714,13 +714,12 @@ struct ArenaExpView {
     void GetExportedObjectByIndex(int idx, ExpObj* out);                        // 0x011e28e0
 };
 
-struct RefObj2 { virtual void s0(); virtual void s1(); virtual void s2(); };
+struct RefObj2 { virtual void AddRef(); virtual void Release(); virtual void s2(); };
 struct DualRefPair {
-    RefObj2* a;
-    RefObj2* b;
-    DualRefPair() { a = 0; b = 0; }
+    EA::AutoRefCount<RefObj2> a;
+    EA::AutoRefCount<RefObj2> b;
     ~DualRefPair();
-    RefObj2** ResetB() { if (b) { RefObj2* t = b; b = 0; t->s1(); } return &b; }
+    RefObj2** ResetB() { return b.AsPPTypeParam(); }
 };
 struct ArenaSrc {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -2263,6 +2262,9 @@ unsigned char __stdcall ReadResourceRasterMainThread(RasterLoadStateView* s, voi
     out->raster = r;
     return 1;
 }
+
+// @ 0x007643d0
+DualRefPair::~DualRefPair() {}
 
 // @ 0x00764430
 unsigned char __stdcall WriteGameModelBoneRanges(StreamIf* s, RecSrc* o)

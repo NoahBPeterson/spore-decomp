@@ -411,11 +411,7 @@ template <class T> struct basic_string {
 typedef basic_string<char> string;
 typedef basic_string<wchar_t> string16;
 
-// 0x00554FB0
-template <class T> inline bool operator==(const basic_string<T>& a, const basic_string<T>& b)
-{
-    return ((a.size() == b.size()) && (memcmp(a.data(), b.data(), (unsigned int)a.size()) == 0));
-}
+template <class T> bool operator==(const basic_string<T>& a, const basic_string<T>& b);   // 0x00554FB0
 template <class T> bool operator==(const basic_string<T>& a, const T* p);   // 0x00555020
 
 template <class InputIterator, class OutputIterator>
@@ -764,7 +760,6 @@ void vector<T, A>::DoInsertValues(iterator position, uint32_t n, const value_typ
 }
 
 // Explicit instantiations for the operators emitted in this slice.
-template bool eastl::operator==<char>(const eastl::basic_string<char>&, const eastl::basic_string<char>&);
 template bool eastl::operator==<char>(const eastl::basic_string<char>&, const char*);
 
 // ---------------------------------------------------------------------------------------------

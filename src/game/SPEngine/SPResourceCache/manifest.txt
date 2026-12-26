@@ -41,3 +41,8 @@
 ../src/game/SPEngine/SPResourceCache.cpp  ?ReleaseArea@ResourceCache@@QAEXUAreaIterator@@@Z  006b19e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  @FUN_006b0f40@16  006b0f40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  @FUN_006b13b0@12  006b13b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?AddFromStream@AreaRec@@QAE_KPAH@Z  006b0b80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ??0ResourceCache_s006b0c00@@QAE@HH@Z  006b0c00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?ClearAreas@ResourceCache@@QAEXXZ  006b0e40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?LRUCacheCreate@@YAPAUIRef6@@PAXI@Z  006b0ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?Load@ResourceCache@@QAEXXZ  006b14f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
