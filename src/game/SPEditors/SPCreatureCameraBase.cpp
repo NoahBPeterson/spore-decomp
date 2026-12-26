@@ -416,7 +416,7 @@ struct cCreatureCameraBase_s0062_6db0 : cICameraControllerS, RefCountVS {
   void Activate();                             // 0x627ca0
   void ReloadTuning();                         // 0x626290
   void InitCreatureData(void* pCreature);      // 0x627060
-  void FUN_00627660();                         // 0x627660
+  void KeepCameraAboveGround();                         // 0x627660
   void UpdateDesiredLookAt();                  // 0x625a90
   void UpdateVelocity();                       // 0x625bf0
   void AimTowardsTarget(bool snap);            // 0x625e70
@@ -1489,7 +1489,7 @@ struct cCreatureCameraBase_s0062_75d0 : cICameraControllerS, RefCountVS {
 __declspec(noinline) void DestroyCam_s0062_75d0(cCreatureCameraBase_s0062_75d0* p) { p->~cCreatureCameraBase_s0062_75d0(); }
 
 // @ 0x00627660
-void cCreatureCameraBase_s0062_6db0::FUN_00627660()
+void cCreatureCameraBase_s0062_6db0::KeepCameraAboveGround()
 {
   struct V3 {
     float x, y, z;
@@ -1712,7 +1712,7 @@ void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelp
     mCameraData.nonPenetratingPhi = mCameraData.currentPlayerPitch;
     ((cCreatureCameraBase*)this)->NormalizeTheta();
     ((::cCreatureCameraBase*)this)->CalculateCameraToWorldMatrix();
-    ((::cCreatureCameraBase_s0062_6db0*)this)->FUN_00627660();
+    ((::cCreatureCameraBase_s0062_6db0*)this)->KeepCameraAboveGround();
     pHelper->SetViewMatrix(mCameraToWorld);
     pHelper->SetNearClip(mNearClip);
     pHelper->SetFarClip(mFarClip);
