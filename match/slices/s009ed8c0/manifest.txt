@@ -1,4 +1,2 @@
 # source  symbol  original VA  [flags override]
-# No byte-exact functions in slice s009ed8c0 (see nonmatching.txt).
-# ik_solver.obj is /GL (LTCG)-linked, so no single function in this module reproduces byte-for-byte;
-# all 3 functions are behaviorally complete and equivalence-checked instead.
+slices/s009ed8c0/s009ed8c0.cpp  ?FromAxisSC@quaternion@checkerlib@@QAEPAU12@PBVvector_3@2@MMH@Z  009edcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
