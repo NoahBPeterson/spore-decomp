@@ -2,4 +2,3 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ??0Big@@QAE@XZ  00bc4630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?DeactivateSlot@cAgentOrderManager@@QAEXH@Z  00bca040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  _FUN_00bc2670  00bc2670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bc0000.cpp  ?tryMove@Reg_s00bc_4730@@QAE_NPAUCreature@@0H@Z  00bc4900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

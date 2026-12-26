@@ -4514,7 +4514,10 @@ __declspec(noinline) Entry_s00bc_4730* Entry_s00bc_4730::init()
 }
 
 struct MovePoint_00bc4900 { float x, y, z; };    // a position copied whole
-struct MoveVector_00bc4900 : MovePoint_00bc4900 { MoveVector_00bc4900(float px, float py, float pz) { x = px; y = py; z = pz; } };
+struct MoveVector_00bc4900 : MovePoint_00bc4900 {
+    MoveVector_00bc4900(float px, float py, float pz) { x = px; y = py; z = pz; }
+    MoveVector_00bc4900(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+};
 struct MoveQuat_00bc4900 { float x, y, z, w; };
 struct MoveLocation_00bc4900 {                  // the creature's placement, at +0xc0
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
@@ -4548,6 +4551,14 @@ static __forceinline const MovePoint_00bc4900* Rotate_00bc4900(MovePoint_00bc490
 struct Vec3_s00b82470; struct cPlanetModel_s00b82470 { Vec3_s00b82470* SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag); };      // 0x00b82970
 static __forceinline const MovePoint_00bc4900* Normalized_00bc4900(MovePoint_00bc4900* out, const MovePoint_00bc4900* v)
 { return (const MovePoint_00bc4900*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (const rw::math::fpu::Vector3Template<float, 0>*)v); }
+static __forceinline rw::math::fpu::Vector3Template<float, 0> Between_00bc4900(const MovePoint_00bc4900& a, const MovePoint_00bc4900& b)
+{
+    rw::math::fpu::Vector3Template<float, 0> r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
 typedef const MovePoint_00bc4900* (__thiscall *BuildOffsetFn_00bc4900)(void* self, MovePoint_00bc4900* out, Entry_s00bc_4730* entry, const float* place, float scale);
 
 struct MoveTurn_00bc4900 : MoveQuat_00bc4900 {  // a turn of `angle` about a unit axis
@@ -4603,7 +4614,7 @@ bool Reg_s00bc_4730::tryMove(Creature* c, Creature* dest, int flag)
         default: {
             MovePoint_00bc4900 snapped;
             const MovePoint_00bc4900* const ground = (const MovePoint_00bc4900*)((cPlanetModel_s00b82470*)SP::PlanetModel())->SnapB((Vec3_s00b82470*)&snapped, (const Vec3_s00b82470*)&e->mPad04[0], 0);
-            const MoveVector_00bc4900 toward(ground->x - position.x, ground->y - position.y, ground->z - position.z);
+            const MoveVector_00bc4900 toward = Between_00bc4900(*ground, position);
             MovePoint_00bc4900 unit;
             facing = *Normalized_00bc4900(&unit, &toward);
             break;

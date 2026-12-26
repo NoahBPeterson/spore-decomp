@@ -32,4 +32,3 @@
 00bc40a0  0  other: restored from match/slices/s00bc34c0/s00bc34c0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00bc43d0  0  other: restored from match/slices/s00bc34c0/s00bc34c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00bc8750  0  other: restored from match/slices/s00bc8400/s00bc8400.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00bc4900 11 regalloc: adds a creature to a group and sends it to its place, complete; c2force-equivalent, recorded 2026-12-26 (two `reg` and one `order` directives, equivalent/00bc4900.c2force). Same size, frame and instructions as retail; the stock build puts the three parts of one direction vector in other xmm registers. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
