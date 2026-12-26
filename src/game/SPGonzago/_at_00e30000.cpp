@@ -1117,7 +1117,7 @@ struct TooltipLayoutRef {
 };
 struct TooltipInterface { virtual void Slot0(); };
 struct TooltipRefCount {
-    virtual void AddRef();
+    virtual void AddRef() = 0;
     int mnRefCount;
     __forceinline TooltipRefCount() : mnRefCount(0) {}
 };

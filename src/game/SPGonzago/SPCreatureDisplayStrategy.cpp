@@ -2157,14 +2157,14 @@ struct CreatureDisplayRef {
     __forceinline CreatureDisplayRef() : mpObject(0) {}
 };
 struct __declspec(novtable) CreatureDisplayBase {              // the shared display strategy base, 0x38 bytes
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     uint32_t mData[0x34 / 4];
     __forceinline CreatureDisplayBase() { ((::TimerOwner*)this)->Ctor(); }
 };
-struct CreatureDisplayMixIn { virtual void MixInSlot0(); __forceinline CreatureDisplayMixIn() {} };
-struct CreatureDisplayHandler { virtual void HandleMessage(); __forceinline CreatureDisplayHandler() {} };
+struct CreatureDisplayMixIn { virtual void MixInSlot0() = 0; __forceinline CreatureDisplayMixIn() {} };
+struct CreatureDisplayHandler { virtual void HandleMessage() = 0; __forceinline CreatureDisplayHandler() {} };
 struct CreatureDisplayRefCount {
-    virtual void AddRef();
+    virtual void AddRef() = 0;
     int mnRefCount;
     __forceinline CreatureDisplayRefCount() : mnRefCount(0) {}
 };
@@ -2205,10 +2205,10 @@ struct CreatureDisplayMembers : CreatureDisplayBase, CreatureDisplayMixIn, Creat
     bool mFlag184;
     CreatureDisplayRef mp188, mp18c;
     FixedHash::FixedHashMap<16, 12> mTable; // +0x190
-    virtual void Slot0();
-    virtual void MixInSlot0();
-    virtual void HandleMessage();
-    virtual void AddRef();
+    virtual void Slot0() = 0;
+    virtual void MixInSlot0() = 0;
+    virtual void HandleMessage() = 0;
+    virtual void AddRef() = 0;
     __forceinline CreatureDisplayMembers()
         : mFlag55(true), mFlagA8(true), mPad120(0), mf178(0.0f), mf17c(0.0f), mf180(0.0f), mFlag184(true)
     {
