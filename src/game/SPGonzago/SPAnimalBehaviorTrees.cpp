@@ -358,7 +358,8 @@ class cBehaviorRecordSlot {
 public:
     uint32_t mFilter[5];                        // 0x00
     uint32_t mMask[5];                          // 0x14
-    uint8_t mPad28[0x20];                       // 0x28
+    SP::cString mText;                          // 0x28
+    uint8_t mPad3c[0xc];                        // 0x3c
 };
 class cBehaviorRange {
 public:
@@ -7433,51 +7434,60 @@ void RelationBuilder::FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVe
     }
 }
 
-// @ 0x00aee680
-uint32_t FilterAvoidanceRecords(cBehaviorRange* pRange, const uint32_t* pMask)
-{
-    cBehaviorRecordSlot* pSlot = (cBehaviorRecordSlot*)pRange->mpBegin;
-    while (pSlot != pRange->mpEnd) {
-        uint32_t localMask[5];
-        localMask[0] = pMask[0] & pSlot->mMask[0];
-        localMask[1] = pMask[1] & pSlot->mMask[1];
-        localMask[2] = pMask[2] & pSlot->mMask[2];
-        localMask[3] = pMask[3] & pSlot->mMask[3];
-        localMask[4] = pMask[4] & pSlot->mMask[4];
+struct S96600 { __declspec(noalias) void fn(unsigned int*, unsigned int*); };
 
-        uint32_t i = 0;
-        bool bHasMask = false;
-        while (i < 5) {
-            if (localMask[i] != 0) {
-                bHasMask = true;
-                break;
-            }
-            ++i;
-        }
-
-        if (!bHasMask) {
-            uint32_t localFilter[5];
-            localFilter[0] = pSlot->mFilter[0] ^ (pMask[0] & pSlot->mFilter[0]);
-            localFilter[1] = pSlot->mFilter[1] ^ (pMask[1] & pSlot->mFilter[1]);
-            localFilter[2] = pSlot->mFilter[2] ^ (pMask[2] & pSlot->mFilter[2]);
-            localFilter[3] = pSlot->mFilter[3] ^ (pMask[3] & pSlot->mFilter[3]);
-            localFilter[4] = pSlot->mFilter[4] ^ (pMask[4] & pSlot->mFilter[4]);
-
-            i = 0;
-            bool bHasFilter = false;
-            while (i < 5) {
-                if (localFilter[i] != 0) {
-                    bHasFilter = true;
-                    break;
-                }
-                ++i;
-            }
-            if (!bHasFilter)
-                NotifyAvoidanceUpdated(0, pSlot);
-        }
-        pSlot = (cBehaviorRecordSlot*)((uint8_t*)pSlot + 0x48);
+struct BehaviorTextChoices : eastl::VectorBase<cBehaviorRecordSlot*, eastl::allocator> {
+    BehaviorTextChoices() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~BehaviorTextChoices() {
+        if (mpBegin && ((unsigned*)mpBegin)[-1])
+            operator delete[](mpBegin);
     }
-    return 0;
+    void Add(cBehaviorRecordSlot* choice) {
+        if (mpEnd < mpCapacity) {
+            cBehaviorRecordSlot** dest = mpEnd++;
+            if (dest)
+                *dest = choice;
+        } else {
+            ((S96600*)this)->fn((unsigned*)mpEnd, (unsigned*)&choice);
+        }
+    }
+};
+
+static __forceinline bool AnyBit(const BehaviorTextMask& mask)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        if (mask.mBits[i])
+            return true;
+    return false;
+}
+static __forceinline BehaviorTextMask operator&(BehaviorTextMask lhs, const uint32_t* rhs)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        lhs.mBits[i] &= rhs[i];
+    return lhs;
+}
+static __forceinline BehaviorTextMask operator^(BehaviorTextMask lhs, const uint32_t* rhs)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        lhs.mBits[i] ^= rhs[i];
+    return lhs;
+}
+
+// @ 0x00aee680
+bool BehaviorTextSelector::SelectRecord(const BehaviorTextRecords* records, const BehaviorTextMask* mask,
+                                        SP::cString* text)
+{
+    BehaviorTextChoices choices;
+    for (cBehaviorRecordSlot* slot = records->mpBegin; slot != records->mpEnd; ++slot) {
+        if (!AnyBit(*mask & slot->mMask) && !AnyBit((*mask & slot->mFilter) ^ slot->mFilter))
+            choices.Add(slot);
+    }
+    int count = choices.mpEnd - choices.mpBegin;
+    if (count > 0) {
+        *text = choices.mpBegin[SP::sMathRandom.RandomUint32Uniform(count)]->mText;
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00aee830

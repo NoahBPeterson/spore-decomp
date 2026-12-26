@@ -516,7 +516,7 @@ struct St {
     uint8_t pad2[3];
     Vector3 dir;               // +0x50
     int mode;                  // +0x5c
-    uint32_t pad3;
+    float margin;              // +0x60
     float f64;                 // +0x64
     float f68;                 // +0x68
     uint32_t pad4;
@@ -1429,43 +1429,31 @@ extern "C" __declspec(noinline) void __cdecl FUN_00c28700(cCreatureBase* self, u
 // @ 0x00c28870
 extern "C" __declspec(noinline) u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBase* self, float* pPos, i32* pVec) throw(...)
 {
-    if (*pVec != pVec[1])
-        return 1;
-
-    bool bFlag = false;
-    if (((C_s00c0_bd70*)self)->Flag388()) {
-        SP::eGameMode pMode = SP::GetCurrentGameMode();
-        if (pMode == SP::kCivMode)
-            bFlag = true;
-        else {
-            pMode = SP::GetCurrentGameMode();
-            if (pMode == SP::kSpaceMode)
-                bFlag = true;
-        }
-    }
-
-    f32 fA = (f32)pVec[8];
-    f32 fB = (f32)pVec[0x18];
-    f32 fRadius = (fA + fB) + 100.0f;
-
-    if (!bFlag && (self->m330 & 4) == 0) {
-        f32 dx = (f32)pVec[5] - pPos[0];
-        f32 dy = (f32)pVec[6] - pPos[1];
-        f32 dz = (f32)pVec[7] - pPos[2];
-        if (fRadius * fRadius < (dz * dz + dx * dx) + dy * dy) {
-            i32 nField = pVec[0x17];
-            pOut->x = 0.0f;
-            pOut->y = 0.0f;
-            pOut->z = 0.0f;
-
-            void* pPlan = ((void*)((::cSPCreatureBase_s00c0_b750*)self)->FUN_00c0b750());
-            ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeedPathPlan(pPlan, (Vec3f*)(pVec + 5), fA, fB, false);
-            void* pField = ((Spatial*)((u8*)self + 0xc0))->GetContext();
-            *(i32*)((u8*)pField + 0x5c) = nField;
-            *(i32*)((u8*)pField + 0x50) = pVec[0x14];
-            *(i32*)((u8*)pField + 0x54) = pVec[0x15];
-            *(i32*)((u8*)pField + 0x58) = pVec[0x16];
-            return 0;
+    St* target = (St*)pVec;
+    if (target->begin == target->end) {
+        bool skip = ((C_s00c0_bd70*)self)->Flag388() &&
+            (SP::GetCurrentGameMode() == (SP::eGameMode)(unsigned)&DAT_01654c04 ||
+             SP::GetCurrentGameMode() == (SP::eGameMode)(unsigned)&DAT_01654c05);
+        float distance = target->f20 + target->margin + 100.0f;
+        if (!skip && !(self->m330 & 4)) {
+            float dx = target->pos.x - pPos[0];
+            float dy = target->pos.y - pPos[1];
+            float dz = target->pos.z - pPos[2];
+            if ((dz * dz + dx * dx) + dy * dy > distance * distance) {
+                float radius = target->f20;
+                float margin = target->margin;
+                i32 field = target->mode;
+                pOut->x = 0.0f;
+                pOut->y = 0.0f;
+                pOut->z = 0.0f;
+                ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeedPathPlan(
+                    (void*)((::cSPCreatureBase_s00c0_b750*)self)->FUN_00c0b750(),
+                    (Vec3f*)&target->pos, radius, margin, false);
+                St* context = ((Loco*)&self->mLocomotion)->Context();
+                context->mode = field;
+                context->dir = target->dir;
+                return 0;
+            }
         }
     }
     return 1;
