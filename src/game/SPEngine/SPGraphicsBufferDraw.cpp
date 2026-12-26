@@ -19,34 +19,44 @@ struct StreamSourceCache {
 };
 
 struct ID3D9Shader {
-  virtual void Reserved0();
-  virtual void Reserved1();
-  virtual void Reserved2();
-  virtual void Reserved3();
-  virtual void Reserved4();
-  virtual int Apply(void* state);                                             // +0x14
+  uint32_t mReserved[5];
+  int (*mApply)(void* state);                                                 // +0x14
 };
 
+// IDirect3DDevice9; the slots this file does not call are placeholders
 struct ID3D9Device {
-  void* mpVtable;
-  void SetStreamSource(int stream, void* vb, int offset, int stride) {
-    typedef void (__thiscall* Fn)(void*, int, void*, int, int);
-    ((Fn*)mpVtable)[400 / 4](this, stream, vb, offset, stride);
-  }
-  void SetIndices(void* ib) {
-    typedef void (__thiscall* Fn)(void*, void*);
-    ((Fn*)mpVtable)[0x1a0 / 4](this, ib);
-  }
-  void DrawPrimitive(int primType, uint32_t startVertex, int primCount) {
-    typedef void (__thiscall* Fn)(void*, int, uint32_t, int);
-    ((Fn*)mpVtable)[0x144 / 4](this, primType, startVertex, primCount);
-  }
-  void DrawIndexedPrimitive(int primType, int baseVertexIndex, uint32_t minVertexIndex,
-                            int numVertices, int startIndex, int primCount) {
-    typedef void (__thiscall* Fn)(void*, int, int, uint32_t, int, int, int);
-    ((Fn*)mpVtable)[0x148 / 4](this, primType, baseVertexIndex, minVertexIndex,
-                               numVertices, startIndex, primCount);
-  }
+  virtual void R0() = 0; virtual void R1() = 0; virtual void R2() = 0; virtual void R3() = 0;
+  virtual void R4() = 0; virtual void R5() = 0; virtual void R6() = 0; virtual void R7() = 0;
+  virtual void R8() = 0; virtual void R9() = 0; virtual void R10() = 0; virtual void R11() = 0;
+  virtual void R12() = 0; virtual void R13() = 0; virtual void R14() = 0; virtual void R15() = 0;
+  virtual void R16() = 0; virtual void R17() = 0; virtual void R18() = 0; virtual void R19() = 0;
+  virtual void R20() = 0; virtual void R21() = 0; virtual void R22() = 0; virtual void R23() = 0;
+  virtual void R24() = 0; virtual void R25() = 0; virtual void R26() = 0; virtual void R27() = 0;
+  virtual void R28() = 0; virtual void R29() = 0; virtual void R30() = 0; virtual void R31() = 0;
+  virtual void R32() = 0; virtual void R33() = 0; virtual void R34() = 0; virtual void R35() = 0;
+  virtual void R36() = 0; virtual void R37() = 0; virtual void R38() = 0; virtual void R39() = 0;
+  virtual void R40() = 0; virtual void R41() = 0; virtual void R42() = 0; virtual void R43() = 0;
+  virtual void R44() = 0; virtual void R45() = 0; virtual void R46() = 0; virtual void R47() = 0;
+  virtual void R48() = 0; virtual void R49() = 0; virtual void R50() = 0; virtual void R51() = 0;
+  virtual void R52() = 0; virtual void R53() = 0; virtual void R54() = 0; virtual void R55() = 0;
+  virtual void R56() = 0; virtual void R57() = 0; virtual void R58() = 0; virtual void R59() = 0;
+  virtual void R60() = 0; virtual void R61() = 0; virtual void R62() = 0; virtual void R63() = 0;
+  virtual void R64() = 0; virtual void R65() = 0; virtual void R66() = 0; virtual void R67() = 0;
+  virtual void R68() = 0; virtual void R69() = 0; virtual void R70() = 0; virtual void R71() = 0;
+  virtual void R72() = 0; virtual void R73() = 0; virtual void R74() = 0; virtual void R75() = 0;
+  virtual void R76() = 0; virtual void R77() = 0; virtual void R78() = 0; virtual void R79() = 0;
+  virtual void R80() = 0;
+  virtual long __stdcall DrawPrimitive(int primType, unsigned int startVertex, unsigned int primCount) = 0;        // slot 81
+  virtual long __stdcall DrawIndexedPrimitive(int primType, int baseVertexIndex, unsigned int minVertexIndex,
+                                              unsigned int numVertices, unsigned int startIndex, unsigned int primCount) = 0;
+  virtual void R83() = 0; virtual void R84() = 0; virtual void R85() = 0; virtual void R86() = 0;
+  virtual void R87() = 0; virtual void R88() = 0; virtual void R89() = 0; virtual void R90() = 0;
+  virtual void R91() = 0; virtual void R92() = 0; virtual void R93() = 0; virtual void R94() = 0;
+  virtual void R95() = 0; virtual void R96() = 0; virtual void R97() = 0; virtual void R98() = 0;
+  virtual void R99() = 0;
+  virtual long __stdcall SetStreamSource(unsigned int stream, void* vb, unsigned int offset, unsigned int stride) = 0;   // slot 100
+  virtual void R101() = 0; virtual void R102() = 0; virtual void R103() = 0;
+  virtual long __stdcall SetIndices(void* ib) = 0;                             // slot 104
 };
 
 struct RenderTargetDesc {
@@ -78,9 +88,8 @@ extern IDirect3DDevice9* g_d3dDevice;                                         //
 extern "C" void* g_16f6568;                                                   // ActiveState::m_shader
 
 extern "C" rw::graphics::VertexDescriptor* g_vertexDescriptor;                    // _m_vertexDescriptor_ActiveState
-StreamSourceCache gStream0Source;                                             // stream 0's last SetStreamSource arguments
+StreamSourceCache gStreamSourceCache[4];                                      // retail 0x016f9138, each stream's last SetStreamSource arguments
 void* gActiveIndexBuffer;                                                     // last buffer passed to SetIndices
-StreamSourceCache gStreamSourceCache[3];                                      // retail 0x016f9144, streams 1..3
 extern void* DAT_016079a0;
 rw::graphics::IndexBuffer* DAT_016079a4 = 0;
 int DAT_016f9200 = 0;
@@ -209,110 +218,88 @@ void CBufferDraw::Init()
 // @ 0x006dd540
 void CBufferDraw::IssueDraw(DrawStats* stats)
 {
-  ID3D9Device* dev = (ID3D9Device*)g_d3dDevice;
-  int slot = mActiveSlot;
-  if (slot == 0xc || mPrimitiveType == 6)
+  if (mActiveSlot == 0xc || mPrimitiveType == 6)
     return;
 
+  int vertexCount = mVertexWritePos[mActiveSlot] - mVertexDrawPos[mActiveSlot];
   int indexCount = mIndexWritePos - mIndexDrawPos;
-  int vertexCount = (int)(mVertexWritePos[slot] - mVertexDrawPos[slot]);
   if (vertexCount == 0)
     return;
 
-  SetActiveVertexDescriptor(mVertexDescs[slot]);
-  if (((ID3D9Shader*)g_16f6568)->Apply(DAT_016079a0) == 0)
+  ID3D9Device* device = (ID3D9Device*)g_d3dDevice;
+  SetActiveVertexDescriptor(mVertexDescs[mActiveSlot]);
+  int (*apply)(void*) = ((ID3D9Shader*)g_16f6568)->mApply;
+  if (!apply(DAT_016079a0))
     return;
-
   g_softStateUpdated = 0;
+
   rw::graphics::VertexBuffer* vb = mVertexBuffers[mActiveSlot];
   void* d3dVB = vb->m_d3dVB;
-  uint32_t stride = vb->m_desc->m_stride;
-  if (gStream0Source.mpVertexBuffer != d3dVB || gStream0Source.mOffsetInBytes != 0 || gStream0Source.mStride != (int)stride) {
-    dev->SetStreamSource(0, d3dVB, 0, (int)stride);
-    gStream0Source.mOffsetInBytes = 0;
-    gStream0Source.mpVertexBuffer = d3dVB;
-    gStream0Source.mStride = (int)stride;
+  int stride = vb->m_desc->m_stride;
+  if (gStreamSourceCache[0].mpVertexBuffer != d3dVB || gStreamSourceCache[0].mOffsetInBytes != 0 ||
+      gStreamSourceCache[0].mStride != stride) {
+    device->SetStreamSource(0, d3dVB, 0, stride);
+    gStreamSourceCache[0].mpVertexBuffer = d3dVB;
+    gStreamSourceCache[0].mOffsetInBytes = 0;
+    gStreamSourceCache[0].mStride = stride;
   }
-
-  StreamSourceCache* cache = gStreamSourceCache;
-  for (int stream = 1; (size_t)cache < 0x016f9168; ++stream, ++cache) {
-    if (cache->mpVertexBuffer != 0) {
-      dev->SetStreamSource(stream, 0, 0, 0);
-      cache->mpVertexBuffer = 0;
-      cache->mOffsetInBytes = 0;
-      cache->mStride = 0;
+  for (int stream = 1; stream < 4; ++stream) {
+    if (gStreamSourceCache[stream].mpVertexBuffer) {
+      device->SetStreamSource(stream, 0, 0, 0);
+      gStreamSourceCache[stream].mpVertexBuffer = 0;
+      gStreamSourceCache[stream].mOffsetInBytes = 0;
+      gStreamSourceCache[stream].mStride = 0;
     }
   }
 
   void* d3dIB = 0;
+  rw::graphics::IndexBuffer* quadIndices = DAT_016079a4;
   if (mPrimitiveType == 3)
-    d3dIB = DAT_016079a4->m_d3dIB;
+    d3dIB = quadIndices->m_d3dIB;
   else if (indexCount > 0)
     d3dIB = mpIndexBuffer->m_d3dIB;
-
   if (gActiveIndexBuffer != d3dIB) {
-    dev->SetIndices(d3dIB);
+    device->SetIndices(d3dIB);
     gActiveIndexBuffer = d3dIB;
   }
 
-  int primType = 0;
-  uint32_t startVertex = 0;
-  bool bDrawNonIndexed = false;
-
   switch (mPrimitiveType) {
-  case 0:
-    dev->DrawPrimitive(1, mVertexDrawPos[mActiveSlot], vertexCount);
-    break;
-  case 1:
-    startVertex = mVertexDrawPos[mActiveSlot];
-    primType = 2;
-    bDrawNonIndexed = true;
+  case 3:   // quads, through the shared index buffer
+    device->DrawIndexedPrimitive(4, mVertexDrawPos[mActiveSlot], 0, vertexCount, quadIndices->m_base, vertexCount / 2);
+    stats->mIndexCount += vertexCount * 3 / 2;
     break;
   case 2:
-    if (d3dIB != 0) {
-      dev->DrawIndexedPrimitive(4, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
-                                (int)mpIndexBuffer->m_base + mIndexDrawPos, indexCount / 3);
-    } else {
-      startVertex = mVertexDrawPos[mActiveSlot];
-      primType = 4;
-      bDrawNonIndexed = true;
-    }
-    break;
-  case 3:
-    dev->DrawIndexedPrimitive(4, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
-                              (int)DAT_016079a4->m_base, vertexCount / 2);
-    stats->mIndexCount += (vertexCount * 3) / 2;
+    if (d3dIB)
+      device->DrawIndexedPrimitive(4, mVertexDrawPos[mActiveSlot], 0, vertexCount,
+                                   mpIndexBuffer->m_base + mIndexDrawPos, indexCount / 3);
+    else
+      device->DrawPrimitive(4, mVertexDrawPos[mActiveSlot], vertexCount / 3);
     break;
   case 4:
-    if (d3dIB != 0) {
-      dev->DrawIndexedPrimitive(5, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
-                                (int)mpIndexBuffer->m_base + mIndexDrawPos, indexCount - 2);
-    } else {
-      startVertex = mVertexDrawPos[mActiveSlot];
-      primType = 5;
-      bDrawNonIndexed = true;
-    }
+    if (d3dIB)
+      device->DrawIndexedPrimitive(5, mVertexDrawPos[mActiveSlot], 0, vertexCount,
+                                   mpIndexBuffer->m_base + mIndexDrawPos, indexCount - 2);
+    else
+      device->DrawPrimitive(5, mVertexDrawPos[mActiveSlot], vertexCount - 2);
     break;
   case 5:
-    if (d3dIB != 0) {
-      dev->DrawIndexedPrimitive(6, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
-                                (int)mpIndexBuffer->m_base + mIndexDrawPos, indexCount - 2);
-    } else {
-      startVertex = mVertexDrawPos[mActiveSlot];
-      primType = 6;
-      bDrawNonIndexed = true;
-    }
+    if (d3dIB)
+      device->DrawIndexedPrimitive(6, mVertexDrawPos[mActiveSlot], 0, vertexCount,
+                                   mpIndexBuffer->m_base + mIndexDrawPos, indexCount - 2);
+    else
+      device->DrawPrimitive(6, mVertexDrawPos[mActiveSlot], vertexCount - 2);
     break;
-  default:
+  case 0:
+    device->DrawPrimitive(1, mVertexDrawPos[mActiveSlot], vertexCount);
+    break;
+  case 1:
+    device->DrawPrimitive(2, mVertexDrawPos[mActiveSlot], vertexCount / 2);
     break;
   }
 
-  if (bDrawNonIndexed)
-    dev->DrawPrimitive(primType, startVertex, (int)(size_t)d3dVB);
-
   stats->mVertexCount += vertexCount;
   stats->mIndexCount += indexCount;
-  stats->mDrawCallCount += 1;
+  stats->mDrawCallCount++;
   mVertexDrawPos[mActiveSlot] = mVertexWritePos[mActiveSlot];
   mIndexDrawPos = mIndexWritePos;
 }
