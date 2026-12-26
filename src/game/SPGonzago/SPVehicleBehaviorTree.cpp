@@ -103,9 +103,6 @@ struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
 struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
 };
-struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCivilization();  // 0x00bd9bf0
-};
 struct cCivNoun_s00be_f8c0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void Fbef8c0();  // 0x00bef8c0
 };
@@ -5659,7 +5656,7 @@ struct cCity_s00dca100 {
     __forceinline bool FUN_00bdb200(int nounID) { return ((::cCity_s00bd_a190*)this)->HasTradePartnerCiv(nounID); }                                      // 0x00bdb200
     __forceinline void FUN_00bdb3b0(struct cVehicle* v, int n) { ((::CStub*)this)->FUN_00bdb3b0((int)v, n); }                       // 0x00bdb3b0
     __forceinline void FUN_00be1820(int nounID) { ((::cSPPlanetNoun*)this)->OnNoun(nounID); }                                      // 0x00be1820
-    __forceinline cCivilization_s00dca100* FUN_00bd9bf0() { return (cCivilization_s00dca100*)((::cCity_s00bd_9bf0*)this)->GetCivilization(); }                              // 0x00bd9bf0
+    __forceinline cCivilization_s00dca100* FUN_00bd9bf0() { return (cCivilization_s00dca100*)((SP::cCity*)this)->GetCivilization(); }                              // 0x00bd9bf0
 };
 
 struct cGameData {      // embedded at +0x508 of the vehicle
@@ -5858,7 +5855,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
 
                     SP::cGameNounManager* nouns = ::SP::NounManager();
                     cCivNoun* civNoun2 = (cCivNoun*)nouns->GetCivilizationById(gd->GetNounID());
-                    ((::cRelationshipManager*)::SP::RelationshipManager())->RelationshipBetween((::cInterface*)((::cCity_s00bd_9bf0*)city)->GetCivilization(), (::cInterface*)civNoun2, (void*)1);
+                    ((::cRelationshipManager*)::SP::RelationshipManager())->RelationshipBetween((::cInterface*)((SP::cCity*)city)->GetCivilization(), (::cInterface*)civNoun2, (void*)1);
                     float score = ((port_a100::cScoreTable_s00dca100&)::g_ScoreTable).FUN_00ceee30(city, civNoun2);
 
                     if ((bA && bC) || (bB && ::SP::sMathRandom.RandomDoubleUniform() < score) || bSame) {
@@ -7907,7 +7904,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
             if (tgt && !tgt->IsDestroyed()) {
                 cCity_s00dc_d720* city = tgt->FUN_00bd84e0();
                 if (city && !city->IsDestroyed()) {
-                    Civilization* cityCiv = (Civilization*)((::cCity_s00bd_9bf0*)city)->GetCivilization();
+                    Civilization* cityCiv = (Civilization*)((SP::cCity*)city)->GetCivilization();
                     if (cityCiv->GetPoliticalID() != st->mPoliticalID) {
                         ((StringOwner*)self)->FUN_00ca7250((char*)("(6.5) Convert city order complete"));
                         self->FUN_00caa900();
@@ -7978,7 +7975,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                             return true;
                         }
                         if (((CStub_s00c9_ef20*)self)->FUN_00c9f3d0() == city) {
-                            cGameData_s00dc_d720* g = (cGameData_s00dc_d720*)GetBestOpportunityTarget((::cVehicle*)self, ((::cCity_s00bd_9bf0*)city)->GetCivilization(), 1, 1, 1);
+                            cGameData_s00dc_d720* g = (cGameData_s00dc_d720*)GetBestOpportunityTarget((::cVehicle*)self, ((SP::cCity*)city)->GetCivilization(), 1, 1, 1);
                             if (g) {
                                 int cnt = 0;
                                 if (self->mLoco.Vf58()) {
@@ -9155,7 +9152,7 @@ cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVe
         return 0;
     if (mpVehiclesBegin == mpVehiclesEnd)
         return 0;
-    if (((cCivilization_s00dc_f2e0*)((::cCity_s00bd_9bf0*)mpCity)->GetCivilization())->GetOwnerId() == mAttackerId)
+    if (((cCivilization_s00dc_f2e0*)((SP::cCity*)mpCity)->GetCivilization())->GetOwnerId() == mAttackerId)
         return 0;
 
     int locomotion = pVehicle->mLocomotion;
@@ -9265,7 +9262,7 @@ cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVe
     if (!pCurrent->mpObject) {
         if (((CStub_s00c9_ef20*)pVehicle)->FUN_00c9f3d0() == mpCity) {
             cCombatant_s00dc_f2e0* pOpportunity =
-                mpCity->GetBestOpportunityTarget(pVehicle, ((cCivilization_s00dc_f2e0*)((::cCity_s00bd_9bf0*)mpCity)->GetCivilization()), 1, 1, 1);
+                mpCity->GetBestOpportunityTarget(pVehicle, ((cCivilization_s00dc_f2e0*)((SP::cCity*)mpCity)->GetCivilization()), 1, 1, 1);
             if (pOpportunity) {
                 cVehicle_s00dc_f2e0* pOpportunityVehicle = (cVehicle_s00dc_f2e0*)pOpportunity->Cast(kVehicleType);
                 if (pOpportunityVehicle)

@@ -3,7 +3,7 @@
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00ad2750@s00ad20e0@@YIPAXPAX@Z   00ad2750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  _FUN_00ad2880  00ad2880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  _FUN_00ad2910  00ad2910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00ad0000.cpp  ?InitAt@tNavigationGoal_s00ad0000@s00ad20e0@@QAEPAU12@PAMMM@Z  00ad29d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?InitAt@cNavigationGoal@@QAEPAU1@PAMMM@Z  00ad29d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00ad3190@s00ad3190@@YAHPAUComponent@1@@Z  00ad3190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00ad33a0@cSpatialDerived@s00ad33a0@@QAEPAXI@Z  00ad33a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00ad3b70@s00ad33d0@@YAHPAUEditorAction@1@_N@Z  00ad3b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

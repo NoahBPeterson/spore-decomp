@@ -73,3 +73,4 @@
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?RemoveNounsWithInterface@cGameNounManager@@QAEXI@Z  00b227c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?Cleanup@cGameNounManager@@QAEXXZ  00b22bc0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?LoadNounDefinitions@cGameNounManager@SP@@QAEXXZ  00b215a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?GetTribeById@cGameNounManager@SP@@QAEPAVcTribe@2@I@Z  00b23a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

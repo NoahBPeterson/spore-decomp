@@ -47,9 +47,6 @@ using Simulator::cSpatialObjectView;
 #include "SP/cSPSimulatorSpaceGame.h"
 using SP::cSPSimulatorSpaceGame;
 struct DirtyStateKey;
-struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCivilization();  // 0x00bd9bf0
-};
 namespace SP {
 struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetWebpageID() const;  // 0x00cf74f0
@@ -2042,7 +2039,7 @@ void cCityWallsView_s00e8_7cf0::HandleSimulationUpdate(void* a, void* b)
     if (r) {
         Vector3 v;
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            cCivilization* civ = ((cCivilization*)((::cCity_s00bd_9bf0*)mpCity->mpInfo)->GetCivilization());
+            cCivilization* civ = ((cCivilization*)((SP::cCity*)mpCity->mpInfo)->GetCivilization());
             v = civ->mPos;
         } else {
             Vector3 pos;
@@ -3056,7 +3053,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
         if (zFlag) {
             bool go = true;
             if (!sh) {
-                void* civ = ((::cCity_s00bd_9bf0*)city)->GetCivilization();
+                void* civ = ((SP::cCity*)city)->GetCivilization();
                 if (!civ) {
                     go = false;
                 } else {

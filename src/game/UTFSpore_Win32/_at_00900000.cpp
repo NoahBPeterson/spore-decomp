@@ -232,7 +232,6 @@ public:
     int           m7c;        // +0x7c
 
     bool FUN_009013e0();                       // 0x9013e0
-    char SetSource(EA::IO::IStream* pStream, int flags);  // 0x901440
     void FUN_00901480(int a, int b, int c);    // 0x901480
     bool FUN_00901df0();                       // 0x901df0
     bool FUN_00901e40();                       // 0x901e40
@@ -297,6 +296,12 @@ int XmlReader::GetTokenType()
     return 0;
 }
 
+// @ 0x00900690
+const wchar_t* XmlReader::Name()
+{
+    return mpCurrentToken ? *(const wchar_t**)((char*)mpCurrentToken + 8) : 0;
+}
+
 // @ 0x009006a0
 int XmlReader::GetTokenCount()
 {
@@ -328,14 +333,12 @@ int XmlReader::GetEntryB(int idx)
 }
 
 // @ 0x00901440
-namespace EA { namespace XML {
-char XmlTextReader::SetSource(EA::IO::IStream* pStream, int flags)
+char ::XmlTextReader::SetSource(EA::IO::IStream* pStream, int flags)
 {
-    if (((::XmlReader*)this)->InitAllocator(pStream, (const uint16_t*)flags))
-        m6c = FUN_0090aed0(0, (void*)g_154db1c, 0);
-    return ((::XmlTextReader*)this)->InitParser();
+    if (InitAllocator(pStream, (const uint16_t*)flags))
+        mpParser = FUN_0090aed0(0, (void*)g_154db1c, 0);
+    return InitParser();
 }
-}}
 
 // @ 0x00901480
 namespace EA { namespace XML {

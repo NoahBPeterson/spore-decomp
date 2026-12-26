@@ -133,9 +133,6 @@ struct S_00bd7f20 {  // defined in SPGonzago/SmallFunctions.cpp
 struct Any_s00bd_81f0 {  // defined in SPGonzago/SmallFunctions.cpp
     Any* Bd81f0();  // 0x00bd81f0
 };
-struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCivilization();  // 0x00bd9bf0
-};
 struct C_00bfc380 {  // defined in SPGonzago/SPLinkMissingB.cpp
     void* F(unsigned int);  // 0x00bfc380
 };
@@ -808,7 +805,7 @@ virtual void s48();
     char pad2[0x748 - 0x250];
     float mField748;
     int   mField74c;
-    Civ* GetCivilization() { return (Civ*)((cCity_s00bd_9bf0*)this)->GetCivilization(); }  // 0x00bd9bf0
+    Civ* GetCivilization() { return (Civ*)((SP::cCity*)this)->GetCivilization(); }  // 0x00bd9bf0
     void F00bd8300(int amount) { ((void (__thiscall*)(void*, int))::FUN_00bd8300)(this, amount); }          // 0x00bd8300 (ret 4)
     void F00bdbf10() { ((CStub*)this)->FUN_00bdbf10(); }   // 0x00bdbf10
     bool F00bd9d20() { return ((bool (__thiscall*)(void*))FUN_00bd9d20)(this); }   // 0x00bd9d20
@@ -2019,7 +2016,7 @@ void* __thiscall cVehicle::bccf20()
     if (c == 0 || ((int(__thiscall*)(void*))VF(c, 8))(c) != 0x18c43e8)
         city = 0;
     if (((int(__thiscall*)(void*))VF(this, 0x4c / 4))(this) == -1)
-        return ((::cCity_s00bd_9bf0*)city)->GetCivilization();
+        return ((SP::cCity*)city)->GetCivilization();
     else
         return ((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(
             (unsigned int)((void*)((int(__thiscall*)(void*))VF(this, 0x4c / 4))(this)));
@@ -2278,7 +2275,7 @@ void* cOwnerT::GetOwnerCivilization()
     }
     int id = ((int (__thiscall*)(void*))((void**)*(void**)this)[0x4c / 4])(this);
     if (id == -1) {
-        return ((cCity_s00bd_9bf0*)(pCity))->GetCivilization();
+        return ((SP::cCity*)(pCity))->GetCivilization();
     }
     int id2 = ((int (__thiscall*)(void*))((void**)*(void**)this)[0x4c / 4])(this);
     return SP::NounManager()->GetCivilizationById(id2);
@@ -2359,7 +2356,7 @@ void cOwnerT::UpdateCityFlags(void* pObj)
 
     void* s = VC0(void*, pObj, 8);
     float* pos = (float*)VC0(void*, s, 0x2c);
-    ((void (__thiscall*)(void*, void*, Vector3))FUN_00bf02b0)(((cCity_s00bd_9bf0*)(mpCity_0d0))->GetCivilization(), value, *(Vector3*)pos);
+    ((void (__thiscall*)(void*, void*, Vector3))FUN_00bf02b0)(((SP::cCity*)(mpCity_0d0))->GetCivilization(), value, *(Vector3*)pos);
     ((SP::cCommunity_s00c0_0b00*)(mpCity_0d0))->NotifyAttack((SP::cCommunity_s00c0_0b00::eAttackTrackingType)(int)(0), (unsigned int)(value));
 }
 

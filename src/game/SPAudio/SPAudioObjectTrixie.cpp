@@ -15,19 +15,18 @@
 namespace EA { namespace ResourceMan { class Manager; }}
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void *, unsigned int); }}}
-struct XmlReader_s0090_0690 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int Name();  // 0x00900690
-};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 struct TrackVec {  // defined in SPAudio/SPAudioObjectPixie.cpp
     void DoInsertValue(int*, int*);  // 0x00a3d6e0
 };
+namespace EA { namespace IO { class IStream; } }
 struct XmlTextReader {  // defined in SPGonzago/MemoryMan.cpp
     XmlTextReader(void* a);  // 0x00900b30
     ~XmlTextReader();        // 0x00900b70
     bool NextToken();  // 0x009013e0
+    char SetSource(EA::IO::IStream* stream, int flags);  // 0x00901440
 };
 
 void operator delete(void*) throw();
@@ -307,11 +306,11 @@ struct VecTrack {
     }
 };
 
-namespace EA { namespace XML { class XmlTextReader { public: void SetSource(int source, int size); }; } }   // 0x00901440
 struct XmlReader {
     VP VP VP                           // +0x00..0x08
     virtual bool Next();               // +0x0c
     int GetTokenType();                // 0x00900660
+    const wchar_t* Name();             // 0x00900690
     int GetTokenCount();               // 0x009006a0
     int GetEntryA(int i);              // 0x009006c0
     int GetEntryB(int i);              // 0x009006f0
@@ -802,10 +801,10 @@ bool Trixie::ReadTrack(XmlReader* r)
     for (;;) {
         while (r->GetTokenType() == 1) {
             TrackEntry* entry;
-            if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"shuffler") == 0) {
+            if (wcscmp(r->Name(), L"shuffler") == 0) {
                 tr->mShufflers.PushBackDefault();
                 entry = tr->mShufflers.back();
-            } else if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"rhythm") == 0) {
+            } else if (wcscmp(r->Name(), L"rhythm") == 0) {
                 tr->mRythms.PushBackDefault();
                 entry = tr->mRythms.back();
             } else {
@@ -884,7 +883,7 @@ bool Trixie::ReadTrack(XmlReader* r)
             if (!r->Next()) return false;
         }
         if (r->GetTokenType() == 2) {
-            if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"track") == 0) { r->Next(); return true; }
+            if (wcscmp(r->Name(), L"track") == 0) { r->Next(); return true; }
             r->Next();
             continue;
         }
@@ -920,15 +919,15 @@ bool Trixie::Read()
     int readerMem[0x88 / 4];
     XmlReader* rd = reinterpret_cast<XmlReader*>(readerMem);
     new (rd) XmlTextReader(0);
-    ((EA::XML::XmlTextReader*)rd)->SetSource((int)rec->GetStream(), 0);
+    ((::XmlTextReader*)rd)->SetSource((EA::IO::IStream*)rec->GetStream(), 0);
     ((XmlTextReader*)rd)->NextToken();
     bool result = false;
-    if (rd->GetTokenType() == 1 && wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)rd)->Name()), L"tracks") == 0) {
+    if (rd->GetTokenType() == 1 && wcscmp(rd->Name(), L"tracks") == 0) {
         ((XmlTextReader*)rd)->NextToken();
         result = true;
         for (;;) {
             if (rd->GetTokenType() == 1) {
-                if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)rd)->Name()), L"track") != 0) { result = false; break; }
+                if (wcscmp(rd->Name(), L"track") != 0) { result = false; break; }
                 if (!ReadTrack(rd)) { result = false; break; }
             } else {
                 if (rd->GetTokenType() == 2) break;

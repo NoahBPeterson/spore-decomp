@@ -100,9 +100,6 @@ struct Sim {  // defined in SPGonzago/_at_00bd70b0_b.cpp
 struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetCityData(int);  // 0x00bd81e0
 };
-struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCivilization();  // 0x00bd9bf0
-};
 struct ICivilization_s00be_bdd0 {  // defined in SPGonzago/SmallFunctions.cpp
     void Fn_00bebdd0(V3_ const&);  // 0x00bebdd0
 };
@@ -2628,7 +2625,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6190()
 {
     ((SP::cSPUISpace_s0106_6a40*)FUN_010666a0())->FUN_01066dd0();
     if (mpCity) {
-        cCivilization* civ = ((cCivilization*)((::cCity_s00bd_9bf0*)mpCity)->GetCivilization());
+        cCivilization* civ = ((cCivilization*)((SP::cCity*)mpCity)->GetCivilization());
         if (civ) {
             cGovernment* gov = ((cGovernment*)((CObjBef8e0_s00be_f8e0*)civ)->AsReference());
             if (gov)
@@ -2658,7 +2655,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6200()
     if (inv) {
         inv->FUN_00c37130(1);
         if (mpCity) {
-            cCivilization* civ = ((cCivilization*)((::cCity_s00bd_9bf0*)mpCity)->GetCivilization());
+            cCivilization* civ = ((cCivilization*)((SP::cCity*)mpCity)->GetCivilization());
             if (civ) {
                 cGovernment* gov = ((cGovernment*)((CObjBef8e0_s00be_f8e0*)civ)->AsReference());
                 if (gov) {
@@ -2674,7 +2671,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6200()
 void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6290()
 {
     if (mpCity) {
-        cCivilization* civ = ((cCivilization*)((::cCity_s00bd_9bf0*)mpCity)->GetCivilization());
+        cCivilization* civ = ((cCivilization*)((SP::cCity*)mpCity)->GetCivilization());
         if (civ) {
             cGovernment* gov = ((cGovernment*)((CObjBef8e0_s00be_f8e0*)civ)->AsReference());
             if (gov)
@@ -2869,7 +2866,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::StartUFOCelebration(cCity* param)
             mp18->v44(10, &m1, 1);
             mp18->v18(&m1);
             mp18->v08(0);
-            cCivilization* civ = ((cCivilization*)((::cCity_s00bd_9bf0*)mpCity)->GetCivilization());
+            cCivilization* civ = ((cCivilization*)((SP::cCity*)mpCity)->GetCivilization());
             if (civ != 0) {
                 cGovernment* gov = ((cGovernment*)((CObjBef8e0_s00be_f8e0*)civ)->AsReference());
                 if (gov != 0)
@@ -3869,7 +3866,7 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
             ((::cCity_s00bd_81d0*)pCity)->SetCityData((int)(pData));
             ((cCitySummary*)pFound)->AddRecord((cCityData_s00ff_21d0*)pData);
         } else {
-            cCivilization* pCivilization = ((cCivilization*)((::cCity_s00bd_9bf0*)pCity)->GetCivilization());
+            cCivilization* pCivilization = ((cCivilization*)((SP::cCity*)pCity)->GetCivilization());
             if (pCivilization) {
                 void* pMemory = operator new[](0x50, "Simulator/cCivData", 0, 0, 0, 0);
                 cCitySummary_s00ff_9100* pSummary =

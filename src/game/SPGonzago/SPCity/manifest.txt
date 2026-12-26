@@ -178,3 +178,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?EmitCulturalEffect@cSimObject@@QAEXXZ  00bdb0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdc1a0@CStub@@QAEXHABUcSPVector3@@@Z  00bdc1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdbc20@CStub@@QAEXPAH@Z  00bdbc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?GetCivilization@cCity@SP@@QBEPAVcCivilization@2@XZ  00bd9bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

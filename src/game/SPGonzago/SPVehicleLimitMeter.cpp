@@ -16,9 +16,6 @@
 #include <wchar.h>
 extern "C" char const kEditorAllocName[];
 unsigned int ColorRGBToU32(float const *);
-struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCivilization();  // 0x00bd9bf0
-};
 struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetVehicleSpecialty();  // 0x00bd81d0
 };
@@ -66,7 +63,7 @@ extern "C" int   __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...) throw(
 void __fastcall FUN_00d1df40(Wrapper* self, void* edx)
 {
     (void)edx;
-    void* civ = ((cCity_s00bd_9bf0*)self->mpCity)->GetCivilization();
+    void* civ = ((SP::cCity*)self->mpCity)->GetCivilization();
     int a0 = ((cCivilization_s00bf_1ba0*)civ)->FUN_00bf1fd0(0);
     int b0 = ((cCivilization*)civ)->FUN_00bf0c60(0, -1, -1, 0);
     int a1 = ((cCivilization_s00bf_1ba0*)civ)->FUN_00bf1fd0(1);
