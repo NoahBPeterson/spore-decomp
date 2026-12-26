@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorSpine.cpp  ?Interp@cInterp@@QAEXMMPAM0@Z  005cd870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?TimeObjValue@@YAMPAVcTimeObj@@@Z  005cd910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?IncRef@cRefCounted@@QAEXH@Z  005cdbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?DecRef@cRefCounted@@QAEXH@Z  005cdbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -25,6 +26,7 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ??0cPathShape@@QAE@HPBX@Z  005d57d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?AddArc@cPathSegmentList@@QAEXABUPoint2@@M0M@Z  005d5a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?AddLine@cPathSegmentList@@QAEXABUPoint2@@0@Z  005d5ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?AddIntersection@cPathShape@@QAEXABUVector2@@HPAV1@@Z  005d5b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?IntersectLine@cPathShape@@QAEXABUVector2@@0PAV1@@Z  005d5cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?RemoveVertebraFromWorld@cSPEditorSpine_s005c_cc90@SP@@QAEXPAH@Z  005cdae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?NormalizeVector2@@YAXPAMPBM@Z  005ce2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

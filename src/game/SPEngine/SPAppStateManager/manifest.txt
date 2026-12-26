@@ -24,6 +24,7 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?SwitchToState@SwitchMgr_s007e27d0@port_007e27d0@@QAE_NI@Z  007e27d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?SendMessages@MessageSender_s007e2810@port_007e2810@@QAEXH@Z  007e2810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?find@HTable_s007e2960@port_007e2960@@QBE?AUHIter_s007e2960@2@AB_K@Z  007e2960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  ?DoStateTransitionView@cAppStateManagerOps@@QAEXHH@Z  007e30a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ??4cActionsLocal@@QAEAAU0@ABU0@@Z  007e34a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?FUN_007e3e20@@YAPAUcActionsLocal@@PAU1@00@Z  007e3e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?FUN_007e3e90@@YAPAUcActionsLocal@@PAU1@00@Z  007e3e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -37,6 +38,7 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?FUN_007e4b20@@YIXPAUcAppStateCmd@@PAXPAVcArguments@ArgScript@EA@@@Z  007e4b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?StateIDFromNameView@cAppStateManagerOps@@QAEHPBD@Z  007e3030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Execute@cTransitionListCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e2fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  ??0cAppStateCheat@SP@@QAE@PAVcAppStateManager@1@@Z  007e4e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?erase@cActionsVecErase@@QAEPAUcActionsLocal@@PAU2@0@Z  007e5830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?OnEndBlock@cTransitionCommand@@QAEXD@Z  007e5bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Execute@cTransitionCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007e34f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

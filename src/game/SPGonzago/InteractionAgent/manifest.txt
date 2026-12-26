@@ -66,4 +66,5 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  ?RegisterX@CallbackRegistry_00475580@@QAEXI@Z  00475580  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?InsertionSort8F@@YAXPAM0@Z  0047b7b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ??1MapStr@@QAE@XZ  00530670  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?push_back@string_s0053_00d0@@QAEXD@Z  005306c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?OnRegister@CmdStateBlock@@QAEXPAX0@Z  00530c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include

@@ -1,5 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPPropertyList.cpp  ?UninitializedCopyElem16@@YAPAUElem16@@PBU1@0PAU1@@Z  00612ad0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ??1Elem16VectorD@@QAE@XZ  00612d10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?UninitializedCopy@@YAPAU?$pair@IUVariant@EA@@@eastl@@PBU12@0PAU12@@Z  00612d50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?LowerBound@@YAPBU?$pair@IUVariant@EA@@@eastl@@PBU12@0ABIUMapCompare@2@@Z  00612db0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?WriteResource@cPropertyListWriter@@QAE_NPAX0HI@Z  00612e50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?reserve@PropVector@eastl@@QAEXI@Z  00613020  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

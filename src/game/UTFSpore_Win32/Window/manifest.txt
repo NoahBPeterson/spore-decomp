@@ -2,6 +2,10 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?Destroy@WinProcPool@@QAEXXZ  00925e60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?GetParent@WindowLayout@@UAEPAVIWindow@UTFWin@EA@@XZ  0095f9d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?AllAncestorsFocusable@WindowLayout@@QAE_ND@Z  0095fbb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?GetFocusableAncestor@WindowLayout@@QAEPAU1@_N@Z  0095fc00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?SetCursor@WindowLayout@@UAEXI@Z  00960020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?InvalidateTransform@WindowLayout@@UAEXXZ  009600d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?Notify@WindowLayout@@UAE_NABVMessage@UTFWin@EA@@@Z  009602f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?AllocUserDataNode@@YGPAUUserDataNode@@PAUUserDataEntry@@@Z  00960550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?ChildEnd@WindowLayout@@UAE?AVWindowIterator@UTFWin@EA@@XZ  00961270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?InvalidateRecursive@WindowLayout@@QAEXXZ  00961450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

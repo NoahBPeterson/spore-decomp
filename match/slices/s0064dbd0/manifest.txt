@@ -1,5 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s0064dbd0/s0064dbd0.cpp  ??0cSPUIAssetComments@SP@@QAE@XZ   0064e170  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0064dbd0/s0064dbd0.cpp  ?deleting_dtor@cSPUIAssetComments@SP@@QAEPAXI@Z   0064e1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0064dbd0/s0064dbd0.cpp  ?Init@cSPUIAssetComments@SP@@QAE_NPAX@Z   0064e230  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0064dbd0/s0064dbd0.cpp  ?DoMessage@cSPUIAssetComments@SP@@QAE_NPAXPAH@Z   0064e300  /O2 /MD /Gy /TP /arch:SSE /fp:fast

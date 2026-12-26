@@ -16,6 +16,7 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?Clear@HighlightVec@@QAEXXZ  005af1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ??0cSPEditorManipulationObject@SP@@QAE@XZ  005b0f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?Matrix33ToEuler@@YAPAMPAMPBM@Z  009cda70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SignWithEpsilon@@YAMMM@Z  009cddc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?EvalBendCurves@RetailDynamicsFoot@nSPCreatureAnim@@QAEMM@Z  009cdfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?CalcPhaseLengthOfStage@RetailDynamicsFoot@nSPCreatureAnim@@QAEMD@Z  009ce100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?ComputeBendRatio@@YGMM@Z  009ce700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

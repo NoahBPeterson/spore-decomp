@@ -11,7 +11,9 @@
 ../src/game/UTFSpore_Win32/Spinner.cpp  ?OnTick@WinSpinner_s0098_5ad0@UTFWinControls@EA@@QAE_NXZ  00986000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Spinner.cpp  ?GetNaturalSize@SpinnerDrawable@UTFWinControls@EA@@QAE_NPAMHH@Z  00986120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Spinner.cpp  ?GetClassNameById@BasicFactory_WinSpinner@UTFWinControls@EA@@QAEPBDH@Z  00986190  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Spinner.cpp  ?GetDrawable@IWinSpinner_s0098_5ad0@UTFWinControls@EA@@UAEPAXXZ  00986360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Spinner.cpp  ?SetComponentDrawable@IWinSpinner_s0098_5ad0@UTFWinControls@EA@@UAEXPAUImage@23@@Z  00986380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Spinner.cpp  ?OnRebuild@WinSpinner_s0098_5ad0@UTFWinControls@EA@@QAE_NH@Z  009863c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Spinner.cpp  ?RenderComponent@WinSpinner_s0098_5ad0@UTFWinControls@EA@@UAEXHI@Z  00986420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Spinner.cpp  ?PickComponent@WinSpinner_s0098_5ad0@UTFWinControls@EA@@UAEHMM@Z  00986510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Spinner.cpp  ?ScalarDtor@WinSpinner@@QAEPAXI@Z  00987470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/Spui/SPUIHelpers.cpp  ?UpdateMouseFocus@@YAXH@Z  00804f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?GetAlpha@@YAMPAUUIWindowInterface@@@Z  00805040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?GetElapsedSeconds@SPUIHelpers@@YAMXZ  00805080  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?WalkAll@@YA_NPAUUIWindowInterface@@@Z  008050b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?WalkFind@@YAIPAUUIWindowInterface@@@Z  008050f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?Contains@@YA_NPAUUIWindowInterface@@0@Z  00805150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -29,6 +30,7 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?GetWindowLocation@@YA?AUcVec2@@PAUUIWindowInterface@@@Z  00806c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _Pollinator_00806d10  00806d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?SetWindowShaderCallback@@YAEPAUUIWindowInterface@@PAUShaderCallbackCtx@@@Z  00806db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?OffsetWindowIconColor@@YAXPAUUIWindowInterface@@M@Z  00806ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?IsIdentityTransform@@YIHPAUXform@@@Z  00806f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?ResetWindowScale@@YAXPAUUIWindowInterface@@@Z  00806fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _ResetWindowRotation  00807040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

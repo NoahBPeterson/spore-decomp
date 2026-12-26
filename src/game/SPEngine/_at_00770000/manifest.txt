@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEngine/_at_00770000.cpp  ??0JobRecordF@@QAE@ABU0@@Z  0076f7c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  _FUN_007740f0  007740f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?resize@VecIdx2@@QAEXI@Z  00774b50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?resize@Vec30@@QAEXI@Z  00774bb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

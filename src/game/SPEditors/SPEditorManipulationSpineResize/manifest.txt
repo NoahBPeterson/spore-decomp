@@ -1,11 +1,17 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??$insertion_sort@PAM@eastl@@YAXPAM0@Z  005b7880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??$insertion_sort_simple@PAM@eastl@@YAXPAM0@Z  005b78d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?OnMouseUp@cSPEditorManipulationSpineResize@SP@@QAE_NHMMH@Z  005b7920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?GetNextVertebra@cSPEditorManipulationSpineResize@SP@@QAEPAVcSPEditorBlock_s004a_c610@2@XZ  005b7a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?BuildLimb@cSPEditorManipulationSpineResize@SP@@QAEXPAVcSPEditorBlock_s004a_c610@2@UcSPVector3_s005b_7460@@PAVcSPEditorSpine_s005b_7460@2@PAVcSPEditorSkinManager_s005b_7460@2@PAVcSPEditorAppEconomy_s005b_7460@2@@Z  005b7a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??$adjust_heap@PAMHM@eastl@@YAXPAMHHHM@Z  005b7af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?SetBlockHighlight@cSPEditorManipulationSpineResize@SP@@QAEXPAVcSPEditorBlock_s004a_c610@2@_N@Z  005b7f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?DoInsertValueImpl@BlockLimbMap@eastl@@QAE?AUrbtree_iterator_s005b_7460@2@PAUrbtree_node_base_s005b_7460@2@ABU?$pair_s005b_7460@QAVcSPEditorBlock_s004a_c610@SP@@V?$AutoRefCount_s005b_7460@VcSPEditorSkinPart_s005b_7460@SP@@@EA@@@2@_N@Z  005b8070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??$make_heap@PAM@eastl@@YAXPAM0@Z  005b81a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??$sort_heap@PAM@eastl@@YAXPAM0@Z  005b81e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?DoOnMouseDown@cSPEditorManipulationSpineResize@SP@@QAE_NMMH@Z  005b8230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?DoNukeSubtree@BlockLimbMap@eastl@@QAEXPAUrbtree_node_s005b_7460@2@@Z  005b8250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??$partial_sort@PAM@eastl@@YAXPAM00@Z  005b82a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?clear@BlockLimbMap@eastl@@QAEXXZ  005b8310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??$quick_sort_impl@PAMH@eastl@@YAXPAM0H@Z  005b8410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??1cSPEditorManipulationSpineResize@SP@@UAE@XZ  005b84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

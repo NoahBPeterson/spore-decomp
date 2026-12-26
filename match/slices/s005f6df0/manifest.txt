@@ -9,5 +9,3 @@ slices/s005f6df0/s005f6df0.cpp  ??E?$hashtable_iterator@UKeyRecord@@U?$hash_node
 slices/s005f6df0/s005f6df0.cpp  ?comparei@string@eastl@@QBEHPBD@Z  005f79e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005f6df0/s005f6df0.cpp  ?erase@?$hashtable@U?$pair@VKey@ResourceMan@EA@@V123@@eastl@@@eastl@@QAE?AU?$hashtable_iterator@U?$pair@VKey@ResourceMan@EA@@V123@@eastl@@U?$hash_node@U?$pair@VKey@ResourceMan@EA@@V123@@eastl@@@2@@2@U32@@Z  005f7a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005f6df0/s005f6df0.cpp  ?DoAllocateNode@?$hashtable@UKeyPairEntry@@@eastl@@QAEPAU?$hash_node@UKeyPairEntry@@@2@ABUKeyPairEntry@@@Z  005f7b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s005f6df0/s005f6df0.cpp  ?DoRehash@?$hashtable@U?$pair@VKey@ResourceMan@EA@@V123@@eastl@@@eastl@@QAEXI@Z  005f7be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s005f6df0/s005f6df0.cpp  ?DoAllocateNode@?$hashtable@U?$pair@VKey@ResourceMan@EA@@V123@@eastl@@@eastl@@QAEPAU?$hash_node@U?$pair@VKey@ResourceMan@EA@@V123@@eastl@@@2@ABU?$pair@VKey@ResourceMan@EA@@V123@@2@@Z  005f7c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast

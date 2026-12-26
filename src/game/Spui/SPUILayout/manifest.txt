@@ -7,6 +7,9 @@
 ../src/game/Spui/SPUILayout.cpp  ??0cSPUILayout@@QAE@XZ  00810000  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ??4cSPUILayout@@QAEAAV0@ABV0@@Z  00810050  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?IsVisible@cSPUILayout@@QBE_NXZ  00810070  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?SetReloadCallback@cSPUILayout@@QAEXP6AXPAXPAV1@_N@Z0@Z  00810090  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?Shutdown@cSPUILayoutObjectCollection@@UAEXXZ  008101a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?cEditorResource_dtor@@YIXPAULayoutResourceRaw@@@Z  00810400  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?alloc@EastlNodeBuilder@@QAEPAUCollTreeNode@@PAUCollEntry@@@Z  00810520  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?SetVisibility@cSPUILayout@@QAE_N_N@Z  00810590  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?FindWindowByID@cSPUILayout@@QBEPAVIWindow@UTFWin@EA@@I_N@Z  008105b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

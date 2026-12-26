@@ -10,6 +10,7 @@
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?Destroy@ResourceHolder@@QAEXXZ  00952800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?GetNext@cPrimitiveIterator@@QAE_NPAUcPrimitive@@H@Z  009528d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?FUN_00952a60@@YAPAXXZ  00952a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Draw2D.cpp  ??0Renderable2DBuilder_s0095_2390@UTFWin@EA@@QAE@XZ  00952aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?push_back@TextSpanVector@UTFWin@EA@@QAEXABURenderable2DTextSpan_s0095_2390@23@@Z  00952ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?FUN_00952f30@@YAXXZ  00952f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?DrawQuadUV@Draw2D_s0095_3430@UTFWin@EA@@QAEXMMMM@Z  009537e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

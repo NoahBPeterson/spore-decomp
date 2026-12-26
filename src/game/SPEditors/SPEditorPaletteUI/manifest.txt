@@ -5,6 +5,7 @@
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ?SetVisible@XPaletteUI@SP@@QAEX_N@Z  005cb180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ?GetCategoryInfo@XPaletteUI@SP@@QAE?AUcCategoryInfo@2@XZ  005cb1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ?SetCurrentCategoryIndex@XPaletteUI@SP@@QAEXH@Z  005cb240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteUI.cpp  ?ToggleExpanded@XPaletteUI@SP@@QAEXXZ  005cb380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ??0XPaletteUI@SP@@QAE@XZ  005cb3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ??1XPaletteUI@SP@@UAE@XZ  005cb420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ?DoMessage@XPaletteUI@SP@@UAE_NPAVIWindow_s005c_b060@UTFWin@EA@@ABUMessage_s005c_b060@45@@Z  005cb4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

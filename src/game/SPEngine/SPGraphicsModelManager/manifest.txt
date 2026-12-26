@@ -45,6 +45,10 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetDynamicDraw@cModelWorld_s0074_4ad0@@QAEXPAUModel_s0074_4ad0@@PAX_N@Z  00744be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetNumLODs@cModelWorld_s0074_4ad0@@QAEHPAUModel_s0074_4ad0@@@Z  00744c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetLOD@cModelWorld_s0074_4ad0@@QAEXPAUModel_s0074_4ad0@@H@Z  00744c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetSomeFloat@cModelWorld_s0074_4ad0@@QAEXPAUModel_s0074_4ad0@@M@Z  00744cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ForEachEffectA@cModelWorld_s0074_4ad0@@QAEDPAUModel_s0074_4ad0@@HHHH@Z  00744e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ForEachEffectB@cModelWorld_s0074_4ad0@@QAEDPAUModel_s0074_4ad0@@HHHH@Z  00744e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ForEachEffectC@cModelWorld_s0074_4ad0@@QAEDPAUModel_s0074_4ad0@@HHH@Z  00744f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetDeformationHandles@cModelWorld_s0074_4ad0@@QAEHPAUModel_s0074_4ad0@@PAX1@Z  00744f80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetRuntimeMeshes@cModelWorld_s0074_4ad0@@QAE_NPAUModel_s0074_4ad0@@HHHH@Z  00744fc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?CheckFlag@cModelWorld_s0074_4ad0@@QAE_NPAUModel_s0074_4ad0@@H@Z  00745010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,5 +1,14 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?FUN_00980f70@@YGPBDH@Z  00980f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?UpdateAndSync@WinScrollbar_s0098_0760@UTFWinControls@EA@@QAEXXZ  00980fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetFlags@IWinScrollbar_s0098_0760@UTFWinControls@EA@@QAEXID@Z  00981030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetDrawable@IWinScrollbar_s0098_0760@UTFWinControls@EA@@QAEXPAX@Z  00981060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetPageOverlap@IWinScrollbar_s0098_0760@UTFWinControls@EA@@QAEXH@Z  00981200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?OnMouseUp@WinScrollbar_s0098_0760@UTFWinControls@EA@@QAE_NMMHH@Z  00981430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?OnFocusChange@WinScrollbar_s0098_0760@UTFWinControls@EA@@QAE_NHPAX@Z  009814c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?IsActive@WinScrollbar_s0098_0760@UTFWinControls@EA@@UAEHXZ  009816e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetRefreshFlag@WinScrollbar_s0098_0760@UTFWinControls@EA@@UAEXD@Z  00981700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetRefresh@WinScrollbar_s0098_0760@UTFWinControls@EA@@UAEXD@Z  00981770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?FUN_00981900@@YGPBDH@Z  00981900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?InvalidateLayoutNoArgs@IWinSB2@UTFWinControls@EA@@QAEXXZ  009816c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?GetDrawable@IWinScrollbar@@QAEPAVIScrollbarDrawable@@XZ  00981b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
