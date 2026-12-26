@@ -1050,6 +1050,11 @@ bool g_editor_free()
 
 // @ 0x00a4d090
 namespace EA { namespace Audio { namespace Eapd {
+static __forceinline void SelectGobj(t_gobj* g, t_glist* x, int state)
+{
+    t_widgetbehavior* wb = g->g_pd->c_wb;
+    if (wb && wb->w_selectfn) wb->w_selectfn(g, x, state);
+}
 void glist_deselect(t_glist* x, t_gobj* y)
 {
     static int reenter = 0;
@@ -1068,24 +1073,22 @@ void glist_deselect(t_glist* x, t_gobj* y)
                 if (wb && wb->w_activatefn) wb->w_activatefn(y, x, 0);
             }
         }
-        do {
-            t_selection* sel2 = x->gl_editor->e_selection;
-            if (sel2->sel_what == y) {
-                x->gl_editor->e_selection = x->gl_editor->e_selection->sel_next;
-            } else {
-                t_selection* sel;
-                for (sel = x->gl_editor->e_selection; (sel2 = sel->sel_next) != 0; sel = sel2) {
-                    if (sel2->sel_what == y) {
-                        sel->sel_next = sel2->sel_next;
-                        break;
-                    }
+        t_selection* sel;
+        t_selection* sel2;
+        if ((sel = x->gl_editor->e_selection)->sel_what == y) {
+            x->gl_editor->e_selection = x->gl_editor->e_selection->sel_next;
+            SelectGobj(sel->sel_what, x, 0);
+            EA::Audio::Eapd::freebytes(sel, 8);
+        } else {
+            for (sel = x->gl_editor->e_selection; (sel2 = sel->sel_next) != 0; sel = sel2) {
+                if (sel2->sel_what == y) {
+                    sel->sel_next = sel2->sel_next;
+                    SelectGobj(sel2->sel_what, x, 0);
+                    EA::Audio::Eapd::freebytes(sel2, 8);
+                    break;
                 }
-                if (!sel2) break;
             }
-            t_widgetbehavior* wb = sel2->sel_what->g_pd->c_wb;
-            if (wb && wb->w_selectfn) wb->w_selectfn(sel2->sel_what, x, 0);
-            EA::Audio::Eapd::freebytes(sel2, 8);
-        } while (0);
+        }
         if (z) {
             char* buf;
             int bufsize;

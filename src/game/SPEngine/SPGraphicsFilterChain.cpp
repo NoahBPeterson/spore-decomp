@@ -2412,6 +2412,7 @@ cFilterChain::~cFilterChain()
   vtbl0 = (void*)vtbl_cEditorResource;
 }
 
+struct DescList_6f9020 { FilterDesc* mpBegin; FilterDesc* mpEnd; __forceinline bool empty() const { return mpBegin == mpEnd; } __forceinline int size() const { return (int)(mpEnd - mpBegin); } };
 // @ 0x006f9020
 void cFilterChain::RemoveAt(int idx) {
     if (idx == (int)(mDescEnd - mDescBegin) + 0xc) {
@@ -2453,10 +2454,8 @@ void cFilterChain::RemoveAt(int idx) {
             mBitsEnd -= 1;
             mArrEnd -= 1;
         }
-        FilterDesc* b = mDescBegin;
-        if (b != mDescEnd) {
-            _ReadWriteBarrier();
-            int i = (int)(mDescEnd - b) - 1;
+        if (!(*(DescList_6f9020*)&mDescBegin).empty()) {
+            int i = (*(DescList_6f9020*)&mDescBegin).size() - 1;
             for (; i >= 0; --i) {
                 uint16_t k = mArrBegin[i];
                 if (k == slotU) {

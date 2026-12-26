@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a4d090 11 complete (glist_deselect); shared found-tail reproduced via goto; remaining diff is store scheduling of the re-entry guard and one register copy
