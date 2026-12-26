@@ -6,6 +6,7 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 
 #include "game/types.h"
 #include "EA/Allocator/StackAllocator.h"
+#include "EA/XML/XmlTextReader.h"
 
 // unnamed retail callees and globals (address in the comment)
 #include <intrin.h>
@@ -37,6 +38,7 @@ public:
   LinearAllocator(void* pBlock, unsigned int blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx) throw();  // 0x00928cd0
   void Init(Block_s0092_8b00* pBlock, unsigned int blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx) throw();  // 0x00928b00
   bool __thiscall AllocateNewBlock(unsigned int) throw();
+  void Reset(void* pObject);  // 0x00928c40
   unsigned int mnDefaultBlockSize;   // +0x00
   void*  mpCurrentBlock;             // +0x04
   char*  mpCurrentBlockEnd;          // +0x08
@@ -313,8 +315,114 @@ void StringTableXml::SetString(uint index, const wchar_t* str)
   *dst = StrDup(str);
 }
 
-// @ 0x0099a050
-bool EA::StringMan::FactoryStringTableXml_s0099_a050::ReadResource(int, int*, unsigned, int)
+struct cEapdMessage_s00fc_c210 { int GetType(); };                             // 0x00fcc210, the int at +4
+struct XmlReader_s0090_0690 { int Name(); };                                   // 0x00900690
+struct LinearAllocator { void Next(); void Set(unsigned int); };               // 0x0082aa70, 0x0082aa50
+namespace EA { namespace XML { class XmlTextReader { public: char SetSource(EA::IO::IStream* stream, int encoding); }; } }   // 0x00901440
+enum XmlToken_0099a050 { kXmlStartElement = 1, kXmlEndElement = 2 };
+static __forceinline const wchar_t* Name_0099a050(XmlReader& reader) { return (const wchar_t*)((XmlReader_s0090_0690&)reader).Name(); }
+static __forceinline int Error_0099a050(XmlReader& reader) { return ((cEapdMessage_s00fc_c210&)reader).GetType(); }
+struct Bookmark_0099a050 { Bookmark_0099a050* mpPrevious; char* mpAddress; char* mpObjectEnd; };
+static __forceinline void FreeObjects_0099a050(StackAllocator* allocator, char* object)
 {
-    return 0;
+  if (object > (char*)allocator->mpCurrentBlock && object < allocator->mpCurrentBlockEnd) {
+    allocator->mpCurrentObjectBegin = object;
+    allocator->mpCurrentObjectEnd = object;
+  } else {
+    ((EA::Allocator::LinearAllocator*)allocator)->Reset(object);
+  }
+}
+static __forceinline void PopBookmark_0099a050(StackAllocator* allocator)
+{
+  Bookmark_0099a050* const bookmark = (Bookmark_0099a050*)allocator->mpTopBookmark;
+  if (bookmark) {
+    char* const address = bookmark->mpAddress;
+    char* const objectEnd = bookmark->mpObjectEnd;
+    allocator->mpTopBookmark = bookmark->mpPrevious;
+    FreeObjects_0099a050(allocator, address);
+    allocator->mpCurrentObjectEnd = objectEnd;
+  }
+}
+struct LoadRecord_0099a050 {
+  virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+  virtual const Key& GetKey() = 0;                                             // +0x10
+  virtual void v14() = 0;
+  virtual EA::IO::IStream* GetStream() = 0;                                    // +0x18
+};
+
+// @ 0x0099a050
+// Reads <StringTable name=""> with its <String index=""> elements into the table.
+bool EA::StringMan::FactoryStringTableXml_s0099_a050::ReadResource(int record, int* resource, unsigned, int type)
+{
+  if (type != -1 && type != (int)0xcf6c21b8)
+    return false;
+  LoadRecord_0099a050* const source = (LoadRecord_0099a050*)record;
+  ::StringTableXml* const table = resource ? (::StringTableXml*)VF(resource, 0xc, void*(__thiscall*)(void*, unsigned))(resource, 0xcf6c2b18) : 0;
+  if (!table)
+    return false;
+  table->mKey = source->GetKey();
+  EA::IO::IStream* const stream = source->GetStream();
+  ::XmlTextReader reader(0);
+  ((EA::XML::XmlTextReader*)&reader)->SetSource(stream, 0);
+
+  ::StackAllocator* const allocator = &table->mAllocator;
+  PopBookmark_0099a050(allocator);
+  allocator->AllocateNewBlock(0);
+  SpVec& strings = *(SpVec*)&table->mStrings;
+  strings.clear_all();
+
+  if (!reader.NextToken()) {
+    ((LoadCallbackHolder*)this)->Invoke((ILoadSrc*)&reader, Error_0099a050(reader));
+    return false;
+  }
+  while (reader.GetTokenType() != kXmlStartElement) {
+  }
+  if (wcscmp(Name_0099a050(reader), L"StringTable") != 0)
+    return false;
+  const wchar_t* const name = reader.GetAttribute(L"name");
+  if (name) {
+    ((::LinearAllocator*)allocator)->Next();
+    ((::LinearAllocator*)allocator)->Set(0);
+    table->mpTableName = table->StrDup(name);
+    allocator->AllocateNewBlock(0);
+  }
+
+  unsigned index = 0;
+  if (!reader.NextToken()) {
+    ((LoadCallbackHolder*)this)->Invoke((ILoadSrc*)&reader, Error_0099a050(reader));
+    return false;
+  }
+  for (;;) {
+    if (reader.GetTokenType() == kXmlStartElement) {
+      if (wcscmp(Name_0099a050(reader), L"String") != 0) {
+        ((LoadCallbackHolder*)this)->Invoke((ILoadSrc*)&reader, 0x4002);
+        return false;
+      }
+      const wchar_t* const number = reader.GetAttribute(L"index");
+      if (number)
+        index = wcstoul(number, 0, 0);
+      if (index + 1 > (unsigned)(strings.e - strings.b))
+        ((::V_00999fb0&)strings).FUN_00999fb0(index + 1);
+      uint32_t length;
+      void* const text = reader.ReadString((EA::Allocator::StackAllocator_s0090_0410*)allocator, &length);
+      if (strings.b[index]) {
+        ((LoadCallbackHolder*)this)->Invoke((ILoadSrc*)&reader, 0x4003);
+        return false;
+      }
+      strings.b[index] = text;
+      while (reader.GetTokenType() != kXmlEndElement)
+        reader.EndElement();
+      if (!reader.NextToken()) {
+        ((LoadCallbackHolder*)this)->Invoke((ILoadSrc*)&reader, Error_0099a050(reader));
+        return false;
+      }
+    } else {
+      if (reader.GetTokenType() == kXmlEndElement)
+        return true;
+      if (!reader.NextToken()) {
+        ((LoadCallbackHolder*)this)->Invoke((ILoadSrc*)&reader, Error_0099a050(reader));
+        return false;
+      }
+    }
+  }
 }
