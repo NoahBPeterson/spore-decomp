@@ -38,3 +38,4 @@
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?IsHostileToAll@@YA_NPAX@Z  0102c600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102ba30  0102ba30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetWeaponLevel@cSPSpaceCombatTuning_s0102_97e0@@QAEHUcSPVector3@@@Z  0102a360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102aa50@@YA_NPAUPlanet@@0_N@Z  0102aa50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

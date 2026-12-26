@@ -3,4 +3,3 @@
 # CreatureHud::Init @ 00f10030, which stays in manifest.txt).  The four rows
 # below are the gold7 functions, all in slices/s00f0f8f0/s00f0f8f0_g7.cpp.
 # Flags for every row: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-00f0fbc0  355  complete; cSPUISpace::CreateMinimap (ResetMinimap, GetAvatar, read terrain properties 0xde67264f/0xf7dc67f7 into g_15ad5e8/g_15ad5ec when the property type is 0xd, hand a hud-host subobject result to window 0x562a2da, size the minimap from window 0x190722e with floorf, EAAlloc 0x9a8 "UI/AdventureMinimap" + construct 0x00e0fc90, add/release-ref, store it, Init 0x00e0be50, SetDirection from avatar+0xc0 vtbl+0x2c, SetZoom/SetViewMode, then add the winproc to 0x562a141); 661 vs 666 bytes, the floorf sequence and the two 4-float box locals/frame layout differ; equiv WEAK (234/400 valid, 20.0% coverage) flags: /O2 /MD /Gy /GS- /TP /arch:SSE

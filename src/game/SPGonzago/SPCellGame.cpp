@@ -6456,34 +6456,41 @@ void sPartIntersectTarget(EA::Swarm::cIVisualEffect* target, const cSPTransform*
 }
 }  // namespace SP
 
+struct Cell {
+    cSPTransform mPart;
+    cSPTransform mTarget;
+    EA::Swarm::cIVisualEffect* mpEffect;
+};
+
 // @ 0x00e63ac0
 __declspec(noinline) void __cdecl FUN_00e63ac0(CellArray* a)
 {
-    int n = (int)(((char*)a->end - (char*)a->begin) / 0x74);
-    for (int i = 0; i < n; ++i) {
-        Cell* c = (Cell*)((char*)a->begin + i * 0x74);
-        void* part = *(void**)((char*)c + 0x70);
-        if (((VObj*)part)->v04() != 0) {
-            sPartIntersectTarget(part, c, (char*)c + 0x38);
+    for (int i = 0; i < int(a->end - a->begin); ++i) {
+        Cell& cell = a->begin[i];
+        if (cell.mpEffect->IsRunning()) {
+            SP::sPartIntersectTarget(cell.mpEffect, &cell.mPart, (const EA::Swarm::cTransform*)&cell.mTarget);
         } else {
-            if (part) {
-                *(void**)((char*)c + 0x70) = 0;
-                ((RefObj*)part)->Release();
+            EA::Swarm::cIVisualEffect* effect = cell.mpEffect;
+            if (effect) {
+                cell.mpEffect = 0;
+                effect->Release();
             }
-            Cell* last = (Cell*)((char*)a->begin + (n - 1) * 0x74);
-            ((cSPTransform_s00e6_3ac0*)c)->AssignTransform((cSPTransform_s00e6_3ac0*)last);
-            ((cSPTransform_s00e6_3ac0*)((char*)c + 0x38))->AssignTransform((cSPTransform_s00e6_3ac0*)((char*)last + 0x38));
-            void* lp = *(void**)((char*)last + 0x70);
-            void* cp = *(void**)((char*)c + 0x70);
-            if (lp != cp) {
-                if (lp) ((RefObj*)lp)->AddRef();
-                *(void**)((char*)c + 0x70) = lp;
-                if (cp) ((RefObj*)cp)->Release();
+            int n = int(a->end - a->begin);
+            Cell& last = a->begin[n - 1];
+            Cell& dest = a->begin[i];
+            dest.mPart = last.mPart;
+            dest.mTarget = last.mTarget;
+            EA::Swarm::cIVisualEffect* replacement = last.mpEffect;
+            EA::Swarm::cIVisualEffect* old = dest.mpEffect;
+            if (replacement != old) {
+                if (replacement) replacement->AddRef();
+                dest.mpEffect = replacement;
+                if (old) old->Release();
             }
-            a->end = (Cell*)((char*)a->end - 0x74);
-            void* ep = *(void**)((char*)a->end + 0x70);
-            if (ep) ((RefObj*)ep)->Release();
-            --i; --n;
+            --a->end;
+            EA::Swarm::cIVisualEffect* removed = a->end->mpEffect;
+            if (removed) removed->Release();
+            --i;
         }
     }
 }

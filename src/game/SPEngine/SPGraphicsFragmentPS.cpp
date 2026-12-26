@@ -386,10 +386,10 @@ struct TexEntry {
   int index;             // +0x00
   void** texture;        // +0x04
   unsigned char flags;   // +0x08
-  unsigned char s0;      // +0x09
-  unsigned char s1;      // +0x0a
-  unsigned char s2;      // +0x0b
-  unsigned char s3;      // +0x0c
+  signed char s0;      // +0x09
+  signed char s1;      // +0x0a
+  signed char s2;      // +0x0b
+  signed char s3;      // +0x0c
 };
 
 struct TexTable {
@@ -1802,48 +1802,47 @@ void __cdecl ShutdownShaders()
 // @ 0x006fd7d0
 extern "C" int __cdecl CommitGraphicsState() throw(...)
 {
-  TexTable* tbl = g_texTable;
-  if (tbl != 0) {
+  if (g_texTable) {
+    TexTable* tbl = g_texTable;
     bool changed = false;
-    int n = tbl->count;
-    if (n > 0) {
-      TexEntry* e = &tbl->entries[0];
-      for (int i = 0; i < n; i++, e++) {
-        const int index = e->index;
-        const unsigned flags = e->flags;
-        rw::graphics::ActiveState::SetTexture(
-            (unsigned int)index,
-            e->texture ? (const rw::graphics::Raster*)*e->texture : 0);
-        g_rasterDelta |= (1u << (index & 0x1f));
-        if (flags != 0) {
-          if (flags & 1) {
-            FUN_006fd730(index, 1, e->s0);
-            FUN_006fd730(index, 2, e->s0);
-            FUN_006fd730(index, 3, e->s0);
-          }
-          if (flags & 2) {
-            FUN_006fd730(index, 6, e->s1);
-            FUN_006fd730(index, 5, e->s1);
-          }
-          if (flags & 4)
-            FUN_006fd730(index, 7, e->s2);
-          if ((flags & 8) && g_uvMapping[index] != e->s3) {
-            g_uvMapping[index] = e->s3;
-            changed = true;
-          }
+    for (int i = 0; i < tbl->count; ++i) {
+      TexEntry* e = &tbl->entries[i];
+      const int index = e->index;
+      if (e->texture) {
+        rw::graphics::ActiveState::SetTexture(index, (const rw::graphics::Raster*)*e->texture);
+        g_rasterDelta |= 1u << index;
+      } else {
+        rw::graphics::ActiveState::SetTexture(index, 0);
+        g_rasterDelta |= 1u << index;
+      }
+      if (e->flags != 0) {
+        if (e->flags & 1) {
+          FUN_006fd730(index, 1, e->s0);
+          FUN_006fd730(index, 2, e->s0);
+          FUN_006fd730(index, 3, e->s0);
+        }
+        if (e->flags & 2) {
+          FUN_006fd730(index, 6, e->s1);
+          FUN_006fd730(index, 5, e->s1);
+        }
+        if (e->flags & 4)
+          FUN_006fd730(index, 7, e->s2);
+        if ((e->flags & 8) && g_uvMapping[index] != e->s3) {
+          g_uvMapping[index] = e->s3;
+          changed = true;
         }
       }
-      if (changed) {
-        g_softStateUpdated |= 0x8000;
-        g_softStateDelta |= 0x8000;
-        rw::graphics::ActiveState::CheckUVMapping();
-      }
+    }
+    if (changed) {
+      g_softStateUpdated |= 0x8000;
+      g_softStateDelta |= 0x8000;
+      rw::graphics::ActiveState::CheckUVMapping();
     }
   }
   unsigned int state = g_softStateUpdated;
   void* shader = gRendererFns;
-  bool b0 = false;
   bool b1 = false;
+  bool b0 = false;
   if ((state & 0x113fcc) != 0) {
     b0 = DispatchVSCB(shader);
     state = g_softStateUpdated;

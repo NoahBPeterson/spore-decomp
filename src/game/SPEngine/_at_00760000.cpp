@@ -33,6 +33,8 @@ extern const float kDepthBiasStep;
 #include "EA/AutoRefCount.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
+#include "SP/cRTTCapture.h"
+#include "EA/Messaging/Server.h"
 #include "SP/cRenderTargetRectID.h"
 #include "SP/Accessor.h"
 #include "SP/MathHelpers.h"
@@ -1862,40 +1864,37 @@ bool Factory::WriteResourceGameModel(Model* m, Stream* s)
 }
 
 // @ 0x0076acd0
-bool __fastcall RegisterListener(RTTCapture* self, int unused)
+bool SP::cRTTCapture::Init()
 {
-    (void)unused;
-    void* ms = SP::MessageServer();
-    if (ms) {
-        static const int tags[9] = {0x1c91267, 0x3ea7e1b, 0x1c7f3db, 0x1c7f90a, 0x1c7fd85,
-                                    0x202ce02, 0x1fb2458, 0x1c91276, 0x1c9127b};
-        void* base = self ? &self->mListenerBase : 0;
-        for (int i = 0; i < 9; i++)
-            ((void(__thiscall**)(void*, void*, int))*(void***)ms)[8](ms, base, tags[i]);
+    EA::Messaging::Server* server = SP::MessageServer();
+    if (server) {
+        server->AddHandler(this, 0x1c91267);
+        server->AddHandler(this, 0x3ea7e1b);
+        server->AddHandler(this, 0x1c7f3db);
+        server->AddHandler(this, 0x1c7f90a);
+        server->AddHandler(this, 0x1c7fd85);
+        server->AddHandler(this, 0x202ce02);
+        server->AddHandler(this, 0x1fb2458);
+        server->AddHandler(this, 0x1c91276);
+        server->AddHandler(this, 0x1c9127b);
     }
-    void* a = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-    void* obj = a ? (void*)new (a) SP::cViewer() : 0;
-    self->mPhysMain = obj;
-    ((SP::cViewer*)obj)->Init(false);
+    mSnapshotViewer = new ("Graphics", 0, 0, 0, 0) cViewer();
+    mSnapshotViewer->Init(false);
     for (int i = 0; i < 6; i++) {
-        void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-        void* o = q ? (void*)new (q) SP::cViewer() : 0;
-        self->mPhysA[i] = o;
-        ((SP::cViewer*)o)->Init(false);
-        ((SP::cViewer*)o)->SetViewAngleY(90.0f);
+        mCubeViewers[i] = new ("Graphics", 0, 0, 0, 0) cViewer();
+        mCubeViewers[i]->Init(false);
+        mCubeViewers[i]->SetViewAngleY(90.0f);
     }
     for (int i = 0; i < 6; i++) {
-        void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-        void* o = q ? (void*)new (q) SP::cViewer() : 0;
-        self->mPhysB[i] = o;
-        ((SP::cViewer*)o)->Init(true);
-        ((SP::cViewer*)o)->SetViewAngleY(90.0f);
-        ((SP::cViewer*)o)->SetNearClip(2.0f);
+        mImpostorViewers[i] = new ("Graphics", 0, 0, 0, 0) cViewer();
+        mImpostorViewers[i]->Init(true);
+        mImpostorViewers[i]->SetViewAngleY(90.0f);
+        mImpostorViewers[i]->SetNearClip(2.0f);
     }
     void* app = Renderer_0067dd50();
     ((void(__thiscall**)(void*))*(void***)app)[7](app);
-    self->mRenderTarget = GraphicsSystem_0067dda0();
-    self->mRenderCtx = SP::GraphicsSystem();
+    mRTTMgr = static_cast<cIRTTManager*>(GraphicsSystem_0067dda0());
+    mGraphicsSystem = SP::GraphicsSystem();
     return true;
 }
 

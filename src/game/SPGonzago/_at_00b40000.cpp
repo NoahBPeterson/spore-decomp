@@ -909,6 +909,7 @@ struct Vec3f { float x, y, z; operator const RwVector3&() const { return *As<con
 struct Vec4f { float x, y, z, w; };
 extern Vec3f g_ZeroVec;                 // 0x0167eb8c
 struct cPlanetModel_s00b7_ea80 {
+    void FUN_ee70(Vec3*, Vec3*);  // 0x00b7ee70
     float GetRadiusAt(unsigned int coords);                                                             // 0x00b7ef70
     Quaternion* BuildSurfaceOrientation_2(Quaternion* out, const Vec3* a, const Vec3* b);   // 0x00b7f1f0
     Quaternion* BuildSurfaceOrientation2(Quaternion* out, const Vec3* a, const Vec3* b);    // 0x00b7f250
@@ -1492,15 +1493,26 @@ static int SampleCount(int k)
     return n;
 }
 struct SteerNode {
-    char mPad00[4];
+    int mMode;
     int  mField04;                                               // +0x04
-    char mPad08[0x24];                                           // +0x08
+    Vec3 mDirection;
+    char mPad14[0x18];
 };
 struct SteerVec {
     SteerNode* mpBegin;                                          // +0x00
     SteerNode* mpEnd;                                            // +0x04
     SteerNode* mpCap;                                            // +0x08
     void push_back();                                            // 0x00b48e00
+    __forceinline void appendRequest() {
+        if (mpEnd < mpCap) {
+            SteerNode* p = mpEnd++;
+            if (p) p->mField04 = 1;
+        } else {
+            SteerNode tmp;
+            tmp.mField04 = 1;
+            ((Vec44*)this)->DoInsertValue((Elem44*)mpEnd, *(const Elem44*)&tmp);
+        }
+    }
 };
 struct Waypoint { float f[15]; };                                 // 0x3c bytes
 struct cLocomotionRequest {
@@ -1628,7 +1640,6 @@ extern "C" void** __fastcall FUN_00b3d870(void** self) throw(...);   // 0x00b3d8
 extern "C" int   FUN_00bc96a0();   // 0xbc96a0  PlayIdleAnimation (thiscall, 2 args)
 // GetAnimalFromStimulus declared at global scope
 extern "C" void* FUN_00b3d350();   // 0xb3d350  SP::PlanetModel
-extern "C" void  FUN_00b7ee70();   // 0xb7ee70  (thiscall, 2 args)
 extern "C" void  F_b47600();   // 0xb47600  Ve44::DoInsertValue (thiscall, 2 args)
 inline void* VFn(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
 // ---- items of slice s00b48f20 end
@@ -1689,7 +1700,9 @@ virtual void s45();
     int  FUN_00c0c2f0() { return As<SP::cSPCreatureBase*>(this)->GetSimulationLOD(); }   // 0x00c0c2f0 (this->[0xeac])
     __forceinline bool Flag388() { return ((C_s00c0_bd70*)this)->Flag388(); }   // 0x00c0c0e0
 
-    char     pad04[0xb58 - 0x04];
+    char     pad04[0x2b0 - 0x04];
+    int      mState;
+    char     pad2b4[0xb58 - 0x2b4];
     uint32_t m_b58;                             // +0xb58  bit 9 = "strategy active" flag
     char     padb5c[0xf90 - 0xb5c];
     char     m_f90;                             // +0xf90
@@ -1698,6 +1711,7 @@ __forceinline bool BitTest(const uint32_t* f, int n) { return ((*f >> n) & 1) !=
 struct ActionCtx {
     char pad00[0x80];
     C*   m_creature;                            // +0x80
+    SteerVec mRequests;
 };
 struct Found {
     char    pad00[0x34];
@@ -5800,60 +5814,37 @@ void FUN_00b493e0(void* param_1)
   }
 }
 
+inline C* Cast_00b498d0(C* p) { return p ? p->GetComponent(0xce9f6639) : 0; }
+inline const float& MinRef_00b498d0(const float& a, const float& b) { return b < a ? b : a; }
+
+inline C* GetSteeringCreature(C* item) { return item ? item->GetComponent(0xd0036e08) : 0; }
+
 // @ 0x00b49730
 void FUN_00b49730(void* pAgent)
 {
-  int* esi;
-  if (*(void**)((char*)pAgent + 0x80) == 0) {
-    esi = 0;
-  } else {
-    void* o = *(void**)((char*)pAgent + 0x80);
-    esi = (int*)((int (__thiscall*)(void*, int))VFn(o, 0xb8))(o, 0xd0036e08);
-    if (esi != 0) {
-      if (*(int*)((char*)esi + 0x2b0) == 3) return;
-      if (*(char*)((char*)esi + 0xf90) == 0) return;
+    ActionCtx* agent = (ActionCtx*)pAgent;
+    C* creature = GetSteeringCreature(agent->m_creature);
+    if (creature && (creature->mState == 3 || !creature->m_f90))
+        return;
+    SP::cPlanetModel* planet = SP::PlanetModel();
+    float r = planet->GetWaterDepth(*As<cSPVector3*>(pAgent), false);
+    if (r > -1.0f) {
+        Vec3 dir;
+        ((cPlanetModel_s00b7_ea80*)planet)->FUN_ee70(&dir, (Vec3*)pAgent);
+        float scale = 0.5f;
+        if (BitTest(&creature->m_b58, 9) && SP::GetCurrentGameMode() == SP::kSpaceMode)
+            scale = 5.0f;
+        float k = MinRef_00b498d0(1.0f, (-1.0f - r) * -1.0f) * scale;
+        Vec3 push = {dir.x * k, dir.y * k, dir.z * k};
+        agent->mRequests.appendRequest();
+        SteerNode* node = agent->mRequests.mpEnd - 1;
+        node->mMode = 2;
+        node->mDirection.x = push.x;
+        node->mDirection.y = push.y;
+        node->mDirection.z = push.z;
     }
-  }
-
-  int* edi = (int*)FUN_00b3d350();
-  float r = ((cPlanetModel*)edi)->F7E430(pAgent, 0);
-  if (r > -1.0f) {
-    float pushDir[3];
-    ((void (__thiscall*)(void*, float*, void*))FUN_00b7ee70)(edi, pushDir, pAgent);
-
-    float scale = 0.5f;
-    if (((*(unsigned int*)((char*)esi + 0xb58) >> 9) & 1) != 0) {
-      if (SP::GetCurrentGameMode() == SP::kSpaceMode) scale = 5.0f;
-      else scale = 0.5f;
-    }
-
-    float a = (-1.0f - r) * -1.0f;
-    float m = (1.0f <= a) ? 1.0f : a;
-    float k = m * scale;
-
-    float c0 = pushDir[0] * k;
-    float c1 = pushDir[1] * k;
-    float c2 = pushDir[2] * k;
-
-    unsigned end = *(unsigned*)((char*)pAgent + 0x88);
-    if (end < *(unsigned*)((char*)pAgent + 0x8c)) {
-      *(unsigned*)((char*)pAgent + 0x88) = end + 0x2c;
-      if (end != 0) *(int*)(end + 4) = 1;
-    } else {
-      int val[0x2c / 4];
-      val[1] = 1;
-      ((Vec44*)((char*)pAgent + 0x84))->DoInsertValue((Elem44*)end, *(Elem44*)val);
-    }
-    int* e = (int*)(*(int*)((char*)pAgent + 0x88) - 0x2c);
-    *(int*)e = 2;
-    *(float*)((char*)e + 8) = c0;
-    *(float*)((char*)e + 0xc) = c1;
-    *(float*)((char*)e + 0x10) = c2;
-  }
 }
 
-inline C* Cast_00b498d0(C* p) { return p ? p->GetComponent(0xce9f6639) : 0; }
-inline const float& MinRef_00b498d0(const float& a, const float& b) { return b < a ? b : a; }
 // @ 0x00b498d0
 void FUN_00b498d0(ActionCtx* param_1)
 {

@@ -1382,38 +1382,55 @@ void UI::f00ba0()
 }
 
 // @ 0x00f00bd0
-void UI::CommitPlacement(void* p)
+void UI::CommitPlacement(void* object)
 {
-    Mgr* m = (Mgr*)g_mgr;
-    if (m->mp20 == 0) return;
-    if (p == 0) {
-        void* x = m->mp10;
-        if (x != 0) { m->mp10 = 0; do_release(x); }
+    Mgr* manager = (Mgr*)g_mgr;
+    if (manager->mp20 == 0) return;
+    if (object == 0) {
+        void* active = manager->mp10;
+        if (active != 0) {
+            manager->mp10 = 0;
+            do_release(active);
+        }
         ((ThV1)vslot(this, 0x18))(this, 0);
     }
-    void* r = pGame->F32790(p);
-    if (p != 0) {
-        int t = ((ThI0)vslot(p, 0x38))(p);
-        bool matched = (t == 0x7a309fb || t == 0x76c67df || t == 0x771ad6a ||
-                        t == 0x7a81824 || t == 0x7abdd8d);
-        if (matched && r == 0) {
-            ((AutoRef*)&m->mp10)->F_00b5f950(p);
-            return;
+    void* placement = pGame->F32790(object);
+    if (object != 0) {
+        int type = (*static_cast<ThI0**>(object))[14](object);
+        switch (type) {
+        case 0x7a309fb:
+        case 0x76c67df:
+        case 0x771ad6a:
+        case 0x7a81824:
+        case 0x7abdd8d:
+            if (!placement) {
+                ((AutoRef*)&((Mgr*)g_mgr)->mp10)->F_00b5f950(object);
+                return;
+            }
+            break;
         }
     }
-    pGame->f1b0 = r;
-    void* old4 = m->mp4;
-    if (p != old4) {
-        if (p != 0) ((ThV0)vslot(p, 0))(p);
-        m->mp4 = p;
-        if (old4 != 0) do_release(old4);
+    pGame->f1b0 = placement;
+    // Keep the comparison across the callbacks that can change the selection.
+    bool changed = ((Mgr*)g_mgr)->mp4 != object;
+    void*& current = ((Mgr*)g_mgr)->mp4;
+    void* previous = current;
+    if (object != previous) {
+        if (object != 0) ((ThV0)vslot(object, 0))(object);
+        current = object;
+        if (previous != 0) do_release(previous);
     }
-    if (p == 0 && m->mp8 != 0) { void* o = m->mp8; m->mp8 = 0; do_release(o); }
+    manager = (Mgr*)g_mgr;
+    if (object == 0 && manager->mp8 != 0) {
+        void* secondary = manager->mp8;
+        manager->mp8 = 0;
+        do_release(secondary);
+    }
     ((UI_s00ef_ee60*)this)->f_eff0c0();
-    if (old4 != p) {
-        void* gim = SP::GameInputManager();
-        uint32_t arg = (p != 0 ? 0x463ccfb9u : 0u) + 0x91247de4u;
-        ((ThV2)vslot(gim, 0x64))(gim, (int)arg, 1);
+    if (changed) {
+        void* input = SP::GameInputManager();
+        uint32_t eventId = object != 0 ? 0xd7614d9du : 0x91247de4u;
+        ((ThV2)vslot(input, 0x64))(input, (int)eventId, 1);
     }
 }
 
@@ -9446,6 +9463,19 @@ void cSPUISpace::Shutdown()
     }
 }
 
+struct MinimapHost {
+    P1
+    virtual void* Argument();
+};
+
+struct MinimapOrientation {
+    P8 P2 P1
+    virtual void* Direction();
+};
+
+// The window registers the second base, immediately after the timer owner.
+struct MinimapOwner : TimerOwner, PA_Agg {};
+
 // @ 0x00f0fbc0
 void cSPUISpace::CreateMinimap()
 {
@@ -9470,27 +9500,26 @@ void cSPUISpace::CreateMinimap()
 
     Window_s00f0f8f0* w = mGlobalUI->FindWindowByID(0x562a2da);
     if (w != 0) {
-        void* a = *(void**)((char*)gpHudHost_016c7aa4 + 0x74);
-        void* b = *(void**)((char*)a + 4);
-        void* fn = *(void**)((char*)b + 4);
-        void* r = ((void* (__thiscall*)(void*))fn)((char*)a + 4);
-        vt_call1p(w, 0x80, r);
+        void* host = *(void**)((char*)gpHudHost_016c7aa4 + 0x74);
+        w->SetArg(reinterpret_cast<MinimapHost*>((char*)host + 4)->Argument());
     }
 
     w = mGlobalUI->FindWindowByID(0x190722e);
     if (w != 0) {
-        float* r = vt_callRect(w, 0x38);
-        float dw = r[2] - r[0];
-        int width = (int)floorf(dw);
-        float dh = r[3] - r[1];
-        int height = (int)floorf(dh);
+        const float* r = w->GetRect();
+        float left = r[0], right = r[2], top = r[1], bottom = r[3];
+        _ReadWriteBarrier(); // Read the whole rectangle before rounding either dimension.
+        float dw = right - left;
+        int width = SseFloorToInt(dw);
+        float dh = bottom - top;
+        int height = SseFloorToInt(dh);
 
         cSPUIMinimapWin* mm = (cSPUIMinimapWin*)EAAlloc(
             0x9a8, 8, "UI/AdventureMinimap", GetEAAllocator());
         if (mm != 0) {
-            float boxA[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-            float boxB[4] = { 0.0f, 1.0f, 0.0f, -1.0f };
-            mm = mm->Ctor(width, height, boxA, boxB, 0.0f, 0);
+            float up[3] = { 0.0f, 1.0f, 0.0f };
+            float direction[3] = { 0.0f, 0.0f, -1.0f };
+            mm = mm->Ctor(width, height, direction, up, 0.0f, 0);
         } else {
             mm = 0;
         }
@@ -9505,23 +9534,23 @@ void cSPUISpace::CreateMinimap()
         }
 
         void* slot = mMinimap != 0 ? (char*)mMinimap + 4 : 0;
-        vt_call1p(w, 0xd8, slot);
+        w->SetMinimap(slot);
         mTimer = 0.0f;
         mFlag2e8 = 1;
         mMinimap->Init();
 
-        void* sub = (char*)avatar + 0xc0;
-        void* vtbl = *(void**)sub;
-        void* dir = ((void* (__thiscall*)(void*))
-            (*(void**)((char*)vtbl + 0x2c)))(sub);
-        mMinimap->SetDirection(dir);
+        MinimapOrientation* orientation = reinterpret_cast<MinimapOrientation*>((char*)avatar + 0xc0);
+        cSPUIMinimapWin* minimap = mMinimap;
+        minimap->SetDirection(orientation->Direction());
         mMinimap->SetZoom(g_15ad5e8);
         mMinimap->SetViewMode(4);
     }
 
     w = mGlobalUI->FindWindowByID(0x562a141);
-    if (w != 0)
-        vt_call1p(w, 0x104, &mAgg);
+    if (w != 0) {
+        MinimapOwner* owner = reinterpret_cast<MinimapOwner*>(this);
+        w->AddWinProc(static_cast<PA_Agg*>(owner));
+    }
 }
 
 // @ 0x00f0fe60

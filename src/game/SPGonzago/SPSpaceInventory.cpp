@@ -388,6 +388,14 @@ struct cItemMsg {
     uint32_t mInstanceID;       // 0x18
 };
 template <class T> struct AutoRefCount {
+    __forceinline void Assign(T* item) {
+        T* old = mpObject;
+        if (item != old) {
+            if (item) item->AddRef();
+            mpObject = item;
+            if (old) old->Release();
+        }
+    }
     T* mpObject;
     AutoRefCount(T* p) throw() : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount() throw() { T* p = mpObject; if (p) p->Release(); }
@@ -1059,55 +1067,57 @@ found:
     return true;
 }
 
+static __forceinline cSpaceInventoryItem* AsInventoryTool(cSpaceInventoryItem* item)
+{
+    return item ? (cSpaceInventoryItem*)static_cast<cItemSerializable*>(item)->Cast(0x707459f0) : 0;
+}
+
 // @ 0x00c87df0
 bool cSpaceInventory::TakeFromInventory(uint32_t index, AutoRefCount<cSpaceInventoryItem>* pOut, int amount)
 {
-    if (index >= (uint32_t)(mInventoryItems.mpEnd - mInventoryItems.mpBegin))
-        return false;
-    cSpaceInventoryItem* pItem = mInventoryItems.mpBegin[index];
-    if (pItem->mItemType == kItemTool && amount != -1) {
-        cSpaceInventoryItem* pTool = 0;
-        if (pItem)
-            pTool = (cSpaceInventoryItem*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
-        cSpaceInventoryItem* pOutItem = 0;
-        if (pOut->mpObject)
-            pOutItem = (cSpaceInventoryItem*)static_cast<cItemSerializable*>(pOut->mpObject)->Cast(0x707459f0);
-        if (((ToolInst_s0104_cbc0*)pTool)->HasFlag()) {
-            int n = ((cTool_s00a0_2d30*)pTool)->GetStackCount();
-            if (n >= amount)
-                ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104cc00(amount);
-            if (pOutItem)
-                ((SP::cSPSpaceToolData_s0104_bcc0*)pOutItem)->FUN_0104cbd0(amount);
-            return true;
+    if (index < (uint32_t)mInventoryItems.size()) {
+        // Keep the initial lookup separate. VC9 retains the slot address for the tool cast.
+        cSpaceInventoryItem* pItem = mInventoryItems.mpBegin[index];
+        if (mInventoryItems.mpBegin[index]->mItemType == kItemTool && amount != -1) {
+            cSpaceInventoryItem* pTool = AsInventoryTool(mInventoryItems.mpBegin[index]);
+            cSpaceInventoryItem* pOutItem = AsInventoryTool(pOut->mpObject);
+            if (((ToolInst_s0104_cbc0*)pTool)->HasFlag()) {
+                int n = ((cTool_s00a0_2d30*)pTool)->GetStackCount();
+                if (n >= amount)
+                    ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104cc00(amount);
+                if (pOutItem)
+                    ((SP::cSPSpaceToolData_s0104_bcc0*)pOutItem)->FUN_0104cbd0(amount);
+                return true;
+            }
         }
-    }
-    pItem = mInventoryItems.mpBegin[index];
-    if (!pItem->mbIsUnique && amount != -1 && pItem->mItemCount != (uint32_t)amount) {
-        if ((int)pItem->mItemCount > amount) {
-            pItem->Duplicate((cSpaceInventoryItem**)pOut->Reset());
-            pOut->mpObject->mItemCount = amount;
-            mInventoryItems.mpBegin[index]->mItemCount -= amount;
-            return true;
+        pItem = mInventoryItems.mpBegin[index];
+        if (!pItem->mbIsUnique && amount != -1 && pItem->mItemCount != (uint32_t)amount) {
+            if ((int)pItem->mItemCount > amount) {
+                typedef void (__thiscall *DuplicateItem)(cSpaceInventoryItem*, cSpaceInventoryItem**);
+                // Select the Duplicate slot before Reset releases the previous output.
+                DuplicateItem* duplicate = &(*(DuplicateItem**)pItem)[9];
+                AutoRefCount<cSpaceInventoryItem>* result = pOut->Reset();
+                (*duplicate)(pItem, (cSpaceInventoryItem**)result);
+                pOut->mpObject->mItemCount = amount;
+                mInventoryItems.mpBegin[index]->mItemCount -= amount;
+                return true;
+            }
+            return false;
         }
-        return false;
+        pOut->Assign(mInventoryItems.mpBegin[index]);
+        pOut->mpObject->mpCargoSlot = 0;
+        {
+            cSpaceInventoryItem** p = mInventoryItems.mpBegin + index;
+            if (p + 1 < mInventoryItems.mpEnd)
+                VecDoCopy(p + 1, mInventoryItems.mpEnd, p);
+            mInventoryItems.mpEnd--;
+            cSpaceInventoryItem* pLast = *mInventoryItems.mpEnd;
+            if (pLast)
+                pLast->Release();
+        }
+        return true;
     }
-    cSpaceInventoryItem* pOld = pOut->mpObject;
-    if (pItem != pOld) {
-        if (pItem) pItem->AddRef();
-        pOut->mpObject = pItem;
-        if (pOld) pOld->Release();
-    }
-    pOut->mpObject->mpCargoSlot = 0;
-    {
-        cSpaceInventoryItem** p = mInventoryItems.mpBegin + index;
-        if (p + 1 < mInventoryItems.mpEnd)
-            VecDoCopy(p + 1, mInventoryItems.mpEnd, p);
-        mInventoryItems.mpEnd--;
-        cSpaceInventoryItem* pLast = *mInventoryItems.mpEnd;
-        if (pLast)
-            pLast->Release();
-    }
-    return true;
+    return false;
 }
 
 // @ 0x00c88060

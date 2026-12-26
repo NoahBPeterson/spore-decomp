@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006fd7d0  269  rw::graphics::ActiveState texture/sampler flush: behavior complete but cl's texture-table induction pointer (pcVar8) and the soft-state reload schedule differ throughout.
