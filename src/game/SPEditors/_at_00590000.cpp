@@ -674,10 +674,8 @@ typedef eastl::hashtable_s0059_5320<eastl::pair<uint64_t, bool>, eastl::fixed_ha
 typedef eastl::hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, eastl::allocator_s0059_5320> ItemCountMap;
 namespace eastl {
 template <>
-__forceinline void hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, allocator_s0059_5320, uint32_t>::DoFreeNodes(node_type** pBucketArray, uint32_t n)
-{
-    ((::C_005941f0*)this)->FUN_005941f0((::node_005941f0**)pBucketArray, n);
-}
+void hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, allocator_s0059_5320, uint32_t>::DoFreeNodes(
+    node_type** pBucketArray, uint32_t n);  // 0x007611f0, non-fixed allocator
 template <>
 __forceinline void hashtable_s0059_5320<pair<uint64_t, bool>, fixed_hashtable_allocator_s0059_5320, uint32_t>::DoFreeNodes(node_type** pBucketArray, uint32_t n)
 {
@@ -1050,6 +1048,14 @@ public:
     AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    T** AsPPTypeParam() {
+        if (mpObject) {
+            T* old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
 };
@@ -1185,20 +1191,30 @@ void cItemFlagMapHolder::Destroy()
     mMap.reset_buckets();
 }
 
-struct cItemRow { uint64_t mItemId; uint32_t mParentIndex; uint32_t pad; char data[0x1d8 - 0x10]; };
+struct cItemRow {
+    uint32_t mGroupId;
+    uint32_t mItemId;
+    uint32_t pad;
+    uint32_t mParentIndex;
+    char data[0x1d8 - 0x10];
+};
 class cItemTable {
 public:
     virtual int AddRef();
     virtual int Release();
     char pad_4[0x98 - 4];
-    cItemRow* mRowsBegin;   // +0x98
-    cItemRow* mRowsEnd;     // +0x9c
+    struct RowList {
+        cItemRow* mpBegin;
+        cItemRow* mpEnd;
+        uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+        const cItemRow& operator[](uint32_t i) const { return mpBegin[i]; }
+    } mRows;  // +0x98
 };
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 class cResourceManager {
 public:
     virtual void _v0(); virtual void _v1(); virtual void _v2();
-    virtual bool GetResource(const ResourceKey& key, EA::AutoRefCount<cItemTable>* pResource, int, int, int, int);
+    virtual bool GetResource(const ResourceKey& key, cItemTable** pResource, int, int, int, int);
 };
 
 class cCollectableItems_s0059_5320 {
@@ -1218,14 +1234,15 @@ void cCollectableItems_s0059_5320::RebuildItemLevels(const ResourceKey& key)
     levels.mnElementCount = 0;
 
     EA::AutoRefCount<cItemTable> table;
-    if (((SP::cResourceManager*)::SP::ResourceManager())->GetResource(key, &table, 0, 0, 0, 0)) {
+    SP::cResourceManager* resources = (SP::cResourceManager*)::SP::ResourceManager();
+    if (resources->GetResource(key, table.AsPPTypeParam(), 0, 0, 0, 0)) {
         EA::AutoRefCount<cItemTable> rows(table);
-        const uint32_t count = (uint32_t)(rows->mRowsEnd - rows->mRowsBegin);
-        for (uint32_t i = 0; i < count; ++i) {
-            const cItemRow& row = rows->mRowsBegin[i];
-            const uint64_t id = row.mItemId;
+        for (uint32_t i = 0, count = rows->mRows.size(); i < count; ++i) {
+            const cItemRow& row = rows->mRows[i];
+            const uint64_t id = ((uint64_t)row.mGroupId << 32) | row.mItemId;
             if (mStaticItemInfos.find(id) != mStaticItemInfos.end()) {
-                if (row.mParentIndex >= count || rows->mRowsBegin[row.mParentIndex].mItemId != row.mItemId || i < row.mParentIndex) {
+                if (row.mParentIndex >= count || row.mItemId != rows->mRows[row.mParentIndex].mItemId ||
+                    i < row.mParentIndex) {
                     ItemCountMap::iterator it = levels.find(id);
                     if (it != levels.end())
                         ++it->second;
