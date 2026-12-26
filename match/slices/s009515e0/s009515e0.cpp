@@ -77,15 +77,11 @@ class vector {
     if (p && ((int*)p)[-1] != 0)
       EASTL_allocator_deallocate(p);
   }
-  // @ 0x009518A0  vector<CurvePoint>::DoRealloc
-  // @ 0x00951900  vector<Math::Vector3>::DoRealloc
   __declspec(noinline) T* DoRealloc(unsigned n, const T* first, const T* last) {
     T* const p = DoAllocate(n);
     uninitialized_copy_ptr(first, last, p);
     return p;
   }
-  // @ 0x009519B0  vector<CurvePoint>::DoAssignFromIterator
-  // @ 0x00951A80  vector<Math::Vector3>::DoAssignFromIterator
   __declspec(noinline) void DoAssignFromIterator(const T* first, const T* last, random_access_iterator_tag) {
     const unsigned n = (unsigned)(last - first);
     if (n > (unsigned)(mpCapacity - mpBegin)) {
@@ -207,7 +203,6 @@ class AnimationCurve : public Object {
   static void operator delete(void* p, ICoreAllocator*) { FreeObject(p); }
 
   virtual int f1();
-  // @ 0x00951780  (scalar deleting destructor ??_G)
   virtual ~AnimationCurve() {}
   virtual int f3();
   virtual void GetProperty(PropertyRef* out);
@@ -232,7 +227,6 @@ class AnimationPath2D : public Object {
   static void operator delete(void* p, ICoreAllocator*) { FreeObject(p); }
 
   virtual int f1();
-  // @ 0x009517C0  (scalar deleting destructor ??_G)
   virtual ~AnimationPath2D() {}
   virtual int f3();
   virtual void GetProperty(PropertyRef* out);

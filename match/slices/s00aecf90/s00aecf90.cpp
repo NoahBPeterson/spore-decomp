@@ -47,7 +47,6 @@ extern "C" void FUN_01045a60();
 extern "C" void FUN_01046fc0();
 
 // --- real C++ reconstructions of the two assigned functions -----------------
-extern void* g_167acf4;                 // 0x0167acf4  global service object
 
 struct ServiceObj
 {
@@ -658,18 +657,6 @@ void cCommManager::OpenComm(int empireID, int planetID)
 }
 }  // namespace port_00aed2c0
 
-// @ 0x00aed3d0  (30 bytes)
-void FUN_00aed3d0()
-{
-    void** p = (void**)g_167acf4;
-    if (p != 0)
-    {
-        void** vtbl = (void**)*p;
-        ((void (__thiscall*)(void*, int))vtbl[0x2c / 4])(p, 1);
-        g_167acf4 = 0;
-    }
-}
-
 // The lazily created singleton behind 0x0167acf4 (a 4-byte object: just its vtable 0x0145c0b4).
 struct Service_s00ae_d4d0 {
     virtual void v00();
@@ -697,86 +684,3 @@ void* ServiceObj::Destroy(int flags)
     return this;
 }
 
-// ---------------------------------------------------------------------------
-// 0x00aed580: the same code as 0x00aed580, for the type used here.
-// ---------------------------------------------------------------------------
-namespace port_00aed580 {
-struct Bits160 {
-    unsigned mWord[5];
-    Bits160& operator&=(const Bits160& x)
-    {
-        for (unsigned i = 0; i < 5; i++)
-            mWord[i] &= x.mWord[i];
-        return *this;
-    }
-    Bits160& operator^=(const Bits160& x)
-    {
-        for (unsigned i = 0; i < 5; i++)
-            mWord[i] ^= x.mWord[i];
-        return *this;
-    }
-    bool any() const
-    {
-        for (unsigned i = 0; i < 5; i++) {
-            if (mWord[i])
-                return true;
-        }
-        return false;
-    }
-};
-inline Bits160 operator&(const Bits160& a, const Bits160& b) { return Bits160(a).operator&=(b); }
-inline Bits160 operator^(const Bits160& a, const Bits160& b) { return Bits160(a).operator^=(b); }
-struct IdVector {
-    unsigned* mpBegin;
-    unsigned* mpEnd;
-    unsigned* mpCapacity;
-    int size() const { return (int)(mpEnd - mpBegin); }
-    unsigned operator[](int n) const { return mpBegin[n]; }
-};
-struct cTechInfo {
-    bool IsUnlocked();                                              // 0x00fe4180
-};
-struct cTechTree {
-    cTechInfo* Find(unsigned id);                                   // 0x00bfc5f0
-};
-cTechTree* TechTree();                                              // 0x01002bd0
-struct cBadgeManager {
-    bool HasBadge(unsigned id);                                     // 0x00fee930
-};
-cBadgeManager* BadgeManager();                                      // 0x00feb9f0
-struct cToolRequirements {
-    Bits160  mRequired;                 // +0x00
-    Bits160  mForbidden;                // +0x14
-    char     mPad28[0x74 - 0x28];
-    IdVector mTechs;                    // +0x74
-    char     mPad80[0x9c - 0x80];
-    IdVector mBadges;                   // +0x9c
-    char     mPada8[0xb0 - 0xa8];
-    IdVector mForbiddenBadges;          // +0xb0
-};
-
-// @ 0x00aed580
-bool __stdcall CanUse(const cToolRequirements* pReq, const Bits160& flags)
-{
-    if ((flags & pReq->mForbidden).any())
-        return false;
-    if (((flags & pReq->mRequired) ^ pReq->mRequired).any())
-        return false;
-    const int nTechs = pReq->mTechs.size();
-    for (int i = 0; i < nTechs; ++i) {
-        if (!TechTree()->Find(pReq->mTechs[i])->IsUnlocked())
-            return false;
-    }
-    const int nBadges = pReq->mBadges.size();
-    for (int i = 0; i < nBadges; ++i) {
-        if (!BadgeManager()->HasBadge(pReq->mBadges[i]))
-            return false;
-    }
-    const int nForbidden = pReq->mForbiddenBadges.size();
-    for (int i = 0; i < nForbidden; ++i) {
-        if (BadgeManager()->HasBadge(pReq->mForbiddenBadges[i]))
-            return false;
-    }
-    return true;
-}
-}  // namespace port_00aed580

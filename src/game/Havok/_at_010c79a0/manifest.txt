@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_010c79a0.cpp  ?castRayWithCollector@hkMultiSphereShape@@UBEXABUhkShapeRayCastInput@@ABVhkCdBody@@AAVhkRayHitCollector@@@Z  010c79a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c79a0.cpp  ?calcStatistics@hkMultiRayShape@@UBEXPAVhkStatisticsCollector@@@Z  010c7a50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c79a0.cpp  ?querySphere@hkMoppBvTreeShape@@QBEXABUhkSphere@@AAU?$hkArray@I@@@Z  010c80b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c79a0.cpp  ?queryObb@hkMoppBvTreeShape@@QBEXABVhkTransform@@ABVhkVector4@@MAAU?$hkArray@I@@@Z  010c80e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

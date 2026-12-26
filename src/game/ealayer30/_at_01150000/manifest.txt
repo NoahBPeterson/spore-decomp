@@ -37,3 +37,6 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?Update@cRibbonEmitter@@SAHPAV1@PADE@Z  01151c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?GetSideInfo@HELPER_CMpegLayer3B_s0115b540@@QAE_NH@Z  0115b580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?BuildSegments@cRibbonEmitter@@QAEXXZ  01151570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_011559a0@@YAHPAUPan3dIir_s011559a0@@PAUMixer_s011559a0@@@Z  011559a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_01155bb0@Pan3dFir_s01155bb0@@QAEXMM@Z  01155bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_01155c80@@YAHPAUPan3dFir_s01155bb0@@PAX@Z  01155c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

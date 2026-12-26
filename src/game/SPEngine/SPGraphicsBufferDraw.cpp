@@ -8,6 +8,7 @@
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/graphics/IndexBuffer.h"
 #include "rw/graphics/CompiledState.h"
+#include "rw/graphics/ActiveState.h"
 extern unsigned int g_softStateUpdated;
 
 inline rw::graphics::VertexBuffer::BatchIterator::BatchIterator() {}
@@ -141,6 +142,7 @@ class CBufferDraw {
   bool LockIndexed(int vertexCount, void** outVertices, uint32_t* outStride,
                    int indexCount, int* outIndices, DrawStats* stats);        // 0x006ddb40
   void Unlock();                                                              // 0x006dd8b0
+  void FUN_006dd4d0();                                                        // 0x006dd4d0
   static void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);
 };
 
@@ -171,6 +173,15 @@ void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor* desc)
     g_softStateUpdated |= 0x100000;
   g_vertexDescriptor = desc;
   GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)desc);
+}
+
+extern unsigned int g_rasterDelta;                                            // 0x016f8b00
+
+// @ 0x006dd2e0
+void FUN_006dd2e0(unsigned int slot, const rw::graphics::Raster* raster)
+{
+  rw::graphics::ActiveState::SetTexture(slot, raster);
+  g_rasterDelta |= 1 << slot;
 }
 
 void* operator new(size_t size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);
@@ -213,6 +224,28 @@ void CBufferDraw::Init()
   }
   mpIndexBuffer = (rw::graphics::IndexBuffer*)FUN_00762c60((int)g_15d07b0, 0x3ff0, 0xbfd0, 8, 4, 0);
   mIndexWritePos = 0;
+}
+
+void DestroyVertexBufferEntry(void* buffer);                                  // 0x00762a00
+extern "C" void __cdecl DestroyIndexBufferEntry(void* buffer) throw(...);      // 0x00762a30
+void FUN_006de350();                                                          // releases the shared quad index buffer
+void operator delete[](void* p);
+
+// @ 0x006dd4d0
+void CBufferDraw::FUN_006dd4d0()
+{
+  if (mpIndexBuffer) {
+    DestroyIndexBufferEntry(mpIndexBuffer);
+    mpIndexBuffer = 0;
+  }
+  for (int slot = 0; slot < 12; slot++) {
+    mVertexDescs[slot] = 0;
+    DestroyVertexBufferEntry(mVertexBuffers[slot]);
+    mVertexBuffers[slot] = 0;
+    operator delete[]((void*)mStripPrevVertex[slot]);
+    mStripPrevVertex[slot] = 0;
+  }
+  FUN_006de350();
 }
 
 // @ 0x006dd540
@@ -417,6 +450,16 @@ bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* out
   return false;
 }
 
+// @ 0x006ddc90
+void FUN_006ddc90()
+{
+  if (g_bufferDraw) {
+    g_bufferDraw->FUN_006dd4d0();
+    operator delete[](g_bufferDraw);
+    g_bufferDraw = 0;
+  }
+}
+
 // @ 0x006ddcc0
 extern "C" bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4) throw(...) // @ 0x006ddcc0
 {
@@ -426,6 +469,37 @@ extern "C" bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4)
         return true;
     ((CBufferDraw*)gBufferDrawImpl)->Unlock();
     return false;
+}
+
+// @ 0x006ddd10
+void __cdecl FUN_006ddd10(int primType, void* stats)
+{
+  g_bufferDraw->Unlock();
+  g_bufferDraw->mPrimitiveType = primType;
+  GlobalState_D3D9Sync();
+  g_bufferDraw->IssueDraw((DrawStats*)stats);
+}
+
+// @ 0x006ddd40
+extern "C" void FUN_006ddd40(int primType, void* state, void* stats)
+{
+  g_bufferDraw->Unlock();
+  (*(rw::graphics::CompiledState**)((char*)state + 4))->Dispatch();
+  GlobalState_D3D9Sync();
+  g_bufferDraw->mPrimitiveType = primType;
+  g_bufferDraw->IssueDraw((DrawStats*)stats);
+}
+
+// @ 0x006ddd80
+void __cdecl SubmitBufferDrawQuad(int primType, int state, int arg2, int stats)
+{
+  g_bufferDraw->Unlock();
+  (*(rw::graphics::CompiledState**)(state + 4))->Dispatch();
+  rw::graphics::ActiveState::SetTexture(0, *(const rw::graphics::Raster**)arg2);
+  g_rasterDelta |= 1;
+  GlobalState_D3D9Sync();
+  g_bufferDraw->mPrimitiveType = primType;
+  g_bufferDraw->IssueDraw((DrawStats*)stats);
 }
 
 // @ 0x006ddde0
@@ -462,6 +536,19 @@ extern "C" void __cdecl FUN_006ddeb0(int vertexCount, void** outVertices, uint32
                                      int* outIndices, DrawStats* stats)
 {
     ((CBufferDraw*)gBufferDrawImpl)->LockIndexed(vertexCount, outVertices, outStride, indexCount, outIndices, stats);
+}
+
+// @ 0x006ddef0
+void __cdecl FUN_006ddef0(void* stats)
+{
+  if (g_bufferDraw->mbVertexLocked || g_bufferDraw->mbIndexLocked)
+    g_bufferDraw->Unlock();
+  g_bufferDraw->IssueDraw((DrawStats*)stats);
+  g_bufferDraw->mActiveSlot = 0xc;
+  g_bufferDraw->mPrimitiveType = 6;
+  g_bufferDraw->mReserved1A8[0] = 0;
+  g_bufferDraw->mReserved1A8[1] = 0;
+  g_bufferDraw->mbActive = 0;
 }
 
 struct Vec2_s006ddf80 {
@@ -542,6 +629,35 @@ extern "C" void DrawFullscreenQuad(int compiledState, int arg2, int stats) throw
   g_bufferDraw->mPrimitiveType = 5;
   g_bufferDraw->IssueDraw((DrawStats*)stats);
   DAT_016f9200 = prevMode;
+}
+
+struct RwMesh;
+extern "C" RwMesh* __cdecl CreateMesh(int count) throw(...);                   // 0x00761840
+extern int gSharedBufferRefCount;                                             // 0x016079a8
+
+// Creates the shared quad mesh and index buffer for the first user.
+// @ 0x006de2a0
+void __cdecl FUN_006de2a0()
+{
+  if (gSharedBufferRefCount == 0) {
+    DAT_016079a0 = CreateMesh(1);
+    DAT_016079a4 = (rw::graphics::IndexBuffer*)FUN_00762c60((int)g_15d07b0, 0xffc, 0x2ff4, 8, 4, 0);
+    void* locked[3];
+    if (((IBuf*)DAT_016079a4)->Lock(2, locked) != 0) {
+      short* indices = (short*)locked[0];
+      for (int vertex = 0; vertex < 0x1ff8; vertex += 4) {
+        indices[0] = (short)vertex;
+        indices[1] = (short)vertex + 1;
+        indices[2] = (short)vertex + 2;
+        indices[3] = (short)vertex;
+        indices[4] = (short)vertex + 2;
+        indices[5] = (short)vertex + 3;
+        indices += 6;
+      }
+      ((IBuf*)DAT_016079a4)->Unlock(locked);
+    }
+  }
+  gSharedBufferRefCount++;
 }
 
 // 0x006dd310: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.

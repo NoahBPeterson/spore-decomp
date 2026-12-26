@@ -44,11 +44,6 @@ struct SubMixObj
     uint32_t FUN_011378a0(uint8_t slot);           // 0x011378a0
     uint32_t FUN_0115d180(void* dst, uint32_t n);  // 0x0115d180
 };
-struct Filter
-{
-    void FUN_0114f100(void* a, void* b, void* coeffs);   // 0x0114f100
-    void FUN_0114f4f0(void);                             // 0x0114f4f0
-};
 struct ButterworthObj
 {
     void FUN_01160dc0(void);                                        // 0x01160dc0
@@ -314,50 +309,6 @@ void Pan3D::FUN_011531c0(float ang, float q)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x011532b0
-// ---------------------------------------------------------------------------
-uint32_t __cdecl FUN_011532b0(int self, int ctx)
-{
-    float sr = *(float*)(*(int*)(ctx + 0x30018) + 0xc);
-    float phase = (*(float*)(self + 0x28) / sr) * 6.2831855f;
-
-    if (!(0.003141593f >= phase) && *(float*)(self + 0x30) != 1.0f)
-    {
-        if (*(int*)(self + 0x98) == 0)
-            *(int*)(self + 0x98) = 1;
-        if (phase > 3.138451f)
-            phase = 3.138451f;
-        if (phase != *(float*)(self + 0xb0) || *(float*)(self + 0x30) != *(float*)(self + 0xb4))
-        {
-            ((Pan3D*)self)->FUN_011531c0(phase, *(float*)(self + 0x30));
-            *(float*)(self + 0xb4) = *(float*)(self + 0x30);
-            *(float*)(self + 0xb0) = phase;
-        }
-        int node0c = *(int*)(ctx + 0x3000c);
-        int node10 = *(int*)(ctx + 0x30010);
-        for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
-            ((Filter*)(self + 0x38 + ch * 0x10))->FUN_0114f100(
-                (void*)(*(int*)(node10 + 4) + *(uint16_t*)(node10 + 0xe) * ch * 4),
-                (void*)(*(int*)(node0c + 4) + *(uint16_t*)(node0c + 0xe) * ch * 4),
-                (void*)(self + 0x9c));
-        int tmp = *(int*)(ctx + 0x30010);
-        *(int*)(ctx + 0x30010) = *(int*)(ctx + 0x3000c);
-        *(int*)(ctx + 0x3000c) = tmp;
-        return 1;
-    }
-
-    if (*(int*)(self + 0x98) == 1)
-    {
-        for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
-            ((Filter*)(self + 0x38 + ch * 0x10))->FUN_0114f4f0();
-        *(int*)(self + 0x98) = 0;
-    }
-    *(float*)(self + 0xb4) = *(float*)(self + 0x30);
-    *(float*)(self + 0xb0) = phase;
-    return 1;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x01153460  rw::audio::core::Pan3D::Update2D
 // ---------------------------------------------------------------------------
 void Pan3D::FUN_01153460(float ang)
@@ -374,45 +325,6 @@ void Pan3D::FUN_01153460(float ang)
     *(float*)((char*)this + 0x98) = half;
     *(float*)((char*)this + 0x9c) = gap * scale;
     *(float*)((char*)this + 0xa0) = half;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01153500
-// ---------------------------------------------------------------------------
-uint32_t __cdecl FUN_01153500(int self, int ctx)
-{
-    float phase = (*(float*)(self + 0x28) /
-                   *(float*)(*(int*)(ctx + 0x30018) + 0xc)) * 6.2831855f;
-
-    if (phase >= 3.138451f)
-    {
-        if (*(float*)(self + 0xa4) < 3.138451f)
-        {
-            for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
-                ((Filter*)(self + 0x30 + ch * 0x10))->FUN_0114f4f0();
-        }
-        *(float*)(self + 0xa4) = phase;
-        return 1;
-    }
-
-    if (phase < 0.003141593f)
-        phase = 0.003141593f;
-    if (phase != *(float*)(self + 0xa4))
-    {
-        ((Pan3D*)self)->FUN_01153460(phase);
-        *(float*)(self + 0xa4) = phase;
-    }
-    int node0c = *(int*)(ctx + 0x3000c);
-    int node10 = *(int*)(ctx + 0x30010);
-    for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
-        ((Filter*)(self + 0x30 + ch * 0x10))->FUN_0114f100(
-            (void*)(*(int*)(node10 + 4) + *(uint16_t*)(node10 + 0xe) * ch * 4),
-            (void*)(*(int*)(node0c + 4) + *(uint16_t*)(node0c + 0xe) * ch * 4),
-            (void*)(self + 0x90));
-    int tmp = *(int*)(ctx + 0x30010);
-    *(int*)(ctx + 0x30010) = *(int*)(ctx + 0x3000c);
-    *(int*)(ctx + 0x3000c) = tmp;
-    return 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -580,13 +492,4 @@ uint32_t __cdecl FUN_01153a00(int self, int ctx)
     }
     ((Biquad*)(self + 0x40))->FUN_011631c0((void*)ctx, *(uint8_t*)(self + 0x21));
     return 1;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01153b00
-// ---------------------------------------------------------------------------
-void* __fastcall FUN_01153b00(void* self)
-{
-    operator_new_arr(self, 0, 0x30);
-    return self;
 }

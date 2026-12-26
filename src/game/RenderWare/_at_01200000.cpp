@@ -2439,6 +2439,95 @@ void* Tree::m01204c60(void* tree, const float* start, const float* finish)
     return this;
 }
 
+// Resource sizes of the vertex pool: element 0 holds the block's size and alignment.
+// The header declares the (size, alignment) constructor without a body; this is the inline one retail used.
+struct BlockDescriptor_s012055f0 : rw::BaseResourceDescriptor {
+    BlockDescriptor_s012055f0() {}
+    BlockDescriptor_s012055f0(unsigned int size, unsigned int alignment)
+    {
+        m_size = size;
+        m_alignment = alignment;
+    }
+};
+struct PoolDescriptor_s012055f0 : rw::BaseResourceDescriptors<4> {
+    PoolDescriptor_s012055f0(unsigned int size, unsigned int alignment)
+    {
+        m_baseResourceDescriptors[0] = BlockDescriptor_s012055f0(size, alignment);
+    }
+};
+
+// Places one block behind another: pads the size to the second block's alignment, then adds its size.
+static inline void Append_s012055f0(rw::BaseResourceDescriptor& d, const rw::BaseResourceDescriptor& o)
+{
+    d.m_size = (d.m_size + o.m_alignment - 1) & ~(o.m_alignment - 1);
+    d.m_size += o.m_size;
+}
+
+// @ 0x012055f0
+// Sizes the vertex pool (w, h, depth; the other three arguments are unused).
+extern "C" __declspec(noinline) PoolDescriptor_s012055f0 FUN_012055f0(int w, int h, int depth, int self, int a2, int a5)
+{
+    BlockDescriptor_s012055f0 d((((unsigned int)(h + 7) >> 3) + 0x14 + (w + h) * 4) * 4, 16);
+    BlockDescriptor_s012055f0 tree;   // a 0x30-byte header and `depth` 0x20-byte entries
+    tree = BlockDescriptor_s012055f0(depth * 0x20 + 0x30, 16);
+    Append_s012055f0(d, tree);
+    return PoolDescriptor_s012055f0(d.m_size, d.m_alignment);
+}
+
+struct PoolTree_s01205670 { int pad0; int depth; };
+struct VolPoolSizer {
+    char pad00[0x20];
+    int mField20;                   // +0x20
+    char pad24[4];
+    int mHeight;                    // +0x28
+    char pad2c[4];
+    int mWidth;                     // +0x30
+    char pad34[8];
+    PoolTree_s01205670* mpTree;     // +0x3c
+    unsigned int Size();
+};
+
+// @ 0x01205670
+unsigned int VolPoolSizer::Size()
+{
+    int depth = mpTree->depth;
+    return FUN_012055f0(mWidth, mHeight, depth, (int)this, mField20, 0x50).m_baseResourceDescriptors[0].m_size;
+}
+
+// A record whose four self-relative members at +0x34..+0x40 are rebased when it is stored or loaded.
+struct VolumeRecord_s012056a0 {
+    char pad00[0x20];
+    void* mpVTable;                 // +0x20
+    char pad24[0x34 - 0x24];
+    int mOffset34;                  // +0x34
+    int mOffset38;                  // +0x38
+    int mOffset3c;                  // +0x3c
+    int mOffset40;                  // +0x40
+};
+
+__declspec(noinline) int rwcVolumeInstanceInitialize(void* a, void* b);    // 0x012070e0
+__declspec(noinline) void* rwcVolumeRelocateReturnSecond(void* a, void* b);    // 0x012070a0
+
+// @ 0x012056a0
+void FUN_012056a0(int a, int b)
+{
+    VolumeRecord_s012056a0* record = (VolumeRecord_s012056a0*)a;
+    rwcVolumeInstanceInitialize((void*)record->mOffset3c, (void*)b);
+    // Slide the four instance fields down by (a - base).
+    int d = (int)((Base20Ctx*)b)->mpBase;
+    int delta = a;
+    delta -= d;
+    int v34 = record->mOffset34 - delta;
+    int v38 = record->mOffset38 - delta;
+    int v3c = record->mOffset3c - delta;
+    int v40 = record->mOffset40 - delta;
+    record->mOffset34 = v34;
+    record->mOffset38 = v38;
+    record->mOffset3c = v3c;
+    record->mOffset40 = v40;
+    rwcVolumeRelocateReturnSecond(record, (void*)b);
+}
+
 void rwcVolumeRelocateFixupNoOp(void* a, void* b);    // 0x01207110
 extern "C" void __cdecl FUN_012070c0(void* object, int base, int context);     // 0x012070c0  thunk_FUN_011fb220
 
@@ -2458,6 +2547,79 @@ extern "C" void __cdecl FUN_012056f0(int record, int base, int context)
     *(int*)(record + 0x3c) = volume;
     *(int*)(record + 0x40) = fourth;
     ((void(__cdecl*)(void*, int, int))&rwcVolumeRelocateFixupNoOp)((void*)volume, base, context);
+}
+
+extern "C" int __cdecl FUN_012070d0(void* object, void* context);    // 0x012070d0  thunk_FUN_012057f0
+__declspec(noinline) int rwcVolumeRelocateFixupReturnOne(void* a, void* b);    // 0x01207140
+extern "C" char g_15d0a7c[];   // 0x015d0a7c
+
+// @ 0x01205740
+int FUN_01205740(int a, int b)
+{
+    VolumeRecord_s012056a0* record = (VolumeRecord_s012056a0*)a;
+    if (FUN_012070d0(record, (void*)b) == 0)
+        return 0;
+    int delta = a - (int)((ArenaCtx*)b)->mpBase;
+    record->mOffset34 += delta;
+    record->mOffset38 += delta;
+    record->mOffset3c += delta;
+    record->mOffset40 += delta;
+    int e = record->mOffset3c;
+    rwcVolumeRelocateFixupReturnOne((void*)e, (void*)b);
+    record->mpVTable = g_15d0a7c;
+    return 1;
+}
+
+extern "C" char g_15d0abc[];   // 0x015d0abc
+extern "C" char g_15d0a98[];   // 0x015d0a98
+extern "C" char g_15d0a58[];   // 0x015d0a58
+extern "C" char g_15d0b04[];   // 0x015d0b04
+extern "C" char g_15d0ae0[];   // 0x015d0ae0
+
+// @ 0x012057a0
+// Fills the volume-class table, indexed by volume type.
+int FUN_012057a0()
+{
+    g_171e598[0] = 0;
+    g_171e598[1] = (int)g_15d0abc;
+    g_171e598[2] = (int)g_15d0a98;
+    g_171e598[3] = (int)g_15d0a58;
+    g_171e598[4] = (int)g_15d0b04;
+    g_171e598[5] = (int)g_15d0ae0;
+    return 1;
+}
+
+// The dot product of the first three components, summed with shuffles as retail does.
+static __forceinline float Dot3_s01205820(const float* a, const float* b)
+{
+    __m128 va = *(const __m128*)a;
+    __m128 vb = *(const __m128*)b;
+    __m128 p = _mm_mul_ps(vb, va);
+    __m128 s1 = _mm_shuffle_ps(p, p, 2);
+    __m128 s2 = _mm_shuffle_ps(p, p, 1);
+    s1 = _mm_add_ps(s2, s1);
+    p = _mm_add_ps(p, s1);
+    __m128 r = _mm_shuffle_ps(p, p, 0);
+    return ((float*)&r)[0];
+}
+// Retail clears the sign bit with an integer AND.
+static __forceinline float Abs_s01205820(float v)
+{
+    unsigned int b = *(unsigned int*)&v;
+    b &= 0x7fffffffu;
+    return *(float*)&b;
+}
+
+// @ 0x01205820
+// The interval of a capsule along the direction `b`.
+void CapsuleQueryInterval(float* a, float* b, float* out)
+{
+    float d = Dot3_s01205820(a, b);
+    out[1] = d;
+    *out = d;
+    float e = a[0x1c] * Abs_s01205820(Dot3_s01205820(b, a + 0x10));
+    *out = d - e;
+    out[1] = d + e;
 }
 
 // @ 0x01205c00
@@ -2532,7 +2694,6 @@ void CapsuleQueryFunc(CapsuleQuery* q, const void* unused, const __m128* dir, Ca
     }
 }
 
-void CapsuleQueryInterval();          // 0x01205820
 void CapsuleQueryIntervals();         // 0x012058e0
 void CapsuleQueryRelocate();          // 0x011fb220
 
@@ -3218,6 +3379,29 @@ static __forceinline __m128 NormalizeSafe(__m128 d)
     r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
     r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
     return _mm_mul_ps(d, r);
+}
+
+// A box's centre line along its second axis.
+struct OrientedBox {
+    __m128 row0;            // +0x00
+    __m128 axis;            // +0x10
+    __m128 row2;            // +0x20
+    __m128 center;          // +0x30
+    float  field40;         // +0x40
+    float  halfLength;      // +0x44
+    int BuildSegment(int a, int b, FeatureOut* out);
+};
+
+// @ 0x012059b0
+// Stores the centre line, as a segment, in the feature record `out`.
+int OrientedBox::BuildSegment(int, int, FeatureOut* out)
+{
+    __m128 extent = _mm_mul_ps(axis, _mm_load_ps1(&halfLength));
+    __m128 lo = _mm_sub_ps(center, extent);
+    __m128 hi = _mm_add_ps(center, extent);
+    *(SPSegment*)&out->corner[0] = SPSegment(hi, lo);
+    out->type = 1;
+    return 1;
 }
 
 // cross(a, b)

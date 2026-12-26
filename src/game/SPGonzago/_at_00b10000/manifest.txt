@@ -84,3 +84,9 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b19a90@@YAHPBUstring8_s00b19440@@@Z  00b19a90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b19ad0@@YAIPBUstring8_s00b19440@@@Z  00b19ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b19b10@@YAHPAXPBD@Z  00b19b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?SetZoomDelta@cTerrainCameraController_b148c0@@QAEXH@Z  00b159e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?resize@RunInfoVector@@QAEXI@Z  00b15a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b16270@cTerrainCameraController_b148c0@@QAEXXZ  00b16270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b16450@@YAXPAMPAH@Z  00b16450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b16490@@YAXPAMM@Z  00b16490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b16520@@YADPAX000PAM@Z  00b16520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

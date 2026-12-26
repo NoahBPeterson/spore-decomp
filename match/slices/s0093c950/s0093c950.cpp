@@ -633,7 +633,7 @@ bool SplitTokenDelimited(const wchar_t* pSource, unsigned int nSourceLength, wch
 }
 
 // ---------------------------------------------------------------------------------------------
-// @ 0x0093D3A0 / 0x0093D410  EA::Text::MatchPattern
+// @ 0x0093D3A0  EA::Text::MatchPattern
 // ---------------------------------------------------------------------------------------------
 template <class CharT>
 bool MatchPattern(const CharT* pElement, const CharT* pPattern) {

@@ -72,7 +72,6 @@ public:
 };
 } } }
 void  __cdecl Sub_11e0744(void* dst, void* src, unsigned count);      // 0x11e0744
-void  __cdecl Sub_11594e0(int a);                      // 0x11594e0
 int   __cdecl FUN_011686e0(void);                       // 0x11686e0
 void  __cdecl FUN_011686fd(int* out, int leaf);         // 0x11686fd
 float __cdecl FUN_01163ce0(float x);                    // 0x1163ce0
@@ -81,51 +80,8 @@ void  __cdecl Sub_1168960(void* st, int a, int b);     // 0x1168960
 void  __cdecl Sub_11596d0(void* a, void* b);           // 0x11596d0
 void  __cdecl Sub_1168730(void* st, int pitch);        // 0x1168730
 
-// declaration-only thiscall stubs
-struct PlugInStub { void Initialize(); };                              // 0x114f4f0
-struct MixStub    { void FUN_0114f100(void* a, void* b, void* c); };   // 0x114f100
-struct SubObj {
-    void FUN_011604d0(void* buf, int n);       // 0x11604d0
-    void FUN_01160540(void);                   // 0x1160540
-    void FUN_01160790(void* ctx, void* buf);   // 0x1160790
-};
-
-struct VoiceStub {
-    char           pad00[0x40];
-    float          mFilt[0x20];      // +0x40
-    float          mSpan;            // +0xc0
-    char           padc4[0x08];      // +0xc4
-    unsigned short mSubOff;          // +0xcc
-    void FUN_01155bb0(float a, float b);   // 0x1155bb0
-    void FUN_011558f0(float a, float b);   // 0x11558f0
-};
-
 static inline int Rnd255(double v) {
     return _mm_cvtss_si32(_mm_set_ss((float)(v * 255.0)));
-}
-
-// The original computes the sinc coefficients with x87 `fsin` (no CRT `sin` import);
-// reproduce the exact extended-precision sequence so no import is called and the
-// stored single is bit-identical.
-static float X87Sinc(int t, float upper, float lower) {
-    volatile int          tt = t;
-    volatile float        up = upper, lo = lower, pi = 3.1415927f;
-    float r;
-    __asm {
-        fild  tt
-        fld   st(0)
-        fmul  up
-        fsin
-        fld   st(1)
-        fmul  lo
-        fsin
-        fsubp st(1), st(0)
-        fld   st(1)
-        fmul  pi
-        fdivp st(1), st(0)
-        fstp  r
-    }
-    return r;
 }
 
 // CPUID is not an intrinsic in cl 13.10; the original used an __asm block for it.
@@ -141,92 +97,6 @@ static void CpuId(int* out, int leaf) {
         mov  [p+12], edx
         pop  ebx
     }
-}
-
-// @ 0x011559a0
-int FUN_011559a0(int obj, int ctx) {
-    const float inv = 1.0f / Af(*(int*)(ctx + 0x30018) + 0xc);
-    float a = Af(obj + 0x28) * inv * 6.2831855f;
-    float b = Af(obj + 0x30) * inv * 6.2831855f;
-    if (a < 0.003141593f)
-        a = 0.003141593f;
-    else if (a > 3.138451f)
-        a = 3.138451f;
-    if (b < 0.003141593f)
-        b = 0.003141593f;
-
-    if ((a <= 1.5707964f && b > (3.1415927f - a) * 2.0f) || (a > 1.5707964f && b > a * 2.0f)) {
-        if (!((Af(obj + 0xac) <= 1.5707964f && Af(obj + 0xb0) > (3.1415927f - Af(obj + 0xac)) * 2.0f) ||
-              (Af(obj + 0xac) > 1.5707964f && Af(obj + 0xb0) > Af(obj + 0xac) * 2.0f))) {
-            for (unsigned int ch = 0; ch < (unsigned char)A8(obj + 0x21); ch++)
-                ((PlugInStub*)(obj + 0x38 + ch * 0x10))->Initialize();
-        }
-        Af(obj + 0xac) = a;
-        Af(obj + 0xb0) = b;
-        return 1;
-    }
-    if (a != Af(obj + 0xac) || b != Af(obj + 0xb0)) {
-        ((VoiceStub*)obj)->FUN_011558f0(a, b);
-        Af(obj + 0xac) = a;
-        Af(obj + 0xb0) = b;
-    }
-    const int input = *(int*)(ctx + 0x3000c);
-    const int output = *(int*)(ctx + 0x30010);
-    for (unsigned int ch = 0; ch < (unsigned char)A8(obj + 0x21); ch++)
-        ((MixStub*)(obj + 0x38 + ch * 0x10))->FUN_0114f100(
-            (float*)*(int*)(output + 4) + *(unsigned short*)(output + 0xe) * ch,
-            (float*)*(int*)(input + 4) + *(unsigned short*)(input + 0xe) * ch, (void*)(obj + 0x98));
-    const int swapped = *(int*)(ctx + 0x30010);
-    *(int*)(ctx + 0x30010) = *(int*)(ctx + 0x3000c);
-    *(int*)(ctx + 0x3000c) = swapped;
-    return 1;
-}
-
-// @ 0x01155bb0
-void VoiceStub::FUN_01155bb0(float center, float width) {
-    SubObj* const convolver = (SubObj*)((char*)this + mSubOff);
-    float lower = center - width * 0.5f;
-    if (lower < 0.0f) lower = 0.0f;
-    float upper = width * 0.5f + center;
-    if (upper > 3.1415927f) upper = 3.1415927f;
-
-    for (int i = 0; i < 0x20; i++) {
-        const int t = i - 0x20;
-        mFilt[i] = (float)((sin((double)(t * upper)) - sin((double)(t * lower))) / (t * 3.1415927f));
-    }
-    mSpan = (upper - lower) * 0.31830987f;
-    convolver->FUN_011604d0(mFilt, 0x40);
-}
-
-// @ 0x01155c80
-int FUN_01155c80(int obj, int ctx) {
-    const int sub = obj + (unsigned short)A16(obj + 0xcc);
-    const float inv = 1.0f / Af(*(int*)(ctx + 0x30018) + 0xc);
-    float a = Af(obj + 0x28) * inv * 6.2831855f;
-    float b = Af(obj + 0x30) * inv * 6.2831855f;
-
-    if (a < 0.0f)
-        a = 0.0f;
-    else if (a > 3.1415927f)
-        a = 3.1415927f;
-    if (b < 0.0f)
-        b = 0.0f;
-
-    if ((a <= 1.5707964f && b > (3.1415927f - a) * 2.0f) || (a > 1.5707964f && b > a * 2.0f)) {
-        if (!((Af(obj + 0xc4) <= 1.5707964f && Af(obj + 0xc8) > (3.1415927f - Af(obj + 0xc4)) * 2.0f) ||
-              (Af(obj + 0xc4) > 1.5707964f && Af(obj + 0xc8) > Af(obj + 0xc4) * 2.0f)))
-            ((SubObj*)sub)->FUN_01160540();
-        Af(obj + 0xc4) = a;
-        Af(obj + 0xc8) = b;
-        return 1;
-    }
-    if (a != Af(obj + 0xc4) || b != Af(obj + 0xc8)) {
-        ((VoiceStub*)obj)->FUN_01155bb0(a, b);
-        Af(obj + 0xc4) = a;
-        Af(obj + 0xc8) = b;
-    }
-    ((SubObj*)sub)->FUN_01160790((void*)ctx, (void*)(obj + 0x40));
-    return 1;
 }
 
 // @ 0x01155e10
@@ -327,16 +197,6 @@ void FUN_01156310(int param_1, float* param_2) {
     param_2[5] = 0.0f;
 }
 
-// @ 0x01156380
-void FUN_01156380(void) {
-    FUN_01133450();
-    void* p = Ap((int)g_16f16d0);
-    if (p != 0)
-        ((rw::audio::core::System*)Ap((int)g_16e61a8))->Free(p, 0);
-    A32((int)g_16f16d0) = 0;
-    FUN_01133460();
-}
-
 // @ 0x011563b0
 void FUN_011563b0(void) {
     g_16e7bd0[0] = 0.0f;
@@ -358,30 +218,6 @@ void FUN_011563b0(void) {
     g_16e7cbc[5] = 0;
 }
 
-// six words of 0x015c3828.. offset by the argument into 0x016f16d4..
-extern "C" int g_base_15c3828[6];
-extern "C" int g_rebased_16f16d4[6];
-
-// @ 0x01156480
-void FUN_01156480(int param_1) {
-    g_rebased_16f16d4[0] = g_base_15c3828[0] + param_1;
-    g_rebased_16f16d4[1] = g_base_15c3828[1] + param_1;
-    g_rebased_16f16d4[2] = g_base_15c3828[2] + param_1;
-    g_rebased_16f16d4[3] = g_base_15c3828[3] + param_1;
-    g_rebased_16f16d4[4] = g_base_15c3828[4] + param_1;
-    g_rebased_16f16d4[5] = g_base_15c3828[5] + param_1;
-}
-
-// @ 0x011564e0
-void FUN_011564e0(int param_1) {
-    unsigned short v = A16(param_1 + 0xa);
-    unsigned short r;
-    if (v > 0x2000) r = 0x2000;
-    else if (v < 0x800) r = 0x800;
-    else return;
-    A16(param_1 + 0xa) = r;
-}
-
 // @ 0x01156530
 uint32_t FUN_01156530(void) {
     OSVERSIONINFOA os;
@@ -399,35 +235,6 @@ uint32_t FUN_01156530(void) {
     CpuId(cpu, 0x80000001);
     if (cpu[3] & 0x80000000) r |= 4;
     return r;
-}
-
-extern "C" unsigned char g_016e7c78[];
-extern "C" unsigned char g_016e7c20[];
-struct VoiceSlot
-{
-    int            mState;
-    char           pad04[0x20];
-    unsigned char  mChannel;
-    char           pad25[0x44];
-    unsigned char  mActive;
-    char           pad6a[0x1a];
-};
-#define VOICES (*(VoiceSlot**)g_016e7c78)
-#define VOICE_COUNT (*(short*)g_016e7c20)
-// @ 0x01156660
-int FUN_01156660(int param_1, int* param_2) {
-    int c = VOICES[param_1].mChannel;
-    if (c != 0) {
-        while (++*param_2 < VOICE_COUNT) {
-            VoiceSlot* v = &VOICES[*param_2];
-            if (v->mChannel == c && v->mActive == 1 && v->mState >= 0)
-                return 1;
-        }
-    } else if (*param_2 < 0) {
-        *param_2 = param_1;
-        return 1;
-    }
-    return 0;
 }
 
 // @ 0x011566f0
@@ -479,11 +286,4 @@ void MIX_setpitch(int param_1, int param_2) {
         Sub_11596d0((void*)(p + 0x40), st);
     }
     Sub_1168730((void*)*(int*)(p + 0x50), param_2);
-}
-
-// @ 0x01156940
-void FUN_01156940(int param_1) {
-    int p = param_1 * 0x5c + A32((int)g_16e8174);
-    if (*(int*)(p + 0x4c) != 0)
-        Sub_11594e0(*(int*)(p + 0x4c));
 }

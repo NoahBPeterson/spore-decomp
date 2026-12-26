@@ -1810,7 +1810,18 @@ struct IRefObj_s0055_ce80 {
 // ---- items of slice s0055ce80 end
 
 // ---- items of slice s0055dce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }   // 0x00425990
+struct PaintValues_s0055ec10 {                             // eastl::vector<uint32_t> at PaintStub+4
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
+    __forceinline void ClearAndFree() {
+        ScratchSlots<3>(); // Reserved inline-callee locals in this /Od module.
+        for (uint32_t* p = mpBegin; p < mpEnd; ++p) {}
+        ((mig_s00425240::ObjectVector*)this)->Free();
+    }
+};
 struct PaintStub {
+    void* mVTable;
+    PaintValues_s0055ec10 mValues;
     unsigned char FUN_0055dfe0();
     void* FUN_0055eae0(int* first, int count);
     char FUN_0055eb70(int* p);
@@ -6666,6 +6677,16 @@ void* PaintStub::FUN_0055eae0(int* first, int count)
 }
 
 // @ 0x0055e190  sym=?Rebuild@Owner@rb@@QAE_N_N0@Z
+extern char g_013eb394[]; // Skinner::PaintSystem base table
+// @ 0x0055ec10
+void* PaintStub::FUN_0055ec10(unsigned flags) {
+    mValues.ClearAndFree();
+    mVTable = g_013eb394;
+    if (flags & 1)
+        eastl::EASTL_allocator_deallocate(this);
+    return this;
+}
+
 extern char g_013eb394[]; // Skinner::PaintSystem base table
 extern "C" void EASTL_allocator_de190(void* p); // 0x00f47380
 namespace eastl { struct allocator_e190 { allocator_e190() {} }; }

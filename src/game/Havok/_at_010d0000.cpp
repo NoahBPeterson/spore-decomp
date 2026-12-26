@@ -1027,6 +1027,9 @@ struct hkHeightFieldAgent : hkCollisionAgent_s010d_cd40 {
     uint32_t m_pad14;                                      // +0x14, object size 0x18
     hkHeightFieldAgent(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr);
     virtual void processCollision(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
+    virtual void cleanup();
+    static hkCollisionAgent_s010d_cd40* createHeightFieldBAgent(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b,
+                                                                const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr);   // 0x010dcc80
 };
 struct hkGskBaseAgent : hkCollisionAgent_s010d_cd40 {
     hkGskCache m_cache;                        // +0xc
@@ -1308,12 +1311,21 @@ struct hkReferencedObjectWithArray : hkReferencedObject_s010d_f100 {
     hkReferencedObjectWithArray* destroy(unsigned flags);
 };
 struct hkListAgent : hkCollisionAgent_s010d_f100 {
-    uint32_t* m_agentsData;                    // +0xc
+    hkCollisionAgent_s010d_f100** m_agentsData;   // +0xc   hkArray of one agent per child shape
     int m_agentsSize;                          // +0x10
     int m_agentsCapacityAndFlags;              // +0x14
     uint32_t m_pad[4];                         // object size 0x28
     hkListAgent(const hkCdBody_s010df100& a, const hkCdBody_s010df100& b, const hkCollisionInput_s010df100& input, hkContactMgr* mgr);   // FUN_010dedf0
     virtual void linearCast(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010df100&, hkCdPointCollector_s010df100*);
+    virtual void getPenetrations(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdBodyPairCollector_s010df100&);
+    virtual void getClosestPoints(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&, hkCdPointCollector_s010df100&);
+    virtual void processCollision(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkProcessCollisionInput_s010df100&, hkProcessCollisionOutput_s010d_f100&);
+    virtual void cleanup();
+    virtual void updateShapeCollectionFilter(const hkCdBody_s010df100&, const hkCdBody_s010df100&, const hkCollisionInput_s010df100&);
+    virtual void invalidateTim(hkCollisionInput_s010df100&);                        // +0x20
+    virtual void warpTime(hkTime timeFrom, hkTime timeTo, hkCollisionInput_s010df100&);  // +0x24
+    void getPenetrationsDefault(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, void* userData);
+    void getClosestPointsDefault(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, void* userData);
 };
 struct hkSymmetricAgent_hkListAgent : hkListAgent {
     hkSymmetricAgent_hkListAgent(const hkCdBody_s010df100& A, const hkCdBody_s010df100& B, const hkCollisionInput_s010df100& input, hkContactMgr* mgr)
@@ -2955,6 +2967,9 @@ struct hkIdArray_s010d_cbe0 {
     void* m_owner;
     hkUint16Array_s010d_cbe0 m_ids;
     hkIdArray_s010d_cbe0(hkSizedSource_s010d_cbe0** src, int, int, void* owner);
+    HK_DECLARE_AGENT_ALLOCATOR
+    void  destroy();                                    // 0x010dcd00
+    void* destroyDeleting(unsigned int flags);          // 0x010dcb80
 };
 
 // hkListAgent (s010de110) -- linearCast (0x010debe0) and constructor (0x010dedf0).
@@ -3087,6 +3102,10 @@ struct hkListAgent_s010d_e110 : hkCollisionAgentV_s010d_e110 {
     virtual void linearCast(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkLinearCastCollisionInput_s010d_f100&,
                             hkCdPointCollector_s010d_e110&, hkCdPointCollector_s010d_e110*);
     hkInplaceAgentArray_s010d_e110 m_agents;       // +0xc
+    static void* operator new(size_t, void* p) { return p; }
+    static void operator delete(void*, void*) {}
+    static hkCollisionAgentV_s010d_e110* createListAAgent(const hkCdBody_s010d_e110& bodyA, const hkCdBody_s010d_e110& bodyB,
+                                                          const hkCollisionInput_s010d_e110& input, hkContactMgr* mgr);
 };
 // ---- items of slices s010dac50 / s010dbbe0 / s010dcbe0 / s010de110 end
 
@@ -5067,6 +5086,20 @@ void HK_CALL hkPredGskfAgent_s010d_9470::registerAgent(hkCollisionDispatcherMig*
 	dispatcher->registerCollisionAgent(funcs, 1, 1);
 }
 
+// @ 0x010dac50
+void hkHeightFieldAgent::cleanup()
+{
+    if (m_contactMgr != 0) {
+        for (int i = 0; i < m_numContactPointIds_field; ++i) {
+            const uint16_t id = ((const uint16_t*)m_contactPointId_field)[i];
+            if (id == (uint16_t)0xffff)
+                continue;
+            m_contactMgr->removeContactPoint(id);
+        }
+    }
+    hkReferencedObject_deletingDtor(1);
+}
+
 // @ 0x010db380
 void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
                                                            const hkCollisionInput_s010d_cd40& input,
@@ -5376,6 +5409,43 @@ hkIdArray_s010d_cbe0::hkIdArray_s010d_cbe0(hkSizedSource_s010d_cbe0** src, int, 
         (*src)->getCount(&count[0]);
         m_ids.setSize(count[0]);
     }
+}
+
+// The hkArray base table the trivial base destructor stores (retail inlines it).
+extern "C" char g_13ef094[];
+static __forceinline hkThreadMemory* hkThreadMemoryGet_s010dcb80() { return (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls); }
+
+// @ 0x010dcb80
+void* hkIdArray_s010d_cbe0::destroyDeleting(unsigned int flags)
+{
+    m_vtable = g_14a4a2c;
+    _ReadWriteBarrier();
+    if (((unsigned int)m_ids.m_capacityAndFlags & 0x80000000u) == 0)
+        hkThreadMemoryGet_s010dcb80()->deallocateChunk(m_ids.m_data, (m_ids.m_capacityAndFlags & 0x3fffffff) << 1, 0x14);
+    m_vtable = g_13ef094;
+    if (flags & 1)
+        hkMemory::s_instance->deallocateChunk(this, (uint16_t)m_memSizeAndFlags, 0x1c);
+    return this;
+}
+
+// @ 0x010dcc80
+hkCollisionAgent_s010d_cd40* hkHeightFieldAgent::createHeightFieldBAgent(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b,
+                                                                         const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr)
+{
+    return (hkCollisionAgent_s010d_cd40*)new hkIdArray_s010d_cbe0((hkSizedSource_s010d_cbe0**)&a, (int)&b, (int)&input, mgr);
+}
+
+// @ 0x010dcd00
+void hkIdArray_s010d_cbe0::destroy()
+{
+    m_vtable = g_14a4a2c;
+    _ReadWriteBarrier();
+    if (((unsigned int)m_ids.m_capacityAndFlags & 0x80000000u) != 0) {
+        m_vtable = g_13ef094;
+        return;
+    }
+    hkThreadMemoryGet_s010dcb80()->deallocateChunk(m_ids.m_data, (m_ids.m_capacityAndFlags & 0x3fffffff) << 1, 0x14);
+    m_vtable = g_13ef094;
 }
 
 // @ 0x010dcd40
@@ -5765,6 +5835,147 @@ hkCollisionAgent_s010d_cd40* hkConvexListAgent::createListConvexAgent(const hkCd
     return new hkGskBaseAgent(bodyA, bodyB, 0);
 }
 
+// hkListAgent forwards every query to one child agent per child shape.
+struct hkChildAgent_s010de810 : hkCollisionAgent_s010d_f100 {
+    virtual void invalidateTim(hkCollisionInput_s010df100&);                        // +0x20
+    virtual void warpTime(hkTime, hkTime, hkCollisionInput_s010df100&);             // +0x24
+};
+
+// @ 0x010de7e0
+void hkListAgent::cleanup()
+{
+    for (int i = 0; i < m_agentsSize; ++i)
+        m_agentsData[i]->cleanup();
+    hkReferencedObject_deletingDtor(1);
+}
+
+// @ 0x010de810
+void hkListAgent::invalidateTim(hkCollisionInput_s010df100& input)
+{
+    for (int i = 0; i < m_agentsSize; ++i)
+        ((hkChildAgent_s010de810*)m_agentsData[i])->invalidateTim(input);
+}
+
+// @ 0x010de840
+void hkListAgent::warpTime(hkTime timeFrom, hkTime timeTo, hkCollisionInput_s010df100& input)
+{
+    for (int i = 0; i < m_agentsSize; ++i)
+        ((hkChildAgent_s010de810*)m_agentsData[i])->warpTime(timeFrom, timeTo, input);
+}
+
+static __forceinline hkAgentCreateFunc_s010d_f100 GetCreateFunc_s010de890(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input)
+{
+    hkCollisionDispatcher_s010d_f100* const dispatcher = input.m_dispatcher;
+    const int typeA = bodyA.m_shape->getType();
+    const int typeB = bodyB.m_shape->getType();
+    const uint8_t (*types)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPredictive : dispatcher->m_agent2Types;
+    return dispatcher->m_agent2Func[types[typeA][typeB]].m_createFunc;
+}
+
+// @ 0x010de890
+void hkListAgent::updateShapeCollectionFilter(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input)
+{
+    const hkConvexListShape* shapeA = (const hkConvexListShape*)bodyA.m_shape;
+    hkCdBody_s010df100 childBody;
+    childBody.m_motion = bodyA.m_motion;
+    childBody.m_parent = &bodyA;
+    for (int i = 0; i < m_agentsSize; ++i) {
+        childBody.m_shape = (const hkShape_s010d_f100*)shapeA->m_subShapesData[i].m_shape;
+        childBody.m_shapeKey = i;
+        const hkCollisionInput_s010d_e110& filterInput = (const hkCollisionInput_s010d_e110&)input;
+        if (filterInput.m_filter->collisionEnabled_e110(filterInput, (const hkCdBody_s010d_e110&)bodyB, (const hkCdBody_s010d_e110&)bodyA, (const hkShape_s010d_f100*)shapeA, i)) {
+            hkCollisionAgent_s010d_f100* const agent = m_agentsData[i];
+            if (agent == (hkCollisionAgent_s010d_f100*)hkNullAgent_s010d_e110::getNullAgent()) {
+                hkContactMgr* const mgr = m_contactMgr;
+                const hkAgentCreateFunc_s010d_f100 create = GetCreateFunc_s010de890(childBody, bodyB, input);
+                hkCollisionAgent_s010d_f100** const slot = &m_agentsData[i];
+                *slot = create(childBody, bodyB, input, mgr);
+            } else {
+                agent->updateShapeCollectionFilter(childBody, bodyB, input);
+            }
+        } else {
+            hkCollisionAgent_s010d_f100* const agent = m_agentsData[i];
+            if (agent != (hkCollisionAgent_s010d_f100*)hkNullAgent_s010d_e110::getNullAgent()) {
+                agent->cleanup();
+                hkCollisionAgent_s010d_f100** const slot = &m_agentsData[i];
+                *slot = (hkCollisionAgent_s010d_f100*)hkNullAgent_s010d_e110::getNullAgent();
+            }
+        }
+    }
+}
+
+// @ 0x010de9e0
+void hkListAgent::processCollision(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkProcessCollisionInput_s010df100& input, hkProcessCollisionOutput_s010d_f100& result)
+{
+    HK_TIMER_BEGIN("Ttlist");
+    const hkConvexListShape* shapeA = (const hkConvexListShape*)bodyA.m_shape;
+    hkCdBody_s010df100 childBody;
+    childBody.m_parent = &bodyA;
+    childBody.m_motion = bodyA.m_motion;
+    const int numAgents = m_agentsSize;
+    hkCollisionAgent_s010d_f100** ppChild = m_agentsData;
+    for (int i = 0; i < numAgents; ++ppChild, ++i) {
+        childBody.m_shape = (const hkShape_s010d_f100*)shapeA->m_subShapesData[i].m_shape;
+        childBody.m_shapeKey = i;
+        (*ppChild)->processCollision(childBody, bodyB, input, result);
+    }
+    HK_TIMER_END();
+}
+
+// @ 0x010deae0
+void hkListAgent::getClosestPoints(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, hkCdPointCollector_s010df100& collector)
+{
+    HK_TIMER_BEGIN("TtListAgent");
+    const hkConvexListShape* shapeA = (const hkConvexListShape*)bodyA.m_shape;
+    hkCdBody_s010df100 childBody;
+    childBody.m_parent = &bodyA;
+    childBody.m_motion = bodyA.m_motion;
+    const int numAgents = m_agentsSize;
+    hkCollisionAgent_s010d_f100** ppChild = m_agentsData;
+    for (int i = 0; i < numAgents; ++ppChild, ++i) {
+        childBody.m_shape = (const hkShape_s010d_f100*)shapeA->m_subShapesData[i].m_shape;
+        childBody.m_shapeKey = i;
+        (*ppChild)->getClosestPoints(childBody, bodyB, input, collector);
+    }
+    HK_TIMER_END();
+}
+
+// @ 0x010debe0
+void hkListAgent::linearCast(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010df100& collector, hkCdPointCollector_s010df100* startCollector)
+{
+    HK_TIMER_BEGIN("TtListAgent");
+    const hkConvexListShape* shapeA = (const hkConvexListShape*)bodyA.m_shape;
+    hkCdBody_s010df100 childBody;
+    childBody.m_parent = &bodyA;
+    childBody.m_motion = bodyA.m_motion;
+    const int numAgents = m_agentsSize;
+    hkCollisionAgent_s010d_f100** ppChild = m_agentsData;
+    for (int i = 0; i < numAgents; ++ppChild, ++i) {
+        childBody.m_shape = (const hkShape_s010d_f100*)shapeA->m_subShapesData[i].m_shape;
+        childBody.m_shapeKey = i;
+        (*ppChild)->linearCast(childBody, bodyB, input, collector, startCollector);
+    }
+    HK_TIMER_END();
+}
+
+// @ 0x010dece0
+void hkListAgent::getPenetrations(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, hkCdBodyPairCollector_s010df100& collector)
+{
+    HK_TIMER_BEGIN("TtListAgent");
+    const hkConvexListShape* shapeA = (const hkConvexListShape*)bodyA.m_shape;
+    hkCdBody_s010df100 childBody;
+    childBody.m_motion = bodyA.m_motion;
+    childBody.m_parent = &bodyA;
+    for (int i = 0; i < m_agentsSize; ++i) {
+        childBody.m_shape = (const hkShape_s010d_f100*)shapeA->m_subShapesData[i].m_shape;
+        childBody.m_shapeKey = i;
+        m_agentsData[i]->getPenetrations(childBody, bodyB, input, collector);
+        if (collector.m_earlyOut)
+            break;
+    }
+    HK_TIMER_END();
+}
+
 // @ 0x010dedf0
 hkListAgent_s010d_e110::hkListAgent_s010d_e110(const hkCdBody_s010d_e110& bodyA, const hkCdBody_s010d_e110& bodyB,
                                                  const hkCollisionInput_s010d_e110& input,
@@ -5784,6 +5995,29 @@ hkListAgent_s010d_e110::hkListAgent_s010d_e110(const hkCdBody_s010d_e110& bodyA,
         else
             m_agents[i] = hkNullAgent_s010d_e110::getNullAgent();
     }
+}
+
+// @ 0x010defc0
+void hkListAgent::getPenetrationsDefault(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, void* userData)
+{
+    hkCdBodyPairCollector_s010d_e110 collector(userData);
+    hkListAgent::getPenetrations(bodyB, bodyA, input, (hkCdBodyPairCollector_s010df100&)collector);
+}
+
+// @ 0x010df000
+void hkListAgent::getClosestPointsDefault(const hkCdBody_s010df100& bodyA, const hkCdBody_s010df100& bodyB, const hkCollisionInput_s010df100& input, void* userData)
+{
+    hkCdPointCollector_s010d_e110 collector(userData);
+    hkListAgent::getClosestPoints(bodyB, bodyA, input, (hkCdPointCollector_s010df100&)collector);
+}
+
+// @ 0x010df0c0
+hkCollisionAgentV_s010d_e110* hkListAgent_s010d_e110::createListAAgent(const hkCdBody_s010d_e110& bodyA, const hkCdBody_s010d_e110& bodyB,
+                                                                       const hkCollisionInput_s010d_e110& input, hkContactMgr* mgr)
+{
+    hkListAgent_s010d_e110* agent = (hkListAgent_s010d_e110*)hkMemory::s_instance->allocateChunk(0x28, 0x1c);
+    agent->m_memSizeAndFlags = 0x28;
+    return new (agent) hkListAgent_s010d_e110(bodyA, bodyB, input, mgr);
 }
 
 // @ 0x010df100

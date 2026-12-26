@@ -104,8 +104,6 @@ struct SimMgr {
     int    FUN_00ddb9f0(Civ* civ);                    // 0x00ddb9f0
     bool   FUN_00ddb0d0(Boid* e, int dtMs);           // 0x00ddb0d0
     void   FUN_00ddb600(Boid* e);                     // 0x00ddb600
-    void   FUN_00ddb760();                            // 0x00ddb760
-    void   FUN_00ddb790();                            // 0x00ddb790
     void   FUN_00ddbad0(void* key);                   // 0x00ddbad0
 };
 
@@ -399,67 +397,6 @@ void SimMgr::FUN_00ddb600(Boid* e)
         FUN_011e0744(it, next, n);
     }
     this->mpEnd -= 1;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00ddb760
-// ---------------------------------------------------------------------------
-void SimMgr::FUN_00ddb760()
-{
-    Boid** it = this->mpBegin;
-    while (it != this->mpEnd) {
-        this->FUN_00ddb600(*it);
-        it = this->mpBegin;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00ddb790
-// Destroy every element, drop the model libraries and release the subsystem
-// objects the manager owns.
-// ---------------------------------------------------------------------------
-void SimMgr::FUN_00ddb790()
-{
-    Boid** it = this->mpBegin;
-    while (it != this->mpEnd) {
-        this->FUN_00ddb600(*it);
-        it = this->mpBegin;
-    }
-    Mgr* app = (Mgr*)FUN_0067dd50();
-    ((void (__thiscall*)(Mgr*, int))app->vftable[0x50 / 4])(app, 20);
-    Mgr* mm = (Mgr*)FUN_0067dd80();
-    ((void (__thiscall*)(Mgr*, int))mm->vftable[0x18 / 4])(mm, 0x7b6877e);
-    ((void (__thiscall*)(Mgr*, int))mm->vftable[0x18 / 4])(mm, 0x7d23d13);
-    ((void (__thiscall*)(Mgr*, int))mm->vftable[0x18 / 4])(mm, 0x7d23d14);
-    ((void (__thiscall*)(Mgr*, int))mm->vftable[0x18 / 4])(mm, 0x7d23d15);
-    if (this->mp18 != 0) {
-        Mgr* m = this->mp18;
-        this->mp18 = 0;
-        ((void (__thiscall*)(Mgr*))m->vftable[0x4 / 4])(m);
-    }
-    if (this->mp1C != 0) {
-        Mgr* m = this->mp1C;
-        this->mp1C = 0;
-        ((void (__thiscall*)(Mgr*))m->vftable[0x4 / 4])(m);
-    }
-    Mgr* lm = (Mgr*)FUN_0067dd90();
-    ((void (__thiscall*)(Mgr*, int))lm->vftable[0x20 / 4])(lm, 0x7b6877f);
-    if (this->mp20 != 0) {
-        Mgr* m = this->mp20;
-        this->mp20 = 0;
-        ((void (__thiscall*)(Mgr*))m->vftable[0x4 / 4])(m);
-    }
-    if (this->mpMgr14 != 0) {
-        Mgr* m = this->mpMgr14;
-        this->mpMgr14 = 0;
-        ((void (__thiscall*)(Mgr*))m->vftable[0x4 / 4])(m);
-    }
-    ((void (__thiscall*)(Mgr*))this->mp70->vftable[0x20 / 4])(this->mp70);
-    if (this->mp70 != 0) {
-        Mgr* m = this->mp70;
-        this->mp70 = 0;
-        ((void (__thiscall*)(Mgr*))m->vftable[0x4 / 4])(m);
-    }
 }
 
 // ---------------------------------------------------------------------------

@@ -7,7 +7,6 @@ slices/s00a36d60/s00a36d60.cpp  ?Pause@EmitterSub@@QAE_N_N@Z  00a378e0  /O2 /MD 
 slices/s00a36d60/s00a36d60.cpp  ?GetProperty@cEmitterEAPD@@QAE_NHPAM@Z  00a37930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?SetProperty@EmitterSub@@QAE_NHMH@Z  00a37960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?SetPropertyInternal@cEmitterEAPD@@QAEIHM@Z  00a379d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00a36d60/s00a36d60.cpp  ?cEmitterEAPD_operator_new@@YAPAXI@Z  00a37a70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ??0cEmitterEAPD@@QAE@XZ  00a37b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?ComputeGainAttenuation@cEmitterModelSound@@QAEMPAX000@Z  00a37b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?Release@Sound@@QAEHXZ  00a37c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

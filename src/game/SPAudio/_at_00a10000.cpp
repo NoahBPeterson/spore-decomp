@@ -1942,3 +1942,25 @@ void* __thiscall CAudioDispatch::Dispatch(bool flag) {
 // Globals this file owns
 extern "C" char g_alloc_166d938 = 0;   // 0x0166d938
 extern "C" void* g_freeList_6d948 = 0;   // 0x0166d948
+
+// cEmitterEAPD class allocator: pops the class's fixed-size pool; other sizes go to the general allocator.
+class cEmitterEAPD { public: static void* operator new(unsigned int size); };
+// the pool's FixedAllocatorBase, seen for its free-list head
+struct EmitterPool_s00a37a70 { char mUnknown0[0x10]; void* mpHeadChunk; };
+extern EmitterPool_s00a37a70 g_166e490;       // 0x0166e490
+
+// @ 0x00a37a70
+void* cEmitterEAPD::operator new(unsigned int size)
+{
+    if (size == 0x38) {
+        do {
+            void* p = g_166e490.mpHeadChunk;
+            if (p != 0) {
+                g_166e490.mpHeadChunk = *(void**)p;
+                return p;
+            }
+        } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_166e490)->AddCore(0, 0));
+        return 0;
+    }
+    return FUN_006abeb0(size);
+}

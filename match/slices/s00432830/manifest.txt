@@ -7,7 +7,6 @@ slices/s00432830/s00432830.cpp  ??0PropertyList@@QAE@XZ  004329e0  /Od /Ob1 /MD 
 slices/s00432830/s00432830.cpp  ?AddRef@Object@@  00432a50  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00432830/s00432830.cpp  ?Release@Object@@  00432a70  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00432830/s00432830.cpp  ?Cast@Queryable@@  00432ad0  /Od /Ob1 /MD /Gy /TP /arch:SSE
-slices/s00432830/s00432830.cpp  ??_GPropertyList@@  00432b10  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00432830/s00432830.cpp  ?Release@ResourceList@@  00432b50  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00432830/s00432830.cpp  ?AddRef@PropertyList@@  00432be0  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00432830/s00432830.cpp  ?ReleaseThunk@SpriteGrid@@  00432c00  /Od /Ob1 /MD /Gy /TP /arch:SSE

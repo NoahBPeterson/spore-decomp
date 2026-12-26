@@ -369,7 +369,7 @@ void __cdecl sExecuteCollisionResult(CollisionResult* r, float dt)
 }
 
 // ---------------------------------------------------------------------------
-// Collision-pair setup (00e7f140) and the cell-game rollover tick (00e7f5a0).
+// Collision-pair setup (00e7f140).
 // ---------------------------------------------------------------------------
 struct Handle {
     uint32_t mValue;                  // resource handle, ref-counted through +0xc
@@ -440,109 +440,11 @@ void __cdecl FUN_00e7f140(Entity* a, Entity* b, float dt)
     FUN_00e82130((Handle*)&a);
 }
 
-static __forceinline Entity* ScriptFromId(uint32_t id)
-{
-    Registry54& scripts = g_016b3c04->reg54;
-    return scripts.GetOwner(id);
-}
-
-// @ 0x00e7f5a0
-void __cdecl FUN_00e7f5a0()
-{
-    Entity* e = ScriptFromId(g_016b3c04->mField5194);
-    g_016b3c04->mField5194 = 0;
-
-    if (e != 0) {
-        FUN_00e7e130(e, 0.0f, 1, 0);
-        FUN_00e7f550();
-        return;
-    }
-
-    TriggerMgr* tm = FUN_00b3d4d0();
-    if (tm->mMode == 1 || tm->mMode == 2)
-        return;
-
-    CellGfx* gfx = g_016b3c0c;
-    if (gfx->b936 != 0)
-        return;
-
-    gfx->mpObject->FUN_00e02e80();
-    toggle(2, FUN_00e00ac0());
-}
-
 // ---------------------------------------------------------------------------
-// Collision-pair sweep (00e7f260), the per-frame cell-game update (00e7f3a0)
-// and the rollover chain (00e7f550).
+// The per-frame cell-game update (00e7f3a0).
 // ---------------------------------------------------------------------------
 
-extern uint32_t __cdecl FUN_00bbb110(void* grid);                    // 0x00bbb110 StarGridCount
-extern void*    __cdecl FUN_00bbbe20(void* grid, uint32_t* cursor);  // 0x00bbbe20 StarGridNextFree
-extern void     __cdecl FUN_00e654d0();                              // 0x00e654d0
-extern "C" void FUN_00e6d790();                                      // 0x00e6d790  esi = e, edi = out vec, stack: out radius
-
-// Plain-C view of 0x00e6d790 (real ABI: ESI = entity, EDI = Vec3 out, radius pointer on the stack).
-void __cdecl EntityPosRadius(Entity* e, Vec3* outPos, float* outRadius);
-
-// Two cells whose grid entries overlap.
-struct CellPair
-{
-    uint32_t first;    // +0x00
-    uint32_t second;   // +0x04
-};
-static __forceinline Registry& CellRegistry() { return g_016b3c04->reg; }
-static __forceinline Entity* CellOf(uint32_t id) { return CellRegistry().GetOwner(id); }
-static __forceinline CellPair* NextPair(uint32_t* cursor) { return (CellPair*)FUN_00bbbe20(g_016b3c04->grid, cursor); }
-static __forceinline float DistanceSquared(const Vec3& a, const Vec3& b)
-{
-    const float dx = a.x - b.x;
-    const float dy = a.y - b.y;
-    const float dz = a.z - b.z;
-    return dx * dx + dy * dy + dz * dz;
-}
-
-// @ 0x00e7f260
-void __cdecl FUN_00e7f260(int stepBits)
-{
-    uint32_t cursor = FUN_00bbb110(g_016b3c04->grid);
-    CellPair* pair = NextPair(&cursor);
-    while (pair)
-    {
-        Entity* const first = CellOf(pair->first);
-        if (first)
-        {
-            Entity* const second = CellOf(pair->second);
-            if (second)
-            {
-                Vec3 firstPos, secondPos;
-                float firstRadius, secondRadius;
-                EntityPosRadius(first, &firstPos, &firstRadius);
-                EntityPosRadius(second, &secondPos, &secondRadius);
-                const float distance = DistanceSquared(firstPos, secondPos);
-                const float reach = firstRadius + secondRadius;
-                if (distance < reach * reach)
-                    FUN_00e7f140(first, second, *(const float*)&stepBits);
-            }
-        }
-        pair = NextPair(&cursor);
-    }
-
-    FUN_00e654d0();
-}
-
-// @ 0x00e7f550
-__declspec(noinline) bool __cdecl FUN_00e7f550()
-{
-    uint32_t id = g_016b3c04->mField5194;
-    Entity* e = ScriptFromId(id);
-    g_016b3c04->mField5194 = 0;
-
-    if (e != 0) {
-        FUN_00e7e130(e, 0.0f, 1, 0);
-        FUN_00e7f550();
-    }
-
-    return e != 0;
-}
+void __cdecl FUN_00e7f260(int stepBits);                  // 0x00e7f260
 
 extern float g_16b3dd0;                    // 0x016b3dd0 360.0f
 extern int   g_1483c34[];                  // 0x01483c34 level threshold table (stride 7 dwords)

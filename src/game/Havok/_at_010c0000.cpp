@@ -193,6 +193,7 @@ class hkVector4_s00b6_5b10 { public:
 };
 class hkTransform_s00b6_5b10 { public:
     void setInverse(const hkTransform_s00b6_5b10& t);                                          // 0x01080e70
+    void setMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);             // 0x01080ef0
     void setMulInverseMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);   // 0x010810f0
 };
 static __forceinline void hkVector4__setTransformedPos(hkVector4_s010c_3860* self, const hkTransform_s010c_3860* t, const hkVector4_s010c_3860* v)
@@ -460,6 +461,13 @@ class hkConvexShape : public hkShape_s010c_aa30 { public:
 class hkTransform_s010c_aa30 { public:                                             // size 0x40
     float m_col[16];              // +0x00  (4 columns of hkVector4)
 };
+class hkStatisticsCollector_s010ca580;
+class hkTransform_s010c_aa30;
+class hkAabb_s010c_aa30;
+struct hkShapeRayCastInput_s010ca580;
+struct hkShapeRayCastOutput_s010ca580;
+struct hkVector4_s010ca580;
+struct hkCdVertex_s010ca580;
 struct hkConvexTransformShape : public hkConvexShape {           // size 0x60
     hkUint32       m_pad0c;       // +0xc
     hkConvexShape* m_childShape;  // +0x10
@@ -470,6 +478,11 @@ struct hkConvexTransformShape : public hkConvexShape {           // size 0x60
     void convertVertexIdsToVertices(const void* ids, int num, hkVector4_s010c_aa30* out);  // 0x010caa30
     void getFirstVertex(hkVector4_s010c_aa30& out);                                        // 0x010cadb0
     int  getCollisionSpheres(void* out);                                        // 0x010cae40
+    void  calcStatistics(hkStatisticsCollector_s010ca580* c) const;             // 0x010ca580
+    void* scalarDeletingDtor(unsigned int flags);                               // 0x010ca5c0
+    void  getAabb(const hkTransform_s010c_aa30& t, float tol, hkAabb_s010c_aa30& out) const;   // 0x010ca630
+    hkBool_s010c_aa30 castRay(const hkShapeRayCastInput_s010ca580& in, hkShapeRayCastOutput_s010ca580& out) const;  // 0x010ca760
+    void  getSupportingVertex(const hkVector4_s010ca580& dir, hkCdVertex_s010ca580& out) const;  // 0x010ca940
 };
 template<class T> class hkArray { public:
     T*  m_data;                   // +0x0
@@ -8648,3 +8661,169 @@ hkBool_s010c_aa30 hkCollisionFilterList::isCollisionEnabled4(const hkWorldRayCas
 extern "C" const char hkMonitorTimerTtrcBox[] = "TtrcBox";   // 0x014a27c4
 extern "C" char g_14a27e0[] = "TtrcConvexVert";   // 0x014a27e0
 extern "C" float g_15ba31c = 1e-07f;   // 0x015ba31c
+
+// ---- hkConvexTransformShape (vtable 0x014a4134) ----
+extern "C" char g_14a4134[];
+extern "C" char g_13ef094[];
+
+// hkStatisticsCollector vtable slots used by calcStatistics.
+class hkStatisticsCollector_s010ca580 {
+public:
+    virtual void s0();
+    virtual void beginObject(const char* name, int mode, const void* obj);        // +0x04
+    virtual void s2();
+    virtual void addReferencedObject(const char* name, int mode, const void* o);  // +0x0c
+    virtual void s4();
+    virtual void s5();
+    virtual void endObject();                                                     // +0x18
+};
+class hkRefObj_s010ca580 {                          // hkReferencedObject
+public:
+    virtual void* dtor(unsigned int flags);         // +0x00
+    unsigned short m_memSizeAndFlags;               // +0x04
+    unsigned short m_referenceCount;                // +0x06
+};
+struct hkVector4Mem_s010ca580 { float x, y, z, w; };              // unaligned storage
+struct __declspec(align(16)) hkVector4_s010ca580 : public hkVector4Mem_s010ca580 {};
+struct hkCdVertex_s010ca580 { float x, y, z, w; };                // w carries the vertex id
+struct hkShapeRayCastInput_s010ca580 { hkVector4Mem_s010ca580 m_from; hkVector4Mem_s010ca580 m_to; };
+struct hkShapeRayCastOutput_s010ca580 {
+    hkVector4Mem_s010ca580 m_normal;                // +0x00
+    uint32_t m_shapeKey;                            // +0x10
+    float m_hitFraction;                            // +0x14
+};
+// The aligned 0x30-byte ray-cast input that castRay copies and hands to the child.
+struct hkShapeRayCastInputAligned_s010ca580 {
+    hkVector4_s010ca580 m_from;                     // +0x00
+    hkVector4_s010ca580 m_to;                       // +0x10
+    hkVector4_s010ca580 m_extra;                    // +0x20
+};
+// hkShape vtable slots reached through the child shape.
+struct hkShapeChildVtbl_s010ca580 {
+    virtual void  d0();                                                          // +0x00
+    virtual void  d1();                                                          // +0x04
+    virtual void  d2();                                                          // +0x08
+    virtual void  getAabb(const hkTransform_s010c_aa30& t, float tol, hkAabb_s010c_aa30& out);   // +0x0c
+    virtual float getMaximumProjection(const hkVector4_s010ca580& dir) const;    // +0x10
+    virtual hkBool_s010c_aa30 castRay(const hkShapeRayCastInputAligned_s010ca580& in, hkShapeRayCastOutput_s010ca580& out) const;  // +0x14
+    virtual void  d3();                                                          // +0x18
+    virtual void  d4();                                                          // +0x1c
+    virtual void  d5();                                                          // +0x20
+    virtual void  getSupportingVertex(const hkVector4_s010ca580& dir, hkCdVertex_s010ca580& out) const;  // +0x24
+};
+struct hkMemoryVtbl_s010ca580 {
+    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4();
+    virtual void deallocate(void* p, unsigned int size, unsigned int align);     // +0x14
+};
+
+// Transform helpers. Retail evaluates the x87 sums in z, y, x order with the products grouped
+// left-associatively, so the parentheses below reproduce its arithmetic order.
+static __forceinline hkVector4_s010ca580& convexRotateInverse_s010ca580(hkVector4_s010ca580& out, const float* m, const hkVector4_s010ca580& v)
+{
+    float vx = v.x, vy = v.y, vz = v.z;
+    out.x = (vz * m[2] + vy * m[1]) + vx * m[0];
+    out.y = (vz * m[6] + vy * m[5]) + vx * m[4];
+    out.z = (vz * m[10] + vy * m[9]) + vx * m[8];
+    out.w = 0.0f;
+    return out;
+}
+
+static __forceinline void convexInversePosition_s010ca580(hkVector4_s010ca580& out, const float* m, const hkVector4Mem_s010ca580& v)
+{
+    float dx = v.x - m[12];
+    float dy = v.y - m[13];
+    float dz = v.z - m[14];
+    const hkVector4Mem_s010ca580* columns = (const hkVector4Mem_s010ca580*)m;
+    const hkVector4Mem_s010ca580& c0 = columns[0];
+    const hkVector4Mem_s010ca580& c1 = columns[1];
+    const hkVector4Mem_s010ca580& c2 = columns[2];
+    out.x = dx * c0.x + dy * c0.y + dz * c0.z;
+    out.y = dx * c1.x + dy * c1.y + dz * c1.z;
+    out.z = dx * c2.x + dy * c2.y + dz * c2.z;
+    out.w = 0.0f;
+}
+
+// @ 0x010ca580
+void hkConvexTransformShape::calcStatistics(hkStatisticsCollector_s010ca580* c) const
+{
+    c->beginObject("CvxTransform", 1, this);
+    c->addReferencedObject("Child", 1, m_childShape);
+    c->endObject();
+}
+
+// @ 0x010ca5c0
+void* hkConvexTransformShape::scalarDeletingDtor(unsigned int flags)
+{
+    hkRefObj_s010ca580* child = (hkRefObj_s010ca580*)m_childShape;
+    *(void**)this = (void*)g_14a4134;
+    if (child->m_memSizeAndFlags != 0) {
+        if (--child->m_referenceCount == 0)
+            child->dtor(1);
+    }
+    *(void**)this = (void*)g_13ef094;
+    if ((flags & 1) != 0) {
+        hkMemoryVtbl_s010ca580* mem = *(hkMemoryVtbl_s010ca580**)&hkMemory::s_instance;
+        mem->deallocate(this, m_memSizeAndFlags, 0x24);
+    }
+    return this;
+}
+
+// @ 0x010ca630
+void hkConvexTransformShape::getAabb(const hkTransform_s010c_aa30& t, float tol, hkAabb_s010c_aa30& out) const
+{
+    __declspec(align(16)) hkTransform_s010c_aa30 local;
+    ((hkTransform_s00b6_5b10*)&local)->setMul(*(const hkTransform_s00b6_5b10*)&t, *(const hkTransform_s00b6_5b10*)&m_transform);
+    ((hkShapeChildVtbl_s010ca580*)m_childShape)->getAabb(local, tol, out);
+}
+
+// @ 0x010ca760
+hkBool_s010c_aa30 hkConvexTransformShape::castRay(const hkShapeRayCastInput_s010ca580& in, hkShapeRayCastOutput_s010ca580& out) const
+{
+    HK_TIMER_COMMAND_s010cbaa0("TtrcConvTransl");
+
+    hkShapeRayCastInputAligned_s010ca580 local = *(const hkShapeRayCastInputAligned_s010ca580*)&in;
+    const float* m = m_transform.m_col;
+
+    convexInversePosition_s010ca580(local.m_from, m, in.m_from);
+    convexInversePosition_s010ca580(local.m_to, m, in.m_to);
+
+    // Retail gives the returned byte a dword stack slot of its own.
+    __declspec(align(4)) hkBool_s010c_aa30 hit = ((hkShapeChildVtbl_s010ca580*)m_childShape)->castRay(local, out);
+    if (hit.m_bool != 0) {
+        hkVector4Mem_s010ca580 v = out.m_normal;
+        ((hkVector4_s00b6_5b10*)&out.m_normal)->setRotatedDir(*(const hkRotation_s010a6b50*)&m_transform, *(const hkVector4_s00b6_5b10*)&v);
+    }
+
+    HK_TIMER_COMMAND_s010cbaa0(hkMonitorTimerEndTag);
+    return hit;
+}
+
+// @ 0x010ca940
+void hkConvexTransformShape::getSupportingVertex(const hkVector4_s010ca580& dir, hkCdVertex_s010ca580& out) const
+{
+    const float* m = m_transform.m_col;
+
+    hkCdVertex_s010ca580 v;
+    hkVector4_s010ca580 local;
+    ((hkShapeChildVtbl_s010ca580*)m_childShape)->getSupportingVertex(convexRotateInverse_s010ca580(local, m, dir), v);
+
+    // The child's vertex id travels in w as an integer. The volatile accesses keep the original order: the id is
+    // read before the transform, and w is zeroed with the position before the id goes in.
+    const int id = *(const volatile int*)&v.w;
+    hkVector4_s010ca580& o = *(hkVector4_s010ca580*)&out;
+    float t;
+    t = v.z * m[8];
+    t += v.y * m[4];
+    t += v.x * m[0];
+    o.x = t + m[12];
+    t = v.z * m[9];
+    t += v.y * m[5];
+    t += v.x * m[1];
+    o.y = t + m[13];
+    t = v.z * m[10];
+    t += v.y * m[6];
+    t += v.x * m[2];
+    *(volatile float*)&o.z = t + m[14];
+    *(volatile float*)&o.w = 0.0f;
+    *(volatile int*)&out.w = id;
+}

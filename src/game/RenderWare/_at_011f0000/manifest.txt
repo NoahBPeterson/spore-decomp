@@ -100,3 +100,12 @@
 ../src/game/RenderWare/_at_011f0000.cpp  ?MeshCompiledStateLinkCreate@@YAPAXPAPAXI@Z  011fa2d0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?BuildStateGetResourceDescriptor@@YA?AUResourceDesc8@@II@Z  011f9e50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011fb220@@YAXXZ  011fb220  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?RegisterState@@YAHPAX@Z  011ff9f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?FormatSize24@@YAIIPBUFormatDesc@@@Z  011fff10  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?FormatSize8@@YAIIPBUFormatDesc@@@Z  011ffa70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?SelectMaxStride@@YAIIIPBUFormatDesc@@@Z  011ffae0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?DecodeRun3@@YAXPAXIPAUFormatCallbacks@@@Z  011fff30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?SelectMaxStride16@@YAIIIPBUFormatDesc@@@Z  011fff80  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?DecodeRun@@YAXPAXIPAUFormatCallbacks@@@Z  011ffa90  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?FormatSizeAligned3@@YAIIIPBUFormatDesc@@@Z  011fffb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?FormatSizeAligned@@YAIIIPBUFormatDesc@@@Z  011ffb00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

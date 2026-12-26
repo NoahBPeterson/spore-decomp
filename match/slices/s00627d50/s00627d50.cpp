@@ -163,12 +163,6 @@ __forceinline void SendKeyMessage(int key, int down)
     msg->Release();
 }
 
-// @ 0x00628230
-void cCreatureCameraDepends::OnKeyUp_SendMessage(int key, int unused)
-{
-    SendKeyMessage(key, 0);
-}
-
 // @ 0x00628340
 void cCreatureCameraDepends::OnKeyDown_SendMessage(int key, int unused)
 {
@@ -468,9 +462,6 @@ public:
     unsigned mLastEnvAnim;                 // +0x36d4
     int mBabyAnimIds[3];                   // +0x36d8
 
-    unsigned char OnMouseUp(int a, float b, float c, int d);   // 0x628520
-    unsigned char OnMouseMove(float a, float b, int c);        // 0x628570
-    unsigned char OnKeyUp(int a, int b);                       // 0x6285c0
     static bool __stdcall IsWalkTypeAnim(unsigned id);         // 0x628610
     unsigned GetRandomEnvironmentReactionAnim();               // 0x6286a0
     int FindFreeBabyAnimSlot();                                // 0x628500
@@ -487,39 +478,6 @@ public:
     void W6288d0(bool b);                                      // 0x6288d0
     bool W628940();                                            // 0x628940
 };
-
-// @ 0x00628520
-unsigned char cSPPlayMode::OnMouseUp(int a, float b, float c, int d)
-{
-    unsigned char r = 0;
-    for (int i = 0; i < 4; ++i) {
-        if (mSubModes[i])
-            r |= mSubModes[i]->OnMouseUp(a, b, c, d);
-    }
-    return r;
-}
-
-// @ 0x00628570
-unsigned char cSPPlayMode::OnMouseMove(float a, float b, int c)
-{
-    unsigned char r = 0;
-    for (int i = 0; i < 4; ++i) {
-        if (mSubModes[i])
-            r |= mSubModes[i]->OnMouseMove(a, b, c);
-    }
-    return r;
-}
-
-// @ 0x006285c0
-unsigned char cSPPlayMode::OnKeyUp(int a, int b)
-{
-    unsigned char r = 0;
-    for (int i = 0; i < 4; ++i) {
-        if (mSubModes[i])
-            r |= mSubModes[i]->OnKeyUp(a, b);
-    }
-    return r;
-}
 
 // @ 0x00628610
 bool __stdcall cSPPlayMode::IsWalkTypeAnim(unsigned id)

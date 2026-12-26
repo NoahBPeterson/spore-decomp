@@ -162,3 +162,8 @@
 ../src/game/Havok/_at_010c0000.cpp  ?castRay@hkTransformShape_s010c54b0@@UBE?AVhkBool_s010c54b0@@ABUhkShapeRayCastInput_s010c54b0@@AAUhkShapeRayCastOutput_s010c54b0@@@Z  010c5650  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?castRayWithCollector@hkTransformShape_s010c54b0@@UBEXABUhkShapeRayCastInput_s010c54b0@@ABVhkCdBody_s010c54b0@@AAVhkRayHitCollector_s010c54b0@@@Z  010c5830  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?initCollisionQualityInfo@hkCollisionDispatcher_s010cca60@@QAEXAAUInitCollisionQualityInfo_s010cca60@@@Z  010cd030  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?calcStatistics@hkConvexTransformShape@@QBEXPAVhkStatisticsCollector_s010ca580@@@Z  010ca580  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?scalarDeletingDtor@hkConvexTransformShape@@QAEPAXI@Z  010ca5c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkConvexTransformShape@@QBEXABVhkTransform_s010c_aa30@@MAAVhkAabb_s010c_aa30@@@Z  010ca630  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkConvexTransformShape@@QBE?AVhkBool_s010c_aa30@@ABUhkShapeRayCastInput_s010ca580@@AAUhkShapeRayCastOutput_s010ca580@@@Z  010ca760  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getSupportingVertex@hkConvexTransformShape@@QBEXABUhkVector4_s010ca580@@AAUhkCdVertex_s010ca580@@@Z  010ca940  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -41,7 +41,7 @@ extern Allocator g_pool_7c8;        // 0x0170a7c8
 u32   g_idxGrowSize = 0x20000;         // 0x015d07c8
 
 // ------------------------------------------------------------------ callees
-int   __cdecl FUN_011f5fa0(unsigned length, int format, void** ppResource, unsigned f4);   // 0x011f5fa0 (stays in match/slices/s011f5db0)
+int   __cdecl FUN_011f5fa0(unsigned length, int format, void** ppResource, unsigned f4);   // 0x011f5fa0 (_at_011f5fa0.cpp)
 int   FUN_011f5bd0(u32, u32, u32, int, u32*, u32*);         // 0x011f5bd0
 
 struct Arena_s011f4e90 {

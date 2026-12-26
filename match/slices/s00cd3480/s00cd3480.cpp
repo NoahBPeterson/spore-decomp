@@ -279,16 +279,6 @@ tail:
     return (TM*)((char*)r + 4);
 }
 
-// ============================================================ 0x00cd40c0
-unsigned int F_cd40c0(void* tribe)
-{
-    if (((CMgr*)NounManager())->GetPlayerTribe() != tribe) {
-        if (((CTribe*)tribe)->GetAdultPopulation() > 0)
-            return 1;
-    }
-    return 0;
-}
-
 // @ 0x00cd4160
 unsigned char TM::F_cd4160(void* p)
 {

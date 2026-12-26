@@ -4,24 +4,10 @@
 #include "types.h"
 
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 
-struct V32 {
-    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
-    void FUN_004769b0(uint32_t* first, uint32_t* last);   // 0x4769b0 (thiscall, ret 8)
-    void FUN_00425990();                                   // 0x425990 (thiscall, no stack args)
-    __forceinline void ClearAndFree() {
-        ScratchSlots<3>(); // Reserved inline-callee locals in this /Od module.
-        for (uint32_t* p = mpBegin; p < mpEnd; ++p) {}
-        FUN_00425990();
-    }
-};
 struct PaintStub {
-    void* mVTable;
-    V32 mValues;
     unsigned char FUN_0055dfe0();
     void* FUN_0055eae0(int* first, int count);
-    void* FUN_0055ec10(unsigned flags);
 };
 extern char g_013eb394[]; // Skinner::PaintSystem base table
 
@@ -439,11 +425,3 @@ void* PaintStub::FUN_0055eae0(int* first, int count) {
     return this_;
 }
 
-// @ 0x0055ec10
-void* PaintStub::FUN_0055ec10(unsigned flags) {
-    mValues.ClearAndFree();
-    mVTable = g_013eb394;
-    if (flags & 1)
-        EASTL_allocator_deallocate(this);
-    return this;
-}

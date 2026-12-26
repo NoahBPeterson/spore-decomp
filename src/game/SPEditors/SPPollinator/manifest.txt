@@ -51,3 +51,8 @@
 ../src/game/SPEditors/SPPollinator.cpp  ?Clear@TxnDeque_00610e90@@QAEXXZ  00610e90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?PostGetAssetFeed@cPollinator_s0060_f910@SP@@QAEXPAX0@Z  006103d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?PostGetAssetFeedEx@cPollinator_s0061_08a0@SP@@QAEXPAX0@Z  00610c20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?Plus@?$DequeIterator_s0060_ea40@UTransactionPtr@@$0EA@@@QBE?AU1@H@Z  0060da40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?Minus@?$DequeIterator_s0060_ea40@UTransactionPtr@@$0EA@@@QBE?AU1@H@Z  0060da90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?remove_copy_if@port_0060e6e0@@YA?AUDequeIterator@1@U21@00UPredicate@1@@Z  0060dc70  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?remove_copy_if@port_0060e800@@YA?AUDequeIterator@1@U21@00UPredicate@1@@Z  0060dd60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ??1?$deque_s0060_d860@UQueuedPtr@@$0EA@@eastl@@QAE@XZ  0060e660  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

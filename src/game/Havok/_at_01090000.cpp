@@ -15,6 +15,8 @@ extern "C" char g_14a1c08[];
 #include <stddef.h>
 #include <string.h>
 #include "hkThreadMemory.h"
+#include "hkReferencedObject.h"
+#include "hkBool.h"
 extern "C" const char hkTimerEndTag[];
 extern "C" float const g_hkTransformIdentity[];
 extern "C" unsigned long g_hkMonitorStreamEndTls;
@@ -606,8 +608,10 @@ virtual void v24();
 virtual void v28();
 virtual void v2c();
     virtual void stepIntegrate(hkWorld_s0109_8e50* world, const hkStepInfo_s0109_8e50& stepInfo);        // 0x01099690
-    virtual void processAgentCollideDiscrete(void* entry, const void* input,
-                                             void* output);                        // 0x010995d0
+    void processAgentCollideDiscrete(void* entry, const void* input,
+                                     void* output);                                // 0x010995d0
+    virtual void collideEntitiesDiscrete(hkEntity_s0109_8e50** entities, int numEntities,
+                                         class hkWorld_s00ae_f610* world, const struct hkStepInfo_s0109a200& stepInfo);   // 0x0109a800
     virtual void processAgentResetCollisionInformation(void* entry, const void* input,
                                                        void* output);              // 0x01099670
 };
@@ -5135,6 +5139,27 @@ void hkWorldOperationUtil_addEntitySI(hkWorld_s0109_e8e0* world, hkEntity_s0109_
         world->m_activeSimulationIslands.m_data[0]->internalAddEntity(entity);
 }
 
+// @ 0x0109aed0
+// hkArray<op>::insertAt: insert src's records at index i, shifting the [i .. size) tail up.
+static __forceinline void copyBackwards_s0109aed0(Op_s0109_b490* out, const Op_s0109_b490* in, int count)
+{
+    for (int i = count - 1; i >= 0; --i)
+        out[i] = in[i];
+}
+template <>
+void hkArray_s0109_b490<Op_s0109_b490>::insertAt(int position, const hkArray_s0109_b490<Op_s0109_b490>& src)
+{
+    const int count = src.m_size;
+    const int newSize = m_size + count;
+    const int numTail = m_size - position;
+    const int capacity = m_capacityAndFlags & 0x3fffffff;
+    if (capacity < newSize)
+        hkArrayUtil_s0107::_reserveExactly(this, newSize < 2 * capacity ? 2 * capacity : newSize, sizeof(Op_s0109_b490));
+    copyBackwards_s0109aed0(m_data + position + count, m_data + position, numTail);
+    copyBackwards_s0109aed0(m_data + position, src.m_data, count);
+    m_size = newSize;
+}
+
 // @ 0x0109afe0
 void hkWorldOperationQueue_s0109_afe0::push(const hkWorldOperation_s0109_afe0& op)
 {
@@ -5535,6 +5560,125 @@ void hkDiscreteSimulation_stepCollide(hkDiscreteSimulation_s0109a200* self, hkWo
         HK_TIMER_END1_S0109A200();
     }
     HK_TIMER_END1_S0109A200();
+}
+
+// ---- support for hkDiscreteSimulation step / recollide functions (0x0109a800, 0x0109ae00 .. 0x0109b3e0) ----
+template <typename T> inline void* PmfAddr_s0109a800(T pmf) { return *(void**)&pmf; }
+extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSectionAndSpinCount(void* cs, unsigned long spin);
+
+// Turns the address of a function defined under another signature into the member-function pointer retail calls
+// with `this` in ecx.
+template <class M, class F> __forceinline M asMember_s0109a800(F f) { union { F f; M m; } u; u.f = f; return u.m; }
+typedef void (hkDiscreteSimulation::*CollidePairsFn_s0109a800)(void*, int, void*, hkCollideFunc_s0109_9be0);
+
+// ---- end support -------------------------------------------------------------------------------
+
+// @ 0x0109a800
+void hkDiscreteSimulation::collideEntitiesDiscrete(hkEntity_s0109_8e50** entities, int numEntities, hkWorld_s00ae_f610* world, const hkStepInfo_s0109a200& stepInfo)
+{
+    hkStepInfo_s0109a200 saved = stepInfo;
+    void* input = world->m_simPtr;
+    hkStepInfo_s0109a200* p = (hkStepInfo_s0109a200*)((char*)input + 0x10);
+    *p = stepInfo;
+    ++world->m_field8c;
+
+    hkDiscreteSimulation_s0109a200::collideEntitiesBroadPhaseDiscrete((void**)entities, numEntities, world);
+    (this->*asMember_s0109a800<CollidePairsFn_s0109a800>(&FUN_01099be0))(entities, numEntities, input,
+        (hkCollideFunc_s0109_9be0)PmfAddr_s0109a800(&hkDiscreteSimulation::processAgentCollideDiscrete));
+
+    if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
+        world->executePendingOperations();
+
+    *p = saved;
+}
+
+// @ 0x0109ae00
+// Walks two small step records and calls the agent's +0x20 slot on each non-type-3 side.
+struct StepRec_s0109ae00 { uint8_t m_pad00[4]; uint8_t m_kind; signed char m_off5; uint8_t m_pad06[2]; };
+struct StepObj_s0109ae00 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(void* other);                              // +0x20
+};
+static inline void* stepArg_s0109ae00(StepRec_s0109ae00* r) { return (uint8_t*)r + r->m_off5; }
+static inline StepObj_s0109ae00* stepObj_s0109ae00(StepRec_s0109ae00* r)
+{
+    uint8_t* p = (uint8_t*)r + r->m_off5;
+    return (StepObj_s0109ae00*)(*(uint32_t*)(p + 0x10) + (uint32_t)p);
+}
+void __stdcall FUN_0109ae00(StepRec_s0109ae00** p)
+{
+    if (p[0]->m_kind == 3 && p[1]->m_kind == p[0]->m_kind)
+        return;
+    if (p[0]->m_kind == 3)
+    {
+        void* arg = stepArg_s0109ae00(p[1]);
+        stepObj_s0109ae00(p[0])->v20(arg);
+    }
+    if (p[1]->m_kind != 3)
+        return;
+    return stepObj_s0109ae00(p[1])->v20(stepArg_s0109ae00(p[0]));
+}
+
+// @ 0x0109ae60
+void hkReferencedObject::removeReference() const
+{
+    if (m_memSizeAndFlags != 0) {
+        hkReferencedObject* self = const_cast<hkReferencedObject*>(this);
+        if (--self->m_referenceCount == 0)
+            delete self;
+    }
+}
+
+// The 16-bit broadphase key of the handle a step record reaches through its slot at `slot` (+4 or +8).
+static inline uint16_t handleKey_s0109ae80(const uint8_t* record, int slot)
+{
+    return *(uint16_t*)(*(uint32_t*)(*(uint32_t*)(record + slot) + 0x5c) + 0x20);
+}
+// hkBool's constructor is inline in retail (returned through a hidden pointer).
+__forceinline hkBool::hkBool() {}
+
+// @ 0x0109ae80
+// Less-than predicate on the broadphase handles reached through two step records: true when a sorts before b
+// (first by the keys behind slot +4, then by those behind slot +8).
+hkBool FUN_0109ae80(uint8_t* a, uint8_t* b)
+{
+    uint32_t a0 = handleKey_s0109ae80(a, 4);
+    uint32_t b0 = handleKey_s0109ae80(b, 4);
+    hkBool less;
+    if (a0 >= b0 && (a0 != b0 || handleKey_s0109ae80(a, 8) >= handleKey_s0109ae80(b, 8)))
+        less.m_bool = 0;
+    else
+        less.m_bool = 1;
+    return less;
+}
+
+struct hkOpArray_s0109_b3e0 {
+    void* m_data; int m_size; int m_capacityAndFlags;
+    __forceinline hkOpArray_s0109_b3e0() : m_data(0), m_size(0), m_capacityAndFlags((int)0x80000000) {}
+};
+struct hkQueueLock_s0109_b3e0 {
+    char m_section[0x20];
+    __forceinline hkQueueLock_s0109_b3e0(int spinCount) { InitializeCriticalSectionAndSpinCount(this, spinCount); }
+};
+struct hkWorldOperationQueue_s0109_b3e0 {
+    hkOpArray_s0109_b3e0 m_ops;              // +0x00
+    void* m_ctx;                             // +0x0c
+    hkOpArray_s0109_b3e0 m_delayedOps;       // +0x10
+    hkBool m_deferring;                      // +0x1c
+    uint8_t m_pad1d[3];
+    hkQueueLock_s0109_b3e0 m_criticalSection; // +0x20
+    hkWorldOperationQueue_s0109_b3e0(void* ctx);
+};
+
+__forceinline hkBool& hkBool::operator=(bool b) { m_bool = b ? 1 : 0; return *this; }
+
+// @ 0x0109b3e0
+hkWorldOperationQueue_s0109_b3e0::hkWorldOperationQueue_s0109_b3e0(void* ctx)
+    : m_criticalSection(4000)
+{
+    m_ctx = ctx;
+    m_deferring = false;
 }
 
 // Globals this file owns

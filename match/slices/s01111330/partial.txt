@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
 # Build flags (all rows): /vc71 /O2 /MD /Gy /TP
 #
-# Slice s01111330: 0/3 new functions byte-exact (the pre-existing 011114b0 Simplex5::SelectVertexToDrop row is unchanged).
+# Slice s01111330: 0/3 new functions byte-exact.
 # Rows for 01111330, 01111d90 and 011120a0 live in nonmatching.txt.

@@ -3,7 +3,6 @@
 // 01099cd0  hkDiscreteSimulation::collideEntitiesBroadPhaseDiscrete (static: entities, n, world)
 // 0109a200  hkDiscreteSimulation::stepCollide (unnamed in pdb; ecx = simulation, (world, stepInfo))
 // 0109a6a0  hkDiscreteSimulation::reintegrateAndRecollideEntities (virtual)
-// 0109a800  hkDiscreteSimulation::collideEntitiesDiscrete (virtual)
 //
 // Flags: /vc71 /O2 /MD /Gy /EHsc /TP
 #include "types.h"
@@ -337,23 +336,4 @@ void hkDiscreteSimulation::reintegrateAndRecollideEntities(hkEntity** entities, 
 
     if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
         world->executePendingOperations();
-}
-
-// =================================================================================================
-// @ 0x0109a800
-void hkDiscreteSimulation::collideEntitiesDiscrete(hkEntity** entities, int numEntities, hkWorld* world, const hkStepInfo& stepInfo)
-{
-    hkStepInfo saved = stepInfo;
-    void* sim = world->m_simPtr;
-    hkStepInfo* p = (hkStepInfo*)((char*)sim + 0x10);
-    *p = stepInfo;
-    ++world->m_field8c;
-
-    hkDiscreteSimulation::collideEntitiesBroadPhaseDiscrete(entities, numEntities, world);
-    FUN_01099be0(entities, numEntities, sim, (void*)&FUN_010995d0);
-
-    if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
-        world->executePendingOperations();
-
-    *p = saved;
 }

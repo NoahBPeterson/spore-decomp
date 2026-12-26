@@ -464,6 +464,75 @@ __declspec(noinline) float __stdcall DistSq(Vec3f a, Vec3f b)
 	return dx * dx + dy * dy + dz * dz;
 }
 
+struct Offset_s00eb4040 {
+    float x, y, z;
+    Offset_s00eb4040() {}
+    Offset_s00eb4040(const Offset_s00eb4040& o) : x(o.x), y(o.y), z(o.z) {}
+};
+static __forceinline float DistanceSquared_s00eb4040(Offset_s00eb4040 a, Offset_s00eb4040 b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dz * dz + dy * dy + dx * dx;
+}
+struct Quat_s00eb4130 {
+    float x, y, z, w;
+    Quat_s00eb4130() {}
+    Quat_s00eb4130(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+struct Block_s00eb4130 {
+    Quat_s00eb4130 mStart;         // +0x00
+    Quat_s00eb4130 mEnd;           // +0x10
+    Quat_s00eb4130 mCurrent;       // +0x20
+    float mTime;                   // +0x30
+    Quat_s00eb4130 mDelta;         // +0x34
+};
+extern Quat_s00eb4130 g_16c7290;   // 0x016c7290
+// The camera state tested here (and reset by 0x00eb41f0, SPGonzago/_at_00eb41f0.cpp).
+struct CameraState_s00eb4040 {
+    char     pad00[0x1c];
+    float    m1c, m20;                                    // +0x1c
+    char     pad24[0x30 - 0x24];
+    float    m30, m34;                                    // +0x30
+    char     pad38[0x44 - 0x38];
+    float    m44, m48;                                    // +0x44
+    char     pad4c[0x54 - 0x4c];
+    SP::Spring3 mSpring54;                                // +0x54
+    char     pad8c[0xf0 - 0x8c];
+    float    mF0, mF4;                                    // +0xf0
+};
+
+// @ 0x00eb4040
+// Tolerance test: true if any of the three orientation deltas exceeds 0.15f, or the
+// position delta or the spring vector difference exceeds 0.0225f (0.15^2).
+__declspec(noinline) bool __fastcall FUN_00eb4040(void* obj)
+{
+    CameraState_s00eb4040* const p = (CameraState_s00eb4040*)obj;
+    const bool first = (float)fabs(p->m30 - p->m34) > 0.15f;
+    const bool second = (float)fabs(p->m1c - p->m20) > 0.15f;
+    const bool third = (float)fabs(p->m44 - p->m48) > 0.15f;
+    const bool distance = (float)fabs(p->mF0 - p->mF4) > 0.0225f;
+    const bool position = DistanceSquared_s00eb4040(*(const Offset_s00eb4040*)&p->mSpring54.v00,
+                                                    *(const Offset_s00eb4040*)&p->mSpring54.v0c) > 0.0225f;
+    if (first || second || third || distance || position)
+        return true;
+    return false;
+}
+
+// @ 0x00eb4130
+// Fills the 0x44-byte record at `obj` with three {0,0,0,1.0f} rows, a zero and four
+// globals out of .data.
+__declspec(noinline) void __fastcall FUN_00eb4130(void* obj)
+{
+    Block_s00eb4130* p = (Block_s00eb4130*)obj;
+    p->mEnd = Quat_s00eb4130(0.0f, 0.0f, 0.0f, 1.0f);
+    p->mCurrent = Quat_s00eb4130(0.0f, 0.0f, 0.0f, 1.0f);
+    p->mStart = p->mEnd;
+    p->mTime = 0.0f;
+    p->mDelta = g_16c7290;
+}
+
 // @ 0x00eb4420
 void cView::UpdateTransform(cSPTransform_s00eb4420* t)
 {
@@ -2028,9 +2097,45 @@ namespace EA { namespace Locale { int SetNumberString(long long value, wchar_t* 
 struct SporepediaVerbTray;
 struct AssetView_fa20
 {
+	AssetView_fa20();  // 0x00657f70
 	void InitVerbCollection(EA::ResourceMan::Key baseVerbKey, EA::ResourceMan::Key typeSpecificVerbKey, EA::UTFWin::IWindow* verbWindow,
 	                        SporepediaVerbTray** pVerbTray, void* assetType);  // 0x00657640
 };
+struct ViewerLayout {
+	void**   mpVtable0;               // +0x000
+	void**   mpVtable1;               // +0x004
+	char     pad008[0x108 - 8];
+	uint32_t m108;                    // +0x108
+	uint32_t m10c, m110, m114, m118, m11c, m120, m124, m128, m12c, m130;
+	char     pad134[1];
+	uint8_t  b135;                    // +0x135
+};
+
+// Derived view constructor: the base constructor, both vtables, then the members zeroed.
+// (An ordinary constructor would store the vtables twice, hence the explicit fields.)
+// @ 0x00eb82c0
+void* __fastcall Viewer_Init(ViewerLayout* self)
+{
+	((AssetView_fa20*)self)->AssetView_fa20::AssetView_fa20();
+
+	uint32_t zero = 0;
+	self->mpVtable0 = (void**)g_01488728;
+	self->mpVtable1 = (void**)g_01488718;
+	*(volatile uint32_t*)&self->m108 = zero;
+	self->m10c = zero;
+	self->m110 = zero;
+	self->m114 = zero;
+	self->m118 = zero;
+	self->m11c = zero;
+	self->m120 = zero;
+	self->m124 = zero;
+	self->m128 = zero;
+	self->m12c = zero;
+	self->m130 = zero;
+	self->b135 = (uint8_t)zero;
+	return self;
+}
+
 struct AssetRef_00eb89d0 { virtual void AddRef(); virtual void Release(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void* GetType(); };
 struct TrayRef_00eb89d0
 {

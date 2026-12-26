@@ -1,7 +1,7 @@
 // Havok 3.1.0 contact response helpers.
 //
 // 0x010a70e0  hkpSimpleCollisionResponse::solveSingleContact
-// 0x010a76d0  _hkInitHeader
+// (The jacobian schema header writer, 0x010a76d0, is hkInitQueryOut in src/game/Havok/_at_010a0000.cpp.)
 //
 // The layouts below are the 32-bit offsets observed in the binary and match the
 // dev-PDB hkMotionState / hkRigidMotion records.  Only the fields this slice
@@ -134,7 +134,6 @@ struct hkSimpleConstraintUtilCollideParams
 	unsigned char m_contactImpulseLimitBreached;   // +0x18
 };
 
-class hkConstraintQueryIn;
 
 // hkpMotion / hkRigidMotion.  The virtual slots that are actually called sit at
 // the retail byte offsets; the other slots preserve the vtable's shape.  The
@@ -185,36 +184,6 @@ public:
 	                                             hkpBodyVelocity& velA,
 	                                             const hkpSimpleConstraintInfoInitInput& inB,
 	                                             hkpBodyVelocity& velB);
-};
-
-// hkConstraintQueryIn: only the buffer roots and body accumulators used by the
-// schema header writer are named.
-class hkConstraintQueryIn
-{
-public:
-	char m_pad00[0x20];
-	int* m_accumulatorBufferRoot;   // +0x20
-	int* m_jacobianBufferRoot;      // +0x24
-	int* m_bodyA;                   // +0x28
-	int* m_bodyB;                   // +0x2c
-};
-
-// hkConstraintQueryOut: the jacobian cursor and the schema cursor.
-struct hkConstraintQueryOut
-{
-	int* m_jacobians;   // +0x00
-	int* m_schemas;     // +0x04
-};
-
-// One jacobian schema header (0x18 bytes).
-struct hkJacobianSchemaHeader
-{
-	int m_type;              // +0x00
-	int m_jacobianOffset;    // +0x04
-	int m_bodyAOffset;       // +0x08
-	int m_bodyBOffset;       // +0x0c
-	int m_size;              // +0x10
-	int m_extra;             // +0x14
 };
 
 // ---- external Havok helpers (identical-code names from symbols/havok_names.txt) ----
@@ -396,26 +365,3 @@ void hkpSimpleCollisionResponse::solveSingleContact(const hkContactPoint& cp, fl
 	bodyB->setLinearVelocity(velB.m_linear);
 	bodyB->setAngularVelocity(velB.m_angular);
 }
-
-// ---------------------------------------------------------------------------------------------
-// _hkInitHeader: write one 0x18-byte jacobian schema header.  The header holds
-// the schema id, the byte offsets of the body accumulators from the accumulator
-// buffer root, the current schema offset from the jacobian buffer root, and two
-// caller-supplied dwords, then advances the schema cursor.
-// @ 0x010a76d0
-void _hkInitHeader(hkConstraintQueryIn* in, unsigned int arg2, unsigned int arg3,
-                   hkConstraintQueryOut* out)
-{	const int bodyA = (int)(size_t)in->m_bodyA;
-	int* dest = out->m_schemas;
-	const int jacobianBase = (int)(size_t)in->m_jacobianBufferRoot;
-	const int bodyB = (int)(size_t)in->m_bodyB;
-	const int accumulatorBase = (int)(size_t)in->m_accumulatorBufferRoot;
-	const int jacobians = (int)(size_t)out->m_jacobians;
-
-	dest[0] = 0x180101;
-	dest[1] = jacobians - jacobianBase;
-	dest[2] = bodyA - accumulatorBase;
-	dest[3] = bodyB - accumulatorBase;
-	dest[5] = (int)arg2;
-	dest[4] = (int)arg3;
-	out->m_schemas = dest + 6;}

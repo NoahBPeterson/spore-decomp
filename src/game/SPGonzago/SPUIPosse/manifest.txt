@@ -128,3 +128,4 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  ?init@cSPUIPosseItem_s00e2_7310@@QAEEPAVcSPUIPosse_s00e2_7310@@@Z  00e277b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SetStateWithoutNotification@cSPUIPosseItem_s00e2_7310@@QAEXI@Z  00e27310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?grow@EaVec8@@QAEPAXIPAX0@Z  00e25ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e28660@cVec8@@QAEAAU1@ABU1@@Z  00e28660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

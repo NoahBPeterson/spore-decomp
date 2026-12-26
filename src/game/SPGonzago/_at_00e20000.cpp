@@ -118,6 +118,8 @@ struct cPropertyDoc_s00e2_82d0 {
     int   mField34;                  // +0x34
 
     void DtorBody();                 // 0x00e28a80
+    cPropertyDoc_s00e2_82d0* Init(void* a0, unsigned int* a1);   // 0x00e28a10
+    void* DeletingDtor(unsigned char flags);                     // 0x00e28ad0
 };
 // ---- items of slice s00e282d0 end
 
@@ -1623,6 +1625,47 @@ void __fastcall PosseSetFrameCallbackB(IWindow* pThis)
     pThis->v0a0((void (__cdecl*)())&FUN_00e21720, 0);
 }
 
+extern "C" char g_14811f8[];                                                 // 0x014811f8 vtable
+extern "C" char g_13ef094[];                                                 // 0x013ef094 base vtable
+struct cDocRef_s00e28a10 { virtual void v00(); virtual void v04(); virtual void v08(); };
+
+// @ 0x00e28a10
+cPropertyDoc_s00e2_82d0* cPropertyDoc_s00e2_82d0::Init(void* a0, unsigned int* a1)
+{
+    mField4 = 0;
+    mVtbl = g_14811f8;
+    mRef8 = a0;
+    if (a0 != 0)
+        ((cDocRef_s00e28a10*)a0)->v04();
+    mRefc = 0;
+    mRef10 = 0;
+    mField2c = 0;
+    mField30 = 0;
+    mFloat28 = 0.0f;
+    mField34 = -1;
+    mData[0] = a1[0];
+    mData[1] = a1[1];
+    mData[2] = a1[2];
+    mData[3] = a1[3];
+    mData[4] = a1[4];
+    return this;
+}
+
+// @ 0x00e28ad0
+void* cPropertyDoc_s00e2_82d0::DeletingDtor(unsigned char flags)
+{
+    *(void* volatile*)this = g_14811f8;
+    void* q = *(void* volatile*)&mRefc;
+    if (q != 0)
+        ((cDocRef_s00e28a10*)q)->v04();
+    if (mRef8 != 0)
+        ((cDocRef_s00e28a10*)mRef8)->v08();
+    mVtbl = g_13ef094;
+    if (flags & 1)
+        operator delete[](this);
+    return this;
+}
+
 // @ 0x00e28e70
 // Re-reads the bound color property and reports whether the cached value changed.
 extern "C" void* FUN_006bb600() throw();                                     // 0x006bb600
@@ -1634,6 +1677,7 @@ struct cPropertyBinding {
     Float3_s00e28e70 mValue;          // +0x0c
 
     bool RefreshFloat(const SP::cPropertyList* pList);
+    bool RefreshKey(const SP::cPropertyList* pList);
 };
 bool cPropertyBinding::RefreshFloat(const SP::cPropertyList* pList)
 {
@@ -1653,6 +1697,36 @@ bool cPropertyBinding::RefreshFloat(const SP::cPropertyList* pList)
         Float3_s00e28e70 value = { p[0], p[1], p[2] };
         if (mValue.x != value.x || mValue.y != value.y || mValue.z != value.z) {
             mValue = value;
+            return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x00e28df0
+// Same as RefreshFloat for a resource-key property (three words).
+extern "C" const int* __cdecl DefaultKey() throw();                          // 0x006bb640
+bool cPropertyBinding::RefreshKey(const SP::cPropertyList* pList)
+{
+    const EA::Variant* pVariant;
+    if (pList->GetProperty(mnPropertyID, &pVariant)) {
+        const int* p;
+        unsigned short type = pVariant->mTypeId;
+        if (type == 0x20 || type == EA::Variant::kTypeVoid) {
+            if ((pVariant->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) != 0)
+                p = *(const int* const*)pVariant;
+            else
+                p = (const int*)((type != 0) ? pVariant : 0);
+        } else {
+            p = DefaultKey();
+        }
+
+        int a = p[0], b = p[1], c = p[2];
+        int* pState = (int*)&mValue;
+        if (pState[0] != a || pState[1] != b || pState[2] != c) {
+            *(volatile int*)&pState[0] = a;
+            *(volatile int*)&pState[1] = b;
+            *(volatile int*)&pState[2] = c;
             return true;
         }
     }

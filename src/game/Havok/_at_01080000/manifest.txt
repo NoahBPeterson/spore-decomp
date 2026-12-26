@@ -181,3 +181,7 @@
 ../src/game/Havok/_at_01080000.cpp  ?hkGenericConstraint_calcAngle@@YIMHPBVhkVector4_s0108_8960@@@Z  01089870  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setInBodySpace@hkLimitedHingeConstraintData@@QAEXABVhkVector4_s0108_a3f0@@00000@Z  0108aec0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?constrainAllAngularW@hkGenericConstraintData_s0108_a3f0@@ABEXAAPAHAAPAVhkVector4_s0108_a3f0@@ABVhkGenericConstraintDataScheme_s0108_a3f0@@AAVhkGenericConstraintDataParameters_s0108_a3f0@@ABVhkConstraintQueryIn_s0108_a3f0@@AAVhkConstraintQueryOut_s0108_a3f0@@@Z  01089a20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?addAction@hkWorld_s00ae_f610@@QAEPAVhkAction_s0108_69e0@@PAV2@@Z  01085e60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?addPhantomBatch@hkWorld_s00ae_f610@@QAEXPBQAVhkPhantom_s0108_69e0@@H@Z  010861c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?removePhantomBatch@hkWorld_s00ae_f610@@QAEXPBQAVhkPhantom_s0108_69e0@@H@Z  01086500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?getPenetrations@hkWorld_s00ae_f610@@QAEXPBVhkCollidable@@ABUhkCollisionInput@@AAVhkCdBodyPairCollector@@@Z  010867a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

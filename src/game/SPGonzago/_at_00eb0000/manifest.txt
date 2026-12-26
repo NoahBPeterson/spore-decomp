@@ -64,3 +64,6 @@
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eb3340@AngleState@@QAEXIM_N@Z  00eb3340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?InitProps@CTerrainCam_s00eb39f0@@QAEXXZ  00eb39f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?ClearItems@cGameCinematicsCameraController@@QAEXXZ  00eb66c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eb4040@@YI_NPAX@Z  00eb4040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?Viewer_Init@@YIPAXPAUViewerLayout@@@Z  00eb82c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eb4130@@YIXPAX@Z  00eb4130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
